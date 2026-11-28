@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "status": "development-slice-qualified",
+  "scope": "Opt-in guarded native call graph with exact callable resolution and detached incoming/outgoing adjacency",
+  "sources": {
+    "ide/docs/lsp-reference-graphs.md": "cb155b92b8ea31d7fa084fc786b5eba7cb557596a12f1db6777875f2ae67c821",
+    "ide/src/services/language_check.c": "d742673dd6c5fc8cb7d764015bdc6fc6ea9719378f7c7964ebe77ea463cf8f6a",
+    "ide/src/services/language_check.h": "772a2d73a4e09b0c5cb614cc04c6dabe7957a2502f7766bcc05e1d9ab5980f22",
+    "ide/src/services/language_check_internal.h": "c498268c0c25562a43ef87d7ea576fd94bdb548adf4376c723ff22192ea76b41",
+    "ide/src/services/language_snapshot.c": "4de9973a32120695c09353508fb3a583c80f7f6e09022eaf5bf6fca0e8d14888",
+    "ide/src/services/semantic_definition.c": "16cb754513942c1cd292de1add0eb4a938737f400cd1fffb3db7ed43839b33c9",
+    "ide/src/services/semantic_call_graph.h": "38902e996b495ccfed3e0f01735ffa3706bc4135a3843decc5b8f42374a5a4e2",
+    "ide/src/services/semantic_call_graph.inc": "85556deb80b2358a80b534a72d1d0413946dd5762bdec9d889cd8c75ef90f2d5",
+    "ide/tests/reference_graph_capture_test.c": "91bdf3ea1baebe82c0d00f526f5a23e3e635064609a625129f338753b33fdb4d"
+  },
+  "materials": {
+    "sources": {
+      "archive": {
+        "path": "dev/release-materials/sources/lsp-call-graph-20261129/sources.tar.gz",
+        "sha256": "22d02472b99a7dbfa5c412a7aca82c62d52c990f981becdf580cd62f0021564d",
+        "bytes": 81877
+      },
+      "manifest": {
+        "path": "dev/release-materials/sources/lsp-call-graph-20261129/sources.tar.gz.manifest.json",
+        "sha256": "647bd72bffe7553f6c44445896b88569f981676a12b08d3c74877f352000dd3e",
+        "bytes": 4326
+      },
+      "entries": 16,
+      "uniquePayloads": 16
+    },
+    "validation": {
+      "archive": {
+        "path": "dev/release-materials/provenance/lsp-call-graph-20261129/validation.tar.gz",
+        "sha256": "7809321e4830c18f89626622f5e2eac9fccf11761aa77a64f2ede62000aab15d",
+        "bytes": 754902
+      },
+      "manifest": {
+        "path": "dev/release-materials/provenance/lsp-call-graph-20261129/validation.tar.gz.manifest.json",
+        "sha256": "fb1753cb1edefc521086b0abef60bc80d60e14faa6f7fddacb648e030c20b9cf",
+        "bytes": 31389
+      },
+      "entries": 81,
+      "uniquePayloads": 74
+    }
+  },
+  "languageServerSha256": "4b3f7e98d4e8dbeea698698e3fceb15a9416fadad3c426ba76af5d455a2fab5b",
+  "guiSha256": "72010f33fd96bba4e47ab74e4dd6bb8a8da5fcba9fae9fb2595e0e0d2e9b45d4",
+  "guiUnits": 140,
+  "nativeArchiveMembers": 81,
+  "nativeCaptureChecks": 90,
+  "protocolSuites": [
+    "check_lsp_code_actions",
+    "check_lsp_native_completion",
+    "check_lsp_references",
+    "check_lsp_workspace_references",
+    "check_lsp_reference_proofs",
+    "check_lsp_field_bindings",
+    "check_lsp_workspace_diagnostics"
+  ],
+  "guiQuickFixChecks": 46,
+  "guiFormattingChecks": 54,
+  "guiDiagnosticsChecks": 473,
+  "projectsAndWireSupported": false,
+  "runtimeReplaced": false
+}

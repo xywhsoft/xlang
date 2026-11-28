@@ -881,7 +881,12 @@ analysed:
    ) goto done;
 #ifdef XLS_COMPILER_XRT
    if(q->referenceMode){
-    if(q->familyMode){
+    if(q->callGraphMode){
+     q->callGraph=xideSemanticCallGraphCreate(xlsWorkerProjectionStore(q->semanticActor),nativeCheck,sources,graph.count,
+                                              XIDE_REFERENCE_BYTES,symbolsCancelled,q,e);
+     if(!q->callGraph)goto done;
+     q->referenceShard=xideSemanticCallGraphRetainShard(q->callGraph);
+    }else if(q->familyMode){
      enum xide_reference_family_error why;
      q->referenceGraph=xideSemanticReferenceGraphCreate(xlsWorkerProjectionStore(q->semanticActor),nativeCheck,sources,graph.count,XIDE_REFERENCE_BYTES,symbolsCancelled,q,&why);
      if(!q->referenceGraph){char message[96];snprintf(message,sizeof(message),"Unable to capture bounded native declaration graph (%d).",(int)why);fail(e,message);goto done;}

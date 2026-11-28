@@ -808,6 +808,7 @@ xvalue* xideSemanticDocumentSymbols(xide_semantic_definitions* d,const char* pat
 {return xideSemanticDocumentSymbolsForClient(d,path,NULL);}
 #ifdef XLS_COMPILER_XRT
 #include "services/semantic_reference_shard.inc"
+#include "services/semantic_call_graph.inc"
 #include "services/semantic_binding_check.inc"
 #include "services/semantic_native_points.inc"
 #endif

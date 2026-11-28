@@ -532,6 +532,7 @@ void xideLanguageCheckDestroy(xide_language_check* q)
  free(q->semanticTarget);free(q->referencePath);
  xideSemanticReferenceShardRelease(q->referenceShard);xideSemanticReferenceKeyRelease(q->referenceKey);
  xideSemanticReferenceGraphRelease(q->referenceGraph);
+ xideSemanticCallGraphRelease(q->callGraph);
  xideRenameTargetRelease(q->renameTarget);
 #endif
  free(q->snapshots); if(q->stopEvent) CloseHandle(q->stopEvent); xrtValueRelease(q->guardFiles); xrtValueRelease(q->guardResolution);
@@ -607,7 +608,7 @@ xide_language_check* xideLanguageCheckStartCompletionSnapshotsEx(xide_toolchains
 #ifdef XLS_COMPILER_XRT
 static int retainedLabel(const char* s)
 { size_t n=s ? strlen(s) : 0; return n && n<=262144 && xrtUtf8Valid((xstrview){s,n},NULL); }
-enum retained_capture {RETAIN_CHECK,RETAIN_REFERENCES,RETAIN_DECLARATIONS,RETAIN_CACHED_DECLARATIONS,RETAIN_FAMILIES,RETAIN_RENAME,RETAIN_WORKSPACE_DIAGNOSTICS};
+enum retained_capture {RETAIN_CHECK,RETAIN_REFERENCES,RETAIN_DECLARATIONS,RETAIN_CACHED_DECLARATIONS,RETAIN_FAMILIES,RETAIN_RENAME,RETAIN_WORKSPACE_DIAGNOSTICS,RETAIN_CALL_GRAPH};
 static xide_language_check* startRetained(xls_context* context,int configured,int signatureMode,unsigned signatureFlags,enum retained_capture captureMode,const char* keyPath,xide_toolchains* cache,const char* compiler,
  const char* directory,xls_worker* actor,const xls_analysis_document* documents,size_t count,
  const char* target,const char* queryPath,int line,int character,
@@ -615,7 +616,7 @@ static xide_language_check* startRetained(xls_context* context,int configured,in
 {
  int declarations=captureMode==RETAIN_DECLARATIONS || captureMode==RETAIN_CACHED_DECLARATIONS;
  int closedCapture=configured && actor && !target && !queryPath &&
-  ((captureMode==RETAIN_REFERENCES&&(!keyPath||(retainedLabel(keyPath)&&xrtPathIsAbs(keyPath)&&xidePathHasExtension(keyPath,".xl")&&line>=0&&character>=0))) ||
+  (((captureMode==RETAIN_REFERENCES || captureMode==RETAIN_CALL_GRAPH)&&(!keyPath||(retainedLabel(keyPath)&&xrtPathIsAbs(keyPath)&&xidePathHasExtension(keyPath,".xl")&&line>=0&&character>=0))) ||
    ((captureMode==RETAIN_FAMILIES || captureMode==RETAIN_WORKSPACE_DIAGNOSTICS)&&!keyPath));
  if((configured && !context) || !cache || !compiler || !directory || (count && !documents) || count>64 ||
     (!declarations && !closedCapture && (!documents || !count || !retainedLabel(target))) || (declarations && (!configured || target || queryPath)) ||
@@ -628,7 +629,8 @@ static xide_language_check* startRetained(xls_context* context,int configured,in
  q->signatureMode=signatureMode;q->signatureFlags=signatureFlags;
  q->renameMode=captureMode==RETAIN_RENAME;
  q->workspaceDiagnosticMode=captureMode==RETAIN_WORKSPACE_DIAGNOSTICS;
- q->referenceMode=captureMode==RETAIN_REFERENCES || captureMode==RETAIN_FAMILIES || q->renameMode;q->familyMode=captureMode==RETAIN_FAMILIES || q->renameMode;q->declarationMode=declarations;q->referenceLine=line;q->referenceCharacter=character;
+ q->callGraphMode=captureMode==RETAIN_CALL_GRAPH;
+ q->referenceMode=captureMode==RETAIN_REFERENCES || captureMode==RETAIN_FAMILIES || q->renameMode || q->callGraphMode;q->familyMode=captureMode==RETAIN_FAMILIES || q->renameMode;q->declarationMode=declarations;q->referenceLine=line;q->referenceCharacter=character;
  if(keyPath){q->referencePath=copy(keyPath);if(!q->referencePath)goto invalid;}
  q->compiler=xidePathResolveLexical(NULL,compiler); q->directory=xidePathResolveLexical(NULL,directory);
  q->semanticTarget=configured ? NULL : copy(target);q->path=configured ? copy(xlsContextSpec(context)->entry) : NULL;
@@ -731,6 +733,25 @@ int xideLanguageCheckCaptureReferenceGraph(xide_language_check* q,xide_reference
  if(!q || !graph)return 0;
  EnterCriticalSection(&q->lock);int okay=q->familyMode && q->referenceMode && q->state==XIDE_CHECK_READY && q->guardState==XIDE_GUARD_RUNNING && !cancelled(q) && q->referenceGraph;
  if(okay)*graph=xideSemanticReferenceGraphRetain(q->referenceGraph);
+ LeaveCriticalSection(&q->lock);return okay;
+}
+xide_language_check* xideLanguageCheckStartCallCapture(xls_context* context,xide_toolchains* cache,const char* compiler,
+ xls_worker* actor,const xls_analysis_document* documents,size_t count,const char* trigger,
+ const char* path,int line,int character,const xide_language_analysis_options* options,xide_model_error* error)
+{
+ if(path && (!retainedLabel(path) || !xrtPathIsAbs(path) || !xidePathHasExtension(path,".xl") || line<0 || character<0)){
+  fail(error,"Invalid native call hierarchy cursor.");return NULL;
+ }
+ return startRetained(context,1,0,0,RETAIN_CALL_GRAPH,path,cache,compiler,context?xlsContextSpec(context)->directory:NULL,
+                      actor,documents,count,trigger,NULL,line,character,options,error);
+}
+int xideLanguageCheckCaptureCallGraph(xide_language_check* q,xide_call_graph** graph)
+{
+ if(graph)*graph=NULL;
+ if(!q || !graph)return 0;
+ EnterCriticalSection(&q->lock);
+ int okay=q->callGraphMode && q->state==XIDE_CHECK_READY && q->guardState==XIDE_GUARD_RUNNING && !cancelled(q) && q->callGraph;
+ if(okay)*graph=xideSemanticCallGraphRetain(q->callGraph);
  LeaveCriticalSection(&q->lock);return okay;
 }
 int xideLanguageCheckCaptureReferences(xide_language_check* q,xide_reference_shard** shard,xide_reference_key** key)
