@@ -1,0 +1,877 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "status": "development-experiment-no-promotion",
+  "sourceCommit": "b63031212f8723a4e186d6038d45bc9300ce84d9",
+  "scope": "Prepare a private finalized function AST with relocated offsets after proving identical raw bytes and checked semantic context",
+  "builds": {
+    "native-v1": {
+      "xlang-ls.exe": "b4381dfb631aec49531089c3795d89318825f8017cc4c8aefb41ac0ca8dddff1",
+      "xlang-analysis-core.a": "6f328829360e5dbe5627cdecad919ac705c1a9435b78c0576967193928804c10"
+    },
+    "control-v2b": {
+      "xlang-analysis-core.a": "d7574e964602b9d799e024706eb104deca922f3c221d2ab776d3aa2062bf4e22",
+      "xlang-ls.exe": "5fa551448c0535800b101c8f82740a978296d054b8662b536821393af21f099d"
+    },
+    "local-v2b": {
+      "xlang-analysis-core.a": "c485d3053a4887f02f230145fa1b0311cb826d8f9fc7cf21bfd4ae3f6efbc0ee",
+      "xlang-ls.exe": "1567f25d683cb27792248db6d74b243de332a8f900091765a2ec916b3caf8418"
+    },
+    "screened-v3": {
+      "xlang-analysis-core.a": "b117768fe8268edc98baca886ab1b2ef6994bf8d29771519980b20bcdc80f61f",
+      "xlang-ls.exe": "8af6aadf00fb3c81ab947b1b6fb1749b10b5463727e45ac7a528043cc2050574"
+    },
+    "trace-v2": {
+      "xlang-analysis-core.a": "7c95922155db066180cbc10047264972a596f3f6f33f24e4fa5f0985f9db93f6",
+      "xlang-ls.exe": "8c817755bcaaa31246e7754f33e00f394fb4adfbe41a3c2351bb18b005f6624b"
+    }
+  },
+  "releaseServerVersion": "0.110",
+  "releasedRuntime": {
+    "xlang_ide.exe": "1230bab2e0bed4f695fc0d7a3df89fbd161669e36b65f8744ab4d6caf2bd8ca8",
+    "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+    "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2",
+    "update.exe": "4c5266fce0a541b9b96fe92b3d2f7d94598aff3b052e420b08b6d47db5e5c6c2"
+  },
+  "experimentalFlag": "XLS_EXPERIMENTAL_NATIVE_BODY_RELOCATION",
+  "defaultEnabled": false,
+  "verifiedCases": {
+    "prefix-proof": [
+      {
+        "topology": "single",
+        "editPoints": "one",
+        "number": 8,
+        "revision": 0,
+        "relocated": 0,
+        "pointerReused": 0,
+        "retries": 0
+      },
+      {
+        "topology": "single",
+        "editPoints": "one",
+        "number": 9,
+        "revision": 1,
+        "relocated": 0,
+        "pointerReused": 60,
+        "retries": 0
+      },
+      {
+        "topology": "single",
+        "editPoints": "one",
+        "number": 10,
+        "revision": 2,
+        "relocated": 60,
+        "pointerReused": 0,
+        "retries": 0
+      },
+      {
+        "topology": "single",
+        "editPoints": "one",
+        "number": 11,
+        "revision": 3,
+        "relocated": 0,
+        "pointerReused": 60,
+        "retries": 0
+      },
+      {
+        "topology": "single",
+        "editPoints": "one",
+        "number": 9,
+        "revision": 4,
+        "relocated": 60,
+        "pointerReused": 0,
+        "retries": 0
+      },
+      {
+        "topology": "single",
+        "editPoints": "one",
+        "number": 9,
+        "revision": 5,
+        "relocated": 0,
+        "pointerReused": 0,
+        "retries": 0
+      },
+      {
+        "topology": "single",
+        "editPoints": "one",
+        "number": 10,
+        "revision": 6,
+        "relocated": 0,
+        "pointerReused": 0,
+        "retries": 0
+      },
+      {
+        "topology": "single",
+        "editPoints": "two",
+        "number": 8,
+        "revision": 0,
+        "relocated": 0,
+        "pointerReused": 0,
+        "retries": 0
+      },
+      {
+        "topology": "single",
+        "editPoints": "two",
+        "number": 9,
+        "revision": 1,
+        "relocated": 0,
+        "pointerReused": 60,
+        "retries": 0
+      },
+      {
+        "topology": "single",
+        "editPoints": "two",
+        "number": 10,
+        "revision": 2,
+        "relocated": 0,
+        "pointerReused": 0,
+        "retries": 1
+      },
+      {
+        "topology": "single",
+        "editPoints": "two",
+        "number": 11,
+        "revision": 3,
+        "relocated": 0,
+        "pointerReused": 60,
+        "retries": 0
+      },
+      {
+        "topology": "single",
+        "editPoints": "two",
+        "number": 9,
+        "revision": 4,
+        "relocated": 0,
+        "pointerReused": 0,
+        "retries": 1
+      },
+      {
+        "topology": "single",
+        "editPoints": "two",
+        "number": 9,
+        "revision": 5,
+        "relocated": 0,
+        "pointerReused": 0,
+        "retries": 0
+      },
+      {
+        "topology": "single",
+        "editPoints": "two",
+        "number": 10,
+        "revision": 6,
+        "relocated": 0,
+        "pointerReused": 0,
+        "retries": 0
+      },
+      {
+        "topology": "import",
+        "editPoints": "one",
+        "number": 8,
+        "revision": 0,
+        "relocated": 0,
+        "pointerReused": 0,
+        "retries": 0
+      },
+      {
+        "topology": "import",
+        "editPoints": "one",
+        "number": 9,
+        "revision": 1,
+        "relocated": 0,
+        "pointerReused": 60,
+        "retries": 0
+      },
+      {
+        "topology": "import",
+        "editPoints": "one",
+        "number": 10,
+        "revision": 2,
+        "relocated": 60,
+        "pointerReused": 0,
+        "retries": 0
+      },
+      {
+        "topology": "import",
+        "editPoints": "one",
+        "number": 11,
+        "revision": 3,
+        "relocated": 0,
+        "pointerReused": 60,
+        "retries": 0
+      },
+      {
+        "topology": "import",
+        "editPoints": "one",
+        "number": 9,
+        "revision": 4,
+        "relocated": 60,
+        "pointerReused": 0,
+        "retries": 0
+      },
+      {
+        "topology": "import",
+        "editPoints": "one",
+        "number": 9,
+        "revision": 5,
+        "relocated": 0,
+        "pointerReused": 0,
+        "retries": 0
+      },
+      {
+        "topology": "import",
+        "editPoints": "one",
+        "number": 10,
+        "revision": 6,
+        "relocated": 0,
+        "pointerReused": 0,
+        "retries": 0
+      },
+      {
+        "topology": "import",
+        "editPoints": "two",
+        "number": 8,
+        "revision": 0,
+        "relocated": 0,
+        "pointerReused": 0,
+        "retries": 0
+      },
+      {
+        "topology": "import",
+        "editPoints": "two",
+        "number": 9,
+        "revision": 1,
+        "relocated": 0,
+        "pointerReused": 60,
+        "retries": 0
+      },
+      {
+        "topology": "import",
+        "editPoints": "two",
+        "number": 10,
+        "revision": 2,
+        "relocated": 0,
+        "pointerReused": 0,
+        "retries": 1
+      },
+      {
+        "topology": "import",
+        "editPoints": "two",
+        "number": 11,
+        "revision": 3,
+        "relocated": 0,
+        "pointerReused": 60,
+        "retries": 0
+      },
+      {
+        "topology": "import",
+        "editPoints": "two",
+        "number": 9,
+        "revision": 4,
+        "relocated": 0,
+        "pointerReused": 0,
+        "retries": 1
+      },
+      {
+        "topology": "import",
+        "editPoints": "two",
+        "number": 9,
+        "revision": 5,
+        "relocated": 0,
+        "pointerReused": 0,
+        "retries": 0
+      },
+      {
+        "topology": "import",
+        "editPoints": "two",
+        "number": 10,
+        "revision": 6,
+        "relocated": 0,
+        "pointerReused": 0,
+        "retries": 0
+      }
+    ],
+    "per-function-proof": [
+      {
+        "topology": "single",
+        "editPoints": "one",
+        "number": 8,
+        "revision": 0,
+        "relocated": 0,
+        "pointerReused": 0,
+        "retries": 0
+      },
+      {
+        "topology": "single",
+        "editPoints": "one",
+        "number": 9,
+        "revision": 1,
+        "relocated": 0,
+        "pointerReused": 60,
+        "retries": 0
+      },
+      {
+        "topology": "single",
+        "editPoints": "one",
+        "number": 10,
+        "revision": 2,
+        "relocated": 60,
+        "pointerReused": 0,
+        "retries": 0
+      },
+      {
+        "topology": "single",
+        "editPoints": "one",
+        "number": 11,
+        "revision": 3,
+        "relocated": 0,
+        "pointerReused": 60,
+        "retries": 0
+      },
+      {
+        "topology": "single",
+        "editPoints": "one",
+        "number": 9,
+        "revision": 4,
+        "relocated": 60,
+        "pointerReused": 0,
+        "retries": 0
+      },
+      {
+        "topology": "single",
+        "editPoints": "one",
+        "number": 9,
+        "revision": 5,
+        "relocated": 0,
+        "pointerReused": 0,
+        "retries": 0
+      },
+      {
+        "topology": "single",
+        "editPoints": "one",
+        "number": 10,
+        "revision": 6,
+        "relocated": 0,
+        "pointerReused": 0,
+        "retries": 0
+      },
+      {
+        "topology": "single",
+        "editPoints": "two",
+        "number": 8,
+        "revision": 0,
+        "relocated": 0,
+        "pointerReused": 0,
+        "retries": 0
+      },
+      {
+        "topology": "single",
+        "editPoints": "two",
+        "number": 9,
+        "revision": 1,
+        "relocated": 0,
+        "pointerReused": 60,
+        "retries": 0
+      },
+      {
+        "topology": "single",
+        "editPoints": "two",
+        "number": 10,
+        "revision": 2,
+        "relocated": 60,
+        "pointerReused": 0,
+        "retries": 0
+      },
+      {
+        "topology": "single",
+        "editPoints": "two",
+        "number": 11,
+        "revision": 3,
+        "relocated": 0,
+        "pointerReused": 60,
+        "retries": 0
+      },
+      {
+        "topology": "single",
+        "editPoints": "two",
+        "number": 9,
+        "revision": 4,
+        "relocated": 60,
+        "pointerReused": 0,
+        "retries": 0
+      },
+      {
+        "topology": "single",
+        "editPoints": "two",
+        "number": 9,
+        "revision": 5,
+        "relocated": 0,
+        "pointerReused": 0,
+        "retries": 0
+      },
+      {
+        "topology": "single",
+        "editPoints": "two",
+        "number": 10,
+        "revision": 6,
+        "relocated": 0,
+        "pointerReused": 0,
+        "retries": 0
+      },
+      {
+        "topology": "import",
+        "editPoints": "one",
+        "number": 8,
+        "revision": 0,
+        "relocated": 0,
+        "pointerReused": 0,
+        "retries": 0
+      },
+      {
+        "topology": "import",
+        "editPoints": "one",
+        "number": 9,
+        "revision": 1,
+        "relocated": 0,
+        "pointerReused": 60,
+        "retries": 0
+      },
+      {
+        "topology": "import",
+        "editPoints": "one",
+        "number": 10,
+        "revision": 2,
+        "relocated": 60,
+        "pointerReused": 0,
+        "retries": 0
+      },
+      {
+        "topology": "import",
+        "editPoints": "one",
+        "number": 11,
+        "revision": 3,
+        "relocated": 0,
+        "pointerReused": 60,
+        "retries": 0
+      },
+      {
+        "topology": "import",
+        "editPoints": "one",
+        "number": 9,
+        "revision": 4,
+        "relocated": 60,
+        "pointerReused": 0,
+        "retries": 0
+      },
+      {
+        "topology": "import",
+        "editPoints": "one",
+        "number": 9,
+        "revision": 5,
+        "relocated": 0,
+        "pointerReused": 0,
+        "retries": 0
+      },
+      {
+        "topology": "import",
+        "editPoints": "one",
+        "number": 10,
+        "revision": 6,
+        "relocated": 0,
+        "pointerReused": 0,
+        "retries": 0
+      },
+      {
+        "topology": "import",
+        "editPoints": "two",
+        "number": 8,
+        "revision": 0,
+        "relocated": 0,
+        "pointerReused": 0,
+        "retries": 0
+      },
+      {
+        "topology": "import",
+        "editPoints": "two",
+        "number": 9,
+        "revision": 1,
+        "relocated": 0,
+        "pointerReused": 60,
+        "retries": 0
+      },
+      {
+        "topology": "import",
+        "editPoints": "two",
+        "number": 10,
+        "revision": 2,
+        "relocated": 60,
+        "pointerReused": 0,
+        "retries": 0
+      },
+      {
+        "topology": "import",
+        "editPoints": "two",
+        "number": 11,
+        "revision": 3,
+        "relocated": 0,
+        "pointerReused": 60,
+        "retries": 0
+      },
+      {
+        "topology": "import",
+        "editPoints": "two",
+        "number": 9,
+        "revision": 4,
+        "relocated": 60,
+        "pointerReused": 0,
+        "retries": 0
+      },
+      {
+        "topology": "import",
+        "editPoints": "two",
+        "number": 9,
+        "revision": 5,
+        "relocated": 0,
+        "pointerReused": 0,
+        "retries": 0
+      },
+      {
+        "topology": "import",
+        "editPoints": "two",
+        "number": 10,
+        "revision": 6,
+        "relocated": 0,
+        "pointerReused": 0,
+        "retries": 0
+      }
+    ]
+  },
+  "retrospectiveTrace": "RELOCATION declined at slot 514 function main",
+  "timedProfiles": {
+    "beforeEarlyPrivateTreeCheck": {
+      "comparisons": {
+        "single-9": {
+          "before": {
+            "wallMs": 198.45945,
+            "cpuMs": 203.125,
+            "materializedNodes": [
+              4784
+            ]
+          },
+          "after": {
+            "wallMs": 202.4627,
+            "cpuMs": 195.3125,
+            "materializedNodes": [
+              4784
+            ]
+          }
+        },
+        "single-10": {
+          "before": {
+            "wallMs": 402.1165,
+            "cpuMs": 406.25,
+            "materializedNodes": [
+              97840
+            ]
+          },
+          "after": {
+            "wallMs": 531.625,
+            "cpuMs": 531.25,
+            "materializedNodes": [
+              290807
+            ]
+          }
+        },
+        "single-11": {
+          "before": {
+            "wallMs": 225.3063,
+            "cpuMs": 226.5625,
+            "materializedNodes": [
+              4784
+            ]
+          },
+          "after": {
+            "wallMs": 220.9453,
+            "cpuMs": 218.75,
+            "materializedNodes": [
+              4784
+            ]
+          }
+        },
+        "imported-9": {
+          "before": {
+            "wallMs": 211.63,
+            "cpuMs": 203.125,
+            "materializedNodes": [
+              4793
+            ]
+          },
+          "after": {
+            "wallMs": 212.56095,
+            "cpuMs": 210.9375,
+            "materializedNodes": [
+              4793
+            ]
+          }
+        },
+        "imported-10": {
+          "before": {
+            "wallMs": 396.83245,
+            "cpuMs": 390.625,
+            "materializedNodes": [
+              97843
+            ]
+          },
+          "after": {
+            "wallMs": 369.8411,
+            "cpuMs": 367.1875,
+            "materializedNodes": [
+              192961
+            ]
+          }
+        },
+        "imported-11": {
+          "before": {
+            "wallMs": 239.16665,
+            "cpuMs": 234.375,
+            "materializedNodes": [
+              4793
+            ]
+          },
+          "after": {
+            "wallMs": 282.95754999999997,
+            "cpuMs": 281.25,
+            "materializedNodes": [
+              4793
+            ]
+          }
+        }
+      },
+      "requests": 192,
+      "minimumCommitGiB": 4.275211334228516
+    },
+    "afterEarlyPrivateTreeCheck": {
+      "comparisons": {
+        "single-9": {
+          "before": {
+            "wallMs": 202.79395,
+            "cpuMs": 203.125,
+            "materializedNodes": [
+              4784
+            ]
+          },
+          "after": {
+            "wallMs": 196.4176,
+            "cpuMs": 187.5,
+            "materializedNodes": [
+              4784
+            ]
+          }
+        },
+        "single-10": {
+          "before": {
+            "wallMs": 397.3497,
+            "cpuMs": 398.4375,
+            "materializedNodes": [
+              97840
+            ]
+          },
+          "after": {
+            "wallMs": 389.58175,
+            "cpuMs": 382.8125,
+            "materializedNodes": [
+              126910
+            ]
+          }
+        },
+        "single-11": {
+          "before": {
+            "wallMs": 239.63225,
+            "cpuMs": 242.1875,
+            "materializedNodes": [
+              4784
+            ]
+          },
+          "after": {
+            "wallMs": 237.5097,
+            "cpuMs": 234.375,
+            "materializedNodes": [
+              4784
+            ]
+          }
+        },
+        "imported-9": {
+          "before": {
+            "wallMs": 199.3404,
+            "cpuMs": 195.3125,
+            "materializedNodes": [
+              4793
+            ]
+          },
+          "after": {
+            "wallMs": 191.7581,
+            "cpuMs": 187.5,
+            "materializedNodes": [
+              4793
+            ]
+          }
+        },
+        "imported-10": {
+          "before": {
+            "wallMs": 364.6352,
+            "cpuMs": 367.1875,
+            "materializedNodes": [
+              97843
+            ]
+          },
+          "after": {
+            "wallMs": 354.4995,
+            "cpuMs": 359.375,
+            "materializedNodes": [
+              126913
+            ]
+          }
+        },
+        "imported-11": {
+          "before": {
+            "wallMs": 221.34609999999998,
+            "cpuMs": 234.375,
+            "materializedNodes": [
+              4793
+            ]
+          },
+          "after": {
+            "wallMs": 255.07414999999997,
+            "cpuMs": 257.8125,
+            "materializedNodes": [
+              4793
+            ]
+          }
+        }
+      },
+      "requests": 192,
+      "minimumCommitGiB": 3.1602859497070312
+    }
+  },
+  "nativeChecks": {
+    "analysis_text_test": 1101,
+    "analysis_incremental_syntax_test": 1073,
+    "analysis_cursor_syntax_test": 2306,
+    "analysis_check_materialize_test": 7946,
+    "analysis_raw_native_test": 80,
+    "analysis_semantic_memo_test": 1291,
+    "analysis_ir_persistent_test": 7092,
+    "analysis_index_view_test": 1512,
+    "analysis_native_borrow_test": 1224089
+  },
+  "additionalControlNativeCheckPassed": true,
+  "protocolSuites": [
+    "workspace_references",
+    "reference_proofs",
+    "references",
+    "workspace_symbol_frames",
+    "workspace_symbols",
+    "workspace_symbol_navigation",
+    "workspace_symbol_refresh",
+    "workspace_analysis_reuse",
+    "analysis_lease",
+    "workspace_folders",
+    "analysis_configuration",
+    "workspace_files",
+    "prepare_rename",
+    "standard_rename",
+    "rename_candidate",
+    "field_bindings",
+    "generic_navigation",
+    "properties",
+    "native_completion",
+    "native_analysis",
+    "automatic_diagnostics",
+    "semantic_tokens",
+    "semantic_color",
+    "signature_help",
+    "folding",
+    "highlights",
+    "document_symbols",
+    "native_selection",
+    "completion_import_errors",
+    "imported_cursor_syntax",
+    "frontend_cancel",
+    "persistent_ir",
+    "ir_node_view",
+    "formatting",
+    "edit_cycles",
+    "diagnostic_pull",
+    "workspace_diagnostics",
+    "code_actions",
+    "call_hierarchy",
+    "type_definition",
+    "module_semantics",
+    "incremental"
+  ],
+  "guiCases": [
+    "render-c",
+    "render-xl",
+    "definition_view_testtype-facts",
+    "input_test",
+    "automatic_diagnostics_view_test",
+    "formatting_view_test",
+    "formatting_view_test--manual",
+    "call_hierarchy_view_test",
+    "call_hierarchy_view_test--manual"
+  ],
+  "guiSha256": "58a3da4f7a469dd163543b09ff427f4e06311a6042d750ebfa7d9b66c6d4d8bc",
+  "typedCoordinateVerifierProfileExcludedFromExperiment": true,
+  "formalResourcePreflight": {
+    "eligible": false,
+    "runFloorGiB": 3.0,
+    "readings": [
+      {
+        "time": 1795901486.307766,
+        "requiredGiB": 5.0,
+        "phase": "formal-initial",
+        "length": 64,
+        "load": 60,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 13407854592,
+        "totalCommit": 38598594560,
+        "availableCommit": 5109948416,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733076471808,
+        "availableExtended": 0
+      }
+    ]
+  },
+  "fullPerformanceQualified": false,
+  "externalPublishPerformed": false,
+  "materials": {
+    "sources": {
+      "archive": {
+        "path": "dev/release-materials/sources/lsp-native-body-relocation-20261129/sources.tar.gz",
+        "sha256": "24a8727e0b9cdd20f8b89f511700b9d3560a348dcbe50bbc5379a047f92fc6c3",
+        "bytes": 94768
+      },
+      "manifest": {
+        "path": "dev/release-materials/sources/lsp-native-body-relocation-20261129/sources.tar.gz.manifest.json",
+        "sha256": "953657f4cb0b579d353543ee327743aa84e524d283b11d83db4f0239fa78f55a",
+        "bytes": 8358
+      },
+      "entries": 29,
+      "uniquePayloads": 25
+    },
+    "validation": {
+      "archive": {
+        "path": "dev/release-materials/provenance/lsp-native-body-relocation-20261129/validation.tar.gz",
+        "sha256": "974d269555930e06ecf2be139fd9918511ee2e546eba004f9e8f60d46414f843",
+        "bytes": 6583308
+      },
+      "manifest": {
+        "path": "dev/release-materials/provenance/lsp-native-body-relocation-20261129/validation.tar.gz.manifest.json",
+        "sha256": "6c69371fb247ac7bcf9eb66523bf96464eefd11838380f607aeb5ef1f475f2fe",
+        "bytes": 457382
+      },
+      "entries": 1026,
+      "uniquePayloads": 597
+    }
+  }
+}
