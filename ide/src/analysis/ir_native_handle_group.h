@@ -15,7 +15,9 @@ typedef struct xls_ir_handle_group_work {
  * module verification publishes it. Ready is idempotent without a new cache.
  * Retained metadata<=16MiB;combined provisional records+phase scratch<=16MiB.
  * Optional metadata failure uses native production;required native output
- * failure or cancellation retires the module. Zero disables caching. */
+ * failure or cancellation retires the module. Zero disables caching.
+ * A module without a qualifying class type needs neither scan nor cache
+ * metadata. The complete native verifier still runs. */
 int xlsIrNativePipelineFinishCachedHandles(xls_ir_native_pipeline*,XL6_DiagList*,
  const xls_ir_handle_group*,size_t,xls_ir_handle_group**,
  xls_ir_handle_group_work*,xls_ir_pipeline_status*);

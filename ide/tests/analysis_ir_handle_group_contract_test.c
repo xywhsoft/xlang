@@ -15,6 +15,58 @@ static int handleAt28(xls_ir_native_pipeline* b,const XL6_AstNode* root,XL6_Diag
  while(xlsIrNativePipelinePhase(b)<28)CHECK(xlsIrNativePipelineAdvance(b,d,&s));
  return 1;
 }
+static int handleAbsent(const char* path)
+{
+ ++probePaused;xls_semantic_check* model=checked(path,resourceSource);--probePaused;
+ CHECK(model&&xlsSemanticCheckInfo(model).accepted);
+ const XL6_IrModule* reference=xlsSemanticCheckIr(model);
+ CHECK(!reference->nativeHandleBindCount&&!reference->nativeHandleProjectCount);
+ char* expected=dump(reference);CHECK(expected);
+ xls_ir_pipeline_status s;XL6_DiagList d;xl6DiagInit(&d);
+ xls_ir_native_pipeline* b=xlsIrNativePipelineCreate(&s);
+ CHECK(b&&handleAt28(b,xlsSemanticCheckAst(model),&d));
+ xls_handle_build group={.limit=16u*1024u*1024u};
+ faultActive=1;faultCalls=denied=0;faultAt=1;
+ CHECK(xlsHGBinds(&b->module,&group)&&xlsHGProjects(&b->module,&group));
+ faultActive=0;
+ CHECK(!faultCalls&&!live&&!group.next&&!group.ready&&group.noCandidates&&!group.scratch&&!group.pending.Count);
+ CHECK(group.work.declined==1&&!group.work.proofChecks&&!group.work.captured);
+ CHECK(!group.work.bindNodes&&!group.work.projectNodes);
+ pipeline_stop stop={.at=1};xls_frontend_cancel_scope scope;
+ xlsFrontendCancelBegin(&scope,pipelineCancel,&stop);CHECK(!xlsHGProjects(&b->module,&group));
+ xls_frontend_cancel_work cancelled;xlsFrontendCancelEnd(&scope,&cancelled);
+ CHECK(cancelled.cancelled&&stop.calls==1);
+ CHECK(xlsIrNativePipelineAdvance(b,&d,&s)&&xlsIrNativePipelineAdvance(b,&d,&s)&&xlsIrNativePipelineFinish(b,&d,&s));
+ char* actual=dump(&b->module);CHECK(actual&&!strcmp(expected,actual));
+ xrtFree(actual);xrtFree(expected);xlsIrNativePipelineDestroy(b);xl6DiagFree(&d);xlsSemanticCheckDestroy(model);
+ return 1;
+}
+static int handleRepresentations(const char* path)
+{
+ const char* sources[]={
+  "class ForeignBox\n native point handle\n extern \"box_close\" destroy()\nend\n"
+  "extern \"box_make\" func makeBox() as point\n"
+  "func create() as point\n point raw=makeBox()\n ForeignBox box=ForeignBox(raw)\n return raw\nend\n",
+  "extern \"void*\" class RawBox @header(\"handle.h\") @lifetime(\"caller\")\n native point handle\nend\n"
+  "func readHandle(RawBox box) as point\n return box.handle\nend\n"
+ };
+ for(size_t i=0;i<sizeof(sources)/sizeof(*sources);++i){
+  ++probePaused;xls_semantic_check* model=checked(path,sources[i]);--probePaused;
+  CHECK(model&&xlsSemanticCheckInfo(model).accepted);
+  const XL6_IrModule* reference=xlsSemanticCheckIr(model);
+  CHECK(!!reference->nativeHandleBindCount==!i&&!!reference->nativeHandleProjectCount==!!i);
+  xls_ir_pipeline_status s;XL6_DiagList d;xl6DiagInit(&d);
+  xls_ir_native_pipeline* b=xlsIrNativePipelineCreate(&s);xls_ir_handle_group* next=NULL;
+  xls_ir_handle_group_work work;
+  CHECK(b&&xlsIrNativePipelinePrepare(b,xlsSemanticCheckAst(model),&d,0,&s)&&
+        xlsIrNativePipelineFinishCachedHandles(b,&d,NULL,16u*1024u*1024u,&next,&work,&s)&&next&&work.captured);
+  char* expected=dump(reference);char* actual=dump(xlsIrNativePipelineModule(b));
+  CHECK(expected&&actual&&!strcmp(actual,expected));
+  xrtFree(expected);xrtFree(actual);xlsIrHandleGroupDestroy(next);xlsIrNativePipelineDestroy(b);
+  xl6DiagFree(&d);xlsSemanticCheckDestroy(model);
+ }
+ return 1;
+}
 static size_t handleRetainedBytes(const xls_ir_handle_group* c)
 {
  size_t n=sizeof(*c)+c->units.Capacity*sizeof(xls_hg_unit*)+(c->context.Data?c->context.Capacity+1:0);
@@ -95,7 +147,7 @@ static int handleConcurrent(const char* path)
  for(unsigned i=0;i<4;++i){CHECK(xrtThreadWait(threads[i])==XWAIT_OK&&readers[i].passed);xrtThreadDestroy(threads[i]);}
  xlsIrHandleGroupDestroy(old);xlsSemanticCheckDestroy(m);xrtFree(expected);return 1;
 }
-static int handleContract(void){CHECK(!xlsIrHandleGroupFixtureMain());char* path=xrtPathAbs("handle-contract-中文.xl");CHECK(path);CHECK(handlePrivate(path));CHECK(handleConcurrent(path));xrtFree(path);CHECK(xrtAtomic32Load(&handlePoisoned,XMEMORY_RELAXED)>0);return 1;}
+static int handleContract(void){CHECK(!xlsIrHandleGroupFixtureMain());char* path=xrtPathAbs("handle-contract-中文.xl");CHECK(path);CHECK(handleAbsent(path));CHECK(handleRepresentations(path));CHECK(handlePrivate(path));CHECK(handleConcurrent(path));xrtFree(path);CHECK(xrtAtomic32Load(&handlePoisoned,XMEMORY_RELAXED)>0);return 1;}
 #else
 static int handleContract(void){return 1;}
 #endif

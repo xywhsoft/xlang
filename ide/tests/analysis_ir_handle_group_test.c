@@ -22,11 +22,14 @@ static int handlePair(const XL6_AstNode* root,int positive)
  char* expected=dump(&reference);CHECK(expected);
  xls_ir_pipeline_status s;xls_ir_native_pipeline* b=xlsIrNativePipelineCreate(&s);CHECK(b);
  xls_ir_handle_group *old=NULL,*next=NULL;xls_ir_handle_group_work cold,warm;
- CHECK(xlsIrNativePipelinePrepare(b,root,&d,0,&s)&&xlsIrNativePipelineFinishCachedHandles(b,&d,NULL,16u*1024u*1024u,&old,&cold,&s)&&old&&!d.count);
- CHECK(cold.captured&&!cold.reused&&cold.bindNodes==reference.nodeCount&&cold.projectNodes==reference.nodeCount);
+ CHECK(xlsIrNativePipelinePrepare(b,root,&d,0,&s)&&xlsIrNativePipelineFinishCachedHandles(b,&d,NULL,16u*1024u*1024u,&old,&cold,&s)&&!d.count);
+ CHECK(!cold.reused);
+ if(old)CHECK(cold.captured&&cold.bindNodes==reference.nodeCount&&cold.projectNodes==reference.nodeCount);
+ else CHECK(!positive&&!reference.nativeHandleBindCount&&!reference.nativeHandleProjectCount&&!cold.captured&&!cold.bytes&&!cold.bindNodes&&!cold.projectNodes);
  char* first=dump(xlsIrNativePipelineModule(b));CHECK(first&&!strcmp(first,expected));xrtFree(first);xlsIrNativePipelineReset(b);
- CHECK(xlsIrNativePipelinePrepare(b,root,&d,0,&s)&&xlsIrNativePipelineFinishCachedHandles(b,&d,old,16u*1024u*1024u,&next,&warm,&s)&&next&&!d.count);
- CHECK(warm.reused==cold.captured&&warm.proofChecks==warm.reused&&!warm.checked&&!warm.bindNodes&&!warm.projectNodes);
+ CHECK(xlsIrNativePipelinePrepare(b,root,&d,0,&s)&&xlsIrNativePipelineFinishCachedHandles(b,&d,old,16u*1024u*1024u,&next,&warm,&s)&&!d.count);
+ if(old)CHECK(next&&warm.reused==cold.captured&&warm.proofChecks==warm.reused&&!warm.checked&&!warm.bindNodes&&!warm.projectNodes);
+ else CHECK(!next&&!warm.captured&&!warm.reused&&!warm.proofChecks&&!warm.bindNodes&&!warm.projectNodes);
  CHECK(warm.restoredBinds==reference.nativeHandleBindCount&&warm.restoredProjects==reference.nativeHandleProjectCount);
  CHECK(warm.bytes==xlsIrHandleGroupBytes(next)&&warm.bytes<=16u*1024u*1024u);
  xlsIrHandleGroupDestroy(old);xlsIrHandleGroupDestroy(next);

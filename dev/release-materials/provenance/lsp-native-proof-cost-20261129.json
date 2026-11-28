@@ -1,0 +1,531 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "status": "development-component-verified",
+  "scope": "Reduce entry proof bytes for native call table reuse and avoid handle passes when class types cannot produce records.",
+  "callProofCommit": "9c5c1ef160dbb4ed5704820e75d7eadffe164791",
+  "stableRuntime": {
+    "xlang-ls.exe": "3397ef62d0ab9a9a903030acbbe733472e2f85b2bcf155be308e4f2410f4de2c",
+    "xlang_ide.exe": "89fb6a13a6994eaccada4fc850a15382b785969bb05de4cefc85add4ec24948f",
+    "xl.exe": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+    "xl.dll": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
+    "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8",
+    "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2"
+  },
+  "ordinaryLoadedSections": 8,
+  "ordinaryEnabled": false,
+  "phases": [
+    {
+      "shape": 0,
+      "mode": 1,
+      "medianMs": {
+        "names.total": 0.0203,
+        "calls.total": 0.2786,
+        "handles.bindTotal": 0.0421,
+        "handles.projectTotal": 0.0703,
+        "calls.context": 0.0028,
+        "calls.match": 0.0,
+        "calls.apply": 0.0,
+        "calls.produce": 0.219,
+        "calls.capture": 0.0228,
+        "handles.initialize": 0.0174,
+        "handles.match": 0.0,
+        "handles.applyBinds": 0.0,
+        "handles.produceBinds": 0.0148,
+        "handles.applyProjects": 0.0,
+        "handles.produceProjects": 0.014,
+        "handles.capture": 0.0302,
+        "names.context": 0.0,
+        "names.match": 0.0,
+        "names.produce": 0.0,
+        "names.capture": 0.0
+      }
+    },
+    {
+      "shape": 0,
+      "mode": 2,
+      "medianMs": {
+        "names.total": 0.0195,
+        "calls.total": 0.176,
+        "handles.bindTotal": 0.0551,
+        "handles.projectTotal": 0.0147,
+        "calls.context": 0.0026,
+        "calls.match": 0.1025,
+        "calls.apply": 0.0199,
+        "calls.produce": 0.0097,
+        "calls.capture": 0.0011,
+        "handles.initialize": 0.0172,
+        "handles.match": 0.0268,
+        "handles.applyBinds": 0.0007,
+        "handles.produceBinds": 0.0005,
+        "handles.applyProjects": 0.0008,
+        "handles.produceProjects": 0.0005,
+        "handles.capture": 0.0013,
+        "names.context": 0.0,
+        "names.match": 0.0,
+        "names.produce": 0.0,
+        "names.capture": 0.0
+      }
+    },
+    {
+      "shape": 1,
+      "mode": 1,
+      "medianMs": {
+        "names.total": 0.1576,
+        "calls.total": 0.3573,
+        "handles.bindTotal": 0.0547,
+        "handles.projectTotal": 0.0853,
+        "calls.context": 0.0015,
+        "calls.match": 0.0,
+        "calls.apply": 0.0,
+        "calls.produce": 0.2462,
+        "calls.capture": 0.0763,
+        "handles.initialize": 0.0212,
+        "handles.match": 0.0,
+        "handles.applyBinds": 0.0,
+        "handles.produceBinds": 0.0211,
+        "handles.applyProjects": 0.0,
+        "handles.produceProjects": 0.0186,
+        "handles.capture": 0.0462,
+        "names.context": 0.0031,
+        "names.match": 0.0,
+        "names.produce": 0.0311,
+        "names.capture": 0.0808
+      }
+    },
+    {
+      "shape": 1,
+      "mode": 2,
+      "medianMs": {
+        "names.total": 0.1025,
+        "calls.total": 0.1879,
+        "handles.bindTotal": 0.0775,
+        "handles.projectTotal": 0.0131,
+        "calls.context": 0.0015,
+        "calls.match": 0.1221,
+        "calls.apply": 0.0135,
+        "calls.produce": 0.0104,
+        "calls.capture": 0.0016,
+        "handles.initialize": 0.0224,
+        "handles.match": 0.0409,
+        "handles.applyBinds": 0.0013,
+        "handles.produceBinds": 0.0012,
+        "handles.applyProjects": 0.0018,
+        "handles.produceProjects": 0.0006,
+        "handles.capture": 0.0017,
+        "names.context": 0.0027,
+        "names.match": 0.0532,
+        "names.produce": 0.0009,
+        "names.capture": 0.0016
+      }
+    }
+  ],
+  "profileComparisons": 144,
+  "matchedConstructionComparisons": 1728,
+  "sampleMeaning": "IR construction after semantic analysis. Process order rotated; all compared against full native IR.",
+  "cases": [
+    {
+      "shape": 0,
+      "mode": 0,
+      "previous": {
+        "p50": 4.6632,
+        "p95": 5.7375,
+        "processP50": [
+          4.5455,
+          4.7802,
+          4.925,
+          4.5112
+        ],
+        "names": 0.0,
+        "calls": 0.0,
+        "handles": 0.0,
+        "callBytes": 0.0,
+        "handleBytes": 0.0
+      },
+      "calls": {
+        "p50": 4.713,
+        "p95": 5.5588,
+        "processP50": [
+          4.742,
+          4.6914,
+          4.8154,
+          4.6838
+        ],
+        "names": 0.0,
+        "calls": 0.0,
+        "handles": 0.0,
+        "callBytes": 0.0,
+        "handleBytes": 0.0
+      },
+      "callsAndHandles": {
+        "p50": 4.59535,
+        "p95": 5.6308,
+        "processP50": [
+          4.5413,
+          4.5527,
+          4.5573,
+          4.9424
+        ],
+        "names": 0.0,
+        "calls": 0.0,
+        "handles": 0.0,
+        "callBytes": 0.0,
+        "handleBytes": 0.0
+      }
+    },
+    {
+      "shape": 0,
+      "mode": 1,
+      "previous": {
+        "p50": 5.02045,
+        "p95": 6.0488,
+        "processP50": [
+          5.0915,
+          5.0191,
+          4.9758,
+          4.9991
+        ],
+        "names": 0.0,
+        "calls": 0.0,
+        "handles": 0.0,
+        "callBytes": 266560.0,
+        "handleBytes": 74796.0
+      },
+      "calls": {
+        "p50": 4.98855,
+        "p95": 5.9768,
+        "processP50": [
+          4.9135,
+          4.9864,
+          5.016,
+          5.0295
+        ],
+        "names": 0.0,
+        "calls": 0.0,
+        "handles": 0.0,
+        "callBytes": 211272.0,
+        "handleBytes": 74796.0
+      },
+      "callsAndHandles": {
+        "p50": 4.840999999999999,
+        "p95": 5.8782,
+        "processP50": [
+          4.7593,
+          4.97,
+          4.6844,
+          4.8135
+        ],
+        "names": 0.0,
+        "calls": 0.0,
+        "handles": 0.0,
+        "callBytes": 211272.0,
+        "handleBytes": 0.0
+      }
+    },
+    {
+      "shape": 0,
+      "mode": 2,
+      "previous": {
+        "p50": 4.92055,
+        "p95": 5.848,
+        "processP50": [
+          4.821,
+          4.7938,
+          4.9663,
+          5.0785
+        ],
+        "names": 0.0,
+        "calls": 34.0,
+        "handles": 34.0,
+        "callBytes": 266560.0,
+        "handleBytes": 74796.0
+      },
+      "calls": {
+        "p50": 4.85585,
+        "p95": 5.9196,
+        "processP50": [
+          4.8092,
+          5.1887,
+          4.8693,
+          4.8225
+        ],
+        "names": 0.0,
+        "calls": 34.0,
+        "handles": 34.0,
+        "callBytes": 211272.0,
+        "handleBytes": 74796.0
+      },
+      "callsAndHandles": {
+        "p50": 4.7454,
+        "p95": 5.8184,
+        "processP50": [
+          4.7571,
+          4.7817,
+          4.776,
+          4.6102
+        ],
+        "names": 0.0,
+        "calls": 34.0,
+        "handles": 0.0,
+        "callBytes": 211272.0,
+        "handleBytes": 0.0
+      }
+    },
+    {
+      "shape": 1,
+      "mode": 0,
+      "previous": {
+        "p50": 6.3106,
+        "p95": 7.4744,
+        "processP50": [
+          6.2732,
+          6.267,
+          6.4472,
+          6.1828
+        ],
+        "names": 0.0,
+        "calls": 0.0,
+        "handles": 0.0,
+        "callBytes": 0.0,
+        "handleBytes": 0.0
+      },
+      "calls": {
+        "p50": 6.27525,
+        "p95": 7.3145,
+        "processP50": [
+          6.1701,
+          6.46,
+          6.3671,
+          6.2064
+        ],
+        "names": 0.0,
+        "calls": 0.0,
+        "handles": 0.0,
+        "callBytes": 0.0,
+        "handleBytes": 0.0
+      },
+      "callsAndHandles": {
+        "p50": 6.4254,
+        "p95": 7.806,
+        "processP50": [
+          6.6734,
+          6.6509,
+          6.2665,
+          6.4577
+        ],
+        "names": 0.0,
+        "calls": 0.0,
+        "handles": 0.0,
+        "callBytes": 0.0,
+        "handleBytes": 0.0
+      }
+    },
+    {
+      "shape": 1,
+      "mode": 1,
+      "previous": {
+        "p50": 7.07255,
+        "p95": 8.0348,
+        "processP50": [
+          6.9408,
+          7.0587,
+          6.8363,
+          7.1674
+        ],
+        "names": 0.0,
+        "calls": 0.0,
+        "handles": 0.0,
+        "callBytes": 318240.0,
+        "handleBytes": 106271.0
+      },
+      "calls": {
+        "p50": 6.6034500000000005,
+        "p95": 7.7597,
+        "processP50": [
+          6.4195,
+          7.0047,
+          6.5164,
+          6.8012
+        ],
+        "names": 0.0,
+        "calls": 0.0,
+        "handles": 0.0,
+        "callBytes": 246264.0,
+        "handleBytes": 106271.0
+      },
+      "callsAndHandles": {
+        "p50": 6.86215,
+        "p95": 8.2789,
+        "processP50": [
+          7.0964,
+          6.8799,
+          7.046,
+          6.7911
+        ],
+        "names": 0.0,
+        "calls": 0.0,
+        "handles": 0.0,
+        "callBytes": 246264.0,
+        "handleBytes": 106271.0
+      }
+    },
+    {
+      "shape": 1,
+      "mode": 2,
+      "previous": {
+        "p50": 6.64935,
+        "p95": 7.5808,
+        "processP50": [
+          6.8068,
+          6.6491,
+          6.6656,
+          6.3407
+        ],
+        "names": 43.0,
+        "calls": 43.0,
+        "handles": 43.0,
+        "callBytes": 318240.0,
+        "handleBytes": 106271.0
+      },
+      "calls": {
+        "p50": 6.30285,
+        "p95": 7.7662,
+        "processP50": [
+          6.3105,
+          6.76,
+          6.243,
+          6.1145
+        ],
+        "names": 43.0,
+        "calls": 43.0,
+        "handles": 43.0,
+        "callBytes": 246264.0,
+        "handleBytes": 106271.0
+      },
+      "callsAndHandles": {
+        "p50": 6.7811,
+        "p95": 7.6087,
+        "processP50": [
+          7.0773,
+          6.4777,
+          6.8141,
+          6.7697
+        ],
+        "names": 43.0,
+        "calls": 43.0,
+        "handles": 43.0,
+        "callBytes": 246264.0,
+        "handleBytes": 106271.0
+      }
+    }
+  ],
+  "nativeSuites": {
+    "calls": [
+      {
+        "name": "analysis_ir_call_cache_test",
+        "sha256": "3e878c7e8121c744519e6f4c7865b0629a37de757313d9da48b04c0fcc0f035e",
+        "checks": 6800
+      },
+      {
+        "name": "analysis_ir_call_cache_contract_test",
+        "sha256": "8c33d8aae2ef510dddaca8a599456a8c6a3183c7f0c7b9530f305ca0d92bdffe",
+        "checks": 6939
+      },
+      {
+        "name": "analysis_ir_handle_group_test",
+        "sha256": "9f5ace212965c0b0f46828a5375180b0b0bafe1d239a5d04b8670e5cc35cf7d8",
+        "checks": 8851
+      },
+      {
+        "name": "analysis_ir_handle_group_contract_test",
+        "sha256": "ada9b5cda83f760abd3579e3de21116ae1f6f401fe386539f1374407682230a2",
+        "checks": 9082
+      },
+      {
+        "name": "analysis_ir_name_cache_test",
+        "sha256": "98f70792c760be3fd019c9cb36a8f70295b2d186d35aa6dde956f35c3e2f8526",
+        "checks": 8526
+      }
+    ],
+    "combined": [
+      {
+        "name": "analysis_ir_call_cache_test",
+        "sha256": "4cdc87056732a6a3bf56b1c95fa3fb1104956a6e79bdf5dec5cd134f040c76ad",
+        "checks": 6800
+      },
+      {
+        "name": "analysis_ir_call_cache_contract_test",
+        "sha256": "d6fc7d2f035dba18ff92dc439ab2841b8b56bd78dda7785f01f7cb8f97c64fe9",
+        "checks": 6939
+      },
+      {
+        "name": "analysis_ir_handle_group_test",
+        "sha256": "69d1cf8f45c835938a62695ccd1be47549437e517350dff05bdc9e52a6018c64",
+        "checks": 8901
+      },
+      {
+        "name": "analysis_ir_handle_group_contract_test",
+        "sha256": "888d179433bf4f09d946ecaf86fbba522aa7bef45a4bdfa8f6dcc680bb83fc5a",
+        "checks": 9183
+      },
+      {
+        "name": "analysis_ir_name_cache_test",
+        "sha256": "46bb5dfce7f3fe7dd2566c1634112fd6844cdf370e1f8d89ca9d3a2ab21caa61",
+        "checks": 8526
+      }
+    ]
+  },
+  "receipts": {
+    "profile": {
+      "path": "D:\\GIT\\x-lang\\ide\\build\\Release\\lsp-native-proof-cost-20261129\\phase-profile\\result.json",
+      "sha256": "7ec6ad0db4be4f593dce58aeadfd0ae2c708074c77d7255d878d16c5358d8fa4"
+    },
+    "calls": {
+      "path": "D:\\GIT\\x-lang\\ide\\build\\Release\\lsp-native-proof-cost-20261129\\call-sparse-v3\\build-result.json",
+      "sha256": "b3b1e965c262d7e351b9b8b2c1485f13c666b9f96db55105d77e56e074f40ac5"
+    },
+    "combined": {
+      "path": "D:\\GIT\\x-lang\\ide\\build\\Release\\lsp-native-proof-cost-20261129\\handles-v2\\build-result.json",
+      "sha256": "fe84d235a7bc1a4c8d716ffa69c3f3176f221b0ba41a28ab6f3d36b892812222"
+    },
+    "ordinary": {
+      "path": "D:\\GIT\\x-lang\\ide\\build\\Release\\lsp-native-proof-cost-20261129\\ordinary-final\\result.json",
+      "sha256": "198c74a0d086514fc84e8edbb06cf00c4f6d59843f8aab30931f93eb60b86966"
+    },
+    "comparison": {
+      "path": "D:\\GIT\\x-lang\\ide\\build\\Release\\lsp-native-proof-cost-20261129\\proof-comparison-1795892381661874400\\result.json",
+      "sha256": "ffb2d3c85a7c2fcd3479b5dbc05ae48222d98669359200c1535182916339da6b"
+    }
+  },
+  "materials": {
+    "sources": {
+      "archive": {
+        "path": "dev/release-materials/sources/lsp-native-proof-cost-20261129/sources.tar.gz",
+        "sha256": "639152c0c4ce13d92534995f2f77cf503dc37124fad3d10e7cf30c82ea3b0917",
+        "bytes": 35483
+      },
+      "manifest": {
+        "path": "dev/release-materials/sources/lsp-native-proof-cost-20261129/sources.tar.gz.manifest.json",
+        "sha256": "ece8f975723b9d34285e2dd163893db0992c55302d7d80329ddfc6330feadae2",
+        "bytes": 3659
+      },
+      "entries": 12,
+      "uniquePayloads": 11
+    },
+    "validation": {
+      "archive": {
+        "path": "dev/release-materials/provenance/lsp-native-proof-cost-20261129/validation.tar.gz",
+        "sha256": "445ac5d66d8f62c70fc165fea85ea238b3b4eb40a37864b084bb90e1a8adf920",
+        "bytes": 225324
+      },
+      "manifest": {
+        "path": "dev/release-materials/provenance/lsp-native-proof-cost-20261129/validation.tar.gz.manifest.json",
+        "sha256": "923401d90eec63a6baa1edcd0d9e54159b23e28fdf18940bee1c1c78fce44add",
+        "bytes": 71093
+      },
+      "entries": 153,
+      "uniquePayloads": 62
+    }
+  }
+}

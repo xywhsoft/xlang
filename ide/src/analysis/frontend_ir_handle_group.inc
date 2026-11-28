@@ -12,7 +12,7 @@ typedef struct xls_hg_pending {
 typedef struct xls_handle_build {
  const xls_ir_handle_group* previous;xls_ir_handle_group* next;
  size_t limit,workingBytes,scratchBytes;void* scratch;xarray pending;
- xls_ir_read_log trace;xls_ir_handle_group_work work;int ready;
+ xls_ir_read_log trace;xls_ir_handle_group_work work;int ready,noCandidates;
 } xls_handle_build;
 static _Thread_local xls_ir_read_log* xlsHGActiveTrace;
 static void xlsHGRelease(xls_hg_unit* u)
@@ -36,7 +36,7 @@ size_t xlsIrHandleGroupBytes(const xls_ir_handle_group* c){return c?c->bytes:0;}
 static void xlsHGWorkingClear(xls_handle_build* b)
 {
  for(size_t i=0;i<b->pending.Count;++i){xls_hg_pending* p=xrtArrayGet(&b->pending,i);xrtFree(p->ids);}
- xrtArrayUnit(&b->pending);xrtFree(b->scratch);b->scratch=NULL;b->workingBytes=b->scratchBytes=0;b->ready=0;
+ xrtArrayUnit(&b->pending);xrtFree(b->scratch);b->scratch=NULL;b->workingBytes=b->scratchBytes=0;b->ready=b->noCandidates=0;
 }
 static const XL6_IrNode* xlsHGNodeGet(const XL6_IrModule* m,XL6_IrNodeId id)
 {
@@ -192,6 +192,20 @@ static int xlsHGInitialize(XL6_IrModule* m,xls_handle_build* b,size_t count)
 }
 static int xlsHGBinds(XL6_IrModule* m,xls_handle_build* b)
 {
+ /* Both audited producers require a class type. Bind also accepts the
+  * managed xvalue representation; project requires the native handle ABI.
+  * Neither producer can append a record without one of these types. */
+ size_t i=0;
+ for(;i<m->types.count;++i){
+  const XL6_IrType* t=&m->types.items[i];
+  if(t->kind==XL6_IR_TYPE_CLASS &&
+     (t->cAbi==XL6_IR_C_ABI_NATIVE_HANDLE || t->cAbi==XL6_IR_C_ABI_RUNTIME_XVALUE_PTR))break;
+ }
+ if(i==m->types.count){
+  ++b->work.declined;
+  b->noCandidates=1;
+  return !xlsFrontendCancelPoint(XLS_CANCEL_IR_PHASE,1);
+ }
  size_t count=1;for(size_t i=1;i<m->nodeCount;++i)count+=m->nodes[i].parent==m->root;
  if(!xlsHGInitialize(m,b,count)){
   ++b->work.declined;xlsHGWorkingClear(b);xlsIrHandleGroupDestroy(b->next);b->next=NULL;b->work.bindNodes+=m->nodeCount;return xl6IrBuildNativeHandleBinds(m);
@@ -225,6 +239,8 @@ static int xlsHGBinds(XL6_IrModule* m,xls_handle_build* b)
 }
 static int xlsHGProjects(XL6_IrModule* m,xls_handle_build* b)
 {
+ /* The admitted types are unchanged between native binding and projection. */
+ if(b->noCandidates)return !xlsFrontendCancelPoint(XLS_CANCEL_IR_PHASE,1);
  if(!b->ready){b->work.projectNodes+=m->nodeCount;return xl6IrBuildNativeHandleProjects(m);}
  for(size_t slot=0;slot<b->pending.Count;++slot){
   if(xlsFrontendCancelPoint(XLS_CANCEL_IR_PHASE,1))return 0;
