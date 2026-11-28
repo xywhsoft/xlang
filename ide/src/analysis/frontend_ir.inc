@@ -247,28 +247,36 @@ static const xls_ir_call_scan* xlsIrCallScan(const XL6_IrModule* module)
 failed:
     xrtArrayUnit(&scan->calls); xrtArrayUnit(&scan->positions); return NULL;
 }
-static size_t xlsIrFirstCallCandidate(const XL6_IrModule* module,XL6_IrNodeId origin)
+/* An admitted index supplies the first physical record for each origin.
+ * The direct array stores one-based positions so zero still means absent. */
+static inline size_t xlsIrIndexedFirstCall(const xls_ir_call_scan* scan,XL6_IrNodeId origin)
 {
     ++xlsIrCallWork.queries;
-    const xls_ir_call_scan* scan=xlsIrCallScan(module);
-    if(!scan) { if(module->callSiteCount) ++xlsIrCallWork.linearVisits; return 0; }
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
     if(scan->first.Data){
         ++xlsIrCallWork.directQueries;
-        const size_t* first=xrtArrayConstGet(&scan->first,origin);
-        if(!first || !*first)return module->callSiteCount;
-        ++xlsIrCallWork.indexedVisits;return *first-1;
+        if(origin>=scan->first.Count)return scan->count;
+        size_t first=((const size_t*)scan->first.Data)[origin];
+        if(!first)return scan->count;
+        ++xlsIrCallWork.indexedVisits;return first-1;
     }
 #endif
+    const xls_ir_plan_candidate* entries=(const xls_ir_plan_candidate*)scan->calls.Data;
     size_t low=0,high=scan->calls.Count;
     while(low<high) {
         size_t mid=low+(high-low)/2;
-        const xls_ir_plan_candidate* item=xrtArrayConstGet(&scan->calls,mid);
-        if(item->origin<origin) low=mid+1; else high=mid;
+        if(entries[mid].origin<origin) low=mid+1; else high=mid;
     }
-    const xls_ir_plan_candidate* item=xrtArrayConstGet(&scan->calls,low);
-    if(!item || item->origin!=origin) return module->callSiteCount;
-    ++xlsIrCallWork.indexedVisits; return item->index;
+    if(low==scan->calls.Count || entries[low].origin!=origin)return scan->count;
+    ++xlsIrCallWork.indexedVisits;return entries[low].index;
+}
+static size_t xlsIrFirstCallCandidate(const XL6_IrModule* module,XL6_IrNodeId origin)
+{
+    const xls_ir_call_scan* scan=xlsIrCallScan(module);
+    if(scan)return xlsIrIndexedFirstCall(scan,origin);
+    ++xlsIrCallWork.queries;
+    if(module->callSiteCount)++xlsIrCallWork.linearVisits;
+    return 0;
 }
 static size_t xlsIrNextCallCandidate(const XL6_IrModule* module,XL6_IrNodeId origin,size_t current)
 {
@@ -284,9 +292,11 @@ const XL6_IrCallSite* xl6IrCallSiteGet(const XL6_IrModule* module,XL6_IrNodeId o
 {
     /* Both indexes retain physical ordinals,so duplicate origins still
      * select the first original record. ABI/argument fields remain live. */
-    if(!module || !origin || !xlsIrCallScan(module))return xlsIrCallSiteGetOriginal(module,origin);
-    size_t first=xlsIrFirstCallCandidate(module,origin);
-    return first<module->callSiteCount ? &module->callSites[first] : NULL;
+    if(!module || !origin || !module->callSiteCount)return NULL;
+    const xls_ir_call_scan* scan=xlsIrCallScan(module);
+    if(!scan)return xlsIrCallSiteGetOriginal(module,origin);
+    size_t first=xlsIrIndexedFirstCall(scan,origin);
+    return first<scan->count ? &scan->source[first] : NULL;
 }
 static int xl6IrBuildMemberAbis(XL6_IrModule* module)
 {
