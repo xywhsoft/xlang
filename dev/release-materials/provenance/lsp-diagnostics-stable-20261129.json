@@ -1,0 +1,139 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "status": "local-release-qualified",
+  "displayVersion": "0.6.2",
+  "languageServerVersion": "0.110",
+  "sourceCommit": "f7eaeb6599f26751defca6b3f7e977a754bade36",
+  "previousDelivery": "dev/release-materials/provenance/lsp-formatting-stable-20261128.json",
+  "scope": "Matched Windows runtime with standard document/workspace diagnostics, including orphan project members and background checks for closed files",
+  "developmentReceipt": "dev/release-materials/provenance/lsp-workspace-diagnostic-20261128.json",
+  "qualification": {
+    "native": 243,
+    "lspSuites": 37,
+    "gui": 55,
+    "editorModes": 47,
+    "documentDiagnosticCases": 11,
+    "workspaceDiagnosticCases": 11,
+    "consecutiveDiagnosticEdits": 192,
+    "guiDiagnosticChecks": 473,
+    "guiFormattingChecks": 54
+  },
+  "materials": {
+    "sources": {
+      "archive": {
+        "path": "dev/release-materials/sources/lsp-diagnostics-stable-20261129/sources.tar.gz",
+        "sha256": "a5209666951113b4c203a8f5a74acc7deef20972c6ca7daf5802693c78a81002",
+        "bytes": 26650
+      },
+      "manifest": {
+        "path": "dev/release-materials/sources/lsp-diagnostics-stable-20261129/sources.tar.gz.manifest.json",
+        "sha256": "183fc49286d81ecb380c0096b3d18f0c46f2f97f42e02ad48e7b99c363afdb12",
+        "bytes": 5407
+      },
+      "entries": 19,
+      "uniquePayloads": 19
+    },
+    "validation": {
+      "archive": {
+        "path": "dev/release-materials/provenance/lsp-diagnostics-stable-20261129/validation.tar.gz",
+        "sha256": "c570a3a987fa2171e1348b79c908889f14458c22f01e1210701677fb4921fd13",
+        "bytes": 6742009
+      },
+      "manifest": {
+        "path": "dev/release-materials/provenance/lsp-diagnostics-stable-20261129/validation.tar.gz.manifest.json",
+        "sha256": "4dd68222431e96dff56de9a2776e2486625d4f191891c04c081ca5a1d7085cab",
+        "bytes": 385137
+      },
+      "entries": 862,
+      "uniquePayloads": 740
+    }
+  },
+  "runtime": {
+    "xlang_ide.exe": "827cdd58e3950c8e02f69a0f068dd2a0569856dee189650156c2555e0c488a58",
+    "xlang-ls.exe": "eaa127961738e918d5bbfc83f624517873d5f174db0590acb69c21a6d6f94c5c",
+    "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2",
+    "update.exe": "4c5266fce0a541b9b96fe92b3d2f7d94598aff3b052e420b08b6d47db5e5c6c2"
+  },
+  "engine": {
+    "xl.exe": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+    "xl.dll": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
+    "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3"
+  },
+  "catalog": {
+    "status": "passed",
+    "entries": 23464,
+    "documents": 148,
+    "publicApi": {
+      "functions": 823,
+      "constants": 202,
+      "types": 406,
+      "members": 3830
+    },
+    "availableSources": 653,
+    "catalogSha256": "c9c7399a1113d3654d4f77e1cd83598a63a83861f999624e80fffa0b65ae21ca",
+    "sourceRevision": "5797fb8754cb66d518085cf0a535e0b0b6f93e7f"
+  },
+  "changedFiles": [
+    "xlang-ls.exe",
+    "xlang_ide.exe"
+  ],
+  "originalNameAcceptanceSha256": "6694d2fc4956c057f395bdb6241fa8f7c06fca5f3ac2b921eee4902a394fc6a5",
+  "exploratoryTimingCompleted": true,
+  "paired512FunctionEditP95Ms": {
+    "completion": {
+      "baseline": [
+        11.748,
+        11.401
+      ],
+      "candidate": [
+        11.765,
+        11.605
+      ]
+    },
+    "incrementalCheck": {
+      "baseline": [
+        39.076,
+        38.804
+      ],
+      "candidate": [
+        38.286,
+        38.341
+      ]
+    }
+  },
+  "diagnosticCycleTiming": {
+    "documentMs": {
+      "samples": 192,
+      "p50": 0.923900050111115,
+      "p95": 1.2882000301033258,
+      "maximum": 2.521499991416931
+    },
+    "workspaceMs": {
+      "samples": 192,
+      "p50": 1.595500041730702,
+      "p95": 2.2679000394418836,
+      "maximum": 2.838800079189241
+    }
+  },
+  "diagnosticCycleStartAndEndMemory": [
+    {
+      "cycle": 0,
+      "workingSet": 10452992,
+      "peakWorkingSet": 10457088,
+      "private": 3063808,
+      "peakPagefile": 3063808
+    },
+    {
+      "cycle": 192,
+      "workingSet": 11227136,
+      "peakWorkingSet": 11354112,
+      "private": 3809280,
+      "peakPagefile": 3952640
+    }
+  ],
+  "wholeLspPerformanceQualified": false,
+  "externalPublishPerformed": false
+}

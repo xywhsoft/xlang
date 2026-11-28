@@ -7951,16 +7951,16 @@
   },
   "localIdeLspRuntime": {
     "schema": 1,
-    "stage": "formatting-stable",
+    "stage": "diagnostics-stable",
     "directory": "release/win_x64",
-    "provenance": "dev/release-materials/provenance/lsp-formatting-stable-20261128.json",
-    "sourceCommit": "b2c58606b56b67b64251646f39f928b771a4456c",
+    "provenance": "dev/release-materials/provenance/lsp-diagnostics-stable-20261129.json",
+    "sourceCommit": "f7eaeb6599f26751defca6b3f7e977a754bade36",
     "languageServerVersion": "0.110",
     "displayVersion": "0.6.2",
     "ideRuntimeLibrary": "xlang_ide_xge.dll",
     "runtime": {
-      "xlang_ide.exe": "826350a508711977eb8c9b2279a0444abcb17ca40c1945f7b645c0ce66cdf120",
-      "xlang-ls.exe": "74f9086566ec6a50bc4637b4ac45a493ca8a0f96a6f2e6be5862da8ad2da9e81",
+      "xlang_ide.exe": "827cdd58e3950c8e02f69a0f068dd2a0569856dee189650156c2555e0c488a58",
+      "xlang-ls.exe": "eaa127961738e918d5bbfc83f624517873d5f174db0590acb69c21a6d6f94c5c",
       "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2",
       "update.exe": "4c5266fce0a541b9b96fe92b3d2f7d94598aff3b052e420b08b6d47db5e5c6c2"
     },
@@ -7970,8 +7970,8 @@
       "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8",
       "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3"
     },
-    "previousDeliveryIndex": "dev/release-materials/provenance/lsp-stable-refresh-20261123.json",
-    "profile": "default independent IR with allocation failure guards and native structural formatting",
+    "previousDeliveryIndex": "dev/release-materials/provenance/lsp-formatting-stable-20261128.json",
+    "profile": "default independent IR with allocation failure guards, formatting and standard pull diagnostics",
     "functionalAcceptancePassed": true,
     "originalProgramNamesPaired": true,
     "wholeLspPerformanceQualified": false,
