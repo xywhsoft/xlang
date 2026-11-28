@@ -28,22 +28,27 @@ def source(count, value, shifted):
     return header + identity + functions + f'export func compute(int value) as int\r\n return identity(value)+{value}\r\nend\r\n'
 
 
-def initialize(client, entry, members, directory, *, background_workspace_symbols=None):
+def initialize(client, entry, members, directory, *, background_workspace_symbols=None,
+               automatic_diagnostics=False):
     lists = {key: [] for key in LISTS}
     lists['members'] = [p.as_posix() for p in members]
     context = dict(schema=1, kind='project', project=(directory/'project.xlp').as_posix(),
         configuration='debug', entry=entry.as_posix(), directory=directory.as_posix(),
         analysisProfile=PROFILE, targetKind='exe', packagePath='', lists=lists)
-    options = dict(automaticDiagnostics=False, checkOnSave=False,
+    options = dict(automaticDiagnostics=automatic_diagnostics, checkOnSave=False,
         analysisConfiguration=dict(epoch=1, catalog=dict(schema=1,
             projects=[context], selectedProject=context['project'], packagePath='')))
     if background_workspace_symbols is not None:
         options['backgroundWorkspaceSymbols'] = background_workspace_symbols
-    client.send('initialize', dict(capabilities=dict(textDocument=dict(documentSymbol=dict(hierarchicalDocumentSymbolSupport=True))),
+    text_document = dict(documentSymbol=dict(hierarchicalDocumentSymbolSupport=True))
+    if automatic_diagnostics:
+        text_document['publishDiagnostics'] = dict(versionSupport=True)
+    client.send('initialize', dict(capabilities=dict(textDocument=text_document),
         initializationOptions=options), 1)
     reply, _ = client.reply(1)
     assert 'error' not in reply, reply
     client.send('initialized', {})
+    return reply['result']
 
 
 def checked(client, path, version):
