@@ -1,0 +1,291 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "status": "local-release-qualified",
+  "displayVersion": "0.6.2",
+  "languageServerVersion": "0.110",
+  "sourceCommit": "e8f7435bd0dc6a325e9bf1041c8fbc013970ed8f",
+  "previousDelivery": "dev/release-materials/provenance/lsp-call-hierarchy-stable-20261129.json",
+  "scope": "Bounded XRT JSON encoding of large call hierarchy responses",
+  "qualification": {
+    "lspSuites": 39,
+    "callHierarchyProtocolCases": 16,
+    "nativeFixtures": 3,
+    "nativeAssertions": 1490,
+    "recompiledNativeUnits": 64,
+    "verifiedCoreArchiveMembers": 81,
+    "matchedGuiObjects": 140,
+    "preflightGuiRuns": 13,
+    "churnEdits": 256,
+    "installedChecks": 14,
+    "gitPackMiB": 172.39
+  },
+  "largeCallResults": [
+    {
+      "callers": 192,
+      "replySha256": {
+        "False": "69fd390ab8d977faa31245aab6ac7428ed0983c3b4860829cf3313180d3ac396",
+        "True": "363218727b5fdbded96f12aa0be379f1e10cb0811416c10e2d6dd5a6a4f1098c"
+      },
+      "latency": {
+        "warmLatency": {
+          "observationsMs": [
+            13.307899935171008,
+            9.731499943882227,
+            9.564499952830374,
+            14.062799979001284
+          ],
+          "baselineMs": 13.685349957086146,
+          "candidateMs": 9.6479999483563,
+          "candidateOverBaseline": 0.7049874485205003
+        },
+        "editLatency": {
+          "observationsMs": [
+            18.497499986551702,
+            14.465700020082295,
+            13.799400068819523,
+            17.94069993775338
+          ],
+          "baselineMs": 18.21909996215254,
+          "candidateMs": 14.132550044450909,
+          "candidateOverBaseline": 0.7756996818618467
+        },
+        "firstExpansion": {
+          "observationsMs": [
+            51.61770002450794,
+            47.320400015451014,
+            45.540800085291266,
+            50.367799936793745
+          ],
+          "baselineMs": 50.99274998065084,
+          "candidateMs": 46.43060005037114,
+          "candidateOverBaseline": 0.9105333614678399
+        }
+      }
+    },
+    {
+      "callers": 2304,
+      "replySha256": {
+        "False": "1d53903a886bed236596b54a269b81937c50ba3bac0c8389cb8e6b40a4e47c6e",
+        "True": "690e12ce7df4c5a07cf01334c642efc9982a09aaf5801c60f80a6da13d32a58d"
+      },
+      "latency": {
+        "warmLatency": {
+          "observationsMs": [
+            141.0293000517413,
+            54.820099961943924,
+            54.434799938462675,
+            141.95249998010695
+          ],
+          "baselineMs": 141.49090001592413,
+          "candidateMs": 54.6274499502033,
+          "candidateOverBaseline": 0.3860845463846455
+        },
+        "editLatency": {
+          "observationsMs": [
+            152.76269998867065,
+            67.02179997228086,
+            65.11139997746795,
+            168.47879998385906
+          ],
+          "baselineMs": 160.62074998626485,
+          "candidateMs": 66.0665999748744,
+          "candidateOverBaseline": 0.41132045505032166
+        },
+        "firstExpansion": {
+          "observationsMs": [
+            403.3350999234244,
+            341.4745000191033,
+            349.68479990493506,
+            417.38110000733286
+          ],
+          "baselineMs": 410.35809996537864,
+          "candidateMs": 345.5796499620192,
+          "candidateOverBaseline": 0.8421416562538311
+        }
+      }
+    }
+  ],
+  "instrumentedBaselinePhases": [
+    {
+      "callers": 192,
+      "phaseMedianMs": {
+        "collect": 0.19815,
+        "path": 0.14375,
+        "provider": 4.299799999999999,
+        "jsonObject": 2.0131,
+        "serialization": 1.8408,
+        "proof": 1.5907,
+        "scope": 0.0003
+      }
+    },
+    {
+      "callers": 2304,
+      "phaseMedianMs": {
+        "collect": 2.45695,
+        "path": 1.7217500000000001,
+        "provider": 15.700099999999999,
+        "jsonObject": 38.04065,
+        "serialization": 33.8321,
+        "proof": 5.96155,
+        "scope": 0.0008
+      }
+    }
+  ],
+  "churnMemorySamples": [
+    {
+      "phase": "afterCold",
+      "workingSet": 53354496,
+      "peakWorkingSet": 56561664,
+      "private": 47374336,
+      "peakPagefile": 51052544
+    },
+    {
+      "phase": "after64Edits",
+      "workingSet": 55123968,
+      "peakWorkingSet": 58347520,
+      "private": 48664576,
+      "peakPagefile": 52355072
+    },
+    {
+      "phase": "after128Edits",
+      "workingSet": 53997568,
+      "peakWorkingSet": 58347520,
+      "private": 47534080,
+      "peakPagefile": 52355072
+    },
+    {
+      "phase": "after192Edits",
+      "workingSet": 54673408,
+      "peakWorkingSet": 58347520,
+      "private": 48218112,
+      "peakPagefile": 52355072
+    },
+    {
+      "phase": "after256Edits",
+      "workingSet": 54513664,
+      "peakWorkingSet": 58470400,
+      "private": 48050176,
+      "peakPagefile": 52436992
+    }
+  ],
+  "paired512FunctionEditP95Ms": {
+    "completion": {
+      "baseline": [
+        12.084,
+        11.92
+      ],
+      "candidate": [
+        11.735,
+        11.539
+      ]
+    },
+    "incrementalCheck": {
+      "baseline": [
+        38.271,
+        38.367
+      ],
+      "candidate": [
+        40.702,
+        38.33
+      ]
+    }
+  },
+  "diagnosticCheckCalibration": {
+    "calibrated32": {
+      "functions": 32,
+      "sampleCount": 48,
+      "medianCandidateOverBaseline": 1.0123458528860891,
+      "pairedCandidateOverBaseline": [
+        1.011754334410814,
+        1.0129373713613643,
+        1.063875305623472,
+        1.0005904930617064
+      ],
+      "matchedProgramRatios": [
+        0.9815573770491804,
+        0.9468476109697485
+      ]
+    },
+    "calibrated512": {
+      "functions": 512,
+      "sampleCount": 48,
+      "medianCandidateOverBaseline": 0.9787797145882,
+      "pairedCandidateOverBaseline": [
+        0.9685265020309503,
+        1.014340568920931,
+        0.9890329271454498,
+        0.9332247557003257
+      ],
+      "matchedProgramRatios": [
+        0.9919040866314297,
+        0.9900101196190872
+      ]
+    }
+  },
+  "runtime": {
+    "xlang_ide.exe": "89fb6a13a6994eaccada4fc850a15382b785969bb05de4cefc85add4ec24948f",
+    "xlang-ls.exe": "3397ef62d0ab9a9a903030acbbe733472e2f85b2bcf155be308e4f2410f4de2c",
+    "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2",
+    "update.exe": "4c5266fce0a541b9b96fe92b3d2f7d94598aff3b052e420b08b6d47db5e5c6c2"
+  },
+  "engine": {
+    "xl.exe": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+    "xl.dll": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
+    "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3"
+  },
+  "changedFiles": [
+    "xlang-ls.exe",
+    "xlang_ide.exe"
+  ],
+  "catalog": {
+    "status": "passed",
+    "entries": 23464,
+    "documents": 148,
+    "publicApi": {
+      "functions": 823,
+      "constants": 202,
+      "types": 406,
+      "members": 3830
+    },
+    "availableSources": 653,
+    "catalogSha256": "c9c7399a1113d3654d4f77e1cd83598a63a83861f999624e80fffa0b65ae21ca",
+    "sourceRevision": "5797fb8754cb66d518085cf0a535e0b0b6f93e7f"
+  },
+  "materials": {
+    "sources": {
+      "archive": {
+        "path": "dev/release-materials/sources/lsp-call-response-stable-20261129/sources.tar.gz",
+        "sha256": "4d47558f17394825558f86352a0d4c97e28d5e939c1958f9da01cec7a3e417d2",
+        "bytes": 54754
+      },
+      "manifest": {
+        "path": "dev/release-materials/sources/lsp-call-response-stable-20261129/sources.tar.gz.manifest.json",
+        "sha256": "4d5b42de0b1c973cc289d616c63c80a0c99d150a5f0784f424f80c08ae50685e",
+        "bytes": 22051
+      },
+      "entries": 62,
+      "uniquePayloads": 31
+    },
+    "validation": {
+      "archive": {
+        "path": "dev/release-materials/provenance/lsp-call-response-stable-20261129/validation.tar.gz",
+        "sha256": "80f1158f4eac50392e37219abe87c16f0209b21890022ffaf39160db907c770b",
+        "bytes": 10555523
+      },
+      "manifest": {
+        "path": "dev/release-materials/provenance/lsp-call-response-stable-20261129/validation.tar.gz.manifest.json",
+        "sha256": "1779512f0731d8a6ab845cd6c70ff59290a23820337b94684d6cb5b7f0174f09",
+        "bytes": 408953
+      },
+      "entries": 839,
+      "uniquePayloads": 519
+    }
+  },
+  "rollbackDirectory": "D:\\GIT\\x-lang\\ide\\build\\Release\\lsp-call-response-performance-20261129\\installed-call-response-1795890310033850300\\publication",
+  "originalNameAcceptanceSha256": "e72ce1f9b706a01469e71f3613dee66ed283f9948fbbe21e5bea568fb24aa61a",
+  "wholeLspPerformanceQualified": false,
+  "externalPublishPerformed": false
+}

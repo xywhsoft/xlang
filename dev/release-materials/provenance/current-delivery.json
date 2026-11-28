@@ -7951,16 +7951,16 @@
   },
   "localIdeLspRuntime": {
     "schema": 1,
-    "stage": "call-hierarchy-stable",
+    "stage": "call-response-stable",
     "directory": "release/win_x64",
-    "provenance": "dev/release-materials/provenance/lsp-call-hierarchy-stable-20261129.json",
-    "sourceCommit": "fb42a8a1c79cac06f14b4382a82e24b44bee8df3",
+    "provenance": "dev/release-materials/provenance/lsp-call-response-stable-20261129.json",
+    "sourceCommit": "e8f7435bd0dc6a325e9bf1041c8fbc013970ed8f",
     "languageServerVersion": "0.110",
     "displayVersion": "0.6.2",
     "ideRuntimeLibrary": "xlang_ide_xge.dll",
     "runtime": {
-      "xlang_ide.exe": "66577b5681ecbfb57ed7b8cb8a176d913b303723bfe297166b49727e59ef3d34",
-      "xlang-ls.exe": "75b7defbe9ae0f0a4d75e1a339eb6f25c771eb3c0610ffdc666cb145f1704c94",
+      "xlang_ide.exe": "89fb6a13a6994eaccada4fc850a15382b785969bb05de4cefc85add4ec24948f",
+      "xlang-ls.exe": "3397ef62d0ab9a9a903030acbbe733472e2f85b2bcf155be308e4f2410f4de2c",
       "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2",
       "update.exe": "4c5266fce0a541b9b96fe92b3d2f7d94598aff3b052e420b08b6d47db5e5c6c2"
     },
@@ -7970,8 +7970,8 @@
       "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8",
       "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3"
     },
-    "previousDeliveryIndex": "dev/release-materials/provenance/lsp-quick-fix-stable-20261129.json",
-    "profile": "Native frontend, formatting, pull diagnostics, quick fixes and standard call hierarchy with IDE view",
+    "previousDeliveryIndex": "dev/release-materials/provenance/lsp-call-hierarchy-stable-20261129.json",
+    "profile": "Native frontend with bounded direct encoding of large call hierarchy replies",
     "functionalAcceptancePassed": true,
     "originalProgramNamesPaired": true,
     "wholeLspPerformanceQualified": false,
