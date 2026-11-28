@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "date": "2026-11-28",
+  "platform": "win_x64",
+  "status": "local-release-qualified",
+  "displayVersion": "0.6.2",
+  "languageServerVersion": "0.110",
+  "sourceCommit": "b2c58606b56b67b64251646f39f928b771a4456c",
+  "scope": "Matched runtime with native structural formatting and restored default allocation failure protection",
+  "completedChanges": [
+    "7ae5099b3",
+    "1d9e55e42",
+    "b2c58606b"
+  ],
+  "qualification": {
+    "native": 243,
+    "lspSuites": 35,
+    "gui": 55,
+    "editorModes": 47,
+    "unicodeEditCycles": 96,
+    "formatWire": 10,
+    "formatGui": 54,
+    "injectedAllocationFailuresRejected": 993
+  },
+  "materials": {
+    "sources": {
+      "archive": {
+        "path": "dev/release-materials/sources/lsp-formatting-stable-20261128/sources.tar.gz",
+        "sha256": "7db897c7847c3124b7dc683ab266d6db73d260e861f788073715d6930ae4b7c8",
+        "bytes": 1860966
+      },
+      "manifest": {
+        "path": "dev/release-materials/sources/lsp-formatting-stable-20261128/sources.tar.gz.manifest.json",
+        "sha256": "aac1d9ca94ee7990b2994aa2aaad34fee048069df6bc75f3565dedfbf1b9b63c",
+        "bytes": 11472
+      },
+      "entries": 37,
+      "uniquePayloads": 37
+    },
+    "validation": {
+      "archive": {
+        "path": "dev/release-materials/provenance/lsp-formatting-stable-20261128/validation.tar.gz",
+        "sha256": "2bfb3ec889e3f6858daac02ec1664dec83d2792adca6c91231421003ff9ef551",
+        "bytes": 4187632
+      },
+      "manifest": {
+        "path": "dev/release-materials/provenance/lsp-formatting-stable-20261128/validation.tar.gz.manifest.json",
+        "sha256": "cf23a0fa97420857185e01ea05dd4656f7d606cc6351946b2aa022f810837db5",
+        "bytes": 279163
+      },
+      "entries": 771,
+      "uniquePayloads": 676
+    }
+  },
+  "runtime": {
+    "xlang_ide.exe": "826350a508711977eb8c9b2279a0444abcb17ca40c1945f7b645c0ce66cdf120",
+    "xlang-ls.exe": "74f9086566ec6a50bc4637b4ac45a493ca8a0f96a6f2e6be5862da8ad2da9e81",
+    "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2",
+    "update.exe": "4c5266fce0a541b9b96fe92b3d2f7d94598aff3b052e420b08b6d47db5e5c6c2"
+  },
+  "engine": {
+    "xl.exe": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+    "xl.dll": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
+    "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3"
+  },
+  "catalog": {
+    "status": "passed",
+    "entries": 23464,
+    "documents": 148,
+    "publicApi": {
+      "functions": 823,
+      "constants": 202,
+      "types": 406,
+      "members": 3830
+    },
+    "availableSources": 653,
+    "catalogSha256": "c9c7399a1113d3654d4f77e1cd83598a63a83861f999624e80fffa0b65ae21ca",
+    "sourceRevision": "5797fb8754cb66d518085cf0a535e0b0b6f93e7f"
+  },
+  "changedFiles": [
+    "xlang-ls.exe",
+    "xlang_ide.exe"
+  ],
+  "proofSha256": "205ccad201484c43f577b9059e13d5373a2f141a2f018bba6fa001794fb581cf",
+  "wholeLspPerformanceQualified": false,
+  "exploratoryTimingCompleted": true,
+  "externalPublishPerformed": false
+}
