@@ -46,6 +46,56 @@ static const xls_raw_fact* xlsRawMemoFind(const xls_raw_memo* memo,xls_raw_unit*
 }
 static int xlsRawRangeEqual(XL6_AstRange a,XL6_AstRange b)
 {return a.known==b.known && a.startOffset==b.startOffset && a.endOffset==b.endOffset && a.startLine==b.startLine && a.startColumn==b.startColumn && a.endLine==b.endLine && a.endColumn==b.endColumn;}
+#if defined(XLS_NATIVE_AST_PACKAGE_FIELDS) && XLS_EXPERIMENTAL_NATIVE_BODY_RELOCATION
+static int xlsRawOffsetOnly(XL6_AstRange old,XL6_AstRange current)
+{
+    return old.known && current.known && old.startOffset!=current.startOffset &&
+        old.endOffset>=old.startOffset && current.endOffset>=current.startOffset &&
+        old.endOffset-old.startOffset==current.endOffset-current.startOffset &&
+        old.startLine==current.startLine && old.endLine==current.endLine &&
+        old.startColumn==current.startColumn && old.endColumn==current.endColumn;
+}
+static int xlsRawOffsetPlacement(const xls_sem_moves* moves,const char* path,XL6_AstRange old,XL6_AstRange current)
+{
+    const xls_sem_move* move=&moves->only;
+    if(moves->changed!=1 || !path || strcmp(path,move->path) || move->oldSkip!=move->newSkip ||
+       !xlsRawOffsetOnly(old,current) || old.endOffset>xlsTextSize(move->oldText)-move->oldSkip ||
+       current.endOffset>xlsTextSize(move->newText)-move->newSkip)return 0;
+    /* A single source diff can span several actual edits. The immutable raw
+     * unit proves grammar and ownership; prove its entire relocated byte
+     * slice independently of that diff's middle. The checked start anchors
+     * every scalar column in the equal slice, including its first line. */
+    int line,column;
+    size_t before=move->oldSkip+old.startOffset,after=move->newSkip+current.startOffset;
+    return xlsTextCompilerPosition(move->oldText,before,&line,&column) && line==old.startLine && column==old.startColumn &&
+        xlsTextCompilerPosition(move->newText,after,&line,&column) && line==current.startLine && column==current.startColumn &&
+        !memcmp(xlsTextData(move->oldText)+before,xlsTextData(move->newText)+after,old.endOffset-old.startOffset);
+}
+static int xlsRawLocalRange(XL6_AstRange range,XL6_AstRange lexical)
+{
+    return !range.known || (xlsSemInsideRange(range,lexical) && range.startLine>=lexical.startLine &&
+        range.endLine>=range.startLine && range.endLine<=lexical.endLine);
+}
+static int xlsRawLocalCoordinates(const XL6_AstNode* node,const char* path,XL6_AstRange lexical)
+{
+    if(!node->line && !node->column && !node->range.known && !node->tokenRange.known)return 1;
+    const char* source=xl6AstSourcePath(node);
+    return source && !strcmp(source,path) && xlsRawLocalRange(node->range,lexical) &&
+        xlsRawLocalRange(node->tokenRange,lexical) &&
+        ((!node->line && !node->column) || (node->line>=lexical.startLine && node->line<=lexical.endLine));
+}
+static int xlsRawLocalTree(const XL6_AstNode* node,const char* path,XL6_AstRange lexical,size_t depth,size_t* visited)
+{
+    if(!node)return 1;
+    if(depth>512 || (node->childCount && !node->children) ||
+       ((++*visited&63u)==0 && xlsFrontendCancelPoll()) || !xlsRawLocalCoordinates(node,path,lexical))return 0;
+    if(!xlsRawLocalTree(node->inferredType,path,lexical,depth+1,visited) ||
+       !xlsRawLocalTree(node->semanticDeclaredType,path,lexical,depth+1,visited))return 0;
+    for(size_t i=0;i<node->childCount;++i)
+        if(!xlsRawLocalTree(node->children[i],path,lexical,depth+1,visited))return 0;
+    return 1;
+}
+#endif
 int xlsRawBodyMemoSize(const void* opaque,xls_raw_unit* unit,const char* path,size_t* bytes)
 {
     const xls_sem_memo* memo=opaque;const xls_raw_fact* fact=memo ? xlsRawMemoFind(memo->raw,unit,NULL) : NULL;
@@ -144,9 +194,22 @@ int xlsRawBodyMemoAdmit(const void* opaque,xls_raw_unit* unit,const char* path,c
     if(scope && scope->ordinary){
         const xls_model_source_control* control=scope->modelSource;
         if(!old->native && (!control || control->memo!=memo || !control->prefixActive || slot>=control->prefixEnd))return 0;
+        if(!old->finalInput || !old->finalPlanValid || !memo->finalContext ||
+           (!xlsRawRangeEqual(*range,old->lexicalRange)
+#if XLS_EXPERIMENTAL_NATIVE_BODY_RELOCATION
+            && !xlsRawOffsetOnly(old->lexicalRange,*range)
+#endif
+           ))return 0;
         int modelLease=0;xls_typed_function* function=xlsSemNativeAcquire(memo,slot,&modelLease);
-        int accepted=function && old->finalInput && old->finalPlanValid && memo->finalContext &&
-            xlsRawRangeEqual(*range,old->lexicalRange) && xlsRawRangeEqual(*range,xlsTypedFunctionRoot(function)->range);
+        int accepted=function && xlsRawRangeEqual(old->lexicalRange,xlsTypedFunctionRoot(function)->range);
+#if XLS_EXPERIMENTAL_NATIVE_BODY_RELOCATION
+        if(accepted && !xlsRawRangeEqual(*range,old->lexicalRange)){
+            /* Keep functions with externally anchored or unlocated values on
+             * the original path before omitting any of their input nodes. */
+            size_t visited=0;
+            accepted=xlsRawLocalTree(xlsTypedFunctionRoot(function),path,old->lexicalRange,0,&visited);
+        }
+#endif
         xlsTypedFunctionRelease(function);if(!accepted)return 0;
     }
 #endif
@@ -272,6 +335,9 @@ static int xlsSemRawCheckFunc(XL6_SemContext* ctx,XL6_AstNode* node,xls_raw_bind
     int ordinary=scope && scope->ordinary;
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
     xls_typed_function* native=NULL;int modelLease=0;
+#if XLS_EXPERIMENTAL_NATIVE_BODY_RELOCATION
+    int relocate=0;
+#endif
 #endif
     if(!scope || !scope->preprocessValid || scope->failed || !raw || !build->compatible || oldSlot!=*slot || !old->unit || !old->unit->proof ||
        binding->consumed || binding->stdlibMarks || !binding->stdlibVisited || ctx->currentClass || ctx->currentFunction ||
@@ -283,8 +349,17 @@ static int xlsSemRawCheckFunc(XL6_SemContext* ctx,XL6_AstNode* node,xls_raw_bind
     entry->start=ctx->nextSymbolId;entry->typeStart=ctx->types.nextId;entry->lexicalRange=node->range;
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
     if(ordinary)native=xlsSemNativeAcquire(build->baseline,*slot,&modelLease);
+#if XLS_EXPERIMENTAL_NATIVE_BODY_RELOCATION
+    if(ordinary && !xlsRawRangeEqual(entry->lexicalRange,old->lexicalRange)){
+        if(!xlsRawOffsetPlacement(&build->moves,xl6AstSourcePath(node),old->lexicalRange,entry->lexicalRange))goto done;
+        relocate=1;
+    }
+#endif
     if(ordinary && (!native || entry->start!=old->start || entry->typeStart!=old->typeStart ||
-       !xlsRawRangeEqual(entry->lexicalRange,old->lexicalRange) || !xlsSemEffectsAdmit(build,old)))goto done;
+#if !XLS_EXPERIMENTAL_NATIVE_BODY_RELOCATION
+       !xlsRawRangeEqual(entry->lexicalRange,old->lexicalRange) ||
+#endif
+       !xlsSemEffectsAdmit(build,old)))goto done;
 #else
     if(ordinary)goto done;
 #endif
@@ -307,8 +382,13 @@ static int xlsSemRawCheckFunc(XL6_SemContext* ctx,XL6_AstNode* node,xls_raw_bind
        !xrtArrayInit(&nodes,sizeof(xls_sem_raw)) || !xlsSemRawNodes(node,&nodes,0))goto done;
     uint64_t certified=0;
     if(!xlsSemBodyPrepareCount(old,raw->count,&build->moves,&build->sources,&positions,node,&build->queryCursor,entry->start,shifted,&certified))goto done;
-    if(ordinary){
-        if(symbolEnd!=old->end || positions.Count!=old->positions.Count)goto done;
+    if(ordinary && symbolEnd!=old->end)goto done;
+    if(ordinary
+#if defined(XLS_NATIVE_AST_PACKAGE_FIELDS) && XLS_EXPERIMENTAL_NATIVE_BODY_RELOCATION
+       && !relocate
+#endif
+    ){
+        if(positions.Count!=old->positions.Count)goto done;
         for(size_t i=0;i<positions.Count;++i){const xls_sem_position* a=xrtArrayConstGet(&positions,i),*b=xrtArrayConstGet(&old->positions,i);
             if(a->line!=b->line || a->column!=b->column || !xlsRawRangeEqual(a->range,b->range) || !xlsRawRangeEqual(a->token,b->token))goto done;
         }
@@ -320,6 +400,10 @@ static int xlsSemRawCheckFunc(XL6_SemContext* ctx,XL6_AstNode* node,xls_raw_bind
        !xlsRawSparseHeader(raw,view,&nodes,&build->sources,node,&build->queryCursor,entry->start,shifted))goto done;
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
     if(ordinary){
+#if XLS_EXPERIMENTAL_NATIVE_BODY_RELOCATION
+        if(relocate){entry->native=xlsTypedFunctionRetain(native);entry->nativeModelLease=modelLease;entry->relocateNative=1;}
+        else
+#endif
         if(modelLease){entry->native=xlsTypedFunctionRetain(native);entry->nativeModelLease=1;}
         else if(!xlsSemNativeRetain(m,entry,native))goto done;
     }

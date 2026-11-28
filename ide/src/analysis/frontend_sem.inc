@@ -153,6 +153,10 @@ typedef struct xls_sem_entry {
     xls_typed_function* native;
     XL6_AstNode* nativeStub;
     int nativePlaced,nativeModelLease;
+#if XLS_EXPERIMENTAL_NATIVE_BODY_RELOCATION
+    XL6_AstNode* relocated;
+    int relocateNative;
+#endif
 #endif
 } xls_sem_entry;
 
@@ -1278,6 +1282,9 @@ void xlsFrontendSemMemoDestroy(xls_sem_memo* memo)
     for(size_t i=0;i<memo->entries.Count;++i) { xls_sem_entry* e=xrtArrayGet(&memo->entries,i); xrtStrBufFree(&e->key); xlsSemEntryFactsClear(e);
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
         xl6AstFree(e->nativeStub);xlsTypedFunctionRelease(e->native);
+#if XLS_EXPERIMENTAL_NATIVE_BODY_RELOCATION
+        xl6AstFree(e->relocated);
+#endif
 #endif
     }
     xlsSemEffectsFree(memo);

@@ -260,6 +260,44 @@ static int geometryEdits(unsigned mode)
     xlsCheckSessionDestroy(session);CHECK(xlsSemanticCheckValidate(previous) && complete(previous,&doc,1));
     xlsSemanticCheckDestroy(previous);xlsTextRelease(doc.text);xrtFree(path);return 1;
 }
+static int offsetEdits(void)
+{
+    char* path=xrtPathAbs("native-offset-中文😀.xl");
+    xls_check_session* session=xlsCheckSessionCreate(NULL);
+    CHECK(path && session);
+    xls_analysis_document doc={"entry",path,NULL,1,1};
+    xls_semantic_check* held=NULL;
+    const XL6_AstNode* original=NULL;
+    size_t offset=0;
+    const unsigned values[]={8,9,10,11,9};
+    for(size_t i=0;i<sizeof(values)/sizeof(*values);++i){
+        char* head=source(values[i],0,1);CHECK(head);
+        xstrbuf text={0};
+        CHECK(xrtStrBufAppend(&text,xrtStrView(head)));
+        CHECK(xrtStrBufAppendFormat(&text,"func tail(int x) as int\r\n return x+%u\r\nend\r\n",values[i]));
+        xrtFree(head);
+        xls_semantic_check* result=update(session,&doc,1,text.Data);
+        xrtStrBufFree(&text);
+        CHECK(result && xlsSemanticCheckInfo(result).accepted && complete(result,&doc,1));
+        xls_sem_native_work work=xlsSemanticCheckNativeWork(result);
+        const XL6_AstNode* current=named(xlsSemanticCheckAst(result),"helper_5");
+        CHECK(current && current->range.known);
+        if(i==1){held=xlsSemanticCheckRetain(result);original=current;offset=current->range.startOffset;}
+        if(i==2 || i==4){
+            CHECK(current!=original && current->range.startOffset==offset+(i==2));
+#if XLS_EXPERIMENTAL_NATIVE_BODY_RELOCATION
+            if(!expectEager && !expectNoGeometry)CHECK(work.relocated>=60 && !work.retries);
+#else
+            CHECK(!work.relocated);
+#endif
+        }else CHECK(!work.relocated);
+        if(held)CHECK(original->range.startOffset==offset);
+        xlsSemanticCheckDestroy(result);
+    }
+    xlsCheckSessionDestroy(session);
+    CHECK(held && original->range.startOffset==offset);
+    xlsSemanticCheckDestroy(held);xlsTextRelease(doc.text);xrtFree(path);return 1;
+}
 int main(int argc,char** argv)
 {
     if(argc>2 || (argc==2 && strcmp(argv[1],"--expect-eager") && strcmp(argv[1],"--expect-no-geometry")))return 2;
@@ -267,6 +305,7 @@ int main(int argc,char** argv)
     xrtAtomic32Init(&checks,0);if(!editing())return 1;
     if(!expectEager && (!backing() || !budgets() || !partial() || !large() || !interop(0) || !interop(1)))return 1;
     if(!expectEager && (!geometryEdits(0) || !geometryEdits(1) || !geometryEdits(2)))return 1;
+    if(!offsetEdits())return 1;
     printf("analysis_native_borrow_test passed:%u checks;actual ordinary native root identity,complete fresh AST/index/IR parity,region/symbol eager retries,lifetime\n",xrtAtomic32Load(&checks,XMEMORY_RELAXED));return 0;
 }
 #else

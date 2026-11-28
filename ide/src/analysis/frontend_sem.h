@@ -69,7 +69,7 @@ xls_sem_final_work xlsFrontendSemMemoFinalWork(const xls_sem_memo*);
 struct xls_semantic_check;
 xls_sem_final_work xlsSemanticCheckFinalWork(const struct xls_semantic_check*);
 typedef struct xls_sem_native_control {struct xls_sem_native_control* previous;size_t bytes;} xls_sem_native_control;
-typedef struct xls_sem_native_work {uint64_t retained,owners,reused,retries,readonlyDeclined;size_t bytes;} xls_sem_native_work;
+typedef struct xls_sem_native_work {uint64_t retained,owners,reused,retries,readonlyDeclined;size_t bytes;uint64_t relocated;} xls_sem_native_work;
 void xlsFrontendSemNativeBegin(xls_sem_native_control*,size_t bytes);
 void xlsFrontendSemNativeEnd(xls_sem_native_control*);
 size_t xlsFrontendSemNativeBudget(void);
