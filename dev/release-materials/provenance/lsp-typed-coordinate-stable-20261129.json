@@ -1,0 +1,198 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "status": "local-release-qualified",
+  "displayVersion": "0.6.2",
+  "languageServerVersion": "0.110",
+  "sourceCommit": "1a41878c496113be0f2fccbb49c9b23be8acbd20",
+  "previousDelivery": "dev/release-materials/provenance/lsp-call-response-stable-20261129.json",
+  "scope": "Typed native IR verification reuse after coordinate-only changes in the audited Windows build",
+  "protection": {
+    "verifierClosureEntries": 1354,
+    "coordinateReaders": {
+      "xlsIrVerifyModuleOriginal": [
+        "if (instruction->sourceSpan.line != instructionOrigin->span.line || instruction->sourceSpan.column != instructionOrigin->span.column)"
+      ],
+      "xl6IrDiag": [
+        "xl6DiagAdd (diags, node != 0B ? (int) node->span.line : 1, node != 0B ? (int) node->span.column : 1, message);"
+      ],
+      "xl6IrVerifyInitializerGraph": [
+        "if (((((((((((source->kind != target->kind || source->sourceKind != target->sourceKind) || source->flags != target->flags) || source->childCount != target->childCount) || source->span.line != target->span.line) || source->span.column != target->span.column) || source->literalSize != target->literalSize) || source->literalScalar != target->literalScalar) || source->literalDecoded != target->literalDecoded) || source->literalData != 0B && (unsigned char *) source->literalData == (unsigned char *) target->literalData) || ((char *) source->text == 0B ? (char *) target->text != 0B : (char *) target->text == 0B || strcmp ((const char *) source->text, (const char *) target->text) != 0)) || source->literalSize != 0 && ((source->literalData == 0B || target->literalData == 0B) || memcmp ((const void *) source->literalData, (const void *) target->literalData, (size_t) source->literalSize) != 0))"
+      ]
+    },
+    "indirectCallsReviewed": [
+      "xl6PrintfContract",
+      "xl6IrWalkExitRoute",
+      "xl6IrVisitExitStep"
+    ],
+    "fullVerifierRechecked49NativeInputs": true,
+    "ordinaryRebuiltBinaryByteIdentical": true,
+    "normalizedFreshBuildMatchesEightLoadedSections": true,
+    "typedVerifierBuildOption": "--typed-coordinate-certificate"
+  },
+  "qualification": {
+    "protocolSuites": 39,
+    "nativeFixtures": 4,
+    "nativeAssertions": 10055,
+    "faultInjectionPositions": 496,
+    "lateCancellationChecked": true,
+    "matchingIdeUnits": 140,
+    "guiRuns": 21,
+    "installedChecks": 18,
+    "editQueries": 960,
+    "isolatedProcesses": 64,
+    "targetedPerformanceChecks": 64,
+    "fullPerformanceQualified": false,
+    "initialFullBenchmarkPreflight": "The shared host had less than 5 GiB of available commit"
+  },
+  "editLatencyMs": {
+    "32-single-trailing-comment": {
+      "baseline": {
+        "p50": 22.5282,
+        "p95": 24.9177
+      },
+      "candidate": {
+        "p50": 20.4941,
+        "p95": 22.0741
+      }
+    },
+    "32-single-literal": {
+      "baseline": {
+        "p50": 9.8262,
+        "p95": 10.8861
+      },
+      "candidate": {
+        "p50": 9.6697,
+        "p95": 10.9895
+      }
+    },
+    "32-imported-trailing-comment": {
+      "baseline": {
+        "p50": 25.9418,
+        "p95": 28.115
+      },
+      "candidate": {
+        "p50": 24.0155,
+        "p95": 25.965
+      }
+    },
+    "32-imported-literal": {
+      "baseline": {
+        "p50": 11.9861,
+        "p95": 13.0001
+      },
+      "candidate": {
+        "p50": 12.2534,
+        "p95": 13.443
+      }
+    },
+    "512-single-trailing-comment": {
+      "baseline": {
+        "p50": 450.9108,
+        "p95": 478.2316
+      },
+      "candidate": {
+        "p50": 409.4003,
+        "p95": 469.0407
+      }
+    },
+    "512-single-literal": {
+      "baseline": {
+        "p50": 174.4857,
+        "p95": 185.1579
+      },
+      "candidate": {
+        "p50": 174.2057,
+        "p95": 180.1652
+      }
+    },
+    "512-imported-trailing-comment": {
+      "baseline": {
+        "p50": 592.4989,
+        "p95": 646.5136
+      },
+      "candidate": {
+        "p50": 553.12,
+        "p95": 604.4722
+      }
+    },
+    "512-imported-literal": {
+      "baseline": {
+        "p50": 215.4324,
+        "p95": 226.067
+      },
+      "candidate": {
+        "p50": 215.6894,
+        "p95": 225.0088
+      }
+    }
+  },
+  "runtime": {
+    "xlang_ide.exe": "1230bab2e0bed4f695fc0d7a3df89fbd161669e36b65f8744ab4d6caf2bd8ca8",
+    "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+    "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2",
+    "update.exe": "4c5266fce0a541b9b96fe92b3d2f7d94598aff3b052e420b08b6d47db5e5c6c2"
+  },
+  "preservedEngine": {
+    "xl.exe": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+    "xl.dll": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
+    "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3"
+  },
+  "changedFiles": [
+    "xlang-ls.exe",
+    "xlang_ide.exe"
+  ],
+  "recordedNativeInputs": {
+    "D:\\GIT\\x-lang\\ide\\build\\Release\\lsp-ir-coordinate-proof-20261129\\official-v1\\native_fields\\xl6_ir.c": "4c1c10cd92c2265f3f1e3a47f5acdf872c1fd214be1364e7725e79f7719afeae",
+    "D:\\GIT\\x-lang\\ide\\build\\Release\\lsp-ir-coordinate-proof-20261129\\official-v1\\native_xrt\\xrt.h": "1f0cb9492025f66cf2da50903db27b83ba091ce26564c9c3d1b43d177002c00b",
+    "D:\\GIT\\x-lang\\ide\\build\\Release\\lsp-ir-coordinate-proof-20261129\\official-v1\\frontend-inputs\\src\\ir\\xl6_ir_class_identity.c": "76738b832cb2da50b018a0b6093abc1a67adcc87a5e9a69aca9c479f3f7aa94d",
+    "D:\\GIT\\x-lang\\ide\\build\\Release\\lsp-ir-coordinate-proof-20261129\\official-v1\\frontend-inputs\\src\\ir\\xl6_ir_log_bridge.c": "2c9bd596994be605bb92388ac987158b471e1d2933f7a95e6524514dce9e2af8",
+    "D:\\GIT\\x-lang\\ide\\build\\Release\\lsp-ir-coordinate-proof-20261129\\official-v1\\frontend-inputs\\src\\type\\xl6_constructor_flow.c": "72c9c5ec52a3a9b485db40b08e013d743fbe274b3c280f13b464b20ea46f91e3",
+    "D:\\GIT\\x-lang\\ide\\build\\Release\\lsp-ir-coordinate-proof-20261129\\official-v1\\frontend-inputs\\src\\common\\xl6_printf_contract.h": "652f949d2af434ad2945d091ff1399cc1bfe4026c3e2241954875e145a77eed9"
+  },
+  "repositoryBudget": {
+    "passed": true,
+    "tips": [
+      "1a41878c496113be0f2fccbb49c9b23be8acbd20",
+      "52a3f165d6f7cea453ed734af2c13d18943849cc"
+    ],
+    "objects": 84512,
+    "packBytes": 180789473,
+    "packMiB": 172.41,
+    "errors": []
+  },
+  "materials": {
+    "sources": {
+      "archive": {
+        "path": "dev/release-materials/sources/lsp-typed-coordinate-stable-20261129/sources.tar.gz",
+        "sha256": "958115e878c563e473c177fd215fbaee8b122f17e84be41f20950f6278b0af26",
+        "bytes": 2901998
+      },
+      "manifest": {
+        "path": "dev/release-materials/sources/lsp-typed-coordinate-stable-20261129/sources.tar.gz.manifest.json",
+        "sha256": "1886fd67eae564eb1c2f7a6dca2c32ea3dba004ccbf007cc4e2a93fecf88e643",
+        "bytes": 9612
+      },
+      "entries": 34,
+      "uniquePayloads": 34
+    },
+    "validation": {
+      "archive": {
+        "path": "dev/release-materials/provenance/lsp-typed-coordinate-stable-20261129/validation.tar.gz",
+        "sha256": "3ad62bcf222d6137bb22326cd11314c2cf0432a5c26b213f1ab93a881dd58d9d",
+        "bytes": 15522935
+      },
+      "manifest": {
+        "path": "dev/release-materials/provenance/lsp-typed-coordinate-stable-20261129/validation.tar.gz.manifest.json",
+        "sha256": "7c0f7ab55ebfc60281fd04131e643e9f29133fb9411851e7ce8c1c1c0667dc12",
+        "bytes": 428497
+      },
+      "entries": 985,
+      "uniquePayloads": 602
+    }
+  },
+  "releaseFilesChanged": true,
+  "externalPublishPerformed": false
+}
