@@ -1,0 +1,1266 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "status": "bounded-editor-lifecycle-verified",
+  "minimumDurationPerImageSeconds": 230,
+  "validationCommit": "c09fb0d533bf4f7c01d603c77afa7b046e5fae27",
+  "candidateSourceCommit": "675a1d58f117ef549eb7d63686464944ab7b0cb7",
+  "candidates": {
+    "baseline": {
+      "earlyAndLateMedianMs": {
+        "closed-to-disk": [
+          1437.1392499888316,
+          1541.9606000068597
+        ],
+        "comment": [
+          665.7489000353962,
+          748.9011499565095
+        ],
+        "completion-during-error": [
+          601.8170500174165,
+          693.7588999862783
+        ],
+        "invalid": [
+          730.5198999820277,
+          792.4892000155523
+        ],
+        "literal": [
+          736.1650499515235,
+          829.5817500329576
+        ],
+        "opened": [
+          1236.8156000156887,
+          1336.6125500178896
+        ],
+        "reopened": [
+          1432.591799995862,
+          1550.4234500112943
+        ],
+        "repaired": [
+          1009.1369000147097,
+          1101.7055999836884
+        ]
+      },
+      "sha256": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+      "version": "0.110",
+      "elapsedSeconds": 239.85900000005495,
+      "epochs": 24,
+      "measuredRequests": 216,
+      "definitionChecks": 24,
+      "samples": {
+        "closedPrivateMiB": [
+          523.19921875,
+          553.12890625,
+          590.3125,
+          590.51953125,
+          591.078125,
+          591.19921875,
+          591.16015625,
+          591.4296875,
+          589.31640625,
+          589.671875,
+          590.265625,
+          591.34765625,
+          589.3984375,
+          590.7109375,
+          592.04296875,
+          588.84765625,
+          590.46484375,
+          593.76953125,
+          590.94921875,
+          589.703125,
+          591.8515625,
+          590.96484375,
+          591.875,
+          590.3671875
+        ],
+        "closedRangeAfterFourthEpoch": [
+          588.84765625,
+          593.76953125
+        ],
+        "firstMedian": 591.119140625,
+        "lastMedian": 590.95703125,
+        "processPeakCommitMiB": 738.34375
+      },
+      "latencies": {
+        "opened": {
+          "samples": 24,
+          "p50": 1312.5642999075353,
+          "p95": 1364.0896999277174,
+          "maximum": 1368.992400006391
+        },
+        "literal": {
+          "samples": 24,
+          "p50": 808.0943999812007,
+          "p95": 835.5831999797374,
+          "maximum": 854.0422000223771
+        },
+        "comment": {
+          "samples": 48,
+          "p50": 702.3251999635249,
+          "p95": 780.3665000246838,
+          "maximum": 785.8462000731379
+        },
+        "invalid": {
+          "samples": 24,
+          "p50": 778.6241000285372,
+          "p95": 805.6979000102729,
+          "maximum": 821.5016999747604
+        },
+        "completion-during-error": {
+          "samples": 24,
+          "p50": 668.970700004138,
+          "p95": 697.5907000014558,
+          "maximum": 706.0364000499249
+        },
+        "repaired": {
+          "samples": 24,
+          "p50": 1072.0794000662863,
+          "p95": 1116.1149999825284,
+          "maximum": 1169.4221999496222
+        },
+        "closed-to-disk": {
+          "samples": 24,
+          "p50": 1500.507100019604,
+          "p95": 1628.3612999832258,
+          "maximum": 1669.4884999888018
+        },
+        "reopened": {
+          "samples": 24,
+          "p50": 1498.956699972041,
+          "p95": 1600.4387000575662,
+          "maximum": 1677.1776999812573
+        }
+      },
+      "completedDiagnosticOperations": 1001
+    },
+    "candidate": {
+      "earlyAndLateMedianMs": {
+        "closed-to-disk": [
+          1411.9459499488585,
+          1536.5316999377683
+        ],
+        "comment": [
+          651.859300036449,
+          733.9387999963947
+        ],
+        "completion-during-error": [
+          592.9340500151739,
+          698.6536500044167
+        ],
+        "invalid": [
+          696.5428499388508,
+          778.6855999729596
+        ],
+        "literal": [
+          732.2420999989845,
+          831.0413999133743
+        ],
+        "opened": [
+          1188.2818500162102,
+          1309.8988000419922
+        ],
+        "reopened": [
+          1407.8378999838606,
+          1548.2986999559216
+        ],
+        "repaired": [
+          1002.9621999710798,
+          1111.331450054422
+        ]
+      },
+      "sha256": "fdd31e3fa84355e69447dcb924bc3c3d085219ea76d034ab54c091037bca7f37",
+      "version": "0.111",
+      "elapsedSeconds": 239.875,
+      "epochs": 24,
+      "measuredRequests": 216,
+      "definitionChecks": 24,
+      "samples": {
+        "closedPrivateMiB": [
+          522.98828125,
+          552.8203125,
+          590.79296875,
+          590.53515625,
+          590.015625,
+          591.70703125,
+          591.0078125,
+          591.1875,
+          588.14453125,
+          590.4765625,
+          591.49609375,
+          591.125,
+          593.5234375,
+          590.79296875,
+          591.62890625,
+          590.13671875,
+          590.44140625,
+          592.19921875,
+          590.34375,
+          591.51171875,
+          590.41796875,
+          590.23046875,
+          591.4296875,
+          591.83984375
+        ],
+        "closedRangeAfterFourthEpoch": [
+          588.14453125,
+          593.5234375
+        ],
+        "firstMedian": 590.7421875,
+        "lastMedian": 590.923828125,
+        "processPeakCommitMiB": 738.58203125
+      },
+      "latencies": {
+        "opened": {
+          "samples": 24,
+          "p50": 1249.5866999961436,
+          "p95": 1487.4850999331102,
+          "maximum": 1546.565799973905
+        },
+        "literal": {
+          "samples": 24,
+          "p50": 786.9335000868887,
+          "p95": 1092.6014999859035,
+          "maximum": 1122.646699892357
+        },
+        "comment": {
+          "samples": 48,
+          "p50": 706.959699979052,
+          "p95": 856.1300999717787,
+          "maximum": 1082.4025000911206
+        },
+        "invalid": {
+          "samples": 24,
+          "p50": 720.5157999414951,
+          "p95": 805.9774999273941,
+          "maximum": 809.9573999643326
+        },
+        "completion-during-error": {
+          "samples": 24,
+          "p50": 654.8077999614179,
+          "p95": 737.2181999962777,
+          "maximum": 775.0258001033217
+        },
+        "repaired": {
+          "samples": 24,
+          "p50": 1069.2822999553755,
+          "p95": 1117.5209999782965,
+          "maximum": 1126.1711999541149
+        },
+        "closed-to-disk": {
+          "samples": 24,
+          "p50": 1483.3745000651106,
+          "p95": 1564.7178000072017,
+          "maximum": 1613.4969000704587
+        },
+        "reopened": {
+          "samples": 24,
+          "p50": 1499.9647999648005,
+          "p95": 1699.683399987407,
+          "maximum": 1809.142299927771
+        }
+      },
+      "completedDiagnosticOperations": 1001
+    }
+  },
+  "settings": {
+    "functionsPerModule": 256,
+    "epochs": 24,
+    "secondsBetweenStarts": 10.0,
+    "automaticDiagnostics": true,
+    "backgroundWorkspaceSymbols": false,
+    "sourceLines": 15894
+  },
+  "processOrder": [
+    "candidate",
+    "baseline"
+  ],
+  "candidateDiagnostics": {
+    "memory": [
+      {
+        "phase": "all-closed",
+        "workingSet": 587677696,
+        "peakWorkingSet": 708866048,
+        "private": 620683264,
+        "peakPagefile": 774324224
+      },
+      {
+        "phase": "all-closed-after-idle",
+        "workingSet": 587628544,
+        "peakWorkingSet": 708866048,
+        "private": 620584960,
+        "peakPagefile": 774324224
+      },
+      {
+        "phase": "unrelated-tiny-check-and-completion",
+        "workingSet": 353992704,
+        "peakWorkingSet": 708866048,
+        "private": 354717696,
+        "peakPagefile": 774324224
+      },
+      {
+        "phase": "unrelated-closed-after-idle",
+        "workingSet": 353751040,
+        "peakWorkingSet": 708866048,
+        "private": 354443264,
+        "peakPagefile": 774324224
+      }
+    ],
+    "completion": [
+      {
+        "path": "file:///D:/GIT/x-lang/ide/build/Release/lsp-editor-soak-20261129/retention-and-completion-probe/main.xl",
+        "wallMs": 354.65180000755936,
+        "analysis": {
+          "builds": 1,
+          "cacheHits": 0,
+          "invalidations": 0,
+          "inputScopeHits": 0,
+          "documents": 3,
+          "textBytes": 338920,
+          "workerThreadId": 37828,
+          "captureThreadId": 54036,
+          "adapterThreadId": 17236,
+          "cursorFullParses": 1,
+          "cursorFragmentParses": 0,
+          "cursorReusedDeclarations": 0,
+          "cursorParsedBytes": 120,
+          "cursorSyntaxHits": 0,
+          "cursorFreshBuilds": 0,
+          "wordViews": 0,
+          "wordProofNodes": 0,
+          "sessionCache": {
+            "hits": 0,
+            "misses": 1,
+            "evictions": 0,
+            "pruned": 0,
+            "allocationFallbacks": 0,
+            "sessions": 1,
+            "inputStorageBytes": 596377,
+            "sessionLimit": 8,
+            "inputStorageLimit": 67108864,
+            "inputBudgetExceeded": false
+          },
+          "lastBuildEntryParse": {
+            "parsed": 0,
+            "reused": 0,
+            "declined": 0,
+            "bytes": 0
+          },
+          "lastBuildModuleParse": {
+            "parsed": 0,
+            "reused": 2,
+            "declined": 0,
+            "bytes": 0
+          },
+          "lastBuildSemantics": {
+            "checked": 517,
+            "reused": 0,
+            "contextHits": 0,
+            "bytes": 20765023,
+            "proofHits": 0,
+            "proofNodes": 0
+          },
+          "lastBuildRawBodies": {
+            "registered": 517,
+            "deferred": 0,
+            "restored": 0,
+            "retries": 0,
+            "fullMaterialized": 0,
+            "astFailures": 0,
+            "discardedFunctions": 0,
+            "discardedCopyNodes": 0,
+            "capturedUnitBytes": 28615664,
+            "memoBytes": 14532259
+          },
+          "lastBuildWordView": {
+            "projected": 0,
+            "proofNodes": 0,
+            "candidates": 0,
+            "knownBytes": 0,
+            "astMaterialized": 0,
+            "astFailures": 0,
+            "scopeComplete": 0,
+            "scopeCandidates": 0
+          },
+          "lastBuildCallCandidates": {
+            "indexes": 1,
+            "rootVisits": 519,
+            "indexedQueries": 24617,
+            "linearQueries": 0,
+            "candidateVisits": 24582,
+            "bytes": 71625
+          },
+          "lastBuildAnnotations": {
+            "deferred": 0,
+            "materialized": 0,
+            "retainedBytes": 0
+          },
+          "lastBuildStorage": {
+            "nodes": 0,
+            "pages": 0,
+            "chargedBytes": 0,
+            "heapFallbacks": 0
+          },
+          "lastBuildMaterialization": {
+            "calls": 522,
+            "pooledCopies": 522,
+            "heapCopies": 0,
+            "poolFallbacks": 0,
+            "nodes": 97868,
+            "pages": 1794,
+            "chargedBytes": 34057392
+          }
+        },
+        "items": [
+          "compute"
+        ]
+      },
+      {
+        "path": "file:///D:/GIT/x-lang/ide/build/Release/lsp-editor-soak-20261129/retention-and-completion-probe/main.xl",
+        "wallMs": 452.1108000772074,
+        "analysis": {
+          "builds": 2,
+          "cacheHits": 0,
+          "invalidations": 0,
+          "inputScopeHits": 0,
+          "documents": 3,
+          "textBytes": 338920,
+          "workerThreadId": 37828,
+          "captureThreadId": 54036,
+          "adapterThreadId": 53720,
+          "cursorFullParses": 2,
+          "cursorFragmentParses": 0,
+          "cursorReusedDeclarations": 0,
+          "cursorParsedBytes": 240,
+          "cursorSyntaxHits": 0,
+          "cursorFreshBuilds": 0,
+          "wordViews": 0,
+          "wordProofNodes": 0,
+          "sessionCache": {
+            "hits": 0,
+            "misses": 2,
+            "evictions": 1,
+            "pruned": 1,
+            "allocationFallbacks": 0,
+            "sessions": 1,
+            "inputStorageBytes": 596377,
+            "sessionLimit": 8,
+            "inputStorageLimit": 67108864,
+            "inputBudgetExceeded": false
+          },
+          "lastBuildEntryParse": {
+            "parsed": 0,
+            "reused": 0,
+            "declined": 0,
+            "bytes": 0
+          },
+          "lastBuildModuleParse": {
+            "parsed": 0,
+            "reused": 2,
+            "declined": 0,
+            "bytes": 0
+          },
+          "lastBuildSemantics": {
+            "checked": 517,
+            "reused": 0,
+            "contextHits": 0,
+            "bytes": 20765023,
+            "proofHits": 0,
+            "proofNodes": 0
+          },
+          "lastBuildRawBodies": {
+            "registered": 517,
+            "deferred": 0,
+            "restored": 0,
+            "retries": 0,
+            "fullMaterialized": 0,
+            "astFailures": 0,
+            "discardedFunctions": 0,
+            "discardedCopyNodes": 0,
+            "capturedUnitBytes": 28615664,
+            "memoBytes": 14532259
+          },
+          "lastBuildWordView": {
+            "projected": 0,
+            "proofNodes": 0,
+            "candidates": 0,
+            "knownBytes": 0,
+            "astMaterialized": 0,
+            "astFailures": 0,
+            "scopeComplete": 0,
+            "scopeCandidates": 0
+          },
+          "lastBuildCallCandidates": {
+            "indexes": 1,
+            "rootVisits": 519,
+            "indexedQueries": 24617,
+            "linearQueries": 0,
+            "candidateVisits": 24582,
+            "bytes": 71625
+          },
+          "lastBuildAnnotations": {
+            "deferred": 0,
+            "materialized": 0,
+            "retainedBytes": 0
+          },
+          "lastBuildStorage": {
+            "nodes": 0,
+            "pages": 0,
+            "chargedBytes": 0,
+            "heapFallbacks": 0
+          },
+          "lastBuildMaterialization": {
+            "calls": 522,
+            "pooledCopies": 522,
+            "heapCopies": 0,
+            "poolFallbacks": 0,
+            "nodes": 97868,
+            "pages": 1794,
+            "chargedBytes": 34057392
+          }
+        },
+        "items": [
+          "compute"
+        ]
+      },
+      {
+        "path": "file:///D:/GIT/x-lang/ide/build/Release/lsp-editor-soak-20261129/retention-and-completion-probe/main.xl",
+        "wallMs": 460.71540005505085,
+        "analysis": {
+          "builds": 3,
+          "cacheHits": 0,
+          "invalidations": 0,
+          "inputScopeHits": 0,
+          "documents": 3,
+          "textBytes": 338920,
+          "workerThreadId": 37828,
+          "captureThreadId": 54036,
+          "adapterThreadId": 56836,
+          "cursorFullParses": 3,
+          "cursorFragmentParses": 0,
+          "cursorReusedDeclarations": 0,
+          "cursorParsedBytes": 360,
+          "cursorSyntaxHits": 0,
+          "cursorFreshBuilds": 0,
+          "wordViews": 0,
+          "wordProofNodes": 0,
+          "sessionCache": {
+            "hits": 0,
+            "misses": 3,
+            "evictions": 2,
+            "pruned": 2,
+            "allocationFallbacks": 0,
+            "sessions": 1,
+            "inputStorageBytes": 596377,
+            "sessionLimit": 8,
+            "inputStorageLimit": 67108864,
+            "inputBudgetExceeded": false
+          },
+          "lastBuildEntryParse": {
+            "parsed": 0,
+            "reused": 0,
+            "declined": 0,
+            "bytes": 0
+          },
+          "lastBuildModuleParse": {
+            "parsed": 0,
+            "reused": 2,
+            "declined": 0,
+            "bytes": 0
+          },
+          "lastBuildSemantics": {
+            "checked": 517,
+            "reused": 0,
+            "contextHits": 0,
+            "bytes": 20765023,
+            "proofHits": 0,
+            "proofNodes": 0
+          },
+          "lastBuildRawBodies": {
+            "registered": 517,
+            "deferred": 0,
+            "restored": 0,
+            "retries": 0,
+            "fullMaterialized": 0,
+            "astFailures": 0,
+            "discardedFunctions": 0,
+            "discardedCopyNodes": 0,
+            "capturedUnitBytes": 28615664,
+            "memoBytes": 14532259
+          },
+          "lastBuildWordView": {
+            "projected": 0,
+            "proofNodes": 0,
+            "candidates": 0,
+            "knownBytes": 0,
+            "astMaterialized": 0,
+            "astFailures": 0,
+            "scopeComplete": 0,
+            "scopeCandidates": 0
+          },
+          "lastBuildCallCandidates": {
+            "indexes": 1,
+            "rootVisits": 519,
+            "indexedQueries": 24617,
+            "linearQueries": 0,
+            "candidateVisits": 24582,
+            "bytes": 71625
+          },
+          "lastBuildAnnotations": {
+            "deferred": 0,
+            "materialized": 0,
+            "retainedBytes": 0
+          },
+          "lastBuildStorage": {
+            "nodes": 0,
+            "pages": 0,
+            "chargedBytes": 0,
+            "heapFallbacks": 0
+          },
+          "lastBuildMaterialization": {
+            "calls": 522,
+            "pooledCopies": 522,
+            "heapCopies": 0,
+            "poolFallbacks": 0,
+            "nodes": 97868,
+            "pages": 1794,
+            "chargedBytes": 34057392
+          }
+        },
+        "items": [
+          "compute"
+        ]
+      },
+      {
+        "path": "file:///D:/GIT/x-lang/ide/build/Release/lsp-editor-soak-20261129/retention-and-completion-probe/main.xl",
+        "wallMs": 489.2729000421241,
+        "analysis": {
+          "builds": 4,
+          "cacheHits": 0,
+          "invalidations": 0,
+          "inputScopeHits": 0,
+          "documents": 3,
+          "textBytes": 338920,
+          "workerThreadId": 37828,
+          "captureThreadId": 54036,
+          "adapterThreadId": 55616,
+          "cursorFullParses": 4,
+          "cursorFragmentParses": 0,
+          "cursorReusedDeclarations": 0,
+          "cursorParsedBytes": 480,
+          "cursorSyntaxHits": 0,
+          "cursorFreshBuilds": 0,
+          "wordViews": 0,
+          "wordProofNodes": 0,
+          "sessionCache": {
+            "hits": 0,
+            "misses": 4,
+            "evictions": 3,
+            "pruned": 3,
+            "allocationFallbacks": 0,
+            "sessions": 1,
+            "inputStorageBytes": 596377,
+            "sessionLimit": 8,
+            "inputStorageLimit": 67108864,
+            "inputBudgetExceeded": false
+          },
+          "lastBuildEntryParse": {
+            "parsed": 0,
+            "reused": 0,
+            "declined": 0,
+            "bytes": 0
+          },
+          "lastBuildModuleParse": {
+            "parsed": 0,
+            "reused": 2,
+            "declined": 0,
+            "bytes": 0
+          },
+          "lastBuildSemantics": {
+            "checked": 517,
+            "reused": 0,
+            "contextHits": 0,
+            "bytes": 20765023,
+            "proofHits": 0,
+            "proofNodes": 0
+          },
+          "lastBuildRawBodies": {
+            "registered": 517,
+            "deferred": 0,
+            "restored": 0,
+            "retries": 0,
+            "fullMaterialized": 0,
+            "astFailures": 0,
+            "discardedFunctions": 0,
+            "discardedCopyNodes": 0,
+            "capturedUnitBytes": 28615664,
+            "memoBytes": 14532259
+          },
+          "lastBuildWordView": {
+            "projected": 0,
+            "proofNodes": 0,
+            "candidates": 0,
+            "knownBytes": 0,
+            "astMaterialized": 0,
+            "astFailures": 0,
+            "scopeComplete": 0,
+            "scopeCandidates": 0
+          },
+          "lastBuildCallCandidates": {
+            "indexes": 1,
+            "rootVisits": 519,
+            "indexedQueries": 24617,
+            "linearQueries": 0,
+            "candidateVisits": 24582,
+            "bytes": 71625
+          },
+          "lastBuildAnnotations": {
+            "deferred": 0,
+            "materialized": 0,
+            "retainedBytes": 0
+          },
+          "lastBuildStorage": {
+            "nodes": 0,
+            "pages": 0,
+            "chargedBytes": 0,
+            "heapFallbacks": 0
+          },
+          "lastBuildMaterialization": {
+            "calls": 522,
+            "pooledCopies": 522,
+            "heapCopies": 0,
+            "poolFallbacks": 0,
+            "nodes": 97868,
+            "pages": 1794,
+            "chargedBytes": 34057392
+          }
+        },
+        "items": [
+          "compute"
+        ]
+      },
+      {
+        "path": "file:///D:/GIT/x-lang/ide/build/Release/lsp-editor-soak-20261129/retention-and-completion-probe/unrelated.xl",
+        "wallMs": 91.88760002143681,
+        "analysis": {
+          "builds": 5,
+          "cacheHits": 0,
+          "invalidations": 0,
+          "inputScopeHits": 0,
+          "documents": 1,
+          "textBytes": 71,
+          "workerThreadId": 37828,
+          "captureThreadId": 54036,
+          "adapterThreadId": 56968,
+          "cursorFullParses": 5,
+          "cursorFragmentParses": 0,
+          "cursorReusedDeclarations": 0,
+          "cursorParsedBytes": 551,
+          "cursorSyntaxHits": 0,
+          "cursorFreshBuilds": 0,
+          "wordViews": 0,
+          "wordProofNodes": 0,
+          "sessionCache": {
+            "hits": 0,
+            "misses": 5,
+            "evictions": 4,
+            "pruned": 4,
+            "allocationFallbacks": 0,
+            "sessions": 1,
+            "inputStorageBytes": 4114,
+            "sessionLimit": 8,
+            "inputStorageLimit": 67108864,
+            "inputBudgetExceeded": false
+          },
+          "lastBuildEntryParse": {
+            "parsed": 0,
+            "reused": 0,
+            "declined": 0,
+            "bytes": 0
+          },
+          "lastBuildModuleParse": {
+            "parsed": 0,
+            "reused": 0,
+            "declined": 0,
+            "bytes": 0
+          },
+          "lastBuildSemantics": {
+            "checked": 1,
+            "reused": 0,
+            "contextHits": 0,
+            "bytes": 0,
+            "proofHits": 0,
+            "proofNodes": 0
+          },
+          "lastBuildRawBodies": {
+            "registered": 1,
+            "deferred": 0,
+            "restored": 0,
+            "retries": 0,
+            "fullMaterialized": 0,
+            "astFailures": 0,
+            "discardedFunctions": 0,
+            "discardedCopyNodes": 0,
+            "capturedUnitBytes": 4469,
+            "memoBytes": 0
+          },
+          "lastBuildWordView": {
+            "projected": 0,
+            "proofNodes": 0,
+            "candidates": 0,
+            "knownBytes": 0,
+            "astMaterialized": 0,
+            "astFailures": 0,
+            "scopeComplete": 0,
+            "scopeCandidates": 0
+          },
+          "lastBuildCallCandidates": {
+            "indexes": 0,
+            "rootVisits": 0,
+            "indexedQueries": 0,
+            "linearQueries": 0,
+            "candidateVisits": 0,
+            "bytes": 0
+          },
+          "lastBuildAnnotations": {
+            "deferred": 1,
+            "materialized": 0,
+            "retainedBytes": 10831
+          },
+          "lastBuildStorage": {
+            "nodes": 0,
+            "pages": 0,
+            "chargedBytes": 0,
+            "heapFallbacks": 0
+          },
+          "lastBuildMaterialization": {
+            "calls": 2,
+            "pooledCopies": 2,
+            "heapCopies": 0,
+            "poolFallbacks": 0,
+            "nodes": 15,
+            "pages": 1,
+            "chargedBytes": 19144
+          }
+        },
+        "items": [
+          "retainedValue"
+        ]
+      },
+      {
+        "path": "file:///D:/GIT/x-lang/ide/build/Release/lsp-editor-soak-20261129/retention-and-completion-probe/main.xl",
+        "wallMs": 483.8696999941021,
+        "analysis": {
+          "builds": 6,
+          "cacheHits": 0,
+          "invalidations": 0,
+          "inputScopeHits": 0,
+          "documents": 3,
+          "textBytes": 338928,
+          "workerThreadId": 37828,
+          "captureThreadId": 54036,
+          "adapterThreadId": 54024,
+          "cursorFullParses": 6,
+          "cursorFragmentParses": 0,
+          "cursorReusedDeclarations": 0,
+          "cursorParsedBytes": 671,
+          "cursorSyntaxHits": 0,
+          "cursorFreshBuilds": 0,
+          "wordViews": 0,
+          "wordProofNodes": 0,
+          "sessionCache": {
+            "hits": 0,
+            "misses": 6,
+            "evictions": 5,
+            "pruned": 5,
+            "allocationFallbacks": 0,
+            "sessions": 1,
+            "inputStorageBytes": 596377,
+            "sessionLimit": 8,
+            "inputStorageLimit": 67108864,
+            "inputBudgetExceeded": false
+          },
+          "lastBuildEntryParse": {
+            "parsed": 0,
+            "reused": 0,
+            "declined": 0,
+            "bytes": 0
+          },
+          "lastBuildModuleParse": {
+            "parsed": 0,
+            "reused": 2,
+            "declined": 0,
+            "bytes": 0
+          },
+          "lastBuildSemantics": {
+            "checked": 517,
+            "reused": 0,
+            "contextHits": 0,
+            "bytes": 41306587,
+            "proofHits": 0,
+            "proofNodes": 0
+          },
+          "lastBuildRawBodies": {
+            "registered": 517,
+            "deferred": 0,
+            "restored": 0,
+            "retries": 0,
+            "fullMaterialized": 0,
+            "astFailures": 0,
+            "discardedFunctions": 0,
+            "discardedCopyNodes": 0,
+            "capturedUnitBytes": 28617275,
+            "memoBytes": 28965319
+          },
+          "lastBuildWordView": {
+            "projected": 0,
+            "proofNodes": 0,
+            "candidates": 0,
+            "knownBytes": 0,
+            "astMaterialized": 0,
+            "astFailures": 0,
+            "scopeComplete": 0,
+            "scopeCandidates": 0
+          },
+          "lastBuildCallCandidates": {
+            "indexes": 1,
+            "rootVisits": 519,
+            "indexedQueries": 24620,
+            "linearQueries": 0,
+            "candidateVisits": 24585,
+            "bytes": 71625
+          },
+          "lastBuildAnnotations": {
+            "deferred": 1,
+            "materialized": 0,
+            "retainedBytes": 10831
+          },
+          "lastBuildStorage": {
+            "nodes": 0,
+            "pages": 0,
+            "chargedBytes": 0,
+            "heapFallbacks": 0
+          },
+          "lastBuildMaterialization": {
+            "calls": 522,
+            "pooledCopies": 522,
+            "heapCopies": 0,
+            "poolFallbacks": 0,
+            "nodes": 97874,
+            "pages": 1794,
+            "chargedBytes": 34057392
+          }
+        },
+        "items": [
+          "compute"
+        ],
+        "phase": "valid-compilation"
+      },
+      {
+        "path": "file:///D:/GIT/x-lang/ide/build/Release/lsp-editor-soak-20261129/retention-and-completion-probe/main.xl",
+        "wallMs": 584.0584998950362,
+        "analysis": {
+          "builds": 7,
+          "cacheHits": 0,
+          "invalidations": 0,
+          "inputScopeHits": 0,
+          "documents": 3,
+          "textBytes": 338920,
+          "workerThreadId": 37828,
+          "captureThreadId": 54036,
+          "adapterThreadId": 54316,
+          "cursorFullParses": 6,
+          "cursorFragmentParses": 0,
+          "cursorReusedDeclarations": 0,
+          "cursorParsedBytes": 671,
+          "cursorSyntaxHits": 1,
+          "cursorFreshBuilds": 0,
+          "wordViews": 0,
+          "wordProofNodes": 0,
+          "sessionCache": {
+            "hits": 1,
+            "misses": 6,
+            "evictions": 5,
+            "pruned": 5,
+            "allocationFallbacks": 0,
+            "sessions": 1,
+            "inputStorageBytes": 596377,
+            "sessionLimit": 8,
+            "inputStorageLimit": 67108864,
+            "inputBudgetExceeded": false
+          },
+          "lastBuildEntryParse": {
+            "parsed": 0,
+            "reused": 0,
+            "declined": 0,
+            "bytes": 0
+          },
+          "lastBuildModuleParse": {
+            "parsed": 0,
+            "reused": 2,
+            "declined": 0,
+            "bytes": 0
+          },
+          "lastBuildSemantics": {
+            "checked": 517,
+            "reused": 0,
+            "contextHits": 0,
+            "bytes": 20765023,
+            "proofHits": 0,
+            "proofNodes": 0
+          },
+          "lastBuildRawBodies": {
+            "registered": 517,
+            "deferred": 0,
+            "restored": 0,
+            "retries": 1,
+            "fullMaterialized": 0,
+            "astFailures": 0,
+            "discardedFunctions": 256,
+            "discardedCopyNodes": 51276,
+            "capturedUnitBytes": 28615544,
+            "memoBytes": 14532259
+          },
+          "lastBuildWordView": {
+            "projected": 0,
+            "proofNodes": 0,
+            "candidates": 0,
+            "knownBytes": 0,
+            "astMaterialized": 0,
+            "astFailures": 0,
+            "scopeComplete": 0,
+            "scopeCandidates": 0
+          },
+          "lastBuildCallCandidates": {
+            "indexes": 1,
+            "rootVisits": 519,
+            "indexedQueries": 24617,
+            "linearQueries": 0,
+            "candidateVisits": 24582,
+            "bytes": 71625
+          },
+          "lastBuildAnnotations": {
+            "deferred": 0,
+            "materialized": 0,
+            "retainedBytes": 0
+          },
+          "lastBuildStorage": {
+            "nodes": 0,
+            "pages": 0,
+            "chargedBytes": 0,
+            "heapFallbacks": 0
+          },
+          "lastBuildMaterialization": {
+            "calls": 522,
+            "pooledCopies": 522,
+            "heapCopies": 0,
+            "poolFallbacks": 0,
+            "nodes": 97868,
+            "pages": 1794,
+            "chargedBytes": 34057392
+          }
+        },
+        "items": [
+          "compute"
+        ],
+        "phase": "after-dependency-body-error"
+      },
+      {
+        "path": "file:///D:/GIT/x-lang/ide/build/Release/lsp-editor-soak-20261129/retention-and-completion-probe/main.xl",
+        "wallMs": 2.3434999166056514,
+        "analysis": {
+          "builds": 7,
+          "cacheHits": 1,
+          "invalidations": 0,
+          "inputScopeHits": 0,
+          "documents": 3,
+          "textBytes": 338920,
+          "workerThreadId": 37828,
+          "captureThreadId": 54036,
+          "adapterThreadId": 56932,
+          "cursorFullParses": 6,
+          "cursorFragmentParses": 0,
+          "cursorReusedDeclarations": 0,
+          "cursorParsedBytes": 671,
+          "cursorSyntaxHits": 1,
+          "cursorFreshBuilds": 0,
+          "wordViews": 0,
+          "wordProofNodes": 0,
+          "sessionCache": {
+            "hits": 2,
+            "misses": 6,
+            "evictions": 5,
+            "pruned": 5,
+            "allocationFallbacks": 0,
+            "sessions": 1,
+            "inputStorageBytes": 596377,
+            "sessionLimit": 8,
+            "inputStorageLimit": 67108864,
+            "inputBudgetExceeded": false
+          },
+          "lastBuildEntryParse": {
+            "parsed": 0,
+            "reused": 0,
+            "declined": 0,
+            "bytes": 0
+          },
+          "lastBuildModuleParse": {
+            "parsed": 0,
+            "reused": 2,
+            "declined": 0,
+            "bytes": 0
+          },
+          "lastBuildSemantics": {
+            "checked": 517,
+            "reused": 0,
+            "contextHits": 0,
+            "bytes": 20765023,
+            "proofHits": 0,
+            "proofNodes": 0
+          },
+          "lastBuildRawBodies": {
+            "registered": 517,
+            "deferred": 0,
+            "restored": 0,
+            "retries": 1,
+            "fullMaterialized": 0,
+            "astFailures": 0,
+            "discardedFunctions": 256,
+            "discardedCopyNodes": 51276,
+            "capturedUnitBytes": 28615544,
+            "memoBytes": 14532259
+          },
+          "lastBuildWordView": {
+            "projected": 0,
+            "proofNodes": 0,
+            "candidates": 0,
+            "knownBytes": 0,
+            "astMaterialized": 0,
+            "astFailures": 0,
+            "scopeComplete": 0,
+            "scopeCandidates": 0
+          },
+          "lastBuildCallCandidates": {
+            "indexes": 1,
+            "rootVisits": 519,
+            "indexedQueries": 24617,
+            "linearQueries": 0,
+            "candidateVisits": 24582,
+            "bytes": 71625
+          },
+          "lastBuildAnnotations": {
+            "deferred": 0,
+            "materialized": 0,
+            "retainedBytes": 0
+          },
+          "lastBuildStorage": {
+            "nodes": 0,
+            "pages": 0,
+            "chargedBytes": 0,
+            "heapFallbacks": 0
+          },
+          "lastBuildMaterialization": {
+            "calls": 522,
+            "pooledCopies": 522,
+            "heapCopies": 0,
+            "poolFallbacks": 0,
+            "nodes": 97868,
+            "pages": 1794,
+            "chargedBytes": 34057392
+          }
+        },
+        "items": [
+          "compute"
+        ],
+        "phase": "exact-error-snapshot"
+      }
+    ],
+    "unrelatedCheckCache": {
+      "hits": 84,
+      "misses": 5,
+      "evictions": 4,
+      "pruned": 4,
+      "allocationFallbacks": 0,
+      "sessions": 1,
+      "inputStorageBytes": 4114,
+      "sessionLimit": 8,
+      "inputStorageLimit": 67108864,
+      "inputBudgetExceeded": false
+    }
+  },
+  "priorCandidate": "dev/release-materials/provenance/lsp-persistent-ir-match-buffer-20261129.json",
+  "formalResourcePreflight": {
+    "eligible": false,
+    "runFloorGiB": 3.0,
+    "readings": [
+      {
+        "time": 1795908109.5292466,
+        "requiredGiB": 5.0,
+        "phase": "formal-after-soak",
+        "length": 64,
+        "load": 61,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 13235052544,
+        "totalCommit": 38598594560,
+        "availableCommit": 4989693952,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071228928,
+        "availableExtended": 0
+      }
+    ]
+  },
+  "initialResourcePreflight": {
+    "eligible": false,
+    "runFloorGiB": 3.0,
+    "readings": [
+      {
+        "time": 1795907466.253199,
+        "requiredGiB": 5.0,
+        "phase": "formal-initial",
+        "length": 64,
+        "load": 61,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 13284814848,
+        "totalCommit": 38598594560,
+        "availableCommit": 4960571392,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071228928,
+        "availableExtended": 0
+      }
+    ]
+  },
+  "releaseLanguageServerVersion": "0.110",
+  "releaseInstalled": false,
+  "wholePerformanceQualified": false,
+  "materials": {
+    "sources": {
+      "archive": {
+        "path": "dev/release-materials/sources/lsp-editor-lifecycle-soak-20261129/sources.tar.gz",
+        "sha256": "eb98d03337c7d1f6c97a42f14928a72e14d9c3ee87947aa4f2d21a7da10c0cc7",
+        "bytes": 11569
+      },
+      "manifest": {
+        "path": "dev/release-materials/sources/lsp-editor-lifecycle-soak-20261129/sources.tar.gz.manifest.json",
+        "sha256": "8d5974e92ad0abe8536c75670002a8095338cd0d0e34929f7f91c0542ac77dbd",
+        "bytes": 1566
+      },
+      "entries": 6,
+      "uniquePayloads": 6
+    },
+    "validation": {
+      "archive": {
+        "path": "dev/release-materials/provenance/lsp-editor-lifecycle-soak-20261129/validation.tar.gz",
+        "sha256": "6a5f8da4cad80ca8b91da18674a6b3ab95a9876ea20491df731a3af456525dbf",
+        "bytes": 49975
+      },
+      "manifest": {
+        "path": "dev/release-materials/provenance/lsp-editor-lifecycle-soak-20261129/validation.tar.gz.manifest.json",
+        "sha256": "15b32fb3fbc195484aada66d7e4d57842948d64f83d93f1970bfbd6e32dbc451",
+        "bytes": 14033
+      },
+      "entries": 37,
+      "uniquePayloads": 19
+    }
+  }
+}
