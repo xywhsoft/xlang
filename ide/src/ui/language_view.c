@@ -25,6 +25,7 @@
 #include "services/highlight_result.h"
 #include "services/semantic_color_result.h"
 #include "services/reference_results.h"
+#include "services/call_hierarchy_result.h"
 #include "services/workspace_search_result.h"
 #include "services/file_sync.h"
 #include "ui/dialog.h"
@@ -70,6 +71,7 @@ struct xide_language_view {
  xide_rename_prepare* renamePrepare;
  uint64_t sourceToken,sourceSerial;int64_t sourceClientToken;int sourceInvalid,sourceReset,sourceFailed,sourceResuming,sourceDrain,sourceStop,sourceAutoPaused,sourceColorPaused;
  struct xide_reference_view* references;
+ struct xide_call_view* calls;
  struct xide_workspace_search_view* workspaceSearch;
  document_edit_intent format;
  quick_fix_intent quickFix;
@@ -209,6 +211,15 @@ static int referencesBusy(xide_language_view* v);
 static void referencesCapabilities(xide_language_view* v,const xvalue* cap);
 static int referenceReceiverInstall(xide_language_view* v);
 static int takeReferences(xide_language_view* v,xvalue* message);
+static int createCalls(xide_app*);
+static int requestCalls(xide_app*);
+static void pollCalls(xide_app*);
+static void resetCalls(xide_language_view*);
+static void destroyCalls(xide_language_view*);
+static void callDiscard(xide_language_view*,const char*);
+static int callsBusy(xide_language_view*);
+static void callsCapabilities(xide_language_view*,const xvalue*);
+static int takeCalls(xide_language_view*,xvalue*);
 static int createWorkspaceSearch(xide_app* app);
 static void resetWorkspaceSearch(xide_language_view* v);
 static void destroyWorkspaceSearch(xide_language_view* v);
@@ -274,7 +285,7 @@ static void reset(xide_app* app)
  resetEditController(app->languageView);app->languageView->renameSupported=app->languageView->prepareSupported=0;xideRenamePrepareCancel(app->languageView->renamePrepare);
  ++app->languageView->highlightSession;
  colorsReset(app->languageView);
- xide_language_view* v=app->languageView;resetWorkspaceSearch(v);resetReferences(v);automaticReset(v); clearDiagnostics(app); xideLanguageClientStop(v->client); v->client=NULL;xrtValueRelease(v->analysisCatalog);v->analysisCatalog=NULL; free(v->compiler); free(v->directory); free(v->uri); free(v->path);
+ xide_language_view* v=app->languageView;resetWorkspaceSearch(v);resetReferences(v);resetCalls(v);automaticReset(v); clearDiagnostics(app); xideLanguageClientStop(v->client); v->client=NULL;xrtValueRelease(v->analysisCatalog);v->analysisCatalog=NULL; free(v->compiler); free(v->directory); free(v->uri); free(v->path);
  v->format=(document_edit_intent){0};v->formatDocumentSupported=v->formatSelectionSupported=0;
  v->quickFix=(quick_fix_intent){0};v->quickFixSupported=0;
  v->compiler=v->directory=v->uri=v->path=NULL; free(v->packagePath); v->packagePath=NULL; v->packageCaptured=0; freeInputs(v); xlsSyncDestroy(v->sync); v->sync=NULL; v->snapshotSupported=v->syncKind=v->nativeBackend=0; v->onDemandMode=v->onDemandSupported=v->definitionProofSupported=0; v->semanticRefreshAt=v->checkRetryAt=v->preemptDeadline=0; v->initialized=v->busy=v->waitingInitialize=0; v->invalidated=1; v->document=NULL; v->requestId=0; v->automatic=0; v->recheckAt=0; v->highlightSupported=v->highlightPreparing=0;
@@ -397,7 +408,7 @@ static int connectClientPath(xide_app* app,const char* path)
   int symbolReady=td && symbols && put(symbols,"hierarchicalDocumentSymbolSupport",xrtValueBool(true));
   if(symbolReady){symbolReady=put(td,"documentSymbol",symbols);symbols=NULL;}
   if(symbolReady && v->renamePrepare){xvalue* rename=xrtValueObject();symbolReady=rename && put(rename,"prepareSupport",xrtValueBool(true));if(symbolReady){symbolReady=put(td,"rename",rename);rename=NULL;}xrtValueRelease(rename);}
-  if(!symbolReady || !colorsAdvertise(v,td) || !quickFixAdvertise(capabilities,td)){xrtValueRelease(td);xrtValueRelease(symbols);xrtValueRelease(p);xrtValueRelease(options);xrtValueRelease(capabilities);xrtValueRelease(experimental);reset(app);free(directory);return 0;}
+  if(!symbolReady || !colorsAdvertise(v,td) || !quickFixAdvertise(capabilities,td) || !put(td,"callHierarchy",xrtValueObject())){xrtValueRelease(td);xrtValueRelease(symbols);xrtValueRelease(p);xrtValueRelease(options);xrtValueRelease(capabilities);xrtValueRelease(experimental);reset(app);free(directory);return 0;}
   if(v->autoView && !app->disableAutomaticDiagnostics) {
    xvalue* diagnostics=xrtValueObject();put(diagnostics,"versionSupport",xrtValueBool(true));put(td,"publishDiagnostics",diagnostics);
    put(experimental,"diagnosticInputProof",xrtValueBool(true));put(experimental,"diagnosticDependencyProof",xrtValueBool(true));put(experimental,"diagnosticOverlayProof",xrtValueBool(true));
@@ -539,13 +550,13 @@ int xideLanguageViewCreate(xide_app* app)
  v->renamePrepare=xideRenamePrepareCreate(languageWake,app);
  colorsCreate(v);
  if(!v->highlightDecoder || !v->syncPlanner || !v->editController || !automaticCreate(v) || !QueryPerformanceFrequency(&v->highlightClock)) return XUI_ERROR_OUT_OF_MEMORY;
- int created=createOutline(app);if(created==XUI_OK)created=createReferences(app);return created==XUI_OK?createWorkspaceSearch(app):created;
+ int created=createOutline(app);if(created==XUI_OK)created=createReferences(app);if(created==XUI_OK)created=createCalls(app);return created==XUI_OK?createWorkspaceSearch(app):created;
 }
 void xideLanguageViewSettingsChanged(xide_app* app)
 {if(app && app->languageView){reset(app);automaticResume(app->languageView);xgeRenderRequest();}}
 void xideLanguageViewStop(xide_app* app) { if(app->languageView) {if(app->languageView->sourceToken || app->languageView->sourceDrain){app->languageView->sourceStop=1;sourceChanged(app->languageView,1);return;}automaticPause(app->languageView); suppressHighlights(app->languageView); reset(app); colorsStop(app->languageView); } }
 void xideLanguageViewDestroy(xide_app* app)
-{ xide_language_view* v=app->languageView; if(v) { if(xideLanguageEditApplyShutdown(app)!=XUI_OK)return;xideEditRequestInvalidate(v->editRequest,XIDE_EDIT_REQUEST_CONNECTION|XIDE_EDIT_REQUEST_ENDED);xideEditRequestRelease(v->editRequest);v->editRequest=NULL;xideLanguageClientStop(v->client);xideSourceJobUnlink(&v->editJob);xideEditControllerDestroy(v->editController);destroySymbolRename(v);xideRenamePrepareDestroy(v->renamePrepare);destroyWorkspaceSearch(v);colorsDestroy(v);automaticDestroy(v); xideSyncPlannerDestroy(v->syncPlanner);xideSyncResultRelease(v->syncReady);destroyReferences(v);xideHighlightDecoderDestroy(v->highlightDecoder); xrtValueRelease(v->deferredMessage); xideHighlightResultRelease(v->highlightResult); xlsSyncDestroy(v->sync); free(v->compiler); free(v->directory); free(v->uri); free(v->path); free(v->packagePath); xrtValueRelease(v->diagnostics); xrtValueRelease(v->snapshotResult);xrtValueRelease(v->analysisCatalog); freeInputs(v); while(v->bindings) { semantic_editor_binding* next=v->bindings->next; free(v->bindings); v->bindings=next; } free(v); app->languageView=NULL; } }
+{ xide_language_view* v=app->languageView; if(v) { if(xideLanguageEditApplyShutdown(app)!=XUI_OK)return;xideEditRequestInvalidate(v->editRequest,XIDE_EDIT_REQUEST_CONNECTION|XIDE_EDIT_REQUEST_ENDED);xideEditRequestRelease(v->editRequest);v->editRequest=NULL;xideLanguageClientStop(v->client);xideSourceJobUnlink(&v->editJob);xideEditControllerDestroy(v->editController);destroySymbolRename(v);xideRenamePrepareDestroy(v->renamePrepare);destroyWorkspaceSearch(v);colorsDestroy(v);automaticDestroy(v); xideSyncPlannerDestroy(v->syncPlanner);xideSyncResultRelease(v->syncReady);destroyReferences(v);destroyCalls(v);xideHighlightDecoderDestroy(v->highlightDecoder); xrtValueRelease(v->deferredMessage); xideHighlightResultRelease(v->highlightResult); xlsSyncDestroy(v->sync); free(v->compiler); free(v->directory); free(v->uri); free(v->path); free(v->packagePath); xrtValueRelease(v->diagnostics); xrtValueRelease(v->snapshotResult);xrtValueRelease(v->analysisCatalog); freeInputs(v); while(v->bindings) { semantic_editor_binding* next=v->bindings->next; free(v->bindings); v->bindings=next; } free(v); app->languageView=NULL; } }
 int xideLanguageViewCanCheck(xide_app* app) { return app && app->languageView && !app->languageView->sourceToken && !app->languageView->sourceDrain && !app->languageView->busy && eligible(app->activeDocument) && xideTaskViewCompiler(app); }
 int xideLanguageViewCanCheckCurrent(xide_app* app) {
 #if XIDE_ENABLE_C_LSP
@@ -610,7 +621,7 @@ int xideLanguageViewCanCancel(xide_app* app) { xide_language_view* v=app ? app->
 #if XIDE_ENABLE_C_LSP
  xideCLanguageViewCanCancel(app) ||
 #endif
- symbolPreparing(v) || workspaceSearchBusy(v) || referencesBusy(v) || (v && (v->autoEnabled || v->syncMode || v->highlightRequest || v->highlightDecoding || v->highlightApplied || v->highlightResult || v->busy || (v->snapshotMode && v->automatic) || v->recheckAt || v->semanticRefreshAt || (v->onDemandMode && (v->waitingInitialize || v->receiptRequest || v->definitionPending || v->definitionRequest || v->hoverRequest || v->outlineRequest)))); }
+ symbolPreparing(v) || workspaceSearchBusy(v) || referencesBusy(v) || callsBusy(v) || (v && (v->autoEnabled || v->syncMode || v->highlightRequest || v->highlightDecoding || v->highlightApplied || v->highlightResult || v->busy || (v->snapshotMode && v->automatic) || v->recheckAt || v->semanticRefreshAt || (v->onDemandMode && (v->waitingInitialize || v->receiptRequest || v->definitionPending || v->definitionRequest || v->hoverRequest || v->outlineRequest)))); }
 int xideLanguageViewBusy(xide_app* app) { return app && app->languageView && app->languageView->busy; }
 static int showOutline(xide_app* app);
 static int requestCaretHover(xide_app* app);
@@ -618,6 +629,7 @@ int xideLanguageViewAction(xide_app* app,int action)
 {
  if(app && app->languageView && (app->languageView->sourceToken || app->languageView->sourceDrain))return 0;
  if(action==XIDE_ACTION_FIND_REFERENCES)return requestReferences(app);
+ if(action==XIDE_ACTION_CALL_HIERARCHY)return requestCalls(app);
  if(action==XIDE_ACTION_WORKSPACE_SYMBOLS)return xideLanguageViewWorkspaceSymbolsOpen(app);
 
 #if XIDE_ENABLE_C_LSP
@@ -634,7 +646,7 @@ int xideLanguageViewAction(xide_app* app,int action)
  if(action==XIDE_ACTION_DEFINITION) return requestDefinition(app);
  if(action==XIDE_ACTION_CHECK_CURRENT) { if(app->languageView) app->languageView->retryInputs=app->languageView->retryFailures=0; return checkMode(app,1,app->activeDocument); }
  if(action==XIDE_ACTION_CHECK_SAVED) return check(app);
- if(action==XIDE_ACTION_CANCEL_CHECK && app->languageView) { xide_language_view* v=app->languageView; if(symbolPreparing(v)){symbolCancel(app,0);return 1;}resetWorkspaceSearch(v);cancelReferences(v); v->pendingSave=NULL; v->automatic=0; v->recheckAt=v->semanticRefreshAt=v->preemptDeadline=0;
+ if(action==XIDE_ACTION_CANCEL_CHECK && app->languageView) { xide_language_view* v=app->languageView; if(symbolPreparing(v)){symbolCancel(app,0);return 1;}resetWorkspaceSearch(v);cancelReferences(v);callDiscard(v,"调用层级查询已取消。"); v->pendingSave=NULL; v->automatic=0; v->recheckAt=v->semanticRefreshAt=v->preemptDeadline=0;
   if(v->autoEnabled) {automaticPause(v);reset(app);snprintf(v->message,sizeof(v->message),"已暂停 xlang 自动检查；修改源码或再次查询可恢复。");return 1;}
   suppressHighlights(v);
   if(v->checkRetryAt) { v->checkRetryAt=0; v->busy=0; }
@@ -915,7 +927,7 @@ void xideLanguageViewPoll(xide_app* app)
       v->formatDocumentSupported=formatProvider(cap,"documentFormattingProvider");
       v->formatSelectionSupported=formatProvider(cap,"documentRangeFormattingProvider");
       v->quickFixSupported=quickFixCapability(cap);
-      referencesCapabilities(v,cap);workspaceSearchCapabilities(v,cap);v->initialized=1;
+      referencesCapabilities(v,cap);callsCapabilities(v,cap);workspaceSearchCapabilities(v,cap);v->initialized=1;
       if(!v->busy && v->highlightPreparing && !v->highlightSupported) { v->onDemandMode=0; v->invalidated=1; v->highlightPreparing=0; }
       int manual=v->busy ? (v->snapshotMode ? 1 : 2) : 0;
       if(!sendMessage(v,"initialized",xrtValueObject(),0) || (v->autoEnabled ? !automaticPrepare(app,manual) : (v->busy && !beginCheck(app)) || (!v->busy && v->onDemandMode && !beginOnDemand(app)))) { v->busy=0; if(!v->invalidated) reset(app); }
@@ -924,6 +936,7 @@ void xideLanguageViewPoll(xide_app* app)
     }
    } else if(takeWorkspaceSearch(v,m,wireBytes)>0){m=NULL;}
    else if(takeReferences(v,m)>0) {m=NULL;}
+   else if(takeCalls(v,m)>0) {m=NULL;}
    else if(v->receiptRequest && id==v->receiptRequest) applyInputState(app,result,error);
    else if(v->format.request && id==v->format.request) applyFormat(v,result,error);
    else if(v->quickFix.input.request && id==v->quickFix.input.request) receiveQuickFix(v,result,error);
@@ -968,7 +981,7 @@ void xideLanguageViewPoll(xide_app* app)
  if(v->checkRetryAt && GetTickCount64()>=v->checkRetryAt) { v->checkRetryAt=0; if(!current(v) || !beginCheck(app)) { v->busy=0; v->preemptDeadline=0; } }
  if(v->snapshotMode && v->automatic && v->recheckAt && !v->busy && GetTickCount64()>=v->recheckAt && v->document && v->document->open && v->document->id==v->documentId && canSnapshot(app,v->document)) checkMode(app,1,v->document);
  if(v->onDemandMode && v->semanticRefreshAt && !v->busy && GetTickCount64()>=v->semanticRefreshAt && canSnapshot(app,app->activeDocument)) { v->semanticRefreshAt=0; prepareSymbols(app); }
- pollSyncPlan(app);automaticPoll(app);pollDefinition(app); pollSemantic(app); pollHighlights(app);pollReferences(app);pollWorkspaceSearch(app);pollColors(app);
+ pollSyncPlan(app);automaticPoll(app);pollDefinition(app); pollSemantic(app); pollHighlights(app);pollReferences(app);pollCalls(app);pollWorkspaceSearch(app);pollColors(app);
  pollFormat(v);pollQuickFix(v);
  if(*v->message && (v->busy || app->activeDocument==v->document)) xuiStatusBarSetItemText(app->statusBar,0,v->message);
  if(v->busy || v->recheckAt || (v->semanticRefreshAt && canSnapshot(app,app->activeDocument))) xgeRenderRequest();
@@ -1066,7 +1079,7 @@ static int showOutline(xide_app* app)
  xui_dock_window_info_t info={.iSize=sizeof(info)}; if(xuiDockPanelGetWindowInfo(app->dock,app->windows[XIDE_OUTLINE],&info)!=XUI_OK) return 0;
  if(info.iState==XUI_DOCK_PANEL_WINDOW_FLOATING) { xuiSetFocusWidget(app->context,app->languageView->outline); return 1; }
  int pane=info.iState==XUI_DOCK_PANEL_WINDOW_DOCKED ? info.iPane : -1;
- for(int i=XIDE_HELP;i<=XIDE_USAGES && pane<0;++i) { xui_dock_window_info_t b={.iSize=sizeof(b)}; if(xuiDockPanelGetWindowInfo(app->dock,app->windows[i],&b)==XUI_OK && b.iState==XUI_DOCK_PANEL_WINDOW_DOCKED) pane=b.iPane; }
+ for(int i=XIDE_HELP;i<=XIDE_CALLS && pane<0;++i) { xui_dock_window_info_t b={.iSize=sizeof(b)}; if(xuiDockPanelGetWindowInfo(app->dock,app->windows[i],&b)==XUI_OK && b.iState==XUI_DOCK_PANEL_WINDOW_DOCKED) pane=b.iPane; }
  if(pane<0) { int editor=app->activeDocument ? app->activeDocument->window : app->windows[XIDE_HOME]; if(xuiDockPanelGetWindowInfo(app->dock,editor,&info)!=XUI_OK || info.iState!=XUI_DOCK_PANEL_WINDOW_DOCKED || xuiDockPanelDockWindowToPaneSide(app->dock,app->windows[XIDE_OUTLINE],info.iPane,XUI_DOCK_PANEL_SIDE_BOTTOM,0.28f,&pane)!=XUI_OK) return 0; }
  else if(xuiDockPanelDockWindowToPane(app->dock,app->windows[XIDE_OUTLINE],pane)!=XUI_OK) return 0;
  return xuiDockPanelSetPaneActiveWindow(app->dock,pane,app->windows[XIDE_OUTLINE])==XUI_OK;
@@ -1335,6 +1348,7 @@ static void pollHighlights(xide_app* app)
 
 #include "automatic_diagnostics.inc"
 #include "language_references.inc"
+#include "language_calls.inc"
 #include "workspace_search_view.inc"
 #include "semantic_color_view.inc"
 #include "language_source_lease.inc"

@@ -16,22 +16,31 @@ static int referenceReady(xide_language_view* v)
 {return v->initialized && v->snapshotMode && !v->busy && !v->syncMode && current(v) && (v->onDemandMode ? v->receiptReady : v->snapshotResult!=NULL);}
 static int referenceReceiverInstall(xide_language_view* v)
 {return v->references && xideLanguageClientSetReceiver(v->client,workspaceSearchReceive,v);}
-static void referenceInputsFree(struct xide_reference_view* r)
-{for(size_t i=0;i<r->count;++i)freeInput(r->inputs+i);r->count=0;}
-static int referenceInputsCapture(xide_app* app)
+static void navigationInputsFree(document_binding* inputs,size_t* count)
+{for(size_t i=0;i<*count;++i)freeInput(inputs+i);*count=0;}
+static int navigationInputsCapture(xide_app* app,document_binding* inputs,size_t* count)
 {
- struct xide_reference_view* r=app->languageView->references;referenceInputsFree(r);
- for(size_t i=0;i<app->documents.count;++i){xide_document* d=app->documents.items[i];if(!namedXlang(d))continue;if(r->count>=SNAPSHOT_DOCS)return 0;
+ navigationInputsFree(inputs,count);
+ for(size_t i=0;i<app->documents.count;++i){xide_document* d=app->documents.items[i];if(!namedXlang(d))continue;if(*count>=SNAPSHOT_DOCS)return 0;
   if(!d->revision)return 0;
-  document_binding* b=r->inputs+r->count++;*b=(document_binding){.document=d,.id=d->id,.revision=d->revision,.version=xuiCodeDocumentGetVersion(xuiCodeEditGetDocument(d->editor)),.externalState=d->externalState,.path=copy(d->path),.language=copy(d->language)};if(!b->path || !b->language)return 0;
+  document_binding* b=inputs+(*count)++;*b=(document_binding){.document=d,.id=d->id,.revision=d->revision,.version=xuiCodeDocumentGetVersion(xuiCodeEditGetDocument(d->editor)),.externalState=d->externalState,.path=copy(d->path),.language=copy(d->language)};if(!b->path || !b->language)return 0;
  }return 1;
 }
+static int navigationInputsCurrent(xide_app* app,const document_binding* inputs,size_t captured)
+{
+ size_t count=0;for(size_t i=0;i<app->documents.count;++i)if(namedXlang(app->documents.items[i]))++count;if(count!=captured)return 0;
+ for(size_t i=0;i<captured;++i){const document_binding* b=inputs+i;xide_document* d=b->document;
+  if(!namedXlang(d) || d->id!=b->id || !bindingRevisionCurrent(b) || d->externalState!=b->externalState || !b->path || !b->language || strcmp(d->path,b->path) || strcmp(d->language,b->language) || xuiCodeDocumentGetVersion(xuiCodeEditGetDocument(d->editor))!=b->version)return 0;
+ }return 1;
+}
+static void referenceInputsFree(struct xide_reference_view* r){navigationInputsFree(r->inputs,&r->count);}
+static int referenceInputsCapture(xide_app* app)
+{struct xide_reference_view* r=app->languageView->references;return navigationInputsCapture(app,r->inputs,&r->count);}
 static int referenceInputsCurrent(xide_app* app)
 {
- struct xide_reference_view* r=app->languageView->references;size_t count=0;for(size_t i=0;i<app->documents.count;++i)if(namedXlang(app->documents.items[i]))++count;if(count!=r->count)return 0;
- for(size_t i=0;i<r->count;++i){document_binding* b=r->inputs+i;xide_document* d=b->document;
-  if(!namedXlang(d) || d->id!=b->id || !bindingRevisionCurrent(b) || d->externalState!=b->externalState || strcmp(d->path,b->path) || strcmp(d->language,b->language) || xuiCodeDocumentGetVersion(xuiCodeEditGetDocument(d->editor))!=b->version)return 0;
- }return r->source && r->source->open && r->source->id==r->sourceId && xuiCodeDocumentGetVersion(xuiCodeEditGetDocument(r->source->editor))==r->sourceVersion;
+ struct xide_reference_view* r=app->languageView->references;
+ return navigationInputsCurrent(app,r->inputs,r->count) && r->source && r->source->open && r->source->id==r->sourceId &&
+        xuiCodeDocumentGetVersion(xuiCodeEditGetDocument(r->source->editor))==r->sourceVersion;
 }
 static void referenceJumpFree(struct xide_reference_view* r){free(r->jumpPath);free(r->jumpKey);r->jumpPath=NULL;r->jumpKey=NULL;}
 static int referenceRetire(struct xide_reference_view* r)
@@ -61,16 +70,6 @@ static void referencesCapabilities(xide_language_view* v,const xvalue* cap)
 {bool supported=false,proof=false;const xvalue* provider=get(cap,"referencesProvider");v->references->supported=((xideMetaBool(provider,&supported) && supported) || xrtValueType(provider)==XVALUE_OBJECT) && xideMetaBool(get(get(cap,"experimental"),"referenceInputProof"),&proof) && proof;}
 int xideLanguageViewCanFindReferences(xide_app* app)
 {xide_language_view* v=app ? app->languageView : NULL;return v && v->references && !v->busy && canSnapshot(app,app->activeDocument) && xideTaskViewCompiler(app) && (!v->initialized || (v->onDemandSupported && v->references->supported));}
-static int referenceShow(xide_app* app)
-{
- xui_dock_window_info_t info={.iSize=sizeof(info)};if(xuiDockPanelGetWindowInfo(app->dock,app->windows[XIDE_USAGES],&info)!=XUI_OK)return 0;
- if(info.iState==XUI_DOCK_PANEL_WINDOW_FLOATING)return 1;
- int pane=info.iState==XUI_DOCK_PANEL_WINDOW_DOCKED ? info.iPane : -1;
- for(int i=XIDE_HELP;i<=XIDE_OUTLINE && pane<0;++i){xui_dock_window_info_t other={.iSize=sizeof(other)};if(xuiDockPanelGetWindowInfo(app->dock,app->windows[i],&other)==XUI_OK && other.iState==XUI_DOCK_PANEL_WINDOW_DOCKED)pane=other.iPane;}
- if(pane<0){int editor=app->activeDocument ? app->activeDocument->window : app->windows[XIDE_HOME];if(xuiDockPanelGetWindowInfo(app->dock,editor,&info)!=XUI_OK || info.iState!=XUI_DOCK_PANEL_WINDOW_DOCKED || xuiDockPanelDockWindowToPaneSide(app->dock,app->windows[XIDE_USAGES],info.iPane,XUI_DOCK_PANEL_SIDE_BOTTOM,.28f,&pane)!=XUI_OK)return 0;}
- else if(xuiDockPanelDockWindowToPane(app->dock,app->windows[XIDE_USAGES],pane)!=XUI_OK)return 0;
- return xuiDockPanelSetPaneActiveWindow(app->dock,pane,app->windows[XIDE_USAGES])==XUI_OK;
-}
 static int referenceSend(xide_app* app)
 {
  xide_language_view* v=app->languageView;struct xide_reference_view* r=v->references;if(!r->pending || !referenceReady(v) || v->nextId==INT_MAX)return 0;
@@ -84,7 +83,7 @@ static int referenceStart(xide_app* app,xide_document* source,int caret,int keep
  if(!source || !source->open || !canSnapshot(app,source) || v->busy || !prepareSymbolsDocument(app,source))return 0;
  cancelQuery(v,r->request);xideReferenceDecoderCancel(r->decoder);r->request=r->decoding=0;r->pending=1;r->source=source;r->sourceId=source->id;r->sourceVersion=xuiCodeDocumentGetVersion(xuiCodeEditGetDocument(source->editor));r->caret=caret;r->includeValue=xuiCheckBoxGetChecked(r->include);r->token=++r->serial;
  if(!r->token || !referenceInputsCapture(app)){cancelReferences(v);return 0;}
- if(!keep){r->usable=0;r->page=0;referenceJumpFree(r);referenceRows(v);referenceRetire(r);}else referenceRows(v);referenceMessage(v,keep ? "正在核对引用位置…" : "正在查找引用…");referenceShow(app);if(referenceReady(v) && !referenceSend(app))return 0;xgeRenderRequest();return 1;
+ if(!keep){r->usable=0;r->page=0;referenceJumpFree(r);referenceRows(v);referenceRetire(r);}else referenceRows(v);referenceMessage(v,keep ? "正在核对引用位置…" : "正在查找引用…");xideWorkbenchRevealBottom(app,XIDE_USAGES);if(referenceReady(v) && !referenceSend(app))return 0;xgeRenderRequest();return 1;
 }
 static int requestReferences(xide_app* app)
 {if(!xideLanguageViewCanFindReferences(app))return 0;xui_code_selection_t caret={0};xide_document* d=app->activeDocument;return xuiCodeSelectionGetState(xuiCodeEditGetSelection(d->editor),&caret)==XUI_OK && referenceStart(app,d,caret.iCaretOffset,0);}

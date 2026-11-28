@@ -31,4 +31,8 @@
 
 查询按当前编辑器快照验证编辑状态，按磁盘输入和项目清单验证编译范围。即使某个项目没有贡献调用点，它的输入仍参与最终检查。声明有变化时，旧源码键不能继续查询。
 
-原生服务注册 `textDocument/prepareCallHierarchy`、`callHierarchy/incomingCalls` 和 `callHierarchy/outgoingCalls`。每个返回项的 `data` 携带起始文档 URI、编译器已有的源码摘要、声明字节区间和 BOM 坐标约定。展开时在当前已验证的调用图中重新定位，其余展示字段不参与绑定。关闭文件使用去 BOM 坐标，显式在 `didOpen` 正文开头传入 BOM 时保留该 UTF-16 位置。服务处理整批结果，在工作线程编码并再次验证输入，随后由 stdio 线程核对文档变化和配置代次。IDE 的调用层级界面待接入。参见 [LSP 调用层级规范](https://github.com/microsoft/language-server-protocol/blob/gh-pages/_specifications/lsp/3.17/language/callHierarchy.md)。
+原生服务注册 `textDocument/prepareCallHierarchy`、`callHierarchy/incomingCalls` 和 `callHierarchy/outgoingCalls`。每个返回项的 `data` 携带起始文档 URI、编译器已有的源码摘要、声明字节区间和 BOM 坐标约定。展开时在当前已验证的调用图中重新定位，其余展示字段不参与绑定。关闭文件使用去 BOM 坐标，显式在 `didOpen` 正文开头传入 BOM 时保留该 UTF-16 位置。服务处理整批结果，在工作线程编码并再次验证输入，随后由 stdio 线程核对文档变化和配置代次。参见 [LSP 调用层级规范](https://github.com/microsoft/language-server-protocol/blob/gh-pages/_specifications/lsp/3.17/language/callHierarchy.md)。
+
+在 IDE 的 xlang 函数声明或调用处使用「编辑 → 查看调用层级」或 `Ctrl+Shift+H`，结果显示在编辑器下方的「调用层级」页签。使用「调用者」或「被调用者」切换方向，双击函数或按 Enter 继续展开，使用「返回」回到上一项。双击具体调用点可选中调用表达式，「转到声明」会定位当前选中函数的名称。
+
+结果解析、分页数据构建、跳转目标正文核对和未打开文件读取都在后台处理。打开的文档使用编辑器同步快照，磁盘目标以已读正文的 SHA-256 和文件身份核对。编辑、切换编译配置和文件监视变化会使旧结果失效。打开此前关闭的目标后，可从新位置重新查询。

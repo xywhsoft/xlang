@@ -28,7 +28,7 @@ uint64_t xideLanguageSourcesSuspend(xide_app* app,xide_model_error* error)
  v->sourceAutoPaused=v->autoView && v->autoView->paused;v->sourceColorPaused=v->colors && v->colors->paused;
  if(v->client && !(v->sourceClientToken=xideLanguageClientSuspendAnalysis(v->client,error)))v->sourceFailed=1;
  if(!xideCompletionSourceSuspend(app,token))v->sourceFailed=1;
- cancelReferences(v);workspaceCancel(v);colorsStop(v);clearDiagnostics(app);v->busy=v->waitingInitialize=v->requestId=0;
+ cancelReferences(v);callDiscard(v,"源码编辑事务开始，请重新查询调用层级。");workspaceCancel(v);colorsStop(v);clearDiagnostics(app);v->busy=v->waitingInitialize=v->requestId=0;
  v->pendingSave=NULL;v->recheckAt=v->semanticRefreshAt=v->checkRetryAt=v->preemptDeadline=0;v->invalidated=1;v->onDemandMode=0;
  if(v->autoView){
   xide_automatic_diagnostics* a=v->autoView;automaticPause(v);

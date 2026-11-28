@@ -36,8 +36,8 @@ static int states(xide_app* a,xui_widget menu)
     int seen[XIDE_WINDOW_COUNT]={0};
     for(int i=0;i<xuiMenuGetItemCount(menu);++i) {
         const xui_menu_item_t* item=xuiMenuGetItem(menu,i);
-        if(item->iValue<XIDE_ACTION_VIEW_COMMANDS || item->iValue>XIDE_ACTION_VIEW_USAGES) continue;
         int id=xideWorkbenchWindowForAction(item->iValue),visible=xideWorkbenchWindowVisible(a,id);
+        if(id<0) continue;
         xide_action_state query=xideActionQuery(a,item->iValue);
         if(id==XIDE_HOME) {if(++seen[id]!=1 || item->iType!=XUI_MENU_ITEM_NORMAL || !query.enabled)return 0;continue;}
         if(++seen[id]!=1 || item->iType!=XUI_MENU_ITEM_CHECK || visible<0 || !query.enabled ||
@@ -109,7 +109,7 @@ static int run(void* data)
     CHECK(a.proxy.surfaceClear(&a.proxy,a.target,0xffffffff)==XUI_OK && xuiRender(a.context,a.target,&rect,1)==XUI_OK);
     char* image=xidePathResolve(f->directory,"view-menu.png");CHECK(image);
     int captured=xideAppCapture(&a,image);free(image);CHECK(captured==XGE_OK);
-    printf("dock_windows_view_test passed: %d checks; 10 checkable tool windows and Home, actual View and native close clicks, floating/auto-hide, all-hidden recovery, unchanged clients and loaded layout state.\n",f->checks);
+    printf("dock_windows_view_test passed: %d checks; all tool windows and Home, actual View and native close clicks, floating/auto-hide, all-hidden recovery, unchanged clients and loaded layout state.\n",f->checks);
 cleanup:
     xuiDockPanelStateFree(saved);if(began)xgeEnd();xideAppDestroy(&a);free(settings);xgeQuit();return XGE_OK;
 }

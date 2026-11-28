@@ -132,6 +132,7 @@ static int automaticFence(xide_language_view* v,const char* path,int close,int w
 }
 void xideLanguageViewDiskChanged(xide_app* app,const char* path,int type)
 {
+ if(app && app->languageView)callDiscard(app->languageView,"磁盘文件已变化，请重新查询调用层级。");
  if(app&&app->languageView)xideEditRequestInvalidate(app->languageView->editRequest,XIDE_EDIT_REQUEST_DISK);
  if(app && app->languageView && (app->languageView->sourceToken || app->languageView->sourceDrain)){sourceChanged(app->languageView,0);return;}
  colorsInvalidate(app?app->languageView:NULL);

@@ -38,7 +38,7 @@
 
 static const int windowActions[]={XIDE_ACTION_VIEW_COMMANDS,XIDE_ACTION_VIEW_WORKSPACE,XIDE_ACTION_VIEW_PROPERTIES,
     XIDE_ACTION_VIEW_HOME,XIDE_ACTION_VIEW_HELP,XIDE_ACTION_VIEW_PROBLEMS,XIDE_ACTION_VIEW_OUTPUT,
-    XIDE_ACTION_VIEW_TERMINAL,XIDE_ACTION_VIEW_TASKS,XIDE_ACTION_VIEW_OUTLINE,XIDE_ACTION_VIEW_USAGES};
+    XIDE_ACTION_VIEW_TERMINAL,XIDE_ACTION_VIEW_TASKS,XIDE_ACTION_VIEW_OUTLINE,XIDE_ACTION_VIEW_USAGES,XIDE_ACTION_VIEW_CALLS};
 _Static_assert(sizeof(windowActions)/sizeof(windowActions[0])==XIDE_WINDOW_COUNT,"Every Dock window needs a View action");
 int xideWorkbenchWindowAction(int window) { return window>=0 && window<XIDE_WINDOW_COUNT ? windowActions[window]:0; }
 int xideWorkbenchWindowForAction(int action) {
@@ -86,7 +86,7 @@ static int showHelp(xide_app* app)
 {
     int pane = dockedPane(app, XIDE_HELP);
     if (pane < 0) {
-        for (int i = XIDE_PROBLEMS; i <= XIDE_USAGES && pane < 0; ++i) pane = dockedPane(app, i);
+        for (int i = XIDE_PROBLEMS; i <= XIDE_CALLS && pane < 0; ++i) pane = dockedPane(app, i);
         if (pane >= 0) TRY(xuiDockPanelDockWindowToPane(app->dock, app->windows[XIDE_HELP], pane));
         else {
             int editor = dockedPane(app, XIDE_HOME);
@@ -131,7 +131,7 @@ int xideWorkbenchToggleWindow(xide_app* app,int id)
         } else TRY(xuiDockPanelDockWindow(app->dock,app->windows[id],XUI_DOCK_PANEL_REGION_RIGHT,XUI_DOCK_PANEL_SIDE_FILL,0,&pane));
         if(id==XIDE_WORKSPACE) app->workspacePane=pane;else app->propertyPane=pane;
     } else {
-        for(int i=XIDE_HELP;i<=XIDE_USAGES && pane<0;++i) if(i!=id) pane=dockedPane(app,i);
+        for(int i=XIDE_HELP;i<=XIDE_CALLS && pane<0;++i) if(i!=id) pane=dockedPane(app,i);
         if(pane>=0) TRY(xuiDockPanelDockWindowToPane(app->dock,app->windows[id],pane));
         else {
             int editorPane=dockedPane(app,XIDE_HOME);
@@ -147,6 +147,14 @@ int xideWorkbenchToggleWindow(xide_app* app,int id)
         app->helpPane=pane;
     }
     return xuiDockPanelSetPaneActiveWindow(app->dock,pane,app->windows[id]);
+}
+int xideWorkbenchRevealBottom(xide_app* app,int id)
+{
+    int visible=xideWorkbenchWindowVisible(app,id);
+    if(id<XIDE_HELP || visible<0) return XUI_ERROR_INVALID_ARGUMENT;
+    if(!visible) return xideWorkbenchToggleWindow(app,id);
+    int pane=dockedPane(app,id);
+    return pane<0 ? XUI_OK : xuiDockPanelSetPaneActiveWindow(app->dock,pane,app->windows[id]);
 }
 static int addMenu(xide_app* app, const char* name, const int* items, int count)
 {
@@ -174,7 +182,7 @@ static int createChrome(xide_app* app)
     const int project[]={XIDE_ACTION_IMPORT_LEGACY,XIDE_ACTION_ADD_PROJECT,XIDE_ACTION_REMOVE_PROJECT,XIDE_ACTION_SET_STARTUP,XIDE_ACTION_ADD_FILE,XIDE_ACTION_REMOVE_FILE,XIDE_ACTION_RENAME_SELECTED_FILE,XIDE_ACTION_MIGRATE_PROJECT_MANIFEST,XIDE_ACTION_MIGRATE_PROJECT_DIRECTORY,XIDE_ACTION_CONFIGURATIONS,XIDE_ACTION_REFERENCES,XIDE_ACTION_RESOURCES,XIDE_ACTION_NEW_RESOURCE,0,XIDE_ACTION_BUILD_FILE,XIDE_ACTION_RUN_FILE};
     const int view[]={XIDE_ACTION_VIEW_COMMANDS,XIDE_ACTION_VIEW_WORKSPACE,XIDE_ACTION_VIEW_PROPERTIES,0,
         XIDE_ACTION_VIEW_HELP,XIDE_ACTION_VIEW_PROBLEMS,XIDE_ACTION_VIEW_OUTPUT,XIDE_ACTION_VIEW_TERMINAL,
-        XIDE_ACTION_VIEW_TASKS,XIDE_ACTION_VIEW_OUTLINE,XIDE_ACTION_VIEW_USAGES,0,
+        XIDE_ACTION_VIEW_TASKS,XIDE_ACTION_VIEW_OUTLINE,XIDE_ACTION_VIEW_USAGES,XIDE_ACTION_VIEW_CALLS,0,
         XIDE_ACTION_VIEW_HOME,0,XIDE_ACTION_RECOVERY,XIDE_ACTION_FILE_CHANGES,XIDE_ACTION_RESET};
     const int language[]={XIDE_ACTION_LANGUAGE_C,XIDE_ACTION_LANGUAGE_XLANG,XIDE_ACTION_LANGUAGE_JSON,XIDE_ACTION_LANGUAGE_XLON,XIDE_ACTION_LANGUAGE_JSONL,XIDE_ACTION_LANGUAGE_XLONL,XIDE_ACTION_LANGUAGE_TEXT};
     const int build[]={XIDE_ACTION_BUILD,XIDE_ACTION_RUN,XIDE_ACTION_TEST,0,XIDE_ACTION_STOP,XIDE_ACTION_STOP_ALL,XIDE_ACTION_SHOW_TASKS,0,XIDE_ACTION_TARGET_CONFIGURATIONS,XIDE_ACTION_BUILD_FILE,XIDE_ACTION_RUN_FILE,XIDE_ACTION_CLOSE_INPUT};
@@ -186,7 +194,7 @@ XIDE_ACTION_CHECK_CURRENT,XIDE_ACTION_CHECK_SAVED,XIDE_ACTION_CANCEL_CHECK};
     const int help[]={XIDE_ACTION_UPDATE_CHECK,XIDE_ACTION_UPDATE_REPAIR,0,XIDE_ACTION_CONTEXT_HELP,0,XIDE_ACTION_ONLINE_TUTORIAL,0,XIDE_ACTION_ABOUT};
     TRY(addMenu(app, "文件", file, sizeof(file)/sizeof(*file)));
     TRY(addMenu(app, "项目", project, sizeof(project)/sizeof(*project)));
-    const int edit[]={XIDE_ACTION_EDITOR_UNDO,XIDE_ACTION_EDITOR_REDO,0,XIDE_ACTION_EDITOR_CUT,XIDE_ACTION_EDITOR_COPY,XIDE_ACTION_EDITOR_PASTE,XIDE_ACTION_EDITOR_SELECT_ALL,0,XIDE_ACTION_EDITOR_INDENT,XIDE_ACTION_EDITOR_OUTDENT,XIDE_ACTION_EDITOR_COMMENT,XIDE_ACTION_FORMAT_DOCUMENT,XIDE_ACTION_FORMAT_SELECTION,XIDE_ACTION_QUICK_FIX,0,XIDE_ACTION_EDITOR_FIND,XIDE_ACTION_EDITOR_REPLACE,XIDE_ACTION_EDITOR_GOTO,XIDE_ACTION_EDITOR_COMPLETE,XIDE_ACTION_SIGNATURE,0,XIDE_ACTION_WORKSPACE_SYMBOLS,XIDE_ACTION_DEFINITION,XIDE_ACTION_FIND_REFERENCES,XIDE_ACTION_HOVER,XIDE_ACTION_RENAME_SYMBOL};
+    const int edit[]={XIDE_ACTION_EDITOR_UNDO,XIDE_ACTION_EDITOR_REDO,0,XIDE_ACTION_EDITOR_CUT,XIDE_ACTION_EDITOR_COPY,XIDE_ACTION_EDITOR_PASTE,XIDE_ACTION_EDITOR_SELECT_ALL,0,XIDE_ACTION_EDITOR_INDENT,XIDE_ACTION_EDITOR_OUTDENT,XIDE_ACTION_EDITOR_COMMENT,XIDE_ACTION_FORMAT_DOCUMENT,XIDE_ACTION_FORMAT_SELECTION,XIDE_ACTION_QUICK_FIX,0,XIDE_ACTION_EDITOR_FIND,XIDE_ACTION_EDITOR_REPLACE,XIDE_ACTION_EDITOR_GOTO,XIDE_ACTION_EDITOR_COMPLETE,XIDE_ACTION_SIGNATURE,0,XIDE_ACTION_WORKSPACE_SYMBOLS,XIDE_ACTION_DEFINITION,XIDE_ACTION_FIND_REFERENCES,XIDE_ACTION_CALL_HIERARCHY,XIDE_ACTION_HOVER,XIDE_ACTION_RENAME_SYMBOL};
     TRY(addMenu(app,"编辑",edit,sizeof(edit)/sizeof(*edit)));
     TRY(addMenu(app,"构建",build,sizeof(build)/sizeof(*build)));
     TRY(addMenu(app, "视图", view, sizeof(view)/sizeof(*view)));
@@ -220,7 +228,7 @@ int xideWorkbenchReset(xide_app* app)
     float ratio = 180.0f / (app->viewportHeight > 300 ? app->viewportHeight - 92.0f : 400.0f);
     if (ratio > 0.45f) ratio = 0.45f;
     TRY(xuiDockPanelDockWindowToPaneSide(app->dock, app->windows[XIDE_HELP], app->documentPane, XUI_DOCK_PANEL_SIDE_BOTTOM, ratio, &app->helpPane));
-    for (int i = XIDE_PROBLEMS; i <= XIDE_USAGES; ++i) TRY(xuiDockPanelDockWindowToPane(app->dock, app->windows[i], app->helpPane));
+    for (int i = XIDE_PROBLEMS; i <= XIDE_CALLS; ++i) TRY(xuiDockPanelDockWindowToPane(app->dock, app->windows[i], app->helpPane));
     TRY(xuiDockPanelDockWindow(app->dock, app->windows[XIDE_COMMANDS], XUI_DOCK_PANEL_REGION_LEFT, XUI_DOCK_PANEL_SIDE_FILL, 0, NULL));
     TRY(xuiDockPanelDockWindow(app->dock, app->windows[XIDE_WORKSPACE], XUI_DOCK_PANEL_REGION_RIGHT, XUI_DOCK_PANEL_SIDE_FILL, 0, &app->workspacePane));
     TRY(xuiDockPanelDockWindowToPaneSide(app->dock, app->windows[XIDE_PROPERTIES], app->workspacePane, XUI_DOCK_PANEL_SIDE_BOTTOM, 0.4f, &app->propertyPane));
@@ -301,7 +309,7 @@ int xideWorkbenchApplyTheme(xide_app* app, int theme)
 }
 int xideWorkbenchAction(xide_app* app,int action)
 {
-    if(action>=XIDE_ACTION_VIEW_COMMANDS && action<=XIDE_ACTION_VIEW_USAGES) {
+    if(xideWorkbenchWindowForAction(action)>=0) {
         int result=xideWorkbenchToggleWindow(app,xideWorkbenchWindowForAction(action));
         if(result!=XUI_OK) { xideMessageShow(app,"窗口显示失败","无法更改窗口状态，请重试或恢复默认布局。",XUI_MSGBOX_ICON_ERROR);return 0; }
     }

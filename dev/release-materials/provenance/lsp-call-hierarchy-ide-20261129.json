@@ -1,0 +1,112 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "status": "development-slice-qualified",
+  "scope": "IDE call hierarchy tab with standard expansion, direction switch, paging and checked source jumps",
+  "sources": {
+    "ide/docs/lsp-reference-graphs.md": "82288a93dfc160b099a8478f5a03c762051387f8eb99cb19eac138ff42a1e991",
+    "ide/src/app/actions.c": "c86bbe33c4deeefb2dba9c0585ffef3726bace756b1acc8aa7d1e8690b6d76df",
+    "ide/src/app/actions.h": "5fc1ecb9fcfdd03bc44638df96c3359b50961a4c67d35f5cef2d74f6dbc18d02",
+    "ide/src/app/xide_app.h": "e78a4d4bf388ce883b97017343848b55f7b7fdfc2c78b745f59efa47ddc5d47d",
+    "ide/src/services/call_hierarchy_result.h": "8773dcd1cebb403a62084cfd7036d6de079b97d048044f0d794ed5b1810957f5",
+    "ide/src/services/call_hierarchy_result.inc": "69c545156a21730aecdd47236ca51d881dc02eba8e94fa7e077969d1de967e50",
+    "ide/src/services/reference_results.c": "b5c783d642a16a0112a65d3c19bfed79b862a6286c3efba4e808ae9b5f4c4d6b",
+    "ide/src/services/reference_results.h": "40023705497cca5c31b80390cfa581855be6fdba60eb4f6e1d86ab24329573dc",
+    "ide/src/ui/automatic_diagnostics.inc": "c92b4d10ebeabaee44256348a821cfb89cc3a146119c3bc29b3e68c015cfce2f",
+    "ide/src/ui/c_language_view.c": "88585b3f946af3d0784fe918826990da83024e56b00487db8d72c2021717d74e",
+    "ide/src/ui/language_calls.inc": "9e7734bedefd2e2ec500305c5530cf608da1363652ab94149b0f343292c294e7",
+    "ide/src/ui/language_references.inc": "f7d1d1a66f676dd3e90a88d89ee565ceebe887014fab802469e5c7bf6e273d7b",
+    "ide/src/ui/language_source_lease.inc": "e26bdecc6ce4b0d49d9d015516e98e67c935ec1dc9e6b792bba78eb7baaebcf1",
+    "ide/src/ui/language_view.c": "81b7e5580dd9d86f4f5e01d3f15e461707dde3efb8455514ba935ab4e5771251",
+    "ide/src/ui/language_view.h": "e67ee57af13c5f9be87e8cc0a42e4e0f2f361b0eda5b1a0f9a18edf2f9417c73",
+    "ide/src/ui/layout_state.c": "0da2c75d79714f9418308bad112fbb6c806b3f9ee11f3632994306463598740e",
+    "ide/src/ui/semantic_color_view.inc": "ee2d7fbb59e19144e5ad689407fc745120adf51645fe9f39977218118ec3aa8c",
+    "ide/src/ui/task_view.c": "9804614b3f478aa3b0cfb04db4c9028e06bcaa62aa1e048dbc1e4079471f55ab",
+    "ide/src/ui/workbench.c": "4f058d7ed692e88c07b3d81bdbab776067b48ea3ee17fb1437633c9c6daddd70",
+    "ide/src/ui/workbench_windows.h": "700ad649ae3a71afcb3112f12fbcbd01a90443532c3d3fd2da2df88bd063f3ac",
+    "ide/src/ui/workspace_search_view.inc": "aa62d56f36a064dca81ed303e63d3d7d832d9b19108e90eb44e9744ad71c1943",
+    "ide/tests/call_hierarchy_view_test.c": "2cfb61a580fabae6e401dc2b6fc93cb634009f4c89de60614ffd492369cf996b",
+    "ide/tests/dock_windows_view_test.c": "643f665e32da3a263a76909590a48d2e8e1e23b7fcf7437ef9f6e85de6807bca",
+    "ide/tools/build.ps1": "cc09c427699d8046b41dde96d2afb85b98bcf4185eca0df837330bb4d48610f0"
+  },
+  "materials": {
+    "sources": {
+      "archive": {
+        "path": "dev/release-materials/sources/lsp-call-hierarchy-ide-20261129/sources.tar.gz",
+        "sha256": "63755c497a5d40ca75889c48e567ff0c0fe98dee3e8c7f2456685321ec869fc9",
+        "bytes": 141603
+      },
+      "manifest": {
+        "path": "dev/release-materials/sources/lsp-call-hierarchy-ide-20261129/sources.tar.gz.manifest.json",
+        "sha256": "2ea9d2605743b7a6cb542a1a5b519b5e72080a036bf3efb1f0372db355a990dc",
+        "bytes": 8009
+      },
+      "entries": 31,
+      "uniquePayloads": 31
+    },
+    "validation": {
+      "archive": {
+        "path": "dev/release-materials/provenance/lsp-call-hierarchy-ide-20261129/validation.tar.gz",
+        "sha256": "c90ad3fa8ecefe4ca94cb307b54a8e286e5153cc0c67c7c2335726c192482980",
+        "bytes": 1967302
+      },
+      "manifest": {
+        "path": "dev/release-materials/provenance/lsp-call-hierarchy-ide-20261129/validation.tar.gz.manifest.json",
+        "sha256": "d0072d7b8b4809698f423f285a1e7dcf95156bda04e6b38ccb76c3b9adbd04ce",
+        "bytes": 39849
+      },
+      "entries": 89,
+      "uniquePayloads": 55
+    }
+  },
+  "languageServerSha256": "75b7defbe9ae0f0a4d75e1a339eb6f25c771eb3c0610ffdc666cb145f1704c94",
+  "guiSha256": "66577b5681ecbfb57ed7b8cb8a176d913b303723bfe297166b49727e59ef3d34",
+  "guiUnits": 140,
+  "callHierarchyGuiChecks": {
+    "automatic": 28,
+    "onDemand": 28,
+    "legacy": 9
+  },
+  "callHierarchyProtocolScenarios": 15,
+  "protocolProvenance": "dev/release-materials/provenance/lsp-call-hierarchy-wire-20261129.json",
+  "screenshots": {
+    "automatic-light": {
+      "path": "ide/build/Release/lsp-call-hierarchy-ide-20261129/gui-qa-1795888339596292500/call_hierarchy_view_test/calls-light.png",
+      "sha256": "0be6a2c6570f07c763c371180bed0308b69509a7b8e480ec93d5c40f14d400ed"
+    },
+    "automatic-dark": {
+      "path": "ide/build/Release/lsp-call-hierarchy-ide-20261129/gui-qa-1795888339596292500/call_hierarchy_view_test/calls-dark.png",
+      "sha256": "f8b8daa2997ec0dc4c3362bcc71b4364981c5c5e7dd02f419dc72f0ad70e10c9"
+    },
+    "onDemand-light": {
+      "path": "ide/build/Release/lsp-call-hierarchy-ide-20261129/gui-qa-1795888339596292500/call_hierarchy_view_test--manual/calls-light.png",
+      "sha256": "072f09871e1ad784de33e60853e96d00a07071648de4002b430bb55f1df49dae"
+    },
+    "onDemand-dark": {
+      "path": "ide/build/Release/lsp-call-hierarchy-ide-20261129/gui-qa-1795888339596292500/call_hierarchy_view_test--manual/calls-dark.png",
+      "sha256": "4f205bcf30dd2569d065dbd89a1f46647cec209ab62d7553979dfbadef409ce0"
+    }
+  },
+  "guiRuns": [
+    "render-c",
+    "render-xl",
+    "call_hierarchy_view_test",
+    "call_hierarchy_view_test--manual",
+    "call_hierarchy_legacy--legacy",
+    "input_test",
+    "automatic_diagnostics_view_test",
+    "formatting_view_test",
+    "formatting_view_test--manual",
+    "quick_fix_view_test",
+    "quick_fix_view_test--manual",
+    "dock_windows_view_test",
+    "references_view_test",
+    "reference_results_test"
+  ],
+  "guiDiagnosticsChecks": 473,
+  "guiFormattingChecks": 54,
+  "guiQuickFixChecks": 46,
+  "runtimeReplaced": false,
+  "wholeServicePerformanceQualified": false
+}

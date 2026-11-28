@@ -21,8 +21,9 @@ static void freeItem(xide_reference_item* item){free(item->path);free(item->key)
 size_t xideReferenceResultFind(const xide_reference_result* result,const wchar_t* key,xide_lsp_position start,xide_lsp_position end)
 {if(!result || !result->valid || !key)return SIZE_MAX;xide_reference_item wanted={.key=(wchar_t*)key,.start=start,.end=end};size_t lo=0,hi=result->count;while(lo<hi){size_t mid=lo+(hi-lo)/2;if(compare(result->items+mid,&wanted)<0)lo=mid+1;else hi=mid;}return lo<result->count && !compare(result->items+lo,&wanted) ? lo : SIZE_MAX;}
 void xideReferenceResultRelease(xide_reference_result* result)
-{if(!result)return;for(size_t i=0;i<result->count;++i)freeItem(result->items+i);xrtFree(result->items);xrtValueRelease(result->message);xrtFree(result);}
+{if(!result)return;for(size_t i=0;i<result->count;++i)freeItem(result->items+i);xrtFree(result->items);if(result->releasePayload)result->releasePayload(result->payload);xrtValueRelease(result->message);xrtFree(result);}
 static int charge(size_t* size,size_t add){if(*size>STORAGE_LIMIT || add>STORAGE_LIMIT-*size)return 0;*size+=add;return 1;}
+#include "services/call_hierarchy_result.inc"
 static void decode(xide_reference_result* out,int (*cancelled)(void*),void* user)
 {
  const char* rpc=string(field(out->message,"jsonrpc"),16);int id=0;
@@ -41,8 +42,8 @@ static void decode(xide_reference_result* out,int (*cancelled)(void*),void* user
 }
 xide_reference_result* xideReferenceDecode(xvalue* message,int (*cancelled)(void*),void* user)
 {xide_reference_result* out=xrtCalloc(1,sizeof(*out));if(!out){xrtValueRelease(message);return NULL;}out->message=message;decode(out,cancelled,user);return out;}
-typedef struct decode_job {uint64_t token;xvalue* message;} decode_job;
-struct xide_reference_decoder {xthread* thread;xmutex lock;xcond changed;int stop,requestId,received;uint64_t current,receiveCount;decode_job pending;xide_reference_result *completed,*retired;void (*wake)(void*);void* user;};
+typedef struct decode_job {uint64_t token;xvalue* message;int kind;} decode_job;
+struct xide_reference_decoder {xthread* thread;xmutex lock;xcond changed;int stop,requestId,received,kind;uint64_t current,receiveCount;decode_job pending;xide_reference_result *completed,*retired;xide_reference_decode_proc decode;void (*wake)(void*);void* user;};
 typedef struct cancel_state {xide_reference_decoder* decoder;uint64_t token;} cancel_state;
 static int stopped(void* user){cancel_state* state=user;xrtMutexLock(&state->decoder->lock);int stop=state->decoder->stop || state->decoder->current!=state->token;xrtMutexUnlock(&state->decoder->lock);return stop;}
 static int32 run(ptr user)
@@ -53,25 +54,43 @@ static int32 run(ptr user)
   if(decoder->completed && (stop || decoder->completed->token!=decoder->current)){obsolete=decoder->completed;decoder->completed=NULL;}
   decode_job job=decoder->pending;memset(&decoder->pending,0,sizeof(decoder->pending));xrtMutexUnlock(&decoder->lock);xideReferenceResultRelease(retired);xideReferenceResultRelease(obsolete);
   xide_reference_result* result=NULL;
-  if(job.message){cancel_state state={decoder,job.token};if(!stop && job.token && !stopped(&state))result=xideReferenceDecode(job.message,stopped,&state);else xrtValueRelease(job.message);}
+  if(job.message){
+   cancel_state state={decoder,job.token};
+   if(!stop && job.token && !stopped(&state)){
+    if(decoder->decode){result=xrtCalloc(1,sizeof(*result));if(result){result->message=job.message;decoder->decode(result,job.kind,stopped,&state);}else xrtValueRelease(job.message);}
+    else result=xideReferenceDecode(job.message,stopped,&state);
+   }else xrtValueRelease(job.message);
+  }
   xrtMutexLock(&decoder->lock);int publish=result && !decoder->stop && decoder->current==job.token;
   if(publish){result->token=job.token;obsolete=decoder->completed;decoder->completed=result;result=NULL;}else obsolete=NULL;
   xrtMutexUnlock(&decoder->lock);xideReferenceResultRelease(obsolete);xideReferenceResultRelease(result);if(decoder->wake)decoder->wake(decoder->user);if(stop)break;
  }return 0;
 }
-xide_reference_decoder* xideReferenceDecoderCreate(void (*wake)(void*),void* user)
+xide_reference_decoder* xideReferenceDecoderCreateWith(xide_reference_decode_proc proc,void (*wake)(void*),void* user)
 {
- xide_reference_decoder* d=xrtCalloc(1,sizeof(*d));if(!d)return NULL;if(!xrtMutexInit(&d->lock)){xrtFree(d);return NULL;}if(!xrtCondInit(&d->changed)){xrtMutexUnit(&d->lock);xrtFree(d);return NULL;}d->wake=wake;d->user=user;d->thread=xrtThreadCreate(run,d,0);if(!d->thread){xrtCondUnit(&d->changed);xrtMutexUnit(&d->lock);xrtFree(d);return NULL;}return d;
+ xide_reference_decoder* d=xrtCalloc(1,sizeof(*d));if(!d)return NULL;if(!xrtMutexInit(&d->lock)){xrtFree(d);return NULL;}if(!xrtCondInit(&d->changed)){xrtMutexUnit(&d->lock);xrtFree(d);return NULL;}d->decode=proc;d->wake=wake;d->user=user;d->thread=xrtThreadCreate(run,d,0);if(!d->thread){xrtCondUnit(&d->changed);xrtMutexUnit(&d->lock);xrtFree(d);return NULL;}return d;
 }
+xide_reference_decoder* xideReferenceDecoderCreate(void (*wake)(void*),void* user)
+{return xideReferenceDecoderCreateWith(NULL,wake,user);}
 int xideReferenceDecoderSubmit(xide_reference_decoder* d,uint64_t token,xvalue* message)
-{if(!d || !message)return 0;xrtMutexLock(&d->lock);int id=0,matched=token && integer(field(message,"id"),&id) && id==d->requestId;int okay=!d->stop && !d->pending.message && !(matched && d->received);if(okay){if(token){d->current=token;if(matched)d->received=1;}d->pending=(decode_job){token,message};xrtCondSignal(&d->changed);}xrtMutexUnlock(&d->lock);return okay;}
+{if(!d || !message)return 0;xrtMutexLock(&d->lock);int id=0,matched=token && integer(field(message,"id"),&id) && id==d->requestId;int okay=!d->stop && !d->pending.message && !(matched && d->received);if(okay){if(token){d->current=token;if(matched)d->received=1;}d->pending=(decode_job){token,message,d->kind};xrtCondSignal(&d->changed);}xrtMutexUnlock(&d->lock);return okay;}
 int xideReferenceDecoderArm(xide_reference_decoder* d,uint64_t token,int requestId)
-{if(!d || !token || requestId<=0)return 0;xrtMutexLock(&d->lock);int okay=!d->stop;if(okay){d->current=token;d->requestId=requestId;d->received=0;xrtCondSignal(&d->changed);}xrtMutexUnlock(&d->lock);return okay;}
+{return xideReferenceDecoderArmKind(d,token,requestId,0);}
+int xideReferenceDecoderArmKind(xide_reference_decoder* d,uint64_t token,int requestId,int kind)
+{if(!d || !token || requestId<=0)return 0;xrtMutexLock(&d->lock);int okay=!d->stop;if(okay){d->current=token;d->requestId=requestId;d->received=0;d->kind=kind;xrtCondSignal(&d->changed);}xrtMutexUnlock(&d->lock);return okay;}
+int xideReferenceDecoderLocal(xide_reference_decoder* d,uint64_t token,int kind,xvalue* message)
+{
+ if(!d || !d->decode || !token || !message)return 0;
+ xrtMutexLock(&d->lock);
+ int okay=!d->stop && !d->pending.message;
+ if(okay){d->current=token;d->requestId=0;d->received=0;d->pending=(decode_job){token,message,kind};xrtCondSignal(&d->changed);}
+ xrtMutexUnlock(&d->lock);return okay;
+}
 int xideReferenceDecoderReceive(xvalue* message,size_t bytes,void* user)
 {
  (void)bytes;xide_reference_decoder* d=user;int id=0;const char* rpc=string(field(message,"jsonrpc"),16);if(!d || !rpc || strcmp(rpc,"2.0") || field(message,"method") || !integer(field(message,"id"),&id) || !id)return 0;
  xrtMutexLock(&d->lock);int match=!d->stop && d->current && id==d->requestId;int duplicate=match && d->received;int take=match && !duplicate && !d->pending.message;
- if(take){d->received=1;++d->receiveCount;d->pending=(decode_job){d->current,message};xrtCondSignal(&d->changed);}xrtMutexUnlock(&d->lock);
+ if(take){d->received=1;++d->receiveCount;d->pending=(decode_job){d->current,message,d->kind};xrtCondSignal(&d->changed);}xrtMutexUnlock(&d->lock);
  /* A duplicate is not a new result. Its caller is the transport worker,so
     disposal also stays off the GUI and cannot overwrite a completed answer. */
  if(duplicate)xrtValueRelease(message);
