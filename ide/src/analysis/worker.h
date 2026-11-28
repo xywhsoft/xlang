@@ -11,6 +11,7 @@
 
 typedef struct xls_worker xls_worker;
 typedef struct xls_query xls_query;
+struct xfuture;
 enum xls_query_state { XLS_QUERY_FAILED=-1,XLS_QUERY_PENDING=0,XLS_QUERY_READY=1,XLS_QUERY_CANCELLED=2 };
 typedef struct xls_worker_load { size_t queued,running; uint64_t submitted,completed,cancelled,rejected; } xls_worker_load;
 typedef struct xls_worker_cache_limits {size_t sessions,inputStorageBytes;} xls_worker_cache_limits;
@@ -40,6 +41,8 @@ int xlsWorkerLoad(xls_worker* worker,xls_worker_load* load);
  * must exclude new submissions until its protected operation finishes. Does
  * not cancel work or discard retained caches; NULL is not an idle actor. */
 int xlsWorkerIdle(xls_worker* worker);
+/* Queue retirement of a closed editor epoch. The caller owns the future. */
+struct xfuture* xlsWorkerRetireEditorsThrough(xls_worker* worker,uint64_t through);
 /* Capture a complete immutable open-document input set. No body is copied;
  * each text snapshot is retained. The worker prunes closed documents, updates
  * current inputs and parses the target. Failure consumes none of the inputs. */

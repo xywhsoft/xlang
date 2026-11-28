@@ -41,6 +41,8 @@ uint64_t xlsProjectionRetireOther(xls_projection_store* store,const xls_semantic
  * Delayed work may publish only at that exact revision. Zero is disabled;
  * refusal keeps the caller's independently usable lease,like Publish. */
 xls_projection* xlsProjectionPublishAt(xls_projection_store* store,xls_projection* value,uint64_t revision);
+/* Forget closed-editor projections and refuse late cache writes from that epoch. */
+void xlsProjectionRetireEditorsThrough(xls_projection_store* store,uint64_t through);
 xls_projection* xlsProjectionRetain(xls_projection* value);
 void xlsProjectionRelease(xls_projection* value);
 void* xlsProjectionValue(const xls_projection* value);

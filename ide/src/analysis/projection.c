@@ -2,7 +2,7 @@
 #include <xrt.h>
 #include <string.h>
 struct xls_projection {xatomic32 references;xls_semantic_check* owner;void* value;void (*destroy)(void*);size_t size,bytes;unsigned char key[];};
-struct xls_projection_store {xmutex lock;xls_projection* resident;xls_projection_stats stats;uint64_t revision;};
+struct xls_projection_store {xmutex lock;xls_projection* resident;xls_projection_stats stats;uint64_t revision,retiredEditorThrough;};
 static void increment(uint64_t* n){if(*n<INT64_MAX)++*n;}
 static int usable(xls_semantic_check* owner)
 {xls_check_info info=xlsSemanticCheckInfo(owner);return info.accepted && info.hasIndex;}
@@ -46,8 +46,10 @@ static xls_projection* publish(xls_projection_store* s,xls_projection* p,uint64_
 {
  if(!s || !p)return p;
  int valid=usable(p->owner),winner=0;xls_projection* old=NULL,*result=p;
+ uint64_t editor=xlsSemanticCheckNewestEditor(p->owner);
  xrtMutexLock(&s->lock);
  if(fenced && (!revision || s->revision!=revision))valid=0;
+ if(editor && editor<=s->retiredEditorThrough)valid=0;
  if(valid && same(s->resident,p->owner,p->key,p->size)){result=xlsProjectionRetain(s->resident);winner=1;}
  else if(valid && p->bytes<=s->stats.limit){old=s->resident;s->resident=xlsProjectionRetain(p);s->stats.entries=1;s->stats.bytes=p->bytes;increment(&s->stats.published);if(old)increment(&s->stats.replaced);}
  else increment(&s->stats.declined);
@@ -61,11 +63,25 @@ void* xlsProjectionValue(const xls_projection* p){return p ? p->value : NULL;}
 uint64_t xlsProjectionRetireOther(xls_projection_store* s,const xls_semantic_check* owner)
 {
  if(!s || !owner)return 0;
+ uint64_t editor=xlsSemanticCheckNewestEditor(owner);
  xls_projection* old=NULL;xrtMutexLock(&s->lock);
+ if(editor && editor<=s->retiredEditorThrough){xrtMutexUnlock(&s->lock);return 0;}
  if(s->revision<UINT64_MAX)++s->revision;
  uint64_t revision=s->revision==UINT64_MAX ? 0 : s->revision;
  if(s->resident && s->resident->owner!=owner){old=s->resident;s->resident=NULL;s->stats.entries=s->stats.bytes=0;increment(&s->stats.retired);}
  xrtMutexUnlock(&s->lock);xlsProjectionRelease(old);return revision;
+}
+void xlsProjectionRetireEditorsThrough(xls_projection_store* s,uint64_t through)
+{
+ if(!s)return;
+ xls_projection* old=NULL;
+ xrtMutexLock(&s->lock);
+ if(through>s->retiredEditorThrough)s->retiredEditorThrough=through;
+ uint64_t editor=s->resident ? xlsSemanticCheckNewestEditor(s->resident->owner) : 0;
+ if(editor && editor<=s->retiredEditorThrough){
+  old=s->resident;s->resident=NULL;s->stats.entries=s->stats.bytes=0;increment(&s->stats.retired);
+ }
+ xrtMutexUnlock(&s->lock);xlsProjectionRelease(old);
 }
 void xlsProjectionStoreStats(xls_projection_store* s,xls_projection_stats* stats)
 {if(stats){*stats=(xls_projection_stats){0};if(s){xrtMutexLock(&s->lock);*stats=s->stats;xrtMutexUnlock(&s->lock);}}}

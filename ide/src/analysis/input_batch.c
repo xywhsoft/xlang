@@ -10,6 +10,7 @@ struct xls_input_batch {
     xls_context* context;
     xls_analysis_document documents[64];
     size_t count,bytes,target,storageBytes;
+    uint64_t newestEditor;
     char* directory;
 };
 static xbytesview key(const char* s) { return (xbytesview){(const unsigned char*)s,strlen(s)}; }
@@ -54,6 +55,7 @@ const char* xlsInputBatchEntry(const xls_input_batch* b)
 }
 const char* xlsInputBatchDirectory(const xls_input_batch* b) { return b ? b->directory : NULL; }
 const xls_context* xlsInputBatchContext(const xls_input_batch* b) { return b ? b->context : NULL; }
+uint64_t xlsInputBatchNewestEditor(const xls_input_batch* b) { return b ? b->newestEditor : 0; }
 size_t xlsInputBatchBytes(const xls_input_batch* b) { return b ? b->bytes : 0; }
 size_t xlsInputBatchStorageBytes(const xls_input_batch* b) {return b ? b->storageBytes : 0;}
 int xlsInputSameBody(const xls_analysis_document* a,const xls_analysis_document* b)
@@ -88,6 +90,7 @@ static xls_input_batch* createInContext(xls_context* context,const xls_session_l
         if(!name || !path) { xrtFree(name); xrtFree(path); goto memory; }
         size_t index=b->count++;
         b->documents[index]=(xls_analysis_document){name,path,xlsTextRetain(in->text),in->identity,in->revision};
+        if(in->identity>b->newestEditor)b->newestEditor=in->identity;
         if(!xrtMapSet(&b->keys,key(name),&index)) goto memory;
         b->bytes+=xlsTextSize(in->text);
         b->storageBytes=storageAdd(storageAdd(storageAdd(b->storageBytes,xlsTextStorageBytes(in->text)),2*(strlen(name)+1)),strlen(path)+1);

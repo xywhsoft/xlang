@@ -46,6 +46,10 @@ typedef struct diagnostic_pull_request {
  unsigned long long identity,generation;
  char previous[32];
 } diagnostic_pull_request;
+typedef struct editor_retirement {
+ xfuture* future;
+ uint64_t submittedThrough,completedThrough;
+} editor_retirement;
 typedef struct server {
  CRITICAL_SECTION lock; HANDLE reader,event; volatile LONG stop; message *head,*tail; size_t queueBytes,queueCount,queueInputs; int eof,readFailed;
  /* Deferred notifications share the reader queue's aggregate quotas. Lease
@@ -69,6 +73,7 @@ typedef struct server {
  int signatureContextDocument;
  unsigned signatureFlags;bool hierarchicalSymbols;
  xls_worker *analysis,*semanticAnalysis,*cursorAnalysis,*signatureAnalysis; native_request native[DOC_LIMIT]; size_t foldingLimit;
+ editor_retirement editorRetirements[4];uint64_t retireEditorThrough,editorRetirementRetryAt;
  xls_session_stats analysisStats; uint64_t analysisThread;int quickFixSupported;
  semantic_request semantic[DOC_LIMIT]; unsigned long long semanticOrder; int checkForSemantic;
  xide_diagnostic_store* diagnostics; xide_diagnostic_query* diagnosticQuery; xide_diagnostic_publication* diagnosticPublication;
@@ -220,6 +225,36 @@ static void clearDocument(server* s,int i)
  clearTokenHistory(s,i);
 #endif
  document* d=&s->docs[i]; s->textBytes-=xlsTextSize(d->content); free(d->uri); free(d->path); xlsTextRelease(d->content);xlsContextRelease(d->context); memset(d,0,sizeof(*d)); }
+static void retireClosedEditors(server* s)
+{
+ for(size_t i=0;i<DOC_LIMIT;++i)if(s->docs[i].uri)return;
+ s->retireEditorThrough=s->generation;
+}
+static void pollEditorRetirement(server* s)
+{
+ if(!s->retireEditorThrough || s->shutdown)return;
+ xls_worker* workers[]={s->analysis,s->semanticAnalysis,s->cursorAnalysis,s->signatureAnalysis};
+ uint64_t now=GetTickCount64();
+ int pending=0,failed=0;
+ for(size_t i=0;i<sizeof(workers)/sizeof(*workers);++i){
+  editor_retirement* retirement=&s->editorRetirements[i];
+  if(retirement->future){
+   xfuturestate state=xrtFutureState(retirement->future);
+   if(state==XFUTURE_PENDING){pending=1;continue;}
+   if(state==XFUTURE_RESOLVED)retirement->completedThrough=retirement->submittedThrough;
+   xrtFutureDestroy(retirement->future);retirement->future=NULL;
+   if(state!=XFUTURE_RESOLVED){pending=failed=1;continue;}
+  }
+  if(retirement->completedThrough>=s->retireEditorThrough)continue;
+  pending=1;
+  if(s->analysisLeaseToken || now<s->editorRetirementRetryAt)continue;
+  retirement->future=xlsWorkerRetireEditorsThrough(workers[i],s->retireEditorThrough);
+  if(retirement->future)retirement->submittedThrough=s->retireEditorThrough;
+  else failed=1;
+ }
+ if(failed)s->editorRetirementRetryAt=now+10;
+ if(!pending)s->retireEditorThrough=0;
+}
 static void releaseNative(native_request* request)
 { xlsQueryDestroy(request->query); xrtValueRelease(request->id); memset(request,0,sizeof(*request)); }
 static void cancelNative(server* s,int documentIndex,int code,const char* reason)
@@ -682,7 +717,7 @@ static DWORD WINAPI reader(void* user)
 }
 static void documents(server* s,const char* method,const xvalue* params)
 {
- if(s->inputSerial==ULLONG_MAX) {s->writeFailed=1;return;}
+ if(s->inputSerial==ULLONG_MAX || s->generation==ULLONG_MAX) {s->writeFailed=1;return;}
  const xvalue* item=get(params,"textDocument"); const char* uri=string(get(item,"uri")); int i=find(s,uri);
  if(!strcmp(method,"textDocument/didOpen")) {
   const char *text=string(get(item,"text")),*language=string(get(item,"languageId")); int version=0;
@@ -698,7 +733,14 @@ static void documents(server* s,const char* method,const xvalue* params)
  }
  if(i<0) goto invalid;
  document* d=&s->docs[i];
- if(!strcmp(method,"textDocument/didClose")) {++s->inputSerial; cancelNative(s,i,-32800,"Document closed."); cancelSemantic(s,i,-32800,"Document closed."); cancelCompletion(s,-32800,"Document closed.",1);cancelSignature(s,-32800,"Document closed.",1); if(s->check && (s->snapshotMode || s->checkDocument==i)) cancel(s,-32800,"Document closed."); if(s->pending==i) s->pending=-1; clearPublished(s); publish(s,d,NULL); ++s->generation; diagnosticInput(s,-1,d->path,1); clearDocument(s,i); s->diagnosticDue[i]=0; s->diagnosticFailed[i]=0; return; }
+ if(!strcmp(method,"textDocument/didClose")) {
+  ++s->inputSerial;cancelNative(s,i,-32800,"Document closed.");cancelSemantic(s,i,-32800,"Document closed.");
+  cancelCompletion(s,-32800,"Document closed.",1);cancelSignature(s,-32800,"Document closed.",1);
+  if(s->check && (s->snapshotMode || s->checkDocument==i))cancel(s,-32800,"Document closed.");
+  if(s->pending==i)s->pending=-1;
+  clearPublished(s);publish(s,d,NULL);++s->generation;diagnosticInput(s,-1,d->path,1);clearDocument(s,i);
+  s->diagnosticDue[i]=0;s->diagnosticFailed[i]=0;retireClosedEditors(s);return;
+ }
  if(!strcmp(method,"textDocument/didChange")) {
   const xvalue* changes=get(params,"contentChanges"); int version=0;
   if(!integer(get(item,"version"),&version) || version<=d->version || !changes || xrtValueType(changes)!=XVALUE_ARRAY || xrtValueCount(changes)>1024) goto invalid;
@@ -1290,6 +1332,7 @@ int main(void)
   EnterCriticalSection(&s.lock);int eof=s.eof,failed=s.readFailed;LeaveCriticalSection(&s.lock);
   if(deferred)analysisLeaseInvalidate(&s);
   if(m) { s.activeMessageBytes=m->size;dispatch(&s,m->value);s.activeMessageBytes=0;xrtValueRelease(m->value); free(m); } else if(eof && !deferred) { s.exitCode=failed ? 2 : 1; break; }
+  pollEditorRetirement(&s);
 #ifdef XLS_COMPILER_XRT
   pollAutomaticWorkspace(&s);
 #endif
@@ -1329,6 +1372,7 @@ int main(void)
  automaticWorkspaceCancel(&s,0);automaticWorkspaceCancelRequests(&s,NULL,0,"Server stopped.");xideWorkspaceDiscoveryDestroy(s.discovery.service);xideDiscoverySnapshotRelease(s.discovery.installed);free(s.discovery.package);
 #endif
  diagnosticStop(&s); xideDiagnosticStoreDestroy(s.diagnostics); xrtValueRelease(s.diagnosticAnalysis);xrtValueRelease(s.diagnosticOverlayState);
+ for(size_t i=0;i<sizeof(s.editorRetirements)/sizeof(*s.editorRetirements);++i)xrtFutureDestroy(s.editorRetirements[i].future);
  xlsWorkerDestroy(s.analysis);
  xideLanguageCheckDestroy(s.signature);xrtValueRelease(s.signatureId);xrtValueRelease(s.signaturePendingId);free(s.signatureUri);xlsWorkerDestroy(s.signatureAnalysis);
  xideLanguageCheckDestroy(s.completion); xrtValueRelease(s.completionId); xrtValueRelease(s.completionPendingId); free(s.completionUri); xideLanguageCheckDestroy(s.check); xideLanguageCheckDestroy(s.guard); xlsWorkerDestroy(s.semanticAnalysis); xlsWorkerDestroy(s.cursorAnalysis); xrtValueRelease(s.guardId); free(s.guardUri); xrtValueRelease(s.checkId); xrtValueRelease(s.publishedGroups); xideToolchainsDestroy(s.cache);

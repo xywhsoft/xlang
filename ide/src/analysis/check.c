@@ -66,6 +66,8 @@ static void fail(char* error,size_t capacity,const char* message)
 { if(error && capacity) snprintf(error,capacity,"%s",message); }
 static int invalid(const xls_semantic_check* r)
 { return xrtAtomic32Load(&r->invalid,XMEMORY_ACQUIRE)!=0; }
+uint64_t xlsSemanticCheckNewestEditor(const xls_semantic_check* r)
+{return r ? xlsInputBatchNewestEditor(r->inputOwner) : 0;}
 xls_semantic_check* xlsSemanticCheckRetain(xls_semantic_check* r)
 { if(r) xrtAtomic32FetchAdd(&r->references,1,XMEMORY_RELAXED); return r; }
 void xlsSemanticCheckDestroy(xls_semantic_check* r)

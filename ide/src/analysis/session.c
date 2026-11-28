@@ -104,6 +104,19 @@ int xlsSessionPrune(xls_session* session,xls_session_live live,void* user)
     }
     xrtArrayUnit(&context.keys); return context.okay;
 }
+typedef struct editor_retirement { xls_session* session; uint64_t through; } editor_retirement;
+static int keepNewerEditor(const char* key,size_t size,void* user)
+{
+    const editor_retirement* retirement=user;
+    const analysis_document* doc=xrtMapConstGet(&retirement->session->documents,
+        (xbytesview){(const unsigned char*)key,size});
+    return !doc || !doc->identity || doc->identity>retirement->through;
+}
+int xlsSessionRetireEditorsThrough(xls_session* session,uint64_t through)
+{
+    editor_retirement retirement={session,through};
+    return xlsSessionPrune(session,keepNewerEditor,&retirement);
+}
 static analysis_document* captureSyntax(xls_session* session,const char* key,xls_analysis_snapshot* result)
 {
     if(!result) return NULL;

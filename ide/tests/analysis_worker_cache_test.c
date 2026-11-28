@@ -1,6 +1,7 @@
 #include "analysis_test_clock.h"
 #include "analysis/worker.h"
 #include "analysis/frontend_internal.h"
+#include "analysis/projection.h"
 #include "analysis/signature_internal.h"
 #include <xrt.h>
 #include <stdio.h>
@@ -252,8 +253,87 @@ static int zeroOpenedChecks(void)
  CHECK(changed.state==XLS_QUERY_READY && changed.check && changed.check!=first.check && changed.checks.builds==3 && !xlsSemanticCheckValidate(first.check) && parity(&changed,CHECK_KIND,a,NULL,0,NULL,NULL));
  releaseResult(&changed);releaseResult(&first);releaseResult(&same);releaseResult(&other);xlsWorkerDestroy(w);xlsContextRelease(a);xlsContextRelease(b);xrtFree(dep);clear(&f);return 1;
 }
+static int retire(xls_worker* worker,uint64_t through)
+{
+ xfuture* future=xlsWorkerRetireEditorsThrough(worker,through);
+ int okay=future && xrtFutureWaitFor(future,15000000)==XWAIT_OK && xrtFutureState(future)==XFUTURE_RESOLVED;
+ xrtFutureDestroy(future);return okay;
+}
+static enum xls_query_state syntax(xls_worker* worker,const xls_analysis_document* doc,
+    xls_analysis_snapshot* snapshot,xls_session_stats* stats)
+{
+ xevent event;
+ if(!xrtEventInit(&event,false,false))return XLS_QUERY_FAILED;
+ xls_query* q=xlsWorkerSyntax(worker,doc,1,doc->key);
+ enum xls_query_state state=XLS_QUERY_FAILED;
+ if(q && xlsQuerySetWake(q,notify,&event) && xrtEventWaitFor(&event,15000000)==XWAIT_OK)
+  state=xlsQueryResult(q,snapshot,stats,NULL);
+ xlsQueryDestroy(q);xrtEventUnit(&event);return state;
+}
+static void freeProjection(void* value){xrtFree(value);}
+static xls_projection* makeProjection(xls_semantic_check* check)
+{
+ int* value=xrtMalloc(sizeof(*value));
+ if(!value)return NULL;
+ *value=42;
+ xls_projection* result=xlsProjectionCreate(check,"key",3,value,sizeof(*value),freeProjection);
+ if(!result)xrtFree(value);
+ return result;
+}
+static int editorRetirement(void)
+{
+ fixture f={0};CHECK(setup(&f) && writeSource(f.paths[2],sourceA));
+ xls_context_spec spec={.kind=XLS_CONTEXT_XLANG,.entry=f.paths[2],.directory=f.root,.analysisProfile="retirement",.targetKind="exe"};
+ xls_context* context=xlsContextCreate(&spec,1024*1024,NULL);xls_worker* worker=xlsWorkerCreate(NULL,8);CHECK(context && worker);
+ xls_projection_store* store=xlsWorkerProjectionStore(worker);CHECK(store);
+ xls_analysis_document old=f.docs[0],reopened=f.docs[0];reopened.identity+=2;
+ fixture_result disk=query(worker,CHECK_KIND,context,NULL,0,NULL,NULL);
+ fixture_result held[3];
+ for(unsigned kind=0;kind<3;++kind){held[kind]=query(worker,kind,NULL,&old,1,old.key,old.key);CHECK(held[kind].state==XLS_QUERY_READY);}
+ CHECK(disk.state==XLS_QUERY_READY && held[SIGNATURE_KIND].cache.sessions==4);
+ xls_analysis_snapshot oldSyntax={0},newSyntax={0},found={0};xls_session_stats stats={0};
+ CHECK(syntax(worker,&old,&oldSyntax,&stats)==XLS_QUERY_READY && stats.documents==1);
+ xls_projection* heldView=makeProjection(held[CHECK_KIND].check);CHECK(heldView);
+ uint64_t revision=xlsProjectionRetireOther(store,held[CHECK_KIND].check);CHECK(revision);
+ heldView=xlsProjectionPublishAt(store,heldView,revision);
+ CHECK(retire(worker,old.identity+1));
+ CHECK(!xlsProjectionAcquire(store,held[CHECK_KIND].check,"key",3));
+ CHECK(*(int*)xlsProjectionValue(heldView)==42);
+ xls_projection* late=makeProjection(held[CHECK_KIND].check);CHECK(late);
+ CHECK(xlsProjectionPublishAt(store,late,revision)==late);
+ CHECK(!xlsProjectionAcquire(store,held[CHECK_KIND].check,"key",3));xlsProjectionRelease(late);
+ CHECK(syntax(worker,&old,&found,&stats)==XLS_QUERY_CANCELLED);
+ for(unsigned kind=0;kind<3;++kind){
+  fixture_result result=query(worker,kind,NULL,&old,1,old.key,old.key);
+  CHECK(result.state==XLS_QUERY_CANCELLED);releaseResult(&result);
+ }
+ fixture_result same=query(worker,CHECK_KIND,context,NULL,0,NULL,NULL);
+ CHECK(same.check==disk.check && same.cache.sessions==1 && same.cache.pruned==3);releaseResult(&same);
+ xls_projection* diskView=makeProjection(disk.check);CHECK(diskView);
+ CHECK(xlsProjectionPublish(store,diskView)==diskView && retire(worker,old.identity+1));
+ xls_projection* view=xlsProjectionAcquire(store,disk.check,"key",3);CHECK(view==diskView);
+ xlsProjectionRelease(view);xlsProjectionRelease(diskView);
+ fixture_result fresh=query(worker,CHECK_KIND,NULL,&reopened,1,reopened.key,reopened.key);
+ CHECK(fresh.state==XLS_QUERY_READY && fresh.check!=held[CHECK_KIND].check);
+ CHECK(syntax(worker,&reopened,&newSyntax,&stats)==XLS_QUERY_READY && newSyntax.syntax!=oldSyntax.syntax && stats.documents==1);
+ xls_projection* current=makeProjection(fresh.check);CHECK(current);
+ revision=xlsProjectionRetireOther(store,fresh.check);CHECK(revision);
+ CHECK(xlsProjectionPublishAt(store,current,revision)==current);
+ CHECK(!xlsProjectionRetireOther(store,held[CHECK_KIND].check));
+ CHECK(retire(worker,old.identity+1));
+ view=xlsProjectionAcquire(store,fresh.check,"key",3);CHECK(view==current);xlsProjectionRelease(view);
+ same=query(worker,CHECK_KIND,NULL,&reopened,1,reopened.key,reopened.key);
+ CHECK(same.check==fresh.check);releaseResult(&same);
+ CHECK(syntax(worker,&reopened,&found,&stats)==XLS_QUERY_READY && found.syntax==newSyntax.syntax);
+ xlsSyntaxRelease(found.syntax);xlsSyntaxRelease(newSyntax.syntax);xlsSyntaxRelease(oldSyntax.syntax);
+ xlsProjectionRelease(current);xlsProjectionRelease(heldView);
+ for(unsigned kind=0;kind<3;++kind){
+  CHECK(parity(&held[kind],kind,NULL,&old,1,old.key,old.key));releaseResult(&held[kind]);
+ }
+ releaseResult(&fresh);releaseResult(&disk);xlsWorkerDestroy(worker);xlsContextRelease(context);clear(&f);return 1;
+}
 int main(void)
 {
- if(!switching() || !evictionAndBudget() || !history() || !contexts() || !diskGuards() || !closedEntries() || !cursorRootRoundtrip() || !zeroOpenedChecks())return 1;
- printf("analysis_worker_cache_test passed: %u checks;three semantic kinds,full fresh AST/typed IR and JSON parity,switching/LRU/budget/current-stream versions,close/reopen,context equality and held lifetime.\n",checks);return 0;
+ if(!switching() || !evictionAndBudget() || !history() || !contexts() || !diskGuards() || !closedEntries() || !cursorRootRoundtrip() || !zeroOpenedChecks() || !editorRetirement())return 1;
+ printf("analysis_worker_cache_test passed: %u checks;three semantic kinds,full fresh AST/typed IR and JSON parity,switching/LRU/budget/current-stream versions,editor retirement,context equality and held lifetime.\n",checks);return 0;
 }

@@ -44,6 +44,7 @@ int xlsSessionClose(xls_session* session,const char* key);
  * Removal keys are staged before mutation, so allocation failure preserves it. */
 typedef int (*xls_session_live)(const char* key,size_t length,void* user);
 int xlsSessionPrune(xls_session* session,xls_session_live live,void* user);
+int xlsSessionRetireEditorsThrough(xls_session* session,uint64_t through);
 /* Parses only on demand; every successful call transfers one syntax reference.
  * Invalid source syntax is a result with Accepted == 0, not a failed query.
  * A failed query clears the output. This stage does not run semantic analysis. */

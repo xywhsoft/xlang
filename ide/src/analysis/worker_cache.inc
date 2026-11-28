@@ -112,6 +112,28 @@ static size_t cacheInputBytes(const xls_worker* w,size_t extra)
     for(size_t i=0;i<w->cachedCount;++i){size_t n=xlsInputBatchStorageBytes(semanticState(&w->cached[i]).inputs);if(n>SIZE_MAX-extra)return SIZE_MAX;extra+=n;}
     return extra;
 }
+static void updateCacheStats(xls_worker* w)
+{
+    w->cacheStats.sessions=w->cachedCount;w->cacheStats.inputStorageBytes=cacheInputBytes(w,0);
+    w->cacheStats.inputBudgetExceeded=w->cacheStats.inputStorageBytes>w->cacheLimits.inputStorageBytes;
+}
+static int retiredEditorBatch(const xls_input_batch* batch,uint64_t through)
+{
+    uint64_t editor=xlsInputBatchNewestEditor(batch);
+    return editor && editor<=through;
+}
+static void retireSemanticEditors(xls_worker* w,uint64_t through)
+{
+    for(size_t i=0;i<w->cachedCount;){
+        if(retiredEditorBatch(semanticState(&w->cached[i]).inputs,through))removeCached(w,i,1,1);
+        else ++i;
+    }
+    for(size_t i=0;i<QUERY_COUNT-QUERY_CHECK;++i){
+        if(!retiredEditorBatch(w->history[i],through))continue;
+        xlsInputBatchDestroy(w->history[i]);w->history[i]=NULL;
+    }
+    updateCacheStats(w);
+}
 static void commitSemantic(xls_worker* w,semantic_session* selected,size_t slot,int replaced)
 {
     semantic_session accepted=*selected;xls_session_state state=semanticState(&accepted);
@@ -122,8 +144,7 @@ static void commitSemantic(xls_worker* w,semantic_session* selected,size_t slot,
     size_t active=xlsInputBatchStorageBytes(current);
     while(w->cachedCount && (w->cachedCount>=w->cacheLimits.sessions || cacheInputBytes(w,active)>w->cacheLimits.inputStorageBytes))removeCached(w,w->cachedCount-1,1,0);
     memmove(&w->cached[1],&w->cached[0],w->cachedCount*sizeof(*w->cached));w->cached[0]=accepted;++w->cachedCount;
-    w->cacheStats.sessions=w->cachedCount;w->cacheStats.inputStorageBytes=cacheInputBytes(w,0);
-    w->cacheStats.inputBudgetExceeded=w->cacheStats.inputStorageBytes>w->cacheLimits.inputStorageBytes;
+    updateCacheStats(w);
 }
 static xtaskoutcome cachedSemantic(xcancel* cancel,query_input* input,const check_inputs* inputs,xtaskvalue* output)
 {

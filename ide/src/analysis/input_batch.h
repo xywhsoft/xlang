@@ -21,6 +21,8 @@ xls_input_batch* xlsInputBatchCreateClosedInContext(xls_context* context,const x
  * Target then returns NULL; Entry returns the actual compilation path.
  * Shared frontend input reports guard disk entries and their dependencies. */
 const xls_context* xlsInputBatchContext(const xls_input_batch* batch);
+/* Zero for disk-only input. Editor identities are ordered by the submitting owner. */
+uint64_t xlsInputBatchNewestEditor(const xls_input_batch* batch);
 /* Immutable input history can be shared by the worker's current revision
  * authority and a retained root. Retain/release do not copy source bodies. */
 xls_input_batch* xlsInputBatchRetain(const xls_input_batch* batch);

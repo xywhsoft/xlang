@@ -94,6 +94,7 @@ xls_semantic_check* xlsSemanticCheckCreateFrozenInContext(xls_context* context,c
  * facts may be read concurrently; input validation and lazy compatibility
  * exports are serialized internally. Invalidation remains permanent. */
 xls_semantic_check* xlsSemanticCheckRetain(xls_semantic_check* result);
+uint64_t xlsSemanticCheckNewestEditor(const xls_semantic_check* result);
 void xlsSemanticCheckDestroy(xls_semantic_check* result);
 xls_check_info xlsSemanticCheckInfo(const xls_semantic_check* result);
 int xlsSemanticCheckDiagnostic(const xls_semantic_check* result,size_t index,xls_check_diagnostic* diagnostic);

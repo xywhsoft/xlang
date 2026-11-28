@@ -19,11 +19,12 @@ struct xls_worker {
     xls_projection_store* projections;
     semantic_session cached[32];size_t cachedCount;xls_worker_cache_limits cacheLimits;xls_worker_cache_stats cacheStats;
     xls_input_batch* history[QUERY_COUNT-QUERY_CHECK];
+    uint64_t retiredEditorThrough;
     xls_check_stats checkTotals;xls_completion_stats completionTotals;xls_signature_stats signatureTotals;xls_dependency_session_stats dependencyTotals;
 };
 struct xls_query { xfuture* future; xfuturewatch watch; int watchInitialized,watchLinked; void (*wake)(void*); void* user; };
 typedef struct query_document { char *key,*path; xls_text* text; uint64_t identity,revision; } query_document;
-typedef struct query_input { xls_worker* worker; xls_context* context; xmap documents; char *target,*queryKey; enum query_kind kind; int cachedCheck; size_t rangeLimit,offset;size_t* selections;size_t selectionCount; xls_format_options format; } query_input;
+typedef struct query_input { xls_worker* worker; xls_context* context; xmap documents; char *target,*queryKey; enum query_kind kind; int cachedCheck; size_t rangeLimit,offset;size_t* selections;size_t selectionCount; xls_format_options format; uint64_t newestEditor; } query_input;
 typedef struct query_result { xls_analysis_snapshot snapshot; xls_session_stats stats; uint64_t threadId; xls_folding* folding;xls_selection* selection; xls_semantic_check* check; xls_check_stats checkStats; xls_semantic_completion* completion; xls_completion_stats completionStats; xls_signature_help* signature; xls_signature_stats signatureStats; xls_dependency_capture* dependency; xls_dependency_session_stats dependencyStats; xls_worker_cache_stats cacheStats; char error[256]; xls_formatting* formatting; xls_quick_fix quickFix; xls_quick_fix_stats quickFixStats; } query_result;
 static xbytesview keyView(const char* key) { return (xbytesview){(const unsigned char*)key,strlen(key)}; }
 static int validLabel(const char* label)
@@ -55,10 +56,36 @@ static bool captureCheck(xbytesview key,void* value,void* user)
     return true;
 }
 #include "analysis/worker_cache.inc"
+typedef struct retire_editors_task { xls_worker* worker; uint64_t through; } retire_editors_task;
+static void freeRetirement(void* value,void* user) { (void)user; xrtFree(value); }
+static xtaskoutcome retireEditors(xcancel* cancel,void* value,xtaskvalue* output)
+{
+    (void)output;
+    if(xrtCancelRequested(cancel))return XTASK_CANCELLED;
+    const retire_editors_task* task=value;
+    xls_worker* worker=task->worker;
+    if(task->through>worker->retiredEditorThrough)worker->retiredEditorThrough=task->through;
+    uint64_t through=worker->retiredEditorThrough;
+    retireSemanticEditors(worker,through);
+    xlsProjectionRetireEditorsThrough(worker->projections,through);
+    return xlsSessionRetireEditorsThrough(worker->session,through) ? XTASK_SUCCESS : XTASK_FAILED;
+}
+xfuture* xlsWorkerRetireEditorsThrough(xls_worker* worker,uint64_t through)
+{
+    if(!worker || !through)return NULL;
+    retire_editors_task* task=xrtMalloc(sizeof(*task));
+    if(!task)return NULL;
+    *task=(retire_editors_task){worker,through};
+    xtaskargs args={.Destroy=freeRetirement};
+    xfuture* future=xrtTaskSubmit(worker->pool,retireEditors,task,&args);
+    if(!future)freeRetirement(task,NULL);
+    return future;
+}
 static xtaskoutcome execute(xcancel* cancel,void* value,xtaskvalue* output)
 {
     query_input* input=value; xls_session* session=input->worker->session;
-    if(xrtCancelRequested(cancel)) return XTASK_CANCELLED;
+    if(xrtCancelRequested(cancel) ||
+       (input->newestEditor && input->newestEditor<=input->worker->retiredEditorThrough))return XTASK_CANCELLED;
     if(input->kind>=QUERY_CHECK && input->kind<QUERY_COUNT) {
         xls_module_scope scope;xlsModuleScopeBegin(&scope,input->worker->modules);
         xtaskoutcome outcome=executeSemantic(cancel,input,output);xlsModuleScopeEnd(&scope);return outcome;
@@ -160,6 +187,7 @@ static xls_query* submit(xls_worker* worker,xls_context* context,const xls_analy
         if(!source->text || !validLabel(source->key) || !validLabel(source->path) ||
             xlsTextSize(source->text)>worker->limits.documentBytes || xlsTextSize(source->text)>worker->limits.totalBytes-bytes) goto failed;
         bytes+=xlsTextSize(source->text);
+        if(source->identity>input->newestEditor)input->newestEditor=source->identity;
         xbytesview key=keyView(source->key);
         if(xrtMapHas(&input->documents,key)) goto failed;
         query_document document={xrtStrDup(source->key),xrtStrDup(source->path),xlsTextRetain(source->text),source->identity,source->revision};
