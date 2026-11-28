@@ -740,6 +740,8 @@ invalid: fprintf(stderr,"xlang-ls: rejected %s notification.\n",method);
 #ifdef XLS_COMPILER_XRT
 #include "server/semantic_tokens.inc"
 #endif
+enum { SEMANTIC_TYPE_DEFINITION=7 };
+static int semanticTokenQuery(int kind) { return kind>=4 && kind<=6; }
 static void releaseSemantic(semantic_request* request)
 {
  xrtValueRelease(request->id);xrtValueRelease(request->bindingId);
@@ -761,10 +763,12 @@ static xvalue* semanticResult(server* s,semantic_request* request)
  document* d=&s->docs[request->document];
  if(s->catalog && (d->binding<0 || ((!request->bound || d->binding==XIDE_ANALYSIS_PROJECT) && !xideLanguageCheckMatchesContext(s->guard,d->context)))) return NULL;
 #ifdef XLS_COMPILER_XRT
- if(request->kind>=4)return tokenResult(s,request);
+ if(semanticTokenQuery(request->kind))return tokenResult(s,request);
  int prepared=request->kind==2 ? xideLanguageCheckPrepareSymbols(s->guard,d->path,request->version,NULL,0) :
-  request->kind<2 ? xideLanguageCheckPreparePointNavigation(s->guard,d->path,request->version,NULL,0) : xideLanguageCheckPrepareNavigation(s->guard,d->path,request->version,NULL,0);
+  request->kind!=3 ? xideLanguageCheckPreparePointNavigation(s->guard,d->path,request->version,NULL,0) : xideLanguageCheckPrepareNavigation(s->guard,d->path,request->version,NULL,0);
  if(prepared!=1){request->waitingNavigation=prepared==0;request->navigationFailed=prepared==-1;return NULL;}
+ if(request->kind==SEMANTIC_TYPE_DEFINITION)
+  return xideLanguageCheckTypeDefinition(s->guard,d->path,request->version,request->line,request->character,s->definitionInputProof);
 #endif
  if(request->kind==2){
   xvalue* out=xideLanguageCheckDocumentSymbolsForClient(s->guard,d->path,request->version,s->hierarchicalSymbols ? NULL : d->uri);
@@ -843,13 +847,14 @@ static void semanticQuery(server* s,const xvalue* id,const xvalue* params,int qu
  int i=find(s,string(get(get(params,"textDocument"),"uri"))),version=i>=0 ? s->docs[i].version : 0,line=0,character=0; const xvalue* batch=get(params,"checkId"),*suppliedVersion=get(params,"version");
  const char* namedId=string(id);
  if(namedId && strlen(namedId)>65535) { response(s,id,NULL,-32602,"Semantic request ID exceeds 64 KiB."); return; }
- if(i<0 || (suppliedVersion && !integer(suppliedVersion,&version)) || version!=s->docs[i].version || (query<4 && query!=2 && (!integer(get(get(params,"position"),"line"),&line) || line<0 || !integer(get(get(params,"position"),"character"),&character) || character<0)) || (batch && !validId(batch))) { response(s,id,NULL,-32602,"Open document and valid UTF-16 position are required; supplied version/checkId must be current."); return; }
- if(query<4 && query!=2 && !validPosition(&s->docs[i],line,character)) { response(s,id,NULL,-32602,"Position is not a UTF-16 scalar boundary."); return; }
+ int point=query!=2 && !semanticTokenQuery(query);
+ if(i<0 || (suppliedVersion && !integer(suppliedVersion,&version)) || version!=s->docs[i].version || (point && (!integer(get(get(params,"position"),"line"),&line) || line<0 || !integer(get(get(params,"position"),"character"),&character) || character<0)) || (batch && !validId(batch))) { response(s,id,NULL,-32602,"Open document and valid UTF-16 position are required; supplied version/checkId must be current."); return; }
+ if(point && !validPosition(&s->docs[i],line,character)) { response(s,id,NULL,-32602,"Position is not a UTF-16 scalar boundary."); return; }
  if(s->catalog && s->docs[i].binding<0) {response(s,id,NULL,-32602,"Semantic queries need an unambiguous configured analysis project.");return;}
  if(batch && (!s->guard || s->guardCancelled || !sameId(batch,s->guardId))) { response(s,id,NULL,-32801,"Checked compilation is no longer current."); return; }
 #ifdef XLS_COMPILER_XRT
  xide_token_request token={0};
- if(query>=4){
+ if(semanticTokenQuery(query)){
   if(!s->tokenLegend.enabled || (query==4 && !s->tokenLegend.full) || (query==5 && !s->tokenLegend.range) || (query==6 && !s->tokenLegend.delta)){response(s,id,NULL,-32601,"Semantic token request was not negotiated.");return;}
   if(!tokenOptions(s,i,query,params,&token)){response(s,id,NULL,-32602,"Semantic token range/resultId is invalid.");return;}
  }
@@ -862,7 +867,7 @@ static void semanticQuery(server* s,const xvalue* id,const xvalue* params,int qu
  semantic_request captured={.document=i,.version=version,.line=line,.character=character,.kind=query,
   .identity=s->docs[i].identity,.generation=s->generation,.order=++s->semanticOrder,.bound=batch!=NULL};
 #ifdef XLS_COMPILER_XRT
- if(query>=4){captured.token=token;if(query==6)captured.tokenPrevious=previousTokenData(s,i,string(get(params,"previousResultId")));}
+ if(semanticTokenQuery(query)){captured.token=token;if(query==6)captured.tokenPrevious=previousTokenData(s,i,string(get(params,"previousResultId")));}
 #endif
  xvalue* result=semanticResult(s,&captured);
  if(result) { response(s,id,result,0,NULL);releaseSemantic(&captured); return; }
@@ -1112,6 +1117,7 @@ static void dispatch(server* s,const xvalue* message)
   put(scope,"analysisLease",xrtValueInt(0));
 #endif
   put(scope,"definitionInputProof",xrtValueBool(true));
+  if(!s->cliDiagnostics)put(cap,"typeDefinitionProvider",xrtValueBool(true));
   put(scope,"referenceInputProof",xrtValueBool(!s->cliCompletion && !s->cliDiagnostics));
   put(scope,"nativeSnapshotDiagnostics",xrtValueBool(!s->cliDiagnostics)); put(scope,"diagnosticsBackend",xrtValueString(sv(s->cliDiagnostics ? "cli" : "native")));
   put(scope,"retainedSemanticChecks",xrtValueBool(!s->cliDiagnostics)); put(scope,"retainedNativeInputs",xrtValueBool(!s->cliDiagnostics || !s->cliCompletion));
@@ -1244,6 +1250,9 @@ static void dispatch(server* s,const xvalue* message)
  if(!strcmp(method,"xlang/workspaceDiscoveryState")){if(id)automaticWorkspaceState(s,id);return;}
 #endif
  if(!strcmp(method,"textDocument/definition")) { if(id) semanticQuery(s,id,params,0); return; }
+#ifdef XLS_COMPILER_XRT
+ if(!strcmp(method,"textDocument/typeDefinition") && !s->cliDiagnostics) {if(id)semanticQuery(s,id,params,SEMANTIC_TYPE_DEFINITION);return;}
+#endif
  if(!strcmp(method,"textDocument/hover")) { if(id) semanticQuery(s,id,params,1); return; }
  if(!strcmp(method,"textDocument/documentSymbol")) { if(id) semanticQuery(s,id,params,2); return; }
  if(!strcmp(method,"textDocument/documentHighlight")) { if(id) semanticQuery(s,id,params,3); return; }

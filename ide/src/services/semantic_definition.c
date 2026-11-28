@@ -469,6 +469,8 @@ xide_navigation_work xideSemanticNavigationPointWork(const xide_navigation_snaps
 {return snapshot ? snapshot->pointWork : (xide_navigation_work){0};}
 xvalue* xideSemanticNavigationPointDefinition(const xide_navigation_snapshot* snapshot,const char* path,int line,int character)
 {return xideSemanticNavigationPointsReady(snapshot) ? xideSemanticDefinition(snapshot->points,path,line,character) : NULL;}
+xvalue* xideSemanticNavigationPointTypeDefinition(const xide_navigation_snapshot* snapshot,const char* path,int line,int character)
+{return xideSemanticNavigationPointsReady(snapshot) ? xideSemanticTypeDefinition(snapshot->points,xlsSemanticCheckTypedIndex(snapshot->owner),path,line,character) : NULL;}
 xvalue* xideSemanticNavigationPointHover(const xide_navigation_snapshot* snapshot,const char* path,int line,int character)
 {return xideSemanticNavigationPointsReady(snapshot) ? xideSemanticHover(snapshot->points,path,line,character) : NULL;}
 xide_semantic_definitions* xideSemanticNavigationResolve(const xide_navigation_snapshot* snapshot,
@@ -519,6 +521,14 @@ static int contains(const span* s,int source,point p) { return s->source==source
 static xvalue* position(point p) { xvalue* v=xrtValueObject(); if(v && put(v,"line",xrtValueInt(p.line)) && put(v,"character",xrtValueInt(p.character))) return v; xrtValueRelease(v); return NULL; }
 static int sourceFor(xide_semantic_definitions* d,const char* path)
 { if(d && path) for(size_t i=0;i<d->sourceCount;++i) if(!strcmp(path,d->paths[i]) || xidePathLexicalEqual(path,d->paths[i])) return (int)i+1; return 0; }
+static size_t typeDeclaration(xide_semantic_definitions* d,unsigned id,uint64_t abiId)
+{
+ if(!id)return SIZE_MAX;
+ declaration key={id,0};const declaration* match=bsearch(&key,d->typeDeclarations,d->typeCount,sizeof(*d->typeDeclarations),compareDeclaration);
+ if(!match || match->node==SIZE_MAX)return SIZE_MAX;
+ node scratch={0};const node* declared=readNode(d,match->node,&scratch);
+ return declared && declared->typeAbi==abiId && (abiId || declared->genericType) ? match->node : SIZE_MAX;
+}
 static size_t resolveDeclaration(xide_semantic_definitions* d,size_t chosen,int source,point p)
 {
  node selected={0};node* n=readNode(d,chosen,&selected);if(!n)return SIZE_MAX;unsigned target=n->target ? n->target : n->declared;
@@ -559,11 +569,7 @@ static size_t resolveDeclaration(xide_semantic_definitions* d,size_t chosen,int 
  /* Explicit type facts can also name a checked base or constraint NAME.
     A variable's inferred type never redirects its SymbolId. Only a proven
     generic declaration can match ABI zero: its TypeId is compilation-local. */
- unsigned typeId=n->referencedType ? n->referencedType : n->declaredType;
- if(!target && typeId) {
-  declaration typeKey={typeId,0}; declaration* type=bsearch(&typeKey,d->typeDeclarations,d->typeCount,sizeof(*d->typeDeclarations),compareDeclaration);
-  if(type && type->node!=SIZE_MAX) { node buffer={0};node* declarationNode=readNode(d,type->node,&buffer);if(declarationNode && declarationNode->typeAbi==n->typeAbi && (n->typeAbi || declarationNode->genericType)) found=type; }
- }
+ if(!target)return typeDeclaration(d,n->referencedType ? n->referencedType : n->declaredType,n->typeAbi);
  return found ? found->node : SIZE_MAX;
 }
 typedef struct cursor_search {xide_semantic_definitions* definitions;point position;int source,width;size_t chosen,visited;} cursor_search;
@@ -583,7 +589,7 @@ static void searchCursorTree(cursor_search* search,size_t lo,size_t hi)
   searchCursorTree(search,mid+1,hi);
  }
 }
-static size_t selectNodeIndexed(xide_semantic_definitions* d,int source,int line,int character,size_t* decl,size_t* visited)
+static size_t selectCursor(xide_semantic_definitions* d,int source,int line,int character,size_t* visited)
 {
  const cursor_row* rows=(const cursor_row*)d->cursors.Data;size_t lo=0,hi=d->cursors.Count;
  while(lo<hi) {size_t mid=lo+(hi-lo)/2;if(rows[mid].source<(unsigned)source)lo=mid+1;else hi=mid;}
@@ -591,22 +597,51 @@ static size_t selectNodeIndexed(xide_semantic_definitions* d,int source,int line
  while(lo<hi) {size_t mid=lo+(hi-lo)/2;if(rows[mid].source<=(unsigned)source)lo=mid+1;else hi=mid;}
  point p={line,character};cursor_search search={d,p,source,INT_MAX,SIZE_MAX,0};searchCursorTree(&search,first,lo);size_t chosen=search.chosen;
  if(visited)*visited=search.visited;
- *decl=chosen==SIZE_MAX ? SIZE_MAX : resolveDeclaration(d,chosen,source,p); return chosen;
+ return chosen;
+}
+static size_t selectNodeIndexed(xide_semantic_definitions* d,int source,int line,int character,size_t* decl,size_t* visited)
+{
+ size_t chosen=selectCursor(d,source,line,character,visited);
+ *decl=chosen==SIZE_MAX ? SIZE_MAX : resolveDeclaration(d,chosen,source,(point){line,character});return chosen;
 }
 static size_t selectNode(xide_semantic_definitions* d,int source,int line,int character,size_t* decl)
 { return selectNodeIndexed(d,source,line,character,decl,NULL); }
 static xvalue* wireRange(const span* s)
 { xvalue* r=xrtValueObject(); if(r && put(r,"start",position(s->start)) && put(r,"end",position(s->end))) return r; xrtValueRelease(r); return NULL; }
-xvalue* xideSemanticDefinition(xide_semantic_definitions* d,const char* path,int line,int character)
+static xvalue* declarationLocation(xide_semantic_definitions* d,size_t decl)
 {
- int source=sourceFor(d,path); if(!source || line<0 || character<0) return NULL;
- size_t decl=SIZE_MAX; selectNode(d,source,line,character,&decl);
  node buffer={0};node* declarationNode=decl==SIZE_MAX ? NULL : readNode(d,decl,&buffer);
  if(!declarationNode || !declarationNode->selection.source) return xrtValueNull();
  span* s=&declarationNode->selection; char* uri=xideLspPathToUri(d->paths[s->source-1],NULL); xvalue* out=xrtValueObject();
  int okay=uri && out && put(out,"range",wireRange(s)) && put(out,"uri",xrtValueString(sv(uri)));
  free(uri); if(!okay) { xrtValueRelease(out); return NULL; } return out;
 }
+xvalue* xideSemanticDefinition(xide_semantic_definitions* d,const char* path,int line,int character)
+{
+ int source=sourceFor(d,path); if(!source || line<0 || character<0) return NULL;
+ size_t decl=SIZE_MAX; selectNode(d,source,line,character,&decl);
+ return declarationLocation(d,decl);
+}
+#ifdef XLS_COMPILER_XRT
+xvalue* xideSemanticTypeDefinition(xide_semantic_definitions* d,const xls_semantic_index* index,const char* path,int line,int character)
+{
+ int source=sourceFor(d,path);
+ if(!source || line<0 || character<0 || !index || xlsSemanticIndexCount(index)!=d->count)return NULL;
+ size_t at=selectCursor(d,source,line,character,NULL);
+ if(at==SIZE_MAX)return xrtValueNull();
+ xls_index_point_fact selected={0};
+ if(!xlsSemanticIndexPointFact(index,at,&selected))return NULL;
+ xls_index_fact fact=selected.fact;
+ /* A declared field can carry its type on its first syntax child instead
+  * of an inferred or declared type object on the field itself. */
+ if(!fact.typeId && !fact.typeObjectId && selected.kind==XLS_INDEX_POINT_FIELD &&
+    xlsSemanticIndexPointFact(index,at+1,&selected) && selected.fact.parent==fact.id && selected.fact.referencedType)
+    fact=selected.fact;
+ size_t decl=typeDeclaration(d,fact.typeId,fact.typeAbi);
+ if(decl==SIZE_MAX)decl=typeDeclaration(d,fact.typeObjectId,fact.typeObjectAbi);
+ return declarationLocation(d,decl);
+}
+#endif
 static int sameSelection(const span* a,const span* b)
 { return a->source && a->source==b->source && a->startOffset==b->startOffset && a->endOffset==b->endOffset && a->endOffset>a->startOffset; }
 static const span* occurrence(const node* n,int source,point p,int atCursor)

@@ -454,7 +454,7 @@ static xide_semantic_definitions* navigation(xide_language_check* q)
 #endif
  return q->definitions;
 }
-static xvalue* definition(xide_language_check* q,const char* path,int version,int line,int character,int proof)
+static xvalue* definition(xide_language_check* q,const char* path,int version,int line,int character,int proof,int type)
 {
  if(!q || !path) return NULL;
  EnterCriticalSection(&q->lock); int match=0;
@@ -462,7 +462,13 @@ static xvalue* definition(xide_language_check* q,const char* path,int version,in
  xvalue* out=NULL;
  if(match && q->state==XIDE_CHECK_READY && !cancelled(q) && q->guardState==XIDE_GUARD_RUNNING){
 #ifdef XLS_COMPILER_XRT
-  if(!q->definitions && xideSemanticNavigationPointsReady(q->deferredNavigation))out=xideSemanticNavigationPointDefinition(q->deferredNavigation,path,line,character);
+  if(type){
+   if(!q->definitions && xideSemanticNavigationPointsReady(q->deferredNavigation))
+    out=xideSemanticNavigationPointTypeDefinition(q->deferredNavigation,path,line,character);
+   else if(q->tokenCheck && navigation(q))
+    out=xideSemanticTypeDefinition(q->definitions,xlsSemanticCheckTypedIndex(q->tokenCheck),path,line,character);
+  }
+  else if(!q->definitions && xideSemanticNavigationPointsReady(q->deferredNavigation))out=xideSemanticNavigationPointDefinition(q->deferredNavigation,path,line,character);
   else
 #endif
   if(navigation(q))out=xideSemanticDefinition(q->definitions,path,line,character);
@@ -471,9 +477,13 @@ static xvalue* definition(xide_language_check* q,const char* path,int version,in
  LeaveCriticalSection(&q->lock); return out;
 }
 xvalue* xideLanguageCheckDefinition(xide_language_check* q,const char* path,int version,int line,int character)
-{ return definition(q,path,version,line,character,0); }
+{ return definition(q,path,version,line,character,0,0); }
 xvalue* xideLanguageCheckDefinitionWithProof(xide_language_check* q,const char* path,int version,int line,int character)
-{ return definition(q,path,version,line,character,1); }
+{ return definition(q,path,version,line,character,1,0); }
+#ifdef XLS_COMPILER_XRT
+xvalue* xideLanguageCheckTypeDefinition(xide_language_check* q,const char* path,int version,int line,int character,int proof)
+{ return definition(q,path,version,line,character,proof,1); }
+#endif
 xvalue* xideLanguageCheckHover(xide_language_check* q,const char* path,int version,int line,int character)
 {
  if(!q || !path) return NULL;

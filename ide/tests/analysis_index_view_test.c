@@ -101,6 +101,14 @@ static int run(void)
     xide_model_error e={0};
     xide_semantic_definitions* legacy=xideSemanticDefinitionsCreate(get(raw,"semanticIndex"),sources,count,&e);
     xide_semantic_definitions* native=xideSemanticDefinitionsCreateTyped(xlsSemanticCheckTypedIndex(checked),sources,count,&e);
+    const xls_semantic_index* index=xlsSemanticCheckTypedIndex(checked);
+    const char* binding=strstr(text,"child = Child()"),*decl=strstr(text,"Child extends Base");
+    int bindingLine,bindingColumn,declLine,declColumn;
+    CHECK(native && binding && decl && xideLspOffsetToPosition(text,(int)(binding-text),&bindingLine,&bindingColumn) &&
+          xideLspOffsetToPosition(text,(int)(decl-text),&declLine,&declColumn));
+    unsigned matchedType=0;
+    CHECK(compare(xideSemanticTypeDefinition(native,index,path,bindingLine,bindingColumn),
+                  xideSemanticDefinition(native,path,declLine,declColumn),&matchedType) && matchedType==1);
     CHECK(legacy && native);
     /* Incorrect exact-source bytes must fail the SAME endpoint validation. */
     xide_semantic_source wrong[2]={sources[0],sources[1]}; wrong[0].text="";

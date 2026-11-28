@@ -59,6 +59,8 @@ int xideSemanticNavigationPrepareTransientPoints(xide_navigation_snapshot* snaps
 int xideSemanticNavigationPointsReady(const xide_navigation_snapshot* snapshot);
 xide_navigation_work xideSemanticNavigationPointWork(const xide_navigation_snapshot* snapshot);
 xvalue* xideSemanticNavigationPointDefinition(const xide_navigation_snapshot* snapshot,const char* path,int line,int character);
+xvalue* xideSemanticNavigationPointTypeDefinition(const xide_navigation_snapshot* snapshot,const char* path,int line,int character);
+xvalue* xideSemanticTypeDefinition(xide_semantic_definitions* definitions,const xls_semantic_index* checkedIndex,const char* path,int line,int character);
 xvalue* xideSemanticNavigationPointHover(const xide_navigation_snapshot* snapshot,const char* path,int line,int character);
 xide_navigation_snapshot* xideSemanticNavigationCapture(xls_semantic_check* check,
     const xide_semantic_source* sources,size_t count,xide_model_error* error);

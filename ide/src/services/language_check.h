@@ -220,6 +220,9 @@ xvalue* xideLanguageCheckDefinition(xide_language_check* check,const char* path,
    outlives check/cache. Missing actual target proof fails rather than emitting
    an unverified Location. JSON null remains a valid no-definition result. */
 xvalue* xideLanguageCheckDefinitionWithProof(xide_language_check* check,const char* path,int version,int line,int character);
+#ifdef XLS_COMPILER_XRT
+xvalue* xideLanguageCheckTypeDefinition(xide_language_check* check,const char* path,int version,int line,int character,int proof);
+#endif
 xvalue* xideLanguageCheckHover(xide_language_check* check,const char* path,int version,int line,int character);
 xvalue* xideLanguageCheckDocumentSymbols(xide_language_check* check,const char* path,int version);
 xvalue* xideLanguageCheckDocumentSymbolsForClient(xide_language_check* check,const char* path,int version,const char* uri);
