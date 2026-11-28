@@ -1,0 +1,311 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "status": "development-slice-qualified",
+  "baselineSource": "e5a3aacdf",
+  "sourceCommit": "0a10d1ac8420f5f2fc77b8a3e33d1b1021f79b0f",
+  "scope": "Compute compiler scalar and LSP UTF-16 source positions with one indexed line lookup and one scan",
+  "languageServerVersion": "0.111",
+  "releaseLanguageServerVersion": "0.110",
+  "serviceSha256": "97813a464fa4809e08830f78a1557c66a77694d8d9096862f858843dbabf0abf",
+  "guiSha256": "58a3da4f7a469dd163543b09ff427f4e06311a6042d750ebfa7d9b66c6d4d8bc",
+  "preservedRuntime": {
+    "xlang_ide.exe": "1230bab2e0bed4f695fc0d7a3df89fbd161669e36b65f8744ab4d6caf2bd8ca8",
+    "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+    "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2",
+    "update.exe": "4c5266fce0a541b9b96fe92b3d2f7d94598aff3b052e420b08b6d47db5e5c6c2"
+  },
+  "preservedEngine": {
+    "xl.exe": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+    "xl.dll": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
+    "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3"
+  },
+  "objects": {
+    "analysisAndService": 138,
+    "gui": 140
+  },
+  "nativeChecks": {
+    "analysis_text_test": 1101,
+    "analysis_incremental_syntax_test": 1073,
+    "analysis_cursor_syntax_test": 2306,
+    "analysis_check_materialize_test": 7946,
+    "analysis_raw_native_test": 80,
+    "analysis_semantic_memo_test": 1291,
+    "analysis_ir_persistent_test": 7092,
+    "analysis_index_view_test": 1512
+  },
+  "protocolSuites": [
+    "workspace_references",
+    "reference_proofs",
+    "references",
+    "workspace_symbol_frames",
+    "workspace_symbols",
+    "workspace_symbol_navigation",
+    "workspace_symbol_refresh",
+    "workspace_analysis_reuse",
+    "analysis_lease",
+    "workspace_folders",
+    "analysis_configuration",
+    "workspace_files",
+    "prepare_rename",
+    "standard_rename",
+    "rename_candidate",
+    "field_bindings",
+    "generic_navigation",
+    "properties",
+    "native_completion",
+    "native_analysis",
+    "automatic_diagnostics",
+    "semantic_tokens",
+    "semantic_color",
+    "signature_help",
+    "folding",
+    "highlights",
+    "document_symbols",
+    "native_selection",
+    "completion_import_errors",
+    "imported_cursor_syntax",
+    "frontend_cancel",
+    "persistent_ir",
+    "ir_node_view",
+    "formatting",
+    "edit_cycles",
+    "diagnostic_pull",
+    "workspace_diagnostics",
+    "code_actions",
+    "call_hierarchy",
+    "type_definition",
+    "module_semantics",
+    "incremental"
+  ],
+  "guiCases": [
+    "render-c",
+    "render-xl",
+    "definition_view_testtype-facts",
+    "input_test",
+    "automatic_diagnostics_view_test",
+    "formatting_view_test",
+    "formatting_view_test--manual",
+    "call_hierarchy_view_test",
+    "call_hierarchy_view_test--manual"
+  ],
+  "sourceCoordinateTiming": {
+    "ascii": {
+      "allOffsets": 338946,
+      "samplePositions": 39505,
+      "callsPerArmPerPair": 5056640,
+      "beforeMs": [
+        1322.8165,
+        1337.0703,
+        1337.7205,
+        1333.8051,
+        1309.1757,
+        1303.4505
+      ],
+      "afterMs": [
+        207.3426,
+        205.1415,
+        206.6253,
+        207.0354,
+        210.5692,
+        209.0312
+      ],
+      "beforeMedianMs": 1328.3108,
+      "afterMedianMs": 207.18900000000002,
+      "speedup": 6.411106767251156,
+      "sourceSha256": "01fb72f8e718e6f0b670c3d4f056d161854be6ad7db2610ec2791028fa0171ae"
+    },
+    "unicode-crlf-bom": {
+      "allOffsets": 360978,
+      "samplePositions": 43069,
+      "callsPerArmPerPair": 5512832,
+      "beforeMs": [
+        1445.2065,
+        1421.7858,
+        1454.2559,
+        1455.3967,
+        1425.0973,
+        1451.4406
+      ],
+      "afterMs": [
+        237.9285,
+        236.8931,
+        238.5086,
+        241.8567,
+        242.6714,
+        247.3872
+      ],
+      "beforeMedianMs": 1448.32355,
+      "afterMedianMs": 240.18265,
+      "speedup": 6.030092306833987,
+      "sourceSha256": "590a4ff7c258dfe30767a4d1fc515a2bdf168a4982c8ac828a91626dbe2fcc96"
+    }
+  },
+  "scopedEditComparison": {
+    "status": "passed",
+    "images": {
+      "before": {
+        "path": "D:\\GIT\\x-lang\\ide\\build\\Release\\lsp-next-node-20261129\\native-v1\\xlang-ls.exe",
+        "sha256": "2aa8ad7f8da5ba040c136ba5d55aa7730113547114a26d0b96f8bccaab6cb290"
+      },
+      "after": {
+        "path": "D:\\GIT\\x-lang\\ide\\build\\Release\\lsp-scalar-position-20261129\\native-v1\\xlang-ls.exe",
+        "sha256": "97813a464fa4809e08830f78a1557c66a77694d8d9096862f858843dbabf0abf"
+      }
+    },
+    "comparisons": {
+      "single-9": {
+        "before": {
+          "wallMs": 212.65145,
+          "cpuMs": 203.125,
+          "materializedNodes": [
+            4784
+          ]
+        },
+        "after": {
+          "wallMs": 196.1067,
+          "cpuMs": 195.3125,
+          "materializedNodes": [
+            4784
+          ]
+        }
+      },
+      "single-10": {
+        "before": {
+          "wallMs": 418.35435,
+          "cpuMs": 414.0625,
+          "materializedNodes": [
+            97840
+          ]
+        },
+        "after": {
+          "wallMs": 398.7513,
+          "cpuMs": 398.4375,
+          "materializedNodes": [
+            97840
+          ]
+        }
+      },
+      "single-11": {
+        "before": {
+          "wallMs": 249.0546,
+          "cpuMs": 242.1875,
+          "materializedNodes": [
+            4784
+          ]
+        },
+        "after": {
+          "wallMs": 226.88505,
+          "cpuMs": 226.5625,
+          "materializedNodes": [
+            4784
+          ]
+        }
+      },
+      "imported-9": {
+        "before": {
+          "wallMs": 220.17505,
+          "cpuMs": 218.75,
+          "materializedNodes": [
+            4793
+          ]
+        },
+        "after": {
+          "wallMs": 199.91915,
+          "cpuMs": 203.125,
+          "materializedNodes": [
+            4793
+          ]
+        }
+      },
+      "imported-10": {
+        "before": {
+          "wallMs": 382.503,
+          "cpuMs": 382.8125,
+          "materializedNodes": [
+            97843
+          ]
+        },
+        "after": {
+          "wallMs": 379.30515,
+          "cpuMs": 382.8125,
+          "materializedNodes": [
+            97843
+          ]
+        }
+      },
+      "imported-11": {
+        "before": {
+          "wallMs": 256.53245000000004,
+          "cpuMs": 257.8125,
+          "materializedNodes": [
+            4793
+          ]
+        },
+        "after": {
+          "wallMs": 230.51485,
+          "cpuMs": 234.375,
+          "materializedNodes": [
+            4793
+          ]
+        }
+      }
+    }
+  },
+  "scopedEditRequests": 192,
+  "scopedEditProcesses": 16,
+  "fullPerformanceQualified": false,
+  "formalResourcePreflight": {
+    "eligible": false,
+    "runFloorGiB": 3.0,
+    "readings": [
+      {
+        "time": 1795899822.1179304,
+        "requiredGiB": 5.0,
+        "phase": "formal-initial",
+        "length": 64,
+        "load": 60,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 13389385728,
+        "totalCommit": 38598594560,
+        "availableCommit": 5135441920,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733076471808,
+        "availableExtended": 0
+      }
+    ]
+  },
+  "publicationPerformed": false,
+  "materials": {
+    "sources": {
+      "archive": {
+        "path": "dev/release-materials/sources/lsp-scalar-position-20261129/sources.tar.gz",
+        "sha256": "abae9bc8b3176f4f0927af36cdd29e38853b6164b173521b3a527282b8f8572d",
+        "bytes": 51320
+      },
+      "manifest": {
+        "path": "dev/release-materials/sources/lsp-scalar-position-20261129/sources.tar.gz.manifest.json",
+        "sha256": "78ac3cfc85e8d17d0c5049fd34a928d1b83fd05ee162aaca91afeb268fe42a28",
+        "bytes": 4228
+      },
+      "entries": 16,
+      "uniquePayloads": 16
+    },
+    "validation": {
+      "archive": {
+        "path": "dev/release-materials/provenance/lsp-scalar-position-20261129/validation.tar.gz",
+        "sha256": "d336f7fbf2080fe365e6e6955712d3906395d70b43debbdf9f67d9198133e07e",
+        "bytes": 6224980
+      },
+      "manifest": {
+        "path": "dev/release-materials/provenance/lsp-scalar-position-20261129/validation.tar.gz.manifest.json",
+        "sha256": "d8517a5a9af38f5141f6a400ce86b7a919a87b635223faf6da855cfa8cb287d6",
+        "bytes": 439459
+      },
+      "entries": 970,
+      "uniquePayloads": 578
+    }
+  }
+}
