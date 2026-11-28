@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "date": "2026-11-28",
+  "platform": "win_x64",
+  "status": "development-slice-qualified",
+  "serviceFormatting": "dev/release-materials/provenance/lsp-formatting-20261128.json",
+  "sources": {
+    "ide/src/app/actions.c": "dbc14d9f1838ca9bf8836f056727e9fb26d9e62207e94773507956728c2237d0",
+    "ide/src/app/actions.h": "6e182b2f74270e65d9aa46a10d1224c6d3ba357105a6ce0ced03c328066c59f5",
+    "ide/src/ui/language_view.c": "9504601229fbbcdf79e9520dbf5e035cf367c1c83ba3573228bf187fab505ed9",
+    "ide/src/ui/language_view.h": "6432db9999fb990588883b64fa8737824e57b6413e58fe580f9f52e99495dce4",
+    "ide/src/ui/language_formatting.inc": "f0a9b76a1aaf991762796e3ada1e4e856d694343402ff5bd9b3e2bff20944579",
+    "ide/src/ui/workbench.c": "3b30b3c2e7e76c2ca3fad129a85db03736810c6d604a52d2de1a57be22837f66",
+    "ide/tests/formatting_view_test.c": "7284728d9554321dbc5eb1d8b0c05ccda47f5b4d10ce50a5a1eec42d4d881e31",
+    "ide/tools/build.ps1": "c57437b3d535f49e5779ff124802341da892e0f6fbecc45b646874b041cc5646",
+    "ide/tools/test.ps1": "3748cf28945c630a82d26969620f0eff77df23bd370f49089f33713e1023d7f7"
+  },
+  "materials": {
+    "sources": {
+      "archive": {
+        "path": "dev/release-materials/sources/lsp-formatting-ide-20261128/sources.tar.gz",
+        "sha256": "12469091c5746e070b99653ea9bcc453d5a3c8716f70d53af46dd0578ba72d45",
+        "bytes": 75952
+      },
+      "manifest": {
+        "path": "dev/release-materials/sources/lsp-formatting-ide-20261128/sources.tar.gz.manifest.json",
+        "sha256": "f3c5ad76092073ce95312aa6e45c6dc8473668f38fd78bdfe623478719332310",
+        "bytes": 2446
+      },
+      "entries": 10,
+      "uniquePayloads": 10
+    },
+    "validation": {
+      "archive": {
+        "path": "dev/release-materials/provenance/lsp-formatting-ide-20261128/validation.tar.gz",
+        "sha256": "bce0597f10f97d1dc0f8554536c0d069a0542f2661c7ba05092d9775898dd3f4",
+        "bytes": 62923
+      },
+      "manifest": {
+        "path": "dev/release-materials/provenance/lsp-formatting-ide-20261128/validation.tar.gz.manifest.json",
+        "sha256": "1ae8d58ee18f994ace84ad720bdf3e08885b064b6d7c04938411169aadf4f27a",
+        "bytes": 1733
+      },
+      "entries": 6,
+      "uniquePayloads": 6
+    }
+  },
+  "guiSha256": "b0839ce9bf7b27c480c6a1d6e574a47bbee5800235bd52a9d44ec9530399e9fd",
+  "serviceSha256": "0f54a571f4b701182ad0a7ee5ca617514be8413ae4a47c3432e278caa5bfc71a",
+  "guiObjects": 140,
+  "checks": {
+    "automatic": 27,
+    "onDemand": 27
+  },
+  "runtimeReplaced": false,
+  "scope": "Edit menu and document shortcut; guarded, atomic document/range formatting of named xlang source"
+}

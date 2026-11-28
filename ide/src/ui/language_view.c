@@ -52,6 +52,11 @@ typedef int (*color_style_proc)(xui_code_document_t*,const xui_code_token_t*,int
 typedef struct semantic_editor_binding { struct semantic_editor_binding* next; xide_app* app; xui_widget editor; xui_widget_event_proc handlers[8]; void* users[8]; int composing,colorBound; color_style_proc previousColor;void* previousColorUser; } semantic_editor_binding;
 typedef struct highlight_intent { xide_document* document; uint64_t id,stamp; uint32_t version; int offset,check,wire; } highlight_intent;
 typedef struct outline_item { const xvalue* symbol; int parent; char* title; } outline_item;
+typedef struct format_intent {
+ uint64_t document,revision,sourceEpoch,deadline;
+ uint32_t version;
+ int action,request,wireVersion,anchor,caret;
+} format_intent;
 struct xide_language_view {
  xide_edit_request* editRequest;xide_language_client* editClient;uint64_t editSerial;
  struct xide_native_apply_view* nativeEdit;
@@ -61,6 +66,8 @@ struct xide_language_view {
  uint64_t sourceToken,sourceSerial;int64_t sourceClientToken;int sourceInvalid,sourceReset,sourceFailed,sourceResuming,sourceDrain,sourceStop,sourceAutoPaused,sourceColorPaused;
  struct xide_reference_view* references;
  struct xide_workspace_search_view* workspaceSearch;
+ format_intent format;
+ int formatDocumentSupported,formatSelectionSupported;
  xide_app* app; document_binding inputs[SNAPSHOT_DOCS]; size_t inputCount;
  annotation_binding annotations[SNAPSHOT_GROUPS]; size_t annotationCount;
  char* packagePath; int packageCaptured,lastSnapshotId,retryInputs,retryFailures;
@@ -100,6 +107,9 @@ static int symbolPreparing(xide_language_view*);
 static void symbolPrepareSynced(xide_language_view*);
 static void pollEditController(xide_language_view*);
 static void resetEditController(xide_language_view*);
+static void pollFormat(xide_language_view*);
+static void applyFormat(xide_language_view*,const xvalue*,const xvalue*);
+static int formatProvider(const xvalue*,const char*);
 static xstrview sv(const char* s) { return (xstrview){s,strlen(s)}; }
 static xvalue* get(const xvalue* o,const char* key) { return o && xrtValueType(o)==XVALUE_OBJECT ? xrtValueObjectGet(o,sv(key)) : NULL; }
 static const char* string(const xvalue* v) { xstrview s={0}; return v && xideMetaString(v,&s) && !memchr(s.Data,0,s.Size) && s.Size<=INT_MAX && (!s.Size || MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,s.Data,(int)s.Size,NULL,0)) ? s.Data : NULL; }
@@ -254,6 +264,7 @@ static void reset(xide_app* app)
  ++app->languageView->highlightSession;
  colorsReset(app->languageView);
  xide_language_view* v=app->languageView;resetWorkspaceSearch(v);resetReferences(v);automaticReset(v); clearDiagnostics(app); xideLanguageClientStop(v->client); v->client=NULL;xrtValueRelease(v->analysisCatalog);v->analysisCatalog=NULL; free(v->compiler); free(v->directory); free(v->uri); free(v->path);
+ v->format=(format_intent){0};v->formatDocumentSupported=v->formatSelectionSupported=0;
  v->compiler=v->directory=v->uri=v->path=NULL; free(v->packagePath); v->packagePath=NULL; v->packageCaptured=0; freeInputs(v); xlsSyncDestroy(v->sync); v->sync=NULL; v->snapshotSupported=v->syncKind=v->nativeBackend=0; v->onDemandMode=v->onDemandSupported=v->definitionProofSupported=0; v->semanticRefreshAt=v->checkRetryAt=v->preemptDeadline=0; v->initialized=v->busy=v->waitingInitialize=0; v->invalidated=1; v->document=NULL; v->requestId=0; v->automatic=0; v->recheckAt=0; v->highlightSupported=v->highlightPreparing=0;
  v->autoEnabled=v->autoProbed=v->autoManual=0;
  v->analysisRequired=0;
@@ -889,6 +900,8 @@ void xideLanguageViewPoll(xide_app* app)
       bool onDemand=false,inputState=false; v->onDemandSupported=xideMetaBool(get(get(cap,"experimental"),"automaticSemanticQueries"),&onDemand) && onDemand && xideMetaBool(get(get(cap,"experimental"),"inputState"),&inputState) && inputState;
       bool highlights=false; const xvalue* highlight=get(cap,"documentHighlightProvider");
       v->highlightSupported=(xideMetaBool(highlight,&highlights) && highlights) || xrtValueType(highlight)==XVALUE_OBJECT;
+      v->formatDocumentSupported=formatProvider(cap,"documentFormattingProvider");
+      v->formatSelectionSupported=formatProvider(cap,"documentRangeFormattingProvider");
       referencesCapabilities(v,cap);workspaceSearchCapabilities(v,cap);v->initialized=1;
       if(!v->busy && v->highlightPreparing && !v->highlightSupported) { v->onDemandMode=0; v->invalidated=1; v->highlightPreparing=0; }
       int manual=v->busy ? (v->snapshotMode ? 1 : 2) : 0;
@@ -899,6 +912,7 @@ void xideLanguageViewPoll(xide_app* app)
    } else if(takeWorkspaceSearch(v,m,wireBytes)>0){m=NULL;}
    else if(takeReferences(v,m)>0) {m=NULL;}
    else if(v->receiptRequest && id==v->receiptRequest) applyInputState(app,result,error);
+   else if(v->format.request && id==v->format.request) applyFormat(v,result,error);
    else if(v->definitionRequest && id==v->definitionRequest) applyDefinition(app,result,error);
    else if(v->outlineRequest && id==v->outlineRequest) applyOutline(app,result,error);
    else if(v->hoverRequest && id==v->hoverRequest) applyHover(app,result,error);
@@ -941,6 +955,7 @@ void xideLanguageViewPoll(xide_app* app)
  if(v->snapshotMode && v->automatic && v->recheckAt && !v->busy && GetTickCount64()>=v->recheckAt && v->document && v->document->open && v->document->id==v->documentId && canSnapshot(app,v->document)) checkMode(app,1,v->document);
  if(v->onDemandMode && v->semanticRefreshAt && !v->busy && GetTickCount64()>=v->semanticRefreshAt && canSnapshot(app,app->activeDocument)) { v->semanticRefreshAt=0; prepareSymbols(app); }
  pollSyncPlan(app);automaticPoll(app);pollDefinition(app); pollSemantic(app); pollHighlights(app);pollReferences(app);pollWorkspaceSearch(app);pollColors(app);
+ pollFormat(v);
  if(*v->message && (v->busy || app->activeDocument==v->document)) xuiStatusBarSetItemText(app->statusBar,0,v->message);
  if(v->busy || v->recheckAt || (v->semanticRefreshAt && canSnapshot(app,app->activeDocument))) xgeRenderRequest();
  xideActionsRefresh(app);
@@ -1313,3 +1328,4 @@ static void pollHighlights(xide_app* app)
 #include "edit_controller_view.inc"
 #include "native_edit_view.inc"
 #include "symbol_rename_view.inc"
+#include "language_formatting.inc"

@@ -112,6 +112,8 @@ static const action_def definitions[]={
     E(XIDE_ACTION_CLOSE_FILE,"file.close","关闭文件","Ctrl+W",'W',XUI_MOD_CTRL,DOCUMENT,XIDE_SHORTCUT_GLOBAL,0),
     A(XIDE_ACTION_RENAME_FILE,"file.rename","重命名当前文件…",NULL,"F2",XUI_KEY_F2,0,XIDE_SHORTCUT_EDITOR,0,RENAME_DOCUMENT,NO_CHECK,renameAction),
     A(XIDE_ACTION_RENAME_SYMBOL,"editor.renameSymbol","重命名符号…",NULL,"Ctrl+F2",XUI_KEY_F2,XUI_MOD_CTRL,XIDE_SHORTCUT_EDITOR,0,DOCUMENT,NO_CHECK,symbolRenameAction),
+    A(XIDE_ACTION_FORMAT_DOCUMENT,"editor.formatDocument","格式化文档",NULL,"Shift+Alt+F",'F',XUI_MOD_SHIFT|XUI_MOD_ALT,XIDE_SHORTCUT_EDITOR,0,DOCUMENT,NO_CHECK,xideLanguageViewFormatAction),
+    A(XIDE_ACTION_FORMAT_SELECTION,"editor.formatSelection","格式化选区",NULL,NULL,0,0,XIDE_SHORTCUT_EDITOR,0,DOCUMENT,NO_CHECK,xideLanguageViewFormatAction),
     E(XIDE_ACTION_RELOAD_FILE,"file.reload","重新加载文件",NULL,0,0,NAMED_DOCUMENT,XIDE_SHORTCUT_GLOBAL,0),
     A(XIDE_ACTION_LANGUAGE_C,"editor.language.c","当前文件使用 C 语法",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,DOCUMENT,LANGUAGE_CHECK,xideEditorAction),
     A(XIDE_ACTION_LANGUAGE_XLANG,"editor.language.xlang","当前文件使用 xlang 语法",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,DOCUMENT,LANGUAGE_CHECK,xideEditorAction),
@@ -220,6 +222,11 @@ xide_action_state xideActionQuery(xide_app* a,int id)
     if(!xideSymbolRenameAllowsAction(a,id)){state.reason="符号修改正在应用或等待恢复；收尾后可继续保存、文件操作和构建";return state;}
     if(id!=XIDE_ACTION_STOP && id!=XIDE_ACTION_STOP_ALL && !templateCreate && xideActionsHasModal(a)) { state.reason="请先完成或关闭当前设置窗口"; return state; }
     if(id==XIDE_ACTION_RENAME_SYMBOL){state.enabled=xideSymbolRenameCanOpen(a);state.reason=state.enabled?NULL:"请将光标放在已同步的可编辑 .xl 文件中，并使用支持符号重命名的语言服务";return state;}
+    if(id==XIDE_ACTION_FORMAT_DOCUMENT || id==XIDE_ACTION_FORMAT_SELECTION) {
+        state.enabled=xideLanguageViewCanFormat(a,id);
+        state.reason=state.enabled ? NULL : "格式化需要可编辑的 .xl 文档、支持格式化的语言服务和有效选区";
+        return state;
+    }
     int loaded=a->workspaceView && a->workspaceModel.source,available=project && project->available;
     if(id==XIDE_ACTION_TARGET_CONFIGURATIONS) {
         xide_execution_context target;xideExecutionResolve(a,0,&target);

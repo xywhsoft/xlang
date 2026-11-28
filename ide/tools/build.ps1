@@ -328,5 +328,8 @@ if ($Tests) {
         & $compiler @flags (Join-Path $ideRoot ('tests\'+$test+'.c')) @extraTestSources @testObjects @libraries @extraTestFlags -o (Join-Path $releaseRoot ($test+'.exe'))
         if ($LASTEXITCODE -ne 0) { throw "Test link failed: $test" }
     }
+    $formattingObjects = $objects | Where-Object { $_ -notmatch 'src_ui_language_view\.c\.o$' }
+    & $compiler @flags (Join-Path $ideRoot 'tests\formatting_view_test.c') @formattingObjects @libraries -o (Join-Path $releaseRoot 'formatting_view_test.exe')
+    if ($LASTEXITCODE -ne 0) { throw 'IDE formatting fixture link failed.' }
 }
 Write-Output "Built: $(Join-Path $releaseRoot 'xlang_ide.exe') ($Configuration)"
