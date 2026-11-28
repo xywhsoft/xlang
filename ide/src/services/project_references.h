@@ -83,6 +83,16 @@ xide_reference_query* xideProjectReferencesSubmitFramed(xide_project_references*
  int includeDeclaration,int inputProof,const xvalue* requestId);
 char* xideProjectReferencesTakeFrame(xide_reference_query*,size_t*);
 int xideProjectReferencesErrorCode(xide_reference_query*);
+/* Both operations use the checked cursor's configured context. Preparation
+ * yields zero or one CallHierarchyItem and an independently owned exact key.
+ * Follow-up requests consume that key in the current catalog and overlays.
+ * The result uses the normal query lifecycle and standard LSP call records. */
+xide_reference_query* xideProjectCallsPrepare(xide_project_references*,xide_analysis_catalog*,
+ xls_context* selected,const xls_analysis_document*,size_t,const char* trigger,const char* path,int line,int character);
+xide_reference_key* xideProjectCallsRetainKey(xide_reference_query*);
+xide_reference_query* xideProjectCallsQuery(xide_project_references*,xide_analysis_catalog*,
+ xls_context* selected,const xls_analysis_document*,size_t,const char* trigger,const char* origin,
+ xide_reference_key*,int incoming);
 /* Collect the supplied immutable declaration key in one exact configured
  * scope, including scopes that do not own/import the original query document.
  * Reuse the same complete member scheduler, checked shards and final guards.

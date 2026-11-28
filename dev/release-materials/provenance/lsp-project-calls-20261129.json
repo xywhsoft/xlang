@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "status": "development-slice-qualified",
+  "scope": "Exact cross-project incoming/outgoing call queries, declaration-key preparation, participant deduplication and version guards",
+  "sources": {
+    "ide/docs/lsp-reference-graphs.md": "0d29be9609f07b85b3f5f3a16326378ec7d1dad77e3cb96df4af65316fdc622a",
+    "ide/src/services/project_references.c": "3603045a1f00f10cb2e20d7494641a694bae38cefd232634d49bf33e6d4ae528",
+    "ide/src/services/project_references.h": "df7a97de2bf142348c0ffd242d4a9c6c79e163bb6ec89154993d95a11e1d1cfb",
+    "ide/src/services/project_call_rows.inc": "c41595ea6aac8f9d5e959ba017b6544fd98489216318e546d3b6d1d1d1ccfac4",
+    "ide/src/services/project_call_workspace.inc": "b204bc251d63b5c10060d5c758ec0c17fd2b7fb02b16a25352e7094a7bafc5aa",
+    "ide/tests/workspace_reference_frame_test.c": "45d92026ed8aebbd9b24d2b3239d981d202049ad35aa62625d6d5995d0497767"
+  },
+  "materials": {
+    "sources": {
+      "archive": {
+        "path": "dev/release-materials/sources/lsp-project-calls-20261129/sources.tar.gz",
+        "sha256": "580c2a0762366683a20f71beeff1b3e00db48c797e0b26a7898b948d088ce5c9",
+        "bytes": 45395
+      },
+      "manifest": {
+        "path": "dev/release-materials/sources/lsp-project-calls-20261129/sources.tar.gz.manifest.json",
+        "sha256": "9b3ba20c156ed19b767baa8a15191422ded3a2fdd3395e988a0df16c3d22f2fc",
+        "bytes": 4741
+      },
+      "entries": 17,
+      "uniquePayloads": 17
+    },
+    "validation": {
+      "archive": {
+        "path": "dev/release-materials/provenance/lsp-project-calls-20261129/validation.tar.gz",
+        "sha256": "254655dcd7d88d070d59d942c473136aaae7f0b48b20ea9a343ebae71f8cf8f0",
+        "bytes": 1058509
+      },
+      "manifest": {
+        "path": "dev/release-materials/provenance/lsp-project-calls-20261129/validation.tar.gz.manifest.json",
+        "sha256": "350fa2f24983124b63d0b94ad35b701ed73a642d4676ff98ccfcea7f9eadb7be",
+        "bytes": 60021
+      },
+      "entries": 147,
+      "uniquePayloads": 123
+    }
+  },
+  "languageServerSha256": "88c957793aaca0d901eda31275391944ec3f074487a200463db81cd358918a91",
+  "guiSha256": "68ce31d5e6afbe7a739ecc447f4ac2ee95cfbfb41ce9ae3452f386140644904e",
+  "guiUnits": 140,
+  "nativeArchiveMembers": 81,
+  "nativeChecks": {
+    "workspace_reference_frame_test": 1242,
+    "project_references_test": 150,
+    "reference_graph_capture_test": 90
+  },
+  "scenarioCoverage": [
+    "Outgoing and incoming calls spanning three projects and one standalone file",
+    "One file admitted by two projects and counted once",
+    "Unsent overlay changes only the affected provider",
+    "Same-spelling unrelated function excluded",
+    "Empty and invalid selections",
+    "Repeated queries reuse checked call graphs",
+    "Stale declaration rejected",
+    "Broken closed member fails whole query",
+    "Source changes in a zero-contribution provider after result construction reject whole result"
+  ],
+  "protocolSuites": [
+    "check_lsp_workspace_references",
+    "check_lsp_reference_proofs",
+    "check_lsp_references",
+    "check_lsp_rename_candidate",
+    "check_lsp_standard_rename",
+    "check_lsp_native_completion",
+    "check_lsp_workspace_diagnostics"
+  ],
+  "guiQuickFixChecks": 46,
+  "guiFormattingChecks": 54,
+  "guiDiagnosticsChecks": 473,
+  "callProtocolAdvertised": false,
+  "runtimeReplaced": false
+}

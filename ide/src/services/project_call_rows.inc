@@ -1,0 +1,186 @@
+/* Collect only the selected adjacency. Copy an endpoint once per distinct
+ * neighbor of a provider; no graph or AST needs to remain pinned by a reply. */
+typedef struct call_endpoint {xide_call_item item;wchar_t* key;} call_endpoint;
+typedef struct call_row {call_endpoint* endpoint;xide_call_range site;} call_row;
+struct call_collection {xarray endpoints,rows;size_t bytes;int found;};
+
+static int referenceCursorPosition(const reference_input*,const reference_record*,reference_output*);
+
+static void callCollectionUnit(call_collection* calls)
+{
+ for(size_t i=0;i<calls->endpoints.Count;++i){
+  call_endpoint* item=((call_endpoint**)calls->endpoints.Data)[i];
+  free(item->key);xrtFree(item);
+ }
+ xrtArrayUnit(&calls->endpoints);
+ xrtArrayUnit(&calls->rows);
+}
+
+static int callStorageFits(const call_collection* calls)
+{
+ size_t bytes=calls->bytes;
+ return calls->rows.Capacity<=RESULT_BYTES/sizeof(call_row) &&
+        calls->endpoints.Capacity<=RESULT_BYTES/sizeof(call_endpoint*) &&
+        charge(&bytes,calls->rows.Capacity*sizeof(call_row),RESULT_BYTES) &&
+        charge(&bytes,calls->endpoints.Capacity*sizeof(call_endpoint*),RESULT_BYTES);
+}
+
+static call_endpoint* addCallEndpoint(call_collection* calls,const xide_call_item* item)
+{
+ size_t pathBytes=strlen(item->path)+1;
+ wchar_t* key=xidePathNativeWide(item->path);
+ if(!key)return NULL;
+ size_t bytes=sizeof(call_endpoint);
+ if(!charge(&bytes,pathBytes,RESULT_BYTES) ||
+    !charge(&bytes,item->name.Size,RESULT_BYTES) ||
+    !charge(&calls->bytes,bytes,RESULT_BYTES) ||
+    !charge(&calls->bytes,(wcslen(key)+1)*sizeof(wchar_t),RESULT_BYTES)){free(key);return NULL;}
+ call_endpoint* endpoint=xrtMalloc(bytes);
+ if(!endpoint){free(key);return NULL;}
+ char* path=(char*)(endpoint+1);
+ memcpy(path,item->path,pathBytes);
+ memcpy(path+pathBytes,item->name.Data,item->name.Size);
+ *endpoint=(call_endpoint){*item,key};
+ endpoint->item.path=path;
+ endpoint->item.name.Data=path+pathBytes;
+ if(!xrtArrayPush(&calls->endpoints,&endpoint)){free(key);xrtFree(endpoint);return NULL;}
+ return callStorageFits(calls) ? endpoint : NULL;
+}
+
+static int callMatch(const xide_call_graph* graph,const xide_reference_key* key,size_t* item,reference_output* out)
+{
+ enum xide_reference_match match=xideSemanticCallGraphFind(graph,key,item);
+ if(match==XIDE_REFERENCE_MATCH)return 1;
+ if(match==XIDE_REFERENCE_SOURCE_CHANGED)out->code=-32801;
+ return fail(out,match==XIDE_REFERENCE_SOURCE_CHANGED ? "Call hierarchy declaration source changed." : "Invalid native call hierarchy declaration.");
+}
+
+static int appendCallRows(reference_input* in,const reference_record* record,const xide_reference_key* key,xcancel* cancel,reference_output* out)
+{
+ size_t item;
+ if(!callMatch(record->calls,key,&item,out))return 0;
+ if(item==SIZE_MAX)return 1;
+ call_collection* calls=in->calls;
+ calls->found=1;
+ int incoming=in->callMode==CALL_INCOMING;
+ xide_call_view view;
+ if(!xideSemanticCallGraphCalls(record->calls,item,incoming,&view))return fail(out,"Cannot read checked call adjacency.");
+ size_t previous=SIZE_MAX;
+ call_endpoint* endpoint=NULL;
+ for(size_t i=0;i<view.count;++i){
+  if(stopped(cancel))return 0;
+  xide_call_site site;
+  if(!xideSemanticCallGraphCallAt(&view,i,&site))return fail(out,"Invalid checked call site.");
+  size_t other=incoming ? site.from : site.to;
+  if(other!=previous){
+   xide_call_item peer;
+   if(!xideSemanticCallGraphItem(record->calls,other,&peer) || !(endpoint=addCallEndpoint(calls,&peer)))
+    return fail(out,"Cannot retain bounded call hierarchy endpoint.");
+   previous=other;
+  }
+  call_row row={endpoint,site.range};
+  if(calls->rows.Count>=RESULT_BYTES/sizeof(row) || !xrtArrayPush(&calls->rows,&row) || !callStorageFits(calls))
+   return fail(out,"Call hierarchy result storage exceeded.");
+ }
+ return 1;
+}
+
+static int callPositionOrder(xide_lsp_position a,xide_lsp_position b)
+{
+ if(a.line!=b.line)return (a.line>b.line)-(a.line<b.line);
+ return (a.character>b.character)-(a.character<b.character);
+}
+
+static int callRangeOrder(xide_call_range a,xide_call_range b)
+{
+ int order=callPositionOrder(a.start,b.start);
+ return order ? order : callPositionOrder(a.end,b.end);
+}
+
+static int callEndpointOrder(const call_endpoint* a,const call_endpoint* b)
+{
+ int order=xidePathNativeKeyCompare(a->key,b->key);
+ return order ? order : callRangeOrder(a->item.selection,b->item.selection);
+}
+
+static int callRowOrder(const void* a,const void* b)
+{
+ const call_row *left=a,*right=b;
+ int order=callEndpointOrder(left->endpoint,right->endpoint);
+ return order ? order : callRangeOrder(left->site,right->site);
+}
+
+static xvalue* callWireRange(xide_call_range range)
+{
+ xvalue* value=xrtValueObject();
+ if(value && put(value,"start",wirePosition(range.start)) && put(value,"end",wirePosition(range.end)))return value;
+ xrtValueRelease(value);
+ return NULL;
+}
+
+static xvalue* callWireItem(const xide_call_item* item)
+{
+ char* uri=xideLspPathToUri(item->path,NULL);
+ xvalue* value=xrtValueObject();
+ int okay=uri && value && put(value,"name",xrtValueString(item->name)) &&
+          put(value,"kind",xrtValueInt(item->kind)) && put(value,"uri",xrtValueString(sv(uri))) &&
+          put(value,"range",callWireRange(item->range)) && put(value,"selectionRange",callWireRange(item->selection));
+ free(uri);
+ if(okay)return value;
+ xrtValueRelease(value);
+ return NULL;
+}
+
+static int prepareCallItem(reference_input* in,reference_output* out,reference_record* record,xide_reference_key* key)
+{
+ if(!referenceCursorPosition(in,record,out))return 0;
+ size_t item=SIZE_MAX;
+ if(key && !callMatch(record->calls,key,&item,out))return 0;
+ out->locations=xrtValueArray();
+ if(!out->locations)return fail(out,"Cannot allocate call hierarchy preparation.");
+ if(item!=SIZE_MAX){
+  xide_call_item callable;
+  if(!xideSemanticCallGraphItem(record->calls,item,&callable))return fail(out,"Invalid checked call hierarchy item.");
+  xvalue* value=callWireItem(&callable);
+  if(!value || !xrtValueArrayAppendNew(out->locations,value))return fail(out,"Cannot encode checked call hierarchy item.");
+  out->callKey=xideSemanticReferenceKeyRetain(key);
+ }
+ return 1;
+}
+
+static int callItemsAgree(const xide_call_item* a,const xide_call_item* b)
+{
+ return a->kind==b->kind && !callRangeOrder(a->range,b->range) &&
+        a->name.Size==b->name.Size && !memcmp(a->name.Data,b->name.Data,a->name.Size);
+}
+
+static int callResults(call_collection* calls,int incoming,xcancel* cancel,reference_output* out)
+{
+ if(!calls->found){out->code=-32801;return fail(out,"Call hierarchy item is no longer present in the workspace.");}
+ out->locations=xrtValueArray();
+ if(!out->locations || !xrtArraySort(&calls->rows,callRowOrder))return fail(out,"Cannot sort bounded call hierarchy results.");
+ const call_row* rows=(const call_row*)calls->rows.Data;
+ for(size_t i=0;i<calls->rows.Count;){
+  if(stopped(cancel))return 0;
+  const call_endpoint* peer=rows[i].endpoint;
+  xvalue *entry=xrtValueObject(),*ranges=xrtValueArray();
+  int okay=entry && ranges && put(entry,incoming?"from":"to",callWireItem(&peer->item));
+  size_t end=i;
+  for(;okay && end<calls->rows.Count && !callEndpointOrder(peer,rows[end].endpoint);++end){
+   if(stopped(cancel) || !callItemsAgree(&peer->item,&rows[end].endpoint->item)){okay=0;break;}
+   if(end!=i && !callRangeOrder(rows[end-1].site,rows[end].site))continue;
+   xvalue* range=callWireRange(rows[end].site);
+   okay=range && xrtValueArrayAppendNew(ranges,range);
+  }
+  if(okay){okay=put(entry,"fromRanges",ranges);ranges=NULL;}
+  if(okay){okay=xrtValueArrayAppendNew(out->locations,entry);entry=NULL;}
+  xrtValueRelease(entry);xrtValueRelease(ranges);
+  if(!okay)return fail(out,"Cannot merge compatible, complete call hierarchy results.");
+  i=end;
+ }
+ xjsonwriteconfig config;
+ xrtJsonWriteConfigInit(&config);config.MaxOutputBytes=RESULT_WIRE_BYTES;
+ size_t bytes=0;
+ out->stats.locations=xrtValueCount(out->locations);
+ return xrtJsonWrite(out->locations,&config,countWire,&bytes) ? 1 : fail(out,"Call hierarchy response exceeded its wire budget.");
+}
