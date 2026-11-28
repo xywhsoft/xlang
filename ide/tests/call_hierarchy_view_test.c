@@ -93,8 +93,9 @@ static int showCalls(void* user)
        abs(caret.iCaretOffset-caret.iAnchorOffset)==(int)strlen("shared.compute(7)"));
  CHECK(click(&app,r->back) && waitCalls(&app) && r->depth==1 && !strcmp(anchorName(r),"compute") &&
        callList(r) && callList(r)->count==1 && callGroupRow(r,library)==0);
+ uint64_t diskRevision=xideFileSyncRevision(&app);
  CHECK(selectCallRow(&app,0) && writeText(library,changed) && click(&app,r->jump) && waitCalls(&app) &&
-       !xideDocumentsFind(&app.documents,library) && mainDoc==app.activeDocument);
+       !xideDocumentsFind(&app.documents,library) && mainDoc==app.activeDocument && waitDiskChange(&app,diskRevision));
  CHECK(startCalls(&app,mainDoc) && waitCalls(&app) && r->depth==1 && click(&app,r->outgoing) && waitCalls(&app) &&
        selectCallRow(&app,0) && click(&app,r->jump) && waitCalls(&app) && app.activeDocument!=mainDoc &&
        xidePathLexicalEqual(app.activeDocument->path,library) && !r->depth);
