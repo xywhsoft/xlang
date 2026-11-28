@@ -8,7 +8,7 @@
 #include <string.h>
 #include <stdio.h>
 
-enum query_kind { QUERY_SYNTAX,QUERY_FOLDING,QUERY_SELECTION,QUERY_CHECK,QUERY_COMPLETION,QUERY_SIGNATURE,QUERY_DEPENDENCY,QUERY_COUNT,QUERY_CACHED_CHECK };
+enum query_kind { QUERY_SYNTAX,QUERY_FOLDING,QUERY_SELECTION,QUERY_FORMATTING,QUERY_CHECK,QUERY_COMPLETION,QUERY_SIGNATURE,QUERY_DEPENDENCY,QUERY_COUNT,QUERY_CACHED_CHECK };
 typedef struct semantic_session {
     enum query_kind kind;
     union {xls_check_session* check;xls_completion_session* completion;xls_signature_session* signature;xls_dependency_session* dependency;} value;
@@ -23,8 +23,8 @@ struct xls_worker {
 };
 struct xls_query { xfuture* future; xfuturewatch watch; int watchInitialized,watchLinked; void (*wake)(void*); void* user; };
 typedef struct query_document { char *key,*path; xls_text* text; uint64_t identity,revision; } query_document;
-typedef struct query_input { xls_worker* worker; xls_context* context; xmap documents; char *target,*queryKey; enum query_kind kind; int cachedCheck; size_t rangeLimit,offset;size_t* selections;size_t selectionCount; } query_input;
-typedef struct query_result { xls_analysis_snapshot snapshot; xls_session_stats stats; uint64_t threadId; xls_folding* folding;xls_selection* selection; xls_semantic_check* check; xls_check_stats checkStats; xls_semantic_completion* completion; xls_completion_stats completionStats; xls_signature_help* signature; xls_signature_stats signatureStats; xls_dependency_capture* dependency; xls_dependency_session_stats dependencyStats; xls_worker_cache_stats cacheStats; char error[256]; } query_result;
+typedef struct query_input { xls_worker* worker; xls_context* context; xmap documents; char *target,*queryKey; enum query_kind kind; int cachedCheck; size_t rangeLimit,offset;size_t* selections;size_t selectionCount; xls_format_options format; } query_input;
+typedef struct query_result { xls_analysis_snapshot snapshot; xls_session_stats stats; uint64_t threadId; xls_folding* folding;xls_selection* selection; xls_semantic_check* check; xls_check_stats checkStats; xls_semantic_completion* completion; xls_completion_stats completionStats; xls_signature_help* signature; xls_signature_stats signatureStats; xls_dependency_capture* dependency; xls_dependency_session_stats dependencyStats; xls_worker_cache_stats cacheStats; char error[256]; xls_formatting* formatting; } query_result;
 static xbytesview keyView(const char* key) { return (xbytesview){(const unsigned char*)key,strlen(key)}; }
 static int validLabel(const char* label)
 { size_t size=label ? strlen(label) : 0; return size && size<=262144 && xrtUtf8Valid((xstrview){label,size},NULL); }
@@ -33,7 +33,7 @@ static void dropDocument(xbytesview key,void* value,void* user)
 static void freeInput(void* value,void* user)
 { (void)user; query_input* input=value; xlsContextRelease(input->context); xrtMapUnit(&input->documents); xrtFree(input->target); xrtFree(input->queryKey);xrtFree(input->selections); xrtFree(input); }
 static void freeResult(void* value,void* user)
-{ (void)user; query_result* result=value; xlsDependencyCaptureRelease(result->dependency); xlsSignatureRelease(result->signature); xlsSemanticCompletionDestroy(result->completion); xlsSemanticCheckDestroy(result->check); xlsFoldingDestroy(result->folding);xlsSelectionDestroy(result->selection); xlsSyntaxRelease(result->snapshot.syntax); xrtFree(result); }
+{ (void)user; query_result* result=value; xlsDependencyCaptureRelease(result->dependency); xlsSignatureRelease(result->signature); xlsSemanticCompletionDestroy(result->completion); xlsSemanticCheckDestroy(result->check); xlsFoldingDestroy(result->folding);xlsSelectionDestroy(result->selection); xlsFormattingDestroy(result->formatting); xlsSyntaxRelease(result->snapshot.syntax); xrtFree(result); }
 static int cancelled(void* user) { return xrtCancelRequested(user); }
 static int live(const char* key,size_t size,void* user)
 { query_input* input=user; return xrtMapHas(&input->documents,(xbytesview){(const unsigned char*)key,size}); }
@@ -78,6 +78,13 @@ static xtaskoutcome execute(xcancel* cancel,void* value,xtaskvalue* output)
     if(input->kind==QUERY_SELECTION) {
         result->selection=xlsSelectionCreate(result->snapshot.syntax,input->selections,input->selectionCount,cancelled,cancel);
         if(!result->selection) { freeResult(result,NULL);return xrtCancelRequested(cancel) ? XTASK_CANCELLED : XTASK_FAILED; }
+    }
+    if (input->kind == QUERY_FORMATTING) {
+        result->formatting = xlsFormattingCreate(result->snapshot.syntax, &input->format, cancelled, cancel);
+        if (!result->formatting) {
+            freeResult(result, NULL);
+            return xrtCancelRequested(cancel) ? XTASK_CANCELLED : XTASK_FAILED;
+        }
     }
     xlsSessionStats(session,&result->stats); result->threadId=xrtThreadCurrentId();
     if(xrtCancelRequested(cancel)) { freeResult(result,NULL); return XTASK_CANCELLED; }
@@ -129,7 +136,7 @@ int xlsWorkerLoad(xls_worker* worker,xls_worker_load* load)
     *load=(xls_worker_load){stats.Queued,stats.Running,stats.Submitted,stats.Completed,stats.Cancelled,stats.Rejected}; return 1;
 }
 xls_projection_store* xlsWorkerProjectionStore(xls_worker* worker){return worker ? worker->projections : NULL;}
-static xls_query* submit(xls_worker* worker,xls_context* context,const xls_analysis_document* documents,size_t count,const char* target,enum query_kind kind,size_t rangeLimit,const char* queryKey,size_t offset,const size_t* selections,size_t selectionCount)
+static xls_query* submit(xls_worker* worker,xls_context* context,const xls_analysis_document* documents,size_t count,const char* target,enum query_kind kind,size_t rangeLimit,const char* queryKey,size_t offset,const size_t* selections,size_t selectionCount,const xls_format_options* format)
 {
     int cachedCheck=kind==QUERY_CACHED_CHECK;if(cachedCheck)kind=QUERY_CHECK;
     if(selectionCount>XLS_SELECTION_POSITIONS || (selectionCount && !selections))return NULL;
@@ -140,6 +147,7 @@ static xls_query* submit(xls_worker* worker,xls_context* context,const xls_analy
     if(!input) return NULL;
     memset(input,0,sizeof(*input)); input->context=xlsContextRetain(context); input->worker=worker; input->target=target ? xrtStrDup(target) : NULL; input->kind=kind; input->cachedCheck=cachedCheck; input->rangeLimit=rangeLimit;
     input->offset=offset; if(queryKey) input->queryKey=xrtStrDup(queryKey);
+    if (format) input->format = *format;
     if((target && !input->target) || (queryKey && !input->queryKey) || !xrtMapInit(&input->documents,sizeof(query_document)) ||
         !xrtMapSetDrop(&input->documents,dropDocument,NULL)) { freeInput(input,NULL); return NULL; }
     size_t bytes=0;
@@ -171,22 +179,22 @@ static xls_query* submit(xls_worker* worker,xls_context* context,const xls_analy
 failed: freeInput(input,NULL); return NULL;
 }
 xls_query* xlsWorkerSyntax(xls_worker* worker,const xls_analysis_document* documents,size_t count,const char* target)
-{ return submit(worker,NULL,documents,count,target,QUERY_SYNTAX,0,NULL,0,NULL,0); }
+{ return submit(worker,NULL,documents,count,target,QUERY_SYNTAX,0,NULL,0,NULL,0,NULL); }
 xls_query* xlsWorkerFolding(xls_worker* worker,const xls_analysis_document* documents,size_t count,const char* target,size_t rangeLimit)
-{ return submit(worker,NULL,documents,count,target,QUERY_FOLDING,rangeLimit,NULL,0,NULL,0); }
+{ return submit(worker,NULL,documents,count,target,QUERY_FOLDING,rangeLimit,NULL,0,NULL,0,NULL); }
 xls_query* xlsWorkerCheck(xls_worker* worker,const xls_analysis_document* documents,size_t count,const char* target)
-{ return count>64 ? NULL : submit(worker,NULL,documents,count,target,QUERY_CHECK,0,NULL,0,NULL,0); }
+{ return count>64 ? NULL : submit(worker,NULL,documents,count,target,QUERY_CHECK,0,NULL,0,NULL,0,NULL); }
 xls_query* xlsWorkerCompletion(xls_worker* worker,const xls_analysis_document* documents,size_t count,const char* entry,const char* queryKey,size_t offset)
-{ return count>64 ? NULL : submit(worker,NULL,documents,count,entry,QUERY_COMPLETION,0,queryKey,offset,NULL,0); }
+{ return count>64 ? NULL : submit(worker,NULL,documents,count,entry,QUERY_COMPLETION,0,queryKey,offset,NULL,0,NULL); }
 xls_query* xlsWorkerCheckInContext(xls_worker* worker,xls_context* context,
     const xls_analysis_document* documents,size_t count,const char* target)
-{ return count>64 ? NULL : submit(worker,context,documents,count,target,QUERY_CHECK,0,NULL,0,NULL,0); }
+{ return count>64 ? NULL : submit(worker,context,documents,count,target,QUERY_CHECK,0,NULL,0,NULL,0,NULL); }
 xls_query* xlsWorkerCachedCheckInContext(xls_worker* worker,xls_context* context,
     const xls_analysis_document* documents,size_t count,const char* target)
-{ return count>64 ? NULL : submit(worker,context,documents,count,target,QUERY_CACHED_CHECK,0,NULL,0,NULL,0); }
+{ return count>64 ? NULL : submit(worker,context,documents,count,target,QUERY_CACHED_CHECK,0,NULL,0,NULL,0,NULL); }
 xls_query* xlsWorkerCompletionInContext(xls_worker* worker,xls_context* context,
     const xls_analysis_document* documents,size_t count,const char* entry,const char* queryKey,size_t offset)
-{ return count>64 ? NULL : submit(worker,context,documents,count,entry,QUERY_COMPLETION,0,queryKey,offset,NULL,0); }
+{ return count>64 ? NULL : submit(worker,context,documents,count,entry,QUERY_COMPLETION,0,queryKey,offset,NULL,0,NULL); }
 void xlsQueryCancel(xls_query* query) { if(query) xrtFutureCancel(query->future); }
 static void wakeQuery(void* user) { xls_query* query=user; query->wake(query->user); }
 int xlsQuerySetWake(xls_query* query,void (*wake)(void*),void* user)
@@ -275,11 +283,11 @@ enum xls_query_state xlsQueryCompletionResult(xls_query* query,xls_semantic_comp
 
 xls_query* xlsWorkerSignatureInContext(xls_worker* worker,xls_context* context,
     const xls_analysis_document* documents,size_t count,const char* entry,const char* queryKey,size_t offset)
-{return count>64 ? NULL : submit(worker,context,documents,count,entry,QUERY_SIGNATURE,0,queryKey,offset,NULL,0);}
+{return count>64 ? NULL : submit(worker,context,documents,count,entry,QUERY_SIGNATURE,0,queryKey,offset,NULL,0,NULL);}
 
 xls_query* xlsWorkerDependenciesInContext(xls_worker* worker,xls_context* context,
     const xls_analysis_document* documents,size_t count,const char* target)
-{return count>64 ? NULL : submit(worker,context,documents,count,target,QUERY_DEPENDENCY,0,NULL,0,NULL,0);}
+{return count>64 ? NULL : submit(worker,context,documents,count,target,QUERY_DEPENDENCY,0,NULL,0,NULL,0,NULL);}
 
 enum xls_query_state xlsQueryDependencyResult(xls_query* query,xls_dependency_capture** result,
     xls_dependency_session_stats* stats,uint64_t* threadId,char* error,size_t capacity)
@@ -328,9 +336,23 @@ int xlsQuerySessionCache(const xls_query* query,xls_worker_cache_stats* stats)
 
 xls_query* xlsWorkerSelection(xls_worker* worker,const xls_analysis_document* documents,
     size_t count,const char* target,const size_t* offsets,size_t positions)
-{return submit(worker,NULL,documents,count,target,QUERY_SELECTION,0,NULL,0,offsets,positions);}
+{return submit(worker,NULL,documents,count,target,QUERY_SELECTION,0,NULL,0,offsets,positions,NULL);}
 const xls_selection* xlsQuerySelection(const xls_query* query)
 {
     if(!query || xrtFutureState(query->future)!=XFUTURE_RESOLVED)return NULL;
     const query_result* result=xrtFutureValue(query->future);return result ? result->selection : NULL;
+}
+
+xls_query* xlsWorkerFormatting(xls_worker* worker, const xls_analysis_document* documents,
+    size_t count, const char* target, const xls_format_options* options)
+{
+    if (!options) return NULL;
+    return submit(worker, NULL, documents, count, target, QUERY_FORMATTING, 0, NULL, 0, NULL, 0, options);
+}
+
+const xls_formatting* xlsQueryFormatting(const xls_query* query)
+{
+    if (!query || xrtFutureState(query->future) != XFUTURE_RESOLVED) return NULL;
+    const query_result* result = xrtFutureValue(query->future);
+    return result ? result->formatting : NULL;
 }

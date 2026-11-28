@@ -31,7 +31,8 @@
 #define INVALIDATION_LIMIT 128u
 typedef struct message { struct message* next; xvalue* value; size_t size; int input; } message;
 typedef struct document { char *uri,*path; const char* text; xls_text* content; int version; unsigned long long generation,identity; unsigned char uriHash[32];xls_context* context;int binding; } document;
-typedef struct native_request { xvalue* id; xls_query* query; int document,version; unsigned long long identity,generation;int selection; } native_request;
+enum syntax_request { SYNTAX_FOLD, SYNTAX_SELECTION, SYNTAX_FORMAT, SYNTAX_RANGE_FORMAT };
+typedef struct native_request { xvalue* id; xls_query* query; int document,version; unsigned long long identity,generation; enum syntax_request kind; } native_request;
 typedef struct semantic_request {
  xvalue *id,*bindingId; int document,version,line,character,kind,started,bound,waitingNavigation,navigationFailed;
  unsigned long long identity,generation,order;int failureCode;
@@ -211,18 +212,52 @@ static void cancelNative(server* s,int documentIndex,int code,const char* reason
  }
 }
 static void nativeWake(void* user) { server* s=user; SetEvent(s->event); }
-static void requestSyntax(server* s,const xvalue* id,const xvalue* params,int selection)
+static int syntaxPosition(const xvalue* value, const xls_text* text, size_t* offset)
+{
+ int line, character;
+ return integer(get(value,"line"), &line) && integer(get(value,"character"), &character) &&
+        line >= 0 && character >= 0 && xlsTextOffset(text, (xls_position){(size_t)line,(size_t)character}, offset);
+}
+static int readFormatOptions(const xvalue* params, enum syntax_request kind, const xls_text* text,
+                             xls_format_options* result)
+{
+ const xvalue* options = get(params,"options");
+ int width;
+ bool spaces;
+ if (!integer(get(options,"tabSize"), &width) || width < 1 || width > 32 ||
+     !xrtValueGetBool(get(options,"insertSpaces"), &spaces)) return 0;
+ *result = (xls_format_options){.tabSize = (size_t)width, .insertSpaces = spaces};
+ const char* keys[] = {"trimTrailingWhitespace", "insertFinalNewline", "trimFinalNewlines"};
+ int* fields[] = {&result->trimTrailingWhitespace, &result->insertFinalNewline, &result->trimFinalNewlines};
+ for (size_t i = 0; i < sizeof(keys) / sizeof(*keys); ++i) {
+  const xvalue* field = get(options,keys[i]);
+  if (!field) continue;
+  bool enabled;
+  if (!xrtValueGetBool(field,&enabled)) return 0;
+  *fields[i] = enabled;
+ }
+ if (kind == SYNTAX_FORMAT) return 1;
+ const xvalue* range = get(params,"range");
+ result->hasRange = 1;
+ return syntaxPosition(get(range,"start"), text, &result->start) &&
+        syntaxPosition(get(range,"end"), text, &result->end) && result->start <= result->end;
+}
+static void requestSyntax(server* s,const xvalue* id,const xvalue* params,enum syntax_request kind)
 {
  int index=find(s,string(get(get(params,"textDocument"),"uri"))),version=index>=0 ? s->docs[index].version : 0;
  const xvalue* supplied=get(params,"version"); const char* namedId=string(id);
- if(index<0 || (supplied && !integer(supplied,&version)) || version!=s->docs[index].version || (namedId && strlen(namedId)>65535)) { response(s,id,NULL,-32602,"Folding requires an open xlang document and a current supplied version."); return; }
+ if(index<0 || (supplied && !integer(supplied,&version)) || (namedId && strlen(namedId)>65535)) { response(s,id,NULL,-32602,"Syntax requests require an open xlang document and valid parameters."); return; }
+ if(version!=s->docs[index].version) { response(s,id,NULL,kind>=SYNTAX_FORMAT ? -32801 : -32602,"The supplied document version is no longer current."); return; }
  size_t offsets[XLS_SELECTION_POSITIONS],positions=0;
- if(selection){
+ xls_format_options format={0};
+ if(kind>=SYNTAX_FORMAT && !readFormatOptions(params,kind,s->docs[index].content,&format)) {
+  response(s,id,NULL,-32602,"Invalid formatting options or UTF-16 range.");return;
+ }
+ if(kind==SYNTAX_SELECTION){
   const xvalue* values=get(params,"positions");positions=xrtValueCount(values);
   if(!values || xrtValueType(values)!=XVALUE_ARRAY || positions>XLS_SELECTION_POSITIONS){response(s,id,NULL,-32602,"Selection requires at most 256 positions.");return;}
-  for(size_t i=0;i<positions;++i){const xvalue* row=xrtValueArrayGet(values,i);int line=0,column=0;
-   if(!integer(get(row,"line"),&line) || !integer(get(row,"character"),&column) || line<0 || column<0 ||
-      !xlsTextOffset(s->docs[index].content,(xls_position){(size_t)line,(size_t)column},&offsets[i])){response(s,id,NULL,-32602,"Invalid UTF-16 selection position.");return;}
+  for(size_t i=0;i<positions;++i){const xvalue* row=xrtValueArrayGet(values,i);
+   if(!syntaxPosition(row,s->docs[index].content,&offsets[i])){response(s,id,NULL,-32602,"Invalid UTF-16 selection position.");return;}
   }
  }
  size_t slot=DOC_LIMIT;
@@ -234,9 +269,43 @@ static void requestSyntax(server* s,const xvalue* id,const xvalue* params,int se
  xvalue* captured=xrtValueDeepClone(id); if(!captured) { response(s,id,NULL,-32603,"Unable to retain analysis request."); return; }
  xls_analysis_document inputs[DOC_LIMIT]; size_t count=0;
  for(size_t i=0;i<DOC_LIMIT;++i) if(s->docs[i].uri) { document* d=&s->docs[i]; inputs[count++]=(xls_analysis_document){d->uri,d->path,d->content,d->identity,(uint64_t)((int64_t)d->version-INT_MIN)}; }
- document* d=&s->docs[index]; xls_query* query=selection ? xlsWorkerSelection(s->analysis,inputs,count,d->uri,offsets,positions) : xlsWorkerFolding(s->analysis,inputs,count,d->uri,s->foldingLimit);
+ document* d=&s->docs[index];
+ xls_query* query;
+ if (kind >= SYNTAX_FORMAT) query = xlsWorkerFormatting(s->analysis,inputs,count,d->uri,&format);
+ else if (kind == SYNTAX_SELECTION) query = xlsWorkerSelection(s->analysis,inputs,count,d->uri,offsets,positions);
+ else query = xlsWorkerFolding(s->analysis,inputs,count,d->uri,s->foldingLimit);
  if(!query || !xlsQuerySetWake(query,nativeWake,s)) { xlsQueryCancel(query); xlsQueryDestroy(query); xrtValueRelease(captured); response(s,id,NULL,-32001,"Unable to submit native analysis; its queue may be full."); return; }
- s->native[slot]=(native_request){captured,query,index,version,d->identity,d->generation,selection};
+ s->native[slot]=(native_request){captured,query,index,version,d->identity,d->generation,kind};
+}
+static xvalue* positionValue(xls_position position)
+{
+ xvalue* value = xrtValueObject();
+ if (value && put(value,"line",xrtValueInt((int64)position.line)) &&
+     put(value,"character",xrtValueInt((int64)position.character))) return value;
+ xrtValueRelease(value);
+ return NULL;
+}
+static xvalue* formattingResult(const xls_formatting* formatting)
+{
+ if (!formatting) return NULL;
+ xvalue* result = xrtValueArray();
+ if (!result) return NULL;
+ size_t count;
+ const xls_text_edit* edits = xlsFormattingEdits(formatting,&count);
+ for (size_t i = 0; i < count; ++i) {
+  const xls_text_edit* edit = &edits[i];
+  xvalue* item = xrtValueObject();
+  xvalue* range = xrtValueObject();
+  int okay = item && range && put(range,"start",positionValue(edit->start)) &&
+             put(range,"end",positionValue(edit->end)) &&
+             put(item,"newText",xrtValueString((xstrview){edit->text,edit->length}));
+  if (okay) { okay = put(item,"range",range); range = NULL; }
+  if (okay) okay = xrtValueArrayAppend(result,item);
+  xrtValueRelease(range);
+  xrtValueRelease(item);
+  if (!okay) { xrtValueRelease(result); return NULL; }
+ }
+ return result;
 }
 static xvalue* selectionResult(const xls_selection* selection)
 {
@@ -271,7 +340,11 @@ static void pollNative(server* s)
   if(state==XLS_QUERY_READY) { s->analysisStats=stats; s->analysisThread=thread; }
   if(!document->uri || document->identity!=request->identity || document->version!=request->version || document->generation!=request->generation) response(s,request->id,NULL,-32801,"Native analysis input is no longer current.");
   else if(state!=XLS_QUERY_READY) response(s,request->id,NULL,state==XLS_QUERY_CANCELLED ? -32800 : -32603,"Native analysis did not complete.");
-  else if(request->selection){
+  else if(request->kind>=SYNTAX_FORMAT){
+   xvalue* result=formattingResult(xlsQueryFormatting(request->query));
+   response(s,request->id,result,result ? 0 : -32603,result ? NULL : "Unable to encode formatting edits.");
+  }
+  else if(request->kind==SYNTAX_SELECTION){
    xvalue* result=selectionResult(xlsQuerySelection(request->query));response(s,request->id,result,result ? 0 : -32603,result ? NULL : "Unable to encode selection ranges.");
   }
   else {
@@ -932,6 +1005,7 @@ static void dispatch(server* s,const xvalue* message)
   xvalue *result=xrtValueObject(),*cap=xrtValueObject(),*sync=xrtValueObject(),*save=xrtValueObject(),*info=xrtValueObject(),*scope=xrtValueObject();
   put(cap,"positionEncoding",xrtValueString(sv("utf-16"))); put(sync,"openClose",xrtValueBool(true)); put(sync,"change",xrtValueInt(2)); put(save,"includeText",xrtValueBool(true)); put(sync,"save",save); put(cap,"textDocumentSync",sync);
   put(cap,"foldingRangeProvider",xrtValueBool(true));put(cap,"selectionRangeProvider",xrtValueBool(true)); put(scope,"residentSyntax",xrtValueBool(true)); put(scope,"analysisRuntime",xrtValueString(sv("compiler-xrt")));
+  put(cap,"documentFormattingProvider",xrtValueBool(true));put(cap,"documentRangeFormattingProvider",xrtValueBool(true));
   put(scope,"nativeCursorCompletion",xrtValueBool(!s->cliCompletion)); put(scope,"completionBackend",xrtValueString(sv(s->cliCompletion ? "cli" : "native")));
   put(scope,"analysisConfiguration",xrtValueInt(!s->cliCompletion && !s->cliDiagnostics ? 1 : 0));put(scope,"analysisCatalog",xrtValueInt(!s->cliCompletion && !s->cliDiagnostics ? 2 : 0));put(scope,"analysisProfile",xrtValueString(sv(XIDE_ANALYSIS_PROFILE)));
 #ifdef XLS_COMPILER_XRT
@@ -1021,8 +1095,10 @@ static void dispatch(server* s,const xvalue* message)
   }
   return;
  }
- if(!strcmp(method,"textDocument/foldingRange")) { if(id) requestSyntax(s,id,params,0); return; }
- if(!strcmp(method,"textDocument/selectionRange")) { if(id)requestSyntax(s,id,params,1);return; }
+ if(!strcmp(method,"textDocument/foldingRange")) { if(id) requestSyntax(s,id,params,SYNTAX_FOLD); return; }
+ if(!strcmp(method,"textDocument/selectionRange")) { if(id)requestSyntax(s,id,params,SYNTAX_SELECTION);return; }
+ if(!strcmp(method,"textDocument/formatting")) { if(id)requestSyntax(s,id,params,SYNTAX_FORMAT);return; }
+ if(!strcmp(method,"textDocument/rangeFormatting")) { if(id)requestSyntax(s,id,params,SYNTAX_RANGE_FORMAT);return; }
  if(!strcmp(method,"xlang/analysisStats")) { if(id) analysisStats(s,id); return; }
  if(!strcmp(method,"xlang/diagnosticStats")) { if(id) diagnosticStats(s,id); return; }
  if(!strcmp(method,"xlang/inputState")) { if(id) inputState(s,id,params); return; }

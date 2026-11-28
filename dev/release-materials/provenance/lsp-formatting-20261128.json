@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "date": "2026-11-28",
+  "platform": "win_x64",
+  "status": "development-slice-qualified",
+  "scope": "Standalone LSP document and range structural formatting",
+  "ownedSources": {
+    "ide/src/analysis/formatting.c": "de7a0dd544f42db45d0ce70e61fe01362e84c3fb9c0316800a30805ee127b40e",
+    "ide/src/analysis/formatting.h": "240715efbdc0163e2ac3dff34521f257bdb62f2cdff1c4e83f9495b82ec4eb0f",
+    "ide/src/analysis/worker.c": "a5ed12370e2061893907402f90e1353a0b5520321d89921ca558b855f0e4b800",
+    "ide/src/analysis/worker.h": "a0a93ea92daee60ecd0696dd4f090fd631c0e5f12285eb82c38d9f5e29ae43aa",
+    "ide/src/server/xlang_ls.c": "73b95365eacbf9bccbb8de660f6339545c32667b0e778c0383e5aa5ca64833a1",
+    "ide/tools/build_lsp_core.py": "a96218d16500a370268ed7c5788a593a31d165202092ab88c773b58b5a4a4e0c",
+    "ide/tools/check_lsp_formatting.py": "5236ef80dcb5b2778ae1151aaaaac4c68dd8e5ee191defa45714a20d120aee73"
+  },
+  "materials": {
+    "sources": {
+      "archive": {
+        "path": "dev/release-materials/sources/lsp-formatting-20261128/changes-v2.tar.gz",
+        "sha256": "9450e54799dda2a95a4ff211dc043a1590dc0accf4c32cf79d79bcde817ba2b9",
+        "bytes": 75081
+      },
+      "manifest": {
+        "path": "dev/release-materials/sources/lsp-formatting-20261128/changes-v2.tar.gz.manifest.json",
+        "sha256": "701b285dafb89c7e6912ffc4d299c653356392bfd066a65dc0499558582d2cae",
+        "bytes": 3096
+      },
+      "entries": 12,
+      "uniquePayloads": 12
+    },
+    "validation": {
+      "archive": {
+        "path": "dev/release-materials/provenance/lsp-formatting-20261128/acceptance-v2.tar.gz",
+        "sha256": "f33b50d894030f513bffabdff0180a788a16b05ae5cdd522a11b5a30bfddd4dc",
+        "bytes": 1992972
+      },
+      "manifest": {
+        "path": "dev/release-materials/provenance/lsp-formatting-20261128/acceptance-v2.tar.gz.manifest.json",
+        "sha256": "fdc8532fea0920126d222c829f3125fb6317b1d66920d841bef61663a5657b73",
+        "bytes": 41468
+      },
+      "entries": 114,
+      "uniquePayloads": 77
+    }
+  },
+  "serviceSha256": "0f54a571f4b701182ad0a7ee5ca617514be8413ae4a47c3432e278caa5bfc71a",
+  "guiCandidateSha256": "c0da7897055516073c0d66eda5d6109c531367067933afc3d8a29b4cb98ee84b",
+  "runtimeReplaced": false,
+  "formattingScenarios": [
+    "nested-blocks-bom-crlf-protected-multiline-and-final-newline",
+    "request-reuses-retained-syntax-off-protocol-thread",
+    "idempotent-after-applying-edits",
+    "tabs-trim-final-newlines",
+    "range-stays-inside-selection",
+    "utf16-trailing-whitespace-and-invalid-parameters",
+    "class-match-and-multiline-continuation",
+    "edit-limit-fails-atomically-and-next-version-recovers",
+    "document-with-syntax-error-stays-untouched",
+    "closed-document-and-disk-protection"
+  ],
+  "nativeCompileCommands": 138,
+  "guiObjects": 140,
+  "guiInputAndRenderingPassed": true,
+  "relatedProtocolSuites": [
+    "folding",
+    "selection",
+    "native completion",
+    "frontend cancellation",
+    "Unicode edit cycles"
+  ],
+  "retainedFailure": "Initial link omitted the new formatter from the source archive member list. Corrected and fully rebuilt.",
+  "limits": [
+    "Structural indentation and safe whitespace only",
+    "Whole-file newline options apply only to document formatting",
+    "IDE formatting command pending",
+    "Standalone and matched GUI startup/input checked separately",
+    "No whole-service performance qualification"
+  ]
+}

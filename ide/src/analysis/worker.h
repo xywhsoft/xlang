@@ -3,6 +3,7 @@
 #include "analysis/session.h"
 #include "analysis/folding.h"
 #include "analysis/selection.h"
+#include "analysis/formatting.h"
 #include "analysis/check_session.h"
 #include "analysis/completion_session.h"
 #include "analysis/signature_session.h"
@@ -117,4 +118,8 @@ int xlsQuerySessionCache(const xls_query* query,xls_worker_cache_stats* stats);
 xls_query* xlsWorkerSelection(xls_worker* worker,const xls_analysis_document* documents,
     size_t count,const char* target,const size_t* offsets,size_t positions);
 const xls_selection* xlsQuerySelection(const xls_query* query);
+/* Uses the same retained syntax session and immutable document input set. */
+xls_query* xlsWorkerFormatting(xls_worker* worker, const xls_analysis_document* documents,
+    size_t count, const char* target, const xls_format_options* options);
+const xls_formatting* xlsQueryFormatting(const xls_query* query);
 #endif
