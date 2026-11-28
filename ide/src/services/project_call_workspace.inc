@@ -70,8 +70,12 @@ static xtaskoutcome executeCallWorkspace(xcancel* cancel,void* data,xtaskvalue* 
   *value=(xtaskvalue){0};
   out=prepared;
  }else if(!callWorkspaceScopes(in,out,cancel))goto done;
- if(!*out->error && out->locations && out->guards.Count &&
-    (in->requestId ? referenceFrame(in,out,cancel) : callInputsCurrent(in,out,cancel))){
+ int current=0;
+ if(!*out->error && out->guards.Count){
+  if(out->frame)current=referenceFrameCurrent(in,out,cancel);
+  else if(out->locations)current=in->requestId ? referenceFrame(in,out,cancel) : callInputsCurrent(in,out,cancel);
+ }
+ if(current){
   out->stats.workspaceGuardBytes=out->guardBytes+out->guards.Capacity*sizeof(xide_language_input_guard*);
   if(in->requestId)clearOutputFacts(out);
   *value=(xtaskvalue){out,freeOutput,NULL};

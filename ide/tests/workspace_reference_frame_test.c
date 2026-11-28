@@ -32,7 +32,13 @@ static char* tFrame(const xvalue* value,size_t* bytes,xide_model_error* error)
  else if(tMode==2)tWrite(tSource,"func main(...) as int\n return 2\nend\n");
  else if(tMode==3)tWrite(tLate,tBody);
  else if(tMode==4){wchar_t* path=xidePathNativeWide(tLibrary);CHECK(path&&SetFileAttributesW(path,FILE_ATTRIBUTE_NORMAL));free(path);tWrite(tLibrary,"export func amount(int value) as int\n return value+1\nend\n");}
- else if(tMode==19 && tCallFault==2){tWrite(tSource,"func main(...) as int\n return 45\nend\n");tCallFault=0;}
+ return frame;
+}
+static char* tFrameJson(xstrview json,size_t* bytes,xide_model_error* error)
+{
+ InterlockedIncrement(&tFrames);tFrameThread=xrtThreadCurrentId();CHECK(GetCurrentThreadId()!=tOwner);
+ char* frame=xideLspFrameJson(json,bytes,error);CHECK(frame);
+ if(tMode==19 && tCallFault==2){tWrite(tSource,"func main(...) as int\n return 45\nend\n");tCallFault=0;}
  return frame;
 }
 static int tCapture(xide_language_check* check,xide_reference_shard** shard,xide_reference_key** key)
@@ -45,10 +51,12 @@ static void tWorkspaceFence(size_t completed)
  }
 }
 #define xideLspFrame tFrame
+#define xideLspFrameJson tFrameJson
 #define xideLanguageCheckCaptureReferences tCapture
 #define XIDE_REFERENCE_WORKSPACE_FENCE tWorkspaceFence
 #include "../src/services/project_references.c"
 #undef xideLspFrame
+#undef xideLspFrameJson
 #undef xideLanguageCheckCaptureReferences
 #undef XIDE_REFERENCE_WORKSPACE_FENCE
 static char* tJoin(const char* base,const char* leaf){char* path=xidePathResolveLexical(base,leaf);CHECK(path);return path;}

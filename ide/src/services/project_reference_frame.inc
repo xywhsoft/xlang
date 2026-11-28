@@ -30,14 +30,19 @@ static int referenceCursorProofs(reference_output* out,const reference_output* s
  if(out!=seed)for(size_t i=0;i<seed->prepareDependencies.Count;++i)if(!prepareDependency(out,((xls_dependency_capture**)seed->prepareDependencies.Data)[i],cancel))return 0;
  return !stopped(cancel);
 }
+static int referenceFrameCurrent(reference_input* in,reference_output* out,xcancel* cancel)
+{
+ xide_model_error error={0};
+ for(size_t i=0;i<out->prepareDependencies.Count;++i){if(stopped(cancel))return 0;if(!xlsDependencyCaptureValidate(((xls_dependency_capture**)out->prepareDependencies.Data)[i])){out->code=-32801;return fail(out,"Reference compilation owner/routing changed after response framing.");}}
+ for(size_t i=0;i<out->guards.Count;++i){if(stopped(cancel))return 0;if(!xideLanguageInputGuardValidate(((xide_language_input_guard**)out->guards.Data)[i],stopped,cancel,&error)){out->code=-32801;return fail(out,"Reference source/resolution inputs changed after response framing.");}}
+ return referenceScopeCurrent(in,out,cancel);
+}
 static int referenceFrame(reference_input* in,reference_output* out,xcancel* cancel)
 {
  xvalue* reply=xrtValueObject();int okay=out->locations&&reply&&put(reply,"jsonrpc",xrtValueString(sv("2.0")))&&put(reply,"id",xrtValueRetain(in->requestId))&&put(reply,"result",xrtValueRetain(out->locations));xide_model_error error={0};
  if(okay&&!stopped(cancel))out->frame=xideLspFrame(reply,&out->frameBytes,&error);
  xrtValueRelease(reply);if(!out->frame){out->code=-32603;return fail(out,"Cannot encode bounded reference response.");}out->stats.encodedFrameBytes=out->frameBytes;
- for(size_t i=0;i<out->prepareDependencies.Count;++i){if(stopped(cancel))return 0;if(!xlsDependencyCaptureValidate(((xls_dependency_capture**)out->prepareDependencies.Data)[i])){out->code=-32801;return fail(out,"Reference compilation owner/routing changed after response framing.");}}
- for(size_t i=0;i<out->guards.Count;++i){if(stopped(cancel))return 0;if(!xideLanguageInputGuardValidate(((xide_language_input_guard**)out->guards.Data)[i],stopped,cancel,&error)){out->code=-32801;return fail(out,"Reference source/resolution inputs changed after response framing.");}}
- return referenceScopeCurrent(in,out,cancel);
+ return referenceFrameCurrent(in,out,cancel);
 }
 static xide_rename_scope* referenceScope(xide_analysis_catalog* catalog,xls_context* selected,const xls_analysis_document* docs,size_t count,const char* path,const char* trigger)
 {

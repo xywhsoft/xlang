@@ -127,6 +127,10 @@ def main():
         assert warm == rows and stats['captured'] == 0 and stats['reused'] >= 4 and stats['encodedFrameBytes'] > 0, stats
         cases.append('warm-expansion-reuses-guarded-graphs-and-worker-frame')
 
+        for rid in ('', '调用方😀-"\\\n', 'a' * 65535, 2**63 - 1):
+            assert request(client, INCOMING, {'item': anchor}, rid=rid) == rows
+        cases.append('framed-expansion-preserves-boundary-and-escaped-request-ids')
+
         outgoing, = request(client, OUTGOING, {'item': anchor})
         check_item(outgoing['to'], library, 'twice', lib_body, lib_body.index('twice(int'))
         assert outgoing['fromRanges'] == [

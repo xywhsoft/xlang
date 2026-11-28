@@ -181,36 +181,149 @@ static int callItemsAgree(const xide_call_item* a,const xide_call_item* b)
         a->name.Size==b->name.Size && !memcmp(a->name.Data,b->name.Data,a->name.Size);
 }
 
+static size_t callGroupEnd(const call_row* rows,size_t first,size_t count,xcancel* cancel)
+{
+ const call_endpoint* peer=rows[first].endpoint;
+ size_t end=first+1;
+ while(end<count && !callEndpointOrder(peer,rows[end].endpoint)){
+  if(stopped(cancel) || (peer!=rows[end].endpoint && !callItemsAgree(&peer->item,&rows[end].endpoint->item)))return 0;
+  ++end;
+ }
+ return end;
+}
+
+static int callWriteInt(xjsonwriter* writer,const char* name,int64_t value)
+{
+ return xrtJsonWriterName(writer,sv(name)) && xrtJsonWriterInt(writer,value);
+}
+
+static int callWriteString(xjsonwriter* writer,const char* name,xstrview value)
+{
+ return xrtJsonWriterName(writer,sv(name)) && xrtJsonWriterString(writer,value);
+}
+
+static int callWritePosition(xjsonwriter* writer,const char* name,xide_lsp_position position)
+{
+ return xrtJsonWriterName(writer,sv(name)) && xrtJsonWriterObject(writer) &&
+        callWriteInt(writer,"line",position.line) && callWriteInt(writer,"character",position.character) &&
+        xrtJsonWriterEnd(writer);
+}
+
+static int callWriteRange(xjsonwriter* writer,xide_call_range range)
+{
+ return xrtJsonWriterObject(writer) && callWritePosition(writer,"start",range.start) &&
+        callWritePosition(writer,"end",range.end) && xrtJsonWriterEnd(writer);
+}
+
+static int callWriteItem(xjsonwriter* writer,const xide_call_item* item,xstrview uri,xstrview origin)
+{
+ const xide_call_identity* identity=&item->identity;
+ char hex[65];
+ size_t size=0;
+ return xrtHexEncode(identity->sha256,sizeof(identity->sha256),hex,sizeof(hex),&size,0) && size==64 &&
+        xrtJsonWriterObject(writer) &&
+        callWriteString(writer,"name",item->name) && callWriteInt(writer,"kind",item->kind) &&
+        callWriteString(writer,"uri",uri) &&
+        xrtJsonWriterName(writer,sv("range")) && callWriteRange(writer,item->range) &&
+        xrtJsonWriterName(writer,sv("selectionRange")) && callWriteRange(writer,item->selection) &&
+        xrtJsonWriterName(writer,sv("data")) && xrtJsonWriterObject(writer) &&
+        callWriteInt(writer,"schema",1) && callWriteString(writer,"origin",origin) &&
+        callWriteString(writer,"sha256",(xstrview){hex,size}) &&
+        callWriteInt(writer,"start",identity->start) && callWriteInt(writer,"end",identity->end) &&
+        callWriteInt(writer,"prefix",identity->utf16Prefix) &&
+        xrtJsonWriterEnd(writer) && xrtJsonWriterEnd(writer);
+}
+
+/* Large protocol replies are built once as bounded JSON bytes on this worker.
+ * The request still needs every workspace input proof after framing. */
+static int callFrame(reference_input* in,const call_row* rows,size_t count,xcancel* cancel,reference_output* out)
+{
+ xjsonwriteconfig config;
+ xrtJsonWriteConfigInit(&config);
+ config.MaxOutputBytes=XIDE_LSP_BODY_BYTES;
+ xjsonwriter* writer=xrtJsonWriterCreate(&config);
+ char* origin=xideLspPathToUri(in->path,NULL);
+ const char* direction=in->callMode==CALL_INCOMING ? "from" : "to";
+ int okay=writer && origin && xrtJsonWriterObject(writer) &&
+          callWriteString(writer,"jsonrpc",sv("2.0")) &&
+          xrtJsonWriterName(writer,sv("id")) && xrtJsonWriterValue(writer,in->requestId) &&
+          xrtJsonWriterName(writer,sv("result")) && xrtJsonWriterArray(writer);
+ size_t groups=0;
+ char* uri=NULL;
+ const char* lastPath=NULL;
+ for(size_t first=0;okay && first<count;){
+  if(stopped(cancel)){okay=0;break;}
+  size_t end=callGroupEnd(rows,first,count,cancel);
+  if(!end){
+   fail(out,"Cannot merge compatible, complete call hierarchy results.");
+   okay=0;
+   break;
+  }
+  const xide_call_item* item=&rows[first].endpoint->item;
+  if(!lastPath || strcmp(lastPath,item->path)){
+   free(uri);
+   uri=xideLspPathToUri(item->path,NULL);
+   lastPath=item->path;
+  }
+  okay=uri && xrtJsonWriterObject(writer) && xrtJsonWriterName(writer,sv(direction)) &&
+       callWriteItem(writer,item,sv(uri),sv(origin)) &&
+       xrtJsonWriterName(writer,sv("fromRanges")) && xrtJsonWriterArray(writer);
+  for(size_t i=first;okay && i<end;++i){
+   if(stopped(cancel)){okay=0;break;}
+   if(i==first || callRangeOrder(rows[i-1].site,rows[i].site))okay=callWriteRange(writer,rows[i].site);
+  }
+  okay=okay && xrtJsonWriterEnd(writer) && xrtJsonWriterEnd(writer);
+  ++groups;
+  first=end;
+ }
+ free(uri);
+ free(origin);
+ size_t size=0;
+ char* json=NULL;
+ if(okay && !stopped(cancel) && xrtJsonWriterEnd(writer) && xrtJsonWriterEnd(writer) && xrtJsonWriterFinish(writer))
+  json=xrtJsonWriterTake(writer,&size);
+ if(json)out->frame=xideLspFrameJson((xstrview){json,size},&out->frameBytes,NULL);
+ xrtFree(json);
+ if(writer)xrtJsonWriterFree(writer);
+ if(!out->frame){
+  if(stopped(cancel) || *out->error)return 0;
+  out->code=-32603;
+  return fail(out,"Cannot encode bounded call hierarchy response.");
+ }
+ out->stats.encodedFrameBytes=out->frameBytes;
+ out->stats.locations=groups;
+ return 1;
+}
+
 static int callResults(reference_input* in,call_collection* calls,xcancel* cancel,reference_output* out)
 {
  if(!calls->found){out->code=-32801;return fail(out,"Call hierarchy item is no longer present in the workspace.");}
- out->locations=xrtValueArray();
- if(!out->locations || !xrtArraySort(&calls->rows,callRowOrder))return fail(out,"Cannot sort bounded call hierarchy results.");
- xvalue* origin=in->requestId ? callUri(in->path) : NULL;
- if(in->requestId && !origin)return fail(out,"Cannot encode call hierarchy origin URI.");
- int incoming=in->callMode==CALL_INCOMING;
+ if(!xrtArraySort(&calls->rows,callRowOrder))return fail(out,"Cannot sort bounded call hierarchy results.");
  const call_row* rows=(const call_row*)calls->rows.Data;
+ if(in->requestId)return callFrame(in,rows,calls->rows.Count,cancel,out);
+ out->locations=xrtValueArray();
+ if(!out->locations)return fail(out,"Cannot allocate bounded call hierarchy results.");
+ int incoming=in->callMode==CALL_INCOMING;
  for(size_t i=0;i<calls->rows.Count;){
-  if(stopped(cancel)){xrtValueRelease(origin);return 0;}
+  if(stopped(cancel))return 0;
+  size_t end=callGroupEnd(rows,i,calls->rows.Count,cancel);
+  if(!end)return fail(out,"Cannot merge compatible, complete call hierarchy results.");
   const call_endpoint* peer=rows[i].endpoint;
   xvalue *entry=xrtValueObject(),*ranges=xrtValueArray();
-  int okay=entry && ranges && put(entry,incoming?"from":"to",callWireItem(&peer->item,origin));
-  size_t end=i;
-  for(;okay && end<calls->rows.Count && !callEndpointOrder(peer,rows[end].endpoint);++end){
-   if(stopped(cancel) || !callItemsAgree(&peer->item,&rows[end].endpoint->item)){okay=0;break;}
-   if(end!=i && !callRangeOrder(rows[end-1].site,rows[end].site))continue;
-   xvalue* range=callWireRange(rows[end].site);
+  int okay=entry && ranges && put(entry,incoming?"from":"to",callWireItem(&peer->item,NULL));
+  for(size_t j=i;okay && j<end;++j){
+   if(stopped(cancel)){okay=0;break;}
+   if(j!=i && !callRangeOrder(rows[j-1].site,rows[j].site))continue;
+   xvalue* range=callWireRange(rows[j].site);
    okay=range && xrtValueArrayAppendNew(ranges,range);
   }
   if(okay){okay=put(entry,"fromRanges",ranges);ranges=NULL;}
   if(okay){okay=xrtValueArrayAppendNew(out->locations,entry);entry=NULL;}
   xrtValueRelease(entry);xrtValueRelease(ranges);
-  if(!okay){xrtValueRelease(origin);return fail(out,"Cannot merge compatible, complete call hierarchy results.");}
+  if(!okay)return fail(out,"Cannot merge compatible, complete call hierarchy results.");
   i=end;
  }
- xrtValueRelease(origin);
  out->stats.locations=xrtValueCount(out->locations);
- if(in->requestId)return 1;
  xjsonwriteconfig config;
  xrtJsonWriteConfigInit(&config);config.MaxOutputBytes=RESULT_WIRE_BYTES;
  size_t bytes=0;

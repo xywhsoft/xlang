@@ -78,9 +78,24 @@ int xideLspStreamFeedOwned(xide_lsp_stream* s,const void* data,size_t length,xid
 int xideLspStreamEnd(xide_lsp_stream* s,xide_model_error* e) { return s && !s->failed && !s->length ? 1 : fail(e,"LSP stream ended in a partial or invalid frame."); }
 char* xideLspFrame(const xvalue* value,size_t* length,xide_model_error* e)
 {
- size_t n=0; char* json=value && xrtValueType(value)==XVALUE_OBJECT ? xrtJsonStringify(value,false,&n) : NULL; if(!json || !n || n>BODY_LIMIT) { xrtFree(json); fail(e,"Cannot encode a bounded LSP object."); return NULL; }
- char h[100]; int k=snprintf(h,sizeof(h),"Content-Length: %zu\r\n\r\n",n); char* frame=malloc((size_t)k+n); if(!frame) { xrtFree(json); fail(e,"Cannot allocate LSP frame."); return NULL; }
- memcpy(frame,h,(size_t)k); memcpy(frame+k,json,n); xrtFree(json); if(length) *length=(size_t)k+n; return frame;
+ size_t n=0;
+ char* json=value && xrtValueType(value)==XVALUE_OBJECT ? xrtJsonStringify(value,false,&n) : NULL;
+ char* frame=xideLspFrameJson((xstrview){json,n},length,e);
+ xrtFree(json);
+ return frame;
+}
+char* xideLspFrameJson(xstrview json,size_t* length,xide_model_error* e)
+{
+ if(!json.Data || !json.Size || json.Size>BODY_LIMIT) { fail(e,"Cannot encode a bounded LSP object."); return NULL; }
+ char header[100];
+ int n=snprintf(header,sizeof(header),"Content-Length: %zu\r\n\r\n",json.Size);
+ if(n<=0 || (size_t)n>=sizeof(header)) { fail(e,"Cannot encode LSP frame header."); return NULL; }
+ char* frame=malloc((size_t)n+json.Size);
+ if(!frame) { fail(e,"Cannot allocate LSP frame."); return NULL; }
+ memcpy(frame,header,(size_t)n);
+ memcpy(frame+n,json.Data,json.Size);
+ if(length) *length=(size_t)n+json.Size;
+ return frame;
 }
 static int absolutePath(const char* p,size_t n)
 {
