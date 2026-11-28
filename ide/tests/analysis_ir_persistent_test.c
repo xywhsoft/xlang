@@ -433,8 +433,15 @@ static int realWhitespace(void)
     xls_ir_result* after=persistentBuild(xlsSemanticCheckAst(b),before,32u*1024u*1024u);CHECK(after);CHECK(xlsFrontendIrResultPersistentWork(after).reused==1);CHECK(persistentEqual(after,xlsSemanticCheckAst(b)));
     xlsFrontendIrResultDestroy(before);
     xls_ir_result* changed=persistentBuild(xlsSemanticCheckAst(c),after,32u*1024u*1024u);CHECK(changed);
-    CHECK(xlsFrontendIrResultPersistentWork(changed).built==1 && !xlsFrontendIrResultPersistentWork(changed).reused);CHECK(xlsFrontendIrResultWork(changed).reused>0);CHECK(persistentEqual(changed,xlsSemanticCheckAst(c)));
-    xlsFrontendIrResultDestroy(after);CHECK(persistentEqual(changed,xlsSemanticCheckAst(c)));xlsFrontendIrResultDestroy(changed);
+    xls_ir_persistent_work changedWork=xlsFrontendIrResultPersistentWork(changed);
+    CHECK(changedWork.built==1 && changedWork.captured==1 && !changedWork.reused && changedWork.keyBytes);
+    CHECK(xlsFrontendIrResultWork(changed).reused>0);CHECK(persistentEqual(changed,xlsSemanticCheckAst(c)));
+    xlsFrontendIrResultDestroy(after);CHECK(persistentEqual(changed,xlsSemanticCheckAst(c)));
+    /* The late mismatch must leave a complete key for the next edit after
+     * retiring the result that supplied its identical declaration prefix. */
+    xls_ir_result* again=persistentBuild(xlsSemanticCheckAst(c),changed,32u*1024u*1024u);CHECK(again);
+    CHECK(xlsFrontendIrResultPersistentWork(again).reused==1);
+    xlsFrontendIrResultDestroy(changed);CHECK(persistentEqual(again,xlsSemanticCheckAst(c)));xlsFrontendIrResultDestroy(again);
     xlsSemanticCheckDestroy(a);xlsSemanticCheckDestroy(b);xlsSemanticCheckDestroy(c);xrtFree(path);return 1;
 }
 int main(void)
