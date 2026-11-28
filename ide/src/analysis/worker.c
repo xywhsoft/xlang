@@ -8,7 +8,7 @@
 #include <string.h>
 #include <stdio.h>
 
-enum query_kind { QUERY_SYNTAX,QUERY_FOLDING,QUERY_SELECTION,QUERY_FORMATTING,QUERY_CHECK,QUERY_COMPLETION,QUERY_SIGNATURE,QUERY_DEPENDENCY,QUERY_COUNT,QUERY_CACHED_CHECK };
+enum query_kind { QUERY_SYNTAX,QUERY_FOLDING,QUERY_SELECTION,QUERY_FORMATTING,QUERY_QUICK_FIX,QUERY_CHECK,QUERY_COMPLETION,QUERY_SIGNATURE,QUERY_DEPENDENCY,QUERY_COUNT,QUERY_CACHED_CHECK };
 typedef struct semantic_session {
     enum query_kind kind;
     union {xls_check_session* check;xls_completion_session* completion;xls_signature_session* signature;xls_dependency_session* dependency;} value;
@@ -24,7 +24,7 @@ struct xls_worker {
 struct xls_query { xfuture* future; xfuturewatch watch; int watchInitialized,watchLinked; void (*wake)(void*); void* user; };
 typedef struct query_document { char *key,*path; xls_text* text; uint64_t identity,revision; } query_document;
 typedef struct query_input { xls_worker* worker; xls_context* context; xmap documents; char *target,*queryKey; enum query_kind kind; int cachedCheck; size_t rangeLimit,offset;size_t* selections;size_t selectionCount; xls_format_options format; } query_input;
-typedef struct query_result { xls_analysis_snapshot snapshot; xls_session_stats stats; uint64_t threadId; xls_folding* folding;xls_selection* selection; xls_semantic_check* check; xls_check_stats checkStats; xls_semantic_completion* completion; xls_completion_stats completionStats; xls_signature_help* signature; xls_signature_stats signatureStats; xls_dependency_capture* dependency; xls_dependency_session_stats dependencyStats; xls_worker_cache_stats cacheStats; char error[256]; xls_formatting* formatting; } query_result;
+typedef struct query_result { xls_analysis_snapshot snapshot; xls_session_stats stats; uint64_t threadId; xls_folding* folding;xls_selection* selection; xls_semantic_check* check; xls_check_stats checkStats; xls_semantic_completion* completion; xls_completion_stats completionStats; xls_signature_help* signature; xls_signature_stats signatureStats; xls_dependency_capture* dependency; xls_dependency_session_stats dependencyStats; xls_worker_cache_stats cacheStats; char error[256]; xls_formatting* formatting; xls_quick_fix quickFix; } query_result;
 static xbytesview keyView(const char* key) { return (xbytesview){(const unsigned char*)key,strlen(key)}; }
 static int validLabel(const char* label)
 { size_t size=label ? strlen(label) : 0; return size && size<=262144 && xrtUtf8Valid((xstrview){label,size},NULL); }
@@ -55,6 +55,7 @@ static bool captureCheck(xbytesview key,void* value,void* user)
     return true;
 }
 #include "analysis/worker_cache.inc"
+#include "analysis/quick_fix.inc"
 static xtaskoutcome execute(xcancel* cancel,void* value,xtaskvalue* output)
 {
     query_input* input=value; xls_session* session=input->worker->session;
@@ -85,6 +86,11 @@ static xtaskoutcome execute(xcancel* cancel,void* value,xtaskvalue* output)
             freeResult(result, NULL);
             return xrtCancelRequested(cancel) ? XTASK_CANCELLED : XTASK_FAILED;
         }
+    }
+    if (input->kind == QUERY_QUICK_FIX &&
+        !quickFix(result->snapshot.syntax,input->selections[0],input->selections[1],cancel,&result->quickFix)) {
+        freeResult(result,NULL);
+        return xrtCancelRequested(cancel) ? XTASK_CANCELLED : XTASK_FAILED;
     }
     xlsSessionStats(session,&result->stats); result->threadId=xrtThreadCurrentId();
     if(xrtCancelRequested(cancel)) { freeResult(result,NULL); return XTASK_CANCELLED; }
@@ -355,4 +361,19 @@ const xls_formatting* xlsQueryFormatting(const xls_query* query)
     if (!query || xrtFutureState(query->future) != XFUTURE_RESOLVED) return NULL;
     const query_result* result = xrtFutureValue(query->future);
     return result ? result->formatting : NULL;
+}
+
+xls_query* xlsWorkerQuickFix(xls_worker* worker,const xls_analysis_document* documents,
+    size_t count,const char* target,size_t start,size_t end)
+{
+    if (start>end) return NULL;
+    const size_t limits[]={start,end};
+    return submit(worker,NULL,documents,count,target,QUERY_QUICK_FIX,0,NULL,0,limits,2,NULL);
+}
+
+const xls_quick_fix* xlsQueryQuickFix(const xls_query* query)
+{
+    if (!query || xrtFutureState(query->future)!=XFUTURE_RESOLVED) return NULL;
+    const query_result* result=xrtFutureValue(query->future);
+    return result ? &result->quickFix : NULL;
 }

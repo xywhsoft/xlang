@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "status": "development-slice-qualified",
+  "scope": "Native syntax quick fixes and versioned textDocument/codeAction responses",
+  "rules": [
+    "use and in place of &&",
+    "use or in place of ||",
+    "insert missing end",
+    "close block comment"
+  ],
+  "sourceFiles": {
+    "ide/docs/lsp-automatic-diagnostics.md": "24834be01e4a28ca9e726d1b01c12e9ec3b2ac968fc4c6e905dfd7ca33a8c459",
+    "ide/src/analysis/quick_fix.inc": "7b8a75cf446c8d134624b4a991bed3234875a6f85282b83c5c64ef9de08125ee",
+    "ide/src/analysis/worker.c": "26c6f6e3c8334009862e15e382c7dab1d2bda0f36bab19ba9a90f9a33c73b318",
+    "ide/src/analysis/worker.h": "e89fce96c0bcf6605966a59272c943ac9253e3ff36916cb359a5f439e496a7d2",
+    "ide/src/server/code_actions.inc": "68980097e9f483f89790173ee85a40f5fc7cb4925889dc529859c0361cb2a8ea",
+    "ide/src/server/xlang_ls.c": "c78f916e61cf8955eb87c677d6a27ae027dcd638edff3c74ec6fe9e04015e7df",
+    "ide/tools/check_lsp_code_actions.py": "47a1ba850669f39a6ad3856c47c16ce0fe2de33b130c19e7f6740ee014d36d63"
+  },
+  "materials": {
+    "sources": {
+      "archive": {
+        "path": "dev/release-materials/sources/lsp-quick-fix-20261129/sources.tar.gz",
+        "sha256": "479eefbef5aae0a1d710f2d559aae7ca7c41872f1a120a6a2a56eaa3f69f6a5d",
+        "bytes": 56108
+      },
+      "manifest": {
+        "path": "dev/release-materials/sources/lsp-quick-fix-20261129/sources.tar.gz.manifest.json",
+        "sha256": "cc02b57b2c425ef36c1a969f878f0929a9399a548d10afdbc2b0f4971ef06652",
+        "bytes": 3421
+      },
+      "entries": 13,
+      "uniquePayloads": 13
+    },
+    "validation": {
+      "archive": {
+        "path": "dev/release-materials/provenance/lsp-quick-fix-20261129/validation.tar.gz",
+        "sha256": "d9da2ea607389f50bc3baee86603a31387e32ea3ce9d0c306a9a6d823eac7b6a",
+        "bytes": 668400
+      },
+      "manifest": {
+        "path": "dev/release-materials/provenance/lsp-quick-fix-20261129/validation.tar.gz.manifest.json",
+        "sha256": "1dc99e3c6661eabbaee8998b4e286f701e7b448dfa8a1e967b4bb1732233f72d",
+        "bytes": 18462
+      },
+      "entries": 55,
+      "uniquePayloads": 52
+    }
+  },
+  "developmentLanguageServerSha256": "725e81eb5a93ee8315c23938d8b4ecae891457baadb2753b255014831e258276",
+  "guiCandidateSha256": "9f90111f316eb4534737807f071b1db26fcf7db20cc9177a13f8b51cb3edbbd6",
+  "protocolSuites": [
+    "check_lsp_code_actions",
+    "check_lsp_formatting",
+    "check_lsp_workspace_diagnostics",
+    "check_lsp_diagnostic_pull",
+    "check_lsp_native_selection",
+    "check_lsp_native_completion"
+  ],
+  "quickFixCases": 11,
+  "guiObjects": 140,
+  "guiDiagnosticChecks": 473,
+  "guiFormattingChecks": 27,
+  "cAndXlangRealInputPassed": true,
+  "syntheticConcurrentCompletion": {
+    "status": "passed",
+    "lines": 21603,
+    "bytes": 300228,
+    "runs": [
+      {
+        "completionMs": 7.776699960231781,
+        "codeActionMs": 149.52089998405427
+      },
+      {
+        "completionMs": 0.9614999871701002,
+        "codeActionMs": 95.89850006159395
+      },
+      {
+        "completionMs": 1.0908000404015183,
+        "codeActionMs": 100.04339995793998
+      }
+    ],
+    "serverSha256": "725e81eb5a93ee8315c23938d8b4ecae891457baadb2753b255014831e258276"
+  },
+  "runtimeReplaced": false,
+  "quickFixIdeEntryValidated": false,
+  "wholeServicePerformanceQualified": false
+}

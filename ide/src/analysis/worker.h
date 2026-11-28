@@ -122,4 +122,15 @@ const xls_selection* xlsQuerySelection(const xls_query* query);
 xls_query* xlsWorkerFormatting(xls_worker* worker, const xls_analysis_document* documents,
     size_t count, const char* target, const xls_format_options* options);
 const xls_formatting* xlsQueryFormatting(const xls_query* query);
+typedef struct xls_quick_fix {
+    const char* title;
+    xls_position start, end;
+    char replacement[12];
+} xls_quick_fix;
+/* An optional syntax repair proven by the native parser on the edited bytes.
+ * The request range is in byte offsets. A READY result with no title means
+ * the parser could not prove an applicable edit. The query owns the result. */
+xls_query* xlsWorkerQuickFix(xls_worker* worker,const xls_analysis_document* documents,
+    size_t count,const char* target,size_t start,size_t end);
+const xls_quick_fix* xlsQueryQuickFix(const xls_query* query);
 #endif

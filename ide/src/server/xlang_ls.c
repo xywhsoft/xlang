@@ -31,7 +31,7 @@
 #define INVALIDATION_LIMIT 128u
 typedef struct message { struct message* next; xvalue* value; size_t size; int input; } message;
 typedef struct document { char *uri,*path; const char* text; xls_text* content; int version; unsigned long long generation,identity; unsigned char uriHash[32];xls_context* context;int binding; } document;
-enum syntax_request { SYNTAX_FOLD, SYNTAX_SELECTION, SYNTAX_FORMAT, SYNTAX_RANGE_FORMAT };
+enum syntax_request { SYNTAX_FOLD, SYNTAX_SELECTION, SYNTAX_FORMAT, SYNTAX_RANGE_FORMAT, SYNTAX_QUICK_FIX };
 typedef struct native_request { xvalue* id; xls_query* query; int document,version; unsigned long long identity,generation; enum syntax_request kind; } native_request;
 typedef struct semantic_request {
  xvalue *id,*bindingId; int document,version,line,character,kind,started,bound,waitingNavigation,navigationFailed;
@@ -69,7 +69,7 @@ typedef struct server {
  int signatureContextDocument;
  unsigned signatureFlags;bool hierarchicalSymbols;
  xls_worker *analysis,*semanticAnalysis,*cursorAnalysis,*signatureAnalysis; native_request native[DOC_LIMIT]; size_t foldingLimit;
- xls_session_stats analysisStats; uint64_t analysisThread;
+ xls_session_stats analysisStats; uint64_t analysisThread;int quickFixSupported;
  semantic_request semantic[DOC_LIMIT]; unsigned long long semanticOrder; int checkForSemantic;
  xide_diagnostic_store* diagnostics; xide_diagnostic_query* diagnosticQuery; xide_diagnostic_publication* diagnosticPublication;
  int automaticDiagnostics,diagnosticVersions,diagnosticInputProof,diagnosticDependencyProof,diagnosticOverlayProof,diagnosticDelay,checkForDiagnostics,diagnosticKind,diagnosticRoot;
@@ -234,6 +234,9 @@ static int syntaxPosition(const xvalue* value, const xls_text* text, size_t* off
  return integer(get(value,"line"), &line) && integer(get(value,"character"), &character) &&
         line >= 0 && character >= 0 && xlsTextOffset(text, (xls_position){(size_t)line,(size_t)character}, offset);
 }
+static xvalue* positionValue(xls_position position);
+#include "server/code_actions.inc"
+
 static int readFormatOptions(const xvalue* params, enum syntax_request kind, const xls_text* text,
                              xls_format_options* result)
 {
@@ -266,8 +269,18 @@ static void requestSyntax(server* s,const xvalue* id,const xvalue* params,enum s
  if(version!=s->docs[index].version) { response(s,id,NULL,kind>=SYNTAX_FORMAT ? -32801 : -32602,"The supplied document version is no longer current."); return; }
  size_t offsets[XLS_SELECTION_POSITIONS],positions=0;
  xls_format_options format={0};
- if(kind>=SYNTAX_FORMAT && !readFormatOptions(params,kind,s->docs[index].content,&format)) {
+ if((kind==SYNTAX_FORMAT || kind==SYNTAX_RANGE_FORMAT) &&
+    !readFormatOptions(params,kind,s->docs[index].content,&format)) {
   response(s,id,NULL,-32602,"Invalid formatting options or UTF-16 range.");return;
+ }
+ if(kind==SYNTAX_QUICK_FIX){
+  int wanted=quickFixRequested(get(params,"context"));
+  const xvalue* range=get(params,"range");
+  if(wanted<0 || !syntaxPosition(get(range,"start"),s->docs[index].content,offsets) ||
+     !syntaxPosition(get(range,"end"),s->docs[index].content,offsets+1) || offsets[0]>offsets[1]){
+   response(s,id,NULL,-32602,"Invalid code action context or UTF-16 range.");return;
+  }
+  if(!wanted){xvalue* empty=xrtValueArray();response(s,id,empty,empty?0:-32603,"Unable to encode an empty code action list.");return;}
  }
  if(kind==SYNTAX_SELECTION){
   const xvalue* values=get(params,"positions");positions=xrtValueCount(values);
@@ -287,7 +300,8 @@ static void requestSyntax(server* s,const xvalue* id,const xvalue* params,enum s
  for(size_t i=0;i<DOC_LIMIT;++i) if(s->docs[i].uri) { document* d=&s->docs[i]; inputs[count++]=(xls_analysis_document){d->uri,d->path,d->content,d->identity,(uint64_t)((int64_t)d->version-INT_MIN)}; }
  document* d=&s->docs[index];
  xls_query* query;
- if (kind >= SYNTAX_FORMAT) query = xlsWorkerFormatting(s->analysis,inputs,count,d->uri,&format);
+ if (kind == SYNTAX_QUICK_FIX) query = xlsWorkerQuickFix(s->analysis,inputs,count,d->uri,offsets[0],offsets[1]);
+ else if (kind >= SYNTAX_FORMAT) query = xlsWorkerFormatting(s->analysis,inputs,count,d->uri,&format);
  else if (kind == SYNTAX_SELECTION) query = xlsWorkerSelection(s->analysis,inputs,count,d->uri,offsets,positions);
  else query = xlsWorkerFolding(s->analysis,inputs,count,d->uri,s->foldingLimit);
  if(!query || !xlsQuerySetWake(query,nativeWake,s)) { xlsQueryCancel(query); xlsQueryDestroy(query); xrtValueRelease(captured); response(s,id,NULL,-32001,"Unable to submit native analysis; its queue may be full."); return; }
@@ -356,6 +370,10 @@ static void pollNative(server* s)
   if(state==XLS_QUERY_READY) { s->analysisStats=stats; s->analysisThread=thread; }
   if(!document->uri || document->identity!=request->identity || document->version!=request->version || document->generation!=request->generation) response(s,request->id,NULL,-32801,"Native analysis input is no longer current.");
   else if(state!=XLS_QUERY_READY) response(s,request->id,NULL,state==XLS_QUERY_CANCELLED ? -32800 : -32603,"Native analysis did not complete.");
+  else if(request->kind==SYNTAX_QUICK_FIX){
+   xvalue* result=codeActionResult(xlsQueryQuickFix(request->query),document);
+   response(s,request->id,result,result?0:-32603,result?NULL:"Unable to encode a code action.");
+  }
   else if(request->kind>=SYNTAX_FORMAT){
    xvalue* result=formattingResult(xlsQueryFormatting(request->query));
    response(s,request->id,result,result ? 0 : -32603,result ? NULL : "Unable to encode formatting edits.");
@@ -1051,6 +1069,11 @@ static void dispatch(server* s,const xvalue* message)
   put(cap,"positionEncoding",xrtValueString(sv("utf-16"))); put(sync,"openClose",xrtValueBool(true)); put(sync,"change",xrtValueInt(2)); put(save,"includeText",xrtValueBool(true)); put(sync,"save",save); put(cap,"textDocumentSync",sync);
   put(cap,"foldingRangeProvider",xrtValueBool(true));put(cap,"selectionRangeProvider",xrtValueBool(true)); put(scope,"residentSyntax",xrtValueBool(true)); put(scope,"analysisRuntime",xrtValueString(sv("compiler-xrt")));
   put(cap,"documentFormattingProvider",xrtValueBool(true));put(cap,"documentRangeFormattingProvider",xrtValueBool(true));
+  s->quickFixSupported=acceptsCodeActionEdits(get(params,"capabilities"));
+  if(s->quickFixSupported && !codeActionCapability(cap)){
+   xrtValueRelease(result);xrtValueRelease(cap);xrtValueRelease(info);xrtValueRelease(scope);
+   response(s,id,NULL,-32603,"Unable to construct the code action provider capability.");return;
+  }
   if(s->pullDiagnostics && !diagnosticPullCapability(cap,nativeWorkspace)){
    xrtValueRelease(result);xrtValueRelease(cap);xrtValueRelease(info);xrtValueRelease(scope);
    response(s,id,NULL,-32603,"Unable to construct the diagnostic provider capability.");return;
@@ -1149,6 +1172,13 @@ static void dispatch(server* s,const xvalue* message)
  if(!strcmp(method,"textDocument/selectionRange")) { if(id)requestSyntax(s,id,params,SYNTAX_SELECTION);return; }
  if(!strcmp(method,"textDocument/formatting")) { if(id)requestSyntax(s,id,params,SYNTAX_FORMAT);return; }
  if(!strcmp(method,"textDocument/rangeFormatting")) { if(id)requestSyntax(s,id,params,SYNTAX_RANGE_FORMAT);return; }
+ if(!strcmp(method,"textDocument/codeAction")) {
+  if(id){
+   if(s->quickFixSupported)requestSyntax(s,id,params,SYNTAX_QUICK_FIX);
+   else response(s,id,NULL,-32601,"Versioned code action edits were not negotiated.");
+  }
+  return;
+ }
  if(!strcmp(method,"xlang/analysisStats")) { if(id) analysisStats(s,id); return; }
  if(!strcmp(method,"xlang/diagnosticStats")) { if(id) diagnosticStats(s,id); return; }
  if(!strcmp(method,"textDocument/diagnostic")) {if(id)requestDiagnosticPull(s,id,params);return;}

@@ -83,6 +83,12 @@
 
 当前响应使用单个完整帧，沿用 8 MiB 的协议帧上限和已有的工作区范围预算。队列复用工作区索引后台服务，前台补全使用自己的分析线程。超限和无效输入返回错误，结果提交前再次核验源码及项目范围。
 
+## 语法快速修复
+
+支持代码操作字面量和版本化文档编辑的客户端可以请求 `textDocument/codeAction`。当前 `quickfix` 覆盖两个逻辑运算符 `&&` 和 `||`、文件末尾缺少的 `end`，以及未闭合的块注释。请求范围须命中原生语法诊断关联的位置。修复处理当前打开的 xlang 文件，包括未保存正文。 [LSP 3.17 代码操作](https://github.com/microsoft/language-server-protocol/blob/gh-pages/_specifications/lsp/3.17/language/codeAction.md)
+
+语法线程从已保留的语法结果出发，用原生词法器定位候选，再以原生解析器在内存中验证单次编辑。候选复核的源码上限为 512 KiB。结果是包含 URI 和版本的单文档 `WorkspaceEdit`。请求取消、正文变更和关闭重开沿用原有语法请求约束。客户端选择何时应用建议。
+
 ## 验证
 
 `tools/check_lsp_automatic_diagnostics.py --server <本次服务> --output <新目录>` 运行真实 stdio 专项，记录程序／源码指纹、完整会话和 stderr。覆盖默认打开、独立贡献、共享依赖／移除导入、版本／URI／槽位、保存、磁盘变化及同字节身份替换、负候选、冲突恢复、21 次编辑合并为一次真实检查、普通请求洪流、有界重置、导航取消、大文件变化／关闭／重开及 shutdown、前台不完整代码补全、资源失败抑制与恢复、版本能力和手动兼容。执行编译器不存在的场景继续执行真实原生分析。
@@ -92,3 +98,5 @@
 使用 `tools/check_lsp_diagnostic_pull.py` 通过 stdio 验证按需查询、结果复用、诊断刷新和推送兼容性。
 
 使用 `tools/check_lsp_workspace_diagnostics.py` 验证关闭文件、未保存覆盖、相同版本结果复用、范围撤回、观察刷新及前后台并发。
+
+使用 `tools/check_lsp_code_actions.py` 验证实际协议、UTF-16 位置、BOM、换行格式、语法复核及版本失效。

@@ -1,0 +1,171 @@
+"""Validate native, versioned quick fixes through real stdio."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+
+from check_language_definitions import position
+from check_lsp_automatic_diagnostics import AutomaticClient
+from check_lsp_formatting import utf16_offset
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--server', type=Path, required=True)
+    parser.add_argument('--output', type=Path, required=True)
+    args = parser.parse_args()
+    server = args.server.resolve(strict=True)
+    output = args.output.resolve()
+    output.mkdir(parents=True)
+    path = output / '语法修复😀.xl'
+    initial_disk = b'// leave the disk input alone\n'
+    path.write_bytes(initial_disk)
+    report = dict(status='failed', serverSha256=hashlib.sha256(server.read_bytes()).hexdigest(), cases=[])
+    c = None
+    version = 0
+    source = ''
+
+    def connect(*, versioned=True):
+        client = AutomaticClient(server, output / 'absent-xl.exe', output)
+        client.send('initialize', {
+            'capabilities': {
+                'textDocument': {'codeAction': {'codeActionLiteralSupport': {
+                    'codeActionKind': {'valueSet': ['quickfix']},
+                }}},
+                'workspace': {'workspaceEdit': {'documentChanges': versioned}},
+            },
+            'initializationOptions': {'automaticDiagnostics': False, 'checkOnSave': False},
+        }, 1)
+        answer, _ = client.reply(1)
+        assert answer['result']['capabilities'].get('codeActionProvider') == ({
+            'codeActionKinds': ['quickfix'], 'resolveProvider': False,
+        } if versioned else None), answer
+        client.send('initialized', {})
+        return client
+
+    def set_source(text):
+        nonlocal source, version
+        version += 1
+        if version == 1:
+            c.open(path, text, version)
+        else:
+            c.change(path, text, version)
+        source = text
+
+    def params(at, **extra):
+        caret = position(source, at)
+        return dict(textDocument={'uri': path.as_uri()},
+                    range={'start': caret, 'end': caret},
+                    context={'diagnostics': [], 'only': ['quickfix'], 'triggerKind': 1},
+                    **extra)
+
+    def query(data):
+        c.request += 1
+        c.send('textDocument/codeAction', data, c.request)
+        return c.reply(c.request)[0]
+
+    def repaired(at, start, end, new_text, title):
+        result = query(params(at))['result']
+        assert result == [{
+            'title': title,
+            'kind': 'quickfix',
+            'edit': {'documentChanges': [{
+                'textDocument': {'uri': path.as_uri(), 'version': version},
+                'edits': [{
+                    'range': {'start': position(source, start), 'end': position(source, end)},
+                    'newText': new_text,
+                }],
+            }]},
+        }], result
+        edit = result[0]['edit']['documentChanges'][0]['edits'][0]
+        left, right = (utf16_offset(source, edit['range'][k]) for k in ('start', 'end'))
+        updated = source[:left] + edit['newText'] + source[right:]
+        set_source(updated)
+        assert query(params(at))['result'] == []
+
+    try:
+        c = connect()
+        for operator, word in (('&&', 'and'), ('||', 'or')):
+            set_source(f'\ufefffunc main(...) as int\r\n string text = "😀"; bool flag = true{operator}false; return 0\r\nend')
+            at = source.index(operator)
+            repaired(at, at, at+len(operator), f' {word} ', f"Use '{word}' for '{operator}'")
+            report['cases'].append(f'operator-{word}-with-bom-crlf-and-utf16')
+
+        for eol, trailing in (('\n', True), ('\r\n', False), ('\r', False)):
+            set_source('func main(...) as int' + eol + ' return 0' + (eol if trailing else ''))
+            at = len(source)
+            repaired(at, at, at, 'end' if trailing else eol + 'end', "Insert missing 'end'")
+            report['cases'].append(f'missing-end-{eol.encode().hex()}-{trailing}')
+
+        set_source('func main(...) as int\r\n return 0\r\nend\r\n/* alpha /* nested */ omega 😀')
+        at = len(source)
+        repaired(at, at, at, '\r\n*/', 'Close block comment')
+        report['cases'].append('unclosed-block-comment-with-closed-nested-comment')
+
+        set_source('func main(...) as int\n // && || !\n string text = "&& || !"; return 0\nend')
+        assert query(params(source.index('&&')))['result'] == []
+        set_source('func main(...) as int\n bool flag = true&&false; return 0')
+        assert query(params(source.index('&&')))['result'] == []
+        report['cases'].append('comments-strings-and-unproven-repairs-are-ignored')
+
+        set_source('func main(...) as int\n string text = "😀"; bool flag = true&&false\n return 0\nend')
+        at = source.index('&&')
+        assert query(params(0))['result'] == []
+        request = params(at)
+        request['context']['only'] = ['refactor']
+        assert query(request)['result'] == []
+        request['context']['only'] = [23]
+        assert query(request)['error']['code'] == -32602
+        assert query(params(at, version=version-1))['error']['code'] == -32801
+        request = params(at)
+        cut = position(source, source.index('😀'))
+        cut['character'] += 1
+        request['range'] = {'start': cut, 'end': cut}
+        assert query(request)['error']['code'] == -32602
+        report['cases'].append('bounds-kind-filter-and-stale-version')
+
+        before = c.call('xlang/analysisStats')
+        assert query(params(at))['result'] and query(params(at))['result']
+        after = c.call('xlang/analysisStats')
+        assert after['workerThreadId'] != after['ownerThreadId']
+        assert after['parses'] <= before['parses']+1 and after['cacheHits'] > before['cacheHits']
+        report['cases'].append('off-owner-worker-reuses-retained-base-syntax')
+
+        c.request += 1
+        request_id = c.request
+        c.batch([
+            dict(jsonrpc='2.0', method='textDocument/codeAction', params=params(at), id=request_id),
+            dict(jsonrpc='2.0', method='$/cancelRequest', params={'id': request_id}),
+        ])
+        assert c.reply(request_id)[0]['error']['code'] == -32800
+        c.request += 1
+        request_id = c.request
+        c.batch([
+            dict(jsonrpc='2.0', method='textDocument/codeAction', params=params(at), id=request_id),
+            dict(jsonrpc='2.0', method='textDocument/didChange', params={
+                'textDocument': {'uri': path.as_uri(), 'version': version+1},
+                'contentChanges': [{'text': source.replace('&&', ' and ')}],
+            }),
+        ])
+        assert c.reply(request_id)[0]['error']['code'] == -32801
+        c.stop()
+        assert c.process.returncode == 0
+        report['cases'].append('in-flight-cancel-and-source-change')
+        (output/'stdio.json').write_text(json.dumps(c.transcript,ensure_ascii=False),encoding='utf8')
+
+        c = connect(versioned=False)
+        assert query(params(at))['error']['code'] == -32601
+        report['cases'].append('legacy-client-without-versioned-edits')
+        assert path.read_bytes() == initial_disk
+        report['status'] = 'passed'
+    finally:
+        if c:
+            c.stop()
+            name = 'legacy-stdio.json' if (output/'stdio.json').exists() else 'stdio.json'
+            (output/name).write_text(json.dumps(c.transcript,ensure_ascii=False),encoding='utf8')
+        (output/'result.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf8')
+    print(f"PASS {len(report['cases'])} native quick-fix scenarios")
+
+
+if __name__ == '__main__':
+    main()
