@@ -47,13 +47,12 @@ static int xlsCallNodeKey(xls_call_trace* t,XL6_IrNodeId id)
  return n->childCount<=SIZE_MAX/sizeof(*m->children)&&xlsCallPut(t,
   n->childCount?m->children+n->firstChild:NULL,n->childCount*sizeof(*m->children));
 }
-static int xlsCallEntryKey(xls_call_trace* t,XL6_IrNodeId id)
+static unsigned char xlsCallEntryKind(const XL6_IrNode* node)
 {
- const XL6_IrNode* n=xl6IrNodeGet(t->module,id);if(!n)return 0;
- /* Exact read set of the entry kind tests and the two pinned syntax-call
-  * predicates. Actual call construction goes through the full-node gateway. */
- return xlsCallPut(t,&n->kind,sizeof(n->kind))&&xlsCallPut(t,&n->targetSymbol,sizeof(n->targetSymbol))&&
-  xlsCallPut(t,&n->callKind,sizeof(n->callKind))&&xlsCallPut(t,&n->opcode,sizeof(n->opcode))&&xlsCallPut(t,&n->lvalueKind,sizeof(n->lvalueKind));
+ /* These are the decisions in the pinned native entry before it reads
+  * detailed inputs via NodeGet. Intrinsic membership is in the context. */
+ return (unsigned char)((node->kind==XL6_IR_NODE_CALL ? 1u : 0u) |
+        (xlsCallsNativeNodeIsResolvedSyntaxCall(node) ? 2u : 0u));
 }
 static int xlsCallTypeKey(xls_call_trace* t,XL6_IrTypeId id)
 {
@@ -69,33 +68,35 @@ static int xlsCallTypeKey(xls_call_trace* t,XL6_IrTypeId id)
 #undef TYPE_KEY
  return 1;
 }
-static int xlsCallRead(xls_call_trace* t,uint32_t kind,uint32_t id)
+static int xlsCallRecord(xls_call_trace* t,uint32_t kind,uint32_t id)
 {
  if(t->reads>=t->readCapacity){t->failed=1;return 0;}
  t->ids[t->reads++]=(xls_call_read){kind,id};
- return kind==0?xlsCallNodeKey(t,id):kind==1?xlsCallTypeKey(t,id):xlsCallEntryKey(t,id);
+ return 1;
 }
 static const XL6_IrNode* xlsCallsNodeGet(const XL6_IrModule* m,XL6_IrNodeId id)
 {
  const XL6_IrNode* n=xl6IrNodeGet(m,id);xls_call_trace* t=xlsCallsActiveTrace;
- if(n&&t&&m==t->module&&!t->failed&&t->seen[id-1]!=(t->epoch|1u)){
-  t->seen[id-1]=t->epoch|1u;
-  if(!xlsCallRead(t,0,id))t->failed=1;
+ if(n&&t&&m==t->module&&!t->failed&&t->seen[id-1]!=t->epoch){
+  t->seen[id-1]=t->epoch;
+  if(!xlsCallRecord(t,0,id)||!xlsCallNodeKey(t,id))t->failed=1;
  }
  return n;
 }
-static const XL6_IrNode* xlsCallsEntryGet(const XL6_IrModule* m,XL6_IrNodeId id)
+static unsigned char xlsCallsEntryKindAt(const XL6_IrModule* m,XL6_IrNodeId id)
 {
- const XL6_IrNode* n=xl6IrNodeGet(m,id);xls_call_trace* t=xlsCallsActiveTrace;
- if(n&&t&&m==t->module&&!t->failed&&t->seen[id-1]!=t->epoch&&t->seen[id-1]!=(t->epoch|1u)){
-  t->seen[id-1]=t->epoch;if(!xlsCallRead(t,2,id))t->failed=1;
- }
- return n;
+ unsigned char candidate=xlsCallEntryKind(&m->nodes[id-1]);
+ xls_call_trace* t=xlsCallsActiveTrace;
+ /* Keep this entry even when another origin recorded a detailed read of
+  * the same node. The generated outer loop visits it exactly once. */
+ if(candidate&&t&&m==t->module&&!t->failed&&xlsCallRecord(t,2,id))
+  xlsCallPut(t,&candidate,sizeof(candidate));
+ return candidate;
 }
 static const XL6_IrType* xlsCallsTypeGet(const XL6_IrTypePool* pool,XL6_IrTypeId id)
 {
  const XL6_IrType* v=xl6IrTypeGet(pool,id);xls_call_trace* t=xlsCallsActiveTrace;
- if(t&&!t->failed){if(pool!=&t->module->types||!xlsCallRead(t,1,id))t->failed=1;}
+ if(t&&!t->failed){if(pool!=&t->module->types||!xlsCallRecord(t,1,id)||!xlsCallTypeKey(t,id))t->failed=1;}
  return v;
 }
 static int xlsCallContext(xstrbuf* key,const XL6_IrModule* m,size_t limit)
@@ -148,14 +149,32 @@ static xls_call_unit* xlsCallCapture(const XL6_IrModule* m,const xls_call_trace*
   if(p){size_t n=strlen(p)+1;u->arg[i].name=(char*)data+names;memcpy(data+names,p,n);names+=n;}}
  return u;
 }
+static unsigned char xlsCallNextEntry(xls_call_trace* t,size_t* next,size_t end)
+{
+ while(*next<end){
+  size_t i=(*next)++;
+  if(!(i%64)&&xlsFrontendCancelPoint(XLS_CANCEL_IR_PHASE,1)){t->failed=1;return 0;}
+  unsigned char candidate=xlsCallEntryKind(t->module->nodes+i);
+  if(candidate)return candidate;
+ }
+ return 0;
+}
 static int xlsCallMatches(xls_call_trace* t,const xls_call_unit* u,size_t first,size_t end)
 {
- if(!u||u->first!=first||u->end!=end||u->keyBytes>t->capacity)return 0;
+ if(!u||u->first!=first||u->end!=end||end>t->module->nodeCount||u->keyBytes>t->capacity)return 0;
  t->used=0;t->failed=0;
+ size_t next=first;
  for(size_t i=0;i<u->reads;++i){
   if(!(i%64)&&xlsFrontendCancelPoint(XLS_CANCEL_IR_PHASE,1))return 0;
-  xls_call_read v=u->ids[i];if(!(v.kind==0?xlsCallNodeKey(t,v.id):v.kind==1?xlsCallTypeKey(t,v.id):xlsCallEntryKey(t,v.id)))return 0;
+  xls_call_read v=u->ids[i];
+  if(v.kind==2){
+   unsigned char candidate=xlsCallNextEntry(t,&next,end);
+   if(!candidate||next!=v.id||!xlsCallPut(t,&candidate,sizeof(candidate)))return 0;
+  }else if(!(v.kind==0?xlsCallNodeKey(t,v.id):xlsCallTypeKey(t,v.id)))return 0;
  }
+ /* Catch new candidates after the last positive record, including ranges
+  * that previously produced no calls. */
+ if(xlsCallNextEntry(t,&next,end))return 0;
  return !t->failed&&t->used==u->keyBytes&&!memcmp(t->key,u->key,t->used);
 }
 static int xlsCallApply(XL6_IrModule* m,const xls_call_unit* u)
@@ -207,7 +226,7 @@ static int xlsCallPhase(XL6_IrModule* m,xls_call_build* build)
    build->work.restoredSites+=prior->sites;build->work.restoredArguments+=prior->args;
   }else{
    ++build->work.checked;trace.reads=trace.used=0;trace.failed=0;
-   trace.epoch+=2;if(!trace.epoch){memset(trace.seen,0,seenBytes);trace.epoch=2;}
+   if(!++trace.epoch){memset(trace.seen,0,seenBytes);trace.epoch=1;}
    size_t site=m->callSiteCount,arg=m->callArgumentCount;
    xls_call_trace* outer=xlsCallsActiveTrace;xlsCallsActiveTrace=&trace;
    int okay=xlsCallsNativeBuildCallSites(m,first,end,&build->work.nativeNodes);xlsCallsActiveTrace=outer;

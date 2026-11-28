@@ -10,6 +10,46 @@ static void callPoison(void* p,size_t bytes)
 {xrtAtomic32FetchAdd(&poisoned,1,XMEMORY_RELAXED);memset(p,0,bytes);}
 #if defined(XLS_NATIVE_IR_PIPELINE_COMPONENT) && XLS_NATIVE_IR_PIPELINE_COMPONENT && \
     defined(XLS_NATIVE_IR_PIPELINE_SOURCE) && defined(XLS_NATIVE_IR_TYPE_RESOURCE_GUARD)
+static int candidateProofs(XL6_IrModule* module,xls_call_trace* trace,const xls_ir_call_cache* cache)
+{
+ size_t empty=0,nonempty=0,insertions=0;
+ for(size_t i=0;i<cache->units.Count;++i){
+  const xls_call_unit* unit=*(xls_call_unit*const*)xrtArrayConstGet(&cache->units,i);CHECK(unit);
+  size_t record=0,candidates=0;
+  size_t ignored=SIZE_MAX;
+  for(size_t j=unit->first;j<unit->end;++j){
+   XL6_IrNode* node=module->nodes+j;
+   if(node->kind==XL6_IR_NODE_CALL||xl6IrNodeIsResolvedSyntaxCall(node)){
+    while(record<unit->reads&&unit->ids[record].kind!=2)++record;
+    CHECK(record<unit->reads&&unit->ids[record++].id==j+1);
+    ++candidates;
+   }else{
+    int read=0;
+    for(size_t k=0;k<unit->reads&&!read;++k)
+     read=unit->ids[k].kind!=1&&unit->ids[k].id==j+1;
+    if(!read)ignored=j;
+   }
+  }
+  while(record<unit->reads&&unit->ids[record].kind!=2)++record;
+  CHECK(record==unit->reads&&xlsCallMatches(trace,unit,unit->first,unit->end));
+  if(candidates)++nonempty;else ++empty;
+  if(ignored!=SIZE_MAX){
+   XL6_IrNode* node=module->nodes+ignored;
+   XL6_IrOpcode opcode=node->opcode;
+   node->opcode=opcode==XL6_IR_OPCODE_INVALID?XL6_IR_OPCODE_ADD:XL6_IR_OPCODE_INVALID;
+   if(!xl6IrNodeIsResolvedSyntaxCall(node))CHECK(xlsCallMatches(trace,unit,unit->first,unit->end));
+   node->opcode=opcode;
+   XL6_IrNodeKind kind=node->kind;node->kind=XL6_IR_NODE_CALL;
+   CHECK(!xlsCallMatches(trace,unit,unit->first,unit->end));
+   node->kind=kind;
+   CHECK(xlsCallMatches(trace,unit,unit->first,unit->end));
+   ++insertions;
+  }
+ }
+ CHECK(empty&&nonempty&&insertions);
+ printf("call entry proof: %zu empty, %zu nonempty ranges; %zu absent-to-present mutations rejected\n",empty,nonempty,insertions);
+ return 1;
+}
 static int privateContexts(const char* path)
 {
  const char* source="func apply(func(int) as int action,int value) as int\n return action(value)\nend\nfunc run() as int\n return apply(func(int value) as int\n return value+1\nend,7)\nend\n";
@@ -25,7 +65,7 @@ static int privateContexts(const char* path)
    CHECK(!xlsCallMatches(&trace,unit,unit->first,unit->end));b->module.types.items[id-1].cAbi=saved;CHECK(xlsCallMatches(&trace,unit,unit->first,unit->end));queried=1;break;
   }
  }
- CHECK(queried);xrtFree(key);
+ CHECK(queried&&candidateProofs(&b->module,&trace,previous));xrtFree(key);
  size_t capacity=b->module.symbolNodeCapacity;CHECK(capacity<SIZE_MAX/sizeof(*b->module.symbolNodes)-1);
  XL6_IrNodeId* nodes=xrtRealloc(b->module.symbolNodes,(capacity+1)*sizeof(*nodes));CHECK(nodes);b->module.symbolNodes=nodes;nodes[capacity]=0;b->module.symbolNodeCapacity=capacity+1;
  xls_ir_call_cache* next=NULL;xls_ir_call_cache_work work;

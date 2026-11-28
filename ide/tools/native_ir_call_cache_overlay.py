@@ -2,7 +2,8 @@
 
 The cached phase never executes the original producer to qualify a hit.
 All17transitive native bodies and the complete source/header cohort must match.
-NodeGet and TypeGet are trace gateways;the entry has its own smaller projection.
+NodeGet and TypeGet are trace gateways;entry records cover only candidate
+calls, and the cache rechecks absence of additional candidates in the range.
 Every children read belongs to a traced node's complete slice. The helper node
 projection is derived from the real declaration and all pinned producer bodies.
 The common context covers all other semantic reads;final contracts always run.
@@ -70,10 +71,12 @@ def derive(source,header):
    b=once(b,'for ( i = 0; i < module->nodeCount; ++i ) {','for (i=first;i<end;++i) {\n        if(xlsFrontendCancelPoint(XLS_CANCEL_IR_PHASE,0))return 0;\n        ++*visited;')
    if (b.count('module->nodes[i]')!=3 or b.count('module->nodes[i].kind')!=2 or
        b.count('&module->nodes[i]')!=1):raise ValueError('Untraced native entry read')
-   b=b.replace('&module->nodes[i]','xlsCallsEntryGet(module,(XL6_IrNodeId)(i+1))').replace('module->nodes[i].','xlsCallsEntryGet(module,(XL6_IrNodeId)(i+1))->')
+   b=b.replace('module->nodes[i].kind == XL6_IR_NODE_CALL','(entry & 1u)')
+   b=once(b,'xl6IrNodeIsResolvedSyntaxCall(&module->nodes[i])','(entry & 2u)')
+   b=once(b,'        ++*visited;','        ++*visited;\n        const unsigned char entry = xlsCallsEntryKindAt(module,(XL6_IrNodeId)(i+1));')
    b=once(b,'return xl6IrBuildCallSiteContracts(module);','return 1;')
   b=re.sub(r'\b('+'|'.join(PINS)+r')(?=\s*\()',lambda m:names[m[1]],b)
   if not b.startswith('static '):b='static '+b
   prototypes.append(b[:b.index('{')].rstrip()+';');generated.append(b)
  projection='#define XLS_CALL_CACHE_NODE_FIELDS(V,T) '+''.join(('T'if n=='text'else'V')+'('+n+') 'for n in sorted(NODE_FIELDS))+'\n'
- return projection+'\n'.join(prototypes+generated)+'\n',dict(functions=PINS,nodeGateway='xlsCallsNodeGet',typeGateway='xlsCallsTypeGet',entryFields=sorted(ENTRY_FIELDS),helperNodeFields=sorted(NODE_FIELDS),queriedTypeFields=sorted(TYPE_FIELDS),directNodeReaders=sorted(direct),readSet='Five entry fields;14audited helper node fields/text/children;actual queried type projection;symbol map,intrinsic origins,class/protocol dispatch projection,initial call rows',output='Independent call sites/arguments;relative argument slices;original final contracts',scope='Call-table phase only,exact IDs;no ordinary integration')
+ return projection+'\n'.join(prototypes+generated)+'\n',dict(functions=PINS,nodeGateway='xlsCallsNodeGet',typeGateway='xlsCallsTypeGet',entryGateway='xlsCallsEntryKindAt',entryFields=sorted(ENTRY_FIELDS),helperNodeFields=sorted(NODE_FIELDS),queriedTypeFields=sorted(TYPE_FIELDS),directNodeReaders=sorted(direct),readSet='Ordered positive entry IDs and exact native branch decisions;negative candidates rechecked over the whole range;14 audited helper node fields/text/children;actual queried type projection;symbol map,intrinsic origins,class/protocol dispatch projection,initial call rows',output='Independent call sites/arguments;relative argument slices;original final contracts',scope='Call-table phase only,exact IDs;no ordinary integration')

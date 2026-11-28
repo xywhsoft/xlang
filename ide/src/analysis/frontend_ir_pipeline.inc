@@ -8,7 +8,7 @@ static const XL6_IrNode* xlsHGNodeGet(const XL6_IrModule*,XL6_IrNodeId);
 static const XL6_IrNode* xlsHGEntryGet(const XL6_IrModule*,XL6_IrNodeId);
 static const XL6_IrType* xlsHGTypeGet(const XL6_IrTypePool*,XL6_IrTypeId);
 static const XL6_IrNode* xlsCallsNodeGet(const XL6_IrModule*,XL6_IrNodeId);
-static const XL6_IrNode* xlsCallsEntryGet(const XL6_IrModule*,XL6_IrNodeId);
+static unsigned char xlsCallsEntryKindAt(const XL6_IrModule*,XL6_IrNodeId);
 static const XL6_IrType* xlsCallsTypeGet(const XL6_IrTypePool*,XL6_IrTypeId);
 static const XL6_IrNode* xlsNamesNodeGet(const XL6_IrModule*,XL6_IrNodeId);
 static const XL6_IrNode* xlsNamesEntryGet(const XL6_IrModule*,XL6_IrNodeId);
