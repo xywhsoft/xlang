@@ -26,11 +26,11 @@ static int equal(const XL6_AstNode* a,const XL6_AstNode* b)
  return 1;
 }
 
-static _Thread_local unsigned initializations,rootSets,failInit,failSet;
+static _Thread_local unsigned initializations,rootSets,failInit,failSet,rootInit;
 static _Thread_local int failAfterInsert;
 static _Thread_local uintptr_t rootMap;
 static bool gateInit(xmap* map,size_t size)
-{++initializations;if(initializations==3)rootMap=(uintptr_t)map;return initializations==failInit ? false : xrtMapInit(map,size);}
+{++initializations;if(initializations==rootInit)rootMap=(uintptr_t)map;return initializations==failInit ? false : xrtMapInit(map,size);}
 static bool gateSet(xmap* map,xbytesview key,const void* value)
 {
  if((uintptr_t)map==rootMap && ++rootSets==failSet){if(failAfterInsert && !xrtMapSet(map,key,value))return false;return false;}
@@ -44,7 +44,7 @@ static bool gateSet(xmap* map,xbytesview key,const void* value)
 #include XLS_AST_TREE_IMPLEMENTATION
 #undef xrtMapInit
 #undef xrtMapSet
-static void reset(void){initializations=rootSets=failInit=failSet=0;failAfterInsert=0;rootMap=0;}
+static void reset(void){initializations=rootSets=failInit=failSet=0;rootInit=3;failAfterInsert=0;rootMap=0;}
 static size_t treeNodes(const XL6_AstNode* n)
 {if(!n)return 0;size_t count=1+treeNodes(n->inferredType)+treeNodes(n->semanticDeclaredType);for(size_t i=0;i<n->childCount;++i)count+=treeNodes(n->children[i]);return count;}
 static XL6_AstNode* makeType(void)
@@ -114,5 +114,58 @@ static int32 readClones(void* user)
 {reader* r=user;for(unsigned i=0;i<80;++i){XL6_AstNode* items[4]={(XL6_AstNode*)r->input,(XL6_AstNode*)r->input,(XL6_AstNode*)r->input,(XL6_AstNode*)r->input};XL6_AstNode forest={.kind=XL6_AST_MODULE,.children=items,.childCount=4};reset();XL6_AstNode* out=xlsAstCloneFactTrees(&forest,NULL,NULL,0,NULL,NULL,NULL);if(!out || !equal(&forest,out) || out->children[0]==r->input || out->children[0]!=out->children[3])++r->failures;xl6AstFree(out);}return 0;}
 static int readers(void)
 {XL6_AstNode* input=makeType();CHECK(input);XL6_AstNode snapshot=*input;size_t references=input->source->references;reader data[4];xthread* threads[4];for(unsigned i=0;i<4;++i){data[i]=(reader){input,0};threads[i]=xrtThreadCreate(readClones,&data[i],0);CHECK(threads[i]);}for(unsigned i=0;i<4;++i){CHECK(xrtThreadWait(threads[i])==XWAIT_OK && !data[i].failures);xrtThreadDestroy(threads[i]);}CHECK(!memcmp(&snapshot,input,sizeof(snapshot)) && input->source->references==references);xl6AstFree(input);return 1;}
+
+static int finalizedAliases(void)
+{
+ reset();uint64 start=live();XL6_AstNode* type=makeType();CHECK(type);
+ XL6_AstNode* distinct=xlsAstClone(type,NULL,NULL);CHECK(distinct && equal(type,distinct));
+ XL6_AstNode* members[]={type,type,distinct,type};
+ XL6_AstNode forest={.kind=XL6_AST_MODULE,.children=members,.childCount=4};
+ XL6_AstNode* body=xlsAstCloneFactTrees(&forest,NULL,NULL,0,NULL,NULL,NULL);CHECK(body);
+ xl6AstFree(type);xl6AstFree(distinct);
+ XL6_AstNode* input=xl6AstNew(XL6_AST_FUNC,NULL);CHECK(input);
+ body->kind=XL6_AST_BLOCK;xl6AstAddChild(input,body);CHECK(input->childCount==1);
+ input->inferredType=body->children[0];++input->inferredType->xlsLeafReferences;
+ CHECK(input->inferredType->xlsLeafReferences==4);
+ transform_state ordinary={0},finalized={0};
+ xls_ast_clone_options opts={transformTree,&ordinary,2u*1024u*1024u,0,NULL};
+ XL6_AstNode* expected=xlsAstClone(input,&opts,NULL);CHECK(expected);
+ opts.user=&finalized;
+ uint64 baseline=live();
+ for(unsigned pooled=0;pooled<2;++pooled){
+  const size_t allowance=2u*1024u*1024u;
+  xls_ast_storage* storage=pooled ? xlsAstStorageCreate(allowance) : NULL;
+  CHECK(!pooled || storage);
+  size_t bytes=0;finalized.calls=0;
+  XL6_AstNode* out=xlsAstCloneFinalizedFunction(input,&opts,storage,allowance,&bytes);
+  CHECK(out && equal(expected,out) && bytes && finalized.calls<ordinary.calls);
+  XL6_AstNode* copied=out->children[0];
+  CHECK(copied->children[0]==copied->children[1] && copied->children[0]==copied->children[3] &&
+        copied->children[0]==out->inferredType && copied->children[0]->xlsLeafReferences==4);
+  CHECK(copied->children[2]!=out->inferredType && equal(copied->children[2],out->inferredType));
+  CHECK(out->inferredType!=input->inferredType && out->inferredType->source!=input->inferredType->source);
+  CHECK(input->inferredType->xlsLeafReferences==4 && (!pooled || xlsAstStorageWork(storage).nodes==finalized.calls));
+  xlsAstStorageUnpin(storage);xl6AstFree(out);CHECK(live()==baseline);
+ }
+ for(unsigned mode=0;mode<3;++mode){
+  reset();rootInit=2;
+  if(!mode)failInit=2;else{failSet=1;failAfterInsert=mode==2;}
+  XL6_AstNode* out=xlsAstCloneFinalizedFunction(input,&opts,NULL,0,NULL);
+  CHECK(out && equal(expected,out) && out->children[0]->children[0]!=out->inferredType);
+  xl6AstFree(out);CHECK(live()==baseline);
+ }
+ reset();allocation.recording=1;allocation.failAt=UINT64_MAX;xrtAtomic64Store(&allocation.calls,0,XMEMORY_RELAXED);
+ XL6_AstNode* out=xlsAstCloneFinalizedFunction(input,&opts,NULL,0,NULL);allocation.recording=0;
+ uint64 operations=xrtAtomic64Load(&allocation.calls,XMEMORY_RELAXED);CHECK(out);xl6AstFree(out);CHECK(live()==baseline);
+ for(uint64 at=1;at<=operations;++at){
+  reset();allocation.recording=1;allocation.failAt=at;xrtAtomic64Store(&allocation.calls,0,XMEMORY_RELAXED);
+  out=xlsAstCloneFinalizedFunction(input,&opts,NULL,0,NULL);allocation.recording=0;
+  CHECK(!out || equal(expected,out));xl6AstFree(out);CHECK(live()==baseline);
+ }
+ allocation.failAt=0;reset();out=xlsAstCloneFinalizedFunction(input,&opts,NULL,0,NULL);CHECK(out);
+ xl6AstFree(input);CHECK(equal(expected,out) && out->inferredType->xlsLeafReferences==4);
+ xl6AstFree(expected);xl6AstFree(out);CHECK(live()==start);
+ return 1;
+}
 int main(void)
-{xrtAtomic64Init(&allocation.live,0);xrtAtomic64Init(&allocation.calls,0);xrtGetAllocator(&allocation.original);xallocator custom={&allocation,trackedAlloc,trackedRealloc,trackedFree};if(!xrtSetAllocator(&custom))return 1;xrtMemStatsEnable(true);if(!cases() || !readers())return 1;printf("analysis_ast_tree_test passed: %u checks;complex direct-root aliases,full callback order/certificates,rejection/caller retry,source targets,heap/pool release,independent clones,optional index failures and backing faults=%llu;320 concurrent independent clones\n",checks,(unsigned long long)faultsHit);return 0;}
+{xrtAtomic64Init(&allocation.live,0);xrtAtomic64Init(&allocation.calls,0);xrtGetAllocator(&allocation.original);xallocator custom={&allocation,trackedAlloc,trackedRealloc,trackedFree};if(!xrtSetAllocator(&custom))return 1;xrtMemStatsEnable(true);if(!cases() || !readers() || !finalizedAliases())return 1;printf("analysis_ast_tree_test passed: %u checks;direct and finalized type aliases,callback order/certificates,source targets,heap/pool release,independent clones,optional index failures and backing faults=%llu;320 concurrent independent clones\n",checks,(unsigned long long)faultsHit);return 0;}

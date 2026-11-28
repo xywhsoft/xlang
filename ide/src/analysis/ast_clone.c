@@ -16,7 +16,7 @@ typedef struct clone_context {
     xmap leaves;
     int leafSharing;
     xls_ast_leaf_work leafWork;
-    xmap trees;int treeSharing;
+    xmap trees;int treeSharing,finalized;
     xls_ast_tree_work treeWork;
     const xls_ast_tree_projection* projection;
 } clone_context;
@@ -143,14 +143,18 @@ static int replayType(clone_context* c,const XL6_AstNode* in,const XL6_AstNode* 
 static XL6_AstNode* clone(clone_context* c,const XL6_AstNode* in,size_t depth)
 {
     if(!in || depth>512) return NULL;
-    int treeCandidate=c->treeSharing && depth==1 && in->kind==XL6_AST_TYPE;
+    int treeCandidate=c->treeSharing && in->kind==XL6_AST_TYPE &&
+        (c->finalized ? in->xlsLeafReferences>1 : depth==1);
     xbytesview treeKey={(const unsigned char*)&in,sizeof(in)};
     clone_tree* tree=treeCandidate ? xrtMapGet(&c->trees,treeKey) : NULL;
     if(tree && tree->node && tree->node->xlsLeafReferences<UINT32_MAX){
-        if(c->projection && tree->begin!=SIZE_MAX){
-            if(!c->projection->replay(c->options.user,tree->begin,tree->count))return NULL;
-            c->treeWork.certifiedNodes+=tree->nodes;
-        }else if(!replayType(c,in,tree->node,depth))return NULL;
+        /* A finalized copy uses one fixed placement for each input node. */
+        if(!c->finalized){
+            if(c->projection && tree->begin!=SIZE_MAX){
+                if(!c->projection->replay(c->options.user,tree->begin,tree->count))return NULL;
+                c->treeWork.certifiedNodes+=tree->nodes;
+            }else if(!replayType(c,in,tree->node,depth))return NULL;
+        }
         ++tree->node->xlsLeafReferences;++c->treeWork.hits;return tree->node;
     }
     size_t projectionBegin=treeCandidate && c->projection ? c->projection->mark(c->options.user) : SIZE_MAX;
@@ -282,15 +286,29 @@ XL6_AstNode* xlsAstCloneWithCursorSource(const XL6_AstNode* input,const xls_ast_
 {return xlsAstClonePooled(input,options,policy,user,0,NULL,bytes);}
 XL6_AstNode* xlsAstClone(const XL6_AstNode* input,const xls_ast_clone_options* options,size_t* bytes)
 {return xlsAstCloneWithCursorSource(input,options,NULL,NULL,bytes);}
+static XL6_AstNode* cloneInStorage(const XL6_AstNode* input,const xls_ast_clone_options* options,
+    xls_ast_storage* storage,size_t extraPoolBytes,size_t* bytes,int finalized)
+{
+    if(bytes)*bytes=0;
+    if(!input)return NULL;
+    clone_context context={.storage=storage,.logicalBudget=storage!=NULL,.poolStart=xlsAstStorageWork(storage).bytes,
+        .poolAllowance=extraPoolBytes,.finalized=finalized};
+    if(options)context.options=*options;
+    if(!xrtMapInit(&context.sources,sizeof(XL6_AstSource*)))return NULL;
+    if(finalized && xrtMapInit(&context.trees,sizeof(clone_tree)))context.treeSharing=1;
+    XL6_AstNode* root=clone(&context,input,0);xrtMapUnit(&context.sources);xrtMapUnit(&context.trees);
+    if(root && bytes)*bytes=context.bytes;
+    return root;
+}
 XL6_AstNode* xlsAstCloneInStorage(const XL6_AstNode* input,const xls_ast_clone_options* options,
     xls_ast_storage* storage,size_t extraPoolBytes,size_t* bytes)
 {
-    if(bytes)*bytes=0;
-    if(!input || !storage)return NULL;
-    clone_context context={.storage=storage,.logicalBudget=1,.poolStart=xlsAstStorageWork(storage).bytes,.poolAllowance=extraPoolBytes};
-    if(options)context.options=*options;
-    if(!xrtMapInit(&context.sources,sizeof(XL6_AstSource*)))return NULL;
-    XL6_AstNode* root=clone(&context,input,0);xrtMapUnit(&context.sources);
-    if(root && bytes)*bytes=context.bytes;
-    return root;
+    if(!storage){if(bytes)*bytes=0;return NULL;}
+    return cloneInStorage(input,options,storage,extraPoolBytes,bytes,0);
+}
+XL6_AstNode* xlsAstCloneFinalizedFunction(const XL6_AstNode* input,const xls_ast_clone_options* options,
+    xls_ast_storage* storage,size_t extraPoolBytes,size_t* bytes)
+{
+    if(options && options->targetSource){if(bytes)*bytes=0;return NULL;}
+    return cloneInStorage(input,options,storage,extraPoolBytes,bytes,1);
 }

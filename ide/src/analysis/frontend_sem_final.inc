@@ -117,7 +117,7 @@ static XL6_AstNode* xlsSemRelocateNative(xls_sem_build* build,const xls_sem_entr
     xls_ast_clone_options options={.transform=xlsSemRelocateNativeNode,.user=&relocation,.bytes=XLS_SEM_MEMO_BYTES};
     /* This is a mutable current-result copy. The original sources and AST
      * remain independently owned even when a later slot declines. */
-    XL6_AstNode* copy=xlsAstMaterialize(input,&options,NULL);
+    XL6_AstNode* copy=xlsAstMaterializeFinalizedFunction(input,&options,NULL);
     if(copy && !xlsRawRangeEqual(copy->range,entry->lexicalRange)){xl6AstFree(copy);return NULL;}
     return copy;
 }

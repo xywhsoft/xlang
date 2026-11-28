@@ -21,4 +21,6 @@ size_t xlsAstMaterializeBudget(void);
 /* Only audited STATELESS placement/source-free projections. Failure may retry
  * ordinary copying. The generic clone APIs never implicitly retry callbacks. */
 XL6_AstNode* xlsAstMaterialize(const XL6_AstNode* input,const xls_ast_clone_options* options,size_t* bytes);
+/* Same accounting and fallback, with the finalized function clone contract. */
+XL6_AstNode* xlsAstMaterializeFinalizedFunction(const XL6_AstNode* input,const xls_ast_clone_options* options,size_t* bytes);
 #endif

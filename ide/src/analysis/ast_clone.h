@@ -91,4 +91,12 @@ XL6_AstNode* xlsAstCloneFactTrees(const XL6_AstNode* input,const xls_ast_clone_o
  * separately. No implicit retry or transform/source-contract changes. */
 XL6_AstNode* xlsAstCloneInStorage(const XL6_AstNode* input,const xls_ast_clone_options* options,
     xls_ast_storage* storage,size_t extraPoolBytes,size_t* bytes);
+/* Preserve existing type aliases (up to 256 per clone) in one pinned finalized
+ * function with a validated, bounded tree shape. The caller has excluded
+ * writes to its types. The transform projects one fixed position per input
+ * node and may run once for several edges. Source targets are unsupported;
+ * the result owns all nodes and sources independently. NULL storage uses XRT
+ * heap nodes. Failure to build the optional alias map keeps ordinary copies. */
+XL6_AstNode* xlsAstCloneFinalizedFunction(const XL6_AstNode* input,const xls_ast_clone_options* options,
+    xls_ast_storage* storage,size_t extraPoolBytes,size_t* bytes);
 #endif
