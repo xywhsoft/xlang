@@ -152,7 +152,7 @@ typedef struct xls_sem_entry {
     unsigned finalPlanValid,finalCandidate,finalReplayed;
     xls_typed_function* native;
     XL6_AstNode* nativeStub;
-    int nativePlaced,nativeModelLease;
+    int nativePlaced,nativeModelLease,nativeReadOnly;
 #if XLS_EXPERIMENTAL_NATIVE_BODY_RELOCATION
     XL6_AstNode* relocated;
     int relocateNative;

@@ -25,6 +25,7 @@ typedef struct xls_sem_ir_writer {
     xstrbuf data;
     size_t at,limit,nodes,types,visits;
     int changed;
+    int cOwnedWrites;
 } xls_sem_ir_writer;
 static int xlsSemIrMaterialize(xls_sem_ir_writer* writer)
 {
@@ -127,6 +128,10 @@ static int xlsSemIrNodes(xls_sem_ir_writer* writer,const XL6_AstNode* node,
 {
     if(!node)return 1;
     if(depth>512 || writer->nodes>=unit->facts.Count || (node->childCount && !node->children))return 0;
+    /* The C-owned validator walks only structural children. Its extern and
+     * marker writes have the same conservative exclusion as native borrowing. */
+    if(!writer->cOwnedWrites && (node->kind==XL6_AST_EXTERN_FUNC || node->kind==XL6_AST_NATIVE_EXTERN_FUNC ||
+       node->kind==XL6_AST_NATIVE_EXTERN_SPECIAL || xl6COwnedBaseName(node->text)))writer->cOwnedWrites=1;
     const xls_sem_fact* fact=xrtArrayConstGet(&unit->facts,writer->nodes++);
     uint64_t fields[XLS_SEM_IR_FIELDS];xlsSemIrFactFields(fact,fields);
     if(!xlsSemIrRecord(writer,node,fields,fact->packageLink) ||
@@ -137,7 +142,7 @@ static int xlsSemIrNodes(xls_sem_ir_writer* writer,const XL6_AstNode* node,
     return 1;
 }
 static xls_sem_ir_receipt* xlsSemIrReceipt(const XL6_AstNode* node,
-    const xls_sem_unit* unit,const xls_sem_ir_receipt* old,size_t budget)
+    const xls_sem_unit* unit,const xls_sem_ir_receipt* old,size_t budget,int* readOnly)
 {
     if(!unit || unit->cursor.path || !unit->facts.Count ||
        budget<=sizeof(xls_sem_ir_receipt) || xlsFrontendCancelObserved())return NULL;
@@ -160,7 +165,9 @@ static xls_sem_ir_receipt* xlsSemIrReceipt(const XL6_AstNode* node,
     if(fixed>budget || writer.data.Capacity>budget-fixed){xlsSemIrReceiptRelease(result);result=NULL;goto done;}
     result->data=writer.data;writer.data=(xstrbuf){0};
     result->bytes=fixed+result->data.Capacity;result->nodes=writer.nodes;result->types=writer.types;
-done:xrtStrBufFree(&writer.data);return result;
+done:
+    if(result)*readOnly=!writer.cOwnedWrites;
+    xrtStrBufFree(&writer.data);return result;
 }
 static void xlsSemIrFinalizeMemo(xls_sem_memo* memo,const XL6_AstNode* root,
     const xls_sem_memo* previous,size_t budget)
@@ -177,9 +184,10 @@ static void xlsSemIrFinalizeMemo(xls_sem_memo* memo,const XL6_AstNode* root,
         const xls_sem_ir_receipt* before=old && old->unit==entry->unit ? old->finalInput : NULL;
         size_t left=memo->bytes<=XLS_SEM_MEMO_BYTES ? XLS_SEM_MEMO_BYTES-memo->bytes : 0;
         if(left>budget-retained)left=budget-retained;
-        if(entry->nativePlaced && before && before->bytes<=left &&
-           root->children[i]==xlsTypedFunctionRoot(entry->native))entry->finalInput=xlsSemIrReceiptRetain((xls_sem_ir_receipt*)before);
-        else entry->finalInput=xlsSemIrReceipt(root->children[i],entry->unit,before,left);
+        if(entry->nativePlaced && before && before->bytes<=left && root->children[i]==xlsTypedFunctionRoot(entry->native)){
+            entry->finalInput=xlsSemIrReceiptRetain((xls_sem_ir_receipt*)before);
+            entry->nativeReadOnly=old->nativeReadOnly;
+        }else entry->finalInput=xlsSemIrReceipt(root->children[i],entry->unit,before,left,&entry->nativeReadOnly);
         if(entry->finalInput){memo->bytes+=entry->finalInput->bytes;retained+=entry->finalInput->bytes;}
     }
     if(!xlsFrontendCancelObserved())memo->finalizedRoot=root;

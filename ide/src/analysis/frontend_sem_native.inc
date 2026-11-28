@@ -50,18 +50,6 @@ xls_typed_module* xlsFrontendSemMemoTakeModule(xls_sem_memo* memo,XL6_AstNode* r
     return result;
 }
 static int xlsSemNativeCancelled(void* unused){(void)unused;return xlsFrontendCancelPoll();}
-/* Negative write-footprint certificate for the exact unchanged C-owned
- * validator. It writes extern-parameter and C-marker return flags. Such trees
- * stay eager;the validator still visits EVERY admitted native subtree. */
-static int xlsSemNativeCOwnedReadOnly(const XL6_AstNode* node,size_t depth)
-{
-    if(!node)return 1;
-    if(depth>512 || (node->childCount && !node->children) || xlsFrontendCancelPoll() ||
-       node->kind==XL6_AST_EXTERN_FUNC || node->kind==XL6_AST_NATIVE_EXTERN_FUNC ||
-       node->kind==XL6_AST_NATIVE_EXTERN_SPECIAL || xl6COwnedBaseName(node->text))return 0;
-    for(size_t i=0;i<node->childCount;++i)if(!xlsSemNativeCOwnedReadOnly(node->children[i],depth+1))return 0;
-    return 1;
-}
 /* One owned reference. An uncached function is leased only from the exact
  * already-owned typed module of this synchronous previous check. It is not
  * retained as another optional cached payload after the new model commits. */
@@ -69,7 +57,7 @@ static xls_typed_function* xlsSemNativeAcquire(const xls_sem_memo* memo,size_t s
 {
     if(modelLease)*modelLease=0;
     const xls_sem_entry* entry=memo && slot<memo->entries.Count ? xrtArrayConstGet(&memo->entries,slot) : NULL;
-    if(!entry)return NULL;
+    if(!entry || !entry->nativeReadOnly)return NULL;
     if(entry->native)return xlsTypedFunctionRetain(entry->native);
     const xls_raw_scope* scope=xlsRawBodyScopeCurrent();
     const xls_model_source_control* source=scope ? scope->modelSource : NULL;
@@ -79,8 +67,7 @@ static xls_typed_function* xlsSemNativeAcquire(const xls_sem_memo* memo,size_t s
     if(!root || root!=memo->finalizedRoot || root->childCount!=memo->entries.Count || slot>=root->childCount ||
        memo->inputOwner!=xlsTypedModuleIdentity(scope->nativeSource))return NULL;
     xls_typed_function* value=xlsTypedModuleFunction(scope->nativeSource,slot);
-    if(!value || xlsTypedFunctionRoot(value)!=root->children[slot] ||
-       !xlsSemNativeCOwnedReadOnly(xlsTypedFunctionRoot(value),0)){
+    if(!value || xlsTypedFunctionRoot(value)!=root->children[slot] || xlsFrontendCancelPoll()){
         xlsTypedFunctionRelease(value);return NULL;
     }
     *modelLease=1;return value;
@@ -104,7 +91,7 @@ void xlsFrontendSemMemoBindFunctions(xls_sem_memo* memo,xls_typed_module* module
             xls_typed_function* function=xlsTypedModuleFunction(module,i);
             if(function){
                 if(xlsTypedFunctionKnownBytes(function)){
-                    if(xlsSemNativeCOwnedReadOnly(xlsTypedFunctionRoot(function),0))xlsSemNativeRetain(memo,entry,function);
+                    if(entry->nativeReadOnly && !xlsFrontendCancelPoll())xlsSemNativeRetain(memo,entry,function);
                     else ++memo->nativeWork.readonlyDeclined;
                 }
                 xlsTypedFunctionRelease(function);
