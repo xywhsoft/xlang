@@ -67,8 +67,18 @@
 
 `xlang/diagnosticStats` 用于回归观察，返回待处理输入、脏／失败入口、实际检查提交次数、存储操作及线程身份、队列负载和最近原生分析计数。它不作为产品状态持久化，也不以这些计数代替延迟或内存测量。shutdown 撤销待提交与观察任务，响应后不再推送诊断；最终销毁才等待执行器退出。
 
+## 标准按需诊断
+
+原生自动诊断开启时，声明 `textDocument.diagnostic` 的客户端可以通过 `textDocument/diagnostic` 查询已打开的 xlang 文档。服务以 `xlang` 为提供者标识，声明 `interFileDependencies: true` 和 `workspaceDiagnostics: false`。使用 xlang 输入证明的 IDE 继续协商推送协议。 [LSP 3.17 按需诊断](https://github.com/microsoft/language-server-protocol/blob/gh-pages/_specifications/lsp/3.17/language/pullDiagnostics.md)
+
+查询使用现有诊断线程生成的有效发布快照。最大同时排队 64 个请求，显式请求优先于例行重查。首次请求优先于文档防抖，未被请求的入口延迟分析。查询过的入口在依赖变化后会重新检查，协商了 `workspace.diagnostics.refreshSupport` 的客户端会收到合并后的刷新请求。
+
+`full` 报告包含当前诊断和 `resultId`。客户端可将这个标识传给 `previousResultId`，以便命中 `unchanged` 报告。请求排队期间发生输入版本变化时返回 `ContentModified`，显式取消返回 `RequestCancelled`。标识绑定当前服务会话和文档报告，关闭重开后的首次查询返回完整报告。
+
 ## 验证
 
 `tools/check_lsp_automatic_diagnostics.py --server <本次服务> --output <新目录>` 运行真实 stdio 专项，记录程序／源码指纹、完整会话和 stderr。覆盖默认打开、独立贡献、共享依赖／移除导入、版本／URI／槽位、保存、磁盘变化及同字节身份替换、负候选、冲突恢复、21 次编辑合并为一次真实检查、普通请求洪流、有界重置、导航取消、大文件变化／关闭／重开及 shutdown、前台不完整代码补全、资源失败抑制与恢复、版本能力和手动兼容。执行编译器不存在的场景继续执行真实原生分析。
 
 本阶段验收记录见 [长期实施进度](lsp-development.md)。这些检查证明正确性、线程分离和实际重算次数，不代表编辑后的真正 IR 增量、容错语义复用或 IDE 最终显示时延达标。
+
+使用 `tools/check_lsp_diagnostic_pull.py` 通过 stdio 验证按需查询、结果复用、诊断刷新和推送兼容性。

@@ -1,0 +1,92 @@
+{
+  "schema": 1,
+  "date": "2026-11-28",
+  "platform": "win_x64",
+  "status": "development-slice-qualified",
+  "scope": "LSP 3.17 document diagnostic pull, prioritization, unchanged reports and guarded refresh for open xlang documents",
+  "sources": {
+    "ide/src/server/xlang_ls.c": "84d1b248b1c64981ad9239ab7142640c232d2b3474c60564ee05f5f631d13c67",
+    "ide/src/server/automatic_diagnostics.inc": "c295b3e96fde43e2518d49bc779e0a9a250735af0558397e4d160b67ce8bf717",
+    "ide/src/server/diagnostic_pull.inc": "48ac731f330e9f58f914d12256e29c26e73dadfd74aa5502ddb6a0500f26723d",
+    "ide/tools/check_lsp_diagnostic_pull.py": "0d5cd1b2dfdca2b147062ba32f35bff3adc3bbc0916a74fe94068475e2f5c6d3",
+    "ide/docs/lsp-automatic-diagnostics.md": "4a76e00c00ba4930ea6f8901b947f29fab3543ace8d7d75f90a40bbce3047ac0"
+  },
+  "materials": {
+    "sources": {
+      "archive": {
+        "path": "dev/release-materials/sources/lsp-diagnostic-pull-20261128/sources.tar.gz",
+        "sha256": "085c631ee79faab22da74a1bf5820f1263766d205565d03dda5b44e542a83ef8",
+        "bytes": 50914
+      },
+      "manifest": {
+        "path": "dev/release-materials/sources/lsp-diagnostic-pull-20261128/sources.tar.gz.manifest.json",
+        "sha256": "fb799c989883f7974f13531ad6b82e7e8381a750ce7e9dd022e371b6f09c8b8b",
+        "bytes": 2703
+      },
+      "entries": 10,
+      "uniquePayloads": 10
+    },
+    "validation": {
+      "archive": {
+        "path": "dev/release-materials/provenance/lsp-diagnostic-pull-20261128/validation.tar.gz",
+        "sha256": "031091dd01b5f9ae6f10847162cf9a4ea9678b0128b93db62faff9d9b469bf43",
+        "bytes": 776520
+      },
+      "manifest": {
+        "path": "dev/release-materials/provenance/lsp-diagnostic-pull-20261128/validation.tar.gz.manifest.json",
+        "sha256": "bee47e438621a66131390ae2e6ec17ed6703fe9cd3f6d02064cc306608d61ca7",
+        "bytes": 25570
+      },
+      "entries": 72,
+      "uniquePayloads": 55
+    }
+  },
+  "nativeBuildScope": "Recompiled protocol host with exact prior Release compiler recipe and verified existing core archive and host link inputs",
+  "languageServerSha256": "c5365f757a7cf933ace7f3b350f56f2a5c2010009be646e812f5f45fc449f613",
+  "guiCandidateSha256": "44ada642faf31c1e96919f4c77bb19868f9985fb9ad602251db6716f62061e9e",
+  "guiObjects": 140,
+  "pullCases": 11,
+  "protocolSuites": [
+    "check_lsp_diagnostic_pull",
+    "check_lsp_automatic_diagnostics",
+    "check_lsp_analysis_lease",
+    "check_lsp_formatting",
+    "check_lsp_native_completion"
+  ],
+  "guiDiagnosticChecks": 473,
+  "guiFormattingChecks": 27,
+  "cAndXlangRealInputPassed": true,
+  "warmPullTiming": {
+    "name": "warm-unchanged-does-not-run-analysis",
+    "rounds": 24,
+    "medianMs": 0.1084,
+    "timesMs": [
+      0.1166,
+      0.1065,
+      0.1069,
+      0.0979,
+      0.1188,
+      0.0989,
+      0.0886,
+      0.132,
+      0.1268,
+      0.1121,
+      0.1089,
+      0.1206,
+      0.1064,
+      0.1181,
+      0.1001,
+      0.0891,
+      0.0851,
+      0.0982,
+      0.1079,
+      0.1314,
+      0.1216,
+      0.1034,
+      0.1174,
+      0.2042
+    ]
+  },
+  "runtimeReplaced": false,
+  "wholeServicePerformanceQualified": false
+}

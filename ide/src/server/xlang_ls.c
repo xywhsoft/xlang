@@ -40,6 +40,12 @@ typedef struct semantic_request {
  xide_semantic_token_job* tokenJob;xide_token_data* tokenPrevious;xide_token_request token;
 #endif
 } semantic_request;
+typedef struct diagnostic_pull_request {
+ xvalue* id;
+ int document,version;
+ unsigned long long identity,generation;
+ char previous[32];
+} diagnostic_pull_request;
 typedef struct server {
  CRITICAL_SECTION lock; HANDLE reader,event; volatile LONG stop; message *head,*tail; size_t queueBytes,queueCount,queueInputs; int eof,readFailed;
  /* Deferred notifications share the reader queue's aggregate quotas. Lease
@@ -67,6 +73,12 @@ typedef struct server {
  semantic_request semantic[DOC_LIMIT]; unsigned long long semanticOrder; int checkForSemantic;
  xide_diagnostic_store* diagnostics; xide_diagnostic_query* diagnosticQuery; xide_diagnostic_publication* diagnosticPublication;
  int automaticDiagnostics,diagnosticVersions,diagnosticInputProof,diagnosticDependencyProof,diagnosticOverlayProof,diagnosticDelay,checkForDiagnostics,diagnosticKind,diagnosticRoot;
+ diagnostic_pull_request diagnosticPull[DOC_LIMIT];
+ int pullDiagnostics,pullRefreshSupported;
+ unsigned long long pullClock,pullRevision[DOC_LIMIT],pullAnswered[DOC_LIMIT],pullNotified[DOC_LIMIT];
+ size_t pullGroupIndex[DOC_LIMIT];
+ uint64_t pullRefreshDeadline;
+ char pullRefreshId[64];
  xvalue* diagnosticOverlayState;unsigned long long diagnosticOverlayGeneration,inputSerial;
  int diagnosticNeedsSnapshot,diagnosticReset,diagnosticBindingsChanged,diagnosticFailed[DOC_LIMIT];
  unsigned long long diagnosticJobGeneration,diagnosticJobIdentity,diagnosticOrder[DOC_LIMIT],diagnosticNextOrder;
@@ -161,6 +173,7 @@ static void response(server* s,const xvalue* id,xvalue* result,int code,const ch
 }
 static void publishUri(server* s,const char* uri,const xvalue* version,xvalue* diagnostics)
 {
+ if(s->pullDiagnostics){xrtValueRelease(diagnostics);return;}
  xvalue *out=xrtValueObject(),*p=xrtValueObject(); put(out,"jsonrpc",xrtValueString(sv("2.0"))); put(out,"method",xrtValueString(sv("textDocument/publishDiagnostics")));
  put(p,"uri",xrtValueString(sv(uri))); if(version && (!s->automaticDiagnostics || s->diagnosticVersions)) put(p,"version",xrtValueDeepClone(version)); put(p,"diagnostics",diagnostics ? diagnostics : xrtValueArray());
  if(s->automaticDiagnostics && s->diagnosticInputProof && !put(p,"xlang",diagnosticEnvelope(s,NULL,1,NULL))) s->writeFailed=1;
@@ -199,6 +212,7 @@ static void cancel(server* s,int code,const char* reason)
 static int find(server* s,const char* uri) { if(uri) for(int i=0;i<DOC_LIMIT;++i) if(s->docs[i].uri && !strcmp(s->docs[i].uri,uri)) return i; return -1; }
 static void clearDocument(server* s,int i)
 {
+ s->pullRevision[i]=s->pullAnswered[i]=s->pullNotified[i]=0;
 #ifdef XLS_COMPILER_XRT
  clearTokenHistory(s,i);
 #endif
@@ -821,6 +835,7 @@ static void semanticQuery(server* s,const xvalue* id,const xvalue* params,int qu
  captured.started=s->check && (s->checkForSemantic || s->checkForDiagnostics) && !s->cancelCode && s->checkDocument==i && s->checkBatchGeneration==s->generation;
  s->semantic[slot]=captured;
 }
+#include "server/diagnostic_pull.inc"
 #include "server/automatic_diagnostics.inc"
 /* Adopt prepared immutable metadata. No manifest/source/directory IO here. */
 static int installAnalysis(server* s,xide_analysis_catalog* catalog,const xvalue* value,int64 epoch,xide_model_error* error)
@@ -913,9 +928,12 @@ static void referenceStats(server* s,const xvalue* id)
 static void dispatch(server* s,const xvalue* message)
 {
  const xvalue* id=get(message,"id"); const char *rpc=string(get(message,"jsonrpc")),*method=string(get(message,"method")); const xvalue* params=get(message,"params");
+ if(rpc && !strcmp(rpc,"2.0") && !method && validId(id) && ((get(message,"result")!=NULL)!=(get(message,"error")!=NULL))){
+  if(diagnosticPullResponse(s,message,id))return;
 #ifdef XLS_COMPILER_XRT
- if(rpc && !strcmp(rpc,"2.0") && !method && validId(id) && ((get(message,"result")!=NULL)!=(get(message,"error")!=NULL))){automaticWorkspaceResponse(s,message,id);return;}
+  automaticWorkspaceResponse(s,message,id);return;
 #endif
+ }
  if(!rpc || strcmp(rpc,"2.0") || !method || (id && !validId(id))) { response(s,NULL,NULL,-32600,"Invalid JSON-RPC request."); return; }
  if(!strcmp(method,"exit")) { if(!id) { s->exitRequested=1; s->exitCode=s->shutdown ? 0 : 1; } else response(s,id,NULL,-32600,"exit must be a notification."); return; }
  if(s->initialized && !s->shutdown && analysisLeaseDispatch(s,method,id,params))return;
@@ -980,6 +998,14 @@ static void dispatch(server* s,const xvalue* message)
    response(s,id,NULL,-32602,"Diagnostic overlay proofs require dependency proofs and version support; conditional automatic diagnostics require native overlay proofs.");return;
   }
   automatic=automatic || conditional;
+  const xvalue* pull=get(get(get(params,"capabilities"),"textDocument"),"diagnostic");
+  const xvalue* refresh=get(get(get(get(params,"capabilities"),"workspace"),"diagnostics"),"refreshSupport");
+  bool diagnosticRefresh=false;
+  if((pull && xrtValueType(pull)!=XVALUE_OBJECT) || (refresh && !xrtValueGetBool(refresh,&diagnosticRefresh))){
+   response(s,id,NULL,-32602,"Invalid diagnostic pull or refresh capability.");return;
+  }
+  s->pullDiagnostics=automatic && pull && !inputProof;
+  s->pullRefreshSupported=s->pullDiagnostics && diagnosticRefresh;
   const xvalue* definitionProofSupport=get(get(get(params,"capabilities"),"experimental"),"definitionInputProof");
   const xvalue* referenceProofSupport=get(get(get(params,"capabilities"),"experimental"),"referenceInputProof");bool referenceProof=false;
   if(referenceProofSupport && !xrtValueGetBool(referenceProofSupport,&referenceProof)){response(s,id,NULL,-32602,"referenceInputProof must be boolean.");return;}
@@ -1006,6 +1032,10 @@ static void dispatch(server* s,const xvalue* message)
   put(cap,"positionEncoding",xrtValueString(sv("utf-16"))); put(sync,"openClose",xrtValueBool(true)); put(sync,"change",xrtValueInt(2)); put(save,"includeText",xrtValueBool(true)); put(sync,"save",save); put(cap,"textDocumentSync",sync);
   put(cap,"foldingRangeProvider",xrtValueBool(true));put(cap,"selectionRangeProvider",xrtValueBool(true)); put(scope,"residentSyntax",xrtValueBool(true)); put(scope,"analysisRuntime",xrtValueString(sv("compiler-xrt")));
   put(cap,"documentFormattingProvider",xrtValueBool(true));put(cap,"documentRangeFormattingProvider",xrtValueBool(true));
+  if(s->pullDiagnostics && !diagnosticPullCapability(cap)){
+   xrtValueRelease(result);xrtValueRelease(cap);xrtValueRelease(info);xrtValueRelease(scope);
+   response(s,id,NULL,-32603,"Unable to construct the diagnostic provider capability.");return;
+  }
   put(scope,"nativeCursorCompletion",xrtValueBool(!s->cliCompletion)); put(scope,"completionBackend",xrtValueString(sv(s->cliCompletion ? "cli" : "native")));
   put(scope,"analysisConfiguration",xrtValueInt(!s->cliCompletion && !s->cliDiagnostics ? 1 : 0));put(scope,"analysisCatalog",xrtValueInt(!s->cliCompletion && !s->cliDiagnostics ? 2 : 0));put(scope,"analysisProfile",xrtValueString(sv(XIDE_ANALYSIS_PROFILE)));
 #ifdef XLS_COMPILER_XRT
@@ -1078,6 +1108,7 @@ static void dispatch(server* s,const xvalue* message)
   if(id) response(s,id,NULL,-32600,"Cancellation must be a notification.");
   else {
    const xvalue* cancelledId=get(params,"id");
+   if(cancelledId)cancelDiagnosticPull(s,cancelledId,-32800,"Diagnostic request cancelled.");
 #ifdef XLS_COMPILER_XRT
    if(cancelledId)cancelReferences(s,cancelledId,-32800,"Request cancelled.");
    if(cancelledId)cancelRenames(s,cancelledId,-32800,"Request cancelled.");
@@ -1101,6 +1132,7 @@ static void dispatch(server* s,const xvalue* message)
  if(!strcmp(method,"textDocument/rangeFormatting")) { if(id)requestSyntax(s,id,params,SYNTAX_RANGE_FORMAT);return; }
  if(!strcmp(method,"xlang/analysisStats")) { if(id) analysisStats(s,id); return; }
  if(!strcmp(method,"xlang/diagnosticStats")) { if(id) diagnosticStats(s,id); return; }
+ if(!strcmp(method,"textDocument/diagnostic")) {if(id)requestDiagnosticPull(s,id,params);return;}
  if(!strcmp(method,"xlang/inputState")) { if(id) inputState(s,id,params); return; }
  if(!strcmp(method,"workspace/didChangeWatchedFiles")) { if(id) response(s,id,NULL,-32600,"Watched file changes must be a notification."); else {
 #ifdef XLS_COMPILER_XRT
@@ -1191,7 +1223,7 @@ int main(void)
 #ifdef XLS_COMPILER_XRT
   pollAutomaticWorkspace(&s);
 #endif
-  pollGuard(&s); pollCheck(&s); pollCompletion(&s); pollSignature(&s); pollNative(&s); pollSemantic(&s); diagnosticPoll(&s);
+  pollGuard(&s); pollCheck(&s); pollCompletion(&s); pollSignature(&s); pollNative(&s); pollSemantic(&s); diagnosticPoll(&s); diagnosticPullPoll(&s);
 #ifdef XLS_COMPILER_XRT
   pollReferences(&s);
   pollRenames(&s);

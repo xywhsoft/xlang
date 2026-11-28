@@ -87,7 +87,7 @@ static void diagnosticDependencyRelease(server* s,const char* id)
 }
 static void diagnosticDiscardPublication(server* s,int clear)
 {
- if(clear && s->diagnosticPublication) {
+ if(clear && s->diagnosticPublication && !s->pullDiagnostics) {
   size_t indices[DOC_LIMIT]; diagnosticMap(s,s->diagnosticPublication,indices);
   for(size_t i=0;i<xideDiagnosticPublicationCount(s->diagnosticPublication);++i) diagnosticEmit(s,s->diagnosticPublication,i,indices,1);
   if(s->diagnosticDependencyProof) for(size_t i=0;i<xideDiagnosticPublicationDependencyCount(s->diagnosticPublication);++i)
@@ -156,6 +156,12 @@ static int diagnosticPublish(server* s,xide_diagnostic_publication* next)
  for(size_t i=0;i<DOC_LIMIT;++i) if(s->docs[i].uri && newIndices[i]!=SIZE_MAX) {
   int version=0; const xvalue* group=xideDiagnosticPublicationGroup(next,newIndices[i]);
   if(!integer(get(group,"version"),&version) || version!=s->docs[i].version) return 0;
+ }
+ if(s->pullDiagnostics){
+  if(!diagnosticPullPublication(s,next,oldIndices,newIndices))return 0;
+  xideDiagnosticPublicationDestroy(s->diagnosticPublication);s->diagnosticPublication=next;
+  s->diagnosticBindingsChanged=s->diagnosticNeedsSnapshot=0;
+  return 1;
  }
  if(s->diagnosticDependencyProof) for(size_t i=0;i<xideDiagnosticPublicationDependencyCount(next);++i) {
   const char* id=xideDiagnosticPublicationDependencyId(next,i);
@@ -258,8 +264,12 @@ static void diagnosticPoll(server* s)
   }
  }
  if(!incoming && !s->check && !s->diagnosticResult && !s->diagnosticReset && !s->diagnosticPathCount && now>=s->diagnosticRetryAt) {
-  int next=-1;
-  for(int i=0;i<DOC_LIMIT;++i) if(s->docs[i].uri && s->diagnosticDue[i] && now>=s->diagnosticDue[i] && (next<0 || s->diagnosticOrder[i]<s->diagnosticOrder[next])) next=i;
+  int next=diagnosticPullPriority(s);
+  /* Pull clients decide which entries to analyze. Previously returned reports
+     still get background rechecks so dependency changes can request refresh. */
+  if(next<0)for(int i=0;i<DOC_LIMIT;++i)
+   if(s->docs[i].uri && (!s->pullDiagnostics || s->pullAnswered[i]) && s->diagnosticDue[i] &&
+      now>=s->diagnosticDue[i] && (next<0 || s->diagnosticOrder[i]<s->diagnosticOrder[next]))next=i;
   if(next>=0) {
    s->diagnosticDue[next]=0; startCheck(s,next,NULL,1);
    if(s->check) s->checkForDiagnostics=1;
@@ -269,6 +279,8 @@ static void diagnosticPoll(server* s)
 }
 static void diagnosticStop(server* s)
 {
+ cancelDiagnosticPull(s,NULL,s->exitRequested?0:-32800,"Diagnostic analysis stopped.");
+ s->pullRefreshId[0]=0;
  if(s->diagnosticQuery) { xideDiagnosticQueryCancel(s->diagnosticQuery); xideDiagnosticQueryDestroy(s->diagnosticQuery); s->diagnosticQuery=NULL; }
  for(size_t i=0;i<s->diagnosticPathCount;++i) free(s->diagnosticPaths[i]);
  s->diagnosticPathCount=s->diagnosticPathBytes=0; diagnosticDropResult(s); diagnosticDiscardPublication(s,0);
