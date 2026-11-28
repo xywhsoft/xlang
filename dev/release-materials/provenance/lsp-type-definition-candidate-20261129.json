@@ -1,0 +1,668 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "status": "release-held-performance",
+  "sourceCommit": "50a1f02df96e63129ded1db5afc76a62c82c3316",
+  "languageServerVersion": "0.111",
+  "priorDelivery": "dev/release-materials/provenance/lsp-typed-coordinate-stable-20261129.json",
+  "displayVersion": "0.6.2",
+  "scope": "Native go-to-type-definition in the IDE and indexed IR call origin lookup",
+  "changes": {
+    "xlang-ls.exe": "2aa8ad7f8da5ba040c136ba5d55aa7730113547114a26d0b96f8bccaab6cb290",
+    "xlang_ide.exe": "083074ca32240e346e440766462985f88ffc7e200d840b67f66d6be721676456"
+  },
+  "protocolSuites": [
+    "workspace_references",
+    "reference_proofs",
+    "references",
+    "workspace_symbol_frames",
+    "workspace_symbols",
+    "workspace_symbol_navigation",
+    "workspace_symbol_refresh",
+    "workspace_analysis_reuse",
+    "analysis_lease",
+    "workspace_folders",
+    "analysis_configuration",
+    "workspace_files",
+    "prepare_rename",
+    "standard_rename",
+    "rename_candidate",
+    "field_bindings",
+    "generic_navigation",
+    "properties",
+    "native_completion",
+    "native_analysis",
+    "automatic_diagnostics",
+    "semantic_tokens",
+    "semantic_color",
+    "signature_help",
+    "folding",
+    "highlights",
+    "document_symbols",
+    "native_selection",
+    "completion_import_errors",
+    "imported_cursor_syntax",
+    "frontend_cancel",
+    "persistent_ir",
+    "ir_node_view",
+    "formatting",
+    "edit_cycles",
+    "diagnostic_pull",
+    "workspace_diagnostics",
+    "code_actions",
+    "call_hierarchy",
+    "type_definition",
+    "module_semantics"
+  ],
+  "nativeFixtureRuns": [
+    "analysis_index_view_test",
+    "language_definition_proof_test",
+    "analysis_index_test",
+    "analysis_ir_callsite_test",
+    "analysis_ir_persistent_test",
+    "analysis_ir_persistent_fault_test"
+  ],
+  "guiRuns": [
+    "render-c",
+    "render-xl",
+    "definition_view_testtype-facts",
+    "input_test",
+    "automatic_diagnostics_view_test",
+    "formatting_view_test",
+    "formatting_view_test--manual",
+    "call_hierarchy_view_test",
+    "call_hierarchy_view_test--manual"
+  ],
+  "buildObjects": {
+    "languageServer": 138,
+    "ide": 140
+  },
+  "largeTypeDefinition": [
+    {
+      "topology": "single",
+      "version": 1,
+      "generation": 9,
+      "location": {
+        "uri": "file:///D:/GIT/x-lang/ide/build/Release/lsp-next-node-20261129/large-type-navigation-1795898119810544700/single/main.xl",
+        "range": {
+          "start": {
+            "line": 15885,
+            "character": 6
+          },
+          "end": {
+            "line": 15885,
+            "character": 13
+          }
+        }
+      },
+      "warmMs": {
+        "samples": 24,
+        "p50": 0.1501,
+        "p95": 0.3028,
+        "maximum": 0.3986
+      },
+      "materialization": {
+        "calls": 518,
+        "pooledCopies": 518,
+        "heapCopies": 0,
+        "poolFallbacks": 0,
+        "nodes": 97858,
+        "pages": 1793,
+        "chargedBytes": 34038472
+      }
+    },
+    {
+      "topology": "single",
+      "version": 2,
+      "generation": 10,
+      "location": {
+        "uri": "file:///D:/GIT/x-lang/ide/build/Release/lsp-next-node-20261129/large-type-navigation-1795898119810544700/single/main.xl",
+        "range": {
+          "start": {
+            "line": 15885,
+            "character": 6
+          },
+          "end": {
+            "line": 15885,
+            "character": 13
+          }
+        }
+      },
+      "warmMs": {
+        "samples": 24,
+        "p50": 0.1321,
+        "p95": 0.1725,
+        "maximum": 0.2417
+      },
+      "materialization": {
+        "calls": 518,
+        "pooledCopies": 518,
+        "heapCopies": 0,
+        "poolFallbacks": 0,
+        "nodes": 97858,
+        "pages": 1793,
+        "chargedBytes": 34038472
+      }
+    },
+    {
+      "topology": "single",
+      "version": 3,
+      "generation": 9,
+      "location": {
+        "uri": "file:///D:/GIT/x-lang/ide/build/Release/lsp-next-node-20261129/large-type-navigation-1795898119810544700/single/main.xl",
+        "range": {
+          "start": {
+            "line": 15885,
+            "character": 6
+          },
+          "end": {
+            "line": 15885,
+            "character": 13
+          }
+        }
+      },
+      "warmMs": {
+        "samples": 24,
+        "p50": 0.1431,
+        "p95": 0.2476,
+        "maximum": 0.2893
+      },
+      "materialization": {
+        "calls": 518,
+        "pooledCopies": 518,
+        "heapCopies": 0,
+        "poolFallbacks": 0,
+        "nodes": 97858,
+        "pages": 1793,
+        "chargedBytes": 34038472
+      }
+    },
+    {
+      "topology": "imported",
+      "version": 1,
+      "generation": 9,
+      "location": {
+        "uri": "file:///D:/GIT/x-lang/ide/build/Release/lsp-next-node-20261129/large-type-navigation-1795898119810544700/imported/dep.xl",
+        "range": {
+          "start": {
+            "line": 15881,
+            "character": 6
+          },
+          "end": {
+            "line": 15881,
+            "character": 13
+          }
+        }
+      },
+      "warmMs": {
+        "samples": 24,
+        "p50": 0.1423,
+        "p95": 0.1852,
+        "maximum": 0.2453
+      },
+      "materialization": {
+        "calls": 3,
+        "pooledCopies": 3,
+        "heapCopies": 0,
+        "poolFallbacks": 0,
+        "nodes": 18,
+        "pages": 1,
+        "chargedBytes": 19144
+      }
+    },
+    {
+      "topology": "imported",
+      "version": 2,
+      "generation": 10,
+      "location": {
+        "uri": "file:///D:/GIT/x-lang/ide/build/Release/lsp-next-node-20261129/large-type-navigation-1795898119810544700/imported/dep.xl",
+        "range": {
+          "start": {
+            "line": 15881,
+            "character": 6
+          },
+          "end": {
+            "line": 15881,
+            "character": 13
+          }
+        }
+      },
+      "warmMs": {
+        "samples": 24,
+        "p50": 0.143,
+        "p95": 0.1976,
+        "maximum": 0.2005
+      },
+      "materialization": {
+        "calls": 3,
+        "pooledCopies": 3,
+        "heapCopies": 0,
+        "poolFallbacks": 0,
+        "nodes": 18,
+        "pages": 1,
+        "chargedBytes": 19144
+      }
+    },
+    {
+      "topology": "imported",
+      "version": 3,
+      "generation": 9,
+      "location": {
+        "uri": "file:///D:/GIT/x-lang/ide/build/Release/lsp-next-node-20261129/large-type-navigation-1795898119810544700/imported/dep.xl",
+        "range": {
+          "start": {
+            "line": 15881,
+            "character": 6
+          },
+          "end": {
+            "line": 15881,
+            "character": 13
+          }
+        }
+      },
+      "warmMs": {
+        "samples": 24,
+        "p50": 0.1461,
+        "p95": 0.1773,
+        "maximum": 0.2441
+      },
+      "materialization": {
+        "calls": 520,
+        "pooledCopies": 520,
+        "heapCopies": 0,
+        "poolFallbacks": 0,
+        "nodes": 97861,
+        "pages": 1793,
+        "chargedBytes": 34038472
+      }
+    }
+  ],
+  "typeDefinitionChecks": 6,
+  "scopedPerformance": {
+    "bench-candidate": {
+      "status": "resource-aborted",
+      "queries": 813,
+      "expectedQueries": 1440,
+      "processes": 55,
+      "initialCommitGiB": 4.8,
+      "minimumCommitGiB": 2.978,
+      "resultSha256": "21c859c8a65e70c4e189cd3b371da2bb3d48f55eccbe375c0a17929b71d48736",
+      "checks": 0,
+      "failures": []
+    },
+    "bench-same-image": {
+      "status": "gates-failed",
+      "queries": 1440,
+      "expectedQueries": 1440,
+      "processes": 96,
+      "initialCommitGiB": 4.733,
+      "minimumCommitGiB": 4.258,
+      "resultSha256": "dd723a709156dfc835db2e176ee6d8ce754b548b4e9eaabb4887a492389b77ef",
+      "checks": 96,
+      "failures": [
+        {
+          "name": "32-single-trailing-comment/cold/wireP50",
+          "actual": 52.3407,
+          "limit": 49.755825,
+          "passed": false,
+          "baseline": 47.3865,
+          "ratio": 1.05
+        },
+        {
+          "name": "32-imported-declaration/cold/wireP50",
+          "actual": 59.0573,
+          "limit": 55.323975000000004,
+          "passed": false,
+          "baseline": 52.6895,
+          "ratio": 1.05
+        },
+        {
+          "name": "32-imported-declaration/first/wireP50",
+          "actual": 37.284,
+          "limit": 35.517195,
+          "passed": false,
+          "baseline": 33.8259,
+          "ratio": 1.05
+        },
+        {
+          "name": "32-imported-declaration/hot/wireP50",
+          "actual": 16.5452,
+          "limit": 16.416330000000002,
+          "passed": false,
+          "baseline": 15.6346,
+          "ratio": 1.05
+        },
+        {
+          "name": "512-imported-declaration/first/wireP50",
+          "actual": 436.8311,
+          "limit": 435.66369000000003,
+          "passed": false,
+          "baseline": 414.9178,
+          "ratio": 1.05
+        },
+        {
+          "name": "512-imported-declaration/hot/cpuP50",
+          "actual": 250.0,
+          "limit": 246.09375,
+          "passed": false,
+          "baseline": 234.375
+        },
+        {
+          "name": "512-imported-trailing-comment/cold/wireP50",
+          "actual": 1057.5884,
+          "limit": 1027.2927,
+          "passed": false,
+          "baseline": 978.374,
+          "ratio": 1.05
+        }
+      ]
+    },
+    "bench-candidate-retry": {
+      "status": "resource-aborted",
+      "queries": 963,
+      "expectedQueries": 1440,
+      "processes": 65,
+      "initialCommitGiB": 4.703,
+      "minimumCommitGiB": 2.968,
+      "resultSha256": "8f4792424004f80384eabb411357bb53761e964c5c034c137fe40e94216024b8",
+      "checks": 0,
+      "failures": []
+    }
+  },
+  "fullPerformanceQualified": false,
+  "formalResourcePreflight": {
+    "eligible": false,
+    "runFloorGiB": 3.0,
+    "readings": [
+      {
+        "time": 1795898384.72454,
+        "requiredGiB": 5.0,
+        "phase": "formal-initial",
+        "length": 64,
+        "load": 60,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 13420642304,
+        "totalCommit": 38598594560,
+        "availableCommit": 5174161408,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733076471808,
+        "availableExtended": 0
+      }
+    ]
+  },
+  "coordinateChangeTail": {
+    "status": "reproduced",
+    "sourceEdit": "The existing first declaration advances from a one-digit to a two-digit literal at generation 10.",
+    "meaning": "Unchanged function bodies after a lexical shift are eagerly materialized. Both the earlier 0.110 image and the changed call-site lookup image reproduce this.",
+    "runs": [
+      {
+        "run": "bench-same-image",
+        "sha256": "cfd3066320bdee2ddf57c380afd7b9d603a14a6103b8d6266a006aa1c144653d",
+        "scenario": "512-single-declaration",
+        "arm": "baseline",
+        "generations": {
+          "9": {
+            "nodes": 4784,
+            "bytes": 1439328,
+            "wallMedianMs": 222.64024999999998,
+            "cpuMedianMs": 210.9375
+          },
+          "10": {
+            "nodes": 97840,
+            "bytes": 34038472,
+            "wallMedianMs": 422.98715000000004,
+            "cpuMedianMs": 406.25
+          },
+          "11": {
+            "nodes": 4784,
+            "bytes": 1439328,
+            "wallMedianMs": 251.6392,
+            "cpuMedianMs": 242.1875
+          }
+        }
+      },
+      {
+        "run": "bench-same-image",
+        "sha256": "cfd3066320bdee2ddf57c380afd7b9d603a14a6103b8d6266a006aa1c144653d",
+        "scenario": "512-single-declaration",
+        "arm": "candidate",
+        "generations": {
+          "9": {
+            "nodes": 4784,
+            "bytes": 1439328,
+            "wallMedianMs": 231.84805,
+            "cpuMedianMs": 218.75
+          },
+          "10": {
+            "nodes": 97840,
+            "bytes": 34038472,
+            "wallMedianMs": 414.7691,
+            "cpuMedianMs": 414.0625
+          },
+          "11": {
+            "nodes": 4784,
+            "bytes": 1439328,
+            "wallMedianMs": 248.32094999999998,
+            "cpuMedianMs": 242.1875
+          }
+        }
+      },
+      {
+        "run": "bench-same-image",
+        "sha256": "cfd3066320bdee2ddf57c380afd7b9d603a14a6103b8d6266a006aa1c144653d",
+        "scenario": "512-imported-declaration",
+        "arm": "baseline",
+        "generations": {
+          "9": {
+            "nodes": 4793,
+            "bytes": 1439328,
+            "wallMedianMs": 232.0657,
+            "cpuMedianMs": 226.5625
+          },
+          "10": {
+            "nodes": 97843,
+            "bytes": 34038472,
+            "wallMedianMs": 398.63334999999995,
+            "cpuMedianMs": 390.625
+          },
+          "11": {
+            "nodes": 4793,
+            "bytes": 1439328,
+            "wallMedianMs": 265.9827,
+            "cpuMedianMs": 257.8125
+          }
+        }
+      },
+      {
+        "run": "bench-same-image",
+        "sha256": "cfd3066320bdee2ddf57c380afd7b9d603a14a6103b8d6266a006aa1c144653d",
+        "scenario": "512-imported-declaration",
+        "arm": "candidate",
+        "generations": {
+          "9": {
+            "nodes": 4793,
+            "bytes": 1439328,
+            "wallMedianMs": 228.30360000000002,
+            "cpuMedianMs": 226.5625
+          },
+          "10": {
+            "nodes": 97843,
+            "bytes": 34038472,
+            "wallMedianMs": 429.71985,
+            "cpuMedianMs": 421.875
+          },
+          "11": {
+            "nodes": 4793,
+            "bytes": 1439328,
+            "wallMedianMs": 247.90115,
+            "cpuMedianMs": 250.0
+          }
+        }
+      },
+      {
+        "run": "bench-candidate",
+        "sha256": "645cb9e2065aeedacc0fd37450af11a580acfbab3a0b825714832043a3e42219",
+        "scenario": "512-single-declaration",
+        "arm": "baseline",
+        "generations": {
+          "9": {
+            "nodes": 4784,
+            "bytes": 1439328,
+            "wallMedianMs": 231.0567,
+            "cpuMedianMs": 226.5625
+          },
+          "10": {
+            "nodes": 97840,
+            "bytes": 34038472,
+            "wallMedianMs": 430.6363,
+            "cpuMedianMs": 429.6875
+          },
+          "11": {
+            "nodes": 4784,
+            "bytes": 1439328,
+            "wallMedianMs": 239.88335,
+            "cpuMedianMs": 234.375
+          }
+        }
+      },
+      {
+        "run": "bench-candidate",
+        "sha256": "645cb9e2065aeedacc0fd37450af11a580acfbab3a0b825714832043a3e42219",
+        "scenario": "512-single-declaration",
+        "arm": "candidate",
+        "generations": {
+          "9": {
+            "nodes": 4784,
+            "bytes": 1439328,
+            "wallMedianMs": 214.67905,
+            "cpuMedianMs": 218.75
+          },
+          "10": {
+            "nodes": 97840,
+            "bytes": 34038472,
+            "wallMedianMs": 441.78145,
+            "cpuMedianMs": 437.5
+          },
+          "11": {
+            "nodes": 4784,
+            "bytes": 1439328,
+            "wallMedianMs": 252.92745000000002,
+            "cpuMedianMs": 250.0
+          }
+        }
+      },
+      {
+        "run": "bench-candidate",
+        "sha256": "645cb9e2065aeedacc0fd37450af11a580acfbab3a0b825714832043a3e42219",
+        "scenario": "512-imported-declaration",
+        "arm": "baseline",
+        "generations": {
+          "9": {
+            "nodes": 4793,
+            "bytes": 1439328,
+            "wallMedianMs": 221.2675,
+            "cpuMedianMs": 218.75
+          },
+          "10": {
+            "nodes": 97843,
+            "bytes": 34038472,
+            "wallMedianMs": 383.0489,
+            "cpuMedianMs": 382.8125
+          },
+          "11": {
+            "nodes": 4793,
+            "bytes": 1439328,
+            "wallMedianMs": 269.19885,
+            "cpuMedianMs": 265.625
+          }
+        }
+      },
+      {
+        "run": "bench-candidate",
+        "sha256": "645cb9e2065aeedacc0fd37450af11a580acfbab3a0b825714832043a3e42219",
+        "scenario": "512-imported-declaration",
+        "arm": "candidate",
+        "generations": {
+          "9": {
+            "nodes": 4793,
+            "bytes": 1439328,
+            "wallMedianMs": 238.78805,
+            "cpuMedianMs": 234.375
+          },
+          "10": {
+            "nodes": 97843,
+            "bytes": 34038472,
+            "wallMedianMs": 421.62149999999997,
+            "cpuMedianMs": 414.0625
+          },
+          "11": {
+            "nodes": 4793,
+            "bytes": 1439328,
+            "wallMedianMs": 268.94035,
+            "cpuMedianMs": 265.625
+          }
+        }
+      }
+    ]
+  },
+  "installedChecks": [],
+  "runtime": {
+    "xlang_ide.exe": "1230bab2e0bed4f695fc0d7a3df89fbd161669e36b65f8744ab4d6caf2bd8ca8",
+    "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+    "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2",
+    "update.exe": "4c5266fce0a541b9b96fe92b3d2f7d94598aff3b052e420b08b6d47db5e5c6c2"
+  },
+  "preservedEngine": {
+    "xl.exe": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+    "xl.dll": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
+    "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3"
+  },
+  "runtimeChanged": false,
+  "materials": {
+    "sources": {
+      "archive": {
+        "path": "dev/release-materials/sources/lsp-type-definition-candidate-20261129/sources.tar.gz",
+        "sha256": "cfba1507f38a0b15341677b37e3f2b21fd2523d977c74ae73ff6c14876e975a6",
+        "bytes": 164012
+      },
+      "manifest": {
+        "path": "dev/release-materials/sources/lsp-type-definition-candidate-20261129/sources.tar.gz.manifest.json",
+        "sha256": "1d17332daa2b540a574ee937151e3aaa232b92f77cc381c29919977eb0d3e1c6",
+        "bytes": 6447
+      },
+      "entries": 25,
+      "uniquePayloads": 25
+    },
+    "validation": {
+      "archive": {
+        "path": "dev/release-materials/provenance/lsp-type-definition-candidate-20261129/validation.tar.gz",
+        "sha256": "3d8475f5d808690d8953d2d32167ee914802e6b0044d91caec922058c249ec8a",
+        "bytes": 14808747
+      },
+      "manifest": {
+        "path": "dev/release-materials/provenance/lsp-type-definition-candidate-20261129/validation.tar.gz.manifest.json",
+        "sha256": "77dc3725d42b2785a9bde1df35f84e168aa7a9b89d78359b53d9390e2d236cf0",
+        "bytes": 437244
+      },
+      "entries": 1021,
+      "uniquePayloads": 631
+    },
+    "validationRetry": {
+      "archive": {
+        "path": "dev/release-materials/provenance/lsp-type-definition-candidate-20261129/validation-retry.tar.gz",
+        "sha256": "7b04e974944c0ca41c3f32d835f51a9f04b850fbb9915e1c1b68ee11139a0741",
+        "bytes": 2992498
+      },
+      "manifest": {
+        "path": "dev/release-materials/provenance/lsp-type-definition-candidate-20261129/validation-retry.tar.gz.manifest.json",
+        "sha256": "0744a2fdcc5d86abc452337808f6d5b39812b0b10ab2a923e903c84fd488f73f",
+        "bytes": 70778
+      },
+      "entries": 151,
+      "uniquePayloads": 70
+    }
+  },
+  "externalPublishPerformed": false
+}
