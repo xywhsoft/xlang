@@ -1,0 +1,1672 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "status": "development-slice-qualified",
+  "sourceCommit": "17690a7af0d998f639eba71db9de3ffef867aa2d",
+  "languageServerVersion": "0.111",
+  "releaseLanguageServerVersion": "0.110",
+  "scope": "Use already ordered native IR call-site records in their physical order within each phase, with the existing bounded direct and unordered paths",
+  "candidate": {
+    "xlang-ls.exe": "5c788cc2b615180bc3b8470ffe13db5527041149e39607ef24cbc388f278a0c2",
+    "xlang_ide.exe": "58a3da4f7a469dd163543b09ff427f4e06311a6042d750ebfa7d9b66c6d4d8bc"
+  },
+  "nativeCases": [
+    "analysis_ir_callsite_test",
+    "analysis_ir_persistent_fault_test",
+    "analysis_ir_persistent_test",
+    "analysis_ir_plan_direct_test",
+    "analysis_ir_scan_test",
+    "analysis_ir_type_resource_test"
+  ],
+  "protocolCases": [
+    "workspace_references",
+    "reference_proofs",
+    "references",
+    "workspace_symbol_frames",
+    "workspace_symbols",
+    "workspace_symbol_navigation",
+    "workspace_symbol_refresh",
+    "workspace_analysis_reuse",
+    "analysis_lease",
+    "workspace_folders",
+    "analysis_configuration",
+    "workspace_files",
+    "prepare_rename",
+    "standard_rename",
+    "rename_candidate",
+    "field_bindings",
+    "generic_navigation",
+    "properties",
+    "native_completion",
+    "native_analysis",
+    "automatic_diagnostics",
+    "semantic_tokens",
+    "semantic_color",
+    "signature_help",
+    "folding",
+    "highlights",
+    "document_symbols",
+    "native_selection",
+    "completion_import_errors",
+    "imported_cursor_syntax",
+    "frontend_cancel",
+    "persistent_ir",
+    "ir_node_view",
+    "formatting",
+    "edit_cycles",
+    "diagnostic_pull",
+    "workspace_diagnostics",
+    "code_actions",
+    "call_hierarchy",
+    "type_definition",
+    "module_semantics",
+    "incremental",
+    "index_capacity"
+  ],
+  "ideCases": [
+    "render-c",
+    "render-xl",
+    "definition_view_testtype-facts",
+    "input_test",
+    "automatic_diagnostics_view_test",
+    "formatting_view_test",
+    "formatting_view_test--manual",
+    "call_hierarchy_view_test",
+    "call_hierarchy_view_test--manual"
+  ],
+  "nativeFixtureRetry": "The initial runner requested a separate fixture without its standalone link recipe after five successful actual runs. The persistent allocation fixture was built and completed separately.",
+  "profile": {
+    "queries": 540,
+    "processes": 108,
+    "firstEdits": {
+      "32-single-literal-1": {
+        "baseline-a": {
+          "total": {
+            "samples": 12,
+            "p50": 10.4811,
+            "p95": 11.6038,
+            "maximum": 11.6038
+          },
+          "cycles": {
+            "samples": 12,
+            "p50": 35716030,
+            "p95": 39684575,
+            "maximum": 39684575
+          },
+          "phases": {
+            "setup": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.008,
+                "p95": 0.0209,
+                "maximum": 0.0209
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 26985,
+                "p95": 59850,
+                "maximum": 59850
+              }
+            },
+            "parse": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.2344,
+                "p95": 0.2635,
+                "maximum": 0.2635
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 773920,
+                "p95": 921165,
+                "maximum": 921165
+              }
+            },
+            "import": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.1145,
+                "p95": 0.1547,
+                "maximum": 0.1547
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 399665,
+                "p95": 513310,
+                "maximum": 513310
+              }
+            },
+            "stdlib": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.0836,
+                "p95": 0.1002,
+                "maximum": 0.1002
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 291690,
+                "p95": 349265,
+                "maximum": 349265
+              }
+            },
+            "semantic": {
+              "ms": {
+                "samples": 12,
+                "p50": 1.0653,
+                "p95": 1.5463,
+                "maximum": 1.5463
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 3707130,
+                "p95": 5256545,
+                "maximum": 5256545
+              }
+            },
+            "index": {
+              "ms": {
+                "samples": 12,
+                "p50": 1.0091,
+                "p95": 1.2378,
+                "maximum": 1.2378
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 3523730,
+                "p95": 4314800,
+                "maximum": 4314800
+              }
+            },
+            "ir": {
+              "ms": {
+                "samples": 12,
+                "p50": 4.5795,
+                "p95": 5.9726,
+                "maximum": 5.9726
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 15990030,
+                "p95": 20412910,
+                "maximum": 20412910
+              }
+            },
+            "validation": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.0014,
+                "p95": 0.002,
+                "maximum": 0.002
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 3115,
+                "p95": 4655,
+                "maximum": 4655
+              }
+            },
+            "bind": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.0062,
+                "p95": 0.0102,
+                "maximum": 0.0102
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 21910,
+                "p95": 35350,
+                "maximum": 35350
+              }
+            }
+          }
+        },
+        "baseline-b": {
+          "total": {
+            "samples": 12,
+            "p50": 10.6853,
+            "p95": 11.5492,
+            "maximum": 11.5492
+          },
+          "cycles": {
+            "samples": 12,
+            "p50": 36451205,
+            "p95": 39422705,
+            "maximum": 39422705
+          },
+          "phases": {
+            "setup": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.0091,
+                "p95": 0.0131,
+                "maximum": 0.0131
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 30310,
+                "p95": 44940,
+                "maximum": 44940
+              }
+            },
+            "parse": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.246,
+                "p95": 0.3599,
+                "maximum": 0.3599
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 859495,
+                "p95": 1257235,
+                "maximum": 1257235
+              }
+            },
+            "import": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.1278,
+                "p95": 0.1705,
+                "maximum": 0.1705
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 446285,
+                "p95": 596715,
+                "maximum": 596715
+              }
+            },
+            "stdlib": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.0971,
+                "p95": 0.1371,
+                "maximum": 0.1371
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 339150,
+                "p95": 477190,
+                "maximum": 477190
+              }
+            },
+            "semantic": {
+              "ms": {
+                "samples": 12,
+                "p50": 1.1147,
+                "p95": 1.6101,
+                "maximum": 1.6101
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 3877580,
+                "p95": 5620580,
+                "maximum": 5620580
+              }
+            },
+            "index": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.9827,
+                "p95": 1.3605,
+                "maximum": 1.3605
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 3413725,
+                "p95": 4742535,
+                "maximum": 4742535
+              }
+            },
+            "ir": {
+              "ms": {
+                "samples": 12,
+                "p50": 5.0164,
+                "p95": 5.6921,
+                "maximum": 5.6921
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 17043495,
+                "p95": 19789000,
+                "maximum": 19789000
+              }
+            },
+            "validation": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.0014,
+                "p95": 0.0029,
+                "maximum": 0.0029
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 2905,
+                "p95": 8050,
+                "maximum": 8050
+              }
+            },
+            "bind": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.0072,
+                "p95": 0.0118,
+                "maximum": 0.0118
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 25060,
+                "p95": 41160,
+                "maximum": 41160
+              }
+            }
+          }
+        },
+        "candidate": {
+          "total": {
+            "samples": 12,
+            "p50": 10.5888,
+            "p95": 12.0882,
+            "maximum": 12.0882
+          },
+          "cycles": {
+            "samples": 12,
+            "p50": 36302560,
+            "p95": 41382880,
+            "maximum": 41382880
+          },
+          "phases": {
+            "setup": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.0091,
+                "p95": 0.0128,
+                "maximum": 0.0128
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 30800,
+                "p95": 43365,
+                "maximum": 43365
+              }
+            },
+            "parse": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.2353,
+                "p95": 0.3475,
+                "maximum": 0.3475
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 820890,
+                "p95": 1214185,
+                "maximum": 1214185
+              }
+            },
+            "import": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.1127,
+                "p95": 0.2523,
+                "maximum": 0.2523
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 393050,
+                "p95": 716275,
+                "maximum": 716275
+              }
+            },
+            "stdlib": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.0846,
+                "p95": 0.1697,
+                "maximum": 0.1697
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 295400,
+                "p95": 569100,
+                "maximum": 569100
+              }
+            },
+            "semantic": {
+              "ms": {
+                "samples": 12,
+                "p50": 1.1242,
+                "p95": 1.6498,
+                "maximum": 1.6498
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 3888360,
+                "p95": 5505150,
+                "maximum": 5505150
+              }
+            },
+            "index": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.9979,
+                "p95": 1.7405,
+                "maximum": 1.7405
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 3482500,
+                "p95": 6074040,
+                "maximum": 6074040
+              }
+            },
+            "ir": {
+              "ms": {
+                "samples": 12,
+                "p50": 4.7624,
+                "p95": 5.5846,
+                "maximum": 5.5846
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 16359665,
+                "p95": 19239955,
+                "maximum": 19239955
+              }
+            },
+            "validation": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.0015,
+                "p95": 0.0023,
+                "maximum": 0.0023
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 3500,
+                "p95": 5670,
+                "maximum": 5670
+              }
+            },
+            "bind": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.0085,
+                "p95": 0.0124,
+                "maximum": 0.0124
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 29750,
+                "p95": 43260,
+                "maximum": 43260
+              }
+            }
+          }
+        }
+      },
+      "32-single-trailing-comment-1": {
+        "baseline-a": {
+          "total": {
+            "samples": 12,
+            "p50": 24.3527,
+            "p95": 26.8273,
+            "maximum": 26.8273
+          },
+          "cycles": {
+            "samples": 12,
+            "p50": 83432194,
+            "p95": 91313740,
+            "maximum": 91313740
+          },
+          "phases": {
+            "setup": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.0097,
+                "p95": 0.0135,
+                "maximum": 0.0135
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 31220,
+                "p95": 44590,
+                "maximum": 44590
+              }
+            },
+            "parse": {
+              "ms": {
+                "samples": 12,
+                "p50": 1.5629,
+                "p95": 2.1027,
+                "maximum": 2.1027
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 5458635,
+                "p95": 6796090,
+                "maximum": 6796090
+              }
+            },
+            "import": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.2245,
+                "p95": 0.3758,
+                "maximum": 0.3758
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 784280,
+                "p95": 1297310,
+                "maximum": 1297310
+              }
+            },
+            "stdlib": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.355,
+                "p95": 0.5444,
+                "maximum": 0.5444
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 1239980,
+                "p95": 1894305,
+                "maximum": 1894305
+              }
+            },
+            "semantic": {
+              "ms": {
+                "samples": 12,
+                "p50": 4.4369,
+                "p95": 5.5383,
+                "maximum": 5.5383
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 15432095,
+                "p95": 19324550,
+                "maximum": 19324550
+              }
+            },
+            "index": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.9955,
+                "p95": 1.3502,
+                "maximum": 1.3502
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 3475850,
+                "p95": 4712925,
+                "maximum": 4712925
+              }
+            },
+            "ir": {
+              "ms": {
+                "samples": 12,
+                "p50": 3.1252,
+                "p95": 5.0677,
+                "maximum": 5.0677
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 10913665,
+                "p95": 17423770,
+                "maximum": 17423770
+              }
+            },
+            "validation": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.0016,
+                "p95": 0.0034,
+                "maximum": 0.0034
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 3990,
+                "p95": 8960,
+                "maximum": 8960
+              }
+            },
+            "bind": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.4426,
+                "p95": 0.7394,
+                "maximum": 0.7394
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 1546790,
+                "p95": 2538340,
+                "maximum": 2538340
+              }
+            }
+          }
+        },
+        "baseline-b": {
+          "total": {
+            "samples": 12,
+            "p50": 24.1679,
+            "p95": 27.634,
+            "maximum": 27.634
+          },
+          "cycles": {
+            "samples": 12,
+            "p50": 83669075,
+            "p95": 95320750,
+            "maximum": 95320750
+          },
+          "phases": {
+            "setup": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.0097,
+                "p95": 0.0122,
+                "maximum": 0.0122
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 31605,
+                "p95": 40355,
+                "maximum": 40355
+              }
+            },
+            "parse": {
+              "ms": {
+                "samples": 12,
+                "p50": 1.4779,
+                "p95": 1.8971,
+                "maximum": 1.8971
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 5160785,
+                "p95": 6626235,
+                "maximum": 6626235
+              }
+            },
+            "import": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.225,
+                "p95": 0.4399,
+                "maximum": 0.4399
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 785995,
+                "p95": 1524495,
+                "maximum": 1524495
+              }
+            },
+            "stdlib": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.3162,
+                "p95": 0.5936,
+                "maximum": 0.5936
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 1104740,
+                "p95": 2073085,
+                "maximum": 2073085
+              }
+            },
+            "semantic": {
+              "ms": {
+                "samples": 12,
+                "p50": 4.2557,
+                "p95": 5.97,
+                "maximum": 5.97
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 14860650,
+                "p95": 20683390,
+                "maximum": 20683390
+              }
+            },
+            "index": {
+              "ms": {
+                "samples": 12,
+                "p50": 1.014,
+                "p95": 1.4972,
+                "maximum": 1.4972
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 3540040,
+                "p95": 5216295,
+                "maximum": 5216295
+              }
+            },
+            "ir": {
+              "ms": {
+                "samples": 12,
+                "p50": 3.4327,
+                "p95": 4.285,
+                "maximum": 4.285
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 11987675,
+                "p95": 14807905,
+                "maximum": 14807905
+              }
+            },
+            "validation": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.0017,
+                "p95": 0.0027,
+                "maximum": 0.0027
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 4060,
+                "p95": 6055,
+                "maximum": 6055
+              }
+            },
+            "bind": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.4358,
+                "p95": 0.5323,
+                "maximum": 0.5323
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 1521765,
+                "p95": 1861895,
+                "maximum": 1861895
+              }
+            }
+          }
+        },
+        "candidate": {
+          "total": {
+            "samples": 12,
+            "p50": 22.9046,
+            "p95": 24.6841,
+            "maximum": 24.6841
+          },
+          "cycles": {
+            "samples": 12,
+            "p50": 78675205,
+            "p95": 85227800,
+            "maximum": 85227800
+          },
+          "phases": {
+            "setup": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.0094,
+                "p95": 0.017,
+                "maximum": 0.017
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 30870,
+                "p95": 55370,
+                "maximum": 55370
+              }
+            },
+            "parse": {
+              "ms": {
+                "samples": 12,
+                "p50": 1.5662,
+                "p95": 2.3544,
+                "maximum": 2.3544
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 5460770,
+                "p95": 8219890,
+                "maximum": 8219890
+              }
+            },
+            "import": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.2502,
+                "p95": 0.3815,
+                "maximum": 0.3815
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 871430,
+                "p95": 1332030,
+                "maximum": 1332030
+              }
+            },
+            "stdlib": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.3405,
+                "p95": 0.5331,
+                "maximum": 0.5331
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 1188880,
+                "p95": 1760535,
+                "maximum": 1760535
+              }
+            },
+            "semantic": {
+              "ms": {
+                "samples": 12,
+                "p50": 4.2542,
+                "p95": 5.3118,
+                "maximum": 5.3118
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 14814065,
+                "p95": 17937395,
+                "maximum": 17937395
+              }
+            },
+            "index": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.9538,
+                "p95": 1.4513,
+                "maximum": 1.4513
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 3329725,
+                "p95": 5038110,
+                "maximum": 5038110
+              }
+            },
+            "ir": {
+              "ms": {
+                "samples": 12,
+                "p50": 3.4454,
+                "p95": 4.1779,
+                "maximum": 4.1779
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 12032160,
+                "p95": 14588910,
+                "maximum": 14588910
+              }
+            },
+            "validation": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.0018,
+                "p95": 0.0034,
+                "maximum": 0.0034
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 3990,
+                "p95": 8820,
+                "maximum": 8820
+              }
+            },
+            "bind": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.3779,
+                "p95": 0.6183,
+                "maximum": 0.6183
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 1320865,
+                "p95": 2145605,
+                "maximum": 2145605
+              }
+            }
+          }
+        }
+      },
+      "32-imported-literal-1": {
+        "baseline-a": {
+          "total": {
+            "samples": 12,
+            "p50": 13.394,
+            "p95": 19.8464,
+            "maximum": 19.8464
+          },
+          "cycles": {
+            "samples": 12,
+            "p50": 45129210,
+            "p95": 66470600,
+            "maximum": 66470600
+          },
+          "phases": {
+            "setup": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.1236,
+                "p95": 0.1815,
+                "maximum": 0.1815
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 427210,
+                "p95": 632520,
+                "maximum": 632520
+              }
+            },
+            "parse": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.024,
+                "p95": 0.0356,
+                "maximum": 0.0356
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 82810,
+                "p95": 124180,
+                "maximum": 124180
+              }
+            },
+            "import": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.637,
+                "p95": 0.9535,
+                "maximum": 0.9535
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 2202060,
+                "p95": 3290525,
+                "maximum": 3290525
+              }
+            },
+            "stdlib": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.0863,
+                "p95": 0.1327,
+                "maximum": 0.1327
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 301035,
+                "p95": 429800,
+                "maximum": 429800
+              }
+            },
+            "semantic": {
+              "ms": {
+                "samples": 12,
+                "p50": 1.3165,
+                "p95": 2.1838,
+                "maximum": 2.1838
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 4597880,
+                "p95": 7500675,
+                "maximum": 7500675
+              }
+            },
+            "index": {
+              "ms": {
+                "samples": 12,
+                "p50": 1.2646,
+                "p95": 2.1793,
+                "maximum": 2.1793
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 4414340,
+                "p95": 7490385,
+                "maximum": 7490385
+              }
+            },
+            "ir": {
+              "ms": {
+                "samples": 12,
+                "p50": 5.3529,
+                "p95": 8.813,
+                "maximum": 8.813
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 17863755,
+                "p95": 29137710,
+                "maximum": 29137710
+              }
+            },
+            "validation": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.1154,
+                "p95": 0.1716,
+                "maximum": 0.1716
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 399910,
+                "p95": 595805,
+                "maximum": 595805
+              }
+            },
+            "bind": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.0083,
+                "p95": 0.0172,
+                "maximum": 0.0172
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 28630,
+                "p95": 59570,
+                "maximum": 59570
+              }
+            }
+          }
+        },
+        "baseline-b": {
+          "total": {
+            "samples": 12,
+            "p50": 12.7809,
+            "p95": 18.333,
+            "maximum": 18.333
+          },
+          "cycles": {
+            "samples": 12,
+            "p50": 43620710,
+            "p95": 61946290,
+            "maximum": 61946290
+          },
+          "phases": {
+            "setup": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.1215,
+                "p95": 0.189,
+                "maximum": 0.189
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 413280,
+                "p95": 659295,
+                "maximum": 659295
+              }
+            },
+            "parse": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.0219,
+                "p95": 0.0356,
+                "maximum": 0.0356
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 76160,
+                "p95": 123690,
+                "maximum": 123690
+              }
+            },
+            "import": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.6303,
+                "p95": 0.9232,
+                "maximum": 0.9232
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 2167900,
+                "p95": 3223255,
+                "maximum": 3223255
+              }
+            },
+            "stdlib": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.0869,
+                "p95": 0.1294,
+                "maximum": 0.1294
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 302750,
+                "p95": 451325,
+                "maximum": 451325
+              }
+            },
+            "semantic": {
+              "ms": {
+                "samples": 12,
+                "p50": 1.348,
+                "p95": 1.9274,
+                "maximum": 1.9274
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 4557840,
+                "p95": 6661445,
+                "maximum": 6661445
+              }
+            },
+            "index": {
+              "ms": {
+                "samples": 12,
+                "p50": 1.2081,
+                "p95": 2.0223,
+                "maximum": 2.0223
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 4205425,
+                "p95": 7059500,
+                "maximum": 7059500
+              }
+            },
+            "ir": {
+              "ms": {
+                "samples": 12,
+                "p50": 4.731,
+                "p95": 8.2339,
+                "maximum": 8.2339
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 16495570,
+                "p95": 27619795,
+                "maximum": 27619795
+              }
+            },
+            "validation": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.1172,
+                "p95": 0.1654,
+                "maximum": 0.1654
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 407540,
+                "p95": 575890,
+                "maximum": 575890
+              }
+            },
+            "bind": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.008,
+                "p95": 0.0164,
+                "maximum": 0.0164
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 27755,
+                "p95": 57365,
+                "maximum": 57365
+              }
+            }
+          }
+        },
+        "candidate": {
+          "total": {
+            "samples": 12,
+            "p50": 12.5962,
+            "p95": 16.8583,
+            "maximum": 16.8583
+          },
+          "cycles": {
+            "samples": 12,
+            "p50": 42998900,
+            "p95": 58240315,
+            "maximum": 58240315
+          },
+          "phases": {
+            "setup": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.1167,
+                "p95": 0.2126,
+                "maximum": 0.2126
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 406595,
+                "p95": 651350,
+                "maximum": 651350
+              }
+            },
+            "parse": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.0219,
+                "p95": 0.0294,
+                "maximum": 0.0294
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 76545,
+                "p95": 102655,
+                "maximum": 102655
+              }
+            },
+            "import": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.6614,
+                "p95": 0.8907,
+                "maximum": 0.8907
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 2307935,
+                "p95": 3107615,
+                "maximum": 3107615
+              }
+            },
+            "stdlib": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.0997,
+                "p95": 0.1229,
+                "maximum": 0.1229
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 348040,
+                "p95": 428890,
+                "maximum": 428890
+              }
+            },
+            "semantic": {
+              "ms": {
+                "samples": 12,
+                "p50": 1.3065,
+                "p95": 2.0373,
+                "maximum": 2.0373
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 4546780,
+                "p95": 6771275,
+                "maximum": 6771275
+              }
+            },
+            "index": {
+              "ms": {
+                "samples": 12,
+                "p50": 1.1842,
+                "p95": 2.6152,
+                "maximum": 2.6152
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 4135250,
+                "p95": 8915935,
+                "maximum": 8915935
+              }
+            },
+            "ir": {
+              "ms": {
+                "samples": 12,
+                "p50": 4.5393,
+                "p95": 7.6628,
+                "maximum": 7.6628
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 15853005,
+                "p95": 26672380,
+                "maximum": 26672380
+              }
+            },
+            "validation": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.1085,
+                "p95": 0.2111,
+                "maximum": 0.2111
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 376985,
+                "p95": 735140,
+                "maximum": 735140
+              }
+            },
+            "bind": {
+              "ms": {
+                "samples": 12,
+                "p50": 0.0072,
+                "p95": 0.0153,
+                "maximum": 0.0153
+              },
+              "cycles": {
+                "samples": 12,
+                "p50": 24990,
+                "p95": 52255,
+                "maximum": 52255
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "nativeTiming": {
+    "runs": 768,
+    "phases": "native member and loop ABI refresh together",
+    "stats": {
+      "0": {
+        "baseline": 2.4654999725,
+        "candidate": 2.4195500305,
+        "peakBytes": {
+          "baseline": [
+            390840
+          ],
+          "candidate": [
+            390840
+          ]
+        }
+      },
+      "1": {
+        "baseline": 3.51535005,
+        "candidate": 3.4527500394999997,
+        "peakBytes": {
+          "baseline": [
+            110448
+          ],
+          "candidate": [
+            110448
+          ]
+        }
+      },
+      "2": {
+        "baseline": 1.8198500035,
+        "candidate": 1.4209999935,
+        "peakBytes": {
+          "baseline": [
+            390840
+          ],
+          "candidate": [
+            280392
+          ]
+        }
+      },
+      "3": {
+        "baseline": 3.0754500184999998,
+        "candidate": 2.796050045,
+        "peakBytes": {
+          "baseline": [
+            110448
+          ],
+          "candidate": [
+            0
+          ]
+        }
+      }
+    }
+  },
+  "matchedWire": {
+    "queries": 576,
+    "processes": 72,
+    "firstEdits": {
+      "32-single-literal-1": {
+        "baseline-a": {
+          "total": {
+            "samples": 6,
+            "p50": 11.2414,
+            "p95": 11.5935,
+            "maximum": 11.5935
+          },
+          "cycles": {
+            "samples": 6,
+            "p50": 38252025,
+            "p95": 38785565,
+            "maximum": 38785565
+          }
+        },
+        "baseline-b": {
+          "total": {
+            "samples": 6,
+            "p50": 10.4973,
+            "p95": 11.5708,
+            "maximum": 11.5708
+          },
+          "cycles": {
+            "samples": 6,
+            "p50": 35896070,
+            "p95": 39335485,
+            "maximum": 39335485
+          }
+        },
+        "candidate": {
+          "total": {
+            "samples": 6,
+            "p50": 10.9165,
+            "p95": 11.8769,
+            "maximum": 11.8769
+          },
+          "cycles": {
+            "samples": 6,
+            "p50": 37287110,
+            "p95": 40550825,
+            "maximum": 40550825
+          }
+        }
+      },
+      "32-single-trailing-comment-1": {
+        "baseline-a": {
+          "total": {
+            "samples": 6,
+            "p50": 25.7353,
+            "p95": 29.4448,
+            "maximum": 29.4448
+          },
+          "cycles": {
+            "samples": 6,
+            "p50": 89131700,
+            "p95": 101338685,
+            "maximum": 101338685
+          }
+        },
+        "baseline-b": {
+          "total": {
+            "samples": 6,
+            "p50": 24.6124,
+            "p95": 27.1168,
+            "maximum": 27.1168
+          },
+          "cycles": {
+            "samples": 6,
+            "p50": 85311765,
+            "p95": 92312395,
+            "maximum": 92312395
+          }
+        },
+        "candidate": {
+          "total": {
+            "samples": 6,
+            "p50": 23.6002,
+            "p95": 30.6141,
+            "maximum": 30.6141
+          },
+          "cycles": {
+            "samples": 6,
+            "p50": 80304665,
+            "p95": 104359115,
+            "maximum": 104359115
+          }
+        }
+      },
+      "32-imported-literal-1": {
+        "baseline-a": {
+          "total": {
+            "samples": 6,
+            "p50": 12.4562,
+            "p95": 14.4796,
+            "maximum": 14.4796
+          },
+          "cycles": {
+            "samples": 6,
+            "p50": 42624400,
+            "p95": 49416885,
+            "maximum": 49416885
+          }
+        },
+        "baseline-b": {
+          "total": {
+            "samples": 6,
+            "p50": 13.4883,
+            "p95": 15.2174,
+            "maximum": 15.2174
+          },
+          "cycles": {
+            "samples": 6,
+            "p50": 46453785,
+            "p95": 52312995,
+            "maximum": 52312995
+          }
+        },
+        "candidate": {
+          "total": {
+            "samples": 6,
+            "p50": 13.2875,
+            "p95": 14.9027,
+            "maximum": 14.9027
+          },
+          "cycles": {
+            "samples": 6,
+            "p50": 45500700,
+            "p95": 49416920,
+            "maximum": 49416920
+          }
+        }
+      },
+      "512-imported-literal-1": {
+        "baseline-a": {
+          "total": {
+            "samples": 6,
+            "p50": 235.7478,
+            "p95": 243.3371,
+            "maximum": 243.3371
+          },
+          "cycles": {
+            "samples": 6,
+            "p50": 807370130,
+            "p95": 833281540,
+            "maximum": 833281540
+          }
+        },
+        "baseline-b": {
+          "total": {
+            "samples": 6,
+            "p50": 229.3582,
+            "p95": 239.8923,
+            "maximum": 239.8923
+          },
+          "cycles": {
+            "samples": 6,
+            "p50": 784920500,
+            "p95": 819988295,
+            "maximum": 819988295
+          }
+        },
+        "candidate": {
+          "total": {
+            "samples": 6,
+            "p50": 235.8502,
+            "p95": 239.0581,
+            "maximum": 239.0581
+          },
+          "cycles": {
+            "samples": 6,
+            "p50": 806837745,
+            "p95": 819491855,
+            "maximum": 819491855
+          }
+        }
+      }
+    }
+  },
+  "formalResourcePreflight": {
+    "eligible": false,
+    "runFloorGiB": 3.0,
+    "readings": [
+      {
+        "time": 1795906324.5376067,
+        "requiredGiB": 5.0,
+        "phase": "formal-initial",
+        "length": 64,
+        "load": 61,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 13376745472,
+        "totalCommit": 38598594560,
+        "availableCommit": 5109633024,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733076471808,
+        "availableExtended": 0
+      }
+    ]
+  },
+  "fullPerformanceQualified": false,
+  "releaseInstalled": false,
+  "externalPublishPerformed": false,
+  "materials": {
+    "sources": {
+      "archive": {
+        "path": "dev/release-materials/sources/lsp-ordered-ir-call-sites-20261129/sources.tar.gz",
+        "sha256": "140d62fb877cdcb519cd2d601f639a473cab75d98e00a29ce55a4bbc23f941b8",
+        "bytes": 46593
+      },
+      "manifest": {
+        "path": "dev/release-materials/sources/lsp-ordered-ir-call-sites-20261129/sources.tar.gz.manifest.json",
+        "sha256": "624713cc3ed8c04375608871bb69b745d4a8d0033a991b4b0eb97f7e123451d9",
+        "bytes": 5604
+      },
+      "entries": 20,
+      "uniquePayloads": 19
+    },
+    "validation": {
+      "archive": {
+        "path": "dev/release-materials/provenance/lsp-ordered-ir-call-sites-20261129/validation.tar.gz",
+        "sha256": "0df61b62b0dec1e5ff1d382b9aeb5fae666c57b9a20f9770bc6ead1148a15b1d",
+        "bytes": 4346683
+      },
+      "manifest": {
+        "path": "dev/release-materials/provenance/lsp-ordered-ir-call-sites-20261129/validation.tar.gz.manifest.json",
+        "sha256": "01f1dadc083ba174505aef34c3bf6bf14aa48845bf952d80fa6fb4c3fca1626f",
+        "bytes": 429573
+      },
+      "entries": 937,
+      "uniquePayloads": 574
+    },
+    "candidate": {
+      "archive": {
+        "path": "dev/release-materials/provenance/lsp-ordered-ir-call-sites-20261129/windows-x64-candidate.tar.gz",
+        "sha256": "e3303a26abed334e5dcc3afaaa67139c908437d9809ad7a17b58f9a491777cf1",
+        "bytes": 5360639
+      },
+      "manifest": {
+        "path": "dev/release-materials/provenance/lsp-ordered-ir-call-sites-20261129/windows-x64-candidate.tar.gz.manifest.json",
+        "sha256": "1eb90f611d53816e512e680f0094a799691e66cc93dca3c682a3cd0504bd1512",
+        "bytes": 528
+      },
+      "entries": 2,
+      "uniquePayloads": 2
+    }
+  }
+}
