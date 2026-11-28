@@ -1,0 +1,117 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "status": "local-release-qualified",
+  "displayVersion": "0.6.2",
+  "languageServerVersion": "0.110",
+  "sourceCommit": "aba22306d796f5dd73650d5d57f69a1962a314af",
+  "previousDelivery": "dev/release-materials/provenance/lsp-diagnostics-stable-20261129.json",
+  "scope": "Versioned syntax quick fixes, guarded IDE confirmation and atomic undo, resident parse-proof reuse",
+  "developmentReceipts": [
+    "dev/release-materials/provenance/lsp-quick-fix-20261129.json",
+    "dev/release-materials/provenance/lsp-ide-quick-fix-20261129.json",
+    "dev/release-materials/provenance/lsp-quick-fix-proof-20261129.json"
+  ],
+  "qualification": {
+    "lspSuites": 38,
+    "quickFixProtocolCases": 13,
+    "quickFixGuiChecks": {
+      "automatic": 23,
+      "onDemand": 23,
+      "legacy": 7
+    },
+    "guiDiagnosticsChecks": 473,
+    "guiFormattingChecks": 54,
+    "incrementalUnicodeCycles": 96,
+    "installedChecks": 11,
+    "nativeFixtures": 5,
+    "renderedFramesPerLanguage": 24,
+    "gitPackMiB": 172.35
+  },
+  "materials": {
+    "sources": {
+      "archive": {
+        "path": "dev/release-materials/sources/lsp-quick-fix-stable-20261129/sources.tar.gz",
+        "sha256": "f33af1c2ad5add5b386db1f6eab088aed4369d1237514a19a45819019b6fd7c0",
+        "bytes": 7434
+      },
+      "manifest": {
+        "path": "dev/release-materials/sources/lsp-quick-fix-stable-20261129/sources.tar.gz.manifest.json",
+        "sha256": "b03fc894b655fedb22423ee428e41a7fb1458cd336acee436cc0f4fb65150ad1",
+        "bytes": 1433
+      },
+      "entries": 5,
+      "uniquePayloads": 5
+    },
+    "validation": {
+      "archive": {
+        "path": "dev/release-materials/provenance/lsp-quick-fix-stable-20261129/validation.tar.gz",
+        "sha256": "7ed9d5a85f4e785106912f8b07da7c92a56766099a557b8c1d14f3dc2b4e8578",
+        "bytes": 4776232
+      },
+      "manifest": {
+        "path": "dev/release-materials/provenance/lsp-quick-fix-stable-20261129/validation.tar.gz.manifest.json",
+        "sha256": "37035e183749b52205beaa81e4ace97679c8b2bfc7eb733f545e4f035f42e880",
+        "bytes": 218967
+      },
+      "entries": 472,
+      "uniquePayloads": 343
+    }
+  },
+  "runtime": {
+    "xlang_ide.exe": "aef30bed19377aeb1dbcab30af87c85dfcf9821f215f5549bde8fde47606e543",
+    "xlang-ls.exe": "f7e6ac68f5ffdbc18506137164b65a9c8ff764da05d5239af13e8813056314e8",
+    "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2",
+    "update.exe": "4c5266fce0a541b9b96fe92b3d2f7d94598aff3b052e420b08b6d47db5e5c6c2"
+  },
+  "engine": {
+    "xl.exe": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+    "xl.dll": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
+    "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3"
+  },
+  "catalog": {
+    "status": "passed",
+    "entries": 23464,
+    "documents": 148,
+    "publicApi": {
+      "functions": 823,
+      "constants": 202,
+      "types": 406,
+      "members": 3830
+    },
+    "availableSources": 653,
+    "catalogSha256": "c9c7399a1113d3654d4f77e1cd83598a63a83861f999624e80fffa0b65ae21ca",
+    "sourceRevision": "5797fb8754cb66d518085cf0a535e0b0b6f93e7f"
+  },
+  "changedFiles": [
+    "xlang-ls.exe",
+    "xlang_ide.exe"
+  ],
+  "originalNameAcceptanceSha256": "000caf14fa596470f27e54318e3410f3dea9323f7dbf2dc86108f4e7ee3ffba0",
+  "paired512FunctionEditP95Ms": {
+    "completion": {
+      "baseline": [
+        11.682,
+        11.611
+      ],
+      "candidate": [
+        11.584,
+        11.168
+      ]
+    },
+    "incrementalCheck": {
+      "baseline": [
+        38.993,
+        38.555
+      ],
+      "candidate": [
+        37.699,
+        38.558
+      ]
+    }
+  },
+  "wholeLspPerformanceQualified": false,
+  "externalPublishPerformed": false
+}
