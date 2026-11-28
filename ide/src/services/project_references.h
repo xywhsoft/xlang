@@ -93,6 +93,14 @@ xide_reference_key* xideProjectCallsRetainKey(xide_reference_query*);
 xide_reference_query* xideProjectCallsQuery(xide_project_references*,xide_analysis_catalog*,
  xls_context* selected,const xls_analysis_document*,size_t,const char* trigger,const char* origin,
  xide_reference_key*,int incoming);
+/* Production wire path. JSON encoding and final proof validation stay on the
+ * reference worker. Take the same owned frame as an ordinary reference query. */
+xide_reference_query* xideProjectCallsPrepareFramed(xide_project_references*,xide_analysis_catalog*,
+ xls_context* selected,const xls_analysis_document*,size_t,const char* trigger,const char* path,
+ int line,int character,const xvalue* requestId);
+xide_reference_query* xideProjectCallsExpandFramed(xide_project_references*,xide_analysis_catalog*,
+ xls_context* selected,const xls_analysis_document*,size_t,const char* trigger,const char* origin,
+ const char* path,const xide_call_identity*,int incoming,const xvalue* requestId);
 /* Collect the supplied immutable declaration key in one exact configured
  * scope, including scopes that do not own/import the original query document.
  * Reuse the same complete member scheduler, checked shards and final guards.

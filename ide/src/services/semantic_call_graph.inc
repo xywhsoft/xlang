@@ -8,6 +8,7 @@ struct xide_call_graph {
  size_t items,calls,ownedBytes;
  call_declaration* declarations;
  call_edge* edges;
+ unsigned char (*digests)[32];
  uint32_t *outgoing,*incoming,*byTarget;
 };
 
@@ -134,7 +135,7 @@ void xideSemanticCallGraphRelease(xide_call_graph* graph)
  if(!graph || xrtAtomic32FetchSub(&graph->references,1,XMEMORY_ACQ_REL)!=1)return;
  xideSemanticReferenceShardRelease(graph->bank);
  xrtFree(graph->declarations);xrtFree(graph->edges);xrtFree(graph->incoming);
- xrtFree(graph->outgoing);xrtFree(graph->byTarget);xrtFree(graph);
+ xrtFree(graph->outgoing);xrtFree(graph->byTarget);xrtFree(graph->digests);xrtFree(graph);
 }
 
 xide_call_graph* xideSemanticCallGraphCreate(xls_projection_store* cache,xls_semantic_check* check,
@@ -156,7 +157,8 @@ xide_call_graph* xideSemanticCallGraphCreate(xls_projection_store* cache,xls_sem
  }
  /* Native navigation has already bounded the node count below 2^31.
     Check counts before converting offsets to its compact 32-bit ranges. */
- if(d->count>UINT32_MAX || items>limit/sizeof(call_declaration) || edges>limit/sizeof(call_edge) ||
+ if(d->count>UINT32_MAX || items>limit/sizeof(call_declaration) || edges>limit/sizeof(call_edge) || count>limit/32u ||
+    !referenceCharge(&bytes,count*32u,limit) ||
     !referenceCharge(&bytes,items*sizeof(call_declaration),limit) ||
     !referenceCharge(&bytes,edges*sizeof(call_edge),limit) ||
     !referenceCharge(&bytes,(2*(items+1)+edges)*sizeof(uint32_t),limit))goto done;
@@ -165,6 +167,14 @@ xide_call_graph* xideSemanticCallGraphCreate(xls_projection_store* cache,xls_sem
     peak>=limit)goto done;
  graph=xrtCalloc(1,sizeof(*graph));if(!graph)goto done;
  xrtAtomic32Init(&graph->references,1);graph->ownedBytes=bytes;
+ graph->digests=count ? xrtMalloc(count*sizeof(*graph->digests)) : NULL;
+ for(size_t i=0;i<count;++i){
+  xls_check_source source;
+  if(!graph->digests || callGraphStopped(cancelled,user,i) || !xlsSemanticCheckSource(check,i,&source)){
+   xideSemanticCallGraphRelease(graph);graph=NULL;goto done;
+  }
+  memcpy(graph->digests[i],source.textSha256,sizeof(*graph->digests));
+ }
  graph->bank=referenceShardCapture(d,sources,count,limit-peak,NULL);
  graph->declarations=items ? xrtMalloc(items*sizeof(*graph->declarations)) : NULL;
  graph->edges=edges ? xrtMalloc(edges*sizeof(*graph->edges)) : NULL;
@@ -195,25 +205,47 @@ int xideSemanticCallGraphInfo(const xide_call_graph* graph,xide_call_graph_info*
  *info=(xide_call_graph_info){graph->items,graph->calls,graph->ownedBytes,graph->ownedBytes+graph->bank->bytes};
  return 1;
 }
-enum xide_reference_match xideSemanticCallGraphFind(const xide_call_graph* graph,const xide_reference_key* key,size_t* item)
+static size_t findCallSource(const xide_call_graph* graph,const char* path)
 {
- if(item)*item=SIZE_MAX;
- if(!graph || !key || !item)return XIDE_REFERENCE_INVALID;
  const xide_reference_shard* bank=graph->bank;
- size_t source=0;
- for(size_t i=0;i<bank->sources;++i)if(!strcmp(bank->source[i].path,key->path)){source=i+1;break;}
- if(!source)for(size_t i=0;i<bank->sources;++i)if(xidePathLexicalEqual(bank->source[i].path,key->path)){source=i+1;break;}
- if(!source)return XIDE_REFERENCE_MATCH;
- const reference_source* text=bank->source+source-1;
- if(text->kind!=key->kind || text->prefix!=key->prefix || text->size!=key->size ||
-    memcmp(text->text,key->text,key->size))return XIDE_REFERENCE_SOURCE_CHANGED;
- span selection={.source=(int)source,.startOffset=(int)key->start,.endOffset=(int)key->end};
+ for(size_t i=0;i<bank->sources;++i)if(!strcmp(bank->source[i].path,path))return i+1;
+ for(size_t i=0;i<bank->sources;++i)if(xidePathLexicalEqual(bank->source[i].path,path))return i+1;
+ return 0;
+}
+static size_t findCallDeclaration(const xide_call_graph* graph,size_t source,uint32_t start,uint32_t end)
+{
+ span selection={.source=(int)source,.startOffset=(int)start,.endOffset=(int)end};
  size_t lo=0,hi=graph->items;
  while(lo<hi){
   size_t mid=lo+(hi-lo)/2;
   if(callSpanOrder(&graph->declarations[mid].selection,&selection)<0)lo=mid+1;else hi=mid;
  }
- if(lo<graph->items && !callSpanOrder(&graph->declarations[lo].selection,&selection))*item=lo;
+ return lo<graph->items && !callSpanOrder(&graph->declarations[lo].selection,&selection) ? lo : SIZE_MAX;
+}
+enum xide_reference_match xideSemanticCallGraphFind(const xide_call_graph* graph,const xide_reference_key* key,size_t* item)
+{
+ if(item)*item=SIZE_MAX;
+ if(!graph || !key || !item)return XIDE_REFERENCE_INVALID;
+ size_t source=findCallSource(graph,key->path);
+ if(!source)return XIDE_REFERENCE_MATCH;
+ const reference_source* text=graph->bank->source+source-1;
+ if(text->kind!=key->kind || text->prefix!=key->prefix || text->size!=key->size ||
+    memcmp(text->text,key->text,key->size))return XIDE_REFERENCE_SOURCE_CHANGED;
+ *item=findCallDeclaration(graph,source,key->start,key->end);
+ return XIDE_REFERENCE_MATCH;
+}
+enum xide_reference_match xideSemanticCallGraphFindIdentity(const xide_call_graph* graph,const char* path,
+ const xide_call_identity* identity,size_t* item)
+{
+ if(item)*item=SIZE_MAX;
+ if(!graph || !path || !identity || !item || identity->end<=identity->start || identity->end>INT_MAX)
+  return XIDE_REFERENCE_INVALID;
+ size_t source=findCallSource(graph,path);
+ if(!source)return XIDE_REFERENCE_MATCH;
+ const reference_source* text=graph->bank->source+source-1;
+ if(!(text->kind&1) || text->prefix!=identity->utf16Prefix ||
+    memcmp(graph->digests[source-1],identity->sha256,sizeof(identity->sha256)))return XIDE_REFERENCE_SOURCE_CHANGED;
+ if(identity->end<=text->size)*item=findCallDeclaration(graph,source,identity->start,identity->end);
  return XIDE_REFERENCE_MATCH;
 }
 static xide_call_range callWireRange(const span* s)
@@ -226,8 +258,11 @@ int xideSemanticCallGraphItem(const xide_call_graph* graph,size_t index,xide_cal
  if(!graph || !out || index>=graph->items)return 0;
  const call_declaration* node=graph->declarations+index;
  const reference_source* source=graph->bank->source+node->selection.source-1;
- *out=(xide_call_item){source->path,{source->text+node->selection.startOffset,(size_t)(node->selection.endOffset-node->selection.startOffset)},
-                      node->kind,callWireRange(&node->range),callWireRange(&node->selection)};
+ *out=(xide_call_item){.path=source->path,
+  .name={source->text+node->selection.startOffset,(size_t)(node->selection.endOffset-node->selection.startOffset)},
+  .kind=node->kind,.range=callWireRange(&node->range),.selection=callWireRange(&node->selection),
+  .identity={.start=(uint32_t)node->selection.startOffset,.end=(uint32_t)node->selection.endOffset,.utf16Prefix=source->prefix}};
+ memcpy(out->identity.sha256,graph->digests[node->selection.source-1],sizeof(out->identity.sha256));
  return 1;
 }
 int xideSemanticCallGraphCalls(const xide_call_graph* graph,size_t item,int incoming,xide_call_view* view)

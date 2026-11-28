@@ -29,4 +29,6 @@
 
 项目调度通过 `xideProjectCallsPrepare` 从光标处取得已绑定的声明和可独立持有的源码键。传入和传出查询复用工作区引用的覆盖规则，检查所有项目及已注册的独立文件。每个提供者只遍历目标声明的邻接列表，按调用者或被调用者分组，并按源码声明和调用范围去重。调用图与普通引用分开缓存，两者共享项目缓存的淘汰预算。
 
-查询按当前编辑器快照验证编辑状态，按磁盘输入和项目清单验证编译范围。即使某个项目没有贡献调用点，它的输入仍参与最终检查。声明有变化时，旧源码键不能继续查询。协调器结果可供协议层使用，三个调用层级方法的注册和 IDE 入口仍待接入。
+查询按当前编辑器快照验证编辑状态，按磁盘输入和项目清单验证编译范围。即使某个项目没有贡献调用点，它的输入仍参与最终检查。声明有变化时，旧源码键不能继续查询。
+
+原生服务注册 `textDocument/prepareCallHierarchy`、`callHierarchy/incomingCalls` 和 `callHierarchy/outgoingCalls`。每个返回项的 `data` 携带起始文档 URI、编译器已有的源码摘要、声明字节区间和 BOM 坐标约定。展开时在当前已验证的调用图中重新定位，其余展示字段不参与绑定。关闭文件使用去 BOM 坐标，显式在 `didOpen` 正文开头传入 BOM 时保留该 UTF-16 位置。服务处理整批结果，在工作线程编码并再次验证输入，随后由 stdio 线程核对文档变化和配置代次。IDE 的调用层级界面待接入。参见 [LSP 调用层级规范](https://github.com/microsoft/language-server-protocol/blob/gh-pages/_specifications/lsp/3.17/language/callHierarchy.md)。

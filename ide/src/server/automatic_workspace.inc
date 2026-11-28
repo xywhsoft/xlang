@@ -42,6 +42,7 @@ static void automaticWorkspaceChanged(server* s,int inputChanged,const char* rea
 static int discoveryContextMethod(const char* method)
 {
  static const char* const names[]={"workspace/symbol","xlang/workspaceSymbolNavigation","textDocument/references","textDocument/prepareRename","textDocument/rename",XIDE_NATIVE_RENAME_METHOD,
+  "textDocument/prepareCallHierarchy","callHierarchy/incomingCalls","callHierarchy/outgoingCalls",
   "textDocument/definition","textDocument/hover","textDocument/documentSymbol","textDocument/documentHighlight","textDocument/completion","textDocument/signatureHelp",
   "textDocument/semanticTokens/full","textDocument/semanticTokens/range","textDocument/semanticTokens/full/delta",
   "textDocument/diagnostic","workspace/diagnostic","xlang/check","xlang/checkSaved"};

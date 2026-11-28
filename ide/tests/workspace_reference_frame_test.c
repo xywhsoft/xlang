@@ -32,13 +32,14 @@ static char* tFrame(const xvalue* value,size_t* bytes,xide_model_error* error)
  else if(tMode==2)tWrite(tSource,"func main(...) as int\n return 2\nend\n");
  else if(tMode==3)tWrite(tLate,tBody);
  else if(tMode==4){wchar_t* path=xidePathNativeWide(tLibrary);CHECK(path&&SetFileAttributesW(path,FILE_ATTRIBUTE_NORMAL));free(path);tWrite(tLibrary,"export func amount(int value) as int\n return value+1\nend\n");}
+ else if(tMode==19 && tCallFault==2){tWrite(tSource,"func main(...) as int\n return 45\nend\n");tCallFault=0;}
  return frame;
 }
 static int tCapture(xide_language_check* check,xide_reference_shard** shard,xide_reference_key** key)
 {int okay=xideLanguageCheckCaptureReferences(check,shard,key);if(okay&&key&&*key&&tMode==16&&tRoute){tWrite(tRoute,"import closed as extra\nfunc main(...) as int\n return 0\nend\n");tRoute=NULL;}return okay;}
 static void tWorkspaceFence(size_t completed)
 {
- if(tMode==19 && tCallFault && completed==SIZE_MAX){
+ if(tMode==19 && tCallFault==1 && completed==SIZE_MAX){
   tWrite(tSource,"func main(...) as int\n return 44\nend\n");
   tCallFault=0;
  }
@@ -176,6 +177,20 @@ static void tCallCase(xide_project_references* store,xide_analysis_catalog* cata
  result=tCalls(store,catalog,selected,paths[0],compute,1,NULL,0,0,&stats);
  CHECK(xrtValueCount(result)==4);
  xrtValueRelease(result);
+ xide_semantic_source target;
+ size_t start,end;
+ CHECK(xideSemanticReferenceKeyTarget(compute,&target,&start,&end));
+ xide_call_identity identity={.start=(uint32_t)start,.end=(uint32_t)end,.utf16Prefix=target.utf16Prefix};
+ CHECK(xrtSha256(target.text,strlen(target.text),identity.sha256));
+ xvalue* id=xrtValueString(xrtStrView("call-hierarchy-framed"));
+ tCallFault=2;
+ xide_reference_query* framed=xideProjectCallsExpandFramed(store,catalog,selected,NULL,0,NULL,paths[0],target.path,&identity,1,id);
+ xrtValueRelease(id);
+ CHECK(framed && tWait(framed,NULL)==XIDE_REFERENCES_FAILED &&
+       xideProjectReferencesErrorCode(framed)==-32801 && !tCallFault);
+ size_t bytes=17;
+ CHECK(!xideProjectReferencesTakeFrame(framed,&bytes) && !bytes);
+ xideProjectReferencesQueryDestroy(framed);
  xideSemanticReferenceKeyRelease(compute);
 }
 static void tCase(const char* data,int mode)
@@ -195,7 +210,7 @@ static void tCase(const char* data,int mode)
  InterlockedExchange(&tTracking,1);
  if(mode==19){
   tCallCase(store,catalog,(xls_context*)selected,p);
-  CHECK(!tOwnerIO && !tFrames);
+  CHECK(!tOwnerIO && tFrames==1);
   InterlockedExchange(&tTracking,0);
   xrtValueRelease(id);xrtValueRelease(expected);xlsTextRelease(text);xideAnalysisCatalogDestroy(catalog);
   goto cleanup;

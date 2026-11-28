@@ -47,9 +47,11 @@ static call_endpoint* addCallEndpoint(call_collection* calls,const xide_call_ite
  return callStorageFits(calls) ? endpoint : NULL;
 }
 
-static int callMatch(const xide_call_graph* graph,const xide_reference_key* key,size_t* item,reference_output* out)
+static int callMatch(const reference_input* in,const xide_call_graph* graph,const xide_reference_key* key,
+ size_t* item,reference_output* out)
 {
- enum xide_reference_match match=xideSemanticCallGraphFind(graph,key,item);
+ enum xide_reference_match match=in->callPath ? xideSemanticCallGraphFindIdentity(graph,in->callPath,&in->callIdentity,item) :
+                                               xideSemanticCallGraphFind(graph,key,item);
  if(match==XIDE_REFERENCE_MATCH)return 1;
  if(match==XIDE_REFERENCE_SOURCE_CHANGED)out->code=-32801;
  return fail(out,match==XIDE_REFERENCE_SOURCE_CHANGED ? "Call hierarchy declaration source changed." : "Invalid native call hierarchy declaration.");
@@ -58,7 +60,7 @@ static int callMatch(const xide_call_graph* graph,const xide_reference_key* key,
 static int appendCallRows(reference_input* in,const reference_record* record,const xide_reference_key* key,xcancel* cancel,reference_output* out)
 {
  size_t item;
- if(!callMatch(record->calls,key,&item,out))return 0;
+ if(!callMatch(in,record->calls,key,&item,out))return 0;
  if(item==SIZE_MAX)return 1;
  call_collection* calls=in->calls;
  calls->found=1;
@@ -118,14 +120,34 @@ static xvalue* callWireRange(xide_call_range range)
  return NULL;
 }
 
-static xvalue* callWireItem(const xide_call_item* item)
+static xvalue* callUri(const char* path)
 {
- char* uri=xideLspPathToUri(item->path,NULL);
- xvalue* value=xrtValueObject();
- int okay=uri && value && put(value,"name",xrtValueString(item->name)) &&
-          put(value,"kind",xrtValueInt(item->kind)) && put(value,"uri",xrtValueString(sv(uri))) &&
-          put(value,"range",callWireRange(item->range)) && put(value,"selectionRange",callWireRange(item->selection));
+ char* uri=xideLspPathToUri(path,NULL);
+ xvalue* value=uri ? xrtValueString(sv(uri)) : NULL;
  free(uri);
+ return value;
+}
+
+static xvalue* callWireData(const xide_call_identity* identity,xvalue* origin)
+{
+ char hex[65];
+ size_t size=0;
+ if(!xrtHexEncode(identity->sha256,sizeof(identity->sha256),hex,sizeof(hex),&size,0) || size!=64)return NULL;
+ xvalue* data=xrtValueObject();
+ if(data && put(data,"schema",xrtValueInt(1)) && put(data,"origin",xrtValueRetain(origin)) &&
+    put(data,"sha256",xrtValueString((xstrview){hex,size})) && put(data,"start",xrtValueInt(identity->start)) &&
+    put(data,"end",xrtValueInt(identity->end)) && put(data,"prefix",xrtValueInt(identity->utf16Prefix)))return data;
+ xrtValueRelease(data);
+ return NULL;
+}
+
+static xvalue* callWireItem(const xide_call_item* item,xvalue* origin)
+{
+ xvalue* value=xrtValueObject();
+ int okay=value && put(value,"name",xrtValueString(item->name)) &&
+          put(value,"kind",xrtValueInt(item->kind)) && put(value,"uri",callUri(item->path)) &&
+          put(value,"range",callWireRange(item->range)) && put(value,"selectionRange",callWireRange(item->selection)) &&
+          (!origin || put(value,"data",callWireData(&item->identity,origin)));
  if(okay)return value;
  xrtValueRelease(value);
  return NULL;
@@ -135,15 +157,17 @@ static int prepareCallItem(reference_input* in,reference_output* out,reference_r
 {
  if(!referenceCursorPosition(in,record,out))return 0;
  size_t item=SIZE_MAX;
- if(key && !callMatch(record->calls,key,&item,out))return 0;
+ if(key && !callMatch(in,record->calls,key,&item,out))return 0;
  out->locations=xrtValueArray();
  if(!out->locations)return fail(out,"Cannot allocate call hierarchy preparation.");
  if(item!=SIZE_MAX){
   xide_call_item callable;
   if(!xideSemanticCallGraphItem(record->calls,item,&callable))return fail(out,"Invalid checked call hierarchy item.");
-  xvalue* value=callWireItem(&callable);
+  xvalue* origin=in->requestId ? callUri(in->path) : NULL;
+  xvalue* value=!in->requestId || origin ? callWireItem(&callable,origin) : NULL;
+  xrtValueRelease(origin);
   if(!value || !xrtValueArrayAppendNew(out->locations,value))return fail(out,"Cannot encode checked call hierarchy item.");
-  out->callKey=xideSemanticReferenceKeyRetain(key);
+  if(!in->requestId)out->callKey=xideSemanticReferenceKeyRetain(key);
  }
  return 1;
 }
@@ -151,20 +175,26 @@ static int prepareCallItem(reference_input* in,reference_output* out,reference_r
 static int callItemsAgree(const xide_call_item* a,const xide_call_item* b)
 {
  return a->kind==b->kind && !callRangeOrder(a->range,b->range) &&
+        a->identity.utf16Prefix==b->identity.utf16Prefix &&
+        a->identity.start==b->identity.start && a->identity.end==b->identity.end &&
+        !memcmp(a->identity.sha256,b->identity.sha256,sizeof(a->identity.sha256)) &&
         a->name.Size==b->name.Size && !memcmp(a->name.Data,b->name.Data,a->name.Size);
 }
 
-static int callResults(call_collection* calls,int incoming,xcancel* cancel,reference_output* out)
+static int callResults(reference_input* in,call_collection* calls,xcancel* cancel,reference_output* out)
 {
  if(!calls->found){out->code=-32801;return fail(out,"Call hierarchy item is no longer present in the workspace.");}
  out->locations=xrtValueArray();
  if(!out->locations || !xrtArraySort(&calls->rows,callRowOrder))return fail(out,"Cannot sort bounded call hierarchy results.");
+ xvalue* origin=in->requestId ? callUri(in->path) : NULL;
+ if(in->requestId && !origin)return fail(out,"Cannot encode call hierarchy origin URI.");
+ int incoming=in->callMode==CALL_INCOMING;
  const call_row* rows=(const call_row*)calls->rows.Data;
  for(size_t i=0;i<calls->rows.Count;){
-  if(stopped(cancel))return 0;
+  if(stopped(cancel)){xrtValueRelease(origin);return 0;}
   const call_endpoint* peer=rows[i].endpoint;
   xvalue *entry=xrtValueObject(),*ranges=xrtValueArray();
-  int okay=entry && ranges && put(entry,incoming?"from":"to",callWireItem(&peer->item));
+  int okay=entry && ranges && put(entry,incoming?"from":"to",callWireItem(&peer->item,origin));
   size_t end=i;
   for(;okay && end<calls->rows.Count && !callEndpointOrder(peer,rows[end].endpoint);++end){
    if(stopped(cancel) || !callItemsAgree(&peer->item,&rows[end].endpoint->item)){okay=0;break;}
@@ -175,12 +205,14 @@ static int callResults(call_collection* calls,int incoming,xcancel* cancel,refer
   if(okay){okay=put(entry,"fromRanges",ranges);ranges=NULL;}
   if(okay){okay=xrtValueArrayAppendNew(out->locations,entry);entry=NULL;}
   xrtValueRelease(entry);xrtValueRelease(ranges);
-  if(!okay)return fail(out,"Cannot merge compatible, complete call hierarchy results.");
+  if(!okay){xrtValueRelease(origin);return fail(out,"Cannot merge compatible, complete call hierarchy results.");}
   i=end;
  }
+ xrtValueRelease(origin);
+ out->stats.locations=xrtValueCount(out->locations);
+ if(in->requestId)return 1;
  xjsonwriteconfig config;
  xrtJsonWriteConfigInit(&config);config.MaxOutputBytes=RESULT_WIRE_BYTES;
  size_t bytes=0;
- out->stats.locations=xrtValueCount(out->locations);
  return xrtJsonWrite(out->locations,&config,countWire,&bytes) ? 1 : fail(out,"Call hierarchy response exceeded its wire budget.");
 }

@@ -1,0 +1,94 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "status": "development-slice-qualified",
+  "scope": "Standard call hierarchy with reusable declaration identities and final worker-frame publication proof",
+  "sources": {
+    "ide/docs/lsp-reference-graphs.md": "346a0df840f2341f777171074703108665951ecf075a66d25b636eea3b73e20b",
+    "ide/src/server/xlang_ls.c": "2d9333673bcdfff861674c3df7510a1b876a991207a37cea5c040a7cd5904638",
+    "ide/src/server/call_hierarchy.inc": "07f9a667acd0f27f947f6b46886cca4ea9158a896f8f81b6cca8f8913b43beb4",
+    "ide/src/server/automatic_workspace.inc": "d972436c71b1a65e5fa1f31333cb8836508d269bb2f9b8a0a520e7512436221e",
+    "ide/src/server/reference_requests.inc": "004a902db4b9c0e681c538e264f499e2267031811ed38c1a2b2a98abea56ce88",
+    "ide/src/services/project_references.c": "48f5f0566f0a782eca49ab2311ab6e4c6e2babb186036af32509b01a4dae7acb",
+    "ide/src/services/project_references.h": "1411ee6bf4f27f1934b4602108bbf43fb90411b3e1babb2ded168265295549be",
+    "ide/src/services/project_call_rows.inc": "91aff731efd374a35dd12c959a848532b5e603a52572bdb7b89506965c1bed93",
+    "ide/src/services/project_call_workspace.inc": "e8bbdbcb5ea93f6114201c434d8a8433ea6a6ed8844b32ca1a35c535e7094ffb",
+    "ide/src/services/semantic_call_graph.h": "66e2852f1f77e3a0d40644cbac3ec11e0b4740f03b3aab244f44032071a19940",
+    "ide/src/services/semantic_call_graph.inc": "2acc7809878a24c7c263d6bf8f7d1f469f6068edf5d9e457e11b0e152eb9a83c",
+    "ide/tests/workspace_reference_frame_test.c": "fe3e9769b4ab7b4acb21b1e624247992019f3732bd839d3199b68206b6cefc3d",
+    "ide/tools/check_lsp_call_hierarchy.py": "4a88b8df8ab2f1346938c454053a5285614c5110c88a00f046358e95a6deee42"
+  },
+  "materials": {
+    "sources": {
+      "archive": {
+        "path": "dev/release-materials/sources/lsp-call-hierarchy-wire-20261129/sources.tar.gz",
+        "sha256": "6eb4b2435987d637e849cfef30bc4a16be9058478dbe648aa4484e1a5188b085",
+        "bytes": 88583
+      },
+      "manifest": {
+        "path": "dev/release-materials/sources/lsp-call-hierarchy-wire-20261129/sources.tar.gz.manifest.json",
+        "sha256": "e4cfcc1bf6d1686a34fdf5405814287370b22114a96347fa53bb068523ad8372",
+        "bytes": 5452
+      },
+      "entries": 20,
+      "uniquePayloads": 20
+    },
+    "validation": {
+      "archive": {
+        "path": "dev/release-materials/provenance/lsp-call-hierarchy-wire-20261129/validation.tar.gz",
+        "sha256": "972e18a01f84e4423bd541630de30a187e9ac542d523f19d310bd7b8c4f76933",
+        "bytes": 1036046
+      },
+      "manifest": {
+        "path": "dev/release-materials/provenance/lsp-call-hierarchy-wire-20261129/validation.tar.gz.manifest.json",
+        "sha256": "248bfd6a82e9c2dc11e486af3ee3dd895941942d605cc114f1fe7c8954b087af",
+        "bytes": 63916
+      },
+      "entries": 152,
+      "uniquePayloads": 128
+    }
+  },
+  "languageServerSha256": "75b7defbe9ae0f0a4d75e1a339eb6f25c771eb3c0610ffdc666cb145f1704c94",
+  "guiSha256": "9a9ca8b480ec220387c9ea95fdbb10f757b8a2ca54c143429959f23c0fffdd36",
+  "guiUnits": 140,
+  "nativeArchiveMembers": 81,
+  "nativeChecks": {
+    "workspace_reference_frame_test": 1250,
+    "project_references_test": 150,
+    "reference_graph_capture_test": 90
+  },
+  "callHierarchyScenarios": [
+    "closed-cursor-finds-original-overload-in-bom-normalized-file",
+    "incoming-uses-full-utf16-call-sites-and-deduplicates-projects",
+    "warm-expansion-reuses-guarded-graphs-and-worker-frame",
+    "expand-returned-callee-and-closed-shared-caller-in-both-directions",
+    "open-overlay-bom-shifts-declaration-and-invalidates-closed-coordinate-token",
+    "only-edited-provider-recaptured-and-its-old-item-rejected",
+    "same-length-disk-edit-rejects-old-declaration-digest",
+    "missing-and-malformed-data-rejected-and-bom-state-checked",
+    "non-callable-is-empty-and-half-surrogate-is-invalid",
+    "pending-expansion-fenced-by-$/cancelRequest",
+    "pending-expansion-fenced-by-textDocument/didChange",
+    "pending-expansion-fenced-by-workspace/didChangeConfiguration",
+    "closed-standalone-can-expand-imported-declarations",
+    "prepare-waits-for-automatic-workspace-discovery",
+    "cli-backend-does-not-advertise-or-run-call-hierarchy"
+  ],
+  "workerFramingFaultChecked": true,
+  "protocolSuites": [
+    "check_lsp_call_hierarchy",
+    "check_lsp_workspace_references",
+    "check_lsp_reference_proofs",
+    "check_lsp_workspace_folders",
+    "check_lsp_native_completion",
+    "check_lsp_rename_candidate",
+    "check_lsp_workspace_diagnostics"
+  ],
+  "guiQuickFixChecks": 46,
+  "guiFormattingChecks": 54,
+  "guiDiagnosticsChecks": 473,
+  "callProtocolAdvertised": true,
+  "ideCallHierarchyViewAvailable": false,
+  "runtimeReplaced": false
+}

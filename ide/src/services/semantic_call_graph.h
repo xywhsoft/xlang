@@ -5,11 +5,17 @@
 
 typedef struct xide_call_graph xide_call_graph;
 typedef struct xide_call_range { xide_lsp_position start,end; } xide_call_range;
+typedef struct xide_call_identity {
+ unsigned char sha256[32];
+ uint32_t start,end;
+ int utf16Prefix;
+} xide_call_identity;
 typedef struct xide_call_item {
  const char* path;
  xstrview name;
  int kind;
  xide_call_range range,selection;
+ xide_call_identity identity;
 } xide_call_item;
 typedef struct xide_call_site {size_t from,to;xide_call_range range;} xide_call_site;
 typedef struct xide_call_view {
@@ -34,6 +40,10 @@ int xideSemanticCallGraphInfo(const xide_call_graph*,xide_call_graph_info*);
 /* Exact declaration identity from the existing navigation resolver.
  * MATCH with item==SIZE_MAX means no source-backed callable at that key. */
 enum xide_reference_match xideSemanticCallGraphFind(const xide_call_graph*,const xide_reference_key*,size_t* item);
+/* A protocol item carries the original checked source digest and declaration
+ * interval. Resolve again in the current guarded graph before using it. */
+enum xide_reference_match xideSemanticCallGraphFindIdentity(const xide_call_graph*,const char* path,
+ const xide_call_identity*,size_t* item);
 /* Item fields and views borrow the graph. Each site range is in its caller. */
 int xideSemanticCallGraphItem(const xide_call_graph*,size_t,xide_call_item*);
 int xideSemanticCallGraphCalls(const xide_call_graph*,size_t,int incoming,xide_call_view*);

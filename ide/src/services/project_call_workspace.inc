@@ -48,7 +48,7 @@ static int callWorkspaceScopes(reference_input* in,reference_output* out,xcancel
   if(result.Destroy)result.Destroy(result.Value,result.DestroyData);
   if(okay)++out->stats.workspaceCompleted;
  }
- if(okay)okay=callResults(&calls,in->callMode==CALL_INCOMING,cancel,out);
+ if(okay)okay=callResults(in,&calls,cancel,out);
  callCollectionUnit(&calls);
  if(okay)XIDE_REFERENCE_WORKSPACE_FENCE(SIZE_MAX);
  return okay;
@@ -70,14 +70,17 @@ static xtaskoutcome executeCallWorkspace(xcancel* cancel,void* data,xtaskvalue* 
   *value=(xtaskvalue){0};
   out=prepared;
  }else if(!callWorkspaceScopes(in,out,cancel))goto done;
- if(!*out->error && out->locations && out->guards.Count && callInputsCurrent(in,out,cancel)){
+ if(!*out->error && out->locations && out->guards.Count &&
+    (in->requestId ? referenceFrame(in,out,cancel) : callInputsCurrent(in,out,cancel))){
   out->stats.workspaceGuardBytes=out->guardBytes+out->guards.Capacity*sizeof(xide_language_input_guard*);
+  if(in->requestId)clearOutputFacts(out);
   *value=(xtaskvalue){out,freeOutput,NULL};
   return XTASK_SUCCESS;
  }
 done:
  if(stopped(cancel)){freeOutput(out,NULL);return XTASK_CANCELLED;}
  if(!*out->error)fail(out,"Call hierarchy analysis did not complete.");
+ free(out->frame);out->frame=NULL;out->frameBytes=0;
  clearOutputFacts(out);
  *value=(xtaskvalue){out,freeOutput,NULL};
  return XTASK_SUCCESS;
