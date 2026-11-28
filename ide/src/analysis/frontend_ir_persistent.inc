@@ -221,9 +221,23 @@ static xls_ir_result* xlsIrPersistentClone(const xls_ir_result* previous,const X
     if(count)memcpy(result->module.nodes,previous->module.nodes,count*sizeof(XL6_IrNode));
     result->module.nodeCount=count;result->module.nodeCapacity=capacity;
     size_t at=0;if(!xlsIrPersistentPositions(&result->module,root,&at,0,1) || at!=count)goto failed;
+#if defined(XLS_IR_TYPED_COORDINATE_CERTIFICATE) && defined(XLS_NATIVE_IR_TOPOLOGY_OBSERVER)
+    /* In the audited typed verifier, coordinates only supply failure diagnostics.
+     * The exact keys bind the verified tables and every node. The relocation
+     * above writes only node lines and columns. Lowered IR has separate rules
+     * for instruction spans and specialized field initializers. */
+    int verified=1;
+    verified=result->module.stage!=XL6_IR_STAGE_TYPED || result->module.instructionCount!=0;
+    if(verified){
+#endif
     XL6_DiagList attempted;xl6DiagInit(&attempted);
     int okay=xl6IrVerifyModule(&result->module,&attempted) && !attempted.count;xl6DiagFree(&attempted);
     if(!okay || xlsFrontendCancelObserved())goto failed;
+#if defined(XLS_IR_TYPED_COORDINATE_CERTIFICATE) && defined(XLS_NATIVE_IR_TOPOLOGY_OBSERVER)
+    }else if(xlsFrontendCancelPoint(XLS_CANCEL_IR_VERIFY,1)){
+        goto failed;
+    }
+#endif
 #endif
     result->memo=xlsIrPersistentMemo(previous->memo,root,rawBytes);
     result->work.bytes=result->memo ? result->memo->bytes : 0;
@@ -232,7 +246,11 @@ static xls_ir_result* xlsIrPersistentClone(const xls_ir_result* previous,const X
     result->persistentWork=(xls_ir_persistent_work){.reused=1,.verified=shared ? 0 : 1,.nodesCopied=shared ? 0 : count,
         .nodesShared=shared ? count : 0,.tablesShared=1,.certificatesReused=shared ? 1 : 0,
 #else
+#if defined(XLS_IR_TYPED_COORDINATE_CERTIFICATE) && defined(XLS_NATIVE_IR_TOPOLOGY_OBSERVER)
+    result->persistentWork=(xls_ir_persistent_work){.reused=1,.verified=verified,.nodesCopied=count,.tablesShared=1,
+#else
     result->persistentWork=(xls_ir_persistent_work){.reused=1,.verified=1,.nodesCopied=count,.tablesShared=1,
+#endif
 #endif
         .metadataBytes=storage->metadataBytes,.keyBytes=storage->key.size};
     return result;

@@ -372,6 +372,7 @@ static int shiftedNode(const XL6_AstNode* input,XL6_AstNode* output,void* user)
 static int persistentEqual(const xls_ir_result* owner,const XL6_AstNode* ast)
 {
     XL6_IrModule ir;xl6IrModuleInit(&ir);XL6_DiagList diags;xl6DiagInit(&diags);
+    CHECK(xl6IrVerifyModule(xlsFrontendIrResultModule(owner),&diags));CHECK(!diags.count);
     CHECK(xl6IrBuildModuleFromAst(&ir,ast,&diags));CHECK(!diags.count);
     char *actual=dump(xlsFrontendIrResultModule(owner)),*expected=dump(&ir);
     if(actual && expected && strcmp(actual,expected)){xrtFileWriteAtomic("persistent-expected.json",(xbytesview){(const unsigned char*)expected,strlen(expected)});xrtFileWriteAtomic("persistent-actual.json",(xbytesview){(const unsigned char*)actual,strlen(actual)});}
@@ -397,7 +398,12 @@ static int persistentOracle(xls_semantic_check* source)
     char* retained=dump(xlsFrontendIrResultModule(first));CHECK(retained);
     xls_ir_result* second=persistentBuild(moved,first,32u*1024u*1024u);CHECK(second);
     work=xlsFrontendIrResultPersistentWork(second);
-    CHECK(work.reused==1 && !work.built && work.verified==1 && work.tablesShared==1 && work.nodesCopied>0);
+    CHECK(work.reused==1 && !work.built && work.tablesShared==1 && work.nodesCopied>0);
+#if defined(XLS_IR_TYPED_COORDINATE_CERTIFICATE) && !XLS_EXPERIMENTAL_IR_NODE_VIEWS
+    CHECK(xlsFrontendIrResultModule(second)->stage==XL6_IR_STAGE_TYPED && !work.verified);
+#else
+    CHECK(work.verified==1);
+#endif
     CHECK(xlsFrontendIrResultModule(second)->nodes!=xlsFrontendIrResultModule(first)->nodes);
     CHECK(xlsFrontendIrResultModule(second)->types.items==xlsFrontendIrResultModule(first)->types.items);
     CHECK(xlsFrontendIrResultModule(second)->children==xlsFrontendIrResultModule(first)->children);

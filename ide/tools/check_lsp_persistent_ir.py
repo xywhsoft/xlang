@@ -6,6 +6,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--server',type=Path,required=True)
     parser.add_argument('--baseline',type=Path)
+    parser.add_argument('--expect-coordinate-certificate',action='store_true')
     parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--tools-root',type=Path,default=Path(__file__).resolve().parent)
     args=parser.parse_args();sys.path.insert(0,str(args.tools_root.resolve(strict=True)))
@@ -48,7 +49,9 @@ def main():
                             if key in answers:assert answers[key]==facts,(case,step,variant)
                             else:answers[key]=facts
                             if variant=='candidate':
-                                work=result['analysis']['lastBuildPersistentIr'];assert work['verified']==1,work
+                                work=result['analysis']['lastBuildPersistentIr']
+                                expected_verification = 0 if args.expect_coordinate_certificate and (repeat or kind in ['whitespace','comment']) else 1
+                                assert work['verified']==expected_verification,work
                                 if repeat:assert work==previousWork,work
                                 elif kind in ['whitespace','comment']:
                                     assert work['reused']==work['tablesShared']==1 and not work['built'] and not work['captured'],work

@@ -34,6 +34,13 @@ static int32 persistentRead(void* opaque)
     xrtFree(text);xlsFrontendIrResultDestroy(result);xl6DiagFree(&diags);return input->okay ? 0 : 1;
 }
 static int stopImmediately(void* opaque){(void)opaque;return 1;}
+#if defined(XLS_IR_TYPED_COORDINATE_CERTIFICATE) && !XLS_EXPERIMENTAL_IR_NODE_VIEWS
+static int stopAtVerification(void* opaque)
+{
+    (void)opaque;
+    return xlsFrontendCancelWork().kind==XLS_CANCEL_IR_VERIFY;
+}
+#endif
 static int failures(void)
 {
     char* path=xrtPathAbs("persistent-fault-中文.xl");CHECK(path);char* text=body(0);CHECK(text);
@@ -57,6 +64,13 @@ static int failures(void)
     xls_frontend_cancel_scope scope;xls_frontend_cancel_work work;xlsFrontendCancelBegin(&scope,stopImmediately,NULL);
     xls_ir_result* cancelled=xlsFrontendIrResultBuildPersistent(moved,&diags,before,32u*1024u*1024u,128u*1024u,32u*1024u*1024u);
     xlsFrontendCancelEnd(&scope,&work);CHECK(!cancelled && work.cancelled && !diags.count);
+#if defined(XLS_IR_TYPED_COORDINATE_CERTIFICATE) && !XLS_EXPERIMENTAL_IR_NODE_VIEWS
+    xlsFrontendCancelBegin(&scope,stopAtVerification,NULL);
+    cancelled=xlsFrontendIrResultBuildPersistent(moved,&diags,before,32u*1024u*1024u,128u*1024u,32u*1024u*1024u);
+    xlsFrontendCancelEnd(&scope,&work);
+    CHECK(!cancelled && work.cancelled && !diags.count && work.kind==XLS_CANCEL_IR_VERIFY);
+    CHECK(work.points[XLS_CANCEL_IR_VERIFY]==1 && work.points[XLS_CANCEL_IR_NODE]>=xlsFrontendIrResultModule(before)->nodeCount);
+#endif
     persistent_reader readers[4];xthread* threads[4];
     for(unsigned i=0;i<4;++i){readers[i]=(persistent_reader){moved,before,expected,0};threads[i]=xrtThreadCreate(persistentRead,&readers[i],0);CHECK(threads[i]);}
     for(unsigned i=0;i<4;++i){CHECK(xrtThreadWait(threads[i])==XWAIT_OK && readers[i].okay);xrtThreadDestroy(threads[i]);}
@@ -76,6 +90,9 @@ static int sameViewFailures(void)
  xls_ir_result* warm=xlsFrontendIrResultBuildPersistent(root,&diags,before,32u*1024u*1024u,128u*1024u,32u*1024u*1024u);faultActive=0;
 #if XLS_EXPERIMENTAL_IR_NODE_VIEWS
  CHECK(warm && !diags.count && xlsFrontendIrResultPersistentWork(warm).certificatesReused==1);
+#elif defined(XLS_IR_TYPED_COORDINATE_CERTIFICATE)
+ CHECK(warm && !diags.count && xlsFrontendIrResultPersistentWork(warm).reused==1 &&
+       !xlsFrontendIrResultPersistentWork(warm).verified && xlsFrontendIrResultPersistentWork(warm).nodesCopied==xlsFrontendIrResultModule(before)->nodeCount);
 #else
  CHECK(warm && !diags.count && xlsFrontendIrResultPersistentWork(warm).reused==1 &&
        xlsFrontendIrResultPersistentWork(warm).verified==1 && xlsFrontendIrResultPersistentWork(warm).nodesCopied==xlsFrontendIrResultModule(before)->nodeCount);

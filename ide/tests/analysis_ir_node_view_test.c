@@ -19,7 +19,12 @@ static int expectView(const xls_ir_result* view,const xls_ir_result* previous)
        work.nodesShared==xlsFrontendIrResultModule(previous)->nodeCount);
 #else
  CHECK(xlsFrontendIrResultModule(view)->nodes!=xlsFrontendIrResultModule(previous)->nodes &&
-       work.nodesCopied==xlsFrontendIrResultModule(previous)->nodeCount && work.verified==1);
+       work.nodesCopied==xlsFrontendIrResultModule(previous)->nodeCount);
+#ifdef XLS_IR_TYPED_COORDINATE_CERTIFICATE
+ CHECK(!work.verified);
+#else
+ CHECK(work.verified==1);
+#endif
 #endif
  return 1;
 }

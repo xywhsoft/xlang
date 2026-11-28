@@ -75,6 +75,14 @@ HOST_TESTS += CLIENT_TESTS
 HOST_TESTS += ("workspace_symbol_navigation_test",)
 HOST_TESTS += ("diagnostic_reverse_fault_test",)
 NATIVE_INDEX_BYTES = 32 * 1024 * 1024
+# These are the verifier and external verifier inputs reviewed for the
+# byte-for-byte native Windows frontend used by the coordinate reuse profile.
+TYPED_COORDINATE_VERIFIER = {
+    'native_fields/xl6_ir.c': '4c1c10cd92c2265f3f1e3a47f5acdf872c1fd214be1364e7725e79f7719afeae',
+    'native_xrt/xrt.h': '1f0cb9492025f66cf2da50903db27b83ba091ce26564c9c3d1b43d177002c00b',
+    'frontend-inputs/src/type/xl6_constructor_flow.c': '72c9c5ec52a3a9b485db40b08e013d743fbe274b3c280f13b464b20ea46f91e3',
+    'frontend-inputs/src/ir/xl6_ir_class_identity.c': '76738b832cb2da50b018a0b6093abc1a67adcc87a5e9a69aca9c479f3f7aa94d',
+}
 CORE_TESTS = ("analysis_header_syntax_test", "analysis_semantic_read_values_test", "analysis_semantic_reads_test", "analysis_ir_entity_test", "analysis_entity_versions_test", "analysis_entity_binding_test", "analysis_entity_store_test", "analysis_module_graph_test", "analysis_input_topology_test", "analysis_module_store_test", "analysis_process_tree_test", *CORE_TESTS)
 CORE_TESTS = ("diagnostic_paths_test", *CORE_TESTS)
 CORE_TESTS = ("analysis_entry_cache_test", *CORE_TESTS)
@@ -762,8 +770,12 @@ def main() -> None:
     parser.add_argument("--configuration", choices=("Debug", "Release"), default="Release")
     parser.add_argument("--cflag", action="append", default=[],
                         help="additional compiler option; repeat --cflag=-option as needed")
+    parser.add_argument('--typed-coordinate-certificate', action='store_true',
+                        help='reuse verification after coordinate-only edits with the audited Windows Release verifier')
     args = parser.parse_args()
     if not 1<=args.jobs<=8:parser.error('--jobs must be in1..8')
+    if args.typed_coordinate_certificate and (os.name != 'nt' or args.configuration != 'Release' or args.cflag):
+        parser.error('--typed-coordinate-certificate requires the standard Windows Release compiler flags')
     tests = CORE_TESTS + (HOST_TESTS if args.server else ())
     tests=(*tests,'analysis_ir_projection_test')
     frontend, output = args.frontend_root.resolve(), args.output.resolve()
@@ -874,6 +886,13 @@ def main() -> None:
         runtime_overlay = derive_process_runtime(frontend / 'lib/xrt/xrt.h', output / 'native_xrt/xrt.h')
     except ValueError as error:
         parser.error(str(error))
+    coordinate_inputs = {}
+    if args.typed_coordinate_certificate:
+        for relative, expected in TYPED_COORDINATE_VERIFIER.items():
+            path = output / relative
+            if not path.is_file() or sha(path) != expected:
+                parser.error('typed coordinate verifier input changed: ' + relative)
+            coordinate_inputs[str(path)] = expected
     if not args.skip_tests and ir_overlay.get('irDependencyCohort') in ('current-ed78373d',UNIFIED_COHORT,C_INTEROP_COHORT,FINAL_COHORT):
         # Original backend builds populated targets for the provider verifier
         # fixture only; the analysis service still uses its existing raw IR.
@@ -926,6 +945,8 @@ def main() -> None:
     index_budget_flag = "-DXL6_INDEX_BYTES=" + str(NATIVE_INDEX_BYTES) + "u"
     common += [index_budget_flag]
     common += args.cflag
+    if coordinate_inputs:
+        common += ['-DXLS_IR_TYPED_COORDINATE_CERTIFICATE=1']
     strict = ["-Wall", "-Wextra", "-Werror", "-Wno-unused-parameter"]
     shared = ["-Wall", "-Wno-pointer-sign", "-Wno-unused-function", "-Wno-unused-variable",
               "-Wno-unused-but-set-variable", "-Wno-format-truncation", "-Wno-dangling-pointer"]
@@ -944,6 +965,7 @@ def main() -> None:
     source_overlays = [index_overlay, ir_overlay, sem_overlay, completion_overlay, stdlib_overlay, types_overlay, ast_overlay, parser_overlay, lexer_overlay, stack_overlay, *context_overlays, *owner_overlays]
     inputs.update(unified_materials)
     inputs.update(frontend_materials['originalInputs'])
+    inputs.update(coordinate_inputs)
     inputs.update({row['source']: row['sourceSha256'] for row in owner_overlays})
     inputs[str(Path(__file__).with_name('native_cancellation_overlay.py').resolve())] = sha(Path(__file__).with_name('native_cancellation_overlay.py'))
     inputs[str(Path(__file__).with_name('native_ir_memo_overlay.py').resolve())] = sha(Path(__file__).with_name('native_ir_memo_overlay.py'))

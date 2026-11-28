@@ -20,7 +20,9 @@ def main():
     parser.add_argument('--server',type=Path,required=True)
     parser.add_argument('--baseline',type=Path)
     parser.add_argument('--output',type=Path,required=True)
-    parser.add_argument('--experimental-node-views',action='store_true',help='Expect the opt-in sharing profile;default expects independent nodes and full verification.')
+    profiles=parser.add_mutually_exclusive_group()
+    profiles.add_argument('--experimental-node-views',action='store_true',help='Expect the opt-in sharing profile.')
+    profiles.add_argument('--expect-coordinate-certificate',action='store_true',help='Expect independent node copies with verification reused for coordinate-only edits.')
     args=parser.parse_args();server=args.server.resolve(strict=True);out=args.output.resolve();out.mkdir(parents=True,exist_ok=False)
     variants=([('baseline',args.baseline.resolve(strict=True))]if args.baseline else[])+[('candidate',server)]
     protected={str(p):sha(p)for _,p in variants}
@@ -73,9 +75,11 @@ def main():
                                         assert work['reused']==work['tablesShared']==work['certificatesReused']==1 and work['nodesShared']>count,work
                                         assert not any(work[k]for k in ['built','verified','nodesCopied']),work
                                     else:
-                                        assert work['reused']==work['tablesShared']==work['verified']==1 and work['nodesCopied']>count and not work['built'],work
+                                        assert work['reused']==work['tablesShared']==1 and work['nodesCopied']>count and not work['built'],work
+                                        assert work['verified']==int(not args.expect_coordinate_certificate),work
                                 elif step==3:
-                                    assert work['reused']==work['verified']==1 and work['nodesCopied']>count,work
+                                    assert work['reused']==1 and work['nodesCopied']>count,work
+                                    assert work['verified']==int(not args.expect_coordinate_certificate),work
                                     assert not work.get('nodesShared',0)and not work.get('certificatesReused',0),work
                                 elif step in [0,5,8]:
                                     assert work['built']==work['verified']==1 and not work.get('nodesShared',0)and not work.get('certificatesReused',0),work
