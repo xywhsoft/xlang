@@ -1,0 +1,290 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "status": "editor-cache-retirement-qualified",
+  "sourceCommit": "9d0a5166113f733795b54120309c3283eb49a916",
+  "languageServerVersion": "0.111",
+  "releaseLanguageServerVersion": "0.110",
+  "candidate": {
+    "xlang-ls.exe": "10492254aef242682d9c7462f164c03f70528fbe5815c56cc0db90ca6ac31d67",
+    "xlang_ide.exe": "58a3da4f7a469dd163543b09ff427f4e06311a6042d750ebfa7d9b66c6d4d8bc"
+  },
+  "native": {
+    "analysis_worker_cache_test": "1004",
+    "analysis_worker_test": "20129",
+    "analysis_worker_cache_fault_test": "19625",
+    "analysis_projection_test": "53",
+    "analysis_dependency_worker_test": "1733"
+  },
+  "protocolCases": [
+    "workspace_references",
+    "reference_proofs",
+    "references",
+    "workspace_symbol_frames",
+    "workspace_symbols",
+    "workspace_symbol_navigation",
+    "workspace_symbol_refresh",
+    "workspace_analysis_reuse",
+    "analysis_lease",
+    "workspace_folders",
+    "analysis_configuration",
+    "workspace_files",
+    "prepare_rename",
+    "standard_rename",
+    "rename_candidate",
+    "field_bindings",
+    "generic_navigation",
+    "properties",
+    "native_completion",
+    "native_analysis",
+    "automatic_diagnostics",
+    "semantic_tokens",
+    "semantic_color",
+    "signature_help",
+    "folding",
+    "highlights",
+    "document_symbols",
+    "native_selection",
+    "completion_import_errors",
+    "imported_cursor_syntax",
+    "frontend_cancel",
+    "persistent_ir",
+    "ir_node_view",
+    "formatting",
+    "edit_cycles",
+    "diagnostic_pull",
+    "workspace_diagnostics",
+    "code_actions",
+    "call_hierarchy",
+    "type_definition",
+    "module_semantics",
+    "incremental",
+    "index_capacity"
+  ],
+  "ideCases": [
+    "render-c",
+    "render-xl",
+    "definition_view_testtype-facts",
+    "input_test",
+    "automatic_diagnostics_view_test",
+    "formatting_view_test",
+    "formatting_view_test--manual",
+    "call_hierarchy_view_test",
+    "call_hierarchy_view_test--manual"
+  ],
+  "probe": {
+    "priorCandidateSha256": "fdd31e3fa84355e69447dcb924bc3c3d085219ea76d034ab54c091037bca7f37",
+    "beforePrivateMiB": {
+      "all-closed": 591.47,
+      "all-closed-after-idle": 591.38,
+      "all-closed-after-actors-idle": 591.38,
+      "unrelated-tiny-check-and-completion": 342.26,
+      "unrelated-closed-after-idle": 342.42
+    },
+    "afterPrivateMiB": {
+      "all-closed": 335.61,
+      "all-closed-after-idle": 335.52,
+      "all-closed-after-actors-idle": 335.52,
+      "unrelated-tiny-check-and-completion": 336.11,
+      "unrelated-closed-after-idle": 335.85
+    },
+    "sameVersionImmediateReopen": "afterReopen",
+    "completionAfterDependencyChangeMs": {
+      "valid-compilation": 557.6529999962077,
+      "after-dependency-body-error": 620.8371999673545,
+      "exact-error-snapshot": 2.5513999862596393
+    }
+  },
+  "sustained": {
+    "settings": {
+      "functionsPerModule": 256,
+      "epochs": 24,
+      "secondsBetweenStarts": 10.0,
+      "automaticDiagnostics": true,
+      "backgroundWorkspaceSymbols": false,
+      "sourceLines": 15894
+    },
+    "duration": 239.75,
+    "measuredRequests": 216,
+    "definitions": 24,
+    "closedPrivateMiB": [
+      364.19,
+      352.16,
+      570.33,
+      377.6,
+      463.92,
+      569.86,
+      571.09,
+      575.33,
+      575.91,
+      575.52,
+      377.01,
+      475.68,
+      371.12,
+      361.72,
+      574.39,
+      360.28,
+      512.0,
+      575.49,
+      574.88,
+      353.96,
+      362.45,
+      574.03,
+      576.52,
+      369.62
+    ],
+    "closedPrivateMedianMiB": 540.9300000000001,
+    "latencyMs": {
+      "opened": {
+        "samples": 24,
+        "p50": 1182.080200058408,
+        "p95": 1309.4274000031874,
+        "maximum": 1340.0703999213874
+      },
+      "literal": {
+        "samples": 24,
+        "p50": 790.1122999610379,
+        "p95": 849.4015000760555,
+        "maximum": 853.603099938482
+      },
+      "comment": {
+        "samples": 48,
+        "p50": 711.7414000676945,
+        "p95": 765.8107000170276,
+        "maximum": 799.9955000123009
+      },
+      "invalid": {
+        "samples": 24,
+        "p50": 747.4716000724584,
+        "p95": 790.1145999785513,
+        "maximum": 848.8323000492528
+      },
+      "completion-during-error": {
+        "samples": 24,
+        "p50": 572.9986999649554,
+        "p95": 613.8783999485895,
+        "maximum": 688.2539000362158
+      },
+      "repaired": {
+        "samples": 24,
+        "p50": 1066.8598999036476,
+        "p95": 1143.9956999383867,
+        "maximum": 1537.4570999993011
+      },
+      "closed-to-disk": {
+        "samples": 24,
+        "p50": 1455.256599932909,
+        "p95": 1681.6113000968471,
+        "maximum": 1776.6803000122309
+      },
+      "reopened": {
+        "samples": 24,
+        "p50": 1502.465800032951,
+        "p95": 1611.2048000795767,
+        "maximum": 1629.084900021553
+      }
+    }
+  },
+  "settledFollowUp": {
+    "epochs": 12,
+    "measuredRequests": 108,
+    "definitions": 12,
+    "afterMilliseconds": 500,
+    "settledPrivateMiB": [
+      359.8,
+      358.55,
+      351.24,
+      366.16,
+      458.61,
+      467.43,
+      377.36,
+      367.71,
+      470.62,
+      367.78,
+      366.45,
+      468.44
+    ],
+    "afterWorkerAcknowledgementPrivateMiB": [
+      359.8,
+      358.55,
+      351.24,
+      366.16,
+      458.61,
+      467.43,
+      377.36,
+      367.71,
+      470.62,
+      367.78,
+      366.45,
+      468.44
+    ]
+  },
+  "formalResourcePreflight": {
+    "eligible": false,
+    "runFloorGiB": 3.0,
+    "readings": [
+      {
+        "time": 1795910191.6033723,
+        "requiredGiB": 5.0,
+        "phase": "formal-after-validation",
+        "length": 64,
+        "load": 61,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 13162127360,
+        "totalCommit": 38598594560,
+        "availableCommit": 4888756224,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071228928,
+        "availableExtended": 0
+      }
+    ]
+  },
+  "installed": false,
+  "wholePerformanceQualified": false,
+  "externalPublishPerformed": false,
+  "materials": {
+    "sources": {
+      "archive": {
+        "path": "dev/release-materials/sources/lsp-editor-cache-retirement-20261129/sources.tar.gz",
+        "sha256": "369b1ad94e778499f03fc71a22e1421f1677edee56ecb6651c03ad16d81c2e6a",
+        "bytes": 85032
+      },
+      "manifest": {
+        "path": "dev/release-materials/sources/lsp-editor-cache-retirement-20261129/sources.tar.gz.manifest.json",
+        "sha256": "ae5970b9c3542e689cd42f85227e645b690fb5bfa5ee9f148f0c2d92ae9f676d",
+        "bytes": 6106
+      },
+      "entries": 24,
+      "uniquePayloads": 24
+    },
+    "validation": {
+      "archive": {
+        "path": "dev/release-materials/provenance/lsp-editor-cache-retirement-20261129/validation.tar.gz",
+        "sha256": "eff50a976381055dab066894b6e974cdfc9640ba7d7450e573b747c1bb41c153",
+        "bytes": 7830111
+      },
+      "manifest": {
+        "path": "dev/release-materials/provenance/lsp-editor-cache-retirement-20261129/validation.tar.gz.manifest.json",
+        "sha256": "f02464ff1f97a3a2a1ed7f4bfcb25ec92f70e7b0d860aa3a23608c59eeea521c",
+        "bytes": 721166
+      },
+      "entries": 1662,
+      "uniquePayloads": 1031
+    },
+    "candidate": {
+      "archive": {
+        "path": "dev/release-materials/provenance/lsp-editor-cache-retirement-20261129/windows-x64-candidate.tar.gz",
+        "sha256": "01ef10e3de49e6c18978b8aa718decfca457408962268cef5ccd0612403088b8",
+        "bytes": 5362805
+      },
+      "manifest": {
+        "path": "dev/release-materials/provenance/lsp-editor-cache-retirement-20261129/windows-x64-candidate.tar.gz.manifest.json",
+        "sha256": "f90dacf799eb6563a5a9f7705e44fea36329c6d523e47d0907b34e7d65c1376c",
+        "bytes": 533
+      },
+      "entries": 2,
+      "uniquePayloads": 2
+    }
+  }
+}
