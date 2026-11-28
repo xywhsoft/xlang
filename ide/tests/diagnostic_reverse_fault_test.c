@@ -34,6 +34,7 @@ static int faultGraphUpdate(xls_dependency_graph* graph,const xls_dependency_upd
 #define xideDiagnosticStoreLoad faultStoreLoad
 #define xideDiagnosticStorePutTake faultStorePutTake
 #define xideDiagnosticStorePutConfigured faultStorePutConfigured
+#define xideDiagnosticStorePutMember faultStorePutMember
 #define xideDiagnosticStoreRemove faultStoreRemove
 #define xideDiagnosticStoreInvalidate faultStoreInvalidate
 #define xideDiagnosticStoreSweep faultStoreSweep
