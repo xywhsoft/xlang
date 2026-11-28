@@ -1,0 +1,381 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "status": "development-slice-qualified",
+  "sourceCommit": "675a1d58f117ef549eb7d63686464944ab7b0cb7",
+  "scope": "Compare all retained byte-exact IR key segments with one private scratch buffer. Retain independently owned keys when rebuilding after a prefix match.",
+  "languageServerVersion": "0.111",
+  "releaseLanguageServerVersion": "0.110",
+  "candidate": {
+    "xlang-ls.exe": "fdd31e3fa84355e69447dcb924bc3c3d085219ea76d034ab54c091037bca7f37",
+    "xlang_ide.exe": "58a3da4f7a469dd163543b09ff427f4e06311a6042d750ebfa7d9b66c6d4d8bc"
+  },
+  "nativeCases": [
+    "analysis_ir_persistent_test",
+    "analysis_ir_persistent_fault_test",
+    "analysis_ir_scan_test",
+    "analysis_ir_node_view_test"
+  ],
+  "protocolCases": [
+    "workspace_references",
+    "reference_proofs",
+    "references",
+    "workspace_symbol_frames",
+    "workspace_symbols",
+    "workspace_symbol_navigation",
+    "workspace_symbol_refresh",
+    "workspace_analysis_reuse",
+    "analysis_lease",
+    "workspace_folders",
+    "analysis_configuration",
+    "workspace_files",
+    "prepare_rename",
+    "standard_rename",
+    "rename_candidate",
+    "field_bindings",
+    "generic_navigation",
+    "properties",
+    "native_completion",
+    "native_analysis",
+    "automatic_diagnostics",
+    "semantic_tokens",
+    "semantic_color",
+    "signature_help",
+    "folding",
+    "highlights",
+    "document_symbols",
+    "native_selection",
+    "completion_import_errors",
+    "imported_cursor_syntax",
+    "frontend_cancel",
+    "persistent_ir",
+    "ir_node_view",
+    "formatting",
+    "edit_cycles",
+    "diagnostic_pull",
+    "workspace_diagnostics",
+    "code_actions",
+    "call_hierarchy",
+    "type_definition",
+    "module_semantics",
+    "incremental",
+    "index_capacity"
+  ],
+  "guiCases": [
+    "render-c",
+    "render-xl",
+    "definition_view_testtype-facts",
+    "input_test",
+    "automatic_diagnostics_view_test",
+    "formatting_view_test",
+    "formatting_view_test--manual",
+    "call_hierarchy_view_test",
+    "call_hierarchy_view_test--manual"
+  ],
+  "faultInjection": {
+    "before": {
+      "persistent": 248,
+      "same-view": 248
+    },
+    "after": {
+      "persistent": 37,
+      "same-view": 37
+    },
+    "unit": "calls to the wrapped allocation and container APIs on a successful warm check"
+  },
+  "wire": {
+    "queries": 720,
+    "processes": 90,
+    "cases": {
+      "32-single-trailing-comment": {
+        "baseline-a": {
+          "first": {
+            "samples": 6,
+            "p50": 22.5431,
+            "p95": 25.342,
+            "maximum": 25.342
+          },
+          "continued": {
+            "samples": 36,
+            "p50": 21.123,
+            "p95": 24.233,
+            "maximum": 24.3905
+          }
+        },
+        "baseline-b": {
+          "first": {
+            "samples": 6,
+            "p50": 23.4004,
+            "p95": 25.024,
+            "maximum": 25.024
+          },
+          "continued": {
+            "samples": 36,
+            "p50": 21.7033,
+            "p95": 26.0229,
+            "maximum": 26.2689
+          }
+        },
+        "candidate": {
+          "first": {
+            "samples": 6,
+            "p50": 22.983,
+            "p95": 24.105,
+            "maximum": 24.105
+          },
+          "continued": {
+            "samples": 36,
+            "p50": 21.1038,
+            "p95": 24.8919,
+            "maximum": 25.4141
+          }
+        }
+      },
+      "32-imported-trailing-comment": {
+        "baseline-a": {
+          "first": {
+            "samples": 6,
+            "p50": 26.9757,
+            "p95": 28.4561,
+            "maximum": 28.4561
+          },
+          "continued": {
+            "samples": 36,
+            "p50": 24.998,
+            "p95": 27.3782,
+            "maximum": 27.4876
+          }
+        },
+        "baseline-b": {
+          "first": {
+            "samples": 6,
+            "p50": 26.7747,
+            "p95": 30.4852,
+            "maximum": 30.4852
+          },
+          "continued": {
+            "samples": 36,
+            "p50": 25.3218,
+            "p95": 30.0469,
+            "maximum": 32.0388
+          }
+        },
+        "candidate": {
+          "first": {
+            "samples": 6,
+            "p50": 26.2112,
+            "p95": 29.7865,
+            "maximum": 29.7865
+          },
+          "continued": {
+            "samples": 36,
+            "p50": 25.4874,
+            "p95": 30.7182,
+            "maximum": 32.9034
+          }
+        }
+      },
+      "512-single-trailing-comment": {
+        "baseline-a": {
+          "first": {
+            "samples": 6,
+            "p50": 442.6054,
+            "p95": 455.6282,
+            "maximum": 455.6282
+          },
+          "continued": {
+            "samples": 36,
+            "p50": 450.4287,
+            "p95": 489.9489,
+            "maximum": 504.1085
+          }
+        },
+        "baseline-b": {
+          "first": {
+            "samples": 6,
+            "p50": 440.6674,
+            "p95": 485.8133,
+            "maximum": 485.8133
+          },
+          "continued": {
+            "samples": 36,
+            "p50": 452.6836,
+            "p95": 488.9093,
+            "maximum": 492.0546
+          }
+        },
+        "candidate": {
+          "first": {
+            "samples": 6,
+            "p50": 434.2449,
+            "p95": 438.1369,
+            "maximum": 438.1369
+          },
+          "continued": {
+            "samples": 36,
+            "p50": 436.1735,
+            "p95": 484.2833,
+            "maximum": 510.9909
+          }
+        }
+      },
+      "512-imported-trailing-comment": {
+        "baseline-a": {
+          "first": {
+            "samples": 6,
+            "p50": 563.0501,
+            "p95": 602.0989,
+            "maximum": 602.0989
+          },
+          "continued": {
+            "samples": 36,
+            "p50": 579.1411,
+            "p95": 658.395,
+            "maximum": 663.4125
+          }
+        },
+        "baseline-b": {
+          "first": {
+            "samples": 6,
+            "p50": 572.0981,
+            "p95": 665.6688,
+            "maximum": 665.6688
+          },
+          "continued": {
+            "samples": 36,
+            "p50": 581.6607,
+            "p95": 647.5384,
+            "maximum": 650.8147
+          }
+        },
+        "candidate": {
+          "first": {
+            "samples": 6,
+            "p50": 569.1019,
+            "p95": 616.2869,
+            "maximum": 616.2869
+          },
+          "continued": {
+            "samples": 36,
+            "p50": 557.9939,
+            "p95": 638.2593,
+            "maximum": 641.4464
+          }
+        }
+      },
+      "32-single-literal": {
+        "baseline-a": {
+          "first": {
+            "samples": 6,
+            "p50": 10.7326,
+            "p95": 12.4837,
+            "maximum": 12.4837
+          },
+          "continued": {
+            "samples": 36,
+            "p50": 10.2983,
+            "p95": 12.4815,
+            "maximum": 13.5942
+          }
+        },
+        "baseline-b": {
+          "first": {
+            "samples": 6,
+            "p50": 10.5265,
+            "p95": 11.1797,
+            "maximum": 11.1797
+          },
+          "continued": {
+            "samples": 36,
+            "p50": 10.4617,
+            "p95": 12.4532,
+            "maximum": 12.9181
+          }
+        },
+        "candidate": {
+          "first": {
+            "samples": 6,
+            "p50": 10.6677,
+            "p95": 12.9135,
+            "maximum": 12.9135
+          },
+          "continued": {
+            "samples": 36,
+            "p50": 10.1216,
+            "p95": 11.73,
+            "maximum": 12.877
+          }
+        }
+      }
+    },
+    "minimumCommitGiB": 4.2075958251953125
+  },
+  "formalResourcePreflight": {
+    "eligible": false,
+    "runFloorGiB": 3.0,
+    "readings": [
+      {
+        "time": 1795907197.690585,
+        "requiredGiB": 5.0,
+        "phase": "formal-initial",
+        "length": 64,
+        "load": 61,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 13247705088,
+        "totalCommit": 38598594560,
+        "availableCommit": 4989825024,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733076471808,
+        "availableExtended": 0
+      }
+    ]
+  },
+  "fullPerformanceQualified": false,
+  "installed": false,
+  "externalPublishPerformed": false,
+  "materials": {
+    "sources": {
+      "archive": {
+        "path": "dev/release-materials/sources/lsp-persistent-ir-match-buffer-20261129/sources.tar.gz",
+        "sha256": "d12996e1556759cab9602405078c7347b3c0931bc4330c0148b98c8f29d58fd0",
+        "bytes": 26397
+      },
+      "manifest": {
+        "path": "dev/release-materials/sources/lsp-persistent-ir-match-buffer-20261129/sources.tar.gz.manifest.json",
+        "sha256": "b53e8d4ed5e63203c3669d6ac3b0f57ca92b3ef697bf936fdd195aced9247408",
+        "bytes": 2686
+      },
+      "entries": 10,
+      "uniquePayloads": 10
+    },
+    "validation": {
+      "archive": {
+        "path": "dev/release-materials/provenance/lsp-persistent-ir-match-buffer-20261129/validation.tar.gz",
+        "sha256": "338037c824b822d270ce996926012b4e7aad054e3a0a25ab5dbe3fb9d96b93a1",
+        "bytes": 4182374
+      },
+      "manifest": {
+        "path": "dev/release-materials/provenance/lsp-persistent-ir-match-buffer-20261129/validation.tar.gz.manifest.json",
+        "sha256": "50d5e527c60a416e2aa9250d7201d72c5a070d94ce0e82bd8ef5457e788ca7c0",
+        "bytes": 383255
+      },
+      "entries": 790,
+      "uniquePayloads": 422
+    },
+    "candidate": {
+      "archive": {
+        "path": "dev/release-materials/provenance/lsp-persistent-ir-match-buffer-20261129/windows-x64-candidate.tar.gz",
+        "sha256": "c5e4d6c35ceb7bed48e507f499fd8cf0c107af015a135a3a084045bc8719c69b",
+        "bytes": 5361207
+      },
+      "manifest": {
+        "path": "dev/release-materials/provenance/lsp-persistent-ir-match-buffer-20261129/windows-x64-candidate.tar.gz.manifest.json",
+        "sha256": "a97fb632054858d64ccb014441db94578d9a3733d1b30a6bd03ba0015133aba8",
+        "bytes": 523
+      },
+      "entries": 2,
+      "uniquePayloads": 2
+    }
+  }
+}
