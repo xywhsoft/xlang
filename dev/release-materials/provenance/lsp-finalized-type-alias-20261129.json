@@ -1,0 +1,191 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "status": "experimental-slice-qualified",
+  "sourceCommit": "53bd62849e3ba2d7a7014f29fc05eaa66bb71211",
+  "scope": "Keep original identity aliases for finalized type nodes when relocating independently owned AST copies",
+  "languageServerVersion": "0.111",
+  "releaseLanguageServerVersion": "0.110",
+  "relocationDefault": false,
+  "coordinateCertificateInScopedComparison": false,
+  "matchedBuilds": {
+    "native-v1": "7042da88f1ea9e64040ba5bb65a47f4ac6827f58007f16411079d08339774127",
+    "copy-control": "647debca5823d54207ea5d9ae3bfc390b7c1701bbf3bcddd7d224d2635848cca"
+  },
+  "nativeCases": [
+    "analysis_ast_tree_test",
+    "analysis_ast_clone_test",
+    "analysis_ast_leaf_test",
+    "analysis_ast_leaf_failure_test",
+    "analysis_text_test",
+    "analysis_incremental_syntax_test",
+    "analysis_cursor_syntax_test",
+    "analysis_check_materialize_test",
+    "analysis_raw_native_test",
+    "analysis_semantic_memo_test",
+    "analysis_ir_persistent_test",
+    "analysis_index_view_test",
+    "analysis_native_borrow_test",
+    "analysis_final_annotations_test",
+    "analysis_final_environment_test"
+  ],
+  "aliasFixture": {
+    "assertions": 633,
+    "concurrentIndependentClones": 320
+  },
+  "scopedPerformance": {
+    "cases": {
+      "single-9": {
+        "before": {
+          "wallMs": 188.48604999999998,
+          "cpuMs": 187.5,
+          "materializedNodes": [
+            4784
+          ]
+        },
+        "after": {
+          "wallMs": 189.39045,
+          "cpuMs": 195.3125,
+          "materializedNodes": [
+            4784
+          ]
+        }
+      },
+      "single-10": {
+        "before": {
+          "wallMs": 377.7174,
+          "cpuMs": 375.0,
+          "materializedNodes": [
+            126910
+          ]
+        },
+        "after": {
+          "wallMs": 366.20975,
+          "cpuMs": 375.0,
+          "materializedNodes": [
+            101155
+          ]
+        }
+      },
+      "single-11": {
+        "before": {
+          "wallMs": 227.9965,
+          "cpuMs": 226.5625,
+          "materializedNodes": [
+            4784
+          ]
+        },
+        "after": {
+          "wallMs": 224.93214999999998,
+          "cpuMs": 218.75,
+          "materializedNodes": [
+            4784
+          ]
+        }
+      },
+      "imported-9": {
+        "before": {
+          "wallMs": 205.9438,
+          "cpuMs": 210.9375,
+          "materializedNodes": [
+            4793
+          ]
+        },
+        "after": {
+          "wallMs": 218.34015,
+          "cpuMs": 226.5625,
+          "materializedNodes": [
+            4793
+          ]
+        }
+      },
+      "imported-10": {
+        "before": {
+          "wallMs": 376.8604,
+          "cpuMs": 375.0,
+          "materializedNodes": [
+            126913
+          ]
+        },
+        "after": {
+          "wallMs": 380.73159999999996,
+          "cpuMs": 375.0,
+          "materializedNodes": [
+            101158
+          ]
+        }
+      },
+      "imported-11": {
+        "before": {
+          "wallMs": 266.99045,
+          "cpuMs": 273.4375,
+          "materializedNodes": [
+            4793
+          ]
+        },
+        "after": {
+          "wallMs": 240.3374,
+          "cpuMs": 242.1875,
+          "materializedNodes": [
+            4793
+          ]
+        }
+      }
+    },
+    "queries": 192,
+    "processes": 16,
+    "minimumCommitGiB": 3.738880157470703
+  },
+  "finalizedTypeShape": {
+    "copy-control": {
+      "sha256": "f905771669a5739e0dc6411efa2133d369e11fcc14cbde3a3ba0e37469271bb0",
+      "shape": [
+        "shape g9 typeEdges=79899 uniqueTypes=22400 unlocatedEdges=26629 unlocatedUnique=1079 relocated=0",
+        "shape g10 typeEdges=79899 uniqueTypes=48155 unlocatedEdges=26629 unlocatedUnique=13829 relocated=255",
+        "shape g11 typeEdges=79899 uniqueTypes=48155 unlocatedEdges=26629 unlocatedUnique=13829 relocated=0"
+      ]
+    },
+    "native-v1": {
+      "sha256": "7bffbbd37c6f69367a4f658048aa106132978cbe98917f17fc6b2f50ed9c2ce9",
+      "shape": [
+        "shape g9 typeEdges=79899 uniqueTypes=22400 unlocatedEdges=26629 unlocatedUnique=1079 relocated=0",
+        "shape g10 typeEdges=79899 uniqueTypes=22400 unlocatedEdges=26629 unlocatedUnique=1079 relocated=255",
+        "shape g11 typeEdges=79899 uniqueTypes=22400 unlocatedEdges=26629 unlocatedUnique=1079 relocated=0"
+      ]
+    }
+  },
+  "fullPerformanceQualified": false,
+  "releaseInstalled": false,
+  "publicationPerformed": false,
+  "materials": {
+    "sources": {
+      "archive": {
+        "path": "dev/release-materials/sources/lsp-finalized-type-alias-20261129/sources.tar.gz",
+        "sha256": "491577acab2c4b2119d4ec2e9f87556803aa171a593db53ed9ceca2697c76c1c",
+        "bytes": 32895
+      },
+      "manifest": {
+        "path": "dev/release-materials/sources/lsp-finalized-type-alias-20261129/sources.tar.gz.manifest.json",
+        "sha256": "24697493e5c4d70caf7bd5223422a6a321dbb0c6132c0dcc3345351b6e303a8a",
+        "bytes": 3490
+      },
+      "entries": 13,
+      "uniquePayloads": 13
+    },
+    "validation": {
+      "archive": {
+        "path": "dev/release-materials/provenance/lsp-finalized-type-alias-20261129/validation.tar.gz",
+        "sha256": "9dc3e8a1335bdb61286e91f0dafe3fce34ad64b0853f8a1700769f00950ca589",
+        "bytes": 2528978
+      },
+      "manifest": {
+        "path": "dev/release-materials/provenance/lsp-finalized-type-alias-20261129/validation.tar.gz.manifest.json",
+        "sha256": "3f8b693e7e21082b910cb5e2634f57519bfe92a8c16663a85a46d4d0d4d4b532",
+        "bytes": 154317
+      },
+      "entries": 380,
+      "uniquePayloads": 205
+    }
+  }
+}
