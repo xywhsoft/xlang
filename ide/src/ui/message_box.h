@@ -5,8 +5,11 @@
 typedef struct xide_app xide_app;
 typedef struct xide_document xide_document;
 typedef struct xide_messages xide_messages;
+typedef void (*xide_message_answer_proc)(xide_app*,int);
 void xideMessageShow(xide_app*,const char*,const char*,int);
 int xideMessageConfirm(xide_app*,const char*,const char*,int,uint64_t);
+/* Dispatches the answer on the app thread after closing the dialog. */
+int xideMessageAsk(xide_app*,const char*,const char*,const char*,xide_message_answer_proc);
 uint64_t xideMessageDocumentKey(xide_document*,int,int);
 uint64_t xideMessageWorkspaceKey(xide_app*,int);
 void xideMessageBeginAction(xide_app*,int);

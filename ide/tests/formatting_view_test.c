@@ -82,7 +82,7 @@ static int run(void* user)
  CHECK(xuiCodeSelectionSetRange(selected,doc,1,1)==XUI_OK && waitFormat(&app));
  CHECK(strstr(xuiCodeDocumentGetText(doc),"\nreturn 9\n")!=NULL);
  fake=xrtJsonParse(sv("[{\"range\":{\"start\":{\"line\":1,\"character\":0},\"end\":{\"line\":1,\"character\":0}},\"newText\":\"    \"},{\"range\":{\"start\":{\"line\":2,\"character\":0},\"end\":{\"line\":2,\"character\":1}},\"newText\":\" \"}]"));
- format_intent whole={.document=model->id,.action=XIDE_ACTION_FORMAT_DOCUMENT};
+ document_edit_intent whole={.document=model->id,.action=XIDE_ACTION_FORMAT_DOCUMENT};
  version=xuiCodeDocumentGetVersion(doc);
  CHECK(fake && !commitFormat(app.languageView,&whole,fake,2) && xuiCodeDocumentGetVersion(doc)==version);
  CHECK(xuiCodeEditSetReadonly(editor,1)==XUI_OK && !xideActionQuery(&app,XIDE_ACTION_FORMAT_DOCUMENT).enabled);

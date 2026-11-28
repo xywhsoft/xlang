@@ -10,6 +10,7 @@ typedef struct save_path { uint64_t document; char* path; struct save_path* next
 typedef struct file_choice { uint64_t key;char* path;struct file_choice* next; } file_choice;
 struct xide_messages {
     xui_msgbox box; xui_widget restore;
+    xide_message_answer_proc answer;
     decision* decisions; save_path* paths;
     file_choice* choices; uint64_t fileKey,fileWorkspace,fileDocument;uint32_t fileVersion;char* filePath;int fileReady;
     uint64_t key,document; char* project;
@@ -23,6 +24,7 @@ static void clear(xide_messages* m) {
     while(m->choices) { file_choice* p=m->choices;m->choices=p->next;free(p->path);free(p); }
     free(m->filePath);m->filePath=NULL;m->fileReady=0;
     free(m->project);m->project=NULL;m->action=0;m->quit=0;m->document=0;m->pending=0;
+    m->answer=NULL;
 }
 static uint64_t hash(uint64_t h,const void* data,size_t size) { const unsigned char* p=data;for(size_t i=0;i<size;++i) h=(h^p[i])*UINT64_C(1099511628211);return h; }
 uint64_t xideMessageDocumentKey(xide_document* d,int kind,int disk) {
@@ -86,13 +88,21 @@ int xideMessageConfirm(xide_app* a,const char* title,const char* text,int button
     if(m->box) return XUI_MSGBOX_RESULT_CLOSE;
     m->key=key;m->pending=show(a,title,text,XUI_MSGBOX_ICON_QUEST,buttons);return XUI_MSGBOX_RESULT_CLOSE;
 }
+int xideMessageAsk(xide_app* a,const char* title,const char* text,const char* accept,xide_message_answer_proc answer) {
+    if(!a || !a->context || !answer || xideActionsHasModal(a))return 0;
+    xide_messages* m=manager(a);
+    if(!m || m->action || m->quit || !show(a,title,text,XUI_MSGBOX_ICON_QUEST,XUI_MSGBOX_BUTTON_OK_CANCEL))return 0;
+    m->answer=answer;
+    if(accept)xuiMsgBoxSetPresetButtonTitle(m->box,XUI_MSGBOX_BUTTON_TITLE_OK,accept);
+    return 1;
+}
 void xideMessageBeginAction(xide_app* a,int action) {
     xide_messages* m=manager(a);if(!m || m->replaying || m->pending || m->box) return;
     clear(m);m->action=action;m->document=a->activeDocument ? a->activeDocument->id : 0;m->project=copy(a->selectedProject);
 }
 void xideMessageBeginClose(xide_app* a,xide_document* d) { xideMessageBeginAction(a,XIDE_ACTION_CLOSE_FILE);if(a->messages) a->messages->document=d->id; }
 void xideMessageBeginQuit(xide_app* a) { xide_messages* m=manager(a);if(!m || m->replaying || m->action || m->pending) return;clear(m);m->quit=1;m->project=copy(a->selectedProject); }
-void xideMessageEndOperation(xide_app* a) { if(a->messages && !a->messages->pending) clear(a->messages); }
+void xideMessageEndOperation(xide_app* a) { if(a->messages && !a->messages->pending && !a->messages->answer) clear(a->messages); }
 int xideMessagePending(xide_app* a) { return a && a->messages && a->messages->pending; }
 int xideMessageBusy(xide_app* a) { return a && a->messages && (a->messages->box || a->messages->ready || a->messages->pending); }
 void xideMessagePoll(xide_app* a) {
@@ -102,6 +112,13 @@ void xideMessagePoll(xide_app* a) {
     m->box=NULL;
     if(m->restore) xuiSetFocusWidget(a->context,m->restore);
     m->restore=NULL;
+    if(m->answer) {
+        xide_message_answer_proc callback=m->answer;
+        clear(m);
+        callback(a,answer);
+        xideActionsRefresh(a);
+        return;
+    }
     int continueOperation=pending && (answer==XUI_MSGBOX_RESULT_OK || (answer==XUI_MSGBOX_RESULT_NO && buttons==XUI_MSGBOX_BUTTON_YES_NO_CANCEL));
     if(!continueOperation) { clear(m);xideActionsRefresh(a);return; }
     if(m->fileReady) {

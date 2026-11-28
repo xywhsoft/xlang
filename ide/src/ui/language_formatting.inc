@@ -20,7 +20,7 @@ static int formatSupported(const xide_language_view* v,int action)
  return action==XIDE_ACTION_FORMAT_SELECTION ? v->formatSelectionSupported : v->formatDocumentSupported;
 }
 
-static int formatSelection(xide_app* app,int action,xui_code_selection_t* selection)
+static int documentEditSelection(xide_app* app,int action,xui_code_selection_t* selection)
 {
  xide_document* d=app->activeDocument;
  xide_language_view* v=app->languageView;
@@ -38,25 +38,24 @@ int xideLanguageViewCanFormat(xide_app* app,int action)
 {
  xide_language_view* v=app ? app->languageView : NULL;
  xui_code_selection_t selection={0};
- return v && !v->format.action && !v->busy &&
+ return v && !v->format.action && !v->quickFix.input.action && !v->busy &&
         (!v->initialized || formatSupported(v,action)) &&
-        formatSelection(app,action,&selection) && xideTaskViewCompiler(app);
+        documentEditSelection(app,action,&selection) && xideTaskViewCompiler(app);
 }
 
-static int formatCurrent(xide_language_view* v)
+static int documentEditCurrent(xide_language_view* v,const document_edit_intent* intent)
 {
- format_intent* intent=&v->format;
  xide_app* app=v->app;
  xui_code_selection_t selection={0};
  xide_document* d=app->activeDocument;
  return intent->action && d && d->id==intent->document && d->revision==intent->revision &&
         xideDocumentsSourceEpoch(&app->documents)==intent->sourceEpoch &&
-        formatSelection(app,intent->action,&selection) &&
+        documentEditSelection(app,intent->action,&selection) &&
         selection.iAnchorOffset==intent->anchor && selection.iCaretOffset==intent->caret &&
         xuiCodeDocumentGetVersion(xuiCodeEditGetDocument(d->editor))==intent->version;
 }
 
-static void formatStatus(xide_language_view* v,const char* status)
+static void documentEditStatus(xide_language_view* v,const char* status)
 {
  snprintf(v->message,sizeof(v->message),"%s",status);
  xuiStatusBarSetItemText(v->app->statusBar,0,v->message);
@@ -76,7 +75,7 @@ static xvalue* formatPosition(xui_code_document document,int offset)
 static int sendFormat(xide_language_view* v,document_binding* binding)
 {
  xide_document* d=v->app->activeDocument;
- format_intent* intent=&v->format;
+ document_edit_intent* intent=&v->format;
  int selection=intent->action==XIDE_ACTION_FORMAT_SELECTION;
  int columns=xuiCodeEditGetIndentColumns(d->editor);
  xvalue *params=xrtValueObject(),*item=xrtValueObject(),*options=xrtValueObject(),*range=NULL;
@@ -108,10 +107,10 @@ static int sendFormat(xide_language_view* v,document_binding* binding)
 
 static void pollFormat(xide_language_view* v)
 {
- format_intent* intent=&v->format;
+ document_edit_intent* intent=&v->format;
  if(!intent->action) return;
  const char* status=NULL;
- if(!formatCurrent(v)) status="文档或选区已变化，已取消格式化。";
+ if(!documentEditCurrent(v,intent)) status="文档或选区已变化，已取消格式化。";
  else if(v->initialized && !formatSupported(v,intent->action)) status="当前语言服务不支持此格式化操作。";
  else if(GetTickCount64()>=intent->deadline) status="格式化超时，请重试。";
  else if(!intent->request && readySymbols(v->app)) {
@@ -121,8 +120,8 @@ static void pollFormat(xide_language_view* v)
  }
  if(status) {
   cancelQuery(v,intent->request);
-  *intent=(format_intent){0};
-  formatStatus(v,status);
+  *intent=(document_edit_intent){0};
+  documentEditStatus(v,status);
  } else xgeRenderRequestAfter(.025f);
 }
 
@@ -132,15 +131,15 @@ int xideLanguageViewFormatAction(xide_app* app,int action)
  xide_language_view* v=app->languageView;
  xide_document* d=app->activeDocument;
  xui_code_selection_t selection={0};
- if(!formatSelection(app,action,&selection) || !prepareSymbolsDocument(app,d)) {
-  formatStatus(v,"无法准备要格式化的 xlang 文档。");
+ if(!documentEditSelection(app,action,&selection) || !prepareSymbolsDocument(app,d)) {
+  documentEditStatus(v,"无法准备要格式化的 xlang 文档。");
   return 0;
  }
- v->format=(format_intent){.document=d->id,.revision=d->revision,
+ v->format=(document_edit_intent){.document=d->id,.revision=d->revision,
   .sourceEpoch=xideDocumentsSourceEpoch(&app->documents),.deadline=GetTickCount64()+FORMAT_WAIT_MS,
   .version=xuiCodeDocumentGetVersion(xuiCodeEditGetDocument(d->editor)),
   .action=action,.anchor=selection.iAnchorOffset,.caret=selection.iCaretOffset};
- formatStatus(v,"正在格式化 xlang 代码…");
+ documentEditStatus(v,"正在格式化 xlang 代码…");
  pollFormat(v);
  return 1;
 }
@@ -173,7 +172,7 @@ static int mapFormatOffset(const format_edit* edits,size_t count,int offset,int 
 }
 
 /* Validate the entire response before staging an atomic XUI undo record. */
-static int commitFormat(xide_language_view* v,const format_intent* intent,const xvalue* result,size_t count)
+static int commitFormat(xide_language_view* v,const document_edit_intent* intent,const xvalue* result,size_t count)
 {
  xide_document* d=v->app->activeDocument;
  xui_widget editor=d->editor;
@@ -241,21 +240,21 @@ static int commitFormat(xide_language_view* v,const format_intent* intent,const 
 
 static void applyFormat(xide_language_view* v,const xvalue* result,const xvalue* error)
 {
- format_intent intent=v->format;
- int live=formatCurrent(v) && !v->syncMode && GetTickCount64()<intent.deadline;
+ document_edit_intent intent=v->format;
+ int live=documentEditCurrent(v,&intent) && !v->syncMode && GetTickCount64()<intent.deadline;
  document_binding* binding=live ? inputPath(v,v->app->activeDocument->path) : NULL;
- v->format=(format_intent){0};
+ v->format=(document_edit_intent){0};
  if(!binding || binding->id!=intent.document || binding->revision!=intent.revision ||
     binding->version!=intent.version || binding->wireVersion!=intent.wireVersion) {
-  formatStatus(v,"格式化结果已过期，已保留当前内容。");
+  documentEditStatus(v,"格式化结果已过期，已保留当前内容。");
   return;
  }
  if(error || !result || (xrtValueType(result)!=XVALUE_ARRAY && xrtValueType(result)!=XVALUE_NULL)) {
-  formatStatus(v,"语言服务未能完成格式化。");
+  documentEditStatus(v,"语言服务未能完成格式化。");
   return;
  }
  size_t count=xideMetaCount(result);
- if(!count) formatStatus(v,"格式化未产生修改。");
- else if(count<=FORMAT_EDIT_LIMIT && commitFormat(v,&intent,result,count)) formatStatus(v,"xlang 格式化完成。");
- else formatStatus(v,"无法应用格式化结果，已保留当前内容。");
+ if(!count) documentEditStatus(v,"格式化未产生修改。");
+ else if(count<=FORMAT_EDIT_LIMIT && commitFormat(v,&intent,result,count)) documentEditStatus(v,"xlang 格式化完成。");
+ else documentEditStatus(v,"无法应用格式化结果，已保留当前内容。");
 }
