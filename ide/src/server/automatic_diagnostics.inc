@@ -252,7 +252,13 @@ static void diagnosticPoll(server* s)
    root=s->diagnosticResultRoot; identity=s->diagnosticResultIdentity;
    if(s->docs[root].uri && s->docs[root].identity==identity && s->diagnosticResultGeneration==s->generation) {
     char key[32]; snprintf(key,sizeof(key),"%llu",identity); kind=DIAGNOSTIC_PUT;
-    xvalue* owned=s->diagnosticResult; s->diagnosticResult=NULL; query=s->catalog ? xideDiagnosticStorePutConfigured(s->diagnostics,key,s->diagnosticProof,owned,s->catalog) : xideDiagnosticStorePutTake(s->diagnostics,key,s->diagnosticProof,owned);
+    xls_context* owner=NULL;
+    document* d=s->docs+root;
+    if(s->pullDiagnostics && d->binding==XIDE_ANALYSIS_PROJECT &&
+       !xlsContextEqual(d->context,xideLanguageInputGuardContext(s->diagnosticProof)))owner=d->context;
+    xvalue* owned=s->diagnosticResult; s->diagnosticResult=NULL;
+    query=s->catalog ? xideDiagnosticStorePutMember(s->diagnostics,key,s->diagnosticProof,owned,s->catalog,owner) :
+     xideDiagnosticStorePutTake(s->diagnostics,key,s->diagnosticProof,owned);
    } else if(s->docs[root].uri) diagnosticSchedule(s,root,(unsigned)s->diagnosticDelay);
    diagnosticDropResult(s);
   } else if(s->diagnosticNeedsSnapshot) { kind=DIAGNOSTIC_SNAPSHOT; query=xideDiagnosticStoreSnapshot(s->diagnostics); }
@@ -271,7 +277,7 @@ static void diagnosticPoll(server* s)
    if(s->docs[i].uri && (!s->pullDiagnostics || s->pullAnswered[i]) && s->diagnosticDue[i] &&
       now>=s->diagnosticDue[i] && (next<0 || s->diagnosticOrder[i]<s->diagnosticOrder[next]))next=i;
   if(next>=0) {
-   s->diagnosticDue[next]=0; startCheck(s,next,NULL,1);
+   s->diagnosticDue[next]=0; startCheckInContext(s,next,NULL,1,s->pullDiagnostics);
    if(s->check) s->checkForDiagnostics=1;
    else diagnosticCheckFailed(s,next,-32603,"Unable to start automatic source analysis.");
   }
@@ -295,6 +301,7 @@ static void diagnosticWatched(server* s,const xvalue* params)
  size_t count=xrtValueCount(changes); if(!count) return;
  if(count>INVALIDATION_LIMIT) {
   ++s->inputSerial;
+  diagnosticWorkspaceChanged(s);
   ++s->generation; if(s->check && s->snapshotMode) cancel(s,-32801,"Watched input set changed.");
   cancelCompletion(s,-32801,"Watched input set changed.",1);cancelSignature(s,-32801,"Watched input set changed.",1); clearPublished(s);
   diagnosticResetState(s,"Watched file changes exceeded their bound; resynchronizing open documents."); return;
@@ -308,6 +315,7 @@ static void diagnosticWatched(server* s,const xvalue* params)
  }
  if(okay) {
   ++s->inputSerial;
+  diagnosticWorkspaceChanged(s);
   ++s->generation; if(s->check && s->snapshotMode) cancel(s,-32801,"Watched input set changed.");
   cancelCompletion(s,-32801,"Watched input set changed.",1);cancelSignature(s,-32801,"Watched input set changed.",1); clearPublished(s);
   for(size_t i=0;i<count;++i) diagnosticInput(s,-1,paths[i],0);

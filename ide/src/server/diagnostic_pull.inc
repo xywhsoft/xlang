@@ -4,12 +4,12 @@
 
 static void diagnosticSchedule(server*,int,unsigned);
 
-static int diagnosticPullCapability(xvalue* capabilities)
+static int diagnosticPullCapability(xvalue* capabilities,int workspace)
 {
  xvalue* provider=xrtValueObject();
  if(provider && put(provider,"identifier",xrtValueString(sv(DIAGNOSTIC_IDENTIFIER))) &&
     put(provider,"interFileDependencies",xrtValueBool(true)) &&
-    put(provider,"workspaceDiagnostics",xrtValueBool(false)))
+    put(provider,"workspaceDiagnostics",xrtValueBool(workspace!=0)))
   return put(capabilities,"diagnosticProvider",provider);
  xrtValueRelease(provider);
  return 0;
@@ -31,12 +31,16 @@ static void cancelDiagnosticPull(server* s,const xvalue* id,int code,const char*
  }
 }
 
+static int diagnosticPullSettled(server* s,int index)
+{
+ return !s->diagnosticReset && !s->diagnosticNeedsSnapshot && !s->diagnosticPathCount && !s->diagnosticQuery &&
+        !s->diagnosticDue[index] && !s->diagnosticFailed[index] &&
+        !(s->diagnosticResult && s->diagnosticResultRoot==index) &&
+        !(s->check && s->checkForDiagnostics && s->checkDocument==index);
+}
 static const xvalue* diagnosticPullGroup(server* s,int index)
 {
- if(s->diagnosticReset || s->diagnosticNeedsSnapshot || s->diagnosticPathCount || s->diagnosticQuery ||
-    s->diagnosticDue[index] || s->diagnosticFailed[index] || !s->pullRevision[index] ||
-    (s->diagnosticResult && s->diagnosticResultRoot==index) ||
-    (s->check && s->checkForDiagnostics && s->checkDocument==index))return NULL;
+ if(!diagnosticPullSettled(s,index) || !s->pullRevision[index])return NULL;
  document* d=s->docs+index;
  const xvalue* group=xideDiagnosticPublicationGroup(s->diagnosticPublication,s->pullGroupIndex[index]);
  int version=0;
@@ -103,6 +107,11 @@ static int diagnosticPullPublication(server* s,const xide_diagnostic_publication
  return 1;
 }
 
+static void diagnosticWorkspaceChanged(server* s)
+{
+ if(s->pullWorkspaceObserved && s->pullRefreshSupported)s->pullWorkspaceRefreshAt=GetTickCount64()+75;
+}
+
 static void diagnosticPullRefresh(server* s)
 {
  if(!s->pullRefreshSupported)return;
@@ -110,13 +119,20 @@ static void diagnosticPullRefresh(server* s)
  if(s->pullRefreshId[0] && now<s->pullRefreshDeadline)return;
  s->pullRefreshId[0]=0;
  int wanted=0;
+#ifdef XLS_COMPILER_XRT
+ if(s->pullWorkspaceRefreshAt && now>=s->pullWorkspaceRefreshAt && !s->renameWorkspaceDirty){
+  s->pullWorkspaceRefreshAt=0;
+  wanted=1;
+ }
+#endif
  for(int i=0;i<DOC_LIMIT;++i)if(s->docs[i].uri && s->pullAnswered[i] &&
     s->pullAnswered[i]!=s->pullRevision[i] && s->pullNotified[i]!=s->pullRevision[i] && diagnosticPullGroup(s,i)){
   s->pullNotified[i]=s->pullRevision[i];
   wanted=1;
  }
  if(!wanted)return;
- snprintf(s->pullRefreshId,sizeof(s->pullRefreshId),"xlang-diagnostic-refresh:%llu",s->pullClock);
+ if(s->pullRefreshClock==ULLONG_MAX){s->pullRefreshSupported=0;return;}
+ snprintf(s->pullRefreshId,sizeof(s->pullRefreshId),"xlang-diagnostic-refresh:%llu",++s->pullRefreshClock);
  xvalue* message=xrtValueObject();
  if(message && put(message,"jsonrpc",xrtValueString(sv("2.0"))) &&
     put(message,"id",xrtValueString(sv(s->pullRefreshId))) &&
@@ -150,7 +166,15 @@ static void diagnosticPullPoll(server* s)
    finishDiagnosticPull(s,request,NULL,-32603,"Unable to obtain verified diagnostics.");continue;
   }
   const xvalue* group=diagnosticPullGroup(s,index);
-  if(!group)continue;
+  if(!group){
+   /* A navigation check can finish for a project entry which did not read
+      the requested member. Run the explicit member check in that case. */
+   if(diagnosticPullSettled(s,index)){
+    if(request->retried)finishDiagnosticPull(s,request,NULL,-32603,"No verified diagnostic group was produced for the document.");
+    else {request->retried=1;diagnosticSchedule(s,index,0);}
+   }
+   continue;
+  }
   char resultId[32];
   snprintf(resultId,sizeof(resultId),"%llu",s->pullRevision[index]);
   int unchanged=!strcmp(request->previous,resultId);

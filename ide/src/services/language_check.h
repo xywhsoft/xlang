@@ -156,6 +156,13 @@ xide_language_check* xideLanguageCheckStartCachedDeclarationCapture(xls_context*
  xide_toolchains* cache,const char* compiler,xls_worker* actor,
  const xls_analysis_document* documents,size_t count,
  const xide_language_analysis_options* options,xide_model_error* error);
+/* Native, configured diagnostic capture for a workspace entry. The entry
+   may be closed. The result only contains groups for sources actually read
+   by this check, including verified empty groups. No navigation projection. */
+xide_language_check* xideLanguageCheckStartWorkspaceDiagnostics(xls_context* context,
+ xide_toolchains* cache,const char* compiler,xls_worker* actor,
+ const xls_analysis_document* documents,size_t count,
+ const xide_language_analysis_options* options,xide_model_error* error);
 /* READY, accepted and still guarded only. Retained immutable declarations
  * survive producer/actor destruction. Payload lifetime is not freshness;
  * index consumers also capture/revalidate the existing detached input guard

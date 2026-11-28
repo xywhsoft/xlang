@@ -1,0 +1,127 @@
+{
+  "schema": 1,
+  "date": "2026-11-28",
+  "platform": "win_x64",
+  "status": "development-slice-qualified",
+  "scope": "LSP 3.17 workspace diagnostics for discovered and configured xlang projects, and document diagnostics for open project members outside the entry import graph",
+  "sources": {
+    "ide/docs/lsp-automatic-diagnostics.md": "9f025efa7cb2755ef2155d09913655ed52e6fd8eb2b55ee8eea9b278d972161c",
+    "ide/src/server/automatic_diagnostics.inc": "276b7d7d4fe5e754b41ef3635299f4568db39975adf7c416dc14c6f979425493",
+    "ide/src/server/automatic_workspace.inc": "0ec692dc13843aa8396b426b4a13a5fccb60e38eaeff1993a432d9191f18dec2",
+    "ide/src/server/diagnostic_pull.inc": "fe7a6df47c1f8b59c004d71a15f929794f4782abe36169957d6685b9b00c1380",
+    "ide/src/server/workspace_symbols.inc": "8b0754e96505b2b7b8d2f87a4d16623a007778a68cc09072bde61c37487d8c24",
+    "ide/src/server/xlang_ls.c": "4fa7050587b0fc7831f24faa14caf655139422dc82db6b4fe5dfa9eea608cbdb",
+    "ide/src/services/diagnostic_store.c": "3dcdc0a5c2a9cecc0e0a44cee0ff8e586ff855a9cdfd61fecee66946eb1583c0",
+    "ide/src/services/diagnostic_store.h": "583a74efb43b8771e0865d7469953e46a47eebe9efc4638dc68ced3a4b28981b",
+    "ide/src/services/language_check.c": "5a1c44dd96f73b5a7936a4518179da0b3e503c8cf4aa2b86f2ffc5af286c70f7",
+    "ide/src/services/language_check.h": "3c7bcf1c55808e0150ab7978fea82250486097a13d83ca01a0fb22e0c26a80cc",
+    "ide/src/services/language_check_internal.h": "0b8ea71b657d39431848a59ac42c5e384f4072f2b5c309cc827416af2ac6bd77",
+    "ide/src/services/language_snapshot.c": "29a5a7ba371271b4016d0fff932a9692d2aa2550e7969b2f16ec6854174bfd3b",
+    "ide/src/services/workspace_diagnostic_report.inc": "7ce83e6e8eb0c912ddb8b2fa81a60aa06c394d3f6fa3da0080079347a01b6290",
+    "ide/src/services/workspace_symbols.c": "3fa8a7bb220f4c2cc0adff3c6f6f2beb916dd430f2c434cfe7b0d421bf64aa75",
+    "ide/src/services/workspace_symbols.h": "c02a4d8bdeaf29408b125225b7d57850ed4efee778173a39e7e3abdc70962bd5",
+    "ide/tools/check_lsp_diagnostic_pull.py": "cdd9455c7cd01873467139813450cacb0e321c48d6622195641f97a00b282cfa",
+    "ide/tools/check_lsp_workspace_diagnostics.py": "a83fd8fbc349ba514da8a46d4e9ea983cc942aba1b783ec4d52421e538fe9143"
+  },
+  "materials": {
+    "sources": {
+      "archive": {
+        "path": "dev/release-materials/sources/lsp-workspace-diagnostic-20261128/sources.tar.gz",
+        "sha256": "4b3579aa8a139342624cab56e1142fa8dfd775e0b9d69384439a2d7b5539f59f",
+        "bytes": 147012
+      },
+      "manifest": {
+        "path": "dev/release-materials/sources/lsp-workspace-diagnostic-20261128/sources.tar.gz.manifest.json",
+        "sha256": "19ab0d5ab72e676b66d788d770c5902f528ec4f0374131119f8a47660b005f14",
+        "bytes": 8538
+      },
+      "entries": 31,
+      "uniquePayloads": 31
+    },
+    "validation": {
+      "archive": {
+        "path": "dev/release-materials/provenance/lsp-workspace-diagnostic-20261128/validation.tar.gz",
+        "sha256": "3190562974cda836f0c73da6d3db2736dedc762aa9f586f84a8bc41eefca4c41",
+        "bytes": 1413134
+      },
+      "manifest": {
+        "path": "dev/release-materials/provenance/lsp-workspace-diagnostic-20261128/validation.tar.gz.manifest.json",
+        "sha256": "c25082d63bccb764c6e8c413330cf74ddecc3ae9ca7dc354e3c3bca53d9b1dec",
+        "bytes": 42874
+      },
+      "entries": 119,
+      "uniquePayloads": 94
+    }
+  },
+  "nativeBuildScope": "Full native Release service build followed by dependency-verified rebuild and relink of three changed translation units",
+  "languageServerSha256": "eaa127961738e918d5bbfc83f624517873d5f174db0590acb69c21a6d6f94c5c",
+  "guiCandidateSha256": "827cdd58e3950c8e02f69a0f068dd2a0569856dee189650156c2555e0c488a58",
+  "guiObjects": 140,
+  "pullCases": 11,
+  "protocolSuites": [
+    "check_lsp_workspace_diagnostics",
+    "check_lsp_diagnostic_pull",
+    "check_lsp_workspace_symbols",
+    "check_lsp_workspace_symbol_frames",
+    "check_lsp_workspace_symbol_refresh",
+    "check_lsp_workspace_folders",
+    "check_lsp_automatic_diagnostics",
+    "check_lsp_analysis_lease",
+    "check_lsp_formatting"
+  ],
+  "guiDiagnosticChecks": 473,
+  "guiFormattingChecks": 27,
+  "cAndXlangRealInputPassed": true,
+  "workspaceCases": 11,
+  "warmPullTiming": {
+    "name": "warm-unchanged-does-not-run-analysis",
+    "rounds": 24,
+    "medianMs": 0.1666,
+    "timesMs": [
+      0.1668,
+      0.1893,
+      0.1906,
+      0.1757,
+      0.165,
+      0.1885,
+      0.17,
+      0.1476,
+      0.1539,
+      0.1737,
+      0.1883,
+      0.1415,
+      0.1799,
+      0.1657,
+      0.1449,
+      0.1239,
+      0.1345,
+      0.1762,
+      0.1435,
+      0.1445,
+      0.1817,
+      0.1577,
+      0.1664,
+      0.2825
+    ]
+  },
+  "workspaceCache": {
+    "name": "unchanged-reports-reuse-validated-per-entry-cache",
+    "warm": {
+      "roots": 3,
+      "captured": 0,
+      "reused": 2,
+      "covered": 1,
+      "coordinatorThread": 30920,
+      "encodedFrameBytes": 890
+    },
+    "elapsedMs": 0.8268
+  },
+  "concurrentQueries": {
+    "name": "foreground-completion-returns-while-closed-workspace-is-checked",
+    "sourceLines": 24576,
+    "completionMs": 1.5635,
+    "workspaceMs": 405.1023
+  },
+  "runtimeReplaced": false,
+  "wholeServicePerformanceQualified": false
+}

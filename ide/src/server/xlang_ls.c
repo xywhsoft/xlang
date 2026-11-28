@@ -42,7 +42,7 @@ typedef struct semantic_request {
 } semantic_request;
 typedef struct diagnostic_pull_request {
  xvalue* id;
- int document,version;
+ int document,version,retried;
  unsigned long long identity,generation;
  char previous[32];
 } diagnostic_pull_request;
@@ -54,7 +54,7 @@ typedef struct server {
  int64 analysisLeaseToken,analysisLeaseLast; xvalue* analysisLeaseId;int analysisLeaseHeld,analysisLeaseInvalidated;
  int initialized,shutdown,exitRequested,exitCode,writeFailed,checkOnSave,cliCompletion,cliDiagnostics,definitionInputProof,referenceInputProof; char *compiler,*directory; xide_toolchains* cache;
  document docs[DOC_LIMIT]; size_t textBytes; unsigned long long generation; xide_language_check* check; xvalue* checkId;
- int checkDocument,checkVersion,cancelCode,pending; unsigned long long checkGeneration; const char* cancelReason;
+ int checkDocument,checkVersion,cancelCode,pending,checkForDiagnosticMember; unsigned long long checkGeneration; const char* cancelReason;
  int snapshotMode; unsigned long long checkBatchGeneration; xvalue* publishedGroups;
  xide_language_check* guard; xvalue* guardId; char* guardUri; int guardVersion,guardCancelled;
  xide_language_check* completion; xvalue *completionId,*completionPendingId; char* completionUri;
@@ -75,9 +75,10 @@ typedef struct server {
  int automaticDiagnostics,diagnosticVersions,diagnosticInputProof,diagnosticDependencyProof,diagnosticOverlayProof,diagnosticDelay,checkForDiagnostics,diagnosticKind,diagnosticRoot;
  diagnostic_pull_request diagnosticPull[DOC_LIMIT];
  int pullDiagnostics,pullRefreshSupported;
- unsigned long long pullClock,pullRevision[DOC_LIMIT],pullAnswered[DOC_LIMIT],pullNotified[DOC_LIMIT];
+ unsigned long long pullClock,pullRefreshClock,pullRevision[DOC_LIMIT],pullAnswered[DOC_LIMIT],pullNotified[DOC_LIMIT];
  size_t pullGroupIndex[DOC_LIMIT];
- uint64_t pullRefreshDeadline;
+ uint64_t pullRefreshDeadline,pullWorkspaceRefreshAt;
+ int pullWorkspaceObserved;
  char pullRefreshId[64];
  xvalue* diagnosticOverlayState;unsigned long long diagnosticOverlayGeneration,inputSerial;
  int diagnosticNeedsSnapshot,diagnosticReset,diagnosticBindingsChanged,diagnosticFailed[DOC_LIMIT];
@@ -107,7 +108,8 @@ typedef struct server {
  struct {xide_reference_query* query;xvalue* id;int document,version;unsigned long long identity,serial;int64 epoch;} referenceRequests[8];
  xide_project_reference_stats referenceStats;
  xide_workspace_symbols* workspaceSymbols;
- struct {xide_workspace_symbol_query* query;xvalue* id;unsigned long long serial;int64 epoch;} workspaceSymbolRequests[8];
+ struct {xide_workspace_symbol_query* query;xvalue* id;unsigned long long serial;int64 epoch;int diagnostics;} workspaceSymbolRequests[8];
+ xide_workspace_symbol_work workspaceDiagnosticWork;
  xide_workspace_symbol_work workspaceSymbolWork;uint32_t workspaceSymbolKinds;
  struct {xide_workspace_symbol_query* query;xide_workspace_symbol_work work;
   unsigned long long serial,seenSerial;int64 epoch,seenEpoch;uint64_t due,scheduled,started,completed,cancelled,failed;
@@ -395,7 +397,7 @@ static void analysisStats(server* s,const xvalue* id)
 #endif
  response(s,id,result,0,NULL);
 }
-static void startCheck(server* s,int index,const xvalue* id,int snapshots)
+static void startCheckInContext(server* s,int index,const xvalue* id,int snapshots,int documentPull)
 {
  if(s->analysisLeaseToken)return;
  document* d=&s->docs[index]; xide_model_error e={0};
@@ -405,11 +407,25 @@ static void startCheck(server* s,int index,const xvalue* id,int snapshots)
   if(id) response(s,id,NULL,-32602,reason);else diagnosticCheckFailed(s,index,-32602,reason);return;
  }
  if(s->catalog && !s->cliDiagnostics) snapshots=1;
+ s->checkForDiagnosticMember=0;
  if(snapshots) {
   xide_language_analysis_options options={!s->cliDiagnostics,nativeWake,s};
   if(!s->cliDiagnostics) {
    xls_analysis_document inputs[DOC_LIMIT]; size_t count=0;
    for(int i=0;i<DOC_LIMIT;++i) if(s->docs[i].uri) { document* in=&s->docs[i]; inputs[count++]=(xls_analysis_document){in->uri,in->path,in->content,in->identity,(uint64_t)((int64_t)in->version-INT_MIN)}; }
+#ifdef XLS_COMPILER_XRT
+   if(documentPull && d->binding==XIDE_ANALYSIS_PROJECT && d->context &&
+      !xidePathLexicalEqual(d->path,xlsContextSpec(d->context)->entry)){
+    xls_context_spec spec=*xlsContextSpec(d->context);
+    spec.entry=d->path;spec.lists[XLS_CONTEXT_MEMBERS]=(xls_context_strings){0};
+    xls_context* context=xlsContextCreate(&spec,16u*1024u*1024u,NULL);
+    if(context)s->check=xideLanguageCheckStartWorkspaceDiagnostics(context,s->cache,s->compiler,s->semanticAnalysis,inputs,count,&options,&e);
+    s->checkForDiagnosticMember=s->check!=NULL;
+    xlsContextRelease(context);
+   }else
+#else
+   (void)documentPull;
+#endif
    s->check=s->catalog ? xideLanguageCheckStartConfigured(d->context,s->cache,s->compiler,s->semanticAnalysis,inputs,count,d->uri,NULL,0,0,&options,&e) :
     xideLanguageCheckStartRetained(s->cache,s->compiler,s->directory,s->semanticAnalysis,inputs,count,d->uri,NULL,0,0,&options,&e);
   } else {
@@ -423,6 +439,8 @@ static void startCheck(server* s,int index,const xvalue* id,int snapshots)
  s->checkDocument=index; s->checkVersion=d->version; s->checkGeneration=d->generation; s->checkId=id ? xrtValueDeepClone(id) : NULL; s->cancelCode=0; s->cancelReason=NULL;
  if(snapshots && s->automaticDiagnostics) ++s->diagnosticChecks;
 }
+static void startCheck(server* s,int index,const xvalue* id,int snapshots)
+{startCheckInContext(s,index,id,snapshots,0);}
 /* A cancelled guard is retired only once its worker has exited. At most one
    retained guard and one new check coexist; owner dispatch never waits on I/O. */
 static void pollGuard(server* s)
@@ -832,7 +850,7 @@ static void semanticQuery(server* s,const xvalue* id,const xvalue* params,int qu
  captured.id=xrtValueDeepClone(id);
  if(!captured.id) { response(s,id,NULL,-32603,"Unable to retain semantic request.");releaseSemantic(&captured); return; }
  if(batch){captured.bindingId=xrtValueDeepClone(batch);if(!captured.bindingId){releaseSemantic(&captured);response(s,id,NULL,-32603,"Unable to retain checked navigation binding.");return;}}
- captured.started=s->check && (s->checkForSemantic || s->checkForDiagnostics) && !s->cancelCode && s->checkDocument==i && s->checkBatchGeneration==s->generation;
+ captured.started=s->check && !s->checkForDiagnosticMember && (s->checkForSemantic || s->checkForDiagnostics) && !s->cancelCode && s->checkDocument==i && s->checkBatchGeneration==s->generation;
  s->semantic[slot]=captured;
 }
 #include "server/diagnostic_pull.inc"
@@ -846,6 +864,7 @@ static int installAnalysis(server* s,xide_analysis_catalog* catalog,const xvalue
  if(!okay) {for(size_t i=0;i<DOC_LIMIT;++i) xlsContextRelease(contexts[i]);snprintf(error->message,sizeof(error->message),"Cannot prepare open-document analysis bindings.");return 0;}
  if(s->initialized) {
   ++s->generation;++s->inputSerial;s->pending=-1;
+  diagnosticWorkspaceChanged(s);
   cancel(s,-32801,"Analysis configuration changed.");cancelSemantic(s,-1,-32801,"Analysis configuration changed.");cancelCompletion(s,-32801,"Analysis configuration changed.",1);cancelSignature(s,-32801,"Analysis configuration changed.",1);clearPublished(s);
   if(s->automaticDiagnostics) diagnosticResetState(s,NULL);
  }
@@ -1032,7 +1051,7 @@ static void dispatch(server* s,const xvalue* message)
   put(cap,"positionEncoding",xrtValueString(sv("utf-16"))); put(sync,"openClose",xrtValueBool(true)); put(sync,"change",xrtValueInt(2)); put(save,"includeText",xrtValueBool(true)); put(sync,"save",save); put(cap,"textDocumentSync",sync);
   put(cap,"foldingRangeProvider",xrtValueBool(true));put(cap,"selectionRangeProvider",xrtValueBool(true)); put(scope,"residentSyntax",xrtValueBool(true)); put(scope,"analysisRuntime",xrtValueString(sv("compiler-xrt")));
   put(cap,"documentFormattingProvider",xrtValueBool(true));put(cap,"documentRangeFormattingProvider",xrtValueBool(true));
-  if(s->pullDiagnostics && !diagnosticPullCapability(cap)){
+  if(s->pullDiagnostics && !diagnosticPullCapability(cap,nativeWorkspace)){
    xrtValueRelease(result);xrtValueRelease(cap);xrtValueRelease(info);xrtValueRelease(scope);
    response(s,id,NULL,-32603,"Unable to construct the diagnostic provider capability.");return;
   }
@@ -1133,6 +1152,10 @@ static void dispatch(server* s,const xvalue* message)
  if(!strcmp(method,"xlang/analysisStats")) { if(id) analysisStats(s,id); return; }
  if(!strcmp(method,"xlang/diagnosticStats")) { if(id) diagnosticStats(s,id); return; }
  if(!strcmp(method,"textDocument/diagnostic")) {if(id)requestDiagnosticPull(s,id,params);return;}
+#ifdef XLS_COMPILER_XRT
+ if(!strcmp(method,"workspace/diagnostic")) {if(id)requestWorkspaceSymbols(s,id,params,2);return;}
+ if(!strcmp(method,"xlang/workspaceDiagnosticStats")) {if(id)workspaceDiagnosticStats(s,id);return;}
+#endif
  if(!strcmp(method,"xlang/inputState")) { if(id) inputState(s,id,params); return; }
  if(!strcmp(method,"workspace/didChangeWatchedFiles")) { if(id) response(s,id,NULL,-32600,"Watched file changes must be a notification."); else {
 #ifdef XLS_COMPILER_XRT

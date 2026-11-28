@@ -69,11 +69,19 @@
 
 ## 标准按需诊断
 
-原生自动诊断开启时，声明 `textDocument.diagnostic` 的客户端可以通过 `textDocument/diagnostic` 查询已打开的 xlang 文档。服务以 `xlang` 为提供者标识，声明 `interFileDependencies: true` 和 `workspaceDiagnostics: false`。使用 xlang 输入证明的 IDE 继续协商推送协议。 [LSP 3.17 按需诊断](https://github.com/microsoft/language-server-protocol/blob/gh-pages/_specifications/lsp/3.17/language/pullDiagnostics.md)
+原生自动诊断开启时，声明 `textDocument.diagnostic` 的客户端可以通过 `textDocument/diagnostic` 查询已打开的 xlang 文档。服务以 `xlang` 为提供者标识，声明 `interFileDependencies: true`。原生检查与补全同时启用时，提供者还声明 `workspaceDiagnostics: true`。使用 xlang 输入证明的 IDE 继续协商推送协议。 [LSP 3.17 按需诊断](https://github.com/microsoft/language-server-protocol/blob/gh-pages/_specifications/lsp/3.17/language/pullDiagnostics.md)
 
 查询使用现有诊断线程生成的有效发布快照。最大同时排队 64 个请求，显式请求优先于例行重查。首次请求优先于文档防抖，未被请求的入口延迟分析。查询过的入口在依赖变化后会重新检查，协商了 `workspace.diagnostics.refreshSupport` 的客户端会收到合并后的刷新请求。
 
 `full` 报告包含当前诊断和 `resultId`。客户端可将这个标识传给 `previousResultId`，以便命中 `unchanged` 报告。请求排队期间发生输入版本变化时返回 `ContentModified`，显式取消返回 `RequestCancelled`。标识绑定当前服务会话和文档报告，关闭重开后的首次查询返回完整报告。
+
+## 工作区按需诊断
+
+`workspace/diagnostic` 使用已配置或已发现的项目与独立源文件。它在工作区后台队列检查关闭和已打开的文件，复用已验证的入口诊断和导入覆盖。入口检查提前失败时，仍会检查缺少有效结果的成员。已打开成员的文档级查询可使用所属项目的编译配置单独检查该成员。
+
+工作区报告的 `version` 使用当前打开版本，关闭文件使用 `null`。前次报告通过 `previousResultIds` 提交，诊断相同的文档返回 `unchanged`，移出工作区的报告通过空诊断撤回。客户端支持诊断刷新时，已观察的工作区会在项目配置或文件监视事件后收到合并的刷新请求。
+
+当前响应使用单个完整帧，沿用 8 MiB 的协议帧上限和已有的工作区范围预算。队列复用工作区索引后台服务，前台补全使用自己的分析线程。超限和无效输入返回错误，结果提交前再次核验源码及项目范围。
 
 ## 验证
 
@@ -82,3 +90,5 @@
 本阶段验收记录见 [长期实施进度](lsp-development.md)。这些检查证明正确性、线程分离和实际重算次数，不代表编辑后的真正 IR 增量、容错语义复用或 IDE 最终显示时延达标。
 
 使用 `tools/check_lsp_diagnostic_pull.py` 通过 stdio 验证按需查询、结果复用、诊断刷新和推送兼容性。
+
+使用 `tools/check_lsp_workspace_diagnostics.py` 验证关闭文件、未保存覆盖、相同版本结果复用、范围撤回、观察刷新及前后台并发。

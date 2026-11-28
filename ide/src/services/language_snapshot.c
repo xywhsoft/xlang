@@ -251,7 +251,7 @@ done:
 }
 static int nativeAnalysis(xide_language_check* q,char** json,int* code,xls_semantic_check** checked,xls_semantic_completion** completed,xide_model_error* e)
 {
- if(q->retainedSnapshots && (q->referenceMode || q->declarationMode)){
+ if(q->retainedSnapshots && (q->referenceMode || q->declarationMode || q->workspaceDiagnosticMode)){
   const char* paths[64];for(size_t i=0;i<q->snapshotCount;++i)paths[i]=q->snapshots[i].path;
   if(!xidePathsDistinct(paths,q->snapshotCount,nativeCancelled,q))return fail(e,"Retained source paths are cancelled or resolve to the same physical file.");
  } else if(q->retainedSnapshots) for(size_t i=0;i<q->snapshotCount;++i) {
@@ -634,8 +634,13 @@ static int buildDiagnostics(xide_language_check* q,const xvalue* raw,source_grap
 {
  const xvalue* list=get(raw,"diagnostics"); if(!list || xrtValueType(list)!=XVALUE_ARRAY || xrtValueCount(list)>4096) return fail(e,"诊断数组无效或超过限制。");
  xvalue *groups=xrtValueArray(),*flat=xrtValueArray(); int okay=groups && flat;
- for(size_t i=0;okay && i<q->snapshotCount;++i) { char* text=normalized(q->snapshots[i].text,strlen(q->snapshots[i].text)); xvalue* item=text ? group(q->snapshots[i].path,text,q->snapshots[i].version,NULL) : NULL; free(text); okay=item && xrtValueArrayAppend(groups,item); xrtValueRelease(item); }
- for(size_t i=0;okay && i<g->count;++i) if(g->items[i].overlay<0) { xvalue* item=group(g->items[i].path,g->items[i].text,0,g->items[i].report); okay=item && xrtValueArrayAppend(groups,item); xrtValueRelease(item); }
+ if(!q->workspaceDiagnosticMode)for(size_t i=0;okay && i<q->snapshotCount;++i) { char* text=normalized(q->snapshots[i].text,strlen(q->snapshots[i].text)); xvalue* item=text ? group(q->snapshots[i].path,text,q->snapshots[i].version,NULL) : NULL; free(text); okay=item && xrtValueArrayAppend(groups,item); xrtValueRelease(item); }
+ for(size_t i=0;okay && i<g->count;++i) if(q->workspaceDiagnosticMode || g->items[i].overlay<0) {
+  const source_item* source=g->items+i;int overlay=source->overlay;
+  xvalue* item=group(source->path,source->text,overlay>=0?q->snapshots[overlay].version:0,
+                     overlay>=0?NULL:source->report);
+  okay=item && xrtValueArrayAppend(groups,item);xrtValueRelease(item);
+ }
  for(size_t i=0;okay && i<xrtValueCount(list);++i) {
   const xvalue* d=xrtValueArrayGet(list,i); const char* file=string(get(d,"file")); char* resolved=file ? xidePathResolveLexical(q->directory,file) : NULL; source_item* source=NULL; xvalue* target=NULL;
   for(size_t j=0;resolved && j<g->count;++j) if(xidePathLexicalEqual(resolved,g->items[j].path)) { source=&g->items[j]; break; }
@@ -817,6 +822,9 @@ analysed:
   result=xrtValueObject(); if(!result || !buildDiagnostics(q,raw,&graph,result,e) || (!okay && !xrtValueCount(get(result,"diagnostics")))) { if(!e->code) fail(e,"检查失败但没有可验证的分文件诊断。"); goto done; }
 #endif
  }
+#ifdef XLS_COMPILER_XRT
+ if(q->workspaceDiagnosticMode)goto nativeValidation;
+#endif
  if(indexed) {
   const xvalue* index=get(raw,"semanticIndex");
 #ifdef XLS_COMPILER_XRT
@@ -1038,7 +1046,7 @@ nativeValidation:
  success=put(result,"ok",xrtValueBool(okay)) && put(result,"phase",xrtValueString(sv(phase))) && put(result,"version",xrtValueInt(q->queryPath ? q->queryVersion : q->version)) && put(result,"scope",xrtValueString(sv(q->nativeBridge ? "native-c-bridge" : q->queryPath ? "cursor-query" : "entry-with-open-overlays"))) && put(result,"guardScope",xrtValueString(sv("background-poll"))) && put(result,"durationMs",xrtValueInt((int64)(GetTickCount64()-began)));
  if(success) {
 #ifdef XLS_COMPILER_XRT
-  if(okay && nativeCheck && !q->queryPath && !q->nativeBridge && !q->referenceMode && !q->declarationMode)q->tokenCheck=xlsSemanticCheckRetain(nativeCheck);
+  if(okay && nativeCheck && !q->queryPath && !q->nativeBridge && !q->referenceMode && !q->declarationMode && !q->workspaceDiagnosticMode)q->tokenCheck=xlsSemanticCheckRetain(nativeCheck);
 #endif
   *output=result; result=NULL;
  }

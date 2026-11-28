@@ -13,7 +13,7 @@
 #define GROUP_LIMIT 4096u
 #define DIAGNOSTIC_LIMIT 4096u
 typedef struct stored_group { wchar_t* key; xvalue* value; } stored_group;
-typedef struct record { char* key; xide_language_input_guard* guard; xarray groups; size_t bytes; } record;
+typedef struct record { char* key; xide_language_input_guard* guard; xls_context* memberOwner;xarray groups; size_t bytes; } record;
 struct xide_diagnostic_store { xtaskpool* pool; record* records[RECORD_LIMIT]; xide_diagnostic_limits limits; int dependencies;xide_analysis_catalog* catalog;
 #ifdef XLS_COMPILER_XRT
  xls_dependency_graph* reverse;uint64_t reverseFallbacks;
@@ -21,7 +21,7 @@ struct xide_diagnostic_store { xtaskpool* pool; record* records[RECORD_LIMIT]; x
 };
 struct xide_diagnostic_query { xfuture* future; xfuturewatch watch; int watchInitialized,watchLinked; void (*wake)(void*); void* user; };
 enum operation { PUT,REMOVE,INVALIDATE,SWEEP,SNAPSHOT,CLEAR };
-typedef struct input { xide_diagnostic_store* store; enum operation kind; char* key; xvalue* checked; xide_language_input_guard* guard;xide_analysis_catalog* catalog; } input;
+typedef struct input { xide_diagnostic_store* store; enum operation kind; char* key; xvalue* checked; xide_language_input_guard* guard;xide_analysis_catalog* catalog;xls_context* memberOwner; } input;
 typedef struct dependency_set { char id[65];xvalue* chunks; } dependency_set;
 typedef struct dependency_index {char id[65];size_t index;} dependency_index;
 struct xide_diagnostic_publication { xvalue* documents; xarray keys,dependencies,dependencyIndex,groupDependencies; };
@@ -66,10 +66,10 @@ static void releaseRecord(record* value)
  if(!value) return;
  stored_group* groups=(stored_group*)value->groups.Data;
  for(size_t i=0;i<value->groups.Count;++i) { free(groups[i].key); xrtValueRelease(groups[i].value); }
- xrtArrayUnit(&value->groups); xideLanguageInputGuardRelease(value->guard); xrtFree(value->key); xrtFree(value);
+ xrtArrayUnit(&value->groups); xideLanguageInputGuardRelease(value->guard);xlsContextRelease(value->memberOwner); xrtFree(value->key); xrtFree(value);
 }
 static void freeInput(void* data,void* user)
-{ (void)user; input* value=data; xrtFree(value->key); xrtValueRelease(value->checked); xideLanguageInputGuardRelease(value->guard);xideAnalysisCatalogDestroy(value->catalog); xrtFree(value); }
+{ (void)user; input* value=data; xrtFree(value->key); xrtValueRelease(value->checked); xideLanguageInputGuardRelease(value->guard);xideAnalysisCatalogDestroy(value->catalog);xlsContextRelease(value->memberOwner); xrtFree(value); }
 static void freeOutput(void* data,void* user)
 { (void)user; output* value=data; xideDiagnosticPublicationDestroy(value->publication); xrtValueRelease(value->invalidated); xrtFree(value->conflictPath); xrtFree(value); }
 void xideDiagnosticPublicationDestroy(xide_diagnostic_publication* publication)
@@ -124,6 +124,19 @@ static record* buildRecord(input* in,xcancel* cancel,output* out)
  value->guard=xideLanguageInputGuardRetain(in->guard);
  value->bytes=xideLanguageInputGuardReportBytes(in->guard);
  if(value->bytes==SIZE_MAX || !addBytes(&value->bytes,strlen(in->key)+1)) { fail(out,"Cannot size diagnostic input reports."); goto done; }
+ if(in->memberOwner){
+  const xls_context* checked=xideLanguageInputGuardContext(in->guard);
+  const xls_context_spec* effective=xlsContextSpec(checked);
+  xls_context_spec expected=*xlsContextSpec(in->memberOwner);
+  expected.entry=effective->entry;expected.lists[XLS_CONTEXT_MEMBERS]=(xls_context_strings){0};
+  xls_context* derived=xlsContextCreate(&expected,xlsContextBytes(checked),NULL);
+  int matched=derived && xlsContextEqual(checked,derived);
+  xlsContextRelease(derived);
+  if(!matched || !addBytes(&value->bytes,xlsContextBytes(in->memberOwner))){
+   fail(out,"Member diagnostics use a different analysis configuration.");goto done;
+  }
+  value->memberOwner=xlsContextRetain(in->memberOwner);
+ }
  if(value->bytes>in->store->limits.retainedReportBytes) { fail(out,"Retained diagnostic report byte limit exceeded."); goto done; }
  for(size_t i=0;i<groupCount;++i) {
   if(xrtCancelRequested(cancel)) { fail(out,"Diagnostic update cancelled."); goto done; }
@@ -207,11 +220,20 @@ static int selectContributions(xide_analysis_catalog* catalog,record* const* rec
   for(size_t i=first;i<last;++i) {
    size_t owner=refs[i].order/(FILE_LIMIT+RECORD_LIMIT);if(!entries[owner]) continue;
    const xls_context* context=xideLanguageInputGuardContext(records[owner]->guard);
-   if(binding==XIDE_ANALYSIS_PROJECT) {if(context==wanted || xlsContextEqual(context,wanted)) {chosen=owner;break;}}
+   const xls_context* member=records[owner]->memberOwner;
+   if(member){
+    if(binding==XIDE_ANALYSIS_PROJECT && !comparePath(entries[owner],refs[first].group->key) &&
+       (member==wanted || xlsContextEqual(member,wanted))){chosen=owner;break;}
+    continue;
+   }
+   if(binding==XIDE_ANALYSIS_PROJECT) {
+    if(chosen==SIZE_MAX && (context==wanted || xlsContextEqual(context,wanted)))chosen=owner;
+   }
    else if(binding==XIDE_ANALYSIS_UNOWNED) {int score=!comparePath(entries[owner],refs[first].group->key) ? 3 : preferred[owner] ? 2 : 1;if(score>best) {best=score;chosen=owner;}}
   }
   if(chosen!=SIZE_MAX) for(size_t i=first;i<last;++i) {
    size_t owner=refs[i].order/(FILE_LIMIT+RECORD_LIMIT);
+   if(records[owner]->memberOwner && comparePath(entries[owner],refs[first].group->key))continue;
    if(sameRecordContext(cache,records,chosen,owner)) refs[kept++]=refs[i];
   }
   first=last;
@@ -372,26 +394,29 @@ int xideDiagnosticStoreLoad(xide_diagnostic_store* store,xide_diagnostic_load* l
  if(!store || !xrtTaskPoolGet(store->pool,&stats)) return 0;
  *load=(xide_diagnostic_load){stats.Queued,stats.Running,stats.Submitted,stats.Completed,stats.Cancelled,stats.Rejected}; return 1;
 }
-static xide_diagnostic_query* submit(xide_diagnostic_store* store,enum operation kind,const char* key,xide_language_input_guard* guard,xvalue* checked,xide_analysis_catalog* catalog)
+static xide_diagnostic_query* submit(xide_diagnostic_store* store,enum operation kind,const char* key,xide_language_input_guard* guard,xvalue* checked,xide_analysis_catalog* catalog,xls_context* memberOwner)
 {
  if(!store || (kind==PUT && (!guard || !checked)) || ((kind==PUT || kind==REMOVE || kind==INVALIDATE) && (!key || !*key || strlen(key)>65535 || !xrtUtf8Valid(sv(key),NULL)))) { xrtValueRelease(checked); return NULL; }
  input* in=xrtCalloc(1,sizeof(*in)); xide_diagnostic_query* query=xrtCalloc(1,sizeof(*query));
  if(!in || !query) { xrtFree(in); xrtFree(query); xrtValueRelease(checked); return NULL; }
  in->store=store; in->kind=kind; in->checked=checked; in->guard=xideLanguageInputGuardRetain(guard); if(key) in->key=xrtStrDup(key);
  in->catalog=xideAnalysisCatalogRetain(catalog);
+ in->memberOwner=xlsContextRetain(memberOwner);
  if(key && !in->key) { freeInput(in,NULL); xrtFree(query); return NULL; }
  xtaskargs args={.Destroy=freeInput}; query->future=xrtTaskSubmit(store->pool,execute,in,&args);
  if(!query->future) { freeInput(in,NULL); xrtFree(query); return NULL; } return query;
 }
 xide_diagnostic_query* xideDiagnosticStorePutTake(xide_diagnostic_store* store,const char* key,xide_language_input_guard* guard,xvalue* checked)
-{ return submit(store,PUT,key,guard,checked,NULL); }
+{ return submit(store,PUT,key,guard,checked,NULL,NULL); }
 xide_diagnostic_query* xideDiagnosticStorePutConfigured(xide_diagnostic_store* store,const char* key,xide_language_input_guard* guard,xvalue* checked,xide_analysis_catalog* catalog)
-{if(!catalog || !xideLanguageInputGuardContext(guard)) {xrtValueRelease(checked);return NULL;}return submit(store,PUT,key,guard,checked,catalog);}
-xide_diagnostic_query* xideDiagnosticStoreRemove(xide_diagnostic_store* store,const char* key) { return submit(store,REMOVE,key,NULL,NULL,NULL); }
-xide_diagnostic_query* xideDiagnosticStoreInvalidate(xide_diagnostic_store* store,const char* path) { return submit(store,INVALIDATE,path,NULL,NULL,NULL); }
-xide_diagnostic_query* xideDiagnosticStoreSweep(xide_diagnostic_store* store) { return submit(store,SWEEP,NULL,NULL,NULL,NULL); }
-xide_diagnostic_query* xideDiagnosticStoreSnapshot(xide_diagnostic_store* store) { return submit(store,SNAPSHOT,NULL,NULL,NULL,NULL); }
-xide_diagnostic_query* xideDiagnosticStoreClear(xide_diagnostic_store* store) { return submit(store,CLEAR,NULL,NULL,NULL,NULL); }
+{return xideDiagnosticStorePutMember(store,key,guard,checked,catalog,NULL);}
+xide_diagnostic_query* xideDiagnosticStorePutMember(xide_diagnostic_store* store,const char* key,xide_language_input_guard* guard,xvalue* checked,xide_analysis_catalog* catalog,xls_context* memberOwner)
+{if(!catalog || !xideLanguageInputGuardContext(guard)) {xrtValueRelease(checked);return NULL;}return submit(store,PUT,key,guard,checked,catalog,memberOwner);}
+xide_diagnostic_query* xideDiagnosticStoreRemove(xide_diagnostic_store* store,const char* key) { return submit(store,REMOVE,key,NULL,NULL,NULL,NULL); }
+xide_diagnostic_query* xideDiagnosticStoreInvalidate(xide_diagnostic_store* store,const char* path) { return submit(store,INVALIDATE,path,NULL,NULL,NULL,NULL); }
+xide_diagnostic_query* xideDiagnosticStoreSweep(xide_diagnostic_store* store) { return submit(store,SWEEP,NULL,NULL,NULL,NULL,NULL); }
+xide_diagnostic_query* xideDiagnosticStoreSnapshot(xide_diagnostic_store* store) { return submit(store,SNAPSHOT,NULL,NULL,NULL,NULL,NULL); }
+xide_diagnostic_query* xideDiagnosticStoreClear(xide_diagnostic_store* store) { return submit(store,CLEAR,NULL,NULL,NULL,NULL,NULL); }
 enum xide_diagnostic_state xideDiagnosticQueryResult(xide_diagnostic_query* query,xide_diagnostic_snapshot* result)
 {
  if(result) memset(result,0,sizeof(*result));

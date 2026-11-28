@@ -197,7 +197,7 @@ static DWORD WINAPI worker(void* user)
  xide_language_check* q=user; xide_model_error e={0}; xide_toolchain_stamp stamp={0}; xide_toolchain_profile profile={0}; xide_file_snapshot file={0}; char *help=NULL,*json=NULL; xvalue *raw=NULL,*result=NULL,*list=NULL; int code=0,success=0; uint64_t began=GetTickCount64();
  int snapshotRequest=q->snapshotCount!=0;
 #ifdef XLS_COMPILER_XRT
- snapshotRequest=snapshotRequest || q->declarationMode || (q->referenceMode && q->retainedSnapshots && q->configuredEntry);
+ snapshotRequest=snapshotRequest || q->declarationMode || q->workspaceDiagnosticMode || (q->referenceMode && q->retainedSnapshots && q->configuredEntry);
 #endif
  if(snapshotRequest) { success=xideLanguageSnapshotRun(q,&result,&e); goto done; }
  if(cancelled(q) || !source(q,&file,0,&e) || !xideToolchainCapture(q->compiler,&stamp,&e)) goto done;
@@ -607,7 +607,7 @@ xide_language_check* xideLanguageCheckStartCompletionSnapshotsEx(xide_toolchains
 #ifdef XLS_COMPILER_XRT
 static int retainedLabel(const char* s)
 { size_t n=s ? strlen(s) : 0; return n && n<=262144 && xrtUtf8Valid((xstrview){s,n},NULL); }
-enum retained_capture {RETAIN_CHECK,RETAIN_REFERENCES,RETAIN_DECLARATIONS,RETAIN_CACHED_DECLARATIONS,RETAIN_FAMILIES,RETAIN_RENAME};
+enum retained_capture {RETAIN_CHECK,RETAIN_REFERENCES,RETAIN_DECLARATIONS,RETAIN_CACHED_DECLARATIONS,RETAIN_FAMILIES,RETAIN_RENAME,RETAIN_WORKSPACE_DIAGNOSTICS};
 static xide_language_check* startRetained(xls_context* context,int configured,int signatureMode,unsigned signatureFlags,enum retained_capture captureMode,const char* keyPath,xide_toolchains* cache,const char* compiler,
  const char* directory,xls_worker* actor,const xls_analysis_document* documents,size_t count,
  const char* target,const char* queryPath,int line,int character,
@@ -616,7 +616,7 @@ static xide_language_check* startRetained(xls_context* context,int configured,in
  int declarations=captureMode==RETAIN_DECLARATIONS || captureMode==RETAIN_CACHED_DECLARATIONS;
  int closedCapture=configured && actor && !target && !queryPath &&
   ((captureMode==RETAIN_REFERENCES&&(!keyPath||(retainedLabel(keyPath)&&xrtPathIsAbs(keyPath)&&xidePathHasExtension(keyPath,".xl")&&line>=0&&character>=0))) ||
-   (captureMode==RETAIN_FAMILIES&&!keyPath));
+   ((captureMode==RETAIN_FAMILIES || captureMode==RETAIN_WORKSPACE_DIAGNOSTICS)&&!keyPath));
  if((configured && !context) || !cache || !compiler || !directory || (count && !documents) || count>64 ||
     (!declarations && !closedCapture && (!documents || !count || !retainedLabel(target))) || (declarations && (!configured || target || queryPath)) ||
     (!queryPath && !actor) || (queryPath && (line<0 || character<0)) || (options && !options->nativeBackend)) {
@@ -627,6 +627,7 @@ static xide_language_check* startRetained(xls_context* context,int configured,in
  q->context=xlsContextRetain(context);q->configuredEntry=configured;q->cachedCheck=captureMode==RETAIN_CACHED_DECLARATIONS;
  q->signatureMode=signatureMode;q->signatureFlags=signatureFlags;
  q->renameMode=captureMode==RETAIN_RENAME;
+ q->workspaceDiagnosticMode=captureMode==RETAIN_WORKSPACE_DIAGNOSTICS;
  q->referenceMode=captureMode==RETAIN_REFERENCES || captureMode==RETAIN_FAMILIES || q->renameMode;q->familyMode=captureMode==RETAIN_FAMILIES || q->renameMode;q->declarationMode=declarations;q->referenceLine=line;q->referenceCharacter=character;
  if(keyPath){q->referencePath=copy(keyPath);if(!q->referencePath)goto invalid;}
  q->compiler=xidePathResolveLexical(NULL,compiler); q->directory=xidePathResolveLexical(NULL,directory);
@@ -769,6 +770,10 @@ xide_language_check* xideLanguageCheckStartCachedDeclarationCapture(xls_context*
  xide_toolchains* cache,const char* compiler,xls_worker* actor,const xls_analysis_document* documents,size_t count,
  const xide_language_analysis_options* options,xide_model_error* error)
 {return startRetained(context,1,0,0,RETAIN_CACHED_DECLARATIONS,NULL,cache,compiler,context ? xlsContextSpec(context)->directory : NULL,actor,documents,count,NULL,NULL,0,0,options,error);}
+xide_language_check* xideLanguageCheckStartWorkspaceDiagnostics(xls_context* context,
+ xide_toolchains* cache,const char* compiler,xls_worker* actor,const xls_analysis_document* documents,size_t count,
+ const xide_language_analysis_options* options,xide_model_error* error)
+{return startRetained(context,1,0,0,RETAIN_WORKSPACE_DIAGNOSTICS,NULL,cache,compiler,context ? xlsContextSpec(context)->directory : NULL,actor,documents,count,NULL,NULL,0,0,options,error);}
 int xideLanguageCheckCaptureDeclarations(xide_language_check* q,xide_semantic_symbols** symbols,xide_declaration_capture_work* work)
 {
  if(symbols)*symbols=NULL;

@@ -31,7 +31,7 @@ def initialize(client, *, refresh=False, delay=75, pull=True, proof=False):
     reply, _ = client.reply(1)
     actual = reply['result']['capabilities'].get('diagnosticProvider')
     assert actual == ({
-        'identifier': 'xlang', 'interFileDependencies': True, 'workspaceDiagnostics': False,
+        'identifier': 'xlang', 'interFileDependencies': True, 'workspaceDiagnostics': True,
     } if pull and not proof else None), reply
     client.send('initialized', {})
 

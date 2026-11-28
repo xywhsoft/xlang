@@ -90,6 +90,11 @@ xide_workspace_symbol_query* xideWorkspaceSymbolsSubmitFramed(xide_workspace_sym
 /* Same complete catalog roster/evidence for idle refresh;no response frame. */
 xide_workspace_symbol_query* xideWorkspaceSymbolsRefreshCatalog(xide_workspace_symbols*,
  xide_analysis_catalog*,xls_context* const*,size_t,const xls_analysis_document*,size_t);
+/* Same verified workspace roster and background queue. Project/source errors
+   contribute reports. The result is a complete, bounded JSON-RPC frame. */
+xide_workspace_symbol_query* xideWorkspaceDiagnosticsSubmit(xide_workspace_symbols*,
+ xide_analysis_catalog*,xls_context* const*,size_t,const xls_analysis_document*,size_t,
+ const xvalue* requestId,const xvalue* previousResultIds);
 char* xideWorkspaceSymbolsTakeFrame(xide_workspace_symbol_query*,size_t*);
 int xideWorkspaceSymbolsErrorCode(xide_workspace_symbol_query*);
 enum xide_workspace_symbol_state xideWorkspaceSymbolsResult(xide_workspace_symbol_query* query,

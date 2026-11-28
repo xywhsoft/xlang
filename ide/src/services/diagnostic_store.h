@@ -58,6 +58,10 @@ xide_diagnostic_query* xideDiagnosticStorePutTake(xide_diagnostic_store* store,c
    the existing actor, guards, quotas and exact dependency dictionaries.
    Always consumes checkedResult; requires a native context-bearing proof. */
 xide_diagnostic_query* xideDiagnosticStorePutConfigured(xide_diagnostic_store* store,const char* key,xide_language_input_guard* guard,xvalue* checkedResult,xide_analysis_catalog* catalog);
+/* A project member checked as an entry can contribute its own report under
+   the actual project owner. The actor verifies the derived compiler context.
+   NULL memberOwner is equivalent to PutConfigured. Consumes checkedResult. */
+xide_diagnostic_query* xideDiagnosticStorePutMember(xide_diagnostic_store* store,const char* key,xide_language_input_guard* guard,xvalue* checkedResult,xide_analysis_catalog* catalog,xls_context* memberOwner);
 xide_diagnostic_query* xideDiagnosticStoreRemove(xide_diagnostic_store* store,const char* key);
 /* Open/close/change of an overlay invalidates roots whose actual files or
    observed resolution candidates match path, without touching other roots. */
