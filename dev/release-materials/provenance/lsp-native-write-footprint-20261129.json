@@ -1,0 +1,930 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "status": "development-slice-qualified",
+  "sourceCommit": "b0fc6ea049c2b216aef963bfd42355b2e9ffdc8d",
+  "scope": "Record the unchanged C-owned validator write exclusion during finalized lexical receipt production and consult it for later leases",
+  "languageServerVersion": "0.111",
+  "releaseLanguageServerVersion": "0.110",
+  "standardServerSha256": "e80bdb6fbcb8f2eb71b360b41832ec850826ed48e742e43a43eb9b8fadb01cea",
+  "guiSha256": "58a3da4f7a469dd163543b09ff427f4e06311a6042d750ebfa7d9b66c6d4d8bc",
+  "nativePreservedRuntime": {
+    "xlang_ide.exe": "1230bab2e0bed4f695fc0d7a3df89fbd161669e36b65f8744ab4d6caf2bd8ca8",
+    "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+    "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2",
+    "update.exe": "4c5266fce0a541b9b96fe92b3d2f7d94598aff3b052e420b08b6d47db5e5c6c2"
+  },
+  "builds": {
+    "native-v1": "e80bdb6fbcb8f2eb71b360b41832ec850826ed48e742e43a43eb9b8fadb01cea",
+    "cert-control": "94690b1ff0b591115acac74ded7ad633a230a55433a6713b2a459ff13f277b96",
+    "cert-relocation": "5fd9ad561cd1e8d92fdd74d03bc8ce3131be7e52079cbf1ef8662ed5942d13cb",
+    "cert-oracle-v2": "00f9bb3f395b26e32a82b0697b9269acb264af0c854db66733c66da792cc167e",
+    "trace-control": "d58c1c20e84f8c7355e1819762a9ca64d17d748ede23066fed7bc0b9a42e4cfa",
+    "trace-relocation": "bf353e97bac7e09d6521d5851249f8ad63472c6377dff667b537b2b147175932",
+    "phase-control": "e9e2772169e196ff61c1ab5155af4974a5a1b1532975eea50e3c589e1207bb84",
+    "phase-relocation": "da978be936bbec31cc208aeca9eae0bad185b04b7c53a23fa2c63e91687b1c2d"
+  },
+  "beforeLeaseWork": {
+    "single-before": {
+      "0": {
+        "leaseRoots": 0,
+        "leaseNodes": 0,
+        "retainRoots": 279,
+        "retainNodes": 53241,
+        "retained": 279,
+        "borrowed": 0,
+        "relocated": 0,
+        "bytes": 33477699
+      },
+      "1": {
+        "leaseRoots": 0,
+        "leaseNodes": 0,
+        "retainRoots": 281,
+        "retainNodes": 53628,
+        "retained": 281,
+        "borrowed": 0,
+        "relocated": 0,
+        "bytes": 33503839
+      },
+      "9": {
+        "leaseRoots": 464,
+        "leaseNodes": 88368,
+        "retainRoots": 0,
+        "retainNodes": 0,
+        "retained": 280,
+        "borrowed": 512,
+        "relocated": 0,
+        "bytes": 33503839
+      },
+      "10": {
+        "leaseRoots": 0,
+        "leaseNodes": 0,
+        "retainRoots": 281,
+        "retainNodes": 53628,
+        "retained": 281,
+        "borrowed": 0,
+        "relocated": 0,
+        "bytes": 33503840
+      },
+      "11": {
+        "leaseRoots": 464,
+        "leaseNodes": 88368,
+        "retainRoots": 0,
+        "retainNodes": 0,
+        "retained": 280,
+        "borrowed": 512,
+        "relocated": 0,
+        "bytes": 33503840
+      }
+    },
+    "single-after": {
+      "0": {
+        "leaseRoots": 0,
+        "leaseNodes": 0,
+        "retainRoots": 279,
+        "retainNodes": 53241,
+        "retained": 279,
+        "borrowed": 0,
+        "relocated": 0,
+        "bytes": 33477699
+      },
+      "1": {
+        "leaseRoots": 0,
+        "leaseNodes": 0,
+        "retainRoots": 281,
+        "retainNodes": 53628,
+        "retained": 281,
+        "borrowed": 0,
+        "relocated": 0,
+        "bytes": 33503839
+      },
+      "9": {
+        "leaseRoots": 464,
+        "leaseNodes": 88368,
+        "retainRoots": 0,
+        "retainNodes": 0,
+        "retained": 280,
+        "borrowed": 512,
+        "relocated": 0,
+        "bytes": 33503839
+      },
+      "10": {
+        "leaseRoots": 347,
+        "leaseNodes": 60629,
+        "retainRoots": 287,
+        "retainNodes": 54774,
+        "retained": 287,
+        "borrowed": 0,
+        "relocated": 255,
+        "bytes": 33422543
+      },
+      "11": {
+        "leaseRoots": 452,
+        "leaseNodes": 86076,
+        "retainRoots": 0,
+        "retainNodes": 0,
+        "retained": 286,
+        "borrowed": 512,
+        "relocated": 0,
+        "bytes": 33422543
+      }
+    },
+    "imported-before": {
+      "0": {
+        "leaseRoots": 0,
+        "leaseNodes": 0,
+        "retainRoots": 307,
+        "retainNodes": 58589,
+        "retained": 307,
+        "borrowed": 0,
+        "relocated": 0,
+        "bytes": 33449696
+      },
+      "1": {
+        "leaseRoots": 0,
+        "leaseNodes": 0,
+        "retainRoots": 280,
+        "retainNodes": 53485,
+        "retained": 280,
+        "borrowed": 0,
+        "relocated": 0,
+        "bytes": 33477316
+      },
+      "9": {
+        "leaseRoots": 464,
+        "leaseNodes": 88624,
+        "retainRoots": 0,
+        "retainNodes": 0,
+        "retained": 279,
+        "borrowed": 511,
+        "relocated": 0,
+        "bytes": 33477316
+      },
+      "10": {
+        "leaseRoots": 0,
+        "leaseNodes": 0,
+        "retainRoots": 280,
+        "retainNodes": 53485,
+        "retained": 280,
+        "borrowed": 0,
+        "relocated": 0,
+        "bytes": 33477317
+      },
+      "11": {
+        "leaseRoots": 464,
+        "leaseNodes": 88624,
+        "retainRoots": 0,
+        "retainNodes": 0,
+        "retained": 279,
+        "borrowed": 511,
+        "relocated": 0,
+        "bytes": 33477317
+      }
+    },
+    "imported-after": {
+      "0": {
+        "leaseRoots": 0,
+        "leaseNodes": 0,
+        "retainRoots": 307,
+        "retainNodes": 58589,
+        "retained": 307,
+        "borrowed": 0,
+        "relocated": 0,
+        "bytes": 33449696
+      },
+      "1": {
+        "leaseRoots": 0,
+        "leaseNodes": 0,
+        "retainRoots": 280,
+        "retainNodes": 53485,
+        "retained": 280,
+        "borrowed": 0,
+        "relocated": 0,
+        "bytes": 33477316
+      },
+      "9": {
+        "leaseRoots": 464,
+        "leaseNodes": 88624,
+        "retainRoots": 0,
+        "retainNodes": 0,
+        "retained": 279,
+        "borrowed": 511,
+        "relocated": 0,
+        "bytes": 33477316
+      },
+      "10": {
+        "leaseRoots": 348,
+        "leaseNodes": 60900,
+        "retainRoots": 287,
+        "retainNodes": 54774,
+        "retained": 287,
+        "borrowed": 0,
+        "relocated": 255,
+        "bytes": 33486527
+      },
+      "11": {
+        "leaseRoots": 450,
+        "leaseNodes": 86046,
+        "retainRoots": 0,
+        "retainNodes": 0,
+        "retained": 286,
+        "borrowed": 511,
+        "relocated": 0,
+        "bytes": 33486527
+      }
+    }
+  },
+  "oracle": {
+    "independentLegacyWalk": true,
+    "admitted": 3351,
+    "rejected": 2,
+    "checks": 33
+  },
+  "scopedPerformance": {
+    "cases": {
+      "single-0": {
+        "default": {
+          "wallMs": 887.3897999999999,
+          "cpuMs": 890.625,
+          "materializedNodes": [
+            97835
+          ]
+        },
+        "relocation": {
+          "wallMs": 876.64595,
+          "cpuMs": 875.0,
+          "materializedNodes": [
+            97835
+          ]
+        },
+        "footprint": {
+          "wallMs": 866.88965,
+          "cpuMs": 867.1875,
+          "materializedNodes": [
+            97835
+          ]
+        },
+        "combined": {
+          "wallMs": 873.84025,
+          "cpuMs": 875.0,
+          "materializedNodes": [
+            97835
+          ]
+        }
+      },
+      "single-1": {
+        "default": {
+          "wallMs": 423.6699,
+          "cpuMs": 429.6875,
+          "materializedNodes": [
+            97840
+          ]
+        },
+        "relocation": {
+          "wallMs": 419.4633,
+          "cpuMs": 421.875,
+          "materializedNodes": [
+            97840
+          ]
+        },
+        "footprint": {
+          "wallMs": 406.82825,
+          "cpuMs": 406.25,
+          "materializedNodes": [
+            97840
+          ]
+        },
+        "combined": {
+          "wallMs": 420.2289,
+          "cpuMs": 421.875,
+          "materializedNodes": [
+            97840
+          ]
+        }
+      },
+      "single-9": {
+        "default": {
+          "wallMs": 196.13465,
+          "cpuMs": 187.5,
+          "materializedNodes": [
+            4784
+          ]
+        },
+        "relocation": {
+          "wallMs": 194.68865,
+          "cpuMs": 195.3125,
+          "materializedNodes": [
+            4784
+          ]
+        },
+        "footprint": {
+          "wallMs": 192.26065,
+          "cpuMs": 195.3125,
+          "materializedNodes": [
+            4784
+          ]
+        },
+        "combined": {
+          "wallMs": 191.38975,
+          "cpuMs": 187.5,
+          "materializedNodes": [
+            4784
+          ]
+        }
+      },
+      "single-10": {
+        "default": {
+          "wallMs": 394.71875,
+          "cpuMs": 390.625,
+          "materializedNodes": [
+            97840
+          ]
+        },
+        "relocation": {
+          "wallMs": 383.14145,
+          "cpuMs": 382.8125,
+          "materializedNodes": [
+            126910
+          ]
+        },
+        "footprint": {
+          "wallMs": 393.37945,
+          "cpuMs": 390.625,
+          "materializedNodes": [
+            97840
+          ]
+        },
+        "combined": {
+          "wallMs": 372.989,
+          "cpuMs": 375.0,
+          "materializedNodes": [
+            126910
+          ]
+        }
+      },
+      "single-11": {
+        "default": {
+          "wallMs": 222.23655000000002,
+          "cpuMs": 226.5625,
+          "materializedNodes": [
+            4784
+          ]
+        },
+        "relocation": {
+          "wallMs": 232.43540000000002,
+          "cpuMs": 234.375,
+          "materializedNodes": [
+            4784
+          ]
+        },
+        "footprint": {
+          "wallMs": 218.81765000000001,
+          "cpuMs": 218.75,
+          "materializedNodes": [
+            4784
+          ]
+        },
+        "combined": {
+          "wallMs": 219.9486,
+          "cpuMs": 218.75,
+          "materializedNodes": [
+            4784
+          ]
+        }
+      },
+      "imported-0": {
+        "default": {
+          "wallMs": 974.45445,
+          "cpuMs": 968.75,
+          "materializedNodes": [
+            18
+          ]
+        },
+        "relocation": {
+          "wallMs": 998.09965,
+          "cpuMs": 1000.0,
+          "materializedNodes": [
+            18
+          ]
+        },
+        "footprint": {
+          "wallMs": 990.8576,
+          "cpuMs": 984.375,
+          "materializedNodes": [
+            18
+          ]
+        },
+        "combined": {
+          "wallMs": 974.6078,
+          "cpuMs": 976.5625,
+          "materializedNodes": [
+            18
+          ]
+        }
+      },
+      "imported-1": {
+        "default": {
+          "wallMs": 417.9781,
+          "cpuMs": 421.875,
+          "materializedNodes": [
+            97843
+          ]
+        },
+        "relocation": {
+          "wallMs": 433.87795,
+          "cpuMs": 429.6875,
+          "materializedNodes": [
+            97843
+          ]
+        },
+        "footprint": {
+          "wallMs": 432.25545,
+          "cpuMs": 421.875,
+          "materializedNodes": [
+            97843
+          ]
+        },
+        "combined": {
+          "wallMs": 433.4455,
+          "cpuMs": 437.5,
+          "materializedNodes": [
+            97843
+          ]
+        }
+      },
+      "imported-9": {
+        "default": {
+          "wallMs": 216.10805,
+          "cpuMs": 218.75,
+          "materializedNodes": [
+            4793
+          ]
+        },
+        "relocation": {
+          "wallMs": 215.56775,
+          "cpuMs": 210.9375,
+          "materializedNodes": [
+            4793
+          ]
+        },
+        "footprint": {
+          "wallMs": 204.7315,
+          "cpuMs": 203.125,
+          "materializedNodes": [
+            4793
+          ]
+        },
+        "combined": {
+          "wallMs": 195.82835,
+          "cpuMs": 195.3125,
+          "materializedNodes": [
+            4793
+          ]
+        }
+      },
+      "imported-10": {
+        "default": {
+          "wallMs": 388.97355000000005,
+          "cpuMs": 390.625,
+          "materializedNodes": [
+            97843
+          ]
+        },
+        "relocation": {
+          "wallMs": 375.48310000000004,
+          "cpuMs": 375.0,
+          "materializedNodes": [
+            126913
+          ]
+        },
+        "footprint": {
+          "wallMs": 376.66790000000003,
+          "cpuMs": 367.1875,
+          "materializedNodes": [
+            97843
+          ]
+        },
+        "combined": {
+          "wallMs": 365.7969,
+          "cpuMs": 359.375,
+          "materializedNodes": [
+            126913
+          ]
+        }
+      },
+      "imported-11": {
+        "default": {
+          "wallMs": 235.34879999999998,
+          "cpuMs": 234.375,
+          "materializedNodes": [
+            4793
+          ]
+        },
+        "relocation": {
+          "wallMs": 247.1533,
+          "cpuMs": 250.0,
+          "materializedNodes": [
+            4793
+          ]
+        },
+        "footprint": {
+          "wallMs": 221.12259999999998,
+          "cpuMs": 226.5625,
+          "materializedNodes": [
+            4793
+          ]
+        },
+        "combined": {
+          "wallMs": 232.97045,
+          "cpuMs": 234.375,
+          "materializedNodes": [
+            4793
+          ]
+        }
+      }
+    },
+    "processes": 32,
+    "queries": 384,
+    "minimumCommitGiB": 4.203269958496094
+  },
+  "observations": {
+    "phases": {
+      "single-9": {
+        "before": {
+          "setup": 0.008,
+          "parse": 5.424,
+          "import": 0.853,
+          "stdlib": 0.498,
+          "semantic": 25.158,
+          "index": 19.132,
+          "ir": 119.778,
+          "validation": 0.002,
+          "bind": 0.048,
+          "check": 173.021,
+          "other": 17.762,
+          "wall": 190.132
+        },
+        "after": {
+          "setup": 0.009,
+          "parse": 4.818,
+          "import": 0.934,
+          "stdlib": 0.541,
+          "semantic": 25.54,
+          "index": 18.743,
+          "ir": 116.019,
+          "validation": 0.002,
+          "bind": 0.044,
+          "check": 167.587,
+          "other": 17.404,
+          "wall": 184.991
+        }
+      },
+      "single-10": {
+        "before": {
+          "setup": 0.01,
+          "parse": 36.237,
+          "import": 10.041,
+          "stdlib": 16.549,
+          "semantic": 116.716,
+          "index": 24.303,
+          "ir": 131.492,
+          "validation": 0.002,
+          "bind": 10.163,
+          "check": 341.808,
+          "other": 55.631,
+          "wall": 397.439
+        },
+        "after": {
+          "setup": 0.009,
+          "parse": 29.432,
+          "import": 4.089,
+          "stdlib": 4.544,
+          "semantic": 109.263,
+          "index": 28.386,
+          "ir": 122.62,
+          "validation": 0.002,
+          "bind": 11.464,
+          "check": 308.081,
+          "other": 57.205,
+          "wall": 364.403
+        }
+      },
+      "single-11": {
+        "before": {
+          "setup": 0.013,
+          "parse": 6.059,
+          "import": 0.765,
+          "stdlib": 0.492,
+          "semantic": 26.994,
+          "index": 24.381,
+          "ir": 122.095,
+          "validation": 0.002,
+          "bind": 0.045,
+          "check": 182.894,
+          "other": 36.185,
+          "wall": 218.783
+        },
+        "after": {
+          "setup": 0.011,
+          "parse": 6.592,
+          "import": 0.903,
+          "stdlib": 0.539,
+          "semantic": 27.354,
+          "index": 26.664,
+          "ir": 122.71,
+          "validation": 0.002,
+          "bind": 0.042,
+          "check": 184.245,
+          "other": 36.683,
+          "wall": 220.482
+        }
+      },
+      "imported-9": {
+        "before": {
+          "setup": 0.151,
+          "parse": 0.03,
+          "import": 8.353,
+          "stdlib": 0.573,
+          "semantic": 23.913,
+          "index": 18.989,
+          "ir": 114.823,
+          "validation": 0.148,
+          "bind": 0.04,
+          "check": 166.211,
+          "other": 26.314,
+          "wall": 192.507
+        },
+        "after": {
+          "setup": 0.121,
+          "parse": 0.026,
+          "import": 7.807,
+          "stdlib": 0.468,
+          "semantic": 23.928,
+          "index": 19.363,
+          "ir": 123.395,
+          "validation": 0.147,
+          "bind": 0.045,
+          "check": 175.415,
+          "other": 30.033,
+          "wall": 206.164
+        }
+      },
+      "imported-10": {
+        "before": {
+          "setup": 0.134,
+          "parse": 0.029,
+          "import": 42.078,
+          "stdlib": 12.35,
+          "semantic": 100.885,
+          "index": 21.67,
+          "ir": 116.016,
+          "validation": 0.144,
+          "bind": 9.089,
+          "check": 302.012,
+          "other": 61.832,
+          "wall": 365.271
+        },
+        "after": {
+          "setup": 0.165,
+          "parse": 0.032,
+          "import": 31.857,
+          "stdlib": 4.657,
+          "semantic": 101.32,
+          "index": 27.873,
+          "ir": 126.817,
+          "validation": 0.142,
+          "bind": 9.92,
+          "check": 307.138,
+          "other": 63.496,
+          "wall": 373.976
+        }
+      },
+      "imported-11": {
+        "before": {
+          "setup": 0.153,
+          "parse": 0.033,
+          "import": 8.632,
+          "stdlib": 0.462,
+          "semantic": 25.575,
+          "index": 21.89,
+          "ir": 117.112,
+          "validation": 0.149,
+          "bind": 0.043,
+          "check": 173.98,
+          "other": 47.634,
+          "wall": 220.801
+        },
+        "after": {
+          "setup": 0.159,
+          "parse": 0.031,
+          "import": 9.091,
+          "stdlib": 0.468,
+          "semantic": 27.331,
+          "index": 28.828,
+          "ir": 133.754,
+          "validation": 0.148,
+          "bind": 0.042,
+          "check": 200.249,
+          "other": 47.997,
+          "wall": 248.48
+        }
+      }
+    },
+    "phaseQueries": 192,
+    "identicalAfterWidthEditWork": {
+      "lastBuildPersistentIr": {
+        "built": 1,
+        "reused": 0,
+        "captured": 0,
+        "verified": 1,
+        "nodesCopied": 0,
+        "tablesShared": 0,
+        "keyBytes": 0,
+        "metadataBytes": 0,
+        "declined": 0,
+        "prepared": 0
+      },
+      "lastBuildModuleSyntax": {
+        "full": 0,
+        "fragments": 2,
+        "reused": 512,
+        "bytes": 635
+      },
+      "lastBuildMaterialization": {
+        "calls": 518,
+        "pooledCopies": 518,
+        "heapCopies": 0,
+        "poolFallbacks": 0,
+        "nodes": 4793,
+        "pages": 76,
+        "chargedBytes": 1439328
+      },
+      "lastBuildIndexCanonical": {
+        "captured": 3,
+        "reused": 511,
+        "valuesReused": 67476,
+        "calls": 131,
+        "declined": 0,
+        "fallbacks": 0,
+        "retainedBytes": 7779846
+      },
+      "lastBuildEntryParse": {
+        "parsed": 0,
+        "reused": 0,
+        "declined": 0,
+        "bytes": 0
+      },
+      "lastBuildModuleParse": {
+        "parsed": 1,
+        "reused": 0,
+        "declined": 0,
+        "bytes": 0
+      }
+    },
+    "finalizedTypeShape": {
+      "control-v2b": {
+        "sha256": "d7574e964602b9d799e024706eb104deca922f3c221d2ab776d3aa2062bf4e22",
+        "shape": [
+          "shape g9 typeEdges=79899 uniqueTypes=22400 unlocatedEdges=26629 unlocatedUnique=1079 relocated=0",
+          "shape g10 typeEdges=79899 uniqueTypes=22400 unlocatedEdges=26629 unlocatedUnique=1079 relocated=0",
+          "shape g11 typeEdges=79899 uniqueTypes=22400 unlocatedEdges=26629 unlocatedUnique=1079 relocated=0"
+        ]
+      },
+      "screened-v3": {
+        "sha256": "b117768fe8268edc98baca886ab1b2ef6994bf8d29771519980b20bcdc80f61f",
+        "shape": [
+          "shape g9 typeEdges=79899 uniqueTypes=22400 unlocatedEdges=26629 unlocatedUnique=1079 relocated=0",
+          "shape g10 typeEdges=79899 uniqueTypes=48155 unlocatedEdges=26629 unlocatedUnique=13829 relocated=255",
+          "shape g11 typeEdges=79899 uniqueTypes=48155 unlocatedEdges=26629 unlocatedUnique=13829 relocated=0"
+        ]
+      }
+    }
+  },
+  "nativeCases": [
+    "analysis_text_test",
+    "analysis_incremental_syntax_test",
+    "analysis_cursor_syntax_test",
+    "analysis_check_materialize_test",
+    "analysis_raw_native_test",
+    "analysis_semantic_memo_test",
+    "analysis_ir_persistent_test",
+    "analysis_index_view_test",
+    "analysis_native_borrow_test",
+    "analysis_final_annotations_test",
+    "analysis_final_environment_test"
+  ],
+  "combinedCases": [
+    "analysis_native_borrow_test",
+    "analysis_semantic_memo_test",
+    "analysis_check_materialize_test"
+  ],
+  "protocolCases": [
+    "workspace_references",
+    "reference_proofs",
+    "references",
+    "workspace_symbol_frames",
+    "workspace_symbols",
+    "workspace_symbol_navigation",
+    "workspace_symbol_refresh",
+    "workspace_analysis_reuse",
+    "analysis_lease",
+    "workspace_folders",
+    "analysis_configuration",
+    "workspace_files",
+    "prepare_rename",
+    "standard_rename",
+    "rename_candidate",
+    "field_bindings",
+    "generic_navigation",
+    "properties",
+    "native_completion",
+    "native_analysis",
+    "automatic_diagnostics",
+    "semantic_tokens",
+    "semantic_color",
+    "signature_help",
+    "folding",
+    "highlights",
+    "document_symbols",
+    "native_selection",
+    "completion_import_errors",
+    "imported_cursor_syntax",
+    "frontend_cancel",
+    "persistent_ir",
+    "ir_node_view",
+    "formatting",
+    "edit_cycles",
+    "diagnostic_pull",
+    "workspace_diagnostics",
+    "code_actions",
+    "call_hierarchy",
+    "type_definition",
+    "module_semantics",
+    "incremental"
+  ],
+  "guiCases": [
+    "render-c",
+    "render-xl",
+    "definition_view_testtype-facts",
+    "input_test",
+    "automatic_diagnostics_view_test",
+    "formatting_view_test",
+    "formatting_view_test--manual",
+    "call_hierarchy_view_test",
+    "call_hierarchy_view_test--manual"
+  ],
+  "formalResourcePreflight": {
+    "eligible": false,
+    "runFloorGiB": 3.0,
+    "readings": [
+      {
+        "time": 1795902721.9160872,
+        "requiredGiB": 5.0,
+        "phase": "formal-initial",
+        "length": 64,
+        "load": 61,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 13353492480,
+        "totalCommit": 38598594560,
+        "availableCommit": 5061378048,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733076471808,
+        "availableExtended": 0
+      }
+    ]
+  },
+  "fullPerformanceQualified": false,
+  "relocationDefault": false,
+  "publicationPerformed": false,
+  "materials": {
+    "sources": {
+      "archive": {
+        "path": "dev/release-materials/sources/lsp-native-write-footprint-20261129/sources.tar.gz",
+        "sha256": "119f70dc088fe158f396776d940ac61cb4a20bff56eed8f476199315db094a1e",
+        "bytes": 59325
+      },
+      "manifest": {
+        "path": "dev/release-materials/sources/lsp-native-write-footprint-20261129/sources.tar.gz.manifest.json",
+        "sha256": "0d037d35eaddb3ebe2f2cbc425b4f5fff77ae54ccc3f9640afdb1d2213d91d12",
+        "bytes": 6868
+      },
+      "entries": 24,
+      "uniquePayloads": 23
+    },
+    "validation": {
+      "archive": {
+        "path": "dev/release-materials/provenance/lsp-native-write-footprint-20261129/validation.tar.gz",
+        "sha256": "ae4adba7975091301ef7ccedc8fcb0aa200649e2ca75e39bcb251b2d67c68532",
+        "bytes": 6874910
+      },
+      "manifest": {
+        "path": "dev/release-materials/provenance/lsp-native-write-footprint-20261129/validation.tar.gz.manifest.json",
+        "sha256": "911782c2e4ca109ce477209bc6840942fa8374c8e8fd85b58b6a4367f9648428",
+        "bytes": 492360
+      },
+      "entries": 1082,
+      "uniquePayloads": 636
+    }
+  }
+}
