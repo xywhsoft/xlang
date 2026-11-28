@@ -163,7 +163,7 @@ typedef struct xls_ir_call_scan {
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
     xarray first;
 #endif
-    int attempted,ready;
+    int attempted,ready,ordered;
     struct xls_ir_call_scan* previous;
 } xls_ir_call_scan;
 static _Thread_local xls_ir_call_scan* xlsActiveCallScan;
@@ -194,17 +194,16 @@ static int xlsIrCallCompare(const void* a,const void* b)
  * No node/argument/type predicates belong here: arbitrary uint32 origins,
  * including invalid ones, keep the original first physical match. Sparse
  * domains, insufficient bytes and allocation failure use the sorted path. */
-static void xlsIrCallDirectBuild(xls_ir_call_scan* scan,const XL6_IrModule* module,uint64_t* bytes)
+static void xlsIrCallDirectBuild(xls_ir_call_scan* scan,uint64_t* bytes)
 {
-    size_t maximum=0;
-    for(size_t i=0;i<module->callSiteCount;++i)
-        if(module->callSites[i].origin>maximum)maximum=module->callSites[i].origin;
+    size_t maximum=scan->ordered ? scan->source[scan->count-1].origin :
+        ((const xls_ir_plan_candidate*)scan->calls.Data)[scan->count-1].origin;
     size_t available=scan->budget-(size_t)*bytes;
     if(maximum>=available/(2*sizeof(size_t)) || !xrtArrayInit(&scan->first,sizeof(size_t)) ||
        !xrtArrayResize(&scan->first,maximum+1))goto failed;
     if(scan->first.Capacity>available/sizeof(size_t))goto failed;
     size_t* first=(size_t*)scan->first.Data;
-    for(size_t i=module->callSiteCount;i;--i)first[module->callSites[i-1].origin]=i;
+    for(size_t i=scan->count;i;--i)first[scan->source[i-1].origin]=i;
     *bytes+=(uint64_t)scan->first.Capacity*sizeof(size_t);++xlsIrCallWork.directIndexes;return;
 failed:xrtArrayUnit(&scan->first);
 }
@@ -218,27 +217,37 @@ static const xls_ir_call_scan* xlsIrCallScan(const XL6_IrModule* module)
         /* Only origin and physical index are collected. Bounds precede the
          * first read; malformed arguments/types are left to the original
          * query. No negative result or conversion effect is cached. */
+        const XL6_IrCallSite* source=module->callSites;
         size_t count=module->callSiteCount;
-        if(!module->callSites || !count || count>module->callSiteCapacity ||
-           count>scan->budget/(2*(sizeof(xls_ir_plan_candidate)+sizeof(size_t))) ||
-           !xrtArrayInit(&scan->calls,sizeof(xls_ir_plan_candidate)) ||
-           !xrtArrayInit(&scan->positions,sizeof(size_t)) ||
-           !xrtArrayReserve(&scan->calls,count) || !xrtArrayResize(&scan->positions,count)) goto failed;
-        uint64_t bytes=(uint64_t)scan->calls.Capacity*sizeof(xls_ir_plan_candidate)+
-            (uint64_t)scan->positions.Capacity*sizeof(size_t);
-        if(bytes>scan->budget) goto failed;
-        for(size_t i=0;i<count;++i) {
-            xls_ir_plan_candidate item={module->callSites[i].origin,i};
-            if(!xrtArrayPush(&scan->calls,&item)) goto failed;
+        if(!source || !count || count>module->callSiteCapacity ||
+           count>scan->budget/(2*(sizeof(xls_ir_plan_candidate)+sizeof(size_t))))return NULL;
+        size_t ordered=1;
+        while(ordered<count && source[ordered-1].origin<=source[ordered].origin)++ordered;
+        scan->ordered=ordered==count;
+        uint64_t bytes=0;
+        /* The original phase owns and pins the records for this scope. In
+         * physical origin order, equal origins are already in first-match
+         * order and the successor index is the physical position itself. */
+        if(!scan->ordered) {
+            if(!xrtArrayInit(&scan->calls,sizeof(xls_ir_plan_candidate)) ||
+               !xrtArrayInit(&scan->positions,sizeof(size_t)) ||
+               !xrtArrayReserve(&scan->calls,count) || !xrtArrayResize(&scan->positions,count))goto failed;
+            bytes=(uint64_t)scan->calls.Capacity*sizeof(xls_ir_plan_candidate)+
+                (uint64_t)scan->positions.Capacity*sizeof(size_t);
+            if(bytes>scan->budget)goto failed;
+            for(size_t i=0;i<count;++i) {
+                xls_ir_plan_candidate item={source[i].origin,i};
+                if(!xrtArrayPush(&scan->calls,&item))goto failed;
+            }
+            if(!xrtArraySort(&scan->calls,xlsIrCallCompare))goto failed;
+            for(size_t i=0;i<count;++i) {
+                const xls_ir_plan_candidate* item=xrtArrayConstGet(&scan->calls,i);
+                *(size_t*)xrtArrayGet(&scan->positions,item->index)=i;
+            }
         }
-        if(!xrtArraySort(&scan->calls,xlsIrCallCompare)) goto failed;
-        for(size_t i=0;i<count;++i) {
-            const xls_ir_plan_candidate* item=xrtArrayConstGet(&scan->calls,i);
-            *(size_t*)xrtArrayGet(&scan->positions,item->index)=i;
-        }
-        scan->source=module->callSites; scan->count=count; scan->ready=1;
+        scan->source=source; scan->count=count; scan->ready=1;
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
-        xlsIrCallDirectBuild(scan,module,&bytes);
+        xlsIrCallDirectBuild(scan,&bytes);
 #endif
         ++xlsIrCallWork.indexes; xlsIrCallWork.records+=count;
         if(bytes>xlsIrCallWork.peakBytes) xlsIrCallWork.peakBytes=bytes;
@@ -262,13 +271,14 @@ static inline size_t xlsIrIndexedFirstCall(const xls_ir_call_scan* scan,XL6_IrNo
     }
 #endif
     const xls_ir_plan_candidate* entries=(const xls_ir_plan_candidate*)scan->calls.Data;
-    size_t low=0,high=scan->calls.Count;
+    size_t low=0,high=scan->count;
     while(low<high) {
         size_t mid=low+(high-low)/2;
-        if(entries[mid].origin<origin) low=mid+1; else high=mid;
+        XL6_IrNodeId value=scan->ordered ? scan->source[mid].origin : entries[mid].origin;
+        if(value<origin)low=mid+1;else high=mid;
     }
-    if(low==scan->calls.Count || entries[low].origin!=origin)return scan->count;
-    ++xlsIrCallWork.indexedVisits;return entries[low].index;
+    if(low==scan->count || (scan->ordered ? scan->source[low].origin : entries[low].origin)!=origin)return scan->count;
+    ++xlsIrCallWork.indexedVisits;return scan->ordered ? low : entries[low].index;
 }
 static size_t xlsIrFirstCallCandidate(const XL6_IrModule* module,XL6_IrNodeId origin)
 {
@@ -282,6 +292,11 @@ static size_t xlsIrNextCallCandidate(const XL6_IrModule* module,XL6_IrNodeId ori
 {
     const xls_ir_call_scan* scan=xlsIrCallScan(module);
     if(!scan) { if(current+1<module->callSiteCount) ++xlsIrCallWork.linearVisits; return current+1; }
+    if(scan->ordered){
+        size_t next=current+1;
+        if(next>=scan->count || scan->source[next].origin!=origin)return scan->count;
+        ++xlsIrCallWork.indexedVisits;return next;
+    }
     const size_t* position=xrtArrayConstGet(&scan->positions,current);
     const xls_ir_plan_candidate* item=position ? xrtArrayConstGet(&scan->calls,*position+1) : NULL;
     if(!item || item->origin!=origin) return module->callSiteCount;
