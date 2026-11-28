@@ -1,7 +1,4 @@
-#include "analysis/ir_native_pipeline.h"
-#include "analysis/ir_native_call_cache.h"
-#include "analysis/ir_native_name_cache.h"
-#include "analysis/ir_native_handle_group.h"
+#include "analysis/ir_native_pipeline_cache.h"
 #if defined(XLS_NATIVE_IR_PIPELINE_COMPONENT) && XLS_NATIVE_IR_PIPELINE_COMPONENT && \
     defined(XLS_NATIVE_IR_PIPELINE_SOURCE) && defined(XLS_NATIVE_IR_TYPE_RESOURCE_GUARD)
 typedef struct xls_call_build xls_call_build;
@@ -124,16 +121,59 @@ int xlsIrNativePipelineAdvance(xls_ir_native_pipeline* b,XL6_DiagList* d,xls_ir_
 {return xlsIrPipelineAdvance(b,d,0,s);}
 int xlsIrNativePipelineFinish(xls_ir_native_pipeline* b,XL6_DiagList* d,xls_ir_pipeline_status* s)
 {return xlsIrPipelineAdvance(b,d,1,s);}
+static int xlsIrPipelineCacheAllowed(const xls_ir_native_pipeline* b,const XL6_DiagList* d,size_t first)
+{
+ return b && d && !d->count && !b->calls && !b->names && !b->handles &&
+        (b->state==XLS_PIPELINE_READY ||
+         (b->state==XLS_PIPELINE_PREPARED && (b->phase<first || (b->phase==first && !b->cursor))));
+}
+static int xlsIrPipelineFinishWithCaches(xls_ir_native_pipeline* b,XL6_DiagList* d,
+ xls_name_build* names,xls_call_build* calls,xls_handle_build* handles,xls_ir_pipeline_status* status)
+{
+ b->names=names && names->limit ? names : NULL;
+ b->calls=calls && calls->limit ? calls : NULL;
+ b->handles=handles && handles->limit ? handles : NULL;
+ int okay=xlsIrNativePipelineFinish(b,d,status);
+ b->names=NULL;b->calls=NULL;b->handles=NULL;
+ if(handles)xlsHGWorkingClear(handles);
+ return okay;
+}
+static size_t xlsIrPipelineCacheLimit(size_t limit)
+{
+ return limit<16u*1024u*1024u ? limit : 16u*1024u*1024u;
+}
+int xlsIrNativePipelineFinishCached(xls_ir_native_pipeline* b,XL6_DiagList* d,
+ const xls_ir_pipeline_caches* previous,xls_ir_pipeline_cache_limits limits,
+ xls_ir_pipeline_caches* out,xls_ir_pipeline_cache_work* work,xls_ir_pipeline_status* status)
+{
+ size_t first=limits.names ? 18 : limits.calls ? 26 : limits.handles ? 28 : xlsIrNativePipelinePhaseCount();
+ if(!out || out==previous || out->names || out->calls || out->handles ||
+    !xlsIrPipelineCacheAllowed(b,d,first)){
+  xlsIrPipelineStatus(status,XLS_PIPELINE_INPUT);return 0;
+ }
+ xls_name_build names={.previous=previous ? previous->names : NULL,.limit=xlsIrPipelineCacheLimit(limits.names)};
+ xls_call_build calls={.previous=previous ? previous->calls : NULL,.limit=xlsIrPipelineCacheLimit(limits.calls)};
+ xls_handle_build handles={.previous=previous ? previous->handles : NULL,.limit=xlsIrPipelineCacheLimit(limits.handles)};
+ int okay=xlsIrPipelineFinishWithCaches(b,d,&names,&calls,&handles,status);
+ xls_ir_pipeline_caches next={names.next,calls.next,handles.next};
+ if(okay){
+  *out=next;
+  names.work.bytes=xlsIrNameCacheBytes(next.names);
+  calls.work.bytes=xlsIrCallCacheBytes(next.calls);
+  handles.work.bytes=xlsIrHandleGroupBytes(next.handles);
+ }else xlsIrPipelineCachesClear(&next);
+ if(work)*work=(xls_ir_pipeline_cache_work){names.work,calls.work,handles.work};
+ return okay;
+}
 int xlsIrNativePipelineFinishCachedCalls(xls_ir_native_pipeline* b,XL6_DiagList* d,
  const xls_ir_call_cache* previous,size_t limit,xls_ir_call_cache** out,
  xls_ir_call_cache_work* work,xls_ir_pipeline_status* status)
 {
- if(!out||*out||!b||!d||d->count||b->calls||b->names||b->handles||
-    (b->state!=XLS_PIPELINE_READY&&(b->state!=XLS_PIPELINE_PREPARED||b->phase>26||(b->phase==26&&b->cursor)))){
+ if(!out||*out||!xlsIrPipelineCacheAllowed(b,d,26)){
   xlsIrPipelineStatus(status,XLS_PIPELINE_INPUT);return 0;
  }
- xls_call_build build={.previous=previous,.limit=limit<16u*1024u*1024u?limit:16u*1024u*1024u};
- b->calls=build.limit?&build:NULL;int okay=xlsIrNativePipelineFinish(b,d,status);b->calls=NULL;
+ xls_call_build build={.previous=previous,.limit=xlsIrPipelineCacheLimit(limit)};
+ int okay=xlsIrPipelineFinishWithCaches(b,d,NULL,&build,NULL,status);
  if(okay){*out=build.next;build.work.bytes=xlsIrCallCacheBytes(build.next);}else xlsIrCallCacheDestroy(build.next);
  if(work)*work=build.work;
  return okay;
@@ -142,12 +182,11 @@ int xlsIrNativePipelineFinishCachedNames(xls_ir_native_pipeline* b,XL6_DiagList*
  const xls_ir_name_cache* previous,size_t limit,xls_ir_name_cache** out,
  xls_ir_name_cache_work* work,xls_ir_pipeline_status* status)
 {
- if(!out||*out||!b||!d||d->count||b->calls||b->names||b->handles||
-    (b->state!=XLS_PIPELINE_READY&&(b->state!=XLS_PIPELINE_PREPARED||b->phase>18||(b->phase==18&&b->cursor)))){
+ if(!out||*out||!xlsIrPipelineCacheAllowed(b,d,18)){
   xlsIrPipelineStatus(status,XLS_PIPELINE_INPUT);return 0;
  }
- xls_name_build build={.previous=previous,.limit=limit<16u*1024u*1024u?limit:16u*1024u*1024u};
- b->names=build.limit?&build:NULL;int okay=xlsIrNativePipelineFinish(b,d,status);b->names=NULL;
+ xls_name_build build={.previous=previous,.limit=xlsIrPipelineCacheLimit(limit)};
+ int okay=xlsIrPipelineFinishWithCaches(b,d,&build,NULL,NULL,status);
  if(okay){*out=build.next;build.work.bytes=xlsIrNameCacheBytes(build.next);}else xlsIrNameCacheDestroy(build.next);
  if(work)*work=build.work;
  return okay;
@@ -156,13 +195,11 @@ int xlsIrNativePipelineFinishCachedHandles(xls_ir_native_pipeline* b,XL6_DiagLis
  const xls_ir_handle_group* previous,size_t limit,xls_ir_handle_group** out,
  xls_ir_handle_group_work* work,xls_ir_pipeline_status* status)
 {
- if(!out||*out||!b||!d||d->count||b->calls||b->names||b->handles||
-    (b->state!=XLS_PIPELINE_READY&&(b->state!=XLS_PIPELINE_PREPARED||b->phase>28||(b->phase==28&&b->cursor)))){
+ if(!out||*out||!xlsIrPipelineCacheAllowed(b,d,28)){
   xlsIrPipelineStatus(status,XLS_PIPELINE_INPUT);return 0;
  }
- xls_handle_build build={.previous=previous,.limit=limit<16u*1024u*1024u?limit:16u*1024u*1024u};
- b->handles=build.limit?&build:NULL;int okay=xlsIrNativePipelineFinish(b,d,status);b->handles=NULL;
- xlsHGWorkingClear(&build);
+ xls_handle_build build={.previous=previous,.limit=xlsIrPipelineCacheLimit(limit)};
+ int okay=xlsIrPipelineFinishWithCaches(b,d,NULL,NULL,&build,status);
  if(okay){*out=build.next;build.work.bytes=xlsIrHandleGroupBytes(build.next);}else xlsIrHandleGroupDestroy(build.next);
  if(work)*work=build.work;
  return okay;
@@ -184,6 +221,12 @@ void xlsIrNativePipelineDestroy(xls_ir_native_pipeline* b)
 #else
 static void xlsIrPipelineUnavailable(xls_ir_pipeline_status* s){if(s)*s=XLS_PIPELINE_UNAVAILABLE;}
 int xlsIrNativePipelineAvailable(void){return 0;}
+#if defined(XLS_NATIVE_IR_PIPELINE_COMPONENT) && XLS_NATIVE_IR_PIPELINE_COMPONENT
+int xlsIrNativePipelineFinishCached(xls_ir_native_pipeline* b,XL6_DiagList* d,
+ const xls_ir_pipeline_caches* p,xls_ir_pipeline_cache_limits limits,
+ xls_ir_pipeline_caches* out,xls_ir_pipeline_cache_work* w,xls_ir_pipeline_status* s)
+{(void)b;(void)d;(void)p;(void)limits;(void)out;(void)w;xlsIrPipelineUnavailable(s);return 0;}
+#endif
 void xlsIrHandleGroupDestroy(xls_ir_handle_group* c){(void)c;}
 size_t xlsIrHandleGroupBytes(const xls_ir_handle_group* c){(void)c;return 0;}
 int xlsIrNativePipelineFinishCachedHandles(xls_ir_native_pipeline* b,XL6_DiagList* d,
@@ -218,4 +261,15 @@ size_t xlsIrNativePipelinePhase(const xls_ir_native_pipeline* b){(void)b;return 
 int xlsIrNativePipelineTake(xls_ir_native_pipeline* b,XL6_IrModule* m){(void)b;(void)m;return 0;}
 void xlsIrNativePipelineReset(xls_ir_native_pipeline* b){(void)b;}
 void xlsIrNativePipelineDestroy(xls_ir_native_pipeline* b){(void)b;}
+#endif
+
+#if defined(XLS_NATIVE_IR_PIPELINE_COMPONENT) && XLS_NATIVE_IR_PIPELINE_COMPONENT
+void xlsIrPipelineCachesClear(xls_ir_pipeline_caches* caches)
+{
+ if(!caches)return;
+ xlsIrNameCacheDestroy(caches->names);
+ xlsIrCallCacheDestroy(caches->calls);
+ xlsIrHandleGroupDestroy(caches->handles);
+ *caches=(xls_ir_pipeline_caches){0};
+}
 #endif

@@ -1,0 +1,201 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "status": "development-component-verified",
+  "sourceParent": "ff6608bcbe8cbf9b4703698625b4dab4ddeeeedc",
+  "scope": "One native build may reuse names, call tables, and native handle binds/projections together",
+  "ordinaryEnabled": false,
+  "ordinaryLoadedSectionsCompared": 8,
+  "runtime": {
+    "xlang-ls.exe": "3397ef62d0ab9a9a903030acbbe733472e2f85b2bcf155be308e4f2410f4de2c",
+    "xlang_ide.exe": "89fb6a13a6994eaccada4fc850a15382b785969bb05de4cefc85add4ec24948f",
+    "xl.exe": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+    "xl.dll": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
+    "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8",
+    "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2"
+  },
+  "natives": [
+    {
+      "name": "analysis_ir_handle_group_test",
+      "checks": 8851,
+      "sha256": "9a42aa8989748f03f7ed73defea9438d12b83b1c54fd4bd08815d02fc83dbc81"
+    },
+    {
+      "name": "analysis_ir_handle_group_contract_test",
+      "checks": 9082,
+      "sha256": "04e8f4ea563b83af8288f10d22225abd52d30239e414f2b5034fde48b19633ca"
+    },
+    {
+      "name": "analysis_ir_name_cache_test",
+      "checks": 8526,
+      "sha256": "825a6f35b6f86f9720cd5591bc68764065e768dd193f8e0e0b6df6a1f31f3a70"
+    },
+    {
+      "name": "analysis_ir_call_cache_test",
+      "checks": 6803,
+      "sha256": "41036f7c22b44d7e3cd5bc65479ca4da551b768d41fd45cadff864abada64d45"
+    }
+  ],
+  "profileQueries": 208,
+  "profileProcesses": 16,
+  "installedBaselineSha256": "3397ef62d0ab9a9a903030acbbe733472e2f85b2bcf155be308e4f2410f4de2c",
+  "instrumentedSha256": "5c5c55c646048960a763ad28c2f86a8d4e219985a275777138ba05bfa5545ebf",
+  "stageObservations": [
+    {
+      "topology": "single",
+      "edit": "literal",
+      "irMs": 117.6731,
+      "fullVerifyMs": 42.8012,
+      "rawNodeMs": 21.554,
+      "semanticMs": 18.0765,
+      "indexMs": 20.6778,
+      "steadyExampleWork": {
+        "checked": 4,
+        "reused": 511,
+        "captured": 1,
+        "nodesReused": 97553,
+        "bytes": 29729814,
+        "declined": 3,
+        "textNodes": 81736,
+        "textBytes": 326692,
+        "ownerBytes": 20313
+      }
+    },
+    {
+      "topology": "single",
+      "edit": "declaration",
+      "irMs": 115.3961,
+      "fullVerifyMs": 40.6421,
+      "rawNodeMs": 20.6987,
+      "semanticMs": 42.6025,
+      "indexMs": 19.5373,
+      "steadyExampleWork": {
+        "checked": 5,
+        "reused": 510,
+        "captured": 2,
+        "nodesReused": 97410,
+        "bytes": 29729814,
+        "declined": 3,
+        "textNodes": 81600,
+        "textBytes": 326188,
+        "ownerBytes": 20313
+      }
+    },
+    {
+      "topology": "imported",
+      "edit": "literal",
+      "irMs": 127.5842,
+      "fullVerifyMs": 40.6258,
+      "rawNodeMs": 27.3392,
+      "semanticMs": 22.1251,
+      "indexMs": 29.1901,
+      "steadyExampleWork": {
+        "checked": 4,
+        "reused": 511,
+        "captured": 1,
+        "nodesReused": 97553,
+        "bytes": 29729922,
+        "declined": 3,
+        "textNodes": 81736,
+        "textBytes": 439419,
+        "ownerBytes": 20313
+      }
+    },
+    {
+      "topology": "imported",
+      "edit": "declaration",
+      "irMs": 114.7375,
+      "fullVerifyMs": 40.1809,
+      "rawNodeMs": 22.4048,
+      "semanticMs": 41.4209,
+      "indexMs": 20.3,
+      "steadyExampleWork": {
+        "checked": 5,
+        "reused": 510,
+        "captured": 2,
+        "nodesReused": 97410,
+        "bytes": 29729922,
+        "declined": 3,
+        "textNodes": 81600,
+        "textBytes": 438898,
+        "ownerBytes": 20313
+      }
+    }
+  ],
+  "constructionComparisons": 144,
+  "constructionMeasures": [
+    {
+      "shape": 0,
+      "original": {
+        "samples": 23,
+        "p50": 4.4823,
+        "p95": 5.5656,
+        "maximum": 5.8986
+      },
+      "cold": {
+        "samples": 23,
+        "p50": 5.1765,
+        "p95": 6.1609,
+        "maximum": 6.1855
+      },
+      "warm": {
+        "samples": 23,
+        "p50": 5.2045,
+        "p95": 6.1586,
+        "maximum": 6.4709
+      }
+    },
+    {
+      "shape": 1,
+      "original": {
+        "samples": 23,
+        "p50": 6.5965,
+        "p95": 7.2716,
+        "maximum": 7.5356
+      },
+      "cold": {
+        "samples": 23,
+        "p50": 7.0581,
+        "p95": 7.9812,
+        "maximum": 8.2519
+      },
+      "warm": {
+        "samples": 23,
+        "p50": 6.5998,
+        "p95": 7.2366,
+        "maximum": 7.5412
+      }
+    }
+  ],
+  "materials": {
+    "sources": {
+      "archive": {
+        "path": "dev/release-materials/sources/lsp-combined-native-pipeline-20261129/sources.tar.gz",
+        "sha256": "322ce24ed7d775c8330b2ab3ecd55c0e2be920b66c6596bd91968ac521ccd83a",
+        "bytes": 610339
+      },
+      "manifest": {
+        "path": "dev/release-materials/sources/lsp-combined-native-pipeline-20261129/sources.tar.gz.manifest.json",
+        "sha256": "b5b75ad17e5a8627da19a2bba858eb5c34408ac8ebd18bef5a1e045deb74a7d2",
+        "bytes": 3359
+      },
+      "entries": 12,
+      "uniquePayloads": 12
+    },
+    "validation": {
+      "archive": {
+        "path": "dev/release-materials/provenance/lsp-combined-native-pipeline-20261129/validation.tar.gz",
+        "sha256": "26cd6a06b3b8737f514dc474d24e268d3eb8e73d13d4a3e6fa0987501cd32596",
+        "bytes": 321801
+      },
+      "manifest": {
+        "path": "dev/release-materials/provenance/lsp-combined-native-pipeline-20261129/validation.tar.gz.manifest.json",
+        "sha256": "05d781a4d7e63166d2e22de0b7ca6034137d867ab02faf1cf94cd912a2cd3781",
+        "bytes": 50937
+      },
+      "entries": 111,
+      "uniquePayloads": 41
+    }
+  }
+}
