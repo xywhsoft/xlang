@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "date": "2026-11-28",
+  "status": "development-slice-qualified",
+  "platform": "win_x64",
+  "scope": "Restore default native IR allocation-failure protection for audited XGE callback and cleanup-scan compiler cohorts",
+  "sources": {
+    "ide/tools/native_ir_exit_range.py": "b6a689239d44559f5cc1ff1dcd8033df2f3fff91a43eeb1c757b5b24fd0142f3",
+    "ide/tools/native_ir_type_resource.py": "7646ec98f153fd2349289b6273df8805f821bd0ce29f14dd9bac1c26ba8c2fca"
+  },
+  "previousFailure": "Full build of current cohort bypassed default IR resource declarations and failed to compile the pipeline contract fixture",
+  "guardedFunctions": 81,
+  "allocationFailuresRejected": 993,
+  "allocationFixtureChecks": 8433,
+  "unchangedReusedObjects": 137,
+  "previousProfileChecks": 7,
+  "candidateSha256": "f76a2d5ee0811e094ecbbd87739506ebc080ce9f01a76d132fb66123abdb1ad7",
+  "selectedExitRangesEnabled": false,
+  "experimentalPipelineEnabled": false,
+  "runtimeReplaced": false,
+  "materials": {
+    "sources": {
+      "archive": {
+        "path": "dev/release-materials/sources/lsp-current-ir-resources-20261128/sources.tar.gz",
+        "sha256": "da3e1ca69daab34e8413022f44c35a8a8be46801b9c281d5b94e35cb16591428",
+        "bytes": 5724
+      },
+      "manifest": {
+        "path": "dev/release-materials/sources/lsp-current-ir-resources-20261128/sources.tar.gz.manifest.json",
+        "sha256": "4700a95c8554b1159c1065866d0d93df390c53ccf01457231288e86125d357aa",
+        "bytes": 814
+      },
+      "entries": 3,
+      "uniquePayloads": 3
+    },
+    "validation": {
+      "archive": {
+        "path": "dev/release-materials/provenance/lsp-current-ir-resources-20261128/validation.tar.gz",
+        "sha256": "7979b161cd351233e54ab310e0f2936fee6ddfa06b454e54ca7753fbd5a1caf8",
+        "bytes": 680030
+      },
+      "manifest": {
+        "path": "dev/release-materials/provenance/lsp-current-ir-resources-20261128/validation.tar.gz.manifest.json",
+        "sha256": "3ead1fb408a2440c052222cfc45b815c245b2d3d482859da6e291049b11be264",
+        "bytes": 4806
+      },
+      "entries": 14,
+      "uniquePayloads": 8
+    }
+  }
+}

@@ -8,14 +8,16 @@ import hashlib
 import re
 from check_native_bridge_catalog import function
 from native_ir_exit_profile import qualify
+from native_ir_type_resource import derive as type_resource,qualify as qualify_resources
 
 
 def derive(source: str, frontend: Path, output: Path):
     policy = qualify(frontend)
+    if policy['enabled'] or qualify_resources(frontend):
+        source,type_resource_metadata=type_resource(source)
+        policy['typeResources']=type_resource_metadata
     if not policy['enabled']:
         return source + '\n#include "analysis/frontend_ir_exit_range.inc"\n#include "analysis/frontend_ir_function_exit.inc"\n', policy
-    from native_ir_type_resource import derive as type_resource
-    source,type_resource_metadata=type_resource(source)
     original = (frontend/'src/ir/xl6_ir.c').read_text(encoding='utf8')
     body = function(original, 'xl6IrRefreshExitPlans')
     start = '    for ( i = 0; i < module->nodeCount; ++i ) {'
@@ -51,5 +53,5 @@ static int xlsIrExitRangePlans(XL6_IrModule* module, size_t first, size_t end,
         functionProjectionSourceSha256=hashlib.sha256(projection_source.read_bytes()).hexdigest(),
         functionProjectionGenerated=str(projection_target),
         functionProjectionGeneratedSha256=hashlib.sha256(projection_target.read_bytes()).hexdigest(),
-        typeResources=type_resource_metadata,
+        typeResources=policy['typeResources'],
         scope='Fresh selected-node production only; no cross-generation eligibility or default integration')
