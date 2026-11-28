@@ -1,0 +1,215 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "status": "local-release-qualified",
+  "displayVersion": "0.6.2",
+  "languageServerVersion": "0.110",
+  "sourceCommit": "fb42a8a1c79cac06f14b4382a82e24b44bee8df3",
+  "previousDelivery": "dev/release-materials/provenance/lsp-quick-fix-stable-20261129.json",
+  "scope": "Standard call hierarchy with xlang IDE navigation and matched Windows runtime",
+  "developmentReceipts": [
+    "dev/release-materials/provenance/lsp-call-hierarchy-wire-20261129.json",
+    "dev/release-materials/provenance/lsp-call-hierarchy-ide-20261129.json"
+  ],
+  "callHierarchyFixtureCommit": "c5c7170f0976f1bc4d6f65dd67ec15faacc2cb10",
+  "previousAttemptRolledBack": true,
+  "qualification": {
+    "lspSuites": 39,
+    "callHierarchyProtocolCases": 15,
+    "callHierarchyGuiChecks": {
+      "automatic": 28,
+      "onDemand": 28,
+      "legacy": 9
+    },
+    "guiDiagnosticsChecks": 473,
+    "guiFormattingChecks": 54,
+    "guiQuickFixChecks": 46,
+    "incrementalUnicodeCycles": 96,
+    "installedChecks": 14,
+    "nativeFixtures": 3,
+    "renderedFramesPerLanguage": 24,
+    "gitPackMiB": 172.38
+  },
+  "materials": {
+    "sources": {
+      "archive": {
+        "path": "dev/release-materials/sources/lsp-call-hierarchy-stable-20261129/sources.tar.gz",
+        "sha256": "fa0a9aec63b448d13a3e3dac8aec11f00ec1719ecb7a775ee3f9f7a6a45da611",
+        "bytes": 15681
+      },
+      "manifest": {
+        "path": "dev/release-materials/sources/lsp-call-hierarchy-stable-20261129/sources.tar.gz.manifest.json",
+        "sha256": "16daaa2b62df02db2ac6417414517e92fe229f3a69abbc1b5f547c9dd2021b08",
+        "bytes": 22973
+      },
+      "entries": 53,
+      "uniquePayloads": 13
+    },
+    "validation": {
+      "archive": {
+        "path": "dev/release-materials/provenance/lsp-call-hierarchy-stable-20261129/validation.tar.gz",
+        "sha256": "84b1d79fd333d63b87ead7b7dd7f041c6f1fdd76ca0399983f40776d7c00a916",
+        "bytes": 10828353
+      },
+      "manifest": {
+        "path": "dev/release-materials/provenance/lsp-call-hierarchy-stable-20261129/validation.tar.gz.manifest.json",
+        "sha256": "b0f75083336d2bf853c777f0f41393bea7923a178c1c8300a1d6e7d263a392c3",
+        "bytes": 279402
+      },
+      "entries": 584,
+      "uniquePayloads": 419
+    }
+  },
+  "runtime": {
+    "xlang_ide.exe": "66577b5681ecbfb57ed7b8cb8a176d913b303723bfe297166b49727e59ef3d34",
+    "xlang-ls.exe": "75b7defbe9ae0f0a4d75e1a339eb6f25c771eb3c0610ffdc666cb145f1704c94",
+    "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2",
+    "update.exe": "4c5266fce0a541b9b96fe92b3d2f7d94598aff3b052e420b08b6d47db5e5c6c2"
+  },
+  "engine": {
+    "xl.exe": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+    "xl.dll": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
+    "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3"
+  },
+  "catalog": {
+    "status": "passed",
+    "entries": 23464,
+    "documents": 148,
+    "publicApi": {
+      "functions": 823,
+      "constants": 202,
+      "types": 406,
+      "members": 3830
+    },
+    "availableSources": 653,
+    "catalogSha256": "c9c7399a1113d3654d4f77e1cd83598a63a83861f999624e80fffa0b65ae21ca",
+    "sourceRevision": "5797fb8754cb66d518085cf0a535e0b0b6f93e7f"
+  },
+  "changedFiles": [
+    "xlang-ls.exe",
+    "xlang_ide.exe"
+  ],
+  "originalNameAcceptanceSha256": "f096aa6d2c9dbe88f315fecf68bfefbe16cd1cd41ac74f0ecc1921e99474b5de",
+  "paired512FunctionEditP95Ms": {
+    "completion": {
+      "baseline": [
+        12.82,
+        11.43
+      ],
+      "candidate": [
+        11.655,
+        12.099
+      ]
+    },
+    "incrementalCheck": {
+      "baseline": [
+        38.044,
+        38.625
+      ],
+      "candidate": [
+        41.44,
+        38.931
+      ]
+    }
+  },
+  "incrementalCheckCalibration": {
+    "ratioMedian": 1.0324486307294922,
+    "ratios": [
+      1.1161892417368762,
+      1.031392781970327,
+      0.9962046416207208,
+      1.0335044794886572
+    ],
+    "sameProgramRatios": [
+      0.944544579146194,
+      1.0016673179627458
+    ],
+    "trials": 6
+  },
+  "callHierarchyScaleObservations": [
+    {
+      "projects": 8,
+      "functionsPerProject": 24,
+      "expectedCallers": 192,
+      "prepareMs": 7.662200019694865,
+      "firstExpansion": {
+        "ms": 52.151700016111135,
+        "captured": 7,
+        "reused": 1,
+        "frameBytes": 137871
+      },
+      "warmLatency": {
+        "samples": 32,
+        "p50": 12.475499999709427,
+        "p95": 16.155000077560544,
+        "maximum": 16.34820003528148
+      },
+      "editLatency": {
+        "samples": 32,
+        "p50": 17.40010001230985,
+        "p95": 18.652800004929304,
+        "maximum": 19.091399968601763
+      },
+      "privateMemory": [
+        {
+          "phase": "afterCold",
+          "workingSet": 19595264,
+          "peakWorkingSet": 19599360,
+          "private": 12357632,
+          "peakPagefile": 12357632
+        },
+        {
+          "phase": "after32Edits",
+          "workingSet": 20819968,
+          "peakWorkingSet": 20946944,
+          "private": 13393920,
+          "peakPagefile": 13541376
+        }
+      ]
+    },
+    {
+      "projects": 24,
+      "functionsPerProject": 96,
+      "expectedCallers": 2304,
+      "prepareMs": 15.550100011751056,
+      "firstExpansion": {
+        "ms": 404.516400070861,
+        "captured": 23,
+        "reused": 1,
+        "frameBytes": 1671472
+      },
+      "warmLatency": {
+        "samples": 32,
+        "p50": 139.0735999448225,
+        "p95": 145.62670001760125,
+        "maximum": 147.23389991559088
+      },
+      "editLatency": {
+        "samples": 32,
+        "p50": 149.5120000327006,
+        "p95": 155.08149995002896,
+        "maximum": 155.20299994386733
+      },
+      "privateMemory": [
+        {
+          "phase": "afterCold",
+          "workingSet": 88526848,
+          "peakWorkingSet": 91918336,
+          "private": 83525632,
+          "peakPagefile": 87289856
+        },
+        {
+          "phase": "after32Edits",
+          "workingSet": 89870336,
+          "peakWorkingSet": 95043584,
+          "private": 84082688,
+          "peakPagefile": 89636864
+        }
+      ]
+    }
+  ],
+  "wholeLspPerformanceQualified": false,
+  "externalPublishPerformed": false
+}
