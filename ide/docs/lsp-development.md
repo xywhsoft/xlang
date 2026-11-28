@@ -1,5 +1,7 @@
 # xlang LSP 长期实施计划
 
+2026-11-29 转到类型定义。原生服务按 TypeId 和类型 ABI 定位当前静态类型声明，复用光标索引、校验后的快照和现有源码证明。IDE 可从编辑菜单或按 `Ctrl+Shift+F12` 跳转，并拒绝过期结果。40 组协议回归、3 个原生程序和 9 项 IDE 联调执行通过，包含泛型、同名跨文件类型、未保存依赖与 96 轮 Unicode 编辑。见[功能说明](lsp-type-definition.md)和[验收记录](../../dev/release-materials/provenance/lsp-type-definition-20261129.json)。
+
 2026-11-29 减少原生 IR 调用查找开销。一次取得调用索引，保留直接或有序查询、重复来源首条语义和原有回退。5 个原生程序通过。真实 stdio 的 A/A 和候选 A/B 共 1,920 次检查，返回分析结果一致；两轮均观察到延迟超限。当前配对版本继续用于发布。见[阶段记录](lsp-callsite-lookup-performance.md)。
 
 2026-11-29 Windows x64 坐标变更稳定节点。配对的 IDE 和 LSP 0.110 已安装到 `release/win_x64`。512 函数样本的注释编辑往返中位延迟在独立文件中从 450.91 ms 降到 409.40 ms，在导入场景中从 592.50 ms 降到 553.12 ms。39 组协议回归、4 个原生测试、21 项配对 IDE 检查和 18 项正式文件名复测通过。真实语义改动的完整性能矩阵、跨平台及长时间运行继续验收。见[本地交付记录](../../dev/release-materials/provenance/lsp-typed-coordinate-stable-20261129.json)。

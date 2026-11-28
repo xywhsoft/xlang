@@ -20,7 +20,7 @@ static int waitReady(xide_app* a) { uint64_t until=GetTickCount64()+5000; do { i
 static int caret(xide_document* d) { xui_code_selection_t s={0}; return xuiCodeSelectionGetState(xuiCodeEditGetSelection(d->editor),&s)==XUI_OK ? s.iCaretOffset : -1; }
 static int gotoOffset(xide_app* a,xide_document* d,int offset) { return xideEditorShow(a,d)==XUI_OK && xuiCodeSelectionGotoOffset(xuiCodeEditGetSelection(d->editor),xuiCodeEditGetDocument(d->editor),offset,0)==XUI_OK && xuiSetFocusWidget(a->context,d->editor)==XUI_OK; }
 static int replace(xide_document* d,const char* text) { xui_code_document core=xuiCodeEditGetDocument(d->editor); return xuiCodeDocumentReplace(core,0,xuiCodeDocumentGetLength(core),text)==XUI_OK; }
-static int menuDefinition(xide_app* a) { int i=-1; for(int j=0;j<xuiMenuGetItemCount(a->editMenu);++j) if(xuiMenuGetItem(a->editMenu,j)->iValue==XIDE_ACTION_DEFINITION) i=j; if(i<0 || xuiMenuOpenAt(a->editMenu,a->root,80,20)!=XUI_OK || !settle(a)) return 0; xui_rect_t r=xuiMenuGetItemRect(a->editMenu,i),w=xuiWidgetGetWorldRect(a->editMenu); float x=w.fX+r.fX+r.fW/2,y=w.fY+r.fY+r.fH/2; return xuiInputPointerMove(a->context,x,y,0)==XUI_OK && xuiInputPointerDown(a->context,x,y,XUI_POINTER_BUTTON_LEFT,XUI_POINTER_BUTTON_LEFT)==XUI_OK && xuiInputPointerUp(a->context,x,y,XUI_POINTER_BUTTON_LEFT,0)==XUI_OK && settle(a); }
+static int menuDefinition(xide_app* a,int action) { int i=-1; for(int j=0;j<xuiMenuGetItemCount(a->editMenu);++j) if(xuiMenuGetItem(a->editMenu,j)->iValue==action) i=j; if(i<0 || xuiMenuOpenAt(a->editMenu,a->root,80,20)!=XUI_OK || !settle(a)) return 0; xui_rect_t r=xuiMenuGetItemRect(a->editMenu,i),w=xuiWidgetGetWorldRect(a->editMenu); float x=w.fX+r.fX+r.fW/2,y=w.fY+r.fY+r.fH/2; return xuiInputPointerMove(a->context,x,y,0)==XUI_OK && xuiInputPointerDown(a->context,x,y,XUI_POINTER_BUTTON_LEFT,XUI_POINTER_BUTTON_LEFT)==XUI_OK && xuiInputPointerUp(a->context,x,y,XUI_POINTER_BUTTON_LEFT,0)==XUI_OK && settle(a); }
 static int capture(xide_app* a,const char* path) { if(!settle(a) || xuiUpdate(a->context,0)!=XUI_OK) return 0; xui_rect_i_t r={0,0,a->viewportWidth,a->viewportHeight}; return a->proxy.surfaceClear(&a->proxy,a->target,0xffeeeeeeu)==XUI_OK && xuiRender(a->context,a->target,&r,1)==XUI_OK && xideAppCapture(a,path)==XGE_OK; }
 static xvalue* location(const char* path,int sl,int sc,int el,int ec) { xvalue *out=xrtValueObject(),*range=xrtValueObject(),*start=xrtValueObject(),*end=xrtValueObject(); char* uri=xideLspPathToUri(path,NULL); put(start,"line",xrtValueInt(sl)); put(start,"character",xrtValueInt(sc)); put(end,"line",xrtValueInt(el)); put(end,"character",xrtValueInt(ec)); put(range,"start",start); put(range,"end",end); put(out,"range",range); put(out,"uri",xrtValueString(sv(uri))); free(uri); return out; }
 /* Controlled representation for malformed/stale client validation cases;
@@ -61,33 +61,46 @@ static int verify(void* user)
  CHECK(!strcmp(c->language,"c") && !xideActionQuery(&app,XIDE_ACTION_DEFINITION).enabled && !strcmp(xl->language,"xlang"));
  if(!f->legacy) {
   uint64_t closedId=xl->id;
-  CHECK(gotoOffset(&app,xl,0) && requestDefinition(&app) && app.languageView->waitingInitialize && xideEditorClose(&app,xl,1,&error) && settle(&app) && !app.languageView->definitionPending && !app.languageView->definitionRequest);
+  CHECK(gotoOffset(&app,xl,0) && requestDefinition(&app,0) && app.languageView->waitingInitialize && xideEditorClose(&app,xl,1,&error) && settle(&app) && !app.languageView->definitionPending && !app.languageView->definitionRequest);
   CHECK(xideEditorOpen(&app,entry,&error)); xl=app.activeDocument; CHECK(xl->id!=closedId && !strcmp(xl->language,"xlang"));
   int coldCall=(int)(strstr(overload,"pick(\"x\")")-overload),coldDefinition=(int)(strstr(overload,"pick(string")-overload);
   CHECK(replace(xl,overload) && gotoOffset(&app,xl,coldCall) && xideActionQuery(&app,XIDE_ACTION_DEFINITION).enabled && xuiInputKeyDown(app.context,XUI_KEY_F12,0)==XUI_OK && xuiInputKeyUp(app.context,XUI_KEY_F12,0)==XUI_OK && waitDefinition(&app));
   CHECK(app.activeDocument==xl && caret(xl)==coldDefinition && app.languageView->onDemandMode && app.languageView->definitionProofSupported && !app.languageView->lastSnapshotId && !app.languageView->snapshotResult);
-  CHECK(replace(xl,imported) && replace(dependency,overlay) && gotoOffset(&app,xl,(coldCall=(int)(strstr(imported,"answer")-imported))) && requestDefinition(&app) && waitDefinition(&app) && app.activeDocument==dependency && caret(dependency)==(int)(strstr(overlay,"answer")-overlay));
-  CHECK(gotoOffset(&app,xl,coldCall) && requestDefinition(&app) && gotoOffset(&app,xl,0) && waitDefinition(&app) && caret(xl)==0);
-  CHECK(gotoOffset(&app,xl,coldCall) && requestDefinition(&app) && xideEditorShow(&app,c)==XUI_OK && waitDefinition(&app) && app.activeDocument==c);
-  CHECK(gotoOffset(&app,xl,coldCall) && requestDefinition(&app)); response=location(dep,2,12,2,18); CHECK(response); applyDefinition(&app,response,NULL); xrtValueRelease(response); response=NULL; CHECK(app.activeDocument==xl && caret(xl)==coldCall);
-  CHECK(requestDefinition(&app)); response=proofLocation(&app,dep,overlay,NULL,2,12,2,99999); CHECK(response); applyDefinition(&app,response,NULL); xrtValueRelease(response); response=NULL; CHECK(app.activeDocument==xl && caret(xl)==coldCall);
-  CHECK(requestDefinition(&app)); response=proofLocation(&app,dep,overlay,NULL,2,12,2,18); CHECK(response && put(get(get(response,"xlang"),"document"),"normalizedSha256",xrtValueString(sv("0000000000000000000000000000000000000000000000000000000000000000")))); applyDefinition(&app,response,NULL); xrtValueRelease(response); response=NULL; CHECK(app.activeDocument==xl && caret(xl)==coldCall);
-  CHECK(requestDefinition(&app)); response=proofLocation(&app,dep,overlay,NULL,2,12,2,18); document_binding* target=inputPath(app.languageView,dep); CHECK(response && target && put(get(get(response,"xlang"),"document"),"version",xrtValueInt(target->wireVersion+1))); applyDefinition(&app,response,NULL); xrtValueRelease(response); response=NULL; CHECK(app.activeDocument==xl && caret(xl)==coldCall);
-  CHECK(requestDefinition(&app) && xideActionExecute(&app,XIDE_ACTION_CANCEL_CHECK)==XIDE_ACTION_DISPATCHED && waitDefinition(&app) && app.activeDocument==xl && caret(xl)==coldCall && !app.languageView->definitionPending);
+  CHECK(replace(xl,imported) && replace(dependency,overlay) && gotoOffset(&app,xl,(coldCall=(int)(strstr(imported,"answer")-imported))) && requestDefinition(&app,0) && waitDefinition(&app) && app.activeDocument==dependency && caret(dependency)==(int)(strstr(overlay,"answer")-overlay));
+  CHECK(gotoOffset(&app,xl,coldCall) && requestDefinition(&app,0) && gotoOffset(&app,xl,0) && waitDefinition(&app) && caret(xl)==0);
+  CHECK(gotoOffset(&app,xl,coldCall) && requestDefinition(&app,0) && xideEditorShow(&app,c)==XUI_OK && waitDefinition(&app) && app.activeDocument==c);
+  CHECK(gotoOffset(&app,xl,coldCall) && requestDefinition(&app,0)); response=location(dep,2,12,2,18); CHECK(response); applyDefinition(&app,response,NULL); xrtValueRelease(response); response=NULL; CHECK(app.activeDocument==xl && caret(xl)==coldCall);
+  CHECK(requestDefinition(&app,0)); response=proofLocation(&app,dep,overlay,NULL,2,12,2,99999); CHECK(response); applyDefinition(&app,response,NULL); xrtValueRelease(response); response=NULL; CHECK(app.activeDocument==xl && caret(xl)==coldCall);
+  CHECK(requestDefinition(&app,0)); response=proofLocation(&app,dep,overlay,NULL,2,12,2,18); CHECK(response && put(get(get(response,"xlang"),"document"),"normalizedSha256",xrtValueString(sv("0000000000000000000000000000000000000000000000000000000000000000")))); applyDefinition(&app,response,NULL); xrtValueRelease(response); response=NULL; CHECK(app.activeDocument==xl && caret(xl)==coldCall);
+  CHECK(requestDefinition(&app,0)); response=proofLocation(&app,dep,overlay,NULL,2,12,2,18); document_binding* target=inputPath(app.languageView,dep); CHECK(response && target && put(get(get(response,"xlang"),"document"),"version",xrtValueInt(target->wireVersion+1))); applyDefinition(&app,response,NULL); xrtValueRelease(response); response=NULL; CHECK(app.activeDocument==xl && caret(xl)==coldCall);
+  CHECK(requestDefinition(&app,0) && xideActionExecute(&app,XIDE_ACTION_CANCEL_CHECK)==XIDE_ACTION_DISPATCHED && waitDefinition(&app) && app.activeDocument==xl && caret(xl)==coldCall && !app.languageView->definitionPending);
   const char* coldDiskMain="import disk\nfunc main(...) as int\n return disk.answer() - 42\nend\n";
   const char* rawDisk="\xef\xbb\xbf" "export func answer() as int\r\n    return 42\r\nend\r\n";
-  CHECK(writeText(diskPath,rawDisk) && replace(xl,coldDiskMain) && gotoOffset(&app,xl,(coldCall=(int)(strstr(coldDiskMain,"answer")-coldDiskMain))) && requestDefinition(&app) && waitDefinition(&app));
+  CHECK(writeText(diskPath,rawDisk) && replace(xl,coldDiskMain) && gotoOffset(&app,xl,(coldCall=(int)(strstr(coldDiskMain,"answer")-coldDiskMain))) && requestDefinition(&app,0) && waitDefinition(&app));
   coldImage=xidePathResolve(root,"definition-cold-disk.png");
   CHECK(coldImage && app.activeDocument->path && xidePathLexicalEqual(app.activeDocument->path,diskPath) && caret(app.activeDocument)==(int)(strstr(helper,"answer")-helper) && !app.languageView->lastSnapshotId && !app.languageView->snapshotResult && capture(&app,coldImage));
   xide_document* disk=app.activeDocument; CHECK(xideEditorClose(&app,disk,0,&error) && gotoOffset(&app,xl,coldCall) && prepareSymbols(&app) && waitReady(&app));
-  response=proofLocation(&app,diskPath,helper,rawDisk,0,12,0,18); CHECK(response && requestDefinition(&app) && writeText(diskPath,rawDisk)); applyDefinition(&app,response,NULL); xrtValueRelease(response); response=NULL;
+  response=proofLocation(&app,diskPath,helper,rawDisk,0,12,0,18); CHECK(response && requestDefinition(&app,0) && writeText(diskPath,rawDisk)); applyDefinition(&app,response,NULL); xrtValueRelease(response); response=NULL;
   CHECK(app.activeDocument==xl && caret(xl)==coldCall && !xideDocumentsFind(&app.documents,diskPath));
   const char* failedSource="func main(...) as int\n    return \"bad\"\nend\n";
-  CHECK(replace(xl,failedSource) && gotoOffset(&app,xl,5) && requestDefinition(&app) && waitDefinition(&app) && app.activeDocument==xl && caret(xl)==5 && app.languageView->onDemandMode && !app.languageView->snapshotResult);
-  CHECK(replace(xl,overload) && gotoOffset(&app,xl,(int)(strstr(overload,"pick(\"x\")")-overload)) && requestDefinition(&app) && waitDefinition(&app) && app.activeDocument==xl && caret(xl)==coldDefinition);
+  CHECK(replace(xl,failedSource) && gotoOffset(&app,xl,5) && requestDefinition(&app,0) && waitDefinition(&app) && app.activeDocument==xl && caret(xl)==5 && app.languageView->onDemandMode && !app.languageView->snapshotResult);
+  CHECK(replace(xl,overload) && gotoOffset(&app,xl,(int)(strstr(overload,"pick(\"x\")")-overload)) && requestDefinition(&app,0) && waitDefinition(&app) && app.activeDocument==xl && caret(xl)==coldDefinition);
+  if(f->typeFacts){
+   const char* typeSource="import helper\nfunc main(...) as int\n    auto found=helper.Item()\n    return 0\nend\n";
+   const char* typeTarget="// 未保存 😀\n\nexport class Item\nend\n";
+   int value=(int)(strstr(typeSource,"found=")-typeSource),type=(int)(strstr(typeTarget,"Item")-typeTarget);
+   uint32_t modifiers=XUI_MOD_CTRL|XUI_MOD_SHIFT;
+   CHECK(app.languageView->typeDefinitionSupported && replace(xl,typeSource) && replace(dependency,typeTarget) && gotoOffset(&app,xl,value));
+   CHECK(xideActionQuery(&app,XIDE_ACTION_TYPE_DEFINITION).enabled &&
+         xuiInputKeyDown(app.context,XUI_KEY_F12,modifiers)==XUI_OK && xuiInputKeyUp(app.context,XUI_KEY_F12,modifiers)==XUI_OK &&
+         waitDefinition(&app) && app.activeDocument==dependency && caret(dependency)==type && dependency->dirty);
+   CHECK(gotoOffset(&app,xl,value) && xideActionExecute(&app,XIDE_ACTION_TYPE_DEFINITION)==XIDE_ACTION_DISPATCHED &&
+         gotoOffset(&app,xl,0) && waitDefinition(&app) && app.activeDocument==xl && caret(xl)==0);
+   CHECK(xideEditorShow(&app,c)==XUI_OK && !xideActionQuery(&app,XIDE_ACTION_TYPE_DEFINITION).enabled);
+  }
   CHECK(writeText(diskPath,helper));
  } else {
-  CHECK(replace(xl,overload) && gotoOffset(&app,xl,(int)(strstr(overload,"pick(\"x\")")-overload)) && requestDefinition(&app) && waitDefinition(&app) && !app.languageView->definitionProofSupported && !app.languageView->snapshotResult && !app.languageView->definitionRequest && !app.languageView->definitionPending);
+  CHECK(replace(xl,overload) && gotoOffset(&app,xl,(int)(strstr(overload,"pick(\"x\")")-overload)) && requestDefinition(&app,0) && waitDefinition(&app) && !app.languageView->definitionProofSupported && !app.languageView->snapshotResult && !app.languageView->definitionRequest && !app.languageView->definitionPending);
  }
  /* The cold F12/dependency/disk queries above exercise default automatic mode.
     The remaining oracle inspects the explicit manual batch representation. */
@@ -101,7 +114,7 @@ static int verify(void* user)
  CHECK(gotoOffset(&app,xl,call) && xideActionExecute(&app,XIDE_ACTION_DEFINITION)==XIDE_ACTION_DISPATCHED); response=location(entry,3,5,3,99999); applyDefinition(&app,response,NULL); xrtValueRelease(response); response=NULL; CHECK(caret(xl)==call);
  CHECK(waitDefinition(&app) && replace(xl,imported) && replace(dependency,overlay) && waitChecked(&app) && xideActionQuery(&app,XIDE_ACTION_DEFINITION).enabled);
  call=(int)(strstr(imported,"answer")-imported); definition=(int)(strstr(overlay,"answer")-overlay);
- CHECK(gotoOffset(&app,xl,call) && menuDefinition(&app) && waitDefinition(&app) && app.activeDocument==dependency && caret(dependency)==definition && xl->dirty && dependency->dirty && !strcmp(xuiCodeEditGetText(dependency->editor),overlay));
+ CHECK(gotoOffset(&app,xl,call) && menuDefinition(&app,XIDE_ACTION_DEFINITION) && waitDefinition(&app) && app.activeDocument==dependency && caret(dependency)==definition && xl->dirty && dependency->dirty && !strcmp(xuiCodeEditGetText(dependency->editor),overlay));
  CHECK(xideActionExecute(&app,XIDE_ACTION_THEME_GRAPHITE)==XIDE_ACTION_DISPATCHED && capture(&app,dark));
  /* TypeId navigation uses the dirty dependency's real type declaration,
     even when two aliases have the same canonical int representation. */
@@ -112,7 +125,7 @@ static int verify(void* user)
  CHECK(gotoOffset(&app,xl,call) && xuiInputKeyDown(app.context,XUI_KEY_F12,0)==XUI_OK && xuiInputKeyUp(app.context,XUI_KEY_F12,0)==XUI_OK && waitDefinition(&app) && app.activeDocument==dependency && caret(dependency)==definition);
  char* typeImage=xidePathResolve(root,"definition-type-alias-dark.png"); CHECK(typeImage && capture(&app,typeImage)); free(typeImage);
  call=(int)(strstr(typedEntry,"helper.Other")-typedEntry)+7; definition=(int)(strstr(typedDependency,"Other")-typedDependency);
- CHECK(gotoOffset(&app,xl,call) && menuDefinition(&app) && waitDefinition(&app) && app.activeDocument==dependency && caret(dependency)==definition);
+ CHECK(gotoOffset(&app,xl,call) && menuDefinition(&app,XIDE_ACTION_DEFINITION) && waitDefinition(&app) && app.activeDocument==dependency && caret(dependency)==definition);
  call=(int)(strstr(typedEntry,"helper.Item")-typedEntry)+7; definition=(int)(strstr(typedDependency,"Item")-typedDependency);
  CHECK(gotoOffset(&app,xl,call) && xideActionExecute(&app,XIDE_ACTION_DEFINITION)==XIDE_ACTION_DISPATCHED && waitDefinition(&app) && app.activeDocument==dependency && caret(dependency)==definition && dependency->dirty && xl->dirty);
  CHECK(xideActionExecute(&app,XIDE_ACTION_THEME_CLASSIC)==XIDE_ACTION_DISPATCHED); typeImage=xidePathResolve(root,"definition-type-class-light.png"); CHECK(typeImage && capture(&app,typeImage)); free(typeImage);
@@ -122,9 +135,12 @@ static int verify(void* user)
   CHECK(replace(dependency,factsDependency) && replace(xl,factsEntry) && xideEditorShow(&app,xl)==XUI_OK && waitChecked(&app) && !xideLanguageViewDiagnosticCount(&app));
   call=(int)(strstr(factsEntry,"helper.Named")-factsEntry)+7; definition=(int)(strstr(factsDependency,"Named")-factsDependency);
   CHECK(gotoOffset(&app,xl,call) && xuiInputKeyDown(app.context,XUI_KEY_F12,0)==XUI_OK && xuiInputKeyUp(app.context,XUI_KEY_F12,0)==XUI_OK && waitDefinition(&app) && app.activeDocument==dependency && caret(dependency)==definition);
+  call=(int)(strstr(factsEntry,"box)")-factsEntry);definition=(int)(strstr(factsDependency,"Box<T>")-factsDependency);
+  CHECK(gotoOffset(&app,xl,call) && menuDefinition(&app,XIDE_ACTION_TYPE_DEFINITION) &&
+        waitDefinition(&app) && app.activeDocument==dependency && caret(dependency)==definition);
   CHECK(xideActionExecute(&app,XIDE_ACTION_THEME_GRAPHITE)==XIDE_ACTION_DISPATCHED); typeImage=xidePathResolve(root,"definition-protocol-type-dark.png"); CHECK(typeImage && capture(&app,typeImage)); free(typeImage);
   CHECK(waitChecked(&app)); call=(int)(strstr(factsDependency,"extends Base")-factsDependency)+8; definition=(int)(strstr(factsDependency,"Base")-factsDependency);
-  CHECK(gotoOffset(&app,dependency,call) && menuDefinition(&app) && waitDefinition(&app) && app.activeDocument==dependency && caret(dependency)==definition);
+  CHECK(gotoOffset(&app,dependency,call) && menuDefinition(&app,XIDE_ACTION_DEFINITION) && waitDefinition(&app) && app.activeDocument==dependency && caret(dependency)==definition);
   CHECK(xideActionExecute(&app,XIDE_ACTION_THEME_CLASSIC)==XIDE_ACTION_DISPATCHED); typeImage=xidePathResolve(root,"definition-base-type-light.png"); CHECK(typeImage && capture(&app,typeImage)); free(typeImage);
   call=(int)(strstr(factsDependency,"T value")-factsDependency); definition=(int)(strstr(factsDependency,"Box<T>")-factsDependency)+4;
   CHECK(gotoOffset(&app,dependency,call) && xideActionExecute(&app,XIDE_ACTION_DEFINITION)==XIDE_ACTION_DISPATCHED && waitDefinition(&app) && app.activeDocument==dependency && caret(dependency)==definition && dependency->dirty && xl->dirty);

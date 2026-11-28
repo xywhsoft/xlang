@@ -16,6 +16,7 @@ void xideLanguageViewPoll(xide_app* app);
 int xideLanguageViewCanCheck(xide_app* app);
 int xideLanguageViewCanCheckCurrent(xide_app* app);
 int xideLanguageViewCanDefine(xide_app* app);
+int xideLanguageViewCanDefineType(xide_app* app);
 int xideLanguageViewCanHover(xide_app* app);
 int xideLanguageViewCanFormat(xide_app* app,int action);
 int xideLanguageViewFormatAction(xide_app* app,int action);

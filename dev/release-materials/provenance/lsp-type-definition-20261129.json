@@ -1,0 +1,117 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "status": "development-slice-qualified",
+  "sourceParent": "6dfee976dc67729accaf2ad22f45a01329389015",
+  "scope": "Type definition for xlang native type identities, guarded Location and IDE action",
+  "typeDefinitionChecks": 6,
+  "warmQueries": 48,
+  "observedWarmMs": {
+    "median": 0.14509999891743064,
+    "maximum": 0.21189998369663954
+  },
+  "lspFullPerformanceQualified": false,
+  "languageServerSha256": "5fdbc09ea900996e38c71ce1910e45b4884b1ed913a1ec853ebf83a3c6f02832",
+  "guiSha256": "083074ca32240e346e440766462985f88ffc7e200d840b67f66d6be721676456",
+  "runtime": {
+    "xlang_ide.exe": "1230bab2e0bed4f695fc0d7a3df89fbd161669e36b65f8744ab4d6caf2bd8ca8",
+    "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+    "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2",
+    "xl.exe": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+    "xl.dll": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
+    "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8"
+  },
+  "runtimeChanged": false,
+  "enabledKey": "Ctrl+Shift+F12",
+  "compilerObjects": 138,
+  "guiObjects": 140,
+  "guiRuns": [
+    "render-c",
+    "render-xl",
+    "definition_view_testtype-facts",
+    "input_test",
+    "automatic_diagnostics_view_test",
+    "formatting_view_test",
+    "formatting_view_test--manual",
+    "call_hierarchy_view_test",
+    "call_hierarchy_view_test--manual"
+  ],
+  "nativeAssertions": {
+    "analysis_index_view_test": 1512,
+    "language_definition_proof_test": 35,
+    "analysis_index_test": 854728
+  },
+  "protocolSuites": [
+    "workspace_references",
+    "reference_proofs",
+    "references",
+    "workspace_symbol_frames",
+    "workspace_symbols",
+    "workspace_symbol_navigation",
+    "workspace_symbol_refresh",
+    "workspace_analysis_reuse",
+    "analysis_lease",
+    "workspace_folders",
+    "analysis_configuration",
+    "workspace_files",
+    "prepare_rename",
+    "standard_rename",
+    "rename_candidate",
+    "field_bindings",
+    "generic_navigation",
+    "properties",
+    "native_completion",
+    "native_analysis",
+    "automatic_diagnostics",
+    "semantic_tokens",
+    "semantic_color",
+    "signature_help",
+    "folding",
+    "highlights",
+    "document_symbols",
+    "native_selection",
+    "completion_import_errors",
+    "imported_cursor_syntax",
+    "frontend_cancel",
+    "persistent_ir",
+    "ir_node_view",
+    "formatting",
+    "edit_cycles",
+    "diagnostic_pull",
+    "workspace_diagnostics",
+    "code_actions",
+    "call_hierarchy",
+    "type_definition"
+  ],
+  "materials": {
+    "sources": {
+      "archive": {
+        "path": "dev/release-materials/sources/lsp-type-definition-20261129/sources.tar.gz",
+        "sha256": "4d148283c9bacb67bd83d4fda9ee27fd6142e5d5b64ba523b41f57a261968b18",
+        "bytes": 149783
+      },
+      "manifest": {
+        "path": "dev/release-materials/sources/lsp-type-definition-20261129/sources.tar.gz.manifest.json",
+        "sha256": "d7081dbd61483f69421da49344badd8e8551d6c3f364e314eff59c128b0d3884",
+        "bytes": 5793
+      },
+      "entries": 23,
+      "uniquePayloads": 23
+    },
+    "validation": {
+      "archive": {
+        "path": "dev/release-materials/provenance/lsp-type-definition-20261129/validation.tar.gz",
+        "sha256": "8ef279e1339afa4f08b8b458ea0798749a712603e33fa8f4f39c25b67aba16aa",
+        "bytes": 6664690
+      },
+      "manifest": {
+        "path": "dev/release-materials/provenance/lsp-type-definition-20261129/validation.tar.gz.manifest.json",
+        "sha256": "0c9c496ed92fc4dc4e9158fe4579f052f2e3a80dc510b6f1064b9587fe54778e",
+        "bytes": 350206
+      },
+      "entries": 821,
+      "uniquePayloads": 530
+    }
+  }
+}

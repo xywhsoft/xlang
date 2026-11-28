@@ -35,7 +35,7 @@
 #include <stdlib.h>
 #include <string.h>
 enum requirement { WORKBENCH, WORKSPACE_VIEW, WORKSPACE, RECENT, IMPORT_VIEW, PROJECT, AVAILABLE_PROJECT, REFERENCES, RESOURCES, NEW_RESOURCE, ADD_FILE, REMOVE_FILE, RENAME_SELECTED_FILE, MIGRATE_PROJECT, PROPERTIES,
-    DOCUMENTS, DOCUMENT, NAMED_DOCUMENT, RENAME_DOCUMENT, DIRTY_DOCUMENTS, UNDO, REDO, WRITABLE_DOCUMENT, SELECTED_TEXT, WRITABLE_SELECTION, NONEMPTY_DOCUMENT, LINE_COMMENT, COMPLETION, SIGNATURE, GOTO_VIEW, BUILD, RUN, BUILD_FILE, TEST, STOP, INPUT, TASK_VIEW, FONT_VIEW, RECOVERY_VIEW, CHANGES_VIEW, TOOLCHAIN_VIEW, SAVED_CHECK, CURRENT_CHECK, CANCEL_CHECK, DEFINITION, HOVER, SOURCE_DECLARATION, SOURCE_DOCUMENT, FIND_REFERENCES, WORKSPACE_SYMBOLS, CALL_HIERARCHY };
+    DOCUMENTS, DOCUMENT, NAMED_DOCUMENT, RENAME_DOCUMENT, DIRTY_DOCUMENTS, UNDO, REDO, WRITABLE_DOCUMENT, SELECTED_TEXT, WRITABLE_SELECTION, NONEMPTY_DOCUMENT, LINE_COMMENT, COMPLETION, SIGNATURE, GOTO_VIEW, BUILD, RUN, BUILD_FILE, TEST, STOP, INPUT, TASK_VIEW, FONT_VIEW, RECOVERY_VIEW, CHANGES_VIEW, TOOLCHAIN_VIEW, SAVED_CHECK, CURRENT_CHECK, CANCEL_CHECK, DEFINITION, TYPE_DEFINITION, HOVER, SOURCE_DECLARATION, SOURCE_DOCUMENT, FIND_REFERENCES, WORKSPACE_SYMBOLS, CALL_HIERARCHY };
 enum check_kind { NO_CHECK, THEME_CHECK, LANGUAGE_CHECK, STARTUP_CHECK, WINDOW_CHECK };
 typedef struct action_def { xide_action_info info; enum requirement need; enum check_kind check; int (*execute)(xide_app*,int); } action_def;
 static int fontAction(xide_app* a,int id) { return xideSettingsViewAction(a,id); }
@@ -159,6 +159,7 @@ static const action_def definitions[]={
     A(XIDE_ACTION_HOVER,"language.hover","符号信息",NULL,"Ctrl+I",'I',XUI_MOD_CTRL,XIDE_SHORTCUT_EDITOR,0,HOVER,NO_CHECK,xideLanguageViewAction),
     A(XIDE_ACTION_CONTEXT_HELP,"help.selection","当前符号帮助",NULL,"F1",XUI_KEY_F1,0,XIDE_SHORTCUT_EDITOR,0,DOCUMENT,NO_CHECK,contextHelp),
     A(XIDE_ACTION_DEFINITION,"language.definition","转到定义",NULL,"F12",XUI_KEY_F12,0,XIDE_SHORTCUT_EDITOR,0,DEFINITION,NO_CHECK,xideLanguageViewAction),
+    A(XIDE_ACTION_TYPE_DEFINITION,"language.typeDefinition","转到类型定义",NULL,"Ctrl+Shift+F12",XUI_KEY_F12,XUI_MOD_CTRL|XUI_MOD_SHIFT,XIDE_SHORTCUT_EDITOR,0,TYPE_DEFINITION,NO_CHECK,xideLanguageViewAction),
     A(XIDE_ACTION_FIND_REFERENCES,"language.findReferences","查找引用",NULL,"Shift+F12",XUI_KEY_F12,XUI_MOD_SHIFT,XIDE_SHORTCUT_EDITOR,0,FIND_REFERENCES,NO_CHECK,xideLanguageViewAction),
     A(XIDE_ACTION_CALL_HIERARCHY,"language.callHierarchy","查看调用层级",NULL,"Ctrl+Shift+H",'H',XUI_MOD_CTRL|XUI_MOD_SHIFT,XIDE_SHORTCUT_EDITOR,0,CALL_HIERARCHY,NO_CHECK,xideLanguageViewAction),
     A(XIDE_ACTION_WORKSPACE_SYMBOLS,"language.workspaceSymbols","搜索工作空间符号…",NULL,"Ctrl+T",'T',XUI_MOD_CTRL,XIDE_SHORTCUT_GLOBAL,0,WORKSPACE_SYMBOLS,NO_CHECK,xideLanguageViewAction),
@@ -294,6 +295,7 @@ xide_action_state xideActionQuery(xide_app* a,int id)
     case CURRENT_CHECK: state.enabled=xideLanguageViewCanCheckCurrent(a); state.reason="请选择命名的 C/xlang 文档并配置相应语言服务，先处理外部冲突"; break;
     case HOVER: state.enabled=xideLanguageViewCanHover(a); state.reason="请先完成当前文档分析，并配置支持语义索引的语言服务"; break;
     case DEFINITION: state.enabled=xideLanguageViewCanDefine(a); state.reason="请先完成当前文档分析，并配置支持语义索引的语言服务"; break;
+    case TYPE_DEFINITION: state.enabled=xideLanguageViewCanDefineType(a); state.reason="请打开 xlang 文档，并配置支持类型定义的语言服务"; break;
     case FIND_REFERENCES: state.enabled=xideLanguageViewCanFindReferences(a); state.reason="请打开 xlang 源码，并使用支持查找引用的语言服务"; break;
     case CALL_HIERARCHY: state.enabled=xideLanguageViewCanCalls(a); state.reason="请打开 xlang 源码，并使用支持调用层级的语言服务"; break;
     case WORKSPACE_SYMBOLS:state.enabled=xideLanguageViewCanSearchWorkspace(a);state.reason="请等待源码检查完成，并配置可用的 xlang 工具链";break;

@@ -84,7 +84,7 @@ struct xide_language_view {
  int onDemandMode,onDemandSupported,receiptRequest,receiptReady,checkRetries; char receiptDigest[65]; size_t receiptDocuments; uint64_t semanticRefreshAt,checkRetryAt,preemptDeadline;
  xide_language_client* client; char *compiler,*directory,*uri,*path; xide_document *document,*pendingSave;
  xvalue* diagnostics; uint64_t documentId,documentRevision; uint32_t version; int wireVersion,requestId,nextId,initialized,busy,waitingInitialize,invalidated,automatic;
- int definitionRequest,definitionPending,definitionCheck,definitionSupported,definitionProofSupported; xide_document* definitionDocument; uint64_t definitionDocumentId; uint32_t definitionDocumentVersion; int definitionCaret;
+ int definitionRequest,definitionPending,definitionCheck,definitionSupported,typeDefinitionSupported,definitionProofSupported,definitionType; xide_document* definitionDocument; uint64_t definitionDocumentId; uint32_t definitionDocumentVersion; int definitionCaret;
  xui_widget outline; char* outlineTitle; xvalue *outlineResult,*hoverResult; outline_item* outlineItems; size_t outlineCount;
  xide_document *outlineDocument,*hoverDocument; uint64_t outlineId,hoverId; uint32_t outlineVersion,hoverVersion;
  int outlineRequest,outlineCheck,outlineSupported,hoverRequest,hoverCheck,hoverSupported,hoverOffset,hoverPointer,hoverX,hoverY; uint64_t hoverAt;
@@ -563,19 +563,23 @@ int xideLanguageViewCanCheckCurrent(xide_app* app) {
  if(app && app->activeDocument && !strcmp(app->activeDocument->language,"c")) return xideCLanguageViewCanCheck(app);
 #endif
  return app && app->languageView && !app->languageView->busy && canSnapshot(app,app->activeDocument) && xideTaskViewCompiler(app); }
-int xideLanguageViewCanDefine(xide_app* app)
+static int canDefine(xide_app* app,int type)
 {
-
-#if XIDE_ENABLE_C_LSP
- if(app && app->activeDocument && !strcmp(app->activeDocument->language,"c")) return xideCLanguageViewCanQuery(app,1);
-#endif
-
  xide_language_view* v=app ? app->languageView : NULL; xide_document* d=app ? app->activeDocument : NULL; bool indexed=false;
  if(!v || !d || !d->open || !d->path || strcmp(d->language,"xlang") || v->busy || v->definitionRequest || v->definitionPending) return 0;
+ if(type && v->initialized && !v->typeDefinitionSupported)return 0;
  if(v->definitionSupported && v->snapshotMode && current(v) && xideMetaBool(get(v->snapshotResult,"semanticDefinitions"),&indexed) && indexed)
   for(size_t i=0;i<v->inputCount;++i) if(v->inputs[i].document==d && v->inputs[i].id==d->id) return 1;
  return !v->automatic && (!v->initialized || (v->onDemandSupported && v->definitionSupported && v->definitionProofSupported)) && canSnapshot(app,d) && xideTaskViewCompiler(app);
 }
+int xideLanguageViewCanDefine(xide_app* app)
+{
+#if XIDE_ENABLE_C_LSP
+ if(app && app->activeDocument && !strcmp(app->activeDocument->language,"c")) return xideCLanguageViewCanQuery(app,1);
+#endif
+ return canDefine(app,0);
+}
+int xideLanguageViewCanDefineType(xide_app* app){return canDefine(app,1);}
 static int definitionIntentCurrent(xide_app* app)
 {
  xide_language_view* v=app->languageView; xide_document* d=v->definitionDocument; xui_code_selection_t selection={0};
@@ -584,7 +588,7 @@ static int definitionIntentCurrent(xide_app* app)
 static int sendDefinition(xide_app* app)
 {
  xide_language_view* v=app->languageView; xide_document* d=v->definitionDocument; document_binding* b=NULL;
- if(!definitionIntentCurrent(app) || !v->initialized || (v->onDemandMode && (!v->receiptReady || !v->definitionProofSupported)) || v->nextId==INT_MAX) return 0;
+ if(!definitionIntentCurrent(app) || !v->initialized || (v->definitionType && !v->typeDefinitionSupported) || (v->onDemandMode && (!v->receiptReady || !v->definitionProofSupported)) || v->nextId==INT_MAX) return 0;
  for(size_t i=0;i<v->inputCount;++i) if(v->inputs[i].document==d) b=&v->inputs[i];
  int line=0,character=0;
  if(!b || !xideCodeDocumentOffsetToLsp(xuiCodeEditGetDocument(d->editor),v->definitionCaret,&line,&character)) return 0;
@@ -595,14 +599,14 @@ static int sendDefinition(xide_app* app)
  xrtValueRelease(item); xrtValueRelease(pos);
  if(!okay) { xrtValueRelease(p); return 0; }
  v->definitionPending=0; v->definitionRequest=++v->nextId;
- if(!sendMessage(v,"textDocument/definition",p,v->definitionRequest)) { v->definitionRequest=0; return 0; } return 1;
+ if(!sendMessage(v,v->definitionType ? "textDocument/typeDefinition" : "textDocument/definition",p,v->definitionRequest)) { v->definitionRequest=0; return 0; } return 1;
 }
-static int requestDefinition(xide_app* app)
+static int requestDefinition(xide_app* app,int type)
 {
- if(!xideLanguageViewCanDefine(app) || !prepareSymbols(app)) return 0;
+ if(!canDefine(app,type) || !prepareSymbols(app)) return 0;
  xide_language_view* v=app->languageView; xide_document* d=app->activeDocument; xui_code_selection_t selection={0};
  if(xuiCodeSelectionGetState(xuiCodeEditGetSelection(d->editor),&selection)!=XUI_OK) return 0;
- v->definitionPending=1; v->definitionCheck=v->lastSnapshotId; v->definitionDocument=d; v->definitionDocumentId=d->id;
+ v->definitionType=type;v->definitionPending=1; v->definitionCheck=v->lastSnapshotId; v->definitionDocument=d; v->definitionDocumentId=d->id;
  v->definitionDocumentVersion=xuiCodeDocumentGetVersion(xuiCodeEditGetDocument(d->editor)); v->definitionCaret=selection.iCaretOffset;
  if(v->initialized && (!v->onDemandMode || v->receiptReady)) { if(sendDefinition(app)) return 1; v->definitionPending=0; return 0; }
  xgeRenderRequest(); return 1;
@@ -613,7 +617,8 @@ static void pollDefinition(xide_app* app)
  if(!v->definitionPending && !v->definitionRequest) return;
  if(!definitionIntentCurrent(app)) { cancelQuery(v,v->definitionRequest); v->definitionPending=v->definitionRequest=0; return; }
  if(v->definitionPending && v->initialized && !v->waitingInitialize && !v->receiptRequest && !v->syncMode) {
-  if(v->onDemandMode && !v->definitionProofSupported) { v->definitionPending=0; snprintf(v->message,sizeof(v->message),"当前语言服务需要先检查 xlang 文档，再转到定义。"); }
+  if(v->definitionType && !v->typeDefinitionSupported) {v->definitionPending=0;snprintf(v->message,sizeof(v->message),"当前语言服务不支持转到类型定义。");}
+  else if(v->onDemandMode && !v->definitionProofSupported) { v->definitionPending=0; snprintf(v->message,sizeof(v->message),"当前语言服务需要先检查 xlang 文档，再转到定义。"); }
   else if(!sendDefinition(app)) v->definitionPending=0;
  }
 }
@@ -643,7 +648,7 @@ int xideLanguageViewAction(xide_app* app,int action)
 
  if(action==XIDE_ACTION_OUTLINE) return showOutline(app);
  if(action==XIDE_ACTION_HOVER) return requestCaretHover(app);
- if(action==XIDE_ACTION_DEFINITION) return requestDefinition(app);
+ if(action==XIDE_ACTION_DEFINITION || action==XIDE_ACTION_TYPE_DEFINITION) return requestDefinition(app,action==XIDE_ACTION_TYPE_DEFINITION);
  if(action==XIDE_ACTION_CHECK_CURRENT) { if(app->languageView) app->languageView->retryInputs=app->languageView->retryFailures=0; return checkMode(app,1,app->activeDocument); }
  if(action==XIDE_ACTION_CHECK_SAVED) return check(app);
  if(action==XIDE_ACTION_CANCEL_CHECK && app->languageView) { xide_language_view* v=app->languageView; if(symbolPreparing(v)){symbolCancel(app,0);return 1;}resetWorkspaceSearch(v);cancelReferences(v);callDiscard(v,"调用层级查询已取消。"); v->pendingSave=NULL; v->automatic=0; v->recheckAt=v->semanticRefreshAt=v->preemptDeadline=0;
@@ -816,15 +821,16 @@ static void applyDefinition(xide_app* app,const xvalue* result,const xvalue* err
 {
  xide_language_view* v=app->languageView; v->definitionRequest=v->definitionPending=0;
  if(!definitionIntentCurrent(app) || (v->onDemandMode ? (!v->receiptReady || !v->definitionProofSupported) : !v->snapshotResult)) return;
- if(error) { const char* reason=string(get(error,"message")); snprintf(v->message,sizeof(v->message),"定义查询未完成：%.620s",reason ? reason : "服务错误"); return; }
- if(result && xrtValueType(result)==XVALUE_NULL) { snprintf(v->message,sizeof(v->message),"当前位置没有可验证的定义。"); return; }
+ const char* label=v->definitionType ? "类型定义" : "定义";
+ if(error) { const char* reason=string(get(error,"message")); snprintf(v->message,sizeof(v->message),"%s查询未完成：%.620s",label,reason ? reason : "服务错误"); return; }
+ if(result && xrtValueType(result)==XVALUE_NULL) { snprintf(v->message,sizeof(v->message),"当前位置没有可验证的%s。",label); return; }
  const char* uri=string(get(result,"uri")); char* path=uri ? xideLspUriToPath(uri,NULL) : NULL; int okay=0;
  if(v->onDemandMode) {
   int schema=0; const xvalue* extension=get(result,"xlang");
   if(number(get(extension,"schema"),&schema) && schema==1) okay=jumpDefinitionProof(app,path,get(result,"range"),get(extension,"document"));
  } else okay=path && snapshotGroup(v,path) && jumpRange(app,path,get(result,"range"));
- if(!okay) snprintf(v->message,sizeof(v->message),"定义位置与当前输入无法核对，未执行跳转。");
- else snprintf(v->message,sizeof(v->message),"已转到定义。");
+ if(!okay) snprintf(v->message,sizeof(v->message),"%s位置与当前输入无法核对，未执行跳转。",label);
+ else snprintf(v->message,sizeof(v->message),"已转到%s。",label);
  xuiStatusBarSetItemText(app->statusBar,0,v->message);
  free(path);
 }
@@ -919,6 +925,7 @@ void xideLanguageViewPoll(xide_app* app)
       bool prepare=false;const xvalue* rename=get(cap,"renameProvider");v->prepareSupported=v->renamePrepare&&v->nativeBackend&&xrtValueType(rename)==XVALUE_OBJECT&&xideMetaBool(get(rename,"prepareProvider"),&prepare)&&prepare;
       colorsCapabilities(v,cap);
       bool definition=false; v->definitionSupported=xideMetaBool(get(get(cap,"experimental"),"snapshotDefinition"),&definition) && definition;
+      bool typeDefinition=false;v->typeDefinitionSupported=xideMetaBool(get(cap,"typeDefinitionProvider"),&typeDefinition) && typeDefinition;
       bool definitionProof=false; v->definitionProofSupported=xideMetaBool(get(get(cap,"experimental"),"definitionInputProof"),&definitionProof) && definitionProof;
       bool hover=false,outline=false; v->hoverSupported=xideMetaBool(get(get(cap,"experimental"),"snapshotHover"),&hover) && hover; v->outlineSupported=xideMetaBool(get(get(cap,"experimental"),"snapshotDocumentSymbols"),&outline) && outline;
       bool onDemand=false,inputState=false; v->onDemandSupported=xideMetaBool(get(get(cap,"experimental"),"automaticSemanticQueries"),&onDemand) && onDemand && xideMetaBool(get(get(cap,"experimental"),"inputState"),&inputState) && inputState;
