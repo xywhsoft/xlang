@@ -50,22 +50,11 @@ void xlsSyntaxRelease(xls_syntax* syntax)
 }
 static size_t bom(const xls_text* text)
 { return xlsTextSize(text)>=3 && !memcmp(xlsTextData(text),"\xef\xbb\xbf",3) ? 3 : 0; }
-/* Compiler offsets/columns exclude BOM and count Unicode scalars. The text
- * index locates the line; only its prefix is decoded for a scalar column. */
+/* AST byte offsets omit the BOM. The indexed text retains its original bytes. */
 static int location(const xls_text* text,size_t offset,int* line,int* column)
 {
-    size_t prefix=bom(text),raw=offset+prefix,start=0; xls_position pos;
-    if(offset>xlsTextSize(text)-prefix || !xlsTextPosition(text,raw,&pos) || pos.line>=INT_MAX ||
-       !xlsTextOffset(text,(xls_position){pos.line,0},&start)) return 0;
-    if(!pos.line) start=prefix;
-    size_t at=start,scalars=0;
-    while(at<raw) {
-        uint32 scalar; size_t read;
-        if(xrtUtf8Decode((xstrview){xlsTextData(text)+at,raw-at},&scalar,&read)!=XUTF_OK) return 0;
-        at+=read; ++scalars;
-    }
-    if(scalars>=INT_MAX) return 0;
-    *line=(int)pos.line+1; *column=(int)scalars+1; return 1;
+    size_t prefix=bom(text);
+    return offset<=xlsTextSize(text)-prefix && xlsTextCompilerPosition(text,offset+prefix,line,column);
 }
 static int mapPoint(int sourceLine,int sourceColumn,const placement* p,int* line,int* column)
 {

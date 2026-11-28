@@ -1,5 +1,6 @@
 #include "analysis/text.h"
 #include <xrt.h>
+#include <limits.h>
 #include <string.h>
 
 struct xls_text { xatomic32 references; xstrbuf bytes; xarray lines; };
@@ -102,24 +103,36 @@ int xlsTextOffset(const xls_text* text, xls_position position, size_t* offset)
     return columnOffset(xlsTextData(text),text->bytes.Size,*start,position.character,offset);
 }
 
-int xlsTextPosition(const xls_text* text, size_t offset, xls_position* position)
+static inline int positionAt(const xls_text* text, size_t offset, size_t bom, int utf16, xls_position* position)
 {
-    if(!text || !position || offset>text->bytes.Size) return 0;
+    if(!text || !position || offset<bom || offset>text->bytes.Size) return 0;
+    const size_t* lines=(const size_t*)text->lines.Data;
     size_t first=0,last=text->lines.Count;
     while(first<last) {
         size_t middle=first+(last-first)/2;
-        const size_t* start=xrtArrayConstGet(&text->lines,middle);
-        if(*start<=offset) first=middle+1; else last=middle;
+        if(lines[middle]<=offset) first=middle+1; else last=middle;
     }
-    size_t line=first-1,at=*(const size_t*)xrtArrayConstGet(&text->lines,line),units=0;
+    size_t line=first-1,at=line ? lines[line] : bom,units=0;
     const char* bytes=xlsTextData(text);
     while(at<offset) {
         if(bytes[at]=='\r' || bytes[at]=='\n') return 0;
-        uint32 scalar=0; size_t read=0;
-        if(xrtUtf8Decode((xstrview){bytes+at,text->bytes.Size-at},&scalar,&read)!=XUTF_OK || read>offset-at) return 0;
-        units+=scalar>0xffff ? 2u : 1u; at+=read;
+        if((unsigned char)bytes[at]<0x80) { ++at; ++units; continue; }
+        uint32 scalar; size_t read;
+        if(xrtUtf8Decode((xstrview){bytes+at,offset-at},&scalar,&read)!=XUTF_OK) return 0;
+        units+=utf16 && scalar>0xffff ? 2u : 1u; at+=read;
     }
     *position=(xls_position){line,units}; return 1;
+}
+
+int xlsTextPosition(const xls_text* text, size_t offset, xls_position* position)
+{ return positionAt(text,offset,0,1,position); }
+
+int xlsTextCompilerPosition(const xls_text* text, size_t offset, int* line, int* column)
+{
+    size_t bom=xlsTextSize(text)>=3 && !memcmp(xlsTextData(text),"\xef\xbb\xbf",3) ? 3 : 0;
+    xls_position position;
+    if(!line || !column || !positionAt(text,offset,bom,0,&position) || position.line>=INT_MAX || position.character>=INT_MAX) return 0;
+    *line=(int)position.line+1; *column=(int)position.character+1; return 1;
 }
 
 #include "analysis/text_span.h"

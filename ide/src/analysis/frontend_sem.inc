@@ -662,15 +662,6 @@ static void xlsSemMemoBegin(XL6_SemContext* ctx)
 }
 static size_t xlsSemBom(const xls_text* text)
 { return xlsTextSize(text)>=3 && !memcmp(xlsTextData(text),"\xef\xbb\xbf",3) ? 3 : 0; }
-static int xlsSemLocation(const xls_text* text,size_t raw,int* line,int* column)
-{
-    xls_position pos; size_t at=0,scalars=0;
-    if(!xlsTextPosition(text,raw,&pos) || pos.line>=INT_MAX || !xlsTextOffset(text,(xls_position){pos.line,0},&at)) return 0;
-    if(!pos.line) at=xlsSemBom(text);
-    while(at<raw) { uint32 scalar; size_t read; if(xrtUtf8Decode((xstrview){xlsTextData(text)+at,raw-at},&scalar,&read)!=XUTF_OK) return 0; at+=read; ++scalars; }
-    if(scalars>=INT_MAX) return 0;
-    *line=(int)pos.line+1; *column=(int)scalars+1; return 1;
-}
 static int xlsSemMovePoint(const xls_sem_move* move,size_t input,int ending,size_t* output,int* line,int* column)
 {
     if(input>xlsTextSize(move->oldText)-move->oldSkip) return 0;
@@ -679,7 +670,7 @@ static int xlsSemMovePoint(const xls_sem_move* move,size_t input,int ending,size
         if(raw>move->start && raw<move->end) return 0;
         if(raw>=move->end && !(ending && raw==move->start && move->start==move->end)) raw=(size_t)((int64_t)raw+move->delta);
     }
-    if(raw<move->newSkip || !xlsSemLocation(move->newText,raw,line,column)) return 0;
+    if(raw<move->newSkip || !xlsTextCompilerPosition(move->newText,raw,line,column)) return 0;
     *output=raw-move->newSkip; return 1;
 }
 static int xlsSemMoveRange(const xls_sem_move* move,XL6_AstRange input,XL6_AstRange* output)

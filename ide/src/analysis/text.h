@@ -31,6 +31,10 @@ size_t xlsTextStorageBytes(const xls_text* text);
 int xlsTextOffset(const xls_text* text, xls_position position, size_t* offset);
 /* Indexed UTF-8 byte offset to UTF-16 position; rejects scalar/CRLF interiors. */
 int xlsTextPosition(const xls_text* text, size_t offset, xls_position* position);
+/* Raw UTF-8 byte offset to one-based compiler line and scalar column.
+ * An initial BOM is outside compiler columns. Rejects offsets inside the BOM,
+ * UTF-8 scalars or CRLF, and positions outside the compiler's int fields. */
+int xlsTextCompilerPosition(const xls_text* text, size_t offset, int* line, int* column);
 /* One scalar/CRLF-aligned edit. Result borrows updated text until it is released.
  * Returns 1 for a change, 0 for identical content, -1 for invalid arguments. */
 int xlsTextDiff(const xls_text* base, const xls_text* updated, xls_text_edit* edit);

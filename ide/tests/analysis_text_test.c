@@ -74,6 +74,23 @@ int main(void)
     CHECK(xlsTextOffset(base,(xls_position){1,0},&offset) && offset==7);
     xlsTextRelease(base);
 
+    const char* coordinates="\xef\xbb\xbf" "a😀中\r\nZ\rα\n";
+    base=xlsTextCreate(coordinates,strlen(coordinates),4096,&error);
+    CHECK(base && xlsTextLines(base)==4);
+    const int compilerLines[]={0,0,0,1,1,0,0,0,1,0,0,1,0,2,2,3,0,3,4,0};
+    const int compilerColumns[]={0,0,0,1,2,0,0,0,3,0,0,4,0,1,2,1,0,2,1,0};
+    const int wireColumns[]={0,-1,-1,1,2,-1,-1,-1,4,-1,-1,5,-1,0,1,0,-1,1,0,-1};
+    CHECK(strlen(coordinates)+2==sizeof(compilerLines)/sizeof(*compilerLines));
+    for(size_t i=0;i<sizeof(compilerLines)/sizeof(*compilerLines);++i){
+        int line=-1,column=-1;
+        CHECK(xlsTextCompilerPosition(base,i,&line,&column)==(compilerLines[i]!=0));
+        CHECK(line==(compilerLines[i] ? compilerLines[i] : -1) && column==(compilerColumns[i] ? compilerColumns[i] : -1));
+        xls_position wire;
+        CHECK(xlsTextPosition(base,i,&wire)==(wireColumns[i]>=0));
+        if(wireColumns[i]>=0) CHECK(wire.line==(compilerLines[i] ? (size_t)compilerLines[i]-1 : 0) && wire.character==(size_t)wireColumns[i]);
+    }
+    xlsTextRelease(base);
+
     /* Differential edit replay: compare each retained snapshot to an independent
        flat reference, including growth, shrink, replacement and empty sources. */
     char reference[4096]="seed",next[4096]; uint32_t random=17;
