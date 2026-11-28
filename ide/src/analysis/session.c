@@ -1,16 +1,20 @@
 #include "analysis/frontend_internal.h"
 #include <string.h>
+#include <stdio.h>
+#include "analysis/quick_fix.inc"
 
 typedef struct analysis_document {
     char* path;
     xls_text* text;
     xls_syntax *syntax,*baseline;
     uint64_t identity,revision,generation;
+    quick_fix_cache quickFix;
 } analysis_document;
 struct xls_session {
     xmap documents;
     xls_session_limits limits;
     xls_session_stats stats;
+    xls_quick_fix_stats quickFixStats;
 };
 static xbytesview keyView(const char* key)
 { return (xbytesview){(const unsigned char*)key,strlen(key)}; }
@@ -63,6 +67,7 @@ int xlsSessionUpdate(xls_session* session,const char* key,const char* path,
     analysis_document next={0};
     next.path=xrtStrDup(path); next.text=xlsTextRetain(equal ? previous->text : source);
     next.syntax=equal ? xlsSyntaxRetain(previous->syntax) : NULL;
+    if(equal) next.quickFix=previous->quickFix;
     if(sameIdentity && !strcmp(previous->path,path)) next.baseline=xlsSyntaxRetain(equal ? previous->baseline : previous->syntax ? previous->syntax : previous->baseline);
     next.identity=identity; next.revision=revision; next.generation=session->stats.generation+1;
     if(!next.path || !xrtMapSet(&session->documents,keyView(key),&next)) { dropDocument((xbytesview){0},&next,NULL); return 0; }
@@ -99,19 +104,41 @@ int xlsSessionPrune(xls_session* session,xls_session_live live,void* user)
     }
     xrtArrayUnit(&context.keys); return context.okay;
 }
-int xlsSessionSyntax(xls_session* session,const char* key,xls_analysis_snapshot* result)
+static analysis_document* captureSyntax(xls_session* session,const char* key,xls_analysis_snapshot* result)
 {
-    if(!result) return 0;
+    if(!result) return NULL;
     memset(result,0,sizeof(*result));
-    if(!session || !validLabel(key)) return 0;
+    if(!session || !validLabel(key)) return NULL;
     analysis_document* document=xrtMapGet(&session->documents,keyView(key));
-    if(!document) return 0;
+    if(!document) return NULL;
     if(!document->syntax) {
         document->syntax=parse(document,&session->stats);
-        if(!document->syntax) return 0;
+        if(!document->syntax) return NULL;
         xlsSyntaxRelease(document->baseline); document->baseline=NULL;
     } else ++session->stats.cacheHits;
-    *result=(xls_analysis_snapshot){xlsSyntaxRetain(document->syntax),document->identity,document->revision,document->generation}; return 1;
+    *result=(xls_analysis_snapshot){xlsSyntaxRetain(document->syntax),document->identity,document->revision,document->generation};
+    return document;
+}
+int xlsSessionSyntax(xls_session* session,const char* key,xls_analysis_snapshot* result)
+{ return captureSyntax(session,key,result)!=NULL; }
+int xlsSessionQuickFix(xls_session* session,const char* key,size_t start,size_t end,
+    int (*cancelled)(void*),void* user,xls_analysis_snapshot* result,xls_quick_fix* fix,xls_quick_fix_stats* stats)
+{
+    if(stats) *stats=(xls_quick_fix_stats){0};
+    if(!fix || (cancelled && cancelled(user))){
+        if(result) *result=(xls_analysis_snapshot){0};
+        return 0;
+    }
+    *fix=(xls_quick_fix){0};
+    analysis_document* document=captureSyntax(session,key,result);
+    if(!document) return 0;
+    if(quickFix(document->syntax,&document->quickFix,&session->quickFixStats,start,end,cancelled,user,fix)){
+        if(stats) *stats=session->quickFixStats;
+        return 1;
+    }
+    xlsSyntaxRelease(result->syntax);
+    *result=(xls_analysis_snapshot){0};
+    return 0;
 }
 void xlsSessionStats(const xls_session* session,xls_session_stats* stats)
 { if(stats) *stats=session ? session->stats : (xls_session_stats){0}; }

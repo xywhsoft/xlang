@@ -117,6 +117,7 @@ typedef struct server {
 #endif
  xide_analysis_catalog* catalog;xvalue* catalogValue;int64 configurationEpoch;
  size_t activeMessageBytes;
+ xls_quick_fix_stats quickFixStats;
 } server;
 #ifdef XLS_COMPILER_XRT
 static void clearTokenHistory(server*,int);
@@ -371,7 +372,7 @@ static void pollNative(server* s)
   if(!document->uri || document->identity!=request->identity || document->version!=request->version || document->generation!=request->generation) response(s,request->id,NULL,-32801,"Native analysis input is no longer current.");
   else if(state!=XLS_QUERY_READY) response(s,request->id,NULL,state==XLS_QUERY_CANCELLED ? -32800 : -32603,"Native analysis did not complete.");
   else if(request->kind==SYNTAX_QUICK_FIX){
-   xvalue* result=codeActionResult(xlsQueryQuickFix(request->query),document);
+   xvalue* result=codeActionResult(xlsQueryQuickFix(request->query,&s->quickFixStats),document);
    response(s,request->id,result,result?0:-32603,result?NULL:"Unable to encode a code action.");
   }
   else if(request->kind>=SYNTAX_FORMAT){
@@ -399,6 +400,9 @@ static void analysisStats(server* s,const xvalue* id)
  put(result,"documents",xrtValueInt((int64)s->analysisStats.documents)); put(result,"textBytes",xrtValueInt((int64)s->analysisStats.textBytes));
  put(result,"fullParses",xrtValueInt((int64)s->analysisStats.fullParses)); put(result,"fragmentParses",xrtValueInt((int64)s->analysisStats.fragmentParses));
  put(result,"reusedDeclarations",xrtValueInt((int64)s->analysisStats.reusedDeclarations)); put(result,"parsedBytes",xrtValueInt((int64)s->analysisStats.parsedBytes));
+ put(result,"quickFixScans",xrtValueInt((int64)s->quickFixStats.scans));
+ put(result,"quickFixProofs",xrtValueInt((int64)s->quickFixStats.proofs));
+ put(result,"quickFixHits",xrtValueInt((int64)s->quickFixStats.hits));
  put(result,"workerThreadId",xrtValueInt((int64)s->analysisThread)); put(result,"ownerThreadId",xrtValueInt((int64)xrtThreadCurrentId()));
  put(result,"queued",xrtValueInt((int64)load.queued)); put(result,"running",xrtValueInt((int64)load.running)); put(result,"submitted",xrtValueInt((int64)load.submitted)); put(result,"completed",xrtValueInt((int64)load.completed)); put(result,"rejected",xrtValueInt((int64)load.rejected));
 #ifdef XLS_COMPILER_XRT

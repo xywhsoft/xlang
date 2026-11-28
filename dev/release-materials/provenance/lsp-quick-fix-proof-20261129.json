@@ -1,0 +1,129 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "status": "development-slice-qualified",
+  "scope": "Resident quick-fix discovery and successful parse proofs, with explicit compiler parse-result initialization",
+  "sources": {
+    "ide/docs/lsp-automatic-diagnostics.md": "276c98c5dc39b3d4923fe1a02f61816ed682ddc3f416de9be82c13eb5972738d",
+    "ide/src/analysis/quick_fix.inc": "605dc15d81f1e35e146d0ccfaace0b163ec6dd146c60f2810a4e0dd21ae437f2",
+    "ide/src/analysis/session.c": "f4b9c8e39c0e60ce8e69acaeb512f5d5f7860bc994b4a7a40c24c64fa2444454",
+    "ide/src/analysis/session.h": "2e2a715ee108df38bedd7008357e0f0c577c8e50258af65f2da813620d465317",
+    "ide/src/analysis/worker.c": "56a6a2d82cbb5ae9114464a69e96ddcbad73e661472aa0c5995eb44f99d0a2b0",
+    "ide/src/analysis/worker.h": "998bd88ab22ce0767adebfd32a388f6804bf7d31e307fb2c6bae112caaba3df9",
+    "ide/src/server/xlang_ls.c": "0fedff1fe258c9d3396925bd9a8af0303547cb1f67a2f5cf38b9553f0e8e9e7e",
+    "ide/tools/check_lsp_code_actions.py": "0983145fc5b46754f0009bd9414cb2a8e8a8563df294ec3eca3c48d8ff0ff23a"
+  },
+  "materials": {
+    "sources": {
+      "archive": {
+        "path": "dev/release-materials/sources/lsp-quick-fix-proof-20261129/sources.tar.gz",
+        "sha256": "7259a554c6f630a7e23dc9ddb9c46e3c7203f3a185e97b867270b98b7f288c1e",
+        "bytes": 70341
+      },
+      "manifest": {
+        "path": "dev/release-materials/sources/lsp-quick-fix-proof-20261129/sources.tar.gz.manifest.json",
+        "sha256": "7cc2901990d05e890dfc6a7fd3a4b879372e6184009ad96025a431e56bac4323",
+        "bytes": 9337
+      },
+      "entries": 33,
+      "uniquePayloads": 33
+    },
+    "validation": {
+      "archive": {
+        "path": "dev/release-materials/provenance/lsp-quick-fix-proof-20261129/validation.tar.gz",
+        "sha256": "759b63fe6b41182573dd62acb99f2f95c0df80f400a604aba4d918233bdbd706",
+        "bytes": 1173861
+      },
+      "manifest": {
+        "path": "dev/release-materials/provenance/lsp-quick-fix-proof-20261129/validation.tar.gz.manifest.json",
+        "sha256": "6142b017da4fc943edb2bb9477b01868978cbc2357d2f361b2bc6ba76926cd4d",
+        "bytes": 125653
+      },
+      "entries": 288,
+      "uniquePayloads": 161
+    }
+  },
+  "sourceBuildUnits": 40,
+  "languageServerSha256": "f7e6ac68f5ffdbc18506137164b65a9c8ff764da05d5239af13e8813056314e8",
+  "guiSha256": "aef30bed19377aeb1dbcab30af87c85dfcf9821f215f5549bde8fde47606e543",
+  "guiUnits": 140,
+  "quickFixProtocolCases": 13,
+  "protocolSuites": [
+    "check_lsp_code_actions",
+    "check_lsp_formatting",
+    "check_lsp_native_selection",
+    "check_lsp_workspace_diagnostics",
+    "check_lsp_diagnostic_pull",
+    "check_lsp_native_completion",
+    "check_lsp_analysis_lease"
+  ],
+  "nativeFixtures": [
+    "analysis_session_test",
+    "analysis_worker_test",
+    "analysis_folding_test",
+    "analysis_selection_test",
+    "analysis_selection_projection_test"
+  ],
+  "guiQuickFixChecks": {
+    "automatic": 23,
+    "onDemand": 23,
+    "legacy": 7
+  },
+  "guiFormatChecks": 54,
+  "guiDiagnosticChecks": 473,
+  "nativeCrashReproducedAndFixed": true,
+  "observations": {
+    "baseline": "Prior implementation with the same parser initialization correction",
+    "warmP95Ms": {
+      "32": {
+        "baseline": [
+          0.6728,
+          0.5855
+        ],
+        "candidate": [
+          0.1481,
+          0.2784
+        ]
+      },
+      "7200": {
+        "baseline": [
+          98.9506,
+          101.1368
+        ],
+        "candidate": [
+          0.1763,
+          0.2064
+        ]
+      }
+    },
+    "coldMedian": {
+      "cold-document": {
+        "baseline": {
+          "samples": 8,
+          "medianMs": 167.1116,
+          "medianCycles": 579725422.5
+        },
+        "candidate": {
+          "samples": 8,
+          "medianMs": 166.3509,
+          "medianCycles": 576362325.0
+        }
+      },
+      "resident-syntax": {
+        "baseline": {
+          "samples": 8,
+          "medianMs": 94.23665,
+          "medianCycles": 327256387.5
+        },
+        "candidate": {
+          "samples": 8,
+          "medianMs": 100.25999999999999,
+          "medianCycles": 347636642.5
+        }
+      }
+    },
+    "wholeServicePerformanceQualified": false
+  },
+  "runtimeReplaced": false
+}

@@ -22,6 +22,12 @@ typedef struct xls_analysis_snapshot {
 } xls_analysis_snapshot;
 /* Compiler coordinates are one-based Unicode scalar positions, not LSP UTF-16. */
 typedef struct xls_syntax_diagnostic { int line,column; const char *path,*message; } xls_syntax_diagnostic;
+typedef struct xls_quick_fix {
+    const char* title;
+    xls_position start, end;
+    char replacement[12];
+} xls_quick_fix;
+typedef struct xls_quick_fix_stats { uint64_t scans,proofs,hits; } xls_quick_fix_stats;
 
 /* A session has one owner thread. Published syntax snapshots can be retained
  * across edits, close and session destruction. No filesystem or transport. */
@@ -42,6 +48,11 @@ int xlsSessionPrune(xls_session* session,xls_session_live live,void* user);
  * Invalid source syntax is a result with Accepted == 0, not a failed query.
  * A failed query clears the output. This stage does not run semantic analysis. */
 int xlsSessionSyntax(xls_session* session,const char* key,xls_analysis_snapshot* result);
+/* Same syntax snapshot ownership as xlsSessionSyntax. The range uses byte
+ * offsets. A successful query may have an empty fix. Reuse requires the same
+ * document identity, path and bytes. Rejected parser trials can be retried. */
+int xlsSessionQuickFix(xls_session* session,const char* key,size_t start,size_t end,
+    int (*cancelled)(void*),void* user,xls_analysis_snapshot* result,xls_quick_fix* fix,xls_quick_fix_stats* stats);
 void xlsSessionStats(const xls_session* session,xls_session_stats* stats);
 
 xls_syntax* xlsSyntaxRetain(xls_syntax* syntax);

@@ -125,11 +125,51 @@ def main():
         report['cases'].append('bounds-kind-filter-and-stale-version')
 
         before = c.call('xlang/analysisStats')
-        assert query(params(at))['result'] and query(params(at))['result']
+        assert query(params(source.index('string')))['result'] == []
+        discovery = c.call('xlang/analysisStats')
+        assert discovery['quickFixScans'] == before['quickFixScans']+1
+        assert discovery['quickFixProofs'] == before['quickFixProofs']
+        proof = query(params(at))['result']
+        assert proof and query(params(at+1))['result'] == proof
+        assert query(params(source.index('string')))['result'] == []
         after = c.call('xlang/analysisStats')
         assert after['workerThreadId'] != after['ownerThreadId']
-        assert after['parses'] <= before['parses']+1 and after['cacheHits'] > before['cacheHits']
-        report['cases'].append('off-owner-worker-reuses-retained-base-syntax')
+        assert after['parses'] == before['parses'] and after['cacheHits'] > before['cacheHits']
+        assert after['quickFixScans'] == discovery['quickFixScans']
+        assert after['quickFixProofs'] == discovery['quickFixProofs']+1
+        assert after['quickFixHits'] == discovery['quickFixHits']+1
+        report['cases'].append('off-owner-scan-and-proof-reused-across-different-ranges')
+
+        set_source(source)
+        new_report = query(params(at+1))['result'][0]
+        assert new_report['edit']['documentChanges'][0]['textDocument']['version'] == version
+        unchanged = c.call('xlang/analysisStats')
+        assert unchanged['quickFixScans'] == after['quickFixScans']
+        assert unchanged['quickFixProofs'] == after['quickFixProofs']
+        assert unchanged['quickFixHits'] == after['quickFixHits']+1
+        report['cases'].append('same-bytes-new-version-reuses-proof-with-current-wire-version')
+
+        second = output / 'other.xl'
+        other = source.replace('&&', '||')
+        c.open(second, other, 1)
+        request = params(at)
+        request['textDocument']['uri'] = second.as_uri()
+        assert query(request)['result'][0]['title'] == "Use 'or' for '||'"
+        assert query(params(at+1))['result'][0]['title'] == "Use 'and' for '&&'"
+        separate = c.call('xlang/analysisStats')
+        assert separate['quickFixProofs'] == unchanged['quickFixProofs']+1
+        assert separate['quickFixHits'] == unchanged['quickFixHits']+1
+        set_source(other)
+        assert query(params(at))['result'][0]['title'] == "Use 'or' for '||'"
+        changed = c.call('xlang/analysisStats')
+        assert changed['quickFixProofs'] == separate['quickFixProofs']+1
+        c.send('textDocument/didClose', {'textDocument': {'uri': path.as_uri()}})
+        version = 0
+        set_source(other)
+        assert query(params(at))['result'][0]['edit']['documentChanges'][0]['textDocument']['version'] == 1
+        reopened = c.call('xlang/analysisStats')
+        assert reopened['quickFixProofs'] == changed['quickFixProofs']+1
+        report['cases'].append('resident-document-isolation-and-invalidation-on-edit-and-reopen')
 
         c.request += 1
         request_id = c.request
@@ -144,7 +184,7 @@ def main():
             dict(jsonrpc='2.0', method='textDocument/codeAction', params=params(at), id=request_id),
             dict(jsonrpc='2.0', method='textDocument/didChange', params={
                 'textDocument': {'uri': path.as_uri(), 'version': version+1},
-                'contentChanges': [{'text': source.replace('&&', ' and ')}],
+                'contentChanges': [{'text': source.replace('||', ' or ')}],
             }),
         ])
         assert c.reply(request_id)[0]['error']['code'] == -32801
