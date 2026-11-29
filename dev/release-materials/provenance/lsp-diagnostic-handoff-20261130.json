@@ -1,0 +1,141 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "status": "source-integrated-functionally-tested",
+  "version": "0.116",
+  "sourceParent": "d3f5e1585311aa3099cc860ae0b369f480386d57",
+  "builds": {
+    "windows": {
+      "build": {
+        "path": "ide/build/Release/lsp-diagnostic-handoff-20261130/windows-core/build-result.json",
+        "sha256": "579bb8396fb53588b2e2aa334a56882733f091395b7bed13956715d920fac06e",
+        "bytes": 252596
+      },
+      "program": {
+        "path": "ide/build/Release/lsp-diagnostic-handoff-20261130/windows-core/xlang-ls.exe",
+        "sha256": "bb9c5f3f930fa5d41ccc929a14937aaefe8ff00bb3f52db9611371e88d80eeaa",
+        "bytes": 11593845
+      },
+      "targeted": {
+        "path": "ide/build/Release/lsp-diagnostic-handoff-20261130/windows-targeted/result.json",
+        "sha256": "ee502906b854241ce90fd8ae91b703dd32c9f3d66f3828c53a70dccbfd613b6a",
+        "bytes": 2291
+      },
+      "targetedGroups": 7
+    },
+    "linux": {
+      "build": {
+        "path": "ide/build/Release/lsp-diagnostic-handoff-20261130/linux-core/build-result.json",
+        "sha256": "563c59ddbdef7444ca6e30dbf4d72d62e9bd9bd57abfb34284f29aba3a0c41cc",
+        "bytes": 236355
+      },
+      "program": {
+        "path": "ide/build/Release/lsp-diagnostic-handoff-20261130/linux-core/xlang-ls",
+        "sha256": "923b3b47562bad0877ee7aedd21d853d9c6a29712ccae3a44ee338d01fc20565",
+        "bytes": 6763528
+      },
+      "targeted": {
+        "path": "ide/build/Release/lsp-diagnostic-handoff-20261130/linux-targeted/result.json",
+        "sha256": "4d5ea2910c307c4a7db8792fce239e1a70fcda65859e5060686c3e2d2e15b82f",
+        "bytes": 2003
+      },
+      "targetedGroups": 6
+    }
+  },
+  "wire": [
+    {
+      "diagnostics": 16,
+      "queries": 60,
+      "result": {
+        "path": "ide/build/Release/lsp-diagnostic-handoff-20261130/windows-wire-16/result.json",
+        "sha256": "18b6184175106a9104c02e1b64cf5e5892d7bb1891e59a529c413f5496187fe5",
+        "bytes": 13491
+      },
+      "coldMedianMs": {
+        "baseline": 2.6018000207841396,
+        "candidate": 2.3089000023901463
+      },
+      "warmMedianMs": {
+        "baseline": 1.7095999792218208,
+        "candidate": 1.2643999652937055
+      }
+    },
+    {
+      "diagnostics": 1024,
+      "queries": 60,
+      "result": {
+        "path": "ide/build/Release/lsp-diagnostic-handoff-20261130/windows-wire-1024/result.json",
+        "sha256": "a4845af208c1a70dfa8003468074f1c63d384ac5fb4008775159afc52302231b",
+        "bytes": 13480
+      },
+      "coldMedianMs": {
+        "baseline": 257.5898999348283,
+        "candidate": 241.4266000268981
+      },
+      "warmMedianMs": {
+        "baseline": 250.37619995418936,
+        "candidate": 213.3711000205949
+      }
+    }
+  ],
+  "requests": 120,
+  "windows": {
+    "gui": {
+      "path": "ide/build/Release/lsp-diagnostic-handoff-20261130/windows/paired-gui-qa-1795980414227868000/result.json",
+      "sha256": "3a05ef0a6523b2441d8ad43dd95178df69191a230ae56d762f2236aa28a81943",
+      "bytes": 155628
+    },
+    "guiChecks": 11,
+    "protocol": {
+      "path": "ide/build/Release/lsp-diagnostic-handoff-20261130/windows/paired-protocol-release-1795980478254505100/result.json",
+      "sha256": "0333d30963604f2ee19fee39d9d003fe1e2ae7efa4cce8281654aa0f70f3a635",
+      "bytes": 47688
+    },
+    "protocolGroups": 46,
+    "native": {
+      "path": "ide/build/Release/lsp-diagnostic-handoff-20261130/windows-native-verified/result.json",
+      "sha256": "d6951bf3f6ff2a251f913366a4adbabe70f6038762080e6cf4388eeb342fb524",
+      "bytes": 1068
+    },
+    "nativeGroups": 3
+  },
+  "linux": {
+    "protocol": {
+      "path": "ide/build/Release/lsp-diagnostic-handoff-20261130/linux-protocol/result.json",
+      "sha256": "148d98253087e1bafd75dfca86bfc2dbd9268111df3457745865434938de9653",
+      "bytes": 36488
+    },
+    "protocolGroups": 46
+  },
+  "windowsReleaseQualification": {
+    "candidate": "0.112",
+    "preflight": {
+      "path": "ide/build/Release/lsp-diagnostic-handoff-20261130/windows-calibration-0112/qualification.json",
+      "sha256": "d3a3844bd38b4697a65d005774f694903ae1c304a4a5caaddb87bb12e3d22544",
+      "bytes": 2291
+    },
+    "readiness": {
+      "path": "ide/build/Release/lsp-diagnostic-handoff-20261130/windows-readiness-0112.json",
+      "sha256": "f95ef0d9e01cadc8b1bdc21d1237e0d823aaa2dba837e1daafc2d2370a82dab1",
+      "bytes": 3571
+    },
+    "availableCommitGiB": 3.317363739013672,
+    "requiredGiB": 5
+  },
+  "installedWindows": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+  "installedLinux": "62347261363db3a764be22e95e72fb45a7e77cadf64d38d100ebee3332a12980",
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-diagnostic-handoff-20261130/evidence.tar.gz",
+      "sha256": "26cbfd0c3fb7e2a8af908b87f480fa5e87f85dd8e0a7d873042668a4b78ede93",
+      "bytes": 51294210
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-diagnostic-handoff-20261130/evidence.tar.gz.manifest.json",
+      "sha256": "8e02ccd6cf438b24304d4bcbb93aeb1bd6ff374e3805d6f319008d8da073836a",
+      "bytes": 717005
+    },
+    "entries": 1429,
+    "uniquePayloads": 745
+  }
+}

@@ -3,7 +3,7 @@
 #include "protocol/input_state.h"
 #include "protocol/workspace_folders.h"
 #include "server/stdio_transport.h"
-#include "services/language_check.h"
+#include "services/language_check_envelope.h"
 #include "services/diagnostic_store.h"
 #include "services/analysis_catalog.h"
 #include "platform/path.h"
@@ -158,7 +158,7 @@ static void cancelSemantic(server*,int,int,const char*);
 static void semanticCheckFinished(server*,int,unsigned long long,int,int,const char*,int);
 static void drainSemantic(server*);
 static void diagnosticInput(server*,int,const char*,int);
-static int diagnosticCapture(server*,int,xide_language_check*,xvalue**,int);
+static int diagnosticCapture(server*,int,xide_language_check*,const xvalue*);
 static void diagnosticCheckFailed(server*,int,int,const char*);
 static void diagnosticStop(server*);
 static int configureAnalysis(server*,const xvalue*,xide_model_error*);
@@ -554,7 +554,7 @@ static void pollCheck(server* s)
  if(state==XIDE_CHECK_READY && xideLanguageCheckGuardState(s->check,error,sizeof(error))==XIDE_GUARD_INVALID && !xideLanguageCheckWorkerFinished(s->check)) return;
  document* d=&s->docs[s->checkDocument]; int current=d->uri && d->generation==s->checkGeneration && d->version==s->checkVersion && (!s->snapshotMode || s->checkBatchGeneration==s->generation);
  if((s->cancelCode || !current) && !xideLanguageCheckWorkerFinished(s->check)) return;
- xvalue* result=xideLanguageCheckResult(s->check);
+ xvalue* result=current && !s->cancelCode && state==XIDE_CHECK_READY ? xideLanguageCheckEnvelope(s->check) : NULL;
  int automatic=s->checkForSemantic || s->checkForDiagnostics,background=s->checkForDiagnostics,semanticCode=0,indexed=0;
  int semanticDocument=s->checkDocument; unsigned long long semanticGeneration=s->checkBatchGeneration;
  const char* semanticReason=NULL;
@@ -565,16 +565,18 @@ static void pollCheck(server* s)
  else if(state==XIDE_CHECK_READY && result) {
   if(s->catalog && !put(result,"analysisContext",configurationStamp(s,s->checkDocument))) {xrtValueRelease(result);result=NULL;semanticCode=-32603;semanticReason="Unable to stamp analysis configuration.";if(s->checkId) response(s,s->checkId,NULL,semanticCode,semanticReason);goto checkFinished;}
   xvalue* list=get(result,"diagnostics"); int published=0;
+  if(s->checkId) put(result,"count",xrtValueInt((int64)xrtValueCount(list)));
   bool definitions=false; xrtValueGetBool(get(result,"semanticDefinitions"),&definitions); indexed=definitions;
   if(s->snapshotMode) {
    s->guardId=s->checkId ? xrtValueDeepClone(s->checkId) : xrtValueNull(); s->guardUri=copy(d->uri); s->guardVersion=d->version;
    published=s->guardId && s->guardUri && put(result,"checkId",xrtValueDeepClone(s->guardId));
-   if(published) published=s->automaticDiagnostics ? diagnosticCapture(s,s->checkDocument,s->check,&result,s->checkId!=NULL) : publishSnapshot(s,result);
+   /* Finish all envelope writes before it can be shared with diagnostics. */
+   if(published) published=s->automaticDiagnostics ? diagnosticCapture(s,s->checkDocument,s->check,result) : publishSnapshot(s,result);
    if(published) { s->guard=s->check; s->check=NULL; s->guardCancelled=0; }
    else { xrtValueRelease(s->guardId); s->guardId=NULL; free(s->guardUri); s->guardUri=NULL; }
   } else { if(!s->automaticDiagnostics) publish(s,d,xrtValueDeepClone(list)); published=1; }
   if(!published) { semanticCode=-32603; semanticReason="Unable to publish verified snapshot groups."; if(s->checkId) response(s,s->checkId,NULL,semanticCode,semanticReason); xrtValueRelease(result); result=NULL; }
-  if(s->checkId && result) { put(result,"count",xrtValueInt((int64)xrtValueCount(list))); response(s,s->checkId,result,0,NULL); result=NULL; }
+  if(s->checkId && result) { response(s,s->checkId,result,0,NULL); result=NULL; }
  } else { semanticCode=-32603; semanticReason=*error ? error : "Unable to obtain verified diagnostics."; if(s->checkId) response(s,s->checkId,NULL,semanticCode,semanticReason); else fprintf(stderr,"xlang-ls: %s\n",error); }
 checkFinished:
  if(background && current && semanticCode) diagnosticCheckFailed(s,semanticDocument,semanticCode,semanticReason);
@@ -1258,7 +1260,7 @@ static void dispatch(server* s,const xvalue* message)
   put(scope,"referenceCompilationOwners",xrtValueBool(!s->cliCompletion && !s->cliDiagnostics));
   put(scope,"renameCandidate",xrtValueInt(!s->cliCompletion && !s->cliDiagnostics?1:0));
 #endif
-  put(info,"name",xrtValueString(sv("xlang-ls"))); put(info,"version",xrtValueString(sv("0.115"))); put(result,"serverInfo",info); s->hierarchicalSymbols=hierarchical;s->initialized=1; s->checkOnSave=check; response(s,id,result,0,NULL); return;
+  put(info,"name",xrtValueString(sv("xlang-ls"))); put(info,"version",xrtValueString(sv("0.116"))); put(result,"serverInfo",info); s->hierarchicalSymbols=hierarchical;s->initialized=1; s->checkOnSave=check; response(s,id,result,0,NULL); return;
  }
  if(!s->initialized) { if(id) response(s,id,NULL,-32002,"Server not initialized."); return; }
  if(s->shutdown) { if(id) response(s,id,NULL,-32600,"Server has shut down."); return; }

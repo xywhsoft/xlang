@@ -132,19 +132,18 @@ static void diagnosticInput(server* s,int index,const char* path,int bindingsCha
  char* captured=copy(path); if(!captured) { diagnosticResetState(s,"Unable to retain diagnostic input changes."); return; }
  s->diagnosticPaths[s->diagnosticPathCount++]=captured; s->diagnosticPathBytes+=bytes;
 }
-static int diagnosticCapture(server* s,int root,xide_language_check* check,xvalue** result,int keepOriginal)
+static int diagnosticCapture(server* s,int root,xide_language_check* check,const xvalue* result)
 {
  xide_model_error error={0}; xide_language_input_guard* proof=xideLanguageCheckCaptureInputGuard(check,&error);
  if(!proof) { diagnosticCheckFailed(s,root,-32603,error.message); return 0; }
- xvalue* owned=keepOriginal ? xrtValueDeepClone(*result) : *result;
+ xvalue* owned=xrtValueRetain(result);
  if(!owned) { xideLanguageInputGuardRelease(proof); diagnosticCheckFailed(s,root,-32603,"Unable to retain checked diagnostics."); return 0; }
- if(!keepOriginal) *result=NULL;
  if(s->diagnosticResult) {
   int previous=s->diagnosticResultRoot;
   if(s->docs[previous].uri && s->docs[previous].identity==s->diagnosticResultIdentity) diagnosticSchedule(s,previous,(unsigned)s->diagnosticDelay);
   diagnosticDropResult(s);
  }
- xvalue* analysis=xrtValueDeepClone(get(owned,"analysis"));
+ xvalue* analysis=xrtValueRetain(get(owned,"analysis"));
  if(analysis) { xrtValueRelease(s->diagnosticAnalysis); s->diagnosticAnalysis=analysis; }
  s->diagnosticResult=owned; s->diagnosticProof=proof; s->diagnosticResultRoot=root;
  s->diagnosticResultIdentity=s->docs[root].identity; s->diagnosticResultGeneration=s->generation;

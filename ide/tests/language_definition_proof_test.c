@@ -1,5 +1,5 @@
 #include "analysis_test_clock.h"
-#include "services/language_check.h"
+#include "services/language_check_envelope.h"
 #include "protocol/lsp_wire.h"
 #include "platform/path.h"
 #include <xrt.h>
@@ -85,8 +85,16 @@ static int run(void)
  CHECK(!xideLanguageCheckDefinitionWithProof(check,NULL,9,line,character) && !xideLanguageCheckDefinitionWithProof(check,entry,10,line,character));
  xvalue* empty=xideLanguageCheckDefinitionWithProof(check,entry,9,0,0); CHECK(empty && xrtValueType(empty)==XVALUE_NULL); xrtValueRelease(empty);
  CHECK(!xideLanguageCheckDefinitionWithProof(check,unused,17,0,5));
+ xvalue* envelope=xideLanguageCheckEnvelope(check);
+ xvalue* otherEnvelope=xideLanguageCheckEnvelope(check);
+ const xvalue* documents=get(envelope,"documents");
+ CHECK(envelope && otherEnvelope && envelope!=otherEnvelope && documents &&
+       documents==get(otherEnvelope,"documents") && documents!=get(result,"documents") && xrtValueEqual(envelope,result));
  consumer readers[4]; xthread* threads[4];
  for(size_t i=0;i<4;++i) { readers[i]=(consumer){check,entry,line,character,proof,0}; threads[i]=xrtThreadCreate(consume,&readers[i],0); CHECK(threads[i]); }
+ CHECK(xrtValueObjectSetNew(envelope,xrtStrView("checkId"),xrtValueInt(17)) &&
+       numberIs(get(envelope,"checkId"),17) && !get(otherEnvelope,"checkId") && get(envelope,"documents")==documents);
+ xrtValueRelease(otherEnvelope);
  for(size_t i=0;i<4;++i) { CHECK(xrtThreadWait(threads[i])==XWAIT_OK && !readers[i].failed); xrtThreadDestroy(threads[i]); }
  xvalue* changed=xideLanguageCheckDefinitionWithProof(check,entry,9,line,character); CHECK(changed);
  CHECK(xrtValueObjectSetNew((xvalue*)get(get(changed,"xlang"),"document"),xrtStrView("origin"),xrtValueString(xrtStrView("mutated-caller-copy"))));
@@ -94,8 +102,10 @@ static int run(void)
  CHECK(writeBytes(dep,raw)); /* Same bytes, replacement identity. */
  uint64_t until=xlsTestClockMicros()+6000000;
  while(xideLanguageCheckGuardState(check,NULL,0)!=XIDE_GUARD_INVALID && xlsTestClockMicros()<until) xrtSleep(1);
- CHECK(xideLanguageCheckGuardState(check,NULL,0)==XIDE_GUARD_INVALID && !xideLanguageCheckDefinitionWithProof(check,entry,9,line,character));
+ CHECK(xideLanguageCheckGuardState(check,NULL,0)==XIDE_GUARD_INVALID && !xideLanguageCheckDefinitionWithProof(check,entry,9,line,character) &&
+       !xideLanguageCheckEnvelope(check));
  xideLanguageCheckDestroy(check); xrtValueRelease(plain); xrtValueRelease(result);
+ CHECK(sameMetadata(proof,groupFor(envelope,dep)) && numberIs(get(envelope,"checkId"),17)); xrtValueRelease(envelope);
  CHECK(textIs(get(get(get(proof,"xlang"),"document"),"origin"),"disk"));
  check=start(cache,compiler,root,entry,inputs,3); CHECK(check && xideLanguageCheckState(check,NULL,0)==XIDE_CHECK_READY);
  xvalue *newProof=xideLanguageCheckDefinitionWithProof(check,entry,9,line,character),*newResult=xideLanguageCheckResult(check); CHECK(newProof && newResult);

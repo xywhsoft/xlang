@@ -1,4 +1,4 @@
-#include "services/language_check.h"
+#include "services/language_check_envelope.h"
 #include "platform/process.h"
 #include "platform/path.h"
 #include "editor/coordinates.h"
@@ -317,7 +317,20 @@ xide_language_check* xideLanguageCheckStart(xide_toolchains* cache,const char* c
 }
 enum xide_check_state xideLanguageCheckState(xide_language_check* q,char* message,size_t capacity)
 { if(!q) return XIDE_CHECK_FAILED; xideCheckLock(&q->lock); enum xide_check_state state=q->state; if(message && capacity) snprintf(message,capacity,"%s",q->error); xideCheckUnlock(&q->lock); return state; }
-xvalue* xideLanguageCheckResult(xide_language_check* q) { if(!q) return NULL; xideCheckLock(&q->lock); xvalue* out=q->state==XIDE_CHECK_READY && !cancelled(q) && q->guardState!=XIDE_GUARD_INVALID ? xrtValueDeepClone(q->result) : NULL; xideCheckUnlock(&q->lock); return out; }
+static xvalue* cloneCheckResult(xide_language_check* q,int shareChildren)
+{
+ if(!q)return NULL;
+ xideCheckLock(&q->lock);
+ xvalue* result=NULL;
+ if(q->state==XIDE_CHECK_READY && !cancelled(q) && q->guardState!=XIDE_GUARD_INVALID && q->result)
+  result=shareChildren ? xrtValueClone(q->result) : xrtValueDeepClone(q->result);
+ xideCheckUnlock(&q->lock);
+ return result;
+}
+xvalue* xideLanguageCheckResult(xide_language_check* q)
+{return cloneCheckResult(q,0);}
+xvalue* xideLanguageCheckEnvelope(xide_language_check* q)
+{return cloneCheckResult(q,1);}
 xvalue* xideLanguageCheckTakeCursorResult(xide_language_check* q)
 {
  if(!q || !q->queryPath)return NULL;
