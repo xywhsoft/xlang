@@ -5,7 +5,7 @@
 在仓库根目录运行以下命令。同版本校准和候选对照各覆盖 12 个分析场景，默认每个场景做 4 对独立进程。候选报告固定已安装基线、候选服务、配套 IDE 和 XGE 的 SHA-256，以及 IDE 构建收据。恢复候选文件到其他位置时可通过 `--candidate-dir` 指定目录。
 
 ```powershell
-$report = 'dev/release-materials/provenance/lsp-stdio-receive-20261129.json'
+$report = 'dev/release-materials/provenance/lsp-wire-growth-20261129.json'
 python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode calibration --output ide/build/Release/lsp-0111-aa
 python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode comparison --output ide/build/Release/lsp-0111-ab
 ```
@@ -15,6 +15,12 @@ python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mod
 复验入口已通过 12 项控制测试。0.110 和 0.111 的实机正确性复验覆盖 720 次请求，48 个服务进程全部正常退出。错误的 IDE 文件在启动前被识别。正式校准预检的可用提交额度为 4.35 GiB。见 [复验入口验收](../../dev/release-materials/provenance/lsp-release-matrix-runner-20261129.json)。
 
 ## 实施记录
+
+2026-11-29，LSP 收帧缓冲区按实际收到的字节倍增，正在接收单个已验证帧时将增量上限截在该帧末尾。只有头部到达时仍使用小缓冲区。预留分配失败后按本次接收的最小大小重试。两次分配都失败时保留原有缓冲区供清理，停止该消息流。
+
+8 MiB 正文以 16 KiB 分段接收时，头部之后的扩容从 512 次减到 10 次，最终缓冲区均为 8,388,636 字节。真实 stdio 首次全文同步对照使用 64 个独立服务进程。每档每版计时 16 次。1 MiB 的回执 P50／P95 从 7.98／10.27 ms 降到 6.69／10.20 ms，4 MiB 从 140.86／171.60 ms 降到 25.62／39.08 ms。计时止于输入回执。之后另行验证了实际文档符号。见 [LSP 分段收帧验收](../../dev/release-materials/provenance/lsp-wire-growth-20261129.json)。
+
+配套候选通过 3,945 项收帧断言、45 组协议回归、11 项 IDE 联调和 109,256 行工作区压力测试。正式校准预检的可用提交额度为 3.97 GiB，启动要求为 5 GiB。
 
 2026-11-29，语言服务复用已有的 LSP 流所有权接口，将解析完成的 JSON 对象直接交给接收队列。队列按原始 UTF-8 正文字节计费，包括 JSON 空白。超出限额时由流释放对象。分析挂起和工作区发现延后处理时沿用收到的正文字节数。
 

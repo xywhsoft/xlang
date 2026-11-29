@@ -56,7 +56,20 @@ static int feed(xide_lsp_stream* s,const void* data,size_t length,xide_lsp_messa
 {
  if(!s || s->failed || (!data && length) || (!receive && !owned)) return fail(e,"Invalid LSP stream state.");
  if(length>BUFFER_LIMIT-s->length) { s->failed=1; return fail(e,"LSP receive buffer exceeds its bound."); }
- size_t need=s->length+length+1; if(need>s->capacity) { size_t cap=need>4096 ? need : 4096; char* p=realloc(s->bytes,cap); if(!p) { s->failed=1; return fail(e,"Cannot allocate LSP stream buffer."); } s->bytes=p; s->capacity=cap; }
+ size_t need=s->length+length+1;
+ if(need>s->capacity) {
+  /* Grow from bytes actually received. A header alone may not reserve its
+     declared body. For a single validated frame, cap growth at its end. */
+  size_t limit=BUFFER_LIMIT+1;
+  if(s->header && need<=s->header+s->body+1)limit=s->header+s->body+1;
+  size_t cap=s->capacity ? 2*s->capacity : 4096u;
+  if(cap<need)cap=need;
+  if(cap>limit)cap=limit;
+  char* p=realloc(s->bytes,cap);
+  if(!p && cap>need){cap=need;p=realloc(s->bytes,cap);}
+  if(!p) { s->failed=1; return fail(e,"Cannot allocate LSP stream buffer."); }
+  s->bytes=p; s->capacity=cap;
+ }
  if(length) { memcpy(s->bytes+s->length,data,length); } s->length+=length; s->bytes[s->length]=0;
  while(s->length) {
   if(!s->header && !header(s,e)) goto invalid;

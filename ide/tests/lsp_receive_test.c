@@ -96,6 +96,30 @@ static int keepBorrowed(const xvalue* root,void* user)
 { retained* r=user;if(r->count==8) return 0;r->roots[r->count++]=xrtValueRetain((xvalue*)root);return 1; }
 static int dropOwned(xvalue* root,size_t length,void* user)
 { if(!length || !attach(root,user)) return 0;xrtValueRelease(root);return 1; }
+static int fragmentedGrowth(void)
+{
+ const size_t bodyBytes=XIDE_LSP_BODY_BYTES,chunkBytes=16384u;
+ char* body=malloc(bodyBytes);CHECK(body);
+ memset(body,' ',bodyBytes);memcpy(body+bodyBytes-(sizeof(source)-1),source,sizeof(source)-1);
+ size_t frameBytes=0;char* frame=rawFrame(body,bodyBytes,&frameBytes);free(body);CHECK(frame);
+ size_t headerBytes=frameBytes-bodyBytes;
+ retained r={0};xide_lsp_stream stream={0};xide_model_error error={0};
+ CHECK(xideLspStreamFeedOwned(&stream,frame,headerBytes,keepOwned,&r,&error));
+ CHECK(stream.body==bodyBytes && !r.count && stream.capacity<=8192u);
+ size_t grows=0,last=stream.capacity;
+ for(size_t at=headerBytes;at<frameBytes;){
+  size_t length=frameBytes-at;
+  if(length>chunkBytes)length=chunkBytes;
+  CHECK(xideLspStreamFeedOwned(&stream,frame+at,length,keepOwned,&r,&error));
+  at+=length;
+  if(stream.capacity!=last){last=stream.capacity;++grows;}
+ }
+ CHECK(r.count==1 && r.lengths[0]==bodyBytes && xideLspStreamEnd(&stream,&error));
+ CHECK(grows<=12 && stream.capacity<=frameBytes+1);
+ CHECK(textIs(member(member(r.roots[0],"result"),"name"),"中文😀"));
+ printf("Fragmented 8 MiB frame used %zu buffer expansions after its header.\n",grows);
+ xrtValueRelease(r.roots[0]);xideLspStreamClear(&stream);free(frame);return 1;
+}
 static int frames(void)
 {
  size_t n=0;char* frame=rawFrame(source,strlen(source),&n);CHECK(frame);
@@ -209,6 +233,6 @@ static int receivers(void)
 }
 int main(void)
 {
- if(!transportSignals() || !fragmentation() || !frames() || !rejection() || !bounds() || !sizedQueue() || !invalid() || !receivers()) return 1;
+ if(!fragmentedGrowth() || !transportSignals() || !fragmentation() || !frames() || !rejection() || !bounds() || !sizedQueue() || !invalid() || !receivers()) return 1;
  printf("lsp_receive_test passed: %d checks; exact parsed-root ownership and raw wire accounting, all split points, Unicode/nested values, borrowed compatibility, coalesced/partial/invalid frames, bounded count/bytes, allocation rollback and rejected-root cleanup outside the queue lock.\n",checks);return 0;
 }

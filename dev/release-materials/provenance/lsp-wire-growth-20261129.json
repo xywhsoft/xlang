@@ -1,0 +1,225 @@
+{
+  "schema": 1,
+  "platform": "win_x64",
+  "installedVersion": "0.110",
+  "candidateVersion": "0.111",
+  "candidateDirectory": "ide/build/Release/lsp-wire-growth-20261129/candidate-release",
+  "candidate": {
+    "xlang_ide.exe": "f128a87c1136960e8d058815fafdfd36df3835e76da7d8d06cc5c333cb9f64f1",
+    "xlang-ls.exe": "aacff23be6901991a51902f7f7c4bf7bd4f026d501b0711a7a3318a4fc2f98d4",
+    "xlang_ide_xge.dll": "d7c698217f6820944f74ea0646d8084145e4c19b188b9474300276b4ccfd5158",
+    "gui-candidate-build-inputs.json": "5fd8d0d17a2344b7ba5fe97c894f92985dac3ac377294b015b56b0bb17cbd5d3"
+  },
+  "liveReleaseAfter": {
+    "xl.exe": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+    "xl.dll": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
+    "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide.exe": "1230bab2e0bed4f695fc0d7a3df89fbd161669e36b65f8744ab4d6caf2bd8ca8",
+    "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+    "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2"
+  },
+  "date": "2026-11-29",
+  "baseCommit": "96e085e95",
+  "externalPublishPerformed": false,
+  "previous": {
+    "path": "dev/release-materials/provenance/lsp-stdio-receive-20261129.json",
+    "sha256": "df5b909cf6e4b9971ca7f496bcca7d781d14bd29fa288eb989e110e7212beb5e",
+    "bytes": 7291
+  },
+  "build": {
+    "path": "ide/build/Release/lsp-wire-growth-20261129/candidate-release/incremental-build.json",
+    "sha256": "06c7a7bcb791dff5858206768a894bf4c7ca520502c98d787bf11becc3533f3c",
+    "bytes": 7667
+  },
+  "matrixInput": {
+    "path": "ide/build/Release/lsp-wire-growth-20261129/candidate-input.json",
+    "sha256": "f090b4f4217a7b81750979f9297186887825df3584402021a4999ad57bbc0096",
+    "bytes": 1241
+  },
+  "allocation": {
+    "result": {
+      "path": "ide/build/Release/lsp-wire-growth-20261129/growth-probe.json",
+      "sha256": "45704f042be3b3cf464bb7a7ed61154f1a7e15af90809b0444104b65afd8a21b",
+      "bytes": 18146
+    },
+    "fragmentBytes": 16384,
+    "bodyBytes": 8388608,
+    "previousGrowths": 512,
+    "candidateGrowths": 10,
+    "retainedBytes": 8388636
+  },
+  "wireReceive": {
+    "path": "ide/build/Release/lsp-wire-growth-20261129/wire-receive-qa.json",
+    "sha256": "4107f25f5e5f788d472c23585198a0806f8feeb01f670cd3ec723d9a431a04bc",
+    "bytes": 27216
+  },
+  "wireReceiveLog": {
+    "path": "ide/build/Release/lsp-wire-growth-20261129/wire-receive-run-candidate.log",
+    "sha256": "c1a63d4ae39973488ca22b1bfe968e59d7b09ea8b0e53a3463e2c875d7e201cb",
+    "bytes": 350
+  },
+  "transport": {
+    "result": {
+      "path": "ide/build/Release/lsp-wire-growth-20261129/cold-wire-abba/result.json",
+      "sha256": "6c51dd3d4dab94e78711de8e207f2769ba5bb3903ff9073269f797c2d9777618",
+      "bytes": 169795
+    },
+    "scope": "first full-text didChange to inputState acknowledgement in independent processes; exact source symbol proof after a second update",
+    "processes": 64,
+    "timedPerSizeAndImage": 16,
+    "cases": [
+      {
+        "sourceBytes": 1048576,
+        "summary": {
+          "previous": {
+            "wireMs": {
+              "samples": 16,
+              "p50": 7.9804,
+              "p95": 10.2688,
+              "maximum": 10.2688
+            },
+            "cpuMs": {
+              "samples": 16,
+              "p50": 0.0,
+              "p95": 15.625,
+              "maximum": 15.625
+            },
+            "cpuCycles": {
+              "samples": 16,
+              "p50": 27138055,
+              "p95": 34675690,
+              "maximum": 34675690
+            }
+          },
+          "candidate": {
+            "wireMs": {
+              "samples": 16,
+              "p50": 6.689,
+              "p95": 10.2011,
+              "maximum": 10.2011
+            },
+            "cpuMs": {
+              "samples": 16,
+              "p50": 0.0,
+              "p95": 15.625,
+              "maximum": 15.625
+            },
+            "cpuCycles": {
+              "samples": 16,
+              "p50": 22673735,
+              "p95": 34940115,
+              "maximum": 34940115
+            }
+          }
+        }
+      },
+      {
+        "sourceBytes": 4194304,
+        "summary": {
+          "previous": {
+            "wireMs": {
+              "samples": 16,
+              "p50": 140.8569,
+              "p95": 171.6023,
+              "maximum": 171.6023
+            },
+            "cpuMs": {
+              "samples": 16,
+              "p50": 140.625,
+              "p95": 156.25,
+              "maximum": 156.25
+            },
+            "cpuCycles": {
+              "samples": 16,
+              "p50": 484886185,
+              "p95": 594728820,
+              "maximum": 594728820
+            }
+          },
+          "candidate": {
+            "wireMs": {
+              "samples": 16,
+              "p50": 25.6248,
+              "p95": 39.081,
+              "maximum": 39.081
+            },
+            "cpuMs": {
+              "samples": 16,
+              "p50": 31.25,
+              "p95": 31.25,
+              "maximum": 31.25
+            },
+            "cpuCycles": {
+              "samples": 16,
+              "p50": 86953965,
+              "p95": 134190210,
+              "maximum": 134190210
+            }
+          }
+        }
+      }
+    ]
+  },
+  "gui": {
+    "path": "ide/build/Release/lsp-wire-growth-20261129/paired-gui-qa-1795938656931664300/result.json",
+    "sha256": "c427e77952910926b581bf849737e1411b01048ddb65e1e06f55793c39293559",
+    "bytes": 100069
+  },
+  "guiChecks": 11,
+  "protocol": {
+    "path": "ide/build/Release/lsp-wire-growth-20261129/paired-protocol-release-1795938721585511000/result.json",
+    "sha256": "c1a54521f8f22d45984ad22c85a3facb5c22ff38039d7e480d88e3070bc7a8b1",
+    "bytes": 38521
+  },
+  "protocolGroups": 45,
+  "largeWorkspace": {
+    "result": {
+      "path": "ide/build/Release/lsp-wire-growth-20261129/workspace-109256-lines/result.json",
+      "sha256": "aba63e6da97f231cf512fd6f4d94dc56d2658963dfd067f565d0f6d8b8011d99",
+      "bytes": 550049
+    },
+    "sourceLines": 109256,
+    "roots": 17,
+    "edits": 8,
+    "closeCycles": 2
+  },
+  "formalCalibration": {
+    "status": "resource-preflight",
+    "result": {
+      "path": "ide/build/Release/lsp-wire-growth-20261129/formal-calibration/qualification.json",
+      "sha256": "45b98672922908f796a000a7d346145511ba95da38c31fd284083bf7fe63e152",
+      "bytes": 2270
+    },
+    "preflight": [
+      {
+        "time": 1795938849.0760176,
+        "requiredGiB": 5,
+        "phase": "initial",
+        "length": 64,
+        "load": 63,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 12572733440,
+        "totalCommit": 38598594560,
+        "availableCommit": 4264189952,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071228928,
+        "availableExtended": 0
+      }
+    ]
+  },
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-wire-growth-20261129/evidence.tar.gz",
+      "sha256": "3086789ba3cf03fa2304576d5e3abbd533ee1c5a0097bd3f539b8d9666c5007f",
+      "bytes": 16651494
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-wire-growth-20261129/evidence.tar.gz.manifest.json",
+      "sha256": "a5dcdd7a88706d18ead56417592458f235807562aec95191f5accb4b9740a2bd",
+      "bytes": 418694
+    },
+    "entries": 981,
+    "uniquePayloads": 491
+  }
+}
