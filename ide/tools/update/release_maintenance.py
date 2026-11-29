@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import stat
 import subprocess
 import sys
 import zipfile
@@ -89,7 +90,13 @@ def package(source,platform,output):
     if temp.exists():raise ValueError('previous ZIP staging file exists; preserve and review it')
     try:
         with zipfile.ZipFile(temp,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=6) as z:
-            for p,h in files:z.write(p,p.relative_to(source).as_posix())
+            for p,_ in files:
+                name=p.relative_to(source).as_posix()
+                z.write(p,name)
+                if platform.startswith('linux_'):
+                    entry=z.getinfo(name)
+                    entry.create_system=3
+                    entry.external_attr=(stat.S_IFREG | manager.runtime_mode(p,name)) << 16
         for p,h in files:
             if manager.digest(p)!=h:raise ValueError('runtime changed while packaging: '+str(p))
         with zipfile.ZipFile(temp) as z:

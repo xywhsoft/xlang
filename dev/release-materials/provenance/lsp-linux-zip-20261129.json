@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "sourceCommit": "6ce6f505f3ab8b21fd97108bafa97e98010e926b",
+  "reproduction": {
+    "path": "ide/build/Release/lsp-linux-delivery-20261129/zip-windows-before.log",
+    "sha256": "5a5c2061636c3450b6d5337b5a714d09dc182978beaf2d2b7d02d628c367aefe",
+    "bytes": 4082
+  },
+  "windowsTests": {
+    "path": "ide/build/Release/lsp-linux-delivery-20261129/zip-windows-after.log",
+    "sha256": "8f1eb2d778549fda8f51c91bde04e18e26270a802b949d2cee3676927e437267",
+    "bytes": 546
+  },
+  "linuxTests": {
+    "path": "ide/build/Release/lsp-linux-delivery-20261129/zip-linux-after.log",
+    "sha256": "a58962354bb861e25793bacdcbc0d714512d99c5e4f270bbc2d45db6be97a02c",
+    "bytes": 536
+  },
+  "package": {
+    "path": "ide/build/Release/lsp-linux-delivery-20261129/windows-linux-zip/package.json",
+    "sha256": "9f96fe434ce0820894ac44e483bb9462588204246379f7a675e45dc0774415b1",
+    "bytes": 1082
+  },
+  "extraction": {
+    "path": "ide/build/Release/lsp-linux-delivery-20261129/windows-linux-zip/extraction.json",
+    "sha256": "418e5ec5388e8f6f9cfcb17b9919d6a4a15350fc1d3c0aabd933a021bb065621",
+    "bytes": 246
+  },
+  "modes": {
+    "libxl.so": 493,
+    "libxlc.so": 493,
+    "README.md": 420,
+    "update": 493,
+    "xl": 493,
+    "xlang-ls": 493,
+    "data/release.json": 420
+  },
+  "stdioChecks": 5,
+  "incrementalChecks": 12,
+  "archive": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-linux-zip-20261129/evidence.tar.gz",
+      "sha256": "c55037ccf45bebefc278dced9c733a4f3c133dbb22f4a80ef9941a1021e6f313",
+      "bytes": 23022677
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-linux-zip-20261129/evidence.tar.gz.manifest.json",
+      "sha256": "cf7b182a587f1c97fdadc1cbbe41f63902126c93bfa98181b336f236fcad2f00",
+      "bytes": 4380
+    },
+    "entries": 13,
+    "uniquePayloads": 13
+  },
+  "externalPublishPerformed": false
+}

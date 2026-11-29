@@ -53,6 +53,12 @@ def safe(path):
 def managed(path, mdo=False):
     return safe(path) and (path in TOP or (mdo and path in ('mdo.exe','mdo')) or path.startswith(('data/','include/','notices/','option/defaults/')))
 
+def runtime_mode(path, relative):
+    if (path.suffix.lower() in ('.exe', '.so') or relative in ('xl', 'update', 'xlang_ide', 'xlang-ls', 'mdo')
+            or (os.name != 'nt' and os.access(path, os.X_OK))):
+        return 0o755
+    return 0o644
+
 def read(path):
     return json.loads(Path(path).read_text(encoding='utf-8'))
 
@@ -268,8 +274,7 @@ def make(args,store):
                     while decoder and not decoder.needs_input and not decoder.eof:
                         rawhash.update(decoder.decompress(b'',max_length=1024*1024))
                 if rawhash.hexdigest()!=sha or (decoder and not decoder.eof): raise ValueError('input changed while encoding: '+rel)
-            mode=0o755 if (path.suffix.lower() in ('.exe','.so') or os.access(path,os.X_OK) and os.name!='nt' or rel in ('xl','update','xlang_ide','xlang-ls','mdo')) else 0o644
-            files.append({'path':rel,**entry,'mode':mode})
+            files.append({'path':rel,**entry,'mode':runtime_mode(path,rel)})
             if not any(f['path']==rel and f['sha256']==sha for f in old['files']): changed+=1
         if not files: raise ValueError('no managed runtime files')
         for p,sha in inputs:

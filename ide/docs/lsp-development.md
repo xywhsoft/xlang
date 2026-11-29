@@ -55,6 +55,8 @@ python3 -B "$tools/install_lsp_linux.py" --build-report "$build/build-result.jso
 
 编辑器接入时使用 stdio，启动参数为 `xlang-ls --compiler /安装目录/xl`。Linux 安装器支持 `--runtime` 指定独立的候选发行目录。
 
+发行工具从 Windows 和 Linux 制作 Linux ZIP 时使用同一套权限规则。从 Windows 生成的样包在 Linux 解包后，`xlang-ls` 直接通过启动和增量编辑检查。见 [跨平台 ZIP 权限验收](../../dev/release-materials/provenance/lsp-linux-zip-20261129.json)。
+
 在仓库根目录使用 C 编译器构建协议和 stdio 测试，运行时直接加载随包引擎的 XRT。测试覆盖分段帧、消息所有权、严格 UTF-8、文件 URI、UTF-16 位置、EOF 和打开管道时取消读线程。
 
 ```sh

@@ -60,5 +60,26 @@ class Tests(unittest.TestCase):
             release.package(self.source, 'win_x64', self.base / 'client.zip')
         self.assertFalse((self.base / 'client.zip').exists())
 
+    def test_linux_bundle_preserves_executable_modes(self):
+        work = Path(self.enterContext(tempfile.TemporaryDirectory(prefix='linux-bundle-modes.')))
+        source = work / 'linux-client'
+        (source / 'data').mkdir(parents=True)
+        release.manager.write(source / 'data/release.json',
+                              {'format': 'xlang-release-1', 'platform': 'linux_x64',
+                               'version': 1, 'displayVersion': '0.6.2'})
+        for name in ('xlang-ls', 'xl', 'update', 'libxl.so', 'README.md'):
+            file = source / name
+            file.write_bytes(name.encode())
+            file.chmod(0o644)
+        bundle = work / 'linux-client.zip'
+        release.package(source, 'linux_x64', bundle)
+        with zipfile.ZipFile(bundle) as archive:
+            for name, mode in (('xlang-ls', 0o755), ('xl', 0o755), ('update', 0o755),
+                               ('libxl.so', 0o755), ('README.md', 0o644), ('data/release.json', 0o644)):
+                with self.subTest(path=name):
+                    info = archive.getinfo(name)
+                    self.assertEqual(info.create_system, 3)
+                    self.assertEqual((info.external_attr >> 16) & 0o777, mode)
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)
