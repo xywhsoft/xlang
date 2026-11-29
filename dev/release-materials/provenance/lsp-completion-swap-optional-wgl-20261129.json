@@ -1,0 +1,430 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "sourceCommit": "604751953346cbf893a73560a55075671143e537",
+  "status": "product-passed-targeted-editor-release-performance-pending",
+  "serverVersion": "0.111",
+  "installedServerVersion": "0.110",
+  "candidate": {
+    "gui": {
+      "path": "ide/build/Release/lsp-editor-pipeline-20261129/candidate-optional-wgl/xlang_ide.exe",
+      "sha256": "0de5e11e6327b2d26fa2d4278c94b86461b142e6d1ce4cbda843a24a7c3fac9b",
+      "bytes": 2566896
+    },
+    "server": {
+      "path": "ide/build/Release/lsp-editor-pipeline-20261129/candidate-optional-wgl/xlang-ls.exe",
+      "sha256": "8b22456907d5216c6841b7e5eed93aa7153d36254c4dbd0aa386e9f39441ccd5",
+      "bytes": 11560794
+    },
+    "build": {
+      "path": "ide/build/Release/lsp-editor-pipeline-20261129/candidate-optional-wgl/gui-candidate-build-inputs.json",
+      "sha256": "e9fd1c7a525f595abcfc3ffa1686e1df3534908ddb205e748a0f1e185b1be83c",
+      "bytes": 194771
+    }
+  },
+  "source": {
+    "ide/src/app/xide_app.c": "2e591002ef3a6ddce486c02cba7eee44ba0b2ecd6ccb54bf934178893fea1ccc",
+    "ide/src/app/xide_app.h": "c84c7e11d3ac4d7cc6b529c88099d7150b450406465c33ea3dcafc1a2e534386",
+    "ide/src/ui/completion_view.c": "ab6db45b65548fda1954f26e152b17513b576753ab90b0d1f284b9f66fc5cb70",
+    "ide/src/ui/completion_view.h": "aee00d1a43ad040096acfbe91263a1ef46e08914f5af34eb83175f6dfc29a090"
+  },
+  "runtimeDlls": {
+    "xlang_ide.exe": "1230bab2e0bed4f695fc0d7a3df89fbd161669e36b65f8744ab4d6caf2bd8ca8",
+    "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+    "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2",
+    "xl.exe": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+    "xl.dll": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
+    "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8"
+  },
+  "productEditor": {
+    "cases": [
+      "render-c",
+      "render-xl",
+      "definition_view_testtype-facts",
+      "input_test",
+      "automatic_diagnostics_view_test",
+      "formatting_view_test",
+      "formatting_view_test--manual",
+      "call_hierarchy_view_test",
+      "call_hierarchy_view_test--manual"
+    ],
+    "summary": {
+      "baseline": {
+        "auto": {
+          "renderSubmittedMs": {
+            "samples": 48,
+            "p50": 40.3879,
+            "p95": 55.7959,
+            "maximum": 58.7826
+          },
+          "maxCallbackGapMs": {
+            "samples": 48,
+            "p50": 30.8315,
+            "p95": 31.8986,
+            "maximum": 32.152
+          },
+          "inputMs": {
+            "samples": 48,
+            "p50": 1.5842,
+            "p95": 2.1896,
+            "maximum": 2.4217
+          },
+          "guiCpuMs": {
+            "samples": 48,
+            "p50": 31.25,
+            "p95": 62.5,
+            "maximum": 78.125
+          },
+          "maxFrameMs": {
+            "samples": 48,
+            "p50": 8.8104,
+            "p95": 11.2103,
+            "maximum": 12.3158
+          }
+        },
+        "forced": {
+          "renderSubmittedMs": {
+            "samples": 48,
+            "p50": 40.6272,
+            "p95": 57.4511,
+            "maximum": 71.2186
+          },
+          "maxCallbackGapMs": {
+            "samples": 48,
+            "p50": 29.9718,
+            "p95": 32.151,
+            "maximum": 46.7942
+          },
+          "inputMs": {
+            "samples": 48,
+            "p50": 1.636,
+            "p95": 2.1069,
+            "maximum": 2.2305
+          },
+          "guiCpuMs": {
+            "samples": 48,
+            "p50": 31.25,
+            "p95": 93.75,
+            "maximum": 125.0
+          },
+          "maxFrameMs": {
+            "samples": 48,
+            "p50": 9.7195,
+            "p95": 11.9044,
+            "maximum": 12.2564
+          }
+        }
+      },
+      "candidate": {
+        "auto": {
+          "renderSubmittedMs": {
+            "samples": 48,
+            "p50": 31.6309,
+            "p95": 36.6339,
+            "maximum": 50.232
+          },
+          "maxCallbackGapMs": {
+            "samples": 48,
+            "p50": 6.6243,
+            "p95": 7.8832,
+            "maximum": 8.2037
+          },
+          "inputMs": {
+            "samples": 48,
+            "p50": 1.5143,
+            "p95": 2.0956,
+            "maximum": 2.5016
+          },
+          "guiCpuMs": {
+            "samples": 48,
+            "p50": 46.875,
+            "p95": 93.75,
+            "maximum": 125.0
+          },
+          "maxFrameMs": {
+            "samples": 48,
+            "p50": 8.1463,
+            "p95": 10.4988,
+            "maximum": 12.487
+          }
+        },
+        "forced": {
+          "renderSubmittedMs": {
+            "samples": 48,
+            "p50": 34.8476,
+            "p95": 40.4397,
+            "maximum": 57.466
+          },
+          "maxCallbackGapMs": {
+            "samples": 48,
+            "p50": 10.2006,
+            "p95": 11.8221,
+            "maximum": 12.8724
+          },
+          "inputMs": {
+            "samples": 48,
+            "p50": 1.5815,
+            "p95": 2.1838,
+            "maximum": 2.2321
+          },
+          "guiCpuMs": {
+            "samples": 48,
+            "p50": 46.875,
+            "p95": 109.375,
+            "maximum": 109.375
+          },
+          "maxFrameMs": {
+            "samples": 48,
+            "p50": 10.2254,
+            "p95": 12.034,
+            "maximum": 12.7875
+          }
+        }
+      }
+    },
+    "samples": 192,
+    "targetP95Ms": 50,
+    "deadlineReadbackMs": [
+      78,
+      78
+    ],
+    "workspace": {
+      "D:\\GIT\\x-lang\\ide\\build\\Release\\lsp-position-proof-20261129\\editor-completion-frames\\fixture\\frame-probe.xl": "9a031bbe886f7689af7ec6d7575eea72852ea82bc245076249a362f617455a50",
+      "D:\\GIT\\x-lang\\ide\\build\\Release\\lsp-position-proof-20261129\\editor-completion-frames\\fixture\\companion.xl": "c4bdf7bc20ae1755b9ab7e81197fb9f699c0e3d0b19f25c6d154e48b17fc8bdf"
+    },
+    "resourceChecks": [
+      {
+        "time": 1795915271.0387104,
+        "requiredGiB": 3.0,
+        "phase": "initial",
+        "length": 64,
+        "load": 61,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 13041094656,
+        "totalCommit": 38598594560,
+        "availableCommit": 4847624192,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071228928,
+        "availableExtended": 0
+      },
+      {
+        "time": 1795915273.2354095,
+        "requiredGiB": 3.0,
+        "pair": 0,
+        "arm": "baseline",
+        "length": 64,
+        "load": 61,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 13054115840,
+        "totalCommit": 38598594560,
+        "availableCommit": 4859662336,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071155200,
+        "availableExtended": 0
+      },
+      {
+        "time": 1795915277.1374555,
+        "requiredGiB": 3.0,
+        "pair": 0,
+        "arm": "candidate",
+        "length": 64,
+        "load": 61,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 13072523264,
+        "totalCommit": 38598594560,
+        "availableCommit": 4868558848,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071155200,
+        "availableExtended": 0
+      },
+      {
+        "time": 1795915280.8621833,
+        "requiredGiB": 3.0,
+        "pair": 1,
+        "arm": "candidate",
+        "length": 64,
+        "load": 61,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 13081149440,
+        "totalCommit": 38598594560,
+        "availableCommit": 4868263936,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071155200,
+        "availableExtended": 0
+      },
+      {
+        "time": 1795915284.448748,
+        "requiredGiB": 3.0,
+        "pair": 1,
+        "arm": "baseline",
+        "length": 64,
+        "load": 61,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 13076701184,
+        "totalCommit": 38598594560,
+        "availableCommit": 4865642496,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071155200,
+        "availableExtended": 0
+      },
+      {
+        "time": 1795915288.3657012,
+        "requiredGiB": 3.0,
+        "pair": 2,
+        "arm": "candidate",
+        "length": 64,
+        "load": 61,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 13093597184,
+        "totalCommit": 38598594560,
+        "availableCommit": 4883066880,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071155200,
+        "availableExtended": 0
+      },
+      {
+        "time": 1795915291.9695296,
+        "requiredGiB": 3.0,
+        "pair": 2,
+        "arm": "baseline",
+        "length": 64,
+        "load": 61,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 13091213312,
+        "totalCommit": 38598594560,
+        "availableCommit": 4872478720,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071155200,
+        "availableExtended": 0
+      },
+      {
+        "time": 1795915295.7967138,
+        "requiredGiB": 3.0,
+        "pair": 3,
+        "arm": "baseline",
+        "length": 64,
+        "load": 61,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 13089120256,
+        "totalCommit": 38598594560,
+        "availableCommit": 4885180416,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071155200,
+        "availableExtended": 0
+      },
+      {
+        "time": 1795915299.6865861,
+        "requiredGiB": 3.0,
+        "pair": 3,
+        "arm": "candidate",
+        "length": 64,
+        "load": 61,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 13084303360,
+        "totalCommit": 38598594560,
+        "availableCommit": 4876443648,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071155200,
+        "availableExtended": 0
+      },
+      {
+        "time": 1795915305.984571,
+        "requiredGiB": 3.0,
+        "order": 0,
+        "length": 64,
+        "load": 61,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 13068382208,
+        "totalCommit": 38598594560,
+        "availableCommit": 4881108992,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071155200,
+        "availableExtended": 0
+      },
+      {
+        "time": 1795915308.6405947,
+        "requiredGiB": 3.0,
+        "order": 1,
+        "length": 64,
+        "load": 61,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 13078966272,
+        "totalCommit": 38598594560,
+        "availableCommit": 4867887104,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733070106624,
+        "availableExtended": 0
+      }
+    ]
+  },
+  "priorNativeProtocolAndSoak": {
+    "path": "dev/release-materials/provenance/lsp-coordinate-proof-editor-20261129.json",
+    "sha256": "d18020617ef193fbf35a0a602ce8ece6e333c00cd2074a3e21446c40524a3122",
+    "bytes": 6884
+  },
+  "formalResourcePreflight": {
+    "eligible": false,
+    "runFloorGiB": 3.0,
+    "readings": [
+      {
+        "time": 1795915374.2138343,
+        "requiredGiB": 5.0,
+        "phase": "formal-initial",
+        "length": 64,
+        "load": 62,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 12976025600,
+        "totalCommit": 38598594560,
+        "availableCommit": 4716064768,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071228928,
+        "availableExtended": 0
+      }
+    ]
+  },
+  "limitations": [
+    "Timing to application render submission on a hidden private desktop, not physical display latency.",
+    "Main experiment holds service, executable and fixture constant and disables the runtime option in the baseline arm.",
+    "Process CPU uses 15.625 ms granularity and includes all GUI threads, including renderer workers.",
+    "The 75 ms time window is followed by driver-controlled synchronized rendering; observed restoration uses the Windows tick counter.",
+    "No verification on legacy physical GPUs or other operating systems in this phase."
+  ],
+  "externalPublishPerformed": false,
+  "sokolSource": {
+    "path": "D:\\xlang-validation\\codeedit-line-margin-native-win-r2\\extlibs\\sokol\\sokol_app.h",
+    "sha256": "b70f8f6af0d7b8cb19a107e04e29be9d64c479a8e9f86bbe55f0a0b4303a9b4f",
+    "sdkSourceFileIndexSha256": "f55d695bc2925a012728c85d81266427aca722e7655fa009b2dab8ed09f7ac15"
+  },
+  "priorDiagnosticTrace": {
+    "path": "dev/release-materials/provenance/lsp-completion-swap-20261129.json",
+    "sha256": "ef421cb606c1c2598d6f10aa337f1dfbaa1b0cb98a6e67698e31f01eb493e48d",
+    "bytes": 35328
+  },
+  "directImportDlls": [
+    "ADVAPI32.dll",
+    "GDI32.dll",
+    "KERNEL32.dll",
+    "SHELL32.dll",
+    "USER32.dll",
+    "VERSION.dll",
+    "bcrypt.dll",
+    "msvcrt.dll",
+    "ole32.dll",
+    "xlang_ide_xge.dll"
+  ],
+  "rawEvidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-completion-swap-optional-wgl-20261129/evidence.tar.gz",
+      "sha256": "6d49bcee7a72de558bd78f7785d3b007bb64871fae17df94a86bf5b420c3886a",
+      "bytes": 892651
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-completion-swap-optional-wgl-20261129/evidence.tar.gz.manifest.json",
+      "sha256": "8afc599a0576d648c1db981af756f1f1eec4217ea0abc6d3b423dafba8f647db",
+      "bytes": 24094
+    },
+    "entries": 71,
+    "uniquePayloads": 44
+  }
+}
