@@ -249,14 +249,17 @@ done:
  if(cancelled(q) || !result){xlsQueryCancel(query);xlsSignatureRelease(result);result=NULL;}
  destroyNativeQuery(q,query);if(event)CloseHandle(event);return result;
 }
+static int retainedPathsDistinct(xide_language_check* q)
+{
+ if(q->snapshotCount<2) return !cancelled(q);
+ const char* paths[64];for(size_t i=0;i<q->snapshotCount;++i)paths[i]=q->snapshots[i].path;
+ return xidePathsDistinct(paths,q->snapshotCount,nativeCancelled,q);
+}
 static int nativeAnalysis(xide_language_check* q,char** json,int* code,xls_semantic_check** checked,xls_semantic_completion** completed,xide_model_error* e)
 {
- if(q->retainedSnapshots && (q->referenceMode || q->declarationMode || q->workspaceDiagnosticMode)){
-  const char* paths[64];for(size_t i=0;i<q->snapshotCount;++i)paths[i]=q->snapshots[i].path;
-  if(!xidePathsDistinct(paths,q->snapshotCount,nativeCancelled,q))return fail(e,"Retained source paths are cancelled or resolve to the same physical file.");
- } else if(q->retainedSnapshots) for(size_t i=0;i<q->snapshotCount;++i) {
+ if(q->retainedSnapshots && !retainedPathsDistinct(q)) {
   if(cancelled(q)) return 0;
-  for(size_t j=0;j<i;++j) if(xidePathEqual(q->snapshots[i].path,q->snapshots[j].path)) return fail(e,"Retained source paths resolve to the same physical file.");
+  return fail(e,"Retained source paths resolve to the same physical file.");
  }
  xls_semantic_input inputs[64];
  for(size_t i=0;i<q->snapshotCount;++i) inputs[i]=(xls_semantic_input){q->snapshots[i].path,q->snapshots[i].text,strlen(q->snapshots[i].text)};
@@ -689,7 +692,10 @@ static xvalue* nativeRawBodyValue(xls_raw_native_work raw)
 static int nativeSignatureRun(xide_language_check* q,xvalue** output,xide_model_error* e)
 {
  xls_signature_help* signature=NULL;source_graph graph={0};char* json=NULL;xvalue *raw=NULL,*result=NULL;int okay=0;
- for(size_t i=0;i<q->snapshotCount;++i)for(size_t j=0;j<i;++j)if(xidePathEqual(q->snapshots[i].path,q->snapshots[j].path))return fail(e,"Signature source paths resolve to the same file.");
+ if(!retainedPathsDistinct(q)) {
+  if(cancelled(q)) return 0;
+  return fail(e,"Signature source paths resolve to the same file.");
+ }
  signature=retainedSignature(q,e);if(!signature)goto done;
  if(!xlsSignatureValidate(signature)){fail(e,"Signature inputs changed during analysis.");goto done;}
  if(!xlsSignatureInfo(signature).available){
