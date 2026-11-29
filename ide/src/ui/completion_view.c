@@ -546,6 +546,11 @@ int xideCompletionViewActive(xide_app* app)
  xide_completion_view* v=app ? app->completionView : NULL;
  return (v && v->signature.wanted && svcontext(v,0)) || (v && v->document && app->activeDocument==v->document && v->document->open && v->document->id==v->id && (v->wanted || v->repeatEditor) && xuiGetFocusWidget(app->context)==v->document->editor);
 }
+int xideCompletionViewWaiting(const xide_app* app)
+{
+ const xide_completion_view* v=app->completionView;
+ return v && v->wanted && !v->ready;
+}
 int xideCompletionViewCreate(xide_app* app)
 {
  app->completionView=calloc(1,sizeof(*app->completionView));xide_completion_view* v=app->completionView;if(!v) return XUI_ERROR_OUT_OF_MEMORY;

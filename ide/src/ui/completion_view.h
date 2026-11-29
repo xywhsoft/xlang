@@ -10,6 +10,7 @@ void xideCompletionViewStop(xide_app* app);
 void xideCompletionViewDestroy(xide_app* app);
 void xideCompletionViewPoll(xide_app* app);
 int xideCompletionViewActive(xide_app* app);
+int xideCompletionViewWaiting(const xide_app* app);
 void xideCompletionViewRequest(xide_app* app,xui_widget editor,int offset,int force);
 int xideCompletionViewCollect(xide_app* app,xui_widget editor,int offset,xui_code_completion_item_t* items,int capacity,int* count);
 int xideCompletionViewHasName(xide_app* app,xui_widget editor,const char* name);

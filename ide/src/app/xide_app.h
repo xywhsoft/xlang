@@ -112,6 +112,8 @@ typedef struct xide_app {
     xui_widget panels[XIDE_WINDOW_COUNT];
     int windows[XIDE_WINDOW_COUNT], documentPane, helpPane, workspacePane, propertyPane;
     int viewportWidth, viewportHeight, theme, selectedCommand, frames, maxFrames, hidden;
+    uint64_t completionSwapDeadline;
+    int completionSwapInterval, completionSwapUnavailable, completionSwapExpired;
     int frameError;
     xide_runtime_failure failure;
     const char* diagnosticRoot;

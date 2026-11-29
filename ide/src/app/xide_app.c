@@ -265,10 +265,49 @@ static int frame(void* user)
     }
     return XGE_OK;
 }
+static int validWglProc(PROC proc)
+{
+    return (UINT_PTR)proc>3 && proc!=(PROC)(INT_PTR)-1;
+}
+
+/* Sokol waits for buffer swaps between application callbacks. Allow the owner
+   to take a ready completion sooner, while retaining on-demand rendering and
+   restoring the driver's original interval before the completed popup swaps. */
+static void completionSwap(xide_app* app,int waiting)
+{
+    if(app->maxFrames || app->completionSwapUnavailable) return;
+    if(!waiting) app->completionSwapExpired=0;
+    if(!app->completionSwapDeadline && (!waiting || app->completionSwapExpired)) return;
+
+    uint64_t now=GetTickCount64();
+    if(app->completionSwapDeadline && waiting && now<app->completionSwapDeadline) {
+        xgeRenderRequestAfter((float)(app->completionSwapDeadline-now)/1000.f);
+        return;
+    }
+
+    if(!wglGetCurrentContext()) return;
+    union { PROC raw; BOOL (WINAPI *call)(int); } set={.raw=wglGetProcAddress("wglSwapIntervalEXT")};
+    if(app->completionSwapDeadline) {
+        if(validWglProc(set.raw) && set.call(app->completionSwapInterval)) {
+            app->completionSwapDeadline=0;
+            app->completionSwapExpired=waiting;
+        }
+        return;
+    }
+    union { PROC raw; int (WINAPI *call)(void); } get={.raw=wglGetProcAddress("wglGetSwapIntervalEXT")};
+    if(!validWglProc(set.raw) || !validWglProc(get.raw) || (app->completionSwapInterval=get.call())<=0 || !set.call(0)) {
+        app->completionSwapUnavailable=1;
+        return;
+    }
+    app->completionSwapDeadline=now+75;
+    xgeRenderRequestAfter(.075f);
+}
+
 int xideAppFrame(void* user)
 {
     xide_app* app = user;
     int result = frame(user);
+    completionSwap(app,result==XGE_OK && xideCompletionViewWaiting(app));
     if (result != XGE_OK) {
         app->frameError = result;
         /* A handled frame failure bypasses the normal quit callback. Preserve
