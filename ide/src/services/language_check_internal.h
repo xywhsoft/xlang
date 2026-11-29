@@ -3,9 +3,30 @@
 #include "services/language_check.h"
 #include "services/semantic_definition.h"
 #include "services/semantic_symbols.h"
-#include <windows.h>
+#include "platform/utf8.h"
+#ifdef _WIN32
+typedef HANDLE xide_check_event;
+#define xideCheckLock EnterCriticalSection
+#define xideCheckUnlock LeaveCriticalSection
+#define xideCheckLockDestroy DeleteCriticalSection
+#define xideCheckClock GetTickCount64
+#define xideCheckEventSet SetEvent
+#define xideCheckNavigationEvent(q) ((q)->navigationEvent)
+#else
+typedef xevent* xide_check_event;
+#define xideCheckLock xrtMutexLock
+#define xideCheckUnlock xrtMutexUnlock
+#define xideCheckLockDestroy xrtMutexDestroy
+#define xideCheckEventSet xrtEventSet
+#define xideCheckNavigationEvent(q) ((q)->stopEvent)
+static inline uint64_t xideCheckClock(void) { return (uint64_t)(xrtTimer()*1000); }
+#endif
 struct xide_language_check {
+#ifdef _WIN32
  CRITICAL_SECTION lock; HANDLE worker; volatile LONG cancel;
+#else
+ xmutex lock; xthread* worker; xatomic32 cancel;
+#endif
  xide_toolchains* cache; char *compiler,*directory,*path,*text;
  int version; enum xide_check_state state; char error[512]; xvalue* result;
  xide_language_snapshot* snapshots; size_t snapshotCount;
@@ -14,7 +35,7 @@ struct xide_language_check {
  int nativeBridge; const char* const* bridgeArgs; size_t bridgeArgCount;
  int (*externalCancel)(void*); void* externalUser;
  char* packagePath; int packagePathCaptured;
- HANDLE stopEvent; enum xide_guard_state guardState; char guardError[512];
+ xide_check_event stopEvent; enum xide_guard_state guardState; char guardError[512];
  xvalue *guardFiles,*guardResolution; xide_toolchain_stamp guardToolchain;
  xls_context* context;
  struct xide_language_proof_memo* proofMemo;
@@ -30,7 +51,10 @@ struct xide_language_check {
  xls_projection* navigationProjection;xide_navigation_work navigationWork;
  xide_navigation_snapshot* deferredNavigation;
  xide_navigation_snapshot* symbolNavigation;int symbolState;char symbolError[512];
- HANDLE navigationEvent;int navigationState;char navigationError[512];
+#ifdef _WIN32
+ HANDLE navigationEvent;
+#endif
+ int navigationState;char navigationError[512];
  int signatureMode; unsigned signatureFlags; xls_signature_stats signatureStats;
  xls_worker_cache_stats sessionCache;
  /* Borrowed while the helper owns a native query; protected by lock. */
@@ -42,6 +66,14 @@ struct xide_language_check {
  xls_entry_parse_work entryParseWork,moduleParseWork;
 #endif
 };
+static inline int xideCheckCancelled(xide_language_check* q)
+{
+#ifdef _WIN32
+ return InterlockedCompareExchange(&q->cancel,0,0)!=0;
+#else
+ return xrtAtomic32Load(&q->cancel,XMEMORY_ACQUIRE)!=0;
+#endif
+}
 int xideLanguageCheckRunCompiler(xide_language_check* check,const char* const* args,size_t count,size_t limit,char** output,int* exitCode,xide_model_error* error);
 int xideLanguageSnapshotGuard(xide_language_check* check,xide_model_error* error);
 int xideLanguageSnapshotImport(xide_language_check*,const xide_language_proof_overlay*,size_t,xide_model_error*);

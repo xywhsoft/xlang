@@ -6,6 +6,8 @@
 #include <stdlib.h>
 #ifdef _WIN32
 #include <windows.h>
+#elif defined(__linux__)
+#include <sys/stat.h>
 #endif
 
 unsigned char* xideIoReadAllLimit(const char* path,size_t limit,size_t* size)
@@ -78,6 +80,18 @@ int xideIoReceiptFileStat(xfile file,xfileinfo* info)
   ULARGE_INTEGER ticks; ticks.QuadPart=(ULONGLONG)basic.ChangeTime.QuadPart;
   info->Changed=receiptTime((FILETIME){ticks.LowPart,ticks.HighPart});
  }
+ return 1;
+}
+#elif defined(__linux__)
+static int64 receiptTime(struct timespec time)
+{ return (int64)time.tv_sec*INT64_C(1000000)+(int64)time.tv_nsec/1000; }
+int xideIoReceiptFileStat(xfile file,xfileinfo* info)
+{
+ struct stat native;
+ if(!file || !info || !xrtFileStat(file,info) || fstat((int)xrtFileNative(file),&native)!=0) return 0;
+ if(info->Available&XFILE_INFO_ACCESS_TIME) info->Accessed=receiptTime(native.st_atim);
+ if(info->Available&XFILE_INFO_MODIFY_TIME) info->Modified=receiptTime(native.st_mtim);
+ if(info->Available&XFILE_INFO_CHANGE_TIME) info->Changed=receiptTime(native.st_ctim);
  return 1;
 }
 #else

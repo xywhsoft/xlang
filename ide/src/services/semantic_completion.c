@@ -2,7 +2,7 @@
 #include "services/semantic_completion.h"
 #include "platform/path.h"
 #include "protocol/lsp_wire.h"
-#include <windows.h>
+#include "platform/utf8.h"
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
@@ -14,7 +14,7 @@ typedef struct endpoint { int source,offset,line,column; point* output; } endpoi
 static xstrview sv(const char* s) { return (xstrview){s,strlen(s)}; }
 static xvalue* get(const xvalue* o,const char* k) { return o && xrtValueType(o)==XVALUE_OBJECT ? xrtValueObjectGet(o,sv(k)) : NULL; }
 static int put(xvalue* o,const char* k,xvalue* v) { return v && xrtValueObjectSetNew(o,sv(k),v); }
-static const char* string(const xvalue* v) { xstrview s={0}; return v && xrtValueGetString(v,&s) && s.Size<=INT_MAX && !memchr(s.Data,0,s.Size) && (!s.Size || MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,s.Data,(int)s.Size,NULL,0)) ? s.Data : NULL; }
+static const char* string(const xvalue* v) { xstrview s={0}; return v && xrtValueGetString(v,&s) && s.Size<=INT_MAX && !memchr(s.Data,0,s.Size) && (!s.Size || xidePlatformUtf8(s.Data,s.Size)) ? s.Data : NULL; }
 static int equal(const xvalue* v,const char* s) { const char* t=string(v); return t && !strcmp(t,s); }
 static int number(const xvalue* v,int64* n,int64 min,int64 max) { return xrtValueGetInt(v,n) && *n>=min && *n<=max; }
 static int null(const xvalue* v) { return v && xrtValueType(v)==XVALUE_NULL; }

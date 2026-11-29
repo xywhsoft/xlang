@@ -6,9 +6,9 @@ static void proofMemoUnit(struct xide_language_proof_memo* m)
 {for(size_t i=0;i<m->items.Count;++i){proof_memo_item* p=xrtArrayGet(&m->items,i);xrtValueRelease(p->report);xlsTextRelease(p->text);}xrtArrayUnit(&m->items);xrtMapUnit(&m->index);}
 static proof_memo_item* proofMemoSlot(struct xide_language_proof_memo* m,const xvalue* item,xide_model_error* error)
 {
- const char* path=string(get(item,"path"));wchar_t* key=path?xidePathLexicalWide(path):NULL;
+ const char* path=string(get(item,"path"));xide_path_key* key=path?xidePathLexicalKey(path):NULL;
  if(!key || m->failed){free(key);m->failed=1;fail(error,"Cannot prepare bounded proof memo path.");return NULL;}
- size_t bytes=(wcslen(key)+1)*sizeof(wchar_t);bool added=false;
+ size_t bytes=xidePathKeyBytes(key);bool added=false;
  size_t* index=xrtMapGetOrAdd(&m->index,(xbytesview){(const unsigned char*)key,bytes},&added);free(key);
  if(!index){m->failed=1;fail(error,"Cannot allocate proof memo index.");return NULL;}
  if(added){

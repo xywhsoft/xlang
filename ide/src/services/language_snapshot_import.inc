@@ -1,14 +1,14 @@
-typedef struct imported_overlay {wchar_t* key;const xls_text* text;} imported_overlay;
+typedef struct imported_overlay {xide_path_key* key;const xls_text* text;} imported_overlay;
 static int importedOverlayOrder(const void* a,const void* b)
 {return xidePathNativeKeyCompare(((const imported_overlay*)a)->key,((const imported_overlay*)b)->key);}
-static wchar_t* importedProofKey(const char* path)
+static xide_path_key* importedProofKey(const char* path)
 {
  if(!path || strlen(path)>262144 || !absolute(path))return NULL;
- char* resolved=xidePathResolveLexical(NULL,path);wchar_t* key=resolved&&xidePathLexicalEqual(resolved,path)?xidePathLexicalWide(path):NULL;free(resolved);return key;
+ char* resolved=xidePathResolveLexical(NULL,path);xide_path_key* key=resolved&&xidePathLexicalEqual(resolved,path)?xidePathLexicalKey(path):NULL;free(resolved);return key;
 }
 int xideLanguageSnapshotImport(xide_language_check* q,const xide_language_proof_overlay* input,size_t count,xide_model_error* error)
 {
- const xls_context_spec* spec=q->context?xlsContextSpec(q->context):NULL;size_t files=xrtValueCount(q->guardFiles),bytes=0;int okay=0,entry=0;imported_overlay overlays[64]={0};wchar_t **keys=NULL,*entryKey=NULL,*directoryKey=NULL;
+ const xls_context_spec* spec=q->context?xlsContextSpec(q->context):NULL;size_t files=xrtValueCount(q->guardFiles),bytes=0;int okay=0,entry=0;imported_overlay overlays[64]={0};xide_path_key **keys=NULL,*entryKey=NULL,*directoryKey=NULL;
  if(!spec || count>64 || (count&&!input) || !xrtValueIs(q->guardFiles,XVALUE_ARRAY) || !files || files>512 || cancelled(q))goto done;
  entryKey=importedProofKey(spec->entry);directoryKey=importedProofKey(spec->directory);if(!entryKey || !directoryKey)goto done;
  for(size_t i=0;i<count;++i){if(cancelled(q) || !input[i].text || xlsTextSize(input[i].text)>FILE_LIMIT || xlsTextSize(input[i].text)>32u*1024u*1024u-bytes)goto done;bytes+=xlsTextSize(input[i].text);overlays[i]=(imported_overlay){importedProofKey(input[i].path),input[i].text};if(!overlays[i].key)goto done;}
@@ -23,7 +23,7 @@ int xideLanguageSnapshotImport(xide_language_check* q,const xide_language_proof_
  qsort(keys,files,sizeof(*keys),resolutionKeyOrder);for(size_t i=1;i<files;++i)if(!xidePathNativeKeyCompare(keys[i-1],keys[i]))goto done;
  for(size_t i=0;i<files;++i){
   if(cancelled(q))goto done;
-  const xvalue* item=xrtValueArrayGet(q->guardFiles,i);const char* path=string(get(item,"path"));wchar_t* key=importedProofKey(path);if(!key)goto done;
+  const xvalue* item=xrtValueArrayGet(q->guardFiles,i);const char* path=string(get(item,"path"));xide_path_key* key=importedProofKey(path);if(!key)goto done;
   size_t lo=0,hi=count;while(lo<hi){size_t mid=lo+(hi-lo)/2;if(xidePathNativeKeyCompare(overlays[mid].key,key)<0)lo=mid+1;else hi=mid;}
   int found=lo<count&&!xidePathNativeKeyCompare(overlays[lo].key,key);int64 kind=0,size=0,raw=0;xrtValueGetInt(get(item,"kind"),&kind);xrtValueGetInt(get(item,"textSize"),&size);xrtValueGetInt(get(item,"rawSize"),&raw);
   if(!xidePathNativeKeyCompare(key,entryKey)&&kind==1)entry=1;

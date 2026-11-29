@@ -15,6 +15,12 @@
 #include <string.h>
 #include <stdio.h>
 #include <limits.h>
+#ifndef _WIN32
+#include <errno.h>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
 #ifdef XLS_COMPILER_XRT
 #include "analysis/semantic.h"
 #include "analysis/frontend_ir_exit.h"
@@ -39,23 +45,50 @@ typedef struct source_graph { source_item* items; size_t count,bytes; const xval
 } source_graph;
 static xstrview sv(const char* s) { return (xstrview){s,strlen(s)}; }
 static xvalue* get(const xvalue* o,const char* key) { return o && xrtValueType(o)==XVALUE_OBJECT ? xrtValueObjectGet(o,sv(key)) : NULL; }
-static const char* string(const xvalue* v) { xstrview s={0}; return v && xrtValueGetString(v,&s) && !memchr(s.Data,0,s.Size) && s.Size<=INT_MAX && (!s.Size || MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,s.Data,(int)s.Size,NULL,0)) ? s.Data : NULL; }
+static const char* string(const xvalue* v) { xstrview s={0}; return v && xrtValueGetString(v,&s) && !memchr(s.Data,0,s.Size) && s.Size<=INT_MAX && (!s.Size || xidePlatformUtf8(s.Data,s.Size)) ? s.Data : NULL; }
 static int put(xvalue* o,const char* key,xvalue* value) { return value && xrtValueObjectSetNew(o,sv(key),value); }
 static int fail(xide_model_error* e,const char* message) { e->code=XIDE_MODEL_INVALID; snprintf(e->message,sizeof(e->message),"%s",message); return 0; }
-static int cancelled(xide_language_check* q) { return InterlockedCompareExchange(&q->cancel,0,0)!=0 || (q->externalCancel && q->externalCancel(q->externalUser)); }
+static int cancelled(xide_language_check* q) { return xideCheckCancelled(q) || (q->externalCancel && q->externalCancel(q->externalUser)); }
 static int symbolsCancelled(void* user){return cancelled(user);}
 #ifdef XLS_COMPILER_XRT
 static int nativeCancelled(void* user) { return cancelled(user); }
-static void nativeQueryWake(void* user) { SetEvent((HANDLE)user); }
+static void nativeQueryWake(void* user) { xideCheckEventSet((xide_check_event)user); }
+static xide_check_event nativeEvent(xide_language_check* q)
+{
+#ifdef _WIN32
+ (void)q;
+ return CreateEventW(NULL,FALSE,FALSE,NULL);
+#else
+ return q->stopEvent;
+#endif
+}
+static int waitNative(xide_language_check* q,xide_check_event event)
+{
+#ifdef _WIN32
+ HANDLE waits[2]={q->stopEvent,event};
+ return WaitForMultipleObjects(2,waits,FALSE,INFINITE)!=WAIT_FAILED;
+#else
+ (void)q;
+ return xrtEventWait(event)==XWAIT_OK;
+#endif
+}
+static void releaseNativeEvent(xide_check_event event)
+{
+#ifdef _WIN32
+ if(event)CloseHandle(event);
+#else
+ (void)event;
+#endif
+}
 static void bindNativeQuery(xide_language_check* q,xls_query* query)
 {
- EnterCriticalSection(&q->lock);q->activeNativeQuery=query;
- if(InterlockedCompareExchange(&q->cancel,0,0))xlsQueryCancel(query);
- LeaveCriticalSection(&q->lock);
+ xideCheckLock(&q->lock);q->activeNativeQuery=query;
+ if(xideCheckCancelled(q))xlsQueryCancel(query);
+ xideCheckUnlock(&q->lock);
 }
 static void destroyNativeQuery(xide_language_check* q,xls_query* query)
 {
- EnterCriticalSection(&q->lock);if(q->activeNativeQuery==query)q->activeNativeQuery=NULL;LeaveCriticalSection(&q->lock);
+ xideCheckLock(&q->lock);if(q->activeNativeQuery==query)q->activeNativeQuery=NULL;xideCheckUnlock(&q->lock);
  xlsQueryDestroy(query);
 }
 static int retainedNative(const xide_language_check* q)
@@ -183,7 +216,7 @@ static xls_semantic_check* retainedCheck(xide_language_check* q,xide_model_error
  xls_analysis_document documents[64];
  for(size_t i=0;i<q->snapshotCount;++i) documents[i]=(xls_analysis_document){q->snapshotKeys[i],q->snapshots[i].path,
   q->snapshotTexts[i],q->snapshotIdentities[i],(uint64_t)((int64_t)q->snapshots[i].version-INT_MIN)};
- HANDLE event=CreateEventW(NULL,FALSE,FALSE,NULL);
+ xide_check_event event=nativeEvent(q);
  xls_query* query=event ? (q->cachedCheck ? xlsWorkerCachedCheckInContext : xlsWorkerCheckInContext)(q->semanticActor,q->context,documents,q->snapshotCount,q->semanticTarget) : NULL;
  bindNativeQuery(q,query);
  xls_semantic_check* result=NULL;
@@ -193,15 +226,13 @@ static xls_semantic_check* retainedCheck(xide_language_check* q,xide_model_error
   enum xls_query_state state=xlsQueryCheckResult(query,&result,&q->semanticStats,&q->semanticThread,e->message,sizeof(e->message));
   if(state==XLS_QUERY_READY) {xlsQuerySessionCache(query,&q->sessionCache);break;}
   if(state!=XLS_QUERY_PENDING) { e->code=XIDE_MODEL_INVALID; break; }
-  HANDLE waits[2]={q->stopEvent,event};
-  DWORD wait=WaitForMultipleObjects(2,waits,FALSE,INFINITE);
-  if(wait==WAIT_FAILED) { fail(e,"Cannot wait for retained semantic analysis."); break; }
+  if(!waitNative(q,event)) { fail(e,"Cannot wait for retained semantic analysis."); break; }
  }
 done:
  if(cancelled(q) || !result) { xlsQueryCancel(query); xlsSemanticCheckDestroy(result); result=NULL; }
  /* Removing a Future watch joins callbacks, not the running analysis. The
     actor owns its captured inputs and cooperates with cancellation itself. */
- destroyNativeQuery(q,query); if(event) CloseHandle(event); return result;
+ destroyNativeQuery(q,query); releaseNativeEvent(event); return result;
 }
 static xls_semantic_completion* retainedCompletion(xide_language_check* q,xide_model_error* e)
 {
@@ -211,7 +242,7 @@ static xls_semantic_completion* retainedCompletion(xide_language_check* q,xide_m
    q->snapshotIdentities[i],(uint64_t)((int64_t)q->snapshots[i].version-INT_MIN)};
   if(xidePathLexicalEqual(q->queryPath,q->snapshots[i].path)) target=q->snapshotKeys[i];
  }
- HANDLE event=CreateEventW(NULL,FALSE,FALSE,NULL);
+ xide_check_event event=nativeEvent(q);
  xls_query* query=event && target ? xlsWorkerCompletionInContext(q->semanticActor,q->context,documents,q->snapshotCount,
   q->semanticTarget,target,(size_t)q->queryOffset) : NULL;
  bindNativeQuery(q,query);
@@ -222,18 +253,17 @@ static xls_semantic_completion* retainedCompletion(xide_language_check* q,xide_m
   enum xls_query_state state=xlsQueryCompletionResult(query,&result,&q->completionStats,&q->semanticThread,e->message,sizeof(e->message));
   if(state==XLS_QUERY_READY) {xlsQuerySessionCache(query,&q->sessionCache);break;}
   if(state!=XLS_QUERY_PENDING) { e->code=XIDE_MODEL_INVALID; break; }
-  HANDLE waits[2]={q->stopEvent,event};
-  if(WaitForMultipleObjects(2,waits,FALSE,INFINITE)==WAIT_FAILED) { fail(e,"Cannot wait for retained cursor analysis."); break; }
+  if(!waitNative(q,event)) { fail(e,"Cannot wait for retained cursor analysis."); break; }
  }
 done:
  if(cancelled(q) || !result) { xlsQueryCancel(query); xlsSemanticCompletionDestroy(result); result=NULL; }
- destroyNativeQuery(q,query); if(event) CloseHandle(event); return result;
+ destroyNativeQuery(q,query); releaseNativeEvent(event); return result;
 }
 static xls_signature_help* retainedSignature(xide_language_check* q,xide_model_error* e)
 {
  xls_analysis_document documents[64];const char* target=NULL;
  for(size_t i=0;i<q->snapshotCount;++i){documents[i]=(xls_analysis_document){q->snapshotKeys[i],q->snapshots[i].path,q->snapshotTexts[i],q->snapshotIdentities[i],(uint64_t)((int64_t)q->snapshots[i].version-INT_MIN)};if(xidePathLexicalEqual(q->queryPath,q->snapshots[i].path))target=q->snapshotKeys[i];}
- HANDLE event=CreateEventW(NULL,FALSE,FALSE,NULL);
+ xide_check_event event=nativeEvent(q);
  xls_query* query=event && target ? xlsWorkerSignatureInContext(q->semanticActor,q->context,documents,q->snapshotCount,q->semanticTarget,target,(size_t)q->queryOffset) : NULL;
  bindNativeQuery(q,query);
  xls_signature_help* result=NULL;
@@ -243,11 +273,11 @@ static xls_signature_help* retainedSignature(xide_language_check* q,xide_model_e
   enum xls_query_state state=xlsQuerySignatureResult(query,&result,&q->signatureStats,&q->semanticThread,e->message,sizeof(e->message));
   if(state==XLS_QUERY_READY){xlsQuerySessionCache(query,&q->sessionCache);break;}
   if(state!=XLS_QUERY_PENDING){e->code=XIDE_MODEL_INVALID;break;}
-  HANDLE waits[2]={q->stopEvent,event};if(WaitForMultipleObjects(2,waits,FALSE,INFINITE)==WAIT_FAILED){fail(e,"Cannot wait for retained signature analysis.");break;}
+  if(!waitNative(q,event)){fail(e,"Cannot wait for retained signature analysis.");break;}
  }
 done:
  if(cancelled(q) || !result){xlsQueryCancel(query);xlsSignatureRelease(result);result=NULL;}
- destroyNativeQuery(q,query);if(event)CloseHandle(event);return result;
+ destroyNativeQuery(q,query);releaseNativeEvent(event);return result;
 }
 static int retainedPathsDistinct(xide_language_check* q)
 {
@@ -312,9 +342,13 @@ static int overlayHash(const void* bytes,size_t size,const xvalue* text,const xv
 }
 static int absolute(const char* path)
 {
+#ifdef _WIN32
  if(!path) return 0;
  int drive=(path[0]>='A' && path[0]<='Z') || (path[0]>='a' && path[0]<='z');
  return (drive && path[1]==':' && (path[2]=='/' || path[2]=='\\')) || (path[0]=='/' && path[1]=='/') || (path[0]=='\\' && path[1]=='\\');
+#else
+ return path && path[0]=='/';
+#endif
 }
 static int formatted(const xvalue* value,const char* expected) { const char* text=string(value); return text && !strcmp(text,expected); }
 static int infoEqual(const xfileinfo* a,const xfileinfo* b)
@@ -351,7 +385,7 @@ char* xideLanguageReadDiskProof(const char* path,const xvalue* item,int (*stop)(
  if(file && !xrtClose(file)) okay=0;
  if(okay) {
   raw[done]=0; if(done>=3 && !memcmp(raw,"\xef\xbb\xbf",3)) bom=3;
-  okay=done-bom==(size_t)textSize && !memchr(raw+bom,0,done-bom) && (!(done-bom) || MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,raw+bom,(int)(done-bom),NULL,0)) && hash(raw+bom,done-bom,get(item,"textSha256"));
+  okay=done-bom==(size_t)textSize && !memchr(raw+bom,0,done-bom) && (!(done-bom) || xidePlatformUtf8((const char*)raw+bom,done-bom)) && hash(raw+bom,done-bom,get(item,"textSha256"));
  }
  if(okay && (!stop || !stop(user))) { text=normalized(raw+bom,done-bom); if(text && original) { memmove(raw,raw+bom,done-bom+1); *original=raw; raw=NULL; } }
  free(raw); if(!text) fail(e,"磁盘输入与编译器使用的源码摘要、身份或编码不一致。"); return text;
@@ -403,6 +437,7 @@ static int diskProofValid(xide_language_check* q,const char* path,const xvalue* 
 }
 int xideLanguageCheckPackagePath(char** out,xide_model_error* e)
 {
+#ifdef _WIN32
  SetLastError(ERROR_SUCCESS); DWORD n=GetEnvironmentVariableW(L"XLANG_PACKAGE_PATH",NULL,0),code=GetLastError(); *out=NULL;
  if(!n) { if(code==ERROR_ENVVAR_NOT_FOUND) return 1; if(code==ERROR_SUCCESS) { *out=calloc(1,1); return *out!=NULL; } return fail(e,"无法读取包搜索环境。"); }
  if(n>32768) return fail(e,"包搜索环境超过限制。");
@@ -411,6 +446,17 @@ int xideLanguageCheckPackagePath(char** out,xide_model_error* e)
  char* text=bytes ? malloc((size_t)bytes) : NULL;
  int okay=text && WideCharToMultiByte(CP_UTF8,WC_ERR_INVALID_CHARS,w,-1,text,bytes,NULL,NULL); free(w);
  if(!okay) { free(text); return fail(e,"包搜索环境无法稳定转换为 UTF-8。"); } *out=text; return 1;
+#else
+ char* value=NULL;*out=NULL;
+ if(!xrtEnvLookup("XLANG_PACKAGE_PATH",&value))return fail(e,"无法读取包搜索环境。");
+ if(!value)return 1;
+ size_t length=strlen(value);
+ if(length>=32768u){xrtFree(value);return fail(e,"包搜索环境超过限制。");}
+ *out=malloc(length+1);
+ if(*out)memcpy(*out,value,length+1);
+ xrtFree(value);
+ return *out!=NULL;
+#endif
 }
 static int packageCurrent(xide_language_check* q,xide_model_error* e,const char* message)
 {
@@ -437,7 +483,7 @@ static int capturePackage(xide_language_check* q,xide_model_error* e)
  return xideLanguageCheckPackagePath(&q->packagePath,e);
 }
 static int resolutionKeyOrder(const void* a,const void* b)
-{return xidePathNativeKeyCompare(*(wchar_t*const*)a,*(wchar_t*const*)b);}
+{return xidePathNativeKeyCompare(*(xide_path_key*const*)a,*(xide_path_key*const*)b);}
 static int resolution(xide_language_check* q,const xvalue* value,xide_model_error* e)
 {
  int64 schema=0; bool observed=false; const xvalue* probes=get(value,"probes"),*env=get(value,"XLANG_PACKAGE_PATH");
@@ -448,14 +494,14 @@ static int resolution(xide_language_check* q,const xvalue* value,xide_model_erro
  if(!packageCurrent(q,e,"检查期间包搜索环境已变化。")) return 0;
  size_t bytes=0,count=xrtValueCount(probes),prepared=0;int okay=0;const char* message="无法准备完整的导入候选身份。";
  if(!count)return 1;
- wchar_t** keys=calloc(count,sizeof(*keys));if(!keys)return fail(e,message);
+ xide_path_key** keys=calloc(count,sizeof(*keys));if(!keys)return fail(e,message);
  for(size_t i=0;i<xrtValueCount(probes);++i) {
   if(cancelled(q)) goto resolutionDone;
   const xvalue* probe=xrtValueArrayGet(probes,i); const char* path=string(get(probe,"path")); bool exists=false; char* resolved=path ? xidePathResolveLexical(NULL,path) : NULL;
   int valid=resolved && absolute(path) && xidePathLexicalEqual(path,resolved) && strlen(path)<=32767 && xrtValueGetBool(get(probe,"exists"),&exists); free(resolved);
   if(!valid || strlen(path)+1>XLS_RESOLUTION_BYTES-bytes || (xrtFileExists((char*)path)!=0)!=exists){message="导入候选的文件状态已变化或报告无效。";goto resolutionDone;}
   bytes+=strlen(path)+1;
-  keys[prepared]=xidePathLexicalWide(path);if(!keys[prepared])goto resolutionDone;++prepared;
+  keys[prepared]=xidePathLexicalKey(path);if(!keys[prepared])goto resolutionDone;++prepared;
  }
  qsort(keys,count,sizeof(*keys),resolutionKeyOrder);
  for(size_t i=1;i<count;++i){if(cancelled(q))goto resolutionDone;if(!xidePathNativeKeyCompare(keys[i-1],keys[i])){message="导入候选报告含重复路径。";goto resolutionDone;}}
@@ -674,6 +720,10 @@ static int buildDiagnostics(xide_language_check* q,const xvalue* raw,source_grap
  if(okay) okay=xrtValueObjectSet(result,sv("documents"),groups) && xrtValueObjectSet(result,sv("diagnostics"),flat);
  xrtValueRelease(groups); xrtValueRelease(flat); return okay ? 1 : fail(e,"分文件诊断位置、来源或正文无法验证。");
 }
+#ifdef _WIN32
+typedef HANDLE snapshot_lease;
+#define INVALID_SNAPSHOT_LEASE INVALID_HANDLE_VALUE
+#define SNAPSHOT_NAME "%s-%zu.utf8"
 static wchar_t* wide(const char* text)
 { int n=text ? MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,text,-1,NULL,0) : 0; wchar_t* out=n ? malloc((size_t)n*sizeof(*out)) : NULL; if(out && !MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,text,-1,out,n)) { free(out); out=NULL; } return out; }
 /* Non-inheritable handles keep snapshots immutable, and the kernel removes
@@ -696,6 +746,53 @@ static char* temporary(xide_model_error* e)
  if(!path) fail(e,"无法创建检查专用的 GUID 文件命名空间。");
  return path;
 }
+static void releaseSnapshot(snapshot_lease lease,const char* path)
+{ (void)path; if(lease!=INVALID_SNAPSHOT_LEASE)CloseHandle(lease); }
+static void releaseTemporary(char* directory) { free(directory); }
+#else
+typedef int snapshot_lease;
+#define INVALID_SNAPSHOT_LEASE (-1)
+#define SNAPSHOT_NAME "%s/%zu.utf8"
+static char* temporary(xide_model_error* e)
+{
+ char* base=xrtPathTemp();
+ char* directory=base ? xidePathResolveLexical(base,"xide-check.XXXXXX") : NULL;
+ xrtFree(base);
+ if(directory && mkdtemp(directory))return directory;
+ free(directory);
+ fail(e,"无法创建检查专用的临时目录。");
+ return NULL;
+}
+static void releaseSnapshot(snapshot_lease lease,const char* path)
+{
+ if(lease==INVALID_SNAPSHOT_LEASE)return;
+ close(lease);
+ unlink(path);
+}
+static void releaseTemporary(char* directory)
+{
+ if(!directory)return;
+ rmdir(directory);
+ free(directory);
+}
+static snapshot_lease writeSnapshot(xide_language_check* q,const char* path,const char* text,xide_model_error* e)
+{
+ int fd=open(path,O_WRONLY|O_CREAT|O_EXCL|O_CLOEXEC,0600);
+ if(fd<0){fail(e,"无法创建检查专用快照。");return INVALID_SNAPSHOT_LEASE;}
+ size_t size=strlen(text),at=0;
+ while(at<size && !cancelled(q)) {
+  size_t wanted=size-at>65536u ? 65536u : size-at;
+  ssize_t wrote=write(fd,text+at,wanted);
+  if(wrote<0 && errno==EINTR)continue;
+  if(wrote<=0)break;
+  at+=(size_t)wrote;
+ }
+ if(at==size && !cancelled(q) && fchmod(fd,0400)==0)return fd;
+ releaseSnapshot(fd,path);
+ fail(e,"快照写入失败或已取消。");
+ return INVALID_SNAPSHOT_LEASE;
+}
+#endif
 #ifdef XLS_COMPILER_XRT
 static xvalue* nativeRawBodyValue(xls_raw_native_work raw)
 {
@@ -757,9 +854,9 @@ int xideLanguageSnapshotRun(xide_language_check* q,xvalue** output,xide_model_er
  xls_semantic_check* nativeCheck=NULL;
  xls_semantic_completion* nativeCompletion=NULL;
 #endif
- HANDLE leases[64]; for(size_t i=0;i<64;++i) leases[i]=INVALID_HANDLE_VALUE;
+ snapshot_lease leases[64]; for(size_t i=0;i<64;++i) leases[i]=INVALID_SNAPSHOT_LEASE;
  char cursor[32]; snprintf(cursor,sizeof(cursor),"%d",q->queryOffset);
- const char* args[2560]={"check",q->path,"--json","--source-report"}; size_t count=4; int code=0,success=0; bool okay=false; uint64_t began=GetTickCount64();
+ const char* args[2560]={"check",q->path,"--json","--source-report"}; size_t count=4; int code=0,success=0; bool okay=false; uint64_t began=xideCheckClock();
  if(cancelled(q) || !capturePackage(q,e)) goto done;
  q->packagePathCaptured=1;
 #ifdef XLS_COMPILER_XRT
@@ -786,9 +883,9 @@ int xideLanguageSnapshotRun(xide_language_check* q,xvalue** output,xide_model_er
  if(indexed) args[3]="--semantic-index";
  temp=temporary(e); if(!temp) goto done;
  for(size_t i=0;i<q->snapshotCount;++i) {
-  size_t capacity=strlen(temp)+32; files[i]=malloc(capacity); if(files[i]) snprintf(files[i],capacity,"%s-%zu.utf8",temp,i);
+  size_t capacity=strlen(temp)+32; files[i]=malloc(capacity); if(files[i]) snprintf(files[i],capacity,SNAPSHOT_NAME,temp,i);
   const char* text=q->snapshots[i].text;
-  if(cancelled(q) || !files[i] || (leases[i]=writeSnapshot(q,files[i],text,e))==INVALID_HANDLE_VALUE) { if(!e->code) fail(e,"无法写入检查专用的临时快照。"); goto done; }
+  if(cancelled(q) || !files[i] || (leases[i]=writeSnapshot(q,files[i],text,e))==INVALID_SNAPSHOT_LEASE) { if(!e->code) fail(e,"无法写入检查专用的临时快照。"); goto done; }
   args[count++]="--source-overlay"; args[count++]=q->snapshots[i].path; args[count++]=files[i];
  }
  if(!xideLanguageCheckRunCompiler(q,args,count,q->nativeBridge ? 80u*1024u*1024u : indexed || q->queryPath ? 12u*1024u*1024u : OUTPUT_LIMIT,&json,&code,e)) goto done;
@@ -880,7 +977,7 @@ analysed:
    if(q->declarationMode){
     if(!nativeCheck || !captureDeclarations(q,nativeCheck,sources,graph.count,e))goto done;
    }else{
-   if(nativeCheck && !q->referenceMode && q->navigationEvent && xlsWorkerProjectionStore(q->semanticActor)) {
+   if(nativeCheck && !q->referenceMode && xideCheckNavigationEvent(q) && xlsWorkerProjectionStore(q->semanticActor)) {
     xide_model_error captureError={0};
     q->deferredNavigation=xideSemanticNavigationCapture(nativeCheck,sources,graph.count,&captureError);
     if(captureError.code){*e=captureError;goto done;}
@@ -1084,7 +1181,7 @@ nativeValidation:
  q->guardFiles=xrtValueDeepClone(get(get(raw,"sourceReport"),"files"));
  q->guardResolution=xrtValueDeepClone(get(raw,"resolutionReport")); q->guardToolchain=stamp;
  if(!q->guardFiles || !q->guardResolution) { fail(e,"无法保留发布后的输入报告。"); goto done; }
- success=put(result,"ok",xrtValueBool(okay)) && put(result,"phase",xrtValueString(sv(phase))) && put(result,"version",xrtValueInt(q->queryPath ? q->queryVersion : q->version)) && put(result,"scope",xrtValueString(sv(q->nativeBridge ? "native-c-bridge" : q->queryPath ? "cursor-query" : "entry-with-open-overlays"))) && put(result,"guardScope",xrtValueString(sv("background-poll"))) && put(result,"durationMs",xrtValueInt((int64)(GetTickCount64()-began)));
+ success=put(result,"ok",xrtValueBool(okay)) && put(result,"phase",xrtValueString(sv(phase))) && put(result,"version",xrtValueInt(q->queryPath ? q->queryVersion : q->version)) && put(result,"scope",xrtValueString(sv(q->nativeBridge ? "native-c-bridge" : q->queryPath ? "cursor-query" : "entry-with-open-overlays"))) && put(result,"guardScope",xrtValueString(sv("background-poll"))) && put(result,"durationMs",xrtValueInt((int64)(xideCheckClock()-began)));
  if(success) {
 #ifdef XLS_COMPILER_XRT
   if(okay && nativeCheck && !q->queryPath && !q->nativeBridge && !q->referenceMode && !q->declarationMode && !q->workspaceDiagnosticMode)q->tokenCheck=xlsSemanticCheckRetain(nativeCheck);
@@ -1096,6 +1193,7 @@ done:
  xlsSemanticCheckDestroy(nativeCheck);
  xlsSemanticCompletionDestroy(nativeCompletion);
 #endif
- for(size_t i=0;i<q->snapshotCount;++i) { if(leases[i]!=INVALID_HANDLE_VALUE) CloseHandle(leases[i]); free(files[i]); } free(temp);
+ for(size_t i=0;i<q->snapshotCount;++i) { releaseSnapshot(leases[i],files[i]); free(files[i]); }
+ releaseTemporary(temp);
  clearGraph(&graph); xrtValueRelease(raw); xrtValueRelease(result); free(help); free(json); xideToolchainProfileClear(&profile); return success;
 }

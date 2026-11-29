@@ -1,6 +1,6 @@
 #include "services/c_bridge_map.h"
 #include "platform/path.h"
-#include <windows.h>
+#include "platform/utf8.h"
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
@@ -8,7 +8,7 @@
 #define MAP_RECORDS 32768u
 static xstrview msv(const char* s) { return (xstrview){s,strlen(s)}; }
 static const xvalue* mget(const xvalue* v,const char* k) { return v && xrtValueType(v)==XVALUE_OBJECT ? xrtValueObjectGet(v,msv(k)) : NULL; }
-static const char* mstr(const xvalue* v,size_t max) { xstrview s={0};return v && xrtValueGetString(v,&s) && s.Size<=max && !memchr(s.Data,0,s.Size) && (!s.Size || MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,s.Data,(int)s.Size,NULL,0)) ? s.Data : NULL; }
+static const char* mstr(const xvalue* v,size_t max) { xstrview s={0};return v && xrtValueGetString(v,&s) && s.Size<=max && !memchr(s.Data,0,s.Size) && (!s.Size || xidePlatformUtf8(s.Data,s.Size)) ? s.Data : NULL; }
 static int mequal(const xvalue* v,const char* text) { const char* s=mstr(v,128);return s && !strcmp(s,text); }
 static int mint(const xvalue* v,int64* n,int64 low,int64 high) { return v && xrtValueGetInt(v,n) && *n>=low && *n<=high; }
 static int mtype(const xvalue* row,int hasTarget)

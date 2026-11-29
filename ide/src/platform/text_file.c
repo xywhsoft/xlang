@@ -1,6 +1,6 @@
 #include "platform/text_file.h"
 #include "platform/path.h"
-#include <windows.h>
+#include "platform/utf8.h"
 #include <limits.h>
 #include <stdlib.h>
 #include <stdio.h>
@@ -30,7 +30,7 @@ int xideTextFileDecode(const unsigned char* data,size_t size,xide_text_file* fil
     xide_text_file loaded={0};
     if(!data || !file || size>16u*1024u*1024u) return failure(error,XIDE_MODEL_INVALID,"Invalid text data or text exceeds the 16 MiB limit.");
     size_t start=size>=3 && !memcmp(data,"\xef\xbb\xbf",3) ? 3 : 0;
-    if(memchr(data+start,0,size-start) || (size>start && !MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,(char*)data+start,(int)(size-start),NULL,0))) {
+    if(memchr(data+start,0,size-start) || (size>start && !xidePlatformUtf8((const char*)data+start,size-start))) {
         return failure(error,XIDE_MODEL_INVALID,"Only UTF-8 text files are supported; binary, UTF-16 and invalid UTF-8 files are rejected.");
     }
     loaded.raw=malloc(size+1); loaded.text=malloc(size-start+1);
