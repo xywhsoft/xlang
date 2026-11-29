@@ -145,6 +145,33 @@ static int partial(void)
 }
 static int indexRange(xls_index_range a,xls_index_range b)
 {return a.known==b.known && a.startOffset==b.startOffset && a.endOffset==b.endOffset && a.startLine==b.startLine && a.startColumn==b.startColumn && a.endLine==b.endLine && a.endColumn==b.endColumn;}
+static int writeIrStream(FILE* stream,const xls_semantic_check* result)
+{
+    const XL6_IrModule* ir=xlsSemanticCheckIr(result);
+    if(!ir)return 0;
+    XL6_Output output;
+    xl6OutputInitStdFile(&output,stream);
+    xl6IrDumpModuleJson(&output,ir);
+    xl6OutputClose(&output);
+    return !xl6OutputHasFailed(&output) && !ferror(stream) && ftell(stream)>0 && !fseek(stream,0,SEEK_SET);
+}
+static int sameLargeIr(const xls_semantic_check* actual,const xls_semantic_check* expected)
+{
+    FILE* left=tmpfile();
+    if(!left)return 0;
+    FILE* right=tmpfile();
+    int same=right && writeIrStream(left,actual) && writeIrStream(right,expected);
+    unsigned char a[16384],b[16384];
+    while(same){
+        size_t leftBytes=fread(a,1,sizeof(a),left);
+        size_t rightBytes=fread(b,1,sizeof(b),right);
+        same=leftBytes==rightBytes && !ferror(left) && !ferror(right) && !memcmp(a,b,leftBytes);
+        if(leftBytes<sizeof(a))break;
+    }
+    if(fclose(left))same=0;
+    if(right && fclose(right))same=0;
+    return same;
+}
 static int largeComplete(xls_semantic_check* result,const xls_analysis_document* doc)
 {
     /* The compatibility JSON index exceeds its original 32MiB output quota
@@ -166,7 +193,7 @@ static int largeComplete(xls_semantic_check* result,const xls_analysis_document*
             y->declaredType,y->referencedType,y->typeId,y->typeObjectId,y->typeAbi,y->typeObjectAbi,(uint64_t)y->typeOrigin};
         CHECK(!memcmp(xv,yv,sizeof(xv)) && indexRange(x->range,y->range) && indexRange(x->tokenRange,y->tokenRange) && indexRange(x->selectionRange,y->selectionRange));
     }
-    a=irJson(result);b=irJson(fresh);CHECK(a && b && !strcmp(a,b));xrtFree(a);xrtFree(b);
+    CHECK(sameLargeIr(result,fresh));
     CHECK(xlsSemanticCheckValidate(result) && xlsSemanticCheckValidate(fresh));xlsSemanticCheckDestroy(fresh);return 1;
 }
 static int large(void)

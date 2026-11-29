@@ -1,0 +1,175 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "serverVersion": "0.121",
+  "parentCommit": "569605629dfd1027f177b2b6a52bb2455187eaa5",
+  "platforms": {
+    "windows": {
+      "serverSha256": "c7207e2f669e9af7bcf84fd774128f7acaf5bb3c6479f8def89fe05f641bcbff",
+      "coreBuild": {
+        "path": "ide/build/Release/lsp-native-retention-commit-20261130/windows-core/build-result.json",
+        "sha256": "e44f3b7652e0424c4b75f920abd5cf0dbe47565b4a163c535c17faf818a3db37",
+        "bytes": 531250
+      },
+      "irProfile": "coordinate",
+      "typedModule": {
+        "result": {
+          "path": "ide/build/Release/lsp-native-fixture-20261130/windows-coordinate/result.json",
+          "sha256": "449dc433e783cc800b7904fa87dab53320eeaf0b93dcfa43d896a4ece0736f53",
+          "bytes": 446
+        },
+        "testSource": {
+          "path": "ide/tests/analysis_typed_module_test.c",
+          "sha256": "1b244c7f4384a201cfa1812d14d63956afdf9adc940a8a2b826ca7928cbbfa3e",
+          "bytes": 11285
+        },
+        "checkCount": 176,
+        "log": {
+          "path": "ide/build/Release/lsp-native-fixture-20261130/windows-coordinate/analysis_typed_module_test.log",
+          "sha256": "721ca448755647c53061766d0b5123c1e4c70f7424db739339a74c87843b4444",
+          "bytes": 1062
+        },
+        "program": {
+          "path": "ide/build/Release/lsp-native-fixture-20261130/windows-coordinate/analysis_typed_module_test.exe",
+          "sha256": "a031fd2a54fab36e8b864b3cca9175594db320bb863283c1dca66a071da03d91",
+          "bytes": 11487281
+        }
+      },
+      "borrowing": {
+        "result": {
+          "path": "ide/build/Release/lsp-native-fixture-20261130/windows-borrow-stream/result.json",
+          "sha256": "631ac3974b6dc29ed0c16f35d1c6ea43fc73ab2d6ffbbd6d2ac1cc527d36b2fb",
+          "bytes": 447
+        },
+        "testSource": {
+          "path": "ide/tests/analysis_native_borrow_test.c",
+          "sha256": "3ad29298c5b87a8d7fa01d4969e1fb3652f9d9d655c6b1f764a15f26516dddf4",
+          "bytes": 29153
+        },
+        "checkCount": 1225012,
+        "log": {
+          "path": "ide/build/Release/lsp-native-fixture-20261130/windows-borrow-stream/analysis_native_borrow_test.log",
+          "sha256": "f9f2fbde2189716ef4d68c44eb7f91badfbbdd3402890552bcec2b2f00309ca4",
+          "bytes": 1912
+        },
+        "program": {
+          "path": "ide/build/Release/lsp-native-fixture-20261130/windows-borrow-stream/analysis_native_borrow_test.exe",
+          "sha256": "af633c21ad4640e3013d898d2e12143869d65eb59f2018563c48e4dd7216b07b",
+          "bytes": 11531547
+        }
+      }
+    },
+    "linux": {
+      "serverSha256": "59be85dcb6123edf531d3ed84feeb038401613b7a2ce806d6dc1c2b0d86eec0c",
+      "coreBuild": {
+        "path": "ide/build/Release/lsp-native-retention-commit-20261130/linux-core/build-result.json",
+        "sha256": "c14fd0ddbb5492c50b15765fcda6e9a3d9da542b99e775d774365dd0d2509ca8",
+        "bytes": 489931
+      },
+      "irProfile": "standard",
+      "typedModule": {
+        "result": {
+          "path": "ide/build/Release/lsp-native-fixture-20261130/linux-standard/result.json",
+          "sha256": "95b2b0a043fa61343720041919ef099949b01601eee4b856aac1ffb42034de0f",
+          "bytes": 434
+        },
+        "testSource": {
+          "path": "ide/tests/analysis_typed_module_test.c",
+          "sha256": "1b244c7f4384a201cfa1812d14d63956afdf9adc940a8a2b826ca7928cbbfa3e",
+          "bytes": 11285
+        },
+        "checkCount": 176,
+        "log": {
+          "path": "ide/build/Release/lsp-native-fixture-20261130/linux-standard/analysis_typed_module_test.log",
+          "sha256": "4417183a49b3a538a97e24a77de7f1a7afbf4cf52044fbdaa1b6cc15116eefe5",
+          "bytes": 1049
+        },
+        "program": {
+          "path": "ide/build/Release/lsp-native-fixture-20261130/linux-standard/analysis_typed_module_test",
+          "sha256": "483ee1975e08a5cdfe5613b6cd89095841a8e11b6c207ada04a55aff5a090cf7",
+          "bytes": 5967320
+        }
+      },
+      "borrowing": {
+        "result": {
+          "path": "ide/build/Release/lsp-native-fixture-20261130/linux-borrow-stream/result.json",
+          "sha256": "f4d725cb45af5521e4fec9a19d81812f64679d4997ab58b768420bf444f5a6a6",
+          "bytes": 435
+        },
+        "testSource": {
+          "path": "ide/tests/analysis_native_borrow_test.c",
+          "sha256": "3ad29298c5b87a8d7fa01d4969e1fb3652f9d9d655c6b1f764a15f26516dddf4",
+          "bytes": 29153
+        },
+        "checkCount": 1225012,
+        "log": {
+          "path": "ide/build/Release/lsp-native-fixture-20261130/linux-borrow-stream/analysis_native_borrow_test.log",
+          "sha256": "13aa8c3687b013bfba3772fcaaad09f92a0c7a66b8d370ec9270e677a28275b1",
+          "bytes": 1887
+        },
+        "program": {
+          "path": "ide/build/Release/lsp-native-fixture-20261130/linux-borrow-stream/analysis_native_borrow_test",
+          "sha256": "3fe2f7de7fa23977e6874308e90250cb84aebf272125b6361144f0bd50ebbb03",
+          "bytes": 6001752
+        }
+      }
+    }
+  },
+  "releaseInstallationsChanged": false,
+  "externalPublishPerformed": false,
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-native-fixture-20261130/evidence.tar.gz",
+      "sha256": "b3af9e6f0c7f97a0bad2c542b3abba15926c65d298149be461097225c1fe49ca",
+      "bytes": 12658504
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-native-fixture-20261130/evidence.tar.gz.manifest.json",
+      "sha256": "016cdcfb2ba2e5d83ba622dfdc359e8e8170db24e3cd061cd6b33bcc3db76978",
+      "bytes": 9075
+    },
+    "entries": 24,
+    "uniquePayloads": 21
+  },
+  "fixtureMemory": {
+    "result": {
+      "path": "ide/build/Release/lsp-native-fixture-20261130/windows-borrow-memory/result.json",
+      "sha256": "73b448361ec3ed79c597ee1b01fba4aae8be9a9373a5b5c79388b9ae20992e9e",
+      "bytes": 2621
+    },
+    "runs": [
+      {
+        "arm": "baseline",
+        "program": "8933193304615744007a4c747692c6ac5adc766012c8903f8da1257466d7d788",
+        "checkCount": 1225012,
+        "log": "86f99ff5ea9e5e0d13347cff47e56796fb63e40ffb160d5728efb58ed34961fd",
+        "wallMs": 24081.356999929994,
+        "workingSet": 1173585920,
+        "peakWorkingSet": 1230163968,
+        "private": 1285365760,
+        "peakPagefile": 1285369856
+      },
+      {
+        "arm": "candidate",
+        "program": "af633c21ad4640e3013d898d2e12143869d65eb59f2018563c48e4dd7216b07b",
+        "checkCount": 1225012,
+        "log": "fcbf64657744cdee72a93668c553faa697570747514f96ac38450c7115a83f85",
+        "wallMs": 23399.079199996777,
+        "workingSet": 458592256,
+        "peakWorkingSet": 468107264,
+        "private": 508174336,
+        "peakPagefile": 531390464
+      }
+    ]
+  },
+  "nextStableNode": {
+    "version": "0.118",
+    "result": {
+      "path": "ide/build/Release/lsp-native-fixture-20261130/windows-stable-calibration-0118/qualification.json",
+      "sha256": "018903edbbed4e13e163d77d97aee4a97e95eb73c27272e717253288aafa3086",
+      "bytes": 2283
+    },
+    "status": "resource-preflight",
+    "initialAvailableCommitGiB": 4.803287506103516
+  }
+}
