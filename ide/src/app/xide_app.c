@@ -285,8 +285,14 @@ static void completionSwap(xide_app* app,int waiting)
         return;
     }
 
-    if(!wglGetCurrentContext()) return;
-    union { PROC raw; BOOL (WINAPI *call)(int); } set={.raw=wglGetProcAddress("wglSwapIntervalEXT")};
+    /* XGE owns the context and already loaded OpenGL. Keep this optimization
+       optional even at executable load time. */
+    HMODULE gl=GetModuleHandleW(L"opengl32.dll");
+    if(!gl) return;
+    union { FARPROC raw; PROC (WINAPI *call)(LPCSTR); } resolve={.raw=GetProcAddress(gl,"wglGetProcAddress")};
+    union { FARPROC raw; HGLRC (WINAPI *call)(void); } current={.raw=GetProcAddress(gl,"wglGetCurrentContext")};
+    if(!resolve.raw || !current.raw || !current.call()) return;
+    union { PROC raw; BOOL (WINAPI *call)(int); } set={.raw=resolve.call("wglSwapIntervalEXT")};
     if(app->completionSwapDeadline) {
         if(validWglProc(set.raw) && set.call(app->completionSwapInterval)) {
             app->completionSwapDeadline=0;
@@ -294,7 +300,7 @@ static void completionSwap(xide_app* app,int waiting)
         }
         return;
     }
-    union { PROC raw; int (WINAPI *call)(void); } get={.raw=wglGetProcAddress("wglGetSwapIntervalEXT")};
+    union { PROC raw; int (WINAPI *call)(void); } get={.raw=resolve.call("wglGetSwapIntervalEXT")};
     if(!validWglProc(set.raw) || !validWglProc(get.raw) || (app->completionSwapInterval=get.call())<=0 || !set.call(0)) {
         app->completionSwapUnavailable=1;
         return;
