@@ -151,7 +151,9 @@ static record* buildRecord(input* in,xcancel* cancel,output* out)
   if(actual->seen) { free(key); fail(out,"Duplicate actual diagnostic document."); goto done; }
   actual->seen=1; size_t bytes=encodedBytes(group,in->store->limits.retainedReportBytes-value->bytes);
   if(bytes==SIZE_MAX || bytes>in->store->limits.retainedReportBytes-value->bytes) { free(key); fail(out,"Retained diagnostic report byte limit exceeded."); goto done; }
-  xvalue* owned=xrtValueDeepClone(group);
+  /* The submission owns this verified report. Keep the group read-only
+     and let the record retain it after the submitted envelope is released. */
+  xvalue* owned=xrtValueRetain(group);
   stored_group kept={key,owned};
   if(!owned || !addBytes(&value->bytes,bytes) || !xrtArrayPush(&value->groups,&kept)) { free(key); xrtValueRelease(owned); fail(out,"Cannot retain diagnostic document."); goto done; }
  }
@@ -191,7 +193,7 @@ static xvalue* emptyGroup(const xvalue* source)
 {
  static const char* fields[]={"path","version","origin","normalizedSize","normalizedSha256","input"};
  xvalue* result=xrtValueObject(); int okay=result!=NULL;
- for(size_t i=0;okay && i<sizeof(fields)/sizeof(*fields);++i) { const xvalue* v=get(source,fields[i]); if(v) okay=put(result,fields[i],xrtValueDeepClone(v)); }
+ for(size_t i=0;okay && i<sizeof(fields)/sizeof(*fields);++i) { const xvalue* v=get(source,fields[i]); if(v) okay=xrtValueObjectSet(result,sv(fields[i]),v); }
  if(okay) okay=put(result,"diagnostics",xrtValueArray());
  if(!okay) { xrtValueRelease(result); result=NULL; } return result;
 }
@@ -298,7 +300,8 @@ static int makeSnapshot(xide_diagnostic_store* store,record* const* records,size
    size_t bytes=encodedBytes(diagnostic,limit-publishedBytes);
    if(bytes==SIZE_MAX || !addBytes(&bytes,xrtValueCount(target) ? 1 : 0) || bytes>limit-publishedBytes) { fail(out,"Merged diagnostic report byte limit exceeded."); goto done; }
    publishedBytes+=bytes;
-   xvalue* clone=xrtValueDeepClone(diagnostic); int appended=clone && xrtValueArrayAppend(target,clone); xrtValueRelease(clone);
+   /* Only the merged array is new. Publication and record nodes are read-only. */
+   int appended=xrtValueArrayAppend(target,diagnostic);
    seen_diagnostic remembered={diagnostic,*head}; size_t newHead=seen.Count;
    if(!appended || !xrtArrayPush(&seen,&remembered)) { fail(out,"Cannot retain merged diagnostic."); goto done; } *head=newHead;
   }

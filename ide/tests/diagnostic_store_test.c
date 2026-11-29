@@ -55,10 +55,14 @@ static enum xide_diagnostic_state waitFor(xide_diagnostic_query* query,xide_diag
  if(state==XIDE_DIAGNOSTIC_FAILED) fprintf(stderr,"diagnostic query: %s\n",result->error);
  return state;
 }
+static const xvalue* diagnosticsFor(const xvalue* groups,const char* path)
+{
+ for(size_t i=0;i<xrtValueCount(groups);++i) { const xvalue* group=xrtValueArrayGet(groups,i); const char* name=string(get(group,"path")); if(name && xidePathLexicalEqual(name,path)) return get(group,"diagnostics"); }
+ return NULL;
+}
 static size_t errors(const xvalue* groups,const char* path)
 {
- for(size_t i=0;i<xrtValueCount(groups);++i) { const xvalue* group=xrtValueArrayGet(groups,i); const char* name=string(get(group,"path")); if(name && xidePathLexicalEqual(name,path)) return xrtValueCount(get(group,"diagnostics")); }
- return SIZE_MAX;
+ const xvalue* items=diagnosticsFor(groups,path);return items ? xrtValueCount(items) : SIZE_MAX;
 }
 static int invalidated(const xvalue* keys,const char* key)
 { for(size_t i=0;i<xrtValueCount(keys);++i) { const char* value=string(xrtValueArrayGet(keys,i)); if(value && !strcmp(value,key)) return 1; } return 0; }
@@ -152,10 +156,13 @@ static int run(void)
  CHECK(snapshot.workerThreadId!=xrtThreadCurrentId()); uint64_t worker=snapshot.workerThreadId; xideDiagnosticQueryDestroy(query);
  fixture value=capture(root,first,inputs,5,0); CHECK(value.guard && value.result);
  CHECK(xideLanguageInputGuardTouches(value.guard,common) && !xideLanguageInputGuardTouches(value.guard,unused));
+ xvalue* submitted=xrtValueRetain(xrtValueArrayGet(diagnosticsFor(get(value.result,"documents"),common),0)); CHECK(submitted);
  query=insert(store,"first",value); xatomic32 wakes; xrtAtomic32Init(&wakes,0);
  CHECK(query && xideDiagnosticQuerySetWake(query,wake,&wakes) && !xideDiagnosticQuerySetWake(query,wake,&wakes));
  CHECK(waitFor(query,&snapshot)==XIDE_DIAGNOSTIC_READY && snapshot.records==1 && snapshot.workerThreadId==worker);
  CHECK(xrtValueCount(snapshot.documents)==2 && errors(snapshot.documents,common)==1 && errors(snapshot.documents,second)==SIZE_MAX && errors(snapshot.documents,unused)==SIZE_MAX);
+ CHECK(xrtValueArrayGet(diagnosticsFor(snapshot.documents,common),0)==submitted);
+ xrtValueRelease(submitted);
  CHECK(xrtAtomic32Load(&wakes,XMEMORY_ACQUIRE)==1);
  char* original=xrtJsonStringify(snapshot.documents,false,NULL); CHECK(original); xide_diagnostic_query* retained=query;
 
