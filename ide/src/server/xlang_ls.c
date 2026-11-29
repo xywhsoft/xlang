@@ -706,21 +706,26 @@ static int stateObservation(const char* method)
  return !strcmp(name,"inputState") || !strcmp(name,"analysisStats") || !strcmp(name,"diagnosticStats") ||
   !strcmp(name,"workspaceSymbolStats") || !strcmp(name,"referenceStats") || !strcmp(name,"workspaceDiscoveryState");
 }
-static int receive(const xvalue* value,void* user)
+static int receive(xvalue* value,size_t length,void* user)
 {
- server* s=user; message* m=calloc(1,sizeof(*m)); size_t n=0; char* encoded=xrtJsonStringify(value,false,&n); xrtFree(encoded);
- if(!m || !n || !(m->value=xrtValueDeepClone(value))) { if(m) { xrtValueRelease(m->value); free(m); } return 0; } m->size=n;
- const char* method=string(get(m->value,"method"));
+ server* s=user; message* m=calloc(1,sizeof(*m));
+ if(!m)return 0;
+ m->value=value; m->size=length;
+ const char* method=string(get(value,"method"));
  m->input=method && (!strcmp(method,"textDocument/didOpen") || !strcmp(method,"textDocument/didChange") || !strcmp(method,"textDocument/didClose") || !strcmp(method,"textDocument/didSave") || !strcmp(method,"workspace/didChangeWatchedFiles") || !strcmp(method,"workspace/didChangeWorkspaceFolders") || !strcmp(method,"workspace/didChangeConfiguration") || !strcmp(method,"xlang/configureAnalysis"));
- m->observation=stateObservation(method) && validId(get(m->value,"id"));
- EnterCriticalSection(&s->lock); int okay=s->queueCount<256 && n<=QUEUE_LIMIT-s->queueBytes;
- if(okay) { if(s->tail) s->tail->next=m; else s->head=m; s->tail=m; s->queueBytes+=n; ++s->queueCount; s->queueInputs+=(size_t)m->input; s->queueObservations+=(size_t)m->observation; SetEvent(s->event); }
- LeaveCriticalSection(&s->lock); if(!okay) { xrtValueRelease(m->value); free(m); } return okay;
+ m->observation=stateObservation(method) && validId(get(value,"id"));
+ EnterCriticalSection(&s->lock); int okay=s->queueCount<256 && length<=QUEUE_LIMIT-s->queueBytes;
+ if(okay) { if(s->tail) s->tail->next=m; else s->head=m; s->tail=m; s->queueBytes+=length; ++s->queueCount; s->queueInputs+=(size_t)m->input; s->queueObservations+=(size_t)m->observation; SetEvent(s->event); }
+ LeaveCriticalSection(&s->lock);
+ /* A rejected frame still belongs to the stream. Charge the original UTF-8
+    body bytes on admission, including for notifications deferred by a lease. */
+ if(!okay)free(m);
+ return okay;
 }
 static DWORD WINAPI reader(void* user)
 {
  server* s=user; xide_lsp_stream stream={0}; xide_model_error e={0}; int okay=1; char bytes[16384]; DWORD n=0;
- while(!InterlockedCompareExchange(&s->stop,0,0) && ReadFile(GetStdHandle(STD_INPUT_HANDLE),bytes,sizeof(bytes),&n,NULL) && n) if(!xideLspStreamFeed(&stream,bytes,n,receive,s,&e)) { okay=0; break; }
+ while(!InterlockedCompareExchange(&s->stop,0,0) && ReadFile(GetStdHandle(STD_INPUT_HANDLE),bytes,sizeof(bytes),&n,NULL) && n) if(!xideLspStreamFeedOwned(&stream,bytes,n,receive,s,&e)) { okay=0; break; }
  if(!InterlockedCompareExchange(&s->stop,0,0) && !xideLspStreamEnd(&stream,&e)) okay=0;
  xideLspStreamClear(&stream); if(!okay) fprintf(stderr,"xlang-ls: %s\n",e.message);
  EnterCriticalSection(&s->lock); s->eof=1; s->readFailed=!okay; SetEvent(s->event); LeaveCriticalSection(&s->lock); return 0;

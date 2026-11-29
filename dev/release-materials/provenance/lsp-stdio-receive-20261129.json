@@ -1,0 +1,209 @@
+{
+  "schema": 1,
+  "platform": "win_x64",
+  "installedVersion": "0.110",
+  "candidateVersion": "0.111",
+  "candidateDirectory": "ide/build/Release/lsp-stdio-receive-20261129/candidate-release",
+  "candidate": {
+    "xlang_ide.exe": "4bac329c2b889fa16bda7e03585c8fa841d80a776e38bca044078e9890e38d17",
+    "xlang-ls.exe": "24cf96b6c3f0c454d1fe63d2f8e9d072b82eb05d2879c754aeaea2ae213c19db",
+    "xlang_ide_xge.dll": "d7c698217f6820944f74ea0646d8084145e4c19b188b9474300276b4ccfd5158",
+    "gui-candidate-build-inputs.json": "d82f66a913026847625f02f04731ca5a1a96b988a66adf481f06e10db948f11a"
+  },
+  "liveReleaseAfter": {
+    "xl.exe": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+    "xl.dll": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
+    "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide.exe": "1230bab2e0bed4f695fc0d7a3df89fbd161669e36b65f8744ab4d6caf2bd8ca8",
+    "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+    "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2"
+  },
+  "date": "2026-11-29",
+  "baseCommit": "1c07f2243",
+  "externalPublishPerformed": false,
+  "previous": {
+    "path": "dev/release-materials/provenance/lsp-workspace-observers-20261129.json",
+    "sha256": "ddf4b63ab607b038aec619ef4ed7ff0043f4f9bbea1086f4562aeb553d4e3a66",
+    "bytes": 5484
+  },
+  "build": {
+    "path": "ide/build/Release/lsp-stdio-receive-20261129/candidate-release/incremental-build.json",
+    "sha256": "0af4e9fbe4fb10a23d71c0a95c030f2731fde8d53a9a8bce54be8e7aa4dc1f1e",
+    "bytes": 7576
+  },
+  "matrixInput": {
+    "path": "ide/build/Release/lsp-stdio-receive-20261129/candidate-input.json",
+    "sha256": "b8ace0e6f90be6e556a7622caeb4494c10af7d11547f442636631d127d1ae8af",
+    "bytes": 1243
+  },
+  "nativeQueue": {
+    "path": "ide/build/Release/lsp-stdio-receive-20261129/native-owned/result.json",
+    "sha256": "0e4c240c15e200bbb1fb33175b5d51291d6599329e5ab5d3e1acc22ab61a6d9a",
+    "bytes": 36414
+  },
+  "nativeAssertions": "PASS analysis lease: 1183 assertions; 13 actual finalizer tails, real task and cleanup, aggregate queue, token/cancellation fences",
+  "transport": {
+    "result": {
+      "path": "ide/build/Release/lsp-stdio-receive-20261129/transport-abba/result.json",
+      "sha256": "f7906e2bf706bb7d2c958ccbc25dcecd2207d9089d138bc1a13ea9b390a1321f",
+      "bytes": 179833
+    },
+    "scope": "full-text didChange to inputState acknowledgement over real stdio; source symbol proof after timing",
+    "processes": 16,
+    "timedPerSizeAndImage": 48,
+    "cases": [
+      {
+        "sourceBytes": 1048576,
+        "summary": {
+          "previous": {
+            "wireMs": {
+              "samples": 48,
+              "p50": 9.6545,
+              "p95": 13.3005,
+              "maximum": 16.399
+            },
+            "cpuMs": {
+              "samples": 48,
+              "p50": 15.625,
+              "p95": 15.625,
+              "maximum": 15.625
+            },
+            "cpuCycles": {
+              "samples": 48,
+              "p50": 32659620,
+              "p95": 45818990,
+              "maximum": 56750435
+            }
+          },
+          "candidate": {
+            "wireMs": {
+              "samples": 48,
+              "p50": 5.9773,
+              "p95": 6.8352,
+              "maximum": 7.8167
+            },
+            "cpuMs": {
+              "samples": 48,
+              "p50": 0.0,
+              "p95": 15.625,
+              "maximum": 15.625
+            },
+            "cpuCycles": {
+              "samples": 48,
+              "p50": 20357435,
+              "p95": 23246475,
+              "maximum": 26744900
+            }
+          }
+        }
+      },
+      {
+        "sourceBytes": 4194304,
+        "summary": {
+          "previous": {
+            "wireMs": {
+              "samples": 48,
+              "p50": 37.7011,
+              "p95": 45.9271,
+              "maximum": 47.6387
+            },
+            "cpuMs": {
+              "samples": 48,
+              "p50": 31.25,
+              "p95": 46.875,
+              "maximum": 46.875
+            },
+            "cpuCycles": {
+              "samples": 48,
+              "p50": 129880905,
+              "p95": 157952655,
+              "maximum": 163228520
+            }
+          },
+          "candidate": {
+            "wireMs": {
+              "samples": 48,
+              "p50": 22.9227,
+              "p95": 29.2141,
+              "maximum": 29.4236
+            },
+            "cpuMs": {
+              "samples": 48,
+              "p50": 15.625,
+              "p95": 31.25,
+              "maximum": 31.25
+            },
+            "cpuCycles": {
+              "samples": 48,
+              "p50": 78258740,
+              "p95": 100197755,
+              "maximum": 100892750
+            }
+          }
+        }
+      }
+    ]
+  },
+  "gui": {
+    "path": "ide/build/Release/lsp-stdio-receive-20261129/paired-gui-qa-1795937941429627800/result.json",
+    "sha256": "0ef8ec53173a42c174f1728c372c791f26fe1d452769e9efaf8655336afc36ab",
+    "bytes": 100169
+  },
+  "guiChecks": 11,
+  "protocol": {
+    "path": "ide/build/Release/lsp-stdio-receive-20261129/paired-protocol-release-1795938001486075100/result.json",
+    "sha256": "cb310184e720c0af2897d9b5c7e294f44dd8aa0a7240647f489afd57f30d4a6d",
+    "bytes": 38613
+  },
+  "protocolGroups": 45,
+  "largeWorkspace": {
+    "result": {
+      "path": "ide/build/Release/lsp-stdio-receive-20261129/workspace-109256-lines/result.json",
+      "sha256": "b796cb5430b490b5e57ed7751b6510ce39789b662c12ebf6faadd9700b0938c1",
+      "bytes": 552444
+    },
+    "sourceLines": 109256,
+    "roots": 17,
+    "edits": 8,
+    "closeCycles": 2
+  },
+  "formalCalibration": {
+    "status": "resource-preflight",
+    "result": {
+      "path": "ide/build/Release/lsp-stdio-receive-20261129/formal-calibration/qualification.json",
+      "sha256": "3f212ce3d9e9df24058bf9e86c574db1da723af3fc7762da831125d5db5b4c3c",
+      "bytes": 2272
+    },
+    "preflight": [
+      {
+        "time": 1795938129.3099499,
+        "requiredGiB": 5,
+        "phase": "initial",
+        "length": 64,
+        "load": 63,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 12643291136,
+        "totalCommit": 38598594560,
+        "availableCommit": 4342607872,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071228928,
+        "availableExtended": 0
+      }
+    ]
+  },
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-stdio-receive-20261129/evidence.tar.gz",
+      "sha256": "230889a5cf9e37e3e2271bfa68d91bf80000b2d2f040bbbde22f7300bf61ad5a",
+      "bytes": 16700521
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-stdio-receive-20261129/evidence.tar.gz.manifest.json",
+      "sha256": "d5a9e9f9ec7dea186851576864a13340047346712514db896bae6a6bf1892b0a",
+      "bytes": 398682
+    },
+    "entries": 928,
+    "uniquePayloads": 489
+  }
+}
