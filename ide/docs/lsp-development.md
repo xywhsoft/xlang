@@ -177,6 +177,8 @@ Windows 用上一版和本版诊断工作线程做 5 对独立进程对照。每
 
 Windows 和 Linux x64 各通过 46 组协议和 3 组原生回归，Windows 配套 IDE 通过 11 项联调。原生夹具分别以大小写变体和词法相对路径验证两平台的文件身份。Windows 0.112 冻结候选的正式校准预检记录为 4.84 GiB 可用提交额度，启动要求为 5 GiB。[阶段验收记录](../../dev/release-materials/provenance/lsp-diagnostic-sweep-reuse-20261130.json)
 
+Linux x64 的本地发布目录已安装 0.118。与 0.112 对照的 288 次补全和签名请求输出一致。在约 15,900 行且依赖首次出错的未预热样本中，补全和签名帮助的往返中位数分别由 44.1、47.4 ms 降至 38.7、42.4 ms。候选通过 24 轮约 241 秒的连续编辑、修复和重开测试。安装前备份了 0.112，安装后从正式路径验证 stdio 启动和增量分析。[Linux x64 本地交付记录](../../dev/release-materials/provenance/lsp-linux-0118-20261130.json)
+
 ## Linux x64 协议、stdio、工作区和编译器工具链复验
 
 在仓库根目录构建独立的 `xlang-ls`。日常验证使用 `release/linux_x64` 的编译器和工作目录。涉及大小写或文件身份的协议夹具放在 Linux 本地文件系统上。
