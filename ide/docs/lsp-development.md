@@ -5,7 +5,7 @@
 在仓库根目录运行以下命令。同版本校准和候选对照各覆盖 12 个分析场景，默认每个场景做 4 对独立进程。候选报告固定已安装基线、候选服务、配套 IDE 和 XGE 的 SHA-256，以及 IDE 构建收据。恢复候选文件到其他位置时可通过 `--candidate-dir` 指定目录。
 
 ```powershell
-$report = 'dev/release-materials/provenance/lsp-workspace-member-retirement-20261129.json'
+$report = 'dev/release-materials/provenance/lsp-xrt-idle-trim-20261129.json'
 python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode calibration --output ide/build/Release/lsp-0111-aa
 python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode comparison --output ide/build/Release/lsp-0111-ab
 ```
@@ -15,6 +15,12 @@ python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mod
 复验入口已通过 12 项控制测试。0.110 和 0.111 的实机正确性复验覆盖 720 次请求，48 个服务进程全部正常退出。错误的 IDE 文件在启动前被识别。正式校准预检的可用提交额度为 4.35 GiB。见 [复验入口验收](../../dev/release-materials/provenance/lsp-release-matrix-runner-20261129.json)。
 
 ## 实施记录
+
+2026-11-29，将空闲内存回收接入 0.111 候选的工作区关闭流程。最后一个分析范围移除后，索引协调线程先销毁私有成员分析会话并发布空索引，再归还全部小块都已回到中央空闲链的内存段。每个尺寸类保留少量空闲块供其他线程使用。前台输入和退出沿用原取消机制，回收代码只链接进独立语言服务。
+
+在 54,632 行的工作区中，上一候选关闭后占用约 527 MiB 私有提交内存，本次候选约为 146 MiB。在 109,256 行的工作区中，本次候选关闭后约为 202 MiB，并通过索引取消、精确符号位置和重开验证。关闭维护期间重新打开文件，补全和签名提示均成功，后台随后完成清理。
+
+通过五轮四线程分配压力测试、43 组协议回归和 11 项 IDE 联调。正确性矩阵覆盖 720 次请求，48 个独立服务进程均正常退出。为保护当前配套运行文件，GUI 候选在独立目录中联调，协议及大型工作区验证使用根发布目录的编译器。正式性能校准预检的可用提交额度为 4.07 GiB，启动要求为 5 GiB。Windows x64 发布目录当前使用 0.110。见 [空闲回收候选验收](../../dev/release-materials/provenance/lsp-xrt-idle-trim-20261129.json)。
 
 2026-11-29，验证了 XRT 小块池空闲回收原型。原型在各尺寸类的锁内暂时摘下中央空闲链，在锁外核对块归属，只归还所有块均在该链中的内存段。其余块重新接入中央链。54,632 行样本关闭工作区后，回收了 99,105 个内存段，私有提交内存约从 527 MiB 降到 144 MiB。
 

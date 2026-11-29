@@ -1,4 +1,4 @@
-"""Exercise foreground and indexing coexistence in a 100,000-line workspace."""
+"""Exercise foreground latency, index retirement and reopening in a large workspace."""
 import argparse
 import copy
 import json
@@ -28,27 +28,30 @@ def send(method,data=None,rid=None):
     return message
 
 
-def setup(folder):
+def setup(folder, unit_count):
     main=folder/'入口😀.xl'
     light='\ufeff// 编辑😀\r\n'+TAIL
     members={main:light}
-    for i in range(16):
+    for i in range(unit_count):
         path=folder/f'unit_{i:02}.xl'
         marker=f'workspaceNeedle_{i:02}'
         original=source(220,i,True).replace('export func compute(',f'export func {marker}(')
         members[path]=original
     for path,body in members.items(): path.write_bytes(body.encode('utf8'))
-    assert sum(body.count('\n') for body in members.values())>=100000
+    assert sum(body.count('\n') for body in members.values())>=6250*unit_count
     return main,members
 
 
-def run(server, version, runtime, output, require_reclamation):
+def run(server, version, runtime, output, require_reclamation, unit_count=16,
+        require_idle_trim=False, preempt_idle_trim=False):
     if output.is_relative_to((ROOT/'release').resolve()):
         raise ValueError('Write workspace evidence outside the release directory.')
     output.mkdir(parents=True,exist_ok=False)
     folder=output/'workspace'
     folder.mkdir()
-    main,members=setup(folder)
+    main,members=setup(folder,unit_count)
+    last=folder/f'unit_{unit_count-1:02}.xl'
+    marker=f'workspaceNeedle_{unit_count-1:02}'
     heavy=source(512,0,True).split('export func compute(')[0]+TAIL
     light=members[main]
     current=light.replace('doneLocal','doneCurrent').replace('编辑','新版编辑')
@@ -58,7 +61,8 @@ def run(server, version, runtime, output, require_reclamation):
                                                *(Path(__file__).with_name(name) for name in helpers))}
     evidence=dict(status='failed', serverVersion=version, serverSha256=protected[str(server)],
                   sourceLines=sum(body.count('\n') for body in members.values()), roots=len(members),
-                  samples=[], protected=protected, phases=[], resources=[], requireReclamation=require_reclamation)
+                  samples=[], protected=protected, phases=[], resources=[], requireReclamation=require_reclamation,
+                  requireIdleTrim=require_idle_trim, preemptIdleTrim=preempt_idle_trim)
     counters=Counters()
 
     def snapshot(label):
@@ -108,7 +112,7 @@ def run(server, version, runtime, output, require_reclamation):
                 evidence['phases'].append(dict(name='foreground-preempts-idle', before=running,after=cancelled))
 
                 client.change(main,heavy,2)
-                queries=dict(workspace=(10,WORKSPACE,dict(query='workspaceNeedle_15')),
+                queries=dict(workspace=(10,WORKSPACE,dict(query=marker)),
                              completion=(11,COMPLETION,params(COMPLETION,main,heavy,2)),
                              signature=(12,SIGNATURE,params(SIGNATURE,main,heavy,2)),
                              check=(13,CHECK,params(CHECK,main,heavy,2)))
@@ -137,11 +141,9 @@ def run(server, version, runtime, output, require_reclamation):
                 check=checked(client,main,3)
                 assert check['ok'] and not check['count'] and check['semanticDefinitions'],check
                 complete=wait(lambda bg:bg['completed']>=1 and not bg['pending'] and not bg['running'],'rebuilt')
-                assert complete['roots']==len(members) and complete['index.rows']>3500,complete
+                assert complete['roots']==len(members) and complete['index.rows']>1750*unit_count//8,complete
                 snapshot('indexed')
 
-                last=folder/'unit_15.xl'
-                marker='workspaceNeedle_15'
                 begin=members[last].index(marker)
                 location=dict(uri=last.as_uri(),range=dict(start=position(members[last],begin),
                                                             end=position(members[last],begin+len(marker))))
@@ -156,7 +158,17 @@ def run(server, version, runtime, output, require_reclamation):
                 packet=dict(epoch=2,catalog=dict(schema=1,projects=[],selectedProject='',packagePath=''))
                 stamp=client.call('xlang/configureAnalysis',packet)
                 assert stamp['epoch']==2 and not stamp['projects'],stamp
-                emptied=wait(lambda bg:bg['epoch']==2 and not bg['pending'] and not bg['running'],'removed')
+                if preempt_idle_trim:
+                    retiring=wait(lambda bg:bg['epoch']==2 and bg['running'],'retiring')
+                    client.open(main,light,1)
+                    cursor(COMPLETION,light,1)
+                    cursor(SIGNATURE,light,1)
+                    preempted=stats()
+                    assert preempted['cancelled']>retiring['cancelled'],(retiring,preempted)
+                    evidence['phases'].append(dict(name='foreground-preempts-retirement',before=retiring,after=preempted))
+                    client.send('textDocument/didClose',dict(textDocument=dict(uri=main.as_uri())))
+                emptied=wait(lambda bg:bg['epoch']==2 and not bg['pending'] and not bg['running'] and
+                             not bg['index.rows'],'removed')
                 assert not emptied['index.rows'] and client.call(WORKSPACE,dict(query=marker))==[],emptied
                 snapshot('removed')
                 memory = {sample['phase']: sample['private'] for sample in evidence['samples']}
@@ -165,6 +177,8 @@ def run(server, version, runtime, output, require_reclamation):
                     # The fixed workload held over 400 MiB in the private
                     # member actor. Leave room for allocator variation.
                     assert evidence['reclaimedPrivateBytes'] >= 256*1024**2, memory
+                if require_idle_trim:
+                    assert memory['removed'] < 256*1024**2, memory
 
                 client.open(main,light,1)
                 cursor(COMPLETION,light,1)
@@ -207,7 +221,11 @@ if __name__=='__main__':
     parser.add_argument('--version',required=True)
     parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--require-reclamation',action='store_true',help='Check the private member actor was retired.')
+    parser.add_argument('--units',type=int,choices=(8,16),default=16,help='Use 8 closed members for the 54K-line profile.')
+    parser.add_argument('--require-idle-trim',action='store_true',help='Check private commit falls below 256 MiB after close.')
+    parser.add_argument('--preempt-idle-trim',action='store_true',help='Reopen the file while empty-scope maintenance runs.')
     args=parser.parse_args()
     if os.name!='nt':parser.error('This process-counter test requires Windows.')
     runtime=(ROOT/'release/win_x64').resolve(strict=True)
-    run(args.server.resolve(strict=True),args.version,runtime,args.output.resolve(),args.require_reclamation)
+    run(args.server.resolve(strict=True),args.version,runtime,args.output.resolve(),args.require_reclamation,
+        args.units,args.require_idle_trim,args.preempt_idle_trim)

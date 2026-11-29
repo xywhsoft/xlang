@@ -3,6 +3,8 @@
 #define XRT_IMPLEMENTATION
 #include <xrt.h>
 #include "analysis/pool_idle.h"
+#include "analysis/runtime_heap.h"
+#include "runtime_heap.inc"
 
 int xlsRuntimeTaskPoolIdle(xtaskpool* pool)
 {

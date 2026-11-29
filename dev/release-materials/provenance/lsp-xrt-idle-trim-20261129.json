@@ -1,0 +1,261 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "baseCommit": "ddbe711f1",
+  "installedVersion": "0.110",
+  "candidateVersion": "0.111",
+  "candidateDirectory": "ide/build/Release/lsp-xrt-idle-trim-20261129/candidate-release",
+  "candidate": {
+    "xlang_ide.exe": "b7efaed9dcaf624d5805156daf7e715375281fc6c2e2a0629c8b6b860018f0ec",
+    "xlang-ls.exe": "95d059a18e59291abdbc63bb327ebfd47c55335ffc9b486eb0cd28abb58b4872",
+    "xlang_ide_xge.dll": "d7c698217f6820944f74ea0646d8084145e4c19b188b9474300276b4ccfd5158",
+    "gui-candidate-build-inputs.json": "7d4f2ad76c010beb1488418240cdddb6d7948bbbd4945dd440760cb2fa9b93d0"
+  },
+  "liveReleaseBefore": {
+    "xl.exe": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+    "xl.dll": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
+    "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide.exe": "1230bab2e0bed4f695fc0d7a3df89fbd161669e36b65f8744ab4d6caf2bd8ca8",
+    "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+    "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2"
+  },
+  "liveReleaseAfter": {
+    "xl.exe": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+    "xl.dll": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
+    "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide.exe": "1230bab2e0bed4f695fc0d7a3df89fbd161669e36b65f8744ab4d6caf2bd8ca8",
+    "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+    "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2"
+  },
+  "serverBuild": {
+    "path": "ide/build/Release/lsp-xrt-idle-trim-20261129/candidate-release/incremental-build.json",
+    "sha256": "b55c4157a4b082011d08403597920f300354de302c5e0d84dce7a1b223e0de30",
+    "bytes": 11468
+  },
+  "sourceInputs": {
+    "ide/src/analysis/runtime.c": "f1a77473fffc8804f323dd0b351cf086b9b8ddc1eb13733d1626d675a172a9f9",
+    "ide/src/services/workspace_symbols.c": "f8c8f9abcd6cfdf36d6ca5c6f0fd7b4e4b88f37aae43119ce9fc1cc4744c82d8",
+    "ide/src/analysis/runtime_heap.h": "47be1e6271ed9f5faa4d4a7f03285e2f9c1cb1c71eb3af83c5b6f50cde04e551",
+    "ide/src/analysis/runtime_heap.inc": "c14dc83cc86c383895f4fa01581ea84704391f7ec0f3ac9994e6e7aede9ed0f4"
+  },
+  "externalPublishPerformed": false,
+  "workload": {
+    "lines": 54632,
+    "roots": 9
+  },
+  "memory": {
+    "previous-54k": {
+      "result": {
+        "path": "ide/build/Release/lsp-xrt-idle-trim-20261129/previous-54k/result.json",
+        "sha256": "e1981e6da41d31d0d0223a4a5a5719d0793b6016d59258d04f9faaca9b7cbff3",
+        "bytes": 128710
+      },
+      "serverSha256": "c80e75d345fd16307f7cc024e832938462c3cbec5ccbef0115e10e5f8c0a5a9c",
+      "privateCommitBytes": {
+        "indexing": 4378624,
+        "cancelled": 35700736,
+        "indexed": 975138816,
+        "removed": 553107456,
+        "reopened": 618496000
+      },
+      "reclaimedBytes": 422031360
+    },
+    "idle-54k": {
+      "result": {
+        "path": "ide/build/Release/lsp-xrt-idle-trim-20261129/idle-54k/result.json",
+        "sha256": "28389cb8de4c9cbdb5668a2f8b07abf249bc81d3df31eb5e52d53b6b55c1e8a0",
+        "bytes": 138039
+      },
+      "serverSha256": "95d059a18e59291abdbc63bb327ebfd47c55335ffc9b486eb0cd28abb58b4872",
+      "privateCommitBytes": {
+        "indexing": 21704704,
+        "cancelled": 29282304,
+        "indexed": 974594048,
+        "removed": 152739840,
+        "reopened": 263475200
+      },
+      "reclaimedBytes": 821854208
+    },
+    "preempt-54k": {
+      "result": {
+        "path": "ide/build/Release/lsp-xrt-idle-trim-20261129/preempt-54k/result.json",
+        "sha256": "883f0c7f09fca86426c86b18b293e95458bed66d14fbc1c34e3415affafd914d",
+        "bytes": 142858
+      },
+      "serverSha256": "95d059a18e59291abdbc63bb327ebfd47c55335ffc9b486eb0cd28abb58b4872",
+      "privateCommitBytes": {
+        "indexing": 2150400,
+        "cancelled": 3928064,
+        "indexed": 975314944,
+        "removed": 162226176,
+        "reopened": 270290944
+      },
+      "reclaimedBytes": 813088768,
+      "interruption": {
+        "name": "foreground-preempts-retirement",
+        "before": {
+          "enabled": true,
+          "pending": false,
+          "running": true,
+          "scheduled": 6,
+          "started": 3,
+          "completed": 1,
+          "cancelled": 1,
+          "failed": 0,
+          "epoch": 2,
+          "roots": 9,
+          "captured": 9,
+          "reused": 0,
+          "covered": 0,
+          "analysisBuilds": 8,
+          "analysisHits": 0,
+          "analysisSnapshots": 1,
+          "primaryFallbacks": 0,
+          "index.rows": 1778,
+          "index.generation": 1,
+          "coordinatorThread": 62540,
+          "serial": "5",
+          "lastError": ""
+        },
+        "after": {
+          "enabled": true,
+          "pending": true,
+          "running": false,
+          "scheduled": 7,
+          "started": 3,
+          "completed": 1,
+          "cancelled": 2,
+          "failed": 0,
+          "epoch": 2,
+          "roots": 9,
+          "captured": 9,
+          "reused": 0,
+          "covered": 0,
+          "analysisBuilds": 8,
+          "analysisHits": 0,
+          "analysisSnapshots": 1,
+          "primaryFallbacks": 0,
+          "index.rows": 1778,
+          "index.generation": 1,
+          "coordinatorThread": 62540,
+          "serial": "5",
+          "lastError": ""
+        }
+      }
+    },
+    "idle-54k-final": {
+      "result": {
+        "path": "ide/build/Release/lsp-xrt-idle-trim-20261129/idle-54k-final/result.json",
+        "sha256": "8626aae775cdd6cf109fea47121ca8153f5d39ce3e6fa34fd49972bfb3c0a640",
+        "bytes": 135260
+      },
+      "serverSha256": "95d059a18e59291abdbc63bb327ebfd47c55335ffc9b486eb0cd28abb58b4872",
+      "privateCommitBytes": {
+        "indexing": 27865088,
+        "cancelled": 17588224,
+        "indexed": 975667200,
+        "removed": 152379392,
+        "reopened": 267034624
+      },
+      "reclaimedBytes": 823287808
+    }
+  },
+  "correctness": {
+    "protocolGroups": 43,
+    "guiChecks": 11,
+    "nativeStressRuns": 5,
+    "heapWorkspaceClose": "passed",
+    "heapWorkspaceCloseInterrupted": "passed"
+  },
+  "nativeStress": {
+    "path": "ide/build/Release/lsp-xrt-idle-trim-20261129/native-stress/result.json",
+    "sha256": "9d9f146e3dc58f72388bd5d4eec2c3af29f1cd7ca424712e9134582167c16008",
+    "bytes": 7675
+  },
+  "resourcePreflight": {
+    "status": "resource-preflight",
+    "result": {
+      "path": "ide/build/Release/lsp-xrt-idle-trim-20261129/formal-calibration/qualification.json",
+      "sha256": "d1d70ec66c01a29ca4f5890534bee5f7bb3aff431d18b2adc0274cd6fe94ba35",
+      "bytes": 2271
+    },
+    "preflight": [
+      {
+        "time": 1795929597.4727454,
+        "requiredGiB": 5,
+        "phase": "initial",
+        "length": 64,
+        "load": 62,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 12718948352,
+        "totalCommit": 38598594560,
+        "availableCommit": 4372602880,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071228928,
+        "availableExtended": 0
+      }
+    ]
+  },
+  "functionalMatrix": {
+    "status": "functional-results-passed",
+    "result": {
+      "path": "ide/build/Release/lsp-xrt-idle-trim-20261129/functional/qualification.json",
+      "sha256": "46e7bb8e09ed3af7a895419016583e12fffac204575c2425af36d9e21137a3be",
+      "bytes": 3099
+    },
+    "preflight": [
+      {
+        "time": 1795929597.7069983,
+        "requiredGiB": 3,
+        "phase": "initial",
+        "length": 64,
+        "load": 62,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 12719591424,
+        "totalCommit": 38598594560,
+        "availableCommit": 4364521472,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071228928,
+        "availableExtended": 0
+      }
+    ],
+    "caseCount": 12,
+    "queries": 720,
+    "processes": 48,
+    "gateCount": 0,
+    "failedGates": []
+  },
+  "largeWorkspace": {
+    "status": "passed",
+    "sourceLines": 109256,
+    "privateCommitBytes": {
+      "indexing": 3014656,
+      "cancelled": 35647488,
+      "indexed": 1084821504,
+      "removed": 211435520,
+      "reopened": 311033856
+    },
+    "result": {
+      "path": "ide/build/Release/lsp-xrt-idle-trim-20261129/idle-109k/result.json",
+      "sha256": "c1f01a5b754cea9909435d87b131ce398c3e3dd30f9fbcb6a4363cb085bcaeea",
+      "bytes": 205354
+    }
+  },
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-xrt-idle-trim-20261129/evidence.tar.gz",
+      "sha256": "b046351c3014326b07baa983b2c2884c2fef39808867e488abc0499cd045185a",
+      "bytes": 20028588
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-xrt-idle-trim-20261129/evidence.tar.gz.manifest.json",
+      "sha256": "a0496067add6b4ee293ad750f3a45e7a6b9754f465060b09fb2ef8b108c5cf4a",
+      "bytes": 359079
+    },
+    "entries": 873,
+    "uniquePayloads": 516
+  }
+}

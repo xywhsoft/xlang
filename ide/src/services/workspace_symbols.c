@@ -1,6 +1,7 @@
 #include "services/workspace_symbols.h"
 #ifdef XLS_COMPILER_XRT
 #include "analysis/pool_idle.h"
+#include "analysis/runtime_heap.h"
 #include "platform/path.h"
 #include "analysis/worker_modules.h"
 #include "analysis/input_batch.h"
@@ -23,7 +24,7 @@ typedef struct symbol_record {
  xide_language_input_guard* guard;overlay_names* overlays;
 } symbol_record;
 typedef struct symbol_root {char* path;wchar_t* key;size_t scopeIndex;int primary,covered,duplicate,rejected;const xvalue* diagnostic;} symbol_root;
-struct xide_workspace_symbols {xtaskpool* pool;xls_worker* actor;/* owned member actor */xls_worker* foreground;/* borrowed */xls_module_store* modules;xide_toolchains* cache;char* compiler;xide_workspace_symbol_index* index;xarray records,diagnosticRecords;xls_input_batch* history;};
+struct xide_workspace_symbols {xtaskpool* pool;xls_worker* actor;/* owned member actor */xls_worker* foreground;/* borrowed */xls_module_store* modules;xide_toolchains* cache;char* compiler;xide_workspace_symbol_index* index;xarray records,diagnosticRecords;xls_input_batch* history;bool heapTrimPending;};
 struct xide_workspace_symbol_query {xfuture* future;xfuturewatch watch;int initialized,linked;void (*wake)(void*);void* user;};
 typedef struct symbol_input {
  xide_workspace_symbols* store;xls_context* contexts[64];size_t contextCount,count;
@@ -217,7 +218,9 @@ static xtaskoutcome execute(xcancel* cancel,void* data,xtaskvalue* value)
   xlsInputBatchDestroy(in->store->history);in->store->history=NULL;
   /* The coordinator owns this actor. An empty scope can retire its member
      analysis without waiting on the stdio owner or the foreground worker. */
-  if(!stopped(cancel)){xlsWorkerDestroy(in->store->actor);in->store->actor=NULL;}
+  if(in->store->actor && !stopped(cancel)){
+   xlsWorkerDestroy(in->store->actor);in->store->actor=NULL;in->store->heapTrimPending=true;
+  }
  }
  if(!rootsBuild(in,&roots,cancel,out))goto done;
  if(!in->diagnostics){update=xideWorkspaceSymbolIndexBegin(in->store->index,stopped,cancel,&e);if(!update){fail(out,e.message);goto done;}}
@@ -258,6 +261,10 @@ static xtaskoutcome execute(xcancel* cancel,void* data,xtaskvalue* value)
 done:
  xideWorkspaceSymbolIndexAbort(update);xideWorkspaceSymbolSnapshotRelease(snapshot);recordsUnit(&next);xrtMapUnit(&seen);xrtMapUnit(&previousDiagnostics);
  for(size_t i=0;i<roots.Count;++i){symbol_root* root=(symbol_root*)roots.Data+i;free(root->path);free(root->key);}xrtArrayUnit(&roots);
+ if(out->refreshed && !*out->error && !in->contextCount && in->store->heapTrimPending && !stopped(cancel)){
+  xlsRuntimeTrimIdleHeap(cancel);
+  in->store->heapTrimPending=stopped(cancel);
+ }
  if(stopped(cancel)){outputFree(out,NULL);return XTASK_CANCELLED;}
  if(*out->error){free(out->frame);out->frame=NULL;out->frameBytes=0;}
  if(in->requestId){xideWorkspaceSymbolResultDestroy(out->result);out->result=NULL;xrtValueRelease(out->wire);out->wire=NULL;}
