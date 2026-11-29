@@ -535,6 +535,7 @@ static int loadGraph(xide_language_check* q,const xvalue* raw,source_graph* g,xi
   char* resolved=xidePathResolveLexical(NULL,path); if(!resolved || !xidePathLexicalEqual(resolved,path) || !absolute(path)) { free(resolved); return fail(e,"源码报告必须使用绝对路径。"); }
   for(size_t j=0;j<g->count;++j) if(xidePathLexicalEqual(resolved,g->items[j].path)) { free(resolved); return fail(e,"源码报告含重复路径。"); }
   int overlay=overlayIndex(q,resolved),borrowed=0; char* text=NULL; const char* original=NULL;
+  int needsNormalized=1;
 #ifdef XLS_COMPILER_XRT
   if(g->checked || g->completed || g->signature) {
    xls_input_source source={0};
@@ -543,7 +544,13 @@ static int loadGraph(xide_language_check* q,const xvalue* raw,source_graph* g,xi
     size_t bom=submittedSize>=3 && !memcmp(submitted,"\xef\xbb\xbf",3) ? 3 : 0;
     int matches=overlay>=0 ? !strcmp(origin,"overlay") && (kind&1) && source.rawSize==source.size &&
      source.size==submittedSize-bom && !memcmp(source.text,submitted+bom,source.size) : !strcmp(origin,"disk");
-    if(matches) { text=normalized(submitted ? submitted : source.text,submitted ? submittedSize : source.size); original=source.text; borrowed=1; }
+    if(matches) {
+     /* Native completion consumes original offsets. Only disk inputs need
+        normalized text for the later graph guard on this path. */
+     needsNormalized=overlay<0 || !g->completed;
+     if(needsNormalized) text=normalized(submitted ? submitted : source.text,submitted ? submittedSize : source.size);
+     original=source.text; borrowed=1;
+    }
    }
   } else
 #endif
@@ -553,7 +560,7 @@ static int loadGraph(xide_language_check* q,const xvalue* raw,source_graph* g,xi
       hashes that actual compiler input; LSP positions retain the open BOM. */
    if(overlay>=0 && (kind&1) && size==(int64)(submittedSize-bom) && rawSize==size && overlayHash(submitted+bom,(size_t)size,get(item,"textSha256"),get(item,"rawSha256"))) { text=normalized(submitted,submittedSize); if(text) { char* owned=malloc((size_t)size+1); if(owned) memcpy(owned,submitted+bom,(size_t)size+1); original=owned; } }
   } else if(!strcmp(origin,"disk") && overlay<0) { char* owned=NULL; text=diskText(q,resolved,item,&owned,e); original=owned; }
-  if(!text || !original) { free(text); if(!borrowed) free((char*)original); free(resolved); if(!e->code) fail(e,"源码报告与提交的文档覆盖不一致。"); return 0; }
+  if((needsNormalized && !text) || !original) { free(text); if(!borrowed) free((char*)original); free(resolved); if(!e->code) fail(e,"源码报告与提交的文档覆盖不一致。"); return 0; }
   g->items[g->count++]=(source_item){resolved,text,original,item,overlay,borrowed}; g->bytes+=(size_t)size;
   if(xidePathLexicalEqual(resolved,q->path) && (overlay>=0 || q->nativeBridge
 #ifdef XLS_COMPILER_XRT
@@ -814,8 +821,18 @@ analysed:
   const xvalue* diagnostics=get(raw,"diagnostics");
   if(strcmp(phase,"completion") || !diagnostics || xrtValueType(diagnostics)!=XVALUE_ARRAY || xrtValueCount(diagnostics)) { fail(e,"补全查询不得被普通检查或诊断替代。"); goto done; }
   xide_semantic_source sources[512];
-  for(size_t i=0;i<graph.count;++i) { int64 kind=0; xrtValueGetInt(get(graph.items[i].report,"kind"),&kind); sources[i]=(xide_semantic_source){graph.items[i].path,graph.items[i].original,(int)kind,graph.items[i].overlay>=0 && strlen(q->snapshots[graph.items[i].overlay].text)>=3 && !memcmp(q->snapshots[graph.items[i].overlay].text,"\xef\xbb\xbf",3) ? 1 : 0}; }
-  result=xideSemanticCompletion(get(raw,"completion"),sources,graph.count,q->queryPath,q->queryOffset,q->queryVersion,okay,e); if(!result) goto done;
+  const xls_text* indexed[512]={0};
+  for(size_t i=0;i<graph.count;++i) {
+   const source_item* item=&graph.items[i]; int overlay=item->overlay; int64 kind=0;
+   const char* submitted=overlay>=0 ? q->snapshots[overlay].text : "";
+   xrtValueGetInt(get(item->report,"kind"),&kind);
+   sources[i]=(xide_semantic_source){item->path,item->original,(int)kind,!strncmp(submitted,"\xef\xbb\xbf",3)};
+#ifdef XLS_COMPILER_XRT
+   if(item->borrowed && overlay>=0 && xlsTextData(q->snapshotTexts[overlay])==submitted)
+    indexed[i]=q->snapshotTexts[overlay];
+#endif
+  }
+  result=xideSemanticCompletion(get(raw,"completion"),sources,indexed,graph.count,q->queryPath,q->queryOffset,q->queryVersion,okay,e); if(!result) goto done;
  } else {
 #ifdef XLS_COMPILER_XRT
   /* A successful reference capture has no diagnostic consumer. Avoid

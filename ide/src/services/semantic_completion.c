@@ -29,12 +29,28 @@ static int range(const xvalue* value,int source,const xide_semantic_source* sour
  ends[(*used)++]=(endpoint){source,(int)b,(int)el,(int)ec,&out->last}; return 1;
 }
 static int compare(const void* a,const void* b) { const endpoint *x=a,*y=b; return x->source!=y->source ? (x->source>y->source)-(x->source<y->source) : (x->offset>y->offset)-(x->offset<y->offset); }
-static int convert(endpoint* ends,size_t used,const xide_semantic_source* sources)
+static int convert(endpoint* ends,size_t used,const xide_semantic_source* sources,const xls_text* const* indexed)
 {
+#ifndef XLS_COMPILER_XRT
+ (void)indexed;
+#endif
  qsort(ends,used,sizeof(*ends),compare); int source=0,line=1,column=1,character=0; size_t at=0,size=0; const char* text=NULL;
  for(size_t i=0;i<used;++i) {
   endpoint* e=&ends[i];
-  if(e->source!=source) { source=e->source; text=sources[source-1].text; if(!text) return 0; size=strlen(text); at=0; line=column=1; character=sources[source-1].utf16Prefix; }
+  if(e->source!=source) {
+   source=e->source; text=sources[source-1].text; if(!text) return 0;
+   size=strlen(text); at=0; line=column=1; character=sources[source-1].utf16Prefix;
+#ifdef XLS_COMPILER_XRT
+   if(indexed && indexed[source-1] && e->line>1) {
+    /* The index proves the byte offset at the reported line start. The sorted
+       walk still checks every endpoint, including scalar and CRLF boundaries. */
+    size_t start=0,bom=character ? 3 : 0;
+    if(!xlsTextOffset(indexed[source-1],(xls_position){(size_t)e->line-1,0},&start) ||
+       start<bom || start-bom>(size_t)e->offset) return 0;
+    at=start-bom; line=e->line; character=0;
+   }
+#endif
+  }
   if((size_t)e->offset>size) return 0;
   while(at<(size_t)e->offset) {
    unsigned char c=(unsigned char)text[at]; size_t n=c<128 ? 1 : c<0xe0 ? 2 : c<0xf0 ? 3 : 4;
@@ -53,7 +69,9 @@ static int kind(const char* text)
 static int identifier(const char* text,size_t size)
 { for(size_t i=0;i<size;++i) if((unsigned char)text[i]<128 && text[i]!='_' && !isalnum((unsigned char)text[i])) return 0; return !size || !isdigit((unsigned char)text[0]); }
 static xvalue* position(point p) { xvalue* v=xrtValueObject(); if(v && put(v,"line",xrtValueInt(p.line)) && put(v,"character",xrtValueInt(p.character))) return v; xrtValueRelease(v); return NULL; }
-static xvalue* lspRange(const span* s) { xvalue* v=xrtValueObject(); if(v && put(v,"start",position(s->first)) && put(v,"end",position(s->last))) return v; xrtValueRelease(v); return NULL; }xvalue* xideSemanticCompletion(const xvalue* query,const xide_semantic_source* sources,size_t count,const char* path,int offset,int version,int available,xide_model_error* error)
+static xvalue* lspRange(const span* s) { xvalue* v=xrtValueObject(); if(v && put(v,"start",position(s->first)) && put(v,"end",position(s->last))) return v; xrtValueRelease(v); return NULL; }
+xvalue* xideSemanticCompletion(const xvalue* query,const xide_semantic_source* sources,const xls_text* const* indexed,
+ size_t count,const char* path,int offset,int version,int available,xide_model_error* error)
 {
  int64 schema=0,source=0,reportedOffset=0; bool complete=false,checked=true; const xvalue* items=get(query,"items");
  const char *prefix=string(get(query,"prefix")),*reason=string(get(query,"error")); span replacement={0};
@@ -78,7 +96,7 @@ static xvalue* lspRange(const span* s) { xvalue* v=xrtValueObject(); if(v && put
   if(!name || !*name || strlen(name)>512 || !identifier(name,strlen(name)) || !strncmp(name,"__xl6_",6) || strncmp(name,prefix,strlen(prefix)) || !category || !kind(category) || (!type && !null(get(row,"canonicalType"))) || (type && (!*type || strlen(type)>8192)) || !number(get(row,"symbolId"),&symbol,0,UINT_MAX) || !number(get(row,"selectionSourceId"),&selected,0,(int64)count) || !range(get(row,"selectionRange"),(int)selected,sources,count,&selections[i],ends,&used)) goto invalid;
   size_t n=strlen(name)+1+(type ? strlen(type)+1 : 0); if(n>4u*1024u*1024u-bytes) goto invalid; bytes+=n;
  }
- if(!convert(ends,used,sources)) goto invalid;
+ if(!convert(ends,used,sources,indexed)) goto invalid;
  result=xrtValueObject(); list=xrtValueArray(); if(!result || !list) goto invalid;
  for(size_t i=0;i<xrtValueCount(items);++i) {
   const xvalue* row=xrtValueArrayGet(items,i); const char *name=string(get(row,"name")),*type=string(get(row,"canonicalType"));
