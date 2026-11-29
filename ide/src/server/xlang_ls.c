@@ -30,7 +30,7 @@
 #define TOTAL_LIMIT (32u*1024u*1024u)
 #define QUEUE_LIMIT (64u*1024u*1024u)
 #define INVALIDATION_LIMIT 128u
-typedef struct message { struct message* next; xvalue* value; size_t size; int input; } message;
+typedef struct message { struct message* next; xvalue* value; size_t size; int input,observation; } message;
 typedef struct document { char *uri,*path; wchar_t* pathKey; const char* text; xls_text* content; int version; unsigned long long generation,identity; unsigned char uriHash[32];xls_context* context;int binding; } document;
 enum syntax_request { SYNTAX_FOLD, SYNTAX_SELECTION, SYNTAX_FORMAT, SYNTAX_RANGE_FORMAT, SYNTAX_QUICK_FIX };
 typedef struct native_request { xvalue* id; xls_query* query; int document,version; unsigned long long identity,generation; enum syntax_request kind; } native_request;
@@ -52,7 +52,7 @@ typedef struct editor_retirement {
  uint64_t submittedThrough,completedThrough;
 } editor_retirement;
 typedef struct server {
- CRITICAL_SECTION lock; HANDLE reader,event; volatile LONG stop; message *head,*tail; size_t queueBytes,queueCount,queueInputs; int eof,readFailed;
+ CRITICAL_SECTION lock; HANDLE reader,event; volatile LONG stop; message *head,*tail; size_t queueBytes,queueCount,queueInputs,queueObservations; int eof,readFailed;
  /* Deferred notifications share the reader queue's aggregate quotas. Lease
     state is owner-only; the reader touches queue accounting under lock. */
  message *deferredHead,*deferredTail;size_t deferredCount;
@@ -698,14 +698,23 @@ static void pollSignature(server* s)
  }
  startSignature(s);
 }
+/* These handlers serialize owner state without starting analysis jobs. */
+static int stateObservation(const char* method)
+{
+ if(!method || strncmp(method,"xlang/",6))return 0;
+ const char* name=method+6;
+ return !strcmp(name,"inputState") || !strcmp(name,"analysisStats") || !strcmp(name,"diagnosticStats") ||
+  !strcmp(name,"workspaceSymbolStats") || !strcmp(name,"referenceStats") || !strcmp(name,"workspaceDiscoveryState");
+}
 static int receive(const xvalue* value,void* user)
 {
  server* s=user; message* m=calloc(1,sizeof(*m)); size_t n=0; char* encoded=xrtJsonStringify(value,false,&n); xrtFree(encoded);
  if(!m || !n || !(m->value=xrtValueDeepClone(value))) { if(m) { xrtValueRelease(m->value); free(m); } return 0; } m->size=n;
  const char* method=string(get(m->value,"method"));
  m->input=method && (!strcmp(method,"textDocument/didOpen") || !strcmp(method,"textDocument/didChange") || !strcmp(method,"textDocument/didClose") || !strcmp(method,"textDocument/didSave") || !strcmp(method,"workspace/didChangeWatchedFiles") || !strcmp(method,"workspace/didChangeWorkspaceFolders") || !strcmp(method,"workspace/didChangeConfiguration") || !strcmp(method,"xlang/configureAnalysis"));
+ m->observation=stateObservation(method) && validId(get(m->value,"id"));
  EnterCriticalSection(&s->lock); int okay=s->queueCount<256 && n<=QUEUE_LIMIT-s->queueBytes;
- if(okay) { if(s->tail) s->tail->next=m; else s->head=m; s->tail=m; s->queueBytes+=n; ++s->queueCount; s->queueInputs+=(size_t)m->input; SetEvent(s->event); }
+ if(okay) { if(s->tail) s->tail->next=m; else s->head=m; s->tail=m; s->queueBytes+=n; ++s->queueCount; s->queueInputs+=(size_t)m->input; s->queueObservations+=(size_t)m->observation; SetEvent(s->event); }
  LeaveCriticalSection(&s->lock); if(!okay) { xrtValueRelease(m->value); free(m); } return okay;
 }
 static DWORD WINAPI reader(void* user)

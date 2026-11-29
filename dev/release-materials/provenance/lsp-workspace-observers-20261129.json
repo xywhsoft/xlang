@@ -1,0 +1,130 @@
+{
+  "schema": 1,
+  "platform": "win_x64",
+  "installedVersion": "0.110",
+  "candidateVersion": "0.111",
+  "candidateDirectory": "ide/build/Release/lsp-workspace-observers-20261129/candidate-release",
+  "candidate": {
+    "xlang_ide.exe": "4bac329c2b889fa16bda7e03585c8fa841d80a776e38bca044078e9890e38d17",
+    "xlang-ls.exe": "624c8031cb9e6afca885dc8b6c0002a6e279ed3577f8d874b78c3452096e7cb6",
+    "xlang_ide_xge.dll": "d7c698217f6820944f74ea0646d8084145e4c19b188b9474300276b4ccfd5158",
+    "gui-candidate-build-inputs.json": "cf24a4b5f1cb70fbc34bcd321b317ec9dda8e31abe2c17bd2589da5079f00391"
+  },
+  "liveReleaseAfter": {
+    "xl.exe": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+    "xl.dll": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
+    "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide.exe": "1230bab2e0bed4f695fc0d7a3df89fbd161669e36b65f8744ab4d6caf2bd8ca8",
+    "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+    "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2"
+  },
+  "date": "2026-11-29",
+  "baseCommit": "52f0b438c",
+  "externalPublishPerformed": false,
+  "previous": {
+    "path": "dev/release-materials/provenance/lsp-workspace-resume-20261129.json",
+    "sha256": "3d78beb2cee99f7f4348bbd70883a8d419c78db6fa066aa4c654181136c55169",
+    "bytes": 6364
+  },
+  "build": {
+    "path": "ide/build/Release/lsp-workspace-observers-20261129/candidate-release/incremental-build.json",
+    "sha256": "db8ab37a0f1751dda11f1b0659f818edb759a042af7665231e4451d38d55d612",
+    "bytes": 7508
+  },
+  "matrixInput": {
+    "path": "ide/build/Release/lsp-workspace-observers-20261129/candidate-input.json",
+    "sha256": "fae7bbd3fad660dbd4e2f40941822e437a8ff16ba8a8880aeeb4de3e8c6f491f",
+    "bytes": 1249
+  },
+  "nativeQueue": {
+    "path": "ide/build/Release/lsp-workspace-observers-20261129/native-queue/result.json",
+    "sha256": "f0e82e89f4669a7db3546d8297f354a337ae19eb263abc655a886e8d0d64f854",
+    "bytes": 36642
+  },
+  "nativeAssertions": "PASS analysis lease: 1175 assertions; 13 actual finalizer tails, real task and cleanup, aggregate queue, token/cancellation fences",
+  "queuedObservation": {
+    "previous": {
+      "path": "ide/build/Release/lsp-workspace-observers-20261129/prior-observers/result.json",
+      "sha256": "a3073837ba0688a329ebd075f0f722c4b2fefe42b3b5d2735c625e4f227bedbf",
+      "bytes": 8120
+    },
+    "previousTranscript": {
+      "path": "ide/build/Release/lsp-workspace-observers-20261129/prior-observers/client-3.transcript.json",
+      "sha256": "98a7e783cb65c6125b0ef7e7bedae7b4945df5d3c1e51f93d171b9d2047208a3",
+      "bytes": 269577
+    },
+    "candidate": {
+      "path": "ide/build/Release/lsp-workspace-observers-20261129/candidate-observers/result.json",
+      "sha256": "8c44c211094c511fbf998c2af549ca65519d859150c6b62aa4edda6c1e9d0bf4",
+      "bytes": 13277
+    },
+    "requests": 96,
+    "previousStarted": 2,
+    "previousCancelled": 1,
+    "candidateStarted": 1,
+    "candidateCancelled": 0,
+    "rows": 513
+  },
+  "gui": {
+    "path": "ide/build/Release/lsp-workspace-observers-20261129/paired-gui-qa-1795937269222667400/result.json",
+    "sha256": "5ec3a8bdd348d1c707be25ce74310c20e9a25b4d257150f6cfa2fd7f34a3611e",
+    "bytes": 100469
+  },
+  "guiChecks": 11,
+  "protocol": {
+    "path": "ide/build/Release/lsp-workspace-observers-20261129/paired-protocol-release-1795937329645874900/result.json",
+    "sha256": "19edf040f68547afe1f7f5ff056ebbd6cf86a5457350ccf0df5b2e0c4edec031",
+    "bytes": 38889
+  },
+  "protocolGroups": 45,
+  "largeWorkspace": {
+    "result": {
+      "path": "ide/build/Release/lsp-workspace-observers-20261129/workspace-109256-lines/result.json",
+      "sha256": "4873bb2215d531a2e8a69f8e6ed39ca526087232a5379f0a93a124d63388157c",
+      "bytes": 549393
+    },
+    "sourceLines": 109256,
+    "roots": 17,
+    "edits": 8,
+    "closeCycles": 2
+  },
+  "formalCalibration": {
+    "status": "resource-preflight",
+    "result": {
+      "path": "ide/build/Release/lsp-workspace-observers-20261129/formal-calibration/qualification.json",
+      "sha256": "a45d471cd40a24a6a317729b5104742c046734b94276610cc23cda5638cca564",
+      "bytes": 2278
+    },
+    "preflight": [
+      {
+        "time": 1795937457.6522236,
+        "requiredGiB": 5,
+        "phase": "initial",
+        "length": 64,
+        "load": 63,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 12612349952,
+        "totalCommit": 38598594560,
+        "availableCommit": 4332916736,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071228928,
+        "availableExtended": 0
+      }
+    ]
+  },
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-workspace-observers-20261129/evidence.tar.gz",
+      "sha256": "20c6aac6b36df8c927e6eeeb90c524efabc41422ab713cb96ea4c312ed57940f",
+      "bytes": 16775671
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-workspace-observers-20261129/evidence.tar.gz.manifest.json",
+      "sha256": "b71e067075ff44083f44c3b6b2dafe575ea0c9512d34a1f634d6cd541e32c9e3",
+      "bytes": 411994
+    },
+    "entries": 944,
+    "uniquePayloads": 497
+  }
+}

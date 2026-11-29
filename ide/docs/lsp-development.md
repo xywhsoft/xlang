@@ -5,7 +5,7 @@
 在仓库根目录运行以下命令。同版本校准和候选对照各覆盖 12 个分析场景，默认每个场景做 4 对独立进程。候选报告固定已安装基线、候选服务、配套 IDE 和 XGE 的 SHA-256，以及 IDE 构建收据。恢复候选文件到其他位置时可通过 `--candidate-dir` 指定目录。
 
 ```powershell
-$report = 'dev/release-materials/provenance/lsp-workspace-resume-20261129.json'
+$report = 'dev/release-materials/provenance/lsp-workspace-observers-20261129.json'
 python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode calibration --output ide/build/Release/lsp-0111-aa
 python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode comparison --output ide/build/Release/lsp-0111-ab
 ```
@@ -15,6 +15,12 @@ python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mod
 复验入口已通过 12 项控制测试。0.110 和 0.111 的实机正确性复验覆盖 720 次请求，48 个服务进程全部正常退出。错误的 IDE 文件在启动前被识别。正式校准预检的可用提交额度为 4.35 GiB。见 [复验入口验收](../../dev/release-materials/provenance/lsp-release-matrix-runner-20261129.json)。
 
 ## 实施记录
+
+2026-11-29，输入回执、分析统计、诊断统计、引用统计、工作区符号统计和发现状态共用只读请求判定。读入队列保持原有的帧数和字节限额。排队的只读请求不再延迟后台索引启动或取消正在运行的索引，补全请求和待处理的源码输入仍会让后台索引让出执行。
+
+在 512 个辅助函数的样本中，真实 stdio 连续发送 96 个只读请求。上一候选取消了一次索引并重新启动，本次候选在同一次索引中发布了全部 513 个符号。独立测试还核对了分析挂起期间 200 个源码通知与 56 个只读请求合用队列限额，以及按顺序恢复处理。见 [只读请求与索引调度验收](../../dev/release-materials/provenance/lsp-workspace-observers-20261129.json)。
+
+配套候选通过 45 组协议回归、11 项 IDE 联调，以及 109,256 行工作区的索引、八次成员修改和两轮关闭重开。正式校准预检的可用提交额度为 4.04 GiB，启动要求为 5 GiB。
 
 2026-11-29，后台索引被编辑态请求打断时，保留已经采集并通过来源核验的成员记录。每个工作区索引协调器最多保留 1,024 条，使用 16 MiB 的记录、符号、上下文和覆盖元数据计费预算。恢复时重新核对当前配置、编辑器覆盖正文和磁盘依赖。完整索引一次性发布，发布成功或清空工作区时释放暂存记录。
 

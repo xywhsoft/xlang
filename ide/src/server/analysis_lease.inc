@@ -55,7 +55,7 @@ static message* analysisLeaseNext(server* s,int* deferred)
   if(s->analysisLeaseToken && !get(m->value,"id") && (m->input || (method && !strcmp(method,"initialized")))){
    if(s->deferredTail)s->deferredTail->next=m;else s->deferredHead=m;
    s->deferredTail=m;++s->deferredCount;*deferred=1;m=NULL;
-  }else{s->queueBytes-=m->size;--s->queueCount;s->queueInputs-=(size_t)m->input;}
+  }else{s->queueBytes-=m->size;--s->queueCount;s->queueInputs-=(size_t)m->input;s->queueObservations-=(size_t)m->observation;}
  }
  LeaveCriticalSection(&s->lock);return m;
 }
@@ -121,10 +121,7 @@ static int analysisLeaseDispatch(server* s,const char* method,const xvalue* id,c
   if(id && s->analysisLeaseId){response(s,s->analysisLeaseId,NULL,-32800,"Server shutting down before analysis suspension acknowledgement.");xrtValueRelease(s->analysisLeaseId);s->analysisLeaseId=NULL;}
   return 0;
  }
- /* These only serialize immutable owner state/counters and do not submit
-    actor work, validate source proofs or resolve project/configuration files. */
- if(!strcmp(method,"xlang/inputState") || !strcmp(method,"xlang/analysisStats") || !strcmp(method,"xlang/diagnosticStats") ||
-    !strcmp(method,"xlang/workspaceSymbolStats") || !strcmp(method,"xlang/referenceStats") || !strcmp(method,"xlang/workspaceDiscoveryState"))return 0;
+ if(stateObservation(method))return 0;
  if(id)response(s,id,NULL,-32001,"Analysis is suspended; retry after the lease resumes.");
  return 1;
 }

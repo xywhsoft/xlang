@@ -114,6 +114,22 @@ def main():
 
         c = client(configuration=False); c.open(large, big)
         running = wait(c, lambda s: s['running'])
+        methods = ('xlang/workspaceSymbolStats', 'xlang/inputState', 'xlang/analysisStats',
+                   'xlang/diagnosticStats', 'xlang/referenceStats', 'xlang/workspaceDiscoveryState')
+        batch = [dict(jsonrpc='2.0', method=method, params={}, id=c.request+i+1)
+                 for i, method in enumerate(methods*16)]
+        c.request += len(batch); c.batch(batch)
+        _, seen = c.reply(c.request)
+        replies = {m['id']: m for m in seen if 'id' in m}
+        assert len(replies) == len(batch) and all('result' in replies[m['id']] for m in batch), seen
+        current = wait(c, lambda s: s['completed'] >= 1 and not s['running'])
+        assert current['cancelled'] == running['cancelled'] and current['started'] == running['started'], (running, current)
+        assert current['index.rows'] == 513 and len(symbols(c, 'warm000')) == 1, current
+        done('queued-state-and-counter-requests-do-not-preempt-background-index',
+             requests=len(batch), running=running, current=current); c.stop()
+
+        c = client(configuration=False); c.open(large, big)
+        running = wait(c, lambda s: s['running'])
         folded = c.call('textDocument/foldingRange', dict(textDocument=dict(uri=large.as_uri())))
         interrupted = stats(c); assert folded and interrupted['cancelled'] >= 1, interrupted
         changed = big.replace('warm000', 'fresh00'); c.change(large, changed, 2)

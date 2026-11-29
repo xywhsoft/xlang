@@ -14,12 +14,12 @@ static void workspaceRefreshSatisfied(server* s)
 }
 static void workspaceRefreshActivity(server* s,const char* method,const xvalue* id)
 {
- if(!id || !strcmp(method,"initialize") || !strcmp(method,"xlang/workspaceSymbolStats") || !strcmp(method,"xlang/referenceStats") || !strcmp(method,"xlang/analysisStats") || !strcmp(method,"xlang/diagnosticStats") || !strcmp(method,"xlang/inputState") || !strcmp(method,"xlang/workspaceDiscoveryState"))return;
+ if(!id || stateObservation(method))return;
  workspaceRefreshCancel(s,1);
 }
 static int workspaceRefreshBusy(server* s)
 {
- EnterCriticalSection(&s->lock);size_t waiting=s->queueCount;LeaveCriticalSection(&s->lock);
+ EnterCriticalSection(&s->lock);int waiting=s->queueCount>s->queueObservations;LeaveCriticalSection(&s->lock);
  if(waiting || s->pending>=0 || s->completionPendingId || s->signaturePendingId || s->diagnosticQuery || s->diagnosticReset || s->diagnosticPathCount)return 1;
  xide_language_check* checks[]={s->check,s->guard,s->completion,s->signature};
  for(size_t i=0;i<sizeof(checks)/sizeof(*checks);++i)if(checks[i] && xideLanguageCheckState(checks[i],NULL,0)==XIDE_CHECK_RUNNING)return 1;

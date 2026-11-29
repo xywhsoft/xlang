@@ -58,8 +58,14 @@ int main(int argc,char** argv)
  REQUIRE(s.queueCount==200 && s.queueInputs==200 && s.deferredCount==200);size_t bytes=s.queueBytes;
  xvalue* query=xrtValueObject();put(query,"jsonrpc",xrtValueString(sv("2.0")));put(query,"method",xrtValueString(sv("xlang/inputState")));put(query,"id",xrtValueInt(999));
  for(int i=0;i<56;++i){REQUIRE(receive(query,&s));}
- REQUIRE(s.queueCount==256 && s.queueBytes>bytes);REQUIRE(!receive(query,&s));xrtValueRelease(query);resume(&s,22,406);REQUIRE(!s.deferredCount && s.queueCount==256);
- for(int i=0;i<256;++i){int held=0;message* m=analysisLeaseNext(&s,&held);REQUIRE(m && !held);if(i<200){int64 n=-1;REQUIRE(xrtValueGetInt(get(m->value,"params"),&n) && n==i);}xrtValueRelease(m->value);free(m);}REQUIRE(!s.queueCount && !s.queueBytes && !s.queueInputs);
+ REQUIRE(s.queueCount==256 && s.queueBytes>bytes);REQUIRE(!receive(query,&s));xrtValueRelease(query);resume(&s,22,406);REQUIRE(!s.deferredCount && s.queueCount==256 && workspaceRefreshBusy(&s));
+ for(int i=0;i<256;++i){
+  int held=0;message* m=analysisLeaseNext(&s,&held);REQUIRE(m && !held);
+  if(i<200){int64 n=-1;REQUIRE(xrtValueGetInt(get(m->value,"params"),&n) && n==i);}
+  if(i==199)REQUIRE(s.queueCount==56 && !s.queueInputs && !workspaceRefreshBusy(&s));
+  xrtValueRelease(m->value);free(m);
+ }
+ REQUIRE(!s.queueCount && !s.queueBytes && !s.queueInputs && !s.queueObservations);
  /* Byte quota is also shared, independently of the frame count. */
  request(&s,23,407);s.queueBytes=QUEUE_LIMIT;query=xrtValueObject();put(query,"jsonrpc",xrtValueString(sv("2.0")));put(query,"method",xrtValueString(sv("initialized")));REQUIRE(!receive(query,&s));xrtValueRelease(query);s.queueBytes=0;resume(&s,23,408);
  REQUIRE(!s.writeFailed);xideWorkspaceSymbolsDestroy(s.workspaceSymbols);xideProjectReferencesDestroy(s.references);xideDiagnosticStoreDestroy(s.diagnostics);xlsWorkerDestroy(s.analysis);xlsWorkerDestroy(s.semanticAnalysis);xlsWorkerDestroy(s.cursorAnalysis);xlsWorkerDestroy(s.signatureAnalysis);xideToolchainsDestroy(s.cache);CloseHandle(s.event);DeleteCriticalSection(&s.lock);REQUIRE(SetStdHandle(STD_OUTPUT_HANDLE,old));CloseHandle(output);
