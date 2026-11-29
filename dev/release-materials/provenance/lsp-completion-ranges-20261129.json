@@ -1,0 +1,403 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "sourceCommit": "c0ee28657e50da6e7832862af3416dc75e3ce561",
+  "stage": "lsp-completion-ranges-20261129",
+  "developmentStatus": "scoped-qualification-passed",
+  "installedVersion": "0.110",
+  "candidateVersion": "0.111",
+  "candidate": {
+    "server": {
+      "path": "ide/build/Release/lsp-completion-ranges-20261129/candidate-release/xlang-ls.exe",
+      "sha256": "3bd6b8bbc7fcca24714315e61452aff53dfe513c6a671d65816aa61bb055f55d",
+      "bytes": 11564786
+    },
+    "gui": {
+      "path": "ide/build/Release/lsp-completion-ranges-20261129/candidate-release/xlang_ide.exe",
+      "sha256": "57a6a103aba1e2567f28b7fbd0a9f3fb03d7bd6cbb81f67c8819bd39eebbd10e",
+      "bytes": 2568485
+    },
+    "serverBuild": {
+      "path": "ide/build/Release/lsp-completion-ranges-20261129/candidate-release/build-result.json",
+      "sha256": "5fa965e520f565f5e9dc1d4b6e44765b39b4d3d1ba3742ed171d0908bd054645",
+      "bytes": 2769086
+    },
+    "guiBuild": {
+      "path": "ide/build/Release/lsp-completion-ranges-20261129/candidate-release/gui-candidate-build-inputs.json",
+      "sha256": "627f8d42d719b56a305b3fe801b088a5e610488fac9130718d61e4885c566504",
+      "bytes": 215520
+    }
+  },
+  "checks": {
+    "native": [
+      "analysis_text_test",
+      "analysis_completion_session_test",
+      "analysis_check_session_test",
+      "analysis_cursor_syntax_test",
+      "analysis_input_usage_test"
+    ],
+    "protocol": [
+      "workspace_references",
+      "reference_proofs",
+      "references",
+      "workspace_symbol_frames",
+      "workspace_symbols",
+      "workspace_symbol_navigation",
+      "workspace_symbol_refresh",
+      "workspace_analysis_reuse",
+      "analysis_lease",
+      "workspace_folders",
+      "analysis_configuration",
+      "workspace_files",
+      "prepare_rename",
+      "standard_rename",
+      "rename_candidate",
+      "field_bindings",
+      "generic_navigation",
+      "properties",
+      "native_completion",
+      "native_analysis",
+      "automatic_diagnostics",
+      "semantic_tokens",
+      "semantic_color",
+      "signature_help",
+      "folding",
+      "highlights",
+      "document_symbols",
+      "native_selection",
+      "completion_import_errors",
+      "imported_cursor_syntax",
+      "frontend_cancel",
+      "persistent_ir",
+      "ir_node_view",
+      "formatting",
+      "edit_cycles",
+      "diagnostic_pull",
+      "workspace_diagnostics",
+      "code_actions",
+      "call_hierarchy",
+      "type_definition",
+      "module_semantics",
+      "incremental",
+      "index_capacity"
+    ],
+    "gui": [
+      "render-c",
+      "render-xl",
+      "definition_view_testtype-facts",
+      "input_test",
+      "automatic_diagnostics_view_test",
+      "formatting_view_test",
+      "formatting_view_test--manual",
+      "call_hierarchy_view_test",
+      "call_hierarchy_view_test--manual"
+    ]
+  },
+  "coordinateChecks": 5115,
+  "firstCoordinateLinkAttempt": "Test harness lacked the path and LSP wire objects. The rerun linked the matching server objects.",
+  "editorTimings": {
+    "ordinary": {
+      "baseline": {
+        "auto": {
+          "renderSubmittedMs": {
+            "samples": 48,
+            "p50": 32.1454,
+            "p95": 45.6259,
+            "maximum": 50.8718
+          },
+          "inputMs": {
+            "samples": 48,
+            "p50": 1.5318,
+            "p95": 2.1287,
+            "maximum": 2.2234
+          },
+          "maxFrameMs": {
+            "samples": 48,
+            "p50": 9.0702,
+            "p95": 11.3938,
+            "maximum": 11.8148
+          },
+          "maxCallbackGapMs": {
+            "samples": 48,
+            "p50": 6.5688,
+            "p95": 8.3465,
+            "maximum": 8.9336
+          }
+        },
+        "forced": {
+          "renderSubmittedMs": {
+            "samples": 48,
+            "p50": 35.0804,
+            "p95": 42.6869,
+            "maximum": 53.6201
+          },
+          "inputMs": {
+            "samples": 48,
+            "p50": 1.6317,
+            "p95": 2.4529,
+            "maximum": 2.6003
+          },
+          "maxFrameMs": {
+            "samples": 48,
+            "p50": 10.2028,
+            "p95": 12.1456,
+            "maximum": 12.698
+          },
+          "maxCallbackGapMs": {
+            "samples": 48,
+            "p50": 9.9974,
+            "p95": 12.0337,
+            "maximum": 12.4262
+          }
+        }
+      },
+      "candidate": {
+        "auto": {
+          "renderSubmittedMs": {
+            "samples": 48,
+            "p50": 30.2233,
+            "p95": 37.2556,
+            "maximum": 51.1142
+          },
+          "inputMs": {
+            "samples": 48,
+            "p50": 1.5594,
+            "p95": 2.2658,
+            "maximum": 2.3516
+          },
+          "maxFrameMs": {
+            "samples": 48,
+            "p50": 8.4541,
+            "p95": 11.3572,
+            "maximum": 13.5375
+          },
+          "maxCallbackGapMs": {
+            "samples": 48,
+            "p50": 6.7754,
+            "p95": 8.116,
+            "maximum": 8.6058
+          }
+        },
+        "forced": {
+          "renderSubmittedMs": {
+            "samples": 48,
+            "p50": 35.6359,
+            "p95": 44.6876,
+            "maximum": 49.8976
+          },
+          "inputMs": {
+            "samples": 48,
+            "p50": 1.5895,
+            "p95": 2.1368,
+            "maximum": 2.2979
+          },
+          "maxFrameMs": {
+            "samples": 48,
+            "p50": 10.1056,
+            "p95": 11.9469,
+            "maximum": 11.9718
+          },
+          "maxCallbackGapMs": {
+            "samples": 48,
+            "p50": 9.8775,
+            "p95": 11.9142,
+            "maximum": 12.0828
+          }
+        }
+      }
+    },
+    "large": {
+      "baseline": {
+        "auto": {
+          "renderSubmittedMs": {
+            "samples": 48,
+            "p50": 58.1596,
+            "p95": 71.0367,
+            "maximum": 85.0781
+          },
+          "inputMs": {
+            "samples": 48,
+            "p50": 8.6148,
+            "p95": 13.1325,
+            "maximum": 14.2008
+          },
+          "maxFrameMs": {
+            "samples": 48,
+            "p50": 14.4336,
+            "p95": 20.6628,
+            "maximum": 23.0239
+          },
+          "maxCallbackGapMs": {
+            "samples": 48,
+            "p50": 14.5071,
+            "p95": 20.7378,
+            "maximum": 23.1553
+          }
+        },
+        "forced": {
+          "renderSubmittedMs": {
+            "samples": 48,
+            "p50": 60.1803,
+            "p95": 73.2195,
+            "maximum": 87.3088
+          },
+          "inputMs": {
+            "samples": 48,
+            "p50": 8.6582,
+            "p95": 13.8446,
+            "maximum": 14.4326
+          },
+          "maxFrameMs": {
+            "samples": 48,
+            "p50": 17.8222,
+            "p95": 23.3818,
+            "maximum": 25.1663
+          },
+          "maxCallbackGapMs": {
+            "samples": 48,
+            "p50": 17.9079,
+            "p95": 23.4714,
+            "maximum": 25.2839
+          }
+        }
+      },
+      "candidate": {
+        "auto": {
+          "renderSubmittedMs": {
+            "samples": 48,
+            "p50": 55.1505,
+            "p95": 64.0554,
+            "maximum": 71.3924
+          },
+          "inputMs": {
+            "samples": 48,
+            "p50": 8.4308,
+            "p95": 10.162,
+            "maximum": 13.8798
+          },
+          "maxFrameMs": {
+            "samples": 48,
+            "p50": 14.3985,
+            "p95": 16.7441,
+            "maximum": 21.261
+          },
+          "maxCallbackGapMs": {
+            "samples": 48,
+            "p50": 14.4914,
+            "p95": 16.8208,
+            "maximum": 21.3577
+          }
+        },
+        "forced": {
+          "renderSubmittedMs": {
+            "samples": 48,
+            "p50": 58.5845,
+            "p95": 69.0619,
+            "maximum": 88.9896
+          },
+          "inputMs": {
+            "samples": 48,
+            "p50": 8.7445,
+            "p95": 11.2898,
+            "maximum": 11.8439
+          },
+          "maxFrameMs": {
+            "samples": 48,
+            "p50": 17.7332,
+            "p95": 21.2869,
+            "maximum": 22.7806
+          },
+          "maxCallbackGapMs": {
+            "samples": 48,
+            "p50": 17.8561,
+            "p95": 21.3836,
+            "maximum": 22.8694
+          }
+        }
+      }
+    }
+  },
+  "endurance": {
+    "epochs": 24,
+    "seconds": 239.4529999999795,
+    "sourceLines": 15894
+  },
+  "formerCandidate": {
+    "path": "dev/release-materials/provenance/lsp-text-line-edit-20261129.json",
+    "sha256": "7af2b86182e9dece84262629a817c2d5508d85793777017c3337b3d7954e4dfc",
+    "bytes": 16998
+  },
+  "phaseAttribution": {
+    "path": "dev/release-materials/provenance/lsp-large-editor-20261129.json",
+    "sha256": "a16f0e385a341bc8038607306afef1656090ab15d23967239d1d45cd62d7080d",
+    "bytes": 24308
+  },
+  "formalStartReady": false,
+  "formalResourcePreflight": {
+    "time": 1795920439.9134345,
+    "requiredGiB": 5.0,
+    "phase": "formal-initial",
+    "length": 64,
+    "load": 62,
+    "totalPhysical": 34303627264,
+    "availablePhysical": 12780601344,
+    "totalCommit": 38598594560,
+    "availableCommit": 4796481536,
+    "totalVirtual": 140737488224256,
+    "availableVirtual": 140733068922880,
+    "availableExtended": 0
+  },
+  "externalPublishPerformed": false,
+  "tests": {
+    "native": {
+      "path": "ide/build/Release/lsp-completion-ranges-20261129/native-candidate-fixtures-1795919827974459500/result.json",
+      "sha256": "d06dd16e49b440127e8788c9ada58d207f18e2df20a0ba601b21acd52204f39b",
+      "bytes": 56602
+    },
+    "protocol": {
+      "path": "ide/build/Release/lsp-completion-ranges-20261129/paired-protocol-release-1795919974358120900/result.json",
+      "sha256": "2e7774c11c73a64bb42c67abf3fe946ddbc94704c8ff4da29b16d60601572dd1",
+      "bytes": 37658
+    },
+    "gui": {
+      "path": "ide/build/Release/lsp-completion-ranges-20261129/paired-gui-qa-1795920071509259100/result.json",
+      "sha256": "2c9049eae503b4039ff0cf4531e2e41c40d03fb1b559f770755d1fb1c6adb9f7",
+      "bytes": 70757
+    },
+    "rangeParity": {
+      "path": "ide/build/Release/lsp-completion-ranges-20261129/coordinate-parity.json",
+      "sha256": "99cd6e498f0303242e708675d0c7e7de5d28f8be76e349a55a5e2fb134ab6787",
+      "bytes": 3806
+    },
+    "soak": {
+      "path": "ide/build/Release/lsp-completion-ranges-20261129/editor-soak/result.json",
+      "sha256": "3a8dda17dc831289c899943d4aa6470cdfc7c010d3c05d93037632a88cb74362",
+      "bytes": 153234
+    },
+    "ordinary": {
+      "path": "ide/build/Release/lsp-completion-ranges-20261129/editor-completion-frames/result.json",
+      "sha256": "302ea3066459d077c8bd566f00e13a1f64e3329de15444c9ac7d15ee737fb1f7",
+      "bytes": 132115
+    },
+    "large": {
+      "path": "ide/build/Release/lsp-completion-ranges-20261129/editor-completion-large/result.json",
+      "sha256": "a665d7609ddf9f496f2a89989b2ea127f00cb3beb330147f6738b8bf012c87d0",
+      "bytes": 133220
+    }
+  },
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-completion-ranges-20261129/evidence.tar.gz",
+      "sha256": "8e00503450ca2ecd6cc63566213df8c70e667518eda79a016883cb1114438c20",
+      "bytes": 8100453
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-completion-ranges-20261129/evidence.tar.gz.manifest.json",
+      "sha256": "a279aa447d02aecddd096e8ae4e9c064b8931fa299daef55cc881ebcbd84a6c3",
+      "bytes": 438907
+    },
+    "entries": 1100,
+    "uniquePayloads": 665
+  }
+}
