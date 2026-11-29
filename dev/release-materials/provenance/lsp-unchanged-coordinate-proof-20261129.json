@@ -1,0 +1,380 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "status": "coordinate-proof-regression-passed-release-held",
+  "sourceCommit": "08b4f3bbb57445893a8b21ae0d96f2f4e3f88c1e",
+  "languageServerVersion": "0.111",
+  "releaseLanguageServerVersion": "0.110",
+  "candidates": {
+    "xlang-ls.exe": "8b22456907d5216c6841b7e5eed93aa7153d36254c4dbd0aa386e9f39441ccd5",
+    "xlang_ide.exe": "58a3da4f7a469dd163543b09ff427f4e06311a6042d750ebfa7d9b66c6d4d8bc"
+  },
+  "nativeCases": [
+    "analysis_semantic_proof_test",
+    "analysis_final_environment_test",
+    "analysis_completion_body_test",
+    "analysis_raw_native_test",
+    "analysis_raw_signature_test",
+    "analysis_check_worker_test",
+    "analysis_worker_cache_test",
+    "analysis_ir_persistent_test"
+  ],
+  "protocolCases": [
+    "workspace_references",
+    "reference_proofs",
+    "references",
+    "workspace_symbol_frames",
+    "workspace_symbols",
+    "workspace_symbol_navigation",
+    "workspace_symbol_refresh",
+    "workspace_analysis_reuse",
+    "analysis_lease",
+    "workspace_folders",
+    "analysis_configuration",
+    "workspace_files",
+    "prepare_rename",
+    "standard_rename",
+    "rename_candidate",
+    "field_bindings",
+    "generic_navigation",
+    "properties",
+    "native_completion",
+    "native_analysis",
+    "automatic_diagnostics",
+    "semantic_tokens",
+    "semantic_color",
+    "signature_help",
+    "folding",
+    "highlights",
+    "document_symbols",
+    "native_selection",
+    "completion_import_errors",
+    "imported_cursor_syntax",
+    "frontend_cancel",
+    "persistent_ir",
+    "ir_node_view",
+    "formatting",
+    "edit_cycles",
+    "diagnostic_pull",
+    "workspace_diagnostics",
+    "code_actions",
+    "call_hierarchy",
+    "type_definition",
+    "module_semantics",
+    "incremental",
+    "index_capacity"
+  ],
+  "ideCases": [
+    "render-c",
+    "render-xl",
+    "definition_view_testtype-facts",
+    "input_test",
+    "automatic_diagnostics_view_test",
+    "formatting_view_test",
+    "formatting_view_test--manual",
+    "call_hierarchy_view_test",
+    "call_hierarchy_view_test--manual"
+  ],
+  "observedProject": {
+    "phases": [
+      "initial",
+      "import-body-edit",
+      "return-to-original"
+    ],
+    "proof": [
+      {
+        "proofCalls": 0,
+        "skippedLocatedNodes": 0,
+        "visitedLocatedNodes": 0,
+        "nativeStatus": 0
+      },
+      {
+        "proofCalls": 513,
+        "skippedLocatedNodes": 25349,
+        "visitedLocatedNodes": 25344,
+        "nativeStatus": 0
+      },
+      {
+        "proofCalls": 513,
+        "skippedLocatedNodes": 25349,
+        "visitedLocatedNodes": 25344,
+        "nativeStatus": 0
+      }
+    ],
+    "diagnosticImage": "570aceed3f8bd0b673b3b75a7d7116c78517f9fecf1672a2c86cc673e40188f4"
+  },
+  "pairedComparison": {
+    "requests": 192,
+    "processes": 32,
+    "images": {
+      "baseline": {
+        "path": "D:\\GIT\\x-lang\\ide\\build\\Release\\lsp-semantic-source-pool-20261129\\candidate-release\\xlang-ls.exe",
+        "sha256": "7f330d47beb9a29538c521686490222c52caa162583b2a880ddd277698848115"
+      },
+      "candidate-release": {
+        "path": "D:\\GIT\\x-lang\\ide\\build\\Release\\lsp-position-proof-20261129\\candidate-release\\xlang-ls.exe",
+        "sha256": "8b22456907d5216c6841b7e5eed93aa7153d36254c4dbd0aa386e9f39441ccd5"
+      }
+    },
+    "results": {
+      "32": {
+        "baseline": {
+          "first": {
+            "samples": 8,
+            "p50": 36.82260005734861,
+            "p95": 42.0248000882566,
+            "maximum": 42.0248000882566
+          },
+          "dependency-body-error": {
+            "samples": 8,
+            "p50": 32.18530002050102,
+            "p95": 34.2710999539122,
+            "maximum": 34.2710999539122
+          },
+          "exact-error": {
+            "samples": 8,
+            "p50": 2.18260008841753,
+            "p95": 2.77639995329082,
+            "maximum": 2.77639995329082
+          },
+          "repair": {
+            "samples": 8,
+            "p50": 24.256399949081242,
+            "p95": 29.62909999769181,
+            "maximum": 29.62909999769181
+          },
+          "valid-body-edit": {
+            "samples": 8,
+            "p50": 8.254299988038838,
+            "p95": 9.158800006844103,
+            "maximum": 9.158800006844103
+          },
+          "exact-valid": {
+            "samples": 8,
+            "p50": 2.1281999070197344,
+            "p95": 2.6790000265464187,
+            "maximum": 2.6790000265464187
+          }
+        },
+        "candidate-release": {
+          "first": {
+            "samples": 8,
+            "p50": 38.9693999895826,
+            "p95": 49.27239997778088,
+            "maximum": 49.27239997778088
+          },
+          "dependency-body-error": {
+            "samples": 8,
+            "p50": 32.677499926649034,
+            "p95": 35.802199970930815,
+            "maximum": 35.802199970930815
+          },
+          "exact-error": {
+            "samples": 8,
+            "p50": 2.037000027485192,
+            "p95": 2.410599961876869,
+            "maximum": 2.410599961876869
+          },
+          "repair": {
+            "samples": 8,
+            "p50": 25.284199975430965,
+            "p95": 28.27799995429814,
+            "maximum": 28.27799995429814
+          },
+          "valid-body-edit": {
+            "samples": 8,
+            "p50": 7.627699989825487,
+            "p95": 9.01399995200336,
+            "maximum": 9.01399995200336
+          },
+          "exact-valid": {
+            "samples": 8,
+            "p50": 2.0300999749451876,
+            "p95": 2.8357000555843115,
+            "maximum": 2.8357000555843115
+          }
+        }
+      },
+      "256": {
+        "baseline": {
+          "first": {
+            "samples": 8,
+            "p50": 354.4675000011921,
+            "p95": 375.8869000012055,
+            "maximum": 375.8869000012055
+          },
+          "dependency-body-error": {
+            "samples": 8,
+            "p50": 282.6548999873921,
+            "p95": 308.27969999518245,
+            "maximum": 308.27969999518245
+          },
+          "exact-error": {
+            "samples": 8,
+            "p50": 2.5050999829545617,
+            "p95": 3.5758999874815345,
+            "maximum": 3.5758999874815345
+          },
+          "repair": {
+            "samples": 8,
+            "p50": 209.22059996519238,
+            "p95": 233.500299975276,
+            "maximum": 233.500299975276
+          },
+          "valid-body-edit": {
+            "samples": 8,
+            "p50": 41.86959995422512,
+            "p95": 47.147799981758,
+            "maximum": 47.147799981758
+          },
+          "exact-valid": {
+            "samples": 8,
+            "p50": 2.5754000525921583,
+            "p95": 2.805100055411458,
+            "maximum": 2.805100055411458
+          }
+        },
+        "candidate-release": {
+          "first": {
+            "samples": 8,
+            "p50": 362.5859000021592,
+            "p95": 374.27829997614026,
+            "maximum": 374.27829997614026
+          },
+          "dependency-body-error": {
+            "samples": 8,
+            "p50": 289.1164000611752,
+            "p95": 315.8244000514969,
+            "maximum": 315.8244000514969
+          },
+          "exact-error": {
+            "samples": 8,
+            "p50": 2.584100002422929,
+            "p95": 3.746100002899766,
+            "maximum": 3.746100002899766
+          },
+          "repair": {
+            "samples": 8,
+            "p50": 211.8774000555277,
+            "p95": 225.99569999147207,
+            "maximum": 225.99569999147207
+          },
+          "valid-body-edit": {
+            "samples": 8,
+            "p50": 36.33639996405691,
+            "p95": 43.37079997640103,
+            "maximum": 43.37079997640103
+          },
+          "exact-valid": {
+            "samples": 8,
+            "p50": 2.422400051727891,
+            "p95": 2.65220005530864,
+            "maximum": 2.65220005530864
+          }
+        }
+      }
+    },
+    "runtimeMinimumGiB": 4.425239562988281
+  },
+  "sustained": {
+    "status": "startup-resource-floor",
+    "requestedEpochs": 24,
+    "epochs": 0,
+    "resources": [
+      {
+        "time": 1795913630.1797616,
+        "requiredGiB": 3.0,
+        "phase": "initial",
+        "length": 64,
+        "load": 66,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 11425632256,
+        "totalCommit": 38598594560,
+        "availableCommit": 2025107456,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071228928,
+        "availableExtended": 0
+      }
+    ],
+    "error": "RuntimeError('system memory/commit floor: {\"time\": 1795913630.1797616, \"requiredGiB\": 3.0, \"phase\": \"initial\", \"length\": 64, \"load\": 66, \"totalPhysical\": 34303627264, \"availablePhysical\": 11425632256, \"totalCommit\": 38598594560, \"availableCommit\": 2025107456, \"totalVirtual\": 140737488224256, \"availableVirtual\": 140733071228928, \"availableExtended\": 0}')"
+  },
+  "editorFrames": {
+    "status": "fixture-build-only",
+    "fixtureSha256": "d7d2ef017ff51450034bbd79fed814abf9b26dc17f8aba5108c369925b88453e",
+    "sources": {
+      "original": "bdfc806c26a99736ff5487b49b404a053877a320bbd4a26cdf60f764a8cc75bf",
+      "view": "4941b8c4405d220c7d26998c3e62d76ae5797f99e9843d7e8917319f5de9e418",
+      "experiment": "a6bb19060355d69dbf2b2e1e0088dde171fd9338a8cdbfa40d4d748234a2d32a",
+      "experimentView": "ee563c180033a2882601d55f7e1af6d099bfd6084d6d1dc83ae079d1f2f88737"
+    },
+    "samples": 0
+  },
+  "formalResourcePreflight": {
+    "eligible": false,
+    "runFloorGiB": 3.0,
+    "readings": [
+      {
+        "time": 1795913630.2937636,
+        "requiredGiB": 5.0,
+        "phase": "formal-initial",
+        "length": 64,
+        "load": 66,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 11426308096,
+        "totalCommit": 38598594560,
+        "availableCommit": 2025988096,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071228928,
+        "availableExtended": 0
+      }
+    ]
+  },
+  "wholePerformanceQualified": false,
+  "installed": false,
+  "externalPublishPerformed": false,
+  "materials": {
+    "sources": {
+      "archive": {
+        "path": "dev/release-materials/sources/lsp-unchanged-coordinate-proof-20261129/sources.tar.gz",
+        "sha256": "063af096dbbec2e3a58a0ceb382e1f889e8d06fd6c250b38288f946e02744d4c",
+        "bytes": 96462
+      },
+      "manifest": {
+        "path": "dev/release-materials/sources/lsp-unchanged-coordinate-proof-20261129/sources.tar.gz.manifest.json",
+        "sha256": "260c6f6b9cf71c110f089647fc9f6d1d5ee04a153e9eaadad12f33beab17fead",
+        "bytes": 5290
+      },
+      "entries": 19,
+      "uniquePayloads": 19
+    },
+    "validation": {
+      "archive": {
+        "path": "dev/release-materials/provenance/lsp-unchanged-coordinate-proof-20261129/validation.tar.gz",
+        "sha256": "a6959d86973e2a0d5ae195bbde859c09e12d9c605ed896d6fd9bc7dd28ca93e9",
+        "bytes": 6438673
+      },
+      "manifest": {
+        "path": "dev/release-materials/provenance/lsp-unchanged-coordinate-proof-20261129/validation.tar.gz.manifest.json",
+        "sha256": "997b3b917cc2572ca9bad5795d439865a95e7b0033d576986d362ea919bf58d4",
+        "bytes": 490801
+      },
+      "entries": 1067,
+      "uniquePayloads": 604
+    },
+    "candidate": {
+      "archive": {
+        "path": "dev/release-materials/provenance/lsp-unchanged-coordinate-proof-20261129/windows-x64-candidate.tar.gz",
+        "sha256": "f56c9e4f7f94cdbf1f1396fb999e57e870c20b6d48a7d7b4b7f34c611d74130b",
+        "bytes": 5363375
+      },
+      "manifest": {
+        "path": "dev/release-materials/provenance/lsp-unchanged-coordinate-proof-20261129/windows-x64-candidate.tar.gz.manifest.json",
+        "sha256": "605e181e49ab2c6bbd210d56f65bd487396a302a57aa8fad4115f6b809000367",
+        "bytes": 530
+      },
+      "entries": 2,
+      "uniquePayloads": 2
+    }
+  }
+}
