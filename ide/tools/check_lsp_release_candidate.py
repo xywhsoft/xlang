@@ -1,0 +1,154 @@
+"""Verify Windows IDE/LSP release evidence against the candidate and installed baseline."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+from pathlib import Path, PureWindowsPath
+import sys
+
+from check_lsp_release_matrix import (
+    BASELINE_FILES, CANDIDATE_FILES, ROOT, audit_matrix, require, sha, verify_candidate, verify_files,
+)
+
+
+def read_record(path, expected=None):
+    data = path.read_bytes()
+    digest = hashlib.sha256(data).hexdigest()
+    require(expected is None or digest == expected, f'Evidence digest differs: {path}')
+    record = json.loads(data)
+    require(isinstance(record, dict), f'Evidence is not a JSON object: {path}')
+    return record, digest
+
+
+def reported_record(entry):
+    path = (ROOT / entry['path']).resolve(strict=True)
+    record, digest = read_record(path, entry['sha256'])
+    return record, dict(path=str(path), sha256=digest)
+
+
+def check_runs(rows, name_key, expected):
+    names = {row[name_key] for row in rows}
+    require(len(names) == len(rows) and all(isinstance(name, str) for name in names) and
+            all(type(row['exit']) is int and row['exit'] == 0 for row in rows),
+            'Missing, duplicate or failed acceptance runs.')
+    count = sum(not name.endswith('-build') for name in names)
+    require(expected > 0 and count == expected, 'Acceptance run count differs from the candidate report.')
+    return count
+
+
+def check_correctness(report):
+    candidate = report['candidate']
+    baseline = report['liveReleaseAfter']
+    installed_pair = {**baseline, **{name: candidate[name] for name in baseline.keys() & candidate.keys()}}
+    gui, gui_ref = reported_record(report['gui'])
+    require(gui['status'] == 'passed' and gui['candidate'] == candidate and
+            gui['isolatedRuntimeBefore'] == installed_pair and
+            gui['liveReleaseBefore'] == gui['liveReleaseAfter'] == baseline,
+            'IDE acceptance belongs to a different runtime or failed.')
+    gui_count = check_runs(gui['runs'], 'label', report['guiChecks'])
+
+    protocol, protocol_ref = reported_record(report['protocol'])
+    require(protocol['status'] == 'passed' and protocol['serverSha256'] == candidate['xlang-ls.exe'] and
+            protocol['passed'] == len(protocol['suites']), 'Protocol acceptance belongs to a different server or failed.')
+    protocol_count = check_runs(protocol['suites'], 'name', report['protocolGroups'])
+
+    workspace_entry = report['largeWorkspace']
+    workspace, workspace_ref = reported_record(workspace_entry['result'])
+    require(workspace['status'] == 'passed' and type(workspace['exit']) is int and workspace['exit'] == 0 and
+            workspace['serverVersion'] == report['candidateVersion'] and
+            workspace['serverSha256'] == candidate['xlang-ls.exe'] and
+            workspace['sourceLines'] == workspace_entry['sourceLines'] > 0 and
+            workspace['roots'] == workspace_entry['roots'] > 0 and
+            len(workspace['memberEdits']) == workspace_entry['edits'] and
+            workspace['closeCycles'] == len(workspace['closedStores']) == workspace_entry['closeCycles'],
+            'Workspace acceptance belongs to a different server or was incomplete.')
+    return dict(gui=dict(**gui_ref, checks=gui_count), protocol=dict(**protocol_ref, groups=protocol_count),
+                workspace=dict(**workspace_ref, lines=workspace['sourceLines']))
+
+
+def check_matrix(path, mode, report, report_digest, expected_digest=None):
+    if path is None:
+        return dict(status='missing')
+    receipt, digest = read_record(path, expected_digest)
+    baseline, candidate = report['liveReleaseAfter'], report['candidate']
+    require(receipt['schema'] == 1 and receipt['inputsVerified'] is True and receipt['mode'] == mode and
+            receipt['candidateReportSha256'] == report_digest and receipt['installedHashes'] == baseline and
+            receipt['candidateHashes'] == candidate and receipt['baselineVersion'] == report['installedVersion'] and
+            receipt['candidateVersion'] == report['candidateVersion'], f'{mode} matrix identifies a different candidate.')
+    reference = dict(path=str(path), sha256=digest)
+    if receipt['status'] in ('resource-preflight', 'benchmark-failed'):
+        require(receipt['performanceMatrixPassed'] is False, f'Inconsistent {mode} failure receipt.')
+        return dict(**reference, status=receipt['status'], error=receipt['error'])
+
+    plan, plan_digest = read_record(path.parent / 'benchmark/plan.json', receipt['planSha256'])
+    result, _ = read_record(path.parent / 'benchmark/result.json', receipt['resultSha256'])
+    require(result['planSha256'] == plan_digest and result['status'] == receipt['benchmarkStatus'],
+            f'{mode} result disagrees with its plan or receipt.')
+    command = receipt['command']
+    base_image = PureWindowsPath(command[command.index('--baseline') + 1])
+    other_image = PureWindowsPath(command[command.index('--candidate') + 1])
+    require(base_image.name == 'xlang-ls.exe' and base_image.parent == other_image.parent and
+            (base_image == other_image) == (mode == 'calibration'), f'{mode} selected the wrong benchmark images.')
+    images = {base_image: baseline['xlang-ls.exe']}
+    if mode != 'calibration':
+        images[other_image] = candidate['xlang-ls.exe']
+    for name in ('xl.dll', 'xlc.dll', 'xge.dll'):
+        require(plan['protected'].get(str(base_image.with_name(name))) == baseline[name],
+                f'{mode} used different runtime bytes: {name}')
+    pairs = plan['pairs']
+    require(type(pairs) is int and 2 <= pairs <= 32, f'Invalid pair count for {mode}.')
+    audited = audit_matrix(plan, result, mode, pairs, receipt['benchmarkExit'], images)
+    require(all(receipt[key] == value for key, value in audited.items()), f'{mode} summary differs from the raw evidence.')
+    return dict(**reference, **audited, pairs=pairs)
+
+
+def run(args):
+    runtime = (ROOT / 'release/win_x64').resolve(strict=True)
+    path = args.candidate_report.resolve(strict=True)
+    report, digest, candidate = verify_candidate(path, runtime, args.candidate_dir)
+    checks = check_correctness(report)
+    functional = report['functionalMatrix']['result']
+    checks['functionalMatrix'] = check_matrix(
+        (ROOT / functional['path']).resolve(strict=True), 'functional-only', report,
+        report['matrixInput']['sha256'], functional['sha256'])
+    require(checks['functionalMatrix']['status'] == 'functional-results-passed', 'Functional matrix did not pass.')
+    for mode in ('calibration', 'comparison'):
+        receipt = getattr(args, mode)
+        checks[mode] = check_matrix(receipt.resolve(strict=True) if receipt else None, mode, report, digest)
+    verify_files(runtime, report['liveReleaseAfter'], BASELINE_FILES)
+    verify_files(candidate, report['candidate'], CANDIDATE_FILES)
+    require(sha(path) == digest, 'Candidate report changed during evidence verification.')
+    ready = (checks['calibration']['status'] == 'calibration-passed' and
+             checks['comparison']['status'] == 'performance-matrix-passed')
+    return dict(schema=1, status='ready' if ready else 'performance-pending', platform=report['platform'],
+                candidateReport=str(path), candidateReportSha256=digest, candidateDirectory=str(candidate),
+                candidateVersion=report['candidateVersion'], installedVersion=report['installedVersion'],
+                candidateHashes=report['candidate'], installedHashes=report['liveReleaseAfter'], checks=checks)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--candidate-report', type=Path, required=True)
+    parser.add_argument('--candidate-dir', type=Path, help='Restored location of the same candidate files.')
+    parser.add_argument('--calibration', type=Path, help='Same-version matrix qualification.json.')
+    parser.add_argument('--comparison', type=Path, help='Baseline versus candidate matrix qualification.json.')
+    parser.add_argument('--output', type=Path, required=True, help='New readiness JSON outside release/.')
+    args = parser.parse_args()
+    try:
+        output = args.output.resolve()
+        require(not output.is_relative_to((ROOT / 'release').resolve()), 'Place readiness evidence outside release/.')
+        result = run(args)
+        with output.open('x', encoding='utf8', newline='\n') as stream:
+            json.dump(result, stream, indent=2)
+            stream.write('\n')
+    except (OSError, ValueError, KeyError, TypeError, IndexError) as error:
+        print(f'Invalid release evidence: {error}', file=sys.stderr)
+        return 3
+    print(json.dumps(dict(status=result['status'], checks={key: row.get('status', 'passed')
+                     for key, row in result['checks'].items()})))
+    return 0 if result['status'] == 'ready' else 2
+
+
+if __name__ == '__main__':
+    sys.exit(main())

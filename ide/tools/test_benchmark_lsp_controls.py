@@ -1,13 +1,16 @@
 """Own-process affinity and explicit background options must fail safely."""
+import json
 import os
 import subprocess
 import sys
 import unittest
 from itertools import product
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from benchmark_lsp_analysis import Counters,validate_affinity_options
-from check_lsp_release_matrix import audit_matrix
+from check_lsp_release_candidate import check_matrix
+from check_lsp_release_matrix import audit_matrix, sha
 
 
 class AffinityOptionTests(unittest.TestCase):
@@ -110,6 +113,65 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
         self.result['resources'][0]['availableCommit'] -= 1
         with self.assertRaisesRegex(ValueError, 'resource readings'):
             self.audit('calibration')
+
+    def candidate_evidence(self, directory, mode, wrong_runtime=False):
+        self.matrix(mode)
+        installed = {'xlang-ls.exe': 'baseline-hash', 'xl.dll': 'engine-hash',
+                     'xlc.dll': 'frontend-hash', 'xge.dll': 'xge-hash'}
+        candidate = {'xlang-ls.exe': 'candidate-hash'}
+        base_image = PureWindowsPath(r'D:\runtime\xlang-ls.exe')
+        other_image = base_image
+        images = {base_image: installed['xlang-ls.exe']}
+        if mode != 'calibration':
+            other_image = base_image.with_name('.lsp-profile-test.exe')
+            images[other_image] = candidate['xlang-ls.exe']
+        self.plan['protected'] = {str(path): digest for path, digest in images.items()}
+        for name in ('xl.dll', 'xlc.dll', 'xge.dll'):
+            self.plan['protected'][str(base_image.with_name(name))] = installed[name]
+        if wrong_runtime:
+            self.plan['protected'][str(base_image.with_name('xlc.dll'))] = 'wrong-frontend-hash'
+        files = directory / 'benchmark'
+        files.mkdir(parents=True)
+        plan, results = files / 'plan.json', files / 'result.json'
+        plan.write_text(json.dumps(self.plan), encoding='utf8')
+        self.result['planSha256'] = sha(plan)
+        results.write_text(json.dumps(self.result), encoding='utf8')
+        receipt = directory / 'qualification.json'
+        summary = audit_matrix(self.plan, self.result, mode, 2, 0, images)
+        receipt.write_text(json.dumps(dict(
+            schema=1, mode=mode, inputsVerified=True, candidateReportSha256='report-hash',
+            installedHashes=installed, candidateHashes=candidate,
+            baselineVersion='0.110', candidateVersion='0.111', benchmarkStatus='passed', benchmarkExit=0,
+            command=['bench.py', '--baseline', str(base_image), '--candidate', str(other_image)],
+            planSha256=sha(plan), resultSha256=sha(results), **summary)), encoding='utf8')
+        report = dict(liveReleaseAfter=installed, candidate=candidate, installedVersion='0.110',
+                      candidateVersion='0.111')
+        return receipt, results, report
+
+    def test_candidate_accepts_calibration_and_comparison_for_the_same_pair(self):
+        with TemporaryDirectory() as folder:
+            for mode, status in (('calibration', 'calibration-passed'), ('comparison', 'performance-matrix-passed')):
+                receipt, _, report = self.candidate_evidence(Path(folder) / mode, mode)
+                verified = check_matrix(receipt, mode, report, 'report-hash')
+                self.assertEqual(verified['status'], status)
+                self.assertEqual(verified['gateCount'], 96)
+            with self.assertRaisesRegex(ValueError, 'different candidate'):
+                check_matrix(receipt, 'calibration', report, 'report-hash')
+            with self.assertRaisesRegex(ValueError, 'different candidate'):
+                check_matrix(receipt, 'comparison', report, 'other-report-hash')
+
+    def test_candidate_rejects_changed_raw_result(self):
+        with TemporaryDirectory() as folder:
+            receipt, results, report = self.candidate_evidence(Path(folder), 'comparison')
+            results.write_text('{}', encoding='utf8')
+            with self.assertRaisesRegex(ValueError, 'Evidence digest differs'):
+                check_matrix(receipt, 'comparison', report, 'report-hash')
+
+    def test_candidate_rejects_matrix_with_another_frontend(self):
+        with TemporaryDirectory() as folder:
+            receipt, _, report = self.candidate_evidence(Path(folder), 'comparison', wrong_runtime=True)
+            with self.assertRaisesRegex(ValueError, 'different runtime bytes: xlc.dll'):
+                check_matrix(receipt, 'comparison', report, 'report-hash')
 
 
 if __name__=='__main__':unittest.main()

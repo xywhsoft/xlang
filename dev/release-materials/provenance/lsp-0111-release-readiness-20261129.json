@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "status": "performance-pending",
+  "installedVersion": "0.110",
+  "candidateVersion": "0.111",
+  "candidateReport": {
+    "path": "dev/release-materials/provenance/lsp-posix-workspace-20261129.json",
+    "sha256": "17491fe0e7db6188ecfb7bdc00eed047bdf36e71e1467e3a6e83e3bd40f0b5af",
+    "bytes": 11313
+  },
+  "candidateHashes": {
+    "xlang_ide.exe": "e8a103685b0a5580e172934b3a340bc074e9f3241485ce3a133c2e0fec96425b",
+    "xlang-ls.exe": "274ba36bfb4fde99638b2d6df4f47195f93e47b92f583644c6dcd69453e8e869",
+    "xlang_ide_xge.dll": "d7c698217f6820944f74ea0646d8084145e4c19b188b9474300276b4ccfd5158",
+    "gui-candidate-build-inputs.json": "e4892180007246933b484bb8f33473709a78b17f5db87e7c01b76c8a1fe01b57"
+  },
+  "installedHashes": {
+    "xl.exe": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+    "xl.dll": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
+    "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide.exe": "1230bab2e0bed4f695fc0d7a3df89fbd161669e36b65f8744ab4d6caf2bd8ca8",
+    "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+    "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2"
+  },
+  "correctness": {
+    "guiChecks": 11,
+    "protocolGroups": 46,
+    "workspaceSourceLines": 109256,
+    "matrixCases": 12,
+    "matrixQueries": 1440,
+    "matrixProcesses": 96
+  },
+  "validation": {
+    "controlTests": 15,
+    "cliControls": 4,
+    "nativeCompletionCases": 14,
+    "pairedInputPassed": true
+  },
+  "performance": {
+    "calibration": "resource-preflight",
+    "comparison": "missing",
+    "availableCommitBytes": 4038193152,
+    "availablePhysicalBytes": 12363161600,
+    "requiredAtStartGiB": 5
+  },
+  "inputs": [
+    {
+      "path": "ide/tools/check_lsp_release_candidate.py",
+      "sha256": "8278f3ce2f69a432e02baa15654521bdab03a7da26ff75b7ffcaa9184d91ab03",
+      "bytes": 8887
+    },
+    {
+      "path": "ide/tools/check_lsp_release_matrix.py",
+      "sha256": "7c350080b7602cbccae30ad65f268cd3b9993b39c619a34a9b065bf5c27c53a0",
+      "bytes": 11320
+    },
+    {
+      "path": "ide/tools/test_benchmark_lsp_controls.py",
+      "sha256": "3efdca240c5b47d2aa3528f56abb6ff73028ea90655d5f9c6735fbd14d105ef1",
+      "bytes": 10744
+    }
+  ],
+  "readiness": {
+    "path": "ide/build/Release/lsp-0111-next-stable-controls/final-readiness.json",
+    "sha256": "45cb555ebb54438a1c0502bb94e35a16760c7fa04fd3fae6223bac8117155c32",
+    "bytes": 3482
+  },
+  "externalPublishPerformed": false,
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-0111-release-readiness-20261129/evidence.tar.gz",
+      "sha256": "b030d2e66c4cf26d5b5db21a862b9074215e5a5d8d822a8d993c29d77fb5833e",
+      "bytes": 23580
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-0111-release-readiness-20261129/evidence.tar.gz.manifest.json",
+      "sha256": "697b56fe0c1c7775cde0f221b80741526bc47bc9b7dbc418354644062327ba08",
+      "bytes": 2195
+    },
+    "entries": 7,
+    "uniquePayloads": 7
+  }
+}

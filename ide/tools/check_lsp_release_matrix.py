@@ -40,6 +40,25 @@ def verify_files(directory, expected, names):
         require(sha(path) == expected.get(name), f'Artifact differs from the candidate report: {path}')
 
 
+def verify_candidate(report_path, runtime, candidate_directory=None):
+    report_digest = sha(report_path)
+    report = read_json(report_path)
+    require(isinstance(report, dict) and report.get('platform') == 'win_x64',
+            'The candidate report must be for win_x64.')
+    candidate = (candidate_directory or ROOT / report['candidateDirectory']).resolve(strict=True)
+    baseline_hashes = report['liveReleaseAfter']
+    candidate_hashes = report['candidate']
+    verify_files(runtime, baseline_hashes, BASELINE_FILES)
+    verify_files(candidate, candidate_hashes, CANDIDATE_FILES)
+    build = read_json(candidate / 'gui-candidate-build-inputs.json')
+    require(build['languageServerSha256'] == candidate_hashes['xlang-ls.exe'] and
+            build['outputs']['xlang_ide'] == candidate_hashes['xlang_ide.exe'] and
+            build['runtimeLibrary']['sdkDllSha256'] == candidate_hashes['xlang_ide_xge.dll'] and
+            build['cLspEnabled'] is False, 'The build receipt does not bind the candidate IDE, SDK and server.')
+    require(sha(report_path) == report_digest, 'Candidate report changed during verification.')
+    return report, report_digest, candidate
+
+
 def audit_matrix(plan, result, mode, pairs, returncode, images):
     cases = {f'{count}-{topology}-{edit}': [count, topology, edit]
              for count, topology, edit in itertools.product(FUNCTIONS, TOPOLOGIES, EDITS)}
@@ -99,19 +118,9 @@ def run(args):
     receipt = dict(schema=1, mode=args.mode, status='failed', performanceMatrixPassed=False, preflight=[])
     try:
         report_path = args.candidate_report.resolve(strict=True)
-        report_digest = sha(report_path)
-        report = read_json(report_path)
-        require(report.get('platform') == 'win_x64', 'The candidate report must be for win_x64.')
-        candidate = (args.candidate_dir or ROOT / report['candidateDirectory']).resolve(strict=True)
+        report, report_digest, candidate = verify_candidate(report_path, runtime, args.candidate_dir)
         baseline_hashes = report['liveReleaseAfter']
         candidate_hashes = report['candidate']
-        verify_files(runtime, baseline_hashes, BASELINE_FILES)
-        verify_files(candidate, candidate_hashes, CANDIDATE_FILES)
-        build = read_json(candidate / 'gui-candidate-build-inputs.json')
-        require(build['languageServerSha256'] == candidate_hashes['xlang-ls.exe'] and
-                build['outputs']['xlang_ide'] == candidate_hashes['xlang_ide.exe'] and
-                build['runtimeLibrary']['sdkDllSha256'] == candidate_hashes['xlang_ide_xge.dll'] and
-                build['cLspEnabled'] is False, 'The build receipt does not bind the candidate IDE, SDK and server.')
         receipt.update(candidateReport=str(report_path), candidateReportSha256=report_digest,
                        baselineVersion=report['installedVersion'], candidateVersion=report['candidateVersion'],
                        installedHashes=baseline_hashes, candidateHashes=candidate_hashes, inputsVerified=True)

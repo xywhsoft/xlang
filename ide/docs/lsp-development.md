@@ -14,6 +14,19 @@ python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mod
 
 复验入口已通过 12 项控制测试。0.110 和 0.111 的实机正确性复验覆盖 720 次请求，48 个服务进程全部正常退出。错误的 IDE 文件在启动前被识别。正式校准预检的可用提交额度为 4.35 GiB。见 [复验入口验收](../../dev/release-materials/provenance/lsp-release-matrix-runner-20261129.json)。
 
+在替换发布目录前，核对同一组候选的 IDE 联调、协议、工作区压力、正确性和正式性能证据。候选文件、待替换的基线和两份正式矩阵都按 SHA-256 核对。矩阵原始结果和计划保存在各自收据旁的 `benchmark/` 目录。
+
+```powershell
+python -B ide/tools/check_lsp_release_candidate.py --candidate-report $report `
+  --calibration ide/build/Release/lsp-0111-aa/qualification.json `
+  --comparison ide/build/Release/lsp-0111-ab/qualification.json `
+  --output ide/build/Release/lsp-0111-readiness.json
+```
+
+退出码 0 表示验收齐备，2 表示正确性通过且正式性能验收仍待通过，3 表示证据不一致或文件无法读取。校准和对照收据可暂时省略，以便先检查已经完成的验收。此命令只写新的验收记录。打包时使用记录里核对过的候选 IDE、语言服务和匹配的 XGE。
+
+0.111 候选的正确性证据已核对。15 项控制测试、4 项命令行核验、14 项原生补全和配套 IDE 输入复验通过。正式性能校准预检记录为 3.76 GiB 可用提交额度，发布目录使用 0.110。见 [0.111 发布准备记录](../../dev/release-materials/provenance/lsp-0111-release-readiness-20261129.json)。
+
 ## Linux x64 协议、stdio 和工作区复验
 
 在仓库根目录使用 C 编译器构建协议和 stdio 测试，运行时直接加载随包引擎的 XRT。测试覆盖分段帧、消息所有权、严格 UTF-8、文件 URI、UTF-16 位置、EOF 和打开管道时取消读线程。
