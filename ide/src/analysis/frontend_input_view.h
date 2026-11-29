@@ -7,4 +7,9 @@
 int xlsInputReportInputs(const XL6_SourceReport* report,xls_inputs* inputs);
 int xlsInputReportSource(const XL6_SourceReport* report,size_t index,xls_input_source* source);
 int xlsInputReportProbe(const XL6_SourceReport* report,size_t index,xls_input_probe* probe);
+/* Copy immutable report metadata into a zeroed destination. With copyText=0
+ * all bodies remain borrowed, including on failure. The caller owns partial
+ * output and detaches borrowed bodies before freeing it. */
+int xlsInputReportCopy(const XL6_SourceReport* in,XL6_SourceReport* out,int copyText,
+    size_t* charged,size_t limit,int (*cancelled)(void*),void* user);
 #endif

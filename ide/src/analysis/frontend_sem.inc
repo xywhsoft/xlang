@@ -180,7 +180,7 @@ struct xls_sem_memo {
     xls_sem_read_context* readContext;
     xls_sem_read_work readWork;
     struct xls_raw_memo* raw;
-    int trackInputs,inputSame;
+    int trackInputs,inputSame,cursorSeed,indexedCursor;
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
     xarray effects; /* owned exact declaration snapshots in emission order */
     int effectsComplete;
@@ -653,8 +653,9 @@ static void xlsSemMemoBegin(XL6_SemContext* ctx)
 #else
        !xlsSemKeyNode(&m->context,ctx->root,0,1) ||
 #endif
-       !xlsSemGlobalState(ctx,&m->context) ||
-       !xlsSemKeyNumber(&m->context,ctx->completionQuery!=NULL) ||
+       !xlsSemGlobalState(ctx,&m->context))return;
+    size_t cursorPrefix=m->context.Size;
+    if(!xlsSemKeyNumber(&m->context,ctx->completionQuery!=NULL) ||
        (ctx->completionQuery && !xlsSemKeyText(&m->context,ctx->completionQuery->path)) ||
        m->context.Capacity>XLS_SEM_MEMO_BYTES-m->bytes) return;
     m->bytes+=m->context.Capacity;
@@ -682,9 +683,18 @@ static void xlsSemMemoBegin(XL6_SemContext* ctx)
 #endif
     build->compatible=build->baseline && !strcmp(m->path,build->baseline->path) &&
         xlsSemEqualKey(&m->context,&build->baseline->context) && m->entries.Count==build->baseline->entries.Count;
+    if(ctx->completionQuery && build->baseline && build->baseline->cursorSeed){
+        /* Match the ordinary context including mode and types. Only the
+         * cursor-specific suffix has no counterpart in the ordinary memo. */
+        const xstrbuf* key=&build->baseline->context;
+        build->compatible=key->Size==cursorPrefix+1 && key->Data[cursorPrefix]==0 &&
+            !memcmp(key->Data,m->context.Data,cursorPrefix) && !strcmp(m->path,build->baseline->path) &&
+            m->entries.Count==build->baseline->entries.Count;
+    }
     if(build->compatible) ++build->work.contextHits;
     m->trackInputs=!ctx->completionQuery && !build->deferredQuery;
     m->inputSame=m->trackInputs && build->compatible;
+    m->indexedCursor=ctx->completionQuery && ctx->captureIndex;
     xlsSemReadContextBegin(build,ctx);
     if(build->deferredQuery || (xlsRawBodyScopeCurrent() && xlsRawBodyScopeCurrent()->ordinary))m->raw=xlsRawMemoCreate(m->entries.Count);
 }
@@ -1323,6 +1333,7 @@ void xlsFrontendSemMemoDestroy(xls_sem_memo* memo)
 }
 xls_sem_memo* xlsFrontendSemMemoRetain(xls_sem_memo* memo)
 {if(memo)xrtAtomic32FetchAdd(&memo->references,1,XMEMORY_RELAXED);return memo;}
+#include "analysis/frontend_sem_cursor_memo.inc"
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
 xls_sem_geometry_work xlsFrontendSemMemoGeometryWork(const xls_sem_memo* memo)
 {return memo ? memo->geometryWork : (xls_sem_geometry_work){0};}
@@ -1506,7 +1517,7 @@ int xlsFrontendSemCheckCursorMemo(XL6_AstNode* root,XL6_DiagList* diags,const ch
     const XL6_SourceReport* previousSources,const xls_sem_memo* previous,xls_sem_memo** result,xls_sem_work* work)
 { return xlsSemCheckMemo(root,diags,module,query,0,path,sources,previousSources,previous,result,work,NULL,NULL,NULL); }
 int xlsFrontendSemCheckCursorDeferred(XL6_AstNode* root,XL6_DiagList* diags,const char* module,
-    XL6_CompletionQuery* query,const char* path,const XL6_SourceReport* sources,
+    XL6_CompletionQuery* query,int captureIndex,const char* path,const XL6_SourceReport* sources,
     const XL6_SourceReport* previousSources,const xls_sem_memo* previous,xls_sem_memo** result,xls_sem_work* work,xls_sem_tail** tail,
     const xls_frontend_overlay_views* previousInputs,const xls_frontend_overlay_views* inputs)
-{ return xlsSemCheckMemo(root,diags,module,query,0,path,sources,previousSources,previous,result,work,tail,previousInputs,inputs); }
+{ return xlsSemCheckMemo(root,diags,module,query,captureIndex,path,sources,previousSources,previous,result,work,tail,previousInputs,inputs); }

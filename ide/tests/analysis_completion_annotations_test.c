@@ -1,5 +1,8 @@
 #include "analysis/completion_session.h"
+#include "analysis/check_cursor_seed.h"
+#include "analysis/check_session.h"
 #include "analysis/frontend_internal.h"
+#include "analysis/module_store.h"
 #include <xrt.h>
 #include <stdio.h>
 #include <string.h>
@@ -79,12 +82,103 @@ static int fallback(void)
  size_t offset=(size_t)(strstr(text,"value.")-text)+strlen("value.");xls_semantic_completion* r=xlsCompletionSessionQuery(s,&doc,1,"entry","entry",offset,NULL,NULL,NULL,0);CHECK(r && !xlsSemanticCompletionInfo(r).available && !xlsSemanticCompletionTailWork(r).deferred && xlsSemanticCompletionAst(r));
  xlsSemanticCompletionDestroy(r);xlsCompletionSessionDestroy(s);xlsTextRelease(doc.text);xrtFree(path);return 1;
 }
+
+static int seedCancelled(void* user){(void)user;return 1;}
+
+static int seedModule(xstrbuf* body,const char* result)
+{
+    CHECK(xrtStrBufAppend(body,xrtStrView("func identity(int value) as int\r\n return value\r\nend\r\n")));
+    for(unsigned i=0;i<16;++i){
+        CHECK(xrtStrBufAppendFormat(body,"func helper_%u(int value) as int\r\n int local=value+%u\r\n if local > 0 then\r\n",i,i));
+        const char* value=i&1 ? "identity(local)" : "local";
+        for(unsigned j=0;j<12;++j)CHECK(xrtStrBufAppendFormat(body," local=%s+1\r\n",value));
+        CHECK(xrtStrBufAppend(body,xrtStrView(" else\r\n")));
+        for(unsigned j=0;j<12;++j)CHECK(xrtStrBufAppendFormat(body," local=%s-1\r\n",value));
+        CHECK(xrtStrBufAppend(body,xrtStrView(" end\r\n return local\r\nend\r\n")));
+    }
+    return xrtStrBufAppendFormat(body,"export func compute(int value) as int\r\n return %s\r\nend\r\n",result);
+}
+
+static int seedResultsEqual(xls_semantic_completion* actual,xls_semantic_completion* expected)
+{
+    CHECK(actual && expected && xlsSemanticCompletionInfo(actual).available && xlsSemanticCompletionInfo(expected).available);
+    char* a=xlsSemanticCompletionJson(actual,NULL);
+    char* b=xlsSemanticCompletionJson(expected,NULL);
+    CHECK(a && b && !strcmp(a,b));
+    xlsSemanticStringFree(a);xlsSemanticStringFree(b);
+    const XL6_AstNode* ast=xlsSemanticCompletionAst(actual);
+    CHECK(ast && sameAst(ast,xlsSemanticCompletionAst(expected)));
+    return 1;
+}
+
+static int checkedCursorSeed(void)
+{
+    const char* entry="import checked_cursor_left\nimport checked_cursor_right\nfunc main(...) as int\n"
+                      " return checked_cursor_left.compute(3)+checked_cursor_right.compute(4)\nend\n";
+    const size_t offset=(size_t)(strstr(entry,"checked_cursor_left.compute")-entry)+strlen("checked_cursor_left.com");
+    xstrbuf valid={0},invalid={0};
+    CHECK(seedModule(&valid,"identity(value)+0") && seedModule(&invalid,"\"type error\""));
+    char *entryPath=xrtPathAbs("checked_cursor_entry.xl"),*leftPath=xrtPathAbs("checked_cursor_left.xl"),
+        *rightPath=xrtPathAbs("checked_cursor_right.xl");
+    CHECK(entryPath && leftPath && rightPath);
+    xls_analysis_document docs[]={
+        {"entry",entryPath,xlsTextCreate(entry,strlen(entry),1024,NULL),11,1},
+        {"left",leftPath,xlsTextCreate(valid.Data,valid.Size,8u*1024u*1024u,NULL),12,1},
+        {"right",rightPath,xlsTextCreate(valid.Data,valid.Size,8u*1024u*1024u,NULL),13,1}
+    };
+    xls_module_store* store=xlsModuleStoreCreate(NULL);
+    xls_check_session* checkSession=xlsCheckSessionCreate(NULL);
+    xls_completion_session* cursors=xlsCompletionSessionCreate(NULL);
+    CHECK(store && checkSession && cursors && docs[0].text && docs[1].text && docs[2].text);
+    xls_module_scope scope;xlsModuleScopeBegin(&scope,store);
+    xls_semantic_check* check=xlsCheckSessionCheck(checkSession,docs,3,"entry",1,NULL,NULL,NULL,0);
+    CHECK(check && xlsSemanticCheckInfo(check).accepted);
+    CHECK(!xlsCursorSeedCreate(check,1,NULL,NULL));
+    xlsModuleStorePublishCursorSeed(store,check,seedCancelled,NULL);
+    CHECK(!xlsModuleStoreAcquireCursorSeed(store));
+    xlsModuleStorePublishCursorSeed(store,check,NULL,NULL);
+    xls_cursor_seed* held=xlsModuleStoreAcquireCursorSeed(store);
+    CHECK(held && xlsCursorSeedEditor(held)==13);
+    xlsSemanticCheckDestroy(check);xlsCheckSessionDestroy(checkSession);
+
+    xls_semantic_input inputs[]={{entryPath,entry,strlen(entry)},{leftPath,valid.Data,valid.Size},{rightPath,valid.Data,valid.Size}};
+    xls_semantic_completion* fresh=xlsSemanticCompletionCreate(entryPath,entryPath,offset,inputs,3,NULL,NULL,NULL,0);
+    xls_semantic_completion* result=xlsCompletionSessionQuery(cursors,docs,3,"entry","entry",offset,NULL,NULL,NULL,0);
+    xls_raw_native_work work=xlsSemanticCompletionRawBodyWork(result);
+    CHECK(work.restored==32 && !work.retries && seedResultsEqual(result,fresh));
+    xlsSemanticCompletionDestroy(fresh);xlsSemanticCompletionDestroy(result);
+
+    xlsTextRelease(docs[1].text);
+    docs[1].text=xlsTextCreate(invalid.Data,invalid.Size,8u*1024u*1024u,NULL);++docs[1].revision;
+    CHECK(docs[1].text);
+    inputs[1]=(xls_semantic_input){leftPath,invalid.Data,invalid.Size};
+    fresh=xlsSemanticCompletionCreate(entryPath,entryPath,offset,inputs,3,NULL,NULL,NULL,0);
+    result=xlsCompletionSessionQuery(cursors,docs,3,"entry","entry",offset,NULL,NULL,NULL,0);
+    work=xlsSemanticCompletionRawBodyWork(result);
+    CHECK(work.restored==32 && !work.retries && seedResultsEqual(result,fresh));
+    xlsSemanticCompletionDestroy(result);xlsCompletionSessionDestroy(cursors);
+
+    /* The same URI and text in a new editor identity cannot borrow old facts. */
+    docs[1].identity=21;cursors=xlsCompletionSessionCreate(NULL);CHECK(cursors);
+    result=xlsCompletionSessionQuery(cursors,docs,3,"entry","entry",offset,NULL,NULL,NULL,0);
+    CHECK(!xlsSemanticCompletionRawBodyWork(result).restored && seedResultsEqual(result,fresh));
+    xlsSemanticCompletionDestroy(result);xlsSemanticCompletionDestroy(fresh);xlsCompletionSessionDestroy(cursors);
+    xlsModuleStoreRetireCursorSeed(store,13);
+    CHECK(!xlsModuleStoreAcquireCursorSeed(store) && xlsCursorSeedEditor(held)==13);
+    xlsCursorSeedRelease(held);
+    xlsModuleScopeEnd(&scope);xlsModuleStoreRelease(store);
+    for(size_t i=0;i<3;++i)xlsTextRelease(docs[i].text);
+    xrtStrBufFree(&valid);xrtStrBufFree(&invalid);
+    xrtFree(entryPath);xrtFree(leftPath);xrtFree(rightPath);
+    return 1;
+}
+
 int main(void)
 {
  xrtAtomic32Init(&checks,0);CHECK(!xlsSemanticCompletionAst(NULL) && !xlsSemanticCompletionTailWork(NULL).deferred);
  xlsFrontendSemTailMaterialize(NULL);xlsFrontendSemTailDestroy(NULL);CHECK(!xlsFrontendSemTailWork(NULL).deferred);
  size_t budgets[]={8u*1024u*1024u,0,1,SIZE_MAX};
  for(unsigned k=0;k<4;++k)for(unsigned b=0;b<4;++b)if(!scenario(k,budgets[b],b==0))return 1;
- if(!fallback())return 1;
+ if(!fallback() || !checkedCursorSeed())return 1;
  printf("analysis_completion_annotations_test passed: %d checks\n",xrtAtomic32Load(&checks,XMEMORY_RELAXED));return 0;
 }

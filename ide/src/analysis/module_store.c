@@ -1,4 +1,5 @@
 #include "analysis/module_store.h"
+#include "analysis/check_cursor_seed.h"
 #include "analysis/entity_store.h"
 #include "analysis/frontend_internal.h"
 #include <xrt.h>
@@ -17,6 +18,8 @@ struct xls_module_store {
     xatomic32 references;xmutex lock;xavl modules;xls_module_limits limits;
     xls_module_stats stats;xls_module_snapshot *first,*last;
     uint64_t nextModule,nextRevision;
+    xls_cursor_seed* cursorSeed;
+    uint64_t cursorRetiredThrough;
     xls_entity_store* entities;
 };
 static _Thread_local xls_module_scope* active;
@@ -92,7 +95,49 @@ void xlsModuleStoreRelease(xls_module_store* s)
     if(!s || xrtAtomic32FetchSub(&s->references,1,XMEMORY_ACQ_REL)!=1)return;
     xls_module_snapshot* garbage=NULL;while(s->last)retire(s,s->last,&garbage);releaseGarbage(garbage);
     while(s->modules.Root){module_record* record=(module_record*)s->modules.Root;xrtAVLRemove(&s->modules,record->path,compare,NULL);recordRelease(record);}
+    xlsCursorSeedRelease(s->cursorSeed);
     xlsEntityStoreRelease(s->entities);xrtMutexUnit(&s->lock);xrtFree(s);
+}
+
+void xlsModuleStorePublishCursorSeed(xls_module_store* s,const xls_semantic_check* check,
+    int (*cancelled)(void*),void* user)
+{
+    if(!s || !check || !xlsSemanticCheckInfo(check).accepted)return;
+    uint64_t editor=xlsSemanticCheckNewestEditor(check);
+    if(!editor || !xrtMutexLock(&s->lock))return;
+    int needed=editor>s->cursorRetiredThrough && editor>=xlsCursorSeedEditor(s->cursorSeed) &&
+        !xlsCursorSeedSameCheck(s->cursorSeed,check);
+    xrtMutexUnlock(&s->lock);
+    if(!needed)return;
+    xls_cursor_seed* next=xlsCursorSeedCreate(check,XLS_CURSOR_SEED_BYTES,cancelled,user);
+    if(!next)return;
+    xls_cursor_seed* old=NULL;
+    if((!cancelled || !cancelled(user)) && xrtMutexLock(&s->lock)){
+        if(editor>s->cursorRetiredThrough && editor>=xlsCursorSeedEditor(s->cursorSeed) &&
+           !xlsCursorSeedSameCheck(s->cursorSeed,check)){
+            old=s->cursorSeed;s->cursorSeed=next;next=NULL;
+        }
+        xrtMutexUnlock(&s->lock);
+    }
+    xlsCursorSeedRelease(old);xlsCursorSeedRelease(next);
+}
+
+xls_cursor_seed* xlsModuleStoreAcquireCursorSeed(xls_module_store* s)
+{
+    if(!s || !xrtMutexLock(&s->lock))return NULL;
+    xls_cursor_seed* seed=xlsCursorSeedRetain(s->cursorSeed);
+    xrtMutexUnlock(&s->lock);
+    return seed;
+}
+
+void xlsModuleStoreRetireCursorSeed(xls_module_store* s,uint64_t through)
+{
+    if(!s || !xrtMutexLock(&s->lock))return;
+    xls_cursor_seed* old=NULL;
+    if(through>s->cursorRetiredThrough)s->cursorRetiredThrough=through;
+    if(s->cursorSeed && xlsCursorSeedEditor(s->cursorSeed)<=s->cursorRetiredThrough){old=s->cursorSeed;s->cursorSeed=NULL;}
+    xrtMutexUnlock(&s->lock);
+    xlsCursorSeedRelease(old);
 }
 xls_entity_store* xlsModuleStoreEntities(xls_module_store* s)
 {

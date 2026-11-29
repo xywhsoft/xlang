@@ -8,7 +8,7 @@ typedef struct xls_module_stats {
     uint64_t lookups,hits,misses,published,deduplicated,evictions,declined;
     size_t modules,versions,bytes,registryBytes,limit;
 } xls_module_stats;
-/* Process-lifetime ordinary syntax bank,not a semantic/configuration cache.
+/* Process-lifetime ordinary syntax bank.
  * Paths are exact caller-canonical UTF-8 labels. Module IDs remain stable
  * across content changes and syntax eviction,never reused during this store.
  * A revision identifies an immutable cache publication,not an editor version
@@ -21,6 +21,14 @@ typedef struct xls_module_stats {
 xls_module_store* xlsModuleStoreCreate(const xls_module_limits* limits);
 xls_module_store* xlsModuleStoreRetain(xls_module_store* store);
 void xlsModuleStoreRelease(xls_module_store* store);
+struct xls_semantic_check;
+struct xls_cursor_seed;
+/* One separate bounded cursor seed shared by the check and cursor workers.
+ * Construction, validation and reference destruction run outside the lock. */
+void xlsModuleStorePublishCursorSeed(xls_module_store* store,const struct xls_semantic_check* check,
+    int (*cancelled)(void*),void* user);
+struct xls_cursor_seed* xlsModuleStoreAcquireCursorSeed(xls_module_store* store);
+void xlsModuleStoreRetireCursorSeed(xls_module_store* store,uint64_t through);
 /* Thread-safe. No file I/O. Allocations,source comparison,parse/copy and
  * destruction happen outside metadata locks. Caller retains store during calls.
  * Cache refusal never changes language diagnostics or the caller's syntax. */

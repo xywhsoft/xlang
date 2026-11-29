@@ -10,6 +10,7 @@ typedef struct xls_raw_fact {
     size_t functionBytes,count,body,end,prefixPositions,bodyPositions,totalPositions,bytes,rawBytes;
 } xls_raw_fact;
 typedef struct xls_raw_memo {
+    xatomic32 references;
     xarray entries,prefixUnits;
     xmap owners;
     xstrbuf preprocess;
@@ -19,9 +20,11 @@ static xls_raw_fact* xlsRawFactRetain(xls_raw_fact* fact)
 {if(fact)xrtAtomic32FetchAdd(&fact->references,1,XMEMORY_RELAXED);return fact;}
 static void xlsRawFactRelease(xls_raw_fact* fact)
 {if(fact && xrtAtomic32FetchSub(&fact->references,1,XMEMORY_ACQ_REL)==1){xlsRawUnitRelease(fact->unit);xrtStrBufFree(&fact->header);xrtFree(fact);}}
+static xls_raw_memo* xlsRawMemoRetain(xls_raw_memo* memo)
+{if(memo)xrtAtomic32FetchAdd(&memo->references,1,XMEMORY_RELAXED);return memo;}
 static void xlsRawMemoDestroy(xls_raw_memo* memo)
 {
-    if(!memo)return;
+    if(!memo || xrtAtomic32FetchSub(&memo->references,1,XMEMORY_ACQ_REL)!=1)return;
     for(size_t i=0;i<memo->entries.Count;++i)xlsRawFactRelease(*(xls_raw_fact**)xrtArrayGet(&memo->entries,i));
     for(size_t i=0;i<memo->prefixUnits.Count;++i)xlsRawUnitRelease(*(xls_raw_unit**)xrtArrayGet(&memo->prefixUnits,i));
     xrtArrayUnit(&memo->prefixUnits);xrtArrayUnit(&memo->entries);xrtMapUnit(&memo->owners);xrtStrBufFree(&memo->preprocess);xrtFree(memo);
@@ -269,6 +272,7 @@ static xls_raw_memo* xlsRawMemoCreate(size_t count)
 {
     xls_raw_scope* s=xlsRawBodyScopeCurrent();if(!s || !s->ready || !s->preprocessValid || !s->preprocess.Size)return NULL;
     xls_raw_memo* memo=xrtCalloc(1,sizeof(*memo));if(!memo)return NULL;
+    xrtAtomic32Init(&memo->references,1);
     if(!xrtArrayInit(&memo->entries,sizeof(xls_raw_fact*)) || !xrtArrayResize(&memo->entries,count) ||
        !xrtMapInit(&memo->owners,sizeof(size_t)) || !xlsSemKeyBytes(&memo->preprocess,s->preprocess.Data,s->preprocess.Size) ||
        memo->entries.Capacity>(XLS_RAW_MEMO_BYTES-sizeof(*memo))/sizeof(xls_raw_fact*))goto failed;
@@ -395,6 +399,7 @@ static int xlsSemRawCheckFunc(XL6_SemContext* ctx,XL6_AstNode* node,xls_raw_bind
        !xlsSemTailAllowsBodies() || xlsSemQueryErrors(ctx) || !m->raw || node->childCount<4 ||
        !node->children[3] || node->children[3]->kind!=XL6_AST_BLOCK || node->children[3]->childCount ||
        !xlsSemQueryNeutral(node,0,&build->queryCursor) || !xlsSemKeyNode(&header,node,0,2) || !xlsSemEqualKey(&header,&raw->header))goto done;
+    if(!ordinary && build->baseline->cursorSeed && !xlsSemEffectsAdmit(build,old))goto done;
     binding->consumed=1;
     entry->start=ctx->nextSymbolId;entry->typeStart=ctx->types.nextId;entry->lexicalRange=node->range;
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS

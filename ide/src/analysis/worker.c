@@ -67,6 +67,7 @@ static xtaskoutcome retireEditors(xcancel* cancel,void* value,xtaskvalue* output
     if(task->through>worker->retiredEditorThrough)worker->retiredEditorThrough=task->through;
     uint64_t through=worker->retiredEditorThrough;
     retireSemanticEditors(worker,through);
+    xlsModuleStoreRetireCursorSeed(worker->modules,through);
     xlsProjectionRetireEditorsThrough(worker->projections,through);
     return xlsSessionRetireEditorsThrough(worker->session,through) ? XTASK_SUCCESS : XTASK_FAILED;
 }

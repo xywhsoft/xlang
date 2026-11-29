@@ -35,9 +35,14 @@ static int xlsSemDeferAnnotations(XL6_SemContext* ctx,XL6_AstNode* root)
     /* A rejected/error projection stays on the original eager route. The
      * final helpers cannot diagnose or change the already captured query. */
     if(!build || !build->deferred || *build->deferred || !root || ctx->root!=root ||
-       build->deferredRoot!=root || build->deferredQuery!=query || ctx->captureIndex ||
+       build->deferredRoot!=root || build->deferredQuery!=query ||
        !query || query->parsed!=1 || query->reached!=1 || !query->available || query->error ||
        xlsSemQueryErrors(ctx) || budget<sizeof(xls_sem_tail))return 0;
+    if(ctx->captureIndex){
+        const xls_raw_scope* raw=xlsRawBodyScopeCurrent();
+        if(!raw || !raw->deferred || raw->ordinary || !build->baseline ||
+           (!build->baseline->cursorSeed && !build->baseline->indexedCursor))return 0;
+    }
     size_t bytes=sizeof(xls_sem_tail);
     if(ctx->types.capacity>(budget-bytes)/sizeof(*ctx->types.items) ||
        !xlsSemTailCharge(&bytes,ctx->types.capacity*sizeof(*ctx->types.items),budget) ||

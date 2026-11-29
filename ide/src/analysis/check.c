@@ -1,6 +1,7 @@
 #include "analysis/dependency_capture.h"
 #include "analysis/function_unit_internal.h"
 #include "analysis/check.h"
+#include "analysis/check_cursor_seed.h"
 #include "analysis/frontend_overlay.h"
 #include "analysis/frozen_inputs.h"
 #include "analysis/check_ir.h"
@@ -593,6 +594,7 @@ int xlsFrontendCheckFunctionInputs(const xls_semantic_check* r,XL6_SourceReport*
         .probes=p->probes,.probeCount=p->probeCount,.probeCapacity=p->probeCapacity,.probeBytes=p->probeBytes,
         .packagePath=p->packagePath,.packagePathObserved=p->packagePathObserved};return 1;
 }
+#include "analysis/check_cursor_seed.inc"
 static char* reportLocked(xls_semantic_check* r,size_t* size,int includeIndex)
 {
     if(size) *size=0;

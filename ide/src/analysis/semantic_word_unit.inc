@@ -80,42 +80,6 @@ static int wordRemapUsage(const xls_completion_word_unit* unit,const xls_input_b
     }
     return 1;
 }
-/* Metadata always owns paths/probes/environment. copyText owns all bodies for
- * the independent original unit; current views borrow unit/new batch bodies. */
-static int wordReportCopy(const XL6_SourceReport* in,XL6_SourceReport* out,int copyText,size_t* charged,
-    int (*cancelled)(void*),void* user)
-{
-    if(!in || in->count>XL6_SOURCE_REPORT_FILES || in->probeCount>65536 ||
-       !wordCharge(charged,in->count*sizeof(*in->items)) || !wordCharge(charged,in->probeCount*sizeof(*in->probes)))return 0;
-    xl6SourceReportInit(out);
-    out->items=in->count ? xrtCalloc(in->count,sizeof(*in->items)) : NULL;
-    out->probes=in->probeCount ? xrtCalloc(in->probeCount,sizeof(*in->probes)) : NULL;
-    if((in->count && !out->items) || (in->probeCount && !out->probes))return 0;
-    out->capacity=in->count;out->probeCapacity=in->probeCount;out->probeBytes=in->probeBytes;
-    out->packagePathObserved=in->packagePathObserved;
-    if(in->packagePath){
-        if(!wordCharge(charged,strlen(in->packagePath)+1) || !(out->packagePath=xrtStrDup(in->packagePath)))return 0;
-    }
-    for(size_t i=0;i<in->count;++i){
-        if(cancelled && cancelled(user))return 0;
-        const XL6_SourceReportItem* from=&in->items[i];XL6_SourceReportItem* to=&out->items[i];
-        if(!from->path || !from->text || !from->origin || from->size>XL6_SOURCE_REPORT_FILE_BYTES ||
-           from->size>XL6_SOURCE_REPORT_TOTAL_BYTES-out->bytes ||
-           (strcmp(from->origin,"disk") && strcmp(from->origin,"overlay") && strcmp(from->origin,"memory")) ||
-           !wordCharge(charged,strlen(from->path)+1) || (copyText && !wordCharge(charged,from->size+1)))return 0;
-        *to=*from;to->path=NULL;to->text=NULL;++out->count;
-        to->path=xrtStrDup(from->path);to->text=copyText ? xrtStrDupN(from->text,from->size) : from->text;
-        if(!to->path || !to->text)return 0;
-        out->bytes+=to->size;
-    }
-    for(size_t i=0;i<in->probeCount;++i){
-        if(cancelled && cancelled(user))return 0;
-        const XL6_ResolutionProbe* from=&in->probes[i];XL6_ResolutionProbe* to=&out->probes[i];
-        if(!from->path || !wordCharge(charged,strlen(from->path)+1))return 0;
-        to->exists=from->exists;to->path=xrtStrDup(from->path);++out->probeCount;if(!to->path)return 0;
-    }
-    return 1;
-}
 static xls_completion_word_unit* wordUnitRetain(xls_completion_word_unit* unit)
 {if(unit)xrtAtomic32FetchAdd(&unit->references,1,XMEMORY_RELAXED);return unit;}
 static void wordUnitRelease(xls_completion_word_unit* unit)
@@ -159,7 +123,7 @@ static xls_completion_word_unit* wordUnitCapture(xls_semantic_completion* r,cons
         unit->topology=xlsInputTopologyClone(r->topology,wordBudget()-bytes,cancelled,user);
         if(!unit->topology || !wordCharge(&bytes,xlsInputTopologyInfo(unit->topology).bytes))goto failed;
     }
-    if(!wordReportCopy(&r->report,&unit->report,1,&bytes,cancelled,user) || candidates->count>XL6_COMPLETION_ITEMS ||
+    if(!xlsInputReportCopy(&r->report,&unit->report,1,&bytes,wordBudget(),cancelled,user) || candidates->count>XL6_COMPLETION_ITEMS ||
        !wordCharge(&bytes,candidates->count*sizeof(*candidates->items)) || !wordCharge(&bytes,candidates->count) || !wordCharge(&bytes,strlen(r->poolComplete ? "" : r->query.prefix)+1))goto failed;
     unit->scopeComplete=r->poolComplete;
     unit->query.prefix=xrtStrDup(r->poolComplete ? "" : r->query.prefix);if(!unit->query.prefix)goto failed;
@@ -229,7 +193,7 @@ xls_semantic_completion* xlsSemanticCompletionTryWordView(xls_semantic_completio
     size_t viewBytes=unit->bytes;
     if(!result->path || !wordCharge(&viewBytes,sizeof(*result)) || !wordCharge(&viewBytes,strlen(result->path)+1) ||
        !wordCharge(&viewBytes,edit.prefixSize+1) || !wordCharge(&viewBytes,xlsInputBatchStorageBytes(batch)) ||
-       !wordReportCopy(&unit->report,&result->report,0,&viewBytes,cancelled,user))goto failed;
+       !xlsInputReportCopy(&unit->report,&result->report,0,&viewBytes,wordBudget(),cancelled,user))goto failed;
     const char* text=xlsTextData(query->text);size_t size=xlsTextSize(query->text);
     if(size>=3 && !memcmp(text,"\xef\xbb\xbf",3)){text+=3;size-=3;}
     const xls_analysis_document* prior=xlsInputBatchFind(previous->inputOwner,queryKey);

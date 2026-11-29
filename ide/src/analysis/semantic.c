@@ -1,4 +1,5 @@
 #include "analysis/semantic.h"
+#include "analysis/check_cursor_seed.h"
 #include "analysis/frontend_overlay.h"
 #include "analysis/frontend_context.h"
 #include "analysis/frontend_internal.h"
@@ -103,7 +104,8 @@ enum completion_reuse {
 static xls_semantic_completion* createBody(xls_context* context,const char* entry,const char* queryPath,
     size_t offset,const xls_semantic_input* inputs,size_t count,const xls_syntax* syntax,
     xls_semantic_completion* previous,enum completion_reuse reuse,
-    int (*cancelled)(void*),void* user,char* error,size_t capacity,xls_signature_scope* signature,int* bodyRetry,const xls_input_batch* batch)
+    int (*cancelled)(void*),void* user,char* error,size_t capacity,xls_signature_scope* signature,int* bodyRetry,
+    const xls_input_batch* batch,const xls_cursor_seed* checkedSeed)
 {
     xls_semantic_completion* r=NULL;
     *bodyRetry=0;
@@ -125,9 +127,17 @@ static xls_semantic_completion* createBody(xls_context* context,const char* entr
      * Caller URI/context spelling is not a second source identity. Original
      * later source/topology/context admission still runs before semantic reuse. */
     xls_raw_scope* rawScope=xlsRawBodyScopeCurrent();
+    int indexedPrevious=0;
     if(reuse==COMPLETION_REUSE && rawScope && rawScope->ready && previous && !strcmp(previous->path,r->path) &&
-       xlsFrontendContextsEqual(previous->context,context) && xlsSemanticCompletionValidate(previous))
+       xlsFrontendContextsEqual(previous->context,context) && xlsSemanticCompletionValidate(previous)){
         rawScope->baseline=previous->wordUnit ? previous->wordUnit->memo : previous->memo;
+        const char* indexedEntry=xlsFrontendSemIndexedCursorEntry(rawScope->baseline);
+        if(indexedEntry){
+            const xls_input_batch* prior=previous->wordUnit ? previous->wordUnit->batch : previous->inputOwner;
+            const char* configured=xlsInputBatchEntry(prior);
+            if(configured && !strcmp(configured,entry)){entry=indexedEntry;indexedPrevious=1;}
+        }
+    }
     if(batch) {
         int captured=xlsFrontendOverlayBorrow(&r->overlay,batch,cancelled,user);
         if(captured<0)goto cancel;
@@ -148,6 +158,11 @@ static xls_semantic_completion* createBody(xls_context* context,const char* entr
     if(!target || offset>target->size ||
        (offset<target->size && ((unsigned char)target->text[offset]&0xc0)==0x80)) goto invalid;
     if(signature){signature->query=&r->query;if(!signature->data->hasSite)return r;}
+    xls_cursor_seed_view seed={0};
+    if(checkedSeed && xlsCursorSeedView(checkedSeed,context,entry,&r->overlay,batch,&seed)){
+        entry=seed.entry;
+        rawScope->baseline=seed.memo;
+    }
     r->overlay.report=&r->report; r->overlay.completionQuery=&r->query; r->deps.sourceOverlay=&r->overlay;
     int okay;
     if(syntax) {
@@ -180,6 +195,8 @@ static xls_semantic_completion* createBody(xls_context* context,const char* entr
     if(stopped(cancelled,user)) goto cancel;
     int retry=0;
     if(!xlsRawBodySealPreprocess(&r->report) || (rawScope && rawScope->deferred && (!okay || r->parse.diags.count)))retry=2;
+    int deferredBodies=rawScope && rawScope->deferred;
+    if(!deferredBodies)seed.memo=NULL;
     if(okay && !retry) okay=xl6StdlibExpandModule(r->parse.root,&r->parse.diags);
     if(stopped(cancelled,user)) goto cancel;
     /* A successful cursor projection intentionally stops semantic checking
@@ -205,12 +222,15 @@ static xls_semantic_completion* createBody(xls_context* context,const char* entr
                 xlsFrontendContextsEqual(previous->context,context) && xlsSemanticCompletionValidate(previous) &&
                 topology;
             xls_frontend_overlay_views oldInputs={0};
-            if(compatible) oldInputs=previous->wordUnit ?
+            if(seed.memo)oldInputs=seed.inputs;
+            else if(compatible) oldInputs=previous->wordUnit ?
                 (xls_frontend_overlay_views){&previous->wordUnit->overlay,previous->wordUnit->batch} :
                 (xls_frontend_overlay_views){&previous->overlay,previous->inputOwner};
             const xls_frontend_overlay_views inputs={&r->overlay,batch};
-            retry=xlsFrontendSemCheckCursorDeferred(r->parse.root,&r->parse.diags,module,&r->query,entry,&r->report,
-                compatible ? oldReport : NULL,compatible ? memo : NULL,&r->memo,&r->semanticWork,&r->tail,&oldInputs,&inputs)<0;
+            int captureIndex=seed.memo ? seed.captureIndex : indexedPrevious && compatible && deferredBodies;
+            retry=xlsFrontendSemCheckCursorDeferred(r->parse.root,&r->parse.diags,module,&r->query,captureIndex,entry,&r->report,
+                seed.memo ? &seed.report : compatible ? oldReport : NULL,
+                seed.memo ? seed.memo : compatible ? memo : NULL,&r->memo,&r->semanticWork,&r->tail,&oldInputs,&inputs)<0;
         } else xl6SemCheckModuleWithQuery(r->parse.root,&r->parse.diags,module,0,&r->query);
         r->poolComplete=xlsCompletionPoolEnd(&pool,&r->pool);
         xlsFrontendSemCallsEnd(&calls,&r->callWork);
@@ -255,7 +275,10 @@ static xls_semantic_completion* create(xls_context* context,xls_entry_cache* cac
     xls_module_graph_scope modules;xlsModuleGraphBegin(&modules,memoEnabled ? xlsModuleScopeCurrent() : NULL,context,8u*1024u*1024u);
     xls_frontend_cancel_scope cancellation;xlsFrontendCancelBegin(&cancellation,cancelled,user);
     int bodyRetry=0;
-    xls_semantic_completion* result=createBody(context,entry,queryPath,offset,inputs,count,syntax,previous,reuse,cancelled,user,error,capacity,signatureData ? &signature : NULL,&bodyRetry,batch);
+    xls_cursor_seed* seed=!previous && reuse==COMPLETION_REUSE && raw.ready ? xlsModuleStoreAcquireCursorSeed(xlsModuleScopeCurrent()) : NULL;
+    xls_semantic_completion* result=createBody(context,entry,queryPath,offset,inputs,count,syntax,previous,reuse,cancelled,user,error,capacity,
+        signatureData ? &signature : NULL,&bodyRetry,batch,seed);
+    xlsCursorSeedRelease(seed);
     uint64_t used=0;int known=xlsFrontendInputUsageEnd(&usage,&used);
     xls_input_topology* captured=xlsInputTopologyEnd(&topology);
     if(result && known)result->topology=captured;else xlsInputTopologyDestroy(captured);

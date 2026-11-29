@@ -231,6 +231,7 @@ static xtaskoutcome executeSemantic(xcancel* cancel,query_input* input,xtaskvalu
     if(result->check || result->completion || result->signature || result->dependency){commitSemantic(w,selected,slot,replaced);staged=(semantic_session){0};}
     else if(checkpointed)restoreSemantic(selected,&checkpoint);
     dropCheckpoint(&checkpoint);
+    if(result->check)xlsModuleStorePublishCursorSeed(w->modules,result->check,cancelled,cancel);
     destroySemantic(&staged);result->cacheStats=w->cacheStats;
     /* Infrastructure errors carry the existing bounded error;source errors
      * are ordinary successful semantic results and remain cacheable. */

@@ -1,0 +1,902 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "status": "source-integrated-correctness-passed-performance-pending",
+  "sourceParent": "d3decc52bddb5509ef5fa57e6dce742c52df25cb",
+  "stable": {
+    "version": "0.110",
+    "program": {
+      "path": "release/win_x64/xlang-ls.exe",
+      "sha256": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+      "bytes": 11548278
+    }
+  },
+  "priorReleaseCandidate": {
+    "version": "0.111",
+    "program": {
+      "path": "ide/build/Release/lsp-cursor-type-reads-20261129/production/xlang-ls.exe",
+      "sha256": "368130e7ed8b40d51100e098ecfed56959215f18a276e56ee68fdcf729f52628",
+      "bytes": 11582545
+    },
+    "preflight": {
+      "path": "ide/build/Release/lsp-cursor-seed-production-20261130/qualification-0111/qualification.json",
+      "sha256": "c1d713916c9a411ff9b21a1f1b27b58d57ee9075aca53e4759ad226262913913",
+      "bytes": 2286
+    },
+    "readiness": {
+      "path": "ide/build/Release/lsp-cursor-seed-production-20261130/readiness-0111-after-integration.json",
+      "sha256": "ffde97f2e3711115d579ea0899654e6a28efa251d8618b5a214e3eaa211ae39d",
+      "bytes": 2932
+    }
+  },
+  "windows": {
+    "version": "0.112",
+    "build": {
+      "path": "ide/build/Release/lsp-cursor-seed-production-20261130/windows-core/build-result.json",
+      "sha256": "9a67f247424b4b1a1a468e28d4062869352ac44a62038938df68e89995033959",
+      "bytes": 2777630
+    },
+    "program": {
+      "path": "ide/build/Release/lsp-cursor-seed-production-20261130/windows-core/xlang-ls.exe",
+      "sha256": "dfb43fdb449feede7ee8673b0210b0441f813845e2698b6fdd5e0e9f0306218a",
+      "bytes": 11592041
+    },
+    "native": {
+      "path": "ide/build/Release/lsp-cursor-seed-production-20261130/windows-native/result.json",
+      "sha256": "d6e3ffb4bee4b9f6a09b9810a2dc35daceeeb07b981866ad4a27e5ef6e2a9f5e",
+      "bytes": 25760
+    },
+    "candidateReport": {
+      "path": "ide/build/Release/lsp-cursor-seed-production-20261130/windows/candidate-report.json",
+      "sha256": "ae62dc3beacb3fcd1581284d9757c8b9f9ede80d630b547272474cb8319d10a7",
+      "bytes": 2680
+    },
+    "candidate": {
+      "xlang_ide.exe": "d760ea13326815104a16eb5456390c79cf126e42688577eff40e057d24cf204e",
+      "xlang-ls.exe": "dfb43fdb449feede7ee8673b0210b0441f813845e2698b6fdd5e0e9f0306218a",
+      "xlang_ide_xge.dll": "d7c698217f6820944f74ea0646d8084145e4c19b188b9474300276b4ccfd5158",
+      "gui-candidate-build-inputs.json": "afd2623d0ad02ba566dccda00b6e3c296d653dd3591b85b3e111671deb38ed56"
+    },
+    "gui": {
+      "path": "ide/build/Release/lsp-cursor-seed-production-20261130/windows/paired-gui-qa-1795973303645536900/result.json",
+      "sha256": "e35385df428fd0c8f591ddcee5def453cae6185ad3e6d0e71ecb003c71e5514e",
+      "bytes": 159812
+    },
+    "protocol": {
+      "path": "ide/build/Release/lsp-cursor-seed-production-20261130/windows/protocol-result.json",
+      "sha256": "a2256164e9a5dbdcd77af686adae111165eb158efcf1c5d9b30a3fc44b790c66",
+      "bytes": 48448
+    },
+    "largeWorkspace": {
+      "result": {
+        "path": "ide/build/Release/lsp-cursor-seed-production-20261130/windows/workspace-109256/result.json",
+        "sha256": "2eec1fd8a58a981299b2734d10361d26b0d498857a630dcd21b1d4f6c7f69b54",
+        "bytes": 559731
+      },
+      "sourceLines": 109256,
+      "roots": 17,
+      "edits": 8,
+      "closeCycles": 2
+    },
+    "functionalMatrix": {
+      "result": {
+        "path": "ide/build/Release/lsp-cursor-seed-production-20261130/windows/matrix-functional/qualification.json",
+        "sha256": "ca58cf7175be670d5a826d1bd0ab8010632a12eecbdd4aa4bf4836ed2e5c004f",
+        "bytes": 3141
+      },
+      "queries": 720,
+      "processes": 48
+    },
+    "qualification": {
+      "path": "ide/build/Release/lsp-cursor-seed-production-20261130/windows/readiness.json",
+      "sha256": "491f838026e6d5809c56832b85ed825f1b87c158247c8be7c3d4e52c6d98ebf9",
+      "bytes": 2961
+    },
+    "formalPreflight": {
+      "path": "ide/build/Release/lsp-cursor-seed-production-20261130/windows/matrix-calibration/qualification.json",
+      "sha256": "2383080b0f543e2093e9bf22e6f33c8e5531c40918f5d3d04307443e8ed11a1b",
+      "bytes": 2289
+    },
+    "primeCursorSoak": {
+      "path": "ide/build/Release/lsp-cursor-seed-production-20261130/windows-prime-soak/result.json",
+      "sha256": "9ffe5ed221fcc85ded0e4531fec9c2f1e63253c5c30e785449e66bc9e064ece9",
+      "bytes": 134104
+    }
+  },
+  "linux": {
+    "build": {
+      "path": "ide/build/Release/lsp-cursor-seed-production-20261130/linux-core/build-result.json",
+      "sha256": "b0f013107b5b81a9cc7fbeb4b8579e3e757f36cfa37ba6731952d54ae858beff",
+      "bytes": 2526017
+    },
+    "program": {
+      "path": "ide/build/Release/lsp-cursor-seed-production-20261130/linux-core/xlang-ls",
+      "sha256": "62347261363db3a764be22e95e72fb45a7e77cadf64d38d100ebee3332a12980",
+      "bytes": 6763472
+    },
+    "native": {
+      "path": "ide/build/Release/lsp-cursor-seed-production-20261130/linux-native/result.json",
+      "sha256": "c6a20f18125103e7f4ad7bc912491ff1e733797379919d912f354c254e9dc184",
+      "bytes": 22145
+    },
+    "protocol": {
+      "path": "ide/build/Release/lsp-cursor-seed-production-20261130/linux-protocol/result.json",
+      "sha256": "4d2aad611003008daea38235f261bb9ad277b362f9a323919ab63d8b81a6d430",
+      "bytes": 36621
+    }
+  },
+  "cursorComparisons": [
+    {
+      "result": {
+        "path": "ide/build/Release/lsp-cursor-seed-production-20261130/wire-valid-256/comparison.json",
+        "sha256": "ee9a3036eb0e9186386edc9bef38caad05ed3502eb779797f497b6b1b2479aba",
+        "bytes": 152242
+      },
+      "queries": 160,
+      "cursor": [
+        {
+          "phase": "edited-valid",
+          "method": "completion",
+          "timings": {
+            "baseline": {
+              "medianMs": 524.6357500436716,
+              "maximumMs": 674.0913999965414,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 19.544499984476715,
+              "maximumMs": 21.813099971041083,
+              "count": 8
+            }
+          }
+        },
+        {
+          "phase": "edited-valid",
+          "method": "signatureHelp",
+          "timings": {
+            "baseline": {
+              "medianMs": 523.8235499709845,
+              "maximumMs": 675.25490000844,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 19.997999945189804,
+              "maximumMs": 21.376000018790364,
+              "count": 8
+            }
+          }
+        },
+        {
+          "phase": "first-invalid",
+          "method": "completion",
+          "timings": {
+            "baseline": {
+              "medianMs": 121.06364994542673,
+              "maximumMs": 129.50169993564487,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 29.92175007238984,
+              "maximumMs": 33.54490001220256,
+              "count": 8
+            }
+          }
+        },
+        {
+          "phase": "first-invalid",
+          "method": "signatureHelp",
+          "timings": {
+            "baseline": {
+              "medianMs": 123.16149997059256,
+              "maximumMs": 131.4871999202296,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 30.063450045417994,
+              "maximumMs": 32.363299978896976,
+              "count": 8
+            }
+          }
+        },
+        {
+          "phase": "exact-invalid",
+          "method": "completion",
+          "timings": {
+            "baseline": {
+              "medianMs": 2.3427499691024423,
+              "maximumMs": 2.849399927072227,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 2.257700019981712,
+              "maximumMs": 3.595299902372062,
+              "count": 8
+            }
+          }
+        },
+        {
+          "phase": "exact-invalid",
+          "method": "signatureHelp",
+          "timings": {
+            "baseline": {
+              "medianMs": 2.677150012459606,
+              "maximumMs": 3.1737000681459904,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 2.5936499587260187,
+              "maximumMs": 3.7044999189674854,
+              "count": 8
+            }
+          }
+        },
+        {
+          "phase": "repaired-valid",
+          "method": "completion",
+          "timings": {
+            "baseline": {
+              "medianMs": 26.372550055384636,
+              "maximumMs": 31.948700081557035,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 29.308700060937554,
+              "maximumMs": 31.507399980910122,
+              "count": 8
+            }
+          }
+        },
+        {
+          "phase": "repaired-valid",
+          "method": "signatureHelp",
+          "timings": {
+            "baseline": {
+              "medianMs": 26.139300025533885,
+              "maximumMs": 32.11360005661845,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 28.565549990162253,
+              "maximumMs": 29.701500083319843,
+              "count": 8
+            }
+          }
+        },
+        {
+          "phase": "second-invalid",
+          "method": "completion",
+          "timings": {
+            "baseline": {
+              "medianMs": 27.492149965837598,
+              "maximumMs": 32.47830003965646,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 31.034799991175532,
+              "maximumMs": 36.06469999067485,
+              "count": 8
+            }
+          }
+        },
+        {
+          "phase": "second-invalid",
+          "method": "signatureHelp",
+          "timings": {
+            "baseline": {
+              "medianMs": 27.3553499719128,
+              "maximumMs": 32.57469995878637,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 30.573299969546497,
+              "maximumMs": 34.448000020347536,
+              "count": 8
+            }
+          }
+        }
+      ],
+      "staticChecks": [
+        {
+          "phase": "opened",
+          "timings": {
+            "baseline": {
+              "medianMs": 1043.615949980449,
+              "maximumMs": 1214.266199967824,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 982.9533000593074,
+              "maximumMs": 1150.5191000178456,
+              "count": 8
+            }
+          }
+        },
+        {
+          "phase": "edited",
+          "timings": {
+            "baseline": {
+              "medianMs": 296.67790001258254,
+              "maximumMs": 426.66200001258403,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 292.73250000551343,
+              "maximumMs": 325.88130002841353,
+              "count": 8
+            }
+          }
+        },
+        {
+          "phase": "invalid",
+          "timings": {
+            "baseline": {
+              "medianMs": 529.9193999962881,
+              "maximumMs": 776.2489001033828,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 496.9194500008598,
+              "maximumMs": 545.3350999159738,
+              "count": 8
+            }
+          }
+        },
+        {
+          "phase": "repaired",
+          "timings": {
+            "baseline": {
+              "medianMs": 848.7227000296116,
+              "maximumMs": 1000.9899999713525,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 748.97510005394,
+              "maximumMs": 778.2455000560731,
+              "count": 8
+            }
+          }
+        },
+        {
+          "phase": "reinvalid",
+          "timings": {
+            "baseline": {
+              "medianMs": 544.846199976746,
+              "maximumMs": 729.823200032115,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 525.8961000363342,
+              "maximumMs": 559.0427999850363,
+              "count": 8
+            }
+          }
+        },
+        {
+          "phase": "final-repair",
+          "timings": {
+            "baseline": {
+              "medianMs": 836.611150065437,
+              "maximumMs": 981.6481000743806,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 793.7986999750137,
+              "maximumMs": 962.0408000191674,
+              "count": 8
+            }
+          }
+        }
+      ],
+      "firstErrorRestored": 512
+    },
+    {
+      "result": {
+        "path": "ide/build/Release/lsp-cursor-seed-production-20261130/wire-cold-256/comparison.json",
+        "sha256": "265fe964ded97657efd98077d370624e4cd7989a9878df0fde1512d7d47aec2f",
+        "bytes": 122886
+      },
+      "queries": 128,
+      "cursor": [
+        {
+          "phase": "first-invalid",
+          "method": "completion",
+          "timings": {
+            "baseline": {
+              "medianMs": 499.96494996594265,
+              "maximumMs": 504.2571999365464,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 24.44660005858168,
+              "maximumMs": 32.496799947693944,
+              "count": 8
+            }
+          }
+        },
+        {
+          "phase": "first-invalid",
+          "method": "signatureHelp",
+          "timings": {
+            "baseline": {
+              "medianMs": 495.35209994064644,
+              "maximumMs": 514.6930000046268,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 24.79995007161051,
+              "maximumMs": 33.03229995071888,
+              "count": 8
+            }
+          }
+        },
+        {
+          "phase": "exact-invalid",
+          "method": "completion",
+          "timings": {
+            "baseline": {
+              "medianMs": 2.2362000891007483,
+              "maximumMs": 2.5032999692484736,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 2.196849964093417,
+              "maximumMs": 4.1949000442400575,
+              "count": 8
+            }
+          }
+        },
+        {
+          "phase": "exact-invalid",
+          "method": "signatureHelp",
+          "timings": {
+            "baseline": {
+              "medianMs": 2.434200025163591,
+              "maximumMs": 3.126900061033666,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 2.5936999591067433,
+              "maximumMs": 4.2239000322297215,
+              "count": 8
+            }
+          }
+        },
+        {
+          "phase": "repaired-valid",
+          "method": "signatureHelp",
+          "timings": {
+            "baseline": {
+              "medianMs": 360.81115005072206,
+              "maximumMs": 378.848799970001,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 28.856499993707985,
+              "maximumMs": 37.94119996018708,
+              "count": 8
+            }
+          }
+        },
+        {
+          "phase": "repaired-valid",
+          "method": "completion",
+          "timings": {
+            "baseline": {
+              "medianMs": 361.9066499522887,
+              "maximumMs": 414.55920005682856,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 30.074950016569346,
+              "maximumMs": 40.826099924743176,
+              "count": 8
+            }
+          }
+        },
+        {
+          "phase": "second-invalid",
+          "method": "signatureHelp",
+          "timings": {
+            "baseline": {
+              "medianMs": 72.91185000212863,
+              "maximumMs": 84.7217000555247,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 29.31230003014207,
+              "maximumMs": 33.292399952188134,
+              "count": 8
+            }
+          }
+        },
+        {
+          "phase": "second-invalid",
+          "method": "completion",
+          "timings": {
+            "baseline": {
+              "medianMs": 74.75264999084175,
+              "maximumMs": 82.42620003875345,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 29.58450000733137,
+              "maximumMs": 34.98360002413392,
+              "count": 8
+            }
+          }
+        }
+      ],
+      "staticChecks": [
+        {
+          "phase": "opened",
+          "timings": {
+            "baseline": {
+              "medianMs": 1096.5290499734692,
+              "maximumMs": 1133.964900043793,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 1014.3765000393614,
+              "maximumMs": 1264.2626999877393,
+              "count": 8
+            }
+          }
+        },
+        {
+          "phase": "edited",
+          "timings": {
+            "baseline": {
+              "medianMs": 294.1640000208281,
+              "maximumMs": 340.75159998610616,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 290.9427499980666,
+              "maximumMs": 318.6308000003919,
+              "count": 8
+            }
+          }
+        },
+        {
+          "phase": "invalid",
+          "timings": {
+            "baseline": {
+              "medianMs": 511.0309000010602,
+              "maximumMs": 571.2795000290498,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 498.8342500291765,
+              "maximumMs": 574.1933999815956,
+              "count": 8
+            }
+          }
+        },
+        {
+          "phase": "repaired",
+          "timings": {
+            "baseline": {
+              "medianMs": 815.0555000174791,
+              "maximumMs": 913.0760000552982,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 750.7458500331268,
+              "maximumMs": 994.5623999228701,
+              "count": 8
+            }
+          }
+        },
+        {
+          "phase": "reinvalid",
+          "timings": {
+            "baseline": {
+              "medianMs": 547.9772000689991,
+              "maximumMs": 649.1657999577001,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 534.4685500022024,
+              "maximumMs": 692.8411999251693,
+              "count": 8
+            }
+          }
+        },
+        {
+          "phase": "final-repair",
+          "timings": {
+            "baseline": {
+              "medianMs": 854.4693000148982,
+              "maximumMs": 1047.643099911511,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 822.924550040625,
+              "maximumMs": 1001.3270999770612,
+              "count": 8
+            }
+          }
+        }
+      ],
+      "firstErrorRestored": 512
+    },
+    {
+      "result": {
+        "path": "ide/build/Release/lsp-cursor-seed-production-20261130/wire-valid-32/comparison.json",
+        "sha256": "775254ef7489bef6c5014df0da6e0640ebdc5a118aa03842ad58f71ee5552ced",
+        "bytes": 150850
+      },
+      "queries": 160,
+      "cursor": [
+        {
+          "phase": "edited-valid",
+          "method": "signatureHelp",
+          "timings": {
+            "baseline": {
+              "medianMs": 54.05650002649054,
+              "maximumMs": 58.32529999315739,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 5.563949991483241,
+              "maximumMs": 6.121500045992434,
+              "count": 8
+            }
+          }
+        },
+        {
+          "phase": "edited-valid",
+          "method": "completion",
+          "timings": {
+            "baseline": {
+              "medianMs": 54.17840002337471,
+              "maximumMs": 58.90810000710189,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 5.444600014016032,
+              "maximumMs": 5.983600043691695,
+              "count": 8
+            }
+          }
+        },
+        {
+          "phase": "first-invalid",
+          "method": "completion",
+          "timings": {
+            "baseline": {
+              "medianMs": 17.55529997171834,
+              "maximumMs": 18.59290001448244,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 6.52714999159798,
+              "maximumMs": 7.477200007997453,
+              "count": 8
+            }
+          }
+        },
+        {
+          "phase": "first-invalid",
+          "method": "signatureHelp",
+          "timings": {
+            "baseline": {
+              "medianMs": 17.73619995219633,
+              "maximumMs": 18.7971000559628,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 6.930049974471331,
+              "maximumMs": 7.5153999496251345,
+              "count": 8
+            }
+          }
+        },
+        {
+          "phase": "exact-invalid",
+          "method": "completion",
+          "timings": {
+            "baseline": {
+              "medianMs": 2.4371499894186854,
+              "maximumMs": 2.790899947285652,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 1.888150058221072,
+              "maximumMs": 2.8987000696361065,
+              "count": 8
+            }
+          }
+        },
+        {
+          "phase": "exact-invalid",
+          "method": "signatureHelp",
+          "timings": {
+            "baseline": {
+              "medianMs": 2.453249995596707,
+              "maximumMs": 2.8309000190347433,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 2.002649998757988,
+              "maximumMs": 3.079000045545399,
+              "count": 8
+            }
+          }
+        },
+        {
+          "phase": "repaired-valid",
+          "method": "completion",
+          "timings": {
+            "baseline": {
+              "medianMs": 6.923050037585199,
+              "maximumMs": 7.503399974666536,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 7.564400031697005,
+              "maximumMs": 9.322799975052476,
+              "count": 8
+            }
+          }
+        },
+        {
+          "phase": "repaired-valid",
+          "method": "signatureHelp",
+          "timings": {
+            "baseline": {
+              "medianMs": 6.865700066555291,
+              "maximumMs": 7.624400081112981,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 7.8352499403990805,
+              "maximumMs": 9.20649990439415,
+              "count": 8
+            }
+          }
+        },
+        {
+          "phase": "second-invalid",
+          "method": "signatureHelp",
+          "timings": {
+            "baseline": {
+              "medianMs": 6.5525000100024045,
+              "maximumMs": 7.6092000817880034,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 6.834250001702458,
+              "maximumMs": 7.430700003169477,
+              "count": 8
+            }
+          }
+        },
+        {
+          "phase": "second-invalid",
+          "method": "completion",
+          "timings": {
+            "baseline": {
+              "medianMs": 6.599299958907068,
+              "maximumMs": 7.783600012771785,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 6.688000052236021,
+              "maximumMs": 7.271099952049553,
+              "count": 8
+            }
+          }
+        }
+      ],
+      "staticChecks": [
+        {
+          "phase": "opened",
+          "timings": {
+            "baseline": {
+              "medianMs": 99.03675003442913,
+              "maximumMs": 108.9544000569731,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 105.36990006221458,
+              "maximumMs": 112.09830001462251,
+              "count": 8
+            }
+          }
+        },
+        {
+          "phase": "edited",
+          "timings": {
+            "baseline": {
+              "medianMs": 26.935449976008385,
+              "maximumMs": 29.317200067453086,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 25.893300015013665,
+              "maximumMs": 31.672100070863962,
+              "count": 8
+            }
+          }
+        },
+        {
+          "phase": "invalid",
+          "timings": {
+            "baseline": {
+              "medianMs": 33.58800004934892,
+              "maximumMs": 39.605399942956865,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 32.35145000508055,
+              "maximumMs": 39.67440000269562,
+              "count": 8
+            }
+          }
+        },
+        {
+          "phase": "repaired",
+          "timings": {
+            "baseline": {
+              "medianMs": 83.73819995904341,
+              "maximumMs": 92.80149999540299,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 80.27794997906312,
+              "maximumMs": 102.80400002375245,
+              "count": 8
+            }
+          }
+        },
+        {
+          "phase": "reinvalid",
+          "timings": {
+            "baseline": {
+              "medianMs": 32.626550062559545,
+              "maximumMs": 40.77860002871603,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 35.55264993337914,
+              "maximumMs": 45.57040007784963,
+              "count": 8
+            }
+          }
+        },
+        {
+          "phase": "final-repair",
+          "timings": {
+            "baseline": {
+              "medianMs": 84.96065001236275,
+              "maximumMs": 91.34990000165999,
+              "count": 8
+            },
+            "candidate": {
+              "medianMs": 82.73139997618273,
+              "maximumMs": 118.4297000290826,
+              "count": 8
+            }
+          }
+        }
+      ],
+      "firstErrorRestored": 64
+    }
+  ],
+  "queryCount": 448,
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-cursor-seed-production-20261130/evidence.tar.gz",
+      "sha256": "4624fe9eb0a992613ac8be8f7632209def7714bb5cc88f557a04759d7c0b759f",
+      "bytes": 95743885
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-cursor-seed-production-20261130/evidence.tar.gz.manifest.json",
+      "sha256": "bb5ec16e088afb99b89ec721e708b305aff9b33d746719d3cb31f9beba5dadad",
+      "bytes": 1460258
+    },
+    "entries": 2988,
+    "uniquePayloads": 1557
+  }
+}

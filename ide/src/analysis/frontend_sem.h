@@ -216,6 +216,11 @@ int xlsFrontendSemCheckMemo(XL6_AstNode* root,XL6_DiagList* diags,const char* mo
     xls_sem_memo** result,xls_sem_work* work);
 void xlsFrontendSemMemoDestroy(xls_sem_memo* memo);
 xls_sem_memo* xlsFrontendSemMemoRetain(xls_sem_memo* memo);
+/* Retain only independent semantic facts and source proofs from a completed
+ * ordinary check. The returned memo is exclusively a cursor baseline. */
+xls_sem_memo* xlsFrontendSemMemoForCursor(const xls_sem_memo* memo,size_t limit,
+    int (*cancelled)(void*),void* user);
+const char* xlsFrontendSemIndexedCursorEntry(const xls_sem_memo* memo);
 /* Negative admission hint for finalized-module preparation only. Reuses the
  * existing per-function semantic input keys;small straight-line functions
  * additionally retain bounded original-input keys. Missing/failed/changed
@@ -239,7 +244,7 @@ int xlsFrontendSemCheckCursorMemo(XL6_AstNode* root,XL6_DiagList* diags,const ch
     const XL6_SourceReport* previousSources,const xls_sem_memo* previous,
     xls_sem_memo** result,xls_sem_work* work);
 int xlsFrontendSemCheckCursorDeferred(XL6_AstNode* root,XL6_DiagList* diags,const char* module,
-    struct XL6_CompletionQuery* query,const char* entry,const XL6_SourceReport* sources,
+    struct XL6_CompletionQuery* query,int captureIndex,const char* entry,const XL6_SourceReport* sources,
     const XL6_SourceReport* previousSources,const xls_sem_memo* previous,
     xls_sem_memo** result,xls_sem_work* work,xls_sem_tail** tail,
     const struct xls_frontend_overlay_views* previousInputs,const struct xls_frontend_overlay_views* inputs);

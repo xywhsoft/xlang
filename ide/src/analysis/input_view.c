@@ -1,4 +1,5 @@
 #include "analysis/frontend_input_view.h"
+#include <xrt.h>
 #include "analysis/frontend_input_usage.h"
 #include "analysis/input_topology.h"
 #include "src/compile/xl6_source_overlay.h"
@@ -57,4 +58,43 @@ int xlsInputReportProbe(const XL6_SourceReport* report,size_t index,xls_input_pr
     if(out) memset(out,0,sizeof(*out));
     if(!report || !out || index>=report->probeCount) return 0;
     *out=(xls_input_probe){report->probes[index].path,report->probes[index].exists};return 1;
+}
+
+static int reportCharge(size_t* charged,size_t amount,size_t limit)
+{if(*charged>limit || amount>limit-*charged)return 0;*charged+=amount;return 1;}
+
+int xlsInputReportCopy(const XL6_SourceReport* in,XL6_SourceReport* out,int copyText,
+    size_t* charged,size_t limit,int (*cancelled)(void*),void* user)
+{
+    if(!in || in->count>XL6_SOURCE_REPORT_FILES || in->probeCount>65536 ||
+       !reportCharge(charged,in->count*sizeof(*in->items),limit) ||
+       !reportCharge(charged,in->probeCount*sizeof(*in->probes),limit))return 0;
+    xl6SourceReportInit(out);
+    out->items=in->count ? xrtCalloc(in->count,sizeof(*in->items)) : NULL;
+    out->probes=in->probeCount ? xrtCalloc(in->probeCount,sizeof(*in->probes)) : NULL;
+    if((in->count && !out->items) || (in->probeCount && !out->probes))return 0;
+    out->capacity=in->count;out->probeCapacity=in->probeCount;out->probeBytes=in->probeBytes;
+    out->packagePathObserved=in->packagePathObserved;
+    if(in->packagePath && (!reportCharge(charged,strlen(in->packagePath)+1,limit) ||
+       !(out->packagePath=xrtStrDup(in->packagePath))))return 0;
+    for(size_t i=0;i<in->count;++i){
+        if(cancelled && cancelled(user))return 0;
+        const XL6_SourceReportItem* from=&in->items[i];XL6_SourceReportItem* to=&out->items[i];
+        if(!from->path || !from->text || !from->origin || from->size>XL6_SOURCE_REPORT_FILE_BYTES ||
+           from->size>XL6_SOURCE_REPORT_TOTAL_BYTES-out->bytes ||
+           (strcmp(from->origin,"disk") && strcmp(from->origin,"overlay") && strcmp(from->origin,"memory")) ||
+           !reportCharge(charged,strlen(from->path)+1,limit) ||
+           (copyText && !reportCharge(charged,from->size+1,limit)))return 0;
+        *to=*from;to->path=NULL;to->text=NULL;++out->count;
+        to->path=xrtStrDup(from->path);to->text=copyText ? xrtStrDupN(from->text,from->size) : from->text;
+        if(!to->path || !to->text)return 0;
+        out->bytes+=to->size;
+    }
+    for(size_t i=0;i<in->probeCount;++i){
+        if(cancelled && cancelled(user))return 0;
+        const XL6_ResolutionProbe* from=&in->probes[i];XL6_ResolutionProbe* to=&out->probes[i];
+        if(!from->path || !reportCharge(charged,strlen(from->path)+1,limit))return 0;
+        to->exists=from->exists;to->path=xrtStrDup(from->path);++out->probeCount;if(!to->path)return 0;
+    }
+    return 1;
 }
