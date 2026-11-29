@@ -87,9 +87,17 @@ xls_semantic_check* xlsCheckSessionCheckWithHistory(xls_check_session* s,xls_con
             xlsFrontendContextsEqual(context,xlsInputBatchContext(s->batch)) &&
             !strcmp(xlsInputBatchEntry(s->batch),entry) &&
             !strcmp(xlsInputBatchDirectory(s->batch),xlsInputBatchDirectory(batch));
+        int stableProjectEntry=context && oldTarget && entryDocument && oldTarget->identity==entryDocument->identity;
+        int replacedMember=0;
         for(size_t i=0;compatible && i<count;++i) {
             const xls_analysis_document* old=xlsInputBatchFind(s->batch,documents[i].key);
-            compatible=old && old->identity==documents[i].identity && !strcmp(old->path,documents[i].path);
+            const xls_analysis_document* now=&documents[i];
+            if(old && strcmp(old->path,now->path)){compatible=0;break;}
+            if(old && old->identity==now->identity)continue;
+            /* This provides a previous compilation for incremental analysis.
+             * The new batch still owns the editor identity and current text. */
+            compatible=stableProjectEntry && !replacedMember && (!old || xlsInputSameBody(old,now));
+            replacedMember=1;
         }
         xls_semantic_check* baseline=compatible ? s->result : NULL;
         if(!s->entryCache) s->entryCache=xlsEntryCacheCreate(32u*1024u*1024u);

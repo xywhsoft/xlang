@@ -118,6 +118,71 @@ def check_mixed_member_edits(server, directory):
         assert client.process.returncode == 0
 
 
+def check_member_lifecycle(server, directory):
+    directory.mkdir()
+    entry, left, right, first_dep, second_dep = (directory / name for name in
+        ('main.xl', 'member_left.xl', 'member_right.xl', 'picked_a.xl', 'picked_b.xl'))
+    entry_body = 'import member_left\nimport member_right\nfunc main(...) as int\n return member_left.compute(3)+member_right.compute(4)\nend\n'
+    shared = source(32, 0, True)
+    left_body = '\ufeffimport picked_a\r\n' + shared[1:].replace('return identity(value)+0',
+                                                                      'return identity(value)+picked_a.selected()')
+    for path, text in ((left, left_body), (first_dep, 'export func selected() as int\n return 3\nend\n'),
+                       (second_dep, 'export func selected() as int\n return 8\nend\n')):
+        path.write_bytes(text.encode('utf8'))
+
+    client = AutomaticClient(server, directory/'absent/xl.exe', directory)
+    observations = []
+    def check(label, origin, previous=None, reuse=False):
+        result = checked(client, entry, 1)
+        assert result['ok'] and not result['diagnostics'] and result['semanticDefinitions'], result
+        current = next(row for row in result['documents'] if Path(row['path'])==left)
+        assert current['origin']==origin and current.get('version')==(1 if origin=='overlay' else None), current
+        work = result['analysis']
+        if previous is not None:
+            assert work['semanticContextHits']==previous['semanticContextHits']+int(reuse), (label,work)
+            if reuse:
+                assert work['semanticFunctionsReused']>=previous['semanticFunctionsReused']+32, (label,work)
+        observations.append(dict(phase=label, origin=origin, hits=work['semanticContextHits'],
+                                 reused=work['semanticFunctionsReused'], checked=work['semanticFunctionsChecked']))
+        return work
+
+    def close_left():
+        client.send('textDocument/didClose', dict(textDocument=dict(uri=left.as_uri())))
+
+    try:
+        initialize(client,entry,(entry,left,right),directory,background_workspace_symbols=False)
+        client.open(entry,entry_body)
+        client.open(left,left_body)
+        client.open(right,shared)
+        opened = check('initial','overlay')
+        close_left()
+        disk = check('clean-disk','disk',opened,reuse=True)
+        edited = left_body.replace('picked_a.selected()', 'picked_a.selected()+11')
+        client.open(left,edited)
+        reopened = check('edited-overlay','overlay',disk,reuse=True)
+        close_left()
+        disk = check('disk-after-unsaved-edit','disk',reopened,reuse=True)
+
+        changed = edited.replace('picked_a','picked_b')
+        client.open(left,changed)
+        resolved = check('different-dependency','overlay',disk)
+        at = changed.index('selected()')
+        definition = client.call('textDocument/definition',dict(textDocument=dict(uri=left.as_uri()),
+            version=1,position=position(changed,at)))
+        assert definition['uri']==second_dep.as_uri(),definition
+
+        close_left()
+        client.open(left,changed)
+        replacement = check('same-body-new-editor-identity','overlay',resolved,reuse=True)
+        close_left()
+        client.open(left,edited)
+        check('different-body-new-editor-identity','overlay',replacement)
+        return observations
+    finally:
+        client.stop()
+        assert client.process.returncode==0
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--server', type=Path, required=True)
@@ -225,7 +290,9 @@ def main():
                 assert client.process.returncode == 0
         cases.append(dict(name='mixed-member-edits-retain-fresh-native-forest', passed=True,
                           **check_mixed_member_edits(server, output/'mixed-member-edits')))
-        assert len(cases) == 19 and all(sha(p) == h for p, h in protected.items())
+        cases.append(dict(name='member-lifecycle-revalidates-resolution-before-semantic-reuse', passed=True,
+                          transitions=check_member_lifecycle(server,output/'member-lifecycle')))
+        assert len(cases) == 20 and all(sha(p) == h for p, h in protected.items())
         report['status'] = 'passed'
     finally:
         (output/'result.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf8')

@@ -1,0 +1,565 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "version": "0.122",
+  "baselineVersion": "0.121",
+  "parentCommit": "10478944bad0ffa0c9196c852c8a926e65849f89",
+  "readiness": "development-candidate",
+  "changedSources": [
+    {
+      "path": "ide/src/analysis/check.c",
+      "sha256": "f8ffa65e1212082c4154fa62d9cf53e6949c8da6743947666c640a5f9c08bee2",
+      "bytes": 41215
+    },
+    {
+      "path": "ide/src/analysis/check_session.c",
+      "sha256": "23e1aca6570bb2801f7cd4d37cecd73563c84aaffe888b0c0a42aa76dca0aad4",
+      "bytes": 8868
+    },
+    {
+      "path": "ide/src/server/xlang_ls.c",
+      "sha256": "9e3cac2b58b479678e8ed78688b2714e7f39c676fc06ff7e522da748ababbbbf",
+      "bytes": 113117
+    },
+    {
+      "path": "ide/tools/check_lsp_module_semantics.py",
+      "sha256": "2b288b7ed62c2bcf6a04f89d2c25a4de745d5f398a046bb9d783f2ac51fb45c9",
+      "bytes": 17991
+    }
+  ],
+  "phaseAttribution": {
+    "receipt": {
+      "path": "ide/build/Release/lsp-reopen-work-20261130/profile-complete/result.json",
+      "sha256": "caac6326b5a167c47dbec3d23b683b67b718ff9e692644ade1c5f3100de63069",
+      "bytes": 152925
+    },
+    "build": {
+      "path": "ide/build/Release/lsp-reopen-work-20261130/profile-core/result.json",
+      "sha256": "ff0f2f3599f9b0ec2cd6960af230704c45b0e1824e005f714eb0126471a2f38d",
+      "bytes": 7596
+    },
+    "use": "attribution-only"
+  },
+  "windows": {
+    "build": {
+      "path": "ide/build/Release/lsp-reopen-work-20261130/windows-core/build-result.json",
+      "sha256": "ea15f97120309ae0bd6990058fa0ee4a90af33f11edfdc833a876c2eddb2d364",
+      "bytes": 258067
+    },
+    "serverSha256": "8a3d2990a458a09ad8f21af50d716504c087aa27c13a9eb417a0d90e1957deac",
+    "comparison": {
+      "receipt": {
+        "path": "ide/build/Release/lsp-reopen-work-20261130/windows-compare/result.json",
+        "sha256": "7e504ee6810109952fdc0095dde5851f4217611679e3829fcce01e4451f2ef0e",
+        "bytes": 910062
+      },
+      "processes": 36,
+      "comparableResponses": 180,
+      "phases": {
+        "clean": {
+          "open": {
+            "baseline": {
+              "samples": 6,
+              "p50Ms": 1043.1323000229895,
+              "functionChecksIrBuiltIrReused": [
+                [
+                  517,
+                  1,
+                  0
+                ]
+              ]
+            },
+            "candidate": {
+              "samples": 6,
+              "p50Ms": 1006.3102999702096,
+              "functionChecksIrBuiltIrReused": [
+                [
+                  517,
+                  1,
+                  0
+                ]
+              ]
+            }
+          },
+          "disk": {
+            "baseline": {
+              "samples": 6,
+              "p50Ms": 846.0301500163041,
+              "functionChecksIrBuiltIrReused": [
+                [
+                  517,
+                  1,
+                  0
+                ]
+              ]
+            },
+            "candidate": {
+              "samples": 6,
+              "p50Ms": 314.8444999824278,
+              "functionChecksIrBuiltIrReused": [
+                [
+                  2,
+                  0,
+                  1
+                ]
+              ]
+            }
+          },
+          "reopen": {
+            "baseline": {
+              "samples": 6,
+              "p50Ms": 903.8377500255592,
+              "functionChecksIrBuiltIrReused": [
+                [
+                  517,
+                  1,
+                  0
+                ]
+              ]
+            },
+            "candidate": {
+              "samples": 6,
+              "p50Ms": 290.59059999417514,
+              "functionChecksIrBuiltIrReused": [
+                [
+                  2,
+                  0,
+                  1
+                ]
+              ]
+            }
+          }
+        },
+        "edited": {
+          "open": {
+            "baseline": {
+              "samples": 6,
+              "p50Ms": 1022.2433999879286,
+              "functionChecksIrBuiltIrReused": [
+                [
+                  517,
+                  1,
+                  0
+                ]
+              ]
+            },
+            "candidate": {
+              "samples": 6,
+              "p50Ms": 1036.308549984824,
+              "functionChecksIrBuiltIrReused": [
+                [
+                  517,
+                  1,
+                  0
+                ]
+              ]
+            }
+          },
+          "disk": {
+            "baseline": {
+              "samples": 6,
+              "p50Ms": 1006.679649988655,
+              "functionChecksIrBuiltIrReused": [
+                [
+                  517,
+                  1,
+                  0
+                ]
+              ]
+            },
+            "candidate": {
+              "samples": 6,
+              "p50Ms": 553.3846999751404,
+              "functionChecksIrBuiltIrReused": [
+                [
+                  3,
+                  1,
+                  0
+                ]
+              ]
+            }
+          },
+          "reopen": {
+            "baseline": {
+              "samples": 6,
+              "p50Ms": 969.3273999728262,
+              "functionChecksIrBuiltIrReused": [
+                [
+                  517,
+                  1,
+                  0
+                ]
+              ]
+            },
+            "candidate": {
+              "samples": 6,
+              "p50Ms": 397.67729997402057,
+              "functionChecksIrBuiltIrReused": [
+                [
+                  3,
+                  1,
+                  0
+                ]
+              ]
+            }
+          }
+        },
+        "identity": {
+          "open": {
+            "baseline": {
+              "samples": 6,
+              "p50Ms": 1087.4103999813087,
+              "functionChecksIrBuiltIrReused": [
+                [
+                  517,
+                  1,
+                  0
+                ]
+              ]
+            },
+            "candidate": {
+              "samples": 6,
+              "p50Ms": 1065.6597000197507,
+              "functionChecksIrBuiltIrReused": [
+                [
+                  517,
+                  1,
+                  0
+                ]
+              ]
+            }
+          },
+          "reopen": {
+            "baseline": {
+              "samples": 6,
+              "p50Ms": 913.4068499552086,
+              "functionChecksIrBuiltIrReused": [
+                [
+                  517,
+                  1,
+                  0
+                ]
+              ]
+            },
+            "candidate": {
+              "samples": 6,
+              "p50Ms": 120.39050000021234,
+              "functionChecksIrBuiltIrReused": [
+                [
+                  2,
+                  0,
+                  1
+                ]
+              ]
+            }
+          }
+        }
+      }
+    },
+    "native": {
+      "receipt": {
+        "path": "ide/build/Release/lsp-reopen-work-20261130/windows-native-checked/result.json",
+        "sha256": "cbf807b8ec29b1303d9e1c5db14bbc49159d188b270a069962b5b390c3b376cf",
+        "bytes": 44445
+      },
+      "groups": 6,
+      "fixtureAssertions": 1762,
+      "fixtureLog": {
+        "path": "ide/build/Release/lsp-reopen-work-20261130/windows-native-checked/reopen_native_test.log",
+        "sha256": "acc7bbbf213e79fa87092645329c0c173576a289448285950b15ed438d634710",
+        "bytes": 377
+      }
+    },
+    "protocol": {
+      "receipt": {
+        "path": "ide/build/Release/lsp-reopen-work-20261130/windows/paired-protocol-release-1795991680284429100/result.json",
+        "sha256": "1010f12809c01b50d389a8acc46b683181c786159ee1cdedf9d6c81fcaf519aa",
+        "bytes": 46358
+      },
+      "groups": 46
+    },
+    "pairedIde": {
+      "receipt": {
+        "path": "ide/build/Release/lsp-reopen-work-20261130/windows/paired-gui-qa-1795991614239641600/result.json",
+        "sha256": "e871edc417bf4df54113551777b84848211551e7a1535e0efa5c32466abc3b46",
+        "bytes": 148306
+      },
+      "scenarios": 11,
+      "hashes": {
+        "xlang_ide.exe": "cf0e5958b87530e6a3c9af3d4a98b7107add48903103f6df5ca440fdfc3fad21",
+        "xlang-ls.exe": "8a3d2990a458a09ad8f21af50d716504c087aa27c13a9eb417a0d90e1957deac",
+        "xlang_ide_xge.dll": "d7c698217f6820944f74ea0646d8084145e4c19b188b9474300276b4ccfd5158",
+        "gui-candidate-build-inputs.json": "2ad9a82c7b406a146df00405f7a3769cfdb8cde20ada3b2fb66049fd59b038e5"
+      }
+    }
+  },
+  "linux": {
+    "build": {
+      "path": "ide/build/Release/lsp-reopen-work-20261130/linux-core/build-result.json",
+      "sha256": "27be238e8fbfc8b6a0b43dacba8e6c3a90f2bb7b901aff14826562c43db7836d",
+      "bytes": 241283
+    },
+    "serverSha256": "58ff0e6b5caad40b2d263ba4f28f8731650cc12160f7011da706d45d72996151",
+    "comparison": {
+      "receipt": {
+        "path": "ide/build/Release/lsp-reopen-work-20261130/linux-compare/result.json",
+        "sha256": "b23fa8aa03bf4dd95c510f85b12045b1aa874a3b04f4c41046dcb80750419fa5",
+        "bytes": 591590
+      },
+      "processes": 24,
+      "comparableResponses": 120,
+      "phases": {
+        "clean": {
+          "open": {
+            "baseline": {
+              "samples": 4,
+              "p50Ms": 1274.904736499998,
+              "functionChecksIrBuiltIrReused": [
+                [
+                  517,
+                  1,
+                  0
+                ]
+              ]
+            },
+            "candidate": {
+              "samples": 4,
+              "p50Ms": 1255.846865499997,
+              "functionChecksIrBuiltIrReused": [
+                [
+                  517,
+                  1,
+                  0
+                ]
+              ]
+            }
+          },
+          "disk": {
+            "baseline": {
+              "samples": 4,
+              "p50Ms": 1090.5424559999942,
+              "functionChecksIrBuiltIrReused": [
+                [
+                  517,
+                  1,
+                  0
+                ]
+              ]
+            },
+            "candidate": {
+              "samples": 4,
+              "p50Ms": 505.70803599999437,
+              "functionChecksIrBuiltIrReused": [
+                [
+                  2,
+                  0,
+                  1
+                ]
+              ]
+            }
+          },
+          "reopen": {
+            "baseline": {
+              "samples": 4,
+              "p50Ms": 1002.4454285000033,
+              "functionChecksIrBuiltIrReused": [
+                [
+                  517,
+                  1,
+                  0
+                ]
+              ]
+            },
+            "candidate": {
+              "samples": 4,
+              "p50Ms": 430.05632199999155,
+              "functionChecksIrBuiltIrReused": [
+                [
+                  2,
+                  0,
+                  1
+                ]
+              ]
+            }
+          }
+        },
+        "edited": {
+          "open": {
+            "baseline": {
+              "samples": 4,
+              "p50Ms": 1207.0826665,
+              "functionChecksIrBuiltIrReused": [
+                [
+                  517,
+                  1,
+                  0
+                ]
+              ]
+            },
+            "candidate": {
+              "samples": 4,
+              "p50Ms": 1230.0814439999997,
+              "functionChecksIrBuiltIrReused": [
+                [
+                  517,
+                  1,
+                  0
+                ]
+              ]
+            }
+          },
+          "disk": {
+            "baseline": {
+              "samples": 4,
+              "p50Ms": 1233.9836694999988,
+              "functionChecksIrBuiltIrReused": [
+                [
+                  517,
+                  1,
+                  0
+                ]
+              ]
+            },
+            "candidate": {
+              "samples": 4,
+              "p50Ms": 671.5409970000081,
+              "functionChecksIrBuiltIrReused": [
+                [
+                  3,
+                  1,
+                  0
+                ]
+              ]
+            }
+          },
+          "reopen": {
+            "baseline": {
+              "samples": 4,
+              "p50Ms": 1011.219387500006,
+              "functionChecksIrBuiltIrReused": [
+                [
+                  517,
+                  1,
+                  0
+                ]
+              ]
+            },
+            "candidate": {
+              "samples": 4,
+              "p50Ms": 472.2262369999939,
+              "functionChecksIrBuiltIrReused": [
+                [
+                  3,
+                  1,
+                  0
+                ]
+              ]
+            }
+          }
+        },
+        "identity": {
+          "open": {
+            "baseline": {
+              "samples": 4,
+              "p50Ms": 1204.9350149999968,
+              "functionChecksIrBuiltIrReused": [
+                [
+                  517,
+                  1,
+                  0
+                ]
+              ]
+            },
+            "candidate": {
+              "samples": 4,
+              "p50Ms": 1223.6962129999965,
+              "functionChecksIrBuiltIrReused": [
+                [
+                  517,
+                  1,
+                  0
+                ]
+              ]
+            }
+          },
+          "reopen": {
+            "baseline": {
+              "samples": 4,
+              "p50Ms": 1038.043279,
+              "functionChecksIrBuiltIrReused": [
+                [
+                  517,
+                  1,
+                  0
+                ]
+              ]
+            },
+            "candidate": {
+              "samples": 4,
+              "p50Ms": 206.65634350000062,
+              "functionChecksIrBuiltIrReused": [
+                [
+                  2,
+                  0,
+                  1
+                ]
+              ]
+            }
+          }
+        }
+      }
+    },
+    "native": {
+      "receipt": {
+        "path": "ide/build/Release/lsp-reopen-work-20261130/linux-native/result.json",
+        "sha256": "207680abc16815bef1e5fb4bce55abbd916de1242d94b7f8fde74168c3d16b1a",
+        "bytes": 40342
+      },
+      "groups": 6,
+      "fixtureAssertions": 1762,
+      "fixtureLog": {
+        "path": "ide/build/Release/lsp-reopen-work-20261130/linux-native/reopen_native_test.log",
+        "sha256": "84f13e0ce3ac4bffb415730d2d3069a1fdef8da2ebf1dd98842873133e02b9ec",
+        "bytes": 369
+      }
+    },
+    "protocol": {
+      "receipt": {
+        "path": "ide/build/Release/lsp-reopen-work-20261130/linux-protocol/result.json",
+        "sha256": "a39b7e7afcd1302878a858de182ac235d6922240d947452e5d7be288de61169e",
+        "bytes": 35830
+      },
+      "groups": 46
+    }
+  },
+  "knownIssue": {
+    "receipt": {
+      "path": "ide/build/Release/lsp-reopen-work-20261130/quoted-probe/result.json",
+      "sha256": "be88aac7dc8bb7332ca8a576445894eacf8551f959933ef629a6f11020dc2efa",
+      "bytes": 13092
+    },
+    "scope": "observed source import by explicit .xl filename with open overlay"
+  },
+  "negativeControl": {
+    "path": "ide/build/Release/lsp-reopen-work-20261130/baseline-regression.log",
+    "sha256": "1285a904924e75e3023d7b008689256f376aa669e39f68835e190ce594cac2ea",
+    "bytes": 3412
+  },
+  "windowsFormalPerformance": "not-run-for-this-candidate",
+  "externalPublishPerformed": false,
+  "releaseReplaced": false,
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-reopen-work-20261130/evidence.tar.gz",
+      "sha256": "98f957dbea0a6e746835fc5107b42004c5a6eb8c358c87a28a21074266577ab4",
+      "bytes": 87916880
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-reopen-work-20261130/evidence.tar.gz.manifest.json",
+      "sha256": "d199f585836ee5bf8cb0a5a73d1c7d8a52515d0c80bb3a1d4b5ee17adaeeb556",
+      "bytes": 605256
+    },
+    "entries": 1241,
+    "uniquePayloads": 684
+  }
+}

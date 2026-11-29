@@ -87,6 +87,42 @@ void xlsSemanticCheckDestroy(xls_semantic_check* r)
     xlsFrozenInputsRelease(r->frozen);
     xlsContextRelease(r->context); xrtFree(r->path); if(r->lockInitialized) xrtMutexUnit(&r->lock); xrtFree(r);
 }
+/* After current import and stdlib expansion, allow one dependency to switch
+ * between disk and the editor. The regular-file probe for that loaded path
+ * is recorded by disk lookup and bypassed by overlay lookup. All other
+ * observations must agree before passing the previous memo to the checker. */
+static int sameDependencyResolution(const xls_semantic_check* previous,const xls_semantic_check* current)
+{
+    XL6_SourceReport before;
+    const XL6_SourceReport* after=&current->report;
+    if(!xlsFrontendCheckFunctionInputs(previous,&before) || !after->complete ||
+       before.count!=after->count || before.packagePathObserved!=after->packagePathObserved ||
+       (before.packagePath!=NULL)!=(after->packagePath!=NULL) ||
+       (before.packagePath && strcmp(before.packagePath,after->packagePath)))return 0;
+    const char* switched=NULL;
+    for(size_t i=0;i<before.count;++i){
+        const XL6_SourceReportItem *old=&before.items[i],*now=&after->items[i];
+        if(old->kind!=now->kind || strcmp(old->path,now->path))return 0;
+        if(strcmp(old->origin,now->origin)){
+            if(switched || old->kind!=XL6_SOURCE_REPORT_SOURCE || !strcmp(now->path,current->path) ||
+               !((!strcmp(old->origin,"disk") && !strcmp(now->origin,"overlay")) ||
+                 (!strcmp(old->origin,"overlay") && !strcmp(now->origin,"disk"))))return 0;
+            switched=now->path;
+        }
+        if((old->kind&XL6_SOURCE_REPORT_MANIFEST) &&
+           (old->rawSize!=now->rawSize || memcmp(old->rawSha256,now->rawSha256,sizeof(old->rawSha256))))return 0;
+    }
+    if(!switched)return 0;
+    size_t a=0,b=0;
+    while(a<before.probeCount || b<after->probeCount){
+        if(a<before.probeCount && before.probes[a].exists && !strcmp(before.probes[a].path,switched)){++a;continue;}
+        if(b<after->probeCount && after->probes[b].exists && !strcmp(after->probes[b].path,switched)){++b;continue;}
+        if(a==before.probeCount || b==after->probeCount || before.probes[a].exists!=after->probes[b].exists ||
+           strcmp(before.probes[a].path,after->probes[b].path))return 0;
+        ++a;++b;
+    }
+    return 1;
+}
 static xls_semantic_check* createBody(xls_context* context,const char* entry,
     const xls_semantic_input* inputs,size_t count,int dependenciesOnly,int captureIndex,const xls_syntax* syntax,
     xls_semantic_check* previous,int memoEnabled,xls_module_graph_scope* moduleScope,int (*cancelled)(void*),void* user,char* error,size_t capacity,const xls_input_batch* batch,int allowBorrow,int* retry,xls_frozen_inputs* frozen)
@@ -179,12 +215,11 @@ static xls_semantic_check* createBody(xls_context* context,const char* entry,
         if(memoEnabled) {
             const xls_sem_memo* baseline=NULL;
             int compatible=previous && xlsFrontendContextsEqual(previous->context,context) && previous->memo && previous->captureIndex==captureIndex && !strcmp(previous->path,r->path) &&
-                xlsSemanticCheckValidate(previous) && xlsInputTopologyOverlayCompatible(xlsSemanticCheckTopology(previous),&previous->overlay,&r->overlay);
-            /* The frontend compares every function/environment and maps
-             * coordinates against each report's original source bytes.
-             * Membership is exact or differences have a complete original
-             * lookup absence proof. Disk/probe/environment validity still
-             * precedes every borrowed per-function semantic/IR fact. */
+                xlsSemanticCheckValidate(previous) &&
+                (xlsInputTopologyOverlayCompatible(xlsSemanticCheckTopology(previous),&previous->overlay,&r->overlay) ||
+                 (batch && context && !r->parse.diags.count && sameDependencyResolution(previous,r)));
+            /* The frontend still compares every function and the semantic
+             * environment and maps coordinates against both source reports. */
             if(compatible) {baseline=previous->memo;irBaseline=previous->cachedIr;indexBaseline=previous;}
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
             okay=xlsFrontendSemCheckMemoFinal(r->parse.root,&r->parse.diags,module,captureIndex,r->path,
