@@ -12,6 +12,59 @@ static xls_text_edit edit(size_t sl,size_t sc,size_t el,size_t ec,const char* re
     return value;
 }
 
+static int compareSingleEdit(const xls_text* base, const xls_text_edit* change, size_t start, size_t end)
+{
+    const char* before=xlsTextData(base);
+    size_t size=xlsTextSize(base),suffix=size-end;
+    char expected[192];
+    CHECK(start+change->length+suffix<sizeof(expected));
+    memcpy(expected,before,start);
+    memcpy(expected+start,change->text,change->length);
+    memcpy(expected+start+change->length,before+end,suffix);
+    size_t expectedSize=start+change->length+suffix;
+    xls_text* fresh=xlsTextCreate(expected,expectedSize,sizeof(expected),NULL);
+    xls_text* actual=xlsTextApply(base,change,1,sizeof(expected),NULL);
+    CHECK(fresh && actual && xlsTextSize(actual)==expectedSize && !memcmp(xlsTextData(actual),expected,expectedSize));
+    CHECK(xlsTextLines(fresh)==xlsTextLines(actual));
+    for(size_t offset=0;offset<=expectedSize;++offset) {
+        xls_position a,b;int valid=xlsTextPosition(fresh,offset,&a);
+        CHECK(valid==xlsTextPosition(actual,offset,&b));
+        if(valid)CHECK(a.line==b.line && a.character==b.character);
+    }
+    xlsTextRelease(fresh);xlsTextRelease(actual);
+    return 0;
+}
+
+static int newlineEdits(void)
+{
+    const char alphabet[]="x\r\n";
+    char source[6],insert[4];
+    for(unsigned count=0,span=1;count<6;++count,span*=3)for(unsigned mask=0;mask<span;++mask) {
+        for(unsigned i=0,n=mask;i<count;++i,n/=3)source[i]=alphabet[n%3];
+        xls_text* base=xlsTextCreate(source,count,192,NULL);CHECK(base);
+        for(size_t start=0;start<=count;++start)for(size_t end=start;end<=count;++end) {
+            xls_position a,b;
+            if(!xlsTextPosition(base,start,&a) || !xlsTextPosition(base,end,&b))continue;
+            for(unsigned width=0,variants=1;width<4;++width,variants*=3)for(unsigned code=0;code<variants;++code) {
+                for(unsigned i=0,n=code;i<width;++i,n/=3)insert[i]=alphabet[n%3];
+                xls_text_edit change={.text=insert,.length=width,.hasRange=1,.start=a,.end=b};
+                CHECK(!compareSingleEdit(base,&change,start,end));
+            }
+        }
+        xlsTextRelease(base);
+    }
+    const char* unicode="\xef\xbb\xbf" "中\r\n😀\r" "α\n终\r\n";
+    xls_text* base=xlsTextCreate(unicode,strlen(unicode),192,NULL);CHECK(base);
+    for(size_t start=0;start<=strlen(unicode);++start)for(size_t end=start;end<=strlen(unicode);++end) {
+        xls_position a,b;
+        if(!xlsTextPosition(base,start,&a) || !xlsTextPosition(base,end,&b))continue;
+        xls_text_edit change=edit(a.line,a.character,b.line,b.character,"\n新😀\r");
+        CHECK(!compareSingleEdit(base,&change,start,end));
+    }
+    xlsTextRelease(base);
+    return 0;
+}
+
 int main(void)
 {
     enum xls_text_error error=XLS_TEXT_OK;
@@ -110,6 +163,7 @@ int main(void)
         xlsTextRelease(base); base=value; strcpy(reference,next);
     }
     xlsTextRelease(base);
-    printf("analysis_text_test passed: %d checks; immutable XRT-backed snapshots, ordered atomic UTF-16 edits, Unicode/CRLF/BOM, bounds and 500 differential revisions.\n",checks);
+    CHECK(!newlineEdits());
+    printf("analysis_text_test passed: %d checks; immutable XRT-backed snapshots, ordered atomic UTF-16 edits, Unicode/CRLF/BOM, bounds and flat snapshot parity.\n",checks);
     return 0;
 }

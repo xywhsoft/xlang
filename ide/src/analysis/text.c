@@ -57,18 +57,22 @@ void xlsTextRelease(xls_text* text)
 static int valid(const char* text, size_t length)
 { return (!length || text) && (!length || !memchr(text,0,length)) && xrtUtf8Valid((xstrview){text ? text : "",length},NULL); }
 
-static int indexLines(xls_text* text)
+static int appendLineStarts(xls_text* text, size_t at, size_t end)
 {
-    size_t at=0, start=0;
     const char* bytes=xlsTextData(text);
-    if(!xrtArrayPush(&text->lines,&start)) return 0;
-    while(at<text->bytes.Size) {
+    while(at<end) {
         char c=bytes[at++];
         if(c!='\r' && c!='\n') continue;
-        if(c=='\r' && at<text->bytes.Size && bytes[at]=='\n') ++at;
+        if(c=='\r' && at<end && bytes[at]=='\n') ++at;
         if(!xrtArrayPush(&text->lines,&at)) return 0;
     }
     return 1;
+}
+
+static int indexLines(xls_text* text)
+{
+    size_t start=0;
+    return xrtArrayPush(&text->lines,&start) && appendLineStarts(text,0,text->bytes.Size);
 }
 
 xls_text* xlsTextCreate(const char* text, size_t length, size_t limit, enum xls_text_error* error)
@@ -103,16 +107,21 @@ int xlsTextOffset(const xls_text* text, xls_position position, size_t* offset)
     return columnOffset(xlsTextData(text),text->bytes.Size,*start,position.character,offset);
 }
 
+static inline size_t lineStartAfter(const size_t* lines, size_t count, size_t offset)
+{
+    size_t first=0;
+    while(first<count) {
+        size_t middle=first+(count-first)/2;
+        if(lines[middle]<=offset) first=middle+1; else count=middle;
+    }
+    return first;
+}
+
 static inline int positionAt(const xls_text* text, size_t offset, size_t bom, int utf16, xls_position* position)
 {
     if(!text || !position || offset<bom || offset>text->bytes.Size) return 0;
     const size_t* lines=(const size_t*)text->lines.Data;
-    size_t first=0,last=text->lines.Count;
-    while(first<last) {
-        size_t middle=first+(last-first)/2;
-        if(lines[middle]<=offset) first=middle+1; else last=middle;
-    }
-    size_t line=first-1,at=line ? lines[line] : bom,units=0;
+    size_t line=lineStartAfter(lines,text->lines.Count,offset)-1,at=line ? lines[line] : bom,units=0;
     const char* bytes=xlsTextData(text);
     while(at<offset) {
         if(bytes[at]=='\r' || bytes[at]=='\n') return 0;
@@ -174,6 +183,70 @@ static size_t utf16Length(const char* bytes, size_t length)
     return units;
 }
 
+static int editBounds(const xls_text* text, const xls_text_edit* edit, int indexed, size_t limit,
+                      size_t* start, size_t* end, enum xls_text_error* error)
+{
+    if(edit->length>limit) { setError(error,XLS_TEXT_LIMIT); return 0; }
+    if(!valid(edit->text,edit->length)) { setError(error,XLS_TEXT_ENCODING); return 0; }
+    *start=0; *end=text->bytes.Size;
+    if(edit->hasRange) {
+        if(edit->start.line>edit->end.line || (edit->start.line==edit->end.line &&
+            edit->start.character>edit->end.character)) goto range;
+        int okay=indexed ? xlsTextOffset(text,edit->start,start) && xlsTextOffset(text,edit->end,end) :
+            bufferOffset(&text->bytes,edit->start,start) && bufferOffset(&text->bytes,edit->end,end);
+        if(!okay || *end<*start || (edit->hasRangeLength &&
+            utf16Length(xlsTextData(text)+*start,*end-*start)!=edit->rangeLength)) goto range;
+    } else if(edit->hasRangeLength) { setError(error,XLS_TEXT_ARGUMENT); return 0; }
+    if(edit->length>limit-(text->bytes.Size-(*end-*start))) { setError(error,XLS_TEXT_LIMIT); return 0; }
+    return 1;
+range:
+    setError(error,XLS_TEXT_RANGE);
+    return 0;
+}
+
+static int indexSingleEdit(xls_text* result, const xls_text* base, size_t start, size_t end, size_t inserted)
+{
+    const char* before=xlsTextData(base);
+    size_t size=base->bytes.Size;
+    /* Include a byte on each unchanged side and move either cut past a
+     * complete CRLF. This also captures CRLF pairs formed by the edit. */
+    size_t left=start ? start-1 : 0;
+    if(left && before[left]=='\n' && before[left-1]=='\r') --left;
+    size_t right=end+(end<size);
+    if(right<size && before[right]=='\n' && before[right-1]=='\r') ++right;
+    size_t newRight=start+inserted+(right-end);
+
+    const size_t* previous=(const size_t*)base->lines.Data;
+    size_t prefix=lineStartAfter(previous,base->lines.Count,left);
+    size_t suffix=lineStartAfter(previous,base->lines.Count,right);
+    if(!xrtArrayAppend(&result->lines,previous,prefix) || !appendLineStarts(result,left,newRight)) return 0;
+    if(suffix<base->lines.Count) {
+        size_t added=result->lines.Count;
+        if(!xrtArrayAppend(&result->lines,previous+suffix,base->lines.Count-suffix)) return 0;
+        size_t* lines=(size_t*)result->lines.Data;
+        if(newRight!=right)for(size_t i=added;i<result->lines.Count;++i) lines[i]=newRight+(lines[i]-right);
+    }
+    return 1;
+}
+
+static xls_text* applySingle(const xls_text* base, const xls_text_edit* edit, size_t limit, enum xls_text_error* error)
+{
+    if(!edit->hasRange && !edit->hasRangeLength) return xlsTextCreate(edit->text,edit->length,limit,error);
+    size_t start,end;
+    if(!editBounds(base,edit,1,limit,&start,&end,error)) return NULL;
+    const char* before=xlsTextData(base);
+    size_t suffix=base->bytes.Size-end;
+    xls_text* result=allocateText();
+    if(result && xrtStrBufReserve(&result->bytes,start+edit->length+suffix) &&
+       xrtStrBufAppend(&result->bytes,(xstrview){before,start}) &&
+       xrtStrBufAppend(&result->bytes,(xstrview){edit->text ? edit->text : "",edit->length}) &&
+       xrtStrBufAppend(&result->bytes,(xstrview){before+end,suffix}) &&
+       indexSingleEdit(result,base,start,end,edit->length)) return result;
+    xlsTextRelease(result);
+    setError(error,XLS_TEXT_MEMORY);
+    return NULL;
+}
+
 xls_text* xlsTextApply(const xls_text* base, const xls_text_edit* edits, size_t count,
                      size_t limit, enum xls_text_error* error)
 {
@@ -181,25 +254,14 @@ xls_text* xlsTextApply(const xls_text* base, const xls_text_edit* edits, size_t 
     if(!base || (count && !edits)) { setError(error,XLS_TEXT_ARGUMENT); return NULL; }
     if(count>1024 || base->bytes.Size>limit || limit==(size_t)-1) { setError(error,XLS_TEXT_LIMIT); return NULL; }
     if(!count) return xlsTextRetain((xls_text*)base);
+    if(count==1) return applySingle(base,edits,limit,error);
     xls_text* result=allocateText();
     if(!result || !xrtStrBufAppend(&result->bytes,xrtStrBufView(&base->bytes))) goto memory;
     for(size_t i=0;i<count;++i) {
         const xls_text_edit* edit=&edits[i];
-        size_t start=0,end=result->bytes.Size;
-        if(edit->length>limit) { setError(error,XLS_TEXT_LIMIT); goto failed; }
-        if(!valid(edit->text,edit->length)) { setError(error,XLS_TEXT_ENCODING); goto failed; }
-        if(edit->hasRange) {
-            if(edit->start.line>edit->end.line || (edit->start.line==edit->end.line &&
-                edit->start.character>edit->end.character)) { setError(error,XLS_TEXT_RANGE); goto failed; }
-            int okay=i ? bufferOffset(&result->bytes,edit->start,&start) && bufferOffset(&result->bytes,edit->end,&end) :
-                xlsTextOffset(base,edit->start,&start) && xlsTextOffset(base,edit->end,&end);
-            if(!okay || end<start || (edit->hasRangeLength &&
-                utf16Length(xlsTextData(result)+start,end-start)!=edit->rangeLength)) {
-                setError(error,XLS_TEXT_RANGE); goto failed;
-            }
-        } else if(edit->hasRangeLength) { setError(error,XLS_TEXT_ARGUMENT); goto failed; }
+        size_t start,end;
+        if(!editBounds(i ? result : base,edit,i==0,limit,&start,&end,error)) goto failed;
         size_t retained=result->bytes.Size-(end-start);
-        if(edit->length>limit-retained) { setError(error,XLS_TEXT_LIMIT); goto failed; }
         size_t next=retained+edit->length;
         size_t previous=result->bytes.Size;
         if(!xrtStrBufReserve(&result->bytes,next+1)) goto memory;
