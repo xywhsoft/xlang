@@ -1,0 +1,465 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "sourceCommit": "c0ee28657e50da6e7832862af3416dc75e3ce561",
+  "stage": "lsp-source-identity-20261129",
+  "developmentStatus": "performance-attribution",
+  "candidate": {
+    "server": {
+      "path": "ide/build/Release/lsp-completion-ranges-20261129/candidate-release/xlang-ls.exe",
+      "sha256": "3bd6b8bbc7fcca24714315e61452aff53dfe513c6a671d65816aa61bb055f55d",
+      "bytes": 11564786
+    },
+    "gui": {
+      "path": "ide/build/Release/lsp-completion-ranges-20261129/candidate-release/xlang_ide.exe",
+      "sha256": "57a6a103aba1e2567f28b7fbd0a9f3fb03d7bd6cbb81f67c8819bd39eebbd10e",
+      "bytes": 2568485
+    },
+    "serverBuild": {
+      "path": "ide/build/Release/lsp-completion-ranges-20261129/candidate-release/build-result.json",
+      "sha256": "5fa965e520f565f5e9dc1d4b6e44765b39b4d3d1ba3742ed171d0908bd054645",
+      "bytes": 2769086
+    },
+    "guiBuild": {
+      "path": "ide/build/Release/lsp-completion-ranges-20261129/candidate-release/gui-candidate-build-inputs.json",
+      "sha256": "627f8d42d719b56a305b3fe801b088a5e610488fac9130718d61e4885c566504",
+      "bytes": 215520
+    }
+  },
+  "installedVersion": "0.110",
+  "fixture": "Real XGE GUI and native language client, one entry with a 256-function disk import. Entry edits alternate a local identifier and insert a prefix character for automatic or forced completion.",
+  "measurement": "Win32 performance counter on the same host. Diagnostic instrumentation adds calls and logging. The marked frontend phases include source report and guard work. Runs are bounded and are not a formal whole-product timing gate.",
+  "runs": {
+    "trace-large-source": {
+      "method": "1 MiB entry with measured source report and move preparation",
+      "samples": 96,
+      "serverSha256": "c9dc221cb5c605f38e7239a4ffc1975b71f4aac6b521889f1100fd747add592f",
+      "raw": {
+        "path": "ide/build/Release/lsp-source-identity-20261129/trace-large-source/result.json",
+        "sha256": "e58c04e35ee5ef8d02b47353ee34629133a889ee8438b063b5d6c73b7cd5c458",
+        "bytes": 304729
+      },
+      "summaryMs": {
+        "auto": {
+          "requestToReply": {
+            "samples": 48,
+            "p50": 36.336599946022034,
+            "p95": 42.30689990520477,
+            "maximum": 60.49150002002716
+          },
+          "planner": {
+            "samples": 48,
+            "p50": 2.658600091934204,
+            "p95": 3.5407999753952026,
+            "maximum": 3.8952999114990234
+          },
+          "decodeToOwner": {
+            "samples": 48,
+            "p50": 0.780500054359436,
+            "p95": 1.4434999227523804,
+            "maximum": 1.8138999938964844
+          },
+          "ownerToRender": {
+            "samples": 48,
+            "p50": 7.718999981880188,
+            "p95": 11.441699981689453,
+            "maximum": 18.710399985313416
+          },
+          "core.cursorSyntax": {
+            "samples": 48,
+            "p50": 0.6368000507354736,
+            "p95": 0.8035000562667847,
+            "maximum": 1.389299988746643
+          },
+          "core.buildAndSave": {
+            "samples": 48,
+            "p50": 26.07729995250702,
+            "p95": 29.77969992160797,
+            "maximum": 31.76640009880066
+          },
+          "body.prepare": {
+            "samples": 48,
+            "p50": 1.2395999431610107,
+            "p95": 1.5593000650405884,
+            "maximum": 1.7824000120162964
+          },
+          "body.parseEntry": {
+            "samples": 48,
+            "p50": 6.475199937820435,
+            "p95": 7.844099998474121,
+            "maximum": 8.246500015258789
+          },
+          "body.expandImports": {
+            "samples": 48,
+            "p50": 5.095099925994873,
+            "p95": 6.56470000743866,
+            "maximum": 6.600600004196167
+          },
+          "body.checkSemantic": {
+            "samples": 48,
+            "p50": 11.150299906730652,
+            "p95": 14.029600024223328,
+            "maximum": 16.615100026130676
+          },
+          "snapshot.sourceGraph": {
+            "samples": 48,
+            "p50": 0.6678999662399292,
+            "p95": 1.030400037765503,
+            "maximum": 1.2910000085830688
+          },
+          "snapshot.convertRanges": {
+            "samples": 48,
+            "p50": 0.37090003490448,
+            "p95": 0.4257000684738159,
+            "maximum": 0.5888999700546265
+          },
+          "snapshot.revalidate": {
+            "samples": 48,
+            "p50": 2.4843000173568726,
+            "p95": 2.9215999841690063,
+            "maximum": 2.9921000003814697
+          },
+          "discardedBodies": {
+            "samples": 48,
+            "p50": 0,
+            "p95": 0,
+            "maximum": 0
+          },
+          "sourceReport": {
+            "samples": 48,
+            "p50": 6.164000034332275,
+            "p95": 7.550899982452393,
+            "maximum": 7.967299938201904
+          },
+          "semanticMoves": {
+            "samples": 48,
+            "p50": 5.683799982070923,
+            "p95": 7.212100028991699,
+            "maximum": 8.23580002784729
+          }
+        },
+        "forced": {
+          "requestToReply": {
+            "samples": 48,
+            "p50": 34.771600008010864,
+            "p95": 44.73730003833771,
+            "maximum": 64.08210003376007
+          },
+          "planner": {
+            "samples": 48,
+            "p50": 2.3895000219345093,
+            "p95": 3.1955000162124634,
+            "maximum": 3.4012999534606934
+          },
+          "decodeToOwner": {
+            "samples": 48,
+            "p50": 0.608199954032898,
+            "p95": 1.4984999895095825,
+            "maximum": 23.474499940872192
+          },
+          "ownerToRender": {
+            "samples": 48,
+            "p50": 8.084200024604797,
+            "p95": 10.348999977111816,
+            "maximum": 12.88699996471405
+          },
+          "core.cursorSyntax": {
+            "samples": 48,
+            "p50": 0.5700000524520874,
+            "p95": 1.0206999778747559,
+            "maximum": 1.0801000595092773
+          },
+          "core.buildAndSave": {
+            "samples": 48,
+            "p50": 25.380499958992004,
+            "p95": 33.05970001220703,
+            "maximum": 35.81599998474121
+          },
+          "body.prepare": {
+            "samples": 48,
+            "p50": 1.152000069618225,
+            "p95": 1.9959999322891235,
+            "maximum": 2.3150999546051025
+          },
+          "body.parseEntry": {
+            "samples": 48,
+            "p50": 6.253200054168701,
+            "p95": 8.945099949836731,
+            "maximum": 10.248900055885315
+          },
+          "body.expandImports": {
+            "samples": 48,
+            "p50": 5.105699896812439,
+            "p95": 7.406800031661987,
+            "maximum": 8.508100032806396
+          },
+          "body.checkSemantic": {
+            "samples": 48,
+            "p50": 10.664899945259094,
+            "p95": 15.519799947738647,
+            "maximum": 16.13950002193451
+          },
+          "snapshot.sourceGraph": {
+            "samples": 48,
+            "p50": 0.6250998973846436,
+            "p95": 0.8662999868392944,
+            "maximum": 1.5986000299453735
+          },
+          "snapshot.convertRanges": {
+            "samples": 48,
+            "p50": 0.36740005016326904,
+            "p95": 0.4471999406814575,
+            "maximum": 0.7711000442504883
+          },
+          "snapshot.revalidate": {
+            "samples": 48,
+            "p50": 2.2900999784469604,
+            "p95": 3.2929000854492188,
+            "maximum": 5.036500096321106
+          },
+          "discardedBodies": {
+            "samples": 48,
+            "p50": 0,
+            "p95": 0,
+            "maximum": 0
+          },
+          "sourceReport": {
+            "samples": 48,
+            "p50": 5.969200015068054,
+            "p95": 8.45009994506836,
+            "maximum": 9.927200078964233
+          },
+          "semanticMoves": {
+            "samples": 48,
+            "p50": 5.375200033187866,
+            "p95": 8.130800008773804,
+            "maximum": 9.473100066184998
+          }
+        }
+      }
+    },
+    "trace-small-source": {
+      "method": "8 KiB entry with measured source report and move preparation",
+      "samples": 96,
+      "serverSha256": "c9dc221cb5c605f38e7239a4ffc1975b71f4aac6b521889f1100fd747add592f",
+      "raw": {
+        "path": "ide/build/Release/lsp-source-identity-20261129/trace-small-source/result.json",
+        "sha256": "316da5d86c48f4725efeafa972e1d4b283dc5260719eedc7a601ef0152ad6096",
+        "bytes": 305501
+      },
+      "summaryMs": {
+        "auto": {
+          "requestToReply": {
+            "samples": 48,
+            "p50": 19.498000025749207,
+            "p95": 24.26010000705719,
+            "maximum": 47.53369998931885
+          },
+          "planner": {
+            "samples": 48,
+            "p50": 0.07940006256103516,
+            "p95": 0.10879993438720703,
+            "maximum": 0.12260007858276367
+          },
+          "decodeToOwner": {
+            "samples": 48,
+            "p50": 0.6647000312805176,
+            "p95": 1.5513999462127686,
+            "maximum": 1.9686000347137451
+          },
+          "ownerToRender": {
+            "samples": 48,
+            "p50": 7.57669997215271,
+            "p95": 10.323099970817566,
+            "maximum": 11.561699986457825
+          },
+          "core.cursorSyntax": {
+            "samples": 48,
+            "p50": 0.09399998188018799,
+            "p95": 0.12370002269744873,
+            "maximum": 0.12630009651184082
+          },
+          "core.buildAndSave": {
+            "samples": 48,
+            "p50": 12.735999941825867,
+            "p95": 17.00880002975464,
+            "maximum": 21.656100034713745
+          },
+          "body.prepare": {
+            "samples": 48,
+            "p50": 1.2537000179290771,
+            "p95": 1.7860000133514404,
+            "maximum": 2.464200019836426
+          },
+          "body.parseEntry": {
+            "samples": 48,
+            "p50": 0.24029994010925293,
+            "p95": 0.4179999828338623,
+            "maximum": 0.4621999263763428
+          },
+          "body.expandImports": {
+            "samples": 48,
+            "p50": 4.701900005340576,
+            "p95": 6.5329999923706055,
+            "maximum": 7.457599997520447
+          },
+          "body.checkSemantic": {
+            "samples": 48,
+            "p50": 4.599699974060059,
+            "p95": 5.623699903488159,
+            "maximum": 6.760699987411499
+          },
+          "snapshot.sourceGraph": {
+            "samples": 48,
+            "p50": 0.3876999616622925,
+            "p95": 0.49689996242523193,
+            "maximum": 0.6483999490737915
+          },
+          "snapshot.convertRanges": {
+            "samples": 48,
+            "p50": 0.10400009155273438,
+            "p95": 0.14400005340576172,
+            "maximum": 0.1464000940322876
+          },
+          "snapshot.revalidate": {
+            "samples": 48,
+            "p50": 2.031100034713745,
+            "p95": 2.77020001411438,
+            "maximum": 2.8075000047683716
+          },
+          "discardedBodies": {
+            "samples": 48,
+            "p50": 0,
+            "p95": 0,
+            "maximum": 0
+          },
+          "sourceReport": {
+            "samples": 48,
+            "p50": 0.05650007724761963,
+            "p95": 0.08099997043609619,
+            "maximum": 0.09549999237060547
+          },
+          "semanticMoves": {
+            "samples": 48,
+            "p50": 0.06989991664886475,
+            "p95": 0.11959993839263916,
+            "maximum": 0.131600022315979
+          }
+        },
+        "forced": {
+          "requestToReply": {
+            "samples": 48,
+            "p50": 20.24400007724762,
+            "p95": 24.113799929618835,
+            "maximum": 55.61180007457733
+          },
+          "planner": {
+            "samples": 48,
+            "p50": 0.0821000337600708,
+            "p95": 0.10710000991821289,
+            "maximum": 0.12800002098083496
+          },
+          "decodeToOwner": {
+            "samples": 48,
+            "p50": 0.6873999834060669,
+            "p95": 1.670699954032898,
+            "maximum": 1.965499997138977
+          },
+          "ownerToRender": {
+            "samples": 48,
+            "p50": 8.657299995422363,
+            "p95": 11.337299942970276,
+            "maximum": 11.89330005645752
+          },
+          "core.cursorSyntax": {
+            "samples": 48,
+            "p50": 0.09469997882843018,
+            "p95": 0.11719989776611328,
+            "maximum": 0.12369990348815918
+          },
+          "core.buildAndSave": {
+            "samples": 48,
+            "p50": 13.368299961090088,
+            "p95": 15.589699983596802,
+            "maximum": 21.976500034332275
+          },
+          "body.prepare": {
+            "samples": 48,
+            "p50": 1.2761000394821167,
+            "p95": 1.597599983215332,
+            "maximum": 1.9242000579833984
+          },
+          "body.parseEntry": {
+            "samples": 48,
+            "p50": 0.24489998817443848,
+            "p95": 0.47089993953704834,
+            "maximum": 0.5284000635147095
+          },
+          "body.expandImports": {
+            "samples": 48,
+            "p50": 4.937800049781799,
+            "p95": 6.197799921035767,
+            "maximum": 7.5507999658584595
+          },
+          "body.checkSemantic": {
+            "samples": 48,
+            "p50": 5.114300012588501,
+            "p95": 6.04830002784729,
+            "maximum": 6.67110002040863
+          },
+          "snapshot.sourceGraph": {
+            "samples": 48,
+            "p50": 0.3604999780654907,
+            "p95": 0.4876999855041504,
+            "maximum": 0.7791000604629517
+          },
+          "snapshot.convertRanges": {
+            "samples": 48,
+            "p50": 0.10030007362365723,
+            "p95": 0.14079999923706055,
+            "maximum": 0.18219995498657227
+          },
+          "snapshot.revalidate": {
+            "samples": 48,
+            "p50": 2.0911999940872192,
+            "p95": 3.312399983406067,
+            "maximum": 3.3833000659942627
+          },
+          "discardedBodies": {
+            "samples": 48,
+            "p50": 0,
+            "p95": 0,
+            "maximum": 0
+          },
+          "sourceReport": {
+            "samples": 48,
+            "p50": 0.05860006809234619,
+            "p95": 0.1118999719619751,
+            "maximum": 0.16180002689361572
+          },
+          "semanticMoves": {
+            "samples": 48,
+            "p50": 0.07529997825622559,
+            "p95": 0.11909997463226318,
+            "maximum": 0.23080003261566162
+          }
+        }
+      }
+    }
+  },
+  "rawEvidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-source-identity-20261129/raw-evidence.tar.gz",
+      "sha256": "a4585e9b9981d88b3a1206c0752a512e9f3305bf48fbb4daffb2d2f5b9520e11",
+      "bytes": 494695
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-source-identity-20261129/raw-evidence.tar.gz.manifest.json",
+      "sha256": "feec487bb3685b070e157b17aaa8cdebccb3b008136e91176c2ad113414abf9d",
+      "bytes": 17030
+    },
+    "entries": 55,
+    "uniquePayloads": 41
+  }
+}
