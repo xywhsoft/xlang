@@ -165,6 +165,19 @@ static int run(void)
  xrtValueRelease(submitted);
  CHECK(xrtAtomic32Load(&wakes,XMEMORY_ACQUIRE)==1);
  char* original=xrtJsonStringify(snapshot.documents,false,NULL); CHECK(original); xide_diagnostic_query* retained=query;
+ const xvalue* originalDocuments=snapshot.documents;
+ size_t originalBytes=snapshot.retainedReportBytes;
+ xide_diagnostic_publication* unchanged[2]={0};
+ for(size_t i=0;i<2;++i) {
+  query=i ? xideDiagnosticStoreSweep(store) : xideDiagnosticStoreSnapshot(store);
+  CHECK(query && waitFor(query,&snapshot)==XIDE_DIAGNOSTIC_READY && snapshot.documents==originalDocuments);
+  CHECK(snapshot.records==1 && snapshot.retainedReportBytes==originalBytes && !xrtValueCount(snapshot.invalidated));
+  unchanged[i]=takePublication(query); CHECK(unchanged[i]);
+ }
+ CHECK(unchanged[0]==unchanged[1]);
+ xideDiagnosticPublicationDestroy(unchanged[0]);
+ CHECK(xideDiagnosticPublicationCount(unchanged[1])==2);
+ xideDiagnosticPublicationDestroy(unchanged[1]);
 
  value=capture(root,second,inputs,5,0); CHECK(value.guard);
  /* The same facts with a different valid object-key order must still dedupe. */
@@ -178,9 +191,16 @@ static int run(void)
   }
  }
  query=insert(store,"second",value); CHECK(query && waitFor(query,&snapshot)==XIDE_DIAGNOSTIC_READY && snapshot.records==2);
+ CHECK(snapshot.documents!=originalDocuments);
  CHECK(xrtValueCount(snapshot.documents)==3 && errors(snapshot.documents,common)==1 && errors(snapshot.documents,first)==0 && errors(snapshot.documents,second)==0);
  xideDiagnosticQueryDestroy(query);
- value=capture(root,first,inputs,5,0); CHECK(value.guard); char* alias=xrtPathJoin(root,"δELTA.XL"); CHECK(alias && xidePathLexicalEqual(alias,first));
+ value=capture(root,first,inputs,5,0); CHECK(value.guard);
+#ifdef _WIN32
+ char* alias=xrtPathJoin(root,"δELTA.XL");
+#else
+ char* alias=xrtPathJoin(root,"./Δelta.xl");
+#endif
+ CHECK(alias && xidePathLexicalEqual(alias,first));
  documents=xrtValueObjectGet(value.result,xrtStrView("documents"));
  for(size_t i=0;i<xrtValueCount(documents);++i) {
   xvalue* group=xrtValueArrayGet(documents,i);
@@ -327,9 +347,13 @@ static int reverseOwners(void)
  CHECK(snapshot.dependencyGraph.roots==1 && snapshot.dependencyGraph.edges==1 && snapshot.dependencyGraph.paths==1 && snapshot.dependencyGraph.generation==old.generation+1);xideDiagnosticQueryDestroy(q);
  xideLanguageInputGuardRelease(first.guard);xrtValueRelease(first.result);
  first=capture(root,a,inputs,3,0);CHECK(first.guard);q=insert(store,"new-owner",first);CHECK(q && waitFor(q,&snapshot)==XIDE_DIAGNOSTIC_READY && snapshot.records==2 && snapshot.dependencyGraph.roots==2);xideDiagnosticQueryDestroy(q);
+ #ifdef _WIN32
  char* variant=xrtStrDup(a);CHECK(variant);char* upper=strstr(variant,"Ä");CHECK(upper);memcpy(upper,"ä",2);
  for(char* p=variant;*p;++p)if(*p=='\\')*p='/';
- CHECK(xidePathLexicalEqual(a,variant));
+ #else
+ char* variant=xrtPathJoin(root,"./Ä-entry.xl");
+ #endif
+ CHECK(variant && xidePathLexicalEqual(a,variant));
  q=xideDiagnosticStoreInvalidate(store,variant);CHECK(q && waitFor(q,&snapshot)==XIDE_DIAGNOSTIC_READY && snapshot.records==1 && invalidated(snapshot.invalidated,"new-owner") && !invalidated(snapshot.invalidated,"independent"));xideDiagnosticQueryDestroy(q);
  q=xideDiagnosticStoreRemove(store,"independent");CHECK(q && waitFor(q,&snapshot)==XIDE_DIAGNOSTIC_READY && !snapshot.records && !snapshot.dependencyGraph.roots && !snapshot.dependencyGraph.paths && !snapshot.dependencyGraph.edges && !snapshot.dependencyFallbacks);xideDiagnosticQueryDestroy(q);
  xideDiagnosticStoreDestroy(store);xrtFree(variant);xrtFree(a);xrtFree(b);xrtFree(unused);xrtFree(candidate);xrtFree(root);return 1;

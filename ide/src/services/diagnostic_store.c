@@ -15,6 +15,7 @@
 typedef struct stored_group { xide_path_key* key; xvalue* value; } stored_group;
 typedef struct record { char* key; xide_language_input_guard* guard; xls_context* memberOwner;xarray groups; size_t bytes; } record;
 struct xide_diagnostic_store { xtaskpool* pool; record* records[RECORD_LIMIT]; xide_diagnostic_limits limits; int dependencies;xide_analysis_catalog* catalog;
+ xide_diagnostic_publication* publication;
 #ifdef XLS_COMPILER_XRT
  xls_dependency_graph* reverse;uint64_t reverseFallbacks;
 #endif
@@ -24,7 +25,7 @@ enum operation { PUT,REMOVE,INVALIDATE,SWEEP,SNAPSHOT,CLEAR };
 typedef struct input { xide_diagnostic_store* store; enum operation kind; char* key; xvalue* checked; xide_language_input_guard* guard;xide_analysis_catalog* catalog;xls_context* memberOwner; } input;
 typedef struct dependency_set { char id[65];xvalue* chunks; } dependency_set;
 typedef struct dependency_index {char id[65];size_t index;} dependency_index;
-struct xide_diagnostic_publication { xvalue* documents; xarray keys,dependencies,dependencyIndex,groupDependencies; };
+struct xide_diagnostic_publication { xatomic32 references; xvalue* documents; xarray keys,dependencies,dependencyIndex,groupDependencies; };
 typedef struct output { xide_diagnostic_publication* publication; xvalue* invalidated; size_t records,bytes; uint64_t thread; int taken; char* conflictPath; char error[256];
 #ifdef XLS_COMPILER_XRT
  xls_dependency_stats dependencyGraph;uint64_t dependencyFallbacks;int dependencyIndexed;
@@ -72,9 +73,14 @@ static void freeInput(void* data,void* user)
 { (void)user; input* value=data; xrtFree(value->key); xrtValueRelease(value->checked); xideLanguageInputGuardRelease(value->guard);xideAnalysisCatalogDestroy(value->catalog);xlsContextRelease(value->memberOwner); xrtFree(value); }
 static void freeOutput(void* data,void* user)
 { (void)user; output* value=data; xideDiagnosticPublicationDestroy(value->publication); xrtValueRelease(value->invalidated); xrtFree(value->conflictPath); xrtFree(value); }
+static xide_diagnostic_publication* retainPublication(xide_diagnostic_publication* publication)
+{
+ xrtAtomic32FetchAdd(&publication->references,1,XMEMORY_RELAXED);
+ return publication;
+}
 void xideDiagnosticPublicationDestroy(xide_diagnostic_publication* publication)
 {
- if(!publication) return;
+ if(!publication || xrtAtomic32FetchSub(&publication->references,1,XMEMORY_ACQ_REL)!=1) return;
  xide_path_key** keys=(xide_path_key**)publication->keys.Data;
  for(size_t i=0;i<publication->keys.Count;++i) free(keys[i]);
  for(size_t i=0;i<publication->dependencies.Count;++i) xrtValueRelease(((dependency_set*)publication->dependencies.Data)[i].chunks);
@@ -250,7 +256,6 @@ static int makeSnapshot(xide_diagnostic_store* store,record* const* records,size
  if(limit<publishedBytes) return fail(out,"Merged diagnostic report byte limit exceeded.");
  if(!xrtArrayInit(&references,sizeof(group_ref)) || !xrtArrayInit(&seen,sizeof(seen_diagnostic)) || !xrtMapInit(&hashes,sizeof(size_t))) { fail(out,"Cannot allocate diagnostic merge state."); goto done; }
  for(size_t i=0;i<count;++i) if(records[i]) {
-  ++out->records; if(!addBytes(&out->bytes,records[i]->bytes)) { fail(out,"Diagnostic report size overflow."); goto done; }
   stored_group* groups=(stored_group*)records[i]->groups.Data;
   for(size_t j=0;j<records[i]->groups.Count;++j) { group_ref ref={&groups[j],i*(FILE_LIMIT+RECORD_LIMIT)+j}; if(!xrtArrayPush(&references,&ref)) { fail(out,"Cannot index diagnostic contributions."); goto done; } }
  }
@@ -258,7 +263,9 @@ static int makeSnapshot(xide_diagnostic_store* store,record* const* records,size
  unsigned char contexts[RECORD_LIMIT][RECORD_LIMIT]={{0}};
  if(catalog && !selectContributions(catalog,records,count,&references,contexts,cancel,out)) goto done;
  out->publication=xrtCalloc(1,sizeof(*out->publication));
- if(!out->publication || !xrtArrayInit(&out->publication->keys,sizeof(xide_path_key*)) ||
+ if(!out->publication) { fail(out,"Cannot allocate merged diagnostics."); goto done; }
+ xrtAtomic32Init(&out->publication->references,1);
+ if(!xrtArrayInit(&out->publication->keys,sizeof(xide_path_key*)) ||
     !xrtArrayInit(&out->publication->dependencies,sizeof(dependency_set)) || !xrtArrayInit(&out->publication->dependencyIndex,sizeof(dependency_index)) ||
     !xrtArrayInit(&out->publication->groupDependencies,sizeof(size_t)) || !(out->publication->documents=xrtValueArray())) { fail(out,"Cannot allocate merged diagnostics."); goto done; }
  group_ref* refs=(group_ref*)references.Data; xvalue* merged=NULL; const stored_group* previous=NULL; uint64 groupId=0;
@@ -345,15 +352,28 @@ static xtaskoutcome execute(xcancel* cancel,void* data,xtaskvalue* result)
   if(slot==store->limits.records) { fail(out,"Diagnostic entry limit exceeded."); goto done; }
   fresh=buildRecord(in,cancel,out); if(!fresh) goto done; trial[slot]=fresh;
  }
- size_t bytes=0;
- for(size_t i=0;i<store->limits.records;++i) if(trial[i] && (!addBytes(&bytes,trial[i]->bytes) || bytes>store->limits.retainedReportBytes)) { fail(out,"Retained diagnostic report byte limit exceeded."); goto done; }
- if(!makeSnapshot(store,trial,store->limits.records,in->catalog ? in->catalog : store->catalog,cancel,out)) goto done;
+ int changed=!store->publication || in->catalog!=NULL;
+ for(size_t i=0;i<store->limits.records;++i) {
+  changed|=trial[i]!=store->records[i];
+  if(!trial[i])continue;
+  ++out->records;
+  if(!addBytes(&out->bytes,trial[i]->bytes) || out->bytes>store->limits.retainedReportBytes) { fail(out,"Retained diagnostic report byte limit exceeded."); goto done; }
+ }
+ /* Guard validation and record removal precede this decision, including on
+    disk sweeps. An unchanged record set keeps its immutable publication. */
+ if(changed) {
+  if(!makeSnapshot(store,trial,store->limits.records,in->catalog ? in->catalog : store->catalog,cancel,out)) goto done;
+ } else out->publication=retainPublication(store->publication);
  if(xrtCancelRequested(cancel)) goto done;
 #ifdef XLS_COMPILER_XRT
  if(!reverseUpdate(store,trial,cancel)) goto done;
 #endif
  for(size_t i=0;i<store->limits.records;++i) if(store->records[i]!=trial[i]) { releaseRecord(store->records[i]); store->records[i]=trial[i]; }
  if(in->catalog) {xideAnalysisCatalogDestroy(store->catalog);store->catalog=xideAnalysisCatalogRetain(in->catalog);}
+ if(changed) {
+  xideDiagnosticPublicationDestroy(store->publication);
+  store->publication=retainPublication(out->publication);
+ }
  fresh=NULL;
 #ifdef XLS_COMPILER_XRT
  xlsDependencyGraphStats(store->reverse,&out->dependencyGraph);out->dependencyFallbacks=store->reverseFallbacks;out->dependencyIndexed=store->reverse!=NULL;
@@ -381,6 +401,7 @@ void xideDiagnosticStoreDestroy(xide_diagnostic_store* store)
 {
  if(!store) return;
  if(store->pool) { xrtTaskPoolCancel(store->pool); xrtTaskPoolDestroy(store->pool); }
+ xideDiagnosticPublicationDestroy(store->publication);
  for(size_t i=0;i<RECORD_LIMIT;++i) releaseRecord(store->records[i]);
  xideAnalysisCatalogDestroy(store->catalog);
 #ifdef XLS_COMPILER_XRT

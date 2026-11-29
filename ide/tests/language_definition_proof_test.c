@@ -65,7 +65,12 @@ static int run(void)
  CHECK(!xideLanguageCheckDefinitionWithProof(NULL,"x",1,0,0));
  char relative[160]; snprintf(relative,sizeof(relative),"build/definition-proof-%llu-%llu",(unsigned long long)xrtThreadCurrentId(),(unsigned long long)xlsTestClockMicros());
  CHECK(xrtDirCreateAll(relative)); char* root=xrtPathAbs(relative); CHECK(root);
- char *entry=xrtPathJoin(root,"入口😀.xl"),*dep=xrtPathJoin(root,"target_dep.xl"),*unused=xrtPathJoin(root,"unused.xl"),*compiler=xrtPathJoin(root,"absent/xl.exe"),*alias=xrtPathJoin(root,"TARGET_DEP.XL");
+ char *entry=xrtPathJoin(root,"入口😀.xl"),*dep=xrtPathJoin(root,"target_dep.xl"),*unused=xrtPathJoin(root,"unused.xl"),*compiler=xrtPathJoin(root,"absent/xl.exe");
+#ifdef _WIN32
+ char* alias=xrtPathJoin(root,"TARGET_DEP.XL");
+#else
+ char* alias=xrtPathJoin(root,"./target_dep.xl");
+#endif
  CHECK(entry && dep && unused && compiler && alias);
  const char* text="\nimport target_dep\nfunc main(...) as int\n string 文本 = \"😀\"; return target_dep.value()\nend\n";
  const char* body="export func value() as int\n string 文本 = \"😀\"\n return 7\nend\n";
