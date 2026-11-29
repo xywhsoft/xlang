@@ -1,0 +1,204 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "sourceCommit": "0fc7f0189",
+  "installedVersion": "0.110",
+  "candidateVersion": "0.111",
+  "currentCandidateReport": {
+    "path": "dev/release-materials/provenance/lsp-workspace-member-retirement-20261129.json",
+    "sha256": "1cc5c96eae760c1ba973cb4d047c1671980c7a66965fc2588c7e6c3839c22643",
+    "bytes": 5884
+  },
+  "observationsScope": "Private diagnostic stdio images with the original checked working-directory and runtime, one process at a time",
+  "fullWorkspace": {
+    "sourceLines": 109256,
+    "roots": 17,
+    "samples": [
+      {
+        "phase": "indexing",
+        "heap": {
+          "spanCount": 46,
+          "backingBytes": 202098
+        },
+        "workingSet": 7880704,
+        "peakWorkingSet": 7884800,
+        "private": 2101248,
+        "peakPagefile": 2101248
+      },
+      {
+        "phase": "cancelled",
+        "heap": {
+          "spanCount": 138,
+          "backingBytes": 609670
+        },
+        "workingSet": 11321344,
+        "peakWorkingSet": 11472896,
+        "private": 4546560,
+        "peakPagefile": 5013504
+      },
+      {
+        "phase": "indexed",
+        "heap": {
+          "spanCount": 136048,
+          "backingBytes": 537055536
+        },
+        "workingSet": 991485952,
+        "peakWorkingSet": 1017171968,
+        "private": 1085919232,
+        "peakPagefile": 1125339136
+      },
+      {
+        "phase": "removed",
+        "heap": {
+          "spanCount": 136049,
+          "backingBytes": 537059471
+        },
+        "workingSet": 647213056,
+        "peakWorkingSet": 1017171968,
+        "private": 662282240,
+        "peakPagefile": 1125339136
+      },
+      {
+        "phase": "reopened",
+        "heap": {
+          "spanCount": 136058,
+          "backingBytes": 537112406
+        },
+        "workingSet": 670310400,
+        "peakWorkingSet": 1017171968,
+        "private": 690749440,
+        "peakPagefile": 1125339136
+      }
+    ],
+    "serverSha256": "1fa24d4d6b73aa9928a21fba2cdbb4caf2c50242f9585fd67ff6dcf17439c730"
+  },
+  "centralFree": {
+    "sourceLines": 54632,
+    "roots": 9,
+    "samples": [
+      {
+        "phase": "indexing",
+        "heap": {
+          "spanCount": 79,
+          "backingBytes": 349441,
+          "centralFreeBlockBytes": 117440
+        },
+        "workingSet": 22577152,
+        "peakWorkingSet": 25542656,
+        "private": 21626880,
+        "peakPagefile": 24555520
+      },
+      {
+        "phase": "cancelled",
+        "heap": {
+          "spanCount": 152,
+          "backingBytes": 672680,
+          "centralFreeBlockBytes": 243392
+        },
+        "workingSet": 33406976,
+        "peakWorkingSet": 33456128,
+        "private": 36016128,
+        "peakPagefile": 36249600
+      },
+      {
+        "phase": "indexed",
+        "heap": {
+          "spanCount": 120725,
+          "backingBytes": 476538475,
+          "centralFreeBlockBytes": 327840
+        },
+        "workingSet": 876535808,
+        "peakWorkingSet": 882225152,
+        "private": 975372288,
+        "peakPagefile": 983318528
+      },
+      {
+        "phase": "removed",
+        "heap": {
+          "spanCount": 120725,
+          "backingBytes": 476538475,
+          "centralFreeBlockBytes": 387994240
+        },
+        "workingSet": 543248384,
+        "peakWorkingSet": 882225152,
+        "private": 551231488,
+        "peakPagefile": 983318528
+      },
+      {
+        "phase": "reopened",
+        "heap": {
+          "spanCount": 120734,
+          "backingBytes": 476589618,
+          "centralFreeBlockBytes": 345465296
+        },
+        "workingSet": 590835712,
+        "peakWorkingSet": 882225152,
+        "private": 613974016,
+        "peakPagefile": 983318528
+      }
+    ],
+    "serverSha256": "2950c1e61f7c196ff5f2c67811b931638e16ccbc680ba49b18aacb3db9a67055"
+  },
+  "cutoffComparison": {
+    "poolCutoffBytes": 256,
+    "pairs": 3,
+    "sourceLines": 54632,
+    "summary": {
+      "baseline": {
+        "rebuildMedianMs": 3693.2061000261456,
+        "rebuildCpuMedianMs": 3250.0,
+        "indexedPrivateMedianMiB": 930.2578125,
+        "removedPrivateMedianMiB": 525.16796875,
+        "removedSpanBackingMedianMiB": 454.50801181793213
+      },
+      "alternative": {
+        "rebuildMedianMs": 3926.5493999700993,
+        "rebuildCpuMedianMs": 3437.5,
+        "indexedPrivateMedianMiB": 932.0546875,
+        "removedPrivateMedianMiB": 230.23828125,
+        "removedSpanBackingMedianMiB": 110.49169635772705
+      }
+    },
+    "originalHeaderSha256": "1f0cb9492025f66cf2da50903db27b83ba091ce26564c9c3d1b43d177002c00b"
+  },
+  "bigComparisonIncomplete": {
+    "sourceLines": 109256,
+    "reason": "3 GiB system commit floor",
+    "minimumCommitGiB": 2.9969558715820312,
+    "serviceExitCode": 0
+  },
+  "promotionStatus": "current candidate retained",
+  "formalCalibration": "resource-preflight",
+  "formalPreflight": [
+    {
+      "time": 1795928086.5118268,
+      "requiredGiB": 5,
+      "phase": "initial",
+      "length": 64,
+      "load": 63,
+      "totalPhysical": 34303627264,
+      "availablePhysical": 12617768960,
+      "totalCommit": 38598594560,
+      "availableCommit": 4382908416,
+      "totalVirtual": 140737488224256,
+      "availableVirtual": 140733071228928,
+      "availableExtended": 0
+    }
+  ],
+  "externalPublishPerformed": false,
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-xrt-workspace-heap-20261129/evidence.tar.gz",
+      "sha256": "ea69f40886a17b4f2700e1daf11b69b2c66404fa8f58070e7c12c12eb4c62456",
+      "bytes": 512935
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-xrt-workspace-heap-20261129/evidence.tar.gz.manifest.json",
+      "sha256": "82473359d64d5443661e5a25cbb563ca377be8cfea0bda2dec8f55f72e2d8ebe",
+      "bytes": 69091
+    },
+    "entries": 192,
+    "uniquePayloads": 75
+  }
+}
