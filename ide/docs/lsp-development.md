@@ -5,7 +5,7 @@
 在仓库根目录运行以下命令。同版本校准和候选对照各覆盖 12 个分析场景，默认每个场景做 4 对独立进程。候选报告固定已安装基线、候选服务、配套 IDE 和 XGE 的 SHA-256，以及 IDE 构建收据。恢复候选文件到其他位置时可通过 `--candidate-dir` 指定目录。
 
 ```powershell
-$report = 'dev/release-materials/provenance/lsp-normalized-overlay-reuse-20261129.json'
+$report = 'dev/release-materials/provenance/lsp-portable-wire-v2-20261129.json'
 python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode calibration --output ide/build/Release/lsp-0111-aa
 python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode comparison --output ide/build/Release/lsp-0111-ab
 ```
@@ -14,7 +14,32 @@ python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mod
 
 复验入口已通过 12 项控制测试。0.110 和 0.111 的实机正确性复验覆盖 720 次请求，48 个服务进程全部正常退出。错误的 IDE 文件在启动前被识别。正式校准预检的可用提交额度为 4.35 GiB。见 [复验入口验收](../../dev/release-materials/provenance/lsp-release-matrix-runner-20261129.json)。
 
+## Linux x64 协议层复验
+
+在仓库根目录使用 C 编译器构建协议测试，运行时直接加载随包引擎的 XRT。测试覆盖分段帧、消息所有权、严格 UTF-8、文件 URI 及 UTF-16 位置。
+
+```sh
+runtime="$PWD/release/linux_x64"
+output="$PWD/ide/build/Release/lsp-wire-linux"
+mkdir -p "$output"
+cc -std=gnu11 -O2 -Wall -Wextra -Werror -finput-charset=UTF-8 \
+  -DXLS_COMPILER_XRT -DXRT_MODULE_ALL \
+  -Iide/src -Ilib/xrt ide/tests/lsp_wire_portable_test.c ide/src/protocol/lsp_wire.c \
+  -L"$runtime" "-Wl,-rpath,$runtime" -lxl -o "$output/lsp_wire_portable_test"
+(cd "$runtime" && "$output/lsp_wire_portable_test")
+```
+
+Linux 支持本地绝对路径和 `localhost` 文件 URI。协议层测试完成后仍需在 Linux 上验收服务进程、工作区发现和原生分析。
+
 ## 实施记录
+
+2026-11-29，LSP 收帧和文件 URI 共用 XRT 的 ASCII 大小写判断。文件 URI 与 UTF-16 坐标计算使用 XRT 的 UTF-8 校验。收帧直接交由严格的 XRT JSON 解析器校验完整正文，保留帧长度和消息对象类型限制。Linux 使用 XRT 清理本地绝对路径，Windows 延用盘符与 UNC 路径处理。
+
+两轮交替对照使用 128 个独立的 Windows 服务进程，每档每版各测 32 次。文档同步、回执和符号查询在同一批发送。4 MiB 首次打开到回执的 P50／P95 从 23.53／30.83 ms 降到 21.91／29.13 ms。全文替换的回执 P50 从 21.03 ms 降到 18.81 ms，P95 从 26.29 ms 升到 31.02 ms。
+
+先等输入回执、再发送符号查询的 64 进程对照中，4 MiB 全文替换的回执 P50 从 20.58 ms 降到 19.58 ms，P95 从 25.54 ms 升到 30.81 ms。一次试跑在退出后的测试程序清理时遇到 Windows 文件占用，完整复跑改为每版复用一个临时程序别名。两种发送顺序的结果均保留。见 [跨平台收帧与文件 URI 验收](../../dev/release-materials/provenance/lsp-portable-wire-v2-20261129.json)。
+
+最终候选在 Linux x64 直接加载随包引擎的 XRT 通过协议测试，在 Windows 通过 3,945 项收帧断言、45 组协议回归、11 项 IDE 联调和 109,256 行工作区压力测试。正式校准预检的可用提交额度为 3.84 GiB，启动要求为 5 GiB。
 
 2026-11-29，单独插桩的 4 MiB 首次文档符号查询中，分析快照阶段耗时中位数为 91.18 ms，其中原生检查为 67.24 ms，按需生成符号为 5.61 ms。诊断分组现在借用来源校验已规范化的编辑器正文。未载入的打开文档继续独立规范化。新用例核对混合换行、BOM、文档版本、诊断分组、摘要和 UTF-16 位置。
 

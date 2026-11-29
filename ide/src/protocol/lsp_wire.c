@@ -1,6 +1,7 @@
 #include "protocol/lsp_wire.h"
+#ifdef _WIN32
 #include "platform/path.h"
-#include <windows.h>
+#endif
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
@@ -14,7 +15,7 @@ int xideLspRequestIdValid(const xvalue* id)
  xstrview value={0};return xrtValueType(id)==XVALUE_INT || (xrtValueGetString(id,&value)&&value.Size<=65535&&(!value.Size||(value.Data&&!memchr(value.Data,0,value.Size)))&&xrtUtf8Valid(value,NULL));
 }
 static int fail(xide_model_error* e,const char* s) { if(e) { e->code=XIDE_MODEL_INVALID; snprintf(e->message,sizeof(e->message),"%s",s); } return 0; }
-static int utf8(const char* s,size_t n) { return s && n<=INT_MAX && !memchr(s,0,n) && (!n || MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,s,(int)n,NULL,0)); }
+static int utf8(const char* s,size_t n) { return s && n<=INT_MAX && !memchr(s,0,n) && xrtUtf8Valid((xstrview){s,n},NULL); }
 void xideLspStreamClear(xide_lsp_stream* s) { if(s) { free(s->bytes); memset(s,0,sizeof(*s)); } }
 static int header(xide_lsp_stream* s,xide_model_error* e)
 {
@@ -30,11 +31,12 @@ static int header(xide_lsp_stream* s,xide_model_error* e)
   for(char* p=at;*p;++p) if(!isalnum((unsigned char)*p) && *p!='-') return fail(e,"LSP header field name is invalid.");
   while(*colon==' ' || *colon=='\t') ++colon;
   char* tail=colon+strlen(colon); while(tail>colon && (tail[-1]==' ' || tail[-1]=='\t')) *--tail=0;
-  if(!_stricmp(at,"Content-Length")) {
+  xstrview name=xrtStrView(at);
+  if(xrtStrCaseEqual(name,XRT_STR_LITERAL("Content-Length"))) {
    if(found++ || !*colon) return fail(e,"LSP Content-Length is missing or duplicated.");
    for(char* p=colon;*p;++p) { if(!isdigit((unsigned char)*p) || body>(BODY_LIMIT-(unsigned)(*p-'0'))/10u) return fail(e,"LSP body length is invalid or exceeds 8 MiB."); body=body*10u+(unsigned)(*p-'0'); }
    if(!body) return fail(e,"LSP body cannot be empty.");
-  } else if(!_stricmp(at,"Content-Type")) {
+  } else if(xrtStrCaseEqual(name,XRT_STR_LITERAL("Content-Type"))) {
    for(char* parameter=strchr(colon,';');parameter;) {
     char* p=parameter+1; while(*p==' ' || *p=='\t') ++p;
     char* next=strchr(p,';'); if(next) *next=0;
@@ -43,7 +45,10 @@ static int header(xide_lsp_stream* s,xide_model_error* e)
      while(*equal==' ' || *equal=='\t') ++equal;
      tail=equal+strlen(equal); while(tail>equal && (tail[-1]==' ' || tail[-1]=='\t')) *--tail=0;
      if(*equal=='"' && tail>equal+1 && tail[-1]=='"') { ++equal; tail[-1]=0; }
-     if(!_stricmp(p,"charset") && _stricmp(equal,"utf-8") && _stricmp(equal,"utf8")) return fail(e,"LSP content encoding must be UTF-8.");
+     xstrview encoding=xrtStrView(equal);
+     if(xrtStrCaseEqual(xrtStrView(p),XRT_STR_LITERAL("charset")) &&
+        !xrtStrCaseEqual(encoding,XRT_STR_LITERAL("utf-8")) &&
+        !xrtStrCaseEqual(encoding,XRT_STR_LITERAL("utf8"))) return fail(e,"LSP content encoding must be UTF-8.");
     }
     parameter=next;
    }
@@ -74,8 +79,10 @@ static int feed(xide_lsp_stream* s,const void* data,size_t length,xide_lsp_messa
  while(s->length) {
   if(!s->header && !header(s,e)) goto invalid;
   if(!s->header || s->length-s->header<s->body) return 1;
-  const char* body=s->bytes+s->header; if(!utf8(body,s->body)) { fail(e,"LSP body is not valid UTF-8 JSON."); goto invalid; }
-  xvalue* value=xrtJsonParse((xstrview){body,s->body}); if(!value || xrtValueType(value)!=XVALUE_OBJECT) { xrtValueRelease(value); fail(e,"LSP body must be a JSON object."); goto invalid; }
+  /* The strict, length-aware parser validates UTF-8 strings and the complete
+     JSON grammar. It also rejects raw NULs inside or outside strings. */
+  xvalue* value=xrtJsonParse((xstrview){s->bytes+s->header,s->body});
+  if(!value || xrtValueType(value)!=XVALUE_OBJECT) { xrtValueRelease(value); fail(e,"LSP body must be a valid UTF-8 JSON object."); goto invalid; }
   int accepted=owned ? owned(value,s->body,user) : receive(value,user);
   if(!owned || !accepted) xrtValueRelease(value);
   if(!accepted) { fail(e,"LSP message receiver rejected the frame."); goto invalid; }
@@ -112,20 +119,52 @@ char* xideLspFrameJson(xstrview json,size_t* length,xide_model_error* e)
 }
 static int absolutePath(const char* p,size_t n)
 {
+#ifdef _WIN32
  if(n>=3 && isalpha((unsigned char)p[0]) && p[1]==':' && (p[2]=='/' || p[2]=='\\')) return 1;
  if(n<5 || !((p[0]=='/' && p[1]=='/') || (p[0]=='\\' && p[1]=='\\'))) return 0;
  const char* share=strpbrk(p+2,"/\\"); if(!share || share==p+2 || !share[1] || share[1]=='/' || share[1]=='\\') return 0;
  return 1;
+#else
+ return n && p[0]=='/';
+#endif
+}
+static char* lexicalPath(const char* path,size_t length)
+{
+#ifdef _WIN32
+ (void)length;
+ return xidePathResolveLexical(NULL,path);
+#else
+ char* clean=xrtPathClean((xstrview){path,length},XPATH_POSIX);
+ if(!clean) return NULL;
+ size_t size=strlen(clean)+1;
+ char* result=malloc(size);
+ if(result) memcpy(result,clean,size);
+ xrtFree(clean);
+ return result;
+#endif
 }
 static int hex(char c) { return c>='0' && c<='9' ? c-'0' : c>='A' && c<='F' ? c-'A'+10 : c>='a' && c<='f' ? c-'a'+10 : -1; }
 char* xideLspPathToUri(const char* path,xide_model_error* e)
 {
- if(!path || !utf8(path,strlen(path)) || !absolutePath(path,strlen(path))) { fail(e,"LSP file path must be absolute Windows UTF-8."); return NULL; }
- char* absolute=xidePathResolveLexical(NULL,path); if(!absolute) { fail(e,"Cannot normalize LSP file path."); return NULL; }
- size_t n=strlen(absolute); char* uri=malloc(n*3+10); if(!uri) { free(absolute); return NULL; }
- int unc=absolute[0]=='/' && absolute[1]=='/'; size_t used=(size_t)sprintf(uri,unc ? "file://" : "file:///");
- const char* digits="0123456789ABCDEF"; for(size_t i=unc ? 2u : 0u;i<n;++i) {
-  unsigned char c=(unsigned char)absolute[i]; if(c=='\\') c='/';
+ size_t length=path ? strlen(path) : 0;
+ if(!utf8(path,length) || !absolutePath(path,length)) { fail(e,"LSP file path must be absolute UTF-8."); return NULL; }
+ char* absolute=lexicalPath(path,length); if(!absolute) { fail(e,"Cannot normalize LSP file path."); return NULL; }
+ const char* prefix="file://";
+ size_t start=0;
+#ifdef _WIN32
+ if(absolute[0]=='/' && absolute[1]=='/') start=2;
+ else prefix="file:///";
+#endif
+ size_t n=strlen(absolute);
+ char* uri=n<=(SIZE_MAX-10)/3 ? malloc(n*3+10) : NULL;
+ if(!uri) { free(absolute); return NULL; }
+ size_t used=strlen(prefix);
+ memcpy(uri,prefix,used);
+ const char* digits="0123456789ABCDEF"; for(size_t i=start;i<n;++i) {
+  unsigned char c=(unsigned char)absolute[i];
+#ifdef _WIN32
+  if(c=='\\') c='/';
+#endif
   if((isalnum(c) && c<128) || strchr("/-._~:",c)) uri[used++]=(char)c;
   else { uri[used++]='%'; uri[used++]=digits[c>>4]; uri[used++]=digits[c&15]; }
  }
@@ -133,17 +172,31 @@ char* xideLspPathToUri(const char* path,xide_model_error* e)
 }
 char* xideLspUriToPath(const char* uri,xide_model_error* e)
 {
- if(!uri || _strnicmp(uri,"file://",7) || strchr(uri,'?') || strchr(uri,'#') || strchr(uri,'\\')) { fail(e,"Only absolute file URIs are supported."); return NULL; }
+ if(!uri || !xrtStrCaseStarts(xrtStrView(uri),XRT_STR_LITERAL("file://")) || strchr(uri,'?') || strchr(uri,'#') || strchr(uri,'\\')) { fail(e,"Only absolute file URIs are supported."); return NULL; }
  const char* source=uri+7; size_t n=strlen(source); char* path=malloc(n+3); if(!path) return NULL; size_t used=0;
+ int local=xrtStrCaseStarts((xstrview){source,n},XRT_STR_LITERAL("localhost/"));
+#ifdef _WIN32
  if(*source=='/') ++source;
- else if(!_strnicmp(source,"localhost/",10)) source+=10;
+ else if(local) source+=10;
  else { path[used++]='/'; path[used++]='/'; }
+#else
+ if(local) source+=9;
+ else if(*source!='/') goto invalid;
+#endif
  while(*source) { unsigned char c=(unsigned char)*source++;
-  if(c=='%') { if(!source[0] || !source[1] || hex(source[0])<0 || hex(source[1])<0) goto invalid; c=(unsigned char)((hex(source[0])<<4)|hex(source[1])); source+=2; if(!c || c=='/' || c=='\\') goto invalid; }
-  if(c<32) { goto invalid; } path[used++]=(char)c;
+  if(c<32) goto invalid;
+  if(c=='%') {
+   if(!source[0] || !source[1] || hex(source[0])<0 || hex(source[1])<0) goto invalid;
+   c=(unsigned char)((hex(source[0])<<4)|hex(source[1])); source+=2;
+   if(!c || c=='/') goto invalid;
+#ifdef _WIN32
+   if(c<32 || c=='\\') goto invalid;
+#endif
+  }
+  path[used++]=(char)c;
  }
  path[used]=0; if(!utf8(path,used) || !absolutePath(path,used)) goto invalid;
- char* out=xidePathResolveLexical(NULL,path); free(path); return out;
+ char* out=lexicalPath(path,used); free(path); return out;
 invalid: free(path); fail(e,"File URI has invalid escaping, encoding or an absolute path."); return NULL;
 }
 static size_t scalar(const unsigned char* p,unsigned* cp)

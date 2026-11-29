@@ -1,0 +1,885 @@
+{
+  "schema": 1,
+  "platform": "win_x64",
+  "installedVersion": "0.110",
+  "candidateVersion": "0.111",
+  "candidateDirectory": "ide/build/Release/lsp-portable-wire-v2-20261129/candidate-release",
+  "candidate": {
+    "xlang_ide.exe": "85c35c91436ffb40a918df27921b951095dee4a7a264427528c1c2b737f360d8",
+    "xlang-ls.exe": "fdb2550eb64c71f0fe5966cd0aeb7ddce390ac0b45789a339513172c9bf2c282",
+    "xlang_ide_xge.dll": "d7c698217f6820944f74ea0646d8084145e4c19b188b9474300276b4ccfd5158",
+    "gui-candidate-build-inputs.json": "3e841002145fc2eac0bf18017c66cf68a34017d9d45074e8603a9ff9910543de"
+  },
+  "liveReleaseAfter": {
+    "xl.exe": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+    "xl.dll": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
+    "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide.exe": "1230bab2e0bed4f695fc0d7a3df89fbd161669e36b65f8744ab4d6caf2bd8ca8",
+    "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+    "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2"
+  },
+  "date": "2026-11-29",
+  "baseCommit": "7f856cafb",
+  "externalPublishPerformed": false,
+  "matrixInput": {
+    "path": "ide/build/Release/lsp-portable-wire-v2-20261129/candidate-input.json",
+    "sha256": "57dd0164b7be074cc72301fa9c4f12b54aa3f7bd184594f0139248e3e5f5be6e",
+    "bytes": 1246
+  },
+  "previous": {
+    "path": "dev/release-materials/provenance/lsp-normalized-overlay-reuse-20261129.json",
+    "sha256": "c78453a8b18654f5d920a48c4f334ad7889de371f2353f6b9980f40987bbf6b4",
+    "bytes": 18462
+  },
+  "build": {
+    "path": "ide/build/Release/lsp-portable-wire-v2-20261129/candidate-release/incremental-build.json",
+    "sha256": "31b8ebd5fbaa5210776cef05b61d18905be80ad22ad6cb661f283ea780bab0dd",
+    "bytes": 7349
+  },
+  "linux": {
+    "scope": "Native ELF wire and position tests with the release engine XRT",
+    "result": {
+      "path": "ide/build/Release/lsp-portable-wire-v2-20261129/linux-acceptance.log",
+      "sha256": "229b062dbb3b93a74db253349cf34c9e78e51df8b8c1c1f229a709fae59e41d9",
+      "bytes": 2037
+    },
+    "artifact": {
+      "path": "ide/build/Release/lsp-portable-wire-v2-20261129/lsp_wire_portable_linux",
+      "sha256": "1245ecfbe0d62c3b744d15614460f6c86462a8e306c98fb2954505d5b9839dda",
+      "bytes": 34824
+    },
+    "inputs": [
+      {
+        "path": "ide/src/protocol/lsp_wire.c",
+        "sha256": "a57a09dbda7295178b38011f4cc1c5f53231dde65e541702f6af2109aa0ddb84",
+        "bytes": 13864
+      },
+      {
+        "path": "ide/tests/lsp_wire_portable_test.c",
+        "sha256": "55f5e43af922c7df985f32e4c3624c90fd4a05136fe6fee62d701f338d27d6fe",
+        "bytes": 4900
+      },
+      {
+        "path": "lib/xrt/xrt.h",
+        "sha256": "7dd32c65c0779e94e630768902cc3e6eb79e25c7ddbc2d264603d36bae7220b0",
+        "bytes": 9258838
+      },
+      {
+        "path": "release/linux_x64/libxl.so",
+        "sha256": "8042b26ffc0e63a2dd6e3fa20d2001df578ce9bd615caacdf9ed2b79cc95acd4",
+        "bytes": 16702416
+      },
+      {
+        "path": "release/linux_x64/xl",
+        "sha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "bytes": 47224
+      }
+    ]
+  },
+  "windowsWire": {
+    "result": {
+      "path": "ide/build/Release/lsp-portable-wire-v2-20261129/windows-wire-acceptance.json",
+      "sha256": "2e57385e8417b7f288b54b26d0d239ecdc7b0113dc979b3317efe96a5ce925d0",
+      "bytes": 34528
+    },
+    "receiveAssertions": 3945
+  },
+  "gui": {
+    "path": "ide/build/Release/lsp-portable-wire-v2-20261129/paired-gui-qa-1795941865748166000/result.json",
+    "sha256": "79aa3b8a736dfdf3d91193078bcf5e09bdb5fbd4ab1ce7b7ae28060bfcd43d1f",
+    "bytes": 100319
+  },
+  "guiChecks": 11,
+  "protocol": {
+    "path": "ide/build/Release/lsp-portable-wire-v2-20261129/paired-protocol-release-1795941930966858500/result.json",
+    "sha256": "8cd510fe641627e696771e9e7cbdc9c426daeff098baca67c7b76053f84aa428",
+    "bytes": 38751
+  },
+  "protocolGroups": 45,
+  "timing": {
+    "result": {
+      "path": "ide/build/Release/lsp-portable-wire-v2-20261129/combined-wire-timing.json",
+      "sha256": "b361ef4f0060e19f0953c3029b4cb7d5a159f821f87e29a5bc4fd7962d198b3c",
+      "bytes": 6414
+    },
+    "cohorts": [
+      {
+        "path": "ide/build/Release/lsp-portable-wire-v2-20261129/portable-wire-abba/result.json",
+        "sha256": "80bc52926d73abddc4b33d4db5d127f6a91b6f82d9a4d668f7a04f3e4a81385c",
+        "bytes": 174883
+      },
+      {
+        "path": "ide/build/Release/lsp-portable-wire-v2-20261129/portable-wire-baab/result.json",
+        "sha256": "0996c1aba756a3f93263b4d710a1c2d60ac3e083ebf7a3b1c9da7a528b0116b8",
+        "bytes": 174869
+      }
+    ],
+    "scope": "real stdio didOpen and full didChange to input receipts and verified documentSymbol replies",
+    "processes": 128,
+    "formal": false,
+    "cases": [
+      {
+        "sourceBytes": 1048576,
+        "minimumAvailableCommitGiB": 3.939807891845703,
+        "summary": {
+          "previous": {
+            "open": {
+              "receiptMs": {
+                "samples": 32,
+                "p50": 5.9236,
+                "p95": 7.2412,
+                "maximum": 11.7158
+              },
+              "symbolsMs": {
+                "samples": 32,
+                "p50": 34.3185,
+                "p95": 39.7009,
+                "maximum": 44.0791
+              },
+              "receiptCycles": {
+                "samples": 32,
+                "p50": 20166965,
+                "p95": 24642135,
+                "maximum": 40600525
+              },
+              "symbolsCycles": {
+                "samples": 32,
+                "p50": 118711460,
+                "p95": 136447955,
+                "maximum": 153004145
+              }
+            },
+            "change": {
+              "receiptMs": {
+                "samples": 32,
+                "p50": 5.5863,
+                "p95": 6.3628,
+                "maximum": 6.441
+              },
+              "symbolsMs": {
+                "samples": 32,
+                "p50": 22.6401,
+                "p95": 24.5414,
+                "maximum": 28.9208
+              },
+              "receiptCycles": {
+                "samples": 32,
+                "p50": 19450375,
+                "p95": 22162490,
+                "maximum": 22459430
+              },
+              "symbolsCycles": {
+                "samples": 32,
+                "p50": 78349355,
+                "p95": 84855400,
+                "maximum": 98979685
+              }
+            }
+          },
+          "candidate": {
+            "open": {
+              "receiptMs": {
+                "samples": 32,
+                "p50": 5.5776,
+                "p95": 6.6365,
+                "maximum": 6.6489
+              },
+              "symbolsMs": {
+                "samples": 32,
+                "p50": 33.4872,
+                "p95": 37.1236,
+                "maximum": 37.2726
+              },
+              "receiptCycles": {
+                "samples": 32,
+                "p50": 18863635,
+                "p95": 22808380,
+                "maximum": 22879045
+              },
+              "symbolsCycles": {
+                "samples": 32,
+                "p50": 115614380,
+                "p95": 128039730,
+                "maximum": 128556750
+              }
+            },
+            "change": {
+              "receiptMs": {
+                "samples": 32,
+                "p50": 4.9736,
+                "p95": 5.9688,
+                "maximum": 6.435
+              },
+              "symbolsMs": {
+                "samples": 32,
+                "p50": 21.8453,
+                "p95": 26.1446,
+                "maximum": 26.26
+              },
+              "receiptCycles": {
+                "samples": 32,
+                "p50": 17371060,
+                "p95": 20659135,
+                "maximum": 22418725
+              },
+              "symbolsCycles": {
+                "samples": 32,
+                "p50": 75803735,
+                "p95": 90017900,
+                "maximum": 90917820
+              }
+            }
+          }
+        }
+      },
+      {
+        "sourceBytes": 4194304,
+        "minimumAvailableCommitGiB": 3.908496856689453,
+        "summary": {
+          "previous": {
+            "open": {
+              "receiptMs": {
+                "samples": 32,
+                "p50": 23.5251,
+                "p95": 30.834,
+                "maximum": 38.5042
+              },
+              "symbolsMs": {
+                "samples": 32,
+                "p50": 116.7265,
+                "p95": 126.6379,
+                "maximum": 127.2084
+              },
+              "receiptCycles": {
+                "samples": 32,
+                "p50": 80733065,
+                "p95": 106216670,
+                "maximum": 132886215
+              },
+              "symbolsCycles": {
+                "samples": 32,
+                "p50": 402865855,
+                "p95": 438709635,
+                "maximum": 441130305
+              }
+            },
+            "change": {
+              "receiptMs": {
+                "samples": 32,
+                "p50": 21.0341,
+                "p95": 26.2856,
+                "maximum": 28.7065
+              },
+              "symbolsMs": {
+                "samples": 32,
+                "p50": 71.6853,
+                "p95": 78.696,
+                "maximum": 86.2961
+              },
+              "receiptCycles": {
+                "samples": 32,
+                "p50": 72730665,
+                "p95": 91183470,
+                "maximum": 99233750
+              },
+              "symbolsCycles": {
+                "samples": 32,
+                "p50": 247952460,
+                "p95": 272575240,
+                "maximum": 298211235
+              }
+            }
+          },
+          "candidate": {
+            "open": {
+              "receiptMs": {
+                "samples": 32,
+                "p50": 21.9113,
+                "p95": 29.1329,
+                "maximum": 36.5477
+              },
+              "symbolsMs": {
+                "samples": 32,
+                "p50": 114.4057,
+                "p95": 127.713,
+                "maximum": 130.3264
+              },
+              "receiptCycles": {
+                "samples": 32,
+                "p50": 74664135,
+                "p95": 100005920,
+                "maximum": 125930245
+              },
+              "symbolsCycles": {
+                "samples": 32,
+                "p50": 396125870,
+                "p95": 442746395,
+                "maximum": 451821230
+              }
+            },
+            "change": {
+              "receiptMs": {
+                "samples": 32,
+                "p50": 18.8131,
+                "p95": 31.0152,
+                "maximum": 34.2705
+              },
+              "symbolsMs": {
+                "samples": 32,
+                "p50": 69.0944,
+                "p95": 83.9986,
+                "maximum": 89.344
+              },
+              "receiptCycles": {
+                "samples": 32,
+                "p50": 64534925,
+                "p95": 107561650,
+                "maximum": 118415255
+              },
+              "symbolsCycles": {
+                "samples": 32,
+                "p50": 238187985,
+                "p95": 291041135,
+                "maximum": 309829835
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "sequentialTiming": {
+    "result": {
+      "path": "ide/build/Release/lsp-portable-wire-v2-20261129/portable-wire-sequential-retry/result.json",
+      "sha256": "c335d61a8a8be8e2454eeb762a545b538ec36924061daa81cdc404e11aff6ceb",
+      "bytes": 174925
+    },
+    "scope": "real stdio didOpen and full didChange to input receipts, then a separate verified documentSymbol request",
+    "processes": 64,
+    "formal": false,
+    "interrupted": {
+      "path": "ide/build/Release/lsp-portable-wire-v2-20261129/portable-wire-sequential/result.json",
+      "sha256": "8f45b73cfab2725898827e1a3008af1af590d92fdd4ac38e5ab2449fab36a78b",
+      "bytes": 104297
+    },
+    "cases": [
+      {
+        "sourceBytes": 1048576,
+        "summary": {
+          "previous": {
+            "open": {
+              "receiptMs": {
+                "samples": 16,
+                "p50": 5.9441,
+                "p95": 6.8502,
+                "maximum": 6.8502
+              },
+              "symbolsMs": {
+                "samples": 16,
+                "p50": 33.1422,
+                "p95": 36.6867,
+                "maximum": 36.6867
+              },
+              "receiptCycles": {
+                "samples": 16,
+                "p50": 20096230,
+                "p95": 23040430,
+                "maximum": 23040430
+              },
+              "symbolsCycles": {
+                "samples": 16,
+                "p50": 113886885,
+                "p95": 126390635,
+                "maximum": 126390635
+              }
+            },
+            "change": {
+              "receiptMs": {
+                "samples": 16,
+                "p50": 5.5152,
+                "p95": 6.4884,
+                "maximum": 6.4884
+              },
+              "symbolsMs": {
+                "samples": 16,
+                "p50": 23.2237,
+                "p95": 27.6234,
+                "maximum": 27.6234
+              },
+              "receiptCycles": {
+                "samples": 16,
+                "p50": 19276810,
+                "p95": 22776180,
+                "maximum": 22776180
+              },
+              "symbolsCycles": {
+                "samples": 16,
+                "p50": 80274670,
+                "p95": 94816469,
+                "maximum": 94816469
+              }
+            }
+          },
+          "candidate": {
+            "open": {
+              "receiptMs": {
+                "samples": 16,
+                "p50": 5.6683,
+                "p95": 7.2041,
+                "maximum": 7.2041
+              },
+              "symbolsMs": {
+                "samples": 16,
+                "p50": 33.7317,
+                "p95": 37.4191,
+                "maximum": 37.4191
+              },
+              "receiptCycles": {
+                "samples": 16,
+                "p50": 19217205,
+                "p95": 24536190,
+                "maximum": 24536190
+              },
+              "symbolsCycles": {
+                "samples": 16,
+                "p50": 115690855,
+                "p95": 129162110,
+                "maximum": 129162110
+              }
+            },
+            "change": {
+              "receiptMs": {
+                "samples": 16,
+                "p50": 5.0375,
+                "p95": 6.5907,
+                "maximum": 6.5907
+              },
+              "symbolsMs": {
+                "samples": 16,
+                "p50": 22.8246,
+                "p95": 26.7582,
+                "maximum": 26.7582
+              },
+              "receiptCycles": {
+                "samples": 16,
+                "p50": 17807055,
+                "p95": 22910930,
+                "maximum": 22910930
+              },
+              "symbolsCycles": {
+                "samples": 16,
+                "p50": 77764120,
+                "p95": 92303855,
+                "maximum": 92303855
+              }
+            }
+          }
+        }
+      },
+      {
+        "sourceBytes": 4194304,
+        "summary": {
+          "previous": {
+            "open": {
+              "receiptMs": {
+                "samples": 16,
+                "p50": 23.6799,
+                "p95": 29.597,
+                "maximum": 29.597
+              },
+              "symbolsMs": {
+                "samples": 16,
+                "p50": 117.0666,
+                "p95": 126.5695,
+                "maximum": 126.5695
+              },
+              "receiptCycles": {
+                "samples": 16,
+                "p50": 80675455,
+                "p95": 101305750,
+                "maximum": 101305750
+              },
+              "symbolsCycles": {
+                "samples": 16,
+                "p50": 404227775,
+                "p95": 436978220,
+                "maximum": 436978220
+              }
+            },
+            "change": {
+              "receiptMs": {
+                "samples": 16,
+                "p50": 20.5836,
+                "p95": 25.5397,
+                "maximum": 25.5397
+              },
+              "symbolsMs": {
+                "samples": 16,
+                "p50": 73.1747,
+                "p95": 80.3597,
+                "maximum": 80.3597
+              },
+              "receiptCycles": {
+                "samples": 16,
+                "p50": 71178660,
+                "p95": 88133500,
+                "maximum": 88133500
+              },
+              "symbolsCycles": {
+                "samples": 16,
+                "p50": 253348585,
+                "p95": 277668125,
+                "maximum": 277668125
+              }
+            }
+          },
+          "candidate": {
+            "open": {
+              "receiptMs": {
+                "samples": 16,
+                "p50": 23.0928,
+                "p95": 39.2507,
+                "maximum": 39.2507
+              },
+              "symbolsMs": {
+                "samples": 16,
+                "p50": 117.797,
+                "p95": 140.6593,
+                "maximum": 140.6593
+              },
+              "receiptCycles": {
+                "samples": 16,
+                "p50": 79073365,
+                "p95": 135323895,
+                "maximum": 135323895
+              },
+              "symbolsCycles": {
+                "samples": 16,
+                "p50": 405227515,
+                "p95": 487830070,
+                "maximum": 487830070
+              }
+            },
+            "change": {
+              "receiptMs": {
+                "samples": 16,
+                "p50": 19.5804,
+                "p95": 30.8086,
+                "maximum": 30.8086
+              },
+              "symbolsMs": {
+                "samples": 16,
+                "p50": 71.888,
+                "p95": 86.7057,
+                "maximum": 86.7057
+              },
+              "receiptCycles": {
+                "samples": 16,
+                "p50": 67398660,
+                "p95": 106512735,
+                "maximum": 106512735
+              },
+              "symbolsCycles": {
+                "samples": 16,
+                "p50": 247914170,
+                "p95": 299352025,
+                "maximum": 299352025
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "largeWorkspace": {
+    "result": {
+      "path": "ide/build/Release/lsp-portable-wire-v2-20261129/workspace-109256-lines/result.json",
+      "sha256": "84c3a695a425977aee68b4781ece2708881de73d8b4ddbec1bfebdbd7b0a7d3a",
+      "bytes": 557878
+    },
+    "sourceLines": 109256,
+    "roots": 17,
+    "edits": 8,
+    "closeCycles": 2
+  },
+  "firstPrototype": {
+    "outcome": "superseded after measuring repeated frame validation",
+    "timing": {
+      "path": "ide/build/Release/lsp-portable-wire-20261129/portable-wire-abba/result.json",
+      "sha256": "21e8f454d90f2ca50043e2bd79ce319e897c2d4c90d637a173dc9a02b02e6ffa",
+      "bytes": 174872
+    },
+    "build": {
+      "path": "ide/build/Release/lsp-portable-wire-20261129/candidate-release/incremental-build.json",
+      "sha256": "64b0b6cd9886f740b3300ca0a68013f5347d67c80be9d4f537a45c5bf7a8cd57",
+      "bytes": 7340
+    },
+    "cases": [
+      {
+        "sourceBytes": 1048576,
+        "summary": {
+          "previous": {
+            "open": {
+              "receiptMs": {
+                "samples": 16,
+                "p50": 5.794,
+                "p95": 6.8896,
+                "maximum": 6.8896
+              },
+              "symbolsMs": {
+                "samples": 16,
+                "p50": 34.4167,
+                "p95": 39.8647,
+                "maximum": 39.8647
+              },
+              "receiptCycles": {
+                "samples": 16,
+                "p50": 19918150,
+                "p95": 23455355,
+                "maximum": 23455355
+              },
+              "symbolsCycles": {
+                "samples": 16,
+                "p50": 118530195,
+                "p95": 137583425,
+                "maximum": 137583425
+              }
+            },
+            "change": {
+              "receiptMs": {
+                "samples": 16,
+                "p50": 5.2901,
+                "p95": 7.1679,
+                "maximum": 7.1679
+              },
+              "symbolsMs": {
+                "samples": 16,
+                "p50": 22.2342,
+                "p95": 26.4158,
+                "maximum": 26.4158
+              },
+              "receiptCycles": {
+                "samples": 16,
+                "p50": 18611810,
+                "p95": 25162130,
+                "maximum": 25162130
+              },
+              "symbolsCycles": {
+                "samples": 16,
+                "p50": 76954500,
+                "p95": 91934325,
+                "maximum": 91934325
+              }
+            }
+          },
+          "candidate": {
+            "open": {
+              "receiptMs": {
+                "samples": 16,
+                "p50": 6.3536,
+                "p95": 7.5302,
+                "maximum": 7.5302
+              },
+              "symbolsMs": {
+                "samples": 16,
+                "p50": 34.5311,
+                "p95": 35.9803,
+                "maximum": 35.9803
+              },
+              "receiptCycles": {
+                "samples": 16,
+                "p50": 21675255,
+                "p95": 26064080,
+                "maximum": 26064080
+              },
+              "symbolsCycles": {
+                "samples": 16,
+                "p50": 118876835,
+                "p95": 123973430,
+                "maximum": 123973430
+              }
+            },
+            "change": {
+              "receiptMs": {
+                "samples": 16,
+                "p50": 5.7009,
+                "p95": 7.2777,
+                "maximum": 7.2777
+              },
+              "symbolsMs": {
+                "samples": 16,
+                "p50": 22.83,
+                "p95": 29.4054,
+                "maximum": 29.4054
+              },
+              "receiptCycles": {
+                "samples": 16,
+                "p50": 19737620,
+                "p95": 25415915,
+                "maximum": 25415915
+              },
+              "symbolsCycles": {
+                "samples": 16,
+                "p50": 78696065,
+                "p95": 101286185,
+                "maximum": 101286185
+              }
+            }
+          }
+        }
+      },
+      {
+        "sourceBytes": 4194304,
+        "summary": {
+          "previous": {
+            "open": {
+              "receiptMs": {
+                "samples": 16,
+                "p50": 23.3131,
+                "p95": 27.5292,
+                "maximum": 27.5292
+              },
+              "symbolsMs": {
+                "samples": 16,
+                "p50": 115.8128,
+                "p95": 127.4556,
+                "maximum": 127.4556
+              },
+              "receiptCycles": {
+                "samples": 16,
+                "p50": 80098515,
+                "p95": 95024510,
+                "maximum": 95024510
+              },
+              "symbolsCycles": {
+                "samples": 16,
+                "p50": 398847330,
+                "p95": 438785865,
+                "maximum": 438785865
+              }
+            },
+            "change": {
+              "receiptMs": {
+                "samples": 16,
+                "p50": 20.3036,
+                "p95": 27.6386,
+                "maximum": 27.6386
+              },
+              "symbolsMs": {
+                "samples": 16,
+                "p50": 74.4004,
+                "p95": 83.7665,
+                "maximum": 83.7665
+              },
+              "receiptCycles": {
+                "samples": 16,
+                "p50": 70260575,
+                "p95": 96050850,
+                "maximum": 96050850
+              },
+              "symbolsCycles": {
+                "samples": 16,
+                "p50": 258443360,
+                "p95": 287847420,
+                "maximum": 287847420
+              }
+            }
+          },
+          "candidate": {
+            "open": {
+              "receiptMs": {
+                "samples": 16,
+                "p50": 24.5715,
+                "p95": 28.7159,
+                "maximum": 28.7159
+              },
+              "symbolsMs": {
+                "samples": 16,
+                "p50": 118.2043,
+                "p95": 125.5792,
+                "maximum": 125.5792
+              },
+              "receiptCycles": {
+                "samples": 16,
+                "p50": 84532350,
+                "p95": 98924665,
+                "maximum": 98924665
+              },
+              "symbolsCycles": {
+                "samples": 16,
+                "p50": 409199805,
+                "p95": 426438075,
+                "maximum": 426438075
+              }
+            },
+            "change": {
+              "receiptMs": {
+                "samples": 16,
+                "p50": 22.2888,
+                "p95": 26.779,
+                "maximum": 26.779
+              },
+              "symbolsMs": {
+                "samples": 16,
+                "p50": 74.6429,
+                "p95": 78.7574,
+                "maximum": 78.7574
+              },
+              "receiptCycles": {
+                "samples": 16,
+                "p50": 77401800,
+                "p95": 92057315,
+                "maximum": 92057315
+              },
+              "symbolsCycles": {
+                "samples": 16,
+                "p50": 257861450,
+                "p95": 272626515,
+                "maximum": 272626515
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "formalCalibration": {
+    "status": "resource-preflight",
+    "result": {
+      "path": "ide/build/Release/lsp-portable-wire-v2-20261129/formal-calibration/qualification.json",
+      "sha256": "f4872ed6f6c4f9458c1c45ed01c4b949e4854842dcb15a4779aa3d77a7649b6d",
+      "bytes": 2275
+    },
+    "preflight": [
+      {
+        "time": 1795942030.3898656,
+        "requiredGiB": 5,
+        "phase": "initial",
+        "length": 64,
+        "load": 63,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 12553871360,
+        "totalCommit": 38598594560,
+        "availableCommit": 4123820032,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071228928,
+        "availableExtended": 0
+      }
+    ]
+  },
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-portable-wire-v2-20261129/evidence.tar.gz",
+      "sha256": "50b8a87a5c206974001ae7bcd6e327857b118007901b0032f5dbd968b12b02c4",
+      "bytes": 30382894
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-portable-wire-v2-20261129/evidence.tar.gz.manifest.json",
+      "sha256": "bd657df6cd2868f26aea1d7fc4e85bfc4df1f3eacb2a6023cee71d1741597773",
+      "bytes": 497803
+    },
+    "entries": 1166,
+    "uniquePayloads": 512
+  }
+}
