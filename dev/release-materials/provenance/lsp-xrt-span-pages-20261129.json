@@ -1,0 +1,242 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "candidateVersion": "0.111",
+  "installedVersion": "0.110",
+  "baselineServerSha256": "95d059a18e59291abdbc63bb327ebfd47c55335ffc9b486eb0cd28abb58b4872",
+  "prototypeServerSha256": "8f0ec65c212dc30609accdadc767f6861918913600e8bcb507818ee48a45f5ca",
+  "prototypeOnly": true,
+  "productCodeChanged": false,
+  "externalPublishPerformed": false,
+  "build": {
+    "path": "ide/build/Release/lsp-xrt-span-pages-20261129/vm/build-result.json",
+    "sha256": "f5bafaaf96ba2788c9258bde62ce150793346224fbd717734842b58db6566818",
+    "bytes": 8228
+  },
+  "nativeStress": {
+    "path": "ide/build/Release/lsp-xrt-span-pages-20261129/native-vm/result.json",
+    "sha256": "577c3044c0ed9e47c6797f996513ecedb83fcd15905b596e000eaea3335856fc",
+    "bytes": 7664
+  },
+  "comparisonOrder": [
+    "27k-vm-1",
+    "27k-crt-1",
+    "27k-crt-2",
+    "27k-vm-2",
+    "54k-vm-1"
+  ],
+  "runs": {
+    "27k-vm-1": {
+      "result": {
+        "path": "ide/build/Release/lsp-xrt-span-pages-20261129/27k-vm-1/result.json",
+        "sha256": "74940d9ee9dce2833a516ac0b1c2973c4b713e58e3de481eefb93891c4fd9da5",
+        "bytes": 901370
+      },
+      "sourceLines": 27320,
+      "closedSamples": 16,
+      "serverSha256": "8f0ec65c212dc30609accdadc767f6861918913600e8bcb507818ee48a45f5ca",
+      "closureGate": "passed",
+      "closedPrivateCommitBytes": [
+        95010816,
+        96432128,
+        98328576,
+        99737600,
+        95780864,
+        96559104,
+        99897344,
+        100646912,
+        100642816,
+        103092224,
+        103997440,
+        105115648,
+        97411072,
+        101871616,
+        101388288,
+        98979840
+      ],
+      "minimumAvailableCommit": 3706384384,
+      "reindexMedian": {
+        "wallMs": 1816.1924,
+        "cpuMs": 1296.875,
+        "cpuCycles": 4570646500
+      },
+      "closeMedian": {
+        "wallMs": 749.453,
+        "cpuMs": 234.375,
+        "cpuCycles": 824838035
+      }
+    },
+    "27k-crt-1": {
+      "result": {
+        "path": "ide/build/Release/lsp-xrt-span-pages-20261129/27k-crt-1/result.json",
+        "sha256": "7a3c43361aed2be6372d8b4aceb869d9a1d78d999a424ffbd6a6f6046a761845",
+        "bytes": 846334
+      },
+      "sourceLines": 27320,
+      "closedSamples": 16,
+      "serverSha256": "95d059a18e59291abdbc63bb327ebfd47c55335ffc9b486eb0cd28abb58b4872",
+      "closureGate": "diagnostic-observation",
+      "closedPrivateCommitBytes": [
+        110649344,
+        118878208,
+        125362176,
+        131248128,
+        138985472,
+        145817600,
+        152637440,
+        147611648,
+        254685184,
+        171982848,
+        287211520,
+        181821440,
+        299081728,
+        303951872,
+        303284224,
+        308465664
+      ],
+      "minimumAvailableCommit": 3862368256,
+      "reindexMedian": {
+        "wallMs": 1694.0466,
+        "cpuMs": 1187.5,
+        "cpuCycles": 4143181875
+      },
+      "closeMedian": {
+        "wallMs": 708.9666,
+        "cpuMs": 187.5,
+        "cpuCycles": 708828015
+      }
+    },
+    "27k-crt-2": {
+      "result": {
+        "path": "ide/build/Release/lsp-xrt-span-pages-20261129/27k-crt-2/result.json",
+        "sha256": "49035a4f34251bde1e614cd591897b74531a34272a82cae0557f573c0b75c5fb",
+        "bytes": 866218
+      },
+      "sourceLines": 27320,
+      "closedSamples": 16,
+      "serverSha256": "95d059a18e59291abdbc63bb327ebfd47c55335ffc9b486eb0cd28abb58b4872",
+      "closureGate": "diagnostic-observation",
+      "closedPrivateCommitBytes": [
+        109686784,
+        116793344,
+        121495552,
+        131092480,
+        138883072,
+        147963904,
+        145301504,
+        147136512,
+        151449600,
+        269541376,
+        159354880,
+        278523904,
+        279699456,
+        314978304,
+        314753024,
+        315301888
+      ],
+      "minimumAvailableCommit": 3844304896,
+      "reindexMedian": {
+        "wallMs": 1716.0013,
+        "cpuMs": 1203.125,
+        "cpuCycles": 4223664795
+      },
+      "closeMedian": {
+        "wallMs": 709.443,
+        "cpuMs": 203.125,
+        "cpuCycles": 711421935
+      }
+    },
+    "27k-vm-2": {
+      "result": {
+        "path": "ide/build/Release/lsp-xrt-span-pages-20261129/27k-vm-2/result.json",
+        "sha256": "4b6208b7b1bca2dc66b46bbf506262c25cd137961a7d34d9bca7143c7992bac3",
+        "bytes": 893468
+      },
+      "sourceLines": 27320,
+      "closedSamples": 16,
+      "serverSha256": "8f0ec65c212dc30609accdadc767f6861918913600e8bcb507818ee48a45f5ca",
+      "closureGate": "passed",
+      "closedPrivateCommitBytes": [
+        96034816,
+        96231424,
+        93446144,
+        91676672,
+        96124928,
+        99717120,
+        92078080,
+        98275328,
+        100147200,
+        98533376,
+        98951168,
+        98996224,
+        99618816,
+        98775040,
+        100069376,
+        94789632
+      ],
+      "minimumAvailableCommit": 3796066304,
+      "reindexMedian": {
+        "wallMs": 1816.9688,
+        "cpuMs": 1312.5,
+        "cpuCycles": 4558742090
+      },
+      "closeMedian": {
+        "wallMs": 731.7663,
+        "cpuMs": 218.75,
+        "cpuCycles": 800634940
+      }
+    },
+    "54k-vm-1": {
+      "result": {
+        "path": "ide/build/Release/lsp-xrt-span-pages-20261129/54k-vm-1/result.json",
+        "sha256": "c248362e2af671710f275f710bb2a574e669cdb3dd1bbb6d64cde4bbcceb4862",
+        "bytes": 1330159
+      },
+      "sourceLines": 54632,
+      "closedSamples": 12,
+      "serverSha256": "8f0ec65c212dc30609accdadc767f6861918913600e8bcb507818ee48a45f5ca",
+      "closureGate": "passed",
+      "closedPrivateCommitBytes": [
+        128000000,
+        121176064,
+        119910400,
+        127315968,
+        128995328,
+        119881728,
+        128946176,
+        129290240,
+        126119936,
+        129531904,
+        128274432,
+        189800448
+      ],
+      "minimumAvailableCommit": 3248095232,
+      "reindexMedian": {
+        "wallMs": 4057.2937,
+        "cpuMs": 3546.875,
+        "cpuCycles": 12341248185
+      },
+      "closeMedian": {
+        "wallMs": 1171.7997,
+        "cpuMs": 656.25,
+        "cpuCycles": 2317537110
+      }
+    }
+  },
+  "timingScope": "Two fresh processes per allocation backend at 27,320 lines, 15 repeated epochs per process; measured from configure/open/edit to successful idle publication, including scheduling delay; not official release timing.",
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-xrt-span-pages-20261129/evidence.tar.gz",
+      "sha256": "42868e4b28a6369e38a7ca431cd0f74da3aeb4f216bb0e20b0f97c0571cf2ae3",
+      "bytes": 7340619
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-xrt-span-pages-20261129/evidence.tar.gz.manifest.json",
+      "sha256": "6b62bbef42be0ec78922d75a776dcb2e322c9b059e3be6ea6d24fcfdc10d3c09",
+      "bytes": 19765
+    },
+    "entries": 64,
+    "uniquePayloads": 35
+  }
+}
