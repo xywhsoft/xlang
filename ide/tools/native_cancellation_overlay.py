@@ -2,7 +2,8 @@
 
 Called only after build_lsp_core's exact compiler-source digest checks. Abort
 uses the original return/cleanup paths, never asynchronous jumps or signals.
-Uncancelled input runs every original rule and produces the same artifacts.
+An ordinary native reuse attempt can also return early when its caller will
+discard it and run the complete checker on a fresh tree.
 """
 from __future__ import annotations
 
@@ -13,7 +14,7 @@ def once(source: str, old: str, new: str) -> str:
     return source.replace(old, new)
 
 
-def semantic_cancellation(source: str) -> str:
+def semantic_cancellation(source: str, *, native_reuse: bool=False) -> str:
     for name, kind in [('xl6SemCheckExpr', 'EXPRESSION'), ('xl6SemCheckStmt', 'STATEMENT')]:
         seam = f'static int {name}(XL6_SemContext* ctx, XL6_AstNode* node)\n{{'
         source = once(source, seam, seam + f'\n    if(xlsFrontendCancelPoint(XLS_CANCEL_SEM_{kind},0))return 0;')
@@ -34,6 +35,21 @@ def semantic_cancellation(source: str) -> str:
     body = once(body, '    xl6SemPopScope(&ctx, &globalScope);',
                 'xls_sem_cancel_cleanup:\n    if(xlsCallsActive)xlsSemCallsEnd(&callScope);\n'
                 '    xl6SemPopScope(&ctx, &globalScope);')
+    if native_reuse:
+        start_bodies = body.index('    xlsSemMemoBegin(&ctx);\n')
+        end_bodies = body.index('    /* Summaries may refer', start_bodies)
+        # The memo rejects an ordinary attempt with omitted bodies on any
+        # diagnostic or failed restore. Test before the first body and after
+        # each body, including the last, then use the existing cleanup path.
+        bodies = once(body[start_bodies:end_bodies], loop,
+            '    const xls_raw_scope* xlsRawAttempt=xlsRawBodyScopeCurrent();\n'
+            '    if(query || !xlsRawAttempt || !xlsRawAttempt->ordinary || !xlsRawAttempt->deferred)xlsRawAttempt=NULL;\n'
+            '    for ( i = 0; ; ++i ) {\n'
+            '        if(xlsRawAttempt && (xlsRawAttempt->failed || (diags && diags->count))){ok=0;goto xls_sem_cancel_cleanup;}\n'
+            '        if(i>=root->childCount)break;')
+        body = body[:start_bodies] + bodies + body[end_bodies:]
+        body = once(body, '    if(!xlsNativeStatus)ok=0;',
+                    '    if(!xlsNativeStatus){ok=0;goto xls_sem_cancel_cleanup;}')
     return source[:start] + body + source[end:]
 
 

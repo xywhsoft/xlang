@@ -1,0 +1,241 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "status": "source-integrated-focused-correctness-passed-performance-pending",
+  "sourceParent": "dd1c21793b396d3a2ccef8e7487fee44472fcd28",
+  "version": "0.114",
+  "prototype": {
+    "build": {
+      "path": "ide/build/Release/lsp-native-retry-20261130/prototype/build-result.json",
+      "sha256": "7f9ea427cf8fc0a04f0913d1feed7c650d9fdde658b150e3fba674dc2c0e8f07",
+      "bytes": 43314
+    },
+    "program": {
+      "path": "ide/build/Release/lsp-native-retry-20261130/prototype/xlang-ls.exe",
+      "sha256": "ff1b1a407cfa61c024ce6b7b9c90eb13657cdbe65cb7ba571749915352885123",
+      "bytes": 11593065
+    }
+  },
+  "baseline": {
+    "version": "0.113",
+    "program": {
+      "path": "ide/build/Release/lsp-raw-cursor-restore-cost-20261130/windows-core/xlang-ls.exe",
+      "sha256": "2e2c93513d07bd1a3df77fdaef35f9a648ee53b35ab234ac4d8140614103571d",
+      "bytes": 11593065
+    }
+  },
+  "comparison": [
+    {
+      "scope": "wire-early-256",
+      "sourceLines": 15895,
+      "result": {
+        "path": "ide/build/Release/lsp-native-retry-20261130/wire-early-256/result.json",
+        "sha256": "7f088bb9be11a205dce0e42d986abdeeea571bc83408003c9585722a45ba69b9",
+        "bytes": 130349
+      },
+      "requests": 70,
+      "medianMs": {
+        "open": {
+          "baseline": 1087.147,
+          "candidate": 1056.406
+        },
+        "literal": {
+          "baseline": 309.66,
+          "candidate": 281.587
+        },
+        "comment": {
+          "baseline": 454.548,
+          "candidate": 436.289
+        },
+        "exact": {
+          "baseline": 3.497,
+          "candidate": 3.434
+        },
+        "declaration": {
+          "baseline": 386.349,
+          "candidate": 385.256
+        },
+        "invalid": {
+          "baseline": 695.052,
+          "candidate": 528.349
+        },
+        "repaired": {
+          "baseline": 927.14,
+          "candidate": 934.63
+        }
+      }
+    },
+    {
+      "scope": "wire-256",
+      "sourceLines": 15895,
+      "result": {
+        "path": "ide/build/Release/lsp-native-retry-20261130/wire-256/result.json",
+        "sha256": "86cb8302b12ef1a88f7da80cbfdfea7454a821716b58870a243562443cbf4712",
+        "bytes": 130323
+      },
+      "requests": 70,
+      "medianMs": {
+        "open": {
+          "baseline": 1042.96,
+          "candidate": 1094.818
+        },
+        "literal": {
+          "baseline": 278.332,
+          "candidate": 281.785
+        },
+        "comment": {
+          "baseline": 425.217,
+          "candidate": 428.003
+        },
+        "exact": {
+          "baseline": 3.665,
+          "candidate": 4.212
+        },
+        "declaration": {
+          "baseline": 382.961,
+          "candidate": 385.314
+        },
+        "invalid": {
+          "baseline": 334.858,
+          "candidate": 334.766
+        },
+        "repaired": {
+          "baseline": 754.653,
+          "candidate": 745.975
+        }
+      }
+    },
+    {
+      "scope": "wire-32",
+      "sourceLines": 2007,
+      "result": {
+        "path": "ide/build/Release/lsp-native-retry-20261130/wire-32/result.json",
+        "sha256": "a7a4c5e517465bb7a8afebfad1a30525f4c73c6975ef6f5a8b371231c6271c98",
+        "bytes": 129539
+      },
+      "requests": 70,
+      "medianMs": {
+        "open": {
+          "baseline": 110.042,
+          "candidate": 108.856
+        },
+        "literal": {
+          "baseline": 23.873,
+          "candidate": 26.315
+        },
+        "comment": {
+          "baseline": 37.458,
+          "candidate": 35.985
+        },
+        "exact": {
+          "baseline": 2.523,
+          "candidate": 2.116
+        },
+        "declaration": {
+          "baseline": 43.269,
+          "candidate": 39.656
+        },
+        "invalid": {
+          "baseline": 35.305,
+          "candidate": 31.625
+        },
+        "repaired": {
+          "baseline": 77.992,
+          "candidate": 80.302
+        }
+      }
+    }
+  ],
+  "requests": 210,
+  "builds": {
+    "windows": {
+      "build": {
+        "path": "ide/build/Release/lsp-native-retry-20261130/windows-core/build-result.json",
+        "sha256": "04d410ecf7699bede978ad05046f19c243c2e99b726e770a066131e5b5dcea6d",
+        "bytes": 468666
+      },
+      "program": {
+        "path": "ide/build/Release/lsp-native-retry-20261130/windows-core/xlang-ls.exe",
+        "sha256": "49d94a1613c2a5dd8d5cc4da9f4cb5a228b94392e16398defb74e3c567995454",
+        "bytes": 11593065
+      },
+      "native": {
+        "path": "ide/build/Release/lsp-native-retry-20261130/windows-native/result.json",
+        "sha256": "8823629f5d9efd2b1bd8f32d7fba2c454fcfbb29f178125eec17a88b2a5c6d6f",
+        "bytes": 25029
+      },
+      "nativeGroups": 8,
+      "focusedProtocol": 0
+    },
+    "linux": {
+      "build": {
+        "path": "ide/build/Release/lsp-native-retry-20261130/linux-core/build-result.json",
+        "sha256": "f87fa827bef118c83a1e662f41e0ce5957a873fde55eee7e6cfcb67e656b5e22",
+        "bytes": 442825
+      },
+      "program": {
+        "path": "ide/build/Release/lsp-native-retry-20261130/linux-core/xlang-ls",
+        "sha256": "90ea0c44278de57e8fbf133cd2c92e8b8db1bc689bab34dbfc7054aa918317fb",
+        "bytes": 6763472
+      },
+      "native": {
+        "path": "ide/build/Release/lsp-native-retry-20261130/linux-native-focused-verified/result.json",
+        "sha256": "c69f8c8193903433cfcb7df26ff7210edf7d1c5824f2e7ab0109b8eb0a6205db",
+        "bytes": 27707
+      },
+      "nativeGroups": 8,
+      "focusedProtocol": 9,
+      "protocol": {
+        "path": "ide/build/Release/lsp-native-retry-20261130/linux-protocol/result.json",
+        "sha256": "590c56f3e2a92552c70999c1409aab738ecb9ae3f53af1cea7bf02c891f683c4",
+        "bytes": 35924
+      },
+      "protocolGroups": 46
+    }
+  },
+  "pairedWindows": {
+    "files": {
+      "xlang_ide.exe": "d760ea13326815104a16eb5456390c79cf126e42688577eff40e057d24cf204e",
+      "xlang-ls.exe": "49d94a1613c2a5dd8d5cc4da9f4cb5a228b94392e16398defb74e3c567995454",
+      "xlang_ide_xge.dll": "d7c698217f6820944f74ea0646d8084145e4c19b188b9474300276b4ccfd5158",
+      "gui-candidate-build-inputs.json": "1da163cbc6eb6a83f27ccff155bb965ca3efa2ea5cd160c3e6411b0da5ff924c"
+    },
+    "gui": {
+      "path": "ide/build/Release/lsp-native-retry-20261130/windows/paired-gui-qa-1795978002171800500/result.json",
+      "sha256": "94cb3ee2760bfec57850cbca19b676a7a553271cf1cba50e096c8350d4a6f0b3",
+      "bytes": 149352
+    },
+    "protocol": {
+      "path": "ide/build/Release/lsp-native-retry-20261130/windows/paired-protocol-release-1795978068704638000/result.json",
+      "sha256": "7556f6afdec439022ca4fe37f382e4f9f49a34f91e2892576fe0b01c41ef6ef0",
+      "bytes": 46548
+    },
+    "guiChecks": 11,
+    "protocolGroups": 46
+  },
+  "releaseQualification": {
+    "receipt": {
+      "path": "ide/build/Release/lsp-native-retry-20261130/windows-calibration-0112/qualification.json",
+      "sha256": "9beb7ce1f9f49a695d0547a6761e4b54b7d5218e1049457ce97b9cffa90a5e9a",
+      "bytes": 2291
+    },
+    "status": "resource-preflight",
+    "availableCommitGiB": 4.411781311035156,
+    "requiredGiB": 5
+  },
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-native-retry-20261130/evidence.tar.gz",
+      "sha256": "98162e8130cc61f39936121a5070dbcab75136d945c306ed1a9d842af7ee2f57",
+      "bytes": 95606075
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-native-retry-20261130/evidence.tar.gz.manifest.json",
+      "sha256": "ccb6a05e168d8b09cfce9a26c16fb4cfbc353c6a1c31e4e36095ab4195d384df",
+      "bytes": 648414
+    },
+    "entries": 1325,
+    "uniquePayloads": 701
+  },
+  "linuxNativeBorrowCoverage": "WSL ended twice during the full native-borrow test. The importedPrefix lifecycle, including both diagnostics and fresh-AST parity, was rerun on the same Linux build."
+}

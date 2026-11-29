@@ -513,7 +513,7 @@ def prepare_native_sem(frontend: Path, output: Path, *, _current_unit_probe=Fals
         source,effect_overlay=derive(frontend,output,source)
     from native_type_constructor_overlay import derive as derive_type_constructor
     source,type_constructor=derive_type_constructor(frontend,output,source,current)
-    source = semantic_cancellation(source)
+    source = semantic_cancellation(source, native_reuse=current)
     source = derive_type_sources(source)
     from native_aggregate_completion_overlay import derive as derive_aggregate_completion
     source,aggregate_completion=derive_aggregate_completion(source,frontend)
@@ -528,6 +528,7 @@ def prepare_native_sem(frontend: Path, output: Path, *, _current_unit_probe=Fals
         compiledSource=str(compiled), compiledSha256=sha(compiled),
         change='bounded ordered conflict/completion and root-body call candidates,namespace/alias filters,original full-context and observed-declaration memos,independent immutable cursor/signature function-body views and lazy IR annotations;complete source/coordinate/symbol admission precedes views,original bodies/annotations materialize atomically on demand;ordinary/fresh eager unchanged',
         cancellation='cooperative module/function/statement/expression points; ordinary scope/type/call-index cleanup retained',
+        nativeEarlyRetry=current,
         symbolAllocations='observe original allocator unchanged;source/range-proven function interval,immutable origin,current scalar/type-fact staging;predeclared IDs exact,foreign dynamic/type/nonfunction boundaries decline',
         auditedSeams=len(changes)+len(conflict_changes)+len(completion_changes)+16, memoBytes=64 * 1024 * 1024,
         deferredRegistryBytes=8 * 1024 * 1024,

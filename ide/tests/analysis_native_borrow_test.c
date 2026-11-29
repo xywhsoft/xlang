@@ -349,6 +349,28 @@ static int importedPrefix(void)
         xlsSemanticCheckDestroy(previous);
         previous=current;
     }
+    /* An error before the remaining borrowed functions still has to report
+     * a later error in the other source after the private attempt is discarded. */
+    const char* identity=strstr(helpers.Data,"return value\r\n");
+    CHECK(identity);
+    xstrbuf leftError={0},rightError={0};
+    CHECK(xrtStrBufAppend(&leftError,(xstrview){helpers.Data,(size_t)(identity-helpers.Data)}) &&
+          xrtStrBufAppend(&leftError,xrtStrView("return \"左侧错误😀\"")) &&
+          xrtStrBufAppend(&leftError,xrtStrView(identity+strlen("return value"))) &&
+          xrtStrBufAppendFormat(&leftError,"export func compute(int value) as int\r\n%s\r\nend\r\n",variants[2]));
+    CHECK(xrtStrBufAppend(&rightError,(xstrview){helpers.Data,helpers.Size}) &&
+          xrtStrBufAppend(&rightError,xrtStrView("export func compute(int value) as int\r\n return \"右侧错误😀\"\r\nend\r\n")) &&
+          setBody(&documents[1],leftError.Data) && setBody(&documents[2],rightError.Data));
+    xls_semantic_check* rejected=xlsCheckSessionCheck(session,documents,3,"entry",1,NULL,NULL,NULL,0);
+    CHECK(rejected && !xlsSemanticCheckInfo(rejected).accepted && xlsSemanticCheckInfo(rejected).diagnostics==2);
+    CHECK(xlsSemanticCheckNativeWork(rejected).retries==1 && !xlsSemanticCheckNativeWork(rejected).reused);
+    xls_check_diagnostic first,second;
+    CHECK(xlsSemanticCheckDiagnostic(rejected,0,&first) && xlsSemanticCheckDiagnostic(rejected,1,&second));
+    CHECK(xl6PathIdentityEqual(first.path,left)==1 && xl6PathIdentityEqual(second.path,right)==1);
+    CHECK(complete(rejected,documents,3) && xlsSemanticCheckValidate(previous));
+    xlsSemanticCheckDestroy(rejected);
+    xrtStrBufFree(&leftError);
+    xrtStrBufFree(&rightError);
     xlsSemanticCheckDestroy(previous);
     xlsCheckSessionDestroy(session);
     for(size_t i=0;i<3;++i)xlsTextRelease(documents[i].text);
