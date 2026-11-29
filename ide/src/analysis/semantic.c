@@ -243,6 +243,8 @@ static xls_semantic_completion* create(xls_context* context,xls_entry_cache* cac
     xls_signature_scope signature;
     if(signatureData)xlsSignatureScopeBegin(&signature,signatureData,cancelled,user);
     xls_frontend_context_scope scope; xlsFrontendContextBegin(&scope,context);
+    scope.digestInputs=batch;
+    scope.previousDigestInputs=previous ? previous->inputOwner : NULL;
     xls_raw_scope raw;xlsRawBodyScopeBegin(&raw,NULL,memoEnabled && batch && (syntax || (signatureData && signatureData->hasSite)) ? 32u*1024u*1024u : 0);
     xls_ast_materialize_scope materialization;
     xlsAstMaterializeBegin(&materialization,memoEnabled ? xlsAstMaterializeBudget() : 0);

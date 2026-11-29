@@ -2,6 +2,9 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdint.h>
+#ifdef XLS_COMPILER_XRT
+#include <xrt.h>
+#endif
 
 static int checks;
 #define CHECK(call) do { ++checks; if(!(call)) { fprintf(stderr,"analysis_text_test:%d: %s\n",__LINE__,#call); return 1; } } while(0)
@@ -65,8 +68,83 @@ static int newlineEdits(void)
     return 0;
 }
 
+#ifdef XLS_COMPILER_XRT
+typedef struct digest_reader {
+    xls_text* current;
+    const xls_text* previous;
+    const unsigned char* expected;
+    xatomic32* start;
+    int okay;
+} digest_reader;
+
+static int32 readDigest(void* user)
+{
+    digest_reader* reader=user;
+    while(!xrtAtomic32Load(reader->start,XMEMORY_ACQUIRE))xrtThreadYield();
+    unsigned char digest[32];
+    reader->okay=xlsTextOverlayDigest(reader->current,reader->previous,digest) &&
+        !memcmp(digest,reader->expected,sizeof(digest));
+    return 0;
+}
+
+static int overlayDigests(void)
+{
+    enum { chunk=65536, length=3*chunk+17 };
+    char* body=xrtMalloc(length+3);
+    CHECK(body);
+    memcpy(body,"\xef\xbb\xbf",3);
+    for(size_t i=3;i<length+3;++i)body[i]=(char)('a'+i%26);
+    xls_text* previous=xlsTextCreate(body,length+3,length+3,NULL);
+    CHECK(previous);
+    unsigned char expected[32],digest[32];
+    CHECK(xrtSha256(body+3,length,expected));
+    CHECK(xlsTextOverlayDigest(previous,NULL,digest) && !memcmp(digest,expected,32));
+    size_t positions[]={0,chunk-1,chunk,chunk+1,2*chunk,length-1};
+    size_t lengths[]={0,chunk-1,chunk,chunk+1,2*chunk,length};
+    for(size_t i=0;i<sizeof(positions)/sizeof(*positions);++i) {
+        size_t changed=positions[i]+3;char original=body[changed];body[changed]='!';
+        for(size_t j=0;j<sizeof(lengths)/sizeof(*lengths);++j) {
+            size_t used=lengths[j];
+            for(size_t skip=0;skip<=3;skip+=3) {
+                xls_text* fresh=xlsTextCreate(body+skip,used+3-skip,length+3,NULL);
+                CHECK(fresh && xrtSha256(body+3,used,expected));
+                size_t charge=xlsTextStorageBytes(fresh);
+                CHECK(xlsTextOverlayDigest(fresh,previous,digest) && !memcmp(digest,expected,32));
+                CHECK(charge==xlsTextStorageBytes(fresh) &&
+                    xlsTextOverlayDigest(fresh,NULL,digest) && !memcmp(digest,expected,32));
+                xlsTextRelease(fresh);
+            }
+        }
+        body[changed]=original;
+    }
+    body[length+2]='!';
+    xls_text* fresh=xlsTextCreate(body+3,length,length,NULL);
+    CHECK(fresh && xrtSha256(body+3,length,expected));
+    digest_reader readers[4];xthread* threads[4];xatomic32 start;
+    xrtAtomic32Init(&start,0);
+    size_t launched=0;
+    for(;launched<4;++launched) {
+        readers[launched]=(digest_reader){fresh,previous,expected,&start,0};
+        threads[launched]=xrtThreadCreate(readDigest,&readers[launched],0);
+        if(!threads[launched])break;
+    }
+    xrtAtomic32Store(&start,1,XMEMORY_RELEASE);
+    int okay=launched==4;
+    for(size_t i=0;i<launched;++i) {
+        if(xrtThreadWait(threads[i])!=XWAIT_OK || !readers[i].okay)okay=0;
+        xrtThreadDestroy(threads[i]);
+    }
+    CHECK(okay);
+    xlsTextRelease(previous);xlsTextRelease(fresh);xrtFree(body);
+    return 0;
+}
+#endif
+
 int main(void)
 {
+#ifdef XLS_COMPILER_XRT
+    CHECK(!overlayDigests());
+#endif
     enum xls_text_error error=XLS_TEXT_OK;
     const char* original="a😀中\r\nxy\n";
     xls_text* base=xlsTextCreate(original,strlen(original),4096,&error);

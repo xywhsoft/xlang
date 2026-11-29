@@ -23,9 +23,14 @@ void xlsTextRelease(xls_text* text);
 const char* xlsTextData(const xls_text* text);
 size_t xlsTextSize(const xls_text* text);
 size_t xlsTextLines(const xls_text* text);
-/* Completed owned storage, including actual buffer/line-index capacities.
- * Excludes allocator overhead. Zero means absent or unrepresentable. */
+/* Owned buffer and line-index capacities, plus any reserved native digest
+ * capacity. Excludes allocator overhead. Zero means absent or unrepresentable. */
 size_t xlsTextStorageBytes(const xls_text* text);
+#ifdef XLS_COMPILER_XRT
+/* SHA-256 of the exact compiler overlay body after stripping one initial
+ * UTF-8 BOM. Both snapshots must be retained for the duration of this call. */
+int xlsTextOverlayDigest(xls_text* text,const xls_text* previous,unsigned char digest[32]);
+#endif
 /* UTF-16 positions. Columns beyond EOL clamp to EOL; nonexistent lines and
  * surrogate-interior positions fail. Newlines retain original LF/CRLF/CR. */
 int xlsTextOffset(const xls_text* text, xls_position position, size_t* offset);

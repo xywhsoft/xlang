@@ -10,6 +10,7 @@ struct XL6_SourceOverlay;
 struct XL6_SourceOverlayItem;
 struct XL6_SourceReport;
 struct xls_report_indexes;
+struct xls_input_batch;
 typedef struct xls_frontend_context_scope {
     const xls_context* context;
     struct xls_frontend_context_scope* previous;
@@ -20,6 +21,8 @@ typedef struct xls_frontend_context_scope {
     const struct xls_frozen_inputs* frozen;
     const struct XL6_SourceOverlay* frozenOverlay;
     struct xls_report_indexes* reportIndexes;
+    const struct xls_input_batch* digestInputs;
+    const struct xls_input_batch* previousDigestInputs;
 } xls_frontend_context_scope;
 int xlsFrontendContextValid(const xls_context* context,const char* entry,char* error,size_t capacity);
 int xlsFrontendContextsEqual(const xls_context* a,const xls_context* b);
@@ -46,6 +49,8 @@ struct xls_raw_scope** xlsFrontendRawBodySlot(void);
  * use these: raw environment spelling is preserved in its observed proof. */
 char* xlsFrontendContextPackagePath(void);
 char* xlsFrontendContextAbsolute(const char* path);
+/* Selects the retained overlay's exact digest or computes SHA-256 normally. */
+int xlsFrontendReportDigest(const char* text,size_t size,const char* origin,unsigned char digest[32]);
 /* Query-only export labels. Lookup/alias ownership uses XRT, scoped exactly
  * like the producing native frontend call; ordinary checks allocate nothing. */
 int xlsFrontendNamespaceReady(void);

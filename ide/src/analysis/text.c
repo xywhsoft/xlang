@@ -3,7 +3,74 @@
 #include <limits.h>
 #include <string.h>
 
-struct xls_text { xatomic32 references; xstrbuf bytes; xarray lines; };
+#ifdef XLS_COMPILER_XRT
+#define XLS_DIGEST_CHUNK (64u*1024u)
+#define XLS_DIGEST_LIMIT (8u*1024u*1024u)
+typedef struct xls_text_digest {
+    unsigned char sha256[32];
+    xsha256 prefixes[];
+} xls_text_digest;
+#endif
+
+struct xls_text {
+    xatomic32 references;
+    xstrbuf bytes;
+    xarray lines;
+#ifdef XLS_COMPILER_XRT
+    xatomicptr overlayDigest;
+#endif
+};
+
+#ifdef XLS_COMPILER_XRT
+static size_t digestCapacity(size_t size)
+{
+    return size>=XLS_DIGEST_CHUNK && size<=XLS_DIGEST_LIMIT ?
+        sizeof(xls_text_digest)+(size/XLS_DIGEST_CHUNK+1)*sizeof(xsha256) : 0;
+}
+static const char* overlayBytes(const xls_text* text,size_t* size)
+{
+    const char* bytes=xlsTextData(text);*size=xlsTextSize(text);
+    if(*size>=3 && !memcmp(bytes,"\xef\xbb\xbf",3)) {bytes+=3;*size-=3;}
+    return bytes;
+}
+int xlsTextOverlayDigest(xls_text* text,const xls_text* previous,unsigned char digest[32])
+{
+    if(!text || !digest)return 0;
+    size_t size=0;const char* bytes=overlayBytes(text,&size);
+    const xls_text_digest* cached=xrtAtomicPtrLoad(&text->overlayDigest,XMEMORY_ACQUIRE);
+    if(cached) {memcpy(digest,cached->sha256,32);return 1;}
+    size_t capacity=digestCapacity(xlsTextSize(text));
+    xls_text_digest* next=capacity ? xrtMalloc(capacity) : NULL;
+    if(!next)return xrtSha256(bytes,size,digest);
+
+    size_t reused=0;
+    const xls_text_digest* prior=previous ? xrtAtomicPtrLoad(&previous->overlayDigest,XMEMORY_ACQUIRE) : NULL;
+    if(prior) {
+        size_t oldSize=0;const char* old=overlayBytes(previous,&oldSize);
+        size_t overlap=oldSize<size ? oldSize : size;
+        while(overlap-reused>=XLS_DIGEST_CHUNK && !memcmp(old+reused,bytes+reused,XLS_DIGEST_CHUNK))
+            reused+=XLS_DIGEST_CHUNK;
+        memcpy(next->prefixes,prior->prefixes,(1+reused/XLS_DIGEST_CHUNK)*sizeof(xsha256));
+    } else xrtSha256Init(next->prefixes);
+
+    size_t offset=reused;
+    xsha256 state=next->prefixes[offset/XLS_DIGEST_CHUNK];
+    while(size-offset>=XLS_DIGEST_CHUNK) {
+        if(!xrtSha256Update(&state,bytes+offset,XLS_DIGEST_CHUNK))goto fallback;
+        offset+=XLS_DIGEST_CHUNK;
+        next->prefixes[offset/XLS_DIGEST_CHUNK]=state;
+    }
+    if(!xrtSha256Update(&state,bytes+offset,size-offset) || !xrtSha256Final(&state,next->sha256))goto fallback;
+    memcpy(digest,next->sha256,32);
+    ptr expected=NULL;
+    if(!xrtAtomicPtrCompareExchange(&text->overlayDigest,&expected,next,XMEMORY_RELEASE,XMEMORY_RELAXED))
+        xrtFree(next);
+    return 1;
+fallback:
+    xrtFree(next);
+    return xrtSha256(bytes,size,digest);
+}
+#endif
 
 static void setError(enum xls_text_error* error, enum xls_text_error value)
 { if(error) *error=value; }
@@ -25,7 +92,13 @@ size_t xlsTextStorageBytes(const xls_text* text)
     size_t bytes=sizeof(*text),data=text->bytes.Data ? text->bytes.Capacity+1 : 0;
     size_t lines=text->lines.Capacity*sizeof(size_t);
     if(data>SIZE_MAX-bytes || lines>SIZE_MAX-bytes-data) return 0;
-    return bytes+data+lines;
+    bytes+=data+lines;
+#ifdef XLS_COMPILER_XRT
+    size_t digest=digestCapacity(text->bytes.Size);
+    if(digest>SIZE_MAX-bytes)return 0;
+    bytes+=digest;
+#endif
+    return bytes;
 }
 
 static xls_text* allocateText(void)
@@ -34,6 +107,9 @@ static xls_text* allocateText(void)
     if(!text) return NULL;
     memset(text,0,sizeof(*text));
     xrtAtomic32Init(&text->references,1);
+#ifdef XLS_COMPILER_XRT
+    xrtAtomicPtrInit(&text->overlayDigest,NULL);
+#endif
     xrtStrBufInit(&text->bytes);
     if(!xrtArrayInit(&text->lines,sizeof(size_t))) { xrtFree(text); return NULL; }
     return text;
@@ -48,6 +124,9 @@ xls_text* xlsTextRetain(xls_text* text)
 void xlsTextRelease(xls_text* text)
 {
     if(text && xrtAtomic32FetchSub(&text->references,1,XMEMORY_ACQ_REL)==1) {
+#ifdef XLS_COMPILER_XRT
+        xrtFree(xrtAtomicPtrLoad(&text->overlayDigest,XMEMORY_ACQUIRE));
+#endif
         xrtArrayUnit(&text->lines);
         xrtStrBufFree(&text->bytes);
         xrtFree(text);

@@ -144,6 +144,10 @@ def derive(frontend: Path, output: Path) -> list[dict]:
                 raise ValueError("shared report resolution/validation seams changed")
             source = source.replace(old, "xlsFrontendContextPackagePath()")
             source = source.replace("xrtPathAbs(path)", "xlsFrontendContextAbsolute(path)")
+            hash_call = "xrtSha256(text, size, item.textSha256)"
+            if source.count(hash_call)!=1:
+                raise ValueError("shared report overlay digest seam changed")
+            source = source.replace(hash_call,"xlsFrontendReportDigest(text, size, origin, item.textSha256)",1)
             if current:
                 source='#include "analysis/frontend_input_usage.h"\n'+source
                 source='#include "analysis/report_index.h"\n#include "analysis/input_view.h"\n'+source
@@ -206,7 +210,7 @@ def derive(frontend: Path, output: Path) -> list[dict]:
                 free='    if (!report) return;'
                 if source.count(free)!=1:raise ValueError('native report destruction seam changed')
                 source=source.replace(free,free+'\n    xlsFrontendReportForget(report);',1)
-            seams = 16 if current else 7
+            seams = 17 if current else 8
         elif original.stem == "xl6_package":
             if native_selection:
                 variant=frontend/'src/package/xl6_package_native_variants.inc'

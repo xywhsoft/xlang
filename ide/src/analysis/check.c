@@ -292,6 +292,8 @@ static xls_semantic_check* createConfiguredInContext(xls_context* context,xls_en
     for(int attempt=0;attempt<2;++attempt){
     if(!xlsFrontendContextValid(context,entry,error,capacity)) return NULL;
     xls_frontend_context_scope scope; xlsFrontendContextBegin(&scope,context);
+    scope.digestInputs=frozen ? NULL : batch;
+    scope.previousDigestInputs=previous ? previous->inputOwner : NULL;
     xls_raw_scope raw;
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
     xlsRawBodyScopeBegin(&raw,NULL,!dependenciesOnly && (cache || syntax) && xlsFrontendSemNativeBudget() ? 32u*1024u*1024u : 0);

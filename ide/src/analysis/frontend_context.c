@@ -1,6 +1,7 @@
 #include "analysis/frontend_context.h"
 #include "analysis/frontend_completion_pool.h"
 #include "analysis/frozen_inputs.h"
+#include "analysis/input_batch.h"
 #include "analysis/report_index.h"
 #include "src/compile/xl6_source_overlay.h"
 #include <xrt.h>
@@ -60,6 +61,24 @@ int xlsFrontendContextEnd(xls_frontend_context_scope* scope)
     scope->namespaceNames=NULL; current=scope->previous; return okay;
 }
 const xls_context* xlsFrontendContextCurrent(void) { return current ? current->context : NULL; }
+int xlsFrontendReportDigest(const char* text,size_t size,const char* origin,unsigned char digest[32])
+{
+    if(size>=64u*1024u && current && current->digestInputs && !strcmp(origin,"overlay")) {
+        for(size_t i=0;;++i) {
+            const xls_analysis_document* doc=xlsInputBatchAt(current->digestInputs,i);
+            if(!doc)break;
+            const char* bytes=xlsTextData(doc->text);size_t length=xlsTextSize(doc->text);
+            size_t skip=length>=3 && !memcmp(bytes,"\xef\xbb\xbf",3) ? 3 : 0;
+            /* Only the actual borrowed buffer qualifies; disk, legacy and
+             * synthesized sources still go through the original hash. */
+            if(text!=bytes+skip || size!=length-skip)continue;
+            const xls_analysis_document* old=xlsInputBatchFind(current->previousDigestInputs,doc->key);
+            const xls_text* previous=old && old->identity==doc->identity && !strcmp(old->path,doc->path) ? old->text : NULL;
+            return xlsTextOverlayDigest(doc->text,previous,digest);
+        }
+    }
+    return xrtSha256(text,size,digest);
+}
 int xlsFrontendContextNativeSelection(void)
 { return current && current->context ? (int)xlsContextSpec(current->context)->nativeSelection : XLS_NATIVE_AUTO_JIT; }
 struct xls_completion_pool_scope** xlsFrontendCompletionPoolSlot(void)

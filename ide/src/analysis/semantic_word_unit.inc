@@ -232,6 +232,8 @@ xls_semantic_completion* xlsSemanticCompletionTryWordView(xls_semantic_completio
        !wordReportCopy(&unit->report,&result->report,0,&viewBytes,cancelled,user))goto failed;
     const char* text=xlsTextData(query->text);size_t size=xlsTextSize(query->text);
     if(size>=3 && !memcmp(text,"\xef\xbb\xbf",3)){text+=3;size-=3;}
+    const xls_analysis_document* prior=xlsInputBatchFind(previous->inputOwner,queryKey);
+    const xls_text* previousText=prior && prior->identity==query->identity && !strcmp(prior->path,query->path) ? prior->text : NULL;
     int replaced=0;
     for(size_t i=0;i<result->report.count;++i){
         XL6_SourceReportItem* item=&result->report.items[i];
@@ -239,7 +241,7 @@ xls_semantic_completion* xlsSemanticCompletionTryWordView(xls_semantic_completio
         if(replaced || item->kind!=XL6_SOURCE_REPORT_SOURCE || strcmp(item->origin,"overlay") ||
            size>XL6_SOURCE_REPORT_TOTAL_BYTES-(result->report.bytes-item->size))goto failed;
         result->report.bytes=result->report.bytes-item->size+size;item->text=(char*)text;item->size=item->rawSize=size;
-        if(!xrtSha256(text,size,item->textSha256))goto failed;
+        if(!xlsTextOverlayDigest(query->text,previousText,item->textSha256))goto failed;
         memcpy(item->rawSha256,item->textSha256,32);replaced=1;
     }
     if(!replaced || !wordCharge(&viewBytes,unit->query.count*sizeof(*result->query.items)))goto failed;
