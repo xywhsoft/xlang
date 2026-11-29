@@ -4,6 +4,7 @@
 #include "analysis/typed_module_internal.h"
 #include "analysis/function_unit_internal.h"
 #include "analysis/ast_size.h"
+#include "src/common/xl6_path_identity.h"
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
 static int expectEager,expectNoGeometry,expectNoPlacement,unexpectedPlacement;
 int __real_xlsFrontendSemCheckMemoFinal(XL6_AstNode*,XL6_DiagList*,const char*,int,const char*,const XL6_SourceReport*,const XL6_SourceReport*,const xls_sem_memo*,xls_sem_memo**,xls_sem_work*,size_t);
@@ -298,12 +299,71 @@ static int offsetEdits(void)
     CHECK(held && original->range.startOffset==offset);
     xlsSemanticCheckDestroy(held);xlsTextRelease(doc.text);xrtFree(path);return 1;
 }
+
+static int importedPrefix(void)
+{
+    const char* entrySource="import prefix_left\nimport prefix_right\nfunc main(...) as int\n"
+        " return prefix_left.compute(3)+prefix_right.compute(4)\nend\n";
+    char* entry=xrtPathAbs("prefix-entry.xl");
+    char* left=xrtPathAbs("prefix_left.xl");
+    char* right=xrtPathAbs("prefix_right.xl");
+    xls_check_session* session=xlsCheckSessionCreate(NULL);
+    CHECK(entry && left && right && session);
+    xls_analysis_document documents[]={{"entry",entry,NULL,1,0},{"left",left,NULL,2,0},{"right",right,NULL,3,0}};
+    CHECK(setBody(&documents[0],entrySource));
+    xstrbuf helpers={0};
+    CHECK(xrtStrBufAppend(&helpers,xrtStrView("\xef\xbb\xbf// 中文😀\r\nfunc identity(int value) as int\r\n return value\r\nend\r\n")));
+    for(unsigned i=0;i<32;++i){
+        CHECK(xrtStrBufAppendFormat(&helpers,"func helper_%u(int value) as int\r\n int local=value+%u\r\n",i,i));
+        for(unsigned j=0;j<24;++j)
+            CHECK(xrtStrBufAppend(&helpers,xrtStrView(" local=identity(local)+1\r\n")));
+        CHECK(xrtStrBufAppend(&helpers,xrtStrView(" return local\r\nend\r\n")));
+    }
+    const char* variants[]={" return value+0", " return value+1", " int added=value+1\r\n return added"};
+    xls_semantic_check* previous=NULL;
+    for(size_t i=0;i<sizeof(variants)/sizeof(*variants);++i){
+        xstrbuf member={0};
+        CHECK(xrtStrBufAppend(&member,(xstrview){helpers.Data,helpers.Size}) &&
+              xrtStrBufAppendFormat(&member,"export func compute(int value) as int\r\n%s\r\nend\r\n",variants[i]));
+        CHECK(setBody(&documents[1],member.Data));
+        if(!i)CHECK(setBody(&documents[2],member.Data));
+        xrtStrBufFree(&member);
+        xls_semantic_check* current=xlsCheckSessionCheck(session,documents,3,"entry",1,NULL,NULL,NULL,0);
+        CHECK(current && xlsSemanticCheckInfo(current).accepted && complete(current,documents,3));
+        if(i==2){
+            xls_sem_native_work work=xlsSemanticCheckNativeWork(current);
+            CHECK(!work.retries && work.reused>=32);
+            const XL6_AstNode* old=xlsSemanticCheckAst(previous);
+            const XL6_AstNode* now=xlsSemanticCheckAst(current);
+            CHECK(old->childCount==now->childCount);
+            size_t shared=0;
+            for(size_t slot=0;slot<now->childCount;++slot){
+                const char* path=xl6AstSourcePath(now->children[slot]);
+                if(old->children[slot]==now->children[slot]){
+                    CHECK(path && xl6PathIdentityEqual(path,left)==1);
+                    ++shared;
+                }
+            }
+            CHECK(shared==work.reused);
+        }
+        xlsSemanticCheckDestroy(previous);
+        previous=current;
+    }
+    xlsSemanticCheckDestroy(previous);
+    xlsCheckSessionDestroy(session);
+    for(size_t i=0;i<3;++i)xlsTextRelease(documents[i].text);
+    xrtStrBufFree(&helpers);
+    xrtFree(entry);
+    xrtFree(left);
+    xrtFree(right);
+    return 1;
+}
 int main(int argc,char** argv)
 {
     if(argc>2 || (argc==2 && strcmp(argv[1],"--expect-eager") && strcmp(argv[1],"--expect-no-geometry")))return 2;
     expectEager=argc==2 && !strcmp(argv[1],"--expect-eager");expectNoGeometry=argc==2 && !strcmp(argv[1],"--expect-no-geometry");
     xrtAtomic32Init(&checks,0);if(!editing())return 1;
-    if(!expectEager && (!backing() || !budgets() || !partial() || !large() || !interop(0) || !interop(1)))return 1;
+    if(!expectEager && (!backing() || !budgets() || !partial() || !large() || !interop(0) || !interop(1) || !importedPrefix()))return 1;
     if(!expectEager && (!geometryEdits(0) || !geometryEdits(1) || !geometryEdits(2)))return 1;
     if(!offsetEdits())return 1;
     printf("analysis_native_borrow_test passed:%u checks;actual ordinary native root identity,complete fresh AST/index/IR parity,region/symbol eager retries,lifetime\n",xrtAtomic32Load(&checks,XMEMORY_RELAXED));return 0;

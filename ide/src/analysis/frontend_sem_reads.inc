@@ -1,7 +1,6 @@
 /* Current original checker observations. Only immutable bytes survive this
  * synchronous call;never retain a context,AST,report or earlier memo owner. */
 static int xl6SemIsFuncDecl(const XL6_AstNode*);
-static const char* xl6SemFuncName(const XL6_AstNode*);
 static int xlsSemReadHeaderKey(XL6_SemContext*,const char*,xstrbuf*,size_t*);
 /* Separate namespaces: a global value/function query and a registry type
  * query with the same spelling are different original compiler reads. */

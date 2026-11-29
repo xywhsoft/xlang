@@ -241,10 +241,14 @@ static int rawBodySyntaxCopy(const xls_syntax* s,XL6_CompletionQuery* query,XL6_
             prefix=xrtStrDupN(xlsTextData(s->text)+bom(s->text)+start,query->offset-start);if(!prefix)return 0;}
     }
     xls_model_source_control* control=(xls_model_source_control*)scope->modelSource;
-    size_t previousPrefix=control ? control->prefixEnd : 0;int previousActive=control ? control->prefixActive : 0;
-    if(control){control->prefixEnd=xlsRawBodyModelPrefix(scope,s);control->prefixActive=1;}
+    xls_model_source_control previous={0};
+    if(control){
+        previous=*control;
+        control->prefixEnd=xlsRawBodyModelPrefix(scope,s,&control->limitNative);
+        control->prefixActive=1;
+    }
     xls_raw_body_projection* p=xlsRawBodyProjectionCreatePolicy(s,scope->limit,xlsRawBodyAdmit,xlsRawBodyRecord,scope);
-    if(control){control->prefixEnd=previousPrefix;control->prefixActive=previousActive;}
+    if(control)*control=previous;
     if(!p){xrtFree(prefix);int okay=rawBodyCopyFull(s,query,result,mode);if(okay)xlsRawBodySyntaxRegister(s,result->root,scope);return okay;}
     int okay=xlsRawBodyProjectionTakeHeaderParse(p,result);xlsRawBodyProjectionRelease(p);
     if(!okay){xrtFree(prefix);return 0;}

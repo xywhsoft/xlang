@@ -47,6 +47,33 @@ static int planState(void)
     next=7;entry->finalReplayed=0;CHECK(!xlsSemFinalPlanBefore(NULL,0,&base) && next==7);
     xlsActiveSemBuild=build.previous;xrtArrayUnit(&memo.entries);return 1;
 }
+static int downstreamParameters(void)
+{
+    XL6_AstNode name={.kind=XL6_AST_NAME,.text="compute"};
+    XL6_AstNode parameter={.kind=XL6_AST_NAME,.text="value",.semanticSymbolId=71};
+    XL6_AstNode* children[]={&name,&parameter};
+    XL6_AstNode function={.kind=XL6_AST_FUNC,.semanticSymbolId=23,.children=children,.childCount=2};
+    XL6_AstNode alias={.kind=XL6_AST_TYPE_ALIAS,.text="value_type"};
+    XL6_AstNode* declarations[]={&alias,&function};
+    XL6_AstNode root={.kind=XL6_AST_MODULE,.children=declarations,.childCount=2};
+    XL6_Scope scope={0};
+    XL6_SemContext ctx={.root=&root,.scope=&scope};
+    xstrbuf original={0},shifted={0};
+    CHECK(xlsSemFinalEnvironment(&ctx,&original));
+    ++parameter.semanticSymbolId;
+    CHECK(xlsSemFinalEnvironment(&ctx,&shifted) && xlsSemEqualKey(&original,&shifted));
+    xrtStrBufFree(&shifted);
+    ++function.semanticSymbolId;
+    CHECK(different(&ctx,&original));
+    --function.semanticSymbolId;
+    name.text="other";
+    CHECK(different(&ctx,&original));
+    name.text="compute";
+    alias.text="other_type";
+    CHECK(different(&ctx,&original));
+    xrtStrBufFree(&original);
+    return 1;
+}
 static xls_sem_final_reader reader(const xls_sem_ir_receipt* receipt,int write)
 {return (xls_sem_final_reader){.receipt=receipt,.oldStart=2,.oldEnd=3,.start=11,.end=12,.write=write};}
 static int receipts(void)
@@ -218,7 +245,7 @@ static int geometry(void)
 }
 int main(void)
 {
-    if(!environment() || !planState() || !receipts() || !fixedReceipts() || !geometry())return 1;
+    if(!environment() || !planState() || !downstreamParameters() || !receipts() || !fixedReceipts() || !geometry())return 1;
     printf("analysis_final_environment_test passed:%u checks;all native TypeInfo fields,registry sequence,exact declarations,complete root plan frame,and real final receipt boundaries\n",checks);return 0;
 }
 #else

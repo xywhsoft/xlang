@@ -8,6 +8,7 @@
 #include "analysis/frontend_raw_body.h"
 #include "analysis/frontend_model_source.h"
 #include "analysis/frontend_overlay.h"
+static const char* xl6SemFuncName(const XL6_AstNode*);
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
 #include "analysis/typed_module_internal.h"
 typedef struct xls_sem_ir_receipt xls_sem_ir_receipt;
@@ -343,6 +344,7 @@ typedef struct xls_sem_key_paths { xmap paths; size_t next,lastId; const char* l
     xls_sem_geometry_capture* geometry;
 #endif
 } xls_sem_key_paths;
+enum { XLS_SEM_KEY_FINAL_MODULE=3 };
 static int xlsSemKeySource(xstrbuf* key,const char* path,xls_sem_key_paths* paths)
 {
     if(!path) return xlsSemKeyNumber(key,0) && xlsSemKeyNumber(key,0);
@@ -390,6 +392,12 @@ static int xlsSemKeyNodePaths(xstrbuf* key,const XL6_AstNode* node,size_t depth,
 #endif
     if(!xlsSemKeyNodePaths(key,node->inferredType,depth+1,0,paths,0) || !xlsSemKeyNodePaths(key,node->semanticDeclaredType,depth+1,0,paths,0))return 0;
     for(size_t i=0;i<node->childCount;++i) {
+        if(module==XLS_SEM_KEY_FINAL_MODULE && !depth && xlsSemFunction(node->children[i])){
+            const XL6_AstNode* function=node->children[i];
+            if(!xlsSemKeyNumber(key,UINT64_MAX) || !xlsSemKeyNumber(key,function->kind) ||
+               !xlsSemKeyNumber(key,function->semanticSymbolId) || !xlsSemKeyText(key,xl6SemFuncName(function)))return 0;
+            continue;
+        }
         /* Only direct module functions omit their bodies in this environment
          * key. Classes, aliases, globals and default expressions stay exact. */
         if(((module==1 && depth==1) || (module==2 && depth==0)) && xlsSemFunction(node) && i==3) { if(!xlsSemKeyNumber(key,0)) return 0; }

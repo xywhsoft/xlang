@@ -140,14 +140,57 @@ static void xlsRawPrefixCapture(xls_sem_memo* owner,const XL6_AstNode* root)
         *(xls_raw_unit**)xrtArrayGet(&memo->prefixUnits,i)=xlsRawUnitRetain(binding->unit);memo->bytes+=bytes+128;
     }
 }
-#endif
+
+static size_t xlsRawDirectDeclarationCount(const XL6_AstNode* function)
+{
+    if(!function || function->childCount<4 || !function->children[3])return SIZE_MAX;
+    const XL6_AstNode* body=function->children[3];
+    if(body->kind!=XL6_AST_BLOCK || body->childCount>512 || (body->childCount && !body->children))return SIZE_MAX;
+    size_t count=0;
+    for(size_t i=0;i<body->childCount;++i){
+        const XL6_AstNode* statement=body->children[i];
+        if(!statement)return SIZE_MAX;
+        if(statement->kind==XL6_AST_VAR_DECL)++count;
+    }
+    return count;
+}
+
+/* A changed predecessor can shift IDs in subsequent functions. Use the
+ * parsed declaration count only to keep those bodies eager, never to prove
+ * that two allocation intervals or semantic results are interchangeable. */
+static int xlsRawPredecessorDeclarationsChanged(const xls_raw_scope* scope,const xls_raw_memo* memo,size_t slot)
+{
+    const xls_raw_fact* fact=*(xls_raw_fact* const*)xrtArrayConstGet(&memo->entries,slot);
+    xls_raw_unit* unit=slot<memo->prefixUnits.Count ? *(xls_raw_unit* const*)xrtArrayConstGet(&memo->prefixUnits,slot) : NULL;
+    if(!unit && fact)unit=fact->unit;
+    const XL6_AstNode* before=xlsRawUnitNode(unit);
+    if(!before)return 0;
+    const char* name=xl6SemFuncName(before);
+    const char* path=xl6AstSourcePath(before);
+    size_t beforeCount=xlsRawDirectDeclarationCount(before);
+    if(!name || !path || beforeCount==SIZE_MAX)return 0;
+    for(size_t i=0;i<scope->bindings.Count;++i){
+        if((i&63u)==0 && xlsFrontendCancelPoll())return 0;
+        const xls_raw_binding* binding=xrtArrayConstGet(&scope->bindings,i);
+        const XL6_AstNode* after=xlsRawUnitNode(binding->unit);
+        if(!after || after==before || after->kind!=before->kind)continue;
+        const char* afterName=xl6SemFuncName(after);
+        const char* afterPath=xl6AstSourcePath(after);
+        if(afterName && afterPath && !strcmp(name,afterName) && !strcmp(path,afterPath)){
+            size_t afterCount=xlsRawDirectDeclarationCount(after);
+            if(afterCount!=SIZE_MAX && afterCount!=beforeCount)return 1;
+        }
+    }
+    return 0;
+}
+
 /* Avoid omitting a newly leased body before earlier inputs are available.
  * Such a function may allocate symbols/types and force the original whole
  * attempt to retry. This is a conservative work preflight,not freshness or
  * semantic admission. All original IDs/environment/final checks still run. */
-#ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
-size_t xlsRawBodyModelPrefix(const xls_raw_scope* scope,const xls_syntax* syntax)
+size_t xlsRawBodyModelPrefix(const xls_raw_scope* scope,const xls_syntax* syntax,int* limitNative)
 {
+    if(limitNative)*limitNative=0;
     const xls_model_source_control* control=scope ? scope->modelSource : NULL;
     const xls_sem_memo* memo=control ? control->memo : NULL;
     const XL6_AstNode* root=scope && scope->nativeSource ? xlsTypedModuleRoot(scope->nativeSource) : NULL;
@@ -173,12 +216,16 @@ size_t xlsRawBodyModelPrefix(const xls_raw_scope* scope,const xls_syntax* syntax
     const char* currentPath=xlsSyntaxPath(syntax);
     for(;end<count;++end){
         const XL6_AstNode* node=root->children[end];const char* path=xl6AstSourcePath(node);
-        if(xlsSemFunction(node) && !seen[end] && (!currentPath || !path || strcmp(path,currentPath)))break;
+        if(xlsSemFunction(node) && !seen[end] && (!currentPath || !path || strcmp(path,currentPath))){
+            if(limitNative)*limitNative=xlsRawPredecessorDeclarationsChanged(scope,memo->raw,end);
+            break;
+        }
     }
 done:xrtFree(seen);return end;
 }
 #else
-size_t xlsRawBodyModelPrefix(const xls_raw_scope* scope,const xls_syntax* syntax){(void)scope;(void)syntax;return 0;}
+size_t xlsRawBodyModelPrefix(const xls_raw_scope* scope,const xls_syntax* syntax,int* limitNative)
+{(void)scope;(void)syntax;if(limitNative)*limitNative=0;return 0;}
 #endif
 int xlsRawBodyMemoAdmit(const void* opaque,xls_raw_unit* unit,const char* path,const XL6_AstRange* range,size_t* bytes)
 {
@@ -193,7 +240,10 @@ int xlsRawBodyMemoAdmit(const void* opaque,xls_raw_unit* unit,const char* path,c
     xls_raw_scope* scope=xlsRawBodyScopeCurrent();
     if(scope && scope->ordinary){
         const xls_model_source_control* control=scope->modelSource;
-        if(!old->native && (!control || control->memo!=memo || !control->prefixActive || slot>=control->prefixEnd))return 0;
+        /* The entry is copied before imported predecessor bodies arrive. */
+        int requirePrefix=!old->native || (control && control->prefixActive &&
+            (control->limitNative || (memo->path && !strcmp(path,memo->path))));
+        if(requirePrefix && (!control || control->memo!=memo || !control->prefixActive || slot>=control->prefixEnd))return 0;
         if(!old->finalInput || !old->finalPlanValid || !memo->finalContext ||
            (!xlsRawRangeEqual(*range,old->lexicalRange)
 #if XLS_EXPERIMENTAL_NATIVE_BODY_RELOCATION

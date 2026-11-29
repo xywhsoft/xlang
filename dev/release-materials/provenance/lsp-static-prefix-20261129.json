@@ -1,0 +1,323 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "status": "passed",
+  "releaseStatus": "performance-pending",
+  "windows": {
+    "build": {
+      "path": "ide/build/Release/lsp-static-prefix-20261129/production/build-result.json",
+      "sha256": "fd2190ffad2de2c547d1c07b8f32427e2d6e793f3493848907d742bba3523c25",
+      "bytes": 64352
+    },
+    "serverSha256": "ad9a5ee0dbccdeec066135ee96c5053332ccdc9fbe3c98517487234d65123997",
+    "candidateReport": {
+      "path": "ide/build/Release/lsp-static-prefix-20261129/windows/candidate-report.json",
+      "sha256": "995d5cac4617a17d89065a6c72e5deebca57df3a1b12d89f60aeffe737ac3a2e",
+      "bytes": 2626
+    },
+    "readiness": {
+      "path": "ide/build/Release/lsp-static-prefix-20261129/windows/readiness-retry.json",
+      "sha256": "14c0431c9121c10966c0cf6cb9abf26a9363b6bdfa4a12c0f058904105096f08",
+      "bytes": 3522
+    },
+    "calibration": {
+      "path": "ide/build/Release/lsp-static-prefix-20261129/windows/matrix-calibration-retry/qualification.json",
+      "sha256": "d2ef8eea4dd2956a5caa27e46d6b79f2f68bec52141f62f8ad1e1d8781beda19",
+      "bytes": 2282
+    },
+    "firstCalibration": {
+      "path": "ide/build/Release/lsp-static-prefix-20261129/windows/matrix-calibration/qualification.json",
+      "sha256": "a85f38836cee96f959810cc4ad9cb37ea35e883a678b7cbca427cc3fd38fce64",
+      "bytes": 2282
+    },
+    "availableCommitGiB": 4.550098419189453,
+    "native": {
+      "path": "ide/build/Release/lsp-static-prefix-20261129/native-validation/result.json",
+      "sha256": "5c6ddb61489a2a5e3d78d17e6871ec2bda56d8f87aa732b7c0b7bfea918c56f7",
+      "bytes": 41255
+    },
+    "guiChecks": 11,
+    "protocolGroups": 46,
+    "largeWorkspace": {
+      "result": {
+        "path": "ide/build/Release/lsp-static-prefix-20261129/windows/workspace-109256/result.json",
+        "sha256": "92804cd542eac519cf6e0d96c4b397954e903e895e08bf5891e734753fe2b8d2",
+        "bytes": 613246
+      },
+      "sourceLines": 109256,
+      "roots": 17,
+      "edits": 8,
+      "closeCycles": 2
+    },
+    "functional": {
+      "result": {
+        "path": "ide/build/Release/lsp-static-prefix-20261129/windows/matrix-functional/qualification.json",
+        "sha256": "30d17ea56bf1a84ab03b0ea3c673d3f7fe162c3653a630bbd25f6fdc499b4380",
+        "bytes": 3125
+      },
+      "queries": 720,
+      "processes": 48
+    },
+    "soak": {
+      "result": {
+        "path": "ide/build/Release/lsp-static-prefix-20261129/windows-soak/result.json",
+        "sha256": "dbd60d0e8500734629b46ed295ac4c4ebda815eba8d61851d6bb001747fb2c46",
+        "bytes": 181720
+      },
+      "epochs": 24,
+      "elapsedSeconds": 251.89099999994505,
+      "completionDuringErrorP95Ms": 810.0515999831259,
+      "signatureDuringErrorP95Ms": 803.1593000050634
+    }
+  },
+  "linux": {
+    "build": {
+      "path": "ide/build/Release/lsp-static-prefix-20261129/linux/build-result.json",
+      "sha256": "17ef13f667d45a00835282a7467ff4c577e865780778048fa9d9ea62f02c50a2",
+      "bytes": 57355
+    },
+    "serverSha256": "fe662778c94ca54738b5cb3568784731f3623855eb2a2c5b94e1efb0f63ca649",
+    "protocol": {
+      "path": "ide/build/Release/lsp-static-prefix-20261129/linux-protocol-remainder/result.json",
+      "sha256": "a1fd8a072b348fafddf63a749dce9159e68b6b97b0b7b50cb1f306dd9e5d00e8",
+      "bytes": 36237
+    },
+    "protocolGroups": 46
+  },
+  "staticCheck": [
+    {
+      "result": {
+        "path": "ide/build/Release/lsp-static-prefix-20261129/final-32/result.json",
+        "sha256": "7cfcd4fa4025b6f8ed75ffd7f869982b18c8028f15ab5ba4d096f9fca967a593",
+        "bytes": 155123
+      },
+      "functionsPerModule": 32,
+      "lines": 2007,
+      "queries": 84,
+      "phases": {
+        "open": {
+          "baseline": {
+            "medianMs": 106.41649999888614,
+            "maxMs": 116.0312999272719,
+            "firstPairNodesCopied": 26,
+            "firstPairIndexesReused": 0
+          },
+          "candidate": {
+            "medianMs": 107.71065001608804,
+            "maxMs": 109.87309995107353,
+            "firstPairNodesCopied": 26,
+            "firstPairIndexesReused": 0
+          }
+        },
+        "literal": {
+          "baseline": {
+            "medianMs": 23.766799946315587,
+            "maxMs": 25.64960008021444,
+            "firstPairNodesCopied": 644,
+            "firstPairIndexesReused": 66
+          },
+          "candidate": {
+            "medianMs": 23.920449952129275,
+            "maxMs": 28.094799956306815,
+            "firstPairNodesCopied": 658,
+            "firstPairIndexesReused": 66
+          }
+        },
+        "comment": {
+          "baseline": {
+            "medianMs": 36.13894997397438,
+            "maxMs": 42.84510004799813,
+            "firstPairNodesCopied": 328,
+            "firstPairIndexesReused": 67
+          },
+          "candidate": {
+            "medianMs": 36.03825002210215,
+            "maxMs": 40.140500059351325,
+            "firstPairNodesCopied": 342,
+            "firstPairIndexesReused": 67
+          }
+        },
+        "exact": {
+          "baseline": {
+            "medianMs": 2.0487000001594424,
+            "maxMs": 2.5631000753492117,
+            "firstPairNodesCopied": 328,
+            "firstPairIndexesReused": 67
+          },
+          "candidate": {
+            "medianMs": 2.1156499860808253,
+            "maxMs": 2.53649998921901,
+            "firstPairNodesCopied": 342,
+            "firstPairIndexesReused": 67
+          }
+        },
+        "declaration": {
+          "baseline": {
+            "medianMs": 52.02374997315928,
+            "maxMs": 57.046799920499325,
+            "firstPairNodesCopied": 12956,
+            "firstPairIndexesReused": 0
+          },
+          "candidate": {
+            "medianMs": 41.42829996999353,
+            "maxMs": 42.39790001884103,
+            "firstPairNodesCopied": 6485,
+            "firstPairIndexesReused": 32
+          }
+        },
+        "invalid": {
+          "baseline": {
+            "medianMs": 32.21899998607114,
+            "maxMs": 37.069099955260754,
+            "firstPairNodesCopied": 12956,
+            "firstPairIndexesReused": 0
+          },
+          "candidate": {
+            "medianMs": 32.69334998913109,
+            "maxMs": 36.73819999676198,
+            "firstPairNodesCopied": 12970,
+            "firstPairIndexesReused": 0
+          }
+        },
+        "repaired": {
+          "baseline": {
+            "medianMs": 74.75240004714578,
+            "maxMs": 82.85220002289861,
+            "firstPairNodesCopied": 12309,
+            "firstPairIndexesReused": 0
+          },
+          "candidate": {
+            "medianMs": 76.48504996905103,
+            "maxMs": 79.67290002852678,
+            "firstPairNodesCopied": 12309,
+            "firstPairIndexesReused": 0
+          }
+        }
+      }
+    },
+    {
+      "result": {
+        "path": "ide/build/Release/lsp-static-prefix-20261129/final-256/result.json",
+        "sha256": "fc0645c9fbda33b54efc5a7c0062da4ba6565bd4a27c89a1c11250fd3e4774e2",
+        "bytes": 156038
+      },
+      "functionsPerModule": 256,
+      "lines": 15895,
+      "queries": 84,
+      "phases": {
+        "open": {
+          "baseline": {
+            "medianMs": 1029.954550031107,
+            "maxMs": 1066.4309998974204,
+            "firstPairNodesCopied": 26,
+            "firstPairIndexesReused": 0
+          },
+          "candidate": {
+            "medianMs": 1025.205050013028,
+            "maxMs": 1076.0876999702305,
+            "firstPairNodesCopied": 26,
+            "firstPairIndexesReused": 0
+          }
+        },
+        "literal": {
+          "baseline": {
+            "medianMs": 273.3561000204645,
+            "maxMs": 286.5752999205142,
+            "firstPairNodesCopied": 42048,
+            "firstPairIndexesReused": 514
+          },
+          "candidate": {
+            "medianMs": 274.58135003689677,
+            "maxMs": 286.242299946025,
+            "firstPairNodesCopied": 42048,
+            "firstPairIndexesReused": 514
+          }
+        },
+        "comment": {
+          "baseline": {
+            "medianMs": 411.7351999739185,
+            "maxMs": 465.75039997696877,
+            "firstPairNodesCopied": 39716,
+            "firstPairIndexesReused": 515
+          },
+          "candidate": {
+            "medianMs": 411.87840001657605,
+            "maxMs": 422.0264999894425,
+            "firstPairNodesCopied": 39716,
+            "firstPairIndexesReused": 515
+          }
+        },
+        "exact": {
+          "baseline": {
+            "medianMs": 3.7048000376671553,
+            "maxMs": 5.13550010509789,
+            "firstPairNodesCopied": 39716,
+            "firstPairIndexesReused": 515
+          },
+          "candidate": {
+            "medianMs": 3.493600001093,
+            "maxMs": 4.115100018680096,
+            "firstPairNodesCopied": 39716,
+            "firstPairIndexesReused": 515
+          }
+        },
+        "declaration": {
+          "baseline": {
+            "medianMs": 539.7180499276146,
+            "maxMs": 719.6650999831036,
+            "firstPairNodesCopied": 139928,
+            "firstPairIndexesReused": 0
+          },
+          "candidate": {
+            "medianMs": 373.99970000842586,
+            "maxMs": 418.8292999751866,
+            "firstPairNodesCopied": 51285,
+            "firstPairIndexesReused": 256
+          }
+        },
+        "invalid": {
+          "baseline": {
+            "medianMs": 507.9265499371104,
+            "maxMs": 746.5455000055954,
+            "firstPairNodesCopied": 144794,
+            "firstPairIndexesReused": 0
+          },
+          "candidate": {
+            "medianMs": 328.0831999727525,
+            "maxMs": 429.00900007225573,
+            "firstPairNodesCopied": 102570,
+            "firstPairIndexesReused": 0
+          }
+        },
+        "repaired": {
+          "baseline": {
+            "medianMs": 733.3043500548229,
+            "maxMs": 888.1638000020757,
+            "firstPairNodesCopied": 97877,
+            "firstPairIndexesReused": 0
+          },
+          "candidate": {
+            "medianMs": 720.0017499853857,
+            "maxMs": 755.9369000373408,
+            "firstPairNodesCopied": 97877,
+            "firstPairIndexesReused": 0
+          }
+        }
+      }
+    }
+  ],
+  "archive": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-static-prefix-20261129/evidence.tar.gz",
+      "sha256": "da4fa0e04cdea46a5e86ae39055b46788a33d3ada2fd6a2ab6e866f040e1169c",
+      "bytes": 24570215
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-static-prefix-20261129/evidence.tar.gz.manifest.json",
+      "sha256": "853c914be474307faa365bb9eaff9f9702f3a309c69660b0bb1e43c7b29709e9",
+      "bytes": 444329
+    },
+    "entries": 985,
+    "uniquePayloads": 603
+  }
+}

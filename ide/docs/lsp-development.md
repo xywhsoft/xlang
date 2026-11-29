@@ -5,7 +5,7 @@
 在仓库根目录运行以下命令。同版本校准和候选对照各覆盖 12 个分析场景，默认每个场景做 4 对独立进程。候选报告固定已安装基线、候选服务、配套 IDE 和 XGE 的 SHA-256，以及 IDE 构建收据。恢复候选文件到其他位置时可通过 `--candidate-dir` 指定目录。
 
 ```powershell
-$report = 'ide/build/Release/lsp-utf16-negotiation-20261129/windows/candidate-report.json'
+$report = 'ide/build/Release/lsp-static-prefix-20261129/windows/candidate-report.json'
 python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode calibration --output ide/build/Release/lsp-0111-aa
 python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode comparison --output ide/build/Release/lsp-0111-ab
 ```
@@ -72,6 +72,14 @@ Windows 配套候选通过 46 组协议和 11 项 IDE 联调。正确性对照�
 在 15,895 行的双模块样本中，未插桩的 0.111 首次检查、字面量编辑和重复请求的往返中位数分别为 1,113 ms、300 ms 和 4.2 ms。字面量编辑的插桩记录中，IR 构造与校验约 136 ms，其中完整 IR 校验约 46 ms。插入局部声明与引入类型错误时，最终结果分别在约 73 ms 和 219 ms 的首轮尝试被放弃后生成。分段数值来自每种场景两次采样，父子阶段互相包含。
 
 插入局部声明后，下一导入模块的首个待复用函数的符号编号从 1550 变为 1551。类型编号仍为 71。类型错误测试中，编号一致，但该函数前已有一条诊断，当前守卫要求完整重试。按局部声明数提前取舍后续借用的原型，在第一种情况下仍触发最终校验回退，大样本的声明编辑中位数由 558 ms 升至 573 ms，小样本由 52 ms 升至 58 ms。原型保留在验收材料中，现有检查路径继续用于候选。196 次请求的诊断、定义结果和源码版本逐项对照一致。[静态检查分段记录](../../dev/release-materials/provenance/lsp-static-check-phases-20261129.json)
+
+### 导入函数的局部声明编辑
+
+静态检查在识别到前序导入函数的直接局部声明数改变时，提前保留后续函数的完整语法树，以便按当前输入分配符号。入口文件先于导入文件投影，在前序函数尚未确认时也保留入口函数体。收尾阶段继续精确核对全局状态、类型别名和类型注册表，按函数验证输入、符号编号、C 所有权和区域区间。后续函数的局部参数编号变化允许前部函数保留已有的类型和执行计划。完整 IR 校验仍覆盖整个编译单元。
+
+Windows 的两种双模块样本各做六对独立进程对照，168 次检查的诊断、定义和文档版本结果一致。插入直接局部声明的往返中位数在 2,007 行样本中由 52.02 ms 降至 41.43 ms，在 15,895 行样本中由 539.72 ms 降至 374.00 ms。大样本复用了 256 个函数索引，首对测量中复制的 AST 节点由 139,928 降至 51,285。大样本后续引入类型错误的中位数由 507.93 ms 降至 328.08 ms，诊断仍触发完整重试。小样本修复错误的中位数由 74.75 ms 升至 76.49 ms。原生测试逐项比较完整 AST、索引和 IR，并验证含可写 C 标记的函数保持完整分析。新增导入用例在前一版上复现了完整重试，在候选上通过。见 [局部声明编辑验收](../../dev/release-materials/provenance/lsp-static-prefix-20261129.json)。
+
+0.111 候选已在 Windows 和 Linux x64 分别通过 46 组协议回归。Windows 配套 IDE 通过 11 项联调，0.110 与候选的 720 次检查结果一致，48 个服务进程正常退出。109,256 行工作区通过八次成员修改及两轮关闭重开。同一候选还通过约四分钟的 24 轮连续编辑和 240 次分析或光标查询。Windows 正式计时两次预检的可用提交额度分别为 4.46 GiB 和 4.55 GiB，启动要求为 5 GiB。Windows 发布目录继续使用 0.110。
 
 ## Linux x64 协议、stdio、工作区和编译器工具链复验
 

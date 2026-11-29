@@ -9,8 +9,12 @@ static int xlsSemFinalEnvironment(XL6_SemContext* ctx,xstrbuf* key)
        ctx->currentClass || ctx->currentFunction || ctx->typeParams || ctx->captureBoundary || ctx->currentReturns ||
        ctx->types.count>ctx->types.capacity || (ctx->types.count && !ctx->types.items) ||
        !xlsSemGlobalState(ctx,key) || !xlsSemKeyText(key,ctx->moduleName) ||
-       !xlsSemKeyNumber(key,ctx->captureIndex) || !xlsSemKeyNode(key,ctx->root,0,1) ||
+       !xlsSemKeyNumber(key,ctx->captureIndex) || !xlsSemKeyNode(key,ctx->root,0,XLS_SEM_KEY_FINAL_MODULE) ||
        !xlsSemKeyNumber(key,ctx->types.count) || !xlsSemKeyNumber(key,ctx->types.nextId))return 0;
+    /* The final type/ownership walkers consult the registry and module alias
+     * declarations. Per-function input receipts still prove the complete
+     * function; plan replay still checks the live region interval. A later
+     * function's assigned parameter IDs do not belong to either proof. */
     /* Complete ordered native TypeInfo values;the already audited encoder
      * keeps declaration/type forests and source spelling,never pointer IDs. */
     for(size_t i=0;i<ctx->types.count;++i){const XL6_TypeInfo* type=&ctx->types.items[i];
