@@ -4,7 +4,9 @@
 #include "analysis/ast_clone.h"
 #include "analysis/ast_materialize.h"
 #include "analysis/ast_package_fields.h"
+#include "analysis/frontend_cancel.h"
 #include "analysis/frontend_completion_path.h"
+#include "src/lexer/xl6_lexer_api.h"
 #include "src/sem/xl6_completion.h"
 #include <limits.h>
 #include <string.h>
@@ -155,6 +157,60 @@ static int attachSource(const xls_syntax* s,XL6_AstNode* root)
     }
     return 1;
 }
+static int trailingSeparators(const char* tail,size_t length,size_t unchanged,size_t* end)
+{
+    if(!length || length>64u*1024u || (*tail!='\r' && *tail!='\n'))return 0;
+    XL6_Lexer lexer={0};
+    int okay=xl6LexerOpen(&lexer,tail) && lexer.extra.sourceSize==length;
+    *end=0;
+    if(okay) {
+        XL6_Token first=xl6LexerNext(&lexer);
+        okay=first.kind==XL6_TK_SEP && !first.startOffset && first.endOffset &&
+            first.endOffset<=unchanged;
+        *end=first.endOffset;
+    }
+    while(okay) {
+        if(xlsFrontendCancelPoll()){okay=0;break;}
+        XL6_Token token=xl6LexerNext(&lexer);
+        if(token.kind==XL6_TK_EOF)break;
+        okay=token.kind==XL6_TK_SEP && token.endOffset>*end && token.endOffset<=length;
+        *end=token.endOffset;
+    }
+    xl6LexerClose(&lexer);
+    return okay;
+}
+static xls_syntax* trailingSyntax(const char* path,xls_text* text,const xls_syntax* old,
+    size_t prefix,size_t skip,xls_parse_work* work)
+{
+    if(!old->units.Count)return NULL;
+    const placement* last=xrtArrayConstGet(&old->units,old->units.Count-1);
+    size_t header=0,bodyEnd=0,boundary=last->offset+last->unit->size;
+    const XL6_AstNode* root=old->parse.root;
+    /* Start after a complete top-level function with an unchanged line
+     * separator. No token or open lexer state may cross this boundary. */
+    if(prefix<=boundary || !root->range.known || root->range.startOffset>=boundary ||
+       (root->tokenRange.known && root->tokenRange.endOffset>boundary) ||
+       !xlsSyntaxFunctionHeader(last->unit->node,&header,&bodyEnd))return NULL;
+    size_t oldEnd=0,newEnd=0;
+    if(!trailingSeparators(xlsTextData(old->text)+skip+boundary,xlsTextSize(old->text)-skip-boundary,
+                          prefix-boundary,&oldEnd) || root->range.endOffset!=boundary+oldEnd ||
+       !trailingSeparators(xlsTextData(text)+skip+boundary,xlsTextSize(text)-skip-boundary,
+                          prefix-boundary,&newEnd))return NULL;
+    xls_syntax* s=allocate(path,text);if(!s)return NULL;
+    s->parse.root=copyNode(root,NULL,0);
+    if(!s->parse.root || !xrtArrayResize(&s->units,old->units.Count))goto failed;
+    XL6_AstRange* range=&s->parse.root->range;
+    range->endOffset=boundary+newEnd;
+    if(!location(text,range->endOffset,&range->endLine,&range->endColumn))goto failed;
+    for(size_t i=0;i<old->units.Count;++i){
+        if(xlsFrontendCancelPoll())goto failed;
+        const placement* p=xrtArrayConstGet(&old->units,i);
+        *(placement*)xrtArrayGet(&s->units,i)=(placement){retainUnit(p->unit),p->offset,p->line,p->column};
+    }
+    s->accepted=s->incremental=1;work->reused+=old->units.Count;
+    return s;
+failed:xlsSyntaxRelease(s);return NULL;
+}
 static xls_syntax* incremental(const char* path,xls_text* text,const xls_syntax* old,
     XL6_CompletionQuery* query,xls_parse_work* work,int mode,xls_syntax_parse_fn parser,void* user)
 {
@@ -165,6 +221,10 @@ static xls_syntax* incremental(const char* path,xls_text* text,const xls_syntax*
     size_t oldEnd=oldSize-(newSize-prefix-edit.length);
     if(prefix<skip) return NULL;
     prefix-=skip; oldEnd-=skip;
+    if(!query){
+        xls_syntax* tail=trailingSyntax(path,text,old,prefix,skip,work);
+        if(tail)return tail;
+    }
     int64_t delta=(int64_t)newSize-(int64_t)oldSize;
     for(size_t i=0;i<old->units.Count;++i) {
         const placement* p=xrtArrayConstGet(&old->units,i); const syntax_unit* unit=p->unit;

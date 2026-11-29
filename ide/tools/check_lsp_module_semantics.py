@@ -148,7 +148,21 @@ def main():
                 repaired=checked(client,left,15)
                 assert repaired['ok'] and repaired['analysis']['semanticFunctionsReused']-inserted['analysis']['semanticFunctionsReused']>=6,repaired
                 done('member-local-removal-preserves-current-cross-member-facts',analysis=repaired['analysis'])
-                before = repaired['analysis']['semanticContextHits']
+                trivia=bodies[0]+'// 新注释😀\r\n/* nested /* comment */ tail */\r\n'
+                client.change(left,trivia,16)
+                present=checked(client,left,16)
+                work=present['analysis']['lastBuildModuleSyntax']
+                document=next(d for d in present['documents'] if Path(d['path'])==left)
+                assert present['ok'] and not present['count'] and document['version']==16,present
+                assert not work['full'] and not work['fragments'] and work['reused']>=6,work
+                start=trivia.index('func work_3(')
+                declaration=trivia.index('local =',start)
+                reference=trivia.index('return local',start)+len('return ')
+                target=client.call('textDocument/definition',dict(textDocument=dict(uri=left.as_uri()),
+                    version=16,position=position(trivia,reference)))
+                assert target['uri']==left.as_uri() and target['range']['start']==position(trivia,declaration),target
+                done('trailing-trivia-keeps-module-syntax-and-current-definition',work=work)
+                before = present['analysis']['semanticContextHits']
                 client.send('textDocument/didClose', dict(textDocument=dict(uri=left.as_uri())))
                 client.open(left, bodies[0], 1)
                 reopened = checked(client, left, 1)
@@ -158,7 +172,7 @@ def main():
             finally:
                 client.stop()
                 assert client.process.returncode == 0
-        assert len(cases) == 16 and all(sha(p) == h for p, h in protected.items())
+        assert len(cases) == 18 and all(sha(p) == h for p, h in protected.items())
         report['status'] = 'passed'
     finally:
         (output/'result.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf8')

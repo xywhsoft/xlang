@@ -63,6 +63,35 @@ static int corpus(const char* original,const char* needle,const char* replacemen
     else CHECK(stats.fullParses==2);
     xlsSyntaxRelease(first.syntax); xlsSyntaxRelease(next.syntax); xlsSessionDestroy(session); xrtFree(changed); return 1;
 }
+static int trailingTrivia(void)
+{
+    const char* original="\xef\xbb\xbf" "func edited() as int\r\n return 7\r\nend\r\n"
+        "#doc\r\n说明😀\r\n#end\r\nfunc tail() as int\r\n return 9\r\nend\r\n// draft\r\n";
+    const char* tails[]={"// 修改😀\r\n", "/* 嵌套 /* 注释 */ 保留 */\r\n\n // last",
+        "  \r\n\n; // extra separators\r", "", "// comment reaches EOF"};
+    xls_session* session=xlsSessionCreate(NULL);CHECK(session);
+    xls_analysis_snapshot first={0},next={0};
+    CHECK(update(session,original,1,&first) && verify(first.syntax,original));
+    nodes before={"tail",NULL,{0}};CHECK(xlsSyntaxVisit(first.syntax,find,&before,NULL,NULL) && before.node);
+    for(size_t i=0;i<sizeof(tails)/sizeof(*tails);++i){
+        char* changed=replace(original,"// draft\r\n",tails[i]);
+        CHECK(changed && update(session,changed,i+2,&next) && verify(next.syntax,changed));
+        nodes after={"tail",NULL,{0}};
+        CHECK(xlsSyntaxVisit(next.syntax,find,&after,NULL,NULL) && after.node==before.node &&
+              equalRange(before.current,after.current));
+        xlsSyntaxRelease(next.syntax);xrtFree(changed);
+    }
+    xls_session_stats stats; xlsSessionStats(session,&stats);
+    CHECK(stats.fullParses==1 && !stats.fragmentParses && stats.reusedDeclarations==10);
+    CHECK(verify(first.syntax,original));
+    xlsSyntaxRelease(first.syntax);xlsSessionDestroy(session);
+
+    CHECK(corpus(original,"// draft\r\n","/* unclosed",0));
+    CHECK(corpus(original,"// draft\r\n","#doc\r\nunterminated\r\n",0));
+    CHECK(corpus(original,"// draft\r\n","func added()\r\nend\r\n",0));
+    CHECK(corpus(original,"end\r\n// draft\r\n","end // same line\r\n",0));
+    return 1;
+}
 typedef struct reader { xls_syntax* syntax; int failed; } reader;
 static int32 readView(void* user)
 {
@@ -73,6 +102,7 @@ static int32 readView(void* user)
 }
 static int run(void)
 {
+    CHECK(trailingTrivia());
     const char* plain="func edited() as int\n return 7\nend\nfunc tail() as int\n return 9\nend\n";
     CHECK(corpus(plain,"return 7","int extra = 8\n return extra",1));
     CHECK(corpus(plain,"return 7","return 777777",1));
