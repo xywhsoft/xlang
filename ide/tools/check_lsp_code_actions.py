@@ -171,23 +171,31 @@ def main():
         assert reopened['quickFixProofs'] == changed['quickFixProofs']+1
         report['cases'].append('resident-document-isolation-and-invalidation-on-edit-and-reopen')
 
+        # Use fresh syntax so the worker has real work between dispatch and cancellation.
+        # A cached quick fix may finish before the owner reads the next frame.
+        declarations = ''.join(f'func pending_{n}() as int\n return {n}\nend\n' for n in range(4096))
+        set_source(other + '\n' + declarations)
         c.request += 1
         request_id = c.request
         c.batch([
             dict(jsonrpc='2.0', method='textDocument/codeAction', params=params(at), id=request_id),
             dict(jsonrpc='2.0', method='$/cancelRequest', params={'id': request_id}),
         ])
-        assert c.reply(request_id)[0]['error']['code'] == -32800
+        reply, _ = c.reply(request_id)
+        assert reply.get('error', {}).get('code') == -32800, reply
+        set_source(other + '\n' + declarations.replace('pending_', 'stale_'))
         c.request += 1
         request_id = c.request
         c.batch([
             dict(jsonrpc='2.0', method='textDocument/codeAction', params=params(at), id=request_id),
             dict(jsonrpc='2.0', method='textDocument/didChange', params={
                 'textDocument': {'uri': path.as_uri(), 'version': version+1},
-                'contentChanges': [{'text': source.replace('||', ' or ')}],
+                'contentChanges': [{'range': {'start': position(source, at), 'end': position(source, at+2)},
+                                    'text': ' or '}],
             }),
         ])
-        assert c.reply(request_id)[0]['error']['code'] == -32801
+        reply, _ = c.reply(request_id)
+        assert reply.get('error', {}).get('code') == -32801, reply
         c.stop()
         assert c.process.returncode == 0
         report['cases'].append('in-flight-cancel-and-source-change')
