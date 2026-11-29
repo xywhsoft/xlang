@@ -43,9 +43,22 @@ def main():
     def done(name):rows.append(dict(name=name,passed=True))
     status='failed'
     try:
-        client.initialize()
-        initial=next(x['receive'] for x in client.transcript if 'receive' in x and x['receive'].get('id')==1)
-        assert initial['result']['capabilities']['textDocumentSync']['change']==2
+        options = dict(checkOnSave=False, automaticDiagnostics=False)
+        for request, malformed in enumerate(('utf-16', ['utf-8', None]), 1):
+            client.send('initialize', dict(capabilities=dict(general=dict(positionEncodings=malformed)),
+                        initializationOptions=options), request)
+            reply, _ = client.reply(request)
+            assert reply['error']['code'] == -32602, reply
+        done('invalid-encoding-capability-allows-initialize-retry')
+
+        client.send('initialize', dict(capabilities=dict(general=dict(positionEncodings=['utf-8'])),
+                    initializationOptions=options), 3)
+        initial, _ = client.reply(3)
+        assert 'result' in initial, initial
+        capabilities = initial['result']['capabilities']
+        assert capabilities['positionEncoding'] == 'utf-16' and capabilities['textDocumentSync']['change'] == 2, initial
+        client.send('initialized', {})
+        done('utf16-fallback-when-unlisted')
         client.open(entry,text,version);query('result');done('incremental-capability-and-full-open')
 
         first=text.index('result');second=text.rindex('res')
@@ -65,7 +78,10 @@ def main():
         unicode='\ufefffunc main(...) as int\r\n string s = "😀"; int result = 7\r\n return res\r\nend\r\n'
         start=unicode.index('result')
         send([dict(text=unicode),ranged(unicode,start,start+6,'result',rangeLength=6)],4)
-        text=unicode;version=4;query('result');done('mixed-full-and-range-bom-crlf-non-bmp')
+        text=unicode;version=4
+        declaration = query('result')['items'][0]['data']['declaration']['range']
+        assert declaration == dict(start=position(text,start), end=position(text,start+6)), declaration
+        done('mixed-full-and-range-bom-crlf-non-bmp')
 
         # Replace astral text using two UTF-16 units, then query at the shifted range.
         at=text.index('😀');send([ranged(text,at,at+1,'中文',rangeLength=2)],5)

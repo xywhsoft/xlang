@@ -5,7 +5,7 @@
 在仓库根目录运行以下命令。同版本校准和候选对照各覆盖 12 个分析场景，默认每个场景做 4 对独立进程。候选报告固定已安装基线、候选服务、配套 IDE 和 XGE 的 SHA-256，以及 IDE 构建收据。恢复候选文件到其他位置时可通过 `--candidate-dir` 指定目录。
 
 ```powershell
-$report = 'dev/release-materials/provenance/lsp-posix-workspace-20261129.json'
+$report = 'ide/build/Release/lsp-utf16-negotiation-20261129/windows/candidate-report.json'
 python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode calibration --output ide/build/Release/lsp-0111-aa
 python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode comparison --output ide/build/Release/lsp-0111-ab
 ```
@@ -58,6 +58,14 @@ Windows 和 Linux 各通过 46 组协议复验。Windows 配套 IDE 的 11 项�
 Windows 对照使用两个模块，每侧四个独立服务进程，每种场景和请求各 12 次样本。约 15,900 行样本在编辑并完成普通静态检查后，首次补全往返 P95 从 789.03 ms 降至 689.55 ms，签名帮助从 789.14 ms 降至 684.79 ms。小样本的两个 P95 分别从 72.78 和 73.84 ms 降至 61.57 和 60.87 ms。大样本在首次引入函数体错误时，补全 P95 从 131.67 ms 升至 139.30 ms，签名帮助从 134.55 ms 升至 138.39 ms。对照中完整补全条目和签名内容一致。见 [首次光标查询验收](../../dev/release-materials/provenance/lsp-cursor-cold-phases-20261129.json)。
 
 Windows 候选通过六组原生测试、46 组协议测试和 11 项配套 IDE 联调。与已安装 0.110 的正确性对照完成 720 次请求，48 个进程正常退出。109,256 行工作区完成八次成员修改和两轮关闭重开。Linux x64 候选通过原生 AST 一致性和 46 组协议测试，WSL 启动器中途退出后用同一产物续跑。Windows 正式校准预检记录的可用提交额度为 3.71 GiB，启动要求为 5 GiB，Windows 发布目录继续使用 0.110。
+
+### 标准客户端的 UTF-16 坐标协商
+
+客户端省略 `general.positionEncodings` 或在列表中省略 UTF-16 时，服务均可完成初始化，并在响应中声明 `positionEncoding: utf-16`。后续增量编辑和查询继续按 UTF-16 计算坐标。错误类型的能力值仍收到 `InvalidParams`，客户端可在同一进程重试初始化。[LSP 3.17 初始化规范](https://raw.githubusercontent.com/microsoft/language-server-protocol/gh-pages/_specifications/lsp/3.17/general/initialize.md)
+
+同一协议用例在旧候选上复现了仅声明 `utf-8` 时的初始化拒绝，修复后通过 14 项检查，包括 BOM、CRLF、非 BMP 字符之后的声明范围、代理对内部的非法编辑和多段编辑回滚。
+
+Windows 配套候选通过 46 组协议和 11 项 IDE 联调。正确性对照完成 720 次请求，48 个进程正常退出。109,256 行工作区完成八次成员修改和两轮关闭重开。修复前后两个 Windows 候选均通过约四分钟、24 轮的连续编辑。修复后在依赖含错时并发补全与签名查询的往返 P95 分别约为 729 ms 和 749 ms。Linux x64 候选也通过 46 组协议，含同一套增量编辑测试。Windows 正式计时预检记录为 4.45 GiB 可用提交额度，启动要求为 5 GiB。[坐标协商验收](../../dev/release-materials/provenance/lsp-utf16-negotiation-20261129.json)
 
 ## Linux x64 协议、stdio、工作区和编译器工具链复验
 

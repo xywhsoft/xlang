@@ -1,0 +1,137 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "status": "passed",
+  "releaseStatus": "performance-pending",
+  "regression": {
+    "previous": {
+      "path": "ide/build/Release/lsp-utf16-negotiation-20261129/old-negotiation/result.json",
+      "sha256": "de2214740544ee342889408d1ab87017841945cdb5c63a4db409f03196eb09da",
+      "bytes": 873
+    },
+    "rejection": {
+      "path": "ide/build/Release/lsp-utf16-negotiation-20261129/old-negotiation.log",
+      "sha256": "0f6b5eb872cbc6b9090a2b518db0a37ebfcd9fc9f8e4e51087817958d4884307",
+      "bytes": 464
+    },
+    "fixed": {
+      "path": "ide/build/Release/lsp-utf16-negotiation-20261129/new-negotiation/result.json",
+      "sha256": "6c7eb451cc1991fcb6a9a6c01ab5022edcda0d21a06bf89a83f5d453656f51e8",
+      "bytes": 2108
+    }
+  },
+  "windows": {
+    "build": {
+      "path": "ide/build/Release/lsp-utf16-negotiation-20261129/production/build-result.json",
+      "sha256": "3e0fee821ac0ff454f06a54095a29312d326cf87031e22a4bf1d187154293b7f",
+      "bytes": 19929
+    },
+    "candidateReport": {
+      "path": "ide/build/Release/lsp-utf16-negotiation-20261129/windows/candidate-report.json",
+      "sha256": "bb0af49971df7d06cb45812bc3b0d51baef9f7bde03aa126b07b83a4afdd0e3d",
+      "bytes": 2650
+    },
+    "readiness": {
+      "path": "ide/build/Release/lsp-utf16-negotiation-20261129/windows/readiness.json",
+      "sha256": "17b282b288714260806dc7820c2522861545ae6d123fbf5bbe09f715c5e6d658",
+      "bytes": 3543
+    },
+    "calibration": {
+      "path": "ide/build/Release/lsp-utf16-negotiation-20261129/windows/matrix-calibration/qualification.json",
+      "sha256": "172b043400a1208ae95e0f1d583c13cd49797ff7776de8dccf0ad2a94ddbde69",
+      "bytes": 2286
+    },
+    "availableCommitGiB": 4.450710296630859,
+    "guiChecks": 11,
+    "protocolGroups": 46,
+    "largeWorkspace": {
+      "result": {
+        "path": "ide/build/Release/lsp-utf16-negotiation-20261129/windows/workspace-109256/result.json",
+        "sha256": "19266ed98c67861aad7ca6672e460ce2c4af8ec017ece6dacdcd6080bc9cf0e7",
+        "bytes": 574469
+      },
+      "sourceLines": 109256,
+      "roots": 17,
+      "edits": 8,
+      "closeCycles": 2
+    },
+    "functional": {
+      "result": {
+        "path": "ide/build/Release/lsp-utf16-negotiation-20261129/windows/matrix-functional/qualification.json",
+        "sha256": "a913aecf873567b4d2862cefe4929f8e9f460c3c99d99f5b210c00452ab0dac8",
+        "bytes": 3132
+      },
+      "queries": 720,
+      "processes": 48
+    }
+  },
+  "linux": {
+    "build": {
+      "path": "ide/build/Release/lsp-utf16-negotiation-20261129/linux/build-result.json",
+      "sha256": "d7f0965f0e498086d1f90a388049a8fd7b641e312b7a14b8c3c8c64eaae08a05",
+      "bytes": 16608
+    },
+    "protocol": {
+      "path": "ide/build/Release/lsp-utf16-negotiation-20261129/linux-protocol-remainder/result.json",
+      "sha256": "171186861495f0b92873319636005dc6df370530c092835d7dd13794384cde48",
+      "bytes": 36613
+    },
+    "protocolGroups": 46,
+    "incremental": {
+      "path": "ide/build/Release/lsp-utf16-negotiation-20261129/linux-protocol-remainder/incremental-result.json",
+      "sha256": "f6d90b31bf178816db6394a56f787fa567d8e6394eb5454e0f1a13d29e713290",
+      "bytes": 2019
+    },
+    "resumedFrom": {
+      "path": "/mnt/d/GIT/x-lang/ide/build/Release/lsp-utf16-negotiation-20261129/linux-protocol/result.json",
+      "sha256": "918c53b83a0c6de65e45a66df3070504be6a9e90cd1996a8c0836f623ee21129",
+      "groups": 28
+    }
+  },
+  "soak": [
+    {
+      "scope": "scalar-optimization",
+      "result": {
+        "path": "ide/build/Release/lsp-0111-soak-20261129/windows/result.json",
+        "sha256": "50dcdaa9f736df1096cbf8f82599c9b332b876d9ee0b27e4bdb950bfa16addea",
+        "bytes": 181236
+      },
+      "serverSha256": "43b43b9c8742cd0887a4eb252ce5c5e6b594bd9427dd05f3221e258e0d46feba",
+      "epochs": 24,
+      "analysisAndCursorQueries": 240,
+      "seconds": 239.7029999999795,
+      "sourceLines": 15894,
+      "completionDuringErrorP95Ms": 729.5742999995127,
+      "signatureDuringErrorP95Ms": 740.8106999937445
+    },
+    {
+      "scope": "encoding-fallback",
+      "result": {
+        "path": "ide/build/Release/lsp-utf16-negotiation-20261129/windows-soak/result.json",
+        "sha256": "fc4fa6859d76062af3356e9b4144ff7d7fa9347cbbd654647434ecef9e5eedaf",
+        "bytes": 181899
+      },
+      "serverSha256": "9f441ed3500d501bc22cd66a94631fe400795db5013ae26a9fae7efcfe3f5aed",
+      "epochs": 24,
+      "analysisAndCursorQueries": 240,
+      "seconds": 241.0779999999795,
+      "sourceLines": 15894,
+      "completionDuringErrorP95Ms": 728.6183000542223,
+      "signatureDuringErrorP95Ms": 749.1024000337347
+    }
+  ],
+  "archive": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-utf16-negotiation-20261129/evidence.tar.gz",
+      "sha256": "6d9d19d1e77edae7010ef1108c379ced5f670577d25e4d8a05232c8aade10c92",
+      "bytes": 16219865
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-utf16-negotiation-20261129/evidence.tar.gz.manifest.json",
+      "sha256": "b0e47fa1adee1411b5ef5d4ccb835cad68d3583989d8b134589effed94ecd599",
+      "bytes": 143111
+    },
+    "entries": 344,
+    "uniquePayloads": 259
+  }
+}

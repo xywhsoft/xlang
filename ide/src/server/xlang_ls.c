@@ -1093,9 +1093,12 @@ static void dispatch(server* s,const xvalue* message)
  if(s->initialized && !s->shutdown && analysisLeaseDispatch(s,method,id,params))return;
  if(!strcmp(method,"initialize")) {
   if(!id || s->initialized || s->shutdown || !params || xrtValueType(params)!=XVALUE_OBJECT) { if(id) response(s,id,NULL,-32600,"Invalid or duplicate initialize request."); return; }
-  xvalue* enc=get(get(params,"capabilities"),"general"); enc=get(enc,"positionEncodings"); int utf16=!enc;
-  if(enc && xrtValueType(enc)==XVALUE_ARRAY) for(size_t i=0;i<xrtValueCount(enc);++i) { const char* name=string(xrtValueArrayGet(enc,i)); if(name && !strcmp(name,"utf-16")) utf16=1; }
-  if(!utf16) { response(s,id,NULL,-32602,"UTF-16 position encoding is required."); return; }
+  const xvalue* encodings=get(get(get(params,"capabilities"),"general"),"positionEncodings");
+  if(encodings && xrtValueType(encodings)!=XVALUE_ARRAY) { response(s,id,NULL,-32602,"positionEncodings must be an array of strings.");return; }
+  for(size_t i=0;encodings && i<xrtValueCount(encodings);++i){
+   if(!string(xrtValueArrayGet(encodings,i))) { response(s,id,NULL,-32602,"positionEncodings must be an array of strings.");return; }
+  }
+  /* LSP 3.17 guarantees UTF-16 support even when the client omits it from this list. */
   const xvalue* options=get(params,"initializationOptions"); bool check=true; const xvalue* enabled=get(options,"checkOnSave"); if(enabled && !xrtValueGetBool(enabled,&check)) { response(s,id,NULL,-32602,"checkOnSave must be boolean."); return; }
   const xvalue* backendOption=get(options,"completionBackend"); const char* backend=string(backendOption);
   if(backendOption && (!backend || (strcmp(backend,"native") && strcmp(backend,"cli")))) { response(s,id,NULL,-32602,"completionBackend must be native or cli."); return; }
