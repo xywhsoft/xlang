@@ -1,0 +1,1156 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "sourceCommit": "ae9ef81c07268d574fe93e5b3895444568e16658",
+  "status": "product-passed-targeted-editor-release-performance-pending",
+  "serverVersion": "0.111",
+  "installedServerVersion": "0.110",
+  "candidate": {
+    "gui": {
+      "path": "ide/build/Release/lsp-editor-pipeline-20261129/candidate/xlang_ide.exe",
+      "sha256": "7f0b8d4045b15a86e48004383beab2981089fb6a1f7967bae41894be72f1a168",
+      "bytes": 2567904
+    },
+    "server": {
+      "path": "ide/build/Release/lsp-editor-pipeline-20261129/candidate/xlang-ls.exe",
+      "sha256": "8b22456907d5216c6841b7e5eed93aa7153d36254c4dbd0aa386e9f39441ccd5",
+      "bytes": 11560794
+    },
+    "build": {
+      "path": "ide/build/Release/lsp-editor-pipeline-20261129/candidate/gui-candidate-build-inputs.json",
+      "sha256": "69d49281908c84755590b32c13335b39db5757ce95f572858b17e93c2de9a9e7",
+      "bytes": 194771
+    }
+  },
+  "source": {
+    "ide/src/app/xide_app.c": "8029945fa8fed2bbc9e07f4b78c0a273b95f939d0810754aa60446bb83a4cac2",
+    "ide/src/app/xide_app.h": "c84c7e11d3ac4d7cc6b529c88099d7150b450406465c33ea3dcafc1a2e534386",
+    "ide/src/ui/completion_view.c": "ab6db45b65548fda1954f26e152b17513b576753ab90b0d1f284b9f66fc5cb70",
+    "ide/src/ui/completion_view.h": "aee00d1a43ad040096acfbe91263a1ef46e08914f5af34eb83175f6dfc29a090"
+  },
+  "runtimeDlls": {
+    "xlang_ide.exe": "1230bab2e0bed4f695fc0d7a3df89fbd161669e36b65f8744ab4d6caf2bd8ca8",
+    "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+    "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2",
+    "xl.exe": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+    "xl.dll": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
+    "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8"
+  },
+  "productEditor": {
+    "cases": [
+      "render-c",
+      "render-xl",
+      "definition_view_testtype-facts",
+      "input_test",
+      "automatic_diagnostics_view_test",
+      "formatting_view_test",
+      "formatting_view_test--manual",
+      "call_hierarchy_view_test",
+      "call_hierarchy_view_test--manual"
+    ],
+    "summary": {
+      "baseline": {
+        "auto": {
+          "renderSubmittedMs": {
+            "samples": 48,
+            "p50": 40.4251,
+            "p95": 56.5175,
+            "maximum": 57.6179
+          },
+          "maxCallbackGapMs": {
+            "samples": 48,
+            "p50": 30.5751,
+            "p95": 32.0534,
+            "maximum": 46.3946
+          },
+          "inputMs": {
+            "samples": 48,
+            "p50": 1.6291,
+            "p95": 2.2132,
+            "maximum": 2.5773
+          },
+          "guiCpuMs": {
+            "samples": 48,
+            "p50": 15.625,
+            "p95": 78.125,
+            "maximum": 93.75
+          },
+          "maxFrameMs": {
+            "samples": 48,
+            "p50": 8.6403,
+            "p95": 10.3363,
+            "maximum": 11.819
+          }
+        },
+        "forced": {
+          "renderSubmittedMs": {
+            "samples": 48,
+            "p50": 41.0315,
+            "p95": 71.064,
+            "maximum": 71.8399
+          },
+          "maxCallbackGapMs": {
+            "samples": 48,
+            "p50": 19.2248,
+            "p95": 32.3404,
+            "maximum": 46.569
+          },
+          "inputMs": {
+            "samples": 48,
+            "p50": 1.7158,
+            "p95": 2.2058,
+            "maximum": 2.7268
+          },
+          "guiCpuMs": {
+            "samples": 48,
+            "p50": 31.25,
+            "p95": 93.75,
+            "maximum": 140.625
+          },
+          "maxFrameMs": {
+            "samples": 48,
+            "p50": 10.263,
+            "p95": 11.9784,
+            "maximum": 13.5914
+          }
+        }
+      },
+      "candidate": {
+        "auto": {
+          "renderSubmittedMs": {
+            "samples": 48,
+            "p50": 30.0927,
+            "p95": 35.3838,
+            "maximum": 53.9198
+          },
+          "maxCallbackGapMs": {
+            "samples": 48,
+            "p50": 6.7037,
+            "p95": 8.5481,
+            "maximum": 8.6696
+          },
+          "inputMs": {
+            "samples": 48,
+            "p50": 1.6545,
+            "p95": 2.0945,
+            "maximum": 2.1908
+          },
+          "guiCpuMs": {
+            "samples": 48,
+            "p50": 46.875,
+            "p95": 109.375,
+            "maximum": 125.0
+          },
+          "maxFrameMs": {
+            "samples": 48,
+            "p50": 8.0651,
+            "p95": 10.1403,
+            "maximum": 10.798
+          }
+        },
+        "forced": {
+          "renderSubmittedMs": {
+            "samples": 48,
+            "p50": 34.6321,
+            "p95": 43.0041,
+            "maximum": 52.5366
+          },
+          "maxCallbackGapMs": {
+            "samples": 48,
+            "p50": 9.6434,
+            "p95": 12.0751,
+            "maximum": 12.3762
+          },
+          "inputMs": {
+            "samples": 48,
+            "p50": 1.6038,
+            "p95": 2.2008,
+            "maximum": 2.3925
+          },
+          "guiCpuMs": {
+            "samples": 48,
+            "p50": 62.5,
+            "p95": 109.375,
+            "maximum": 140.625
+          },
+          "maxFrameMs": {
+            "samples": 48,
+            "p50": 9.8513,
+            "p95": 11.9364,
+            "maximum": 12.2027
+          }
+        }
+      }
+    },
+    "samples": 192,
+    "targetP95Ms": 50,
+    "deadlineReadbackMs": [
+      78,
+      78
+    ],
+    "workspace": {
+      "D:\\GIT\\x-lang\\ide\\build\\Release\\lsp-position-proof-20261129\\editor-completion-frames\\fixture\\frame-probe.xl": "9a031bbe886f7689af7ec6d7575eea72852ea82bc245076249a362f617455a50",
+      "D:\\GIT\\x-lang\\ide\\build\\Release\\lsp-position-proof-20261129\\editor-completion-frames\\fixture\\companion.xl": "c4bdf7bc20ae1755b9ab7e81197fb9f699c0e3d0b19f25c6d154e48b17fc8bdf"
+    },
+    "resourceChecks": [
+      {
+        "time": 1795914872.877323,
+        "requiredGiB": 3.0,
+        "phase": "initial",
+        "length": 64,
+        "load": 61,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 13062856704,
+        "totalCommit": 38598594560,
+        "availableCommit": 4817633280,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071228928,
+        "availableExtended": 0
+      },
+      {
+        "time": 1795914875.1855001,
+        "requiredGiB": 3.0,
+        "pair": 0,
+        "arm": "baseline",
+        "length": 64,
+        "load": 61,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 13109882880,
+        "totalCommit": 38598594560,
+        "availableCommit": 4855791616,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071155200,
+        "availableExtended": 0
+      },
+      {
+        "time": 1795914879.1353695,
+        "requiredGiB": 3.0,
+        "pair": 0,
+        "arm": "candidate",
+        "length": 64,
+        "load": 61,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 13117972480,
+        "totalCommit": 38598594560,
+        "availableCommit": 4856573952,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071155200,
+        "availableExtended": 0
+      },
+      {
+        "time": 1795914882.9263372,
+        "requiredGiB": 3.0,
+        "pair": 1,
+        "arm": "candidate",
+        "length": 64,
+        "load": 61,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 13112213504,
+        "totalCommit": 38598594560,
+        "availableCommit": 4827451392,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071155200,
+        "availableExtended": 0
+      },
+      {
+        "time": 1795914886.5394945,
+        "requiredGiB": 3.0,
+        "pair": 1,
+        "arm": "baseline",
+        "length": 64,
+        "load": 61,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 13108035584,
+        "totalCommit": 38598594560,
+        "availableCommit": 4849876992,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071155200,
+        "availableExtended": 0
+      },
+      {
+        "time": 1795914890.4248974,
+        "requiredGiB": 3.0,
+        "pair": 2,
+        "arm": "candidate",
+        "length": 64,
+        "load": 61,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 13102649344,
+        "totalCommit": 38598594560,
+        "availableCommit": 4851302400,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071155200,
+        "availableExtended": 0
+      },
+      {
+        "time": 1795914893.9969366,
+        "requiredGiB": 3.0,
+        "pair": 2,
+        "arm": "baseline",
+        "length": 64,
+        "load": 61,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 13115437056,
+        "totalCommit": 38598594560,
+        "availableCommit": 4920483840,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071155200,
+        "availableExtended": 0
+      },
+      {
+        "time": 1795914897.9157426,
+        "requiredGiB": 3.0,
+        "pair": 3,
+        "arm": "baseline",
+        "length": 64,
+        "load": 61,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 13115576320,
+        "totalCommit": 38598594560,
+        "availableCommit": 4913967104,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071155200,
+        "availableExtended": 0
+      },
+      {
+        "time": 1795914901.8879087,
+        "requiredGiB": 3.0,
+        "pair": 3,
+        "arm": "candidate",
+        "length": 64,
+        "load": 61,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 13115908096,
+        "totalCommit": 38598594560,
+        "availableCommit": 4908507136,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071155200,
+        "availableExtended": 0
+      },
+      {
+        "time": 1795914908.09159,
+        "requiredGiB": 3.0,
+        "order": 0,
+        "length": 64,
+        "load": 61,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 13099016192,
+        "totalCommit": 38598594560,
+        "availableCommit": 4859072512,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071155200,
+        "availableExtended": 0
+      },
+      {
+        "time": 1795914910.8301737,
+        "requiredGiB": 3.0,
+        "order": 1,
+        "length": 64,
+        "load": 61,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 13098954752,
+        "totalCommit": 38598594560,
+        "availableCommit": 4826914816,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071155200,
+        "availableExtended": 0
+      }
+    ]
+  },
+  "priorNativeProtocolAndSoak": {
+    "path": "dev/release-materials/provenance/lsp-coordinate-proof-editor-20261129.json",
+    "sha256": "d18020617ef193fbf35a0a602ce8ece6e333c00cd2074a3e21446c40524a3122",
+    "bytes": 6884
+  },
+  "formalResourcePreflight": {
+    "eligible": false,
+    "runFloorGiB": 3.0,
+    "readings": [
+      {
+        "time": 1795914983.5612187,
+        "requiredGiB": 5.0,
+        "phase": "formal-initial",
+        "length": 64,
+        "load": 62,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 13031526400,
+        "totalCommit": 38598594560,
+        "availableCommit": 4793421824,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071228928,
+        "availableExtended": 0
+      }
+    ]
+  },
+  "limitations": [
+    "Timing to application render submission on a hidden private desktop, not physical display latency.",
+    "Main experiment holds service, executable and fixture constant and disables the runtime option in the baseline arm.",
+    "Process CPU uses 15.625 ms granularity and includes all GUI threads, including renderer workers.",
+    "The 75 ms time window is followed by driver-controlled synchronized rendering; observed restoration uses the Windows tick counter.",
+    "No verification on legacy physical GPUs or other operating systems in this phase."
+  ],
+  "externalPublishPerformed": false,
+  "diagnosticTrace": {
+    "trace-30": {
+      "phaseSummary": {
+        "auto": {
+          "inputToPlanner": {
+            "samples": 48,
+            "p50": 1.7148000001907349,
+            "p95": 2.6892999410629272,
+            "maximum": 2.8414000272750854
+          },
+          "planner": {
+            "samples": 48,
+            "p50": 0.07579994201660156,
+            "p95": 0.09710001945495605,
+            "maximum": 0.12100005149841309
+          },
+          "plannerToOwner": {
+            "samples": 48,
+            "p50": 1.5378000736236572,
+            "p95": 2.589300036430359,
+            "maximum": 2.950000047683716
+          },
+          "ownerToRequest": {
+            "samples": 48,
+            "p50": 0.015200018882751465,
+            "p95": 0.019099950790405273,
+            "maximum": 0.021200060844421387
+          },
+          "requestToReply": {
+            "samples": 48,
+            "p50": 16.995800018310547,
+            "p95": 21.198700070381165,
+            "maximum": 33.879299998283386
+          },
+          "decode": {
+            "samples": 48,
+            "p50": 0.02219998836517334,
+            "p95": 0.03789997100830078,
+            "maximum": 0.0718998908996582
+          },
+          "decodeToOwner": {
+            "samples": 48,
+            "p50": 10.97189998626709,
+            "p95": 26.082200050354004,
+            "maximum": 27.174499988555908
+          },
+          "ownerToRender": {
+            "samples": 48,
+            "p50": 8.577299952507019,
+            "p95": 10.874099969863892,
+            "maximum": 11.164999961853027
+          }
+        },
+        "forced": {
+          "inputToPlanner": {
+            "samples": 48,
+            "p50": 4.516000032424927,
+            "p95": 5.434599995613098,
+            "maximum": 6.673699975013733
+          },
+          "planner": {
+            "samples": 48,
+            "p50": 0.07819998264312744,
+            "p95": 0.10210001468658447,
+            "maximum": 0.1110999584197998
+          },
+          "plannerToOwner": {
+            "samples": 48,
+            "p50": 1.4552000761032104,
+            "p95": 2.170300006866455,
+            "maximum": 2.2711000442504883
+          },
+          "ownerToRequest": {
+            "samples": 48,
+            "p50": 0.014400005340576172,
+            "p95": 0.018700003623962402,
+            "maximum": 0.02030003070831299
+          },
+          "requestToReply": {
+            "samples": 48,
+            "p50": 16.358999967575073,
+            "p95": 20.739999890327454,
+            "maximum": 34.11860001087189
+          },
+          "decode": {
+            "samples": 48,
+            "p50": 0.019999980926513672,
+            "p95": 0.0252000093460083,
+            "maximum": 0.03530001640319824
+          },
+          "decodeToOwner": {
+            "samples": 48,
+            "p50": 9.781099915504456,
+            "p95": 23.87999999523163,
+            "maximum": 24.349300026893616
+          },
+          "ownerToRender": {
+            "samples": 48,
+            "p50": 8.344600081443787,
+            "p95": 9.989699959754944,
+            "maximum": 11.05370008945465
+          }
+        }
+      },
+      "readback": null,
+      "totals": {
+        "auto": {
+          "renderSubmittedMs": {
+            "samples": 48,
+            "p50": 40.0464,
+            "p95": 55.7446,
+            "maximum": 71.6995
+          },
+          "maxCallbackGapMs": {
+            "samples": 48,
+            "p50": 30.0462,
+            "p95": 32.3308,
+            "maximum": 45.1266
+          },
+          "guiCpuMs": {
+            "samples": 48,
+            "p50": 31.25,
+            "p95": 93.75,
+            "maximum": 109.375
+          }
+        },
+        "forced": {
+          "renderSubmittedMs": {
+            "samples": 48,
+            "p50": 40.0837,
+            "p95": 55.8202,
+            "maximum": 56.8485
+          },
+          "maxCallbackGapMs": {
+            "samples": 48,
+            "p50": 30.6537,
+            "p95": 32.0946,
+            "maximum": 32.2621
+          },
+          "guiCpuMs": {
+            "samples": 48,
+            "p50": 31.25,
+            "p95": 93.75,
+            "maximum": 93.75
+          }
+        }
+      }
+    },
+    "trace-30-no-vsync": {
+      "phaseSummary": {
+        "auto": {
+          "inputToPlanner": {
+            "samples": 48,
+            "p50": 1.6687999963760376,
+            "p95": 2.1829999685287476,
+            "maximum": 2.84660005569458
+          },
+          "planner": {
+            "samples": 48,
+            "p50": 0.07629990577697754,
+            "p95": 0.0951000452041626,
+            "maximum": 2.8115999698638916
+          },
+          "plannerToOwner": {
+            "samples": 48,
+            "p50": 1.5521999597549438,
+            "p95": 2.2523000240325928,
+            "maximum": 11.32829999923706
+          },
+          "ownerToRequest": {
+            "samples": 48,
+            "p50": 0.014600038528442383,
+            "p95": 0.019700050354003906,
+            "maximum": 0.02759993076324463
+          },
+          "requestToReply": {
+            "samples": 48,
+            "p50": 15.973999977111816,
+            "p95": 18.822100043296814,
+            "maximum": 28.909200072288513
+          },
+          "decode": {
+            "samples": 48,
+            "p50": 0.02129995822906494,
+            "p95": 0.03319990634918213,
+            "maximum": 0.04110002517700195
+          },
+          "decodeToOwner": {
+            "samples": 48,
+            "p50": 12.106800079345703,
+            "p95": 28.08460009098053,
+            "maximum": 45.32889997959137
+          },
+          "ownerToRender": {
+            "samples": 48,
+            "p50": 8.38289999961853,
+            "p95": 10.09720003604889,
+            "maximum": 10.948100090026855
+          }
+        },
+        "forced": {
+          "inputToPlanner": {
+            "samples": 48,
+            "p50": 4.767300009727478,
+            "p95": 6.052500009536743,
+            "maximum": 6.562000036239624
+          },
+          "planner": {
+            "samples": 48,
+            "p50": 0.08339989185333252,
+            "p95": 0.10029995441436768,
+            "maximum": 0.10360002517700195
+          },
+          "plannerToOwner": {
+            "samples": 48,
+            "p50": 1.4742000102996826,
+            "p95": 2.1917999982833862,
+            "maximum": 2.292099952697754
+          },
+          "ownerToRequest": {
+            "samples": 48,
+            "p50": 0.014999985694885254,
+            "p95": 0.0196000337600708,
+            "maximum": 0.03880000114440918
+          },
+          "requestToReply": {
+            "samples": 48,
+            "p50": 16.472899913787842,
+            "p95": 19.391899943351746,
+            "maximum": 34.19939994812012
+          },
+          "decode": {
+            "samples": 48,
+            "p50": 0.020400047302246094,
+            "p95": 0.02499997615814209,
+            "maximum": 0.027699947357177734
+          },
+          "decodeToOwner": {
+            "samples": 48,
+            "p50": 8.97029995918274,
+            "p95": 23.726500034332275,
+            "maximum": 24.7257000207901
+          },
+          "ownerToRender": {
+            "samples": 48,
+            "p50": 9.037699937820435,
+            "p95": 11.082299947738647,
+            "maximum": 13.807199954986572
+          }
+        }
+      },
+      "readback": null,
+      "totals": {
+        "auto": {
+          "renderSubmittedMs": {
+            "samples": 48,
+            "p50": 40.0831,
+            "p95": 56.7777,
+            "maximum": 71.5933
+          },
+          "maxCallbackGapMs": {
+            "samples": 48,
+            "p50": 30.2071,
+            "p95": 32.5497,
+            "maximum": 47.8952
+          },
+          "guiCpuMs": {
+            "samples": 48,
+            "p50": 46.875,
+            "p95": 93.75,
+            "maximum": 140.625
+          }
+        },
+        "forced": {
+          "renderSubmittedMs": {
+            "samples": 48,
+            "p50": 40.7913,
+            "p95": 56.7953,
+            "maximum": 70.9156
+          },
+          "maxCallbackGapMs": {
+            "samples": 48,
+            "p50": 30.3275,
+            "p95": 45.5785,
+            "maximum": 46.6005
+          },
+          "guiCpuMs": {
+            "samples": 48,
+            "p50": 31.25,
+            "p95": 93.75,
+            "maximum": 109.375
+          }
+        }
+      },
+      "interpretation": "Clearing the XGE flag passes zero to Sokol, which normalizes the zero to its default 1; this is a flag test, not verified disabling of swap throttling."
+    },
+    "trace-30-wgl-active": {
+      "phaseSummary": {
+        "auto": {
+          "inputToPlanner": {
+            "samples": 48,
+            "p50": 1.7684999704360962,
+            "p95": 2.342900037765503,
+            "maximum": 2.5297000408172607
+          },
+          "planner": {
+            "samples": 48,
+            "p50": 0.08190000057220459,
+            "p95": 0.12259995937347412,
+            "maximum": 0.131600022315979
+          },
+          "plannerToOwner": {
+            "samples": 48,
+            "p50": 1.5733000040054321,
+            "p95": 2.1871999502182007,
+            "maximum": 2.503399968147278
+          },
+          "ownerToRequest": {
+            "samples": 48,
+            "p50": 0.015199899673461914,
+            "p95": 0.02069997787475586,
+            "maximum": 0.028100013732910156
+          },
+          "requestToReply": {
+            "samples": 48,
+            "p50": 19.270700097084045,
+            "p95": 24.897900104522705,
+            "maximum": 39.105900049209595
+          },
+          "decode": {
+            "samples": 48,
+            "p50": 0.021400094032287598,
+            "p95": 0.03250002861022949,
+            "maximum": 0.051400065422058105
+          },
+          "decodeToOwner": {
+            "samples": 48,
+            "p50": 0.6001999378204346,
+            "p95": 1.7497999668121338,
+            "maximum": 2.057800054550171
+          },
+          "ownerToRender": {
+            "samples": 48,
+            "p50": 7.851400017738342,
+            "p95": 11.031299948692322,
+            "maximum": 11.469900012016296
+          }
+        },
+        "forced": {
+          "inputToPlanner": {
+            "samples": 48,
+            "p50": 4.769400000572205,
+            "p95": 6.086299896240234,
+            "maximum": 6.312900066375732
+          },
+          "planner": {
+            "samples": 48,
+            "p50": 0.08069992065429688,
+            "p95": 0.11190009117126465,
+            "maximum": 0.12909996509552002
+          },
+          "plannerToOwner": {
+            "samples": 48,
+            "p50": 1.5092999935150146,
+            "p95": 2.0635000467300415,
+            "maximum": 2.7711000442504883
+          },
+          "ownerToRequest": {
+            "samples": 48,
+            "p50": 0.014599919319152832,
+            "p95": 0.018700003623962402,
+            "maximum": 0.02049994468688965
+          },
+          "requestToReply": {
+            "samples": 48,
+            "p50": 18.976799964904785,
+            "p95": 25.34940004348755,
+            "maximum": 45.90529990196228
+          },
+          "decode": {
+            "samples": 48,
+            "p50": 0.020799994468688965,
+            "p95": 0.034800052642822266,
+            "maximum": 0.04699993133544922
+          },
+          "decodeToOwner": {
+            "samples": 48,
+            "p50": 0.5573000907897949,
+            "p95": 1.1210999488830566,
+            "maximum": 1.3377999067306519
+          },
+          "ownerToRender": {
+            "samples": 48,
+            "p50": 8.034800052642822,
+            "p95": 10.644500017166138,
+            "maximum": 10.884400010108948
+          }
+        }
+      },
+      "readback": null,
+      "totals": {
+        "auto": {
+          "renderSubmittedMs": {
+            "samples": 48,
+            "p50": 31.6012,
+            "p95": 39.1842,
+            "maximum": 51.0533
+          },
+          "maxCallbackGapMs": {
+            "samples": 48,
+            "p50": 6.7377,
+            "p95": 8.2573,
+            "maximum": 8.5655
+          },
+          "guiCpuMs": {
+            "samples": 48,
+            "p50": 46.875,
+            "p95": 109.375,
+            "maximum": 156.25
+          }
+        },
+        "forced": {
+          "renderSubmittedMs": {
+            "samples": 48,
+            "p50": 34.6052,
+            "p95": 41.3838,
+            "maximum": 60.011
+          },
+          "maxCallbackGapMs": {
+            "samples": 48,
+            "p50": 9.9104,
+            "p95": 11.6758,
+            "maximum": 12.865
+          },
+          "guiCpuMs": {
+            "samples": 48,
+            "p50": 46.875,
+            "p95": 125.0,
+            "maximum": 140.625
+          }
+        }
+      }
+    },
+    "trace-30-wgl-zero": {
+      "phaseSummary": {
+        "auto": {
+          "inputToPlanner": {
+            "samples": 48,
+            "p50": 1.6749999523162842,
+            "p95": 2.156499981880188,
+            "maximum": 2.2570000886917114
+          },
+          "planner": {
+            "samples": 48,
+            "p50": 0.0737999677658081,
+            "p95": 0.10799992084503174,
+            "maximum": 0.2285999059677124
+          },
+          "plannerToOwner": {
+            "samples": 48,
+            "p50": 1.579800009727478,
+            "p95": 2.5749999284744263,
+            "maximum": 2.799499988555908
+          },
+          "ownerToRequest": {
+            "samples": 48,
+            "p50": 0.015200018882751465,
+            "p95": 0.021899938583374023,
+            "maximum": 0.044499993324279785
+          },
+          "requestToReply": {
+            "samples": 48,
+            "p50": 18.765300035476685,
+            "p95": 31.585700035095215,
+            "maximum": 38.81819999217987
+          },
+          "decode": {
+            "samples": 48,
+            "p50": 0.02240002155303955,
+            "p95": 0.04930007457733154,
+            "maximum": 0.09490001201629639
+          },
+          "decodeToOwner": {
+            "samples": 48,
+            "p50": 0.38339996337890625,
+            "p95": 1.1010000705718994,
+            "maximum": 4.635900020599365
+          },
+          "ownerToRender": {
+            "samples": 48,
+            "p50": 7.486400008201599,
+            "p95": 8.977499961853027,
+            "maximum": 9.920400023460388
+          }
+        },
+        "forced": {
+          "inputToPlanner": {
+            "samples": 48,
+            "p50": 4.880200028419495,
+            "p95": 6.007000088691711,
+            "maximum": 6.965199947357178
+          },
+          "planner": {
+            "samples": 48,
+            "p50": 0.07360005378723145,
+            "p95": 0.1044999361038208,
+            "maximum": 0.11140000820159912
+          },
+          "plannerToOwner": {
+            "samples": 48,
+            "p50": 1.3206000328063965,
+            "p95": 2.030900001525879,
+            "maximum": 2.487399935722351
+          },
+          "ownerToRequest": {
+            "samples": 48,
+            "p50": 0.015000104904174805,
+            "p95": 0.01940000057220459,
+            "maximum": 0.02090001106262207
+          },
+          "requestToReply": {
+            "samples": 48,
+            "p50": 18.849499940872192,
+            "p95": 27.654099941253662,
+            "maximum": 44.493200063705444
+          },
+          "decode": {
+            "samples": 48,
+            "p50": 0.023599982261657715,
+            "p95": 0.05089998245239258,
+            "maximum": 0.056099891662597656
+          },
+          "decodeToOwner": {
+            "samples": 48,
+            "p50": 0.4945000410079956,
+            "p95": 1.2781000137329102,
+            "maximum": 1.8106999397277832
+          },
+          "ownerToRender": {
+            "samples": 48,
+            "p50": 7.820099949836731,
+            "p95": 9.954200029373169,
+            "maximum": 10.664600014686584
+          }
+        }
+      },
+      "readback": [
+        "1 0",
+        "1 0",
+        "1 0",
+        "1 0"
+      ],
+      "totals": {
+        "auto": {
+          "renderSubmittedMs": {
+            "samples": 48,
+            "p50": 30.6086,
+            "p95": 41.9804,
+            "maximum": 49.9388
+          },
+          "maxCallbackGapMs": {
+            "samples": 48,
+            "p50": 6.5319,
+            "p95": 8.1089,
+            "maximum": 8.9968
+          },
+          "guiCpuMs": {
+            "samples": 48,
+            "p50": 62.5,
+            "p95": 109.375,
+            "maximum": 109.375
+          }
+        },
+        "forced": {
+          "renderSubmittedMs": {
+            "samples": 48,
+            "p50": 34.0884,
+            "p95": 42.0623,
+            "maximum": 61.2802
+          },
+          "maxCallbackGapMs": {
+            "samples": 48,
+            "p50": 9.5171,
+            "p95": 11.752,
+            "maximum": 12.2795
+          },
+          "guiCpuMs": {
+            "samples": 48,
+            "p50": 62.5,
+            "p95": 109.375,
+            "maximum": 171.875
+          }
+        }
+      }
+    },
+    "trace-60": {
+      "phaseSummary": {
+        "auto": {
+          "inputToPlanner": {
+            "samples": 48,
+            "p50": 1.690500020980835,
+            "p95": 2.3020999431610107,
+            "maximum": 2.377500057220459
+          },
+          "planner": {
+            "samples": 48,
+            "p50": 0.07479989528656006,
+            "p95": 0.11190009117126465,
+            "maximum": 0.11779999732971191
+          },
+          "plannerToOwner": {
+            "samples": 48,
+            "p50": 1.5405999422073364,
+            "p95": 2.0463000535964966,
+            "maximum": 2.4251999855041504
+          },
+          "ownerToRequest": {
+            "samples": 48,
+            "p50": 0.014899969100952148,
+            "p95": 0.01980006694793701,
+            "maximum": 0.021600008010864258
+          },
+          "requestToReply": {
+            "samples": 48,
+            "p50": 16.030799984931946,
+            "p95": 20.743000030517578,
+            "maximum": 34.23760008811951
+          },
+          "decode": {
+            "samples": 48,
+            "p50": 0.019999980926513672,
+            "p95": 0.026199936866760254,
+            "maximum": 0.02779996395111084
+          },
+          "decodeToOwner": {
+            "samples": 48,
+            "p50": 12.335000038146973,
+            "p95": 29.40369999408722,
+            "maximum": 45.56920003890991
+          },
+          "ownerToRender": {
+            "samples": 48,
+            "p50": 8.33239996433258,
+            "p95": 10.157100081443787,
+            "maximum": 10.686599969863892
+          }
+        },
+        "forced": {
+          "inputToPlanner": {
+            "samples": 48,
+            "p50": 4.758299946784973,
+            "p95": 6.1194000244140625,
+            "maximum": 6.318100094795227
+          },
+          "planner": {
+            "samples": 48,
+            "p50": 0.07620000839233398,
+            "p95": 0.09829998016357422,
+            "maximum": 0.11549997329711914
+          },
+          "plannerToOwner": {
+            "samples": 48,
+            "p50": 1.4587000608444214,
+            "p95": 2.0565000772476196,
+            "maximum": 2.205199956893921
+          },
+          "ownerToRequest": {
+            "samples": 48,
+            "p50": 0.014500021934509277,
+            "p95": 0.01810002326965332,
+            "maximum": 0.01849997043609619
+          },
+          "requestToReply": {
+            "samples": 48,
+            "p50": 16.837199926376343,
+            "p95": 19.645400047302246,
+            "maximum": 34.82569992542267
+          },
+          "decode": {
+            "samples": 48,
+            "p50": 0.020599961280822754,
+            "p95": 0.025700092315673828,
+            "maximum": 0.03319990634918213
+          },
+          "decodeToOwner": {
+            "samples": 48,
+            "p50": 8.174700021743774,
+            "p95": 24.39489996433258,
+            "maximum": 25.1599999666214
+          },
+          "ownerToRender": {
+            "samples": 48,
+            "p50": 8.592100024223328,
+            "p95": 10.441699981689453,
+            "maximum": 11.068300008773804
+          }
+        }
+      },
+      "readback": null,
+      "totals": {
+        "auto": {
+          "renderSubmittedMs": {
+            "samples": 48,
+            "p50": 40.0665,
+            "p95": 55.0466,
+            "maximum": 71.1629
+          },
+          "maxCallbackGapMs": {
+            "samples": 48,
+            "p50": 16.2439,
+            "p95": 32.0128,
+            "maximum": 47.2932
+          },
+          "guiCpuMs": {
+            "samples": 48,
+            "p50": 31.25,
+            "p95": 93.75,
+            "maximum": 140.625
+          }
+        },
+        "forced": {
+          "renderSubmittedMs": {
+            "samples": 48,
+            "p50": 40.3666,
+            "p95": 56.5072,
+            "maximum": 58.0861
+          },
+          "maxCallbackGapMs": {
+            "samples": 48,
+            "p50": 30.5761,
+            "p95": 31.9868,
+            "maximum": 32.345
+          },
+          "guiCpuMs": {
+            "samples": 48,
+            "p50": 31.25,
+            "p95": 109.375,
+            "maximum": 109.375
+          }
+        }
+      }
+    }
+  },
+  "sokolSource": {
+    "path": "D:\\xlang-validation\\codeedit-line-margin-native-win-r2\\extlibs\\sokol\\sokol_app.h",
+    "sha256": "b70f8f6af0d7b8cb19a107e04e29be9d64c479a8e9f86bbe55f0a0b4303a9b4f",
+    "sdkSourceFileIndexSha256": "f55d695bc2925a012728c85d81266427aca722e7655fa009b2dab8ed09f7ac15"
+  },
+  "rawEvidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-completion-swap-20261129/evidence.tar.gz",
+      "sha256": "572e8b149bcfdef16f4f725d42e694291303581e2e2137ed0ee30a337487ddaf",
+      "bytes": 975340
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-completion-swap-20261129/evidence.tar.gz.manifest.json",
+      "sha256": "8492d2df00d802793e2796fabfea16a8e8a5c8c14fe8e01540a997e73f9b15be",
+      "bytes": 56514
+    },
+    "entries": 167,
+    "uniquePayloads": 76
+  }
+}
