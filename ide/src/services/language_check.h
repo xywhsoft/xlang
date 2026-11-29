@@ -213,6 +213,8 @@ enum xide_check_state xideLanguageCheckState(xide_language_check* check,char* me
    entry version; snapshot mode also groups diagnostics and versions per file.
    Neither mode is a project-wide multi-entry analysis. */
 xvalue* xideLanguageCheckResult(xide_language_check* check);
+/* Transfer a verified cursor result once. The source guard stays with check. */
+xvalue* xideLanguageCheckTakeCursorResult(xide_language_check* check);
 /* Same guarded batch; Location or JSON null, NULL if unavailable/invalidated. */
 xvalue* xideLanguageCheckDefinition(xide_language_check* check,const char* path,int version,int line,int character);
 /* Same atomic guarded lookup, with Location.xlang={schema:1,document:...}.

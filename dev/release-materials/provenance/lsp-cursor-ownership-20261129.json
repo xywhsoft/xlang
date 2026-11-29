@@ -1,0 +1,192 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "baseCommit": "186a8e5fa80ecaa8a98d823998ce728987494cb5",
+  "linux": {
+    "build": {
+      "path": "ide/build/Release/lsp-cursor-ownership-20261129/linux/build-result.json",
+      "sha256": "c5a60325f76871fb5b18deeebfa4127bb1f8b48b9af9771015a8d58cdda2d5f0",
+      "bytes": 239952
+    },
+    "image": {
+      "path": "ide/build/Release/lsp-cursor-ownership-20261129/linux/xlang-ls",
+      "sha256": "f7f7276fe2e6c2c7acf02c87168357c0e7dfa194c186c2426536af7eaa8c7c67",
+      "bytes": 6750472
+    },
+    "protocol": {
+      "path": "ide/build/Release/lsp-cursor-ownership-20261129/linux-protocol-resumed/result.json",
+      "sha256": "c4d0c7896a0ff1cea03b09548a26cc956f1e289e8dd8e27de6bc25fafa0305bf",
+      "bytes": 36427
+    },
+    "protocolGroups": 46,
+    "posixTests": {
+      "result": {
+        "path": "ide/build/Release/lsp-cursor-ownership-20261129/posix-check.log",
+        "sha256": "3fbabcc26750dc635b32015f354a72d3d8820b836dfdf09a3dc8dc557a89a28d",
+        "bytes": 314
+      },
+      "runs": 3,
+      "checksPerRun": 66
+    },
+    "benchmark": {
+      "path": "ide/build/Release/lsp-cursor-ownership-20261129/benchmark.json",
+      "sha256": "cea2dd0f79203f046ad12f734b96e628269b6819e1b948795f04f75fdd922111",
+      "bytes": 33288
+    },
+    "measurements": {
+      "32": {
+        "before": {
+          "samples": 68,
+          "medianBytes": 12646,
+          "p50Ms": 2.238,
+          "p95Ms": 3.104
+        },
+        "after": {
+          "samples": 68,
+          "medianBytes": 12646,
+          "p50Ms": 1.849,
+          "p95Ms": 2.421
+        }
+      },
+      "128": {
+        "before": {
+          "samples": 68,
+          "medianBytes": 44754,
+          "p50Ms": 7.426,
+          "p95Ms": 8.894
+        },
+        "after": {
+          "samples": 68,
+          "medianBytes": 44754,
+          "p50Ms": 5.932,
+          "p95Ms": 7.782
+        }
+      },
+      "512": {
+        "before": {
+          "samples": 68,
+          "medianBytes": 173759,
+          "p50Ms": 36.558,
+          "p95Ms": 42.476
+        },
+        "after": {
+          "samples": 68,
+          "medianBytes": 173759,
+          "p50Ms": 27.159,
+          "p95Ms": 33.687
+        }
+      }
+    },
+    "installed": {
+      "path": "release/linux_x64/xlang-ls",
+      "sha256": "ed30a1e2f9d2d97140ba6ca08645658d2d84ad7bc70a02879c44542fd674854c",
+      "bytes": 6750368
+    }
+  },
+  "windows": {
+    "candidateReport": {
+      "path": "ide/build/Release/lsp-cursor-ownership-windows-20261129/candidate-report.json",
+      "sha256": "97abd1b7d04882da239f81d47a209cb2343e19ae8136e59454d83852ac0ae9db",
+      "bytes": 2644
+    },
+    "build": {
+      "path": "ide/build/Release/lsp-cursor-ownership-windows-20261129/windows-build.json",
+      "sha256": "b0dfa7f0a373ab7ea1159da12940fa4db085e8bc9629a8a17a8b77e0f682d08e",
+      "bytes": 130304
+    },
+    "validation": {
+      "path": "ide/build/Release/lsp-cursor-ownership-windows-20261129/validation.json",
+      "sha256": "f256c8624a7071674eea866d1fb9bba67ff4b37a82003abb0bfdc6a63319304b",
+      "bytes": 22151
+    },
+    "protocol": {
+      "path": "ide/build/Release/lsp-cursor-ownership-windows-20261129/protocol-result.json",
+      "sha256": "1f793df38346c10648cfbeace7bb8e06e21a4597f2e81956d42cb72b55ac19a6",
+      "bytes": 50450
+    },
+    "firstProtocolAttempt": {
+      "path": "ide/build/Release/lsp-cursor-ownership-windows-20261129/paired-protocol-release-1795955751248302800/result.json",
+      "sha256": "5bfa247a275d59d76e3dbe6ea68812bf63a931f0c778f442cd55e63808214faf",
+      "bytes": 47121
+    },
+    "protocolGroups": 46,
+    "codeActionRechecks": 12,
+    "gui": {
+      "path": "ide/build/Release/lsp-cursor-ownership-windows-20261129/paired-gui-qa-1795955685962327300/result.json",
+      "sha256": "fced6fe1f6edf8af5f9f508ba54a4060d5b0475184a306d63ece690812571ddb",
+      "bytes": 152511
+    },
+    "guiChecks": 11,
+    "candidate": {
+      "xlang_ide.exe": "d760ea13326815104a16eb5456390c79cf126e42688577eff40e057d24cf204e",
+      "xlang-ls.exe": "a77b82d9e7302f793c1d8b8eaf7c5afa9c219779f3534c4ea51f337b0ca39ad3",
+      "xlang_ide_xge.dll": "d7c698217f6820944f74ea0646d8084145e4c19b188b9474300276b4ccfd5158",
+      "gui-candidate-build-inputs.json": "dbb702ca76a03a280db652fb560fb36b43326b7356b6bd0d987164dde829c4c5"
+    },
+    "installed": {
+      "xl.exe": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+      "xl.dll": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
+      "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8",
+      "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+      "xlang_ide.exe": "1230bab2e0bed4f695fc0d7a3df89fbd161669e36b65f8744ab4d6caf2bd8ca8",
+      "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+      "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2"
+    },
+    "completionDecoder": {
+      "path": "ide/build/Release/lsp-cursor-ownership-windows-20261129/windows-decoder.log",
+      "sha256": "38c05fe3ce727609c01ceb57bac83d36f174325ac0c44e01e2c55e420b0c0a5e",
+      "bytes": 251
+    },
+    "decoderChecks": 4346,
+    "calibration": {
+      "path": "ide/build/Release/lsp-cursor-ownership-windows-20261129/final-calibration/qualification.json",
+      "sha256": "d858b8262c88a0bbb01c1ec446f3f442b8f9c005f47198c517035a5074fc1025",
+      "bytes": 2282
+    },
+    "calibrationStatus": "resource-preflight",
+    "availableCommitGiB": 4.236,
+    "functional": {
+      "result": {
+        "path": "ide/build/Release/lsp-cursor-ownership-windows-20261129/matrix-functional/qualification.json",
+        "sha256": "201e7ffe81f3f4a710e975f03ed105421abe1ad27a86d7a7d69d1f3e86a975b6",
+        "bytes": 3127
+      },
+      "status": "functional-results-passed",
+      "queries": 720,
+      "processes": 48
+    },
+    "workspace": {
+      "result": {
+        "path": "ide/build/Release/lsp-cursor-ownership-windows-20261129/workspace-109256/result.json",
+        "sha256": "4e9ded6aa49d66ecaf2b1b36b664eb1054d98fb41dc680e3ae5d290c9ea16a13",
+        "bytes": 580470
+      },
+      "status": "passed",
+      "sourceLines": 109256,
+      "roots": 17,
+      "closeCycles": 2
+    },
+    "readiness": {
+      "record": {
+        "path": "ide/build/Release/lsp-cursor-ownership-windows-20261129/readiness.json",
+        "sha256": "b59678d5b18be4719bec04b152b6c02e830384f0b26ddb318b1c70a40777015c",
+        "bytes": 3527
+      },
+      "status": "performance-pending"
+    }
+  },
+  "archive": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-cursor-ownership-20261129/evidence.tar.gz",
+      "sha256": "47a956b934afbeacdc991e21bc9a1a61ad0261fbbebefe57391e9b1ae04fc2fb",
+      "bytes": 16909055
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-cursor-ownership-20261129/evidence.tar.gz.manifest.json",
+      "sha256": "848bc316edb5a8fb22c73c7ca6662a3e43e6f37cdf84d7f6d5cfdc947302dff9",
+      "bytes": 177286
+    },
+    "entries": 424,
+    "uniquePayloads": 283
+  }
+}

@@ -640,7 +640,7 @@ static void pollCompletion(server* s)
   char guardError[512]={0};
   if(!s->completionCancelled && xideLanguageCheckGuardState(s->completion,guardError,sizeof(guardError))==XIDE_GUARD_INVALID) cancelCompletion(s,-32801,*guardError ? guardError : "Cursor source guard invalidated.",0);
   if(!s->completionCancelled && !s->completionResponded && state!=XIDE_CHECK_RUNNING) {
-   xvalue* result=xideLanguageCheckResult(s->completion);
+   xvalue* result=xideLanguageCheckTakeCursorResult(s->completion);
    if(state==XIDE_CHECK_READY && result && (!s->catalog || put(result,"analysisContext",configurationStamp(s,s->completionContextDocument))) && put(result,"queryId",xrtValueDeepClone(s->completionId))) { response(s,s->completionId,result,0,NULL); result=NULL; s->completionPublished=1; }
    else { response(s,s->completionId,NULL,state==XIDE_CHECK_CANCELLED ? -32800 : -32603,*error ? error : "Unable to obtain verified cursor facts."); s->completionCancelled=1; xideLanguageCheckCancel(s->completion); }
    xrtValueRelease(result); s->completionResponded=1;
@@ -711,7 +711,7 @@ static void pollSignature(server* s)
   char guardError[512]={0};
   if(!s->signatureCancelled && xideLanguageCheckGuardState(s->signature,guardError,sizeof(guardError))==XIDE_GUARD_INVALID) cancelSignature(s,-32801,*guardError ? guardError : "Cursor source guard invalidated.",0);
   if(!s->signatureCancelled && !s->signatureResponded && state!=XIDE_CHECK_RUNNING) {
-   xvalue* result=xideLanguageCheckResult(s->signature);
+   xvalue* result=xideLanguageCheckTakeCursorResult(s->signature);
    if(state==XIDE_CHECK_READY && result && (xrtValueType(result)==XVALUE_NULL || ((!s->catalog || put(result,"analysisContext",configurationStamp(s,s->signatureContextDocument))) && put(result,"queryId",xrtValueDeepClone(s->signatureId))))) {
     int empty=xrtValueType(result)==XVALUE_NULL;response(s,s->signatureId,result,0,NULL);result=NULL;s->signaturePublished=!empty;
     if(empty){s->signatureCancelled=1;xideLanguageCheckCancel(s->signature);}

@@ -31,7 +31,7 @@ static xvalue* field(const xvalue* object,const char* name)
     return xrtValueObjectGet(object,(xstrview){name,strlen(name)});
 }
 
-static xvalue* result(xide_language_check* check)
+static void waitReady(xide_language_check* check)
 {
     CHECK(check != NULL);
     double deadline = xrtTimer() + 15;
@@ -43,6 +43,11 @@ static xvalue* result(xide_language_check* check)
     } while(state == XIDE_CHECK_RUNNING && xrtTimer() < deadline);
     if(state != XIDE_CHECK_READY) fprintf(stderr,"check state %d: %s\n",state,error);
     CHECK(state == XIDE_CHECK_READY);
+}
+
+static xvalue* result(xide_language_check* check)
+{
+    waitReady(check);
     xvalue* value = xideLanguageCheckResult(check);
     CHECK(value != NULL);
     return value;
@@ -87,6 +92,7 @@ static void verifyOverlay(xide_toolchains* tools,const char* compiler,const char
     xide_language_check* check=xideLanguageCheckStartSnapshots(tools,compiler,directory,entry,&document,1,&error);
     xvalue* value=result(check);
     verifyStatus(value,29,true);
+    CHECK(!xideLanguageCheckTakeCursorResult(check));
     CHECK(xrtValueCount(field(value,"documents"))==2);
     CHECK(xideLanguageCheckGuardState(check,NULL,0)==XIDE_GUARD_RUNNING);
     size_t bytes=0;
@@ -126,16 +132,10 @@ static void verifyCompletion(xide_toolchains* tools,const char* compiler,const c
     xide_model_error error={0};
     xide_language_check* check=xideLanguageCheckStartCompletionSnapshots(
         tools,compiler,directory,entry,&document,1,entry,2,17,&error);
-    xvalue* value=result(check);
-    xvalue* items=field(value,"items");
-    int found=0;
-    for(size_t i=0;i<xrtValueCount(items);++i) {
-        xstrview label={0};
-        if(xrtValueGetString(field(xrtValueArrayGet(items,i),"label"),&label) &&
-           label.Size==11 && !memcmp(label.Data,"localSymbol",11))found=1;
-    }
-    CHECK(found);
-    xrtValueRelease(value);
+    waitReady(check);
+    xvalue* value=xideLanguageCheckTakeCursorResult(check);
+    CHECK(value && !xideLanguageCheckTakeCursorResult(check));
+    CHECK(xideLanguageCheckGuardState(check,NULL,0)==XIDE_GUARD_RUNNING);
     xevent* retired=xrtEventCreate(false,false);
     CHECK(retired!=NULL);
     xideLanguageCheckWakeOnRetirement(check,retired);
@@ -147,6 +147,22 @@ static void verifyCompletion(xide_toolchains* tools,const char* compiler,const c
     CHECK(xrtEventWaitFor(retired,0)==XWAIT_OK);
     xideLanguageCheckDestroy(check);
     xrtEventDestroy(retired);
+
+    xvalue* items=field(value,"items");
+    int found=0;
+    for(size_t i=0;i<xrtValueCount(items);++i) {
+        xstrview label={0};
+        if(xrtValueGetString(field(xrtValueArrayGet(items,i),"label"),&label) &&
+           label.Size==11 && !memcmp(label.Data,"localSymbol",11))found=1;
+    }
+    CHECK(found && xrtValueObjectSetNew(value,xrtStrView("queryId"),xrtValueInt(42)));
+    xrtValueRelease(value);
+
+    check=xideLanguageCheckStartCompletionSnapshots(tools,compiler,directory,entry,&document,1,entry,2,17,&error);
+    waitReady(check);
+    xideLanguageCheckCancel(check);
+    CHECK(!xideLanguageCheckTakeCursorResult(check));
+    xideLanguageCheckDestroy(check);
 }
 
 static void verifyCancelledOverlay(xide_toolchains* tools,const char* directory,const char* entry)

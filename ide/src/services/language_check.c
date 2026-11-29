@@ -318,6 +318,18 @@ xide_language_check* xideLanguageCheckStart(xide_toolchains* cache,const char* c
 enum xide_check_state xideLanguageCheckState(xide_language_check* q,char* message,size_t capacity)
 { if(!q) return XIDE_CHECK_FAILED; xideCheckLock(&q->lock); enum xide_check_state state=q->state; if(message && capacity) snprintf(message,capacity,"%s",q->error); xideCheckUnlock(&q->lock); return state; }
 xvalue* xideLanguageCheckResult(xide_language_check* q) { if(!q) return NULL; xideCheckLock(&q->lock); xvalue* out=q->state==XIDE_CHECK_READY && !cancelled(q) && q->guardState!=XIDE_GUARD_INVALID ? xrtValueDeepClone(q->result) : NULL; xideCheckUnlock(&q->lock); return out; }
+xvalue* xideLanguageCheckTakeCursorResult(xide_language_check* q)
+{
+ if(!q || !q->queryPath)return NULL;
+ xideCheckLock(&q->lock);
+ xvalue* out=NULL;
+ if(q->state==XIDE_CHECK_READY && !cancelled(q) && q->guardState==XIDE_GUARD_RUNNING) {
+  out=q->result;
+  q->result=NULL;
+ }
+ xideCheckUnlock(&q->lock);
+ return out;
+}
 enum xide_guard_state xideLanguageCheckGuardState(xide_language_check* q,char* message,size_t capacity)
 { if(!q) return XIDE_GUARD_NONE; xideCheckLock(&q->lock); enum xide_guard_state state=q->guardState; if(message && capacity) snprintf(message,capacity,"%s",q->guardError); xideCheckUnlock(&q->lock); return state; }
 struct xide_language_input_guard {
