@@ -30,7 +30,7 @@
 #define QUEUE_LIMIT (64u*1024u*1024u)
 #define INVALIDATION_LIMIT 128u
 typedef struct message { struct message* next; xvalue* value; size_t size; int input; } message;
-typedef struct document { char *uri,*path; const char* text; xls_text* content; int version; unsigned long long generation,identity; unsigned char uriHash[32];xls_context* context;int binding; } document;
+typedef struct document { char *uri,*path; wchar_t* pathKey; const char* text; xls_text* content; int version; unsigned long long generation,identity; unsigned char uriHash[32];xls_context* context;int binding; } document;
 enum syntax_request { SYNTAX_FOLD, SYNTAX_SELECTION, SYNTAX_FORMAT, SYNTAX_RANGE_FORMAT, SYNTAX_QUICK_FIX };
 typedef struct native_request { xvalue* id; xls_query* query; int document,version; unsigned long long identity,generation; enum syntax_request kind; } native_request;
 typedef struct semantic_request {
@@ -224,7 +224,7 @@ static void clearDocument(server* s,int i)
 #ifdef XLS_COMPILER_XRT
  clearTokenHistory(s,i);
 #endif
- document* d=&s->docs[i]; s->textBytes-=xlsTextSize(d->content); free(d->uri); free(d->path); xlsTextRelease(d->content);xlsContextRelease(d->context); memset(d,0,sizeof(*d)); }
+ document* d=&s->docs[i]; s->textBytes-=xlsTextSize(d->content); free(d->uri); free(d->path); free(d->pathKey); xlsTextRelease(d->content);xlsContextRelease(d->context); memset(d,0,sizeof(*d)); }
 static void retireClosedEditors(server* s)
 {
  for(size_t i=0;i<DOC_LIMIT;++i)if(s->docs[i].uri)return;
@@ -715,6 +715,24 @@ static DWORD WINAPI reader(void* user)
  xideLspStreamClear(&stream); if(!okay) fprintf(stderr,"xlang-ls: %s\n",e.message);
  EnterCriticalSection(&s->lock); s->eof=1; s->readFailed=!okay; SetEvent(s->event); LeaveCriticalSection(&s->lock); return 0;
 }
+static wchar_t* newDocumentPathKey(const server* s,const char* path)
+{
+ wchar_t* key=xidePathLexicalWide(path);
+ if(!key)return NULL;
+ const char* peers[DOC_LIMIT];size_t count=0;
+ for(int i=0;i<DOC_LIMIT;++i)if(s->docs[i].uri) {
+  if(!xidePathNativeKeyCompare(key,s->docs[i].pathKey)){free(key);return NULL;}
+  peers[count++]=s->docs[i].path;
+ }
+#ifdef XLS_COMPILER_XRT
+ int distinct=xidePathDistinctFrom(path,peers,count);
+#else
+ int distinct=1;
+ for(size_t i=0;distinct && i<count;++i)distinct=!xidePathEqual(path,peers[i]);
+#endif
+ if(!distinct){free(key);return NULL;}
+ return key;
+}
 static void documents(server* s,const char* method,const xvalue* params)
 {
  if(s->inputSerial==ULLONG_MAX || s->generation==ULLONG_MAX) {s->writeFailed=1;return;}
@@ -724,12 +742,12 @@ static void documents(server* s,const char* method,const xvalue* params)
   if(!uri || i>=0 || !language || strcmp(language,"xlang") || !validText(text) || !integer(get(item,"version"),&version) || strlen(text)>TOTAL_LIMIT-s->textBytes) goto invalid;
   for(i=0;i<DOC_LIMIT && s->docs[i].uri;++i) {} if(i==DOC_LIMIT) goto invalid;
   xide_model_error e={0}; char* path=xideLspUriToPath(uri,&e); if(!path || !xidePathHasExtension(path,".xl")) { free(path); goto invalid; }
-  for(int j=0;j<DOC_LIMIT;++j) if(s->docs[j].uri && (xidePathLexicalEqual(path,s->docs[j].path) || xidePathEqual(path,s->docs[j].path))) { free(path); goto invalid; }
+  wchar_t* key=newDocumentPathKey(s,path);if(!key){free(path);goto invalid;}
   xls_text* content=xlsTextCreate(text,strlen(text),TEXT_LIMIT,NULL); char* name=copy(uri);
   unsigned char uriHash[32];
-  if(!content || !name || !xlsInputStateUri(uri,uriHash)) { free(path); xlsTextRelease(content); free(name); goto invalid; }
+  if(!content || !name || !xlsInputStateUri(uri,uriHash)) { free(path); free(key); xlsTextRelease(content); free(name); goto invalid; }
   unsigned long long generation=++s->generation;
-  s->docs[i]=(document){.uri=name,.path=path,.text=xlsTextData(content),.content=content,.version=version,.generation=generation,.identity=generation};s->docs[i].context=bindAnalysis(s->catalog,path,&s->docs[i].binding); memcpy(s->docs[i].uriHash,uriHash,32); s->textBytes+=xlsTextSize(content);++s->inputSerial; cancelCompletion(s,-32801,"Open-document cursor input set changed.",1);cancelSignature(s,-32801,"Open-document cursor input set changed.",1); if(s->check && s->snapshotMode) cancel(s,-32801,"Open-document snapshot set changed."); clearPublished(s); diagnosticInput(s,i,path,1); return;
+  s->docs[i]=(document){.uri=name,.path=path,.pathKey=key,.text=xlsTextData(content),.content=content,.version=version,.generation=generation,.identity=generation};s->docs[i].context=bindAnalysis(s->catalog,path,&s->docs[i].binding); memcpy(s->docs[i].uriHash,uriHash,32); s->textBytes+=xlsTextSize(content);++s->inputSerial; cancelCompletion(s,-32801,"Open-document cursor input set changed.",1);cancelSignature(s,-32801,"Open-document cursor input set changed.",1); if(s->check && s->snapshotMode) cancel(s,-32801,"Open-document snapshot set changed."); clearPublished(s); diagnosticInput(s,i,path,1); return;
  }
  if(i<0) goto invalid;
  document* d=&s->docs[i];

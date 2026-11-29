@@ -237,6 +237,16 @@ int xidePathEqual(const char* left,const char* right)
 typedef struct path_identity {wchar_t* name;HANDLE handle;BY_HANDLE_FILE_INFORMATION info;} path_identity;
 static int identityEqual(const BY_HANDLE_FILE_INFORMATION* a,const BY_HANDLE_FILE_INFORMATION* b)
 {return a->dwVolumeSerialNumber==b->dwVolumeSerialNumber && a->nFileIndexHigh==b->nFileIndexHigh && a->nFileIndexLow==b->nFileIndexLow;}
+static int identityCurrent(const path_identity* row)
+{
+ HANDLE current=XIDE_PATH_BATCH_OPEN(row->name);
+ BY_HANDLE_FILE_INFORMATION info;
+ int present=current!=INVALID_HANDLE_VALUE;
+ int stable=present==(row->handle!=INVALID_HANDLE_VALUE) &&
+    (!present || (XIDE_PATH_BATCH_INFO(current,&info) && identityEqual(&info,&row->info)));
+ if(present)CloseHandle(current);
+ return stable;
+}
 static int pathsDistinctFallback(const char* const* paths,size_t count,int (*cancelled)(void*),void* user)
 {
  for(size_t i=0;i<count;++i){if((cancelled && cancelled(user)) || !paths[i])return 0;
@@ -261,14 +271,46 @@ int xidePathsDistinct(const char* const* paths,size_t count,int (*cancelled)(voi
  /* Keep first handles open with the same share flags as xidePathEqual.
     Reopening detects name replacement/existence changes before acceptance. */
  for(size_t i=0;i<count;++i){if(cancelled && cancelled(user)){result=0;goto done;}
-  HANDLE current=XIDE_PATH_BATCH_OPEN(rows[i].name);BY_HANDLE_FILE_INFORMATION info;int present=current!=INVALID_HANDLE_VALUE;
-  int stable=present==(rows[i].handle!=INVALID_HANDLE_VALUE) && (!present || (XIDE_PATH_BATCH_INFO(current,&info) && identityEqual(&info,&rows[i].info)));
-  if(present)CloseHandle(current);
-  if(!stable){fallback=1;goto done;}
+  if(!identityCurrent(rows+i)){fallback=1;goto done;}
  }
 done:
  for(size_t i=0;i<captured;++i){if(rows[i].handle!=INVALID_HANDLE_VALUE)CloseHandle(rows[i].handle);free(rows[i].name);}
  return fallback ? pathsDistinctFallback(paths,count,cancelled,user) : result;
+}
+static int pairwiseDistinctFrom(const char* path,const char* const* peers,size_t count)
+{
+ for(size_t i=0;i<count;++i)if(xidePathEqual(path,peers[i]))return 0;
+ return 1;
+}
+int xidePathDistinctFrom(const char* path,const char* const* peers,size_t count)
+{
+ if(!path || (count && !peers))return 0;
+ for(size_t i=0;i<count;++i)if(!peers[i] || !strcmp(path,peers[i]))return 0;
+ if(count<2)return pairwiseDistinctFrom(path,peers,count);
+ path_identity row={.name=wide(path)};
+ if(!row.name)return pairwiseDistinctFrom(path,peers,count);
+ row.handle=XIDE_PATH_BATCH_OPEN(row.name);
+ int distinct=1,fallback=0;
+ /* A missing path can only match the identical spelling, checked above.
+    Verify its absence again after the scan before accepting the result. */
+ if(row.handle!=INVALID_HANDLE_VALUE) {
+  fallback=!XIDE_PATH_BATCH_INFO(row.handle,&row.info);
+  for(size_t i=0;!fallback && distinct && i<count;++i) {
+   wchar_t* name=wide(peers[i]);
+   if(!name){fallback=1;break;}
+   HANDLE peer=XIDE_PATH_BATCH_OPEN(name);
+   free(name);
+   if(peer==INVALID_HANDLE_VALUE)continue;
+   BY_HANDLE_FILE_INFORMATION info;
+   fallback=!XIDE_PATH_BATCH_INFO(peer,&info);
+   CloseHandle(peer);
+   if(!fallback)distinct=!identityEqual(&row.info,&info);
+  }
+ }
+ if(!fallback && distinct)fallback=!identityCurrent(&row);
+ if(row.handle!=INVALID_HANDLE_VALUE)CloseHandle(row.handle);
+ free(row.name);
+ return fallback ? pairwiseDistinctFrom(path,peers,count) : distinct;
 }
 #endif
 int xidePathLexicalEqual(const char* left,const char* right)

@@ -13,8 +13,9 @@ from lsp_profile_inputs import runtime_programs
 
 
 def exercise(client, output, responses):
-    entry = output / 'main.xl'
+    entry = output / 'main-éditeur.xl'
     other = output / 'other.xl'
+    third = output / 'new-input.xl'
     body = ('func collect(int value) as int\n return value\nend\n'
             'func main(...) as int\n int lookup = collect(2)\n return lookup\nend\n')
     other_body = '// 独立文件\n'
@@ -22,7 +23,29 @@ def exercise(client, output, responses):
     other.write_text(other_body, encoding='utf8', newline='\n')
     initialize(client, entry, [entry, other], output, background_workspace_symbols=False)
     client.open(entry, body)
+    opened = client.call('xlang/inputState')
+    assert opened['documents'] == 1, opened
+
+    # A second URI spelling and a real hard link must both be refused without
+    # changing the identity, generation or versions already visible to clients.
+    client.open(output / (entry.stem.upper() + entry.suffix), body)
+    assert client.call('xlang/inputState') == opened
+    other.unlink()
+    os.link(entry, other)
     client.open(other, other_body)
+    assert client.call('xlang/inputState') == opened
+    other.unlink()
+    other.write_text(other_body, encoding='utf8', newline='\n')
+    virtual = output / 'fantôme.xl'
+    client.open(virtual, other_body)
+    virtual_state = client.call('xlang/inputState')
+    assert virtual_state['documents'] == 2 and not virtual.exists()
+    client.open(output / (virtual.stem.upper() + virtual.suffix), other_body)
+    assert client.call('xlang/inputState') == virtual_state
+    client.send('textDocument/didClose', dict(textDocument=dict(uri=virtual.as_uri())))
+    assert client.call('xlang/inputState')['documents'] == 1
+    client.open(other, other_body)
+    assert client.call('xlang/inputState')['documents'] == 2
     methods = {
         'textDocument/completion': position(body, body.index('return lookup') + len('return loo')),
         'textDocument/signatureHelp': position(body, body.index('collect(2)') + len('collect(')),
@@ -33,6 +56,11 @@ def exercise(client, output, responses):
             other.unlink()
             os.link(entry, other)
             assert other.samefile(entry)
+            # A distinct new file can open even when two prior input paths
+            # have since become aliases. Snapshot analysis still rejects them.
+            third.write_text(other_body, encoding='utf8', newline='\n')
+            client.open(third, other_body)
+            assert client.call('xlang/inputState')['documents'] == 3
         elif phase == 'recovered':
             other.unlink()
             other.write_text(other_body, encoding='utf8', newline='\n')

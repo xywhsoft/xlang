@@ -26,6 +26,9 @@ int xidePathEqual(const char* left, const char* right);
    uncertain or changing identities fall back to the original pairwise check.
    No persistent filesystem cache or atomic filesystem snapshot is implied. */
 int xidePathsDistinct(const char* const* paths,size_t count,int (*cancelled)(void*),void* user);
+/* Check an absolute UTF-8 path against its peers without comparing peers to
+   one another. Reuse the new path's physical identity during this call only. */
+int xidePathDistinctFrom(const char* path,const char* const* peers,size_t count);
 #endif
 /* Compiler overlays use absolute lexical, Unicode case-insensitive paths. */
 int xidePathLexicalEqual(const char* left,const char* right);

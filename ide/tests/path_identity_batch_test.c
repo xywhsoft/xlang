@@ -15,7 +15,7 @@ static int hookFailed;
 static HANDLE batchOpen(const wchar_t* path)
 {
  ++opens;if(replaceOpen && opens==replaceOpen){wchar_t *target=xidePathNativeWide(replaceTarget),*source=xidePathNativeWide(replaceSource);
-  if(!target || !source || !DeleteFileW(target) || !CreateHardLinkW(target,source,NULL))hookFailed=1;
+  if(!target || !source || (!DeleteFileW(target) && GetLastError()!=ERROR_FILE_NOT_FOUND) || !CreateHardLinkW(target,source,NULL))hookFailed=1;
   free(target);free(source);}
  return openIdentity(path);
 }
@@ -44,6 +44,22 @@ static int run(void)
  reset();CHECK(xidePathsDistinct(paths,65,NULL,NULL) && !opens && oracle(paths,65));
  reset();stopAt=1;CHECK(!xidePathsDistinct(paths,64,stopped,NULL) && !opens);reset();stopAt=90;CHECK(!xidePathsDistinct(paths,64,stopped,NULL) && opens==64);reset();stopAt=2085;CHECK(!xidePathsDistinct(paths,64,stopped,NULL));
  for(unsigned i=0;i<30;++i){reset();failInfo=i%3;CHECK(xidePathsDistinct(paths,64,NULL,NULL));}
+ reset();CHECK(xidePathDistinctFrom(paths[0],NULL,0) && !opens);
+ CHECK(!xidePathDistinctFrom(NULL,paths,64) && !xidePathDistinctFrom(paths[0],NULL,1));
+ CHECK(!xidePathDistinctFrom(paths[0],paths,64) && !opens);
+ CHECK(xidePathDistinctFrom(paths[0],paths+1,1) && !opens);
+ CHECK(xidePathDistinctFrom(paths[0],paths+1,63) && opens==65 && infos==65);
+ const char* duplicatePeers[]={paths[1],paths[1]};
+ reset();CHECK(xidePathDistinctFrom(paths[0],duplicatePeers,2) && opens==4);
+ reset();CHECK(CreateHardLinkA(alias,paths[0],NULL));duplicatePeers[1]=alias;
+ CHECK(!xidePathDistinctFrom(paths[0],duplicatePeers,2) && opens==3 && DeleteFileA(alias));
+ reset();CHECK(xidePathDistinctFrom(alias,paths,64) && opens==2 && !infos);
+ reset();replaceOpen=2;replaceTarget=alias;replaceSource=paths[0];
+ CHECK(!xidePathDistinctFrom(alias,paths,64) && opens==2 && !hookFailed && DeleteFileA(alias));
+ reset();replaceOpen=65;replaceTarget=paths[0];replaceSource=paths[1];
+ CHECK(!xidePathDistinctFrom(paths[0],paths+1,63) && opens==65 && !hookFailed);
+ CHECK(DeleteFileA(paths[0]) && writeFile(paths[0]));
+ reset();failInfo=2;CHECK(xidePathDistinctFrom(paths[0],paths+1,63) && opens==2 && infos==2);
  CHECK(GetProcessHandleCount(GetCurrentProcess(),&after) && after==before);
  for(unsigned i=0;i<65;++i)CHECK(DeleteFileA(paths[i]));
  CHECK(RemoveDirectoryA(directory));return 1;
