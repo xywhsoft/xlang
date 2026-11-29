@@ -1,0 +1,213 @@
+"""Exercise foreground and indexing coexistence in a 100,000-line workspace."""
+import argparse
+import copy
+import json
+import os
+from pathlib import Path
+import time
+
+from benchmark_lsp_analysis import Counters, sha
+from check_language_definitions import position
+from check_lsp_automatic_diagnostics import AutomaticClient
+from check_lsp_frontend_cancel import params
+from check_lsp_module_semantics import checked, initialize, source
+from lsp_profile_inputs import runtime_programs
+
+ROOT = Path(__file__).resolve().parents[2]
+COMPLETION='textDocument/completion'
+SIGNATURE='textDocument/signatureHelp'
+CHECK='xlang/check'
+WORKSPACE='workspace/symbol'
+TAIL=('func choose(int left,string right) as int\r\n return left\r\nend\r\n'
+      'func main(...) as int\r\n int doneLocal=choose(7,"hello")\r\n return doneLocal\r\nend\r\n')
+
+
+def send(method,data=None,rid=None):
+    message=dict(jsonrpc='2.0',method=method,params=data or {})
+    if rid is not None: message['id']=rid
+    return message
+
+
+def setup(folder):
+    main=folder/'入口😀.xl'
+    light='\ufeff// 编辑😀\r\n'+TAIL
+    members={main:light}
+    for i in range(16):
+        path=folder/f'unit_{i:02}.xl'
+        marker=f'workspaceNeedle_{i:02}'
+        original=source(220,i,True).replace('export func compute(',f'export func {marker}(')
+        members[path]=original
+    for path,body in members.items(): path.write_bytes(body.encode('utf8'))
+    assert sum(body.count('\n') for body in members.values())>=100000
+    return main,members
+
+
+def run(server, version, runtime, output, require_reclamation):
+    if output.is_relative_to((ROOT/'release').resolve()):
+        raise ValueError('Write workspace evidence outside the release directory.')
+    output.mkdir(parents=True,exist_ok=False)
+    folder=output/'workspace'
+    folder.mkdir()
+    main,members=setup(folder)
+    heavy=source(512,0,True).split('export func compute(')[0]+TAIL
+    light=members[main]
+    current=light.replace('doneLocal','doneCurrent').replace('编辑','新版编辑')
+    helpers=('check_lsp_frontend_cancel.py','check_lsp_module_semantics.py','check_lsp_automatic_diagnostics.py',
+             'check_language_snapshots.py','check_language_definitions.py','benchmark_lsp_analysis.py','lsp_profile_inputs.py')
+    protected={str(path):sha(path) for path in (*members,server,runtime/'xl.dll',runtime/'xlc.dll',Path(__file__),
+                                               *(Path(__file__).with_name(name) for name in helpers))}
+    evidence=dict(status='failed', serverVersion=version, serverSha256=protected[str(server)],
+                  sourceLines=sum(body.count('\n') for body in members.values()), roots=len(members),
+                  samples=[], protected=protected, phases=[], resources=[], requireReclamation=require_reclamation)
+    counters=Counters()
+
+    def snapshot(label):
+        counters.qualify(evidence['resources'], 3, phase=label)
+        evidence['samples'].append(dict(phase=label,**counters.memory(client)))
+
+    def stats():
+        return client.call('xlang/workspaceSymbolStats')['background']
+
+    def wait(predicate, label):
+        deadline=time.monotonic()+60
+        while True:
+            counters.qualify(evidence['resources'],3,phase=label)
+            value=stats()
+            assert not value['failed'],value
+            if predicate(value): return value
+            assert time.monotonic()<deadline, (label, value)
+            time.sleep(.02)
+
+    def cursor(method, body, doc_version):
+        start=time.perf_counter()
+        result=client.call(method,params(method,main,body,doc_version))
+        assert result['version']==doc_version and result['analysis']['workerThreadId']!=result['analysis']['captureThreadId'],result
+        if method==COMPLETION:
+            label='doneLocal' if 'doneLocal' in body else 'doneCurrent'
+            assert [item['label'] for item in result['items']]==[label],result
+        else:
+            assert result['activeParameter']==1 and result['signatures'][result['activeSignature']]['label']=='choose(int left, string right) as int',result
+        evidence['phases'].append(dict(name=method,version=doc_version,wallMs=(time.perf_counter()-start)*1000))
+
+    try:
+        counters.qualify(evidence['resources'],3,phase='initial')
+        with runtime_programs({'server':dict(path=str(server),sha256=protected[str(server)])},
+                              None if server.parent==runtime else runtime) as lease:
+            client=AutomaticClient(lease['server']['path'],folder/'no-executor/xl.exe',folder)
+            try:
+                info=initialize(client,main,list(members),folder,background_workspace_symbols=True)
+                assert info['serverInfo']['version']==version,info
+                initial_configuration=client.transcript[0]['send']['params']['initializationOptions']['analysisConfiguration']
+                client.open(main,light,1)
+                running=wait(lambda bg:bg['running'],'idle-start')
+                snapshot('indexing')
+                cursor(COMPLETION,light,1)
+                cursor(SIGNATURE,light,1)
+                cancelled=stats()
+                assert cancelled['cancelled']>running['cancelled'],(running,cancelled)
+                evidence['phases'].append(dict(name='foreground-preempts-idle', before=running,after=cancelled))
+
+                client.change(main,heavy,2)
+                queries=dict(workspace=(10,WORKSPACE,dict(query='workspaceNeedle_15')),
+                             completion=(11,COMPLETION,params(COMPLETION,main,heavy,2)),
+                             signature=(12,SIGNATURE,params(SIGNATURE,main,heavy,2)),
+                             check=(13,CHECK,params(CHECK,main,heavy,2)))
+                changed=dict(textDocument=dict(uri=main.as_uri(),version=3),contentChanges=[dict(text=current)])
+                client.batch([*[send(method,data,rid) for rid,method,data in queries.values()],
+                              send('xlang/diagnosticStats',{},14),
+                              send('$/cancelRequest',dict(id=11)),send('textDocument/didChange',changed)])
+                ids={rid for rid,_,_ in queries.values()}|{14}
+                replies={}
+                while len(replies)<len(ids):
+                    reply=client.next()
+                    rid=reply.get('id')
+                    if rid in ids:
+                        assert rid not in replies,reply
+                        replies[rid]=reply
+                evidence['replies']=replies
+                expected={10:-32801,11:-32800,12:-32801,13:-32801}
+                assert all(replies[rid].get('error',{}).get('code')==code for rid,code in expected.items()),replies
+                assert 'result' in replies[14],replies[14]
+                assert not any(item.get('version')==2 and item['diagnostics'] for item in client.events),client.events
+                evidence['phases'].append(dict(name='concurrent-cancellation',codes=expected))
+                snapshot('cancelled')
+
+                cursor(COMPLETION,current,3)
+                cursor(SIGNATURE,current,3)
+                check=checked(client,main,3)
+                assert check['ok'] and not check['count'] and check['semanticDefinitions'],check
+                complete=wait(lambda bg:bg['completed']>=1 and not bg['pending'] and not bg['running'],'rebuilt')
+                assert complete['roots']==len(members) and complete['index.rows']>3500,complete
+                snapshot('indexed')
+
+                last=folder/'unit_15.xl'
+                marker='workspaceNeedle_15'
+                begin=members[last].index(marker)
+                location=dict(uri=last.as_uri(),range=dict(start=position(members[last],begin),
+                                                            end=position(members[last],begin+len(marker))))
+                answer=client.call(WORKSPACE,dict(query=marker))
+                assert len(answer)==1 and answer[0]['name']==marker and answer[0]['location']==location,answer
+                warmed=client.call('xlang/workspaceSymbolStats')
+                assert warmed['reused']==len(members) and not warmed['captured'],warmed
+                evidence['phases'].append(dict(name='current-full-cohort-and-warm-navigation', background=complete,
+                                               foreground={k:v for k,v in warmed.items() if k!='background'}))
+
+                client.send('textDocument/didClose',dict(textDocument=dict(uri=main.as_uri())))
+                packet=dict(epoch=2,catalog=dict(schema=1,projects=[],selectedProject='',packagePath=''))
+                stamp=client.call('xlang/configureAnalysis',packet)
+                assert stamp['epoch']==2 and not stamp['projects'],stamp
+                emptied=wait(lambda bg:bg['epoch']==2 and not bg['pending'] and not bg['running'],'removed')
+                assert not emptied['index.rows'] and client.call(WORKSPACE,dict(query=marker))==[],emptied
+                snapshot('removed')
+                memory = {sample['phase']: sample['private'] for sample in evidence['samples']}
+                evidence['reclaimedPrivateBytes'] = memory['indexed'] - memory['removed']
+                if require_reclamation:
+                    # The fixed workload held over 400 MiB in the private
+                    # member actor. Leave room for allocator variation.
+                    assert evidence['reclaimedPrivateBytes'] >= 256*1024**2, memory
+
+                client.open(main,light,1)
+                cursor(COMPLETION,light,1)
+                cursor(SIGNATURE,light,1)
+                assert client.call(WORKSPACE,dict(query=marker))==[]
+                smaller=copy.deepcopy(initial_configuration)
+                smaller['epoch']=3
+                member=folder/'unit_00.xl'
+                smaller['catalog']['projects'][0]['lists']['members']=[main.as_posix(),member.as_posix()]
+                stamp=client.call('xlang/configureAnalysis',smaller)
+                assert stamp['epoch']==3 and stamp['projects']==1,stamp
+                reopened=wait(lambda bg:bg['epoch']==3 and not bg['pending'] and not bg['running'],'reopened')
+                assert reopened['roots']==2 and reopened['index.rows']>220,reopened
+                assert client.call(WORKSPACE,dict(query=marker))==[]
+                new_rows=client.call(WORKSPACE,dict(query='workspaceNeedle_00'))
+                assert len(new_rows)==1 and new_rows[0]['location']['uri']==member.as_uri(),new_rows
+                snapshot('reopened')
+                evidence['phases'].append(dict(name='remove-workspace-and-reopen-smaller-workspace',closed=emptied,reopened=reopened))
+                assert all(sum(row.get('receive',{}).get('id')==rid for row in client.transcript)==1 for rid in ids)
+            finally:
+                stderr=client.stop()
+                (output/'transcript.json').write_text(json.dumps(client.transcript,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+                (output/'stderr.log').write_text(stderr,encoding='utf8')
+                evidence.update(exit=client.process.returncode,stderr=stderr,pid=client.process.pid)
+                assert client.process.returncode==0 and not stderr, evidence
+        assert all(sha(path)==digest for path,digest in protected.items())
+        evidence['status']='passed'
+    except BaseException as error:
+        evidence['error']=repr(error)[:3000]
+        raise
+    finally:
+        (output/'result.json').write_text(json.dumps(evidence,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+    print(json.dumps(dict(status=evidence['status'],version=version,roots=evidence['roots'],sourceLines=evidence['sourceLines'],
+                          samples=evidence['samples'])),flush=True)
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--server',type=Path,required=True)
+    parser.add_argument('--version',required=True)
+    parser.add_argument('--output',type=Path,required=True)
+    parser.add_argument('--require-reclamation',action='store_true',help='Check the private member actor was retired.')
+    args=parser.parse_args()
+    if os.name!='nt':parser.error('This process-counter test requires Windows.')
+    runtime=(ROOT/'release/win_x64').resolve(strict=True)
+    run(args.server.resolve(strict=True),args.version,runtime,args.output.resolve(),args.require_reclamation)

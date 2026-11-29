@@ -213,7 +213,12 @@ static xtaskoutcome execute(xcancel* cancel,void* data,xtaskvalue* value)
  if(in->diagnostics && !previousDiagnosticReports(in->selection,&previousDiagnostics,cancel,out))goto done;
  if(!scopeCurrent(in,out,cancel))goto done;
  if(in->contextCount){xls_session_limits limits={0};xlsInputLimits(NULL,&limits);xls_input_batch* history=xlsInputBatchCreateClosedInContext(in->contexts[0],&limits,in->store->history,in->docs,in->count,NULL,stopped,cancel,out->error,sizeof(out->error));if(!history)goto done;if(xlsInputBatchStorageBytes(history)>64u*1024u*1024u){xlsInputBatchDestroy(history);fail(out,"Workspace input history exceeds its storage budget.");goto done;}xlsInputBatchDestroy(in->store->history);in->store->history=history;}
- else{xlsInputBatchDestroy(in->store->history);in->store->history=NULL;}
+ else{
+  xlsInputBatchDestroy(in->store->history);in->store->history=NULL;
+  /* The coordinator owns this actor. An empty scope can retire its member
+     analysis without waiting on the stdio owner or the foreground worker. */
+  if(!stopped(cancel)){xlsWorkerDestroy(in->store->actor);in->store->actor=NULL;}
+ }
  if(!rootsBuild(in,&roots,cancel,out))goto done;
  if(!in->diagnostics){update=xideWorkspaceSymbolIndexBegin(in->store->index,stopped,cancel,&e);if(!update){fail(out,e.message);goto done;}}
  symbol_root* all=(symbol_root*)roots.Data;

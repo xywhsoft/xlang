@@ -1,0 +1,155 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "baseCommit": "124b28fd8",
+  "installedVersion": "0.110",
+  "candidateVersion": "0.111",
+  "candidateDirectory": "ide/build/Release/lsp-large-workspace-20261129/candidate-release",
+  "candidate": {
+    "xlang_ide.exe": "b7efaed9dcaf624d5805156daf7e715375281fc6c2e2a0629c8b6b860018f0ec",
+    "xlang-ls.exe": "c80e75d345fd16307f7cc024e832938462c3cbec5ccbef0115e10e5f8c0a5a9c",
+    "xlang_ide_xge.dll": "d7c698217f6820944f74ea0646d8084145e4c19b188b9474300276b4ccfd5158",
+    "gui-candidate-build-inputs.json": "200db450f4cc0f64b85304396df920b6f06b7c6e2e1108da26288ffb15af3391"
+  },
+  "liveReleaseBefore": {
+    "xl.exe": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+    "xl.dll": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
+    "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide.exe": "1230bab2e0bed4f695fc0d7a3df89fbd161669e36b65f8744ab4d6caf2bd8ca8",
+    "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+    "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2"
+  },
+  "liveReleaseAfter": {
+    "xl.exe": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+    "xl.dll": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
+    "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide.exe": "1230bab2e0bed4f695fc0d7a3df89fbd161669e36b65f8744ab4d6caf2bd8ca8",
+    "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+    "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2"
+  },
+  "serverBuild": {
+    "path": "ide/build/Release/lsp-large-workspace-20261129/candidate-release/incremental-build.json",
+    "sha256": "35d272729b90ca3c1541c484d4d41b899c5979865d34f264f4120cf193016ff0",
+    "bytes": 7515
+  },
+  "source": "D:\\GIT\\x-lang\\ide\\src\\services\\workspace_symbols.c",
+  "sourceSha256": "37b6945e6bccb8ac57e7c50c8d88472ea68834137d64f71e00790548ae21989a",
+  "workload": {
+    "lines": 109256,
+    "roots": 17,
+    "scope": "configured members",
+    "scopeExit": "all scopes empty"
+  },
+  "memory": {
+    "installed-v2": {
+      "version": "0.110",
+      "serverSha256": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+      "samples": {
+        "indexing": 33759232,
+        "cancelled": 31039488,
+        "indexed": 1086730240,
+        "removed": 1086324736,
+        "reopened": 1086595072
+      },
+      "reclaimed": 405504
+    },
+    "candidate-v2": {
+      "version": "0.111",
+      "serverSha256": "2a13c168bb72093ea867eded10774a1063fff189df8a2f11b3cb5968e94fee71",
+      "samples": {
+        "indexing": 33783808,
+        "cancelled": 16797696,
+        "indexed": 1086181376,
+        "removed": 1085767680,
+        "reopened": 1086042112
+      },
+      "reclaimed": 413696
+    },
+    "retire-v2": {
+      "version": "0.111",
+      "serverSha256": "0672bcc5886e9e4e5a68793313a284a3b7f8a2498a3e751344ec68a198eeb120",
+      "samples": {
+        "indexing": 16228352,
+        "cancelled": 29368320,
+        "indexed": 1085353984,
+        "removed": 659755008,
+        "reopened": 658083840
+      },
+      "reclaimed": 425598976
+    },
+    "fixed-v1": {
+      "version": "0.111",
+      "serverSha256": "c80e75d345fd16307f7cc024e832938462c3cbec5ccbef0115e10e5f8c0a5a9c",
+      "samples": {
+        "indexing": 2555904,
+        "cancelled": 16904192,
+        "indexed": 1084698624,
+        "removed": 663961600,
+        "reopened": 723189760
+      },
+      "reclaimed": 420737024
+    }
+  },
+  "correctness": {
+    "largeWorkspace": "passed",
+    "protocolGroups": 43,
+    "guiChecks": 11
+  },
+  "formalResourcePreflight": {
+    "eligible": false,
+    "runFloorGiB": 3.0,
+    "readings": [
+      {
+        "time": 1795927282.9558039,
+        "requiredGiB": 5.0,
+        "phase": "initial",
+        "length": 64,
+        "load": 66,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 11520757760,
+        "totalCommit": 38598594560,
+        "availableCommit": 3453652992,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071228928,
+        "availableExtended": 0
+      }
+    ]
+  },
+  "externalPublishPerformed": false,
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-workspace-member-retirement-20261129/evidence.tar.gz",
+      "sha256": "0822c5dd2cf7b7dd92cd3fdfa3bc40eaedbb2057c747c615551e8b3102e4e1df",
+      "bytes": 4599209
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-workspace-member-retirement-20261129/evidence.tar.gz.manifest.json",
+      "sha256": "68a8b9c664e605d87d8511342343397062b3a024eace6ffea54a34b7420ffea2",
+      "bytes": 324907
+    },
+    "entries": 787,
+    "uniquePayloads": 464
+  },
+  "formalCalibrationRunner": {
+    "status": "resource-preflight",
+    "reading": {
+      "time": 1795927313.6967804,
+      "requiredGiB": 5,
+      "phase": "initial",
+      "length": 64,
+      "load": 66,
+      "totalPhysical": 34303627264,
+      "availablePhysical": 11451744256,
+      "totalCommit": 38598594560,
+      "availableCommit": 3408842752,
+      "totalVirtual": 140737488224256,
+      "availableVirtual": 140733071228928,
+      "availableExtended": 0
+    },
+    "path": "ide/build/Release/lsp-large-workspace-20261129/calibration-preflight/qualification.json",
+    "sha256": "0ccce189274722e98350c40002b66ae63b4e13ee391d0bbb93ba3f801b2179d9"
+  }
+}
