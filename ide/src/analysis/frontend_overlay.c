@@ -25,6 +25,23 @@ int xlsFrontendOverlayBorrow(XL6_SourceOverlay* overlay,const xls_input_batch* b
     }
     return 1;
 }
+xls_text* xlsFrontendOverlayRetainMatchingText(const xls_frontend_overlay_views* views,
+    const char* path,const char* text,size_t size)
+{
+    if(!views || !views->overlay || !views->batch || !path || !text) return NULL;
+    const XL6_SourceOverlay* overlay=views->overlay;
+    for(size_t i=0;i<overlay->count;++i) {
+        const XL6_SourceOverlayItem* item=&overlay->items[i];
+        if(item->size!=size || strcmp(item->path,path)) continue;
+        /* Borrow installs items in batch order. Verify this item's exact
+         * buffer before treating its editor index as a report-byte index. */
+        const xls_analysis_document* doc=xlsInputBatchAt(views->batch,i);
+        if(!doc || xlsTextSize(doc->text)!=size || xlsTextData(doc->text)!=item->text ||
+           memcmp(item->text,text,size)) return NULL;
+        return xlsTextRetain(doc->text);
+    }
+    return NULL;
+}
 void xlsFrontendOverlayClear(XL6_SourceOverlay* overlay,const xls_input_batch* owner)
 {
     if(owner && overlay)for(size_t i=0;i<overlay->count;++i)overlay->items[i].text=NULL;

@@ -7,7 +7,7 @@
 #include "analysis/index_entities.h"
 #include "analysis/frontend_raw_body.h"
 #include "analysis/frontend_model_source.h"
-#include "analysis/input_batch.h"
+#include "analysis/frontend_overlay.h"
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
 #include "analysis/typed_module_internal.h"
 typedef struct xls_sem_ir_receipt xls_sem_ir_receipt;
@@ -1346,17 +1346,17 @@ static void xlsSemMoveFree(xbytesview key,void* value,void* user)
     (void)key; (void)user; xls_sem_move* move=value;
     xlsTextRelease((xls_text*)move->oldText); xlsTextRelease((xls_text*)move->newText);
 }
-static xls_text* xlsSemMoveText(const XL6_SourceReportItem* item,const xls_input_batch* inputs)
+static xls_text* xlsSemMoveText(const XL6_SourceReportItem* item,const xls_frontend_overlay_views* inputs)
 {
     /* Only an overlay can reuse the editor index. Report coordinates refer to
      * the captured bytes, which may already have had their leading BOM removed. */
     xls_text* retained=NULL;
     if(inputs && !strcmp(item->origin,"overlay"))
-        retained=xlsInputBatchRetainMatchingText(inputs,item->path,item->text,item->size);
+        retained=xlsFrontendOverlayRetainMatchingText(inputs,item->path,item->text,item->size);
     return retained ? retained : xlsTextCreate(item->text,item->size,XL6_SOURCE_REPORT_FILE_BYTES,NULL);
 }
 static int xlsSemMovesBuild(xls_sem_moves* moves,const XL6_SourceReport* old,const XL6_SourceReport* current,
-    const xls_input_batch* oldInputs,const xls_input_batch* currentInputs)
+    const xls_frontend_overlay_views* oldInputs,const xls_frontend_overlay_views* currentInputs)
 {
     /* Only changed sources need indexed text. References acquired here are
      * owned by the move map and never escape into the semantic memo. */
@@ -1407,7 +1407,7 @@ static int xlsSemMovesBuild(xls_sem_moves* moves,const XL6_SourceReport* old,con
 static int xlsSemCheckMemo(XL6_AstNode* root,XL6_DiagList* diags,const char* module,XL6_CompletionQuery* query,
     int captureIndex,const char* path,const XL6_SourceReport* sources,
     const XL6_SourceReport* previousSources,const xls_sem_memo* previous,xls_sem_memo** result,xls_sem_work* work,xls_sem_tail** deferred,
-    const xls_input_batch* previousInputs,const xls_input_batch* inputs)
+    const xls_frontend_overlay_views* previousInputs,const xls_frontend_overlay_views* inputs)
 {
     if(result) *result=NULL;
     if(deferred) *deferred=NULL;
@@ -1497,5 +1497,5 @@ int xlsFrontendSemCheckCursorMemo(XL6_AstNode* root,XL6_DiagList* diags,const ch
 int xlsFrontendSemCheckCursorDeferred(XL6_AstNode* root,XL6_DiagList* diags,const char* module,
     XL6_CompletionQuery* query,const char* path,const XL6_SourceReport* sources,
     const XL6_SourceReport* previousSources,const xls_sem_memo* previous,xls_sem_memo** result,xls_sem_work* work,xls_sem_tail** tail,
-    const xls_input_batch* previousInputs,const xls_input_batch* inputs)
+    const xls_frontend_overlay_views* previousInputs,const xls_frontend_overlay_views* inputs)
 { return xlsSemCheckMemo(root,diags,module,query,0,path,sources,previousSources,previous,result,work,tail,previousInputs,inputs); }

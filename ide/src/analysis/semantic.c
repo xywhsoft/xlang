@@ -204,10 +204,13 @@ static xls_semantic_completion* createBody(xls_context* context,const char* entr
             int compatible=previous && memo && !strcmp(previous->path,r->path) &&
                 xlsFrontendContextsEqual(previous->context,context) && xlsSemanticCompletionValidate(previous) &&
                 topology;
-            const xls_input_batch* oldInputs=NULL;
-            if(compatible) oldInputs=previous->wordUnit ? previous->wordUnit->batch : previous->inputOwner;
+            xls_frontend_overlay_views oldInputs={0};
+            if(compatible) oldInputs=previous->wordUnit ?
+                (xls_frontend_overlay_views){&previous->wordUnit->overlay,previous->wordUnit->batch} :
+                (xls_frontend_overlay_views){&previous->overlay,previous->inputOwner};
+            const xls_frontend_overlay_views inputs={&r->overlay,batch};
             retry=xlsFrontendSemCheckCursorDeferred(r->parse.root,&r->parse.diags,module,&r->query,entry,&r->report,
-                compatible ? oldReport : NULL,compatible ? memo : NULL,&r->memo,&r->semanticWork,&r->tail,oldInputs,batch)<0;
+                compatible ? oldReport : NULL,compatible ? memo : NULL,&r->memo,&r->semanticWork,&r->tail,&oldInputs,&inputs)<0;
         } else xl6SemCheckModuleWithQuery(r->parse.root,&r->parse.diags,module,0,&r->query);
         r->poolComplete=xlsCompletionPoolEnd(&pool,&r->pool);
         xlsFrontendSemCallsEnd(&calls,&r->callWork);

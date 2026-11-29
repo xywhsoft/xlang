@@ -5,6 +5,7 @@
 #include "analysis/signature_internal.h"
 #include "analysis/frontend_internal.h"
 #include "analysis/frontend_input_usage.h"
+#include "analysis/frontend_overlay.h"
 #include "analysis/input_batch.h"
 #include "src/compile/xl6_source_overlay.h"
 #include "analysis/frontend_overlay_lookup.h"
@@ -253,29 +254,47 @@ static int batchScope(void)
 }
 static int matchingText(void)
 {
- const char* original="\xef\xbb\xbf" "a😀\r\nb";
- const char* edited="\xef\xbb\xbf" "a😀\r\nc";
+ const char* original="a😀\r\nb";
+ const char* edited="a😀\r\nc";
+ const char* marked="\xef\xbb\xbf" "a😀\r\nc";
  char* path=xrtPathAbs("input-match.xl");
  char* other=xrtPathAbs("input-other.xl");
- xls_analysis_document doc={"entry",path,text(original),51,1};
- CHECK(path && other && doc.text);
+ CHECK(path && other);
+ char* host=xrtStrDup(path);CHECK(host);
+#ifdef _WIN32
+ for(char* p=host;*p;++p)if(*p=='\\')*p='/';
+ CHECK(strcmp(host,path));
+#endif
+ xls_analysis_document doc={"entry",host,text(original),51,1};
+ CHECK(doc.text);
  xls_input_batch* previous=xlsInputBatchCreate(NULL,NULL,&doc,1,"entry",NULL,NULL,NULL,0);
  CHECK(previous);
  xlsTextRelease(doc.text);doc.text=text(edited);++doc.revision;
  CHECK(doc.text);
  xls_input_batch* current=xlsInputBatchCreate(NULL,previous,&doc,1,"entry",NULL,NULL,NULL,0);
  CHECK(current);
- xls_text* old=xlsInputBatchRetainMatchingText(previous,path,original,strlen(original));
- xls_text* next=xlsInputBatchRetainMatchingText(current,path,edited,strlen(edited));
+ XL6_SourceOverlay before={0},after={0},bom={0};
+ CHECK(xlsFrontendOverlayBorrow(&before,previous,NULL,NULL)==1 && xlsFrontendOverlayBorrow(&after,current,NULL,NULL)==1);
+ xls_frontend_overlay_views beforeViews={&before,previous},afterViews={&after,current},wrongViews={&before,current};
+ xls_text* old=xlsFrontendOverlayRetainMatchingText(&beforeViews,path,original,strlen(original));
+ xls_text* next=xlsFrontendOverlayRetainMatchingText(&afterViews,path,edited,strlen(edited));
  CHECK(old && old==xlsInputBatchAt(previous,0)->text && next==doc.text);
- CHECK(!xlsInputBatchRetainMatchingText(current,path,original,strlen(original)));
- CHECK(!xlsInputBatchRetainMatchingText(current,path,edited+3,strlen(edited)-3));
- CHECK(!xlsInputBatchRetainMatchingText(current,path,edited,strlen(edited)-1));
- CHECK(!xlsInputBatchRetainMatchingText(current,other,edited,strlen(edited)));
+ CHECK(!xlsFrontendOverlayRetainMatchingText(&afterViews,path,original,strlen(original)));
+ CHECK(!xlsFrontendOverlayRetainMatchingText(&afterViews,path,edited,strlen(edited)-1));
+ CHECK(!xlsFrontendOverlayRetainMatchingText(&afterViews,other,edited,strlen(edited)));
+ CHECK(!xlsFrontendOverlayRetainMatchingText(&wrongViews,path,original,strlen(original)));
+ xlsTextRelease(doc.text);doc.text=text(marked);++doc.revision;
+ CHECK(doc.text);
+ xls_input_batch* markedBatch=xlsInputBatchCreate(NULL,current,&doc,1,"entry",NULL,NULL,NULL,0);
+ CHECK(markedBatch && xlsFrontendOverlayBorrow(&bom,markedBatch,NULL,NULL)==1);
+ xls_frontend_overlay_views bomViews={&bom,markedBatch};
+ CHECK(!xlsFrontendOverlayRetainMatchingText(&bomViews,path,edited,strlen(edited)));
+ xlsFrontendOverlayClear(&bom,markedBatch);xlsInputBatchDestroy(markedBatch);
+ xlsFrontendOverlayClear(&after,current);xlsFrontendOverlayClear(&before,previous);
  xlsInputBatchDestroy(current);xlsInputBatchDestroy(previous);xlsTextRelease(doc.text);
  xls_position position={0};
  CHECK(!strcmp(xlsTextData(old),original) && !strcmp(xlsTextData(next),edited));
  CHECK(xlsTextPosition(next,strlen(edited)-1,&position) && position.line==1 && position.character==0);
- xlsTextRelease(next);xlsTextRelease(old);xrtFree(other);xrtFree(path);return 1;
+ xlsTextRelease(next);xlsTextRelease(old);xrtFree(host);xrtFree(other);xrtFree(path);return 1;
 }
 int main(void){if(!observation() || !batchScope() || !matchingText() || !scopedSessions() || !diskProofs() || !packageProofs())return 1;printf("analysis_input_usage_test passed: %u checks\n",checks);return 0;}

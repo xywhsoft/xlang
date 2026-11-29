@@ -8,7 +8,7 @@
 #include "analysis/ast_intern.h"
 #include "analysis/frontend_symbols.h"
 struct XL6_CompletionQuery;
-struct xls_input_batch;
+struct xls_frontend_overlay_views;
 typedef struct xls_sem_memo xls_sem_memo;
 /* Finalized same-result association is mandatory. With no prior memo this
  * admits capture only. With a prior memo,prove exact shared input unit and
@@ -242,7 +242,7 @@ int xlsFrontendSemCheckCursorDeferred(XL6_AstNode* root,XL6_DiagList* diags,cons
     struct XL6_CompletionQuery* query,const char* entry,const XL6_SourceReport* sources,
     const XL6_SourceReport* previousSources,const xls_sem_memo* previous,
     xls_sem_memo** result,xls_sem_work* work,xls_sem_tail** tail,
-    const struct xls_input_batch* previousInputs,const struct xls_input_batch* inputs);
+    const struct xls_frontend_overlay_views* previousInputs,const struct xls_frontend_overlay_views* inputs);
 typedef struct xls_sem_overload_work {
     uint64_t rootVisits,indexes,pairVisits,bytes;
 } xls_sem_overload_work;
