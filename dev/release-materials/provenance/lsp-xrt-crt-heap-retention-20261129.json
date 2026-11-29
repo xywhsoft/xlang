@@ -1,0 +1,284 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "candidateVersion": "0.111",
+  "installedVersion": "0.110",
+  "candidateServerSha256": "95d059a18e59291abdbc63bb327ebfd47c55335ffc9b486eb0cd28abb58b4872",
+  "probeServerSha256": "2aef17856d73571f0216d96d6a5a6d09479ccd97d5c04bdea6a91c12b4b06fea",
+  "productCodeChanged": false,
+  "externalPublishPerformed": false,
+  "predecessor": {
+    "path": "dev/release-materials/provenance/lsp-xrt-retirement-soak-20261129.json",
+    "sha256": "6545810c936520ac7646b50f052db5b1516da3ea74cb0bcb411f1d5d89de132c",
+    "bytes": 10907
+  },
+  "build": {
+    "path": "ide/build/Release/lsp-xrt-retirement-soak-20261129/walk-probe/result.json",
+    "sha256": "a0b7713e89a1bc6c802da3962a16ae8f3aeb0177d084506288d2c542942bc3a1",
+    "bytes": 10704
+  },
+  "run": {
+    "path": "ide/build/Release/lsp-xrt-retirement-soak-20261129/walk-256/result.json",
+    "sha256": "b73e071a435a7010560c0b02944deac0b4e5625a66567621d2227e7b9379a54c",
+    "bytes": 861722
+  },
+  "rows": [
+    {
+      "cycle": 1,
+      "privateCommitBytes": 110833664,
+      "xrtSpanBackingBytes": 68972043,
+      "crtHeapWalk": {
+        "regionCommitted": 198516736,
+        "regionUncommitted": 182452224,
+        "busyBytes": 77545490,
+        "freeBytes": 114240848,
+        "regionCount": 28,
+        "busyEntries": 20222,
+        "complete": true,
+        "win32End": 259
+      }
+    },
+    {
+      "cycle": 2,
+      "privateCommitBytes": 119709696,
+      "xrtSpanBackingBytes": 69445721,
+      "crtHeapWalk": {
+        "regionCommitted": 205611008,
+        "regionUncommitted": 175357952,
+        "busyBytes": 78019168,
+        "freeBytes": 120522464,
+        "regionCount": 28,
+        "busyEntries": 20336,
+        "complete": true,
+        "win32End": 259
+      }
+    },
+    {
+      "cycle": 3,
+      "privateCommitBytes": 128008192,
+      "xrtSpanBackingBytes": 69626834,
+      "crtHeapWalk": {
+        "regionCommitted": 218644480,
+        "regionUncommitted": 162324480,
+        "busyBytes": 78200281,
+        "freeBytes": 132877504,
+        "regionCount": 28,
+        "busyEntries": 20375,
+        "complete": true,
+        "win32End": 259
+      }
+    },
+    {
+      "cycle": 4,
+      "privateCommitBytes": 135446528,
+      "xrtSpanBackingBytes": 69721084,
+      "crtHeapWalk": {
+        "regionCommitted": 236953600,
+        "regionUncommitted": 144015360,
+        "busyBytes": 78294531,
+        "freeBytes": 148667056,
+        "regionCount": 28,
+        "busyEntries": 20397,
+        "complete": true,
+        "win32End": 259
+      }
+    },
+    {
+      "cycle": 5,
+      "privateCommitBytes": 139116544,
+      "xrtSpanBackingBytes": 69752166,
+      "crtHeapWalk": {
+        "regionCommitted": 249700352,
+        "regionUncommitted": 131268608,
+        "busyBytes": 78325613,
+        "freeBytes": 157933344,
+        "regionCount": 28,
+        "busyEntries": 20403,
+        "complete": true,
+        "win32End": 259
+      }
+    },
+    {
+      "cycle": 6,
+      "privateCommitBytes": 143654912,
+      "xrtSpanBackingBytes": 69781215,
+      "crtHeapWalk": {
+        "regionCommitted": 237277184,
+        "regionUncommitted": 143691776,
+        "busyBytes": 78354662,
+        "freeBytes": 145141568,
+        "regionCount": 28,
+        "busyEntries": 20410,
+        "complete": true,
+        "win32End": 259
+      }
+    },
+    {
+      "cycle": 7,
+      "privateCommitBytes": 144916480,
+      "xrtSpanBackingBytes": 69899603,
+      "crtHeapWalk": {
+        "regionCommitted": 251092992,
+        "regionUncommitted": 129875968,
+        "busyBytes": 78473050,
+        "freeBytes": 158691152,
+        "regionCount": 28,
+        "busyEntries": 20438,
+        "complete": true,
+        "win32End": 259
+      }
+    },
+    {
+      "cycle": 8,
+      "privateCommitBytes": 263163904,
+      "xrtSpanBackingBytes": 69902179,
+      "crtHeapWalk": {
+        "regionCommitted": 260595712,
+        "regionUncommitted": 120373248,
+        "busyBytes": 78475626,
+        "freeBytes": 159356704,
+        "regionCount": 28,
+        "busyEntries": 20438,
+        "complete": true,
+        "win32End": 259
+      }
+    },
+    {
+      "cycle": 9,
+      "privateCommitBytes": 157077504,
+      "xrtSpanBackingBytes": 70007834,
+      "crtHeapWalk": {
+        "regionCommitted": 255188992,
+        "regionUncommitted": 125779968,
+        "busyBytes": 78581281,
+        "freeBytes": 153414672,
+        "regionCount": 28,
+        "busyEntries": 20463,
+        "complete": true,
+        "win32End": 259
+      }
+    },
+    {
+      "cycle": 10,
+      "privateCommitBytes": 259141632,
+      "xrtSpanBackingBytes": 70006393,
+      "crtHeapWalk": {
+        "regionCommitted": 256573440,
+        "regionUncommitted": 124395520,
+        "busyBytes": 78579840,
+        "freeBytes": 154717120,
+        "regionCount": 28,
+        "busyEntries": 20464,
+        "complete": true,
+        "win32End": 259
+      }
+    },
+    {
+      "cycle": 11,
+      "privateCommitBytes": 152178688,
+      "xrtSpanBackingBytes": 70105122,
+      "crtHeapWalk": {
+        "regionCommitted": 259330048,
+        "regionUncommitted": 121638912,
+        "busyBytes": 78678569,
+        "freeBytes": 157622560,
+        "regionCount": 28,
+        "busyEntries": 20487,
+        "complete": true,
+        "win32End": 259
+      }
+    },
+    {
+      "cycle": 12,
+      "privateCommitBytes": 264450048,
+      "xrtSpanBackingBytes": 70104899,
+      "crtHeapWalk": {
+        "regionCommitted": 261971968,
+        "regionUncommitted": 118996992,
+        "busyBytes": 78678346,
+        "freeBytes": 160255680,
+        "regionCount": 28,
+        "busyEntries": 20486,
+        "complete": true,
+        "win32End": 259
+      }
+    },
+    {
+      "cycle": 13,
+      "privateCommitBytes": 265510912,
+      "xrtSpanBackingBytes": 70125933,
+      "crtHeapWalk": {
+        "regionCommitted": 263028736,
+        "regionUncommitted": 117940224,
+        "busyBytes": 78699380,
+        "freeBytes": 160965104,
+        "regionCount": 28,
+        "busyEntries": 20492,
+        "complete": true,
+        "win32End": 259
+      }
+    },
+    {
+      "cycle": 14,
+      "privateCommitBytes": 266502144,
+      "xrtSpanBackingBytes": 70169571,
+      "crtHeapWalk": {
+        "regionCommitted": 264015872,
+        "regionUncommitted": 116953088,
+        "busyBytes": 78743018,
+        "freeBytes": 161879264,
+        "regionCount": 28,
+        "busyEntries": 20502,
+        "complete": true,
+        "win32End": 259
+      }
+    },
+    {
+      "cycle": 15,
+      "privateCommitBytes": 268992512,
+      "xrtSpanBackingBytes": 70247455,
+      "crtHeapWalk": {
+        "regionCommitted": 266502144,
+        "regionUncommitted": 114466816,
+        "busyBytes": 78820902,
+        "freeBytes": 164333296,
+        "regionCount": 28,
+        "busyEntries": 20522,
+        "complete": true,
+        "win32End": 259
+      }
+    },
+    {
+      "cycle": 16,
+      "privateCommitBytes": 160030720,
+      "xrtSpanBackingBytes": 70245040,
+      "crtHeapWalk": {
+        "regionCommitted": 268132352,
+        "regionUncommitted": 112836608,
+        "busyBytes": 78818487,
+        "freeBytes": 165474368,
+        "regionCount": 28,
+        "busyEntries": 20521,
+        "complete": true,
+        "win32End": 259
+      }
+    }
+  ],
+  "allocator": "CRT heap returned by _get_heap_handle(); HeapWalk under HeapLock; no allocation while locked",
+  "sampleOrder": "GetProcessMemoryInfo before diagnostic RPCs. HeapWalk counters describe the CRT heap; not OS commit reconciliation.",
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-xrt-crt-heap-retention-20261129/evidence.tar.gz",
+      "sha256": "d674dc37ebca845380f54e3b22f96854635ea1ba4da701ea939d95c2c73e0be8",
+      "bytes": 233268
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-xrt-crt-heap-retention-20261129/evidence.tar.gz.manifest.json",
+      "sha256": "308b41438550ef57c468809023c38c3d02389e0e05f16fb480c25aa5e9217c5f",
+      "bytes": 5338
+    },
+    "entries": 18,
+    "uniquePayloads": 15
+  }
+}
