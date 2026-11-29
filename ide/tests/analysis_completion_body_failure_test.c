@@ -10,13 +10,21 @@
 #include <string.h>
 static _Thread_local size_t failRawSize;
 static _Thread_local unsigned failRawNth,failTailOnce;
+static _Thread_local xmap* observedSourcePool;
+static _Thread_local unsigned sourceLookups,sourceInsertions,failSourceInsertion;
 static int denyTail(size_t count,size_t size);
 static bool bodyArrayInit(xarray* array,size_t size)
 {if(size==failRawSize && failRawNth && !--failRawNth)return false;return xrtArrayInit(array,size);}
 static void* bodyCalloc(size_t count,size_t size)
 {if(denyTail(count,size)){failRawNth=1;return NULL;}return xrtCalloc(count,size);}
+static bool bodyMapHas(const xmap* map,xbytesview key)
+{if(observedSourcePool && map==observedSourcePool)++sourceLookups;return xrtMapHas(map,key);}
+static bool bodyMapSet(xmap* map,xbytesview key,const void* value)
+{if(observedSourcePool && map==observedSourcePool && ++sourceInsertions==failSourceInsertion)return false;return xrtMapSet(map,key,value);}
 #define xrtArrayInit bodyArrayInit
 #define xrtCalloc bodyCalloc
+#define xrtMapHas bodyMapHas
+#define xrtMapSet bodyMapSet
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wextra"
 #pragma GCC diagnostic ignored "-Wpointer-sign"
@@ -29,6 +37,8 @@ static void* bodyCalloc(size_t count,size_t size)
 #pragma GCC diagnostic pop
 #undef xrtArrayInit
 #undef xrtCalloc
+#undef xrtMapHas
+#undef xrtMapSet
 static int denyTail(size_t count,size_t size)
 {
  if(failTailOnce && count==1 && size==sizeof(xls_sem_tail) && xlsActiveSemBuild && xlsActiveSemBuild->bodyJobs.Count){--failTailOnce;return 1;}
@@ -36,6 +46,46 @@ static int denyTail(size_t count,size_t size)
 }
 static unsigned checks;
 #define CHECK(v) do{++checks;if(!(v)){fprintf(stderr,"analysis_completion_body_failure_test:%d: %s\n",__LINE__,#v);return 0;}}while(0)
+static int sourcePool(void)
+{
+ const char* path="重复😀.xl";
+ const char* otherPath="other.xl";
+ XL6_AstNode* root=xl6AstNew(XL6_AST_MODULE,NULL);
+ XL6_AstNode* first=xl6AstNew(XL6_AST_BLOCK,NULL);
+ XL6_AstNode* second=xl6AstNew(XL6_AST_BLOCK,NULL);
+ XL6_AstNode* other=xl6AstNew(XL6_AST_BLOCK,NULL);
+ XL6_AstNode* again=xl6AstNew(XL6_AST_BLOCK,NULL);
+ XL6_AstNode* unsourced=xl6AstNew(XL6_AST_BLOCK,NULL);
+ CHECK(root && first && second && other && again && unsourced);
+ for(unsigned i=0;i<64;++i){
+  XL6_AstNode* a=xl6AstNew(XL6_AST_BLOCK,NULL);
+  XL6_AstNode* b=xl6AstNew(XL6_AST_BLOCK,NULL);
+  CHECK(a && b);xl6AstAddChild(first,a);xl6AstAddChild(second,b);
+ }
+ CHECK(first->childCount==64 && second->childCount==64);
+ CHECK(xl6AstSetSourceTree(first,path) && xl6AstSetSourceTree(second,path) && xl6AstSetSourceTree(other,otherPath));
+ CHECK(first->source!=second->source);
+ first->source->completionQuery=1;first->source->completionStart=9;first->source->completionEnd=11;
+ second->source->completionQuery=1;second->source->completionStart=20;second->source->completionEnd=24;
+ xl6AstCopySource(again,first);
+ xl6AstAddChild(root,first);xl6AstAddChild(root,unsourced);xl6AstAddChild(root,second);
+ xl6AstAddChild(root,other);xl6AstAddChild(root,again);
+ CHECK(root->childCount==5);
+ xmap sources={0};
+ CHECK(xrtMapInit(&sources,sizeof(XL6_AstNode*)) && xrtMapSetDrop(&sources,xlsSemSourceUnpin,NULL));
+ observedSourcePool=&sources;sourceLookups=sourceInsertions=0;failSourceInsertion=2;
+ CHECK(!xlsSemSourcePool(root,&sources) && sourceLookups==3 && sourceInsertions==2 && xrtMapCount(&sources)==1);
+ observedSourcePool=NULL;xrtMapUnit(&sources);
+ CHECK(xrtMapInit(&sources,sizeof(XL6_AstNode*)) && xrtMapSetDrop(&sources,xlsSemSourceUnpin,NULL));
+ observedSourcePool=&sources;sourceLookups=sourceInsertions=failSourceInsertion=0;
+ CHECK(xlsSemSourcePool(root,&sources) && sourceLookups==4 && sourceInsertions==2 && xrtMapCount(&sources)==2);
+ observedSourcePool=NULL;
+ XL6_AstNode* const* pin=xrtMapConstGet(&sources,(xbytesview){(const unsigned char*)path,strlen(path)});
+ CHECK(pin && (*pin)->source==first->source);
+ xl6AstFree(root);
+ CHECK((*pin)->source->completionQuery==1 && (*pin)->source->completionStart==9 && (*pin)->source->completionEnd==11);
+ xrtMapUnit(&sources);return 1;
+}
 static int sameText(const char* a,const char* b) { return a && b ? !strcmp(a,b) : a==b; }
 static int sameRange(XL6_AstRange a,XL6_AstRange b)
 { return a.known==b.known && a.startOffset==b.startOffset && a.endOffset==b.endOffset && a.startLine==b.startLine && a.startColumn==b.startColumn && a.endLine==b.endLine && a.endColumn==b.endColumn; }
@@ -117,7 +167,7 @@ static int signatureFailure(void)
 int main(void)
 {
  failRawSize=sizeof(xls_sem_raw);
- if(!completionFailures() || !signatureFailure())return 1;
+ if(!sourcePool() || !completionFailures() || !signatureFailure())return 1;
  printf("analysis_completion_body_failure_test passed: %u checks;real generated frontend,one-shot container refusals,atomic/delayed/partial AST retry,independent memo lifetime,and original-route completion/signature fallback\n",checks);return 0;
 }
 

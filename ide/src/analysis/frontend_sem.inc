@@ -595,17 +595,31 @@ static int xlsSemGlobalState(XL6_SemContext* ctx,xstrbuf* key)
 }
 #include "analysis/frontend_sem_reads.inc"
 #include "analysis/frontend_sem_effects.inc"
-static int xlsSemSourcePool(const XL6_AstNode* node,xmap* sources,size_t depth)
+static int xlsSemSourcePoolVisit(const XL6_AstNode* node,xmap* sources,const XL6_AstSource** last,size_t depth)
 {
     if(!node || depth>512) return 0;
-    const char* path=xl6AstSourcePath(node);
-    if(path && !xrtMapHas(sources,(xbytesview){(const unsigned char*)path,strlen(path)})) {
-        XL6_AstNode* pin=xl6AstNew(XL6_AST_MODULE,NULL); if(!pin) return 0;
-        xl6AstCopySource(pin,node);
-        if(!xrtMapSet(sources,(xbytesview){(const unsigned char*)path,strlen(path)},&pin)) { xl6AstFree(pin); return 0; }
+    const XL6_AstSource* source=node->source;
+    if(source && source!=*last){
+        /* A source object keeps its path for the entire walk. A different
+         * object still goes through the exact path map so its first pin wins. */
+        const char* path=xl6AstSourcePath(node);
+        if(path){
+            xbytesview key={(const unsigned char*)path,strlen(path)};
+            if(!xrtMapHas(sources,key)){
+                XL6_AstNode* pin=xl6AstNew(XL6_AST_MODULE,NULL); if(!pin) return 0;
+                xl6AstCopySource(pin,node);
+                if(!xrtMapSet(sources,key,&pin)){xl6AstFree(pin);return 0;}
+            }
+        }
+        *last=source;
     }
-    for(size_t i=0;i<node->childCount;++i) if(!xlsSemSourcePool(node->children[i],sources,depth+1)) return 0;
+    for(size_t i=0;i<node->childCount;++i) if(!xlsSemSourcePoolVisit(node->children[i],sources,last,depth+1)) return 0;
     return 1;
+}
+static int xlsSemSourcePool(const XL6_AstNode* root,xmap* sources)
+{
+    const XL6_AstSource* last=NULL;
+    return xlsSemSourcePoolVisit(root,sources,&last,0);
 }
 static void xlsSemSourceUnpin(xbytesview key,void* value,void* user)
 { (void)key; (void)user; xl6AstFree(*(XL6_AstNode**)value); }
@@ -640,7 +654,7 @@ static void xlsSemMemoBegin(XL6_SemContext* ctx)
         else{xlsSemGeometryRelease(m->geometry);m->geometry=NULL;m->geometryWork.bytes=0;++m->geometryWork.declined;}
     }
 #endif
-    if(!xlsSemSourcePool(ctx->root,&build->sources,0)) return;
+    if(!xlsSemSourcePool(ctx->root,&build->sources)) return;
     if(ctx->completionQuery && ctx->completionQuery->parsed==1 && ctx->completionQuery->replacement.known &&
        ctx->completionQuery->replacement.endOffset>=ctx->completionQuery->replacement.startOffset) {
         const XL6_CompletionQuery* query=ctx->completionQuery;

@@ -198,7 +198,7 @@ static int xlsSemBodyMaterialize(XL6_AstNode* root,xarray* jobs,size_t* next,con
     if(*next>=jobs->Count)return 1;
     xmap sources={0};xls_sem_moves unchanged={0};int okay=0;
     if(!xrtMapInit(&sources,sizeof(XL6_AstNode*)) || !xrtMapSetDrop(&sources,xlsSemSourceUnpin,NULL) ||
-       !xrtMapInit(&unchanged.paths,sizeof(xls_sem_move)) || !xlsSemSourcePool(root,&sources,0))goto done;
+       !xrtMapInit(&unchanged.paths,sizeof(xls_sem_move)) || !xlsSemSourcePool(root,&sources))goto done;
     while(*next<jobs->Count){
         xls_sem_body_job* job=xrtArrayGet(jobs,*next);xarray raw={0},copied={0};
         xls_sem_entry entry={.unit=job->view->unit,.positions=job->view->positions,.lexicalRange=job->lexicalRange};
