@@ -1,0 +1,927 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "baseCommit": "78f13eef9",
+  "candidateReport": {
+    "path": "dev/release-materials/provenance/lsp-workspace-member-retirement-20261129.json",
+    "sha256": "1cc5c96eae760c1ba973cb4d047c1671980c7a66965fc2588c7e6c3839c22643",
+    "bytes": 5884
+  },
+  "candidateVersion": "0.111",
+  "installedVersion": "0.110",
+  "scope": "Private Windows diagnostics built from qualified XRT and previous candidate objects",
+  "algorithm": "Copy span addresses, detach each size-class central chain under its lock, and match its nodes outside the lock. Retire only spans all of whose blocks were in the detached chain. Return other nodes and unlink retired spans before releasing the allocations.",
+  "idle": {
+    "status": "passed",
+    "sourceLines": 54632,
+    "roots": 9,
+    "serverSha256": "6585b0e34a4d4a0e38c5fb589a9b9c9e48ed2a7691f489ceb383f22f426d3541",
+    "samples": [
+      {
+        "phase": "indexing",
+        "heap": {
+          "spanCount": 77,
+          "backingBytes": 342851,
+          "centralFreeBlockBytes": 137856
+        },
+        "workingSet": 10170368,
+        "peakWorkingSet": 10174464,
+        "private": 2519040,
+        "peakPagefile": 2519040
+      },
+      {
+        "phase": "cancelled",
+        "heap": {
+          "spanCount": 149,
+          "backingBytes": 657627,
+          "centralFreeBlockBytes": 234880
+        },
+        "workingSet": 20840448,
+        "peakWorkingSet": 24780800,
+        "private": 17715200,
+        "peakPagefile": 23277568
+      },
+      {
+        "phase": "indexed",
+        "heap": {
+          "spanCount": 120717,
+          "backingBytes": 476518515,
+          "centralFreeBlockBytes": 354496
+        },
+        "workingSet": 876118016,
+        "peakWorkingSet": 882302976,
+        "private": 975233024,
+        "peakPagefile": 983846912
+      },
+      {
+        "phase": "removed",
+        "heap": {
+          "spanCount": 120717,
+          "backingBytes": 476518515,
+          "centralFreeBlockBytes": 387992160
+        },
+        "workingSet": 542371840,
+        "peakWorkingSet": 882302976,
+        "private": 552108032,
+        "peakPagefile": 983846912
+      },
+      {
+        "phase": "trimmed",
+        "heap": {
+          "spanCount": 21613,
+          "backingBytes": 85038851,
+          "centralFreeBlockBytes": 1175568
+        },
+        "workingSet": 152629248,
+        "peakWorkingSet": 882302976,
+        "private": 151470080,
+        "peakPagefile": 983846912
+      },
+      {
+        "phase": "reopened",
+        "heap": {
+          "spanCount": 36507,
+          "backingBytes": 143816197,
+          "centralFreeBlockBytes": 16718304
+        },
+        "workingSet": 242249728,
+        "peakWorkingSet": 882302976,
+        "private": 263024640,
+        "peakPagefile": 983846912
+      }
+    ],
+    "trim": {
+      "mode": "idle",
+      "startedRunning": true,
+      "result": {
+        "running": false,
+        "finished": true,
+        "spans": 99105,
+        "backingBytes": 391483743,
+        "scannedNodes": 2560944,
+        "elapsedMicros": 376404,
+        "cancelled": false
+      }
+    },
+    "privateCommitReclaimed": 400637952
+  },
+  "foreground": [
+    {
+      "status": "passed",
+      "sourceLines": 54632,
+      "roots": 9,
+      "serverSha256": "b66edd7edfe2d2d47ba23dc6c099c760d638a1a709aa79ae691cf97a0602fdd0",
+      "samples": [
+        {
+          "phase": "indexing",
+          "heap": {
+            "spanCount": 79,
+            "backingBytes": 349441,
+            "centralFreeBlockBytes": 131296
+          },
+          "workingSet": 10153984,
+          "peakWorkingSet": 10158080,
+          "private": 2576384,
+          "peakPagefile": 2576384
+        },
+        {
+          "phase": "cancelled",
+          "heap": {
+            "spanCount": 152,
+            "backingBytes": 668344,
+            "centralFreeBlockBytes": 250784
+          },
+          "workingSet": 20664320,
+          "peakWorkingSet": 24367104,
+          "private": 16809984,
+          "peakPagefile": 23212032
+        },
+        {
+          "phase": "indexed",
+          "heap": {
+            "spanCount": 120728,
+            "backingBytes": 476550856,
+            "centralFreeBlockBytes": 348352
+          },
+          "workingSet": 876912640,
+          "peakWorkingSet": 883056640,
+          "private": 975765504,
+          "peakPagefile": 984440832
+        },
+        {
+          "phase": "removed",
+          "heap": {
+            "spanCount": 120728,
+            "backingBytes": 476550856,
+            "centralFreeBlockBytes": 388012112
+          },
+          "workingSet": 543531008,
+          "peakWorkingSet": 883056640,
+          "private": 551817216,
+          "peakPagefile": 984440832
+        },
+        {
+          "phase": "trimmed",
+          "heap": {
+            "spanCount": 21617,
+            "backingBytes": 85054591,
+            "centralFreeBlockBytes": 1155600
+          },
+          "workingSet": 143835136,
+          "peakWorkingSet": 883056640,
+          "private": 141840384,
+          "peakPagefile": 984440832
+        },
+        {
+          "phase": "reopened",
+          "heap": {
+            "spanCount": 36502,
+            "backingBytes": 143791114,
+            "centralFreeBlockBytes": 16655872
+          },
+          "workingSet": 237191168,
+          "peakWorkingSet": 883056640,
+          "private": 259334144,
+          "peakPagefile": 984440832
+        }
+      ],
+      "trim": {
+        "mode": "race",
+        "startedRunning": true,
+        "beforeForeground": {
+          "partition": 1,
+          "detached": 1145685,
+          "running": true,
+          "finished": false
+        },
+        "foreground": [
+          {
+            "name": "textDocument/completion",
+            "version": 1,
+            "wallMs": 1.478399964980781
+          },
+          {
+            "name": "textDocument/signatureHelp",
+            "version": 1,
+            "wallMs": 0.8567000040784478
+          }
+        ],
+        "afterForeground": {
+          "partition": 1,
+          "detached": 1145685,
+          "running": true,
+          "finished": false
+        },
+        "result": {
+          "partition": 0,
+          "detached": 0,
+          "running": false,
+          "finished": true,
+          "spans": 99117,
+          "backingBytes": 391520979,
+          "scannedNodes": 2560774,
+          "elapsedMicros": 368658,
+          "restoredNodes": 0,
+          "cancelled": false
+        }
+      },
+      "privateCommitReclaimed": 409976832
+    },
+    {
+      "status": "passed",
+      "sourceLines": 54632,
+      "roots": 9,
+      "serverSha256": "b66edd7edfe2d2d47ba23dc6c099c760d638a1a709aa79ae691cf97a0602fdd0",
+      "samples": [
+        {
+          "phase": "indexing",
+          "heap": {
+            "spanCount": 79,
+            "backingBytes": 349441,
+            "centralFreeBlockBytes": 121200
+          },
+          "workingSet": 19820544,
+          "peakWorkingSet": 31764480,
+          "private": 27975680,
+          "peakPagefile": 33771520
+        },
+        {
+          "phase": "cancelled",
+          "heap": {
+            "spanCount": 163,
+            "backingBytes": 710829,
+            "centralFreeBlockBytes": 243200
+          },
+          "workingSet": 21086208,
+          "peakWorkingSet": 33267712,
+          "private": 17195008,
+          "peakPagefile": 35979264
+        },
+        {
+          "phase": "indexed",
+          "heap": {
+            "spanCount": 120725,
+            "backingBytes": 476538635,
+            "centralFreeBlockBytes": 344848
+          },
+          "workingSet": 875802624,
+          "peakWorkingSet": 881995776,
+          "private": 975020032,
+          "peakPagefile": 983650304
+        },
+        {
+          "phase": "removed",
+          "heap": {
+            "spanCount": 120725,
+            "backingBytes": 476538635,
+            "centralFreeBlockBytes": 387995584
+          },
+          "workingSet": 542195712,
+          "peakWorkingSet": 881995776,
+          "private": 548794368,
+          "peakPagefile": 983650304
+        },
+        {
+          "phase": "trimmed",
+          "heap": {
+            "spanCount": 21630,
+            "backingBytes": 85104082,
+            "centralFreeBlockBytes": 1216080
+          },
+          "workingSet": 151781376,
+          "peakWorkingSet": 881995776,
+          "private": 149852160,
+          "peakPagefile": 983650304
+        },
+        {
+          "phase": "reopened",
+          "heap": {
+            "spanCount": 36510,
+            "backingBytes": 143823970,
+            "centralFreeBlockBytes": 16687712
+          },
+          "workingSet": 240832512,
+          "peakWorkingSet": 881995776,
+          "private": 255860736,
+          "peakPagefile": 983650304
+        }
+      ],
+      "trim": {
+        "mode": "race",
+        "startedRunning": true,
+        "beforeForeground": {
+          "partition": 1,
+          "detached": 1145683,
+          "running": true,
+          "finished": false
+        },
+        "foreground": [
+          {
+            "name": "textDocument/completion",
+            "version": 1,
+            "wallMs": 1.4081000117585063
+          },
+          {
+            "name": "textDocument/signatureHelp",
+            "version": 1,
+            "wallMs": 0.9664000244811177
+          }
+        ],
+        "afterForeground": {
+          "partition": 1,
+          "detached": 1145683,
+          "running": true,
+          "finished": false
+        },
+        "result": {
+          "partition": 0,
+          "detached": 0,
+          "running": false,
+          "finished": true,
+          "spans": 99102,
+          "backingBytes": 391463410,
+          "scannedNodes": 2560826,
+          "elapsedMicros": 350207,
+          "restoredNodes": 0,
+          "cancelled": false
+        }
+      },
+      "privateCommitReclaimed": 398942208
+    },
+    {
+      "status": "passed",
+      "sourceLines": 54632,
+      "roots": 9,
+      "serverSha256": "b66edd7edfe2d2d47ba23dc6c099c760d638a1a709aa79ae691cf97a0602fdd0",
+      "samples": [
+        {
+          "phase": "indexing",
+          "heap": {
+            "spanCount": 79,
+            "backingBytes": 349441,
+            "centralFreeBlockBytes": 121200
+          },
+          "workingSet": 22605824,
+          "peakWorkingSet": 31805440,
+          "private": 28000256,
+          "peakPagefile": 33800192
+        },
+        {
+          "phase": "cancelled",
+          "heap": {
+            "spanCount": 153,
+            "backingBytes": 676759,
+            "centralFreeBlockBytes": 248272
+          },
+          "workingSet": 21430272,
+          "peakWorkingSet": 33460224,
+          "private": 17653760,
+          "peakPagefile": 35966976
+        },
+        {
+          "phase": "indexed",
+          "heap": {
+            "spanCount": 120730,
+            "backingBytes": 476558838,
+            "centralFreeBlockBytes": 335168
+          },
+          "workingSet": 876630016,
+          "peakWorkingSet": 882483200,
+          "private": 975867904,
+          "peakPagefile": 983810048
+        },
+        {
+          "phase": "removed",
+          "heap": {
+            "spanCount": 120730,
+            "backingBytes": 476558838,
+            "centralFreeBlockBytes": 388008736
+          },
+          "workingSet": 543563776,
+          "peakWorkingSet": 882483200,
+          "private": 551366656,
+          "peakPagefile": 983810048
+        },
+        {
+          "phase": "trimmed",
+          "heap": {
+            "spanCount": 21649,
+            "backingBytes": 85189167,
+            "centralFreeBlockBytes": 1273120
+          },
+          "workingSet": 152383488,
+          "peakWorkingSet": 882483200,
+          "private": 150306816,
+          "peakPagefile": 983810048
+        },
+        {
+          "phase": "reopened",
+          "heap": {
+            "spanCount": 36511,
+            "backingBytes": 143831777,
+            "centralFreeBlockBytes": 16677040
+          },
+          "workingSet": 243187712,
+          "peakWorkingSet": 882483200,
+          "private": 260636672,
+          "peakPagefile": 983810048
+        }
+      ],
+      "trim": {
+        "mode": "race",
+        "startedRunning": true,
+        "beforeForeground": {
+          "partition": 1,
+          "detached": 1145685,
+          "running": true,
+          "finished": false
+        },
+        "foreground": [
+          {
+            "name": "textDocument/completion",
+            "version": 1,
+            "wallMs": 1.4412999153137207
+          },
+          {
+            "name": "textDocument/signatureHelp",
+            "version": 1,
+            "wallMs": 0.8030000608414412
+          }
+        ],
+        "afterForeground": {
+          "partition": 1,
+          "detached": 1145685,
+          "running": true,
+          "finished": false
+        },
+        "result": {
+          "partition": 0,
+          "detached": 0,
+          "running": false,
+          "finished": true,
+          "spans": 99088,
+          "backingBytes": 391398528,
+          "scannedNodes": 2560873,
+          "elapsedMicros": 364500,
+          "restoredNodes": 0,
+          "cancelled": false
+        }
+      },
+      "privateCommitReclaimed": 401059840
+    },
+    {
+      "status": "passed",
+      "sourceLines": 54632,
+      "roots": 9,
+      "serverSha256": "b66edd7edfe2d2d47ba23dc6c099c760d638a1a709aa79ae691cf97a0602fdd0",
+      "samples": [
+        {
+          "phase": "indexing",
+          "heap": {
+            "spanCount": 79,
+            "backingBytes": 349441,
+            "centralFreeBlockBytes": 121200
+          },
+          "workingSet": 19628032,
+          "peakWorkingSet": 22794240,
+          "private": 15622144,
+          "peakPagefile": 21307392
+        },
+        {
+          "phase": "cancelled",
+          "heap": {
+            "spanCount": 150,
+            "backingBytes": 660058,
+            "centralFreeBlockBytes": 245984
+          },
+          "workingSet": 24756224,
+          "peakWorkingSet": 33869824,
+          "private": 26296320,
+          "peakPagefile": 35934208
+        },
+        {
+          "phase": "indexed",
+          "heap": {
+            "spanCount": 120729,
+            "backingBytes": 476554839,
+            "centralFreeBlockBytes": 343952
+          },
+          "workingSet": 876777472,
+          "peakWorkingSet": 882683904,
+          "private": 976105472,
+          "peakPagefile": 984047616
+        },
+        {
+          "phase": "removed",
+          "heap": {
+            "spanCount": 120729,
+            "backingBytes": 476554839,
+            "centralFreeBlockBytes": 388017728
+          },
+          "workingSet": 543006720,
+          "peakWorkingSet": 882683904,
+          "private": 551157760,
+          "peakPagefile": 984047616
+        },
+        {
+          "phase": "trimmed",
+          "heap": {
+            "spanCount": 21631,
+            "backingBytes": 85112113,
+            "centralFreeBlockBytes": 1211968
+          },
+          "workingSet": 145715200,
+          "peakWorkingSet": 882683904,
+          "private": 142921728,
+          "peakPagefile": 984047616
+        },
+        {
+          "phase": "reopened",
+          "heap": {
+            "spanCount": 36512,
+            "backingBytes": 143836112,
+            "centralFreeBlockBytes": 16688208
+          },
+          "workingSet": 238379008,
+          "peakWorkingSet": 882683904,
+          "private": 253796352,
+          "peakPagefile": 984047616
+        }
+      ],
+      "trim": {
+        "mode": "race",
+        "startedRunning": true,
+        "beforeForeground": {
+          "partition": 1,
+          "detached": 1145685,
+          "running": true,
+          "finished": false
+        },
+        "foreground": [
+          {
+            "name": "textDocument/completion",
+            "version": 1,
+            "wallMs": 1.59549992531538
+          },
+          {
+            "name": "textDocument/signatureHelp",
+            "version": 1,
+            "wallMs": 0.963800004683435
+          }
+        ],
+        "afterForeground": {
+          "partition": 1,
+          "detached": 1145685,
+          "running": true,
+          "finished": false
+        },
+        "result": {
+          "partition": 0,
+          "detached": 0,
+          "running": false,
+          "finished": true,
+          "spans": 99105,
+          "backingBytes": 391471583,
+          "scannedNodes": 2560873,
+          "elapsedMicros": 368796,
+          "restoredNodes": 0,
+          "cancelled": false
+        }
+      },
+      "privateCommitReclaimed": 408236032
+    },
+    {
+      "status": "passed",
+      "sourceLines": 54632,
+      "roots": 9,
+      "serverSha256": "b66edd7edfe2d2d47ba23dc6c099c760d638a1a709aa79ae691cf97a0602fdd0",
+      "samples": [
+        {
+          "phase": "indexing",
+          "heap": {
+            "spanCount": 79,
+            "backingBytes": 349441,
+            "centralFreeBlockBytes": 121200
+          },
+          "workingSet": 21012480,
+          "peakWorkingSet": 22786048,
+          "private": 18472960,
+          "peakPagefile": 21245952
+        },
+        {
+          "phase": "cancelled",
+          "heap": {
+            "spanCount": 157,
+            "backingBytes": 697187,
+            "centralFreeBlockBytes": 268048
+          },
+          "workingSet": 23212032,
+          "peakWorkingSet": 33771520,
+          "private": 23236608,
+          "peakPagefile": 35794944
+        },
+        {
+          "phase": "indexed",
+          "heap": {
+            "spanCount": 120731,
+            "backingBytes": 476562965,
+            "centralFreeBlockBytes": 337056
+          },
+          "workingSet": 877076480,
+          "peakWorkingSet": 882802688,
+          "private": 976072704,
+          "peakPagefile": 983986176
+        },
+        {
+          "phase": "removed",
+          "heap": {
+            "spanCount": 120731,
+            "backingBytes": 476562965,
+            "centralFreeBlockBytes": 388017728
+          },
+          "workingSet": 542461952,
+          "peakWorkingSet": 882802688,
+          "private": 551763968,
+          "peakPagefile": 983986176
+        },
+        {
+          "phase": "trimmed",
+          "heap": {
+            "spanCount": 21635,
+            "backingBytes": 85131229,
+            "centralFreeBlockBytes": 1221216
+          },
+          "workingSet": 146415616,
+          "peakWorkingSet": 882802688,
+          "private": 144277504,
+          "peakPagefile": 983986176
+        },
+        {
+          "phase": "reopened",
+          "heap": {
+            "spanCount": 36514,
+            "backingBytes": 143843902,
+            "centralFreeBlockBytes": 16693088
+          },
+          "workingSet": 236441600,
+          "peakWorkingSet": 882802688,
+          "private": 254775296,
+          "peakPagefile": 983986176
+        }
+      ],
+      "trim": {
+        "mode": "race",
+        "startedRunning": true,
+        "beforeForeground": {
+          "partition": 1,
+          "detached": 1145698,
+          "running": true,
+          "finished": false
+        },
+        "foreground": [
+          {
+            "name": "textDocument/completion",
+            "version": 1,
+            "wallMs": 1.918999943882227
+          },
+          {
+            "name": "textDocument/signatureHelp",
+            "version": 1,
+            "wallMs": 1.005799975246191
+          }
+        ],
+        "afterForeground": {
+          "partition": 1,
+          "detached": 1145698,
+          "running": true,
+          "finished": false
+        },
+        "result": {
+          "partition": 0,
+          "detached": 0,
+          "running": false,
+          "finished": true,
+          "spans": 99101,
+          "backingBytes": 391452371,
+          "scannedNodes": 2560816,
+          "elapsedMicros": 366787,
+          "restoredNodes": 0,
+          "cancelled": false
+        }
+      },
+      "privateCommitReclaimed": 407486464
+    }
+  ],
+  "cancellation": {
+    "status": "passed",
+    "sourceLines": 54632,
+    "roots": 9,
+    "serverSha256": "b66edd7edfe2d2d47ba23dc6c099c760d638a1a709aa79ae691cf97a0602fdd0",
+    "samples": [
+      {
+        "phase": "indexing",
+        "heap": {
+          "spanCount": 79,
+          "backingBytes": 349441,
+          "centralFreeBlockBytes": 121200
+        },
+        "workingSet": 27787264,
+        "peakWorkingSet": 31715328,
+        "private": 27971584,
+        "peakPagefile": 33783808
+      },
+      {
+        "phase": "cancelled",
+        "heap": {
+          "spanCount": 145,
+          "backingBytes": 643823,
+          "centralFreeBlockBytes": 230944
+        },
+        "workingSet": 28385280,
+        "peakWorkingSet": 34193408,
+        "private": 29855744,
+        "peakPagefile": 36524032
+      },
+      {
+        "phase": "indexed",
+        "heap": {
+          "spanCount": 120727,
+          "backingBytes": 476546489,
+          "centralFreeBlockBytes": 338064
+        },
+        "workingSet": 876191744,
+        "peakWorkingSet": 881979392,
+        "private": 975323136,
+        "peakPagefile": 983232512
+      },
+      {
+        "phase": "removed",
+        "heap": {
+          "spanCount": 120727,
+          "backingBytes": 476546489,
+          "centralFreeBlockBytes": 388004304
+        },
+        "workingSet": 542687232,
+        "peakWorkingSet": 881979392,
+        "private": 551034880,
+        "peakPagefile": 983232512
+      },
+      {
+        "phase": "trimmed",
+        "heap": {
+          "spanCount": 120733,
+          "backingBytes": 476571267,
+          "centralFreeBlockBytes": 388025536
+        },
+        "workingSet": 542793728,
+        "peakWorkingSet": 881979392,
+        "private": 551256064,
+        "peakPagefile": 983232512
+      },
+      {
+        "phase": "reopened",
+        "heap": {
+          "spanCount": 120743,
+          "backingBytes": 476630281,
+          "centralFreeBlockBytes": 345476080
+        },
+        "workingSet": 591986688,
+        "peakWorkingSet": 881979392,
+        "private": 615514112,
+        "peakPagefile": 983232512
+      }
+    ],
+    "trim": {
+      "mode": "cancel",
+      "startedRunning": true,
+      "beforeForeground": {
+        "partition": 1,
+        "detached": 1145694,
+        "running": true,
+        "finished": false
+      },
+      "foreground": [
+        {
+          "name": "textDocument/completion",
+          "version": 1,
+          "wallMs": 1.4274000423029065
+        },
+        {
+          "name": "textDocument/signatureHelp",
+          "version": 1,
+          "wallMs": 0.8764999220147729
+        }
+      ],
+      "afterForeground": {
+        "partition": 1,
+        "detached": 1145694,
+        "running": true,
+        "finished": false
+      },
+      "result": {
+        "partition": 0,
+        "detached": 0,
+        "running": false,
+        "finished": true,
+        "spans": 0,
+        "backingBytes": 0,
+        "scannedNodes": 1145694,
+        "elapsedMicros": 80821,
+        "restoredNodes": 1145694,
+        "cancelled": true
+      }
+    },
+    "privateCommitReclaimed": -221184
+  },
+  "largeCorpus": {
+    "status": "failed",
+    "sourceLines": 109256,
+    "roots": 17,
+    "serverSha256": "6585b0e34a4d4a0e38c5fb589a9b9c9e48ed2a7691f489ceb383f22f426d3541",
+    "samples": [
+      {
+        "phase": "indexing",
+        "heap": {
+          "spanCount": 81,
+          "backingBytes": 359327,
+          "centralFreeBlockBytes": 122160
+        },
+        "workingSet": 27627520,
+        "peakWorkingSet": 27631616,
+        "private": 33771520,
+        "peakPagefile": 33783808
+      },
+      {
+        "phase": "cancelled",
+        "heap": {
+          "spanCount": 153,
+          "backingBytes": 674071,
+          "centralFreeBlockBytes": 237568
+        },
+        "workingSet": 30244864,
+        "peakWorkingSet": 32813056,
+        "private": 35880960,
+        "peakPagefile": 35880960
+      }
+    ],
+    "error": "RuntimeError('system memory/commit floor: {\"time\": 1795928680.968588, \"requiredGiB\": 3, \"phase\": \"rebuilt\", \"length\": 64, \"load\": 65, \"totalPhysical\": 34303627264, \"availablePhysical\": 11741454336, \"totalCommit\": 38598594560, \"availableCommit\": 3211669504, \"totalVirtual\": 140737488224256, \"availableVirtual\": 140733041664000, \"availableExtended\": 0}')",
+    "minimumCommitGiB": 2.991100311279297
+  },
+  "stress": [
+    {
+      "binary": "644f68da1a7f430c4c7cd70a485221a0130deb7a3682f0c3bb3f27b31ecba453",
+      "archive": "9f50610d40b30d85a9e8203d8875c36d2923a793751ffcfb90f6ff6e74d7981c",
+      "runs": [
+        "trim stress passed: 40000 checks per thread, 80 overlapping trim passes, 4213 spans released during activity and 405 after join",
+        "trim stress passed: 40000 checks per thread, 80 overlapping trim passes, 4213 spans released during activity and 405 after join",
+        "trim stress passed: 40000 checks per thread, 80 overlapping trim passes, 4213 spans released during activity and 405 after join",
+        "trim stress passed: 40000 checks per thread, 80 overlapping trim passes, 4213 spans released during activity and 405 after join",
+        "trim stress passed: 40000 checks per thread, 80 overlapping trim passes, 4213 spans released during activity and 405 after join"
+      ]
+    },
+    {
+      "binary": "85ff0e8fc8516987e7929e6fc8ca2c261e06a7d4bd29e45a483e73b293ad4c3e",
+      "archive": "b04146b11c3eca1efcf056f2118e9b0bfc1926dedf7191188c0be65172ac17e9",
+      "runs": [
+        "trim stress passed: 40000 checks per thread, 80 overlapping trim passes, 4213 spans released during activity and 405 after join",
+        "trim stress passed: 40000 checks per thread, 80 overlapping trim passes, 4213 spans released during activity and 405 after join",
+        "trim stress passed: 40000 checks per thread, 80 overlapping trim passes, 4213 spans released during activity and 405 after join",
+        "trim stress passed: 40000 checks per thread, 80 overlapping trim passes, 4213 spans released during activity and 405 after join",
+        "trim stress passed: 40000 checks per thread, 80 overlapping trim passes, 4213 spans released during activity and 405 after join"
+      ]
+    }
+  ],
+  "formalCalibration": "resource-preflight",
+  "formalPreflight": [
+    {
+      "time": 1795928837.6605668,
+      "requiredGiB": 5,
+      "phase": "initial",
+      "length": 64,
+      "load": 62,
+      "totalPhysical": 34303627264,
+      "availablePhysical": 12792033280,
+      "totalCommit": 38598594560,
+      "availableCommit": 4421120000,
+      "totalVirtual": 140737488224256,
+      "availableVirtual": 140733071228928,
+      "availableExtended": 0
+    }
+  ],
+  "externalPublishPerformed": false,
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-xrt-idle-span-prototype-20261129/evidence.tar.gz",
+      "sha256": "1b3519c604af0dc60c0155a3f4ea2729ae55284e0c1075cf724c5ed4573ebee7",
+      "bytes": 556151
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-xrt-idle-span-prototype-20261129/evidence.tar.gz.manifest.json",
+      "sha256": "88f36d153f9eb35c901791b54c7a23a9113a901d44e79e52b370a48ecef99be9",
+      "bytes": 64319
+    },
+    "entries": 194,
+    "uniquePayloads": 82
+  }
+}
