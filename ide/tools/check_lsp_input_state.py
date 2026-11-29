@@ -81,6 +81,29 @@ def main():
         assert r['documents']==0 and r['sha256']==digest({}) and int(r['generation'])==128,r
         done('64-closes-drain-to-empty-in-stream-order');c.stop()
 
+        c,folder=client('decoded-text');entry=folder/'正文😀.xl';uri=entry.as_uri()
+        empty=receipt(c,{})
+        for invalid in (None,17,text+'\0// hidden suffix'):
+            c.open(entry,invalid,1)
+            assert receipt(c,{})==empty
+        opened(c,entry,text);wire=receipt(c,{uri:1})
+        c.change(entry,text+'\0// hidden suffix',2)
+        assert receipt(c,{uri:1})==wire
+        start=dict(line=0,character=0);span=dict(start=start,end=start)
+        c.send('textDocument/didChange',dict(textDocument=dict(uri=uri,version=2),
+               contentChanges=[dict(text='// first edit\n',range=span),dict(text='\0',range=span)]))
+        assert receipt(c,{uri:1})==wire
+        disk_serial=lambda: int(c.call('xlang/analysisLeaseState')['inputSerial'])
+        serial=disk_serial()
+        for invalid in (False,text+'\0',text.replace('中文','测试')):
+            c.send('textDocument/didSave',dict(textDocument=dict(uri=uri), text=invalid))
+            assert disk_serial()==serial
+        c.send('textDocument/didSave',dict(textDocument=dict(uri=uri), text=text))
+        assert disk_serial()==serial+1 and receipt(c,{uri:1})==wire
+        c.change(entry,'',2)
+        receipt(c,{uri:2})
+        done('decoded-text-validates-full-and-ranged-edits-and-exact-save-bytes');c.stop()
+
         c,folder=client('active-analysis',True);entry=folder/'large.xl'
         large=''.join(f'func value{i}() as int\n return {i}\nend\n' for i in range(10000))+text
         opened(c,entry,large);before=c.wait_for(lambda s:s['checking']);started=time.perf_counter();r=receipt(c,{entry.as_uri():1});elapsed=(time.perf_counter()-started)*1000;after=c.stats()

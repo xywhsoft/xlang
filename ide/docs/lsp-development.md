@@ -5,7 +5,7 @@
 在仓库根目录运行以下命令。同版本校准和候选对照各覆盖 12 个分析场景，默认每个场景做 4 对独立进程。候选报告固定已安装基线、候选服务、配套 IDE 和 XGE 的 SHA-256，以及 IDE 构建收据。恢复候选文件到其他位置时可通过 `--candidate-dir` 指定目录。
 
 ```powershell
-$report = 'dev/release-materials/provenance/lsp-wire-growth-20261129.json'
+$report = 'dev/release-materials/provenance/lsp-document-input-view-20261129.json'
 python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode calibration --output ide/build/Release/lsp-0111-aa
 python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode comparison --output ide/build/Release/lsp-0111-ab
 ```
@@ -15,6 +15,14 @@ python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mod
 复验入口已通过 12 项控制测试。0.110 和 0.111 的实机正确性复验覆盖 720 次请求，48 个服务进程全部正常退出。错误的 IDE 文件在启动前被识别。正式校准预检的可用提交额度为 4.35 GiB。见 [复验入口验收](../../dev/release-materials/provenance/lsp-release-matrix-runner-20261129.json)。
 
 ## 实施记录
+
+2026-11-29，文档打开和变更直接使用 XRT 解码字符串的字节长度。文本快照统一校验 UTF-8 和嵌入 NUL，按既有规则建立行索引并应用多步编辑。保存通知携带正文时直接与有效快照比较长度和字节。
+
+两轮交替对照使用 128 个独立服务进程，每档每版各 32 次打开和全文替换。4 MiB 首次打开到输入回执的 P50 从 26.93 ms 降到 23.73 ms，P95 为 38.16 和 38.17 ms。到首个文档符号结果的 P50 从 125.97 ms 降到 123.32 ms。4 MiB 全文替换到回执的 P50／P95 从 22.94／28.11 ms 降到 20.79／25.11 ms。1 MiB 全文替换到回执的 P95 从 8.19 ms 增到 8.56 ms。两版均通过正文类型、嵌入 NUL、编辑批次原子性和保存正文逐字节匹配的协议回归。见 [文档输入验收](../../dev/release-materials/provenance/lsp-document-input-view-20261129.json)。
+
+本次候选的 4 MiB 首次打开样本中，输入回执到文档符号结果的逐次耗时中位数为 98.25 ms。
+
+Windows x64 配套候选通过 45 组协议回归、11 项 IDE 联调和 109,256 行工作区压力测试。正式校准预检的可用提交额度为 4.01 GiB，启动要求为 5 GiB。
 
 2026-11-29，LSP 收帧缓冲区按实际收到的字节倍增，正在接收单个已验证帧时将增量上限截在该帧末尾。只有头部到达时仍使用小缓冲区。预留分配失败后按本次接收的最小大小重试。两次分配都失败时保留原有缓冲区供清理，停止该消息流。
 

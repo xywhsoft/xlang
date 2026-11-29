@@ -1,0 +1,411 @@
+{
+  "schema": 1,
+  "platform": "win_x64",
+  "installedVersion": "0.110",
+  "candidateVersion": "0.111",
+  "candidateDirectory": "ide/build/Release/lsp-document-input-view-20261129/candidate-release",
+  "candidate": {
+    "xlang_ide.exe": "f128a87c1136960e8d058815fafdfd36df3835e76da7d8d06cc5c333cb9f64f1",
+    "xlang-ls.exe": "349462f4aedd30f5b74e50ae9889d540df97ac21883f6ee279cb51341005c9df",
+    "xlang_ide_xge.dll": "d7c698217f6820944f74ea0646d8084145e4c19b188b9474300276b4ccfd5158",
+    "gui-candidate-build-inputs.json": "a2646e386c066b2e62db53b2e36888b93176aadbf7d1454e0138d89d69393247"
+  },
+  "liveReleaseAfter": {
+    "xl.exe": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+    "xl.dll": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
+    "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide.exe": "1230bab2e0bed4f695fc0d7a3df89fbd161669e36b65f8744ab4d6caf2bd8ca8",
+    "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+    "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2"
+  },
+  "date": "2026-11-29",
+  "baseCommit": "bc1fc4eae",
+  "externalPublishPerformed": false,
+  "previous": {
+    "path": "dev/release-materials/provenance/lsp-wire-growth-20261129.json",
+    "sha256": "fbf44f9871dcd3c02e5957ee13c3b8c459c6e200a0ce40dbbb28215b96ca1115",
+    "bytes": 7733
+  },
+  "build": {
+    "path": "ide/build/Release/lsp-document-input-view-20261129/candidate-release/incremental-build.json",
+    "sha256": "f73762f77a428e478426796d02bb80eb5ffd974868ae74a96147320f8c7d5316",
+    "bytes": 7586
+  },
+  "matrixInput": {
+    "path": "ide/build/Release/lsp-document-input-view-20261129/candidate-input.json",
+    "sha256": "f7bc85acb454c0f2ca84851fb9d4c0dfa32c6f6c4edb0bc90aa759cf161896e8",
+    "bytes": 1249
+  },
+  "boundaryRegression": {
+    "previous": {
+      "path": "ide/build/Release/lsp-document-input-view-20261129/input-state-previous/result.json",
+      "sha256": "39ea3cf30d8e60acae4b2d199e47f5f4de50f22b58da8783b3a223eaf4b0c269",
+      "bytes": 3322
+    },
+    "candidate": {
+      "path": "ide/build/Release/lsp-document-input-view-20261129/input-state-candidate/result.json",
+      "sha256": "c6e0b9b67c94cd5bfa4bc248afb63e47583ead93f952bd5ce930029bbe67cdd9",
+      "bytes": 3335
+    }
+  },
+  "transport": {
+    "result": {
+      "path": "ide/build/Release/lsp-document-input-view-20261129/document-input-summary.json",
+      "sha256": "ae9c2eeaadf56d3e49fcc0c106cc49da4b90c1677fb0708fefa5cfa4f62fae54",
+      "bytes": 7837
+    },
+    "cohorts": [
+      {
+        "path": "ide/build/Release/lsp-document-input-view-20261129/document-input-abba/result.json",
+        "sha256": "03d5e24224144f9b066ceb473085e4b64706ae1e3f12e762f0195677dc730484",
+        "bytes": 174863
+      },
+      {
+        "path": "ide/build/Release/lsp-document-input-view-20261129/document-input-replay/result.json",
+        "sha256": "7a0c09c31b7f3a3b1132dffd87fd374759be8fb1689607bb9cd9279b949d95e6",
+        "bytes": 174863
+      }
+    ],
+    "scope": "real stdio didOpen and full didChange to input receipts and verified documentSymbol replies",
+    "processes": 128,
+    "timedPerSizeImageAndPhase": 32,
+    "cases": [
+      {
+        "sourceBytes": 1048576,
+        "summary": {
+          "previous": {
+            "open": {
+              "receiptMs": {
+                "samples": 32,
+                "p50": 6.6994,
+                "p95": 8.658,
+                "maximum": 9.5827
+              },
+              "symbolsMs": {
+                "samples": 32,
+                "p50": 36.061,
+                "p95": 44.1463,
+                "maximum": 44.929
+              },
+              "receiptCycles": {
+                "samples": 32,
+                "p50": 23049005,
+                "p95": 29953770,
+                "maximum": 32873505
+              },
+              "symbolsCycles": {
+                "samples": 32,
+                "p50": 124303235,
+                "p95": 152432210,
+                "maximum": 155133930
+              },
+              "afterReceiptMs": {
+                "samples": 32,
+                "p50": 29.1401,
+                "p95": 35.488299999999995,
+                "maximum": 38.5276
+              }
+            },
+            "change": {
+              "receiptMs": {
+                "samples": 32,
+                "p50": 5.8608,
+                "p95": 8.1914,
+                "maximum": 8.2067
+              },
+              "symbolsMs": {
+                "samples": 32,
+                "p50": 23.934,
+                "p95": 30.6508,
+                "maximum": 33.2621
+              },
+              "receiptCycles": {
+                "samples": 32,
+                "p50": 20571390,
+                "p95": 28751100,
+                "maximum": 28801360
+              },
+              "symbolsCycles": {
+                "samples": 32,
+                "p50": 82946850,
+                "p95": 105828870,
+                "maximum": 115317720
+              },
+              "afterReceiptMs": {
+                "samples": 32,
+                "p50": 17.924,
+                "p95": 24.9414,
+                "maximum": 27.536499999999997
+              }
+            }
+          },
+          "candidate": {
+            "open": {
+              "receiptMs": {
+                "samples": 32,
+                "p50": 6.0575,
+                "p95": 8.3387,
+                "maximum": 8.4529
+              },
+              "symbolsMs": {
+                "samples": 32,
+                "p50": 35.8613,
+                "p95": 41.0337,
+                "maximum": 50.0245
+              },
+              "receiptCycles": {
+                "samples": 32,
+                "p50": 20606985,
+                "p95": 28426020,
+                "maximum": 29209145
+              },
+              "symbolsCycles": {
+                "samples": 32,
+                "p50": 124006680,
+                "p95": 141824900,
+                "maximum": 173374915
+              },
+              "afterReceiptMs": {
+                "samples": 32,
+                "p50": 29.4651,
+                "p95": 35.447,
+                "maximum": 42.6002
+              }
+            },
+            "change": {
+              "receiptMs": {
+                "samples": 32,
+                "p50": 5.6386,
+                "p95": 8.5562,
+                "maximum": 9.4875
+              },
+              "symbolsMs": {
+                "samples": 32,
+                "p50": 23.7251,
+                "p95": 26.3084,
+                "maximum": 26.8505
+              },
+              "receiptCycles": {
+                "samples": 32,
+                "p50": 19796385,
+                "p95": 29950480,
+                "maximum": 33231100
+              },
+              "symbolsCycles": {
+                "samples": 32,
+                "p50": 81964855,
+                "p95": 91062440,
+                "maximum": 93014250
+              },
+              "afterReceiptMs": {
+                "samples": 32,
+                "p50": 17.8295,
+                "p95": 19.0754,
+                "maximum": 19.4239
+              }
+            }
+          }
+        }
+      },
+      {
+        "sourceBytes": 4194304,
+        "summary": {
+          "previous": {
+            "open": {
+              "receiptMs": {
+                "samples": 32,
+                "p50": 26.9268,
+                "p95": 38.157,
+                "maximum": 44.0658
+              },
+              "symbolsMs": {
+                "samples": 32,
+                "p50": 125.9679,
+                "p95": 134.3291,
+                "maximum": 143.9962
+              },
+              "receiptCycles": {
+                "samples": 32,
+                "p50": 92183455,
+                "p95": 132103195,
+                "maximum": 152321820
+              },
+              "symbolsCycles": {
+                "samples": 32,
+                "p50": 435792630,
+                "p95": 465643710,
+                "maximum": 499605190
+              },
+              "afterReceiptMs": {
+                "samples": 32,
+                "p50": 96.98930000000001,
+                "p95": 103.693,
+                "maximum": 104.1788
+              }
+            },
+            "change": {
+              "receiptMs": {
+                "samples": 32,
+                "p50": 22.9426,
+                "p95": 28.1084,
+                "maximum": 28.5461
+              },
+              "symbolsMs": {
+                "samples": 32,
+                "p50": 78.0193,
+                "p95": 84.4441,
+                "maximum": 89.2115
+              },
+              "receiptCycles": {
+                "samples": 32,
+                "p50": 79143435,
+                "p95": 96327490,
+                "maximum": 99092630
+              },
+              "symbolsCycles": {
+                "samples": 32,
+                "p50": 269800720,
+                "p95": 292164915,
+                "maximum": 309050000
+              },
+              "afterReceiptMs": {
+                "samples": 32,
+                "p50": 54.4208,
+                "p95": 62.02550000000001,
+                "maximum": 63.2199
+              }
+            }
+          },
+          "candidate": {
+            "open": {
+              "receiptMs": {
+                "samples": 32,
+                "p50": 23.7326,
+                "p95": 38.1651,
+                "maximum": 43.6144
+              },
+              "symbolsMs": {
+                "samples": 32,
+                "p50": 123.317,
+                "p95": 133.1709,
+                "maximum": 152.1829
+              },
+              "receiptCycles": {
+                "samples": 32,
+                "p50": 81327820,
+                "p95": 131398715,
+                "maximum": 151037390
+              },
+              "symbolsCycles": {
+                "samples": 32,
+                "p50": 426014225,
+                "p95": 460957735,
+                "maximum": 527581565
+              },
+              "afterReceiptMs": {
+                "samples": 32,
+                "p50": 98.2469,
+                "p95": 106.7432,
+                "maximum": 108.56849999999999
+              }
+            },
+            "change": {
+              "receiptMs": {
+                "samples": 32,
+                "p50": 20.7862,
+                "p95": 25.1064,
+                "maximum": 25.8146
+              },
+              "symbolsMs": {
+                "samples": 32,
+                "p50": 74.0324,
+                "p95": 83.8532,
+                "maximum": 93.2299
+              },
+              "receiptCycles": {
+                "samples": 32,
+                "p50": 71775795,
+                "p95": 86671795,
+                "maximum": 89567730
+              },
+              "symbolsCycles": {
+                "samples": 32,
+                "p50": 255703105,
+                "p95": 290979780,
+                "maximum": 324262470
+              },
+              "afterReceiptMs": {
+                "samples": 32,
+                "p50": 53.27969999999999,
+                "p95": 60.707600000000006,
+                "maximum": 67.4153
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "gui": {
+    "path": "ide/build/Release/lsp-document-input-view-20261129/paired-gui-qa-1795939355612809100/result.json",
+    "sha256": "9ea4e204a2c1084049184a8c5e2a5ccbf38b699bdc4ce3a6bbfbbb70a590a077",
+    "bytes": 100469
+  },
+  "guiChecks": 11,
+  "protocol": {
+    "path": "ide/build/Release/lsp-document-input-view-20261129/paired-protocol-release-1795939416734485100/result.json",
+    "sha256": "835d854676be2a134800a9252d86fd84fc229e67ab97a61894d3f5d6d3d7ca08",
+    "bytes": 38889
+  },
+  "protocolGroups": 45,
+  "largeWorkspace": {
+    "result": {
+      "path": "ide/build/Release/lsp-document-input-view-20261129/workspace-109256-lines/result.json",
+      "sha256": "973b66b8bfdcbb2a62fecfc8f68caaefd2b937b18915d0849debad83f2820449",
+      "bytes": 553440
+    },
+    "sourceLines": 109256,
+    "roots": 17,
+    "edits": 8,
+    "closeCycles": 2
+  },
+  "formalCalibration": {
+    "status": "resource-preflight",
+    "result": {
+      "path": "ide/build/Release/lsp-document-input-view-20261129/formal-calibration/qualification.json",
+      "sha256": "6a82af9a9e92adb0f6015e319e94cbc02568326e3c1e67e0de2d1110c25313a5",
+      "bytes": 2276
+    },
+    "preflight": [
+      {
+        "time": 1795939545.829227,
+        "requiredGiB": 5,
+        "phase": "initial",
+        "length": 64,
+        "load": 63,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 12604071936,
+        "totalCommit": 38598594560,
+        "availableCommit": 4306022400,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071228928,
+        "availableExtended": 0
+      }
+    ]
+  },
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-document-input-view-20261129/evidence.tar.gz",
+      "sha256": "e7a6e687eb7b6473721843d52497635fb435608fd5a5060460a3e5268c717fe9",
+      "bytes": 16781924
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-document-input-view-20261129/evidence.tar.gz.manifest.json",
+      "sha256": "4d39d57e86fb0d11d5fda858763bc0f91b798ed106add3baeabf04b0841827ff",
+      "bytes": 460375
+    },
+    "entries": 1067,
+    "uniquePayloads": 499
+  }
+}

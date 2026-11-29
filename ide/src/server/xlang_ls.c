@@ -157,7 +157,6 @@ static xls_context* bindAnalysis(const xide_analysis_catalog* catalog,const char
  return NULL;
 }
 static char* copy(const char* s) { size_t n=strlen(s)+1; char* p=malloc(n); if(p) memcpy(p,s,n); return p; }
-static int validText(const char* s) { size_t n=s ? strlen(s) : TEXT_LIMIT+1u; return n<=TEXT_LIMIT && (!n || MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,s,(int)n,NULL,0)); }
 static int validPosition(const document* d,int line,int character)
 { size_t offset=0; return line>=0 && character>=0 && xlsTextOffset(d->content,(xls_position){(size_t)line,(size_t)character},&offset); }
 static int validId(const xvalue* id) { return id && (xrtValueType(id)==XVALUE_INT || string(id)!=NULL); }
@@ -753,12 +752,13 @@ static void documents(server* s,const char* method,const xvalue* params)
  if(s->inputSerial==ULLONG_MAX || s->generation==ULLONG_MAX) {s->writeFailed=1;return;}
  const xvalue* item=get(params,"textDocument"); const char* uri=string(get(item,"uri")); int i=find(s,uri);
  if(!strcmp(method,"textDocument/didOpen")) {
-  const char *text=string(get(item,"text")),*language=string(get(item,"languageId")); int version=0;
-  if(!uri || i>=0 || !language || strcmp(language,"xlang") || !validText(text) || !integer(get(item,"version"),&version) || strlen(text)>TOTAL_LIMIT-s->textBytes) goto invalid;
+  xstrview text={0};const char* language=string(get(item,"languageId"));int version=0;
+  if(!uri || i>=0 || !language || strcmp(language,"xlang") || !xrtValueGetString(get(item,"text"),&text) ||
+     text.Size>TEXT_LIMIT || text.Size>TOTAL_LIMIT-s->textBytes || !integer(get(item,"version"),&version))goto invalid;
   for(i=0;i<DOC_LIMIT && s->docs[i].uri;++i) {} if(i==DOC_LIMIT) goto invalid;
   xide_model_error e={0}; char* path=xideLspUriToPath(uri,&e); if(!path || !xidePathHasExtension(path,".xl")) { free(path); goto invalid; }
   wchar_t* key=newDocumentPathKey(s,path);if(!key){free(path);goto invalid;}
-  xls_text* content=xlsTextCreate(text,strlen(text),TEXT_LIMIT,NULL); char* name=copy(uri);
+  xls_text* content=xlsTextCreate(text.Data,text.Size,TEXT_LIMIT,NULL); char* name=copy(uri);
   unsigned char uriHash[32];
   if(!content || !name || !xlsInputStateUri(uri,uriHash)) { free(path); free(key); xlsTextRelease(content); free(name); goto invalid; }
   unsigned long long generation=++s->generation;
@@ -780,10 +780,10 @@ static void documents(server* s,const char* method,const xvalue* params)
   xarray edits; if(!xrtArrayInit(&edits,sizeof(xls_text_edit))) goto invalid;
   int okay=1;
   for(size_t j=0;j<xrtValueCount(changes) && okay;++j) {
-   const xvalue* change=xrtValueArrayGet(changes,j); const char* text=string(get(change,"text"));
+   const xvalue* change=xrtValueArrayGet(changes,j);xstrview text={0};
+   if(!xrtValueGetString(get(change,"text"),&text)){okay=0;break;}
    const xvalue *range=get(change,"range"),*length=get(change,"rangeLength");
-   xls_text_edit edit={.text=text,.length=text ? strlen(text) : 0,.hasRange=range!=NULL,.hasRangeLength=length!=NULL};
-   if(!text) { okay=0; break; }
+   xls_text_edit edit={.text=text.Data,.length=text.Size,.hasRange=range!=NULL,.hasRangeLength=length!=NULL};
    if(range) {
     const xvalue *start=get(range,"start"),*end=get(range,"end"); int sl=0,sc=0,el=0,ec=0;
     okay=integer(get(start,"line"),&sl) && integer(get(start,"character"),&sc) && integer(get(end,"line"),&el) && integer(get(end,"character"),&ec) && sl>=0 && sc>=0 && el>=0 && ec>=0;
@@ -803,7 +803,9 @@ static void documents(server* s,const char* method,const xvalue* params)
   s->textBytes=s->textBytes-xlsTextSize(d->content)+xlsTextSize(content); xlsTextRelease(d->content); d->content=content; d->text=xlsTextData(content); d->version=version; d->generation=++s->generation;++s->inputSerial; clearPublished(s); publish(s,d,NULL); diagnosticInput(s,i,d->path,0); return;
  }
  if(!strcmp(method,"textDocument/didSave")) {
-  const xvalue* supplied=get(params,"text"); const char* text=string(supplied); if(supplied && (!text || strcmp(text,d->text))) goto invalid;
+  const xvalue* supplied=get(params,"text");xstrview text={0};
+  if(supplied && (!xrtValueGetString(supplied,&text) || text.Size!=xlsTextSize(d->content) ||
+                 (text.Size && memcmp(text.Data,d->text,text.Size))))goto invalid;
   ++s->inputSerial;if(s->automaticDiagnostics) {
    ++s->generation; if(s->check && s->snapshotMode) cancel(s,-32801,"Saved inputs changed.");
    cancelCompletion(s,-32801,"Saved input visibility changed.",1);cancelSignature(s,-32801,"Saved input visibility changed.",1); clearPublished(s); diagnosticInput(s,i,d->path,0);
