@@ -634,6 +634,8 @@ static xide_language_check* startRetained(xls_context* context,int configured,in
   fail(e,"Invalid retained native analysis request."); return NULL;
  }
  xide_language_check* q=calloc(1,sizeof(*q)); if(!q) return NULL;
+ wchar_t* pathKeys[64]={0}; wchar_t *entryKey=NULL,*cursorKey=NULL;
+ const char* contextEntry=context ? xlsContextSpec(context)->entry : NULL;
  InitializeCriticalSection(&q->lock); q->cache=cache; q->nativeSemantic=q->retainedSnapshots=1; q->semanticActor=actor;
  q->context=xlsContextRetain(context);q->configuredEntry=configured;q->cachedCheck=captureMode==RETAIN_CACHED_DECLARATIONS;
  q->signatureMode=signatureMode;q->signatureFlags=signatureFlags;
@@ -643,26 +645,28 @@ static xide_language_check* startRetained(xls_context* context,int configured,in
  q->referenceMode=captureMode==RETAIN_REFERENCES || captureMode==RETAIN_FAMILIES || q->renameMode || q->callGraphMode;q->familyMode=captureMode==RETAIN_FAMILIES || q->renameMode;q->declarationMode=declarations;q->referenceLine=line;q->referenceCharacter=character;
  if(keyPath){q->referencePath=copy(keyPath);if(!q->referencePath)goto invalid;}
  q->compiler=xidePathResolveLexical(NULL,compiler); q->directory=xidePathResolveLexical(NULL,directory);
- q->semanticTarget=configured ? NULL : copy(target);q->path=configured ? copy(xlsContextSpec(context)->entry) : NULL;
+ q->semanticTarget=configured ? NULL : copy(target);q->path=configured ? copy(contextEntry) : NULL;
  q->snapshots=calloc(count ? count : 1,sizeof(*q->snapshots)); q->captureThread=xrtThreadCurrentId();
  if(!q->compiler || !q->directory || (!configured && !q->semanticTarget) || (configured && !q->path) || !q->snapshots) goto invalid;
+ if(context && count && !(entryKey=xidePathLexicalWide(contextEntry))) goto invalid;
  size_t bytes=0;int foundTarget=declarations || closedCapture;
  for(size_t i=0;i<count;++i) {
   const xls_analysis_document* d=&documents[i]; size_t n=xlsTextSize(d->text);
   if(!d->text || !retainedLabel(d->key) || !retainedLabel(d->path) || !xrtPathIsAbs(d->path) ||
      !xidePathHasExtension(d->path,".xl") || d->revision>UINT32_MAX || n>TEXT_LIMIT || n>32u*1024u*1024u-bytes) goto invalid;
   char *path=xidePathResolveLexical(q->directory,d->path),*key=copy(d->key);
-  if(!path || !key) { free(path); free(key); goto invalid; }
+  /* Normalize once, with the same ordinal rules used by LexicalEqual. */
+  if(!path || !key || !(pathKeys[i]=xidePathLexicalWide(path))) { free(path); free(key); goto invalid; }
   /* Host paths use '/', while native callers may have canonical XRT '\\'
      paths. Verify lexical identity, then keep the context's exact entry
      spelling for the core's immutable batch/context equality contract. */
-  if(context && ((!configured && !strcmp(key,target)) || (configured && xidePathLexicalEqual(path,xlsContextSpec(context)->entry)))) {
-   const char* entry=xlsContextSpec(context)->entry;
-   if(!xidePathLexicalEqual(path,entry)) { free(path); free(key); goto invalid; }
-   free(path);path=copy(entry);if(!path) {free(key);goto invalid;}
+  int isEntry=context && xidePathNativeKeyCompare(pathKeys[i],entryKey)==0;
+  if(context && (configured ? isEntry : !strcmp(key,target))) {
+   if(!isEntry) { free(path); free(key); goto invalid; }
+   free(path);path=copy(contextEntry);if(!path) {free(key);goto invalid;}
    if(configured) {if(q->semanticTarget) {free(path);free(key);goto invalid;}q->semanticTarget=copy(key);if(!q->semanticTarget) {free(path);free(key);goto invalid;}}
   }
-  for(size_t j=0;j<i;++j) if(xidePathLexicalEqual(path,q->snapshots[j].path) || !strcmp(key,q->snapshotKeys[j])) { free(path); free(key); goto invalid; }
+  for(size_t j=0;j<i;++j) if(!xidePathNativeKeyCompare(pathKeys[i],pathKeys[j]) || !strcmp(key,q->snapshotKeys[j])) { free(path); free(key); goto invalid; }
   q->snapshotKeys[i]=key; q->snapshotTexts[i]=xlsTextRetain(d->text); q->snapshotIdentities[i]=d->identity;
   q->snapshots[q->snapshotCount++]=(xide_language_snapshot){path,xlsTextData(d->text),(int)((int64_t)d->revision+INT_MIN)};
   bytes+=n;
@@ -670,15 +674,16 @@ static xide_language_check* startRetained(xls_context* context,int configured,in
  }
  if(!q->path || !foundTarget) goto invalid;
  if(!xlsFrontendContextValid(context,q->path,e ? e->message : NULL,e ? sizeof(e->message) : 0)) {
-  xideLanguageCheckDestroy(q); if(e) e->code=XIDE_MODEL_INVALID; return NULL;
+  if(e) e->code=XIDE_MODEL_INVALID;
+  goto done;
  }
  if(context && !xidePathLexicalEqual(q->directory,xlsContextSpec(context)->directory)) {
-  xideLanguageCheckDestroy(q); fail(e,"Host build directory does not match the immutable native context."); return NULL;
+  fail(e,"Host build directory does not match the immutable native context."); goto done;
  }
  if(queryPath) {
   q->queryPath=xidePathResolveLexical(q->directory,queryPath); int found=0;
-  if(!q->queryPath) goto invalid;
-  for(size_t i=0;i<count;++i) if(xidePathLexicalEqual(q->queryPath,q->snapshots[i].path)) {
+  if(!q->queryPath || !(cursorKey=xidePathLexicalWide(q->queryPath))) goto invalid;
+  for(size_t i=0;i<count;++i) if(!xidePathNativeKeyCompare(cursorKey,pathKeys[i])) {
    size_t offset=0,bom=xlsTextSize(q->snapshotTexts[i])>=3 && !memcmp(q->snapshots[i].text,"\xef\xbb\xbf",3) ? 3 : 0;
    if(!xlsTextOffset(q->snapshotTexts[i],(xls_position){(size_t)line,(size_t)character},&offset) || offset<bom) goto invalid;
    q->queryOffset=(int)(offset-bom); q->queryVersion=q->snapshots[i].version; found=1;
@@ -688,9 +693,14 @@ static xide_language_check* startRetained(xls_context* context,int configured,in
  if(options) { q->wake=options->wake; q->wakeUser=options->user; }
  q->navigationEvent=CreateEventW(NULL,FALSE,FALSE,NULL);
  q->stopEvent=CreateEventW(NULL,TRUE,FALSE,NULL); if(q->stopEvent) q->worker=CreateThread(NULL,0,worker,q,0,NULL);
- if(q->worker) return q;
+ if(q->worker) goto done;
 invalid:
- xideLanguageCheckDestroy(q); fail(e,"Cannot capture retained native analysis inputs."); return NULL;
+ fail(e,"Cannot capture retained native analysis inputs.");
+done:
+ for(size_t i=0;i<count;++i)free(pathKeys[i]);
+ free(entryKey);free(cursorKey);
+ if(q->worker) return q;
+ xideLanguageCheckDestroy(q);return NULL;
 }
 xide_language_check* xideLanguageCheckStartRetainedInContext(xls_context* context,xide_toolchains* cache,const char* compiler,
  const char* directory,xls_worker* actor,const xls_analysis_document* documents,size_t count,

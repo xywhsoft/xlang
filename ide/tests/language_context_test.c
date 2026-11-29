@@ -113,6 +113,14 @@ static int run(void)
  xls_context *ca=context(entry,a,"debug","packages"),*cb=context(entry,b,"release","packages");CHECK(ca && cb);
  xls_text* text=xlsTextCreate(body,strlen(body),4096,NULL);xls_text* queryText=xlsTextCreate(cursor,strlen(cursor),4096,NULL);CHECK(text && queryText);
  xide_toolchains* cache=xideToolchainsCreate();xls_worker *actor=xlsWorkerCreate(NULL,8),*other=xlsWorkerCreate(NULL,8);CHECK(cache && actor && other);
+ char* alias=xrtPathJoin(root,"./SAME-ENTRY.xl");CHECK(alias && xidePathLexicalEqual(alias,entry));
+ xls_analysis_document pathInputs[2]={{"entry",entry,queryText,17,73u-(int64_t)INT32_MIN},{"alias",alias,queryText,18,74u-(int64_t)INT32_MIN}};
+ xide_language_analysis_options captureOptions={.nativeBackend=1};
+ xls_worker* aliasActor=xlsWorkerCreate(NULL,8);CHECK(aliasActor);
+ CHECK(!xideLanguageCheckStartConfigured(ca,cache,compiler,aliasActor,pathInputs,2,"entry",alias,2,4,&captureOptions,&error));
+ xide_language_check* viaAlias=xideLanguageCheckStartConfigured(ca,cache,compiler,aliasActor,pathInputs,1,"entry",alias,2,4,&captureOptions,&error);
+ CHECK(viaAlias);xvalue* aliasResult=ready(viaAlias);CHECK(items(aliasResult,"alpha","beta"));
+ xrtValueRelease(aliasResult);xideLanguageCheckDestroy(viaAlias);xlsWorkerDestroy(aliasActor);xrtFree(alias);
  xide_language_check *first=start(ca,cache,compiler,a,actor,entry,text,0),*second=start(cb,cache,compiler,b,other,entry,text,0);CHECK(first && second);
  xvalue *ra=ready(first),*rb=ready(second);CHECK(report(ra,1,a) && report(rb,0,b));
  xide_language_input_guard *ga=xideLanguageCheckCaptureInputGuard(first,&error),*gb=xideLanguageCheckCaptureInputGuard(second,&error);CHECK(ga && gb);
