@@ -41,6 +41,17 @@ size_t xideCatalogLookupName(const xide_catalog_lookup* x,const char* name,const
  if(out && n)memcpy(out,a+first,n*sizeof(*out));
  return out ? n:0;
 }
+int xideCatalogLookupHasPrefix(const xide_catalog_lookup* x,const char* prefix,size_t length)
+{
+    if(!x || !prefix) return 0;
+    size_t first=0,end=x->count;
+    while(first<end) {
+        size_t mid=first+(end-first)/2;
+        if(strncmp(x->entries[x->full[mid]].name,prefix,length)<0) first=mid+1;
+        else end=mid;
+    }
+    return first<x->count && !strncmp(x->entries[x->full[first]].name,prefix,length);
+}
 const xide_command* xideCatalogLookupId(const xide_catalog_lookup* x,const char* id) {
  if(!x || !id)return NULL;
  size_t i=bound(x,x->id,id,NULL,2,0);return i<x->count && !strcmp(key(x,x->id[i],2),id) ? x->entries+x->id[i]:NULL;

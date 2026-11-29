@@ -471,26 +471,27 @@ static int complete(xui_widget editor,int offset,const char* prefix,xui_code_com
  xideCCompletionViewCollect(app,editor,offset,items,capacity,count);
 #endif
 
+    xide_catalog_lookup* lookup=app->catalogView->lookup;
+    /* A miss in the name index rules out catalog entries without scanning.
+       Matches keep the directory order used for deduplication and capacity. */
+    if(length && lookup && !xideCatalogLookupHasPrefix(lookup,text+start,length)) return XUI_OK;
     const char* language=xuiCodeEditGetLanguage(editor); const char* last=NULL;
-    for(size_t i=0;i<app->catalog.count;++i) {
-        const xide_command* command=&app->catalog.entries[i]; size_t nameLength=strlen(command->name);
+    for(size_t i=0;i<app->catalog.count && *count<capacity;++i) {
+        const xide_command* command=&app->catalog.entries[i];
         /* Bound catalog candidates by the actual qualified prefix before the
            SDK's fuzzy ranking. Semantic overloads remain distinct above. */
-        if(!xideCatalogCanComplete(command,language) || nameLength<length || (length && strncmp(command->name,text+start,length)) || (last && !strcmp(last,command->name))) continue;
+        if((length && strncmp(command->name,text+start,length)) || !xideCatalogCanComplete(command,language) || (last && !strcmp(last,command->name))) continue;
         /* Qualified insertion replaces only CodeEdit's final identifier prefix. */
-        if(qualifier && nameLength<=qualifier) continue;
+        if(qualifier && !command->name[qualifier]) continue;
         const char* insert=command->name+qualifier; last=command->name;
         if(xideCompletionViewHasName(app,editor,insert)
 #if XIDE_ENABLE_C_LSP
  || xideCCompletionViewHasName(app,editor,insert)
 #endif
 ) continue;
-        if(items && *count<capacity) {
-            xui_code_completion_item_t item={0}; item.iSize=sizeof(item); item.sLabel=insert; item.sInsertText=insert; item.sFilterText=insert;
-            item.sDetail=app->catalogView->details[i]; item.sDocumentation=command->description; item.iUserData=i; item.iSortOrder=(int)i;
-            items[*count]=item;
-        }
-        if(*count<capacity || !items) ++*count;
+        xui_code_completion_item_t item={0}; item.iSize=sizeof(item); item.sLabel=insert; item.sInsertText=insert; item.sFilterText=insert;
+        item.sDetail=app->catalogView->details[i]; item.sDocumentation=command->description; item.iUserData=i; item.iSortOrder=(int)i;
+        items[(*count)++]=item;
     }
     return XUI_OK;
 }

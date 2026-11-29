@@ -29,6 +29,27 @@ static int probe(xui_widget editor,const char* text,xui_code_completion_item_t* 
     if(xuiCodeSelectionGotoOffset(xuiCodeEditGetSelection(editor),doc,offset,0)!=XUI_OK) return 0;
     return xuiCodeProviderRequestCompletion(xuiCodeEditGetProviders(editor),editor,offset,"",items,capacity,count)==XUI_OK;
 }
+static int matchesCatalogOrder(xide_app* app,xui_widget editor,const char* prefix,int capacity)
+{
+    xui_code_completion_item_t items[32];
+    int count=0,matched=0;
+    const char* language=xuiCodeEditGetLanguage(editor);
+    const char* dot=strrchr(prefix,'.');
+    size_t length=strlen(prefix),qualifier=dot ? (size_t)(dot-prefix)+1 : 0;
+    if(!probe(editor,prefix,items,capacity,&count)) return 0;
+    const char* last=NULL;
+    for(size_t i=0;i<app->catalog.count && matched<capacity;++i) {
+        const xide_command* command=&app->catalog.entries[i];
+        size_t nameLength=strlen(command->name);
+        if(!xideCatalogCanComplete(command,language) || nameLength<length || strncmp(command->name,prefix,length) ||
+           (last && !strcmp(last,command->name)) || (qualifier && nameLength<=qualifier)) continue;
+        last=command->name;
+        if(matched>=count || strcmp(items[matched].sInsertText,command->name+qualifier) ||
+           items[matched].iSortOrder!=(int)i) return 0;
+        ++matched;
+    }
+    return count==matched;
+}
 static int key(xide_app* app,int key,uint32_t mods)
 {
     return xuiInputKeyDownEx(app->context,key,mods,NULL)==XUI_OK && xuiInputKeyUpEx(app->context,key,mods,NULL)==XUI_OK && settle(app);
@@ -67,7 +88,16 @@ int main(void)
     CHECK(probe(doc->editor,"math",items,1,&count) && count==1);
     CHECK(probe(doc->editor,"",NULL,0,&count) && count==0);
     CHECK(probe(doc->editor,"",items,512,&count) && count>100 && count<=512);
+    const char* prefixes[]={"", "m", "math.", "math.sq", "math.SQ", "zzMissingCommand999", "变量"};
+    for(size_t i=0;i<sizeof(prefixes)/sizeof(*prefixes);++i) {
+        CHECK(matchesCatalogOrder(&app,doc->editor,prefixes[i],1));
+        CHECK(matchesCatalogOrder(&app,doc->editor,prefixes[i],32));
+    }
+    CHECK(probe(doc->editor,"math.sqSuffix",items,512,&count) && count==0);
+    CHECK(xuiCodeSelectionGotoOffset(xuiCodeEditGetSelection(doc->editor),core,7,0)==XUI_OK);
+    CHECK(xuiCodeProviderRequestCompletion(xuiCodeEditGetProviders(doc->editor),doc->editor,7,"",items,512,&count)==XUI_OK && count==1 && contains(items,count,"sqrt"));
     CHECK(xideDocumentSetLanguage(doc,"c",&error)); CHECK(probe(doc->editor,"math.sq",items,512,&count) && count==0);
+    CHECK(matchesCatalogOrder(&app,doc->editor,"ret",32));
     CHECK(probe(doc->editor,"ret",items,512,&count) && count==1 && contains(items,count,"return"));
     CHECK(xuiSetFocusWidget(app.context,doc->editor)==XUI_OK && settle(&app));
     /* The IDE hotkey uses explicit completion after unbinding the SDK route. */
