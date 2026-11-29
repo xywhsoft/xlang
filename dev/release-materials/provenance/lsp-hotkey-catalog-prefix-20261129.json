@@ -1,0 +1,548 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "baseCommit": "9682ef1bb",
+  "installedVersion": "0.110",
+  "sourceCommit": "a0730f39774f51fc6118ebc1de4321e5d1a96902",
+  "candidateVersion": "0.111",
+  "candidate": {
+    "xlang_ide.exe": "b7efaed9dcaf624d5805156daf7e715375281fc6c2e2a0629c8b6b860018f0ec",
+    "xlang-ls.exe": "2a13c168bb72093ea867eded10774a1063fff189df8a2f11b3cb5968e94fee71",
+    "xlang_ide_xge.dll": "d7c698217f6820944f74ea0646d8084145e4c19b188b9474300276b4ccfd5158",
+    "gui-candidate-build-inputs.json": "78bec4b841fe6be2a2fe6c21badc85f43593c8ea0850d94646f46a55f48cf068"
+  },
+  "candidateDirectory": "ide/build/Release/lsp-hotkey-20261129/candidate-release",
+  "previousServiceAndSdkQualification": {
+    "path": "dev/release-materials/provenance/lsp-codeedit-width-sample-20261129.json",
+    "sha256": "8dc8e7e19f220217df17da71917e96e9d850ec3b43f705f44ad2afa29f699e22",
+    "bytes": 12074
+  },
+  "sourceReplacements": {
+    "baseline/ui/catalog_view.c": {
+      "source": "D:\\GIT\\x-lang\\ide\\build\\Release\\lsp-hotkey-20261129\\before\\ui\\catalog_view.c",
+      "sha256": "01c91326d07cb9d455dc5ab1b0e5a4ab82110da1ee0659439999c6760f7c8932",
+      "compiledSha256": "01c91326d07cb9d455dc5ab1b0e5a4ab82110da1ee0659439999c6760f7c8932"
+    },
+    "baseline/services/catalog_lookup.c": {
+      "source": "D:\\GIT\\x-lang\\ide\\build\\Release\\lsp-hotkey-20261129\\before\\services\\catalog_lookup.c",
+      "sha256": "04de56d867c016a7b008909fb5ada2ac506522b68f60781dd03069fa3f9670cc",
+      "compiledSha256": "04de56d867c016a7b008909fb5ada2ac506522b68f60781dd03069fa3f9670cc"
+    },
+    "candidate/ui/catalog_view.c": {
+      "source": "D:\\GIT\\x-lang\\ide\\src\\ui\\catalog_view.c",
+      "sha256": "bfd4b78cc06223020f7ea4f64506bc70a193a3edb939593262ac7dda3052c27b",
+      "compiledSha256": "bfd4b78cc06223020f7ea4f64506bc70a193a3edb939593262ac7dda3052c27b"
+    },
+    "candidate/services/catalog_lookup.c": {
+      "source": "D:\\GIT\\x-lang\\ide\\src\\services\\catalog_lookup.c",
+      "sha256": "2ffb03c2aa723cc809c21bec06c3d5421410982e08bfc3284da82b75560b3e61",
+      "compiledSha256": "2ffb03c2aa723cc809c21bec06c3d5421410982e08bfc3284da82b75560b3e61"
+    }
+  },
+  "checks": [
+    "render-c",
+    "render-xl",
+    "catalog_view_test",
+    "completion_view_test",
+    "definition_view_test-type-facts",
+    "input_test",
+    "automatic_diagnostics_view_test",
+    "formatting_view_test",
+    "formatting_view_test-manual",
+    "call_hierarchy_view_test",
+    "call_hierarchy_view_test-manual"
+  ],
+  "testSourceSha256": {
+    "catalog_view_test": "08a38e21a01fb3e5c5a95f139cae6182119e8171c7fe314b487622894b4d47a4",
+    "completion_view_test": "0115004dedd6993f30a802aa29420b8cbc0b4c48d8e850fc6668c7f1bddb8633",
+    "definition_view_test": "be3ba726e4920ad1dc1943531a38e408e19cb26fc9dbd5ccc9ec6d9ebbdf5b2d",
+    "input_test": "3ba449dd1abc04c8f2591e744a159052e8291a02c3e0a5318916d2e0e537e5b0",
+    "automatic_diagnostics_view_test": "2c7994981a9356ebbc5a9fb9b63e3e3e3bb01171231fc8db8c956fa3009e39b4",
+    "formatting_view_test": "01a5cba54c4b72dd5b1620c187bacad7eb45eae5f21a1517705a1bef4de3cc65",
+    "call_hierarchy_view_test": "c8e72313befeb09357b1765e14be0bb50fd0557c0be9b9f985208d94db87b435"
+  },
+  "isolatedPairedRuntime": "D:\\GIT\\x-lang\\ide\\build\\Release\\lsp-hotkey-20261129\\paired-runtime",
+  "controlKeyTrace": {
+    "actionQuery": {
+      "samples": 48,
+      "p50": 0.0016,
+      "p95": 0.0036,
+      "maximum": 0.0038
+    },
+    "actionBody": {
+      "samples": 48,
+      "p50": 2.9033,
+      "p95": 4.3105,
+      "maximum": 4.3781
+    },
+    "actionsRefresh": {
+      "samples": 48,
+      "p50": 0.0509,
+      "p95": 0.0993,
+      "maximum": 0.1112
+    },
+    "editorRefresh": {
+      "samples": 48,
+      "p50": 0.0753,
+      "p95": 0.1304,
+      "maximum": 0.1473
+    },
+    "forceRequest": {
+      "samples": 48,
+      "p50": 0.0075,
+      "p95": 0.0099,
+      "maximum": 0.0118
+    },
+    "showCompletion": {
+      "samples": 48,
+      "p50": 2.8251,
+      "p95": 4.1684,
+      "maximum": 4.2347
+    },
+    "providerTotal": {
+      "samples": 48,
+      "p50": 2.2346,
+      "p95": 3.1577,
+      "maximum": 3.5267
+    },
+    "catalogScan": {
+      "samples": 48,
+      "p50": 2.2303,
+      "p95": 3.1496,
+      "maximum": 3.5194
+    },
+    "tokenCheck": {
+      "samples": 48,
+      "p50": 0.0017,
+      "p95": 0.0028,
+      "maximum": 0.0039
+    },
+    "resolvePrefix": {
+      "samples": 48,
+      "p50": 0.0002,
+      "p95": 0.0004,
+      "maximum": 0.0007
+    }
+  },
+  "editorFrames": {
+    "large": {
+      "measurements": {
+        "baseline": {
+          "auto": {
+            "renderSubmittedMs": {
+              "samples": 48,
+              "p50": 42.1487,
+              "p95": 48.8904,
+              "maximum": 59.5073
+            },
+            "inputMs": {
+              "samples": 48,
+              "p50": 3.1201,
+              "p95": 4.1733,
+              "maximum": 4.3545
+            },
+            "hotkeyMs": {
+              "samples": 48,
+              "p50": 0.0,
+              "p95": 0.0,
+              "maximum": 0.0
+            },
+            "maxFrameMs": {
+              "samples": 48,
+              "p50": 9.8171,
+              "p95": 11.9283,
+              "maximum": 14.3055
+            },
+            "maxCallbackGapMs": {
+              "samples": 48,
+              "p50": 9.4738,
+              "p95": 11.7475,
+              "maximum": 12.018
+            }
+          },
+          "forced": {
+            "renderSubmittedMs": {
+              "samples": 48,
+              "p50": 43.0308,
+              "p95": 54.4631,
+              "maximum": 64.5999
+            },
+            "inputMs": {
+              "samples": 48,
+              "p50": 2.9334,
+              "p95": 4.3555,
+              "maximum": 4.4637
+            },
+            "hotkeyMs": {
+              "samples": 48,
+              "p50": 2.8568,
+              "p95": 4.015,
+              "maximum": 4.4808
+            },
+            "maxFrameMs": {
+              "samples": 48,
+              "p50": 11.9748,
+              "p95": 15.1964,
+              "maximum": 15.741
+            },
+            "maxCallbackGapMs": {
+              "samples": 48,
+              "p50": 11.9501,
+              "p95": 15.2856,
+              "maximum": 15.8342
+            }
+          }
+        },
+        "candidate": {
+          "auto": {
+            "renderSubmittedMs": {
+              "samples": 48,
+              "p50": 37.9819,
+              "p95": 45.825,
+              "maximum": 64.6347
+            },
+            "inputMs": {
+              "samples": 48,
+              "p50": 3.0383,
+              "p95": 4.3774,
+              "maximum": 6.269
+            },
+            "hotkeyMs": {
+              "samples": 48,
+              "p50": 0.0,
+              "p95": 0.0,
+              "maximum": 0.0
+            },
+            "maxFrameMs": {
+              "samples": 48,
+              "p50": 9.3092,
+              "p95": 11.7752,
+              "maximum": 13.4537
+            },
+            "maxCallbackGapMs": {
+              "samples": 48,
+              "p50": 9.3893,
+              "p95": 11.8621,
+              "maximum": 13.5746
+            }
+          },
+          "forced": {
+            "renderSubmittedMs": {
+              "samples": 48,
+              "p50": 37.3757,
+              "p95": 46.2998,
+              "maximum": 62.9586
+            },
+            "inputMs": {
+              "samples": 48,
+              "p50": 3.0222,
+              "p95": 3.8355,
+              "maximum": 3.8514
+            },
+            "hotkeyMs": {
+              "samples": 48,
+              "p50": 0.6702,
+              "p95": 0.8408,
+              "maximum": 1.2279
+            },
+            "maxFrameMs": {
+              "samples": 48,
+              "p50": 9.9397,
+              "p95": 11.0877,
+              "maximum": 11.1333
+            },
+            "maxCallbackGapMs": {
+              "samples": 48,
+              "p50": 10.0392,
+              "p95": 11.2105,
+              "maximum": 11.2981
+            }
+          }
+        }
+      },
+      "report": {
+        "path": "ide/build/Release/lsp-hotkey-20261129/large/result.json",
+        "sha256": "45f16b71bf4266e6eb259947be4d2c80812ed3eb76e4466e155e2e7e5e2f9c1f",
+        "bytes": 158390
+      }
+    },
+    "ordinary": {
+      "measurements": {
+        "baseline": {
+          "auto": {
+            "renderSubmittedMs": {
+              "samples": 48,
+              "p50": 31.5487,
+              "p95": 38.8549,
+              "maximum": 55.3464
+            },
+            "inputMs": {
+              "samples": 48,
+              "p50": 1.483,
+              "p95": 1.9518,
+              "maximum": 2.0951
+            },
+            "hotkeyMs": {
+              "samples": 48,
+              "p50": 0.0,
+              "p95": 0.0,
+              "maximum": 0.0
+            },
+            "maxFrameMs": {
+              "samples": 48,
+              "p50": 8.7775,
+              "p95": 11.4618,
+              "maximum": 11.7315
+            },
+            "maxCallbackGapMs": {
+              "samples": 48,
+              "p50": 6.697,
+              "p95": 8.7274,
+              "maximum": 9.0107
+            }
+          },
+          "forced": {
+            "renderSubmittedMs": {
+              "samples": 48,
+              "p50": 34.5138,
+              "p95": 38.8686,
+              "maximum": 52.344
+            },
+            "inputMs": {
+              "samples": 48,
+              "p50": 1.5644,
+              "p95": 1.973,
+              "maximum": 2.1163
+            },
+            "hotkeyMs": {
+              "samples": 48,
+              "p50": 2.9914,
+              "p95": 3.7941,
+              "maximum": 4.1344
+            },
+            "maxFrameMs": {
+              "samples": 48,
+              "p50": 9.8752,
+              "p95": 11.3683,
+              "maximum": 12.5998
+            },
+            "maxCallbackGapMs": {
+              "samples": 48,
+              "p50": 9.672,
+              "p95": 11.2129,
+              "maximum": 12.7039
+            }
+          }
+        },
+        "candidate": {
+          "auto": {
+            "renderSubmittedMs": {
+              "samples": 48,
+              "p50": 29.1221,
+              "p95": 35.577,
+              "maximum": 53.705
+            },
+            "inputMs": {
+              "samples": 48,
+              "p50": 1.621,
+              "p95": 2.1396,
+              "maximum": 2.3852
+            },
+            "hotkeyMs": {
+              "samples": 48,
+              "p50": 0.0,
+              "p95": 0.0,
+              "maximum": 0.0
+            },
+            "maxFrameMs": {
+              "samples": 48,
+              "p50": 6.9838,
+              "p95": 8.6274,
+              "maximum": 9.8401
+            },
+            "maxCallbackGapMs": {
+              "samples": 48,
+              "p50": 6.9782,
+              "p95": 8.3899,
+              "maximum": 8.7466
+            }
+          },
+          "forced": {
+            "renderSubmittedMs": {
+              "samples": 48,
+              "p50": 28.0257,
+              "p95": 35.438,
+              "maximum": 49.4366
+            },
+            "inputMs": {
+              "samples": 48,
+              "p50": 1.5344,
+              "p95": 2.1793,
+              "maximum": 2.5049
+            },
+            "hotkeyMs": {
+              "samples": 48,
+              "p50": 0.7258,
+              "p95": 0.8997,
+              "maximum": 0.9834
+            },
+            "maxFrameMs": {
+              "samples": 48,
+              "p50": 7.2861,
+              "p95": 9.3748,
+              "maximum": 10.1217
+            },
+            "maxCallbackGapMs": {
+              "samples": 48,
+              "p50": 7.2896,
+              "p95": 9.5248,
+              "maximum": 10.2492
+            }
+          }
+        }
+      },
+      "report": {
+        "path": "ide/build/Release/lsp-hotkey-20261129/ordinary/result.json",
+        "sha256": "c3aba91fc5a00a667ed6e067883d5811a8839c06727173a83fcbda2fd8674b7c",
+        "bytes": 157605
+      }
+    }
+  },
+  "editorFrameScope": "Same 0.111 server and XGE on both arms, alternating order. Uses a catalog miss. Timing ends at submission on a hidden desktop.",
+  "formalResourcePreflight": {
+    "eligible": false,
+    "runFloorGiB": 3.0,
+    "readings": [
+      {
+        "time": 1795925750.4890757,
+        "requiredGiB": 5.0,
+        "phase": "formal-initial",
+        "length": 64,
+        "load": 63,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 12676464640,
+        "totalCommit": 38598594560,
+        "availableCommit": 4656558080,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071228928,
+        "availableExtended": 0
+      }
+    ]
+  },
+  "analysisMatrix": {
+    "mode": "functional-only",
+    "status": "passed",
+    "accepted": false,
+    "expectedQueries": 720,
+    "queries": 720,
+    "expectedProcesses": 48,
+    "processes": 48,
+    "caseCount": 12,
+    "cases": {
+      "32-single-literal": [
+        32,
+        "single",
+        "literal"
+      ],
+      "32-single-declaration": [
+        32,
+        "single",
+        "declaration"
+      ],
+      "32-single-trailing-comment": [
+        32,
+        "single",
+        "trailing-comment"
+      ],
+      "32-imported-literal": [
+        32,
+        "imported",
+        "literal"
+      ],
+      "32-imported-declaration": [
+        32,
+        "imported",
+        "declaration"
+      ],
+      "32-imported-trailing-comment": [
+        32,
+        "imported",
+        "trailing-comment"
+      ],
+      "512-single-literal": [
+        512,
+        "single",
+        "literal"
+      ],
+      "512-single-declaration": [
+        512,
+        "single",
+        "declaration"
+      ],
+      "512-single-trailing-comment": [
+        512,
+        "single",
+        "trailing-comment"
+      ],
+      "512-imported-literal": [
+        512,
+        "imported",
+        "literal"
+      ],
+      "512-imported-declaration": [
+        512,
+        "imported",
+        "declaration"
+      ],
+      "512-imported-trailing-comment": [
+        512,
+        "imported",
+        "trailing-comment"
+      ]
+    },
+    "result": {
+      "path": "ide/build/Release/lsp-hotkey-20261129/release-matrix/result.json",
+      "sha256": "4e7c6b280ca606d0dcb10e736150cc45c26be9201ec26c3ad963e6dbcd8b1c9d",
+      "bytes": 4942324
+    },
+    "minimumCommitGiB": 3.8491592407226562,
+    "qualification": "functional-results-passed",
+    "formalPerformanceQualified": false,
+    "rawWrapperLabel": "passed",
+    "resultScope": "The benchmark plan ran in functional-only mode, with zero performance gates. The wrapper label treated its empty gate list as passed."
+  },
+  "liveReleaseBefore": {
+    "xl.exe": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+    "xl.dll": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
+    "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide.exe": "1230bab2e0bed4f695fc0d7a3df89fbd161669e36b65f8744ab4d6caf2bd8ca8",
+    "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+    "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2"
+  },
+  "liveReleaseAfter": {
+    "xl.exe": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+    "xl.dll": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
+    "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide.exe": "1230bab2e0bed4f695fc0d7a3df89fbd161669e36b65f8744ab4d6caf2bd8ca8",
+    "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+    "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2"
+  },
+  "externalPublishPerformed": false,
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-hotkey-catalog-prefix-20261129/evidence.tar.gz",
+      "sha256": "5619c94cbdb3fcfa839b5726a834fe2f8f110ef50e7136369823de9babee6856",
+      "bytes": 5808197
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-hotkey-catalog-prefix-20261129/evidence.tar.gz.manifest.json",
+      "sha256": "1291cc63dab5c5eb528303f72e9885264030d6895d95d8b79a4f0cc9d72d5d52",
+      "bytes": 114795
+    },
+    "entries": 312,
+    "uniquePayloads": 165
+  }
+}
