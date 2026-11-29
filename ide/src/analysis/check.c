@@ -87,10 +87,15 @@ void xlsSemanticCheckDestroy(xls_semantic_check* r)
     xlsFrozenInputsRelease(r->frozen);
     xlsContextRelease(r->context); xrtFree(r->path); if(r->lockInitialized) xrtMutexUnit(&r->lock); xrtFree(r);
 }
-/* After current import and stdlib expansion, allow one dependency to switch
- * between disk and the editor. The regular-file probe for that loaded path
- * is recorded by disk lookup and bypassed by overlay lookup. All other
- * observations must agree before passing the previous memo to the checker. */
+static int diskSourceProbe(const XL6_SourceReport* report,size_t at,const char* const* sources,size_t count)
+{
+    if(at>=report->probeCount || !report->probes[at].exists)return 0;
+    for(size_t i=0;i<count;++i)if(!strcmp(report->probes[at].path,sources[i]))return 1;
+    return 0;
+}
+/* After current import and stdlib expansion, a loaded source may switch
+ * between disk and the editor. Only the disk side's positive lookup of that
+ * source can be absent on the overlay side. All other observations must agree. */
 static int sameDependencyResolution(const xls_semantic_check* previous,const xls_semantic_check* current)
 {
     XL6_SourceReport before;
@@ -99,27 +104,30 @@ static int sameDependencyResolution(const xls_semantic_check* previous,const xls
        before.count!=after->count || before.packagePathObserved!=after->packagePathObserved ||
        (before.packagePath!=NULL)!=(after->packagePath!=NULL) ||
        (before.packagePath && strcmp(before.packagePath,after->packagePath)))return 0;
-    const char* switched=NULL;
+    const char* disk[2][XL6_SOURCE_OVERLAY_FILES];
+    size_t diskCount[2]={0,0};
     for(size_t i=0;i<before.count;++i){
         const XL6_SourceReportItem *old=&before.items[i],*now=&after->items[i];
         if(old->kind!=now->kind || strcmp(old->path,now->path))return 0;
         if(strcmp(old->origin,now->origin)){
-            if(switched || old->kind!=XL6_SOURCE_REPORT_SOURCE || !strcmp(now->path,current->path) ||
-               !((!strcmp(old->origin,"disk") && !strcmp(now->origin,"overlay")) ||
-                 (!strcmp(old->origin,"overlay") && !strcmp(now->origin,"disk"))))return 0;
-            switched=now->path;
+            size_t side=strcmp(old->origin,"disk")!=0;
+            if(old->kind!=XL6_SOURCE_REPORT_SOURCE || !strcmp(now->path,current->path) ||
+               strcmp(side ? now->origin : old->origin,"disk") ||
+               strcmp(side ? old->origin : now->origin,"overlay") ||
+               diskCount[side]>=XL6_SOURCE_OVERLAY_FILES)return 0;
+            disk[side][diskCount[side]++]=now->path;
         }
         if((old->kind&XL6_SOURCE_REPORT_MANIFEST) &&
            (old->rawSize!=now->rawSize || memcmp(old->rawSha256,now->rawSha256,sizeof(old->rawSha256))))return 0;
     }
-    if(!switched)return 0;
+    if(!diskCount[0] && !diskCount[1])return 0;
     size_t a=0,b=0;
     while(a<before.probeCount || b<after->probeCount){
-        if(a<before.probeCount && before.probes[a].exists && !strcmp(before.probes[a].path,switched)){++a;continue;}
-        if(b<after->probeCount && after->probes[b].exists && !strcmp(after->probes[b].path,switched)){++b;continue;}
-        if(a==before.probeCount || b==after->probeCount || before.probes[a].exists!=after->probes[b].exists ||
-           strcmp(before.probes[a].path,after->probes[b].path))return 0;
-        ++a;++b;
+        if(a<before.probeCount && b<after->probeCount && before.probes[a].exists==after->probes[b].exists &&
+           !strcmp(before.probes[a].path,after->probes[b].path)){++a;++b;}
+        else if(diskSourceProbe(&before,a,disk[0],diskCount[0]))++a;
+        else if(diskSourceProbe(after,b,disk[1],diskCount[1]))++b;
+        else return 0;
     }
     return 1;
 }

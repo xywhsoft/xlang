@@ -277,6 +277,80 @@ def check_explicit_source_import(server, directory):
         assert not client.stop() and client.process.returncode == 0
 
 
+def check_batch_member_lifecycle(server, directory):
+    directory.mkdir()
+    entry, left, right, extra = (directory/name for name in ('main.xl', '左.xl', 'member_right.xl', 'picked.xl'))
+    entry_body = ('import "./左.xl" as member_left\nimport member_right\nfunc main(...) as int\n'
+                  ' return member_left.compute(3)+member_right.compute(4)\nend\n')
+    disk = source(32, 0, True)
+    left_draft, right_draft = source(32, 11, True), source(32, 19, True)
+    changed = '\ufeffimport picked\r\n' + left_draft[1:].replace('return identity(value)+11',
+                                                              'return identity(value)+picked.selected()')
+    left.write_bytes(disk.encode('utf8'))
+    right.write_bytes(disk.encode('utf8'))
+    extra.write_bytes(b'export func selected() as int\n return 8\nend\n')
+    client = AutomaticClient(server, directory/'absent/xl.exe', directory)
+    rows = []
+    previous = None
+
+    def check(phase, versions, bodies, reuse):
+        nonlocal previous
+        result = checked(client, entry, 1)
+        assert result['ok'] and not result['count'] and result['semanticDefinitions'], result
+        for path, version, body in zip((left, right), versions, bodies):
+            row = next(item for item in result['documents'] if Path(item['path']) == path)
+            assert row['origin'] == ('disk' if version is None else 'overlay') and row.get('version') == version, row
+            normalized = body.replace('\r\n', '\n')
+            if version is None:
+                normalized = normalized.removeprefix('\ufeff')
+            assert row['normalizedSha256'] == hashlib.sha256(normalized.encode('utf8')).hexdigest(), row
+        work = result['analysis']
+        if previous is not None:
+            assert work['semanticContextHits'] == previous['semanticContextHits'] + int(reuse), (phase, work)
+            if reuse:
+                assert work['semanticFunctionsReused'] >= previous['semanticFunctionsReused'] + 60, (phase, work)
+        previous = work
+        rows.append(dict(phase=phase, versions=versions, contextHits=work['semanticContextHits'],
+                         checked=work['semanticFunctionsChecked'], reused=work['semanticFunctionsReused']))
+
+    def close(*paths):
+        for path in paths:
+            client.send('textDocument/didClose', dict(textDocument=dict(uri=path.as_uri())))
+
+    try:
+        initialize(client, entry, (entry, left, right), directory, background_workspace_symbols=False)
+        client.open(entry, entry_body)
+        client.open(left, disk, 5)
+        client.open(right, disk, 6)
+        check('initial', (5, 6), (disk, disk), False)
+        close(left, right)
+        check('both-on-disk', (None, None), (disk, disk), True)
+        client.open(left, left_draft)
+        client.open(right, right_draft)
+        check('both-open-with-drafts', (1, 1), (left_draft, right_draft), True)
+        close(left, right)
+        client.open(left, left_draft)
+        client.open(right, right_draft)
+        check('both-identities-replaced', (1, 1), (left_draft, right_draft), True)
+        close(right)
+        check('left-open', (1, None), (left_draft, disk), True)
+        close(left)
+        client.open(right, right_draft)
+        check('exchange', (None, 1), (disk, right_draft), True)
+        close(right)
+        client.open(left, changed)
+        check('exchange-with-different-import', (1, None), (changed, disk), False)
+        target = client.call('textDocument/definition', dict(textDocument=dict(uri=left.as_uri()),
+                             version=1, position=position(changed, changed.index('selected()'))))
+        assert target['uri'] == extra.as_uri(), target
+        close(entry)
+        client.open(entry, entry_body)
+        check('entry-identity-replaced', (1, None), (changed, disk), False)
+        return rows
+    finally:
+        assert not client.stop() and client.process.returncode == 0
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--server', type=Path, required=True)
@@ -390,7 +464,9 @@ def main():
                           transitions=check_explicit_source_import(server,output/'explicit-source-import')))
         cases.append(dict(name='explicit-source-reopen-retains-semantics-after-package-probe', passed=True,
                           transitions=check_member_lifecycle(server,output/'explicit-source-reopen',quoted=True)))
-        assert len(cases) == 22 and all(sha(p) == h for p, h in protected.items())
+        cases.append(dict(name='batch-member-lifecycle-keeps-individual-source-proofs', passed=True,
+                          transitions=check_batch_member_lifecycle(server,output/'batch-member-lifecycle')))
+        assert len(cases) == 23 and all(sha(p) == h for p, h in protected.items())
         report['status'] = 'passed'
     finally:
         (output/'result.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf8')
