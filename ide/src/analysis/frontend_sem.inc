@@ -104,7 +104,7 @@ typedef struct xls_sem_proof {
     xarray located; /* every type edge and its own certified producer */
     size_t bytes,cloneBytes,facts;
     uint64_t nodes;
-    int shiftSafe;
+    int shiftSafe,hasSourcelessLocations;
 } xls_sem_proof;
 typedef struct xls_sem_unit {
     xatomic32 references;

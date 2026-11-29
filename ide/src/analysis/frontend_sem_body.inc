@@ -63,13 +63,23 @@ static int xlsSemBodyPrepareCount(const xls_sem_entry* old,size_t nodeCount,cons
          * All located edges retain the exact original preorder and run the
          * unchanged coordinate callback. Unlocated types need no relocation. */
         xls_sem_apply apply=xlsSemApplyBegin(old,moves,sources,positions,function,cursor,start,shifted);
-        int okay=1;
-        for(size_t i=0;okay && i<proof->sources.Count;++i){
+        int unchanged=!shifted && !old->positions.Count && (!moves->changed || !proof->hasSourcelessLocations);
+        for(size_t i=0;i<proof->sources.Count;++i){
             const XL6_AstSource* source=*(const XL6_AstSource* const*)xrtArrayConstGet(&proof->sources,i);
             XL6_AstSource* target=xlsSemApplySource(source,&apply);
-            if(target && !xlsAstCloneSourceTargetValid(source,target,xlsSemApplyCursorSource,&apply))okay=0;
+            if(target && !xlsAstCloneSourceTargetValid(source,target,xlsSemApplyCursorSource,&apply))return 0;
+            if(unchanged && moves->changed && source->path){
+                const xls_sem_move* move=xrtMapConstGet(&moves->paths,
+                    (xbytesview){(const unsigned char*)source->path,strlen(source->path)});
+                unchanged=move && !move->changed;
+            }
         }
-        if(!okay)return 0;
+        /* With original coordinates, identical source bytes and unchanged
+         * symbol IDs, each position callback would only copy its input. */
+        if(unchanged){
+            xrtArrayUnit(positions);
+            *certifiedNodes=proof->nodes;return 1;
+        }
         for(size_t i=0;i<proof->located.Count;++i){
             const xls_sem_location* location=xrtArrayConstGet(&proof->located,i);
             const XL6_AstNode* node=location->node;apply.geometryOrigin=location->header;

@@ -10,6 +10,8 @@
 #include <string.h>
 static int proofTracking,denyProof,denyPush,denyInit;
 static void* trackedProof;
+static xarray* observedPositions;
+static size_t positionPushes;
 static int proofAllocation(size_t count,size_t size);
 static void* proofCalloc(size_t count,size_t size)
 {
@@ -20,7 +22,11 @@ static void* proofCalloc(size_t count,size_t size)
 static void proofFree(void* p)
 {if(p && p==trackedProof)trackedProof=NULL;xrtFree(p);}
 static bool proofPush(xarray* a,const void* p)
-{if(proofTracking && denyPush){--denyPush;return false;}return xrtArrayPush(a,p);}
+{
+    if(observedPositions && a==observedPositions)++positionPushes;
+    if(proofTracking && denyPush){--denyPush;return false;}
+    return xrtArrayPush(a,p);
+}
 static bool proofInit(xarray* a,size_t size)
 {if(proofTracking && denyInit){--denyInit;return false;}return xrtArrayInit(a,size);}
 #define xrtCalloc proofCalloc
@@ -114,6 +120,77 @@ static int admission(void)
     type->literalData=(unsigned char*)"";type->literalSize=SIZE_MAX;CHECK(!trackedCreate(&unit,4096) && !trackedProof);type->literalData=NULL;type->literalSize=0;
     xrtMapUnit(&sources);xrtMapUnit(&moves.paths);xrtArrayUnit(&nodes);xrtArrayUnit(&unit.facts);xl6AstFree(type);xl6AstFree(function);xl6AstFree(target);xrtFree(path);return 1;
 }
+static int coordinatePass(const xls_sem_entry* old,const xls_sem_moves* moves,const xmap* sources,
+    const XL6_AstNode* function,int shifted,int expected,size_t optimizedPushes,size_t recursivePushes)
+{
+    xarray optimized={0},original={0};
+    uint64_t certified=0,uncertified=0;
+    const xls_sem_cursor caret={0};
+    observedPositions=&optimized;positionPushes=0;
+    int okay=xlsSemBodyPrepareCount(old,1,moves,sources,&optimized,function,&caret,100,shifted,&certified);
+    observedPositions=NULL;
+    CHECK(okay==expected && positionPushes==optimizedPushes && (!!certified)==expected);
+    xls_sem_proof_control zero;xlsFrontendSemProofBegin(&zero,0);
+    observedPositions=&original;positionPushes=0;
+    okay=xlsSemBodyPrepareCount(old,1,moves,sources,&original,function,&caret,100,shifted,&uncertified);
+    observedPositions=NULL;xlsFrontendSemProofEnd(&zero);
+    CHECK(okay==expected && positionPushes==recursivePushes && !uncertified);
+    if(expected)CHECK(optimized.Count==original.Count);
+    for(size_t i=0;expected && i<optimized.Count;++i){
+        const xls_sem_position *a=xrtArrayConstGet(&optimized,i),*b=xrtArrayConstGet(&original,i);
+        CHECK(sameRange(a->range,b->range) && sameRange(a->token,b->token) && a->line==b->line && a->column==b->column);
+    }
+    xrtArrayUnit(&optimized);xrtArrayUnit(&original);return 1;
+}
+static int coordinateProof(void)
+{
+    const char *path="stable-proof.xl",*other="edited-proof.xl";
+    xbytesview key={(const unsigned char*)path,strlen(path)};
+    XL6_AstNode *node=xl6AstNew(XL6_AST_TYPE,NULL),*function=xl6AstNew(XL6_AST_FUNC,NULL);
+    XL6_AstNode* target=xl6AstNew(XL6_AST_MODULE,NULL);
+    CHECK(node && function && target && xl6AstSetSourceTree(node,path) && xl6AstSetSourceTree(target,path));
+    XL6_AstRange range={.known=1,.startOffset=2,.endOffset=4,.startLine=1,.startColumn=3,.endLine=1,.endColumn=5};
+    node->range=node->tokenRange=range;node->line=1;node->column=3;
+    xls_sem_unit unit={.symbols={100,104,100,1}};
+    xls_sem_fact fact={.inferred=node};
+    CHECK(xrtArrayInit(&unit.facts,sizeof(fact)) && xrtArrayPush(&unit.facts,&fact));
+    unit.proof=trackedCreate(&unit,4096);CHECK(unit.proof && !unit.proof->hasSourcelessLocations);
+    xls_sem_entry old={.unit=&unit};
+    xls_sem_moves moves={0};xmap sources={0};
+    CHECK(xrtMapInit(&sources,sizeof(XL6_AstNode*)) && xrtMapSet(&sources,key,&target) &&
+          xrtMapInit(&moves.paths,sizeof(xls_sem_move)));
+    xls_text *before=xlsTextCreate("abcdef\n",7,32,NULL),*after=xlsTextCreate("XYabcdef\n",9,32,NULL);
+    CHECK(before && after);
+    xls_sem_move edit={.path=other,.oldText=before,.newText=after,.delta=2,.changed=1};
+    xls_sem_move stable={.path=path};
+    CHECK(xrtMapSet(&moves.paths,key,&stable));
+    moves.changed=1;moves.only=edit;
+    CHECK(coordinatePass(&old,&moves,&sources,function,0,1,0,1));
+    CHECK(coordinatePass(&old,&moves,&sources,function,1,1,1,1));
+    xls_sem_position earlier={range,range,1,4};
+    CHECK(xrtArrayInit(&old.positions,sizeof(earlier)) && xrtArrayPush(&old.positions,&earlier));
+    CHECK(coordinatePass(&old,&moves,&sources,function,0,1,1,1));
+    xrtArrayUnit(&old.positions);
+    target->source->completionQuery=1;
+    CHECK(coordinatePass(&old,&moves,&sources,function,0,0,0,1));
+    target->source->completionQuery=0;
+    CHECK(xrtMapRemove(&moves.paths,key));
+    CHECK(coordinatePass(&old,&moves,&sources,function,0,0,0,0));
+    moves.changed=0;
+    CHECK(coordinatePass(&old,&moves,&sources,function,0,1,0,1));
+    moves.changed=1;edit.path=path;moves.only=edit;
+    CHECK(xrtMapSet(&moves.paths,key,&edit));
+    CHECK(coordinatePass(&old,&moves,&sources,function,0,1,1,1));
+    xlsSemProofDestroy(unit.proof);
+    xl6AstCopySource(node,NULL);node->range=node->tokenRange=range;node->line=1;node->column=3;
+    unit.proof=trackedCreate(&unit,4096);CHECK(unit.proof && unit.proof->hasSourcelessLocations);
+    CHECK(coordinatePass(&old,&moves,&sources,function,0,0,0,0));
+    moves.changed=0;
+    CHECK(coordinatePass(&old,&moves,&sources,function,0,1,0,1));
+    xlsSemProofDestroy(unit.proof);CHECK(!trackedProof);
+    xlsTextRelease(before);xlsTextRelease(after);xrtMapUnit(&sources);xrtMapUnit(&moves.paths);xrtArrayUnit(&unit.facts);
+    xl6AstFree(node);xl6AstFree(function);xl6AstFree(target);return 1;
+}
 static int boundaries(void)
 {
     xls_sem_unit unit={0};CHECK(xrtArrayInit(&unit.facts,sizeof(xls_sem_fact)));
@@ -155,6 +232,6 @@ static int generations(void)
 }
 int main(void)
 {
-    if(!admission() || !boundaries() || !generations())return 1;
+    if(!admission() || !coordinateProof() || !boundaries() || !generations())return 1;
     printf("analysis_semantic_proof_test passed: %u checks; complete immutable restoration certificates,original source/cursor/symbol/coordinate parity,optional OOM,quota,nested controls and independent8generations.\n",checks);return 0;
 }

@@ -57,6 +57,7 @@ static int xlsSemProofType(xls_sem_proof* proof,const xls_sem_symbol_span* span,
     if(node->line || node->column || node->range.known || node->tokenRange.known){
         xls_sem_location located={node,origin};
         if(!xrtArrayPush(&proof->located,&located) || !xlsSemProofFits(proof,limit))return 0;
+        if(!node->source || !node->source->path)proof->hasSourcelessLocations=1;
     }
     XL6_SymbolId ids[]={node->semanticSymbolId,node->semanticDeclaredSymbolId,
         node->semanticTargetSymbolId,node->semanticCompoundOperatorSymbolId};
