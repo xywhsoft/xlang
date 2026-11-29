@@ -60,6 +60,10 @@ int xidePathNativeKeyCompare(const wchar_t* left,const wchar_t* right)
     if(!left || !right) return (left!=NULL)-(right!=NULL);
     return CompareStringOrdinal(left,-1,right,-1,TRUE)-CSTR_EQUAL;
 }
+int xidePathKeyPrefixEqual(const wchar_t* key,const wchar_t* prefix,size_t length)
+{
+    return !length || (length<=INT_MAX && CompareStringOrdinal(key,(int)length,prefix,(int)length,TRUE)==CSTR_EQUAL);
+}
 char* xidePathNativeUtf8(const char* path)
 {
     wchar_t* input=xidePathNativeWide(path);

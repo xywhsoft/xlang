@@ -5,7 +5,7 @@
 在仓库根目录运行以下命令。同版本校准和候选对照各覆盖 12 个分析场景，默认每个场景做 4 对独立进程。候选报告固定已安装基线、候选服务、配套 IDE 和 XGE 的 SHA-256，以及 IDE 构建收据。恢复候选文件到其他位置时可通过 `--candidate-dir` 指定目录。
 
 ```powershell
-$report = 'dev/release-materials/provenance/lsp-stdio-transport-v2-20261129.json'
+$report = 'dev/release-materials/provenance/lsp-posix-workspace-20261129.json'
 python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode calibration --output ide/build/Release/lsp-0111-aa
 python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode comparison --output ide/build/Release/lsp-0111-ab
 ```
@@ -14,7 +14,7 @@ python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mod
 
 复验入口已通过 12 项控制测试。0.110 和 0.111 的实机正确性复验覆盖 720 次请求，48 个服务进程全部正常退出。错误的 IDE 文件在启动前被识别。正式校准预检的可用提交额度为 4.35 GiB。见 [复验入口验收](../../dev/release-materials/provenance/lsp-release-matrix-runner-20261129.json)。
 
-## Linux x64 协议和 stdio 复验
+## Linux x64 协议、stdio 和工作区复验
 
 在仓库根目录使用 C 编译器构建协议和 stdio 测试，运行时直接加载随包引擎的 XRT。测试覆盖分段帧、消息所有权、严格 UTF-8、文件 URI、UTF-16 位置、EOF 和打开管道时取消读线程。
 
@@ -25,17 +25,41 @@ mkdir -p "$output"
 cc -std=gnu11 -O2 -Wall -Wextra -Werror -finput-charset=UTF-8 \
   -DXLS_COMPILER_XRT -DXRT_MODULE_ALL \
   -Iide/src -Ilib/xrt ide/tests/lsp_wire_portable_test.c ide/src/protocol/lsp_wire.c \
+  ide/src/platform/path_posix.c \
   -L"$runtime" "-Wl,-rpath,$runtime" -lxl -o "$output/lsp_wire_portable_test"
 cc -std=gnu11 -O2 -Wall -Wextra -Werror -finput-charset=UTF-8 \
   -DXLS_COMPILER_XRT -DXRT_MODULE_ALL -Iide/src -Ilib/xrt \
-  ide/tests/lsp_stdio_transport_test.c ide/src/server/stdio_transport.c ide/src/protocol/lsp_wire.c \
+  ide/tests/lsp_stdio_transport_test.c ide/src/server/stdio_transport.c \
+  ide/src/protocol/lsp_wire.c ide/src/platform/path_posix.c \
   -L"$runtime" "-Wl,-rpath,$runtime" -lxl -o "$output/lsp_stdio_transport_test"
 (cd "$runtime" && "$output/lsp_wire_portable_test" && "$output/lsp_stdio_transport_test")
 ```
 
-Linux 支持本地绝对路径和 `localhost` 文件 URI。协议层测试完成后仍需在 Linux 上验收服务进程、工作区发现和原生分析。
+工作区复验需要区分大小写的文件系统。以下命令在 Linux 临时目录创建测试项目，构建产物继续存放在 `ide/build/`。
+
+```sh
+fixture=$(mktemp -d /tmp/xlang-lsp-workspace.XXXXXXXX)
+cc -std=gnu11 -O2 -Wall -Wextra -Werror -Wno-unused-parameter -finput-charset=UTF-8 \
+  -DXLS_COMPILER_XRT -DXRT_MODULE_ALL -ffunction-sections -fdata-sections -Iide/src -Ilib/xrt \
+  ide/tests/workspace_discovery_posix_test.c ide/src/platform/path_posix.c ide/src/platform/file_io.c \
+  ide/src/model/workspace.c ide/src/services/workspace_discovery.c ide/src/services/analysis_catalog.c \
+  ide/src/services/analysis_context.c ide/src/analysis/context.c ide/src/protocol/analysis_context_wire.c \
+  ide/src/protocol/lsp_wire.c ide/src/protocol/workspace_folders.c \
+  -Wl,--gc-sections -L"$runtime" "-Wl,-rpath,$runtime" -lxl -o "$output/workspace_discovery_posix_test"
+(cd "$runtime" && "$output/workspace_discovery_posix_test" "$fixture")
+```
+
+Linux 支持本地绝对路径和 `localhost` 文件 URI。完整服务进程和原生语义分析仍需在 Linux 上验收。
 
 ## 实施记录
+
+2026-11-29，Linux 工作区发现复用 XRT 路径、JSON、文件元数据和任务池。工作区根、项目归属及打开文档使用原生路径键。Linux 的键保留 UTF-8 大小写，批量文件身份检查同时识别硬链接和符号链接。Windows 继续使用原有宽字符键及路径身份规则。
+
+Linux x64 在区分大小写的文件系统上通过 91 项检查，包括 `.xlw` 和 `.xlp` 解码、大小写不同的项目和文件归属、忽略目录、符号链接边界，以及新增源文件与修改清单后的快照失效。单独修改源正文时，工作区发现快照保持有效。协议和 stdio 测试也已通过。
+
+Windows 使用 16 个独立进程对照 512 个源文件的工作区发现，计时从发送 `initialized` 到发现结果就绪且线程空闲，包含 75 ms 的调度等待。P50 从 144.17 ms 升至 147.79 ms，P95 从 167.23 ms 降至 160.46 ms。
+
+Windows 重编全部 36 个服务宿主对象。原生工作区发现和文件身份批量检查分别通过 550 项和 199 项断言。配套候选通过 46 组协议回归、11 项 IDE 联调和 109,256 行工作区压力测试。自动工作区专项覆盖 26 个场景。0.110 与 0.111 的 12 场景功能对照通过 1,440 次请求，96 个独立服务进程全部正常退出。正式校准预检的可用提交额度为 3.92 GiB，启动要求为 5 GiB。见 [跨平台工作区发现验收](../../dev/release-materials/provenance/lsp-posix-workspace-20261129.json)。
 
 2026-11-29，语言服务将 stdio 收发和读线程生命周期提取到单独模块。Windows 沿用可取消的同步读取。Linux 复用 XRT 线程，通过关闭独立管道唤醒等待，避免依赖客户端关闭 stdin。取消管道使用独立描述符，即使继承的 stdin 或 stdout 已关闭也不会占用它们。
 

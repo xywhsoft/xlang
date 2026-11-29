@@ -32,7 +32,7 @@
 #define QUEUE_LIMIT (64u*1024u*1024u)
 #define INVALIDATION_LIMIT 128u
 typedef struct message { struct message* next; xvalue* value; size_t size; int input,observation; } message;
-typedef struct document { char *uri,*path; wchar_t* pathKey; const char* text; xls_text* content; int version; unsigned long long generation,identity; unsigned char uriHash[32];xls_context* context;int binding; } document;
+typedef struct document { char *uri,*path; xide_path_key* pathKey; const char* text; xls_text* content; int version; unsigned long long generation,identity; unsigned char uriHash[32];xls_context* context;int binding; } document;
 enum syntax_request { SYNTAX_FOLD, SYNTAX_SELECTION, SYNTAX_FORMAT, SYNTAX_RANGE_FORMAT, SYNTAX_QUICK_FIX };
 typedef struct native_request { xvalue* id; xls_query* query; int document,version; unsigned long long identity,generation; enum syntax_request kind; } native_request;
 typedef struct semantic_request {
@@ -727,9 +727,9 @@ static void readerFinished(void* user,const char* error)
  if(error)fprintf(stderr,"xlang-ls: %s\n",error);
  EnterCriticalSection(&s->lock); s->eof=1; s->readFailed=error!=NULL; SetEvent(s->event); LeaveCriticalSection(&s->lock);
 }
-static wchar_t* newDocumentPathKey(const server* s,const char* path)
+static xide_path_key* newDocumentPathKey(const server* s,const char* path)
 {
- wchar_t* key=xidePathLexicalWide(path);
+ xide_path_key* key=xidePathLexicalKey(path);
  if(!key)return NULL;
  const char* peers[DOC_LIMIT];size_t count=0;
  for(int i=0;i<DOC_LIMIT;++i)if(s->docs[i].uri) {
@@ -755,7 +755,7 @@ static void documents(server* s,const char* method,const xvalue* params)
      text.Size>TEXT_LIMIT || text.Size>TOTAL_LIMIT-s->textBytes || !integer(get(item,"version"),&version))goto invalid;
   for(i=0;i<DOC_LIMIT && s->docs[i].uri;++i) {} if(i==DOC_LIMIT) goto invalid;
   xide_model_error e={0}; char* path=xideLspUriToPath(uri,&e); if(!path || !xidePathHasExtension(path,".xl")) { free(path); goto invalid; }
-  wchar_t* key=newDocumentPathKey(s,path);if(!key){free(path);goto invalid;}
+  xide_path_key* key=newDocumentPathKey(s,path);if(!key){free(path);goto invalid;}
   xls_text* content=xlsTextCreate(text.Data,text.Size,TEXT_LIMIT,NULL); char* name=copy(uri);
   unsigned char uriHash[32];
   if(!content || !name || !xlsInputStateUri(uri,uriHash)) { free(path); free(key); xlsTextRelease(content); free(name); goto invalid; }

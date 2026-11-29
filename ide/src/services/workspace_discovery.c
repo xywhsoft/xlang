@@ -7,15 +7,13 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
-#include <wchar.h>
-#include <windows.h>
 #define DISCOVERY_LABELS (16u*1024u*1024u)
 #define DISCOVERY_MANIFESTS 256u
-typedef struct discovery_dir {char* path;wchar_t* key;xfileinfo identity;unsigned char hash[32];} discovery_dir;
-typedef struct discovery_manifest {char* path;wchar_t* key;xfileinfo identity;unsigned char hash[32];int kind;} discovery_manifest;
-typedef struct discovery_path {char* path;wchar_t* key;} discovery_path;
+typedef struct discovery_dir {char* path;xide_path_key* key;xfileinfo identity;unsigned char hash[32];} discovery_dir;
+typedef struct discovery_manifest {char* path;xide_path_key* key;xfileinfo identity;unsigned char hash[32];int kind;} discovery_manifest;
+typedef struct discovery_path {char* path;xide_path_key* key;} discovery_path;
 typedef struct discovery_name {char* name;size_t size;xfiletype type;} discovery_name;
-typedef struct discovery_context {const wchar_t* key;xvalue* value;} discovery_context;
+typedef struct discovery_context {const xide_path_key* key;xvalue* value;} discovery_context;
 typedef struct discovery_proof {xatomic32 refs,invalid;xide_discovery_limits limits;xarray directories,manifests;} discovery_proof;
 struct xide_discovery_snapshot {xatomic32 refs;discovery_proof* proof;xvalue* value;xide_analysis_catalog* catalog;unsigned char fingerprint[32];};
 static void* proofRetain(void*);static void proofRelease(void*);
@@ -41,21 +39,21 @@ static int sameFile(const xfileinfo* a,const xfileinfo* b)
 static int ignored(xstrview name)
 {
  static const char* const names[]={".git",".hg",".svn","extlibs","node_modules","build","release","release-materials",".xlang-ide",".xlang-update","update_info",".cache"};
- for(size_t i=0;i<sizeof(names)/sizeof(*names);++i)if(name.Size==strlen(names[i])&&!_strnicmp(name.Data,names[i],name.Size))return 1;
+ for(size_t i=0;i<sizeof(names)/sizeof(*names);++i)if(xrtStrCaseEqual(name,xrtStrView(names[i])))return 1;
  return 0;
 }
 static int sourceName(xstrview n)
-{return (n.Size>=3&&!_strnicmp(n.Data+n.Size-3,".xl",3)) || (n.Size>=4&&(!_strnicmp(n.Data+n.Size-4,".xlp",4)||!_strnicmp(n.Data+n.Size-4,".xlw",4)));}
+{return xrtStrCaseEnds(n,XRT_STR_LITERAL(".xl")) || xrtStrCaseEnds(n,XRT_STR_LITERAL(".xlp")) || xrtStrCaseEnds(n,XRT_STR_LITERAL(".xlw"));}
 int xideWorkspaceDiscoveryRelevantPath(const xide_workspace_folders* roots,const char* path)
 {
- wchar_t* key=xidePathLexicalWide(path);if(!key)return 1;size_t length=wcslen(key);int matched=0;
+ xide_path_key* key=xidePathLexicalKey(path);if(!key)return 1;size_t length=xidePathKeyLength(key);int matched=0;
  for(size_t i=0;i<xideWorkspaceFoldersCount(roots);++i){const char* root=NULL;
   if(!xideWorkspaceFoldersAt(roots,i,NULL,NULL,&root)){free(key);return 1;}
-  wchar_t* base=xidePathLexicalWide(root);if(!base){free(key);return 1;}size_t n=wcslen(base);
-  int within=length>=n && CompareStringOrdinal(key,(int)n,base,(int)n,TRUE)==CSTR_EQUAL && (length==n || base[n-1]==L'/' || key[n]==L'/');free(base);if(!within)continue;
-  matched=1;int excluded=0;const wchar_t* at=key+n;if(*at==L'/')++at;
-  while(*at){const wchar_t* end=wcschr(at,L'/');if(!end)end=at+wcslen(at);size_t size=(size_t)(end-at);char ascii[32];int plain=size<sizeof(ascii);
-   for(size_t j=0;plain && j<size;++j){plain=at[j]<128;if(plain)ascii[j]=(char)at[j];}
+  xide_path_key* base=xidePathLexicalKey(root);if(!base){free(key);return 1;}size_t n=xidePathKeyLength(base);
+  int within=length>=n && xidePathKeyPrefixEqual(key,base,n) && (length==n || base[n-1]=='/' || key[n]=='/');free(base);if(!within)continue;
+  matched=1;int excluded=0;const xide_path_key* at=key+n;if(*at=='/')++at;
+  while(*at){const xide_path_key* end=at;while(*end && *end!='/')++end;size_t size=(size_t)(end-at);char ascii[32];int plain=size<sizeof(ascii);
+   for(size_t j=0;plain && j<size;++j){plain=(unsigned)at[j]<128;if(plain)ascii[j]=(char)at[j];}
    if(plain && ignored((xstrview){ascii,size})){excluded=1;break;}at=*end?end+1:end;
   }
   if(!excluded){free(key);return 1;}
@@ -83,9 +81,12 @@ static int enumerate(const char* path,xarray* names,unsigned char hash[32],const
   xstrview n=entry.Name;
   if((n.Size==1&&n.Data[0]=='.') || (n.Size==2&&!memcmp(n.Data,"..",2)))continue;
   if(!charge(visited,1,limits->entries)){okay=fail(e,"Workspace discovery entry limit exceeded.");break;}
-  if(!(entry.Flags&XDIR_ENTRY_UTF8) || !n.Size || n.Size>32767 || memchr(n.Data,0,n.Size) || memchr(n.Data,'/',n.Size) || memchr(n.Data,'\\',n.Size) || !xrtUtf8Valid(n,NULL)){okay=fail(e,"Workspace directory has an unsupported name.");break;}
+  if(!(entry.Flags&XDIR_ENTRY_UTF8) || !n.Size || n.Size>32767 || memchr(n.Data,0,n.Size) || memchr(n.Data,'/',n.Size) || !xrtUtf8Valid(n,NULL)){okay=fail(e,"Workspace directory has an unsupported name.");break;}
+#ifdef _WIN32
+  if(memchr(n.Data,'\\',n.Size)){okay=fail(e,"Workspace directory has an unsupported name.");break;}
   for(size_t i=0;i<n.Size;++i)if((unsigned char)n.Data[i]<32){okay=fail(e,"Workspace name cannot be represented by the file URI protocol.");break;}
   if(!okay)break;
+#endif
   xfiletype type=entry.Info.Type;
   if((type==XFILE_TYPE_DIRECTORY || type==XFILE_TYPE_LINK) && ignored(n))continue;
   if(type==XFILE_TYPE_NONE){okay=fail(e,"Workspace entry type is unavailable.");break;}
@@ -117,16 +118,16 @@ static int addDirectory(discovery_build* b,const char* path,int root,xide_model_
  if(!index)return fail(e,"Cannot index workspace directory identities.");
  if(!added){discovery_dir* prior=(discovery_dir*)b->snapshot->proof->directories.Data+*index;return xidePathLexicalEqual(prior->path,path) || fail(e,"Workspace directory aliases need explicit configuration.");}
  if(b->snapshot->proof->directories.Count==b->input->limits.directories)return fail(e,"Workspace discovery directory limit exceeded.");
- discovery_dir dir={.identity=info};dir.path=copy(path);dir.key=xidePathLexicalWide(path);
- if(!dir.path || !dir.key || strlen(path)>32767 || !charge(&b->labels,strlen(path)+1+(wcslen(dir.key)+1)*sizeof(wchar_t)+sizeof(dir),b->input->limits.labels) || !xrtArrayPush(&b->snapshot->proof->directories,&dir)){
+ discovery_dir dir={.identity=info};dir.path=copy(path);dir.key=xidePathLexicalKey(path);
+ if(!dir.path || !dir.key || strlen(path)>32767 || !charge(&b->labels,strlen(path)+1+xidePathKeyBytes(dir.key)+sizeof(dir),b->input->limits.labels) || !xrtArrayPush(&b->snapshot->proof->directories,&dir)){
   free(dir.path);free(dir.key);return fail(e,"Workspace directory metadata exceeded its allocation or byte limit.");
  }
  *index=b->snapshot->proof->directories.Count-1;return 1;
 }
 static int addPath(discovery_build* b,const char* path,xide_model_error* e)
 {
- discovery_path item={.path=copy(path),.key=xidePathLexicalWide(path)};
- if(b->paths.Count==65536 || !item.path || !item.key || strlen(path)>32767 || !charge(&b->labels,strlen(path)+1+(wcslen(item.key)+1)*sizeof(wchar_t)+sizeof(item),b->input->limits.labels) || !xrtArrayPush(&b->paths,&item)){
+ discovery_path item={.path=copy(path),.key=xidePathLexicalKey(path)};
+ if(b->paths.Count==65536 || !item.path || !item.key || strlen(path)>32767 || !charge(&b->labels,strlen(path)+1+xidePathKeyBytes(item.key)+sizeof(item),b->input->limits.labels) || !xrtArrayPush(&b->paths,&item)){
   free(item.path);free(item.key);return fail(e,"Workspace member metadata exceeded its allocation or byte limit.");
  }return 1;
 }
@@ -173,13 +174,13 @@ done:
 static int loadManifest(discovery_build* b,const char* path,int kind,xide_model_error* e)
 {
  if(stopped(b->cancel))return 0;
- wchar_t* key=xidePathLexicalWide(path);if(!key)return fail(e,"Cannot normalize a workspace manifest.");
+ xide_path_key* key=xidePathLexicalKey(path);if(!key)return fail(e,"Cannot normalize a workspace manifest.");
  for(size_t i=0;i<b->snapshot->proof->manifests.Count;++i){discovery_manifest* old=(discovery_manifest*)b->snapshot->proof->manifests.Data+i;if(!xidePathNativeKeyCompare(key,old->key)){
    free(key);xfileinfo info={0};if(strcmp(path,old->path) && (!xideIoReceiptStat(path,&info)||!identity(&info,&old->identity,XFILE_TYPE_FILE)))return fail(e,"Manifest paths collide under native lexical comparison.");
    return old->kind==kind || fail(e,"A manifest has conflicting workspace/project roles.");
   }}
  if(b->snapshot->proof->manifests.Count==DISCOVERY_MANIFESTS){free(key);return fail(e,"Workspace manifest count exceeded its limit.");}
- discovery_manifest record={.key=key,.path=copy(path),.kind=kind};xvalue* root=NULL;int okay=record.path && charge(&b->labels,strlen(path)+1+(wcslen(key)+1)*sizeof(wchar_t)+sizeof(record),b->input->limits.labels) &&
+ discovery_manifest record={.key=key,.path=copy(path),.kind=kind};xvalue* root=NULL;int okay=record.path && charge(&b->labels,strlen(path)+1+xidePathKeyBytes(key)+sizeof(record),b->input->limits.labels) &&
   readManifest(path,&b->input->limits,&b->output->work.manifestBytes,&record.identity,record.hash,&root,stopped,b->cancel,e);
  if(okay)okay=xrtArrayPush(&b->snapshot->proof->manifests,&record);
  if(!okay){free(record.path);free(key);xrtValueRelease(root);return fail(e,*e->message ? e->message : "Cannot retain workspace manifest provenance.");}
@@ -245,9 +246,9 @@ static size_t proofBytes(const discovery_proof* s)
  if(s->directories.Capacity>SIZE_MAX/sizeof(discovery_dir) || s->manifests.Capacity>SIZE_MAX/sizeof(discovery_manifest) ||
   !charge(&bytes,s->directories.Capacity*sizeof(discovery_dir),SIZE_MAX) || !charge(&bytes,s->manifests.Capacity*sizeof(discovery_manifest),SIZE_MAX))return 0;
  for(size_t i=0;i<s->directories.Count;++i){discovery_dir* d=(discovery_dir*)s->directories.Data+i;
-  if(!charge(&bytes,strlen(d->path)+1,SIZE_MAX) || !charge(&bytes,(wcslen(d->key)+1)*sizeof(wchar_t),SIZE_MAX))return 0;}
+  if(!charge(&bytes,strlen(d->path)+1,SIZE_MAX) || !charge(&bytes,xidePathKeyBytes(d->key),SIZE_MAX))return 0;}
  for(size_t i=0;i<s->manifests.Count;++i){discovery_manifest* m=(discovery_manifest*)s->manifests.Data+i;
-  if(!charge(&bytes,strlen(m->path)+1,SIZE_MAX) || !charge(&bytes,(wcslen(m->key)+1)*sizeof(wchar_t),SIZE_MAX))return 0;}
+  if(!charge(&bytes,strlen(m->path)+1,SIZE_MAX) || !charge(&bytes,xidePathKeyBytes(m->key),SIZE_MAX))return 0;}
  return bytes;
 }
 void xideDiscoverySnapshotRelease(xide_discovery_snapshot* s)

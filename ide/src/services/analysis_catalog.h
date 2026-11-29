@@ -1,5 +1,6 @@
 #ifndef XIDE_ANALYSIS_CATALOG_H
 #define XIDE_ANALYSIS_CATALOG_H
+#include "platform/path.h"
 #include "protocol/analysis_context_wire.h"
 typedef struct xide_analysis_catalog xide_analysis_catalog;
 /* Optional immutable external membership/configuration evidence. Installed
@@ -31,13 +32,13 @@ void xideAnalysisCatalogDestroy(xide_analysis_catalog* catalog);
 /* Borrowed context. Ambiguous membership needs an explicit selected project;
    an unrelated selection does not resolve ambiguity. Safe concurrent reads. */
 enum xide_analysis_binding xideAnalysisCatalogFind(const xide_analysis_catalog* catalog,const char* path,const xls_context** context);
-enum xide_analysis_binding xideAnalysisCatalogFindNative(const xide_analysis_catalog* catalog,const wchar_t* key,const xls_context** context);
+enum xide_analysis_binding xideAnalysisCatalogFindNative(const xide_analysis_catalog* catalog,const xide_path_key* key,const xls_context** context);
 /* All explicitly configured project owners, independent of selectedProject.
    Bits address At order (at most64). Native lookup allocates nothing and does
    not inspect disk, aliases, imports or directory containment. An unlisted
    dependency has no owners even when its path is under a project directory.
    This is membership, not OS writability or rename-safety/freshness proof. */
-int xideAnalysisCatalogOwnersNative(const xide_analysis_catalog* catalog,const wchar_t* key,uint64_t* owners);
+int xideAnalysisCatalogOwnersNative(const xide_analysis_catalog* catalog,const xide_path_key* key,uint64_t* owners);
 /* Complete known retained payload, including allocated binding capacity before
    duplicate compaction, contexts, keys, package and catalog. Excludes allocator
    metadata and temporary construction. No traversal or allocation. */

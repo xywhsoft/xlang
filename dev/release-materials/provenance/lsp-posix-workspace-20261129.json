@@ -1,0 +1,307 @@
+{
+  "schema": 1,
+  "platform": "win_x64",
+  "installedVersion": "0.110",
+  "candidateVersion": "0.111",
+  "candidateDirectory": "ide/build/Release/lsp-posix-workspace-20261129/candidate-release",
+  "candidate": {
+    "xlang_ide.exe": "e8a103685b0a5580e172934b3a340bc074e9f3241485ce3a133c2e0fec96425b",
+    "xlang-ls.exe": "274ba36bfb4fde99638b2d6df4f47195f93e47b92f583644c6dcd69453e8e869",
+    "xlang_ide_xge.dll": "d7c698217f6820944f74ea0646d8084145e4c19b188b9474300276b4ccfd5158",
+    "gui-candidate-build-inputs.json": "e4892180007246933b484bb8f33473709a78b17f5db87e7c01b76c8a1fe01b57"
+  },
+  "liveReleaseAfter": {
+    "xl.exe": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+    "xl.dll": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
+    "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide.exe": "1230bab2e0bed4f695fc0d7a3df89fbd161669e36b65f8744ab4d6caf2bd8ca8",
+    "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+    "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2"
+  },
+  "date": "2026-11-29",
+  "baseCommit": "fa04fb902",
+  "externalPublishPerformed": false,
+  "matrixInput": {
+    "path": "ide/build/Release/lsp-posix-workspace-20261129/candidate-input.json",
+    "sha256": "ef45e6cf82eec45418bae7962f750afca0262cb03ca58d41fd0c5b505a3f4823",
+    "bytes": 1245
+  },
+  "previous": {
+    "path": "dev/release-materials/provenance/lsp-stdio-transport-v2-20261129.json",
+    "sha256": "6ff58172662a326ca894b16484bffe35f31aa612f65d1c181a3048c23998eea4",
+    "bytes": 14702
+  },
+  "build": {
+    "path": "ide/build/Release/lsp-posix-workspace-20261129/candidate-release/incremental-build.json",
+    "sha256": "c8818df8300c0f2a9be72c437f62e53b321e4909a6b8477d39ef7433c73b9ae2",
+    "bytes": 159183
+  },
+  "recompiledHostObjects": 36,
+  "linux": {
+    "scope": "Workspace discovery worker, manifest decoding and path checks with release XRT",
+    "checks": 91,
+    "log": {
+      "path": "ide/build/Release/lsp-posix-workspace-20261129/linux-acceptance-retry.log",
+      "sha256": "dff78e83dd117a7d2920dbc804b795e3497edac3c95c478519b9982398a21b0f",
+      "bytes": 5286
+    },
+    "firstCompilation": {
+      "path": "ide/build/Release/lsp-posix-workspace-20261129/linux-acceptance.log",
+      "sha256": "36080134f04630141b76d6c2358c324d867213df6883ddd1ca82fbc665ba9f29",
+      "bytes": 7568
+    },
+    "artifacts": [
+      {
+        "path": "ide/build/Release/lsp-posix-workspace-20261129/workspace_discovery_posix_test",
+        "sha256": "c4547faa165a1e75dc62bd10198078f813315bc743e7b0d71154b944ec182c0e",
+        "bytes": 120992
+      },
+      {
+        "path": "ide/build/Release/lsp-posix-workspace-20261129/lsp_wire_posix",
+        "sha256": "251eae92345df44f7956a23ee8f4d6f9c776c44209e192a1425f5567d8588cb0",
+        "bytes": 40336
+      },
+      {
+        "path": "ide/build/Release/lsp-posix-workspace-20261129/lsp_stdio_posix",
+        "sha256": "c7b5b123c3188ba40a519888982701ccf0586d6f5876bba3f422623d04333a94",
+        "bytes": 45368
+      }
+    ],
+    "inputs": [
+      {
+        "path": "ide/src/platform/path_posix.c",
+        "sha256": "045ce20d0767f2785321dc941795dbffba41e181b60a3bc2d473e61ee464d717",
+        "bytes": 7130
+      },
+      {
+        "path": "ide/src/platform/path.h",
+        "sha256": "bc5c9322ae06073a69ae3baf89eb442601cc3bb521d6fbc8f53cbc04d7beb67f",
+        "bytes": 3177
+      },
+      {
+        "path": "ide/src/platform/file_io.c",
+        "sha256": "83afccadd8681963895aba26a0f1d756bba0f27061ece15793c90466cd0ecb56",
+        "bytes": 3110
+      },
+      {
+        "path": "ide/src/model/workspace.c",
+        "sha256": "4a51484a20e0494498a14d6eff6a4af69ee64a8bafa81b58aa6cc9a07ad1cb9d",
+        "bytes": 65674
+      },
+      {
+        "path": "ide/src/services/workspace_discovery.c",
+        "sha256": "723aeab2a43c3d859fdaecba2d0f32843075e664a6ebd2e513876b99c995b416",
+        "bytes": 29944
+      },
+      {
+        "path": "ide/src/services/analysis_catalog.c",
+        "sha256": "b57eefab69ae5cc1999b9559f422ca1553bfc8fdcc75e4144af539b24c6c8931",
+        "bytes": 12334
+      },
+      {
+        "path": "ide/src/services/analysis_catalog.h",
+        "sha256": "662ef23508a496208607fa2c5e1fa13c4cddd15d3c515d9fa8b67cd461fab40c",
+        "bytes": 4834
+      },
+      {
+        "path": "ide/src/services/analysis_context.c",
+        "sha256": "657e358c2f8c7560c189211d8f1aacdf8688ae04c03878f0a32bb72376d3e576",
+        "bytes": 5638
+      },
+      {
+        "path": "ide/src/analysis/context.c",
+        "sha256": "2e81a6a976d7c9e0ec5617077988ad2a3d99334411f9f0d3fbcbf940977548bd",
+        "bytes": 5406
+      },
+      {
+        "path": "ide/src/protocol/analysis_context_wire.c",
+        "sha256": "017db8b9eaa135657715f9084995954274bd59571dbf8b73f86452da76b8bfca",
+        "bytes": 5310
+      },
+      {
+        "path": "ide/src/protocol/lsp_wire.c",
+        "sha256": "42f8350f6b9f04edaa7d37f2a9e3c1d4fc04084faf93382233a17df2039dc677",
+        "bytes": 13498
+      },
+      {
+        "path": "ide/src/protocol/workspace_folders.c",
+        "sha256": "b887be5020c15b54316ee0b06c0818a2e1ce303d91b6a6d03ea43f98f8d44fb6",
+        "bytes": 6130
+      },
+      {
+        "path": "ide/tests/workspace_discovery_posix_test.c",
+        "sha256": "4215115acc3ead6a434cf18c7957273f58ea04665fae27a8460a8b6f1fd1a260",
+        "bytes": 7863
+      },
+      {
+        "path": "lib/xrt/xrt.h",
+        "sha256": "7dd32c65c0779e94e630768902cc3e6eb79e25c7ddbc2d264603d36bae7220b0",
+        "bytes": 9258838
+      }
+    ],
+    "runtime": [
+      {
+        "path": "release/linux_x64/libxl.so",
+        "sha256": "8042b26ffc0e63a2dd6e3fa20d2001df578ce9bd615caacdf9ed2b79cc95acd4",
+        "bytes": 16702416
+      },
+      {
+        "path": "release/linux_x64/xl",
+        "sha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "bytes": 47224
+      }
+    ]
+  },
+  "windowsNative": [
+    {
+      "name": "workspace_discovery_test",
+      "checks": 550,
+      "artifact": {
+        "path": "ide/build/Release/lsp-posix-workspace-20261129/workspace_discovery_test.exe",
+        "sha256": "e1a8a51fb2fbbc3b60acf5ceaffcd4ab5fab4a32f899d046b47254b3822af4ee",
+        "bytes": 11458894
+      },
+      "log": {
+        "path": "ide/build/Release/lsp-posix-workspace-20261129/run-workspace_discovery_test.log",
+        "sha256": "3fe9b6224787acadc36a1fe331b8ead36a057912f9c11d23c17977d25c969eec",
+        "bytes": 203
+      }
+    },
+    {
+      "name": "path_identity_batch_test",
+      "checks": 199,
+      "artifact": {
+        "path": "ide/build/Release/lsp-posix-workspace-20261129/path_identity_batch_test.exe",
+        "sha256": "4d56b5f7e88548fabec520cc3d22088cdefefbca6e0ebdddefde39b98308a671",
+        "bytes": 11429420
+      },
+      "log": {
+        "path": "ide/build/Release/lsp-posix-workspace-20261129/run-path_identity_batch_test.log",
+        "sha256": "f745d1452aa305c42f6a13650edb21d4141cd41864059ca94ba97f07f8add64f",
+        "bytes": 174
+      }
+    }
+  ],
+  "gui": {
+    "path": "ide/build/Release/lsp-posix-workspace-20261129/paired-gui-qa-1795944401536117400/result.json",
+    "sha256": "ae1614c43bb2dc8d6780f93e665d896cc523f9e5a7bf8d1256b9c6f0bd9ee461",
+    "bytes": 100269
+  },
+  "guiChecks": 11,
+  "protocol": {
+    "path": "ide/build/Release/lsp-posix-workspace-20261129/paired-protocol-release-1795944461951107600/result.json",
+    "sha256": "c4a884fce474539cd964691e849112ee8a3dccf87e5dcad9545f3b38deac13ab",
+    "bytes": 39262
+  },
+  "protocolGroups": 46,
+  "automaticWorkspace": {
+    "result": {
+      "path": "ide/build/Release/lsp-posix-workspace-20261129/paired-protocol-release-1795944461951107600/automatic_workspace/result.json",
+      "sha256": "b635b868ae1ed0adb2d517a37156472ba4141f5b212e10f65ad089b0584c6208",
+      "bytes": 4311
+    },
+    "cases": 26
+  },
+  "timing": {
+    "result": {
+      "path": "ide/build/Release/lsp-posix-workspace-20261129/discovery-timing/result.json",
+      "sha256": "e32b36ea288cd12723790164a91256db205efc3cf74f330f0b31b5ced31bc8d9",
+      "bytes": 123293
+    },
+    "processes": 16,
+    "scope": "initialized to visible and idle native discovery, including scheduling delay and polling",
+    "formal": false,
+    "sources": 512,
+    "summary": {
+      "previous": {
+        "ms": {
+          "samples": 8,
+          "p50": 144.1727,
+          "p95": 167.2284,
+          "maximum": 167.2284
+        },
+        "cycles": {
+          "samples": 8,
+          "p50": 257699890,
+          "p95": 324484930,
+          "maximum": 324484930
+        }
+      },
+      "candidate": {
+        "ms": {
+          "samples": 8,
+          "p50": 147.7918,
+          "p95": 160.4592,
+          "maximum": 160.4592
+        },
+        "cycles": {
+          "samples": 8,
+          "p50": 272775300,
+          "p95": 316637405,
+          "maximum": 316637405
+        }
+      }
+    }
+  },
+  "largeWorkspace": {
+    "result": {
+      "path": "ide/build/Release/lsp-posix-workspace-20261129/workspace-109256-lines/result.json",
+      "sha256": "94bf035be1fea7f6ed05a97976a2b65ed136ab58fc49f91d7a46fe356c63ac46",
+      "bytes": 555421
+    },
+    "sourceLines": 109256,
+    "roots": 17,
+    "edits": 8,
+    "closeCycles": 2
+  },
+  "functionalMatrix": {
+    "result": {
+      "path": "ide/build/Release/lsp-posix-workspace-20261129/functional-matrix/qualification.json",
+      "sha256": "12b1569402eda3c161917aa9a85cbd1bb9ec5c931fcc0108aee424278b91e4f0",
+      "bytes": 3112
+    },
+    "cases": 12,
+    "queries": 1440,
+    "processes": 96,
+    "status": "functional-results-passed"
+  },
+  "formalCalibration": {
+    "status": "resource-preflight",
+    "result": {
+      "path": "ide/build/Release/lsp-posix-workspace-20261129/formal-calibration/qualification.json",
+      "sha256": "5eaab6eabd93f2338b84a728b4698ec31dd6d47978ee7a8e23a11b2ee9c25d1f",
+      "bytes": 2274
+    },
+    "preflight": [
+      {
+        "time": 1795944592.3594651,
+        "requiredGiB": 5,
+        "phase": "initial",
+        "length": 64,
+        "load": 63,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 12539822080,
+        "totalCommit": 38598594560,
+        "availableCommit": 4209467392,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071228928,
+        "availableExtended": 0
+      }
+    ]
+  },
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-posix-workspace-20261129/evidence.tar.gz",
+      "sha256": "13fdb08af5790ec6e3b097b516140a0f27e3712b14cf9934af0e4c4ece86c941",
+      "bytes": 34136850
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-posix-workspace-20261129/evidence.tar.gz.manifest.json",
+      "sha256": "696bfd6758702e6c75b073fbc4d4a3c999173092430ae8b717b61313deebf338",
+      "bytes": 705092
+    },
+    "entries": 1787,
+    "uniquePayloads": 1205
+  }
+}

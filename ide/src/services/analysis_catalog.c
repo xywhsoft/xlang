@@ -1,12 +1,10 @@
 #include "services/analysis_catalog.h"
-#include "platform/path.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <wchar.h>
-typedef struct binding { wchar_t* key;size_t owner; } binding;
+typedef struct binding { xide_path_key* key;size_t owner; } binding;
 struct xide_analysis_catalog {xatomic32 references;xls_context* projects[64];size_t count,bindingCount,selectedOwner,bytes;binding* bindings;char* package;
- xls_context* files[64];wchar_t* fileKeys[64];size_t fileCount;int complete;xide_analysis_catalog_guard guard;};
+ xls_context* files[64];xide_path_key* fileKeys[64];size_t fileCount;int complete;xide_analysis_catalog_guard guard;};
 static xstrview sv(const char* s) {return (xstrview){s,strlen(s)};}
 static const xvalue* get(const xvalue* v,const char* key) {return v && xrtValueType(v)==XVALUE_OBJECT ? xrtValueObjectGet(v,sv(key)) : NULL;}
 static const char* text(const xvalue* v) {xstrview s={0};return xrtValueGetString(v,&s) && s.Size<=32767 && (!s.Size || (s.Data && !memchr(s.Data,0,s.Size))) ? (s.Data ? s.Data : "") : NULL;}
@@ -52,8 +50,8 @@ xide_analysis_catalog* xideAnalysisCatalogCreate(const xvalue* value,char* error
   const xls_context_spec* spec=xlsContextSpec(c->projects[i]);
   for(size_t j=0;j<=spec->lists[XLS_CONTEXT_MEMBERS].count;++j) {
    const char* path=j ? spec->lists[XLS_CONTEXT_MEMBERS].items[j-1] : spec->entry;
-   wchar_t* key=xrtPathIsAbs(path) ? xidePathNativeWide(path) : NULL;if(!key) goto invalid;
-   size_t charge=(wcslen(key)+1)*sizeof(wchar_t);if(charge>64u*1024u*1024u-bytes) {free(key);goto invalid;}
+   xide_path_key* key=xrtPathIsAbs(path) ? xidePathNativeKey(path) : NULL;if(!key) goto invalid;
+   size_t charge=xidePathKeyBytes(key);if(charge>64u*1024u*1024u-bytes) {free(key);goto invalid;}
    c->bindings[c->bindingCount++]=(binding){key,i};bytes+=charge;
   }
  }
@@ -66,7 +64,7 @@ xide_analysis_catalog* xideAnalysisCatalogCreate(const xvalue* value,char* error
  c->bindingCount=kept;
  c->bytes=sizeof(*c)+bindings*sizeof(*c->bindings)+(c->package ? strlen(c->package)+1 : 0);
  for(size_t i=0;i<c->count;++i)c->bytes+=xlsContextBytes(c->projects[i]);
- for(size_t i=0;i<c->bindingCount;++i)c->bytes+=(wcslen(c->bindings[i].key)+1)*sizeof(wchar_t);
+ for(size_t i=0;i<c->bindingCount;++i)c->bytes+=xidePathKeyBytes(c->bindings[i].key);
  /* Metadata only: never infer roots by walking directories or opening files.
     Validate even redundant input, then union by the existing native path key. */
  size_t labels=0,contextBytes=0;
@@ -76,14 +74,14 @@ xide_analysis_catalog* xideAnalysisCatalogCreate(const xvalue* value,char* error
   if(!path || !xrtPathIsAbs(path) || !xidePathHasExtension(path,".xl") || !xrtUtf8Valid(sv(path),NULL) ||
      strlen(path)+1>16u*1024u*1024u-labels)goto invalid;
   labels+=strlen(path)+1;
-  wchar_t* key=xidePathNativeWide(path);if(!key)goto memory;
+  xide_path_key* key=xidePathNativeKey(path);if(!key)goto memory;
   if(!xideAnalysisCatalogOwnersNative(c,key,&owners)){free(key);goto invalid;}
   int duplicate=owners!=0;
   for(size_t j=0;j<c->fileCount && !duplicate;++j)duplicate=!xidePathNativeKeyCompare(key,c->fileKeys[j]);
   if(duplicate){free(key);continue;}
   if(c->count+c->fileCount==64){free(key);goto invalid;}
   xls_context* file=xideAnalysisCatalogFile(c,path);if(!file){free(key);goto memory;}
-  size_t add=xlsContextBytes(file),keyBytes=(wcslen(key)+1)*sizeof(wchar_t);
+  size_t add=xlsContextBytes(file),keyBytes=xidePathKeyBytes(key);
   if(add>16u*1024u*1024u-contextBytes || keyBytes>64u*1024u*1024u-bytes){free(key);xlsContextRelease(file);goto invalid;}
   contextBytes+=add;bytes+=keyBytes;c->bytes+=add+keyBytes;
   c->files[c->fileCount]=file;c->fileKeys[c->fileCount++]=key;
@@ -112,7 +110,7 @@ int xideAnalysisCatalogValidate(const xide_analysis_catalog* c,int (*cancelled)(
  if(cancelled&&cancelled(user)){fail(error,capacity,"Analysis catalog evidence validation cancelled.");return 0;}
  return !c || !c->guard.value || c->guard.validate(c->guard.value,cancelled,user,error,capacity);
 }
-enum xide_analysis_binding xideAnalysisCatalogFindNative(const xide_analysis_catalog* c,const wchar_t* key,const xls_context** context)
+enum xide_analysis_binding xideAnalysisCatalogFindNative(const xide_analysis_catalog* c,const xide_path_key* key,const xls_context** context)
 {
  if(context) *context=NULL;
  if(!c || !key || !context) return XIDE_ANALYSIS_ERROR;
@@ -133,10 +131,10 @@ enum xide_analysis_binding xideAnalysisCatalogFind(const xide_analysis_catalog* 
 {
  if(context) *context=NULL;
  if(!c || !path || !context || !xrtPathIsAbs(path)) return XIDE_ANALYSIS_ERROR;
- wchar_t* key=xidePathNativeWide(path);if(!key) return XIDE_ANALYSIS_ERROR;
+ xide_path_key* key=xidePathNativeKey(path);if(!key) return XIDE_ANALYSIS_ERROR;
  enum xide_analysis_binding result=xideAnalysisCatalogFindNative(c,key,context);free(key);return result;
 }
-int xideAnalysisCatalogOwnersNative(const xide_analysis_catalog* c,const wchar_t* key,uint64_t* owners)
+int xideAnalysisCatalogOwnersNative(const xide_analysis_catalog* c,const xide_path_key* key,uint64_t* owners)
 {
  if(owners)*owners=0;
  if(!c || !key || !owners)return 0;
@@ -157,7 +155,7 @@ int xideAnalysisCatalogComplete(const xide_analysis_catalog* c){return c && c->c
 xls_context* xideAnalysisCatalogFile(const xide_analysis_catalog* c,const char* path)
 {
  if(!c || !path || !xrtPathIsAbs(path) || !xidePathHasExtension(path,".xl")) return NULL;
- if(c->fileCount){wchar_t* key=xidePathNativeWide(path);if(!key)return NULL;
+ if(c->fileCount){xide_path_key* key=xidePathNativeKey(path);if(!key)return NULL;
   for(size_t i=0;i<c->fileCount;++i)if(!xidePathNativeKeyCompare(key,c->fileKeys[i])){free(key);return xlsContextRetain(c->files[i]);}
   free(key);}
  char* directory=xidePathDirectory(path);if(!directory) return NULL;

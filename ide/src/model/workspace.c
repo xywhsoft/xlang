@@ -1,8 +1,11 @@
 #include "model/workspace.h"
 #include "platform/path.h"
 #include "platform/file_io.h"
+#ifdef _WIN32
 #include <windows.h>
-#include <objbase.h>
+#else
+#include <errno.h>
+#endif
 #include <stdint.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -52,13 +55,6 @@ static int readString(const xvalue* object,const char* key,const char* fallback,
     if(!*output || (nonempty && !**output)) return fail(error,XIDE_MODEL_INVALID,"Invalid or missing string: %s",key);
     return 1;
 }
-static char* makeId(const char* prefix)
-{
-    GUID guid; if(FAILED(CoCreateGuid(&guid))) return NULL;
-    char buffer[64]; snprintf(buffer,sizeof(buffer),"%s-%08lx-%04x-%04x-%02x%02x-%02x%02x%02x%02x%02x%02x",prefix,
-        (unsigned long)guid.Data1,guid.Data2,guid.Data3,guid.Data4[0],guid.Data4[1],guid.Data4[2],guid.Data4[3],guid.Data4[4],guid.Data4[5],guid.Data4[6],guid.Data4[7]);
-    return copy(buffer);
-}
 static void stringsClear(xide_strings* list)
 {
     for(size_t i=0;i<list->count;++i) free(list->items[i]);
@@ -105,7 +101,7 @@ static const char* fileKind(const char* path)
 }
 static int filesAppend(xide_files* files,const char* id,const char* path,const char* kind,const xvalue* source,xide_model_error* error)
 {
-    xide_file file={0}; file.id=id ? copy(id) : makeId("file"); file.path=copy(path);
+    xide_file file={0}; file.id=id ? copy(id) : xideCreateId("file"); file.path=copy(path);
     file.kind=copy(kind ? kind : fileKind(path)); file.source=source ? xrtValueClone(source) : xrtValueObject();
     if(!file.id || !file.path || !file.kind || !file.source || !reserve((void**)&files->items,&files->capacity,files->count+1,sizeof(file))) {
         fileClear(&file); return fail(error,XIDE_MODEL_MEMORY,"Out of memory adding file.");
@@ -152,12 +148,28 @@ static int decodeFilesInit(decode_files* index,const xide_model_decode_options* 
 }
 static int decodeFileCapture(const char* path,decode_file_state* state,xide_model_error* error)
 {
+#ifdef _WIN32
     wchar_t* native=xidePathNativeWide(path);if(!native)return fail(error,XIDE_MODEL_MEMORY,"Cannot normalize file metadata path.");
     DWORD attributes=GetFileAttributesW(native),problem=attributes==INVALID_FILE_ATTRIBUTES ? GetLastError() : 0;free(native);
     state->present=attributes!=INVALID_FILE_ATTRIBUTES;
     if(!state->present && (problem==ERROR_FILE_NOT_FOUND||problem==ERROR_PATH_NOT_FOUND||problem==ERROR_INVALID_DRIVE)){state->kind=0;return 1;}
     xfileinfo info={0};state->kind=2;
     if(state->present && xideIoStat(path,1,&info) && (info.Available&XFILE_INFO_IDENTITY)){state->kind=1;state->device=info.Device;state->identity=info.Identity;}
+#else
+    if(!path || !*path)return fail(error,XIDE_MODEL_INVALID,"Cannot normalize file metadata path.");
+    xfileinfo info={0};
+    state->present=xideIoStat(path,1,&info);
+    state->kind=2;
+    if(state->present && (info.Available&XFILE_INFO_IDENTITY)) {
+        state->kind=1;state->device=info.Device;state->identity=info.Identity;
+    } else if(!state->present) {
+        state->present=xideIoStat(path,0,&info);
+        if(!state->present) {
+            int code=xrtErrorSystemCode(xrtGetError());
+            if(code==ENOENT || code==ENOTDIR)state->kind=0;
+        }
+    }
+#endif
     return 1;
 }
 static int decodeFilesVerify(decode_files* index,xide_model_error* error)
@@ -280,7 +292,7 @@ static int readFiles(const xvalue* object,const char* base,xide_files* files,xid
 {return readFilesWithOptions(object,base,files,NULL,error);}
 int xideCAnalysisMacroValid(const char* value,int define)
 {
-    size_t n=value ? strlen(value) : 0; if(!n || n>4096 || strpbrk(value,"\r\n") || !MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,value,(int)n,NULL,0)) return 0;
+    size_t n=value ? strlen(value) : 0; if(!n || n>4096 || strpbrk(value,"\r\n") || !xrtUtf8Valid((xstrview){value,n},NULL)) return 0;
     const unsigned char* p=(const unsigned char*)value;
     if(!((*p>='A' && *p<='Z') || (*p>='a' && *p<='z') || *p=='_')) return 0;
     for(++p;*p && !(define && *p=='=');++p) if(!((*p>='A' && *p<='Z') || (*p>='a' && *p<='z') || (*p>='0' && *p<='9') || *p=='_')) return 0;
@@ -319,7 +331,12 @@ static int readTest(const xvalue* root,const char* base,xide_test_config* test,x
             return fail(error,XIDE_MODEL_INVALID,"Test environment must map nonempty variable names to strings.");
         for(size_t j=0;j<i;++j) {
             xstrview other; xrtValueObjectAt(environment,j,&other);
-            if(key.Size==other.Size && !_strnicmp(key.Data,other.Data,key.Size)) return fail(error,XIDE_MODEL_INVALID,"Duplicate test environment variable name.");
+#ifdef _WIN32
+            int same=xrtStrCaseEqual(key,other);
+#else
+            int same=xrtStrEqual(key,other);
+#endif
+            if(same)return fail(error,XIDE_MODEL_INVALID,"Duplicate test environment variable name.");
         }
     }
     test->environment=environment ? xrtValueClone(environment) : xrtValueObject(); test->source=xrtValueClone(value);
@@ -430,7 +447,7 @@ static int addReference(xide_workspace* workspace,const char* id,const char* pat
         project.manifest=copy(path); project.name=copy(xidePathFilename(path)); project.description=copy(""); project.activeConfiguration=copy(""); project.kind=copy(""); project.entry=copy(""); project.issue=copy(loadError.message);
         if(!project.manifest || !project.name || !project.description || !project.activeConfiguration || !project.kind || !project.entry || !project.issue) { xideProjectClear(&project); return fail(error,XIDE_MODEL_MEMORY,"Cannot retain unavailable project."); }
     }
-    project.id=id ? copy(id) : makeId("project"); project.referenceSource=source ? xrtValueClone(source) : xrtValueObject();
+    project.id=id ? copy(id) : xideCreateId("project"); project.referenceSource=source ? xrtValueClone(source) : xrtValueObject();
     if(!project.id || !project.referenceSource || !reserve((void**)&workspace->projects,&workspace->projectCapacity,workspace->projectCount+1,sizeof(project))) {
         xideProjectClear(&project); return fail(error,XIDE_MODEL_MEMORY,"Cannot add project reference.");
     }

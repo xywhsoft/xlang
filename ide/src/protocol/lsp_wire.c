@@ -1,7 +1,5 @@
 #include "protocol/lsp_wire.h"
-#ifdef _WIN32
 #include "platform/path.h"
-#endif
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
@@ -128,27 +126,12 @@ static int absolutePath(const char* p,size_t n)
  return n && p[0]=='/';
 #endif
 }
-static char* lexicalPath(const char* path,size_t length)
-{
-#ifdef _WIN32
- (void)length;
- return xidePathResolveLexical(NULL,path);
-#else
- char* clean=xrtPathClean((xstrview){path,length},XPATH_POSIX);
- if(!clean) return NULL;
- size_t size=strlen(clean)+1;
- char* result=malloc(size);
- if(result) memcpy(result,clean,size);
- xrtFree(clean);
- return result;
-#endif
-}
 static int hex(char c) { return c>='0' && c<='9' ? c-'0' : c>='A' && c<='F' ? c-'A'+10 : c>='a' && c<='f' ? c-'a'+10 : -1; }
 char* xideLspPathToUri(const char* path,xide_model_error* e)
 {
  size_t length=path ? strlen(path) : 0;
  if(!utf8(path,length) || !absolutePath(path,length)) { fail(e,"LSP file path must be absolute UTF-8."); return NULL; }
- char* absolute=lexicalPath(path,length); if(!absolute) { fail(e,"Cannot normalize LSP file path."); return NULL; }
+ char* absolute=xidePathResolveLexical(NULL,path); if(!absolute) { fail(e,"Cannot normalize LSP file path."); return NULL; }
  const char* prefix="file://";
  size_t start=0;
 #ifdef _WIN32
@@ -196,7 +179,7 @@ char* xideLspUriToPath(const char* uri,xide_model_error* e)
   path[used++]=(char)c;
  }
  path[used]=0; if(!utf8(path,used) || !absolutePath(path,used)) goto invalid;
- char* out=lexicalPath(path,used); free(path); return out;
+ char* out=xidePathResolveLexical(NULL,path); free(path); return out;
 invalid: free(path); fail(e,"File URI has invalid escaping, encoding or an absolute path."); return NULL;
 }
 static size_t scalar(const unsigned char* p,unsigned* cp)

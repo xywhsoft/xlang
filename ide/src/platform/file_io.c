@@ -4,7 +4,9 @@
 #include "platform/file_io.h"
 #include "platform/path.h"
 #include <stdlib.h>
+#ifdef _WIN32
 #include <windows.h>
+#endif
 
 unsigned char* xideIoReadAllLimit(const char* path,size_t limit,size_t* size)
 {
@@ -56,6 +58,7 @@ int xideIoExists(const char* path)
  free(native); return exists;
 }
 
+#ifdef _WIN32
 static int64 receiptTime(FILETIME value)
 {
  ULARGE_INTEGER ticks; ticks.LowPart=value.dwLowDateTime; ticks.HighPart=value.dwHighDateTime;
@@ -77,6 +80,10 @@ int xideIoReceiptFileStat(xfile file,xfileinfo* info)
  }
  return 1;
 }
+#else
+int xideIoReceiptFileStat(xfile file,xfileinfo* info)
+{ return file && info && xrtFileStat(file,info); }
+#endif
 int xideIoReceiptStat(const char* path,xfileinfo* info)
 {
  xfile file=xideIoOpen(path,XFILE_READ); if(!file) return 0;

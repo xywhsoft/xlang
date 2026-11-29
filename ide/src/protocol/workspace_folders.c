@@ -3,8 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
-#include <wchar.h>
-typedef struct folder {xvalue *uri,*name;char* path;wchar_t* key;size_t bytes;} folder;
+typedef struct folder {xvalue *uri,*name;char* path;xide_path_key* key;size_t bytes;} folder;
 struct xide_workspace_folders {xatomic32 references;size_t count,bytes;folder entries[XIDE_WORKSPACE_FOLDERS_LIMIT];};
 static const xvalue* get(const xvalue* v,const char* k)
 {return xrtValueType(v)==XVALUE_OBJECT ? xrtValueObjectGet(v,xrtStrView(k)) : NULL;}
@@ -25,15 +24,15 @@ xide_workspace_folders* xideWorkspaceFoldersRetain(xide_workspace_folders* r)
 size_t xideWorkspaceFoldersCount(const xide_workspace_folders* r){return r ? r->count : 0;}
 int xideWorkspaceFoldersAt(const xide_workspace_folders* r,size_t i,const char** uri,const char** name,const char** path)
 {if(!r || i>=r->count)return 0;const folder* f=r->entries+i;if(uri)*uri=label(f->uri);if(name)*name=label(f->name);if(path)*path=f->path;return 1;}
-static size_t find(const xide_workspace_folders* r,const wchar_t* key)
+static size_t find(const xide_workspace_folders* r,const xide_path_key* key)
 {for(size_t i=0;i<r->count;++i)if(!xidePathNativeKeyCompare(r->entries[i].key,key))return i;return r->count;}
 static int add(xide_workspace_folders* r,const xvalue* uri,const xvalue* name,int replace,xide_model_error* e)
 {
  folder f={0};const char *u=text(uri,262144),*n=text(name,65535);
  if(!u || !*u || !n)return fail(e,"Workspace folder requires a file URI and a UTF-8 display name.");
  f.path=xideLspUriToPath(u,e);if(!f.path)return 0;
- if(strlen(f.path)>32768 || !(f.key=xidePathLexicalWide(f.path))){clear(&f);return fail(e,"Workspace folder path is invalid or too large.");}
- f.bytes=strlen(u)+strlen(n)+strlen(f.path)+3+(wcslen(f.key)+1)*sizeof(wchar_t);
+ if(strlen(f.path)>32768 || !(f.key=xidePathLexicalKey(f.path))){clear(&f);return fail(e,"Workspace folder path is invalid or too large.");}
+ f.bytes=strlen(u)+strlen(n)+strlen(f.path)+3+xidePathKeyBytes(f.key);
  size_t i=find(r,f.key),old=i<r->count ? r->entries[i].bytes : 0;
  if((i<r->count && !replace) || (i==r->count && r->count==XIDE_WORKSPACE_FOLDERS_LIMIT) || f.bytes>XIDE_WORKSPACE_FOLDERS_BYTES-(r->bytes-old)){
   clear(&f);return fail(e,"Workspace folders contain duplicate paths or exceed metadata capacity.");

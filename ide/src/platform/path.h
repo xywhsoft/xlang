@@ -1,6 +1,21 @@
 #ifndef XLANG_IDE_PATH_H
 #define XLANG_IDE_PATH_H
 #include <stddef.h>
+#ifdef _WIN32
+#include <wchar.h>
+typedef wchar_t xide_path_key;
+#define xidePathNativeKey xidePathNativeWide
+#define xidePathLexicalKey xidePathLexicalWide
+#define xidePathKeyLength wcslen
+#else
+#include <string.h>
+typedef char xide_path_key;
+#define xidePathKeyLength strlen
+xide_path_key* xidePathNativeKey(const char* path);
+xide_path_key* xidePathLexicalKey(const char* path);
+#endif
+static inline size_t xidePathKeyBytes(const xide_path_key* key)
+{ return (xidePathKeyLength(key)+1)*sizeof(*key); }
 /* Returned strings use malloc/free. Paths are absolute UTF-8 with '/' separators. */
 char* xideCreateId(const char* prefix);
 /* An explicit base supplies the current directory/volume for ordinary,
@@ -11,10 +26,16 @@ char* xidePathResolve(const char* baseDirectory, const char* path);
 char* xidePathResolveLexical(const char* baseDirectory,const char* path);
 /* Absolute extended Win32 paths for I/O, with backslashes. malloc/free;
    lexical conversion only: callers still validate/pin ordinary files. */
+#ifdef _WIN32
 wchar_t* xidePathNativeWide(const char* path);
-/* Ordered, case-insensitive comparison of prepared NativeWide keys. No path
+/* Exact prepared spelling used by LexicalEqual, including device prefixes. */
+wchar_t* xidePathLexicalWide(const char* path);
+#endif
+/* Ordered comparison of prepared native keys under native case rules. No path
    normalization, filesystem access or allocation during sort/search. */
-int xidePathNativeKeyCompare(const wchar_t* left,const wchar_t* right);
+int xidePathNativeKeyCompare(const xide_path_key* left,const xide_path_key* right);
+/* Compare a prepared prefix with the same case rules as native key lookup. */
+int xidePathKeyPrefixEqual(const xide_path_key* key,const xide_path_key* prefix,size_t length);
 char* xidePathNativeUtf8(const char* path);
 char* xidePathDirectory(const char* absolutePath);
 char* xidePathRelative(const char* baseDirectory, const char* absolutePath);
@@ -30,12 +51,8 @@ int xidePathsDistinct(const char* const* paths,size_t count,int (*cancelled)(voi
    one another. Reuse the new path's physical identity during this call only. */
 int xidePathDistinctFrom(const char* path,const char* const* peers,size_t count);
 #endif
-/* Compiler overlays use absolute lexical, Unicode case-insensitive paths. */
+/* Compiler overlays use absolute lexical paths under native case rules. */
 int xidePathLexicalEqual(const char* left,const char* right);
-/* Exact prepared spelling used by LexicalEqual, including device prefixes.
-   Compare with NativeKeyCompare; malloc/free. Retain only for absolute paths,
-   since relative normalization depends on the process current directory. */
-wchar_t* xidePathLexicalWide(const char* path);
 int xidePathExists(const char* path);
 int xidePathIsDirectory(const char* path);
 int xidePathHasExtension(const char* path, const char* extension);
