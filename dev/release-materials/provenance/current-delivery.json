@@ -7985,29 +7985,34 @@
   },
   "localIdeLspCandidate": {
     "schema": 1,
-    "stage": "M7b6u",
-    "status": "held-performance-tail",
-    "provenance": "dev/release-materials/provenance/lsp-ir-node-view-20261116.json",
-    "languageServerVersion": "0.107",
-    "defaultLanguageServerVersion": "0.106",
+    "stage": "windows-0.118",
+    "status": "performance-pending",
+    "provenance": "dev/release-materials/provenance/lsp-release-candidate-assembly-20261130.json",
+    "previousCandidateProof": "dev/release-materials/provenance/lsp-ir-node-view-20261116.json",
+    "languageServerVersion": "0.118",
+    "defaultLanguageServerVersion": "0.110",
     "server": {
-      "path": "ide/build/Release/lsp-ir-node-view-20261116/native-v1/xlang-ls.exe",
-      "sha256": "74fd8f96173c81c72b706bef9f8f198fa41bcdd8c07208339c232f332a4b06cb"
+      "path": "ide/build/Release/lsp-diagnostic-sweep-reuse-20261130/windows/candidate-release/xlang-ls.exe",
+      "sha256": "28767832805f5ce12243ef10b9224f2aac6cbf6e9c330c78cc22ad7541c3717b",
+      "bytes": 11595461
     },
     "gui": {
-      "path": "ide/build/Release/lsp-ir-node-view-20261116/gui-objects-v1/xlang_ide.link.exe",
-      "sha256": "33452428105eb62799a206db918c532a19039f693bcd920ac3ffff8b89e2f085"
+      "path": "ide/build/Release/lsp-diagnostic-sweep-reuse-20261130/windows/candidate-release/xlang_ide.exe",
+      "sha256": "cf0e5958b87530e6a3c9af3d4a98b7107add48903103f6df5ca440fdfc3fad21",
+      "bytes": 2571081
     },
-    "sdkDllSha256": "7eba677fddada9b605db2d54dd59ee57a9cfc1caf0b574f6cb206ec9de379418",
-    "originalProductionPairValidatedInRootRelease": true,
-    "defaultRestored": true,
-    "performance": {
-      "commentCalibrationPassed": 40,
-      "commentComparisonPassed": 40,
-      "originalComparisonPassed": 79,
-      "originalComparisonGates": 80,
-      "originalFailedCase": "512-imported-literal/hot/wireP95"
+    "sdkDllSha256": "d7c698217f6820944f74ea0646d8084145e4c19b188b9474300276b4ccfd5158",
+    "candidateReport": {
+      "path": "ide/build/Release/lsp-release-workspace-proof-20261130/candidate-report.json",
+      "sha256": "f5c99d24746ab04c17afd68ba5194fa0c8449166e2af723998cfeef73dee8b15",
+      "bytes": 2613
     },
+    "readiness": {
+      "path": "ide/build/Release/lsp-release-workspace-proof-20261130/readiness.json",
+      "sha256": "dab3c5e74f5a1d6b3d6d2985e28a12752ce69f9ff3ff283413c7031d622b5041",
+      "bytes": 3554
+    },
+    "functionalAcceptancePassed": true,
     "defaultRuntimeReplaced": false,
     "formalRelease": false,
     "externalPublishPerformed": false

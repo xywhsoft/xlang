@@ -9,7 +9,7 @@ from pathlib import Path, PureWindowsPath
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from benchmark_lsp_analysis import Counters,validate_affinity_options
-from check_lsp_release_candidate import check_matrix, check_workspace_coverage
+from check_lsp_release_candidate import check_functional, check_matrix, check_workspace_coverage
 from check_lsp_release_matrix import audit_matrix, sha
 
 
@@ -199,6 +199,17 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
             results.write_text('{}', encoding='utf8')
             with self.assertRaisesRegex(ValueError, 'Evidence digest differs'):
                 check_matrix(receipt, 'comparison', report, 'report-hash')
+
+    def test_candidate_rejects_declared_functional_count_mismatch(self):
+        with TemporaryDirectory() as folder:
+            receipt, _, report = self.candidate_evidence(Path(folder), 'functional-only')
+            report['matrixInput'] = dict(sha256='report-hash')
+            report['functionalMatrix'] = dict(result=dict(path=str(receipt), sha256=sha(receipt)),
+                                              queries=len(self.queries), processes=len(self.processes))
+            self.assertEqual(check_functional(report)['queries'], len(self.queries))
+            report['functionalMatrix']['queries'] -= 1
+            with self.assertRaisesRegex(ValueError, 'counts differ'):
+                check_functional(report)
 
     def test_candidate_rejects_matrix_with_another_frontend(self):
         with TemporaryDirectory() as folder:

@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "platform": "win_x64",
+  "candidateVersion": "0.118",
+  "status": "performance-pending",
+  "candidate": {
+    "path": "ide/build/Release/lsp-release-workspace-proof-20261130/candidate-report.json",
+    "sha256": "f5c99d24746ab04c17afd68ba5194fa0c8449166e2af723998cfeef73dee8b15",
+    "bytes": 2613
+  },
+  "readiness": {
+    "path": "ide/build/Release/lsp-release-workspace-proof-20261130/readiness.json",
+    "sha256": "dab3c5e74f5a1d6b3d6d2985e28a12752ce69f9ff3ff283413c7031d622b5041",
+    "bytes": 3554
+  },
+  "calibration": {
+    "path": "ide/build/Release/lsp-release-workspace-proof-20261130/windows-calibration/qualification.json",
+    "sha256": "b1605f5a041ad17a73d4b511e4c4e4632f5f8be5f52700ece356b2bf557967a9",
+    "bytes": 2283
+  },
+  "workspace": {
+    "path": "ide/build/Release/lsp-release-workspace-proof-20261130/workspace/result.json",
+    "sha256": "86ed57353982796b9ae32dbb77cf8bb98d817491b50f964ce8afa91c5fec2987",
+    "bytes": 583719
+  },
+  "workspaceEvidence": {
+    "path": "dev/release-materials/provenance/lsp-release-workspace-proof-20261130.json",
+    "sha256": "dbef3e6c7ce53d33e6a2df41eaae886fd141986d500bc4dcbbe6c3c0f52a11e9",
+    "bytes": 1644
+  },
+  "functional": {
+    "queries": 720,
+    "processes": 48
+  },
+  "controls": 20,
+  "incompleteCloseRejected": {
+    "path": "ide/build/Release/lsp-release-workspace-proof-20261130/incomplete-candidate.log",
+    "sha256": "6a7f84b92357d2e2895997c32bffbda369769baa0d8b3ebd56d4010f1d782bf0",
+    "bytes": 78
+  },
+  "availableCommitGiB": 4.796787261962891,
+  "requiredGiB": 5,
+  "sourceParent": "7380a21b2a4904b6029d496c055480f88ec9752c",
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-release-candidate-assembly-20261130/evidence.tar.gz",
+      "sha256": "fb1bc6cc50063d5dbca185cc9df28cafa851d6648a904ffb15df5f9dd38722d3",
+      "bytes": 37349
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-release-candidate-assembly-20261130/evidence.tar.gz.manifest.json",
+      "sha256": "77412979ae05138d0a4da3ce8f64dfedd316c2087d193bfb1675633859a70592",
+      "bytes": 2097
+    },
+    "entries": 6,
+    "uniquePayloads": 6
+  }
+}

@@ -5,7 +5,7 @@
 在仓库根目录运行以下命令。同版本校准和候选对照各覆盖 12 个分析场景，默认每个场景做 4 对独立进程。候选报告固定已安装基线、候选服务、配套 IDE 和 XGE 的 SHA-256，以及 IDE 构建收据。恢复候选文件到其他位置时可通过 `--candidate-dir` 指定目录。
 
 ```powershell
-$report = 'ide/build/Release/lsp-diagnostic-sweep-reuse-20261130/windows/candidate-report.json'
+$report = 'ide/build/Release/lsp-release-workspace-proof-20261130/candidate-report.json'
 python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode calibration --output ide/build/Release/lsp-0118-aa
 python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode comparison --output ide/build/Release/lsp-0118-ab
 ```
@@ -20,6 +20,20 @@ python -B ide/tools/check_lsp_large_workspace.py --server <配套语言服务> -
 ```
 
 成员编辑验证新旧符号和新定义坐标，每次只重建发生变化的一个成员。发布校验通过首次关闭的缓存状态和后续各轮的实际记录核对关闭轮次，重复记录或全量重建的编辑记录无法通过。0.118 配套程序已用仓库工具复跑，0.112 和 0.118 的既有收据也已通过新版校验。[工作区收据复验](../../dev/release-materials/provenance/lsp-release-workspace-proof-20261130.json)
+
+完成 IDE、协议、大工作区和正确性矩阵后，可以用仓库工具生成正式性能测试所需的候选清单。工具核对每份收据对应的程序摘要，并从矩阵原始数据复核请求量和进程数。
+
+```powershell
+$candidate = 'ide/build/Release/lsp-diagnostic-sweep-reuse-20261130/windows'
+$proof = 'ide/build/Release/lsp-release-workspace-proof-20261130'
+$gui = (Get-ChildItem $candidate -Directory -Filter 'paired-gui-qa-*').FullName
+python -B ide/tools/assemble_lsp_release_candidate.py --matrix-input "$candidate/candidate-input.json" `
+  --gui "$gui/result.json" --protocol "$candidate/protocol-result.json" `
+  --workspace "$proof/workspace/result.json" --functional "$candidate/matrix-functional-retry/qualification.json" `
+  --output "$proof/candidate-rebuilt.json"
+```
+
+用新工具复组的 Windows 0.118 清单通过正确性校验。正式校准复验的可用提交额度为 4.80 GiB，验收状态仍为 `performance-pending`。[候选清单复验](../../dev/release-materials/provenance/lsp-release-candidate-assembly-20261130.json)
 
 复验入口已通过 12 项控制测试。0.110 和 0.111 的实机正确性复验覆盖 720 次请求，48 个服务进程全部正常退出。错误的 IDE 文件在启动前被识别。正式校准预检的可用提交额度为 4.35 GiB。见 [复验入口验收](../../dev/release-materials/provenance/lsp-release-matrix-runner-20261129.json)。
 

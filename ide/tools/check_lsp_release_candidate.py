@@ -122,16 +122,23 @@ def check_matrix(path, mode, report, report_digest, expected_digest=None):
     return dict(**reference, **audited, pairs=pairs)
 
 
+def check_functional(report):
+    functional = report['functionalMatrix']
+    receipt = functional['result']
+    verified = check_matrix((ROOT / receipt['path']).resolve(strict=True), 'functional-only', report,
+                            report['matrixInput']['sha256'], receipt['sha256'])
+    require(verified['status'] == 'functional-results-passed', 'Functional matrix did not pass.')
+    require(all(functional[key] == verified[key] for key in ('queries', 'processes')),
+            'Functional matrix counts differ from the candidate report.')
+    return verified
+
+
 def run(args):
     runtime = (ROOT / 'release/win_x64').resolve(strict=True)
     path = args.candidate_report.resolve(strict=True)
     report, digest, candidate = verify_candidate(path, runtime, args.candidate_dir)
     checks = check_correctness(report)
-    functional = report['functionalMatrix']['result']
-    checks['functionalMatrix'] = check_matrix(
-        (ROOT / functional['path']).resolve(strict=True), 'functional-only', report,
-        report['matrixInput']['sha256'], functional['sha256'])
-    require(checks['functionalMatrix']['status'] == 'functional-results-passed', 'Functional matrix did not pass.')
+    checks['functionalMatrix'] = check_functional(report)
     for mode in ('calibration', 'comparison'):
         receipt = getattr(args, mode)
         checks[mode] = check_matrix(receipt.resolve(strict=True) if receipt else None, mode, report, digest)
