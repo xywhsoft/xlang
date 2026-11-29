@@ -204,8 +204,10 @@ static xls_semantic_completion* createBody(xls_context* context,const char* entr
             int compatible=previous && memo && !strcmp(previous->path,r->path) &&
                 xlsFrontendContextsEqual(previous->context,context) && xlsSemanticCompletionValidate(previous) &&
                 topology;
+            const xls_input_batch* oldInputs=NULL;
+            if(compatible) oldInputs=previous->wordUnit ? previous->wordUnit->batch : previous->inputOwner;
             retry=xlsFrontendSemCheckCursorDeferred(r->parse.root,&r->parse.diags,module,&r->query,entry,&r->report,
-                compatible ? oldReport : NULL,compatible ? memo : NULL,&r->memo,&r->semanticWork,&r->tail)<0;
+                compatible ? oldReport : NULL,compatible ? memo : NULL,&r->memo,&r->semanticWork,&r->tail,oldInputs,batch)<0;
         } else xl6SemCheckModuleWithQuery(r->parse.root,&r->parse.diags,module,0,&r->query);
         r->poolComplete=xlsCompletionPoolEnd(&pool,&r->pool);
         xlsFrontendSemCallsEnd(&calls,&r->callWork);

@@ -48,6 +48,16 @@ const xls_analysis_document* xlsInputBatchTarget(const xls_input_batch* b)
 { return b && b->target<b->count ? &b->documents[b->target] : NULL; }
 const xls_analysis_document* xlsInputBatchAt(const xls_input_batch* b,size_t ordinal)
 {return b && ordinal<b->count ? &b->documents[ordinal] : NULL;}
+xls_text* xlsInputBatchRetainMatchingText(const xls_input_batch* b,const char* path,const char* text,size_t size)
+{
+    if(!b || !path || !text) return NULL;
+    for(size_t i=0;i<b->count;++i) {
+        const xls_analysis_document* doc=&b->documents[i];
+        if(!strcmp(doc->path,path) && xlsTextSize(doc->text)==size && !memcmp(xlsTextData(doc->text),text,size))
+            return xlsTextRetain(doc->text);
+    }
+    return NULL;
+}
 const char* xlsInputBatchEntry(const xls_input_batch* b)
 {
     const xls_analysis_document* target=xlsInputBatchTarget(b);

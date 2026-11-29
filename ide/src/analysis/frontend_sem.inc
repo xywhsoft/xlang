@@ -7,6 +7,7 @@
 #include "analysis/index_entities.h"
 #include "analysis/frontend_raw_body.h"
 #include "analysis/frontend_model_source.h"
+#include "analysis/input_batch.h"
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
 #include "analysis/typed_module_internal.h"
 typedef struct xls_sem_ir_receipt xls_sem_ir_receipt;
@@ -1345,11 +1346,20 @@ static void xlsSemMoveFree(xbytesview key,void* value,void* user)
     (void)key; (void)user; xls_sem_move* move=value;
     xlsTextRelease((xls_text*)move->oldText); xlsTextRelease((xls_text*)move->newText);
 }
-static int xlsSemMovesBuild(xls_sem_moves* moves,const XL6_SourceReport* old,const XL6_SourceReport* current)
+static xls_text* xlsSemMoveText(const XL6_SourceReportItem* item,const xls_input_batch* inputs)
 {
-    /* Reports are already captured by the original source loader. Borrow
-     * unchanged bytes only during this call; allocate indexed text solely
-     * for changed files. No memo keeps an earlier check/report/text alive. */
+    /* Only an overlay can reuse the editor index. Report coordinates refer to
+     * the captured bytes, which may already have had their leading BOM removed. */
+    xls_text* retained=NULL;
+    if(inputs && !strcmp(item->origin,"overlay"))
+        retained=xlsInputBatchRetainMatchingText(inputs,item->path,item->text,item->size);
+    return retained ? retained : xlsTextCreate(item->text,item->size,XL6_SOURCE_REPORT_FILE_BYTES,NULL);
+}
+static int xlsSemMovesBuild(xls_sem_moves* moves,const XL6_SourceReport* old,const XL6_SourceReport* current,
+    const xls_input_batch* oldInputs,const xls_input_batch* currentInputs)
+{
+    /* Only changed sources need indexed text. References acquired here are
+     * owned by the move map and never escape into the semantic memo. */
     if(!old || !current || !old->complete || !current->complete ||
        old->count>XL6_SOURCE_REPORT_FILES || current->count>XL6_SOURCE_REPORT_FILES) return 0;
     xmap paths={0}; size_t before=0,after=0,bytes=0;
@@ -1377,8 +1387,8 @@ static int xlsSemMovesBuild(xls_sem_moves* moves,const XL6_SourceReport* old,con
             const size_t limit=32u*1024u*1024u;
             if(item->size>limit-bytes || previous->size>limit-bytes-item->size) { okay=0; break; }
             bytes+=item->size+previous->size;
-            move.oldText=xlsTextCreate(previous->text,previous->size,XL6_SOURCE_REPORT_FILE_BYTES,NULL);
-            move.newText=xlsTextCreate(item->text,item->size,XL6_SOURCE_REPORT_FILE_BYTES,NULL);
+            move.oldText=xlsSemMoveText(previous,oldInputs);
+            move.newText=xlsSemMoveText(item,currentInputs);
             xls_text_edit edit;
             if(!move.oldText || !move.newText || xlsTextDiff(move.oldText,move.newText,&edit)!=1) {
                 xlsSemMoveFree(key,&move,NULL); okay=0; break;
@@ -1396,7 +1406,8 @@ static int xlsSemMovesBuild(xls_sem_moves* moves,const XL6_SourceReport* old,con
 }
 static int xlsSemCheckMemo(XL6_AstNode* root,XL6_DiagList* diags,const char* module,XL6_CompletionQuery* query,
     int captureIndex,const char* path,const XL6_SourceReport* sources,
-    const XL6_SourceReport* previousSources,const xls_sem_memo* previous,xls_sem_memo** result,xls_sem_work* work,xls_sem_tail** deferred)
+    const XL6_SourceReport* previousSources,const xls_sem_memo* previous,xls_sem_memo** result,xls_sem_work* work,xls_sem_tail** deferred,
+    const xls_input_batch* previousInputs,const xls_input_batch* inputs)
 {
     if(result) *result=NULL;
     if(deferred) *deferred=NULL;
@@ -1416,7 +1427,7 @@ static int xlsSemCheckMemo(XL6_AstNode* root,XL6_DiagList* diags,const char* mod
         }
     }
     build.memo=memo; xlsActiveSemBuild=&build;
-    if(memo && previous && !xlsSemMovesBuild(&build.moves,previousSources,sources)) build.baseline=NULL;
+    if(memo && previous && !xlsSemMovesBuild(&build.moves,previousSources,sources,previousInputs,inputs)) build.baseline=NULL;
     int okay=xl6SemCheckModuleWithQuery(root,diags,module,captureIndex,query);
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
     if(memo && build.effectPending)memo->effectsComplete=0;
@@ -1466,7 +1477,7 @@ static int xlsSemCheckMemo(XL6_AstNode* root,XL6_DiagList* diags,const char* mod
 int xlsFrontendSemCheckMemo(XL6_AstNode* root,XL6_DiagList* diags,const char* module,
     int captureIndex,const char* path,const XL6_SourceReport* sources,
     const XL6_SourceReport* previousSources,const xls_sem_memo* previous,xls_sem_memo** result,xls_sem_work* work)
-{ return xlsSemCheckMemo(root,diags,module,NULL,captureIndex,path,sources,previousSources,previous,result,work,NULL); }
+{ return xlsSemCheckMemo(root,diags,module,NULL,captureIndex,path,sources,previousSources,previous,result,work,NULL,NULL,NULL); }
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
 int xlsFrontendSemCheckMemoFinal(XL6_AstNode* root,XL6_DiagList* diags,const char* module,
     int captureIndex,const char* path,const XL6_SourceReport* sources,
@@ -1482,8 +1493,9 @@ int xlsFrontendSemCheckMemoFinal(XL6_AstNode* root,XL6_DiagList* diags,const cha
 int xlsFrontendSemCheckCursorMemo(XL6_AstNode* root,XL6_DiagList* diags,const char* module,
     XL6_CompletionQuery* query,const char* path,const XL6_SourceReport* sources,
     const XL6_SourceReport* previousSources,const xls_sem_memo* previous,xls_sem_memo** result,xls_sem_work* work)
-{ return xlsSemCheckMemo(root,diags,module,query,0,path,sources,previousSources,previous,result,work,NULL); }
+{ return xlsSemCheckMemo(root,diags,module,query,0,path,sources,previousSources,previous,result,work,NULL,NULL,NULL); }
 int xlsFrontendSemCheckCursorDeferred(XL6_AstNode* root,XL6_DiagList* diags,const char* module,
     XL6_CompletionQuery* query,const char* path,const XL6_SourceReport* sources,
-    const XL6_SourceReport* previousSources,const xls_sem_memo* previous,xls_sem_memo** result,xls_sem_work* work,xls_sem_tail** tail)
-{ return xlsSemCheckMemo(root,diags,module,query,0,path,sources,previousSources,previous,result,work,tail); }
+    const XL6_SourceReport* previousSources,const xls_sem_memo* previous,xls_sem_memo** result,xls_sem_work* work,xls_sem_tail** tail,
+    const xls_input_batch* previousInputs,const xls_input_batch* inputs)
+{ return xlsSemCheckMemo(root,diags,module,query,0,path,sources,previousSources,previous,result,work,tail,previousInputs,inputs); }

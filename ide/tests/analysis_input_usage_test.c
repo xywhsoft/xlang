@@ -251,4 +251,31 @@ static int batchScope(void)
  docs[1].text=a;++docs[1].revision;r=xlsSignatureSessionQueryInContext(s,NULL,docs,2,"entry","entry",0,NULL,NULL,NULL,0);CHECK(r);xls_signature_stats stats;xlsSignatureSessionStats(s,&stats);CHECK(stats.builds==2 && !stats.inputScopeHits);xlsSignatureRelease(r);xlsSignatureSessionDestroy(s);
  xlsTextRelease(a);xlsTextRelease(b);xrtFree(path);xrtFree(other);return 1;
 }
-int main(void){if(!observation() || !batchScope() || !scopedSessions() || !diskProofs() || !packageProofs())return 1;printf("analysis_input_usage_test passed: %u checks\n",checks);return 0;}
+static int matchingText(void)
+{
+ const char* original="\xef\xbb\xbf" "a😀\r\nb";
+ const char* edited="\xef\xbb\xbf" "a😀\r\nc";
+ char* path=xrtPathAbs("input-match.xl");
+ char* other=xrtPathAbs("input-other.xl");
+ xls_analysis_document doc={"entry",path,text(original),51,1};
+ CHECK(path && other && doc.text);
+ xls_input_batch* previous=xlsInputBatchCreate(NULL,NULL,&doc,1,"entry",NULL,NULL,NULL,0);
+ CHECK(previous);
+ xlsTextRelease(doc.text);doc.text=text(edited);++doc.revision;
+ CHECK(doc.text);
+ xls_input_batch* current=xlsInputBatchCreate(NULL,previous,&doc,1,"entry",NULL,NULL,NULL,0);
+ CHECK(current);
+ xls_text* old=xlsInputBatchRetainMatchingText(previous,path,original,strlen(original));
+ xls_text* next=xlsInputBatchRetainMatchingText(current,path,edited,strlen(edited));
+ CHECK(old && old==xlsInputBatchAt(previous,0)->text && next==doc.text);
+ CHECK(!xlsInputBatchRetainMatchingText(current,path,original,strlen(original)));
+ CHECK(!xlsInputBatchRetainMatchingText(current,path,edited+3,strlen(edited)-3));
+ CHECK(!xlsInputBatchRetainMatchingText(current,path,edited,strlen(edited)-1));
+ CHECK(!xlsInputBatchRetainMatchingText(current,other,edited,strlen(edited)));
+ xlsInputBatchDestroy(current);xlsInputBatchDestroy(previous);xlsTextRelease(doc.text);
+ xls_position position={0};
+ CHECK(!strcmp(xlsTextData(old),original) && !strcmp(xlsTextData(next),edited));
+ CHECK(xlsTextPosition(next,strlen(edited)-1,&position) && position.line==1 && position.character==0);
+ xlsTextRelease(next);xlsTextRelease(old);xrtFree(other);xrtFree(path);return 1;
+}
+int main(void){if(!observation() || !batchScope() || !matchingText() || !scopedSessions() || !diskProofs() || !packageProofs())return 1;printf("analysis_input_usage_test passed: %u checks\n",checks);return 0;}
