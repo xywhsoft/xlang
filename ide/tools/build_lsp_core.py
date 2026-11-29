@@ -19,6 +19,7 @@ import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor
 from xrt_process_tree_overlay import derive as derive_process_runtime
+from xrt_span_pages_overlay import derive as derive_span_runtime
 from native_current_unified_profile import COHORT as UNIFIED_COHORT, PINS as UNIFIED_PINS, CORPUS as UNIFIED_CORPUS
 from native_c_interop_profile import COHORT as C_INTEROP_COHORT, PINS as C_INTEROP_PINS, pins_for as c_interop_pins, selected as c_interop_selected, CORPUS as C_INTEROP_CORPUS, NEGATIVE_CORPUS as C_INTEROP_NEGATIVE, async_corpus, ASYNC_RESULT_PRIVATE_CORPUS, completion_facts
 from native_context_overlay import derive as derive_context_runtime
@@ -884,6 +885,9 @@ def main() -> None:
                                      if Path(row['source']).name == 'xl6_completion.c')
         original_completion, generated_completion, completion_overlay = prepare_native_completion(frontend, output, namespaced_completion)
         runtime_overlay = derive_process_runtime(frontend / 'lib/xrt/xrt.h', output / 'native_xrt/xrt.h')
+        span_runtime = derive_span_runtime(Path(runtime_overlay['compiledSource']),
+                                          output / 'native_runtime/xrt-span-impl.h') if (
+                                              args.server and os.name == 'nt' and args.configuration == 'Release') else None
     except ValueError as error:
         parser.error(str(error))
     coordinate_inputs = {}
@@ -1000,6 +1004,9 @@ def main() -> None:
     source_overlays.append(runtime_overlay)
     inputs[runtime_overlay['source']] = runtime_overlay['sourceSha256']
     inputs.update(runtime_overlay['sourceMaterials'])
+    if span_runtime:
+        source_overlays.append(span_runtime)
+        inputs.update(span_runtime['sourceMaterials'])
     runtime_profiles = []
     ast_consumers = []
     started = time.monotonic()
@@ -1015,6 +1022,8 @@ def main() -> None:
 
     def unit_flags(source: Path, owned: bool) -> list[str]:
         flags = common + (strict if owned else shared)
+        if span_runtime and source == ide / 'src/analysis/runtime.c':
+            flags += ['-DXLS_RUNTIME_PAGE_SPANS=1', '-I' + str(Path(span_runtime['compiledSource']).parent)]
         # Relocated native TUs keep their original quote-include directory.
         # This is independent of source semantics and preserves local .inc
         # lookup without copying another set into the generated directory.
@@ -1101,7 +1110,7 @@ def main() -> None:
         if args.server:
             probe_sources.append(ide / "src/server/xlang_ls.c")
         for source in probe_sources:
-            result = run([str(cc), *common, "-dM", "-E", str(source)], source.stem + "-runtime-features")
+            result = run([str(cc), *unit_flags(source, False), "-dM", "-E", str(source)], source.stem + "-runtime-features")
             features = {line.split()[1] for line in result.stdout.decode("utf-8").splitlines()
                         if line.startswith("#define ") and len(line.split()) > 1}
             debug_memory = "XRT_FEATURE_MEMORY_DEBUG" in features

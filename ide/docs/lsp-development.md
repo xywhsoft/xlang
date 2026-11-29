@@ -5,7 +5,7 @@
 在仓库根目录运行以下命令。同版本校准和候选对照各覆盖 12 个分析场景，默认每个场景做 4 对独立进程。候选报告固定已安装基线、候选服务、配套 IDE 和 XGE 的 SHA-256，以及 IDE 构建收据。恢复候选文件到其他位置时可通过 `--candidate-dir` 指定目录。
 
 ```powershell
-$report = 'dev/release-materials/provenance/lsp-xrt-idle-trim-20261129.json'
+$report = 'dev/release-materials/provenance/lsp-xrt-page-backend-20261129.json'
 python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode calibration --output ide/build/Release/lsp-0111-aa
 python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode comparison --output ide/build/Release/lsp-0111-ab
 ```
@@ -15,6 +15,12 @@ python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mod
 复验入口已通过 12 项控制测试。0.110 和 0.111 的实机正确性复验覆盖 720 次请求，48 个服务进程全部正常退出。错误的 IDE 文件在启动前被识别。正式校准预检的可用提交额度为 4.35 GiB。见 [复验入口验收](../../dev/release-materials/provenance/lsp-release-matrix-runner-20261129.json)。
 
 ## 实施记录
+
+2026-11-29，合批小块池接入独立的 Windows x64 Release 语言服务。构建核对 XRT 原分配函数指纹，只给独立运行时生成实现头文件。服务启动时检查系统页大小和默认 XRT 分配器，满足条件后启用。自定义分配器、调试构建及其他配置沿用原分配路径。
+
+实际候选通过五轮四线程分配压力和自定义分配器回退测试。54,632 行连续关闭 12 次后为 113–179 MiB，109,256 行样本关闭后约 133 MiB，均用进程私有提交内存衡量。关闭期间重开、补全、签名提示及后台恢复通过。
+
+配套 IDE 在独立目录验证，以保留当前可用运行文件。43 组协议回归、11 项 IDE 联调及 720 次请求正确性对照通过，48 个对照进程正常退出。正式性能校准预检约有 4.04 GiB 可用提交额度，启动要求为 5 GiB。Windows x64 发布目录继续使用 0.110。见 [合批分配产品验收](../../dev/release-materials/provenance/lsp-xrt-page-backend-20261129.json)。
 
 2026-11-29，验证了按 256 KiB 区域合批管理 XRT 小块段的 Windows x64 原型。各区域使用等大的槽位，按需批量提交槽位，空闲时合并归还连续页面。27,320 行的两个独立进程各通过 16 次关闭，关闭后的私有提交内存为 83–94 MiB。重建索引 CPU 中位数为 1.19–1.22 秒，CRT 对照为 1.19–1.20 秒，逐段系统页原型为 1.30–1.31 秒。这些计时覆盖定向工作区夹具。
 

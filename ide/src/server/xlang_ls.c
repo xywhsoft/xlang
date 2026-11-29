@@ -8,6 +8,7 @@
 #include "platform/path.h"
 #include "analysis/worker.h"
 #ifdef XLS_COMPILER_XRT
+#include "analysis/runtime_heap.h"
 #include "analysis/worker_modules.h"
 #include "analysis/frontend_context.h"
 #include "analysis/entity_store.h"
@@ -1333,6 +1334,9 @@ static void dispatch(server* s,const xvalue* message)
 static char* utf8(const wchar_t* value) { int n=WideCharToMultiByte(CP_UTF8,WC_ERR_INVALID_CHARS,value,-1,NULL,0,NULL,NULL); char* p=n ? malloc((size_t)n) : NULL; if(p) WideCharToMultiByte(CP_UTF8,WC_ERR_INVALID_CHARS,value,-1,p,n,NULL,NULL); return p; }
 int main(void)
 {
+#ifdef XLS_COMPILER_XRT
+ xlsRuntimeEnableIdleHeapPages();
+#endif
  server s={0}; s.pending=-1; s.exitCode=1; int argc=0; wchar_t** argv=CommandLineToArgvW(GetCommandLineW(),&argc);
  if(argc!=3 || !argv || wcscmp(argv[1],L"--compiler")) { fputs("Usage: xlang-ls --compiler absolute-xl.exe\n",stderr); if(argv) LocalFree(argv); return 2; }
  char* compiler=utf8(argv[2]); LocalFree(argv); s.compiler=compiler ? xidePathResolveLexical(NULL,compiler) : NULL; free(compiler);

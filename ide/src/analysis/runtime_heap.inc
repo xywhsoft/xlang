@@ -142,6 +142,18 @@ static void reclaimIdleSpans(const xcancel* cancel)
         retired = span;
     }
     __xrtSpinUnlock(&__xrtHeap.SpanLock);
+#if defined(XLS_RUNTIME_WIN64_SPAN_BACKING)
+    if (spanVmEnabled) {
+        span_vm_region* dirty = NULL;
+        while (retired) {
+            xrt_heap_span* next = retired->Next;
+            spanVmRetire(retired->Allocation, &dirty);
+            retired = next;
+        }
+        spanVmReturnIdle(dirty);
+        return;
+    }
+#endif
     while (retired) {
         xrt_heap_span* next = retired->Next;
         __xrtBackingFree(retired->Allocation);
@@ -149,6 +161,26 @@ static void reclaimIdleSpans(const xcancel* cancel)
     }
 }
 #endif
+
+void xlsRuntimeEnableIdleHeapPages(void)
+{
+#if defined(XLS_RUNTIME_WIN64_SPAN_BACKING)
+    SYSTEM_INFO system;
+    GetSystemInfo(&system);
+    if (system.dwPageSize != SPAN_VM_PAGE || SPAN_VM_PAGE % XRT_HEAP_ALIGNMENT) return;
+
+    /* Select a single backing for the lifetime of this standalone process.
+     * A caller that supplied its own XRT allocator retains that allocator. */
+    __xrtSpinLock(&__xrtAllocatorLock);
+    if (!__xrtAllocatorLocked && !__xrtAllocator.Context &&
+        __xrtAllocator.Alloc == __xrtSystemAlloc && __xrtAllocator.Realloc == __xrtSystemRealloc &&
+        __xrtAllocator.Free == __xrtSystemFree) {
+        spanVmEnabled = true;
+        __xrtAllocatorLocked = true;
+    }
+    __xrtSpinUnlock(&__xrtAllocatorLock);
+#endif
+}
 
 void xlsRuntimeTrimIdleHeap(const xcancel* cancel)
 {
