@@ -142,6 +142,34 @@ def main():
         done('unsaved-import-target-and-entry-use-distinct-versions')
         c.stop()
 
+        operators = '''class Meter
+    int value = 0
+    func __add__(int delta) as Meter
+        return Meter()
+    end
+end
+func inspect(var value, list<string> left, list<string> right) as int
+    auto scalarResult = 2 + 3
+    auto classResult = Meter() + scalarResult
+    auto listResult = left + right
+    if value is int then
+        auto flowResult = value + scalarResult
+        return flowResult + classResult.value + listResult.length
+    end
+    return 0
+end
+'''
+        mixed = client()
+        mixed.open(entry, operators)
+        for marker, label, detail in (('value + scalarRes', 'scalarResult', 'int'),
+                                     ('+ classRes', 'classResult', '__class_handle<Meter>'),
+                                     ('+ listRes', 'listResult', 'list<string>'),
+                                     ('return flowRes', 'flowResult', 'int')):
+            completion = result(mixed, request(mixed, operators, marker, 1), 1, [label])
+            assert completion['items'][0]['detail'] == detail, completion
+        mixed.stop()
+        done('scalar-cursor-operands-preserve-class-container-and-flow-types')
+
         unsupported = client(edit_defaults=['data'])
         unsupported.open(entry, text)
         fallback = result(unsupported, request(unsupported, text, 'res', 1), 1, ['result'])

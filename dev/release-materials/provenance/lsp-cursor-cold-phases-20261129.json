@@ -1,0 +1,706 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "status": "passed",
+  "windowsBaselineSha256": "748dfeaba2e5eafa5c95f2690e9b14d519236c2082a28f85eca5a3a8e9730ff8",
+  "windowsCandidateSha256": "43b43b9c8742cd0887a4eb252ce5c5e6b594bd9427dd05f3221e258e0d46feba",
+  "sourceBuild": {
+    "path": "ide/build/Release/lsp-cursor-cold-phases-20261129/production/build-result.json",
+    "sha256": "5aa7949bcaf9cdf0b1beccfa5e5378955a974d4886f5db434b5d20799da0106e",
+    "bytes": 14193
+  },
+  "windows": {
+    "candidateReport": {
+      "path": "ide/build/Release/lsp-cursor-cold-phases-20261129/windows/candidate-report.json",
+      "sha256": "ec7d746f8966f1a0ba415a41aeb3c5a39f6dbb8c37666b99e2c9a6bc6dd41e23",
+      "bytes": 2656
+    },
+    "protocolGroups": 46,
+    "guiChecks": 11,
+    "native": {
+      "path": "ide/build/Release/lsp-cursor-cold-phases-20261129/native-validation/result.json",
+      "sha256": "f2b04db09de89f31e7aaebf4ab070e08d36c6341596854be16b2b97230210df5",
+      "bytes": 19427
+    },
+    "readiness": {
+      "path": "ide/build/Release/lsp-cursor-cold-phases-20261129/windows/readiness.json",
+      "sha256": "1f684be6de921f52781984f6c095b15aba34c5a0336a6fb09ffb10ef80d493fc",
+      "bytes": 3544
+    },
+    "releaseStatus": "performance-pending",
+    "calibration": {
+      "path": "ide/build/Release/lsp-cursor-cold-phases-20261129/windows/matrix-calibration/qualification.json",
+      "sha256": "0f5cd923e5431ceabf54f026ce6407ff84cd1fd55cc6c6d457fb438d943380ce",
+      "bytes": 2287
+    },
+    "availableCommitGiB": 3.710865020751953
+  },
+  "linux": {
+    "build": {
+      "path": "ide/build/Release/lsp-cursor-cold-phases-20261129/linux/build-result.json",
+      "sha256": "093d9369a8c8a0033f9ecdfb7416091306d92fd1ece9179dfadc488f37570bd2",
+      "bytes": 231313
+    },
+    "protocol": {
+      "path": "ide/build/Release/lsp-cursor-cold-phases-20261129/linux-protocol-remainder/result.json",
+      "sha256": "afec7ff96bff7fb7145222ea316e747887eeea784730316d436691f8a50f65c5",
+      "bytes": 36707
+    },
+    "protocolGroups": 46,
+    "serverSha256": "e34d17090c0449c08258ed48bce011b8361a88bf8ada67875397cbdbcec374bb",
+    "firstInvocationExit": "0xC00000FD",
+    "passedBeforeResume": 34
+  },
+  "operatorChecks": [
+    {
+      "path": "ide/build/Release/lsp-cursor-cold-phases-20261129/operators-original/result.json",
+      "sha256": "20cd22184c21fbbd9e219671c9fb3fadb7530b9b687347ba441f1dac8787af8e",
+      "bytes": 644349
+    },
+    {
+      "path": "ide/build/Release/lsp-cursor-cold-phases-20261129/operators-candidate/result.json",
+      "sha256": "7b6dca2393823d22d2cfdc07ccb6eb9f0f5675362d9de6708f8042a71be37652",
+      "bytes": 644702
+    }
+  ],
+  "timing": {
+    "scalar": {
+      "32": {
+        "itemDigests": {
+          "sources": {
+            "main.xl": "495bf58373013945b5ea5539632b01240270cca8a410712516a6d69764fa26a0",
+            "member_left.xl": "43efecef00ae24280165189a465e38a4a44daba6686c63094d219d53962f5231",
+            "member_right.xl": "43efecef00ae24280165189a465e38a4a44daba6686c63094d219d53962f5231"
+          },
+          "edited-valid/completion": "a8fca83fd1b36e3fffae90c6ae2eceb546f9dda0e7fe2fbe47a8a22ecdbdddf0",
+          "edited-valid/signatureHelp": "04e825229f93a0eec0f0857da29fe530de0fd0feb8f64ec6c4d6caacb7018207",
+          "first-invalid/completion": "a8fca83fd1b36e3fffae90c6ae2eceb546f9dda0e7fe2fbe47a8a22ecdbdddf0",
+          "first-invalid/signatureHelp": "04e825229f93a0eec0f0857da29fe530de0fd0feb8f64ec6c4d6caacb7018207",
+          "exact-invalid/completion": "a8fca83fd1b36e3fffae90c6ae2eceb546f9dda0e7fe2fbe47a8a22ecdbdddf0",
+          "exact-invalid/signatureHelp": "04e825229f93a0eec0f0857da29fe530de0fd0feb8f64ec6c4d6caacb7018207"
+        },
+        "baseline": {
+          "processes": 4,
+          "milliseconds": {
+            "edited-valid/completion": {
+              "samples": 12,
+              "median": 71.608,
+              "p95": 72.783
+            },
+            "edited-valid/signatureHelp": {
+              "samples": 12,
+              "median": 69.296,
+              "p95": 73.838
+            },
+            "first-invalid/completion": {
+              "samples": 12,
+              "median": 18.187,
+              "p95": 20.004
+            },
+            "first-invalid/signatureHelp": {
+              "samples": 12,
+              "median": 18.22,
+              "p95": 20.1
+            },
+            "exact-invalid/completion": {
+              "samples": 12,
+              "median": 2.385,
+              "p95": 3.037
+            },
+            "exact-invalid/signatureHelp": {
+              "samples": 12,
+              "median": 2.41,
+              "p95": 3.145
+            }
+          }
+        },
+        "candidate": {
+          "processes": 4,
+          "milliseconds": {
+            "edited-valid/completion": {
+              "samples": 12,
+              "median": 57.362,
+              "p95": 61.57
+            },
+            "edited-valid/signatureHelp": {
+              "samples": 12,
+              "median": 57.898,
+              "p95": 60.866
+            },
+            "first-invalid/completion": {
+              "samples": 12,
+              "median": 18.124,
+              "p95": 19.103
+            },
+            "first-invalid/signatureHelp": {
+              "samples": 12,
+              "median": 18.218,
+              "p95": 19.171
+            },
+            "exact-invalid/completion": {
+              "samples": 12,
+              "median": 2.197,
+              "p95": 2.62
+            },
+            "exact-invalid/signatureHelp": {
+              "samples": 12,
+              "median": 2.446,
+              "p95": 2.695
+            }
+          }
+        }
+      },
+      "256": {
+        "itemDigests": {
+          "sources": {
+            "main.xl": "495bf58373013945b5ea5539632b01240270cca8a410712516a6d69764fa26a0",
+            "member_left.xl": "c4bdf7bc20ae1755b9ab7e81197fb9f699c0e3d0b19f25c6d154e48b17fc8bdf",
+            "member_right.xl": "c4bdf7bc20ae1755b9ab7e81197fb9f699c0e3d0b19f25c6d154e48b17fc8bdf"
+          },
+          "edited-valid/completion": "7942cbc79520dffb1c8d61660e021f2995e78649f8d0fae47698902e715acd4b",
+          "edited-valid/signatureHelp": "04e825229f93a0eec0f0857da29fe530de0fd0feb8f64ec6c4d6caacb7018207",
+          "first-invalid/completion": "7942cbc79520dffb1c8d61660e021f2995e78649f8d0fae47698902e715acd4b",
+          "first-invalid/signatureHelp": "04e825229f93a0eec0f0857da29fe530de0fd0feb8f64ec6c4d6caacb7018207",
+          "exact-invalid/completion": "7942cbc79520dffb1c8d61660e021f2995e78649f8d0fae47698902e715acd4b",
+          "exact-invalid/signatureHelp": "04e825229f93a0eec0f0857da29fe530de0fd0feb8f64ec6c4d6caacb7018207"
+        },
+        "baseline": {
+          "processes": 4,
+          "milliseconds": {
+            "edited-valid/completion": {
+              "samples": 12,
+              "median": 686.261,
+              "p95": 789.031
+            },
+            "edited-valid/signatureHelp": {
+              "samples": 12,
+              "median": 679.758,
+              "p95": 789.137
+            },
+            "first-invalid/completion": {
+              "samples": 12,
+              "median": 124.574,
+              "p95": 131.675
+            },
+            "first-invalid/signatureHelp": {
+              "samples": 12,
+              "median": 125.732,
+              "p95": 134.547
+            },
+            "exact-invalid/completion": {
+              "samples": 12,
+              "median": 2.397,
+              "p95": 3.214
+            },
+            "exact-invalid/signatureHelp": {
+              "samples": 12,
+              "median": 2.718,
+              "p95": 3.544
+            }
+          }
+        },
+        "candidate": {
+          "processes": 4,
+          "milliseconds": {
+            "edited-valid/completion": {
+              "samples": 12,
+              "median": 607.56,
+              "p95": 689.551
+            },
+            "edited-valid/signatureHelp": {
+              "samples": 12,
+              "median": 607.553,
+              "p95": 684.788
+            },
+            "first-invalid/completion": {
+              "samples": 12,
+              "median": 126.415,
+              "p95": 139.302
+            },
+            "first-invalid/signatureHelp": {
+              "samples": 12,
+              "median": 127.365,
+              "p95": 138.391
+            },
+            "exact-invalid/completion": {
+              "samples": 12,
+              "median": 2.59,
+              "p95": 3.269
+            },
+            "exact-invalid/signatureHelp": {
+              "samples": 12,
+              "median": 3.197,
+              "p95": 3.936
+            }
+          }
+        }
+      }
+    },
+    "pooledHypothesis": {
+      "decision": "rejected",
+      "comparisons": {
+        "32": {
+          "itemDigests": {
+            "sources": {
+              "main.xl": "495bf58373013945b5ea5539632b01240270cca8a410712516a6d69764fa26a0",
+              "member_left.xl": "43efecef00ae24280165189a465e38a4a44daba6686c63094d219d53962f5231",
+              "member_right.xl": "43efecef00ae24280165189a465e38a4a44daba6686c63094d219d53962f5231"
+            },
+            "edited-valid/completion": "a8fca83fd1b36e3fffae90c6ae2eceb546f9dda0e7fe2fbe47a8a22ecdbdddf0",
+            "edited-valid/signatureHelp": "04e825229f93a0eec0f0857da29fe530de0fd0feb8f64ec6c4d6caacb7018207",
+            "first-invalid/completion": "a8fca83fd1b36e3fffae90c6ae2eceb546f9dda0e7fe2fbe47a8a22ecdbdddf0",
+            "first-invalid/signatureHelp": "04e825229f93a0eec0f0857da29fe530de0fd0feb8f64ec6c4d6caacb7018207",
+            "exact-invalid/completion": "a8fca83fd1b36e3fffae90c6ae2eceb546f9dda0e7fe2fbe47a8a22ecdbdddf0",
+            "exact-invalid/signatureHelp": "04e825229f93a0eec0f0857da29fe530de0fd0feb8f64ec6c4d6caacb7018207"
+          },
+          "baseline": {
+            "processes": 4,
+            "milliseconds": {
+              "edited-valid/completion": {
+                "samples": 12,
+                "median": 70.338,
+                "p95": 72.722
+              },
+              "edited-valid/signatureHelp": {
+                "samples": 12,
+                "median": 69.874,
+                "p95": 74.031
+              },
+              "first-invalid/completion": {
+                "samples": 12,
+                "median": 18.309,
+                "p95": 20.925
+              },
+              "first-invalid/signatureHelp": {
+                "samples": 12,
+                "median": 18.745,
+                "p95": 21.548
+              },
+              "exact-invalid/completion": {
+                "samples": 12,
+                "median": 2.009,
+                "p95": 2.498
+              },
+              "exact-invalid/signatureHelp": {
+                "samples": 12,
+                "median": 2.385,
+                "p95": 3.153
+              }
+            }
+          },
+          "candidate": {
+            "processes": 4,
+            "milliseconds": {
+              "edited-valid/completion": {
+                "samples": 12,
+                "median": 69.783,
+                "p95": 72.24
+              },
+              "edited-valid/signatureHelp": {
+                "samples": 12,
+                "median": 68.189,
+                "p95": 72.067
+              },
+              "first-invalid/completion": {
+                "samples": 12,
+                "median": 18.169,
+                "p95": 19.478
+              },
+              "first-invalid/signatureHelp": {
+                "samples": 12,
+                "median": 18.538,
+                "p95": 20.196
+              },
+              "exact-invalid/completion": {
+                "samples": 12,
+                "median": 2.38,
+                "p95": 2.68
+              },
+              "exact-invalid/signatureHelp": {
+                "samples": 12,
+                "median": 2.519,
+                "p95": 3.056
+              }
+            }
+          }
+        },
+        "256": {
+          "itemDigests": {
+            "sources": {
+              "main.xl": "495bf58373013945b5ea5539632b01240270cca8a410712516a6d69764fa26a0",
+              "member_left.xl": "c4bdf7bc20ae1755b9ab7e81197fb9f699c0e3d0b19f25c6d154e48b17fc8bdf",
+              "member_right.xl": "c4bdf7bc20ae1755b9ab7e81197fb9f699c0e3d0b19f25c6d154e48b17fc8bdf"
+            },
+            "edited-valid/completion": "7942cbc79520dffb1c8d61660e021f2995e78649f8d0fae47698902e715acd4b",
+            "edited-valid/signatureHelp": "04e825229f93a0eec0f0857da29fe530de0fd0feb8f64ec6c4d6caacb7018207",
+            "first-invalid/completion": "7942cbc79520dffb1c8d61660e021f2995e78649f8d0fae47698902e715acd4b",
+            "first-invalid/signatureHelp": "04e825229f93a0eec0f0857da29fe530de0fd0feb8f64ec6c4d6caacb7018207",
+            "exact-invalid/completion": "7942cbc79520dffb1c8d61660e021f2995e78649f8d0fae47698902e715acd4b",
+            "exact-invalid/signatureHelp": "04e825229f93a0eec0f0857da29fe530de0fd0feb8f64ec6c4d6caacb7018207"
+          },
+          "baseline": {
+            "processes": 4,
+            "milliseconds": {
+              "edited-valid/completion": {
+                "samples": 12,
+                "median": 683.294,
+                "p95": 815.604
+              },
+              "edited-valid/signatureHelp": {
+                "samples": 12,
+                "median": 665.925,
+                "p95": 815.783
+              },
+              "first-invalid/completion": {
+                "samples": 12,
+                "median": 123.944,
+                "p95": 134.647
+              },
+              "first-invalid/signatureHelp": {
+                "samples": 12,
+                "median": 122.126,
+                "p95": 135.116
+              },
+              "exact-invalid/completion": {
+                "samples": 12,
+                "median": 2.567,
+                "p95": 2.967
+              },
+              "exact-invalid/signatureHelp": {
+                "samples": 12,
+                "median": 2.731,
+                "p95": 3.281
+              }
+            }
+          },
+          "candidate": {
+            "processes": 4,
+            "milliseconds": {
+              "edited-valid/completion": {
+                "samples": 12,
+                "median": 669.449,
+                "p95": 787.44
+              },
+              "edited-valid/signatureHelp": {
+                "samples": 12,
+                "median": 673.352,
+                "p95": 787.581
+              },
+              "first-invalid/completion": {
+                "samples": 12,
+                "median": 122.278,
+                "p95": 131.624
+              },
+              "first-invalid/signatureHelp": {
+                "samples": 12,
+                "median": 122.194,
+                "p95": 130.784
+              },
+              "exact-invalid/completion": {
+                "samples": 12,
+                "median": 2.321,
+                "p95": 2.999
+              },
+              "exact-invalid/signatureHelp": {
+                "samples": 12,
+                "median": 2.618,
+                "p95": 3.233
+              }
+            }
+          }
+        }
+      }
+    },
+    "diagnosticProfile": {
+      "phases": {
+        "path": "ide/build/Release/lsp-cursor-cold-phases-20261129/phase-profile-256/stderr.log",
+        "sha256": "7b9569f0bf8bfd064273456cbf7e36d29548f2eaabd62cf991cc1e1b30f760ad",
+        "bytes": 1447
+      },
+      "body": {
+        "path": "ide/build/Release/lsp-cursor-cold-phases-20261129/body-profile-256/stderr.log",
+        "sha256": "60c2e5521406a5aec60f4966ca8758e2724ec43b03a62a98e4a350468727b131",
+        "bytes": 1480
+      },
+      "assignment": {
+        "path": "ide/build/Release/lsp-cursor-cold-phases-20261129/assignment-profile-256/stderr.log",
+        "sha256": "d1017dbd9913a8a626e9b3ff58701355f58599bf3cac8be6ea0e3e34ee926bba",
+        "bytes": 1389
+      },
+      "coldSemanticMilliseconds": {
+        "semantic": {
+          "samples": 8,
+          "median": 562.795,
+          "p95": 581.922
+        },
+        "functionKey": {
+          "samples": 8,
+          "median": 20.825,
+          "p95": 21.5
+        },
+        "functionCheck": {
+          "samples": 8,
+          "median": 427.869,
+          "p95": 436.864
+        },
+        "typedFacts": {
+          "samples": 8,
+          "median": 49.513,
+          "p95": 54.761
+        },
+        "certification": {
+          "samples": 8,
+          "median": 7.245,
+          "p95": 7.599
+        }
+      },
+      "bodyChecks": {
+        "checkExpr": {
+          "milliseconds": {
+            "samples": 6,
+            "median": 166.976,
+            "p95": 168.165
+          },
+          "calls": {
+            "samples": 6,
+            "median": 13829.0,
+            "p95": 13829
+          }
+        },
+        "inferType": {
+          "milliseconds": {
+            "samples": 6,
+            "median": 25.272,
+            "p95": 25.568
+          },
+          "calls": {
+            "samples": 6,
+            "median": 98348.5,
+            "p95": 98359
+          }
+        },
+        "assignment": {
+          "milliseconds": {
+            "samples": 6,
+            "median": 424.005,
+            "p95": 437.218
+          },
+          "calls": {
+            "samples": 6,
+            "median": 12288.0,
+            "p95": 12288
+          }
+        },
+        "binary": {
+          "milliseconds": {
+            "samples": 6,
+            "median": 161.24,
+            "p95": 162.357
+          },
+          "calls": {
+            "samples": 6,
+            "median": 13315.0,
+            "p95": 13315
+          }
+        },
+        "callResolve": {
+          "milliseconds": {
+            "samples": 6,
+            "median": 36.984,
+            "p95": 37.548
+          },
+          "calls": {
+            "samples": 6,
+            "median": 24603.5,
+            "p95": 24620
+          }
+        },
+        "matches": {
+          "milliseconds": {
+            "samples": 6,
+            "median": 30.625,
+            "p95": 31.045
+          },
+          "calls": {
+            "samples": 6,
+            "median": 24586.0,
+            "p95": 24587
+          }
+        },
+        "checkCall": {
+          "milliseconds": {
+            "samples": 6,
+            "median": 3.762,
+            "p95": 3.851
+          },
+          "calls": {
+            "samples": 6,
+            "median": 6147.0,
+            "p95": 6147
+          }
+        },
+        "assignExpr": {
+          "milliseconds": {
+            "samples": 6,
+            "median": 9.897,
+            "p95": 10.089
+          },
+          "calls": {
+            "samples": 6,
+            "median": 31764.0,
+            "p95": 31769
+          }
+        },
+        "definiteAssignment": {
+          "milliseconds": {
+            "samples": 6,
+            "median": 0.747,
+            "p95": 0.771
+          },
+          "calls": {
+            "samples": 6,
+            "median": 512.0,
+            "p95": 512
+          }
+        },
+        "typeFind": {
+          "milliseconds": {
+            "samples": 6,
+            "median": 0.0,
+            "p95": 0.0
+          },
+          "calls": {
+            "samples": 6,
+            "median": 0.0,
+            "p95": 0
+          }
+        }
+      },
+      "assignmentChecks": {
+        "assignment": {
+          "milliseconds": {
+            "samples": 6,
+            "median": 415.916,
+            "p95": 422.971
+          },
+          "calls": {
+            "samples": 6,
+            "median": 12288.0,
+            "p95": 12288
+          }
+        },
+        "checkLvalue": {
+          "milliseconds": {
+            "samples": 6,
+            "median": 2.809,
+            "p95": 2.87
+          },
+          "calls": {
+            "samples": 6,
+            "median": 12288.0,
+            "p95": 12288
+          }
+        },
+        "checkExpr": {
+          "milliseconds": {
+            "samples": 6,
+            "median": 240.327,
+            "p95": 252.22
+          },
+          "calls": {
+            "samples": 6,
+            "median": 13317.0,
+            "p95": 13317
+          }
+        },
+        "canMatch": {
+          "milliseconds": {
+            "samples": 6,
+            "median": 244.964,
+            "p95": 256.781
+          },
+          "calls": {
+            "samples": 6,
+            "median": 19471.0,
+            "p95": 19472
+          }
+        },
+        "inferType": {
+          "milliseconds": {
+            "samples": 6,
+            "median": 276.034,
+            "p95": 288.238
+          },
+          "calls": {
+            "samples": 6,
+            "median": 235591.5,
+            "p95": 235593
+          }
+        },
+        "typeAnnotate": {
+          "milliseconds": {
+            "samples": 6,
+            "median": 9.674,
+            "p95": 9.848
+          },
+          "calls": {
+            "samples": 6,
+            "median": 12800.0,
+            "p95": 12800
+          }
+        },
+        "assignTrack": {
+          "milliseconds": {
+            "samples": 6,
+            "median": 0.715,
+            "p95": 0.722
+          },
+          "calls": {
+            "samples": 6,
+            "median": 12800.0,
+            "p95": 12800
+          }
+        },
+        "readType": {
+          "milliseconds": {
+            "samples": 6,
+            "median": 2.564,
+            "p95": 2.592
+          },
+          "calls": {
+            "samples": 6,
+            "median": 38410.0,
+            "p95": 38410
+          }
+        },
+        "flowType": {
+          "milliseconds": {
+            "samples": 6,
+            "median": 0.95,
+            "p95": 0.996
+          },
+          "calls": {
+            "samples": 6,
+            "median": 25611.5,
+            "p95": 25612
+          }
+        }
+      },
+      "note": "Nested timing totals overlap and instrumentation changes elapsed time."
+    }
+  },
+  "archive": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-cursor-cold-phases-20261129/evidence.tar.gz",
+      "sha256": "9c9cd0c3de7a714d2e0c6150741c866da2765feca8eb4850d1807ebdeda75924",
+      "bytes": 30258899
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-cursor-cold-phases-20261129/evidence.tar.gz.manifest.json",
+      "sha256": "4757845d449362303dc72067715d5e4e51b3bcbcc4bbae68bbe6a99074369f07",
+      "bytes": 256115
+    },
+    "entries": 589,
+    "uniquePayloads": 324
+  }
+}

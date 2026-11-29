@@ -519,6 +519,10 @@ def prepare_native_sem(frontend: Path, output: Path, *, _current_unit_probe=Fals
     source,aggregate_completion=derive_aggregate_completion(source,frontend)
     from native_completion_errors_overlay import derive as derive_completion_errors
     source,completion_errors=derive_completion_errors(source)
+    cursor_scalars=None
+    if current:
+        from native_cursor_scalar_overlay import derive as derive_cursor_scalars
+        source,cursor_scalars=derive_cursor_scalars(source)
     compiled.write_text(source, encoding='utf-8', newline='\n')
     return original, compiled, dict(source=str(original), sourceSha256=hashlib.sha256(body).hexdigest(),
         compiledSource=str(compiled), compiledSha256=sha(compiled),
@@ -533,6 +537,7 @@ def prepare_native_sem(frontend: Path, output: Path, *, _current_unit_probe=Fals
         observedTypeQueries=type_queries, projectedAliasQueries=1 if current else 0,
         aggregateCompletion=aggregate_completion,
         importedBodyErrors=completion_errors,
+        cursorScalars=cursor_scalars,
         typeConstructor=type_constructor,
         currentUnitProbe=bool(current and _current_unit_probe), declarationEffects=effect_overlay,
         finalAnnotations=final_annotation_overlay,
@@ -990,6 +995,8 @@ def main() -> None:
     for name in ('native_frontend_inputs.py','native_c_interop_profile.py','native_current_unified_profile.py','native_current_semantic_profile.py','native_semantic_effects_overlay.py','native_current_stdlib_profile.py','native_current_context_profile.py','native_type_constructor_overlay.py','native_aggregate_completion_overlay.py','native_completion_errors_overlay.py'):
         controller=Path(__file__).with_name(name).resolve()
         inputs[str(controller)]=sha(controller)
+    scalar_overlay=Path(__file__).with_name('native_cursor_scalar_overlay.py').resolve()
+    inputs[str(scalar_overlay)]=sha(scalar_overlay)
     for overlay in (ir_overlay,sem_overlay,stdlib_overlay,completion_overlay,*context_overlays):
         inputs.update(overlay.get('auditedDependencies',{}))
     if sem_overlay.get('declarationEffects'):
