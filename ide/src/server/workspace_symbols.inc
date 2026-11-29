@@ -79,7 +79,9 @@ static void pollWorkspaceSymbols(server* s)
    size_t bytes=0;char* frame=xideWorkspaceSymbolsTakeFrame(query,&bytes);
    if(frame&&bytes){
     if(diagnostics){s->pullWorkspaceObserved=1;s->pullWorkspaceRefreshAt=0;}
-    else workspaceRefreshSatisfied(s);
+    /* An empty reply can retire the workspace actor. Leave its pending idle
+       refresh scheduled so it can return the backing pages. */
+    else if(work.roots)workspaceRefreshSatisfied(s);
     sendFrame(s,frame,bytes);
    }else response(s,s->workspaceSymbolRequests[i].id,NULL,-32603,"Workspace response frame is unavailable.");
    free(frame);

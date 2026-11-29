@@ -22,12 +22,12 @@ def main():
     report = {'status': 'failed', 'serverSha256': hashlib.sha256(server.read_bytes()).hexdigest(), 'cases': []}
     clients = []
 
-    def client(folder, *, configuration=None, discover=False, pull_enabled=True, refresh=False):
+    def client(folder, *, configuration=None, discover=False, pull_enabled=True, refresh=False, background=False):
         c = AutomaticClient(server, folder / 'no-executor/xl.exe', folder)
         clients.append((c, folder))
         params = {
             'capabilities': {'textDocument': {'diagnostic': {}}} if pull_enabled else {},
-            'initializationOptions': {'checkOnSave': False, 'backgroundWorkspaceSymbols': False},
+            'initializationOptions': {'checkOnSave': False, 'backgroundWorkspaceSymbols': background},
         }
         if configuration is not None:
             params['initializationOptions']['analysisConfiguration'] = configuration
@@ -145,6 +145,28 @@ def main():
         done('invalid-identifiers-and-previous-reports-fail-closed')
         c.stop()
         assert not c.events, c.events
+
+        c = client(folder, configuration=config(1, project), background=True)
+        previous_scope = request(c)
+        assert stats(c)['captured'] == 2
+        c.call('xlang/configureAnalysis', config(2))
+        deadline = time.monotonic() + 5
+        while True:
+            idle = c.call('xlang/workspaceSymbolStats')['background']
+            assert not idle['failed'], idle
+            if idle['epoch'] == 2 and idle['completed'] > 0 and not idle['running'] and not idle['pending']:
+                break
+            assert time.monotonic() < deadline, idle
+            time.sleep(.01)
+        assert not idle['index.rows'], idle
+        c.call('xlang/configureAnalysis', config(3, project))
+        resumed = request(c, previous(previous_scope))
+        assert set(resumed) == set(previous_scope) and all(row['kind'] == 'unchanged' for row in resumed.values()), resumed
+        rebuilt = stats(c)
+        assert rebuilt['captured'] == 2 and rebuilt['reused'] == 0, rebuilt
+        assert request(c) == previous_scope and stats(c)['reused'] == 2
+        done('idle-scope-retirement-releases-workspace-diagnostic-proofs', rebuilt=rebuilt)
+        c.stop()
 
         folder = output / 'discovery'
         folder.mkdir()

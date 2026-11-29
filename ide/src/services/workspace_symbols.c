@@ -218,8 +218,15 @@ static xtaskoutcome execute(xcancel* cancel,void* data,xtaskvalue* value)
   xlsInputBatchDestroy(in->store->history);in->store->history=NULL;
   /* The coordinator owns this actor. An empty scope can retire its member
      analysis without waiting on the stdio owner or the foreground worker. */
-  if(in->store->actor && !stopped(cancel)){
-   xlsWorkerDestroy(in->store->actor);in->store->actor=NULL;in->store->heapTrimPending=true;
+  if(!stopped(cancel)){
+   if(in->store->actor){
+    xlsWorkerDestroy(in->store->actor);in->store->actor=NULL;in->store->heapTrimPending=true;
+   }
+   /* Client result IDs carry the withdrawal state. The source proofs from
+      the retired cohort can be released even without a diagnostic pull. */
+   if(in->store->diagnosticRecords.Count){
+    recordsUnit(&in->store->diagnosticRecords);in->store->heapTrimPending=true;
+   }
   }
  }
  if(!rootsBuild(in,&roots,cancel,out))goto done;

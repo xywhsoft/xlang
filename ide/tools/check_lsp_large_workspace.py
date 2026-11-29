@@ -43,7 +43,7 @@ def setup(folder, unit_count):
 
 
 def run(server, version, runtime, output, require_reclamation, unit_count=16,
-        require_idle_trim=False, preempt_idle_trim=False, close_cycles=1):
+        require_idle_trim=False, preempt_idle_trim=False, close_cycles=1, search_on_close=False):
     if output.is_relative_to((ROOT/'release').resolve()):
         raise ValueError('Write workspace evidence outside the release directory.')
     output.mkdir(parents=True,exist_ok=False)
@@ -63,7 +63,7 @@ def run(server, version, runtime, output, require_reclamation, unit_count=16,
                   sourceLines=sum(body.count('\n') for body in members.values()), roots=len(members),
                   samples=[], protected=protected, phases=[], resources=[], requireReclamation=require_reclamation,
                   requireIdleTrim=require_idle_trim, preemptIdleTrim=preempt_idle_trim,
-                  closeCycles=close_cycles, repeatedClose=[])
+                  closeCycles=close_cycles, searchOnClose=search_on_close, repeatedClose=[])
     counters=Counters()
 
     def snapshot(label):
@@ -163,6 +163,8 @@ def run(server, version, runtime, output, require_reclamation, unit_count=16,
                 packet=dict(epoch=2,catalog=dict(schema=1,projects=[],selectedProject='',packagePath=''))
                 stamp=client.call('xlang/configureAnalysis',packet)
                 assert stamp['epoch']==2 and not stamp['projects'],stamp
+                if search_on_close:
+                    assert client.call(WORKSPACE,dict(query=marker))==[]
                 if preempt_idle_trim:
                     retiring=wait(lambda bg:bg['epoch']==2 and bg['running'],'retiring')
                     client.open(main,light,1)
@@ -206,6 +208,8 @@ def run(server, version, runtime, output, require_reclamation, unit_count=16,
                     client.send('textDocument/didClose',dict(textDocument=dict(uri=main.as_uri())))
                     stamp=client.call('xlang/configureAnalysis',dict(packet,epoch=epoch+1))
                     assert stamp['epoch']==epoch+1 and not stamp['projects'],stamp
+                    if search_on_close:
+                        assert client.call(WORKSPACE,dict(query=marker))==[]
                     closed=wait(lambda bg:bg['epoch']==epoch+1 and not bg['pending'] and not bg['running'] and
                                 not bg['index.rows'],f'cycle-{cycle}-closed')
                     assert not closed['roots'] and client.call(WORKSPACE,dict(query=marker))==[],closed
@@ -260,9 +264,10 @@ if __name__=='__main__':
     parser.add_argument('--require-idle-trim',action='store_true',help='Check private commit falls below 256 MiB after close.')
     parser.add_argument('--preempt-idle-trim',action='store_true',help='Reopen the file while empty-scope maintenance runs.')
     parser.add_argument('--close-cycles',type=int,default=1,help='Repeat full workspace retirement in the same server process.')
+    parser.add_argument('--search-on-close',action='store_true',help='Search the empty catalog before idle cleanup.')
     args=parser.parse_args()
     if os.name!='nt':parser.error('This process-counter test requires Windows.')
     if args.close_cycles<1:parser.error('--close-cycles must be at least 1.')
     runtime=(ROOT/'release/win_x64').resolve(strict=True)
     run(args.server.resolve(strict=True),args.version,runtime,args.output.resolve(),args.require_reclamation,
-        args.units,args.require_idle_trim,args.preempt_idle_trim,args.close_cycles)
+        args.units,args.require_idle_trim,args.preempt_idle_trim,args.close_cycles,args.search_on_close)

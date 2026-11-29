@@ -1,0 +1,293 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "installedVersion": "0.110",
+  "candidateVersion": "0.111",
+  "baseCommit": "cf09548f2",
+  "candidateDirectory": "ide/build/Release/lsp-0111-workspace-endurance-20261129/candidate-release",
+  "candidate": {
+    "xlang_ide.exe": "b7efaed9dcaf624d5805156daf7e715375281fc6c2e2a0629c8b6b860018f0ec",
+    "xlang-ls.exe": "5904c17a5cb1d9735a2353c7171fa54c086e0c0279266bc53689c11be02f6811",
+    "xlang_ide_xge.dll": "d7c698217f6820944f74ea0646d8084145e4c19b188b9474300276b4ccfd5158",
+    "gui-candidate-build-inputs.json": "e475cdc47bed46ca143399b55f12309665980cc6e97148b6a3b14614320ff091"
+  },
+  "liveReleaseBefore": {
+    "xl.exe": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+    "xl.dll": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
+    "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide.exe": "1230bab2e0bed4f695fc0d7a3df89fbd161669e36b65f8744ab4d6caf2bd8ca8",
+    "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+    "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2"
+  },
+  "liveReleaseAfter": {
+    "xl.exe": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+    "xl.dll": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
+    "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide.exe": "1230bab2e0bed4f695fc0d7a3df89fbd161669e36b65f8744ab4d6caf2bd8ca8",
+    "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+    "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2"
+  },
+  "build": {
+    "path": "ide/build/Release/lsp-0111-workspace-endurance-20261129/candidate-release/incremental-build.json",
+    "sha256": "50959982240f2bbdce364e765fc25d24679ce0623664aacf246a74c3b8216091",
+    "bytes": 10866
+  },
+  "changedInputs": {
+    "ide/src/server/workspace_symbols.inc": "850e164e3e67b4ee38891f7b2f8d86c1d6be317b05ec1acf3954f8dbebe13063",
+    "ide/src/services/workspace_symbols.c": "2b3202cf04e8fc3cff08bd6c025df6d8c020154d13657448143298807e1c4750"
+  },
+  "prior": {
+    "path": "dev/release-materials/provenance/lsp-xrt-page-backend-20261129.json",
+    "sha256": "7849ad9bdae014f2dc62fbec64230d17ca950e8d7e17cfc795a8640445d19284",
+    "bytes": 7405
+  },
+  "externalPublishPerformed": false,
+  "targeted": {
+    "baseline": {
+      "path": "ide/build/Release/lsp-0111-workspace-endurance-20261129/baseline-targeted.json",
+      "sha256": "fa4b62c12444935d7445947cd9f171edf144b4499061fc64c3b2551184a25f6c",
+      "bytes": 1209
+    },
+    "candidate": {
+      "path": "ide/build/Release/lsp-0111-workspace-endurance-20261129/candidate-targeted.json",
+      "sha256": "cb03d4ea189f64a5aec1968fd511c31fb8eb7a7a342b278ae46beb78d510e10d",
+      "bytes": 1213
+    }
+  },
+  "workspaces": {
+    "54k-32": {
+      "status": "failed",
+      "result": {
+        "path": "ide/build/Release/lsp-0111-workspace-endurance-20261129/54k-32/result.json",
+        "sha256": "a0a01509f1187e7ad3e352d737490b77b5f15473a1369f1c09b23a09354aec21",
+        "bytes": 768878
+      },
+      "sourceLines": 54632,
+      "cyclesRequested": 32,
+      "closedPrivateCommitBytes": [
+        114372608,
+        119615488,
+        114876416,
+        116629504,
+        123764736,
+        121040896,
+        115617792
+      ],
+      "minimumAvailableCommit": 3220676608,
+      "error": "RuntimeError('system memory/commit floor: {\"time\": 1795932582.0157917, \"requiredGiB\": 3, \"phase\": \"cycle-8-indexed\", \"length\": 64, \"load\": 65, \"totalPhysical\": 34303627264, \"availablePhysical\": 11751456768, \"totalCommit\": 38598594560, \"availableCommit\": 3220676608, \"totalVirtual\": 140737488224256, \"availableVirtual\": 140733050957824, \"availableExtended\": 0}')"
+    },
+    "27k-32": {
+      "status": "passed",
+      "result": {
+        "path": "ide/build/Release/lsp-0111-workspace-endurance-20261129/27k-32/result.json",
+        "sha256": "15bbe0e9b5e267948e8a845d4289c3053559459d7877da5920ee443885f307ba",
+        "bytes": 1672438
+      },
+      "sourceLines": 27320,
+      "cyclesRequested": 32,
+      "closedPrivateCommitBytes": [
+        87314432,
+        92872704,
+        92155904,
+        91340800,
+        92938240,
+        91066368,
+        90656768,
+        90238976,
+        91721728,
+        96092160,
+        97554432,
+        95240192,
+        96444416,
+        91148288,
+        94396416,
+        92037120,
+        93003776,
+        96481280,
+        151302144,
+        95404032,
+        146423808,
+        94560256,
+        144855040,
+        149491712,
+        95174656,
+        148201472,
+        149827584,
+        142966784,
+        152576000,
+        95207424,
+        150142976,
+        148688896
+      ],
+      "minimumAvailableCommit": 3785486336
+    },
+    "27k-search-32": {
+      "status": "passed",
+      "result": {
+        "path": "ide/build/Release/lsp-0111-workspace-endurance-20261129/27k-search-32/result.json",
+        "sha256": "41d2fb941159c57b335b0df6534de53cf16157b37ed06d898a6d116284c0ac40",
+        "bytes": 1583354
+      },
+      "sourceLines": 27320,
+      "cyclesRequested": 32,
+      "closedPrivateCommitBytes": [
+        91283456,
+        92450816,
+        95678464,
+        96243712,
+        93900800,
+        95195136,
+        94752768,
+        97353728,
+        97390592,
+        91414528,
+        91480064,
+        91467776,
+        93413376,
+        97652736,
+        98820096,
+        95547392,
+        95244288,
+        97824768,
+        148426752,
+        97861632,
+        96129024,
+        97193984,
+        93429760,
+        149110784,
+        96120832,
+        145551360,
+        148393984,
+        150622208,
+        147329024,
+        97427456,
+        146759680,
+        146780160
+      ],
+      "minimumAvailableCommit": 3861983232
+    },
+    "54k-search-12": {
+      "status": "passed",
+      "result": {
+        "path": "ide/build/Release/lsp-0111-workspace-endurance-20261129/54k-search-12/result.json",
+        "sha256": "97039fc4da49910422502b3374d7db7f80d67a5fda8e9513ffd8b330c4b74ac3",
+        "bytes": 1138238
+      },
+      "sourceLines": 54632,
+      "cyclesRequested": 12,
+      "closedPrivateCommitBytes": [
+        121208832,
+        123023360,
+        121626624,
+        123416576,
+        124563456,
+        126521344,
+        126242816,
+        128913408,
+        122449920,
+        129093632,
+        183635968,
+        180707328
+      ],
+      "minimumAvailableCommit": 3389960192
+    },
+    "109k-search": {
+      "status": "failed",
+      "result": {
+        "path": "ide/build/Release/lsp-0111-workspace-endurance-20261129/109k-search/result.json",
+        "sha256": "00a4fef1346bb2d3a242430b1c9fe5152d9ef612186fbfeed0eee1ba709ec1b6",
+        "bytes": 149758
+      },
+      "sourceLines": 109256,
+      "cyclesRequested": 1,
+      "closedPrivateCommitBytes": [],
+      "minimumAvailableCommit": 3219517440,
+      "error": "RuntimeError('system memory/commit floor: {\"time\": 1795932989.4091625, \"requiredGiB\": 3, \"phase\": \"rebuilt\", \"length\": 64, \"load\": 65, \"totalPhysical\": 34303627264, \"availablePhysical\": 11703242752, \"totalCommit\": 38598594560, \"availableCommit\": 3219517440, \"totalVirtual\": 140737488224256, \"availableVirtual\": 140733041696768, \"availableExtended\": 0}')"
+    },
+    "109k-search-retry": {
+      "status": "failed",
+      "result": {
+        "path": "ide/build/Release/lsp-0111-workspace-endurance-20261129/109k-search-retry/result.json",
+        "sha256": "fb3f7d3870faacc2016ba971dbf756591ebdec8762acf4582377dfc0b7ead6cc",
+        "bytes": 159207
+      },
+      "sourceLines": 109256,
+      "cyclesRequested": 1,
+      "closedPrivateCommitBytes": [],
+      "minimumAvailableCommit": 3217977344,
+      "error": "RuntimeError('system memory/commit floor: {\"time\": 1795933447.828536, \"requiredGiB\": 3, \"phase\": \"rebuilt\", \"length\": 64, \"load\": 65, \"totalPhysical\": 34303627264, \"availablePhysical\": 11695054848, \"totalCommit\": 38598594560, \"availableCommit\": 3217977344, \"totalVirtual\": 140737488224256, \"availableVirtual\": 140733041680384, \"availableExtended\": 0}')"
+    }
+  },
+  "protocolGroups": 43,
+  "guiChecks": 11,
+  "formalCalibration": {
+    "status": "resource-preflight",
+    "result": {
+      "path": "ide/build/Release/lsp-0111-workspace-endurance-20261129/formal-calibration/qualification.json",
+      "sha256": "40dea9333987ba45c0b56cd86dfeb5f7f49e4a2f1bf81ffcf4a4d58792f5bdbb",
+      "bytes": 2282
+    },
+    "preflight": [
+      {
+        "time": 1795933266.0443404,
+        "requiredGiB": 5,
+        "phase": "initial",
+        "length": 64,
+        "load": 63,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 12610990080,
+        "totalCommit": 38598594560,
+        "availableCommit": 4307025920,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071228928,
+        "availableExtended": 0
+      }
+    ]
+  },
+  "functionalMatrix": {
+    "status": "functional-results-passed",
+    "result": {
+      "path": "ide/build/Release/lsp-0111-workspace-endurance-20261129/functional/qualification.json",
+      "sha256": "2d6c2abf8a2598cf0b7dd0f1b2d62cdcc0f7979f3d4a48a0f2b7114b5192582b",
+      "bytes": 3119
+    },
+    "preflight": [
+      {
+        "time": 1795933266.243018,
+        "requiredGiB": 3,
+        "phase": "initial",
+        "length": 64,
+        "load": 63,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 12607365120,
+        "totalCommit": 38598594560,
+        "availableCommit": 4307632128,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071228928,
+        "availableExtended": 0
+      }
+    ],
+    "caseCount": 12,
+    "queries": 720,
+    "processes": 48,
+    "gateCount": 0,
+    "failedGates": []
+  },
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-workspace-idle-after-search-20261129/evidence.tar.gz",
+      "sha256": "41c838480b1a748092f21dfd02bd7849cea804c76d65e7c2d533999c22710b60",
+      "bytes": 20964385
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-workspace-idle-after-search-20261129/evidence.tar.gz.manifest.json",
+      "sha256": "d4b250461341604ff228546c65d54fc28a2899ea7f1255622c91430491c378c1",
+      "bytes": 394331
+    },
+    "entries": 940,
+    "uniquePayloads": 531
+  }
+}

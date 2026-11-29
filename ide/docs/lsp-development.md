@@ -5,7 +5,7 @@
 在仓库根目录运行以下命令。同版本校准和候选对照各覆盖 12 个分析场景，默认每个场景做 4 对独立进程。候选报告固定已安装基线、候选服务、配套 IDE 和 XGE 的 SHA-256，以及 IDE 构建收据。恢复候选文件到其他位置时可通过 `--candidate-dir` 指定目录。
 
 ```powershell
-$report = 'dev/release-materials/provenance/lsp-xrt-page-backend-20261129.json'
+$report = 'dev/release-materials/provenance/lsp-workspace-idle-after-search-20261129.json'
 python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode calibration --output ide/build/Release/lsp-0111-aa
 python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode comparison --output ide/build/Release/lsp-0111-ab
 ```
@@ -15,6 +15,12 @@ python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mod
 复验入口已通过 12 项控制测试。0.110 和 0.111 的实机正确性复验覆盖 720 次请求，48 个服务进程全部正常退出。错误的 IDE 文件在启动前被识别。正式校准预检的可用提交额度为 4.35 GiB。见 [复验入口验收](../../dev/release-materials/provenance/lsp-release-matrix-runner-20261129.json)。
 
 ## 实施记录
+
+2026-11-29，修复关闭工作区后立即查询符号会跳过空闲回收的问题。查询空工作区立即返回空结果，同时保留已安排的后台清理。工作区范围清空时一并释放诊断来源记录。客户端传入的结果 ID 继续用于判断报告是否变化及撤回已移除的报告，重开后按当前源码建立诊断证据。
+
+上一候选在两个定向回归中分别跳过后台清理、复用了已关闭工作区的诊断记录。新候选通过这两个回归。每次关闭时立即搜索的 27,320 行样本连续通过 32 轮，关闭后的私有提交内存为 87–144 MiB。54,632 行样本通过 12 轮，为 116–175 MiB。
+
+43 组协议回归、11 项配套 IDE 联调及 720 次请求的正确性对照通过。前一候选的 54,632 行长测完成 7 次关闭，新候选的 109,256 行测试进行了两次，均在系统可用提交额度低于 3 GiB 时停止，服务正常退出。正式性能校准的可用提交额度为 4.01 GiB，低于 5 GiB 启动要求。见 [关闭后搜索与诊断回收验收](../../dev/release-materials/provenance/lsp-workspace-idle-after-search-20261129.json)。
 
 2026-11-29，合批小块池接入独立的 Windows x64 Release 语言服务。构建核对 XRT 原分配函数指纹，只给独立运行时生成实现头文件。服务启动时检查系统页大小和默认 XRT 分配器，满足条件后启用。自定义分配器、调试构建及其他配置沿用原分配路径。
 

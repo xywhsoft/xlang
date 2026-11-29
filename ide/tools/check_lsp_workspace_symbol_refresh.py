@@ -84,9 +84,16 @@ def main():
         watched = wait(c, lambda s: s['completed'] == 4)
         assert watched['captured'] == 1 and watched['reused'] == 1 and len(symbols(c, 'Payload amount')) == 1, watched
         done('overlay-close-and-watched-equal-length-disk-change-refresh-current-cohort', closed=closed, watched=watched)
-        c.call('xlang/configureAnalysis', packet(2, [])); removed = wait(c, lambda s: s['completed'] == 5)
+        c.request += 2
+        configuration_id, search_id = c.request - 1, c.request
+        c.batch([dict(jsonrpc='2.0', method='xlang/configureAnalysis', id=configuration_id, params=packet(2, [])),
+                 dict(jsonrpc='2.0', method='workspace/symbol', id=search_id, params=dict(query=''))])
+        configured, _ = c.reply(configuration_id)
+        empty, _ = c.reply(search_id)
+        assert configured['result']['epoch'] == 2 and empty['result'] == [], (configured, empty)
+        removed = wait(c, lambda s: s['completed'] == 5, timeout=5)
         assert removed['epoch'] == 2 and removed['index.rows'] == 0 and symbols(c, '') == [], removed
-        done('empty-catalog-refresh-releases-old-cohort', background=removed); c.stop()
+        done('empty-search-keeps-catalog-retirement-scheduled', background=removed); c.stop()
         helper.write_bytes(library.encode())
 
         entry.write_bytes('func main(...) as int\n return "invalid"\nend\n'.encode())
