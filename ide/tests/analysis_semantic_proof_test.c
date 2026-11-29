@@ -181,6 +181,38 @@ static int coordinateProof(void)
     moves.changed=1;edit.path=path;moves.only=edit;
     CHECK(xrtMapSet(&moves.paths,key,&edit));
     CHECK(coordinatePass(&old,&moves,&sources,function,0,1,1,1));
+    /* Edits strictly after all saved coordinates need no table to be rebuilt. */
+    xls_text *tail=xlsTextCreate("abcdeZf\n",8,32,NULL),*touch=xlsTextCreate("abcdZef\n",8,32,NULL);
+    xls_text* bom=xlsTextCreate("\xef\xbb\xbf" "abcdef\n",10,32,NULL);
+    CHECK(tail && touch && bom);
+    xls_sem_move prefix={.path=path,.oldText=before,.newText=tail,.start=5,.end=5,.delta=1,.changed=1};
+    moves.only=prefix;CHECK(xrtMapSet(&moves.paths,key,&prefix));
+    CHECK(coordinatePass(&old,&moves,&sources,function,0,1,0,1));
+    prefix.newText=touch;prefix.start=prefix.end=4;
+    moves.only=prefix;CHECK(xrtMapSet(&moves.paths,key,&prefix));
+    CHECK(coordinatePass(&old,&moves,&sources,function,0,1,1,1));
+    prefix.newText=bom;prefix.newSkip=3;prefix.start=prefix.end=0;prefix.delta=3;
+    moves.only=prefix;CHECK(xrtMapSet(&moves.paths,key,&prefix));
+    CHECK(coordinatePass(&old,&moves,&sources,function,0,1,1,1));
+
+    /* Untrusted line metadata still takes the original validation path. */
+    xlsSemProofDestroy(unit.proof);node->column=4;
+    unit.proof=trackedCreate(&unit,4096);CHECK(unit.proof);
+    prefix.newText=tail;prefix.newSkip=0;prefix.start=prefix.end=5;prefix.delta=1;
+    moves.only=prefix;CHECK(xrtMapSet(&moves.paths,key,&prefix));
+    CHECK(coordinatePass(&old,&moves,&sources,function,0,0,0,0));
+
+    /* A synthetic line/column still needs the original source-offset check.
+     * A pure offset range can use the verified prefix of every changed file. */
+    xlsSemProofDestroy(unit.proof);xl6AstCopySource(node,NULL);
+    node->range=node->tokenRange=range;node->column=3;
+    unit.proof=trackedCreate(&unit,4096);CHECK(unit.proof);
+    CHECK(coordinatePass(&old,&moves,&sources,function,0,1,1,1));
+    xlsSemProofDestroy(unit.proof);node->line=node->column=0;
+    unit.proof=trackedCreate(&unit,4096);CHECK(unit.proof);
+    CHECK(coordinatePass(&old,&moves,&sources,function,0,1,0,1));
+    xlsTextRelease(tail);xlsTextRelease(touch);xlsTextRelease(bom);
+    moves.only=edit;CHECK(xrtMapSet(&moves.paths,key,&edit));
     xlsSemProofDestroy(unit.proof);
     xl6AstCopySource(node,NULL);node->range=node->tokenRange=range;node->line=1;node->column=3;
     unit.proof=trackedCreate(&unit,4096);CHECK(unit.proof && unit.proof->hasSourcelessLocations);

@@ -48,6 +48,14 @@ static int xlsSemBodyProofType(const XL6_AstNode* in,xls_sem_apply* apply,size_t
     return xlsSemBodyProofType(in->inferredType,apply,depth+1,bytes,lastSource,sourceBytes) &&
         xlsSemBodyProofType(in->semanticDeclaredType,apply,depth+1,bytes,lastSource,sourceBytes);
 }
+/* The located summary is conservative across all recorded sources. Keep
+ * the original strict prefix boundary and never bypass BOM or anchor moves. */
+static int xlsSemProofBeforeEdit(const xls_sem_proof* proof,const xls_sem_move* move)
+{
+    return proof->prefixSafe && move->oldSkip==move->newSkip && move->start>move->oldSkip &&
+        proof->maxLocationEnd<move->start-move->oldSkip;
+}
+
 static int xlsSemBodyPrepareCount(const xls_sem_entry* old,size_t nodeCount,const xls_sem_moves* moves,
     const xmap* sources,xarray* positions,const XL6_AstNode* function,const xls_sem_cursor* cursor,
     XL6_SymbolId start,int shifted,uint64_t* certifiedNodes)
@@ -63,7 +71,12 @@ static int xlsSemBodyPrepareCount(const xls_sem_entry* old,size_t nodeCount,cons
          * All located edges retain the exact original preorder and run the
          * unchanged coordinate callback. Unlocated types need no relocation. */
         xls_sem_apply apply=xlsSemApplyBegin(old,moves,sources,positions,function,cursor,start,shifted);
-        int unchanged=!shifted && !old->positions.Count && (!moves->changed || !proof->hasSourcelessLocations);
+        int unchanged=!shifted && !old->positions.Count;
+        if(unchanged && moves->changed && proof->hasSourcelessLocations){
+            if(moves->changed==1)unchanged=xlsSemProofBeforeEdit(proof,&moves->only);
+            else for(size_t i=0;unchanged && i<moves->changedSources.Count;++i)
+                unchanged=xlsSemProofBeforeEdit(proof,xrtArrayConstGet(&moves->changedSources,i));
+        }
         for(size_t i=0;i<proof->sources.Count;++i){
             const XL6_AstSource* source=*(const XL6_AstSource* const*)xrtArrayConstGet(&proof->sources,i);
             XL6_AstSource* target=xlsSemApplySource(source,&apply);
@@ -71,7 +84,8 @@ static int xlsSemBodyPrepareCount(const xls_sem_entry* old,size_t nodeCount,cons
             if(unchanged && moves->changed && source->path){
                 const xls_sem_move* move=xrtMapConstGet(&moves->paths,
                     (xbytesview){(const unsigned char*)source->path,strlen(source->path)});
-                unchanged=move && !move->changed;
+                unchanged=move && (!move->changed ||
+                    ((!apply.anchor.path || strcmp(apply.anchor.path,source->path)) && xlsSemProofBeforeEdit(proof,move)));
             }
         }
         /* With original coordinates, identical source bytes and unchanged

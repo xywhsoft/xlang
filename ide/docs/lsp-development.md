@@ -101,6 +101,14 @@ Windows Release 的 448 次光标请求对照返回一致。约 15,900 行样本
 
 Windows 与 Linux x64 各通过 8 组原生检查和 46 组协议。Windows 配套 IDE 通过 11 项联调，与已安装版的 720 次正确性对照中 48 个服务进程正常退出。109,256 行工作区通过成员编辑、关闭和重开测试。约 91 秒的 12 轮预热光标回归中，依赖含错时补全往返 P95 为 35.7 ms。正式性能矩阵仍待通过。[0.112 验收记录](../../dev/release-materials/provenance/lsp-cursor-seed-production-20261130.json)
 
+### 0.113 复用未改动前缀中的类型坐标
+
+函数语义记录保存已定位类型坐标的最远偏移与行列有效性。编辑严格晚于该上界，且源身份、BOM、符号编号和已有坐标条件均满足时，可以直接沿用原坐标。碰到编辑边界、函数局部位置映射或无法证明位置的类型会继续逐项核对。原生回归逐项比对快速路径与原递归检查的结果，覆盖末端相接、BOM 变化、错误行列和无来源类型。
+
+约 15,900 行样本中，复用 512 个函数体时，插桩记录的后续编辑坐标处理耗时从 3.5–5.8 ms 降至 0.25–0.49 ms。与 0.112 的实际协议对照中，依赖修复后的补全往返中位数从 32.0 ms 降至 26.6 ms，再次报错时从 35.2 ms 降至 30.0 ms。小样本修复时由约 6.9 ms 升至 7.6 ms。坐标优化的三个对照共核对 448 次光标请求，返回一致。正式 Windows 构建使用与计时程序相同的语义编译器对象。
+
+Windows 通过 6 组原生检查、46 组协议和 11 项 IDE 联调。Linux x64 通过 6 组原生检查和 9 组定向协议。0.112 复验仍通过正确性检查，正式性能预检的可用提交额度为 4.16 GiB。[0.113 坐标复用验收](../../dev/release-materials/provenance/lsp-raw-cursor-restore-cost-20261130.json)
+
 ### 标准客户端的 UTF-16 坐标协商
 
 客户端省略 `general.positionEncodings` 或在列表中省略 UTF-16 时，服务均可完成初始化，并在响应中声明 `positionEncoding: utf-16`。后续增量编辑和查询继续按 UTF-16 计算坐标。错误类型的能力值仍收到 `InvalidParams`，客户端可在同一进程重试初始化。[LSP 3.17 初始化规范](https://raw.githubusercontent.com/microsoft/language-server-protocol/gh-pages/_specifications/lsp/3.17/general/initialize.md)

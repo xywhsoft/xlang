@@ -58,6 +58,12 @@ static int xlsSemProofType(xls_sem_proof* proof,const xls_sem_symbol_span* span,
         xls_sem_location located={node,origin};
         if(!xrtArrayPush(&proof->located,&located) || !xlsSemProofFits(proof,limit))return 0;
         if(!node->source || !node->source->path)proof->hasSourcelessLocations=1;
+        if(node->range.known && node->range.endOffset>proof->maxLocationEnd)proof->maxLocationEnd=node->range.endOffset;
+        if(node->tokenRange.known && node->tokenRange.endOffset>proof->maxLocationEnd)proof->maxLocationEnd=node->tokenRange.endOffset;
+        if(!node->source || !node->source->path){
+            if(node->line || node->column)proof->prefixSafe=0;
+        }else if(node->line && (!node->tokenRange.known || node->line!=node->tokenRange.startLine ||
+                  node->column!=node->tokenRange.startColumn))proof->prefixSafe=0;
     }
     XL6_SymbolId ids[]={node->semanticSymbolId,node->semanticDeclaredSymbolId,
         node->semanticTargetSymbolId,node->semanticCompoundOperatorSymbolId};
@@ -108,7 +114,7 @@ static xls_sem_proof* xlsSemProofCreate(const xls_sem_unit* unit,size_t limit)
     if(!unit || limit<sizeof(xls_sem_proof) ||
        unit->facts.Count>XLS_SEM_MEMO_BYTES/(2*sizeof(XL6_AstNode*)))return NULL;
     xls_sem_proof* proof=xrtCalloc(1,sizeof(*proof));if(!proof)return NULL;
-    proof->shiftSafe=1;proof->facts=unit->facts.Count;proof->cloneBytes=sizeof(XL6_AstNode);
+    proof->prefixSafe=1;proof->shiftSafe=1;proof->facts=unit->facts.Count;proof->cloneBytes=sizeof(XL6_AstNode);
     if(!xrtArrayInit(&proof->sources,sizeof(const XL6_AstSource*)) || !xrtArrayInit(&proof->located,sizeof(xls_sem_location)) ||
        !xlsSemProofCharge(proof,2*unit->facts.Count*sizeof(XL6_AstNode*)))goto failed;
     for(size_t i=0;i<unit->facts.Count;++i){
