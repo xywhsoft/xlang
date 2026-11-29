@@ -151,7 +151,10 @@ def main():
         assert all(sha(p)==h for p,h in protected.items());report['status']='passed'
     finally:
         for i,c in enumerate(clients):
-            c.stop();(root/f'transcript-{i:02}.json').write_text(json.dumps(c.transcript,ensure_ascii=False,indent=2),encoding='utf-8');(root/f'stderr-{i:02}.log').write_text(c.stderr,encoding='utf-8')
+            c.stop()
+            with (root/f'transcript-{i:02}.json').open('w',encoding='utf-8') as transcript:
+                json.dump(c.transcript,transcript,ensure_ascii=False,indent=2)
+            (root/f'stderr-{i:02}.log').write_text(c.stderr,encoding='utf-8')
         (root/'result.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     print(json.dumps(dict(status=report['status'],cases=len(cases),proof=str(root/'result.json'))))
 
