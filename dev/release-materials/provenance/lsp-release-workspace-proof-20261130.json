@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "status": "passed",
+  "platform": "win_x64",
+  "candidateVersion": "0.118",
+  "serverSha256": "28767832805f5ce12243ef10b9224f2aac6cbf6e9c330c78cc22ad7541c3717b",
+  "workspace": {
+    "path": "ide/build/Release/lsp-release-workspace-proof-20261130/workspace/result.json",
+    "sha256": "86ed57353982796b9ae32dbb77cf8bb98d817491b50f964ce8afa91c5fec2987",
+    "bytes": 583719
+  },
+  "roots": 17,
+  "sourceLines": 109256,
+  "editChecks": 8,
+  "closeCycles": 2,
+  "regressionTests": 19,
+  "historicalReadiness": [
+    {
+      "path": "ide/build/Release/lsp-release-workspace-proof-20261130/readiness-0112-retained.json",
+      "sha256": "bbc7458fc125c8ff7eaad6621cfd281e672f996c7d19aedf678967033e2cef35",
+      "bytes": 3577
+    },
+    {
+      "path": "ide/build/Release/lsp-release-workspace-proof-20261130/readiness-0118-retained.json",
+      "sha256": "024e88fea13b9f499536b32cbad71a40c2375a30504e8dee52e540c6390c4fd1",
+      "bytes": 3591
+    }
+  ],
+  "sourceParent": "cd01098f99f4c677c4ce4931a5fd125f290f6bbd",
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-release-workspace-proof-20261130/evidence.tar.gz",
+      "sha256": "8a4c1552342527550f0a01214f1815170f8514b5105c8e10f40f0b6c62a16539",
+      "bytes": 137363
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-release-workspace-proof-20261130/evidence.tar.gz.manifest.json",
+      "sha256": "30c8a931b9725576ab2bb7b0a18dcddc917333e68f9275b983263861bcf4e827",
+      "bytes": 8260
+    },
+    "entries": 23,
+    "uniquePayloads": 23
+  }
+}

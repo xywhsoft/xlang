@@ -9,7 +9,7 @@ from pathlib import Path, PureWindowsPath
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from benchmark_lsp_analysis import Counters,validate_affinity_options
-from check_lsp_release_candidate import check_matrix
+from check_lsp_release_candidate import check_matrix, check_workspace_coverage
 from check_lsp_release_matrix import audit_matrix, sha
 
 
@@ -50,6 +50,39 @@ class WindowsAffinityTests(unittest.TestCase):
             client=SimpleNamespace(process=child);value=self.counters.set_affinity(bits[-1],client);self.assertEqual(value['after']['processMask'],bits[-1])
         finally:
             if child is not None:child.kill();child.communicate(timeout=10)
+
+
+class WorkspaceReceiptTests(unittest.TestCase):
+    def setUp(self):
+        stores = dict(moduleStore={}, entityStore={})
+        changed = dict(captured=1, reused=16)
+        self.result = dict(roots=17, closeCycles=2, closedStores=stores,
+                           repeatedClose=[dict(cycle=2, stores=stores)],
+                           memberEdits=[dict(member='unit_12', phase=phase, work=dict(changed))
+                                        for phase in range(2)])
+        self.expected = dict(closeCycles=2, edits=2)
+
+    def test_counts_recorded_close_cycles_and_distinct_edits(self):
+        check_workspace_coverage(self.result, self.expected)
+
+    def test_cache_fields_cannot_stand_in_for_a_second_close(self):
+        self.result['repeatedClose'].clear()
+        with self.assertRaisesRegex(ValueError, 'incomplete close cycles'):
+            check_workspace_coverage(self.result, self.expected)
+
+    def test_repeated_close_must_identify_the_actual_cycle(self):
+        self.result['repeatedClose'][0]['cycle'] = 3
+        with self.assertRaisesRegex(ValueError, 'incomplete close cycles'):
+            check_workspace_coverage(self.result, self.expected)
+
+    def test_duplicate_or_full_rebuild_edit_does_not_count(self):
+        last = self.result['memberEdits'][1]
+        last['phase'] = 0
+        with self.assertRaisesRegex(ValueError, 'incomplete member edits'):
+            check_workspace_coverage(self.result, self.expected)
+        last.update(phase=1, work=dict(captured=17, reused=0))
+        with self.assertRaisesRegex(ValueError, 'incomplete member edits'):
+            check_workspace_coverage(self.result, self.expected)
 
 
 class ReleaseMatrixReceiptTests(unittest.TestCase):

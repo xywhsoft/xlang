@@ -43,7 +43,8 @@ def setup(folder, unit_count):
 
 
 def run(server, version, runtime, output, require_reclamation, unit_count=16,
-        require_idle_trim=False, preempt_idle_trim=False, close_cycles=1, search_on_close=False):
+        require_idle_trim=False, preempt_idle_trim=False, close_cycles=1, search_on_close=False,
+        member_edits=False):
     if output.is_relative_to((ROOT/'release').resolve()):
         raise ValueError('Write workspace evidence outside the release directory.')
     output.mkdir(parents=True,exist_ok=False)
@@ -63,7 +64,7 @@ def run(server, version, runtime, output, require_reclamation, unit_count=16,
                   sourceLines=sum(body.count('\n') for body in members.values()), roots=len(members),
                   samples=[], protected=protected, phases=[], resources=[], requireReclamation=require_reclamation,
                   requireIdleTrim=require_idle_trim, preemptIdleTrim=preempt_idle_trim,
-                  closeCycles=close_cycles, searchOnClose=search_on_close, repeatedClose=[])
+                  closeCycles=close_cycles, searchOnClose=search_on_close, repeatedClose=[], memberEdits=[])
     counters=Counters()
 
     def snapshot(label):
@@ -86,6 +87,30 @@ def run(server, version, runtime, output, require_reclamation, unit_count=16,
             if predicate(value): return value
             assert time.monotonic()<deadline, (label, value)
             time.sleep(.02)
+
+    def exercise_member_edits():
+        for phase in range(2):
+            for member in tuple(members)[-4:]:
+                suffix=member.stem[-2:]
+                original=f'workspaceNeedle_{suffix}'
+                renamed=f'movedNeedle_{suffix}'
+                stale, expected=(original,renamed) if phase==0 else (renamed,original)
+                body=members[member].replace(original,renamed) if phase==0 else members[member]
+                previous=stats()['completed']
+                member.write_bytes(body.encode('utf8'))
+                started=time.perf_counter_ns()
+                client.send('workspace/didChangeWatchedFiles',dict(changes=[dict(uri=member.as_uri(),type=2)]))
+                rebuilt=wait(lambda bg:bg['completed']>previous and not bg['running'] and not bg['pending'],
+                             'member-edit')
+                elapsed=(time.perf_counter_ns()-started)/1e6
+                assert rebuilt['captured']==1 and rebuilt['reused']==len(members)-1,rebuilt
+                offset=body.index(expected)
+                location=dict(uri=member.as_uri(),range=dict(start=position(body,offset),
+                                                             end=position(body,offset+len(expected))))
+                rows=client.call(WORKSPACE,dict(query=expected))
+                assert len(rows)==1 and rows[0]['name']==expected and rows[0]['location']==location,rows
+                assert client.call(WORKSPACE,dict(query=stale))==[]
+                evidence['memberEdits'].append(dict(member=member.stem,phase=phase,wallMs=elapsed,work=rebuilt))
 
     def cursor(method, body, doc_version):
         start=time.perf_counter()
@@ -158,6 +183,8 @@ def run(server, version, runtime, output, require_reclamation, unit_count=16,
                 assert warmed['reused']==len(members) and not warmed['captured'],warmed
                 evidence['phases'].append(dict(name='current-full-cohort-and-warm-navigation', background=complete,
                                                foreground={k:v for k,v in warmed.items() if k!='background'}))
+                if member_edits:
+                    exercise_member_edits()
 
                 client.send('textDocument/didClose',dict(textDocument=dict(uri=main.as_uri())))
                 packet=dict(epoch=2,catalog=dict(schema=1,projects=[],selectedProject='',packagePath=''))
@@ -178,8 +205,7 @@ def run(server, version, runtime, output, require_reclamation, unit_count=16,
                              not bg['index.rows'],'removed')
                 assert not emptied['index.rows'] and client.call(WORKSPACE,dict(query=marker))==[],emptied
                 snapshot('removed')
-                if close_cycles>1:
-                    evidence['closedStores']=retained_stores()
+                evidence['closedStores']=retained_stores()
                 memory = {sample['phase']: sample['private'] for sample in evidence['samples']}
                 evidence['reclaimedPrivateBytes'] = memory['indexed'] - memory['removed']
                 if require_reclamation:
@@ -265,9 +291,10 @@ if __name__=='__main__':
     parser.add_argument('--preempt-idle-trim',action='store_true',help='Reopen the file while empty-scope maintenance runs.')
     parser.add_argument('--close-cycles',type=int,default=1,help='Repeat full workspace retirement in the same server process.')
     parser.add_argument('--search-on-close',action='store_true',help='Search the empty catalog before idle cleanup.')
+    parser.add_argument('--member-edits',action='store_true',help='Change and restore symbols in four closed members.')
     args=parser.parse_args()
     if os.name!='nt':parser.error('This process-counter test requires Windows.')
     if args.close_cycles<1:parser.error('--close-cycles must be at least 1.')
     runtime=(ROOT/'release/win_x64').resolve(strict=True)
     run(args.server.resolve(strict=True),args.version,runtime,args.output.resolve(),args.require_reclamation,
-        args.units,args.require_idle_trim,args.preempt_idle_trim,args.close_cycles,args.search_on_close)
+        args.units,args.require_idle_trim,args.preempt_idle_trim,args.close_cycles,args.search_on_close,args.member_edits)

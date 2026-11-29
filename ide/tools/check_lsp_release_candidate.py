@@ -37,6 +37,26 @@ def check_runs(rows, name_key, expected):
     return count
 
 
+def check_workspace_coverage(workspace, expected):
+    def store_stats(stores):
+        return isinstance(stores, dict) and all(isinstance(stores.get(name), dict)
+                                                for name in ('moduleStore', 'entityStore'))
+
+    cycles = workspace['closeCycles']
+    repeated = workspace['repeatedClose']
+    require(type(cycles) is int and cycles == expected['closeCycles'] and cycles > 0 and
+            isinstance(repeated, list) and len(repeated) == cycles - 1 and
+            store_stats(workspace['closedStores']) and
+            all(row['cycle'] == cycle and store_stats(row['stores'])
+                for cycle, row in enumerate(repeated, start=2)),
+            'Workspace acceptance has incomplete close cycles.')
+    edits = workspace['memberEdits']
+    require(isinstance(edits, list) and len(edits) == expected['edits'] and
+            len({(row['member'], row['phase']) for row in edits}) == len(edits) and
+            all(row['work']['captured'] == 1 and row['work']['reused'] == workspace['roots'] - 1 for row in edits),
+            'Workspace acceptance has incomplete member edits.')
+
+
 def check_correctness(report):
     candidate = report['candidate']
     baseline = report['liveReleaseAfter']
@@ -59,10 +79,9 @@ def check_correctness(report):
             workspace['serverVersion'] == report['candidateVersion'] and
             workspace['serverSha256'] == candidate['xlang-ls.exe'] and
             workspace['sourceLines'] == workspace_entry['sourceLines'] > 0 and
-            workspace['roots'] == workspace_entry['roots'] > 0 and
-            len(workspace['memberEdits']) == workspace_entry['edits'] and
-            workspace['closeCycles'] == len(workspace['closedStores']) == workspace_entry['closeCycles'],
+            workspace['roots'] == workspace_entry['roots'] > 0,
             'Workspace acceptance belongs to a different server or was incomplete.')
+    check_workspace_coverage(workspace, workspace_entry)
     return dict(gui=dict(**gui_ref, checks=gui_count), protocol=dict(**protocol_ref, groups=protocol_count),
                 workspace=dict(**workspace_ref, lines=workspace['sourceLines']))
 

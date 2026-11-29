@@ -12,6 +12,15 @@ python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mod
 
 每次使用新输出目录。`qualification.json` 记录模式、资源预检、组合摘要和结果。`benchmark/` 保存计划、逐请求结果及进程日志。正式测试要求启动时至少 5 GiB、运行中至少 3 GiB 的可用物理内存及提交额度。资源不足时，结果为 `resource-preflight`。正确性复验可显式选择 `--mode functional-only`，只核对分析结果与进程退出记录。正式性能对照的 96 项门槛全部通过时，结果为 `performance-matrix-passed`。随包发布还核对同版本校准与配套 IDE 的验收记录。
 
+大工作区收据可以从仓库内的工具生成。Windows x64 随包验收使用 17 个根文件、8 次成员编辑和两轮关闭重开。
+
+```powershell
+python -B ide/tools/check_lsp_large_workspace.py --server <配套语言服务> --version 0.118 `
+  --output <新验收目录> --member-edits --require-idle-trim --close-cycles 2 --search-on-close
+```
+
+成员编辑验证新旧符号和新定义坐标，每次只重建发生变化的一个成员。发布校验通过首次关闭的缓存状态和后续各轮的实际记录核对关闭轮次，重复记录或全量重建的编辑记录无法通过。0.118 配套程序已用仓库工具复跑，0.112 和 0.118 的既有收据也已通过新版校验。[工作区收据复验](../../dev/release-materials/provenance/lsp-release-workspace-proof-20261130.json)
+
 复验入口已通过 12 项控制测试。0.110 和 0.111 的实机正确性复验覆盖 720 次请求，48 个服务进程全部正常退出。错误的 IDE 文件在启动前被识别。正式校准预检的可用提交额度为 4.35 GiB。见 [复验入口验收](../../dev/release-materials/provenance/lsp-release-matrix-runner-20261129.json)。
 
 在替换发布目录前，核对同一组候选的 IDE 联调、协议、工作区压力、正确性和正式性能证据。候选文件、待替换的基线和两份正式矩阵都按 SHA-256 核对。矩阵原始结果和计划保存在各自收据旁的 `benchmark/` 目录。
