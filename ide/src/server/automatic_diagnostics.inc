@@ -292,19 +292,25 @@ static void diagnosticStop(server* s)
  s->diagnosticPathCount=s->diagnosticPathBytes=0; diagnosticDropResult(s); diagnosticDiscardPublication(s,0);
  memset(s->diagnosticDue,0,sizeof(s->diagnosticDue));
 }
-static void diagnosticWatched(server* s,const xvalue* params)
+static void watchedInputChanged(server* s)
 {
- if(!s->automaticDiagnostics) return;
- if(s->inputSerial==ULLONG_MAX) {s->writeFailed=1;return;}
+ ++s->inputSerial;++s->generation;
+ diagnosticWorkspaceChanged(s);
+ if(s->check && s->snapshotMode) cancel(s,-32801,"Watched input set changed.");
+ cancelCompletion(s,-32801,"Watched input set changed.",1);
+ cancelSignature(s,-32801,"Watched input set changed.",1);
+ clearPublished(s);
+}
+static void watchedFiles(server* s,const xvalue* params)
+{
+ if(s->inputSerial==ULLONG_MAX || s->generation==ULLONG_MAX) {s->writeFailed=1;return;}
  const xvalue* changes=get(params,"changes");
  if(!changes || xrtValueType(changes)!=XVALUE_ARRAY) { fputs("xlang-ls: rejected watched file changes.\n",stderr); return; }
  size_t count=xrtValueCount(changes); if(!count) return;
  if(count>INVALIDATION_LIMIT) {
-  ++s->inputSerial;
-  diagnosticWorkspaceChanged(s);
-  ++s->generation; if(s->check && s->snapshotMode) cancel(s,-32801,"Watched input set changed.");
-  cancelCompletion(s,-32801,"Watched input set changed.",1);cancelSignature(s,-32801,"Watched input set changed.",1); clearPublished(s);
-  diagnosticResetState(s,"Watched file changes exceeded their bound; resynchronizing open documents."); return;
+  watchedInputChanged(s);
+  if(s->automaticDiagnostics) diagnosticResetState(s,"Watched file changes exceeded their bound; resynchronizing open documents.");
+  return;
  }
  char* paths[INVALIDATION_LIMIT]={0}; size_t bytes=0; int okay=1;
  for(size_t i=0;i<count && okay;++i) {
@@ -314,10 +320,7 @@ static void diagnosticWatched(server* s,const xvalue* params)
   if(okay) { size_t size=strlen(paths[i])+1; okay=size<=1024u*1024u-bytes; if(okay) bytes+=size; }
  }
  if(okay) {
-  ++s->inputSerial;
-  diagnosticWorkspaceChanged(s);
-  ++s->generation; if(s->check && s->snapshotMode) cancel(s,-32801,"Watched input set changed.");
-  cancelCompletion(s,-32801,"Watched input set changed.",1);cancelSignature(s,-32801,"Watched input set changed.",1); clearPublished(s);
+  watchedInputChanged(s);
   for(size_t i=0;i<count;++i) diagnosticInput(s,-1,paths[i],0);
  } else fputs("xlang-ls: rejected watched file changes.\n",stderr);
  for(size_t i=0;i<count;++i) free(paths[i]);

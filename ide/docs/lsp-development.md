@@ -5,7 +5,7 @@
 在仓库根目录运行以下命令。同版本校准和候选对照各覆盖 12 个分析场景，默认每个场景做 4 对独立进程。候选报告固定已安装基线、候选服务、配套 IDE 和 XGE 的 SHA-256，以及 IDE 构建收据。恢复候选文件到其他位置时可通过 `--candidate-dir` 指定目录。
 
 ```powershell
-$report = 'dev/release-materials/provenance/lsp-workspace-index-residency-20261129.json'
+$report = 'dev/release-materials/provenance/lsp-call-hierarchy-disk-fence-20261129.json'
 python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode calibration --output ide/build/Release/lsp-0111-aa
 python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode comparison --output ide/build/Release/lsp-0111-ab
 ```
@@ -15,6 +15,12 @@ python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mod
 复验入口已通过 12 项控制测试。0.110 和 0.111 的实机正确性复验覆盖 720 次请求，48 个服务进程全部正常退出。错误的 IDE 文件在启动前被识别。正式校准预检的可用提交额度为 4.35 GiB。见 [复验入口验收](../../dev/release-materials/provenance/lsp-release-matrix-runner-20261129.json)。
 
 ## 实施记录
+
+2026-11-29，按需分析模式现在先将磁盘监听事件送达语言服务，再确认新查询的输入。同一条消息流中，服务撤销旧分析的磁盘守卫并递增输入代次。IDE 同步清除旧回执与调用层级。没有对应本地监听事件的依赖失效通知仍撤下过期结果，等待重新查询。
+
+定向协议回归确认，上一候选收到有效监听事件后未更新输入代次。本次候选通过代次、目标文件身份和旧守卫撤销检查，也通过 45 组协议回归与 11 项 IDE 联调。原偶发失败在上一候选的 20 次重跑中未再出现。见 [磁盘监听与调用层级验收](../../dev/release-materials/provenance/lsp-call-hierarchy-disk-fence-20261129.json)。
+
+0.110 和本次 0.111 在 12 个分析场景各完成 720 次正确性请求，96 个进程均正常退出。109,256 行工作区完成首次索引、八次成员变更及两轮关闭重开。正式性能校准复试的可用提交额度为 3.95 GiB，启动要求为 5 GiB。Windows x64 发布目录当前使用 0.110。
 
 2026-11-29，分开控制大量首次分析和已有成员的更新。当当前范围超过八个成员时，尚无匹配记录的成员由两会话工作者分析。工作区索引和诊断保留通过校验的独立记录，扫描结束后释放该工作者。已有成员的更新沿用八会话缓存，共享语法模块存储及输入守卫继续用于两条路径。
 

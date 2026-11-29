@@ -76,9 +76,24 @@ def main():
         while True:
             event=c.next()
             if event.get('method')=='xlang/diagnosticsInvalidated':
-                assert event['params']['uri']==entry.as_uri() and event['params']['version']==1,event;break
+                assert event['params']['uri']==entry.as_uri() and event['params']['version']==1 and event['params']['checkId'] is None,event;break
         value=metadata(query(c,entry,imported,'value()'),dep,'disk');assert value['input']['metadata']['identity']!=identity and value['input']['rawSha256']==sha(raw),value
         done('observed-same-byte-replacement-requires-new-target-identity')
+        before=c.call('xlang/inputState')
+        c.send('workspace/didChangeWatchedFiles',dict(changes=[dict(uri=dep.as_uri(),type=0)]))
+        assert c.call('xlang/inputState')==before
+        c.send('workspace/didChangeWatchedFiles',dict(changes=[dict(uri=dep.as_uri(),type=2)]))
+        after=c.call('xlang/inputState')
+        assert after['documents']==before['documents'] and after['sha256']==before['sha256'],after
+        assert int(after['generation'])==int(before['generation'])+1,(before,after)
+        event_start=len(c.transcript)
+        replacement.write_bytes(raw);os.replace(replacement,dep)
+        before_identity=value['input']['metadata']['identity']
+        value=metadata(query(c,entry,imported,'value()'),dep,'disk')
+        assert value['input']['metadata']['identity']!=before_identity
+        assert not any(event.get('receive',{}).get('method')=='xlang/diagnosticsInvalidated'
+                       for event in c.transcript[event_start:]),c.transcript[event_start:]
+        done('on-demand-watch-retires-old-guard-before-next-input-receipt')
         opened(c,dep,overlay,3);value=metadata(query(c,entry,imported,'value()'),dep,'overlay');assert value['version']==3 and 'input' not in value,value
         done('opened-target-replaces-disk-proof-with-overlay-proof');c.stop()
 

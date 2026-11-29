@@ -130,6 +130,25 @@ static int automaticFence(xide_language_view* v,const char* path,int close,int w
  }
  a->fences[at].revision=++a->watchRevision;automaticInvalidate(a,a->fences[at].key);return 1;
 }
+static void onDemandDiskChanged(xide_language_view* v,const char* path,int type)
+{
+ char* uri=path && type>=1 && type<=3 ? xideLspPathToUri(path,NULL) : NULL;
+ xvalue *params=xrtValueObject(),*changes=xrtValueArray(),*row=xrtValueObject();
+ int queued=uri && params && changes && row && put(row,"uri",xrtValueString(sv(uri))) &&
+  put(row,"type",xrtValueInt(type)) && xrtValueArrayAppend(changes,row) &&
+  xrtValueObjectSet(params,sv("changes"),changes);
+ if(queued){queued=sendMessage(v,"workspace/didChangeWatchedFiles",params,0);params=NULL;}
+ xrtValueRelease(params);xrtValueRelease(changes);xrtValueRelease(row);free(uri);
+ if(!queued){
+  reset(v->app);
+  snprintf(v->message,sizeof(v->message),"文件变更通知未送达；下一次查询将重新连接语言服务。");
+  return;
+ }
+ /* The next receipt follows the watch in stream order. An old guard can
+    still be in the receive queue, but it cannot invalidate that receipt. */
+ v->receiptRequest=v->receiptReady=0;
+ invalidateSnapshot(v->app,"磁盘文件已变化，正在更新语义分析。");
+}
 void xideLanguageViewDiskChanged(xide_app* app,const char* path,int type)
 {
  if(app && app->languageView)callDiscard(app->languageView,"磁盘文件已变化，请重新查询调用层级。");
@@ -138,6 +157,7 @@ void xideLanguageViewDiskChanged(xide_app* app,const char* path,int type)
  colorsInvalidate(app?app->languageView:NULL);
  xide_language_view* v=app?app->languageView:NULL;xide_automatic_diagnostics* a=v?v->autoView:NULL;if(!a)return;
  if(a->restarting){a->restartAt=GetTickCount64()+150;xgeRenderRequestAfter(.15f);return;}
+ if(!v->autoEnabled && v->onDemandMode && v->client && v->initialized){onDemandDiskChanged(v,path,type);return;}
  if(!v->autoEnabled || !v->client || !v->initialized){if(path && a->paused)automaticResume(v);return;}
  if(!path || type<1 || type>3){automaticResync(v);return;}
  if(!automaticFence(v,path,0,1,type)){if(!a->restarting)automaticResync(v);return;}

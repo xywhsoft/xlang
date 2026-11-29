@@ -1008,13 +1008,6 @@ static void cancelReferences(server* s,const xvalue* id,int code,const char* rea
  for(size_t i=0;i<8;++i)if(s->referenceRequests[i].query && (!id || sameId(id,s->referenceRequests[i].id))){xideProjectReferencesCancel(s->referenceRequests[i].query);if(code)response(s,s->referenceRequests[i].id,NULL,code,reason);xideProjectReferencesQueryDestroy(s->referenceRequests[i].query);xrtValueRelease(s->referenceRequests[i].id);memset(s->referenceRequests+i,0,sizeof(s->referenceRequests[i]));}
  xrtValueRelease(retained);
 }
-static void referenceWatched(server* s,const xvalue* params)
-{
- if(s->automaticDiagnostics)return;
- const xvalue* changes=get(params,"changes");if(!changes || xrtValueType(changes)!=XVALUE_ARRAY || !xrtValueCount(changes))return;
- for(size_t i=0;i<xrtValueCount(changes);++i){const xvalue* row=xrtValueArrayGet(changes,i);const char* uri=string(get(row,"uri"));int type=0;char* path=uri ? xideLspUriToPath(uri,NULL) : NULL;int okay=path && integer(get(row,"type"),&type) && type>=1 && type<=3;free(path);if(!okay)return;}
- if(s->inputSerial==ULLONG_MAX)s->writeFailed=1;else ++s->inputSerial;
-}
 #include "server/reference_requests.inc"
 #include "server/call_hierarchy.inc"
 static void referenceStats(server* s,const xvalue* id)
@@ -1260,10 +1253,7 @@ static void dispatch(server* s,const xvalue* message)
 #endif
  if(!strcmp(method,"xlang/inputState")) { if(id) inputState(s,id,params); return; }
  if(!strcmp(method,"workspace/didChangeWatchedFiles")) { if(id) response(s,id,NULL,-32600,"Watched file changes must be a notification."); else {
-#ifdef XLS_COMPILER_XRT
- referenceWatched(s,params);
-#endif
- diagnosticWatched(s,params);
+ watchedFiles(s,params);
 #ifdef XLS_COMPILER_XRT
  automaticWorkspaceWatched(s,params);
 #endif

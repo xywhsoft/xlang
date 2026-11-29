@@ -75,7 +75,7 @@ def main():
         assert c.call('xlang/resumeAnalysis', dict(token=1)) is None
         replayed = c.call('xlang/inputState')
         assert replayed['sha256'] == digest({entry.as_uri(): 3, other.as_uri(): 9}), replayed
-        assert replayed['documents'] == 2 and int(replayed['generation']) == int(first['generation']) + 6, replayed
+        assert replayed['documents'] == 2 and int(replayed['generation']) == int(first['generation']) + 7, replayed
         assert c.call('xlang/analysisLeaseState')['epoch'] == 1
         done('notifications-retained-once-and-replayed-in-stream-order-with-one-invalidation')
         error(c, 'xlang/suspendAnalysis', dict(token=1), -32602)

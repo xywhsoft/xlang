@@ -1,0 +1,190 @@
+{
+  "schema": 1,
+  "platform": "win_x64",
+  "installedVersion": "0.110",
+  "candidateVersion": "0.111",
+  "candidateDirectory": "ide/build/Release/lsp-call-hierarchy-disk-fence-20261129/candidate-release",
+  "candidate": {
+    "xlang_ide.exe": "4bac329c2b889fa16bda7e03585c8fa841d80a776e38bca044078e9890e38d17",
+    "xlang-ls.exe": "e698ebda7d6525413725d66f2654c706d1e878eba90940b05bec964dcfdb301b",
+    "xlang_ide_xge.dll": "d7c698217f6820944f74ea0646d8084145e4c19b188b9474300276b4ccfd5158",
+    "gui-candidate-build-inputs.json": "5ce058ec5bced470bfc2a33ac5f253ea8ec224a481379ca17d47111673c3ee8a"
+  },
+  "liveReleaseAfter": {
+    "xl.exe": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+    "xl.dll": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
+    "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide.exe": "1230bab2e0bed4f695fc0d7a3df89fbd161669e36b65f8744ab4d6caf2bd8ca8",
+    "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+    "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2"
+  },
+  "date": "2026-11-29",
+  "baseCommit": "2da70be2a",
+  "externalPublishPerformed": false,
+  "prior": {
+    "path": "dev/release-materials/provenance/lsp-workspace-index-residency-20261129.json",
+    "sha256": "daba35b763d8d95047215830ad27e88481c1df893a728503c6aef12c11388e21",
+    "bytes": 22292
+  },
+  "build": {
+    "path": "ide/build/Release/lsp-call-hierarchy-disk-fence-20261129/candidate-release/incremental-build.json",
+    "sha256": "61f2e11dbe774ee3f44f998d50d9ab7e07f5e82a26fc089a480dcd5cca8a413d",
+    "bytes": 7422
+  },
+  "matrixInput": {
+    "path": "ide/build/Release/lsp-call-hierarchy-disk-fence-20261129/candidate-input.json",
+    "sha256": "8a18d7a8448e6943c34f01a76366ccfaeb3becc6082e18a24cc1ec88e449ad9d",
+    "bytes": 1255
+  },
+  "gui": {
+    "path": "ide/build/Release/lsp-call-hierarchy-disk-fence-20261129/paired-gui-qa-1795935466544490400/result.json",
+    "sha256": "b66f83fcac64a30c3e143a8106dbd414b4565dba3106f71eedb598ebe1d623c6",
+    "bytes": 100769
+  },
+  "guiChecks": 11,
+  "previousGuiReplays": {
+    "runs": 20,
+    "result": {
+      "path": "ide/build/Release/lsp-call-hierarchy-disk-fence-20261129/prior-calls-1795935110213391500/result.json",
+      "sha256": "298b7784d13a28bcf231940f467138792c3e549de2ea3c36a62e9e3bc0800dc1",
+      "bytes": 60
+    }
+  },
+  "protocol": {
+    "path": "ide/build/Release/lsp-call-hierarchy-disk-fence-20261129/paired-protocol-release-1795935527504422300/result.json",
+    "sha256": "09c645369b3884b98bf531d76f81fe49b7bea7a698c2e2873d94f613fe7613dd",
+    "bytes": 39165
+  },
+  "protocolGroups": 45,
+  "watchedFilesRegression": {
+    "previous": {
+      "path": "ide/build/Release/lsp-call-hierarchy-disk-fence-20261129/prior-definitions-watch/result.json",
+      "sha256": "ab028965c0102edf4c411b5716677554c01debc3408ddc568500cc563ac3cbde",
+      "bytes": 3793
+    },
+    "fixed": {
+      "path": "ide/build/Release/lsp-call-hierarchy-disk-fence-20261129/candidate-definitions-watch-v2/result.json",
+      "sha256": "39c7c6db026bee39bdd91647e5ecf93db038ab1490846656e3ac931ef44a2163",
+      "bytes": 31638
+    }
+  },
+  "formalCalibration": {
+    "status": "resource-preflight",
+    "result": {
+      "path": "ide/build/Release/lsp-call-hierarchy-disk-fence-20261129/formal-calibration/qualification.json",
+      "sha256": "5d2203b6b4a091f7bc8aba311da4bd53a848ca2b2794fcc3f66a691926130235",
+      "bytes": 2284
+    },
+    "preflight": [
+      {
+        "time": 1795935483.7536047,
+        "requiredGiB": 5,
+        "phase": "initial",
+        "length": 64,
+        "load": 64,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 12052430848,
+        "totalCommit": 38598594560,
+        "availableCommit": 3497910272,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071228928,
+        "availableExtended": 0
+      }
+    ]
+  },
+  "functionalMatrix": {
+    "status": "functional-results-passed",
+    "result": {
+      "path": "ide/build/Release/lsp-call-hierarchy-disk-fence-20261129/functional/qualification.json",
+      "sha256": "e568a074c943843300d225b51c456efa2a25f6ea8f46b3eb7bb9ea6a962bbe18",
+      "bytes": 3125
+    },
+    "preflight": [
+      {
+        "time": 1795935645.1019542,
+        "requiredGiB": 3,
+        "phase": "initial",
+        "length": 64,
+        "load": 63,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 12668559360,
+        "totalCommit": 38598594560,
+        "availableCommit": 4329877504,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071228928,
+        "availableExtended": 0
+      }
+    ],
+    "caseCount": 12,
+    "queries": 1440,
+    "processes": 96,
+    "minimumAvailableCommitGiB": 3.4711456298828125,
+    "gateCount": 0,
+    "failedGates": []
+  },
+  "formalCalibrationRetry": {
+    "status": "resource-preflight",
+    "result": {
+      "path": "ide/build/Release/lsp-call-hierarchy-disk-fence-20261129/formal-calibration-retry/qualification.json",
+      "sha256": "93ab6175b8bc5e2b2a32c870e0f3ca7660cc20f4e880d9f4577e53916680f354",
+      "bytes": 2284
+    },
+    "preflight": [
+      {
+        "time": 1795935944.7593122,
+        "requiredGiB": 5,
+        "phase": "initial",
+        "length": 64,
+        "load": 63,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 12570587136,
+        "totalCommit": 38598594560,
+        "availableCommit": 4242923520,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071228928,
+        "availableExtended": 0
+      }
+    ]
+  },
+  "workspaces": {
+    "109256": {
+      "status": "passed",
+      "result": {
+        "path": "ide/build/Release/lsp-call-hierarchy-disk-fence-20261129/workspace-109256-lines/result.json",
+        "sha256": "70629aca803b69b90280d50fcd9e9aa41d3dd57cb9bc885ab294c8c56e57feda",
+        "bytes": 558843
+      },
+      "sourceLines": 109256,
+      "roots": 17,
+      "memberEdits": 8,
+      "closeCycles": 2
+    },
+    "61640": {
+      "status": "passed",
+      "result": {
+        "path": "ide/build/Release/lsp-call-hierarchy-disk-fence-20261129/workspace-109k/result.json",
+        "sha256": "332a4027bfa23ef6d7a9d329cacb2ae7384bfaca80e70114d9e3521d1281281c",
+        "bytes": 367330
+      },
+      "sourceLines": 61640,
+      "roots": 17,
+      "memberEdits": 8,
+      "closeCycles": 2
+    }
+  },
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-call-hierarchy-disk-fence-20261129/evidence.tar.gz",
+      "sha256": "e72f5faa6430ed9f0bccfdda8654dd1e8e792edde124e1406cab94a765fca43d",
+      "bytes": 27675596
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-call-hierarchy-disk-fence-20261129/evidence.tar.gz.manifest.json",
+      "sha256": "a945621acf5d3f1cb8baf696ac6ff6ad100a4e69bcddbc8add24fae76ce5ba39",
+      "bytes": 725069
+    },
+    "entries": 1696,
+    "uniquePayloads": 684
+  }
+}

@@ -93,6 +93,24 @@ static int showCalls(void* user)
        abs(caret.iCaretOffset-caret.iAnchorOffset)==(int)strlen("shared.compute(7)"));
  CHECK(click(&app,r->back) && waitCalls(&app) && r->depth==1 && !strcmp(anchorName(r),"compute") &&
        callList(r) && callList(r)->count==1 && callGroupRow(r,library)==0);
+ if(f->manual){
+  xide_language_view* v=app.languageView;
+  document_binding* input=inputPath(v,entry);
+  CHECK(input && referenceReady(v));
+  xvalue* notice=xrtValueObject();
+  int ready=notice && put(notice,"uri",xrtValueString(sv(input->uri))) &&
+   put(notice,"version",xrtValueInt(input->wireVersion)) && put(notice,"checkId",xrtValueNull());
+  if(ready){
+   xideLanguageViewDiskChanged(&app,library,2);
+   publishedInvalidation(&app,notice);
+   ready=!v->receiptReady && !r->depth && !callList(r) &&
+    !strcmp(v->message,"磁盘文件已变化，正在更新语义分析。");
+  }
+  xrtValueRelease(notice);
+  CHECK(ready);
+  CHECK(startCalls(&app,mainDoc) && waitCalls(&app) && r->depth==1 &&
+        click(&app,r->outgoing) && waitCalls(&app) && callGroupRow(r,library)==0);
+ }
  uint64_t diskRevision=xideFileSyncRevision(&app);
  CHECK(selectCallRow(&app,0) && writeText(library,changed) && click(&app,r->jump) && waitCalls(&app) &&
        !xideDocumentsFind(&app.documents,library) && mainDoc==app.activeDocument && waitDiskChange(&app,diskRevision));

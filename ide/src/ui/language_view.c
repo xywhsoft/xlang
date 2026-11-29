@@ -782,6 +782,7 @@ static void publishedInvalidation(xide_app* app,const xvalue* params)
   const char* uri=string(get(params,"uri")); const xvalue* batch=get(params,"checkId");
   if(!uri || !batch || xrtValueType(batch)!=XVALUE_NULL || !number(get(params,"version"),&version)) return;
   for(size_t i=0;i<v->inputCount;++i) if(!strcmp(uri,v->inputs[i].uri) && version==v->inputs[i].wireVersion) {
+   callDiscard(v,"语义分析所用依赖已变化，请重新查询调用层级。");
    invalidateSnapshot(app,"语义分析所用依赖已变化，正在更新文档大纲。"); return;
   }
   return;
