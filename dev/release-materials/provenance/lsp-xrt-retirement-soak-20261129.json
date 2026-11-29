@@ -1,0 +1,427 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "candidateVersion": "0.111",
+  "installedVersion": "0.110",
+  "candidateServerSha256": "95d059a18e59291abdbc63bb327ebfd47c55335ffc9b486eb0cd28abb58b4872",
+  "candidateReport": {
+    "path": "dev/release-materials/provenance/lsp-xrt-idle-trim-20261129.json",
+    "sha256": "765e3c90b0a9e98a43c433bdfa5b4c765e96966c8db9fc318da140fe3f34512c",
+    "bytes": 9535
+  },
+  "productCodeChanged": false,
+  "externalPublishPerformed": false,
+  "runs": {
+    "27k": {
+      "result": {
+        "path": "ide/build/Release/lsp-xrt-retirement-soak-20261129/27k/result.json",
+        "sha256": "9a1fbe4a1e25ab5fff03ae5e35de52741f3de307790ac6c63ac4447063c501b9",
+        "bytes": 690354
+      },
+      "status": "failed",
+      "lines": 27320,
+      "roots": 5,
+      "cyclesRequested": 16,
+      "closesObserved": 13,
+      "privateCommitBytes": [
+        112373760,
+        121483264,
+        129495040,
+        139644928,
+        136245248,
+        147984384,
+        152862720,
+        247803904,
+        150708224,
+        256401408,
+        151089152,
+        258289664,
+        271384576
+      ],
+      "serverSha256": "95d059a18e59291abdbc63bb327ebfd47c55335ffc9b486eb0cd28abb58b4872",
+      "minimumAvailableCommit": 3747557376,
+      "failedCheck": "private-commit-after-close",
+      "lastCacheCharges": {
+        "moduleStore": 50267885,
+        "entityStore": 7208120
+      }
+    },
+    "54k": {
+      "result": {
+        "path": "ide/build/Release/lsp-xrt-retirement-soak-20261129/54k/result.json",
+        "sha256": "356f95863f5f555dddb374faecc43911ae839e29d99be4fad1b0e3482075590d",
+        "bytes": 380716
+      },
+      "status": "failed",
+      "lines": 54632,
+      "roots": 9,
+      "cyclesRequested": 12,
+      "closesObserved": 3,
+      "privateCommitBytes": [
+        151736320,
+        173158400,
+        185131008
+      ],
+      "serverSha256": "95d059a18e59291abdbc63bb327ebfd47c55335ffc9b486eb0cd28abb58b4872",
+      "minimumAvailableCommit": 3218026496,
+      "failedCheck": "system-memory-floor"
+    },
+    "54k-repeat": {
+      "result": {
+        "path": "ide/build/Release/lsp-xrt-retirement-soak-20261129/54k-repeat/result.json",
+        "sha256": "4ebdd5bc0178f444cde062fbc1dbea73244a250c7483cb891fb76637b7b8dcf4",
+        "bytes": 807680
+      },
+      "status": "failed",
+      "lines": 54632,
+      "roots": 9,
+      "cyclesRequested": 12,
+      "closesObserved": 8,
+      "privateCommitBytes": [
+        150810624,
+        171741184,
+        184418304,
+        197263360,
+        193810432,
+        206897152,
+        207433728,
+        405164032
+      ],
+      "serverSha256": "95d059a18e59291abdbc63bb327ebfd47c55335ffc9b486eb0cd28abb58b4872",
+      "minimumAvailableCommit": 3294609408,
+      "failedCheck": "private-commit-after-close",
+      "lastCacheCharges": {
+        "moduleStore": 62843128,
+        "entityStore": 14656989
+      }
+    },
+    "reserve-256": {
+      "result": {
+        "path": "ide/build/Release/lsp-xrt-retirement-soak-20261129/reserve-256/result.json",
+        "sha256": "a6b5efbdb5e66f128b371bc3f3a5a25dbdb7fd51ddf73443b4611b1fa02a5f54",
+        "bytes": 858657
+      },
+      "status": "passed",
+      "lines": 27320,
+      "roots": 5,
+      "cyclesRequested": 16,
+      "closesObserved": 16,
+      "privateCommitBytes": [
+        112140288,
+        117432320,
+        127602688,
+        130633728,
+        137310208,
+        146563072,
+        146239488,
+        173166592,
+        179040256,
+        176369664,
+        296226816,
+        302567424,
+        181739520,
+        312025088,
+        304918528,
+        309239808
+      ],
+      "serverSha256": "ced653f2135d51f5b13b73eebb047a0b200c8b3caba0e057593d16e1a56d7a99",
+      "minimumAvailableCommit": 3794251776,
+      "reserve": 256,
+      "heapBackingBytes": [
+        69062293,
+        69497038,
+        69677208,
+        69764275,
+        69901892,
+        69959190,
+        70103093,
+        70139739,
+        70221801,
+        70224776,
+        70296648,
+        70362743,
+        70418331,
+        70311684,
+        70358905,
+        70426473
+      ],
+      "heapCentralFreeBytes": [
+        2128752,
+        2496128,
+        2658928,
+        2725312,
+        2824768,
+        2899488,
+        3005872,
+        3061968,
+        3112464,
+        3157232,
+        3195392,
+        3258160,
+        3284448,
+        3220512,
+        3253472,
+        3333408
+      ],
+      "lastCacheCharges": {
+        "moduleStore": 50275093,
+        "entityStore": 7357808
+      }
+    },
+    "reserve-16": {
+      "result": {
+        "path": "ide/build/Release/lsp-xrt-retirement-soak-20261129/reserve-16/result.json",
+        "sha256": "3f47f9822fc729e2fdb9bf3aac1ec84cf1c877d751ab245e7d7da1d0099bb8c7",
+        "bytes": 851178
+      },
+      "status": "passed",
+      "lines": 27320,
+      "roots": 5,
+      "cyclesRequested": 16,
+      "closesObserved": 16,
+      "privateCommitBytes": [
+        107659264,
+        110120960,
+        113373184,
+        119455744,
+        126914560,
+        127700992,
+        126394368,
+        127905792,
+        124968960,
+        128540672,
+        230219776,
+        266747904,
+        163061760,
+        154591232,
+        268107776,
+        261292032
+      ],
+      "serverSha256": "ced653f2135d51f5b13b73eebb047a0b200c8b3caba0e057593d16e1a56d7a99",
+      "minimumAvailableCommit": 3825836032,
+      "reserve": 16,
+      "heapBackingBytes": [
+        67980907,
+        68219813,
+        68346265,
+        68409482,
+        68498278,
+        68532030,
+        68598303,
+        68554074,
+        68633384,
+        68612588,
+        68696776,
+        68698407,
+        68758970,
+        68651378,
+        68711907,
+        68730496
+      ],
+      "heapCentralFreeBytes": [
+        1054144,
+        1236704,
+        1342576,
+        1395152,
+        1449472,
+        1488832,
+        1524112,
+        1504560,
+        1544048,
+        1564336,
+        1612080,
+        1614080,
+        1646256,
+        1579008,
+        1618896,
+        1650784
+      ],
+      "lastCacheCharges": {
+        "moduleStore": 50274192,
+        "entityStore": 7339097
+      }
+    },
+    "heapmin-256": {
+      "result": {
+        "path": "ide/build/Release/lsp-xrt-retirement-soak-20261129/heapmin-256/result.json",
+        "sha256": "edd73a13f2bc0bc125d93d59ff315a446b115548220d23c80fd4f2e8cfcbf002",
+        "bytes": 855598
+      },
+      "status": "passed",
+      "lines": 27320,
+      "roots": 5,
+      "cyclesRequested": 16,
+      "closesObserved": 16,
+      "privateCommitBytes": [
+        112517120,
+        118767616,
+        125775872,
+        131059712,
+        140861440,
+        138035200,
+        156278784,
+        152104960,
+        157790208,
+        272990208,
+        270225408,
+        165601280,
+        279621632,
+        281034752,
+        288088064,
+        286425088
+      ],
+      "serverSha256": "30f1cd6c7a82979b020a6f1c72fd766fbcc9dc16268fdded488a87a766481067",
+      "minimumAvailableCommit": 3834904576,
+      "reserve": 256,
+      "heapBackingBytes": [
+        69062325,
+        69558335,
+        69730139,
+        69784158,
+        69934908,
+        69967748,
+        70120081,
+        70132221,
+        70218282,
+        70241636,
+        70300983,
+        70337805,
+        70394193,
+        70381843,
+        70465887,
+        70483963
+      ],
+      "heapCentralFreeBytes": [
+        2126048,
+        2556320,
+        2708800,
+        2749200,
+        2858944,
+        2907600,
+        3028864,
+        3055696,
+        3106256,
+        3175648,
+        3199392,
+        3225888,
+        3254016,
+        3290752,
+        3356608,
+        3379600
+      ],
+      "lastCacheCharges": {
+        "moduleStore": 50275093,
+        "entityStore": 7357808
+      },
+      "compaction": [
+        {
+          "before": 112517120,
+          "after": 112508928,
+          "result": 0
+        },
+        {
+          "before": 118767616,
+          "after": 118747136,
+          "result": 0
+        },
+        {
+          "before": 125775872,
+          "after": 125685760,
+          "result": 0
+        },
+        {
+          "before": 131059712,
+          "after": 131006464,
+          "result": 0
+        },
+        {
+          "before": 140861440,
+          "after": 140816384,
+          "result": 0
+        },
+        {
+          "before": 138035200,
+          "after": 137916416,
+          "result": 0
+        },
+        {
+          "before": 156278784,
+          "after": 156270592,
+          "result": 0
+        },
+        {
+          "before": 152104960,
+          "after": 152084480,
+          "result": 0
+        },
+        {
+          "before": 157790208,
+          "after": 157782016,
+          "result": 0
+        },
+        {
+          "before": 272990208,
+          "after": 268845056,
+          "result": 0
+        },
+        {
+          "before": 270225408,
+          "after": 268136448,
+          "result": 0
+        },
+        {
+          "before": 165601280,
+          "after": 165597184,
+          "result": 0
+        },
+        {
+          "before": 279621632,
+          "after": 274231296,
+          "result": 0
+        },
+        {
+          "before": 281034752,
+          "after": 277884928,
+          "result": 0
+        },
+        {
+          "before": 288088064,
+          "after": 284962816,
+          "result": 0
+        },
+        {
+          "before": 286425088,
+          "after": 283222016,
+          "result": 0
+        }
+      ]
+    }
+  },
+  "builds": {
+    "probe": {
+      "path": "ide/build/Release/lsp-xrt-retirement-soak-20261129/probe/result.json",
+      "sha256": "674f1c65d58999b81344ac6dec2242b8e02c222ff13ef62179bbef17886c54a8",
+      "bytes": 10659
+    },
+    "compact-probe": {
+      "path": "ide/build/Release/lsp-xrt-retirement-soak-20261129/compact-probe/result.json",
+      "sha256": "c0ce9232ec611badd1d30bdfdc7b371101e9cfdb782a697449204341f52648ca",
+      "bytes": 10731
+    }
+  },
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-xrt-retirement-soak-20261129/evidence.tar.gz",
+      "sha256": "a7e0d4a86cd867f99a31a2c47ed4b3257c636bb601557a4ffe643e7cc69c954d",
+      "bytes": 981653
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-xrt-retirement-soak-20261129/evidence.tar.gz.manifest.json",
+      "sha256": "7005480324784bf2918c4dbf2831dff8bf6a8a73eef8a1fb9a6661213fabfe55",
+      "bytes": 25689
+    },
+    "entries": 81,
+    "uniquePayloads": 38
+  }
+}

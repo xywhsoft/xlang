@@ -43,7 +43,7 @@ def setup(folder, unit_count):
 
 
 def run(server, version, runtime, output, require_reclamation, unit_count=16,
-        require_idle_trim=False, preempt_idle_trim=False):
+        require_idle_trim=False, preempt_idle_trim=False, close_cycles=1):
     if output.is_relative_to((ROOT/'release').resolve()):
         raise ValueError('Write workspace evidence outside the release directory.')
     output.mkdir(parents=True,exist_ok=False)
@@ -62,7 +62,8 @@ def run(server, version, runtime, output, require_reclamation, unit_count=16,
     evidence=dict(status='failed', serverVersion=version, serverSha256=protected[str(server)],
                   sourceLines=sum(body.count('\n') for body in members.values()), roots=len(members),
                   samples=[], protected=protected, phases=[], resources=[], requireReclamation=require_reclamation,
-                  requireIdleTrim=require_idle_trim, preemptIdleTrim=preempt_idle_trim)
+                  requireIdleTrim=require_idle_trim, preemptIdleTrim=preempt_idle_trim,
+                  closeCycles=close_cycles, repeatedClose=[])
     counters=Counters()
 
     def snapshot(label):
@@ -71,6 +72,10 @@ def run(server, version, runtime, output, require_reclamation, unit_count=16,
 
     def stats():
         return client.call('xlang/workspaceSymbolStats')['background']
+
+    def retained_stores():
+        values=client.call('xlang/analysisStats')
+        return {name:values[name] for name in ('moduleStore','entityStore')}
 
     def wait(predicate, label):
         deadline=time.monotonic()+60
@@ -171,6 +176,8 @@ def run(server, version, runtime, output, require_reclamation, unit_count=16,
                              not bg['index.rows'],'removed')
                 assert not emptied['index.rows'] and client.call(WORKSPACE,dict(query=marker))==[],emptied
                 snapshot('removed')
+                if close_cycles>1:
+                    evidence['closedStores']=retained_stores()
                 memory = {sample['phase']: sample['private'] for sample in evidence['samples']}
                 evidence['reclaimedPrivateBytes'] = memory['indexed'] - memory['removed']
                 if require_reclamation:
@@ -180,17 +187,45 @@ def run(server, version, runtime, output, require_reclamation, unit_count=16,
                 if require_idle_trim:
                     assert memory['removed'] < 256*1024**2, memory
 
+                for cycle in range(2,close_cycles+1):
+                    epoch=2*cycle-1
+                    configuration=copy.deepcopy(initial_configuration)
+                    configuration['epoch']=epoch
+                    stamp=client.call('xlang/configureAnalysis',configuration)
+                    assert stamp['epoch']==epoch and stamp['projects']==1,stamp
+                    client.open(main,light,1)
+                    client.change(main,current,2)
+                    cursor(COMPLETION,current,2)
+                    cursor(SIGNATURE,current,2)
+                    indexed=wait(lambda bg:bg['epoch']==epoch and not bg['pending'] and not bg['running'] and
+                                 bg['index.rows']>1750*unit_count//8,f'cycle-{cycle}-indexed')
+                    assert indexed['roots']==len(members),indexed
+                    assert client.call(WORKSPACE,dict(query=marker))==answer
+                    before=counters.memory(client)
+
+                    client.send('textDocument/didClose',dict(textDocument=dict(uri=main.as_uri())))
+                    stamp=client.call('xlang/configureAnalysis',dict(packet,epoch=epoch+1))
+                    assert stamp['epoch']==epoch+1 and not stamp['projects'],stamp
+                    closed=wait(lambda bg:bg['epoch']==epoch+1 and not bg['pending'] and not bg['running'] and
+                                not bg['index.rows'],f'cycle-{cycle}-closed')
+                    assert not closed['roots'] and client.call(WORKSPACE,dict(query=marker))==[],closed
+                    after=counters.memory(client)
+                    evidence['repeatedClose'].append(dict(cycle=cycle,indexed=before,closed=after,
+                                                          stores=retained_stores()))
+                    if require_idle_trim:
+                        assert after['private'] < 256*1024**2,(cycle,after['private'])
+
                 client.open(main,light,1)
                 cursor(COMPLETION,light,1)
                 cursor(SIGNATURE,light,1)
                 assert client.call(WORKSPACE,dict(query=marker))==[]
                 smaller=copy.deepcopy(initial_configuration)
-                smaller['epoch']=3
+                smaller['epoch']=2*close_cycles+1
                 member=folder/'unit_00.xl'
                 smaller['catalog']['projects'][0]['lists']['members']=[main.as_posix(),member.as_posix()]
                 stamp=client.call('xlang/configureAnalysis',smaller)
-                assert stamp['epoch']==3 and stamp['projects']==1,stamp
-                reopened=wait(lambda bg:bg['epoch']==3 and not bg['pending'] and not bg['running'],'reopened')
+                assert stamp['epoch']==smaller['epoch'] and stamp['projects']==1,stamp
+                reopened=wait(lambda bg:bg['epoch']==smaller['epoch'] and not bg['pending'] and not bg['running'],'reopened')
                 assert reopened['roots']==2 and reopened['index.rows']>220,reopened
                 assert client.call(WORKSPACE,dict(query=marker))==[]
                 new_rows=client.call(WORKSPACE,dict(query='workspaceNeedle_00'))
@@ -221,11 +256,13 @@ if __name__=='__main__':
     parser.add_argument('--version',required=True)
     parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--require-reclamation',action='store_true',help='Check the private member actor was retired.')
-    parser.add_argument('--units',type=int,choices=(8,16),default=16,help='Use 8 closed members for the 54K-line profile.')
+    parser.add_argument('--units',type=int,choices=(4,8,16),default=16,help='Number of closed source members.')
     parser.add_argument('--require-idle-trim',action='store_true',help='Check private commit falls below 256 MiB after close.')
     parser.add_argument('--preempt-idle-trim',action='store_true',help='Reopen the file while empty-scope maintenance runs.')
+    parser.add_argument('--close-cycles',type=int,default=1,help='Repeat full workspace retirement in the same server process.')
     args=parser.parse_args()
     if os.name!='nt':parser.error('This process-counter test requires Windows.')
+    if args.close_cycles<1:parser.error('--close-cycles must be at least 1.')
     runtime=(ROOT/'release/win_x64').resolve(strict=True)
     run(args.server.resolve(strict=True),args.version,runtime,args.output.resolve(),args.require_reclamation,
-        args.units,args.require_idle_trim,args.preempt_idle_trim)
+        args.units,args.require_idle_trim,args.preempt_idle_trim,args.close_cycles)
