@@ -1,0 +1,327 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "sourceCommit": "2dc1a366c0023259d64cc807265f32efd62ac345",
+  "stage": "lsp-source-report-costs-20261129",
+  "developmentStatus": "performance-attribution",
+  "candidate": {
+    "server": {
+      "path": "ide/build/Release/lsp-semantic-overlay-moves-20261129/candidate-release/xlang-ls.exe",
+      "sha256": "a375db14ebea1685326db4c776c917aa3846038dcd065c4900d2924596b149e7",
+      "bytes": 11565834
+    },
+    "gui": {
+      "path": "ide/build/Release/lsp-semantic-overlay-moves-20261129/candidate-release/xlang_ide.exe",
+      "sha256": "57a6a103aba1e2567f28b7fbd0a9f3fb03d7bd6cbb81f67c8819bd39eebbd10e",
+      "bytes": 2568485
+    },
+    "serverBuild": {
+      "path": "ide/build/Release/lsp-semantic-overlay-moves-20261129/candidate-release/build-result.json",
+      "sha256": "b0381720cf317690c69865a00ef00f28a5f69dcd03f52c49d0f87c1227676622",
+      "bytes": 2827661
+    },
+    "guiBuild": {
+      "path": "ide/build/Release/lsp-semantic-overlay-moves-20261129/candidate-release/gui-candidate-build-inputs.json",
+      "sha256": "bcc33ffd2b3b1aaa9d754491738cca5cd0f0031716ef8654ac3e2ef36cc2188c",
+      "bytes": 215520
+    }
+  },
+  "installedVersion": "0.110",
+  "fixture": "Real XGE GUI and native language client, one entry with a 256-function disk import. Entry edits alternate a local identifier and insert a prefix character for automatic or forced completion.",
+  "measurement": "Win32 performance counter on the same host. Diagnostic instrumentation adds calls and logging. The marked frontend phases include source report and guard work. Runs are bounded and are not a formal whole-product timing gate.",
+  "runs": {
+    "trace-large-source": {
+      "method": "1 MiB entry with source body validation, copies, and SHA-256 timed separately",
+      "samples": 96,
+      "serverSha256": "1827f9af408518f6b622694b393b2cd2843c8bf65155ce893cc9dc2b695e7305",
+      "raw": {
+        "path": "ide/build/Release/lsp-source-report-costs-20261129/trace-large-source/result.json",
+        "sha256": "38227c45eabccff97e884a3efbdd19145be521950b7bf0e8815df98c44daf44a",
+        "bytes": 324351
+      },
+      "summaryMs": {
+        "auto": {
+          "requestToReply": {
+            "samples": 48,
+            "p50": 29.449000000953674,
+            "p95": 40.47969996929169,
+            "maximum": 58.01260006427765
+          },
+          "planner": {
+            "samples": 48,
+            "p50": 2.2894999980926514,
+            "p95": 3.1676000356674194,
+            "maximum": 3.7269999980926514
+          },
+          "decodeToOwner": {
+            "samples": 48,
+            "p50": 0.5482000112533569,
+            "p95": 1.2820000648498535,
+            "maximum": 1.4306999444961548
+          },
+          "ownerToRender": {
+            "samples": 48,
+            "p50": 7.874199986457825,
+            "p95": 10.32889997959137,
+            "maximum": 10.523399949073792
+          },
+          "core.cursorSyntax": {
+            "samples": 48,
+            "p50": 0.6466000080108643,
+            "p95": 1.0403999090194702,
+            "maximum": 1.1074000597000122
+          },
+          "core.buildAndSave": {
+            "samples": 48,
+            "p50": 19.44159996509552,
+            "p95": 27.452900052070618,
+            "maximum": 30.664900064468384
+          },
+          "body.prepare": {
+            "samples": 48,
+            "p50": 1.2025001049041748,
+            "p95": 1.563900113105774,
+            "maximum": 2.2513999938964844
+          },
+          "body.parseEntry": {
+            "samples": 48,
+            "p50": 5.9745999574661255,
+            "p95": 8.396600008010864,
+            "maximum": 13.850300073623657
+          },
+          "body.expandImports": {
+            "samples": 48,
+            "p50": 4.5915000438690186,
+            "p95": 7.406699895858765,
+            "maximum": 9.666799902915955
+          },
+          "body.checkSemantic": {
+            "samples": 48,
+            "p50": 5.6376999616622925,
+            "p95": 8.635300040245056,
+            "maximum": 12.231599926948547
+          },
+          "snapshot.sourceGraph": {
+            "samples": 48,
+            "p50": 0.6207000017166138,
+            "p95": 1.0305999517440796,
+            "maximum": 1.1473000049591064
+          },
+          "snapshot.convertRanges": {
+            "samples": 48,
+            "p50": 0.3052999973297119,
+            "p95": 0.45179998874664307,
+            "maximum": 0.5227999687194824
+          },
+          "snapshot.revalidate": {
+            "samples": 48,
+            "p50": 2.1651999950408936,
+            "p95": 3.171199917793274,
+            "maximum": 4.025600075721741
+          },
+          "discardedBodies": {
+            "samples": 48,
+            "p50": 0,
+            "p95": 0,
+            "maximum": 0
+          },
+          "sourceReport": {
+            "samples": 48,
+            "p50": 5.624199986457825,
+            "p95": 7.466899991035461,
+            "maximum": 7.950600028038025
+          },
+          "semanticMoves": {
+            "samples": 48,
+            "p50": 0.8507000207901001,
+            "p95": 1.3119999170303345,
+            "maximum": 2.243399977684021
+          },
+          "sourceValidation": {
+            "samples": 48,
+            "p50": 0.7547999620437622,
+            "p95": 1.0503000020980835,
+            "maximum": 1.1435999870300293
+          },
+          "sourceCopies": {
+            "samples": 48,
+            "p50": 0.1876000165939331,
+            "p95": 0.28630006313323975,
+            "maximum": 0.3493999242782593
+          },
+          "sourceDigest": {
+            "samples": 48,
+            "p50": 4.70579993724823,
+            "p95": 6.491299986839294,
+            "maximum": 6.7799999713897705
+          }
+        },
+        "forced": {
+          "requestToReply": {
+            "samples": 48,
+            "p50": 28.844499945640564,
+            "p95": 36.60960006713867,
+            "maximum": 55.77439999580383
+          },
+          "planner": {
+            "samples": 48,
+            "p50": 2.4081000089645386,
+            "p95": 3.2997000217437744,
+            "maximum": 3.4586000442504883
+          },
+          "decodeToOwner": {
+            "samples": 48,
+            "p50": 0.600100040435791,
+            "p95": 1.4848999977111816,
+            "maximum": 1.7747000455856323
+          },
+          "ownerToRender": {
+            "samples": 48,
+            "p50": 7.531399965286255,
+            "p95": 10.123500108718872,
+            "maximum": 10.536700010299683
+          },
+          "core.cursorSyntax": {
+            "samples": 48,
+            "p50": 0.6080999374389648,
+            "p95": 0.8813000917434692,
+            "maximum": 1.0527000427246094
+          },
+          "core.buildAndSave": {
+            "samples": 48,
+            "p50": 20.139999985694885,
+            "p95": 26.859300017356873,
+            "maximum": 27.27369999885559
+          },
+          "body.prepare": {
+            "samples": 48,
+            "p50": 1.2171000242233276,
+            "p95": 1.6308999061584473,
+            "maximum": 2.1782000064849854
+          },
+          "body.parseEntry": {
+            "samples": 48,
+            "p50": 5.918499946594238,
+            "p95": 8.727400064468384,
+            "maximum": 14.440000057220459
+          },
+          "body.expandImports": {
+            "samples": 48,
+            "p50": 4.795199990272522,
+            "p95": 6.584100008010864,
+            "maximum": 7.34309995174408
+          },
+          "body.checkSemantic": {
+            "samples": 48,
+            "p50": 5.793499946594238,
+            "p95": 9.58619999885559,
+            "maximum": 12.851999998092651
+          },
+          "snapshot.sourceGraph": {
+            "samples": 48,
+            "p50": 0.587399959564209,
+            "p95": 1.117900013923645,
+            "maximum": 1.3697000741958618
+          },
+          "snapshot.convertRanges": {
+            "samples": 48,
+            "p50": 0.3260000944137573,
+            "p95": 0.44999992847442627,
+            "maximum": 0.5951999425888062
+          },
+          "snapshot.revalidate": {
+            "samples": 48,
+            "p50": 2.002500057220459,
+            "p95": 2.8385000228881836,
+            "maximum": 3.5190999507904053
+          },
+          "discardedBodies": {
+            "samples": 48,
+            "p50": 0,
+            "p95": 0,
+            "maximum": 0
+          },
+          "sourceReport": {
+            "samples": 48,
+            "p50": 5.545199990272522,
+            "p95": 7.578699946403503,
+            "maximum": 8.262800097465515
+          },
+          "semanticMoves": {
+            "samples": 48,
+            "p50": 0.8174999952316284,
+            "p95": 1.3992999792099,
+            "maximum": 2.1312999725341797
+          },
+          "sourceValidation": {
+            "samples": 48,
+            "p50": 0.7977999448776245,
+            "p95": 1.0534000396728516,
+            "maximum": 1.2623000144958496
+          },
+          "sourceCopies": {
+            "samples": 48,
+            "p50": 0.18550002574920654,
+            "p95": 0.24109995365142822,
+            "maximum": 0.2774999141693115
+          },
+          "sourceDigest": {
+            "samples": 48,
+            "p50": 4.580199956893921,
+            "p95": 6.291599988937378,
+            "maximum": 6.786800026893616
+          }
+        }
+      }
+    }
+  },
+  "checkpointPrototype": {
+    "checks": 1285,
+    "sha256StateBytes": 112,
+    "fixtureBytes": 1048576,
+    "checkpointBytes": 65536,
+    "summary": {
+      "0": {
+        "replayed": 1048576,
+        "fullP50Ms": 3.8697,
+        "incrementalP50Ms": 3.8546
+      },
+      "524289": {
+        "replayed": 524288,
+        "fullP50Ms": 3.6205,
+        "incrementalP50Ms": 1.83555
+      },
+      "1048569": {
+        "replayed": 65536,
+        "fullP50Ms": 3.6866000000000003,
+        "incrementalP50Ms": 0.28574999999999995
+      },
+      "1048576": {
+        "replayed": 0,
+        "fullP50Ms": 3.95355,
+        "incrementalP50Ms": 0.07544999999999999
+      }
+    },
+    "raw": {
+      "path": "ide/build/Release/lsp-source-report-costs-20261129/checkpoints.json",
+      "sha256": "908b5fbd480f368f36655c3cc3b05cd1c0d573f4bea06c44c1f4c0743a09fbdb",
+      "bytes": 4189
+    },
+    "scope": "Separate native XRT digest parity and timing probe"
+  },
+  "rawEvidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-source-report-costs-20261129/raw-evidence.tar.gz",
+      "sha256": "c28bba0999ec5d2062df6d76f21d115c021a3cc799c7c19c8f56a50b4db4c0cd",
+      "bytes": 149560
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-source-report-costs-20261129/raw-evidence.tar.gz.manifest.json",
+      "sha256": "b9d5d04e626a545b78feb2f8af1b0873f67283ad36830d77bf50bfc395e360d4",
+      "bytes": 8630
+    },
+    "entries": 29,
+    "uniquePayloads": 25
+  }
+}
