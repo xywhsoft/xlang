@@ -1,0 +1,239 @@
+{
+  "schema": 1,
+  "status": "passed",
+  "candidate": {
+    "path": "dev/release-materials/provenance/lsp-cursor-ownership-20261129.json",
+    "sha256": "9fcb74aec9b8a16bd30b1246fe6babd779d4e61a9c0d45c6357f45f50f8c02b0",
+    "bytes": 7287
+  },
+  "source": {
+    "path": "ide/tools/check_lsp_editor_soak.py",
+    "sha256": "51e4b58d996ddf0e8b0dce48f7b8e8a638b0518d2bf7350c3a0ffa5309e08edc",
+    "bytes": 14678
+  },
+  "platforms": {
+    "win_x64": {
+      "result": {
+        "path": "ide/build/Release/lsp-mixed-editor-soak-20261129/windows-soak/result.json",
+        "sha256": "aecd1d3e7f027529fbf90d391f412e86ecbeda8e4b12803112772115d2778433",
+        "bytes": 181877
+      },
+      "sha256": "a77b82d9e7302f793c1d8b8eaf7c5afa9c219779f3534c4ea51f337b0ca39ad3",
+      "durationSeconds": 240.21900000004098,
+      "epochs": 24,
+      "definitionChecks": 24,
+      "measuredRequests": 240,
+      "cursorResults": 48,
+      "cursorInvalidations": 48,
+      "memoryField": "private",
+      "closedBytes": [
+        396513280,
+        606015488,
+        396906496,
+        607608832,
+        399810560,
+        677359616,
+        481882112,
+        684314624,
+        400269312,
+        399556608,
+        491429888,
+        402096128,
+        400461824,
+        402989056,
+        512892928,
+        402624512,
+        403316736,
+        405667840,
+        690769920,
+        404918272,
+        405557248,
+        606314496,
+        524644352,
+        404529152
+      ],
+      "latencyMs": {
+        "opened": {
+          "samples": 24,
+          "p50": 1240.3279999271035,
+          "p95": 1356.3104999484494,
+          "maximum": 1408.6600999580696
+        },
+        "literal": {
+          "samples": 24,
+          "p50": 813.2992000319064,
+          "p95": 857.3036000598222,
+          "maximum": 950.9356999769807
+        },
+        "comment": {
+          "samples": 48,
+          "p50": 723.9294000901282,
+          "p95": 832.5551000889391,
+          "maximum": 933.1338000483811
+        },
+        "invalid": {
+          "samples": 24,
+          "p50": 774.8311999021098,
+          "p95": 952.0424000220373,
+          "maximum": 970.9981000050902
+        },
+        "signatureHelp-during-error": {
+          "samples": 24,
+          "p50": 799.4748000055552,
+          "p95": 949.9357000458986,
+          "maximum": 950.513800024055
+        },
+        "completion-during-error": {
+          "samples": 24,
+          "p50": 796.4831999270245,
+          "p95": 957.4018000857905,
+          "maximum": 962.0678999926895
+        },
+        "repaired": {
+          "samples": 24,
+          "p50": 1128.3539000432938,
+          "p95": 1213.0450999829918,
+          "maximum": 1246.168400044553
+        },
+        "closed-to-disk": {
+          "samples": 24,
+          "p50": 1537.1450999518856,
+          "p95": 1657.07640000619,
+          "maximum": 1687.34659999609
+        },
+        "reopened": {
+          "samples": 24,
+          "p50": 1553.7192999618128,
+          "p95": 1610.578399966471,
+          "maximum": 1626.9174999324605
+        }
+      }
+    },
+    "linux_x64": {
+      "result": {
+        "path": "ide/build/Release/lsp-mixed-editor-soak-20261129/linux-soak/result.json",
+        "sha256": "1e706b6dedf0b8c98ad31fcb29c4c15ff84a139cfa9910ad69d415541c6c1686",
+        "bytes": 153066
+      },
+      "sha256": "f7f7276fe2e6c2c7acf02c87168357c0e7dfa194c186c2426536af7eaa8c7c67",
+      "durationSeconds": 274.60985772799995,
+      "epochs": 24,
+      "definitionChecks": 24,
+      "measuredRequests": 240,
+      "cursorResults": 48,
+      "cursorInvalidations": 48,
+      "memoryField": "privateResident",
+      "closedBytes": [
+        689455104,
+        750006272,
+        754900992,
+        761446400,
+        751398912,
+        751710208,
+        751718400,
+        751734784,
+        755359744,
+        755359744,
+        751734784,
+        751734784,
+        755367936,
+        751742976,
+        755372032,
+        751747072,
+        755372032,
+        751747072,
+        755372032,
+        751747072,
+        755372032,
+        751747072,
+        755372032,
+        751747072
+      ],
+      "latencyMs": {
+        "opened": {
+          "samples": 24,
+          "p50": 1656.5014319999989,
+          "p95": 1880.854222000039,
+          "maximum": 2016.3621039999953
+        },
+        "literal": {
+          "samples": 24,
+          "p50": 1060.4498770000248,
+          "p95": 1268.3415019999984,
+          "maximum": 1296.1078150000276
+        },
+        "comment": {
+          "samples": 48,
+          "p50": 983.7464499999982,
+          "p95": 1219.4126880000056,
+          "maximum": 1354.16509800001
+        },
+        "invalid": {
+          "samples": 24,
+          "p50": 904.417073000019,
+          "p95": 1197.587373999994,
+          "maximum": 1198.4250930000258
+        },
+        "completion-during-error": {
+          "samples": 24,
+          "p50": 837.9610599999978,
+          "p95": 951.5296140000373,
+          "maximum": 1029.0928770000107
+        },
+        "signatureHelp-during-error": {
+          "samples": 24,
+          "p50": 848.1084750000036,
+          "p95": 972.9341939999472,
+          "maximum": 1032.5521770000137
+        },
+        "repaired": {
+          "samples": 24,
+          "p50": 1314.6903800000018,
+          "p95": 1542.7757449999717,
+          "maximum": 1627.4324230000161
+        },
+        "closed-to-disk": {
+          "samples": 24,
+          "p50": 1752.366612000003,
+          "p95": 2125.720636000011,
+          "maximum": 2196.704325999974
+        },
+        "reopened": {
+          "samples": 24,
+          "p50": 1796.4469460000032,
+          "p95": 2004.9410340000122,
+          "maximum": 2178.5509050000087
+        }
+      }
+    }
+  },
+  "windowsRelease": {
+    "readiness": {
+      "path": "ide/build/Release/lsp-mixed-editor-soak-20261129/release-readiness.json",
+      "sha256": "db190d3d481bad2a783204d50b24eea21da080d18b12e716655ad9fa3caddba7",
+      "bytes": 3513
+    },
+    "status": "performance-pending",
+    "calibration": {
+      "path": "ide/build/Release/lsp-mixed-editor-soak-20261129/calibration/qualification.json",
+      "sha256": "f4ab4749ef07372381abb33fe9159cbd99a7a1a27e135067f3208b33fefe36d4",
+      "bytes": 2280
+    },
+    "calibrationStatus": "resource-preflight",
+    "availableCommitGiB": 0.28374481201171875
+  },
+  "archive": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-mixed-editor-soak-20261129/evidence.tar.gz",
+      "sha256": "81584263e60362be4c0f0f2dd8e7967d39dcd9c558b49e7f967afa4e8512705c",
+      "bytes": 707599
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-mixed-editor-soak-20261129/evidence.tar.gz.manifest.json",
+      "sha256": "cb9dd25b85150105ed0e5415a14cc467bec336ec2b0ef2ed4001d9403e4fc227",
+      "bytes": 9746
+    },
+    "entries": 26,
+    "uniquePayloads": 18
+  }
+}

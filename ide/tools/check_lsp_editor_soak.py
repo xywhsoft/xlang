@@ -1,9 +1,10 @@
-"""Run a paced Windows LSP editor lifecycle with a real two-module project."""
+"""Run a paced LSP editor lifecycle with a real two-module project."""
 
 import argparse
 import json
 import os
 from pathlib import Path
+import sys
 import time
 
 from benchmark_lsp_analysis import Counters, distribution, sha
@@ -19,6 +20,35 @@ ORIGINAL = 'identity(value)+0'
 EDITED = 'identity(value)+11'
 INVALID = '"错😀"'
 COMMENT = '// 草稿😀'
+
+
+class LinuxCounters:
+    @staticmethod
+    def memory(client):
+        proc = Path('/proc') / str(client.process.pid)
+        status = LinuxCounters.kib_fields(proc / 'status', ('VmRSS', 'VmHWM'))
+        pages = LinuxCounters.kib_fields(proc / 'smaps_rollup', ('Private_Clean', 'Private_Dirty'))
+        return dict(workingSet=status['VmRSS'], peakWorkingSet=status['VmHWM'],
+                    privateResident=pages['Private_Clean'] + pages['Private_Dirty'])
+
+    @staticmethod
+    def qualify(rows, minimum, **details):
+        available = LinuxCounters.kib_fields(Path('/proc/meminfo'), ('MemAvailable',))['MemAvailable']
+        rows.append(dict(time=time.time(), requiredGiB=minimum, availablePhysical=available, **details))
+        if available < minimum * 1024**3:
+            raise RuntimeError(f'Available Linux memory fell below {minimum:g} GiB: {details}')
+
+    @staticmethod
+    def kib_fields(path, names):
+        values = {}
+        for line in path.read_text(encoding='utf8').splitlines():
+            name, _, value = line.partition(':')
+            if name in names:
+                kib, units = value.split()
+                if units != 'kB':
+                    raise ValueError(f'Unexpected unit for {name} in {path}: {units}')
+                values[name] = int(kib) * 1024
+        return values
 
 
 def close(client, path):
@@ -58,15 +88,39 @@ def exercise(client, paths, bodies, report, epoch, counters):
         checks.append(dict(phase=label, wallMs=elapsed, version=version, diagnostics=len(diagnostics),
                            origin=actual['origin'], ir=result['analysis']['lastBuildPersistentIr']))
 
-    def completion():
+    def cursor_queries():
+        positions = dict(completion=ENTRY.index('member_left.compute') + len('member_left.com'),
+                         signatureHelp=ENTRY.index('compute(3)') + len('compute('))
+        requests = []
+        ids = {}
+        for name, offset in positions.items():
+            client.request += 1
+            ids[client.request] = name
+            params = dict(textDocument=dict(uri=entry.as_uri()), version=1, position=position(ENTRY, offset))
+            requests.append(dict(jsonrpc='2.0', method=f'textDocument/{name}', params=params, id=client.request))
+        pending = set(ids)
         started = time.perf_counter()
-        params = dict(textDocument=dict(uri=entry.as_uri()), version=1,
-                      position=position(ENTRY, ENTRY.index('member_left.compute') + len('member_left.com')))
-        result = client.call('textDocument/completion', params)
-        elapsed = (time.perf_counter() - started) * 1000
-        assert result['available'] and result['version'] == 1, result
-        assert [item['label'] for item in result['items']] == ['compute'], result
-        checks.append(dict(phase='completion-during-error', wallMs=elapsed, version=1, label='compute'))
+        client.batch(requests)
+        while pending:
+            reply = client.next()
+            request = reply.get('id')
+            if request not in ids:
+                continue
+            assert request in pending and 'error' not in reply, reply
+            result = reply['result']
+            assert result and result['version'] == 1 and result['queryId'] == request, reply
+            assert result['analysisContext']['epoch'] == 1, result
+            name = ids[request]
+            if name == 'completion':
+                assert result['available'] and [item['label'] for item in result['items']] == ['compute'], result
+                label = 'compute'
+            else:
+                label = result['signatures'][result['activeSignature']]['label']
+                assert label == 'member_left.compute(int value) as int' and result['activeParameter'] == 0, result
+            checks.append(dict(phase=f'{name}-during-error', wallMs=(time.perf_counter() - started) * 1000,
+                               version=1, label=label, queryId=request))
+            pending.remove(request)
+        return ids
 
     started = time.perf_counter()
     client.open(entry, ENTRY)
@@ -90,7 +144,7 @@ def exercise(client, paths, bodies, report, epoch, counters):
     event_start = len(client.events)
     current = replace(client, left, 5, current, EDITED, INVALID)
     check('invalid', started, 5, invalid=True)
-    completion()
+    cursors = cursor_queries()
     stats = client.quiet()
     diagnostic = client.latest[left.as_uri()]
     assert stats['enabled'] and diagnostic['version'] == 5 and len(diagnostic['diagnostics']) == 1, diagnostic
@@ -104,6 +158,18 @@ def exercise(client, paths, bodies, report, epoch, counters):
     clear = client.latest[left.as_uri()]
     assert not stats['failedRoots'] and clear['version'] == 6 and not clear['diagnostics'], clear
     assert clear in client.events[event_start:], client.events[event_start:]
+    invalidated = {}
+    for row in client.transcript:
+        message = row.get('receive', {})
+        params = message.get('params', {})
+        query = params.get('queryId')
+        if query not in cursors or 'method' not in message:
+            continue
+        expected = 'completion' if cursors[query] == 'completion' else 'signature'
+        assert message['method'] == f'xlang/{expected}Invalidated' and query not in invalidated, message
+        assert params['uri'] == entry.as_uri() and params['version'] == 1 and params['reason'], message
+        invalidated[query] = message
+    assert invalidated.keys() == cursors.keys(), invalidated
     memory('repaired')
 
     started = time.perf_counter()
@@ -124,8 +190,10 @@ def exercise(client, paths, bodies, report, epoch, counters):
     stats = client.quiet()
     assert not stats['retainedRoots'] and not stats['publishedFiles'] and not stats['failedRoots'], stats
     memory('closed')
+    answers = [row['receive']['id'] for row in client.transcript if row.get('receive', {}).get('id') in cursors]
+    assert len(answers) == len(cursors) and set(answers) == cursors.keys(), answers
     return dict(epoch=epoch, checks=checks, memory=samples, closedRoots=stats['retainedRoots'],
-                diagnosticOperations=stats['completedOperations'])
+                diagnosticOperations=stats['completedOperations'], cursorInvalidations=list(invalidated.values()))
 
 
 def main():
@@ -137,8 +205,8 @@ def main():
     parser.add_argument('--epoch-period', type=float, default=10,
                         help='Minimum seconds between the starts of consecutive epochs.')
     args = parser.parse_args()
-    if os.name != 'nt':
-        parser.error('the reused process memory counters require Windows')
+    if sys.platform not in ('win32', 'linux'):
+        parser.error('process memory measurements require Windows or Linux procfs')
     if not 1 <= args.functions_per_module <= 512 or not 1 <= args.epochs <= 96 or not 0 <= args.epoch_period <= 30:
         parser.error('require 1..512 functions, 1..96 epochs and a period of 0..30 seconds')
     server = args.server.resolve(strict=True)
@@ -154,14 +222,19 @@ def main():
     for path, body in zip((entry, left, right), (ENTRY, left_body, right_body), strict=True):
         path.write_bytes(body.encode('utf8'))
     helpers = ('check_lsp_editor_soak.py', 'check_lsp_module_semantics.py', 'check_lsp_automatic_diagnostics.py',
-               'check_language_snapshots.py', 'check_language_definitions.py', 'benchmark_lsp_analysis.py')
-    protected = {str(p): sha(p) for p in (server, entry, left, right, *(Path(__file__).with_name(n) for n in helpers))}
+               'check_lsp_analysis_configuration.py', 'check_language_snapshots.py', 'check_language_definitions.py',
+               'benchmark_lsp_analysis.py', 'lsp_profile_inputs.py')
+    engine_names = ('xl.exe', 'xl.dll', 'xlc.dll') if os.name == 'nt' else ('xl', 'libxl.so', 'libxlc.so')
+    protected = {str(p): sha(p) for p in (server, entry, left, right, *(runtime / name for name in engine_names),
+                                        *(Path(__file__).with_name(n) for n in helpers))}
+    memory_field = 'private' if os.name == 'nt' else 'privateResident'
     report = dict(status='failed', serverSha256=protected[str(server)], epochs=[], protected=protected, resources=[],
                   settings=dict(functionsPerModule=args.functions_per_module, epochs=args.epochs,
                                 secondsBetweenStarts=args.epoch_period, automaticDiagnostics=True,
                                 backgroundWorkspaceSymbols=False, sourceLines=sum(body.count('\n')
-                                    for body in (ENTRY, left_body, right_body))))
-    counters = Counters()
+                                    for body in (ENTRY, left_body, right_body))), platform=sys.platform,
+                  memoryField=memory_field)
+    counters = Counters() if os.name == 'nt' else LinuxCounters()
 
     def save():
         (output/'result.json').write_text(json.dumps(report, ensure_ascii=False, indent=2)+'\n', encoding='utf8')
@@ -185,7 +258,8 @@ def main():
                     client.transcript.clear()
                     client.events.clear()
                     client.logs.clear()
-                    print(f'epoch {epoch}/{args.epochs}, closed private bytes {report["epochs"][-1]["memory"][-1]["private"]}', flush=True)
+                    closed = report['epochs'][-1]['memory'][-1][memory_field]
+                    print(f'epoch {epoch}/{args.epochs}, closed {memory_field} bytes {closed}', flush=True)
                     if epoch < args.epochs:
                         time.sleep(max(0, args.epoch_period - (time.monotonic() - tick)))
             finally:

@@ -35,6 +35,14 @@ Linux x64 的 WSL 标准输入输出复验使用相同的候选和替换范围�
 
 Windows 和 Linux 各通过 46 组协议检查。Windows 配套 IDE 的 11 项检查、720 次正确性请求和 109,256 行工作区复验通过。快速修复取消用例使用新输入触发实际分析，避免已缓存请求先正常完成。该用例在 Windows 候选上连续通过 12 次。正式性能校准按候选摘要核对，最近一次预检为 4.24 GiB 可用提交额度，低于 5 GiB 启动要求。见 [补全结果移交验收](../../dev/release-materials/provenance/lsp-cursor-ownership-20261129.json)。
 
+### 连续编辑时的补全、签名与诊断
+
+同一常驻语言服务在依赖文件含错时同时接收补全和签名查询。测试按请求 ID 核对各自的结果、修复后各一次失效通知、当前诊断与定义位置，以及所有文档关闭后的诊断状态。Windows 记录私有提交内存，Linux 通过 procfs 记录私有常驻页。两者分别用于观察各平台进程。
+
+在仓库根目录执行 `python -B ide/tools/check_lsp_editor_soak.py --server <候选程序> --runtime-root <平台发布目录> --output <新验收目录>`。默认覆盖 15,894 行双模块工程中的 24 轮连续编辑、关闭和重开。
+
+0.111 的 Windows 和 Linux x64 候选各通过 24 轮，分别持续约 240 秒和 275 秒。共核对 480 次分析或光标请求、48 次定义跳转和 96 条失效通知。Windows 在依赖项含错时并发发起补全和签名查询，两项往返 P95 分别约为 957 ms 和 950 ms。正式 Windows 性能校准仍受可用提交额度限制。见 [连续编辑验收](../../dev/release-materials/provenance/lsp-mixed-editor-soak-20261129.json)。
+
 ## Linux x64 协议、stdio、工作区和编译器工具链复验
 
 在仓库根目录构建独立的 `xlang-ls`。日常验证使用 `release/linux_x64` 的编译器和工作目录。涉及大小写或文件身份的协议夹具放在 Linux 本地文件系统上。
