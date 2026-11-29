@@ -1,0 +1,235 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "status": "editor-frame-and-soak-observed",
+  "prior": {
+    "path": "dev/release-materials/provenance/lsp-unchanged-coordinate-proof-20261129.json",
+    "sha256": "1501614efcdd20ab85a8c462bdb594dbf43764c037a71e0bf825af598e5414d5"
+  },
+  "candidate": {
+    "xlang-ls.exe": "8b22456907d5216c6841b7e5eed93aa7153d36254c4dbd0aa386e9f39441ccd5",
+    "xlang_ide.exe": "58a3da4f7a469dd163543b09ff427f4e06311a6042d750ebfa7d9b66c6d4d8bc"
+  },
+  "editor": {
+    "fixture": {
+      "original": "bdfc806c26a99736ff5487b49b404a053877a320bbd4a26cdf60f764a8cc75bf",
+      "view": "4941b8c4405d220c7d26998c3e62d76ae5797f99e9843d7e8917319f5de9e418",
+      "experiment": "a6bb19060355d69dbf2b2e1e0088dde171fd9338a8cdbfa40d4d748234a2d32a",
+      "experimentView": "ee563c180033a2882601d55f7e1af6d099bfd6084d6d1dc83ae079d1f2f88737"
+    },
+    "fixtureSha256": "d7d2ef017ff51450034bbd79fed814abf9b26dc17f8aba5108c369925b88453e",
+    "samples": 192,
+    "processes": 8,
+    "mode": "real input to editor frame render submission",
+    "summary": {
+      "baseline": {
+        "auto": {
+          "renderSubmittedMs": {
+            "samples": 48,
+            "p50": 40.5687,
+            "p95": 56.5966,
+            "maximum": 58.9516
+          },
+          "inputMs": {
+            "samples": 48,
+            "p50": 1.6149,
+            "p95": 2.1936,
+            "maximum": 2.583
+          },
+          "maxFrameMs": {
+            "samples": 48,
+            "p50": 8.9868,
+            "p95": 10.5928,
+            "maximum": 11.8602
+          },
+          "maxCallbackGapMs": {
+            "samples": 48,
+            "p50": 16.3427,
+            "p95": 32.0245,
+            "maximum": 32.1791
+          }
+        },
+        "forced": {
+          "renderSubmittedMs": {
+            "samples": 48,
+            "p50": 40.7484,
+            "p95": 58.0318,
+            "maximum": 71.8455
+          },
+          "inputMs": {
+            "samples": 48,
+            "p50": 1.5559,
+            "p95": 2.061,
+            "maximum": 2.4363
+          },
+          "maxFrameMs": {
+            "samples": 48,
+            "p50": 10.1239,
+            "p95": 11.5969,
+            "maximum": 12.5017
+          },
+          "maxCallbackGapMs": {
+            "samples": 48,
+            "p50": 30.6757,
+            "p95": 45.9535,
+            "maximum": 46.5963
+          }
+        }
+      },
+      "candidate": {
+        "auto": {
+          "renderSubmittedMs": {
+            "samples": 48,
+            "p50": 40.0697,
+            "p95": 57.4301,
+            "maximum": 58.2279
+          },
+          "inputMs": {
+            "samples": 48,
+            "p50": 1.5669,
+            "p95": 2.1165,
+            "maximum": 3.2207
+          },
+          "maxFrameMs": {
+            "samples": 48,
+            "p50": 8.5156,
+            "p95": 10.2242,
+            "maximum": 11.2031
+          },
+          "maxCallbackGapMs": {
+            "samples": 48,
+            "p50": 16.1888,
+            "p95": 32.1731,
+            "maximum": 47.3403
+          }
+        },
+        "forced": {
+          "renderSubmittedMs": {
+            "samples": 48,
+            "p50": 40.836,
+            "p95": 56.6757,
+            "maximum": 57.7292
+          },
+          "inputMs": {
+            "samples": 48,
+            "p50": 1.6774,
+            "p95": 2.2099,
+            "maximum": 2.4415
+          },
+          "maxFrameMs": {
+            "samples": 48,
+            "p50": 10.1916,
+            "p95": 11.8505,
+            "maximum": 14.0661
+          },
+          "maxCallbackGapMs": {
+            "samples": 48,
+            "p50": 30.6564,
+            "p95": 32.0886,
+            "maximum": 32.1746
+          }
+        }
+      }
+    },
+    "projectSha256": {
+      "D:\\GIT\\x-lang\\ide\\build\\Release\\lsp-position-proof-20261129\\editor-completion-frames\\fixture\\frame-probe.xl": "9a031bbe886f7689af7ec6d7575eea72852ea82bc245076249a362f617455a50",
+      "D:\\GIT\\x-lang\\ide\\build\\Release\\lsp-position-proof-20261129\\editor-completion-frames\\fixture\\companion.xl": "c4bdf7bc20ae1755b9ab7e81197fb9f699c0e3d0b19f25c6d154e48b17fc8bdf"
+    },
+    "minimumCommitGiB": 4.373180389404297
+  },
+  "sustained": {
+    "epochs": 24,
+    "requests": 216,
+    "definitions": 24,
+    "durationSeconds": 239.28100000007544,
+    "latencyMs": {
+      "opened": {
+        "samples": 24,
+        "p50": 1173.9690999966115,
+        "p95": 1230.5288000497967,
+        "maximum": 1236.730600008741
+      },
+      "literal": {
+        "samples": 24,
+        "p50": 791.1577000049874,
+        "p95": 831.1347999842837,
+        "maximum": 894.5674999849871
+      },
+      "comment": {
+        "samples": 48,
+        "p50": 694.2805000580847,
+        "p95": 758.5162000032142,
+        "maximum": 762.9404000472277
+      },
+      "invalid": {
+        "samples": 24,
+        "p50": 748.1789999874309,
+        "p95": 773.8567000487819,
+        "maximum": 787.193699972704
+      },
+      "completion-during-error": {
+        "samples": 24,
+        "p50": 568.6352000338957,
+        "p95": 605.4626000113785,
+        "maximum": 610.1979999803007
+      },
+      "repaired": {
+        "samples": 24,
+        "p50": 1053.2462999690324,
+        "p95": 1129.1053000604734,
+        "maximum": 1163.9543999917805
+      },
+      "closed-to-disk": {
+        "samples": 24,
+        "p50": 1474.0548999980092,
+        "p95": 1544.274799991399,
+        "maximum": 1556.5602999413386
+      },
+      "reopened": {
+        "samples": 24,
+        "p50": 1487.710600020364,
+        "p95": 1529.1048000799492,
+        "maximum": 1547.4177000578493
+      }
+    },
+    "minimumCommitGiB": 3.7461013793945312
+  },
+  "formalResourcePreflight": {
+    "eligible": false,
+    "runFloorGiB": 3.0,
+    "readings": [
+      {
+        "time": 1795914063.8951526,
+        "requiredGiB": 5.0,
+        "phase": "formal-after-recovered-validation",
+        "length": 64,
+        "load": 61,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 13095583744,
+        "totalCommit": 38598594560,
+        "availableCommit": 4842156032,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071228928,
+        "availableExtended": 0
+      }
+    ]
+  },
+  "installed": false,
+  "wholePerformanceQualified": false,
+  "externalPublishPerformed": false,
+  "validation": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-coordinate-proof-editor-20261129/validation.tar.gz",
+      "sha256": "14a58c3a63c15f19db40fee733c9bbee38c80b0b40ce5404ccf6f5806115ad9f",
+      "bytes": 212492
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-coordinate-proof-editor-20261129/validation.tar.gz.manifest.json",
+      "sha256": "4e6f71810c00a7328a16baff4478c6c02cef464b7cc5582da2dba2951daeb6f9",
+      "bytes": 16104
+    },
+    "entries": 39,
+    "uniquePayloads": 22
+  }
+}
