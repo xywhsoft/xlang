@@ -183,6 +183,81 @@ def check_member_lifecycle(server, directory):
         assert client.process.returncode==0
 
 
+def check_explicit_source_import(server, directory):
+    directory.mkdir()
+    entry = directory / 'main.xl'
+    member = directory / '模块.XL'
+    entry_body = 'import "./模块.XL" as library\nfunc main(...) as int\n return library.value()\nend\n'
+    disk = 'export func value() as int\r\n return 3\r\nend\r\n'
+    draft = ('\ufeff// 未保存 😀\r\n\r\n' + disk.replace('return 3', 'return 4') +
+             'export func draft_only() as int\r\n return 5\r\nend\r\n')
+    member.write_bytes(disk.encode('utf8'))
+    client = AutomaticClient(server, directory / 'absent/xl.exe', directory)
+    observations = []
+
+    def check_snapshot(phase, origin, version, body, good=True):
+        result = checked(client, entry, 1)
+        assert result['ok'] is good and result['count'] == int(not good), result
+        current = next(row for row in result['documents'] if Path(row['path']) == member)
+        assert current['origin'] == origin and current.get('version') == version, current
+        normalized = body.replace('\r\n', '\n').encode('utf8')
+        assert current['normalizedSha256'] == hashlib.sha256(normalized).hexdigest(), current
+        if not good:
+            assert Path(result['diagnostics'][0]['file']) == member, result['diagnostics']
+        observations.append(dict(phase=phase, origin=origin, version=version, diagnostics=result['count']))
+
+    def cursor(method, offset):
+        return client.call('textDocument/' + method, dict(textDocument=dict(uri=entry.as_uri()),
+                           version=1, position=position(entry_body, offset)))
+
+    def definition(body):
+        target = cursor('definition', entry_body.index('value()'))
+        assert target['uri'] == member.as_uri() and target['range']['start'] == position(body, body.index('value()')), target
+
+    member_cursor = entry_body.index('value()')
+    try:
+        initialize(client, entry, (entry, member), directory, background_workspace_symbols=False)
+        client.open(entry, entry_body)
+        check_snapshot('disk', 'disk', None, disk)
+        definition(disk)
+
+        client.open(member, draft, 7)
+        completion = cursor('completion', member_cursor)
+        assert completion['available'] and {'value', 'draft_only'} <= {item['label'] for item in completion['items']}, completion
+        check_snapshot('draft', 'overlay', 7, draft)
+        definition(draft)
+
+        invalid = draft.replace('return 4', 'return "错误"')
+        client.change(member, invalid, 8)
+        check_snapshot('invalid', 'overlay', 8, invalid, good=False)
+        completion = cursor('completion', member_cursor)
+        assert completion['available'] and 'draft_only' in {item['label'] for item in completion['items']}, completion
+
+        client.change(member, draft, 9)
+        check_snapshot('repaired', 'overlay', 9, draft)
+        client.send('textDocument/didClose', dict(textDocument=dict(uri=member.as_uri())))
+        check_snapshot('closed', 'disk', None, disk)
+        definition(disk)
+        completion = cursor('completion', member_cursor)
+        assert completion['available'] and [item['label'] for item in completion['items']] == ['value'], completion
+        assert member.read_bytes() == disk.encode('utf8')
+
+        invalid_disk = b'\xff\xfe\x00\x00'
+        member.write_bytes(invalid_disk)
+        client.open(member, draft, 1)
+        check_snapshot('editor-over-unreadable-disk-text', 'overlay', 1, draft)
+        assert member.read_bytes() == invalid_disk
+        client.send('textDocument/didClose', dict(textDocument=dict(uri=member.as_uri())))
+
+        member.unlink()
+        client.open(member, draft, 1)
+        check_snapshot('editor-only', 'overlay', 1, draft)
+        definition(draft)
+        return observations
+    finally:
+        assert not client.stop() and client.process.returncode == 0
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--server', type=Path, required=True)
@@ -292,7 +367,9 @@ def main():
                           **check_mixed_member_edits(server, output/'mixed-member-edits')))
         cases.append(dict(name='member-lifecycle-revalidates-resolution-before-semantic-reuse', passed=True,
                           transitions=check_member_lifecycle(server,output/'member-lifecycle')))
-        assert len(cases) == 20 and all(sha(p) == h for p, h in protected.items())
+        cases.append(dict(name='explicit-source-import-uses-the-current-editor-snapshot', passed=True,
+                          transitions=check_explicit_source_import(server,output/'explicit-source-import')))
+        assert len(cases) == 21 and all(sha(p) == h for p, h in protected.items())
         report['status'] = 'passed'
     finally:
         (output/'result.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf8')

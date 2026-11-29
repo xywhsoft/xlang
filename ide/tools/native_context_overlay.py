@@ -158,29 +158,34 @@ def derive(frontend: Path, output: Path) -> list[dict]:
                 read='''    item = xl6ReportFind(report, absolute);
     if (!report->complete) { xrtFree(absolute); return NULL; }
     if (item) {'''
-                frozen='''    const XL6_SourceOverlayItem* frozenItem = NULL;
-    int frozen = xlsFrontendFrozenReportLookup(report, absolute, &frozenItem);
-    if (frozen < 0) { xrtFree(absolute); return NULL; }
-    if (frozen == 1) {
-        item = xl6ReportFind(report, absolute);
+                overlay_read='''    const XL6_SourceOverlayItem* overlayItem = NULL;
+    const char* snapshotPath = absolute;
+    int overlaid = xlsFrontendFrozenReportLookup(report, absolute, &overlayItem);
+    if (overlaid == 2 && kind == XL6_SOURCE_REPORT_MANIFEST) {
+        overlaid = xlsFrontendManifestSourceLookup(report, absolute, &overlayItem);
+        if (overlaid == 1) snapshotPath = overlayItem->path;
+    }
+    if (overlaid < 0) { xrtFree(absolute); return NULL; }
+    if (overlaid == 1) {
+        item = xl6ReportFind(report, snapshotPath);
         if (!report->complete) { xrtFree(absolute); return NULL; }
         if (item) {
-            if (strcmp(item->origin, "overlay") || item->size != frozenItem->size ||
-                memcmp(item->text, frozenItem->text, item->size)) {
-                xl6ReportFail(report, absolute, "frozen read conflicts with text snapshot");
+            if (strcmp(item->origin, "overlay") || item->size != overlayItem->size ||
+                memcmp(item->text, overlayItem->text, item->size)) {
+                xl6ReportFail(report, snapshotPath, "overlay read conflicts with text snapshot");
                 xrtFree(absolute); return NULL;
             }
             item->kind |= kind;
-        } else item = xl6ReportAppend(report, absolute, frozenItem->text, frozenItem->size,
-            frozenItem->size, NULL, NULL, kind, "overlay");
+        } else item = xl6ReportAppend(report, snapshotPath, overlayItem->text, overlayItem->size,
+            overlayItem->size, NULL, NULL, kind, "overlay");
         copy = item ? xl6ReportCopy(item->text, item->size) : NULL;
         if (copy && size) *size = item->size;
-        if (item && !copy) xl6ReportFail(report, absolute, "cannot copy frozen source snapshot");
+        if (item && !copy) xl6ReportFail(report, snapshotPath, "cannot copy overlay source snapshot");
         xrtFree(absolute); return copy;
     }
 '''
-                if source.count(read)!=1:raise ValueError('complete frozen source-report read seam changed')
-                source=source.replace(read,frozen+read,1)
+                if source.count(read)!=1:raise ValueError('source-report overlay read seam changed')
+                source=source.replace(read,overlay_read+read,1)
                 role='    if (!ok) xl6ReportFail(report, absolute, "source path was read from different snapshots");'
                 if source.count(role)!=1:raise ValueError('frozen source-report source role seam changed')
                 source=source.replace(role,'    if (ok && item) item->kind |= XL6_SOURCE_REPORT_SOURCE;\n'+role,1)

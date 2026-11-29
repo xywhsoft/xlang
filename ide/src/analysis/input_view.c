@@ -1,8 +1,8 @@
 #include "analysis/frontend_input_view.h"
 #include <xrt.h>
 #include "analysis/frontend_input_usage.h"
+#include "analysis/frontend_overlay_lookup.h"
 #include "analysis/input_topology.h"
-#include "src/compile/xl6_source_overlay.h"
 #include <string.h>
 static _Thread_local xls_input_usage_scope* activeUsage;
 void xlsFrontendInputUsageBegin(xls_input_usage_scope* scope)
@@ -30,6 +30,16 @@ void xlsFrontendInputUsageReportFailure(const struct XL6_SourceReport* report)
 {
     xlsInputTopologyReportFailure(report);
     if(report && activeUsage && activeUsage->bound && activeUsage->overlay && activeUsage->overlay->report==report)activeUsage->failed=1;
+}
+int xlsFrontendManifestSourceLookup(const XL6_SourceReport* report,const char* path,
+                                   const XL6_SourceOverlayItem** item)
+{
+    const XL6_SourceOverlay* overlay=activeUsage ? activeUsage->overlay : NULL;
+    if(!overlay || !overlay->count || !report || overlay->report!=report)return 0;
+    size_t length=strlen(path);
+    if(length<3 || path[length-3]!='.' || (path[length-2]!='x' && path[length-2]!='X') ||
+       (path[length-1]!='l' && path[length-1]!='L'))return 0;
+    return xlsFrontendOverlayLookup(overlay,path,item);
 }
 int xlsFrontendInputUsageEnd(xls_input_usage_scope* scope,uint64_t* used)
 {
