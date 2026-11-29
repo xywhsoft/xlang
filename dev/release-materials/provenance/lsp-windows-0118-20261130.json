@@ -1,0 +1,74 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "platform": "win_x64",
+  "version": "0.118",
+  "status": "performance-pending",
+  "baseVersion": "0.110",
+  "sourceStage": {
+    "path": "dev/release-materials/provenance/lsp-diagnostic-sweep-reuse-20261130.json",
+    "sha256": "3d3774c24103ad4e4b4ec7737b70e02c899b5a813204b46ea3227d4075ab3ce7",
+    "bytes": 6656
+  },
+  "candidate": {
+    "path": "ide/build/Release/lsp-diagnostic-sweep-reuse-20261130/windows/candidate-report.json",
+    "sha256": "0460bf9f45c662a2b60ab16a017c771de9389a17ba9df60018ef8609f0f81a48",
+    "bytes": 2694
+  },
+  "readiness": {
+    "path": "ide/build/Release/lsp-diagnostic-sweep-reuse-20261130/windows/readiness.json",
+    "sha256": "024e88fea13b9f499536b32cbad71a40c2375a30504e8dee52e540c6390c4fd1",
+    "bytes": 3591
+  },
+  "workspace": {
+    "sourceLines": 109256,
+    "roots": 17,
+    "edits": 8,
+    "closeCycles": 2,
+    "producer": {
+      "path": "ide/build/Release/lsp-workspace-index-residency-20261129/check-residency.py",
+      "sha256": "804d6c69b0beb01cf9e5196ba91cd7cd9fde502205a573db294e19723ec78198",
+      "bytes": 19228
+    }
+  },
+  "functional": {
+    "queries": 720,
+    "processes": 48
+  },
+  "calibration": {
+    "path": "ide/build/Release/lsp-diagnostic-sweep-reuse-20261130/windows/matrix-calibration/qualification.json",
+    "sha256": "7c16f6ed1ff2e0a4cb971c6916d60caa044a3d0d4259fac9a49283ca27b9e082",
+    "bytes": 2289
+  },
+  "firstFunctionalAttempt": {
+    "result": {
+      "path": "ide/build/Release/lsp-diagnostic-sweep-reuse-20261130/windows/matrix-functional/qualification.json",
+      "sha256": "a28023e35ab5ae75b663b57523b7d3f0c842df5bedf7a50fdfe6bbc6fb3d7a11",
+      "bytes": 3530
+    },
+    "queries": 946,
+    "processes": 64,
+    "availableCommitGiB": 2.9329681396484375,
+    "requiredGiB": 3
+  },
+  "performanceMatrixPassed": false,
+  "preflight": {
+    "availableCommitGiB": 4.9057769775390625,
+    "availablePhysicalGiB": 11.425628662109375,
+    "requiredGiB": 5
+  },
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-windows-0118-20261130/evidence.tar.gz",
+      "sha256": "fb8b9131b5260059ca0b9cc5e2e5cd700e4908fcec4232c22381a3c2f2ac4ba1",
+      "bytes": 6507756
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-windows-0118-20261130/evidence.tar.gz.manifest.json",
+      "sha256": "699e27f5b9056bf5d7f49f18a1d1041bae82d14558e4f456db1872c0b649cff7",
+      "bytes": 169723
+    },
+    "entries": 318,
+    "uniquePayloads": 153
+  }
+}

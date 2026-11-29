@@ -5,9 +5,9 @@
 在仓库根目录运行以下命令。同版本校准和候选对照各覆盖 12 个分析场景，默认每个场景做 4 对独立进程。候选报告固定已安装基线、候选服务、配套 IDE 和 XGE 的 SHA-256，以及 IDE 构建收据。恢复候选文件到其他位置时可通过 `--candidate-dir` 指定目录。
 
 ```powershell
-$report = 'ide/build/Release/lsp-cursor-seed-production-20261130/windows/candidate-report.json'
-python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode calibration --output ide/build/Release/lsp-0112-aa
-python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode comparison --output ide/build/Release/lsp-0112-ab
+$report = 'ide/build/Release/lsp-diagnostic-sweep-reuse-20261130/windows/candidate-report.json'
+python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode calibration --output ide/build/Release/lsp-0118-aa
+python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode comparison --output ide/build/Release/lsp-0118-ab
 ```
 
 每次使用新输出目录。`qualification.json` 记录模式、资源预检、组合摘要和结果。`benchmark/` 保存计划、逐请求结果及进程日志。正式测试要求启动时至少 5 GiB、运行中至少 3 GiB 的可用物理内存及提交额度。资源不足时，结果为 `resource-preflight`。正确性复验可显式选择 `--mode functional-only`，只核对分析结果与进程退出记录。正式性能对照的 96 项门槛全部通过时，结果为 `performance-matrix-passed`。随包发布还核对同版本校准与配套 IDE 的验收记录。
@@ -18,9 +18,9 @@ python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mod
 
 ```powershell
 python -B ide/tools/check_lsp_release_candidate.py --candidate-report $report `
-  --calibration ide/build/Release/lsp-0112-aa/qualification.json `
-  --comparison ide/build/Release/lsp-0112-ab/qualification.json `
-  --output ide/build/Release/lsp-0112-readiness.json
+  --calibration ide/build/Release/lsp-0118-aa/qualification.json `
+  --comparison ide/build/Release/lsp-0118-ab/qualification.json `
+  --output ide/build/Release/lsp-0118-readiness.json
 ```
 
 退出码 0 表示验收齐备，2 表示正确性通过且正式性能验收仍待通过，3 表示证据不一致或文件无法读取。校准和对照收据可暂时省略，以便先检查已经完成的验收。此命令只写新的验收记录。打包时使用记录里核对过的候选 IDE、语言服务和匹配的 XGE。
@@ -178,6 +178,8 @@ Windows 用上一版和本版诊断工作线程做 5 对独立进程对照。每
 Windows 和 Linux x64 各通过 46 组协议和 3 组原生回归，Windows 配套 IDE 通过 11 项联调。原生夹具分别以大小写变体和词法相对路径验证两平台的文件身份。Windows 0.112 冻结候选的正式校准预检记录为 4.84 GiB 可用提交额度，启动要求为 5 GiB。[阶段验收记录](../../dev/release-materials/provenance/lsp-diagnostic-sweep-reuse-20261130.json)
 
 Linux x64 的本地发布目录已安装 0.118。与 0.112 对照的 288 次补全和签名请求输出一致。在约 15,900 行且依赖首次出错的未预热样本中，补全和签名帮助的往返中位数分别由 44.1、47.4 ms 降至 38.7、42.4 ms。候选通过 24 轮约 241 秒的连续编辑、修复和重开测试。安装前备份了 0.112，安装后从正式路径验证 stdio 启动和增量分析。[Linux x64 本地交付记录](../../dev/release-materials/provenance/lsp-linux-0118-20261130.json)
+
+Windows x64 的 0.118 配套候选通过 109,256 行工作区验收，包含 8 次成员编辑和两轮关闭重开。首次正确性矩阵在可用提交额度降至 2.93 GiB 时中止。使用相同候选重跑后，720 次请求结果一致，48 个服务进程正常退出。正式校准的可用提交额度为 4.91 GiB，验收状态为 `performance-pending`。发布目录当前使用 0.110。[Windows x64 随包候选记录](../../dev/release-materials/provenance/lsp-windows-0118-20261130.json)
 
 ## Linux x64 协议、stdio、工作区和编译器工具链复验
 
