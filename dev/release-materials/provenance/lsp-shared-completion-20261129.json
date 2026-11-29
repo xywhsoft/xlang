@@ -1,0 +1,173 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "baseCommit": "8309b5f616ea8fdb8c80d5f252f470a022bdfd8c",
+  "linux": {
+    "build": {
+      "path": "ide/build/Release/lsp-shared-completion-20261129/linux-v2/build-result.json",
+      "sha256": "5d67ddd57b5af3f38143ca28951a2804d822c73d4f6a2e3780362ccc57cdc0ce",
+      "bytes": 233549
+    },
+    "image": {
+      "path": "ide/build/Release/lsp-shared-completion-20261129/linux-v2/xlang-ls",
+      "sha256": "1b924058c5824d56a0e97387e32293dd21832836c9451fc65435839023a27d77",
+      "bytes": 6750416
+    },
+    "protocol": {
+      "path": "ide/build/Release/lsp-shared-completion-20261129/linux-protocol/result.json",
+      "sha256": "e9dd81f9f6f7572257a4c01d80bc45d4cd0614d87beab6ca868bb8e73d50bc52",
+      "bytes": 36062
+    },
+    "protocolGroups": 46,
+    "cli": {
+      "path": "ide/build/Release/lsp-shared-completion-20261129/linux-cli-completion.json",
+      "sha256": "595aaf2ca9c748b34ff7a235b2f12f33730f65df2506890e3fb53198d63257b0",
+      "bytes": 2837
+    },
+    "benchmark": {
+      "path": "ide/build/Release/lsp-shared-completion-20261129/benchmark.json",
+      "sha256": "afc3b78f099ddda497ba3986d6ba60743f32dcc9dc9edd36638b959d0e61894f",
+      "bytes": 33023
+    },
+    "measurements": {
+      "32": {
+        "legacy": {
+          "samples": 68,
+          "medianBytes": 16260,
+          "p50Ms": 2.932,
+          "p95Ms": 3.773
+        },
+        "shared": {
+          "samples": 68,
+          "medianBytes": 12646,
+          "p50Ms": 2.684,
+          "p95Ms": 3.268
+        }
+      },
+      "128": {
+        "legacy": {
+          "samples": 68,
+          "medianBytes": 59758,
+          "p50Ms": 9.799,
+          "p95Ms": 14.199
+        },
+        "shared": {
+          "samples": 68,
+          "medianBytes": 44754,
+          "p50Ms": 7.802,
+          "p95Ms": 9.723
+        }
+      },
+      "512": {
+        "legacy": {
+          "samples": 68,
+          "medianBytes": 235097,
+          "p50Ms": 52.809,
+          "p95Ms": 68.548
+        },
+        "shared": {
+          "samples": 68,
+          "medianBytes": 173759,
+          "p50Ms": 38.418,
+          "p95Ms": 48.009
+        }
+      }
+    },
+    "installed": {
+      "path": "release/linux_x64/xlang-ls",
+      "sha256": "ed30a1e2f9d2d97140ba6ca08645658d2d84ad7bc70a02879c44542fd674854c",
+      "bytes": 6750368
+    }
+  },
+  "windows": {
+    "platform": "win_x64",
+    "installedVersion": "0.110",
+    "candidateVersion": "0.111",
+    "liveReleaseAfter": {
+      "xl.exe": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+      "xl.dll": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
+      "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8",
+      "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+      "xlang_ide.exe": "1230bab2e0bed4f695fc0d7a3df89fbd161669e36b65f8744ab4d6caf2bd8ca8",
+      "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+      "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2"
+    },
+    "candidate": {
+      "xlang_ide.exe": "8bf436ba6c0393850fe3b9656e4c9c745cd750af1204ce6afe16461d71a312de",
+      "xlang-ls.exe": "98fbc024d98131de326689a377de742e3e04f57e20cce3caac4e42aba7fb31dd",
+      "xlang_ide_xge.dll": "d7c698217f6820944f74ea0646d8084145e4c19b188b9474300276b4ccfd5158",
+      "gui-candidate-build-inputs.json": "f3497680e495b725514742e751a178fc25810641b69c9ce8e730ae935a3880fb"
+    },
+    "candidateDirectory": "ide/build/Release/lsp-shared-completion-windows-20261129/candidate-release",
+    "build": {
+      "path": "ide/build/Release/lsp-shared-completion-windows-20261129/windows-build.json",
+      "sha256": "80207b5e44be89c32fd3ee3af5604a927fbf048a2a15992a8b5c230cc309ad6f",
+      "bytes": 131912
+    },
+    "validation": {
+      "path": "ide/build/Release/lsp-shared-completion-windows-20261129/validation.json",
+      "sha256": "7f82141ffe03d9ec282552999a7d6f3dc7c487ae6443a37b382c32ade721a9c8",
+      "bytes": 22304
+    },
+    "protocol": {
+      "path": "ide/build/Release/lsp-shared-completion-windows-20261129/paired-protocol-release-1795954922115018700/result.json",
+      "sha256": "e3f73b18b82c78aa99da300b6461a8c0519df8acca20191e91dd644170311830",
+      "bytes": 47311
+    },
+    "protocolGroups": 46,
+    "gui": {
+      "path": "ide/build/Release/lsp-shared-completion-windows-20261129/paired-gui-qa-1795954857199110500/result.json",
+      "sha256": "bbaa67a49b7a838be50214ec0f3d679e948e4b3b944b73f63ddbd11edc6336de",
+      "bytes": 153557
+    },
+    "guiChecks": 11,
+    "completionChecks": 277,
+    "completionDecoder": {
+      "path": "ide/build/Release/lsp-shared-completion-windows-20261129/windows-decoder.log",
+      "sha256": "38c05fe3ce727609c01ceb57bac83d36f174325ac0c44e01e2c55e420b0c0a5e",
+      "bytes": 251
+    },
+    "decoderChecks": 4346,
+    "calibration": {
+      "path": "ide/build/Release/lsp-shared-completion-windows-20261129/matrix-calibration/qualification.json",
+      "sha256": "24d1c1f62bbcfb359d25d5fdcb0024e2a22dad45eef5c006bf049300372979b0",
+      "bytes": 2284
+    },
+    "calibrationStatus": "resource-preflight",
+    "availableCommitGiB": 1.707,
+    "functional": {
+      "result": {
+        "path": "ide/build/Release/lsp-shared-completion-windows-20261129/matrix-functional/qualification.json",
+        "sha256": "70c77c86f0a7ddfdf6f93f862dcac1ad8591b0228342ce81a6194c1a9a15f833",
+        "bytes": 2288
+      },
+      "status": "resource-preflight",
+      "queries": 0,
+      "processes": 0
+    },
+    "workspace": {
+      "result": {
+        "path": "ide/build/Release/lsp-shared-completion-windows-20261129/workspace-109256/result.json",
+        "sha256": "d1f348c6f41cf6cd8d2ae4e788633d46e10071b48d9d5b89fad8f37c43f4ddfc",
+        "bytes": 6061
+      },
+      "status": "failed",
+      "lines": 109256,
+      "edits": 0
+    }
+  },
+  "archive": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-shared-completion-20261129/evidence.tar.gz",
+      "sha256": "ba2494a0568a0b2eef86f75e44c58a71ac3b2a5ec4870c3c0d317b5ca35719ee",
+      "bytes": 15872178
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-shared-completion-20261129/evidence.tar.gz.manifest.json",
+      "sha256": "a8bdd941ac542a5e37fcca29ca1f1d625b6c338daa0301babb5c55332a5cd568",
+      "bytes": 138510
+    },
+    "entries": 338,
+    "uniquePayloads": 243
+  }
+}

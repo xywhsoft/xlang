@@ -942,7 +942,7 @@ analysed:
     indexed[i]=q->snapshotTexts[overlay];
 #endif
   }
-  result=xideSemanticCompletion(get(raw,"completion"),sources,indexed,graph.count,q->queryPath,q->queryOffset,q->queryVersion,okay,e); if(!result) goto done;
+  result=xideSemanticCompletion(get(raw,"completion"),sources,indexed,graph.count,q->queryPath,q->queryOffset,q->queryVersion,okay,q->completionEditRange,e); if(!result) goto done;
  } else {
 #ifdef XLS_COMPILER_XRT
   /* A successful reference capture has no diagnostic consumer. Avoid

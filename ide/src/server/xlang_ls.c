@@ -77,7 +77,7 @@ typedef struct server {
     state is owner-only; the reader touches queue accounting under lock. */
  message *deferredHead,*deferredTail;size_t deferredCount;
  int64 analysisLeaseToken,analysisLeaseLast; xvalue* analysisLeaseId;int analysisLeaseHeld,analysisLeaseInvalidated;
- int initialized,shutdown,exitRequested,exitCode,writeFailed,checkOnSave,cliCompletion,cliDiagnostics,definitionInputProof,referenceInputProof; char *compiler,*directory; xide_toolchains* cache;
+ int initialized,shutdown,exitRequested,exitCode,writeFailed,checkOnSave,cliCompletion,cliDiagnostics,definitionInputProof,referenceInputProof,completionEditRange; char *compiler,*directory; xide_toolchains* cache;
  document docs[DOC_LIMIT]; size_t textBytes; unsigned long long generation; xide_language_check* check; xvalue* checkId;
  int checkDocument,checkVersion,cancelCode,pending,checkForDiagnosticMember; unsigned long long checkGeneration; const char* cancelReason;
  int snapshotMode; unsigned long long checkBatchGeneration; xvalue* publishedGroups;
@@ -485,7 +485,7 @@ static void startCheckInContext(server* s,int index,const xvalue* id,int snapsho
  if(s->catalog && !s->cliDiagnostics) snapshots=1;
  s->checkForDiagnosticMember=0;
  if(snapshots) {
-  xide_language_analysis_options options={!s->cliDiagnostics,nativeWake,s};
+  xide_language_analysis_options options={.nativeBackend=!s->cliDiagnostics,.wake=nativeWake,.user=s};
   if(!s->cliDiagnostics) {
    xls_analysis_document inputs[DOC_LIMIT]; size_t count=0;
    for(int i=0;i<DOC_LIMIT;++i) if(s->docs[i].uri) { document* in=&s->docs[i]; inputs[count++]=(xls_analysis_document){in->uri,in->path,in->content,in->identity,(uint64_t)((int64_t)in->version-INT_MIN)}; }
@@ -597,7 +597,7 @@ static void startCompletion(server* s)
  if(!d->uri || !s->docs[entry].uri || s->completionPendingGeneration!=s->generation || d->version!=s->completionPendingVersion) { response(s,s->completionPendingId,NULL,-32801,"Open-document cursor inputs changed before starting."); goto discard; }
  char* uri=copy(d->uri);
  if(!uri) { response(s,s->completionPendingId,NULL,-32603,"Unable to retain cursor input identity."); goto discard; }
- xide_language_completion_options options={!s->cliCompletion,nativeWake,s};
+ xide_language_completion_options options={.nativeBackend=!s->cliCompletion,.wake=nativeWake,.user=s,.completionEditRange=s->completionEditRange};
  if(s->catalog && s->docs[entry].binding<0) {free(uri);response(s,s->completionPendingId,NULL,-32602,"Completion needs an unambiguous configured project.");goto discard;}
  if(!s->cliCompletion) {
   xls_analysis_document inputs[DOC_LIMIT]; size_t count=0;
@@ -673,7 +673,7 @@ static void startSignature(server* s)
  if(!d->uri || !s->docs[entry].uri || s->signaturePendingGeneration!=s->generation || d->version!=s->signaturePendingVersion) { response(s,s->signaturePendingId,NULL,-32801,"Open-document cursor inputs changed before starting."); goto discard; }
  char* uri=copy(d->uri);
  if(!uri) { response(s,s->signaturePendingId,NULL,-32603,"Unable to retain cursor input identity."); goto discard; }
- xide_language_analysis_options options={1,nativeWake,s};
+ xide_language_analysis_options options={.nativeBackend=1,.wake=nativeWake,.user=s};
  if(s->catalog && s->docs[entry].binding<0){free(uri);response(s,s->signaturePendingId,NULL,-32602,"Signature query needs an unambiguous configured project.");goto discard;}
  xls_analysis_document inputs[DOC_LIMIT];size_t count=0;
  for(int j=0;j<DOC_LIMIT;++j)if(s->docs[j].uri){document* in=&s->docs[j];inputs[count++]=(xls_analysis_document){in->uri,in->path,in->content,in->identity,(uint64_t)((int64_t)in->version-INT_MIN)};}
@@ -1068,6 +1068,17 @@ static void referenceStats(server* s,const xvalue* id)
 #include "server/automatic_workspace.inc"
 #endif
 #include "server/analysis_lease.inc"
+static int completionSharesEditRange(const xvalue* capabilities)
+{
+ const xvalue* completion=get(get(capabilities,"textDocument"),"completion");
+ const xvalue* defaults=get(get(completion,"completionList"),"itemDefaults");
+ if(!defaults || xrtValueType(defaults)!=XVALUE_ARRAY)return 0;
+ for(size_t i=0;i<xrtValueCount(defaults);++i){
+  const char* name=string(xrtValueArrayGet(defaults,i));
+  if(name && !strcmp(name,"editRange"))return 1;
+ }
+ return 0;
+}
 static void dispatch(server* s,const xvalue* message)
 {
  const xvalue* id=get(message,"id"); const char *rpc=string(get(message,"jsonrpc")),*method=string(get(message,"method")); const xvalue* params=get(message,"params");
@@ -1093,6 +1104,7 @@ static void dispatch(server* s,const xvalue* message)
   const xvalue* symbolHierarchy=get(get(get(get(params,"capabilities"),"textDocument"),"documentSymbol"),"hierarchicalDocumentSymbolSupport");
   if(symbolHierarchy && (xrtValueType(symbolHierarchy)!=XVALUE_BOOL || !xrtValueGetBool(symbolHierarchy,&hierarchical))){response(s,id,NULL,-32602,"hierarchicalDocumentSymbolSupport must be boolean.");return;}
   s->cliCompletion=backend && !strcmp(backend,"cli");
+  s->completionEditRange=completionSharesEditRange(get(params,"capabilities"));
   const xvalue* diagnosticsOption=get(options,"diagnosticsBackend"); const char* diagnostics=string(diagnosticsOption);
   if(diagnosticsOption && (!diagnostics || (strcmp(diagnostics,"native") && strcmp(diagnostics,"cli")))) { response(s,id,NULL,-32602,"diagnosticsBackend must be native or cli."); return; }
   s->cliDiagnostics=diagnostics && !strcmp(diagnostics,"cli");

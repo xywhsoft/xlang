@@ -224,23 +224,32 @@ static int verify(void* user)
  CHECK(xideActionExecute(&app,XIDE_ACTION_CANCEL_CHECK)==XIDE_ACTION_DISPATCHED && settle(&app) && v->result && has(v,"zzResult"));
  /* The real adapter must reject every malformed edit before exposing strings. */
  CHECK(prepare(&app,xl,local,"zzROther",3) && invoke(&app)); valid=xrtValueDeepClone(v->result); CHECK(valid);
- for(int mode=0;mode<12;++mode) {
+ CHECK(cvget(cvget(valid,"itemDefaults"),"editRange") && !cvget(xrtValueArrayGet(cvget(valid,"items"),0),"textEdit"));
+ for(int mode=0;mode<13;++mode) {
   fake=xrtValueDeepClone(valid); CHECK(fake); cvclearResult(v);
-  xvalue *item=xrtValueArrayGet(cvget(fake,"items"),0),*edit=cvget(item,"textEdit"),*range=cvget(fake,"replacementRange");
+  xvalue *item=xrtValueArrayGet(cvget(fake,"items"),0),*shared=cvget(cvget(fake,"itemDefaults"),"editRange"),*range=cvget(fake,"replacementRange");
   if(mode==0) cvput(fake,"queryId",xrtValueInt(v->request+1));
   if(mode==1) cvput(fake,"version",xrtValueInt(999999));
   if(mode==2) cvput(fake,"scope",xrtValueString(cvsv("whole-project")));
   if(mode==3) cvput(fake,"guardScope",xrtValueString(cvsv("unchecked")));
   if(mode==4) cvput(fake,"checkedCompilation",xrtValueBool(true));
   if(mode==5) cvput(cvget(range,"end"),"character",xrtValueInt(999999));
-  if(mode==6) cvput(edit,"newText",xrtValueString(cvsv("mismatch")));
+  if(mode==6) cvput(item,"textEditText",xrtValueString(cvsv("mismatch")));
   if(mode==7) cvput(item,"insertTextFormat",xrtValueInt(2));
-  if(mode==8) cvput(cvget(cvget(edit,"range"),"start"),"character",xrtValueInt(0));
+  if(mode==8) cvput(cvget(shared,"start"),"character",xrtValueInt(0));
   if(mode==9) cvput(item,"filterText",xrtValueString(cvsv("another")));
   if(mode==10) cvput(cvget(item,"data"),"symbolId",xrtValueInt(-1));
   if(mode==11) cvput(fake,"prefix",xrtValueString(cvsv("wrong")));
+  if(mode==12) CHECK(xrtValueObjectRemove(fake,cvsv("itemDefaults")));
   CHECK(!applyFixtureResult(v,fake) && !v->result && !v->count); xrtValueRelease(fake); fake=NULL; CHECK(applyFixtureResult(v,valid) && has(v,"zzResult"));
- } xrtValueRelease(valid); valid=NULL;
+ }
+ /* Older language servers still send an explicit range on every item. */
+ fake=xrtValueDeepClone(valid);CHECK(fake);
+ xvalue* edit=xrtValueObject();CHECK(edit && cvput(edit,"range",xrtValueDeepClone(cvget(fake,"replacementRange"))) &&
+   cvput(edit,"newText",xrtValueString(cvsv("zzResult"))) && cvput(xrtValueArrayGet(cvget(fake,"items"),0),"textEdit",edit) &&
+   xrtValueObjectRemove(fake,cvsv("itemDefaults")));
+ cvclearResult(v);CHECK(applyFixtureResult(v,fake) && has(v,"zzResult"));
+ xrtValueRelease(fake);fake=NULL;xrtValueRelease(valid);valid=NULL;
  /* Already decoded data still cannot cross a real caret/dependency/session
     change. The owner acceptance path is the same one used by Poll. */
  valid=xrtValueDeepClone(v->result);CHECK(valid && (held=holdDecoded(v,valid)) && position(&app,xl,0));cvacceptDecoded(v,held,1);held=NULL;

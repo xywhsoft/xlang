@@ -180,7 +180,7 @@ static symbol_record* capture(symbol_input* in,const symbol_root* root,xcancel* 
  symbol_record* r=NULL;xide_model_error e={0};xls_context* context=NULL;
  if(root->primary)context=xlsContextRetain(in->contexts[root->scopeIndex]);
  else{xls_context_spec spec=*xlsContextSpec(in->contexts[root->scopeIndex]);spec.entry=root->path;spec.lists[XLS_CONTEXT_MEMBERS]=(xls_context_strings){0};context=xlsContextCreate(&spec,16u*1024u*1024u,NULL);}
- xevent* event=xrtEventCreate(false,false);xide_language_analysis_options options={1,childWake,event};
+ xevent* event=xrtEventCreate(false,false);xide_language_analysis_options options={.nativeBackend=1,.wake=childWake,.user=event};
  int snapshot=!in->diagnostics && root->primary && in->store->foreground; xls_worker* temporary=NULL;
  xide_language_check* check=NULL;child_cancel child={NULL,event};xcancelwatch* watch=NULL;
  if(!context || !event){fail(out,"Cannot prepare background workspace member analysis.");goto done;}

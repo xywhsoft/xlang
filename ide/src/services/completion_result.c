@@ -35,6 +35,15 @@ static int readRange(const xvalue* value,range* out)
         integer(field(field(value,"end"),"line"),&out->el) && integer(field(field(value,"end"),"character"),&out->ec);
 }
 static int sameRange(range a,range b) { return a.sl==b.sl && a.sc==b.sc && a.el==b.el && a.ec==b.ec; }
+static int matchesEdit(const xvalue* item,xstrview label,range replacement,int sharedEdit)
+{
+    const xvalue* edit=field(item,"textEdit");
+    const xvalue* text=field(item,"textEditText");
+    if(!edit)return sharedEdit && (!text || equal(text,label));
+    range explicitRange={0};
+    return !text && equal(field(edit,"newText"),label) && readRange(field(edit,"range"),&explicitRange) &&
+           sameRange(explicitRange,replacement);
+}
 /* xlsTextOffset intentionally clamps columns, so require an exact inverse. */
 static int strictOffset(const xls_text* text,int line,int character,int* out)
 {
@@ -65,6 +74,11 @@ static void decodeInto(xide_completion_result* out,const xls_text* text,const xv
     if(!xlsTextPosition(text,(size_t)expected.offset,&caret) || !readRange(field(value,"replacementRange"),&replacement) ||
        !strictOffset(text,replacement.sl,replacement.sc,&start) || !strictOffset(text,replacement.el,replacement.ec,&end) ||
        start>expected.offset || end<expected.offset) return;
+    const xvalue* defaults=field(value,"itemDefaults");
+    const xvalue* sharedEdit=field(defaults,"editRange");
+    range sharedRange={0};
+    if((defaults && xrtValueType(defaults)!=XVALUE_OBJECT) ||
+       (sharedEdit && (!readRange(sharedEdit,&sharedRange) || !sameRange(sharedRange,replacement)))) return;
     const char* bytes=xlsTextData(text);
     if(!equal(field(value,"prefix"),(xstrview){bytes+start,(size_t)(expected.offset-start)})) return;
     if(start==end) {if(!start || bytes[start-1]!='.') return;}
@@ -82,14 +96,14 @@ static void decodeInto(xide_completion_result* out,const xls_text* text,const xv
     int okay=!count || (items && names);
     for(size_t i=0;okay && i<count;++i) {
         if(i%16==0 && stopped(cancelled,user)) {okay=0;break;}
-        const xvalue *item=xrtValueArrayGet(list,i),*edit=field(item,"textEdit"),*detail=field(item,"detail");
-        xstrview label={0},sort={0},description={"",0};int format=0,kind=0;int64 symbol=0;range itemRange={0};
-        okay=string(field(item,"label"),512,&label) && identifier(label) && equal(field(edit,"newText"),label) &&
+        const xvalue *item=xrtValueArrayGet(list,i),*detail=field(item,"detail");
+        xstrview label={0},sort={0},description={"",0};int format=0,kind=0;int64 symbol=0;
+        okay=string(field(item,"label"),512,&label) && identifier(label) && matchesEdit(item,label,replacement,sharedEdit!=NULL) &&
             equal(field(item,"filterText"),label) && string(field(item,"sortText"),32,&sort) &&
             integer(field(item,"insertTextFormat"),&format) && format==1 && integer(field(item,"kind"),&kind) &&
             (kind==2 || kind==3 || kind==5 || kind==6 || kind==7 || kind==21) &&
             xrtValueGetInt(field(field(item,"data"),"symbolId"),&symbol) && symbol>=0 && (uint64_t)symbol<=UINT32_MAX &&
-            readRange(field(edit,"range"),&itemRange) && sameRange(itemRange,replacement) && (!detail || string(detail,8192,&description));
+            (!detail || string(detail,8192,&description));
         if(okay) {items[i]=(xide_completion_item){label.Data,description.Data,sort.Data,(uint32_t)symbol};names[i]=label.Data;}
     }
     if(okay && !stopped(cancelled,user)) {

@@ -119,6 +119,12 @@ cc -std=c11 -O2 -Wall -Wextra -Werror -D_GNU_SOURCE=1 -finput-charset=UTF-8 \
 
 ## 实施记录
 
+补全客户端可通过 `completionList.itemDefaults` 协商 `editRange`。协商后，整份结果共用一个经过验证的 UTF-16 替换范围，每个候选使用名称作为插入文本。xlang IDE 主动协商这一能力，并继续接受逐项编辑的响应。候选名称、排序、类型与声明数据沿用同一套分析结果。见 [LSP 3.17 补全规范](https://github.com/microsoft/language-server-protocol/blob/gh-pages/_specifications/lsp/3.17/language/completion.md)。
+
+同一 Linux 候选的四轮交替测试，每档每种响应格式各取 68 个热查询样本。512 个候选的响应正文中位数从 235,097 字节降到 173,759 字节，stdio 往返 P95 从 68.55 ms 降到 48.01 ms。见 [补全共享编辑范围验收](../../dev/release-materials/provenance/lsp-shared-completion-20261129.json)。
+
+Linux 和 Windows 分别通过 46 组协议回归，Linux 以实际编译器验证了两种 CLI 补全响应。Windows 重编 36 个服务宿主对象及 140 个 GUI 对象，配套 IDE 通过 11 项联调。补全视图的 277 项断言和解码器的 4,346 项检查通过。Windows 的正式性能校准、正确性对照矩阵及大工作区复验均遇到系统提交额度不足，未能启动。
+
 2026-11-29，Linux x64 从源码完整重建 117 个对象，产物与此前用于 Linux 性能对照的 `0.111` 逐字节一致。新构建通过 46 组协议回归和八项安装与打包检查。已安装至本地 `release/linux_x64/xlang-ls`，验证了正式路径下的启动、退出和增量编辑，并核对随包编译器与共享库的摘要。见 [Linux 语言服务本地交付记录](../../dev/release-materials/provenance/lsp-linux-delivery-20261129.json)。
 
 2026-11-29，Linux 语言服务在源码检查、补全或签名帮助工作线程完成最后一次访问后，直接唤醒协议主循环。主循环可以回收请求状态，线程包装器继续由 XRT 管理。取消和结果就绪仍使用各自的通知，快照在结果发布后继续验证输入变化。

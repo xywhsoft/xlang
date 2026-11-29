@@ -48,13 +48,15 @@ def main():
     def done(name, **data):
         cases.append(dict(name=name, passed=True, **data))
 
-    def client(backend=None):
+    def client(backend=None, edit_defaults=None):
         c = Client(server, compiler, root)
         clients.append(c)
         options = dict(checkOnSave=False,automaticDiagnostics=False)
         if backend is not None:
             options['completionBackend'] = backend
-        c.send('initialize', dict(capabilities={}, initializationOptions=options), 1)
+        capabilities = {} if edit_defaults is None else dict(textDocument=dict(completion=dict(
+            completionList=dict(itemDefaults=edit_defaults))))
+        c.send('initialize', dict(capabilities=capabilities, initializationOptions=options), 1)
         reply, _ = c.reply(1)
         if backend == 'invalid':
             assert reply['error']['code'] == -32602, reply
@@ -122,6 +124,14 @@ def main():
         edit = value['items'][0]['textEdit']
         assert edit['range'] == dict(start=dict(line=2, character=8), end=dict(line=2, character=11)), edit
         done('bom-crlf-unicode-whole-token-edit')
+        explicit = value['items'][0]
+        shared = client(edit_defaults=['data', 'editRange'])
+        shared.open(entry, unicode, 3)
+        compact = result(shared, request(shared, unicode, '结', 3), 3, ['结果'])
+        assert compact['itemDefaults'] == dict(editRange=edit['range'])
+        assert compact['items'] == [{key: val for key, val in explicit.items() if key != 'textEdit'}]
+        shared.stop()
+        done('negotiated-edit-range-keeps-unicode-token-and-candidate-identity')
         dependency = 'export func value() as int\n int member = 7\n return mem\nend\n'
         imported = 'import dep\nfunc main(...) as int\n return dep.value()\nend\n'
         c.change(entry, imported, 4)
@@ -131,6 +141,29 @@ def main():
         assert not dep.exists()
         done('unsaved-import-target-and-entry-use-distinct-versions')
         c.stop()
+
+        unsupported = client(edit_defaults=['data'])
+        unsupported.open(entry, text)
+        fallback = result(unsupported, request(unsupported, text, 'res', 1), 1, ['result'])
+        assert 'itemDefaults' not in fallback and fallback['items'][0]['textEdit']['newText'] == 'result'
+        unsupported.stop()
+        done('non-negotiated-edit-range-keeps-per-item-edits')
+
+        labels = [f'candidate_{i:03}' for i in range(128)]
+        crowded = ''.join(f'func {name}() as int\n return 1\nend\n' for name in labels)
+        crowded += 'func main(...) as int\n return candOther\nend\n'
+        full, shared = client(), client(edit_defaults=['editRange'])
+        for session in (full, shared):
+            session.open(entry, crowded)
+        ordinary = result(full, request(full, crowded, 'cand', 1), 1, labels)
+        compact = result(shared, request(shared, crowded, 'cand', 1), 1, labels)
+        shared_range = compact['itemDefaults']['editRange']
+        restored = [dict(row, textEdit=dict(range=shared_range, newText=row['label'])) for row in compact['items']]
+        assert restored == ordinary['items'] and shared_range == ordinary['replacementRange']
+        assert len(json.dumps(compact['items'], separators=(',', ':'))) < len(json.dumps(ordinary['items'], separators=(',', ':')))
+        for session in (full, shared):
+            session.stop()
+        done('128-shared-edits-reconstruct-the-explicit-completion-list')
 
         dep.write_bytes(b'export class Box\n int value\nend\n')
         saved = dep.read_bytes()

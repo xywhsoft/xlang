@@ -8,6 +8,7 @@ typedef struct xide_language_check xide_language_check;
 typedef struct xide_language_snapshot { const char *path,*text; int version; } xide_language_snapshot;
 typedef struct xide_language_analysis_options {
  int nativeBackend; void (*wake)(void*); void* user;
+ int completionEditRange;
 } xide_language_analysis_options;
 typedef xide_language_analysis_options xide_language_completion_options;
 /* Worker-only shared disk proof reader. Validates handle/name identity,

@@ -189,7 +189,7 @@ static int beginAnalysis(reference_input* in,const char* path,int keyWanted,xls_
     metadata,not an implicit compiler import;keep it out of every child copy.
     Every semantic option and the project/configuration identity are retained. */
  job->path=path;job->fresh=1;
- xls_context_spec spec=*xlsContextSpec(in->scope);spec.entry=path;spec.lists[XLS_CONTEXT_MEMBERS]=(xls_context_strings){0};xls_context* context=xlsContextCreate(&spec,16u*1024u*1024u,NULL);job->event=xrtEventCreate(false,false);xide_model_error error={0};xide_language_analysis_options options={1,childWake,job->event};
+ xls_context_spec spec=*xlsContextSpec(in->scope);spec.entry=path;spec.lists[XLS_CONTEXT_MEMBERS]=(xls_context_strings){0};xls_context* context=xlsContextCreate(&spec,16u*1024u*1024u,NULL);job->event=xrtEventCreate(false,false);xide_model_error error={0};xide_language_analysis_options options={.nativeBackend=1,.wake=childWake,.user=job->event};
  job->check=context && job->event ? (in->callMode ? xideLanguageCheckStartCallCapture : in->renameAt && keyWanted ? xideLanguageCheckStartRenameCapture : in->familyMode ? xideLanguageCheckStartFamilyCapture : xideLanguageCheckStartReferenceCapture)(context,in->store->cache,in->store->compiler,actor,in->docs,in->count,in->trigger,keyWanted?in->path:NULL,in->line,in->character,&options,&error) : NULL;xlsContextRelease(context);
  if(!job->check)snprintf(job->error,sizeof(job->error),"Cannot start a configured member reference analysis.");
  return job->check!=NULL;
