@@ -69,12 +69,15 @@ static int ownership(const char* path)
     input=xlsTypedModuleTake(moved);CHECK(input);
     xls_ir_result* current=xlsFrontendIrResultBuildTyped(input,&diags,before,32u*1024u*1024u,NULL,32u*1024u*1024u);
     CHECK(current && !diags.count);xls_ir_persistent_work w=xlsFrontendIrResultPersistentWork(current);
-#if XLS_EXPERIMENTAL_IR_NODE_VIEWS
-    CHECK(w.reused==1 && w.verified==1 && w.tablesShared==1 && w.nodesCopied>16 && !w.built && !w.nodesShared && !w.certificatesReused);
-#else
-    CHECK(w.reused==1 && w.verified==1 && w.tablesShared==1 && w.nodesCopied>16 && !w.built);
-#endif
     const XL6_IrModule *a=xlsFrontendIrResultModule(before),*b=xlsFrontendIrResultModule(current);
+    CHECK(w.reused==1 && w.tablesShared==1 && w.nodesCopied>16 && !w.built);
+#if XLS_EXPERIMENTAL_IR_NODE_VIEWS
+    CHECK(w.verified==1 && !w.nodesShared && !w.certificatesReused);
+#elif defined(XLS_IR_TYPED_COORDINATE_CERTIFICATE)
+    CHECK(b->stage==XL6_IR_STAGE_TYPED && !b->instructionCount && !w.verified);
+#else
+    CHECK(w.verified==1);
+#endif
     CHECK(a->nodes!=b->nodes && a->types.items==b->types.items && a->nodeCount==b->nodeCount);
     watchedRoot=moved;xrtAtomic32Store(&rootDrops,0,XMEMORY_RELAXED);xlsTypedModuleRelease(input);
     CHECK(xrtAtomic32Load(&rootDrops,XMEMORY_RELAXED)==1);watchedRoot=NULL;
@@ -105,7 +108,15 @@ static int adaptiveSession(const char* path)
         }
 #else
         if(i%3==0)CHECK(!p.prepared && !p.reused && !p.captured && !p.keyBytes && !p.metadataBytes);
-        else CHECK(p.reused==1 && p.verified==1 && p.tablesShared==1 && p.prepared==(i%3==1) && p.nodesCopied>16);
+        else {
+            CHECK(p.reused==1 && p.tablesShared==1 && p.prepared==(i%3==1) && p.nodesCopied>16);
+#ifdef XLS_IR_TYPED_COORDINATE_CERTIFICATE
+            const XL6_IrModule* ir=xlsSemanticCheckIr(result);
+            CHECK(ir && ir->stage==XL6_IR_STAGE_TYPED && !ir->instructionCount && !p.verified);
+#else
+            CHECK(p.verified==1);
+#endif
+        }
 #endif
         if(i==9)CHECK(sem.functionsChecked>=1 && sem.functionsReused>=16);
         xls_semantic_check* fresh=checked(path,payload.Data);CHECK(fresh && xlsSemanticCheckInfo(fresh).accepted);
