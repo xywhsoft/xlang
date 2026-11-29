@@ -59,7 +59,7 @@ SERVER_SOURCES = (
     "src/services/semantic_definition.c", "src/services/project_references.c", "src/services/workspace_symbol_index.c", "src/services/workspace_symbols.c", "src/services/semantic_completion.c", "src/services/c_bridge_map.c",
     "src/services/toolchain.c", "src/platform/file_rename.c", "src/platform/file_io.c",
     "src/platform/text_file.c", "src/platform/process.c", "src/platform/path.c", "src/editor/coordinates.c",
-    "src/server/xlang_ls.c",
+    "src/server/stdio_transport.c", "src/server/xlang_ls.c",
 )
 CORE_TESTS = ("analysis_context_fault_test", "analysis_context_resolution_test", "analysis_input_view_test", "analysis_context_test", "analysis_check_test", "analysis_check_session_test", "analysis_incremental_check_test", "analysis_semantic_memo_test", "analysis_check_worker_test", "analysis_index_test", "analysis_index_limit_test", "analysis_ir_scan_test", "analysis_stdlib_scan_test", "analysis_overload_scan_test", "analysis_completion_candidates_test", "analysis_ast_clone_test", "analysis_semantic_test", "analysis_completion_session_test", "analysis_folding_test", "analysis_worker_test", "analysis_session_test", "analysis_incremental_syntax_test", "analysis_cursor_syntax_test", "analysis_text_test", "document_sync_test")
 CORE_TESTS = ("analysis_completion_import_errors_test", "analysis_native_borrow_test", "analysis_final_annotations_test", "analysis_final_environment_test", *CORE_TESTS)
@@ -167,7 +167,7 @@ HOST_TESTS += ("project_reference_owner_test", "project_reference_owner_fault_te
 HOST_TESTS += ("declaration_symbols_test", "declaration_capture_test")
 HOST_TESTS += ("workspace_symbol_index_test",)
 HOST_TESTS += ("workspace_symbols_test", "workspace_symbols_public_test", "workspace_symbol_refresh_test", "workspace_symbols_shared_test")
-HOST_TESTS += ("lsp_wire_portable_test", "workspace_symbol_wire_test", "workspace_symbol_frame_test")
+HOST_TESTS += ("lsp_wire_portable_test", "lsp_stdio_transport_test", "workspace_symbol_wire_test", "workspace_symbol_frame_test")
 HOST_TESTS += ("language_native_cancel_test",)
 HOST_TESTS += ("semantic_tokens_wire_test", "semantic_token_guards_test")
 HOST_TESTS += ("semantic_rename_target_test",)

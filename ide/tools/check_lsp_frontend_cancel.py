@@ -95,9 +95,12 @@ def main():
                         assert old.get('error', {}).get('code') == -32800, events
                         assert not any(x.get('params', {}).get('diagnostics') for x in events), events
                         c.send('exit')
-                        c.process.stdin.close()
-                        c.process.wait(timeout=10)
-                        cases.append(dict(method=method, action=action, passed=True))
+                        try:
+                            c.process.wait(timeout=10)
+                            assert not c.process.stdin.closed
+                        finally:
+                            c.process.stdin.close()
+                        cases.append(dict(method=method, action=action, stdinOpenAtExit=True, passed=True))
                         continue
                     cancelled, seen = c.reply(10)
                     assert cancelled.get('error', {}).get('code') == code, cancelled

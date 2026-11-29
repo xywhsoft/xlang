@@ -2,6 +2,7 @@
 #include "protocol/lsp_wire.h"
 #include "protocol/input_state.h"
 #include "protocol/workspace_folders.h"
+#include "server/stdio_transport.h"
 #include "services/language_check.h"
 #include "services/diagnostic_store.h"
 #include "services/analysis_catalog.h"
@@ -52,7 +53,7 @@ typedef struct editor_retirement {
  uint64_t submittedThrough,completedThrough;
 } editor_retirement;
 typedef struct server {
- CRITICAL_SECTION lock; HANDLE reader,event; volatile LONG stop; message *head,*tail; size_t queueBytes,queueCount,queueInputs,queueObservations; int eof,readFailed;
+ CRITICAL_SECTION lock; HANDLE event; xls_stdio_reader* reader; message *head,*tail; size_t queueBytes,queueCount,queueInputs,queueObservations; int eof,readFailed;
  /* Deferred notifications share the reader queue's aggregate quotas. Lease
     state is owner-only; the reader touches queue accounting under lock. */
  message *deferredHead,*deferredTail;size_t deferredCount;
@@ -164,8 +165,7 @@ static int sameId(const xvalue* a,const xvalue* b) { int64 x=0,y=0; const char *
 static int integer(const xvalue* v,int* n) { int64 x=0; if(!v || !xrtValueGetInt(v,&x) || x<INT_MIN || x>INT_MAX) return 0; *n=(int)x; return 1; }
 static int sendFrame(server* s,const char* bytes,size_t length)
 {
- if(!bytes||!length) { s->writeFailed=1; return 0; } size_t offset=0;
- while(offset<length) { DWORD written=0; size_t n=length-offset; if(n>16384) n=16384; if(!WriteFile(GetStdHandle(STD_OUTPUT_HANDLE),bytes+offset,(DWORD)n,&written,NULL) || !written) { s->writeFailed=1; break; } offset+=written; }
+ if(!xlsStdioWrite(bytes,length))s->writeFailed=1;
  return !s->writeFailed;
 }
 static int sendMessage(server* s,xvalue* value)
@@ -721,13 +721,11 @@ static int receive(xvalue* value,size_t length,void* user)
  if(!okay)free(m);
  return okay;
 }
-static DWORD WINAPI reader(void* user)
+static void readerFinished(void* user,const char* error)
 {
- server* s=user; xide_lsp_stream stream={0}; xide_model_error e={0}; int okay=1; char bytes[16384]; DWORD n=0;
- while(!InterlockedCompareExchange(&s->stop,0,0) && ReadFile(GetStdHandle(STD_INPUT_HANDLE),bytes,sizeof(bytes),&n,NULL) && n) if(!xideLspStreamFeedOwned(&stream,bytes,n,receive,s,&e)) { okay=0; break; }
- if(!InterlockedCompareExchange(&s->stop,0,0) && !xideLspStreamEnd(&stream,&e)) okay=0;
- xideLspStreamClear(&stream); if(!okay) fprintf(stderr,"xlang-ls: %s\n",e.message);
- EnterCriticalSection(&s->lock); s->eof=1; s->readFailed=!okay; SetEvent(s->event); LeaveCriticalSection(&s->lock); return 0;
+ server* s=user;
+ if(error)fprintf(stderr,"xlang-ls: %s\n",error);
+ EnterCriticalSection(&s->lock); s->eof=1; s->readFailed=error!=NULL; SetEvent(s->event); LeaveCriticalSection(&s->lock);
 }
 static wchar_t* newDocumentPathKey(const server* s,const char* path)
 {
@@ -1354,7 +1352,8 @@ int main(void)
  s.semanticAnalysis=xlsWorkerCreate(NULL,8);s.cursorAnalysis=xlsWorkerCreate(NULL,8);s.signatureAnalysis=xlsWorkerCreate(NULL,8);
 #endif
  InitializeCriticalSection(&s.lock); s.event=CreateEventW(NULL,FALSE,FALSE,NULL);
- if(s.compiler && s.directory && s.cache && s.analysis && s.semanticAnalysis && s.cursorAnalysis && s.signatureAnalysis && s.event) s.reader=CreateThread(NULL,0,reader,&s,0,NULL);
+ if(s.compiler && s.directory && s.cache && s.analysis && s.semanticAnalysis && s.cursorAnalysis && s.signatureAnalysis && s.event)
+  s.reader=xlsStdioReaderStart(receive,readerFinished,&s);
  if(s.reader) while(!s.exitRequested && !s.writeFailed) {
   int deferred=0;message* m=analysisLeaseNext(&s,&deferred);
   EnterCriticalSection(&s.lock);int eof=s.eof,failed=s.readFailed;LeaveCriticalSection(&s.lock);
@@ -1383,13 +1382,7 @@ int main(void)
    WaitForMultipleObjects(count,waits,FALSE,10);
   }
  }
- InterlockedExchange(&s.stop,1);
- if(s.reader) {
-  /* A read can begin after a one-shot CancelSynchronousIo sees no pending I/O.
-   * Retry until the reader observes stop; clients need not close their stdin. */
-  do { CancelSynchronousIo(s.reader); } while(WaitForSingleObject(s.reader,20)==WAIT_TIMEOUT);
-  CloseHandle(s.reader);
- }
+ xlsStdioReaderStop(s.reader);
  for(size_t i=0;i<DOC_LIMIT;++i) if(s.native[i].query) { xlsQueryCancel(s.native[i].query); releaseNative(&s.native[i]); }
  for(size_t i=0;i<DOC_LIMIT;++i) if(s.semantic[i].id) releaseSemantic(&s.semantic[i]);
  #ifdef XLS_COMPILER_XRT

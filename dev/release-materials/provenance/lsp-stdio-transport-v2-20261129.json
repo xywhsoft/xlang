@@ -1,0 +1,427 @@
+{
+  "schema": 1,
+  "platform": "win_x64",
+  "installedVersion": "0.110",
+  "candidateVersion": "0.111",
+  "candidateDirectory": "ide/build/Release/lsp-stdio-transport-v2-20261129/candidate-release",
+  "candidate": {
+    "xlang_ide.exe": "85c35c91436ffb40a918df27921b951095dee4a7a264427528c1c2b737f360d8",
+    "xlang-ls.exe": "b1ad0761eca2cebec141a84475af0180a77215e3d1c42c1d735725ca01fddb5c",
+    "xlang_ide_xge.dll": "d7c698217f6820944f74ea0646d8084145e4c19b188b9474300276b4ccfd5158",
+    "gui-candidate-build-inputs.json": "f1f603e5e89b81e5a6b9cd43841aa0d11ea0100e343b0d15a1d500e86e0811b7"
+  },
+  "liveReleaseAfter": {
+    "xl.exe": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+    "xl.dll": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
+    "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide.exe": "1230bab2e0bed4f695fc0d7a3df89fbd161669e36b65f8744ab4d6caf2bd8ca8",
+    "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+    "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2"
+  },
+  "date": "2026-11-29",
+  "baseCommit": "e8e0820fc",
+  "externalPublishPerformed": false,
+  "matrixInput": {
+    "path": "ide/build/Release/lsp-stdio-transport-v2-20261129/candidate-input.json",
+    "sha256": "a90424cf43ac4527b1d137ff3dd9d608f8be15528a76afe63bfded41cf98bd92",
+    "bytes": 1248
+  },
+  "previous": {
+    "path": "dev/release-materials/provenance/lsp-portable-wire-v2-20261129.json",
+    "sha256": "dbac68c6bba901ce76b9397be4db2269ffdbb377e4f4e9546a2702b6153340ea",
+    "bytes": 27961
+  },
+  "build": {
+    "path": "ide/build/Release/lsp-stdio-transport-v2-20261129/candidate-release/incremental-build.json",
+    "sha256": "0091b3852eb9fa6d1bee5f75df1dc8a98816ca20d3e33beb027e2682c35729fc",
+    "bytes": 22483
+  },
+  "linux": {
+    "scope": "Native stdio transport with the release engine XRT",
+    "log": {
+      "path": "ide/build/Release/lsp-stdio-transport-20261129/linux-final-acceptance.log",
+      "sha256": "f5b649025e58e75b34ebed232191d2159dbfef6549e6b2a382b76d8536e61ee7",
+      "bytes": 2335
+    },
+    "artifact": {
+      "path": "ide/build/Release/lsp-stdio-transport-20261129/lsp_stdio_transport_final_linux",
+      "sha256": "ca607308820accc67ff83a39560b5d4254fe6f89426fa384ab9b4f0fc7efec27",
+      "bytes": 39952
+    },
+    "inputs": [
+      {
+        "path": "ide/src/server/stdio_transport.c",
+        "sha256": "1cf905c5519e979a1d9c78c21d8652d9d6c7c0cbb0a84af7f0940ec09550ffc7",
+        "bytes": 4524
+      },
+      {
+        "path": "ide/tests/lsp_stdio_transport_test.c",
+        "sha256": "624b4d16af19659d9717b703c81be9b4ca548063ba69874cb247b65c61a92618",
+        "bytes": 5658
+      },
+      {
+        "path": "ide/src/server/stdio_transport.h",
+        "sha256": "dd55d6139abe7151df2ec784b5603a467d29e720d2da6c8fb7a01791142e2f2f",
+        "bytes": 875
+      },
+      {
+        "path": "ide/src/protocol/lsp_wire.c",
+        "sha256": "a57a09dbda7295178b38011f4cc1c5f53231dde65e541702f6af2109aa0ddb84",
+        "bytes": 13864
+      },
+      {
+        "path": "lib/xrt/xrt.h",
+        "sha256": "7dd32c65c0779e94e630768902cc3e6eb79e25c7ddbc2d264603d36bae7220b0",
+        "bytes": 9258838
+      },
+      {
+        "path": "release/linux_x64/libxl.so",
+        "sha256": "8042b26ffc0e63a2dd6e3fa20d2001df578ce9bd615caacdf9ed2b79cc95acd4",
+        "bytes": 16702416
+      },
+      {
+        "path": "release/linux_x64/xl",
+        "sha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "bytes": 47224
+      }
+    ],
+    "reproducedClosedDescriptorFailure": {
+      "path": "ide/build/Release/lsp-stdio-transport-20261129/reproduce-closed-descriptors.log",
+      "sha256": "77f0307228199c5f215bdd6a5c013f0fa1bfc71cdb580097bbdecd27bb0d2a7c",
+      "bytes": 142
+    }
+  },
+  "windowsTransport": {
+    "log": {
+      "path": "ide/build/Release/lsp-stdio-transport-v2-20261129/run-stdio-fixture.log",
+      "sha256": "df98d6b99da3854b038418dd7b1feec2eb421be8a9fb97301cc0f46073b72153",
+      "bytes": 96
+    },
+    "artifact": {
+      "path": "ide/build/Release/lsp-stdio-transport-v2-20261129/lsp_stdio_transport_test.exe",
+      "sha256": "ac6523da27bcb9f9b63259210289661c8348f22da69b40c36cf49df9102c7b52",
+      "bytes": 11421680
+    },
+    "cancellationRuns": 64,
+    "shutdownWithOpenInput": {
+      "path": "ide/build/Release/lsp-stdio-transport-v2-20261129/paired-protocol-release-1795943297116899400/frontend_cancel/result.json",
+      "sha256": "d237e9932f3dd2eaaacc702fd4513f6b0c52e21d82e07edc7a45038832d6661b",
+      "bytes": 31978
+    },
+    "shutdownCases": 3
+  },
+  "gui": {
+    "path": "ide/build/Release/lsp-stdio-transport-v2-20261129/paired-gui-qa-1795943236425030900/result.json",
+    "sha256": "e4b389ebbb8b0ef6bad7c6508829fa6394f372431895e04da8de0de23de33953",
+    "bytes": 100419
+  },
+  "guiChecks": 11,
+  "protocol": {
+    "path": "ide/build/Release/lsp-stdio-transport-v2-20261129/paired-protocol-release-1795943297116899400/result.json",
+    "sha256": "c7f6e73908ae3481235d0445ecf9215173325f0ac85119a2a73a811640a5eb4b",
+    "bytes": 38843
+  },
+  "protocolGroups": 45,
+  "timing": {
+    "result": {
+      "path": "ide/build/Release/lsp-stdio-transport-v2-20261129/combined-stdio-timing.json",
+      "sha256": "75e6a0de8939057c13324b3753ea44aa3fd22edc8a965da4b4d0c931ffaec1e7",
+      "bytes": 6437
+    },
+    "cohorts": [
+      {
+        "path": "ide/build/Release/lsp-stdio-transport-v2-20261129/stdio-timing/result.json",
+        "sha256": "ed37c0c79d9c45945fc5da4a7bb2dfe7ab7794e3048b75d7aba2396fd9cf3f42",
+        "bytes": 174892
+      },
+      {
+        "path": "ide/build/Release/lsp-stdio-transport-v2-20261129/stdio-timing-replay/result.json",
+        "sha256": "882d452234efbad3b85fcad8190f45093756945f74e6e8e9d8c25eacc2139d18",
+        "bytes": 174921
+      }
+    ],
+    "processes": 128,
+    "scope": "real stdio didOpen and full didChange to input receipts, then a separate verified documentSymbol request",
+    "formal": false,
+    "cases": [
+      {
+        "sourceBytes": 1048576,
+        "minimumAvailableCommitGiB": 3.8587074279785156,
+        "summary": {
+          "previous": {
+            "open": {
+              "receiptMs": {
+                "samples": 32,
+                "p50": 5.6447,
+                "p95": 7.2526,
+                "maximum": 8.2326
+              },
+              "symbolsMs": {
+                "samples": 32,
+                "p50": 33.6153,
+                "p95": 36.9117,
+                "maximum": 42.6245
+              },
+              "receiptCycles": {
+                "samples": 32,
+                "p50": 19142305,
+                "p95": 24744370,
+                "maximum": 28201810
+              },
+              "symbolsCycles": {
+                "samples": 32,
+                "p50": 115382260,
+                "p95": 126747460,
+                "maximum": 146862030
+              }
+            },
+            "change": {
+              "receiptMs": {
+                "samples": 32,
+                "p50": 5.2219,
+                "p95": 7.1122,
+                "maximum": 7.2507
+              },
+              "symbolsMs": {
+                "samples": 32,
+                "p50": 23.4243,
+                "p95": 29.7952,
+                "maximum": 30.5007
+              },
+              "receiptCycles": {
+                "samples": 32,
+                "p50": 18148515,
+                "p95": 24350270,
+                "maximum": 24999835
+              },
+              "symbolsCycles": {
+                "samples": 32,
+                "p50": 80963680,
+                "p95": 102889465,
+                "maximum": 105388640
+              }
+            }
+          },
+          "candidate": {
+            "open": {
+              "receiptMs": {
+                "samples": 32,
+                "p50": 5.7131,
+                "p95": 8.1747,
+                "maximum": 11.2447
+              },
+              "symbolsMs": {
+                "samples": 32,
+                "p50": 33.5584,
+                "p95": 37.4497,
+                "maximum": 39.3435
+              },
+              "receiptCycles": {
+                "samples": 32,
+                "p50": 19281220,
+                "p95": 27193845,
+                "maximum": 38567795
+              },
+              "symbolsCycles": {
+                "samples": 32,
+                "p50": 114806545,
+                "p95": 128050720,
+                "maximum": 134993250
+              }
+            },
+            "change": {
+              "receiptMs": {
+                "samples": 32,
+                "p50": 5.4657,
+                "p95": 9.5151,
+                "maximum": 15.6081
+              },
+              "symbolsMs": {
+                "samples": 32,
+                "p50": 23.1357,
+                "p95": 28.8645,
+                "maximum": 33.285
+              },
+              "receiptCycles": {
+                "samples": 32,
+                "p50": 18850090,
+                "p95": 33157670,
+                "maximum": 54548410
+              },
+              "symbolsCycles": {
+                "samples": 32,
+                "p50": 79641065,
+                "p95": 99228395,
+                "maximum": 115211145
+              }
+            }
+          }
+        }
+      },
+      {
+        "sourceBytes": 4194304,
+        "minimumAvailableCommitGiB": 3.8002700805664062,
+        "summary": {
+          "previous": {
+            "open": {
+              "receiptMs": {
+                "samples": 32,
+                "p50": 21.7568,
+                "p95": 25.2874,
+                "maximum": 26.0729
+              },
+              "symbolsMs": {
+                "samples": 32,
+                "p50": 117.9008,
+                "p95": 126.2489,
+                "maximum": 127.3347
+              },
+              "receiptCycles": {
+                "samples": 32,
+                "p50": 74044635,
+                "p95": 86477440,
+                "maximum": 88949840
+              },
+              "symbolsCycles": {
+                "samples": 32,
+                "p50": 404864950,
+                "p95": 435827630,
+                "maximum": 439961515
+              }
+            },
+            "change": {
+              "receiptMs": {
+                "samples": 32,
+                "p50": 19.4482,
+                "p95": 24.8149,
+                "maximum": 30.2895
+              },
+              "symbolsMs": {
+                "samples": 32,
+                "p50": 70.616,
+                "p95": 78.9485,
+                "maximum": 79.0224
+              },
+              "receiptCycles": {
+                "samples": 32,
+                "p50": 66171875,
+                "p95": 85500345,
+                "maximum": 104405805
+              },
+              "symbolsCycles": {
+                "samples": 32,
+                "p50": 243408200,
+                "p95": 270178055,
+                "maximum": 271815915
+              }
+            }
+          },
+          "candidate": {
+            "open": {
+              "receiptMs": {
+                "samples": 32,
+                "p50": 22.2308,
+                "p95": 34.5432,
+                "maximum": 38.0751
+              },
+              "symbolsMs": {
+                "samples": 32,
+                "p50": 116.9471,
+                "p95": 127.8028,
+                "maximum": 136.0556
+              },
+              "receiptCycles": {
+                "samples": 32,
+                "p50": 75729465,
+                "p95": 118079745,
+                "maximum": 131176535
+              },
+              "symbolsCycles": {
+                "samples": 32,
+                "p50": 403133045,
+                "p95": 441970445,
+                "maximum": 470020600
+              }
+            },
+            "change": {
+              "receiptMs": {
+                "samples": 32,
+                "p50": 18.8013,
+                "p95": 29.903,
+                "maximum": 31.1377
+              },
+              "symbolsMs": {
+                "samples": 32,
+                "p50": 70.4427,
+                "p95": 80.8668,
+                "maximum": 81.0729
+              },
+              "receiptCycles": {
+                "samples": 32,
+                "p50": 64376550,
+                "p95": 103769785,
+                "maximum": 108070305
+              },
+              "symbolsCycles": {
+                "samples": 32,
+                "p50": 243169850,
+                "p95": 280504980,
+                "maximum": 280760130
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "largeWorkspace": {
+    "result": {
+      "path": "ide/build/Release/lsp-stdio-transport-v2-20261129/workspace-109256-lines/result.json",
+      "sha256": "5b8ce92fc56fbfc54d6c28bb5006e599a804f352a2fd157e693ec6c05d9d48ff",
+      "bytes": 571753
+    },
+    "sourceLines": 109256,
+    "roots": 17,
+    "edits": 8,
+    "closeCycles": 2
+  },
+  "formalCalibration": {
+    "status": "resource-preflight",
+    "result": {
+      "path": "ide/build/Release/lsp-stdio-transport-v2-20261129/formal-calibration/qualification.json",
+      "sha256": "df437c205187c9090746864abf3f6d3e6fdfdabea254046cb5f84f73905a42b3",
+      "bytes": 2277
+    },
+    "preflight": [
+      {
+        "time": 1795943426.4236326,
+        "requiredGiB": 5,
+        "phase": "initial",
+        "length": 64,
+        "load": 63,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 12554756096,
+        "totalCommit": 38598594560,
+        "availableCommit": 4164308992,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071228928,
+        "availableExtended": 0
+      }
+    ]
+  },
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-stdio-transport-v2-20261129/evidence.tar.gz",
+      "sha256": "7034c01e8519ed9e335601c7d971427ac11a2823d50b12cd7553242fdebbbf8d",
+      "bytes": 20847454
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-stdio-transport-v2-20261129/evidence.tar.gz.manifest.json",
+      "sha256": "0e03dafe420a0a37d22a43256cf06b8005889ce4dc4e4cfa39a91ed5a2ebd002",
+      "bytes": 452886
+    },
+    "entries": 1050,
+    "uniquePayloads": 501
+  }
+}

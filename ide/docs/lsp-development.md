@@ -5,7 +5,7 @@
 在仓库根目录运行以下命令。同版本校准和候选对照各覆盖 12 个分析场景，默认每个场景做 4 对独立进程。候选报告固定已安装基线、候选服务、配套 IDE 和 XGE 的 SHA-256，以及 IDE 构建收据。恢复候选文件到其他位置时可通过 `--candidate-dir` 指定目录。
 
 ```powershell
-$report = 'dev/release-materials/provenance/lsp-portable-wire-v2-20261129.json'
+$report = 'dev/release-materials/provenance/lsp-stdio-transport-v2-20261129.json'
 python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode calibration --output ide/build/Release/lsp-0111-aa
 python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode comparison --output ide/build/Release/lsp-0111-ab
 ```
@@ -14,9 +14,9 @@ python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mod
 
 复验入口已通过 12 项控制测试。0.110 和 0.111 的实机正确性复验覆盖 720 次请求，48 个服务进程全部正常退出。错误的 IDE 文件在启动前被识别。正式校准预检的可用提交额度为 4.35 GiB。见 [复验入口验收](../../dev/release-materials/provenance/lsp-release-matrix-runner-20261129.json)。
 
-## Linux x64 协议层复验
+## Linux x64 协议和 stdio 复验
 
-在仓库根目录使用 C 编译器构建协议测试，运行时直接加载随包引擎的 XRT。测试覆盖分段帧、消息所有权、严格 UTF-8、文件 URI 及 UTF-16 位置。
+在仓库根目录使用 C 编译器构建协议和 stdio 测试，运行时直接加载随包引擎的 XRT。测试覆盖分段帧、消息所有权、严格 UTF-8、文件 URI、UTF-16 位置、EOF 和打开管道时取消读线程。
 
 ```sh
 runtime="$PWD/release/linux_x64"
@@ -26,12 +26,22 @@ cc -std=gnu11 -O2 -Wall -Wextra -Werror -finput-charset=UTF-8 \
   -DXLS_COMPILER_XRT -DXRT_MODULE_ALL \
   -Iide/src -Ilib/xrt ide/tests/lsp_wire_portable_test.c ide/src/protocol/lsp_wire.c \
   -L"$runtime" "-Wl,-rpath,$runtime" -lxl -o "$output/lsp_wire_portable_test"
-(cd "$runtime" && "$output/lsp_wire_portable_test")
+cc -std=gnu11 -O2 -Wall -Wextra -Werror -finput-charset=UTF-8 \
+  -DXLS_COMPILER_XRT -DXRT_MODULE_ALL -Iide/src -Ilib/xrt \
+  ide/tests/lsp_stdio_transport_test.c ide/src/server/stdio_transport.c ide/src/protocol/lsp_wire.c \
+  -L"$runtime" "-Wl,-rpath,$runtime" -lxl -o "$output/lsp_stdio_transport_test"
+(cd "$runtime" && "$output/lsp_wire_portable_test" && "$output/lsp_stdio_transport_test")
 ```
 
 Linux 支持本地绝对路径和 `localhost` 文件 URI。协议层测试完成后仍需在 Linux 上验收服务进程、工作区发现和原生分析。
 
 ## 实施记录
+
+2026-11-29，语言服务将 stdio 收发和读线程生命周期提取到单独模块。Windows 沿用可取消的同步读取。Linux 复用 XRT 线程，通过关闭独立管道唤醒等待，避免依赖客户端关闭 stdin。取消管道使用独立描述符，即使继承的 stdin 或 stdout 已关闭也不会占用它们。
+
+Linux x64 和 Windows x64 的原生测试各完成 64 次取消，覆盖有数据和空闲的打开管道，以及正常 EOF、截断帧和 stdout 关闭。Windows 的静态检查、补全、签名查询三类挂起测试在客户端保持 stdin 打开时均正常退出。配套候选通过 45 组协议回归、11 项 IDE 联调和 109,256 行工作区压力测试。正式校准预检的可用提交额度为 3.88 GiB，启动要求为 5 GiB。见 [stdio 收发及取消验收](../../dev/release-materials/provenance/lsp-stdio-transport-v2-20261129.json)。
+
+两轮定向对照使用 128 个独立服务进程，每种大小每版各测 32 次。4 MiB 首次打开到输入回执的 P50／P95 为 21.76／25.29 ms 和 22.23／34.54 ms。4 MiB 全文替换的 P50 从 19.45 ms 降至 18.80 ms，P95 从 24.81 ms 升至 29.90 ms。1 MiB 全文替换的 P95 从 7.11 ms 升至 9.52 ms。
 
 2026-11-29，LSP 收帧和文件 URI 共用 XRT 的 ASCII 大小写判断。文件 URI 与 UTF-16 坐标计算使用 XRT 的 UTF-8 校验。收帧直接交由严格的 XRT JSON 解析器校验完整正文，保留帧长度和消息对象类型限制。Linux 使用 XRT 清理本地绝对路径，Windows 延用盘符与 UNC 路径处理。
 
