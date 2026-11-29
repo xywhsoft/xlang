@@ -27,7 +27,7 @@ python -B ide/tools/check_lsp_release_candidate.py --candidate-report $report `
 
 0.111 候选的正确性证据已核对。15 项控制测试、4 项命令行核验、14 项原生补全和配套 IDE 输入复验通过。正式性能校准预检记录为 3.76 GiB 可用提交额度，发布目录使用 0.110。见 [0.111 发布准备记录](../../dev/release-materials/provenance/lsp-0111-release-readiness-20261129.json)。
 
-## Linux x64 协议、stdio、工作区和编译器子进程复验
+## Linux x64 协议、stdio、工作区和编译器工具链复验
 
 在仓库根目录使用 C 编译器构建协议和 stdio 测试，运行时直接加载随包引擎的 XRT。测试覆盖分段帧、消息所有权、严格 UTF-8、文件 URI、UTF-16 位置、EOF 和打开管道时取消读线程。
 
@@ -76,7 +76,24 @@ cc -std=c11 -O2 -Wall -Wextra -Werror -D_GNU_SOURCE=1 -finput-charset=UTF-8 \
 (cd "$runtime" && TMPDIR="$fixture" timeout 35s "$output/process_posix_test" "$runtime" "$fixture")
 ```
 
+工具链探测测试使用随包的 `xl --help`，核对源码检查、来源报告和光标补全的参数。测试同时验证共享库变化使结果过期，以及取消和工作区挂起能等待探测线程完成。
+
+```sh
+fixture=$(mktemp -d /tmp/xlang-lsp-toolchain.XXXXXXXX)
+cc -std=c11 -O2 -Wall -Wextra -Werror -D_GNU_SOURCE=1 -finput-charset=UTF-8 \
+  -DXLS_COMPILER_XRT=1 -DXRT_MODULE_ALL= -Iide/src -Ilib/xrt \
+  ide/tests/toolchain_posix_test.c ide/src/services/toolchain.c \
+  ide/src/platform/file_snapshot_posix.c ide/src/platform/process_posix.c \
+  ide/src/platform/path_posix.c ide/src/platform/file_io.c \
+  -L"$runtime" "-Wl,-rpath,$runtime" -lxl -o "$output/toolchain_posix_test"
+(cd "$runtime" && TMPDIR="$fixture" timeout 40s "$output/toolchain_posix_test" "$runtime" "$fixture")
+```
+
 ## 实施记录
+
+2026-11-29，Linux 工具链探测复用已有的帮助解析、缓存和挂起接口。探测工作线程等待 XRT 事件，由进程输出、退出或取消通知唤醒。只读快照通过 XRT 流式计算 SHA-256，同时比对设备、inode、长度及纳秒级的修改和状态变更时间。通过符号链接启动时，从编译器真实目录确认 `libxlc.so` 和 `libxl.so`。
+
+Linux x64 连续三轮各通过 100 项检查，覆盖缓存命中、共享库写入后的失效、悬空链接、超限输出及取消期间的挂起。WSL 中随包编译器的首次探测为 732–738 ms，重新核对文件摘要后的缓存命中为 349–352 ms。这两组数值用于工具链探测，编辑器原生补全另行测量。Windows 服务和 IDE 的工具链对象重编译后与 0.111 候选逐字节一致。源码检查和快照调度仍需移植。见 [Linux 工具链验收](../../dev/release-materials/provenance/lsp-linux-toolchain-20261129.json)。
 
 2026-11-29，Linux 编译器子进程复用 XRT 进程、线程、互斥量和 Future。单个工作线程通过 `poll` 处理非阻塞输入、输出及退出通知。活跃进程组可通过 XRT 取消。如果主进程先正常退出且后代继续持有管道，两秒后关闭流并报告读写失败。
 

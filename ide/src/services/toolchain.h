@@ -22,7 +22,8 @@ int xideToolchainProfileCopy(xide_toolchain_profile* out,const xide_toolchain_pr
 /* Exact command lines and option tokens only; help is an observation, not a
    claim that check is project-wide, or that LSP/DAP/semantic APIs exist. */
 int xideToolchainParseHelp(const char* help,size_t length,uint32_t* commands,uint32_t* options,xide_model_error* error);
-/* Worker-only I/O. Missing sibling xlc.dll/xl.dll are explicit stamp states. */
+/* Worker-only I/O. Missing sibling xlc.dll/xl.dll or libxlc.so/libxl.so are
+   explicit stamp states for the platform's compiler. */
 int xideToolchainCapture(const char* compiler,xide_toolchain_stamp* stamp,xide_model_error* error);
 int xideToolchainStampEqual(const xide_toolchain_stamp* a,const xide_toolchain_stamp* b);
 int xideToolchainValidate(const char* compiler,const xide_toolchain_stamp* stamp,xide_model_error* error);

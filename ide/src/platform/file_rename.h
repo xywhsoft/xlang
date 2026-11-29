@@ -4,7 +4,11 @@
 /* Same-volume handle rename, preserving the file identity and byte baseline.
    Never replaces another file or falls back to copy/delete. */
 typedef struct xide_file_snapshot {
+#ifdef __linux__
+ uint64_t length,index,lastWrite,volume,lastChange; uint32_t attributes; unsigned char sha256[32];
+#else
  uint64_t length,index,lastWrite; uint32_t volume,attributes; unsigned char sha256[32];
+#endif
 } xide_file_snapshot;
 /* Streaming snapshots support binary resources without a text-size limit. */
 int xideFileRenameSourceValid(const char* source,xide_model_error* error);
