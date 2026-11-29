@@ -1,0 +1,174 @@
+{
+  "schema": 1,
+  "platform": "win_x64",
+  "installedVersion": "0.110",
+  "candidateVersion": "0.111",
+  "candidateDirectory": "ide/build/Release/lsp-workspace-resume-20261129/candidate-release",
+  "candidate": {
+    "xlang_ide.exe": "4bac329c2b889fa16bda7e03585c8fa841d80a776e38bca044078e9890e38d17",
+    "xlang-ls.exe": "ca43b9ba0d40c8d7e3618c0a2269c233a77bb08aff647969f955c84cfa4341af",
+    "xlang_ide_xge.dll": "d7c698217f6820944f74ea0646d8084145e4c19b188b9474300276b4ccfd5158",
+    "gui-candidate-build-inputs.json": "f0fa84dcaa63867c3f9efbd15ecd6920483399d48328000ce18e6e37ba4c1225"
+  },
+  "liveReleaseAfter": {
+    "xl.exe": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+    "xl.dll": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
+    "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide.exe": "1230bab2e0bed4f695fc0d7a3df89fbd161669e36b65f8744ab4d6caf2bd8ca8",
+    "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+    "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2"
+  },
+  "date": "2026-11-29",
+  "baseCommit": "40028db51",
+  "externalPublishPerformed": false,
+  "previous": {
+    "path": "dev/release-materials/provenance/lsp-call-hierarchy-disk-fence-20261129.json",
+    "sha256": "d2bf206764dc99a574e099055cd2e50e7cc81d5b1b8d034570e456525d1aa5ee",
+    "bytes": 7276
+  },
+  "build": {
+    "path": "ide/build/Release/lsp-workspace-resume-20261129/candidate-release/incremental-build.json",
+    "sha256": "da6fb8aa3353b31b15ec8dbf50646ef046134469a5403bf802653dccfe8d7047",
+    "bytes": 30011
+  },
+  "matrixInput": {
+    "path": "ide/build/Release/lsp-workspace-resume-20261129/candidate-input.json",
+    "sha256": "1083a707bd0d9669051cc5a1dbc1310cacadf5a5ea117553e93f5ae0b4d5f23a",
+    "bytes": 1246
+  },
+  "native": {
+    "prior": {
+      "path": "ide/build/Release/lsp-workspace-resume-20261129/run-prior-test.log",
+      "sha256": "aac9b7fccc77ebd86a010771caddf3c82802d027e44ecf55e58dedc4f172c0c1",
+      "bytes": 137
+    },
+    "fixed": {
+      "path": "ide/build/Release/lsp-workspace-resume-20261129/run-candidate-test.log",
+      "sha256": "02cc51c01541403f861cd620a0cd7868f8222a11ef0e8c9930b13dd71c09a866",
+      "bytes": 166
+    },
+    "checks": 43
+  },
+  "preemption": {
+    "result": {
+      "path": "ide/build/Release/lsp-workspace-resume-20261129/stdio-preemption-v2/result.json",
+      "sha256": "f2edef6c6f1ed7df9b2340dc189f9635ca7e44620a5a3665a8aabe3542d222ec",
+      "bytes": 254207
+    },
+    "sourceLines": 54631,
+    "roots": 9,
+    "runs": [
+      {
+        "tag": "previous",
+        "captured": 9,
+        "reused": 0,
+        "finalIndexAfterLastResponseMs": 4084.6152999438345,
+        "completionWallMs": [
+          3.1992000294849277,
+          1.2314000632613897,
+          1.2506999773904681
+        ]
+      },
+      {
+        "tag": "candidate",
+        "captured": 5,
+        "reused": 4,
+        "finalIndexAfterLastResponseMs": 2777.2221999475732,
+        "completionWallMs": [
+          1.76620006095618,
+          1.240300014615059,
+          1.3023000210523605
+        ]
+      },
+      {
+        "tag": "candidate",
+        "captured": 5,
+        "reused": 4,
+        "finalIndexAfterLastResponseMs": 2741.3234999403358,
+        "completionWallMs": [
+          1.9394999835640192,
+          1.2966999784111977,
+          1.2550000101327896
+        ]
+      },
+      {
+        "tag": "previous",
+        "captured": 9,
+        "reused": 0,
+        "finalIndexAfterLastResponseMs": 4876.7262999899685,
+        "completionWallMs": [
+          1.8381000263616443,
+          1.3414999702945352,
+          1.3384000631049275
+        ]
+      }
+    ],
+    "firstAttempt": {
+      "path": "ide/build/Release/lsp-workspace-resume-20261129/stdio-preemption/result.json",
+      "sha256": "71e4a856dfe7e42f700002a5fe67ceffba1d0e57a5de8d851fad30fa0c98509e",
+      "bytes": 307159
+    }
+  },
+  "gui": {
+    "path": "ide/build/Release/lsp-workspace-resume-20261129/paired-gui-qa-1795936589887715200/result.json",
+    "sha256": "55511d4d672d7b6711186bf5860c8e27ce5d31fffa87f4352346cd2ea25dd63f",
+    "bytes": 100319
+  },
+  "guiChecks": 11,
+  "protocol": {
+    "path": "ide/build/Release/lsp-workspace-resume-20261129/paired-protocol-release-1795936651566830700/result.json",
+    "sha256": "d76e351c658d911096ddfda97570d4b7196f77dad041f2e0ba38fdf8583f8abd",
+    "bytes": 38751
+  },
+  "protocolGroups": 45,
+  "largeWorkspace": {
+    "result": {
+      "path": "ide/build/Release/lsp-workspace-resume-20261129/workspace-109256-lines/result.json",
+      "sha256": "e37bcdc523e2658acf47b6df9a81ef263a0c31573818b90a716e8241366eece3",
+      "bytes": 546432
+    },
+    "sourceLines": 109256,
+    "roots": 17,
+    "edits": 8,
+    "closeCycles": 2
+  },
+  "formalCalibration": {
+    "status": "resource-preflight",
+    "result": {
+      "path": "ide/build/Release/lsp-workspace-resume-20261129/formal-calibration/qualification.json",
+      "sha256": "80fc428821fd34d1ba564dc962fc57966ac7774553c50d03a53df0ebd871c522",
+      "bytes": 2273
+    },
+    "preflight": [
+      {
+        "time": 1795936791.288666,
+        "requiredGiB": 5,
+        "phase": "initial",
+        "length": 64,
+        "load": 63,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 12652789760,
+        "totalCommit": 38598594560,
+        "availableCommit": 4332679168,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071228928,
+        "availableExtended": 0
+      }
+    ]
+  },
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-workspace-resume-20261129/evidence.tar.gz",
+      "sha256": "a171814838e133297dbedad79ccab11dfae66622a61cca5b06128e0f7b338762",
+      "bytes": 16742184
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-workspace-resume-20261129/evidence.tar.gz.manifest.json",
+      "sha256": "85e50f8c785b13c00f4db7185267d6172f065b1cda12531c992ad20bf78dab63",
+      "bytes": 404900
+    },
+    "entries": 936,
+    "uniquePayloads": 497
+  }
+}

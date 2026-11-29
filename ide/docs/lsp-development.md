@@ -5,7 +5,7 @@
 在仓库根目录运行以下命令。同版本校准和候选对照各覆盖 12 个分析场景，默认每个场景做 4 对独立进程。候选报告固定已安装基线、候选服务、配套 IDE 和 XGE 的 SHA-256，以及 IDE 构建收据。恢复候选文件到其他位置时可通过 `--candidate-dir` 指定目录。
 
 ```powershell
-$report = 'dev/release-materials/provenance/lsp-call-hierarchy-disk-fence-20261129.json'
+$report = 'dev/release-materials/provenance/lsp-workspace-resume-20261129.json'
 python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode calibration --output ide/build/Release/lsp-0111-aa
 python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode comparison --output ide/build/Release/lsp-0111-ab
 ```
@@ -15,6 +15,12 @@ python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mod
 复验入口已通过 12 项控制测试。0.110 和 0.111 的实机正确性复验覆盖 720 次请求，48 个服务进程全部正常退出。错误的 IDE 文件在启动前被识别。正式校准预检的可用提交额度为 4.35 GiB。见 [复验入口验收](../../dev/release-materials/provenance/lsp-release-matrix-runner-20261129.json)。
 
 ## 实施记录
+
+2026-11-29，后台索引被编辑态请求打断时，保留已经采集并通过来源核验的成员记录。每个工作区索引协调器最多保留 1,024 条，使用 16 MiB 的记录、符号、上下文和覆盖元数据计费预算。恢复时重新核对当前配置、编辑器覆盖正文和磁盘依赖。完整索引一次性发布，发布成功或清空工作区时释放暂存记录。
+
+54,631 行样本使用两个独立进程复验每版。三次补全中断后，旧版最终重建 9 个入口，新版重建 5 个并复用 4 个。从最后一次补全应答到完整索引就绪，观测值从 4.08–4.88 秒降到 2.74–2.78 秒，包含既有的空闲调度等待。43 项原生断言覆盖了未发布索引的取消、重试、重复中断、文件变化和工作区清空。见 [索引中断恢复验收](../../dev/release-materials/provenance/lsp-workspace-resume-20261129.json)。
+
+配套候选通过 45 组协议回归、11 项 IDE 联调，以及 109,256 行工作区的索引、八次成员修改和两轮关闭重开。正式校准预检的可用提交额度为 4.04 GiB，启动要求为 5 GiB。
 
 2026-11-29，按需分析模式现在先将磁盘监听事件送达语言服务，再确认新查询的输入。同一条消息流中，服务撤销旧分析的磁盘守卫并递增输入代次。IDE 同步清除旧回执与调用层级。没有对应本地监听事件的依赖失效通知仍撤下过期结果，等待重新查询。
 
