@@ -511,6 +511,9 @@ static void startCheckInContext(server* s,int index,const xvalue* id,int snapsho
   }
  } else s->check=xideLanguageCheckStart(s->cache,s->compiler,s->directory,d->path,d->text,d->version,&e);
  if(!s->check) { if(id) response(s,id,NULL,-32602,*e.message ? e.message : "Unable to start source check."); else fprintf(stderr,"xlang-ls: %s\n",e.message); return; }
+#ifndef _WIN32
+ xideLanguageCheckWakeOnRetirement(s->check,s->event);
+#endif
  s->snapshotMode=snapshots; s->checkBatchGeneration=s->generation; s->checkForSemantic=s->checkForDiagnostics=0; clearPublished(s);
  s->checkDocument=index; s->checkVersion=d->version; s->checkGeneration=d->generation; s->checkId=id ? xrtValueDeepClone(id) : NULL; s->cancelCode=0; s->cancelReason=NULL;
  if(snapshots && s->automaticDiagnostics) ++s->diagnosticChecks;
@@ -607,6 +610,9 @@ static void startCompletion(server* s)
   s->completion=xideLanguageCheckStartCompletionSnapshotsEx(s->cache,s->compiler,s->directory,s->docs[entry].path,inputs,count,d->path,s->completionPendingLine,s->completionPendingCharacter,&options,&e);
  }
  if(!s->completion) { free(uri); response(s,s->completionPendingId,NULL,-32603,*e.message ? e.message : "Unable to start cursor query."); goto discard; }
+#ifndef _WIN32
+ xideLanguageCheckWakeOnRetirement(s->completion,s->event);
+#endif
  s->completionUri=uri; s->completionId=s->completionPendingId; s->completionPendingId=NULL;
  s->completionDocument=i;s->completionContextDocument=entry; s->completionVersion=d->version; s->completionGeneration=s->generation;
  s->completionResponded=s->completionPublished=s->completionCancelled=0; return;
@@ -675,6 +681,9 @@ static void startSignature(server* s)
   s->catalog ? xlsContextSpec(s->docs[entry].context)->directory : s->directory,s->signatureAnalysis,inputs,count,
   s->catalog ? d->uri : s->docs[entry].uri,d->path,s->signaturePendingLine,s->signaturePendingCharacter,s->signatureFlags,&options,&e);
  if(!s->signature) { free(uri); response(s,s->signaturePendingId,NULL,-32603,*e.message ? e.message : "Unable to start cursor query."); goto discard; }
+#ifndef _WIN32
+ xideLanguageCheckWakeOnRetirement(s->signature,s->event);
+#endif
  s->signatureUri=uri; s->signatureId=s->signaturePendingId; s->signaturePendingId=NULL;
  s->signatureDocument=i;s->signatureContextDocument=entry; s->signatureVersion=d->version; s->signatureGeneration=s->generation;
  s->signatureResponded=s->signaturePublished=s->signatureCancelled=0; return;

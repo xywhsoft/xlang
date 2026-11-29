@@ -26,6 +26,7 @@ struct xide_language_check {
  CRITICAL_SECTION lock; HANDLE worker; volatile LONG cancel;
 #else
  xmutex lock; xthread* worker; xatomic32 cancel;
+ xevent* retirementEvent; int workerRetired;
 #endif
  xide_toolchains* cache; char *compiler,*directory,*path,*text;
  int version; enum xide_check_state state; char error[512]; xvalue* result;

@@ -268,6 +268,14 @@ done:
   if(!cancelled(q)) { xideCheckLock(&q->lock); q->guardState=XIDE_GUARD_INVALID; snprintf(q->guardError,sizeof(q->guardError),"%s",*changed.message ? changed.message : "发布后检查输入无法复核。"); xideCheckUnlock(&q->lock); if(q->wake) q->wake(q->wakeUser); }
   break;
  }
+#ifndef _WIN32
+ /* After releasing this lock the thread wrapper owns the only remaining work.
+    Wake before releasing it so the owner cannot retire the borrowed event early. */
+ xideCheckLock(&q->lock);
+ q->workerRetired=1;
+ if(q->retirementEvent)xrtEventSet(q->retirementEvent);
+ xideCheckUnlock(&q->lock);
+#endif
  return 0;
 }
 static xide_language_check* newCheck(void)
@@ -497,8 +505,22 @@ int xideLanguageInputGuardsValidateOwned(xide_language_input_guard* const* guard
 int xideLanguageCheckWorkerFinished(xide_language_check* q) { return !q || !q->worker || WaitForSingleObject(q->worker,0)==WAIT_OBJECT_0; }
 void* xideLanguageCheckWorkerSignal(xide_language_check* q) { return q ? q->worker : NULL; }
 #else
-int xideLanguageCheckWorkerFinished(xide_language_check* q) { return !q || !q->worker || xrtThreadWaitFor(q->worker,XIDE_XRT_TIMEOUT_MS(0))==XWAIT_OK; }
-void* xideLanguageCheckWorkerSignal(xide_language_check* q) { (void)q; return NULL; }
+int xideLanguageCheckWorkerFinished(xide_language_check* q)
+{
+ if(!q || !q->worker)return 1;
+ xideCheckLock(&q->lock);
+ int retired=q->workerRetired;
+ xideCheckUnlock(&q->lock);
+ return retired;
+}
+void xideLanguageCheckWakeOnRetirement(xide_language_check* q,xevent* event)
+{
+ if(!q || !event)return;
+ xideCheckLock(&q->lock);
+ if(!q->worker || q->workerRetired)xrtEventSet(event);
+ else q->retirementEvent=event;
+ xideCheckUnlock(&q->lock);
+}
 #endif
 static const xvalue* reportedPath(const xvalue* items,const char* path)
 {
@@ -616,7 +638,10 @@ void xideLanguageCheckDestroy(xide_language_check* q)
 #ifdef _WIN32
  if(q->worker) { WaitForSingleObject(q->worker,INFINITE); CloseHandle(q->worker); }
 #else
- if(q->worker) { xrtThreadWait(q->worker); xrtThreadDestroy(q->worker); }
+ if(q->worker) {
+  if(!xideLanguageCheckWorkerFinished(q))xrtThreadWait(q->worker);
+  xrtThreadDestroy(q->worker);
+ }
 #endif
  for(size_t i=0;i<q->snapshotCount;++i) {
   free((char*)q->snapshots[i].path);

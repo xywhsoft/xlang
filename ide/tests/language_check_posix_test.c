@@ -136,7 +136,17 @@ static void verifyCompletion(xide_toolchains* tools,const char* compiler,const c
     }
     CHECK(found);
     xrtValueRelease(value);
+    xevent* retired=xrtEventCreate(false,false);
+    CHECK(retired!=NULL);
+    xideLanguageCheckWakeOnRetirement(check,retired);
+    CHECK(xrtEventWaitFor(retired,0)==XWAIT_TIMEOUT && !xideLanguageCheckWorkerFinished(check));
+    xideLanguageCheckCancel(check);
+    CHECK(xrtEventWaitFor(retired,XIDE_XRT_TIMEOUT_MS(3000))==XWAIT_OK);
+    CHECK(xideLanguageCheckWorkerFinished(check));
+    xideLanguageCheckWakeOnRetirement(check,retired);
+    CHECK(xrtEventWaitFor(retired,0)==XWAIT_OK);
     xideLanguageCheckDestroy(check);
+    xrtEventDestroy(retired);
 }
 
 static void verifyCancelledOverlay(xide_toolchains* tools,const char* directory,const char* entry)
@@ -162,12 +172,15 @@ static void verifyCancelledOverlay(xide_toolchains* tools,const char* directory,
     double deadline=xrtTimer()+5;
     while(access(started,F_OK)!=0 && xrtTimer()<deadline)xrtSleep(10);
     CHECK(access(started,F_OK)==0);
-    double began=xrtTimer();
+    xevent* retired=xrtEventCreate(false,false);
+    CHECK(retired!=NULL);
+    xideLanguageCheckWakeOnRetirement(check,retired);
     xideLanguageCheckCancel(check);
-    while(!xideLanguageCheckWorkerFinished(check) && xrtTimer()-began<3)xrtSleep(10);
+    CHECK(xrtEventWaitFor(retired,XIDE_XRT_TIMEOUT_MS(3000))==XWAIT_OK);
     CHECK(xideLanguageCheckWorkerFinished(check));
     CHECK(xideLanguageCheckState(check,NULL,0)==XIDE_CHECK_CANCELLED && !xideLanguageCheckResult(check));
     xideLanguageCheckDestroy(check);
+    xrtEventDestroy(retired);
 }
 
 int main(int argc,char** argv)

@@ -309,13 +309,19 @@ int xideLanguageInputGuardTouches(const xide_language_input_guard* guard,const c
    bounded diagnostic retention; shared contexts are conservatively charged
    per guard. SIZE_MAX on failure. This is not a heap/RSS measurement. */
 size_t xideLanguageInputGuardReportBytes(const xide_language_input_guard* guard);
-/* Nonblocking retirement: Destroy can be called after WorkerFinished without
-   waiting for disk work on the owner thread. Cache must outlive the worker. */
+/* Nonblocking retirement: once WorkerFinished returns true,the worker no
+   longer accesses the check or its backing data. Cache must outlive the worker. */
 int xideLanguageCheckWorkerFinished(xide_language_check* check);
+#ifdef _WIN32
 /* Windows service adapter only: borrowed thread-completion wait handle. It
    stays valid until Destroy; host can wait alongside protocol input instead
    of delaying the next cursor request by its periodic polling interval. */
 void* xideLanguageCheckWorkerSignal(xide_language_check* check);
+#else
+/* Borrow the host event until the worker retires or Destroy returns. If the
+   worker already retired,signal immediately. Results can be ready earlier. */
+void xideLanguageCheckWakeOnRetirement(xide_language_check* check,xevent* event);
+#endif
 /* Caller frees the copied process-local package environment; NULL is unset. */
 int xideLanguageCheckPackagePath(char** out,xide_model_error* error);
 void xideLanguageCheckCancel(xide_language_check* check);

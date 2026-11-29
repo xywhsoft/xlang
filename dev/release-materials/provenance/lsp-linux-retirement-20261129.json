@@ -1,0 +1,240 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "baseCommit": "3a92dd49cfec72ae47fe83413e1a5db3bad0ece6",
+  "linux": {
+    "environment": "WSL Ubuntu",
+    "binary": {
+      "path": "ide/build/Release/lsp-linux-retirement-20261129/candidate/xlang-ls",
+      "sha256": "ed30a1e2f9d2d97140ba6ca08645658d2d84ad7bc70a02879c44542fd674854c",
+      "bytes": 6750368
+    },
+    "build": {
+      "path": "ide/build/Release/lsp-linux-retirement-20261129/candidate/build-result.json",
+      "sha256": "a93bbfde94390031a27869826324e7650ad863e89c823b39f07cde682f5ed259",
+      "bytes": 224938
+    },
+    "trace": {
+      "path": "ide/build/Release/lsp-linux-retirement-20261129/trace-v2/trace.log",
+      "sha256": "f00325d200bd0632174cd4e1d5ad486c14011438a852fbe08b49b2f27a3f6c44",
+      "bytes": 1520
+    },
+    "benchmark": {
+      "path": "ide/build/Release/lsp-linux-retirement-20261129/comparison.json",
+      "sha256": "ad9586d51f19737c55eb8d1af9a2ef6d8c2580024ed994750173c794b53d540f",
+      "bytes": 9033
+    },
+    "samples": {
+      "32": {
+        "first": {
+          "before": {
+            "samples": 4,
+            "p50Ms": 11.069,
+            "p95Ms": 11.34
+          },
+          "after": {
+            "samples": 4,
+            "p50Ms": 10.802,
+            "p95Ms": 11.566
+          }
+        },
+        "repeat": {
+          "before": {
+            "samples": 80,
+            "p50Ms": 11.036,
+            "p95Ms": 11.422
+          },
+          "after": {
+            "samples": 80,
+            "p50Ms": 0.696,
+            "p95Ms": 0.942
+          }
+        },
+        "sameBodyVersion": {
+          "before": {
+            "samples": 80,
+            "p50Ms": 0.746,
+            "p95Ms": 10.858
+          },
+          "after": {
+            "samples": 80,
+            "p50Ms": 0.701,
+            "p95Ms": 0.825
+          }
+        },
+        "edit": {
+          "before": {
+            "samples": 80,
+            "p50Ms": 1.622,
+            "p95Ms": 12.03
+          },
+          "after": {
+            "samples": 80,
+            "p50Ms": 1.371,
+            "p95Ms": 1.741
+          }
+        }
+      },
+      "128": {
+        "first": {
+          "before": {
+            "samples": 4,
+            "p50Ms": 14.288,
+            "p95Ms": 16.132
+          },
+          "after": {
+            "samples": 4,
+            "p50Ms": 14.054,
+            "p95Ms": 14.434
+          }
+        },
+        "repeat": {
+          "before": {
+            "samples": 80,
+            "p50Ms": 11.056,
+            "p95Ms": 11.448
+          },
+          "after": {
+            "samples": 80,
+            "p50Ms": 0.698,
+            "p95Ms": 0.924
+          }
+        },
+        "sameBodyVersion": {
+          "before": {
+            "samples": 80,
+            "p50Ms": 0.806,
+            "p95Ms": 10.974
+          },
+          "after": {
+            "samples": 80,
+            "p50Ms": 0.741,
+            "p95Ms": 0.966
+          }
+        },
+        "edit": {
+          "before": {
+            "samples": 80,
+            "p50Ms": 3.16,
+            "p95Ms": 13.499
+          },
+          "after": {
+            "samples": 80,
+            "p50Ms": 3.351,
+            "p95Ms": 4.159
+          }
+        }
+      },
+      "512": {
+        "first": {
+          "before": {
+            "samples": 4,
+            "p50Ms": 25.927,
+            "p95Ms": 28.082
+          },
+          "after": {
+            "samples": 4,
+            "p50Ms": 28.002,
+            "p95Ms": 28.632
+          }
+        },
+        "repeat": {
+          "before": {
+            "samples": 80,
+            "p50Ms": 11.05,
+            "p95Ms": 11.449
+          },
+          "after": {
+            "samples": 80,
+            "p50Ms": 0.663,
+            "p95Ms": 0.942
+          }
+        },
+        "sameBodyVersion": {
+          "before": {
+            "samples": 80,
+            "p50Ms": 1.031,
+            "p95Ms": 11.202
+          },
+          "after": {
+            "samples": 80,
+            "p50Ms": 0.979,
+            "p95Ms": 1.22
+          }
+        },
+        "edit": {
+          "before": {
+            "samples": 80,
+            "p50Ms": 11.262,
+            "p95Ms": 15.191
+          },
+          "after": {
+            "samples": 80,
+            "p50Ms": 11.605,
+            "p95Ms": 14.982
+          }
+        }
+      }
+    },
+    "protocol": {
+      "path": "ide/build/Release/lsp-linux-retirement-20261129/linux-protocol/result.json",
+      "sha256": "2eda1100f431eee3c721aead400d1ff7f71e6d852b8bdda4e45f00ebb3884eb0",
+      "bytes": 36016
+    },
+    "protocolGroups": 46,
+    "sourceCheck": {
+      "result": {
+        "path": "ide/build/Release/lsp-linux-retirement-20261129/posix-check.log",
+        "sha256": "abf771a0c08d2b4f0da78abe42051f1b32bcefc81f7a5af34cf658572e9f8b4b",
+        "bytes": 314
+      },
+      "runs": 3,
+      "checksPerRun": 61
+    },
+    "cleanRuntime": {
+      "path": "ide/build/Release/lsp-linux-retirement-20261129/clean-runtime/result.json",
+      "sha256": "5001b98c6b41a597e77cbf7f0a229a71c1bb0ac39d054a0068417b0ee87631bb",
+      "bytes": 995
+    },
+    "abi": {
+      "path": "ide/build/Release/lsp-linux-retirement-20261129/runtime-abi.log",
+      "sha256": "9aa3e75a826dc6e28fe6766a4c3d2e97977c2b5f077e7bfe274f423a8bcf1eb8",
+      "bytes": 187
+    }
+  },
+  "windows": {
+    "preflight": {
+      "path": "ide/build/Release/lsp-linux-retirement-20261129/windows-calibration-idle/qualification.json",
+      "sha256": "c2b810042838fb4269df45a4dedeca8f3431454a2e0aa3b220981bbf74b355a0",
+      "bytes": 2286
+    },
+    "readiness": {
+      "path": "ide/build/Release/lsp-linux-retirement-20261129/windows-release-readiness.json",
+      "sha256": "7cc6575bb048c5f79b7e9ea006e6acbfbeadd10a4e3889286f59dee08c9e8143",
+      "bytes": 3589
+    },
+    "availableCommitGiB": 4.25,
+    "requiredCommitGiB": 5,
+    "recompiled": {
+      "path": "ide/build/Release/lsp-linux-retirement-20261129/windows/result.json",
+      "sha256": "356f0033e1b938c17fb3fe0935f5f8925bbe8f18dbad6e1e0270ad2ce5330ce5",
+      "bytes": 12183
+    },
+    "identicalObjects": 5,
+    "installedVersion": "0.110"
+  },
+  "archive": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-linux-retirement-20261129/evidence.tar.gz",
+      "sha256": "0f509bee0c227f99b99ab1e292563fddce13f782fe89aec74933c3187c0f6062",
+      "bytes": 3198122
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-linux-retirement-20261129/evidence.tar.gz.manifest.json",
+      "sha256": "240b2909fe14e399fec25edb3be34799b764bacbaa2fed0873b3b7f72f3c3c28",
+      "bytes": 54508
+    },
+    "entries": 154,
+    "uniquePayloads": 143
+  }
+}
