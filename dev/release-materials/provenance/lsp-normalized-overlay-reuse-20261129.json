@@ -1,0 +1,578 @@
+{
+  "schema": 1,
+  "platform": "win_x64",
+  "installedVersion": "0.110",
+  "candidateVersion": "0.111",
+  "candidateDirectory": "ide/build/Release/lsp-normalized-overlay-reuse-20261129/candidate-release",
+  "candidate": {
+    "xlang_ide.exe": "c93e6c97805d56bde9a7d99336b482d92894332f27b531370cee61354b123afc",
+    "xlang-ls.exe": "ba0b1918c524f8461d6fa18b1c44396037d8a6f05ee9490dbcb760c23466e264",
+    "xlang_ide_xge.dll": "d7c698217f6820944f74ea0646d8084145e4c19b188b9474300276b4ccfd5158",
+    "gui-candidate-build-inputs.json": "7b1bc4777e4b1d8c170c5c61faa3ba1643fb13a950e1833bfad405f525c5f3ef"
+  },
+  "liveReleaseAfter": {
+    "xl.exe": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+    "xl.dll": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
+    "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide.exe": "1230bab2e0bed4f695fc0d7a3df89fbd161669e36b65f8744ab4d6caf2bd8ca8",
+    "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+    "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2"
+  },
+  "date": "2026-11-29",
+  "baseCommit": "7c8990531",
+  "externalPublishPerformed": false,
+  "previous": {
+    "path": "dev/release-materials/provenance/lsp-document-input-view-20261129.json",
+    "sha256": "abe8091ce62aff801db43378ddb0cf89931840ef6cecd04dcfa80fc6920ea7c9",
+    "bytes": 13791
+  },
+  "build": {
+    "path": "ide/build/Release/lsp-normalized-overlay-reuse-20261129/candidate-release/incremental-build.json",
+    "sha256": "bf8e0766744bce4a7e53b8926af25e2569fa6b165befcec2af3b5a4dcc9e84ec",
+    "bytes": 7544
+  },
+  "matrixInput": {
+    "path": "ide/build/Release/lsp-normalized-overlay-reuse-20261129/candidate-input.json",
+    "sha256": "0caedb39e9e712a2a403efd0177d828cc525a34c7966abe64c17802bacc670a3",
+    "bytes": 1254
+  },
+  "normalizedProof": {
+    "previous": {
+      "path": "ide/build/Release/lsp-normalized-overlay-reuse-20261129/native-previous-v2/result.json",
+      "sha256": "31ac65d92a472bbc7aa6ce23d0cc00f7c7c780d9d65d1c55cd457235a4a6afaf",
+      "bytes": 337915
+    },
+    "candidate": {
+      "path": "ide/build/Release/lsp-normalized-overlay-reuse-20261129/native-candidate-v2/result.json",
+      "sha256": "ef4b3fec04dcbe3a583fe374686d97149f3d8b29eee5862a5f3e3b6493e8b6c8",
+      "bytes": 338058
+    }
+  },
+  "coldAttribution": {
+    "result": {
+      "path": "ide/build/Release/lsp-cold-symbol-phases-20261129/attribution/result.json",
+      "sha256": "70b526b9405feec7ca5480710a9d0bb3d97e52d9924148f922a6b7279121c05d",
+      "bytes": 20526
+    },
+    "build": {
+      "path": "ide/build/Release/lsp-cold-symbol-phases-20261129/profile-build.json",
+      "sha256": "7aadd55c9729d69526eb7d5fa97eb0498a3820f66aa6f0f5f6ccfc9c7f62d075",
+      "bytes": 9669
+    },
+    "processes": 16,
+    "cases": [
+      {
+        "sourceBytes": 1048576,
+        "phases": {
+          "native_worker": {
+            "samples": 8,
+            "p50": 18.6639,
+            "p95": 22.56,
+            "maximum": 22.56
+          },
+          "serialize_report": {
+            "samples": 8,
+            "p50": 0.0751,
+            "p95": 0.0967,
+            "maximum": 0.0967
+          },
+          "parse_report": {
+            "samples": 8,
+            "p50": 0.0669,
+            "p95": 0.0869,
+            "maximum": 0.0869
+          },
+          "load_graph": {
+            "samples": 8,
+            "p50": 0.9104,
+            "p95": 1.3993,
+            "maximum": 1.3993
+          },
+          "prepare_navigation": {
+            "samples": 8,
+            "p50": 0.0455,
+            "p95": 0.0728,
+            "maximum": 0.0728
+          },
+          "prepare_points": {
+            "samples": 8,
+            "p50": 2.9449,
+            "p95": 3.4656,
+            "maximum": 3.4656
+          },
+          "publish_guard": {
+            "samples": 8,
+            "p50": 0.0393,
+            "p95": 0.0451,
+            "maximum": 0.0451
+          },
+          "symbols_projection": {
+            "samples": 8,
+            "p50": 1.6015,
+            "p95": 1.8129,
+            "maximum": 1.8129
+          },
+          "symbols_guard": {
+            "samples": 8,
+            "p50": 0.0339,
+            "p95": 0.0433,
+            "maximum": 0.0433
+          },
+          "check_to_symbols_wait": {
+            "samples": 8,
+            "p50": 0.2239,
+            "p95": 0.5417,
+            "maximum": 0.5417
+          },
+          "snapshot_total": {
+            "samples": 8,
+            "p50": 27.625,
+            "p95": 35.7028,
+            "maximum": 35.7028
+          }
+        }
+      },
+      {
+        "sourceBytes": 4194304,
+        "phases": {
+          "native_worker": {
+            "samples": 8,
+            "p50": 67.2398,
+            "p95": 68.7978,
+            "maximum": 68.7978
+          },
+          "serialize_report": {
+            "samples": 8,
+            "p50": 0.0729,
+            "p95": 0.0993,
+            "maximum": 0.0993
+          },
+          "parse_report": {
+            "samples": 8,
+            "p50": 0.0645,
+            "p95": 0.1074,
+            "maximum": 0.1074
+          },
+          "load_graph": {
+            "samples": 8,
+            "p50": 3.4993,
+            "p95": 4.2199,
+            "maximum": 4.2199
+          },
+          "prepare_navigation": {
+            "samples": 8,
+            "p50": 0.0601,
+            "p95": 0.0807,
+            "maximum": 0.0807
+          },
+          "prepare_points": {
+            "samples": 8,
+            "p50": 0.3909,
+            "p95": 0.5636,
+            "maximum": 0.5636
+          },
+          "publish_guard": {
+            "samples": 8,
+            "p50": 0.0436,
+            "p95": 0.0679,
+            "maximum": 0.0679
+          },
+          "symbols_projection": {
+            "samples": 8,
+            "p50": 5.6086,
+            "p95": 7.012,
+            "maximum": 7.012
+          },
+          "symbols_guard": {
+            "samples": 8,
+            "p50": 0.0356,
+            "p95": 0.043,
+            "maximum": 0.043
+          },
+          "check_to_symbols_wait": {
+            "samples": 8,
+            "p50": 0.459,
+            "p95": 0.5598,
+            "maximum": 0.5598
+          },
+          "snapshot_total": {
+            "samples": 8,
+            "p50": 91.1759,
+            "p95": 95.2164,
+            "maximum": 95.2164
+          }
+        }
+      }
+    ]
+  },
+  "symbolTiming": {
+    "result": {
+      "path": "ide/build/Release/lsp-normalized-overlay-reuse-20261129/overlay-summary.json",
+      "sha256": "8dd932a65ace36f2a8ced1c7213d0fc1e9ac53488a372d8e04302ed52572f3ca",
+      "bytes": 7878
+    },
+    "cohorts": [
+      {
+        "path": "ide/build/Release/lsp-normalized-overlay-reuse-20261129/normalized-overlay-abba/result.json",
+        "sha256": "a1dcd95321589e7e9770dc7a8b9ed06066e484936cdc1f05ed8501115813833a",
+        "bytes": 174897
+      },
+      {
+        "path": "ide/build/Release/lsp-normalized-overlay-reuse-20261129/normalized-overlay-replay/result.json",
+        "sha256": "e97dff20d17ce52dc4a71f8820b9f38397cc9dc2352ebd5c1ba3a2a7a7ef3b45",
+        "bytes": 174890
+      }
+    ],
+    "scope": "real stdio didOpen and full didChange to input receipts and verified documentSymbol replies",
+    "processes": 128,
+    "timedPerSizeImageAndPhase": 32,
+    "cases": [
+      {
+        "sourceBytes": 1048576,
+        "summary": {
+          "previous": {
+            "open": {
+              "receiptMs": {
+                "samples": 32,
+                "p50": 6.1936,
+                "p95": 7.0938,
+                "maximum": 12.1377
+              },
+              "symbolsMs": {
+                "samples": 32,
+                "p50": 36.9938,
+                "p95": 41.4528,
+                "maximum": 47.1378
+              },
+              "receiptCycles": {
+                "samples": 32,
+                "p50": 21118230,
+                "p95": 24429055,
+                "maximum": 42015575
+              },
+              "symbolsCycles": {
+                "samples": 32,
+                "p50": 128197755,
+                "p95": 142470475,
+                "maximum": 163216690
+              },
+              "afterReceiptMs": {
+                "samples": 32,
+                "p50": 30.4575,
+                "p95": 34.876400000000004,
+                "maximum": 40.044
+              }
+            },
+            "change": {
+              "receiptMs": {
+                "samples": 32,
+                "p50": 5.5082,
+                "p95": 7.102,
+                "maximum": 7.6118
+              },
+              "symbolsMs": {
+                "samples": 32,
+                "p50": 23.2471,
+                "p95": 30.2526,
+                "maximum": 35.1432
+              },
+              "receiptCycles": {
+                "samples": 32,
+                "p50": 19177760,
+                "p95": 25009320,
+                "maximum": 26764710
+              },
+              "symbolsCycles": {
+                "samples": 32,
+                "p50": 80507105,
+                "p95": 101685570,
+                "maximum": 104267275
+              },
+              "afterReceiptMs": {
+                "samples": 32,
+                "p50": 17.7886,
+                "p95": 23.1506,
+                "maximum": 27.5314
+              }
+            }
+          },
+          "candidate": {
+            "open": {
+              "receiptMs": {
+                "samples": 32,
+                "p50": 5.9764,
+                "p95": 9.6329,
+                "maximum": 13.667
+              },
+              "symbolsMs": {
+                "samples": 32,
+                "p50": 35.0016,
+                "p95": 41.4505,
+                "maximum": 42.0453
+              },
+              "receiptCycles": {
+                "samples": 32,
+                "p50": 20650315,
+                "p95": 33341945,
+                "maximum": 47386920
+              },
+              "symbolsCycles": {
+                "samples": 32,
+                "p50": 119582785,
+                "p95": 142894570,
+                "maximum": 145160540
+              },
+              "afterReceiptMs": {
+                "samples": 32,
+                "p50": 28.693099999999998,
+                "p95": 31.474399999999996,
+                "maximum": 32.846199999999996
+              }
+            },
+            "change": {
+              "receiptMs": {
+                "samples": 32,
+                "p50": 5.5797,
+                "p95": 6.7195,
+                "maximum": 6.7854
+              },
+              "symbolsMs": {
+                "samples": 32,
+                "p50": 23.0819,
+                "p95": 30.4087,
+                "maximum": 30.9378
+              },
+              "receiptCycles": {
+                "samples": 32,
+                "p50": 19483275,
+                "p95": 23874305,
+                "maximum": 23892400
+              },
+              "symbolsCycles": {
+                "samples": 32,
+                "p50": 79701335,
+                "p95": 104400625,
+                "maximum": 107627835
+              },
+              "afterReceiptMs": {
+                "samples": 32,
+                "p50": 17.3525,
+                "p95": 24.829,
+                "maximum": 24.9417
+              }
+            }
+          }
+        }
+      },
+      {
+        "sourceBytes": 4194304,
+        "summary": {
+          "previous": {
+            "open": {
+              "receiptMs": {
+                "samples": 32,
+                "p50": 24.035,
+                "p95": 35.7461,
+                "maximum": 36.0583
+              },
+              "symbolsMs": {
+                "samples": 32,
+                "p50": 121.3841,
+                "p95": 133.103,
+                "maximum": 133.7616
+              },
+              "receiptCycles": {
+                "samples": 32,
+                "p50": 82497520,
+                "p95": 123514685,
+                "maximum": 124375930
+              },
+              "symbolsCycles": {
+                "samples": 32,
+                "p50": 419469785,
+                "p95": 459137980,
+                "maximum": 463055355
+              },
+              "afterReceiptMs": {
+                "samples": 32,
+                "p50": 96.8407,
+                "p95": 105.24239999999999,
+                "maximum": 107.7647
+              }
+            },
+            "change": {
+              "receiptMs": {
+                "samples": 32,
+                "p50": 21.0234,
+                "p95": 28.3977,
+                "maximum": 31.4022
+              },
+              "symbolsMs": {
+                "samples": 32,
+                "p50": 74.9383,
+                "p95": 82.334,
+                "maximum": 84.2477
+              },
+              "receiptCycles": {
+                "samples": 32,
+                "p50": 72719045,
+                "p95": 98137410,
+                "maximum": 108950905
+              },
+              "symbolsCycles": {
+                "samples": 32,
+                "p50": 259547225,
+                "p95": 284011981,
+                "maximum": 291774280
+              },
+              "afterReceiptMs": {
+                "samples": 32,
+                "p50": 53.164100000000005,
+                "p95": 59.6369,
+                "maximum": 60.2268
+              }
+            }
+          },
+          "candidate": {
+            "open": {
+              "receiptMs": {
+                "samples": 32,
+                "p50": 23.8259,
+                "p95": 30.4109,
+                "maximum": 34.9622
+              },
+              "symbolsMs": {
+                "samples": 32,
+                "p50": 117.7837,
+                "p95": 128.9488,
+                "maximum": 132.6654
+              },
+              "receiptCycles": {
+                "samples": 32,
+                "p50": 81770955,
+                "p95": 104688920,
+                "maximum": 119498260
+              },
+              "symbolsCycles": {
+                "samples": 32,
+                "p50": 407547525,
+                "p95": 446887770,
+                "maximum": 458484670
+              },
+              "afterReceiptMs": {
+                "samples": 32,
+                "p50": 93.3715,
+                "p95": 102.1567,
+                "maximum": 105.1229
+              }
+            },
+            "change": {
+              "receiptMs": {
+                "samples": 32,
+                "p50": 21.2298,
+                "p95": 28.3158,
+                "maximum": 33.4426
+              },
+              "symbolsMs": {
+                "samples": 32,
+                "p50": 71.4641,
+                "p95": 87.3616,
+                "maximum": 93.1975
+              },
+              "receiptCycles": {
+                "samples": 32,
+                "p50": 73160990,
+                "p95": 98409570,
+                "maximum": 116038370
+              },
+              "symbolsCycles": {
+                "samples": 32,
+                "p50": 246925980,
+                "p95": 300601840,
+                "maximum": 323117970
+              },
+              "afterReceiptMs": {
+                "samples": 32,
+                "p50": 50.026300000000006,
+                "p95": 59.754900000000006,
+                "maximum": 63.941399999999994
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "gui": {
+    "path": "ide/build/Release/lsp-normalized-overlay-reuse-20261129/paired-gui-qa-1795940217175500200/result.json",
+    "sha256": "c283a2c71f417632ac7a416e018ff636c80dd5c2b4a4689674175c98fab273d7",
+    "bytes": 100719
+  },
+  "guiChecks": 11,
+  "protocol": {
+    "path": "ide/build/Release/lsp-normalized-overlay-reuse-20261129/paired-protocol-release-1795940280381463200/result.json",
+    "sha256": "79f357171b7c095b2a1c20bd118bf9135a93500753e9ae2855a9a3c3cac892e8",
+    "bytes": 39119
+  },
+  "protocolGroups": 45,
+  "largeWorkspace": {
+    "result": {
+      "path": "ide/build/Release/lsp-normalized-overlay-reuse-20261129/workspace-109256-lines/result.json",
+      "sha256": "c8becaaa8c54f09fd5e3c5adb23ed47719ee4cc5d21da847e7788f332d10e475",
+      "bytes": 568085
+    },
+    "sourceLines": 109256,
+    "roots": 17,
+    "edits": 8,
+    "closeCycles": 2
+  },
+  "functionalMatrix": {
+    "status": "functional-results-passed",
+    "result": {
+      "path": "ide/build/Release/lsp-normalized-overlay-reuse-20261129/functional-matrix/qualification.json",
+      "sha256": "83f4b2fffa12b9cccd1c9bbb067ea087c6d44b24d284a780ffb08dd60398fb95",
+      "bytes": 3129
+    },
+    "queries": 1440,
+    "processes": 96
+  },
+  "formalCalibration": {
+    "status": "resource-preflight",
+    "result": {
+      "path": "ide/build/Release/lsp-normalized-overlay-reuse-20261129/formal-calibration/qualification.json",
+      "sha256": "b854fdc50bfdd273e8ca9d7fe1a49be3aef719d0d1c95cf23d0c366a7868ee0d",
+      "bytes": 2283
+    },
+    "preflight": [
+      {
+        "time": 1795940410.3952737,
+        "requiredGiB": 5,
+        "phase": "initial",
+        "length": 64,
+        "load": 63,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 12554223616,
+        "totalCommit": 38598594560,
+        "availableCommit": 4277047296,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071228928,
+        "availableExtended": 0
+      }
+    ]
+  },
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-normalized-overlay-reuse-20261129/evidence.tar.gz",
+      "sha256": "f4c8e7de8b99054a21d3fcbab93140b40b27f337c3c4397565cc61794dffc4af",
+      "bytes": 23551441
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-normalized-overlay-reuse-20261129/evidence.tar.gz.manifest.json",
+      "sha256": "0c56ec3ba99714ba3d2f1db2b92af9f501417e7edf53938ed4ef10f66a4f30ae",
+      "bytes": 557455
+    },
+    "entries": 1283,
+    "uniquePayloads": 614
+  }
+}

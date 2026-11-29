@@ -644,7 +644,20 @@ static int buildDiagnostics(xide_language_check* q,const xvalue* raw,source_grap
 {
  const xvalue* list=get(raw,"diagnostics"); if(!list || xrtValueType(list)!=XVALUE_ARRAY || xrtValueCount(list)>4096) return fail(e,"诊断数组无效或超过限制。");
  xvalue *groups=xrtValueArray(),*flat=xrtValueArray(); int okay=groups && flat;
- if(!q->workspaceDiagnosticMode)for(size_t i=0;okay && i<q->snapshotCount;++i) { char* text=normalized(q->snapshots[i].text,strlen(q->snapshots[i].text)); xvalue* item=text ? group(q->snapshots[i].path,text,q->snapshots[i].version,NULL) : NULL; free(text); okay=item && xrtValueArrayAppend(groups,item); xrtValueRelease(item); }
+ if(!q->workspaceDiagnosticMode){
+  const char* overlays[64]={0};
+  for(size_t i=0;i<g->count;++i){
+   const source_item* source=g->items+i;
+   if(source->overlay>=0)overlays[source->overlay]=source->text;
+  }
+  for(size_t i=0;okay && i<q->snapshotCount;++i){
+   /* The source graph normalized the same submitted body, including its BOM. */
+   char* fallback=overlays[i] ? NULL : normalized(q->snapshots[i].text,strlen(q->snapshots[i].text));
+   const char* text=overlays[i] ? overlays[i] : fallback;
+   xvalue* item=text ? group(q->snapshots[i].path,text,q->snapshots[i].version,NULL) : NULL;
+   free(fallback);okay=item && xrtValueArrayAppend(groups,item);xrtValueRelease(item);
+  }
+ }
  for(size_t i=0;okay && i<g->count;++i) if(q->workspaceDiagnosticMode || g->items[i].overlay<0) {
   const source_item* source=g->items+i;int overlay=source->overlay;
   xvalue* item=group(source->path,source->text,overlay>=0?q->snapshots[overlay].version:0,

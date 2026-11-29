@@ -133,6 +133,26 @@ def main():
         done('edit-revokes-old-native-index-and-fresh-check-recovers')
         c.stop()
 
+        c = client()
+        entry_body = '\ufeff' + main.replace('\n', '\r\n')
+        dependency_body = '\ufeff' + bad.replace('\n', '\r\n')
+        unused_body = '\ufeff// 未载入😀\rfunc broken(\r\n'
+        bodies = ((entry, entry_body, 41), (dep, dependency_body, 42), (extra, unused_body, 43))
+        for path, text, revision in bodies:
+            c.open(path, text, revision)
+        value, _, _ = check(c, 41, 1, 'sem')
+        overlays = {Path(group['path']).resolve(): group for group in value['documents'] if group['origin'] == 'overlay'}
+        assert list(overlays) == [path.resolve() for path, text, revision in bodies], value
+        for path, text, revision in bodies:
+            normalized = text.replace('\r\n', '\n').replace('\r', '\n')
+            expected = normalized.encode('utf8')
+            group = overlays[path.resolve()]
+            assert group['normalizedSize'] == len(expected) and group['normalizedSha256'] == hashlib.sha256(expected).hexdigest()
+            assert group['version'] == revision and len(group['diagnostics']) == int(path == dep), group
+        dep_diagnostic = overlays[dep.resolve()]['diagnostics'][0]
+        assert dep_diagnostic['range']['start'] == position(dependency_body, dependency_body.index('missingName')), dep_diagnostic
+        done('loaded-and-unused-overlays-produce-exact-bom-crlf-diagnostic-fingerprints');c.stop()
+
         c = client('native')
         for version, text, phase in [(1, 'func main(\n', 'parse'),
                                      (2, 'import native_missing_package\n', 'import'),

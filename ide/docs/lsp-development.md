@@ -5,7 +5,7 @@
 在仓库根目录运行以下命令。同版本校准和候选对照各覆盖 12 个分析场景，默认每个场景做 4 对独立进程。候选报告固定已安装基线、候选服务、配套 IDE 和 XGE 的 SHA-256，以及 IDE 构建收据。恢复候选文件到其他位置时可通过 `--candidate-dir` 指定目录。
 
 ```powershell
-$report = 'dev/release-materials/provenance/lsp-document-input-view-20261129.json'
+$report = 'dev/release-materials/provenance/lsp-normalized-overlay-reuse-20261129.json'
 python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode calibration --output ide/build/Release/lsp-0111-aa
 python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode comparison --output ide/build/Release/lsp-0111-ab
 ```
@@ -15,6 +15,12 @@ python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mod
 复验入口已通过 12 项控制测试。0.110 和 0.111 的实机正确性复验覆盖 720 次请求，48 个服务进程全部正常退出。错误的 IDE 文件在启动前被识别。正式校准预检的可用提交额度为 4.35 GiB。见 [复验入口验收](../../dev/release-materials/provenance/lsp-release-matrix-runner-20261129.json)。
 
 ## 实施记录
+
+2026-11-29，单独插桩的 4 MiB 首次文档符号查询中，分析快照阶段耗时中位数为 91.18 ms，其中原生检查为 67.24 ms，按需生成符号为 5.61 ms。诊断分组现在借用来源校验已规范化的编辑器正文。未载入的打开文档继续独立规范化。新用例核对混合换行、BOM、文档版本、诊断分组、摘要和 UTF-16 位置。
+
+两轮非插桩对照使用 128 个独立服务进程，每档每版各 32 次打开和全文替换。4 MiB 首次打开到文档符号结果的 P50／P95 从 121.38／133.10 ms 降到 117.78／128.95 ms。全文替换到文档符号结果的 P50 从 74.94 ms 降到 71.46 ms，P95 从 82.33 ms 升到 87.36 ms。1 MiB 全文替换的 P95 从 30.25 ms 增至 30.41 ms。见 [诊断正文复用验收](../../dev/release-materials/provenance/lsp-normalized-overlay-reuse-20261129.json)。
+
+Windows x64 配套候选通过 45 组协议回归、11 项 IDE 联调和 109,256 行工作区压力测试。工作区测试覆盖八次成员修改和两轮关闭、查询及重开。0.110 与 0.111 的 12 场景功能对照通过 1,440 次请求，96 个服务进程全部正常退出。首次正式校准预检的可用提交额度为 3.98 GiB，启动要求为 5 GiB。
 
 2026-11-29，文档打开和变更直接使用 XRT 解码字符串的字节长度。文本快照统一校验 UTF-8 和嵌入 NUL，按既有规则建立行索引并应用多步编辑。保存通知携带正文时直接与有效快照比较长度和字节。
 
