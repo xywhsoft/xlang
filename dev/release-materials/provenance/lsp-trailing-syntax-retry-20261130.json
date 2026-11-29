@@ -1,0 +1,217 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "candidateVersion": "0.120",
+  "sourceCommit": "08a1fdf300f5cea1eee8549b05e1ff1e465bfe51",
+  "linux": {
+    "program": {
+      "path": "ide/build/Release/lsp-ir-validation-cost-20261130/linux-core/xlang-ls",
+      "sha256": "7a58c9b5e7952b97e1b3823245845fd85103348af9cfcfa43c750571914e7311",
+      "bytes": 6767744
+    },
+    "protocolGroups": 46,
+    "nativeGroups": 5,
+    "comparison": [
+      {
+        "result": {
+          "path": "ide/build/Release/lsp-ir-validation-cost-20261130/linux-wire-32/result.json",
+          "sha256": "aed9e31d7e12cd86cf631ac62279aa203cbfaeb00b08b8b1216c285fe67d57d4",
+          "bytes": 150828
+        },
+        "sourceLines": 2007,
+        "queries": 84,
+        "medianMs": {
+          "open": {
+            "baseline": 159.5551480000097,
+            "candidate": 157.95634800002745
+          },
+          "literal": {
+            "baseline": 47.14204900000141,
+            "candidate": 48.85109950001265
+          },
+          "comment": {
+            "baseline": 64.71284950001177,
+            "candidate": 49.46614950000594
+          },
+          "exact": {
+            "baseline": 15.605949500013594,
+            "candidate": 14.710600000029217
+          },
+          "declaration": {
+            "baseline": 63.49819950000324,
+            "candidate": 64.24104900000316
+          },
+          "invalid": {
+            "baseline": 55.876200000028575,
+            "candidate": 55.68724949998227
+          },
+          "repaired": {
+            "baseline": 99.63819899999748,
+            "candidate": 97.73049850002735
+          }
+        }
+      },
+      {
+        "result": {
+          "path": "ide/build/Release/lsp-ir-validation-cost-20261130/linux-wire-256/result.json",
+          "sha256": "3fefaa58cebf1b61fc689b1f4fbb9c862448188c9f1a5c53f175d1b4be965831",
+          "bytes": 151729
+        },
+        "sourceLines": 15895,
+        "queries": 84,
+        "medianMs": {
+          "open": {
+            "baseline": 1267.9045085000098,
+            "candidate": 1245.7554879999861
+          },
+          "literal": {
+            "baseline": 360.64184899998963,
+            "candidate": 354.35819600002105
+          },
+          "comment": {
+            "baseline": 600.005998499995,
+            "candidate": 257.77394649998087
+          },
+          "exact": {
+            "baseline": 18.02324949997569,
+            "candidate": 16.968200000007982
+          },
+          "declaration": {
+            "baseline": 458.86224899999206,
+            "candidate": 436.6586449999943
+          },
+          "invalid": {
+            "baseline": 361.92769899997757,
+            "candidate": 384.61424849998593
+          },
+          "repaired": {
+            "baseline": 857.622100000043,
+            "candidate": 850.446496499984
+          }
+        }
+      }
+    ],
+    "comparisonQueries": 168,
+    "soak": {
+      "result": {
+        "path": "ide/build/Release/lsp-ir-validation-cost-20261130/soak/result.json",
+        "sha256": "5be3ec9f304b67a89a0aeecc7c12dcb796135481dac37b0cbba7960f6ba6f1f2",
+        "bytes": 232196
+      },
+      "settings": {
+        "functionsPerModule": 256,
+        "epochs": 24,
+        "secondsBetweenStarts": 10,
+        "automaticDiagnostics": true,
+        "backgroundWorkspaceSymbols": false,
+        "primeCursor": true,
+        "sourceLines": 15894
+      },
+      "elapsedSeconds": 239.51079471599996,
+      "epochs": 24,
+      "checks": 288
+    }
+  },
+  "retryAttribution": {
+    "build": {
+      "path": "ide/build/Release/lsp-ir-validation-cost-20261130/retry-attribution-build/result.json",
+      "sha256": "23735967ee2882fb1b0f79ee2df99295f26db40dd3f4301270ef80b6416a3484",
+      "bytes": 16024
+    },
+    "result": {
+      "path": "ide/build/Release/lsp-ir-validation-cost-20261130/retry-attribution/result.json",
+      "sha256": "b4f3934654b77d7198ef09c8e01d6d5d2f96c32a30b52052261aaf74b7ff9aee",
+      "bytes": 53180
+    },
+    "comparisonQueries": 28,
+    "traces": [
+      {
+        "trace": {
+          "path": "ide/build/Release/lsp-ir-validation-cost-20261130/retry-attribution/1-baseline-stderr.log",
+          "sha256": "cea8b7d3f79715d7c9100c54d2b4bdbb45bdf969817143b048605f760e09ce5f",
+          "bytes": 287
+        },
+        "arm": "baseline",
+        "pair": 1,
+        "retiredNodes": 4693,
+        "retiredDeferredBodies": 512,
+        "retiredConsumedBodies": 256,
+        "fallbackNodes": 97877
+      },
+      {
+        "trace": {
+          "path": "ide/build/Release/lsp-ir-validation-cost-20261130/retry-attribution/1-candidate-stderr.log",
+          "sha256": "86cffd1b1b295ffd0125d7a486339fe6c18a3e2203df1961a597d6b48b63fe90",
+          "bytes": 291
+        },
+        "arm": "candidate",
+        "pair": 1,
+        "retiredNodes": 51285,
+        "retiredDeferredBodies": 256,
+        "retiredConsumedBodies": 256,
+        "fallbackNodes": 97877
+      },
+      {
+        "trace": {
+          "path": "ide/build/Release/lsp-ir-validation-cost-20261130/retry-attribution/2-candidate-stderr.log",
+          "sha256": "86cffd1b1b295ffd0125d7a486339fe6c18a3e2203df1961a597d6b48b63fe90",
+          "bytes": 291
+        },
+        "arm": "candidate",
+        "pair": 2,
+        "retiredNodes": 51285,
+        "retiredDeferredBodies": 256,
+        "retiredConsumedBodies": 256,
+        "fallbackNodes": 97877
+      },
+      {
+        "trace": {
+          "path": "ide/build/Release/lsp-ir-validation-cost-20261130/retry-attribution/2-baseline-stderr.log",
+          "sha256": "cea8b7d3f79715d7c9100c54d2b4bdbb45bdf969817143b048605f760e09ce5f",
+          "bytes": 287
+        },
+        "arm": "baseline",
+        "pair": 2,
+        "retiredNodes": 4693,
+        "retiredDeferredBodies": 512,
+        "retiredConsumedBodies": 256,
+        "fallbackNodes": 97877
+      }
+    ],
+    "extraNodes": 46592
+  },
+  "live": {
+    "windows": {
+      "version": "0.110",
+      "program": {
+        "path": "release/win_x64/xlang-ls.exe",
+        "sha256": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+        "bytes": 11548278
+      }
+    },
+    "linux": {
+      "version": "0.118",
+      "program": {
+        "path": "release/linux_x64/xlang-ls",
+        "sha256": "86505b04625672626e132588526b169565f73c7b9932282dbb31ae5a8ab318f0",
+        "bytes": 6763592
+      }
+    }
+  },
+  "releaseHold": "AST materialization increased in the first attempt after a mixed edit sequence",
+  "externalPublishPerformed": false,
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-trailing-syntax-retry-20261130/evidence.tar.gz",
+      "sha256": "604ebe182cb541ca399bf099052325b3f962f7d877a84ec0a8eca0675fba84ca",
+      "bytes": 20334241
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-trailing-syntax-retry-20261130/evidence.tar.gz.manifest.json",
+      "sha256": "dd4250444cc4720ba2e599373651711bc7fd25e4952bc936f51b9e953ddbdc90",
+      "bytes": 31013
+    },
+    "entries": 74,
+    "uniquePayloads": 33
+  }
+}

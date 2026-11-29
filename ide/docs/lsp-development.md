@@ -220,6 +220,10 @@ Windows 和 Linux x64 各通过 46 组协议和 3 组原生测试，Windows 配�
 
 Windows 和 Linux x64 各通过 46 组协议和 5 组原生测试，Windows 配套 IDE 通过 11 项联调。原生回归逐项比对全量解析的语法树及范围，协议回归同时检查打开和未打开工程入口时的导入语法复用及定义定位。Windows 0.118 的正式校准预检测得 4.69 GiB 可用提交额度，启动要求为 5 GiB。[阶段验收记录](../../dev/release-materials/provenance/lsp-trailing-syntax-20261130.json)
 
+Linux x64 与随包 0.118 对照核对了 168 次协议响应。约 15,900 行样本的末尾注释编辑中位数从 600.01 ms 降至 257.77 ms。0.120 还完成了 24 轮编辑、关闭与重开，共核对 288 次分析与光标查询。
+
+两平台在随后引入类型错误时均多物化了 46,592 个 AST 节点。Windows 双侧插桩确认，这些节点全部来自首次尝试，首次物化由 4,693 个增至 51,285 个，随后完整回退均物化 97,877 个。Windows 随包目录继续使用 0.110，Linux x64 继续使用 0.118。0.120 保留作开发和回归定位。[连续编辑与回退归因](../../dev/release-materials/provenance/lsp-trailing-syntax-retry-20261130.json)
+
 ## Linux x64 协议、stdio、工作区和编译器工具链复验
 
 在仓库根目录构建独立的 `xlang-ls`。日常验证使用 `release/linux_x64` 的编译器和工作目录。涉及大小写或文件身份的协议夹具放在 Linux 本地文件系统上。
