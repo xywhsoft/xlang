@@ -1,0 +1,274 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "candidateVersion": "0.118",
+  "status": "performance-pending",
+  "windows": {
+    "installedVersion": "0.110",
+    "candidate": {
+      "path": "ide/build/Release/lsp-release-workspace-proof-20261130/candidate-report.json",
+      "sha256": "f5c99d24746ab04c17afd68ba5194fa0c8449166e2af723998cfeef73dee8b15",
+      "bytes": 2613
+    },
+    "readiness": {
+      "path": "ide/build/Release/lsp-stable-0118-20261130/readiness.json",
+      "sha256": "973b9628537bcd93d864ffa215a8b660e25c393c71d13409e7205da5289055d5",
+      "bytes": 3534
+    },
+    "checks": {
+      "gui": {
+        "path": "D:\\GIT\\x-lang\\ide\\build\\Release\\lsp-diagnostic-sweep-reuse-20261130\\windows\\paired-gui-qa-1795982101650249300\\result.json",
+        "sha256": "5587b7ff92dc5afdfaf4f60067a417a263f048c2f0b70bffc2cfff853f67870e",
+        "checks": 11
+      },
+      "protocol": {
+        "path": "D:\\GIT\\x-lang\\ide\\build\\Release\\lsp-diagnostic-sweep-reuse-20261130\\windows\\protocol-result.json",
+        "sha256": "78da363d963ccd9528bfb97dc30873bf5f571503877993fd0db31d504c8eda2f",
+        "groups": 46
+      },
+      "workspace": {
+        "path": "D:\\GIT\\x-lang\\ide\\build\\Release\\lsp-release-workspace-proof-20261130\\workspace\\result.json",
+        "sha256": "86ed57353982796b9ae32dbb77cf8bb98d817491b50f964ce8afa91c5fec2987",
+        "lines": 109256
+      },
+      "functionalMatrix": {
+        "path": "D:\\GIT\\x-lang\\ide\\build\\Release\\lsp-diagnostic-sweep-reuse-20261130\\windows\\matrix-functional-retry\\qualification.json",
+        "sha256": "48de2a1b51dda3d97b7381b0e933ae3b5e714854c023aed81a6f385390dd68ea",
+        "status": "functional-results-passed",
+        "performanceMatrixPassed": false,
+        "caseCount": 12,
+        "queries": 720,
+        "processes": 48,
+        "gateCount": 0,
+        "failedGates": [],
+        "minimumAvailableCommitGiB": 3.478954315185547,
+        "pairs": 2
+      },
+      "calibration": {
+        "path": "D:\\GIT\\x-lang\\ide\\build\\Release\\lsp-stable-0118-20261130\\calibration\\qualification.json",
+        "sha256": "623f235a7b66a8f3e631aecff0c1dfb75df49973f025d0d451f81560446cff22",
+        "status": "resource-preflight",
+        "error": "system memory/commit floor: {\"time\": 1795987077.1603096, \"requiredGiB\": 5, \"phase\": \"initial\", \"length\": 64, \"load\": 65, \"totalPhysical\": 34303627264, \"availablePhysical\": 11995754496, \"totalCommit\": 38598594560, \"availableCommit\": 5031026688, \"totalVirtual\": 140737488224256, \"availableVirtual\": 140733071228928, \"availableExtended\": 0}"
+      },
+      "comparison": {
+        "status": "missing"
+      }
+    },
+    "soak": {
+      "result": {
+        "path": "ide/build/Release/lsp-stable-0118-20261130/windows-soak/result.json",
+        "sha256": "f9af71178bbb2d3f433c36d345b43e45500b7a847963d23a82b98deb8f58e031",
+        "bytes": 261612
+      },
+      "epochs": 24,
+      "requests": 288,
+      "elapsedSeconds": 238.89099999994505,
+      "sourceLines": 15894,
+      "minimumAvailableCommitGiB": 3.7786178588867188,
+      "closedPrivateBytes": [
+        428130304,
+        430170112,
+        434163712,
+        435097600,
+        520527872,
+        437886976,
+        444755968,
+        523370496,
+        526082048,
+        442597376,
+        438579200,
+        535883776,
+        452415488,
+        446689280,
+        542314496,
+        448970752,
+        448442368,
+        543068160,
+        540737536,
+        451346432,
+        538943488,
+        538746880,
+        456351744,
+        452685824
+      ]
+    },
+    "mixedEdits": {
+      "result": {
+        "path": "ide/build/Release/lsp-stable-0118-20261130/windows-mixed/result.json",
+        "sha256": "7377a9ea7bad1624389793f6fc42ab78a5861d8e2a7d7f520a96c9a25724e033",
+        "bytes": 104555
+      },
+      "sameResponses": 56,
+      "phases": {
+        "open": {
+          "baseline": {
+            "medianMs": 1196.375950006768,
+            "materializedNodes": [
+              26,
+              26,
+              26,
+              26
+            ]
+          },
+          "candidate": {
+            "medianMs": 1163.855249993503,
+            "materializedNodes": [
+              26,
+              26,
+              26,
+              26
+            ]
+          }
+        },
+        "literal": {
+          "baseline": {
+            "medianMs": 332.19064999138936,
+            "materializedNodes": [
+              42048,
+              42048,
+              42048,
+              42048
+            ]
+          },
+          "candidate": {
+            "medianMs": 311.98835000395775,
+            "materializedNodes": [
+              42048,
+              42048,
+              42048,
+              42048
+            ]
+          }
+        },
+        "comment": {
+          "baseline": {
+            "medianMs": 493.89685003552586,
+            "materializedNodes": [
+              39716,
+              39716,
+              39716,
+              39716
+            ]
+          },
+          "candidate": {
+            "medianMs": 459.68640001956373,
+            "materializedNodes": [
+              39716,
+              39716,
+              39716,
+              39716
+            ]
+          }
+        },
+        "exact": {
+          "baseline": {
+            "medianMs": 5.418499989900738,
+            "materializedNodes": [
+              39716,
+              39716,
+              39716,
+              39716
+            ]
+          },
+          "candidate": {
+            "medianMs": 3.7560000200755894,
+            "materializedNodes": [
+              39716,
+              39716,
+              39716,
+              39716
+            ]
+          }
+        },
+        "declaration": {
+          "baseline": {
+            "medianMs": 616.8919500196353,
+            "materializedNodes": [
+              139928,
+              139928,
+              139928,
+              139928
+            ]
+          },
+          "candidate": {
+            "medianMs": 401.02160000242293,
+            "materializedNodes": [
+              51285,
+              51285,
+              51285,
+              51285
+            ]
+          }
+        },
+        "invalid": {
+          "baseline": {
+            "medianMs": 566.2486500805244,
+            "materializedNodes": [
+              144794,
+              144794,
+              144794,
+              144794
+            ]
+          },
+          "candidate": {
+            "medianMs": 358.65670000202954,
+            "materializedNodes": [
+              102570,
+              102570,
+              102570,
+              102570
+            ]
+          }
+        },
+        "repaired": {
+          "baseline": {
+            "medianMs": 840.5330999521539,
+            "materializedNodes": [
+              97877,
+              97877,
+              97877,
+              97877
+            ]
+          },
+          "candidate": {
+            "medianMs": 802.8850000118837,
+            "materializedNodes": [
+              97877,
+              97877,
+              97877,
+              97877
+            ]
+          }
+        }
+      }
+    }
+  },
+  "linux": {
+    "installedVersion": "0.118",
+    "proof": {
+      "path": "dev/release-materials/provenance/lsp-linux-0118-20261130.json",
+      "sha256": "dfe3f1c586b05f3d90613586c1bb78d5f94c39095005f3fd776a313c86c070af",
+      "bytes": 18465
+    },
+    "program": {
+      "path": "release/linux_x64/xlang-ls",
+      "sha256": "86505b04625672626e132588526b169565f73c7b9932282dbb31ae5a8ab318f0",
+      "bytes": 6763592
+    }
+  },
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-stable-0118-20261130/evidence.tar.gz",
+      "sha256": "d666eb572c0b694f563a66f9daf9af4ca65cb3bfa87f12d1d21ae288170b06df",
+      "bytes": 46353
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-stable-0118-20261130/evidence.tar.gz.manifest.json",
+      "sha256": "34172eede0bc8ce217e886c122a400f0f00a4054035ab67c1d1aaadf57ab94b7",
+      "bytes": 9746
+    },
+    "entries": 26,
+    "uniquePayloads": 16
+  },
+  "externalPublishPerformed": false
+}

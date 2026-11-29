@@ -8008,9 +8008,14 @@
       "bytes": 2613
     },
     "readiness": {
-      "path": "ide/build/Release/lsp-release-workspace-proof-20261130/readiness.json",
-      "sha256": "dab3c5e74f5a1d6b3d6d2985e28a12752ce69f9ff3ff283413c7031d622b5041",
-      "bytes": 3554
+      "path": "ide/build/Release/lsp-stable-0118-20261130/readiness.json",
+      "sha256": "973b9628537bcd93d864ffa215a8b660e25c393c71d13409e7205da5289055d5",
+      "bytes": 3534
+    },
+    "stableNodeAcceptance": {
+      "path": "dev/release-materials/provenance/lsp-stable-0118-20261130.json",
+      "sha256": "d0889ea41f4370c03d88cd0cbb1e5ffc631b2c5fe8c90340a743b5d8039adb9b",
+      "bytes": 8344
     },
     "functionalAcceptancePassed": true,
     "defaultRuntimeReplaced": false,
