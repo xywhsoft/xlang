@@ -95,9 +95,14 @@ void xlsSemanticCompletionDestroy(xls_semantic_completion* r)
     xlsContextRelease(r->context); xrtFree(r->queryError); xrtFree(r->path); if(r->lockInitialized) xrtMutexUnit(&r->lock); xrtFree(r);
 }
 #include "analysis/semantic_word_unit.inc"
+enum completion_reuse {
+    COMPLETION_FRESH,
+    COMPLETION_REUSE,
+    COMPLETION_REUSE_FULL_BODIES
+};
 static xls_semantic_completion* createBody(xls_context* context,const char* entry,const char* queryPath,
     size_t offset,const xls_semantic_input* inputs,size_t count,const xls_syntax* syntax,
-    xls_semantic_completion* previous,int memoEnabled,
+    xls_semantic_completion* previous,enum completion_reuse reuse,
     int (*cancelled)(void*),void* user,char* error,size_t capacity,xls_signature_scope* signature,int* bodyRetry,const xls_input_batch* batch)
 {
     xls_semantic_completion* r=NULL;
@@ -120,7 +125,7 @@ static xls_semantic_completion* createBody(xls_context* context,const char* entr
      * Caller URI/context spelling is not a second source identity. Original
      * later source/topology/context admission still runs before semantic reuse. */
     xls_raw_scope* rawScope=xlsRawBodyScopeCurrent();
-    if(rawScope && rawScope->ready && previous && !strcmp(previous->path,r->path) &&
+    if(reuse==COMPLETION_REUSE && rawScope && rawScope->ready && previous && !strcmp(previous->path,r->path) &&
        xlsFrontendContextsEqual(previous->context,context) && xlsSemanticCompletionValidate(previous))
         rawScope->baseline=previous->wordUnit ? previous->wordUnit->memo : previous->memo;
     if(batch) {
@@ -186,12 +191,12 @@ static xls_semantic_completion* createBody(xls_context* context,const char* entr
         if(!stem) goto invalid;
         snprintf(module,sizeof(module),"%s",*stem ? stem : "module"); xrtFree(stem);
         xls_completion_pool_scope pool;
-        xlsCompletionPoolBegin(&pool,&r->query,memoEnabled && batch && syntax && !signature ? wordProducerBudget() : 0);
+        xlsCompletionPoolBegin(&pool,&r->query,reuse!=COMPLETION_FRESH && batch && syntax && !signature ? wordProducerBudget() : 0);
         xls_sem_call_control calls;
         xls_sem_storage_control storage;
         xlsFrontendSemStorageBegin(&storage,xlsFrontendSemStorageBudget());
         xlsFrontendSemCallsBegin(&calls,xlsFrontendSemCallsBudget());
-        if(memoEnabled) {
+        if(reuse!=COMPLETION_FRESH) {
             xls_sem_memo* memo=previous && previous->wordUnit ? previous->wordUnit->memo : previous ? previous->memo : NULL;
             const XL6_SourceReport* oldReport=previous && previous->wordUnit ? &previous->wordUnit->report : previous ? &previous->report : NULL;
             int topology=previous && previous->wordUnit ? xlsInputTopologyOverlayCompatible(previous->wordUnit->topology,&previous->wordUnit->overlay,&r->overlay) :
@@ -225,10 +230,11 @@ cancel:
 }
 static xls_semantic_completion* create(xls_context* context,xls_entry_cache* cache,const char* entry,const char* queryPath,
     size_t offset,const xls_semantic_input* inputs,size_t count,const xls_syntax* syntax,
-    xls_semantic_completion* previous,int memoEnabled,
+    xls_semantic_completion* previous,enum completion_reuse reuse,
     int (*cancelled)(void*),void* user,char* error,size_t capacity,xls_signature_data* signatureData,const xls_input_batch* batch)
 {
     if(!xlsFrontendContextValid(context,entry,error,capacity)){xlsSignatureDataDestroy(signatureData);return NULL;}
+    int memoEnabled=reuse!=COMPLETION_FRESH;
     xls_signature_scope signature;
     if(signatureData)xlsSignatureScopeBegin(&signature,signatureData,cancelled,user);
     xls_frontend_context_scope scope; xlsFrontendContextBegin(&scope,context);
@@ -242,7 +248,7 @@ static xls_semantic_completion* create(xls_context* context,xls_entry_cache* cac
     xls_module_graph_scope modules;xlsModuleGraphBegin(&modules,memoEnabled ? xlsModuleScopeCurrent() : NULL,context,8u*1024u*1024u);
     xls_frontend_cancel_scope cancellation;xlsFrontendCancelBegin(&cancellation,cancelled,user);
     int bodyRetry=0;
-    xls_semantic_completion* result=createBody(context,entry,queryPath,offset,inputs,count,syntax,previous,memoEnabled,cancelled,user,error,capacity,signatureData ? &signature : NULL,&bodyRetry,batch);
+    xls_semantic_completion* result=createBody(context,entry,queryPath,offset,inputs,count,syntax,previous,reuse,cancelled,user,error,capacity,signatureData ? &signature : NULL,&bodyRetry,batch);
     uint64_t used=0;int known=xlsFrontendInputUsageEnd(&usage,&used);
     xls_input_topology* captured=xlsInputTopologyEnd(&topology);
     if(result && known)result->topology=captured;else xlsInputTopologyDestroy(captured);
@@ -275,7 +281,13 @@ static xls_semantic_completion* create(xls_context* context,xls_entry_cache* cac
         xlsSemanticCompletionDestroy(result); fail(error,capacity,(scope.failed&2) ? "cannot retain bounded completion namespace" : "cannot resolve native context path or package environment"); return NULL;
     }
     if(bodyRetry){
-        result=create(context,bodyRetry==2 ? cache : NULL,entry,queryPath,offset,inputs,count,syntax,NULL,bodyRetry==2 ? memoEnabled : 0,cancelled,user,error,capacity,signatureData,batch);
+        /* Omitted raw bodies could not be used. Recreate the complete input
+         * tree and let the normal semantic guards independently admit facts
+         * from the prior result. If that path fails, retry without a memo. */
+        int retryWithMemo=bodyRetry==2 && reuse==COMPLETION_REUSE;
+        result=create(context,retryWithMemo ? cache : NULL,entry,queryPath,offset,inputs,count,syntax,
+            retryWithMemo ? previous : NULL,retryWithMemo ? COMPLETION_REUSE_FULL_BODIES : COMPLETION_FRESH,
+            cancelled,user,error,capacity,signatureData,batch);
         if(result){++result->bodyRetries;if(bodyRetry==2){++result->rawWork.retries;result->rawWork.discardedFunctions+=raw.deferred;result->rawWork.discardedCopyNodes+=materializationWork.nodes;}}
         return result;
     }
@@ -325,7 +337,7 @@ xls_sem_tail_work xlsSemanticCompletionTailWork(const xls_semantic_completion* r
 xls_semantic_completion* xlsSemanticCompletionCreateIncrementalInContext(xls_context* context,xls_entry_cache* cache,
     const char* entry,const char* queryPath,size_t offset,const xls_semantic_input* inputs,size_t count,const xls_syntax* syntax,
     xls_semantic_completion* previous,int (*cancelled)(void*),void* user,char* error,size_t capacity)
-{return create(context,cache,entry,queryPath,offset,inputs,count,syntax,previous,1,cancelled,user,error,capacity,NULL,NULL);}
+{return create(context,cache,entry,queryPath,offset,inputs,count,syntax,previous,COMPLETION_REUSE,cancelled,user,error,capacity,NULL,NULL);}
 xls_semantic_completion* xlsSemanticCompletionCreateBatch(xls_entry_cache* cache,const xls_input_batch* batch,
  const char* queryKey,size_t offset,const xls_syntax* syntax,xls_semantic_completion* previous,
  int (*cancelled)(void*),void* user,char* error,size_t capacity)
@@ -334,7 +346,7 @@ xls_semantic_completion* xlsSemanticCompletionCreateBatch(xls_entry_cache* cache
  if(!query){fail(error,capacity,"missing immutable completion query");return NULL;}
  xls_semantic_input inputs[64];size_t count=xlsInputBatchInputs(batch,inputs,64);
  xls_semantic_completion* result=create((xls_context*)xlsInputBatchContext(batch),cache,xlsInputBatchEntry(batch),query->path,
-     offset,inputs,count,syntax,previous,1,cancelled,user,error,capacity,NULL,batch);
+     offset,inputs,count,syntax,previous,COMPLETION_REUSE,cancelled,user,error,capacity,NULL,batch);
  if(result)result->wordKey=query->key;
  return result;
 }
@@ -346,36 +358,36 @@ int xlsSemanticCompletionProbe(const xls_semantic_completion* r,size_t index,xls
 { return xlsInputReportProbe(r && !invalid(r) ? &r->report : NULL,index,out); }
 xls_semantic_completion* xlsSemanticCompletionCreateCachedInContext(xls_context* context,xls_entry_cache* cache,const char* entry,const char* queryPath,
     size_t offset,const xls_semantic_input* inputs,size_t count,int (*cancelled)(void*),void* user,char* error,size_t capacity)
-{ return create(context,cache,entry,queryPath,offset,inputs,count,NULL,NULL,0,cancelled,user,error,capacity,NULL,NULL); }
+{ return create(context,cache,entry,queryPath,offset,inputs,count,NULL,NULL,COMPLETION_FRESH,cancelled,user,error,capacity,NULL,NULL); }
 xls_semantic_completion* xlsSemanticCompletionCreateCachedParsedInContext(xls_context* context,xls_entry_cache* cache,
     const char* entry,const char* queryPath,size_t offset,const xls_semantic_input* inputs,size_t count,const xls_syntax* syntax,
     int (*cancelled)(void*),void* user,char* error,size_t capacity)
 {
     if(!syntax) {fail(error,capacity,"cached parsed completion requires cursor syntax");return NULL;}
-    return create(context,cache,entry,queryPath,offset,inputs,count,syntax,NULL,0,cancelled,user,error,capacity,NULL,NULL);
+    return create(context,cache,entry,queryPath,offset,inputs,count,syntax,NULL,COMPLETION_FRESH,cancelled,user,error,capacity,NULL,NULL);
 }
 xls_semantic_completion* xlsSemanticCompletionCreateInContext(xls_context* context,const char* entry,const char* queryPath,
     size_t offset,const xls_semantic_input* inputs,size_t count,int (*cancelled)(void*),void* user,char* error,size_t capacity)
-{ return create(context,NULL,entry,queryPath,offset,inputs,count,NULL,NULL,0,cancelled,user,error,capacity,NULL,NULL); }
+{ return create(context,NULL,entry,queryPath,offset,inputs,count,NULL,NULL,COMPLETION_FRESH,cancelled,user,error,capacity,NULL,NULL); }
 xls_semantic_completion* xlsSemanticCompletionCreateParsedInContext(xls_context* context,const char* entry,const char* queryPath,
     size_t offset,const xls_semantic_input* inputs,size_t count,const xls_syntax* syntax,
     int (*cancelled)(void*),void* user,char* error,size_t capacity)
 {
     if(!syntax) { fail(error,capacity,"parsed completion requires cursor syntax"); return NULL; }
-    return create(context,NULL,entry,queryPath,offset,inputs,count,syntax,NULL,0,cancelled,user,error,capacity,NULL,NULL);
+    return create(context,NULL,entry,queryPath,offset,inputs,count,syntax,NULL,COMPLETION_FRESH,cancelled,user,error,capacity,NULL,NULL);
 }
 const xls_context* xlsSemanticCompletionContext(const xls_semantic_completion* result)
 { return result ? result->context : NULL; }
 xls_semantic_completion* xlsSemanticCompletionCreate(const char* entry,const char* queryPath,
     size_t offset,const xls_semantic_input* inputs,size_t count,
     int (*cancelled)(void*),void* user,char* error,size_t capacity)
-{ return create(NULL,NULL,entry,queryPath,offset,inputs,count,NULL,NULL,0,cancelled,user,error,capacity,NULL,NULL); }
+{ return create(NULL,NULL,entry,queryPath,offset,inputs,count,NULL,NULL,COMPLETION_FRESH,cancelled,user,error,capacity,NULL,NULL); }
 xls_semantic_completion* xlsSemanticCompletionCreateParsed(const char* entry,const char* queryPath,
     size_t offset,const xls_semantic_input* inputs,size_t count,const xls_syntax* syntax,
     int (*cancelled)(void*),void* user,char* error,size_t capacity)
 {
     if(!syntax) { fail(error,capacity,"parsed completion requires cursor syntax"); return NULL; }
-    return create(NULL,NULL,entry,queryPath,offset,inputs,count,syntax,NULL,0,cancelled,user,error,capacity,NULL,NULL);
+    return create(NULL,NULL,entry,queryPath,offset,inputs,count,syntax,NULL,COMPLETION_FRESH,cancelled,user,error,capacity,NULL,NULL);
 }
 xls_completion_info xlsSemanticCompletionInfo(const xls_semantic_completion* r)
 {
@@ -451,7 +463,8 @@ xls_semantic_completion* xlsSemanticSignatureCreateInContext(xls_context* contex
     const char* path,size_t offset,const xls_semantic_input* inputs,size_t count,xls_signature_data* data,
     xls_entry_cache* cache,xls_semantic_completion* previous,int memoEnabled,
     int (*cancelled)(void*),void* user,char* error,size_t capacity)
-{return create(context,cache,entry,path,offset,inputs,count,NULL,previous && previous->signature ? previous : NULL,memoEnabled,cancelled,user,error,capacity,data,NULL);}
+{return create(context,cache,entry,path,offset,inputs,count,NULL,previous && previous->signature ? previous : NULL,
+    memoEnabled ? COMPLETION_REUSE : COMPLETION_FRESH,cancelled,user,error,capacity,data,NULL);}
 
 xls_semantic_completion* xlsSemanticSignatureCreateBatch(xls_entry_cache* cache,const xls_input_batch* batch,
  const char* queryKey,size_t offset,xls_signature_data* data,xls_semantic_completion* previous,
@@ -461,7 +474,7 @@ xls_semantic_completion* xlsSemanticSignatureCreateBatch(xls_entry_cache* cache,
  if(!query){xlsSignatureDataDestroy(data);fail(error,capacity,"missing immutable signature query");return NULL;}
  xls_semantic_input inputs[64];size_t count=xlsInputBatchInputs(batch,inputs,64);
  xls_semantic_completion* result=create((xls_context*)xlsInputBatchContext(batch),cache,xlsInputBatchEntry(batch),query->path,
-     offset,inputs,count,NULL,previous && previous->signature ? previous : NULL,1,cancelled,user,error,capacity,data,batch);
+     offset,inputs,count,NULL,previous && previous->signature ? previous : NULL,COMPLETION_REUSE,cancelled,user,error,capacity,data,batch);
  if(result)result->wordKey=query->key;
  return result;
 }

@@ -49,8 +49,51 @@ static int verifyNativeContext(const char* beforePath,const char* afterPath,int 
 }
 static int verifyNative(const char* before,const char* after,int minimum,int exact,int fallback,const char* depBefore,const char* depAfter)
 {return verifyNativeContext(before,after,minimum,exact,fallback,depBefore,depAfter,0);}
+static int dependencyDiagnosticRetry(void)
+{
+ char *entry=xrtPathAbs("raw-retry-entry.xl"),*left=xrtPathAbs("raw_retry_left.xl"),*right=xrtPathAbs("raw_retry_right.xl");
+ CHECK(entry && left && right);
+ const char* main="import raw_retry_left\nimport raw_retry_right\nfunc main(...) as int\n return raw_retry_left.compute(3)+raw_retry_right.compute(4)\nend\n";
+ size_t at=(size_t)(strstr(main,"raw_retry_left.compute")-main)+strlen("raw_retry_left.com");
+ const char* bodies[]={"identity(value)+0","\"错😀\"","identity(value)+0","identity(value)+11"};
+ xstrbuf helpers={0},rightSource={0};
+ CHECK(xrtStrBufAppend(&helpers,xrtStrView("\xef\xbb\xbf// 中文😀\r\nfunc identity(int value) as int\r\n return value\r\nend\r\n")));
+ for(unsigned i=0;i<32;++i)CHECK(xrtStrBufAppendFormat(&helpers,
+     "func work_%u(int value) as int\r\n int local=identity(value)+%u\r\n return local\r\nend\r\n",i,i));
+ CHECK(xrtStrBufAppend(&rightSource,(xstrview){helpers.Data,helpers.Size}) &&
+       xrtStrBufAppend(&rightSource,xrtStrView("export func compute(int value) as int\r\n return identity(value)+0\r\nend\r\n")));
+ xls_analysis_document docs[3]={{"entry",entry,xlsTextCreate(main,strlen(main),1024*1024,NULL),1,1},
+    {"left",left,NULL,2,0},{"right",right,xlsTextCreate(rightSource.Data,rightSource.Size,1024*1024,NULL),3,1}};
+ xls_completion_session* session=xlsCompletionSessionCreate(NULL);CHECK(session && docs[0].text && docs[2].text);
+ for(size_t generation=0;generation<sizeof(bodies)/sizeof(*bodies);++generation){
+  xstrbuf leftSource={0};
+  CHECK(xrtStrBufAppend(&leftSource,(xstrview){helpers.Data,helpers.Size}) && xrtStrBufAppendFormat(&leftSource,
+      "export func compute(int value) as int\r\n return %s\r\nend\r\n",bodies[generation]));
+  xlsTextRelease(docs[1].text);docs[1].text=xlsTextCreate(leftSource.Data,leftSource.Size,1024*1024,NULL);++docs[1].revision;
+  CHECK(docs[1].text);
+  xls_semantic_input inputs[]={{entry,main,strlen(main)},{left,leftSource.Data,leftSource.Size},
+                             {right,rightSource.Data,rightSource.Size}};
+  xls_semantic_completion* result=xlsCompletionSessionQuery(session,docs,3,"entry","entry",at,NULL,NULL,NULL,0);
+  xls_semantic_completion* fresh=xlsSemanticCompletionCreate(entry,entry,at,inputs,3,NULL,NULL,NULL,0);
+  CHECK(result && fresh && xlsSemanticCompletionInfo(result).available);
+  xls_raw_native_work raw=xlsSemanticCompletionRawBodyWork(result);
+  if(generation==1){
+   CHECK(raw.retries==1 && raw.discardedFunctions && !raw.deferred);
+   CHECK(xlsSemanticCompletionSemWork(result).reused>=32);
+  }
+  if(generation==3)CHECK(raw.deferred>=32 && raw.restored==raw.deferred && !raw.retries);
+  char *a=xlsSemanticCompletionJson(result,NULL),*b=xlsSemanticCompletionJson(fresh,NULL);
+  CHECK(a && b && !strcmp(a,b));
+  CHECK(sameAst(xlsSemanticCompletionAst(result),xlsSemanticCompletionAst(fresh)));
+  xlsSemanticStringFree(a);xlsSemanticStringFree(b);xlsSemanticCompletionDestroy(result);
+  xlsSemanticCompletionDestroy(fresh);xrtStrBufFree(&leftSource);
+ }
+ xlsCompletionSessionDestroy(session);
+ for(size_t i=0;i<3;++i)xlsTextRelease(docs[i].text);
+ xrtStrBufFree(&rightSource);xrtStrBufFree(&helpers);xrtFree(right);xrtFree(left);xrtFree(entry);return 1;
+}
 #include "analysis_raw_test_sources.h"
 int main(int argc,char** argv){
- if(argc==1){char *before=NULL,*after=NULL;if(!rawTestSources("raw-native",1,&before,&after))return 1;int okay=verifyNative(before,after,32,1,0,NULL,NULL);if(okay)okay=verifyNativeContext(before,after,32,1,0,NULL,NULL,1);xrtFree(before);xrtFree(after);if(okay)printf("analysis_raw_native_test passed: %u checks\n",checks);return okay ? 0 : 1;}
+ if(argc==1){char *before=NULL,*after=NULL;if(!rawTestSources("raw-native",1,&before,&after))return 1;int okay=verifyNative(before,after,32,1,0,NULL,NULL);if(okay)okay=verifyNativeContext(before,after,32,1,0,NULL,NULL,1);xrtFree(before);xrtFree(after);if(!okay || !dependencyDiagnosticRetry())return 1;printf("analysis_raw_native_test passed: %u checks\n",checks);return 0;}
  if((argc!=6 && argc!=8) || !verifyNative(argv[1],argv[2],atoi(argv[3]),atoi(argv[4]),atoi(argv[5]),argc==8 ? argv[6] : NULL,argc==8 ? argv[7] : NULL))return 1;
  printf("native raw body producer passed: %u checks;original query/full AST proof and actual compiler-copy nodes measured\n",checks);return 0;}
