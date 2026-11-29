@@ -1,0 +1,118 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "linux_x64",
+  "version": "0.111",
+  "sourceCommit": "1692c958187dee0d54207f28d04458c3a29d0b70",
+  "build": {
+    "path": "ide/build/Release/lsp-linux-delivery-20261129/native/build-result.json",
+    "sha256": "167f5e56a5e931b96accedebb9ad089e6f3a3c92dd92b7b0cbd631afb03557fc",
+    "bytes": 2390716
+  },
+  "protocol": {
+    "path": "ide/build/Release/lsp-linux-delivery-20261129/linux-protocol/result.json",
+    "sha256": "8bfac2a59c1095c401e270523451d6eaf26e555376a59261786fcbe4b806d776",
+    "bytes": 35689
+  },
+  "protocolGroups": 46,
+  "installation": {
+    "path": "ide/build/Release/lsp-linux-delivery-20261129/installed-release/result.json",
+    "sha256": "06c85fda2a832d322224a364d7ca38aac21dcbdae9b826cc5ece3f362f422fa9",
+    "bytes": 1165
+  },
+  "artifact": {
+    "path": "release/linux_x64/xlang-ls",
+    "sha256": "ed30a1e2f9d2d97140ba6ca08645658d2d84ad7bc70a02879c44542fd674854c",
+    "bytes": 6750368
+  },
+  "engine": {
+    "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+    "libxl.so": "8042b26ffc0e63a2dd6e3fa20d2001df578ce9bd615caacdf9ed2b79cc95acd4",
+    "libxlc.so": "1fdf5d382c78b0b2e5e031fd874cbc2af6a7d4fd03d1167bd63df1dc3a14d8e5"
+  },
+  "installerFixture": {
+    "result": {
+      "path": "ide/build/Release/lsp-linux-delivery-20261129/install-check-official/result.json",
+      "sha256": "b2e9cd4969996a1b678f927b5b322f3990b1d2aad60a1b56c1f29d119601260c",
+      "bytes": 637
+    },
+    "cases": [
+      {
+        "name": "wrong-digest",
+        "exitCode": 1
+      },
+      {
+        "name": "runtime-receipt",
+        "exitCode": 1
+      },
+      {
+        "name": "busy",
+        "exitCode": 1
+      },
+      {
+        "name": "failed-check",
+        "exitCode": 1
+      },
+      {
+        "name": "replace",
+        "exitCode": 0
+      },
+      {
+        "name": "repeat",
+        "exitCode": 0
+      },
+      {
+        "name": "bundle",
+        "exitCode": 0
+      },
+      {
+        "name": "restored-stdio",
+        "exitCode": 0
+      }
+    ]
+  },
+  "benchmark": {
+    "result": {
+      "path": "ide/build/Release/lsp-linux-delivery-20261129/benchmark/result.json",
+      "sha256": "d5b073611b963e2a43e1a27491a86c2f616df056f3bd94813d321efaa6988d04",
+      "bytes": 16788
+    },
+    "functions": {
+      "32": 0.85,
+      "128": 0.835,
+      "512": 0.91
+    }
+  },
+  "windows": {
+    "calibration": {
+      "path": "ide/build/Release/lsp-linux-delivery-20261129/windows-calibration/qualification.json",
+      "sha256": "0d6a3c48b200bff594da0a46f2427d73220a55974acef0f5dbe60824ad26f5ac",
+      "bytes": 2284
+    },
+    "status": "resource-preflight",
+    "installed": {
+      "xl.exe": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+      "xl.dll": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
+      "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8",
+      "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+      "xlang_ide.exe": "1230bab2e0bed4f695fc0d7a3df89fbd161669e36b65f8744ab4d6caf2bd8ca8",
+      "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+      "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2"
+    }
+  },
+  "archive": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-linux-delivery-20261129/evidence.tar.gz",
+      "sha256": "ca3ca4fd925d54dc410ffaaaf6be0d1d7fb5a7f1045ab22c4ec4376c2d952277",
+      "bytes": 3526029
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-linux-delivery-20261129/evidence.tar.gz.manifest.json",
+      "sha256": "89104dee2c25b31b2c92852bb6df65cedfb7e838c662285f9b388d3d6a6aa0d6",
+      "bytes": 69907
+    },
+    "entries": 188,
+    "uniquePayloads": 154
+  },
+  "externalPublishPerformed": false
+}

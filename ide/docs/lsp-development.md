@@ -46,6 +46,15 @@ python3 -B "$tools/build_lsp_core.py" --output "$build" --server --skip-tests --
     --compiler "$runtime/xl" --output "$fixture/incremental")
 ```
 
+通过发布验收后，可把同一次 Release 构建的服务安装到 `release/linux_x64`。安装器核对构建收据，在实际引擎旁运行启动和增量编辑检查，再用原子替换写入 `xlang-ls`。安装记录和替换前的程序保存在指定的验收目录。
+
+```sh
+python3 -B "$tools/install_lsp_linux.py" --build-report "$build/build-result.json" \
+  --output "$PWD/dev/release-materials/provenance/lsp-linux-install"
+```
+
+编辑器接入时使用 stdio，启动参数为 `xlang-ls --compiler /安装目录/xl`。Linux 安装器支持 `--runtime` 指定独立的候选发行目录。
+
 在仓库根目录使用 C 编译器构建协议和 stdio 测试，运行时直接加载随包引擎的 XRT。测试覆盖分段帧、消息所有权、严格 UTF-8、文件 URI、UTF-16 位置、EOF 和打开管道时取消读线程。
 
 ```sh
@@ -107,6 +116,8 @@ cc -std=c11 -O2 -Wall -Wextra -Werror -D_GNU_SOURCE=1 -finput-charset=UTF-8 \
 ```
 
 ## 实施记录
+
+2026-11-29，Linux x64 从源码完整重建 117 个对象，产物与此前用于 Linux 性能对照的 `0.111` 逐字节一致。新构建通过 46 组协议回归和八项安装与打包检查。已安装至本地 `release/linux_x64/xlang-ls`，验证了正式路径下的启动、退出和增量编辑，并核对随包编译器与共享库的摘要。见 [Linux 语言服务本地交付记录](../../dev/release-materials/provenance/lsp-linux-delivery-20261129.json)。
 
 2026-11-29，Linux 语言服务在源码检查、补全或签名帮助工作线程完成最后一次访问后，直接唤醒协议主循环。主循环可以回收请求状态，线程包装器继续由 XRT 管理。取消和结果就绪仍使用各自的通知，快照在结果发布后继续验证输入变化。
 
