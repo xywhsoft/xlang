@@ -1,0 +1,112 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "platform": "win_x64",
+  "featureCommit": "cc54f2965",
+  "status": "passed",
+  "fullFormalPerformance": false,
+  "comparisonKind": "same workload, separate sequential runs",
+  "baseline": {
+    "result": {
+      "path": "ide/build/Release/lsp-native-fixture-20261130/windows-soak/result.json",
+      "sha256": "fe34bdc4191fea06f3764ffa46d3444f1c63423aa27279390075d214826023f6",
+      "bytes": 261963
+    },
+    "version": "0.121",
+    "serverSha256": "c7207e2f669e9af7bcf84fd774128f7acaf5bb3c6479f8def89fe05f641bcbff",
+    "requests": 288,
+    "epochs": 24,
+    "elapsedSeconds": 237.71899999992456,
+    "sourceLines": 15894,
+    "minAvailableCommitGiB": 4.213909149169922,
+    "closedPrivateMiB": {
+      "minimum": 408.8046875,
+      "median": 428.173828125,
+      "maximum": 515.47265625,
+      "final": 513.69921875
+    },
+    "p95Ms": {
+      "opened": 1233.2503999350592,
+      "literal": 703.5305000608787,
+      "comment": 217.1739999903366,
+      "completion-before-error": 25.29369993135333,
+      "signatureHelp-before-error": 25.308899930678308,
+      "invalid": 582.4962999904528,
+      "signatureHelp-during-error": 30.17259994521737,
+      "completion-during-error": 29.97730008792132,
+      "repaired": 1056.855000089854,
+      "closed-to-disk": 1488.3348000003025,
+      "reopened": 1517.938100034371
+    }
+  },
+  "candidate": {
+    "result": {
+      "path": "ide/build/Release/lsp-reopen-work-20261130/windows-soak/result.json",
+      "sha256": "278f4c28bbbd479d2a1b3e004fe9e49bde988b4d7db9bf4629596c23ceb13259",
+      "bytes": 261576
+    },
+    "version": "0.122",
+    "serverSha256": "8a3d2990a458a09ad8f21af50d716504c087aa27c13a9eb417a0d90e1957deac",
+    "requests": 288,
+    "epochs": 24,
+    "elapsedSeconds": 235.43799999996554,
+    "sourceLines": 15894,
+    "minAvailableCommitGiB": 4.311004638671875,
+    "closedPrivateMiB": {
+      "minimum": 334.41015625,
+      "median": 356.33203125,
+      "maximum": 461.45703125,
+      "final": 349.32421875
+    },
+    "p95Ms": {
+      "opened": 1257.3043000884354,
+      "literal": 651.8667000345886,
+      "comment": 206.69440005440265,
+      "signatureHelp-before-error": 22.574399947188795,
+      "completion-before-error": 22.775899968110025,
+      "invalid": 582.4177999747917,
+      "signatureHelp-during-error": 32.10990002844483,
+      "completion-during-error": 30.970800085924566,
+      "repaired": 1046.7775000724941,
+      "closed-to-disk": 768.1562999496236,
+      "reopened": 773.9383999723941
+    }
+  },
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-reopen-editor-soak-20261130/evidence.tar.gz",
+      "sha256": "43ab3080686175da7289b08459034766f495e899677907ea7fcbd1abb0d40af8",
+      "bytes": 26467
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-reopen-editor-soak-20261130/evidence.tar.gz.manifest.json",
+      "sha256": "c8f1526263bd95fc77163f4514048f17c4f9d9831b01dbb5177670b4371fb076",
+      "bytes": 2676
+    },
+    "entries": 8,
+    "uniquePayloads": 8
+  },
+  "quotedImport": {
+    "installedVersion": "0.110",
+    "releaseCandidateVersion": "0.118",
+    "cases": 8,
+    "result": {
+      "path": "ide/build/Release/lsp-quoted-import-20261130/paired-result.json",
+      "sha256": "4ed47e458d20a714059709a93b7593fe9dc59b5fad71e449bd00e053a9f3692b"
+    },
+    "evidence": {
+      "archive": {
+        "path": "dev/release-materials/provenance/lsp-reopen-editor-soak-20261130/quoted-import.tar.gz",
+        "sha256": "63a2a5d504f15bbc45c6b1bc17fba7d1c8fd793db2757321b72257c5edc64e69",
+        "bytes": 5976
+      },
+      "manifest": {
+        "path": "dev/release-materials/provenance/lsp-reopen-editor-soak-20261130/quoted-import.tar.gz.manifest.json",
+        "sha256": "6ed3cf406b4dad48ec8743380f234e6968a210bf31b21c1e51d35c3272683234",
+        "bytes": 1288
+      },
+      "entries": 4,
+      "uniquePayloads": 4
+    }
+  }
+}
