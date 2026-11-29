@@ -46,8 +46,8 @@ def main():
     compiler = args.compiler.resolve(strict=True)
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=False)
-    protected = [server, compiler,
-                 compiler.with_name('xlc.dll'), compiler.with_name('xl.dll'),
+    libraries = ('xlc.dll', 'xl.dll') if os.name == 'nt' else ('libxlc.so', 'libxl.so')
+    protected = [server, compiler, *(compiler.with_name(name) for name in libraries),
                  Path(__file__), Path(__file__).with_name('check_language_snapshots.py')]
     if server.with_name('xge.dll').is_file():
         protected.append(server.with_name('xge.dll'))

@@ -20,7 +20,7 @@
 #define PLAN_ITEMS 65536u
 typedef struct plan_stop {int (*cancelled)(void*);void* user;int latched;} plan_stop;
 typedef struct plan_document {xide_rename_plan_document view;size_t beforeSize,afterSize;} plan_document;
-typedef struct plan_pending {const xide_rename_plan_input* input;wchar_t* key;char* uri;size_t original,beforeSize,afterSize,first,count;int bom,versioned,version;} plan_pending;
+typedef struct plan_pending {const xide_rename_plan_input* input;xide_path_key* key;char* uri;size_t original,beforeSize,afterSize,first,count;int bom,versioned,version;} plan_pending;
 struct xide_rename_plan {xatomic32 references;xide_rename_plan_info info;plan_document* documents;xide_rename_plan_edit* edits;xstrview replacement;};
 static int planStopped(plan_stop* s){if(!s->latched && s->cancelled)s->latched=s->cancelled(s->user)!=0;return s->latched;}
 static int planCancel(void* user){return planStopped(user);}
@@ -77,8 +77,8 @@ xide_rename_plan* xideRenamePlanCreate(const xide_rename_plan_input* inputs,size
  for(size_t i=0;i<documents;++i){
   if(planStopped(&stop))goto done;
   plan_pending* d=pending+i;d->input=inputs+i;d->original=i;++prepared;why=XIDE_RENAME_PLAN_SOURCE;if(!planSource(d,&stop))goto done;
-  d->key=xidePathNativeWide(d->input->source.path);d->uri=xideLspPathToUri(d->input->source.path,NULL);why=XIDE_RENAME_PLAN_MEMORY;if(!d->key || !d->uri)goto done;
-  why=XIDE_RENAME_PLAN_LIMIT;if(!planCharge(&known,(wcslen(d->key)+1)*sizeof(wchar_t),limit) || !planCharge(&known,strlen(d->uri)+1,limit))goto done;
+  d->key=xidePathNativeKey(d->input->source.path);d->uri=xideLspPathToUri(d->input->source.path,NULL);why=XIDE_RENAME_PLAN_MEMORY;if(!d->key || !d->uri)goto done;
+  why=XIDE_RENAME_PLAN_LIMIT;if(!planCharge(&known,xidePathKeyBytes(d->key),limit) || !planCharge(&known,strlen(d->uri)+1,limit))goto done;
  }
  qsort(pending,documents,sizeof(*pending),planDocOrder);
  for(size_t i=0;i<documents;++i){why=XIDE_RENAME_PLAN_SOURCE;if(i && !planDocOrder(pending+i-1,pending+i))goto done;mapping[pending[i].original]=i;}

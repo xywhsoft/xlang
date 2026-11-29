@@ -5,18 +5,18 @@
  * GUI compatibility retains its original actor and runtime. */
 static int reverseCompare(xls_dependency_key left,xls_dependency_key right,void* user)
 {(void)user;return xidePathNativeKeyCompare(left.data,right.data);}
-static wchar_t* reverseKey(const char* path)
+static xide_path_key* reverseKey(const char* path)
 {
- char* lexical=xidePathResolveLexical(NULL,path);wchar_t* key=lexical ? xidePathNativeWide(lexical) : NULL;
+ char* lexical=xidePathResolveLexical(NULL,path);xide_path_key* key=lexical ? xidePathNativeKey(lexical) : NULL;
  free(lexical);return key;
 }
 static int reverseAffected(xide_diagnostic_store* store,const char* path,uint64_t* affected)
 {
  *affected=0;
  if(!store->reverse){++store->reverseFallbacks;return 0;}
- wchar_t* key=reverseKey(path);
+ xide_path_key* key=reverseKey(path);
  if(!key){++store->reverseFallbacks;*affected=UINT64_MAX;return 1;}
- int okay=xlsDependencyGraphFind(store->reverse,(xls_dependency_key){key,(wcslen(key)+1)*sizeof(*key)},affected);
+ int okay=xlsDependencyGraphFind(store->reverse,(xls_dependency_key){key,xidePathKeyBytes(key)},affected);
  free(key);if(!okay)++store->reverseFallbacks;return okay;
 }
 static void reverseFreeKeys(xls_dependency_key* keys,size_t count)
@@ -30,9 +30,9 @@ static xls_dependency_key* reverseKeys(record* value,size_t* count,xcancel* canc
  if(!n || !keys)return NULL;
  for(size_t list=0;list<2;++list)for(size_t i=0;i<xrtValueCount(lists[list]);++i){
   if(xrtCancelRequested(cancel))goto failed;
-  const char* path=string(get(xrtValueArrayGet(lists[list],i),"path"));wchar_t* key=path ? reverseKey(path) : NULL;
+  const char* path=string(get(xrtValueArrayGet(lists[list],i),"path"));xide_path_key* key=path ? reverseKey(path) : NULL;
   if(!key)goto failed;
-  keys[(*count)++]=(xls_dependency_key){key,(wcslen(key)+1)*sizeof(*key)};
+  keys[(*count)++]=(xls_dependency_key){key,xidePathKeyBytes(key)};
  }
  return keys;
 failed:reverseFreeKeys(keys,*count);*count=0;return NULL;

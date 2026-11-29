@@ -42,7 +42,7 @@ static int workspaceMerge(reference_output* out,reference_output* part,xcancel* 
    file=row;checked=row->proof;if(!row->proof || !xrtJsonWrite(row->proof,&json,workspaceProofCharge,&used))return fail(out,"Workspace source proof charge exceeded.");
   }else if(row->proof!=file->proof && row->proof!=checked){if(!workspaceProofSame(file->proof,row->proof))return fail(out,"Workspace scopes disagree on a reference document proof.");checked=row->proof;}
   if(previous && !compareRow(previous,row)){++duplicates;continue;}
-  if(!charge(&used.bytes,strlen(row->path)+1+(wcslen(row->key)+1)*sizeof(wchar_t),RESULT_BYTES) || count>=RESULT_BYTES/sizeof(result_row))return fail(out,"Workspace reference storage budget exceeded.");
+  if(!charge(&used.bytes,strlen(row->path)+1+xidePathKeyBytes(row->key),RESULT_BYTES) || count>=RESULT_BYTES/sizeof(result_row))return fail(out,"Workspace reference storage budget exceeded.");
   previous=row;++count;
  }
  if(!xrtArrayInit(&merged,sizeof(result_row)) || !xrtArrayReserve(&merged,count))goto failed;

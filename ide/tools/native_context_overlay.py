@@ -237,6 +237,11 @@ def derive(frontend: Path, output: Path) -> list[dict]:
             source = source.replace(marker, wrapper + marker, 1)
             seams = 3
         elif original.stem == "xl6_imports":
+            dotted_path = "            dotted[i] = '\\\\';"
+            if source.count(dotted_path) != 1:
+                raise ValueError('source import path separator seam changed')
+            source = source.replace(dotted_path,
+                '#ifdef _WIN32\n' + dotted_path + "\n#else\n            dotted[i] = '/';\n#endif", 1)
             # Only the reviewed package-selection ABI has this field. Earlier
             # cohorts keep their original initialization and report no support.
             if native_selection:
@@ -307,7 +312,7 @@ def derive(frontend: Path, output: Path) -> list[dict]:
                 after='    if (boundPackage) {\n        xlsRawBodyEnvironmentMissing();\n        xlsFrontendInputUsageFailure(deps->sourceOverlay);\n        xlsModuleGraphDecline();\n        XL6_AstNode* interfaceRoot;'
                 if source.count(before)!=1:raise ValueError('current compiled interface dependency seam changed')
                 source=source.replace(before,after)
-            seams = (20 if current else 19)+(2 if native_selection else 0)
+            seams = (21 if current else 20)+(2 if native_selection else 0)
         else:
             source = _completion_namespace(source)
             seams = 3
@@ -318,5 +323,7 @@ def derive(frontend: Path, output: Path) -> list[dict]:
                          compiledSource=str(compiled), compiledSha256=hashlib.sha256(compiled.read_bytes()).hexdigest(),
                          contextCohort='current-2084f8ac' if current else 'legacy',auditedDependencies=audited,
                          auditedSeams=seams, change=("bounded pre-import entry AST reuse,allocation-free usedmask andoptional persistent original hit/miss overlay topology;failed matching disablesproof;source reporting,path rules and parser fallback retained" if original.stem == "xl6_source_overlay" else "request-owned directory/package inputs; original resolution/validation rules retained; default calls unchanged")))
-        if original.stem=="xl6_imports":rows[-1]['nativePackageSelection']=native_selection
+        if original.stem=="xl6_imports":
+            rows[-1]['nativePackageSelection']=native_selection
+            rows[-1]['change'] += '; dotted source imports use the native path separator'
     return rows

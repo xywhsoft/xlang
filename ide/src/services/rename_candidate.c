@@ -33,7 +33,7 @@ static xide_rename_scope* prepareScope(candidate_input* in,const xvalue* extensi
  for(size_t i=0;i<xrtValueCount(roots);++i){
   if(stopped(cancel))goto done;
   const char* path=text(xrtValueArrayGet(roots,i),262144);uint64_t owners=0;
-  wchar_t* key=path && xrtPathIsAbs(path) && xidePathHasExtension(path,".xl")?xidePathNativeWide(path):NULL;
+  xide_path_key* key=path && xrtPathIsAbs(path) && xidePathHasExtension(path,".xl")?xidePathNativeKey(path):NULL;
   int valid=key && xideAnalysisCatalogOwnersNative(in->catalog,key,&owners) && !owners;free(key);
   if(!valid){fail(out,-32602,"Standalone rename roots must be absolute unowned xlang files.");goto done;}
   for(size_t j=0;j<count;++j)if(xidePathLexicalEqual(path,xlsContextSpec(files[j])->entry)){fail(out,-32602,"Duplicate standalone rename root.");goto done;}
@@ -64,7 +64,7 @@ static xide_rename_scope* standardScope(candidate_input* in,xcancel* cancel,cand
  xls_context* files[64]={0};size_t count=0;xide_rename_scope* scope=NULL;
  for(size_t i=0;i<in->count;++i){
   if(stopped(cancel))goto done;
-  const char* path=in->docs[i].path;uint64_t owners=0;wchar_t* key=xidePathNativeWide(path);
+  const char* path=in->docs[i].path;uint64_t owners=0;xide_path_key* key=xidePathNativeKey(path);
   int okay=key && xideAnalysisCatalogOwnersNative(in->catalog,key,&owners);free(key);
   if(!okay || !xrtPathIsAbs(path) || !xidePathHasExtension(path,".xl")){fail(out,-32602,"Invalid captured xlang source path.");goto done;}
   if(owners)continue;

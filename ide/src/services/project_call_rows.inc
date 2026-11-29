@@ -1,6 +1,6 @@
 /* Collect only the selected adjacency. Copy an endpoint once per distinct
  * neighbor of a provider; no graph or AST needs to remain pinned by a reply. */
-typedef struct call_endpoint {xide_call_item item;wchar_t* key;} call_endpoint;
+typedef struct call_endpoint {xide_call_item item;xide_path_key* key;} call_endpoint;
 typedef struct call_row {call_endpoint* endpoint;xide_call_range site;} call_row;
 struct call_collection {xarray endpoints,rows;size_t bytes;int found;};
 
@@ -28,13 +28,13 @@ static int callStorageFits(const call_collection* calls)
 static call_endpoint* addCallEndpoint(call_collection* calls,const xide_call_item* item)
 {
  size_t pathBytes=strlen(item->path)+1;
- wchar_t* key=xidePathNativeWide(item->path);
+ xide_path_key* key=xidePathNativeKey(item->path);
  if(!key)return NULL;
  size_t bytes=sizeof(call_endpoint);
  if(!charge(&bytes,pathBytes,RESULT_BYTES) ||
     !charge(&bytes,item->name.Size,RESULT_BYTES) ||
     !charge(&calls->bytes,bytes,RESULT_BYTES) ||
-    !charge(&calls->bytes,(wcslen(key)+1)*sizeof(wchar_t),RESULT_BYTES)){free(key);return NULL;}
+    !charge(&calls->bytes,xidePathKeyBytes(key),RESULT_BYTES)){free(key);return NULL;}
  call_endpoint* endpoint=xrtMalloc(bytes);
  if(!endpoint){free(key);return NULL;}
  char* path=(char*)(endpoint+1);

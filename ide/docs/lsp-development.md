@@ -29,6 +29,23 @@ python -B ide/tools/check_lsp_release_candidate.py --candidate-report $report `
 
 ## Linux x64 协议、stdio、工作区和编译器工具链复验
 
+在仓库根目录构建独立的 `xlang-ls`。日常验证使用 `release/linux_x64` 的编译器和工作目录。涉及大小写或文件身份的协议夹具放在 Linux 本地文件系统上。
+
+```sh
+runtime="$PWD/release/linux_x64"
+build="$PWD/ide/build/Release/lsp-linux-native"
+tools="$PWD/ide/tools"
+fixture=$(mktemp -d /tmp/xlang-lsp-native.XXXXXXXX)
+python3 -B "$tools/build_lsp_core.py" --output "$build" --server --skip-tests --jobs 1
+(cd "$runtime" &&
+  python3 -B "$tools/check_lsp_stdio_entry.py" --server "$build/xlang-ls" \
+    --compiler "$runtime/xl" --output "$fixture/stdio" &&
+  python3 -B "$tools/check_lsp_workspace_references.py" --server "$build/xlang-ls" \
+    --output "$fixture/references" &&
+  python3 -B "$tools/check_lsp_incremental.py" --server "$build/xlang-ls" \
+    --compiler "$runtime/xl" --output "$fixture/incremental")
+```
+
 在仓库根目录使用 C 编译器构建协议和 stdio 测试，运行时直接加载随包引擎的 XRT。测试覆盖分段帧、消息所有权、严格 UTF-8、文件 URI、UTF-16 位置、EOF 和打开管道时取消读线程。
 
 ```sh
@@ -62,7 +79,7 @@ cc -std=gnu11 -O2 -Wall -Wextra -Werror -Wno-unused-parameter -finput-charset=UT
 (cd "$runtime" && "$output/workspace_discovery_posix_test" "$fixture")
 ```
 
-Linux 支持本地绝对路径和 `localhost` 文件 URI。完整服务进程和原生语义分析仍需在 Linux 上验收。
+Linux 支持本地绝对路径和 `localhost` 文件 URI，独立服务可通过 stdio 接收标准 LSP 请求。
 
 编译器子进程测试运行随包的 `xl`。测试以中文路径下的实际源文件核对成功与错误两种 JSON 结果，另外检查输入队列、分流、日志、进程树取消和退出后的管道回收。
 
@@ -90,6 +107,12 @@ cc -std=c11 -O2 -Wall -Wextra -Werror -D_GNU_SOURCE=1 -finput-charset=UTF-8 \
 ```
 
 ## 实施记录
+
+2026-11-29，Linux x64 独立 `xlang-ls` 启动入口接入原生分析、增量编辑和工作区索引。服务复用 XRT 的互斥量和事件，以及共用的 stdio 收发和请求分发。路径索引使用平台原生键，点分源码导入在生成的分析前端中使用平台路径分隔符。客户端提前关闭 stdout 时，服务清理分析线程再退出。
+
+WSL 中的 Linux 候选通过 46 组协议回归，夹具使用区分大小写的文件系统。32、128 和 512 个辅助函数的定向测试中，已缓存补全的 stdio 往返 P95 为 11.90–12.18 ms，改动后补全为 12.30–14.85 ms，每档各 15 次。该构建使用的最高 glibc 符号版本是 2.38，Linux 包仍待验证。
+
+Windows 0.111 配套候选通过 46 组协议回归、5 项启动和退出检查及 11 项 IDE 联调。首次 GUI 联调在补全弹窗截图检查中失败，独立复跑通过。12 个场景的正确性对照通过 720 次请求，48 个服务进程均正常退出。109,256 行工作区通过八次成员编辑和两轮关闭重开。正式性能校准预检的可用提交额度为 4.09 GiB，低于 5 GiB 的启动要求。Windows 发布目录继续使用 0.110。见 [独立语言服务与配套候选验收](../../dev/release-materials/provenance/lsp-linux-server-20261129.json)。
 
 2026-11-29，Linux 源码检查和快照工作线程复用 XRT 互斥量、线程和唤醒事件。已保存检查和 CLI 快照共用原有诊断及来源校验。Linux 使用本地绝对路径和区分大小写的文件键，磁盘来源校验从打开的文件句柄取得 Unix 微秒，再按编译器报告版本换算。CLI 后端将覆盖文本写入仅当前用户可访问的临时目录，正常完成和取消均清理该目录。
 

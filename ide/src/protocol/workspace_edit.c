@@ -9,7 +9,7 @@
 #define EDIT_FILE_BYTES (8u*1024u*1024u)
 #define EDIT_TOTAL_BYTES (64u*1024u*1024u)
 #define EDIT_MAX_BYTES (256u*1024u*1024u)
-typedef struct capture {const xide_workspace_edit_input* input;size_t index;char* path;wchar_t* key;int used;} capture;
+typedef struct capture {const xide_workspace_edit_input* input;size_t index;char* path;xide_path_key* key;int used;} capture;
 typedef struct pending_edit {xide_workspace_text_edit view;xstrview replacement;} pending_edit;
 typedef struct preparation {int (*cancelled)(void*);void* user;int stopped;size_t used,limit;} preparation;
 struct xide_workspace_edit {xatomic32 references;xide_workspace_edit_info info;xarray documents,edits,annotations;};
@@ -92,7 +92,7 @@ done:
 }
 xide_workspace_edit* xideWorkspaceEditPrepare(const xvalue* value,const xide_workspace_edit_input* inputs,size_t count,int requireProof,size_t budget,int (*cancelled)(void*),void* user,enum xide_workspace_edit_error* output)
 {
- enum xide_workspace_edit_error why=XIDE_WORKSPACE_EDIT_ARGUMENT;xide_workspace_edit* plan=NULL;capture* captured=NULL;pending_edit* pending=NULL;xide_lsp_position* positions=NULL;char* body=NULL;wchar_t* lookup=NULL;
+ enum xide_workspace_edit_error why=XIDE_WORKSPACE_EDIT_ARGUMENT;xide_workspace_edit* plan=NULL;capture* captured=NULL;pending_edit* pending=NULL;xide_lsp_position* positions=NULL;char* body=NULL;xide_path_key* lookup=NULL;
  preparation p={cancelled,user,0,0,budget?budget:128u*1024u*1024u};size_t docs=0,edits=0,annotations=0,prepared=0,uriBytes=0,beforeBytes=0,afterBytes=0,scratchBytes=0,replacementBytes=0;
  if(!value || xrtValueType(value)!=XVALUE_OBJECT || (count && !inputs) || count>512 || (requireProof!=0 && requireProof!=1))goto done;
  why=XIDE_WORKSPACE_EDIT_LIMIT;if(p.limit>EDIT_MAX_BYTES || !charge(&p,sizeof(*plan)))goto done;
@@ -108,8 +108,8 @@ xide_workspace_edit* xideWorkspaceEditPrepare(const xvalue* value,const xide_wor
   if(stop(&p)){why=XIDE_WORKSPACE_EDIT_CANCELLED;goto done;}const xide_workspace_edit_input* in=inputs+i;captured[i].input=in;captured[i].index=i;prepared=i+1;
   why=XIDE_WORKSPACE_EDIT_ARGUMENT;if(!in->uri || !in->text || (in->hasVersion!=0 && in->hasVersion!=1) || (in->hasVersion && !in->identity))goto done;
   size_t bytes=strlen(in->uri)+1;why=XIDE_WORKSPACE_EDIT_LIMIT;if(bytes>65536 || bytes>1024u*1024u-uriBytes || !charge(&p,bytes))goto done;uriBytes+=bytes;scratchBytes+=bytes;
-  why=XIDE_WORKSPACE_EDIT_SOURCE;captured[i].path=xideLspUriToPath(in->uri,NULL);if(!captured[i].path)goto done;captured[i].key=xidePathLexicalWide(captured[i].path);if(!captured[i].key)goto done;
-  bytes=strlen(captured[i].path)+1+(wcslen(captured[i].key)+1)*sizeof(wchar_t);why=XIDE_WORKSPACE_EDIT_LIMIT;if(!charge(&p,bytes))goto done;scratchBytes+=bytes;
+  why=XIDE_WORKSPACE_EDIT_SOURCE;captured[i].path=xideLspUriToPath(in->uri,NULL);if(!captured[i].path)goto done;captured[i].key=xidePathLexicalKey(captured[i].path);if(!captured[i].key)goto done;
+  bytes=strlen(captured[i].path)+1+xidePathKeyBytes(captured[i].key);why=XIDE_WORKSPACE_EDIT_LIMIT;if(!charge(&p,bytes))goto done;scratchBytes+=bytes;
  }
  if(count)qsort(captured,count,sizeof(*captured),captureOrder);
  why=XIDE_WORKSPACE_EDIT_SOURCE;for(size_t i=1;i<count;++i)if(!captureOrder(captured+i-1,captured+i))goto done;
@@ -131,7 +131,7 @@ xide_workspace_edit* xideWorkspaceEditPrepare(const xvalue* value,const xide_wor
   why=XIDE_WORKSPACE_EDIT_SHAPE;if(versioned){if(!stringView(field(identifier,"uri"),65535,0,&uri))goto done;items=field(row,"edits");}else items=xrtValueObjectAt(changes,i,&uri);
   if(!items || xrtValueType(items)!=XVALUE_ARRAY || !uri.Size || uri.Size>65535 || memchr(uri.Data,0,uri.Size) || !xrtUtf8Valid(uri,NULL))goto done;
   size_t n=xrtValueCount(items);why=XIDE_WORKSPACE_EDIT_LIMIT;if(n>65536-edits)goto done;edits+=n;
-  why=XIDE_WORKSPACE_EDIT_SOURCE;char* path=xideLspUriToPath(uri.Data,NULL);if(!path)goto done;lookup=xidePathLexicalWide(path);free(path);if(!lookup)goto done;
+  why=XIDE_WORKSPACE_EDIT_SOURCE;char* path=xideLspUriToPath(uri.Data,NULL);if(!path)goto done;lookup=xidePathLexicalKey(path);free(path);if(!lookup)goto done;
   size_t low=0,high=count;while(low<high){size_t mid=low+(high-low)/2;if(xidePathNativeKeyCompare(captured[mid].key,lookup)<0)low=mid+1;else high=mid;}if(low==count || xidePathNativeKeyCompare(captured[low].key,lookup) || captured[low].used)goto done;free(lookup);lookup=NULL;
   capture* c=captured+low;const xide_workspace_edit_input* in=c->input;c->used=1;xide_workspace_edit_document* d=xrtArrayGet(&plan->documents,i);
   d->path=c->path;scratchBytes-=strlen(c->path)+1;c->path=NULL;d->uri=copyString(xrtStrView(in->uri),&p);why=XIDE_WORKSPACE_EDIT_MEMORY;if(!d->uri)goto done;

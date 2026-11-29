@@ -294,7 +294,7 @@ def main():
         again = query(second, edited, version, 2, 1, {'value', 'beta'})
         assert again['analysis']['builds'] == value['analysis']['builds'] and again['analysis']['cacheHits'] == value['analysis']['cacheHits']+1 and again['analysis']['lastBuildEntryParse'] == value['analysis']['lastBuildEntryParse'], again
         done('exact-result-hit-preserves-last-build-work-without-claiming-new-parse')
-        second.open(entry, entry_text, 1)
+        second.open(entry, entry_text+'// unsaved entry overlay\r\n', 1)
         value = query(second, edited, version, 2, 1, {'value', 'beta'})
         assert value['entryOpen'] and value['analysis']['lastBuildEntryParse']['parsed'] == 1 and value['analysis']['lastBuildEntryParse']['bytes'] == 0 and store(second)['versions'] > 0, value
         builds = value['analysis']['builds']

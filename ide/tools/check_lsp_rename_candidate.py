@@ -4,6 +4,7 @@ import argparse
 import copy
 import hashlib
 import json
+import os
 from pathlib import Path
 from check_language_snapshots import Client
 from check_lsp_analysis_configuration import LISTS, PROFILE
@@ -268,7 +269,7 @@ def main():
         report['protectedUnchanged'] = all(hashlib.sha256(Path(p).read_bytes()).hexdigest() == h for p, h in protected.items())
         (out/'result.json').write_text(json.dumps(report, ensure_ascii=False, indent=2)+'\n', encoding='utf8')
     stderr = [value for value in report['stderr'] if value]
-    assert report['protectedUnchanged'] and stderr == ['xlang-ls: rejected textDocument/didChange notification.\r\n'], (report['protectedUnchanged'], stderr)
+    assert report['protectedUnchanged'] and stderr == ['xlang-ls: rejected textDocument/didChange notification.' + os.linesep], (report['protectedUnchanged'], stderr)
     print(json.dumps(dict(status='passed', cases=len(cases), proof=str(out/'result.json')), ensure_ascii=False))
 
 

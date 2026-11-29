@@ -35,7 +35,7 @@ const xls_context* xideRenameScopeAt(const xide_rename_scope*,size_t);
  * key with the same existing catalog convention. Neither checks physical file
  * identity or OS write permission. Contexts are exact analysis identities, not
  * a claim that all their files have been checked. */
-int xideRenameScopeOwnersNative(const xide_rename_scope*,const wchar_t*,uint64_t*);
+int xideRenameScopeOwnersNative(const xide_rename_scope*,const xide_path_key*,uint64_t*);
 int xideRenameScopeOwners(const xide_rename_scope*,const char*,uint64_t*);
 /* Worker metadata binding, no source/manifest/body I/O. claimed is untrusted
  * decoded metadata. Its .xl entry must be explicitly registered in the captured

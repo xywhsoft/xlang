@@ -1,4 +1,4 @@
-typedef struct plan_source {xide_semantic_source source;wchar_t* key;} plan_source;
+typedef struct plan_source {xide_semantic_source source;xide_path_key* key;} plan_source;
 static int planSourceOrder(const void* a,const void* b){return xidePathNativeKeyCompare(((const plan_source*)a)->key,((const plan_source*)b)->key);}
 static int workspaceRenamePlan(reference_input* in,reference_output* out,xcancel* cancel)
 {
@@ -9,7 +9,7 @@ static int workspaceRenamePlan(reference_input* in,reference_output* out,xcancel
  for(size_t i=0;i<out->graphs.Count;++i){
   if(stopped(cancel))goto done;
   xide_reference_shard* shard=xideSemanticReferenceGraphRetainShard(((xide_reference_graph**)out->graphs.Data)[i]);size_t n=xideSemanticReferenceShardSources(shard);int complete=1;
-  for(size_t j=0;j<n;++j){plan_source row={0};if(stopped(cancel) || !xideSemanticReferenceShardSource(shard,j,&row.source)){complete=0;break;}row.key=xidePathNativeWide(row.source.path);if(!row.key || !charge(&keys,(wcslen(row.key)+1)*sizeof(wchar_t),RESULT_BYTES-sources.Capacity*sizeof(plan_source)) || !xrtArrayPush(&sources,&row)){free(row.key);complete=0;break;}}
+  for(size_t j=0;j<n;++j){plan_source row={0};if(stopped(cancel) || !xideSemanticReferenceShardSource(shard,j,&row.source)){complete=0;break;}row.key=xidePathNativeKey(row.source.path);if(!row.key || !charge(&keys,xidePathKeyBytes(row.key),RESULT_BYTES-sources.Capacity*sizeof(plan_source)) || !xrtArrayPush(&sources,&row)){free(row.key);complete=0;break;}}
   xideSemanticReferenceShardRelease(shard);if(!complete)goto done;
  }
  if(!xrtArraySort(&sources,planSourceOrder))goto done;

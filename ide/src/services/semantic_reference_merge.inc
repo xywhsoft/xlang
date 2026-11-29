@@ -1,5 +1,5 @@
 /* Batch union of original provider components; no binding/name inference. */
-typedef struct merge_source {const reference_source* source;wchar_t* key;uint32_t index;} merge_source;
+typedef struct merge_source {const reference_source* source;xide_path_key* key;uint32_t index;} merge_source;
 typedef struct merge_declaration {size_t relations;uint32_t source,start,end,index;int units;unsigned kinds,unsupported,renamePolicy;} merge_declaration;
 static int mergeSourceOrder(const void* a,const void* b)
 {const merge_source *x=a,*y=b;int n=xidePathNativeKeyCompare(x->key,y->key);return n ? n : unsignedOrder(x->index,y->index);}
@@ -33,11 +33,11 @@ xide_reference_family* xideSemanticReferenceGraphsFamily(xide_reference_graph* c
  for(size_t i=0;i<count;++i)for(size_t j=0;j<graphs[i]->shard->sources;++j){
   if(!(prepared%64) && familyStopped(cancelled,user)){why=XIDE_REFERENCE_FAMILY_CANCELLED;goto done;}
   merge_source* at=files+prepared;*at=(merge_source){graphs[i]->shard->source+j,NULL,(uint32_t)prepared};++prepared;
-  at->key=xidePathNativeWide(at->source->path);why=XIDE_REFERENCE_FAMILY_MEMORY;if(!at->key)goto done;
-  why=XIDE_REFERENCE_FAMILY_LIMIT;if(!referenceCharge(&known,(wcslen(at->key)+1)*sizeof(wchar_t),limit))goto done;
+  at->key=xidePathNativeKey(at->source->path);why=XIDE_REFERENCE_FAMILY_MEMORY;if(!at->key)goto done;
+  why=XIDE_REFERENCE_FAMILY_LIMIT;if(!referenceCharge(&known,xidePathKeyBytes(at->key),limit))goto done;
  }
  if(sources)qsort(files,sources,sizeof(*files),mergeSourceOrder);
- size_t canonical=0,seedSource=SIZE_MAX;wchar_t* seedPath=xidePathNativeWide(key->path);why=XIDE_REFERENCE_FAMILY_MEMORY;if(!seedPath)goto done;
+ size_t canonical=0,seedSource=SIZE_MAX;xide_path_key* seedPath=xidePathNativeKey(key->path);why=XIDE_REFERENCE_FAMILY_MEMORY;if(!seedPath)goto done;
  for(size_t i=0;i<sources;++i){
   if(!(i%64) && familyStopped(cancelled,user)){free(seedPath);why=XIDE_REFERENCE_FAMILY_CANCELLED;goto done;}
   const reference_source* s=files[i].source;

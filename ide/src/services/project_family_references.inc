@@ -1,13 +1,13 @@
-static int workspaceFamilyDeclarationOrder(const result_row* row,const wchar_t* key,size_t start,size_t end)
+static int workspaceFamilyDeclarationOrder(const result_row* row,const xide_path_key* key,size_t start,size_t end)
 {int n=xidePathNativeKeyCompare(row->key,key);if(!n)n=(row->start.offset>(int)start)-(row->start.offset<(int)start);return n ? n : (row->end.offset>(int)end)-(row->end.offset<(int)end);}
 static int workspaceFamilyDeclarations(reference_output* out,xcancel* cancel)
 {
  xide_reference_family_info info;if(!xideSemanticReferenceFamilyInfo(out->family,&info))return 0;
- wchar_t* key=NULL;const char* previous=NULL;int okay=1;
+ xide_path_key* key=NULL;const char* previous=NULL;int okay=1;
  for(size_t i=0;i<info.members;++i){
   if(stopped(cancel)){okay=0;break;}
   xide_semantic_source source;size_t start,end;if(!xideSemanticReferenceFamilyMember(out->family,i,&source,&start,&end)){okay=0;break;}
-  if(source.path!=previous){free(key);key=xidePathNativeWide(source.path);previous=source.path;if(!key){okay=0;break;}}
+  if(source.path!=previous){free(key);key=xidePathNativeKey(source.path);previous=source.path;if(!key){okay=0;break;}}
   size_t low=0,high=out->rows.Count;while(low<high){size_t mid=low+(high-low)/2;const result_row* row=(result_row*)out->rows.Data+mid;if(workspaceFamilyDeclarationOrder(row,key,start,end)<0)low=mid+1;else high=mid;}
   if(low>=out->rows.Count || workspaceFamilyDeclarationOrder((result_row*)out->rows.Data+low,key,start,end)){okay=0;break;}
  }

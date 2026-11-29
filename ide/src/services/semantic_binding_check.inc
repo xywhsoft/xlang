@@ -5,9 +5,9 @@
 #define XIDE_BINDING_ALLOC xrtMalloc
 #endif
 #ifndef XIDE_BINDING_PATH
-#define XIDE_BINDING_PATH xidePathNativeWide
+#define XIDE_BINDING_PATH xidePathNativeKey
 #endif
-typedef struct binding_path {wchar_t* key;size_t index;unsigned group;} binding_path;
+typedef struct binding_path {xide_path_key* key;size_t index;unsigned group;} binding_path;
 typedef struct binding_source {uint32_t after;size_t plan;} binding_source;
 typedef struct binding_stop {int (*test)(void*);void* user;int stopped;} binding_stop;
 static int bindingStopped(binding_stop* stop)
@@ -69,8 +69,8 @@ enum xide_binding_check_result xideSemanticBindingsPreserved(
    else{xide_rename_plan_document d;if(!xideRenamePlanDocumentAt(plan,i,&d))goto done;path=d.path;}
    binding_path* at=paths+prepared++;*at=(binding_path){NULL,i,group};
    at->key=XIDE_BINDING_PATH(path);why=XIDE_BINDING_MEMORY;if(!at->key)goto done;
-   why=XIDE_BINDING_LIMIT;size_t units=wcslen(at->key)+1;
-   if(units>(limit-info.bytes)/sizeof(wchar_t) || !referenceCharge(&info.bytes,units*sizeof(wchar_t),limit))goto done;
+   why=XIDE_BINDING_LIMIT;size_t units=xidePathKeyLength(at->key)+1;
+   if(units>(limit-info.bytes)/sizeof(xide_path_key) || !referenceCharge(&info.bytes,units*sizeof(xide_path_key),limit))goto done;
   }
  }
  if(files)qsort(paths,files,sizeof(*paths),bindingPathOrder);

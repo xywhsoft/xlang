@@ -10,7 +10,7 @@
 #define INDEX_PARTS 65536u
 #define INDEX_ROWS 1048576u
 #define INDEX_RESULTS 4096u
-typedef struct symbol_source {const char* path;wchar_t* key;} symbol_source;
+typedef struct symbol_source {const char* path;xide_path_key* key;} symbol_source;
 typedef struct indexed_symbol {size_t ordinal;char* qualified;size_t leaf;uint64_t mask;unsigned source;int kind,position[8];} indexed_symbol;
 typedef struct symbol_part {xatomic32 refs;char* key;xls_context* scope;xide_semantic_symbols* symbols;indexed_symbol* rows;size_t count,bytes;xarray sources;int initialized;} symbol_part;
 typedef struct symbol_entry {symbol_part* part;indexed_symbol* row;unsigned scope;} symbol_entry;
@@ -44,11 +44,11 @@ static int sourceFor(symbol_part* p,xmap* known,const char* path,size_t limit,un
 {
  xbytesview key=keyView(path,strlen(path));const unsigned* found=xrtMapConstGet(known,key);if(found){*out=*found;return 1;}
  if(p->sources.Count>=512 || !xrtPathIsAbs(path))return 0;
- symbol_source source={path,xidePathLexicalWide(path)};if(!source.key)return 0;
+ symbol_source source={path,xidePathLexicalKey(path)};if(!source.key)return 0;
  size_t used=p->bytes;
- if(!charge(&used,(wcslen(source.key)+1)*sizeof(wchar_t),limit) ||
+ if(!charge(&used,xidePathKeyBytes(source.key),limit) ||
     !charge(&used,(p->sources.Count*2+10)*sizeof(symbol_source),limit) || !xrtArrayPush(&p->sources,&source)){free(source.key);return 0;}
- p->bytes+=(wcslen(source.key)+1)*sizeof(wchar_t);*out=(unsigned)p->sources.Count-1;
+ p->bytes+=xidePathKeyBytes(source.key);*out=(unsigned)p->sources.Count-1;
  return xrtMapSet(known,key,out);
 }
 static symbol_part* preparePart(const char* key,xls_context* scope,xide_semantic_symbols* symbols,

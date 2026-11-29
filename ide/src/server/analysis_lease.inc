@@ -46,7 +46,7 @@ static void analysisLeaseInvalidate(server* s)
 }
 static message* analysisLeaseNext(server* s,int* deferred)
 {
- *deferred=0;EnterCriticalSection(&s->lock);message* m=s->head;
+ *deferred=0;serverLock(&s->lock);message* m=s->head;
  if(m){
   s->head=m->next;if(!s->head)s->tail=NULL;m->next=NULL;
   /* Requests are refused while held. Only input notifications are retained;
@@ -57,21 +57,21 @@ static message* analysisLeaseNext(server* s,int* deferred)
    s->deferredTail=m;++s->deferredCount;*deferred=1;m=NULL;
   }else{s->queueBytes-=m->size;--s->queueCount;s->queueInputs-=(size_t)m->input;s->queueObservations-=(size_t)m->observation;}
  }
- LeaveCriticalSection(&s->lock);return m;
+ serverUnlock(&s->lock);return m;
 }
 static void analysisLeaseRelease(server* s)
 {
  /* Splice before later requests without recapturing/cloning any JSON. */
- EnterCriticalSection(&s->lock);
+ serverLock(&s->lock);
  if(s->deferredHead){s->deferredTail->next=s->head;s->head=s->deferredHead;if(!s->tail)s->tail=s->deferredTail;}
  s->deferredHead=s->deferredTail=NULL;s->deferredCount=0;
- LeaveCriticalSection(&s->lock);
+ serverUnlock(&s->lock);
  s->analysisLeaseToken=0;s->analysisLeaseHeld=s->analysisLeaseInvalidated=0;
  if(s->analysisLeaseId){response(s,s->analysisLeaseId,NULL,-32800,"Analysis suspension abandoned before acknowledgement.");xrtValueRelease(s->analysisLeaseId);s->analysisLeaseId=NULL;}
  /* Keep cached records; demand fresh validation/publication after the host's
     source operation, even when it changed only unopened files. */
- for(int i=0;i<DOC_LIMIT;++i)if(s->docs[i].uri && s->automaticDiagnostics){s->diagnosticDue[i]=GetTickCount64()+1;s->diagnosticFailed[i]=0;}
- s->diagnosticSweepAt=GetTickCount64()+1;
+ for(int i=0;i<DOC_LIMIT;++i)if(s->docs[i].uri && s->automaticDiagnostics){s->diagnosticDue[i]=serverNow()+1;s->diagnosticFailed[i]=0;}
+ s->diagnosticSweepAt=serverNow()+1;
 #ifdef XLS_COMPILER_XRT
  s->workspaceRefresh.seen=0;
  if(automaticWorkspaceMode(s) && (s->catalog || xideWorkspaceFoldersCount(s->folders)))automaticWorkspaceChanged(s,0,"Analysis resumed after a source-reader lease.");

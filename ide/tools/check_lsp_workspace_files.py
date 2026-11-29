@@ -4,6 +4,7 @@ import argparse
 import copy
 import hashlib
 import json
+import os
 from pathlib import Path
 from check_language_snapshots import Client
 from check_lsp_analysis_configuration import LISTS, PROFILE
@@ -91,7 +92,9 @@ def main():
         done('workspace-symbol-discovers-roots-with-zero-open-documents')
         c.stop()
         duplicate = copy.deepcopy(config)
-        duplicate['standaloneRoots'] += [str(paths['main']).upper(), paths['closed'].as_posix()]
+        main_path = paths['main'].as_posix()
+        alias = main_path.upper() if os.name == 'nt' else f'{root.as_posix()}/./{paths["main"].name}'
+        duplicate['standaloneRoots'] += [alias, paths['closed'].as_posix()]
         c = start(duplicate)
         rename(c)
         done('native-alias-and-open-root-union-does-not-duplicate-edits')

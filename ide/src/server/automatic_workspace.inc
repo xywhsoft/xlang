@@ -12,7 +12,7 @@ static int automaticWorkspaceBlocked(const server* s)
 static void automaticWorkspaceCancel(server* s,int reschedule)
 {
  if(s->discovery.query){xideWorkspaceDiscoveryCancel(s->discovery.query);xideWorkspaceDiscoveryQueryDestroy(s->discovery.query);s->discovery.query=NULL;discoveryIncrement(&s->discovery.cancelled);}
- s->discovery.pending=reschedule!=0;if(reschedule)s->discovery.due=GetTickCount64()+DISCOVERY_DEBOUNCE;
+ s->discovery.pending=reschedule!=0;if(reschedule)s->discovery.due=serverNow()+DISCOVERY_DEBOUNCE;
 }
 static void discoveryWaitingClear(server* s,size_t i)
 {s->discovery.waitingBytes-=s->discovery.waiting[i].bytes;xrtValueRelease(s->discovery.waiting[i].message);memset(s->discovery.waiting+i,0,sizeof(s->discovery.waiting[i]));}
@@ -60,7 +60,7 @@ static int automaticWorkspaceAwait(server* s,const xvalue* message,const char* m
  /* A retained DOM is immutable; no body/JSON copy or owner serialization. */
  s->discovery.waiting[slot].message=xrtValueRetain(message);s->discovery.waiting[slot].bytes=bytes;s->discovery.waitingBytes+=bytes;
  s->discovery.waiting[slot].serial=s->inputSerial;s->discovery.waiting[slot].folders=s->folderRevision;
- if(s->discovery.failedState){s->discovery.failedState=0;s->discovery.pending=1;s->discovery.due=GetTickCount64();}
+ if(s->discovery.failedState){s->discovery.failedState=0;s->discovery.pending=1;s->discovery.due=serverNow();}
  return 1;
 }
 static void discoveryFailed(server* s,const char* error)
@@ -85,7 +85,7 @@ static void pollAutomaticWorkspace(server* s)
 {
  if(!automaticWorkspaceMode(s) || !s->discovery.ready || s->shutdown || s->analysisLeaseToken){automaticWorkspaceCancel(s,automaticWorkspaceMode(s) && s->discovery.pending && !s->shutdown);return;}
  if(xideDiscoverySnapshotInvalidated(s->discovery.installed))automaticWorkspaceChanged(s,0,"Workspace discovery proof became stale.");
- EnterCriticalSection(&s->lock);size_t inputs=s->queueInputs;LeaveCriticalSection(&s->lock);if(inputs)return;
+ serverLock(&s->lock);size_t inputs=s->queueInputs;serverUnlock(&s->lock);if(inputs)return;
  if(s->discovery.query){
   if(s->discovery.jobRevision!=s->discovery.revision || s->discovery.jobFolders!=s->folderRevision){automaticWorkspaceCancel(s,1);return;}
   char error[512]={0};xide_discovery_work work={0};int state=xideWorkspaceDiscoveryResult(s->discovery.query,NULL,&work,error,sizeof(error));if(state==XIDE_DISCOVERY_PENDING)return;s->discovery.work=work;
@@ -97,7 +97,7 @@ static void pollAutomaticWorkspace(server* s)
   xideDiscoverySnapshotRelease(snapshot);
   if(okay)discoveryDrain(s,serial);else discoveryFailed(s,*e.message?e.message:"Cannot install automatic workspace bindings.");return;
  }
- if(!s->discovery.pending || GetTickCount64()<s->discovery.due || !xideWorkspaceDiscoveryIdle(s->discovery.service))return;
+ if(!s->discovery.pending || serverNow()<s->discovery.due || !xideWorkspaceDiscoveryIdle(s->discovery.service))return;
  xide_model_error error={0};if(!s->discovery.service)s->discovery.service=xideWorkspaceDiscoveryCreate(NULL,&error);
  s->discovery.query=s->discovery.service?xideWorkspaceDiscoverySubmit(s->discovery.service,s->folders,s->discovery.package):NULL;
  if(!s->discovery.query || !xideWorkspaceDiscoverySetWake(s->discovery.query,nativeWake,s)){automaticWorkspaceCancel(s,0);discoveryFailed(s,*error.message?error.message:"Cannot submit bounded workspace discovery.");return;}

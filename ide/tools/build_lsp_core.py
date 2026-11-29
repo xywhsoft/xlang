@@ -16,6 +16,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from xrt_process_tree_overlay import derive as derive_process_runtime
@@ -782,7 +783,10 @@ def main() -> None:
     if not 1<=args.jobs<=8:parser.error('--jobs must be in1..8')
     if args.typed_coordinate_certificate and (os.name != 'nt' or args.configuration != 'Release' or args.cflag):
         parser.error('--typed-coordinate-certificate requires the standard Windows Release compiler flags')
-    tests = CORE_TESTS + (HOST_TESTS if args.server else ())
+    if args.server and os.name != "nt" and not sys.platform.startswith("linux"):
+        parser.error("the standalone language-server host supports Windows and Linux")
+    windows_host_tests = args.server and os.name == "nt"
+    tests = CORE_TESTS + (HOST_TESTS if windows_host_tests else ())
     tests=(*tests,'analysis_ir_projection_test')
     frontend, output = args.frontend_root.resolve(), args.output.resolve()
     cc = Path(args.cc).resolve()
@@ -827,9 +831,8 @@ def main() -> None:
                       "analysis_semantic_final_input_test", "analysis_ir_input_test", "analysis_ir_call_cache_contract_test", "analysis_ir_name_cache_contract_test", "analysis_ir_handle_group_contract_test", "analysis_ir_pipeline_nodes_test", "analysis_ir_pipeline_contract_test", "analysis_ir_function_exit_contract_test", "analysis_final_environment_test", "analysis_index_canonical_guards_test",
                       "analysis_semantic_alias_reads_test", "analysis_type_constructor_test", "analysis_ir_derived_test", "analysis_ir_parameters_test", "analysis_ir_classifier_test", "analysis_model_source_test", "analysis_ir_topology_test")) for name in tests]
     if args.server:
-        if os.name != "nt":
-            parser.error("the current host still uses Windows transport/process adapters; the standalone core is separate")
         sources += [(ide / path, True) for path in SERVER_SOURCES]
+    if windows_host_tests:
         sources += [(ide / path, True) for path in CLIENT_TEST_SOURCES]
     if any(not path.is_file() for path, _ in sources):
         parser.error("frontend root must contain the shared xlang lexer, parser, AST and XRT assets")
@@ -857,7 +860,7 @@ def main() -> None:
     # fact collection or index algorithm is duplicated in the IDE.
     try:
         owner_coordinator, owner_snapshot, owner_overlays = (prepare_reference_owner_fixture(ide, output)
-            if args.server and not args.skip_tests else (None, None, []))
+            if windows_host_tests and not args.skip_tests else (None, None, []))
         original_index, generated_index, index_overlay = prepare_native_index(frontend, output)
         original_ir, generated_ir, ir_overlay = prepare_native_ir(frontend, output)
         original_sem, generated_sem, sem_overlay = prepare_native_sem(frontend, output)

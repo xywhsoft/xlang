@@ -20,8 +20,12 @@
 #include "protocol/workspace_symbol_wire.h"
 #endif
 #include "protocol/signature_help.h"
-#include <windows.h>
+#include "platform/utf8.h"
+#ifdef _WIN32
 #include <shellapi.h>
+#else
+#include <signal.h>
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -31,6 +35,21 @@
 #define TOTAL_LIMIT (32u*1024u*1024u)
 #define QUEUE_LIMIT (64u*1024u*1024u)
 #define INVALIDATION_LIMIT 128u
+#ifdef _WIN32
+#define SERVER_MUTEX CRITICAL_SECTION
+#define SERVER_EVENT HANDLE
+#define serverLock EnterCriticalSection
+#define serverUnlock LeaveCriticalSection
+#define serverSignal SetEvent
+#define serverNow GetTickCount64
+#else
+#define SERVER_MUTEX xmutex
+#define SERVER_EVENT xevent*
+#define serverLock xrtMutexLock
+#define serverUnlock xrtMutexUnlock
+#define serverSignal xrtEventSet
+static uint64_t serverNow(void) { return (uint64_t)(xrtTimer()*1000); }
+#endif
 typedef struct message { struct message* next; xvalue* value; size_t size; int input,observation; } message;
 typedef struct document { char *uri,*path; xide_path_key* pathKey; const char* text; xls_text* content; int version; unsigned long long generation,identity; unsigned char uriHash[32];xls_context* context;int binding; } document;
 enum syntax_request { SYNTAX_FOLD, SYNTAX_SELECTION, SYNTAX_FORMAT, SYNTAX_RANGE_FORMAT, SYNTAX_QUICK_FIX };
@@ -53,7 +72,7 @@ typedef struct editor_retirement {
  uint64_t submittedThrough,completedThrough;
 } editor_retirement;
 typedef struct server {
- CRITICAL_SECTION lock; HANDLE event; xls_stdio_reader* reader; message *head,*tail; size_t queueBytes,queueCount,queueInputs,queueObservations; int eof,readFailed;
+ SERVER_MUTEX lock; SERVER_EVENT event; xls_stdio_reader* reader; message *head,*tail; size_t queueBytes,queueCount,queueInputs,queueObservations; int eof,readFailed;
  /* Deferred notifications share the reader queue's aggregate quotas. Lease
     state is owner-only; the reader touches queue accounting under lock. */
  message *deferredHead,*deferredTail;size_t deferredCount;
@@ -147,7 +166,7 @@ static xvalue* configurationStamp(const server*,int);
 static xvalue* diagnosticEnvelope(server*,const xvalue*,int,const char*);
 static xstrview sv(const char* s) { return (xstrview){s,strlen(s)}; }
 static xvalue* get(const xvalue* o,const char* key) { return o && xrtValueType(o)==XVALUE_OBJECT ? xrtValueObjectGet(o,sv(key)) : NULL; }
-static const char* string(const xvalue* v) { xstrview s={0}; return v && xrtValueGetString(v,&s) && !memchr(s.Data,0,s.Size) && s.Size<=INT_MAX && (!s.Size || MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,s.Data,(int)s.Size,NULL,0)) ? s.Data : NULL; }
+static const char* string(const xvalue* v) { xstrview s={0}; return v && xrtValueGetString(v,&s) && !memchr(s.Data,0,s.Size) && s.Size<=INT_MAX && (!s.Size || xidePlatformUtf8(s.Data,s.Size)) ? s.Data : NULL; }
 static int put(xvalue* o,const char* key,xvalue* v) { return v && xrtValueObjectSetNew(o,sv(key),v); }
 static xls_context* bindAnalysis(const xide_analysis_catalog* catalog,const char* path,int* state)
 {
@@ -234,7 +253,7 @@ static void pollEditorRetirement(server* s)
 {
  if(!s->retireEditorThrough || s->shutdown)return;
  xls_worker* workers[]={s->analysis,s->semanticAnalysis,s->cursorAnalysis,s->signatureAnalysis};
- uint64_t now=GetTickCount64();
+ uint64_t now=serverNow();
  int pending=0,failed=0;
  for(size_t i=0;i<sizeof(workers)/sizeof(*workers);++i){
   editor_retirement* retirement=&s->editorRetirements[i];
@@ -263,7 +282,7 @@ static void cancelNative(server* s,int documentIndex,int code,const char* reason
   xlsQueryCancel(s->native[i].query); response(s,s->native[i].id,NULL,code,reason); releaseNative(&s->native[i]);
  }
 }
-static void nativeWake(void* user) { server* s=user; SetEvent(s->event); }
+static void nativeWake(void* user) { server* s=user; serverSignal(s->event); }
 static int syntaxPosition(const xvalue* value, const xls_text* text, size_t* offset)
 {
  int line, character;
@@ -713,9 +732,9 @@ static int receive(xvalue* value,size_t length,void* user)
  const char* method=string(get(value,"method"));
  m->input=method && (!strcmp(method,"textDocument/didOpen") || !strcmp(method,"textDocument/didChange") || !strcmp(method,"textDocument/didClose") || !strcmp(method,"textDocument/didSave") || !strcmp(method,"workspace/didChangeWatchedFiles") || !strcmp(method,"workspace/didChangeWorkspaceFolders") || !strcmp(method,"workspace/didChangeConfiguration") || !strcmp(method,"xlang/configureAnalysis"));
  m->observation=stateObservation(method) && validId(get(value,"id"));
- EnterCriticalSection(&s->lock); int okay=s->queueCount<256 && length<=QUEUE_LIMIT-s->queueBytes;
- if(okay) { if(s->tail) s->tail->next=m; else s->head=m; s->tail=m; s->queueBytes+=length; ++s->queueCount; s->queueInputs+=(size_t)m->input; s->queueObservations+=(size_t)m->observation; SetEvent(s->event); }
- LeaveCriticalSection(&s->lock);
+ serverLock(&s->lock); int okay=s->queueCount<256 && length<=QUEUE_LIMIT-s->queueBytes;
+ if(okay) { if(s->tail) s->tail->next=m; else s->head=m; s->tail=m; s->queueBytes+=length; ++s->queueCount; s->queueInputs+=(size_t)m->input; s->queueObservations+=(size_t)m->observation; serverSignal(s->event); }
+ serverUnlock(&s->lock);
  /* A rejected frame still belongs to the stream. Charge the original UTF-8
     body bytes on admission, including for notifications deferred by a lease. */
  if(!okay)free(m);
@@ -725,7 +744,7 @@ static void readerFinished(void* user,const char* error)
 {
  server* s=user;
  if(error)fprintf(stderr,"xlang-ls: %s\n",error);
- EnterCriticalSection(&s->lock); s->eof=1; s->readFailed=error!=NULL; SetEvent(s->event); LeaveCriticalSection(&s->lock);
+ serverLock(&s->lock); s->eof=1; s->readFailed=error!=NULL; serverSignal(s->event); serverUnlock(&s->lock);
 }
 static xide_path_key* newDocumentPathKey(const server* s,const char* path)
 {
@@ -1142,7 +1161,7 @@ static void dispatch(server* s,const xvalue* message)
   }
 #endif
   if(automatic && !s->diagnostics && !(s->diagnostics=xideDiagnosticStoreCreateWithDependencies(NULL,dependencyProof))) { response(s,id,NULL,-32603,"Unable to create the automatic diagnostic actor."); return; }
-  s->automaticDiagnostics=automatic; s->diagnosticVersions=versions; s->diagnosticInputProof=inputProof; s->diagnosticDependencyProof=dependencyProof;s->diagnosticOverlayProof=overlayProof; s->definitionInputProof=definitionProof;s->referenceInputProof=referenceProof; s->diagnosticDelay=delay; s->diagnosticSweepAt=GetTickCount64()+1000;
+  s->automaticDiagnostics=automatic; s->diagnosticVersions=versions; s->diagnosticInputProof=inputProof; s->diagnosticDependencyProof=dependencyProof;s->diagnosticOverlayProof=overlayProof; s->definitionInputProof=definitionProof;s->referenceInputProof=referenceProof; s->diagnosticDelay=delay; s->diagnosticSweepAt=serverNow()+1000;
   xvalue *result=xrtValueObject(),*cap=xrtValueObject(),*sync=xrtValueObject(),*save=xrtValueObject(),*info=xrtValueObject(),*scope=xrtValueObject();
   put(cap,"positionEncoding",xrtValueString(sv("utf-16"))); put(sync,"openClose",xrtValueBool(true)); put(sync,"change",xrtValueInt(2)); put(save,"includeText",xrtValueBool(true)); put(sync,"save",save); put(cap,"textDocumentSync",sync);
   put(cap,"foldingRangeProvider",xrtValueBool(true));put(cap,"selectionRangeProvider",xrtValueBool(true)); put(scope,"residentSyntax",xrtValueBool(true)); put(scope,"analysisRuntime",xrtValueString(sv("compiler-xrt")));
@@ -1335,28 +1354,48 @@ static void dispatch(server* s,const xvalue* message)
  if(!strcmp(method,"textDocument/didOpen") || !strcmp(method,"textDocument/didChange") || !strcmp(method,"textDocument/didSave") || !strcmp(method,"textDocument/didClose")) { if(id) response(s,id,NULL,-32600,"Document lifecycle messages must be notifications."); else documents(s,method,params); return; }
  if(id) response(s,id,NULL,-32601,"Method not implemented.");
 }
+#ifdef _WIN32
 static char* utf8(const wchar_t* value) { int n=WideCharToMultiByte(CP_UTF8,WC_ERR_INVALID_CHARS,value,-1,NULL,0,NULL,NULL); char* p=n ? malloc((size_t)n) : NULL; if(p) WideCharToMultiByte(CP_UTF8,WC_ERR_INVALID_CHARS,value,-1,p,n,NULL,NULL); return p; }
 int main(void)
+#else
+int main(int argc,char** argv)
+#endif
 {
 #ifdef XLS_COMPILER_XRT
  xlsRuntimeEnableIdleHeapPages();
 #endif
- server s={0}; s.pending=-1; s.exitCode=1; int argc=0; wchar_t** argv=CommandLineToArgvW(GetCommandLineW(),&argc);
+ server s={0}; s.pending=-1; s.exitCode=1;
+#ifdef _WIN32
+ int argc=0; wchar_t** argv=CommandLineToArgvW(GetCommandLineW(),&argc);
  if(argc!=3 || !argv || wcscmp(argv[1],L"--compiler")) { fputs("Usage: xlang-ls --compiler absolute-xl.exe\n",stderr); if(argv) LocalFree(argv); return 2; }
  char* compiler=utf8(argv[2]); LocalFree(argv); s.compiler=compiler ? xidePathResolveLexical(NULL,compiler) : NULL; free(compiler);
  wchar_t cwd[32768]; if(GetCurrentDirectoryW(32768,cwd)) s.directory=utf8(cwd);
+#else
+ if(argc!=3 || strcmp(argv[1],"--compiler")) { fputs("Usage: xlang-ls --compiler absolute-xl\n",stderr); return 2; }
+ /* The stdio owner reports failed writes itself. A closed client pipe must
+    allow normal worker cleanup instead of terminating the process in write. */
+ struct sigaction brokenPipe={0};
+ brokenPipe.sa_handler=SIG_IGN;sigemptyset(&brokenPipe.sa_mask);
+ if(sigaction(SIGPIPE,&brokenPipe,NULL)!=0 || !xrtMutexInit(&s.lock))return 2;
+ s.compiler=xidePathResolveLexical(NULL,argv[2]);
+ char* cwd=xrtPathCwd();s.directory=cwd ? copy(cwd) : NULL;xrtFree(cwd);
+#endif
  s.cache=xideToolchainsCreate(); s.analysis=xlsWorkerCreate(NULL,DOC_LIMIT);
 #ifdef XLS_COMPILER_XRT
  s.modules=xlsModuleStoreCreate(NULL);s.semanticAnalysis=xlsWorkerCreateWithModules(NULL,8,NULL,s.modules);s.cursorAnalysis=xlsWorkerCreateWithModules(NULL,8,NULL,s.modules);s.signatureAnalysis=xlsWorkerCreateWithModules(NULL,8,NULL,s.modules);
 #else
  s.semanticAnalysis=xlsWorkerCreate(NULL,8);s.cursorAnalysis=xlsWorkerCreate(NULL,8);s.signatureAnalysis=xlsWorkerCreate(NULL,8);
 #endif
+#ifdef _WIN32
  InitializeCriticalSection(&s.lock); s.event=CreateEventW(NULL,FALSE,FALSE,NULL);
+#else
+ s.event=xrtEventCreate(false,false);
+#endif
  if(s.compiler && s.directory && s.cache && s.analysis && s.semanticAnalysis && s.cursorAnalysis && s.signatureAnalysis && s.event)
   s.reader=xlsStdioReaderStart(receive,readerFinished,&s);
  if(s.reader) while(!s.exitRequested && !s.writeFailed) {
   int deferred=0;message* m=analysisLeaseNext(&s,&deferred);
-  EnterCriticalSection(&s.lock);int eof=s.eof,failed=s.readFailed;LeaveCriticalSection(&s.lock);
+  serverLock(&s.lock);int eof=s.eof,failed=s.readFailed;serverUnlock(&s.lock);
   if(deferred)analysisLeaseInvalidate(&s);
   if(m) { s.activeMessageBytes=m->size;dispatch(&s,m->value);s.activeMessageBytes=0;xrtValueRelease(m->value); free(m); } else if(eof && !deferred) { s.exitCode=failed ? 2 : 1; break; }
   pollEditorRetirement(&s);
@@ -1372,6 +1411,7 @@ int main(void)
 #endif
   analysisLeasePoll(&s);
   if(!m && !deferred) {
+#ifdef _WIN32
    HANDLE waits[5]={s.event}; DWORD count=1;
    if(s.signatureCancelled){HANDLE h=xideLanguageCheckWorkerSignal(s.signature);if(h)waits[count++]=h;}
    if(s.completionCancelled) { HANDLE h=xideLanguageCheckWorkerSignal(s.completion); if(h) waits[count++]=h; }
@@ -1380,6 +1420,9 @@ int main(void)
    /* A retired guard can exit after pollCompletion. Wake on the real thread
       signal, so a new query never waits for the 10 ms fallback timer. */
    WaitForMultipleObjects(count,waits,FALSE,10);
+#else
+   if(xrtEventWaitFor(s.event,XIDE_XRT_TIMEOUT_MS(10))==XWAIT_ERROR){s.exitCode=2;break;}
+#endif
   }
  }
  xlsStdioReaderStop(s.reader);
@@ -1406,5 +1449,11 @@ int main(void)
  for(int i=0;i<DOC_LIMIT;++i) clearDocument(&s,i);
  xideAnalysisCatalogDestroy(s.catalog);
  xrtValueRelease(s.catalogValue);
- if(s.event) { CloseHandle(s.event); } DeleteCriticalSection(&s.lock); free(s.compiler); free(s.directory); return s.writeFailed ? 2 : s.exitCode;
+#ifdef _WIN32
+ if(s.event) { CloseHandle(s.event); } DeleteCriticalSection(&s.lock);
+#else
+ if(s.event)xrtEventDestroy(s.event);
+ xrtMutexDestroy(&s.lock);
+#endif
+ free(s.compiler); free(s.directory); return s.writeFailed ? 2 : s.exitCode;
 }

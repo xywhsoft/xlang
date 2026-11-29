@@ -12,7 +12,7 @@
 #define FILE_LIMIT 512u
 #define GROUP_LIMIT 4096u
 #define DIAGNOSTIC_LIMIT 4096u
-typedef struct stored_group { wchar_t* key; xvalue* value; } stored_group;
+typedef struct stored_group { xide_path_key* key; xvalue* value; } stored_group;
 typedef struct record { char* key; xide_language_input_guard* guard; xls_context* memberOwner;xarray groups; size_t bytes; } record;
 struct xide_diagnostic_store { xtaskpool* pool; record* records[RECORD_LIMIT]; xide_diagnostic_limits limits; int dependencies;xide_analysis_catalog* catalog;
 #ifdef XLS_COMPILER_XRT
@@ -30,7 +30,7 @@ typedef struct output { xide_diagnostic_publication* publication; xvalue* invali
  xls_dependency_stats dependencyGraph;uint64_t dependencyFallbacks;int dependencyIndexed;
 #endif
 } output;
-typedef struct source_key { wchar_t* key; int seen; } source_key;
+typedef struct source_key { xide_path_key* key; int seen; } source_key;
 typedef struct group_ref { stored_group* group; size_t order; } group_ref;
 typedef struct seen_diagnostic { const xvalue* value; size_t next; } seen_diagnostic;
 static xstrview sv(const char* text) { return (xstrview){text,strlen(text)}; }
@@ -54,7 +54,7 @@ static size_t encodedBytes(const xvalue* value,size_t limit)
  xjsonwriteconfig config; xrtJsonWriteConfigInit(&config); config.MaxOutputBytes=limit;
  size_t size=0; return xrtJsonWrite(value,&config,countBytes,&size) ? size : SIZE_MAX;
 }
-static int comparePath(const wchar_t* a,const wchar_t* b) { return xidePathNativeKeyCompare(a,b); }
+static int comparePath(const xide_path_key* a,const xide_path_key* b) { return xidePathNativeKeyCompare(a,b); }
 static int compareSource(const void* a,const void* b) { return comparePath(((const source_key*)a)->key,((const source_key*)b)->key); }
 static int compareGroup(const void* a,const void* b)
 {
@@ -75,7 +75,7 @@ static void freeOutput(void* data,void* user)
 void xideDiagnosticPublicationDestroy(xide_diagnostic_publication* publication)
 {
  if(!publication) return;
- wchar_t** keys=(wchar_t**)publication->keys.Data;
+ xide_path_key** keys=(xide_path_key**)publication->keys.Data;
  for(size_t i=0;i<publication->keys.Count;++i) free(keys[i]);
  for(size_t i=0;i<publication->dependencies.Count;++i) xrtValueRelease(((dependency_set*)publication->dependencies.Data)[i].chunks);
  xrtArrayUnit(&publication->dependencies);xrtArrayUnit(&publication->dependencyIndex);xrtArrayUnit(&publication->groupDependencies);
@@ -88,15 +88,15 @@ const xvalue* xideDiagnosticPublicationGroup(const xide_diagnostic_publication* 
 size_t xideDiagnosticPublicationFind(const xide_diagnostic_publication* publication,const char* path)
 {
  if(!publication || !path) return SIZE_MAX;
- wchar_t* key=xidePathNativeWide(path); if(!key) return SIZE_MAX;
- size_t first=0,last=publication->keys.Count,result=SIZE_MAX; wchar_t** keys=(wchar_t**)publication->keys.Data;
+ xide_path_key* key=xidePathNativeKey(path); if(!key) return SIZE_MAX;
+ size_t first=0,last=publication->keys.Count,result=SIZE_MAX; xide_path_key** keys=(xide_path_key**)publication->keys.Data;
  while(first<last) { size_t at=first+(last-first)/2; int order=xidePathNativeKeyCompare(key,keys[at]); if(!order) { result=at; break; } if(order<0) last=at; else first=at+1; }
  free(key); return result;
 }
 int xideDiagnosticPublicationCompare(const xide_diagnostic_publication* a,size_t i,const xide_diagnostic_publication* b,size_t j)
 {
- const wchar_t* x=a && i<a->keys.Count ? ((wchar_t**)a->keys.Data)[i] : NULL;
- const wchar_t* y=b && j<b->keys.Count ? ((wchar_t**)b->keys.Data)[j] : NULL;
+ const xide_path_key* x=a && i<a->keys.Count ? ((xide_path_key**)a->keys.Data)[i] : NULL;
+ const xide_path_key* y=b && j<b->keys.Count ? ((xide_path_key**)b->keys.Data)[j] : NULL;
  return xidePathNativeKeyCompare(x,y);
 }
 int xideDiagnosticPublicationEqual(const xide_diagnostic_publication* a,size_t i,const xide_diagnostic_publication* b,size_t j)
@@ -115,7 +115,7 @@ static record* buildRecord(input* in,xcancel* cancel,output* out)
  for(size_t i=0;i<count;++i) {
   const xvalue* file=xrtValueArrayGet(files,i); int64 kind=0; const char* path=string(get(file,"path"));
   if(!path || !xrtValueGetInt(get(file,"kind"),&kind) || kind<1 || kind>3) { fail(out,"Invalid actual diagnostic input."); goto done; }
-  wchar_t* key=xidePathNativeWide(path); if(!key) { fail(out,"Cannot index diagnostic source paths."); goto done; }
+  xide_path_key* key=xidePathNativeKey(path); if(!key) { fail(out,"Cannot index diagnostic source paths."); goto done; }
   keys[used++]=(source_key){key,0};
  }
  qsort(keys,used,sizeof(*keys),compareSource);
@@ -141,7 +141,7 @@ static record* buildRecord(input* in,xcancel* cancel,output* out)
  for(size_t i=0;i<groupCount;++i) {
   if(xrtCancelRequested(cancel)) { fail(out,"Diagnostic update cancelled."); goto done; }
   const xvalue* group=xrtValueArrayGet(groups,i); const char* path=string(get(group,"path")); const xvalue* diagnostics=get(group,"diagnostics");
-  wchar_t* key=path ? xidePathNativeWide(path) : NULL;
+  xide_path_key* key=path ? xidePathNativeKey(path) : NULL;
   if(!key || !diagnostics || xrtValueType(diagnostics)!=XVALUE_ARRAY || xrtValueCount(diagnostics)>DIAGNOSTIC_LIMIT) { free(key); fail(out,"Invalid diagnostic document."); goto done; }
   source_key wanted={key,0}; source_key* actual=bsearch(&wanted,keys,used,sizeof(*keys),compareSource);
   if(!actual) {
@@ -205,10 +205,10 @@ static int sameRecordContext(unsigned char cache[RECORD_LIMIT][RECORD_LIMIT],rec
 static int selectContributions(xide_analysis_catalog* catalog,record* const* records,size_t count,xarray* references,
  unsigned char cache[RECORD_LIMIT][RECORD_LIMIT],xcancel* cancel,output* out)
 {
- wchar_t* entries[RECORD_LIMIT]={0};int preferred[RECORD_LIMIT]={0};int okay=0;size_t kept=0;group_ref* refs=(group_ref*)references->Data;
+ xide_path_key* entries[RECORD_LIMIT]={0};int preferred[RECORD_LIMIT]={0};int okay=0;size_t kept=0;group_ref* refs=(group_ref*)references->Data;
  for(size_t i=0;i<count;++i) if(records[i]) {
   const xls_context* context=xideLanguageInputGuardContext(records[i]->guard);if(!context) continue;
-  entries[i]=xidePathNativeWide(xlsContextSpec(context)->entry);if(!entries[i]) {fail(out,"Cannot prepare configured diagnostic entry keys.");goto done;}
+  entries[i]=xidePathNativeKey(xlsContextSpec(context)->entry);if(!entries[i]) {fail(out,"Cannot prepare configured diagnostic entry keys.");goto done;}
   preferred[i]=xideAnalysisCatalogPrefers(catalog,context);
  }
  for(size_t first=0;first<references->Count;) {
@@ -256,7 +256,7 @@ static int makeSnapshot(xide_diagnostic_store* store,record* const* records,size
  unsigned char contexts[RECORD_LIMIT][RECORD_LIMIT]={{0}};
  if(catalog && !selectContributions(catalog,records,count,&references,contexts,cancel,out)) goto done;
  out->publication=xrtCalloc(1,sizeof(*out->publication));
- if(!out->publication || !xrtArrayInit(&out->publication->keys,sizeof(wchar_t*)) ||
+ if(!out->publication || !xrtArrayInit(&out->publication->keys,sizeof(xide_path_key*)) ||
     !xrtArrayInit(&out->publication->dependencies,sizeof(dependency_set)) || !xrtArrayInit(&out->publication->dependencyIndex,sizeof(dependency_index)) ||
     !xrtArrayInit(&out->publication->groupDependencies,sizeof(size_t)) || !(out->publication->documents=xrtValueArray())) { fail(out,"Cannot allocate merged diagnostics."); goto done; }
  group_ref* refs=(group_ref*)references.Data; xvalue* merged=NULL; const stored_group* previous=NULL; uint64 groupId=0;
@@ -271,7 +271,7 @@ static int makeSnapshot(xide_diagnostic_store* store,record* const* records,size
    merged=emptyGroup(source->value); size_t bytes=merged ? encodedBytes(merged,limit-publishedBytes) : SIZE_MAX;
    if(bytes==SIZE_MAX || !addBytes(&bytes,groupId>1 ? 1 : 0) || bytes>limit-publishedBytes) { xrtValueRelease(merged); fail(out,"Merged diagnostic report byte limit exceeded."); goto done; }
    publishedBytes+=bytes;
-   size_t keySize=(wcslen(source->key)+1)*sizeof(wchar_t); wchar_t* key=malloc(keySize);
+   size_t keySize=xidePathKeyBytes(source->key); xide_path_key* key=malloc(keySize);
    if(key) memcpy(key,source->key,keySize);
    int appended=key && xrtArrayPush(&out->publication->keys,&key);
    if(!appended) free(key);

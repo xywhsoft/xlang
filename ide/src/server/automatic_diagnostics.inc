@@ -6,14 +6,14 @@ static void diagnosticSchedule(server* s,int index,unsigned delay)
 {
  if(!s->automaticDiagnostics || s->shutdown || index<0 || index>=DOC_LIMIT || !s->docs[index].uri) return;
  if(!s->diagnosticDue[index]) s->diagnosticOrder[index]=++s->diagnosticNextOrder;
- uint64_t due=GetTickCount64()+delay; s->diagnosticDue[index]=due ? due : 1; s->diagnosticFailed[index]=0;
+ uint64_t due=serverNow()+delay; s->diagnosticDue[index]=due ? due : 1; s->diagnosticFailed[index]=0;
 }
 static void diagnosticLog(server* s,const char* reason)
 {
  const char* message=reason && *reason && xrtUtf8Valid(sv(reason),NULL) ? reason : "Automatic xlang diagnostics failed.";
  size_t size=strlen(message); if(size>=sizeof(s->diagnosticError)) { size=sizeof(s->diagnosticError)-1; while(size && ((unsigned char)message[size]&0xc0)==0x80) --size; }
  memcpy(s->diagnosticError,message,size); s->diagnosticError[size]=0;
- uint64_t now=GetTickCount64(); if(s->diagnosticLogAt && now-s->diagnosticLogAt<1000) return; s->diagnosticLogAt=now;
+ uint64_t now=serverNow(); if(s->diagnosticLogAt && now-s->diagnosticLogAt<1000) return; s->diagnosticLogAt=now;
  xvalue *out=xrtValueObject(),*params=xrtValueObject();
  put(out,"jsonrpc",xrtValueString(sv("2.0"))); put(out,"method",xrtValueString(sv("window/logMessage")));
  put(params,"type",xrtValueInt(1)); put(params,"message",xrtValueString(sv(s->diagnosticError))); put(out,"params",params); sendMessage(s,out);
@@ -207,8 +207,8 @@ static void diagnosticInvalidatedRoots(server* s,const xvalue* invalidated,int k
 static void diagnosticPoll(server* s)
 {
  if(!s->automaticDiagnostics || s->shutdown || s->analysisLeaseToken) return;
- uint64_t now=GetTickCount64();
- EnterCriticalSection(&s->lock); int incoming=s->queueInputs!=0; LeaveCriticalSection(&s->lock);
+ uint64_t now=serverNow();
+ serverLock(&s->lock); int incoming=s->queueInputs!=0; serverUnlock(&s->lock);
  if(s->diagnosticQuery) {
   xide_diagnostic_snapshot result={0}; enum xide_diagnostic_state state=xideDiagnosticQueryResult(s->diagnosticQuery,&result);
   if(state!=XIDE_DIAGNOSTIC_PENDING) {

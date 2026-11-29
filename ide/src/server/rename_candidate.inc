@@ -31,13 +31,13 @@ static void pollRenames(server* s)
  for(size_t i=0;i<4;++i){
   xide_rename_candidate_query* q=s->renameRequests[i].query;if(!q)continue;document* d=s->docs+s->renameRequests[i].document;
   if(!d->uri || d->identity!=s->renameRequests[i].identity || d->version!=s->renameRequests[i].version || s->inputSerial!=s->renameRequests[i].serial || s->configurationEpoch!=s->renameRequests[i].epoch){cancelRenames(s,s->renameRequests[i].id,-32801,"Rename input/configuration snapshot changed.");continue;}
-  EnterCriticalSection(&s->lock);size_t waiting=s->queueInputs;LeaveCriticalSection(&s->lock);if(waiting)continue;
+  serverLock(&s->lock);size_t waiting=s->queueInputs;serverUnlock(&s->lock);if(waiting)continue;
   int code=0;char error[512]={0};int state=xideRenameCandidateResult(q,&code,error,sizeof(error));if(!state)continue;
   if(state<0)response(s,s->renameRequests[i].id,NULL,code?code:-32603,*error?error:"Rename candidate failed.");
   else{
    size_t bytes=0;char* frame=xideRenameCandidateTakeFrame(q,&bytes);
    if(!frame || !bytes)s->writeFailed=1;
-   else for(size_t at=0;at<bytes;){DWORD written=0;size_t n=bytes-at;if(n>16384)n=16384;if(!WriteFile(GetStdHandle(STD_OUTPUT_HANDLE),frame+at,(DWORD)n,&written,NULL) || !written){s->writeFailed=1;break;}at+=written;}
+   else sendFrame(s,frame,bytes);
    free(frame);
   }
   xideRenameCandidateDestroy(q);xrtValueRelease(s->renameRequests[i].id);memset(s->renameRequests+i,0,sizeof(s->renameRequests[i]));

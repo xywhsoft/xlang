@@ -59,7 +59,7 @@ static xide_rename_scope* referenceScope(xide_analysis_catalog* catalog,xls_cont
   if(!okay)break;
   if(trigger&&!strcmp(d->key,trigger)){if(!xidePathLexicalEqual(d->path,path)||found){okay=0;break;}found=1;}
   if(xidePathLexicalEqual(d->path,path))continue;
-  uint64_t owners=0;wchar_t* key=xidePathNativeWide(d->path);okay=key&&xideAnalysisCatalogOwnersNative(catalog,key,&owners);free(key);if(!okay||owners)continue;
+  uint64_t owners=0;xide_path_key* key=xidePathNativeKey(d->path);okay=key&&xideAnalysisCatalogOwnersNative(catalog,key,&owners);free(key);if(!okay||owners)continue;
   if(filesCount==64){okay=0;break;}file=xideAnalysisCatalogFile(catalog,d->path);if(!file){okay=0;break;}files[filesCount++]=file;
  }
  xide_rename_scope* result=okay&&found?xideRenameScopeCreate(catalog,files,filesCount,0,NULL,NULL,NULL):NULL;

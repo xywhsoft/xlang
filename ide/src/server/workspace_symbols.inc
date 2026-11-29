@@ -71,7 +71,7 @@ static void pollWorkspaceSymbols(server* s)
 {
  for(size_t i=0;i<8;++i){xide_workspace_symbol_query* query=s->workspaceSymbolRequests[i].query;if(!query)continue;
   if(s->inputSerial!=s->workspaceSymbolRequests[i].serial || s->configurationEpoch!=s->workspaceSymbolRequests[i].epoch){cancelWorkspaceSymbols(s,s->workspaceSymbolRequests[i].id,-32801,"Workspace input/configuration snapshot changed.");continue;}
-  EnterCriticalSection(&s->lock);size_t waiting=s->queueInputs;LeaveCriticalSection(&s->lock);if(waiting)continue;
+  serverLock(&s->lock);size_t waiting=s->queueInputs;serverUnlock(&s->lock);if(waiting)continue;
   char error[512]={0};xide_workspace_symbol_work work={0};enum xide_workspace_symbol_state state=xideWorkspaceSymbolsResult(query,NULL,&work,error,sizeof(error));if(state==XIDE_WORKSPACE_SYMBOL_PENDING)continue;
   int diagnostics=s->workspaceSymbolRequests[i].diagnostics;
   if(diagnostics)s->workspaceDiagnosticWork=work;else s->workspaceSymbolWork=work;

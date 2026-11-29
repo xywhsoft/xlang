@@ -109,13 +109,13 @@ static int diagnosticPullPublication(server* s,const xide_diagnostic_publication
 
 static void diagnosticWorkspaceChanged(server* s)
 {
- if(s->pullWorkspaceObserved && s->pullRefreshSupported)s->pullWorkspaceRefreshAt=GetTickCount64()+75;
+ if(s->pullWorkspaceObserved && s->pullRefreshSupported)s->pullWorkspaceRefreshAt=serverNow()+75;
 }
 
 static void diagnosticPullRefresh(server* s)
 {
  if(!s->pullRefreshSupported)return;
- uint64_t now=GetTickCount64();
+ uint64_t now=serverNow();
  if(s->pullRefreshId[0] && now<s->pullRefreshDeadline)return;
  s->pullRefreshId[0]=0;
  int wanted=0;

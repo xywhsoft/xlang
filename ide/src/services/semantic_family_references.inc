@@ -34,8 +34,8 @@ xide_family_references* xideSemanticReferenceShardFamily(const xide_reference_sh
  if(prepared!=files){why=XIDE_REFERENCE_FAMILY_INVALID;goto done;}
  for(size_t i=0;i<files;++i){
   if(!(i%64) && familyStopped(cancelled,user)){why=XIDE_REFERENCE_FAMILY_CANCELLED;goto done;}
-  paths[i].key=xidePathNativeWide(paths[i].source->path);why=XIDE_REFERENCE_FAMILY_MEMORY;if(!paths[i].key)goto done;
-  why=XIDE_REFERENCE_FAMILY_LIMIT;if(!referenceCharge(&known,(wcslen(paths[i].key)+1)*sizeof(wchar_t),limit))goto done;
+  paths[i].key=xidePathNativeKey(paths[i].source->path);why=XIDE_REFERENCE_FAMILY_MEMORY;if(!paths[i].key)goto done;
+  why=XIDE_REFERENCE_FAMILY_LIMIT;if(!referenceCharge(&known,xidePathKeyBytes(paths[i].key),limit))goto done;
  }
  if(files)qsort(paths,files,sizeof(*paths),mergeSourceOrder);
  xide_family_reference_info info={0};

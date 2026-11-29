@@ -1,0 +1,157 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "baseCommit": "ca47f4fbf440952456c9e20af1caed5e239fc12e",
+  "scope": "Independent x64 Linux native stdio host and paired Windows regression. Runtime packaging remains pending.",
+  "linux": {
+    "environment": "WSL Ubuntu, native Linux filesystem protocol fixtures",
+    "version": "0.111",
+    "liveCompiler": {
+      "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+      "libxl.so": "8042b26ffc0e63a2dd6e3fa20d2001df578ce9bd615caacdf9ed2b79cc95acd4",
+      "libxlc.so": "1fdf5d382c78b0b2e5e031fd874cbc2af6a7d4fd03d1167bd63df1dc3a14d8e5"
+    },
+    "binary": {
+      "path": "ide/build/Release/lsp-linux-server-20261129/native-linked-v6/xlang-ls",
+      "sha256": "60ea98fc5bf120c551b148dd21b376994e19aa4d5f319a4a82aa298fba3d91f1",
+      "bytes": 6750312
+    },
+    "build": {
+      "path": "ide/build/Release/lsp-linux-server-20261129/native-linked-v6/build-result.json",
+      "sha256": "df71d723e2c1b1d154ade61d85fc25246b4e4584a6ab97089673b15b30fc3ee0",
+      "bytes": 326994
+    },
+    "firstProtocol": {
+      "path": "ide/build/Release/lsp-linux-server-20261129/linux-protocol/result.json",
+      "sha256": "7bef6dee9f6802c776d1d75f3786a4a3f1505e178da35f65265db9481d79d865",
+      "bytes": 35739
+    },
+    "protocol": {
+      "path": "ide/build/Release/lsp-linux-server-20261129/linux-protocol-v6/result.json",
+      "sha256": "03f8c2f6952beff3c52ac3af0267c62d47582b52946eadbae50002cc83733ba1",
+      "bytes": 36111
+    },
+    "protocolGroups": 46,
+    "benchmark": {
+      "result": {
+        "path": "ide/build/Release/lsp-linux-server-20261129/linux-benchmark/result.json",
+        "sha256": "deb2770a25739e3876a1c27da15dd29ec9a8058620fab0651198e07f5dd6defa",
+        "bytes": 15980
+      },
+      "status": "passed"
+    },
+    "packaging": "not installed; no Linux IDE or ARM build qualified"
+  },
+  "windows": {
+    "platform": "win_x64",
+    "installedVersion": "0.110",
+    "candidateVersion": "0.111",
+    "liveReleaseAfter": {
+      "xl.exe": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+      "xl.dll": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
+      "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8",
+      "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+      "xlang_ide.exe": "1230bab2e0bed4f695fc0d7a3df89fbd161669e36b65f8744ab4d6caf2bd8ca8",
+      "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+      "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2"
+    },
+    "candidate": {
+      "xlang_ide.exe": "4e9e5f8f035a502f37ea60975da102fb86985d090ad1b2058df47085a2074d60",
+      "xlang-ls.exe": "21abed5231242731220fb6b092c3058f73829cc5ccc66ceccb7003808abab0d3",
+      "xlang_ide_xge.dll": "d7c698217f6820944f74ea0646d8084145e4c19b188b9474300276b4ccfd5158",
+      "gui-candidate-build-inputs.json": "c9826816894a071211a25e39de720d32b68ebecdbf1f8e927dd241594e306146"
+    },
+    "candidateDirectory": "ide/build/Release/lsp-linux-server-20261129/win-final-v3/candidate-release",
+    "link": {
+      "path": "ide/build/Release/lsp-linux-server-20261129/win-final-v3/link-receipt.json",
+      "sha256": "b41984ab832e140693f8d57be8122fcd7eca70c647d1d47a739d81b3eec4da57",
+      "bytes": 142194
+    },
+    "stdio": {
+      "path": "ide/build/Release/lsp-linux-server-20261129/win-final-v3/stdio-entry/result.json",
+      "sha256": "795ed98e3c7986682bada3677dd67ee432d25d1dca6b0317c5afc1806a0a252d",
+      "bytes": 285
+    },
+    "protocol": {
+      "path": "ide/build/Release/lsp-linux-server-20261129/win-final-v3/paired-protocol-release-1795951332725376200/result.json",
+      "sha256": "640e4a1ef3d2eddef35e8d74b3263812d215957669ae1b8b5880ee86ebf87a56",
+      "bytes": 39888
+    },
+    "protocolGroups": 46,
+    "gui": [
+      {
+        "result": {
+          "path": "ide/build/Release/lsp-linux-server-20261129/win-final-v3/paired-gui-qa-1795951314253088400/result.json",
+          "sha256": "1a14ca999f8aae6cb2d789acbba2983c35b9cee735313063c994b7bdfbb51fa0",
+          "bytes": 32726
+        },
+        "status": "failed"
+      },
+      {
+        "result": {
+          "path": "ide/build/Release/lsp-linux-server-20261129/win-final-v3/paired-gui-qa-1795951467490155000/result.json",
+          "sha256": "80052320a1f73dc30f0f8a3c2037f0e693b379c0a61af01b73e404ffe2b1c8d6",
+          "bytes": 101432
+        },
+        "status": "passed"
+      }
+    ],
+    "largeWorkspace": {
+      "result": {
+        "path": "ide/build/Release/lsp-linux-server-20261129/win-final-v3/workspace-109256-member-edits/result.json",
+        "sha256": "420cc1ade633d462a9b9328510091ef4ab29f1b012d3a60e40ccc61fa473c5fd",
+        "bytes": 583289
+      },
+      "sourceLines": 109256,
+      "roots": 17,
+      "edits": 8,
+      "closeCycles": 2
+    },
+    "readiness": {
+      "input": {
+        "path": "ide/build/Release/lsp-linux-server-20261129/win-final-v3/candidate-report.json",
+        "sha256": "83a2ee691d3d7ec67128aff10d1e75816340bd095bc1be91a8803d1bcd7465a3",
+        "bytes": 2639
+      },
+      "result": {
+        "path": "ide/build/Release/lsp-linux-server-20261129/win-final-v3/release-readiness.json",
+        "sha256": "ce95bc8d817fdcf376931c5e6fb271dc227f3383b7b650f03c89c40629c6d779",
+        "bytes": 2981
+      },
+      "status": "performance-pending"
+    },
+    "calibration": {
+      "result": {
+        "path": "ide/build/Release/lsp-linux-server-20261129/win-final-v3/matrix-calibration/qualification.json",
+        "sha256": "b154578e61a410fb6756ce5fbfcbc001bf98a50648e4b0f6f1447014812561cf",
+        "bytes": 2285
+      },
+      "status": "resource-preflight",
+      "availableCommitGiB": 4.087
+    },
+    "functional": {
+      "result": {
+        "path": "ide/build/Release/lsp-linux-server-20261129/win-final-v3/matrix-functional/qualification.json",
+        "sha256": "28e420b2528f6e6ccf963c192b8734cd7778938fae7b7f65d3ad0ffabaa1b1d1",
+        "bytes": 3132
+      },
+      "status": "functional-results-passed",
+      "queries": 720,
+      "processes": 48
+    }
+  },
+  "archive": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-linux-server-20261129/evidence.tar.gz",
+      "sha256": "2bf24f54010a0cd9a0d2f05dcdfd0693397f88d7fb86912549bec6ddb0aeec8d",
+      "bytes": 20703997
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-linux-server-20261129/evidence.tar.gz.manifest.json",
+      "sha256": "30ee308cd2b1a8592a24a8b81f5dfc041f5ef67dff4b51965f949ee7b4cd5024",
+      "bytes": 209536
+    },
+    "entries": 504,
+    "uniquePayloads": 393
+  }
+}

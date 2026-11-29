@@ -5,7 +5,7 @@ static void workspaceRefreshIncrement(uint64_t* value){if(*value<INT64_MAX)++*va
 static void workspaceRefreshCancel(server* s,int reschedule)
 {
  if(s->workspaceRefresh.query){xideWorkspaceSymbolsCancel(s->workspaceRefresh.query);xideWorkspaceSymbolsQueryDestroy(s->workspaceRefresh.query);s->workspaceRefresh.query=NULL;workspaceRefreshIncrement(&s->workspaceRefresh.cancelled);if(reschedule)s->workspaceRefresh.pending=1;}
- if(reschedule)s->workspaceRefresh.due=GetTickCount64()+WORKSPACE_REFRESH_DELAY;
+ if(reschedule)s->workspaceRefresh.due=serverNow()+WORKSPACE_REFRESH_DELAY;
  else{s->workspaceRefresh.pending=0;s->workspaceRefresh.due=0;}
 }
 static void workspaceRefreshSatisfied(server* s)
@@ -19,7 +19,7 @@ static void workspaceRefreshActivity(server* s,const char* method,const xvalue* 
 }
 static int workspaceRefreshBusy(server* s)
 {
- EnterCriticalSection(&s->lock);int waiting=s->queueCount>s->queueObservations;LeaveCriticalSection(&s->lock);
+ serverLock(&s->lock);int waiting=s->queueCount>s->queueObservations;serverUnlock(&s->lock);
  if(waiting || s->pending>=0 || s->completionPendingId || s->signaturePendingId || s->diagnosticQuery || s->diagnosticReset || s->diagnosticPathCount)return 1;
  xide_language_check* checks[]={s->check,s->guard,s->completion,s->signature};
  for(size_t i=0;i<sizeof(checks)/sizeof(*checks);++i)if(checks[i] && xideLanguageCheckState(checks[i],NULL,0)==XIDE_CHECK_RUNNING)return 1;
@@ -53,8 +53,8 @@ static void pollWorkspaceRefresh(server* s)
  /* Measure quiet time after foreground work,not just from request arrival.
     Otherwise a long check spends the whole delay while busy and maintenance
     starts immediately before the next interactive request. */
- if(workspaceRefreshBusy(s)){s->workspaceRefresh.due=GetTickCount64()+WORKSPACE_REFRESH_DELAY;return;}
- if(GetTickCount64()<s->workspaceRefresh.due)return;
+ if(workspaceRefreshBusy(s)){s->workspaceRefresh.due=serverNow()+WORKSPACE_REFRESH_DELAY;return;}
+ if(serverNow()<s->workspaceRefresh.due)return;
  s->workspaceRefresh.pending=0;s->workspaceRefresh.due=0;
  xls_context* contexts[64]={0};size_t contextCount=0,documentCount=0;xls_analysis_document documents[DOC_LIMIT];int okay=captureWorkspaceInputs(s,contexts,&contextCount,documents,&documentCount);
  if(okay && (contextCount || documentCount || s->workspaceSymbols)){

@@ -2,10 +2,10 @@
  * Never submit synchronous work back to this actor's own task queue. */
 #include "services/semantic_binding_check.h"
 #include "analysis/frozen_inputs.h"
-typedef struct recheck_document {xide_rename_plan_document view;wchar_t* key;} recheck_document;
+typedef struct recheck_document {xide_rename_plan_document view;xide_path_key* key;} recheck_document;
 static int recheckDocumentOrder(const void* a,const void* b)
 {return xidePathNativeKeyCompare(((const recheck_document*)a)->key,((const recheck_document*)b)->key);}
-static const recheck_document* recheckDocument(const recheck_document* rows,size_t count,const wchar_t* key)
+static const recheck_document* recheckDocument(const recheck_document* rows,size_t count,const xide_path_key* key)
 {
  size_t low=0,high=count;while(low<high){size_t mid=low+(high-low)/2;if(xidePathNativeKeyCompare(rows[mid].key,key)<0)low=mid+1;else high=mid;}
  return low<count && !xidePathNativeKeyCompare(rows[low].key,key)?rows+low:NULL;
@@ -22,7 +22,7 @@ static int workspaceRecheckOwner(reference_output* out,const xls_context* contex
   if(stopped(cancel))goto done;
   xide_semantic_source source;if(!xideSemanticReferenceShardSource(before,i,&source))goto done;
   if(!(source.kind&1))continue;
-  wchar_t* key=xidePathNativeWide(source.path);if(!key)goto done;
+  xide_path_key* key=xidePathNativeKey(source.path);if(!key)goto done;
   const recheck_document* edited=recheckDocument(documents,documentCount,key);free(key);
   const char* text=source.text;size_t bytes=strlen(text);
   if(edited){text=edited->view.after.Data;bytes=edited->view.after.Size;++changed;}
@@ -71,7 +71,7 @@ static int workspaceRecheckPlan(reference_output* out,xcancel* cancel)
  for(size_t i=0;i<info.documents;++i){
   if(stopped(cancel))goto done;
   recheck_document* row=documents+prepared++;if(!xideRenamePlanDocumentAt(out->plan,i,&row->view))goto done;
-  row->key=xidePathNativeWide(row->view.path);if(!row->key || !charge(&bytes,(wcslen(row->key)+1)*sizeof(wchar_t),RESULT_BYTES))goto done;
+  row->key=xidePathNativeKey(row->view.path);if(!row->key || !charge(&bytes,xidePathKeyBytes(row->key),RESULT_BYTES))goto done;
  }
  qsort(documents,info.documents,sizeof(*documents),recheckDocumentOrder);
  for(size_t i=0;i<out->graphs.Count;++i){

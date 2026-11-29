@@ -20,14 +20,14 @@
 #define DISCOVERY_CACHE_SESSIONS 2u
 #define INTERRUPTED_BYTES (16u*1024u*1024u)
 #define INTERRUPTED_RECORDS 1024u
-typedef struct overlay_name {char* path;wchar_t* key;int bom;} overlay_name;
+typedef struct overlay_name {char* path;xide_path_key* key;int bom;} overlay_name;
 typedef struct overlay_names {xatomic32 refs;size_t count,bytes;overlay_name entries[64];} overlay_names;
 typedef struct symbol_record {
- xatomic32 refs;size_t scopeIndex,bytes;char* owner;wchar_t* entry;
+ xatomic32 refs;size_t scopeIndex,bytes;char* owner;xide_path_key* entry;
  xls_context* scope;xide_semantic_symbols* symbols;xvalue* diagnostics;bool diagnosticsComplete;
  xide_language_input_guard* guard;overlay_names* overlays;
 } symbol_record;
-typedef struct symbol_root {char* path;wchar_t* key;size_t scopeIndex;int primary,covered,duplicate,rejected;const xvalue* diagnostic;} symbol_root;
+typedef struct symbol_root {char* path;xide_path_key* key;size_t scopeIndex;int primary,covered,duplicate,rejected;const xvalue* diagnostic;} symbol_root;
 struct xide_workspace_symbols {xtaskpool* pool;xls_worker* actor;/* owned member actor */xls_worker* foreground;/* borrowed */xls_module_store* modules;xide_toolchains* cache;char* compiler;xide_workspace_symbol_index* index;xarray records,diagnosticRecords,interrupted;xls_input_batch* history;bool heapTrimPending;};
 struct xide_workspace_symbol_query {xfuture* future;xfuturewatch watch;int initialized,linked;void (*wake)(void*);void* user;};
 typedef struct symbol_input {
@@ -69,7 +69,7 @@ static int frameReply(symbol_input* in,symbol_output* out,xide_model_error* erro
  if(okay)out->frame=xideLspFrame(reply,&out->frameBytes,error);
  xrtValueRelease(reply);if(!out->frame){out->code=-32603;return fail(out,"Cannot encode bounded workspace response.");}out->work.encodedFrameBytes=out->frameBytes;return 1;
 }
-static int findName(const overlay_names* p,const wchar_t* key)
+static int findName(const overlay_names* p,const xide_path_key* key)
 {for(size_t i=0;i<p->count;++i)if(!xidePathNativeKeyCompare(p->entries[i].key,key))return (int)i;return -1;}
 static const char* overlayHash(symbol_input* in,size_t at,symbol_output* out)
 {
@@ -84,7 +84,7 @@ static int current(symbol_record* r,symbol_input* in,xcancel* cancel,symbol_outp
  const xvalue* files=xideLanguageInputGuardFiles(r->guard);
  for(size_t i=0;i<xrtValueCount(files);++i){
   if(stopped(cancel))return 0;
-  const xvalue* file=xrtValueArrayGet(files,i);const char *path=string(field(file,"path")),*origin=string(field(file,"origin"));wchar_t* key=path?xidePathLexicalWide(path):NULL;if(!key || !origin){free(key);return 0;}
+  const xvalue* file=xrtValueArrayGet(files,i);const char *path=string(field(file,"path")),*origin=string(field(file,"origin"));xide_path_key* key=path?xidePathLexicalKey(path):NULL;if(!key || !origin){free(key);return 0;}
   int now=findName(in->names,key),old=findName(r->overlays,key);free(key);int overlay=!strcmp(origin,"overlay");if(overlay!=(now>=0))return 0;
   if(overlay){int64 rawSize=0;const char *hash=overlayHash(in,(size_t)now,out),*a=string(field(file,"textSha256")),*b=string(field(file,"rawSha256"));size_t skip=bom(in->docs[now].text)?3:0;
    if(old<0 || r->overlays->entries[old].bom!=in->names->entries[now].bom || !hash || !a || !b || strcmp(hash,a) || strcmp(hash,b) || !xrtValueGetInt(field(file,"rawSize"),&rawSize) || rawSize<0 || (uint64_t)rawSize!=xlsTextSize(in->docs[now].text)-skip)return 0;
@@ -99,8 +99,8 @@ static int rootCompare(const void* av,const void* bv)
 static int rootAdd(xarray* roots,const xls_context_spec* spec,const char* path,size_t scopeIndex,int primary,size_t* bytes)
 {
  if(!path || !xidePathHasExtension(path,".xl"))return 1;
- symbol_root root={.scopeIndex=scopeIndex,.primary=primary};root.path=xidePathResolveLexical(spec->directory,path);root.key=root.path?xidePathLexicalWide(root.path):NULL;
- if(!root.path || !root.key || roots->Count>=ROOT_LIMIT || !charge(bytes,strlen(root.path)+1+(wcslen(root.key)+1)*sizeof(wchar_t)+2*sizeof(root),GUARD_BYTES) || !xrtArrayPush(roots,&root)){free(root.path);free(root.key);return 0;}return 1;
+ symbol_root root={.scopeIndex=scopeIndex,.primary=primary};root.path=xidePathResolveLexical(spec->directory,path);root.key=root.path?xidePathLexicalKey(root.path):NULL;
+ if(!root.path || !root.key || roots->Count>=ROOT_LIMIT || !charge(bytes,strlen(root.path)+1+xidePathKeyBytes(root.key)+2*sizeof(root),GUARD_BYTES) || !xrtArrayPush(roots,&root)){free(root.path);free(root.key);return 0;}return 1;
 }
 static int rootsBuild(symbol_input* in,xarray* roots,xcancel* cancel,symbol_output* out)
 {
@@ -113,7 +113,7 @@ static int rootsBuild(symbol_input* in,xarray* roots,xcancel* cancel,symbol_outp
  for(size_t i=0;i<roots->Count;++i){if(stopped(cancel))return 0;if(i && all[i].scopeIndex==all[i-1].scopeIndex && !xidePathNativeKeyCompare(all[i].key,all[i-1].key)){all[i].duplicate=1;continue;}++out->work.roots;}
  return 1;
 }
-static int recordOrder(const symbol_record* r,size_t scopeIndex,const wchar_t* key)
+static int recordOrder(const symbol_record* r,size_t scopeIndex,const xide_path_key* key)
 {return r->scopeIndex!=scopeIndex ? (r->scopeIndex>scopeIndex)-(r->scopeIndex<scopeIndex) : xidePathNativeKeyCompare(r->entry,key);}
 static int recordCompare(const void* av,const void* bv)
 {symbol_record* const* a=av;symbol_record* const* b=bv;return recordOrder(*a,(*b)->scopeIndex,(*b)->entry);}
@@ -201,9 +201,9 @@ static symbol_record* capture(symbol_input* in,const symbol_root* root,xcancel* 
   if(stopped(cancel)){xideLanguageCheckCancel(check);goto done;}
   r=xrtCalloc(1,sizeof(*r));if(r){xrtAtomic32Init(&r->refs,1);r->bytes=sizeof(*r);}xide_declaration_capture_work work={0};
   if(r && (in->diagnostics?captureDiagnosticGroups(check,r,cancel):xideLanguageCheckCaptureDeclarations(check,&r->symbols,&work))){
-   r->scopeIndex=root->scopeIndex;r->scope=xlsContextRetain(in->contexts[root->scopeIndex]);r->guard=xideLanguageCheckCaptureInputGuard(check,&e);r->entry=xidePathLexicalWide(root->path);r->overlays=namesRetain(in->names);
+   r->scopeIndex=root->scopeIndex;r->scope=xlsContextRetain(in->contexts[root->scopeIndex]);r->guard=xideLanguageCheckCaptureInputGuard(check,&e);r->entry=xidePathLexicalKey(root->path);r->overlays=namesRetain(in->names);
    size_t size=strlen(root->path)+32;r->owner=xrtMalloc(size);if(r->owner)snprintf(r->owner,size,"%02zu:%s",root->scopeIndex,root->path);
-   if(r->owner && r->entry && r->guard && charge(&r->bytes,size+(wcslen(r->entry)+1)*sizeof(wchar_t),GUARD_BYTES) && charge(&r->bytes,xideLanguageInputGuardReportBytes(r->guard),GUARD_BYTES) && current(r,in,cancel,out)){
+   if(r->owner && r->entry && r->guard && charge(&r->bytes,size+xidePathKeyBytes(r->entry),GUARD_BYTES) && charge(&r->bytes,xideLanguageInputGuardReportBytes(r->guard),GUARD_BYTES) && current(r,in,cancel,out)){
     out->work.analysisThread=work.workerThread;out->work.analysisBuilds=work.analysis.builds;out->work.analysisHits=work.analysis.hits;
     if(snapshot)++out->work.analysisSnapshots;
     ++out->work.captured;goto done;
@@ -228,7 +228,7 @@ static int cover(symbol_record* record,xarray* roots,xcancel* cancel)
  symbol_root* all=(symbol_root*)roots->Data;
  const xvalue* files=record->diagnostics?record->diagnostics:xideLanguageInputGuardFiles(record->guard);
  for(size_t i=0;i<xrtValueCount(files);++i){if(stopped(cancel))return 0;const xvalue* file=xrtValueArrayGet(files,i);int64 kind=1;const char* path=string(field(file,"path"));if(!path || (!record->diagnostics && !xrtValueGetInt(field(file,"kind"),&kind)))return 0;if(!(kind&1))continue;
-  wchar_t* key=xidePathLexicalWide(path);if(!key)return 0;size_t lo=0,hi=roots->Count;while(lo<hi){size_t mid=lo+(hi-lo)/2;int n=all[mid].scopeIndex!=record->scopeIndex ? (all[mid].scopeIndex>record->scopeIndex)-(all[mid].scopeIndex<record->scopeIndex) : xidePathNativeKeyCompare(all[mid].key,key);if(n<0)lo=mid+1;else hi=mid;}
+  xide_path_key* key=xidePathLexicalKey(path);if(!key)return 0;size_t lo=0,hi=roots->Count;while(lo<hi){size_t mid=lo+(hi-lo)/2;int n=all[mid].scopeIndex!=record->scopeIndex ? (all[mid].scopeIndex>record->scopeIndex)-(all[mid].scopeIndex<record->scopeIndex) : xidePathNativeKeyCompare(all[mid].key,key);if(n<0)lo=mid+1;else hi=mid;}
   int covered=!record->diagnostics || record->diagnosticsComplete || !xidePathNativeKeyCompare(record->entry,key) ||
               xrtValueCount(field(file,"diagnostics"))!=0;
   for(size_t j=lo;covered && j<roots->Count && all[j].scopeIndex==record->scopeIndex && !xidePathNativeKeyCompare(all[j].key,key);++j){
@@ -375,7 +375,7 @@ static xide_workspace_symbol_query* submit(xide_workspace_symbols* store,xls_con
  if(requestId){xstrview id={0};labelBytes=xrtValueGetString(requestId,&id)?id.Size+1:sizeof(int64);}
  for(size_t i=0;okay && i<contextCount;++i){const xls_context_spec* spec=xlsContextSpec(contexts[i]);okay=spec && (spec->kind==XLS_CONTEXT_XLANG || spec->kind==XLS_CONTEXT_PROJECT) && xrtPathIsAbs(spec->entry) && xrtPathIsAbs(spec->directory) && xidePathHasExtension(spec->entry,".xl") && spec->lists[XLS_CONTEXT_MEMBERS].count<ROOT_LIMIT-bindings && charge(&contextBytes,xlsContextBytes(contexts[i]),16u*1024u*1024u);if(!okay)break;bindings+=1+spec->lists[XLS_CONTEXT_MEMBERS].count;in->contexts[in->contextCount++]=xlsContextRetain(contexts[i]);}
  for(size_t i=0;okay && i<count;++i){okay=label(docs[i].key) && label(docs[i].path) && xrtPathIsAbs(docs[i].path) && docs[i].text && charge(&textBytes,xlsTextStorageBytes(docs[i].text),64u*1024u*1024u) && charge(&labelBytes,strlen(docs[i].key)+strlen(docs[i].path)+2,LABEL_BYTES);if(!okay)break;
-  overlay_name* name=in->names->entries+i;name->path=xrtStrDup(docs[i].path);name->key=xidePathLexicalWide(docs[i].path);name->bom=bom(docs[i].text);++in->names->count;in->docs[i]=docs[i];in->docs[i].key=xrtStrDup(docs[i].key);in->docs[i].path=name->path;in->docs[i].text=xlsTextRetain(docs[i].text);++in->count;okay=name->path && name->key && in->docs[i].key && charge(&in->names->bytes,strlen(name->path)+1+(wcslen(name->key)+1)*sizeof(wchar_t),LABEL_BYTES);
+  overlay_name* name=in->names->entries+i;name->path=xrtStrDup(docs[i].path);name->key=xidePathLexicalKey(docs[i].path);name->bom=bom(docs[i].text);++in->names->count;in->docs[i]=docs[i];in->docs[i].key=xrtStrDup(docs[i].key);in->docs[i].path=name->path;in->docs[i].text=xlsTextRetain(docs[i].text);++in->count;okay=name->path && name->key && in->docs[i].key && charge(&in->names->bytes,strlen(name->path)+1+xidePathKeyBytes(name->key),LABEL_BYTES);
   for(size_t j=0;okay && j<i;++j)okay=strcmp(in->docs[j].key,in->docs[i].key) && xidePathNativeKeyCompare(in->names->entries[j].key,name->key);
  }
  xtaskargs args={.Destroy=inputFree};if(okay)q->future=xrtTaskSubmit(store->pool,execute,in,&args);if(!q->future){inputFree(in,NULL);xrtFree(q);return NULL;}return q;
@@ -396,7 +396,7 @@ static xide_workspace_symbol_query* submitCatalog(xide_workspace_symbols* store,
  for(size_t i=0;i<contextCount;++i){const xls_context_spec* spec=xlsContextSpec(contexts[i]);if(!spec||strcmp(spec->analysisProfile,XIDE_ANALYSIS_PROFILE)||!xrtPathIsAbs(spec->entry)||!xrtPathIsAbs(spec->directory)||!xidePathHasExtension(spec->entry,".xl"))return NULL;
   if(spec->kind==XLS_CONTEXT_PROJECT){int found=0;for(size_t j=0;j<xideAnalysisCatalogCount(catalog);++j)if(xlsContextEqual(contexts[i],xideAnalysisCatalogAt(catalog,j))){found=1;break;}if(!found)return NULL;}
   else if(spec->kind==XLS_CONTEXT_XLANG){
-   if(catalog){uint64_t owners=0;wchar_t* key=xidePathNativeWide(spec->entry);int okay=key&&xideAnalysisCatalogOwnersNative(catalog,key,&owners)&&!owners;free(key);if(!okay)return NULL;}
+   if(catalog){uint64_t owners=0;xide_path_key* key=xidePathNativeKey(spec->entry);int okay=key&&xideAnalysisCatalogOwnersNative(catalog,key,&owners)&&!owners;free(key);if(!okay)return NULL;}
    else if(spec->lists[XLS_CONTEXT_MEMBERS].count>1 || (spec->lists[XLS_CONTEXT_MEMBERS].count&&!xidePathLexicalEqual(spec->entry,spec->lists[XLS_CONTEXT_MEMBERS].items[0])))return NULL;
    files[fileCount++]=contexts[i];
   }else return NULL;

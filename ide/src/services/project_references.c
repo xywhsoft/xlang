@@ -20,19 +20,19 @@
 #define XIDE_REFERENCE_MEMBER_WORKERS 4u
 #endif
 _Static_assert(XIDE_REFERENCE_MEMBER_WORKERS>=1 && XIDE_REFERENCE_MEMBER_WORKERS<=4,"bounded member actors");
-typedef struct path_slot {wchar_t* key;size_t index;} path_slot;
+typedef struct path_slot {xide_path_key* key;size_t index;} path_slot;
 typedef struct path_index {path_slot* slots;size_t count;} path_index;
-typedef struct reference_record {xatomic32 references;xls_context* scope;xide_reference_shard* shard;xide_reference_graph* graph;xide_call_graph* calls;xide_language_input_guard* guard;char** overlays;path_index paths;wchar_t* key;size_t count,bytes;uint64_t used;} reference_record;
+typedef struct reference_record {xatomic32 references;xls_context* scope;xide_reference_shard* shard;xide_reference_graph* graph;xide_call_graph* calls;xide_language_input_guard* guard;char** overlays;path_index paths;xide_path_key* key;size_t count,bytes;uint64_t used;} reference_record;
 struct xide_project_references {xtaskpool* pool;xls_worker *analysis,*keys,*members[XIDE_REFERENCE_MEMBER_WORKERS];size_t memberCount;xide_toolchains* cache;char* compiler;xarray records;struct {xls_context* context;size_t count;} scopes[64];size_t bytes;uint64_t clock;};
 struct xide_reference_query {xfuture* future;xfuturewatch watch;int initialized,linked;void (*wake)(void*);void* user;};
 enum call_operation {CALL_NONE,CALL_PREPARE,CALL_INCOMING,CALL_OUTGOING};
 typedef struct call_collection call_collection;
 typedef struct call_request {enum call_operation operation;xide_reference_key* key;const char* path;const xide_call_identity* identity;} call_request;
 typedef struct reference_input {xide_project_references* store;xls_context* scope;xls_analysis_document docs[64];path_index paths;size_t count;char *trigger,*path,*renameName,*callPath;int line,character,include,proof,workspacePart,familyMode,renameAt,referencesAt,emitProof;xide_rename_scope* renameScope;xide_rename_target* renameTarget;xide_reference_key* queryKey;xvalue* requestId;enum call_operation callMode;xide_call_identity callIdentity;call_collection* calls;} reference_input;
-typedef struct result_row {char* path;wchar_t* key;xide_lsp_position start,end;const xvalue* proof;int ownedProof;} result_row;
+typedef struct result_row {char* path;xide_path_key* key;xide_lsp_position start,end;const xvalue* proof;int ownedProof;} result_row;
 typedef struct reference_output {xvalue* locations;xide_reference_family* family;xide_rename_plan* plan;xide_rename_target* prepareTarget;xide_reference_key* callKey;xarray prepareDependencies;size_t prepareBytes;xide_project_reference_stats stats;uint64_t memberThreads[XIDE_REFERENCE_MEMBER_WORKERS];char error[512];xarray rows,proofs,guards,graphs;size_t guardBytes,graphBytes;char* frame;size_t frameBytes;int code;} reference_output;
 typedef struct reference_job {const char* path;xevent* event;xide_language_check* check;reference_record* record;int fresh,sourceRejected;char error[512];} reference_job;
-typedef struct root {char* path;wchar_t* key;int covered,mustAnalyze;char* rejection;reference_record* cached;} root;
+typedef struct root {char* path;xide_path_key* key;int covered,mustAnalyze;char* rejection;reference_record* cached;} root;
 static xstrview sv(const char* s){return (xstrview){s,strlen(s)};}
 static const xvalue* get(const xvalue* v,const char* key){return v && xrtValueType(v)==XVALUE_OBJECT ? xrtValueObjectGet(v,sv(key)) : NULL;}
 static const char* string(const xvalue* v){xstrview s={0};return v && xrtValueGetString(v,&s) && !memchr(s.Data,0,s.Size) ? s.Data : NULL;}
@@ -54,16 +54,16 @@ static int pathIndexBuild(path_index* index,const char* const* paths,size_t coun
     comparator on relative/unsupported paths or any preparation failure. */
  for(size_t i=0;i<count;++i)if(!absolutePath(paths[i]))return 0;
  index->slots=xrtCalloc(count,sizeof(*index->slots));if(!index->slots)return 0;index->count=count;
- for(size_t i=0;i<count;++i){index->slots[i]=(path_slot){xidePathLexicalWide(paths[i]),i};if(!index->slots[i].key){pathIndexUnit(index);return 0;}}
+ for(size_t i=0;i<count;++i){index->slots[i]=(path_slot){xidePathLexicalKey(paths[i]),i};if(!index->slots[i].key){pathIndexUnit(index);return 0;}}
  qsort(index->slots,count,sizeof(*index->slots),comparePathSlot);return 1;
 }
 static int pathIndexClone(path_index* index,const path_index* source)
 {
  if(!source->count)return 0;
  index->slots=xrtCalloc(source->count,sizeof(*index->slots));if(!index->slots)return 0;index->count=source->count;
- for(size_t i=0;i<source->count;++i){size_t size=(wcslen(source->slots[i].key)+1)*sizeof(wchar_t);index->slots[i]=(path_slot){malloc(size),source->slots[i].index};if(!index->slots[i].key){pathIndexUnit(index);return 0;}memcpy(index->slots[i].key,source->slots[i].key,size);}return 1;
+ for(size_t i=0;i<source->count;++i){size_t size=xidePathKeyBytes(source->slots[i].key);index->slots[i]=(path_slot){malloc(size),source->slots[i].index};if(!index->slots[i].key){pathIndexUnit(index);return 0;}memcpy(index->slots[i].key,source->slots[i].key,size);}return 1;
 }
-static int pathIndexFind(const path_index* index,const wchar_t* key)
+static int pathIndexFind(const path_index* index,const xide_path_key* key)
 {
  if(!key || !index->count)return -1;
  size_t lo=0,hi=index->count;while(lo<hi){size_t mid=lo+(hi-lo)/2;if(xidePathNativeKeyCompare(index->slots[mid].key,key)<0)lo=mid+1;else hi=mid;}
@@ -96,13 +96,13 @@ static int compareRow(const void* a,const void* b)
 static int addRoot(xarray* roots,const char* directory,const char* path,size_t* bytes)
 {
  if(!path || !xidePathHasExtension(path,".xl"))return 1;
- root r={.path=xidePathResolveLexical(directory,path)};if(r.path)r.key=xidePathNativeWide(r.path);
- if(!r.path || !r.key || !charge(bytes,strlen(r.path)+1+(wcslen(r.key)+1)*sizeof(wchar_t)+2*sizeof(root),PROOF_BYTES) || !xrtArrayPush(roots,&r)){free(r.path);free(r.key);return 0;}return 1;
+ root r={.path=xidePathResolveLexical(directory,path)};if(r.path)r.key=xidePathNativeKey(r.path);
+ if(!r.path || !r.key || !charge(bytes,strlen(r.path)+1+xidePathKeyBytes(r.key)+2*sizeof(root),PROOF_BYTES) || !xrtArrayPush(roots,&r)){free(r.path);free(r.key);return 0;}return 1;
 }
 static int hasOverlay(const reference_record* r,const char* path){for(size_t i=0;i<r->count;++i)if(same(r->overlays[i],path))return 1;return 0;}
 static int currentDocument(const reference_input* in,const char* path){for(size_t i=0;i<in->count;++i)if(same(in->docs[i].path,path))return (int)i;return -1;}
 static int indexedDocument(const reference_input* in,const char* path)
-{wchar_t* key=in->paths.count ? xidePathLexicalWide(path) : NULL;if(!key)return currentDocument(in,path);int at=pathIndexFind(&in->paths,key);free(key);return at;}
+{xide_path_key* key=in->paths.count ? xidePathLexicalKey(path) : NULL;if(!key)return currentDocument(in,path);int at=pathIndexFind(&in->paths,key);free(key);return at;}
 static int overlayCurrent(const reference_record* r,const reference_input* in,xcancel* cancel)
 {
  const xvalue* files=xideLanguageInputGuardFiles(r->guard);
@@ -123,14 +123,14 @@ static int overlayCurrent(const reference_record* r,const reference_input* in,xc
  xide_model_error error={0};return xideLanguageInputGuardValidate(r->guard,stopped,cancel,&error);
 }
 static reference_record** records(xide_project_references* store){return (reference_record**)store->records.Data;}
-static int recordOrder(const reference_record* r,uint64_t hash,const wchar_t* key,int calls)
+static int recordOrder(const reference_record* r,uint64_t hash,const xide_path_key* key,int calls)
 {
  uint64_t other=xlsContextHash(r->scope);
  if(other!=hash)return (other>hash)-(other<hash);
  int path=xidePathNativeKeyCompare(r->key,key);
  return path ? path : (r->calls!=NULL)-calls;
 }
-static size_t lowerRecord(xide_project_references* store,const xls_context* scope,const wchar_t* key,int calls)
+static size_t lowerRecord(xide_project_references* store,const xls_context* scope,const xide_path_key* key,int calls)
 {size_t lo=0,hi=store->records.Count;uint64_t hash=xlsContextHash(scope);while(lo<hi){size_t mid=lo+(hi-lo)/2;if(recordOrder(records(store)[mid],hash,key,calls)<0)lo=mid+1;else hi=mid;}return lo;}
 static void removeRecord(xide_project_references* store,size_t at)
 {
@@ -215,13 +215,13 @@ static reference_record* finishAnalysis(reference_input* in,reference_job* job,i
  if(!keyWanted){uint64_t thread=xideLanguageCheckReferenceThread(check);int known=0;for(size_t i=0;i<out->stats.memberThreads;++i)known|=out->memberThreads[i]==thread;
   if(thread && !known && out->stats.memberThreads<XIDE_REFERENCE_MEMBER_WORKERS)out->memberThreads[out->stats.memberThreads++]=thread;
  }
- r->guard=xideLanguageCheckCaptureInputGuard(check,&error);r->scope=xlsContextRetain(in->scope);r->key=xidePathNativeWide(job->path);r->count=in->count;r->overlays=r->count ? xrtCalloc(r->count,sizeof(char*)) : NULL;r->bytes=sizeof(*r)+r->count*sizeof(char*);int okay=r->guard && (!r->count || r->overlays) && r->key && charge(&r->bytes,(wcslen(r->key)+1)*sizeof(wchar_t),SIZE_MAX) && charge(&r->bytes,xideSemanticReferenceShardBytes(r->shard),SIZE_MAX) && charge(&r->bytes,xideLanguageInputGuardReportBytes(r->guard),SIZE_MAX);
+ r->guard=xideLanguageCheckCaptureInputGuard(check,&error);r->scope=xlsContextRetain(in->scope);r->key=xidePathNativeKey(job->path);r->count=in->count;r->overlays=r->count ? xrtCalloc(r->count,sizeof(char*)) : NULL;r->bytes=sizeof(*r)+r->count*sizeof(char*);int okay=r->guard && (!r->count || r->overlays) && r->key && charge(&r->bytes,xidePathKeyBytes(r->key),SIZE_MAX) && charge(&r->bytes,xideSemanticReferenceShardBytes(r->shard),SIZE_MAX) && charge(&r->bytes,xideLanguageInputGuardReportBytes(r->guard),SIZE_MAX);
  if(r->graph){xide_reference_graph_info info;xide_reference_shard* shared=xideSemanticReferenceGraphRetainShard(r->graph);okay=okay && shared==r->shard && xideSemanticReferenceGraphInfo(r->graph,&info) && charge(&r->bytes,info.ownedBytes,SIZE_MAX);xideSemanticReferenceShardRelease(shared);}
  if(r->calls){xide_call_graph_info info;xide_reference_shard* shared=xideSemanticCallGraphRetainShard(r->calls);okay=okay && shared==r->shard && xideSemanticCallGraphInfo(r->calls,&info) && charge(&r->bytes,info.ownedBytes,SIZE_MAX);xideSemanticReferenceShardRelease(shared);}
  for(size_t i=0;okay && i<r->count;++i){r->overlays[i]=xrtStrDup(in->docs[i].path);okay=r->overlays[i] && charge(&r->bytes,strlen(r->overlays[i])+1,SIZE_MAX);}
  pathIndexClone(&r->paths,&in->paths);
  okay=okay && charge(&r->bytes,r->paths.count*sizeof(path_slot),SIZE_MAX);
- for(size_t i=0;okay && i<r->paths.count;++i)okay=charge(&r->bytes,(wcslen(r->paths.slots[i].key)+1)*sizeof(wchar_t),SIZE_MAX);
+ for(size_t i=0;okay && i<r->paths.count;++i)okay=charge(&r->bytes,xidePathKeyBytes(r->paths.slots[i].key),SIZE_MAX);
  if(!okay || !overlayCurrent(r,in,cancel)){fail(out,"Member input proofs changed during reference capture.");goto failed;}++out->stats.captured;goto done;
 failed:releaseRecord(r);r=NULL;
 done:if(r && target){xideRenameTargetRelease(in->renameTarget);in->renameTarget=target;target=NULL;}xideRenameTargetRelease(target);if(wake)xrtCancelUnwatch(wake);closeJob(job);return r;
@@ -246,7 +246,7 @@ static const xvalue* sourceProof(reference_input* in,const reference_record* r,c
 }
 static int appendLocation(reference_input* in,xarray* rows,const reference_record* r,const xide_semantic_reference* at,size_t* textBytes,xmap* known,xarray* proofs,size_t* proofBytes,reference_output* out)
 {
- result_row row={.path=xrtStrDup(at->path),.key=xidePathNativeWide(at->path),.start=at->start,.end=at->end};if(in->proof)row.proof=sourceProof(in,r,at->path,known,proofs,proofBytes);uint64_t owners=0;int member=in->referencesAt || !in->renameScope || (row.key && xidePathHasExtension(at->path,".xl") && xideRenameScopeOwnersNative(in->renameScope,row.key,&owners) && owners);if(!row.path || !row.key || (in->proof && !row.proof) || !member){xrtFree(row.path);free(row.key);return fail(out,!member ? "A rename occurrence is outside explicitly configured source membership." : "Cannot retain verified reference locations.");}size_t add=strlen(row.path)+1+(wcslen(row.key)+1)*sizeof(wchar_t);
+ result_row row={.path=xrtStrDup(at->path),.key=xidePathNativeKey(at->path),.start=at->start,.end=at->end};if(in->proof)row.proof=sourceProof(in,r,at->path,known,proofs,proofBytes);uint64_t owners=0;int member=in->referencesAt || !in->renameScope || (row.key && xidePathHasExtension(at->path,".xl") && xideRenameScopeOwnersNative(in->renameScope,row.key,&owners) && owners);if(!row.path || !row.key || (in->proof && !row.proof) || !member){xrtFree(row.path);free(row.key);return fail(out,!member ? "A rename occurrence is outside explicitly configured source membership." : "Cannot retain verified reference locations.");}size_t add=strlen(row.path)+1+xidePathKeyBytes(row.key);
  if(!charge(textBytes,add,RESULT_BYTES) || rows->Count>=RESULT_BYTES/(2*sizeof(result_row)) || !xrtArrayPush(rows,&row)){xrtFree(row.path);free(row.key);return fail(out,"Reference location budget exceeded.");}
  if(rows->Capacity>RESULT_BYTES/sizeof(result_row) || *textBytes>RESULT_BYTES-rows->Capacity*sizeof(result_row))return fail(out,"Reference location storage budget exceeded.");
  return 1;
@@ -289,7 +289,7 @@ static int coverSources(root* roots,size_t count,const reference_record* record,
 {
  for(size_t i=0;i<xideSemanticReferenceShardSources(record->shard);++i){
   xide_semantic_source source;if(!xideSemanticReferenceShardSource(record->shard,i,&source))return 0;if(!(source.kind&1))continue;
-  wchar_t* key=xidePathNativeWide(source.path);if(!key)return 0;size_t lo=0,hi=count;
+  xide_path_key* key=xidePathNativeKey(source.path);if(!key)return 0;size_t lo=0,hi=count;
   while(lo<hi){size_t mid=lo+(hi-lo)/2;if(xidePathNativeKeyCompare(roots[mid].key,key)<0)lo=mid+1;else hi=mid;}
   if(lo<count && !xidePathNativeKeyCompare(roots[lo].key,key) && (!same(roots[lo].path,primary) || !xidePathNativeKeyCompare(record->key,key)))roots[lo].covered=1;
   free(key);

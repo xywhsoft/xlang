@@ -71,7 +71,7 @@ static void pollReferences(server* s)
 {
  for(size_t i=0;i<8;++i){xide_reference_query* query=s->referenceRequests[i].query;if(!query)continue;int entry=s->referenceRequests[i].document;document* d=entry>=0?s->docs+entry:NULL;
   if((d&&(!d->uri||d->identity!=s->referenceRequests[i].identity||d->version!=s->referenceRequests[i].version))||s->inputSerial!=s->referenceRequests[i].serial||s->configurationEpoch!=s->referenceRequests[i].epoch){cancelReferences(s,s->referenceRequests[i].id,-32801,"Reference input/configuration snapshot changed.");continue;}
-  EnterCriticalSection(&s->lock);size_t waiting=s->queueInputs;LeaveCriticalSection(&s->lock);if(waiting)continue;
+  serverLock(&s->lock);size_t waiting=s->queueInputs;serverUnlock(&s->lock);if(waiting)continue;
   char error[512]={0};xide_project_reference_stats stats={0};int state=xideProjectReferencesResult(query,NULL,&stats,error,sizeof(error));if(state==XIDE_REFERENCES_PENDING)continue;s->referenceStats=stats;
   if(state==XIDE_REFERENCES_READY){size_t bytes=0;char* frame=xideProjectReferencesTakeFrame(query,&bytes);if(frame&&bytes)sendFrame(s,frame,bytes);else response(s,s->referenceRequests[i].id,NULL,-32603,"Reference response frame is unavailable.");free(frame);}
   else response(s,s->referenceRequests[i].id,NULL,xideProjectReferencesErrorCode(query),*error?error:"Reference request cancelled or unavailable.");
