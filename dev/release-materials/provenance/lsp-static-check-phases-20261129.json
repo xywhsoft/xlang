@@ -1,0 +1,1155 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "status": "passed",
+  "scope": "Static check attribution and rejected prototype",
+  "baseline": {
+    "path": "ide/build/Release/lsp-utf16-negotiation-20261129/production/xlang-ls.exe",
+    "sha256": "9f441ed3500d501bc22cd66a94631fe400795db5013ae26a9fae7efcfe3f5aed",
+    "bytes": 11580221
+  },
+  "programs": {
+    "profile": {
+      "exe": {
+        "path": "ide/build/Release/lsp-static-check-phases-20261129/profile/xlang-ls.exe",
+        "sha256": "da1d2075ab84e59417dcec6c8c54d45a68b067e1579d654454533634e94967ee",
+        "bytes": 11603683
+      },
+      "build": {
+        "path": "ide/build/Release/lsp-static-check-phases-20261129/profile/build-result.json",
+        "sha256": "4a9eab626b7929c422d0a644481c22e4cd466d5141425305527654845ad5e2f2",
+        "bytes": 72500
+      }
+    },
+    "sem-detail": {
+      "exe": {
+        "path": "ide/build/Release/lsp-static-check-phases-20261129/sem-detail/xlang-ls.exe",
+        "sha256": "3344a4073224256e887d9441818b77bcb97dd6b3126b1f7784e186a330203fda",
+        "bytes": 11605459
+      },
+      "build": {
+        "path": "ide/build/Release/lsp-static-check-phases-20261129/sem-detail/build-result.json",
+        "sha256": "fe7fc56ace6de5b56a61f8500a91aae2715f388d5493d1988c49042d2fa6bd6a",
+        "bytes": 9079
+      }
+    },
+    "shape-trace-v2": {
+      "exe": {
+        "path": "ide/build/Release/lsp-static-check-phases-20261129/shape-trace-v2/xlang-ls.exe",
+        "sha256": "fe89981a29df29b06f74c20651a0bba6d280e1d0d6eef23f44a39ca2f7bc209a",
+        "bytes": 11582021
+      },
+      "build": {
+        "path": "ide/build/Release/lsp-static-check-phases-20261129/shape-trace-v2/build-result.json",
+        "sha256": "9ba07b097c03d97323155dac5545112e91bb7c8fa5ec7f6d41b7e6184a8ae40a",
+        "bytes": 8971
+      }
+    },
+    "shape": {
+      "exe": {
+        "path": "ide/build/Release/lsp-static-check-phases-20261129/shape/xlang-ls.exe",
+        "sha256": "3c68fc6637eb808fb3489077824b5513cc0b142bfe5579966890eb94aa7f840e",
+        "bytes": 11581509
+      },
+      "build": {
+        "path": "ide/build/Release/lsp-static-check-phases-20261129/shape/build-result.json",
+        "sha256": "bace9a2155d20f784e48a32d30bf6af0e8bc2ea4cf9d9a550df3b4b93e257758",
+        "bytes": 8917
+      }
+    }
+  },
+  "profile": {
+    "32": {
+      "result": {
+        "path": "ide/build/Release/lsp-static-check-phases-20261129/profile-32/result.json",
+        "sha256": "b5f409f6d404ae25ef49e38e031932d377473c554bd12f7efa11511b356a2749",
+        "bytes": 52814
+      },
+      "sourceLines": 2007,
+      "requestCount": 28,
+      "resultDigests": {
+        "open": "b4e159ac5cc1c91af1d61df083832af9d626577235e2d269a6cac66127ce5772",
+        "literal": "302e95ba1f90da25031b67db9a583491304a49c66c7ab4597a39063e37ce8183",
+        "comment": "76780da95c6c3dfb29930c54067b2f6a48945c9fbf0d0d30d154c06e87940c3a",
+        "exact": "76780da95c6c3dfb29930c54067b2f6a48945c9fbf0d0d30d154c06e87940c3a",
+        "declaration": "a13e1189536fc360a31349109984fcd61cadb33b00c5973334b85ef66a9bb295",
+        "invalid": "f38ebb1801b3c67a2168a910bb7c74c68a278eafaf3e2001f9e5f868bb9b0b55",
+        "repaired": "89402499fd9c9387255f4bca2ee6300aa7943c467a625c0d86c4fcc54aeb5993"
+      },
+      "wallMilliseconds": {
+        "baseline": {
+          "open": {
+            "samples": 2,
+            "p50": 117.391,
+            "p95": 118.305
+          },
+          "literal": {
+            "samples": 2,
+            "p50": 26.19,
+            "p95": 27.215
+          },
+          "comment": {
+            "samples": 2,
+            "p50": 39.703,
+            "p95": 40.178
+          },
+          "exact": {
+            "samples": 2,
+            "p50": 3.075,
+            "p95": 3.1
+          },
+          "declaration": {
+            "samples": 2,
+            "p50": 62.09,
+            "p95": 65.43
+          },
+          "invalid": {
+            "samples": 2,
+            "p50": 39.426,
+            "p95": 39.567
+          },
+          "repaired": {
+            "samples": 2,
+            "p50": 90.599,
+            "p95": 98.899
+          }
+        },
+        "candidate": {
+          "open": {
+            "samples": 2,
+            "p50": 128.254,
+            "p95": 133.446
+          },
+          "literal": {
+            "samples": 2,
+            "p50": 28.34,
+            "p95": 30.112
+          },
+          "comment": {
+            "samples": 2,
+            "p50": 41.057,
+            "p95": 42.229
+          },
+          "exact": {
+            "samples": 2,
+            "p50": 2.318,
+            "p95": 2.451
+          },
+          "declaration": {
+            "samples": 2,
+            "p50": 53.608,
+            "p95": 56.14
+          },
+          "invalid": {
+            "samples": 2,
+            "p50": 37.397,
+            "p95": 40.556
+          },
+          "repaired": {
+            "samples": 2,
+            "p50": 89.845,
+            "p95": 96.394
+          }
+        }
+      },
+      "inclusiveMilliseconds": {
+        "open": {
+          "total": {
+            "samples": 2,
+            "p50": 118.699,
+            "p95": 122.295
+          },
+          "check.xlsFrontendIrResultBuildTypedChecked": {
+            "samples": 2,
+            "p50": 29.332,
+            "p95": 30.164
+          },
+          "check.xlsFrontendIndexCreateCached": {
+            "samples": 2,
+            "p50": 3.354,
+            "p95": 3.687
+          },
+          "check.xlsFrontendSemCheckMemoFinal": {
+            "samples": 2,
+            "p50": 57.92,
+            "p95": 61.389
+          },
+          "check.xl6ImportsExpandModule": {
+            "samples": 2,
+            "p50": 20.782,
+            "p95": 20.891
+          },
+          "ir.xl6IrVerifyModule": {
+            "samples": 2,
+            "p50": 4.537,
+            "p95": 4.802
+          },
+          "ir.xl6IrBuildAstNode": {
+            "samples": 2,
+            "p50": 18.43,
+            "p95": 19.929
+          }
+        },
+        "literal": {
+          "total": {
+            "samples": 2,
+            "p50": 21.933,
+            "p95": 23.368
+          },
+          "check.xlsFrontendIrResultBuildTypedChecked": {
+            "samples": 2,
+            "p50": 12.77,
+            "p95": 14.41
+          },
+          "check.xlsFrontendIndexCreateCached": {
+            "samples": 2,
+            "p50": 1.856,
+            "p95": 1.992
+          },
+          "check.xlsFrontendSemCheckMemoFinal": {
+            "samples": 2,
+            "p50": 2.537,
+            "p95": 2.871
+          },
+          "check.xl6ImportsExpandModule": {
+            "samples": 2,
+            "p50": 1.087,
+            "p95": 1.166
+          },
+          "ir.xl6IrVerifyModule": {
+            "samples": 2,
+            "p50": 5.328,
+            "p95": 5.979
+          },
+          "ir.xl6IrBuildAstNode": {
+            "samples": 2,
+            "p50": 3.887,
+            "p95": 4.692
+          }
+        },
+        "comment": {
+          "total": {
+            "samples": 2,
+            "p50": 31.694,
+            "p95": 33.225
+          },
+          "check.xlsFrontendIrResultBuildTypedChecked": {
+            "samples": 2,
+            "p50": 4.599,
+            "p95": 5.436
+          },
+          "check.xlsFrontendIrResultPreparePersistent": {
+            "samples": 2,
+            "p50": 5.19,
+            "p95": 6.058
+          },
+          "check.xlsFrontendIndexCreateCached": {
+            "samples": 2,
+            "p50": 1.242,
+            "p95": 1.321
+          },
+          "check.xlsFrontendSemCheckMemoFinal": {
+            "samples": 2,
+            "p50": 5.784,
+            "p95": 5.964
+          },
+          "check.xl6ImportsExpandModule": {
+            "samples": 2,
+            "p50": 10.828,
+            "p95": 11.044
+          }
+        },
+        "declaration-abandoned": {
+          "total": {
+            "samples": 2,
+            "p50": 3.077,
+            "p95": 3.447
+          },
+          "check.xlsFrontendSemCheckMemoFinal": {
+            "samples": 2,
+            "p50": 1.294,
+            "p95": 1.552
+          },
+          "check.xl6ImportsExpandModule": {
+            "samples": 2,
+            "p50": 1.225,
+            "p95": 1.267
+          }
+        },
+        "declaration": {
+          "total": {
+            "samples": 2,
+            "p50": 39.112,
+            "p95": 42.126
+          },
+          "check.xlsFrontendIrResultBuildTypedChecked": {
+            "samples": 2,
+            "p50": 17.566,
+            "p95": 18.999
+          },
+          "check.xlsFrontendIndexCreateCached": {
+            "samples": 2,
+            "p50": 1.761,
+            "p95": 1.92
+          },
+          "check.xlsFrontendSemCheckMemoFinal": {
+            "samples": 2,
+            "p50": 10.566,
+            "p95": 11.434
+          },
+          "check.xl6ImportsExpandModule": {
+            "samples": 2,
+            "p50": 4.256,
+            "p95": 4.367
+          },
+          "ir.xl6IrVerifyModule": {
+            "samples": 2,
+            "p50": 4.22,
+            "p95": 4.692
+          },
+          "ir.xl6IrBuildAstNode": {
+            "samples": 2,
+            "p50": 8.387,
+            "p95": 9.467
+          }
+        },
+        "invalid-abandoned": {
+          "total": {
+            "samples": 2,
+            "p50": 3.604,
+            "p95": 3.882
+          },
+          "check.xlsFrontendSemCheckMemoFinal": {
+            "samples": 2,
+            "p50": 1.294,
+            "p95": 1.309
+          },
+          "check.xl6ImportsExpandModule": {
+            "samples": 2,
+            "p50": 1.627,
+            "p95": 1.804
+          }
+        },
+        "invalid": {
+          "total": {
+            "samples": 2,
+            "p50": 30.617,
+            "p95": 33.522
+          },
+          "check.xlsFrontendSemCheckMemoFinal": {
+            "samples": 2,
+            "p50": 25.19,
+            "p95": 28.33
+          },
+          "check.xl6ImportsExpandModule": {
+            "samples": 2,
+            "p50": 4.216,
+            "p95": 4.353
+          }
+        },
+        "repaired": {
+          "total": {
+            "samples": 2,
+            "p50": 74.178,
+            "p95": 80.534
+          },
+          "check.xlsFrontendIrResultBuildTypedChecked": {
+            "samples": 2,
+            "p50": 26.896,
+            "p95": 30.283
+          },
+          "check.xlsFrontendIndexCreateCached": {
+            "samples": 2,
+            "p50": 1.978,
+            "p95": 2.309
+          },
+          "check.xlsFrontendSemCheckMemoFinal": {
+            "samples": 2,
+            "p50": 34.168,
+            "p95": 34.604
+          },
+          "check.xl6ImportsExpandModule": {
+            "samples": 2,
+            "p50": 5.659,
+            "p95": 6.933
+          },
+          "ir.xl6IrVerifyModule": {
+            "samples": 2,
+            "p50": 3.903,
+            "p95": 4.133
+          },
+          "ir.xl6IrBuildAstNode": {
+            "samples": 2,
+            "p50": 17.751,
+            "p95": 21.437
+          }
+        }
+      }
+    },
+    "256": {
+      "result": {
+        "path": "ide/build/Release/lsp-static-check-phases-20261129/profile-256/result.json",
+        "sha256": "8b4d5edbf62ab8b3a3d97b7f2becaae681faa778e800445fe15e61090bf3f7bd",
+        "bytes": 53120
+      },
+      "sourceLines": 15895,
+      "requestCount": 28,
+      "resultDigests": {
+        "open": "e6d743580230cf0d0742130127795647e9f706c0c04681cebdcf84994c64eab5",
+        "literal": "a5db7c1536ab3420060da9ddd3d4af07b7393630df10dbedf2f1b91c7f6693fd",
+        "comment": "77a3c4bfbb24e83ffa81ec8cc54a2e0c3b1f12445166cc6020bb6170263e0291",
+        "exact": "77a3c4bfbb24e83ffa81ec8cc54a2e0c3b1f12445166cc6020bb6170263e0291",
+        "declaration": "5f0305fff3dcf3fd626a5195082ae9a5b427b26f8e661a6c9670e87b228ed511",
+        "invalid": "62d9e325c470f46e051ad92379fad6d19eeebd969f5f835853956afe7c8c7122",
+        "repaired": "694b5692bb88ff5f247e8c5878196610cb1b839fc59fabb2b35789363be0b792"
+      },
+      "wallMilliseconds": {
+        "baseline": {
+          "open": {
+            "samples": 2,
+            "p50": 1112.782,
+            "p95": 1124.303
+          },
+          "literal": {
+            "samples": 2,
+            "p50": 300.198,
+            "p95": 304.324
+          },
+          "comment": {
+            "samples": 2,
+            "p50": 444.798,
+            "p95": 459.941
+          },
+          "exact": {
+            "samples": 2,
+            "p50": 4.197,
+            "p95": 4.825
+          },
+          "declaration": {
+            "samples": 2,
+            "p50": 597.565,
+            "p95": 620.27
+          },
+          "invalid": {
+            "samples": 2,
+            "p50": 570.973,
+            "p95": 603.723
+          },
+          "repaired": {
+            "samples": 2,
+            "p50": 761.916,
+            "p95": 763.391
+          }
+        },
+        "candidate": {
+          "open": {
+            "samples": 2,
+            "p50": 1086.178,
+            "p95": 1097.317
+          },
+          "literal": {
+            "samples": 2,
+            "p50": 291.299,
+            "p95": 297.689
+          },
+          "comment": {
+            "samples": 2,
+            "p50": 455.65,
+            "p95": 462.49
+          },
+          "exact": {
+            "samples": 2,
+            "p50": 4.615,
+            "p95": 4.635
+          },
+          "declaration": {
+            "samples": 2,
+            "p50": 581.239,
+            "p95": 594.475
+          },
+          "invalid": {
+            "samples": 2,
+            "p50": 592.801,
+            "p95": 626.545
+          },
+          "repaired": {
+            "samples": 2,
+            "p50": 805.511,
+            "p95": 808.344
+          }
+        }
+      },
+      "inclusiveMilliseconds": {
+        "open": {
+          "total": {
+            "samples": 2,
+            "p50": 1033.842,
+            "p95": 1046.5
+          },
+          "check.xlsFrontendIrResultBuildTypedChecked": {
+            "samples": 2,
+            "p50": 260.486,
+            "p95": 262.21
+          },
+          "check.xlsFrontendIndexCreateCached": {
+            "samples": 2,
+            "p50": 36.225,
+            "p95": 38.829
+          },
+          "check.xlsFrontendSemCheckMemoFinal": {
+            "samples": 2,
+            "p50": 492.669,
+            "p95": 499.788
+          },
+          "check.xl6ImportsExpandModule": {
+            "samples": 2,
+            "p50": 177.854,
+            "p95": 179.673
+          },
+          "ir.xl6IrVerifyModule": {
+            "samples": 2,
+            "p50": 46.799,
+            "p95": 48.082
+          },
+          "ir.xl6IrBuildAstNode": {
+            "samples": 2,
+            "p50": 138.317,
+            "p95": 142.566
+          }
+        },
+        "literal": {
+          "total": {
+            "samples": 2,
+            "p50": 240.759,
+            "p95": 245.021
+          },
+          "check.xlsFrontendIrResultBuildTypedChecked": {
+            "samples": 2,
+            "p50": 135.567,
+            "p95": 137.625
+          },
+          "check.xlsFrontendIndexCreateCached": {
+            "samples": 2,
+            "p50": 11.217,
+            "p95": 11.866
+          },
+          "check.xlsFrontendSemCheckMemoFinal": {
+            "samples": 2,
+            "p50": 47.797,
+            "p95": 47.837
+          },
+          "check.xl6ImportsExpandModule": {
+            "samples": 2,
+            "p50": 18.768,
+            "p95": 19.833
+          },
+          "ir.xl6IrVerifyModule": {
+            "samples": 2,
+            "p50": 45.69,
+            "p95": 46.007
+          },
+          "ir.xl6IrBuildAstNode": {
+            "samples": 2,
+            "p50": 27.301,
+            "p95": 29.399
+          }
+        },
+        "comment": {
+          "total": {
+            "samples": 2,
+            "p50": 379.523,
+            "p95": 383.117
+          },
+          "check.xlsFrontendIrResultBuildTypedChecked": {
+            "samples": 2,
+            "p50": 40.329,
+            "p95": 40.732
+          },
+          "check.xlsFrontendIrResultPreparePersistent": {
+            "samples": 2,
+            "p50": 38.79,
+            "p95": 38.936
+          },
+          "check.xlsFrontendIndexCreateCached": {
+            "samples": 2,
+            "p50": 17.535,
+            "p95": 19.268
+          },
+          "check.xlsFrontendSemCheckMemoFinal": {
+            "samples": 2,
+            "p50": 126.25,
+            "p95": 127.899
+          },
+          "check.xl6ImportsExpandModule": {
+            "samples": 2,
+            "p50": 111.932,
+            "p95": 115.004
+          }
+        },
+        "declaration-abandoned": {
+          "total": {
+            "samples": 2,
+            "p50": 73.106,
+            "p95": 82.236
+          },
+          "check.xlsFrontendSemCheckMemoFinal": {
+            "samples": 2,
+            "p50": 35.782,
+            "p95": 39.3
+          },
+          "check.xl6ImportsExpandModule": {
+            "samples": 2,
+            "p50": 23.717,
+            "p95": 27.685
+          }
+        },
+        "declaration": {
+          "total": {
+            "samples": 2,
+            "p50": 430.217,
+            "p95": 433.449
+          },
+          "check.xlsFrontendIrResultBuildTypedChecked": {
+            "samples": 2,
+            "p50": 185.031,
+            "p95": 185.478
+          },
+          "check.xlsFrontendIndexCreateCached": {
+            "samples": 2,
+            "p50": 28.149,
+            "p95": 28.487
+          },
+          "check.xlsFrontendSemCheckMemoFinal": {
+            "samples": 2,
+            "p50": 113.527,
+            "p95": 115.46
+          },
+          "check.xl6ImportsExpandModule": {
+            "samples": 2,
+            "p50": 56.753,
+            "p95": 58.641
+          },
+          "ir.xl6IrVerifyModule": {
+            "samples": 2,
+            "p50": 47.641,
+            "p95": 50.637
+          },
+          "ir.xl6IrBuildAstNode": {
+            "samples": 2,
+            "p50": 67.48,
+            "p95": 69.427
+          }
+        },
+        "invalid-abandoned": {
+          "total": {
+            "samples": 2,
+            "p50": 218.639,
+            "p95": 229.498
+          },
+          "check.xlsFrontendSemCheckMemoFinal": {
+            "samples": 2,
+            "p50": 174.465,
+            "p95": 185.654
+          },
+          "check.xl6ImportsExpandModule": {
+            "samples": 2,
+            "p50": 24.128,
+            "p95": 24.422
+          }
+        },
+        "invalid": {
+          "total": {
+            "samples": 2,
+            "p50": 365.754,
+            "p95": 388.313
+          },
+          "check.xlsFrontendSemCheckMemoFinal": {
+            "samples": 2,
+            "p50": 279.22,
+            "p95": 292.16
+          },
+          "check.xl6ImportsExpandModule": {
+            "samples": 2,
+            "p50": 59.927,
+            "p95": 64.989
+          }
+        },
+        "repaired": {
+          "total": {
+            "samples": 2,
+            "p50": 679.819,
+            "p95": 682.414
+          },
+          "check.xlsFrontendIrResultBuildTypedChecked": {
+            "samples": 2,
+            "p50": 245.643,
+            "p95": 245.858
+          },
+          "check.xlsFrontendIndexCreateCached": {
+            "samples": 2,
+            "p50": 24.205,
+            "p95": 24.768
+          },
+          "check.xlsFrontendSemCheckMemoFinal": {
+            "samples": 2,
+            "p50": 315.286,
+            "p95": 316.253
+          },
+          "check.xl6ImportsExpandModule": {
+            "samples": 2,
+            "p50": 48.39,
+            "p95": 49.222
+          },
+          "ir.xl6IrVerifyModule": {
+            "samples": 2,
+            "p50": 44.334,
+            "p95": 44.483
+          },
+          "ir.xl6IrBuildAstNode": {
+            "samples": 2,
+            "p50": 133.333,
+            "p95": 138.098
+          }
+        }
+      }
+    }
+  },
+  "semanticFailure": {
+    "result": {
+      "path": "ide/build/Release/lsp-static-check-phases-20261129/sem-probe/result.json",
+      "sha256": "1c6adf01a36121467c0c7b7722bd703b12824da66fcec674c56f45d2d9abe970",
+      "bytes": 27389
+    },
+    "sourceLines": 15895,
+    "requestCount": 14,
+    "resultDigests": {
+      "open": "65411445a86ba001fa7a19b21bfb1377778d962b04ff3cade891762fe0f3caa9",
+      "literal": "217c0765243355b9c6ff4f1739a075296aae8fa8f0baa20fd4a295a467adb4ff",
+      "comment": "336b7e194f29ab6f65db7f1db3e62c66db94b7d20f78bbc4088430fa3ef5e278",
+      "exact": "336b7e194f29ab6f65db7f1db3e62c66db94b7d20f78bbc4088430fa3ef5e278",
+      "declaration": "ca69cbda04c7630c0b207778591e541564733ffd33e998337c462a55688cc75c",
+      "invalid": "e7f1a39f9178ba6106d54e5f05f74d0954d328159f691677d0a63c797af793c2",
+      "repaired": "8c93cc1fd0d496ae479a2bfdc1e823bfa18911c8f2f70c83cb559d54d36d93a2"
+    },
+    "wallMilliseconds": {
+      "baseline": {
+        "open": {
+          "samples": 1,
+          "p50": 1146.007,
+          "p95": 1146.007
+        },
+        "literal": {
+          "samples": 1,
+          "p50": 314.686,
+          "p95": 314.686
+        },
+        "comment": {
+          "samples": 1,
+          "p50": 469.764,
+          "p95": 469.764
+        },
+        "exact": {
+          "samples": 1,
+          "p50": 4.982,
+          "p95": 4.982
+        },
+        "declaration": {
+          "samples": 1,
+          "p50": 597.367,
+          "p95": 597.367
+        },
+        "invalid": {
+          "samples": 1,
+          "p50": 652.346,
+          "p95": 652.346
+        },
+        "repaired": {
+          "samples": 1,
+          "p50": 917.259,
+          "p95": 917.259
+        }
+      },
+      "candidate": {
+        "open": {
+          "samples": 1,
+          "p50": 1165.179,
+          "p95": 1165.179
+        },
+        "literal": {
+          "samples": 1,
+          "p50": 304.123,
+          "p95": 304.123
+        },
+        "comment": {
+          "samples": 1,
+          "p50": 442.775,
+          "p95": 442.775
+        },
+        "exact": {
+          "samples": 1,
+          "p50": 3.545,
+          "p95": 3.545
+        },
+        "declaration": {
+          "samples": 1,
+          "p50": 614.12,
+          "p95": 614.12
+        },
+        "invalid": {
+          "samples": 1,
+          "p50": 575.702,
+          "p95": 575.702
+        },
+        "repaired": {
+          "samples": 1,
+          "p50": 846.421,
+          "p95": 846.421
+        }
+      }
+    },
+    "trace": {
+      "path": "ide/build/Release/lsp-static-check-phases-20261129/sem-probe/1-candidate-stderr.log",
+      "sha256": "353cf83a1bcc97660d78ecf0ac41a6d81a59d1a7ee026d1bba7f4bdcfdfcea6f",
+      "bytes": 21221
+    },
+    "failureLines": [
+      "XLS_RAW decline 2 slot=261 ids=1551/1550 types=71/71 diag=0 done=256/307",
+      "XLS_RAW final 1",
+      "XLS_RAW discard failed=1 diag=0 consumed=256/307",
+      "XLS_RAW decline 1 slot=261 ids=1551/1551 types=71/71 diag=1 done=256/280",
+      "XLS_RAW final 1",
+      "XLS_RAW discard failed=1 diag=1 consumed=256/280"
+    ]
+  },
+  "shapeGuard": {
+    "decision": "rejected",
+    "reason": "Both attempts still retried, and declaration P50 increased at both sizes.",
+    "checks": {
+      "32": {
+        "result": {
+          "path": "ide/build/Release/lsp-static-check-phases-20261129/shape-32/result.json",
+          "sha256": "6cfc4251d482dcc03fea9f3bc553667470a476748a3398758dfa4f0780246ea3",
+          "bytes": 103975
+        },
+        "sourceLines": 2007,
+        "requestCount": 56,
+        "resultDigests": {
+          "open": "5eebbc6641dcba93cf5cda4e5dc1a929e016de3e438b18d8d789362503a3915b",
+          "literal": "fcb616f8db07bdcd4250e012dfb440861dee71356276a74d924966dcea5910b0",
+          "comment": "d793645ff51662f87cbfb1543a9f8262ab2ddeefa98ba7c242fc134a316ad7a2",
+          "exact": "d793645ff51662f87cbfb1543a9f8262ab2ddeefa98ba7c242fc134a316ad7a2",
+          "declaration": "5c7beda51c3c60afbe1614722f23019524e84c2af53ed8a23276e4ceb8e4797e",
+          "invalid": "fe38a3e56218a43d6757090b8499b3fc9a233fb5db285aac8ed856f72fa016d0",
+          "repaired": "cdfa436c5dc95f05853bff0da3b41f77044fb1301288b511a0b082b5b6ffca4c"
+        },
+        "wallMilliseconds": {
+          "baseline": {
+            "open": {
+              "samples": 4,
+              "p50": 111.416,
+              "p95": 116.3
+            },
+            "literal": {
+              "samples": 4,
+              "p50": 23.177,
+              "p95": 25.802
+            },
+            "comment": {
+              "samples": 4,
+              "p50": 36.135,
+              "p95": 38.999
+            },
+            "exact": {
+              "samples": 4,
+              "p50": 2.105,
+              "p95": 2.411
+            },
+            "declaration": {
+              "samples": 4,
+              "p50": 51.984,
+              "p95": 53.785
+            },
+            "invalid": {
+              "samples": 4,
+              "p50": 32.752,
+              "p95": 36.675
+            },
+            "repaired": {
+              "samples": 4,
+              "p50": 80.218,
+              "p95": 81.89
+            }
+          },
+          "candidate": {
+            "open": {
+              "samples": 4,
+              "p50": 107.291,
+              "p95": 111.579
+            },
+            "literal": {
+              "samples": 4,
+              "p50": 24.405,
+              "p95": 27.209
+            },
+            "comment": {
+              "samples": 4,
+              "p50": 37.511,
+              "p95": 39.209
+            },
+            "exact": {
+              "samples": 4,
+              "p50": 2.139,
+              "p95": 2.327
+            },
+            "declaration": {
+              "samples": 4,
+              "p50": 57.79,
+              "p95": 66.088
+            },
+            "invalid": {
+              "samples": 4,
+              "p50": 32.393,
+              "p95": 34.954
+            },
+            "repaired": {
+              "samples": 4,
+              "p50": 77.317,
+              "p95": 77.919
+            }
+          }
+        }
+      },
+      "256": {
+        "result": {
+          "path": "ide/build/Release/lsp-static-check-phases-20261129/shape-256/result.json",
+          "sha256": "6daf56bb0f6c85694d7aa8c8629efefa980bc19234cfd67b197aeab09107003b",
+          "bytes": 104583
+        },
+        "sourceLines": 15895,
+        "requestCount": 56,
+        "resultDigests": {
+          "open": "01f1aa2c30191ac8fd5c4cba718c45471dcdb89a20390cd645de7001e2dba781",
+          "literal": "3935573f7aefe206d57770d2708975c486bd8bad2fc7e98d87399ade0571dccf",
+          "comment": "b9872119ff729cb77320681417ceb0c4756874cab4b271430f7148bfc25b0d64",
+          "exact": "b9872119ff729cb77320681417ceb0c4756874cab4b271430f7148bfc25b0d64",
+          "declaration": "1c1cf4b333ed24e0e2b1725afb7d7f01fa965a292f2849ce6ed5b58c12c88012",
+          "invalid": "14c88b39945be940c38bb5f34f76b489bd98290991cdf124a38381df63dbc7cd",
+          "repaired": "5f80fdff41a38fe3df90acd7836d6e66fd0a156372cad70fa7102eff3e426c1c"
+        },
+        "wallMilliseconds": {
+          "baseline": {
+            "open": {
+              "samples": 4,
+              "p50": 1028.209,
+              "p95": 1057.383
+            },
+            "literal": {
+              "samples": 4,
+              "p50": 283.511,
+              "p95": 285.19
+            },
+            "comment": {
+              "samples": 4,
+              "p50": 422.701,
+              "p95": 453.626
+            },
+            "exact": {
+              "samples": 4,
+              "p50": 3.77,
+              "p95": 5.397
+            },
+            "declaration": {
+              "samples": 4,
+              "p50": 558.071,
+              "p95": 595.662
+            },
+            "invalid": {
+              "samples": 4,
+              "p50": 519.196,
+              "p95": 568.927
+            },
+            "repaired": {
+              "samples": 4,
+              "p50": 718.257,
+              "p95": 726.903
+            }
+          },
+          "candidate": {
+            "open": {
+              "samples": 4,
+              "p50": 1034.119,
+              "p95": 1080.79
+            },
+            "literal": {
+              "samples": 4,
+              "p50": 291.128,
+              "p95": 306.376
+            },
+            "comment": {
+              "samples": 4,
+              "p50": 425.138,
+              "p95": 456.526
+            },
+            "exact": {
+              "samples": 4,
+              "p50": 3.441,
+              "p95": 4.189
+            },
+            "declaration": {
+              "samples": 4,
+              "p50": 573.118,
+              "p95": 650.412
+            },
+            "invalid": {
+              "samples": 4,
+              "p50": 510.426,
+              "p95": 570.915
+            },
+            "repaired": {
+              "samples": 4,
+              "p50": 721.931,
+              "p95": 738.597
+            }
+          }
+        }
+      }
+    },
+    "attempts": {
+      "result": {
+        "path": "ide/build/Release/lsp-static-check-phases-20261129/shape-trace-probe/result.json",
+        "sha256": "60e68d3d3ec4352c02952438c993b0e7bb26ba01801a5ef19e3091050188d5d7",
+        "bytes": 27415
+      },
+      "sourceLines": 15895,
+      "requestCount": 14,
+      "resultDigests": {
+        "open": "47c44d718483975b00d304fb5d4bc60b0d363274c5aad221e884c051628cfa0e",
+        "literal": "9de139c80dfdbb0da1e4fa411a6b1012dac763c951dfd715d9889f78f58bc784",
+        "comment": "d4eac38fe8b838e0e9a5d463b421d59fd5089324eeb484cdc542cbf2258d1c0c",
+        "exact": "d4eac38fe8b838e0e9a5d463b421d59fd5089324eeb484cdc542cbf2258d1c0c",
+        "declaration": "08230e0d41752d22a0f78da5985f9d381f194f86e211b231829c5a31533078c7",
+        "invalid": "cda6ec3b515093bf07e11adebe696a12c5e360430d6c77f6bfecca522eddabd9",
+        "repaired": "2175f5fdf43e0a4f53407eb8ef274f4cc0dad23e2b226b684574016c55310e62"
+      },
+      "wallMilliseconds": {
+        "baseline": {
+          "open": {
+            "samples": 1,
+            "p50": 1029.955,
+            "p95": 1029.955
+          },
+          "literal": {
+            "samples": 1,
+            "p50": 276.711,
+            "p95": 276.711
+          },
+          "comment": {
+            "samples": 1,
+            "p50": 430.056,
+            "p95": 430.056
+          },
+          "exact": {
+            "samples": 1,
+            "p50": 3.925,
+            "p95": 3.925
+          },
+          "declaration": {
+            "samples": 1,
+            "p50": 545.663,
+            "p95": 545.663
+          },
+          "invalid": {
+            "samples": 1,
+            "p50": 535.332,
+            "p95": 535.332
+          },
+          "repaired": {
+            "samples": 1,
+            "p50": 723.005,
+            "p95": 723.005
+          }
+        },
+        "candidate": {
+          "open": {
+            "samples": 1,
+            "p50": 1024.702,
+            "p95": 1024.702
+          },
+          "literal": {
+            "samples": 1,
+            "p50": 285.02,
+            "p95": 285.02
+          },
+          "comment": {
+            "samples": 1,
+            "p50": 424.283,
+            "p95": 424.283
+          },
+          "exact": {
+            "samples": 1,
+            "p50": 3.57,
+            "p95": 3.57
+          },
+          "declaration": {
+            "samples": 1,
+            "p50": 575.716,
+            "p95": 575.716
+          },
+          "invalid": {
+            "samples": 1,
+            "p50": 504.827,
+            "p95": 504.827
+          },
+          "repaired": {
+            "samples": 1,
+            "p50": 727.664,
+            "p95": 727.664
+          }
+        }
+      },
+      "trace": {
+        "path": "ide/build/Release/lsp-static-check-phases-20261129/shape-trace-probe/1-candidate-stderr.log",
+        "sha256": "1675a20a8865c4506ac99e1cc3f4c1cdac3f47085b282c410e4e9f66e76ac993",
+        "bytes": 118
+      },
+      "failureLines": [
+        "XLS_RAW shape at 259",
+        "XLS_RAW retry failed=1 diag=0 consumed=256/256",
+        "XLS_RAW retry failed=1 diag=1 consumed=256/280"
+      ]
+    }
+  },
+  "release": {
+    "candidateReport": {
+      "path": "ide/build/Release/lsp-utf16-negotiation-20261129/windows/candidate-report.json",
+      "sha256": "bb0af49971df7d06cb45812bc3b0d51baef9f7bde03aa126b07b83a4afdd0e3d",
+      "bytes": 2650
+    },
+    "calibration": {
+      "path": "ide/build/Release/lsp-static-check-phases-20261129/calibration/qualification.json",
+      "sha256": "015e4a8453809483a8d163d744e781df2cfecc4c4ffc0da2aadfb03a4030b221",
+      "bytes": 2286
+    },
+    "status": "performance-pending",
+    "availableCommitGiB": 4.452095031738281
+  },
+  "archive": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-static-check-phases-20261129/evidence.tar.gz",
+      "sha256": "2e40edc60e39cc760513e5ddc96f3f5916792ba4f98fe1f3dda5cc014ee49131",
+      "bytes": 18106659
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-static-check-phases-20261129/evidence.tar.gz.manifest.json",
+      "sha256": "d778574130802e5af61bb82d87bd0e0a08bae5a157150f94a4be13a5c3989406",
+      "bytes": 38286
+    },
+    "entries": 94,
+    "uniquePayloads": 38
+  },
+  "fullPhaseSummaries": {
+    "path": "dev/release-materials/provenance/lsp-static-check-phases-20261129/phase-details.json",
+    "sha256": "71d557d2f3b776c0492703f6ebaa23740f52a2a13f35bce5c24839ee9437af3e",
+    "bytes": 156214
+  }
+}
