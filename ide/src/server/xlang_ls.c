@@ -477,7 +477,19 @@ static void startCheckInContext(server* s,int index,const xvalue* id,int snapsho
 {
  if(s->analysisLeaseToken)return;
  document* d=&s->docs[index]; xide_model_error e={0};
- if(s->check) { if(id) response(s,id,NULL,-32001,"A source check is still stopping; retry after its response."); else s->pending=index; return; }
+ if(s->check) {
+  /* An explicit snapshot check can take the request ID slot of the same
+     native background check. A member-only pull uses a different entry. */
+  if(id && snapshots && !s->cliDiagnostics && s->snapshotMode && !s->checkId && !s->cancelCode &&
+     (s->checkForSemantic || s->checkForDiagnostics) && !s->checkForDiagnosticMember &&
+     s->checkDocument==index && s->checkVersion==d->version && s->checkGeneration==d->generation &&
+     s->checkBatchGeneration==s->generation) {
+   s->checkId=xrtValueDeepClone(id);
+   if(!s->checkId)response(s,id,NULL,-32603,"Unable to retain source check request.");
+  } else if(id) response(s,id,NULL,-32001,"A source check is still stopping; retry after its response.");
+  else s->pending=index;
+  return;
+ }
  if(s->catalog && d->binding<0) {
   const char* reason=d->binding==XIDE_ANALYSIS_AMBIGUOUS ? "The source belongs to multiple projects; select its analysis project." : "Cannot resolve configured analysis inputs.";
   if(id) response(s,id,NULL,-32602,reason);else diagnosticCheckFailed(s,index,-32602,reason);return;
@@ -887,7 +899,7 @@ static xvalue* semanticResult(server* s,semantic_request* request)
 }
 static void cancelUnusedSemanticCheck(server* s)
 {
- if(!s->check || !s->checkForSemantic || s->checkForDiagnostics || s->cancelCode) return;
+ if(!s->check || !s->checkForSemantic || s->checkForDiagnostics || s->checkId || s->cancelCode) return;
  for(size_t i=0;i<DOC_LIMIT;++i) if(s->semantic[i].id && s->semantic[i].started) return;
  cancel(s,-32800,"No pending semantic request needs this analysis.");
 }
@@ -1246,7 +1258,7 @@ static void dispatch(server* s,const xvalue* message)
   put(scope,"referenceCompilationOwners",xrtValueBool(!s->cliCompletion && !s->cliDiagnostics));
   put(scope,"renameCandidate",xrtValueInt(!s->cliCompletion && !s->cliDiagnostics?1:0));
 #endif
-  put(info,"name",xrtValueString(sv("xlang-ls"))); put(info,"version",xrtValueString(sv("0.114"))); put(result,"serverInfo",info); s->hierarchicalSymbols=hierarchical;s->initialized=1; s->checkOnSave=check; response(s,id,result,0,NULL); return;
+  put(info,"name",xrtValueString(sv("xlang-ls"))); put(info,"version",xrtValueString(sv("0.115"))); put(result,"serverInfo",info); s->hierarchicalSymbols=hierarchical;s->initialized=1; s->checkOnSave=check; response(s,id,result,0,NULL); return;
  }
  if(!s->initialized) { if(id) response(s,id,NULL,-32002,"Server not initialized."); return; }
  if(s->shutdown) { if(id) response(s,id,NULL,-32600,"Server has shut down."); return; }
@@ -1281,8 +1293,13 @@ static void dispatch(server* s,const xvalue* message)
 #endif
    for(size_t i=0;i<DOC_LIMIT;++i) if(s->native[i].query && sameId(s->native[i].id,cancelledId)) { xlsQueryCancel(s->native[i].query); response(s,s->native[i].id,NULL,-32800,"Request cancelled."); releaseNative(&s->native[i]); }
    for(size_t i=0;i<DOC_LIMIT;++i) if(s->semantic[i].id && sameId(s->semantic[i].id,cancelledId)) { response(s,s->semantic[i].id,NULL,-32800,"Request cancelled."); releaseSemantic(&s->semantic[i]); }
+   if(s->checkId && sameId(s->checkId,cancelledId)) {
+    if(!s->cancelCode && (s->checkForSemantic || s->checkForDiagnostics)) {
+     response(s,s->checkId,NULL,-32800,"Request cancelled.");
+     xrtValueRelease(s->checkId); s->checkId=NULL;
+    } else cancel(s,-32800,"Request cancelled.");
+   }
    cancelUnusedSemanticCheck(s);
-   if(s->checkId && sameId(s->checkId,cancelledId)) cancel(s,-32800,"Request cancelled.");
    if(s->completionId && sameId(s->completionId,cancelledId)) cancelCompletion(s,-32800,"Request cancelled.",0);
    if(s->completionPendingId && sameId(s->completionPendingId,cancelledId)) { response(s,s->completionPendingId,NULL,-32800,"Request cancelled."); xrtValueRelease(s->completionPendingId); s->completionPendingId=NULL; }
    if(s->signatureId && sameId(s->signatureId,cancelledId)) cancelSignature(s,-32800,"Request cancelled.",0);

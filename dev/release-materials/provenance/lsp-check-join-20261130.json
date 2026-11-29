@@ -1,0 +1,137 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "status": "source-integrated-functionally-tested",
+  "version": "0.115",
+  "sourceParent": "b738ee18cc5dfab4e7cf4ac3d0ee57f214a7cb94",
+  "builds": {
+    "windows": {
+      "build": {
+        "path": "ide/build/Release/lsp-check-join-20261130/windows-core/build-result.json",
+        "sha256": "8ba3fa057cd18e31fd56796fd28b8e2a28333d64682198b27dfd70cb06d8a051",
+        "bytes": 247742
+      },
+      "program": {
+        "path": "ide/build/Release/lsp-check-join-20261130/windows-core/xlang-ls.exe",
+        "sha256": "905b6f6ceff4f6ee0fdd519a0fe8d4fbd7ab8b3924ae48ba1c6229c7ed614540",
+        "bytes": 11593577
+      },
+      "targeted": {
+        "path": "ide/build/Release/lsp-check-join-20261130/windows-targeted/result.json",
+        "sha256": "35803251a3a358f0e0f8d55899ffde12d74c96e02158041b566e1bd2e3e7f4b4",
+        "bytes": 2291
+      },
+      "groups": 7,
+      "joinedChecks": {
+        "path": "ide/build/Release/lsp-check-join-20261130/windows-targeted/check_join/result.json",
+        "sha256": "cd1adaf2b157ee9b3c49c7dd0ec99e9380a68fda4f5fb663d97c3f4cc838decc",
+        "bytes": 668
+      }
+    },
+    "linux": {
+      "build": {
+        "path": "ide/build/Release/lsp-check-join-20261130/linux-core/build-result.json",
+        "sha256": "1e29dd3c36199c45c5c52d5f42bedbfa60ed5818d98a42fc974a208a78a56707",
+        "bytes": 231919
+      },
+      "program": {
+        "path": "ide/build/Release/lsp-check-join-20261130/linux-core/xlang-ls",
+        "sha256": "aecaecb7e8b151ac5dbd8bbe096ca9f4410b39412a44c8439e2b5bbf0995b1c2",
+        "bytes": 6763472
+      },
+      "targeted": {
+        "path": "ide/build/Release/lsp-check-join-20261130/linux-targeted/result.json",
+        "sha256": "db14f4fba81d2142d1fe4191a98fc2baa8390695087b89944ffa816cccabf705",
+        "bytes": 2003
+      },
+      "groups": 6,
+      "joinedChecks": {
+        "path": "ide/build/Release/lsp-check-join-20261130/linux-targeted/check_join/result.json",
+        "sha256": "9ee1acf7af3802bdf1bf52ff8a41f06d97d9d82e44b18387e26d6d4e2a01a82f",
+        "bytes": 641
+      }
+    }
+  },
+  "windows": {
+    "gui": {
+      "path": "ide/build/Release/lsp-check-join-20261130/windows/paired-gui-qa-1795979282833919300/result.json",
+      "sha256": "726d5ba1031d511f5553aa6772f65922d5c59dc31b2c36e7133c91f478359aeb",
+      "bytes": 147260
+    },
+    "guiChecks": 11,
+    "protocol": {
+      "path": "ide/build/Release/lsp-check-join-20261130/windows/paired-protocol-release-1795979349533348700/result.json",
+      "sha256": "e665fd1c31b0fb674d43ccb3bb5368be886725a9a511d8210c60868df7435b7e",
+      "bytes": 46168
+    },
+    "protocolGroups": 46
+  },
+  "linux": {
+    "protocol": {
+      "path": "ide/build/Release/lsp-check-join-20261130/linux-protocol/result.json",
+      "sha256": "90d5d0077175339b616e1da100cef741478611eab038aac6a124080d5d65dd73",
+      "bytes": 35736
+    },
+    "protocolGroups": 46
+  },
+  "controlReproduction": {
+    "result": {
+      "path": "ide/build/Release/lsp-check-join-20261130/control-reproduction/result.json",
+      "sha256": "243701c8618b0aa2a3d9fdb4d26c5ca99d916d19439a8e3e6573c85504a6f9d5",
+      "bytes": 154
+    },
+    "transcript": {
+      "path": "ide/build/Release/lsp-check-join-20261130/control-reproduction/shared-background/transcript.json",
+      "sha256": "5f66cc911169568ff05a545c238e4111b8409a9b563774335859786faf92394a",
+      "bytes": 144059
+    }
+  },
+  "wire": {
+    "result": {
+      "path": "ide/build/Release/lsp-check-join-20261130/windows-wire/result.json",
+      "sha256": "f46fcebc21cf3453c01e47271a14308ea470f21c4493a56e1ed332ba7054a9ac",
+      "bytes": 5694
+    },
+    "runs": 16,
+    "sourceLines": 5964,
+    "medianMilliseconds": {
+      "baseline": 316.4356999332085,
+      "candidate": 311.4633000222966
+    },
+    "submittedChecks": {
+      "baseline": 2,
+      "candidate": 1
+    }
+  },
+  "windowsReleaseQualification": {
+    "candidate": "0.112",
+    "preflight": {
+      "path": "ide/build/Release/lsp-check-join-20261130/windows-calibration-0112/qualification.json",
+      "sha256": "66a29d4b8ff3bb567fe50d92a1e4c184c76c7fabf9a9c338c9ed67d59591a7a9",
+      "bytes": 2291
+    },
+    "readiness": {
+      "path": "ide/build/Release/lsp-check-join-20261130/windows-readiness-0112.json",
+      "sha256": "5a56973eea0249eab748953ae8cdd6ccb9125cbaa28ee0a3891c658b2190890e",
+      "bytes": 3563
+    },
+    "availableCommitGiB": 4.226543426513672,
+    "requiredGiB": 5
+  },
+  "installedWindows": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+  "installedLinux": "62347261363db3a764be22e95e72fb45a7e77cadf64d38d100ebee3332a12980",
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-check-join-20261130/evidence.tar.gz",
+      "sha256": "8aec6358fdde1d4a3106ccbf5e100c41b3eb5b9dd4665cc599a1a207466c9f70",
+      "bytes": 33207498
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-check-join-20261130/evidence.tar.gz.manifest.json",
+      "sha256": "cc873d1ff1c1d3477bfeb950904f70f32d4a34832fd759e78d6fce6100def916",
+      "bytes": 677433
+    },
+    "entries": 1393,
+    "uniquePayloads": 732
+  }
+}
