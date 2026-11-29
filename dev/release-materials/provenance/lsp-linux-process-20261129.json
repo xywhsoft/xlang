@@ -1,0 +1,141 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "baseCommit": "2b2d014501bc0daa0022179b5bc98dc1a7201d9c",
+  "platform": "linux_x64",
+  "scope": "IDE/LSP platform process adapter linked to the distributed XRT and executing the distributed compiler",
+  "status": "passed",
+  "compiler": "GCC 15.2.0",
+  "xlang": "0.6.2",
+  "acceptance": {
+    "checksPerRun": [
+      249,
+      249,
+      249
+    ],
+    "runCases": [
+      "stderr and stdout retention and lossless raw logs",
+      "UTF-8 argv, environment and working directory",
+      "64 KiB interactive input and EOF",
+      "cancellation while stdin is backpressured",
+      "early stdin closure with SIGPIPE suppression",
+      "root exit with inherited pipes",
+      "Future wake after both output pipes close",
+      "xl --help",
+      "xl check success and diagnostics JSON with complete source report"
+    ],
+    "portableFraming": true,
+    "cancellableStdio": true
+  },
+  "remaining": "Linux toolchain probing and language-check worker scheduling are still Windows-specific",
+  "runtime": [
+    {
+      "path": "release/linux_x64/xl",
+      "sha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+      "bytes": 47224
+    },
+    {
+      "path": "release/linux_x64/libxl.so",
+      "sha256": "8042b26ffc0e63a2dd6e3fa20d2001df578ce9bd615caacdf9ed2b79cc95acd4",
+      "bytes": 16702416
+    },
+    {
+      "path": "release/linux_x64/libxlc.so",
+      "sha256": "1fdf5d382c78b0b2e5e031fd874cbc2af6a7d4fd03d1167bd63df1dc3a14d8e5",
+      "bytes": 22809840
+    }
+  ],
+  "inputs": [
+    {
+      "path": "ide/src/platform/process_posix.c",
+      "sha256": "7ae2771be470248499d3c89e98846f858c72da4a17c5a8d44a1cf7004622aede",
+      "bytes": 20064
+    },
+    {
+      "path": "ide/src/platform/process.h",
+      "sha256": "52a229613faae1cae50983fe83f803e9244c8a2e327bc7aa9f22caadd3809345",
+      "bytes": 2739
+    },
+    {
+      "path": "ide/src/platform/file_io.c",
+      "sha256": "83afccadd8681963895aba26a0f1d756bba0f27061ece15793c90466cd0ecb56",
+      "bytes": 3110
+    },
+    {
+      "path": "ide/src/platform/path_posix.c",
+      "sha256": "045ce20d0767f2785321dc941795dbffba41e181b60a3bc2d473e61ee464d717",
+      "bytes": 7130
+    },
+    {
+      "path": "ide/tools/build_lsp_core.py",
+      "sha256": "280c615cf536bd811f253bb4e867f2c730ff62b5cbf3d66e7a86c1ec38415302",
+      "bytes": 111645
+    },
+    {
+      "path": "ide/tests/process_posix_test.c",
+      "sha256": "86636f97d58e8b867603756cd8a484c7311a3ee81c8fc48706cdd53c35f4e6aa",
+      "bytes": 14746
+    },
+    {
+      "path": "lib/xrt/xrt.h",
+      "sha256": "7dd32c65c0779e94e630768902cc3e6eb79e25c7ddbc2d264603d36bae7220b0",
+      "bytes": 9258838
+    }
+  ],
+  "testProgram": {
+    "path": "ide/build/Release/lsp-linux-process-20261129/process_posix_test",
+    "sha256": "8f39bce7cac428168cbe32a9de93a88831fba7f14180b81cf157f9413174af71",
+    "bytes": 64072
+  },
+  "testLog": {
+    "path": "ide/build/Release/lsp-linux-process-20261129/linux-final.log",
+    "sha256": "89dc2bc8afa3822cca83d987933e33098f1af4d3da0a0cd2ebf5be97a2158522",
+    "bytes": 1084
+  },
+  "supersededBuild": {
+    "path": "ide/build/Release/lsp-linux-process-20261129/linux-build-final.log",
+    "sha256": "532de68e74799cc3ef2d703c177fd19a21eb436e3aea74434c1b7b41fb255acb",
+    "bytes": 249
+  },
+  "platformSources": {
+    "path": "ide/build/Release/lsp-linux-process-20261129/platform-sources.json",
+    "sha256": "54ad45d60bffa559e2f54e5e7c15804937267d198aef80bd9b017ced287a220d",
+    "bytes": 2559
+  },
+  "windows": {
+    "installedVersion": "0.110",
+    "candidateVersion": "0.111",
+    "serverSourcesUnchanged": 36,
+    "installedHashes": {
+      "xl.exe": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+      "xl.dll": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
+      "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8",
+      "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+      "xlang_ide.exe": "1230bab2e0bed4f695fc0d7a3df89fbd161669e36b65f8744ab4d6caf2bd8ca8",
+      "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+      "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2"
+    },
+    "candidateHashes": {
+      "xlang_ide.exe": "e8a103685b0a5580e172934b3a340bc074e9f3241485ce3a133c2e0fec96425b",
+      "xlang-ls.exe": "274ba36bfb4fde99638b2d6df4f47195f93e47b92f583644c6dcd69453e8e869",
+      "xlang_ide_xge.dll": "d7c698217f6820944f74ea0646d8084145e4c19b188b9474300276b4ccfd5158",
+      "gui-candidate-build-inputs.json": "e4892180007246933b484bb8f33473709a78b17f5db87e7c01b76c8a1fe01b57"
+    },
+    "formalPerformance": "pending"
+  },
+  "externalPublishPerformed": false,
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-linux-process-20261129/evidence.tar.gz",
+      "sha256": "302c38c1082842322a8b10f19d61e135c5a086d956950ef01ee8d87fc2c4088e",
+      "bytes": 26821
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-linux-process-20261129/evidence.tar.gz.manifest.json",
+      "sha256": "1b6ced9cfa04282668188fb19126ad708fdc70ff5d395ff63714d52042a0730e",
+      "bytes": 1911
+    },
+    "entries": 6,
+    "uniquePayloads": 6
+  }
+}

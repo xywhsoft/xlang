@@ -27,7 +27,7 @@ python -B ide/tools/check_lsp_release_candidate.py --candidate-report $report `
 
 0.111 候选的正确性证据已核对。15 项控制测试、4 项命令行核验、14 项原生补全和配套 IDE 输入复验通过。正式性能校准预检记录为 3.76 GiB 可用提交额度，发布目录使用 0.110。见 [0.111 发布准备记录](../../dev/release-materials/provenance/lsp-0111-release-readiness-20261129.json)。
 
-## Linux x64 协议、stdio 和工作区复验
+## Linux x64 协议、stdio、工作区和编译器子进程复验
 
 在仓库根目录使用 C 编译器构建协议和 stdio 测试，运行时直接加载随包引擎的 XRT。测试覆盖分段帧、消息所有权、严格 UTF-8、文件 URI、UTF-16 位置、EOF 和打开管道时取消读线程。
 
@@ -64,7 +64,23 @@ cc -std=gnu11 -O2 -Wall -Wextra -Werror -Wno-unused-parameter -finput-charset=UT
 
 Linux 支持本地绝对路径和 `localhost` 文件 URI。完整服务进程和原生语义分析仍需在 Linux 上验收。
 
+编译器子进程测试运行随包的 `xl`。测试以中文路径下的实际源文件核对成功与错误两种 JSON 结果，另外检查输入队列、分流、日志、进程树取消和退出后的管道回收。
+
+```sh
+fixture=$(mktemp -d /tmp/xlang-lsp-process.XXXXXXXX)
+cc -std=c11 -O2 -Wall -Wextra -Werror -D_GNU_SOURCE=1 -finput-charset=UTF-8 \
+  -DXLS_COMPILER_XRT=1 -DXRT_MODULE_ALL= -Iide/src -Ilib/xrt \
+  ide/tests/process_posix_test.c ide/src/platform/process_posix.c \
+  ide/src/platform/path_posix.c ide/src/platform/file_io.c \
+  -L"$runtime" "-Wl,-rpath,$runtime" -lxl -o "$output/process_posix_test"
+(cd "$runtime" && TMPDIR="$fixture" timeout 35s "$output/process_posix_test" "$runtime" "$fixture")
+```
+
 ## 实施记录
+
+2026-11-29，Linux 编译器子进程复用 XRT 进程、线程、互斥量和 Future。单个工作线程通过 `poll` 处理非阻塞输入、输出及退出通知。活跃进程组可通过 XRT 取消。如果主进程先正常退出且后代继续持有管道，两秒后关闭流并报告读写失败。
+
+Linux x64 使用随包的 xlang 0.6.2 连续三轮通过 249 项检查，包括完整原始日志、队列满时取消、提前关闭 stdin，以及标准输出全部关闭后等待进程实际退出。协议及 stdio 回归通过。Windows 构建仍选择同一组 36 个服务宿主源文件。Linux 的工具链探测和源码检查调度仍需移植。见 [Linux 编译器子进程验收](../../dev/release-materials/provenance/lsp-linux-process-20261129.json)。
 
 2026-11-29，Linux 工作区发现复用 XRT 路径、JSON、文件元数据和任务池。工作区根、项目归属及打开文档使用原生路径键。Linux 的键保留 UTF-8 大小写，批量文件身份检查同时识别硬链接和符号链接。Windows 继续使用原有宽字符键及路径身份规则。
 
