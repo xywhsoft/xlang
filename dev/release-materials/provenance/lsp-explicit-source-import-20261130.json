@@ -1,0 +1,216 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "serverVersion": "0.123",
+  "featureCommit": "24e0addae4589ba5f913db20d923b65124fe52ba",
+  "sources": [
+    {
+      "path": "ide/src/analysis/frontend_input_usage.h",
+      "sha256": "721dab79b143c98c6b9a51d63ab4509c10f8657b6954a08845435b2457cce943",
+      "bytes": 1746
+    },
+    {
+      "path": "ide/src/analysis/input_view.c",
+      "sha256": "a57f8dc471062777239ceec09ba5cda98abe40a5803ab0084c7fe8c06d47c7d4",
+      "bytes": 5785
+    },
+    {
+      "path": "ide/src/server/xlang_ls.c",
+      "sha256": "0ab87181164cc46f3f08a0cde0bcc0a81729aa3c2de8b2143a2f4e3952a84108",
+      "bytes": 113117
+    },
+    {
+      "path": "ide/tools/native_context_overlay.py",
+      "sha256": "35ca93c9e8def51c7fe200646f23b8fad90fa1dd7151de97e55d0a7a7a2eb8b3",
+      "bytes": 24702
+    },
+    {
+      "path": "ide/tools/check_lsp_module_semantics.py",
+      "sha256": "b8bf336b70671024458500026563bb2d8e12e2a8b264e0c77a32d0f1be1ea5d1",
+      "bytes": 22025
+    }
+  ],
+  "baselineRegression": {
+    "path": "ide/build/Release/lsp-quoted-import-20261130/windows-baseline-retry.log",
+    "sha256": "02da4c152b88359d8e949f2428337bfa4cc1312d38fff059b4ca0aba0e688721",
+    "bytes": 853
+  },
+  "windows": {
+    "build": {
+      "path": "ide/build/Release/lsp-quoted-import-20261130/windows-core/build-result.json",
+      "sha256": "48ac2075649c1166883fad39cc6dffa75c61dd91934e327449b9c2fc979c1d1d",
+      "bytes": 2672087
+    },
+    "server": {
+      "path": "ide/build/Release/lsp-quoted-import-20261130/windows-core/xlang-ls.exe",
+      "sha256": "f95c4ae7ea8d4bc8cb862da19e4824d98d3381a73a705fa259cbf2a6f17dac97",
+      "bytes": 11599425
+    },
+    "objects": 139,
+    "native": {
+      "receipt": {
+        "path": "ide/build/Release/lsp-quoted-import-20261130/windows-native/result.json",
+        "sha256": "e759981f18d079109063d61e2398848fca4c6efa11046dffbd571f8615a8ba22",
+        "bytes": 19012
+      },
+      "groups": 5
+    },
+    "focused": {
+      "receipt": {
+        "path": "ide/build/Release/lsp-quoted-import-20261130/windows-focused-result.json",
+        "sha256": "4c4222b4ae7b7ca2f90127c43ccaf76d28ca8790360fc10ef22b2902359cf1fa",
+        "bytes": 998
+      },
+      "transitions": 7,
+      "fixtureFilesystem": "D:"
+    },
+    "manifestCompatibility": {
+      "receipt": {
+        "path": "ide/build/Release/lsp-quoted-import-20261130/windows-manifests/result.json",
+        "sha256": "aa982d37b6bb81cc9b9637396e9923082e1af220687eb67dc4bf6b6b00e6c03c",
+        "bytes": 6147
+      },
+      "responses": 12
+    },
+    "protocol": {
+      "receipt": {
+        "path": "ide/build/Release/lsp-quoted-import-20261130/windows/paired-protocol-release-1795993201697312400/result.json",
+        "sha256": "0ac03ba4064d1def3854bb7f9984520a306a494b1638137f36aa4573a347cc95",
+        "bytes": 46738
+      },
+      "groups": 46,
+      "importRegression": {
+        "path": "ide/build/Release/lsp-quoted-import-20261130/windows/paired-protocol-release-1795993201697312400/module_semantics/result.json",
+        "sha256": "ed2c0bbca3627db49f859652efea91d46472de0eb309ae1a6b786e8885e7c7d9",
+        "bytes": 39897
+      }
+    },
+    "pairedIde": {
+      "receipt": {
+        "path": "ide/build/Release/lsp-quoted-import-20261130/windows/paired-gui-qa-1795993137915455800/result.json",
+        "sha256": "909e2c6b42e5ecd3f9b8d37cfd8437bb4ccadea830ee452048cc5c64139763b6",
+        "bytes": 150398
+      },
+      "scenarios": 11,
+      "hashes": {
+        "xlang_ide.exe": "cf0e5958b87530e6a3c9af3d4a98b7107add48903103f6df5ca440fdfc3fad21",
+        "xlang-ls.exe": "f95c4ae7ea8d4bc8cb862da19e4824d98d3381a73a705fa259cbf2a6f17dac97",
+        "xlang_ide_xge.dll": "d7c698217f6820944f74ea0646d8084145e4c19b188b9474300276b4ccfd5158",
+        "gui-candidate-build-inputs.json": "eb1140df6bf5895d65d902d309d1910d7782c8fc402c6da286635cd6c05350ea"
+      }
+    },
+    "workspace": {
+      "receipt": {
+        "path": "ide/build/Release/lsp-quoted-import-20261130/windows-workspace/result.json",
+        "sha256": "e67235e56d297c2a586d0cbe92a2a4d0292862e202663d67b822019182cddd1d",
+        "bytes": 548194
+      },
+      "roots": 17,
+      "lines": 109256,
+      "memberEdits": 8,
+      "closeCycles": 2
+    },
+    "functional": {
+      "receipt": {
+        "path": "ide/build/Release/lsp-quoted-import-20261130/windows-functional/qualification.json",
+        "sha256": "e35d6c2451288e57647c80886f93491f1b199b01ac8c75ee5c39cfd90190c095",
+        "bytes": 3115
+      },
+      "cases": 12,
+      "requests": 720,
+      "processes": 48
+    },
+    "candidate": {
+      "path": "ide/build/Release/lsp-quoted-import-20261130/candidate-report.json",
+      "sha256": "a6eece6686e78b349082b9268ad9f9056f7f2aeffef29d88ba527e1a7e88a6a0",
+      "bytes": 2588
+    },
+    "readiness": {
+      "receipt": {
+        "path": "ide/build/Release/lsp-quoted-import-20261130/windows-readiness.json",
+        "sha256": "9364a857b40d27a91216187ff190fcaaa06f3e637a7611fb68b9d0270f724dc7",
+        "bytes": 3518
+      },
+      "status": "performance-pending",
+      "calibration": {
+        "receipt": {
+          "path": "ide/build/Release/lsp-quoted-import-20261130/windows-calibration/qualification.json",
+          "sha256": "54f77578f2a1f94a7eec290dbda628abf1372ed4aabdf93718d989605ddd990d",
+          "bytes": 2273
+        },
+        "status": "resource-preflight",
+        "initialCommitGiB": 4.798397064208984
+      }
+    }
+  },
+  "linux": {
+    "build": {
+      "path": "ide/build/Release/lsp-quoted-import-20261130/linux-core/build-result.json",
+      "sha256": "9c26d890fd887dfcff4866f338e3a10077326097500e7a19aa3762e224d1d5f8",
+      "bytes": 2425280
+    },
+    "server": {
+      "path": "ide/build/Release/lsp-quoted-import-20261130/linux-core/xlang-ls",
+      "sha256": "90969a44b530bee9c9417e300c3aac25430548311def2ebd718ab790dbf32177",
+      "bytes": 6767856
+    },
+    "objects": 117,
+    "native": {
+      "receipt": {
+        "path": "ide/build/Release/lsp-quoted-import-20261130/linux-native/result.json",
+        "sha256": "d2c7c6c60d182d8f3664ba2c72946e090af8452947e29876e0858c4c99fc71be",
+        "bytes": 16511
+      },
+      "groups": 5
+    },
+    "focused": {
+      "receipt": {
+        "path": "ide/build/Release/lsp-quoted-import-20261130/linux-focused-result.json",
+        "sha256": "98a281306f154b81719d7ddc7a82fa0917765bdbdfb0c5e8f7b18c304161d487",
+        "bytes": 976
+      },
+      "transitions": 7,
+      "fixtureFilesystem": "/tmp"
+    },
+    "manifestCompatibility": {
+      "receipt": {
+        "path": "ide/build/Release/lsp-quoted-import-20261130/linux-manifests/result.json",
+        "sha256": "c2f8d06caab61c7b6fba0443da9ec5b5b7ab1073bac73e369e15d1296fa7c8ed",
+        "bytes": 5908
+      },
+      "responses": 12
+    },
+    "protocol": {
+      "receipt": {
+        "path": "ide/build/Release/lsp-quoted-import-20261130/linux-protocol/result.json",
+        "sha256": "6bbf6b1ac0bbcd1259ebc922fa9c1d4701df8cd20ad102ee5aed55a9c3fc43e3",
+        "bytes": 39422
+      },
+      "groups": 46,
+      "importRegression": {
+        "path": "ide/build/Release/lsp-quoted-import-20261130/linux-protocol/module_semantics-result.json",
+        "sha256": "4674fde43271efb32052343dbf84cf3d2d521e98a400610dfbc25ea2bcc5b778",
+        "bytes": 38647
+      }
+    }
+  },
+  "releaseInstalled": {
+    "win_x64": "0.110",
+    "linux_x64": "0.118"
+  },
+  "externalPublishPerformed": false,
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-explicit-source-import-20261130/evidence.tar.gz",
+      "sha256": "6a9c2826d723b9e663a37e836c960215a83cd16b14ab71ddd594930f85663d08",
+      "bytes": 71079565
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-explicit-source-import-20261130/evidence.tar.gz.manifest.json",
+      "sha256": "b326fbba565a5fb077c3d20476e6f7443f70572306523e05333d8870782537e4",
+      "bytes": 919047
+    },
+    "entries": 1982,
+    "uniquePayloads": 1059
+  }
+}
