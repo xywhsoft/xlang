@@ -1,0 +1,571 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "status": "semantic-source-pool-qualified",
+  "sourceCommit": "0143a6b021aabeb846accb8f3489c63b4514f793",
+  "languageServerVersion": "0.111",
+  "releaseLanguageServerVersion": "0.110",
+  "candidates": {
+    "xlang-ls.exe": "7f330d47beb9a29538c521686490222c52caa162583b2a880ddd277698848115",
+    "xlang_ide.exe": "58a3da4f7a469dd163543b09ff427f4e06311a6042d750ebfa7d9b66c6d4d8bc"
+  },
+  "nativeCases": [
+    "analysis_completion_body_failure_test",
+    "analysis_completion_body_test",
+    "analysis_raw_native_test",
+    "analysis_raw_signature_test",
+    "analysis_check_worker_test",
+    "analysis_worker_cache_test",
+    "analysis_ir_persistent_test"
+  ],
+  "protocolCases": [
+    "workspace_references",
+    "reference_proofs",
+    "references",
+    "workspace_symbol_frames",
+    "workspace_symbols",
+    "workspace_symbol_navigation",
+    "workspace_symbol_refresh",
+    "workspace_analysis_reuse",
+    "analysis_lease",
+    "workspace_folders",
+    "analysis_configuration",
+    "workspace_files",
+    "prepare_rename",
+    "standard_rename",
+    "rename_candidate",
+    "field_bindings",
+    "generic_navigation",
+    "properties",
+    "native_completion",
+    "native_analysis",
+    "automatic_diagnostics",
+    "semantic_tokens",
+    "semantic_color",
+    "signature_help",
+    "folding",
+    "highlights",
+    "document_symbols",
+    "native_selection",
+    "completion_import_errors",
+    "imported_cursor_syntax",
+    "frontend_cancel",
+    "persistent_ir",
+    "ir_node_view",
+    "formatting",
+    "edit_cycles",
+    "diagnostic_pull",
+    "workspace_diagnostics",
+    "code_actions",
+    "call_hierarchy",
+    "type_definition",
+    "module_semantics",
+    "incremental",
+    "index_capacity"
+  ],
+  "ideCases": [
+    "render-c",
+    "render-xl",
+    "definition_view_testtype-facts",
+    "input_test",
+    "automatic_diagnostics_view_test",
+    "formatting_view_test",
+    "formatting_view_test--manual",
+    "call_hierarchy_view_test",
+    "call_hierarchy_view_test--manual"
+  ],
+  "nativeProbe": {
+    "rawLookups": 97846,
+    "optimizedLookups": 2,
+    "cases": [
+      {
+        "pathExtraBytes": 0,
+        "lookups": {
+          "0": 97846,
+          "1": 2
+        },
+        "medianMs": [
+          10.1053,
+          4.67685
+        ]
+      },
+      {
+        "pathExtraBytes": 100,
+        "lookups": {
+          "0": 97846,
+          "1": 2
+        },
+        "medianMs": [
+          12.436,
+          5.06025
+        ]
+      }
+    ],
+    "repetitionsPerArmAndPath": 48,
+    "rawSourceReceipts": {
+      "probeSha256": "3c84e66556916873676badb5fea3b8ccc6219ef7ebd3e9c55bef83c926c9902b",
+      "baselineHelperSha256": "22b84ef988378df6027a5170bad96d3f013041af5ad15ba2407f462afe364ee0",
+      "candidateHelperSha256": "4dfa8a58ac4748a3b816211b2f2e81b84d402d02b2de366b68779c1e49af552c"
+    }
+  },
+  "firstComparison": {
+    "requests": 192,
+    "processes": 32,
+    "order": "baseline first in each pair",
+    "results": {
+      "32": {
+        "baseline": {
+          "first": {
+            "samples": 8,
+            "p50": 39.56900001503527,
+            "p95": 46.4426000835374,
+            "maximum": 46.4426000835374
+          },
+          "dependency-body-error": {
+            "samples": 8,
+            "p50": 31.398499966599047,
+            "p95": 34.674800001084805,
+            "maximum": 34.674800001084805
+          },
+          "exact-error": {
+            "samples": 8,
+            "p50": 1.8842000281438231,
+            "p95": 2.5052999844774604,
+            "maximum": 2.5052999844774604
+          },
+          "repair": {
+            "samples": 8,
+            "p50": 25.028200005181134,
+            "p95": 31.586800003424287,
+            "maximum": 31.586800003424287
+          },
+          "valid-body-edit": {
+            "samples": 8,
+            "p50": 8.423199993558228,
+            "p95": 8.797199930995703,
+            "maximum": 8.797199930995703
+          },
+          "exact-valid": {
+            "samples": 8,
+            "p50": 1.978800049982965,
+            "p95": 2.8472000267356634,
+            "maximum": 2.8472000267356634
+          }
+        },
+        "candidate-release": {
+          "first": {
+            "samples": 8,
+            "p50": 36.05650004465133,
+            "p95": 39.09960004966706,
+            "maximum": 39.09960004966706
+          },
+          "dependency-body-error": {
+            "samples": 8,
+            "p50": 33.034399966709316,
+            "p95": 41.938599897548556,
+            "maximum": 41.938599897548556
+          },
+          "exact-error": {
+            "samples": 8,
+            "p50": 2.0124000729992986,
+            "p95": 2.4093000683933496,
+            "maximum": 2.4093000683933496
+          },
+          "repair": {
+            "samples": 8,
+            "p50": 24.141700007021427,
+            "p95": 27.124600019305944,
+            "maximum": 27.124600019305944
+          },
+          "valid-body-edit": {
+            "samples": 8,
+            "p50": 7.73549999576062,
+            "p95": 9.107799967750907,
+            "maximum": 9.107799967750907
+          },
+          "exact-valid": {
+            "samples": 8,
+            "p50": 2.0817999029532075,
+            "p95": 2.4747999850660563,
+            "maximum": 2.4747999850660563
+          }
+        }
+      },
+      "256": {
+        "baseline": {
+          "first": {
+            "samples": 8,
+            "p50": 352.09739999845624,
+            "p95": 366.23139993753284,
+            "maximum": 366.23139993753284
+          },
+          "dependency-body-error": {
+            "samples": 8,
+            "p50": 290.7085999613628,
+            "p95": 302.7136999880895,
+            "maximum": 302.7136999880895
+          },
+          "exact-error": {
+            "samples": 8,
+            "p50": 2.7880999259650707,
+            "p95": 3.517500008456409,
+            "maximum": 3.517500008456409
+          },
+          "repair": {
+            "samples": 8,
+            "p50": 211.81330003309995,
+            "p95": 221.24149999581277,
+            "maximum": 221.24149999581277
+          },
+          "valid-body-edit": {
+            "samples": 8,
+            "p50": 42.80389996711165,
+            "p95": 46.373400022275746,
+            "maximum": 46.373400022275746
+          },
+          "exact-valid": {
+            "samples": 8,
+            "p50": 2.5853998959064484,
+            "p95": 3.3901999704539776,
+            "maximum": 3.3901999704539776
+          }
+        },
+        "candidate-release": {
+          "first": {
+            "samples": 8,
+            "p50": 360.1867000106722,
+            "p95": 402.4977000663057,
+            "maximum": 402.4977000663057
+          },
+          "dependency-body-error": {
+            "samples": 8,
+            "p50": 270.3629999887198,
+            "p95": 295.1099000638351,
+            "maximum": 295.1099000638351
+          },
+          "exact-error": {
+            "samples": 8,
+            "p50": 2.65520007815212,
+            "p95": 2.9945001006126404,
+            "maximum": 2.9945001006126404
+          },
+          "repair": {
+            "samples": 8,
+            "p50": 213.48969999235123,
+            "p95": 253.573999973014,
+            "maximum": 253.573999973014
+          },
+          "valid-body-edit": {
+            "samples": 8,
+            "p50": 42.281299945898354,
+            "p95": 47.10469988640398,
+            "maximum": 47.10469988640398
+          },
+          "exact-valid": {
+            "samples": 8,
+            "p50": 2.585600013844669,
+            "p95": 3.1710000475868583,
+            "maximum": 3.1710000475868583
+          }
+        }
+      }
+    }
+  },
+  "pairedComparison": {
+    "requests": 192,
+    "processes": 32,
+    "images": {
+      "baseline": {
+        "path": "D:\\GIT\\x-lang\\ide\\build\\Release\\lsp-import-completion-20261129\\candidate-release\\xlang-ls.exe",
+        "sha256": "5c1d99390b22b69754567f2da847697524feda805807c4e120fda7626ae8706d"
+      },
+      "candidate-release": {
+        "path": "D:\\GIT\\x-lang\\ide\\build\\Release\\lsp-semantic-source-pool-20261129\\candidate-release\\xlang-ls.exe",
+        "sha256": "7f330d47beb9a29538c521686490222c52caa162583b2a880ddd277698848115"
+      }
+    },
+    "results": {
+      "32": {
+        "baseline": {
+          "first": {
+            "samples": 8,
+            "p50": 39.209900074638426,
+            "p95": 42.26689995266497,
+            "maximum": 42.26689995266497
+          },
+          "dependency-body-error": {
+            "samples": 8,
+            "p50": 34.335399977862835,
+            "p95": 38.14640000928193,
+            "maximum": 38.14640000928193
+          },
+          "exact-error": {
+            "samples": 8,
+            "p50": 2.072799950838089,
+            "p95": 2.4512000381946564,
+            "maximum": 2.4512000381946564
+          },
+          "repair": {
+            "samples": 8,
+            "p50": 25.258100009523332,
+            "p95": 27.697700075805187,
+            "maximum": 27.697700075805187
+          },
+          "valid-body-edit": {
+            "samples": 8,
+            "p50": 8.60960001591593,
+            "p95": 9.214799967594445,
+            "maximum": 9.214799967594445
+          },
+          "exact-valid": {
+            "samples": 8,
+            "p50": 2.0282999612390995,
+            "p95": 2.648900030180812,
+            "maximum": 2.648900030180812
+          }
+        },
+        "candidate-release": {
+          "first": {
+            "samples": 8,
+            "p50": 37.36590000335127,
+            "p95": 40.80189997330308,
+            "maximum": 40.80189997330308
+          },
+          "dependency-body-error": {
+            "samples": 8,
+            "p50": 32.575700082816184,
+            "p95": 38.180199917405844,
+            "maximum": 38.180199917405844
+          },
+          "exact-error": {
+            "samples": 8,
+            "p50": 2.0010999869555235,
+            "p95": 2.555500017479062,
+            "maximum": 2.555500017479062
+          },
+          "repair": {
+            "samples": 8,
+            "p50": 24.939200025983155,
+            "p95": 31.782499980181456,
+            "maximum": 31.782499980181456
+          },
+          "valid-body-edit": {
+            "samples": 8,
+            "p50": 7.969900034368038,
+            "p95": 10.280800051987171,
+            "maximum": 10.280800051987171
+          },
+          "exact-valid": {
+            "samples": 8,
+            "p50": 2.0311999833211303,
+            "p95": 2.666399930603802,
+            "maximum": 2.666399930603802
+          }
+        }
+      },
+      "256": {
+        "baseline": {
+          "first": {
+            "samples": 8,
+            "p50": 363.7985000386834,
+            "p95": 376.2886000331491,
+            "maximum": 376.2886000331491
+          },
+          "dependency-body-error": {
+            "samples": 8,
+            "p50": 290.1619999902323,
+            "p95": 310.2751000551507,
+            "maximum": 310.2751000551507
+          },
+          "exact-error": {
+            "samples": 8,
+            "p50": 2.4455999955534935,
+            "p95": 2.8741999994963408,
+            "maximum": 2.8741999994963408
+          },
+          "repair": {
+            "samples": 8,
+            "p50": 208.41169997584075,
+            "p95": 213.06910004932433,
+            "maximum": 213.06910004932433
+          },
+          "valid-body-edit": {
+            "samples": 8,
+            "p50": 43.69299998506904,
+            "p95": 44.872600003145635,
+            "maximum": 44.872600003145635
+          },
+          "exact-valid": {
+            "samples": 8,
+            "p50": 2.723700017668307,
+            "p95": 3.4188999561592937,
+            "maximum": 3.4188999561592937
+          }
+        },
+        "candidate-release": {
+          "first": {
+            "samples": 8,
+            "p50": 340.17630002927035,
+            "p95": 379.8505000304431,
+            "maximum": 379.8505000304431
+          },
+          "dependency-body-error": {
+            "samples": 8,
+            "p50": 279.2316999984905,
+            "p95": 300.29749998357147,
+            "maximum": 300.29749998357147
+          },
+          "exact-error": {
+            "samples": 8,
+            "p50": 2.4932000087574124,
+            "p95": 3.2774000428617,
+            "maximum": 3.2774000428617
+          },
+          "repair": {
+            "samples": 8,
+            "p50": 211.73939993605018,
+            "p95": 223.9691000431776,
+            "maximum": 223.9691000431776
+          },
+          "valid-body-edit": {
+            "samples": 8,
+            "p50": 41.393599938601255,
+            "p95": 49.021100043319166,
+            "maximum": 49.021100043319166
+          },
+          "exact-valid": {
+            "samples": 8,
+            "p50": 2.304399968124926,
+            "p95": 4.430900095030665,
+            "maximum": 4.430900095030665
+          }
+        }
+      }
+    },
+    "runtimeMinimumGiB": 4.473011016845703
+  },
+  "sustained": {
+    "epochs": 24,
+    "requests": 216,
+    "definitions": 24,
+    "durationSeconds": 239.31300000008196,
+    "latencyMs": {
+      "opened": {
+        "samples": 24,
+        "p50": 1166.3540001027286,
+        "p95": 1222.7229999843985,
+        "maximum": 1223.1912000570446
+      },
+      "literal": {
+        "samples": 24,
+        "p50": 800.075100036338,
+        "p95": 830.5538999848068,
+        "maximum": 837.0066999923438
+      },
+      "comment": {
+        "samples": 48,
+        "p50": 684.4831999624148,
+        "p95": 765.6768999295309,
+        "maximum": 792.3442999599501
+      },
+      "invalid": {
+        "samples": 24,
+        "p50": 746.8102999264374,
+        "p95": 775.6819999776781,
+        "maximum": 794.6368000702932
+      },
+      "completion-during-error": {
+        "samples": 24,
+        "p50": 570.350700058043,
+        "p95": 632.4635000200942,
+        "maximum": 654.454099945724
+      },
+      "repaired": {
+        "samples": 24,
+        "p50": 1050.1751999836415,
+        "p95": 1154.8992999596521,
+        "maximum": 1173.395499936305
+      },
+      "closed-to-disk": {
+        "samples": 24,
+        "p50": 1506.757099996321,
+        "p95": 1601.049300050363,
+        "maximum": 1603.749999892898
+      },
+      "reopened": {
+        "samples": 24,
+        "p50": 1487.912300042808,
+        "p95": 1549.651199951768,
+        "maximum": 1557.4627999449149
+      }
+    }
+  },
+  "formalResourcePreflight": {
+    "eligible": false,
+    "runFloorGiB": 3.0,
+    "readings": [
+      {
+        "time": 1795912553.7679615,
+        "requiredGiB": 5.0,
+        "phase": "formal-initial",
+        "length": 64,
+        "load": 61,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 13126610944,
+        "totalCommit": 38598594560,
+        "availableCommit": 4884881408,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071228928,
+        "availableExtended": 0
+      }
+    ]
+  },
+  "wholePerformanceQualified": false,
+  "installed": false,
+  "externalPublishPerformed": false,
+  "materials": {
+    "sources": {
+      "archive": {
+        "path": "dev/release-materials/sources/lsp-semantic-source-pool-20261129/sources.tar.gz",
+        "sha256": "d49265fb939f9516836c5e5cca5d1fc040216e6a98b480f858b1b677d76c91a8",
+        "bytes": 49733
+      },
+      "manifest": {
+        "path": "dev/release-materials/sources/lsp-semantic-source-pool-20261129/sources.tar.gz.manifest.json",
+        "sha256": "0a96589337f119cf48121b2d79ac79c0d3d8329da4738c7eb65ff25c15e0f4e2",
+        "bytes": 4185
+      },
+      "entries": 15,
+      "uniquePayloads": 15
+    },
+    "validation": {
+      "archive": {
+        "path": "dev/release-materials/provenance/lsp-semantic-source-pool-20261129/validation.tar.gz",
+        "sha256": "f012121515a49d3a5a928901504c7d6525ed690c17c376ee904d319b21ff5ef3",
+        "bytes": 6477794
+      },
+      "manifest": {
+        "path": "dev/release-materials/provenance/lsp-semantic-source-pool-20261129/validation.tar.gz.manifest.json",
+        "sha256": "d48b7d3f7677b5e5a7732d911425f728bae9c4df8cb828910f271163500c956b",
+        "bytes": 520045
+      },
+      "entries": 1095,
+      "uniquePayloads": 600
+    },
+    "candidate": {
+      "archive": {
+        "path": "dev/release-materials/provenance/lsp-semantic-source-pool-20261129/windows-x64-candidate.tar.gz",
+        "sha256": "673e76522f30d1f26eca7db6157905eb2353c307f86a78bf1a0a0e2be08d276f",
+        "bytes": 5362860
+      },
+      "manifest": {
+        "path": "dev/release-materials/provenance/lsp-semantic-source-pool-20261129/windows-x64-candidate.tar.gz.manifest.json",
+        "sha256": "f38230a95dd3d3f053b8640bff096e0daaae7e94e41684973062c34be8211d43",
+        "bytes": 536
+      },
+      "entries": 2,
+      "uniquePayloads": 2
+    }
+  }
+}
