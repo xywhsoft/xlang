@@ -5,9 +5,9 @@
 在仓库根目录运行以下命令。同版本校准和候选对照各覆盖 12 个分析场景，默认每个场景做 4 对独立进程。候选报告固定已安装基线、候选服务、配套 IDE 和 XGE 的 SHA-256，以及 IDE 构建收据。恢复候选文件到其他位置时可通过 `--candidate-dir` 指定目录。
 
 ```powershell
-$report = 'ide/build/Release/lsp-cursor-type-reads-20261129/windows/candidate-report.json'
-python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode calibration --output ide/build/Release/lsp-0111-aa
-python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode comparison --output ide/build/Release/lsp-0111-ab
+$report = 'ide/build/Release/lsp-cursor-seed-production-20261130/windows/candidate-report.json'
+python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode calibration --output ide/build/Release/lsp-0112-aa
+python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode comparison --output ide/build/Release/lsp-0112-ab
 ```
 
 每次使用新输出目录。`qualification.json` 记录模式、资源预检、组合摘要和结果。`benchmark/` 保存计划、逐请求结果及进程日志。正式测试要求启动时至少 5 GiB、运行中至少 3 GiB 的可用物理内存及提交额度。资源不足时，结果为 `resource-preflight`。正确性复验可显式选择 `--mode functional-only`，只核对分析结果与进程退出记录。正式性能对照的 96 项门槛全部通过时，结果为 `performance-matrix-passed`。随包发布还核对同版本校准与配套 IDE 的验收记录。
@@ -18,9 +18,9 @@ python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mod
 
 ```powershell
 python -B ide/tools/check_lsp_release_candidate.py --candidate-report $report `
-  --calibration ide/build/Release/lsp-0111-aa/qualification.json `
-  --comparison ide/build/Release/lsp-0111-ab/qualification.json `
-  --output ide/build/Release/lsp-0111-readiness.json
+  --calibration ide/build/Release/lsp-0112-aa/qualification.json `
+  --comparison ide/build/Release/lsp-0112-ab/qualification.json `
+  --output ide/build/Release/lsp-0112-readiness.json
 ```
 
 退出码 0 表示验收齐备，2 表示正确性通过且正式性能验收仍待通过，3 表示证据不一致或文件无法读取。校准和对照收据可暂时省略，以便先检查已经完成的验收。此命令只写新的验收记录。打包时使用记录里核对过的候选 IDE、语言服务和匹配的 XGE。
@@ -108,6 +108,8 @@ Windows 与 Linux x64 各通过 8 组原生检查和 46 组协议。Windows 配�
 约 15,900 行样本中，复用 512 个函数体时，插桩记录的后续编辑坐标处理耗时从 3.5–5.8 ms 降至 0.25–0.49 ms。与 0.112 的实际协议对照中，依赖修复后的补全往返中位数从 32.0 ms 降至 26.6 ms，再次报错时从 35.2 ms 降至 30.0 ms。小样本修复时由约 6.9 ms 升至 7.6 ms。坐标优化的三个对照共核对 448 次光标请求，返回一致。正式 Windows 构建使用与计时程序相同的语义编译器对象。
 
 Windows 通过 6 组原生检查、46 组协议和 11 项 IDE 联调。Linux x64 通过 6 组原生检查和 9 组定向协议。0.112 复验仍通过正确性检查，正式性能预检的可用提交额度为 4.16 GiB。[0.113 坐标复用验收](../../dev/release-materials/provenance/lsp-raw-cursor-restore-cost-20261130.json)
+
+函数头批量恢复实验用 XRT 批量复制函数体前后的节点、语义事实及坐标，复用原有类型绑定和失败回退。Windows 下与 0.113 对照的 448 次补全和签名请求返回一致。较大样本在未预热光标时首次报错的补全中位数从 22.26 ms 降至 20.97 ms，同批字面量修改后的静态检查从 318.3 ms 升至 332.5 ms。小样本首次报错补全从 5.92 ms 升至 6.13 ms。该原型留在开发材料中。0.112 的正式 Windows 性能预检核对了候选文件，启动时可用提交额度为 4.58 GiB，仍待同版本校准和候选对照。[批量恢复实验](../../dev/release-materials/provenance/lsp-sparse-header-20261130.json)
 
 ### 标准客户端的 UTF-16 坐标协商
 
