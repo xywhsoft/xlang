@@ -1,0 +1,102 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "runner": {
+    "path": "ide/tools/check_lsp_release_matrix.py",
+    "sha256": "78024958512df24790abe43e7cc896a2fe8505db500a3e7f1914be11267c0690",
+    "bytes": 10916
+  },
+  "controls": {
+    "path": "ide/tools/test_benchmark_lsp_controls.py",
+    "sha256": "ca9e89f00207938ec696d5e10ea70035577be85a9c17e7a36ad8c67c21679e30",
+    "bytes": 6885
+  },
+  "controlTests": 12,
+  "candidateReport": {
+    "path": "dev/release-materials/provenance/lsp-hotkey-catalog-prefix-20261129.json",
+    "sha256": "36fd2ea3b92511e7b1c7c29f4e75161ef5c5d9fbd1200fef570c8f6f3e2490ee",
+    "bytes": 17067
+  },
+  "installedVersion": "0.110",
+  "candidateVersion": "0.111",
+  "functional": {
+    "status": "functional-results-passed",
+    "queries": 720,
+    "processes": 48,
+    "cases": 12,
+    "minimumAvailableCommitGiB": 3.8454971313476562,
+    "qualification": {
+      "path": "ide/build/Release/lsp-release-matrix-20261129/functional-v1/qualification.json",
+      "sha256": "517aef02ad6e47f8066cf98972814ee3eab0e00e1bde7c876324408ddea0278e",
+      "bytes": 3110
+    }
+  },
+  "wrongArtifact": {
+    "status": "invalid-evidence",
+    "qualification": {
+      "path": "ide/build/Release/lsp-release-matrix-20261129/wrong-candidate/qualification.json",
+      "sha256": "5b8916eefc6d0a359a64d2c12223b88ff1561184e72dbfda508a06987e9bec94",
+      "bytes": 244
+    }
+  },
+  "formalComparison": {
+    "status": "resource-preflight",
+    "qualification": {
+      "path": "ide/build/Release/lsp-release-matrix-20261129/formal-preflight-v1/qualification.json",
+      "sha256": "96b7ba6a6c5b3fc1c88aa3a4779c937d80dd20b29f9a2973edb5a81004be64fe",
+      "bytes": 2277
+    },
+    "reading": {
+      "time": 1795926139.5705218,
+      "requiredGiB": 5,
+      "phase": "initial",
+      "length": 64,
+      "load": 63,
+      "totalPhysical": 34303627264,
+      "availablePhysical": 12673208320,
+      "totalCommit": 38598594560,
+      "availableCommit": 4676988928,
+      "totalVirtual": 140737488224256,
+      "availableVirtual": 140733071228928,
+      "availableExtended": 0
+    }
+  },
+  "formalCalibration": {
+    "status": "resource-preflight",
+    "qualification": {
+      "path": "ide/build/Release/lsp-release-matrix-20261129/calibration-v1/qualification.json",
+      "sha256": "48bab5279cf6df68737b37b7e7af348126a57bd218c9770b00a895fda07d2645",
+      "bytes": 2272
+    },
+    "reading": {
+      "time": 1795926343.8107,
+      "requiredGiB": 5,
+      "phase": "initial",
+      "length": 64,
+      "load": 63,
+      "totalPhysical": 34303627264,
+      "availablePhysical": 12661952512,
+      "totalCommit": 38598594560,
+      "availableCommit": 4665397248,
+      "totalVirtual": 140737488224256,
+      "availableVirtual": 140733071228928,
+      "availableExtended": 0
+    }
+  },
+  "performanceMatrixPassed": false,
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-release-matrix-runner-20261129/evidence.tar.gz",
+      "sha256": "72650ed78f2d58d64b88c89239fb1f328ec75bda90ef3f11155a3a081ca8a994",
+      "bytes": 3383089
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-release-matrix-runner-20261129/evidence.tar.gz.manifest.json",
+      "sha256": "563c3bb95009cf9e63a5cafcdf95487e589b0303c6329739e54950c0d08717a8",
+      "bytes": 51664
+    },
+    "entries": 124,
+    "uniquePayloads": 60
+  }
+}

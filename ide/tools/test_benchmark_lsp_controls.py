@@ -3,8 +3,11 @@ import os
 import subprocess
 import sys
 import unittest
+from itertools import product
+from pathlib import Path
 from types import SimpleNamespace
 from benchmark_lsp_analysis import Counters,validate_affinity_options
+from check_lsp_release_matrix import audit_matrix
 
 
 class AffinityOptionTests(unittest.TestCase):
@@ -44,6 +47,69 @@ class WindowsAffinityTests(unittest.TestCase):
             client=SimpleNamespace(process=child);value=self.counters.set_affinity(bits[-1],client);self.assertEqual(value['after']['processMask'],bits[-1])
         finally:
             if child is not None:child.kill();child.communicate(timeout=10)
+
+
+class ReleaseMatrixReceiptTests(unittest.TestCase):
+    def matrix(self, mode):
+        cases = {f'{count}-{topology}-{edit}': [count, topology, edit]
+                 for count, topology, edit in product((32,512), ('single','imported'),
+                                                      ('literal','declaration','trailing-comment'))}
+        self.images = {Path('baseline.exe'): 'baseline-hash', Path('candidate.exe'): 'candidate-hash'}
+        self.processes = [dict(case=case, pair=pair, variant=variant, exit=0, cleanupErrors=[])
+                          for case, pair, variant in product(cases, range(2), ('baseline','candidate'))]
+        generations = [*range(14), 13]
+        phases = ['cold', 'first', *['hot']*12, 'exact']
+        self.queries = [dict(case=row['case'], pair=row['pair'], variant=row['variant'], generation=gen, phase=phase)
+                        for row in self.processes for gen, phase in zip(generations, phases, strict=True)]
+        functional = mode == 'functional-only'
+        initial = 3 if functional else 5
+        self.plan = dict(mode=mode, isolatedProcesses=True, cases=cases, pairs=2, generations=generations,
+                         backgroundWorkspaceSymbols=False, declarationRatios={'32':1.05,'512':1.05},
+                         resourceFloorGiB=3, initialHeadroomGiB=initial, expectedCpuQueries=0,
+                         expectedQueries=len(self.queries), expectedProcesses=len(self.processes),
+                         protected={str(path): digest for path, digest in self.images.items()})
+        metrics = ['cold/wireP50', 'first/wireP50', 'hot/wireP50', 'hot/wireP95', 'hot/cpuP50',
+                   'exact/wireP50', 'exact/absoluteP50', 'privateExtra']
+        self.result = dict(status='passed', queries=self.queries, processes=self.processes, cpuQueries=[],
+                           resources=[dict(phase='initial', availableCommit=initial<<30, availablePhysical=8<<30)],
+                           gates=[] if functional else [dict(name=f'{case}/{name}', passed=True)
+                                                        for case, name in product(cases,metrics)])
+
+    def audit(self, mode, code=0):
+        return audit_matrix(self.plan, self.result, mode, 2, code, self.images)
+
+    def test_functional_success_never_qualifies_performance(self):
+        self.matrix('functional-only')
+        report = self.audit('functional-only')
+        self.assertEqual(report['status'], 'functional-results-passed')
+        self.assertFalse(report['performanceMatrixPassed'])
+        with self.assertRaisesRegex(ValueError, 'requested matrix'):
+            self.audit('comparison')
+
+    def test_formal_gates_and_exit_must_agree(self):
+        self.matrix('comparison')
+        self.assertTrue(self.audit('comparison')['performanceMatrixPassed'])
+        self.result['gates'][0]['passed'] = False
+        with self.assertRaisesRegex(ValueError, 'reported status disagree'):
+            self.audit('comparison')
+        self.result['status'] = 'gates-failed'
+        self.assertEqual(self.audit('comparison', 2)['status'], 'gates-failed')
+        self.result['gates'].pop()
+        with self.assertRaisesRegex(ValueError, 'benchmark gates'):
+            self.audit('comparison', 2)
+
+    def test_calibration_resource_identity_and_query_completeness(self):
+        self.matrix('calibration')
+        self.assertFalse(self.audit('calibration')['performanceMatrixPassed'])
+        with self.assertRaisesRegex(ValueError, 'Wrong benchmark program'):
+            audit_matrix(self.plan, self.result, 'calibration', 2, 0, {Path('baseline.exe'): 'different'})
+        self.queries[0] = self.queries[1]
+        with self.assertRaisesRegex(ValueError, 'duplicate benchmark queries'):
+            self.audit('calibration')
+        self.matrix('calibration')
+        self.result['resources'][0]['availableCommit'] -= 1
+        with self.assertRaisesRegex(ValueError, 'resource readings'):
+            self.audit('calibration')
 
 
 if __name__=='__main__':unittest.main()

@@ -1,5 +1,21 @@
 # xlang LSP 长期实施计划
 
+## Windows x64 发布性能复验
+
+在仓库根目录运行以下命令。同版本校准和候选对照各覆盖 12 个分析场景，默认每个场景做 4 对独立进程。候选报告固定已安装基线、候选服务、配套 IDE 和 XGE 的 SHA-256，以及 IDE 构建收据。恢复候选文件到其他位置时可通过 `--candidate-dir` 指定目录。
+
+```powershell
+$report = 'dev/release-materials/provenance/lsp-hotkey-catalog-prefix-20261129.json'
+python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode calibration --output ide/build/Release/lsp-0111-aa
+python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode comparison --output ide/build/Release/lsp-0111-ab
+```
+
+每次使用新输出目录。`qualification.json` 记录模式、资源预检、组合摘要和结果。`benchmark/` 保存计划、逐请求结果及进程日志。正式测试要求启动时至少 5 GiB、运行中至少 3 GiB 的可用物理内存及提交额度。资源不足时，结果为 `resource-preflight`。正确性复验可显式选择 `--mode functional-only`，只核对分析结果与进程退出记录。正式性能对照的 96 项门槛全部通过时，结果为 `performance-matrix-passed`。随包发布还核对同版本校准与配套 IDE 的验收记录。
+
+复验入口已通过 12 项控制测试。0.110 和 0.111 的实机正确性复验覆盖 720 次请求，48 个服务进程全部正常退出。错误的 IDE 文件在启动前被识别。正式校准预检的可用提交额度为 4.35 GiB。见 [复验入口验收](../../dev/release-materials/provenance/lsp-release-matrix-runner-20261129.json)。
+
+## 实施记录
+
 2026-11-29，目录补全复用名称索引判断限定前缀是否有匹配。xlang 语义候选先交给编辑器。目录有匹配时保留原始条目顺序、语言过滤、去重及容量限制。回归覆盖空前缀、限定前缀、大小写、Unicode、光标右侧还有文本和候选容量。
 
 共 48 次快捷键分段测量，命令目录扫描的中位数为 2.23 ms。随后使用相同 0.111 服务和匹配 XGE 做两档各 192 次配对采样。1 MiB 从按键到提交渲染的 P95，自动补全由 48.89 降至 45.83 ms，快捷键补全由 54.46 降至 46.30 ms。快捷键分派的 P95 由 4.02 降至 0.84 ms。8 KiB 的候选 P95 为 35.58 和 35.44 ms。两档均使用没有目录命中的局部符号，并在隐藏桌面测量。

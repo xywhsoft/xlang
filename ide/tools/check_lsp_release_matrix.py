@@ -1,0 +1,193 @@
+"""Run the Windows x64 analysis matrix for a verified IDE/LSP candidate."""
+from __future__ import annotations
+
+import argparse
+import itertools
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+from benchmark_lsp_analysis import Counters, sha
+from lsp_profile_inputs import runtime_programs
+
+ROOT = Path(__file__).resolve().parents[2]
+BENCHMARK = Path(__file__).with_name('benchmark_lsp_analysis.py')
+BASELINE_FILES = ('xl.exe', 'xl.dll', 'xlc.dll', 'xge.dll', 'xlang_ide_xge.dll', 'xlang_ide.exe', 'xlang-ls.exe')
+CANDIDATE_FILES = ('xlang_ide.exe', 'xlang_ide_xge.dll', 'xlang-ls.exe', 'gui-candidate-build-inputs.json')
+FUNCTIONS = (32, 512)
+TOPOLOGIES = ('single', 'imported')
+EDITS = ('literal', 'declaration', 'trailing-comment')
+GENERATIONS = 14
+VARIANTS = ('baseline', 'candidate')
+GATE_SUFFIXES = ('cold/wireP50', 'first/wireP50', 'hot/wireP50', 'hot/wireP95',
+                 'hot/cpuP50', 'exact/wireP50', 'exact/absoluteP50', 'privateExtra')
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def read_json(path):
+    return json.loads(path.read_text(encoding='utf-8-sig'))
+
+
+def verify_files(directory, expected, names):
+    for name in names:
+        path = directory / name
+        require(sha(path) == expected.get(name), f'Artifact differs from the candidate report: {path}')
+
+
+def audit_matrix(plan, result, mode, pairs, returncode, images):
+    cases = {f'{count}-{topology}-{edit}': [count, topology, edit]
+             for count, topology, edit in itertools.product(FUNCTIONS, TOPOLOGIES, EDITS)}
+    functional = mode == 'functional-only'
+    initial = 3 if functional else 5
+    generations = [*range(GENERATIONS), GENERATIONS - 1]
+    require(plan['mode'] == mode and plan['isolatedProcesses'] is True and
+            plan['cases'] == cases and plan['pairs'] == pairs and plan['generations'] == generations and
+            plan['backgroundWorkspaceSymbols'] is False and plan['expectedCpuQueries'] == 0 and
+            plan['resourceFloorGiB'] == 3 and plan['initialHeadroomGiB'] == initial and
+            plan['declarationRatios'] == {'32': 1.05, '512': 1.05},
+            'Benchmark plan does not describe the requested matrix.')
+    for path, digest in images.items():
+        require(plan['protected'].get(str(path)) == digest, f'Wrong benchmark program: {path}')
+    chains = set(itertools.product(cases, range(pairs), VARIANTS))
+    processes = result['processes']
+    require(len(processes) == plan['expectedProcesses'] == len(chains) and
+            {(p['case'], p['pair'], p['variant']) for p in processes} == chains and
+            all(type(p['exit']) is int and p['exit'] == 0 and not p['cleanupErrors'] for p in processes),
+            'Missing or unsuccessful benchmark process chain.')
+    queries = result['queries']
+    steps = [(step, 'cold' if step == 0 else 'first' if step == 1 else 'hot')
+             for step in range(GENERATIONS)]
+    steps.append((GENERATIONS - 1, 'exact'))
+    expected = {(*chain, *step) for chain in chains for step in steps}
+    require(len(queries) == plan['expectedQueries'] == len(expected) and
+            {(q['case'], q['pair'], q['variant'], q['generation'], q['phase']) for q in queries} == expected
+            and not result['cpuQueries'], 'Missing or duplicate benchmark queries.')
+    resources = result['resources']
+    require(resources and resources[0]['phase'] == 'initial' and
+            min(resources[0]['availableCommit'], resources[0]['availablePhysical']) >= initial * 2**30 and
+            all(min(row['availableCommit'], row['availablePhysical']) >= 3 * 2**30 for row in resources),
+            'Incomplete or insufficient benchmark resource readings.')
+
+    gates = result['gates']
+    expected_names = set() if functional else {f'{case}/{metric}' for case in cases for metric in GATE_SUFFIXES}
+    require(len(gates) == len(expected_names) and {g['name'] for g in gates} == expected_names and
+            all(type(g['passed']) is bool for g in gates), 'Missing or duplicate benchmark gates.')
+    failures = [g['name'] for g in gates if not g['passed']]
+    failed_status = 'calibration-failed' if mode == 'calibration' else 'gates-failed'
+    require(result['status'] == (failed_status if failures else 'passed') and
+            returncode == (2 if failures else 0), 'Benchmark exit and reported status disagree.')
+    status = ('functional-results-passed' if functional else
+              failed_status if failures else 'calibration-passed' if mode == 'calibration' else
+              'performance-matrix-passed')
+    return dict(status=status, performanceMatrixPassed=status == 'performance-matrix-passed',
+                caseCount=len(cases), queries=len(queries), processes=len(processes),
+                gateCount=len(gates), failedGates=failures,
+                minimumAvailableCommitGiB=min(row['availableCommit'] for row in resources) / 2**30)
+
+
+def run(args):
+    output = args.output.resolve()
+    runtime = (ROOT / 'release/win_x64').resolve(strict=True)
+    require(not output.is_relative_to((ROOT / 'release').resolve()), 'Place benchmark evidence outside release/.')
+    output.mkdir(parents=True, exist_ok=False)
+    receipt = dict(schema=1, mode=args.mode, status='failed', performanceMatrixPassed=False, preflight=[])
+    try:
+        report_path = args.candidate_report.resolve(strict=True)
+        report_digest = sha(report_path)
+        report = read_json(report_path)
+        require(report.get('platform') == 'win_x64', 'The candidate report must be for win_x64.')
+        candidate = (args.candidate_dir or ROOT / report['candidateDirectory']).resolve(strict=True)
+        baseline_hashes = report['liveReleaseAfter']
+        candidate_hashes = report['candidate']
+        verify_files(runtime, baseline_hashes, BASELINE_FILES)
+        verify_files(candidate, candidate_hashes, CANDIDATE_FILES)
+        build = read_json(candidate / 'gui-candidate-build-inputs.json')
+        require(build['languageServerSha256'] == candidate_hashes['xlang-ls.exe'] and
+                build['outputs']['xlang_ide'] == candidate_hashes['xlang_ide.exe'] and
+                build['runtimeLibrary']['sdkDllSha256'] == candidate_hashes['xlang_ide_xge.dll'] and
+                build['cLspEnabled'] is False, 'The build receipt does not bind the candidate IDE, SDK and server.')
+        receipt.update(candidateReport=str(report_path), candidateReportSha256=report_digest,
+                       baselineVersion=report['installedVersion'], candidateVersion=report['candidateVersion'],
+                       installedHashes=baseline_hashes, candidateHashes=candidate_hashes, inputsVerified=True)
+        functional = args.mode == 'functional-only'
+        try:
+            Counters().qualify(receipt['preflight'], 3 if functional else 5, phase='initial')
+        except RuntimeError as error:
+            receipt.update(status='resource-preflight', error=str(error))
+            return 3
+
+        baseline = runtime / 'xlang-ls.exe'
+        programs = {}
+        if args.mode != 'calibration':
+            programs['server'] = {'path': str(candidate / baseline.name), 'sha256': candidate_hashes[baseline.name]}
+        matrix = output / 'benchmark'
+        temp = output / 'tmp'
+        temp.mkdir()
+        env = dict(os.environ, TEMP=str(temp), TMP=str(temp))
+        with runtime_programs(programs, runtime) as active:
+            comparison = Path(active['server']['path']) if active else baseline
+            command = [sys.executable, '-X', 'utf8', '-B', str(BENCHMARK), '--baseline', str(baseline),
+                       '--candidate', str(comparison), '--output', str(matrix), '--pairs', str(args.pairs),
+                       '--isolated-processes', '--generations', str(GENERATIONS), '--functions', '32,512',
+                       '--topologies', 'single,imported', '--edits', ','.join(EDITS),
+                       '--background-workspace-symbols', 'off']
+            if args.mode == 'calibration':
+                command.append('--calibrate')
+            elif functional:
+                command += ['--functional-only', '--initial-available-gib', '3']
+            receipt['command'] = command
+            with (output / 'benchmark.log').open('wb') as log:
+                proc = subprocess.run(command, cwd=runtime, env=env, stdout=log,
+                                      stderr=subprocess.STDOUT, check=False)
+            receipt['benchmarkExit'] = proc.returncode
+
+        verify_files(runtime, baseline_hashes, BASELINE_FILES)
+        verify_files(candidate, candidate_hashes, CANDIDATE_FILES)
+        require(sha(report_path) == report_digest, 'Candidate report changed during the test.')
+        plan_path, result_path = matrix / 'plan.json', matrix / 'result.json'
+        result, plan = read_json(result_path), read_json(plan_path)
+        receipt.update(benchmarkStatus=result['status'], planSha256=sha(plan_path), resultSha256=sha(result_path))
+        require(Path(result['plan']).resolve() == plan_path and result['planSha256'] == receipt['planSha256'],
+                'Benchmark result does not bind its plan.')
+        if result['status'] == 'failed':
+            receipt.update(status='benchmark-failed', error=result.get('error', 'Benchmark did not finish.'),
+                           queries=len(result['queries']), processes=len(result['processes']))
+            return 3
+        images = {baseline: baseline_hashes[baseline.name]}
+        if programs:
+            images[comparison] = candidate_hashes[baseline.name]
+        receipt.update(audit_matrix(plan, result, args.mode, args.pairs, proc.returncode, images))
+        return proc.returncode
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        receipt.update(status='invalid-evidence', error=str(error))
+        return 3
+    finally:
+        (output / 'qualification.json').write_text(json.dumps(receipt, indent=2) + '\n', encoding='utf8')
+        print(json.dumps({key: receipt[key] for key in ('mode', 'status', 'performanceMatrixPassed', 'error')
+                          if key in receipt}), flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--candidate-report', type=Path, required=True)
+    parser.add_argument('--candidate-dir', type=Path, help='Location of the same hashed candidate files after restoration.')
+    parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--mode', choices=('comparison', 'calibration', 'functional-only'), default='comparison')
+    parser.add_argument('--pairs', type=int, default=4)
+    args = parser.parse_args()
+    if os.name != 'nt' or not 2 <= args.pairs <= 32:
+        parser.error('Use Windows and 2..32 process pairs per case.')
+    try:
+        return run(args)
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
+
+
+if __name__ == '__main__':
+    sys.exit(main())
