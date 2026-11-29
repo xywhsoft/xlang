@@ -67,14 +67,37 @@ static xls_input_batch* createInContext(xls_context* context,const xls_session_l
     const xls_analysis_document* documents,size_t count,const char* target,
     int (*cancelled)(void*),void* user,char* error,size_t capacity,int allowClosed)
 {
-    xls_session_limits chosen; xls_input_batch* b=NULL;
+    xls_session_limits chosen; xls_input_batch* b=NULL; char* currentDirectory=NULL;
     if(error && capacity) *error=0;
     if(!xlsInputLimits(limits,&chosen) || (count && !documents) || (!count && (!allowClosed || target || !context)) || count>chosen.documents ||
        (target ? !label(target) : !context)) goto invalid;
     if(cancelled && cancelled(user)) goto cancel;
+    if(!context && !(currentDirectory=xrtPathAbs("."))) goto memory;
+    const char* directory=context ? xlsContextSpec(context)->directory : currentDirectory;
+    const xls_analysis_document* oldTarget=xlsInputBatchTarget(previous);
+    /* With the same immutable text objects and the same ordered identities,
+     * the previously validated paths, keys and lookup table still apply. */
+    if(previous && previous->context==context && previous->count==count && previous->bytes<=chosen.totalBytes &&
+       ((!target && !oldTarget) || (target && oldTarget && documents[previous->target].text==oldTarget->text && !strcmp(target,oldTarget->key))) &&
+       !strcmp(previous->directory,directory)) {
+        size_t i=0;
+        for(;i<count;++i) {
+            if(cancelled && cancelled(user)) goto cancel;
+            const xls_analysis_document *in=&documents[i],*old=&previous->documents[i];
+            if(in->text!=old->text || in->identity!=old->identity || in->revision!=old->revision ||
+               xlsTextSize(old->text)>chosen.documentBytes || !in->key || !in->path ||
+               strcmp(in->key,old->key) || strcmp(in->path,old->path)) break;
+        }
+        if(i==count) {
+            xrtFree(currentDirectory);
+            return xlsInputBatchRetain(previous);
+        }
+    }
     b=xrtCalloc(1,sizeof(*b)); if(!b) goto memory;
     xrtAtomic32Init(&b->references,1);
-    b->context=xlsContextRetain(context); b->target=SIZE_MAX; b->directory=context ? xrtStrDup(xlsContextSpec(context)->directory) : xrtPathAbs(".");
+    b->context=xlsContextRetain(context); b->target=SIZE_MAX;
+    b->directory=context ? xrtStrDup(directory) : currentDirectory;
+    currentDirectory=NULL;
     if(!b->directory || !xrtMapInit(&b->keys,sizeof(size_t))) goto memory;
     b->storageBytes=storageAdd(storageAdd(sizeof(*b),strlen(b->directory)+1),xlsContextBytes(context));
     for(size_t i=0;i<count;++i) {
@@ -102,7 +125,7 @@ static xls_input_batch* createInContext(xls_context* context,const xls_session_l
 invalid: fail(error,capacity,"invalid semantic batch identity, revision, path or capacity"); goto done;
 memory: fail(error,capacity,"cannot retain semantic input batch"); goto done;
 cancel: fail(error,capacity,"semantic session cancelled");
-done: xlsInputBatchDestroy(b); return NULL;
+done: xrtFree(currentDirectory); xlsInputBatchDestroy(b); return NULL;
 }
 xls_input_batch* xlsInputBatchCreateInContext(xls_context* context,const xls_session_limits* limits,const xls_input_batch* previous,
     const xls_analysis_document* documents,size_t count,const char* target,
@@ -119,9 +142,14 @@ xls_input_batch* xlsInputBatchCreate(const xls_session_limits* limits,const xls_
 static int equalBatch(const xls_input_batch* a,const xls_input_batch* b,uint64_t used,int all,const char* query,uint64_t* remapped)
 {
     if(remapped)*remapped=0;
-    if(!a || !b || !xlsFrontendContextsEqual(a->context,b->context) || a->count!=b->count || strcmp(a->directory,b->directory)) return 0;
+    if(!a || !b) return 0;
     if(!all && a->count<64 && (used>>a->count))return 0;
     if(query && !xlsInputBatchFind(b,query))return 0;
+    if(a==b) {
+        if(remapped) *remapped=used;
+        return 1;
+    }
+    if(!xlsFrontendContextsEqual(a->context,b->context) || a->count!=b->count || strcmp(a->directory,b->directory)) return 0;
     const xls_analysis_document *at=xlsInputBatchTarget(a),*bt=xlsInputBatchTarget(b);
     if((at!=NULL)!=(bt!=NULL) || (at && strcmp(at->key,bt->key))) return 0;
     uint64_t mapped=0;

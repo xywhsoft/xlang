@@ -217,6 +217,20 @@ static int batchScope(void)
 {
  char *path=xrtPathAbs("input-usage-batch.xl"),*other=xrtPathAbs("input-usage-other.xl");xls_text *a=text("// a"),*b=text("// b");CHECK(path && other && a && b);
  xls_analysis_document docs[2]={{"entry",path,a,51,1},{"other",other,a,52,1}};xls_input_batch* first=xlsInputBatchCreate(NULL,NULL,docs,2,"entry",NULL,NULL,NULL,0);CHECK(first);
+ xls_input_batch* exact=xlsInputBatchCreate(NULL,first,docs,2,"entry",NULL,NULL,NULL,0);CHECK(exact==first);
+ uint64_t mask=0;CHECK(xlsInputBatchEqualUsed(first,exact,2,"other",&mask) && mask==2);
+ CHECK(!xlsInputBatchEqualUsed(first,exact,4,"other",&mask) && !mask);
+ CHECK(!xlsInputBatchEqualUsed(first,exact,2,"absent",&mask) && !mask);xlsInputBatchDestroy(exact);
+ cancel_state cancel={0,3};char error[128]={0};
+ CHECK(!xlsInputBatchCreate(NULL,first,docs,2,"entry",cancelAt,&cancel,error,sizeof(error)) && strstr(error,"cancel"));
+ xls_session_limits tight={2,3,8};CHECK(!xlsInputBatchCreate(&tight,first,docs,2,"entry",NULL,NULL,NULL,0));
+ tight.documentBytes=5;tight.totalBytes=7;CHECK(!xlsInputBatchCreate(&tight,first,docs,2,"entry",NULL,NULL,NULL,0));
+ xls_analysis_document reordered[2]={docs[1],docs[0]};
+ exact=xlsInputBatchCreate(NULL,first,reordered,2,"entry",NULL,NULL,NULL,0);
+ CHECK(exact && exact!=first && !strcmp(xlsInputBatchAt(exact,0)->key,"other"));xlsInputBatchDestroy(exact);
+ ++docs[1].revision;exact=xlsInputBatchCreate(NULL,first,docs,2,"entry",NULL,NULL,NULL,0);
+ CHECK(exact && exact!=first && xlsInputBatchAt(exact,1)->revision==docs[1].revision);
+ CHECK(!xlsInputBatchCreate(NULL,exact,reordered,2,"entry",NULL,NULL,NULL,0));xlsInputBatchDestroy(exact);
  docs[1].text=b;++docs[1].revision;xls_analysis_document reverse[2]={docs[1],docs[0]};xls_input_batch* second=xlsInputBatchCreate(NULL,first,reverse,2,"entry",NULL,NULL,NULL,0);CHECK(second);uint64_t remapped=99;
  CHECK(!xlsInputBatchEqual(first,second) && xlsInputBatchEqualUsed(first,second,1,NULL,&remapped) && remapped==2);
  CHECK(!xlsInputBatchEqualUsed(first,second,3,NULL,&remapped) && !remapped);CHECK(!xlsInputBatchEqualUsed(first,second,0,"other",&remapped) && !remapped);
@@ -226,6 +240,10 @@ static int batchScope(void)
  char* directory=xrtPathAbs(".");CHECK(directory);xls_context_spec spec={.kind=XLS_CONTEXT_PROJECT,.project=directory,.entry=path,.directory=directory,.configuration="debug",.analysisProfile="fixture-linked-native",.targetKind="exe"};
  xls_context* ca=xlsContextCreate(&spec,1024*1024,NULL);spec.configuration="release";xls_context* cb=xlsContextCreate(&spec,1024*1024,NULL);CHECK(ca && cb);
  first=xlsInputBatchCreateInContext(ca,NULL,NULL,docs,2,"entry",NULL,NULL,NULL,0);second=xlsInputBatchCreateInContext(cb,NULL,first,docs,2,"entry",NULL,NULL,NULL,0);CHECK(first && second);
+ exact=xlsInputBatchCreateInContext(ca,NULL,first,docs,2,"entry",NULL,NULL,NULL,0);CHECK(exact==first);xlsInputBatchDestroy(exact);
+ xls_input_batch* closed=xlsInputBatchCreateClosedInContext(ca,NULL,NULL,NULL,0,NULL,NULL,NULL,NULL,0);CHECK(closed);
+ exact=xlsInputBatchCreateClosedInContext(ca,NULL,closed,NULL,0,NULL,NULL,NULL,NULL,0);CHECK(exact==closed);
+ CHECK(!xlsInputBatchCreateInContext(ca,NULL,closed,NULL,0,NULL,NULL,NULL,NULL,0));xlsInputBatchDestroy(closed);xlsInputBatchDestroy(exact);
  CHECK(!xlsInputBatchEqualUsed(first,second,0,NULL,&remapped) && !remapped);xlsInputBatchDestroy(first);xlsInputBatchDestroy(second);xlsContextRelease(ca);xlsContextRelease(cb);xrtFree(directory);
  /* A result with no observed report must keep the conservative full set. */
  const char* plain="func main(...) as int\n return 0\nend\n";xlsTextRelease(a);a=text(plain);CHECK(a);docs[0]=(xls_analysis_document){"entry",path,a,61,1};docs[1]=(xls_analysis_document){"other",other,b,62,1};
