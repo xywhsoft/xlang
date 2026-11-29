@@ -1,0 +1,675 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "version": "0.121",
+  "parentCommit": "2d7d2d5fdaf44bd475e96459ee3658f31f5f3b64",
+  "sources": [
+    {
+      "path": "ide/src/analysis/frontend_sem_native.inc",
+      "sha256": "2a18b603c86a8d36028a1f7a8244f8eb77e30bb2a99accd4590808d9c8fa8eb4",
+      "bytes": 7316
+    },
+    {
+      "path": "ide/src/analysis/typed_module.c",
+      "sha256": "3a00cd9bf9f764bc2b6f24c8a24b0ae354d608191be133b15c9890677cef8365",
+      "bytes": 9137
+    },
+    {
+      "path": "ide/src/analysis/typed_module_internal.h",
+      "sha256": "a9d857b962c95590c479804943a7bc557ba5c08664b8d49e4c180d71104f5904",
+      "bytes": 3809
+    },
+    {
+      "path": "ide/src/server/xlang_ls.c",
+      "sha256": "aa2c98358e11c794fc919d833c3cb5a332217b67928b58e94b68cddadac88870",
+      "bytes": 113117
+    },
+    {
+      "path": "ide/tools/check_lsp_module_semantics.py",
+      "sha256": "f846b73dfb59124431378c108afd8136ffaf33464d813018a8ef99ee9ffa220c",
+      "bytes": 14355
+    }
+  ],
+  "platforms": {
+    "windows": {
+      "program": {
+        "path": "ide/build/Release/lsp-native-retention-commit-20261130/windows-core/xlang-ls.exe",
+        "sha256": "c7207e2f669e9af7bcf84fd774128f7acaf5bb3c6479f8def89fe05f641bcbff",
+        "bytes": 11597597
+      },
+      "core": {
+        "path": "ide/build/Release/lsp-native-retention-commit-20261130/windows-core/build-result.json",
+        "sha256": "e44f3b7652e0424c4b75f920abd5cf0dbe47565b4a163c535c17faf818a3db37",
+        "bytes": 531250
+      },
+      "recompiled": [
+        "check.o",
+        "function_unit.o",
+        "typed_module.o",
+        "xl6_ir.o",
+        "xl6_sem.o",
+        "xl6_sem_index.o",
+        "xlang_ls.o"
+      ],
+      "native": [
+        {
+          "path": "ide/build/Release/lsp-native-retention-commit-20261130/windows-native-qualified/result.json",
+          "sha256": "06607c5717be14869b4efe178cf8b25edc6818954fee4498d0d3940f9744d0cf",
+          "bytes": 1074
+        },
+        {
+          "path": "ide/build/Release/lsp-native-retention-commit-20261130/windows-native-remaining/result.json",
+          "sha256": "b83916401b05ddfe26d3a70835c2476221f45c4d1bc331f70b201814700ff831",
+          "bytes": 770
+        }
+      ],
+      "nativeGroups": 5,
+      "targeted": {
+        "path": "ide/build/Release/lsp-native-retention-commit-20261130/windows-targeted-final/result.json",
+        "sha256": "d9a190f936b05b327eb9a0d966793375971c6f7d72e059583f58ccae9b2a766b",
+        "bytes": 2291
+      },
+      "regression": {
+        "path": "ide/build/Release/lsp-native-retention-commit-20261130/windows-targeted-final/module_semantics/result.json",
+        "sha256": "e69360ee10f9f24777d0dd0da4e10935dacda0b5071c7464af5b2fe664dc4536",
+        "bytes": 37371
+      },
+      "comparisons": [
+        {
+          "result": {
+            "path": "ide/build/Release/lsp-native-retention-commit-20261130/windows-wire-32/result.json",
+            "sha256": "86e39235f404c1ff064d1aa2838203acfed81c8a87e4f614f89fa4c1d6ed8c56",
+            "bytes": 104006
+          },
+          "responses": 56,
+          "sourceLines": 2007,
+          "phases": {
+            "open": {
+              "baseline": {
+                "medianMs": 125.0221500522457,
+                "materializedNodes": [
+                  26
+                ]
+              },
+              "candidate": {
+                "medianMs": 126.64884998230264,
+                "materializedNodes": [
+                  26
+                ]
+              }
+            },
+            "literal": {
+              "baseline": {
+                "medianMs": 29.80109996860847,
+                "materializedNodes": [
+                  658
+                ]
+              },
+              "candidate": {
+                "medianMs": 29.86780001083389,
+                "materializedNodes": [
+                  658
+                ]
+              }
+            },
+            "comment": {
+              "baseline": {
+                "medianMs": 23.2796500204131,
+                "materializedNodes": [
+                  658
+                ]
+              },
+              "candidate": {
+                "medianMs": 23.755649977829307,
+                "materializedNodes": [
+                  658
+                ]
+              }
+            },
+            "exact": {
+              "baseline": {
+                "medianMs": 2.2699999972246587,
+                "materializedNodes": [
+                  658
+                ]
+              },
+              "candidate": {
+                "medianMs": 2.3217000416480005,
+                "materializedNodes": [
+                  658
+                ]
+              }
+            },
+            "declaration": {
+              "baseline": {
+                "medianMs": 49.46125001879409,
+                "materializedNodes": [
+                  6485
+                ]
+              },
+              "candidate": {
+                "medianMs": 47.89689998142421,
+                "materializedNodes": [
+                  6485
+                ]
+              }
+            },
+            "invalid": {
+              "baseline": {
+                "medianMs": 41.96465003769845,
+                "materializedNodes": [
+                  12970
+                ]
+              },
+              "candidate": {
+                "medianMs": 40.48894997686148,
+                "materializedNodes": [
+                  12970
+                ]
+              }
+            },
+            "repaired": {
+              "baseline": {
+                "medianMs": 89.38905003014952,
+                "materializedNodes": [
+                  12309
+                ]
+              },
+              "candidate": {
+                "medianMs": 94.13504996336997,
+                "materializedNodes": [
+                  12309
+                ]
+              }
+            }
+          }
+        },
+        {
+          "result": {
+            "path": "ide/build/Release/lsp-native-retention-commit-20261130/windows-wire-256/result.json",
+            "sha256": "778f578395a02d803955c999858a6052494b58a1dfaa156b1cce89a4d48b99f1",
+            "bytes": 104570
+          },
+          "responses": 56,
+          "sourceLines": 15895,
+          "phases": {
+            "open": {
+              "baseline": {
+                "medianMs": 1208.459849935025,
+                "materializedNodes": [
+                  26
+                ]
+              },
+              "candidate": {
+                "medianMs": 1239.7550999885425,
+                "materializedNodes": [
+                  26
+                ]
+              }
+            },
+            "literal": {
+              "baseline": {
+                "medianMs": 332.496449991595,
+                "materializedNodes": [
+                  42048
+                ]
+              },
+              "candidate": {
+                "medianMs": 332.0112999645062,
+                "materializedNodes": [
+                  42048
+                ]
+              }
+            },
+            "comment": {
+              "baseline": {
+                "medianMs": 179.64810004923493,
+                "materializedNodes": [
+                  4690
+                ]
+              },
+              "candidate": {
+                "medianMs": 174.14635000750422,
+                "materializedNodes": [
+                  4690
+                ]
+              }
+            },
+            "exact": {
+              "baseline": {
+                "medianMs": 4.594350000843406,
+                "materializedNodes": [
+                  4690
+                ]
+              },
+              "candidate": {
+                "medianMs": 3.830999950878322,
+                "materializedNodes": [
+                  4690
+                ]
+              }
+            },
+            "declaration": {
+              "baseline": {
+                "medianMs": 429.66860003070906,
+                "materializedNodes": [
+                  51285
+                ]
+              },
+              "candidate": {
+                "medianMs": 448.58120003482327,
+                "materializedNodes": [
+                  51285
+                ]
+              }
+            },
+            "invalid": {
+              "baseline": {
+                "medianMs": 443.04455001838505,
+                "materializedNodes": [
+                  149162
+                ]
+              },
+              "candidate": {
+                "medianMs": 385.09170000907034,
+                "materializedNodes": [
+                  102570
+                ]
+              }
+            },
+            "repaired": {
+              "baseline": {
+                "medianMs": 845.0336999958381,
+                "materializedNodes": [
+                  97877
+                ]
+              },
+              "candidate": {
+                "medianMs": 830.6482999469154,
+                "materializedNodes": [
+                  97877
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "gui": {
+        "path": "ide/build/Release/lsp-native-retention-commit-20261130/windows/paired-gui-qa-1795988573114839400/result.json",
+        "sha256": "55e948f6955a0aec1263ee4ec626d66adabe6223b94c282cccffa61c742cea38",
+        "bytes": 160858
+      },
+      "guiBuild": {
+        "path": "ide/build/Release/lsp-native-retention-commit-20261130/windows/candidate-release/gui-candidate-build-inputs.json",
+        "sha256": "bad9d743d249c40954cd1e7622072f337800d17598bf14553bf34485b2cbd5c3",
+        "bytes": 231992
+      },
+      "guiChecks": 11,
+      "protocol": {
+        "path": "ide/build/Release/lsp-native-retention-commit-20261130/windows/paired-protocol-release-1795988637620308500/result.json",
+        "sha256": "80cddf6913b813d5daa22cdee51faa0e0939714ebbe5a362c1b21ffea2a1a502",
+        "bytes": 48638
+      },
+      "protocolGroups": 46
+    },
+    "linux": {
+      "program": {
+        "path": "ide/build/Release/lsp-native-retention-commit-20261130/linux-core/xlang-ls",
+        "sha256": "59be85dcb6123edf531d3ed84feeb038401613b7a2ce806d6dc1c2b0d86eec0c",
+        "bytes": 6767800
+      },
+      "core": {
+        "path": "ide/build/Release/lsp-native-retention-commit-20261130/linux-core/build-result.json",
+        "sha256": "c14fd0ddbb5492c50b15765fcda6e9a3d9da542b99e775d774365dd0d2509ca8",
+        "bytes": 489931
+      },
+      "recompiled": [
+        "check.o",
+        "function_unit.o",
+        "typed_module.o",
+        "xl6_ir.o",
+        "xl6_sem.o",
+        "xl6_sem_index.o",
+        "xlang_ls.o"
+      ],
+      "native": [
+        {
+          "path": "ide/build/Release/lsp-native-retention-commit-20261130/linux-native-replay/result.json",
+          "sha256": "3460091eab9a8dfb9d9917ca12c61bcaff80c65f3fb6af8cbe1778bae0050133",
+          "bytes": 1476
+        }
+      ],
+      "nativeGroups": 4,
+      "targeted": {
+        "path": "ide/build/Release/lsp-native-retention-commit-20261130/linux-targeted/result.json",
+        "sha256": "cb574d09043c463415c0aa00e42a4e9808c21f171dbec8395bcb33fb53647b84",
+        "bytes": 2003
+      },
+      "regression": {
+        "path": "ide/build/Release/lsp-native-retention-commit-20261130/linux-targeted/module_semantics/result.json",
+        "sha256": "0ad2c4fb6a5767415eb7b47ca2a6d0608883338f266aafb217268edbead574b9",
+        "bytes": 36229
+      },
+      "comparisons": [
+        {
+          "result": {
+            "path": "ide/build/Release/lsp-native-retention-commit-20261130/linux-wire-32/result.json",
+            "sha256": "1380e75360e7becdd1cb60c8f1458e7f641dcefab82dbdf31a83c2eacd334c9d",
+            "bytes": 101125
+          },
+          "responses": 56,
+          "sourceLines": 2007,
+          "phases": {
+            "open": {
+              "baseline": {
+                "medianMs": 153.58605299999795,
+                "materializedNodes": [
+                  26
+                ]
+              },
+              "candidate": {
+                "medianMs": 148.0624554999963,
+                "materializedNodes": [
+                  26
+                ]
+              }
+            },
+            "literal": {
+              "baseline": {
+                "medianMs": 48.61855149999883,
+                "materializedNodes": [
+                  658
+                ]
+              },
+              "candidate": {
+                "medianMs": 43.69290200000364,
+                "materializedNodes": [
+                  658
+                ]
+              }
+            },
+            "comment": {
+              "baseline": {
+                "medianMs": 45.04410100001621,
+                "materializedNodes": [
+                  658
+                ]
+              },
+              "candidate": {
+                "medianMs": 44.11000099999285,
+                "materializedNodes": [
+                  658
+                ]
+              }
+            },
+            "exact": {
+              "baseline": {
+                "medianMs": 14.86665000001608,
+                "materializedNodes": [
+                  658
+                ]
+              },
+              "candidate": {
+                "medianMs": 15.056600500003015,
+                "materializedNodes": [
+                  658
+                ]
+              }
+            },
+            "declaration": {
+              "baseline": {
+                "medianMs": 61.75750149999715,
+                "materializedNodes": [
+                  6485
+                ]
+              },
+              "candidate": {
+                "medianMs": 60.85040099999617,
+                "materializedNodes": [
+                  6485
+                ]
+              }
+            },
+            "invalid": {
+              "baseline": {
+                "medianMs": 54.029002000007154,
+                "materializedNodes": [
+                  12970
+                ]
+              },
+              "candidate": {
+                "medianMs": 52.86580199999946,
+                "materializedNodes": [
+                  12970
+                ]
+              }
+            },
+            "repaired": {
+              "baseline": {
+                "medianMs": 100.1170019999904,
+                "materializedNodes": [
+                  12309
+                ]
+              },
+              "candidate": {
+                "medianMs": 91.55115199997965,
+                "materializedNodes": [
+                  12309
+                ]
+              }
+            }
+          }
+        },
+        {
+          "result": {
+            "path": "ide/build/Release/lsp-native-retention-commit-20261130/linux-wire-256/result.json",
+            "sha256": "80fe28bbe06d02655efeb80e4077bcdbf282ba51b76bf49639dca651bf5462f0",
+            "bytes": 101700
+          },
+          "responses": 56,
+          "sourceLines": 15895,
+          "phases": {
+            "open": {
+              "baseline": {
+                "medianMs": 1345.9913734999845,
+                "materializedNodes": [
+                  26
+                ]
+              },
+              "candidate": {
+                "medianMs": 1385.1597934999945,
+                "materializedNodes": [
+                  26
+                ]
+              }
+            },
+            "literal": {
+              "baseline": {
+                "medianMs": 407.81993249999005,
+                "materializedNodes": [
+                  42048
+                ]
+              },
+              "candidate": {
+                "medianMs": 405.68088900000987,
+                "materializedNodes": [
+                  42048
+                ]
+              }
+            },
+            "comment": {
+              "baseline": {
+                "medianMs": 298.0621644999957,
+                "materializedNodes": [
+                  4690
+                ]
+              },
+              "candidate": {
+                "medianMs": 287.8860790000033,
+                "materializedNodes": [
+                  4690
+                ]
+              }
+            },
+            "exact": {
+              "baseline": {
+                "medianMs": 17.559101999992777,
+                "materializedNodes": [
+                  4690
+                ]
+              },
+              "candidate": {
+                "medianMs": 17.193046499997422,
+                "materializedNodes": [
+                  4690
+                ]
+              }
+            },
+            "declaration": {
+              "baseline": {
+                "medianMs": 503.00390850001975,
+                "materializedNodes": [
+                  51285
+                ]
+              },
+              "candidate": {
+                "medianMs": 489.4476550000064,
+                "materializedNodes": [
+                  51285
+                ]
+              }
+            },
+            "invalid": {
+              "baseline": {
+                "medianMs": 441.4741749999962,
+                "materializedNodes": [
+                  149162
+                ]
+              },
+              "candidate": {
+                "medianMs": 393.84504199999526,
+                "materializedNodes": [
+                  102570
+                ]
+              }
+            },
+            "repaired": {
+              "baseline": {
+                "medianMs": 938.1573050000043,
+                "materializedNodes": [
+                  97877
+                ]
+              },
+              "candidate": {
+                "medianMs": 945.0109664999928,
+                "materializedNodes": [
+                  97877
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "protocol": {
+        "path": "ide/build/Release/lsp-native-retention-commit-20261130/linux-protocol/result.json",
+        "sha256": "84872dab763c7cb95c9afa34749f279e3234f631092cfef88b53daa32eb8c72f",
+        "bytes": 36958
+      },
+      "protocolGroups": 46,
+      "unqualifiedNativeFixture": {
+        "name": "analysis_native_borrow_test",
+        "hostExit": -1073741571,
+        "log": {
+          "path": "ide/build/Release/lsp-native-retention-commit-20261130/linux-native-replay/analysis_native_borrow_test.log",
+          "sha256": "3b4cfedc3e91ac3fb9d25e3c54b38e5ad90accad50bd730516b6b40794e308f3",
+          "bytes": 743
+        }
+      }
+    }
+  },
+  "published": false,
+  "release": {
+    "win_x64": {
+      "path": "release/win_x64/xlang-ls.exe",
+      "sha256": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+      "bytes": 11548278
+    },
+    "linux_x64": {
+      "path": "release/linux_x64/xlang-ls",
+      "sha256": "86505b04625672626e132588526b169565f73c7b9932282dbb31ae5a8ab318f0",
+      "bytes": 6763592
+    }
+  },
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-native-retention-commit-20261130/evidence.tar.gz",
+      "sha256": "edb68944ff37858f0d60aa74801be3f62b8d2127f520d63624c2c544d3b54405",
+      "bytes": 87591815
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-native-retention-commit-20261130/evidence.tar.gz.manifest.json",
+      "sha256": "65f5c7acb00de6b9033d640acb08d2517422dab8ba0778c3896dd22524822e59",
+      "bytes": 878503
+    },
+    "entries": 1785,
+    "uniquePayloads": 1033
+  },
+  "rejectedTrial": "Direct cache leases altered the existing low-budget retry; accounting now changes only after successful composition.",
+  "additionalNativeFixture": {
+    "status": "passed",
+    "result": {
+      "path": "ide/build/Release/lsp-native-retention-commit-20261130/windows-native-final/result.json",
+      "sha256": "7dff94f15cda39c3349674b1bf8d6aca27b92c950076801ed8a007a45b87ac65",
+      "bytes": 447
+    },
+    "log": {
+      "path": "ide/build/Release/lsp-native-retention-commit-20261130/windows-native-final/analysis_model_source_test.log",
+      "sha256": "1e04484d4f6fadbce1c558e9bbd08dbedc7c90b8ca27938f6d61e97ef62ba715",
+      "bytes": 154
+    },
+    "issue": "The first run stopped while comparing the cold IR JSON.",
+    "retry": {
+      "result": {
+        "path": "ide/build/Release/lsp-native-retention-commit-20261130/windows-model-source-retry/result.json",
+        "sha256": "388443a5e2131b4bf6edb0e0039dde0447f4ab8eb0f5e04624654be18c39d2d5",
+        "bytes": 943
+      },
+      "log": {
+        "path": "ide/build/Release/lsp-native-retention-commit-20261130/windows-model-source-retry/test.log",
+        "sha256": "9729b04b7e5102622ea2a20029136542fd29c0847f50c388af8b521e09044f5e",
+        "bytes": 288
+      },
+      "status": "passed"
+    }
+  },
+  "existingFixtureMismatch": {
+    "log": {
+      "path": "ide/build/Release/lsp-native-retention-commit-20261130/baseline-typed-module/test.log",
+      "sha256": "36e47f6503807242339209ed32c9235e59deec2939a673f35133b88786e6ae7e",
+      "bytes": 108
+    },
+    "status": "reproduced-on-0.120",
+    "issue": "The fixture requires re-verification on a branch that is allowed to reuse its certificate."
+  },
+  "harnessMemoryRecovery": {
+    "previous": {
+      "path": "ide/build/Release/lsp-native-retention-commit-20261130/windows-targeted/automatic_semantics.log",
+      "sha256": "ac6b51fe7d4a17697a33a3ba2eb6dd60384e01e0967e481c5e4ee81f71e0d33f",
+      "bytes": 751
+    },
+    "verified": {
+      "path": "ide/build/Release/lsp-native-retention-commit-20261130/windows-targeted-final/automatic_semantics/result.json",
+      "sha256": "44afc9822ff1dc858df9978e86b9f8f45ffc9282784b6e16baee815ab49b4026",
+      "bytes": 7302
+    }
+  },
+  "nextStableNode": {
+    "version": "0.118",
+    "calibration": {
+      "path": "ide/build/Release/lsp-native-retention-commit-20261130/windows-stable-calibration-0118/qualification.json",
+      "sha256": "fcaacdd098284d9e751068a5c55dcc02c3bc26af2c2066cedf1e8f156c2760dd",
+      "bytes": 2281
+    },
+    "status": "resource-preflight"
+  }
+}

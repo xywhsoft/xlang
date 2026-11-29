@@ -72,9 +72,13 @@ int xlsTypedModuleMeasureFunctions(xls_typed_module* module,size_t limit,int (*c
     xlsAstSizeEnd(&size);return slots!=0;
 }
 size_t xlsTypedFunctionRootSlot(const xls_typed_function* f){return f ? (size_t)(f-f->forest->functions) : SIZE_MAX;}
+int xlsTypedModuleBorrowsFunction(const xls_typed_module* module,size_t slot)
+{
+    return module && slot<module->borrowedSlots && module->borrowed[slot];
+}
 xls_typed_function* xlsTypedModuleFunction(const xls_typed_module* module,size_t slot)
 {
-    if(module && slot<module->borrowedSlots && module->borrowed[slot])return xlsTypedFunctionRetain(module->borrowed[slot]);
+    if(xlsTypedModuleBorrowsFunction(module,slot))return xlsTypedFunctionRetain(module->borrowed[slot]);
     xls_typed_forest* forest=module ? module->forest : NULL;
     return forest && slot<forest->slots && forest->functions[slot].root ? xlsTypedFunctionRetain(&forest->functions[slot]) : NULL;
 }

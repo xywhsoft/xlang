@@ -39,13 +39,17 @@ xls_typed_module* xlsFrontendSemMemoTakeModule(xls_sem_memo* memo,XL6_AstNode* r
     xls_typed_function** owners=xrtCalloc(root->childCount,sizeof(*owners));if(!owners)return NULL;
     for(size_t i=0;i<root->childCount;++i){const xls_sem_entry* entry=xrtArrayConstGet(&memo->entries,i);if(entry->nativePlaced)owners[i]=entry->native;}
     xls_typed_module* result=xlsTypedModuleTakeBorrowed(root,owners,root->childCount);xrtFree(owners);
-    if(result)for(size_t i=0;i<memo->entries.Count;++i){xls_sem_entry* entry=xrtArrayGet(&memo->entries,i);
-        if(entry->nativeModelLease){
-            /* The result now owns its own function reference. Drop the
-             * construction lease before any completed memo is published. */
+    if(result){
+        /* The composed module now owns the function references. Release the
+         * temporary memo references and their construction charges before
+         * allocating the completed memo's retention budget. */
+        for(size_t i=0;i<memo->entries.Count;++i){
+            xls_sem_entry* entry=xrtArrayGet(&memo->entries,i);
             xlsTypedFunctionRelease(entry->native);entry->native=NULL;
             entry->nativeModelLease=entry->nativePlaced=0;
         }
+        xrtMapUnit(&memo->nativeOwners);memo->nativeOwnersReady=0;
+        memo->nativeWork.bytes=memo->nativeWork.owners=memo->nativeWork.retained=0;
     }
     return result;
 }
@@ -84,17 +88,26 @@ void xlsFrontendSemMemoBindFunctions(xls_sem_memo* memo,xls_typed_module* module
     /* Existing owners have already consumed their union cost. Reserve the
      * new forest's ledger before measuring;never certify a prefix that cannot
      * be retained,or charge a shared pool as just its visible live nodes. */
-    if(candidate && left>128 && xlsTypedModuleMeasureFunctions(module,left-128,xlsSemNativeCancelled,NULL)){
-        for(size_t i=0;i<memo->entries.Count;++i){xls_sem_entry* entry=xrtArrayGet(&memo->entries,i);
-            if(entry->native || !entry->unit || !entry->unit->proof || !entry->finalInput || !entry->finalPlanValid ||
-               i>=memo->raw->entries.Count || !*(xls_raw_fact* const*)xrtArrayConstGet(&memo->raw->entries,i))continue;
-            xls_typed_function* function=xlsTypedModuleFunction(module,i);
-            if(function){
-                if(xlsTypedFunctionKnownBytes(function)){
-                    if(entry->nativeReadOnly && !xlsFrontendCancelPoll())xlsSemNativeRetain(memo,entry,function);
-                    else ++memo->nativeWork.readonlyDeclined;
+    if(candidate && left>128){
+        int measured=xlsTypedModuleMeasureFunctions(module,left-128,xlsSemNativeCancelled,NULL);
+        /* A borrowed forest is already owned by the current typed module.
+         * Charge newly produced functions first, then use spare capacity for
+         * earlier forests. Each forest still receives its full union charge. */
+        for(int borrowed=0;borrowed<=1 && !xlsFrontendCancelPoll();++borrowed){
+            if(!borrowed && !measured)continue;
+            for(size_t i=0;i<memo->entries.Count;++i){xls_sem_entry* entry=xrtArrayGet(&memo->entries,i);
+                if((i&63u)==0 && xlsFrontendCancelPoll())break;
+                if(entry->native || !entry->unit || !entry->unit->proof || !entry->finalInput || !entry->finalPlanValid ||
+                   i>=memo->raw->entries.Count || !*(xls_raw_fact* const*)xrtArrayConstGet(&memo->raw->entries,i) ||
+                   xlsTypedModuleBorrowsFunction(module,i)!=borrowed)continue;
+                xls_typed_function* function=xlsTypedModuleFunction(module,i);
+                if(function){
+                    if(xlsTypedFunctionKnownBytes(function)){
+                        if(entry->nativeReadOnly && !xlsFrontendCancelPoll())xlsSemNativeRetain(memo,entry,function);
+                        else ++memo->nativeWork.readonlyDeclined;
+                    }
+                    xlsTypedFunctionRelease(function);
                 }
-                xlsTypedFunctionRelease(function);
             }
         }
     }

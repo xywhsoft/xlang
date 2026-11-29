@@ -18,6 +18,8 @@ const XL6_AstNode* xlsTypedModuleRoot(const xls_typed_module*);
  * All AST values/addresses stay unchanged until final module destruction.
  * Input must be an exclusively owned forest,as for Take itself. */
 xls_typed_function* xlsTypedModuleFunction(const xls_typed_module*,size_t rootSlot);
+/* True when this slot keeps a function from an earlier forest. */
+int xlsTypedModuleBorrowsFunction(const xls_typed_module*,size_t rootSlot);
 const XL6_AstNode* xlsTypedFunctionRoot(const xls_typed_function*);
 /* Known metadata shared by siblings;conservatively charge it in FULL to a
  * retained function. Native XRT pool backing is outside this local count. */

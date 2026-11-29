@@ -67,6 +67,57 @@ def checked(client, path, version):
     return result
 
 
+def check_mixed_member_edits(server, directory):
+    directory.mkdir()
+    entry, left, right = (directory / name for name in ('main.xl', 'member_left.xl', 'member_right.xl'))
+    entry_body = ('import member_left\nimport member_right\nfunc main(...) as int\n'
+                  ' return member_left.compute(3)+member_right.compute(4)\nend\n')
+    count = 256
+    member = source(count, 0, True) + '// 编辑 😀\r\n'
+    client = AutomaticClient(server, directory / 'absent/xl.exe', directory)
+    try:
+        initialize(client, entry, (entry, left, right), directory, background_workspace_symbols=False)
+        client.open(entry, entry_body)
+        client.open(left, member)
+        client.open(right, member)
+        assert checked(client, entry, 1)['ok']
+
+        current = member
+        def edit(version, old, new):
+            nonlocal current
+            start = current.rindex(old)
+            span = dict(start=position(current, start), end=position(current, start + len(old)))
+            client.send('textDocument/didChange', dict(textDocument=dict(uri=left.as_uri(), version=version),
+                        contentChanges=[dict(range=span, text=new)]))
+            current = current[:start] + new + current[start + len(old):]
+            result = checked(client, entry, 1)
+            document = next(d for d in result['documents'] if Path(d['path']) == left)
+            assert document['origin'] == 'overlay' and document['version'] == version, document
+            return result
+
+        assert edit(2, 'return identity(value)+0', 'return identity(value)+11')['ok']
+        comment = edit(3, '// 编辑 😀', '// 编辑 😀 当前草稿')
+        syntax = comment['analysis']['lastBuildModuleSyntax']
+        assert comment['ok'] and not syntax['full'] and syntax['reused'] == count + 2, syntax
+        assert checked(client, entry, 1)['analysis']['cacheHits'] > comment['analysis']['cacheHits']
+        declaration = edit(4, 'return identity(value)+11', 'int checkpoint = identity(value)+11\r\n return checkpoint')
+        assert declaration['ok'] and declaration['semanticDefinitions']
+        invalid = edit(5, 'return checkpoint', 'return "错误😀"')
+        assert not invalid['ok'] and invalid['count'] == 1, invalid['diagnostics']
+        assert Path(invalid['diagnostics'][0]['file']) == left, invalid['diagnostics']
+        repaired = edit(6, 'return "错误😀"', 'return checkpoint')
+        assert repaired['ok'] and not repaired['count'] and repaired['semanticDefinitions']
+        bad_work = invalid['analysis']['lastBuildMaterialization']
+        good_work = repaired['analysis']['lastBuildMaterialization']
+        # The initial failed check may copy headers before retrying. It must
+        # not copy an entire unchanged imported module before that retry.
+        assert 0 < good_work['nodes'] and 0 < bad_work['nodes'] <= good_work['nodes'] * 11 // 10, (bad_work, good_work)
+        return dict(invalid=bad_work, repaired=good_work, commentSyntax=syntax)
+    finally:
+        client.stop()
+        assert client.process.returncode == 0
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--server', type=Path, required=True)
@@ -172,7 +223,9 @@ def main():
             finally:
                 client.stop()
                 assert client.process.returncode == 0
-        assert len(cases) == 18 and all(sha(p) == h for p, h in protected.items())
+        cases.append(dict(name='mixed-member-edits-retain-fresh-native-forest', passed=True,
+                          **check_mixed_member_edits(server, output/'mixed-member-edits')))
+        assert len(cases) == 19 and all(sha(p) == h for p, h in protected.items())
         report['status'] = 'passed'
     finally:
         (output/'result.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf8')
