@@ -1,0 +1,388 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "sourceCommit": "51fa2fe8e10153c5f97e911f8776dc60a2e74c2d",
+  "stage": "XUI code editor width sampling for completion",
+  "installedVersion": "0.110",
+  "candidateVersion": "0.111",
+  "qualification": "passed targeted paired regression; pending full performance qualification",
+  "candidate": {
+    "runtime": {
+      "xlang_ide.exe": "57a6a103aba1e2567f28b7fbd0a9f3fb03d7bd6cbb81f67c8819bd39eebbd10e",
+      "xlang-ls.exe": "2a13c168bb72093ea867eded10774a1063fff189df8a2f11b3cb5968e94fee71",
+      "xlang_ide_xge.dll": "d7c698217f6820944f74ea0646d8084145e4c19b188b9474300276b4ccfd5158",
+      "gui-candidate-build-inputs.json": "30dac804871896d92a88514bda861c59b93a447cfab212e6b7366df30a9d41a0"
+    },
+    "sdkManifestSha256": "2c1fc2f22728f4d9a2b62514376a5b00ccc43ccb37d535b9ec462dbeb2aaeced",
+    "stockXgeSha256": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2",
+    "publicExportNamesAndOrdinalsMatched": 8145
+  },
+  "sourceOverlay": {
+    "path": "ide/third_party/sdk_patches/codeedit-width-sample-v1",
+    "sourceSha256": "756cf28b002e50654d976d55a5a44d9ac4c5f00afab6e78d797f569577201a24"
+  },
+  "gui": {
+    "checks": [
+      "render-c",
+      "render-xl",
+      "definition_view_test-type-facts",
+      "input_test",
+      "automatic_diagnostics_view_test",
+      "formatting_view_test",
+      "formatting_view_test-manual",
+      "call_hierarchy_view_test",
+      "call_hierarchy_view_test-manual"
+    ],
+    "standardProgramBasenames": true,
+    "isolatedRuntime": "D:\\GIT\\x-lang\\ide\\build\\Release\\lsp-syntax-edit-20261129\\paired-runtime-v2",
+    "geometryScenarios": 13,
+    "geometryAssertionsPerRuntime": 21,
+    "firstFixtureFailure": "duplicate language_view.c symbols in the fixture link, corrected by excluding its duplicate object"
+  },
+  "servicePriorEvidence": {
+    "path": "dev/release-materials/provenance/lsp-overlay-digest-20261129.json",
+    "sha256": "4bec2579390ad6f900df26cc33abe0779191d82169df1d3ac42df17f45d961fa",
+    "protocolGroups": 43,
+    "nativeGroups": 5,
+    "enduranceCycles": 24
+  },
+  "editInputTrace": {
+    "baseline": {
+      "auto": {
+        "lineSamplingMs": {
+          "samples": 48,
+          "p50": 5.83079993724823,
+          "p95": 9.782400012016296,
+          "maximum": 9.888000011444092
+        },
+        "sampledLines": {
+          "samples": 48,
+          "p50": 2048.0,
+          "p95": 2048.0,
+          "maximum": 2048.0
+        },
+        "keyboardDispatch": {
+          "samples": 48,
+          "p50": 9.293400049209595,
+          "p95": 14.473299980163574,
+          "maximum": 14.65470004081726
+        },
+        "finishCompletionIntent": {
+          "samples": 48,
+          "p50": 0.00020003318786621094,
+          "p95": 0.0003999471664428711,
+          "maximum": 0.0004999637603759766
+        }
+      },
+      "forced": {
+        "lineSamplingMs": {
+          "samples": 48,
+          "p50": 5.45770001411438,
+          "p95": 9.886399984359741,
+          "maximum": 12.490099906921387
+        },
+        "sampledLines": {
+          "samples": 48,
+          "p50": 2048.0,
+          "p95": 2048.0,
+          "maximum": 2048.0
+        },
+        "keyboardDispatch": {
+          "samples": 48,
+          "p50": 8.814900040626526,
+          "p95": 14.448199987411499,
+          "maximum": 17.81719994544983
+        },
+        "finishCompletionIntent": {
+          "samples": 48,
+          "p50": 2.8317999839782715,
+          "p95": 4.33240008354187,
+          "maximum": 4.523200035095215
+        }
+      }
+    },
+    "candidate": {
+      "auto": {
+        "lineSamplingMs": {
+          "samples": 48,
+          "p50": 0.00020003318786621094,
+          "p95": 0.0004999637603759766,
+          "maximum": 0.0006999969482421875
+        },
+        "sampledLines": {
+          "samples": 48,
+          "p50": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "keyboardDispatch": {
+          "samples": 48,
+          "p50": 3.238800048828125,
+          "p95": 4.40149998664856,
+          "maximum": 4.582100033760071
+        },
+        "finishCompletionIntent": {
+          "samples": 48,
+          "p50": 0.00020003318786621094,
+          "p95": 0.0003000497817993164,
+          "maximum": 0.0004999637603759766
+        }
+      },
+      "forced": {
+        "lineSamplingMs": {
+          "samples": 48,
+          "p50": 0.00020003318786621094,
+          "p95": 0.0003999471664428711,
+          "maximum": 0.000599980354309082
+        },
+        "sampledLines": {
+          "samples": 48,
+          "p50": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "keyboardDispatch": {
+          "samples": 48,
+          "p50": 3.1914000511169434,
+          "p95": 4.655099987983704,
+          "maximum": 5.342399954795837
+        },
+        "finishCompletionIntent": {
+          "samples": 48,
+          "p50": 2.9011000394821167,
+          "p95": 3.7396000623703003,
+          "maximum": 3.901099920272827
+        }
+      }
+    }
+  },
+  "editorFrames": {
+    "largeFile": {
+      "baseline": {
+        "auto": {
+          "renderSubmittedMs": {
+            "samples": 48,
+            "p50": 47.1269,
+            "p95": 58.4495,
+            "maximum": 65.6408
+          },
+          "inputMs": {
+            "samples": 48,
+            "p50": 8.399,
+            "p95": 10.4858,
+            "maximum": 15.7773
+          },
+          "maxFrameMs": {
+            "samples": 48,
+            "p50": 14.7972,
+            "p95": 17.8042,
+            "maximum": 23.0816
+          }
+        },
+        "forced": {
+          "renderSubmittedMs": {
+            "samples": 48,
+            "p50": 49.3999,
+            "p95": 57.6358,
+            "maximum": 75.5393
+          },
+          "inputMs": {
+            "samples": 48,
+            "p50": 8.6273,
+            "p95": 12.3914,
+            "maximum": 14.0459
+          },
+          "maxFrameMs": {
+            "samples": 48,
+            "p50": 17.8322,
+            "p95": 21.6661,
+            "maximum": 24.2383
+          }
+        }
+      },
+      "candidate": {
+        "auto": {
+          "renderSubmittedMs": {
+            "samples": 48,
+            "p50": 39.9415,
+            "p95": 49.1497,
+            "maximum": 63.3508
+          },
+          "inputMs": {
+            "samples": 48,
+            "p50": 3.0054,
+            "p95": 4.334,
+            "maximum": 5.6573
+          },
+          "maxFrameMs": {
+            "samples": 48,
+            "p50": 9.9266,
+            "p95": 12.5833,
+            "maximum": 13.8964
+          }
+        },
+        "forced": {
+          "renderSubmittedMs": {
+            "samples": 48,
+            "p50": 43.8736,
+            "p95": 55.3648,
+            "maximum": 67.0122
+          },
+          "inputMs": {
+            "samples": 48,
+            "p50": 2.874,
+            "p95": 4.3013,
+            "maximum": 4.5164
+          },
+          "maxFrameMs": {
+            "samples": 48,
+            "p50": 12.4072,
+            "p95": 14.356,
+            "maximum": 15.2035
+          }
+        }
+      }
+    },
+    "ordinaryFile": {
+      "baseline": {
+        "auto": {
+          "renderSubmittedMs": {
+            "samples": 48,
+            "p50": 31.005,
+            "p95": 39.6269,
+            "maximum": 51.1849
+          },
+          "inputMs": {
+            "samples": 48,
+            "p50": 1.5976,
+            "p95": 1.9093,
+            "maximum": 1.9613
+          },
+          "maxFrameMs": {
+            "samples": 48,
+            "p50": 8.5011,
+            "p95": 11.6265,
+            "maximum": 14.1837
+          }
+        },
+        "forced": {
+          "renderSubmittedMs": {
+            "samples": 48,
+            "p50": 34.9362,
+            "p95": 45.2772,
+            "maximum": 56.4881
+          },
+          "inputMs": {
+            "samples": 48,
+            "p50": 1.5639,
+            "p95": 2.128,
+            "maximum": 2.3673
+          },
+          "maxFrameMs": {
+            "samples": 48,
+            "p50": 10.194,
+            "p95": 11.9457,
+            "maximum": 12.2219
+          }
+        }
+      },
+      "candidate": {
+        "auto": {
+          "renderSubmittedMs": {
+            "samples": 48,
+            "p50": 30.6117,
+            "p95": 36.3853,
+            "maximum": 49.4909
+          },
+          "inputMs": {
+            "samples": 48,
+            "p50": 1.612,
+            "p95": 2.1174,
+            "maximum": 2.6615
+          },
+          "maxFrameMs": {
+            "samples": 48,
+            "p50": 8.0522,
+            "p95": 10.8036,
+            "maximum": 12.0659
+          }
+        },
+        "forced": {
+          "renderSubmittedMs": {
+            "samples": 48,
+            "p50": 33.8334,
+            "p95": 41.923,
+            "maximum": 49.7335
+          },
+          "inputMs": {
+            "samples": 48,
+            "p50": 1.5419,
+            "p95": 2.1265,
+            "maximum": 2.5639
+          },
+          "maxFrameMs": {
+            "samples": 48,
+            "p50": 9.902,
+            "p95": 11.5361,
+            "maximum": 12.2847
+          }
+        }
+      }
+    },
+    "scope": "A/B on paired actual IDE frames with identical server and source. Standard runtime DLL tested separately. Timing runs on a hidden desktop end at render submission."
+  },
+  "formalResourcePreflight": {
+    "eligible": false,
+    "runFloorGiB": 3.0,
+    "readings": [
+      {
+        "time": 1795924944.022267,
+        "requiredGiB": 5.0,
+        "phase": "formal-initial",
+        "length": 64,
+        "load": 63,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 12603338752,
+        "totalCommit": 38598594560,
+        "availableCommit": 4674596864,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071228928,
+        "availableExtended": 0
+      }
+    ]
+  },
+  "liveReleaseBefore": {
+    "xl.exe": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+    "xl.dll": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
+    "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide.exe": "1230bab2e0bed4f695fc0d7a3df89fbd161669e36b65f8744ab4d6caf2bd8ca8",
+    "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+    "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2"
+  },
+  "liveReleaseAfter": {
+    "xl.exe": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+    "xl.dll": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
+    "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide.exe": "1230bab2e0bed4f695fc0d7a3df89fbd161669e36b65f8744ab4d6caf2bd8ca8",
+    "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+    "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2"
+  },
+  "externalPublishPerformed": false,
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-codeedit-width-sample-20261129/evidence-v2.tar.gz",
+      "sha256": "67160a07ac7a9edbec97549650e34367ce569ef219ac36aedf516f6a2e1cec3c",
+      "bytes": 7519777
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-codeedit-width-sample-20261129/evidence-v2.tar.gz.manifest.json",
+      "sha256": "6b92c0a0533763b0c39ab7984371ff0b6ee91d454354f4a815dbc957bd7de93d",
+      "bytes": 101911
+    },
+    "entries": 289,
+    "uniquePayloads": 159
+  }
+}

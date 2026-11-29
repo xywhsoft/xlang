@@ -1,0 +1,68 @@
+--- a/src/xui/code/xui_code_edit.c
++++ b/src/xui/code/xui_code_edit.c
+@@ -249,6 +249,7 @@
+ 	float fScrollX;
+ 	float fScrollY;
+ 	uint32_t iMaxLineLengthVersion;
++	int iMaxLineLengthSampleEnd;
+ 	int iMaxLineLengthTabColumns;
+ 	int iCachedMaxLineLength;
+ 	xui_code_edit_line_layout_t* pLineLayouts;
+@@ -1243,6 +1244,8 @@
+ 	int iLength;
+ 	int iMax;
+ 	int iTabColumns;
++	int iSampleEnd = 0;
++	xui_code_range_t tEdit;
+ 	const char* sLine;
+ 
+ 	if ( pData == NULL || pData->pDocument == NULL ) return 0;
+@@ -1252,22 +1255,44 @@
+ 	     pData->iMaxLineLengthTabColumns == iTabColumns ) {
+ 		return pData->iCachedMaxLineLength;
+ 	}
++	/* A single committed edit exposes its start in document coordinates.
++	 * If it begins after the sampled lines, their exact prefix is intact.
++	 * History/batch replacements, version gaps and tab changes resample. */
++	if ( pData->iMaxLineLengthSampleEnd > 0 &&
++	     pData->iMaxLineLengthTabColumns == iTabColumns &&
++	     pData->iMaxLineLengthVersion != 0u &&
++	     iVersion > pData->iMaxLineLengthVersion &&
++	     iVersion - pData->iMaxLineLengthVersion == 1u &&
++	     xuiCodeDocumentGetLastEditRange(pData->pDocument, &tEdit) == XUI_OK &&
++	     tEdit.iStart >= pData->iMaxLineLengthSampleEnd ) {
++		pData->iMaxLineLengthVersion = iVersion;
++		return pData->iCachedMaxLineLength;
++	}
+ 	/* A sampled refresh is only a lower bound. Keep the last known extent so a
+ 	 * document edit cannot collapse the horizontal range before the affected
+ 	 * long line is measured again. Explicit text/font/tab resets clear it. */
+ 	iMax = (pData->iMaxLineLengthTabColumns == iTabColumns) ?
+ 		pData->iCachedMaxLineLength : 0;
+ 	iLineCount = xuiCodeDocumentGetLineCount(pData->pDocument);
+-	if ( iLineCount > XUI_CODE_EDIT_MAX_LINE_SAMPLE_LINES ) iLineCount = XUI_CODE_EDIT_MAX_LINE_SAMPLE_LINES;
++	if ( iLineCount > XUI_CODE_EDIT_MAX_LINE_SAMPLE_LINES ) {
++		iLineCount = XUI_CODE_EDIT_MAX_LINE_SAMPLE_LINES;
++		if ( xuiCodeDocumentGetLineRange(pData->pDocument, iLineCount, &iSampleEnd, NULL) != XUI_OK ) {
++			iSampleEnd = 0;
++		}
++	}
+ 	for ( i = 0; i < iLineCount; i++ ) {
+ 		if ( xuiCodeDocumentGetLineRange(pData->pDocument, i, &iStart, &iEnd) == XUI_OK ) {
+ 			iMeasureEnd = iEnd;
+ 			if ( iMeasureEnd - iStart > XUI_CODE_EDIT_MAX_LINE_SAMPLE_BYTES ) iMeasureEnd = iStart + XUI_CODE_EDIT_MAX_LINE_SAMPLE_BYTES;
+-			if ( __xuiCodeEditReadRange(pData, iStart, iMeasureEnd, &sLine) != XUI_OK ) continue;
++			if ( __xuiCodeEditReadRange(pData, iStart, iMeasureEnd, &sLine) != XUI_OK ) {
++				iSampleEnd = 0;
++				continue;
++			}
+ 			iLength = __xuiCodeEditLineVisualColumn(pData, sLine, 0, iMeasureEnd - iStart);
+ 			if ( iLength > iMax ) iMax = iLength;
+-		}
+-	}
++		} else iSampleEnd = 0;
++	}
++	pData->iMaxLineLengthSampleEnd = iSampleEnd;
+ 	pData->iMaxLineLengthVersion = iVersion;
+ 	pData->iMaxLineLengthTabColumns = iTabColumns;
+ 	pData->iCachedMaxLineLength = iMax;

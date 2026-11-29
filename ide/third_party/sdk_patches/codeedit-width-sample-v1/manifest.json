@@ -1,0 +1,7 @@
+{
+  "baseCommit": "3c9b4f89135553ab1dba48236bef6d9a865a1a37",
+  "source": "src/xui/code/xui_code_edit.c",
+  "baseSourceSha256": "5bbbc619f828d3688af27d863047b124002396857f47b68714d18de35e3d09e4",
+  "resultSourceSha256": "756cf28b002e50654d976d55a5a44d9ac4c5f00afab6e78d797f569577201a24",
+  "patchSha256": "31735be163a34a0a9403c0936123f8e63936d58197bfa16cb8ccb21ce02d409e"
+}
