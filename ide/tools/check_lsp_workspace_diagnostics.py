@@ -238,6 +238,21 @@ def main():
         done('foreground-completion-returns-while-closed-workspace-is-checked',
              sourceLines=sum(path.read_bytes().count(b'\n') for path in files),
              completionMs=times[3], workspaceMs=times[2])
+        initial = {row['uri']: row for row in replies[2]['result']['items']}
+        warm = request(c, previous(initial))
+        assert set(warm) == set(initial) and all(row['kind'] == 'unchanged' for row in warm.values()), warm
+        assert stats(c)['reused'] == 17
+        edited = files[-1]
+        changed = body + BAD
+        edited.write_bytes(changed.encode('utf8'))
+        c.send('workspace/didChangeWatchedFiles', {'changes': [{'uri': edited.as_uri(), 'type': 2}]})
+        rebuilt = request(c, previous(warm))
+        diagnostics = rebuilt[edited.as_uri()]['items']
+        assert len(diagnostics) == 1 and diagnostics[0]['range']['start'] == position(changed, changed.index('missingName'))
+        assert all(row['kind'] == 'unchanged' for uri, row in rebuilt.items() if uri != edited.as_uri()), rebuilt
+        reuse = stats(c)
+        assert reuse['captured'] == 1 and reuse['reused'] == 16, reuse
+        done('large-workspace-diagnostics-recheck-only-the-edited-closed-member', reuse=reuse)
         c.stop()
 
         folder = output / 'push'

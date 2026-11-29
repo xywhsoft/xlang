@@ -1,0 +1,666 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "platform": "win_x64",
+  "installedVersion": "0.110",
+  "candidateVersion": "0.111",
+  "baseCommit": "aef37c02f",
+  "candidateDirectory": "ide/build/Release/lsp-workspace-index-residency-20261129/candidate-release",
+  "candidate": {
+    "xlang_ide.exe": "b7efaed9dcaf624d5805156daf7e715375281fc6c2e2a0629c8b6b860018f0ec",
+    "xlang-ls.exe": "3ceeefce63e6bc3729a9fd76ffd269481e18b5a8aa3419ab42e5a29f7851d206",
+    "xlang_ide_xge.dll": "d7c698217f6820944f74ea0646d8084145e4c19b188b9474300276b4ccfd5158",
+    "gui-candidate-build-inputs.json": "72820ccc0a5ca06f1b3c9b316ecd8be39eacffa6f2253896aa24e1d0594a1a1a"
+  },
+  "liveReleaseBefore": {
+    "xl.exe": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+    "xl.dll": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
+    "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide.exe": "1230bab2e0bed4f695fc0d7a3df89fbd161669e36b65f8744ab4d6caf2bd8ca8",
+    "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+    "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2"
+  },
+  "liveReleaseAfter": {
+    "xl.exe": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+    "xl.dll": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141",
+    "xlc.dll": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide.exe": "1230bab2e0bed4f695fc0d7a3df89fbd161669e36b65f8744ab4d6caf2bd8ca8",
+    "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+    "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2"
+  },
+  "build": {
+    "path": "ide/build/Release/lsp-workspace-index-residency-20261129/candidate-release/incremental-build.json",
+    "sha256": "146a4feb1d48fe7b43c8e71b8b5650b7381f3b2609c1e9fa632e7f674daee4b0",
+    "bytes": 7262
+  },
+  "prior": {
+    "path": "dev/release-materials/provenance/lsp-workspace-idle-after-search-20261129.json",
+    "sha256": "9c3e31a180a1eecbb46c1a17257237c3e7d02bd65afeb4216bc6670e89e09a55",
+    "bytes": 10947
+  },
+  "testSource": {
+    "path": "ide/tools/check_lsp_workspace_diagnostics.py",
+    "sha256": "e840897cddfc16cece924615c8486d4fbe172d33c5c9ed938f289c330fa4b37b",
+    "bytes": 14418
+  },
+  "externalPublishPerformed": false,
+  "guiFirstAttempt": {
+    "path": "ide/build/Release/lsp-workspace-index-residency-20261129/paired-gui-qa-1795934269162416700/result.json",
+    "sha256": "4d67f83fb2fd671b7e1dd459b57339f3974ce515eb4975b7bb34ec6a7bb09a60",
+    "bytes": 100063
+  },
+  "guiReplay": {
+    "path": "ide/build/Release/lsp-workspace-index-residency-20261129/paired-gui-qa-1795934506085785400/result.json",
+    "sha256": "b4a7fe2979f31d09c8d2550a4317973b981e4fbbb7eb54ba9ce830963e2a8ad7",
+    "bytes": 100979
+  },
+  "guiCaseControls": {
+    "path": "ide/build/Release/lsp-workspace-index-residency-20261129/call-hierarchy-controls/result.json",
+    "sha256": "1639db42a4d0bae2675ef61c3875b3819c118e3752ef9da6c48ebcc245ea4746",
+    "bytes": 1457
+  },
+  "workspaces": {
+    "27k-eight-a": {
+      "status": "passed",
+      "result": {
+        "path": "ide/build/Release/lsp-workspace-index-residency-20261129/27k-eight-a/result.json",
+        "sha256": "095f6fb66d27477650fb5cfb3799ee9e19899483b7741f7ed6baa474c10ee51b",
+        "bytes": 287690
+      },
+      "sourceLines": 27320,
+      "roots": 5,
+      "serverSha256": "5904c17a5cb1d9735a2353c7171fa54c086e0c0279266bc53689c11be02f6811",
+      "indexTiming": {
+        "wallMs": 2049.568,
+        "cpuMs": 1578.125,
+        "cpuCycles": 5568654700
+      },
+      "firstIndexPrivateBytes": 491495424,
+      "firstIndexPeakPrivateBytes": 499429376,
+      "closedPrivateBytes": [
+        88444928,
+        90759168
+      ],
+      "observedPeakPrivateBytes": 664416256,
+      "memberEdits": 8,
+      "memberEditMedians": [
+        {
+          "wallMs": 837.134,
+          "cpuMs": 328.125,
+          "cpuCycles": 1159289215.0
+        },
+        {
+          "wallMs": 877.44515,
+          "cpuMs": 359.375,
+          "cpuCycles": 1275195022.5
+        }
+      ]
+    },
+    "27k-two-a": {
+      "status": "passed",
+      "result": {
+        "path": "ide/build/Release/lsp-workspace-index-residency-20261129/27k-two-a/result.json",
+        "sha256": "16e58a35ea80201e7df2838f5bc2b73679e24beaaa7e59ac37713fc41cf8d368",
+        "bytes": 293026
+      },
+      "sourceLines": 27320,
+      "roots": 5,
+      "serverSha256": "8122d1272040f73d804d6184e4de9705394187d3752f4e3206c01a63a1dfa9f7",
+      "indexTiming": {
+        "wallMs": 2092.2243,
+        "cpuMs": 1625.0,
+        "cpuCycles": 5686850085
+      },
+      "firstIndexPrivateBytes": 340140032,
+      "firstIndexPeakPrivateBytes": 400322560,
+      "closedPrivateBytes": [
+        95989760,
+        92336128
+      ],
+      "observedPeakPrivateBytes": 449519616,
+      "memberEdits": 8,
+      "memberEditMedians": [
+        {
+          "wallMs": 866.57365,
+          "cpuMs": 351.5625,
+          "cpuCycles": 1269300865.0
+        },
+        {
+          "wallMs": 882.8257,
+          "cpuMs": 375.0,
+          "cpuCycles": 1337152337.5
+        }
+      ]
+    },
+    "27k-one-a": {
+      "status": "passed",
+      "result": {
+        "path": "ide/build/Release/lsp-workspace-index-residency-20261129/27k-one-a/result.json",
+        "sha256": "f24a46f1267df1ad2587951e5da8614f3e481cb623ceeb1b2e85760cf5f7fcad",
+        "bytes": 297942
+      },
+      "sourceLines": 27320,
+      "roots": 5,
+      "serverSha256": "194827c1f9a990a02e53922a864f15b408f378897af0f2cadc7ac4cd79b7491b",
+      "indexTiming": {
+        "wallMs": 2175.6532,
+        "cpuMs": 1687.5,
+        "cpuCycles": 5904848005
+      },
+      "firstIndexPrivateBytes": 242688000,
+      "firstIndexPeakPrivateBytes": 300675072,
+      "closedPrivateBytes": [
+        92524544,
+        94609408
+      ],
+      "observedPeakPrivateBytes": 335867904,
+      "memberEdits": 8,
+      "memberEditMedians": [
+        {
+          "wallMs": 873.87015,
+          "cpuMs": 359.375,
+          "cpuCycles": 1272035485.0
+        },
+        {
+          "wallMs": 896.6288,
+          "cpuMs": 390.625,
+          "cpuCycles": 1387673962.0
+        }
+      ]
+    },
+    "27k-one-b": {
+      "status": "passed",
+      "result": {
+        "path": "ide/build/Release/lsp-workspace-index-residency-20261129/27k-one-b/result.json",
+        "sha256": "31901e2ee976c5b9a34e176b95fb24b35a5121e37ef487dfeea0b236995343da",
+        "bytes": 294629
+      },
+      "sourceLines": 27320,
+      "roots": 5,
+      "serverSha256": "194827c1f9a990a02e53922a864f15b408f378897af0f2cadc7ac4cd79b7491b",
+      "indexTiming": {
+        "wallMs": 2174.7816,
+        "cpuMs": 1671.875,
+        "cpuCycles": 5848632405
+      },
+      "firstIndexPrivateBytes": 243372032,
+      "firstIndexPeakPrivateBytes": 300609536,
+      "closedPrivateBytes": [
+        96149504,
+        93339648
+      ],
+      "observedPeakPrivateBytes": 334942208,
+      "memberEdits": 8,
+      "memberEditMedians": [
+        {
+          "wallMs": 876.14535,
+          "cpuMs": 367.1875,
+          "cpuCycles": 1291599137.5
+        },
+        {
+          "wallMs": 898.3824,
+          "cpuMs": 382.8125,
+          "cpuCycles": 1376506600.0
+        }
+      ]
+    },
+    "27k-two-b": {
+      "status": "passed",
+      "result": {
+        "path": "ide/build/Release/lsp-workspace-index-residency-20261129/27k-two-b/result.json",
+        "sha256": "2366e3e59160fcd5f756402906feaf8e2954306dd2154a25637abf5f1add17aa",
+        "bytes": 295436
+      },
+      "sourceLines": 27320,
+      "roots": 5,
+      "serverSha256": "8122d1272040f73d804d6184e4de9705394187d3752f4e3206c01a63a1dfa9f7",
+      "indexTiming": {
+        "wallMs": 2187.8783,
+        "cpuMs": 1703.125,
+        "cpuCycles": 5943685895
+      },
+      "firstIndexPrivateBytes": 339972096,
+      "firstIndexPeakPrivateBytes": 399654912,
+      "closedPrivateBytes": [
+        97669120,
+        93519872
+      ],
+      "observedPeakPrivateBytes": 450002944,
+      "memberEdits": 8,
+      "memberEditMedians": [
+        {
+          "wallMs": 876.3752999999999,
+          "cpuMs": 359.375,
+          "cpuCycles": 1293284877.5
+        },
+        {
+          "wallMs": 878.23585,
+          "cpuMs": 375.0,
+          "cpuCycles": 1327398677.5
+        }
+      ]
+    },
+    "27k-eight-b": {
+      "status": "passed",
+      "result": {
+        "path": "ide/build/Release/lsp-workspace-index-residency-20261129/27k-eight-b/result.json",
+        "sha256": "c612307036b12819d054c5a83b33432bd7da0ea4381a5bc6c68d74cb0c3fcf52",
+        "bytes": 290113
+      },
+      "sourceLines": 27320,
+      "roots": 5,
+      "serverSha256": "5904c17a5cb1d9735a2353c7171fa54c086e0c0279266bc53689c11be02f6811",
+      "indexTiming": {
+        "wallMs": 2126.0831,
+        "cpuMs": 1609.375,
+        "cpuCycles": 5666295424
+      },
+      "firstIndexPrivateBytes": 491950080,
+      "firstIndexPeakPrivateBytes": 499904512,
+      "closedPrivateBytes": [
+        96378880,
+        92635136
+      ],
+      "observedPeakPrivateBytes": 664682496,
+      "memberEdits": 8,
+      "memberEditMedians": [
+        {
+          "wallMs": 844.35895,
+          "cpuMs": 335.9375,
+          "cpuCycles": 1186574077.5
+        },
+        {
+          "wallMs": 868.71735,
+          "cpuMs": 367.1875,
+          "cpuCycles": 1282731275.0
+        }
+      ]
+    },
+    "54k-two": {
+      "status": "passed",
+      "result": {
+        "path": "ide/build/Release/lsp-workspace-index-residency-20261129/54k-two/result.json",
+        "sha256": "4d1aa1d18c069735daa7ab7cae4d046e1eeaeeda5c0ac3e7f721b43774c44810",
+        "bytes": 381266
+      },
+      "sourceLines": 54632,
+      "roots": 9,
+      "serverSha256": "8122d1272040f73d804d6184e4de9705394187d3752f4e3206c01a63a1dfa9f7",
+      "indexTiming": {
+        "wallMs": 3863.0905,
+        "cpuMs": 3328.125,
+        "cpuCycles": 11745311270
+      },
+      "firstIndexPrivateBytes": 388325376,
+      "firstIndexPeakPrivateBytes": 445227008,
+      "closedPrivateBytes": [
+        108187648,
+        129691648
+      ],
+      "observedPeakPrivateBytes": 490328064,
+      "memberEdits": 8,
+      "memberEditMedians": [
+        {
+          "wallMs": 909.26205,
+          "cpuMs": 398.4375,
+          "cpuCycles": 1402542382.5
+        },
+        {
+          "wallMs": 917.2198,
+          "cpuMs": 406.25,
+          "cpuCycles": 1427391420.0
+        }
+      ]
+    },
+    "109k-two": {
+      "status": "passed",
+      "result": {
+        "path": "ide/build/Release/lsp-workspace-index-residency-20261129/109k-two/result.json",
+        "sha256": "0348d816a8afadddd70ae6d5f44fb2b071b6bc9a8c2985a8a104afca0c84ed5c",
+        "bytes": 549635
+      },
+      "sourceLines": 109256,
+      "roots": 17,
+      "serverSha256": "8122d1272040f73d804d6184e4de9705394187d3752f4e3206c01a63a1dfa9f7",
+      "indexTiming": {
+        "wallMs": 7675.2814,
+        "cpuMs": 7156.25,
+        "cpuCycles": 25225172735
+      },
+      "firstIndexPrivateBytes": 405782528,
+      "firstIndexPeakPrivateBytes": 461836288,
+      "closedPrivateBytes": [
+        142413824,
+        179712000
+      ],
+      "observedPeakPrivateBytes": 506908672,
+      "memberEdits": 8,
+      "memberEditMedians": [
+        {
+          "wallMs": 939.5258,
+          "cpuMs": 437.5,
+          "cpuCycles": 1540279947.5
+        },
+        {
+          "wallMs": 959.52755,
+          "cpuMs": 453.125,
+          "cpuCycles": 1592991067.5
+        }
+      ]
+    },
+    "54k-eight": {
+      "status": "failed",
+      "result": {
+        "path": "ide/build/Release/lsp-workspace-index-residency-20261129/54k-eight/result.json",
+        "sha256": "c8f1c95881b9c2d910781594285f811c1426383ee482fd12708dc5d7e4d7d755",
+        "bytes": 165540
+      },
+      "sourceLines": 54632,
+      "roots": 9,
+      "serverSha256": "5904c17a5cb1d9735a2353c7171fa54c086e0c0279266bc53689c11be02f6811",
+      "indexTiming": {
+        "wallMs": 3671.2078,
+        "cpuMs": 3203.125,
+        "cpuCycles": 11187132495
+      },
+      "firstIndexPrivateBytes": 967487488,
+      "firstIndexPeakPrivateBytes": 975863808,
+      "closedPrivateBytes": [],
+      "observedPeakPrivateBytes": 1107386368,
+      "memberEdits": 3,
+      "error": "RuntimeError('system memory/commit floor: {\"time\": 1795933909.3815908, \"requiredGiB\": 3, \"phase\": \"member-edit\", \"length\": 64, \"load\": 65, \"totalPhysical\": 34303627264, \"availablePhysical\": 11669037056, \"totalCommit\": 38598594560, \"availableCommit\": 3220307968, \"totalVirtual\": 140737488224256, \"availableVirtual\": 140733058285568, \"availableExtended\": 0}')"
+    },
+    "54k-adaptive": {
+      "status": "passed",
+      "result": {
+        "path": "ide/build/Release/lsp-workspace-index-residency-20261129/54k-adaptive/result.json",
+        "sha256": "40fef59ad4d3b9b585c145bc1fe61d6f81c49baffab7a711b89efe78d099e166",
+        "bytes": 377240
+      },
+      "sourceLines": 54632,
+      "roots": 9,
+      "serverSha256": "3ceeefce63e6bc3729a9fd76ffd269481e18b5a8aa3419ab42e5a29f7851d206",
+      "indexTiming": {
+        "wallMs": 3923.4108,
+        "cpuMs": 3453.125,
+        "cpuCycles": 12093316375
+      },
+      "firstIndexPrivateBytes": 268599296,
+      "firstIndexPeakPrivateBytes": 445292544,
+      "closedPrivateBytes": [
+        110084096,
+        130875392
+      ],
+      "observedPeakPrivateBytes": 648245248,
+      "memberEdits": 8,
+      "memberEditMedians": [
+        {
+          "wallMs": 876.0935,
+          "cpuMs": 359.375,
+          "cpuCycles": 1276088082.5
+        },
+        {
+          "wallMs": 907.7524000000001,
+          "cpuMs": 398.4375,
+          "cpuCycles": 1409524007.5
+        }
+      ]
+    },
+    "109k-adaptive": {
+      "status": "passed",
+      "result": {
+        "path": "ide/build/Release/lsp-workspace-index-residency-20261129/109k-adaptive/result.json",
+        "sha256": "f591deddea0ec68acf97bc0210e39fbd44f908584e6b2c72acaf51d0e4f360c2",
+        "bytes": 547266
+      },
+      "sourceLines": 109256,
+      "roots": 17,
+      "serverSha256": "3ceeefce63e6bc3729a9fd76ffd269481e18b5a8aa3419ab42e5a29f7851d206",
+      "indexTiming": {
+        "wallMs": 7727.8939,
+        "cpuMs": 7203.125,
+        "cpuCycles": 25201903512
+      },
+      "firstIndexPrivateBytes": 285790208,
+      "firstIndexPeakPrivateBytes": 463945728,
+      "closedPrivateBytes": [
+        145899520,
+        188035072
+      ],
+      "observedPeakPrivateBytes": 667459584,
+      "memberEdits": 8,
+      "memberEditMedians": [
+        {
+          "wallMs": 899.1933,
+          "cpuMs": 398.4375,
+          "cpuCycles": 1403337092.5
+        },
+        {
+          "wallMs": 930.7411500000001,
+          "cpuMs": 421.875,
+          "cpuCycles": 1490069192.5
+        }
+      ]
+    },
+    "31k-eight-a": {
+      "status": "passed",
+      "result": {
+        "path": "ide/build/Release/lsp-workspace-index-residency-20261129/31k-eight-a/result.json",
+        "sha256": "9f2aac5ac795750f182b214b6a55f50a544cef2f3b66eaed5e6c7bf85b899e10",
+        "bytes": 269593
+      },
+      "sourceLines": 30824,
+      "roots": 9,
+      "serverSha256": "5904c17a5cb1d9735a2353c7171fa54c086e0c0279266bc53689c11be02f6811",
+      "indexTiming": {
+        "wallMs": 2112.1508,
+        "cpuMs": 1593.75,
+        "cpuCycles": 5576230835
+      },
+      "firstIndexPrivateBytes": 534417408,
+      "firstIndexPeakPrivateBytes": 539992064,
+      "closedPrivateBytes": [
+        72101888,
+        100085760
+      ],
+      "observedPeakPrivateBytes": 627937280,
+      "memberEdits": 8,
+      "memberEditMedians": [
+        {
+          "wallMs": 701.58935,
+          "cpuMs": 187.5,
+          "cpuCycles": 687584502.5
+        },
+        {
+          "wallMs": 710.33755,
+          "cpuMs": 187.5,
+          "cpuCycles": 704233862.5
+        }
+      ]
+    },
+    "31k-adaptive-a": {
+      "status": "passed",
+      "result": {
+        "path": "ide/build/Release/lsp-workspace-index-residency-20261129/31k-adaptive-a/result.json",
+        "sha256": "d4ba3f123af5ed256fdbfac3a863924b605769da2271a80ebde5c1d8f26fb1f6",
+        "bytes": 275387
+      },
+      "sourceLines": 30824,
+      "roots": 9,
+      "serverSha256": "3ceeefce63e6bc3729a9fd76ffd269481e18b5a8aa3419ab42e5a29f7851d206",
+      "indexTiming": {
+        "wallMs": 2258.4299,
+        "cpuMs": 1750.0,
+        "cpuCycles": 6130592440
+      },
+      "firstIndexPrivateBytes": 176328704,
+      "firstIndexPeakPrivateBytes": 265904128,
+      "closedPrivateBytes": [
+        79773696,
+        102670336
+      ],
+      "observedPeakPrivateBytes": 377556992,
+      "memberEdits": 8,
+      "memberEditMedians": [
+        {
+          "wallMs": 710.47165,
+          "cpuMs": 203.125,
+          "cpuCycles": 706208755.0
+        },
+        {
+          "wallMs": 719.7836500000001,
+          "cpuMs": 218.75,
+          "cpuCycles": 751144852.5
+        }
+      ]
+    },
+    "31k-adaptive-b": {
+      "status": "passed",
+      "result": {
+        "path": "ide/build/Release/lsp-workspace-index-residency-20261129/31k-adaptive-b/result.json",
+        "sha256": "9269421a435c15dec462381a27512461b9c4760b01d1d72a790b3b51e7d136b4",
+        "bytes": 275380
+      },
+      "sourceLines": 30824,
+      "roots": 9,
+      "serverSha256": "3ceeefce63e6bc3729a9fd76ffd269481e18b5a8aa3419ab42e5a29f7851d206",
+      "indexTiming": {
+        "wallMs": 2336.3231,
+        "cpuMs": 1843.75,
+        "cpuCycles": 6423379830
+      },
+      "firstIndexPrivateBytes": 174510080,
+      "firstIndexPeakPrivateBytes": 265572352,
+      "closedPrivateBytes": [
+        80232448,
+        104701952
+      ],
+      "observedPeakPrivateBytes": 378937344,
+      "memberEdits": 8,
+      "memberEditMedians": [
+        {
+          "wallMs": 710.80315,
+          "cpuMs": 187.5,
+          "cpuCycles": 709174882.5
+        },
+        {
+          "wallMs": 721.04595,
+          "cpuMs": 210.9375,
+          "cpuCycles": 740852892.5
+        }
+      ]
+    },
+    "31k-eight-b": {
+      "status": "passed",
+      "result": {
+        "path": "ide/build/Release/lsp-workspace-index-residency-20261129/31k-eight-b/result.json",
+        "sha256": "195eda6eaaccd53fdb63a60719715e42f78fc0fa3e0a1477534c9fdf42556453",
+        "bytes": 269192
+      },
+      "sourceLines": 30824,
+      "roots": 9,
+      "serverSha256": "5904c17a5cb1d9735a2353c7171fa54c086e0c0279266bc53689c11be02f6811",
+      "indexTiming": {
+        "wallMs": 2114.2252,
+        "cpuMs": 1625.0,
+        "cpuCycles": 5631062815
+      },
+      "firstIndexPrivateBytes": 534614016,
+      "firstIndexPeakPrivateBytes": 540188672,
+      "closedPrivateBytes": [
+        75972608,
+        102023168
+      ],
+      "observedPeakPrivateBytes": 627941376,
+      "memberEdits": 8,
+      "memberEditMedians": [
+        {
+          "wallMs": 719.8148,
+          "cpuMs": 203.125,
+          "cpuCycles": 740480142.5
+        },
+        {
+          "wallMs": 710.90125,
+          "cpuMs": 187.5,
+          "cpuCycles": 701230180.0
+        }
+      ]
+    }
+  },
+  "protocolGroups": 43,
+  "guiChecks": 11,
+  "largeDiagnosticProof": {
+    "path": "ide/build/Release/lsp-workspace-index-residency-20261129/paired-protocol-release-1795934388757281200/workspace_diagnostics/result.json",
+    "sha256": "0631a0734e0a08eccfe9d435d8223120063cddb23a3fe0fdde9ccff7b6775352",
+    "bytes": 2222
+  },
+  "formalCalibration": {
+    "status": "resource-preflight",
+    "result": {
+      "path": "ide/build/Release/lsp-workspace-index-residency-20261129/formal-calibration/qualification.json",
+      "sha256": "75e6937a9fa00aac6e22ee64144526d8493c5737d7cb8b9603ebefcc43ae4d4e",
+      "bytes": 2283
+    },
+    "preflight": [
+      {
+        "time": 1795934566.9531868,
+        "requiredGiB": 5,
+        "phase": "initial",
+        "length": 64,
+        "load": 63,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 12591362048,
+        "totalCommit": 38598594560,
+        "availableCommit": 4370681856,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071228928,
+        "availableExtended": 0
+      }
+    ]
+  },
+  "functionalMatrix": {
+    "status": "functional-results-passed",
+    "result": {
+      "path": "ide/build/Release/lsp-workspace-index-residency-20261129/functional/qualification.json",
+      "sha256": "f9657cfd419437f682a72cf1148499a0c0cdb50478043ac36a93b2aa025a4d50",
+      "bytes": 3123
+    },
+    "preflight": [
+      {
+        "time": 1795934567.1617126,
+        "requiredGiB": 3,
+        "phase": "initial",
+        "length": 64,
+        "load": 63,
+        "totalPhysical": 34303627264,
+        "availablePhysical": 12598059008,
+        "totalCommit": 38598594560,
+        "availableCommit": 4369735680,
+        "totalVirtual": 140737488224256,
+        "availableVirtual": 140733071228928,
+        "availableExtended": 0
+      }
+    ],
+    "caseCount": 12,
+    "queries": 720,
+    "processes": 48,
+    "gateCount": 0,
+    "failedGates": []
+  },
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-workspace-index-residency-20261129/evidence.tar.gz",
+      "sha256": "19c3c342a430b826e6c3949e09f86922cbabbdef8916f0a5ac7a83f55ae61f78",
+      "bytes": 29381954
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-workspace-index-residency-20261129/evidence.tar.gz.manifest.json",
+      "sha256": "c75259ebb9ade076c2f422ef82818414b689a4a326887685a4b1023cfe97fc78",
+      "bytes": 1375398
+    },
+    "entries": 3197,
+    "uniquePayloads": 1626
+  }
+}

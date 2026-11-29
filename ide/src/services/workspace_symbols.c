@@ -16,6 +16,8 @@
 #define GUARD_BYTES (128u*1024u*1024u)
 #define LABEL_BYTES (2u*1024u*1024u)
 #define ROOT_LIMIT 65536u
+#define MEMBER_CACHE_SESSIONS 8u
+#define DISCOVERY_CACHE_SESSIONS 2u
 typedef struct overlay_name {char* path;wchar_t* key;int bom;} overlay_name;
 typedef struct overlay_names {xatomic32 refs;size_t count,bytes;overlay_name entries[64];} overlay_names;
 typedef struct symbol_record {
@@ -113,26 +115,27 @@ static int recordOrder(const symbol_record* r,size_t scopeIndex,const wchar_t* k
 {return r->scopeIndex!=scopeIndex ? (r->scopeIndex>scopeIndex)-(r->scopeIndex<scopeIndex) : xidePathNativeKeyCompare(r->entry,key);}
 static int recordCompare(const void* av,const void* bv)
 {symbol_record* const* a=av;symbol_record* const* b=bv;return recordOrder(*a,(*b)->scopeIndex,(*b)->entry);}
-static symbol_record* cached(symbol_input* in,const symbol_root* root,xcancel* cancel,symbol_output* out)
+static symbol_record* cached(symbol_input* in,const symbol_root* root,xcancel* cancel,symbol_output* out,int* known)
 {
  xarray* a=in->diagnostics?&in->store->diagnosticRecords:&in->store->records;
  symbol_record** records=(symbol_record**)a->Data;size_t lo=0,hi=a->Count;
  while(lo<hi){size_t mid=lo+(hi-lo)/2;if(recordOrder(records[mid],root->scopeIndex,root->key)<0)lo=mid+1;else hi=mid;}
- if(lo<a->Count && !recordOrder(records[lo],root->scopeIndex,root->key) && xlsContextEqual(records[lo]->scope,in->contexts[root->scopeIndex]) && current(records[lo],in,cancel,out))return recordRetain(records[lo]);
+ *known=lo<a->Count && !recordOrder(records[lo],root->scopeIndex,root->key) && xlsContextEqual(records[lo]->scope,in->contexts[root->scopeIndex]);
+ if(*known && current(records[lo],in,cancel,out))return recordRetain(records[lo]);
  return NULL;
 }
 static void childWake(void* p){xrtEventSet(p);}
 typedef struct child_cancel {xide_language_check* check;xevent* event;} child_cancel;
 static void childCancel(void* p)
 {child_cancel* child=p;xideLanguageCheckCancel(child->check);xrtEventSet(child->event);}
-static xls_worker* captureActor(xide_workspace_symbols* store)
+static xls_worker* captureActor(xide_workspace_symbols* store,xls_worker** slot,size_t sessions)
 {
- /* Only the single coordinator creates or uses the owned actor. */
- if(!store->actor){xls_worker_cache_limits limits={8,64u*1024u*1024u};store->actor=xlsWorkerCreateWithModules(NULL,8,&limits,store->modules);}
- return store->actor;
+ if(!*slot){xls_worker_cache_limits limits={sessions,64u*1024u*1024u};*slot=xlsWorkerCreateWithModules(NULL,8,&limits,store->modules);}
+ return *slot;
 }
 #include "workspace_diagnostic_report.inc"
-static symbol_record* capture(symbol_input* in,const symbol_root* root,xcancel* cancel,int* rejected,symbol_output* out)
+static symbol_record* capture(symbol_input* in,const symbol_root* root,xcancel* cancel,int* rejected,
+                              symbol_output* out,xls_worker** discovery)
 {
  symbol_record* r=NULL;xide_model_error e={0};xls_context* context=NULL;
  if(root->primary)context=xlsContextRetain(in->contexts[root->scopeIndex]);
@@ -148,7 +151,8 @@ static symbol_record* capture(symbol_input* in,const symbol_root* root,xcancel* 
    xls_worker_cache_limits limits={1,64u*1024u*1024u};
    temporary=xlsWorkerCreateWithModules(NULL,1,&limits,in->store->modules);actor=temporary;
    ++out->work.primaryFallbacks;
-  }else actor=captureActor(in->store);
+  }else if(discovery)actor=captureActor(in->store,discovery,DISCOVERY_CACHE_SESSIONS);
+  else actor=captureActor(in->store,&in->store->actor,MEMBER_CACHE_SESSIONS);
   check=actor ? (in->diagnostics ? xideLanguageCheckStartWorkspaceDiagnostics :
    snapshot ? xideLanguageCheckStartCachedDeclarationCapture : xideLanguageCheckStartDeclarationCapture)(context,in->store->cache,in->store->compiler,actor,in->docs,in->count,&options,&e):NULL;
   child.check=check;watch=check?xrtCancelWatch(cancel,childCancel,&child):NULL;
@@ -210,6 +214,7 @@ static int hasOwner(const xarray* a,const symbol_record* record)
 static xtaskoutcome execute(xcancel* cancel,void* data,xtaskvalue* value)
 {
  symbol_input* in=data;symbol_output* out=xrtCalloc(1,sizeof(*out));if(!out)return XTASK_FAILED;out->work.coordinatorThread=xrtThreadCurrentId();xarray roots={0},next={0};xmap seen={0},previousDiagnostics={0};size_t bytes=0;xide_workspace_symbol_update* update=NULL;xide_workspace_symbol_snapshot* snapshot=NULL;xide_model_error e={0};
+ xls_worker* discovery=NULL;
  if(!xrtArrayInit(&roots,sizeof(symbol_root)) || !xrtArrayInit(&next,sizeof(symbol_record*)) || !xrtMapInit(&seen,1))goto done;
  if(in->diagnostics && !previousDiagnosticReports(in->selection,&previousDiagnostics,cancel,out))goto done;
  if(!scopeCurrent(in,out,cancel))goto done;
@@ -236,7 +241,17 @@ static xtaskoutcome execute(xcancel* cancel,void* data,xtaskvalue* value)
     Later successful importers may cover library-only source rejections. */
  for(int primary=1;primary>=0;--primary)for(size_t i=0;i<roots.Count;++i){symbol_root* root=all+i;if(root->duplicate || root->primary!=primary)continue;if(stopped(cancel))goto done;
   if(root->covered && !root->primary){++out->work.covered;continue;}
-  symbol_record* record=cached(in,root,cancel,out);if(record)++out->work.reused;else{int rejected=0;record=capture(in,root,cancel,&rejected,out);if(!record){if(rejected && !root->primary && !stopped(cancel)){root->rejected=1;++out->work.sourceRejections;*out->error=0;continue;}goto done;}}
+  int known=0;
+  symbol_record* record=cached(in,root,cancel,out,&known);
+  if(record)++out->work.reused;
+  else{
+   /* A large discovery scan publishes guarded records. Retain only a small
+      number of full checks during the scan and leave the edit cache alone. */
+   xls_worker** actor=!known && out->work.roots>MEMBER_CACHE_SESSIONS ? &discovery : NULL;
+   int rejected=0;
+   record=capture(in,root,cancel,&rejected,out,actor);
+   if(!record){if(rejected && !root->primary && !stopped(cancel)){root->rejected=1;++out->work.sourceRejections;*out->error=0;continue;}goto done;}
+  }
   if(!account(record,&seen,&bytes) || !xrtArrayPush(&next,&record)){recordRelease(record);fail(out,"Workspace proof retention exceeded its allocation or byte budget.");goto done;}
   if(!cover(record,&roots,cancel) || (update && !xideWorkspaceSymbolIndexSet(update,record->owner,record->scope,record->symbols,&e))){fail(out,*e.message?e.message:"Cannot prepare workspace source coverage.");goto done;}
  }
@@ -268,6 +283,7 @@ static xtaskoutcome execute(xcancel* cancel,void* data,xtaskvalue* value)
 done:
  xideWorkspaceSymbolIndexAbort(update);xideWorkspaceSymbolSnapshotRelease(snapshot);recordsUnit(&next);xrtMapUnit(&seen);xrtMapUnit(&previousDiagnostics);
  for(size_t i=0;i<roots.Count;++i){symbol_root* root=(symbol_root*)roots.Data+i;free(root->path);free(root->key);}xrtArrayUnit(&roots);
+ if(discovery){xlsWorkerDestroy(discovery);in->store->heapTrimPending=true;}
  if(out->refreshed && !*out->error && !in->contextCount && in->store->heapTrimPending && !stopped(cancel)){
   xlsRuntimeTrimIdleHeap(cancel);
   in->store->heapTrimPending=stopped(cancel);
@@ -283,7 +299,7 @@ static xide_workspace_symbols* create(xide_toolchains* cache,const char* compile
  if(!cache || !label(compiler))return NULL;
  xide_workspace_symbols* store=xrtCalloc(1,sizeof(*store));if(!store)return NULL;store->cache=cache;store->foreground=foreground;store->modules=xlsModuleStoreRetain(modules);store->compiler=xrtStrDup(compiler);store->index=xideWorkspaceSymbolIndexCreate(NULL);
  xtaskpoolconfig config={.Threads=1,.QueueLimit=9};store->pool=xrtTaskPoolCreate(&config);int initialized=xrtArrayInit(&store->records,sizeof(symbol_record*)) && xrtArrayInit(&store->diagnosticRecords,sizeof(symbol_record*));
- if(!store->compiler || !store->index || !store->pool || !initialized || (!foreground && !captureActor(store))){xideWorkspaceSymbolsDestroy(store);return NULL;}return store;
+ if(!store->compiler || !store->index || !store->pool || !initialized || (!foreground && !captureActor(store,&store->actor,MEMBER_CACHE_SESSIONS))){xideWorkspaceSymbolsDestroy(store);return NULL;}return store;
 }
 xide_workspace_symbols* xideWorkspaceSymbolsCreate(xide_toolchains* cache,const char* compiler,xls_module_store* modules)
 {return create(cache,compiler,modules,NULL);}

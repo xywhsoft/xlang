@@ -5,7 +5,7 @@
 在仓库根目录运行以下命令。同版本校准和候选对照各覆盖 12 个分析场景，默认每个场景做 4 对独立进程。候选报告固定已安装基线、候选服务、配套 IDE 和 XGE 的 SHA-256，以及 IDE 构建收据。恢复候选文件到其他位置时可通过 `--candidate-dir` 指定目录。
 
 ```powershell
-$report = 'dev/release-materials/provenance/lsp-workspace-idle-after-search-20261129.json'
+$report = 'dev/release-materials/provenance/lsp-workspace-index-residency-20261129.json'
 python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode calibration --output ide/build/Release/lsp-0111-aa
 python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode comparison --output ide/build/Release/lsp-0111-ab
 ```
@@ -15,6 +15,14 @@ python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mod
 复验入口已通过 12 项控制测试。0.110 和 0.111 的实机正确性复验覆盖 720 次请求，48 个服务进程全部正常退出。错误的 IDE 文件在启动前被识别。正式校准预检的可用提交额度为 4.35 GiB。见 [复验入口验收](../../dev/release-materials/provenance/lsp-release-matrix-runner-20261129.json)。
 
 ## 实施记录
+
+2026-11-29，分开控制大量首次分析和已有成员的更新。当当前范围超过八个成员时，尚无匹配记录的成员由两会话工作者分析。工作区索引和诊断保留通过校验的独立记录，扫描结束后释放该工作者。已有成员的更新沿用八会话缓存，共享语法模块存储及输入守卫继续用于两条路径。
+
+109,256 行样本完成索引、八次成员变更及两次关闭和重开，首次索引的进程提交峰值约 442 MiB，全程约 637 MiB。54,632 行样本的首次提交峰值由约 931 MiB 降至约 425 MiB。旧候选在该规模的后续成员编辑时触发系统资源门槛，首次索引的观测仍保留。
+
+30,824 行的同输入交替对照每版使用两个独立进程，首次索引的提交峰值由约 515 MiB 降到约 253–254 MiB，首次索引 CPU 时间由 1.59–1.63 秒增到 1.75–1.84 秒。第二轮成员编辑的后台完成耗时中位数由约 710–711 ms 增到 720–721 ms，其中包含既有的 500 ms 空闲等待。
+
+通过 43 组协议回归和 720 次请求正确性对照。首次 IDE 联调有一次磁盘变更后的调用层次跳转失败，保留原记录。上一候选和新候选各通过三次同夹具复跑，新候选的 11 项 IDE 完整复跑通过。正式性能校准预检可用提交额度约 4.07 GiB，低于 5 GiB 启动要求。见 [工作区索引内存验收](../../dev/release-materials/provenance/lsp-workspace-index-residency-20261129.json)。
 
 2026-11-29，修复关闭工作区后立即查询符号会跳过空闲回收的问题。查询空工作区立即返回空结果，同时保留已安排的后台清理。工作区范围清空时一并释放诊断来源记录。客户端传入的结果 ID 继续用于判断报告是否变化及撤回已移除的报告，重开后按当前源码建立诊断证据。
 
