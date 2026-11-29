@@ -63,7 +63,7 @@ def replace(client, path, version, text, old, new):
     return text[:offset] + new + text[offset + len(old):]
 
 
-def exercise(client, paths, bodies, report, epoch, counters):
+def exercise(client, paths, bodies, report, epoch, counters, *, prime_cursor=False):
     entry, left, right = paths
     left_body, right_body = bodies
     checks = []
@@ -88,7 +88,7 @@ def exercise(client, paths, bodies, report, epoch, counters):
         checks.append(dict(phase=label, wallMs=elapsed, version=version, diagnostics=len(diagnostics),
                            origin=actual['origin'], ir=result['analysis']['lastBuildPersistentIr']))
 
-    def cursor_queries():
+    def cursor_queries(phase):
         positions = dict(completion=ENTRY.index('member_left.compute') + len('member_left.com'),
                          signatureHelp=ENTRY.index('compute(3)') + len('compute('))
         requests = []
@@ -117,8 +117,11 @@ def exercise(client, paths, bodies, report, epoch, counters):
             else:
                 label = result['signatures'][result['activeSignature']]['label']
                 assert label == 'member_left.compute(int value) as int' and result['activeParameter'] == 0, result
-            checks.append(dict(phase=f'{name}-during-error', wallMs=(time.perf_counter() - started) * 1000,
-                               version=1, label=label, queryId=request))
+            analysis = result.get('analysis', {})
+            checks.append(dict(phase=f'{name}-{phase}', wallMs=(time.perf_counter() - started) * 1000,
+                               version=1, label=label, queryId=request,
+                               semanticWork=analysis.get('lastBuildSemantics'),
+                               rawBodyWork=analysis.get('lastBuildRawBodies')))
             pending.remove(request)
         return ids
 
@@ -140,11 +143,12 @@ def exercise(client, paths, bodies, report, epoch, counters):
         comment = updated
         check('comment', started, version)
 
+    primed = cursor_queries('before-error') if prime_cursor else {}
     started = time.perf_counter()
     event_start = len(client.events)
     current = replace(client, left, 5, current, EDITED, INVALID)
     check('invalid', started, 5, invalid=True)
-    cursors = cursor_queries()
+    cursors = cursor_queries('during-error')
     stats = client.quiet()
     diagnostic = client.latest[left.as_uri()]
     assert stats['enabled'] and diagnostic['version'] == 5 and len(diagnostic['diagnostics']) == 1, diagnostic
@@ -158,18 +162,19 @@ def exercise(client, paths, bodies, report, epoch, counters):
     clear = client.latest[left.as_uri()]
     assert not stats['failedRoots'] and clear['version'] == 6 and not clear['diagnostics'], clear
     assert clear in client.events[event_start:], client.events[event_start:]
+    expected_cursors = {**primed, **cursors}
     invalidated = {}
     for row in client.transcript:
         message = row.get('receive', {})
         params = message.get('params', {})
         query = params.get('queryId')
-        if query not in cursors or 'method' not in message:
+        if query not in expected_cursors or 'method' not in message:
             continue
-        expected = 'completion' if cursors[query] == 'completion' else 'signature'
+        expected = 'completion' if expected_cursors[query] == 'completion' else 'signature'
         assert message['method'] == f'xlang/{expected}Invalidated' and query not in invalidated, message
         assert params['uri'] == entry.as_uri() and params['version'] == 1 and params['reason'], message
         invalidated[query] = message
-    assert invalidated.keys() == cursors.keys(), invalidated
+    assert invalidated.keys() == expected_cursors.keys(), invalidated
     memory('repaired')
 
     started = time.perf_counter()
@@ -190,8 +195,8 @@ def exercise(client, paths, bodies, report, epoch, counters):
     stats = client.quiet()
     assert not stats['retainedRoots'] and not stats['publishedFiles'] and not stats['failedRoots'], stats
     memory('closed')
-    answers = [row['receive']['id'] for row in client.transcript if row.get('receive', {}).get('id') in cursors]
-    assert len(answers) == len(cursors) and set(answers) == cursors.keys(), answers
+    answers = [row['receive']['id'] for row in client.transcript if row.get('receive', {}).get('id') in expected_cursors]
+    assert len(answers) == len(expected_cursors) and set(answers) == expected_cursors.keys(), answers
     return dict(epoch=epoch, checks=checks, memory=samples, closedRoots=stats['retainedRoots'],
                 diagnosticOperations=stats['completedOperations'], cursorInvalidations=list(invalidated.values()))
 
@@ -204,6 +209,8 @@ def main():
     parser.add_argument('--epochs', type=int, default=24)
     parser.add_argument('--epoch-period', type=float, default=10,
                         help='Minimum seconds between the starts of consecutive epochs.')
+    parser.add_argument('--prime-cursor', action='store_true',
+                        help='Query completion and signature help before introducing the dependency error.')
     args = parser.parse_args()
     if sys.platform not in ('win32', 'linux'):
         parser.error('process memory measurements require Windows or Linux procfs')
@@ -231,7 +238,7 @@ def main():
     report = dict(status='failed', serverSha256=protected[str(server)], epochs=[], protected=protected, resources=[],
                   settings=dict(functionsPerModule=args.functions_per_module, epochs=args.epochs,
                                 secondsBetweenStarts=args.epoch_period, automaticDiagnostics=True,
-                                backgroundWorkspaceSymbols=False, sourceLines=sum(body.count('\n')
+                                backgroundWorkspaceSymbols=False, primeCursor=args.prime_cursor, sourceLines=sum(body.count('\n')
                                     for body in (ENTRY, left_body, right_body))), platform=sys.platform,
                   memoryField=memory_field)
     counters = Counters() if os.name == 'nt' else LinuxCounters()
@@ -253,7 +260,7 @@ def main():
                 for epoch in range(1, args.epochs + 1):
                     tick = time.monotonic()
                     report['epochs'].append(exercise(client, (entry, left, right), (left_body, right_body),
-                                                     report, epoch, counters))
+                                                     report, epoch, counters, prime_cursor=args.prime_cursor))
                     save()
                     client.transcript.clear()
                     client.events.clear()
