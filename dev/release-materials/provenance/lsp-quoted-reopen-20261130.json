@@ -1,0 +1,698 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "version": "0.124",
+  "baselineVersion": "0.123",
+  "featureCommit": "d583c1d1ca69f3f29aa444006dba5d286c1ef6a3",
+  "windows": {
+    "build": {
+      "path": "ide/build/Release/lsp-quoted-reopen-20261130/windows-core/build-result.json",
+      "sha256": "72b9b92af11749d59814452e6db3bb51aa671e32ebcc3cbaa6aa4a715a4d2ee3",
+      "bytes": 914204
+    },
+    "server": {
+      "path": "ide/build/Release/lsp-quoted-reopen-20261130/windows-core/xlang-ls.exe",
+      "sha256": "3dabe57584a02457de4ddf5f3e53bbb239ce93a425286db2630d072118d6b1e3",
+      "bytes": 11601773
+    },
+    "compiledObjects": 9,
+    "reusedObjects": 130,
+    "native": {
+      "receipt": {
+        "path": "ide/build/Release/lsp-quoted-reopen-20261130/windows-native/result.json",
+        "sha256": "c71d3aaa6b74350b4c4fdde4eb594568608f7644859b9100d97671fc75b10176",
+        "bytes": 19012
+      },
+      "groups": 5
+    },
+    "freshAstIrParity": {
+      "receipt": {
+        "path": "ide/build/Release/lsp-quoted-reopen-20261130/windows-quoted-native/result.json",
+        "sha256": "36f09049d76277c7578e1e42c88deb28d85d7bdb0805bf9334d69a03668f19ff",
+        "bytes": 2989
+      },
+      "checks": 1762
+    },
+    "comparison": {
+      "receipt": {
+        "path": "ide/build/Release/lsp-quoted-reopen-20261130/windows-compare/result.json",
+        "sha256": "cc635c3787c7d7b4f237c3b2eedb516a3330b3b34a7ee756ca5481537f50c385",
+        "bytes": 915472
+      },
+      "processes": 36,
+      "responses": 180,
+      "phases": {
+        "clean": {
+          "open": {
+            "baseline": {
+              "samples": 6,
+              "p50Ms": 1001.1479000095278,
+              "checkedBuiltReused": [
+                [
+                  517,
+                  1,
+                  0
+                ]
+              ]
+            },
+            "candidate": {
+              "samples": 6,
+              "p50Ms": 1006.8816999555565,
+              "checkedBuiltReused": [
+                [
+                  517,
+                  1,
+                  0
+                ]
+              ]
+            }
+          },
+          "disk": {
+            "baseline": {
+              "samples": 6,
+              "p50Ms": 841.142050048802,
+              "checkedBuiltReused": [
+                [
+                  517,
+                  1,
+                  0
+                ]
+              ]
+            },
+            "candidate": {
+              "samples": 6,
+              "p50Ms": 325.07610000902787,
+              "checkedBuiltReused": [
+                [
+                  2,
+                  0,
+                  1
+                ]
+              ]
+            }
+          },
+          "reopen": {
+            "baseline": {
+              "samples": 6,
+              "p50Ms": 883.1183999427594,
+              "checkedBuiltReused": [
+                [
+                  517,
+                  1,
+                  0
+                ]
+              ]
+            },
+            "candidate": {
+              "samples": 6,
+              "p50Ms": 289.6400499739684,
+              "checkedBuiltReused": [
+                [
+                  2,
+                  0,
+                  1
+                ]
+              ]
+            }
+          }
+        },
+        "edited": {
+          "open": {
+            "baseline": {
+              "samples": 6,
+              "p50Ms": 987.9922499530949,
+              "checkedBuiltReused": [
+                [
+                  517,
+                  1,
+                  0
+                ]
+              ]
+            },
+            "candidate": {
+              "samples": 6,
+              "p50Ms": 1015.1288500637747,
+              "checkedBuiltReused": [
+                [
+                  517,
+                  1,
+                  0
+                ]
+              ]
+            }
+          },
+          "comment": {
+            "baseline": {
+              "samples": 6,
+              "p50Ms": 299.54154998995364,
+              "checkedBuiltReused": [
+                [
+                  2,
+                  0,
+                  1
+                ]
+              ]
+            },
+            "candidate": {
+              "samples": 6,
+              "p50Ms": 153.60319998580962,
+              "checkedBuiltReused": [
+                [
+                  2,
+                  0,
+                  1
+                ]
+              ]
+            }
+          },
+          "disk": {
+            "baseline": {
+              "samples": 6,
+              "p50Ms": 1008.929250005167,
+              "checkedBuiltReused": [
+                [
+                  517,
+                  1,
+                  0
+                ]
+              ]
+            },
+            "candidate": {
+              "samples": 6,
+              "p50Ms": 537.8106499556452,
+              "checkedBuiltReused": [
+                [
+                  3,
+                  1,
+                  0
+                ]
+              ]
+            }
+          },
+          "reopen": {
+            "baseline": {
+              "samples": 6,
+              "p50Ms": 911.9243000168353,
+              "checkedBuiltReused": [
+                [
+                  517,
+                  1,
+                  0
+                ]
+              ]
+            },
+            "candidate": {
+              "samples": 6,
+              "p50Ms": 395.66660003038123,
+              "checkedBuiltReused": [
+                [
+                  3,
+                  1,
+                  0
+                ]
+              ]
+            }
+          }
+        },
+        "identity": {
+          "open": {
+            "baseline": {
+              "samples": 6,
+              "p50Ms": 995.8507500705309,
+              "checkedBuiltReused": [
+                [
+                  517,
+                  1,
+                  0
+                ]
+              ]
+            },
+            "candidate": {
+              "samples": 6,
+              "p50Ms": 1017.2894999850541,
+              "checkedBuiltReused": [
+                [
+                  517,
+                  1,
+                  0
+                ]
+              ]
+            }
+          },
+          "comment": {
+            "baseline": {
+              "samples": 6,
+              "p50Ms": 300.52859999705106,
+              "checkedBuiltReused": [
+                [
+                  2,
+                  0,
+                  1
+                ]
+              ]
+            },
+            "candidate": {
+              "samples": 6,
+              "p50Ms": 153.8303999695927,
+              "checkedBuiltReused": [
+                [
+                  2,
+                  0,
+                  1
+                ]
+              ]
+            }
+          },
+          "reopen": {
+            "baseline": {
+              "samples": 6,
+              "p50Ms": 296.60085000796244,
+              "checkedBuiltReused": [
+                [
+                  2,
+                  0,
+                  1
+                ]
+              ]
+            },
+            "candidate": {
+              "samples": 6,
+              "p50Ms": 111.05229996610433,
+              "checkedBuiltReused": [
+                [
+                  2,
+                  0,
+                  1
+                ]
+              ]
+            }
+          }
+        }
+      }
+    },
+    "protocol": {
+      "receipt": {
+        "path": "ide/build/Release/lsp-quoted-reopen-20261130/windows/paired-protocol-release-1795994982165423500/result.json",
+        "sha256": "e8b29a458f4195d1a9b1f3142134b360d2421741238d4ecffc7d6d314f3a6039",
+        "bytes": 46738
+      },
+      "groups": 46,
+      "regression": {
+        "path": "ide/build/Release/lsp-quoted-reopen-20261130/windows/paired-protocol-release-1795994982165423500/module_semantics/result.json",
+        "sha256": "f2fa929e317003e0382c39d0326cfb48286ba0393587be299a34cc7fb93234da",
+        "bytes": 41550
+      }
+    },
+    "pairedIde": {
+      "receipt": {
+        "path": "ide/build/Release/lsp-quoted-reopen-20261130/windows/paired-gui-qa-1795994918749948500/result.json",
+        "sha256": "4f4c3df8af69114caf08b96391733eba4bdecb7e5f82ea05c2faa1b8f229b44b",
+        "bytes": 150398
+      },
+      "scenarios": 11
+    },
+    "workspace": {
+      "receipt": {
+        "path": "ide/build/Release/lsp-quoted-reopen-20261130/windows-workspace/result.json",
+        "sha256": "f7c01168cf4108fef53604f7b64422c533f7839eefd45cfb81a2024264c100c7",
+        "bytes": 561272
+      },
+      "lines": 109256,
+      "roots": 17,
+      "edits": 8,
+      "closeCycles": 2
+    },
+    "functional": {
+      "receipt": {
+        "path": "ide/build/Release/lsp-quoted-reopen-20261130/windows-functional/qualification.json",
+        "sha256": "aac6ab5c50fbe7319a2141b1702bc54ca09544794dcd2494f6448b8c091e3855",
+        "bytes": 3115
+      },
+      "requests": 720,
+      "processes": 48,
+      "cases": 12
+    },
+    "readiness": {
+      "receipt": {
+        "path": "ide/build/Release/lsp-quoted-reopen-20261130/windows-readiness.json",
+        "sha256": "46bbee96484e8f3331457909a0150410a2d60a2a6d7bd9080a622671f86eb9ef",
+        "bytes": 3518
+      },
+      "status": "performance-pending",
+      "calibration": {
+        "path": "ide/build/Release/lsp-quoted-reopen-20261130/windows-calibration/qualification.json",
+        "sha256": "4669171a9890bd1c69caadcf31821496d019aba196c4162a081a56d1f3d6ce4d",
+        "bytes": 2273
+      },
+      "calibrationStatus": "resource-preflight",
+      "initialCommitGiB": 4.612499237060547,
+      "candidate": {
+        "path": "ide/build/Release/lsp-quoted-reopen-20261130/candidate-report.json",
+        "sha256": "b4a2d088260b7cdb4f37fbc92be1eded7cd02eb12cda120daa393e97ad74bf30",
+        "bytes": 2588
+      }
+    }
+  },
+  "linux": {
+    "build": {
+      "path": "ide/build/Release/lsp-quoted-reopen-20261130/linux-core/build-result.json",
+      "sha256": "aef10107e358e91e5917a003f726ca92f38ec3a3a7ce63226e283804db10ee02",
+      "bytes": 862132
+    },
+    "server": {
+      "path": "ide/build/Release/lsp-quoted-reopen-20261130/linux-core/xlang-ls",
+      "sha256": "479c1690b71f890a229204e860566d43211cbae6534931462dff3122d3fd6ace",
+      "bytes": 6768008
+    },
+    "compiledObjects": 9,
+    "reusedObjects": 108,
+    "native": {
+      "receipt": {
+        "path": "ide/build/Release/lsp-quoted-reopen-20261130/linux-native/result.json",
+        "sha256": "7077a93e176d388ce17889e66c91633fc9c18ae6f136207c5fb8edb17599af82",
+        "bytes": 16511
+      },
+      "groups": 5
+    },
+    "freshAstIrParity": {
+      "receipt": {
+        "path": "ide/build/Release/lsp-quoted-reopen-20261130/linux-quoted-native/result.json",
+        "sha256": "1ef5b4d0db4daf232cddcded5f1f48e53ca08cc1e35086b93d3312ba83d46017",
+        "bytes": 2581
+      },
+      "checks": 1762
+    },
+    "comparison": {
+      "receipt": {
+        "path": "ide/build/Release/lsp-quoted-reopen-20261130/linux-compare/result.json",
+        "sha256": "c1e4d729d83d7cc20368a1c4c68eed1190698d5c207bfc175d644e030915563c",
+        "bytes": 595097
+      },
+      "processes": 24,
+      "responses": 120,
+      "phases": {
+        "clean": {
+          "open": {
+            "baseline": {
+              "samples": 4,
+              "p50Ms": 1385.8341179999984,
+              "checkedBuiltReused": [
+                [
+                  517,
+                  1,
+                  0
+                ]
+              ]
+            },
+            "candidate": {
+              "samples": 4,
+              "p50Ms": 1470.290335499989,
+              "checkedBuiltReused": [
+                [
+                  517,
+                  1,
+                  0
+                ]
+              ]
+            }
+          },
+          "disk": {
+            "baseline": {
+              "samples": 4,
+              "p50Ms": 1153.996173000003,
+              "checkedBuiltReused": [
+                [
+                  517,
+                  1,
+                  0
+                ]
+              ]
+            },
+            "candidate": {
+              "samples": 4,
+              "p50Ms": 594.6852079999871,
+              "checkedBuiltReused": [
+                [
+                  2,
+                  0,
+                  1
+                ]
+              ]
+            }
+          },
+          "reopen": {
+            "baseline": {
+              "samples": 4,
+              "p50Ms": 1089.4330104999951,
+              "checkedBuiltReused": [
+                [
+                  517,
+                  1,
+                  0
+                ]
+              ]
+            },
+            "candidate": {
+              "samples": 4,
+              "p50Ms": 488.7211099999931,
+              "checkedBuiltReused": [
+                [
+                  2,
+                  0,
+                  1
+                ]
+              ]
+            }
+          }
+        },
+        "edited": {
+          "open": {
+            "baseline": {
+              "samples": 4,
+              "p50Ms": 1294.9182525000042,
+              "checkedBuiltReused": [
+                [
+                  517,
+                  1,
+                  0
+                ]
+              ]
+            },
+            "candidate": {
+              "samples": 4,
+              "p50Ms": 1326.4863074999907,
+              "checkedBuiltReused": [
+                [
+                  517,
+                  1,
+                  0
+                ]
+              ]
+            }
+          },
+          "comment": {
+            "baseline": {
+              "samples": 4,
+              "p50Ms": 450.7591405000042,
+              "checkedBuiltReused": [
+                [
+                  2,
+                  0,
+                  1
+                ]
+              ]
+            },
+            "candidate": {
+              "samples": 4,
+              "p50Ms": 262.16035399998816,
+              "checkedBuiltReused": [
+                [
+                  2,
+                  0,
+                  1
+                ]
+              ]
+            }
+          },
+          "disk": {
+            "baseline": {
+              "samples": 4,
+              "p50Ms": 1188.9263825,
+              "checkedBuiltReused": [
+                [
+                  517,
+                  1,
+                  0
+                ]
+              ]
+            },
+            "candidate": {
+              "samples": 4,
+              "p50Ms": 693.7508444999878,
+              "checkedBuiltReused": [
+                [
+                  3,
+                  1,
+                  0
+                ]
+              ]
+            }
+          },
+          "reopen": {
+            "baseline": {
+              "samples": 4,
+              "p50Ms": 1056.7798345000056,
+              "checkedBuiltReused": [
+                [
+                  517,
+                  1,
+                  0
+                ]
+              ]
+            },
+            "candidate": {
+              "samples": 4,
+              "p50Ms": 509.2239539999923,
+              "checkedBuiltReused": [
+                [
+                  3,
+                  1,
+                  0
+                ]
+              ]
+            }
+          }
+        },
+        "identity": {
+          "open": {
+            "baseline": {
+              "samples": 4,
+              "p50Ms": 1346.8771874999989,
+              "checkedBuiltReused": [
+                [
+                  517,
+                  1,
+                  0
+                ]
+              ]
+            },
+            "candidate": {
+              "samples": 4,
+              "p50Ms": 1455.5579324999997,
+              "checkedBuiltReused": [
+                [
+                  517,
+                  1,
+                  0
+                ]
+              ]
+            }
+          },
+          "comment": {
+            "baseline": {
+              "samples": 4,
+              "p50Ms": 466.41555899999787,
+              "checkedBuiltReused": [
+                [
+                  2,
+                  0,
+                  1
+                ]
+              ]
+            },
+            "candidate": {
+              "samples": 4,
+              "p50Ms": 272.6021060000079,
+              "checkedBuiltReused": [
+                [
+                  2,
+                  0,
+                  1
+                ]
+              ]
+            }
+          },
+          "reopen": {
+            "baseline": {
+              "samples": 4,
+              "p50Ms": 442.1235089999982,
+              "checkedBuiltReused": [
+                [
+                  2,
+                  0,
+                  1
+                ]
+              ]
+            },
+            "candidate": {
+              "samples": 4,
+              "p50Ms": 230.38075450000406,
+              "checkedBuiltReused": [
+                [
+                  2,
+                  0,
+                  1
+                ]
+              ]
+            }
+          }
+        }
+      }
+    },
+    "coldControl": {
+      "receipt": {
+        "path": "ide/build/Release/lsp-quoted-reopen-20261130/linux-cold/result.json",
+        "sha256": "c1d3ed1c90fcc5525343a30d85b15b87f7ef0c5abd6e0b25bba484b1502cc3c4",
+        "bytes": 4737
+      },
+      "processes": 12,
+      "medians": {
+        "baseline": {
+          "wallMs": 1259.7692224999832,
+          "cpuMs": 1220.0
+        },
+        "candidate": {
+          "wallMs": 1262.0826360000024,
+          "cpuMs": 1235.0
+        }
+      }
+    },
+    "protocol": {
+      "receipt": {
+        "path": "ide/build/Release/lsp-quoted-reopen-20261130/linux-protocol/result.json",
+        "sha256": "53a4bb420ebd13e0bb4b94b2192b6a182929540b633f2d1b918f86202ca571e7",
+        "bytes": 36018
+      },
+      "groups": 46,
+      "regression": {
+        "path": "ide/build/Release/lsp-quoted-reopen-20261130/linux-protocol/module_semantics-result.json",
+        "sha256": "76d2aa67728323e79ffb276d7841ddfe07510b2d1592e3355f4b15f2d1690e50",
+        "bytes": 40084
+      }
+    }
+  },
+  "negativeControl": {
+    "path": "ide/build/Release/lsp-quoted-reopen-20261130/windows-negative.log",
+    "sha256": "a9c850ad85710259aeb618151ccaeebfefab76db60b4a326ac961ed62c93d0df",
+    "bytes": 3120
+  },
+  "installed": {
+    "win_x64": "0.110",
+    "linux_x64": "0.118"
+  },
+  "externalPublishPerformed": false,
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-quoted-reopen-20261130/evidence.tar.gz",
+      "sha256": "64dd3a34f13d877d7881f9fb64d45adbe9c4455e0873a519162622a2630932ff",
+      "bytes": 68548520
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-quoted-reopen-20261130/evidence.tar.gz.manifest.json",
+      "sha256": "c1141e00c44d0d26bda4856217a774625498e98df50ed33692e674cf35222c82",
+      "bytes": 715957
+    },
+    "entries": 1474,
+    "uniquePayloads": 809
+  }
+}
