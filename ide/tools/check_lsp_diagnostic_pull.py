@@ -101,6 +101,15 @@ def main():
         independent = pull(c, other, previousResultId=first['resultId'])
         assert independent['kind'] == 'full' and independent['items'] == [] and independent['resultId'] != first['resultId']
         done('unknown-and-cross-document-result-ids-return-full')
+        before = c.quiet()
+        idle = c.wait_for(lambda s: s['completedOperations'] >= before['completedOperations'] + 2
+                         and not s['observing'])
+        assert idle['submittedChecks'] == before['submittedChecks']
+        assert pull(c, active, previousResultId=first['resultId']) == expected
+        assert pull(c, other, previousResultId=independent['resultId']) == {
+            'kind': 'unchanged', 'resultId': independent['resultId'],
+        }
+        done('unchanged-idle-sweeps-keep-both-pull-result-ids')
         c.change(active, GOOD, 2)
         fixed = pull(c, active, previousResultId=first['resultId'])
         assert fixed['kind'] == 'full' and fixed['items'] == [] and fixed['resultId'] != first['resultId']

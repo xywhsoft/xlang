@@ -81,6 +81,11 @@ def main():
         at=len(c.events);opened(c,second,bad);stats=c.quiet()
         assert count(c,first)==count(c,second)==1 and no_clear(c,first,at) and stats['retainedRoots']==2,stats
         done('second-entry-preserves-first-entry-error')
+        at=len(c.events)
+        idle=c.wait_for(lambda s:s['completedOperations']>=stats['completedOperations']+2 and not s['observing'])
+        assert len(c.events)==at and idle['submittedChecks']==stats['submittedChecks'],idle
+        assert count(c,first)==count(c,second)==1,idle
+        done('unchanged-idle-sweeps-keep-push-publication')
         c.change(second,good,2);c.stats();at=len(c.events);stats=c.quiet()
         assert count(c,second)==0 and count(c,first)==1 and no_clear(c,first,at),stats
         assert all(v.get('version')==2 for v in c.events[at:] if v['uri']==second.as_uri()),c.events[at:]

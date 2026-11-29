@@ -1,0 +1,207 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "status": "source-integrated-functionally-tested",
+  "version": "0.119",
+  "sourceParent": "d59c859e041d543c053054b1a4582201f155f87c",
+  "builds": {
+    "windows": {
+      "build": {
+        "path": "ide/build/Release/lsp-diagnostic-owner-reuse-20261130/windows-core/build-result.json",
+        "sha256": "274aa1f370a987381495c6679127b01d3f43fe1c71e7688075665dd19e968141",
+        "bytes": 248073
+      },
+      "program": {
+        "path": "ide/build/Release/lsp-diagnostic-owner-reuse-20261130/windows-core/xlang-ls.exe",
+        "sha256": "3ef8c77311ad3c91116b76174c7ee320767e66041be1eb6dde948ec8ccaf9782",
+        "bytes": 11595461
+      },
+      "targeted": {
+        "path": "ide/build/Release/lsp-diagnostic-owner-reuse-20261130/windows-targeted/result.json",
+        "sha256": "bb73f9a4568ed50017ba358b2cb900e57bc842b7391ae38b4682a95433e52f32",
+        "bytes": 2291
+      },
+      "targetedGroups": 7,
+      "native": {
+        "path": "ide/build/Release/lsp-diagnostic-owner-reuse-20261130/windows-native/result.json",
+        "sha256": "37e3f395b921dc23e3029163af5636812aa6006ece1b5307e2b4eedb7a8ec744",
+        "bytes": 1068
+      },
+      "nativeGroups": 3,
+      "pushCases": 25,
+      "pullCases": 12
+    },
+    "linux": {
+      "build": {
+        "path": "ide/build/Release/lsp-diagnostic-owner-reuse-20261130/linux-core/build-result.json",
+        "sha256": "ea90b90af09f8f1a8e55547bc2f13cea17cc60a36ad92bdae75b9a8ade81e061",
+        "bytes": 232237
+      },
+      "program": {
+        "path": "ide/build/Release/lsp-diagnostic-owner-reuse-20261130/linux-core/xlang-ls",
+        "sha256": "e687f15b03ac0ce66d184c5a303719ffdc1aba522ff3b0d5977466f0646edcb8",
+        "bytes": 6763592
+      },
+      "targeted": {
+        "path": "ide/build/Release/lsp-diagnostic-owner-reuse-20261130/linux-targeted/result.json",
+        "sha256": "1152eb28a13ace1c43f09b0e828842e85b6c184e377a2e1ac7feb1bd8cfd2a1b",
+        "bytes": 2003
+      },
+      "targetedGroups": 6,
+      "native": {
+        "path": "ide/build/Release/lsp-diagnostic-owner-reuse-20261130/linux-native/result.json",
+        "sha256": "edbd86d858b3b48f6913c40c4210c7c2920c58402cf849178074805d9f56a880",
+        "bytes": 1044
+      },
+      "nativeGroups": 3,
+      "pushCases": 25,
+      "pullCases": 12
+    }
+  },
+  "ownerBenchmark": {
+    "result": {
+      "path": "ide/build/Release/lsp-diagnostic-owner-reuse-20261130/windows-owner-benchmark/result.json",
+      "sha256": "1b3fa25a711e2647f6acacc8149903a4e446e7ea54faa22501cc209732b11d6a",
+      "bytes": 2292
+    },
+    "tests": [
+      {
+        "documents": 4,
+        "mode": "push",
+        "wireSha256": "e33f4cb5bdeeaf61a21346937b0e085f2279cd9dc981cba336ebd9918cd8e490",
+        "microseconds": {
+          "before": {
+            "samples": 600,
+            "medianUs": 8.4,
+            "p95Us": 15.7,
+            "maxUs": 23.6,
+            "pathLookupsPerSample": 8
+          },
+          "after": {
+            "samples": 600,
+            "medianUs": 0.1,
+            "p95Us": 0.2,
+            "maxUs": 0.4,
+            "pathLookupsPerSample": 0
+          }
+        }
+      },
+      {
+        "documents": 4,
+        "mode": "pull",
+        "wireSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "microseconds": {
+          "before": {
+            "samples": 600,
+            "medianUs": 8.1,
+            "p95Us": 14.6,
+            "maxUs": 23.5,
+            "pathLookupsPerSample": 8
+          },
+          "after": {
+            "samples": 600,
+            "medianUs": 0.1,
+            "p95Us": 0.2,
+            "maxUs": 5.0,
+            "pathLookupsPerSample": 0
+          }
+        }
+      },
+      {
+        "documents": 64,
+        "mode": "push",
+        "wireSha256": "aef11f4f9c9fafa48867afa082e71d65590c10ab8ba6edfacf0aaf247c9e105d",
+        "microseconds": {
+          "before": {
+            "samples": 600,
+            "medianUs": 111.85,
+            "p95Us": 216.4,
+            "maxUs": 320.9,
+            "pathLookupsPerSample": 128
+          },
+          "after": {
+            "samples": 600,
+            "medianUs": 0.0,
+            "p95Us": 0.1,
+            "maxUs": 0.5,
+            "pathLookupsPerSample": 0
+          }
+        }
+      },
+      {
+        "documents": 64,
+        "mode": "pull",
+        "wireSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "microseconds": {
+          "before": {
+            "samples": 600,
+            "medianUs": 113.30000000000001,
+            "p95Us": 218.0,
+            "maxUs": 275.3,
+            "pathLookupsPerSample": 128
+          },
+          "after": {
+            "samples": 600,
+            "medianUs": 0.1,
+            "p95Us": 0.2,
+            "maxUs": 0.2,
+            "pathLookupsPerSample": 0
+          }
+        }
+      }
+    ]
+  },
+  "windows": {
+    "gui": {
+      "path": "ide/build/Release/lsp-diagnostic-owner-reuse-20261130/windows/paired-gui-qa-1795984624590175100/result.json",
+      "sha256": "f13616e208753491a3bf2ca2c472a1703fad4beac3cc219d3bd794e25c9f0d29",
+      "bytes": 159812
+    },
+    "guiChecks": 11,
+    "protocol": {
+      "path": "ide/build/Release/lsp-diagnostic-owner-reuse-20261130/windows/paired-protocol-release-1795984693053685900/result.json",
+      "sha256": "68c47c8b1cf4c07f3ab2d4a349ab2468e0d041325f2798c1c7cb87b3d2db6d06",
+      "bytes": 48448
+    },
+    "protocolGroups": 46
+  },
+  "linux": {
+    "protocol": {
+      "path": "ide/build/Release/lsp-diagnostic-owner-reuse-20261130/linux-protocol/result.json",
+      "sha256": "ca5b89bed7a9112f62de97bfec081614d1a6931c37014b50fdde3741eb8dd668",
+      "bytes": 36864
+    },
+    "protocolGroups": 46
+  },
+  "windowsReleaseQualification": {
+    "candidate": "0.118",
+    "preflight": {
+      "path": "ide/build/Release/lsp-diagnostic-owner-reuse-20261130/windows-calibration-0118/qualification.json",
+      "sha256": "8d98a8e03be0363074b95f1e42ad0140c7b55dbb99012d9ecf20b8a5eaf8a1f3",
+      "bytes": 2283
+    },
+    "readiness": {
+      "path": "ide/build/Release/lsp-diagnostic-owner-reuse-20261130/windows-readiness-0118.json",
+      "sha256": "551621e97448a6593a3f7bfcaae75d2606221f86a5e155dd239edc73697a7cf4",
+      "bytes": 3558
+    },
+    "availableCommitGiB": 3.9896163940429688,
+    "requiredGiB": 5
+  },
+  "installedWindows": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+  "installedLinux": "86505b04625672626e132588526b169565f73c7b9932282dbb31ae5a8ab318f0",
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-diagnostic-owner-reuse-20261130/evidence.tar.gz",
+      "sha256": "58c77464ad6b7a331128553f65b0cfedd9e6c48a0e8e795f6bc5f5c7c7bdb486",
+      "bytes": 61052224
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-diagnostic-owner-reuse-20261130/evidence.tar.gz.manifest.json",
+      "sha256": "c7e59e0825ab465fb87fb091debb9623cc3b4de359a6426d5099990d23c2e4ea",
+      "bytes": 752856
+    },
+    "entries": 1475,
+    "uniquePayloads": 776
+  }
+}

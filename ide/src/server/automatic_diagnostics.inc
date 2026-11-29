@@ -149,18 +149,31 @@ static int diagnosticCapture(server* s,int root,xide_language_check* check,const
  s->diagnosticResultIdentity=s->docs[root].identity; s->diagnosticResultGeneration=s->generation;
  s->diagnosticDue[root]=0; s->diagnosticFailed[root]=0; return 1;
 }
+static int diagnosticAcceptPublication(server* s,xide_diagnostic_publication* next)
+{
+ xideDiagnosticPublicationDestroy(s->diagnosticPublication);s->diagnosticPublication=next;
+ s->diagnosticPublicationGeneration=s->generation;
+ s->diagnosticBindingsChanged=s->diagnosticNeedsSnapshot=0;
+ return 1;
+}
 static int diagnosticPublish(server* s,xide_diagnostic_publication* next)
 {
- size_t oldIndices[DOC_LIMIT],newIndices[DOC_LIMIT]; diagnosticMap(s,s->diagnosticPublication,oldIndices); diagnosticMap(s,next,newIndices);
+ /* Each query supplies its own reference. The current publication was already
+    checked against these document bindings, including pull result IDs. */
+ if(next && next==s->diagnosticPublication && s->generation==s->diagnosticPublicationGeneration &&
+    !s->diagnosticBindingsChanged)return diagnosticAcceptPublication(s,next);
+ size_t previous[DOC_LIMIT],newIndices[DOC_LIMIT]; diagnosticMap(s,next,newIndices);
  for(size_t i=0;i<DOC_LIMIT;++i) if(s->docs[i].uri && newIndices[i]!=SIZE_MAX) {
   int version=0; const xvalue* group=xideDiagnosticPublicationGroup(next,newIndices[i]);
   if(!integer(get(group,"version"),&version) || version!=s->docs[i].version) return 0;
  }
+ const size_t* oldIndices=newIndices;
+ if(s->diagnosticPublication!=next) {
+  diagnosticMap(s,s->diagnosticPublication,previous); oldIndices=previous;
+ }
  if(s->pullDiagnostics){
   if(!diagnosticPullPublication(s,next,oldIndices,newIndices))return 0;
-  xideDiagnosticPublicationDestroy(s->diagnosticPublication);s->diagnosticPublication=next;
-  s->diagnosticBindingsChanged=s->diagnosticNeedsSnapshot=0;
-  return 1;
+  return diagnosticAcceptPublication(s,next);
  }
  if(s->diagnosticDependencyProof) for(size_t i=0;i<xideDiagnosticPublicationDependencyCount(next);++i) {
   const char* id=xideDiagnosticPublicationDependencyId(next,i);
@@ -184,7 +197,7 @@ static int diagnosticPublish(server* s,xide_diagnostic_publication* next)
   const char* id=xideDiagnosticPublicationDependencyId(s->diagnosticPublication,i);
   if(xideDiagnosticPublicationFindDependency(next,id)==SIZE_MAX) diagnosticDependencyRelease(s,id);
  }
- xideDiagnosticPublicationDestroy(s->diagnosticPublication); s->diagnosticPublication=next; s->diagnosticBindingsChanged=0; s->diagnosticNeedsSnapshot=0; return 1;
+ return diagnosticAcceptPublication(s,next);
 }
 static void diagnosticInvalidatedRoots(server* s,const xvalue* invalidated,int kind,unsigned long long replaced)
 {
