@@ -118,11 +118,13 @@ def check_mixed_member_edits(server, directory):
         assert client.process.returncode == 0
 
 
-def check_member_lifecycle(server, directory):
+def check_member_lifecycle(server, directory, *, quoted=False):
     directory.mkdir()
     entry, left, right, first_dep, second_dep = (directory / name for name in
         ('main.xl', 'member_left.xl', 'member_right.xl', 'picked_a.xl', 'picked_b.xl'))
     entry_body = 'import member_left\nimport member_right\nfunc main(...) as int\n return member_left.compute(3)+member_right.compute(4)\nend\n'
+    if quoted:
+        entry_body = entry_body.replace('import member_left', 'import "./member_left.xl" as member_left')
     shared = source(32, 0, True)
     left_body = '\ufeffimport picked_a\r\n' + shared[1:].replace('return identity(value)+0',
                                                                       'return identity(value)+picked_a.selected()')
@@ -200,6 +202,8 @@ def check_explicit_source_import(server, directory):
         assert result['ok'] is good and result['count'] == int(not good), result
         current = next(row for row in result['documents'] if Path(row['path']) == member)
         assert current['origin'] == origin and current.get('version') == version, current
+        if origin == 'disk':
+            assert current['input']['kind'] == 1, current
         normalized = body.replace('\r\n', '\n').encode('utf8')
         assert current['normalizedSha256'] == hashlib.sha256(normalized).hexdigest(), current
         if not good:
@@ -210,9 +214,9 @@ def check_explicit_source_import(server, directory):
         return client.call('textDocument/' + method, dict(textDocument=dict(uri=entry.as_uri()),
                            version=1, position=position(entry_body, offset)))
 
-    def definition(body):
+    def definition(body, path=member):
         target = cursor('definition', entry_body.index('value()'))
-        assert target['uri'] == member.as_uri() and target['range']['start'] == position(body, body.index('value()')), target
+        assert target['uri'] == path.as_uri() and target['range']['start'] == position(body, body.index('value()')), target
 
     member_cursor = entry_body.index('value()')
     try:
@@ -252,6 +256,21 @@ def check_explicit_source_import(server, directory):
         member.unlink()
         client.open(member, draft, 1)
         check_snapshot('editor-only', 'overlay', 1, draft)
+        definition(draft)
+
+        client.send('textDocument/didClose', dict(textDocument=dict(uri=member.as_uri())))
+        package_api = directory / 'package_api.xl'
+        package_api.write_bytes(disk.encode('utf8'))
+        member.write_text(json.dumps(dict(format='xlang-package-1', name='fixture_package', version='1.0.0',
+            abiVersion='1', kind='source', artifact=dict(kind='source', xlSources=[package_api.name]),
+            dependencies=[], links=[], loadlibs=[])), encoding='utf8')
+        packaged = checked(client, entry, 1)
+        assert packaged['ok'] and not packaged['diagnostics'], packaged
+        definition(disk, package_api)
+        observations.append(dict(phase='selected-package', origin='disk', version=None, diagnostics=0))
+
+        client.open(member, draft, 1)
+        check_snapshot('source-over-selected-package', 'overlay', 1, draft)
         definition(draft)
         return observations
     finally:
@@ -369,7 +388,9 @@ def main():
                           transitions=check_member_lifecycle(server,output/'member-lifecycle')))
         cases.append(dict(name='explicit-source-import-uses-the-current-editor-snapshot', passed=True,
                           transitions=check_explicit_source_import(server,output/'explicit-source-import')))
-        assert len(cases) == 21 and all(sha(p) == h for p, h in protected.items())
+        cases.append(dict(name='explicit-source-reopen-retains-semantics-after-package-probe', passed=True,
+                          transitions=check_member_lifecycle(server,output/'explicit-source-reopen',quoted=True)))
+        assert len(cases) == 22 and all(sha(p) == h for p, h in protected.items())
         report['status'] = 'passed'
     finally:
         (output/'result.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf8')

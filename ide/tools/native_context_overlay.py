@@ -186,6 +186,12 @@ def derive(frontend: Path, output: Path) -> list[dict]:
 '''
                 if source.count(read)!=1:raise ValueError('source-report overlay read seam changed')
                 source=source.replace(read,overlay_read+read,1)
+                copied='if (copy && size) *size = item->size;'
+                if source.count(copied)!=3:raise ValueError('source-report snapshot return seams changed')
+                for indent in ('    ','        '):
+                    line='\n'+indent+copied
+                    observed='if (copy && kind == XL6_SOURCE_REPORT_MANIFEST) xlsFrontendManifestRead(report, item);'
+                    source=source.replace(line,'\n'+indent+observed+line)
                 role='    if (!ok) xl6ReportFail(report, absolute, "source path was read from different snapshots");'
                 if source.count(role)!=1:raise ValueError('frozen source-report source role seam changed')
                 source=source.replace(role,'    if (ok && item) item->kind |= XL6_SOURCE_REPORT_SOURCE;\n'+role,1)
@@ -215,8 +221,16 @@ def derive(frontend: Path, output: Path) -> list[dict]:
                 free='    if (!report) return;'
                 if source.count(free)!=1:raise ValueError('native report destruction seam changed')
                 source=source.replace(free,free+'\n    xlsFrontendReportForget(report);',1)
-            seams = 17 if current else 8
+            seams = 20 if current else 8
         elif original.stem == "xl6_package":
+            if current:
+                start=source.index('int xl6PackageLoadManifestObserved(')
+                end=source.index('\n}\n',start)
+                loader=source[start:end]
+                returned='    return ok;'
+                if loader.count(returned)!=1:raise ValueError('manifest acceptance seam changed')
+                source=('#include "analysis/frontend_input_usage.h"\n'+source[:start]+
+                        loader.replace(returned,'    if (ok) xlsFrontendManifestAccepted(report);\n'+returned)+source[end:])
             if native_selection:
                 variant=frontend/'src/package/xl6_package_native_variants.inc'
                 body=variant.read_text(encoding='utf-8');old='        !xl6PackageLoadManifestObserved(path, selected, report)) {'
@@ -240,7 +254,7 @@ def derive(frontend: Path, output: Path) -> list[dict]:
 
 """
             source = source.replace(marker, wrapper + marker, 1)
-            seams = 3
+            seams = 4 if current else 3
         elif original.stem == "xl6_imports":
             dotted_path = "            dotted[i] = '\\\\';"
             if source.count(dotted_path) != 1:

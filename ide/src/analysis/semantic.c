@@ -186,6 +186,7 @@ static xls_semantic_completion* createBody(xls_context* context,const char* entr
     } else okay=xl6SourceOverlayParse(&r->overlay,entry,&r->parse);
     if(stopped(cancelled,user)) goto cancel;
     if(okay) okay=xl6ImportsExpandModule(r->parse.root,entry,&r->parse.diags,&r->deps);
+    xlsFrontendFinishInputRoles(&r->report);
     /* An imported cursor copy may borrow its error from the retained syntax.
      * The completion result must outlive that syntax and its owning session. */
     if(r->query.error && !r->queryError) {

@@ -5,6 +5,12 @@
 #include "analysis/input_topology.h"
 #include <string.h>
 static _Thread_local xls_input_usage_scope* activeUsage;
+/* Private to the producing analysis. Removed before the report is consumed. */
+enum { XLS_RECOGNIZED_MANIFEST = 4 };
+static xls_input_usage_scope* usageForReport(const XL6_SourceReport* report)
+{
+    return report && activeUsage && activeUsage->bound && activeUsage->overlay->report==report ? activeUsage : NULL;
+}
 void xlsFrontendInputUsageBegin(xls_input_usage_scope* scope)
 {if(scope){*scope=(xls_input_usage_scope){.previous=activeUsage};activeUsage=scope;}}
 void xlsFrontendInputUsageBind(const struct XL6_SourceOverlay* overlay,size_t count)
@@ -29,7 +35,8 @@ int xlsFrontendInputUsageFailure(const struct XL6_SourceOverlay* overlay)
 void xlsFrontendInputUsageReportFailure(const struct XL6_SourceReport* report)
 {
     xlsInputTopologyReportFailure(report);
-    if(report && activeUsage && activeUsage->bound && activeUsage->overlay && activeUsage->overlay->report==report)activeUsage->failed=1;
+    xls_input_usage_scope* usage=usageForReport(report);
+    if(usage)usage->failed=1;
 }
 int xlsFrontendManifestSourceLookup(const XL6_SourceReport* report,const char* path,
                                    const XL6_SourceOverlayItem** item)
@@ -40,6 +47,34 @@ int xlsFrontendManifestSourceLookup(const XL6_SourceReport* report,const char* p
     if(length<3 || path[length-3]!='.' || (path[length-2]!='x' && path[length-2]!='X') ||
        (path[length-1]!='l' && path[length-1]!='L'))return 0;
     return xlsFrontendOverlayLookup(overlay,path,item);
+}
+void xlsFrontendManifestRead(const XL6_SourceReport* report,const XL6_SourceReportItem* item)
+{
+    xls_input_usage_scope* usage=usageForReport(report);
+    if(!usage)return;
+    usage->manifestTracked=1;
+    usage->manifestRead=(size_t)(item-report->items)+1;
+}
+void xlsFrontendManifestAccepted(XL6_SourceReport* report)
+{
+    xls_input_usage_scope* usage=usageForReport(report);
+    if(!usage)return;
+    if(!usage->manifestRead || usage->manifestRead>report->count){usage->failed=1;return;}
+    report->items[usage->manifestRead-1].kind|=XLS_RECOGNIZED_MANIFEST;
+    usage->manifestRead=0;
+}
+void xlsFrontendFinishInputRoles(XL6_SourceReport* report)
+{
+    xls_input_usage_scope* usage=usageForReport(report);
+    if(!usage || !usage->manifestTracked)return;
+    const int dual=XL6_SOURCE_REPORT_SOURCE|XL6_SOURCE_REPORT_MANIFEST;
+    for(size_t i=0;i<report->count;++i){
+        XL6_SourceReportItem* item=&report->items[i];
+        if(item->kind==dual && report->complete && !usage->failed)item->kind=XL6_SOURCE_REPORT_SOURCE;
+        else item->kind&=~XLS_RECOGNIZED_MANIFEST;
+    }
+    usage->manifestRead=0;
+    usage->manifestTracked=0;
 }
 int xlsFrontendInputUsageEnd(xls_input_usage_scope* scope,uint64_t* used)
 {

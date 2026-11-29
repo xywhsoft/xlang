@@ -185,6 +185,7 @@ static xls_semantic_check* createBody(xls_context* context,const char* entry,
     } else okay=xl6SourceOverlayParse(&r->overlay,r->path,&r->parse);
     if(stopped(cancelled,user)) goto cancel;
     if(okay) { r->phase="import"; okay=xl6ImportsExpandModule(r->parse.root,r->path,&r->parse.diags,&r->deps); }
+    xlsFrontendFinishInputRoles(&r->report);
     if(stopped(cancelled,user)) goto cancel;
     if(okay) { r->phase="stdlib"; okay=xl6StdlibExpandModule(r->parse.root,&r->parse.diags); }
     if(stopped(cancelled,user)) goto cancel;
