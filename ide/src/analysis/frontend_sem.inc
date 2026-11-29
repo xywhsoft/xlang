@@ -212,6 +212,7 @@ typedef struct xls_sem_build {
     xarray bodyJobs;
     size_t bodyBytes;
     int bodyFailure;
+    size_t isolatedBodyDiagnostics;
     const xls_sem_memo* baseline;
     xls_sem_memo* memo;
     xmap slots,sources;
@@ -1127,6 +1128,7 @@ failed: xlsSemFactsFree(&staged); xrtArrayUnit(positions); return 0;
 static int xlsSemNativeRetain(xls_sem_memo*,xls_sem_entry*,xls_typed_function*);
 static xls_typed_function* xlsSemNativeAcquire(const xls_sem_memo*,size_t,int*);
 #endif
+static int xlsSemQueryErrors(const XL6_SemContext*);
 #include "analysis/frontend_sem_raw.inc"
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
 #include "analysis/frontend_sem_native.inc"
@@ -1433,9 +1435,10 @@ static int xlsSemCheckMemo(XL6_AstNode* root,XL6_DiagList* diags,const char* mod
     if(memo && build.effectPending)memo->effectsComplete=0;
 #endif
     xls_raw_scope* rawScope=xlsRawBodyScopeCurrent();
+    /* Only diagnostics isolated by this cursor check can coexist with retained bodies. */
     if(rawScope && rawScope->deferred && (rawScope->failed || rawScope->consumed!=rawScope->deferred ||
        (!rawScope->ordinary && (!deferred || !*deferred || !query || !query->available || query->error)) ||
-       (diags && diags->count)))build.bodyFailure=1;
+       (diags && diags->count!=(query ? build.isolatedBodyDiagnostics : 0))))build.bodyFailure=1;
     xlsSemBodyJobsFree(&build.bodyJobs);
     xlsActiveSemBuild=build.previous; xrtMapUnit(&build.slots); xrtMapUnit(&build.sources);
     xrtMapUnit(&build.readCache);

@@ -1,0 +1,393 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "status": "passed",
+  "normalWindowsSha256": "a77b82d9e7302f793c1d8b8eaf7c5afa9c219779f3534c4ea51f337b0ca39ad3",
+  "sourceBuild": {
+    "path": "ide/build/Release/lsp-cursor-error-phases-20261129/production/build-result.json",
+    "sha256": "02f6a146ca7ced8f3a69c2e3092bbdc8722f9d6f20b2a75003a3abc5bebca5ae",
+    "bytes": 14083
+  },
+  "productionWindowsSha256": "748dfeaba2e5eafa5c95f2690e9b14d519236c2082a28f85eca5a3a8e9730ff8",
+  "windows": {
+    "candidateReport": {
+      "path": "ide/build/Release/lsp-cursor-error-phases-20261129/windows/candidate-report.json",
+      "sha256": "d6bc661f83d5191150e87c170eb8f57ef2290a204c94667c9c65ec02bcbaefdc",
+      "bytes": 2662
+    },
+    "protocolGroups": 46,
+    "guiChecks": 11,
+    "native": {
+      "path": "ide/build/Release/lsp-cursor-error-phases-20261129/native-validation/result.json",
+      "sha256": "56d01bf4f6b0337727f56c33440487e6bdbf7614d26d6b6f663495641537510d",
+      "bytes": 19445
+    },
+    "readiness": {
+      "path": "ide/build/Release/lsp-cursor-error-phases-20261129/windows/readiness.json",
+      "sha256": "459df31a3e3ff6b3c4dd84cefe181b461a3f848e1267620bd13614c3dd5a5201",
+      "bytes": 3558
+    },
+    "releaseStatus": "performance-pending",
+    "calibration": {
+      "path": "ide/build/Release/lsp-cursor-error-phases-20261129/windows/matrix-calibration/qualification.json",
+      "sha256": "977c10793cbffa74c48043a748e4e14b9cf797f6bf32d83cf76374ae5b05a15f",
+      "bytes": 2288
+    },
+    "availableCommitGiB": 4.067028045654297
+  },
+  "linux": {
+    "build": {
+      "path": "ide/build/Release/lsp-cursor-error-phases-20261129/linux/build-result.json",
+      "sha256": "3634590e6f50c77876b030be78a697df19a02ef11aa962a135870f773a3c3f68",
+      "bytes": 224794
+    },
+    "protocol": {
+      "path": "ide/build/Release/lsp-cursor-error-phases-20261129/linux-protocol-remainder/result.json",
+      "sha256": "3b889228a3a00814d04c740e07fc44fa841f39556e4f989567e1ddf7fcbd6c00",
+      "bytes": 36801
+    },
+    "protocolGroups": 46,
+    "serverSha256": "7fb1ee10af27f3f93242da4225461f3aaaded9e2459bee08ed1cd52bb93a0961"
+  },
+  "timings": {
+    "samplesByImage": 12,
+    "parallelCursorRequests": true,
+    "itemDigests": {
+      "edited-valid/completion": "7942cbc79520dffb1c8d61660e021f2995e78649f8d0fae47698902e715acd4b",
+      "edited-valid/signatureHelp": "04e825229f93a0eec0f0857da29fe530de0fd0feb8f64ec6c4d6caacb7018207",
+      "first-invalid/completion": "7942cbc79520dffb1c8d61660e021f2995e78649f8d0fae47698902e715acd4b",
+      "first-invalid/signatureHelp": "04e825229f93a0eec0f0857da29fe530de0fd0feb8f64ec6c4d6caacb7018207",
+      "exact-invalid/completion": "7942cbc79520dffb1c8d61660e021f2995e78649f8d0fae47698902e715acd4b",
+      "exact-invalid/signatureHelp": "04e825229f93a0eec0f0857da29fe530de0fd0feb8f64ec6c4d6caacb7018207"
+    },
+    "processRuns": {
+      "normal": {
+        "runs": [
+          {
+            "path": "ide/build/Release/lsp-cursor-error-phases-20261129/windows-ab-1-normal/result.json",
+            "sha256": "bee18a68235aa75e4e1b6c8f207d2f7758186c9c792ae1062707a09ca40517e5",
+            "bytes": 46827
+          },
+          {
+            "path": "ide/build/Release/lsp-cursor-error-phases-20261129/windows-ab-2-normal/result.json",
+            "sha256": "e6cd46766f9772349ed5a85dc9afff4d8a5e482281f85140de46b87e2ecc8e05",
+            "bytes": 46829
+          },
+          {
+            "path": "ide/build/Release/lsp-cursor-error-phases-20261129/windows-ab-3-normal/result.json",
+            "sha256": "4197152546111e6b8f9e814c3238136f65818f2c50902e3c7820c3c57e884502",
+            "bytes": 46818
+          },
+          {
+            "path": "ide/build/Release/lsp-cursor-error-phases-20261129/windows-ab-4-normal/result.json",
+            "sha256": "37092383e8caeb0b0f56253750eb076d428c7eae49ace948ece065f31f38d9d2",
+            "bytes": 46829
+          }
+        ],
+        "phases": {
+          "edited-valid/completion": {
+            "timing": {
+              "samples": 12,
+              "medianMs": 732.8237500041723,
+              "p95Ms": 824.3669000221416
+            },
+            "rawBodies": [
+              {
+                "restored": 0,
+                "retries": 0
+              }
+            ]
+          },
+          "edited-valid/signatureHelp": {
+            "timing": {
+              "samples": 12,
+              "medianMs": 745.7640999928117,
+              "p95Ms": 816.1805000854656
+            },
+            "rawBodies": [
+              {
+                "restored": 0,
+                "retries": 0
+              }
+            ]
+          },
+          "first-invalid/completion": {
+            "timing": {
+              "samples": 12,
+              "medianMs": 650.2328499918804,
+              "p95Ms": 725.821299944073
+            },
+            "rawBodies": [
+              {
+                "restored": 0,
+                "retries": 1
+              }
+            ]
+          },
+          "first-invalid/signatureHelp": {
+            "timing": {
+              "samples": 12,
+              "medianMs": 651.293600036297,
+              "p95Ms": 722.8183000115678
+            },
+            "rawBodies": [
+              {
+                "restored": 0,
+                "retries": 1
+              }
+            ]
+          },
+          "exact-invalid/completion": {
+            "timing": {
+              "samples": 12,
+              "medianMs": 2.5873500271700323,
+              "p95Ms": 3.274599905125797
+            },
+            "rawBodies": [
+              {
+                "restored": 0,
+                "retries": 1
+              }
+            ]
+          },
+          "exact-invalid/signatureHelp": {
+            "timing": {
+              "samples": 12,
+              "medianMs": 3.076900029554963,
+              "p95Ms": 3.74819990247488
+            },
+            "rawBodies": [
+              {
+                "restored": 0,
+                "retries": 1
+              }
+            ]
+          }
+        }
+      },
+      "isolated": {
+        "runs": [
+          {
+            "path": "ide/build/Release/lsp-cursor-error-phases-20261129/windows-ab-1-isolated/result.json",
+            "sha256": "d9744ab14e63c7291cc7bd75ae897a2e471f25b858638fd392291da047118575",
+            "bytes": 46578
+          },
+          {
+            "path": "ide/build/Release/lsp-cursor-error-phases-20261129/windows-ab-2-isolated/result.json",
+            "sha256": "dda8e32e011047f325316501bb4267a81527644e292c81db302b216b30dd3899",
+            "bytes": 46579
+          },
+          {
+            "path": "ide/build/Release/lsp-cursor-error-phases-20261129/windows-ab-3-isolated/result.json",
+            "sha256": "582732f8dc8396ee9ce0ff9a5548f722d35c14d9a546a2c9bfa0be0648752dd5",
+            "bytes": 46583
+          },
+          {
+            "path": "ide/build/Release/lsp-cursor-error-phases-20261129/windows-ab-4-isolated/result.json",
+            "sha256": "4d2b8da960b18b0277961a01ca253e2ba73abad4ff044d610df45eb03958f326",
+            "bytes": 46581
+          }
+        ],
+        "phases": {
+          "edited-valid/completion": {
+            "timing": {
+              "samples": 12,
+              "medianMs": 665.2494000154547,
+              "p95Ms": 778.9998999796808
+            },
+            "rawBodies": [
+              {
+                "restored": 0,
+                "retries": 0
+              }
+            ]
+          },
+          "edited-valid/signatureHelp": {
+            "timing": {
+              "samples": 12,
+              "medianMs": 667.4456000328064,
+              "p95Ms": 763.6096999049187
+            },
+            "rawBodies": [
+              {
+                "restored": 0,
+                "retries": 0
+              }
+            ]
+          },
+          "first-invalid/completion": {
+            "timing": {
+              "samples": 12,
+              "medianMs": 124.85845002811402,
+              "p95Ms": 134.43940004799515
+            },
+            "rawBodies": [
+              {
+                "restored": 512,
+                "retries": 0
+              }
+            ]
+          },
+          "first-invalid/signatureHelp": {
+            "timing": {
+              "samples": 12,
+              "medianMs": 122.63145000906661,
+              "p95Ms": 135.38849994074553
+            },
+            "rawBodies": [
+              {
+                "restored": 512,
+                "retries": 0
+              }
+            ]
+          },
+          "exact-invalid/completion": {
+            "timing": {
+              "samples": 12,
+              "medianMs": 2.4651000276207924,
+              "p95Ms": 3.0160999158397317
+            },
+            "rawBodies": [
+              {
+                "restored": 512,
+                "retries": 0
+              }
+            ]
+          },
+          "exact-invalid/signatureHelp": {
+            "timing": {
+              "samples": 12,
+              "medianMs": 2.599800005555153,
+              "p95Ms": 3.738399944268167
+            },
+            "rawBodies": [
+              {
+                "restored": 512,
+                "retries": 0
+              }
+            ]
+          }
+        }
+      }
+    },
+    "diagnosticProfile": {
+      "trace": {
+        "path": "ide/build/Release/lsp-cursor-error-phases-20261129/windows-profile/stderr.log",
+        "sha256": "672bb432a840399baee3246df05af3d94c35aff0c9beff00fc50ec503c3d0667",
+        "bytes": 1322
+      },
+      "phases": {
+        "clean": {
+          "prepare": {
+            "samples": 6,
+            "medianMs": 0.02585,
+            "p95Ms": 0.0381
+          },
+          "entry": {
+            "samples": 6,
+            "medianMs": 0.054900000000000004,
+            "p95Ms": 0.0966
+          },
+          "imports": {
+            "samples": 6,
+            "medianMs": 76.2252,
+            "p95Ms": 92.1259
+          },
+          "stdlib": {
+            "samples": 6,
+            "medianMs": 32.8489,
+            "p95Ms": 35.4754
+          },
+          "semantics": {
+            "samples": 6,
+            "medianMs": 557.3819000000001,
+            "p95Ms": 625.1163
+          },
+          "finish": {
+            "samples": 6,
+            "medianMs": 0.2569,
+            "p95Ms": 0.3323
+          }
+        },
+        "error-abandoned": {
+          "prepare": {
+            "samples": 6,
+            "medianMs": 0.285,
+            "p95Ms": 0.3073
+          },
+          "entry": {
+            "samples": 6,
+            "medianMs": 0.046,
+            "p95Ms": 0.0509
+          },
+          "imports": {
+            "samples": 6,
+            "medianMs": 9.331700000000001,
+            "p95Ms": 9.7083
+          },
+          "stdlib": {
+            "samples": 6,
+            "medianMs": 0.9747,
+            "p95Ms": 0.997
+          },
+          "semantics": {
+            "samples": 6,
+            "medianMs": 14.9878,
+            "p95Ms": 15.5595
+          },
+          "finish": {
+            "samples": 6,
+            "medianMs": 1.2765499999999999,
+            "p95Ms": 1.7761
+          }
+        },
+        "error-retry": {
+          "prepare": {
+            "samples": 6,
+            "medianMs": 0.03555,
+            "p95Ms": 0.0386
+          },
+          "entry": {
+            "samples": 6,
+            "medianMs": 0.06595000000000001,
+            "p95Ms": 0.1206
+          },
+          "imports": {
+            "samples": 6,
+            "medianMs": 88.4514,
+            "p95Ms": 95.2821
+          },
+          "stdlib": {
+            "samples": 6,
+            "medianMs": 40.671850000000006,
+            "p95Ms": 52.1884
+          },
+          "semantics": {
+            "samples": 6,
+            "medianMs": 406.90094999999997,
+            "p95Ms": 433.6977
+          },
+          "finish": {
+            "samples": 6,
+            "medianMs": 0.2639,
+            "p95Ms": 0.2837
+          }
+        }
+      }
+    }
+  },
+  "archive": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-cursor-error-phases-20261129/evidence.tar.gz",
+      "sha256": "c4eb483f6efdcece0cfb81c9ca78fce422959fb3e12da408b13afd0668b75d78",
+      "bytes": 20505285
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-cursor-error-phases-20261129/evidence.tar.gz.manifest.json",
+      "sha256": "40ecc5d6805fdce9060388c5afaa14f62133094d3ce61d867eb92b05697462c1",
+      "bytes": 182041
+    },
+    "entries": 427,
+    "uniquePayloads": 280
+  }
+}

@@ -58,7 +58,12 @@ static int xlsSemCheckFuncOriginal(XL6_SemContext* ctx,XL6_AstNode* node)
             if(ctx->scope->items[i].kind!=XL6_SYM_FUNC)break;
         if(i==ctx->scope->count){
             for(i=0;i<children;++i)if(ctx->root->children[i]==node)break;
-            if(i<children)ctx->xlsImportedBodyDiagnostics+=ctx->diags->count-frame.diagnostics;
+            if(i<children){
+                ctx->xlsImportedBodyDiagnostics+=ctx->diags->count-frame.diagnostics;
+                xls_sem_build* build=xlsActiveSemBuild;
+                if(build && build->deferredRoot==ctx->root && build->deferredQuery==query)
+                    build->isolatedBodyDiagnostics=ctx->xlsImportedBodyDiagnostics;
+            }
         }
     }
     if(!okay && !query->error && !query->reached && ctx->diags->count==frame.diagnostics)

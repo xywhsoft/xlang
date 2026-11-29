@@ -37,7 +37,7 @@ static int xlsSemDeferAnnotations(XL6_SemContext* ctx,XL6_AstNode* root)
     if(!build || !build->deferred || *build->deferred || !root || ctx->root!=root ||
        build->deferredRoot!=root || build->deferredQuery!=query || ctx->captureIndex ||
        !query || query->parsed!=1 || query->reached!=1 || !query->available || query->error ||
-       (ctx->diags && ctx->diags->count) || budget<sizeof(xls_sem_tail))return 0;
+       xlsSemQueryErrors(ctx) || budget<sizeof(xls_sem_tail))return 0;
     size_t bytes=sizeof(xls_sem_tail);
     if(ctx->types.capacity>(budget-bytes)/sizeof(*ctx->types.items) ||
        !xlsSemTailCharge(&bytes,ctx->types.capacity*sizeof(*ctx->types.items),budget) ||

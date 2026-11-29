@@ -342,7 +342,7 @@ static int xlsSemRawCheckFunc(XL6_SemContext* ctx,XL6_AstNode* node,xls_raw_bind
     if(!scope || !scope->preprocessValid || scope->failed || !raw || !build->compatible || oldSlot!=*slot || !old->unit || !old->unit->proof ||
        binding->consumed || binding->stdlibMarks || !binding->stdlibVisited || ctx->currentClass || ctx->currentFunction ||
        ctx->typeParams || ctx->captureBoundary || ctx->currentReturns || (!ordinary && (!build->deferred || !build->deferredQuery)) ||
-       !xlsSemTailAllowsBodies() || (ctx->diags && ctx->diags->count) || !m->raw || node->childCount<4 ||
+       !xlsSemTailAllowsBodies() || xlsSemQueryErrors(ctx) || !m->raw || node->childCount<4 ||
        !node->children[3] || node->children[3]->kind!=XL6_AST_BLOCK || node->children[3]->childCount ||
        !xlsSemQueryNeutral(node,0,&build->queryCursor) || !xlsSemKeyNode(&header,node,0,2) || !xlsSemEqualKey(&header,&raw->header))goto done;
     binding->consumed=1;
