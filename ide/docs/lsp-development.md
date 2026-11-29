@@ -5,7 +5,7 @@
 在仓库根目录运行以下命令。同版本校准和候选对照各覆盖 12 个分析场景，默认每个场景做 4 对独立进程。候选报告固定已安装基线、候选服务、配套 IDE 和 XGE 的 SHA-256，以及 IDE 构建收据。恢复候选文件到其他位置时可通过 `--candidate-dir` 指定目录。
 
 ```powershell
-$report = 'ide/build/Release/lsp-static-prefix-20261129/windows/candidate-report.json'
+$report = 'ide/build/Release/lsp-cursor-type-reads-20261129/windows/candidate-report.json'
 python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode calibration --output ide/build/Release/lsp-0111-aa
 python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode comparison --output ide/build/Release/lsp-0111-ab
 ```
@@ -58,6 +58,14 @@ Windows 和 Linux 各通过 46 组协议复验。Windows 配套 IDE 的 11 项�
 Windows 对照使用两个模块，每侧四个独立服务进程，每种场景和请求各 12 次样本。约 15,900 行样本在编辑并完成普通静态检查后，首次补全往返 P95 从 789.03 ms 降至 689.55 ms，签名帮助从 789.14 ms 降至 684.79 ms。小样本的两个 P95 分别从 72.78 和 73.84 ms 降至 61.57 和 60.87 ms。大样本在首次引入函数体错误时，补全 P95 从 131.67 ms 升至 139.30 ms，签名帮助从 134.55 ms 升至 138.39 ms。对照中完整补全条目和签名内容一致。见 [首次光标查询验收](../../dev/release-materials/provenance/lsp-cursor-cold-phases-20261129.json)。
 
 Windows 候选通过六组原生测试、46 组协议测试和 11 项配套 IDE 联调。与已安装 0.110 的正确性对照完成 720 次请求，48 个进程正常退出。109,256 行工作区完成八次成员修改和两轮关闭重开。Linux x64 候选通过原生 AST 一致性和 46 组协议测试，WSL 启动器中途退出后用同一产物续跑。Windows 正式校准预检记录的可用提交额度为 3.71 GiB，启动要求为 5 GiB，Windows 发布目录继续使用 0.110。
+
+### 光标分析中的标量匹配和复制检查
+
+原生补全和签名帮助直接复用已确定的内置标量类型。参数目标经原有泛型及别名处理后，类型明确相同的非整数字面量表达式可以直接匹配。赋值保留原有的新值判定，通过后可复用标量的可复制结论。整数字面量仍检查取值范围和重载优先级。流敏感变量以及未确定类型、资源、容器和自定义派生类型继续使用原检查。
+
+Windows 的三种双模块对照共 384 次请求，补全条目和签名内容一致。约 15,900 行的工程先执行静态检查，随后在依赖含错且光标缓存未预热时发出查询。补全往返中位数由 565.5 ms 降至 537.3 ms，签名帮助从 561.5 ms 降至 531.7 ms。同一规模的有效编辑后首次补全中位数由 611.8 ms 降至 594.8 ms。已预热后引入错误的签名帮助中位数由 121.4 ms 升至 122.2 ms。原生对照核对了重载及标量赋值、可空别名和窄整数越界三种用例的 AST 与补全结果。两种原型和全部计时结果保留在验收材料中。见 [光标标量检查验收](../../dev/release-materials/provenance/lsp-cursor-type-reads-20261130.json)。
+
+Windows 配套候选通过 7 组原生测试、46 组协议和 11 项 IDE 联调，Linux x64 也通过 46 组协议。与已安装版的 720 次正确性对照通过，48 个服务正常退出。109,256 行工作区完成八次成员修改和两轮关闭重开。正式计时预检记录 4.48 GiB 可用提交额度，启动要求为 5 GiB。Windows 发布目录继续使用 0.110。
 
 ### 标准客户端的 UTF-16 坐标协商
 

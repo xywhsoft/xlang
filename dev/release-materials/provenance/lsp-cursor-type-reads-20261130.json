@@ -1,0 +1,673 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "status": "passed",
+  "releaseStatus": "performance-pending",
+  "windows": {
+    "build": {
+      "path": "ide/build/Release/lsp-cursor-type-reads-20261129/production/build-result.json",
+      "sha256": "8db6366decf0997584483a4babd896a9aee2b3451ed09accb31608b226a3750e",
+      "bytes": 76173
+    },
+    "serverSha256": "368130e7ed8b40d51100e098ecfed56959215f18a276e56ee68fdcf729f52628",
+    "native": {
+      "path": "ide/build/Release/lsp-cursor-type-reads-20261129/native-validation/result.json",
+      "sha256": "0d210b99af0fb98eea8ee5a8d97e9d9710341445c341a14ad40149ae6ba3e2a8",
+      "bytes": 28973
+    },
+    "nativeFixtures": 7,
+    "scalarParityCases": 3,
+    "paired": {
+      "path": "ide/build/Release/lsp-cursor-type-reads-20261129/windows/candidate-report.json",
+      "sha256": "729326c58b91bb5f5ccbb7c2722e5ac355c14d95143353cc3a42972b456399ec",
+      "bytes": 2650
+    },
+    "calibration": {
+      "path": "ide/build/Release/lsp-cursor-type-reads-20261129/windows/matrix-calibration/qualification.json",
+      "sha256": "30401f1bc5469b968bf2310900f10bd7d2f0d16538c176a421554d9fe4c9f416",
+      "bytes": 2286
+    },
+    "readiness": {
+      "path": "ide/build/Release/lsp-cursor-type-reads-20261129/windows/readiness.json",
+      "sha256": "2bac8095d53d0e9e3e016bcdf88ec7a1bbca7269ca6763efb3ba0893c9069976",
+      "bytes": 3544
+    },
+    "availableCommitGiB": 4.484363555908203,
+    "guiChecks": 11,
+    "protocolGroups": 46,
+    "largeWorkspace": {
+      "result": {
+        "path": "ide/build/Release/lsp-cursor-type-reads-20261129/windows/workspace-109256/result.json",
+        "sha256": "a20402bf2d756b9a394610db5a8d9bd5b89d6ff39ab08fec9ae6b29a4e3256d9",
+        "bytes": 578158
+      },
+      "sourceLines": 109256,
+      "roots": 17,
+      "edits": 8,
+      "closeCycles": 2
+    },
+    "functional": {
+      "result": {
+        "path": "ide/build/Release/lsp-cursor-type-reads-20261129/windows/matrix-functional/qualification.json",
+        "sha256": "fb6f638fdca3f1f7138f9e2d8eb2292839141cfa3dfff6fd39f3d89c109d6a81",
+        "bytes": 3133
+      },
+      "queries": 720,
+      "processes": 48
+    }
+  },
+  "linux": {
+    "build": {
+      "path": "ide/build/Release/lsp-cursor-type-reads-20261129/linux/build-result.json",
+      "sha256": "543bb6044c9634d532f1160fea254a7f25ceb86b7f67b1b246fdfb47f0235468",
+      "bytes": 69353
+    },
+    "serverSha256": "48f56d158465053ebbe8c1f891d326a9b970cc7cff2cd998e4939a979e08aada",
+    "protocol": {
+      "path": "ide/build/Release/lsp-cursor-type-reads-20261129/linux-protocol-remainder/result.json",
+      "sha256": "6b621e5a94b55d8ee96950be6400e9c943e21200e3486d8f355a58ebfbd1a77c",
+      "bytes": 36613
+    },
+    "protocolGroups": 46
+  },
+  "benchmark": [
+    {
+      "implementation": "borrowed-read",
+      "scenario": "cold-256",
+      "result": {
+        "path": "ide/build/Release/lsp-cursor-type-reads-20261129/compare-cold-256/comparison.json",
+        "sha256": "dc6be49c9486d8dcaac8cfa9618a8968f68773879709445295d98af474c3bb3c",
+        "bytes": 90114
+      },
+      "queries": 96,
+      "timings": [
+        {
+          "phase": "first-invalid",
+          "method": "completion",
+          "timings": {
+            "baseline": {
+              "medianMs": 574.8960000346415,
+              "maximumMs": 616.795500041917,
+              "count": 12
+            },
+            "candidate": {
+              "medianMs": 565.5429500038736,
+              "maximumMs": 604.527399991639,
+              "count": 12
+            }
+          }
+        },
+        {
+          "phase": "first-invalid",
+          "method": "signatureHelp",
+          "timings": {
+            "baseline": {
+              "medianMs": 568.1108500575647,
+              "maximumMs": 609.9774000467733,
+              "count": 12
+            },
+            "candidate": {
+              "medianMs": 566.9158499804325,
+              "maximumMs": 591.473100008443,
+              "count": 12
+            }
+          }
+        },
+        {
+          "phase": "exact-invalid",
+          "method": "completion",
+          "timings": {
+            "baseline": {
+              "medianMs": 2.674449991900474,
+              "maximumMs": 3.992500016465783,
+              "count": 12
+            },
+            "candidate": {
+              "medianMs": 2.624700020533055,
+              "maximumMs": 3.034299938008189,
+              "count": 12
+            }
+          }
+        },
+        {
+          "phase": "exact-invalid",
+          "method": "signatureHelp",
+          "timings": {
+            "baseline": {
+              "medianMs": 3.2180999987758696,
+              "maximumMs": 4.093899973668158,
+              "count": 12
+            },
+            "candidate": {
+              "medianMs": 2.834599989000708,
+              "maximumMs": 3.4574000164866447,
+              "count": 12
+            }
+          }
+        }
+      ]
+    },
+    {
+      "implementation": "borrowed-read",
+      "scenario": "warm-32",
+      "result": {
+        "path": "ide/build/Release/lsp-cursor-type-reads-20261129/compare-warm-32/comparison.json",
+        "sha256": "2597e485af3c9a2156c9511fd7795ebebcd8e003cf0fcab93e2acdd8db0d5daa",
+        "bytes": 132798
+      },
+      "queries": 144,
+      "timings": [
+        {
+          "phase": "edited-valid",
+          "method": "completion",
+          "timings": {
+            "baseline": {
+              "medianMs": 61.31029996322468,
+              "maximumMs": 67.41959997452796,
+              "count": 12
+            },
+            "candidate": {
+              "medianMs": 57.561649999115616,
+              "maximumMs": 63.878700020723045,
+              "count": 12
+            }
+          }
+        },
+        {
+          "phase": "edited-valid",
+          "method": "signatureHelp",
+          "timings": {
+            "baseline": {
+              "medianMs": 60.35944999894127,
+              "maximumMs": 71.92949997261167,
+              "count": 12
+            },
+            "candidate": {
+              "medianMs": 57.94730002526194,
+              "maximumMs": 60.76170003507286,
+              "count": 12
+            }
+          }
+        },
+        {
+          "phase": "first-invalid",
+          "method": "completion",
+          "timings": {
+            "baseline": {
+              "medianMs": 18.269450054503977,
+              "maximumMs": 20.386000047437847,
+              "count": 12
+            },
+            "candidate": {
+              "medianMs": 18.39540002401918,
+              "maximumMs": 20.855599897913635,
+              "count": 12
+            }
+          }
+        },
+        {
+          "phase": "first-invalid",
+          "method": "signatureHelp",
+          "timings": {
+            "baseline": {
+              "medianMs": 18.368849996477365,
+              "maximumMs": 20.187500049360096,
+              "count": 12
+            },
+            "candidate": {
+              "medianMs": 18.706649949308485,
+              "maximumMs": 21.03269996587187,
+              "count": 12
+            }
+          }
+        },
+        {
+          "phase": "exact-invalid",
+          "method": "completion",
+          "timings": {
+            "baseline": {
+              "medianMs": 2.412149915471673,
+              "maximumMs": 3.0744000105187297,
+              "count": 12
+            },
+            "candidate": {
+              "medianMs": 2.635600045323372,
+              "maximumMs": 3.135700011625886,
+              "count": 12
+            }
+          }
+        },
+        {
+          "phase": "exact-invalid",
+          "method": "signatureHelp",
+          "timings": {
+            "baseline": {
+              "medianMs": 2.594499965198338,
+              "maximumMs": 3.334100008942187,
+              "count": 12
+            },
+            "candidate": {
+              "medianMs": 2.736099995672703,
+              "maximumMs": 3.3122000750154257,
+              "count": 12
+            }
+          }
+        }
+      ]
+    },
+    {
+      "implementation": "borrowed-read",
+      "scenario": "warm-256",
+      "result": {
+        "path": "ide/build/Release/lsp-cursor-type-reads-20261129/compare-warm-256/comparison.json",
+        "sha256": "65006d30740b53cd211e7ae389b4ae6f59a59158028bcccdf5bd58db9d9e4b85",
+        "bytes": 133918
+      },
+      "queries": 144,
+      "timings": [
+        {
+          "phase": "edited-valid",
+          "method": "completion",
+          "timings": {
+            "baseline": {
+              "medianMs": 617.5371999852359,
+              "maximumMs": 719.9941999278963,
+              "count": 12
+            },
+            "candidate": {
+              "medianMs": 599.2948000202887,
+              "maximumMs": 696.1247000144795,
+              "count": 12
+            }
+          }
+        },
+        {
+          "phase": "edited-valid",
+          "method": "signatureHelp",
+          "timings": {
+            "baseline": {
+              "medianMs": 616.8880500481464,
+              "maximumMs": 722.5004999199882,
+              "count": 12
+            },
+            "candidate": {
+              "medianMs": 600.7434500497766,
+              "maximumMs": 697.2566000185907,
+              "count": 12
+            }
+          }
+        },
+        {
+          "phase": "first-invalid",
+          "method": "signatureHelp",
+          "timings": {
+            "baseline": {
+              "medianMs": 125.05134998355061,
+              "maximumMs": 131.31249998696148,
+              "count": 12
+            },
+            "candidate": {
+              "medianMs": 120.23669999325648,
+              "maximumMs": 132.9371000174433,
+              "count": 12
+            }
+          }
+        },
+        {
+          "phase": "first-invalid",
+          "method": "completion",
+          "timings": {
+            "baseline": {
+              "medianMs": 124.83094999333844,
+              "maximumMs": 131.19149999693036,
+              "count": 12
+            },
+            "candidate": {
+              "medianMs": 124.22445008996874,
+              "maximumMs": 132.07629998214543,
+              "count": 12
+            }
+          }
+        },
+        {
+          "phase": "exact-invalid",
+          "method": "completion",
+          "timings": {
+            "baseline": {
+              "medianMs": 2.8600000659935176,
+              "maximumMs": 3.5302999895066023,
+              "count": 12
+            },
+            "candidate": {
+              "medianMs": 2.884300018195063,
+              "maximumMs": 3.2769000390544534,
+              "count": 12
+            }
+          }
+        },
+        {
+          "phase": "exact-invalid",
+          "method": "signatureHelp",
+          "timings": {
+            "baseline": {
+              "medianMs": 3.1846000347286463,
+              "maximumMs": 3.651699982583523,
+              "count": 12
+            },
+            "candidate": {
+              "medianMs": 3.2965500140562654,
+              "maximumMs": 4.171999986283481,
+              "count": 12
+            }
+          }
+        }
+      ]
+    },
+    {
+      "implementation": "direct-scalar",
+      "scenario": "cold-256",
+      "result": {
+        "path": "ide/build/Release/lsp-cursor-type-reads-20261129/fast-cold-256/comparison.json",
+        "sha256": "bf8abf53c0108e3ed6891d7baac1e397ba20c5ecf567c43dc496458ea9a30d94",
+        "bytes": 90082
+      },
+      "queries": 96,
+      "timings": [
+        {
+          "phase": "first-invalid",
+          "method": "completion",
+          "timings": {
+            "baseline": {
+              "medianMs": 565.5190499965101,
+              "maximumMs": 586.437200079672,
+              "count": 12
+            },
+            "candidate": {
+              "medianMs": 537.3265499947593,
+              "maximumMs": 573.5670999856666,
+              "count": 12
+            }
+          }
+        },
+        {
+          "phase": "first-invalid",
+          "method": "signatureHelp",
+          "timings": {
+            "baseline": {
+              "medianMs": 561.4977999939583,
+              "maximumMs": 582.5227999594063,
+              "count": 12
+            },
+            "candidate": {
+              "medianMs": 531.749349902384,
+              "maximumMs": 578.8851000834256,
+              "count": 12
+            }
+          }
+        },
+        {
+          "phase": "exact-invalid",
+          "method": "completion",
+          "timings": {
+            "baseline": {
+              "medianMs": 2.5883999769575894,
+              "maximumMs": 3.1375999096781015,
+              "count": 12
+            },
+            "candidate": {
+              "medianMs": 2.5302000576630235,
+              "maximumMs": 3.1840000301599503,
+              "count": 12
+            }
+          }
+        },
+        {
+          "phase": "exact-invalid",
+          "method": "signatureHelp",
+          "timings": {
+            "baseline": {
+              "medianMs": 3.0831999611109495,
+              "maximumMs": 3.361700102686882,
+              "count": 12
+            },
+            "candidate": {
+              "medianMs": 2.908450027462095,
+              "maximumMs": 3.819399978965521,
+              "count": 12
+            }
+          }
+        }
+      ]
+    },
+    {
+      "implementation": "direct-scalar",
+      "scenario": "warm-32",
+      "result": {
+        "path": "ide/build/Release/lsp-cursor-type-reads-20261129/fast-warm-32/comparison.json",
+        "sha256": "e86e4436e7fc6cdb3709610e6c16063956145a82bb2320fb2d40af54768d0848",
+        "bytes": 132775
+      },
+      "queries": 144,
+      "timings": [
+        {
+          "phase": "edited-valid",
+          "method": "signatureHelp",
+          "timings": {
+            "baseline": {
+              "medianMs": 58.773449913132936,
+              "maximumMs": 70.0702000176534,
+              "count": 12
+            },
+            "candidate": {
+              "medianMs": 55.90764997759834,
+              "maximumMs": 59.73979993723333,
+              "count": 12
+            }
+          }
+        },
+        {
+          "phase": "edited-valid",
+          "method": "completion",
+          "timings": {
+            "baseline": {
+              "medianMs": 60.81819999963045,
+              "maximumMs": 67.7349999314174,
+              "count": 12
+            },
+            "candidate": {
+              "medianMs": 56.36215000413358,
+              "maximumMs": 61.23759993351996,
+              "count": 12
+            }
+          }
+        },
+        {
+          "phase": "first-invalid",
+          "method": "completion",
+          "timings": {
+            "baseline": {
+              "medianMs": 18.058100016787648,
+              "maximumMs": 21.380100050009787,
+              "count": 12
+            },
+            "candidate": {
+              "medianMs": 17.97070004977286,
+              "maximumMs": 19.446999998763204,
+              "count": 12
+            }
+          }
+        },
+        {
+          "phase": "first-invalid",
+          "method": "signatureHelp",
+          "timings": {
+            "baseline": {
+              "medianMs": 17.680550052318722,
+              "maximumMs": 21.521000075154006,
+              "count": 12
+            },
+            "candidate": {
+              "medianMs": 17.867850023321807,
+              "maximumMs": 19.56609997432679,
+              "count": 12
+            }
+          }
+        },
+        {
+          "phase": "exact-invalid",
+          "method": "completion",
+          "timings": {
+            "baseline": {
+              "medianMs": 2.283100038766861,
+              "maximumMs": 3.061200026422739,
+              "count": 12
+            },
+            "candidate": {
+              "medianMs": 2.3886500275693834,
+              "maximumMs": 3.004700061865151,
+              "count": 12
+            }
+          }
+        },
+        {
+          "phase": "exact-invalid",
+          "method": "signatureHelp",
+          "timings": {
+            "baseline": {
+              "medianMs": 2.4078000569716096,
+              "maximumMs": 3.61799995880574,
+              "count": 12
+            },
+            "candidate": {
+              "medianMs": 2.8250000323168933,
+              "maximumMs": 3.383300034329295,
+              "count": 12
+            }
+          }
+        }
+      ]
+    },
+    {
+      "implementation": "direct-scalar",
+      "scenario": "warm-256",
+      "result": {
+        "path": "ide/build/Release/lsp-cursor-type-reads-20261129/fast-warm-256/comparison.json",
+        "sha256": "49c9be850dbe1f31981f5f6a232f22ed8b178b19ae46e8225dcda68e8db80781",
+        "bytes": 133892
+      },
+      "queries": 144,
+      "timings": [
+        {
+          "phase": "edited-valid",
+          "method": "completion",
+          "timings": {
+            "baseline": {
+              "medianMs": 611.7818499915302,
+              "maximumMs": 725.4297999897972,
+              "count": 12
+            },
+            "candidate": {
+              "medianMs": 594.7803999879397,
+              "maximumMs": 671.7498999787495,
+              "count": 12
+            }
+          }
+        },
+        {
+          "phase": "edited-valid",
+          "method": "signatureHelp",
+          "timings": {
+            "baseline": {
+              "medianMs": 603.4274500561878,
+              "maximumMs": 723.2607000041753,
+              "count": 12
+            },
+            "candidate": {
+              "medianMs": 591.861049993895,
+              "maximumMs": 674.2142000002787,
+              "count": 12
+            }
+          }
+        },
+        {
+          "phase": "first-invalid",
+          "method": "signatureHelp",
+          "timings": {
+            "baseline": {
+              "medianMs": 121.44789996091276,
+              "maximumMs": 140.43319993652403,
+              "count": 12
+            },
+            "candidate": {
+              "medianMs": 122.16045003151521,
+              "maximumMs": 131.54360000044107,
+              "count": 12
+            }
+          }
+        },
+        {
+          "phase": "first-invalid",
+          "method": "completion",
+          "timings": {
+            "baseline": {
+              "medianMs": 124.21614996856079,
+              "maximumMs": 138.56069999746978,
+              "count": 12
+            },
+            "candidate": {
+              "medianMs": 121.00959999952465,
+              "maximumMs": 131.74780004192144,
+              "count": 12
+            }
+          }
+        },
+        {
+          "phase": "exact-invalid",
+          "method": "completion",
+          "timings": {
+            "baseline": {
+              "medianMs": 2.5554499588906765,
+              "maximumMs": 3.1758000841364264,
+              "count": 12
+            },
+            "candidate": {
+              "medianMs": 2.750299987383187,
+              "maximumMs": 3.1874999403953552,
+              "count": 12
+            }
+          }
+        },
+        {
+          "phase": "exact-invalid",
+          "method": "signatureHelp",
+          "timings": {
+            "baseline": {
+              "medianMs": 2.980499994009733,
+              "maximumMs": 3.287100000306964,
+              "count": 12
+            },
+            "candidate": {
+              "medianMs": 3.1718999962322414,
+              "maximumMs": 3.6147000500932336,
+              "count": 12
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "archive": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-cursor-type-reads-20261130/evidence.tar.gz",
+      "sha256": "bab87d8f190b094abe0d81d1f4bd3885d300871725c44e9fa1117b35e29fc79a",
+      "bytes": 24163397
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-cursor-type-reads-20261130/evidence.tar.gz.manifest.json",
+      "sha256": "15b8a9e4b0450a3837cb33a634e272b0d32af59d49aabf4fd88bb2b462ba4bfb",
+      "bytes": 514603
+    },
+    "entries": 1127,
+    "uniquePayloads": 670
+  }
+}
