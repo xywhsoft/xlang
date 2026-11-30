@@ -106,6 +106,11 @@ def check_matrix(path, mode, report, report_digest, expected_digest=None):
     require(result['planSha256'] == plan_digest and result['status'] == receipt['benchmarkStatus'],
             f'{mode} result disagrees with its plan or receipt.')
     command = receipt['command']
+    wait_option = '--pair-headroom-wait-seconds'
+    wait = plan.get('pairHeadroomWaitSeconds', 0)
+    require(command.count(wait_option) == bool(wait) and
+            (not wait or command[command.index(wait_option) + 1] == str(wait)),
+            f'{mode} command disagrees with its pair headroom policy.')
     base_image = PureWindowsPath(command[command.index('--baseline') + 1])
     other_image = PureWindowsPath(command[command.index('--candidate') + 1])
     require(base_image.name == 'xlang-ls.exe' and base_image.parent == other_image.parent and
@@ -148,6 +153,10 @@ def run(args):
     require(sha(path) == digest, 'Candidate report changed during evidence verification.')
     ready = (checks['calibration']['status'] == 'calibration-passed' and
              checks['comparison']['status'] == 'performance-matrix-passed')
+    if ready:
+        require(checks['calibration'].get('pairHeadroomWaitSeconds', 0) ==
+                checks['comparison'].get('pairHeadroomWaitSeconds', 0),
+                'Calibration and comparison must use the same pair headroom policy.')
     return dict(schema=1, status='ready' if ready else 'performance-pending', platform=report['platform'],
                 candidateReport=str(path), candidateReportSha256=digest, candidateDirectory=str(candidate),
                 candidateVersion=report['candidateVersion'], installedVersion=report['installedVersion'],

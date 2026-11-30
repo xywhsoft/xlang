@@ -64,6 +64,32 @@ def nonnegative_measurement(value):
     return (type(value) is int or type(value) is float and math.isfinite(value)) and value >= 0
 
 
+def audit_pair_headroom(plan, result, cases, pairs, floor, functional):
+    wait = plan.get('pairHeadroomWaitSeconds', 0)
+    require(type(wait) is int and wait >= 0 and not (wait and functional),
+            'Invalid benchmark pair headroom policy.')
+    if not wait:
+        require('pairHeadroom' not in result, 'Unexpected benchmark pair headroom readings.')
+        return {}
+    readings = result['pairHeadroom']
+    groups = itertools.groupby(readings, key=lambda row: (row['case'], row['pair']))
+    expected = list(itertools.product(cases, range(pairs)))
+    seen = []
+    for key, rows in groups:
+        seen.append(key)
+        qualified = False
+        for row in rows:
+            amounts = [row['availablePhysical'], row['availableCommit']]
+            require(type(row['pair']) is int and row['phase'] == 'pair-admission' and row['requiredGiB'] == floor
+                    and all(type(value) is int and value >= 0 for value in amounts),
+                    'Invalid benchmark pair headroom reading.')
+            require(not qualified, 'Each pair must start on its first qualified reading.')
+            qualified = min(amounts) >= floor * 2**30
+        require(qualified, 'Each pair must start on its first qualified reading.')
+    require(seen == expected, 'Missing or unordered benchmark pair headroom readings.')
+    return dict(pairHeadroomWaitSeconds=wait, pairHeadroomReadings=len(readings))
+
+
 def audit_matrix(plan, result, mode, pairs, returncode, images):
     cases = {f'{count}-{topology}-{edit}': [count, topology, edit]
              for count, topology, edit in itertools.product(FUNCTIONS, TOPOLOGIES, EDITS)}
@@ -78,6 +104,7 @@ def audit_matrix(plan, result, mode, pairs, returncode, images):
             'Benchmark plan does not describe the requested matrix.')
     for path, digest in images.items():
         require(plan['protected'].get(str(path)) == digest, f'Wrong benchmark program: {path}')
+    headroom = audit_pair_headroom(plan, result, cases, pairs, initial, functional)
     chains = set(itertools.product(cases, range(pairs), VARIANTS))
     processes = result['processes']
     require(len(processes) == plan['expectedProcesses'] == len(chains) and
@@ -143,7 +170,7 @@ def audit_matrix(plan, result, mode, pairs, returncode, images):
     return dict(status=status, performanceMatrixPassed=status == 'performance-matrix-passed',
                 caseCount=len(cases), queries=len(queries), processes=len(processes),
                 gateCount=len(gates), failedGates=failures,
-                minimumAvailableCommitGiB=min(row['availableCommit'] for row in resources) / 2**30)
+                minimumAvailableCommitGiB=min(row['availableCommit'] for row in resources) / 2**30, **headroom)
 
 
 def run(args):
@@ -186,6 +213,8 @@ def run(args):
                 command.append('--calibrate')
             elif functional:
                 command += ['--functional-only', '--initial-available-gib', '3']
+            if args.pair_headroom_wait_seconds:
+                command += ['--pair-headroom-wait-seconds', str(args.pair_headroom_wait_seconds)]
             receipt['command'] = command
             with (output / 'benchmark.log').open('wb') as log:
                 proc = subprocess.run(command, cwd=runtime, env=env, stdout=log,
@@ -225,9 +254,13 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--mode', choices=('comparison', 'calibration', 'functional-only'), default='comparison')
     parser.add_argument('--pairs', type=int, default=4)
+    parser.add_argument('--pair-headroom-wait-seconds', type=int, default=0,
+                        help='Wait before each performance pair for the same 5 GiB startup headroom.')
     args = parser.parse_args()
     if os.name != 'nt' or not 2 <= args.pairs <= 32:
         parser.error('Use Windows and 2..32 process pairs per case.')
+    if args.pair_headroom_wait_seconds < 0 or (args.pair_headroom_wait_seconds and args.mode == 'functional-only'):
+        parser.error('Pair headroom waiting requires a positive budget and a performance mode.')
     try:
         return run(args)
     except (OSError, ValueError) as error:

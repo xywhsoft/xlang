@@ -63,6 +63,10 @@ class ProcessMemory(ctypes.Structure):
             'peakNonPagedPool', 'nonPagedPool', 'pagefile', 'peakPagefile', 'private')]
 
 
+class ResourceFloorError(RuntimeError):
+    pass
+
+
 class Counters:
     def __init__(self):
         self.kernel = ctypes.WinDLL('kernel32', use_last_error=True)
@@ -126,7 +130,20 @@ class Counters:
                    **{name: getattr(value, name) for name, _ in value._fields_})
         rows.append(row)
         if min(value.availablePhysical, value.availableCommit) < minimum*1024**3:
-            raise RuntimeError('system memory/commit floor: '+json.dumps(row))
+            raise ResourceFloorError('system memory/commit floor: '+json.dumps(row))
+
+
+def wait_for_pair_headroom(counters, readings, minimum, seconds, case, pair):
+    deadline = time.monotonic() + seconds
+    while True:
+        try:
+            counters.qualify(readings, minimum, phase='pair-admission', case=case, pair=pair)
+            return
+        except ResourceFloorError:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise
+            time.sleep(min(5, remaining))
 
 
 def make_body(count, generation, topology, edit):
@@ -246,6 +263,8 @@ def main():
     parser.add_argument('--declaration-ratio-512', type=float, default=1.05)
     parser.add_argument('--minimum-available-gib', type=float, default=3)
     parser.add_argument('--initial-available-gib', type=float, default=5)
+    parser.add_argument('--pair-headroom-wait-seconds', type=int, default=0,
+                        help='Wait up to this many seconds for initial headroom before each isolated performance pair.')
     args = parser.parse_args()
     if os.name != 'nt':
         parser.error('this process-counter backend requires Windows')
@@ -273,6 +292,9 @@ def main():
         parser.error('require finite positive memory floor and initial headroom >= floor')
     if not args.functional_only and (args.minimum_available_gib < 3 or args.initial_available_gib < 5):
         parser.error('performance runs require >=3 GiB per-query floor and >=5 GiB initial headroom')
+    if args.pair_headroom_wait_seconds < 0 or (args.pair_headroom_wait_seconds and
+                                              (args.functional_only or not args.isolated_processes)):
+        parser.error('pair headroom waiting requires a positive budget and isolated performance processes')
     if (args.calibrate or args.functional_only) and any(v != 1.05 for v in ratios.values()):
         parser.error('benefit ratios apply only to comparison mode')
     if not args.calibrate and not args.functional_only and not args.candidate:
@@ -348,12 +370,17 @@ def main():
                 'Failed A/A relative gates expose variation;an absolute-budget failure can also indicate a slow baseline. Comparison alone doesnot establish causalattribution or final feature acceptance.',
                 'Functional-only mode evaluates no performance gates and supports no performance conclusion.'],
         machine=dict(platform=platform.platform(), processor=platform.processor(), logicalCpus=os.cpu_count()))
+    if args.pair_headroom_wait_seconds:
+        plan['pairHeadroomWaitSeconds'] = args.pair_headroom_wait_seconds
     plan_path = output/'plan.json'
     plan_path.write_text(json.dumps(plan, indent=2)+'\n', encoding='utf8', newline='\n')
     record = dict(status='running', accepted=False, plan=str(plan_path), planSha256=sha(plan_path),
                   resources=[], queries=[], cpuQueries=[], processes=[])
     checkpoint_path = output/'checkpoint.jsonl'
     positions = dict.fromkeys(('resources', 'queries', 'cpuQueries', 'processes'), 0)
+    if args.pair_headroom_wait_seconds:
+        record['pairHeadroom'] = []
+        positions['pairHeadroom'] = 0
 
     def publish_progress():
         (output/'progress.json').write_text(json.dumps(dict(status=record['status'],
@@ -381,6 +408,12 @@ def main():
             for pair in range(args.pairs):
                 variants = ('baseline', 'candidate')
                 if args.isolated_processes:
+                    if args.pair_headroom_wait_seconds:
+                        try:
+                            wait_for_pair_headroom(counters, record['pairHeadroom'], args.initial_available_gib,
+                                                   args.pair_headroom_wait_seconds, case, pair)
+                        finally:
+                            checkpoint()
                     for variant in variants[::1 if pair%2 == 0 else -1]:
                         counters.qualify(record['resources'], args.minimum_available_gib, phase='process', case=case, pair=pair, variant=variant)
                         client = AutomaticClient(servers[variant], output/'absent/xl.exe', folder)

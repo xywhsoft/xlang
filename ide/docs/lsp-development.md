@@ -12,6 +12,8 @@ python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mod
 
 每次使用新输出目录。`qualification.json` 记录模式、资源预检、组合摘要和结果。`benchmark/` 保存计划、逐请求结果及进程日志。正式测试要求启动时至少 5 GiB、运行中至少 3 GiB 的可用物理内存及提交额度。资源不足时，结果为 `resource-preflight`。正确性复验可显式选择 `--mode functional-only`，只核对分析结果与进程退出记录。正式性能对照的 96 项门槛全部通过时，结果为 `performance-matrix-passed`。随包发布还核对同版本校准与配套 IDE 的验收记录。
 
+可用提交额度波动时，在同版本校准和候选对照中都传入 `--pair-headroom-wait-seconds 180`。每对独立进程启动前最多等待 180 秒，每 5 秒核对一次物理内存和提交额度，两者均达到 5 GiB 时开始该对测试。等待只发生在进程对之间，计时中的资源下限为 3 GiB。`pairHeadroom` 保存每次等待采样，发布验收会按实际场景和进程对的顺序逐项核对。
+
 运行中可看 `benchmark/progress.json`。每批已采集的资源、请求和进程记录按顺序追加到 `benchmark/checkpoint.jsonl`。进程被系统中止时可读取其中完整的行，按各字段拼接对应数组。供验收器读取的 `benchmark/result.json` 在退出时生成。
 
 0.129 的 Windows 同版本校准复跑在完成 1,409 次请求后触发资源门槛，当时可用提交额度为 2.87 GiB。95 批追加记录逐项吻合退出报告。以同批数据重算，旧方式在测试过程中会写入 437.5 MiB，追加日志实际写入 5.59 MiB。顺序和成对两种运行方式均通过实机检查，历史校准收据可重放。0.129 的正式性能验收仍待完成。[追加记录验收](../../dev/release-materials/provenance/lsp-matrix-checkpoint-20261130.json)

@@ -8,7 +8,9 @@ from itertools import product
 from pathlib import Path, PureWindowsPath
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
-from benchmark_lsp_analysis import Counters, append_checkpoint, evaluate, summarize, validate_affinity_options
+from unittest.mock import Mock, patch
+from benchmark_lsp_analysis import (Counters, ResourceFloorError, append_checkpoint, evaluate, summarize,
+                                    validate_affinity_options, wait_for_pair_headroom)
 from check_lsp_release_candidate import check_functional, check_matrix, check_workspace_coverage
 from check_lsp_release_matrix import audit_matrix, sha
 
@@ -26,6 +28,27 @@ class AffinityOptionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'disjoint'):validate_affinity_options(3,1,True)
     def test_live_peer_mode_is_rejected(self):
         with self.assertRaisesRegex(ValueError,'isolated'):validate_affinity_options(2,1,False)
+
+
+class PairHeadroomWaitTests(unittest.TestCase):
+    def test_resamples_until_headroom_recovers(self):
+        counters = SimpleNamespace(qualify=Mock(side_effect=[ResourceFloorError('low commit'), None]))
+        readings = []
+        with patch('benchmark_lsp_analysis.time.monotonic', side_effect=[0, 1]), \
+             patch('benchmark_lsp_analysis.time.sleep') as sleep:
+            wait_for_pair_headroom(counters, readings, 5, 10, 'fixture', 2)
+        self.assertEqual(counters.qualify.call_count, 2)
+        counters.qualify.assert_called_with(readings, 5, phase='pair-admission', case='fixture', pair=2)
+        sleep.assert_called_once_with(5)
+
+    def test_expiry_and_counter_failure_end_wait(self):
+        for error, clock, delays in ((ResourceFloorError('low commit'), [0, 2, 3], 1),
+                                     (OSError('counter failed'), [0], 0)):
+            counters = SimpleNamespace(qualify=Mock(side_effect=error))
+            with patch('benchmark_lsp_analysis.time.monotonic', side_effect=clock), \
+                 patch('benchmark_lsp_analysis.time.sleep') as sleep, self.assertRaises(type(error)):
+                wait_for_pair_headroom(counters, [], 5, 3, 'fixture', 0)
+            self.assertEqual(sleep.call_count, delays)
 
 
 class CheckpointTests(unittest.TestCase):
@@ -160,6 +183,32 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
     def audit(self, mode, code=0):
         return audit_matrix(self.plan, self.result, mode, 2, code, self.images)
 
+    def add_pair_headroom(self):
+        self.plan['pairHeadroomWaitSeconds'] = 30
+        readings = [dict(case=case, pair=pair, phase='pair-admission', requiredGiB=5,
+                         availablePhysical=8 << 30, availableCommit=6 << 30)
+                    for case, pair in product(self.plan['cases'], range(2))]
+        self.result['pairHeadroom'] = [dict(readings[0], availableCommit=4 << 30), *readings]
+
+    def test_pair_headroom_keeps_failed_wait_reads_separate(self):
+        self.matrix('comparison')
+        self.add_pair_headroom()
+        audited = self.audit('comparison')
+        self.assertEqual(audited['pairHeadroomWaitSeconds'], 30)
+        self.assertEqual(audited['pairHeadroomReadings'], 25)
+        self.assertEqual(audited['minimumAvailableCommitGiB'], 5)
+        self.result['pairHeadroom'][1]['availablePhysical'] = 4 << 30
+        with self.assertRaisesRegex(ValueError, 'first qualified'):
+            self.audit('comparison')
+
+    def test_pair_headroom_rejects_missing_or_reordered_pairs(self):
+        self.matrix('comparison')
+        self.add_pair_headroom()
+        readings = self.result['pairHeadroom']
+        readings.append(readings.pop(2))
+        with self.assertRaisesRegex(ValueError, 'Missing or unordered'):
+            self.audit('comparison')
+
     def test_functional_success_never_qualifies_performance(self):
         self.matrix('functional-only')
         report = self.audit('functional-only')
@@ -222,7 +271,7 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'resource readings'):
             self.audit('calibration')
 
-    def candidate_evidence(self, directory, mode, wrong_runtime=False):
+    def candidate_evidence(self, directory, mode, wrong_runtime=False, wait=False):
         self.matrix(mode)
         installed = {'xlang-ls.exe': 'baseline-hash', 'xl.dll': 'engine-hash',
                      'xlc.dll': 'frontend-hash', 'xge.dll': 'xge-hash'}
@@ -238,6 +287,10 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
             self.plan['protected'][str(base_image.with_name(name))] = installed[name]
         if wrong_runtime:
             self.plan['protected'][str(base_image.with_name('xlc.dll'))] = 'wrong-frontend-hash'
+        command = ['bench.py', '--baseline', str(base_image), '--candidate', str(other_image)]
+        if wait:
+            self.add_pair_headroom()
+            command += ['--pair-headroom-wait-seconds', '30']
         files = directory / 'benchmark'
         files.mkdir(parents=True)
         plan, results = files / 'plan.json', files / 'result.json'
@@ -250,7 +303,7 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
             schema=1, mode=mode, inputsVerified=True, candidateReportSha256='report-hash',
             installedHashes=installed, candidateHashes=candidate,
             baselineVersion='0.110', candidateVersion='0.111', benchmarkStatus='passed', benchmarkExit=0,
-            command=['bench.py', '--baseline', str(base_image), '--candidate', str(other_image)],
+            command=command,
             planSha256=sha(plan), resultSha256=sha(results), **summary)), encoding='utf8')
         report = dict(liveReleaseAfter=installed, candidate=candidate, installedVersion='0.110',
                       candidateVersion='0.111')
@@ -273,6 +326,16 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
             receipt, results, report = self.candidate_evidence(Path(folder), 'comparison')
             results.write_text('{}', encoding='utf8')
             with self.assertRaisesRegex(ValueError, 'Evidence digest differs'):
+                check_matrix(receipt, 'comparison', report, 'report-hash')
+
+    def test_candidate_checks_pair_headroom_argument(self):
+        with TemporaryDirectory() as folder:
+            receipt, _, report = self.candidate_evidence(Path(folder), 'comparison', wait=True)
+            self.assertEqual(check_matrix(receipt, 'comparison', report, 'report-hash')['pairHeadroomReadings'], 25)
+            data = json.loads(receipt.read_bytes())
+            data['command'][-1] = '10'
+            receipt.write_text(json.dumps(data), encoding='utf8')
+            with self.assertRaisesRegex(ValueError, 'command disagrees'):
                 check_matrix(receipt, 'comparison', report, 'report-hash')
 
     def test_candidate_rejects_declared_functional_count_mismatch(self):
