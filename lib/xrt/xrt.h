@@ -142935,7 +142935,12 @@ static bool __xrtCurrencyDivideProduct(uint64 iLeft, uint64 iRight,
 		*pRemainder = iLow % iDivisor;
 		return true;
 	}
-	#if defined(__SIZEOF_INT128__)
+	#if defined(__SIZEOF_INT128__) && defined(__x86_64__) && !defined(__TINYC__)
+		/* The range check above guarantees that the hardware quotient fits.
+		 * Keep this path independent of the producer's 128-bit division runtime. */
+		__asm__("divq %4" : "=a"(*pQuotient), "=d"(*pRemainder)
+			: "0"(iLow), "1"(iHigh), "r"(iDivisor) : "cc");
+	#elif defined(__SIZEOF_INT128__)
 		*pQuotient = (uint64)(iProduct / iDivisor);
 		*pRemainder = (uint64)(iProduct % iDivisor);
 	#else

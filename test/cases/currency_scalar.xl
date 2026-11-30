@@ -38,5 +38,6 @@ assert currency.toInt($2.5, CurrencyRound.halfEven) == 2
 assert currency.toInt(-$2.5, CurrencyRound.halfAwayFromZero) == -3
 assert currency.round($1.235, 2) == $1.24
 assert currency.mulRatio($0.0003, 1, 2) == $0.0002
+assert currency.mulRatio($922337203685477.5807, 9223372036854775807, 9223372036854775807) == $922337203685477.5807
 assert currency.abs(-$0.5) == $0.5
 println(literal)
