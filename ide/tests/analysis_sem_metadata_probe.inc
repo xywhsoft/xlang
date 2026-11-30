@@ -115,7 +115,9 @@ static int probeFacts(int shared)
     XL6_AstNode* root=probeTree();PROBE(root && root->inferredType && root->semanticDeclaredType);
     xarray raw={0};PROBE(xrtArrayInit(&raw,sizeof(xls_sem_raw)) && xlsSemRawNodes(root,&raw,0));
     xls_sem_unit* unit=xrtCalloc(1,sizeof(*unit));PROBE(unit);xrtAtomic32Init(&unit->references,1);unit->symbols=(xls_sem_symbol_span){100,120,100,1};
-    size_t bytes=0;PROBE(xlsSemCaptureFacts(&raw,unit,XLS_SEM_MEMO_BYTES,&bytes,shared));unit->bytes=bytes+sizeof(*unit);
+    size_t bytes=0;xls_sem_function_scratch scratch={0};
+    int captured=xlsSemCaptureFacts(&raw,unit,XLS_SEM_MEMO_BYTES,&bytes,shared,&scratch);
+    xlsSemFunctionScratchReset(&scratch,0);PROBE(captured);unit->bytes=bytes+sizeof(*unit);
     XL6_AstNode* target=xlsAstClone(root,NULL,NULL);PROBE(target);xl6AstFree(root);xrtArrayUnit(&raw);
     PROBE(xrtArrayInit(&raw,sizeof(xls_sem_raw)) && xlsSemRawNodes(target,&raw,0));
     xls_sem_entry entry={.unit=unit};xls_sem_moves moves={0};xmap sources={0};xarray positions={0};xls_sem_cursor cursor={0};

@@ -70,7 +70,10 @@ static int init(fixture* f)
  f->function->inferredType->inferredType=node(XL6_AST_TYPE,"bool");CHECK(f->function->inferredType->inferredType);
  f->unit=xrtCalloc(1,sizeof(*f->unit));CHECK(f->unit);xrtAtomic32Init(&f->unit->references,1);
  xarray raw={0};CHECK(xrtArrayInit(&raw,sizeof(xls_sem_raw)));CHECK(xlsSemRawNodes(f->function,&raw,0));
- size_t owned=0;CHECK(xlsSemCaptureFacts(&raw,f->unit,1024u*1024u,&owned,1));f->unit->bytes=sizeof(*f->unit)+owned;xrtArrayUnit(&raw);
+ size_t owned=0;xls_sem_function_scratch scratch={0};
+ int captured=xlsSemCaptureFacts(&raw,f->unit,1024u*1024u,&owned,1,&scratch);
+ xlsSemFunctionScratchReset(&scratch,0);CHECK(captured);
+ f->unit->bytes=sizeof(*f->unit)+owned;xrtArrayUnit(&raw);
  /* Model the real post-capture writers before taking final deltas. */
  f->function->semanticRegionId=11;f->function->semanticScopeDepth=1;
  body->semanticRegionId=12;body->semanticScopeDepth=2;
@@ -83,7 +86,7 @@ static int init(fixture* f)
 }
 static void drop(fixture* f){xlsSemUnitRelease(f->unit);xl6AstFree(f->function);}
 static xls_sem_ir_receipt* receipt(fixture* f,const xls_sem_ir_receipt* previous,size_t budget)
-{tracking=1;xls_sem_ir_receipt* result=xlsSemIrReceipt(f->function,f->unit,previous,budget);tracking=0;return result;}
+{int readOnly=0;tracking=1;xls_sem_ir_receipt* result=xlsSemIrReceipt(f->function,f->unit,previous,budget,&readOnly);tracking=0;return result;}
 static void mutate(XL6_AstNode* n,unsigned field)
 {
  switch(field){
@@ -260,10 +263,35 @@ static int observations(void)
  xlsSemanticCheckDestroy(check);xlsEntryCacheDestroy(cache);xlsModuleStoreRelease(store);xlsContextRelease(context);
  xrtFree(directory);xrtFree(entry);xrtFree(project);return 1;
 }
+static int scratchRetention(void)
+{
+    xls_sem_function_scratch scratch={0};
+    const size_t retain=64u*1024u;
+    const XL6_AstNode* type=NULL;
+    XL6_AstNode** slot=NULL;
+    CHECK(xrtStrBufAppend(&scratch.state,(xstrview){"state",5}));
+    CHECK(xrtStrBufReserve(&scratch.after,retain+1));
+    CHECK(xrtArrayInit(&scratch.raw,sizeof(xls_sem_raw)));
+    CHECK(xrtArrayReserve(&scratch.raw,retain/sizeof(xls_sem_raw)+1));
+    CHECK(xrtArrayInit(&scratch.types,sizeof(type)) && xrtArrayPush(&scratch.types,&type));
+    CHECK(xrtArrayInit(&scratch.slots,sizeof(slot)) && xrtArrayPush(&scratch.slots,&slot));
+    char* state=scratch.state.Data;
+    bytes types=scratch.types.Data,slots=scratch.slots.Data;
+    xlsSemFunctionScratchReset(&scratch,retain);
+    CHECK(scratch.state.Data==state && !scratch.state.Size && !*scratch.state.Data);
+    CHECK(!scratch.after.Data && !scratch.raw.Data);
+    CHECK(scratch.types.Data==types && !scratch.types.Count);
+    CHECK(scratch.slots.Data==slots && !scratch.slots.Count);
+    CHECK(xrtStrBufAppend(&scratch.state,(xstrview){"new",3}));
+    CHECK(scratch.state.Data==state && !strcmp(scratch.state.Data,"new"));
+    xlsSemFunctionScratchReset(&scratch,0);
+    CHECK(!scratch.state.Data && !scratch.types.Data && !scratch.slots.Data);
+    return 1;
+}
 int main(void)
 {
- fixture warm;if(!init(&warm))return 1;xls_sem_ir_receipt* r=xlsSemIrReceipt(warm.function,warm.unit,NULL,1024u*1024u);if(!r)return 1;xlsSemIrReceiptRelease(r);drop(&warm);
- if(!lexicalShape() || !fields() || !boundaries() || !faults() || !differentUnits() || !cancellation() || !owners() || !observations())return 1;
+ fixture warm;int readOnly=0;if(!init(&warm))return 1;xls_sem_ir_receipt* r=xlsSemIrReceipt(warm.function,warm.unit,NULL,1024u*1024u,&readOnly);if(!r)return 1;xlsSemIrReceiptRelease(r);drop(&warm);
+ if(!lexicalShape() || !fields() || !boundaries() || !faults() || !differentUnits() || !cancellation() || !owners() || !observations() || !scratchRetention())return 1;
  if(tracked || overflow){fputs("final input fixture leaked tracked component storage\n",stderr);return 1;}
  printf("analysis_semantic_final_input_test passed: %u checks; final typed deltas,all18scalar fields/package links,nested type trees,late alias effects,COW/no hot allocations,bounds,real allocation failures,independent owner binding\n",checks);return 0;
 }

@@ -209,6 +209,26 @@ typedef struct xls_sem_moves {
     xls_sem_move only;
     size_t changed;
 } xls_sem_moves;
+typedef struct xls_sem_function_scratch {
+    xstrbuf state,after;
+    xarray raw,types,slots;
+} xls_sem_function_scratch;
+
+static void xlsSemFunctionScratchReset(xls_sem_function_scratch* scratch,size_t retainBytes)
+{
+    xstrbuf* keys[]={&scratch->state,&scratch->after};
+    for(size_t i=0;i<sizeof(keys)/sizeof(*keys);++i){
+        if(keys[i]->Capacity>retainBytes)xrtStrBufFree(keys[i]);
+        else xrtStrBufClear(keys[i]);
+    }
+    xarray* arrays[]={&scratch->raw,&scratch->types,&scratch->slots};
+    for(size_t i=0;i<sizeof(arrays)/sizeof(*arrays);++i){
+        xarray* array=arrays[i];
+        if(array->ItemSize && array->Capacity>retainBytes/array->ItemSize)xrtArrayUnit(array);
+        else array->Count=0;
+    }
+}
+
 typedef struct xls_sem_build {
     struct xls_sem_build* previous;
     xarray bodyJobs;
@@ -220,6 +240,8 @@ typedef struct xls_sem_build {
     xmap slots,sources;
     xls_sem_work work;
     xls_sem_moves moves;
+    xls_sem_function_scratch functionScratch;
+    int functionScratchBusy;
     const xarray* proofRaw;
     xls_sem_cursor queryCursor;
     xls_sem_tail** deferred;
@@ -856,29 +878,32 @@ static int xlsSemCopyFactTypesWithCursor(xarray* facts,const xls_ast_clone_optio
 }
 static int xlsSemCopyFactTypes(xarray* facts,const xls_ast_clone_options* options,size_t* bytes)
 {return xlsSemCopyFactTypesWithCursor(facts,options,NULL,NULL,bytes,0,NULL,0,NULL);}
-static int xlsSemCaptureTypes(xls_sem_unit* unit,size_t limit,size_t* bytes)
+static int xlsSemCaptureTypes(xls_sem_unit* unit,size_t limit,size_t* bytes,xls_sem_function_scratch* scratch)
 {
-    xarray types={0},slots={0};xarray* facts=&unit->facts;*bytes=0;
-    int okay=xrtArrayInit(&types,sizeof(const XL6_AstNode*)) && xrtArrayInit(&slots,sizeof(XL6_AstNode**));
+    xarray *types=&scratch->types,*slots=&scratch->slots,*facts=&unit->facts;
+    *bytes=0;
+    int okay=(types->ItemSize || xrtArrayInit(types,sizeof(const XL6_AstNode*))) &&
+        (slots->ItemSize || xrtArrayInit(slots,sizeof(XL6_AstNode**)));
     for(size_t i=0;okay && i<facts->Count;++i){
         xls_sem_fact* f=xrtArrayGet(facts,i);XL6_AstNode** fields[]={&f->inferred,&f->declaredType};
-        for(size_t j=0;okay && j<2;++j)if(*fields[j])okay=xrtArrayPush(&types,fields[j]) && xrtArrayPush(&slots,&fields[j]);
+        for(size_t j=0;okay && j<2;++j)if(*fields[j])okay=xrtArrayPush(types,fields[j]) && xrtArrayPush(slots,&fields[j]);
     }
     /* Unit facts borrow captured roots;only the immutable forest owns them.
      * Clear borrowed compiler inputs even if gathering or capture failed. */
     for(size_t i=0;i<facts->Count;++i){xls_sem_fact* f=xrtArrayGet(facts,i);f->inferred=f->declaredType=NULL;}
-    if(okay && types.Count){
+    if(okay && types->Count){
         xls_ast_intern_work work;
-        unit->types=xlsAstInternCapture((const XL6_AstNode**)types.Data,types.Count,limit,1024u*1024u,&work);
+        unit->types=xlsAstInternCapture((const XL6_AstNode**)types->Data,types->Count,limit,1024u*1024u,&work);
         okay=unit->types!=NULL;
         if(okay){
             *bytes=(size_t)work.treeBytes;
-            for(size_t i=0;i<slots.Count;++i)**(XL6_AstNode***)xrtArrayGet(&slots,i)=(XL6_AstNode*)*(const XL6_AstNode**)xrtArrayGet(&types,i);
+            for(size_t i=0;i<slots->Count;++i)**(XL6_AstNode***)xrtArrayGet(slots,i)=(XL6_AstNode*)*(const XL6_AstNode**)xrtArrayGet(types,i);
         }
     }
-    xrtArrayUnit(&types);xrtArrayUnit(&slots);return okay;
+    return okay;
 }
-static int xlsSemCaptureFacts(const xarray* nodes,xls_sem_unit* unit,size_t limit,size_t* bytes,int shareTypes)
+static int xlsSemCaptureFacts(const xarray* nodes,xls_sem_unit* unit,size_t limit,size_t* bytes,int shareTypes,
+    xls_sem_function_scratch* scratch)
 {
     xarray* facts=&unit->facts;
     *bytes=0;
@@ -899,7 +924,7 @@ static int xlsSemCaptureFacts(const xarray* nodes,xls_sem_unit* unit,size_t limi
     /* Foreground cursor/signature memos keep the original independent fact
      * representation. Static checks can retain the resource-saving forest.
      * No language,source,coordinate or private restoration rules differ. */
-    size_t owned=0; int okay=shareTypes ? xlsSemCaptureTypes(unit,limit-*bytes,&owned) :
+    size_t owned=0; int okay=shareTypes ? xlsSemCaptureTypes(unit,limit-*bytes,&owned,scratch) :
         xlsSemCopyFactTypes(facts,&(xls_ast_clone_options){.bytes=limit-*bytes},&owned);
     *bytes+=owned;
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
@@ -1213,13 +1238,23 @@ static int xl6SemCheckFunc(XL6_SemContext* ctx,XL6_AstNode* node)
         if(old && entry->typeEnd!=old->typeEnd)xlsSemReadDisable(build);
         return okay;
     }
-    size_t nodes=ctx->queryTypeNodes,bytes=ctx->queryTypeBytes; xstrbuf state={0},after={0}; xarray raw={0};
+    size_t nodes=ctx->queryTypeNodes,bytes=ctx->queryTypeBytes;
+    /* A nested check can borrow its own empty scratch while this function
+     * keeps the original pre-check state and lexical facts. */
+    xls_sem_function_scratch localScratch;
+    int sharedScratch=!build->functionScratchBusy;
+    xls_sem_function_scratch* scratch=&build->functionScratch;
+    if(sharedScratch)build->functionScratchBusy=1;
+    else{localScratch=(xls_sem_function_scratch){0};scratch=&localScratch;}
+    xstrbuf *state=&scratch->state,*after=&scratch->after;
+    xarray* raw=&scratch->raw;
     xls_raw_capture rawCapture={0};
-    int usable=(!ctx->diags || !ctx->diags->count) && xlsSemGlobalState(ctx,&state) && xrtArrayInit(&raw,sizeof(xls_sem_raw)) &&
-        xlsRawFunctionKey(entry,node,pristine,&rawCapture,&raw) && xlsSemKeyBytes(&entry->key,state.Data,state.Size);
+    int usable=(!ctx->diags || !ctx->diags->count) && xlsSemGlobalState(ctx,state) &&
+        (raw->ItemSize || xrtArrayInit(raw,sizeof(xls_sem_raw))) &&
+        xlsRawFunctionKey(entry,node,pristine,&rawCapture,raw) && xlsSemKeyBytes(&entry->key,state->Data,state->Size);
     int sameInputKey=m->trackInputs && usable && old && xlsSemEqualKey(&entry->key,&old->key);
     if(m->trackInputs && !sameInputKey)m->inputSame=0;
-    if(usable)xlsRawCapturePrepare(&rawCapture,&raw,node);
+    if(usable)xlsRawCapturePrepare(&rawCapture,raw,node);
     int okay=0,reused=0;xls_sem_reads* capturedReads=NULL;
     XL6_CompletionQuery beforeQuery={0}; if(ctx->completionQuery) beforeQuery=*ctx->completionQuery;
     /* Type allocation identity remains exact. Proven local symbol intervals
@@ -1234,7 +1269,7 @@ static int xl6SemCheckFunc(XL6_SemContext* ctx,XL6_AstNode* node)
        old->end>=old->start && old->end-old->start==old->unit->symbols.end-old->unit->symbols.start &&
        (!symbolsChanged || old->unit->symbols.local) &&
        old->typeNodes<=65536u-ctx->queryTypeNodes && old->typeBytes<=4u*1024u*1024u-ctx->queryTypeBytes) {
-        if(xlsSemApplyFactsDemand(old,&raw,&build->moves,&build->sources,&entry->positions,node,&build->queryCursor,entry->start,symbolsChanged)) {
+        if(xlsSemApplyFactsDemand(old,raw,&build->moves,&build->sources,&entry->positions,node,&build->queryCursor,entry->start,symbolsChanged)) {
             ctx->nextSymbolId=symbolEnd; ctx->types.nextId=old->typeEnd;
             ctx->queryTypeNodes+=old->typeNodes; ctx->queryTypeBytes+=old->typeBytes;
             okay=reused=1; ++build->work.reused;if(!build->compatible)++m->readWork.reused;xlsSemReadOwnChanged(build,node);
@@ -1265,7 +1300,7 @@ static int xl6SemCheckFunc(XL6_SemContext* ctx,XL6_AstNode* node)
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
        && pure
 #endif
-       && (!ctx->diags || !ctx->diags->count) && xlsSemSameShape(node,&raw,&entry->key) && xlsSemGlobalState(ctx,&after) && xlsSemEqualKey(&state,&after) &&
+       && (!ctx->diags || !ctx->diags->count) && xlsSemSameShape(node,raw,&entry->key) && xlsSemGlobalState(ctx,after) && xlsSemEqualKey(state,after) &&
        entry->key.Capacity<=XLS_SEM_MEMO_BYTES-m->bytes) {
         m->bytes+=entry->key.Capacity; size_t owned=0;
         size_t positions=entry->positions.Capacity*sizeof(xls_sem_position);
@@ -1293,10 +1328,10 @@ static int xl6SemCheckFunc(XL6_SemContext* ctx,XL6_AstNode* node)
                 unit->cursor=build->queryCursor;unit->cursor.path=marker;
                 if(marker)unit->cursorPath=marker;else unit->types=NULL;
                 if(markerBytes<=XLS_SEM_MEMO_BYTES-m->bytes-sizeof(*unit) && (!markerBytes || unit->cursor.path) &&
-                   xlsSemCaptureFacts(&raw,unit,XLS_SEM_MEMO_BYTES-m->bytes-sizeof(*unit)-markerBytes,&owned,build->deferredQuery==NULL)) {
+                   xlsSemCaptureFacts(raw,unit,XLS_SEM_MEMO_BYTES-m->bytes-sizeof(*unit)-markerBytes,&owned,build->deferredQuery==NULL,scratch)) {
                     unit->bytes=owned+sizeof(*unit)+markerBytes;
                     if(build->deferredQuery || m->raw){
-                        const xarray* savedProofRaw=build->proofRaw;build->proofRaw=&raw;
+                        const xarray* savedProofRaw=build->proofRaw;build->proofRaw=raw;
                         unit->proof=xlsSemProofCreate(unit,XLS_SEM_MEMO_BYTES-m->bytes-unit->bytes);
                         build->proofRaw=savedProofRaw;
                         if(unit->proof)unit->bytes+=unit->proof->bytes;
@@ -1308,9 +1343,12 @@ static int xl6SemCheckFunc(XL6_SemContext* ctx,XL6_AstNode* node)
         }
         if(!entry->unit) { m->bytes-=entry->key.Capacity; xrtStrBufFree(&entry->key); xlsSemEntryFactsClear(entry); }
     } else { xrtStrBufFree(&entry->key); xlsSemEntryFactsClear(entry); }
-    if(okay && entry->unit)xlsRawCaptureCommit(m,*slot,entry,&raw,&rawCapture);
+    if(okay && entry->unit)xlsRawCaptureCommit(m,*slot,entry,raw,&rawCapture);
     xrtStrBufFree(&rawCapture.header);
-    xlsSemReadsDestroy(capturedReads);xrtArrayUnit(&raw); xrtStrBufFree(&state); xrtStrBufFree(&after); return okay;
+    xlsSemReadsDestroy(capturedReads);
+    xlsSemFunctionScratchReset(scratch,sharedScratch ? 64u*1024u : 0);
+    if(sharedScratch)build->functionScratchBusy=0;
+    return okay;
 }
 void xlsFrontendSemMemoDestroy(xls_sem_memo* memo)
 {
@@ -1460,6 +1498,7 @@ static int xlsSemCheckMemo(XL6_AstNode* root,XL6_DiagList* diags,const char* mod
        (!rawScope->ordinary && (!deferred || !*deferred || !query || !query->available || query->error)) ||
        (diags && diags->count!=(query ? build.isolatedBodyDiagnostics : 0))))build.bodyFailure=1;
     xlsSemBodyJobsFree(&build.bodyJobs);
+    xlsSemFunctionScratchReset(&build.functionScratch,0);
     xlsActiveSemBuild=build.previous; xrtMapUnit(&build.slots); xrtMapUnit(&build.sources);
     xrtMapUnit(&build.readCache);
     xrtMapUnit(&build.moves.paths); xrtArrayUnit(&build.moves.changedSources);
