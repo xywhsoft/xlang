@@ -360,6 +360,8 @@ Windows 的 512 函数定向剖析中，两个场景的完整键编码次数均�
 
 Windows 和 Linux x64 均通过两组定向原生测试及 47 组协议回归。Windows 还通过 13 项 IDE 联调、109,256 行工作区检查和 720 次功能矩阵请求。0.130 清单的同版本校准完成 1,440 次请求，最低可用提交额度为 4.81 GiB，96 项中有 8 项时延指标超限。[类型索引构建、验收及校准记录](../../dev/release-materials/provenance/lsp-first-check-intern-20261130.json)
 
+0.131 清单使用随包 0.110 进行正式同版本校准。前两次启动预检的可用提交额度为 4.13 和 4.65 GiB。第三次通过预检并完成 1,979 次请求，随后可用提交额度降至 2.82 GiB，触发 3 GiB 运行下限。候选状态为 `performance-pending`。[0.131 正式校准记录](../../dev/release-materials/provenance/lsp-0131-formal-20261130.json)
+
 ## Linux x64 协议、stdio、工作区和编译器工具链复验
 
 在仓库根目录构建独立的 `xlang-ls`。日常验证使用 `release/linux_x64` 的编译器和工作目录。涉及大小写或文件身份的协议夹具放在 Linux 本地文件系统上。
