@@ -1,0 +1,809 @@
+{
+  "experiment": "XGE Shape ownership and xvalue conversion",
+  "date": "2026-11-30",
+  "fixtureCommit": "35b652088fbd88dd99de70f7b01c2bea20ff282c",
+  "fixtureDirectory": "test/interop/xge_ownership",
+  "report": "docs/xge-local-ownership-experiment-20261130.md",
+  "machine": "AMD Ryzen 5 5600, 6 cores, 12 logical processors",
+  "toolchain": "xlang 0.6.2 local delivered toolchain; XGE package 3.0.0 ABI 2",
+  "configuration": {
+    "linkage": "static AOT with delivered XGE3 and XRT, no xlang or XGE shared library imports",
+    "xrtMemoryDebugEnabled": true,
+    "separateCounterInvocations": true,
+    "rounds": 9,
+    "warmupRounds": 2,
+    "operationsPerSample": {
+      "id": 400000,
+      "bounds": 12000,
+      "shape_lifetime": 25000,
+      "svg_return": 4000
+    },
+    "operationsPerAllocationSample": 256,
+    "expectedChecksumPerOperation": {
+      "id": 7,
+      "bounds": 73,
+      "shape_lifetime": 1,
+      "svg_return": 460
+    }
+  },
+  "platforms": {
+    "windows": {
+      "execution": "Windows native x64",
+      "tools": [
+        {
+          "path": "release/win_x64/xl.exe",
+          "sha256": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e"
+        },
+        {
+          "path": "release/win_x64/xlc.dll",
+          "sha256": "9066d2eb7c08a189ff05eb8d73ab0fe495a8a6f7cd2c9faac0f16dce576cf9a8"
+        },
+        {
+          "path": "release/win_x64/xl.dll",
+          "sha256": "8835257aa1a4a50fc81f592c0dc724a2d3ad1b5f9b240fcdf8be506c76033141"
+        }
+      ],
+      "xgeInputs": [
+        {
+          "path": "release/win_x64/static/xge3/packages/_xge_native/native/libxge3_static.a",
+          "sha256": "2485fe11e4ddadf9542bb7be13f68372e9e55dcbbf27bd2ffc9c476283e5859c"
+        },
+        {
+          "path": "release/win_x64/static/xge3/packages/_xge_native/include/xge3_runtime.h",
+          "sha256": "9f65f1446196ba64cc8639a7505fa5203dde7dd849ac1f73a3b45e3908519f33"
+        },
+        {
+          "path": "release/win_x64/static/xge3/packages/_xge_native/xlang.package.json",
+          "sha256": "740a35d2c0c2e0f531bd5bbd65276a934c6a4f0a9c70f17fb52ccb273b509c9c"
+        },
+        {
+          "path": "release/win_x64/static/xge3/packages/xge/xlang.package.json",
+          "sha256": "3c3b832d57c7c731cc691826005aef5884080a03e919b00bf1563fa771b534c7"
+        },
+        {
+          "path": "release/win_x64/static/xge3/packages/xge/src/shapes.xl",
+          "sha256": "97a7aea9ebb31eee751d4aad2e322bfbb57c45641fbbf5f0d950389b6010c32d"
+        }
+      ],
+      "benchmarkBinary": {
+        "path": "build/xge-ownership-20261130/windows.exe",
+        "sha256": "2b46c925464e649b72736b69b4c9bf292e6144e430942ff25fa6f9e9a7cff9f8"
+      },
+      "generatedC": {
+        "path": "build/xge-ownership-20261130/windows-generated.c",
+        "sha256": "79c463ca2994d4272f44dddab59e95a49950191cd9f0f705246ef7bef8a89b07"
+      },
+      "rawSamples": {
+        "path": "build/xge-ownership-20261130/windows-samples/results.json",
+        "sha256": "d5706e8485cbd86f155492a63f38ac851ef24778d6bb461561cc99891240ea8a"
+      },
+      "timingNsPerOperation": {
+        "id": {
+          "native_c": {
+            "median": 7.752,
+            "minimum": 4.5955,
+            "maximum": 8.13475,
+            "quartiles": [
+              7.447,
+              7.752,
+              7.93675
+            ]
+          },
+          "checked_c": {
+            "median": 1224.50875,
+            "minimum": 1099.50025,
+            "maximum": 1513.50075,
+            "quartiles": [
+              1162.106,
+              1224.50875,
+              1414.22625
+            ]
+          },
+          "xlang": {
+            "median": 1316.61525,
+            "minimum": 1154.86225,
+            "maximum": 1672.01575,
+            "quartiles": [
+              1228.71975,
+              1316.61525,
+              1512.83975
+            ]
+          },
+          "one_scope": {
+            "median": 6.53725,
+            "minimum": 4.56,
+            "maximum": 8.67375,
+            "quartiles": [
+              5.39,
+              6.53725,
+              7.99725
+            ]
+          }
+        },
+        "bounds": {
+          "native_c": {
+            "median": 5815.75,
+            "minimum": 4831.125,
+            "maximum": 6302.25,
+            "quartiles": [
+              4979.408333333334,
+              5815.75,
+              5889.225
+            ]
+          },
+          "checked_c": {
+            "median": 6805.675,
+            "minimum": 6029.75,
+            "maximum": 8273.658333333333,
+            "quartiles": [
+              6756.933333333333,
+              6805.675,
+              7371.2
+            ]
+          },
+          "xlang": {
+            "median": 6984.725,
+            "minimum": 5499.575,
+            "maximum": 8081.725,
+            "quartiles": [
+              6202.633333333333,
+              6984.725,
+              7236.175
+            ]
+          },
+          "one_scope": {
+            "median": 5750.108333333334,
+            "minimum": 4740.733333333334,
+            "maximum": 6280.691666666667,
+            "quartiles": [
+              5181.7,
+              5750.108333333334,
+              6168.916666666667
+            ]
+          }
+        },
+        "shape_lifetime": {
+          "native_c": {
+            "median": 1461.512,
+            "minimum": 1268.74,
+            "maximum": 1655.116,
+            "quartiles": [
+              1381.3,
+              1461.512,
+              1540.672
+            ]
+          },
+          "checked_c": {
+            "median": 7899.936,
+            "minimum": 6552.828,
+            "maximum": 8507.92,
+            "quartiles": [
+              7468.132,
+              7899.936,
+              8306.872
+            ]
+          },
+          "xlang_local": {
+            "median": 9943.88,
+            "minimum": 8653.176,
+            "maximum": 10425.24,
+            "quartiles": [
+              8881.864,
+              9943.88,
+              10375.78
+            ]
+          },
+          "xlang_return": {
+            "median": 10493.088,
+            "minimum": 9208.892,
+            "maximum": 11599.32,
+            "quartiles": [
+              10262.484,
+              10493.088,
+              10643.044
+            ]
+          }
+        },
+        "svg_return": {
+          "c_adopt": {
+            "median": 108683.425,
+            "minimum": 105706.7,
+            "maximum": 125242.975,
+            "quartiles": [
+              106732.075,
+              108683.425,
+              115494.975
+            ]
+          },
+          "c_copy": {
+            "median": 111664.45,
+            "minimum": 108519.025,
+            "maximum": 131532.1,
+            "quartiles": [
+              109421.725,
+              111664.45,
+              120950.275
+            ]
+          },
+          "xlang_local": {
+            "median": 113879.825,
+            "minimum": 107889.7,
+            "maximum": 128631.9,
+            "quartiles": [
+              111331.75,
+              113879.825,
+              117990.425
+            ]
+          },
+          "xlang_return": {
+            "median": 114489.15,
+            "minimum": 110602.975,
+            "maximum": 125766.225,
+            "quartiles": [
+              111527.25,
+              114489.15,
+              123703.5
+            ]
+          },
+          "xlang_var": {
+            "median": 117879.525,
+            "minimum": 113323.625,
+            "maximum": 133993.325,
+            "quartiles": [
+              116784.25,
+              117879.525,
+              121650.975
+            ]
+          }
+        }
+      },
+      "allocationCounters": {
+        "id": {
+          "native_c": {
+            "count": 256,
+            "allocation": 0,
+            "free": 0,
+            "reallocation": 0,
+            "liveCountDelta": 0,
+            "liveBytesDelta": 0
+          },
+          "checked_c": {
+            "count": 256,
+            "allocation": 0,
+            "free": 0,
+            "reallocation": 0,
+            "liveCountDelta": 0,
+            "liveBytesDelta": 0
+          },
+          "xlang": {
+            "count": 256,
+            "allocation": 0,
+            "free": 0,
+            "reallocation": 0,
+            "liveCountDelta": 0,
+            "liveBytesDelta": 0
+          },
+          "one_scope": {
+            "count": 256,
+            "allocation": 0,
+            "free": 0,
+            "reallocation": 0,
+            "liveCountDelta": 0,
+            "liveBytesDelta": 0
+          }
+        },
+        "bounds": {
+          "native_c": {
+            "count": 256,
+            "allocation": 768,
+            "free": 768,
+            "reallocation": 256,
+            "liveCountDelta": 0,
+            "liveBytesDelta": 0
+          },
+          "checked_c": {
+            "count": 256,
+            "allocation": 768,
+            "free": 768,
+            "reallocation": 256,
+            "liveCountDelta": 0,
+            "liveBytesDelta": 0
+          },
+          "xlang": {
+            "count": 256,
+            "allocation": 768,
+            "free": 768,
+            "reallocation": 256,
+            "liveCountDelta": 0,
+            "liveBytesDelta": 0
+          },
+          "one_scope": {
+            "count": 256,
+            "allocation": 768,
+            "free": 768,
+            "reallocation": 256,
+            "liveCountDelta": 0,
+            "liveBytesDelta": 0
+          }
+        },
+        "shape_lifetime": {
+          "native_c": {
+            "count": 256,
+            "allocation": 256,
+            "free": 256,
+            "reallocation": 0,
+            "liveCountDelta": 0,
+            "liveBytesDelta": 0
+          },
+          "checked_c": {
+            "count": 256,
+            "allocation": 512,
+            "free": 512,
+            "reallocation": 0,
+            "liveCountDelta": 0,
+            "liveBytesDelta": 0
+          },
+          "xlang_local": {
+            "count": 256,
+            "allocation": 768,
+            "free": 768,
+            "reallocation": 0,
+            "liveCountDelta": 0,
+            "liveBytesDelta": 0
+          },
+          "xlang_return": {
+            "count": 256,
+            "allocation": 768,
+            "free": 768,
+            "reallocation": 0,
+            "liveCountDelta": 0,
+            "liveBytesDelta": 0
+          }
+        },
+        "svg_return": {
+          "c_adopt": {
+            "count": 256,
+            "allocation": 256,
+            "free": 256,
+            "reallocation": 0,
+            "liveCountDelta": 0,
+            "liveBytesDelta": 0
+          },
+          "c_copy": {
+            "count": 256,
+            "allocation": 512,
+            "free": 512,
+            "reallocation": 0,
+            "liveCountDelta": 0,
+            "liveBytesDelta": 0
+          },
+          "xlang_local": {
+            "count": 256,
+            "allocation": 256,
+            "free": 256,
+            "reallocation": 0,
+            "liveCountDelta": 0,
+            "liveBytesDelta": 0
+          },
+          "xlang_return": {
+            "count": 256,
+            "allocation": 256,
+            "free": 256,
+            "reallocation": 0,
+            "liveCountDelta": 0,
+            "liveBytesDelta": 0
+          },
+          "xlang_var": {
+            "count": 256,
+            "allocation": 768,
+            "free": 768,
+            "reallocation": 0,
+            "liveCountDelta": 0,
+            "liveBytesDelta": 0
+          }
+        }
+      },
+      "safety": {
+        "jit": "pass",
+        "aot": "pass",
+        "evidence": [
+          {
+            "path": "build/xge-ownership-20261130/windows-scope-safety-jit.log",
+            "sha256": "0ee67ecf64d858f0557c09bfd70a7235f5b4af5ec6544d54a7850fb36eb5eaa4"
+          },
+          {
+            "path": "build/xge-ownership-20261130/windows-scope-safety-aot.log",
+            "sha256": "0ee67ecf64d858f0557c09bfd70a7235f5b4af5ec6544d54a7850fb36eb5eaa4"
+          }
+        ]
+      }
+    },
+    "linux": {
+      "execution": "Linux x64 under WSL on the same host",
+      "tools": [
+        {
+          "path": "release/linux_x64/xl",
+          "sha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862"
+        },
+        {
+          "path": "release/linux_x64/libxlc.so",
+          "sha256": "1fdf5d382c78b0b2e5e031fd874cbc2af6a7d4fd03d1167bd63df1dc3a14d8e5"
+        },
+        {
+          "path": "release/linux_x64/libxl.so",
+          "sha256": "8042b26ffc0e63a2dd6e3fa20d2001df578ce9bd615caacdf9ed2b79cc95acd4"
+        }
+      ],
+      "xgeInputs": [
+        {
+          "path": "release/linux_x64/static/xge3/packages/_xge_native/native/libxge3_static.a",
+          "sha256": "e29194148381182c1275ca883d2378182c4c05f8909482c96a69a05c6aad4ab0"
+        },
+        {
+          "path": "release/linux_x64/static/xge3/packages/_xge_native/include/xge3_runtime.h",
+          "sha256": "9f65f1446196ba64cc8639a7505fa5203dde7dd849ac1f73a3b45e3908519f33"
+        },
+        {
+          "path": "release/linux_x64/static/xge3/packages/_xge_native/xlang.package.json",
+          "sha256": "dae1e341ef65b0543e23fd38982f8878100fa2e55fb46ff5b5da137f0a7a4df8"
+        },
+        {
+          "path": "release/linux_x64/static/xge3/packages/xge/xlang.package.json",
+          "sha256": "3c3b832d57c7c731cc691826005aef5884080a03e919b00bf1563fa771b534c7"
+        },
+        {
+          "path": "release/linux_x64/static/xge3/packages/xge/src/shapes.xl",
+          "sha256": "97a7aea9ebb31eee751d4aad2e322bfbb57c45641fbbf5f0d950389b6010c32d"
+        }
+      ],
+      "benchmarkBinary": {
+        "path": "build/xge-ownership-20261130/linux",
+        "sha256": "cc74c1057100d673cefbe4428ebb5b52699431166df055a23edc8a9c9aba2621"
+      },
+      "generatedC": {
+        "path": "build/xge-ownership-20261130/linux-generated.c",
+        "sha256": "79c463ca2994d4272f44dddab59e95a49950191cd9f0f705246ef7bef8a89b07"
+      },
+      "rawSamples": {
+        "path": "build/xge-ownership-20261130/linux-samples/results.json",
+        "sha256": "736b01996ef55ece4be41f66a053b77090a34fbef0059c097d6be7768a622ab1"
+      },
+      "timingNsPerOperation": {
+        "id": {
+          "native_c": {
+            "median": 7.05525,
+            "minimum": 5.4115,
+            "maximum": 8.471,
+            "quartiles": [
+              6.932465,
+              7.05525,
+              7.8885
+            ]
+          },
+          "checked_c": {
+            "median": 1096.745,
+            "minimum": 1043.2865525,
+            "maximum": 1254.43775,
+            "quartiles": [
+              1062.73425,
+              1096.745,
+              1171.81675
+            ]
+          },
+          "xlang": {
+            "median": 1195.695,
+            "minimum": 1091.37425,
+            "maximum": 1310.453,
+            "quartiles": [
+              1171.18075,
+              1195.695,
+              1255.483
+            ]
+          },
+          "one_scope": {
+            "median": 7.40675,
+            "minimum": 5.03675,
+            "maximum": 7.98975,
+            "quartiles": [
+              6.84275,
+              7.40675,
+              7.64021
+            ]
+          }
+        },
+        "bounds": {
+          "native_c": {
+            "median": 6586.381833333333,
+            "minimum": 5125.9905,
+            "maximum": 9575.272833333333,
+            "quartiles": [
+              5533.107083333333,
+              6586.381833333333,
+              7451.665
+            ]
+          },
+          "checked_c": {
+            "median": 9224.206166666667,
+            "minimum": 6628.93175,
+            "maximum": 12729.222083333334,
+            "quartiles": [
+              6689.15675,
+              9224.206166666667,
+              9804.956083333333
+            ]
+          },
+          "xlang": {
+            "median": 8109.7981666666665,
+            "minimum": 6732.373416666666,
+            "maximum": 11561.772333333332,
+            "quartiles": [
+              7449.77325,
+              8109.7981666666665,
+              9018.839666666667
+            ]
+          },
+          "one_scope": {
+            "median": 6566.606833333333,
+            "minimum": 4890.2905,
+            "maximum": 8539.43975,
+            "quartiles": [
+              5970.24025,
+              6566.606833333333,
+              6959.240083333333
+            ]
+          }
+        },
+        "shape_lifetime": {
+          "native_c": {
+            "median": 1942.20308,
+            "minimum": 1534.55928,
+            "maximum": 2287.81716,
+            "quartiles": [
+              1782.61916,
+              1942.20308,
+              2186.73896
+            ]
+          },
+          "checked_c": {
+            "median": 9690.92744,
+            "minimum": 7507.66188,
+            "maximum": 12264.01828,
+            "quartiles": [
+              8356.30808,
+              9690.92744,
+              9894.20524
+            ]
+          },
+          "xlang_local": {
+            "median": 11140.5348,
+            "minimum": 8743.94552,
+            "maximum": 12862.334,
+            "quartiles": [
+              10589.81104,
+              11140.5348,
+              11960.8864
+            ]
+          },
+          "xlang_return": {
+            "median": 11420.48268,
+            "minimum": 8720.32792,
+            "maximum": 13975.15348,
+            "quartiles": [
+              10303.9294,
+              11420.48268,
+              11683.22336
+            ]
+          }
+        },
+        "svg_return": {
+          "c_adopt": {
+            "median": 64087.2085,
+            "minimum": 48910.94125,
+            "maximum": 79963.092,
+            "quartiles": [
+              61256.60725,
+              64087.2085,
+              69031.0625
+            ]
+          },
+          "c_copy": {
+            "median": 58262.73075,
+            "minimum": 43729.64225,
+            "maximum": 97299.97625,
+            "quartiles": [
+              55652.79,
+              58262.73075,
+              78717.61925
+            ]
+          },
+          "xlang_local": {
+            "median": 57366.13025,
+            "minimum": 46933.01675,
+            "maximum": 81352.59275,
+            "quartiles": [
+              51262.877,
+              57366.13025,
+              66281.27875
+            ]
+          },
+          "xlang_return": {
+            "median": 64688.8135,
+            "minimum": 44531.09825,
+            "maximum": 84719.36875,
+            "quartiles": [
+              49262.24125,
+              64688.8135,
+              67685.1105
+            ]
+          },
+          "xlang_var": {
+            "median": 76631.16525,
+            "minimum": 50717.91575,
+            "maximum": 85847.0345,
+            "quartiles": [
+              56957.99575,
+              76631.16525,
+              82752.5995
+            ]
+          }
+        }
+      },
+      "allocationCounters": {
+        "id": {
+          "native_c": {
+            "count": 256,
+            "allocation": 0,
+            "free": 0,
+            "reallocation": 0,
+            "liveCountDelta": 0,
+            "liveBytesDelta": 0
+          },
+          "checked_c": {
+            "count": 256,
+            "allocation": 0,
+            "free": 0,
+            "reallocation": 0,
+            "liveCountDelta": 0,
+            "liveBytesDelta": 0
+          },
+          "xlang": {
+            "count": 256,
+            "allocation": 0,
+            "free": 0,
+            "reallocation": 0,
+            "liveCountDelta": 0,
+            "liveBytesDelta": 0
+          },
+          "one_scope": {
+            "count": 256,
+            "allocation": 0,
+            "free": 0,
+            "reallocation": 0,
+            "liveCountDelta": 0,
+            "liveBytesDelta": 0
+          }
+        },
+        "bounds": {
+          "native_c": {
+            "count": 256,
+            "allocation": 768,
+            "free": 768,
+            "reallocation": 256,
+            "liveCountDelta": 0,
+            "liveBytesDelta": 0
+          },
+          "checked_c": {
+            "count": 256,
+            "allocation": 768,
+            "free": 768,
+            "reallocation": 256,
+            "liveCountDelta": 0,
+            "liveBytesDelta": 0
+          },
+          "xlang": {
+            "count": 256,
+            "allocation": 768,
+            "free": 768,
+            "reallocation": 256,
+            "liveCountDelta": 0,
+            "liveBytesDelta": 0
+          },
+          "one_scope": {
+            "count": 256,
+            "allocation": 768,
+            "free": 768,
+            "reallocation": 256,
+            "liveCountDelta": 0,
+            "liveBytesDelta": 0
+          }
+        },
+        "shape_lifetime": {
+          "native_c": {
+            "count": 256,
+            "allocation": 256,
+            "free": 256,
+            "reallocation": 0,
+            "liveCountDelta": 0,
+            "liveBytesDelta": 0
+          },
+          "checked_c": {
+            "count": 256,
+            "allocation": 512,
+            "free": 512,
+            "reallocation": 0,
+            "liveCountDelta": 0,
+            "liveBytesDelta": 0
+          },
+          "xlang_local": {
+            "count": 256,
+            "allocation": 768,
+            "free": 768,
+            "reallocation": 0,
+            "liveCountDelta": 0,
+            "liveBytesDelta": 0
+          },
+          "xlang_return": {
+            "count": 256,
+            "allocation": 768,
+            "free": 768,
+            "reallocation": 0,
+            "liveCountDelta": 0,
+            "liveBytesDelta": 0
+          }
+        },
+        "svg_return": {
+          "c_adopt": {
+            "count": 256,
+            "allocation": 256,
+            "free": 256,
+            "reallocation": 0,
+            "liveCountDelta": 0,
+            "liveBytesDelta": 0
+          },
+          "c_copy": {
+            "count": 256,
+            "allocation": 512,
+            "free": 512,
+            "reallocation": 0,
+            "liveCountDelta": 0,
+            "liveBytesDelta": 0
+          },
+          "xlang_local": {
+            "count": 256,
+            "allocation": 256,
+            "free": 256,
+            "reallocation": 0,
+            "liveCountDelta": 0,
+            "liveBytesDelta": 0
+          },
+          "xlang_return": {
+            "count": 256,
+            "allocation": 256,
+            "free": 256,
+            "reallocation": 0,
+            "liveCountDelta": 0,
+            "liveBytesDelta": 0
+          },
+          "xlang_var": {
+            "count": 256,
+            "allocation": 768,
+            "free": 768,
+            "reallocation": 0,
+            "liveCountDelta": 0,
+            "liveBytesDelta": 0
+          }
+        }
+      },
+      "safety": {
+        "jit": "pass",
+        "aot": "pass",
+        "evidence": [
+          {
+            "path": "build/xge-ownership-20261130/linux-scope-safety.log",
+            "sha256": "a1b52c3d95e75b1ef00e77b89e6a1f27442add46dcae00166c8bb7dd0b667b05"
+          }
+        ]
+      }
+    }
+  }
+}
