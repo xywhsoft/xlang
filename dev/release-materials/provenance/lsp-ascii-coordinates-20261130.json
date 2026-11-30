@@ -1,0 +1,366 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "baseLanguageServerVersion": "0.135",
+  "status": "development-qualified",
+  "source": {
+    "path": "ide/src/analysis/text.c",
+    "sha256": "04bf583d87878f3bce660f5955fac791232855613ba13406b0df95948e14c838",
+    "bytes": 15915
+  },
+  "test": {
+    "path": "ide/tests/analysis_text_test.c",
+    "sha256": "f77474faa09b41c791b6affaef8fbc1f1eaad828562f2fa5cc84805d6b485fe8",
+    "bytes": 14104
+  },
+  "performanceScope": "Application stdio didChange through complete xlang/inputState receipt with diagnostics disabled.",
+  "nativeScope": "Independent processes using the production text object and frozen Release core.",
+  "platform": {
+    "linux": {
+      "build": {
+        "path": "ide/build/Release/lsp-0142-ascii-coordinates-20261130/linux/build-result.json",
+        "sha256": "9a8f12634556e1e458800d23fe985357f70f157af1524e0493e260d4d8feba60",
+        "bytes": 21970
+      },
+      "program": {
+        "path": "ide/build/Release/lsp-0142-ascii-coordinates-20261130/linux/xlang-ls",
+        "sha256": "30e31056c0328bc9cf2097f2fbbdd0798bddb50248466a69a9aea80f5dd76f3e",
+        "bytes": 6776952
+      },
+      "protocol": {
+        "path": "ide/build/Release/lsp-0142-ascii-coordinates-20261130/linux-protocol/result.json",
+        "sha256": "3b6bc7035fb5e923d75d4c92aa6c7c525983ef69cbc743275a1c199ccbdbb402",
+        "bytes": 40570
+      },
+      "protocolGroups": 47,
+      "nativeTests": {
+        "baseline": {
+          "log": {
+            "path": "ide/build/Release/lsp-0142-ascii-coordinates-20261130/linux/analysis_text_test-baseline.log",
+            "sha256": "504ca5cd04425821845871b6d450df93efcadfc1fc88067d8b97ad3b31e8e4ac",
+            "bytes": 155
+          },
+          "checks": 3955752
+        },
+        "candidate": {
+          "log": {
+            "path": "ide/build/Release/lsp-0142-ascii-coordinates-20261130/linux/analysis_text_test-candidate.log",
+            "sha256": "504ca5cd04425821845871b6d450df93efcadfc1fc88067d8b97ad3b31e8e4ac",
+            "bytes": 155
+          },
+          "checks": 3955752
+        }
+      },
+      "coordinate": {
+        "path": "ide/build/Release/lsp-0142-ascii-coordinates-20261130/linux/coordinate-result.json",
+        "sha256": "fa7a30a3f2719d9c03aae5fddc69c94af660f050b3dfa3c4298c8070d2096b9e",
+        "bytes": 73031
+      },
+      "checkedEdits": 576,
+      "nativeMedianNs": {
+        "ascii/24": {
+          "baseline": {
+            "offsetNs": 175.1775,
+            "positionNs": 26.504583333333333
+          },
+          "candidate": {
+            "offsetNs": 23.682916666666664,
+            "positionNs": 17.46666666666667
+          }
+        },
+        "ascii/256": {
+          "baseline": {
+            "offsetNs": 1571.9333333333334,
+            "positionNs": 191.18541666666667
+          },
+          "candidate": {
+            "offsetNs": 56.43541666666667,
+            "positionNs": 45.12291666666667
+          }
+        },
+        "ascii/65536": {
+          "baseline": {
+            "offsetNs": 427233.75,
+            "positionNs": 43702.70833333333
+          },
+          "candidate": {
+            "offsetNs": 9886.666666666668,
+            "positionNs": 8784.166666666668
+          }
+        },
+        "ascii/1048576": {
+          "baseline": {
+            "offsetNs": 7097943.75,
+            "positionNs": 786670.0
+          },
+          "candidate": {
+            "offsetNs": 147416.25,
+            "positionNs": 149745.0
+          }
+        },
+        "unicode/8192": {
+          "baseline": {
+            "offsetNs": 27613.125,
+            "positionNs": 26737.375
+          },
+          "candidate": {
+            "offsetNs": 28713.416250000002,
+            "positionNs": 24846.791666666664
+          }
+        }
+      },
+      "editConfirmationMedianMs": {
+        "128": {
+          "baseline": {
+            "ms": 0.26039999999999996
+          },
+          "candidate": {
+            "ms": 0.25515
+          }
+        },
+        "131072": {
+          "baseline": {
+            "ms": 2.0263999999999998
+          },
+          "candidate": {
+            "ms": 0.30735
+          }
+        },
+        "1048576": {
+          "baseline": {
+            "ms": 13.78765
+          },
+          "candidate": {
+            "ms": 0.6328499999999999
+          }
+        }
+      },
+      "firstPrototype": {
+        "path": "ide/build/Release/lsp-0141-ascii-coordinates-20261130/linux/coordinate-result.json",
+        "sha256": "fcc4897756c660ca78ef69f2f7e1bc2ec8e3800179a6c9db5372461d05541ba3",
+        "bytes": 73557
+      },
+      "workspace": {
+        "result": {
+          "path": "ide/build/Release/lsp-0142-ascii-coordinates-20261130/linux-workspace-candidate-replay/result.json",
+          "sha256": "988eff5202cb503067deb2d8f2de632ede2b20934d1c6af0320e5fa07ca65eb3",
+          "bytes": 244280
+        },
+        "sourceLines": 109256,
+        "roots": 17,
+        "closeCycles": 2,
+        "memberEdits": 8,
+        "initialFailure": {
+          "path": "ide/build/Release/lsp-0142-ascii-coordinates-20261130/linux-workspace/result.json",
+          "sha256": "5abb42366e5e3037d7bb0d9a3133876344658579849030a0aee5372932167d06",
+          "bytes": 142866
+        },
+        "baselineReplay": {
+          "path": "ide/build/Release/lsp-0142-ascii-coordinates-20261130/linux-workspace-baseline-replay/result.json",
+          "sha256": "e6b11b1e22613cfc8a39641ccf9d8483b752553f18c42c78824aff3d26b4ef01",
+          "bytes": 222800
+        },
+        "initialClosedPrivateResidentBytes": 269709312,
+        "baselineReplayClosedPrivateResidentBytes": 204251136,
+        "candidateReplayClosedPrivateResidentBytes": 206323712
+      }
+    },
+    "windows": {
+      "build": {
+        "path": "ide/build/Release/lsp-0142-ascii-coordinates-20261130/windows/build-result.json",
+        "sha256": "f723b7199169e09392104ec474ac9dde2f4a59103a1cfda8ef25470afc226777",
+        "bytes": 23578
+      },
+      "program": {
+        "path": "ide/build/Release/lsp-0142-ascii-coordinates-20261130/windows/xlang-ls.exe",
+        "sha256": "94e7ab9a3144bbae1c022f3541db5a4bab367f75dfd8d9b419b29a76c451e4ad",
+        "bytes": 11614089
+      },
+      "protocol": {
+        "path": "ide/build/Release/lsp-0142-ascii-coordinates-20261130/windows-final/paired-protocol-release-1796048791683945400/result.json",
+        "sha256": "3f98bd46dad3462150037d5196c6a7c91f2acdd591f44a5a5df9878f96325b79",
+        "bytes": 49864
+      },
+      "protocolGroups": 47,
+      "nativeTests": {
+        "baseline": {
+          "log": {
+            "path": "ide/build/Release/lsp-0142-ascii-coordinates-20261130/windows/analysis_text_test-baseline.log",
+            "sha256": "01ffd7cd04022bc0a66ad4a75a24081ce981d35ea632af1451a4f70d233db8a0",
+            "bytes": 156
+          },
+          "checks": 3955752
+        },
+        "candidate": {
+          "log": {
+            "path": "ide/build/Release/lsp-0142-ascii-coordinates-20261130/windows/analysis_text_test-candidate.log",
+            "sha256": "01ffd7cd04022bc0a66ad4a75a24081ce981d35ea632af1451a4f70d233db8a0",
+            "bytes": 156
+          },
+          "checks": 3955752
+        }
+      },
+      "coordinate": {
+        "path": "ide/build/Release/lsp-0142-ascii-coordinates-20261130/windows/coordinate-result.json",
+        "sha256": "5de3c67fe9a8ab116c24317d925043192972f76abc163457081ff653d16d7aa0",
+        "bytes": 77295
+      },
+      "checkedEdits": 576,
+      "nativeMedianNs": {
+        "ascii/24": {
+          "baseline": {
+            "offsetNs": 215.15625,
+            "positionNs": 25.957083333333333
+          },
+          "candidate": {
+            "offsetNs": 21.43375,
+            "positionNs": 15.944166666666666
+          }
+        },
+        "ascii/256": {
+          "baseline": {
+            "offsetNs": 2108.7854166666666,
+            "positionNs": 199.00416666666666
+          },
+          "candidate": {
+            "offsetNs": 52.15,
+            "positionNs": 46.22083333333333
+          }
+        },
+        "ascii/65536": {
+          "baseline": {
+            "offsetNs": 618422.7083333333,
+            "positionNs": 48791.25
+          },
+          "candidate": {
+            "offsetNs": 10531.875,
+            "positionNs": 9370.416666666668
+          }
+        },
+        "ascii/1048576": {
+          "baseline": {
+            "offsetNs": 10087753.75,
+            "positionNs": 885325.0
+          },
+          "candidate": {
+            "offsetNs": 150083.75,
+            "positionNs": 155505.0
+          }
+        },
+        "unicode/8192": {
+          "baseline": {
+            "offsetNs": 38757.95833333333,
+            "positionNs": 38181.66666666667
+          },
+          "candidate": {
+            "offsetNs": 40610.083333333336,
+            "positionNs": 38122.5
+          }
+        }
+      },
+      "editConfirmationMedianMs": {
+        "128": {
+          "baseline": {
+            "ms": 0.1795
+          },
+          "candidate": {
+            "ms": 0.1734
+          }
+        },
+        "131072": {
+          "baseline": {
+            "ms": 2.6278
+          },
+          "candidate": {
+            "ms": 0.24309999999999998
+          }
+        },
+        "1048576": {
+          "baseline": {
+            "ms": 20.416649999999997
+          },
+          "candidate": {
+            "ms": 0.7836
+          }
+        }
+      },
+      "firstPrototype": {
+        "path": "ide/build/Release/lsp-0141-ascii-coordinates-20261130/windows/coordinate-result.json",
+        "sha256": "256fa86e173482fece144ecfcfc77c356e98ac2ec1c4cd39ee0ee7c3b8bdc310",
+        "bytes": 77326
+      },
+      "workspace": {
+        "result": {
+          "path": "ide/build/Release/lsp-0142-ascii-coordinates-20261130/windows-workspace/result.json",
+          "sha256": "c7037219fb22c3b19ac9bebe5a687d83eec5d9a6701b855253865b1fdd0b5d2c",
+          "bytes": 583928
+        },
+        "sourceLines": 109256,
+        "roots": 17,
+        "closeCycles": 2,
+        "memberEdits": 8
+      },
+      "gui": {
+        "path": "ide/build/Release/lsp-0142-ascii-coordinates-20261130/windows-final/paired-gui-qa-1796048717964680900/result.json",
+        "sha256": "e62111bb902a7d67f7104fc0db281d2df1b565d428283f1c8dc7fabbbca80c41",
+        "bytes": 188999
+      },
+      "guiChecks": 13,
+      "stdioEntry": {
+        "path": "ide/build/Release/lsp-0142-ascii-coordinates-20261130/windows-stdio/result.json",
+        "sha256": "94f5db4fa6d143514e438e50457f40d176fb9f66db8d211c872093d07bdbf3cc",
+        "bytes": 285
+      }
+    }
+  },
+  "baselineCalibration": [
+    {
+      "result": {
+        "path": "ide/build/Release/lsp-0140-release-0135-20261130/windows-final/matrix-calibration/benchmark/result.json",
+        "sha256": "3517500c079056ef1e523e150f9062d2ecb4b57f50a43fa909266d73c68e0a7c",
+        "bytes": 10119781
+      },
+      "queries": 1440,
+      "workCountersEqual": true,
+      "cpuQuantumMs": 15.625,
+      "failedGates": [
+        "32-single-literal/first/wireP50",
+        "32-single-declaration/hot/wireP95",
+        "32-imported-literal/first/wireP50",
+        "32-imported-declaration/hot/wireP95",
+        "32-imported-trailing-comment/hot/wireP95",
+        "32-imported-trailing-comment/exact/wireP50",
+        "512-single-literal/hot/wireP50",
+        "512-single-literal/hot/wireP95",
+        "512-single-declaration/cold/wireP50",
+        "512-imported-trailing-comment/hot/wireP95"
+      ]
+    },
+    {
+      "result": {
+        "path": "ide/build/Release/lsp-0140-release-0135-20261130/windows-final/matrix-calibration-repeat/benchmark/result.json",
+        "sha256": "8d119d947f58416a6601de2cb5f720f4134fa4cd98c1d0921823f92c51fcd493",
+        "bytes": 20269019
+      },
+      "queries": 2880,
+      "workCountersEqual": true,
+      "cpuQuantumMs": 15.625,
+      "failedGates": [
+        "32-single-literal/hot/wireP95",
+        "32-single-declaration/hot/wireP95",
+        "512-single-literal/hot/wireP50",
+        "512-single-literal/hot/wireP95",
+        "512-single-literal/hot/cpuP50",
+        "512-single-declaration/cold/wireP50",
+        "512-single-declaration/hot/cpuP50",
+        "512-imported-literal/hot/wireP50",
+        "512-imported-literal/hot/cpuP50"
+      ]
+    }
+  ],
+  "delivery": {
+    "windowsLanguageServerVersion": "0.110",
+    "linuxLanguageServerVersion": "0.135",
+    "installedCandidates": false
+  }
+}

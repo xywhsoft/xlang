@@ -1,6 +1,7 @@
 #include "analysis/text.h"
 #include <xrt.h>
 #include <limits.h>
+#include <stdint.h>
 #include <string.h>
 
 #ifdef XLS_COMPILER_XRT
@@ -166,10 +167,38 @@ xls_text* xlsTextCreate(const char* text, size_t length, size_t limit, enum xls_
     return result;
 }
 
+static int containsZeroByte(uint64_t value)
+{
+    return ((value-UINT64_C(0x0101010101010101)) & ~value & UINT64_C(0x8080808080808080))!=0;
+}
+
+/* Scan complete words within the requested span, then handle the tail
+ * bytewise. memcpy permits unaligned starts without reading past the span. */
+static size_t asciiLinePrefix(const char* bytes, size_t length)
+{
+    size_t at=0;
+    while(length-at>=sizeof(uint64_t)) {
+        uint64_t word;
+        memcpy(&word,bytes+at,sizeof(word));
+        if((word & UINT64_C(0x8080808080808080)) ||
+           containsZeroByte(word ^ UINT64_C(0x0d0d0d0d0d0d0d0d)) ||
+           containsZeroByte(word ^ UINT64_C(0x0a0a0a0a0a0a0a0a))) break;
+        at+=sizeof(word);
+    }
+    while(at<length && (unsigned char)bytes[at]<0x80 && bytes[at]!='\r' && bytes[at]!='\n') ++at;
+    return at;
+}
+
 static int columnOffset(const char* bytes, size_t size, size_t start, size_t column, size_t* offset)
 {
     size_t at=start, units=0;
-    while(at<size && bytes[at]!='\r' && bytes[at]!='\n' && units<column) {
+    while(at<size && units<column) {
+        if((unsigned char)bytes[at]<0x80) {
+            size_t remaining=column-units;
+            size_t ascii=asciiLinePrefix(bytes+at,remaining<size-at ? remaining : size-at);
+            if(!ascii) break;
+            at+=ascii; units+=ascii; continue;
+        }
         uint32 scalar=0; size_t read=0;
         if(xrtUtf8Decode((xstrview){bytes+at,size-at},&scalar,&read)!=XUTF_OK) return 0;
         size_t width=scalar>0xffff ? 2u : 1u;
@@ -203,8 +232,11 @@ static inline int positionAt(const xls_text* text, size_t offset, size_t bom, in
     size_t line=lineStartAfter(lines,text->lines.Count,offset)-1,at=line ? lines[line] : bom,units=0;
     const char* bytes=xlsTextData(text);
     while(at<offset) {
-        if(bytes[at]=='\r' || bytes[at]=='\n') return 0;
-        if((unsigned char)bytes[at]<0x80) { ++at; ++units; continue; }
+        if((unsigned char)bytes[at]<0x80) {
+            size_t ascii=asciiLinePrefix(bytes+at,offset-at);
+            if(!ascii) return 0;
+            at+=ascii; units+=ascii; continue;
+        }
         uint32 scalar; size_t read;
         if(xrtUtf8Decode((xstrview){bytes+at,offset-at},&scalar,&read)!=XUTF_OK) return 0;
         units+=utf16 && scalar>0xffff ? 2u : 1u; at+=read;

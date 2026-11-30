@@ -68,6 +68,43 @@ static int newlineEdits(void)
     return 0;
 }
 
+static int asciiCoordinateBoundaries(void)
+{
+    const char suffix[]="😀123456789abcdef\r\n\txyz\n";
+    char source[96];
+    memcpy(source,"\xef\xbb\xbf",3);
+    for(size_t prefix=0;prefix<40;++prefix) {
+        memset(source+3,'a',prefix);
+        size_t emoji=3+prefix;
+        memcpy(source+emoji,suffix,sizeof(suffix)-1);
+        size_t length=emoji+sizeof(suffix)-1;
+        xls_text* text=xlsTextCreate(source,length,sizeof(source),NULL);
+        CHECK(text);
+        size_t offset;
+        xls_position wire;
+        for(size_t col=1;col<=1+prefix;++col) {
+            CHECK(xlsTextOffset(text,(xls_position){0,col},&offset) && offset==col+2);
+            CHECK(xlsTextPosition(text,offset,&wire) && wire.line==0 && wire.character==col);
+        }
+        CHECK(!xlsTextOffset(text,(xls_position){0,prefix+2},&offset));
+        for(size_t i=1;i<4;++i) CHECK(!xlsTextPosition(text,emoji+i,&wire));
+        for(size_t tail=0;tail<=15;++tail) {
+            int line,column;
+            size_t col=prefix+3+tail;
+            CHECK(xlsTextOffset(text,(xls_position){0,col},&offset) && offset==emoji+4+tail);
+            CHECK(xlsTextPosition(text,offset,&wire) && wire.line==0 && wire.character==col);
+            CHECK(xlsTextCompilerPosition(text,offset,&line,&column) && line==1 && column==(int)(prefix+2+tail));
+        }
+        CHECK(xlsTextOffset(text,(xls_position){0,SIZE_MAX},&offset) && offset==emoji+19);
+        CHECK(!xlsTextPosition(text,offset+1,&wire));
+        CHECK(xlsTextPosition(text,offset+2,&wire) && wire.line==1 && wire.character==0);
+        CHECK(xlsTextOffset(text,(xls_position){1,4},&offset) && offset==length-1);
+        CHECK(xlsTextPosition(text,length,&wire) && wire.line==2 && wire.character==0);
+        xlsTextRelease(text);
+    }
+    return 0;
+}
+
 #ifdef XLS_COMPILER_XRT
 typedef struct digest_reader {
     xls_text* current;
@@ -242,6 +279,7 @@ int main(void)
     }
     xlsTextRelease(base);
     CHECK(!newlineEdits());
+    CHECK(!asciiCoordinateBoundaries());
     printf("analysis_text_test passed: %d checks; immutable XRT-backed snapshots, ordered atomic UTF-16 edits, Unicode/CRLF/BOM, bounds and flat snapshot parity.\n",checks);
     return 0;
 }
