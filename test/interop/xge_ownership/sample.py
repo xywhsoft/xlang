@@ -80,6 +80,8 @@ def main():
     if args.static_ownership_c:
         generated = args.static_ownership_c.read_text(encoding='utf-8')
         for fragment in ('xl6ForeignViewReadLoopStepV1(&native_view_0,',
+                         'if (leaf_failed || xl6ForeignViewReadLoopPendingV2())',
+                         'xl6ForeignViewReadLoopFinishV2(&native_view_0,',
                          'xl6ForeignViewReadLoopLeaveV1(&native_view_0)',
                          'xgeShapeExDestroy(detached)'):
             if fragment not in generated:
