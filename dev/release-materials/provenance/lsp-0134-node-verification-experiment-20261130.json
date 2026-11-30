@@ -1,0 +1,531 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "platform": "win_x64",
+  "baselineVersion": "0.134",
+  "status": "candidate-rejected",
+  "promotion": "performance-pending",
+  "previous": {
+    "path": "dev/release-materials/provenance/lsp-0134-native-analysis-profile-20261130.json",
+    "sha256": "bc63dfd3984a5c9a7544f699049860ac87551e4d72b10c03a960a937324a2747",
+    "bytes": 18399
+  },
+  "profiles": {
+    "verifier": {
+      "requests": 192,
+      "processes": 32,
+      "standardFactsMatched": true,
+      "scope": "Whole verifier section totals",
+      "summaryMilliseconds": {
+        "32-imported": {
+          "cold": {
+            "initialization": 0.0001,
+            "nodeTopology": 0.0692,
+            "callTargetsFirst": 0.0,
+            "interopChecks": 0.2168,
+            "typesAndLayouts": 0.2565,
+            "tableChecks": 0.0868,
+            "initializers": 0.0312,
+            "handlesAndTargets": 0.0343,
+            "ownersAndExports": 0.0222,
+            "typedTables": 0.0066,
+            "exitPlans": 0.0769,
+            "exitRoutes": 0.05,
+            "storages": 0.0118,
+            "nodeMetadata": 1.0953,
+            "closureAndCommonTail": 0.0026,
+            "finalizersAndReachability": 0.0084
+          },
+          "edit": {
+            "initialization": 0.0001,
+            "nodeTopology": 0.0666,
+            "callTargetsFirst": 0.0,
+            "interopChecks": 0.1943,
+            "typesAndLayouts": 0.2273,
+            "tableChecks": 0.067,
+            "initializers": 0.0251,
+            "handlesAndTargets": 0.0265,
+            "ownersAndExports": 0.02,
+            "typedTables": 0.005,
+            "exitPlans": 0.0753,
+            "exitRoutes": 0.0499,
+            "storages": 0.0022,
+            "nodeMetadata": 0.9821,
+            "closureAndCommonTail": 0.0003,
+            "finalizersAndReachability": 0.0025
+          },
+          "repeat": {
+            "initialization": 0.0,
+            "nodeTopology": 0.0,
+            "callTargetsFirst": 0.0,
+            "interopChecks": 0.0,
+            "typesAndLayouts": 0.0,
+            "tableChecks": 0.0,
+            "initializers": 0.0,
+            "handlesAndTargets": 0.0,
+            "ownersAndExports": 0.0,
+            "typedTables": 0.0,
+            "exitPlans": 0.0,
+            "exitRoutes": 0.0,
+            "storages": 0.0,
+            "nodeMetadata": 0.0,
+            "closureAndCommonTail": 0.0,
+            "finalizersAndReachability": 0.0
+          }
+        },
+        "32-single": {
+          "cold": {
+            "initialization": 0.0001,
+            "nodeTopology": 0.0771,
+            "callTargetsFirst": 0.0,
+            "interopChecks": 0.2927,
+            "typesAndLayouts": 0.3315,
+            "tableChecks": 0.098,
+            "initializers": 0.0469,
+            "handlesAndTargets": 0.0382,
+            "ownersAndExports": 0.0193,
+            "typedTables": 0.0096,
+            "exitPlans": 0.1147,
+            "exitRoutes": 0.0651,
+            "storages": 0.0016,
+            "nodeMetadata": 1.1278,
+            "closureAndCommonTail": 0.0042,
+            "finalizersAndReachability": 0.0129
+          },
+          "edit": {
+            "initialization": 0.0001,
+            "nodeTopology": 0.0683,
+            "callTargetsFirst": 0.0,
+            "interopChecks": 0.2179,
+            "typesAndLayouts": 0.2429,
+            "tableChecks": 0.0865,
+            "initializers": 0.0372,
+            "handlesAndTargets": 0.0396,
+            "ownersAndExports": 0.0227,
+            "typedTables": 0.0076,
+            "exitPlans": 0.1227,
+            "exitRoutes": 0.0781,
+            "storages": 0.0027,
+            "nodeMetadata": 1.525,
+            "closureAndCommonTail": 0.0003,
+            "finalizersAndReachability": 0.003
+          },
+          "repeat": {
+            "initialization": 0.0,
+            "nodeTopology": 0.0,
+            "callTargetsFirst": 0.0,
+            "interopChecks": 0.0,
+            "typesAndLayouts": 0.0,
+            "tableChecks": 0.0,
+            "initializers": 0.0,
+            "handlesAndTargets": 0.0,
+            "ownersAndExports": 0.0,
+            "typedTables": 0.0,
+            "exitPlans": 0.0,
+            "exitRoutes": 0.0,
+            "storages": 0.0,
+            "nodeMetadata": 0.0,
+            "closureAndCommonTail": 0.0,
+            "finalizersAndReachability": 0.0
+          }
+        },
+        "512-imported": {
+          "cold": {
+            "initialization": 0.0002,
+            "nodeTopology": 3.2592,
+            "callTargetsFirst": 0.0001,
+            "interopChecks": 5.9997,
+            "typesAndLayouts": 5.3969,
+            "tableChecks": 3.4601,
+            "initializers": 1.2548,
+            "handlesAndTargets": 1.2787,
+            "ownersAndExports": 0.7568,
+            "typedTables": 0.178,
+            "exitPlans": 2.8834,
+            "exitRoutes": 1.7584,
+            "storages": 0.0229,
+            "nodeMetadata": 21.489,
+            "closureAndCommonTail": 0.0066,
+            "finalizersAndReachability": 0.0123
+          },
+          "edit": {
+            "initialization": 0.0002,
+            "nodeTopology": 3.1806,
+            "callTargetsFirst": 0.0001,
+            "interopChecks": 5.7698,
+            "typesAndLayouts": 5.7546,
+            "tableChecks": 3.5385,
+            "initializers": 1.2914,
+            "handlesAndTargets": 1.3487,
+            "ownersAndExports": 0.833,
+            "typedTables": 0.1472,
+            "exitPlans": 2.8469,
+            "exitRoutes": 1.9839,
+            "storages": 0.035,
+            "nodeMetadata": 23.669,
+            "closureAndCommonTail": 0.0003,
+            "finalizersAndReachability": 0.0034
+          },
+          "repeat": {
+            "initialization": 0.0,
+            "nodeTopology": 0.0,
+            "callTargetsFirst": 0.0,
+            "interopChecks": 0.0,
+            "typesAndLayouts": 0.0,
+            "tableChecks": 0.0,
+            "initializers": 0.0,
+            "handlesAndTargets": 0.0,
+            "ownersAndExports": 0.0,
+            "typedTables": 0.0,
+            "exitPlans": 0.0,
+            "exitRoutes": 0.0,
+            "storages": 0.0,
+            "nodeMetadata": 0.0,
+            "closureAndCommonTail": 0.0,
+            "finalizersAndReachability": 0.0
+          }
+        },
+        "512-single": {
+          "cold": {
+            "initialization": 0.0002,
+            "nodeTopology": 3.5427,
+            "callTargetsFirst": 0.0001,
+            "interopChecks": 6.3217,
+            "typesAndLayouts": 5.237,
+            "tableChecks": 3.7564,
+            "initializers": 1.2668,
+            "handlesAndTargets": 1.2389,
+            "ownersAndExports": 0.7894,
+            "typedTables": 0.1589,
+            "exitPlans": 3.0648,
+            "exitRoutes": 2.0395,
+            "storages": 0.0266,
+            "nodeMetadata": 23.2189,
+            "closureAndCommonTail": 0.0069,
+            "finalizersAndReachability": 0.0126
+          },
+          "edit": {
+            "initialization": 0.0001,
+            "nodeTopology": 3.7299,
+            "callTargetsFirst": 0.0001,
+            "interopChecks": 6.9933,
+            "typesAndLayouts": 6.288,
+            "tableChecks": 3.8557,
+            "initializers": 1.4255,
+            "handlesAndTargets": 1.3547,
+            "ownersAndExports": 0.8441,
+            "typedTables": 0.1556,
+            "exitPlans": 3.4615,
+            "exitRoutes": 2.3351,
+            "storages": 0.0701,
+            "nodeMetadata": 23.8487,
+            "closureAndCommonTail": 0.0003,
+            "finalizersAndReachability": 0.0037
+          },
+          "repeat": {
+            "initialization": 0.0,
+            "nodeTopology": 0.0,
+            "callTargetsFirst": 0.0,
+            "interopChecks": 0.0,
+            "typesAndLayouts": 0.0,
+            "tableChecks": 0.0,
+            "initializers": 0.0,
+            "handlesAndTargets": 0.0,
+            "ownersAndExports": 0.0,
+            "typedTables": 0.0,
+            "exitPlans": 0.0,
+            "exitRoutes": 0.0,
+            "storages": 0.0,
+            "nodeMetadata": 0.0,
+            "closureAndCommonTail": 0.0,
+            "finalizersAndReachability": 0.0
+          }
+        }
+      },
+      "result": {
+        "path": "ide/build/Release/lsp-0136-verifier-20261130/verifier-profile/result.json",
+        "sha256": "7ed4b2add5aaf65df529cb2f61b453e823262ed3939ceb2e09e03ec50ee2abcb",
+        "bytes": 404664
+      },
+      "build": {
+        "path": "ide/build/Release/lsp-0136-verifier-20261130/verifier-profile-image/build-result.json",
+        "sha256": "a4de56cc34aff5a8c0a2019b896b24217351c2b5b3709d8d8a09af4322b03f97",
+        "bytes": 42920
+      },
+      "minimumCommitBytes": 4523761664
+    },
+    "node": {
+      "requests": 192,
+      "processes": 32,
+      "standardFactsMatched": true,
+      "scope": "Raw time for one sampled node per 32 consecutive nodes; figures are not whole-pass timings",
+      "summaryMilliseconds": {
+        "32-imported": {
+          "cold": {
+            "firstClassifiers": 0.0118,
+            "foreignMetadata": 0.014,
+            "commonMetadataAndLoop": 0.0083,
+            "operatorTypeAndConversions": 0.0058,
+            "valueAndName": 0.006,
+            "exitStatistics": 0.009,
+            "childLinks": 0.0046,
+            "generatorClose": 0.0055,
+            "planEnumeration": 0.0284,
+            "planCounts": 0.0095
+          },
+          "edit": {
+            "firstClassifiers": 0.0114,
+            "foreignMetadata": 0.0114,
+            "commonMetadataAndLoop": 0.0069,
+            "operatorTypeAndConversions": 0.0057,
+            "valueAndName": 0.0053,
+            "exitStatistics": 0.0083,
+            "childLinks": 0.0046,
+            "generatorClose": 0.0056,
+            "planEnumeration": 0.0191,
+            "planCounts": 0.0104
+          },
+          "repeat": {
+            "firstClassifiers": 0.0,
+            "foreignMetadata": 0.0,
+            "commonMetadataAndLoop": 0.0,
+            "operatorTypeAndConversions": 0.0,
+            "valueAndName": 0.0,
+            "exitStatistics": 0.0,
+            "childLinks": 0.0,
+            "generatorClose": 0.0,
+            "planEnumeration": 0.0,
+            "planCounts": 0.0
+          }
+        },
+        "32-single": {
+          "cold": {
+            "firstClassifiers": 0.0128,
+            "foreignMetadata": 0.0169,
+            "commonMetadataAndLoop": 0.0085,
+            "operatorTypeAndConversions": 0.0066,
+            "valueAndName": 0.0056,
+            "exitStatistics": 0.009,
+            "childLinks": 0.0049,
+            "generatorClose": 0.0066,
+            "planEnumeration": 0.022,
+            "planCounts": 0.0114
+          },
+          "edit": {
+            "firstClassifiers": 0.0098,
+            "foreignMetadata": 0.0104,
+            "commonMetadataAndLoop": 0.0061,
+            "operatorTypeAndConversions": 0.0047,
+            "valueAndName": 0.0054,
+            "exitStatistics": 0.0079,
+            "childLinks": 0.0044,
+            "generatorClose": 0.0049,
+            "planEnumeration": 0.0254,
+            "planCounts": 0.0089
+          },
+          "repeat": {
+            "firstClassifiers": 0.0,
+            "foreignMetadata": 0.0,
+            "commonMetadataAndLoop": 0.0,
+            "operatorTypeAndConversions": 0.0,
+            "valueAndName": 0.0,
+            "exitStatistics": 0.0,
+            "childLinks": 0.0,
+            "generatorClose": 0.0,
+            "planEnumeration": 0.0,
+            "planCounts": 0.0
+          }
+        },
+        "512-imported": {
+          "cold": {
+            "firstClassifiers": 0.1952,
+            "foreignMetadata": 0.2118,
+            "commonMetadataAndLoop": 0.1441,
+            "operatorTypeAndConversions": 0.0841,
+            "valueAndName": 0.09,
+            "exitStatistics": 0.1539,
+            "childLinks": 0.1071,
+            "generatorClose": 0.0906,
+            "planEnumeration": 0.3438,
+            "planCounts": 0.1792
+          },
+          "edit": {
+            "firstClassifiers": 0.2223,
+            "foreignMetadata": 0.2189,
+            "commonMetadataAndLoop": 0.147,
+            "operatorTypeAndConversions": 0.0841,
+            "valueAndName": 0.0917,
+            "exitStatistics": 0.1605,
+            "childLinks": 0.112,
+            "generatorClose": 0.0916,
+            "planEnumeration": 0.3917,
+            "planCounts": 0.1823
+          },
+          "repeat": {
+            "firstClassifiers": 0.0,
+            "foreignMetadata": 0.0,
+            "commonMetadataAndLoop": 0.0,
+            "operatorTypeAndConversions": 0.0,
+            "valueAndName": 0.0,
+            "exitStatistics": 0.0,
+            "childLinks": 0.0,
+            "generatorClose": 0.0,
+            "planEnumeration": 0.0,
+            "planCounts": 0.0
+          }
+        },
+        "512-single": {
+          "cold": {
+            "firstClassifiers": 0.2231,
+            "foreignMetadata": 0.2324,
+            "commonMetadataAndLoop": 0.144,
+            "operatorTypeAndConversions": 0.0869,
+            "valueAndName": 0.094,
+            "exitStatistics": 0.1633,
+            "childLinks": 0.1082,
+            "generatorClose": 0.0922,
+            "planEnumeration": 0.3506,
+            "planCounts": 0.1726
+          },
+          "edit": {
+            "firstClassifiers": 0.2276,
+            "foreignMetadata": 0.2303,
+            "commonMetadataAndLoop": 0.1483,
+            "operatorTypeAndConversions": 0.0879,
+            "valueAndName": 0.093,
+            "exitStatistics": 0.1619,
+            "childLinks": 0.1101,
+            "generatorClose": 0.0953,
+            "planEnumeration": 0.3932,
+            "planCounts": 0.1786
+          },
+          "repeat": {
+            "firstClassifiers": 0.0,
+            "foreignMetadata": 0.0,
+            "commonMetadataAndLoop": 0.0,
+            "operatorTypeAndConversions": 0.0,
+            "valueAndName": 0.0,
+            "exitStatistics": 0.0,
+            "childLinks": 0.0,
+            "generatorClose": 0.0,
+            "planEnumeration": 0.0,
+            "planCounts": 0.0
+          }
+        }
+      },
+      "result": {
+        "path": "ide/build/Release/lsp-0136-verifier-20261130/node-profile/result.json",
+        "sha256": "d06c98a6f9f6b9822d1a57437c3bf8a2f4721dc9c3e09b88185ce3b98fe35a21",
+        "bytes": 380755
+      },
+      "build": {
+        "path": "ide/build/Release/lsp-0136-verifier-20261130/node-profile-image/build-result.json",
+        "sha256": "3b46265ac9f2a3920fc3a5c1dd8d1699408c485da58f71987a24f814ca34e878",
+        "bytes": 42766
+      },
+      "minimumCommitBytes": 4018716672
+    }
+  },
+  "experiment": {
+    "assertion": "The native single-parent rooted-tree proof subsumes the later edge recount. Two exit checks are pure across the same immutable verifier call. The prototype used a bounded temporary byte per node for those results and kept the original path for independent native reference checks.",
+    "disposition": "Prototype reverted from product source after the end-to-end gates failed.",
+    "build": {
+      "path": "ide/build/Release/lsp-0136-verifier-20261130/candidate-image/build-result.json",
+      "sha256": "b22b983813557c25ff3b3b3677d07a06d82fa2bd7e1e14dbce1b4903c1477ef7",
+      "bytes": 74604
+    },
+    "nativeTests": {
+      "path": "ide/build/Release/lsp-0136-verifier-20261130/candidate-tests/result.json",
+      "sha256": "cad009626357257293b075f96eec7897d4210e4ec95709f5548b892b95b74dfc",
+      "bytes": 16801
+    },
+    "matrix": {
+      "path": "ide/build/Release/lsp-0136-verifier-20261130/windows-comparison/result.json",
+      "sha256": "66cf9a71a03e276ff375649404e71393527b5c96f0eac7cb4d590a8340555068",
+      "bytes": 4940659
+    },
+    "cases": [
+      "32-imported-literal",
+      "32-single-literal",
+      "512-imported-literal",
+      "512-single-literal"
+    ],
+    "processes": 48,
+    "requests": 720,
+    "gateCount": 32,
+    "failedGates": [
+      {
+        "name": "32-single-literal/first/wireP50",
+        "actual": 13.0214,
+        "limit": 11.589795,
+        "passed": false,
+        "baseline": 11.0379,
+        "ratio": 1.05
+      },
+      {
+        "name": "512-single-literal/first/wireP50",
+        "actual": 222.8917,
+        "limit": 218.45659500000002,
+        "passed": false,
+        "baseline": 208.0539,
+        "ratio": 1.05
+      },
+      {
+        "name": "512-imported-literal/hot/wireP50",
+        "actual": 303.4938,
+        "limit": 302.70156,
+        "passed": false,
+        "baseline": 288.2872,
+        "ratio": 1.05
+      },
+      {
+        "name": "512-imported-literal/hot/cpuP50",
+        "actual": 296.875,
+        "limit": 295.3125,
+        "passed": false,
+        "baseline": 281.25
+      },
+      {
+        "name": "512-imported-literal/exact/wireP50",
+        "actual": 4.1124,
+        "limit": 4.104900000000001,
+        "passed": false,
+        "baseline": 3.6049,
+        "ratio": 1.05
+      }
+    ],
+    "hotMedianMs": {
+      "32-single-literal": {
+        "baseline": 13.4305,
+        "candidate": 12.9593
+      },
+      "32-imported-literal": {
+        "baseline": 17.1472,
+        "candidate": 16.8703
+      },
+      "512-single-literal": {
+        "baseline": 221.1737,
+        "candidate": 222.0597
+      },
+      "512-imported-literal": {
+        "baseline": 288.2872,
+        "candidate": 303.4938
+      }
+    },
+    "minimumCommitBytes": 6512893952
+  },
+  "evidence": {
+    "archive": {
+      "path": "ide/build/Release/lsp-0136-verifier-20261130/windows-ir-verifier-experiment.tar.gz",
+      "sha256": "89a36a990da2a1b663e8443a10a30a993a8ab771dc931ba221a2002a0b93a23d",
+      "bytes": 1870555
+    },
+    "manifest": {
+      "path": "ide/build/Release/lsp-0136-verifier-20261130/windows-ir-verifier-experiment.tar.gz.manifest.json",
+      "sha256": "ab08080fc420a004377ca46c4ea3a93c07648ccc58be60332220223fff75fa8e",
+      "bytes": 32343
+    },
+    "entries": 101,
+    "uniquePayloads": 63
+  }
+}
