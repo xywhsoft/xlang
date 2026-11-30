@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "platform": "win_x64",
+  "program": {
+    "path": "release/win_x64/xlang-ls.exe",
+    "sha256": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+    "bytes": 11548278
+  },
+  "serverVersion": "0.110",
+  "status": "calibration-failed",
+  "plan": {
+    "path": "ide/build/Release/lsp-0143-ordered-retirement-20261130/windows-cpu-chains/plan.json",
+    "sha256": "47d9c717ae6520c354047eeae6c74a5ae25857063f2044daa61a8664108f07d7",
+    "bytes": 6430
+  },
+  "result": {
+    "path": "ide/build/Release/lsp-0143-ordered-retirement-20261130/windows-cpu-chains/result.json",
+    "sha256": "ffcc745ad21f30faca49392e4db2e82e006a854a1e957a4236d2e1618f58e35a",
+    "bytes": 14339972
+  },
+  "queries": 1152,
+  "extensionQueries": 1024,
+  "processes": 16,
+  "minimumAvailableCommitGiB": 5.98681640625,
+  "minimumMeasuredChainCpuMs": 1437.5,
+  "cpuComparisons": [
+    {
+      "name": "32-single-literal/interaction/cpuPerChangeP50",
+      "actual": 11.825980392156863,
+      "limit": 12.674632352941176,
+      "passed": true,
+      "baseline": 12.071078431372548
+    },
+    {
+      "name": "32-single-literal/cadence/cpuPerChangeP50",
+      "actual": 12.303149606299213,
+      "limit": 12.789124015748031,
+      "passed": true,
+      "baseline": 12.18011811023622
+    },
+    {
+      "name": "32-single-literal/extension/cpuPerChangeP50",
+      "actual": 11.3525390625,
+      "limit": 12.689208984375,
+      "passed": true,
+      "baseline": 12.0849609375
+    },
+    {
+      "name": "512-single-literal/interaction/cpuPerChangeP50",
+      "actual": 205.52884615384616,
+      "limit": 215.80528846153848,
+      "passed": true,
+      "baseline": 205.52884615384616
+    }
+  ],
+  "failedLatencyComparisons": [
+    {
+      "name": "32-single-literal/cold/wireP50",
+      "actual": 61.0001,
+      "limit": 55.19724000000001,
+      "passed": false,
+      "baseline": 52.5688,
+      "ratio": 1.05
+    },
+    {
+      "name": "32-single-literal/hot/wireP95",
+      "actual": 21.4675,
+      "limit": 19.24167,
+      "passed": false,
+      "baseline": 18.3254
+    },
+    {
+      "name": "512-single-literal/hot/wireP95",
+      "actual": 249.3912,
+      "limit": 236.607525,
+      "passed": false,
+      "baseline": 225.3405
+    }
+  ],
+  "officialMatrixStatus": "calibration-failed"
+}
