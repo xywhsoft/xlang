@@ -75,19 +75,24 @@ def main():
     svg_bytes = counters['svg_bytes_return']
     for mode in ('xlang_local', 'xlang_return'):
         row = svg_bytes[mode]
-        if row['allocation'] != 2 * row['count']:
-            raise RuntimeError(f'{mode}: expected only the native bytes and the xvalue shell: {row}')
+        allocations = 1 if args.static_ownership_c and mode == 'xlang_local' else 2
+        if row['allocation'] != allocations * row['count']:
+            raise RuntimeError(f'{mode}: expected {allocations} allocations per export: {row}')
     if args.static_ownership_c:
         generated = args.static_ownership_c.read_text(encoding='utf-8')
         for fragment in ('xl6ForeignViewReadLoopStepV1(&native_view_0,',
-                         'if (leaf_failed || xl6ForeignViewReadLoopPendingV2())',
+                         'if (leaf_failed || xl6ForeignViewReadLoopPendingInlineV1(&native_read_queues))',
                          'xl6ForeignViewReadLoopFinishV2(&native_view_0,',
                          'xl6ForeignViewReadLoopLeaveV1(&native_view_0)',
+                         'xl6COutputBytesTakeUnboxedV1(',
+                         'xl6COutputTextTakeTrustedUtf8V1(',
+                         'xrtValueStringTake(&moved_text,',
+                         'xlir_result_foreign_raw',
                          'xgeShapeExDestroy(detached)'):
             if fragment not in generated:
                 raise RuntimeError(f'Missing static ownership lowering: {fragment}')
         lifetime = counters['shape_lifetime']
-        for mode in ('native_c', 'xlang_local'):
+        for mode in ('native_c', 'xlang_local', 'xlang_return'):
             row = lifetime[mode]
             if row['allocation'] != row['count']:
                 raise RuntimeError(f'{mode}: expected only the native Shape allocation: {row}')

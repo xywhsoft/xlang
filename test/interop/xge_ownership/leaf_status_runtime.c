@@ -40,15 +40,17 @@ int main(void)
     static XL6_DeferredCleanupV1 cleanup={.Run=runCleanup};
     XL6_ForeignView* view=xl6ForeignViewCreateRootV1(&destroyed,&policy,NULL);
     XL6_ForeignViewCallV1 call={0};
+    XL6_ForeignReadLoopQueuesV1 queues={0};
+    xl6ForeignViewReadLoopQueuesV1(&queues);
     xerror* ambient=xrtErrorCreate(XERR_STATE,"fixture",0,"previous diagnostic");
     assert(view && ambient);
     xrtSetErrorTake(ambient);
 
     beginRead(view,&call);
-    assert(!xl6ForeignViewReadLoopPendingV2() && xrtGetError()==ambient);
+    assert(!xl6ForeignViewReadLoopPendingInlineV1(&queues) && xrtGetError()==ambient);
     cleanupSucceeds=true;
     xl6DeferredCleanupScheduleV1(&cleanup);
-    assert(xl6ForeignViewReadLoopPendingV2());
+    assert(xl6ForeignViewReadLoopPendingInlineV1(&queues));
     xl6_error_result result=xl6ForeignViewReadLoopFinishV2(&call,0,false,"fixture_leaf");
     assert(result.ok && !result.error && !call.self && cleanupCalls==1);
     assert(xrtGetError()==ambient && !xl6ForeignViewReadLoopPendingV2());
@@ -71,10 +73,18 @@ int main(void)
     /* Simulate a view retirement already queued at the call boundary. */
     beginRead(view,&call);
     assert(xl6ForeignViewCloseV1(view) && !destroyed);
-    assert(xl6ForeignViewReadLoopPendingV2());
+    assert(xl6ForeignViewReadLoopPendingInlineV1(&queues));
     result=xl6ForeignViewReadLoopFinishV2(&call,0,false,"fixture_leaf");
     assert(result.ok && !result.error && !call.self && destroyed==1);
     assert(xrtGetError()==ambient && !xl6ForeignViewReadLoopPendingV2());
+
+    /* A uniquely owned raw receiver has no pin to release. */
+    xl6DeferredCleanupScheduleV1(&cleanup);
+    assert(xl6ForeignViewReadLoopPendingInlineV1(&queues));
+    result=xl6ForeignViewReadLoopFinishV2(NULL,41,true,"fixture_raw_leaf");
+    assert(!result.ok && result.error && xrtErrorCode(result.error)==41 && cleanupCalls==4);
+    assert(xrtGetError()==ambient && !xl6ForeignViewReadLoopPendingInlineV1(&queues));
+    xrtErrorFree(result.error);
 
     xrtClearError();
     assert(xl6ForeignViewReleaseV1(view) && destroyed==1 && !xrtGetError());

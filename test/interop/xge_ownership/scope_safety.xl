@@ -26,6 +26,56 @@ func localShape(bool fail) as int
  return int(local.idGet())
 end
 
+func multipleReads(xge.Shape shape,int n) as int
+ int total=0
+ for i in range(n)
+  total+=int(shape.idGet())
+  total+=int(shape.idGet())
+ end
+ for i in range(n)
+  auto bounds=shape.getBounds(c_float(i)+c_float(0.25))
+  total+=int(bounds.fW+bounds.fH)
+ end
+ return total
+end
+
+func newLocalShape(c_uint id) as xge.Shape
+ auto shape=xge.createShape()
+ shape.id(id)
+ return shape
+end
+
+func forwardLocalShape() as xge.Shape
+ return newLocalShape(c_uint(7))
+end
+
+func shareReturnedShape() as int
+ auto shape=forwardLocalShape()
+ return perf.scopedLoop(shape,1,0)
+end
+
+func splitShapes() as int
+ auto a=xge.createShape()
+ auto b=forwardLocalShape()
+ auto c=xge.createShape()
+ a.id(c_uint(3))
+ a.moveTo(0,0)
+ a.lineTo(3,4)
+ c.id(c_uint(11))
+ // b crosses into a C helper that requires the managed control pointer.
+ return int(a.idGet())+perf.scopedLoop(b,1,0)+int(c.idGet())
+end
+
+func readBytes(xge.Shape shape) as int
+ bytes path=shape.exportSvgPathBytes()
+ return path.length+path[0]+path[-1]
+end
+
+func exportedText(xge.Shape shape) as string
+ var boxed=shape.exportSvgPath()
+ return string(boxed)
+end
+
 func main(...) as int
  auto shape=xge.createShape()
  shape.id(c_uint(7))
@@ -34,6 +84,25 @@ func main(...) as int
  assert readIds(shape,1)==7
  assert readIds(shape,16)==112
  assert writeIds(shape)==6
+ shape.id(c_uint(7))
+ shape.moveTo(0,0)
+ shape.lineTo(3,4)
+ assert multipleReads(shape,3)==63
+ assert multipleReads(shape,0)==0
+ assert splitShapes()==21
+ assert shareReturnedShape()==7
+ auto returned=forwardLocalShape()
+ assert returned.idGet()==7
+ assert readBytes(shape)==138
+ assert exportedText(shape)=="M0 0 L3 4"
+ auto empty=xge.createShape()
+ bool boundsFailed=false
+ try
+  multipleReads(empty,3)
+ catch e
+  boundsFailed=true
+ end
+ assert boundsFailed
  // A closed view must fail before passing any native address to the C loop.
  shape.close()
  bool rejected=false
@@ -75,6 +144,18 @@ func main(...) as int
   assert rejected
   assert localShape(false)==0
   println("local Shape allocation failure recovered")
+ end
+ if bool(perf.failAllocationAfter(uint64(1))) then
+  rejected=false
+  try
+   shareReturnedShape()
+  catch e
+   rejected=true
+  end
+  assert bool(perf.clearAllocationFailure())
+  assert rejected
+  assert shareReturnedShape()==7
+  println("managed Shape admission failure recovered")
  end
  println("closed Shape rejected before the native batch")
  return 0
