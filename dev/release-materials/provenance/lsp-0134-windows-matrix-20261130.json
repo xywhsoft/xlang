@@ -1,0 +1,306 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "platform": "win_x64",
+  "candidate": "0.134",
+  "installed": "0.110",
+  "toolingCommit": "e02cd8a244edc5946d6756bdd679b1df06d9232b",
+  "earlierAcceptance": {
+    "path": "dev/release-materials/provenance/lsp-0134-linux-idle-heap-20261130.json",
+    "bytes": 6566,
+    "sha256": "a8070c0aa9f5d3169235ae5f5c8ab62f65b0753d7f23cb97f920d1e5016a82c0"
+  },
+  "candidateReport": {
+    "path": "ide/build/Release/lsp-0134-linux-idle-heap-20261130/candidate-report.json",
+    "bytes": 2746,
+    "sha256": "ade5dc848d1351ec31411e8dc74a7db2fde1e055638d4e24e2e640bfa115b931"
+  },
+  "stageReadiness": {
+    "path": "ide/build/Release/lsp-0134-linux-idle-heap-20261130/windows-candidate-readiness.json",
+    "bytes": 4648,
+    "sha256": "2c7be86b99b09d35e9f234f46907e3bd62686797e4a3254a30860d6ab30a3728"
+  },
+  "controls": {
+    "path": "ide/build/Release/lsp-0134-linux-idle-heap-20261130/resume-controls.log",
+    "bytes": 139,
+    "sha256": "c5525a1b2be0ce78cffb9b50bff3580698abe9852addbe77ead5fbfde541297f"
+  },
+  "legacyVerification": {
+    "path": "ide/build/Release/lsp-0134-linux-idle-heap-20261130/windows-0118-legacy-verifier.json",
+    "bytes": 2944,
+    "sha256": "c7ac8d56812d125978a4cbcbdc7fff5702864bfb3a6b7b7deedf3dfeb0a35406"
+  },
+  "functional": {
+    "result": {
+      "path": "ide/build/Release/lsp-0134-linux-idle-heap-20261130/windows-functional-resumed-b/qualification.json",
+      "bytes": 3277,
+      "sha256": "467d8df55558d2e0e8015ddbb36801be040b74feeafcf11ca6807c1b698dc420"
+    },
+    "status": "functional-results-passed",
+    "original": {
+      "path": "ide/build/Release/lsp-0134-linux-idle-heap-20261130/windows-functional/qualification.json",
+      "bytes": 3525,
+      "sha256": "2b1d929e9baebdb44d928904a86a2065e39368486a0f6dd64a41801bcf14c9b2"
+    },
+    "retainedChains": 47,
+    "retainedQueries": 705,
+    "rerunChains": 1,
+    "rerunQueries": 15,
+    "totalQueries": 720,
+    "totalProcesses": 48
+  },
+  "calibration": {
+    "receipt": {
+      "path": "ide/build/Release/lsp-0134-linux-idle-heap-20261130/windows-calibration/qualification.json",
+      "bytes": 3590,
+      "sha256": "0c9129faa6456975929adcb7500fa4370133a7a6c5b672aa830e107a6c4b2665"
+    },
+    "result": {
+      "path": "ide/build/Release/lsp-0134-linux-idle-heap-20261130/windows-calibration/benchmark/result.json",
+      "bytes": 10053077,
+      "sha256": "2036bdb85dd7cd64e9e5bd775c7a0e9396f21d17efa14c30ec2c3c8ebfae0b2c"
+    },
+    "queries": 1440,
+    "criteria": 96,
+    "minimaGiB": 5.966217041015625,
+    "failed": [
+      {
+        "name": "32-single-literal/cold/wireP50",
+        "actual": 68.3881,
+        "limit": 66.73737,
+        "passed": false,
+        "baseline": 63.5594,
+        "ratio": 1.05
+      },
+      {
+        "name": "32-single-trailing-comment/cold/wireP50",
+        "actual": 61.1769,
+        "limit": 58.846515000000004,
+        "passed": false,
+        "baseline": 56.0443,
+        "ratio": 1.05
+      },
+      {
+        "name": "32-imported-literal/cold/wireP50",
+        "actual": 67.4301,
+        "limit": 66.773385,
+        "passed": false,
+        "baseline": 63.5937,
+        "ratio": 1.05
+      },
+      {
+        "name": "32-imported-literal/hot/wireP95",
+        "actual": 20.3066,
+        "limit": 19.1898,
+        "passed": false,
+        "baseline": 18.276
+      },
+      {
+        "name": "32-imported-trailing-comment/first/wireP50",
+        "actual": 32.665,
+        "limit": 31.21818,
+        "passed": false,
+        "baseline": 29.7316,
+        "ratio": 1.05
+      },
+      {
+        "name": "32-imported-trailing-comment/hot/wireP95",
+        "actual": 44.7053,
+        "limit": 39.738299999999995,
+        "passed": false,
+        "baseline": 37.846
+      },
+      {
+        "name": "512-single-literal/cold/wireP50",
+        "actual": 1140.6309,
+        "limit": 1137.337005,
+        "passed": false,
+        "baseline": 1083.1781,
+        "ratio": 1.05
+      },
+      {
+        "name": "512-single-declaration/cold/wireP50",
+        "actual": 1086.3638,
+        "limit": 1049.67975,
+        "passed": false,
+        "baseline": 999.695,
+        "ratio": 1.05
+      },
+      {
+        "name": "512-single-declaration/first/wireP50",
+        "actual": 550.2493,
+        "limit": 539.37576,
+        "passed": false,
+        "baseline": 513.6912,
+        "ratio": 1.05
+      },
+      {
+        "name": "512-single-trailing-comment/hot/wireP95",
+        "actual": 668.4308,
+        "limit": 653.9620500000001,
+        "passed": false,
+        "baseline": 622.821
+      }
+    ],
+    "status": "calibration-failed"
+  },
+  "comparison": {
+    "receipt": {
+      "path": "ide/build/Release/lsp-0134-linux-idle-heap-20261130/windows-comparison/qualification.json",
+      "bytes": 3313,
+      "sha256": "e4dd974a0dd99dc251f5b84a631c7048b127948151a29543a0da4589e20224f8"
+    },
+    "result": {
+      "path": "ide/build/Release/lsp-0134-linux-idle-heap-20261130/windows-comparison/benchmark/result.json",
+      "bytes": 10048276,
+      "sha256": "545626c10d131eafd3f78ea5727bdab254f8c5263dce7f9f6c4885f0135eac2a"
+    },
+    "queries": 1440,
+    "criteria": 96,
+    "minimaGiB": 7.050758361816406,
+    "failed": [
+      {
+        "name": "32-single-literal/cold/wireP50",
+        "actual": 63.8639,
+        "limit": 62.482455,
+        "passed": false,
+        "baseline": 59.5071,
+        "ratio": 1.05
+      },
+      {
+        "name": "32-single-literal/hot/wireP95",
+        "actual": 17.2677,
+        "limit": 16.52469,
+        "passed": false,
+        "baseline": 15.7378
+      },
+      {
+        "name": "32-single-trailing-comment/cold/wireP50",
+        "actual": 62.6145,
+        "limit": 55.671105000000004,
+        "passed": false,
+        "baseline": 53.0201,
+        "ratio": 1.05
+      },
+      {
+        "name": "32-imported-literal/hot/wireP95",
+        "actual": 16.3713,
+        "limit": 16.21641,
+        "passed": false,
+        "baseline": 15.4442
+      }
+    ],
+    "status": "gates-failed"
+  },
+  "externalPublishPerformed": false,
+  "focusedDiagnostics": {
+    "result": {
+      "path": "ide/build/Release/lsp-0134-linux-idle-heap-20261130/windows-small-case-followup/followup.json",
+      "bytes": 2865,
+      "sha256": "38108e44c8f7fd8600c150c503c10f2772d4a63856d9defacc6e0d12d7741c26"
+    },
+    "matrices": {
+      "calibration": {
+        "command": [
+          "C:\\Program Files\\Python312\\python.exe",
+          "-X",
+          "utf8",
+          "-B",
+          "D:\\GIT\\x-lang\\ide\\tools\\benchmark_lsp_analysis.py",
+          "--baseline",
+          "D:\\GIT\\x-lang\\release\\win_x64\\xlang-ls.exe",
+          "--candidate",
+          "D:\\GIT\\x-lang\\release\\win_x64\\xlang-ls.exe",
+          "--output",
+          "E:\\codex-test-materials\\xlang-lsp-0134-linux-idle-heap-20261130\\windows-small-case-followup\\calibration",
+          "--pairs",
+          "8",
+          "--isolated-processes",
+          "--generations",
+          "14",
+          "--functions",
+          "32",
+          "--topologies",
+          "single,imported",
+          "--edits",
+          "literal,trailing-comment",
+          "--background-workspace-symbols",
+          "off",
+          "--pair-headroom-wait-seconds",
+          "45",
+          "--calibrate"
+        ],
+        "exit": 2,
+        "status": "calibration-failed",
+        "resultSha256": "198eb2a99a1f10efea751781ae2405c9f7f8702e6099550d0bef6df1ac59fa30",
+        "queries": 960,
+        "failedGates": [
+          {
+            "name": "32-single-literal/cold/wireP50",
+            "actual": 58.0154,
+            "limit": 56.06790000000001,
+            "passed": false,
+            "baseline": 53.398,
+            "ratio": 1.05
+          },
+          {
+            "name": "32-single-trailing-comment/hot/wireP95",
+            "actual": 36.8977,
+            "limit": 36.379979999999996,
+            "passed": false,
+            "baseline": 34.6476
+          }
+        ]
+      },
+      "comparison": {
+        "command": [
+          "C:\\Program Files\\Python312\\python.exe",
+          "-X",
+          "utf8",
+          "-B",
+          "D:\\GIT\\x-lang\\ide\\tools\\benchmark_lsp_analysis.py",
+          "--baseline",
+          "D:\\GIT\\x-lang\\release\\win_x64\\xlang-ls.exe",
+          "--candidate",
+          "D:\\GIT\\x-lang\\release\\win_x64\\.lsp-profile-829af71ed5e9488b8eff66009982b692.exe",
+          "--output",
+          "E:\\codex-test-materials\\xlang-lsp-0134-linux-idle-heap-20261130\\windows-small-case-followup\\comparison",
+          "--pairs",
+          "8",
+          "--isolated-processes",
+          "--generations",
+          "14",
+          "--functions",
+          "32",
+          "--topologies",
+          "single,imported",
+          "--edits",
+          "literal,trailing-comment",
+          "--background-workspace-symbols",
+          "off",
+          "--pair-headroom-wait-seconds",
+          "45"
+        ],
+        "exit": 0,
+        "status": "passed",
+        "resultSha256": "8f132ddd35ecbac2f48f6cfa827e603dbdb2b72d05ecf40e5d0ce7b3b6bab7f6",
+        "queries": 960,
+        "failedGates": []
+      }
+    }
+  },
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-0134-windows-matrix-20261130/evidence.tar.gz",
+      "sha256": "2ed13c2361a3a35655e28d1fc98e10a9b976adc1759bcea192222e89b8b6124c",
+      "bytes": 19362351
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-0134-windows-matrix-20261130/evidence.tar.gz.manifest.json",
+      "sha256": "5d68fa200661ff14d58ee4e2a9921a5782b33824c929df4604a971b87720046a",
+      "bytes": 381964
+    },
+    "entries": 734,
+    "uniquePayloads": 367
+  }
+}
