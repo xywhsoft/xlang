@@ -7985,47 +7985,42 @@
   },
   "localIdeLspCandidate": {
     "schema": 1,
-    "stage": "windows-0.135",
+    "stage": "windows-0.136",
     "status": "performance-pending",
-    "provenance": "dev/release-materials/provenance/lsp-win-0135-20261130.json",
-    "previousCandidateProof": "dev/release-materials/provenance/lsp-0134-windows-matrix-20261130.json",
-    "languageServerVersion": "0.135",
+    "provenance": "dev/release-materials/provenance/lsp-win-0136-20261201.json",
+    "previousCandidateProof": "dev/release-materials/provenance/lsp-win-0135-20261130.json",
+    "languageServerVersion": "0.136",
     "defaultLanguageServerVersion": "0.110",
     "server": {
-      "path": "ide/build/Release/lsp-0140-release-0135-20261130/windows-final/candidate-release/xlang-ls.exe",
-      "sha256": "88793243c5240d614021fec741a9b223903caff0a1570a4c0b09fc52d3e9807b",
-      "bytes": 11613349
+      "path": "ide/build/Release/lsp-0145-release-0136-20261130/windows-final/candidate-release/xlang-ls.exe",
+      "sha256": "06b7e30bb5c1d9e36d3e75368f37a9616c6c8110d4947bffcfa7bf1afd985fd9",
+      "bytes": 11616029
     },
     "gui": {
-      "path": "ide/build/Release/lsp-0140-release-0135-20261130/windows-final/candidate-release/xlang_ide.exe",
-      "sha256": "9f21aa96af9dd48112c91a2af4ef0709de2b844c6278fe1f59f9c9805c2b3afc",
-      "bytes": 2573879
+      "path": "ide/build/Release/lsp-0145-release-0136-20261130/windows-final/candidate-release/xlang_ide.exe",
+      "sha256": "907aba51bc551efa043aad99f01e5286ea51ba58e1fda7fd11377893036a6553",
+      "bytes": 2576186
     },
     "sdkDllSha256": "d7c698217f6820944f74ea0646d8084145e4c19b188b9474300276b4ccfd5158",
     "candidateReport": {
-      "path": "ide/build/Release/lsp-0140-release-0135-20261130/windows-final/candidate-report.json",
-      "sha256": "aa3769cbdfcea57e7dc4934f0843e67e0a13e970ea18c5b2a777739a0a499fba",
-      "bytes": 2752
+      "path": "ide/build/Release/lsp-0145-release-0136-20261130/windows-final/candidate-report.json",
+      "sha256": "bcd2b49265e71593c0f4b0a11bf43bae99ced3501fdd1b826d5045437e413ac2",
+      "bytes": 2762
     },
     "readiness": {
-      "path": "ide/build/Release/lsp-0140-release-0135-20261130/windows-final/readiness-calibration-repeat.json",
-      "sha256": "fba4b99f895efd7a3d2bda6660884eb8e3db398810d8a2a962e5b7c3137419f2",
-      "bytes": 4442
+      "path": "ide/build/Release/lsp-0145-release-0136-20261130/windows-final/readiness-0.136.json",
+      "sha256": "f3a77bf5bb626960224a75982f60ff99e7d8c68d14a585e527711c163b15a02e",
+      "bytes": 4216
     },
     "stableNodeAcceptance": {
-      "path": "dev/release-materials/provenance/lsp-win-0135-20261130.json",
-      "sha256": "b92ef68b03ccf384800c88c0be3767db0a6e392a097d284f404a3df4a9b5ba4e",
-      "bytes": 3700
+      "path": "dev/release-materials/provenance/lsp-win-0136-20261201.json",
+      "sha256": "2d1f6e6d3fbe11fae97020a1b3236a1df2c18ca56e5f6607bf6938584cb8229e",
+      "bytes": 5927
     },
     "functionalAcceptancePassed": true,
     "defaultRuntimeReplaced": false,
     "formalRelease": false,
-    "externalPublishPerformed": false,
-    "calibrationRepeat": {
-      "path": "dev/release-materials/provenance/lsp-win-0135-calibration-repeat-20261130.json",
-      "sha256": "d3a9308c6560f7c6826efe57b8c122a37cfc83f7ed7ea2f340d486b130c8ec05",
-      "bytes": 2472
-    }
+    "externalPublishPerformed": false
   },
   "xgeFullLocalDelivery": {
     "status": "installed",

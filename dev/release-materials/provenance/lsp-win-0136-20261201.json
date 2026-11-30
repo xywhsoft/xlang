@@ -1,0 +1,138 @@
+{
+  "schema": 1,
+  "date": "2026-12-01",
+  "platform": "win_x64",
+  "baselineVersion": "0.110",
+  "candidateVersion": "0.136",
+  "releaseStatus": "performance-pending",
+  "artifacts": {
+    "xlang_ide.exe": "907aba51bc551efa043aad99f01e5286ea51ba58e1fda7fd11377893036a6553",
+    "xlang-ls.exe": "06b7e30bb5c1d9e36d3e75368f37a9616c6c8110d4947bffcfa7bf1afd985fd9",
+    "xlang_ide_xge.dll": "d7c698217f6820944f74ea0646d8084145e4c19b188b9474300276b4ccfd5158",
+    "gui-candidate-build-inputs.json": "9e06360799a60f166f8c4fea5a1d7c00e9124ffc746957c2e5b8ee6ff66b2d4e"
+  },
+  "sourceCommit": "280d3f9693941e67df08e08533b86dbfa2ca2240",
+  "build": {
+    "path": "ide/build/Release/lsp-0145-release-0136-20261130/windows-core/build-result.json",
+    "sha256": "68d9501ca11a0f936954be4560501dde58f69f1845117d05d05681abafe8d502",
+    "bytes": 242813
+  },
+  "candidate": {
+    "path": "ide/build/Release/lsp-0145-release-0136-20261130/windows-final/candidate-report.json",
+    "sha256": "bcd2b49265e71593c0f4b0a11bf43bae99ced3501fdd1b826d5045437e413ac2",
+    "bytes": 2762
+  },
+  "readiness": {
+    "path": "ide/build/Release/lsp-0145-release-0136-20261130/windows-final/readiness-0.136.json",
+    "sha256": "f3a77bf5bb626960224a75982f60ff99e7d8c68d14a585e527711c163b15a02e",
+    "bytes": 4216
+  },
+  "stdio": {
+    "path": "ide/build/Release/lsp-0145-release-0136-20261130/windows-stdio/result.json",
+    "sha256": "6339f4354efcd318de8d0cac8b03de2948bed30e2d4c982c8ac3865ba86c174c",
+    "bytes": 285
+  },
+  "workspaceAttempts": [
+    {
+      "path": "ide/build/Release/lsp-0145-release-0136-20261130/windows-workspace/result.json",
+      "sha256": "e1318c0b1d5f065f5e96b315ee649b8f98c7130ddeeab8776fd3895bd8b0f6c1",
+      "bytes": 142489,
+      "status": "failed",
+      "error": "ResourceFloorError('system memory/commit floor: {\"time\": 1796053963.2929518, \"requiredGiB\": 3, \"phase\": \"rebuilt\", \"length\": 64, \"load\": 70, \"totalPhysical\": 34303627264, \"availablePhysical\": 10023038976, \"totalCommit\": 38598594560, \"availableCommit\": 3217227776, \"totalVirtual\": 140737488224256, \"availableVirtual\": 140733041676288, \"availableExtended\": 0}')"
+    },
+    {
+      "path": "ide/build/Release/lsp-0145-release-0136-20261130/windows-workspace-attempt-2/result.json",
+      "sha256": "37ed79e6806f1fe6f565654e9a9408a2a7e353c71b7b8e164d734d77f5cfc387",
+      "bytes": 688916,
+      "status": "passed",
+      "error": null
+    }
+  ],
+  "functionalAttempts": [
+    {
+      "path": "ide/build/Release/lsp-0145-release-0136-20261130/windows-final/matrix-functional/qualification.json",
+      "sha256": "51e04a813b50ec68420752a9bd57be80d7458ebf9ca6497d9ba475917632dcb4",
+      "bytes": 3530,
+      "status": "benchmark-failed",
+      "requests": 494,
+      "processes": 33
+    },
+    {
+      "path": "ide/build/Release/lsp-0145-release-0136-20261130/windows-final/matrix-functional-retry/qualification.json",
+      "sha256": "7bf1d40d91d19a25e238c16d21c056d9da001f8c4b15abf3effe7aecbaea55b1",
+      "bytes": 3685,
+      "status": "benchmark-failed",
+      "requests": 602,
+      "processes": 41
+    },
+    {
+      "path": "ide/build/Release/lsp-0145-release-0136-20261130/windows-final/matrix-functional-retry-after-cleanup/qualification.json",
+      "sha256": "9238d1da6deb441fa659299db5f3fa5c72b1bfdf60d5ff68ca998e8c97d9ce72",
+      "bytes": 3306,
+      "status": "functional-results-passed",
+      "requests": 720,
+      "processes": 48
+    }
+  ],
+  "correctness": {
+    "gui": 13,
+    "protocol": 47,
+    "stdioEntry": 5,
+    "functionalRequests": 720,
+    "processes": 48,
+    "sourceLines": 109256,
+    "workspaceRoots": 17,
+    "memberEdits": 8,
+    "closeCycles": 2
+  },
+  "coordinateComparison": {
+    "path": "ide/build/Release/lsp-0145-release-0136-20261130/windows-core/coordinate-result.json",
+    "sha256": "f59659694f03f960adc2b96d18c3f4d5f0e67d7481b17cffb070d9d51583896b",
+    "bytes": 60240,
+    "cases": 576,
+    "comparisonVersion": "0.135",
+    "measure": "synthetic stdio edit acknowledgement P50 in ms",
+    "results": {
+      "128": {
+        "baseline": {
+          "ms": 0.21735
+        },
+        "candidate": {
+          "ms": 0.2062
+        }
+      },
+      "131072": {
+        "baseline": {
+          "ms": 2.77445
+        },
+        "candidate": {
+          "ms": 0.25075000000000003
+        }
+      },
+      "1048576": {
+        "baseline": {
+          "ms": 21.8803
+        },
+        "candidate": {
+          "ms": 0.8756999999999999
+        }
+      }
+    }
+  },
+  "performance": {
+    "calibration": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0145-release-0136-20261130\\windows-final\\matrix-calibration-0.136\\qualification.json",
+      "sha256": "6f49a0131fafd8168732253103859b38c17368a0d118d64fed948cefb7855864",
+      "status": "resource-preflight",
+      "error": "system memory/commit floor: {\"time\": 1796055231.235758, \"requiredGiB\": 5, \"phase\": \"initial\", \"length\": 64, \"load\": 67, \"totalPhysical\": 34303627264, \"availablePhysical\": 11299733504, \"totalCommit\": 38598594560, \"availableCommit\": 4561276928, \"totalVirtual\": 140737488224256, \"availableVirtual\": 140733071835136, \"availableExtended\": 0}"
+    },
+    "comparison": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0145-release-0136-20261130\\windows-final\\matrix-comparison-0.136\\qualification.json",
+      "sha256": "6fae218faeb6689ea8c737f00ee444ae66eebfea56b044bfdda06441537521dc",
+      "status": "resource-preflight",
+      "error": "system memory/commit floor: {\"time\": 1796055231.02513, \"requiredGiB\": 5, \"phase\": \"initial\", \"length\": 64, \"load\": 66, \"totalPhysical\": 34303627264, \"availablePhysical\": 11325472768, \"totalCommit\": 38598594560, \"availableCommit\": 4568301568, \"totalVirtual\": 140737488224256, \"availableVirtual\": 140733071835136, \"availableExtended\": 0}"
+    }
+  },
+  "installedLocally": false,
+  "externalPublishPerformed": false
+}
