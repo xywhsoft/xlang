@@ -1,0 +1,165 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "platform": "linux_x64",
+  "version": "0.135",
+  "sourceCommit": "3c33b1de0d283461a588209d9122d1c5c38605c9",
+  "program": {
+    "path": "release/linux_x64/xlang-ls",
+    "sha256": "36ec799d4892c76dd3733fa01b02ba330c25af169d19b41a6cab24d7a61d6414",
+    "bytes": 6776912
+  },
+  "build": {
+    "path": "ide/build/Release/lsp-0140-release-0135-20261130/linux-core/build-result.json",
+    "sha256": "26d7554b9c9fe473f239cd1fac789a820cc0795f2a00974d9d5ab02d5ba78d2e",
+    "bytes": 2608691
+  },
+  "protocol": {
+    "path": "ide/build/Release/lsp-0140-release-0135-20261130/linux-protocol/result.json",
+    "sha256": "bf3b45a600d2b0616dcfd2886a3bf13db0b19b92912913cd583c2df28f769709",
+    "bytes": 40335
+  },
+  "workspace": {
+    "path": "ide/build/Release/lsp-0140-release-0135-20261130/linux-workspace/result.json",
+    "sha256": "8c1984606674bdc6711d83d8c8eb05733955ba8073320a27130c0bb2841d13c7",
+    "bytes": 265162
+  },
+  "performance": {
+    "result": {
+      "path": "ide/build/Release/lsp-0140-release-0135-20261130/linux-comparison/result.json",
+      "sha256": "1a7d9912ea3bb02b68781ed0c8a6023344ea24505554454a04722d90a10483fb",
+      "bytes": 91222
+    },
+    "baselineVersion": "0.134",
+    "samples": 448,
+    "processPairs": 32,
+    "editPatterns": [
+      "trailing-comment",
+      "literal"
+    ],
+    "summary": {
+      "32-single-trailing-comment": {
+        "baseline": {
+          "hotMedianMs": 11.1989,
+          "hotAverageCpuMs": 11.25,
+          "hotVerified": 16
+        },
+        "candidate": {
+          "hotMedianMs": 8.56365,
+          "hotAverageCpuMs": 8.75,
+          "hotVerified": 0
+        }
+      },
+      "32-single-literal": {
+        "baseline": {
+          "hotMedianMs": 13.345849999999999,
+          "hotAverageCpuMs": 14.375,
+          "hotVerified": 16
+        },
+        "candidate": {
+          "hotMedianMs": 13.729199999999999,
+          "hotAverageCpuMs": 13.125,
+          "hotVerified": 16
+        }
+      },
+      "32-imported-trailing-comment": {
+        "baseline": {
+          "hotMedianMs": 26.74075,
+          "hotAverageCpuMs": 14.375,
+          "hotVerified": 16
+        },
+        "candidate": {
+          "hotMedianMs": 22.043300000000002,
+          "hotAverageCpuMs": 10.625,
+          "hotVerified": 0
+        }
+      },
+      "32-imported-literal": {
+        "baseline": {
+          "hotMedianMs": 28.8490765,
+          "hotAverageCpuMs": 16.875,
+          "hotVerified": 16
+        },
+        "candidate": {
+          "hotMedianMs": 28.34285,
+          "hotAverageCpuMs": 16.875,
+          "hotVerified": 16
+        }
+      },
+      "512-single-trailing-comment": {
+        "baseline": {
+          "hotMedianMs": 202.28859799999998,
+          "hotAverageCpuMs": 196.25,
+          "hotVerified": 16
+        },
+        "candidate": {
+          "hotMedianMs": 139.799522,
+          "hotAverageCpuMs": 136.25,
+          "hotVerified": 0
+        }
+      },
+      "512-single-literal": {
+        "baseline": {
+          "hotMedianMs": 258.23890700000004,
+          "hotAverageCpuMs": 261.25,
+          "hotVerified": 16
+        },
+        "candidate": {
+          "hotMedianMs": 258.969112,
+          "hotAverageCpuMs": 260.625,
+          "hotVerified": 16
+        }
+      },
+      "512-imported-trailing-comment": {
+        "baseline": {
+          "hotMedianMs": 277.6172505,
+          "hotAverageCpuMs": 275.625,
+          "hotVerified": 16
+        },
+        "candidate": {
+          "hotMedianMs": 198.6042385,
+          "hotAverageCpuMs": 188.125,
+          "hotVerified": 0
+        }
+      },
+      "512-imported-literal": {
+        "baseline": {
+          "hotMedianMs": 296.8016955,
+          "hotAverageCpuMs": 289.375,
+          "hotVerified": 16
+        },
+        "candidate": {
+          "hotMedianMs": 301.08709250000004,
+          "hotAverageCpuMs": 297.5,
+          "hotVerified": 16
+        }
+      }
+    }
+  },
+  "installation": {
+    "path": "ide/build/Release/lsp-0140-release-0135-20261130/linux-local-install/install-result.json",
+    "sha256": "476560e7d6cb1398b2f71da2c1f52f932f1bca8d54b6dbc48f1f46176a3af346",
+    "bytes": 1079
+  },
+  "backup": {
+    "path": "ide/build/Release/lsp-0140-release-0135-20261130/linux-local-install/previous-xlang-ls",
+    "sha256": "10c340f844f826807eb61e85f023d2319c79628b42116139b5d05006d338559e",
+    "bytes": 6776816
+  },
+  "engine": {
+    "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+    "libxl.so": "8042b26ffc0e63a2dd6e3fa20d2001df578ce9bd615caacdf9ed2b79cc95acd4",
+    "libxlc.so": "1fdf5d382c78b0b2e5e031fd874cbc2af6a7d4fd03d1167bd63df1dc3a14d8e5"
+  },
+  "installedStdio": {
+    "path": "ide/build/Release/lsp-0140-release-0135-20261130/linux-installed-stdio_entry/result.json",
+    "sha256": "1079c72f81af50c60575021d64dd874d0e7b4f53c0f870acd6382e8e7e79da46",
+    "bytes": 272
+  },
+  "installedIncremental": {
+    "path": "ide/build/Release/lsp-0140-release-0135-20261130/linux-installed-incremental/result.json",
+    "sha256": "cdeebab95230d9e81254e45322e15a5637f383b2a5672a7725bead62044a29cd",
+    "bytes": 1982
+  },
+  "externalPublishPerformed": false
+}

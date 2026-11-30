@@ -8129,13 +8129,13 @@
   "localLinuxLspRuntime": {
     "schema": 1,
     "directory": "release/linux_x64",
-    "provenance": "dev/release-materials/provenance/lsp-linux-0134-20261130.json",
-    "sourceCommit": "c30d58b67b912c319e1dee7a4c3eeecc8c94f624",
-    "languageServerVersion": "0.134",
+    "provenance": "dev/release-materials/provenance/lsp-linux-0135-20261130.json",
+    "sourceCommit": "3c33b1de0d283461a588209d9122d1c5c38605c9",
+    "languageServerVersion": "0.135",
     "program": {
       "path": "release/linux_x64/xlang-ls",
-      "sha256": "10c340f844f826807eb61e85f023d2319c79628b42116139b5d05006d338559e",
-      "bytes": 6776816
+      "sha256": "36ec799d4892c76dd3733fa01b02ba330c25af169d19b41a6cab24d7a61d6414",
+      "bytes": 6776912
     },
     "preservedEngine": {
       "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
