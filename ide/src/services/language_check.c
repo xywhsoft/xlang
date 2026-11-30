@@ -556,9 +556,9 @@ static const xvalue* reportedPath(const xvalue* items,const char* path)
  for(size_t i=0;i<xrtValueCount(items);++i) { const xvalue* item=xrtValueArrayGet(items,i); const char* name=string(get(item,"path")); if(name && xidePathLexicalEqual(name,path)) return item; }
  return NULL;
 }
-static xvalue* definitionProof(xide_language_check* q,const xvalue* location)
+static xvalue* definitionProof(xide_language_check* q,const char* uri)
 {
- const char* uri=string(get(location,"uri")); char* path=uri ? xideLspUriToPath(uri,NULL) : NULL;
+ char* path=uri ? xideLspUriToPath(uri,NULL) : NULL;
  const xvalue* actual=path ? reportedPath(q->guardFiles,path) : NULL;
  const xvalue* group=actual ? reportedPath(get(q->result,"documents"),path) : NULL; free(path);
  if(!group) return NULL;
@@ -567,6 +567,29 @@ static xvalue* definitionProof(xide_language_check* q,const xvalue* location)
  for(size_t i=0;okay && i<sizeof(fields)/sizeof(*fields);++i) { const xvalue* value=get(group,fields[i]); if(value) okay=put(document,fields[i],xrtValueDeepClone(value)); }
  if(okay) { okay=put(out,"document",document); document=NULL; }
  xrtValueRelease(document); if(!okay) { xrtValueRelease(out); out=NULL; } return out;
+}
+static int implementationProofs(xide_language_check* q,xvalue* locations)
+{
+ size_t count=xrtValueCount(locations);
+ xmap cache={0};
+ int indexed=count>1 && xrtMapInit(&cache,sizeof(xvalue*)),okay=1;
+ for(size_t i=0;okay && i<count;++i){
+  xvalue* location=xrtValueArrayGet(locations,i);
+  const char* uri=string(get(location,"uri"));
+  if(!uri){okay=0;break;}
+  xbytesview key={(const unsigned char*)uri,strlen(uri)};
+  xvalue** found=indexed ? xrtMapGet(&cache,key) : NULL;
+  if(found){okay=xrtValueObjectSet(location,sv("xlang"),*found);continue;}
+
+  xvalue* proof=definitionProof(q,uri);
+  okay=proof && xrtValueObjectSet(location,sv("xlang"),proof);
+  /* The result array owns these immutable proof objects until this map is
+   * destroyed. Failed cache admission only repeats the guarded lookup. */
+  if(okay && indexed)xrtMapSet(&cache,key,&proof);
+  xrtValueRelease(proof);
+ }
+ if(indexed)xrtMapUnit(&cache);
+ return okay;
 }
 /* Called only under q->lock after the current envelope/guard checks. The
  * original constructor still owns all converted ranges and binding rules. */
@@ -607,13 +630,8 @@ static xvalue* definition(xide_language_check* q,const char* path,int version,in
   if(navigation(q))out=xideSemanticDefinition(q->definitions,path,line,character);
  }
  if(proof && out && xrtValueType(out)!=XVALUE_NULL){
-  int okay=1;
-  if(query==IMPLEMENTATIONS){
-   for(size_t i=0;okay && i<xrtValueCount(out);++i){
-    xvalue* location=xrtValueArrayGet(out,i);
-    okay=put(location,"xlang",definitionProof(q,location));
-   }
-  }else okay=put(out,"xlang",definitionProof(q,out));
+  int okay=query==IMPLEMENTATIONS ? implementationProofs(q,out) :
+   put(out,"xlang",definitionProof(q,string(get(out,"uri"))));
   if(!okay){xrtValueRelease(out);out=NULL;}
  }
  xideCheckUnlock(&q->lock); return out;
