@@ -1,0 +1,204 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "status": "verified",
+  "baseLanguageServerVersion": "0.135",
+  "platform": {
+    "windows": {
+      "program": {
+        "path": "ide/build/Release/lsp-0144-diagnostic-probe-recovery-20261130/windows-core/xlang-ls.exe",
+        "sha256": "c97122d7fe9f27d7e029443bf3d180cc37e3f22a87243b324415ed39b7e9c2e2",
+        "bytes": 11616029
+      },
+      "build": {
+        "path": "ide/build/Release/lsp-0144-diagnostic-probe-recovery-20261130/windows-core/build-result.json",
+        "sha256": "d1fa4d0dccdc7385aa5d13199d8fbc1254020e60e675db50ba60d95c0cbf9738",
+        "bytes": 66989
+      },
+      "protocol": {
+        "path": "ide/build/Release/lsp-0144-diagnostic-probe-recovery-20261130/windows-final/paired-protocol-release-1796051712918538900/result.json",
+        "sha256": "c644ce967e2c8513f7388c651cf5f9e8203e67721474fb10f8a7e9b6a610720e",
+        "bytes": 51392
+      },
+      "protocolGroups": 47,
+      "native": {
+        "diagnostic_store_test": {
+          "log": {
+            "path": "ide/build/Release/lsp-0144-diagnostic-probe-recovery-20261130/windows-core/diagnostic_store_test-candidate.log",
+            "sha256": "efc906833acb13e45718841877c84e11f65b08b03af2de5ef87d0929dd3c166a",
+            "bytes": 648
+          },
+          "checks": 919
+        },
+        "language_input_guard_test": {
+          "log": {
+            "path": "ide/build/Release/lsp-0144-diagnostic-probe-recovery-20261130/windows-core/language_input_guard_test-candidate.log",
+            "sha256": "7edb19116f6a7d3b43cef3ce9459a8d945013788475a10427d83fea9afa3ce8d",
+            "bytes": 219
+          },
+          "checks": 137
+        },
+        "language_context_test": {
+          "log": {
+            "path": "ide/build/Release/lsp-0144-diagnostic-probe-recovery-20261130/windows-core/language_context_test-current-fixture.log",
+            "sha256": "064713a9d7d12d8bfc59ed320e0e54b9a8188b65f08a0980820ba2bfbf2ba364",
+            "bytes": 353
+          },
+          "checks": 171
+        }
+      },
+      "baselineNativeRejection": {
+        "path": "ide/build/Release/lsp-0144-diagnostic-probe-recovery-20261130/windows-core/diagnostic_store_test-baseline.log",
+        "sha256": "707c2e7b3e889000cf120c53bc34bfa190bbaa3e418c4eec83d395954d4efea3",
+        "bytes": 543
+      },
+      "repeat": {
+        "path": "ide/build/Release/lsp-0144-diagnostic-probe-recovery-20261130/windows-core/selection-repeat.json",
+        "sha256": "c969836c085fc474b09fd651c3a8f348f985817b9053682ba987cabea8c66f40",
+        "bytes": 2352
+      },
+      "selection": {
+        "rounds": 8,
+        "cases": 224,
+        "processes": 16
+      },
+      "workspace": {
+        "result": {
+          "path": "ide/build/Release/lsp-0144-diagnostic-probe-recovery-20261130/windows-workspace/result.json",
+          "sha256": "628dff54061b3acbfc645c8e518d5d11ccf16addaa5116c50d583d2dcddb3ec7",
+          "bytes": 587377
+        },
+        "sourceLines": 109256,
+        "roots": 17,
+        "closeCycles": 2,
+        "memberEdits": 8,
+        "idleMemoryBytes": 150548480,
+        "idleMemoryMetric": "private"
+      },
+      "gui": {
+        "path": "ide/build/Release/lsp-0144-diagnostic-probe-recovery-20261130/windows-final/paired-gui-qa-1796051637253067300/result.json",
+        "sha256": "17bdd139bc15e19ef3bba072ac1146c43d13d1bf612b4df05a6f62a6e2ff7fcc",
+        "bytes": 198559
+      },
+      "guiChecks": 13,
+      "stdio": {
+        "path": "ide/build/Release/lsp-0144-diagnostic-probe-recovery-20261130/windows-stdio/result.json",
+        "sha256": "65852c83c8829fc5214fcaed0cec3205998101b9933ec7f9915f9ab7dd7459f1",
+        "bytes": 285
+      },
+      "functionalMatrix": {
+        "path": "ide/build/Release/lsp-0144-diagnostic-probe-recovery-20261130/windows-final/matrix-functional/qualification.json",
+        "sha256": "b9d7e8f31ced88086bc0d236c5733a386deb6bc8d90b1a5da4e3a0b91718d3e7",
+        "bytes": 3158
+      },
+      "candidateReport": {
+        "path": "ide/build/Release/lsp-0144-diagnostic-probe-recovery-20261130/windows-final/candidate-report.json",
+        "sha256": "21bef2bc8673a25d3daef357208706d06ce5e49abab54c4b41621fbe3ae7087c",
+        "bytes": 2810
+      },
+      "readiness": {
+        "path": "ide/build/Release/lsp-0144-diagnostic-probe-recovery-20261130/windows-final/readiness.json",
+        "sha256": "2a5d90e0d64cc4579e4ba4a0ca3f1224d05e7dbbd2d4444c63befd585ee54e62",
+        "bytes": 3031
+      }
+    },
+    "linux": {
+      "program": {
+        "path": "ide/build/Release/lsp-0144-diagnostic-probe-recovery-20261130/linux-core/xlang-ls",
+        "sha256": "557140365fa3cefd6cbee27fa8e8fa7d1476086206a25704ad503918f0f0c5be",
+        "bytes": 6777128
+      },
+      "build": {
+        "path": "ide/build/Release/lsp-0144-diagnostic-probe-recovery-20261130/linux-core/build-result.json",
+        "sha256": "91df477a00a636cadfd12ceb6d76a24f3b131653229a87318ee2149dee4b0de3",
+        "bytes": 65187
+      },
+      "protocol": {
+        "path": "ide/build/Release/lsp-0144-diagnostic-probe-recovery-20261130/linux-protocol/result.json",
+        "sha256": "638580310f2dbb22b39332967c77d28242832cfc724d5e43402b7ceab3fa2d07",
+        "bytes": 42181
+      },
+      "protocolGroups": 47,
+      "native": {
+        "diagnostic_store_test": {
+          "log": {
+            "path": "ide/build/Release/lsp-0144-diagnostic-probe-recovery-20261130/linux-core/diagnostic_store_test-candidate.log",
+            "sha256": "d67a1cb498d5fe6a030096cbf7f395e4184c018f1b8093c908aff78948b387f9",
+            "bytes": 641
+          },
+          "checks": 817
+        },
+        "language_input_guard_test": {
+          "log": {
+            "path": "ide/build/Release/lsp-0144-diagnostic-probe-recovery-20261130/linux-core/language_input_guard_test-candidate.log",
+            "sha256": "0cddc3b14ef422e8520a9b8ccbb31f0196880c436050d940ab87e818a809ac3c",
+            "bytes": 218
+          },
+          "checks": 114
+        },
+        "language_context_test": {
+          "log": {
+            "path": "ide/build/Release/lsp-0144-diagnostic-probe-recovery-20261130/linux-core/language_context_test-candidate.log",
+            "sha256": "b584a23dfcdf6ce8c228e655c7d0642fc04d34205dedbf01495adc2843f094e3",
+            "bytes": 350
+          },
+          "checks": 171
+        }
+      },
+      "baselineNativeRejection": {
+        "path": "ide/build/Release/lsp-0144-diagnostic-probe-recovery-20261130/linux-core/diagnostic_store_test-baseline.log",
+        "sha256": "643366ea7058380e8b6b6f5d828a86cbe1244802ad1aac14151404267c64c073",
+        "bytes": 537
+      },
+      "repeat": {
+        "path": "ide/build/Release/lsp-0144-diagnostic-probe-recovery-20261130/linux-core/selection-repeat.json",
+        "sha256": "681972a736739e67a2ff7a7a6e5d368c716c7f8aa12e1b4cf8d9eb3a9c467b79",
+        "bytes": 2234
+      },
+      "selection": {
+        "rounds": 8,
+        "cases": 224,
+        "processes": 16
+      },
+      "workspace": {
+        "result": {
+          "path": "ide/build/Release/lsp-0144-diagnostic-probe-recovery-20261130/linux-workspace/result.json",
+          "sha256": "904bb07e12309f7c76db41a7c77af2b79eceff6a4a912cf1642091b09045d3e4",
+          "bytes": 252426
+        },
+        "sourceLines": 109256,
+        "roots": 17,
+        "closeCycles": 2,
+        "memberEdits": 8,
+        "idleMemoryBytes": 209223680,
+        "idleMemoryMetric": "privateResident"
+      }
+    }
+  },
+  "previousFailure": {
+    "path": "dev/release-materials/provenance/lsp-editor-retirement-order-20261130.json",
+    "sha256": "613c0a617867d45e68b0e3964e569a5fb332a5dc8ebac15160aa7a3ce307bc6c",
+    "bytes": 7155
+  },
+  "fixtureCorrection": {
+    "original": {
+      "path": "ide/build/Release/lsp-0144-diagnostic-probe-recovery-20261130/linux-core/language_context_test-initial-fixture.log",
+      "sha256": "a67fe4cf27895b2b18f6dd5a7415a23e3db05c725940763b58d545518cf19c7c",
+      "bytes": 69
+    },
+    "source": {
+      "path": "ide/tests/language_context_test.c",
+      "sha256": "580633964d61e7ee28c72b0661e1b21813e9b07a6563b2ed880e39c286e457d1",
+      "bytes": 18926
+    }
+  },
+  "regressionTest": {
+    "path": "ide/tests/diagnostic_store_test.c",
+    "sha256": "6014c15971e6092697c02ad4805665865283247017f7d14f788c6c28946c4c6b",
+    "bytes": 39226
+  },
+  "installedLanguageServerVersion": {
+    "windows": "0.110",
+    "linux": "0.135"
+  }
+}

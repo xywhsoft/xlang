@@ -1,4 +1,5 @@
 #include "services/diagnostic_store.h"
+#include "services/language_input_owned.h"
 #include "analysis/pool_idle.h"
 #include "platform/path.h"
 #include "protocol/diagnostic_paths.h"
@@ -117,7 +118,11 @@ static record* buildRecord(input* in,xcancel* cancel,output* out)
  record* value=NULL;
  if(!files || !count || count>FILE_LIMIT || !groups || xrtValueType(groups)!=XVALUE_ARRAY || groupCount>FILE_LIMIT+RECORD_LIMIT) { fail(out,"Invalid verified diagnostic input groups."); goto done; }
  xide_model_error error={0};
- if(!xideLanguageInputGuardValidate(in->guard,stopped,cancel,&error)) { fail(out,*error.message ? error.message : "Diagnostic inputs changed."); goto done; }
+ const char* changedProbe=NULL;
+ if(!xideLanguageInputGuardValidateWithProbe(in->guard,stopped,cancel,&changedProbe,&error)) {
+  if(changedProbe)out->conflictPath=xrtStrDup(changedProbe);
+  fail(out,*error.message ? error.message : "Diagnostic inputs changed."); goto done;
+ }
  for(size_t i=0;i<count;++i) {
   const xvalue* file=xrtValueArrayGet(files,i); int64 kind=0; const char* path=string(get(file,"path"));
   if(!path || !xrtValueGetInt(get(file,"kind"),&kind) || kind<1 || kind>3) { fail(out,"Invalid actual diagnostic input."); goto done; }

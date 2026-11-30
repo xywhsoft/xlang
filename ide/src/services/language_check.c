@@ -490,9 +490,10 @@ size_t xideLanguageInputGuardReportBytes(const xide_language_input_guard* guard)
  bytes+=contextBytes;
  return bytes;
 }
-static int validateGuard(xide_language_input_guard* guard,struct xide_language_proof_memo* memo,int (*stopped)(void*),void* user,xide_model_error* error)
+static int validateGuard(xide_language_input_guard* guard,struct xide_language_proof_memo* memo,int (*stopped)(void*),void* user,const char** changedProbe,xide_model_error* error)
 {
  xide_model_error ignored={0};if(!error)error=&ignored;
+ if(changedProbe)*changedProbe=NULL;
  if(!guard || xrtAtomic32Load(&guard->invalid,XMEMORY_ACQUIRE)) return fail(error,"Checked diagnostic inputs are no longer current.");
  if(stopped && stopped(user)) return fail(error,"Input validation was cancelled.");
  /* Each validation owns its cancellation view. Reports remain read-only;
@@ -505,18 +506,23 @@ static int validateGuard(xide_language_input_guard* guard,struct xide_language_p
  view.context=guard->context;
  view.guardFiles=guard->files; view.guardResolution=guard->resolution; view.guardToolchain=guard->toolchain;
  view.externalCancel=stopped; view.externalUser=user;view.proofMemo=memo;
- int okay=xideLanguageSnapshotGuard(&view,error);
- if(stopped && stopped(user)) return fail(error,"Input validation was cancelled.");
+ int okay=xideLanguageSnapshotGuardWithProbe(&view,changedProbe,error);
+ if(stopped && stopped(user)) {
+  if(changedProbe)*changedProbe=NULL;
+  return fail(error,"Input validation was cancelled.");
+ }
  if(!okay) xrtAtomic32Store(&guard->invalid,1,XMEMORY_RELEASE);
  return okay && !xrtAtomic32Load(&guard->invalid,XMEMORY_ACQUIRE);
 }
 int xideLanguageInputGuardValidate(xide_language_input_guard* guard,int (*stopped)(void*),void* user,xide_model_error* error)
-{return validateGuard(guard,NULL,stopped,user,error);}
+{return validateGuard(guard,NULL,stopped,user,NULL,error);}
+int xideLanguageInputGuardValidateWithProbe(xide_language_input_guard* guard,int (*stopped)(void*),void* user,const char** changedProbe,xide_model_error* error)
+{return validateGuard(guard,NULL,stopped,user,changedProbe,error);}
 int xideLanguageInputGuardsValidate(xide_language_input_guard* const* guards,size_t count,int (*stopped)(void*),void* user,xide_model_error* error)
 {
  if(!guards || !count || count>65536 || (stopped && stopped(user)))return fail(error,"Invalid aggregate guard validation.");
  struct xide_language_proof_memo memo={0};int okay=proofMemoInit(&memo);
- for(size_t i=0;okay && i<count;++i)okay=validateGuard(guards[i],&memo,stopped,user,error);
+ for(size_t i=0;okay && i<count;++i)okay=validateGuard(guards[i],&memo,stopped,user,NULL,error);
  proofMemoUnit(&memo);return okay && !(stopped && stopped(user));
 }
 int xideLanguageInputGuardsValidateOwned(xide_language_input_guard* const* guards,size_t count,const xvalue* const* reports,size_t known,int (*stopped)(void*),void* user,xide_model_error* error)
@@ -524,7 +530,7 @@ int xideLanguageInputGuardsValidateOwned(xide_language_input_guard* const* guard
  if(!guards||!count||count>65536||known>65536||(known&&!reports)||(stopped&&stopped(user)))return fail(error,"Invalid owned source validation.");
  struct xide_language_proof_memo memo={0};int okay=proofMemoInit(&memo);guard_export_charge size={0,XIDE_LSP_BODY_BYTES-1024u*1024u,stopped,user};xjsonwriteconfig json;xrtJsonWriteConfigInit(&json);json.MaxOutputBytes=size.limit;
  for(size_t i=0;okay&&i<known;++i)okay=xrtJsonWrite(reports[i],&json,guardExportCharge,&size)&&proofMemoSeed(&memo,reports[i],error);
- for(size_t i=0;okay&&i<count;++i)okay=validateGuard(guards[i],&memo,stopped,user,error);
+ for(size_t i=0;okay&&i<count;++i)okay=validateGuard(guards[i],&memo,stopped,user,NULL,error);
  proofMemoUnit(&memo);return okay&&!(stopped&&stopped(user));
 }
 #ifdef _WIN32

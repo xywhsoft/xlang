@@ -321,7 +321,31 @@ static int run(void)
  xideDiagnosticQueryDestroy(query); xrtValueRelease(invalid);
  query=xideDiagnosticStoreClear(store); CHECK(query && waitFor(query,&snapshot)==XIDE_DIAGNOSTIC_READY && !snapshot.records && invalidated(snapshot.invalidated,"package-again") && !xrtValueCount(snapshot.documents)); xideDiagnosticQueryDestroy(query);
  xideDiagnosticStoreDestroy(store); CHECK(xideDiagnosticPublicationCount(publication)==3 && xideDiagnosticPublicationFind(publication,manifest)==manifestIndex);
- xideDiagnosticPublicationDestroy(publication); xrtFree(manifest); xrtFree(api);
+ xideDiagnosticPublicationDestroy(publication);
+
+ /* Change the selected probe between capture and admission. Both directions
+    identify the changed path and leave unrelated accepted diagnostics intact. */
+ store=xideDiagnosticStoreCreate(NULL); CHECK(store);
+ value=capture(root,single,&inputs[3],1,0); CHECK(value.guard);
+ query=insert(store,"unrelated",value);
+ CHECK(query && waitFor(query,&snapshot)==XIDE_DIAGNOSTIC_READY && snapshot.records==1 && errors(snapshot.documents,single)==1);
+ xideDiagnosticQueryDestroy(query);
+ for(int deleting=1;deleting>=0;--deleting) {
+  value=capture(root,first,&packageInput,1,0); CHECK(value.guard);
+  CHECK(deleting ? xrtFileDelete(manifest) : writeText(manifest,manifestText));
+  query=insert(store,"changed-probe",value);
+  CHECK(query && waitFor(query,&snapshot)==XIDE_DIAGNOSTIC_FAILED && !snapshot.documents &&
+        snapshot.conflictPath && xidePathLexicalEqual(snapshot.conflictPath,manifest));
+  xideDiagnosticQueryDestroy(query);
+  query=xideDiagnosticStoreSnapshot(store);
+  CHECK(query && waitFor(query,&snapshot)==XIDE_DIAGNOSTIC_READY && snapshot.records==1 && errors(snapshot.documents,single)==1);
+  xideDiagnosticQueryDestroy(query);
+ }
+ value=capture(root,first,&packageInput,1,0); CHECK(value.guard);
+ query=insert(store,"current-probe",value);
+ CHECK(query && waitFor(query,&snapshot)==XIDE_DIAGNOSTIC_READY && snapshot.records==2 && errors(snapshot.documents,api)==1);
+ xideDiagnosticQueryDestroy(query); xideDiagnosticStoreDestroy(store);
+ xrtFree(manifest); xrtFree(api);
  xrtFree(first); xrtFree(second); xrtFree(common); xrtFree(single); xrtFree(unused); xrtFree(future); xrtFree(root); return 1;
 }
 #if defined(XLS_COMPILER_XRT) && defined(XLANG_ANALYSIS_DEPENDENCY_GRAPH_H)

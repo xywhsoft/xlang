@@ -113,7 +113,12 @@ static int run(void)
  xls_context *ca=context(entry,a,"debug","packages"),*cb=context(entry,b,"release","packages");CHECK(ca && cb);
  xls_text* text=xlsTextCreate(body,strlen(body),4096,NULL);xls_text* queryText=xlsTextCreate(cursor,strlen(cursor),4096,NULL);CHECK(text && queryText);
  xide_toolchains* cache=xideToolchainsCreate();xls_worker *actor=xlsWorkerCreate(NULL,8),*other=xlsWorkerCreate(NULL,8);CHECK(cache && actor && other);
- char* alias=xrtPathJoin(root,"./SAME-ENTRY.xl");CHECK(alias && xidePathLexicalEqual(alias,entry));
+#ifdef _WIN32
+ const char* aliasName="./SAME-ENTRY.xl";
+#else
+ const char* aliasName="./same-entry.xl";
+#endif
+ char* alias=xrtPathJoin(root,aliasName);CHECK(alias && xidePathLexicalEqual(alias,entry));
  xls_analysis_document pathInputs[2]={{"entry",entry,queryText,17,73u-(int64_t)INT32_MIN},{"alias",alias,queryText,18,74u-(int64_t)INT32_MIN}};
  xide_language_analysis_options captureOptions={.nativeBackend=1};
  xls_worker* aliasActor=xlsWorkerCreate(NULL,8);CHECK(aliasActor);

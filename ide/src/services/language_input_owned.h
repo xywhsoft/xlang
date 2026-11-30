@@ -12,4 +12,8 @@ int xideLanguageInputGuardsValidateOwned(xide_language_input_guard* const*,size_
 /* Metadata only, no I/O; includes original raw length, full available mask,
  * attributes, device/identity and exact schema1/2 modification/change times. */
 int xideLanguageInputFileMatchesInfo(const xvalue*,const xfileinfo*);
+/* Same validation as Validate. A failed regular-file existence check can
+ * identify the changed resolution probe. The path borrows the guard. */
+int xideLanguageInputGuardValidateWithProbe(xide_language_input_guard*,
+ int (*cancelled)(void*),void*,const char** changedProbe,xide_model_error*);
 #endif

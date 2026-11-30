@@ -633,26 +633,43 @@ static int validateGraph(xide_language_check* q,source_graph* g,xide_model_error
 #endif
  return valid;
 }
+static int resolutionProbesCurrent(xide_language_check* q,const char** changedProbe,xide_model_error* e)
+{
+ const xvalue* probes=get(q->guardResolution,"probes");
+ for(size_t i=0;i<xrtValueCount(probes);++i) {
+  if(cancelled(q)) return 0;
+  const xvalue* probe=xrtValueArrayGet(probes,i); bool exists=false;
+  const char* path=string(get(probe,"path"));xrtValueGetBool(get(probe,"exists"),&exists);
+  if((xrtFileExists((char*)path)!=0)!=exists) {
+   if(changedProbe)*changedProbe=path;
+   return fail(e,"发布后导入候选的普通文件状态已变化。");
+  }
+ }
+ return 1;
+}
+
 /* Reports were fully validated on capture. Retain owned reports, not graph
    text or borrowed JSON. Each disk input is read/hash-checked again, including
    manifests and same-byte identity replacement; overlays remain caller-owned. */
-int xideLanguageSnapshotGuard(xide_language_check* q,xide_model_error* e)
+int xideLanguageSnapshotGuardWithProbe(xide_language_check* q,const char** changedProbe,xide_model_error* e)
 {
  for(size_t i=0;i<xrtValueCount(q->guardFiles);++i) {
   if(cancelled(q)) return 0;
   const xvalue* item=xrtValueArrayGet(q->guardFiles,i);
   if(formatted(get(item,"origin"),"overlay")) continue;
-  if(!diskProofValid(q,string(get(item,"path")),item,e))return 0;
+  if(!diskProofValid(q,string(get(item,"path")),item,e)) {
+   /* A selected manifest may be both an actual input and a resolution probe.
+      Preserve the original read failure and report any observed probe change. */
+   if(changedProbe) { xide_model_error ignored={0}; resolutionProbesCurrent(q,changedProbe,&ignored); }
+   return 0;
+  }
  }
  if(!packageCurrent(q,e,"发布后包搜索环境已变化。")) return 0;
- const xvalue* probes=get(q->guardResolution,"probes");
- for(size_t i=0;i<xrtValueCount(probes);++i) {
-  if(cancelled(q)) return 0;
-  const xvalue* p=xrtValueArrayGet(probes,i); bool exists=false; xrtValueGetBool(get(p,"exists"),&exists);
-  if((xrtFileExists((char*)string(get(p,"path")))!=0)!=exists) return fail(e,"发布后导入候选的普通文件状态已变化。");
- }
- return !cancelled(q) && (q->nativeSemantic || xideToolchainValidate(q->compiler,&q->guardToolchain,e));
+ return resolutionProbesCurrent(q,changedProbe,e) && !cancelled(q) &&
+  (q->nativeSemantic || xideToolchainValidate(q->compiler,&q->guardToolchain,e));
 }
+int xideLanguageSnapshotGuard(xide_language_check* q,xide_model_error* e)
+{ return xideLanguageSnapshotGuardWithProbe(q,NULL,e); }
 static xvalue* position(int line,int character)
 { xvalue* out=xrtValueObject(); if(!out || !put(out,"line",xrtValueInt(line)) || !put(out,"character",xrtValueInt(character))) { xrtValueRelease(out); return NULL; } return out; }
 static xvalue* diagnostic(const char* text,const char* file,const xvalue* raw,int bomPrefix)
