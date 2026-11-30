@@ -8,7 +8,7 @@ from itertools import product
 from pathlib import Path, PureWindowsPath
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
-from benchmark_lsp_analysis import Counters, evaluate, summarize, validate_affinity_options
+from benchmark_lsp_analysis import Counters, append_checkpoint, evaluate, summarize, validate_affinity_options
 from check_lsp_release_candidate import check_functional, check_matrix, check_workspace_coverage
 from check_lsp_release_matrix import audit_matrix, sha
 
@@ -26,6 +26,36 @@ class AffinityOptionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'disjoint'):validate_affinity_options(3,1,True)
     def test_live_peer_mode_is_rejected(self):
         with self.assertRaisesRegex(ValueError,'isolated'):validate_affinity_options(2,1,False)
+
+
+class CheckpointTests(unittest.TestCase):
+    def test_each_checkpoint_appends_only_new_rows(self):
+        record = dict(resources=[{'phase': 'initial'}], queries=[], cpuQueries=[], processes=[])
+        positions = dict.fromkeys(record, 0)
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / 'checkpoint.jsonl'
+            append_checkpoint(path, record, positions)
+            prefix = path.read_bytes()
+            record['queries'].append({'value': '初回'})
+            record['processes'].append({'exit': 0})
+            append_checkpoint(path, record, positions)
+            append_checkpoint(path, record, positions)
+            self.assertTrue(path.read_bytes().startswith(prefix))
+            rows = [json.loads(line) for line in path.read_bytes().splitlines()]
+            self.assertEqual(rows, [{'resources': record['resources']},
+                                    {name: record[name] for name in ('queries', 'processes')}])
+
+    def test_write_failure_keeps_the_pending_rows(self):
+        record, positions = {'queries': [{'phase': 'cold'}]}, {'queries': 0}
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / 'missing' / 'checkpoint.jsonl'
+            with self.assertRaises(FileNotFoundError):
+                append_checkpoint(path, record, positions)
+            self.assertEqual(positions['queries'], 0)
+            path.parent.mkdir()
+            append_checkpoint(path, record, positions)
+            self.assertEqual(json.loads(path.read_bytes()), record)
+            self.assertEqual(positions['queries'], 1)
 
 
 @unittest.skipUnless(os.name=='nt','Windows process affinity backend')

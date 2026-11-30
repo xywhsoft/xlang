@@ -30,6 +30,17 @@ def sha(path):
         return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
+def append_checkpoint(path, record, positions):
+    batch = {name: record[name][position:] for name, position in positions.items()
+             if len(record[name]) > position}
+    if not batch:
+        return
+    with path.open('a', encoding='utf8', newline='\n') as stream:
+        stream.write(json.dumps(batch, ensure_ascii=False, separators=(',', ':')) + '\n')
+    for name, rows in batch.items():
+        positions[name] += len(rows)
+
+
 def distribution(values):
     ordered = sorted(values)
     if not ordered:
@@ -325,6 +336,7 @@ def main():
         backgroundWorkspaceSymbols=background,
         cpuAffinity=dict(serverMask=args.server_cpu_mask,clientMask=args.client_cpu_mask,scope='Optional own-process affinity only; no system power/priority change. Applied before initialization,not before process creation.'),
         clock='didOpen/didChange through complete checked stdio reply; source generation excluded',
+        checkpoints='checkpoint.jsonl appends completed samples in order; result.json contains the terminal report.',
         classifications=dict(cold='generation0', first='generation1', hot='generation2..last', exact='unchanged last-generation repeat'),
         resourceFloorGiB=args.minimum_available_gib, initialHeadroomGiB=args.initial_available_gib,
         gates='Original 5percent P50/P95/CPU nonregression,0.5ms wall tolerance,10ms cached P50,192MiB additional private. Optional declared hot-edit benefit ratios. Cycles are diagnostic,not a replacement CPU gate.',
@@ -340,13 +352,18 @@ def main():
     plan_path.write_text(json.dumps(plan, indent=2)+'\n', encoding='utf8', newline='\n')
     record = dict(status='running', accepted=False, plan=str(plan_path), planSha256=sha(plan_path),
                   resources=[], queries=[], cpuQueries=[], processes=[])
+    checkpoint_path = output/'checkpoint.jsonl'
+    positions = dict.fromkeys(('resources', 'queries', 'cpuQueries', 'processes'), 0)
 
-    def publish():
-        (output/'result.json').write_text(json.dumps(record, ensure_ascii=False, indent=2)+'\n', encoding='utf8', newline='\n')
+    def publish_progress():
         (output/'progress.json').write_text(json.dumps(dict(status=record['status'],
             processes=len(record['processes']),queries=len(record['queries']),
             cpuQueries=len(record['cpuQueries']),lastCase=record['queries'][-1]['case'] if record['queries'] else None))+'\n',
             encoding='utf8',newline='\n')
+
+    def checkpoint():
+        append_checkpoint(checkpoint_path, record, positions)
+        publish_progress()
 
     counters, answers = Counters(), {}
     original_affinity=None
@@ -358,7 +375,7 @@ def main():
                 raise ValueError('CPU masks exceed the reported single-group system mask')
             record['driverAffinity']=counters.set_affinity(args.client_cpu_mask)
         counters.qualify(record['resources'], args.initial_available_gib, phase='initial')
-        publish()
+        checkpoint()
         for case, (count, topology, edit) in cases.items():
             folder, entry, dep, members = prepared[case]
             for pair in range(args.pairs):
@@ -458,18 +475,19 @@ def main():
                                 except BaseException as error:
                                     errors.append(repr(error))
                             sp, tp = [folder/f'{pair}-{variant}-{suffix}' for suffix in ('stderr.log','transcript.json')]
+                            stderr_digest = transcript_digest = None
                             try:
                                 sp.write_text(stderr,encoding='utf8',newline='\n')
                                 tp.write_text(json.dumps(client.transcript,ensure_ascii=False,indent=2)+'\n',encoding='utf8',newline='\n')
+                                stderr_digest, transcript_digest = sha(sp), sha(tp)
                             except BaseException as error:
                                 errors.append(repr(error))
                             record['processes'].append(dict(case=case,pair=pair,variant=variant,
                                 pid=client.process.pid,exit=client.process.returncode,stderr=str(sp),transcript=str(tp),
                                 cpuChain=cpu_chain,cpuCadenceChain=cadence_chain,cpuExtensionChain=extension_chain,
                                 affinity=process_affinity,
-                                cleanupErrors=errors,stderrSha256=sha(sp) if sp.exists() else None,
-                                transcriptSha256=sha(tp) if tp.exists() else None))
-                            publish()
+                                cleanupErrors=errors,stderrSha256=stderr_digest,transcriptSha256=transcript_digest))
+                            checkpoint()
                             if not original_error and (errors or client.process.returncode or stderr):
                                 raise RuntimeError('server/cleanup failed: '+json.dumps(record['processes'][-1]))
                         if client.process.poll() is None:
@@ -533,16 +551,19 @@ def main():
                                 except BaseException as kill_error:
                                     errors.append(repr(kill_error))
                         sp, tp = [folder/f'{pair}-{variant}-{suffix}' for suffix in ('stderr.log', 'transcript.json')]
+                        stderr_digest = transcript_digest = None
                         try:
                             sp.write_text(stderr, encoding='utf8', newline='\n')
                             tp.write_text(json.dumps(client.transcript, ensure_ascii=False, indent=2)+'\n', encoding='utf8', newline='\n')
+                            stderr_digest, transcript_digest = sha(sp), sha(tp)
                         except BaseException as write_error:
                             errors.append(repr(write_error))
                         record['processes'].append(dict(case=case, pair=pair, variant=variant,
                             pid=client.process.pid, exit=client.process.returncode,
-                            stderr=str(sp), transcript=str(tp), cleanupErrors=errors))
+                            stderr=str(sp), transcript=str(tp), cleanupErrors=errors,
+                            stderrSha256=stderr_digest, transcriptSha256=transcript_digest))
                         cleanup_errors.extend(errors)
-                    publish()
+                    checkpoint()
                     if cleanup_errors and original_error is None:
                         raise RuntimeError('client cleanup failed: '+repr(cleanup_errors))
                 if any(client.process.returncode for client in clients.values()):
@@ -553,7 +574,8 @@ def main():
         if len(record['cpuQueries']) != plan['expectedCpuQueries']:
             raise RuntimeError('incomplete CPU extension set')
         for row in record['processes']:
-            row['stderrSha256'], row['transcriptSha256'] = sha(row['stderr']), sha(row['transcript'])
+            if sha(row['stderr']) != row['stderrSha256'] or sha(row['transcript']) != row['transcriptSha256']:
+                raise RuntimeError('process stderr or transcript changed after checkpoint')
         if any(sha(p) != digest for p, digest in protected.items()) or sha(plan_path) != record['planSha256']:
             raise RuntimeError('protected source, executable, fixture or plan changed')
         if args.functional_only:
@@ -565,14 +587,8 @@ def main():
         failed = sum(not row['passed'] for row in record['gates'])
         record['status'] = ('calibration-failed' if args.calibrate else 'gates-failed') if failed else 'passed'
         record['failedGates'] = failed
-        publish()
-        print(json.dumps(dict(status=record['status'], queries=len(record['queries']),
-            processes=len(record['processes']),cpuQueries=len(record['cpuQueries']),gates=len(record['gates']), failed=failed,
-            result=str(output/'result.json'))), flush=True)
-        return 2 if failed else 0
     except BaseException as error:
         record.update(status='failed', error=repr(error))
-        publish()
         raise
     finally:
         try:
@@ -580,13 +596,21 @@ def main():
                 counters.set_affinity(original_affinity['processMask'])
                 record['driverAffinityRestored']=counters.affinity()==original_affinity
                 if not record['driverAffinityRestored']:raise RuntimeError('driver CPU affinity was not restored')
-                publish()
         except BaseException as error:
-            record.update(status='failed',error=repr(error));publish();raise
+            record.update(status='failed', error=repr(error))
+            raise
         finally:
             for name, value in removed.items():
                 if value is not None:
                     os.environ[name] = value
+            (output/'result.json').write_text(json.dumps(record, ensure_ascii=False, indent=2)+'\n',
+                                              encoding='utf8', newline='\n')
+            publish_progress()
+
+    print(json.dumps(dict(status=record['status'], queries=len(record['queries']),
+        processes=len(record['processes']),cpuQueries=len(record['cpuQueries']),gates=len(record['gates']), failed=failed,
+        result=str(output/'result.json'))), flush=True)
+    return 2 if failed else 0
 
 
 if __name__ == '__main__':

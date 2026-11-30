@@ -12,6 +12,8 @@ python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mod
 
 每次使用新输出目录。`qualification.json` 记录模式、资源预检、组合摘要和结果。`benchmark/` 保存计划、逐请求结果及进程日志。正式测试要求启动时至少 5 GiB、运行中至少 3 GiB 的可用物理内存及提交额度。资源不足时，结果为 `resource-preflight`。正确性复验可显式选择 `--mode functional-only`，只核对分析结果与进程退出记录。正式性能对照的 96 项门槛全部通过时，结果为 `performance-matrix-passed`。随包发布还核对同版本校准与配套 IDE 的验收记录。
 
+运行中可看 `benchmark/progress.json`。每批已采集的资源、请求和进程记录按顺序追加到 `benchmark/checkpoint.jsonl`。进程被系统中止时可读取其中完整的行，按各字段拼接对应数组。供验收器读取的 `benchmark/result.json` 在退出时生成。
+
 大工作区收据可以从仓库内的工具生成。Windows x64 随包验收使用 17 个根文件、8 次成员编辑和两轮关闭重开。
 
 ```powershell
