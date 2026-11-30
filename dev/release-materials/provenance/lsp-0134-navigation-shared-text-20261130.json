@@ -1,0 +1,127 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "baseVersion": "0.134",
+  "promotion": "performance-pending",
+  "change": "Reuse the immutable editor text and line index once the checked owner proves the same source. Offsets remain relative to the stripped source and UTF-16 wire locations retain the negotiated prefix. Unmatched and disk-backed sources keep the original copy path. The accounted cache capacity remains conservative.",
+  "platformQualification": {
+    "win_x64": {
+      "build": {
+        "path": "ide/build/Release/lsp-0138-navigation-text-20261130/windows-candidate/build-result.json",
+        "sha256": "d201589c04e1737a8796bb3b21b37e32310b5b773418c8bb44e59ec3205f7b93",
+        "bytes": 35310
+      },
+      "nativePassed": 3,
+      "native": {
+        "path": "ide/build/Release/lsp-0138-navigation-text-20261130/windows-native-tests/result.json",
+        "sha256": "99528309b952bca01a57954fec5ca3aeb3892ecd2d9aeb8e5659a92c955b62b1",
+        "bytes": 23534
+      },
+      "wirePassed": 8,
+      "wire": {
+        "path": "ide/build/Release/lsp-0138-navigation-text-20261130/windows-focused-protocol/result.json",
+        "sha256": "674cbd59635a2649604a3bdb0753a0267158ae7a95025d0856d508eb51a7f19f",
+        "bytes": 5688
+      }
+    },
+    "linux_x64": {
+      "build": {
+        "path": "ide/build/Release/lsp-0138-navigation-text-20261130/linux-candidate/build-result.json",
+        "sha256": "e5f0ee2109d4bf658836f39c4d3a4c785c26c1c6d8306348dbb8c0ddb386c400",
+        "bytes": 33267
+      },
+      "nativePassed": 3,
+      "native": {
+        "path": "ide/build/Release/lsp-0138-navigation-text-20261130/linux-native-tests/result.json",
+        "sha256": "3a6644069a5d99c0020a7603f549bce98d4a506ed6cc88d7dbb2a23d83b4007f",
+        "bytes": 21379
+      },
+      "wirePassed": 8,
+      "wire": {
+        "path": "ide/build/Release/lsp-0138-navigation-text-20261130/linux-focused-protocol/result.json",
+        "sha256": "fe4117dbddbf4452b2bc166b495f16ae012484662a858ae7da5abb556ed85c56",
+        "bytes": 5308
+      }
+    }
+  },
+  "preparationExperiment": {
+    "scope": "Actual native point preparation on fresh projections of a prebuilt immutable check",
+    "processes": 24,
+    "projections": 192,
+    "summary": {
+      "32": {
+        "baseline": {
+          "ms": 1.9473875,
+          "cycles": 54092570.0,
+          "copies": 8.0,
+          "bytesCopied": 170296.0,
+          "charge": 920889.0
+        },
+        "candidate": {
+          "ms": 1.89151875,
+          "cycles": 52641330.0,
+          "copies": 0.0,
+          "bytesCopied": 0.0,
+          "charge": 920897.0
+        }
+      },
+      "512": {
+        "baseline": {
+          "ms": 30.70215625,
+          "cycles": 849017295.0,
+          "copies": 8.0,
+          "bytesCopied": 2711288.0,
+          "charge": 15271289.0
+        },
+        "candidate": {
+          "ms": 30.71700625,
+          "cycles": 853647585.0,
+          "copies": 0.0,
+          "bytesCopied": 0.0,
+          "charge": 15271297.0
+        }
+      }
+    },
+    "result": {
+      "path": "ide/build/Release/lsp-0138-navigation-text-20261130/navigation-comparison/result.json",
+      "sha256": "7c5589a3a3915331720d79343852f2965f476abeaabad0d57ab4a5b9ff3a3040",
+      "bytes": 18143
+    },
+    "observedLargeSourceBytesAvoidedPerProjection": 338911
+  },
+  "windowsEndToEnd": {
+    "status": "failed",
+    "progress": {
+      "path": "ide/build/Release/lsp-0138-navigation-text-20261130/windows-comparison/progress.json",
+      "sha256": "dbb568c9ea312c35608036123afdeb0222ee7e0921b3623d59fdc4dd61b78d38",
+      "bytes": 105
+    },
+    "processes": 26,
+    "queries": 390,
+    "error": "ResourceFloorError('system memory/commit floor: {\"time\": 1796042677.9164946, \"requiredGiB\": 5, \"phase\": \"pair-admission\", \"case\": \"512-single-literal\", \"pair\": 1, \"length\": 64, \"load\": 65, \"totalPhysical\": 34303627264, \"availablePhysical\": 11717058560, \"totalCommit\": 38598594560, \"availableCommit\": 4748398592, \"totalVirtual\": 140737488224256, \"availableVirtual\": 140733033062400, \"availableExtended\": 0}')"
+  },
+  "windowsFunctional": {
+    "status": "passed",
+    "result": {
+      "path": "ide/build/Release/lsp-0138-navigation-text-20261130/windows-functional/result.json",
+      "sha256": "3b69158065096187be80791133d922c278852a5ee6b6acef08720adda6fbd13d",
+      "bytes": 4947616
+    },
+    "requests": 720,
+    "processes": 48
+  },
+  "evidence": {
+    "archive": {
+      "path": "ide/build/Release/lsp-0138-navigation-text-20261130/navigation-shared-text-evidence.tar.gz",
+      "sha256": "35057a3dedcf8bf73b892e4a55df4af5dcf841c667d46e8c39df35c51aa07db5",
+      "bytes": 945517
+    },
+    "manifest": {
+      "path": "ide/build/Release/lsp-0138-navigation-text-20261130/navigation-shared-text-evidence.tar.gz.manifest.json",
+      "sha256": "d7ac857c61c648d3664c590a4f5ed0662861755cbceff9147fb769de1f59a0e4",
+      "bytes": 22005
+    },
+    "entries": 69,
+    "uniquePayloads": 58
+  }
+}

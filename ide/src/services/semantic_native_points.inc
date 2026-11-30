@@ -7,13 +7,14 @@ typedef struct native_function_points {
 } native_function_points;
 typedef struct native_function_key {uintptr_t identity;size_t slot;} native_function_key;
 typedef struct native_reuse {const struct native_points* previous;xarray keys;size_t proofBytes;} native_reuse;
+typedef struct native_point_text {xls_text* text;size_t bom;} native_point_text;
 /* Immutable point-query lookup over the original checked index. Only cursor
  * and declaration lookups are retained: no node,canonical,name,header or
  * reference copies. Validation still visits every original fact/range and
  * charges the original text admission before publishing this optional view. */
 struct native_points {
  const xls_semantic_index* index;
- xide_semantic_source* sources;xls_text** texts;uint16_t* shapes;
+ xide_semantic_source* sources;native_point_text* texts;uint16_t* shapes;
  size_t sourcesCount,nodesCount;
  native_function_points* functions;size_t functionCount,functionCapacity;
  cursor_row* cachedCursors;declaration *cachedDeclarations,*cachedTypes;
@@ -22,19 +23,37 @@ struct native_points {
 
 };
 typedef struct native_spans {span full,token,selection;} native_spans;
+/* Native facts omit the file BOM. Retained editor text includes it. Keep
+ * point and proof coordinates relative to the same stripped bytes. */
+static size_t nativeTextSize(const native_point_text* entry)
+{return xlsTextSize(entry->text)-entry->bom;}
+static const char* nativeTextData(const native_point_text* entry)
+{return xlsTextData(entry->text)+entry->bom;}
+static inline int nativeTextPosition(const native_point_text* entry,size_t offset,xls_position* result)
+{
+ if(offset>SIZE_MAX-entry->bom || !xlsTextPosition(entry->text,offset+entry->bom,result))return 0;
+ if(entry->bom && !result->line)--result->character;
+ return 1;
+}
+static int nativeTextLineStart(const native_point_text* entry,size_t line,size_t* offset)
+{
+ if(!line){*offset=0;return 1;}
+ if(!xlsTextOffset(entry->text,(xls_position){line,0},offset))return 0;
+ *offset-=entry->bom;return 1;
+}
 static void nativePointsDestroy(native_points* p)
 {
  if(!p)return;
- for(size_t i=0;i<p->sourcesCount;++i)xlsTextRelease(p->texts ? p->texts[i] : NULL);
+ if(p->texts)for(size_t i=0;i<p->sourcesCount;++i)xlsTextRelease(p->texts[i].text);
  free(p->functions);free(p->cachedCursors);free(p->cachedDeclarations);free(p->cachedTypes);
  xrtFree(p->texts);xrtFree(p->sources);xrtFree(p->shapes);xrtFree(p);
 }
 static size_t nativePointsBytes(const xide_semantic_definitions* d)
 {
  const native_points* p=d->native;
- size_t bytes=sizeof(*d)+sizeof(*p)+p->sourcesCount*(sizeof(char*)+sizeof(xide_semantic_source)+sizeof(xls_text*))+
+ size_t bytes=sizeof(*d)+sizeof(*p)+p->sourcesCount*(sizeof(char*)+sizeof(xide_semantic_source)+sizeof(native_point_text))+
   (p->nodesCount+1)*sizeof(uint16_t)+(d->count+1)*2*sizeof(declaration)+d->cursors.Capacity*sizeof(cursor_row);
- for(size_t i=0;i<p->sourcesCount;++i)bytes+=strlen(d->paths[i])+1+xlsTextStorageBytes(p->texts[i]);
+ for(size_t i=0;i<p->sourcesCount;++i)bytes+=strlen(d->paths[i])+1+xlsTextStorageBytes(p->texts[i].text);
  bytes+=p->functionCapacity*sizeof(*p->functions)+p->cachedCursorCount*sizeof(cursor_row)+
   (p->cachedDeclarationCount+p->cachedTypeCount)*sizeof(declaration);
  return bytes;
@@ -56,7 +75,7 @@ static int nativePointRange(xide_semantic_definitions* d,xls_index_range r,unsig
 {
  if(!r.known)return 1;
  native_points* p=d->native;xls_position a,b;
- if(!source || source>p->sourcesCount || !xlsTextPosition(p->texts[source-1],r.startOffset,&a) || !xlsTextPosition(p->texts[source-1],r.endOffset,&b) ||
+ if(!source || source>p->sourcesCount || !nativeTextPosition(&p->texts[source-1],r.startOffset,&a) || !nativeTextPosition(&p->texts[source-1],r.endOffset,&b) ||
     a.line>INT_MAX || b.line>INT_MAX || a.character>INT_MAX-1 || b.character>INT_MAX-1)return 0;
  int prefix=p->sources[source-1].utf16Prefix;
  *out=(span){(int)source,(int)r.startOffset,(int)r.endOffset,{(int)a.line,(int)a.character+(!a.line ? prefix : 0)},{(int)b.line,(int)b.character+(!b.line ? prefix : 0)}};return 1;
@@ -87,8 +106,9 @@ static int nativeTextCharge(size_t* bytes,size_t length,size_t limit)
  *bytes+=length+1;return 1;
 }
 #include "services/semantic_point_functions.inc"
-static xide_semantic_definitions* nativePointsCreate(const xls_semantic_index* index,const xide_semantic_source* sources,size_t count,const xide_semantic_definitions* previous,xide_model_error* error)
+static xide_semantic_definitions* nativePointsCreate(const xls_semantic_check* owner,const xide_semantic_source* sources,size_t count,const xide_semantic_definitions* previous,xide_model_error* error)
 {
+ const xls_semantic_index* index=xlsSemanticCheckTypedIndex(owner);
  size_t nodes=xlsSemanticIndexCount(index),budget=0,used=0,textCharge=0;
  if(!index || !typedCapacity(nodes,sources,count,&budget))return NULL;
  xide_semantic_definitions* d=calloc(1,sizeof(*d));native_spans* spans=NULL;endpoint* ends=NULL;unsigned char* selections=NULL;int invalid=0;native_reuse reuse={0};
@@ -102,17 +122,23 @@ static xide_semantic_definitions* nativePointsCreate(const xls_semantic_index* i
   d->paths[i]=copy(sources[i].path);if(!d->paths[i])goto done;
   p->sources[i]=(xide_semantic_source){d->paths[i],sources[i].text,sources[i].kind,sources[i].utf16Prefix};
  }
+ size_t current=nativePointsBytes(d);
  for(size_t i=0;i<count;++i){
-  /* Conservative optional admission before allocating source copies/lines.
-   * The pinned XRT geometric buffers fit this allowance even for newline-only
-   * text. Large views decline to the existing full navigation path. Actual
-   * completed capacities are charged below,not this admission estimate. */
-  size_t size=strlen(sources[i].text),current=nativePointsBytes(d);
+  native_point_text* entry=&p->texts[i];
+  entry->text=xlsSemanticCheckRetainSourceText(owner,i,&entry->bom);
+  size_t size=entry->text ? nativeTextSize(entry) : strlen(sources[i].text);
+  /* Keep the original admission and charge the retained capacity in full. */
   if(current>TYPED_DEFINITION_BYTES || size>(TYPED_DEFINITION_BYTES-current)/32 ||
-     size*32>TYPED_DEFINITION_BYTES-current || 1024>TYPED_DEFINITION_BYTES-current-size*32)goto done;
-  enum xls_text_error why=XLS_TEXT_OK;p->texts[i]=xlsTextCreate(sources[i].text,strlen(sources[i].text),8u*1024u*1024u,&why);
-  if(!p->texts[i]){invalid=why==XLS_TEXT_ENCODING;goto done;}
-  if(nativePointsBytes(d)>TYPED_DEFINITION_BYTES)goto done;
+     1024>TYPED_DEFINITION_BYTES-current-size*32)goto done;
+  size_t available=TYPED_DEFINITION_BYTES-current;
+  if(entry->text && xlsTextStorageBytes(entry->text)>available){xlsTextRelease(entry->text);*entry=(native_point_text){0};}
+  if(!entry->text){
+   enum xls_text_error why=XLS_TEXT_OK;entry->text=xlsTextCreate(sources[i].text,size,8u*1024u*1024u,&why);
+   if(!entry->text){invalid=why==XLS_TEXT_ENCODING;goto done;}
+  }
+  size_t bytes=xlsTextStorageBytes(entry->text);
+  if(bytes>available)goto done;
+  current+=bytes;
  }
  size_t temporary=(nodes+1)*sizeof(*spans)+(nodes*6+1)*sizeof(*ends)+nodes+1;
  size_t resident=nativePointsBytes(d),cursorBudget=(nodes*4+8)*sizeof(cursor_row);

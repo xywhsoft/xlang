@@ -40,7 +40,7 @@ static void nativePointsDestroy(native_points* native);
 static size_t nativePointsBytes(const xide_semantic_definitions* d);
 static node* nativePointNode(xide_semantic_definitions* d,size_t at,node* out);
 static int nativePointText(xide_semantic_definitions* d,node* n,char* name,char* header);
-static xide_semantic_definitions* nativePointsCreate(const xls_semantic_index* index,const xide_semantic_source* sources,size_t count,const xide_semantic_definitions* previous,xide_model_error* error);
+static xide_semantic_definitions* nativePointsCreate(const xls_semantic_check* owner,const xide_semantic_source* sources,size_t count,const xide_semantic_definitions* previous,xide_model_error* error);
 static xide_point_reuse_work nativePointReuseWork(const xide_semantic_definitions*);
 static int typedCapacity(size_t nodes,const xide_semantic_source* sources,size_t count,size_t* coordinateBudget)
 {
@@ -437,7 +437,7 @@ static int preparePoints(xide_navigation_snapshot* snapshot,xls_projection_store
  const uint64_t domain=UINT64_C(0x706f696e747301);
  int keyed=valid && navigationAppend(&key,&domain,sizeof(domain));
  xls_projection* lease=keyed ? xlsProjectionAcquire(cache,snapshot->owner,key.Data,key.Size) : NULL;
- xide_semantic_definitions* d=lease ? xlsProjectionValue(lease) : nativePointsCreate(xlsSemanticCheckTypedIndex(snapshot->owner),snapshot->sources,snapshot->count,previous,error);
+ xide_semantic_definitions* d=lease ? xlsProjectionValue(lease) : nativePointsCreate(snapshot->owner,snapshot->sources,snapshot->count,previous,error);
  if(d){
   snapshot->pointWork=(xide_navigation_work){.built=lease==NULL,.hit=lease!=NULL,.bytes=navigationBytes(d)};
   if(!lease && keyed && publish){lease=xlsProjectionCreate(snapshot->owner,key.Data,key.Size,d,navigationBytes(d),destroyNavigation);if(lease){lease=xlsProjectionPublishAt(cache,lease,snapshot->revision);d=xlsProjectionValue(lease);}}

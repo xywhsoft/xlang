@@ -76,16 +76,17 @@ static int nativeFunctionReuseFacts(xide_semantic_definitions* d,native_function
   old->declCount>p->nodesCount+1-d->declCount || old->typeCount>p->nodesCount+1-d->typeCount ||
   part->info.canonicalCharge>4u*1024u*1024u-*textCharge)return 0;
  unsigned source=part->info.source;if(!source || source>p->sourcesCount)return 0;
- if(old->proofStart>part->info.proofEnd || part->info.proofEnd>xlsTextSize(p->texts[source-1]))return 0;
+ const native_point_text* text=&p->texts[source-1];
+ if(old->proofStart>part->info.proofEnd || part->info.proofEnd>nativeTextSize(text))return 0;
  size_t bytes=part->info.proofEnd-old->proofStart;
  if(bytes>NATIVE_POINT_PROOF_BYTES-reuse->proofBytes)return 0;
  /* Charge attempts before either Unicode scan,including failed proofs. */
  reuse->proofBytes+=bytes;
  xls_position start,end;
- if(!xlsTextPosition(p->texts[source-1],old->proofStart,&start) || start.line!=old->proofStartPosition.line || start.character!=old->proofStartPosition.character ||
-  !xlsTextPosition(p->texts[source-1],part->info.proofEnd,&end) || end.line!=old->proofEndPosition.line || end.character!=old->proofEndPosition.character)return 0;
+ if(!nativeTextPosition(text,old->proofStart,&start) || start.line!=old->proofStartPosition.line || start.character!=old->proofStartPosition.character ||
+  !nativeTextPosition(text,part->info.proofEnd,&end) || end.line!=old->proofEndPosition.line || end.character!=old->proofEndPosition.character)return 0;
  p->reuse.proofBytes+=bytes;
- if(memcmp(xlsTextData(p->texts[source-1])+old->proofStart,xlsTextData(previous->texts[source-1])+old->proofStart,bytes))return 0;
+ if(memcmp(nativeTextData(text)+old->proofStart,nativeTextData(&previous->texts[source-1])+old->proofStart,bytes))return 0;
  for(size_t i=0;i<old->declCount;++i)if(!nativeFunctionNodeIn(old,previous->cachedDeclarations[old->declFirst+i].node))return 0;
  for(size_t i=0;i<old->typeCount;++i)if(!nativeFunctionNodeIn(old,previous->cachedTypes[old->typeFirst+i].node))return 0;
  for(size_t i=0;i<old->cursorCount;++i)if(!nativeFunctionNodeIn(old,previous->cachedCursors[old->cursorFirst+i].node&~CURSOR_SELECTION))return 0;
@@ -121,9 +122,9 @@ static void nativeFunctionsSeal(xide_semantic_definitions* d)
  if(d->typeCount)memcpy(p->cachedTypes,d->typeDeclarations,d->typeCount*sizeof(declaration));
  for(size_t i=0;i<p->functionCount;++i){native_function_points* part=&p->functions[i];xls_position first;
   if(!part->info.reusable || !part->info.source || part->info.source>p->sourcesCount)continue;
-  const xls_text* text=p->texts[part->info.source-1];
-  if(!xlsTextPosition(text,part->info.proofFirst,&first) || !xlsTextOffset(text,(xls_position){first.line,0},&part->proofStart) ||
-   !xlsTextPosition(text,part->proofStart,&part->proofStartPosition) || !xlsTextPosition(text,part->info.proofEnd,&part->proofEndPosition))continue;
+  const native_point_text* text=&p->texts[part->info.source-1];
+  if(!nativeTextPosition(text,part->info.proofFirst,&first) || !nativeTextLineStart(text,first.line,&part->proofStart) ||
+   !nativeTextPosition(text,part->proofStart,&part->proofStartPosition) || !nativeTextPosition(text,part->info.proofEnd,&part->proofEndPosition))continue;
   part->ready=1;
  }
 }

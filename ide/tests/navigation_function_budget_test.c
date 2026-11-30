@@ -16,7 +16,7 @@ static int guard(int mismatch)
  for(size_t i=0;i<size;i+=4){memcpy(bytes+i,"\xf0\x9f\x98\x80",4);}
  bytes[size]=0;
  xls_text* current=xlsTextCreate(bytes,size,size,NULL);bytes[3]='\x81';xls_text* previous=xlsTextCreate(bytes,size,size,NULL);free(bytes);CHECK(current && previous);
- unsigned short shapes[3]={0};int identity=0;xls_text* texts[]={current};xls_text* oldTexts[]={previous};
+ unsigned short shapes[3]={0};int identity=0;native_point_text texts[]={{current,0}};native_point_text oldTexts[]={{previous,0}};
  native_function_points old={0};old.info=(xls_index_segment){.first=1,.count=1,.identity=&identity,.source=1,.proofFirst=0,.proofEnd=size,.reusable=1};old.ready=1;
  CHECK(xlsTextPosition(current,size,&old.proofEndPosition));if(mismatch)++old.proofEndPosition.character;
  native_points prior={.texts=oldTexts,.shapes=shapes,.sourcesCount=1,.nodesCount=2,.functions=&old,.functionCount=1};
@@ -28,6 +28,32 @@ static int guard(int mismatch)
  xrtArrayUnit(&reuse.keys);xlsTextRelease(current);xlsTextRelease(previous);return 1;
 }
 #include "analysis/check_session.h"
+static int retainedBuffer(void)
+{
+ static const char source[]="\xef\xbb\xbf" "/*😀*/func main(...) as int\r\n return 0\r\nend\r\n";
+ char* path=xrtPathAbs("point-text-sharing.xl");xls_check_session* session=xlsCheckSessionCreate(NULL);CHECK(path && session);
+ for(size_t bom=0;bom<=3;bom+=3){
+  const char* bytes=source+(bom ? 0 : 3);size_t length=strlen(bytes);
+  xls_text* text=xlsTextCreate(bytes,length,length,NULL);CHECK(text);
+  xls_analysis_document document={"entry",path,text,75321,1+bom};
+  xls_semantic_check* check=xlsCheckSessionCheck(session,&document,1,"entry",1,NULL,NULL,NULL,0);
+  xls_input_source row;CHECK(check && xlsSemanticCheckInfo(check).accepted && xlsSemanticCheckSource(check,0,&row));
+  xide_semantic_source input={row.path,row.text,row.kind,bom!=0};
+  xide_navigation_snapshot* snapshot=xideSemanticNavigationCapture(check,&input,1,NULL);
+  CHECK(snapshot && xideSemanticNavigationPreparePoints(snapshot,NULL)==1);
+  const native_point_text* entry=snapshot->points->native->texts;
+  CHECK(entry->text==text && entry->bom==bom && nativeTextSize(entry)==sizeof(source)-4);
+  xlsTextRelease(text);xlsSemanticCheckDestroy(check);
+  xls_position pos;size_t offset;
+  CHECK(nativeTextPosition(entry,0,&pos) && pos.line==0 && pos.character==0);
+  CHECK(nativeTextPosition(entry,8,&pos) && pos.line==0 && pos.character==6);
+  CHECK(!nativeTextPosition(entry,3,&pos) && !nativeTextPosition(entry,SIZE_MAX,&pos));
+  CHECK(nativeTextLineStart(entry,1,&offset) && !strncmp(nativeTextData(entry)+offset," return",7));
+  CHECK(!nativeTextPosition(entry,offset-1,&pos));
+  xideSemanticNavigationDestroy(snapshot);
+ }
+ xlsCheckSessionDestroy(session);xrtFree(path);return 1;
+}
 static int noOverlap(void)
 {
  char* path=xrtPathAbs("point-cache-no-overlap.xl");xls_check_session* session=xlsCheckSessionCreate(NULL);xls_projection_store* store=xlsProjectionStoreCreate(XLS_PROJECTION_STORE_BYTES);CHECK(path && session && store);
@@ -54,4 +80,4 @@ static int priorLease(void)
  xls_projection_stats before,after;xlsProjectionStoreStats(store,&before);p=xlsProjectionAcquirePrevious(store,current,key,sizeof(key));xlsProjectionStoreStats(store,&after);CHECK(p && !memcmp(&before,&after,sizeof(before)) && ((prior_value*)xlsProjectionValue(p))->value==42);
  CHECK(xlsProjectionRetireOther(store,current));xlsSemanticCheckDestroy(old);CHECK(!priorDestructions && ((prior_value*)xlsProjectionValue(p))->value==42);xlsProjectionRelease(p);CHECK(priorDestructions==1);xlsProjectionStoreDestroy(store);xlsSemanticCheckDestroy(current);xrtFree(path);return 1;
 }
-int main(void){if(!guard(0) || !guard(1) || !noOverlap() || !priorLease())return 1;printf("navigation_function_budget_test passed: %u checks; failed Unicode/byte proofs charged before scans,8MiB total work bound\n",checks);return 0;}
+int main(void){if(!guard(0) || !guard(1) || !retainedBuffer() || !noOverlap() || !priorLease())return 1;printf("navigation_function_budget_test passed: %u checks; shared source lifetime, stripped BOM coordinates and 8MiB proof work bound\n",checks);return 0;}
