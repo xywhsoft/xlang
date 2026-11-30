@@ -206,7 +206,7 @@ static void resetReferences(xide_language_view* v);
 static void cancelReferences(xide_language_view* v);
 static void destroyReferences(xide_language_view* v);
 static void pollReferences(xide_app* app);
-static int requestReferences(xide_app* app);
+static int requestLocations(xide_app* app,int implementation);
 static int referencesBusy(xide_language_view* v);
 static void referencesCapabilities(xide_language_view* v,const xvalue* cap);
 static int referenceReceiverInstall(xide_language_view* v);
@@ -415,7 +415,7 @@ static int connectClientPath(xide_app* app,const char* path)
    put(options,"automaticDiagnosticsIfSupported",xrtValueBool(true));
   }
   if(!put(capabilities,"textDocument",td)){xrtValueRelease(p);xrtValueRelease(options);xrtValueRelease(capabilities);xrtValueRelease(experimental);reset(app);free(directory);return 0;}
-  put(experimental,"definitionInputProof",xrtValueBool(true));put(experimental,"referenceInputProof",xrtValueBool(true)); put(capabilities,"experimental",experimental); put(p,"capabilities",capabilities);
+  put(experimental,"definitionInputProof",xrtValueBool(true));put(experimental,"referenceInputProof",xrtValueBool(true));put(experimental,"implementationInputProof",xrtValueBool(true)); put(capabilities,"experimental",experimental); put(p,"capabilities",capabilities);
   put(options,"diagnosticDelay",xrtValueInt(xideSettingsOptions(&app->preferences)->diagnosticDelay));
   put(options,"checkOnSave",xrtValueBool(false)); put(options,"automaticDiagnostics",xrtValueBool(false)); put(p,"initializationOptions",options);
   if(!sendMessage(v,"initialize",p,1)) { free(directory); return 0; } v->waitingInitialize=1;
@@ -633,7 +633,7 @@ static int requestCaretHover(xide_app* app);
 int xideLanguageViewAction(xide_app* app,int action)
 {
  if(app && app->languageView && (app->languageView->sourceToken || app->languageView->sourceDrain))return 0;
- if(action==XIDE_ACTION_FIND_REFERENCES)return requestReferences(app);
+ if(action==XIDE_ACTION_FIND_REFERENCES || action==XIDE_ACTION_IMPLEMENTATION)return requestLocations(app,action==XIDE_ACTION_IMPLEMENTATION);
  if(action==XIDE_ACTION_CALL_HIERARCHY)return requestCalls(app);
  if(action==XIDE_ACTION_WORKSPACE_SYMBOLS)return xideLanguageViewWorkspaceSymbolsOpen(app);
 

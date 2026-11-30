@@ -11,7 +11,7 @@
 #include <string.h>
 /* Inspect acceptance decisions;positive results/jumps use the real server. */
 #include "../src/ui/language_view.c"
-typedef struct fixture {const char *directory,*compiler;HDESK desktop;int started,failed,checks,legacy,standalone,owners;} fixture;
+typedef struct fixture {const char *directory,*compiler;HDESK desktop;int started,failed,checks,legacy,standalone,owners,implementations,implementationLegacy;} fixture;
 #define CHECK(v) do{++f->checks;if(!(v)){fprintf(stderr,"references_view_test:%d:%s; %s; %s; %s\n",__LINE__,#v,error.message,xideLanguageViewMessage(&app),app.languageView && app.languageView->references ? app.languageView->references->message : "");f->failed=1;goto cleanup;}}while(0)
 static int writeText(const char* path,const char* text){return xrtFileWriteAtomic(path,(xbytesview){(const unsigned char*)text,strlen(text)});}
 static int pump(xide_app* app)
@@ -39,6 +39,12 @@ static int verify(void* user)
  fixture* f=user;if(f->started)return XGE_OK;f->started=1;xide_app app={0};xide_model_error error={0};int began=0;char *root=NULL,*entry=NULL,*other=NULL,*shared=NULL,*native=NULL,*manifest=NULL,*image=NULL,*dark=NULL,*large=NULL;xvalue* catalogProof=NULL;size_t row=0;
  char unique[80];snprintf(unique,sizeof(unique),"references-%lu-%llu",GetCurrentProcessId(),(unsigned long long)GetTickCount64());root=xidePathResolve(f->directory,unique);entry=xidePathResolve(root,"入口😀.xl");other=xidePathResolve(root,"other.xl");shared=xidePathResolve(root,"shared.xl");native=xidePathResolve(root,"native.c");manifest=xidePathResolve(root,"refs.xlp");image=xidePathResolve(root,"references-light.png");dark=xidePathResolve(root,"references-dark.png");
  const char* mainText="\xef\xbb\xbf" "import shared\r\nfunc main(...) as int\r\n string 中文 = \"😀\"; return shared.compute(7)\r\nend\r\n";const char* otherText="import shared\r\nfunc main(...) as int\r\n return shared.compute(8)+shared.compute(9)\r\nend\r\n";const char* shifted="\nimport shared\r\nfunc main(...) as int\r\n return shared.compute(8)+shared.compute(9)\r\nend\r\n";const char* body="export func compute(int value) as int\r\n return value+1\r\nend\r\n";
+ const char* implementationEntry="import shared\nfunc use(shared.Base value) as int\n return 0\nend\nfunc main(...) as int\n return use(shared.First())\nend\n";
+ if(f->implementations){
+  mainText=implementationEntry;
+  body="\xef\xbb\xbf" "export class Base\r\nend\r\nexport class First extends Base\r\nend\r\n";
+  otherText="func main(...) as int\n return 0\nend\n";
+ }
  if(f->owners){
   mainText="\xef\xbb\xbf" "import shared\r\nfunc main(...) as int\r\n string 中文 = \"😀\"; return shared.main(7)\r\nend\r\n";
   otherText="import shared\r\nfunc main(...) as int\r\n return shared.main(8)+shared.main(9)\r\nend\r\n";
@@ -46,8 +52,44 @@ static int verify(void* user)
  }
  const char* project="{\"format\":\"xlang-project-1\",\"entry\":\"入口😀.xl\",\"ide\":{\"name\":\"引用验证\",\"files\":[{\"id\":\"other\",\"path\":\"other.xl\",\"kind\":\"xlang\"},{\"id\":\"shared\",\"path\":\"shared.xl\",\"kind\":\"xlang\"}],\"activeConfiguration\":\"debug\",\"configurations\":[{\"id\":\"debug\",\"output\":\"build/app.exe\"},{\"id\":\"release\",\"output\":\"build/release.exe\"}]}}";
  CHECK(root && entry && other && shared && native && manifest && image && dark && xrtDirCreateAll(root));CHECK(writeText(entry,mainText) && writeText(other,otherText) && writeText(shared,body) && writeText(native,"int main(void){return 0;}\n") && writeText(manifest,project));app.hidden=1;app.noSession=1;app.compilerPath=f->compiler;CHECK(xideAppCreate(&app)==XUI_OK && xgeBegin()==XGE_OK);began=1;CHECK(!!xideActionFind(XIDE_ACTION_C_SERVER)==XIDE_ENABLE_C_LSP && xideActionNamed("language.findReferences")->id==XIDE_ACTION_FIND_REFERENCES && !xideLanguageViewCanFindReferences(&app));
- if(!f->legacy && !f->standalone){CHECK(xideWorkspaceCreate(&app.workspaceModel,"引用验证",&error) && xideWorkspaceAddProject(&app.workspaceModel,manifest,NULL,&error) && xideWorkspaceViewRefresh(&app)==XUI_OK && xideWorkspaceViewSelectProject(&app,app.workspaceModel.projects[0].id));}CHECK(xideEditorOpen(&app,entry,&error) && xideEditorOpen(&app,native,&error) && pump(&app));xide_document* source=xideDocumentsFind(&app.documents,entry);CHECK(source && !xideLanguageViewCanFindReferences(&app));CHECK(xuiCodeDocumentReplace(xuiCodeEditGetDocument(source->editor),0,xuiCodeDocumentGetLength(xuiCodeEditGetDocument(source->editor)),mainText)==XUI_OK && gotoSymbol(&app,source,f->owners?"main(7)":"compute(7)"));
- CHECK(xideLanguageViewCanFindReferences(&app) && key(&app,XUI_KEY_F12,XUI_MOD_SHIFT) && waitReferences(&app));struct xide_reference_view* r=app.languageView->references;
+ if(!f->legacy && !f->standalone){CHECK(xideWorkspaceCreate(&app.workspaceModel,"引用验证",&error) && xideWorkspaceAddProject(&app.workspaceModel,manifest,NULL,&error) && xideWorkspaceViewRefresh(&app)==XUI_OK && xideWorkspaceViewSelectProject(&app,app.workspaceModel.projects[0].id));}CHECK(xideEditorOpen(&app,entry,&error) && xideEditorOpen(&app,native,&error) && pump(&app));xide_document* source=xideDocumentsFind(&app.documents,entry);CHECK(source && !xideLanguageViewCanFindReferences(&app));
+ struct xide_reference_view* r=app.languageView->references;
+ if(f->implementations){
+  CHECK(!xideLanguageViewCanFindImplementation(&app) && xideActionNamed("language.implementation")->id==XIDE_ACTION_IMPLEMENTATION);
+  CHECK(gotoSymbol(&app,source,"Base value") && xideActionQuery(&app,XIDE_ACTION_IMPLEMENTATION).enabled);
+  CHECK(key(&app,XUI_KEY_F12,XUI_MOD_CTRL) && waitReferences(&app));
+  if(f->implementationLegacy){
+   CHECK(app.languageView->initialized && !r->implementationSupported && !xideActionQuery(&app,XIDE_ACTION_IMPLEMENTATION).enabled &&
+         !xideLanguageViewReferenceCount(&app) && app.activeDocument==source && !xideDocumentsFind(&app.documents,shared));
+   printf("references_view_test passed: %d checks; standard-only service leaves IDE implementation navigation unavailable\n",f->checks);
+   goto cleanup;
+  }
+  xide_document* library=xideDocumentsFind(&app.documents,shared);
+  CHECK(r->implementationSupported && library && app.activeDocument==library && selectedStart(library,(xide_lsp_position){2,13,0}));
+  CHECK(gotoSymbol(&app,source,"Base value") && xideActionExecute(&app,XIDE_ACTION_IMPLEMENTATION)==XIDE_ACTION_DISPATCHED &&
+        gotoSymbol(&app,source,"return 0") && waitReferences(&app) && app.activeDocument==source &&
+        selectedStart(source,(xide_lsp_position){2,1,0}) && !xideLanguageViewReferenceCount(&app));
+  const char* more="// 未保存 😀\n\nexport class Base\nend\nexport class First extends Base\nend\nexport class Second extends Base\nend\n";
+  const char* caller="import shared\nfunc use(shared.Base value) as int\n return 0\nend\nfunc main(...) as int\n return use(shared.First())+use(shared.Second())\nend\n";
+  xui_code_document libDoc=xuiCodeEditGetDocument(library->editor),srcDoc=xuiCodeEditGetDocument(source->editor);
+  CHECK(xuiCodeDocumentReplace(libDoc,0,xuiCodeDocumentGetLength(libDoc),more)==XUI_OK &&
+        xuiCodeDocumentReplace(srcDoc,0,xuiCodeDocumentGetLength(srcDoc),caller)==XUI_OK && pump(&app) &&
+        gotoSymbol(&app,source,"Base value") && key(&app,XUI_KEY_F12,XUI_MOD_CTRL) && waitReferences(&app));
+  CHECK(r->usable && r->implementation && xideLanguageViewReferenceCount(&app)==2 && app.activeDocument==source &&
+        xuiTreeViewGetSelected(r->tree)==1 && capture(&app,image));
+  CHECK(enterRow(&app,1) && app.activeDocument==library && selectedStart(library,(xide_lsp_position){6,13,0}) && library->dirty);
+  CHECK(gotoSymbol(&app,source,"Base value") && key(&app,XUI_KEY_F12,XUI_MOD_CTRL) && waitReferences(&app) && r->usable);
+  CHECK(xuiCodeDocumentReplace(libDoc,0,0,"\n")==XUI_OK && !xideLanguageViewReferenceJump(&app,0) &&
+        pump(&app) && app.activeDocument==source && !xideLanguageViewReferenceCount(&app));
+  CHECK(gotoSymbol(&app,source,"Base value") && key(&app,XUI_KEY_F12,XUI_MOD_CTRL) && waitReferences(&app) &&
+        r->usable && xideLanguageViewReferenceCount(&app)==2 && r->result->items[0].start.line==5);
+  CHECK(gotoSymbol(&app,source,"Base value") && key(&app,XUI_KEY_F12,XUI_MOD_SHIFT) && waitReferences(&app) && !r->implementation);
+  {xide_text_file file={0};CHECK(xideTextFileRead(shared,&file,&error) && file.rawLength==strlen(body) && !memcmp(file.raw,body,strlen(body)));xideTextFileClear(&file);}
+  printf("references_view_test passed: %d checks; implementation shortcut, verified single disk jump, multi-result selection, stale caret/source refusal, overlay relocation and references switching;render=%s\n",f->checks,image);
+  goto cleanup;
+ }
+ CHECK(xuiCodeDocumentReplace(xuiCodeEditGetDocument(source->editor),0,xuiCodeDocumentGetLength(xuiCodeEditGetDocument(source->editor)),mainText)==XUI_OK && gotoSymbol(&app,source,f->owners?"main(7)":"compute(7)"));
+ CHECK(xideLanguageViewCanFindReferences(&app) && key(&app,XUI_KEY_F12,XUI_MOD_SHIFT) && waitReferences(&app));
  if(f->legacy){CHECK(!xideLanguageViewReferenceCount(&app) && !r->pending && !r->request && !r->decoding && !xideLanguageViewCanFindReferences(&app));printf("references_view_test passed: %d checks;old0.4 service declines references/proof capability without a query or stale jump\n",f->checks);goto cleanup;}
   if(f->standalone){CHECK(r->usable && xideLanguageViewReferenceCount(&app)==2 && xideReferenceDecoderReceived(r->decoder)>0 && !xideDocumentsFind(&app.documents,other));
    /* Recursive source hints also invalidate an unopened import that has no
@@ -90,4 +132,4 @@ cleanup:
 static DWORD WINAPI worker(void* data)
 {fixture* f=data;if(!SetThreadDesktop(f->desktop))return 1;xge_desc_t d={0};d.iWidth=1600;d.iHeight=1000;d.sTitle="xlang references verification";d.iFlags=XGE_INIT_WINDOW|XGE_INIT_HIGHDPI;d.iRunMode=XGE_RUN_GAME_LOOP;int result=xgeInit(&d);if(result==XGE_OK)result=xgeRun(verify,f);xgeUnit();return result==XGE_OK && f->started && !f->failed ? 0 : 1;}
 int main(int argc,char** argv)
-{if((argc!=3 && argc!=4) || (argc==4 && strcmp(argv[3],"legacy") && strcmp(argv[3],"standalone") && strcmp(argv[3],"owners")) || !xrtDirCreateAll(argv[1]))return 2;fixture f={.directory=argv[1],.compiler=argv[2],.legacy=argc==4 && !strcmp(argv[3],"legacy"),.standalone=argc==4 && !strcmp(argv[3],"standalone"),.owners=argc==4 && !strcmp(argv[3],"owners")};wchar_t name[80];swprintf(name,80,L"xlang-refs-%lu-%llu",GetCurrentProcessId(),(unsigned long long)GetTickCount64());f.desktop=CreateDesktopW(name,NULL,NULL,0,GENERIC_ALL,NULL);if(!f.desktop)return 2;HANDLE thread=CreateThread(NULL,0,worker,&f,0,NULL);DWORD code=2;if(thread){WaitForSingleObject(thread,INFINITE);GetExitCodeThread(thread,&code);CloseHandle(thread);}CloseDesktop(f.desktop);return (int)code;}
+{const char* mode=argc==4?argv[3]:"";if((argc!=3 && argc!=4) || (*mode && strcmp(mode,"legacy") && strcmp(mode,"standalone") && strcmp(mode,"owners") && strcmp(mode,"implementations") && strcmp(mode,"implementations-legacy")) || !xrtDirCreateAll(argv[1]))return 2;fixture f={.directory=argv[1],.compiler=argv[2],.legacy=!strcmp(mode,"legacy"),.standalone=!strcmp(mode,"standalone"),.owners=!strcmp(mode,"owners"),.implementations=!strcmp(mode,"implementations") || !strcmp(mode,"implementations-legacy"),.implementationLegacy=!strcmp(mode,"implementations-legacy")};wchar_t name[80];swprintf(name,80,L"xlang-refs-%lu-%llu",GetCurrentProcessId(),(unsigned long long)GetTickCount64());f.desktop=CreateDesktopW(name,NULL,NULL,0,GENERIC_ALL,NULL);if(!f.desktop)return 2;HANDLE thread=CreateThread(NULL,0,worker,&f,0,NULL);DWORD code=2;if(thread){WaitForSingleObject(thread,INFINITE);GetExitCodeThread(thread,&code);CloseHandle(thread);}CloseDesktop(f.desktop);return (int)code;}

@@ -7,11 +7,14 @@ struct xide_reference_view {
  document_binding inputs[SNAPSHOT_DOCS];size_t count,page;
  xide_document* source;uint64_t sourceId,serial,token;uint32_t sourceVersion;
  int caret,supported,pending,request,decoding,usable,includeValue;
+ int implementation,implementationSupported,direct;
  char* jumpPath;wchar_t* jumpKey;xide_lsp_position jumpStart,jumpEnd;
  char message[768];
 };
 static void referenceMessage(xide_language_view* v,const char* text)
-{struct xide_reference_view* r=v->references;snprintf(r->message,sizeof(r->message),"%s",text);xuiLabelSetText(r->status,r->message);xgeRenderRequest();}
+{struct xide_reference_view* r=v->references;snprintf(r->message,sizeof(r->message),"%s",text);xuiLabelSetText(r->status,r->message);if(r->implementation)xuiStatusBarSetItemText(v->app->statusBar,0,r->message);xgeRenderRequest();}
+static void referenceNotice(xide_language_view* v,const char* format)
+{char text[256];snprintf(text,sizeof(text),format,v->references->implementation ? "实现" : "引用");referenceMessage(v,text);}
 static int referenceReady(xide_language_view* v)
 {return v->initialized && v->snapshotMode && !v->busy && !v->syncMode && current(v) && (v->onDemandMode ? v->receiptReady : v->snapshotResult!=NULL);}
 static int referenceReceiverInstall(xide_language_view* v)
@@ -51,7 +54,7 @@ static void referenceRows(xide_language_view* v)
  if(r->page && r->page>=count)r->page=count ? ((count-1)/REFERENCE_PAGE)*REFERENCE_PAGE : 0;
  size_t shown=count-r->page;if(shown>REFERENCE_PAGE)shown=REFERENCE_PAGE;
  for(size_t i=0;i<shown;++i)nodes[i]=(xui_tree_view_node_t){.iId=(int)i+1,.iParent=-1,.sText=r->result->items[r->page+i].label,.bEnabled=1};
- if(!shown){nodes[0]=(xui_tree_view_node_t){.iId=0,.iParent=-1,.sText="在源码符号处按 Shift+F12 查找引用。",.bEnabled=0};shown=1;}
+ if(!shown){nodes[0]=(xui_tree_view_node_t){.iId=0,.iParent=-1,.sText=r->implementation ? "在源码符号处按 Ctrl+F12 查找实现。" : "在源码符号处按 Shift+F12 查找引用。",.bEnabled=0};shown=1;}
  /* Keep keyboard focus through Enter-triggered async work. Request/metadata
     gates reject another activation while pending. */
  xuiTreeViewSetNodes(r->tree,nodes,(int)shown);
@@ -59,34 +62,63 @@ static void referenceRows(xide_language_view* v)
 }
 static void cancelReferences(xide_language_view* v)
 {
- struct xide_reference_view* r=v ? v->references : NULL;if(!r)return;cancelQuery(v,r->request);r->pending=r->request=r->decoding=r->usable=0;xideReferenceDecoderCancel(r->decoder);referenceJumpFree(r);referenceInputsFree(r);r->source=NULL;referenceRows(v);referenceRetire(r);referenceMessage(v,"引用查询已取消或清除。");
+ struct xide_reference_view* r=v ? v->references : NULL;if(!r)return;
+ int active=r->pending || r->request || r->decoding || r->usable;
+ cancelQuery(v,r->request);r->pending=r->request=r->decoding=r->usable=r->direct=0;xideReferenceDecoderCancel(r->decoder);referenceJumpFree(r);referenceInputsFree(r);r->source=NULL;referenceRows(v);referenceRetire(r);
+ if(active || !r->implementation)referenceNotice(v,"%s查询已取消或清除。");
 }
-static void resetReferences(xide_language_view* v){if(v && v->references){cancelReferences(v);v->references->supported=0;}}
+static void resetReferences(xide_language_view* v){if(v && v->references){cancelReferences(v);v->references->supported=v->references->implementationSupported=0;}}
 static void destroyReferences(xide_language_view* v)
 {struct xide_reference_view* r=v ? v->references : NULL;if(!r)return;xideReferenceDecoderDestroy(r->decoder);xideReferenceResultRelease(r->result);referenceInputsFree(r);referenceJumpFree(r);free(r);v->references=NULL;}
 static int referencesBusy(xide_language_view* v)
 {struct xide_reference_view* r=v ? v->references : NULL;return r && (r->pending || r->request || r->decoding || r->usable);}
 static void referencesCapabilities(xide_language_view* v,const xvalue* cap)
-{bool supported=false,proof=false;const xvalue* provider=get(cap,"referencesProvider");v->references->supported=((xideMetaBool(provider,&supported) && supported) || xrtValueType(provider)==XVALUE_OBJECT) && xideMetaBool(get(get(cap,"experimental"),"referenceInputProof"),&proof) && proof;}
+{
+ bool supported=false,proof=false;const xvalue* provider=get(cap,"referencesProvider"),*experimental=get(cap,"experimental");
+ v->references->supported=((xideMetaBool(provider,&supported) && supported) || xrtValueType(provider)==XVALUE_OBJECT) && xideMetaBool(get(experimental,"referenceInputProof"),&proof) && proof;
+ provider=get(cap,"implementationProvider");
+ v->references->implementationSupported=((xideMetaBool(provider,&supported) && supported) || xrtValueType(provider)==XVALUE_OBJECT) && xideMetaBool(get(experimental,"implementationInputProof"),&proof) && proof;
+}
+static int canFindLocations(xide_app* app,int implementation)
+{
+ xide_language_view* v=app ? app->languageView : NULL;
+ if(!v || !v->references || v->busy || !canSnapshot(app,app->activeDocument) || !xideTaskViewCompiler(app))return 0;
+ return !v->initialized || (v->onDemandSupported && (implementation ? v->references->implementationSupported : v->references->supported));
+}
 int xideLanguageViewCanFindReferences(xide_app* app)
-{xide_language_view* v=app ? app->languageView : NULL;return v && v->references && !v->busy && canSnapshot(app,app->activeDocument) && xideTaskViewCompiler(app) && (!v->initialized || (v->onDemandSupported && v->references->supported));}
+{return canFindLocations(app,0);}
+int xideLanguageViewCanFindImplementation(xide_app* app)
+{return canFindLocations(app,1);}
 static int referenceSend(xide_app* app)
 {
  xide_language_view* v=app->languageView;struct xide_reference_view* r=v->references;if(!r->pending || !referenceReady(v) || v->nextId==INT_MAX)return 0;
- xvalue *params=queryParams(v,r->source,r->caret),*context=xrtValueObject();int okay=params && context && put(context,"includeDeclaration",xrtValueBool(r->includeValue!=0));if(okay){okay=put(params,"context",context);context=NULL;}xrtValueRelease(context);r->pending=0;r->request=++v->nextId;
- if(!okay || !xideReferenceDecoderArm(r->decoder,r->token,r->request)){xrtValueRelease(params);r->request=0;referenceMessage(v,"无法准备引用查询。");return 0;}
- if(!sendMessage(v,"textDocument/references",params,r->request)){r->request=0;xideReferenceDecoderCancel(r->decoder);referenceMessage(v,"无法发送引用查询。");return 0;}return 1;
+ xvalue* params=queryParams(v,r->source,r->caret);int okay=params!=NULL;
+ if(okay && !r->implementation){xvalue* context=xrtValueObject();okay=context && put(context,"includeDeclaration",xrtValueBool(r->includeValue!=0));if(okay){okay=put(params,"context",context);context=NULL;}xrtValueRelease(context);}
+ r->pending=0;r->request=++v->nextId;
+ if(!okay || !xideReferenceDecoderArm(r->decoder,r->token,r->request)){xrtValueRelease(params);r->request=0;referenceNotice(v,"无法准备%s查询。");return 0;}
+ if(!sendMessage(v,r->implementation ? "textDocument/implementation" : "textDocument/references",params,r->request)){r->request=0;xideReferenceDecoderCancel(r->decoder);referenceNotice(v,"无法发送%s查询。");return 0;}return 1;
 }
-static int referenceStart(xide_app* app,xide_document* source,int caret,int keep)
+static int referenceStart(xide_app* app,xide_document* source,int caret,int keep,int implementation)
 {
  xide_language_view* v=app->languageView;struct xide_reference_view* r=v->references;
  if(!source || !source->open || !canSnapshot(app,source) || v->busy || !prepareSymbolsDocument(app,source))return 0;
- cancelQuery(v,r->request);xideReferenceDecoderCancel(r->decoder);r->request=r->decoding=0;r->pending=1;r->source=source;r->sourceId=source->id;r->sourceVersion=xuiCodeDocumentGetVersion(xuiCodeEditGetDocument(source->editor));r->caret=caret;r->includeValue=xuiCheckBoxGetChecked(r->include);r->token=++r->serial;
+ cancelQuery(v,r->request);xideReferenceDecoderCancel(r->decoder);r->request=r->decoding=r->direct=0;r->pending=1;r->source=source;r->sourceId=source->id;r->sourceVersion=xuiCodeDocumentGetVersion(xuiCodeEditGetDocument(source->editor));r->caret=caret;r->includeValue=xuiCheckBoxGetChecked(r->include);r->token=++r->serial;r->implementation=implementation;
+ xuiWidgetSetVisible(r->include,!implementation);
  if(!r->token || !referenceInputsCapture(app)){cancelReferences(v);return 0;}
- if(!keep){r->usable=0;r->page=0;referenceJumpFree(r);referenceRows(v);referenceRetire(r);}else referenceRows(v);referenceMessage(v,keep ? "正在核对引用位置…" : "正在查找引用…");xideWorkbenchRevealBottom(app,XIDE_USAGES);if(referenceReady(v) && !referenceSend(app))return 0;xgeRenderRequest();return 1;
+ if(!keep){r->usable=0;r->page=0;referenceJumpFree(r);referenceRows(v);referenceRetire(r);}else referenceRows(v);
+ referenceNotice(v,keep ? "正在核对%s位置…" : "正在查找%s…");
+ if(!implementation || keep)xideWorkbenchRevealBottom(app,XIDE_USAGES);
+ if(referenceReady(v) && !referenceSend(app))return 0;
+ xgeRenderRequest();return 1;
 }
-static int requestReferences(xide_app* app)
-{if(!xideLanguageViewCanFindReferences(app))return 0;xui_code_selection_t caret={0};xide_document* d=app->activeDocument;return xuiCodeSelectionGetState(xuiCodeEditGetSelection(d->editor),&caret)==XUI_OK && referenceStart(app,d,caret.iCaretOffset,0);}
+static int requestLocations(xide_app* app,int implementation)
+{
+ if(!canFindLocations(app,implementation))return 0;
+ xui_code_selection_t caret={0};xide_document* d=app->activeDocument;
+ if(xuiCodeSelectionGetState(xuiCodeEditGetSelection(d->editor),&caret)!=XUI_OK || !referenceStart(app,d,caret.iCaretOffset,0,implementation))return 0;
+ app->languageView->references->direct=implementation;
+ return 1;
+}
 size_t xideLanguageViewReferenceCount(xide_app* app)
 {struct xide_reference_view* r=app && app->languageView ? app->languageView->references : NULL;return r && r->usable && r->result ? r->result->count : 0;}
 int xideLanguageViewReferenceJump(xide_app* app,size_t index)
@@ -94,34 +126,54 @@ int xideLanguageViewReferenceJump(xide_app* app,size_t index)
  xide_language_view* v=app ? app->languageView : NULL;struct xide_reference_view* r=v ? v->references : NULL;
  if(!r || !r->usable || !r->result || index>=r->result->count || r->pending || r->request || r->decoding || !referenceInputsCurrent(app))return 0;
  xide_reference_item* row=r->result->items+index;char* path=copy(row->path);size_t bytes=(wcslen(row->key)+1)*sizeof(wchar_t);wchar_t* key=malloc(bytes);if(!path || !key){free(path);free(key);return 0;}memcpy(key,row->key,bytes);xide_lsp_position start=row->start,end=row->end;
- if(!referenceStart(app,r->source,r->caret,1)){free(path);free(key);referenceMessage(v,"无法核对该引用，请重新查找。");return 0;}referenceJumpFree(r);r->jumpPath=path;r->jumpKey=key;r->jumpStart=start;r->jumpEnd=end;return 1;
+ if(!referenceStart(app,r->source,r->caret,1,r->implementation)){free(path);free(key);referenceNotice(v,"无法核对该%s，请重新查找。");return 0;}referenceJumpFree(r);r->jumpPath=path;r->jumpKey=key;r->jumpStart=start;r->jumpEnd=end;return 1;
 }
 static int takeReferences(xide_language_view* v,xvalue* message)
 {
  struct xide_reference_view* r=v->references;int id=0;if(!r || !r->request || !number(get(message,"id"),&id) || id!=r->request)return 0;
- if(!referenceInputsCurrent(v->app) || !referenceReady(v)){cancelReferences(v);referenceMessage(v,"源码状态已更新，请重新查找引用。");return 0;}
- const xvalue* error=get(message,"error");if(error){const char* text=boundedString(get(error,"message"),512);r->request=0;r->usable=0;referenceJumpFree(r);referenceRows(v);referenceMessage(v,text ? text : "引用查询未完成。");return 0;}
+ if(!referenceInputsCurrent(v->app) || !referenceReady(v)){cancelReferences(v);referenceNotice(v,"源码状态已更新，请重新查找%s。");return 0;}
+ const xvalue* error=get(message,"error");if(error){const char* text=boundedString(get(error,"message"),512);r->request=0;r->usable=0;referenceJumpFree(r);referenceRows(v);if(text)referenceMessage(v,text);else referenceNotice(v,"%s查询未完成。");return 0;}
  if(!xideReferenceDecoderSubmit(r->decoder,r->token,message)){v->deferredMessage=message;v->deferredDiscard=0;v->deferredSession=v->highlightSession;return 1;}
  r->request=0;r->decoding=1;return 1;
 }
 static void referenceSummary(xide_language_view* v)
-{struct xide_reference_view* r=v->references;char text[256];size_t count=r->result ? r->result->count : 0;if(!count){referenceMessage(v,"没有找到当前位置的引用。");return;}snprintf(text,sizeof(text),"找到 %zu 处引用 · 第 %zu/%zu 页 · 双击或按 Enter 跳转",count,r->page/REFERENCE_PAGE+1,(count+REFERENCE_PAGE-1)/REFERENCE_PAGE);referenceMessage(v,text);}
+{struct xide_reference_view* r=v->references;char text[256];size_t count=r->result ? r->result->count : 0;if(!count){referenceNotice(v,"没有找到当前位置的%s。");return;}snprintf(text,sizeof(text),"找到 %zu 处%s · 第 %zu/%zu 页 · 双击或按 Enter 跳转",count,r->implementation ? "实现" : "引用",r->page/REFERENCE_PAGE+1,(count+REFERENCE_PAGE-1)/REFERENCE_PAGE);referenceMessage(v,text);}
+static void showImplementations(xide_app* app,struct xide_reference_view* r)
+{
+ xide_language_view* v=app->languageView;
+ xui_code_selection_t caret={0};
+ if(app->activeDocument!=r->source || xuiCodeSelectionGetState(xuiCodeEditGetSelection(r->source->editor),&caret)!=XUI_OK || caret.iCaretOffset!=r->caret){
+  cancelReferences(v);referenceMessage(v,"编辑位置已变化，请重新查找实现。");return;
+ }
+ if(r->result->count==1){
+  const xide_reference_item* target=r->result->items;
+  if(jumpDocumentProof(app,target->path,target->range,target->document,referenceReady(v))){
+   if(!referenceInputsCapture(app))cancelReferences(v);
+   referenceMessage(v,"已转到实现。");
+  }else referenceMessage(v,"实现位置与当前输入无法核对，请重新查找。");
+ }else if(r->result->count>1){
+  xideWorkbenchRevealBottom(app,XIDE_USAGES);xuiTreeViewSetSelected(r->tree,1);xuiSetFocusWidget(app->context,r->tree);
+ }
+}
 static void pollReferences(xide_app* app)
 {
  xide_language_view* v=app->languageView;struct xide_reference_view* r=v->references;if(!r)return;
  if(!r->usable && r->result)referenceRetire(r);
- if((r->pending || r->request || r->decoding || r->usable) && !referenceInputsCurrent(app)){cancelReferences(v);referenceMessage(v,"源码已变化，请重新查找引用。");}
+ if((r->pending || r->request || r->decoding || r->usable) && !referenceInputsCurrent(app)){cancelReferences(v);referenceNotice(v,"源码已变化，请重新查找%s。");}
  if(r->pending && v->initialized && !v->waitingInitialize && !v->receiptRequest && !v->syncMode){
-  if(!r->supported){cancelReferences(v);referenceMessage(v,"当前语言服务不支持查找引用，请更新语言服务。");}
-  else if(v->invalidated){cancelReferences(v);referenceMessage(v,"源码状态已更新，请重新查找引用。");}
-  else if(v->nextId==INT_MAX){reset(app);referenceMessage(v,"语言服务连接需要更新，请重新查找引用。");}
+  if(!(r->implementation ? r->implementationSupported : r->supported)){cancelReferences(v);referenceNotice(v,"当前语言服务不支持查找%s，请更新语言服务。");}
+  else if(v->invalidated){cancelReferences(v);referenceNotice(v,"源码状态已更新，请重新查找%s。");}
+  else if(v->nextId==INT_MAX){reset(app);referenceNotice(v,"语言服务连接需要更新，请重新查找%s。");}
   else if(referenceReady(v) && v->nextId<INT_MAX){referenceSend(app);referenceRows(v);}
  }
  int ready=(r->request || r->decoding) && xideReferenceDecoderHasResult(r->decoder);
  if(ready && r->result && r->usable){r->usable=0;referenceRows(v);}
  if(ready && (!r->result || referenceRetire(r))){xide_reference_result* incoming=xideReferenceDecoderTake(r->decoder);if(incoming){r->request=r->decoding=0;r->result=incoming;r->usable=incoming->valid && incoming->token==r->token && referenceInputsCurrent(app) && referenceReady(v);referenceRows(v);
-   if(!r->usable){const char* error=boundedString(get(get(incoming->message,"error"),"message"),512);referenceMessage(v,error ? error : "引用结果无效或已过期，请重新查找。");referenceJumpFree(r);}
-   else {referenceSummary(v);if(r->jumpKey){size_t at=xideReferenceResultFind(incoming,r->jumpKey,r->jumpStart,r->jumpEnd);int jumped=at!=SIZE_MAX && jumpDocumentProof(app,incoming->items[at].path,incoming->items[at].range,incoming->items[at].document,referenceReady(v));referenceJumpFree(r);if(jumped){if(!referenceInputsCapture(app)){cancelReferences(v);}}else referenceMessage(v,"引用位置已改变，未跳转；列表已更新。");}}
+   int direct=r->direct;r->direct=0;
+   if(!r->usable){const char* error=boundedString(get(get(incoming->message,"error"),"message"),512);if(error)referenceMessage(v,error);else referenceNotice(v,"%s结果无效或已过期，请重新查找。");referenceJumpFree(r);}
+   else {referenceSummary(v);if(r->jumpKey){size_t at=xideReferenceResultFind(incoming,r->jumpKey,r->jumpStart,r->jumpEnd);int jumped=at!=SIZE_MAX && jumpDocumentProof(app,incoming->items[at].path,incoming->items[at].range,incoming->items[at].document,referenceReady(v));referenceJumpFree(r);if(jumped){if(!referenceInputsCapture(app)){cancelReferences(v);}}else referenceNotice(v,"%s位置已改变，列表已更新。");}
+    else if(direct)showImplementations(app,r);
+   }
   }}
  xuiWidgetSetEnabled(r->cancel,r->pending || r->request || r->decoding);
 }
@@ -133,7 +185,7 @@ static void referenceClicked(xui_widget widget,void* user)
  if(widget==r->cancel || widget==r->clear)cancelReferences(v);
  else if(widget==r->previous && r->page>=REFERENCE_PAGE){r->page-=REFERENCE_PAGE;referenceRows(v);referenceSummary(v);}
  else if(widget==r->next && r->result && r->page+REFERENCE_PAGE<r->result->count){r->page+=REFERENCE_PAGE;referenceRows(v);referenceSummary(v);}
- else if(widget==r->refresh){if(r->source && r->source->open && r->source->id==r->sourceId && xuiCodeDocumentGetVersion(xuiCodeEditGetDocument(r->source->editor))==r->sourceVersion)referenceStart(app,r->source,r->caret,0);else requestReferences(app);}
+ else if(widget==r->refresh){if(r->source && r->source->open && r->source->id==r->sourceId && xuiCodeDocumentGetVersion(xuiCodeEditGetDocument(r->source->editor))==r->sourceVersion)referenceStart(app,r->source,r->caret,0,r->implementation);else requestLocations(app,r->implementation);}
 }
 static int createReferences(xide_app* app)
 {
