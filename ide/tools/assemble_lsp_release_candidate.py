@@ -21,12 +21,18 @@ def assemble(args):
     require(not output.is_relative_to(release), 'Write the candidate report outside release/.')
     matrix_input = args.matrix_input.resolve(strict=True)
     report, input_digest, candidate = verify_candidate(matrix_input, runtime)
+    gui = args.gui.resolve(strict=True)
+    protocol = args.protocol.resolve(strict=True)
+    gui_data, gui_digest = read_record(gui)
+    protocol_data, protocol_digest = read_record(protocol)
+    gui_checks = sum(not row['label'].endswith('-build') for row in gui_data['runs'])
+    protocol_groups = sum(not row['name'].endswith('-build') for row in protocol_data['suites'])
     workspace = args.workspace.resolve(strict=True)
     functional = args.functional.resolve(strict=True)
     functional_data, functional_digest = read_record(functional)
     report.update(schema=1, matrixInput=reference(matrix_input, input_digest),
-                  gui=reference(args.gui.resolve(strict=True)), guiChecks=11,
-                  protocol=reference(args.protocol.resolve(strict=True)), protocolGroups=46,
+                  gui=reference(gui, gui_digest), guiChecks=gui_checks,
+                  protocol=reference(protocol, protocol_digest), protocolGroups=protocol_groups,
                   largeWorkspace=dict(result=reference(workspace), sourceLines=109256, roots=17,
                                       edits=8, closeCycles=2),
                   functionalMatrix=dict(result=reference(functional, functional_digest),

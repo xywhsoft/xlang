@@ -72,6 +72,7 @@ def check_correctness(report):
     require(protocol['status'] == 'passed' and protocol['serverSha256'] == candidate['xlang-ls.exe'] and
             protocol['passed'] == len(protocol['suites']), 'Protocol acceptance belongs to a different server or failed.')
     protocol_count = check_runs(protocol['suites'], 'name', report['protocolGroups'])
+    require(gui_count >= 11 and protocol_count >= 46, 'Incomplete paired IDE or protocol coverage.')
 
     workspace_entry = report['largeWorkspace']
     workspace, workspace_ref = reported_record(workspace_entry['result'])
