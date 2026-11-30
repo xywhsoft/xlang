@@ -8008,9 +8008,9 @@
       "bytes": 2752
     },
     "readiness": {
-      "path": "ide/build/Release/lsp-0140-release-0135-20261130/windows-final/readiness-formal.json",
-      "sha256": "6acc99c3b52084cf584252ac11bb4eedcb3ff9433ccf25076ae14dab6ec73ef9",
-      "bytes": 4514
+      "path": "ide/build/Release/lsp-0140-release-0135-20261130/windows-final/readiness-calibration-repeat.json",
+      "sha256": "fba4b99f895efd7a3d2bda6660884eb8e3db398810d8a2a962e5b7c3137419f2",
+      "bytes": 4442
     },
     "stableNodeAcceptance": {
       "path": "dev/release-materials/provenance/lsp-win-0135-20261130.json",
@@ -8020,7 +8020,12 @@
     "functionalAcceptancePassed": true,
     "defaultRuntimeReplaced": false,
     "formalRelease": false,
-    "externalPublishPerformed": false
+    "externalPublishPerformed": false,
+    "calibrationRepeat": {
+      "path": "dev/release-materials/provenance/lsp-win-0135-calibration-repeat-20261130.json",
+      "sha256": "d3a9308c6560f7c6826efe57b8c122a37cfc83f7ed7ea2f340d486b130c8ec05",
+      "bytes": 2472
+    }
   },
   "xgeFullLocalDelivery": {
     "status": "installed",

@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "platform": "win_x64",
+  "version": "0.135",
+  "installedVersion": "0.110",
+  "candidate": {
+    "path": "ide/build/Release/lsp-0140-release-0135-20261130/windows-final/candidate-report.json",
+    "sha256": "aa3769cbdfcea57e7dc4934f0843e67e0a13e970ea18c5b2a777739a0a499fba",
+    "bytes": 2752
+  },
+  "readiness": {
+    "path": "ide/build/Release/lsp-0140-release-0135-20261130/windows-final/readiness-calibration-repeat.json",
+    "sha256": "fba4b99f895efd7a3d2bda6660884eb8e3db398810d8a2a962e5b7c3137419f2",
+    "bytes": 4442
+  },
+  "firstBaseline": {
+    "path": "ide/build/Release/lsp-0140-release-0135-20261130/windows-final/matrix-calibration/qualification.json",
+    "sha256": "660c5dd9b84cb4f6263de24862ca0b2f66ba517a2d66437c6ba01f235623afe9",
+    "bytes": 3607,
+    "queries": 1440,
+    "failedGates": [
+      "32-single-literal/first/wireP50",
+      "32-single-declaration/hot/wireP95",
+      "32-imported-literal/first/wireP50",
+      "32-imported-declaration/hot/wireP95",
+      "32-imported-trailing-comment/hot/wireP95",
+      "32-imported-trailing-comment/exact/wireP50",
+      "512-single-literal/hot/wireP50",
+      "512-single-literal/hot/wireP95",
+      "512-single-declaration/cold/wireP50",
+      "512-imported-trailing-comment/hot/wireP95"
+    ]
+  },
+  "repeatedBaseline": {
+    "path": "ide/build/Release/lsp-0140-release-0135-20261130/windows-final/matrix-calibration-repeat/qualification.json",
+    "sha256": "79476705b4e19b59d0bc0ff61fa29a821d03e1fb8ad91f2d4abfbeb04269cc16",
+    "bytes": 3538,
+    "requestedPairs": 8,
+    "status": "calibration-failed",
+    "queries": 2880,
+    "processes": 192,
+    "gateCount": 96,
+    "failedGates": [
+      "32-single-literal/hot/wireP95",
+      "32-single-declaration/hot/wireP95",
+      "512-single-literal/hot/wireP50",
+      "512-single-literal/hot/wireP95",
+      "512-single-literal/hot/cpuP50",
+      "512-single-declaration/cold/wireP50",
+      "512-single-declaration/hot/cpuP50",
+      "512-imported-literal/hot/wireP50",
+      "512-imported-literal/hot/cpuP50"
+    ],
+    "minimumAvailableCommitGiB": 4.089324951171875
+  },
+  "candidateComparison": {
+    "path": "ide/build/Release/lsp-0140-release-0135-20261130/windows-final/matrix-comparison/qualification.json",
+    "sha256": "80f91964e79b9fdb8bb6cf4aedd7b8ca34dae9ddc50dd578740f95e6259e3e62",
+    "bytes": 3174,
+    "status": "performance-matrix-passed",
+    "queries": 1440,
+    "gates": 96
+  }
+}
