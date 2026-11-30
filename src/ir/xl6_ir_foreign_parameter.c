@@ -252,7 +252,7 @@ static int xl6IrForeignOwnershipHelperMatches(const XL6_IrModule* module,
             xl6IrForeignPointerQualifierMatches(module,helper,0)) &&
         (status ? result && result->cAbi==XL6_IR_C_ABI_C_INT : !helper->returnType) &&
         helper->resultPhysicalAbi==XL6_IR_CALL_RESULT_PHYSICAL_DIRECT &&
-        (node->foreignCall.borrowedViewResult==XL6_FOREIGN_VIEW_RESULT_INT_STATUS ?
+        (xl6ForeignResultIntStatus(node->foreignCall.borrowedViewResult) ?
             !status && helper->resultCAbi==XL6_IR_CALL_RESULT_C_ABI_INT_STATUS &&
             helper->nativeSuccessCode==node->foreignCall.successCode &&
             helper->resultConversionAbi==XL6_IR_CALL_RESULT_CONVERSION_STATUS_CHECK :
@@ -555,7 +555,7 @@ int xl6IrForeignProjectionMatches(const XL6_IrModule* module,const XL6_IrCallTar
         !xl6ForeignIdentifier(target->cName) || !node->text ||
         f->constAggregateAddresses || f->staticCallbackAddresses || f->textViews || f->bytesViews || f->terminatedStrings ||
         f->physicalPairs || f->retainedCallbacks || f->controlViews || f->outputIndexPlusOne ||
-        f->borrowedViewResult==XL6_FOREIGN_VIEW_RESULT_OWNED_NATIVE || f->borrowedViewResult==XL6_FOREIGN_VIEW_RESULT_BOOL_STATUS || f->borrowedViewResult==XL6_FOREIGN_VIEW_RESULT_INT_STATUS)return 0;
+        f->borrowedViewResult==XL6_FOREIGN_VIEW_RESULT_OWNED_NATIVE || f->borrowedViewResult==XL6_FOREIGN_VIEW_RESULT_BOOL_STATUS || xl6ForeignResultIntStatus(f->borrowedViewResult))return 0;
     size_t bytes=strlen(node->text);
     if(bytes<2 || node->text[0]!='"' || node->text[bytes-1]!='"' || strlen(target->cName)!=bytes-2 ||
         memcmp(node->text+1,target->cName,bytes-2))return 0;

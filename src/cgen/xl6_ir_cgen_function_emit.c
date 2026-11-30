@@ -341,7 +341,8 @@ static int xl6IrCgenEmitFunction(
                 if (site->kind!=XL6_IR_INSTR_CALL || !site->operandCount) continue;
                 const XL6_IrCallTarget* callee=xl6IrCallTargetGet(module,site->targetSymbol);
                 const XL6_IrNode* declaration=callee ? xl6IrNodeGet(module,callee->declaration) : NULL;
-                if (!declaration || !xl6ForeignValueOutputIsStatusLeaf(declaration->foreignCall.valueOutput)) continue;
+                if (!declaration || (!xl6ForeignValueOutputIsStatusLeaf(declaration->foreignCall.valueOutput) &&
+                    declaration->foreignCall.borrowedViewResult!=XL6_FOREIGN_VIEW_RESULT_LOCAL_STATUS_LEAF)) continue;
                 size_t receiver;
                 if ((hasReadLoop && (readBlocks[b]&READ_CALL) && i+2==block->firstInstruction+block->instructionCount) ||
                     (xl6IrCgenValueDefinition(module,module->operands[site->firstOperand],&receiver) &&

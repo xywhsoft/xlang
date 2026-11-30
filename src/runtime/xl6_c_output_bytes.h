@@ -26,11 +26,18 @@ static inline xvalue* xl6COutputBytesTakeV1(void* data,uint64_t size,bool accept
     if(accepted){
         if(size>INT64_MAX || size>SIZE_MAX)xrtSetErrorKind(XERR_RANGE);
         else if(!owned && size)xrtSetErrorKind(XERR_STATE);
-        else result=xrtValueBytesTake(&owned,(size_t)size);
+        else if ((result=xrtValueBytesTake(&owned,(size_t)size))!=NULL) return result;
     }
     xerror* error=xrtTakeError();
     xrtFree(owned);
     xrtClearError();xrtSetErrorTake(error);
     return result;
+}
+
+/* RETURN already detached the view from its local owner. Consume it even
+ * when the managed result shell cannot be allocated. */
+static inline xvalue* xl6COutputBytesBoxV1(xbytesview view)
+{
+    return xl6COutputBytesTakeV1((void*)view.Data,view.Size,true);
 }
 #endif

@@ -21789,7 +21789,7 @@ static int xl6SemCheckForeignFunctionDeclaration(XL6_SemContext* ctx, XL6_AstNod
             (write && (node->flags&XL6_AST_FLAG_FOREIGN_PURE)) ||
             facts.constAggregateAddresses || facts.staticCallbackAddresses || facts.textViews || facts.bytesViews ||
             facts.terminatedStrings || facts.physicalPairs || facts.retainedCallbacks || facts.controlViews || facts.outputIndexPlusOne ||
-            facts.borrowedViewResult==XL6_FOREIGN_VIEW_RESULT_OWNED_NATIVE || facts.borrowedViewResult==XL6_FOREIGN_VIEW_RESULT_BOOL_STATUS || facts.borrowedViewResult==XL6_FOREIGN_VIEW_RESULT_INT_STATUS ||
+            facts.borrowedViewResult==XL6_FOREIGN_VIEW_RESULT_OWNED_NATIVE || facts.borrowedViewResult==XL6_FOREIGN_VIEW_RESULT_BOOL_STATUS || xl6ForeignResultIntStatus(facts.borrowedViewResult) ||
             (!facts.borrowedViewResult && !managedWrite && !xl6SemIsCAbiCallbackValueType(ctx,value,0))){
             xl6SemErrorNode(ctx,node,"native projection requires an exact trivial value, explicit borrowed result, or callback pointee owned by the same root");return 0;
         }
@@ -22040,9 +22040,16 @@ static int xl6SemCheckForeignFunctionDeclaration(XL6_SemContext* ctx, XL6_AstNod
             (node->flags&(XL6_AST_FLAG_FOREIGN_FIELD|XL6_AST_FLAG_FOREIGN_PURE|XL6_AST_FLAG_FOREIGN_OWNED_STRING))){
             xl6SemErrorNode(ctx,node,"integer_min requires one exact signed C integer result and no output, field, dereference or pure adaptation");return 0;
         }
-    }else if(facts.borrowedViewResult==XL6_FOREIGN_VIEW_RESULT_BOOL_STATUS || facts.borrowedViewResult==XL6_FOREIGN_VIEW_RESULT_INT_STATUS){
+    }else if(facts.borrowedViewResult==XL6_FOREIGN_VIEW_RESULT_BOOL_STATUS || xl6ForeignResultIntStatus(facts.borrowedViewResult)){
         if(!viewReturns || viewReturns->childCount || facts.outputIndexPlusOne){
             xl6SemErrorNode(ctx,node,"bool_status requires a void language result and no output factory");return 0;
+        }
+        if(facts.borrowedViewResult==XL6_FOREIGN_VIEW_RESULT_LOCAL_STATUS_LEAF){
+            XL6_ForeignClassDecl localOwner={0};
+            if(!ownerClass || xl6ForeignClassRead(ownerClass,&localOwner,NULL)!=1 ||
+                localOwner.lifetime!=XL6_FOREIGN_LIFETIME_OWNED){
+                xl6SemErrorNode(ctx,node,"local_leaf C status requires an owned native receiver");return 0;
+            }
         }
     }else if(facts.borrowedViewResult==XL6_FOREIGN_VIEW_RESULT_BORROWED_VALUE){
         const XL6_AstNode* result=viewReturns && viewReturns->childCount==1 ? xl6SemResolveAliasType(ctx,viewReturns->children[0]):NULL;

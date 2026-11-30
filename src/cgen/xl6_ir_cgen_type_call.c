@@ -1046,8 +1046,10 @@ static int xl6IrCgenEmitDirectCall(
     if (!xl6IrNativeCallValuePlanBuild(module,target,&nativeValue))
         return xl6IrCgenDiag(diags,module,instruction->origin,"XLIR native call has no closed logical/storage value plan");
     const XL6_IrNode* declaration=xl6IrNodeGet(module,target->declaration);
-    bool statusLeaf=viewMode!=XL6_CGEN_VIEW_CHECKED && declaration &&
-        xl6ForeignValueOutputIsStatusLeaf(declaration->foreignCall.valueOutput);
+    bool localWriteLeaf=viewMode==XL6_CGEN_VIEW_LOCAL_OWNER && declaration &&
+        declaration->foreignCall.borrowedViewResult==XL6_FOREIGN_VIEW_RESULT_LOCAL_STATUS_LEAF;
+    bool statusLeaf=localWriteLeaf || (viewMode!=XL6_CGEN_VIEW_CHECKED && declaration &&
+        xl6ForeignValueOutputIsStatusLeaf(declaration->foreignCall.valueOutput));
     bool encoded=xl6IrCgenNativeCallValueEncoded(&nativeValue);
     char nativeScope[48],nativeInput[48],nativeResult[48];
     snprintf(nativeScope,sizeof(nativeScope),"fs%lu",(unsigned long)instructionIndex);
@@ -1086,8 +1088,8 @@ static int xl6IrCgenEmitDirectCall(
         xl6OutputPrintf(out,"      int leaf_status = %s((%s)%s",target->cName,root->cName,receiver);
         for (size_t p=1;p<target->parameterCount;++p)
             xl6OutputPrintf(out,", v%u",(unsigned)module->operands[instruction->firstOperand+p]);
-        xl6OutputPrintf(out,", &%s);\n      bool leaf_failed = leaf_status != %d;\n",
-            nativeResult,target->nativeSuccessCode);
+        if (!localWriteLeaf) xl6OutputPrintf(out,", &%s",nativeResult);
+        xl6OutputPrintf(out,");\n      bool leaf_failed = leaf_status != %d;\n",target->nativeSuccessCode);
         xl6OutputPuts("      if (!leaf_failed && !xl6ForeignViewReadLoopPendingInlineV1(&native_read_queues))\n",out);
         if (leafSuccess) xl6OutputPrintf(out,"        goto b%u;\n",(unsigned)leafSuccess);
         else xl6OutputPrintf(out,"        fr%zu = (xl6_foreign_error_result){true, NULL};\n",instructionIndex);

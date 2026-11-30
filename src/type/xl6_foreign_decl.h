@@ -713,7 +713,11 @@ static inline int xl6ForeignFunctionRead(const XL6_AstNode* node,
                 if(attr->childCount==3){
                     const XL6_AstNode* contract=attr->children[2];
                     if(facts.borrowedViewResult!=XL6_FOREIGN_VIEW_RESULT_INT_STATUS ||
-                        !contract || contract->kind!=XL6_AST_NAME || !contract->text || strcmp(contract->text,"local"))return 0;
+                        !contract || contract->kind!=XL6_AST_NAME || !contract->text)return 0;
+                    if(!strcmp(contract->text,"local_leaf")){
+                        if(!(node->flags&XL6_AST_FLAG_FOREIGN_NONBLOCKING))return 0;
+                        facts.borrowedViewResult=XL6_FOREIGN_VIEW_RESULT_LOCAL_STATUS_LEAF;
+                    }else if(strcmp(contract->text,"local"))return 0;
                     localReceiver=true;
                 }
             }else if(attr->childCount!=1)return 0;
@@ -878,7 +882,7 @@ static inline int xl6ForeignFunctionRead(const XL6_AstNode* node,
     }
     if(localReceiver){
         XL6_ForeignCallFacts method={0};
-        method.borrowedViewResult=XL6_FOREIGN_VIEW_RESULT_INT_STATUS;
+        method.borrowedViewResult=facts.borrowedViewResult;
         method.successCode=facts.successCode;
         if(node->kind!=XL6_AST_NATIVE_EXTERN_FUNC || (node->flags&(XL6_AST_FLAG_STATIC|XL6_AST_FLAG_FOREIGN_FIELD)) ||
             !(node->flags&XL6_AST_FLAG_FOREIGN_NO_RAISE) || fieldCall || !xl6ForeignCallFactsEqual(&facts,&method))return 0;

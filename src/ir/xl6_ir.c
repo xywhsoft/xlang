@@ -23524,7 +23524,7 @@ XL6_IrCallResultCAbi xl6IrCallResultCAbiForTarget(const XL6_IrModule* module,con
         declaration->foreignCall.borrowedViewResult==XL6_FOREIGN_VIEW_RESULT_SCOPE_NATIVE ||
         declaration->foreignCall.borrowedViewResult==XL6_FOREIGN_VIEW_RESULT_RETAINED_NATIVE))return XL6_IR_CALL_RESULT_C_ABI_FOREIGN_VIEW;
     if(declaration && declaration->foreignCall.borrowedViewResult==XL6_FOREIGN_VIEW_RESULT_BOOL_STATUS)return XL6_IR_CALL_RESULT_C_ABI_BOOL_STATUS;
-    if(declaration && declaration->foreignCall.borrowedViewResult==XL6_FOREIGN_VIEW_RESULT_INT_STATUS)return XL6_IR_CALL_RESULT_C_ABI_INT_STATUS;
+    if(declaration && xl6ForeignResultIntStatus(declaration->foreignCall.borrowedViewResult))return XL6_IR_CALL_RESULT_C_ABI_INT_STATUS;
     if(target && target->foreignOperationAbi!=XL6_IR_FOREIGN_OPERATION_CALL)return XL6_IR_CALL_RESULT_C_ABI_STORAGE;
     return (target && target->resultConversionAbi==XL6_IR_CALL_RESULT_CONVERSION_OWNED_STRING_TAKE) ||
            (target && xl6IrRuntimeDirectBridgeOwnsString(target->cName)) ||
@@ -23731,7 +23731,7 @@ XL6_IrCallResultConversionAbi xl6IrCallResultConversionForTarget(
     if(declaration && declaration->foreignCall.borrowedViewResult==XL6_FOREIGN_VIEW_RESULT_INTEGER_MIN)
         return XL6_IR_CALL_RESULT_CONVERSION_INTEGER_MIN;
     if(declaration && (declaration->foreignCall.borrowedViewResult==XL6_FOREIGN_VIEW_RESULT_BOOL_STATUS ||
-        declaration->foreignCall.borrowedViewResult==XL6_FOREIGN_VIEW_RESULT_INT_STATUS))return XL6_IR_CALL_RESULT_CONVERSION_STATUS_CHECK;
+        xl6ForeignResultIntStatus(declaration->foreignCall.borrowedViewResult)))return XL6_IR_CALL_RESULT_CONVERSION_STATUS_CHECK;
     if (declaration && (declaration->flags & XL6_AST_FLAG_FOREIGN_OWNED_STRING))
         return XL6_IR_CALL_RESULT_CONVERSION_OWNED_STRING_TAKE;
     /* 编译器内部桥接已经返回拥有字符串，只有真正的外部 C 边界需要复制。 */
@@ -41833,7 +41833,7 @@ int xl6IrVerifyModule(const XL6_IrModule* module, XL6_DiagList* diags)
                    (node->flags&XL6_AST_FLAG_EXTERN) && !node->foreignCall.constAggregateAddresses &&
                    !node->foreignCall.staticCallbackAddresses && (!node->foreignCall.outputIndexPlusOne || node->foreignCall.valueOutput))) ||
                 !params || params->kind != XL6_IR_NODE_LIST ||
-                node->foreignCall.borrowedViewResult>XL6_FOREIGN_VIEW_RESULT_EXISTING_ROOT ||
+                node->foreignCall.borrowedViewResult>XL6_FOREIGN_VIEW_RESULT_LOCAL_STATUS_LEAF ||
                 (node->foreignCall.borrowedViewResult==XL6_FOREIGN_VIEW_RESULT_CSTRING &&
                  (((node->flags&XL6_AST_FLAG_FOREIGN_FIELD) && (node->sourceKind!=XL6_AST_GET || params->childCount!=0 || (node->flags&XL6_AST_FLAG_STATIC))) || node->foreignCall.outputIndexPlusOne || node->foreignCall.receiverDereference)) ||
                 (node->foreignCall.physicalPairs & node->foreignCall.retainedCallbacks) ||
@@ -41864,7 +41864,7 @@ int xl6IrVerifyModule(const XL6_IrModule* module, XL6_DiagList* diags)
                     (node->foreignCall.valueOutput ?
                         (xl6ForeignValueOutputBase(node->foreignCall.valueOutput)<=XL6_FOREIGN_VALUE_OUTPUT_VOID && firstOutputLogical==SIZE_MAX) :
                         !node->foreignCall.rollbackSymbol || firstOutputLogical==SIZE_MAX) :
-                    (node->foreignCall.successCode && node->foreignCall.borrowedViewResult!=XL6_FOREIGN_VIEW_RESULT_INT_STATUS &&
+                    (node->foreignCall.successCode && !xl6ForeignResultIntStatus(node->foreignCall.borrowedViewResult) &&
                      node->foreignCall.borrowedViewResult!=XL6_FOREIGN_VIEW_RESULT_INTEGER_MIN) || node->foreignCall.rollbackSymbol))
                 return xl6IrDiag(diags, node, "declarative C call facts are not attached to one exact source signature");
         }

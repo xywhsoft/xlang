@@ -6933,13 +6933,18 @@ static XL6_IrValueId xl6IrLowerBuiltinSequenceIndex(
     first = ctx->evaluationOwnerCount;
     owned = xl6IrLowerNode(
         ctx, ctx->module->children[node->firstChild]);
-    /* A flow-refined nullable name has already produced its non-null SSA
-     * TypeId. Snapshot it before a key that may mutate the source. A built-in
-     * integer literal (including its folded unary minus) cannot do so. */
+    /* Snapshot before a key that may mutate the source. Reading an ordinary
+     * private integer slot or a literal cannot invalidate this borrow. */
     const XL6_IrNode* magnitude=key->kind==XL6_IR_NODE_UNARY && key->callKind!=XL6_SEM_CALL_PROTOCOL &&
         key->opcode==XL6_IR_OPCODE_NEG &&
         key->childCount==1 ? xl6IrNodeGet(ctx->module,ctx->module->children[key->firstChild]) : key;
-    if (operation!=XL6_IR_RUNTIME_BYTES_AT || !magnitude || magnitude->sourceKind!=XL6_AST_INT)
+    const XL6_IrStorage* indexSlot=key->kind==XL6_IR_NODE_NAME && key->implicitNameAbi==XL6_IR_IMPLICIT_NAME_NONE &&
+        key->namedCallableAbi==XL6_IR_NAMED_CALLABLE_NONE && key->type==indexType && key->storageType==indexType
+        ? xl6IrStorageGet(ctx->module,key->targetSymbol) : NULL;
+    bool privateIndex=indexSlot && !indexSlot->cellType && indexSlot->type==indexType &&
+        (indexSlot->kind==XL6_IR_STORAGE_LOCAL || indexSlot->kind==XL6_IR_STORAGE_PARAMETER ||
+         indexSlot->kind==XL6_IR_STORAGE_TEMPORARY);
+    if (operation!=XL6_IR_RUNTIME_BYTES_AT || (!privateIndex && (!magnitude || magnitude->sourceKind!=XL6_AST_INT)))
         owned=xl6IrLowerAcquireValueOwner(ctx,origin,owned);
     operands[0] = xl6IrLowerProtectOwnedBorrow(ctx, origin, owned);
     operands[1] = xl6IrLowerNodeAsType(
@@ -13300,7 +13305,7 @@ static int xl6IrLowerRegisterCallTarget(XL6_IrLowerContext* ctx, XL6_IrNodeId de
             const XL6_IrNode* owner=xl6IrSymbolNodeGet(module,symbols[dependency]);
             if(!owner || owner==node || owner->sourceKind!=XL6_AST_EXTERN_FUNC ||
                 owner->foreignCall.outputIndexPlusOne || owner->foreignCall.inplaceOutput ||
-                (owner->foreignCall.borrowedViewResult && !(dependency==0 && owner->foreignCall.borrowedViewResult==XL6_FOREIGN_VIEW_RESULT_INT_STATUS)) ||
+                (owner->foreignCall.borrowedViewResult && !(dependency==0 && xl6ForeignResultIntStatus(owner->foreignCall.borrowedViewResult))) ||
                 !xl6IrLowerRegisterCallTarget(ctx,(XL6_IrNodeId)(owner-module->nodes+1)))
                 return xl6IrLowerDiag(ctx,declaration,"native factory has no acyclic exact cleanup/adoption dependency");
         }

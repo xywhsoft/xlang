@@ -487,7 +487,8 @@ int xl6IrCgenVisitResidentSymbols(const XL6_IrModule* module, XL6_DiagList* diag
             const XL6_IrNode* declaration=xl6IrNodeGet(module,target->declaration);
             if(declaration && xl6ForeignValueOutputIsStatusRead(declaration->foreignCall.valueOutput) &&
                 !visitor(context,"xl6ForeignViewReadLoopQueuesV1"))return 0;
-            if(declaration && xl6ForeignValueOutputIsStatusLeaf(declaration->foreignCall.valueOutput) &&
+            if(declaration && (xl6ForeignValueOutputIsStatusLeaf(declaration->foreignCall.valueOutput) ||
+                declaration->foreignCall.borrowedViewResult==XL6_FOREIGN_VIEW_RESULT_LOCAL_STATUS_LEAF) &&
                 (!visitor(context,"xl6ForeignViewReadLoopPendingV2") ||
                  !visitor(context,"xl6ForeignViewReadLoopFinishV2") ||
                  !visitor(context,"xl6ForeignViewReadLoopQueuesV1")))return 0;

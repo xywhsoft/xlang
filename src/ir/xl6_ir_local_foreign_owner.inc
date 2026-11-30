@@ -53,6 +53,55 @@ static bool xl6IrLocalForeignBytesProducer(const XL6_IrModule* module,const XL6_
     return output && output->kind==XL6_FOREIGN_OWNED_OUTPUT_BYTES && !output->scalarIndexPlusOne;
 }
 
+/* Delay the box through a forwarding body with plain local observations.
+ * A caught failure, a user call or externally visible stores need their
+ * original allocation boundary. */
+static bool xl6IrLocalForeignBytesReturn(const XL6_IrModule* module,const XL6_IrFunction* function)
+{
+    const XL6_IrType* result=xl6IrTypeGet(&module->types,function->returnType);
+    if (!result || result->kind!=XL6_IR_TYPE_BUILTIN || result->cAbi!=XL6_IR_C_ABI_MANAGED_BYTES ||
+        function->errorAbi!=XL6_IR_ERROR_ABI_MAY_RAISE) return false;
+    size_t producers=0;
+    for (size_t i=function->firstInstruction;i<function->firstInstruction+function->instructionCount;++i) {
+        const XL6_IrInstruction* instruction=&module->instructions[i];
+        switch (instruction->kind) {
+        case XL6_IR_INSTR_CALL:
+            if (!xl6IrLocalForeignBytesProducer(module,instruction) || ++producers>1) return false;
+            break;
+        case XL6_IR_INSTR_STORE: {
+            const XL6_IrStorage* slot=xl6IrStorageGet(module,instruction->targetSymbol);
+            if (!slot || slot->owner!=function->declaration || slot->cellType ||
+                (slot->kind!=XL6_IR_STORAGE_LOCAL && slot->kind!=XL6_IR_STORAGE_TEMPORARY)) return false;
+            break;
+        }
+        case XL6_IR_INSTR_RELEASE:
+        case XL6_IR_INSTR_VALUE_RELEASE:
+            if (instruction->type!=function->returnType) return false;
+            break;
+        case XL6_IR_INSTR_RUNTIME_CALL:
+            if (instruction->runtimeOp!=XL6_IR_RUNTIME_BYTES_LENGTH) return false;
+            break;
+        case XL6_IR_INSTR_CONST:
+        case XL6_IR_INSTR_LOAD:
+        case XL6_IR_INSTR_MOVE:
+        case XL6_IR_INSTR_STORAGE_TAKE:
+        case XL6_IR_INSTR_RETURN:
+        case XL6_IR_INSTR_ERROR_TEST:
+        case XL6_IR_INSTR_CLEANUP_BEGIN:
+        case XL6_IR_INSTR_CLEANUP_END:
+        case XL6_IR_INSTR_ERROR_UNWIND_BEGIN:
+        case XL6_IR_INSTR_ERROR_UNWIND_END:
+        case XL6_IR_INSTR_BRANCH:
+        case XL6_IR_INSTR_JUMP:
+        case XL6_IR_INSTR_THROW:
+            break;
+        default:
+            return false;
+        }
+    }
+    return producers==1;
+}
+
 static size_t xl6IrLocalForeignRoot(XL6_IrLocalForeignOwner* owners,size_t node)
 {
     while (owners[node].parent!=node) {
@@ -75,11 +124,12 @@ static bool xl6IrLocalForeignMethod(const XL6_IrModule* module,const XL6_IrInstr
     const XL6_IrCallTarget* target=xl6IrForeignDirectReceiver(module,instruction);
     if (!target || target->returnType) return false;
     const XL6_IrNode* declaration=xl6IrNodeGet(module,target->declaration);
+    if (!declaration || !xl6ForeignResultIntStatus(declaration->foreignCall.borrowedViewResult)) return false;
     XL6_ForeignCallFacts facts={0};
-    facts.borrowedViewResult=XL6_FOREIGN_VIEW_RESULT_INT_STATUS;
+    facts.borrowedViewResult=declaration->foreignCall.borrowedViewResult;
     facts.successCode=target->nativeSuccessCode;
     facts.inputMappingFacts=XL6_FOREIGN_LOCAL_RECEIVER;
-    return declaration && (declaration->flags&XL6_AST_FLAG_FOREIGN_NO_RAISE) &&
+    return (declaration->flags&XL6_AST_FLAG_FOREIGN_NO_RAISE) &&
         xl6ForeignCallFactsEqual(&facts,&declaration->foreignCall);
 }
 
@@ -116,6 +166,7 @@ XL6_IrLocalForeignPlan xl6IrLocalForeignOwnerPlan(const XL6_IrModule* module,con
     plan.storageCount=module->storageCount;
     plan.instructionStart=function->firstInstruction;
     plan.instructionCount=function->instructionCount;
+    bool lateBytes=xl6IrLocalForeignBytesReturn(module,function);
     XL6_IrLocalForeignOwner* owners=plan.owners;
     size_t count=plan.storageCount+plan.instructionCount;
     for (size_t n=0;n<count;++n) owners[n].parent=n;
@@ -192,7 +243,8 @@ XL6_IrLocalForeignPlan xl6IrLocalForeignOwnerPlan(const XL6_IrModule* module,con
                 module->instructions[plan.instructionStart+input-plan.storageCount].type);
             if (instruction->kind==XL6_IR_INSTR_ERROR_TEST || instruction->kind==XL6_IR_INSTR_VALUE_RELEASE ||
                 instruction->kind==XL6_IR_INSTR_MOVE ||
-                (rawEntry && instruction->kind==XL6_IR_INSTR_RETURN) ||
+                (instruction->kind==XL6_IR_INSTR_RETURN && (rawEntry ||
+                    (lateBytes && inputType->cAbi==XL6_IR_C_ABI_MANAGED_BYTES))) ||
                 (instruction->kind==XL6_IR_INSTR_STORE && storage && instruction->operandCount==1 &&
                     storage->type==module->instructions[plan.instructionStart+input-plan.storageCount].type) ||
                 (p==0 && xl6IrLocalForeignMethod(module,instruction)) ||

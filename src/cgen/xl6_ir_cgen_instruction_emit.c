@@ -9,16 +9,18 @@ static void xl6IrCgenEmitLocalForeignFactory(XL6_Output* out,
         "    xl6_foreign_error_scope fs%zu = {0}; xl6_foreign_error_result fr%zu = {false, NULL};\n"
         "    if (xl6ForeignCallBegin(&fs%zu)) {\n"
         "      int native_status = %s(&v%u);\n"
-        "      if (xrtGetError()) xl6ErrorScopeCaptureFailure(&fs%zu);\n"
-        "      if (!fs%zu.failed && native_status != %d) {\n"
-        "        xl6ForeignStatusFailureV1(native_status, \"%s\"); xl6ErrorScopeCaptureFailure(&fs%zu);\n"
+        "      if (native_status != %d || !v%u || fs%zu.failed || xrtGetError()) {\n"
+        "        if (!fs%zu.failed && !xrtGetError()) {\n"
+        "          if (native_status != %d) xl6ForeignStatusFailureV1(native_status, \"%s\");\n"
+        "          else if (!v%u) xrtSetErrorKind(XERR_STATE);\n"
+        "        }\n"
+        "        xl6ErrorScopeCaptureFailure(&fs%zu);\n"
+        "        if (v%u) { %s(v%u); v%u=NULL; }\n"
         "      }\n"
-        "      if (!fs%zu.failed && !v%u) { xrtSetErrorKind(XERR_STATE); xl6ErrorScopeCaptureFailure(&fs%zu); }\n"
-        "      if (fs%zu.failed && v%u) { %s(v%u); v%u=NULL; }\n"
         "      fr%zu = xl6ForeignCallEnd(&fs%zu);\n"
         "    } else { fr%zu.error = xrtTakeError(); }\n",
-        result,index,index,index,target->cName,result,index,index,target->nativeSuccessCode,
-        target->cName,index,index,result,index,index,result,owner->destroy->cName,result,result,index,index,index);
+        result,index,index,index,target->cName,result,target->nativeSuccessCode,result,index,index,
+        target->nativeSuccessCode,target->cName,result,index,result,owner->destroy->cName,result,result,index,index,index);
 }
 
 /* Lowering keeps a string rvalue in a temporary across the checked box. Only
@@ -320,7 +322,7 @@ static int xl6IrCgenEmitInstruction(
                     if (temporary) {
                         unsigned slot=temporary->symbol;
                         xl6OutputPrintf(out,"    { str moved_text=(str)s%u.Data;\n"
-                            "      v%u=xrtValueStringTake(&moved_text,s%u.Size);\n"
+                            "      v%u=xrtValueStringTakeTerminated(&moved_text,s%u.Size);\n"
                             "      if (v%u) s%u=(xlir_string){0}; }\n",slot,(unsigned)instruction->result,
                             slot,(unsigned)instruction->result,slot);
                         break;
@@ -418,9 +420,16 @@ static int xl6IrCgenEmitInstruction(
                                              "XLIR C emitter error-result return ABI is unresolved");
                     if ( function->returnType == XL6_IR_TYPE_INVALID )
                         xl6OutputPrintf(out, "    return (%s){ true };\n", resultType);
-                    else
-                        xl6OutputPrintf(out, "    return (%s){ true, v%u };\n", resultType,
-                                        (unsigned int)module->operands[instruction->firstOperand]);
+                    else {
+                        XL6_IrValueId value=module->operands[instruction->firstOperand];
+                        size_t sourceIndex;
+                        const XL6_IrInstruction* source=plan->owners ? xl6IrCgenValueDefinition(module,value,&sourceIndex) : NULL;
+                        const XL6_IrLocalForeignOwner* owner=source ? xl6IrLocalForeignInstruction(plan,sourceIndex) : NULL;
+                        if (owner && owner->rawBytes)
+                            xl6OutputPrintf(out,"    { xvalue* boxed=xl6COutputBytesBoxV1(v%u);\n"
+                                "      return (%s){boxed!=NULL,boxed}; }\n",(unsigned)value,resultType);
+                        else xl6OutputPrintf(out,"    return (%s){ true, v%u };\n",resultType,(unsigned)value);
+                    }
                 } else if ( function->returnType == XL6_IR_TYPE_INVALID ) {
                     if ( instruction->operandCount != 0 ) return xl6IrCgenDiag(diags, module, instruction->origin, "XLIR void function return carries a value");
                     xl6OutputPuts("    return;\n", out);

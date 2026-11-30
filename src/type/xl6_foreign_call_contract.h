@@ -29,9 +29,14 @@ typedef enum XL6_ForeignBorrowedViewResult {
     XL6_FOREIGN_VIEW_RESULT_CSTRING,
     /* Preserve the exact signed C result; values below successCode fail. */
     XL6_FOREIGN_VIEW_RESULT_INTEGER_MIN,
-    XL6_FOREIGN_VIEW_RESULT_EXISTING_ROOT
+    XL6_FOREIGN_VIEW_RESULT_EXISTING_ROOT,
+    /* A local write with an exact status and no diagnostic, callback or
+     * allocation effect. Shared receivers still use checked admission. */
+    XL6_FOREIGN_VIEW_RESULT_LOCAL_STATUS_LEAF
 } XL6_ForeignBorrowedViewResult;
 
+static inline int xl6ForeignResultIntStatus(XL6_ForeignBorrowedViewResult kind)
+{return kind==XL6_FOREIGN_VIEW_RESULT_INT_STATUS || kind==XL6_FOREIGN_VIEW_RESULT_LOCAL_STATUS_LEAF;}
 static inline int xl6ForeignResultTextView(XL6_ForeignBorrowedViewResult kind)
 {return kind==XL6_FOREIGN_VIEW_RESULT_TEXT || kind==XL6_FOREIGN_VIEW_RESULT_TEXT_FIELD;}
 static inline int xl6ForeignResultBytesView(XL6_ForeignBorrowedViewResult kind)
