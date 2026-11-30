@@ -1,4 +1,6 @@
 import xge
+export extern "own_perf_fail_allocation" @header("perf.h") @no_raise func failAllocation() as c_bool
+export extern "own_perf_clear_allocation_failure" @header("perf.h") @no_raise func clearAllocationFailure() as c_bool
 export extern "own_perf_clock" @header("perf.h") @no_raise func ticks() as uint64
 export extern "own_perf_frequency" @header("perf.h") @no_raise func frequency() as uint64
 export extern "own_perf_counters_begin" @header("perf.h") @no_raise func countersBegin()

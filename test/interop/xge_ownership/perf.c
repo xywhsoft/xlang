@@ -43,6 +43,13 @@ uint64_t own_perf_frequency(void)
 }
 
 static xmemdebugsnapshot before;
+bool own_perf_fail_allocation(void) { return xrtMemDebugFailAfter(0); }
+bool own_perf_clear_allocation_failure(void)
+{
+    bool triggered=xrtMemDebugFailTriggered();
+    xrtMemDebugFailClear();
+    return triggered;
+}
 void own_perf_counters_begin(void) { xrtMemDebugSnapshot(&before); }
 void own_perf_counters_end(void)
 {

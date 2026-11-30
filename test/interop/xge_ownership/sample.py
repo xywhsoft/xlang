@@ -14,6 +14,7 @@ CASES = {
     'bounds': (1, 12_000, 73, {0: 'native_c', 1: 'checked_c', 2: 'xlang', 3: 'one_scope'}),
     'shape_lifetime': (2, 25_000, 1, {0: 'native_c', 1: 'checked_c', 2: 'xlang_local', 4: 'xlang_return'}),
     'svg_return': (3, 4_000, 460, {0: 'c_adopt', 1: 'c_copy', 2: 'xlang_local', 4: 'xlang_return', 5: 'xlang_var'}),
+    'svg_bytes_return': (4, 4_000, 383, {2: 'xlang_local', 4: 'xlang_return'}),
 }
 
 
@@ -30,6 +31,8 @@ def main():
     parser.add_argument('--scale', type=float, default=1)
     parser.add_argument('--short-loops', action='store_true',
                         help='Also measure whole-batch time for 0, 1, 16, and 1024 Shape ID reads')
+    parser.add_argument('--static-ownership-c', type=Path,
+                        help='Verify optimized static ownership in the saved module.c and allocation counts')
     args = parser.parse_args()
     if args.rounds < 3 or args.scale <= 0:
         parser.error('Use at least three rounds and a positive scale')
@@ -69,6 +72,23 @@ def main():
     for mode in ('c_adopt', 'xlang_local', 'xlang_return'):
         if svg[mode]['allocation'] != svg[mode]['count']:
             raise RuntimeError(f'{mode}: SVG adoption should allocate once per export: {svg[mode]}')
+    svg_bytes = counters['svg_bytes_return']
+    for mode in ('xlang_local', 'xlang_return'):
+        row = svg_bytes[mode]
+        if row['allocation'] != 2 * row['count']:
+            raise RuntimeError(f'{mode}: expected only the native bytes and the xvalue shell: {row}')
+    if args.static_ownership_c:
+        generated = args.static_ownership_c.read_text(encoding='utf-8')
+        for fragment in ('xl6ForeignViewReadLoopStepV1(&native_view_0,',
+                         'xl6ForeignViewReadLoopLeaveV1(&native_view_0)',
+                         'xgeShapeExDestroy(detached)'):
+            if fragment not in generated:
+                raise RuntimeError(f'Missing static ownership lowering: {fragment}')
+        lifetime = counters['shape_lifetime']
+        for mode in ('native_c', 'xlang_local'):
+            row = lifetime[mode]
+            if row['allocation'] != row['count']:
+                raise RuntimeError(f'{mode}: expected only the native Shape allocation: {row}')
     # Run one workload at a time. Every round uses all mechanisms with a
     # seeded independent shuffle to spread machine and cache drift.
     summary = {}

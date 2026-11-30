@@ -1,10 +1,39 @@
 import xge
 import "." as perf
 
+func readIds(xge.Shape shape,int n) as int
+ int total=0
+ for i in range(n)
+  total+=int(shape.idGet())
+ end
+ return total
+end
+
+func writeIds(xge.Shape shape) as int
+ int total=0
+ for i in range(4)
+  shape.id(c_uint(i))
+  total+=int(shape.idGet())
+ end
+ return total
+end
+
+func localShape(bool fail) as int
+ auto local=xge.createShape()
+ if fail then
+  throw "local shape unwind"
+ end
+ return int(local.idGet())
+end
+
 func main(...) as int
  auto shape=xge.createShape()
  shape.id(c_uint(7))
  assert perf.scopedLoop(shape,8,0)==56
+ assert readIds(shape,0)==0
+ assert readIds(shape,1)==7
+ assert readIds(shape,16)==112
+ assert writeIds(shape)==6
  // A closed view must fail before passing any native address to the C loop.
  shape.close()
  bool rejected=false
@@ -14,6 +43,39 @@ func main(...) as int
   rejected=true
  end
  assert rejected
+ // No admission happens for a closed receiver on the empty path.
+ assert readIds(shape,0)==0
+ rejected=false
+ try
+  readIds(shape,4)
+ catch e
+  rejected=true
+ end
+ assert rejected
+ // The failure must release its scope before a fresh call on the same thread.
+ auto other=xge.createShape()
+ other.id(c_uint(9))
+ assert readIds(other,5)==45
+ assert localShape(false)==0
+ rejected=false
+ try
+  localShape(true)
+ catch e
+  rejected=true
+ end
+ assert rejected
+ if bool(perf.failAllocation()) then
+  rejected=false
+  try
+   localShape(false)
+  catch e
+   rejected=true
+  end
+  assert bool(perf.clearAllocationFailure())
+  assert rejected
+  assert localShape(false)==0
+  println("local Shape allocation failure recovered")
+ end
  println("closed Shape rejected before the native batch")
  return 0
 end

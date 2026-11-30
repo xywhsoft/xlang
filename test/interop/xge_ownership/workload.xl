@@ -28,6 +28,10 @@ func returnText(xge.Shape shape) as string
  return shape.exportSvgPath()
 end
 
+func returnBytes(xge.Shape shape) as bytes
+ return shape.exportSvgPathBytes()
+end
+
 func main(...) as int
  assert arg.length==5
  int operation=int(string(arg[1]))
@@ -35,7 +39,7 @@ func main(...) as int
  int count=int(string(arg[3]))
  bool counters=string(arg[4])=="counts"
  assert count>=0
- // 0=ID, 1=bounds, 2=create/drop, 3=export SVG to owned text.
+ // 0=ID, 1=bounds, 2=create/drop, 3=owned text, 4=owned bytes.
  // 0=direct C, 1=checked C, 2=xlang, 3=one scope, 4=return,
  // 5=round trip through var. For SVG, modes 0/1 are C take/copy.
  auto shape=xge.createShape()
@@ -75,7 +79,7 @@ func main(...) as int
     sum+=consumeReturnedShape()
    end
   end
- else
+ elseif operation==3 then
   if mode<2 then
    sum=perf.scopedText(shape,count,c_bool(mode==1))
   elseif mode==2 then
@@ -92,6 +96,18 @@ func main(...) as int
    for i in range(count)
     var text=shape.exportSvgPath()
     sum+=string.byteLen(string(text))+77
+   end
+  end
+ else
+  if mode==2 then
+   for i in range(count)
+    bytes data=shape.exportSvgPathBytes()
+    sum+=data.length
+   end
+  else
+   for i in range(count)
+    bytes data=returnBytes(shape)
+    sum+=data.length
    end
   end
  end

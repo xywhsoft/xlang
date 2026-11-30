@@ -4,6 +4,8 @@
 
 uint64_t own_perf_clock(void);
 uint64_t own_perf_frequency(void);
+bool own_perf_fail_allocation(void);
+bool own_perf_clear_allocation_failure(void);
 void own_perf_counters_begin(void);
 void own_perf_counters_end(void);
 /* Same straight-line work as the xlang loops. The pointer is never retained. */
