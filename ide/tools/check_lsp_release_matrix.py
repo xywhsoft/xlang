@@ -4,12 +4,13 @@ from __future__ import annotations
 import argparse
 import itertools
 import json
+import math
 import os
 from pathlib import Path
 import subprocess
 import sys
 
-from benchmark_lsp_analysis import Counters, sha
+from benchmark_lsp_analysis import Counters, evaluate, sha, summarize
 from lsp_profile_inputs import runtime_programs
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -59,6 +60,10 @@ def verify_candidate(report_path, runtime, candidate_directory=None):
     return report, report_digest, candidate
 
 
+def nonnegative_measurement(value):
+    return (type(value) is int or type(value) is float and math.isfinite(value)) and value >= 0
+
+
 def audit_matrix(plan, result, mode, pairs, returncode, images):
     cases = {f'{count}-{topology}-{edit}': [count, topology, edit]
              for count, topology, edit in itertools.product(FUNCTIONS, TOPOLOGIES, EDITS)}
@@ -83,23 +88,54 @@ def audit_matrix(plan, result, mode, pairs, returncode, images):
     steps = [(step, 'cold' if step == 0 else 'first' if step == 1 else 'hot')
              for step in range(GENERATIONS)]
     steps.append((GENERATIONS - 1, 'exact'))
-    expected = {(*chain, *step) for chain in chains for step in steps}
+    expected = []
+    resource_keys = [('initial',)]
+    for process in processes:
+        chain = (process['case'], process['pair'], process['variant'])
+        expected.extend((*chain, *step) for step in steps)
+        resource_keys.append(('process', *chain))
+        resource_keys.extend(('query', *chain, generation, phase == 'exact') for generation, phase in steps)
     require(len(queries) == plan['expectedQueries'] == len(expected) and
-            {(q['case'], q['pair'], q['variant'], q['generation'], q['phase']) for q in queries} == expected
+            [(q['case'], q['pair'], q['variant'], q['generation'], q['phase']) for q in queries] == expected
             and not result['cpuQueries'], 'Missing or duplicate benchmark queries.')
     resources = result['resources']
-    require(resources and resources[0]['phase'] == 'initial' and
-            min(resources[0]['availableCommit'], resources[0]['availablePhysical']) >= initial * 2**30 and
-            all(min(row['availableCommit'], row['availablePhysical']) >= 3 * 2**30 for row in resources),
-            'Incomplete or insufficient benchmark resource readings.')
+    require(len(resources) == len(resource_keys), 'Incomplete benchmark resource readings.')
+    for index, (row, key) in enumerate(zip(resources, resource_keys, strict=True)):
+        fields = ('phase', 'case', 'pair', 'variant', 'generation', 'repeat')[:len(key)]
+        floor = initial if index == 0 else 3
+        require(tuple(row[field] for field in fields) == key and row['requiredGiB'] == floor and
+                all(type(row[name]) is int and row[name] >= floor * 2**30
+                    for name in ('availableCommit', 'availablePhysical')),
+                'Incomplete or insufficient benchmark resource readings.')
+
+    answers = {}
+    for query in queries:
+        require(all(nonnegative_measurement(query[key]) for key in ('ms', 'cpuMs')) and query['ms'] > 0 and
+                all(type(value) is int and value >= 0 for value in (query['cycles'], query['memory']['private'])),
+                'Invalid benchmark measurement.')
+        answer = query['result']
+        analysis = answer['analysis']
+        topology = cases[query['case']][1]
+        version = query['generation'] + 1 if topology == 'single' else 1
+        require(answer['ok'] is True and answer['count'] == 0 and answer['semanticDefinitions'] and
+                answer['version'] == version and answer['analysisContext']['epoch'] == 1 and
+                analysis['workerThreadId'] != analysis['captureThreadId'], 'Invalid native check response.')
+        facts = {key: value for key, value in answer.items() if key not in ('analysis', 'durationMs')}
+        key = (query['case'], query['generation'], query['phase'])
+        require(facts == answers.setdefault(key, facts), 'Benchmark responses differ across equivalent requests.')
 
     gates = result['gates']
     expected_names = set() if functional else {f'{case}/{metric}' for case in cases for metric in GATE_SUFFIXES}
     require(len(gates) == len(expected_names) and {g['name'] for g in gates} == expected_names and
             all(type(g['passed']) is bool for g in gates), 'Missing or duplicate benchmark gates.')
-    failures = [g['name'] for g in gates if not g['passed']]
+    if functional:
+        summary, calculated = summarize(queries, cases), []
+    else:
+        summary, calculated = evaluate(queries, cases, {int(count): ratio for count, ratio in plan['declarationRatios'].items()})
+    require(gates == calculated and result['summary'] == summary, 'Benchmark gates or summary differ from measured queries.')
+    failures = [g['name'] for g in calculated if not g['passed']]
     failed_status = 'calibration-failed' if mode == 'calibration' else 'gates-failed'
-    require(result['status'] == (failed_status if failures else 'passed') and
+    require(result['failedGates'] == len(failures) and result['status'] == (failed_status if failures else 'passed') and
             returncode == (2 if failures else 0), 'Benchmark exit and reported status disagree.')
     status = ('functional-results-passed' if functional else
               failed_status if failures else 'calibration-passed' if mode == 'calibration' else

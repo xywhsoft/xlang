@@ -8,7 +8,7 @@ from itertools import product
 from pathlib import Path, PureWindowsPath
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
-from benchmark_lsp_analysis import Counters,validate_affinity_options
+from benchmark_lsp_analysis import Counters, evaluate, summarize, validate_affinity_options
 from check_lsp_release_candidate import check_functional, check_matrix, check_workspace_coverage
 from check_lsp_release_matrix import audit_matrix, sha
 
@@ -95,21 +95,37 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
                           for case, pair, variant in product(cases, range(2), ('baseline','candidate'))]
         generations = [*range(14), 13]
         phases = ['cold', 'first', *['hot']*12, 'exact']
-        self.queries = [dict(case=row['case'], pair=row['pair'], variant=row['variant'], generation=gen, phase=phase)
+        self.queries = [dict(case=row['case'], pair=row['pair'], variant=row['variant'], generation=gen, phase=phase,
+                             ms=4.0, cpuMs=1.0, cycles=1000, memory=dict(private=1 << 20),
+                             result=dict(ok=True, count=0, semanticDefinitions=1,
+                                         version=gen + 1 if cases[row['case']][1] == 'single' else 1,
+                                         analysisContext=dict(epoch=1),
+                                         analysis=dict(workerThreadId=2, captureThreadId=1)))
                         for row in self.processes for gen, phase in zip(generations, phases, strict=True)]
         functional = mode == 'functional-only'
         initial = 3 if functional else 5
+        resources = [dict(phase='initial', requiredGiB=initial, availableCommit=initial << 30, availablePhysical=8 << 30)]
+        for process in self.processes:
+            chain = {key: process[key] for key in ('case', 'pair', 'variant')}
+            reading = dict(**chain, requiredGiB=3, availableCommit=6 << 30, availablePhysical=8 << 30)
+            resources.append(dict(**reading, phase='process'))
+            resources.extend(dict(**reading, phase='query', generation=gen, repeat=phase == 'exact')
+                             for gen, phase in zip(generations, phases, strict=True))
         self.plan = dict(mode=mode, isolatedProcesses=True, cases=cases, pairs=2, generations=generations,
                          backgroundWorkspaceSymbols=False, declarationRatios={'32':1.05,'512':1.05},
                          resourceFloorGiB=3, initialHeadroomGiB=initial, expectedCpuQueries=0,
                          expectedQueries=len(self.queries), expectedProcesses=len(self.processes),
                          protected={str(path): digest for path, digest in self.images.items()})
-        metrics = ['cold/wireP50', 'first/wireP50', 'hot/wireP50', 'hot/wireP95', 'hot/cpuP50',
-                   'exact/wireP50', 'exact/absoluteP50', 'privateExtra']
         self.result = dict(status='passed', queries=self.queries, processes=self.processes, cpuQueries=[],
-                           resources=[dict(phase='initial', availableCommit=initial<<30, availablePhysical=8<<30)],
-                           gates=[] if functional else [dict(name=f'{case}/{name}', passed=True)
-                                                        for case, name in product(cases,metrics)])
+                           resources=resources)
+        if functional:
+            self.result.update(summary=summarize(self.queries, cases), gates=[], failedGates=0)
+        else:
+            self.refresh_gates()
+
+    def refresh_gates(self):
+        summary, gates = evaluate(self.queries, self.plan['cases'], {32: 1.05, 512: 1.05})
+        self.result.update(summary=summary, gates=gates, failedGates=sum(not gate['passed'] for gate in gates))
 
     def audit(self, mode, code=0):
         return audit_matrix(self.plan, self.result, mode, 2, code, self.images)
@@ -125,7 +141,10 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
     def test_formal_gates_and_exit_must_agree(self):
         self.matrix('comparison')
         self.assertTrue(self.audit('comparison')['performanceMatrixPassed'])
-        self.result['gates'][0]['passed'] = False
+        for row in self.queries:
+            if row['case'] == '32-single-literal' and row['variant'] == 'candidate' and row['phase'] == 'cold':
+                row['ms'] = 40.0
+        self.refresh_gates()
         with self.assertRaisesRegex(ValueError, 'reported status disagree'):
             self.audit('comparison')
         self.result['status'] = 'gates-failed'
@@ -133,6 +152,32 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
         self.result['gates'].pop()
         with self.assertRaisesRegex(ValueError, 'benchmark gates'):
             self.audit('comparison', 2)
+
+    def test_recomputes_performance_gates_from_the_queries(self):
+        self.matrix('comparison')
+        self.result['gates'][0]['limit'] *= 2
+        with self.assertRaisesRegex(ValueError, 'gates or summary differ'):
+            self.audit('comparison')
+
+    def test_requires_a_resource_reading_for_each_process_and_query(self):
+        self.matrix('calibration')
+        self.result['resources'][2] = self.result['resources'][3]
+        with self.assertRaisesRegex(ValueError, 'resource readings'):
+            self.audit('calibration')
+        self.matrix('calibration')
+        self.result['resources'].pop()
+        with self.assertRaisesRegex(ValueError, 'resource readings'):
+            self.audit('calibration')
+
+    def test_rejects_nonfinite_measurements_and_divergent_native_answers(self):
+        self.matrix('comparison')
+        self.queries[0]['ms'] = float('nan')
+        with self.assertRaisesRegex(ValueError, 'Invalid benchmark measurement'):
+            self.audit('comparison')
+        self.matrix('comparison')
+        self.queries[0]['result']['semanticDefinitions'] = 2
+        with self.assertRaisesRegex(ValueError, 'responses differ'):
+            self.audit('comparison')
 
     def test_calibration_resource_identity_and_query_completeness(self):
         self.matrix('calibration')
