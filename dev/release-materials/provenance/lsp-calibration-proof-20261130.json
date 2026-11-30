@@ -1,0 +1,613 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "previousVersion": "0.110",
+  "candidateVersion": "0.126",
+  "installedSha256": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+  "candidateSha256": "51114783ef8c7c147e6bacb85a5d18178da10ee44ca3e39cb88913b6c64507cb",
+  "candidateReport": {
+    "path": "ide/build/Release/lsp-disk-entry-20261130/candidate-report.json",
+    "sha256": "38439aafd5bdf3be43120e75a8cb27fb693706a12ac512908764fa88d12674be",
+    "bytes": 2570
+  },
+  "matrixAuditRevision": "9fe2659f30bd58942d82eada169c64e9d30d1eb9",
+  "replayedReadiness": {
+    "path": "ide/build/Release/lsp-calibration-proof-20261130/replayed-readiness.json",
+    "sha256": "e311ada1ffa3eac99b121acd3b0275db627e2d831f58847891ae3382863fd5b4",
+    "bytes": 3669
+  },
+  "pinnedCalibration": {
+    "plan": {
+      "path": "ide/build/Release/lsp-calibration-proof-20261130/windows-pinned-diagnostic/plan.json",
+      "sha256": "17fc4953b24338b1916bc507efd96f5eb9c8db16d9e59ec016088dfa2a42651c",
+      "bytes": 5489
+    },
+    "result": {
+      "path": "ide/build/Release/lsp-calibration-proof-20261130/windows-pinned-diagnostic/result.json",
+      "sha256": "72001ae0b9ee523dd3aff85b186e097baddf9a10479b816ee44dbb7959dcfa4a",
+      "bytes": 1721602
+    },
+    "cases": {
+      "32-imported-trailing-comment": {
+        "coldP50Ms": [
+          67.8512,
+          72.9201
+        ],
+        "firstP50Ms": [
+          33.4666,
+          32.6391
+        ],
+        "hotP95Ms": [
+          49.7434,
+          47.6086
+        ],
+        "hotCpuP50Ms": [
+          31.25,
+          31.25
+        ],
+        "hotCyclesP50": [
+          117363715,
+          118247220
+        ]
+      },
+      "512-imported-trailing-comment": {
+        "coldP50Ms": [
+          1639.7614,
+          1680.7695
+        ],
+        "firstP50Ms": [
+          794.2878,
+          818.4749
+        ],
+        "hotP95Ms": [
+          1070.8322,
+          1095.2879
+        ],
+        "hotCpuP50Ms": [
+          875.0,
+          875.0
+        ],
+        "hotCyclesP50": [
+          2949031785,
+          3050055330
+        ]
+      }
+    },
+    "status": "calibration-failed",
+    "processes": 16,
+    "queries": 240,
+    "gates": 16,
+    "failures": [
+      {
+        "name": "32-imported-trailing-comment/cold/wireP50",
+        "actual": 72.9201,
+        "limit": 71.24376000000001,
+        "passed": false,
+        "baseline": 67.8512,
+        "ratio": 1.05
+      }
+    ],
+    "initialCommitGiB": 5.629543304443359,
+    "minimumCommitGiB": 4.276012420654297
+  },
+  "pinnedComparison": {
+    "plan": {
+      "path": "ide/build/Release/lsp-calibration-proof-20261130/windows-pinned-comparison/plan.json",
+      "sha256": "fd09f6b302ee36bbb67327ecafa9987a88a36ca2dcb79440db94b749abe1de83",
+      "bytes": 5648
+    },
+    "result": {
+      "path": "ide/build/Release/lsp-calibration-proof-20261130/windows-pinned-comparison/result.json",
+      "sha256": "dc51e7c62e4ca96224f0dd3bcb99fc487c2d780794f50fb037e1d206e9c9f782",
+      "bytes": 1723201
+    },
+    "cases": {
+      "32-imported-trailing-comment": {
+        "coldP50Ms": [
+          112.0041,
+          102.784
+        ],
+        "firstP50Ms": [
+          61.1725,
+          33.0744
+        ],
+        "hotP95Ms": [
+          99.0559,
+          36.5583
+        ],
+        "hotCpuP50Ms": [
+          46.875,
+          15.625
+        ],
+        "hotCyclesP50": [
+          184507470,
+          59570525
+        ]
+      },
+      "512-imported-trailing-comment": {
+        "coldP50Ms": [
+          1594.366,
+          1513.0846
+        ],
+        "firstP50Ms": [
+          797.688,
+          242.6806
+        ],
+        "hotP95Ms": [
+          1057.2476,
+          211.173
+        ],
+        "hotCpuP50Ms": [
+          843.75,
+          171.875
+        ],
+        "hotCyclesP50": [
+          2925879390,
+          598421110
+        ]
+      }
+    },
+    "status": "passed",
+    "processes": 16,
+    "queries": 240,
+    "gates": 16,
+    "failures": [],
+    "initialCommitGiB": 5.3530731201171875,
+    "minimumCommitGiB": 4.6821441650390625
+  },
+  "comparisonScreen": {
+    "receipt": {
+      "path": "ide/build/Release/lsp-calibration-proof-20261130/windows-comparison-screen/qualification.json",
+      "sha256": "4359e6a2c1757c1ef849d96de5a8134b087e0c373693990f8ace908b0c169464",
+      "bytes": 3304
+    },
+    "status": "gates-failed",
+    "plan": {
+      "path": "ide/build/Release/lsp-calibration-proof-20261130/windows-comparison-screen/benchmark/plan.json",
+      "sha256": "3e4032f0645da32cd7e59ce27f65f7272fa1437a9a0b1979969316fdfd3857dd",
+      "bytes": 11326
+    },
+    "result": {
+      "path": "ide/build/Release/lsp-calibration-proof-20261130/windows-comparison-screen/benchmark/result.json",
+      "sha256": "858ddb84752a88aa6b4c50309f473f7c4383caca774ce44fc15433c3b5975a59",
+      "bytes": 10067804
+    },
+    "cases": {
+      "32-single-literal": {
+        "coldP50Ms": [
+          59.055,
+          68.9977
+        ],
+        "firstP50Ms": [
+          15.4274,
+          14.3182
+        ],
+        "hotP95Ms": [
+          18.364,
+          16.2735
+        ],
+        "hotCpuP50Ms": [
+          15.625,
+          15.625
+        ],
+        "hotCyclesP50": [
+          54505570,
+          46125940
+        ]
+      },
+      "32-single-declaration": {
+        "coldP50Ms": [
+          75.4178,
+          73.7987
+        ],
+        "firstP50Ms": [
+          32.1407,
+          33.8822
+        ],
+        "hotP95Ms": [
+          34.5121,
+          49.1076
+        ],
+        "hotCpuP50Ms": [
+          15.625,
+          15.625
+        ],
+        "hotCyclesP50": [
+          68889730,
+          59787875
+        ]
+      },
+      "32-single-trailing-comment": {
+        "coldP50Ms": [
+          85.753,
+          80.041
+        ],
+        "firstP50Ms": [
+          44.4989,
+          14.0094
+        ],
+        "hotP95Ms": [
+          52.4877,
+          33.8748
+        ],
+        "hotCpuP50Ms": [
+          31.25,
+          15.625
+        ],
+        "hotCyclesP50": [
+          127399825,
+          33417930
+        ]
+      },
+      "32-imported-literal": {
+        "coldP50Ms": [
+          87.741,
+          91.3067
+        ],
+        "firstP50Ms": [
+          23.4529,
+          19.8716
+        ],
+        "hotP95Ms": [
+          28.2482,
+          30.051
+        ],
+        "hotCpuP50Ms": [
+          15.625,
+          15.625
+        ],
+        "hotCyclesP50": [
+          74637220,
+          65713585
+        ]
+      },
+      "32-imported-declaration": {
+        "coldP50Ms": [
+          96.9519,
+          93.0684
+        ],
+        "firstP50Ms": [
+          60.6082,
+          40.4153
+        ],
+        "hotP95Ms": [
+          53.1518,
+          46.3917
+        ],
+        "hotCpuP50Ms": [
+          31.25,
+          15.625
+        ],
+        "hotCyclesP50": [
+          83835325,
+          76027735
+        ]
+      },
+      "32-imported-trailing-comment": {
+        "coldP50Ms": [
+          89.5757,
+          95.912
+        ],
+        "firstP50Ms": [
+          39.4257,
+          20.0974
+        ],
+        "hotP95Ms": [
+          62.1031,
+          20.7522
+        ],
+        "hotCpuP50Ms": [
+          46.875,
+          15.625
+        ],
+        "hotCyclesP50": [
+          161032480,
+          50424605
+        ]
+      },
+      "512-single-literal": {
+        "coldP50Ms": [
+          1087.295,
+          1057.7808
+        ],
+        "firstP50Ms": [
+          233.6279,
+          213.953
+        ],
+        "hotP95Ms": [
+          348.1324,
+          302.3171
+        ],
+        "hotCpuP50Ms": [
+          250.0,
+          218.75
+        ],
+        "hotCyclesP50": [
+          844688635,
+          732267130
+        ]
+      },
+      "512-single-declaration": {
+        "coldP50Ms": [
+          1128.7707,
+          1085.4262
+        ],
+        "firstP50Ms": [
+          545.3633,
+          554.9737
+        ],
+        "hotP95Ms": [
+          540.3233,
+          477.5132
+        ],
+        "hotCpuP50Ms": [
+          281.25,
+          250.0
+        ],
+        "hotCyclesP50": [
+          996620100,
+          890848070
+        ]
+      },
+      "512-single-trailing-comment": {
+        "coldP50Ms": [
+          1154.6951,
+          1299.8156
+        ],
+        "firstP50Ms": [
+          545.5076,
+          147.3419
+        ],
+        "hotP95Ms": [
+          1002.1601,
+          150.3083
+        ],
+        "hotCpuP50Ms": [
+          625.0,
+          125.0
+        ],
+        "hotCyclesP50": [
+          2126783190,
+          391823740
+        ]
+      },
+      "512-imported-literal": {
+        "coldP50Ms": [
+          1419.8947,
+          1487.6068
+        ],
+        "firstP50Ms": [
+          356.8772,
+          343.7044
+        ],
+        "hotP95Ms": [
+          430.3205,
+          444.3983
+        ],
+        "hotCpuP50Ms": [
+          343.75,
+          328.125
+        ],
+        "hotCyclesP50": [
+          1194121110,
+          1126247395
+        ]
+      },
+      "512-imported-declaration": {
+        "coldP50Ms": [
+          1344.1726,
+          1267.9157
+        ],
+        "firstP50Ms": [
+          579.0423,
+          530.08
+        ],
+        "hotP95Ms": [
+          522.1999,
+          511.1704
+        ],
+        "hotCpuP50Ms": [
+          312.5,
+          265.625
+        ],
+        "hotCyclesP50": [
+          1093251565,
+          936551000
+        ]
+      },
+      "512-imported-trailing-comment": {
+        "coldP50Ms": [
+          1371.967,
+          1369.2423
+        ],
+        "firstP50Ms": [
+          711.3917,
+          212.3189
+        ],
+        "hotP95Ms": [
+          872.28,
+          229.134
+        ],
+        "hotCpuP50Ms": [
+          765.625,
+          156.25
+        ],
+        "hotCyclesP50": [
+          2655539670,
+          543539080
+        ]
+      }
+    },
+    "processes": 96,
+    "queries": 1440,
+    "gates": 96,
+    "failures": [
+      {
+        "name": "32-single-literal/cold/wireP50",
+        "actual": 68.9977,
+        "limit": 62.00775,
+        "passed": false,
+        "baseline": 59.055,
+        "ratio": 1.05
+      },
+      {
+        "name": "32-single-declaration/first/wireP50",
+        "actual": 33.8822,
+        "limit": 33.747735000000006,
+        "passed": false,
+        "baseline": 32.1407,
+        "ratio": 1.05
+      },
+      {
+        "name": "32-single-declaration/hot/wireP95",
+        "actual": 49.1076,
+        "limit": 36.237705,
+        "passed": false,
+        "baseline": 34.5121
+      },
+      {
+        "name": "32-imported-literal/hot/wireP95",
+        "actual": 30.051,
+        "limit": 29.660610000000002,
+        "passed": false,
+        "baseline": 28.2482
+      },
+      {
+        "name": "32-imported-trailing-comment/cold/wireP50",
+        "actual": 95.912,
+        "limit": 94.054485,
+        "passed": false,
+        "baseline": 89.5757,
+        "ratio": 1.05
+      },
+      {
+        "name": "512-single-trailing-comment/cold/wireP50",
+        "actual": 1299.8156,
+        "limit": 1212.4298549999999,
+        "passed": false,
+        "baseline": 1154.6951,
+        "ratio": 1.05
+      }
+    ],
+    "initialCommitGiB": 6.024082183837891,
+    "minimumCommitGiB": 4.772544860839844
+  },
+  "declarationCalibration": {
+    "plan": {
+      "path": "ide/build/Release/lsp-calibration-proof-20261130/declaration-calibration/plan.json",
+      "sha256": "5c7e1ce6cb6e055cd0e528f6197b296f12dd6001da45eee268bf048a3d308bcc",
+      "bytes": 4544
+    },
+    "result": {
+      "path": "ide/build/Release/lsp-calibration-proof-20261130/declaration-calibration/result.json",
+      "sha256": "43e0e19f4e7c4c88f0e821a37faf682b26b8826f22270bd85a5f36071660a32f",
+      "bytes": 1609375
+    },
+    "cases": {
+      "32-single-declaration": {
+        "coldP50Ms": [
+          62.8036,
+          54.4312
+        ],
+        "firstP50Ms": [
+          30.1871,
+          28.1304
+        ],
+        "hotP95Ms": [
+          24.3301,
+          26.5743
+        ],
+        "hotCpuP50Ms": [
+          15.625,
+          15.625
+        ],
+        "hotCyclesP50": [
+          53485285,
+          57067185
+        ]
+      }
+    },
+    "status": "calibration-failed",
+    "processes": 16,
+    "queries": 240,
+    "gates": 8,
+    "failures": [
+      {
+        "name": "32-single-declaration/hot/wireP50",
+        "actual": 16.8517,
+        "limit": 16.556505,
+        "passed": false,
+        "baseline": 15.7681,
+        "ratio": 1.05
+      },
+      {
+        "name": "32-single-declaration/hot/wireP95",
+        "actual": 26.5743,
+        "limit": 25.546605000000003,
+        "passed": false,
+        "baseline": 24.3301
+      }
+    ],
+    "initialCommitGiB": 6.4821319580078125,
+    "minimumCommitGiB": 6.28057861328125
+  },
+  "declarationComparison": {
+    "plan": {
+      "path": "ide/build/Release/lsp-calibration-proof-20261130/declaration-comparison/plan.json",
+      "sha256": "74b682d6af2b9aa3344a3cb49cfe4847f99102a661f3cd0afa2f97873f646148",
+      "bytes": 4702
+    },
+    "result": {
+      "path": "ide/build/Release/lsp-calibration-proof-20261130/declaration-comparison/result.json",
+      "sha256": "ce24858af02107d1f5f0479fe650465973f5d162a664303f99ab83ec4c1e959e",
+      "bytes": 1608325
+    },
+    "cases": {
+      "32-single-declaration": {
+        "coldP50Ms": [
+          57.6107,
+          53.2317
+        ],
+        "firstP50Ms": [
+          25.7759,
+          26.8607
+        ],
+        "hotP95Ms": [
+          24.9383,
+          21.3547
+        ],
+        "hotCpuP50Ms": [
+          15.625,
+          15.625
+        ],
+        "hotCyclesP50": [
+          51526300,
+          45967845
+        ]
+      }
+    },
+    "status": "passed",
+    "processes": 16,
+    "queries": 240,
+    "gates": 8,
+    "failures": [],
+    "initialCommitGiB": 6.448516845703125,
+    "minimumCommitGiB": 6.448516845703125
+  },
+  "releaseQualified": false,
+  "externalPublishPerformed": false,
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-calibration-proof-20261130/evidence-verified.tar.gz",
+      "sha256": "d65f2547b1393efea4ed54b3b96afd1e0054290a6c6319260c194869d9b12372",
+      "bytes": 9799879
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-calibration-proof-20261130/evidence-verified.tar.gz.manifest.json",
+      "sha256": "e01420f779150f225c7544ea3bf3d71f9d704bda0568c2f87ef432061ead935d",
+      "bytes": 190118
+    },
+    "entries": 372,
+    "uniquePayloads": 186
+  }
+}
