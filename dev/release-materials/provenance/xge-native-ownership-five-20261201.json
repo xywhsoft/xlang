@@ -1,0 +1,279 @@
+{
+  "date": "2026-12-01",
+  "scope": "Focused C interop qualification using the matching compiler overlay, TCC host, XRT core, and XGE static archive.",
+  "xrtCommit": "b1c9cb495667b46b647ca55ce7756fcb1edb2609",
+  "xlangCommits": [
+    "44f68b6e0b92b249d4b1e9e654b4ce22ebb69ac0",
+    "a5ed8d5c3f7e03d38e4a561971b1a861394e7143",
+    "2e4780ff32e0aa98597c34b8a7ea2d7c5df9e7f3",
+    "1db0a8b2278363365c28c41baa73c11a052b31e6",
+    "8441f56d396d03c4d8713dd187d0c8bc8907f890",
+    "de8f3801c3ebeb9de0f23cc8691431808d28485a"
+  ],
+  "validation": [
+    "Linux static AOT and dynamic JIT passed the final XGE safety fixture, including closed-view rejection and fault injection for creation, managed promotion, and returned bytes.",
+    "The final static generated C includes three unboxed index sites, including the loop variable, a forwarding bytes box, and direct terminated-string adoption.",
+    "The Linux native queue unit passed the pending cleanup and first-error tests. The Windows-hosted TCC executable passed all four combinations of the two queue signals.",
+    "Existing owned bytes, owned text and signed-length output fixtures passed both Linux AOT and JIT.",
+    "The Windows XRT value module suite, changed xlang translation-unit checks, generated XRT symbol table and staged snapshot check passed."
+  ],
+  "benchmark": {
+    "cpu": 6,
+    "measuredRounds": 21,
+    "warmupRounds": 3,
+    "counterIterations": 256,
+    "pairedMedianNsPerOperation": {
+      "id": {
+        "before": 17.098,
+        "after": 10.846,
+        "beforeCounters": {
+          "alloc": 0,
+          "free": 0,
+          "realloc": 0,
+          "live": 0,
+          "liveBytes": 0
+        },
+        "afterCounters": {
+          "alloc": 0,
+          "free": 0,
+          "realloc": 0,
+          "live": 0,
+          "liveBytes": 0
+        }
+      },
+      "bounds": {
+        "before": 7866.733,
+        "after": 7831.374,
+        "beforeCounters": {
+          "alloc": 768,
+          "free": 768,
+          "realloc": 256,
+          "live": 0,
+          "liveBytes": 0
+        },
+        "afterCounters": {
+          "alloc": 768,
+          "free": 768,
+          "realloc": 256,
+          "live": 0,
+          "liveBytes": 0
+        }
+      },
+      "shape_return": {
+        "before": 3102.48,
+        "after": 3139.228,
+        "beforeCounters": {
+          "alloc": 256,
+          "free": 256,
+          "realloc": 0,
+          "live": 0,
+          "liveBytes": 0
+        },
+        "afterCounters": {
+          "alloc": 256,
+          "free": 256,
+          "realloc": 0,
+          "live": 0,
+          "liveBytes": 0
+        }
+      },
+      "shape_local": {
+        "before": 2579.78,
+        "after": 2617.712,
+        "beforeCounters": {
+          "alloc": 256,
+          "free": 256,
+          "realloc": 0,
+          "live": 0,
+          "liveBytes": 0
+        },
+        "afterCounters": {
+          "alloc": 256,
+          "free": 256,
+          "realloc": 0,
+          "live": 0,
+          "liveBytes": 0
+        }
+      },
+      "shape_native": {
+        "before": 2041.372,
+        "after": 2262.208,
+        "beforeCounters": {
+          "alloc": 256,
+          "free": 256,
+          "realloc": 0,
+          "live": 0,
+          "liveBytes": 0
+        },
+        "afterCounters": {
+          "alloc": 256,
+          "free": 256,
+          "realloc": 0,
+          "live": 0,
+          "liveBytes": 0
+        }
+      },
+      "svg_text": {
+        "before": 60654.475,
+        "after": 59268.825,
+        "beforeCounters": {
+          "alloc": 256,
+          "free": 256,
+          "realloc": 0,
+          "live": 0,
+          "liveBytes": 0
+        },
+        "afterCounters": {
+          "alloc": 256,
+          "free": 256,
+          "realloc": 0,
+          "live": 0,
+          "liveBytes": 0
+        }
+      },
+      "svg_var": {
+        "before": 67358.7,
+        "after": 65555.9,
+        "beforeCounters": {
+          "alloc": 768,
+          "free": 768,
+          "realloc": 256,
+          "live": 0,
+          "liveBytes": 0
+        },
+        "afterCounters": {
+          "alloc": 768,
+          "free": 768,
+          "realloc": 0,
+          "live": 0,
+          "liveBytes": 0
+        }
+      },
+      "svg_bytes_length": {
+        "before": 52521.575,
+        "after": 56274.25,
+        "beforeCounters": {
+          "alloc": 256,
+          "free": 256,
+          "realloc": 0,
+          "live": 0,
+          "liveBytes": 0
+        },
+        "afterCounters": {
+          "alloc": 256,
+          "free": 256,
+          "realloc": 0,
+          "live": 0,
+          "liveBytes": 0
+        }
+      },
+      "local_id_write_read": {
+        "before": 273.196,
+        "after": 15.886,
+        "beforeCounters": {
+          "alloc": 1,
+          "free": 1,
+          "realloc": 0,
+          "live": 0,
+          "liveBytes": 0
+        },
+        "afterCounters": {
+          "alloc": 1,
+          "free": 1,
+          "realloc": 0,
+          "live": 0,
+          "liveBytes": 0
+        }
+      }
+    },
+    "nativeLifecyclePhaseMedianNs": {
+      "native_create": 674.96,
+      "native_destroy": 499.108,
+      "empty_checked_scope": 200.624
+    },
+    "rejectedFactoryExperiment": {
+      "proposedFactoryLocalNs": 2433.5,
+      "retainedFactoryLocalNs": 2300.596,
+      "proposedFactoryReturnNs": 2384.888,
+      "retainedFactoryReturnNs": 2322.048
+    }
+  },
+  "artifacts": [
+    {
+      "path": "F:/xlang-validation/xge-five-20261130/control",
+      "sha256": "80c66d57f4a606fb57df8045cbd1ac9f1d0ea1dc94a3771493c26549b22dfe38"
+    },
+    {
+      "path": "F:/xlang-validation/xge-five-20261130/variant-workload",
+      "sha256": "f8e49707524aa35846967c6b4dc4cf3d30e58b07049dc4a1fc7996a397d020a3"
+    },
+    {
+      "path": "F:/xlang-validation/xge-five-20261130/variant-compiler.so",
+      "sha256": "def02dd56977c0058b588737d34b47a5c61838d2172c8045d58f1e53d2a321aa"
+    },
+    {
+      "path": "F:/xlang-validation/xge-five-20261130/host-xrt.so",
+      "sha256": "7ecbaa29a671165912f98cf78caae7bc92357e7fdfc08d572850b81d106a7f6e"
+    },
+    {
+      "path": "F:/xlang-validation/xge-five-20261130/final-workload.c",
+      "sha256": "f54277644f36dd6f3a700c855efc936e45aead498af5a89b2c8aab2d1c7dacab"
+    },
+    {
+      "path": "F:/xlang-validation/xge-five-20261130/final-scope.c",
+      "sha256": "92f11bc9fd137801244bbb8f28616798b12e87067b824902f6c6e4e98b270330"
+    },
+    {
+      "path": "F:/xlang-validation/xge-five-20261130/final-scope-aot.log",
+      "sha256": "195fd5ac8a00398f70577df87dcac180b242c54c07304c318e1d9cd1ae1e0499"
+    },
+    {
+      "path": "F:/xlang-validation/xge-five-20261130/final-scope-jit.log",
+      "sha256": "195fd5ac8a00398f70577df87dcac180b242c54c07304c318e1d9cd1ae1e0499"
+    },
+    {
+      "path": "F:/xlang-validation/xge-five-20261130/owned-regression.log",
+      "sha256": "1d1075c31d54b47743a4eecf0208a0656d60f3248f888d7347ecf61195a675d4"
+    },
+    {
+      "path": "F:/xlang-validation/xge-five-20261130/leaf-status-runtime.log",
+      "sha256": "669618c46203dbbed10261964e6db68caa557725b5291b595893ffb2e22fc81c"
+    },
+    {
+      "path": "F:/xlang-validation/xge-five-20261130/windows-final-check.log",
+      "sha256": "007624082d09b45ee86144a4de153b5e5dcd6fbd9435ccc1b9b8ecef9cf63662"
+    },
+    {
+      "path": "F:/xlang-validation/xge-five-20261130/windows-final-queue.log",
+      "sha256": "4b74b4ecfa7d057d2c25323c520cccb74d5154d2c5db8142d3db66a9b15bc110"
+    },
+    {
+      "path": "F:/xlang-validation/xge-five-20261130/windows-final-queue-disassembly.txt",
+      "sha256": "42e60dc80d553191ecf4e7ddd715d3a2697a82a2daf5ec66d0478cd9966d6e9a"
+    },
+    {
+      "path": "F:/xlang-validation/xge-five-20261130/snapshot-check.log",
+      "sha256": "18214ebcef9ab37562991172c6e1d9f21ec2c0f902fc90e9f14fe733d488f5b7"
+    },
+    {
+      "path": "F:/xlang-validation/xge-five-20261130/xrt-windows-value.log",
+      "sha256": "0fb98fcf7ef62aa79e5e5506b628c0a25eb775fc9189c7da47e47ef9d166d414"
+    },
+    {
+      "path": "F:/xlang-validation/xge-five-20261130/paired-final.py",
+      "sha256": "96a03f0ea6d3aac37261c99c5d30dc6adfcf08ea05f6c46ec8925a5022e7037c"
+    },
+    {
+      "path": "F:/xlang-validation/xge-five-20261130/paired-final-summary.json",
+      "sha256": "c1dcfc681b9bf0cdfb6bb160427bcf8980cf017e043cd2a1ef22be6411829af5"
+    },
+    {
+      "path": "F:/xlang-validation/xge-five-20261130/factory-comparison.json",
+      "sha256": "cbe516c41e6bee9e3871fe27eb0d4b1fad0201473c52b03f09fd7416cecd12e3"
+    },
+    {
+      "path": "F:/xlang-validation/xge-five-20261130/perf/results.json",
+      "sha256": "ed8a24d3ba54088328737ab223fd595a384f47a6d3278d9d8b1e78b7282199f5"
+    }
+  ]
+}
