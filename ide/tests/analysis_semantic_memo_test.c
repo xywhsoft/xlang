@@ -202,9 +202,15 @@ static int multiSource(int diskEntry)
     CHECK(result && xlsSemanticCheckInfo(result).accepted && freshInContext(result,context,entry,docs,count) && !xlsSemanticCheckWork(result).contextHits);
     CHECK(xlsSemanticCheckWork(result).functionsReused>0 && xlsSemanticCheckReads(result).contextHits && xlsSemanticCheckReads(result).reused==xlsSemanticCheckWork(result).functionsReused);
     xlsSemanticCheckDestroy(result);
-    /* Reopening a member cannot reuse a previous document identity. */
+    /* A new member identity rebuilds the input batch. Unchanged, verified
+     * function facts can still be reused in the new compilation. */
+    xls_check_stats beforeReopen,afterReopen;
+    xlsCheckSessionStats(session,&beforeReopen);
     ++docs[0].identity; result=xlsCheckSessionCheckInContext(session,context,docs,count,target,1,NULL,NULL,NULL,0);
-    CHECK(result && freshInContext(result,context,entry,docs,count) && !xlsSemanticCheckWork(result).contextHits);
+    CHECK(result && xlsSemanticCheckInfo(result).accepted && freshInContext(result,context,entry,docs,count));
+    CHECK(xlsSemanticCheckWork(result).contextHits==1 && xlsSemanticCheckWork(result).functionsReused>0);
+    xlsCheckSessionStats(session,&afterReopen);
+    CHECK(afterReopen.builds==beforeReopen.builds+1);
     xlsSemanticCheckDestroy(result);
     /* Cancellation retains the accepted baseline; the next successful edit
      * compares against it, never against the discarded intermediate tree. */
@@ -214,6 +220,14 @@ static int multiSource(int diskEntry)
     CHECK(!result && calls>=12 && strstr(error,"cancelled"));
     result=xlsCheckSessionCheckInContext(session,context,docs,count,target,1,NULL,NULL,NULL,0);
     CHECK(result && xlsSemanticCheckInfo(result).accepted && freshInContext(result,context,entry,docs,count)); xlsSemanticCheckDestroy(result);
+    if(!diskEntry){
+        /* Changing the configured entry identity still breaks its lineage. */
+        ++docs[2].identity;
+        result=xlsCheckSessionCheckInContext(session,context,docs,count,target,1,NULL,NULL,NULL,0);
+        CHECK(result && xlsSemanticCheckInfo(result).accepted && freshInContext(result,context,entry,docs,count));
+        CHECK(!xlsSemanticCheckWork(result).contextHits && !xlsSemanticCheckWork(result).functionsReused);
+        xlsSemanticCheckDestroy(result);
+    }
     xlsCheckSessionDestroy(session); CHECK(xlsSemanticCheckValidate(first)); xlsSemanticCheckDestroy(first);
     for(size_t i=0;i<3;++i) xlsTextRelease(docs[i].text);
     xlsContextRelease(context); xrtFree(directory); xrtFree(entry); xrtFree(left); xrtFree(right); return 1;
