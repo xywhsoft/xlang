@@ -545,6 +545,8 @@ static int xl6ImportsCollectEffectiveManifestDeps(
     if ( deps == NULL || manifest == NULL ) {
         return 1;
     }
+    if (manifest->nativeInfo.linkage || manifest->links.count)
+        deps->selectedNativeLinkage |= 1u << manifest->nativeInfo.linkage;
     int knownPackage = 0;
     for (size_t p = 0; p < deps->packageInfoCount; ++p)
         if (!strcmp(deps->packageInfos[p].name, manifest->name)) knownPackage = 1;

@@ -2384,6 +2384,24 @@ static int xlTccPrepareNativeSources(XL_Context* ctx, TCCState* state,
 #if XL_ENABLE_EXE_COMPILER
 static int xlCompileUnitHasExecutableEntry(XL_Context* ctx, XL6_CompileUnit* unit);
 
+static bool xlCanOptimizeStaticNative(const XL_Context* ctx,const XL6_ImportDeps* deps)
+{
+    if (deps->loadlibs.count || ctx->loadedLibraryCount || ctx->linkLibraries.count) return false;
+    if (deps->selectedNativeLinkage&~(1u << XL6_NATIVE_SELECT_STATIC)) return false;
+    if (deps->nativeSelection!=XL6_NATIVE_SELECT_STATIC &&
+        (deps->nativeSelection!=XL6_NATIVE_SELECT_AUTO_AOT ||
+         deps->selectedNativeLinkage!=(1u << XL6_NATIVE_SELECT_STATIC))) return false;
+    for (size_t i=0;i<deps->links.count;++i) {
+        const char* path=deps->links.items[i];
+        /* Verified static manifests also declare platform library names. */
+        if (!xlTextLooksLikePath(path)) continue;
+        const char* suffix=strrchr(path,'.');
+        if (!suffix || (strcmp(suffix,".a") && strcmp(suffix,".o") && strcmp(suffix,".obj"))) return false;
+        if (suffix-path>=4 && !memcmp(suffix-4,".dll",4)) return false;
+    }
+    return true;
+}
+
 static int xlCompileUnitToExternalOutputWithC(
     XL_Context* ctx,
     XL6_CompileUnit* unit,
@@ -2422,8 +2440,8 @@ static int xlCompileUnitToExternalOutputWithC(
     options.emitMainWrapper = outputType == TCC_OUTPUT_EXE &&
         (cSourceFiles == NULL || cSourceFiles->count == 0 ||
          xlCompileUnitHasExecutableEntry(ctx, unit) > 0);
-    options.staticNativeReadLoops = options.emitMainWrapper && !options.debugMode &&
-        unit->importDeps.nativeSelection == XL6_NATIVE_SELECT_STATIC;
+    options.staticNativeReadLoops=options.emitMainWrapper && !options.debugMode &&
+        xlCanOptimizeStaticNative(ctx,&unit->importDeps);
     ok = 0;
     xlTccDynamicVfsClear();
     if (!xlEnsureUnitXlirLowered(ctx,unit) || !xl6ArtifactRuntimePlanBuildWithOptions(&unit->ir, options.emitMainWrapper

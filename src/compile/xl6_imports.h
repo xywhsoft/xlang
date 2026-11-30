@@ -64,6 +64,7 @@ typedef struct XL6_ImportDeps {
     int hasUndeclaredCSourceModules;
     unsigned int features;
     int nativeSelection; /* Per compilation; no process environment mutation. */
+    unsigned int selectedNativeLinkage; /* Bit indexed by effective manifest linkage. */
     size_t nativeFeatureDepth; /* Outermost expansion validates the whole graph. */
 } XL6_ImportDeps;
 
