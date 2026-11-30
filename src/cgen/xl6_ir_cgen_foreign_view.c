@@ -7,8 +7,14 @@ static void xl6IrCgenForeignViewArgument(XL6_Output* out,const XL6_IrValueId* va
     else if(!p)xl6OutputPuts(receiver ? receiver : "receiver",out);
     else xl6OutputPrintf(out,"a%lu",(unsigned long)(p-1));
 }
+typedef enum XL6_IrCgenViewMode {
+    XL6_CGEN_VIEW_CHECKED,
+    XL6_CGEN_VIEW_READ_LOOP,
+    XL6_CGEN_VIEW_LOCAL_OWNER
+} XL6_IrCgenViewMode;
+
 static int xl6IrCgenForeignViewsBegin(XL6_Output* out,const XL6_IrModule* module,
-    const XL6_IrCallTarget* target,const XL6_IrValueId* values,const char* receiver,const char* errors)
+    const XL6_IrCallTarget* target,const XL6_IrValueId* values,const char* receiver,const char* errors,XL6_IrCgenViewMode mode)
 {
     int count=0;
     for(size_t p=0;p<target->parameterCount;++p)
@@ -24,7 +30,13 @@ static int xl6IrCgenForeignViewsBegin(XL6_Output* out,const XL6_IrModule* module
         if(!xl6IrForeignViewBorrowPhysical(target->parameterPhysicalAbis[p]))continue;
         const XL6_IrType* root=xl6IrForeignRootType(module,target->parameterTypes[p]);
         const XL6_IrType* type=xl6IrTypeGet(&module->types,target->parameterTypes[p]);
-        xl6OutputPrintf(out,"    XL6_ForeignViewCallV1 native_view_%lu = {0};\n",(unsigned long)p);
+        if (mode==XL6_CGEN_VIEW_LOCAL_OWNER) {
+            xl6OutputPrintf(out,"    struct { void* raw; } native_view_0 = { (void*)v%u };\n"
+                "    if (native_views_ok && !native_view_0.raw) { native_views_ok=false; xrtSetErrorKind(XERR_STATE); xl6ErrorScopeCaptureFailure(&%s); }\n",
+                (unsigned)values[p],errors);
+            continue;
+        }
+        if (mode!=XL6_CGEN_VIEW_READ_LOOP) xl6OutputPrintf(out,"    XL6_ForeignViewCallV1 native_view_%lu = {0};\n",(unsigned long)p);
         if(type->foreignLifetime==XL6_FOREIGN_LIFETIME_CALLBACK){
             xl6OutputPuts("    if (native_views_ok",out);
             if(type->kind==XL6_IR_TYPE_NULLABLE){
@@ -42,7 +54,8 @@ static int xl6IrCgenForeignViewsBegin(XL6_Output* out,const XL6_IrModule* module
         if(type->kind==XL6_IR_TYPE_NULLABLE){
             xl6OutputPuts(" && ",out);xl6IrCgenForeignViewArgument(out,values,p,receiver);xl6OutputPuts(" != NULL",out);
         }
-        xl6OutputPuts(") { if (!xl6ForeignViewCallBeginV1(",out);
+        xl6OutputPuts(mode==XL6_CGEN_VIEW_READ_LOOP ? ") { if (!native_view_0.self && !xl6ForeignViewCallBeginV1(" :
+            ") { if (!xl6ForeignViewCallBeginV1(",out);
         xl6IrCgenForeignViewArgument(out,values,p,receiver);
         xl6OutputPrintf(out,", &native_view_%lu, ",(unsigned long)p);
         if(root->foreignScope)xl6OutputPrintf(out,"&native_scope_%lu, sizeof(native_scope_%lu)",(unsigned long)p,(unsigned long)p);
@@ -56,10 +69,10 @@ static int xl6IrCgenForeignViewsBegin(XL6_Output* out,const XL6_IrModule* module
             "        native_views_ok=false; xrtSetErrorKind(XERR_ARGUMENT); xl6ErrorScopeCaptureFailure(&%s);\n    }\n",errors);
     xl6OutputPuts("    if (native_views_ok) {\n",out);return count;
 }
-static void xl6IrCgenForeignViewsEnd(XL6_Output* out,const XL6_IrCallTarget* target,const char* errors)
+static void xl6IrCgenForeignViewsEnd(XL6_Output* out,const XL6_IrCallTarget* target,const char* errors,XL6_IrCgenViewMode mode)
 {
     xl6OutputPuts("    }\n",out);
-    for(size_t p=target->parameterCount;p>0;--p)
+    for(size_t p=mode==XL6_CGEN_VIEW_CHECKED ? target->parameterCount : 0;p>0;--p)
         if(xl6IrForeignViewBorrowPhysical(target->parameterPhysicalAbis[p-1]))
             xl6OutputPrintf(out,"    if (native_view_%lu.self && !xl6ForeignViewCallEndV1(&native_view_%lu)) xl6ErrorScopeCaptureFailure(&%s);\n",
                 (unsigned long)(p-1),(unsigned long)(p-1),errors);

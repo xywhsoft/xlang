@@ -15,6 +15,11 @@ static pthread_key_t xl6_foreign_error_key;
 static xonce xl6_foreign_error_once = XRT_ONCE_INIT;
 static xatomicptr xl6_deferred_cleanup;
 
+bool xl6DeferredCleanupPendingV1(void)
+{
+    return xrtAtomicPtrLoad(&xl6_deferred_cleanup,XMEMORY_ACQUIRE)!=NULL;
+}
+
 XL6_FOREIGN_API void xl6DeferredCleanupScheduleV1(XL6_DeferredCleanupV1* work)
 {
     if (!work || !work->Run) abort();
@@ -147,7 +152,7 @@ XL6_FOREIGN_API xl6_error_result xl6ErrorScopeEndAtSafePointV1(xl6_error_scope* 
 {
     /* The ordinary empty path adds one acquire load, without another FLS or
      * diagnostic lookup, allocation, graph lock or callback. */
-    if (!xrtAtomicPtrLoad(&xl6_deferred_cleanup,XMEMORY_ACQUIRE)) return xl6ErrorScopeEnd(scope);
+    if (!xl6DeferredCleanupPendingV1()) return xl6ErrorScopeEnd(scope);
     if (scope == NULL || xl6ForeignErrorTop() != scope) return xl6ErrorScopeEnd(scope);
     /* Latch the primary failure before destructors can execute language code.
      * A failed drain without a diagnostic must still fail this boundary. */

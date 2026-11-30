@@ -17,6 +17,8 @@ typedef struct XL6_IrCgenOptions {
     /* Deployment metadata is supplied by the verified compiler plan. Not
      * language inference, AST recovery or a scan of generated C. */
     const struct XL6_IrCgenEntryContractV1* entryContract;
+    /* Process executable with statically selected native implementations. */
+    bool staticNativeReadLoops;
 } XL6_IrCgenOptions;
 typedef struct XL6_IrCgenEntryContractV1 {
     size_t size;

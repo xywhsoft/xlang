@@ -735,6 +735,39 @@ bool xl6ForeignViewCallEndV1(XL6_ForeignViewCallV1* scope)
         xl6ErrorScopeCaptureFailure(&errors);
     return viewPublish(xl6ErrorScopeEnd(&errors));
 }
+
+static bool viewReadLoopRoot(const XL6_ForeignViewCallV1* scope)
+{
+    const XL6_ForeignView* root=scope->root;
+    return scope->view==root && root->thread && !root->nativeDomain &&
+        !root->descriptor.flags && !root->descriptor.CallBegin &&
+        !root->descriptor.CallEnd && !root->descriptor.Watch &&
+        !root->descriptor.RequestClose;
+}
+
+xl6_error_result xl6ForeignViewReadLoopStepV1(XL6_ForeignViewCallV1* scope,xl6_error_scope* errors)
+{
+    if (scope->self && !errors->failed && !xrtGetError() &&
+        viewReadLoopRoot(scope) && !xrtAtomic64Load(&viewQueued,XMEMORY_ACQUIRE) &&
+        !xl6DeferredCleanupPendingV1())
+        return xl6ErrorScopeEnd(errors);
+
+    if (scope->self && !xl6ForeignViewCallEndV1(scope)) xl6ErrorScopeCaptureFailure(errors);
+    return xl6ForeignCallEnd(errors);
+}
+
+void xl6ForeignViewReadLoopLeaveV1(XL6_ForeignViewCallV1* scope)
+{
+    if (!scope->self) return;
+    if (scope->self!=scope || !viewReadLoopRoot(scope)) abort();
+    /* The last call already polled both safe-point queues. Only the compiler's
+     * own pin remains. Its external owner is live until after this edge. */
+    XL6_ForeignView* root=scope->root;
+    viewCallPinsEnd(root,root);
+    xl6ForeignContextCallLeaveV1(&scope->execution);
+    *scope=(XL6_ForeignViewCallV1){0};
+}
+
 static bool viewCloseBody(XL6_ForeignView* view)
 {
     if (!view) { xrtSetErrorKind(XERR_ARGUMENT); return false; }

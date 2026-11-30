@@ -642,7 +642,7 @@ static int xl6IrCgenEmitWitnessNativeCall(XL6_Output* out, const XL6_IrModule* m
     else snprintf(input, sizeof(input), "receiver");
     if (!xl6IrCgenNativeCallValueBegin(out, module, &valuePlan, input, scope)) return 0;
     int arrays=xl6IrCgenArraysBegin(out,module,target,NULL,scope);if(arrays<0)return 0;
-    int views = xl6IrCgenForeignViewsBegin(out, module, target, NULL, NULL, scope);
+    int views = xl6IrCgenForeignViewsBegin(out, module, target, NULL, NULL, scope, XL6_CGEN_VIEW_CHECKED);
     int cstrings = xl6IrCgenPrepareTerminatedStrings(out, module,target, NULL, scope);
     int bytes = xl6IrCgenPrepareBytesViews(out, target, NULL);
     int spans=xl6IrCgenForeignSpansBegin(out,module,target,NULL,scope);
@@ -789,7 +789,7 @@ static int xl6IrCgenEmitWitnessNativeCall(XL6_Output* out, const XL6_IrModule* m
     if(spans)xl6IrCgenForeignSpansEnd(out,module,target,scope);
     if (bytes) xl6OutputPuts("    }\n", out);
     if (cstrings) xl6OutputPuts("    } }\n", out);
-    if (views) xl6IrCgenForeignViewsEnd(out, target, scope);
+    if (views) xl6IrCgenForeignViewsEnd(out, target, scope, XL6_CGEN_VIEW_CHECKED);
     if(arrays)xl6IrCgenArraysEnd(out,module,target,scope);
     if (!xl6IrCgenNativeCallValueEnd(out, module, &valuePlan, result, scope)) return 0;
     if (!xl6IrCgenResultDataSnapshots(out,module,target,result,scope)) return 0;
@@ -1030,7 +1030,7 @@ static int xl6IrCgenEmitPreparationRollback(
 static int xl6IrCgenEmitDirectCall(
     XL6_Output* out, const XL6_IrModule* module,
     const XL6_IrInstruction* instruction, size_t instructionIndex,
-    XL6_DiagList* diags, const char* unresolvedDiagnostic)
+    XL6_DiagList* diags, const char* unresolvedDiagnostic,XL6_IrCgenViewMode viewMode)
 {
     const XL6_IrCallTarget* target = instruction != NULL
         ? xl6IrCallTargetGet(module, instruction->targetSymbol) : NULL;
@@ -1100,7 +1100,7 @@ static int xl6IrCgenEmitDirectCall(
     if (!xl6IrCgenNativeCallValueBegin(out,module,&nativeValue,
             nativeValue.inputParameter?nativeInput:NULL,nativeScope)) return 0;
     int arraysPrepared=xl6IrCgenArraysBegin(out,module,target,module->operands+instruction->firstOperand,nativeScope);if(arraysPrepared<0)return 0;
-    int viewsPrepared=xl6IrCgenForeignViewsBegin(out,module,target,module->operands+instruction->firstOperand,NULL,nativeScope);
+    int viewsPrepared=xl6IrCgenForeignViewsBegin(out,module,target,module->operands+instruction->firstOperand,NULL,nativeScope,viewMode);
     int cstringsPrepared=xl6IrCgenPrepareTerminatedStrings(out,module,target,module->operands+instruction->firstOperand,nativeScope);
     int bytesPrepared=xl6IrCgenPrepareBytesViews(out,target,module->operands+instruction->firstOperand);
     int spansPrepared=xl6IrCgenForeignSpansBegin(out,module,target,module->operands+instruction->firstOperand,nativeScope);
@@ -1279,7 +1279,7 @@ static int xl6IrCgenEmitDirectCall(
     if(spansPrepared)xl6IrCgenForeignSpansEnd(out,module,target,nativeScope);
     if(bytesPrepared)xl6OutputPuts("    }\n",out);
     if(cstringsPrepared)xl6OutputPuts("    } }\n",out);
-    if(viewsPrepared)xl6IrCgenForeignViewsEnd(out,target,nativeScope);
+    if(viewsPrepared)xl6IrCgenForeignViewsEnd(out,target,nativeScope,viewMode);
     if(arraysPrepared)xl6IrCgenArraysEnd(out,module,target,nativeScope);
     if (!xl6IrCgenNativeCallValueEnd(out,module,&nativeValue,nativeResult,nativeScope)) return 0;
     if (textCount != 0) xl6OutputPuts("    }\n", out);
@@ -1291,9 +1291,9 @@ static int xl6IrCgenEmitDirectCall(
         int owned = 0;
         for (argument = 0; argument < target->parameterCount; ++argument)
             if (target->parameterAbis[argument] == XL6_IR_PARAMETER_ABI_OWNED) owned = 1;
-        xl6OutputPrintf(out,
-            "    fr%lu = xl6ForeignCallEnd(&fs%lu);\n"
-            "    } else {",
+        xl6OutputPrintf(out, viewMode==XL6_CGEN_VIEW_READ_LOOP
+            ? "    fr%lu = xl6ForeignViewReadLoopStepV1(&native_view_0,&fs%lu);\n    } else {"
+            : "    fr%lu = xl6ForeignCallEnd(&fs%lu);\n    } else {",
             (unsigned long)instructionIndex, (unsigned long)instructionIndex);
         if (owned) {
             char outcome[40];

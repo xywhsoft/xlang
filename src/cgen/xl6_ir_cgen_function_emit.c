@@ -171,6 +171,9 @@ static int xl6IrCgenEmitFunction(
         }
     }
     xl6IrCgenDeclareUnwindScope(out, module, function);
+    XL6_IrLocalForeignOwner localOwner={0};
+    if (options && options->staticNativeReadLoops && !closure)
+        localOwner=xl6IrLocalForeignOwnerPlan(module,function);
     for ( i = 0; i < module->storageCount; ++i ) {
         const XL6_IrStorage* storage = &module->storages[i];
         /* The verified finalizer has no local storage. Its root declaration
@@ -183,7 +186,8 @@ static int xl6IrCgenEmitFunction(
             XL6_IrTypeId physicalType = storage->cellType !=
                     XL6_IR_TYPE_INVALID
                 ? storage->cellType : storage->type;
-            const char* type = xl6IrCgenType(module, physicalType);
+            const char* type = localOwner.type && physicalType==localOwner.type
+                ? xl6IrTypeGet(&module->types,physicalType)->cName : xl6IrCgenType(module, physicalType);
             if ( type == NULL ) return xl6IrCgenDiag(diags, module, storage->declaration, "XLIR C emitter does not support local storage ABI");
             if ( storage->cellType != XL6_IR_TYPE_INVALID ||
                  xl6IrTypeGet(&module->types, storage->type)->ownershipAbi ==
@@ -209,7 +213,8 @@ static int xl6IrCgenEmitFunction(
         if ( instruction->result != XL6_IR_VALUE_INVALID &&
              !xl6IrCgenIsControlCarrier(module, instruction) &&
              !xl6IrCgenResultStorageOmitted(module, instruction) ) {
-            const char* type = xl6IrCgenType(module, instruction->type);
+            const char* type = localOwner.type && instruction->type==localOwner.type
+                ? xl6IrTypeGet(&module->types,instruction->type)->cName : xl6IrCgenType(module, instruction->type);
             if ( type == NULL ) return xl6IrCgenDiag(diags, module, instruction->origin, "XLIR C emitter does not support a value ABI");
             if(instruction->kind==XL6_IR_INSTR_RUNTIME_CALL && instruction->runtimeOp==XL6_IR_RUNTIME_NATIVE_SEQUENCE_INDEX)
                 xl6OutputPrintf(out, "    %s v%u={0};\n", type, (unsigned int)instruction->result);
@@ -218,8 +223,38 @@ static int xl6IrCgenEmitFunction(
             xl6IrCgenNativeSequenceCursorDeclaration(out,instruction);
         }
     }
+    size_t readCall=SIZE_MAX;
+    unsigned char* readBlocks=NULL;
+    if (options && options->staticNativeReadLoops && function->kind==XL6_IR_FUNCTION_USER && !closure && !localOwner.type) {
+        for (i=function->firstInstruction;i<function->firstInstruction+function->instructionCount;++i) {
+            const XL6_IrInstruction* call=&module->instructions[i];
+            if (call->kind!=XL6_IR_INSTR_CALL || call->operandCount!=1) continue;
+            const XL6_IrCallTarget* target=xl6IrCallTargetGet(module,call->targetSymbol);
+            if (!target || target->effectAbi!=XL6_IR_CALL_EFFECT_PURE) continue;
+            if (!readBlocks) readBlocks=calloc(function->blockCount,1);
+            if (!readBlocks) break;
+            if (xl6IrForeignReadLoop(module,function,i,readBlocks)) { readCall=i;break; }
+        }
+    }
+    if (readCall!=SIZE_MAX) {
+        xl6OutputPuts("    XL6_ForeignViewCallV1 native_view_0 = {0};\n",out);
+        /* Mark every outgoing destination, including the call's exceptional
+         * continuation. The zero-initialized scope is inert on other entries. */
+        for (size_t b=0;b<function->blockCount;++b) {
+            if (readBlocks[b]!=1) continue;
+            const XL6_IrBlock* block=&module->blocks[function->firstBlock+b];
+            const XL6_IrInstruction* term=&module->instructions[block->firstInstruction+block->instructionCount-1];
+            XL6_IrBlockId edges[]={term->trueTarget,term->falseTarget};
+            for (size_t e=0;e<2;++e) {
+                if (edges[e]<=function->firstBlock || edges[e]>function->firstBlock+function->blockCount) continue;
+                size_t target=edges[e]-function->firstBlock-1;
+                if (!readBlocks[target]) readBlocks[target]=2;
+            }
+        }
+    }
+    int ok=1;
     xl6OutputPrintf(out, "    goto b%u;\n", (unsigned int)function->entryBlock);
-    for ( i = function->firstBlock; i < function->firstBlock + function->blockCount; ++i ) {
+    for ( i = function->firstBlock; ok && i < function->firstBlock + function->blockCount; ++i ) {
         const XL6_IrBlock* block = &module->blocks[i];
         size_t j;
         int lastDebugLine = 0;
@@ -228,19 +263,22 @@ static int xl6IrCgenEmitFunction(
         /* A label must precede a statement in C11. The first IR operation
          * may declare a call/error carrier, so use a null statement. */
         xl6OutputPrintf(out, "b%lu:;\n", (unsigned long)(i + 1));
+        if (readCall!=SIZE_MAX && readBlocks[i-function->firstBlock]==2)
+            xl6OutputPuts("    if (native_view_0.self) xl6ForeignViewReadLoopLeaveV1(&native_view_0);\n",out);
         for ( j = block->firstInstruction; j < block->firstInstruction + block->instructionCount; ++j ) {
             const XL6_IrInstruction* instruction = &module->instructions[j];
             if ( options != NULL && options->debugMode &&
                  instruction->sourceSpan.line > 0 &&
                  instruction->sourceSpan.line != lastDebugLine ) {
                 if ( !xl6IrCgenEmitDebugProbe(
-                        out, function, instruction, options) ) return 0;
+                        out, function, instruction, options) ) { ok=0;break; }
                 lastDebugLine = instruction->sourceSpan.line;
             }
             if ( !xl6IrCgenEmitInstruction(
-                    out, module, function, instruction, closure, j, diags) ) return 0;
+                    out, module, function, instruction, closure, j, diags,j==readCall,&localOwner) ) { ok=0;break; }
         }
     }
     xl6OutputPuts("}\n\n", out);
-    return !xl6OutputHasFailed(out);
+    free(readBlocks);
+    return ok && !xl6OutputHasFailed(out);
 }

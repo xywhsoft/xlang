@@ -2422,6 +2422,8 @@ static int xlCompileUnitToExternalOutputWithC(
     options.emitMainWrapper = outputType == TCC_OUTPUT_EXE &&
         (cSourceFiles == NULL || cSourceFiles->count == 0 ||
          xlCompileUnitHasExecutableEntry(ctx, unit) > 0);
+    options.staticNativeReadLoops = options.emitMainWrapper && !options.debugMode &&
+        unit->importDeps.nativeSelection == XL6_NATIVE_SELECT_STATIC;
     ok = 0;
     xlTccDynamicVfsClear();
     if (!xlEnsureUnitXlirLowered(ctx,unit) || !xl6ArtifactRuntimePlanBuildWithOptions(&unit->ir, options.emitMainWrapper

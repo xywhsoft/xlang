@@ -31037,6 +31037,8 @@ static int xl6IrVerifyManagedStorageInputs(const XL6_IrModule* module, XL6_DiagL
 }
 
 #include "xl6_ir_ownership.c"
+#include "xl6_ir_foreign_read_loop.inc"
+#include "xl6_ir_local_foreign_owner.inc"
 #include "xl6_ir_lifetime.c"
 
 /* Borrowing from private activation storage does not create a second owner.

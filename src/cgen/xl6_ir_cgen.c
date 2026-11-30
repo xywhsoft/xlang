@@ -14,6 +14,7 @@
 
 #include <string.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 /* XLIR Cgen is a unity translation unit assembled from responsibility-focused
  * modules.  The explicit order preserves private static dependencies while each

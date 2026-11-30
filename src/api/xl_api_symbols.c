@@ -428,6 +428,8 @@ static int xlVisitDefaultTccApiSymbols(XL_ApiSymbolVisit visit, void* user)
     if (!visit(user, "xl6ForeignViewReleaseV1", (const void*)xl6ForeignViewReleaseV1)) return 0;
     if (!visit(user, "xl6ForeignViewCallBeginV1", (const void*)xl6ForeignViewCallBeginV1)) return 0;
     if (!visit(user, "xl6ForeignViewCallEndV1", (const void*)xl6ForeignViewCallEndV1)) return 0;
+    if (!visit(user, "xl6ForeignViewReadLoopStepV1", (const void*)xl6ForeignViewReadLoopStepV1)) return 0;
+    if (!visit(user, "xl6ForeignViewReadLoopLeaveV1", (const void*)xl6ForeignViewReadLoopLeaveV1)) return 0;
     if (!visit(user, "xl6ForeignViewCloseV1", (const void*)xl6ForeignViewCloseV1)) return 0;
     if (!visit(user, "xl6ForeignViewNativePinV1", (const void*)xl6ForeignViewNativePinV1)) return 0;
     if (!visit(user, "xl6ForeignViewNativeUnpinV1", (const void*)xl6ForeignViewNativeUnpinV1)) return 0;

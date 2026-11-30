@@ -515,7 +515,7 @@ static inline int xl6ForeignFunctionFieldCall(const XL6_AstNode* node)
 static inline int xl6ForeignFunctionRead(const XL6_AstNode* node,
     XL6_ForeignCallFacts* output)
 {
-    XL6_ForeignCallFacts facts = {0};int countedField=0,retainedResult=0,voidFactory=0,outputStatus=0,fieldCall=0;uint64 callbackSpans=0,callbackParameters=0,outputSizes=0,outputViews=0,regions=0,regionObservers=0,packs=0,packText=0,packCstrings=0,nulls=0,spanLimits=0;size_t callbackSpanCount=0,packFields=0;
+    XL6_ForeignCallFacts facts = {0};int countedField=0,retainedResult=0,voidFactory=0,freshFactory=0,outputStatus=0,fieldCall=0;uint64 callbackSpans=0,callbackParameters=0,outputSizes=0,outputViews=0,regions=0,regionObservers=0,packs=0,packText=0,packCstrings=0,nulls=0,spanLimits=0;size_t callbackSpanCount=0,packFields=0;
     uint64 recordFields=0,recordRetains=0,arrayGroups=0,arrayRecords=0,arrayPacks=0,arrayPackOwners=0,callbackGroups=0,callbackGroupOwners=0,snapshots=0,resultSnapshots=0;size_t arrayInputs=0,arrayFields=0;
     uint64 upperCallbackSpans=0,upperCallbacks=0;
     const XL6_AstNode* attributes = xl6ForeignFunctionAttributes(node);
@@ -763,7 +763,10 @@ static inline int xl6ForeignFunctionRead(const XL6_AstNode* node,
             facts.outputIndexPlusOne=(uint32)index+1;
             facts.valueOutput=attr->childCount==1 ? XL6_FOREIGN_VALUE_OUTPUT_VOID : XL6_FOREIGN_VALUE_OUTPUT_STATUS;
         } else if (!strcmp(attr->text, "factory")) {
-            if(facts.outputIndexPlusOne || (attr->childCount!=2 && attr->childCount!=3))return 0;
+            if(facts.outputIndexPlusOne || attr->childCount<2 || attr->childCount>4)return 0;
+            freshFactory=attr->childCount==4;
+            if(freshFactory && (index || !attr->children[2] || attr->children[2]->kind!=XL6_AST_NAME ||
+                !attr->children[2]->text || strcmp(attr->children[2]->text,"fresh")))return 0;
             voidFactory=attr->childCount==2;
             const XL6_AstNode* rollback=attr->children[attr->childCount-1];
             if((!voidFactory && !xl6ForeignDecimalInt(attr->children[1],&facts.successCode)) ||
@@ -824,6 +827,11 @@ static inline int xl6ForeignFunctionRead(const XL6_AstNode* node,
     if((regionObservers&~regions) || (regions && ((node->flags&XL6_AST_FLAG_FOREIGN_FIELD) || facts.receiverDereference)) ||
         (packs && (regions || (node->flags&XL6_AST_FLAG_FOREIGN_FIELD) || facts.receiverDereference)) ||
         !xl6ForeignInputMappingsSet(callbackSpanCount,regions!=0,packs!=0,&facts.inputMappingFacts))return 0;
+    if(freshFactory){
+        if(facts.borrowedViewResult!=XL6_FOREIGN_VIEW_RESULT_OWNED_NATIVE || facts.inplaceOutput ||
+            facts.valueOutput || facts.receiverDereference || facts.resultOwnerIndexPlusOne)return 0;
+        facts.inputMappingFacts|=XL6_FOREIGN_FRESH_FACTORY;
+    }
     if((callbackGroups&~packs) || (callbackGroupOwners&(packs|nulls|regions|(arrayGroups&~arrayPacks))) ||
         (arrayRecords&~arrayGroups) || (arrayPacks&~arrayRecords) || (arrayPackOwners&~packs) || (!arrayGroups && (arrayInputs || arrayFields || arrayPacks)) ||
         (arrayGroups && (regions || (node->flags&XL6_AST_FLAG_FOREIGN_FIELD) || facts.receiverDereference)))return 0;

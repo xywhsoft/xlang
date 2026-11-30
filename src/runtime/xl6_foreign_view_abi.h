@@ -4,6 +4,7 @@
 #include "xl6_foreign_view_value.h"
 #include "xl6_foreign_view_sequence.h"
 #include "xl6_foreign_record_abi.h"
+#include "xl_foreign_error.h"
 
 /* Minimum alignment guaranteed by the pinned resident XRT heap on every
  * supported target. In-place C records are checked against this ABI limit. */
@@ -18,6 +19,12 @@ typedef struct xlir_result_foreign_view_v1 {
 XL6_CODE_LEASE_API bool xl6ForeignViewCopyValueV1(XL6_ForeignView*,XL6_ForeignView**);
 XL6_CODE_LEASE_API void xl6ForeignViewDropValueV1(XL6_ForeignView*);
 XL6_CODE_LEASE_API bool xl6ForeignViewEqualValueV1(XL6_ForeignView*,XL6_ForeignView*);
+
+/* A compiler-verified, synchronous read-only loop may keep its admitted
+ * root pinned across plain instructions. Each call still commits its own
+ * error scope. Work visible at its safe point ends the pin first. */
+XL6_CODE_LEASE_API xl6_error_result xl6ForeignViewReadLoopStepV1(XL6_ForeignViewCallV1*,xl6_error_scope*);
+XL6_CODE_LEASE_API void xl6ForeignViewReadLoopLeaveV1(XL6_ForeignViewCallV1*);
 
 /* A stack observation protects the rollback decision of a native factory.
  * Prepare validates the exact typed watch storage BEFORE calling the factory.

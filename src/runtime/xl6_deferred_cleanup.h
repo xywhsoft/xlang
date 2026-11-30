@@ -12,4 +12,5 @@ typedef struct XL6_DeferredCleanupV1 {
     bool (*Run)(void);
 } XL6_DeferredCleanupV1;
 XL6_FOREIGN_API void xl6DeferredCleanupScheduleV1(XL6_DeferredCleanupV1*);
+bool xl6DeferredCleanupPendingV1(void);
 #endif

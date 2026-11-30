@@ -8051,6 +8051,16 @@ XL6_IrOperandOwnership xl6IrInstructionOperandOwnership(
 int xl6IrVerifyOwnerConsumption(const XL6_IrModule* module, XL6_DiagList* diags);
 /* Lowered SSA availability and managed borrow protection across CFG edges. */
 int xl6IrVerifyValueLifetimes(const XL6_IrModule* module, XL6_DiagList* diags);
+/* Discover a read-only strongly connected region in already verified XLIR.
+ * Caller supplies one byte per block. On success, exactly the member blocks
+ * are nonzero. The checked read is the sole foreign operation in the region. */
+bool xl6IrForeignReadLoop(const XL6_IrModule*,const XL6_IrFunction*,size_t callIndex,unsigned char*);
+typedef struct XL6_IrLocalForeignOwner {
+    XL6_IrTypeId type;
+    size_t factoryIndex;
+    const XL6_IrCallTarget* destroy;
+} XL6_IrLocalForeignOwner;
+XL6_IrLocalForeignOwner xl6IrLocalForeignOwnerPlan(const XL6_IrModule*,const XL6_IrFunction*);
 int xl6IrFunctionParameterBindingOwnsStorage(const XL6_IrModule* module,
     const XL6_IrFunction* function, const XL6_IrCallTarget* target, size_t parameter);
 int xl6IrCallTargetParameterBindingOwnsStorage(const XL6_IrModule* module,

@@ -100,6 +100,9 @@ static inline int xl6ForeignValueOutputBitsValid(uint8 mode)
 #define XL6_FOREIGN_INPUT_DATA_SNAPSHOTS_PRESENT 4096u
 #define XL6_FOREIGN_RESULT_DATA_SNAPSHOTS_PRESENT 8192u
 #define XL6_FOREIGN_INPUT_ARRAY_PACKS_PRESENT 16384u
+/* The constructor returns a fresh leaf whose rollback also serves as its
+ * ordinary, synchronous, non-raising destructor. */
+#define XL6_FOREIGN_FRESH_FACTORY 32768u
 static inline uint8 xl6ForeignInputCallbackCount(uint16 facts)
 {return (uint8)(facts&XL6_FOREIGN_INPUT_CALLBACK_COUNT_MASK);}
 static inline int xl6ForeignInputHasRegions(uint16 facts)
@@ -121,7 +124,7 @@ static inline int xl6ForeignResultHasDataSnapshots(uint16 facts)
 static inline int xl6ForeignHasDataSnapshots(uint16 facts)
 {return xl6ForeignInputHasDataSnapshots(facts) || xl6ForeignResultHasDataSnapshots(facts);}
 static inline int xl6ForeignInputMappingsValid(uint16 facts)
-{return !(facts&~(XL6_FOREIGN_INPUT_CALLBACK_COUNT_MASK|XL6_FOREIGN_INPUT_REGIONS_PRESENT|XL6_FOREIGN_INPUT_PACKS_PRESENT|XL6_FOREIGN_INPUT_ARRAY_GROUPS_PRESENT|XL6_FOREIGN_INPUT_FIXED_PRESENT|XL6_FOREIGN_INPUT_SPAN_PREFIXES_PRESENT|XL6_FOREIGN_INPUT_DATA_SNAPSHOTS_PRESENT|XL6_FOREIGN_RESULT_DATA_SNAPSHOTS_PRESENT|XL6_FOREIGN_INPUT_ARRAY_PACKS_PRESENT)) && xl6ForeignInputCallbackCount(facts)<=64 && (!xl6ForeignInputHasArrayPacks(facts) ||
+{return !(facts&~(XL6_FOREIGN_INPUT_CALLBACK_COUNT_MASK|XL6_FOREIGN_INPUT_REGIONS_PRESENT|XL6_FOREIGN_INPUT_PACKS_PRESENT|XL6_FOREIGN_INPUT_ARRAY_GROUPS_PRESENT|XL6_FOREIGN_INPUT_FIXED_PRESENT|XL6_FOREIGN_INPUT_SPAN_PREFIXES_PRESENT|XL6_FOREIGN_INPUT_DATA_SNAPSHOTS_PRESENT|XL6_FOREIGN_RESULT_DATA_SNAPSHOTS_PRESENT|XL6_FOREIGN_INPUT_ARRAY_PACKS_PRESENT|XL6_FOREIGN_FRESH_FACTORY)) && xl6ForeignInputCallbackCount(facts)<=64 && (!xl6ForeignInputHasArrayPacks(facts) ||
     (xl6ForeignInputHasPacks(facts) && xl6ForeignInputHasArrayGroups(facts)));}
 static inline int xl6ForeignInputMappingsEmpty(uint16 facts)
 {return xl6ForeignInputMappingsValid(facts) && !facts;}
@@ -189,6 +192,7 @@ static inline int xl6ForeignCallFactsEqual(const XL6_ForeignCallFacts* a,const X
         xl6ForeignInputHasArrayGroups(a->inputMappingFacts)==xl6ForeignInputHasArrayGroups(b->inputMappingFacts) &&
         xl6ForeignInputHasArrayPacks(a->inputMappingFacts)==xl6ForeignInputHasArrayPacks(b->inputMappingFacts) &&
         xl6ForeignInputHasFixedInputs(a->inputMappingFacts)==xl6ForeignInputHasFixedInputs(b->inputMappingFacts) &&
+        !((a->inputMappingFacts^b->inputMappingFacts)&XL6_FOREIGN_FRESH_FACTORY) &&
         xl6ForeignInputHasSpanPrefixes(a->inputMappingFacts)==xl6ForeignInputHasSpanPrefixes(b->inputMappingFacts) &&
         xl6ForeignInputHasDataSnapshots(a->inputMappingFacts)==xl6ForeignInputHasDataSnapshots(b->inputMappingFacts) &&
         xl6ForeignResultHasDataSnapshots(a->inputMappingFacts)==xl6ForeignResultHasDataSnapshots(b->inputMappingFacts) &&
