@@ -1,0 +1,115 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "codeRevision": "75164ec881e23d18601e80a147c22b6d0d3a8419",
+  "smoke": {
+    "isolated": {
+      "result": {
+        "path": "ide/build/Release/lsp-matrix-checkpoint-20261130/isolated-smoke/result.json",
+        "sha256": "02c681622cb54ac2cbbece3a4c68a4038c021e1e00c075f42a6d16692b7aee10",
+        "bytes": 139843
+      },
+      "plan": {
+        "path": "ide/build/Release/lsp-matrix-checkpoint-20261130/isolated-smoke/plan.json",
+        "sha256": "2ad1b365344431913809882f19927292f3c1efb477fbd121489ab4c9b0d8b2bd",
+        "bytes": 4469
+      },
+      "status": "passed",
+      "queries": 20,
+      "processes": 4,
+      "minimumAvailableCommitGiB": 6.879779815673828,
+      "journal": {
+        "path": "ide/build/Release/lsp-matrix-checkpoint-20261130/isolated-smoke/checkpoint.jsonl",
+        "sha256": "d61f04a89584e6be003fea7e38e13b6bd580f241356f158a04a2ac281294589d",
+        "bytes": 80932
+      },
+      "batches": 5
+    },
+    "paired": {
+      "result": {
+        "path": "ide/build/Release/lsp-matrix-checkpoint-20261130/paired-smoke/result.json",
+        "sha256": "4d98c9098ecee974be7e9e3dd71db6b3a811424fcfa6819b6cb5549fd88b2ec6",
+        "bytes": 139203
+      },
+      "plan": {
+        "path": "ide/build/Release/lsp-matrix-checkpoint-20261130/paired-smoke/plan.json",
+        "sha256": "114810d4a3bd7056da66d12aec9735b4f780548e52af1ee0275e20ff925301e4",
+        "bytes": 4469
+      },
+      "status": "passed",
+      "queries": 20,
+      "processes": 4,
+      "minimumAvailableCommitGiB": 6.8603668212890625,
+      "journal": {
+        "path": "ide/build/Release/lsp-matrix-checkpoint-20261130/paired-smoke/checkpoint.jsonl",
+        "sha256": "bc63ace48088b538fbca27581dcb715870928c1eecd983119fe0b1734cf1a970",
+        "bytes": 80344
+      },
+      "batches": 3
+    }
+  },
+  "historicalReplay": {
+    "path": "ide/build/Release/lsp-matrix-checkpoint-20261130/historical-readiness.json",
+    "sha256": "cd8603c796337af2b7e96d2b82dedf38d99237c057fe5333c57676b80628eb9b",
+    "bytes": 4005
+  },
+  "previousCheckpointWriteBytes": 481745589,
+  "previousTerminalResult": {
+    "path": "ide/build/Release/lsp-implementation-scale-20261130/windows-calibration-formal/benchmark/result.json",
+    "sha256": "e8ac0897b2a6cc25f05e4c97efc07ce39f9f271b0ee5ad99e0900eedee7c2a54",
+    "bytes": 10092281
+  },
+  "calibration": {
+    "receipt": {
+      "path": "ide/build/Release/lsp-matrix-checkpoint-20261130/windows-calibration/qualification.json",
+      "sha256": "104afe54965ce2945a0e1f69f9ba1a433e6c1a17900e1a0bb17ad5ef83aca513",
+      "bytes": 3428
+    },
+    "status": "benchmark-failed",
+    "queries": 1409,
+    "failedGates": [],
+    "observations": {
+      "result": {
+        "path": "ide/build/Release/lsp-matrix-checkpoint-20261130/windows-calibration/benchmark/result.json",
+        "sha256": "bdafd6b09422099135ef3f33315de435c58471947b61cc336860f77a19eb810d",
+        "bytes": 9740264
+      },
+      "plan": {
+        "path": "ide/build/Release/lsp-matrix-checkpoint-20261130/windows-calibration/benchmark/plan.json",
+        "sha256": "13a15facd0e7881a8ddaac7103c79c665496ad6202a53df07ef5469a143f96f9",
+        "bytes": 11173
+      },
+      "status": "failed",
+      "queries": 1409,
+      "processes": 94,
+      "minimumAvailableCommitGiB": 2.871746063232422,
+      "journal": {
+        "path": "ide/build/Release/lsp-matrix-checkpoint-20261130/windows-calibration/benchmark/checkpoint.jsonl",
+        "sha256": "6234a281e01e0157fb7dac92acefa9ac18ddea78dfc82eb6ca370fb3981d7c98",
+        "bytes": 5860419
+      },
+      "batches": 95
+    }
+  },
+  "equivalentCheckpointRewriteBytes": 458750913,
+  "readiness": {
+    "path": "ide/build/Release/lsp-matrix-checkpoint-20261130/windows-readiness.json",
+    "sha256": "c8fb22a8cf5f89f3af85ea6adf488cdcaeea7a7323914e76dfa4c6fa054eb0e4",
+    "bytes": 3718
+  },
+  "releaseStatus": "performance-pending",
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-matrix-checkpoint-20261130/evidence.tar.gz",
+      "sha256": "6f6f692a94f4732b27e36cb886f1d4b3024267617900b2d05ab502f3de74b6ff",
+      "bytes": 7137476
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-matrix-checkpoint-20261130/evidence.tar.gz.manifest.json",
+      "sha256": "a8472399f3ab9b2fd0ac87e7c8a5f1cc46f56748f61fad643387e43e854fb56a",
+      "bytes": 119481
+    },
+    "entries": 241,
+    "uniquePayloads": 120
+  }
+}
