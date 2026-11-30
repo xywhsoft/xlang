@@ -13,6 +13,7 @@ const char* xl6TokenKindName(XL6_TokenKind kind)
     case XL6_TK_BYTES: return "BYTES";
     case XL6_TK_FSTRING: return "FSTRING";
     case XL6_TK_TIME: return "TIME";
+    case XL6_TK_CURRENCY: return "CURRENCY";
     case XL6_TK_DOC: return "DOC";
     case XL6_TK_SEP: return "SEP";
     case XL6_KW_NULL: return "KW_NULL";

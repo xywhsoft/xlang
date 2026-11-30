@@ -284,7 +284,9 @@ static int xl6IrCgenAnalyzeInstructionNeeds(const XL6_IrModule* module,
         if ( module->instructions[i].kind == XL6_IR_INSTR_RUNTIME_CALL &&
              xl6IrCgenCheckedIntegerRuntimeOpIs(
                  module->instructions[i].runtimeOp) ) {
-            if(xl6IrArithmeticIntegerTargetIsNative(module->instructions[i].integerTarget))
+            if(instructionType && instructionType->cAbi == XL6_IR_C_ABI_CURRENCY_I64)
+                needs->needsCurrencyRuntime = 1;
+            else if(xl6IrArithmeticIntegerTargetIsNative(module->instructions[i].integerTarget))
                 needs->needsNativeCheckedIntegerArithmeticRuntime=1;
             else needs->needsCheckedIntegerArithmeticRuntime = 1;
             needs->needsErrorRuntime = 1;
@@ -918,7 +920,8 @@ static int xl6IrCgenAnalyzeInstructionNeeds(const XL6_IrModule* module,
             needs->needsXValueRuntime = 1;
         }
         if ( module->instructions[i].kind == XL6_IR_INSTR_RUNTIME_CALL &&
-             module->instructions[i].runtimeOp == XL6_IR_RUNTIME_XVALUE_TIME )
+             (module->instructions[i].runtimeOp == XL6_IR_RUNTIME_XVALUE_TIME ||
+              module->instructions[i].runtimeOp == XL6_IR_RUNTIME_XVALUE_CURRENCY) )
             needs->needsXValueRuntime = 1;
         if ( module->instructions[i].kind == XL6_IR_INSTR_RUNTIME_CALL &&
              module->instructions[i].runtimeOp == XL6_IR_RUNTIME_INTEGER_CONVERT_CHECKED ) {

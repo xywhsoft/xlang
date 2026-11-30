@@ -2100,6 +2100,11 @@ int xl6StdlibExpandModule(XL6_AstNode* root, XL6_DiagList* diags)
     }
     if (needsDateTime || xl6StdlibNodeUsesTypeName(root, "TimeFold"))
         xl6StdlibBuilderAppend(&builder, xl6StdlibTimeFoldSource);
+    if (xl6StdlibNodeUsesTypeName(root,"CurrencyRound") ||
+        xl6StdlibFuncUsed(used,"currency","toInt") ||
+        xl6StdlibFuncUsed(used,"currency","round") ||
+        xl6StdlibFuncUsed(used,"currency","mulRatio"))
+        xl6StdlibBuilderAppend(&builder, xl6StdlibCurrencyRoundSource);
     if (xl6StdlibNodeUsesTypeName(root, "RegexSplitFlags"))
         xl6StdlibBuilderAppend(&builder, xl6StdlibRegexSplitFlagsSource);
     if (xl6StdlibNodeUsesTypeName(root, "RegexFlags"))

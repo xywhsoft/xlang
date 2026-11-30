@@ -40,6 +40,12 @@ static bool render(const xvalue* value, TextSink sink, void* output,
             return false;
         return sink((xstrview){buffer, size}, output);
     }
+    case XVALUE_CURRENCY: {
+        xcurrency item;
+        if (!xrtValueGetCurrency(value, &item) ||
+            !xrtCurrencyWrite(item, buffer, sizeof(buffer), &size)) return false;
+        return sink((xstrview){buffer, size}, output);
+    }
     case XVALUE_STRING: {
         xstrview item;
         if (!xrtValueGetString(value, &item)) return false;

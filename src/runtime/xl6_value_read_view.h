@@ -48,7 +48,7 @@ typedef struct XL_ValueBorrowV1 {
     xvaluetype kind;
     const xvalue* ref;
     union { bool boolean; int64_t integer; uint64_t unsignedInteger;
-        double number; xstrview text; xbytesview bytes; } data;
+        double number; xstrview text; xbytesview bytes; xcurrency currency; } data;
 } XL_ValueBorrowV1;
 /* All fields are private runtime state. Zero initialize and never copy a live
  * scope. Same synchronous native call; no await, yield or thread transfer.

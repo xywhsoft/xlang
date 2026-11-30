@@ -90,7 +90,9 @@ int xl6IrCOwnedInstructionCompatible(const XL6_IrModule* module,const XL6_IrInst
             const XL6_IrInstruction* def=xl6IrValueDefinition(module,module->operands[ins->firstOperand+i],NULL);
             const XL6_IrType* type=def ? xl6IrTypeGet(&module->types,def->type) : NULL;
             if(!type || (!xl6IrTypeIsCOwned(type) && type->cAbi!=XL6_IR_C_ABI_MANAGED_STRING &&
-                type->cAbi!=XL6_IR_C_ABI_MANAGED_BYTES && !xl6IrTypeIsDynamicXValueBuiltin(module,def->type)))return 0;
+                type->cAbi!=XL6_IR_C_ABI_MANAGED_BYTES &&
+                !(type->cAbi==XL6_IR_C_ABI_CURRENCY_I64 && type->kind==XL6_IR_TYPE_BUILTIN) &&
+                !xl6IrTypeIsDynamicXValueBuiltin(module,def->type)))return 0;
         }
         return 1;
     }

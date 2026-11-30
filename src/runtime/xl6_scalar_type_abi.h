@@ -9,6 +9,8 @@
  * owner must not link all nullable/string/char profiles as a side effect. */
 #define XL6_CHAR_ID UINT64_C(0x76D1885EB4BC3548)
 #define XL6_CHAR_ABI "xl6.char.v1"
+#define XL6_CURRENCY_ID UINT64_C(0x90B371AA1630A418)
+#define XL6_CURRENCY_ABI "xl6.currency.v1"
 #define XL6_NULLABLE_BOOL_ID UINT64_C(0x982CC6CF0D1F40FE)
 #define XL6_NULLABLE_BOOL_ABI "xl6.nullable-bool.v1"
 #define XL6_NULLABLE_I64_ID UINT64_C(0x5EB7B3DDC1FB0B57)
@@ -53,6 +55,11 @@ static inline bool xl6CharTypeAbiV1(const xrttype* type)
 {
     return xl6ClosedScalarTypeAbiV1(type,false,XL6_CHAR_ID,XL6_CHAR_ABI,
         sizeof(uint32_t),_Alignof(uint32_t));
+}
+static inline bool xl6CurrencyTypeAbiV1(const xrttype* type)
+{
+    return xl6ClosedScalarTypeAbiV1(type,false,XL6_CURRENCY_ID,XL6_CURRENCY_ABI,
+        sizeof(xcurrency),_Alignof(xcurrency));
 }
 /* Shape checks reference no optional factories, preserving per-profile
  * pruning. The private native caller supplies an immutable resident getter

@@ -43,6 +43,7 @@ static const char* xl6IrCgenType(const XL6_IrModule* module, XL6_IrTypeId type)
     case XL6_IR_C_ABI_BOOL: return "bool";
     case XL6_IR_C_ABI_I64: return "int64_t";
     case XL6_IR_C_ABI_TIME_I64: return "int64_t";
+    case XL6_IR_C_ABI_CURRENCY_I64: return "xcurrency";
     case XL6_IR_C_ABI_U64: return "uint64_t";
     case XL6_IR_C_ABI_TYPE_ID: return "uint64_t";
     case XL6_IR_C_ABI_F64: return "double";

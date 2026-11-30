@@ -23,6 +23,13 @@ static int xl6IrCgenEmitCOwned(XL6_Output* out,const XL6_IrModule* module,
             if(xl6IrTypeIsCOwned(type) || type->cAbi==XL6_IR_C_ABI_MANAGED_STRING)
                 xl6OutputPrintf(out,"    c_print_%u[%lu].Kind=%d; c_print_%u[%lu].Data=v%u.Data; c_print_%u[%lu].Size=v%u.Size;\n",
                     result,(unsigned long)i,type->cAbi==XL6_IR_C_ABI_C_BYTES ? 2 : 1,result,(unsigned long)i,value,result,(unsigned long)i,value);
+            else if(type->cAbi==XL6_IR_C_ABI_CURRENCY_I64) {
+                xl6OutputPrintf(out,"    char c_print_currency_%u_%lu[XRT_CURRENCY_TEXT_CAPACITY];\n"
+                    "    if(!xrtCurrencyWrite(v%u,c_print_currency_%u_%lu,sizeof(c_print_currency_%u_%lu),&c_print_%u[%lu].Size))abort();\n"
+                    "    c_print_%u[%lu].Kind=1; c_print_%u[%lu].Data=c_print_currency_%u_%lu;\n",
+                    result,(unsigned long)i,value,result,(unsigned long)i,result,(unsigned long)i,
+                    result,(unsigned long)i,result,(unsigned long)i,result,(unsigned long)i,result,(unsigned long)i);
+            }
             else if(type->cAbi==XL6_IR_C_ABI_MANAGED_BYTES)
                 xl6OutputPrintf(out,"    { xbytesview bytes={0}; if(!xrtValueGetBytes(v%u,&bytes))abort();\n"
                     "      c_print_%u[%lu].Kind=2; c_print_%u[%lu].Data=bytes.Data; c_print_%u[%lu].Size=bytes.Size; }\n",

@@ -44,6 +44,7 @@ static int xl6ParserTokenKind(const XL6_Token* token)
     case XL6_TK_BYTES: return XL6PG_BYTES;
     case XL6_TK_FSTRING: return XL6PG_FSTRING;
     case XL6_TK_TIME: return XL6PG_TIME;
+    case XL6_TK_CURRENCY: return XL6PG_CURRENCY;
     case XL6_TK_DOC: return XL6PG_DOC;
     case XL6_TK_SEP: return XL6PG_SEP;
     case XL6_KW_TRY: return XL6PG_KW_TRY;
@@ -1096,6 +1097,7 @@ static int xl6ParserTokenStartsExpression(int kind)
     case XL6_TK_IDENT:
     case XL6_TK_INT:
     case XL6_TK_FLOAT:
+    case XL6_TK_CURRENCY:
     case XL6_TK_STRING:
     case XL6_TK_FSTRING:
     case XL6_TK_TIME:

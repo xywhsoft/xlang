@@ -525,7 +525,9 @@ static int xl6IrCgenEmitXValueProjectionInstruction(
                     : result->cAbi == XL6_IR_C_ABI_F64
                         ? "xrtValueGetFloat"
                         : result->cAbi == XL6_IR_C_ABI_TIME_I64
-                            ? "xrtValueGetTime" : NULL;
+                            ? "xrtValueGetTime"
+                            : result->cAbi == XL6_IR_C_ABI_CURRENCY_I64
+                                ? "xrtValueGetCurrency" : NULL;
         if ( getter == NULL || instruction->payloadType != instruction->type ||
              result->ownershipAbi != XL6_IR_OWNERSHIP_ABI_TRIVIAL ||
              result->nullAbi != XL6_IR_NULL_ABI_NONE ) return 0;
@@ -567,6 +569,13 @@ static int xl6IrCgenEmitXValueProjectionInstruction(
             (unsigned long long)identity->typeValueId);
     } else if ( instruction->runtimeOp ==
                 XL6_IR_RUNTIME_XVALUE_CAST_CHECKED ) {
+        if (instruction->castAbi==XL6_IR_CAST_XVALUE_TO_CURRENCY_CHECKED) {
+            if (instruction->payloadType!=instruction->type || result->cAbi!=XL6_IR_C_ABI_CURRENCY_I64 ||
+                result->kind==XL6_IR_TYPE_NULLABLE) return 0;
+            xl6OutputPrintf(out,"    bool projection_ok_%u = xrtValueGetCurrency(v%u, &v%u);\n",
+                (unsigned)instruction->result,(unsigned)operand,(unsigned)instruction->result);
+            return xl6OutputHasFailed(out) ? -1 : 1;
+        }
         if (instruction->castAbi==XL6_IR_CAST_XVALUE_TO_CHAR_CHECKED) {
             if (instruction->payloadType!=instruction->type || result->kind==XL6_IR_TYPE_NULLABLE ||
                 result->cAbi!=XL6_IR_C_ABI_CHAR_U32 || !result->typeValueId) return 0;
@@ -669,6 +678,13 @@ static int xl6IrCgenEmitXValueProjectionInstruction(
                 (unsigned int)instruction->result, (unsigned int)operand,
                 (unsigned int)xl6IrValueAdmissionAbiForType(&module->types, identity),
                 (unsigned long long)identity->typeValueId, (unsigned int)instruction->result);
+        } else if (instruction->castAbi == XL6_IR_CAST_XVALUE_TO_NULLABLE_CURRENCY_TRY) {
+            if (identity->cAbi != XL6_IR_C_ABI_CURRENCY_I64) return 0;
+            unsigned resultId = (unsigned)instruction->result;
+            xl6OutputPrintf(out,"    v%u = (%s){0};\n"
+                "    v%u.hasValue = v%u != NULL && xrtValueType(v%u) == XVALUE_CURRENCY && "
+                "xrtValueGetCurrency(v%u, &v%u.value);\n",
+                resultId,result->cName,resultId,(unsigned)operand,(unsigned)operand,(unsigned)operand,resultId);
         } else xl6OutputPrintf(out,
                 "    v%u = xlir_xvalue_try_cast_%s(v%u, 0x%016llXULL);\n",
                 (unsigned int)instruction->result, result->cName,

@@ -170,7 +170,7 @@ static int xl6CompiledLiteralConstant(const XL6_AstNode* node,unsigned depth)
     if(!node || depth>128)return 0;
     switch(node->kind) {
     case XL6_AST_INT: case XL6_AST_FLOAT: case XL6_AST_STRING: case XL6_AST_CHAR:
-    case XL6_AST_BYTES: case XL6_AST_TIME: case XL6_AST_BOOL: case XL6_AST_NULL:
+    case XL6_AST_BYTES: case XL6_AST_TIME: case XL6_AST_CURRENCY: case XL6_AST_BOOL: case XL6_AST_NULL:
     case XL6_AST_UNARY: case XL6_AST_BINARY: case XL6_AST_CONDITIONAL: break;
     default:return 0;
     }

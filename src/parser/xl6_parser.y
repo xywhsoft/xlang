@@ -2552,6 +2552,7 @@ atom(A) ::= CHAR(N). { A = xl6PParseLiteral(ctx, &N, XL6_AST_CHAR); }
 atom(A) ::= BYTES(N). { A = xl6PParseLiteral(ctx, &N, XL6_AST_BYTES); }
 atom(A) ::= FSTRING(N). { A = xl6PParseFString(ctx, &N); }
 atom(A) ::= TIME(N). { A = xl6AstNew(XL6_AST_TIME, &N); }
+atom(A) ::= CURRENCY(N). { A = xl6AstNew(XL6_AST_CURRENCY, &N); }
 atom(A) ::= KW_TRUE(N). { A = xl6AstNewText(XL6_AST_BOOL, "true", 4, &N); }
 atom(A) ::= KW_FALSE(N). { A = xl6AstNewText(XL6_AST_BOOL, "false", 5, &N); }
 atom(A) ::= KW_NULL(N). { A = xl6AstNew(XL6_AST_NULL, &N); }

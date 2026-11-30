@@ -554,9 +554,11 @@ static int xl6IrCgenEmitScalarRuntimeInstruction(
                     xl6OutputPrintf(out, "    v%u = xrtValueRetain(xrtValueBool(v%u));\n",
                                     (unsigned int)instruction->result,
                                      (unsigned int)module->operands[instruction->firstOperand]);
-                } else if ( instruction->runtimeOp == XL6_IR_RUNTIME_XVALUE_CHAR ) {
-                    xl6OutputPrintf(out, "    v%u = xrtValueChar(v%u);\n",
+                } else if ( instruction->runtimeOp == XL6_IR_RUNTIME_XVALUE_CHAR ||
+                            instruction->runtimeOp == XL6_IR_RUNTIME_XVALUE_CURRENCY ) {
+                    xl6OutputPrintf(out, "    v%u = %s(v%u);\n",
                                     (unsigned int)instruction->result,
+                                    instruction->runtimeOp == XL6_IR_RUNTIME_XVALUE_CHAR ? "xrtValueChar" : "xrtValueCurrency",
                                     (unsigned int)module->operands[instruction->firstOperand]);
                 } else if ( instruction->runtimeOp == XL6_IR_RUNTIME_XVALUE_U64 ) {
                     xl6OutputPrintf(out, "    v%u = xrtValueUInt(v%u);\n",

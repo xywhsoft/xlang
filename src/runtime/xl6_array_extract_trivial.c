@@ -26,6 +26,7 @@ static bool logicalType(const xrttype* base,unsigned int rule)
     case XL6_VALUE_ADMIT_F32: return base==xrtTypeFloat32();
     case XL6_VALUE_ADMIT_F64: return base==xrtTypeFloat64();
     case XL6_VALUE_ADMIT_TIME: return base==xrtTypeTime();
+    case XL6_VALUE_ADMIT_CURRENCY: return xl6CurrencyTypeAbiV1(base);
     case XL6_VALUE_ADMIT_CHAR: return xl6CharTypeAbiV1(base);
     default: return false;
     }

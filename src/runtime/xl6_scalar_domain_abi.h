@@ -17,7 +17,7 @@ static inline uint32_t xl6ScalarEnumDomainV1(unsigned rule)
 }
 static inline uint32_t xl6ScalarPrimitiveDomainV1(unsigned rule)
 {
-    return rule>=XL6_VALUE_ADMIT_BOOL && rule<=XL6_VALUE_ADMIT_TIME
+    return rule>=XL6_VALUE_ADMIT_BOOL && rule<=XL6_VALUE_ADMIT_CURRENCY
         ? XL6_SCALAR_DOMAIN_PRIMITIVE_V1|rule : 0;
 }
 static inline bool xl6ScalarDomainTagValidV1(uint32_t domain)

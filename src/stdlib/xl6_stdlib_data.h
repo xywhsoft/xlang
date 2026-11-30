@@ -6,7 +6,7 @@
 #include "src/ast/xl6_ast.h"
 
 #define XL6_STDLIB_CONST_COUNT 202
-#define XL6_STDLIB_FUNC_COUNT 1070
+#define XL6_STDLIB_FUNC_COUNT 1078
 extern const char* xl6StdlibMemorySource;
 extern const char* xl6StdlibObjectPoolsSource;
 extern const char* xl6StdlibNetBackendSource;
@@ -104,6 +104,7 @@ extern const char* xl6StdlibRegexFlagsSource;
 extern const char* xl6StdlibPatternSource;
 extern const char* xl6StdlibDateTimeSource;
 extern const char* xl6StdlibTimeFoldSource;
+extern const char* xl6StdlibCurrencyRoundSource;
 extern const char* xl6StdlibIoProtocolsSource;
 extern const char* xl6StdlibVfsSource;
 extern const char* xl6StdlibFsFileSource;

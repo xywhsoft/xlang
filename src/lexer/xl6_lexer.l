@@ -225,6 +225,7 @@ FLOAT_B        {DIGIT}({DIGIT}|_)*[eE][+-]?{DIGIT}({DIGIT}|_)*
 "#"[^#\r\n]*                       { return xl6SetErrorToken(yyscanner, "未闭合的时间字面量"); }
 
 {FLOAT_A}|{FLOAT_B}                { xl6SetToken(yyscanner, XL6_TK_FLOAT); return XL6_TK_FLOAT; }
+"$"{DIGIT}+(\.{DIGIT}+)?           { xl6SetToken(yyscanner, XL6_TK_CURRENCY); return XL6_TK_CURRENCY; }
 {HEX_INT}|{OCT_INT}|{BIN_INT}|{DEC_INT} { xl6SetToken(yyscanner, XL6_TK_INT); return XL6_TK_INT; }
 
 "::"                               { xl6SetToken(yyscanner, XL6_TK_SCOPE); return XL6_TK_SCOPE; }

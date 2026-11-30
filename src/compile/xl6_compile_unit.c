@@ -1034,6 +1034,7 @@ static const XL6_ArtifactRuntimeComponent xl6ArtifactComponents[] = {
         {"XRT_MODULE_VALUE_CONTAINER","XRUNTIME_MODULE_RUNTIME_TYPE_STRING"}},
     {"src/runtime/xl6_native_callback_group.c",D(R(NATIVE_CALLBACK)),
         {"XRT_MODULE_MEMORY","XRT_MODULE_ATOMIC"}},
+    {"src/runtime/xl6_currency.c",D(),{"XRT_MODULE_CURRENCY","XRUNTIME_MODULE_TYPED_VALUE"}},
 };
 _Static_assert(sizeof(xl6ArtifactComponents)/sizeof(xl6ArtifactComponents[0]) == XL6_ARTIFACT_RUNTIME_COUNT,
     "Every resident component needs one dependency descriptor");

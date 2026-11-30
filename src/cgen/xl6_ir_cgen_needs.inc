@@ -304,3 +304,4 @@ XL6_IR_CGEN_NEED(int, needsI64RangeContainsRuntime, NONE)
 XL6_IR_CGEN_NEED(unsigned, namedValueOperations, NONE)
 
 XL6_IR_CGEN_NEED(int, needsNativeSequenceRuntime, NONE)
+XL6_IR_CGEN_NEED(int, needsCurrencyRuntime, CURRENCY)

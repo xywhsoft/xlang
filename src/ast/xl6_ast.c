@@ -79,6 +79,7 @@ const char* xl6AstKindName(XL6_AstKind kind)
     case XL6_AST_INTERP_STRING: return "interp_string";
     case XL6_AST_INTERP_TEXT: return "interp_text";
     case XL6_AST_TIME: return "time";
+    case XL6_AST_CURRENCY: return "currency";
     case XL6_AST_BOOL: return "bool";
     case XL6_AST_NULL: return "null";
     case XL6_AST_CALL: return "call";

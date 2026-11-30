@@ -52,7 +52,8 @@ static const XL6_BuiltinTypeSeed g_xl6BuiltinTypeSeeds[] = {
     {"sem", NULL, 0, 0},
     /* Append new builtins so existing semantic registry identities stay stable. */
     {"cstring", "xlang.cstring.v1", 0, 0}, {"cbytes", "xlang.cbytes.v1", 0, 0},
-    {"NativeSequence", "xlang.native-sequence.v1", 1, 1}
+    {"NativeSequence", "xlang.native-sequence.v1", 1, 1},
+    {"currency", "xrt.currency", 0, 0}
 };
 
 int xl6TypeRegistryIsBuiltinName(const char* name)

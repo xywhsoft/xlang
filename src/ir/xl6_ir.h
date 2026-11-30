@@ -499,7 +499,8 @@ typedef enum XL6_IrCAbi {
     XL6_IR_C_ABI_C_RECORD,
     XL6_IR_C_ABI_C_ARRAY,
     XL6_IR_C_ABI_C_FUNCTION_POINTER,
-    XL6_IR_C_ABI_NATIVE_SEQUENCE_READ_PTR
+    XL6_IR_C_ABI_NATIVE_SEQUENCE_READ_PTR,
+    XL6_IR_C_ABI_CURRENCY_I64
 } XL6_IrCAbi;
 
 /* Exact pointer-free scalar bytes can use the existing resident cell carrier.
@@ -721,6 +722,7 @@ typedef enum XL6_IrNativeSlotAbi {
     XL6_IR_NATIVE_SLOT_FOREIGN_VIEW_V1,
     XL6_IR_NATIVE_SLOT_FOREIGN_SCOPE_VIEW_V1,
     XL6_IR_NATIVE_SLOT_NULLABLE_FOREIGN_SCOPE_VIEW_V1,
+    XL6_IR_NATIVE_SLOT_CURRENCY,
 } XL6_IrNativeSlotAbi;
 
 /* Target resident Sequence recipe, not permission to reinterpret an existing
@@ -2331,6 +2333,7 @@ typedef enum XL6_IrRuntimeOp {
     XL6_IR_RUNTIME_INTEGER_ADD_CHECKED,
     XL6_IR_RUNTIME_INTEGER_SUB_CHECKED,
     XL6_IR_RUNTIME_INTEGER_MUL_CHECKED,
+    XL6_IR_RUNTIME_XVALUE_CURRENCY,
     XL6_IR_RUNTIME_COUNT
 } XL6_IrRuntimeOp;
 
@@ -2393,6 +2396,7 @@ typedef struct XL6_IrRuntimeTypeMap {
     uint64 charTypeValueId;
     /* Reflection tokens use UInt physically but are not numeric values. */
     uint64 typeTypeValueId;
+    uint64 currencyTypeValueId;
 } XL6_IrRuntimeTypeMap;
 
 /* Checked integer conversion normalizes every accepted language/C source
@@ -2599,6 +2603,8 @@ typedef enum XL6_IrCastAbi {
     XL6_IR_CAST_XVALUE_TO_NULLABLE_NATIVE_SCALAR_TRY,
     XL6_IR_CAST_XVALUE_TO_NULLABLE_BYTES_TRY,
     XL6_IR_CAST_XVALUE_TO_NULLABLE_CHAR_TRY,
+    XL6_IR_CAST_XVALUE_TO_CURRENCY_CHECKED,
+    XL6_IR_CAST_XVALUE_TO_NULLABLE_CURRENCY_TRY,
     XL6_IR_CAST_COUNT
 } XL6_IrCastAbi;
 

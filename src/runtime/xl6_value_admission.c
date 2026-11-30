@@ -28,9 +28,9 @@ bool xl6ValueTryReadIntegerV1(const xvalue* source, unsigned int rule, uint64_t 
 
 bool xl6ValueAdmitsV1(const xvalue* value, unsigned int rule, bool nullable, uint64_t identity)
 {
-    if (!value || rule <= XL6_VALUE_ADMIT_NONE || rule > XL6_VALUE_ADMIT_TIME) return false;
+    if (!value || rule <= XL6_VALUE_ADMIT_NONE || rule > XL6_VALUE_ADMIT_CURRENCY) return false;
     xvaluetype tag=xrtValueType(value);
-    if (rule==XL6_VALUE_ADMIT_ANY) return tag>=XVALUE_NULL && tag<=XVALUE_CHAR;
+    if (rule==XL6_VALUE_ADMIT_ANY) return tag>=XVALUE_NULL && tag<=XVALUE_CURRENCY;
     if (tag==XVALUE_NULL) return nullable;
     /* A nominal inline class/union can share a primitive physical tag (Xid
      * uses bytes). Its explicit identity is not permission to reinterpret it
@@ -58,6 +58,7 @@ bool xl6ValueAdmitsV1(const xvalue* value, unsigned int rule, bool nullable, uin
     case XL6_VALUE_ADMIT_STRING: return tag==XVALUE_STRING;
     case XL6_VALUE_ADMIT_BYTES: return tag==XVALUE_BYTES;
     case XL6_VALUE_ADMIT_TIME: return tag==XVALUE_TIME;
+    case XL6_VALUE_ADMIT_CURRENCY: return tag==XVALUE_CURRENCY;
     default: return false;
     }
 }
@@ -147,7 +148,7 @@ static bool admits(const xvalue* value, const void* opaque)
 }
 xvalue* xl6CollectionCheckedTakeV1(xvalue* source, int container, unsigned int rule, bool nullable, uint64_t identity)
 {
-    if (rule>XL6_VALUE_ADMIT_TIME || (rule==XL6_VALUE_ADMIT_NONE && nullable))
+    if (rule>XL6_VALUE_ADMIT_CURRENCY || (rule==XL6_VALUE_ADMIT_NONE && nullable))
         return xl6AdmissionFailure(source,NULL,XERR_ARGUMENT);
     const PrimitiveContext context={rule,nullable,identity};
     return xl6AdmissionCollectionTake(source,container,

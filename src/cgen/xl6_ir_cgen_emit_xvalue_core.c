@@ -125,6 +125,7 @@ static int xl6IrCgenEmitXValueCoreRuntime(
                 "    case 12: return 0x%016llXULL;\n"
                 "    case 13: return 0x%016llXULL;\n"
                 "    case 14: return 0x%016llXULL;\n"
+                "    case XVALUE_CURRENCY: return 0x%016llXULL;\n"
                 "    default: return 0x%016llXULL;\n"
                 "    }\n"
                 "}\n",
@@ -144,6 +145,7 @@ static int xl6IrCgenEmitXValueCoreRuntime(
                 (unsigned long long)map->objectTypeValueId,
                 (unsigned long long)map->u64TypeValueId,
                 (unsigned long long)map->charTypeValueId,
+                (unsigned long long)map->currencyTypeValueId,
                 (unsigned long long)map->fallbackTypeValueId);
         }
         if ( needs->needsXValueCheckedCastRuntime )

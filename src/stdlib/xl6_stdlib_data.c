@@ -1274,6 +1274,25 @@ static const char xl6StdMathDivRemBody[] =
 
 /* Parse is a closed scalar ABI. tryParse is only language exception/tuple
  * glue; it catches input/range errors, not runtime resource failures. */
+const char* xl6StdlibCurrencyRoundSource =
+    "enum CurrencyRound as int\n    towardZero = 0\n    halfEven = 1\n    halfAwayFromZero = 2\nend\n";
+static const char xl6StdCurrency_construct[] =
+    "extern \"xl6CurrencyParseV1\" func __xl_std_currency_construct(string text) as currency\n";
+static const char xl6StdCurrency_parse[] =
+    "extern \"xl6CurrencyParseV1\" func __xl_std_currency_parse(string text) as currency\n";
+static const char xl6StdCurrency_from_int[] =
+    "extern \"xl6CurrencyFromIntV1\" func __xl_std_currency_from_int(int value) as currency\n";
+static const char xl6StdCurrency_to_int[] =
+    "extern \"xl6CurrencyToIntV1\" func __xl_std_currency_to_int(currency value, CurrencyRound mode = CurrencyRound.towardZero) as int\n";
+static const char xl6StdCurrency_mul_ratio[] =
+    "extern \"xl6CurrencyMulRatioV1\" func __xl_std_currency_mul_ratio(currency value, int numerator, int denominator, CurrencyRound mode = CurrencyRound.halfEven) as currency\n";
+static const char xl6StdCurrency_round[] =
+    "extern \"xl6CurrencyRoundV1\" func __xl_std_currency_round(currency value, int digits, CurrencyRound mode = CurrencyRound.halfEven) as currency\n";
+static const char xl6StdCurrency_abs[] =
+    "extern \"xl6CurrencyAbsV1\" func __xl_std_currency_abs(currency value) as currency\n";
+static const char xl6StdCurrency_format[] =
+    "extern \"xl6CurrencyTextV1\" func __xl_std_currency_format(currency value) as string\n";
+
 static const char xl6StdIntParseBody[] =
     "extern \"xl6NumberIntParseV1\" func __xl_std_int_parse(string text, int base = 10, int flags = 0, int size = -1) as int\n";
 static const char xl6StdIntTryParseBody[] =
@@ -3853,6 +3872,14 @@ const XL6_StdlibFunc xl6StdlibFuncs[] = {
     {"int", "toString", "__xl_std_int_to_string", NULL, NULL, 0, "string", xl6StdIntStringBody},
     {"int", "toString", "__xl_std_int_to_string", NULL, NULL, 0, "string", xl6StdUIntStringBody},
     {"float", "toString", "__xl_std_float_to_string", NULL, NULL, 0, "string", xl6StdFloatStringBody},
+    {"", "currency", "__xl_std_currency_construct", NULL, NULL, 0, "currency", xl6StdCurrency_construct},
+    {"currency", "parse", "__xl_std_currency_parse", NULL, NULL, 0, "currency", xl6StdCurrency_parse},
+    {"currency", "fromInt", "__xl_std_currency_from_int", NULL, NULL, 0, "currency", xl6StdCurrency_from_int},
+    {"currency", "toInt", "__xl_std_currency_to_int", NULL, NULL, 0, "int", xl6StdCurrency_to_int},
+    {"currency", "mulRatio", "__xl_std_currency_mul_ratio", NULL, NULL, 0, "currency", xl6StdCurrency_mul_ratio},
+    {"currency", "round", "__xl_std_currency_round", NULL, NULL, 0, "currency", xl6StdCurrency_round},
+    {"currency", "abs", "__xl_std_currency_abs", NULL, NULL, 0, "currency", xl6StdCurrency_abs},
+    {"currency", "format", "__xl_std_currency_format", NULL, NULL, 0, "string", xl6StdCurrency_format},
     {"int", "parse", "__xl_std_int_parse", NULL, NULL, 0, "int", xl6StdIntParseBody},
     {"int", "tryParse", "__xl_std_int_try_parse", NULL, NULL, 0, "(bool, int)", xl6StdIntTryParseBody},
     {"uint64", "parse", "__xl_std_uint64_parse", NULL, NULL, 0, "uint64", xl6StdUInt64ParseBody},

@@ -85,6 +85,7 @@ static bool physical(const xrttype* type, unsigned int transfer, unsigned int ru
     case XL6_VALUE_ADMIT_F64: return type==xrtTypeFloat64();
     case XL6_VALUE_ADMIT_TIME: return type==xrtTypeTime();
     case XL6_VALUE_ADMIT_CHAR: return xl6CharTypeAbiV1(type);
+    case XL6_VALUE_ADMIT_CURRENCY: return xl6CurrencyTypeAbiV1(type);
     default: return false;
     }
 }

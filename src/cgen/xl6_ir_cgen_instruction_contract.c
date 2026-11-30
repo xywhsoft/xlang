@@ -820,6 +820,21 @@ static int xl6IrCgenEmitCheckedIntegerArithmetic(
     int operation;
     if ( !xl6IrCgenRuntimeCheckedIntegerArithmeticAbi(module, instruction) )
         return 0;
+    const XL6_IrType* resultType = xl6IrTypeGet(&module->types, instruction->type);
+    if (resultType->cAbi == XL6_IR_C_ABI_CURRENCY_I64) {
+        unsigned left = (unsigned)module->operands[instruction->firstOperand];
+        unsigned right = (unsigned)module->operands[instruction->firstOperand+1];
+        unsigned result = (unsigned)instruction->result;
+        const XL6_IrNode* origin = xl6IrNodeGet(module, instruction->origin);
+        if (origin && origin->opcode == XL6_IR_OPCODE_NEG)
+            xl6OutputPrintf(out, "    bool projection_ok_%u = xrtCurrencyNeg(v%u, &v%u);\n", result, right, result);
+        else {
+            helper = instruction->runtimeOp == XL6_IR_RUNTIME_INTEGER_ADD_CHECKED ? "xrtCurrencyAdd" :
+                instruction->runtimeOp == XL6_IR_RUNTIME_INTEGER_SUB_CHECKED ? "xrtCurrencySub" : "xrtCurrencyMulInt";
+            xl6OutputPrintf(out, "    bool projection_ok_%u = %s(v%u, v%u, &v%u);\n", result, helper, left, right, result);
+        }
+        return !xl6OutputHasFailed(out);
+    }
     if(xl6IrArithmeticIntegerTargetIsNative(instruction->integerTarget)) {
         static const char* const names[]={NULL,"Char","SChar","UChar","Short","UShort",
             "Int","UInt","Long","ULong","LongLong","ULongLong","Size","SSize",

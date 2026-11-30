@@ -93,7 +93,8 @@ typedef enum XL6_AstKind {
     XL6_AST_ASSERT,
     XL6_AST_BREAK,
     XL6_AST_CONTINUE,
-    XL6_AST_C_RECORD
+    XL6_AST_C_RECORD,
+    XL6_AST_CURRENCY
 } XL6_AstKind;
 
 static inline int xl6AstKindIsAggregate(XL6_AstKind kind)

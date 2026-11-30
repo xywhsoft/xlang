@@ -124,5 +124,6 @@
 #define XL6PG_BYTES                          124
 #define XL6PG_FSTRING                        125
 #define XL6PG_TIME                           126
-#define XL6PG_KW_MATCH                       127
-#define XL6PG_RBRACE                         128
+#define XL6PG_CURRENCY                       127
+#define XL6PG_KW_MATCH                       128
+#define XL6PG_RBRACE                         129

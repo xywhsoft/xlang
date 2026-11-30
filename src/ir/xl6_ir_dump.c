@@ -176,6 +176,7 @@ static void xl6IrDumpExpr(XL6_Output* out, const XL6_AstNode* node)
     case XL6_AST_FLOAT:
     case XL6_AST_STRING:
     case XL6_AST_TIME:
+    case XL6_AST_CURRENCY:
     case XL6_AST_BOOL:
         xl6IrText(out, node->text);
         break;

@@ -93,6 +93,9 @@ static inline xvalue* xl6PersistenceRestoreScalarCheckedV1(
     case XL6_VALUE_ADMIT_TIME:
         if (json || tag != XVALUE_TIME) return xl6PersistenceRejectScalarV1(rejected);
         break;
+    case XL6_VALUE_ADMIT_CURRENCY:
+        if (json || tag != XVALUE_CURRENCY) return xl6PersistenceRejectScalarV1(rejected);
+        break;
     default: return NULL;
     }
     return xrtValueClone(source);

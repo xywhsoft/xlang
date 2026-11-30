@@ -10,7 +10,8 @@ static int xl6IrCgenRequireErrorResult(
         return xl6IrCgenDiag(diags, module, declaration,
             "XLIR C emitter error-result ABI is unresolved");
     else if ( type->cAbi == XL6_IR_C_ABI_BOOL ) needs->needsResultBool = 1;
-    else if ( type->cAbi == XL6_IR_C_ABI_I64 || type->cAbi == XL6_IR_C_ABI_TIME_I64 )
+    else if ( type->cAbi == XL6_IR_C_ABI_I64 || type->cAbi == XL6_IR_C_ABI_TIME_I64 ||
+              type->cAbi == XL6_IR_C_ABI_CURRENCY_I64 )
         needs->needsResultI64 = 1;
     else if ( type->cAbi == XL6_IR_C_ABI_U64 ) needs->needsResultU64 = 1;
     else if ( type->cAbi == XL6_IR_C_ABI_TYPE_ID ) needs->needsResultTypeId = 1;

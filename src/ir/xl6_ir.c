@@ -313,6 +313,7 @@ static XL6_IrCAbi xl6IrCAbiFromFrontend(XL6_TypeAbiId abiId, const char* canonic
     if ( abiId == xl6TypeAbiIdText("xrt.time") ||
          (canonicalName != NULL && strcmp(canonicalName, "time") == 0) )
         return XL6_IR_C_ABI_TIME_I64;
+    if ( abiId == xl6TypeAbiIdText("xrt.currency") ) return XL6_IR_C_ABI_CURRENCY_I64;
     if ( canonicalName != NULL ) {
         if ( strcmp(canonicalName, "c_char") == 0 ) return XL6_IR_C_ABI_C_CHAR;
         if ( strcmp(canonicalName, "c_schar") == 0 ) return XL6_IR_C_ABI_C_SCHAR;
@@ -479,6 +480,7 @@ static const char* xl6IrTypeExpectedErrorResultCName(
     case XL6_IR_C_ABI_BOOL: return "xlir_result_bool";
     case XL6_IR_C_ABI_I64: return "xlir_result_i64";
     case XL6_IR_C_ABI_TIME_I64: return "xlir_result_i64";
+    case XL6_IR_C_ABI_CURRENCY_I64: return "xlir_result_i64";
     case XL6_IR_C_ABI_U64: return "xlir_result_u64";
     case XL6_IR_C_ABI_TYPE_ID: return "xlir_result_type_id";
     case XL6_IR_C_ABI_F64: return "xlir_result_f64";
@@ -715,6 +717,7 @@ XL6_ValueAdmissionV1 xl6IrValueAdmissionAbiForType(const XL6_IrTypePool* pool, c
     case XL6_IR_C_ABI_MANAGED_STRING: return XL6_VALUE_ADMIT_STRING;
     case XL6_IR_C_ABI_MANAGED_BYTES: return XL6_VALUE_ADMIT_BYTES;
     case XL6_IR_C_ABI_TIME_I64: return XL6_VALUE_ADMIT_TIME;
+    case XL6_IR_C_ABI_CURRENCY_I64: return XL6_VALUE_ADMIT_CURRENCY;
     case XL6_IR_C_ABI_RUNTIME_XVALUE_PTR: return XL6_VALUE_ADMIT_ANY;
     default: return XL6_VALUE_ADMIT_NONE;
     }
@@ -758,6 +761,7 @@ XL6_ValueDefaultAbiV1 xl6IrValueDefaultAbiForType(const XL6_IrTypePool* pool,con
     case XL6_VALUE_ADMIT_STRING: return XL6_VALUE_DEFAULT_STRING;
     case XL6_VALUE_ADMIT_BYTES: return XL6_VALUE_DEFAULT_BYTES;
     case XL6_VALUE_ADMIT_TIME: return XL6_VALUE_DEFAULT_TIME;
+    case XL6_VALUE_ADMIT_CURRENCY: return XL6_VALUE_DEFAULT_CURRENCY;
     default: return XL6_VALUE_DEFAULT_FORBIDDEN;
     }
 }
@@ -833,6 +837,7 @@ XL6_IrNativeSlotAbi xl6IrNativeSlotAbiForType(const XL6_IrTypePool* pool, const 
     case XL6_IR_C_ABI_TIME_I64: return XL6_IR_NATIVE_SLOT_TIME;
     case XL6_IR_C_ABI_TYPE_ID: return XL6_IR_NATIVE_SLOT_TYPE_ID;
     case XL6_IR_C_ABI_CHAR_U32: return XL6_IR_NATIVE_SLOT_CHAR;
+    case XL6_IR_C_ABI_CURRENCY_I64: return XL6_IR_NATIVE_SLOT_CURRENCY;
     case XL6_IR_C_ABI_C_CHAR: return XL6_IR_NATIVE_SLOT_C_CHAR;
     case XL6_IR_C_ABI_C_SCHAR: return XL6_IR_NATIVE_SLOT_C_SCHAR;
     case XL6_IR_C_ABI_C_UCHAR: return XL6_IR_NATIVE_SLOT_C_UCHAR;
@@ -871,6 +876,7 @@ const char* xl6IrNativeSlotAbiName(XL6_IrNativeSlotAbi abi)
     case XL6_IR_NATIVE_SLOT_TIME: return "time";
     case XL6_IR_NATIVE_SLOT_TYPE_ID: return "type-id";
     case XL6_IR_NATIVE_SLOT_CHAR: return "char";
+    case XL6_IR_NATIVE_SLOT_CURRENCY: return "currency";
     case XL6_IR_NATIVE_SLOT_STRING: return "string";
     case XL6_IR_NATIVE_SLOT_NULLABLE_STRING: return "nullable-string";
     case XL6_IR_NATIVE_SLOT_XVALUE_CARRIER: return "xvalue-carrier";
@@ -1835,6 +1841,7 @@ static void xl6IrBuildRuntimeTypeMap(XL6_IrModule* module)
     map->stringTypeValueId = xl6IrBuiltinTypeValueId("string");
     map->bytesTypeValueId = xl6IrBuiltinTypeValueId("bytes");
     map->timeTypeValueId = xl6IrBuiltinTypeValueId("time");
+    map->currencyTypeValueId = xl6IrBuiltinTypeValueId("currency");
     map->pointerTypeValueId = xl6IrBuiltinTypeValueId("point");
     map->handleTypeValueId = map->fallbackTypeValueId;
     map->arrayTypeValueId = xl6IrBuiltinTypeValueId("array");
@@ -2719,7 +2726,7 @@ static XL6_IrNodeKind xl6IrNodeKindFromAst(XL6_AstKind kind)
     case XL6_AST_NAME: return XL6_IR_NODE_NAME;
     case XL6_AST_INT: case XL6_AST_FLOAT: case XL6_AST_STRING: case XL6_AST_CHAR:
     case XL6_AST_BYTES:
-    case XL6_AST_INTERP_TEXT: case XL6_AST_TIME: case XL6_AST_BOOL: case XL6_AST_NULL:
+    case XL6_AST_INTERP_TEXT: case XL6_AST_TIME: case XL6_AST_CURRENCY: case XL6_AST_BOOL: case XL6_AST_NULL:
         return XL6_IR_NODE_LITERAL;
     case XL6_AST_INTERP_STRING: return XL6_IR_NODE_INTERPOLATED_STRING;
     case XL6_AST_CALL: case XL6_AST_GENERIC_INSTANT: return XL6_IR_NODE_CALL;
@@ -4410,7 +4417,7 @@ static int xl6IrAstNodeRequiresType(const XL6_AstNode* node, const XL6_AstNode* 
     switch ( node->kind ) {
     case XL6_AST_INT: case XL6_AST_FLOAT: case XL6_AST_STRING: case XL6_AST_CHAR:
     case XL6_AST_BYTES: case XL6_AST_INTERP_STRING:
-    case XL6_AST_TIME: case XL6_AST_BOOL: case XL6_AST_NULL: case XL6_AST_CALL:
+    case XL6_AST_TIME: case XL6_AST_CURRENCY: case XL6_AST_BOOL: case XL6_AST_NULL: case XL6_AST_CALL:
     case XL6_AST_MEMBER: case XL6_AST_SAFE_MEMBER: case XL6_AST_GENERIC_INSTANT:
     case XL6_AST_ANON_FUNC: case XL6_AST_INDEX: case XL6_AST_SAFE_INDEX:
     case XL6_AST_CONDITIONAL: case XL6_AST_BINARY: case XL6_AST_TYPE_IS: case XL6_AST_TYPE_AS:
@@ -19069,6 +19076,10 @@ static XL6_IrErrorAbi xl6IrClassifyOperatorErrorAbi(
         if ( target != NULL ) operatorType = target->storageType;
     }
     resultType = xl6IrTypeGet(&module->types, operatorType);
+    if (resultType && resultType->cAbi == XL6_IR_C_ABI_CURRENCY_I64 &&
+        (node->opcode == XL6_IR_OPCODE_ADD || node->opcode == XL6_IR_OPCODE_SUB ||
+         node->opcode == XL6_IR_OPCODE_MUL || node->opcode == XL6_IR_OPCODE_NEG))
+        return XL6_IR_ERROR_ABI_MAY_RAISE;
     if (xl6IrArithmeticIntegerTargetIsNative(xl6IrArithmeticIntegerTarget(resultType)) &&
         (node->opcode == XL6_IR_OPCODE_ADD || node->opcode == XL6_IR_OPCODE_SUB ||
          node->opcode == XL6_IR_OPCODE_MUL || node->opcode == XL6_IR_OPCODE_DIV ||
@@ -19523,6 +19534,8 @@ static XL6_IrCastAbi xl6IrClassifyCastAbi(
                 return XL6_IR_CAST_XVALUE_TO_NULLABLE_F32_TRY;
             case XL6_IR_C_ABI_TIME_I64:
                 return XL6_IR_CAST_XVALUE_TO_NULLABLE_TIME_TRY;
+            case XL6_IR_C_ABI_CURRENCY_I64:
+                return XL6_IR_CAST_XVALUE_TO_NULLABLE_CURRENCY_TRY;
             default:
                 return XL6_IR_CAST_INVALID;
             }
@@ -19592,6 +19605,8 @@ static XL6_IrCastAbi xl6IrClassifyCastAbi(
         return XL6_IR_CAST_XVALUE_TO_F64_CHECKED;
     case XL6_IR_C_ABI_TIME_I64:
         return XL6_IR_CAST_XVALUE_TO_TIME_CHECKED;
+    case XL6_IR_C_ABI_CURRENCY_I64:
+        return XL6_IR_CAST_XVALUE_TO_CURRENCY_CHECKED;
     case XL6_IR_C_ABI_MANAGED_STRING:
         return target->ownershipAbi == XL6_IR_OWNERSHIP_ABI_MANAGED
             ? XL6_IR_CAST_XVALUE_TO_STRING_CHECKED
@@ -19650,6 +19665,7 @@ static XL6_IrErrorAbi xl6IrClassifyCastErrorAbi(
     case XL6_IR_CAST_XVALUE_TO_NULLABLE_U64_TRY:
     case XL6_IR_CAST_XVALUE_TO_NULLABLE_F64_TRY:
     case XL6_IR_CAST_XVALUE_TO_NULLABLE_TIME_TRY:
+    case XL6_IR_CAST_XVALUE_TO_NULLABLE_CURRENCY_TRY:
     case XL6_IR_CAST_VALUE_TO_TAGGED_NULLABLE:
     case XL6_IR_CAST_MANAGED_TO_POINTER_NULLABLE:
     case XL6_IR_CAST_NATIVE_VALUE_TO_NULLABLE:
@@ -19659,6 +19675,7 @@ static XL6_IrErrorAbi xl6IrClassifyCastErrorAbi(
     case XL6_IR_CAST_XVALUE_TO_NATIVE_SCALAR_CHECKED:
     case XL6_IR_CAST_XVALUE_TO_NULLABLE_NATIVE_SCALAR_TRY:
     case XL6_IR_CAST_XVALUE_TO_CHAR_CHECKED:
+    case XL6_IR_CAST_XVALUE_TO_CURRENCY_CHECKED:
     case XL6_IR_CAST_XVALUE_TO_NATIVE_CONTAINER_CHECKED:
     case XL6_IR_CAST_XVALUE_TO_NULLABLE_NATIVE_CONTAINER_TRY:
     case XL6_IR_CAST_XVALUE_TO_F32_CHECKED:
@@ -23905,6 +23922,7 @@ XL6_IrCallErrorPhysicalAbi xl6IrRuntimeBoxingErrorPhysicalAbi(XL6_IrRuntimeOp op
     case XL6_IR_RUNTIME_XVALUE_I64:
     case XL6_IR_RUNTIME_XVALUE_U64:
     case XL6_IR_RUNTIME_XVALUE_CHAR:
+    case XL6_IR_RUNTIME_XVALUE_CURRENCY:
     case XL6_IR_RUNTIME_XVALUE_F64:
     case XL6_IR_RUNTIME_XVALUE_FOREIGN_SCALAR:
     case XL6_IR_RUNTIME_XVALUE_TIME:
@@ -23985,6 +24003,7 @@ XL6_IrRuntimeOp xl6IrAllocatingBoxOpForType(const XL6_IrModule* module, XL6_IrTy
     case XL6_IR_C_ABI_F32: case XL6_IR_C_ABI_F64: return XL6_IR_RUNTIME_XVALUE_F64;
     case XL6_IR_C_ABI_C_FLOAT: case XL6_IR_C_ABI_C_DOUBLE: return XL6_IR_RUNTIME_XVALUE_FOREIGN_SCALAR;
     case XL6_IR_C_ABI_TIME_I64: return XL6_IR_RUNTIME_XVALUE_TIME;
+    case XL6_IR_C_ABI_CURRENCY_I64: return XL6_IR_RUNTIME_XVALUE_CURRENCY;
     case XL6_IR_C_ABI_RUNTIME_ERROR_PTR: return XL6_IR_RUNTIME_XVALUE_ERROR_REF;
     case XL6_IR_C_ABI_MANAGED_STRING:
         return type->kind == XL6_IR_TYPE_NULLABLE ? XL6_IR_RUNTIME_XVALUE_NULLABLE_STRING_BOX : XL6_IR_RUNTIME_XVALUE_STRING_COPY;
@@ -24253,7 +24272,9 @@ static XL6_IrCallErrorPhysicalAbi xl6IrRuntimeInstructionErrorPhysicalAbi(
             return XL6_IR_CALL_ERROR_PHYSICAL_STATUS_OUTPUT;
         return XL6_IR_CALL_ERROR_PHYSICAL_FOREIGN_SCOPE;
     }
-    if(xl6IrArithmeticIntegerTargetIsNative(instruction->integerTarget) &&
+    const XL6_IrType* statusType = xl6IrTypeGet(&module->types, instruction->type);
+    if((xl6IrArithmeticIntegerTargetIsNative(instruction->integerTarget) ||
+        (statusType && statusType->cAbi==XL6_IR_C_ABI_CURRENCY_I64)) &&
        (instruction->runtimeOp==XL6_IR_RUNTIME_INTEGER_ADD_CHECKED ||
         instruction->runtimeOp==XL6_IR_RUNTIME_INTEGER_SUB_CHECKED ||
         instruction->runtimeOp==XL6_IR_RUNTIME_INTEGER_MUL_CHECKED ||
@@ -24281,6 +24302,7 @@ static XL6_IrCallErrorPhysicalAbi xl6IrRuntimeInstructionErrorPhysicalAbi(
          instruction->integerSourceAbi==XL6_IR_INTEGER_SOURCE_XVALUE) ||
         (instruction->runtimeOp==XL6_IR_RUNTIME_XVALUE_CAST_CHECKED &&
          (instruction->castAbi==XL6_IR_CAST_XVALUE_TO_CHAR_CHECKED ||
+          instruction->castAbi==XL6_IR_CAST_XVALUE_TO_CURRENCY_CHECKED ||
           (projectionType && projectionType->kind==XL6_IR_TYPE_BUILTIN &&
            (instruction->castAbi==XL6_IR_CAST_XVALUE_TO_I64_CHECKED ||
             instruction->castAbi==XL6_IR_CAST_XVALUE_TO_U64_CHECKED)))))
@@ -25016,7 +25038,7 @@ static int xl6IrVerifyTypePool(const XL6_IrTypePool* pool, size_t* invalidIndex)
                type->runtimeResourceAbi < XL6_IR_RUNTIME_RESOURCE_NONE ||
               type->runtimeResourceAbi > XL6_IR_RUNTIME_RESOURCE_NATIVE_SEQUENCE ||
               type->cAbi < XL6_IR_C_ABI_UNSUPPORTED ||
-             type->cAbi > XL6_IR_C_ABI_NATIVE_SEQUENCE_READ_PTR ||
+             type->cAbi > XL6_IR_C_ABI_CURRENCY_I64 ||
              type->ownershipAbi < XL6_IR_OWNERSHIP_ABI_TRIVIAL ||
              type->ownershipAbi > XL6_IR_OWNERSHIP_ABI_MANAGED ||
              type->callableErasureAbi < XL6_IR_CALLABLE_ERASURE_INVALID ||
@@ -25644,6 +25666,7 @@ XL6_IrIntegerTarget xl6IrArithmeticIntegerTarget(const XL6_IrType* type)
 {
     if(!type || type->ownershipAbi!=XL6_IR_OWNERSHIP_ABI_TRIVIAL ||
        type->nullAbi!=XL6_IR_NULL_ABI_NONE)return XL6_IR_INTEGER_TARGET_INVALID;
+    if(type->cAbi==XL6_IR_C_ABI_CURRENCY_I64) return XL6_IR_INTEGER_TARGET_SIGNED_64;
     if(type->integerTarget>=XL6_IR_INTEGER_TARGET_SIGNED_8 &&
        type->integerTarget<=XL6_IR_INTEGER_TARGET_UNSIGNED_64)return type->integerTarget;
     XL6_NativeScalarProfileV1 profile=xl6IrNativeScalarProfileForCAbi(type->cAbi);
@@ -25672,6 +25695,13 @@ int xl6IrCheckedIntegerArithmeticSignatureValid(const XL6_IrModule* module,
     const XL6_IrType* count=xl6IrTypeGet(&module->types,right);
     if(!type || !count || left!=result || target==XL6_IR_INTEGER_TARGET_INVALID ||
        target!=xl6IrArithmeticIntegerTarget(type) || !xl6IrRuntimeOpIsCheckedIntegerArithmetic(operation))return 0;
+    if(type->cAbi==XL6_IR_C_ABI_CURRENCY_I64) {
+        if(operation==XL6_IR_RUNTIME_INTEGER_MUL_CHECKED)
+            return count->kind==XL6_IR_TYPE_BUILTIN && count->cAbi==XL6_IR_C_ABI_I64 &&
+                count->nullAbi==XL6_IR_NULL_ABI_NONE && count->integerTarget!=XL6_IR_INTEGER_TARGET_INVALID;
+        return right==result && (operation==XL6_IR_RUNTIME_INTEGER_ADD_CHECKED ||
+            operation==XL6_IR_RUNTIME_INTEGER_SUB_CHECKED);
+    }
     if(xl6IrArithmeticIntegerTargetIsNative(target)) {
         if(operation==XL6_IR_RUNTIME_INTEGER_SHL_CHECKED || operation==XL6_IR_RUNTIME_INTEGER_SHR_CHECKED)
             return xl6IrArithmeticIntegerTarget(count)!=XL6_IR_INTEGER_TARGET_INVALID ||
@@ -27744,7 +27774,8 @@ static int xl6IrVerifyOperatorAbi(
     /* Native integer arithmetic has a checked RuntimeOp and an explicit error
      * edge. A physical C operator must never bypass that contract, including
      * injected same-type operations which would otherwise look well formed. */
-    if(xl6IrArithmeticIntegerTargetIsNative(xl6IrArithmeticIntegerTarget(result)) &&
+    if((xl6IrArithmeticIntegerTargetIsNative(xl6IrArithmeticIntegerTarget(result)) ||
+        result->cAbi==XL6_IR_C_ABI_CURRENCY_I64) &&
        xl6IrCheckedIntegerRuntimeOperation(instruction->opcode)!=XL6_IR_RUNTIME_NONE)
         return 0;
     if ( instruction->kind == XL6_IR_INSTR_UNARY ) {
@@ -27756,7 +27787,8 @@ static int xl6IrVerifyOperatorAbi(
         case XL6_IR_OPCODE_NEG:
             return result->kind != XL6_IR_TYPE_NUMERIC_ENUM &&
                    left->type == instruction->type &&
-                   xl6IrCAbiIsNumericScalar(result->cAbi);
+                   (xl6IrCAbiIsNumericScalar(result->cAbi) ||
+                    (instruction->opcode==XL6_IR_OPCODE_POS && result->cAbi==XL6_IR_C_ABI_CURRENCY_I64));
         case XL6_IR_OPCODE_NOT:
             return leftType->cAbi == XL6_IR_C_ABI_BOOL && result->cAbi == XL6_IR_C_ABI_BOOL;
         case XL6_IR_OPCODE_BIT_NOT:
@@ -43294,7 +43326,8 @@ int xl6IrVerifyModule(const XL6_IrModule* module, XL6_DiagList* diags)
                 if ( instruction->kind == XL6_IR_INSTR_CONST ) {
                     const XL6_IrType* constantType = xl6IrTypeGet(&module->types, instruction->type);
                     if ( constantType == NULL ||
-                         (constantType->cAbi == XL6_IR_C_ABI_I64 &&
+                         ((constantType->cAbi == XL6_IR_C_ABI_I64 ||
+                           constantType->cAbi == XL6_IR_C_ABI_CURRENCY_I64) &&
                            !xl6IrIsCanonicalSignedIntegerLiteral(instruction->immediateText)) ||
                          (constantType->cAbi == XL6_IR_C_ABI_U64 &&
                           !xl6IrIsCanonicalUnsignedIntegerLiteral(instruction->immediateText)) ||
@@ -44765,6 +44798,7 @@ int xl6IrVerifyModule(const XL6_IrModule* module, XL6_DiagList* diags)
                               resultType->cAbi != XL6_IR_C_ABI_F32 &&
                               resultType->cAbi != XL6_IR_C_ABI_F64 &&
                               resultType->cAbi != XL6_IR_C_ABI_TIME_I64 &&
+                              resultType->cAbi != XL6_IR_C_ABI_CURRENCY_I64 &&
                               xl6IrNativeScalarProfileForCAbi(resultType->cAbi) == XL6_NATIVE_SCALAR_NONE) ||
                              resultType->ownershipAbi !=
                                  XL6_IR_OWNERSHIP_ABI_TRIVIAL ||
@@ -44926,6 +44960,9 @@ int xl6IrVerifyModule(const XL6_IrModule* module, XL6_DiagList* diags)
                               resultType->cAbi == XL6_IR_C_ABI_F64 &&
                               resultType->ownershipAbi ==
                                   XL6_IR_OWNERSHIP_ABI_TRIVIAL) ||
+                             (scalar && instruction->castAbi == XL6_IR_CAST_XVALUE_TO_CURRENCY_CHECKED &&
+                              resultType->cAbi == XL6_IR_C_ABI_CURRENCY_I64 &&
+                              resultType->ownershipAbi == XL6_IR_OWNERSHIP_ABI_TRIVIAL) ||
                              (scalar && instruction->castAbi ==
                                   XL6_IR_CAST_XVALUE_TO_TIME_CHECKED &&
                               resultType->cAbi == XL6_IR_C_ABI_TIME_I64 &&
@@ -45053,6 +45090,8 @@ int xl6IrVerifyModule(const XL6_IrModule* module, XL6_DiagList* diags)
                              (instruction->castAbi ==
                                   XL6_IR_CAST_XVALUE_TO_NULLABLE_TIME_TRY &&
                               element->cAbi == XL6_IR_C_ABI_TIME_I64) ||
+                             (instruction->castAbi == XL6_IR_CAST_XVALUE_TO_NULLABLE_CURRENCY_TRY &&
+                              element->cAbi == XL6_IR_C_ABI_CURRENCY_I64) ||
                              (instruction->castAbi ==
                                   XL6_IR_CAST_XVALUE_TO_NULLABLE_STRING_TRY &&
                               element->cAbi ==
@@ -45403,11 +45442,14 @@ int xl6IrVerifyModule(const XL6_IrModule* module, XL6_DiagList* diags)
                              xl6IrTypeGet(&module->types, left->type)->cAbi != XL6_IR_C_ABI_BOOL )
                             return xl6IrDiag(diags, NULL,
                                              "XLIR runtime dynamic boolean has no canonical ABI");
-                    } else if ( instruction->runtimeOp == XL6_IR_RUNTIME_XVALUE_CHAR ) {
+                    } else if ( instruction->runtimeOp == XL6_IR_RUNTIME_XVALUE_CHAR ||
+                                instruction->runtimeOp == XL6_IR_RUNTIME_XVALUE_CURRENCY ) {
                         if ( instruction->operandCount != 1 || instruction->immediateText != NULL ||
                              !xl6IrTypeIsRuntimeXValue(module, instruction->type) || left == NULL ||
                              xl6IrTypeGet(&module->types, left->type) == NULL ||
-                             xl6IrTypeGet(&module->types, left->type)->cAbi != XL6_IR_C_ABI_CHAR_U32 )
+                             xl6IrTypeGet(&module->types, left->type)->cAbi !=
+                                 (instruction->runtimeOp == XL6_IR_RUNTIME_XVALUE_CHAR
+                                     ? XL6_IR_C_ABI_CHAR_U32 : XL6_IR_C_ABI_CURRENCY_I64) )
                             return xl6IrDiag(diags, NULL,
                                              "XLIR runtime dynamic character has no canonical Unicode-scalar ABI");
                     } else if ( instruction->runtimeOp == XL6_IR_RUNTIME_XVALUE_I64 ) {
@@ -50118,6 +50160,8 @@ static const char* xl6IrCastAbiName(XL6_IrCastAbi abi)
         return "xvalue-to-nullable-f64-try";
     case XL6_IR_CAST_XVALUE_TO_NULLABLE_TIME_TRY:
         return "xvalue-to-nullable-time-try";
+    case XL6_IR_CAST_XVALUE_TO_NULLABLE_CURRENCY_TRY:
+        return "xvalue-to-nullable-currency-try";
     case XL6_IR_CAST_XVALUE_TO_NULLABLE_STRING_TRY:
         return "xvalue-to-nullable-string-try";
     case XL6_IR_CAST_XVALUE_TO_NULLABLE_BYTES_TRY:
@@ -52423,6 +52467,7 @@ case XL6_IR_RUNTIME_XVALUE_INT_MAP_AT_I64_OR_NULL: return "xvalue-int-map-at-i64
     case XL6_IR_RUNTIME_BYTES_FROM_DATA: return "bytes-from-data";
     case XL6_IR_RUNTIME_CHAR_TO_STRING: return "char-to-string";
     case XL6_IR_RUNTIME_XVALUE_CHAR: return "xvalue-char";
+    case XL6_IR_RUNTIME_XVALUE_CURRENCY: return "xvalue-currency";
     case XL6_IR_RUNTIME_BYTES_RETAIN: return "bytes-retain";
     case XL6_IR_RUNTIME_BYTES_CONCAT: return "bytes-concat";
     case XL6_IR_RUNTIME_BYTES_EQUAL: return "bytes-equal";

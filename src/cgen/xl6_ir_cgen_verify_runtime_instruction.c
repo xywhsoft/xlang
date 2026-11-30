@@ -164,7 +164,8 @@ static int xl6IrCgenVerifyRuntimeInstruction(const XL6_IrModule* module,
                  (instruction->runtimeOp == XL6_IR_RUNTIME_XVALUE_BOOL &&
                   (instruction->immediateText != NULL || instruction->operandCount != 1 ||
                    xl6IrCgenType(module, instruction->type) == NULL)) ||
-                 (instruction->runtimeOp == XL6_IR_RUNTIME_XVALUE_CHAR &&
+                 ((instruction->runtimeOp == XL6_IR_RUNTIME_XVALUE_CHAR ||
+                   instruction->runtimeOp == XL6_IR_RUNTIME_XVALUE_CURRENCY) &&
                   (instruction->immediateText != NULL || instruction->operandCount != 1 ||
                    xl6IrCgenType(module, instruction->type) == NULL)) ||
                  (instruction->runtimeOp == XL6_IR_RUNTIME_XVALUE_I64 &&
@@ -561,6 +562,7 @@ static int xl6IrCgenVerifyRuntimeInstruction(const XL6_IrModule* module,
                        XL6_IR_RUNTIME_XVALUE_FOREIGN_SCALAR &&
                    instruction->runtimeOp != XL6_IR_RUNTIME_XVALUE_ERROR_REF &&
                    instruction->runtimeOp != XL6_IR_RUNTIME_XVALUE_TIME &&
+                   instruction->runtimeOp != XL6_IR_RUNTIME_XVALUE_CURRENCY &&
                   instruction->runtimeOp != XL6_IR_RUNTIME_XVALUE_STRING_COPY &&
                   instruction->runtimeOp != XL6_IR_RUNTIME_XVALUE_FUTURE_REF &&
                    instruction->runtimeOp != XL6_IR_RUNTIME_XVALUE_NATIVE_HANDLE_TAKE &&

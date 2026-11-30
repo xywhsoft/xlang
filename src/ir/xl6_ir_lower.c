@@ -483,6 +483,17 @@ static char* xl6IrLowerCanonicalTimeLiteral(const char* text)
         ? xrtStrDupN(buffer, (size_t)written) : NULL;
 }
 
+static char* xl6IrLowerCanonicalCurrencyLiteral(const XL6_IrNode* node)
+{
+    xcurrency value;
+    if (!node->literalDecoded || !node->literalData || node->literalSize != sizeof(value)) return NULL;
+    memcpy(&value, node->literalData, sizeof(value));
+    if (value == INT64_MIN) return xrtStrDup("(-9223372036854775807LL - 1LL)");
+    char text[32];
+    int length = snprintf(text, sizeof(text), "%lldLL", (long long)value);
+    return length > 0 && (size_t)length < sizeof(text) ? xrtStrDupN(text, (size_t)length) : NULL;
+}
+
 /* Exit cleanup is frontend-owned typed IR.  Cgen must only ever see the
  * cleanup instructions already placed on the terminating CFG edge. */
 static int xl6IrLowerNodeIsResolvedSyntaxCall(const XL6_IrNode* node)
@@ -2254,6 +2265,7 @@ static XL6_IrValueId xl6IrLowerProjectBorrowedXValueAsScalar(
           resultType->cAbi != XL6_IR_C_ABI_F32 &&
           resultType->cAbi != XL6_IR_C_ABI_F64 &&
           resultType->cAbi != XL6_IR_C_ABI_TIME_I64 &&
+          resultType->cAbi != XL6_IR_C_ABI_CURRENCY_I64 &&
           xl6IrNativeScalarProfileForCAbi(resultType->cAbi) == XL6_NATIVE_SCALAR_NONE) ||
          resultType->ownershipAbi != XL6_IR_OWNERSHIP_ABI_TRIVIAL ||
          resultType->nullAbi != XL6_IR_NULL_ABI_NONE ||
@@ -2508,6 +2520,7 @@ static XL6_IrValueId xl6IrLowerProjectBorrowedXValueAsExactType(
          resultType->cAbi == XL6_IR_C_ABI_F32 ||
          resultType->cAbi == XL6_IR_C_ABI_F64 ||
          resultType->cAbi == XL6_IR_C_ABI_TIME_I64 ||
+         resultType->cAbi == XL6_IR_C_ABI_CURRENCY_I64 ||
          xl6IrNativeScalarProfileForCAbi(resultType->cAbi) != XL6_NATIVE_SCALAR_NONE )
         return xl6IrLowerProjectBorrowedXValueAsScalar(
             ctx, origin, borrowed, resultTypeId);
@@ -3891,6 +3904,7 @@ static XL6_IrValueId xl6IrLowerBoxRuntimeXValueWithNativeDestroy(
         runtimeOp = XL6_IR_RUNTIME_XVALUE_FOREIGN_SCALAR;
         break;
     case XL6_IR_C_ABI_TIME_I64: runtimeOp = XL6_IR_RUNTIME_XVALUE_TIME; break;
+    case XL6_IR_C_ABI_CURRENCY_I64: runtimeOp = XL6_IR_RUNTIME_XVALUE_CURRENCY; break;
     case XL6_IR_C_ABI_MANAGED_STRING:
         runtimeOp = sourceType->kind == XL6_IR_TYPE_NULLABLE
             ? XL6_IR_RUNTIME_XVALUE_NULLABLE_STRING_BOX
@@ -4922,7 +4936,9 @@ static int xl6IrLowerCOwnedPrint(XL6_IrLowerContext* ctx,XL6_IrNodeId id,const X
         XL6_IrNodeId expression=ctx->module->children[arg->firstChild];
         const XL6_IrNode* source=xl6IrNodeGet(ctx->module,expression);
         const XL6_IrType* type=xl6IrTypeGet(&ctx->module->types,source->storageType);
-        values[i]=xl6IrTypeIsCOwned(type) || type->cAbi==XL6_IR_C_ABI_MANAGED_STRING || type->cAbi==XL6_IR_C_ABI_MANAGED_BYTES
+        values[i]=xl6IrTypeIsCOwned(type) || type->cAbi==XL6_IR_C_ABI_MANAGED_STRING ||
+            type->cAbi==XL6_IR_C_ABI_MANAGED_BYTES ||
+            (type->cAbi==XL6_IR_C_ABI_CURRENCY_I64 && type->kind!=XL6_IR_TYPE_NULLABLE)
             ? xl6IrLowerNode(ctx,expression) : xl6IrLowerNodeAsRuntimeXValue(ctx,id,expression,source,xl6IrLowerFindDynamicBuiltinType(ctx->module));
         values[i]=xl6IrLowerProtectOwnedBorrow(ctx,id,values[i]);
         if(!values[i]){xrtFree(values);return 0;}
@@ -7889,6 +7905,9 @@ static int xl6IrLowerCastAbiMatchesType(
     case XL6_IR_CAST_XVALUE_TO_TIME_CHECKED:
         return type->cAbi == XL6_IR_C_ABI_TIME_I64 &&
                type->ownershipAbi == XL6_IR_OWNERSHIP_ABI_TRIVIAL;
+    case XL6_IR_CAST_XVALUE_TO_CURRENCY_CHECKED:
+        return type->cAbi == XL6_IR_C_ABI_CURRENCY_I64 &&
+               type->ownershipAbi == XL6_IR_OWNERSHIP_ABI_TRIVIAL;
     case XL6_IR_CAST_XVALUE_TO_STRING_CHECKED:
         return type->cAbi == XL6_IR_C_ABI_MANAGED_STRING &&
                type->ownershipAbi == XL6_IR_OWNERSHIP_ABI_MANAGED;
@@ -8081,6 +8100,8 @@ static int xl6IrLowerNullableCastShape(
              element->cAbi == XL6_IR_C_ABI_F64) ||
             (abi == XL6_IR_CAST_XVALUE_TO_NULLABLE_TIME_TRY && tagged &&
              element->cAbi == XL6_IR_C_ABI_TIME_I64) ||
+            (abi == XL6_IR_CAST_XVALUE_TO_NULLABLE_CURRENCY_TRY && tagged &&
+             element->cAbi == XL6_IR_C_ABI_CURRENCY_I64) ||
             (abi == XL6_IR_CAST_XVALUE_TO_NULLABLE_STRING_TRY && string)) )
         return 0;
     if ( elementTypeOut != NULL ) *elementTypeOut = elementType;
@@ -8736,6 +8757,7 @@ static XL6_IrValueId xl6IrLowerCast(
     case XL6_IR_CAST_XVALUE_TO_U64_CHECKED:
     case XL6_IR_CAST_XVALUE_TO_F64_CHECKED:
     case XL6_IR_CAST_XVALUE_TO_TIME_CHECKED:
+    case XL6_IR_CAST_XVALUE_TO_CURRENCY_CHECKED:
     case XL6_IR_CAST_XVALUE_TO_STRING_CHECKED:
     case XL6_IR_CAST_XVALUE_TO_BYTES_CHECKED:
     case XL6_IR_CAST_XVALUE_TO_RAW_POINTER_CHECKED:
@@ -8753,6 +8775,7 @@ static XL6_IrValueId xl6IrLowerCast(
     case XL6_IR_CAST_XVALUE_TO_NULLABLE_U64_TRY:
     case XL6_IR_CAST_XVALUE_TO_NULLABLE_F64_TRY:
     case XL6_IR_CAST_XVALUE_TO_NULLABLE_TIME_TRY:
+    case XL6_IR_CAST_XVALUE_TO_NULLABLE_CURRENCY_TRY:
     case XL6_IR_CAST_XVALUE_TO_NULLABLE_STRING_TRY:
         return xl6IrLowerDynamicNullableCast(ctx, id, node);
     case XL6_IR_CAST_VALUE_TO_TAGGED_NULLABLE:
@@ -29291,6 +29314,7 @@ static XL6_IrValueId xl6IrLowerScalarCompoundValue(
         targetType->ownershipAbi == XL6_IR_OWNERSHIP_ABI_TRIVIAL &&
         (targetType->cAbi == XL6_IR_C_ABI_I64 ||
          targetType->cAbi == XL6_IR_C_ABI_U64 ||
+         targetType->cAbi == XL6_IR_C_ABI_CURRENCY_I64 ||
           xl6IrArithmeticIntegerTargetIsNative(xl6IrArithmeticIntegerTarget(targetType)) ||
          floating) &&
         !(floating &&
@@ -29540,7 +29564,10 @@ static XL6_IrValueId xl6IrLowerCompoundValue(
         XL6_IrValueId rhsValue;
         int nativeChecked=xl6IrArithmeticIntegerTargetIsNative(xl6IrArithmeticIntegerTarget(info)) &&
             node->operatorErrorAbi==XL6_IR_ERROR_ABI_MAY_RAISE;
-        if(nativeChecked && (node->opcode==XL6_IR_OPCODE_SHL || node->opcode==XL6_IR_OPCODE_SHR))
+        if (abi==XL6_IR_C_ABI_CURRENCY_I64 && node->opcode==XL6_IR_OPCODE_MUL)
+            rhsValue=xl6IrLowerNodeAsType(ctx,origin,rhsId,rhs,
+                xl6IrLowerFindTypeByCAbi(ctx->module,XL6_IR_C_ABI_I64));
+        else if(nativeChecked && (node->opcode==XL6_IR_OPCODE_SHL || node->opcode==XL6_IR_OPCODE_SHR))
             rhsValue=xl6IrLowerNode(ctx,rhsId);
         else if(nativeChecked && rhs->storageType!=type &&
                 xl6IrContextualNativeIntegerConversionAllowed(ctx->module,origin,rhsId,type))
@@ -30723,7 +30750,9 @@ static XL6_IrValueId xl6IrLowerNode(XL6_IrLowerContext* ctx, XL6_IrNodeId id)
                         ? xl6IrLowerCanonicalFloatLiteral(node->text)
                         : node->sourceKind == XL6_AST_TIME
                             ? xl6IrLowerCanonicalTimeLiteral(node->text)
-                            : xrtStrDupN(node->text, strlen(node->text));
+                            : node->sourceKind == XL6_AST_CURRENCY
+                                ? xl6IrLowerCanonicalCurrencyLiteral(node)
+                                : xrtStrDupN(node->text, strlen(node->text));
         if ( ctx->module->instructions[ctx->module->instructionCount - 1].immediateText == NULL ) {
             xl6IrLowerDiag(ctx, id,
                             node->sourceKind == XL6_AST_INT
@@ -32663,6 +32692,13 @@ static XL6_IrValueId xl6IrLowerNode(XL6_IrLowerContext* ctx, XL6_IrNodeId id)
              xl6IrLowerCheckedIntegerRuntimeOp(opcode) != XL6_IR_RUNTIME_NONE &&
              xl6IrArithmeticIntegerTarget(xl6IrTypeGet(&ctx->module->types,node->storageType)) !=
                  XL6_IR_INTEGER_TARGET_INVALID ) {
+            const XL6_IrType* arithmeticType = xl6IrTypeGet(&ctx->module->types, node->storageType);
+            if (arithmeticType && arithmeticType->cAbi == XL6_IR_C_ABI_CURRENCY_I64 &&
+                opcode == XL6_IR_OPCODE_MUL && xl6IrLowerValueType(ctx, values[0]) != node->storageType) {
+                XL6_IrValueId factor = values[0];
+                values[0] = values[1];
+                values[1] = factor;
+            }
             return xl6IrLowerEmitCheckedIntegerArithmetic(
                 ctx, id, node, node->storageType, opcode, values[0], values[1]);
         }
@@ -32803,9 +32839,10 @@ static XL6_IrValueId xl6IrLowerNode(XL6_IrLowerContext* ctx, XL6_IrNodeId id)
             }
         }
         if ( values[0] == XL6_IR_VALUE_INVALID ) return 0;
-        if(node->opcode==XL6_IR_OPCODE_NEG &&
-           xl6IrArithmeticIntegerTargetIsNative(xl6IrArithmeticIntegerTarget(
-               xl6IrTypeGet(&ctx->module->types,node->storageType)))) {
+        const XL6_IrType* unaryType = xl6IrTypeGet(&ctx->module->types, node->storageType);
+        if(node->opcode==XL6_IR_OPCODE_NEG && unaryType &&
+           (unaryType->cAbi==XL6_IR_C_ABI_CURRENCY_I64 ||
+            xl6IrArithmeticIntegerTargetIsNative(xl6IrArithmeticIntegerTarget(unaryType)))) {
             XL6_IrValueId zero=xl6IrLowerEmitIntConst(ctx,id,node->storageType,"0");
             return zero ? xl6IrLowerEmitCheckedIntegerArithmetic(ctx,id,node,node->storageType,
                 XL6_IR_OPCODE_NEG,zero,values[0]) : XL6_IR_VALUE_INVALID;

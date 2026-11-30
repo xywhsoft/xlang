@@ -33,7 +33,7 @@ static inline bool xl6ScalarDomainAdmitsV1(const xvalue* value,uint32_t domain)
     if(family==XL6_SCALAR_DOMAIN_PRIMITIVE_V1) {
         return rule==XL6_VALUE_ADMIT_BOOL?type==XVALUE_BOOL:rule==XL6_VALUE_ADMIT_CHAR?type==XVALUE_CHAR:
             rule==XL6_VALUE_ADMIT_STRING?type==XVALUE_STRING:rule==XL6_VALUE_ADMIT_BYTES?type==XVALUE_BYTES:
-            rule==XL6_VALUE_ADMIT_TIME?type==XVALUE_TIME:false;
+            rule==XL6_VALUE_ADMIT_TIME?type==XVALUE_TIME:rule==XL6_VALUE_ADMIT_CURRENCY?type==XVALUE_CURRENCY:false;
     }
     return false;
 }

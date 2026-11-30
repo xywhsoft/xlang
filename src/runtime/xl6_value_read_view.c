@@ -1,6 +1,7 @@
 #include "xl6_value_read_view.h"
 #include "xl6_dict_graph_access.h"
 #include "xl6_string_type.h"
+#include "xl6_scalar_type_abi.h"
 #include <string.h>
 
 XL_ValueBorrowV1 xlValueBorrowV1(const xvalue* source)
@@ -13,6 +14,7 @@ XL_ValueBorrowV1 xlValueBorrowV1(const xvalue* source)
     case XVALUE_INT: (void)xrtValueGetInt(source,&value.data.integer); break;
     case XVALUE_UINT: (void)xrtValueGetUInt(source,&value.data.unsignedInteger); break;
     case XVALUE_FLOAT: (void)xrtValueGetFloat(source,&value.data.number); break;
+    case XVALUE_CURRENCY: (void)xrtValueGetCurrency(source,&value.data.currency); break;
     case XVALUE_STRING: (void)xrtValueGetString(source,&value.data.text); break;
     case XVALUE_BYTES: (void)xrtValueGetBytes(source,&value.data.bytes); break;
     case XVALUE_POINTER: { ptr raw=NULL; (void)xrtValueGetPointer(source,&raw);
@@ -94,6 +96,11 @@ static XL_ValueBorrowV1 readSlot(const XL_ValueReadV1* view,const void* slot)
 #define SCALAR(Type,Kind,Member,CType) \
     if (type==Type() && view->slotSize==sizeof(CType)) { CType raw; memcpy(&raw,slot,sizeof(raw)); value.kind=Kind; value.data.Member=raw; return value; }
     if (view->transfer==1) {
+        if (view->slotSize==sizeof(xcurrency) && xl6CurrencyTypeAbiV1(type)) {
+            value.kind=XVALUE_CURRENCY;
+            memcpy(&value.data.currency,slot,sizeof(xcurrency));
+            return value;
+        }
         if (type==xrtTypePointer() && view->slotSize==sizeof(ptr)) {
             ptr raw=NULL; memcpy(&raw,slot,sizeof(raw)); value.kind=XVALUE_POINTER;
             value.data.unsignedInteger=(uintptr_t)raw; return value;
@@ -147,6 +154,7 @@ xvalue* xlValueBorrowCopyV1(XL_ValueBorrowV1 value)
     case XVALUE_INT: return xrtValueInt(value.data.integer);
     case XVALUE_UINT: return xrtValueUInt(value.data.unsignedInteger);
     case XVALUE_FLOAT: return xrtValueFloat(value.data.number);
+    case XVALUE_CURRENCY: return xrtValueCurrency(value.data.currency);
     case XVALUE_STRING: return xrtValueString(value.data.text);
     case XVALUE_BYTES: return xrtValueBytes(value.data.bytes);
     case XVALUE_POINTER: return xrtValuePointer((ptr)(uintptr_t)value.data.unsignedInteger);

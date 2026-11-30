@@ -13,6 +13,7 @@ static xvalue* valueDefault(unsigned int abi)
     case XL6_VALUE_DEFAULT_STRING: return xrtValueString((xstrview){"", 0});
     case XL6_VALUE_DEFAULT_BYTES: return xrtValueBytes((xbytesview){NULL, 0});
     case XL6_VALUE_DEFAULT_TIME: return xrtValueTime(0);
+    case XL6_VALUE_DEFAULT_CURRENCY: return xrtValueCurrency(0);
     default: return NULL;
     }
 }
@@ -25,7 +26,7 @@ static void cleanup(xvalue* value)
 }
 bool xl6ArrayResizeDefaultV1(xvalue* array, int64_t target, unsigned int abi)
 {
-    if (!array || abi<=XL6_VALUE_DEFAULT_INVALID || abi>XL6_VALUE_DEFAULT_TIME) {
+    if (!array || abi<=XL6_VALUE_DEFAULT_INVALID || abi>XL6_VALUE_DEFAULT_CURRENCY) {
         xrtSetErrorKind(XERR_ARGUMENT);
         return false;
     }

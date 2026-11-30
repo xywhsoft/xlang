@@ -2692,7 +2692,7 @@ static int xl6SemIsBuiltinConvertTypeName(const char* name)
     return xl6SemIsIntegerTypeName(name) || xl6SemIsFloatTypeName(name) ||
            xl6SemIsBoolTypeName(name) || xl6TextEquals(name, "string") ||
            xl6TextEquals(name, "bytes") ||
-           xl6TextEquals(name, "time") || xl6TextEquals(name, "point") ||
+           xl6TextEquals(name, "time") || xl6TextEquals(name, "currency") || xl6TextEquals(name, "point") ||
            xl6TextEquals(name, "type") || xl6TextEquals(name, "var") ||
            xl6TextEquals(name, "array") || xl6TextEquals(name, "list") ||
            xl6TextEquals(name, "set") || xl6TextEquals(name, "dict");
@@ -2771,7 +2771,7 @@ static int xl6SemTypeCanDeriveValueDepth(XL6_SemContext* ctx, const XL6_AstNode*
          xl6SemIsFloatTypeName(name) ||
          xl6TextEquals(name, "string") ||
          xl6TextEquals(name, "bytes") ||
-         xl6TextEquals(name, "time") ||
+         xl6TextEquals(name, "time") || xl6TextEquals(name, "currency") ||
          xl6TextEquals(name, "point") ||
          xl6TextEquals(name, "null") ||
          xl6TextEquals(name, "var") ) {
@@ -2876,7 +2876,7 @@ static int xl6SemTypeHasComparableProtocol(XL6_SemContext* ctx, const XL6_AstNod
          xl6SemIsFloatTypeName(name) ||
          xl6TextEquals(name, "string") ||
          xl6TextEquals(name, "bytes") ||
-         xl6TextEquals(name, "time") ||
+         xl6TextEquals(name, "time") || xl6TextEquals(name, "currency") ||
          xl6TextEquals(name, "type") ) {
         return typeNode->childCount == 0;
     }
@@ -3004,7 +3004,7 @@ static int xl6SemTypeSupportsXCallValueDepth(XL6_SemContext* ctx, const XL6_AstN
     if ( xl6TextEquals(typeName, "var") || xl6TextEquals(typeName, "error") ||
          xl6TextEquals(typeName, "bool") || xl6TextEquals(typeName, "c_bool") ||
          xl6TextEquals(typeName, "string") || xl6TextEquals(typeName, "bytes") ||
-         xl6TextEquals(typeName, "time") || xl6TextEquals(typeName, "type") ||
+         xl6TextEquals(typeName, "time") || xl6TextEquals(typeName, "currency") || xl6TextEquals(typeName, "type") ||
          xl6TextEquals(typeName, "point") || xl6SemIsFloatTypeName(typeName) ) {
         return 1;
     }
@@ -3683,6 +3683,7 @@ static const char* xl6SemLiteralExprTypeName(const XL6_AstNode* expr)
     case XL6_AST_BYTES: return "bytes";
     case XL6_AST_INTERP_STRING: return "string";
     case XL6_AST_TIME: return "time";
+    case XL6_AST_CURRENCY: return "currency";
     case XL6_AST_BOOL: return "bool";
     case XL6_AST_NULL: return "null";
     default: return NULL;
@@ -7761,7 +7762,7 @@ static int xl6SemRuntimeCastTargetSupported(XL6_SemContext* ctx, const XL6_AstNo
          xl6SemIsFloatTypeName(name) ||
          xl6TextEquals(name, "string") ||
          xl6TextEquals(name, "bytes") ||
-         xl6TextEquals(name, "time") ||
+         xl6TextEquals(name, "time") || xl6TextEquals(name, "currency") ||
          xl6TextEquals(name, "point") ||
          xl6TextEquals(name, "error") ||
          xl6TextEquals(name, "type") ) {
@@ -9869,7 +9870,7 @@ static int xl6SemTypeNameHasImplicitToString(const char* name)
            xl6SemIsIntegerTypeName(name) ||
            xl6SemIsFloatTypeName(name) ||
            xl6TextEquals(name, "string") ||
-           xl6TextEquals(name, "time") ||
+           xl6TextEquals(name, "time") || xl6TextEquals(name, "currency") ||
            xl6TextEquals(name, "type") ||
            xl6TextEquals(name, "error") ||
            xl6TextEquals(name, "point");
@@ -12559,6 +12560,8 @@ static const char* xl6SemExprStaticTypeName(XL6_SemContext* ctx, XL6_AstNode* ex
         return "bytes";
     case XL6_AST_TIME:
         return "time";
+    case XL6_AST_CURRENCY:
+        return "currency";
     case XL6_AST_BOOL:
         return "bool";
     case XL6_AST_NULL:
@@ -12628,6 +12631,9 @@ static const char* xl6SemExprStaticTypeName(XL6_SemContext* ctx, XL6_AstNode* ex
         }
         leftType = expr->childCount > 0 ? xl6SemExprStaticTypeName(ctx, expr->children[0]) : NULL;
         rightType = expr->childCount > 1 ? xl6SemExprStaticTypeName(ctx, expr->children[1]) : NULL;
+        if (xl6TextEquals(expr->text, "*") &&
+            (xl6TextEquals(leftType, "currency") || xl6TextEquals(rightType, "currency")))
+            return "currency";
         if ( xl6TextEquals(expr->text, "??") ) {
             if ( leftType != NULL && xl6TextEquals(leftType, "null") ) {
                 return rightType;
@@ -15918,6 +15924,86 @@ static int xl6SemTypeNameIsNumericEnum(XL6_SemContext* ctx, const char* name)
     return type != NULL && type->kind == XL6_TYPE_NUMERIC_ENUM;
 }
 
+static int xl6SemDecodeCurrency(XL6_SemContext* ctx, XL6_AstNode* node,
+    const char* text, size_t size)
+{
+    xcurrency raw;
+    xerror* previous = xrtTakeError();
+    bool valid = xrtCurrencyParse((xstrview){text, size}, &raw);
+    xerrkind reason = valid ? XERR_NONE : xrtErrorKind(xrtGetError());
+    xrtClearError();
+    xrtSetErrorTake(previous);
+    if (!valid) {
+        xl6SemErrorNode(ctx, node, reason == XERR_RANGE ? "currency literal out of range" :
+            "currency literal requires decimal digits and at most four fractional digits");
+        return 0;
+    }
+    if (!xl6AstSetLiteralData(node, &raw, sizeof(raw))) {
+        xl6SemErrorNode(ctx, node, "cannot record currency literal");
+        return 0;
+    }
+    return 1;
+}
+
+/* A target type can supply the meaning of a literal, but never converts an
+ * already evaluated number. Feed the original decimal spelling to XRT. */
+static int xl6SemCurrencyLiteral(XL6_SemContext* ctx, XL6_AstNode* node, int contextual)
+{
+    if (!node) return -1;
+    XL6_AstNode* token = node;
+    char sign = '\0';
+    if (node->kind == XL6_AST_UNARY && node->childCount == 1 &&
+        (xl6TextEquals(node->text, "-") || xl6TextEquals(node->text, "+"))) {
+        token = node->children[0];
+        sign = node->text[0];
+    }
+    if (token->kind != XL6_AST_CURRENCY &&
+        (!contextual || (token->kind != XL6_AST_INT && token->kind != XL6_AST_FLOAT))) return -1;
+    if (token == node && node->literalDecoded) return 1;
+    const char* text = token->text;
+    if (*text == '$') ++text;
+    size_t size = strlen(text);
+    char* signedText = NULL;
+    if (sign) {
+        signedText = xrtMalloc(size + 1);
+        if (!signedText) {
+            xl6SemErrorNode(ctx, node, "cannot allocate signed currency literal");
+            return 0;
+        }
+        signedText[0] = sign;
+        memcpy(signedText + 1, text, size);
+        text = signedText;
+        ++size;
+    }
+    int ok = xl6SemDecodeCurrency(ctx, node, text, size);
+    xrtFree(signedText);
+    if (!ok) return 0;
+    if (token != node) {
+        xl6AstFree(token);
+        node->childCount = 0;
+    }
+    node->kind = XL6_AST_CURRENCY;
+    return 1;
+}
+
+static int xl6SemFoldCurrencyConstructor(XL6_SemContext* ctx, XL6_AstNode* node)
+{
+    if (node->childCount != 2 || node->children[0]->kind != XL6_AST_NAME ||
+        !xl6TextEquals(node->children[0]->text, "__xl_std_currency_construct")) return -1;
+    XL6_AstNode* args = node->children[1];
+    if (args->childCount != 1) return -1;
+    XL6_AstNode* arg = args->children[0];
+    if (arg->kind != XL6_AST_ARG || arg->childCount != 1) return -1;
+    XL6_AstNode* text = arg->children[0];
+    if (text->kind != XL6_AST_STRING || !text->literalDecoded) return -1;
+    if (!xl6SemDecodeCurrency(ctx, node, (const char*)text->literalData, text->literalSize)) return 0;
+    xl6AstFree(node->children[0]);
+    xl6AstFree(args);
+    node->childCount = 0;
+    node->kind = XL6_AST_CURRENCY;
+    return 1;
+}
+
 static int xl6SemCheckUnaryExpr(XL6_SemContext* ctx, XL6_AstNode* node)
 {
     const char* operandType;
@@ -15925,6 +16011,8 @@ static int xl6SemCheckUnaryExpr(XL6_SemContext* ctx, XL6_AstNode* node)
     const XL6_AstNode* protocolMethod;
     int ok;
 
+    int currencyLiteral = xl6SemCurrencyLiteral(ctx, node, 0);
+    if (currencyLiteral >= 0) return currencyLiteral;
     ok = xl6SemCheckChildrenExpr(ctx, node);
     protocolName = node != NULL ? xl6SemUnaryProtocolName(node->text) : NULL;
     protocolMethod = node != NULL && node->childCount > 0 && protocolName != NULL
@@ -15956,7 +16044,8 @@ static int xl6SemCheckUnaryExpr(XL6_SemContext* ctx, XL6_AstNode* node)
                     xl6SemErrorNode(ctx, node, "bitwise not operand must be integer or numeric enum");
                     ok = 0;
                 }
-            } else if ( !xl6TextEquals(operandType, "var") && !xl6SemIsNumericTypeName(operandType) ) {
+            } else if ( !xl6TextEquals(operandType, "var") && !xl6TextEquals(operandType, "currency") &&
+                         !xl6SemIsNumericTypeName(operandType) ) {
                 xl6SemErrorNode(ctx, node, "unary numeric operand must be numeric");
                 ok = 0;
             }
@@ -16157,6 +16246,25 @@ static int xl6SemCheckBinaryExpr(XL6_SemContext* ctx, XL6_AstNode* node)
         xl6SemFreeAssignmentSnapshot(&entry);
     } else {
         ok = xl6SemCheckChildrenExpr(ctx, node);
+    }
+    if (node && node->childCount == 2 && !xl6TextEquals(node->text, "??") &&
+        !xl6TextEquals(node->text, "in")) {
+        const char* left = xl6SemExprStaticTypeName(ctx, node->children[0]);
+        const char* right = xl6SemExprStaticTypeName(ctx, node->children[1]);
+        bool leftCurrency = xl6TextEquals(left, "currency");
+        bool rightCurrency = xl6TextEquals(right, "currency");
+        if (leftCurrency || rightCurrency) {
+            bool compare = xl6TextEquals(node->text, "==") || xl6TextEquals(node->text, "!=") ||
+                xl6TextEquals(node->text, "<") || xl6TextEquals(node->text, "<=") ||
+                xl6TextEquals(node->text, ">") || xl6TextEquals(node->text, ">=");
+            if (leftCurrency && rightCurrency && (compare || xl6TextEquals(node->text, "+") ||
+                    xl6TextEquals(node->text, "-"))) return ok;
+            const char* factor = leftCurrency ? right : left;
+            if (xl6TextEquals(node->text, "*") && xl6SemIsIntegerTypeName(factor) &&
+                !xl6TextEquals(factor, "uint64")) return ok;
+            xl6SemErrorNode(ctx, node, "currency supports amount addition, subtraction and comparison, and multiplication by a signed integer factor");
+            return 0;
+        }
     }
     {int compare=xl6SemCOwnedCompare(ctx,node);if(compare>=0)return compare && ok;}
     int preserveCOwned=xl6TextEquals(node->text,"??");
@@ -17618,11 +17726,15 @@ static int xl6SemCheckExprRaw(XL6_SemContext* ctx, XL6_AstNode* node)
         return xl6SemCheckNameExpr(ctx, node);
     case XL6_AST_TIME:
         return xl6SemCheckTimeLiteralExpr(ctx, node);
+    case XL6_AST_CURRENCY:
+        return xl6SemCurrencyLiteral(ctx, node, 0) == 1;
     case XL6_AST_INTERP_STRING:
         return xl6SemCheckFStringExpr(ctx, node);
     case XL6_AST_ANON_FUNC:
         return xl6SemCheckAnonFunc(ctx, node);
     case XL6_AST_CALL: {
+        int folded = xl6SemFoldCurrencyConstructor(ctx, node);
+        if (folded >= 0) return folded;
         XL6_SemOutCallTransaction transaction;
         int ok;
 
@@ -17743,6 +17855,9 @@ static int xl6SemDeclareVarWithKind(
             localSymbol->definitelyAssigned = 0;
         }
     }
+    if (initExpr && declaredTypeOk && declaredType &&
+        xl6TextEquals(xl6SemResolveAliasTypeName(ctx, declaredType), "currency") &&
+        xl6SemCurrencyLiteral(ctx, initExpr, 1) == 0) return 0;
     if ( initExpr != NULL && !xl6SemCheckExpr(ctx, initExpr) ) {
         ok = 0;
     }
@@ -18459,6 +18574,16 @@ static int xl6SemCheckCompoundAssignTypes(
     rightType = right != NULL ? xl6SemExprStaticTypeName(ctx, right) : NULL;
     if ( leftType == NULL || rightType == NULL ) {
         return 1;
+    }
+
+    if (xl6TextEquals(leftType, "currency") || xl6TextEquals(rightType, "currency")) {
+        if (xl6TextEquals(leftType, "currency") &&
+            ((xl6TextEquals(rightType, "currency") &&
+              (xl6TextEquals(op, "+=") || xl6TextEquals(op, "-="))) ||
+             (xl6TextEquals(op, "*=") && xl6SemIsIntegerTypeName(rightType) &&
+              !xl6TextEquals(rightType, "uint64")))) return 1;
+        xl6SemCompoundAssignError(ctx, node, "unsupported currency compound assignment", op, leftType, rightType);
+        return 0;
     }
 
     containerResult = xl6SemCheckContainerCompoundAssignTypes(ctx, node, left, right, op);
@@ -21068,7 +21193,7 @@ static int xl6SemIsCAbiParamType(const char* name)
            xl6SemIsFloatTypeName(name) ||
            xl6TextEquals(name, "point") || xl6TextEquals(name, "string") ||
            xl6TextEquals(name, "bytes") ||
-           xl6TextEquals(name, "time") ||
+           xl6TextEquals(name, "time") || xl6TextEquals(name, "currency") ||
            xl6TextEquals(name, "type") ||
            xl6TextEquals(name, "var") ||
            xl6TextEquals(name, "array") || xl6TextEquals(name, "array<var>") ||
@@ -21096,7 +21221,7 @@ static int xl6SemIsCAbiReturnType(const char* name)
 {
     return xl6SemIsBoolTypeName(name) || xl6SemIsIntegerTypeName(name) ||
            xl6SemIsFloatTypeName(name) || xl6TextEquals(name, "point") ||
-           xl6TextEquals(name, "time") || xl6TextEquals(name, "type");
+           xl6TextEquals(name, "time") || xl6TextEquals(name, "currency") || xl6TextEquals(name, "type");
 }
 
 /* Public language exports have an explicit owned Data/Size carrier, unlike
@@ -21133,7 +21258,7 @@ static int xl6SemIsCAbiCallbackValueType(
            xl6SemIsFloatTypeName(typeNode->text) ||
            xl6TextEquals(typeNode->text, "point") ||
            xl6TextEquals(typeNode->text, "string") ||
-           xl6TextEquals(typeNode->text, "time");
+           xl6TextEquals(typeNode->text, "time") || xl6TextEquals(typeNode->text, "currency");
 }
 
 static int xl6SemCheckCAbiCallbackType(
@@ -21200,7 +21325,7 @@ static int xl6SemIsCAbiVarType(const char* name)
     return xl6SemIsBoolTypeName(name) || xl6SemIsIntegerTypeName(name) ||
            xl6SemIsFloatTypeName(name) ||
            xl6TextEquals(name, "point") || xl6TextEquals(name, "string") ||
-           xl6TextEquals(name, "time") || xl6TextEquals(name, "type");
+           xl6TextEquals(name, "time") || xl6TextEquals(name, "currency") || xl6TextEquals(name, "type");
 }
 
 static int xl6SemIsCAbiRecordType(XL6_SemContext* ctx, XL6_AstNode* typeNode)
@@ -22843,6 +22968,9 @@ static int xl6SemCheckField(XL6_SemContext* ctx, XL6_AstNode* field, const XL6_A
             ok = 0;
         }
     }
+    if (defaultExpr && field->childCount &&
+        xl6TextEquals(xl6SemResolveAliasTypeName(ctx, field->children[0]), "currency") &&
+        xl6SemCurrencyLiteral(ctx, defaultExpr, 1) == 0) return 0;
     if ( defaultExpr != NULL && !xl6SemCheckExpr(ctx, defaultExpr) ) {
         ok = 0;
     }
