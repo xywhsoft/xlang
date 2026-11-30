@@ -277,11 +277,12 @@ def check_explicit_source_import(server, directory):
         assert not client.stop() and client.process.returncode == 0
 
 
-def check_batch_member_lifecycle(server, directory):
+def check_batch_member_lifecycle(server, directory, *, disk_entry=False):
     directory.mkdir()
     entry, left, right, extra = (directory/name for name in ('main.xl', '左.xl', 'member_right.xl', 'picked.xl'))
     entry_body = ('import "./左.xl" as member_left\nimport member_right\nfunc main(...) as int\n'
                   ' return member_left.compute(3)+member_right.compute(4)\nend\n')
+    anchor = directory/'editor_anchor.xl' if disk_entry else entry
     disk = source(32, 0, True)
     left_draft, right_draft = source(32, 11, True), source(32, 19, True)
     changed = '\ufeffimport picked\r\n' + left_draft[1:].replace('return identity(value)+11',
@@ -295,8 +296,13 @@ def check_batch_member_lifecycle(server, directory):
 
     def check(phase, versions, bodies, reuse):
         nonlocal previous
-        result = checked(client, entry, 1)
+        result = checked(client, anchor, 1)
         assert result['ok'] and not result['count'] and result['semanticDefinitions'], result
+        assert result['retainedEntry'] and result['entryOpen'] is not disk_entry, result
+        if disk_entry:
+            root = next(row for row in result['documents'] if Path(row['path']) == entry)
+            assert root['origin'] == 'disk' and root.get('version') is None, root
+            assert root['normalizedSha256'] == hashlib.sha256(entry_body.encode('utf8')).hexdigest(), root
         for path, version, body in zip((left, right), versions, bodies):
             row = next(item for item in result['documents'] if Path(item['path']) == path)
             assert row['origin'] == ('disk' if version is None else 'overlay') and row.get('version') == version, row
@@ -318,8 +324,13 @@ def check_batch_member_lifecycle(server, directory):
             client.send('textDocument/didClose', dict(textDocument=dict(uri=path.as_uri())))
 
     try:
-        initialize(client, entry, (entry, left, right), directory, background_workspace_symbols=False)
-        client.open(entry, entry_body)
+        members = (entry, left, right, anchor) if disk_entry else (entry, left, right)
+        initialize(client, entry, members, directory, background_workspace_symbols=False)
+        if disk_entry:
+            entry.write_bytes(entry_body.encode('utf8'))
+            client.open(anchor, 'func editor_anchor() as int\n return 0\nend\n')
+        else:
+            client.open(entry, entry_body)
         client.open(left, disk, 5)
         client.open(right, disk, 6)
         check('initial', (5, 6), (disk, disk), False)
@@ -343,9 +354,16 @@ def check_batch_member_lifecycle(server, directory):
         target = client.call('textDocument/definition', dict(textDocument=dict(uri=left.as_uri()),
                              version=1, position=position(changed, changed.index('selected()'))))
         assert target['uri'] == extra.as_uri(), target
-        close(entry)
-        client.open(entry, entry_body)
-        check('entry-identity-replaced', (1, None), (changed, disk), False)
+        if disk_entry:
+            close(left)
+            entry_body = entry_body.replace('compute(3)', 'compute(7)')
+            entry.write_bytes(entry_body.encode('utf8'))
+            client.open(left, changed)
+            check('disk-entry-rewritten', (1, None), (changed, disk), False)
+        else:
+            close(entry)
+            client.open(entry, entry_body)
+            check('entry-identity-replaced', (1, None), (changed, disk), False)
         return rows
     finally:
         assert not client.stop() and client.process.returncode == 0
@@ -466,7 +484,9 @@ def main():
                           transitions=check_member_lifecycle(server,output/'explicit-source-reopen',quoted=True)))
         cases.append(dict(name='batch-member-lifecycle-keeps-individual-source-proofs', passed=True,
                           transitions=check_batch_member_lifecycle(server,output/'batch-member-lifecycle')))
-        assert len(cases) == 23 and all(sha(p) == h for p, h in protected.items())
+        cases.append(dict(name='disk-entry-retains-semantics-for-reopened-members', passed=True,
+                          transitions=check_batch_member_lifecycle(server,output/'disk-entry-lifecycle',disk_entry=True)))
+        assert len(cases) == 24 and all(sha(p) == h for p, h in protected.items())
         report['status'] = 'passed'
     finally:
         (output/'result.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf8')

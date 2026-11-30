@@ -9,6 +9,29 @@
 #include <stdio.h>
 #include <string.h>
 
+static int entryRemainsOnDisk(const xls_semantic_check* previous,const xls_input_batch* current)
+{
+    xls_check_source source;
+    if(!xlsSemanticCheckSource(previous,0,&source) || !(source.kind&1) || strcmp(source.origin,"disk") ||
+       strcmp(source.path,xlsSemanticCheckInfo(previous).path))return 0;
+
+    /* A NULL target selects the configured path. The batch can still
+     * contain that path as an overlay under a different key or spelling. */
+    xls_input_path_key entry=xlsInputPathPrepare(source.path,1);
+    int unchanged=entry.data!=NULL;
+    for(size_t i=0;unchanged;++i){
+        const xls_analysis_document* doc=xlsInputBatchAt(current,i);
+        if(!doc)break;
+        xls_input_path_key path=xlsInputPathPrepare(doc->path,0);
+        int compared=0;
+        int order=xlsInputPathCompare(&entry,&path,&compared);
+        unchanged=compared && order!=0;
+        xrtFree(path.data);
+    }
+    xrtFree(entry.data);
+    return unchanged;
+}
+
 struct xls_check_session {
     xls_input_batch* batch;
     int captureIndex;
@@ -95,6 +118,8 @@ xls_semantic_check* xlsCheckSessionCheckWithHistory(xls_check_session* s,xls_con
             if(old && old->identity==now->identity)continue;
             /* This provides a previous compilation for incremental analysis.
              * The new batch still owns the editor identity and current text. */
+            if(!stableProjectEntry && context && !oldTarget && !entryDocument)
+                stableProjectEntry=entryRemainsOnDisk(s->result,batch);
             compatible=stableProjectEntry && (!old || xlsInputSameBody(old,now));
         }
         xls_semantic_check* baseline=compatible ? s->result : NULL;

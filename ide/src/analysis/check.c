@@ -117,7 +117,8 @@ static int sameDependencyResolution(const xls_semantic_check* previous,const xls
                diskCount[side]>=XL6_SOURCE_OVERLAY_FILES)return 0;
             disk[side][diskCount[side]++]=now->path;
         }
-        if((old->kind&XL6_SOURCE_REPORT_MANIFEST) &&
+        int diskEntry=i==0 && !strcmp(old->origin,"disk") && !strcmp(old->path,current->path);
+        if(((old->kind&XL6_SOURCE_REPORT_MANIFEST) || diskEntry) &&
            (old->rawSize!=now->rawSize || memcmp(old->rawSha256,now->rawSha256,sizeof(old->rawSha256))))return 0;
     }
     if(!diskCount[0] && !diskCount[1])return 0;
