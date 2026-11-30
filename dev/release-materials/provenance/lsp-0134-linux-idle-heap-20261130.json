@@ -1,0 +1,166 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "candidate": "0.134",
+  "baseline": "0.133",
+  "featureCommit": "c30d58b67b912c319e1dee7a4c3eeecc8c94f624",
+  "workspaceTestCommit": "c96fe5dec9307fa0cbe3f1ed6af51aacc4eec322",
+  "windows": {
+    "build": {
+      "path": "ide/build/Release/lsp-0134-linux-idle-heap-20261130/windows-core/build-result.json",
+      "bytes": 283707,
+      "sha256": "5885827ea35b2ad2ebe9c416875199b169da7ebe4a12ed085a029f056ec0723b"
+    },
+    "server": {
+      "path": "ide/build/Release/lsp-0134-linux-idle-heap-20261130/windows-core/xlang-ls.exe",
+      "bytes": 11612597,
+      "sha256": "71dc9193e42b80d7b46ba185815635c7e5e2b8a85603af41241875fb206086ea"
+    },
+    "baseline": {
+      "path": "ide/build/Release/lsp-0133-completion-wire-20261130/windows-core/xlang-ls.exe",
+      "bytes": 11612597,
+      "sha256": "826a2f4fd70a33e3b769a902247e99e4c9028356154e0b904b5bc3a87cd91c51"
+    },
+    "gui": {
+      "path": "ide/build/Release/lsp-0134-linux-idle-heap-20261130/windows-final/paired-gui-qa-1796036368187183600/result.json",
+      "bytes": 186609,
+      "sha256": "8410f8d6f9d93e24f659a51c0768c6bb6bd3e7a80cc0af68f27abb51522a958b"
+    },
+    "guiGroups": 13,
+    "protocol": {
+      "path": "ide/build/Release/lsp-0134-linux-idle-heap-20261130/windows-final/paired-protocol-release-1796036478464736300/result.json",
+      "bytes": 49482,
+      "sha256": "5120f7f6ffa712a08738d136a3e21d6f5661c929b056bd591cf4af7c363a891e"
+    },
+    "protocolGroups": 47,
+    "candidateInput": {
+      "path": "ide/build/Release/lsp-0134-linux-idle-heap-20261130/windows-final/candidate-input.json",
+      "bytes": 1248,
+      "sha256": "8ca99629b95795ca5451ec29327491c0adf07463988d971776a8216dce8f1b48"
+    },
+    "runtimeObjectIdenticalTo0133": true,
+    "workspace": {
+      "path": "ide/build/Release/lsp-0134-linux-idle-heap-20261130/windows-workspace/result.json",
+      "bytes": 724119,
+      "sha256": "84f6de9f15a6126dd1cc786f6b299d8b3ee9897553a258c839b98e7ecab5e631"
+    },
+    "windows-functional/qualification.json": {
+      "result": {
+        "path": "ide/build/Release/lsp-0134-linux-idle-heap-20261130/windows-functional/qualification.json",
+        "bytes": 3525,
+        "sha256": "2b1d929e9baebdb44d928904a86a2065e39368486a0f6dd64a41801bcf14c9b2"
+      },
+      "status": "benchmark-failed"
+    },
+    "functionalProgress": {
+      "result": {
+        "path": "ide/build/Release/lsp-0134-linux-idle-heap-20261130/windows-functional/benchmark/progress.json",
+        "bytes": 116,
+        "sha256": "d86b9fb2b49010b3d9aba2ce77ec0281511e12682c1c6b5ac72fbcfd32bb932f"
+      },
+      "status": "failed",
+      "queries": 716,
+      "plannedQueries": 720
+    },
+    "resourceCheck": {
+      "path": "ide/build/Release/lsp-0134-linux-idle-heap-20261130/windows-resource-status.json",
+      "bytes": 336,
+      "sha256": "c4eece9b091f5e7837cb8264d6be27718de7dd700e22104489f04a6e29fad464"
+    }
+  },
+  "linux": {
+    "build": {
+      "path": "ide/build/Release/lsp-0134-linux-idle-heap-20261130/linux-core/build-result.json",
+      "bytes": 263315,
+      "sha256": "4a6b99b009d2f64745e9dbe39117b024e820820d50bf8d7dfef3478df64e8beb"
+    },
+    "server": {
+      "path": "ide/build/Release/lsp-0134-linux-idle-heap-20261130/linux-core/xlang-ls",
+      "bytes": 6776816,
+      "sha256": "10c340f844f826807eb61e85f023d2319c79628b42116139b5d05006d338559e"
+    },
+    "baseline": {
+      "path": "ide/build/Release/lsp-0133-completion-wire-20261130/linux-core/xlang-ls",
+      "bytes": 6776768,
+      "sha256": "849531f9cfb54963eb0d304182672c2166a122af5241456227a2952a4675e316"
+    },
+    "workspace": {
+      "result": {
+        "path": "ide/build/Release/lsp-0134-linux-idle-heap-20261130/linux-workspace/result.json",
+        "bytes": 295151,
+        "sha256": "4d52599588fe05b16b42c55619bf09fead6b78c1987f5bab09e525045bdf44d8"
+      },
+      "sourceLines": 109256,
+      "closedPrivateResidentBytes": [
+        202997760,
+        260366336
+      ],
+      "repeatedEdits": 8,
+      "exit": 0
+    },
+    "baselineWorkspace": {
+      "result": {
+        "path": "ide/build/Release/lsp-0134-linux-idle-heap-20261130/linux-baseline-workspace/result.json",
+        "bytes": 223450,
+        "sha256": "2a382e41186c934d31ced2a8e0cdb2c1506bcfe4083dfa13b2c1a7757e0729b8"
+      },
+      "sourceLines": 109256,
+      "closedPrivateResidentBytes": [
+        735711232,
+        792756224
+      ],
+      "repeatedEdits": 8,
+      "exit": 0
+    },
+    "preemptWorkspace": {
+      "result": {
+        "path": "ide/build/Release/lsp-0134-linux-idle-heap-20261130/linux-preempt-workspace/result.json",
+        "bytes": 99861,
+        "sha256": "164eb2fcbe8b86e93f697a9f353e7eb3d34f6cf2060bbf2cc81903f84d23fe92"
+      },
+      "sourceLines": 54632,
+      "closedPrivateResidentBytes": [
+        162357248,
+        208936960
+      ],
+      "repeatedEdits": 0,
+      "exit": 0
+    },
+    "allocatorGuard": {
+      "path": "ide/build/Release/lsp-0134-linux-idle-heap-20261130/glibc-trim-guard.json",
+      "bytes": 2445,
+      "sha256": "797b44994308e20cd2bbbb8957c378c0dac1fcd7acdb983c1543b2fdc0473f21"
+    },
+    "editorSoak": {
+      "path": "ide/build/Release/lsp-0134-linux-idle-heap-20261130/linux-editor-soak/result.json",
+      "bytes": 42778,
+      "sha256": "a42a1da614969a35263f505cd92017eb5e12a3a09b21f2a004a9f3961d5a73c5"
+    },
+    "protocol": {
+      "path": "ide/build/Release/lsp-0134-linux-idle-heap-20261130/linux-protocol/result.json",
+      "bytes": 40399,
+      "sha256": "bf7f544827bea044540262977f13bfb2475bb472fac74864798629b0d3362d0d"
+    },
+    "protocolGroups": 47,
+    "localInstallation": {
+      "path": "dev/release-materials/provenance/lsp-linux-0134-20261130.json",
+      "bytes": 2250,
+      "sha256": "c3a8594378b3f04662bb2e599a7c9e3e8c1815993ee20aae341fd3a39217b3a4"
+    }
+  },
+  "externalPublishPerformed": false,
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-0134-linux-idle-heap-20261130/evidence.tar.gz",
+      "sha256": "d2f5952e714cabde1954d5018bc16802e8748931f3a46bc795bf39a363255b6d",
+      "bytes": 43068640
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-0134-linux-idle-heap-20261130/evidence.tar.gz.manifest.json",
+      "sha256": "43bd766ccb442406644b7d8a037183e40bc042c09c41e0f76bff319fc6e34889",
+      "bytes": 714360
+    },
+    "entries": 1386,
+    "uniquePayloads": 741
+  }
+}
