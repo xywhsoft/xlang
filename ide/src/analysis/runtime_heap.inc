@@ -1,3 +1,8 @@
+#if defined(__linux__) && defined(__GLIBC__) && !defined(XRT_FEATURE_MEMORY_DEBUG)
+#include <malloc.h>
+#define XLS_RUNTIME_GLIBC_TRIM 1
+#endif
+
 #if !defined(XRT_FEATURE_MEMORY_DEBUG)
 typedef struct idle_span {
     uintptr_t first;
@@ -192,6 +197,17 @@ void xlsRuntimeTrimIdleHeap(const xcancel* cancel)
     if (xrtCancelRequested(cancel) ||
         !xrtAtomic32CompareExchange(&heapTrimming, &expected, 1, XMEMORY_ACQUIRE, XMEMORY_RELAXED)) return;
     reclaimIdleSpans(cancel);
+#if defined(XLS_RUNTIME_GLIBC_TRIM)
+    /* Freeing complete XRT spans can leave their pages resident in glibc
+     * arenas. At idle, ask the standalone server's default heap to return
+     * those pages. Release the XRT lock before invoking the system allocator. */
+    __xrtSpinLock(&__xrtAllocatorLock);
+    bool systemHeap = !__xrtAllocator.Context &&
+        __xrtAllocator.Alloc == __xrtSystemAlloc && __xrtAllocator.Realloc == __xrtSystemRealloc &&
+        __xrtAllocator.Free == __xrtSystemFree;
+    __xrtSpinUnlock(&__xrtAllocatorLock);
+    if (systemHeap && !xrtCancelRequested(cancel)) (void)malloc_trim(0);
+#endif
     xrtAtomic32Store(&heapTrimming, 0, XMEMORY_RELEASE);
 #endif
 }
