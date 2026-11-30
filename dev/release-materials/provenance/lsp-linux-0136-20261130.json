@@ -1,0 +1,216 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "platform": "linux_x64",
+  "version": "0.136",
+  "sourceCommit": "280d3f9693941e67df08e08533b86dbfa2ca2240",
+  "program": {
+    "path": "release/linux_x64/xlang-ls",
+    "sha256": "0727d9f884577a4a32ebb97591d209bd92c271a34f9153e75a376413e3241acf",
+    "bytes": 6777128
+  },
+  "build": {
+    "path": "ide/build/Release/lsp-0145-release-0136-20261130/linux-core/build-result.json",
+    "sha256": "cbca1ea92689abcfe541576e16cf02814a22957e1b57004cf85eedc281eb7e41",
+    "bytes": 270269
+  },
+  "protocol": {
+    "path": "ide/build/Release/lsp-0145-release-0136-20261130/linux-protocol/result.json",
+    "sha256": "d2a007d8c9f208b04a67d7dcbb072b0036377dc154984a4dbdc3362e99aa2bf6",
+    "bytes": 40335
+  },
+  "workspace": {
+    "path": "ide/build/Release/lsp-0145-release-0136-20261130/linux-workspace/result.json",
+    "sha256": "b8e620eb86be37a5084b1122007cead2fa9c57fd5d787a0f61fd375f5ac3600d",
+    "bytes": 231476
+  },
+  "verifiedChanges": [
+    {
+      "path": "dev/release-materials/provenance/lsp-ascii-coordinates-20261130.json",
+      "sha256": "4be6d45d9136b78a1d49631cbf1bdbaa00934d2d30000c3162c78060c87f4e73",
+      "bytes": 12308
+    },
+    {
+      "path": "dev/release-materials/provenance/lsp-editor-retirement-order-20261130.json",
+      "sha256": "613c0a617867d45e68b0e3964e569a5fb332a5dc8ebac15160aa7a3ce307bc6c",
+      "bytes": 7155
+    },
+    {
+      "path": "dev/release-materials/provenance/lsp-diagnostic-probe-recovery-20261130.json",
+      "sha256": "37994bc75d6da988b12929831bf5aedee56b85dab8e97fde3d7fa6ab75b85ecd",
+      "bytes": 8382
+    }
+  ],
+  "longLineEdits": {
+    "result": {
+      "path": "ide/build/Release/lsp-0145-release-0136-20261130/linux-core/coordinate-result.json",
+      "sha256": "9691be0374595c4cbf3f9d36607d4fb98a8da507d4c6554d1de9c1ee24526fff",
+      "bytes": 56701
+    },
+    "requests": 576,
+    "summary": {
+      "128": {
+        "baseline": {
+          "ms": 0.25570000000000004
+        },
+        "candidate": {
+          "ms": 0.2448
+        }
+      },
+      "131072": {
+        "baseline": {
+          "ms": 1.8981
+        },
+        "candidate": {
+          "ms": 0.29715
+        }
+      },
+      "1048576": {
+        "baseline": {
+          "ms": 12.972750000000001
+        },
+        "candidate": {
+          "ms": 0.61
+        }
+      }
+    }
+  },
+  "performance": {
+    "result": {
+      "path": "ide/build/Release/lsp-0145-release-0136-20261130/linux-comparison/result.json",
+      "sha256": "6e9f31fa635ccf980cc65d3c30096703b7b8f27ffa74043f8e40f5c89479f493",
+      "bytes": 91354
+    },
+    "baselineVersion": "0.135",
+    "samples": 448,
+    "processPairs": 32,
+    "editPatterns": [
+      "trailing-comment",
+      "literal"
+    ],
+    "summary": {
+      "32-single-trailing-comment": {
+        "baseline": {
+          "hotMedianMs": 7.6495505,
+          "hotAverageCpuMs": 6.875,
+          "hotVerified": 0
+        },
+        "candidate": {
+          "hotMedianMs": 8.2325005,
+          "hotAverageCpuMs": 7.5,
+          "hotVerified": 0
+        }
+      },
+      "32-single-literal": {
+        "baseline": {
+          "hotMedianMs": 11.53715,
+          "hotAverageCpuMs": 11.875,
+          "hotVerified": 16
+        },
+        "candidate": {
+          "hotMedianMs": 11.315849499999999,
+          "hotAverageCpuMs": 11.25,
+          "hotVerified": 16
+        }
+      },
+      "32-imported-trailing-comment": {
+        "baseline": {
+          "hotMedianMs": 19.3424495,
+          "hotAverageCpuMs": 10.625,
+          "hotVerified": 0
+        },
+        "candidate": {
+          "hotMedianMs": 19.711249000000002,
+          "hotAverageCpuMs": 10.0,
+          "hotVerified": 0
+        }
+      },
+      "32-imported-literal": {
+        "baseline": {
+          "hotMedianMs": 23.002899499999998,
+          "hotAverageCpuMs": 13.125,
+          "hotVerified": 16
+        },
+        "candidate": {
+          "hotMedianMs": 25.128849,
+          "hotAverageCpuMs": 15.0,
+          "hotVerified": 16
+        }
+      },
+      "512-single-trailing-comment": {
+        "baseline": {
+          "hotMedianMs": 143.3347445,
+          "hotAverageCpuMs": 138.75,
+          "hotVerified": 0
+        },
+        "candidate": {
+          "hotMedianMs": 147.272038,
+          "hotAverageCpuMs": 152.5,
+          "hotVerified": 0
+        }
+      },
+      "512-single-literal": {
+        "baseline": {
+          "hotMedianMs": 237.42649799999998,
+          "hotAverageCpuMs": 236.25,
+          "hotVerified": 16
+        },
+        "candidate": {
+          "hotMedianMs": 242.54369250000002,
+          "hotAverageCpuMs": 241.875,
+          "hotVerified": 16
+        }
+      },
+      "512-imported-trailing-comment": {
+        "baseline": {
+          "hotMedianMs": 197.6481465,
+          "hotAverageCpuMs": 176.875,
+          "hotVerified": 0
+        },
+        "candidate": {
+          "hotMedianMs": 203.0684435,
+          "hotAverageCpuMs": 186.875,
+          "hotVerified": 0
+        }
+      },
+      "512-imported-literal": {
+        "baseline": {
+          "hotMedianMs": 297.234096,
+          "hotAverageCpuMs": 290.625,
+          "hotVerified": 16
+        },
+        "candidate": {
+          "hotMedianMs": 280.083796,
+          "hotAverageCpuMs": 268.75,
+          "hotVerified": 16
+        }
+      }
+    }
+  },
+  "installation": {
+    "path": "ide/build/Release/lsp-0145-release-0136-20261130/linux-local-install/install-result.json",
+    "sha256": "bb7363710ef7bd2055e89dcac505ac40ade61ec7d4ea1635df9b75fa9d684a4b",
+    "bytes": 1079
+  },
+  "backup": {
+    "path": "ide/build/Release/lsp-0145-release-0136-20261130/linux-local-install/previous-xlang-ls",
+    "sha256": "36ec799d4892c76dd3733fa01b02ba330c25af169d19b41a6cab24d7a61d6414",
+    "bytes": 6776912
+  },
+  "engine": {
+    "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+    "libxl.so": "8042b26ffc0e63a2dd6e3fa20d2001df578ce9bd615caacdf9ed2b79cc95acd4",
+    "libxlc.so": "1fdf5d382c78b0b2e5e031fd874cbc2af6a7d4fd03d1167bd63df1dc3a14d8e5"
+  },
+  "installedStdio": {
+    "path": "ide/build/Release/lsp-0145-release-0136-20261130/linux-installed-stdio_entry/result.json",
+    "sha256": "05e87b2fb29fd4fd0455f1392daa36b39a52e41b8f2824fa1427603c2b8b2a56",
+    "bytes": 272
+  },
+  "installedIncremental": {
+    "path": "ide/build/Release/lsp-0145-release-0136-20261130/linux-installed-incremental/result.json",
+    "sha256": "8a1bbbb8bf7047855de8fe6ff3e465f7b14e0af8241299edbf59e141d50be1bc",
+    "bytes": 1982
+  },
+  "externalPublishPerformed": false
+}

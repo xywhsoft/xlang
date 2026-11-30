@@ -8134,13 +8134,13 @@
   "localLinuxLspRuntime": {
     "schema": 1,
     "directory": "release/linux_x64",
-    "provenance": "dev/release-materials/provenance/lsp-linux-0135-20261130.json",
-    "sourceCommit": "3c33b1de0d283461a588209d9122d1c5c38605c9",
-    "languageServerVersion": "0.135",
+    "provenance": "dev/release-materials/provenance/lsp-linux-0136-20261130.json",
+    "sourceCommit": "280d3f9693941e67df08e08533b86dbfa2ca2240",
+    "languageServerVersion": "0.136",
     "program": {
       "path": "release/linux_x64/xlang-ls",
-      "sha256": "36ec799d4892c76dd3733fa01b02ba330c25af169d19b41a6cab24d7a61d6414",
-      "bytes": 6776912
+      "sha256": "0727d9f884577a4a32ebb97591d209bd92c271a34f9153e75a376413e3241acf",
+      "bytes": 6777128
     },
     "preservedEngine": {
       "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
