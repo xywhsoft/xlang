@@ -2,6 +2,7 @@
  * Builtin XRT descriptors have no private provider and are mapped separately. */
 XL6_IR_CGEN_SLOT_PROVIDER(CHAR, xl6CharTypeV1, xl6CharConverterV1)
 XL6_IR_CGEN_SLOT_PROVIDER(CURRENCY, xl6CurrencyTypeV1, xl6CurrencyConverterV1)
+XL6_IR_CGEN_SLOT_PROVIDER(NULLABLE_CURRENCY, xl6NullableCurrencyTypeV1, xl6NullableCurrencyConverterV1)
 XL6_IR_CGEN_SLOT_PROVIDER(STRING, xl6StringTypeV1, xl6StringConverterV1)
 XL6_IR_CGEN_SLOT_PROVIDER(NULLABLE_STRING, xl6NullableStringTypeV1, xl6NullableStringConverterV1)
 XL6_IR_CGEN_SLOT_PROVIDER(NULLABLE_BOOL, xl6NullableBoolTypeV1, xl6NullableBoolConverterV1)

@@ -723,6 +723,7 @@ typedef enum XL6_IrNativeSlotAbi {
     XL6_IR_NATIVE_SLOT_FOREIGN_SCOPE_VIEW_V1,
     XL6_IR_NATIVE_SLOT_NULLABLE_FOREIGN_SCOPE_VIEW_V1,
     XL6_IR_NATIVE_SLOT_CURRENCY,
+    XL6_IR_NATIVE_SLOT_NULLABLE_CURRENCY,
 } XL6_IrNativeSlotAbi;
 
 /* Target resident Sequence recipe, not permission to reinterpret an existing

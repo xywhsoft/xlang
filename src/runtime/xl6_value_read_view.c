@@ -101,6 +101,13 @@ static XL_ValueBorrowV1 readSlot(const XL_ValueReadV1* view,const void* slot)
             memcpy(&value.data.currency,slot,sizeof(xcurrency));
             return value;
         }
+        if (view->slotSize==sizeof(XL6_NullableI64V1) &&
+            xl6NullableScalarTypeAbiV1(type,XL6_VALUE_ADMIT_CURRENCY)) {
+            const XL6_NullableI64V1* optional=slot;
+            value.kind=optional->hasValue ? XVALUE_CURRENCY : XVALUE_NULL;
+            if (optional->hasValue) value.data.currency=optional->value;
+            return value;
+        }
         if (type==xrtTypePointer() && view->slotSize==sizeof(ptr)) {
             ptr raw=NULL; memcpy(&raw,slot,sizeof(raw)); value.kind=XVALUE_POINTER;
             value.data.unsignedInteger=(uintptr_t)raw; return value;

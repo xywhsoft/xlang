@@ -185,6 +185,8 @@ XL6_TEXT_API xcurrency xl6CurrencyAbsV1(xcurrency value);
 XL6_TEXT_API xstrview xl6CurrencyTextV1(xcurrency value);
 XL6_TEXT_API const xrttype* xl6CurrencyTypeV1(void);
 XL6_TEXT_API const xvalueconverter* xl6CurrencyConverterV1(void);
+XL6_TEXT_API const xrttype* xl6NullableCurrencyTypeV1(void);
+XL6_TEXT_API const xvalueconverter* xl6NullableCurrencyConverterV1(void);
 XL6_TEXT_API const xvalueconverter* xl6StringConverterV1(void);
 /* Exact-length dynamic string addition; NULL is failure, never null data. */
 XL6_TEXT_API xvalue* xl6ValueStringConcatV1(const xvalue*, const xvalue*);

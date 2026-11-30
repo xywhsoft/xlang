@@ -9,8 +9,10 @@
  * owner must not link all nullable/string/char profiles as a side effect. */
 #define XL6_CHAR_ID UINT64_C(0x76D1885EB4BC3548)
 #define XL6_CHAR_ABI "xl6.char.v1"
-#define XL6_CURRENCY_ID UINT64_C(0x90B371AA1630A418)
+#define XL6_CURRENCY_ID UINT64_C(0x9F0769D0B182C26D)
 #define XL6_CURRENCY_ABI "xl6.currency.v1"
+#define XL6_NULLABLE_CURRENCY_ID UINT64_C(0x6D0300A13BD8933B)
+#define XL6_NULLABLE_CURRENCY_ABI "xl6.nullable-currency.v1"
 #define XL6_NULLABLE_BOOL_ID UINT64_C(0x982CC6CF0D1F40FE)
 #define XL6_NULLABLE_BOOL_ABI "xl6.nullable-bool.v1"
 #define XL6_NULLABLE_I64_ID UINT64_C(0x5EB7B3DDC1FB0B57)
@@ -97,6 +99,7 @@ static inline bool xl6NullableScalarTypeAbiV1(const xrttype* type, unsigned int 
     XL6_PROFILE(F32,F32,XL6_NullableF32V1);
     XL6_PROFILE(F64,F64,XL6_NullableF64V1);
     XL6_PROFILE(TIME,TIME,XL6_NullableTimeV1);
+    XL6_PROFILE(CURRENCY,CURRENCY,XL6_NullableI64V1);
     XL6_PROFILE(CHAR,CHAR,XL6_NullableCharV1);
     default: return false;
     }

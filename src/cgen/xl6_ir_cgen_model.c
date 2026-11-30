@@ -530,6 +530,7 @@ static const char* xl6IrCgenNullableScalarCarrier(const XL6_IrModule* module, XL
     if (!item || item->cAbi!=XL6_IR_C_ABI_TAGGED_NULLABLE) return NULL;
     switch (item->nativeSlotAbi) {
     case XL6_IR_NATIVE_SLOT_NULLABLE_BOOL: return "XL6_NullableBoolV1";
+    case XL6_IR_NATIVE_SLOT_NULLABLE_CURRENCY:
     case XL6_IR_NATIVE_SLOT_NULLABLE_I64: return "XL6_NullableI64V1";
     case XL6_IR_NATIVE_SLOT_NULLABLE_U64: case XL6_IR_NATIVE_SLOT_NULLABLE_TYPE_ID: return "XL6_NullableU64V1";
     case XL6_IR_NATIVE_SLOT_NULLABLE_F32: return "XL6_NullableF32V1";

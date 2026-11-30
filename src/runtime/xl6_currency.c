@@ -109,3 +109,41 @@ const xvalueconverter* xl6CurrencyConverterV1(void)
     static const xvalueconverter converter = {.ToTyped=toTyped, .FromTyped=fromTyped};
     return &converter;
 }
+
+#define XL6_NULLABLE_CARRIER XL6_NullableI64V1
+#define XL6_NULLABLE_ELEMENT xrtTypeInt64
+#define XL6_NULLABLE_GET xl6NullableCurrencyTypeV1
+#define XL6_NULLABLE_COMPARE compareNullable
+#define XL6_NULLABLE_HASH hashNullable
+#define XL6_NULLABLE_NAME "nullable<currency>"
+#define XL6_NULLABLE_ABI XL6_NULLABLE_CURRENCY_ABI
+#define XL6_NULLABLE_ID XL6_NULLABLE_CURRENCY_ID
+#include "src/runtime/xl6_nullable_scalar_impl.h"
+
+static bool toNullable(const xvalue* value, const xrttype* type, ptr result, ptr context)
+{
+    (void)context;
+    if (type != xl6NullableCurrencyTypeV1()) { xrtSetErrorKind(XERR_TYPE); return false; }
+    XL6_NullableI64V1 item = {0};
+    if (value && xrtValueType(value) != XVALUE_NULL) {
+        if (!xrtValueGetCurrency(value, &item.value)) return false;
+        item.hasValue = true;
+    }
+    *(XL6_NullableI64V1*)result = item;
+    return true;
+}
+
+static xvalue* fromNullable(const xrttype* type, const void* value, ptr context)
+{
+    (void)context;
+    if (type != xl6NullableCurrencyTypeV1()) { xrtSetErrorKind(XERR_TYPE); return NULL; }
+    if (!value) { xrtSetErrorKind(XERR_ARGUMENT); return NULL; }
+    const XL6_NullableI64V1* item = value;
+    return item->hasValue ? xrtValueCurrency(item->value) : xrtValueRetain(xrtValueNull());
+}
+
+const xvalueconverter* xl6NullableCurrencyConverterV1(void)
+{
+    static const xvalueconverter converter = {.ToTyped=toNullable, .FromTyped=fromNullable};
+    return &converter;
+}

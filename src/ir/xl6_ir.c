@@ -795,6 +795,7 @@ XL6_IrNativeSlotAbi xl6IrNativeSlotAbiForType(const XL6_IrTypePool* pool, const 
         case XL6_IR_C_ABI_F32: return XL6_IR_NATIVE_SLOT_NULLABLE_F32;
         case XL6_IR_C_ABI_F64: return XL6_IR_NATIVE_SLOT_NULLABLE_F64;
         case XL6_IR_C_ABI_TIME_I64: return XL6_IR_NATIVE_SLOT_NULLABLE_TIME;
+        case XL6_IR_C_ABI_CURRENCY_I64: return XL6_IR_NATIVE_SLOT_NULLABLE_CURRENCY;
         case XL6_IR_C_ABI_CHAR_U32: return XL6_IR_NATIVE_SLOT_NULLABLE_CHAR;
         case XL6_IR_C_ABI_TYPE_ID: return XL6_IR_NATIVE_SLOT_NULLABLE_TYPE_ID;
         case XL6_IR_C_ABI_C_BOOL: return XL6_IR_NATIVE_SLOT_NULLABLE_BOOL;
@@ -886,6 +887,7 @@ const char* xl6IrNativeSlotAbiName(XL6_IrNativeSlotAbi abi)
     case XL6_IR_NATIVE_SLOT_NULLABLE_F32: return "nullable-f32";
     case XL6_IR_NATIVE_SLOT_NULLABLE_F64: return "nullable-f64";
     case XL6_IR_NATIVE_SLOT_NULLABLE_TIME: return "nullable-time";
+    case XL6_IR_NATIVE_SLOT_NULLABLE_CURRENCY: return "nullable-currency";
     case XL6_IR_NATIVE_SLOT_NULLABLE_CHAR: return "nullable-char";
     case XL6_IR_NATIVE_SLOT_C_CHAR: return "c-char";
     case XL6_IR_NATIVE_SLOT_NULLABLE_NATIVE_I8: return "nullable-native-i8";
@@ -12364,6 +12366,7 @@ XL6_IrRuntimeResourcePayloadAbi xl6IrTypeResourcePayloadAbi(const XL6_IrType* ty
           type->cAbi == XL6_IR_C_ABI_U64 ||
           type->cAbi == XL6_IR_C_ABI_F64 ||
           type->cAbi == XL6_IR_C_ABI_TIME_I64 ||
+          type->cAbi == XL6_IR_C_ABI_CURRENCY_I64 ||
           type->cAbi == XL6_IR_C_ABI_TYPE_ID ||
           type->cAbi == XL6_IR_C_ABI_CHAR_U32 ||
           (type->cAbi >= XL6_IR_C_ABI_C_CHAR &&
@@ -13801,6 +13804,7 @@ int xl6IrTypeCanBoxRuntimeXValue(
            type->cAbi == XL6_IR_C_ABI_U64 ||
            type->cAbi == XL6_IR_C_ABI_F64 ||
            type->cAbi == XL6_IR_C_ABI_TIME_I64 ||
+           type->cAbi == XL6_IR_C_ABI_CURRENCY_I64 ||
            type->cAbi == XL6_IR_C_ABI_MANAGED_STRING ||
            type->cAbi == XL6_IR_C_ABI_MANAGED_BYTES ||
            type->cAbi == XL6_IR_C_ABI_RUNTIME_XVALUE_PTR ||
@@ -18807,6 +18811,7 @@ static XL6_IrMemberAbi xl6IrClassFieldMemberAbi(
     case XL6_IR_C_ABI_F64:
         return XL6_IR_MEMBER_ABI_CLASS_FIELD_F64;
     case XL6_IR_C_ABI_CHAR_U32:
+    case XL6_IR_C_ABI_CURRENCY_I64:
     case XL6_IR_C_ABI_F32:
     case XL6_IR_C_ABI_MANAGED_BYTES:
         return XL6_IR_MEMBER_ABI_CLASS_FIELD_EXACT_VALUE;
@@ -23948,7 +23953,7 @@ int xl6IrTaggedNullableScalarSupported(XL6_IrCAbi abi)
 {
     return abi == XL6_IR_C_ABI_BOOL || abi == XL6_IR_C_ABI_I64 ||
            abi == XL6_IR_C_ABI_U64 || abi == XL6_IR_C_ABI_F64 || abi == XL6_IR_C_ABI_F32 ||
-           abi == XL6_IR_C_ABI_CHAR_U32 || abi == XL6_IR_C_ABI_TIME_I64;
+           abi == XL6_IR_C_ABI_CHAR_U32 || abi == XL6_IR_C_ABI_TIME_I64 || abi == XL6_IR_C_ABI_CURRENCY_I64;
 }
 
 XL6_IrCAbi xl6IrNullableScalarElementAbi(const XL6_IrModule* module, XL6_IrTypeId typeId)

@@ -61,6 +61,10 @@ static int xl6IrCgenEmitResourceRuntime(
         xl6OutputPuts(
             "typedef struct xrttype xrttype;\n"
             "extern const xrttype* xl6CharTypeV1(void);\n"
+            "extern const xrttype* xl6CurrencyTypeV1(void);\n"
+            "extern const xrttype* xl6NullableCurrencyTypeV1(void);\n"
+            "extern const xvalueconverter* xl6CurrencyConverterV1(void);\n"
+            "extern const xvalueconverter* xl6NullableCurrencyConverterV1(void);\n"
             "extern const xrttype* xl6StringTypeV1(void);\n"
             "extern const xrttype* xl6NullableBoolTypeV1(void);\n"
             "extern const xrttype* xl6NullableI64TypeV1(void);\n"

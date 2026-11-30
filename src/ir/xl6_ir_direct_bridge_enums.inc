@@ -21,3 +21,10 @@
 #include "xl6_ir_tcp_server_enums.inc"
 #include "xl6_ir_http_enums.inc"
 #include "xl6_ir_ws_enums.inc"
+
+static const XL6_IrNumericEnumMemberContract xl6IrCurrencyRoundMembers[] = {
+    {"towardZero",0,0}, {"halfEven",1,0}, {"halfAwayFromZero",2,0}
+};
+static const XL6_IrNumericEnumContract xl6IrCurrencyRoundContract = {
+    "CurrencyRound",XL6_IR_C_ABI_I64,XL6_IR_INTEGER_TARGET_SIGNED_64,xl6IrCurrencyRoundMembers,3
+};

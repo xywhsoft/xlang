@@ -334,7 +334,7 @@ static bool validPlan(const XL6_CollectionImportPlanV1* plan,size_t count)
          (plan->flags&(XL6_COLLECTION_IMPORT_RESTORE_V1|XL6_COLLECTION_IMPORT_JSON_V1))) ||
         ((plan->flags&XL6_COLLECTION_IMPORT_JSON_V1) && !(plan->flags&XL6_COLLECTION_IMPORT_RESTORE_V1))) return false;
     if (plan->flags&XL6_COLLECTION_IMPORT_RESTORE_V1) {
-        if (plan->leafRule<XL6_VALUE_ADMIT_ANY || plan->leafRule>XL6_VALUE_ADMIT_TIME ||
+        if (plan->leafRule<XL6_VALUE_ADMIT_ANY || plan->leafRule>XL6_VALUE_ADMIT_CURRENCY ||
             (plan->leafRule==XL6_VALUE_ADMIT_ANY ? plan->leafIdentity!=0 : !plan->leafIdentity)) return false;
     } else if (plan->leafRule || plan->leafIdentity || plan->leafNullable) return false;
     for (size_t i=0;plan->providers && i<count;++i) {
@@ -472,7 +472,7 @@ static bool graphPlanValid(const XL6_RestorePlanV1* plan,size_t count)
         if (instance && (node->kind!=XL6_RESTORE_OBJECT_V1 ||
             (node->flags&XL6_RESTORE_NULLABLE_V1) || i==plan->root || node->as.object.factory)) return false;
         if (node->kind==XL6_RESTORE_SCALAR_V1) {
-            if (node->as.scalar<XL6_VALUE_ADMIT_ANY || node->as.scalar>XL6_VALUE_ADMIT_TIME ||
+            if (node->as.scalar<XL6_VALUE_ADMIT_ANY || node->as.scalar>XL6_VALUE_ADMIT_CURRENCY ||
                 (node->as.scalar==XL6_VALUE_ADMIT_ANY ? node->identity!=0 : !node->identity)) return false;
         } else if (node->kind==XL6_RESTORE_SEQUENCE_V1) {
             const XL6_CollectionImportProviderV1* p=node->as.sequence.provider;
