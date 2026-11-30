@@ -15,45 +15,6 @@ XGE_BODY_SHA256='4a6546bc84afa01e030be53a8f3f168226090570a954075323c5beda273d7fc
 FEATURE='XLS_NATIVE_IR_TOPOLOGY_OBSERVER'
 
 
-def visit_direct_plans(body):
-    declaration='    uint32* incoming;'
-    loop='''        for ( j = xlsIrFirstPlanCandidate(module, (XL6_IrNodeId)(i + 1), module->exitPlanCount);
-              j < module->exitPlanCount;
-              j = xlsIrNextPlanCandidate(module, (XL6_IrNodeId)(i + 1), j, module->exitPlanCount) ) {'''
-    duplicate='''                {
-                    size_t previous;
-                    for (previous = xlsIrFirstPlanCandidate(module, (XL6_IrNodeId)(i + 1), j); previous < j;'''
-    changes=(
-        (declaration,declaration+'\n    const xls_ir_plan_direct* directPlans=NULL;'),
-        (loop,'''        if (!i) directPlans=xlsIrVerifyDirectPlans(module);
-        XL6_IrNodeId origin=(XL6_IrNodeId)(i + 1);
-        size_t planCount=module->exitPlanCount;
-        uint64 seen=0;
-        for ( j = directPlans ? xlsIrVerifyDirectPlanVisit(xlsIrPlanDirectFirst(directPlans,origin,planCount),planCount)
-                              : xlsIrFirstPlanCandidate(module,origin,planCount);
-              j < planCount;
-              j = directPlans ? xlsIrVerifyDirectPlanVisit(xlsIrPlanDirectNext(directPlans,j,planCount),planCount)
-                              : xlsIrNextPlanCandidate(module,origin,j,planCount) ) {'''),
-        (duplicate,'''                unsigned point=(unsigned)module->exitPlans[j].point;
-                unsigned kind=(unsigned)module->exitPlans[j].kind;
-                /* Direct candidates have this origin and retain physical order.
-                 * Values outside the bitset domain use the original comparison. */
-                if (directPlans && point<8 && kind<8) {
-                    uint64 key=(uint64)1 << (point*8 + kind);
-                    if (seen & key)
-                        return xl6IrDiag(diags, node, "XLIR exit outcome has duplicate continuation plans");
-                    seen |= key;
-                } else {
-                    size_t previous;
-                    for (previous = xlsIrFirstPlanCandidate(module, (XL6_IrNodeId)(i + 1), j); previous < j;'''),
-    )
-    for original,replacement in changes:
-        if body.count(original)!=1:
-            raise ValueError('Native IR exit plan enumeration seam changed: '+original)
-        body=body.replace(original,replacement,1)
-    return body
-
-
 def derive(source,frontend,source_digest,header_digest):
     pins=pins_for(frontend)
     if not current_pair(source_digest,header_digest) or not current_contract(pins):
@@ -68,7 +29,6 @@ def derive(source,frontend,source_digest,header_digest):
     include='#include "analysis/frontend_ir.inc"'
     if body.count(point)!=1 or source.count(include)!=1:
         raise ValueError('Native IR topology observer seam changed')
-    observed=body.replace(point,point+'\n    xlsIrScanVerifyTopologyReady(module);',1)
-    source=source.replace(body,visit_direct_plans(observed),1)
+    source=source.replace(body,body.replace(point,point+'\n    xlsIrScanVerifyTopologyReady(module);',1),1)
     source=source.replace(include,'#define '+FEATURE+' 1\n'+include,1)
-    return source,dict(enabled=True,originalBodySha256=expected,scope='Original initialization, topology and plan admission precede indexed enumeration. Direct plan traversal retains physical order and checks duplicate point/kind without re-enumerating prior plans. Sorted and linear verification remain available.')
+    return source,dict(enabled=True,originalBodySha256=expected,scope='Original guard/topology call retained;observer starts optional scan only after success. Complete current owned-output and integer checks remain original. No result cache,new TLS object or skipped validation. Exit-plan producer keeps its preflight.')

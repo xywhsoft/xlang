@@ -1,0 +1,318 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "baseVersion": "0.134",
+  "platform": "win_x64",
+  "status": "prototype-reverted",
+  "promotion": "performance-pending",
+  "component": {
+    "path": "dev/release-materials/provenance/lsp-0134-direct-plan-enumeration-20261130.json",
+    "sha256": "27902ff9c65b5919154c04450d89cb5f457337d92cc024e651cb8f9f58679046",
+    "bytes": 6858
+  },
+  "candidateCommit": "2642eb808",
+  "conclusion": "The warmed standalone verifier used fewer index queries. Three incremental wire and CPU gates failed across the imported-source process pairs. The production verifier was restored and the exact duplicate diagnostic fixture retained.",
+  "scope": "512-imported-literal",
+  "requests": 180,
+  "processes": 12,
+  "maximumGateCount": 8,
+  "failures": [
+    {
+      "name": "512-imported-literal/hot/wireP50",
+      "actual": 277.7247,
+      "limit": 275.09433,
+      "passed": false,
+      "baseline": 261.9946,
+      "ratio": 1.05
+    },
+    {
+      "name": "512-imported-literal/hot/wireP95",
+      "actual": 345.9959,
+      "limit": 334.90905000000004,
+      "passed": false,
+      "baseline": 318.961
+    },
+    {
+      "name": "512-imported-literal/hot/cpuP50",
+      "actual": 281.25,
+      "limit": 278.90625,
+      "passed": false,
+      "baseline": 265.625
+    }
+  ],
+  "phases": {
+    "cold": {
+      "baseline": {
+        "ms": {
+          "samples": 6,
+          "p50": 1193.1538,
+          "p95": 1557.1043,
+          "maximum": 1557.1043
+        },
+        "cpuMs": {
+          "samples": 6,
+          "p50": 1171.875,
+          "p95": 1546.875,
+          "maximum": 1546.875
+        },
+        "cycles": {
+          "samples": 6,
+          "p50": 4111338875,
+          "p95": 5254132905,
+          "maximum": 5254132905
+        }
+      },
+      "candidate": {
+        "ms": {
+          "samples": 6,
+          "p50": 1236.5572,
+          "p95": 1635.7155,
+          "maximum": 1635.7155
+        },
+        "cpuMs": {
+          "samples": 6,
+          "p50": 1218.75,
+          "p95": 1515.625,
+          "maximum": 1515.625
+        },
+        "cycles": {
+          "samples": 6,
+          "p50": 4231425135,
+          "p95": 5319602890,
+          "maximum": 5319602890
+        }
+      }
+    },
+    "first": {
+      "baseline": {
+        "ms": {
+          "samples": 6,
+          "p50": 272.6027,
+          "p95": 330.1819,
+          "maximum": 330.1819
+        },
+        "cpuMs": {
+          "samples": 6,
+          "p50": 265.625,
+          "p95": 312.5,
+          "maximum": 312.5
+        },
+        "cycles": {
+          "samples": 6,
+          "p50": 936911815,
+          "p95": 1057133175,
+          "maximum": 1057133175
+        }
+      },
+      "candidate": {
+        "ms": {
+          "samples": 6,
+          "p50": 279.1044,
+          "p95": 340.5564,
+          "maximum": 340.5564
+        },
+        "cpuMs": {
+          "samples": 6,
+          "p50": 281.25,
+          "p95": 312.5,
+          "maximum": 312.5
+        },
+        "cycles": {
+          "samples": 6,
+          "p50": 962020990,
+          "p95": 1102236835,
+          "maximum": 1102236835
+        }
+      }
+    },
+    "hot": {
+      "baseline": {
+        "ms": {
+          "samples": 72,
+          "p50": 261.9946,
+          "p95": 318.961,
+          "maximum": 402.0728
+        },
+        "cpuMs": {
+          "samples": 72,
+          "p50": 265.625,
+          "p95": 312.5,
+          "maximum": 359.375
+        },
+        "cycles": {
+          "samples": 72,
+          "p50": 894941915,
+          "p95": 1075479790,
+          "maximum": 1242577595
+        }
+      },
+      "candidate": {
+        "ms": {
+          "samples": 72,
+          "p50": 277.7247,
+          "p95": 345.9959,
+          "maximum": 391.2522
+        },
+        "cpuMs": {
+          "samples": 72,
+          "p50": 281.25,
+          "p95": 328.125,
+          "maximum": 359.375
+        },
+        "cycles": {
+          "samples": 72,
+          "p50": 940468094,
+          "p95": 1138698120,
+          "maximum": 1169887426
+        }
+      }
+    },
+    "exact": {
+      "baseline": {
+        "ms": {
+          "samples": 6,
+          "p50": 4.1881,
+          "p95": 6.1803,
+          "maximum": 6.1803
+        },
+        "cpuMs": {
+          "samples": 6,
+          "p50": 0.0,
+          "p95": 0.0,
+          "maximum": 0.0
+        },
+        "cycles": {
+          "samples": 6,
+          "p50": 14460600,
+          "p95": 16501380,
+          "maximum": 16501380
+        }
+      },
+      "candidate": {
+        "ms": {
+          "samples": 6,
+          "p50": 3.7708,
+          "p95": 9.2978,
+          "maximum": 9.2978
+        },
+        "cpuMs": {
+          "samples": 6,
+          "p50": 0.0,
+          "p95": 15.625,
+          "maximum": 15.625
+        },
+        "cycles": {
+          "samples": 6,
+          "p50": 12691980,
+          "p95": 15630685,
+          "maximum": 15630685
+        }
+      }
+    }
+  },
+  "pairs": [
+    {
+      "pair": 0,
+      "baseline": {
+        "wireMedianMs": 300.53765,
+        "cpuMedianMs": 289.0625,
+        "cycleMedian": 1023295561.0
+      },
+      "candidate": {
+        "wireMedianMs": 294.3601,
+        "cpuMedianMs": 289.0625,
+        "cycleMedian": 1007389407.5
+      }
+    },
+    {
+      "pair": 1,
+      "baseline": {
+        "wireMedianMs": 247.7052,
+        "cpuMedianMs": 242.1875,
+        "cycleMedian": 850978502.5
+      },
+      "candidate": {
+        "wireMedianMs": 330.81475,
+        "cpuMedianMs": 312.5,
+        "cycleMedian": 1091284880.0
+      }
+    },
+    {
+      "pair": 2,
+      "baseline": {
+        "wireMedianMs": 272.5245,
+        "cpuMedianMs": 265.625,
+        "cycleMedian": 927171716.5
+      },
+      "candidate": {
+        "wireMedianMs": 254.1451,
+        "cpuMedianMs": 250.0,
+        "cycleMedian": 863407877.5
+      }
+    },
+    {
+      "pair": 3,
+      "baseline": {
+        "wireMedianMs": 261.59315000000004,
+        "cpuMedianMs": 257.8125,
+        "cycleMedian": 888208720.0
+      },
+      "candidate": {
+        "wireMedianMs": 266.30420000000004,
+        "cpuMedianMs": 273.4375,
+        "cycleMedian": 911708822.5
+      }
+    },
+    {
+      "pair": 4,
+      "baseline": {
+        "wireMedianMs": 242.43315,
+        "cpuMedianMs": 234.375,
+        "cycleMedian": 829496097.5
+      },
+      "candidate": {
+        "wireMedianMs": 299.8034,
+        "cpuMedianMs": 296.875,
+        "cycleMedian": 1016487815.0
+      }
+    },
+    {
+      "pair": 5,
+      "baseline": {
+        "wireMedianMs": 268.17685,
+        "cpuMedianMs": 265.625,
+        "cycleMedian": 916960800.0
+      },
+      "candidate": {
+        "wireMedianMs": 259.02985,
+        "cpuMedianMs": 250.0,
+        "cycleMedian": 884920890.0
+      }
+    }
+  ],
+  "minimumCommitBytes": 4353589248,
+  "result": {
+    "path": "ide/build/Release/lsp-0137-plan-enumeration-20261130/windows-imported-followup/result.json",
+    "sha256": "680805b96f209c623ee445845a004daf992dc35d1900d22509a8f79ffe77f356",
+    "bytes": 1289449
+  },
+  "retainedFixture": {
+    "path": "ide/build/Release/lsp-0137-plan-enumeration-20261130/baseline-duplicate-check/result.json",
+    "sha256": "5951a277f40136a2573fb43600394864ac9a425ce6d63bc6052b816e863d33c7",
+    "bytes": 3796
+  },
+  "evidence": {
+    "archive": {
+      "path": "ide/build/Release/lsp-0137-plan-enumeration-20261130/windows-direct-plan-followup-evidence.tar.gz",
+      "sha256": "54b0e9f77b036bd6eedcec972b453fb82643a1bbdc1a710e7e767a333d0d1b48",
+      "bytes": 156162
+    },
+    "manifest": {
+      "path": "ide/build/Release/lsp-0137-plan-enumeration-20261130/windows-direct-plan-followup-evidence.tar.gz.manifest.json",
+      "sha256": "476c361cc436c6ecb1f2406d240cd68244a2fb12fc1138ca894bd80e4da5db63",
+      "bytes": 3910
+    },
+    "entries": 13,
+    "uniquePayloads": 12
+  }
+}
