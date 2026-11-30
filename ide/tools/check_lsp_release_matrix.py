@@ -217,6 +217,8 @@ def run(args):
                 command += ['--functional-only', '--initial-available-gib', '3']
             if args.resume_functional:
                 command += ['--resume-functional', str(args.resume_functional.resolve(strict=True))]
+            if args.resume_performance:
+                command += ['--resume-performance', str(args.resume_performance.resolve(strict=True))]
             if args.pair_headroom_wait_seconds:
                 command += ['--pair-headroom-wait-seconds', str(args.pair_headroom_wait_seconds)]
             receipt['command'] = command
@@ -259,8 +261,11 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--mode', choices=('comparison', 'calibration', 'functional-only'), default='comparison')
     parser.add_argument('--pairs', type=int, default=4)
-    parser.add_argument('--resume-functional', type=Path,
+    resume = parser.add_mutually_exclusive_group()
+    resume.add_argument('--resume-functional', type=Path,
                         help='Use complete chains from a resource-aborted functional qualification.')
+    resume.add_argument('--resume-performance', type=Path,
+                        help='Use complete pairs from a resource-aborted performance qualification.')
     parser.add_argument('--pair-headroom-wait-seconds', type=int, default=0,
                         help='Wait before each performance pair for the same 5 GiB startup headroom.')
     args = parser.parse_args()
@@ -270,6 +275,8 @@ def main():
         parser.error('Pair headroom waiting requires a positive budget and a performance mode.')
     if args.resume_functional and args.mode != 'functional-only':
         parser.error('Resume is available for functional-only mode.')
+    if args.resume_performance and args.mode == 'functional-only':
+        parser.error('Performance resume requires comparison or calibration mode.')
     try:
         return run(args)
     except (OSError, ValueError) as error:

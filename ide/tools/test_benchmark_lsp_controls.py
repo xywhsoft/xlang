@@ -461,15 +461,29 @@ class FunctionalResumeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'did not stop at a resource floor'):
             load_prefix(self.receipt_path)
 
+    def test_accepts_legacy_resource_floor_error_with_insufficient_memory(self):
+        self.result['error'] = self.receipt['error'] = "RuntimeError('system memory/commit floor: sample')"
+        self.save_origin()
+        self.assertEqual(load_prefix(self.receipt_path)[0]['retainedProcesses'], 1)
+        self.result['resources'][-1]['availableCommit'] = 4 << 30
+        self.save_origin()
+        with self.assertRaisesRegex(ValueError, 'did not stop at a resource floor'):
+            load_prefix(self.receipt_path)
+
     @unittest.skipUnless(os.name == 'nt', 'isolated benchmark driver requires Windows')
     def test_driver_runs_only_missing_chains_after_a_resource_stop(self):
-        source = self.folder / 'source'
-        source.mkdir()
+        self.exercise_driver_resume(performance=False)
+
+    @unittest.skipUnless(os.name == 'nt', 'isolated benchmark driver requires Windows')
+    def test_driver_resumes_performance_twice_and_restarts_each_interrupted_pair(self):
+        self.exercise_driver_resume(performance=True)
+
+    def exercise_driver_resume(self, performance):
         images = {key: self.folder / (key + '.exe') for key in ('baseline', 'candidate')}
         for version, executable in images.items():
             executable.write_text(version, encoding='utf8')
         started = []
-        interrupt = True
+        stop_at = (1, 'baseline') if performance else (0, 'candidate')
 
         class Client:
             def __init__(self, executable, *_):
@@ -487,8 +501,8 @@ class FunctionalResumeTests(unittest.TestCase):
                 return ''
 
         def qualification(rows, floor, **fields):
-            fail = interrupt and fields.get('variant') == 'candidate' and fields.get('generation') == 2
-            rows.append(dict(**fields, requiredGiB=floor, availableCommit=(2 if fail else 4) << 30,
+            fail = (fields.get('pair'), fields.get('variant')) == stop_at and fields.get('generation') == 2
+            rows.append(dict(**fields, requiredGiB=floor, availableCommit=(2 if fail else 6) << 30,
                              availablePhysical=8 << 30))
             if fail:
                 raise ResourceFloorError('planned fixture stop')
@@ -502,35 +516,62 @@ class FunctionalResumeTests(unittest.TestCase):
 
         counters = Mock(qualify=qualification, cpu=lambda _: (0, 0), memory=lambda _: {'private': 0})
         cmd = ['benchmark', '--baseline', str(images['baseline']), '--candidate', str(images['candidate']),
-               '--functional-only', '--isolated-processes', '--functions', '32', '--topologies', 'single',
-               '--edits', 'literal', '--pairs', '2', '--generations', '4', '--initial-available-gib', '3']
-        first = source/'benchmark'
-        second = self.folder/'resumed'
+               '--isolated-processes', '--functions', '32', '--topologies', 'single',
+               '--edits', 'literal', '--pairs', '3' if performance else '2', '--generations', '4']
+        if performance:
+            cmd += ['--pair-headroom-wait-seconds', '45']
+        else:
+            cmd += ['--functional-only', '--initial-available-gib', '3']
+
+        def start(folder, previous=None):
+            output = self.folder / folder / 'benchmark'
+            command = cmd + ['--output', str(output)]
+            if previous:
+                command += ['--resume-performance' if performance else '--resume-functional', str(previous)]
+            started.clear()
+            with patch.object(sys, 'argv', command):
+                if stop_at is None:
+                    self.assertEqual(benchmark.main(), 0)
+                else:
+                    with self.assertRaises(ResourceFloorError):
+                        benchmark.main()
+            result = json.loads((output/'result.json').read_bytes())
+            plan = json.loads((output/'plan.json').read_bytes())
+            receipt = dict(self.receipt, mode=plan['mode'], processes=len(result['processes']),
+                           queries=len(result['queries']), error=result.get('error'), command=command,
+                           planSha256=sha(output/'plan.json'), resultSha256=sha(output/'result.json'))
+            path = output.parent/'qualification.json'
+            self.write(path, receipt)
+            return path, receipt, plan, result, command
+
         with (patch.object(benchmark, 'Counters', return_value=counters),
               patch.object(benchmark, 'AutomaticClient', Client),
               patch.object(benchmark, 'initialize'), patch.object(benchmark, 'checked', checked),
               redirect_stdout(StringIO())):
-            with patch.object(sys, 'argv', cmd+['--output', str(first)]), self.assertRaises(ResourceFloorError):
-                benchmark.main()
-            self.assertEqual(started, ['baseline', 'candidate'])
-            first_result = json.loads((first/'result.json').read_text(encoding='utf8'))
-            receipt = dict(self.receipt, queries=len(first_result['queries']), error=first_result['error'],
-                           command=cmd+['--output', str(first)], planSha256=sha(first/'plan.json'),
-                           resultSha256=sha(first/'result.json'))
-            path = source/'qualification.json'
-            self.write(path, receipt)
-            interrupt = False
-            resumed_cmd = cmd+['--output', str(second), '--resume-functional', str(path)]
-            started.clear()
-            with patch.object(sys, 'argv', resumed_cmd):
-                self.assertEqual(benchmark.main(), 0)
-        self.assertEqual(started, ['candidate', 'candidate', 'baseline'])
-        final = json.loads((second/'result.json').read_text(encoding='utf8'))
-        plan = json.loads((second/'plan.json').read_text(encoding='utf8'))
-        self.assertEqual(len(final['queries']), 20)
-        self.assertEqual(len(final['processes']), 4)
-        self.assertTrue((Path(final['processes'][1]['transcript']).is_relative_to(second)))
-        verify_resume(plan, final, resumed_cmd, receipt)
+            original, _, _, _, _ = start('source')
+            self.assertEqual(started, ['baseline', 'candidate', 'candidate', 'baseline'] if performance
+                             else ['baseline', 'candidate'])
+            previous = original
+            if performance:
+                stop_at = (2, 'candidate')
+                previous, _, _, _, _ = start('interrupted-resume', original)
+                self.assertEqual(started, ['candidate', 'baseline', 'baseline', 'candidate'])
+            stop_at = None
+            _, receipt, plan, final, command = start('resumed', previous)
+        self.assertEqual(started, ['baseline', 'candidate'] if performance else ['candidate', 'candidate', 'baseline'])
+        self.assertEqual(len(final['queries']), 30 if performance else 20)
+        self.assertEqual(len(final['processes']), 6 if performance else 4)
+        first_replaced = 4 if performance else 1
+        self.assertTrue(Path(final['processes'][first_replaced]['transcript']).is_relative_to(self.folder/'resumed'))
+        if performance:
+            self.assertEqual([row['pair'] for row in final['pairHeadroom']], [0, 1, 2])
+            self.assertFalse(any(Path(row['transcript']).is_relative_to(self.folder/'source')
+                                 for row in final['processes'][2:]))
+        verify_resume(plan, final, command, receipt)
+        if performance:
+            final['pairHeadroom'][0]['availableCommit'] = 1 << 30
+            with self.assertRaisesRegex(ValueError, 'changed a retained process chain'):
+                verify_resume(plan, final, command, receipt)
 
 
 if __name__=='__main__':unittest.main()

@@ -23,7 +23,7 @@ import time
 
 from check_lsp_automatic_diagnostics import AutomaticClient
 from check_lsp_module_semantics import source, initialize, checked
-from lsp_functional_resume import chain_key, image, load_prefix, verify_plans
+from lsp_functional_resume import chain_key, fixture_root as original_fixture_root, image, load_prefix, verify_plans
 
 
 def sha(path):
@@ -246,7 +246,9 @@ def main():
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument('--calibrate', action='store_true', help='Require identical images; failed relative gates expose variation; absolute budgets remain separate requirements.')
     modes.add_argument('--functional-only', action='store_true', help='Check transport, results, counters and cleanup without evaluating performance gates.')
-    parser.add_argument('--resume-functional', type=Path, help='Rerun whole missing chains from a resource-aborted functional qualification.')
+    resume = parser.add_mutually_exclusive_group()
+    resume.add_argument('--resume-functional', type=Path, help='Reuse complete chains from a resource-aborted functional qualification.')
+    resume.add_argument('--resume-performance', type=Path, help='Reuse complete pairs from a resource-aborted performance qualification.')
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--pairs', type=int, default=4, help='Independent process pairs per case, 2..32.')
     parser.add_argument('--isolated-processes', action='store_true', help='Run each complete process chain alone; prevent the peer LS background worker from competing with the measured LS.')
@@ -299,6 +301,9 @@ def main():
         parser.error('pair headroom waiting requires a positive budget and isolated performance processes')
     if args.resume_functional and not (args.functional_only and args.isolated_processes):
         parser.error('resume requires isolated functional-only processes')
+    if args.resume_performance and (args.functional_only or not args.isolated_processes or
+                                    args.cpu_interaction_chains):
+        parser.error('performance resume requires isolated processes and the standard per-query CPU samples')
     if (args.calibrate or args.functional_only) and any(v != 1.05 for v in ratios.values()):
         parser.error('benefit ratios apply only to comparison mode')
     if not args.calibrate and not args.functional_only and not args.candidate:
@@ -322,11 +327,16 @@ def main():
                                     not 16 <= args.small_cpu_extension <= 2048 or 32 not in functions):
         parser.error('small CPU extension requires isolated CPU chains, 32-function cases and 16..2048 queries')
     output = args.output.resolve()
-    if args.resume_functional:
-        resume_ref, prior_receipt, prior_plan, prefix = load_prefix(args.resume_functional)
-        fixture_root = Path(resume_ref['path']).parent / 'benchmark'
-        if Path(image(prior_receipt['command'], '--output')).resolve(strict=True) != fixture_root:
-            raise ValueError('Resume command points to a different fixture root.')
+    resume_path = args.resume_functional or args.resume_performance
+    if resume_path:
+        resume_ref, prior_receipt, prior_plan, prefix = load_prefix(resume_path)
+        mode = 'functional-only' if args.functional_only else 'calibration' if args.calibrate else 'comparison'
+        if prior_plan['mode'] != mode:
+            raise ValueError('Cannot resume a different matrix mode.')
+        prior_output = Path(resume_ref['path']).parent / 'benchmark'
+        if Path(image(prior_receipt['command'], '--output')).resolve(strict=True) != prior_output:
+            raise ValueError('Resume command points to a different benchmark directory.')
+        fixture_root = original_fixture_root(resume_ref['path'], prior_plan).resolve(strict=True)
     else:
         fixture_root = output
     output.mkdir(parents=True, exist_ok=False)
@@ -349,7 +359,7 @@ def main():
         dep = folder/'dep.xl' if topology == 'imported' else entry
         members = list(dict.fromkeys((entry, dep)))
         for p in members:
-            if not args.resume_functional:
+            if not resume_path:
                 p.write_bytes(b'// real analysis uses immutable unsaved overlays\n')
             protected[str(p)] = sha(p)
         prepared[name] = folder, entry, dep, members
@@ -384,10 +394,11 @@ def main():
         machine=dict(platform=platform.platform(), processor=platform.processor(), logicalCpus=os.cpu_count()))
     if args.pair_headroom_wait_seconds:
         plan['pairHeadroomWaitSeconds'] = args.pair_headroom_wait_seconds
-    if args.resume_functional:
+    if resume_path:
         verify_plans(prior_plan, plan, image(prior_receipt['command'], '--candidate'),
                      str(servers['candidate']), str(Path(__file__)))
         plan['resumeFrom'] = resume_ref
+        plan['fixtureRoot'] = str(fixture_root)
     plan_path = output/'plan.json'
     plan_path.write_text(json.dumps(plan, indent=2)+'\n', encoding='utf8', newline='\n')
     record = dict(status='running', accepted=False, plan=str(plan_path), planSha256=sha(plan_path),
@@ -395,12 +406,12 @@ def main():
     checkpoint_path = output/'checkpoint.jsonl'
     positions = dict.fromkeys(('resources', 'queries', 'cpuQueries', 'processes'), 0)
     retained = set()
-    if args.resume_functional:
+    if resume_path:
         retained = {chain_key(row) for row in prefix['processes']}
         record.update(prefix, resumeAdmission=[])
         positions['resumeAdmission'] = 0
     if args.pair_headroom_wait_seconds:
-        record['pairHeadroom'] = []
+        record.setdefault('pairHeadroom', [])
         positions['pairHeadroom'] = 0
 
     def publish_progress():

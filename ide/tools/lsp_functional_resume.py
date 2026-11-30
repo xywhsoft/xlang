@@ -1,6 +1,7 @@
-"""Evidence for resuming independent functional-only LSP process chains."""
+"""Evidence for resuming isolated LSP process chains and performance pairs."""
 
 from hashlib import file_digest, sha256
+from itertools import groupby, product
 import json
 from pathlib import Path
 
@@ -56,28 +57,61 @@ def verify_process(process, queries, version):
             'Retained transcript has the wrong initialized version or missing process exit.')
 
 
-def load_prefix(path, expected=None):
+def fixture_root(path, plan):
+    if 'fixtureRoot' in plan:
+        return Path(plan['fixtureRoot'])
+    origin = plan.get('resumeFrom', {}).get('path', path)
+    return Path(origin).parent / 'benchmark'
+
+
+def retained_headroom(plan, result, pairs):
+    rows = []
+    groups = groupby(result['pairHeadroom'], lambda row: (row['case'], row['pair']))
+    floor = plan['initialHeadroomGiB']
+    for expected in pairs:
+        key, readings = next(groups, (None, ()))
+        readings = list(readings)
+        require(key == expected and readings and all(row['phase'] == 'pair-admission' and
+                row['requiredGiB'] == floor and all(type(row[k]) is int and row[k] >= 0
+                    for k in ('availablePhysical', 'availableCommit')) for row in readings) and
+                not any(adequate(row, floor) for row in readings[:-1]) and adequate(readings[-1], floor),
+                'Retained performance pair lacks qualified admission.')
+        rows.extend(readings)
+    return rows
+
+
+def load_prefix(path, expected=None, ancestors=frozenset()):
     path = Path(path).resolve(strict=True)
+    require(path not in ancestors, 'Cyclic benchmark resume evidence.')
     receipt, digest = read(path, expected)
+    mode = receipt['mode']
     require(receipt['schema'] == 1 and receipt['inputsVerified'] is True and
-            receipt['mode'] == 'functional-only' and receipt['status'] == 'benchmark-failed' and
+            mode in ('functional-only', 'calibration', 'comparison') and receipt['status'] == 'benchmark-failed' and
             receipt['performanceMatrixPassed'] is False and receipt['benchmarkExit'] == 1,
-            'Resume requires an interrupted functional-only qualification.')
+            'Resume requires an interrupted matrix qualification.')
     plan_path = path.parent / 'benchmark/plan.json'
     plan, plan_sha = read(plan_path, receipt['planSha256'])
     result, _ = read(path.parent / 'benchmark/result.json', receipt['resultSha256'])
     require(result['planSha256'] == plan_sha and Path(result['plan']).resolve() == plan_path and
             result['status'] == receipt['benchmarkStatus'] == 'failed' and
-            plan['mode'] == 'functional-only' and plan['isolatedProcesses'] is True and
-            not plan.get('resumeFrom') and not result['cpuQueries'],
-            'Resume source is not an original isolated functional-only run.')
+            plan['mode'] == mode and plan['isolatedProcesses'] is True and
+            not plan.get('cpuInteractionChains') and not result['cpuQueries'],
+            'Resume source did not use the supported isolated matrix.')
+    verify_resume(plan, result, receipt['command'], receipt, ancestors | {path})
     resources = result['resources']
     floor = plan['resourceFloorGiB']
     require(resources, 'Resume source has no resource readings.')
     stopped = resources[-1]
-    require(result['error'] == receipt['error'] and result['error'].startswith('ResourceFloorError(') and
-            stopped['requiredGiB'] == floor and all(type(stopped[k]) is int and stopped[k] >= 0
-                for k in ('availablePhysical', 'availableCommit')) and not adequate(stopped, floor),
+    headroom = result.get('pairHeadroom', [])
+    stopped_floor, stopped_phases = floor, ('process', 'query')
+    if headroom and not adequate(headroom[-1], plan['initialHeadroomGiB']):
+        stopped, stopped_floor = headroom[-1], plan['initialHeadroomGiB']
+        stopped_phases = ('pair-admission',)
+    require(result['error'] == receipt['error'] and result['error'].startswith(
+                ('ResourceFloorError(', "RuntimeError('system memory/commit floor: ")) and
+            stopped['phase'] in stopped_phases and stopped['requiredGiB'] == stopped_floor and
+            all(type(stopped[k]) is int and stopped[k] >= 0
+                for k in ('availablePhysical', 'availableCommit')) and not adequate(stopped, stopped_floor),
             'Resume source did not stop at a resource floor.')
     process_count, query_count = len(result['processes']), len(result['queries'])
     require(process_count == receipt['processes'] and query_count == receipt['queries'],
@@ -91,6 +125,8 @@ def load_prefix(path, expected=None):
                for variant in (('candidate', 'baseline') if pair % 2 else ('baseline', 'candidate'))]
     require(process_count <= len(ordered), 'Resume source has unexpected process chains.')
     versions = {'baseline': receipt['baselineVersion'], 'candidate': receipt['candidateVersion']}
+    if mode == 'calibration':
+        versions['candidate'] = versions['baseline']
     for ordinal, process in enumerate(result['processes']):
         chain = chain_key(process)
         require(chain == ordered[ordinal], 'Retained process chains are out of order.')
@@ -115,41 +151,58 @@ def load_prefix(path, expected=None):
         prefix['resources'].extend(readings)
         prefix['processes'].append(process)
         prefix['queries'].extend(queries)
-    require(0 < len(prefix['processes']) < len(ordered), 'Resume source has no usable incomplete matrix.')
-    reference = dict(path=str(path), sha256=digest, retainedProcesses=len(prefix['processes']))
+    if mode != 'functional-only' and len(prefix['processes']) % 2:
+        unpaired = prefix['processes'].pop()
+        count = len(plan['caseGenerations'][unpaired['case']])
+        del prefix['queries'][-count:]
+        del prefix['resources'][-(count + 1):]
+    retained = len(prefix['processes'])
+    previous = plan.get('resumeFrom', {}).get('retainedProcesses', 0)
+    require(previous < retained < len(ordered), 'Resume source has no newly completed chains or pairs.')
+    if plan.get('pairHeadroomWaitSeconds'):
+        pairs = list(product(plan['cases'], range(plan['pairs'])))[:retained // 2]
+        prefix['pairHeadroom'] = retained_headroom(plan, result, pairs)
+    reference = dict(path=str(path), sha256=digest, retainedProcesses=retained)
     return reference, receipt, plan, prefix
 
 
 def verify_plans(old, new, old_candidate, new_candidate, driver):
-    ignored = {'registeredUtc', 'protected', 'resumeFrom'}
+    ignored = {'registeredUtc', 'protected', 'resumeFrom', 'fixtureRoot'}
     def parameters(plan):
         return json.dumps({k: v for k, v in plan.items() if k not in ignored}, sort_keys=True)
     require(parameters(old) == parameters(new), 'Resume plan changed the original matrix.')
     old_files, new_files = old['protected'].copy(), new['protected'].copy()
     require(old_files.pop(old_candidate) == new_files.pop(new_candidate), 'Resume candidate image changed.')
-    # Each receipt pins its own driver version. Fixture generators and runtime inputs must match.
+    # Each receipt pins its own driver and resume verifier. Fixture generators and runtime inputs must match.
     require(driver in old_files and driver in new_files, 'Resume plan is missing the benchmark driver.')
     old_files.pop(driver)
     new_files.pop(driver)
     helper = str(Path(driver).with_name('lsp_functional_resume.py'))
-    if helper not in old_files:
-        require(helper in new_files, 'Resume plan is missing the resume helper.')
-        new_files.pop(helper)
+    old_files.pop(helper, None)
+    require(helper in new_files, 'Resume plan is missing the resume helper.')
+    new_files.pop(helper)
     require(old_files == new_files, 'Resume source, tooling or runtime dependency identity changed.')
 
 
-def verify_resume(plan, result, command, context):
+def verify_resume(plan, result, command, context, ancestors=frozenset()):
+    functional = plan['mode'] == 'functional-only'
+    flag = '--resume-functional' if functional else '--resume-performance'
+    opposite = '--resume-performance' if functional else '--resume-functional'
     reference = plan.get('resumeFrom')
     if not reference:
-        require('--resume-functional' not in command and 'resumeAdmission' not in result,
+        require(flag not in command and opposite not in command and
+                'resumeAdmission' not in result and 'fixtureRoot' not in plan,
                 'Missing resume evidence for the benchmark command.')
         return
-    require(plan['mode'] == 'functional-only' and
-            image(command, '--resume-functional') == reference['path'], 'Invalid functional resume command.')
-    actual, source, prior_plan, prefix = load_prefix(reference['path'], reference['sha256'])
+    require(command.count(flag) == 1 and opposite not in command and image(command, flag) == reference['path'],
+            'Invalid matrix resume command.')
+    actual, source, prior_plan, prefix = load_prefix(reference['path'], reference['sha256'], ancestors)
     require(actual == reference and all(source[k] == context[k] for k in (
         'candidateReportSha256', 'installedHashes', 'candidateHashes', 'baselineVersion', 'candidateVersion')),
         'Resume source qualification identifies a different candidate.')
+    if not functional or 'fixtureRoot' in plan:
+        require(fixture_root(reference['path'], prior_plan) == Path(plan['fixtureRoot']),
+                'Resume fixture root changed.')
     driver = str(Path(__file__).with_name('benchmark_lsp_analysis.py'))
     verify_plans(prior_plan, plan, image(source['command'], '--candidate'), image(command, '--candidate'), driver)
     for key, rows in prefix.items():
