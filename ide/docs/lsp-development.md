@@ -27,6 +27,8 @@ python -B ide/tools/check_lsp_large_workspace.py --server <配套语言服务> -
 
 成员编辑验证新旧符号和新定义坐标，每次只重建发生变化的一个成员。发布校验通过首次关闭的缓存状态和后续各轮的实际记录核对关闭轮次，重复记录或全量重建的编辑记录无法通过。0.118 配套程序已用仓库工具复跑，0.112 和 0.118 的既有收据也已通过新版校验。[工作区收据复验](../../dev/release-materials/provenance/lsp-release-workspace-proof-20261130.json)
 
+Linux x64 可用同一命令运行工作区场景，`--server` 指向 Linux 候选程序，运行库从 `release/linux_x64` 读取。收据通过 `platform` 和 `memoryField` 标明测量口径。Windows 记录私有提交内存，Linux 通过 procfs 记录私有驻留内存。指定 `--require-idle-trim` 时，每轮关闭后的对应指标须低于 256 MiB。
+
 完成 IDE、协议、大工作区和正确性矩阵后，可以用仓库工具生成正式性能测试所需的候选清单。工具核对每份收据对应的程序摘要，并从矩阵原始数据复核请求量和进程数。
 
 ```powershell

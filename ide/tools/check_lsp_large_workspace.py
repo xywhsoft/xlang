@@ -2,8 +2,8 @@
 import argparse
 import copy
 import json
-import os
 from pathlib import Path
+import sys
 import time
 
 from benchmark_lsp_analysis import Counters, sha
@@ -11,6 +11,7 @@ from check_language_definitions import position
 from check_lsp_automatic_diagnostics import AutomaticClient
 from check_lsp_frontend_cancel import params
 from check_lsp_module_semantics import checked, initialize, source
+from lsp_linux_counters import LinuxCounters
 from lsp_profile_inputs import runtime_programs
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -56,16 +57,21 @@ def run(server, version, runtime, output, require_reclamation, unit_count=16,
     heavy=source(512,0,True).split('export func compute(')[0]+TAIL
     light=members[main]
     current=light.replace('doneLocal','doneCurrent').replace('编辑','新版编辑')
+    windows=sys.platform=='win32'
+    engine_names=('xl.dll','xlc.dll') if windows else ('libxl.so','libxlc.so')
+    memory_field='private' if windows else 'privateResident'
     helpers=('check_lsp_frontend_cancel.py','check_lsp_module_semantics.py','check_lsp_automatic_diagnostics.py',
-             'check_language_snapshots.py','check_language_definitions.py','benchmark_lsp_analysis.py','lsp_profile_inputs.py')
-    protected={str(path):sha(path) for path in (*members,server,runtime/'xl.dll',runtime/'xlc.dll',Path(__file__),
+             'check_language_snapshots.py','check_language_definitions.py','benchmark_lsp_analysis.py',
+             'lsp_linux_counters.py','lsp_profile_inputs.py')
+    protected={str(path):sha(path) for path in (*members,server,*(runtime/name for name in engine_names),Path(__file__),
                                                *(Path(__file__).with_name(name) for name in helpers))}
     evidence=dict(status='failed', serverVersion=version, serverSha256=protected[str(server)],
+                  platform=sys.platform, memoryField=memory_field,
                   sourceLines=sum(body.count('\n') for body in members.values()), roots=len(members),
                   samples=[], protected=protected, phases=[], resources=[], requireReclamation=require_reclamation,
                   requireIdleTrim=require_idle_trim, preemptIdleTrim=preempt_idle_trim,
                   closeCycles=close_cycles, searchOnClose=search_on_close, repeatedClose=[], memberEdits=[])
-    counters=Counters()
+    counters=Counters() if windows else LinuxCounters()
 
     def snapshot(label):
         counters.qualify(evidence['resources'], 3, phase=label)
@@ -206,7 +212,7 @@ def run(server, version, runtime, output, require_reclamation, unit_count=16,
                 assert not emptied['index.rows'] and client.call(WORKSPACE,dict(query=marker))==[],emptied
                 snapshot('removed')
                 evidence['closedStores']=retained_stores()
-                memory = {sample['phase']: sample['private'] for sample in evidence['samples']}
+                memory = {sample['phase']: sample[memory_field] for sample in evidence['samples']}
                 evidence['reclaimedPrivateBytes'] = memory['indexed'] - memory['removed']
                 if require_reclamation:
                     # The fixed workload held over 400 MiB in the private
@@ -243,7 +249,7 @@ def run(server, version, runtime, output, require_reclamation, unit_count=16,
                     evidence['repeatedClose'].append(dict(cycle=cycle,indexed=before,closed=after,
                                                           stores=retained_stores()))
                     if require_idle_trim:
-                        assert after['private'] < 256*1024**2,(cycle,after['private'])
+                        assert after[memory_field] < 256*1024**2,(cycle,after[memory_field])
 
                 client.open(main,light,1)
                 cursor(COMPLETION,light,1)
@@ -287,14 +293,14 @@ if __name__=='__main__':
     parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--require-reclamation',action='store_true',help='Check the private member actor was retired.')
     parser.add_argument('--units',type=int,choices=(4,8,16),default=16,help='Number of closed source members.')
-    parser.add_argument('--require-idle-trim',action='store_true',help='Check private commit falls below 256 MiB after close.')
+    parser.add_argument('--require-idle-trim',action='store_true',help='Check private commit (Windows) or private residency (Linux) falls below 256 MiB after close.')
     parser.add_argument('--preempt-idle-trim',action='store_true',help='Reopen the file while empty-scope maintenance runs.')
     parser.add_argument('--close-cycles',type=int,default=1,help='Repeat full workspace retirement in the same server process.')
     parser.add_argument('--search-on-close',action='store_true',help='Search the empty catalog before idle cleanup.')
     parser.add_argument('--member-edits',action='store_true',help='Change and restore symbols in four closed members.')
     args=parser.parse_args()
-    if os.name!='nt':parser.error('This process-counter test requires Windows.')
+    if sys.platform not in ('win32','linux'):parser.error('This process-counter test requires Windows or Linux.')
     if args.close_cycles<1:parser.error('--close-cycles must be at least 1.')
-    runtime=(ROOT/'release/win_x64').resolve(strict=True)
+    runtime=(ROOT/'release'/('win_x64' if sys.platform=='win32' else 'linux_x64')).resolve(strict=True)
     run(args.server.resolve(strict=True),args.version,runtime,args.output.resolve(),args.require_reclamation,
         args.units,args.require_idle_trim,args.preempt_idle_trim,args.close_cycles,args.search_on_close,args.member_edits)

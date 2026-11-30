@@ -11,6 +11,7 @@ from benchmark_lsp_analysis import Counters, distribution, sha
 from check_language_definitions import position
 from check_lsp_automatic_diagnostics import AutomaticClient
 from check_lsp_module_semantics import checked, initialize, source
+from lsp_linux_counters import LinuxCounters
 from lsp_profile_inputs import runtime_programs
 
 
@@ -20,35 +21,6 @@ ORIGINAL = 'identity(value)+0'
 EDITED = 'identity(value)+11'
 INVALID = '"错😀"'
 COMMENT = '// 草稿😀'
-
-
-class LinuxCounters:
-    @staticmethod
-    def memory(client):
-        proc = Path('/proc') / str(client.process.pid)
-        status = LinuxCounters.kib_fields(proc / 'status', ('VmRSS', 'VmHWM'))
-        pages = LinuxCounters.kib_fields(proc / 'smaps_rollup', ('Private_Clean', 'Private_Dirty'))
-        return dict(workingSet=status['VmRSS'], peakWorkingSet=status['VmHWM'],
-                    privateResident=pages['Private_Clean'] + pages['Private_Dirty'])
-
-    @staticmethod
-    def qualify(rows, minimum, **details):
-        available = LinuxCounters.kib_fields(Path('/proc/meminfo'), ('MemAvailable',))['MemAvailable']
-        rows.append(dict(time=time.time(), requiredGiB=minimum, availablePhysical=available, **details))
-        if available < minimum * 1024**3:
-            raise RuntimeError(f'Available Linux memory fell below {minimum:g} GiB: {details}')
-
-    @staticmethod
-    def kib_fields(path, names):
-        values = {}
-        for line in path.read_text(encoding='utf8').splitlines():
-            name, _, value = line.partition(':')
-            if name in names:
-                kib, units = value.split()
-                if units != 'kB':
-                    raise ValueError(f'Unexpected unit for {name} in {path}: {units}')
-                values[name] = int(kib) * 1024
-        return values
 
 
 def close(client, path):
@@ -230,7 +202,7 @@ def main():
         path.write_bytes(body.encode('utf8'))
     helpers = ('check_lsp_editor_soak.py', 'check_lsp_module_semantics.py', 'check_lsp_automatic_diagnostics.py',
                'check_lsp_analysis_configuration.py', 'check_language_snapshots.py', 'check_language_definitions.py',
-               'benchmark_lsp_analysis.py', 'lsp_profile_inputs.py')
+               'benchmark_lsp_analysis.py', 'lsp_linux_counters.py', 'lsp_profile_inputs.py')
     engine_names = ('xl.exe', 'xl.dll', 'xlc.dll') if os.name == 'nt' else ('xl', 'libxl.so', 'libxlc.so')
     protected = {str(p): sha(p) for p in (server, entry, left, right, *(runtime / name for name in engine_names),
                                         *(Path(__file__).with_name(n) for n in helpers))}
