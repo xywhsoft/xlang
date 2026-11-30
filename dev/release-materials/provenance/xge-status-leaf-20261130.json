@@ -1,0 +1,315 @@
+{
+  "date": "2026-11-30",
+  "scope": "Focused XGE status-leaf qualification. No delivery build.",
+  "implementationCommit": "7027aa655563ccd05f6a57397059e523fd13adf5",
+  "fixtureCommit": "679fc2f65aae51ad6e359ec0f99f3e6b570c5599",
+  "report": "docs/xge-status-leaf-20261130.md",
+  "validationCompiler": "Source overlay built from the preceding qualified compiler cohort plus the implementation patch, over the matched delivered TCC. Both AOT executables use the same runtime objects.",
+  "validationCompilerBase": "f9b48a003883c97917a5ac7b78c06cf28ddecb9d",
+  "inputs": [
+    {
+      "path": "build/xge-leaf-20261130/leaf.patch",
+      "sha256": "10375320648b3680ac2d9052ad838a6e70289cebacd367d94ad6b301864ffecc"
+    },
+    {
+      "path": "build/xge-leaf-20261130/source-compiler.so",
+      "sha256": "d280d5f84604ba9f2743b91599a3bb4ed14e92f789114c55ccd350d69d52dd12"
+    },
+    {
+      "path": "build/xge-leaf-20261130/linux/libxlc.so",
+      "sha256": "1fdf5d382c78b0b2e5e031fd874cbc2af6a7d4fd03d1167bd63df1dc3a14d8e5"
+    },
+    {
+      "path": "build/xge-leaf-20261130/validation_provider.c",
+      "sha256": "c8ab85e1b36ad931af2ba469b14891b9251b7d78cd911f7274e4cb62fd571723"
+    },
+    {
+      "path": "build/xge-leaf-20261130/current-foreign-error.o",
+      "sha256": "41f618cead7549362831f2220d3d0bbbe9d9dd66265c104fc461cff8686950e4"
+    },
+    {
+      "path": "build/xge-leaf-20261130/current-foreign-view.o",
+      "sha256": "282f2f8b790c6152f324fbe172f3c054d97d40eb9ae5ceaa775ae326e851ad53"
+    },
+    {
+      "path": "build/xge-leaf-20261130/linux/extlibs/xge/src/shapes.xl",
+      "sha256": "6c28856d15fe5f5ef8f92f879c47cff7340bba6b45c446f339d99eed97eb35ae"
+    }
+  ],
+  "xgeArchive": {
+    "path": "build/xge-ownership-implementation/linux-candidate/static/xge3/packages/_xge_native/native/libxge3_static.a",
+    "sha256": "e29194148381182c1275ca883d2378182c4c05f8909482c96a69a05c6aad4ab0"
+  },
+  "executables": [
+    {
+      "path": "build/xge-leaf-20261130/legacy-linux",
+      "sha256": "418418bf58d89f838028055ca948347f520c2756781895bef703a8fc99cf373b"
+    },
+    {
+      "path": "build/xge-leaf-20261130/leaf-linux",
+      "sha256": "dd50450b40c6b384b48f514825c71f806b6bd39fa2411ab1d29c460ef60adf5b"
+    }
+  ],
+  "generatedC": [
+    {
+      "path": "build/xge-leaf-20261130/legacy-module.c",
+      "sha256": "709ea3d29962e39f8442d12c7f00cd98b26da92c9e37407276db27a3dcc2da98"
+    },
+    {
+      "path": "build/xge-leaf-20261130/leaf-module.c",
+      "sha256": "98f41e8bc14e9bf746c54bff1b99a72d35a95405ef0e3d93b9a12a7f0e0a7ab2"
+    }
+  ],
+  "pairingScript": {
+    "path": "build/xge-leaf-20261130/compare.py",
+    "sha256": "c0ab77373406db54596b9c15cb9ae7b93f10c9d1324d589c580f3114382251db"
+  },
+  "measurements": {
+    "path": "build/xge-leaf-20261130/paired-results.json",
+    "sha256": "92674fd311defd03b45ee08fd98200b996f2d93fb75d6e586248b4f929d72e07"
+  },
+  "longLoopNsPerCall": {
+    "scoped_v1": {
+      "median": 249.8642575,
+      "min": 239.622255,
+      "max": 303.6357575,
+      "iqr": [
+        243.840755,
+        255.0792575
+      ]
+    },
+    "status_leaf": {
+      "median": 36.1197525,
+      "min": 33.77375,
+      "max": 40.91475,
+      "iqr": [
+        34.8955025,
+        36.38925
+      ]
+    },
+    "direct_c": {
+      "median": 5.01275,
+      "min": 4.10625,
+      "max": 6.65525,
+      "iqr": [
+        4.658,
+        5.5555025
+      ]
+    },
+    "one_scope_c": {
+      "median": 4.67275,
+      "min": 4.12775,
+      "max": 6.408,
+      "iqr": [
+        4.28825,
+        4.98125
+      ]
+    }
+  },
+  "shortLoopNsPerBatch": {
+    "0": {
+      "scoped_v1": {
+        "median": 200.0,
+        "min": 200.0,
+        "max": 300.0,
+        "iqr": [
+          200.0,
+          300.0
+        ]
+      },
+      "status_leaf": {
+        "median": 200.0,
+        "min": 200.0,
+        "max": 300.0,
+        "iqr": [
+          200.0,
+          300.0
+        ]
+      },
+      "direct_c": {
+        "median": 700.0,
+        "min": 600.0,
+        "max": 1500.0,
+        "iqr": [
+          600.0,
+          800.0
+        ]
+      },
+      "one_scope_c": {
+        "median": 1100.0,
+        "min": 1000.0,
+        "max": 2200.0,
+        "iqr": [
+          1000.0,
+          1200.0
+        ]
+      }
+    },
+    "1": {
+      "scoped_v1": {
+        "median": 1000.0,
+        "min": 1000.0,
+        "max": 1200.0,
+        "iqr": [
+          1000.0,
+          1100.0
+        ]
+      },
+      "status_leaf": {
+        "median": 1100.0,
+        "min": 1000.0,
+        "max": 1700.0,
+        "iqr": [
+          1100.0,
+          1100.0
+        ]
+      },
+      "direct_c": {
+        "median": 700.0,
+        "min": 600.0,
+        "max": 1300.0,
+        "iqr": [
+          600.0,
+          1100.0
+        ]
+      },
+      "one_scope_c": {
+        "median": 1200.0,
+        "min": 1000.0,
+        "max": 2000.0,
+        "iqr": [
+          1000.0,
+          1500.0
+        ]
+      }
+    },
+    "16": {
+      "scoped_v1": {
+        "median": 4400.0,
+        "min": 4300.0,
+        "max": 9800.0,
+        "iqr": [
+          4400.0,
+          6900.0
+        ]
+      },
+      "status_leaf": {
+        "median": 1600.0,
+        "min": 1500.0,
+        "max": 2700.0,
+        "iqr": [
+          1600.0,
+          1700.0
+        ]
+      },
+      "direct_c": {
+        "median": 1100.0,
+        "min": 700.0,
+        "max": 1900.0,
+        "iqr": [
+          800.0,
+          1200.0
+        ]
+      },
+      "one_scope_c": {
+        "median": 1300.0,
+        "min": 1100.0,
+        "max": 2100.0,
+        "iqr": [
+          1200.0,
+          1900.0
+        ]
+      }
+    },
+    "1024": {
+      "scoped_v1": {
+        "median": 278600.0,
+        "min": 222700.0,
+        "max": 363800.0,
+        "iqr": [
+          229300.0,
+          359000.0
+        ]
+      },
+      "status_leaf": {
+        "median": 32700.0,
+        "min": 32000.0,
+        "max": 52400.0,
+        "iqr": [
+          32600.0,
+          41500.0
+        ]
+      },
+      "direct_c": {
+        "median": 6800.0,
+        "min": 4700.0,
+        "max": 9000.0,
+        "iqr": [
+          5900.0,
+          7300.0
+        ]
+      },
+      "one_scope_c": {
+        "median": 5400.0,
+        "min": 5300.0,
+        "max": 9100.0,
+        "iqr": [
+          5400.0,
+          8200.0
+        ]
+      }
+    }
+  },
+  "allocationCountersPer256Reads": {
+    "scoped_v1": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "status_leaf": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "direct_c": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "one_scope_c": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "verification": [
+    {
+      "path": "build/xge-leaf-20261130/leaf-status-runtime.log",
+      "sha256": "669618c46203dbbed10261964e6db68caa557725b5291b595893ffb2e22fc81c"
+    },
+    {
+      "path": "build/xge-leaf-20261130/safety-aot.log",
+      "sha256": "a15a57ede22c9179d07b475f2e13902fce1aa77007a934596dcb948375b33be2"
+    },
+    {
+      "path": "build/xge-leaf-20261130/safety-jit.log",
+      "sha256": "a15a57ede22c9179d07b475f2e13902fce1aa77007a934596dcb948375b33be2"
+    },
+    {
+      "path": "build/xge-leaf-20261130/invalid-leaf.log",
+      "sha256": "8f28db3d7612f98362786357048621f6759c1ec809bbbf5388883b3d31bb920b"
+    },
+    {
+      "path": "build/xge-leaf-20261130/full-smoke/results.json",
+      "sha256": "29e3cb687999cab4c5183cc9a1182ad0fdeb270c1065083a2b8c8836e635e1ae"
+    }
+  ]
+}
