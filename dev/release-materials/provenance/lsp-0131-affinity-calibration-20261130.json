@@ -1,0 +1,143 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "mode": "affinity-diagnostic",
+  "version": "0.110",
+  "baseline": {
+    "path": "release/win_x64/xlang-ls.exe",
+    "sha256": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+    "bytes": 11548278
+  },
+  "plan": {
+    "path": "ide/build/Release/lsp-0131-affinity-calibration-20261130/diagnostic/plan.json",
+    "sha256": "e092a9a9780fd64766f2337c687fa5fc718b394794ddb83996f6fca32ec419d3",
+    "bytes": 10991
+  },
+  "result": {
+    "path": "ide/build/Release/lsp-0131-affinity-calibration-20261130/diagnostic/result.json",
+    "sha256": "b6adb10471a80a1a626244882edb26a642318ad8d50b69e0694f80bbe43fe1f6",
+    "bytes": 10000594
+  },
+  "status": "calibration-failed",
+  "affinity": {
+    "serverMask": 1056,
+    "clientMask": 128,
+    "scope": "Optional own-process affinity only; no system power/priority change. Applied before initialization,not before process creation."
+  },
+  "statistics": {
+    "queries": 1440,
+    "processes": 96,
+    "error": null,
+    "status": "calibration-failed",
+    "performanceMatrixPassed": false,
+    "caseCount": 12,
+    "gateCount": 96,
+    "failedGates": [
+      "32-single-trailing-comment/cold/wireP50",
+      "32-single-trailing-comment/hot/wireP50",
+      "32-single-trailing-comment/hot/wireP95",
+      "32-imported-literal/cold/wireP50",
+      "32-imported-declaration/first/wireP50",
+      "512-single-trailing-comment/hot/wireP95",
+      "512-imported-literal/first/wireP50",
+      "512-imported-literal/hot/wireP50",
+      "512-imported-literal/hot/cpuP50",
+      "512-imported-declaration/hot/wireP95"
+    ],
+    "minimumAvailableCommitGiB": 4.693683624267578,
+    "pairHeadroomWaitSeconds": 180,
+    "pairHeadroomReadings": 68
+  },
+  "failedGates": [
+    {
+      "name": "32-single-trailing-comment/cold/wireP50",
+      "actual": 74.3243,
+      "limit": 70.037835,
+      "passed": false,
+      "baseline": 66.7027,
+      "ratio": 1.05
+    },
+    {
+      "name": "32-single-trailing-comment/hot/wireP50",
+      "actual": 31.7704,
+      "limit": 31.547985,
+      "passed": false,
+      "baseline": 30.0457,
+      "ratio": 1.05
+    },
+    {
+      "name": "32-single-trailing-comment/hot/wireP95",
+      "actual": 43.0538,
+      "limit": 40.183395000000004,
+      "passed": false,
+      "baseline": 38.2699
+    },
+    {
+      "name": "32-imported-literal/cold/wireP50",
+      "actual": 71.1051,
+      "limit": 69.76347,
+      "passed": false,
+      "baseline": 66.4414,
+      "ratio": 1.05
+    },
+    {
+      "name": "32-imported-declaration/first/wireP50",
+      "actual": 47.1021,
+      "limit": 46.16209500000001,
+      "passed": false,
+      "baseline": 43.9639,
+      "ratio": 1.05
+    },
+    {
+      "name": "512-single-trailing-comment/hot/wireP95",
+      "actual": 780.9917,
+      "limit": 771.63345,
+      "passed": false,
+      "baseline": 734.889
+    },
+    {
+      "name": "512-imported-literal/first/wireP50",
+      "actual": 346.7638,
+      "limit": 313.15935,
+      "passed": false,
+      "baseline": 298.247,
+      "ratio": 1.05
+    },
+    {
+      "name": "512-imported-literal/hot/wireP50",
+      "actual": 336.1341,
+      "limit": 308.57736,
+      "passed": false,
+      "baseline": 293.8832,
+      "ratio": 1.05
+    },
+    {
+      "name": "512-imported-literal/hot/cpuP50",
+      "actual": 296.875,
+      "limit": 295.3125,
+      "passed": false,
+      "baseline": 281.25
+    },
+    {
+      "name": "512-imported-declaration/hot/wireP95",
+      "actual": 562.1296,
+      "limit": 544.1541,
+      "passed": false,
+      "baseline": 518.242
+    }
+  ],
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-0131-affinity-calibration-20261130/evidence.tar.gz",
+      "sha256": "91ed7a979032469a7446b340561fb1e3fca6670c5077acc2b715ef11da557519",
+      "bytes": 7271356
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-0131-affinity-calibration-20261130/evidence.tar.gz.manifest.json",
+      "sha256": "32f0f3da9f161d87cc349130a50d8f3fe3926b5138f2ae076b52cfa41a3cccfe",
+      "bytes": 105490
+    },
+    "entries": 216,
+    "uniquePayloads": 104
+  }
+}
