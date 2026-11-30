@@ -28,6 +28,8 @@ def main():
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--rounds', type=int, default=9)
     parser.add_argument('--scale', type=float, default=1)
+    parser.add_argument('--short-loops', action='store_true',
+                        help='Also measure whole-batch time for 0, 1, 16, and 1024 Shape ID reads')
     args = parser.parse_args()
     if args.rounds < 3 or args.scale <= 0:
         parser.error('Use at least three rounds and a positive scale')
@@ -47,18 +49,26 @@ def main():
         output = dict((fields[0], list(map(int, fields[1:]))) for fields in
                       (line.split() for line in result.stdout.splitlines()) if fields)
         ticks, frequency, check = output['sample']
-        assert ticks > 0 and frequency > 0 and check == expected * count, (command, output)
+        if ticks < 0 or frequency <= 0 or check != expected * count:
+            raise RuntimeError(f'{command}: invalid timing or checksum {output}')
         row = dict(workload=name, mode=modes[mode], count=count, checksum=check,
-                   ticks=ticks, frequency=frequency, nsPerOperation=ticks*1e9/(frequency*count))
+                   ticks=ticks, frequency=frequency, nsPerBatch=ticks*1e9/frequency)
+        if count:
+            row['nsPerOperation'] = row['nsPerBatch']/count
         if qualifier == 'counts':
             alloc, free, realloc, live, size = output['counts']
-            assert live == size == 0 and alloc == free, (command, output)
+            if live != 0 or size != 0 or alloc != free:
+                raise RuntimeError(f'{command}: unbalanced allocations {output}')
             return dict(count=count, allocation=alloc, free=free, reallocation=realloc,
                         liveCountDelta=live, liveBytesDelta=size)
         return row
 
     for name, (_, _, _, modes) in CASES.items():
         counters[name] = {tag: run(name, mode, 256, 'counts') for mode, tag in modes.items()}
+    svg = counters['svg_return']
+    for mode in ('c_adopt', 'xlang_local', 'xlang_return'):
+        if svg[mode]['allocation'] != svg[mode]['count']:
+            raise RuntimeError(f'{mode}: SVG adoption should allocate once per export: {svg[mode]}')
     # Run one workload at a time. Every round uses all mechanisms with a
     # seeded independent shuffle to spread machine and cache drift.
     summary = {}
@@ -77,9 +87,19 @@ def main():
                                     quartiles=statistics.quantiles(values, n=4, method='inclusive'))
                          for mode, values in samples.items()}
         print(name, {k: round(v['median'], 2) for k, v in summary[name].items()}, flush=True)
-    assert sha(program) == digest
+    short = []
+    if args.short_loops:
+        modes = CASES['id'][3]
+        for count in (0, 1, 16, 1024):
+            for round_index in range(-2, args.rounds):
+                order = list(modes)
+                rng.shuffle(order)
+                short.extend(dict(round=round_index, **run('id', mode, count, 'time')) for mode in order)
+    if sha(program) != digest:
+        raise RuntimeError(f'Benchmark executable changed during sampling: {program}')
     report = dict(program=str(program), sha256=digest, rounds=args.rounds, warmupRounds=2, scale=args.scale,
-                  summaryNsPerOperation=summary, allocationCounters=counters, samples=rows)
+                  summaryNsPerOperation=summary, allocationCounters=counters,
+                  samples=rows, shortLoopSamples=short)
     (out/'results.json').write_text(json.dumps(report, indent=2)+'\n', encoding='utf-8')
 
 

@@ -89,7 +89,7 @@ static int64_t read_bounds(xge_shape_ex shape)
 int64_t own_perf_shape_loop(xge_shape_ex shape, int64_t count, int64_t operation)
 {
     int64_t sum = 0;
-    REQUIRE(shape && count > 0 && (operation == 0 || operation == 1));
+    REQUIRE(shape && count >= 0 && (operation == 0 || operation == 1));
     if (operation == 0)
         for (int64_t i = 0; i < count; ++i) sum += read_id(shape);
     else
@@ -172,7 +172,7 @@ void own_perf_c_finish(void)
 int64_t own_perf_c_loop(int64_t count, int64_t operation, bool checked)
 {
     int64_t sum = 0;
-    REQUIRE(count > 0 && operation >= 0 && operation <= 2);
+    REQUIRE(count >= 0 && operation >= 0 && operation <= 2);
     if (operation == 2) {
         for (int64_t i = 0; i < count; ++i) {
             if (checked) {

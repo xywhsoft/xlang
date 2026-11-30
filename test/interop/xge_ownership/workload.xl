@@ -34,7 +34,7 @@ func main(...) as int
  int mode=int(string(arg[2]))
  int count=int(string(arg[3]))
  bool counters=string(arg[4])=="counts"
- assert count>0
+ assert count>=0
  // 0=ID, 1=bounds, 2=create/drop, 3=export SVG to owned text.
  // 0=direct C, 1=checked C, 2=xlang, 3=one scope, 4=return,
  // 5=round trip through var. For SVG, modes 0/1 are C take/copy.
