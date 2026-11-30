@@ -1,0 +1,927 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "candidate": "0.132",
+  "base": "0.131",
+  "featureCommit": "a45a26a57282a41affcef2d279bbc8c06f7367d3",
+  "profiles": {
+    "profile": {
+      "file": {
+        "path": "ide/build/Release/lsp-0131-ir-profile-20261130/profile/result.json",
+        "sha256": "af902efd8602b85d2ab4ccc1b89d26cdeeee9dd2c245194985ae0fb3ef992145",
+        "bytes": 115512
+      },
+      "queries": 30,
+      "summary": {
+        "32-single": {
+          "plainMs": 72.9411,
+          "instrumentedMs": 73.4955,
+          "phases": {
+            "nativeBuild": {
+              "calls": 1,
+              "ms": 18.7599
+            },
+            "verify": {
+              "calls": 1,
+              "ms": 2.5884
+            },
+            "typeProof": {
+              "calls": 72,
+              "ms": 0.1936
+            },
+            "fragmentCopy": {
+              "calls": 32,
+              "ms": 1.8297
+            },
+            "memoBuild": {
+              "calls": 1,
+              "ms": 18.8065
+            },
+            "inputProof": {
+              "calls": 35,
+              "ms": 2.9636
+            },
+            "persistentKey": {
+              "calls": 0,
+              "ms": 0.0
+            },
+            "persistentCopy": {
+              "calls": 0,
+              "ms": 0.0
+            },
+            "typedBuild": {
+              "calls": 1,
+              "ms": 18.8079
+            }
+          },
+          "work": {
+            "typeEntries": 301,
+            "typeBytes": 179944,
+            "adjacentRepeats": 67
+          }
+        },
+        "512-single": {
+          "plainMs": 1251.7203,
+          "instrumentedMs": 1358.1147,
+          "phases": {
+            "nativeBuild": {
+              "calls": 1,
+              "ms": 358.1001
+            },
+            "verify": {
+              "calls": 1,
+              "ms": 70.8843
+            },
+            "typeProof": {
+              "calls": 1032,
+              "ms": 2.7583
+            },
+            "fragmentCopy": {
+              "calls": 512,
+              "ms": 29.1539
+            },
+            "memoBuild": {
+              "calls": 1,
+              "ms": 361.0855
+            },
+            "inputProof": {
+              "calls": 515,
+              "ms": 52.7467
+            },
+            "persistentKey": {
+              "calls": 0,
+              "ms": 0.0
+            },
+            "persistentCopy": {
+              "calls": 0,
+              "ms": 0.0
+            },
+            "typedBuild": {
+              "calls": 1,
+              "ms": 361.0912
+            }
+          },
+          "work": {
+            "typeEntries": 4141,
+            "typeBytes": 2477224,
+            "adjacentRepeats": 1027
+          }
+        },
+        "512-imported": {
+          "plainMs": 1683.8167,
+          "instrumentedMs": 1780.0143,
+          "phases": {
+            "nativeBuild": {
+              "calls": 1,
+              "ms": 372.5713
+            },
+            "verify": {
+              "calls": 1,
+              "ms": 72.8412
+            },
+            "typeProof": {
+              "calls": 1032,
+              "ms": 2.5778
+            },
+            "fragmentCopy": {
+              "calls": 512,
+              "ms": 30.7357
+            },
+            "memoBuild": {
+              "calls": 1,
+              "ms": 379.2823
+            },
+            "inputProof": {
+              "calls": 515,
+              "ms": 68.1009
+            },
+            "persistentKey": {
+              "calls": 0,
+              "ms": 0.0
+            },
+            "persistentCopy": {
+              "calls": 0,
+              "ms": 0.0
+            },
+            "typedBuild": {
+              "calls": 1,
+              "ms": 379.2921
+            }
+          },
+          "work": {
+            "typeEntries": 4141,
+            "typeBytes": 2477224,
+            "adjacentRepeats": 1027
+          }
+        }
+      }
+    },
+    "profiles-compare": {
+      "file": {
+        "path": "ide/build/Release/lsp-0131-ir-profile-20261130/profiles-compare/result.json",
+        "sha256": "640d39b701bb4e0ee6d8241c4f5f0552f98de5f7de5b5d3dd0d97089030fa4ce",
+        "bytes": 132720
+      },
+      "queries": 30,
+      "summary": {
+        "32-single": {
+          "baseline": {
+            "elapsedMs": 72.1066,
+            "phases": {
+              "nativeBuild": {
+                "calls": 1,
+                "ms": 15.9526
+              },
+              "verify": {
+                "calls": 1,
+                "ms": 2.7309
+              },
+              "typeProof": {
+                "calls": 72,
+                "ms": 0.1954
+              },
+              "fragmentCopy": {
+                "calls": 32,
+                "ms": 1.6604
+              },
+              "memoBuild": {
+                "calls": 1,
+                "ms": 16.0775
+              },
+              "inputProof": {
+                "calls": 35,
+                "ms": 2.9496
+              },
+              "persistentKey": {
+                "calls": 0,
+                "ms": 0.0
+              },
+              "persistentCopy": {
+                "calls": 0,
+                "ms": 0.0
+              },
+              "typedBuild": {
+                "calls": 1,
+                "ms": 16.0805
+              }
+            }
+          },
+          "candidate": {
+            "elapsedMs": 73.5734,
+            "phases": {
+              "nativeBuild": {
+                "calls": 1,
+                "ms": 15.514
+              },
+              "verify": {
+                "calls": 1,
+                "ms": 2.8319
+              },
+              "typeProof": {
+                "calls": 72,
+                "ms": 0.1667
+              },
+              "fragmentCopy": {
+                "calls": 32,
+                "ms": 1.5483
+              },
+              "memoBuild": {
+                "calls": 1,
+                "ms": 15.553
+              },
+              "inputProof": {
+                "calls": 35,
+                "ms": 2.5639
+              },
+              "persistentKey": {
+                "calls": 0,
+                "ms": 0.0
+              },
+              "persistentCopy": {
+                "calls": 0,
+                "ms": 0.0
+              },
+              "typedBuild": {
+                "calls": 1,
+                "ms": 15.5543
+              }
+            }
+          }
+        },
+        "512-single": {
+          "baseline": {
+            "elapsedMs": 1188.345,
+            "phases": {
+              "nativeBuild": {
+                "calls": 1,
+                "ms": 344.908
+              },
+              "verify": {
+                "calls": 1,
+                "ms": 67.7565
+              },
+              "typeProof": {
+                "calls": 1032,
+                "ms": 2.5869
+              },
+              "fragmentCopy": {
+                "calls": 512,
+                "ms": 29.5665
+              },
+              "memoBuild": {
+                "calls": 1,
+                "ms": 351.1492
+              },
+              "inputProof": {
+                "calls": 515,
+                "ms": 53.3367
+              },
+              "persistentKey": {
+                "calls": 0,
+                "ms": 0.0
+              },
+              "persistentCopy": {
+                "calls": 0,
+                "ms": 0.0
+              },
+              "typedBuild": {
+                "calls": 1,
+                "ms": 351.1562
+              }
+            }
+          },
+          "candidate": {
+            "elapsedMs": 1405.0882,
+            "phases": {
+              "nativeBuild": {
+                "calls": 1,
+                "ms": 333.4045
+              },
+              "verify": {
+                "calls": 1,
+                "ms": 66.1324
+              },
+              "typeProof": {
+                "calls": 1032,
+                "ms": 2.5077
+              },
+              "fragmentCopy": {
+                "calls": 512,
+                "ms": 24.5114
+              },
+              "memoBuild": {
+                "calls": 1,
+                "ms": 338.6767
+              },
+              "inputProof": {
+                "calls": 515,
+                "ms": 45.6275
+              },
+              "persistentKey": {
+                "calls": 0,
+                "ms": 0.0
+              },
+              "persistentCopy": {
+                "calls": 0,
+                "ms": 0.0
+              },
+              "typedBuild": {
+                "calls": 1,
+                "ms": 338.6839
+              }
+            }
+          }
+        },
+        "512-imported": {
+          "baseline": {
+            "elapsedMs": 1176.8211,
+            "phases": {
+              "nativeBuild": {
+                "calls": 1,
+                "ms": 306.1217
+              },
+              "verify": {
+                "calls": 1,
+                "ms": 58.1807
+              },
+              "typeProof": {
+                "calls": 1032,
+                "ms": 2.0976
+              },
+              "fragmentCopy": {
+                "calls": 512,
+                "ms": 26.0214
+              },
+              "memoBuild": {
+                "calls": 1,
+                "ms": 311.6474
+              },
+              "inputProof": {
+                "calls": 515,
+                "ms": 53.5563
+              },
+              "persistentKey": {
+                "calls": 0,
+                "ms": 0.0
+              },
+              "persistentCopy": {
+                "calls": 0,
+                "ms": 0.0
+              },
+              "typedBuild": {
+                "calls": 1,
+                "ms": 311.6539
+              }
+            }
+          },
+          "candidate": {
+            "elapsedMs": 1095.9847,
+            "phases": {
+              "nativeBuild": {
+                "calls": 1,
+                "ms": 255.726
+              },
+              "verify": {
+                "calls": 1,
+                "ms": 50.5262
+              },
+              "typeProof": {
+                "calls": 1032,
+                "ms": 1.7403
+              },
+              "fragmentCopy": {
+                "calls": 512,
+                "ms": 18.3158
+              },
+              "memoBuild": {
+                "calls": 1,
+                "ms": 261.2919
+              },
+              "inputProof": {
+                "calls": 515,
+                "ms": 38.2462
+              },
+              "persistentKey": {
+                "calls": 0,
+                "ms": 0.0
+              },
+              "persistentCopy": {
+                "calls": 0,
+                "ms": 0.0
+              },
+              "typedBuild": {
+                "calls": 1,
+                "ms": 261.2977
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "windows": {
+    "receipt": {
+      "path": "ide/build/Release/lsp-0131-ir-profile-20261130/windows-core/build-result.json",
+      "sha256": "83db16963bf81f4e4f08cdbefb128bad73dc8e68f2b7adda0350256a415a4603",
+      "bytes": 278473
+    },
+    "server": {
+      "path": "ide/build/Release/lsp-0131-ir-profile-20261130/windows-core/xlang-ls.exe",
+      "sha256": "ae37547e9c4a96e6bd74799ecc5d1247ad5ccfb4661747c8d4c4f1eccefdadda",
+      "bytes": 11611861
+    },
+    "baseline": {
+      "path": "ide/build/Release/lsp-first-check-intern-20261130/windows-core/xlang-ls.exe",
+      "sha256": "5b2e8d0785637a7a67ba24ed85b2f5427da041756dbfa615ed88ae5e89ad8d82",
+      "bytes": 11611833
+    },
+    "native": {
+      "path": "ide/build/Release/lsp-0131-ir-profile-20261130/windows-native/result.json",
+      "sha256": "274dde3caa337a17682a7644fb033941a34169a8ad4b487ab5c658f271bcf5ab",
+      "bytes": 18470
+    },
+    "comparison": {
+      "result": {
+        "path": "ide/build/Release/lsp-0131-ir-profile-20261130/windows-comparison/result.json",
+        "sha256": "5cb00a5e9a3f48b10ba2bab588d456e10379c9b9791143e02b07e0297869481b",
+        "bytes": 604503
+      },
+      "queries": 192,
+      "summary": {
+        "32-single": {
+          "cold": {
+            "baseline": {
+              "p50Ms": 56.27525,
+              "cpuP50": 62.5,
+              "cyclesP50": 190946035.0,
+              "maxPrivate": 21471232
+            },
+            "candidate": {
+              "p50Ms": 55.0519,
+              "cpuP50": 54.6875,
+              "cyclesP50": 183672930.0,
+              "maxPrivate": 21045248
+            }
+          },
+          "literal": {
+            "baseline": {
+              "p50Ms": 11.0262,
+              "cpuP50": 15.625,
+              "cyclesP50": 36607392.5,
+              "maxPrivate": 22409216
+            },
+            "candidate": {
+              "p50Ms": 11.321850000000001,
+              "cpuP50": 15.625,
+              "cyclesP50": 38550785.0,
+              "maxPrivate": 22413312
+            }
+          },
+          "comment": {
+            "baseline": {
+              "p50Ms": 9.752949999999998,
+              "cpuP50": 0.0,
+              "cyclesP50": 32740452.5,
+              "maxPrivate": 24408064
+            },
+            "candidate": {
+              "p50Ms": 8.37765,
+              "cpuP50": 7.8125,
+              "cyclesP50": 27788057.5,
+              "maxPrivate": 23470080
+            }
+          },
+          "repeat": {
+            "baseline": {
+              "p50Ms": 0.82825,
+              "cpuP50": 0.0,
+              "cyclesP50": 2545865.0,
+              "maxPrivate": 24403968
+            },
+            "candidate": {
+              "p50Ms": 0.7347,
+              "cpuP50": 0.0,
+              "cyclesP50": 2401140.0,
+              "maxPrivate": 24027136
+            }
+          }
+        },
+        "32-imported": {
+          "cold": {
+            "baseline": {
+              "p50Ms": 68.78285,
+              "cpuP50": 62.5,
+              "cyclesP50": 228074437.5,
+              "maxPrivate": 21487616
+            },
+            "candidate": {
+              "p50Ms": 64.0857,
+              "cpuP50": 62.5,
+              "cyclesP50": 218543605.0,
+              "maxPrivate": 21508096
+            }
+          },
+          "literal": {
+            "baseline": {
+              "p50Ms": 15.73295,
+              "cpuP50": 15.625,
+              "cyclesP50": 52772300.0,
+              "maxPrivate": 22401024
+            },
+            "candidate": {
+              "p50Ms": 15.709299999999999,
+              "cpuP50": 15.625,
+              "cyclesP50": 51916287.5,
+              "maxPrivate": 22589440
+            }
+          },
+          "comment": {
+            "baseline": {
+              "p50Ms": 13.28395,
+              "cpuP50": 15.625,
+              "cyclesP50": 45439992.5,
+              "maxPrivate": 24387584
+            },
+            "candidate": {
+              "p50Ms": 12.567599999999999,
+              "cpuP50": 7.8125,
+              "cyclesP50": 42529532.5,
+              "maxPrivate": 24571904
+            }
+          },
+          "repeat": {
+            "baseline": {
+              "p50Ms": 1.80645,
+              "cpuP50": 0.0,
+              "cyclesP50": 5794075.0,
+              "maxPrivate": 24526848
+            },
+            "candidate": {
+              "p50Ms": 1.9866000000000001,
+              "cpuP50": 0.0,
+              "cyclesP50": 6454437.5,
+              "maxPrivate": 24715264
+            }
+          }
+        },
+        "512-single": {
+          "cold": {
+            "baseline": {
+              "p50Ms": 989.20965,
+              "cpuP50": 968.75,
+              "cyclesP50": 3379764010.0,
+              "maxPrivate": 291356672
+            },
+            "candidate": {
+              "p50Ms": 1026.70255,
+              "cpuP50": 1000.0,
+              "cyclesP50": 3456088912.5,
+              "maxPrivate": 291389440
+            }
+          },
+          "literal": {
+            "baseline": {
+              "p50Ms": 219.1911,
+              "cpuP50": 218.75,
+              "cyclesP50": 743522517.5,
+              "maxPrivate": 294539264
+            },
+            "candidate": {
+              "p50Ms": 211.87045,
+              "cpuP50": 195.3125,
+              "cyclesP50": 687682502.5,
+              "maxPrivate": 299757568
+            }
+          },
+          "comment": {
+            "baseline": {
+              "p50Ms": 135.91219999999998,
+              "cpuP50": 132.8125,
+              "cyclesP50": 460701587.5,
+              "maxPrivate": 315088896
+            },
+            "candidate": {
+              "p50Ms": 146.06135,
+              "cpuP50": 132.8125,
+              "cyclesP50": 488998300.0,
+              "maxPrivate": 315858944
+            }
+          },
+          "repeat": {
+            "baseline": {
+              "p50Ms": 2.4811,
+              "cpuP50": 0.0,
+              "cyclesP50": 8700510.0,
+              "maxPrivate": 315756544
+            },
+            "candidate": {
+              "p50Ms": 3.1942000000000004,
+              "cpuP50": 0.0,
+              "cyclesP50": 9484055.0,
+              "maxPrivate": 316747776
+            }
+          }
+        },
+        "512-imported": {
+          "cold": {
+            "baseline": {
+              "p50Ms": 1112.5302000000001,
+              "cpuP50": 1093.75,
+              "cyclesP50": 3771617430.0,
+              "maxPrivate": 291713024
+            },
+            "candidate": {
+              "p50Ms": 1146.7725,
+              "cpuP50": 1109.375,
+              "cyclesP50": 3917342030.0,
+              "maxPrivate": 291651584
+            }
+          },
+          "literal": {
+            "baseline": {
+              "p50Ms": 246.95645,
+              "cpuP50": 234.375,
+              "cyclesP50": 844475677.5,
+              "maxPrivate": 299024384
+            },
+            "candidate": {
+              "p50Ms": 261.65245,
+              "cpuP50": 250.0,
+              "cyclesP50": 880468837.5,
+              "maxPrivate": 299220992
+            }
+          },
+          "comment": {
+            "baseline": {
+              "p50Ms": 187.7274,
+              "cpuP50": 187.5,
+              "cyclesP50": 639766697.5,
+              "maxPrivate": 311435264
+            },
+            "candidate": {
+              "p50Ms": 200.3408,
+              "cpuP50": 203.125,
+              "cyclesP50": 686294665.0,
+              "maxPrivate": 312393728
+            }
+          },
+          "repeat": {
+            "baseline": {
+              "p50Ms": 3.259,
+              "cpuP50": 0.0,
+              "cyclesP50": 11357202.5,
+              "maxPrivate": 311869440
+            },
+            "candidate": {
+              "p50Ms": 3.0324,
+              "cpuP50": 0.0,
+              "cyclesP50": 10391325.0,
+              "maxPrivate": 312492032
+            }
+          }
+        }
+      }
+    },
+    "gui": {
+      "path": "ide/build/Release/lsp-0131-ir-profile-20261130/windows-final/paired-gui-qa-1796025468313625200/result.json",
+      "sha256": "6da8186aa4cbc4ee5fb9f85a35fd071485ea193d81472d30451014b2363828eb",
+      "bytes": 180976
+    },
+    "guiGroups": 13,
+    "protocol": {
+      "path": "ide/build/Release/lsp-0131-ir-profile-20261130/windows-final/paired-protocol-release-1796025560611038400/result.json",
+      "sha256": "32ec4fdc9c7727cd758a920dc84666e94b9b7094a8051e5062ba7d62d4217b0b",
+      "bytes": 48815
+    },
+    "protocolGroups": 47,
+    "workspaceAttempts": {
+      "windows-workspace": {
+        "file": {
+          "path": "ide/build/Release/lsp-0131-ir-profile-20261130/windows-workspace/result.json",
+          "sha256": "67e2e0f6c3e1b2ce6206db53ecc0ebd6e9cd38d7611563d1cbefc8a017270ef8",
+          "bytes": 334457
+        },
+        "status": "failed",
+        "error": "ResourceFloorError('system memory/commit floor: {\"time\": 1796025920.3416371, \"requiredGiB\": 3, \"phase\": \"member-edit\", \"length\": 64, \"load\": 67, \"totalPhysical\": 34303627264, \"availablePhysical\": 11046367232, \"totalCommit\": 38598594560, \"availableCommit\": 3220410368, \"totalVirtual\": 140737488224256, \"availableVirtual\": 140733039607808, \"availableExtended\": 0}')"
+      },
+      "windows-workspace-first-attempt": {
+        "file": {
+          "path": "ide/build/Release/lsp-0131-ir-profile-20261130/windows-workspace-first-attempt/result.json",
+          "sha256": "ad07950701cffe88e9c88c0cc03a27b7caecf2978f5b6f0e7b0ac014291aef4c",
+          "bytes": 124905
+        },
+        "status": "failed",
+        "error": "ResourceFloorError('system memory/commit floor: {\"time\": 1796025820.9304354, \"requiredGiB\": 3, \"phase\": \"rebuilt\", \"length\": 64, \"load\": 67, \"totalPhysical\": 34303627264, \"availablePhysical\": 11027947520, \"totalCommit\": 38598594560, \"availableCommit\": 3145371648, \"totalVirtual\": 140737488224256, \"availableVirtual\": 140733041725440, \"availableExtended\": 0}')"
+      }
+    }
+  },
+  "linux": {
+    "receipt": {
+      "path": "ide/build/Release/lsp-0131-ir-profile-20261130/linux-core/build-result.json",
+      "sha256": "6b7586ff061d870dfe3bb33592572b49eba12c03894de3b6ecf0a4347bdd4535",
+      "bytes": 259506
+    },
+    "server": {
+      "path": "ide/build/Release/lsp-0131-ir-profile-20261130/linux-core/xlang-ls",
+      "sha256": "cb721a07bf2f1f963ea95d4d335b2762a90efb7e2be2231206f833148b08771d",
+      "bytes": 6776728
+    },
+    "baseline": {
+      "path": "ide/build/Release/lsp-first-check-intern-20261130/linux-core/xlang-ls",
+      "sha256": "343e5dbbb9c59c4054a5ec620eb1dd51a9488cedeb97cbda54f5640a75e874c5",
+      "bytes": 6776712
+    },
+    "native": {
+      "path": "ide/build/Release/lsp-0131-ir-profile-20261130/linux-native/result.json",
+      "sha256": "945577cee5b4cd8bf5706d817343edd51832d5d2ec5c194bf1e5e0236df53000",
+      "bytes": 15759
+    },
+    "comparison": {
+      "result": {
+        "path": "ide/build/Release/lsp-0131-ir-profile-20261130/linux-comparison/result.json",
+        "sha256": "2b2f1e64bcf34a60b7075eab3e682cec09b6ecf40ac1ca47bec4e28b5d1ded07",
+        "bytes": 350249
+      },
+      "queries": 128,
+      "summary": {
+        "32-single": {
+          "cold": {
+            "baseline": {
+              "p50Ms": 99.67239950000001
+            },
+            "candidate": {
+              "p50Ms": 99.96535
+            }
+          },
+          "literal": {
+            "baseline": {
+              "p50Ms": 17.6588
+            },
+            "candidate": {
+              "p50Ms": 18.04685
+            }
+          },
+          "comment": {
+            "baseline": {
+              "p50Ms": 15.1875
+            },
+            "candidate": {
+              "p50Ms": 16.23415
+            }
+          },
+          "repeat": {
+            "baseline": {
+              "p50Ms": 1.0274
+            },
+            "candidate": {
+              "p50Ms": 0.90855
+            }
+          }
+        },
+        "32-imported": {
+          "cold": {
+            "baseline": {
+              "p50Ms": 112.37225
+            },
+            "candidate": {
+              "p50Ms": 108.5268495
+            }
+          },
+          "literal": {
+            "baseline": {
+              "p50Ms": 35.076049999999995
+            },
+            "candidate": {
+              "p50Ms": 30.63765
+            }
+          },
+          "comment": {
+            "baseline": {
+              "p50Ms": 31.8025995
+            },
+            "candidate": {
+              "p50Ms": 30.995399999999997
+            }
+          },
+          "repeat": {
+            "baseline": {
+              "p50Ms": 10.1081
+            },
+            "candidate": {
+              "p50Ms": 10.65965
+            }
+          }
+        },
+        "512-single": {
+          "cold": {
+            "baseline": {
+              "p50Ms": 1442.34177
+            },
+            "candidate": {
+              "p50Ms": 1640.7332535
+            }
+          },
+          "literal": {
+            "baseline": {
+              "p50Ms": 301.7966045
+            },
+            "candidate": {
+              "p50Ms": 322.089904
+            }
+          },
+          "comment": {
+            "baseline": {
+              "p50Ms": 261.2853
+            },
+            "candidate": {
+              "p50Ms": 267.9777535
+            }
+          },
+          "repeat": {
+            "baseline": {
+              "p50Ms": 2.61085
+            },
+            "candidate": {
+              "p50Ms": 2.96945
+            }
+          }
+        },
+        "512-imported": {
+          "cold": {
+            "baseline": {
+              "p50Ms": 2346.2203095
+            },
+            "candidate": {
+              "p50Ms": 2099.196109
+            }
+          },
+          "literal": {
+            "baseline": {
+              "p50Ms": 504.374842
+            },
+            "candidate": {
+              "p50Ms": 503.9715955
+            }
+          },
+          "comment": {
+            "baseline": {
+              "p50Ms": 528.0393555
+            },
+            "candidate": {
+              "p50Ms": 471.9160955
+            }
+          },
+          "repeat": {
+            "baseline": {
+              "p50Ms": 17.4314995
+            },
+            "candidate": {
+              "p50Ms": 17.5619495
+            }
+          }
+        }
+      }
+    },
+    "protocol": {
+      "path": "ide/build/Release/lsp-0131-ir-profile-20261130/linux-protocol/result.json",
+      "sha256": "6a430fd38539c596d95be2f6efecf21151dd7f24054a34aa927cb07fc4005c97",
+      "bytes": 36960
+    },
+    "protocolGroups": 47
+  },
+  "externalPublishPerformed": false,
+  "isolatedEncoder": {
+    "result": {
+      "path": "ide/build/Release/lsp-0131-ir-profile-20261130/ir-key-speed/result.json",
+      "sha256": "319dfa94d8e482569ffbed3998790e945d727b43c53d0939d1c05e7b9ae3aa10",
+      "bytes": 16073
+    },
+    "summary": {
+      "baseline": {
+        "microseconds": 36542.5,
+        "cycles": 126138565.0,
+        "bytes": 13351200.0
+      },
+      "candidate": {
+        "microseconds": 28534.5,
+        "cycles": 96443672.5,
+        "bytes": 13351200.0
+      }
+    },
+    "keySha256": "b733cf7dd408641612ce2c23e25a232dc35b081c3cd582741fc12eaf63db9686"
+  },
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-0132-symbol-search-20261130/evidence.tar.gz",
+      "sha256": "e15b6b36ad144cc7646ac510954782e015738e63755b1e7c6fa3b42445805996",
+      "bytes": 94598412
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-0132-symbol-search-20261130/evidence.tar.gz.manifest.json",
+      "sha256": "726b31a2f65c7f719456615bf560b4f39485c494756e53c0325ad21fe335bfb5",
+      "bytes": 675904
+    },
+    "entries": 1348,
+    "uniquePayloads": 759
+  }
+}
