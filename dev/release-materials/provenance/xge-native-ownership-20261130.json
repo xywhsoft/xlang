@@ -1,0 +1,138 @@
+{
+  "date": "2026-11-30",
+  "scope": "XGE static ownership implementation and focused checks; no production delivery",
+  "compilerSourceCommit": "f9b48a003883c97917a5ac7b78c06cf28ddecb9d",
+  "fixtureCommit": "9d4784fd33627a858969b41c0c8c1cc376befba6",
+  "report": "docs/xge-native-ownership-implementation-20261130.md",
+  "linuxValidation": "Current source compiler translation units over released xlc and TCC. The two resident objects listed here replace the matching embedded objects in validation builds. The timed applications were independent executables and ran without the validation provider.",
+  "inputs": {
+    "deliveredCompiler": {
+      "path": "build/xge-ownership-implementation/linux-overlay/libxlc.so",
+      "sha256": "1fdf5d382c78b0b2e5e031fd874cbc2af6a7d4fd03d1167bd63df1dc3a14d8e5"
+    },
+    "sourceCompilerOverlay": {
+      "path": "build/xge-ownership-implementation/current-compiler-overlay.so",
+      "sha256": "33967e4ba9e3876fcec7c803eb4b32c1b8fd5ab4f72635aa579a2b9851358427"
+    },
+    "validationProviderSource": {
+      "path": "build/xge-ownership-implementation/validation_provider.c",
+      "sha256": "d6a3f6d93f71551541f4f96a25846a642d9eec69d8804b19c7164037a7185511"
+    },
+    "foreignErrorObject": {
+      "path": "build/xge-ownership-implementation/current-foreign-error.o",
+      "sha256": "41f618cead7549362831f2220d3d0bbbe9d9dd66265c104fc461cff8686950e4"
+    },
+    "foreignViewObject": {
+      "path": "build/xge-ownership-implementation/current-foreign-view.o",
+      "sha256": "ea29c5ef7fcc8e094dc62ba36c165d0b387f6d392c206a8f8fa2323a017c3548"
+    },
+    "xgeStaticArchive": {
+      "path": "build/xge-ownership-implementation/linux-candidate/static/xge3/packages/_xge_native/native/libxge3_static.a",
+      "sha256": "e29194148381182c1275ca883d2378182c4c05f8909482c96a69a05c6aad4ab0"
+    },
+    "optimizedGeneratedC": {
+      "path": "build/xge-ownership-implementation/candidate-linux-generated.c",
+      "sha256": "709ea3d29962e39f8442d12c7f00cd98b26da92c9e37407276db27a3dcc2da98"
+    }
+  },
+  "measurements": {
+    "deliveredLinuxBaseline": {
+      "program": {
+        "path": "build/xge-ownership-implementation/baseline-linux",
+        "sha256": "0620255cda2fb63958e090e76e7f188772e791a489569e9bee7e757a6f6af41c"
+      },
+      "samples": {
+        "path": "build/xge-ownership-implementation/linux-baseline/results.json",
+        "sha256": "4cf120cefcb0e6c9dd7d5bcbc2fae3687891d4ef15d87df4fbe9f69745925791"
+      },
+      "rounds": 9,
+      "scale": 1
+    },
+    "deliveredWindowsBaseline": {
+      "program": {
+        "path": "build/xge-ownership-implementation/baseline.exe",
+        "sha256": "dd7198ed8f9073f1545dce42fa6c5a5de86b2e95cfb34f17255c1ce1134b6f91"
+      },
+      "samples": {
+        "path": "build/xge-ownership-implementation/windows-baseline/results.json",
+        "sha256": "5af24dfb033d9c4bdeb9a83ff1416bf301e8d6e984a60d796cc06214def5dcd5"
+      },
+      "rounds": 9,
+      "scale": 1
+    },
+    "linuxOptimized": {
+      "program": {
+        "path": "build/xge-ownership-implementation/candidate-linux",
+        "sha256": "eb618efceceedb3151175a393ff01dab8fbb46a8471bd40025f24470363c2648"
+      },
+      "samples": {
+        "path": "build/xge-ownership-implementation/linux-optimized/results.json",
+        "sha256": "d3f25f1de77e89479fce73b9308ef770200397162cf115e01e08149d47139d41"
+      },
+      "rounds": 9,
+      "scale": 1
+    },
+    "linuxSameToolchainControl": {
+      "program": {
+        "path": "build/xge-ownership-implementation/candidate-auto-linux",
+        "sha256": "6cbe5e04f68d222ea3b43e999cbf72bf3714d91b0e4a89bbe092212b18ae3c1b"
+      },
+      "samples": {
+        "path": "build/xge-ownership-implementation/linux-cohort-control/results.json",
+        "sha256": "d3ec0712eb48b093ae3d035a3075b73c035de18e250515c44b866fed5287b58b"
+      },
+      "rounds": 9,
+      "scale": 0.2
+    },
+    "linuxSameToolchainOptimized": {
+      "program": {
+        "path": "build/xge-ownership-implementation/candidate-linux",
+        "sha256": "eb618efceceedb3151175a393ff01dab8fbb46a8471bd40025f24470363c2648"
+      },
+      "samples": {
+        "path": "build/xge-ownership-implementation/linux-cohort-optimized/results.json",
+        "sha256": "d70fa7eb967e96554f89a2910859d2d171ed386056d5f6274d524022c8b2d87a"
+      },
+      "rounds": 9,
+      "scale": 0.2
+    }
+  },
+  "safetyChecks": {
+    "linuxStaticAot": {
+      "passed": true,
+      "log": {
+        "path": "build/xge-ownership-implementation/candidate-scope-aot.log",
+        "sha256": "a15a57ede22c9179d07b475f2e13902fce1aa77007a934596dcb948375b33be2"
+      }
+    },
+    "linuxDynamicAot": {
+      "passed": true,
+      "log": {
+        "path": "build/xge-ownership-implementation/candidate-dynamic-aot.log",
+        "sha256": "a15a57ede22c9179d07b475f2e13902fce1aa77007a934596dcb948375b33be2"
+      }
+    },
+    "linuxJit": {
+      "passed": true,
+      "log": {
+        "path": "build/xge-ownership-implementation/candidate-scope-jit.log",
+        "sha256": "a15a57ede22c9179d07b475f2e13902fce1aa77007a934596dcb948375b33be2"
+      }
+    },
+    "windowsDeliveredJit": {
+      "passed": true,
+      "log": {
+        "path": "build/xge-ownership-implementation/windows-scope-release.log",
+        "sha256": "a0729dca10386ef519995e11b51568d42116ce714c406659ab52d61ea78ddefb"
+      }
+    }
+  },
+  "windowsBuild": {
+    "passed": false,
+    "reason": "TCC memory full during static compiler object precompilation",
+    "log": {
+      "path": "build/xge-ownership-implementation/win-compiler.log",
+      "sha256": "c5661b568adeda17c97ffb031aea293dd869aedea9c55f20756b1aca6fff2310"
+    }
+  }
+}
