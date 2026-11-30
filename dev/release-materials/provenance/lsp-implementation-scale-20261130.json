@@ -1,0 +1,261 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "version": "0.129",
+  "baseVersion": "0.128",
+  "featureCommit": "6251be148f4c1b24e70b4bc005e81dba218ffef5",
+  "windows": {
+    "build": {
+      "path": "ide/build/Release/lsp-implementation-scale-20261130/windows-core/build-result.json",
+      "sha256": "ee56df3ca10147c84dee473c47c80a11ce69c9d1ab7224c8c5acbb86dc094f6e",
+      "bytes": 268690
+    },
+    "server": {
+      "path": "ide/build/Release/lsp-implementation-scale-20261130/windows-core/xlang-ls.exe",
+      "sha256": "fdf919f961843e7163cbd6ce21d1f8a452d9e7f7ff86995e54686299131f350d",
+      "bytes": 11609513
+    },
+    "focused": {
+      "path": "ide/build/Release/lsp-implementation-scale-20261130/windows-proof/result.json",
+      "sha256": "d8aa90881a5803c0c8c2fe833fb38ad951cd3689b116c43bf73ab4d837c399e0",
+      "bytes": 399
+    },
+    "comparison": {
+      "receipt": {
+        "path": "ide/build/Release/lsp-implementation-scale-20261130/windows-comparison/result.json",
+        "sha256": "61b67621d50d1f525a9fe96890774efb7774daa5f8404b83f95a85e7f00218ab",
+        "bytes": 36028
+      },
+      "processes": 36,
+      "requests": 864,
+      "summary": {
+        "many-targets:False": {
+          "baseline": {
+            "p50": 8.6861,
+            "p95": 10.0558
+          },
+          "candidate": {
+            "p50": 9.1131,
+            "p95": 10.9615
+          }
+        },
+        "many-targets:True": {
+          "baseline": {
+            "p50": 36.0766,
+            "p95": 44.7144
+          },
+          "candidate": {
+            "p50": 22.0701,
+            "p95": 24.1414
+          }
+        },
+        "many-files:False": {
+          "baseline": {
+            "p50": 9.4771,
+            "p95": 12.8792
+          },
+          "candidate": {
+            "p50": 8.9369,
+            "p95": 12.2992
+          }
+        },
+        "many-files:True": {
+          "baseline": {
+            "p50": 57.5066,
+            "p95": 65.4631
+          },
+          "candidate": {
+            "p50": 21.231,
+            "p95": 24.097
+          }
+        },
+        "single-target:False": {
+          "baseline": {
+            "p50": 0.1308,
+            "p95": 0.6117
+          },
+          "candidate": {
+            "p50": 0.1354,
+            "p95": 0.1585
+          }
+        },
+        "single-target:True": {
+          "baseline": {
+            "p50": 0.1866,
+            "p95": 0.2142
+          },
+          "candidate": {
+            "p50": 0.1927,
+            "p95": 0.2248
+          }
+        }
+      }
+    },
+    "gui": {
+      "receipt": {
+        "path": "ide/build/Release/lsp-implementation-scale-20261130/windows-final/paired-gui-qa-1796013630191316300/result.json",
+        "sha256": "586ef5896683d02ac1e56ed60ef5e60266167015d3af2faf32792ded71cacdde",
+        "bytes": 186951
+      },
+      "groups": 13
+    },
+    "protocol": {
+      "receipt": {
+        "path": "ide/build/Release/lsp-implementation-scale-20261130/windows-final/paired-protocol-release-1796013749226349900/result.json",
+        "sha256": "2251314cea5686fd05af2bb9db6562264359dd581b12dc2a1c559492106959e2",
+        "bytes": 49770
+      },
+      "groups": 47
+    },
+    "candidate": {
+      "path": "ide/build/Release/lsp-implementation-scale-20261130/candidate-report.json",
+      "sha256": "2f05d9a7b87f745ce0eba6eb3282a1bb439b8b6ab245f06b0e68f99af98cbbe6",
+      "bytes": 2654
+    },
+    "readiness": {
+      "path": "ide/build/Release/lsp-implementation-scale-20261130/windows-readiness.json",
+      "sha256": "9e3a66f232f18a74ade3adbb6f4936fbb97d1cc3e5d2cce2cf828c02b431d882",
+      "bytes": 2978
+    },
+    "workspace": {
+      "path": "ide/build/Release/lsp-implementation-scale-20261130/windows-workspace/result.json",
+      "sha256": "e2a0f7a5828b9a8155e4b15761699315f8b885f3310a65ab31178ed4d23c3a43",
+      "bytes": 692137
+    },
+    "functional": {
+      "path": "ide/build/Release/lsp-implementation-scale-20261130/windows-functional/qualification.json",
+      "sha256": "d3bb5fa5526bf69198caa3564d4726a24340bec21e0d579e4e70cdd6ea8a2ea4",
+      "bytes": 3136
+    },
+    "formalMatrices": {
+      "calibration": {
+        "receipt": {
+          "path": "ide/build/Release/lsp-implementation-scale-20261130/windows-calibration-formal/qualification.json",
+          "sha256": "556b5a65ba2c051a3cf1ac6d10d3b1d2f14ab155930326c310793d6c8ae29d0c",
+          "bytes": 3575
+        },
+        "status": "calibration-failed",
+        "queries": 1440
+      }
+    },
+    "formalReadiness": {
+      "receipt": {
+        "path": "ide/build/Release/lsp-implementation-scale-20261130/windows-readiness-formal.json",
+        "sha256": "cd8603c796337af2b7e96d2b82dedf38d99237c057fe5333c57676b80628eb9b",
+        "bytes": 4005
+      },
+      "status": "performance-pending"
+    }
+  },
+  "linux": {
+    "build": {
+      "path": "ide/build/Release/lsp-implementation-scale-20261130/linux-core/build-result.json",
+      "sha256": "eb120a5378e407504fcbf389698dee2de6ea2dbb84c717fb532070b3e0e6786e",
+      "bytes": 248082
+    },
+    "server": {
+      "path": "ide/build/Release/lsp-implementation-scale-20261130/linux-core/xlang-ls",
+      "sha256": "a12d30ed12f1c1d5473c2f1aaa2c96e8ab20831887263ae65d4c20d962c63e25",
+      "bytes": 6772568
+    },
+    "focused": {
+      "path": "ide/build/Release/lsp-implementation-scale-20261130/linux-proof/result.json",
+      "sha256": "8ffa5a59fbd1fc20b11f9571b7ad84a5805a4009ffa42c7c63f3e2339186e16c",
+      "bytes": 385
+    },
+    "comparison": {
+      "receipt": {
+        "path": "ide/build/Release/lsp-implementation-scale-20261130/linux-comparison/result.json",
+        "sha256": "99516f65541ede61ff74362ba106fac5b2fd34049751b003f58eff7fd084cd1b",
+        "bytes": 24104
+      },
+      "processes": 24,
+      "requests": 480,
+      "summary": {
+        "many-targets:False": {
+          "baseline": {
+            "p50": 10.093801,
+            "p95": 14.2966
+          },
+          "candidate": {
+            "p50": 12.4109,
+            "p95": 17.5417
+          }
+        },
+        "many-targets:True": {
+          "baseline": {
+            "p50": 34.9391,
+            "p95": 42.401001
+          },
+          "candidate": {
+            "p50": 22.9031,
+            "p95": 27.003
+          }
+        },
+        "many-files:False": {
+          "baseline": {
+            "p50": 14.352201,
+            "p95": 30.615201
+          },
+          "candidate": {
+            "p50": 10.6413,
+            "p95": 12.759399
+          }
+        },
+        "many-files:True": {
+          "baseline": {
+            "p50": 48.451401,
+            "p95": 57.7627
+          },
+          "candidate": {
+            "p50": 19.643999,
+            "p95": 25.062099
+          }
+        },
+        "single-target:False": {
+          "baseline": {
+            "p50": 0.1978,
+            "p95": 0.2256
+          },
+          "candidate": {
+            "p50": 0.2043,
+            "p95": 0.2347
+          }
+        },
+        "single-target:True": {
+          "baseline": {
+            "p50": 0.2432,
+            "p95": 0.2729
+          },
+          "candidate": {
+            "p50": 0.257,
+            "p95": 0.2827
+          }
+        }
+      }
+    },
+    "protocol": {
+      "receipt": {
+        "path": "ide/build/Release/lsp-implementation-scale-20261130/linux-protocol/result.json",
+        "sha256": "43408df6777e411bbdfca03fe7a05fd97395e93452f1afc3cdde3c6040ee4a69",
+        "bytes": 37441
+      },
+      "groups": 47
+    }
+  },
+  "externalPublishPerformed": false,
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-implementation-scale-20261130/evidence.tar.gz",
+      "sha256": "e35ebb3df66c3f3677da23bf8e7878e261607d1b8fd6c414cbe8cd0ab1589de7",
+      "bytes": 41024518
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-implementation-scale-20261130/evidence.tar.gz.manifest.json",
+      "sha256": "94eb6b1a495e75d76c123716f74f62c60c656ed80e4760b34d695dbf84ec0e05",
+      "bytes": 882272
+    },
+    "entries": 1706,
+    "uniquePayloads": 845
+  }
+}
