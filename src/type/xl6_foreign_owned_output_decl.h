@@ -20,9 +20,14 @@ static inline int xl6ForeignOwnedOutputRead(const XL6_AstNode* attr,XL6_ForeignO
     row.kind=!strcmp(attr->text,"c_output_text") ? XL6_FOREIGN_OWNED_OUTPUT_TEXT:XL6_FOREIGN_OWNED_OUTPUT_BYTES;
     if(!row.pointerAbi || !row.sizeAbi || (row.kind==XL6_FOREIGN_OWNED_OUTPUT_TEXT && row.pointerAbi!=XL6_FOREIGN_OWNED_OUTPUT_CHAR))return 0;
     if(attr->childCount==7){
+        const XL6_AstNode* extra=attr->children[6];
         int32 scalar;
-        if(!xl6ForeignDecimalInt(attr->children[6],&scalar) || scalar<=size || scalar>=64)return 0;
-        row.scalarIndexPlusOne=(uint8)(scalar+1);
+        if(row.kind==XL6_FOREIGN_OWNED_OUTPUT_TEXT && extra && extra->kind==XL6_AST_NAME &&
+            extra->text && !strcmp(extra->text,"utf8"))row.trustedUtf8=1;
+        else {
+            if(!xl6ForeignDecimalInt(extra,&scalar) || scalar<=size || scalar>=64)return 0;
+            row.scalarIndexPlusOne=(uint8)(scalar+1);
+        }
     }
     row.dataIndex=(uint32)data;row.sizeIndex=(uint32)size;if(output)*output=row;return 1;
 }

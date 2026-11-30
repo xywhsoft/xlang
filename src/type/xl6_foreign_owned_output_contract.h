@@ -22,7 +22,7 @@ typedef struct XL6_ForeignOwnedOutputContract {
     XL6_ForeignOwnedOutputPointer pointerAbi;
     XL6_ForeignOwnedOutputSize sizeAbi;
     int32 successCode;
-    uint8 kind,scalarIndexPlusOne;
+    uint8 kind,scalarIndexPlusOne,trustedUtf8;
 } XL6_ForeignOwnedOutputContract;
 static inline int xl6ForeignOwnedOutputPhysicalEqual(const XL6_ForeignOwnedOutputContract* a,
     const XL6_ForeignOwnedOutputContract* b)

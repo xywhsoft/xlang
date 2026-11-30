@@ -515,6 +515,7 @@ static inline int xl6ForeignFunctionFieldCall(const XL6_AstNode* node)
 static inline int xl6ForeignFunctionRead(const XL6_AstNode* node,
     XL6_ForeignCallFacts* output)
 {
+    bool localReceiver=false;
     XL6_ForeignCallFacts facts = {0};int countedField=0,retainedResult=0,voidFactory=0,freshFactory=0,outputStatus=0,fieldCall=0;uint64 callbackSpans=0,callbackParameters=0,outputSizes=0,outputViews=0,regions=0,regionObservers=0,packs=0,packText=0,packCstrings=0,nulls=0,spanLimits=0;size_t callbackSpanCount=0,packFields=0;
     uint64 recordFields=0,recordRetains=0,arrayGroups=0,arrayRecords=0,arrayPacks=0,arrayPackOwners=0,callbackGroups=0,callbackGroupOwners=0,snapshots=0,resultSnapshots=0;size_t arrayInputs=0,arrayFields=0;
     uint64 upperCallbackSpans=0,upperCallbacks=0;
@@ -611,6 +612,7 @@ static inline int xl6ForeignFunctionRead(const XL6_AstNode* node,
             if(facts.outputIndexPlusOne || !xl6ForeignOwnedOutputRead(attr,&row))return 0;
             facts.outputIndexPlusOne=row.dataIndex+1;
             facts.valueOutput=row.kind==XL6_FOREIGN_OWNED_OUTPUT_TEXT ? XL6_FOREIGN_VALUE_OUTPUT_OWNED_TEXT_STATUS:XL6_FOREIGN_VALUE_OUTPUT_OWNED_BYTES_STATUS;
+            if(row.trustedUtf8)facts.valueOutput|=XL6_FOREIGN_VALUE_OUTPUT_AUDITED;
             facts.successCode=row.successCode;continue;
         }
         if(attr && attr->text && !strcmp(attr->text,"c_owned_sequence")){
@@ -707,7 +709,13 @@ static inline int xl6ForeignFunctionRead(const XL6_AstNode* node,
                 facts.resultOwnerIndexPlusOne=(uint32)source+1;
             }else if(facts.borrowedViewResult==XL6_FOREIGN_VIEW_RESULT_INT_STATUS ||
                 facts.borrowedViewResult==XL6_FOREIGN_VIEW_RESULT_INTEGER_MIN){
-                if(attr->childCount!=2 || !xl6ForeignDecimalInt(attr->children[1],&facts.successCode))return 0;
+                if(attr->childCount<2 || attr->childCount>3 || !xl6ForeignDecimalInt(attr->children[1],&facts.successCode))return 0;
+                if(attr->childCount==3){
+                    const XL6_AstNode* contract=attr->children[2];
+                    if(facts.borrowedViewResult!=XL6_FOREIGN_VIEW_RESULT_INT_STATUS ||
+                        !contract || contract->kind!=XL6_AST_NAME || !contract->text || strcmp(contract->text,"local"))return 0;
+                    localReceiver=true;
+                }
             }else if(attr->childCount!=1)return 0;
             continue;
         }
@@ -764,8 +772,10 @@ static inline int xl6ForeignFunctionRead(const XL6_AstNode* node,
             facts.valueOutput=attr->childCount==1 ? XL6_FOREIGN_VALUE_OUTPUT_VOID : XL6_FOREIGN_VALUE_OUTPUT_STATUS;
             if(attr->childCount==3){
                 const XL6_AstNode* contract=attr->children[2];
-                if(!contract || contract->kind!=XL6_AST_NAME || !contract->text || strcmp(contract->text,"leaf"))return 0;
-                facts.valueOutput|=XL6_FOREIGN_VALUE_OUTPUT_STATUS_LEAF;
+                if(!contract || contract->kind!=XL6_AST_NAME || !contract->text)return 0;
+                if(!strcmp(contract->text,"leaf"))facts.valueOutput|=XL6_FOREIGN_VALUE_OUTPUT_STATUS_LEAF;
+                else if(!strcmp(contract->text,"read"))facts.valueOutput|=XL6_FOREIGN_VALUE_OUTPUT_AUDITED;
+                else return 0;
             }
         } else if (!strcmp(attr->text, "factory")) {
             if(facts.outputIndexPlusOne || attr->childCount<2 || attr->childCount>4)return 0;
@@ -866,14 +876,24 @@ static inline int xl6ForeignFunctionRead(const XL6_AstNode* node,
         }
         facts.inputMappingFacts|=XL6_FOREIGN_INPUT_SPAN_PREFIXES_PRESENT;
     }
-    if(xl6ForeignValueOutputIsStatusLeaf(facts.valueOutput)){
-        const unsigned required=XL6_AST_FLAG_FOREIGN_PURE|XL6_AST_FLAG_FOREIGN_NONBLOCKING|XL6_AST_FLAG_FOREIGN_NO_RAISE;
+    if(localReceiver){
+        XL6_ForeignCallFacts method={0};
+        method.borrowedViewResult=XL6_FOREIGN_VIEW_RESULT_INT_STATUS;
+        method.successCode=facts.successCode;
+        if(node->kind!=XL6_AST_NATIVE_EXTERN_FUNC || (node->flags&(XL6_AST_FLAG_STATIC|XL6_AST_FLAG_FOREIGN_FIELD)) ||
+            !(node->flags&XL6_AST_FLAG_FOREIGN_NO_RAISE) || fieldCall || !xl6ForeignCallFactsEqual(&facts,&method))return 0;
+        facts.inputMappingFacts|=XL6_FOREIGN_LOCAL_RECEIVER;
+    }
+    if(xl6ForeignValueOutputIsStatusLeaf(facts.valueOutput) || xl6ForeignValueOutputIsStatusRead(facts.valueOutput)){
+        unsigned required=XL6_AST_FLAG_FOREIGN_NONBLOCKING|XL6_AST_FLAG_FOREIGN_NO_RAISE;
+        if(xl6ForeignValueOutputIsStatusLeaf(facts.valueOutput))required|=XL6_AST_FLAG_FOREIGN_PURE;
         XL6_ForeignCallFacts leaf={0};
-        leaf.valueOutput=XL6_FOREIGN_VALUE_OUTPUT_STATUS|XL6_FOREIGN_VALUE_OUTPUT_STATUS_LEAF;
-        leaf.outputIndexPlusOne=2;
+        leaf.valueOutput=facts.valueOutput;
+        leaf.outputIndexPlusOne=facts.outputIndexPlusOne;
         leaf.successCode=facts.successCode;
         if(node->kind!=XL6_AST_NATIVE_EXTERN_FUNC || (node->flags&(XL6_AST_FLAG_STATIC|XL6_AST_FLAG_FOREIGN_FIELD)) ||
-            (node->flags&required)!=required || fieldCall || !xl6ForeignCallFactsEqual(&facts,&leaf))return 0;
+            (node->flags&required)!=required || fieldCall || facts.outputIndexPlusOne<2 ||
+            !xl6ForeignCallFactsEqual(&facts,&leaf))return 0;
     }
     if (output) *output = facts;
     return 1;

@@ -6934,8 +6934,13 @@ static XL6_IrValueId xl6IrLowerBuiltinSequenceIndex(
     owned = xl6IrLowerNode(
         ctx, ctx->module->children[node->firstChild]);
     /* A flow-refined nullable name has already produced its non-null SSA
-     * TypeId. Snapshot that exact value, not the original nullable slot. */
-    owned = xl6IrLowerAcquireValueOwner(ctx, origin, owned);
+     * TypeId. Snapshot it before a key that may mutate the source. A built-in
+     * integer literal (including its folded unary minus) cannot do so. */
+    const XL6_IrNode* magnitude=key->kind==XL6_IR_NODE_UNARY && key->callKind!=XL6_SEM_CALL_PROTOCOL &&
+        key->opcode==XL6_IR_OPCODE_NEG &&
+        key->childCount==1 ? xl6IrNodeGet(ctx->module,ctx->module->children[key->firstChild]) : key;
+    if (operation!=XL6_IR_RUNTIME_BYTES_AT || !magnitude || magnitude->sourceKind!=XL6_AST_INT)
+        owned=xl6IrLowerAcquireValueOwner(ctx,origin,owned);
     operands[0] = xl6IrLowerProtectOwnedBorrow(ctx, origin, owned);
     operands[1] = xl6IrLowerNodeAsType(
         ctx, origin, ctx->module->children[node->firstChild + 1], key,

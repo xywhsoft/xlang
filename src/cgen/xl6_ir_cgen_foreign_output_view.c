@@ -232,7 +232,7 @@ static void xl6IrCgenOutputWatchChild(XL6_Output* out,const XL6_IrModule* module
     xl6OutputPuts("\n    }\n",out);
 }
 static int xl6IrCgenOutputValuesAdmit(XL6_Output* out,const XL6_IrModule* module,
-    const XL6_IrCallTarget* target,const char* place,const char* scope)
+    const XL6_IrCallTarget* target,const char* place,const char* scope,bool rawBytes)
 {
     if(xl6IrCgenOutputDirectStorage(module,target)){
         xl6OutputPrintf(out,"    if (%s.failed || xrtGetError()) %s = (%s){0};\n",scope,place,xl6IrCgenType(module,target->returnType));
@@ -248,8 +248,15 @@ static int xl6IrCgenOutputValuesAdmit(XL6_Output* out,const XL6_IrModule* module
             payload=field;
         }
         if(owned->kind==XL6_FOREIGN_OWNED_OUTPUT_TEXT){
-            xl6OutputPrintf(out,"    if(!xl6COutputTextTakeV1(native_raw.e0,(uint64_t)native_raw.e1,!%s.failed && !xrtGetError(),%d,%d,&%s))xl6ErrorScopeCaptureFailure(&%s);\n",
-                scope,declaration->span.line,declaration->span.column,payload,scope);
+            if(owned->trustedUtf8)
+                xl6OutputPrintf(out,"    if(!xl6COutputTextTakeTrustedUtf8V1(native_raw.e0,(uint64_t)native_raw.e1,!%s.failed && !xrtGetError(),&%s))xl6ErrorScopeCaptureFailure(&%s);\n",
+                    scope,payload,scope);
+            else
+                xl6OutputPrintf(out,"    if(!xl6COutputTextTakeV1(native_raw.e0,(uint64_t)native_raw.e1,!%s.failed && !xrtGetError(),%d,%d,&%s))xl6ErrorScopeCaptureFailure(&%s);\n",
+                    scope,declaration->span.line,declaration->span.column,payload,scope);
+        }else if(rawBytes){
+            xl6OutputPrintf(out,"    if (!xl6COutputBytesTakeUnboxedV1(native_raw.e0,(uint64_t)native_raw.e1,!%s.failed && !xrtGetError(),&%s) && !%s.failed) xl6ErrorScopeCaptureFailure(&%s);\n",
+                scope,payload,scope,scope);
         }else{
             xl6OutputPrintf(out,"    %s=xl6COutputBytesTakeV1(native_raw.e0,(uint64_t)native_raw.e1,!%s.failed && !xrtGetError());\n"
                 "    if(!%s.failed && (!%s || xrtGetError()))xl6ErrorScopeCaptureFailure(&%s);\n",payload,scope,scope,payload,scope);

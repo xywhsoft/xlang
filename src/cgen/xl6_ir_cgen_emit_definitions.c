@@ -364,14 +364,52 @@ static int xl6IrCgenEmitModuleDefinitions(
         if ( module->closureTargets[i].reachability == XL6_IR_REACHABILITY_UNREACHABLE ) continue;
         if ( !xl6IrCgenEmitClosureInvoke(out, module, &module->closureTargets[i], diags) ) return 0;
     }
+    const XL6_IrCallTarget** rawReturns=NULL;
+    if (options && options->staticNativeReadLoops && !options->debugMode && module->functionCount)
+        rawReturns=calloc(module->functionCount,sizeof(*rawReturns));
+    if (rawReturns) {
+        bool added,hasRaw=false;
+        do {
+            added=false;
+            for (i=0;i<module->functionCount;++i) {
+                const XL6_IrFunction* function=&module->functions[i];
+                const XL6_IrType* result=xl6IrTypeGet(&module->types,function->returnType);
+                if (rawReturns[i] || function->reachability==XL6_IR_REACHABILITY_UNREACHABLE ||
+                    function->kind!=XL6_IR_FUNCTION_USER || !function->symbol ||
+                    function->errorAbi!=XL6_IR_ERROR_ABI_MAY_RAISE || !result ||
+                    result->kind!=XL6_IR_TYPE_CLASS || result->foreignLifetime!=XL6_FOREIGN_LIFETIME_OWNED ||
+                    xl6IrCgenClosureTargetGet(module,function->symbol) ||
+                    !xl6IrCgenRawReturnParameters(module,function)) continue;
+                XL6_IrLocalForeignPlan plan=xl6IrLocalForeignOwnerPlan(module,function,rawReturns,true);
+                rawReturns[i]=plan.returnDestroy;
+                added|=plan.returnDestroy!=NULL;
+                free(plan.owners);
+            }
+            hasRaw|=added;
+        } while (added);
+        if (hasRaw) xl6OutputPuts("typedef struct { bool ok; void* value; } xlir_result_foreign_raw;\n",out);
+        for (i=0;i<module->functionCount;++i) {
+            if (!rawReturns[i]) continue;
+            if (!xl6IrCgenEmitRawPrototype(out,module,&module->functions[i])) { free(rawReturns);return 0; }
+            xl6OutputPuts(";\n",out);
+        }
+    }
     for ( i = 0; i < module->functionCount; ++i ) {
         if ( module->functions[i].reachability == XL6_IR_REACHABILITY_UNREACHABLE ||
              xl6IrCgenFunctionIsCanonicalMachineProgram(
                  module, &module->functions[i]) ) continue;
-        if ( !xl6IrCgenEmitFunction(
-                out, module, &module->functions[i],
-                options, diags) ) return 0;
+        const XL6_IrCallTarget* destroy=rawReturns ? rawReturns[i] : NULL;
+        const XL6_IrFunction* function=&module->functions[i];
+        int ok=destroy
+            ? xl6IrCgenEmitFunction(out,module,function,options,diags,rawReturns,true) &&
+              xl6IrCgenEmitRawPromotion(out,module,function,destroy,diags)
+            : xl6IrCgenEmitFunction(out,module,function,options,diags,rawReturns,false);
+        if (!ok) {
+            free(rawReturns);
+            return 0;
+        }
     }
+    free(rawReturns);
     if ( !xl6IrCgenEmitModuleEntry(out, module, diags) ) return 0;
     if ( !xl6IrCgenEmitExportCallbackAdapters(out, module, diags) ) return 0;
     for ( i = 0; i < module->exportCount; ++i ) {

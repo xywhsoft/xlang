@@ -43,31 +43,46 @@ static bool xl6IrForeignReadLoopPlain(const XL6_IrModule* module,const XL6_IrFun
     }
 }
 
-static bool xl6IrForeignReadLoopTarget(const XL6_IrModule* module,const XL6_IrInstruction* call)
+static const XL6_IrCallTarget* xl6IrForeignDirectReceiver(const XL6_IrModule* module,const XL6_IrInstruction* call)
 {
-    if (call->kind!=XL6_IR_INSTR_CALL || call->operandCount!=1 || !call->result) return false;
+    if (call->kind!=XL6_IR_INSTR_CALL || !call->operandCount) return NULL;
     const XL6_IrCallTarget* target=xl6IrCallTargetGet(module,call->targetSymbol);
     if (!target || target->kind!=XL6_IR_CALL_TARGET_EXTERN_C ||
         target->foreignOperationAbi!=XL6_IR_FOREIGN_OPERATION_CALL ||
-        target->effectAbi!=XL6_IR_CALL_EFFECT_PURE ||
-        target->executionBoundaryAbi!=XL6_IR_CALL_EXECUTION_FOREIGN_NONBLOCKING ||
         target->errorPhysicalAbi!=XL6_IR_CALL_ERROR_PHYSICAL_FOREIGN_SCOPE ||
-        target->parameterCount!=1 || target->parameterAbis[0]!=XL6_IR_PARAMETER_ABI_BORROW ||
+        target->parameterCount!=call->operandCount || target->parameterAbis[0]!=XL6_IR_PARAMETER_ABI_BORROW ||
         target->parameterPhysicalAbis[0]!=XL6_IR_CALL_PARAMETER_PHYSICAL_FOREIGN_VIEW_BORROW ||
-        target->outputResultAbi!=XL6_IR_CALL_OUTPUT_RESULT_INT_STATUS ||
-        target->resultConversionAbi!=XL6_IR_CALL_RESULT_CONVERSION_NATIVE_OUTPUT_VALUE ||
         target->nativeContextAbi || target->nativeServicesRequired || target->nativeResultAbi ||
-        target->nativeArrayResultAbi || target->variadicAbi!=XL6_IR_CALL_VARIADIC_NONE) return false;
+        target->nativeArrayResultAbi || target->variadicAbi!=XL6_IR_CALL_VARIADIC_NONE) return NULL;
     const XL6_IrType* receiver=xl6IrTypeGet(&module->types,target->parameterTypes[0]);
+    if (!receiver || receiver->kind!=XL6_IR_TYPE_CLASS || receiver->foreignLifetime!=XL6_FOREIGN_LIFETIME_OWNED ||
+        receiver->foreignScope) return NULL;
+    for (size_t p=1;p<target->parameterCount;++p) {
+        const XL6_IrType* parameter=xl6IrTypeGet(&module->types,target->parameterTypes[p]);
+        if (!parameter || parameter->ownershipAbi!=XL6_IR_OWNERSHIP_ABI_TRIVIAL ||
+            target->parameterAbis[p]!=XL6_IR_PARAMETER_ABI_VALUE ||
+            target->parameterPhysicalAbis[p]!=XL6_IR_CALL_PARAMETER_PHYSICAL_DIRECT) return NULL;
+    }
+    return target;
+}
+
+static bool xl6IrForeignReadLoopTarget(const XL6_IrModule* module,const XL6_IrInstruction* call)
+{
+    const XL6_IrCallTarget* target=xl6IrForeignDirectReceiver(module,call);
+    if (!target || !call->result ||
+        target->executionBoundaryAbi!=XL6_IR_CALL_EXECUTION_FOREIGN_NONBLOCKING ||
+        target->outputResultAbi!=XL6_IR_CALL_OUTPUT_RESULT_INT_STATUS ||
+        target->resultConversionAbi!=XL6_IR_CALL_RESULT_CONVERSION_NATIVE_OUTPUT_VALUE) return false;
     const XL6_IrType* result=xl6IrTypeGet(&module->types,call->type);
     const XL6_IrNode* declaration=xl6IrNodeGet(module,target->declaration);
-    if (!receiver || receiver->kind!=XL6_IR_TYPE_CLASS || receiver->foreignLifetime!=XL6_FOREIGN_LIFETIME_OWNED ||
-        receiver->foreignScope || !result || result->ownershipAbi!=XL6_IR_OWNERSHIP_ABI_TRIVIAL ||
-        !declaration || !(declaration->flags&XL6_AST_FLAG_FOREIGN_NO_RAISE)) return false;
+    if (!result || result->ownershipAbi!=XL6_IR_OWNERSHIP_ABI_TRIVIAL ||
+        !declaration || !(declaration->flags&XL6_AST_FLAG_FOREIGN_NO_RAISE) ||
+        (target->effectAbi!=XL6_IR_CALL_EFFECT_PURE &&
+         !xl6ForeignValueOutputIsStatusRead(declaration->foreignCall.valueOutput))) return false;
     XL6_ForeignCallFacts facts={0};
-    facts.outputIndexPlusOne=2;
+    facts.outputIndexPlusOne=(uint32)target->parameterCount+1;
     facts.valueOutput=XL6_FOREIGN_VALUE_OUTPUT_STATUS |
-        (declaration->foreignCall.valueOutput&XL6_FOREIGN_VALUE_OUTPUT_STATUS_LEAF);
+        (declaration->foreignCall.valueOutput&(XL6_FOREIGN_VALUE_OUTPUT_STATUS_LEAF|XL6_FOREIGN_VALUE_OUTPUT_AUDITED));
     facts.successCode=target->nativeSuccessCode;
     return xl6ForeignCallFactsEqual(&declaration->foreignCall,&facts);
 }
@@ -83,11 +98,10 @@ static size_t xl6IrForeignReadLoopEdge(const XL6_IrFunction* function,XL6_IrBloc
 bool xl6IrForeignReadLoop(const XL6_IrModule* module,const XL6_IrFunction* function,
     size_t callIndex,unsigned char* blocks)
 {
-    enum { PLAIN=1, REACHES_CALL=2, FROM_CALL=4 };
+    enum { PLAIN=1, REACHES_CALL=2, FROM_CALL=4, READ_CALL=8, CHECK=16 };
     const XL6_IrInstruction* call=&module->instructions[callIndex];
     if (!xl6IrForeignReadLoopTarget(module,call)) return false;
-    size_t receiverIndex;
-    const XL6_IrInstruction* receiver=xl6IrValueDefinition(module,module->operands[call->firstOperand],&receiverIndex);
+    const XL6_IrInstruction* receiver=xl6IrValueDefinition(module,module->operands[call->firstOperand],NULL);
     if (!receiver || receiver->kind!=XL6_IR_INSTR_LOAD ||
         !xl6IrForeignReadLoopPlace(module,function,receiver->targetSymbol)) return false;
     for (size_t i=function->firstInstruction;i<function->firstInstruction+function->instructionCount;++i) {
@@ -103,20 +117,28 @@ bool xl6IrForeignReadLoop(const XL6_IrModule* module,const XL6_IrFunction* funct
         if (!block->instructionCount) continue;
         size_t end=block->firstInstruction+block->instructionCount;
         const XL6_IrInstruction* term=&module->instructions[end-1];
-        bool callBlock=callIndex>=block->firstInstruction && callIndex<end;
-        if (callBlock) {
-            if (callIndex+2!=end || term->kind!=XL6_IR_INSTR_ERROR_TEST ||
-                module->operands[term->firstOperand]!=call->result ||
-                receiverIndex<block->firstInstruction || receiverIndex>=callIndex) return false;
+        bool checkBlock=term->kind==XL6_IR_INSTR_ERROR_TEST,callBlock=false;
+        if (checkBlock) {
+            if (block->instructionCount<2) continue;
+            const XL6_IrInstruction* site=&module->instructions[end-2];
+            if (module->operands[term->firstOperand]!=site->result) continue;
+            if (xl6IrForeignReadLoopTarget(module,site)) {
+                const XL6_IrInstruction* load=xl6IrValueDefinition(module,module->operands[site->firstOperand],NULL);
+                if (!load || load->kind!=XL6_IR_INSTR_LOAD || load->targetSymbol!=receiver->targetSymbol) continue;
+                callBlock=true;
+            } else if (site->kind!=XL6_IR_INSTR_RUNTIME_CALL ||
+                site->runtimeOp!=XL6_IR_RUNTIME_NATIVE_SCALAR_CONVERT_CHECKED) continue;
         } else if (term->kind!=XL6_IR_INSTR_JUMP && term->kind!=XL6_IR_INSTR_BRANCH) continue;
         bool plain=true;
         for (size_t i=block->firstInstruction;i<end;++i) {
-            if (callBlock && (i==receiverIndex || i==callIndex || i==end-1)) continue;
-            if (!xl6IrForeignReadLoopPlain(module,function,&module->instructions[i])) { plain=false; break; }
+            const XL6_IrInstruction* instruction=&module->instructions[i];
+            if ((checkBlock && i>=end-2) ||
+                (instruction->kind==XL6_IR_INSTR_LOAD && instruction->targetSymbol==receiver->targetSymbol)) continue;
+            if (!xl6IrForeignReadLoopPlain(module,function,instruction)) { plain=false; break; }
         }
         if (plain) {
-            blocks[b]=PLAIN;
-            if (callBlock) entry=b;
+            blocks[b]=PLAIN | (checkBlock ? CHECK : 0) | (callBlock ? READ_CALL : 0);
+            if (callBlock && callIndex==end-2) entry=b;
         }
     }
     if (entry==SIZE_MAX) return false;
@@ -129,7 +151,7 @@ bool xl6IrForeignReadLoop(const XL6_IrModule* module,const XL6_IrFunction* funct
             const XL6_IrBlock* block=&module->blocks[function->firstBlock+b];
             const XL6_IrInstruction* term=&module->instructions[block->firstInstruction+block->instructionCount-1];
             size_t next[]={xl6IrForeignReadLoopEdge(function,term->trueTarget),
-                b==entry ? SIZE_MAX : xl6IrForeignReadLoopEdge(function,term->falseTarget)};
+                blocks[b]&CHECK ? SIZE_MAX : xl6IrForeignReadLoopEdge(function,term->falseTarget)};
             for (size_t e=0;e<2;++e) {
                 if (next[e]==SIZE_MAX || !blocks[next[e]]) continue;
                 if ((blocks[next[e]]&REACHES_CALL) && !(blocks[b]&REACHES_CALL)) {
@@ -143,8 +165,9 @@ bool xl6IrForeignReadLoop(const XL6_IrModule* module,const XL6_IrFunction* funct
     } while (changed);
     size_t members=0;
     for (size_t b=0;b<function->blockCount;++b) {
-        blocks[b]=(blocks[b]&(REACHES_CALL|FROM_CALL))==(REACHES_CALL|FROM_CALL);
-        members+=blocks[b];
+        bool member=(blocks[b]&(REACHES_CALL|FROM_CALL))==(REACHES_CALL|FROM_CALL);
+        blocks[b]=member ? (blocks[b]&READ_CALL ? 3 : 1) : 0;
+        members+=member;
     }
     /* A checked call has a distinct success continuation. */
     return members>1;

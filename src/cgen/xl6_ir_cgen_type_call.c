@@ -768,7 +768,7 @@ static int xl6IrCgenEmitWitnessNativeCall(XL6_Output* out, const XL6_IrModule* m
          target->outputResultAbi==XL6_IR_CALL_OUTPUT_RESULT_INT_STATUS))
         xl6IrCgenEmitNativeStatusCheck(out,module,target,scope);
     if(mappedOutputs && target->resultConversionAbi==XL6_IR_CALL_RESULT_CONVERSION_NATIVE_OUTPUT_VALUE &&
-        !xl6IrCgenOutputValuesAdmit(out,module,target,result,scope))return 0;
+        !xl6IrCgenOutputValuesAdmit(out,module,target,result,scope,false))return 0;
     if(outputProbes)xl6IrCgenOutputProbesEnd(out,module,target,scope);
     if (target->resultConversionAbi == XL6_IR_CALL_RESULT_CONVERSION_BORROWED_VALUE_COPY)
         xl6IrCgenEmitBorrowedValueAdmission(out, module, target, result, "borrowed_raw", scope);
@@ -1030,7 +1030,7 @@ static int xl6IrCgenEmitPreparationRollback(
 static int xl6IrCgenEmitDirectCall(
     XL6_Output* out, const XL6_IrModule* module,
     const XL6_IrInstruction* instruction, size_t instructionIndex,
-    XL6_DiagList* diags, const char* unresolvedDiagnostic,XL6_IrCgenViewMode viewMode)
+    XL6_DiagList* diags, const char* unresolvedDiagnostic,XL6_IrCgenViewMode viewMode,bool rawBytes)
 {
     const XL6_IrCallTarget* target = instruction != NULL
         ? xl6IrCallTargetGet(module, instruction->targetSymbol) : NULL;
@@ -1045,7 +1045,7 @@ static int xl6IrCgenEmitDirectCall(
     if (!xl6IrNativeCallValuePlanBuild(module,target,&nativeValue))
         return xl6IrCgenDiag(diags,module,instruction->origin,"XLIR native call has no closed logical/storage value plan");
     const XL6_IrNode* declaration=xl6IrNodeGet(module,target->declaration);
-    bool statusLeaf=viewMode==XL6_CGEN_VIEW_READ_LOOP && declaration &&
+    bool statusLeaf=viewMode!=XL6_CGEN_VIEW_CHECKED && declaration &&
         xl6ForeignValueOutputIsStatusLeaf(declaration->foreignCall.valueOutput);
     bool encoded=xl6IrCgenNativeCallValueEncoded(&nativeValue);
     char nativeScope[48],nativeInput[48],nativeResult[48];
@@ -1055,7 +1055,8 @@ static int xl6IrCgenEmitDirectCall(
         (unsigned)module->operands[instruction->firstOperand+nativeValue.inputParameter-1]);
     /* A failed scope entry skips the native call, so its owned physical
      * result must be empty on every invocation, not merely at function entry. */
-    if ((((target->resultConversionAbi==XL6_IR_CALL_RESULT_CONVERSION_OWNED_STRING_TAKE ||
+    if (rawBytes) xl6OutputPrintf(out,"    %s = (xbytesview){0};\n",nativeResult);
+    else if ((((target->resultConversionAbi==XL6_IR_CALL_RESULT_CONVERSION_OWNED_STRING_TAKE ||
            target->resultConversionAbi==XL6_IR_CALL_RESULT_CONVERSION_BORROWED_VALUE_COPY ||
            target->resultConversionAbi==XL6_IR_CALL_RESULT_CONVERSION_NATIVE_VIEW_ADMIT ||
            xl6IrForeignCallAdmissionMayRaise(module,target)) &&
@@ -1073,17 +1074,25 @@ static int xl6IrCgenEmitDirectCall(
     if (statusLeaf) {
         const XL6_IrType* root=xl6IrForeignRootType(module,target->parameterTypes[0]);
         if (!root || !root->cName[0] || errorPhysicalAbi!=XL6_IR_CALL_ERROR_PHYSICAL_FOREIGN_SCOPE) return 0;
-        xl6OutputPrintf(out,
-            "    xl6_foreign_error_result fr%zu = {false, NULL};\n"
-            "    if (native_view_0.self) {\n"
-            "      int leaf_status = %s((%s)native_view_0.raw, &%s);\n"
+        char receiver[32];
+        if (viewMode==XL6_CGEN_VIEW_LOCAL_OWNER)
+            snprintf(receiver,sizeof(receiver),"v%u",(unsigned)module->operands[instruction->firstOperand]);
+        else snprintf(receiver,sizeof(receiver),"native_view_0.raw");
+        xl6OutputPrintf(out,"    xl6_foreign_error_result fr%zu = {false, NULL};\n"
+            "    if (%s) {\n",instructionIndex,viewMode==XL6_CGEN_VIEW_LOCAL_OWNER ? receiver : "native_view_0.self");
+        if (viewMode==XL6_CGEN_VIEW_LOCAL_OWNER)
+            xl6OutputPuts("      if (!native_read_queues.retirement) xl6ForeignViewReadLoopQueuesV1(&native_read_queues);\n",out);
+        xl6OutputPrintf(out,"      int leaf_status = %s((%s)%s",target->cName,root->cName,receiver);
+        for (size_t p=1;p<target->parameterCount;++p)
+            xl6OutputPrintf(out,", v%u",(unsigned)module->operands[instruction->firstOperand+p]);
+        xl6OutputPrintf(out,", &%s);\n"
             "      bool leaf_failed = leaf_status != %d;\n"
-            "      if (leaf_failed || xl6ForeignViewReadLoopPendingV2())\n"
-            "        fr%zu = xl6ForeignViewReadLoopFinishV2(&native_view_0,leaf_status,leaf_failed,\"%s\");\n"
+            "      if (leaf_failed || xl6ForeignViewReadLoopPendingInlineV1(&native_read_queues))\n"
+            "        fr%zu = xl6ForeignViewReadLoopFinishV2(%s,leaf_status,leaf_failed,\"%s\");\n"
             "      else fr%zu.ok = true;\n"
             "    } else {\n",
-            instructionIndex,target->cName,root->cName,nativeResult,target->nativeSuccessCode,
-            instructionIndex,target->cName,instructionIndex);
+            nativeResult,target->nativeSuccessCode,instructionIndex,
+            viewMode==XL6_CGEN_VIEW_LOCAL_OWNER ? "NULL" : "&native_view_0",target->cName,instructionIndex);
         xl6OutputPrintf(out,"    xl6_foreign_error_scope fs%zu = {0};\n    if (xl6ForeignCallBegin(&fs%zu)) {\n",
             instructionIndex,instructionIndex);
     } else if (errorPhysicalAbi==XL6_IR_CALL_ERROR_PHYSICAL_FOREIGN_SCOPE)
@@ -1272,7 +1281,7 @@ static int xl6IrCgenEmitDirectCall(
         xl6IrCgenEmitNativeStatusCheck(out,module,target,nativeScope);
     if(mappedOutputs && target->resultConversionAbi==XL6_IR_CALL_RESULT_CONVERSION_NATIVE_OUTPUT_VALUE){
         char place[40];snprintf(place,sizeof(place),"v%u",(unsigned)instruction->result);
-        if(!xl6IrCgenOutputValuesAdmit(out,module,target,place,nativeScope))return 0;}
+        if(!xl6IrCgenOutputValuesAdmit(out,module,target,place,nativeScope,rawBytes))return 0;}
     if(outputProbes)xl6IrCgenOutputProbesEnd(out,module,target,nativeScope);
     if (target->resultConversionAbi == XL6_IR_CALL_RESULT_CONVERSION_BORROWED_VALUE_COPY) {
         char place[40],raw[48];
@@ -1321,6 +1330,10 @@ static int xl6IrCgenEmitDirectCall(
                     module->operands + instruction->firstOperand, 0, outcome, diags)) return 0;
             xl6OutputPuts("    }\n", out);
         } else xl6OutputPrintf(out, " fr%lu.error = xrtTakeError(); }\n", (unsigned long)instructionIndex);
+        if (viewMode==XL6_CGEN_VIEW_READ_LOOP) {
+            xl6OutputPuts("    if (native_view_0.self && !native_read_queues.retirement)"
+                " xl6ForeignViewReadLoopQueuesV1(&native_read_queues);\n",out);
+        }
         if (statusLeaf) xl6OutputPuts("    }\n",out);
     }
     return !xl6OutputHasFailed(out);

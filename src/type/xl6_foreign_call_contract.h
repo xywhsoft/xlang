@@ -65,6 +65,7 @@ typedef enum XL6_ForeignValueOutputKind {
 #define XL6_FOREIGN_VALUE_OUTPUT_SIZE_INITIALIZED 128u
 #define XL6_FOREIGN_VALUE_OUTPUT_VIEW_CONVERTED 64u
 #define XL6_FOREIGN_VALUE_OUTPUT_STATUS_LEAF 32u
+#define XL6_FOREIGN_VALUE_OUTPUT_AUDITED 16u
 #define XL6_FOREIGN_VALUE_OUTPUT_KIND_MASK 15u
 static inline XL6_ForeignValueOutputKind xl6ForeignValueOutputBase(uint8 mode)
 {return (XL6_ForeignValueOutputKind)(mode&XL6_FOREIGN_VALUE_OUTPUT_KIND_MASK);}
@@ -74,6 +75,10 @@ static inline int xl6ForeignValueOutputHasView(uint8 mode)
 {return (mode&XL6_FOREIGN_VALUE_OUTPUT_VIEW_CONVERTED)!=0;}
 static inline int xl6ForeignValueOutputIsStatusLeaf(uint8 mode)
 {return (mode&XL6_FOREIGN_VALUE_OUTPUT_STATUS_LEAF)!=0;}
+static inline int xl6ForeignValueOutputIsStatusRead(uint8 mode)
+{return mode==(XL6_FOREIGN_VALUE_OUTPUT_STATUS|XL6_FOREIGN_VALUE_OUTPUT_AUDITED);}
+static inline int xl6ForeignValueOutputIsTrustedUtf8(uint8 mode)
+{return mode==(XL6_FOREIGN_VALUE_OUTPUT_OWNED_TEXT_STATUS|XL6_FOREIGN_VALUE_OUTPUT_AUDITED);}
 static inline int xl6ForeignValueOutputIsRecord(uint8 mode)
 {return xl6ForeignValueOutputBase(mode)==XL6_FOREIGN_VALUE_OUTPUT_RECORD_STATUS || xl6ForeignValueOutputBase(mode)==XL6_FOREIGN_VALUE_OUTPUT_RECORD_VOID;}
 static inline int xl6ForeignValueOutputIsVoid(uint8 mode)
@@ -86,7 +91,9 @@ static inline int xl6ForeignValueOutputIsMulti(uint8 mode)
 {return xl6ForeignValueOutputBase(mode)==XL6_FOREIGN_VALUE_OUTPUT_MULTI_STATUS || xl6ForeignValueOutputBase(mode)==XL6_FOREIGN_VALUE_OUTPUT_MULTI_VOID || xl6ForeignValueOutputHasReturn(mode);}
 static inline int xl6ForeignValueOutputBitsValid(uint8 mode)
 {
-    return !(mode&~(XL6_FOREIGN_VALUE_OUTPUT_KIND_MASK|XL6_FOREIGN_VALUE_OUTPUT_SIZE_INITIALIZED|XL6_FOREIGN_VALUE_OUTPUT_VIEW_CONVERTED|XL6_FOREIGN_VALUE_OUTPUT_STATUS_LEAF)) &&
+    return !(mode&~(XL6_FOREIGN_VALUE_OUTPUT_KIND_MASK|XL6_FOREIGN_VALUE_OUTPUT_SIZE_INITIALIZED|XL6_FOREIGN_VALUE_OUTPUT_VIEW_CONVERTED|XL6_FOREIGN_VALUE_OUTPUT_STATUS_LEAF|XL6_FOREIGN_VALUE_OUTPUT_AUDITED)) &&
+        (!(mode&XL6_FOREIGN_VALUE_OUTPUT_AUDITED) || xl6ForeignValueOutputIsStatusRead(mode) ||
+         xl6ForeignValueOutputIsTrustedUtf8(mode)) &&
         (!xl6ForeignValueOutputIsStatusLeaf(mode) || mode==(XL6_FOREIGN_VALUE_OUTPUT_STATUS|XL6_FOREIGN_VALUE_OUTPUT_STATUS_LEAF)) &&
         xl6ForeignValueOutputBase(mode)<=XL6_FOREIGN_VALUE_OUTPUT_MULTI_INT_VALUE &&
         (xl6ForeignValueOutputBase(mode)<XL6_FOREIGN_VALUE_OUTPUT_NATIVE_SEQUENCE_STATUS ||
@@ -107,6 +114,9 @@ static inline int xl6ForeignValueOutputBitsValid(uint8 mode)
 /* The constructor returns a fresh leaf whose rollback also serves as its
  * ordinary, synchronous, non-raising destructor. */
 #define XL6_FOREIGN_FRESH_FACTORY 32768u
+/* The same bit on a status-only instance method describes a non-retaining
+ * receiver mutation. The method and factory result forms are disjoint. */
+#define XL6_FOREIGN_LOCAL_RECEIVER XL6_FOREIGN_FRESH_FACTORY
 static inline uint8 xl6ForeignInputCallbackCount(uint16 facts)
 {return (uint8)(facts&XL6_FOREIGN_INPUT_CALLBACK_COUNT_MASK);}
 static inline int xl6ForeignInputHasRegions(uint16 facts)

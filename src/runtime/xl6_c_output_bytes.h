@@ -1,5 +1,20 @@
 #ifndef XL6_C_OUTPUT_BYTES_H
 #define XL6_C_OUTPUT_BYTES_H
+/* When verified uses read only the pointer and length, keep the native
+ * allocation in a private owning view until its ordinary cleanup edge. */
+static inline bool xl6COutputBytesTakeUnboxedV1(void* data,uint64_t size,bool accepted,xbytesview* output)
+{
+    *output=(xbytesview){0};
+    if(accepted && size<=INT64_MAX && size<=SIZE_MAX && (data || !size)){
+        *output=(xbytesview){(cbytes)data,(size_t)size};
+        return true;
+    }
+    if(accepted)xrtSetErrorKind(size>INT64_MAX || size>SIZE_MAX ? XERR_RANGE : XERR_STATE);
+    xerror* error=xrtTakeError();
+    xrtFree(data);
+    xrtClearError();xrtSetErrorTake(error);
+    return false;
+}
 /* Called exactly once after a native producer, even on status failure. Data
  * must be an independent allocation from the exact resident XRT allocator.
  * Admission transfers the payload without copying; the xvalue shell can fail.

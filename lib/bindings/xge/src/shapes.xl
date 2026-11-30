@@ -19,12 +19,12 @@ export extern "xge_shape_ex" class Shape @header("xge3_runtime.h") @lifetime("ow
  native point handle
  extern "xgeShapeExShareOwned" @no_raise @c_result("owned_view") @factory(1,0,rollbackShape) func share() as Shape
  extern "xgeShapeExRefCountGet" @no_raise @c_output(1,0) func refCountGet() as c_int
- extern "xgeShapeExId" @no_raise @c_result("status",0) func id(c_uint iId)
+ extern "xgeShapeExId" @no_raise @c_result("status",0,local) func id(c_uint iId)
  extern "xgeShapeExIdGet" @no_raise @pure @nonblocking @c_output(1,0,leaf) func idGet() as c_uint
  extern "xgeShapeExClone" @no_raise @c_result("owned_view") @factory(1,0,rollbackShape) func clone() as Shape
  extern "xgeShapeExReset" @no_raise @c_result("status",0) func reset()
- extern "xgeShapeExMoveTo" @no_raise @c_result("status",0) func moveTo(c_float fX,c_float fY)
- extern "xgeShapeExLineTo" @no_raise @c_result("status",0) func lineTo(c_float fX,c_float fY)
+ extern "xgeShapeExMoveTo" @no_raise @c_result("status",0,local) func moveTo(c_float fX,c_float fY)
+ extern "xgeShapeExLineTo" @no_raise @c_result("status",0,local) func lineTo(c_float fX,c_float fY)
  extern "xgeShapeExQuadTo" @no_raise @c_result("status",0) func quadTo(c_float fCX,c_float fCY,c_float fX,c_float fY)
  extern "xgeShapeExCubicTo" @no_raise @c_result("status",0) func cubicTo(c_float fC1X,c_float fC1Y,c_float fC2X,c_float fC2Y,c_float fX,c_float fY)
  extern "xgeShapeExArcTo" @no_raise @c_result("status",0) func arcTo(c_float fRX,c_float fRY,c_float fAxisDegrees,c_int bLargeArc,c_int bSweep,c_float fX,c_float fY)
@@ -47,7 +47,7 @@ export extern "xge_shape_ex" class Shape @header("xge3_runtime.h") @lifetime("ow
  extern "xgeShapeExAppendSvgPath" @no_raise @c_cstr(0) @c_result("status",0) func appendSvgPath(string sPath)
  extern "xgeShapeExCapturePath" @no_raise @c_result("owned_view") @factory(1,0,releaseShapePathSnapshot) func capturePath() as ShapePathSnapshot
  extern "xgeShapeExGetSvgPathData" @no_raise @c_span(0,"char*","int") @c_output(3,0) func getSvgPathData(Buffer sBuffer) as c_int
- extern "xgeShapeExExportSvgPathData" @no_raise @c_output_text(1,2,"char*","size_t","xrt",0) func exportSvgPath() as string
+ extern "xgeShapeExExportSvgPathData" @no_raise @c_output_text(1,2,"char*","size_t","xrt",0,utf8) func exportSvgPath() as string
  extern "xgeShapeExExportSvgPathData" @no_raise @c_output_bytes(1,2,"char*","size_t","xrt",0) func exportSvgPathBytes() as bytes
  extern "xgeShapeExFillColor" @no_raise @c_result("status",0) func fillColor(c_uint iColor)
  extern "xgeShapeExFillTypeGet" @no_raise @c_output(1,0) func fillTypeGet() as c_int
@@ -109,7 +109,7 @@ export extern "xge_shape_ex" class Shape @header("xge3_runtime.h") @lifetime("ow
  extern "xgeShapeExMaskShapeSet" @no_raise @c_result("status",0) func maskShapeSet(Shape pTarget,c_int iMethod)
  extern "xgeShapeExMaskSceneSet" @no_raise @c_result("status",0) func maskSceneSet(ShapeScene pTarget,c_int iMethod)
  extern "xgeShapeExMaskClear" @no_raise @c_result("status",0) func maskClear()
- extern "xgeShapeExGetBounds" @no_raise @c_output(2,0) func getBounds(c_float fTolerance) as Rect
+ extern "xgeShapeExGetBounds" @no_raise @nonblocking @c_output(2,0,read) func getBounds(c_float fTolerance) as Rect
  extern "xgeShapeExGetOBB" @no_raise @c_output(2,0) func getOBB(c_float fTolerance) as Vec2[4]
  extern "xgeShapeExBoundsIntersects" @no_raise @c_output(3,0) func boundsIntersects(Rect tRect,c_float fTolerance) as c_int
  extern "xgeShapeExIntersects" @no_raise @c_output(3,0) func intersects(Rect tRect,c_float fTolerance) as c_int

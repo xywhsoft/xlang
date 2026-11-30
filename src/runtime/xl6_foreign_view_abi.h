@@ -42,13 +42,13 @@ XL6_CODE_LEASE_API void xl6ForeignViewReadLoopQueuesV1(XL6_ForeignReadLoopQueues
  * atomic and provides acquire ordering. Use a macro because TCC may emit
  * an out-of-line call for a C inline function. */
 #define xl6ForeignViewReadLoopPendingInlineV1(addresses) __extension__ ({ \
-    const XL6_ForeignReadLoopQueuesV1* queues=(addresses); \
-    uint64_t pending; \
-    void* deferred=NULL; \
-    __asm__ __volatile__("movq %1, %0" : "=r"(pending) : "m"(*queues->retirement) : "memory"); \
-    if (!pending) \
-        __asm__ __volatile__("movq %1, %0" : "=r"(deferred) : "m"(*queues->deferred) : "memory"); \
-    pending!=0 || deferred!=NULL; \
+    const XL6_ForeignReadLoopQueuesV1* xl6_poll_addresses_=(addresses); \
+    uint64_t xl6_poll_retirement_; \
+    void* xl6_poll_deferred_=NULL; \
+    __asm__ __volatile__("movq %1, %0" : "=r"(xl6_poll_retirement_) : "m"(*xl6_poll_addresses_->retirement) : "memory"); \
+    if (!xl6_poll_retirement_) \
+        __asm__ __volatile__("movq %1, %0" : "=r"(xl6_poll_deferred_) : "m"(*xl6_poll_addresses_->deferred) : "memory"); \
+    xl6_poll_retirement_!=0 || xl6_poll_deferred_!=NULL; \
 })
 #else
 static inline bool xl6ForeignViewReadLoopPendingInlineV1(const XL6_ForeignReadLoopQueuesV1* queues)

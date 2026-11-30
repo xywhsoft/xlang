@@ -35,64 +35,209 @@ static const XL6_IrCallTarget* xl6IrLocalForeignOwnerFactory(const XL6_IrModule*
     return destroy;
 }
 
-XL6_IrLocalForeignOwner xl6IrLocalForeignOwnerPlan(const XL6_IrModule* module,const XL6_IrFunction* function)
+static bool xl6IrLocalForeignType(const XL6_IrModule* module,XL6_IrTypeId id)
 {
-    const XL6_IrLocalForeignOwner none={0};
-    if (function->kind!=XL6_IR_FUNCTION_USER) return none;
-    XL6_IrLocalForeignOwner plan={0};
+    const XL6_IrType* type=xl6IrTypeGet(&module->types,id);
+    return type && ((type->kind==XL6_IR_TYPE_CLASS && type->foreignLifetime==XL6_FOREIGN_LIFETIME_OWNED) ||
+        (type->kind==XL6_IR_TYPE_BUILTIN && type->cAbi==XL6_IR_C_ABI_MANAGED_BYTES));
+}
+
+static bool xl6IrLocalForeignBytesProducer(const XL6_IrModule* module,const XL6_IrInstruction* instruction)
+{
+    if (instruction->kind!=XL6_IR_INSTR_CALL || !instruction->result) return false;
+    const XL6_IrCallTarget* target=xl6IrCallTargetGet(module,instruction->targetSymbol);
+    if (!target || target->kind!=XL6_IR_CALL_TARGET_EXTERN_C ||
+        target->errorPhysicalAbi!=XL6_IR_CALL_ERROR_PHYSICAL_FOREIGN_SCOPE ||
+        target->resultConversionAbi!=XL6_IR_CALL_RESULT_CONVERSION_NATIVE_OUTPUT_VALUE) return false;
+    const XL6_ForeignOwnedOutputContract* output=xl6IrForeignOwnedOutputGet(module,target);
+    return output && output->kind==XL6_FOREIGN_OWNED_OUTPUT_BYTES && !output->scalarIndexPlusOne;
+}
+
+static size_t xl6IrLocalForeignRoot(XL6_IrLocalForeignOwner* owners,size_t node)
+{
+    while (owners[node].parent!=node) {
+        owners[node].parent=owners[owners[node].parent].parent;
+        node=owners[node].parent;
+    }
+    return node;
+}
+
+static size_t xl6IrLocalForeignValue(const XL6_IrFunction* function,const size_t* valueNodes,XL6_IrValueId value)
+{
+    if (!value || value<function->firstValue || value-function->firstValue>=function->valueCount) return SIZE_MAX;
+    size_t node=valueNodes[value-function->firstValue];
+    return node ? node-1 : SIZE_MAX;
+}
+
+static bool xl6IrLocalForeignMethod(const XL6_IrModule* module,const XL6_IrInstruction* instruction)
+{
+    if (xl6IrForeignReadLoopTarget(module,instruction)) return true;
+    const XL6_IrCallTarget* target=xl6IrForeignDirectReceiver(module,instruction);
+    if (!target || target->returnType) return false;
+    const XL6_IrNode* declaration=xl6IrNodeGet(module,target->declaration);
+    XL6_ForeignCallFacts facts={0};
+    facts.borrowedViewResult=XL6_FOREIGN_VIEW_RESULT_INT_STATUS;
+    facts.successCode=target->nativeSuccessCode;
+    facts.inputMappingFacts=XL6_FOREIGN_LOCAL_RECEIVER;
+    return declaration && (declaration->flags&XL6_AST_FLAG_FOREIGN_NO_RAISE) &&
+        xl6ForeignCallFactsEqual(&facts,&declaration->foreignCall);
+}
+
+static const XL6_IrCallTarget* xl6IrLocalForeignReturnedOwner(const XL6_IrModule* module,
+    const XL6_IrInstruction* call,const XL6_IrCallTarget* const* returns)
+{
+    if (!returns || call->kind!=XL6_IR_INSTR_CALL || !call->result) return NULL;
+    const XL6_IrCallTarget* target=xl6IrCallTargetGet(module,call->targetSymbol);
+    if (!target || target->kind!=XL6_IR_CALL_TARGET_INTERNAL || target->parameterCount!=call->operandCount ||
+        target->errorPhysicalAbi!=XL6_IR_CALL_ERROR_PHYSICAL_RESULT_CARRIER) return NULL;
+    const XL6_IrFunction* callee=xl6IrFunctionBySymbol(module,target->symbol);
+    return callee ? returns[callee-module->functions] : NULL;
+}
+
+XL6_IrLocalForeignPlan xl6IrLocalForeignOwnerPlan(const XL6_IrModule* module,const XL6_IrFunction* function,
+    const XL6_IrCallTarget* const* returns,bool rawEntry)
+{
+    XL6_IrLocalForeignPlan plan={0};
+    if (function->kind!=XL6_IR_FUNCTION_USER || module->storageCount>SIZE_MAX-function->instructionCount) return plan;
     size_t end=function->firstInstruction+function->instructionCount;
     for (size_t i=function->firstInstruction;i<end;++i) {
-        const XL6_IrInstruction* call=&module->instructions[i];
-        const XL6_IrCallTarget* destroy=xl6IrLocalForeignOwnerFactory(module,call);
-        if (!destroy) continue;
-        if (plan.type || function->returnType==call->type) return none;
-        plan=(XL6_IrLocalForeignOwner){call->type,i,destroy};
+        if (!xl6IrLocalForeignOwnerFactory(module,&module->instructions[i]) &&
+            !xl6IrLocalForeignReturnedOwner(module,&module->instructions[i],returns) &&
+            !xl6IrLocalForeignBytesProducer(module,&module->instructions[i])) continue;
+        plan.owners=calloc(module->storageCount+function->instructionCount,sizeof(*plan.owners));
+        break;
     }
-    if (!plan.type) return none;
-
-    for (size_t i=0;i<module->storageCount;++i) {
-        const XL6_IrStorage* storage=&module->storages[i];
-        if (storage->owner!=function->declaration || storage->type!=plan.type) continue;
-        if (storage->cellType || (storage->kind!=XL6_IR_STORAGE_LOCAL &&
-            storage->kind!=XL6_IR_STORAGE_TEMPORARY)) return none;
+    if (!plan.owners) return plan;
+    size_t* valueNodes=calloc(function->valueCount,sizeof(*valueNodes));
+    if (!valueNodes) {
+        free(plan.owners);
+        return (XL6_IrLocalForeignPlan){0};
     }
-    for (size_t i=0;i<module->closureCaptureCount;++i) {
-        const XL6_IrClosureCapture* capture=&module->closureCaptures[i];
-        if (capture->type!=plan.type) continue;
-        const XL6_IrStorage* storage=xl6IrStorageGet(module,capture->sourceSymbol);
-        if (storage && storage->owner==function->declaration) return none;
-    }
-    for (size_t i=function->firstInstruction;i<end;++i) {
+    plan.storageCount=module->storageCount;
+    plan.instructionStart=function->firstInstruction;
+    plan.instructionCount=function->instructionCount;
+    XL6_IrLocalForeignOwner* owners=plan.owners;
+    size_t count=plan.storageCount+plan.instructionCount;
+    for (size_t n=0;n<count;++n) owners[n].parent=n;
+    for (size_t i=plan.instructionStart;i<end;++i) {
         const XL6_IrInstruction* instruction=&module->instructions[i];
-        const XL6_IrStorage* storage=instruction->targetSymbol ? xl6IrStorageGet(module,instruction->targetSymbol) : NULL;
-        bool slot=storage && storage->type==plan.type;
-        bool uses=false;
-        for (size_t p=0;p<instruction->operandCount;++p) {
-            const XL6_IrInstruction* operand=xl6IrValueDefinition(module,module->operands[instruction->firstOperand+p],NULL);
-            if (operand && operand->type==plan.type) uses=true;
-        }
-        if (!slot && !uses && instruction->type!=plan.type) continue;
-        if (slot && (storage->owner!=function->declaration || storage->cellType ||
-            (storage->kind!=XL6_IR_STORAGE_LOCAL && storage->kind!=XL6_IR_STORAGE_TEMPORARY))) return none;
-        if (i==plan.factoryIndex) continue;
+        XL6_IrValueId value=instruction->result;
+        if (value && value>=function->firstValue && value-function->firstValue<function->valueCount &&
+            xl6IrLocalForeignType(module,instruction->type))
+            valueNodes[value-function->firstValue]=plan.storageCount+i-plan.instructionStart+1;
+    }
 
-        switch (instruction->kind) {
-        case XL6_IR_INSTR_LOAD:
-        case XL6_IR_INSTR_STORE:
-        case XL6_IR_INSTR_RELEASE:
-        case XL6_IR_INSTR_STORAGE_TAKE:
-            if (!slot) return none;
-            break;
-        case XL6_IR_INSTR_NULL:
-        case XL6_IR_INSTR_ERROR_TEST:
-        case XL6_IR_INSTR_VALUE_RELEASE:
-            break;
-        case XL6_IR_INSTR_CALL:
-            if (!uses || !xl6IrForeignReadLoopTarget(module,instruction)) return none;
-            break;
-        default:
-            return none;
+    /* Representation follows connected moves, rather than the nominal class.
+     * A component is raw only when every producer and every use is known. */
+    for (size_t i=plan.instructionStart;i<end;++i) {
+        const XL6_IrInstruction* instruction=&module->instructions[i];
+        const XL6_IrStorage* storage=xl6IrStorageGet(module,instruction->targetSymbol);
+        if (!storage || !xl6IrLocalForeignType(module,storage->type)) continue;
+        XL6_IrValueId value=XL6_IR_VALUE_INVALID;
+        if (instruction->kind==XL6_IR_INSTR_LOAD || instruction->kind==XL6_IR_INSTR_STORAGE_TAKE)
+            value=instruction->result;
+        else if (instruction->kind==XL6_IR_INSTR_STORE && instruction->operandCount==1)
+            value=module->operands[instruction->firstOperand];
+        size_t node=xl6IrLocalForeignValue(function,valueNodes,value);
+        if (node!=SIZE_MAX && storage->type==module->instructions[plan.instructionStart+node-plan.storageCount].type) {
+            size_t slot=(size_t)(storage-module->storages);
+            owners[xl6IrLocalForeignRoot(owners,node)].parent=xl6IrLocalForeignRoot(owners,slot);
         }
     }
+
+    for (size_t s=0;s<plan.storageCount;++s) {
+        const XL6_IrStorage* storage=&module->storages[s];
+        if (storage->owner!=function->declaration || storage->cellType ||
+            (storage->kind!=XL6_IR_STORAGE_LOCAL && storage->kind!=XL6_IR_STORAGE_TEMPORARY))
+            owners[xl6IrLocalForeignRoot(owners,s)].escapes=true;
+    }
+    for (size_t c=0;c<module->closureCaptureCount;++c) {
+        const XL6_IrStorage* storage=xl6IrStorageGet(module,module->closureCaptures[c].sourceSymbol);
+        if (storage) owners[xl6IrLocalForeignRoot(owners,(size_t)(storage-module->storages))].escapes=true;
+    }
+
+    for (size_t i=plan.instructionStart;i<end;++i) {
+        const XL6_IrInstruction* instruction=&module->instructions[i];
+        const XL6_IrStorage* storage=xl6IrStorageGet(module,instruction->targetSymbol);
+        if (storage && xl6IrLocalForeignType(module,storage->type)) {
+            bool ordinary=instruction->kind==XL6_IR_INSTR_LOAD ||
+                instruction->kind==XL6_IR_INSTR_STORAGE_TAKE || instruction->kind==XL6_IR_INSTR_RELEASE ||
+                instruction->kind==XL6_IR_INSTR_MOVE ||
+                (instruction->kind==XL6_IR_INSTR_STORE && instruction->operandCount==1 &&
+                    xl6IrLocalForeignValue(function,valueNodes,module->operands[instruction->firstOperand])!=SIZE_MAX);
+            if (!ordinary) owners[xl6IrLocalForeignRoot(owners,(size_t)(storage-module->storages))].escapes=true;
+        }
+        size_t node=xl6IrLocalForeignValue(function,valueNodes,instruction->result);
+        if (node!=SIZE_MAX) {
+            XL6_IrLocalForeignOwner* group=&owners[xl6IrLocalForeignRoot(owners,node)];
+            const XL6_IrCallTarget* destroy=xl6IrLocalForeignOwnerFactory(module,instruction);
+            const XL6_IrCallTarget* returned=xl6IrLocalForeignReturnedOwner(module,instruction,returns);
+            if (returned) {
+                destroy=returned;
+                owners[node].rawCall=true;
+            }
+            if (destroy) {
+                if (group->destroy && group->destroy!=destroy) group->escapes=true;
+                group->destroy=destroy;
+                if (!returned) owners[node].factory=xl6IrCallTargetGet(module,instruction->targetSymbol);
+            } else if (xl6IrLocalForeignBytesProducer(module,instruction)) group->rawBytes=true;
+            else if (instruction->kind!=XL6_IR_INSTR_NULL &&
+                !((instruction->kind==XL6_IR_INSTR_LOAD || instruction->kind==XL6_IR_INSTR_STORAGE_TAKE) &&
+                storage && storage->type==instruction->type)) group->escapes=true;
+        }
+        for (size_t p=0;p<instruction->operandCount;++p) {
+            size_t input=xl6IrLocalForeignValue(function,valueNodes,module->operands[instruction->firstOperand+p]);
+            if (input==SIZE_MAX) continue;
+            const XL6_IrType* inputType=xl6IrTypeGet(&module->types,
+                module->instructions[plan.instructionStart+input-plan.storageCount].type);
+            if (instruction->kind==XL6_IR_INSTR_ERROR_TEST || instruction->kind==XL6_IR_INSTR_VALUE_RELEASE ||
+                instruction->kind==XL6_IR_INSTR_MOVE ||
+                (rawEntry && instruction->kind==XL6_IR_INSTR_RETURN) ||
+                (instruction->kind==XL6_IR_INSTR_STORE && storage && instruction->operandCount==1 &&
+                    storage->type==module->instructions[plan.instructionStart+input-plan.storageCount].type) ||
+                (p==0 && xl6IrLocalForeignMethod(module,instruction)) ||
+                (p==0 && inputType->cAbi==XL6_IR_C_ABI_MANAGED_BYTES &&
+                    instruction->kind==XL6_IR_INSTR_RUNTIME_CALL &&
+                    (instruction->runtimeOp==XL6_IR_RUNTIME_BYTES_LENGTH || instruction->runtimeOp==XL6_IR_RUNTIME_BYTES_AT)))
+                continue;
+            owners[xl6IrLocalForeignRoot(owners,input)].escapes=true;
+        }
+    }
+    for (size_t n=0;n<count;++n) {
+        const XL6_IrLocalForeignOwner* group=&owners[xl6IrLocalForeignRoot(owners,n)];
+        owners[n].escapes=group->escapes;
+        owners[n].destroy=group->destroy;
+        owners[n].rawBytes=group->rawBytes;
+    }
+    if (rawEntry) {
+        for (size_t i=plan.instructionStart;i<end;++i) {
+            const XL6_IrInstruction* instruction=&module->instructions[i];
+            if (instruction->kind!=XL6_IR_INSTR_RETURN) continue;
+            size_t node=instruction->operandCount==1 ? xl6IrLocalForeignValue(function,valueNodes,
+                module->operands[instruction->firstOperand]) : SIZE_MAX;
+            if (node==SIZE_MAX || owners[node].escapes || !owners[node].destroy ||
+                (plan.returnDestroy && plan.returnDestroy!=owners[node].destroy)) {
+                plan.returnDestroy=NULL;
+                break;
+            }
+            plan.returnDestroy=owners[node].destroy;
+        }
+    }
+    free(valueNodes);
     return plan;
+}
+
+const XL6_IrLocalForeignOwner* xl6IrLocalForeignInstruction(const XL6_IrLocalForeignPlan* plan,size_t index)
+{
+    if (!plan->owners || index<plan->instructionStart || index-plan->instructionStart>=plan->instructionCount)
+        return NULL;
+    const XL6_IrLocalForeignOwner* owner=&plan->owners[plan->storageCount+index-plan->instructionStart];
+    return (owner->destroy || owner->rawBytes) && !owner->escapes ? owner : NULL;
+}
+
+const XL6_IrLocalForeignOwner* xl6IrLocalForeignStorage(const XL6_IrLocalForeignPlan* plan,size_t index)
+{
+    if (!plan->owners || index>=plan->storageCount) return NULL;
+    const XL6_IrLocalForeignOwner* owner=&plan->owners[index];
+    return (owner->destroy || owner->rawBytes) && !owner->escapes ? owner : NULL;
 }

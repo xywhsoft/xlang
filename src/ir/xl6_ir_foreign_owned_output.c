@@ -19,7 +19,9 @@ static int xl6IrOwnedOutputValid(const XL6_IrModule* m,const XL6_ForeignOwnedOut
        (n->sourceKind!=XL6_AST_EXTERN_FUNC && n->sourceKind!=XL6_AST_NATIVE_EXTERN_FUNC && n->sourceKind!=XL6_AST_GET) ||
        n->childCount<3 || n->firstChild>m->childCount || n->childCount>m->childCount-n->firstChild || !m->children ||
        (row->kind!=XL6_FOREIGN_OWNED_OUTPUT_BYTES && row->kind!=XL6_FOREIGN_OWNED_OUTPUT_TEXT) ||
-       n->foreignCall.valueOutput!=(row->kind==XL6_FOREIGN_OWNED_OUTPUT_TEXT ? XL6_FOREIGN_VALUE_OUTPUT_OWNED_TEXT_STATUS:XL6_FOREIGN_VALUE_OUTPUT_OWNED_BYTES_STATUS) ||
+       !xl6ForeignValueOutputBitsValid(n->foreignCall.valueOutput) ||
+       xl6ForeignValueOutputBase(n->foreignCall.valueOutput)!=(row->kind==XL6_FOREIGN_OWNED_OUTPUT_TEXT ? XL6_FOREIGN_VALUE_OUTPUT_OWNED_TEXT_STATUS:XL6_FOREIGN_VALUE_OUTPUT_OWNED_BYTES_STATUS) ||
+       row->trustedUtf8!=xl6ForeignValueOutputIsTrustedUtf8(n->foreignCall.valueOutput) ||
        (row->kind==XL6_FOREIGN_OWNED_OUTPUT_TEXT && row->pointerAbi!=XL6_FOREIGN_OWNED_OUTPUT_CHAR) ||
        row->dataIndex>=row->sizeIndex || row->sizeIndex>=64 || row->scalarIndexPlusOne>64 ||
        (row->scalarIndexPlusOne && row->scalarIndexPlusOne<=row->sizeIndex+1) ||

@@ -393,7 +393,7 @@ static int xl6IrCgenEmitAsyncMachineInstruction(
             size_t instructionIndex = (size_t)(instruction - module->instructions);
             if ( !xl6IrCgenEmitDirectCall(
                     out, module, instruction, instructionIndex, diags,
-                    "XLIR async machine call target is unresolved",XL6_CGEN_VIEW_CHECKED) )
+                    "XLIR async machine call target is unresolved",XL6_CGEN_VIEW_CHECKED,false) )
                 return 0;
         }
         break;

@@ -1,9 +1,9 @@
 /* Dispatch one verified synchronous XLIR instruction.  RuntimeOp families are
  * delegated to closed domain emitters rather than recovered from source AST. */
-static void xl6IrCgenEmitLocalForeignFactory(XL6_Output* out,const XL6_IrModule* module,
+static void xl6IrCgenEmitLocalForeignFactory(XL6_Output* out,
     const XL6_IrInstruction* instruction,size_t index,const XL6_IrLocalForeignOwner* owner)
 {
-    const XL6_IrCallTarget* target=xl6IrCallTargetGet(module,instruction->targetSymbol);
+    const XL6_IrCallTarget* target=owner->factory;
     unsigned result=instruction->result;
     xl6OutputPrintf(out,"    v%u = NULL;\n"
         "    xl6_foreign_error_scope fs%zu = {0}; xl6_foreign_error_result fr%zu = {false, NULL};\n"
@@ -21,45 +21,111 @@ static void xl6IrCgenEmitLocalForeignFactory(XL6_Output* out,const XL6_IrModule*
         target->cName,index,index,result,index,index,result,owner->destroy->cName,result,result,index,index,index);
 }
 
+/* Lowering keeps a string rvalue in a temporary across the checked box. Only
+ * steal that temporary when its sole observation is this exact conversion. */
+static const XL6_IrStorage* xl6IrCgenStringBoxTemporary(const XL6_IrModule* module,
+    const XL6_IrFunction* function,const XL6_IrInstruction* box,size_t index)
+{
+    if (box->runtimeOp!=XL6_IR_RUNTIME_XVALUE_STRING_COPY || box->operandCount!=1 ||
+        index-function->firstInstruction<2) return NULL;
+    const XL6_IrInstruction* load=&module->instructions[index-1];
+    const XL6_IrInstruction* store=&module->instructions[index-2];
+    if (load->kind!=XL6_IR_INSTR_LOAD || load->result!=module->operands[box->firstOperand] ||
+        store->kind!=XL6_IR_INSTR_STORE || store->targetSymbol!=load->targetSymbol ||
+        store->operandCount!=1) return NULL;
+    const XL6_IrStorage* slot=xl6IrStorageGet(module,load->targetSymbol);
+    if (!slot || slot->kind!=XL6_IR_STORAGE_TEMPORARY || slot->owner!=function->declaration || slot->cellType)
+        return NULL;
+    XL6_IrValueId source=module->operands[store->firstOperand];
+    const XL6_IrInstruction* def=xl6IrCgenValueDefinition(module,source,NULL);
+    const XL6_IrCallTarget* target=def && def->kind==XL6_IR_INSTR_CALL
+        ? xl6IrCallTargetGet(module,def->targetSymbol) : NULL;
+    const XL6_ForeignOwnedOutputContract* output=target ? xl6IrForeignOwnedOutputGet(module,target) : NULL;
+    if (!output || output->kind!=XL6_FOREIGN_OWNED_OUTPUT_TEXT || output->scalarIndexPlusOne) return NULL;
+    for (size_t i=function->firstInstruction;i<function->firstInstruction+function->instructionCount;++i) {
+        const XL6_IrInstruction* use=&module->instructions[i];
+        if (use==box || use==load || use==store) continue;
+        if (use->targetSymbol==slot->symbol && use->kind!=XL6_IR_INSTR_RELEASE) return NULL;
+        for (size_t p=0;p<use->operandCount;++p)
+            if (module->operands[use->firstOperand+p]==load->result) return NULL;
+    }
+    return slot;
+}
+
 static int xl6IrCgenEmitInstruction(
     XL6_Output* out, const XL6_IrModule* module,
     const XL6_IrFunction* function, const XL6_IrInstruction* instruction,
     const XL6_IrClosureTarget* closure,
-    size_t instructionIndex, XL6_DiagList* diags,bool readLoop,const XL6_IrLocalForeignOwner* owner)
+    size_t instructionIndex, XL6_DiagList* diags,bool readLoop,const XL6_IrLocalForeignPlan* plan)
 {
     XL6_IrCgenViewMode mode=readLoop ? XL6_CGEN_VIEW_READ_LOOP : XL6_CGEN_VIEW_CHECKED;
-    if (owner->type) {
-        if (instructionIndex==owner->factoryIndex) {
-            xl6IrCgenEmitLocalForeignFactory(out,module,instruction,instructionIndex,owner);
+    bool rawBytes=false;
+    if (plan->owners) {
+        const XL6_IrLocalForeignOwner* owner=xl6IrLocalForeignInstruction(plan,instructionIndex);
+        rawBytes=owner && owner->rawBytes;
+        if (owner && owner->factory) {
+            xl6IrCgenEmitLocalForeignFactory(out,instruction,instructionIndex,owner);
+            return !xl6OutputHasFailed(out);
+        }
+        if (owner && owner->rawCall) {
+            xl6OutputPrintf(out,"    xlir_result_foreign_raw r%zu=xlir_raw_%u(",instructionIndex,
+                (unsigned)instruction->targetSymbol);
+            for (size_t p=0;p<instruction->operandCount;++p)
+                xl6OutputPrintf(out,"%sv%u",p ? ", " : "",(unsigned)module->operands[instruction->firstOperand+p]);
+            xl6OutputPuts(");\n",out);
             return !xl6OutputHasFailed(out);
         }
         const XL6_IrStorage* storage=instruction->targetSymbol ? xl6IrStorageGet(module,instruction->targetSymbol) : NULL;
-        bool local=storage && storage->type==owner->type;
-        if (local && instruction->kind==XL6_IR_INSTR_RELEASE) {
-            const XL6_IrType* type=xl6IrTypeGet(&module->types,owner->type);
-            xl6OutputPrintf(out,"    { %s detached=s%u; s%u=NULL; if (detached) %s(detached); }\n",
-                type->cName,(unsigned)storage->symbol,(unsigned)storage->symbol,owner->destroy->cName);
+        const XL6_IrLocalForeignOwner* slot=storage ? xl6IrLocalForeignStorage(plan,storage-module->storages) : NULL;
+        if (slot && instruction->kind==XL6_IR_INSTR_RELEASE) {
+            unsigned symbol=storage->symbol;
+            if (slot->rawBytes)
+                xl6OutputPrintf(out,"    { xbytesview detached=s%u; s%u=(xbytesview){0}; xrtFree((void*)detached.Data); }\n",symbol,symbol);
+            else {
+                const XL6_IrType* type=xl6IrTypeGet(&module->types,storage->type);
+                xl6OutputPrintf(out,"    { %s detached=s%u; s%u=NULL; if (detached) %s(detached); }\n",
+                    type->cName,symbol,symbol,slot->destroy->cName);
+            }
             return !xl6OutputHasFailed(out);
         }
-        if (local && instruction->kind==XL6_IR_INSTR_STORAGE_TAKE) {
-            xl6OutputPrintf(out,"    v%u=s%u; s%u=NULL;\n",(unsigned)instruction->result,
+        if (slot && instruction->kind==XL6_IR_INSTR_STORAGE_TAKE) {
+            xl6OutputPrintf(out,slot->rawBytes ? "    v%u=s%u; s%u=(xbytesview){0};\n" : "    v%u=s%u; s%u=NULL;\n",(unsigned)instruction->result,
                 (unsigned)storage->symbol,(unsigned)storage->symbol);
             return !xl6OutputHasFailed(out);
         }
-        if (instruction->type==owner->type && instruction->kind==XL6_IR_INSTR_NULL) {
-            xl6OutputPrintf(out,"    v%u=NULL;\n",(unsigned)instruction->result);
+        if (slot && instruction->kind==XL6_IR_INSTR_MOVE) {
+            xl6OutputPrintf(out,slot->rawBytes ? "    s%u=(xbytesview){0};\n" : "    s%u=NULL;\n",
+                (unsigned)storage->symbol);
+            return !xl6OutputHasFailed(out);
+        }
+        if (owner && instruction->kind==XL6_IR_INSTR_NULL) {
+            xl6OutputPrintf(out,rawBytes ? "    v%u=(xbytesview){0};\n" : "    v%u=NULL;\n",(unsigned)instruction->result);
             return !xl6OutputHasFailed(out);
         }
         if (instruction->operandCount && (instruction->kind==XL6_IR_INSTR_CALL ||
-            instruction->kind==XL6_IR_INSTR_VALUE_RELEASE)) {
+            instruction->kind==XL6_IR_INSTR_VALUE_RELEASE || instruction->kind==XL6_IR_INSTR_RUNTIME_CALL)) {
             XL6_IrValueId value=module->operands[instruction->firstOperand];
-            const XL6_IrInstruction* input=xl6IrCgenValueDefinition(module,value,NULL);
-            if (input && input->type==owner->type) {
+            size_t inputIndex;
+            const XL6_IrInstruction* input=xl6IrCgenValueDefinition(module,value,&inputIndex);
+            const XL6_IrLocalForeignOwner* source=input ? xl6IrLocalForeignInstruction(plan,inputIndex) : NULL;
+            if (source) {
                 if (instruction->kind==XL6_IR_INSTR_VALUE_RELEASE) {
-                    xl6OutputPrintf(out,"    if (v%u) %s(v%u);\n",(unsigned)value,owner->destroy->cName,(unsigned)value);
+                    if (source->rawBytes) xl6OutputPrintf(out,"    xrtFree((void*)v%u.Data);\n",(unsigned)value);
+                    else xl6OutputPrintf(out,"    if (v%u) %s(v%u);\n",(unsigned)value,source->destroy->cName,(unsigned)value);
                     return !xl6OutputHasFailed(out);
                 }
-                mode=XL6_CGEN_VIEW_LOCAL_OWNER;
+                if (instruction->kind==XL6_IR_INSTR_CALL) mode=XL6_CGEN_VIEW_LOCAL_OWNER;
+                if (source->rawBytes && instruction->kind==XL6_IR_INSTR_RUNTIME_CALL) {
+                    if (instruction->runtimeOp==XL6_IR_RUNTIME_BYTES_LENGTH)
+                        xl6OutputPrintf(out,"    v%u = (int64_t)v%u.Size;\n",(unsigned)instruction->result,(unsigned)value);
+                    else xl6OutputPrintf(out,"    size_t raw_bytes_index_%u;\n"
+                        "    bool projection_ok_%u = xlir_sequence_index(v%u.Size, v%u, &raw_bytes_index_%u);\n"
+                        "    if (projection_ok_%u) v%u = (int64_t)v%u.Data[raw_bytes_index_%u];\n",
+                        (unsigned)instruction->result,(unsigned)instruction->result,(unsigned)value,
+                        (unsigned)module->operands[instruction->firstOperand+1],(unsigned)instruction->result,
+                        (unsigned)instruction->result,(unsigned)instruction->result,(unsigned)value,(unsigned)instruction->result);
+                    return !xl6OutputHasFailed(out);
+                }
             }
         }
     }
@@ -194,7 +260,7 @@ static int xl6IrCgenEmitInstruction(
             case XL6_IR_INSTR_CALL:
                 if ( !xl6IrCgenEmitDirectCall(
                         out, module, instruction, instructionIndex, diags,
-                        "XLIR C emitter call target or argument ABI is unresolved",mode) )
+                        "XLIR C emitter call target or argument ABI is unresolved",mode,rawBytes) )
                     return 0;
                 break;
             case XL6_IR_INSTR_VIRTUAL_CALL:
@@ -248,6 +314,17 @@ static int xl6IrCgenEmitInstruction(
                         out, module, instruction, diags) ) return 0;
                 break;
             case XL6_IR_INSTR_RUNTIME_CALL:
+                if (instruction->runtimeOp==XL6_IR_RUNTIME_XVALUE_STRING_COPY) {
+                    const XL6_IrStorage* temporary=xl6IrCgenStringBoxTemporary(module,function,instruction,instructionIndex);
+                    if (temporary) {
+                        unsigned slot=temporary->symbol;
+                        xl6OutputPrintf(out,"    { str moved_text=(str)s%u.Data;\n"
+                            "      v%u=xrtValueStringTake(&moved_text,s%u.Size);\n"
+                            "      if (v%u) s%u=(xlir_string){0}; }\n",slot,(unsigned)instruction->result,
+                            slot,(unsigned)instruction->result,slot);
+                        break;
+                    }
+                }
                 if ( !xl6IrCgenEmitRuntimeCallInstruction(
                         out, module, instruction, instructionIndex, diags) )
                     return 0;
@@ -331,7 +408,8 @@ static int xl6IrCgenEmitInstruction(
                             xl6IrCgenErrorResultType(module, XL6_IR_TYPE_INVALID));
                     else xl6OutputPuts("    return;\n", out);
                 } else if ( function->errorAbi == XL6_IR_ERROR_ABI_MAY_RAISE ) {
-                    const char* resultType = xl6IrCgenErrorResultType(module, function->returnType);
+                    const char* resultType=plan->returnDestroy ? "xlir_result_foreign_raw" :
+                        xl6IrCgenErrorResultType(module,function->returnType);
                     if ( resultType == NULL ||
                          (function->returnType == XL6_IR_TYPE_INVALID
                             ? instruction->operandCount != 0 : instruction->operandCount != 1) )
@@ -359,7 +437,8 @@ static int xl6IrCgenEmitInstruction(
                             ? "    xlir_module_fini_after_failure();\n" : "    xlir_module_fini();\n", out);
                     xl6OutputPuts("    return 0;\n", out);
                 } else {
-                    const char* resultType = xl6IrCgenErrorResultType(module, function->returnType);
+                    const char* resultType=plan->returnDestroy ? "xlir_result_foreign_raw" :
+                        xl6IrCgenErrorResultType(module,function->returnType);
                     if ( function->errorAbi != XL6_IR_ERROR_ABI_MAY_RAISE || resultType == NULL )
                         return xl6IrCgenDiag(diags, module, instruction->origin,
                                              "XLIR C emitter runtime exception ABI is not implemented");

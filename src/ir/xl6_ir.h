@@ -8063,11 +8063,20 @@ int xl6IrVerifyValueLifetimes(const XL6_IrModule* module, XL6_DiagList* diags);
  * are nonzero. The checked read is the sole foreign operation in the region. */
 bool xl6IrForeignReadLoop(const XL6_IrModule*,const XL6_IrFunction*,size_t callIndex,unsigned char*);
 typedef struct XL6_IrLocalForeignOwner {
-    XL6_IrTypeId type;
-    size_t factoryIndex;
+    size_t parent;
+    bool escapes, rawBytes, rawCall;
+    const XL6_IrCallTarget* factory;
     const XL6_IrCallTarget* destroy;
 } XL6_IrLocalForeignOwner;
-XL6_IrLocalForeignOwner xl6IrLocalForeignOwnerPlan(const XL6_IrModule*,const XL6_IrFunction*);
+typedef struct XL6_IrLocalForeignPlan {
+    XL6_IrLocalForeignOwner* owners;
+    size_t instructionStart, instructionCount, storageCount;
+    const XL6_IrCallTarget* returnDestroy;
+} XL6_IrLocalForeignPlan;
+XL6_IrLocalForeignPlan xl6IrLocalForeignOwnerPlan(const XL6_IrModule*,const XL6_IrFunction*,
+    const XL6_IrCallTarget* const*,bool);
+const XL6_IrLocalForeignOwner* xl6IrLocalForeignInstruction(const XL6_IrLocalForeignPlan*,size_t);
+const XL6_IrLocalForeignOwner* xl6IrLocalForeignStorage(const XL6_IrLocalForeignPlan*,size_t);
 int xl6IrFunctionParameterBindingOwnsStorage(const XL6_IrModule* module,
     const XL6_IrFunction* function, const XL6_IrCallTarget* target, size_t parameter);
 int xl6IrCallTargetParameterBindingOwnsStorage(const XL6_IrModule* module,

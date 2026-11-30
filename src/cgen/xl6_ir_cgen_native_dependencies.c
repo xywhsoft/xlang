@@ -485,9 +485,12 @@ int xl6IrCgenVisitResidentSymbols(const XL6_IrModule* module, XL6_DiagList* diag
         if(target->reachability==XL6_IR_REACHABILITY_UNREACHABLE)continue;
         if(options && options->staticNativeReadLoops) {
             const XL6_IrNode* declaration=xl6IrNodeGet(module,target->declaration);
+            if(declaration && xl6ForeignValueOutputIsStatusRead(declaration->foreignCall.valueOutput) &&
+                !visitor(context,"xl6ForeignViewReadLoopQueuesV1"))return 0;
             if(declaration && xl6ForeignValueOutputIsStatusLeaf(declaration->foreignCall.valueOutput) &&
                 (!visitor(context,"xl6ForeignViewReadLoopPendingV2") ||
-                 !visitor(context,"xl6ForeignViewReadLoopFinishV2")))return 0;
+                 !visitor(context,"xl6ForeignViewReadLoopFinishV2") ||
+                 !visitor(context,"xl6ForeignViewReadLoopQueuesV1")))return 0;
         }
         for(size_t s=0;s<module->foreignCallbackSpanCount;++s){
             const XL6_ForeignCallbackSpanContract* span=&module->foreignCallbackSpans[s];

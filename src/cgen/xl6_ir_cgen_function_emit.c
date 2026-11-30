@@ -52,16 +52,71 @@ static void xl6IrCgenEmitResourcePreparePass(
             "teardown && !xlir_continuation_quiesce(stage != 0) ? XL6_MODULE_PREPARE_BUSY : XL6_MODULE_PREPARE_READY");
 }
 
+static bool xl6IrCgenRawReturnParameters(const XL6_IrModule* module,const XL6_IrFunction* function)
+{
+    const XL6_IrCallTarget* call=xl6IrCallTargetGet(module,function->symbol);
+    if (!call || call->kind!=XL6_IR_CALL_TARGET_INTERNAL || call->variadicAbi!=XL6_IR_CALL_VARIADIC_NONE ||
+        call->parameterCount!=function->parameterCount) return false;
+    for (size_t p=0;p<call->parameterCount;++p) {
+        const XL6_IrType* type=xl6IrTypeGet(&module->types,call->parameterTypes[p]);
+        if (!type || type->ownershipAbi!=XL6_IR_OWNERSHIP_ABI_TRIVIAL ||
+            call->parameterAbis[p]!=XL6_IR_PARAMETER_ABI_VALUE ||
+            call->parameterPhysicalAbis[p]!=XL6_IR_CALL_PARAMETER_PHYSICAL_DIRECT) return false;
+    }
+    return true;
+}
+
+static int xl6IrCgenEmitRawPrototype(XL6_Output* out,const XL6_IrModule* module,
+    const XL6_IrFunction* function)
+{
+    xl6OutputPrintf(out,"static xlir_result_foreign_raw xlir_raw_%u(",(unsigned)function->symbol);
+    if (!function->parameterCount) xl6OutputPuts("void",out);
+    for (size_t p=0;p<function->parameterCount;++p) {
+        const char* type=xl6IrCgenFunctionParameterType(module,function,p);
+        if (!type) return 0;
+        xl6OutputPrintf(out,"%s%s s%u",p ? ", " : "",type,
+            (unsigned)module->functionParameters[function->firstParameter+p]);
+    }
+    xl6OutputPuts(")",out);
+    return !xl6OutputHasFailed(out);
+}
+
+static int xl6IrCgenEmitRawPromotion(XL6_Output* out,const XL6_IrModule* module,
+    const XL6_IrFunction* function,const XL6_IrCallTarget* destroy,XL6_DiagList* diags)
+{
+    const XL6_IrType* type=xl6IrTypeGet(&module->types,function->returnType);
+    const char* result=xl6IrCgenErrorResultType(module,function->returnType);
+    if (!type || !result || !xl6IrCgenEmitPrototype(out,module,function,diags)) return 0;
+    xl6OutputPrintf(out,"\n{\n    xlir_result_foreign_raw raw=xlir_raw_%u(",(unsigned)function->symbol);
+    for (size_t p=0;p<function->parameterCount;++p)
+        xl6OutputPrintf(out,"%ss%u",p ? ", " : "",(unsigned)module->functionParameters[function->firstParameter+p]);
+    xl6OutputPrintf(out,");\n    if (!raw.ok) return (%s){false};\n"
+        "    xl6_error_scope promotion={0};\n"
+        "    if (!xl6ForeignCallBegin(&promotion)) {\n"
+        "        xerror* first=xrtTakeError(); %s((%s)raw.value); xrtSetErrorTake(first);\n"
+        "        return (%s){false};\n    }\n"
+        "    XL6_ForeignView* view=xl6ForeignViewCreateRootV1(raw.value,&%s,xlir_code_owner.size ? &xlir_code_owner : NULL);\n"
+        "    if (!view) { xl6ErrorScopeCaptureFailure(&promotion); %s((%s)raw.value); }\n"
+        "    xl6_error_result outcome=xl6ErrorScopeEnd(&promotion);\n"
+        "    if (!outcome.ok) {\n"
+        "        if (view) xl6ForeignViewDropValueV1(view);\n"
+        "        xrtSetErrorTake(outcome.error); return (%s){false};\n    }\n"
+        "    return (%s){true,view};\n}\n\n",result,destroy->cName,type->cName,result,type->foreignPolicy,
+        destroy->cName,type->cName,result,result);
+    return !xl6OutputHasFailed(out);
+}
+
 static int xl6IrCgenEmitFunction(
     XL6_Output* out, const XL6_IrModule* module,
     const XL6_IrFunction* function,
-    const XL6_IrCgenOptions* options, XL6_DiagList* diags)
+    const XL6_IrCgenOptions* options, XL6_DiagList* diags,
+    const XL6_IrCallTarget* const* rawReturns,bool rawEntry)
 {
     size_t i;
     const XL6_IrClosureTarget* closure = (function->kind == XL6_IR_FUNCTION_MODULE_INIT ||
                                          function->kind == XL6_IR_FUNCTION_MODULE_FINI)
         ? NULL : xl6IrCgenClosureTargetGet(module, function->symbol);
-    const XL6_IrInstruction* forwarding = !closure && !(options && options->debugMode)
+    const XL6_IrInstruction* forwarding = !rawEntry && !closure && !(options && options->debugMode)
         ? xl6IrDirectCForwardingCall(module, function) : NULL;
     if (forwarding && xl6IrCallTargetGet(module,forwarding->targetSymbol)->foreignOperationAbi==XL6_IR_FOREIGN_OPERATION_FIELD_CALL)forwarding=NULL;
     if (forwarding) {
@@ -153,7 +208,10 @@ static int xl6IrCgenEmitFunction(
             xl6OutputPuts("    if (!xl6ExecutionModuleInitializeV1(&xlir_execution_source)) {\n"
                 "        xlir_module_initialized = 1; return 0; }\n",out);
     } else {
-        if ( !xl6IrCgenEmitPrototype(out, module, function, diags) ) return 0;
+        if (rawEntry) {
+            if (!xl6IrCgenEmitRawPrototype(out,module,function)) return 0;
+        }
+        else if (!xl6IrCgenEmitPrototype(out,module,function,diags)) return 0;
         xl6OutputPuts("\n{\n", out);
         if ( closure != NULL ) xl6OutputPuts("    (void)environment;\n", out);
         if ( function->kind == XL6_IR_FUNCTION_MODULE_FINI ) {
@@ -171,9 +229,13 @@ static int xl6IrCgenEmitFunction(
         }
     }
     xl6IrCgenDeclareUnwindScope(out, module, function);
-    XL6_IrLocalForeignOwner localOwner={0};
-    if (options && options->staticNativeReadLoops && !closure)
-        localOwner=xl6IrLocalForeignOwnerPlan(module,function);
+    XL6_IrLocalForeignPlan localOwner={0};
+    if (options && options->staticNativeReadLoops && !options->debugMode && !closure)
+        localOwner=xl6IrLocalForeignOwnerPlan(module,function,rawReturns,rawEntry);
+    if (rawEntry && !localOwner.returnDestroy) {
+        free(localOwner.owners);
+        return xl6IrCgenDiag(diags,module,function->declaration,"XLIR raw native return proof changed during emission");
+    }
     for ( i = 0; i < module->storageCount; ++i ) {
         const XL6_IrStorage* storage = &module->storages[i];
         /* The verified finalizer has no local storage. Its root declaration
@@ -186,9 +248,10 @@ static int xl6IrCgenEmitFunction(
             XL6_IrTypeId physicalType = storage->cellType !=
                     XL6_IR_TYPE_INVALID
                 ? storage->cellType : storage->type;
-            const char* type = localOwner.type && physicalType==localOwner.type
-                ? xl6IrTypeGet(&module->types,physicalType)->cName : xl6IrCgenType(module, physicalType);
-            if ( type == NULL ) return xl6IrCgenDiag(diags, module, storage->declaration, "XLIR C emitter does not support local storage ABI");
+            const XL6_IrLocalForeignOwner* owner=xl6IrLocalForeignStorage(&localOwner,i);
+            const char* type=owner ? (owner->rawBytes ? "xbytesview"
+                : xl6IrTypeGet(&module->types,physicalType)->cName) : xl6IrCgenType(module,physicalType);
+            if (type==NULL) { free(localOwner.owners); return xl6IrCgenDiag(diags,module,storage->declaration,"XLIR C emitter does not support local storage ABI"); }
             if ( storage->cellType != XL6_IR_TYPE_INVALID ||
                  xl6IrTypeGet(&module->types, storage->type)->ownershipAbi ==
                      XL6_IR_OWNERSHIP_ABI_MANAGED ) {
@@ -213,9 +276,10 @@ static int xl6IrCgenEmitFunction(
         if ( instruction->result != XL6_IR_VALUE_INVALID &&
              !xl6IrCgenIsControlCarrier(module, instruction) &&
              !xl6IrCgenResultStorageOmitted(module, instruction) ) {
-            const char* type = localOwner.type && instruction->type==localOwner.type
-                ? xl6IrTypeGet(&module->types,instruction->type)->cName : xl6IrCgenType(module, instruction->type);
-            if ( type == NULL ) return xl6IrCgenDiag(diags, module, instruction->origin, "XLIR C emitter does not support a value ABI");
+            const XL6_IrLocalForeignOwner* owner=xl6IrLocalForeignInstruction(&localOwner,i);
+            const char* type=owner ? (owner->rawBytes ? "xbytesview"
+                : xl6IrTypeGet(&module->types,instruction->type)->cName) : xl6IrCgenType(module,instruction->type);
+            if (type==NULL) { free(localOwner.owners); return xl6IrCgenDiag(diags,module,instruction->origin,"XLIR C emitter does not support a value ABI"); }
             if(instruction->kind==XL6_IR_INSTR_RUNTIME_CALL && instruction->runtimeOp==XL6_IR_RUNTIME_NATIVE_SEQUENCE_INDEX)
                 xl6OutputPrintf(out, "    %s v%u={0};\n", type, (unsigned int)instruction->result);
             else
@@ -223,35 +287,70 @@ static int xl6IrCgenEmitFunction(
             xl6IrCgenNativeSequenceCursorDeclaration(out,instruction);
         }
     }
-    size_t readCall=SIZE_MAX;
+    enum { READ_MEMBER=1, READ_CALL=2, READ_EXIT=4 };
+    bool hasReadLoop=false,needsQueues=false;
     unsigned char* readBlocks=NULL;
-    if (options && options->staticNativeReadLoops && function->kind==XL6_IR_FUNCTION_USER && !closure && !localOwner.type) {
-        for (i=function->firstInstruction;i<function->firstInstruction+function->instructionCount;++i) {
-            const XL6_IrInstruction* call=&module->instructions[i];
-            if (call->kind!=XL6_IR_INSTR_CALL || call->operandCount!=1) continue;
-            const XL6_IrCallTarget* target=xl6IrCallTargetGet(module,call->targetSymbol);
-            if (!target || target->effectAbi!=XL6_IR_CALL_EFFECT_PURE) continue;
-            if (!readBlocks) readBlocks=calloc(function->blockCount,1);
-            if (!readBlocks) break;
-            if (xl6IrForeignReadLoop(module,function,i,readBlocks)) { readCall=i;break; }
-        }
-    }
-    if (readCall!=SIZE_MAX) {
-        xl6OutputPuts("    XL6_ForeignViewCallV1 native_view_0 = {0};\n",out);
-        /* Mark every outgoing destination, including the call's exceptional
-         * continuation. The zero-initialized scope is inert on other entries. */
+    if (options && options->staticNativeReadLoops && !options->debugMode &&
+        function->kind==XL6_IR_FUNCTION_USER && !closure) {
+        unsigned char* candidate=NULL;
         for (size_t b=0;b<function->blockCount;++b) {
-            if (readBlocks[b]!=1) continue;
+            if (readBlocks && (readBlocks[b]&READ_MEMBER)) continue;
             const XL6_IrBlock* block=&module->blocks[function->firstBlock+b];
-            const XL6_IrInstruction* term=&module->instructions[block->firstInstruction+block->instructionCount-1];
-            XL6_IrBlockId edges[]={term->trueTarget,term->falseTarget};
-            for (size_t e=0;e<2;++e) {
-                if (edges[e]<=function->firstBlock || edges[e]>function->firstBlock+function->blockCount) continue;
-                size_t target=edges[e]-function->firstBlock-1;
-                if (!readBlocks[target]) readBlocks[target]=2;
+            if (block->instructionCount<2) continue;
+            i=block->firstInstruction+block->instructionCount-2;
+            const XL6_IrInstruction* call=&module->instructions[i];
+            if (call->kind!=XL6_IR_INSTR_CALL || !call->operandCount) continue;
+            const XL6_IrCallTarget* target=xl6IrCallTargetGet(module,call->targetSymbol);
+            if (!target || target->kind!=XL6_IR_CALL_TARGET_EXTERN_C ||
+                target->executionBoundaryAbi!=XL6_IR_CALL_EXECUTION_FOREIGN_NONBLOCKING ||
+                target->outputResultAbi!=XL6_IR_CALL_OUTPUT_RESULT_INT_STATUS) continue;
+            size_t receiver;
+            const XL6_IrInstruction* input=xl6IrCgenValueDefinition(module,module->operands[call->firstOperand],&receiver);
+            if (!input || xl6IrLocalForeignInstruction(&localOwner,receiver)) continue;
+            if (!candidate) candidate=calloc(function->blockCount,1);
+            if (!readBlocks) readBlocks=calloc(function->blockCount,1);
+            if (!candidate || !readBlocks) break;
+            if (!xl6IrForeignReadLoop(module,function,i,candidate)) continue;
+
+            /* Share the scope across disjoint regions and clear it on exit. */
+            bool overlaps=false;
+            for (size_t m=0;m<function->blockCount;++m) {
+                if (!(candidate[m]&READ_MEMBER)) continue;
+                if (readBlocks[m]) { overlaps=true; break; }
+                const XL6_IrBlock* member=&module->blocks[function->firstBlock+m];
+                const XL6_IrInstruction* term=&module->instructions[member->firstInstruction+member->instructionCount-1];
+                XL6_IrBlockId edges[]={term->trueTarget,term->falseTarget};
+                for (size_t e=0;e<2;++e) {
+                    if (edges[e]<=function->firstBlock || edges[e]>function->firstBlock+function->blockCount) continue;
+                    size_t to=edges[e]-function->firstBlock-1;
+                    if (!(candidate[to]&READ_MEMBER)) {
+                        candidate[to]|=READ_EXIT;
+                        overlaps|=(readBlocks[to]&READ_MEMBER)!=0;
+                    }
+                }
+            }
+            if (overlaps) continue;
+            hasReadLoop=true;
+            for (size_t m=0;m<function->blockCount;++m) readBlocks[m]|=candidate[m];
+        }
+        free(candidate);
+        for (size_t b=0;b<function->blockCount && !needsQueues;++b) {
+            const XL6_IrBlock* block=&module->blocks[function->firstBlock+b];
+            for (i=block->firstInstruction;i<block->firstInstruction+block->instructionCount;++i) {
+                const XL6_IrInstruction* site=&module->instructions[i];
+                if (site->kind!=XL6_IR_INSTR_CALL || !site->operandCount) continue;
+                const XL6_IrCallTarget* callee=xl6IrCallTargetGet(module,site->targetSymbol);
+                const XL6_IrNode* declaration=callee ? xl6IrNodeGet(module,callee->declaration) : NULL;
+                if (!declaration || !xl6ForeignValueOutputIsStatusLeaf(declaration->foreignCall.valueOutput)) continue;
+                size_t receiver;
+                if ((hasReadLoop && (readBlocks[b]&READ_CALL) && i+2==block->firstInstruction+block->instructionCount) ||
+                    (xl6IrCgenValueDefinition(module,module->operands[site->firstOperand],&receiver) &&
+                    xl6IrLocalForeignInstruction(&localOwner,receiver))) { needsQueues=true; break; }
             }
         }
     }
+    if (hasReadLoop) xl6OutputPuts("    XL6_ForeignViewCallV1 native_view_0 = {0};\n",out);
+    if (hasReadLoop || needsQueues) xl6OutputPuts("    XL6_ForeignReadLoopQueuesV1 native_read_queues = {0};\n",out);
     int ok=1;
     xl6OutputPrintf(out, "    goto b%u;\n", (unsigned int)function->entryBlock);
     for ( i = function->firstBlock; ok && i < function->firstBlock + function->blockCount; ++i ) {
@@ -263,7 +362,7 @@ static int xl6IrCgenEmitFunction(
         /* A label must precede a statement in C11. The first IR operation
          * may declare a call/error carrier, so use a null statement. */
         xl6OutputPrintf(out, "b%lu:;\n", (unsigned long)(i + 1));
-        if (readCall!=SIZE_MAX && readBlocks[i-function->firstBlock]==2)
+        if (hasReadLoop && (readBlocks[i-function->firstBlock]&READ_EXIT))
             xl6OutputPuts("    if (native_view_0.self) xl6ForeignViewReadLoopLeaveV1(&native_view_0);\n",out);
         for ( j = block->firstInstruction; j < block->firstInstruction + block->instructionCount; ++j ) {
             const XL6_IrInstruction* instruction = &module->instructions[j];
@@ -275,10 +374,13 @@ static int xl6IrCgenEmitFunction(
                 lastDebugLine = instruction->sourceSpan.line;
             }
             if ( !xl6IrCgenEmitInstruction(
-                    out, module, function, instruction, closure, j, diags,j==readCall,&localOwner) ) { ok=0;break; }
+                    out, module, function, instruction, closure, j, diags,
+                    hasReadLoop && (readBlocks[i-function->firstBlock]&READ_CALL) &&
+                    j+2==block->firstInstruction+block->instructionCount,&localOwner) ) { ok=0;break; }
         }
     }
     xl6OutputPuts("}\n\n", out);
     free(readBlocks);
+    free(localOwner.owners);
     return ok && !xl6OutputHasFailed(out);
 }
