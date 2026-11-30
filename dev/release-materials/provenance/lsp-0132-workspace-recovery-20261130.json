@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "candidate": "0.132",
+  "featureCommit": "a45a26a57282a41affcef2d279bbc8c06f7367d3",
+  "earlierEvidence": {
+    "path": "dev/release-materials/provenance/lsp-0132-symbol-search-20261130.json",
+    "sha256": "33a0356085a71eea140c48c78e3db9c21605da645f5feba33a86a2a4a7eb3b19",
+    "bytes": 27159
+  },
+  "server": {
+    "path": "ide/build/Release/lsp-0131-ir-profile-20261130/windows-final/candidate-release/xlang-ls.exe",
+    "sha256": "ae37547e9c4a96e6bd74799ecc5d1247ad5ccfb4661747c8d4c4f1eccefdadda",
+    "bytes": 11611861
+  },
+  "workspace": {
+    "status": "passed",
+    "roots": 17,
+    "sourceLines": 109256,
+    "reclaimedPrivateBytes": 141717504,
+    "receipt": {
+      "path": "ide/build/Release/lsp-0131-ir-profile-20261130/windows-workspace-recovered/result.json",
+      "sha256": "96f7e7491a4a3985c8fc5b8ef92813c622a22df7c627b221d33c81757464aa07",
+      "bytes": 694639
+    }
+  },
+  "functionalMatrix": {
+    "status": "benchmark-failed",
+    "observedQueries": 637,
+    "observedProcesses": 43,
+    "plannedQueries": 720,
+    "stop": {
+      "time": 1796033708.6431515,
+      "requiredGiB": 3,
+      "phase": "query",
+      "case": "512-imported-declaration",
+      "pair": 1,
+      "variant": "candidate",
+      "generation": 7,
+      "repeat": false,
+      "length": 64,
+      "load": 69,
+      "totalPhysical": 34303627264,
+      "availablePhysical": 10359627776,
+      "totalCommit": 38598594560,
+      "availableCommit": 3161411584,
+      "totalVirtual": 140737488224256,
+      "availableVirtual": 140733041156096,
+      "availableExtended": 0
+    },
+    "receipt": {
+      "path": "ide/build/Release/lsp-0131-ir-profile-20261130/windows-functional/qualification.json",
+      "sha256": "30ee4361fcec1afc044ee278d290cb9e5ff0998054e90d499c747d39c0937955",
+      "bytes": 3523
+    },
+    "progress": {
+      "path": "ide/build/Release/lsp-0131-ir-profile-20261130/windows-functional/benchmark/progress.json",
+      "sha256": "abc7657cc7c9210206f0be10316a12e5b1afc564b2d5bd086c6a8b7e5c5c0f1b",
+      "bytes": 111
+    },
+    "log": {
+      "path": "ide/build/Release/lsp-0131-ir-profile-20261130/windows-functional/benchmark.log",
+      "sha256": "9516065a2d9feea78fc44caf584cf63ccb5c34b5b35a47e2b0653687eacd986c",
+      "bytes": 2059
+    }
+  },
+  "releaseReadiness": "formal performance and full Windows functional matrix pending"
+}
