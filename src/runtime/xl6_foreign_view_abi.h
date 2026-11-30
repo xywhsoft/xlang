@@ -31,6 +31,33 @@ XL6_CODE_LEASE_API void xl6ForeignViewReadLoopLeaveV1(XL6_ForeignViewCallV1*);
 XL6_CODE_LEASE_API bool xl6ForeignViewReadLoopPendingV2(void);
 XL6_CODE_LEASE_API xl6_error_result xl6ForeignViewReadLoopFinishV2(XL6_ForeignViewCallV1*,int,bool,const char*);
 
+typedef struct XL6_ForeignReadLoopQueuesV1 {
+    const volatile uint64_t* retirement;
+    void* volatile const* deferred;
+} XL6_ForeignReadLoopQueuesV1;
+XL6_CODE_LEASE_API void xl6ForeignViewReadLoopQueuesV1(XL6_ForeignReadLoopQueuesV1*);
+
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__TINYC__))
+/* Both resident fields are naturally aligned. An aligned x86-64 load is
+ * atomic and provides acquire ordering. Use a macro because TCC may emit
+ * an out-of-line call for a C inline function. */
+#define xl6ForeignViewReadLoopPendingInlineV1(addresses) __extension__ ({ \
+    const XL6_ForeignReadLoopQueuesV1* queues=(addresses); \
+    uint64_t pending; \
+    void* deferred=NULL; \
+    __asm__ __volatile__("movq %1, %0" : "=r"(pending) : "m"(*queues->retirement) : "memory"); \
+    if (!pending) \
+        __asm__ __volatile__("movq %1, %0" : "=r"(deferred) : "m"(*queues->deferred) : "memory"); \
+    pending!=0 || deferred!=NULL; \
+})
+#else
+static inline bool xl6ForeignViewReadLoopPendingInlineV1(const XL6_ForeignReadLoopQueuesV1* queues)
+{
+    (void)queues;
+    return xl6ForeignViewReadLoopPendingV2();
+}
+#endif
+
 /* A stack observation protects the rollback decision of a native factory.
  * Prepare validates the exact typed watch storage BEFORE calling the factory.
  * Observe runs before checking its outcome. The surrounding native owner

@@ -750,9 +750,15 @@ bool xl6ForeignViewReadLoopPendingV2(void)
     return xrtAtomic64Load(&viewQueued,XMEMORY_ACQUIRE) || xl6DeferredCleanupPendingV1();
 }
 
+void xl6ForeignViewReadLoopQueuesV1(XL6_ForeignReadLoopQueuesV1* queues)
+{
+    queues->retirement=&viewQueued.Value;
+    queues->deferred=xl6DeferredCleanupPendingAddressV1();
+}
+
 static xl6_error_result viewReadLoopFinish(XL6_ForeignViewCallV1* scope,xl6_error_scope* errors)
 {
-    if (scope->self && !xl6ForeignViewCallEndV1(scope)) xl6ErrorScopeCaptureFailure(errors);
+    if (scope && scope->self && !xl6ForeignViewCallEndV1(scope)) xl6ErrorScopeCaptureFailure(errors);
     return xl6ForeignCallEnd(errors);
 }
 

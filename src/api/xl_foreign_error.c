@@ -20,6 +20,11 @@ bool xl6DeferredCleanupPendingV1(void)
     return xrtAtomicPtrLoad(&xl6_deferred_cleanup,XMEMORY_ACQUIRE)!=NULL;
 }
 
+void* volatile const* xl6DeferredCleanupPendingAddressV1(void)
+{
+    return &xl6_deferred_cleanup.Value;
+}
+
 XL6_FOREIGN_API void xl6DeferredCleanupScheduleV1(XL6_DeferredCleanupV1* work)
 {
     if (!work || !work->Run) abort();

@@ -13,4 +13,5 @@ typedef struct XL6_DeferredCleanupV1 {
 } XL6_DeferredCleanupV1;
 XL6_FOREIGN_API void xl6DeferredCleanupScheduleV1(XL6_DeferredCleanupV1*);
 bool xl6DeferredCleanupPendingV1(void);
+void* volatile const* xl6DeferredCleanupPendingAddressV1(void);
 #endif
