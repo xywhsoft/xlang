@@ -63,6 +63,9 @@ static int run(void)
  xls_entity_stats stats;CHECK(xlsModuleStoreEntityStats(store,&stats) && stats.domains==2 && stats.entities>10 && stats.hits>10 && stats.bytes<=stats.limit);
  for(size_t k=0;k<3;++k)xlsWorkerDestroy(workers[k]);
  releaseResult(&held);xlsModuleStoreRelease(store);xlsContextRelease(context);xlsContextRelease(twin);CHECK(retained && xlsEntityViewSymbol(retained,firstInt.symbol)==firstInt.value);
+ CHECK(!xlsEntityViewSymbol(retained,0) && !xlsEntityViewSymbol(retained,UINT32_MAX));
+ CHECK(!xlsEntityViewType(retained,0) && !xlsEntityViewType(retained,UINT32_MAX));
+ CHECK(!xlsEntityViewNativeSymbol(retained,0) && !xlsEntityViewNativeSymbol(retained,UINT64_MAX));
  entity_reader readers[4];xthread* threads[4];for(size_t i=0;i<4;++i){readers[i]=(entity_reader){retained,firstInt.symbol,firstInt.value,0};threads[i]=xrtThreadCreate(readEntities,&readers[i],0);CHECK(threads[i]);}for(size_t i=0;i<4;++i){CHECK(xrtThreadWait(threads[i])==XWAIT_OK && readers[i].okay);xrtThreadDestroy(threads[i]);}xlsEntityViewRelease(retained);
  for(size_t i=0;i<3;++i){xlsTextRelease(docs[i].text);xrtFree(paths[i]);}xrtFree(project);xrtFree(root);return 1;
 }

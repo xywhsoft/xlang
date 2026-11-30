@@ -22,17 +22,19 @@ const xls_module_graph* xlsEntityViewModules(const xls_entity_view* view){return
 static uint64_t xlsEntityFind(const xarray* rows,uint32_t native)
 {
  if(!native || !rows)return 0;
+ const xls_entity_binding* bindings=(const xls_entity_binding*)rows->Data;
  size_t lo=0,hi=rows->Count;
- while(lo<hi){size_t mid=lo+(hi-lo)/2;const xls_entity_binding* row=xrtArrayConstGet(rows,mid);if(row->native<native)lo=mid+1;else hi=mid;}
- const xls_entity_binding* row=xrtArrayConstGet(rows,lo);return row && row->native==native && !row->ambiguous ? row->stable : 0;
+ while(lo<hi){size_t mid=lo+(hi-lo)/2;if(bindings[mid].native<native)lo=mid+1;else hi=mid;}
+ return lo<rows->Count && bindings[lo].native==native && !bindings[lo].ambiguous ? bindings[lo].stable : 0;
 }
 uint64_t xlsEntityViewSymbol(const xls_entity_view* view,uint32_t symbol){return xlsEntityFind(view ? &view->symbols : NULL,symbol);}
 uint32_t xlsEntityViewNativeSymbol(const xls_entity_view* view,uint64_t identity)
 {
  if(!view || !identity)return 0;
+ const xls_entity_binding* bindings=(const xls_entity_binding*)view->reverseSymbols.Data;
  size_t lo=0,hi=view->reverseSymbols.Count;
- while(lo<hi){size_t mid=lo+(hi-lo)/2;const xls_entity_binding* r=xrtArrayConstGet(&view->reverseSymbols,mid);if(r->stable<identity)lo=mid+1;else hi=mid;}
- const xls_entity_binding* r=xrtArrayConstGet(&view->reverseSymbols,lo);return r && r->stable==identity && !r->ambiguous ? r->native : 0;
+ while(lo<hi){size_t mid=lo+(hi-lo)/2;if(bindings[mid].stable<identity)lo=mid+1;else hi=mid;}
+ return lo<view->reverseSymbols.Count && bindings[lo].stable==identity && !bindings[lo].ambiguous ? bindings[lo].native : 0;
 }
 uint64_t xlsEntityViewType(const xls_entity_view* view,uint32_t type){return xlsEntityFind(view ? &view->types : NULL,type);}
 static int xlsEntityBytes(xstrbuf* out,const void* bytes,size_t size)

@@ -244,7 +244,7 @@ static int observations(void)
  xstrbuf plain={0},observed={0},after={0};entity_observations o={0};
  CHECK(xlsFrontendIrAstKeyEntities(&plain,function,&symbols,view));
  CHECK(xlsFrontendIrAstKeyEntitiesObserved(&observed,function,&symbols,view,observeEntity,&o));
- CHECK(o.calls && o.positive && !o.bad && plain.Size==observed.Size && !memcmp(plain.Data,observed.Data,plain.Size));
+ CHECK(o.calls && o.zero && o.positive && !o.bad && plain.Size==observed.Size && !memcmp(plain.Data,observed.Data,plain.Size));
  size_t calls=o.calls;CHECK(!xlsActiveIrKeyObserver);
  CHECK(xlsFrontendIrAstKeyEntities(&after,function,&symbols,view));CHECK(o.calls==calls);
  CHECK(after.Size==plain.Size && !memcmp(after.Data,plain.Data,plain.Size));

@@ -90,6 +90,8 @@ static int keySymbols(void)
     int local;CHECK(xlsLexicalSymbolKey(&symbols,1021,&local)==1 && local);
     CHECK(xlsLexicalSymbolKey(&symbols,7,&local)==7 && !local);
     CHECK(xlsLexicalSymbolKey(&symbols,8,&local)==8 && !local);
+    CHECK(xlsLexicalSymbolKey(&symbols,0,&local)==0 && !local);
+    CHECK(xlsLexicalSymbolKey(&symbols,UINT32_MAX,&local)==UINT32_MAX && !local);
     XL6_SymbolId id;CHECK(xlsLexicalSymbolResolve(&symbols,1,1,&id) && id==1021);
     CHECK(xlsLexicalSymbolResolve(&symbols,UINT32_MAX,0,&id) && id==UINT32_MAX);
     CHECK(!xlsLexicalSymbolResolve(&symbols,0,1,&id) && !xlsLexicalSymbolResolve(&symbols,3,1,&id));

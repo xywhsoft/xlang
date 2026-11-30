@@ -62,10 +62,10 @@ failed:xlsLexicalSymbolsClear(symbols);return 0;
 XL6_SymbolId xlsLexicalSymbolKey(const xls_lexical_symbols* symbols,XL6_SymbolId symbol,int* local)
 {
     *local=0;if(!symbol || !symbols || !symbols->ready)return symbol;
+    const xls_lexical_symbol* sorted=(const xls_lexical_symbol*)symbols->sorted.Data;
     size_t low=0,high=symbols->sorted.Count;
-    while(low<high){size_t mid=low+(high-low)/2;const xls_lexical_symbol* row=xrtArrayConstGet(&symbols->sorted,mid);if(row->symbol<symbol)low=mid+1;else high=mid;}
-    const xls_lexical_symbol* row=xrtArrayConstGet(&symbols->sorted,low);
-    if(row && row->symbol==symbol){*local=1;return row->slot;}
+    while(low<high){size_t mid=low+(high-low)/2;if(sorted[mid].symbol<symbol)low=mid+1;else high=mid;}
+    if(low<symbols->sorted.Count && sorted[low].symbol==symbol){*local=1;return sorted[low].slot;}
     return symbol;
 }
 int xlsLexicalSymbolResolve(const xls_lexical_symbols* symbols,XL6_SymbolId key,int local,XL6_SymbolId* symbol)

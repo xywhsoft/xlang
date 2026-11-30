@@ -479,7 +479,7 @@ typedef struct xls_ir_key_paths {
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
 static uint64_t xlsIrKeyEntity(xls_ir_key_paths* paths,XL6_SymbolId symbol)
 {
-    uint64_t identity=xlsEntityViewSymbol(paths->entities,symbol);
+    uint64_t identity=symbol ? xlsEntityViewSymbol(paths->entities,symbol) : 0;
     if(paths->observe)paths->observe(paths->observerUser,symbol,identity);
     return identity;
 }
@@ -521,7 +521,7 @@ static int xlsIrKeyNode(xstrbuf* key,const XL6_AstNode* node,size_t depth,int le
     if(lexical && paths->mode==XLS_IR_KEY_FUNCTION){
         /* Explicit declaration slots and absolute IDs are separate domains.
          * Fact-type subtrees keep their complete original symbol identity. */
-        for(size_t i=7;i<=10;++i){
+        for(size_t i=7;i<=10;++i)if(fields[i]){
             int local=0;fields[i]=xlsLexicalSymbolKey(paths->symbols,(XL6_SymbolId)fields[i],&local);
             if(local)envelope|=UINT64_C(1)<<(40+i-7);
         }
@@ -532,13 +532,13 @@ static int xlsIrKeyNode(xstrbuf* key,const XL6_AstNode* node,size_t depth,int le
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
             uint64_t identity=xlsIrKeyEntity(paths,(XL6_SymbolId)fields[i]);
 #else
-            uint64_t identity=xlsEntityViewSymbol(paths->entities,(XL6_SymbolId)fields[i]);
+            uint64_t identity=fields[i] ? xlsEntityViewSymbol(paths->entities,(XL6_SymbolId)fields[i]) : 0;
 #endif
             if(identity){fields[i]=identity;envelope|=UINT64_C(1)<<(44+i-7);}
         }
     }
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
-    if(lexical && paths->mode==XLS_IR_KEY_FUNCTION){
+    if(lexical && paths->mode==XLS_IR_KEY_FUNCTION && fields[XLS_SEM_RECEIVER_KEY_FIELD]){
         int local=0;fields[XLS_SEM_RECEIVER_KEY_FIELD]=xlsLexicalSymbolKey(paths->symbols,(XL6_SymbolId)fields[XLS_SEM_RECEIVER_KEY_FIELD],&local);
         if(local)envelope|=UINT64_C(1)<<48;
     }
