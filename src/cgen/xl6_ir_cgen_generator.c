@@ -461,7 +461,7 @@ static int xl6IrCgenEmitGeneratorInstruction(
                 (size_t)(instruction - module->instructions);
             if ( !xl6IrCgenEmitDirectCall(
                     out, module, instruction, instructionIndex, diags,
-                    "XLIR generator call target is unresolved",XL6_CGEN_VIEW_CHECKED,false) ) return 0;
+                    "XLIR generator call target is unresolved",XL6_CGEN_VIEW_CHECKED,false,0) ) return 0;
         }
         break;
     case XL6_IR_INSTR_PROTOCOL_CALL:

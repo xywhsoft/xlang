@@ -56,7 +56,8 @@ static int xl6IrCgenEmitInstruction(
     XL6_Output* out, const XL6_IrModule* module,
     const XL6_IrFunction* function, const XL6_IrInstruction* instruction,
     const XL6_IrClosureTarget* closure,
-    size_t instructionIndex, XL6_DiagList* diags,bool readLoop,const XL6_IrLocalForeignPlan* plan)
+    size_t instructionIndex, XL6_DiagList* diags,bool readLoop,XL6_IrBlockId leafSuccess,
+    const XL6_IrLocalForeignPlan* plan)
 {
     XL6_IrCgenViewMode mode=readLoop ? XL6_CGEN_VIEW_READ_LOOP : XL6_CGEN_VIEW_CHECKED;
     bool rawBytes=false;
@@ -260,7 +261,7 @@ static int xl6IrCgenEmitInstruction(
             case XL6_IR_INSTR_CALL:
                 if ( !xl6IrCgenEmitDirectCall(
                         out, module, instruction, instructionIndex, diags,
-                        "XLIR C emitter call target or argument ABI is unresolved",mode,rawBytes) )
+                        "XLIR C emitter call target or argument ABI is unresolved",mode,rawBytes,leafSuccess) )
                     return 0;
                 break;
             case XL6_IR_INSTR_VIRTUAL_CALL:

@@ -1030,7 +1030,8 @@ static int xl6IrCgenEmitPreparationRollback(
 static int xl6IrCgenEmitDirectCall(
     XL6_Output* out, const XL6_IrModule* module,
     const XL6_IrInstruction* instruction, size_t instructionIndex,
-    XL6_DiagList* diags, const char* unresolvedDiagnostic,XL6_IrCgenViewMode viewMode,bool rawBytes)
+    XL6_DiagList* diags, const char* unresolvedDiagnostic,XL6_IrCgenViewMode viewMode,bool rawBytes,
+    XL6_IrBlockId leafSuccess)
 {
     const XL6_IrCallTarget* target = instruction != NULL
         ? xl6IrCallTargetGet(module, instruction->targetSymbol) : NULL;
@@ -1078,20 +1079,20 @@ static int xl6IrCgenEmitDirectCall(
         if (viewMode==XL6_CGEN_VIEW_LOCAL_OWNER)
             snprintf(receiver,sizeof(receiver),"v%u",(unsigned)module->operands[instruction->firstOperand]);
         else snprintf(receiver,sizeof(receiver),"native_view_0.raw");
-        xl6OutputPrintf(out,"    xl6_foreign_error_result fr%zu = {false, NULL};\n"
+        xl6OutputPrintf(out,"    xl6_foreign_error_result fr%zu;\n"
             "    if (%s) {\n",instructionIndex,viewMode==XL6_CGEN_VIEW_LOCAL_OWNER ? receiver : "native_view_0.self");
         if (viewMode==XL6_CGEN_VIEW_LOCAL_OWNER)
             xl6OutputPuts("      if (!native_read_queues.retirement) xl6ForeignViewReadLoopQueuesV1(&native_read_queues);\n",out);
         xl6OutputPrintf(out,"      int leaf_status = %s((%s)%s",target->cName,root->cName,receiver);
         for (size_t p=1;p<target->parameterCount;++p)
             xl6OutputPrintf(out,", v%u",(unsigned)module->operands[instruction->firstOperand+p]);
-        xl6OutputPrintf(out,", &%s);\n"
-            "      bool leaf_failed = leaf_status != %d;\n"
-            "      if (leaf_failed || xl6ForeignViewReadLoopPendingInlineV1(&native_read_queues))\n"
-            "        fr%zu = xl6ForeignViewReadLoopFinishV2(%s,leaf_status,leaf_failed,\"%s\");\n"
-            "      else fr%zu.ok = true;\n"
-            "    } else {\n",
-            nativeResult,target->nativeSuccessCode,instructionIndex,
+        xl6OutputPrintf(out,", &%s);\n      bool leaf_failed = leaf_status != %d;\n",
+            nativeResult,target->nativeSuccessCode);
+        xl6OutputPuts("      if (!leaf_failed && !xl6ForeignViewReadLoopPendingInlineV1(&native_read_queues))\n",out);
+        if (leafSuccess) xl6OutputPrintf(out,"        goto b%u;\n",(unsigned)leafSuccess);
+        else xl6OutputPrintf(out,"        fr%zu = (xl6_foreign_error_result){true, NULL};\n",instructionIndex);
+        xl6OutputPrintf(out,"      else fr%zu = xl6ForeignViewReadLoopFinishV2(%s,leaf_status,leaf_failed,\"%s\");\n"
+            "    } else {\n      fr%zu = (xl6_foreign_error_result){false, NULL};\n",instructionIndex,
             viewMode==XL6_CGEN_VIEW_LOCAL_OWNER ? "NULL" : "&native_view_0",target->cName,instructionIndex);
         xl6OutputPrintf(out,"    xl6_foreign_error_scope fs%zu = {0};\n    if (xl6ForeignCallBegin(&fs%zu)) {\n",
             instructionIndex,instructionIndex);

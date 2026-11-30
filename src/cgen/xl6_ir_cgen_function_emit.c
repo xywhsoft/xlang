@@ -373,10 +373,17 @@ static int xl6IrCgenEmitFunction(
                         out, function, instruction, options) ) { ok=0;break; }
                 lastDebugLine = instruction->sourceSpan.line;
             }
+            XL6_IrBlockId leafSuccess=0;
+            if (instruction->kind==XL6_IR_INSTR_CALL && instruction->result &&
+                j+2==block->firstInstruction+block->instructionCount) {
+                const XL6_IrInstruction* next=instruction+1;
+                if (next->kind==XL6_IR_INSTR_ERROR_TEST &&
+                    module->operands[next->firstOperand]==instruction->result) leafSuccess=next->trueTarget;
+            }
             if ( !xl6IrCgenEmitInstruction(
                     out, module, function, instruction, closure, j, diags,
                     hasReadLoop && (readBlocks[i-function->firstBlock]&READ_CALL) &&
-                    j+2==block->firstInstruction+block->instructionCount,&localOwner) ) { ok=0;break; }
+                    j+2==block->firstInstruction+block->instructionCount,leafSuccess,&localOwner) ) { ok=0;break; }
         }
     }
     xl6OutputPuts("}\n\n", out);
