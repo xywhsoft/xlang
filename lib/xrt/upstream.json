@@ -1,9 +1,7 @@
 {
-  "revision": "804cc769de3030118c2b46ef7af69543d1b82d9d",
+  "revision": "057433211e43015bb5799da7518643988bf90b4b",
   "dirty": false,
-  "snapshotMode": "immutable-git-export",
-  "sourceRepository": "D:\\GIT\\xrt",
-  "sourceSha256": "1af885138ac2029288cd32866ddad36383b0b989a337bfb8c69a5831a2be51b2",
+  "sourceSha256": "ae3843b8e27b446101f74e8673d9421d494f061ea464dc9a0198dbc277929e3c",
   "checks": [
     {
       "tool": "check_release_maturity.py",

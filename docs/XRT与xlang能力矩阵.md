@@ -4,12 +4,12 @@
 
 ## 契约结论
 
-- XRT 核心公共函数：3485。
-- xruntime 产品公共函数：3950，其中扩展自有 465。
-- 低层能力：3950 个函数全部进入 TCC 符号面，可通过显式 `extern "xrt..."` 使用。
+- XRT 核心公共函数：3511。
+- xruntime 产品公共函数：3976，其中扩展自有 465。
+- 低层能力：3976 个函数全部进入 TCC 符号面，可通过显式 `extern "xrt..."` 使用。
 - 头文件内联辅助函数单独记录于 `headerInlineReferences`，不增加外部符号数量；未声明的新引用仍报错。
 - 显式扩展产品的 42 项 API 引用单列于 `externalProductReferences`，核对真实公共声明、提供方和指定使用方，不增加核心 API／符号或延期数量；引用不代表功能验收。
-- 语言内核或标准库已直接使用：2621 个函数。其余 1329 个保留为低层能力，不视为功能丢失。
+- 语言内核或标准库已直接使用：2621 个函数。其余 1355 个保留为低层能力，不视为功能丢失。
 - 已迁出核心但尚待扩展库适配的旧引用：0，仅包含 xhttp=0、xws=0、xregex=0。
 
 逐 API 详情可执行 `python tools/gen_xrt_xlang_matrix.py --report build/reports/xrt_xlang_api_matrix.json` 生成。
@@ -34,12 +34,13 @@
 | xrt | `include/xrt/coroutine.h` | 47 | 0 | 47 |
 | xrt | `include/xrt/crc32.h` | 2 | 1 | 1 |
 | xrt | `include/xrt/crypto.h` | 123 | 112 | 11 |
+| xrt | `include/xrt/currency.h` | 13 | 0 | 13 |
 | xrt | `include/xrt/environment.h` | 4 | 4 | 0 |
 | xrt | `include/xrt/error.h` | 37 | 33 | 4 |
 | xrt | `include/xrt/error_format.h` | 1 | 0 | 1 |
 | xrt | `include/xrt/event_waiter.h` | 4 | 0 | 4 |
 | xrt | `include/xrt/executor.h` | 19 | 13 | 6 |
-| xrt | `include/xrt/file.h` | 101 | 94 | 7 |
+| xrt | `include/xrt/file.h` | 103 | 94 | 9 |
 | xrt | `include/xrt/file_async.h` | 34 | 28 | 6 |
 | xrt | `include/xrt/future.h` | 75 | 59 | 16 |
 | xrt | `include/xrt/future_bridge.h` | 10 | 0 | 10 |
@@ -66,7 +67,7 @@
 | xrt | `include/xrt/memory.h` | 20 | 5 | 15 |
 | xrt | `include/xrt/memory_debug.h` | 11 | 3 | 8 |
 | xrt | `include/xrt/memory_stats.h` | 4 | 4 | 0 |
-| xrt | `include/xrt/net.h` | 212 | 125 | 87 |
+| xrt | `include/xrt/net.h` | 213 | 125 | 88 |
 | xrt | `include/xrt/net_file.h` | 4 | 0 | 4 |
 | xrt | `include/xrt/net_file_future.h` | 17 | 16 | 1 |
 | xrt | `include/xrt/net_frame.h` | 9 | 7 | 2 |
@@ -77,6 +78,7 @@
 | xrt | `include/xrt/pem.h` | 7 | 5 | 2 |
 | xrt | `include/xrt/pool.h` | 58 | 0 | 58 |
 | xrt | `include/xrt/process.h` | 39 | 29 | 10 |
+| xrt | `include/xrt/process_pipe.h` | 7 | 0 | 7 |
 | xrt | `include/xrt/proxy.h` | 40 | 31 | 9 |
 | xrt | `include/xrt/queue.h` | 46 | 0 | 46 |
 | xrt | `include/xrt/random.h` | 39 | 25 | 14 |
@@ -106,14 +108,14 @@
 | xrt | `include/xrt/tls_stream.h` | 111 | 72 | 39 |
 | xrt | `include/xrt/tls_verify.h` | 18 | 9 | 9 |
 | xrt | `include/xrt/udp.h` | 95 | 72 | 23 |
-| xrt | `include/xrt/value.h` | 164 | 135 | 29 |
+| xrt | `include/xrt/value.h` | 166 | 135 | 31 |
 | xrt | `include/xrt/vfs.h` | 31 | 23 | 8 |
 | xrt | `include/xrt/websocket.h` | 57 | 34 | 23 |
 | xrt | `include/xrt/websocket_stream.h` | 57 | 35 | 22 |
 | xrt | `include/xrt/websocket_upgrade.h` | 9 | 9 | 0 |
 | xrt | `include/xrt/x509.h` | 96 | 84 | 12 |
 | xrt | `include/xrt/xid.h` | 11 | 8 | 3 |
-| xrt | `include/xrt/xlon.h` | 36 | 35 | 1 |
+| xrt | `include/xrt/xlon.h` | 37 | 35 | 2 |
 | xrt | `include/xrt/xlonl.h` | 12 | 11 | 1 |
 | xruntime | `extlibs/xruntime/include/xrt/runtime_call.h` | 26 | 26 | 0 |
 | xruntime | `extlibs/xruntime/include/xrt/runtime_convert.h` | 6 | 6 | 0 |
