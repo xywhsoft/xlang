@@ -1,0 +1,108 @@
+import xge
+import "." as perf
+
+func prepare(xge.Shape shape)
+ shape.id(c_uint(7))
+ shape.moveTo(0,0)
+ for i in range(64)
+  shape.lineTo(c_float(i),c_float(i%11))
+ end
+end
+
+func localShape() as int
+ // Generated cleanup owns this resource until the local function returns.
+ auto shape=xge.createShape()
+ return 1
+end
+
+func returnShape() as xge.Shape
+ return xge.createShape()
+end
+
+func consumeReturnedShape() as int
+ auto shape=returnShape()
+ return 1
+end
+
+func returnText(xge.Shape shape) as string
+ return shape.exportSvgPath()
+end
+
+func main(...) as int
+ assert arg.length==5
+ int operation=int(string(arg[1]))
+ int mode=int(string(arg[2]))
+ int count=int(string(arg[3]))
+ bool counters=string(arg[4])=="counts"
+ assert count>0
+ // 0=ID, 1=bounds, 2=create/drop, 3=export SVG to owned text.
+ // 0=direct C, 1=checked C, 2=xlang, 3=one scope, 4=return,
+ // 5=round trip through var. For SVG, modes 0/1 are C take/copy.
+ auto shape=xge.createShape()
+ prepare(shape)
+ if operation<2 and mode<2 then
+  perf.cPrepare(c_bool(mode==1))
+ end
+ int sum=0
+ if counters then
+  perf.countersBegin()
+ end
+ auto start=perf.ticks()
+ if operation<2 then
+  if mode<2 then
+   sum=perf.cLoop(count,operation,c_bool(mode==1))
+  elseif mode==3 then
+   sum=perf.scopedLoop(shape,count,operation)
+  elseif operation==0 then
+   for i in range(count)
+    sum+=int(shape.idGet())
+   end
+  else
+   for i in range(count)
+    auto bounds=shape.getBounds(0.25)
+    sum+=int(bounds.fW+bounds.fH)
+   end
+  end
+ elseif operation==2 then
+  if mode<2 then
+   sum=perf.cLoop(count,operation,c_bool(mode==1))
+  elseif mode==2 then
+   for i in range(count)
+    sum+=localShape()
+   end
+  else
+   for i in range(count)
+    sum+=consumeReturnedShape()
+   end
+  end
+ else
+  if mode<2 then
+   sum=perf.scopedText(shape,count,c_bool(mode==1))
+  elseif mode==2 then
+   for i in range(count)
+    string text=shape.exportSvgPath()
+    sum+=string.byteLen(text)+77
+   end
+  elseif mode==4 then
+   for i in range(count)
+    string text=returnText(shape)
+    sum+=string.byteLen(text)+77
+   end
+  else
+   for i in range(count)
+    var text=shape.exportSvgPath()
+    sum+=string.byteLen(string(text))+77
+   end
+  end
+ end
+ auto elapsed=perf.ticks()-start
+ if counters then
+  perf.countersEnd()
+ end
+ if operation<2 and mode<2 then
+  perf.cFinish()
+ end
+ shape.close()
+ println("sample",elapsed,perf.frequency(),sum)
+ return 0
+end

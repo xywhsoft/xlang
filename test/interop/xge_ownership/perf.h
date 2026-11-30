@@ -1,0 +1,15 @@
+#ifndef XL_XGE_OWNERSHIP_PERF_H
+#define XL_XGE_OWNERSHIP_PERF_H
+#include <xge3_runtime.h>
+
+uint64_t own_perf_clock(void);
+uint64_t own_perf_frequency(void);
+void own_perf_counters_begin(void);
+void own_perf_counters_end(void);
+/* Same straight-line work as the xlang loops. The pointer is never retained. */
+int64_t own_perf_shape_loop(xge_shape_ex shape, int64_t count, int64_t operation);
+int64_t own_perf_text_loop(xge_shape_ex shape, int64_t count, bool copy);
+void own_perf_c_prepare(bool checked);
+void own_perf_c_finish(void);
+int64_t own_perf_c_loop(int64_t count, int64_t operation, bool checked);
+#endif

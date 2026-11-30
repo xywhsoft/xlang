@@ -1,0 +1,19 @@
+import xge
+import "." as perf
+
+func main(...) as int
+ auto shape=xge.createShape()
+ shape.id(c_uint(7))
+ assert perf.scopedLoop(shape,8,0)==56
+ // A closed view must fail before passing any native address to the C loop.
+ shape.close()
+ bool rejected=false
+ try
+  perf.scopedLoop(shape,8,0)
+ catch e
+  rejected=true
+ end
+ assert rejected
+ println("closed Shape rejected before the native batch")
+ return 0
+end

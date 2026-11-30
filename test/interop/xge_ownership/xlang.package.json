@@ -1,0 +1,20 @@
+{
+  "format": "xlang-package-1",
+  "name": "xge_ownership_perf",
+  "version": "1.0.0",
+  "dependencies": [{"name": "xge", "version": "3.0.0", "abiVersion": "2"}],
+  "artifact": {
+    "kind": "source",
+    "cSources": ["perf.c"],
+    "xlSources": ["api.xl"],
+    "includeDirs": ["."],
+    "xrtModules": ["XRT_MODULE_MEMORY_DEBUG"],
+    "runtimeSymbols": [
+      "xl6ForeignViewCallBeginV1", "xl6ForeignViewCallEndV1",
+      "xl6ForeignViewCreateRootWithDomainV1",
+      "xl6ForeignResultProbeReserveRootV1", "xl6ForeignResultProbeObserveV1",
+      "xl6ForeignResultProbeMaterializeRootV1", "xl6ForeignResultProbeEndV1",
+      "xl6ForeignViewReleaseV1", "xl6ErrorScopeBegin"
+    ]
+  }
+}

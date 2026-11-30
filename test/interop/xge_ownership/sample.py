@@ -1,0 +1,87 @@
+"""Sample real static XGE workloads in a single mixed C/xlang executable."""
+from pathlib import Path
+import argparse
+import hashlib
+import json
+import random
+import statistics
+import subprocess
+
+
+# Values are per-call counts. Every mode of an operation must agree exactly.
+CASES = {
+    'id': (0, 400_000, 7, {0: 'native_c', 1: 'checked_c', 2: 'xlang', 3: 'one_scope'}),
+    'bounds': (1, 12_000, 73, {0: 'native_c', 1: 'checked_c', 2: 'xlang', 3: 'one_scope'}),
+    'shape_lifetime': (2, 25_000, 1, {0: 'native_c', 1: 'checked_c', 2: 'xlang_local', 4: 'xlang_return'}),
+    'svg_return': (3, 4_000, 460, {0: 'c_adopt', 1: 'c_copy', 2: 'xlang_local', 4: 'xlang_return', 5: 'xlang_var'}),
+}
+
+
+def sha(path):
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--program', type=Path, required=True)
+    parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('--rounds', type=int, default=9)
+    parser.add_argument('--scale', type=float, default=1)
+    args = parser.parse_args()
+    if args.rounds < 3 or args.scale <= 0:
+        parser.error('Use at least three rounds and a positive scale')
+    program, out = args.program.resolve(), args.out.resolve()
+    digest = sha(program)
+    out.mkdir(parents=True, exist_ok=False)
+    rng = random.Random(20261130)
+    rows = []
+    counters = {}
+
+    def run(name, mode, count, qualifier):
+        operation, _, expected, modes = CASES[name]
+        command = [str(program), str(operation), str(mode), str(count), qualifier]
+        result = subprocess.run(command, cwd=out, text=True, capture_output=True, timeout=120)
+        if result.returncode or result.stderr:
+            raise RuntimeError(f'{command}: {result.returncode}\n{result.stdout}\n{result.stderr}')
+        output = dict((fields[0], list(map(int, fields[1:]))) for fields in
+                      (line.split() for line in result.stdout.splitlines()) if fields)
+        ticks, frequency, check = output['sample']
+        assert ticks > 0 and frequency > 0 and check == expected * count, (command, output)
+        row = dict(workload=name, mode=modes[mode], count=count, checksum=check,
+                   ticks=ticks, frequency=frequency, nsPerOperation=ticks*1e9/(frequency*count))
+        if qualifier == 'counts':
+            alloc, free, realloc, live, size = output['counts']
+            assert live == size == 0 and alloc == free, (command, output)
+            return dict(count=count, allocation=alloc, free=free, reallocation=realloc,
+                        liveCountDelta=live, liveBytesDelta=size)
+        return row
+
+    for name, (_, _, _, modes) in CASES.items():
+        counters[name] = {tag: run(name, mode, 256, 'counts') for mode, tag in modes.items()}
+    # Run one workload at a time. Every round uses all mechanisms with a
+    # seeded independent shuffle to spread machine and cache drift.
+    summary = {}
+    for name, (_, count, _, modes) in CASES.items():
+        count = max(1, round(count*args.scale))
+        samples = {mode: [] for mode in modes.values()}
+        for round_index in range(-2, args.rounds):
+            order = list(modes)
+            rng.shuffle(order)
+            for mode in order:
+                row = run(name, mode, count, 'time')
+                rows.append(dict(round=round_index, **row))
+                if round_index >= 0:
+                    samples[modes[mode]].append(row['nsPerOperation'])
+        summary[name] = {mode: dict(median=statistics.median(values), minimum=min(values), maximum=max(values),
+                                    quartiles=statistics.quantiles(values, n=4, method='inclusive'))
+                         for mode, values in samples.items()}
+        print(name, {k: round(v['median'], 2) for k, v in summary[name].items()}, flush=True)
+    assert sha(program) == digest
+    report = dict(program=str(program), sha256=digest, rounds=args.rounds, warmupRounds=2, scale=args.scale,
+                  summaryNsPerOperation=summary, allocationCounters=counters, samples=rows)
+    (out/'results.json').write_text(json.dumps(report, indent=2)+'\n', encoding='utf-8')
+
+
+if __name__ == '__main__':
+    main()
