@@ -19,6 +19,9 @@ static void workspaceRefreshActivity(server* s,const char* method,const xvalue* 
 }
 static int workspaceRefreshBusy(server* s)
 {
+ /* The empty-cohort refresh can trim the heap. Let editor workers release
+    their closed snapshots before it attempts to return those pages. */
+ if(s->retireEditorThrough)return 1;
  serverLock(&s->lock);int waiting=s->queueCount>s->queueObservations;serverUnlock(&s->lock);
  if(waiting || s->pending>=0 || s->completionPendingId || s->signaturePendingId || s->diagnosticQuery || s->diagnosticReset || s->diagnosticPathCount)return 1;
  xide_language_check* checks[]={s->check,s->guard,s->completion,s->signature};

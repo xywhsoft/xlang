@@ -1,0 +1,185 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "status": "verified",
+  "releaseReady": false,
+  "source": {
+    "path": "ide/src/server/workspace_symbol_refresh.inc",
+    "sha256": "1587e8d67b63f89ee46fa290f5e03df2cb056c8be0f8a5700e44e32dcc7b429f",
+    "bytes": 7249
+  },
+  "platform": {
+    "windows": {
+      "program": {
+        "path": "ide/build/Release/lsp-0143-ordered-retirement-20261130/windows-core/xlang-ls.exe",
+        "sha256": "fabec7de0bbec35aeeec5222479af82e847d6738fe896cf101b97aa84415e58f",
+        "bytes": 11614117
+      },
+      "build": {
+        "path": "ide/build/Release/lsp-0143-ordered-retirement-20261130/windows-core/build-result.json",
+        "sha256": "7920f1e1175cd4d4a336a1b330086c5daddbd1e123ffd00ce6e41855ad00906b",
+        "bytes": 35641
+      },
+      "gate": {
+        "path": "ide/build/Release/lsp-0143-ordered-retirement-20261130/windows-core/gate-result.json",
+        "sha256": "a9131c72d51d5a5a68456dab7255d1d2d97d23996342f0c6b6b7b2020d8ed995",
+        "bytes": 12182
+      },
+      "orderedPairs": 3,
+      "protocol": {
+        "result": {
+          "path": "ide/build/Release/lsp-0143-ordered-retirement-20261130/windows-final/paired-protocol-release-1796050073319102400/result.json",
+          "sha256": "eb50b56d3a451dea6d8e8dc56d9990f0ec41463e65ffecf16cece437dc962e1d",
+          "bytes": 50055
+        },
+        "groups": 47,
+        "passed": 47
+      },
+      "workspace": {
+        "result": {
+          "path": "ide/build/Release/lsp-0143-ordered-retirement-20261130/windows-workspace/result.json",
+          "sha256": "a040a7ddbb6b254f6a24b2023fc96d87a332922a161107d0e1d4d25075d7e47d",
+          "bytes": 560424
+        },
+        "sourceLines": 109256,
+        "roots": 17,
+        "closeCycles": 2,
+        "idleMemoryBytes": 145268736,
+        "idleMemoryMetric": "private"
+      },
+      "workspace-preempt": {
+        "result": {
+          "path": "ide/build/Release/lsp-0143-ordered-retirement-20261130/windows-workspace-preempt/result.json",
+          "sha256": "b6a7a6c9a2abd7cca391de648e123e0b4ad5246d3869056998bd5ac9d0a70425",
+          "bytes": 109744
+        },
+        "sourceLines": 27320,
+        "roots": 5,
+        "closeCycles": 1,
+        "idleMemoryBytes": 90144768,
+        "idleMemoryMetric": "private"
+      },
+      "gui": {
+        "path": "ide/build/Release/lsp-0143-ordered-retirement-20261130/windows-final/paired-gui-qa-1796049996898653000/result.json",
+        "sha256": "5d8db9783d3d7d5dca7dce26a7994d74c3e3467d639df3989f1424824b9f0c44",
+        "bytes": 190194
+      },
+      "guiChecks": 13,
+      "stdioEntry": {
+        "path": "ide/build/Release/lsp-0143-ordered-retirement-20261130/windows-stdio/result.json",
+        "sha256": "b625b133957d772f8bb589eeb4c6deb6b69236c5c1d04dad75f52b2eac068b41",
+        "bytes": 285
+      }
+    },
+    "linux": {
+      "program": {
+        "path": "ide/build/Release/lsp-0143-ordered-retirement-20261130/linux-core/xlang-ls",
+        "sha256": "35ac80755a0463898b0aeb17e9fb92ffd7223b6ebad1e9cf035a303f1a159f22",
+        "bytes": 6776952
+      },
+      "build": {
+        "path": "ide/build/Release/lsp-0143-ordered-retirement-20261130/linux-core/build-result.json",
+        "sha256": "deea779adbbbff7db5d5272a252394098a5ff44466a0d6fccf387e4b9484621f",
+        "bytes": 34629
+      },
+      "gate": {
+        "path": "ide/build/Release/lsp-0143-ordered-retirement-20261130/linux-core/gate-result.json",
+        "sha256": "90e1a75e58eda7baf4e7193f17ac73f54184111d69bd40ed145f15e26c86f635",
+        "bytes": 11864
+      },
+      "orderedPairs": 3,
+      "protocol": {
+        "result": {
+          "path": "ide/build/Release/lsp-0143-ordered-retirement-20261130/linux-protocol/result.json",
+          "sha256": "bcdffafeefbcabf181cd9a34a3669a12dcbc6f81f475f71668fa929b7f7ef737",
+          "bytes": 41187
+        },
+        "groups": 47,
+        "passed": 46,
+        "failedGroup": "native_selection"
+      },
+      "workspace": {
+        "result": {
+          "path": "ide/build/Release/lsp-0143-ordered-retirement-20261130/linux-workspace/result.json",
+          "sha256": "d3ac04ffccdc96f12cf4e379a73df875183f7138994a14a0bac9b26621e42838",
+          "bytes": 227338
+        },
+        "sourceLines": 109256,
+        "roots": 17,
+        "closeCycles": 2,
+        "idleMemoryBytes": 227049472,
+        "idleMemoryMetric": "privateResident"
+      },
+      "workspace-preempt": {
+        "result": {
+          "path": "ide/build/Release/lsp-0143-ordered-retirement-20261130/linux-workspace-preempt/result.json",
+          "sha256": "a67ce188f3580b7f56eb0c3041cccfcd952dc32efa8924ccb5a6b12009afcc46",
+          "bytes": 45988
+        },
+        "sourceLines": 27320,
+        "roots": 5,
+        "closeCycles": 1,
+        "idleMemoryBytes": 112472064,
+        "idleMemoryMetric": "privateResident"
+      }
+    }
+  },
+  "tools": [
+    {
+      "path": "ide/build/Release/lsp-0143-ordered-retirement-20261130/build-retirement.py",
+      "sha256": "43089d106d0190bf7ef5503e112d415a7cd9657b0e3154cdfec64f757d03ad07",
+      "bytes": 5772
+    },
+    {
+      "path": "ide/build/Release/lsp-0143-ordered-retirement-20261130/check-retirement.py",
+      "sha256": "e0b9af14bcd990ae3c10432ba9408cb72ebb8d12d07af5e3f15003cf0c585085",
+      "bytes": 4789
+    }
+  ],
+  "knownDiagnosticFailure": {
+    "operation": "Deleting the selected imported package manifest during report admission.",
+    "failedRoots": 1,
+    "cases": {
+      "protocolCandidate": {
+        "program": {
+          "path": "ide/build/Release/lsp-0143-ordered-retirement-20261130/linux-core/xlang-ls",
+          "sha256": "35ac80755a0463898b0aeb17e9fb92ffd7223b6ebad1e9cf035a303f1a159f22",
+          "bytes": 6776952
+        },
+        "result": {
+          "path": "ide/build/Release/lsp-0143-ordered-retirement-20261130/linux-protocol/native_selection-result.json",
+          "sha256": "c1ee287aed41c9de38f31c6e9be9c8f86ed0cad52481b9bac52c3a12fd259710",
+          "bytes": 6543
+        }
+      },
+      "isolatedBaseline": {
+        "program": {
+          "path": "ide/build/Release/lsp-0142-ascii-coordinates-20261130/linux/xlang-ls",
+          "sha256": "30e31056c0328bc9cf2097f2fbbdd0798bddb50248466a69a9aea80f5dd76f3e",
+          "bytes": 6776952
+        },
+        "result": {
+          "path": "ide/build/Release/lsp-0143-ordered-retirement-20261130/linux-native-selection-baseline/result.json",
+          "sha256": "82e472197dfaee50980d90853b96b28046ed4c9c25ce6ca9e3933f2108d171c7",
+          "bytes": 6535
+        }
+      },
+      "isolatedCandidate": {
+        "program": {
+          "path": "ide/build/Release/lsp-0143-ordered-retirement-20261130/linux-core/xlang-ls",
+          "sha256": "35ac80755a0463898b0aeb17e9fb92ffd7223b6ebad1e9cf035a303f1a159f22",
+          "bytes": 6776952
+        },
+        "result": {
+          "path": "ide/build/Release/lsp-0143-ordered-retirement-20261130/linux-native-selection-candidate/result.json",
+          "sha256": "b037906965aa14dd248e444a7ce4b211775296044c19e0c35a2d0acc2037af2d",
+          "bytes": 6541
+        }
+      }
+    }
+  },
+  "installedLanguageServerVersion": {
+    "windows": "0.110",
+    "linux": "0.135"
+  }
+}
