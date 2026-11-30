@@ -22,6 +22,8 @@ python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mod
 
 正式对照或同版本校准因资源下限中止时，使用 `--resume-performance <中断的 qualification.json>`。沿用同一个候选清单、模式、对数和进程对等待设置，另外指定输出目录。续跑保留已通过校验的完整进程对和它们的资源记录，中断的进程对会从两边的首次请求开始重测。续跑仍需通过 5 GiB 启动预检，并以全部请求重新计算 96 项门槛。若再次中断且完成了新的进程对，可以从最新一份收据继续。
 
+0.136 的实机对照从 960 次请求续跑到 1,170 次，同版本校准从 840 次续跑到 1,080 次。两项分别保留了 39 和 36 对完整进程，均在下一对的提交额度预检中止。候选状态为 `performance-pending`。[正式矩阵续跑记录](../../dev/release-materials/provenance/lsp-win-0136-formal-resume-20261201.json)
+
 0.129 的 Windows 同版本校准复跑在完成 1,409 次请求后触发资源门槛，当时可用提交额度为 2.87 GiB。95 批追加记录逐项吻合退出报告。以同批数据重算，旧方式在测试过程中会写入 437.5 MiB，追加日志实际写入 5.59 MiB。顺序和成对两种运行方式均通过实机检查，历史校准收据可重放。0.129 的正式性能验收仍待完成。[追加记录验收](../../dev/release-materials/provenance/lsp-matrix-checkpoint-20261130.json)
 
 大工作区收据可以从仓库内的工具生成。Windows x64 随包验收使用 17 个根文件、8 次成员编辑和两轮关闭重开。

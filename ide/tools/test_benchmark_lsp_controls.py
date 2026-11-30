@@ -6,7 +6,7 @@ import os
 import subprocess
 import sys
 import unittest
-from itertools import product
+from itertools import count, product
 from pathlib import Path, PureWindowsPath
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
@@ -547,6 +547,7 @@ class FunctionalResumeTests(unittest.TestCase):
         with (patch.object(benchmark, 'Counters', return_value=counters),
               patch.object(benchmark, 'AutomaticClient', Client),
               patch.object(benchmark, 'initialize'), patch.object(benchmark, 'checked', checked),
+              patch.object(benchmark.time, 'perf_counter_ns', side_effect=count(step=1000)),
               redirect_stdout(StringIO())):
             original, _, _, _, _ = start('source')
             self.assertEqual(started, ['baseline', 'candidate', 'candidate', 'baseline'] if performance

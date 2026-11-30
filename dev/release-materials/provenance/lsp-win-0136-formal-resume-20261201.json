@@ -1,0 +1,247 @@
+{
+  "schema": 1,
+  "date": "2026-12-01",
+  "platform": "win_x64",
+  "candidate": "0.136",
+  "installed": "0.110",
+  "status": "performance-pending",
+  "resumeToolCommit": "7c4a184f9afabe93bb7d6ea8b9876010563828f0",
+  "candidateReport": {
+    "path": "ide/build/Release/lsp-0145-release-0136-20261130/windows-final/candidate-report.json",
+    "sha256": "bcd2b49265e71593c0f4b0a11bf43bae99ced3501fdd1b826d5045437e413ac2",
+    "bytes": 2762
+  },
+  "readiness": {
+    "path": "ide/build/Release/lsp-0145-release-0136-20261130/windows-final/formal-resumed-20261201-003036/readiness.json",
+    "sha256": "04eeac20732cf14a8a6d5a1205b11f6a2d3d2c7a08309501d4743a49a574f2f0",
+    "bytes": 4407
+  },
+  "attempts": [
+    {
+      "path": "ide/build/Release/lsp-0145-release-0136-20261130/windows-final/formal-0.136-20261201-001648",
+      "comparison": {
+        "path": "ide/build/Release/lsp-0145-release-0136-20261130/windows-final/formal-0.136-20261201-001648/comparison/qualification.json",
+        "sha256": "8a219c7e2cd998c3baf08cc5bd1e8c2017721b8e25e24391ffefb99082477dc7",
+        "bytes": 3472,
+        "status": "benchmark-failed",
+        "requests": 960,
+        "processes": 64,
+        "preflight": [
+          {
+            "time": 1796055408.5104134,
+            "requiredGiB": 5,
+            "phase": "initial",
+            "length": 64,
+            "load": 63,
+            "totalPhysical": 34303627264,
+            "availablePhysical": 12691574784,
+            "totalCommit": 38598594560,
+            "availableCommit": 5999558656,
+            "totalVirtual": 140737488224256,
+            "availableVirtual": 140733071835136,
+            "availableExtended": 0
+          }
+        ],
+        "reusable": {
+          "path": "ide/build/Release/lsp-0145-release-0136-20261130/windows-final/formal-0.136-20261201-001648/comparison/qualification.json",
+          "sha256": "8a219c7e2cd998c3baf08cc5bd1e8c2017721b8e25e24391ffefb99082477dc7",
+          "bytes": 3472,
+          "completePairs": 32,
+          "requests": 960,
+          "processes": 64,
+          "pairAdmissionReadings": 32
+        }
+      },
+      "calibration": {
+        "path": "ide/build/Release/lsp-0145-release-0136-20261130/windows-final/formal-0.136-20261201-001648/calibration/qualification.json",
+        "sha256": "0b480dc91b54ab5e4659cf72e015bc21747b37384cb630b2b2b6b99c674b7ae4",
+        "bytes": 2282,
+        "status": "resource-preflight",
+        "requests": 0,
+        "processes": 0,
+        "preflight": [
+          {
+            "time": 1796055563.485339,
+            "requiredGiB": 5,
+            "phase": "initial",
+            "length": 64,
+            "load": 74,
+            "totalPhysical": 34303627264,
+            "availablePhysical": 8759357440,
+            "totalCommit": 38598594560,
+            "availableCommit": 2209804288,
+            "totalVirtual": 140737488224256,
+            "availableVirtual": 140733071835136,
+            "availableExtended": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "ide/build/Release/lsp-0145-release-0136-20261130/windows-final/formal-resumed-20261201-002527",
+      "admission": {
+        "path": "ide/build/Release/lsp-0145-release-0136-20261130/windows-final/formal-resumed-20261201-002527/admission.jsonl",
+        "sha256": "197ec0896c8a72cd832625f68bf010d79c195cdf1a6983d21981b2b4edc08108",
+        "bytes": 837
+      },
+      "comparison": {
+        "path": "ide/build/Release/lsp-0145-release-0136-20261130/windows-final/formal-resumed-20261201-002527/comparison/qualification.json",
+        "sha256": "703f5f4f11977a810be4adcc8f9d3e03fe6bb8c3066fcd1db86d529b340d4c03",
+        "bytes": 3646,
+        "status": "benchmark-failed",
+        "requests": 1170,
+        "processes": 78,
+        "preflight": [
+          {
+            "time": 1796055928.5507011,
+            "requiredGiB": 5,
+            "phase": "initial",
+            "length": 64,
+            "load": 65,
+            "totalPhysical": 34303627264,
+            "availablePhysical": 11757469696,
+            "totalCommit": 38598594560,
+            "availableCommit": 5453467648,
+            "totalVirtual": 140737488224256,
+            "availableVirtual": 140733071835136,
+            "availableExtended": 0
+          }
+        ],
+        "reusable": {
+          "path": "ide/build/Release/lsp-0145-release-0136-20261130/windows-final/formal-resumed-20261201-002527/comparison/qualification.json",
+          "sha256": "703f5f4f11977a810be4adcc8f9d3e03fe6bb8c3066fcd1db86d529b340d4c03",
+          "bytes": 3646,
+          "completePairs": 39,
+          "requests": 1170,
+          "processes": 78,
+          "pairAdmissionReadings": 40
+        }
+      },
+      "calibration": {
+        "path": "ide/build/Release/lsp-0145-release-0136-20261130/windows-final/formal-resumed-20261201-002527/calibration/qualification.json",
+        "sha256": "024ae0e845a42e5a8c46eef577da98ba921fd4fb58410acda6ae47794c0b3c47",
+        "bytes": 3455,
+        "status": "benchmark-failed",
+        "requests": 840,
+        "processes": 56,
+        "preflight": [
+          {
+            "time": 1796056080.3887644,
+            "requiredGiB": 5,
+            "phase": "initial",
+            "length": 64,
+            "load": 64,
+            "totalPhysical": 34303627264,
+            "availablePhysical": 12016467968,
+            "totalCommit": 38598594560,
+            "availableCommit": 5726588928,
+            "totalVirtual": 140737488224256,
+            "availableVirtual": 140733071835136,
+            "availableExtended": 0
+          }
+        ],
+        "reusable": {
+          "path": "ide/build/Release/lsp-0145-release-0136-20261130/windows-final/formal-resumed-20261201-002527/calibration/qualification.json",
+          "sha256": "024ae0e845a42e5a8c46eef577da98ba921fd4fb58410acda6ae47794c0b3c47",
+          "bytes": 3455,
+          "completePairs": 28,
+          "requests": 840,
+          "processes": 56,
+          "pairAdmissionReadings": 28
+        }
+      }
+    },
+    {
+      "path": "ide/build/Release/lsp-0145-release-0136-20261130/windows-final/formal-resumed-20261201-003036",
+      "admission": {
+        "path": "ide/build/Release/lsp-0145-release-0136-20261130/windows-final/formal-resumed-20261201-003036/admission.jsonl",
+        "sha256": "c5c5f621f7ecd1cddd977823ae0bc50857bc44720ce57572e744191b93c1600f",
+        "bytes": 835
+      },
+      "comparison": {
+        "path": "ide/build/Release/lsp-0145-release-0136-20261130/windows-final/formal-resumed-20261201-003036/comparison/qualification.json",
+        "sha256": "c3e8dd42407a349125396ba78de778150e5325b8c537ba8fac2eec36ee7b70b5",
+        "bytes": 2285,
+        "status": "resource-preflight",
+        "requests": 0,
+        "processes": 0,
+        "preflight": [
+          {
+            "time": 1796056258.2898195,
+            "requiredGiB": 5,
+            "phase": "initial",
+            "length": 64,
+            "load": 65,
+            "totalPhysical": 34303627264,
+            "availablePhysical": 11894398976,
+            "totalCommit": 38598594560,
+            "availableCommit": 5249208320,
+            "totalVirtual": 140737488224256,
+            "availableVirtual": 140733071835136,
+            "availableExtended": 0
+          }
+        ]
+      },
+      "calibration": {
+        "path": "ide/build/Release/lsp-0145-release-0136-20261130/windows-final/formal-resumed-20261201-003036/calibration/qualification.json",
+        "sha256": "38edbddc8330eaf5e54e83036b39d5cf4d9e59cfc3b569fc673a0460fe1a8277",
+        "bytes": 3634,
+        "status": "benchmark-failed",
+        "requests": 1080,
+        "processes": 72,
+        "preflight": [
+          {
+            "time": 1796056264.1011357,
+            "requiredGiB": 5,
+            "phase": "initial",
+            "length": 64,
+            "load": 62,
+            "totalPhysical": 34303627264,
+            "availablePhysical": 13005242368,
+            "totalCommit": 38598594560,
+            "availableCommit": 6327099392,
+            "totalVirtual": 140737488224256,
+            "availableVirtual": 140733071835136,
+            "availableExtended": 0
+          }
+        ],
+        "reusable": {
+          "path": "ide/build/Release/lsp-0145-release-0136-20261130/windows-final/formal-resumed-20261201-003036/calibration/qualification.json",
+          "sha256": "38edbddc8330eaf5e54e83036b39d5cf4d9e59cfc3b569fc673a0460fe1a8277",
+          "bytes": 3634,
+          "completePairs": 36,
+          "requests": 1080,
+          "processes": 72,
+          "pairAdmissionReadings": 36
+        }
+      }
+    }
+  ],
+  "latestReusableEvidence": {
+    "comparison": {
+      "path": "ide/build/Release/lsp-0145-release-0136-20261130/windows-final/formal-resumed-20261201-002527/comparison/qualification.json",
+      "sha256": "703f5f4f11977a810be4adcc8f9d3e03fe6bb8c3066fcd1db86d529b340d4c03",
+      "bytes": 3646,
+      "completePairs": 39,
+      "requests": 1170,
+      "processes": 78,
+      "pairAdmissionReadings": 40
+    },
+    "calibration": {
+      "path": "ide/build/Release/lsp-0145-release-0136-20261130/windows-final/formal-resumed-20261201-003036/calibration/qualification.json",
+      "sha256": "38edbddc8330eaf5e54e83036b39d5cf4d9e59cfc3b569fc673a0460fe1a8277",
+      "bytes": 3634,
+      "completePairs": 36,
+      "requests": 1080,
+      "processes": 72,
+      "pairAdmissionReadings": 36
+    }
+  },
+  "controlTests": {
+    "path": "ide/build/Release/lsp-0145-release-0136-20261130/windows-final/formal-resumed-20261201-002527/control-tests.log",
+    "sha256": "f706df8514b95a2378e860319f285b9ae4a1bfeea9b0b611e3013d3a194f8fc6",
+    "bytes": 102,
+    "tests": 37
+  },
+  "runtimeReplaced": false
+}
