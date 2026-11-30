@@ -1,0 +1,581 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "platform": "win_x64",
+  "serverVersion": "0.134",
+  "status": "diagnostic",
+  "promotion": "performance-pending",
+  "priorMatrix": {
+    "path": "dev/release-materials/provenance/lsp-0134-windows-matrix-20261130.json",
+    "sha256": "99f49157d6b47394bcf6c29fd939abfaeb7cf1f1d906a54bdbaa67fe01c38872",
+    "bytes": 9960
+  },
+  "method": {
+    "counter": "QueryPerformanceCounter",
+    "source": "native in-process checks plus host projection using the current release runtime",
+    "request": "xlang/check after didOpen, four literal edits, and an unchanged repeat",
+    "scales": [
+      32,
+      512
+    ],
+    "topologies": [
+      "single",
+      "imported"
+    ],
+    "pairsPerCase": 4,
+    "comparison": "Alternating qualified uninstrumented and instrumented 0.134 in independent processes. Response comparison excludes analysis counters and duration, which are implementation telemetry. Synthetic literal workloads locate costs. They do not replace the release matrix."
+  },
+  "runs": [
+    {
+      "name": "adapter-profile",
+      "identity": {
+        "baseline": "71dc9193e42b80d7b46ba185815635c7e5e2b8a85603af41241875fb206086ea",
+        "instrumented": "ec2ad3a2506ed810d1031aac5ba87e371d5da483a49dfe03e66a0e249a05bcf7"
+      },
+      "requests": 192,
+      "processes": 32,
+      "standardFactsMatched": true,
+      "minimumObservedCommitBytes": 7985598464,
+      "summary": {
+        "32-imported": {
+          "cold": {
+            "check": 47.4971,
+            "report": 0.2741,
+            "reportBytes": 1773.0,
+            "read": 0.0469,
+            "graph": 0.2003,
+            "hostProjection": 2.7974,
+            "validation": 0.3464,
+            "wallMs": 52.6309
+          },
+          "edit": {
+            "check": 8.7379,
+            "report": 0.2318,
+            "reportBytes": 1773.0,
+            "read": 0.0504,
+            "graph": 0.1636,
+            "hostProjection": 2.0737,
+            "validation": 0.2478,
+            "wallMs": 12.7873
+          },
+          "repeat": {
+            "check": 0.1353,
+            "report": 0.2212,
+            "reportBytes": 1773.0,
+            "read": 0.0386,
+            "graph": 0.1621,
+            "hostProjection": 0.1228,
+            "validation": 0.1918,
+            "wallMs": 1.5945
+          }
+        },
+        "32-single": {
+          "cold": {
+            "check": 47.6454,
+            "report": 0.0308,
+            "reportBytes": 770.0,
+            "read": 0.0336,
+            "graph": 0.0494,
+            "hostProjection": 2.4228,
+            "validation": 0.0195,
+            "wallMs": 51.2393
+          },
+          "edit": {
+            "check": 7.3181,
+            "report": 0.0176,
+            "reportBytes": 770.0,
+            "read": 0.0283,
+            "graph": 0.0297,
+            "hostProjection": 1.5312,
+            "validation": 0.0178,
+            "wallMs": 10.3215
+          },
+          "repeat": {
+            "check": 0.0493,
+            "report": 0.0152,
+            "reportBytes": 770.0,
+            "read": 0.0208,
+            "graph": 0.0293,
+            "hostProjection": 0.1167,
+            "validation": 0.0092,
+            "wallMs": 0.7841
+          }
+        },
+        "512-imported": {
+          "cold": {
+            "check": 1008.982,
+            "report": 0.3397,
+            "reportBytes": 1778.0,
+            "read": 0.0486,
+            "graph": 0.5704,
+            "hostProjection": 42.6232,
+            "validation": 0.3478,
+            "wallMs": 1061.9783
+          },
+          "edit": {
+            "check": 191.8186,
+            "report": 0.2747,
+            "reportBytes": 1778.0,
+            "read": 0.0597,
+            "graph": 0.4661,
+            "hostProjection": 23.1066,
+            "validation": 0.3693,
+            "wallMs": 223.2733
+          },
+          "repeat": {
+            "check": 0.1978,
+            "report": 0.3466,
+            "reportBytes": 1778.0,
+            "read": 0.0508,
+            "graph": 0.5521,
+            "hostProjection": 1.4099,
+            "validation": 0.2356,
+            "wallMs": 3.8058
+          }
+        },
+        "512-single": {
+          "cold": {
+            "check": 856.5486,
+            "report": 0.0362,
+            "reportBytes": 773.0,
+            "read": 0.0377,
+            "graph": 0.405,
+            "hostProjection": 30.2013,
+            "validation": 0.021,
+            "wallMs": 894.223
+          },
+          "edit": {
+            "check": 158.4981,
+            "report": 0.0199,
+            "reportBytes": 773.0,
+            "read": 0.0373,
+            "graph": 0.2804,
+            "hostProjection": 13.2793,
+            "validation": 0.0217,
+            "wallMs": 178.3204
+          },
+          "repeat": {
+            "check": 0.0527,
+            "report": 0.0175,
+            "reportBytes": 773.0,
+            "read": 0.0244,
+            "graph": 0.3255,
+            "hostProjection": 1.3093,
+            "validation": 0.0115,
+            "wallMs": 2.4219
+          }
+        }
+      },
+      "result": {
+        "path": "ide/build/Release/lsp-0135-native-adapter-20261130/adapter-profile/result.json",
+        "sha256": "d9bcb1808b662a0df568eaceb6f9861576a54783c26ddea5d5ff874e45f87b23",
+        "bytes": 346365
+      },
+      "build": {
+        "path": "ide/build/Release/lsp-0135-native-adapter-20261130/adapter-profile-image/build-result.json",
+        "sha256": "62623881de1a01b85a6d0865b5a7d1a680b0bb08297416368b21e51a2da198ff",
+        "bytes": 25067
+      }
+    },
+    {
+      "name": "native-profile",
+      "identity": {
+        "baseline": "71dc9193e42b80d7b46ba185815635c7e5e2b8a85603af41241875fb206086ea",
+        "instrumented": "f1836dde98b80f88395b4c0a239b2ae81ea7059f9a0bd1f9932c0eb077871290"
+      },
+      "requests": 192,
+      "processes": 32,
+      "standardFactsMatched": true,
+      "minimumObservedCommitBytes": 8238202880,
+      "summary": {
+        "32-imported": {
+          "cold": {
+            "parse": 9.7645,
+            "semantic": 27.1458,
+            "index": 1.9876,
+            "ir": 11.8751,
+            "validateCore": 1.1077,
+            "check": 52.1139,
+            "report": 0.2698,
+            "reportBytes": 1770.0,
+            "read": 0.0504,
+            "graph": 0.2296,
+            "hostProjection": 3.3499,
+            "validation": 0.2791,
+            "wallMs": 57.6177
+          },
+          "edit": {
+            "parse": 1.022,
+            "semantic": 1.05,
+            "index": 1.6218,
+            "ir": 5.2691,
+            "validateCore": 0.1904,
+            "check": 9.139,
+            "report": 0.2407,
+            "reportBytes": 1770.0,
+            "read": 0.0581,
+            "graph": 0.179,
+            "hostProjection": 2.249,
+            "validation": 0.2921,
+            "wallMs": 13.4716
+          },
+          "repeat": {
+            "parse": 0.0,
+            "semantic": 0.0,
+            "index": 0.0,
+            "ir": 0.0,
+            "validateCore": 0.0,
+            "check": 0.1743,
+            "report": 0.2094,
+            "reportBytes": 1770.0,
+            "read": 0.0354,
+            "graph": 0.1513,
+            "hostProjection": 0.1248,
+            "validation": 0.214,
+            "wallMs": 1.7344
+          }
+        },
+        "32-single": {
+          "cold": {
+            "parse": 2.6045,
+            "semantic": 26.6487,
+            "index": 2.3871,
+            "ir": 15.4167,
+            "validateCore": 1.0501,
+            "check": 57.4048,
+            "report": 0.0381,
+            "reportBytes": 769.0,
+            "read": 0.0389,
+            "graph": 0.0703,
+            "hostProjection": 2.6795,
+            "validation": 0.0191,
+            "wallMs": 61.2657
+          },
+          "edit": {
+            "parse": 0.6534,
+            "semantic": 0.9077,
+            "index": 1.4423,
+            "ir": 6.2853,
+            "validateCore": 0.0196,
+            "check": 9.9137,
+            "report": 0.0195,
+            "reportBytes": 769.0,
+            "read": 0.0411,
+            "graph": 0.0466,
+            "hostProjection": 1.7843,
+            "validation": 0.0183,
+            "wallMs": 13.0465
+          },
+          "repeat": {
+            "parse": 0.0,
+            "semantic": 0.0,
+            "index": 0.0,
+            "ir": 0.0,
+            "validateCore": 0.0,
+            "check": 0.0437,
+            "report": 0.0149,
+            "reportBytes": 769.0,
+            "read": 0.0245,
+            "graph": 0.0323,
+            "hostProjection": 0.1273,
+            "validation": 0.0121,
+            "wallMs": 0.8494
+          }
+        },
+        "512-imported": {
+          "cold": {
+            "parse": 196.9916,
+            "semantic": 458.7083,
+            "index": 61.3824,
+            "ir": 257.7468,
+            "validateCore": 11.1495,
+            "check": 992.8418,
+            "report": 0.3367,
+            "reportBytes": 1775.0,
+            "read": 0.0493,
+            "graph": 0.4569,
+            "hostProjection": 42.7083,
+            "validation": 0.3437,
+            "wallMs": 1043.2149
+          },
+          "edit": {
+            "parse": 7.0747,
+            "semantic": 14.0359,
+            "index": 33.0303,
+            "ir": 144.3731,
+            "validateCore": 0.3166,
+            "check": 202.7307,
+            "report": 0.2561,
+            "reportBytes": 1775.0,
+            "read": 0.0592,
+            "graph": 0.4552,
+            "hostProjection": 22.9277,
+            "validation": 0.4231,
+            "wallMs": 232.8628
+          },
+          "repeat": {
+            "parse": 0.0,
+            "semantic": 0.0,
+            "index": 0.0,
+            "ir": 0.0,
+            "validateCore": 0.0,
+            "check": 0.1543,
+            "report": 0.2111,
+            "reportBytes": 1775.0,
+            "read": 0.0391,
+            "graph": 0.3711,
+            "hostProjection": 1.2342,
+            "validation": 0.2334,
+            "wallMs": 3.1661
+          }
+        },
+        "512-single": {
+          "cold": {
+            "parse": 62.6977,
+            "semantic": 463.9848,
+            "index": 44.9124,
+            "ir": 274.1157,
+            "validateCore": 7.8405,
+            "check": 985.9718,
+            "report": 0.0299,
+            "reportBytes": 772.0,
+            "read": 0.0365,
+            "graph": 0.4062,
+            "hostProjection": 32.2769,
+            "validation": 0.0307,
+            "wallMs": 1024.6647
+          },
+          "edit": {
+            "parse": 4.2627,
+            "semantic": 11.1704,
+            "index": 22.675,
+            "ir": 136.4831,
+            "validateCore": 0.1013,
+            "check": 175.048,
+            "report": 0.0205,
+            "reportBytes": 772.0,
+            "read": 0.0435,
+            "graph": 0.2866,
+            "hostProjection": 14.9388,
+            "validation": 0.0268,
+            "wallMs": 196.7675
+          },
+          "repeat": {
+            "parse": 0.0,
+            "semantic": 0.0,
+            "index": 0.0,
+            "ir": 0.0,
+            "validateCore": 0.0,
+            "check": 0.0504,
+            "report": 0.0223,
+            "reportBytes": 772.0,
+            "read": 0.0305,
+            "graph": 0.3874,
+            "hostProjection": 1.2298,
+            "validation": 0.012,
+            "wallMs": 2.372
+          }
+        }
+      },
+      "result": {
+        "path": "ide/build/Release/lsp-0135-native-adapter-20261130/native-profile/result.json",
+        "sha256": "1d3824f7eb999fcc0c9f9e793b6a3644143a29476dc735d98e0f0a2ef319c3f1",
+        "bytes": 360206
+      },
+      "build": {
+        "path": "ide/build/Release/lsp-0135-native-adapter-20261130/native-profile-image/build-result.json",
+        "sha256": "82e1388168c02c4b803ef5208dc40b3522f7c7a52d0aca41d98784e2565c5f0a",
+        "bytes": 25117
+      }
+    },
+    {
+      "name": "ir-phase-profile",
+      "identity": {
+        "baseline": "71dc9193e42b80d7b46ba185815635c7e5e2b8a85603af41241875fb206086ea",
+        "instrumented": "71688a9666c860fb4e1c87071a78344169e79107520b6768aedf9c02b4d66b25"
+      },
+      "requests": 192,
+      "processes": 32,
+      "standardFactsMatched": true,
+      "minimumObservedCommitBytes": 3873546240,
+      "summary": {
+        "32-imported": {
+          "cold": {
+            "wallMs": 73.8027,
+            "irModuleMs": 15.9351,
+            "hotspotsMs": {
+              "preparation": 9.6414,
+              "xl6IrVerifyModule": 2.98,
+              "xl6IrRefreshExitPlans": 0.6967,
+              "xl6IrBuildIndexWriteAbis": 0.3311,
+              "xl6IrBuildMemberAbis": 0.3173,
+              "xl6IrBuildOperatorErrorAbis": 0.2979
+            }
+          },
+          "edit": {
+            "wallMs": 17.3567,
+            "irModuleMs": 6.6706,
+            "hotspotsMs": {
+              "xl6IrVerifyModule": 2.5355,
+              "preparation": 2.0328,
+              "xl6IrRefreshExitPlans": 0.5365,
+              "xl6IrBuildMemberAbis": 0.2535,
+              "moduleStats": 0.1809,
+              "xl6IrBuildOwnedReadResults": 0.1759
+            }
+          },
+          "repeat": {
+            "wallMs": 2.5183,
+            "irModuleMs": 0.0,
+            "hotspotsMs": {
+              "preparation": 0.0,
+              "xl6IrBuildForeignClassBases": 0.0,
+              "xl6IrInternAsyncInvocationTypes": 0.0,
+              "xl6IrBuildNamedCallableAbis": 0.0,
+              "xl6IrInternProjectionDomains": 0.0,
+              "xl6IrTypePoolFinalizeCallableResults": 0.0
+            }
+          }
+        },
+        "32-single": {
+          "cold": {
+            "wallMs": 66.5364,
+            "irModuleMs": 15.4262,
+            "hotspotsMs": {
+              "preparation": 9.2,
+              "xl6IrVerifyModule": 2.8304,
+              "xl6IrRefreshExitPlans": 0.6539,
+              "xl6IrBuildOperatorErrorAbis": 0.3656,
+              "xl6IrBuildMemberAbis": 0.3453,
+              "xl6IrBuildIndexWriteAbis": 0.3305
+            }
+          },
+          "edit": {
+            "wallMs": 13.691,
+            "irModuleMs": 6.5282,
+            "hotspotsMs": {
+              "xl6IrVerifyModule": 2.6112,
+              "preparation": 1.5764,
+              "xl6IrRefreshExitPlans": 0.5682,
+              "xl6IrBuildMemberAbis": 0.2964,
+              "xl6IrBuildOwnedReadResults": 0.2215,
+              "moduleStats": 0.2158
+            }
+          },
+          "repeat": {
+            "wallMs": 1.0027,
+            "irModuleMs": 0.0,
+            "hotspotsMs": {
+              "preparation": 0.0,
+              "xl6IrBuildForeignClassBases": 0.0,
+              "xl6IrInternAsyncInvocationTypes": 0.0,
+              "xl6IrBuildNamedCallableAbis": 0.0,
+              "xl6IrInternProjectionDomains": 0.0,
+              "xl6IrTypePoolFinalizeCallableResults": 0.0
+            }
+          }
+        },
+        "512-imported": {
+          "cold": {
+            "wallMs": 1495.4219,
+            "irModuleMs": 396.3364,
+            "hotspotsMs": {
+              "preparation": 215.5092,
+              "xl6IrVerifyModule": 71.257,
+              "xl6IrRefreshExitPlans": 20.0919,
+              "xl6IrRefreshLoopAbis": 11.33,
+              "xl6IrBuildMemberAbis": 10.4381,
+              "xl6IrBuildOperatorErrorAbis": 10.1753
+            }
+          },
+          "edit": {
+            "wallMs": 332.4199,
+            "irModuleMs": 192.9683,
+            "hotspotsMs": {
+              "xl6IrVerifyModule": 66.8327,
+              "preparation": 41.1383,
+              "xl6IrRefreshExitPlans": 18.3966,
+              "xl6IrBuildMemberAbis": 9.948,
+              "xl6IrRefreshLoopAbis": 9.6128,
+              "xl6IrInternAsyncInvocationTypes": 7.1508
+            }
+          },
+          "repeat": {
+            "wallMs": 3.8263,
+            "irModuleMs": 0.0,
+            "hotspotsMs": {
+              "preparation": 0.0,
+              "xl6IrBuildForeignClassBases": 0.0,
+              "xl6IrInternAsyncInvocationTypes": 0.0,
+              "xl6IrBuildNamedCallableAbis": 0.0,
+              "xl6IrInternProjectionDomains": 0.0,
+              "xl6IrTypePoolFinalizeCallableResults": 0.0
+            }
+          }
+        },
+        "512-single": {
+          "cold": {
+            "wallMs": 1260.972,
+            "irModuleMs": 326.6552,
+            "hotspotsMs": {
+              "preparation": 170.5148,
+              "xl6IrVerifyModule": 61.9066,
+              "xl6IrRefreshExitPlans": 18.2369,
+              "xl6IrBuildMemberAbis": 9.3861,
+              "xl6IrRefreshLoopAbis": 8.704,
+              "xl6IrBuildOperatorErrorAbis": 8.1697
+            }
+          },
+          "edit": {
+            "wallMs": 242.9378,
+            "irModuleMs": 161.6366,
+            "hotspotsMs": {
+              "xl6IrVerifyModule": 58.7392,
+              "preparation": 30.0619,
+              "xl6IrRefreshExitPlans": 17.3049,
+              "xl6IrRefreshLoopAbis": 9.0071,
+              "xl6IrBuildMemberAbis": 8.9016,
+              "xl6IrBuildOwnedReadResults": 5.331
+            }
+          },
+          "repeat": {
+            "wallMs": 4.4875,
+            "irModuleMs": 0.0,
+            "hotspotsMs": {
+              "preparation": 0.0,
+              "xl6IrBuildForeignClassBases": 0.0,
+              "xl6IrInternAsyncInvocationTypes": 0.0,
+              "xl6IrBuildNamedCallableAbis": 0.0,
+              "xl6IrInternProjectionDomains": 0.0,
+              "xl6IrTypePoolFinalizeCallableResults": 0.0
+            }
+          }
+        }
+      },
+      "result": {
+        "path": "ide/build/Release/lsp-0135-native-adapter-20261130/ir-phase-profile/result.json",
+        "sha256": "c62cfd062466973288f3bbc2e9c5972c3c09a0f178f7a818e2a17c34c534dac2",
+        "bytes": 549867
+      },
+      "build": {
+        "path": "ide/build/Release/lsp-0135-native-adapter-20261130/ir-phase-profile-image/build-result.json",
+        "sha256": "7dfbba70ea33c47d7c05ebcdbff7a51bde8f08952d93df616059e96c80713643",
+        "bytes": 43982
+      }
+    }
+  ],
+  "evidence": {
+    "archive": {
+      "path": "ide/build/Release/lsp-0135-native-adapter-20261130/lsp-0134-windows-profile-evidence.tar.gz",
+      "sha256": "1910ecffe47d9d412603e648adcb73b2951227fcada1dc779f1e216013a0ad26",
+      "bytes": 738339
+    },
+    "manifest": {
+      "path": "ide/build/Release/lsp-0135-native-adapter-20261130/lsp-0134-windows-profile-evidence.tar.gz.manifest.json",
+      "sha256": "41aa2d28a210d3181256e427b563498f6c4055f120662695527a2d3507deaa3c",
+      "bytes": 36289
+    },
+    "entries": 110,
+    "uniquePayloads": 63
+  }
+}
