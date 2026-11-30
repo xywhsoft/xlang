@@ -11,6 +11,7 @@ import subprocess
 import sys
 
 from benchmark_lsp_analysis import Counters, evaluate, sha, summarize
+from lsp_functional_resume import verify_resume
 from lsp_profile_inputs import runtime_programs
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -170,7 +171,8 @@ def audit_matrix(plan, result, mode, pairs, returncode, images):
     return dict(status=status, performanceMatrixPassed=status == 'performance-matrix-passed',
                 caseCount=len(cases), queries=len(queries), processes=len(processes),
                 gateCount=len(gates), failedGates=failures,
-                minimumAvailableCommitGiB=min(row['availableCommit'] for row in resources) / 2**30, **headroom)
+                minimumAvailableCommitGiB=min(row['availableCommit'] for row in
+                    itertools.chain(resources, result.get('resumeAdmission', []))) / 2**30, **headroom)
 
 
 def run(args):
@@ -213,6 +215,8 @@ def run(args):
                 command.append('--calibrate')
             elif functional:
                 command += ['--functional-only', '--initial-available-gib', '3']
+            if args.resume_functional:
+                command += ['--resume-functional', str(args.resume_functional.resolve(strict=True))]
             if args.pair_headroom_wait_seconds:
                 command += ['--pair-headroom-wait-seconds', str(args.pair_headroom_wait_seconds)]
             receipt['command'] = command
@@ -236,6 +240,7 @@ def run(args):
         images = {baseline: baseline_hashes[baseline.name]}
         if programs:
             images[comparison] = candidate_hashes[baseline.name]
+        verify_resume(plan, result, command, receipt)
         receipt.update(audit_matrix(plan, result, args.mode, args.pairs, proc.returncode, images))
         return proc.returncode
     except (OSError, ValueError, KeyError, TypeError) as error:
@@ -254,6 +259,8 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--mode', choices=('comparison', 'calibration', 'functional-only'), default='comparison')
     parser.add_argument('--pairs', type=int, default=4)
+    parser.add_argument('--resume-functional', type=Path,
+                        help='Use complete chains from a resource-aborted functional qualification.')
     parser.add_argument('--pair-headroom-wait-seconds', type=int, default=0,
                         help='Wait before each performance pair for the same 5 GiB startup headroom.')
     args = parser.parse_args()
@@ -261,6 +268,8 @@ def main():
         parser.error('Use Windows and 2..32 process pairs per case.')
     if args.pair_headroom_wait_seconds < 0 or (args.pair_headroom_wait_seconds and args.mode == 'functional-only'):
         parser.error('Pair headroom waiting requires a positive budget and a performance mode.')
+    if args.resume_functional and args.mode != 'functional-only':
+        parser.error('Resume is available for functional-only mode.')
     try:
         return run(args)
     except (OSError, ValueError) as error:

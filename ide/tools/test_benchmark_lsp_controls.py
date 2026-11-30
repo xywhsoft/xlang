@@ -1,5 +1,7 @@
 """Own-process affinity and explicit background options must fail safely."""
 import json
+from contextlib import redirect_stdout
+from io import StringIO
 import os
 import subprocess
 import sys
@@ -9,10 +11,12 @@ from pathlib import Path, PureWindowsPath
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
+import benchmark_lsp_analysis as benchmark
 from benchmark_lsp_analysis import (Counters, ResourceFloorError, append_checkpoint, evaluate, summarize,
                                     validate_affinity_options, wait_for_pair_headroom)
 from check_lsp_release_candidate import check_functional, check_matrix, check_workspace_coverage
 from check_lsp_release_matrix import audit_matrix, sha
+from lsp_functional_resume import load_prefix, verify_resume
 
 
 class AffinityOptionTests(unittest.TestCase):
@@ -354,6 +358,179 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
             receipt, _, report = self.candidate_evidence(Path(folder), 'comparison', wrong_runtime=True)
             with self.assertRaisesRegex(ValueError, 'different runtime bytes: xlc.dll'):
                 check_matrix(receipt, 'comparison', report, 'report-hash')
+
+
+class FunctionalResumeTests(unittest.TestCase):
+    def setUp(self):
+        temporary = TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.folder = Path(temporary.name).resolve()
+        self.benchmark = self.folder / 'benchmark'
+        self.benchmark.mkdir()
+        self.receipt_path = self.folder / 'qualification.json'
+        self.driver = str(Path(__file__).with_name('benchmark_lsp_analysis.py'))
+        self.plan = dict(mode='functional-only', isolatedProcesses=True, pairs=1,
+                         cases={'fixture': [32, 'single', 'literal']},
+                         caseGenerations={'fixture': [0, 1, 1]},
+                         resourceFloorGiB=3, initialHeadroomGiB=3,
+                         protected={'old.exe': 'candidate-hash', 'fixture.xl': 'fixture-hash',
+                                    self.driver: 'old-driver'})
+        self.initial = dict(phase='initial', requiredGiB=3, availableCommit=4 << 30, availablePhysical=8 << 30)
+        self.result = dict(status='failed', cpuQueries=[], queries=[], processes=[], resources=[self.initial],
+                           error='ResourceFloorError(example)')
+        for variant, steps in (('baseline', 3), ('candidate', 1)):
+            key = dict(case='fixture', pair=0, variant=variant)
+            stderr = self.benchmark / (variant + '.log')
+            stderr.write_bytes(b'')
+            transcript = [dict(receive=dict(id=1, result=dict(serverInfo=dict(version=variant))))]
+            self.result['resources'].append(dict(self.initial, **key, phase='process'))
+            for i, (generation, phase) in enumerate(((0, 'cold'), (1, 'first'), (1, 'exact'))[:steps], 2):
+                answer = {'generation': generation}
+                self.result['queries'].append(dict(**key, generation=generation, phase=phase, result=answer))
+                self.result['resources'].append(dict(self.initial, **key, phase='query', generation=generation,
+                                                    repeat=phase == 'exact'))
+                transcript += [dict(send=dict(method='xlang/check', id=i)), dict(receive=dict(id=i, result=answer))]
+            transcript.append(dict(send=dict(method='exit')))
+            path = self.benchmark / (variant + '.json')
+            self.write(path, transcript)
+            self.result['processes'].append(dict(**key, exit=0, cleanupErrors=[], stderr=str(stderr),
+                stderrSha256=sha(stderr), transcript=str(path), transcriptSha256=sha(path)))
+        self.result['resources'].append(dict(self.result['resources'][-1], availableCommit=2 << 30))
+        self.receipt = dict(schema=1, inputsVerified=True, mode='functional-only', status='benchmark-failed',
+                            performanceMatrixPassed=False, benchmarkExit=1, benchmarkStatus='failed',
+                            baselineVersion='baseline', candidateVersion='candidate', candidateReportSha256='report',
+                            installedHashes={}, candidateHashes={}, processes=2, queries=4, error=self.result['error'],
+                            command=['--candidate', 'old.exe'])
+        self.save_origin()
+
+    @staticmethod
+    def write(path, data):
+        path.write_text(json.dumps(data), encoding='utf8')
+
+    def save_origin(self):
+        plan = self.benchmark / 'plan.json'
+        self.write(plan, self.plan)
+        result = self.benchmark / 'result.json'
+        self.result.update(plan=str(plan), planSha256=sha(plan))
+        self.write(result, self.result)
+        self.receipt.update(planSha256=sha(plan), resultSha256=sha(result))
+        self.write(self.receipt_path, self.receipt)
+
+    def assembled(self):
+        reference, _, _, prefix = load_prefix(self.receipt_path)
+        protected = dict(self.plan['protected'])
+        protected['new.exe'] = protected.pop('old.exe')
+        protected[self.driver] = 'new-driver'
+        protected[str(Path(self.driver).with_name('lsp_functional_resume.py'))] = 'resume-helper'
+        plan = dict(self.plan, protected=protected, resumeFrom=reference)
+        command = ['--resume-functional', reference['path'], '--candidate', 'new.exe']
+        return plan, dict(prefix, resumeAdmission=[self.initial]), command
+
+    def test_discards_the_whole_incomplete_chain_and_checks_admission(self):
+        plan, result, command = self.assembled()
+        self.assertEqual(plan['resumeFrom']['retainedProcesses'], 1)
+        self.assertEqual(len(result['queries']), 3)
+        self.assertEqual(len(result['resources']), 5)
+        self.assertTrue(all(row['variant'] == 'baseline' for row in result['queries']))
+        verify_resume(plan, result, command, self.receipt)
+        result['resumeAdmission'] = [dict(self.initial, availableCommit=2 << 30)]
+        with self.assertRaisesRegex(ValueError, 'qualified resource preflight'):
+            verify_resume(plan, result, command, self.receipt)
+
+    def test_rejects_different_response_or_candidate(self):
+        plan, result, command = self.assembled()
+        with self.assertRaisesRegex(ValueError, 'different candidate'):
+            verify_resume(plan, result, command, dict(self.receipt, candidateReportSha256='other'))
+        result['queries'][0]['result'] = {'generation': 2}
+        with self.assertRaisesRegex(ValueError, 'changed a retained process chain'):
+            verify_resume(plan, result, command, self.receipt)
+
+    def test_rejects_changed_fixture_and_transcript(self):
+        plan, result, command = self.assembled()
+        plan['protected']['fixture.xl'] = 'different'
+        with self.assertRaisesRegex(ValueError, 'dependency identity changed'):
+            verify_resume(plan, result, command, self.receipt)
+        path = Path(result['processes'][0]['transcript'])
+        path.write_text('[]', encoding='utf8')
+        with self.assertRaisesRegex(ValueError, 'Changed resume evidence'):
+            load_prefix(self.receipt_path)
+
+    def test_rejects_nonresource_stop(self):
+        self.result['error'] = self.receipt['error'] = 'RuntimeError(result mismatch)'
+        self.save_origin()
+        with self.assertRaisesRegex(ValueError, 'did not stop at a resource floor'):
+            load_prefix(self.receipt_path)
+
+    @unittest.skipUnless(os.name == 'nt', 'isolated benchmark driver requires Windows')
+    def test_driver_runs_only_missing_chains_after_a_resource_stop(self):
+        source = self.folder / 'source'
+        source.mkdir()
+        images = {key: self.folder / (key + '.exe') for key in ('baseline', 'candidate')}
+        for version, executable in images.items():
+            executable.write_text(version, encoding='utf8')
+        started = []
+        interrupt = True
+
+        class Client:
+            def __init__(self, executable, *_):
+                started.append(executable.stem)
+                self.transcript = [dict(receive=dict(id=1, result=dict(serverInfo=dict(version=executable.stem))))]
+                self.process = SimpleNamespace(pid=len(started), returncode=0, poll=lambda: 0)
+
+            def open(self, *_):
+                pass
+
+            change = open
+
+            def stop(self):
+                self.transcript.append(dict(send=dict(method='exit')))
+                return ''
+
+        def qualification(rows, floor, **fields):
+            fail = interrupt and fields.get('variant') == 'candidate' and fields.get('generation') == 2
+            rows.append(dict(**fields, requiredGiB=floor, availableCommit=(2 if fail else 4) << 30,
+                             availablePhysical=8 << 30))
+            if fail:
+                raise ResourceFloorError('planned fixture stop')
+
+        def checked(client, entry, version):
+            answer = dict(ok=True, count=0, semanticDefinitions=True, version=version,
+                          analysis=dict(workerThreadId=2, captureThreadId=1))
+            rid = len(client.transcript) + 10
+            client.transcript += [dict(send=dict(method='xlang/check', id=rid)), dict(receive=dict(id=rid, result=answer))]
+            return answer
+
+        counters = Mock(qualify=qualification, cpu=lambda _: (0, 0), memory=lambda _: {'private': 0})
+        cmd = ['benchmark', '--baseline', str(images['baseline']), '--candidate', str(images['candidate']),
+               '--functional-only', '--isolated-processes', '--functions', '32', '--topologies', 'single',
+               '--edits', 'literal', '--pairs', '2', '--generations', '4', '--initial-available-gib', '3']
+        first = source/'benchmark'
+        second = self.folder/'resumed'
+        with (patch.object(benchmark, 'Counters', return_value=counters),
+              patch.object(benchmark, 'AutomaticClient', Client),
+              patch.object(benchmark, 'initialize'), patch.object(benchmark, 'checked', checked),
+              redirect_stdout(StringIO())):
+            with patch.object(sys, 'argv', cmd+['--output', str(first)]), self.assertRaises(ResourceFloorError):
+                benchmark.main()
+            self.assertEqual(started, ['baseline', 'candidate'])
+            first_result = json.loads((first/'result.json').read_text(encoding='utf8'))
+            receipt = dict(self.receipt, queries=len(first_result['queries']), error=first_result['error'],
+                           command=cmd+['--output', str(first)], planSha256=sha(first/'plan.json'),
+                           resultSha256=sha(first/'result.json'))
+            path = source/'qualification.json'
+            self.write(path, receipt)
+            interrupt = False
+            resumed_cmd = cmd+['--output', str(second), '--resume-functional', str(path)]
+            started.clear()
+            with patch.object(sys, 'argv', resumed_cmd):
+                self.assertEqual(benchmark.main(), 0)
+        self.assertEqual(started, ['candidate', 'candidate', 'baseline'])
+        final = json.loads((second/'result.json').read_text(encoding='utf8'))
+        plan = json.loads((second/'plan.json').read_text(encoding='utf8'))
+        self.assertEqual(len(final['queries']), 20)
+        self.assertEqual(len(final['processes']), 4)
+        self.assertTrue((Path(final['processes'][1]['transcript']).is_relative_to(second)))
+        verify_resume(plan, final, resumed_cmd, receipt)
 
 
 if __name__=='__main__':unittest.main()

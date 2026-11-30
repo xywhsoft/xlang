@@ -23,6 +23,7 @@ import time
 
 from check_lsp_automatic_diagnostics import AutomaticClient
 from check_lsp_module_semantics import source, initialize, checked
+from lsp_functional_resume import chain_key, image, load_prefix, verify_plans
 
 
 def sha(path):
@@ -245,6 +246,7 @@ def main():
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument('--calibrate', action='store_true', help='Require identical images; failed relative gates expose variation; absolute budgets remain separate requirements.')
     modes.add_argument('--functional-only', action='store_true', help='Check transport, results, counters and cleanup without evaluating performance gates.')
+    parser.add_argument('--resume-functional', type=Path, help='Rerun whole missing chains from a resource-aborted functional qualification.')
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--pairs', type=int, default=4, help='Independent process pairs per case, 2..32.')
     parser.add_argument('--isolated-processes', action='store_true', help='Run each complete process chain alone; prevent the peer LS background worker from competing with the measured LS.')
@@ -295,6 +297,8 @@ def main():
     if args.pair_headroom_wait_seconds < 0 or (args.pair_headroom_wait_seconds and
                                               (args.functional_only or not args.isolated_processes)):
         parser.error('pair headroom waiting requires a positive budget and isolated performance processes')
+    if args.resume_functional and not (args.functional_only and args.isolated_processes):
+        parser.error('resume requires isolated functional-only processes')
     if (args.calibrate or args.functional_only) and any(v != 1.05 for v in ratios.values()):
         parser.error('benefit ratios apply only to comparison mode')
     if not args.calibrate and not args.functional_only and not args.candidate:
@@ -318,11 +322,18 @@ def main():
                                     not 16 <= args.small_cpu_extension <= 2048 or 32 not in functions):
         parser.error('small CPU extension requires isolated CPU chains, 32-function cases and 16..2048 queries')
     output = args.output.resolve()
+    if args.resume_functional:
+        resume_ref, prior_receipt, prior_plan, prefix = load_prefix(args.resume_functional)
+        fixture_root = Path(resume_ref['path']).parent / 'benchmark'
+        if Path(image(prior_receipt['command'], '--output')).resolve(strict=True) != fixture_root:
+            raise ValueError('Resume command points to a different fixture root.')
+    else:
+        fixture_root = output
     output.mkdir(parents=True, exist_ok=False)
     protected = {str(p): sha(p) for p in [*servers.values(), Path(__file__), *[
         Path(__file__).with_name(n) for n in ('check_lsp_automatic_diagnostics.py',
             'check_lsp_module_semantics.py', 'check_language_snapshots.py',
-            'check_language_definitions.py', 'check_lsp_analysis_configuration.py')]]}
+            'check_language_definitions.py', 'check_lsp_analysis_configuration.py', 'lsp_functional_resume.py')]]}
     for server in servers.values():
         for name in ('xge.dll', 'xl.dll', 'xlc.dll'):
             dll = server.with_name(name)
@@ -332,13 +343,14 @@ def main():
              for count in functions for topology in topologies for edit in edits}
     prepared = {}
     for name, (_, topology, _) in cases.items():
-        folder = output/name
-        folder.mkdir()
+        (output/name).mkdir()
+        folder = fixture_root/name
         entry = folder/'main.xl'
         dep = folder/'dep.xl' if topology == 'imported' else entry
         members = list(dict.fromkeys((entry, dep)))
         for p in members:
-            p.write_bytes(b'// real analysis uses immutable unsaved overlays\n')
+            if not args.resume_functional:
+                p.write_bytes(b'// real analysis uses immutable unsaved overlays\n')
             protected[str(p)] = sha(p)
         prepared[name] = folder, entry, dep, members
     case_generations = {name: (args.small_generations if count==32 and args.small_generations else args.generations) for name,(count,_,_) in cases.items()}
@@ -372,12 +384,21 @@ def main():
         machine=dict(platform=platform.platform(), processor=platform.processor(), logicalCpus=os.cpu_count()))
     if args.pair_headroom_wait_seconds:
         plan['pairHeadroomWaitSeconds'] = args.pair_headroom_wait_seconds
+    if args.resume_functional:
+        verify_plans(prior_plan, plan, image(prior_receipt['command'], '--candidate'),
+                     str(servers['candidate']), str(Path(__file__)))
+        plan['resumeFrom'] = resume_ref
     plan_path = output/'plan.json'
     plan_path.write_text(json.dumps(plan, indent=2)+'\n', encoding='utf8', newline='\n')
     record = dict(status='running', accepted=False, plan=str(plan_path), planSha256=sha(plan_path),
                   resources=[], queries=[], cpuQueries=[], processes=[])
     checkpoint_path = output/'checkpoint.jsonl'
     positions = dict.fromkeys(('resources', 'queries', 'cpuQueries', 'processes'), 0)
+    retained = set()
+    if args.resume_functional:
+        retained = {chain_key(row) for row in prefix['processes']}
+        record.update(prefix, resumeAdmission=[])
+        positions['resumeAdmission'] = 0
     if args.pair_headroom_wait_seconds:
         record['pairHeadroom'] = []
         positions['pairHeadroom'] = 0
@@ -393,6 +414,11 @@ def main():
         publish_progress()
 
     counters, answers = Counters(), {}
+    for row in record['queries']:
+        key = row['case'], row['generation'], row['phase'] == 'exact'
+        facts = {k: v for k, v in row['result'].items() if k not in ('analysis', 'durationMs')}
+        if facts != answers.setdefault(key, facts):
+            raise ValueError(f'Retained responses disagree: {key}')
     original_affinity=None
     removed = {name: os.environ.pop(name, None) for name in ('XLS_CHECK_PHASE_TRACE', 'XLS_FUNCTION_STAGE_VALIDATE')}
     try:
@@ -401,13 +427,18 @@ def main():
             if (args.server_cpu_mask|args.client_cpu_mask)&~original_affinity['systemMask']:
                 raise ValueError('CPU masks exceed the reported single-group system mask')
             record['driverAffinity']=counters.set_affinity(args.client_cpu_mask)
-        counters.qualify(record['resources'], args.initial_available_gib, phase='initial')
+        counters.qualify(record['resumeAdmission'] if retained else record['resources'],
+                         args.initial_available_gib, phase='initial')
+        if retained:
+            print(f'Retained {len(retained)} verified process chains.', flush=True)
         checkpoint()
         for case, (count, topology, edit) in cases.items():
             folder, entry, dep, members = prepared[case]
             for pair in range(args.pairs):
                 variants = ('baseline', 'candidate')
                 if args.isolated_processes:
+                    if all((case, pair, variant) in retained for variant in variants):
+                        continue
                     if args.pair_headroom_wait_seconds:
                         try:
                             wait_for_pair_headroom(counters, record['pairHeadroom'], args.initial_available_gib,
@@ -415,8 +446,10 @@ def main():
                         finally:
                             checkpoint()
                     for variant in variants[::1 if pair%2 == 0 else -1]:
+                        if (case, pair, variant) in retained:
+                            continue
                         counters.qualify(record['resources'], args.minimum_available_gib, phase='process', case=case, pair=pair, variant=variant)
-                        client = AutomaticClient(servers[variant], output/'absent/xl.exe', folder)
+                        client = AutomaticClient(servers[variant], fixture_root/'absent/xl.exe', folder)
                         process_affinity=None
                         chain_begin, cpu_chain = None, None
                         cadence_chain, extension_chain = None, None
@@ -507,7 +540,7 @@ def main():
                                     client.process.kill(); client.process.wait(timeout=5)
                                 except BaseException as error:
                                     errors.append(repr(error))
-                            sp, tp = [folder/f'{pair}-{variant}-{suffix}' for suffix in ('stderr.log','transcript.json')]
+                            sp, tp = [output/case/f'{pair}-{variant}-{suffix}' for suffix in ('stderr.log','transcript.json')]
                             stderr_digest = transcript_digest = None
                             try:
                                 sp.write_text(stderr,encoding='utf8',newline='\n')

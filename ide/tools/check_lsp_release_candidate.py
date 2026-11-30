@@ -10,6 +10,7 @@ import sys
 from check_lsp_release_matrix import (
     BASELINE_FILES, CANDIDATE_FILES, ROOT, audit_matrix, require, sha, verify_candidate, verify_files,
 )
+from lsp_functional_resume import verify_resume
 
 
 def read_record(path, expected=None):
@@ -106,6 +107,7 @@ def check_matrix(path, mode, report, report_digest, expected_digest=None):
     require(result['planSha256'] == plan_digest and result['status'] == receipt['benchmarkStatus'],
             f'{mode} result disagrees with its plan or receipt.')
     command = receipt['command']
+    verify_resume(plan, result, command, receipt)
     wait_option = '--pair-headroom-wait-seconds'
     wait = plan.get('pairHeadroomWaitSeconds', 0)
     require(command.count(wait_option) == bool(wait) and
