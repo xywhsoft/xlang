@@ -1,0 +1,311 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "candidate": "0.131",
+  "installedBaseline": "0.110",
+  "candidateReport": {
+    "path": "ide/build/Release/lsp-first-check-intern-20261130/candidate-report.json",
+    "sha256": "048d26056a0995e6f821da11dc87e03491e4e3f1a3421114cc387fee6e64893e",
+    "bytes": 2642
+  },
+  "originalComparison": {
+    "receipt": {
+      "path": "ide/build/Release/lsp-0131-release-delta-20261130/ab/qualification.json",
+      "sha256": "163a12dee09ace491cd685bbaba9a89ea16e789e1c3b181236ac8a01036c3d0b",
+      "bytes": 3416
+    },
+    "result": {
+      "path": "ide/build/Release/lsp-0131-release-delta-20261130/ab/benchmark/result.json",
+      "sha256": "2920e0cf5c4b0db7be2314387e29965a65e9a8a787c9e9cbb9a18ee259db123a",
+      "bytes": 6150267
+    },
+    "plan": {
+      "path": "ide/build/Release/lsp-0131-release-delta-20261130/ab/benchmark/plan.json",
+      "sha256": "6d84f2ff63929f7f53e53b92e233d342ea9e0f9c9f1b0042a37180e267075198",
+      "bytes": 11045
+    },
+    "status": "benchmark-failed",
+    "queries": 906,
+    "processes": 61,
+    "minimumCommitGiB": 2.9264144897460938,
+    "error": "RuntimeError('system memory/commit floor: {\"time\": 1796022447.121669, \"requiredGiB\": 3, \"phase\": \"query\", \"case\": \"512-single-declaration\", \"pair\": 2, \"variant\": \"baseline\", \"generation\": 6, \"repeat\": false, \"length\": 64, \"load\": 65, \"totalPhysical\": 34303627264, \"availablePhysical\": 11710214144, \"totalCommit\": 38598594560, \"availableCommit\": 3142213632, \"totalVirtual\": 140737488224256, \"availableVirtual\": 140733032226816, \"availableExtended\": 0}')",
+    "failedGates": []
+  },
+  "guardedComparison": {
+    "receipt": {
+      "path": "ide/build/Release/lsp-0131-release-delta-20261130/ab-headroom/qualification.json",
+      "sha256": "79fbfadc97c766858145e9b2cacd948f223b56ae96d5c8ae09bc076b35c73f65",
+      "bytes": 3154
+    },
+    "result": {
+      "path": "ide/build/Release/lsp-0131-release-delta-20261130/ab-headroom/benchmark/result.json",
+      "sha256": "c4ff0fc2a9b54ef3f2a04b6545b0d52fe2ac308080194590a188b5f398e8bdd6",
+      "bytes": 10008797
+    },
+    "plan": {
+      "path": "ide/build/Release/lsp-0131-release-delta-20261130/ab-headroom/benchmark/plan.json",
+      "sha256": "6dd505ede0ef151cc4db68ee6d8710c3e8ef1fbfe8dea8471a2a2c2d5a44962a",
+      "bytes": 11241
+    },
+    "status": "performance-matrix-passed",
+    "queries": 1440,
+    "processes": 96,
+    "minimumCommitGiB": 4.269111633300781,
+    "error": null,
+    "failedGates": [],
+    "pairHeadroomWaitSeconds": 180,
+    "pairHeadroomReadings": 60,
+    "failedAdmissionReadings": 12,
+    "waitedPairs": [
+      [
+        "512-imported-declaration",
+        3
+      ],
+      [
+        "512-single-trailing-comment",
+        2
+      ]
+    ]
+  },
+  "guardedCalibration": {
+    "receipt": {
+      "path": "ide/build/Release/lsp-0131-release-delta-20261130/aa-headroom/qualification.json",
+      "sha256": "fb9df8d96d07348f3a16d3a2e9b6ec86ac71d441bfad8db1920ab1b5eea47f0d",
+      "bytes": 4091
+    },
+    "result": {
+      "path": "ide/build/Release/lsp-0131-release-delta-20261130/aa-headroom/benchmark/result.json",
+      "sha256": "abb27d8897a036dfba95bcc50e8e54e2c23a5df5557a5fefe8608cf6d5f4f783",
+      "bytes": 10008747
+    },
+    "plan": {
+      "path": "ide/build/Release/lsp-0131-release-delta-20261130/aa-headroom/benchmark/plan.json",
+      "sha256": "3584927459437126e9d9ba34f858d7f0dc026837ed3a739556d659874bb787a0",
+      "bytes": 11081
+    },
+    "status": "calibration-failed",
+    "queries": 1440,
+    "processes": 96,
+    "minimumCommitGiB": 4.211292266845703,
+    "error": null,
+    "failedGates": [
+      {
+        "name": "32-single-literal/first/wireP50",
+        "actual": 25.3798,
+        "limit": 20.70852,
+        "passed": false,
+        "baseline": 19.7224,
+        "ratio": 1.05
+      },
+      {
+        "name": "32-single-declaration/first/wireP50",
+        "actual": 49.2379,
+        "limit": 44.971605000000004,
+        "passed": false,
+        "baseline": 42.8301,
+        "ratio": 1.05
+      },
+      {
+        "name": "32-single-declaration/hot/wireP50",
+        "actual": 29.9523,
+        "limit": 26.527725000000004,
+        "passed": false,
+        "baseline": 25.2645,
+        "ratio": 1.05
+      },
+      {
+        "name": "32-single-declaration/hot/wireP95",
+        "actual": 60.5662,
+        "limit": 47.722395,
+        "passed": false,
+        "baseline": 45.4499
+      },
+      {
+        "name": "32-single-declaration/exact/wireP50",
+        "actual": 1.9374,
+        "limit": 1.9182,
+        "passed": false,
+        "baseline": 1.4182,
+        "ratio": 1.05
+      },
+      {
+        "name": "32-single-trailing-comment/hot/wireP50",
+        "actual": 44.0824,
+        "limit": 42.059850000000004,
+        "passed": false,
+        "baseline": 40.057,
+        "ratio": 1.05
+      },
+      {
+        "name": "32-single-trailing-comment/hot/wireP95",
+        "actual": 57.8576,
+        "limit": 52.61298,
+        "passed": false,
+        "baseline": 50.1076
+      },
+      {
+        "name": "32-imported-literal/cold/wireP50",
+        "actual": 106.6229,
+        "limit": 99.30837000000001,
+        "passed": false,
+        "baseline": 94.5794,
+        "ratio": 1.05
+      },
+      {
+        "name": "32-imported-literal/first/wireP50",
+        "actual": 24.5178,
+        "limit": 23.598435,
+        "passed": false,
+        "baseline": 22.4747,
+        "ratio": 1.05
+      },
+      {
+        "name": "32-imported-literal/hot/wireP95",
+        "actual": 59.2152,
+        "limit": 37.658145,
+        "passed": false,
+        "baseline": 35.8649
+      },
+      {
+        "name": "512-single-declaration/hot/wireP50",
+        "actual": 367.5126,
+        "limit": 362.14647,
+        "passed": false,
+        "baseline": 344.9014,
+        "ratio": 1.05
+      },
+      {
+        "name": "512-single-declaration/exact/wireP50",
+        "actual": 3.727,
+        "limit": 3.4434,
+        "passed": false,
+        "baseline": 2.9434,
+        "ratio": 1.05
+      },
+      {
+        "name": "512-single-trailing-comment/hot/wireP95",
+        "actual": 1003.8,
+        "limit": 1003.6256999999999,
+        "passed": false,
+        "baseline": 955.834
+      },
+      {
+        "name": "512-imported-literal/cold/wireP50",
+        "actual": 1598.6197,
+        "limit": 1583.56779,
+        "passed": false,
+        "baseline": 1508.1598,
+        "ratio": 1.05
+      },
+      {
+        "name": "512-imported-literal/first/wireP50",
+        "actual": 388.5658,
+        "limit": 347.637045,
+        "passed": false,
+        "baseline": 331.0829,
+        "ratio": 1.05
+      },
+      {
+        "name": "512-imported-declaration/cold/wireP50",
+        "actual": 1456.1363,
+        "limit": 1422.6858450000002,
+        "passed": false,
+        "baseline": 1354.9389,
+        "ratio": 1.05
+      },
+      {
+        "name": "512-imported-declaration/first/wireP50",
+        "actual": 679.3219,
+        "limit": 601.9314,
+        "passed": false,
+        "baseline": 573.268,
+        "ratio": 1.05
+      },
+      {
+        "name": "512-imported-trailing-comment/hot/wireP50",
+        "actual": 925.1489,
+        "limit": 870.819915,
+        "passed": false,
+        "baseline": 829.3523,
+        "ratio": 1.05
+      },
+      {
+        "name": "512-imported-trailing-comment/hot/wireP95",
+        "actual": 1165.5838,
+        "limit": 1037.431605,
+        "passed": false,
+        "baseline": 988.0301
+      },
+      {
+        "name": "512-imported-trailing-comment/hot/cpuP50",
+        "actual": 890.625,
+        "limit": 869.53125,
+        "passed": false,
+        "baseline": 828.125
+      },
+      {
+        "name": "512-imported-trailing-comment/exact/wireP50",
+        "actual": 4.8948,
+        "limit": 4.6819,
+        "passed": false,
+        "baseline": 4.1819,
+        "ratio": 1.05
+      }
+    ],
+    "pairHeadroomWaitSeconds": 180,
+    "pairHeadroomReadings": 65,
+    "failedAdmissionReadings": 17,
+    "waitedPairs": [
+      [
+        "32-imported-trailing-comment",
+        1
+      ],
+      [
+        "512-imported-literal",
+        0
+      ],
+      [
+        "512-single-declaration",
+        3
+      ]
+    ]
+  },
+  "readiness": {
+    "file": {
+      "path": "ide/build/Release/lsp-0131-release-delta-20261130/readiness.json",
+      "sha256": "35786eb134af5cfb5f48783d7bd1a634ac70413b714269d206d21f2e6f379c16",
+      "bytes": 3681
+    },
+    "status": "performance-pending"
+  },
+  "readiness-ab-headroom": {
+    "file": {
+      "path": "ide/build/Release/lsp-0131-release-delta-20261130/readiness-ab-headroom.json",
+      "sha256": "d08fe1d00e6f6ce6f95c62d89dd0b56cf82609d9f0e1f0313dbf71b7f63502a0",
+      "bytes": 3488
+    },
+    "status": "performance-pending"
+  },
+  "readiness-final": {
+    "file": {
+      "path": "ide/build/Release/lsp-0131-release-delta-20261130/readiness-final.json",
+      "sha256": "54b57fef5c01c543fb4e7e2c28e3bf8c67d66ffb93396ad614ec298039eb0726",
+      "bytes": 5017
+    },
+    "status": "performance-pending"
+  },
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-0131-release-delta-20261130/evidence.tar.gz",
+      "sha256": "b3588dd2dfa04262758fe5866a65f831b864dd4307bc78189ba1328abab17a4a",
+      "bytes": 17445698
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-0131-release-delta-20261130/evidence.tar.gz.manifest.json",
+      "sha256": "33a8842c7b27a60b43ec3297b5f65e27f045ada731570b58096d4de03dcfc1ec",
+      "bytes": 288269
+    },
+    "entries": 585,
+    "uniquePayloads": 280
+  }
+}
