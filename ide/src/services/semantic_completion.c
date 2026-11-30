@@ -11,6 +11,7 @@
 typedef struct point { int line,character; } point;
 typedef struct span { int source,start,end; point first,last; } span;
 typedef struct endpoint { int source,offset,line,column; point* output; } endpoint;
+enum { COMPLETION_SOURCES=512, COMPLETION_WIRE_BYTES=7*1024*1024, COMPLETION_WIRE_RESERVE=16*1024 };
 static xstrview sv(const char* s) { return (xstrview){s,strlen(s)}; }
 static xvalue* get(const xvalue* o,const char* k) { return o && xrtValueType(o)==XVALUE_OBJECT ? xrtValueObjectGet(o,sv(k)) : NULL; }
 static int put(xvalue* o,const char* k,xvalue* v) { return v && xrtValueObjectSetNew(o,sv(k),v); }
@@ -70,13 +71,20 @@ static int identifier(const char* text,size_t size)
 { for(size_t i=0;i<size;++i) if((unsigned char)text[i]<128 && text[i]!='_' && !isalnum((unsigned char)text[i])) return 0; return !size || !isdigit((unsigned char)text[0]); }
 static xvalue* position(point p) { xvalue* v=xrtValueObject(); if(v && put(v,"line",xrtValueInt(p.line)) && put(v,"character",xrtValueInt(p.character))) return v; xrtValueRelease(v); return NULL; }
 static xvalue* lspRange(const span* s) { xvalue* v=xrtValueObject(); if(v && put(v,"start",position(s->first)) && put(v,"end",position(s->last))) return v; xrtValueRelease(v); return NULL; }
+static bool countWireBytes(xbytesview chunk,void* user)
+{
+ *(size_t*)user+=chunk.Size;
+ return true;
+}
 xvalue* xideSemanticCompletion(const xvalue* query,const xide_semantic_source* sources,const xls_text* const* indexed,
  size_t count,const char* path,int offset,int version,int available,int sharedEditRange,xide_model_error* error)
 {
  int64 schema=0,source=0,reportedOffset=0; bool complete=false,checked=true; const xvalue* items=get(query,"items");
  const char *prefix=string(get(query,"prefix")),*reason=string(get(query,"error")); span replacement={0};
  span* selections=NULL; endpoint* ends=NULL; xvalue *result=NULL,*list=NULL,*replacementWire=NULL; size_t used=0,bytes=0,itemBytes=0;
- if(!sources || !count || count>512 || !path || !number(get(query,"schema"),&schema,1,1) || !equal(get(query,"scope"),"cursor-query") || !xrtValueGetBool(get(query,"complete"),&complete) || complete!=(available!=0) || !xrtValueGetBool(get(query,"checkedCompilation"),&checked) || checked || !equal(get(query,"offsetEncoding"),"utf-8-after-bom") || !equal(get(query,"columnEncoding"),"unicode-scalar-1-based") || !equal(get(query,"rangeConvention"),"half-open") || !number(get(query,"sourceId"),&source,0,(int64)count) || !number(get(query,"offset"),&reportedOffset,offset,offset) || !items || xrtValueType(items)!=XVALUE_ARRAY || xrtValueCount(items)>4096 || (!available && xrtValueCount(items))) goto invalid;
+ xvalue* declarationUris[COMPLETION_SOURCES]={0};
+ xjsonwriteconfig wire;
+ if(!sources || !count || count>COMPLETION_SOURCES || !path || !number(get(query,"schema"),&schema,1,1) || !equal(get(query,"scope"),"cursor-query") || !xrtValueGetBool(get(query,"complete"),&complete) || complete!=(available!=0) || !xrtValueGetBool(get(query,"checkedCompilation"),&checked) || checked || !equal(get(query,"offsetEncoding"),"utf-8-after-bom") || !equal(get(query,"columnEncoding"),"unicode-scalar-1-based") || !equal(get(query,"rangeConvention"),"half-open") || !number(get(query,"sourceId"),&source,0,(int64)count) || !number(get(query,"offset"),&reportedOffset,offset,offset) || !items || xrtValueType(items)!=XVALUE_ARRAY || xrtValueCount(items)>4096 || (!available && xrtValueCount(items))) goto invalid;
  if((available && (!prefix || !null(get(query,"error")))) || (!available && (!reason || !*reason || strlen(reason)>1024)) || (!prefix && !null(get(query,"prefix"))) || (prefix && (strlen(prefix)>512 || !identifier(prefix,strlen(prefix))))) goto invalid;
  if(source && (!sources[source-1].path || !xidePathLexicalEqual(path,sources[source-1].path) || !(sources[source-1].kind&1))) goto invalid;
  selections=calloc(xrtValueCount(items)+1,sizeof(*selections)); ends=calloc(xrtValueCount(items)*2+2,sizeof(*ends));
@@ -104,13 +112,24 @@ xvalue* xideSemanticCompletion(const xvalue* query,const xide_semantic_source* s
   int okay=defaults && xrtValueObjectSet(defaults,sv("editRange"),replacementWire) && xrtValueObjectSet(result,sv("itemDefaults"),defaults);
   xrtValueRelease(defaults);if(!okay)goto invalid;
  }
+ if(!put(result,"isIncomplete",xrtValueBool(false)) || !xrtValueObjectSet(result,sv("items"),list) || !put(result,"available",xrtValueBool(available!=0)) || !put(result,"version",xrtValueInt(version)) || !put(result,"scope",xrtValueString(sv("cursor-query"))) || !put(result,"checkedCompilation",xrtValueBool(false)) || !put(result,"guardScope",xrtValueString(sv("background-poll"))) || !put(result,"prefix",prefix ? xrtValueString(sv(prefix)) : xrtValueNull()) || !xrtValueObjectSet(result,sv("replacementRange"),replacementWire) || !put(result,"error",reason ? xrtValueString(sv(reason)) : xrtValueNull())) goto invalid;
+ size_t envelopeBytes=0;
+ xrtJsonWriteConfigInit(&wire);
+ wire.MaxOutputBytes=COMPLETION_WIRE_BYTES;
+ if(!xrtJsonWrite(result,&wire,countWireBytes,&envelopeBytes)) goto invalid;
  for(size_t i=0;i<xrtValueCount(items);++i) {
   const xvalue* row=xrtValueArrayGet(items,i); const char *name=string(get(row,"name")),*type=string(get(row,"canonicalType"));
   xvalue *item=xrtValueObject(),*data=xrtValueObject(),*location=NULL; char order[32]; snprintf(order,sizeof(order),"%04zu",i);
   int okay=item && data && put(item,"label",xrtValueString(sv(name))) && put(item,"kind",xrtValueInt(kind(string(get(row,"kind"))))) && put(item,"insertTextFormat",xrtValueInt(1)) && put(item,"filterText",xrtValueString(sv(name))) && put(item,"sortText",xrtValueString(sv(order))) && (!type || put(item,"detail",xrtValueString(sv(type)))) && put(data,"symbolId",xrtValueDeepClone(get(row,"symbolId")));
   if(okay && selections[i].source) {
-   char* uri=xideLspPathToUri(sources[selections[i].source-1].path,NULL); location=xrtValueObject();
-   okay=uri && location && put(location,"uri",xrtValueString(sv(uri))) && put(location,"range",lspRange(&selections[i])); free(uri);
+   size_t declaration=(size_t)selections[i].source-1;
+   if(!declarationUris[declaration]) {
+    char* uri=xideLspPathToUri(sources[declaration].path,NULL);
+    if(uri) declarationUris[declaration]=xrtValueString(sv(uri));
+    free(uri);
+   }
+   location=xrtValueObject();
+   okay=declarationUris[declaration] && location && xrtValueObjectSet(location,sv("uri"),declarationUris[declaration]) && put(location,"range",lspRange(&selections[i]));
    if(okay) { okay=put(data,"declaration",location); location=NULL; }
   }
   if(okay && !sharedEditRange) {
@@ -120,22 +139,26 @@ xvalue* xideSemanticCompletion(const xvalue* query,const xide_semantic_source* s
   }
   if(okay) { okay=put(item,"data",data); data=NULL; }
   if(okay) {
-   /* Declaration URIs may be long and repeat in every item. Measure one
-      bounded item before retaining it, never accumulate an oversized list. */
-   size_t encodedSize=0; char* encoded=xrtJsonStringify(item,false,&encodedSize);
-   okay=encoded && encodedSize+1<=7u*1024u*1024u-16384u-itemBytes;
-   xrtFree(encoded); if(okay) itemBytes+=encodedSize+1;
+   /* Count escaped JSON bytes before retaining the item, including its comma. */
+   size_t encodedSize=0,remaining=COMPLETION_WIRE_BYTES-COMPLETION_WIRE_RESERVE-itemBytes;
+   if(remaining>1) {
+    wire.MaxOutputBytes=remaining-1;
+    okay=xrtJsonWrite(item,&wire,countWireBytes,&encodedSize);
+   } else okay=0;
+   if(okay) itemBytes+=encodedSize+1;
   }
   if(okay) okay=xrtValueArrayAppend(list,item);
   xrtValueRelease(location); xrtValueRelease(data); xrtValueRelease(item); if(!okay) goto invalid;
  }
- if(!put(result,"isIncomplete",xrtValueBool(false)) || !xrtValueObjectSet(result,sv("items"),list) || !put(result,"available",xrtValueBool(available!=0)) || !put(result,"version",xrtValueInt(version)) || !put(result,"scope",xrtValueString(sv("cursor-query"))) || !put(result,"checkedCompilation",xrtValueBool(false)) || !put(result,"guardScope",xrtValueString(sv("background-poll"))) || !put(result,"prefix",prefix ? xrtValueString(sv(prefix)) : xrtValueNull()) || !xrtValueObjectSet(result,sv("replacementRange"),replacementWire) || !put(result,"error",reason ? xrtValueString(sv(reason)) : xrtValueNull())) goto invalid;
- /* JSON duplicates names in label/filter/edit and may expand escapes. Keep
-    the entire list bounded, with room for the JSON-RPC envelope/query ID. */
- size_t encodedSize=0; char* encoded=xrtJsonStringify(result,false,&encodedSize);
- int bounded=encoded && encodedSize<=7u*1024u*1024u; xrtFree(encoded); if(!bounded) goto invalid;
- free(selections); free(ends); xrtValueRelease(replacementWire); xrtValueRelease(list); return result;
+ /* The envelope already includes the array brackets. There is no final comma. */
+ if(itemBytes && itemBytes-1>COMPLETION_WIRE_BYTES-envelopeBytes) goto invalid;
+ goto done;
 invalid:
- free(selections); free(ends); xrtValueRelease(replacementWire); xrtValueRelease(list); xrtValueRelease(result);
- if(error) { error->code=XIDE_MODEL_INVALID; snprintf(error->message,sizeof(error->message),"编译器补全的查询位置、来源、类型或范围无法验证。"); } return NULL;
+ xrtValueRelease(result); result=NULL;
+ if(error) { error->code=XIDE_MODEL_INVALID; snprintf(error->message,sizeof(error->message),"编译器补全的查询位置、来源、类型或范围无法验证。"); }
+done:
+ if(count<=COMPLETION_SOURCES)
+  for(size_t i=0;i<count;++i) xrtValueRelease(declarationUris[i]);
+ free(selections); free(ends); xrtValueRelease(replacementWire); xrtValueRelease(list);
+ return result;
 }
