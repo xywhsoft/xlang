@@ -65760,20 +65760,20 @@ bool __xrtProcessRunStop(
 #if defined(XRT_FEATURE_PROCESS_PIPELINE)
 
 /* 平台连接管道只由 Pipeline 编排层持有，并在全部 Spawn 后关闭。 */
-typedef struct xprocesspipe {
+typedef struct xprocesspipelinelink {
 	intptr_t Read;
 	intptr_t Write;
-} xprocesspipe;
+} xprocesspipelinelink;
 
 
 
 /* 创建一条不可被无关子进程继承的真实 OS pipe。 */
-bool __xrtProcessPipeCreate(xprocesspipe* pPipe);
+bool __xrtProcessPipeCreate(xprocesspipelinelink* pPipe);
 
 
 
 /* 幂等关闭管道两端。 */
-void __xrtProcessPipeClose(xprocesspipe* pPipe);
+void __xrtProcessPipeClose(xprocesspipelinelink* pPipe);
 
 #endif
 
@@ -333422,7 +333422,7 @@ XRT_API bool xrtProcessPipeline(
 	xprocesspipelinepump* pPumps = NULL;
 	xprocessstageresult* pStageResults = NULL;
 	xprocess** pProcesses = NULL;
-	xprocesspipe* pPipes = NULL;
+	xprocesspipelinelink* pPipes = NULL;
 	xwaitresult Wait = XWAIT_OK;
 	double iStart = 0, Limit;
 	size_t iPumpCount = 0;
@@ -333503,9 +333503,9 @@ XRT_API bool xrtProcessPipeline(
 	pProcesses = (xprocess**)xrtCalloc(iStageCount, sizeof(xprocess*));
 	if ( pProcesses == NULL ) goto cleanup;
 	if ( iStageCount > 1u ) {
-		pPipes = (xprocesspipe*)xrtCalloc(
+		pPipes = (xprocesspipelinelink*)xrtCalloc(
 			iStageCount - 1u,
-			sizeof(xprocesspipe)
+			sizeof(xprocesspipelinelink)
 		);
 		if ( pPipes == NULL ) goto cleanup;
 		/* calloc's zero is a live POSIX descriptor, not an empty slot. Make
@@ -333751,7 +333751,7 @@ cleanup:
 	(defined(_WIN32) || defined(_WIN64))
 
 /* 创建只由父进程持有、交给 Spawn 精确复制的匿名管道。 */
-bool __xrtProcessPipeCreate(xprocesspipe* pPipe)
+bool __xrtProcessPipeCreate(xprocesspipelinelink* pPipe)
 {
 	HANDLE hRead = INVALID_HANDLE_VALUE;
 	HANDLE hWrite = INVALID_HANDLE_VALUE;
@@ -333778,7 +333778,7 @@ bool __xrtProcessPipeCreate(xprocesspipe* pPipe)
 
 
 /* 关闭 Windows 管道两端并恢复无效槽值。 */
-void __xrtProcessPipeClose(xprocesspipe* pPipe)
+void __xrtProcessPipeClose(xprocesspipelinelink* pPipe)
 {
 	if ( pPipe->Read != -1 ) {
 		(void)CloseHandle((HANDLE)pPipe->Read);
@@ -333823,7 +333823,7 @@ static bool __xrtProcessPipeCloseOnExec(int iFd)
 
 
 /* 创建带 close-on-exec 的 POSIX 匿名管道。 */
-bool __xrtProcessPipeCreate(xprocesspipe* pPipe)
+bool __xrtProcessPipeCreate(xprocesspipelinelink* pPipe)
 {
 	int pFds[2] = { -1, -1 };
 	int iError;
@@ -333857,7 +333857,7 @@ bool __xrtProcessPipeCreate(xprocesspipe* pPipe)
 
 
 /* 关闭 POSIX 管道两端并恢复无效槽值。 */
-void __xrtProcessPipeClose(xprocesspipe* pPipe)
+void __xrtProcessPipeClose(xprocesspipelinelink* pPipe)
 {
 	if ( pPipe->Read != -1 ) {
 		(void)close((int)pPipe->Read);
