@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "canonicalCommit": "b1c9cb495667b46b647ca55ce7756fcb1edb2609",
+  "coreBaseCommit": "e2ceb59a0fa16f71c6291056a77b394903abd920",
+  "integration": "Guarded public declaration and value implementation sections. The base core pin and xruntime product are retained.",
+  "sections": [
+    "public: include/xrt/value.h",
+    "source: src/value/value.c"
+  ],
+  "implementationSha256": "1BF78A7CC3D8537C20A8FB5498A267FD88181F4C7A916412B7DBAA510616CA0C",
+  "declarationSha256": "B58AB6D3DA19CB62C8D9EE8E46C53B72547F897D73D78C95C5A027075C748378",
+  "validation": [
+    "amalgamate.py --manifest extlibs/xruntime/config/modules.json --check",
+    "Windows module suite value"
+  ]
+}

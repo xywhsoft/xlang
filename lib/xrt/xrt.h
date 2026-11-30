@@ -13918,6 +13918,10 @@ XRT_API xvalue* xrtValueString(xstrview Text);
 /* 接管 XRT 字符串并清空独立来源槽；来源槽不得位于被接管内存中。 */
 XRT_API xvalue* xrtValueStringTake(str* pText, size_t iSize);
 
+/* 接管已有末尾零的 XRT 分配，不修改或重分配缓冲区。非空来源必须有
+ * iSize + 1 个可读字节，独立来源槽只在成功时清空。NULL/0 表示空字符串。 */
+XRT_API xvalue* xrtValueStringTakeTerminated(str* pText, size_t iSize);
+
 
 
 /* 复制任意字节并创建二进制值。 */
@@ -101230,6 +101234,46 @@ static xvalue* __xrtOwnershipBody_ValueStringTake(str* pText, size_t iSize)
 XRT_API xvalue* xrtValueStringTake(str* pText, size_t iSize)
 {
 	XRT_VALUE_MUTATION_RETURN(xvalue*, __xrtOwnershipBody_ValueStringTake(pText, iSize));
+}
+
+static xvalue* __xrtOwnershipBody_ValueStringTakeTerminated(str* pText, size_t iSize)
+{
+	xvalue* pValue;
+	str sOwned;
+
+	if ( (pText == NULL) || ((*pText == NULL) && (iSize != 0)) ) {
+		__xrtErrorSetInvalidArgument();
+		return NULL;
+	}
+	if ( iSize == SIZE_MAX ) {
+		__xrtErrorSetSizeOverflow();
+		return NULL;
+	}
+	sOwned = *pText;
+	if ( sOwned == NULL ) {
+		return __xrtValueBlob(XVALUE_STRING, "", 0);
+	}
+	if ( !__xrtValueTakeSlotValid(pText, sOwned, iSize + 1u) ) {
+		return NULL;
+	}
+	if ( sOwned[iSize] != '\0' ) {
+		xrtSetErrorKind(XERR_VALUE);
+		return NULL;
+	}
+	pValue = __xrtValueCreate(XVALUE_STRING);
+	if ( pValue == NULL ) {
+		return NULL;
+	}
+	pValue->Flags |= XRT_VALUE_FLAG_OWNED_DATA;
+	pValue->Data.Blob.Data = (cbytes)sOwned;
+	pValue->Data.Blob.Size = iSize;
+	*pText = NULL;
+	return pValue;
+}
+
+XRT_API xvalue* xrtValueStringTakeTerminated(str* pText, size_t iSize)
+{
+	XRT_VALUE_MUTATION_RETURN(xvalue*, __xrtOwnershipBody_ValueStringTakeTerminated(pText, iSize));
 }
 
 

@@ -1,5 +1,5 @@
 /* 由 tools/gen_xrt_symbol_table.py 或 .ps1 生成；不要手工修改。 */
-/* 当前登记 3976 个 XRT/xruntime 公共函数。 */
+/* 当前登记 3977 个 XRT/xruntime 公共函数。 */
 XL_XRT_SYMBOL(xrtAVLClear)
 XL_XRT_SYMBOL(xrtAVLFind)
 XL_XRT_SYMBOL(xrtAVLFirst)
@@ -3597,6 +3597,7 @@ XL_XRT_SYMBOL(xrtValueSetTake)
 XL_XRT_SYMBOL(xrtValueSetUnion)
 XL_XRT_SYMBOL(xrtValueString)
 XL_XRT_SYMBOL(xrtValueStringTake)
+XL_XRT_SYMBOL(xrtValueStringTakeTerminated)
 XL_XRT_SYMBOL(xrtValueTakeHandle)
 XL_XRT_SYMBOL(xrtValueTime)
 XL_XRT_SYMBOL(xrtValueToTyped)
