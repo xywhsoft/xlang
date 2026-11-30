@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "version": "0.127",
+  "featureCommit": "d476911870a94a537e4b2f851db1aae0db6c1613",
+  "windows": {
+    "build": {
+      "path": "ide/build/Release/lsp-implementations-20261130/windows-core-v3/build-result.json",
+      "sha256": "c1a6436bd69a7efb5f96cb54e7103979ae92b55c0dc916a9720426d9e0627b07",
+      "bytes": 273067
+    },
+    "server": {
+      "path": "ide/build/Release/lsp-implementations-20261130/windows-core-v3/xlang-ls.exe",
+      "sha256": "62ade84de137a9c866e2a73f35bdb80cb9f69a62e45a87878badd104ee285e16",
+      "bytes": 11609301
+    },
+    "focused": {
+      "path": "ide/build/Release/lsp-implementations-20261130/windows-focused-final/result.json",
+      "sha256": "4d344a7a97ed4a7785571e7ec64e19cd95f0fa2d699887a2e526f3bba97e9721",
+      "bytes": 381
+    },
+    "focusedCases": [
+      "verified-protocol-witnesses-and-inherited-body-deduplication",
+      "transitive-classes-and-override-branch",
+      "check-binding-version-and-utf16-boundary",
+      "unsaved-source-relocation-and-return-to-disk",
+      "incomplete-compilation-and-recovery"
+    ],
+    "gui": {
+      "receipt": {
+        "path": "ide/build/Release/lsp-implementations-20261130/windows/paired-gui-qa-1796010895900262200/result.json",
+        "sha256": "1e262f19a2493d4c75e288ccbaa207144a89412cb1eb5d64e1a330da6dfc5031",
+        "bytes": 152490
+      },
+      "scenarios": 11
+    },
+    "protocol": {
+      "receipt": {
+        "path": "ide/build/Release/lsp-implementations-20261130/windows/paired-protocol-release-1796010971413381400/result.json",
+        "sha256": "60d11bf662b9959fd008df06f82d5957dd2cda738cc239e663434ac0c3ac2e73",
+        "bytes": 47669
+      },
+      "groups": 47
+    }
+  },
+  "linux": {
+    "build": {
+      "path": "ide/build/Release/lsp-implementations-20261130/linux-core/build-result.json",
+      "sha256": "7aececdc1370e56264329c4c0417addb3b813a8a9d9ba7e1ec1b072aedc99490",
+      "bytes": 252004
+    },
+    "server": {
+      "path": "ide/build/Release/lsp-implementations-20261130/linux-core/xlang-ls",
+      "sha256": "f982ceda25800f2e946a577456c63bd754fd38c41a829002edbaff697800ffb9",
+      "bytes": 6772528
+    },
+    "focused": {
+      "path": "ide/build/Release/lsp-implementations-20261130/linux-focused/result.json",
+      "sha256": "a84a0aca884e6abfae8251884b52f5e90cc3eac409eb488eb93e7cbe250a6185",
+      "bytes": 368
+    },
+    "focusedCases": [
+      "verified-protocol-witnesses-and-inherited-body-deduplication",
+      "transitive-classes-and-override-branch",
+      "check-binding-version-and-utf16-boundary",
+      "unsaved-source-relocation-and-return-to-disk",
+      "incomplete-compilation-and-recovery"
+    ],
+    "protocol": {
+      "receipt": {
+        "path": "ide/build/Release/lsp-implementations-20261130/linux-protocol/result.json",
+        "sha256": "4fc6a76bf76fc05c0c995134ed61da42a8c61d85cbe9198c3b8526b175e075a9",
+        "bytes": 36960
+      },
+      "groups": 47
+    }
+  },
+  "previousServerNegative": {
+    "receipt": {
+      "path": "ide/build/Release/lsp-implementations-20261130/windows-negative/result.json",
+      "sha256": "755f33230324eae50783769838f101e0005aedbc2eb2caa989fd945c9e260ed1",
+      "bytes": 42
+    },
+    "log": {
+      "path": "ide/build/Release/lsp-implementations-20261130/windows-negative.log",
+      "sha256": "844a0248d0b54d81fa559a634a3e2fdb4f5b23febf43e771fd571943f31bb9f1",
+      "bytes": 2713
+    }
+  },
+  "externalPublishPerformed": false,
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-implementations-20261130/evidence.tar.gz",
+      "sha256": "d794fbf894c63e5a83209e2627c7eeab426ffb4a41ea924c8a2973eae9c23ebb",
+      "bytes": 39088982
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-implementations-20261130/evidence.tar.gz.manifest.json",
+      "sha256": "47071e7884b6a087876f0dba72abaa79cad125c03f7bd0c4406f727f8c135a6e",
+      "bytes": 607809
+    },
+    "entries": 1217,
+    "uniquePayloads": 655
+  }
+}

@@ -310,6 +310,8 @@ Windows 提交额度恢复后完成两轮正式同版本校准。每场景 4 对
 
 请求使用现有点查询的 UTF-16 位置、版本和来源校验。输出采用标准 `Location[]` 或 `null`。定向测试覆盖未保存依赖移动后的新位置、关闭依赖后切回磁盘位置，以及编译错误修复后的恢复。[LSP 实现导航规范](https://raw.githubusercontent.com/microsoft/language-server-protocol/gh-pages/_specifications/lsp/3.17/language/implementation.md)
 
+Windows 和 Linux x64 均完成 47 组协议回归，包含实现导航的 5 个场景。Windows 配套 IDE 重建后通过 11 项回归。下一阶段需要把实现列表和跳转接入 IDE 命令，并验证大工作区的结果范围和时延。[构建与验收记录](../../dev/release-materials/provenance/lsp-implementations-20261130.json)
+
 ## Linux x64 协议、stdio、工作区和编译器工具链复验
 
 在仓库根目录构建独立的 `xlang-ls`。日常验证使用 `release/linux_x64` 的编译器和工作目录。涉及大小写或文件身份的协议夹具放在 Linux 本地文件系统上。
