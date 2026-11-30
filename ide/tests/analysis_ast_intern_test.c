@@ -5,10 +5,11 @@
 #include <string.h>
 #include <stddef.h>
 static int faultMode;
+static size_t appendCalls;
 static bool indexSet(xmap* map,xbytesview key,const void* value)
 {return faultMode==1 ? false : xrtMapSet(map,key,value);}
 static bool indexAppend(xstrbuf* buffer,xstrview value)
-{return faultMode==2 ? false : xrtStrBufAppend(buffer,value);}
+{++appendCalls;return faultMode==2 ? false : xrtStrBufAppend(buffer,value);}
 static bool indexInit(xmap* map,size_t size)
 {return faultMode==3 ? false : xrtMapInit(map,size);}
 /* Private exact implementation. Only its optional identity index fails;
@@ -85,6 +86,40 @@ static int identities(void)
  b=xlsAstClone(a,NULL,NULL);CHECK(b);xl6AstAddChild(b,xl6AstNew(XL6_AST_NAME,NULL));CHECK(b->childCount==1 && pair(a,b,0));xl6AstFree(b);
  CHECK(xl6AstSetLiteralData(a,"a\0b",3));b=xlsAstClone(a,NULL,NULL);CHECK(b && pair(a,b,1));b->literalData[2]='c';CHECK(pair(a,b,0));xl6AstFree(b);xl6AstFree(a);return 1;
 }
+static int repeatedLocatedTypes(void)
+{
+ enum { types=4, copies=2, rounds=16 };
+ XL6_AstNode* root=xl6AstNew(XL6_AST_MODULE,NULL);CHECK(root);
+ XL6_AstNode* leaves[types*copies];
+ for(size_t i=0;i<types*copies;++i){
+  leaves[i]=xl6AstNewText(XL6_AST_TYPE,"int",3,NULL);CHECK(leaves[i]);
+  leaves[i]->range.startOffset=i%types+5;
+  leaves[i]->range.endOffset=i%types+8;
+  xl6AstAddChild(root,leaves[i]);CHECK(root->childCount==i+1);
+ }
+ CHECK(xl6AstSetSourceTree(root,"/types.xl") && leaves[0]->source && leaves[0]->source==leaves[types]->source);
+ const XL6_AstNode* values[types*rounds];
+ for(size_t i=0;i<types*rounds;++i)values[i]=leaves[i%(types*copies)];
+ xls_ast_intern_work first, all;
+ appendCalls=0;
+ xls_ast_intern* owner=faultCapture(values,types,1024*1024,1024*1024,&first);
+ CHECK(owner && first.uniqueRoots==types && !first.fallbacks && appendCalls);
+ const size_t firstAppends=appendCalls;
+ faultDestroy(owner);
+ for(size_t i=0;i<types;++i)values[i]=leaves[i];
+ appendCalls=0;
+ owner=faultCapture(values,types*rounds,1024*1024,1024*1024,&all);
+ CHECK(owner && all.uniqueRoots==types && all.references==types*rounds && all.hits==types*(rounds-1) && !all.fallbacks);
+ CHECK(appendCalls==firstAppends && all.keyBytes==first.keyBytes && all.peakKeyBytes==first.peakKeyBytes);
+ for(size_t i=0;i<types*rounds;++i)CHECK(values[i]==values[i%types] && sameAst(leaves[i%(types*copies)],values[i]));
+ faultDestroy(owner);
+ XL6_AstNode* copy=leaves[types];
+ CHECK(pair(leaves[0],copy,1));
+ ++copy->tokenRange.startOffset;CHECK(pair(leaves[0],copy,0));--copy->tokenRange.startOffset;
+ ++copy->semanticTypeId;CHECK(pair(leaves[0],copy,0));--copy->semanticTypeId;
+ copy->text[0]='I';CHECK(pair(leaves[0],copy,0));
+ xl6AstFree(root);return 1;
+}
 static int budgetsAndFaults(void)
 {
  XL6_AstNode* input=scalar();CHECK(input);const XL6_AstNode* values[]={input,input};xls_ast_intern_work original;
@@ -142,7 +177,7 @@ static int ownership(void)
 }
 int main(void)
 {
- if(!identities() || !budgetsAndFaults() || !ownership())return 1;
+ if(!identities() || !repeatedLocatedTypes() || !budgetsAndFaults() || !ownership())return 1;
 #ifdef XLS_NATIVE_AST_IMPORT_NAMESPACE
  if(!importNamespaces())return 1;
 #endif

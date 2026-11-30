@@ -60,6 +60,24 @@ static int bareLeaf(const XL6_AstNode* n)
         n->tokenRange.known | n->tokenRange.startOffset | n->tokenRange.endOffset | n->tokenRange.startLine | n->tokenRange.startColumn | n->tokenRange.endLine | n->tokenRange.endColumn;
     return fields==0;
 }
+
+#ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
+#define INTERN_PACKAGE_SCALARS(n) (n)->semanticReceiverSymbolId,(n)->compiledPackageError,(n)->compiledPackageRoot,
+#else
+#define INTERN_PACKAGE_SCALARS(n)
+#endif
+/* Keep the ordered key and the direct leaf comparison on the same fields. */
+#define INTERN_SCALARS(n) \
+    (n)->kind,(n)->flags,(n)->literalSize,(n)->literalScalar,(n)->literalDecoded, \
+    INTERN_PACKAGE_SCALARS(n) \
+    (n)->semanticTypeId,(n)->semanticTypeAbiId,(n)->semanticSymbolId,(n)->semanticDeclaredSymbolId, \
+    (n)->semanticTargetSymbolId,(n)->semanticCompoundOperatorSymbolId,(n)->semanticCallKind,(n)->semanticLvalueKind, \
+    (n)->semanticOwnership,(n)->semanticExitKind,(n)->semanticScopeDepth,(n)->semanticTargetScopeDepth,(n)->semanticRegionId,(n)->semanticTargetRegionId, \
+    (n)->line,(n)->column,(n)->range.known,(n)->range.startOffset,(n)->range.endOffset,(n)->range.startLine,(n)->range.startColumn,(n)->range.endLine,(n)->range.endColumn, \
+    (n)->tokenRange.known,(n)->tokenRange.startOffset,(n)->tokenRange.endOffset,(n)->tokenRange.startLine,(n)->tokenRange.startColumn,(n)->tokenRange.endLine,(n)->tokenRange.endColumn, \
+    (n)->childCount,(n)->source!=NULL,(n)->source ? (n)->source->completionQuery : 0, \
+    (n)->source ? (n)->source->completionStart : 0,(n)->source ? (n)->source->completionEnd : 0
+
 static int keyNode(intern_key* k,const XL6_AstNode* n,size_t depth)
 {
     int bare=n && bareLeaf(n);unsigned char present=n ? (bare ? 2 : 1) : 0;
@@ -72,16 +90,7 @@ static int keyNode(intern_key* k,const XL6_AstNode* n,size_t depth)
         for(size_t i=0;i<sizeof(fields)/sizeof(*fields);++i)size+=numberBytes(encoded+size,fields[i]);
         return keyData(k,encoded,size) && keyText(k,n->text) && keySource(k,n->source);
     }
-    uint64_t fields[]={n->kind,n->flags,n->literalSize,n->literalScalar,n->literalDecoded,
-#ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
-        n->semanticReceiverSymbolId,n->compiledPackageError,n->compiledPackageRoot,
-#endif
-        n->semanticTypeId,n->semanticTypeAbiId,n->semanticSymbolId,n->semanticDeclaredSymbolId,
-        n->semanticTargetSymbolId,n->semanticCompoundOperatorSymbolId,n->semanticCallKind,n->semanticLvalueKind,
-        n->semanticOwnership,n->semanticExitKind,n->semanticScopeDepth,n->semanticTargetScopeDepth,n->semanticRegionId,n->semanticTargetRegionId,
-        n->line,n->column,n->range.known,n->range.startOffset,n->range.endOffset,n->range.startLine,n->range.startColumn,n->range.endLine,n->range.endColumn,
-        n->tokenRange.known,n->tokenRange.startOffset,n->tokenRange.endOffset,n->tokenRange.startLine,n->tokenRange.startColumn,n->tokenRange.endLine,n->tokenRange.endColumn,
-        n->childCount,n->source!=NULL,n->source ? n->source->completionQuery : 0,n->source ? n->source->completionStart : 0,n->source ? n->source->completionEnd : 0};
+    uint64_t fields[]={INTERN_SCALARS(n)};
     _Static_assert(sizeof(fields)/sizeof(*fields)<=64,"intern scalar mask overflow");
     uint64_t mask=0;for(size_t i=0;i<sizeof(fields)/sizeof(*fields);++i)if(fields[i])mask|=UINT64_C(1)<<i;
     /* Batch the compact scalar encoding in a bounded stack block. Exact XRT
@@ -99,21 +108,57 @@ static int keyNode(intern_key* k,const XL6_AstNode* n,size_t depth)
     for(size_t i=0;i<n->childCount;++i)if(!keyNode(k,n->children[i],depth+1))return 0;
     return 1;
 }
+
+typedef struct intern_recent_type {
+    const XL6_AstNode* node;
+    size_t index;
+} intern_recent_type;
+
+static int sameRecentType(const XL6_AstNode* a,const XL6_AstNode* b)
+{
+    /* Both inputs have already excluded child trees,doc,literal data and
+     * package metadata. Sharing a source within this gather proves its exact
+     * path and namespace bytes. Source addresses never enter the stored key. */
+    if(a==b)return 1;
+    if(!b || a->source!=b->source || a->range.startOffset!=b->range.startOffset ||
+       a->range.endOffset!=b->range.endOffset)return 0;
+    if(a->text!=b->text && (!a->text || !b->text || strcmp(a->text,b->text)))return 0;
+    const uint64_t left[]={INTERN_SCALARS(a)},right[]={INTERN_SCALARS(b)};
+    return !memcmp(left,right,sizeof(left));
+}
+#undef INTERN_SCALARS
+#undef INTERN_PACKAGE_SCALARS
+
 static int gather(const XL6_AstNode* const* values,size_t count,xarray* roots,xarray* references,
     size_t budget,xls_ast_intern_work* work)
 {
     xmap index={0};intern_key key={.limit=budget,.work=work};int okay=xrtMapInit(&index,sizeof(size_t)) && xrtMapInit(&key.paths,sizeof(size_t));
+    intern_recent_type recent[4]={0};
+    size_t nextRecent=0;
     for(size_t i=0;okay && i<count;++i){
-        xrtStrBufClear(&key.data);
-        okay=keyNode(&key,values[i],0);if(key.data.Capacity>work->peakKeyBytes)work->peakKeyBytes=key.data.Capacity;
-        if(!okay)break;
-        xbytesview name={(const unsigned char*)key.data.Data,key.data.Size};size_t* old=xrtMapGet(&index,name);
-        size_t at=old ? *old : roots->Count;
-        if(!old){
-            if(key.data.Size>budget-work->keyBytes || sizeof(at)>budget-work->keyBytes-key.data.Size){okay=0;break;}
-            okay=xrtArrayPush(roots,&values[i]) && xrtMapSet(&index,name,&at);
-            if(okay)work->keyBytes+=key.data.Size+sizeof(at);
+        const XL6_AstNode* node=values[i];
+        int leaf=node->kind==XL6_AST_TYPE && node->source && !node->childCount && !node->inferredType &&
+            !node->semanticDeclaredType && !node->doc && !node->literalData && xlsAstPackageBare(node);
+        size_t at=SIZE_MAX;
+        if(leaf)for(size_t offset=0;offset<4 && offset<nextRecent;++offset){
+            const intern_recent_type* previous=&recent[(nextRecent-offset-1)%4];
+            if(sameRecentType(node,previous->node)){at=previous->index;break;}
         }
+        if(at==SIZE_MAX){
+            xrtStrBufClear(&key.data);
+            okay=keyNode(&key,node,0);
+            if(key.data.Capacity>work->peakKeyBytes)work->peakKeyBytes=key.data.Capacity;
+            if(!okay)break;
+            xbytesview name={(const unsigned char*)key.data.Data,key.data.Size};
+            const size_t* old=xrtMapGet(&index,name);
+            at=old ? *old : roots->Count;
+            if(!old){
+                if(key.data.Size>budget-work->keyBytes || sizeof(at)>budget-work->keyBytes-key.data.Size){okay=0;break;}
+                okay=xrtArrayPush(roots,&values[i]) && xrtMapSet(&index,name,&at);
+                if(okay)work->keyBytes+=key.data.Size+sizeof(at);
+            }
+        }
+        if(leaf && okay)recent[nextRecent++%4]=(intern_recent_type){node,at};
         if(okay)okay=xrtArrayPush(references,&at);
     }
     xrtMapUnit(&index);xrtMapUnit(&key.paths);xrtStrBufFree(&key.data);return okay;
