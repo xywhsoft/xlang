@@ -1,0 +1,334 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "candidate": "0.133",
+  "earlierEvidence": {
+    "path": "dev/release-materials/provenance/lsp-0133-completion-wire-20261130.json",
+    "bytes": 9341,
+    "sha256": "367e674c0759733dd93e3ad1bdb0a2fedfff516c1d263fb432b553c699effe90"
+  },
+  "crossPlatformWorkspaceToolCommit": "c96fe5dec9307fa0cbe3f1ed6af51aacc4eec322",
+  "windows": {
+    "roundTrip": {
+      "result": {
+        "path": "ide/build/Release/lsp-0133-roundtrip-20261130/windows/result.json",
+        "bytes": 821059,
+        "sha256": "9e848c35d8bf725f8eba09a9184a8a10f756c9c09880ab423b3425882626eca5"
+      },
+      "samples": {
+        "path": "ide/build/Release/lsp-0133-roundtrip-20261130/windows/samples.jsonl",
+        "bytes": 548832,
+        "sha256": "c1986c89c98331a8442d3c65c1172ca8218dd45983c76dd066e734df8a055e15"
+      },
+      "requests": 2160,
+      "comparisons": {
+        "32-individual": {
+          "cold": {
+            "0.132": {
+              "samples": 4,
+              "p50Ms": 4.423,
+              "p95Ms": 5.529
+            },
+            "0.133": {
+              "samples": 4,
+              "p50Ms": 3.771,
+              "p95Ms": 4.566
+            }
+          },
+          "post-edit": {
+            "0.132": {
+              "samples": 16,
+              "p50Ms": 4.059,
+              "p95Ms": 5.609
+            },
+            "0.133": {
+              "samples": 16,
+              "p50Ms": 3.639,
+              "p95Ms": 4.452
+            }
+          },
+          "warm": {
+            "0.132": {
+              "samples": 160,
+              "p50Ms": 2.86,
+              "p95Ms": 3.814
+            },
+            "0.133": {
+              "samples": 160,
+              "p50Ms": 2.28,
+              "p95Ms": 2.998
+            }
+          }
+        },
+        "32-shared": {
+          "cold": {
+            "0.132": {
+              "samples": 4,
+              "p50Ms": 4.293,
+              "p95Ms": 4.941
+            },
+            "0.133": {
+              "samples": 4,
+              "p50Ms": 3.974,
+              "p95Ms": 4.482
+            }
+          },
+          "post-edit": {
+            "0.132": {
+              "samples": 16,
+              "p50Ms": 3.903,
+              "p95Ms": 5.608
+            },
+            "0.133": {
+              "samples": 16,
+              "p50Ms": 3.474,
+              "p95Ms": 4.264
+            }
+          },
+          "warm": {
+            "0.132": {
+              "samples": 160,
+              "p50Ms": 2.573,
+              "p95Ms": 3.428
+            },
+            "0.133": {
+              "samples": 160,
+              "p50Ms": 2.063,
+              "p95Ms": 2.698
+            }
+          }
+        },
+        "128-individual": {
+          "cold": {
+            "0.132": {
+              "samples": 4,
+              "p50Ms": 16.142,
+              "p95Ms": 18.486
+            },
+            "0.133": {
+              "samples": 4,
+              "p50Ms": 9.989,
+              "p95Ms": 11.818
+            }
+          },
+          "post-edit": {
+            "0.132": {
+              "samples": 16,
+              "p50Ms": 17.341,
+              "p95Ms": 21.222
+            },
+            "0.133": {
+              "samples": 16,
+              "p50Ms": 13.753,
+              "p95Ms": 57.264
+            }
+          },
+          "warm": {
+            "0.132": {
+              "samples": 160,
+              "p50Ms": 13.319,
+              "p95Ms": 16.261
+            },
+            "0.133": {
+              "samples": 160,
+              "p50Ms": 8.753,
+              "p95Ms": 11.504
+            }
+          }
+        },
+        "128-shared": {
+          "cold": {
+            "0.132": {
+              "samples": 4,
+              "p50Ms": 14.497,
+              "p95Ms": 15.791
+            },
+            "0.133": {
+              "samples": 4,
+              "p50Ms": 12.151,
+              "p95Ms": 14.526
+            }
+          },
+          "post-edit": {
+            "0.132": {
+              "samples": 16,
+              "p50Ms": 14.715,
+              "p95Ms": 16.471
+            },
+            "0.133": {
+              "samples": 16,
+              "p50Ms": 12.458,
+              "p95Ms": 16.113
+            }
+          },
+          "warm": {
+            "0.132": {
+              "samples": 160,
+              "p50Ms": 10.507,
+              "p95Ms": 12.361
+            },
+            "0.133": {
+              "samples": 160,
+              "p50Ms": 7.79,
+              "p95Ms": 9.94
+            }
+          }
+        },
+        "512-individual": {
+          "cold": {
+            "0.132": {
+              "samples": 4,
+              "p50Ms": 64.793,
+              "p95Ms": 67.553
+            },
+            "0.133": {
+              "samples": 4,
+              "p50Ms": 50.78,
+              "p95Ms": 56.776
+            }
+          },
+          "post-edit": {
+            "0.132": {
+              "samples": 16,
+              "p50Ms": 78.262,
+              "p95Ms": 86.821
+            },
+            "0.133": {
+              "samples": 16,
+              "p50Ms": 61.311,
+              "p95Ms": 66.597
+            }
+          },
+          "warm": {
+            "0.132": {
+              "samples": 160,
+              "p50Ms": 61.587,
+              "p95Ms": 71.76
+            },
+            "0.133": {
+              "samples": 160,
+              "p50Ms": 43.676,
+              "p95Ms": 48.074
+            }
+          }
+        },
+        "512-shared": {
+          "cold": {
+            "0.132": {
+              "samples": 4,
+              "p50Ms": 55.421,
+              "p95Ms": 57.332
+            },
+            "0.133": {
+              "samples": 4,
+              "p50Ms": 47.47,
+              "p95Ms": 49.343
+            }
+          },
+          "post-edit": {
+            "0.132": {
+              "samples": 16,
+              "p50Ms": 65.514,
+              "p95Ms": 79.33
+            },
+            "0.133": {
+              "samples": 16,
+              "p50Ms": 54.774,
+              "p95Ms": 71.236
+            }
+          },
+          "warm": {
+            "0.132": {
+              "samples": 160,
+              "p50Ms": 49.492,
+              "p95Ms": 56.099
+            },
+            "0.133": {
+              "samples": 160,
+              "p50Ms": 37.322,
+              "p95Ms": 43.028
+            }
+          }
+        }
+      },
+      "tailRises": [
+        {
+          "case": "128-individual",
+          "phase": "post-edit",
+          "p95Ms": {
+            "0.132": 21.222,
+            "0.133": 57.264
+          }
+        }
+      ]
+    },
+    "resourceLimit": {
+      "path": "ide/build/Release/lsp-0133-roundtrip-20261130/windows-resource-status.json",
+      "bytes": 1064,
+      "sha256": "06a25131d39c48de6451a711e4c227d17071641f752511b6cdee70f17906aaa8"
+    },
+    "unfinishedWorkspace": {
+      "path": "ide/build/Release/lsp-0133-roundtrip-20261130/windows-workspace/result.json",
+      "bytes": 80476,
+      "sha256": "5992a7de114cd0ae61712fdaeef8d4bc823d70b46316cdd537159682a4eddbc7"
+    },
+    "unfinishedFunctional": {
+      "path": "ide/build/Release/lsp-0133-roundtrip-20261130/windows-functional/qualification.json",
+      "bytes": 3513,
+      "sha256": "beb0416dee27ad5dbaa5b07e99213fb8345297b859767b60e5a19f84646c21b0"
+    }
+  },
+  "linux": {
+    "baseline": {
+      "result": {
+        "path": "ide/build/Release/lsp-0133-roundtrip-20261130/linux-workspace/result.json",
+        "bytes": 171707,
+        "sha256": "bb22565b5b4a328dac302a5d5ec4be5b30f36f49c69c7d9b12759f1fda1cace4"
+      },
+      "status": "failed",
+      "sourceLines": 109256,
+      "closedPrivateResidentBytes": [
+        779169792
+      ],
+      "serverSha256": "849531f9cfb54963eb0d304182672c2166a122af5241456227a2952a4675e316",
+      "closeCyclesCompleted": 1,
+      "reason": "AssertionError({'indexing': 3874816, 'cancelled': 7811072, 'indexed': 470290432, 'removed': 779169792})"
+    },
+    "prototype": {
+      "result": {
+        "path": "ide/build/Release/lsp-0133-roundtrip-20261130/linux-glibc-workspace/result.json",
+        "bytes": 238317,
+        "sha256": "cf8ff378f69e69ffd346f9ae4e445b32df7ccb41c49f0345ae7ffad00c7e6d80"
+      },
+      "status": "passed",
+      "sourceLines": 109256,
+      "closedPrivateResidentBytes": [
+        226533376,
+        262246400
+      ],
+      "serverSha256": "37aa9ca29572b3a7ecea70c7495d88b6cc88b37b5609134df47838417ba52744",
+      "closeCyclesCompleted": 2,
+      "reason": null
+    },
+    "prototypeBuild": {
+      "path": "ide/build/Release/lsp-0133-roundtrip-20261130/linux-glibc-probe/build-result.json",
+      "bytes": 6622,
+      "sha256": "b0d6873420d0061d0746b3b4ef70b99341a5c1c535185471b1a75de2341e2950"
+    }
+  },
+  "externalPublishPerformed": false,
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-0133-roundtrip-20261130/evidence.tar.gz",
+      "sha256": "db786729f8d816f774b3fd2c99a4963edf24ae64639e980da70e21fec7f45fb9",
+      "bytes": 3230714
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-0133-roundtrip-20261130/evidence.tar.gz.manifest.json",
+      "sha256": "7a898b8b67d098c9bc2d1dfcc3d73e615b082a2f3557194e9153b9eeac1aa277",
+      "bytes": 57915
+    },
+    "entries": 137,
+    "uniquePayloads": 67
+  }
+}
