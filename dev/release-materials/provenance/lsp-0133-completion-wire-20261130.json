@@ -1,0 +1,242 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "candidate": "0.133",
+  "base": "0.132",
+  "featureCommit": "b00b2ca84d03a73ce7b3d6a989a18eb276d6c51a",
+  "windows": {
+    "build": {
+      "path": "ide/build/Release/lsp-0133-completion-wire-20261130/windows-core/build-result.json",
+      "bytes": 271019,
+      "sha256": "151dc17962998241736a5c404a297c393bf19ba0b201b2feae955ccc47d8803b"
+    },
+    "server": {
+      "path": "ide/build/Release/lsp-0133-completion-wire-20261130/windows-core/xlang-ls.exe",
+      "bytes": 11612597,
+      "sha256": "826a2f4fd70a33e3b769a902247e99e4c9028356154e0b904b5bc3a87cd91c51"
+    },
+    "baseline": {
+      "path": "ide/build/Release/lsp-0131-ir-profile-20261130/windows-core/xlang-ls.exe",
+      "bytes": 11611861,
+      "sha256": "ae37547e9c4a96e6bd74799ecc5d1247ad5ccfb4661747c8d4c4f1eccefdadda"
+    },
+    "exactWireLimit": {
+      "baseline": {
+        "path": "ide/build/Release/lsp-0133-completion-wire-20261130/windows-wire/baseline.log",
+        "bytes": 38,
+        "sha256": "e03e9b836d111dce5c309ff0438a7b7b9d8124b5a76e63729a8402a306df0d17"
+      },
+      "candidate": {
+        "path": "ide/build/Release/lsp-0133-completion-wire-20261130/windows-wire/candidate.log",
+        "bytes": 38,
+        "sha256": "e03e9b836d111dce5c309ff0438a7b7b9d8124b5a76e63729a8402a306df0d17"
+      }
+    },
+    "native": {
+      "path": "ide/build/Release/lsp-0133-completion-wire-20261130/windows-native/result.json",
+      "bytes": 18530,
+      "sha256": "90e12072c28fa7f4faf331ceaab373cd27456d8742ffd4a5ad9e316a127c4c4b"
+    },
+    "nativeChecks": 6,
+    "localCompletionEncoding": {
+      "result": {
+        "path": "ide/build/Release/lsp-0133-completion-wire-20261130/windows-wire-speed/result.json",
+        "bytes": 19338,
+        "sha256": "56ac4448e7a4ea3470400375ffd192a887ebf3e72f2ed269937c76a51c45e195"
+      },
+      "pairs": 11,
+      "medianUs": {
+        "baseline": {
+          "16-0": 869.441,
+          "16-1": 673.547,
+          "128-0": 7351.562,
+          "128-1": 5704.344,
+          "512-0": 33873.0,
+          "512-1": 26853.5
+        },
+        "candidate": {
+          "16-0": 428.102,
+          "16-1": 357.074,
+          "128-0": 3558.594,
+          "128-1": 2936.656,
+          "512-0": 17905.625,
+          "512-1": 14584.125
+        }
+      },
+      "payloads": {
+        "128-0.json": {
+          "sha256": "3282260353ece37722f2a206f9c6734107f0f4e58bf7cdad91a7a5eaf8beb8f6",
+          "bytes": 64681
+        },
+        "128-1.json": {
+          "sha256": "904bc42f369f2642a7745c522289b43082789c62cc359e9e037040c307d77c7c",
+          "bytes": 50696
+        },
+        "16-0.json": {
+          "sha256": "2d1f5bbf2fc79e2c31e4437276fe328c868b2bbdcb087c9589a6edefb78f8b8b",
+          "bytes": 8300
+        },
+        "16-1.json": {
+          "sha256": "54e865c0eed04f61d2055e0235006a9aaabc4366c4f9a1fd080f3097cc8471ec",
+          "bytes": 6635
+        },
+        "512-0.json": {
+          "sha256": "7735f3abc8ba61488deec2270cb8a101aa80e26eba79fe61650cfcd73faf6702",
+          "bytes": 258217
+        },
+        "512-1.json": {
+          "sha256": "cc15533a3b1443d8ef64fb087d11b5640b71dc0669c14589e5655cd398eb216c",
+          "bytes": 201992
+        }
+      },
+      "scope": "CompletionList construction and disposal, including XRT size proof"
+    },
+    "gui": {
+      "path": "ide/build/Release/lsp-0133-completion-wire-20261130/windows-final/paired-gui-qa-1796034283371206300/result.json",
+      "bytes": 186609,
+      "sha256": "212c5dcd7c093023941d5ce8c2a0f5ac7b1742aae5d4982435d9a70801ed0b03"
+    },
+    "guiGroups": 13,
+    "protocol": {
+      "path": "ide/build/Release/lsp-0133-completion-wire-20261130/windows-final/paired-protocol-release-1796034379734563000/result.json",
+      "bytes": 49482,
+      "sha256": "71f6713e84d2e09ebdd9584069a4cdce9cdacd0e98cb8e2269a48f394837d95a"
+    },
+    "protocolGroups": 47,
+    "guiExecutable": {
+      "path": "ide/build/Release/lsp-0133-completion-wire-20261130/windows-final/candidate-release/xlang_ide.exe",
+      "bytes": 2573879,
+      "sha256": "9f21aa96af9dd48112c91a2af4ef0709de2b844c6278fe1f59f9c9805c2b3afc"
+    },
+    "pairedInput": {
+      "path": "ide/build/Release/lsp-0133-completion-wire-20261130/windows-final/candidate-input.json",
+      "bytes": 1248,
+      "sha256": "435732d8286cc24fc757d319bea2689ad8c78cb372d6f8d84274d033d61af450"
+    },
+    "windows-workspace": {
+      "result": {
+        "path": "ide/build/Release/lsp-0133-completion-wire-20261130/windows-workspace/result.json",
+        "bytes": 27689,
+        "sha256": "1dc8a03dd2780e55a32a881cf3d966dc0cb7152e2b96ddb8155e7d1cc9c738f7"
+      },
+      "status": "failed",
+      "error": "ResourceFloorError('system memory/commit floor: {\"time\": 1796035036.0645194, \"requiredGiB\": 3, \"phase\": \"rebuilt\", \"length\": 64, \"load\": 69, \"totalPhysical\": 34303627264, \"availablePhysical\": 10489741312, \"totalCommit\": 38598594560, \"availableCommit\": 3215863808, \"totalVirtual\": 140737488224256, \"availableVirtual\": 140733041721344, \"availableExtended\": 0}')",
+      "sourceLines": 109256,
+      "roots": 17
+    },
+    "windows-resource-status.json": {
+      "path": "ide/build/Release/lsp-0133-completion-wire-20261130/windows-resource-status.json",
+      "bytes": 1071,
+      "sha256": "87571bea67ae9e695ce295b0e56fac40232cc2ad79e9bcd033ee9ee98cecaa44"
+    }
+  },
+  "linux": {
+    "build": {
+      "path": "ide/build/Release/lsp-0133-completion-wire-20261130/linux-core/build-result.json",
+      "bytes": 251376,
+      "sha256": "199f1b7a69754f4608bd7ed9213a86742618199fbafd7b421833141739270b0f"
+    },
+    "server": {
+      "path": "ide/build/Release/lsp-0133-completion-wire-20261130/linux-core/xlang-ls",
+      "bytes": 6776768,
+      "sha256": "849531f9cfb54963eb0d304182672c2166a122af5241456227a2952a4675e316"
+    },
+    "baseline": {
+      "path": "ide/build/Release/lsp-0131-ir-profile-20261130/linux-core/xlang-ls",
+      "bytes": 6776728,
+      "sha256": "cb721a07bf2f1f963ea95d4d335b2762a90efb7e2be2231206f833148b08771d"
+    },
+    "exactWireLimit": {
+      "baseline": {
+        "path": "ide/build/Release/lsp-0133-completion-wire-20261130/linux-wire/baseline.log",
+        "bytes": 37,
+        "sha256": "e8864aecdc6f5d678eb2aec61d195b143ff15fa0facf2ea34a5586877ec750f3"
+      },
+      "candidate": {
+        "path": "ide/build/Release/lsp-0133-completion-wire-20261130/linux-wire/candidate.log",
+        "bytes": 37,
+        "sha256": "e8864aecdc6f5d678eb2aec61d195b143ff15fa0facf2ea34a5586877ec750f3"
+      }
+    },
+    "native": {
+      "path": "ide/build/Release/lsp-0133-completion-wire-20261130/linux-native/result.json",
+      "bytes": 15819,
+      "sha256": "91789a9f63dfc9bec9db02446fe64684e44cc89ef02769068d77bdd6661eb53a"
+    },
+    "nativeChecks": 6,
+    "localCompletionEncoding": {
+      "result": {
+        "path": "ide/build/Release/lsp-0133-completion-wire-20261130/linux-wire-speed/result.json",
+        "bytes": 18432,
+        "sha256": "fb31b42dfb0493c84c7652b1572ac7695114157970df83b7826fc6e1c626a63f"
+      },
+      "pairs": 11,
+      "medianUs": {
+        "baseline": {
+          "16-0": 550.035,
+          "16-1": 433.234,
+          "128-0": 4630.0,
+          "128-1": 3341.438,
+          "512-0": 21783.375,
+          "512-1": 16319.0
+        },
+        "candidate": {
+          "16-0": 295.672,
+          "16-1": 229.469,
+          "128-0": 2283.25,
+          "128-1": 1702.25,
+          "512-0": 11061.125,
+          "512-1": 8155.625
+        }
+      },
+      "payloads": {
+        "128-0.json": {
+          "sha256": "745ecf82eae521ca397f6c3071886e6b782853c783f6052740184cfc6754e70c",
+          "bytes": 65065
+        },
+        "128-1.json": {
+          "sha256": "a9d7a2d46549e4c48b13b21ed4118ff0e13dec7391589f633887d25d4ad3826f",
+          "bytes": 51080
+        },
+        "16-0.json": {
+          "sha256": "2ad93a905f6ccef1e3a4f2ec060a6d269a9c53ff88090c372e9e1d884020a57c",
+          "bytes": 8348
+        },
+        "16-1.json": {
+          "sha256": "7e700bf05693aa6729bbbb10751242ed7a3703db7e203a33c5a2461ff2e83229",
+          "bytes": 6683
+        },
+        "512-0.json": {
+          "sha256": "5cce207843de19298d8c584e74529183bb36d6f66c8ae653dd9c7a94ed17cd99",
+          "bytes": 259753
+        },
+        "512-1.json": {
+          "sha256": "f0e8029fe1ad12e9a0e5ade92fb54b357e994fb86f7f7e611adc18bc1d4e7779",
+          "bytes": 203528
+        }
+      },
+      "scope": "CompletionList construction and disposal, including XRT size proof"
+    },
+    "protocol": {
+      "path": "ide/build/Release/lsp-0133-completion-wire-20261130/linux-protocol/result.json",
+      "bytes": 38425,
+      "sha256": "f413caddcdb58a32769a7552d5c7d37bc84ba8e71fe56fa91c572df26bdc218d"
+    },
+    "protocolGroups": 47
+  },
+  "externalPublishPerformed": false,
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-0133-completion-wire-20261130/evidence.tar.gz",
+      "sha256": "7a3805bb8a60a69bacb3a78bf867e90bc244ba5e9fb03cfdf8d80d723baed84a",
+      "bytes": 84903412
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-0133-completion-wire-20261130/evidence.tar.gz.manifest.json",
+      "sha256": "afa66321a4203bfb7cb4324bba7d3b8d622d5dbdd0c91ba8c96bf92ad2bb2564",
+      "bytes": 649472
+    },
+    "entries": 1287,
+    "uniquePayloads": 728
+  }
+}
