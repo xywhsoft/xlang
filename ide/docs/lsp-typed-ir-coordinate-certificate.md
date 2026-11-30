@@ -4,7 +4,7 @@
 
 原生验证器有三处读取坐标。诊断输出使用节点行列。指令验证比较指令来源和节点的坐标，只有存在指令时才会执行。特化字段初始化图的坐标比较只用于 lowered IR。复用仅适用于 typed IR 且指令表为空的模块。校验使用 GCC 的前端树和调用图，另查阅了退出路由的步进回调、格式匹配回调以及外部类身份和构造检查。
 
-Windows 发布候选可通过 `build_lsp_core.py --server --typed-coordinate-certificate --output <构建目录>` 构建。此配置校验生成的原生验证器、XRT 和两个外部验证源文件的摘要。默认构建继续完整验证。协议回归工具 `check_lsp_persistent_ir.py` 和 `check_lsp_ir_node_view.py` 使用 `--expect-coordinate-certificate` 检查优化配置。
+Windows 和 Linux x64 发布候选可通过 `build_lsp_core.py --server --typed-coordinate-certificate --output <构建目录>` 构建。此配置校验生成的原生验证器、XRT 和两个外部验证源文件的摘要。Linux 构建还核对 C 编译器的目标三元组。默认构建继续完整验证。协议回归工具 `check_lsp_persistent_ir.py` 和 `check_lsp_ir_node_view.py` 使用 `--expect-coordinate-certificate` 检查优化配置。
 
 与本地 LSP 0.110 的对照使用了 64 个独立进程和 960 次请求。下表给出连续编辑注释时的往返延迟，计时自发送编辑到收到 `xlang/check`，包含解析、语义分析和协议处理。
 
@@ -16,3 +16,5 @@ Windows 发布候选可通过 `build_lsp_core.py --server --typed-coordinate-cer
 | 512 个函数，导入文件 | 592.50 / 646.51 ms | 553.12 / 604.47 ms |
 
 对照在共享 Windows 主机上关闭后台工作区符号索引。512 函数的字面量改动与上一版相近，独立文件热 P95 为 185.16 → 180.17 ms，导入文件为 226.07 → 225.01 ms。初次正式矩阵在测量前因系统提交余量低于 5 GiB 退出，此处数据来自独立的定向对照，完整性能验收继续推进。
+
+Linux x64 使用同一 0.134 源码和运行时对照该构建选项，448 次请求的标准响应一致。512 函数样例连续修改注释时，独立文件的热 P50 由 163.03 ms 降到 108.29 ms，跨文件场景由 218.57 ms 降到 170.71 ms。字面量修改继续逐次验证 IR。[Linux 构建审计和测量记录](../../dev/release-materials/provenance/lsp-0134-linux-coordinate-certificate-20261130.json)

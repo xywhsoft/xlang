@@ -82,8 +82,7 @@ HOST_TESTS += CLIENT_TESTS
 HOST_TESTS += ("workspace_symbol_navigation_test",)
 HOST_TESTS += ("diagnostic_reverse_fault_test",)
 NATIVE_INDEX_BYTES = 32 * 1024 * 1024
-# These are the verifier and external verifier inputs reviewed for the
-# byte-for-byte native Windows frontend used by the coordinate reuse profile.
+# Windows and Linux x64 coordinate reuse share these reviewed verifier inputs.
 TYPED_COORDINATE_VERIFIER = {
     'native_fields/xl6_ir.c': '4c1c10cd92c2265f3f1e3a47f5acdf872c1fd214be1364e7725e79f7719afeae',
     'native_xrt/xrt.h': '1f0cb9492025f66cf2da50903db27b83ba091ce26564c9c3d1b43d177002c00b',
@@ -785,11 +784,13 @@ def main() -> None:
     parser.add_argument("--cflag", action="append", default=[],
                         help="additional compiler option; repeat --cflag=-option as needed")
     parser.add_argument('--typed-coordinate-certificate', action='store_true',
-                        help='reuse verification after coordinate-only edits with the audited Windows Release verifier')
+                        help='reuse verification after coordinate-only edits with the audited Windows or Linux x64 Release verifier')
     args = parser.parse_args()
     if not 1<=args.jobs<=8:parser.error('--jobs must be in1..8')
-    if args.typed_coordinate_certificate and (os.name != 'nt' or args.configuration != 'Release' or args.cflag):
-        parser.error('--typed-coordinate-certificate requires the standard Windows Release compiler flags')
+    coordinate_linux = sys.platform == 'linux' and os.uname().machine == 'x86_64'
+    if args.typed_coordinate_certificate and (not (os.name == 'nt' or coordinate_linux) or
+                                              args.configuration != 'Release' or args.cflag):
+        parser.error('--typed-coordinate-certificate requires standard Windows or Linux x64 Release compiler flags')
     if args.server and os.name != "nt" and not sys.platform.startswith("linux"):
         parser.error("the standalone language-server host supports Windows and Linux")
     windows_host_tests = args.server and os.name == "nt"
@@ -799,6 +800,14 @@ def main() -> None:
     cc = Path(args.cc).resolve()
     if not cc.is_file():
         parser.error(f"C compiler does not exist: {cc}")
+    if args.typed_coordinate_certificate and coordinate_linux:
+        try:
+            target = subprocess.run([str(cc), '-dumpmachine'], check=True, capture_output=True,
+                                    text=True, timeout=10).stdout.strip().split('-')
+        except (OSError, subprocess.SubprocessError) as error:
+            parser.error(f'cannot identify the Linux coordinate verifier compiler target: {error}')
+        if target[0] != 'x86_64' or 'linux' not in target:
+            parser.error('--typed-coordinate-certificate requires an x86_64 Linux compiler target')
     output.mkdir(parents=True, exist_ok=False)
     try:
         frontend,frontend_materials=prepare_frontend_inputs(frontend,output/'frontend-inputs')

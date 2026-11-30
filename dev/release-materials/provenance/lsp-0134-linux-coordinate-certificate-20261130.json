@@ -1,0 +1,216 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "platform": "linux_x64",
+  "baseVersion": "0.134",
+  "status": "option-qualified",
+  "promotion": "performance-pending",
+  "windowsReference": {
+    "path": "dev/release-materials/provenance/lsp-typed-coordinate-stable-20261129.json",
+    "sha256": "06c202a8e74938b1ca726a21e11bb205016c6bc9381f7094e1f87ab803d80e5f",
+    "bytes": 7744
+  },
+  "prototype": {
+    "path": "ide/build/Release/lsp-0139-linux-coordinate-20261130/linux-coordinate/build-result.json",
+    "sha256": "a621127ea704da0d88a759a906c781820a3d712b0521d92e352b7a6f75cc27ab",
+    "bytes": 43524
+  },
+  "normalBuild": {
+    "path": "ide/build/Release/lsp-0139-linux-coordinate-20261130/linux-official/build-result.json",
+    "sha256": "9efe2db725f48c00710207d66e4550158e90b4eab9a615ece1f982a394eb34fa",
+    "bytes": 2599471
+  },
+  "normalBuildSha256": "cacd951fc3409848c9d82d6b938f72282e309f9b2b54a2fc2cbda55babb1392d",
+  "qualification": {
+    "nativePassed": 5,
+    "releaseFlagGuardsPassed": 3,
+    "rawNative": {
+      "path": "ide/build/Release/lsp-0139-linux-coordinate-20261130/linux-native/result.json",
+      "sha256": "1f18ef7e35199c68a4d74c7df855c4f81e4804820382553a437d156f7c8ef4aa",
+      "bytes": 24940
+    },
+    "guards": {
+      "path": "ide/build/Release/lsp-0139-linux-coordinate-20261130/flag-guards/result.json",
+      "sha256": "09f62ec602cae37d93252d7bec281a039ae17a4de4417484a5ccaa61d9fb9310",
+      "bytes": 1420
+    },
+    "prototypeProtocolPassed": 3,
+    "prototypeProtocol": {
+      "path": "ide/build/Release/lsp-0139-linux-coordinate-20261130/linux-coordinate-wire/result.json",
+      "sha256": "ad66bbe632d99657152515e8dfef9d9687a9b754bf80f668cda4aa13def40c8e",
+      "bytes": 3044
+    },
+    "normalBuildProtocolPassed": 3,
+    "normalBuildProtocol": {
+      "path": "ide/build/Release/lsp-0139-linux-coordinate-20261130/linux-official-wire/result.json",
+      "sha256": "765a413fe94c5b6fbbeb3ffcef4eebe7a723662c4f0d069b1c9cc6e979c1975a",
+      "bytes": 3036
+    }
+  },
+  "verifierAudit": {
+    "linuxFunctions": 1361,
+    "windowsReferenceFunctions": 1354,
+    "coordinateReaders": {
+      "xlsIrVerifyModuleOriginal": [
+        "if (instruction->sourceSpan.line != instructionOrigin->span.line || instruction->sourceSpan.column != instructionOrigin->span.column)"
+      ],
+      "xl6IrDiag": [
+        "xl6DiagAdd (diags, node != 0B ? (int) node->span.line : 1, node != 0B ? (int) node->span.column : 1, message);"
+      ],
+      "xl6IrVerifyInitializerGraph": [
+        "if (((((((((((source->kind != target->kind || source->sourceKind != target->sourceKind) || source->flags != target->flags) || source->childCount != target->childCount) || source->span.line != target->span.line) || source->span.column != target->span.column) || source->literalSize != target->literalSize) || source->literalScalar != target->literalScalar) || source->literalDecoded != target->literalDecoded) || source->literalData != 0B && (unsigned char *) source->literalData == (unsigned char *) target->literalData) || ((char *) source->text == 0B ? (char *) target->text != 0B : (char *) target->text == 0B || strcmp ((const char *) source->text, (const char *) target->text) != 0)) || source->literalSize != 0 && ((source->literalData == 0B || target->literalData == 0B) || memcmp ((const void *) source->literalData, (const void *) target->literalData, (size_t) source->literalSize) != 0))"
+      ]
+    },
+    "indirectCalls": [
+      "xl6PrintfContract",
+      "xl6IrWalkExitRoute",
+      "xl6IrVisitExitStep"
+    ],
+    "normalizedNewFunctions": [
+      "__builtin_dynamic_object_size",
+      "__memcpy_chk",
+      "__memmove_chk",
+      "__memset_chk",
+      "__snprintf_chk",
+      "__strcpy_chk",
+      "snprintf",
+      "xlsIrIndexedFirstCall"
+    ],
+    "normalizedRemovedFunctions": [
+      "__mingw_snprintf"
+    ],
+    "detail": {
+      "path": "ide/build/Release/lsp-0139-linux-coordinate-20261130/closure-portability.json",
+      "sha256": "ac042082ed9928835229a7a4f53f9bd8804e1756d0b84e3b6acb5550129bd660",
+      "bytes": 18357
+    },
+    "raw": {
+      "path": "ide/build/Release/lsp-0139-linux-coordinate-20261130/linux-coordinate/closure.json",
+      "sha256": "dc8eaf7fee3ef9e2a2df9105ac0a9c3619a6a3d965d25678f671767968a5b68f",
+      "bytes": 74205
+    }
+  },
+  "timing": {
+    "scope": "Same Linux navigation build and runtime. Change only the verifier option. The regular build reproduces the audited candidate byte for byte.",
+    "method": "Four alternating fresh pairs per case, measured edit plus xlang/check with workspace symbol background disabled",
+    "queries": 448,
+    "processes": 64,
+    "summary": {
+      "32-single-trailing-comment": {
+        "baseline": {
+          "hotMedianMs": 10.0886995,
+          "hotAverageCpuMs": 8.75,
+          "hotVerified": 16
+        },
+        "candidate": {
+          "hotMedianMs": 8.69905,
+          "hotAverageCpuMs": 6.25,
+          "hotVerified": 0
+        }
+      },
+      "32-single-literal": {
+        "baseline": {
+          "hotMedianMs": 12.86685,
+          "hotAverageCpuMs": 10.625,
+          "hotVerified": 16
+        },
+        "candidate": {
+          "hotMedianMs": 11.379699500000001,
+          "hotAverageCpuMs": 10.0,
+          "hotVerified": 16
+        }
+      },
+      "32-imported-trailing-comment": {
+        "baseline": {
+          "hotMedianMs": 42.987001500000005,
+          "hotAverageCpuMs": 15.0,
+          "hotVerified": 16
+        },
+        "candidate": {
+          "hotMedianMs": 42.7123,
+          "hotAverageCpuMs": 11.25,
+          "hotVerified": 0
+        }
+      },
+      "32-imported-literal": {
+        "baseline": {
+          "hotMedianMs": 45.9505015,
+          "hotAverageCpuMs": 16.25,
+          "hotVerified": 16
+        },
+        "candidate": {
+          "hotMedianMs": 45.004251,
+          "hotAverageCpuMs": 15.0,
+          "hotVerified": 16
+        }
+      },
+      "512-single-trailing-comment": {
+        "baseline": {
+          "hotMedianMs": 163.02840450000002,
+          "hotAverageCpuMs": 161.875,
+          "hotVerified": 16
+        },
+        "candidate": {
+          "hotMedianMs": 108.294803,
+          "hotAverageCpuMs": 105.625,
+          "hotVerified": 0
+        }
+      },
+      "512-single-literal": {
+        "baseline": {
+          "hotMedianMs": 198.826865,
+          "hotAverageCpuMs": 196.25,
+          "hotVerified": 16
+        },
+        "candidate": {
+          "hotMedianMs": 201.61321,
+          "hotAverageCpuMs": 197.5,
+          "hotVerified": 16
+        }
+      },
+      "512-imported-trailing-comment": {
+        "baseline": {
+          "hotMedianMs": 218.5715145,
+          "hotAverageCpuMs": 190.0,
+          "hotVerified": 16
+        },
+        "candidate": {
+          "hotMedianMs": 170.706975,
+          "hotAverageCpuMs": 141.25,
+          "hotVerified": 0
+        }
+      },
+      "512-imported-literal": {
+        "baseline": {
+          "hotMedianMs": 262.893707,
+          "hotAverageCpuMs": 240.0,
+          "hotVerified": 16
+        },
+        "candidate": {
+          "hotMedianMs": 271.09180449999997,
+          "hotAverageCpuMs": 242.5,
+          "hotVerified": 16
+        }
+      }
+    },
+    "result": {
+      "path": "ide/build/Release/lsp-0139-linux-coordinate-20261130/linux-comparison/result.json",
+      "sha256": "0eeb006be1aecfed0319cb756d8bc3ffb155c13108ec7ce4e196c551efe3b838",
+      "bytes": 91519
+    }
+  },
+  "artifacts": {
+    "archive": {
+      "path": "ide/build/Release/lsp-0139-linux-coordinate-20261130/linux-coordinate-qualification.tar.gz",
+      "sha256": "c6ca51d3e17dd9213b27f54db07bd2faf66cc86dfc3a87b245d98296274d9e5f",
+      "bytes": 3130039
+    },
+    "manifest": {
+      "path": "ide/build/Release/lsp-0139-linux-coordinate-20261130/linux-coordinate-qualification.tar.gz.manifest.json",
+      "sha256": "109b58badd3ca8f2dec88d19ccc5fcfb1cea301c644e375149440a40cf542ba2",
+      "bytes": 17523
+    },
+    "entries": 56,
+    "uniquePayloads": 44
+  }
+}
