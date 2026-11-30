@@ -1,0 +1,215 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "baseVersion": "0.134",
+  "status": "component-tested",
+  "promotion": "performance-pending",
+  "prior": {
+    "path": "dev/release-materials/provenance/lsp-0134-node-verification-experiment-20261130.json",
+    "sha256": "5558d1e0285f58ec9e593ac21d748e0a4f1d3af91999b69ab985ccef2f5f00b5",
+    "bytes": 17856
+  },
+  "change": "Reuse the admitted direct plan index through one read-only verification loop. Preserve physical plan order and detect exact duplicate point/kind values in one pass. Sorted, linear, and out-of-domain duplicate queries retain their original comparison.",
+  "native": {
+    "win_x64": {
+      "build": {
+        "path": "ide/build/Release/lsp-0137-plan-enumeration-20261130/candidate-image/build-result.json",
+        "sha256": "40293c50d047bf5fcba2c2e3c46c6711f545f8aea0d8a3a36e0e50787d9b6e27",
+        "bytes": 74668
+      },
+      "tests": {
+        "path": "ide/build/Release/lsp-0137-plan-enumeration-20261130/candidate-tests/result.json",
+        "sha256": "6d73f0c111f36a9da81218454f480b3dc6ccc9d88322099ee22c3727b172075d",
+        "bytes": 16961
+      },
+      "passed": 4
+    },
+    "linux_x64": {
+      "build": {
+        "path": "ide/build/Release/lsp-0137-plan-enumeration-20261130/linux-candidate-image/build-result.json",
+        "sha256": "a435df4d0c25d552f08d37c57890c950d73f6272c2c1426916a0b75b3b30a8c3",
+        "bytes": 70921
+      },
+      "tests": {
+        "path": "ide/build/Release/lsp-0137-plan-enumeration-20261130/linux-candidate-tests/result.json",
+        "sha256": "0ce9fc7c0f8a567139caa022f4469dfcfa094dbd3c83ee87cc9c9ef51c3a1dd4",
+        "bytes": 15213
+      },
+      "passed": 4
+    }
+  },
+  "focusedProtocol": {
+    "win_x64": {
+      "passed": 5,
+      "result": {
+        "path": "ide/build/Release/lsp-0137-plan-enumeration-20261130/windows-focused-protocol/result.json",
+        "sha256": "4ca76b1ab9f35695d11d16e7cab466f4b2e07bab6628b80474dcc7ddc06cca8b",
+        "bytes": 3912
+      }
+    },
+    "linux_x64": {
+      "passed": 5,
+      "result": {
+        "path": "ide/build/Release/lsp-0137-plan-enumeration-20261130/linux-focused-protocol/result.json",
+        "sha256": "58df3a8f4e02418fb36983905ee96743c70f53412ab647a91b594aa4b196175c",
+        "bytes": 3621
+      }
+    }
+  },
+  "isolatedVerifier": {
+    "method": "Six alternated fresh process pairs at each scale, with sixteen full native verification calls per process on the same prebuilt IR. QPC reports wall milliseconds per call and Windows process cycles cover all sixteen calls. Pair deltas remain available alongside arm medians.",
+    "sampleCount": 24,
+    "calls": 384,
+    "summary": {
+      "32": {
+        "baseline": {
+          "ms": 2.764034375,
+          "cycles": 143157000.0,
+          "queries": 119872.0,
+          "visits": 11488.0,
+          "nodes": 6155.0,
+          "plans": 619.0
+        },
+        "candidate": {
+          "ms": 2.6281125000000003,
+          "cycles": 138164967.5,
+          "queries": 108384.0,
+          "visits": 9904.0,
+          "nodes": 6155.0,
+          "plans": 619.0
+        }
+      },
+      "512": {
+        "baseline": {
+          "ms": 64.177634375,
+          "cycles": 3450769946.5,
+          "queries": 1901632.0,
+          "visits": 180448.0,
+          "nodes": 97835.0,
+          "plans": 9739.0
+        },
+        "candidate": {
+          "ms": 60.710171875,
+          "cycles": 3279470792.5,
+          "queries": 1721184.0,
+          "visits": 155824.0,
+          "nodes": 97835.0,
+          "plans": 9739.0
+        }
+      }
+    },
+    "pairs": [
+      {
+        "scale": 32,
+        "pair": 0,
+        "deltaMs": 0.3246312499999999,
+        "cyclesRatio": 0.9625900314402418
+      },
+      {
+        "scale": 32,
+        "pair": 1,
+        "deltaMs": -0.2166062499999999,
+        "cyclesRatio": 1.0258787510546006
+      },
+      {
+        "scale": 32,
+        "pair": 2,
+        "deltaMs": -0.24926249999999994,
+        "cyclesRatio": 0.927445794012699
+      },
+      {
+        "scale": 32,
+        "pair": 3,
+        "deltaMs": 0.4394187500000002,
+        "cyclesRatio": 1.1613591657491589
+      },
+      {
+        "scale": 32,
+        "pair": 4,
+        "deltaMs": -0.14716249999999986,
+        "cyclesRatio": 0.9415478866074347
+      },
+      {
+        "scale": 32,
+        "pair": 5,
+        "deltaMs": -0.22096250000000017,
+        "cyclesRatio": 0.923166998086068
+      },
+      {
+        "scale": 512,
+        "pair": 0,
+        "deltaMs": -2.6373749999999987,
+        "cyclesRatio": 0.953466185047689
+      },
+      {
+        "scale": 512,
+        "pair": 1,
+        "deltaMs": 2.5146312500000008,
+        "cyclesRatio": 1.0503339782286298
+      },
+      {
+        "scale": 512,
+        "pair": 2,
+        "deltaMs": 2.6479374999999976,
+        "cyclesRatio": 1.0238987398526915
+      },
+      {
+        "scale": 512,
+        "pair": 3,
+        "deltaMs": -11.050068749999994,
+        "cyclesRatio": 0.8795389871252824
+      },
+      {
+        "scale": 512,
+        "pair": 4,
+        "deltaMs": 2.064206249999998,
+        "cyclesRatio": 1.0202714913853141
+      },
+      {
+        "scale": 512,
+        "pair": 5,
+        "deltaMs": -4.340906250000003,
+        "cyclesRatio": 0.943469964965414
+      }
+    ],
+    "result": {
+      "path": "ide/build/Release/lsp-0137-plan-enumeration-20261130/verifier-comparison/result.json",
+      "sha256": "5f6138f9c8756c338ba3756e7394512fb888cc2becc0c2e82c7688b136583ab2",
+      "bytes": 19638
+    }
+  },
+  "windowsWire": {
+    "status": "resource-aborted",
+    "processes": 34,
+    "completedQueries": 510,
+    "pendingCases": [
+      "final pair of 512 single-file literal",
+      "all 512 imported-file literal pairs"
+    ],
+    "interruption": "The next pair failed the unchanged 5 GiB system commit admission at 3997048832 bytes.",
+    "progress": {
+      "path": "ide/build/Release/lsp-0137-plan-enumeration-20261130/windows-comparison/progress.json",
+      "sha256": "fabc646be7639aa983cf445406c4c6c5c5e9477d3e5f99968d40b9997fdfd0a1",
+      "bytes": 105
+    },
+    "raw": {
+      "path": "ide/build/Release/lsp-0137-plan-enumeration-20261130/windows-comparison/checkpoint.jsonl",
+      "sha256": "edf38a044577d8a3ce496f28b15be765f3492509bcdc009331af4cefc413e6df",
+      "bytes": 2072886
+    }
+  },
+  "evidence": {
+    "archive": {
+      "path": "ide/build/Release/lsp-0137-plan-enumeration-20261130/windows-direct-plan-enumeration-evidence.tar.gz",
+      "sha256": "15026324c6b516a6e9db2326c2b169308d4bcce96b7e64254214b4ba98a47f4a",
+      "bytes": 471709
+    },
+    "manifest": {
+      "path": "ide/build/Release/lsp-0137-plan-enumeration-20261130/windows-direct-plan-enumeration-evidence.tar.gz.manifest.json",
+      "sha256": "fe534efef763a47969ec33d241ee4e9c032b5a239b230798ee175b151d587f5e",
+      "bytes": 20379
+    },
+    "entries": 63,
+    "uniquePayloads": 50
+  }
+}

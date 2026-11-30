@@ -45,6 +45,33 @@ static int directEnumeration(void)
     }
     xlsIrPlanDirectClear(&index);xrtFree(plans);printf("Direct plan index original-order/duplicate/limit queries and %zu allocation seams checked\n",operations);return 1;
 }
+static int duplicateScopePlan(XL6_IrModule* ir,size_t sortedBudget)
+{
+    size_t count=ir->exitPlanCount,capacity=ir->exitPlanCapacity;
+    XL6_IrExitPlan* original=ir->exitPlans;
+    size_t scope=0;
+    while(scope<count && original[scope].point!=XL6_IR_EXIT_POINT_AFTER_SCOPE)++scope;
+    CHECK(scope<count && original[scope].stepCount==0);
+    XL6_IrExitPlan* edited=xrtMalloc((count+1)*sizeof(*edited));
+    CHECK(edited);
+    memcpy(edited,original,count*sizeof(*edited));
+    edited[count]=original[scope];
+    ir->exitPlans=edited;ir->exitPlanCount=ir->exitPlanCapacity=count+1;
+    XL6_DiagList reference;xl6DiagInit(&reference);
+    CHECK(!xlsFrontendIrReferenceVerify(ir,&reference) && reference.count==1 &&
+        !strcmp(reference.items[0].message,"XLIR exit outcome has duplicate continuation plans"));
+    const size_t budgets[]={0,sortedBudget+128,8u*1024u*1024u};
+    for(size_t i=0;i<sizeof(budgets)/sizeof(*budgets);++i){
+        XL6_DiagList actual;xl6DiagInit(&actual);xlsFrontendIrPlanScanReset();
+        CHECK(!xlsFrontendIrVerifyPlanBudget(ir,&actual,budgets[i]) && sameDiagnostics(&actual,&reference));
+        CHECK(xlsFrontendIrPlanScanWork().directIndexes==(i==2));
+        xl6DiagFree(&actual);
+    }
+    xl6DiagFree(&reference);
+    ir->exitPlans=original;ir->exitPlanCount=count;ir->exitPlanCapacity=capacity;
+    xrtFree(edited);
+    return compareVerify(ir,1);
+}
 static int directModule(void)
 {
     xstrbuf source={0};for(unsigned i=0;i<48;++i)CHECK(xrtStrBufAppendFormat(&source,"func worker_%u(int value) as int\n int local=value\n if local>0 then\n return local+1\n end\n return 0\nend\n",i));
@@ -71,6 +98,7 @@ static int directModule(void)
     }
     for(size_t i=0;i<ir.exitPlanCount;i+=ir.exitPlanCount/7+1){XL6_IrNodeId old=ir.exitPlans[i].origin;ir.exitPlans[i].origin=0;CHECK(compareVerify(&ir,0));ir.exitPlans[i].origin=old;CHECK(compareVerify(&ir,1));}
     if(ir.exitPlanCount>1){XL6_IrExitPlan saved=ir.exitPlans[1];ir.exitPlans[1]=ir.exitPlans[0];CHECK(compareVerify(&ir,0));ir.exitPlans[1]=saved;CHECK(compareVerify(&ir,1));}
+    CHECK(duplicateScopePlan(&ir,sortedBudget));
     xrtFree(original);xl6IrModuleFree(&ir);xl6ParseResultFree(&parsed);xrtStrBufFree(&source);return 1;
 }
 typedef struct direct_reader {int passed;} direct_reader;

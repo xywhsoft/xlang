@@ -508,6 +508,24 @@ static void xlsIrEnsurePlanScan(const XL6_IrModule* module)
      * read arenas which the original verifier would never inspect. */
     scan->plansAttempted=1; xlsIrPlanScanInit(scan,module,scan->planBudget);
 }
+#ifdef XLS_NATIVE_IR_TOPOLOGY_OBSERVER
+/* The verifier owns the const topology and plan arenas for the entire
+ * enumeration. Resolve the direct index at the first original query. */
+static const xls_ir_plan_direct* xlsIrVerifyDirectPlans(const XL6_IrModule* module)
+{
+    xlsIrEnsurePlanScan(module);
+    const xls_ir_scan* scan=xlsIrPlanScan(module);
+    return scan && scan->directPlans.heads.Data ? &scan->directPlans : NULL;
+}
+
+static inline size_t xlsIrVerifyDirectPlanVisit(size_t at,size_t limit)
+{
+    ++xlsIrPlanWork.queries;
+    ++xlsIrPlanWork.directQueries;
+    if(at<limit)++xlsIrPlanWork.indexedVisits;
+    return at;
+}
+#endif
 static size_t xlsIrFirstPlanCandidate(const XL6_IrModule* module,XL6_IrNodeId origin,size_t limit)
 {
     ++xlsIrPlanWork.queries;
