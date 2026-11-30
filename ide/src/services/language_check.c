@@ -584,9 +584,6 @@ static xide_semantic_definitions* navigation(xide_language_check* q)
 enum definition_query {SOURCE_DEFINITION,TYPE_DEFINITION,IMPLEMENTATIONS};
 static xvalue* definition(xide_language_check* q,const char* path,int version,int line,int character,int proof,enum definition_query query)
 {
-#ifndef XLS_COMPILER_XRT
- (void)query;
-#endif
  if(!q || !path) return NULL;
  xideCheckLock(&q->lock); int match=0;
  for(size_t i=0;i<q->snapshotCount;++i) if(xidePathLexicalEqual(path,q->snapshots[i].path) && version==q->snapshots[i].version) match=1;
@@ -609,7 +606,16 @@ static xvalue* definition(xide_language_check* q,const char* path,int version,in
 #endif
   if(navigation(q))out=xideSemanticDefinition(q->definitions,path,line,character);
  }
- if(proof && out && xrtValueType(out)!=XVALUE_NULL && !put(out,"xlang",definitionProof(q,out))) { xrtValueRelease(out); out=NULL; }
+ if(proof && out && xrtValueType(out)!=XVALUE_NULL){
+  int okay=1;
+  if(query==IMPLEMENTATIONS){
+   for(size_t i=0;okay && i<xrtValueCount(out);++i){
+    xvalue* location=xrtValueArrayGet(out,i);
+    okay=put(location,"xlang",definitionProof(q,location));
+   }
+  }else okay=put(out,"xlang",definitionProof(q,out));
+  if(!okay){xrtValueRelease(out);out=NULL;}
+ }
  xideCheckUnlock(&q->lock); return out;
 }
 xvalue* xideLanguageCheckDefinition(xide_language_check* q,const char* path,int version,int line,int character)
@@ -619,8 +625,8 @@ xvalue* xideLanguageCheckDefinitionWithProof(xide_language_check* q,const char* 
 #ifdef XLS_COMPILER_XRT
 xvalue* xideLanguageCheckTypeDefinition(xide_language_check* q,const char* path,int version,int line,int character,int proof)
 { return definition(q,path,version,line,character,proof,TYPE_DEFINITION); }
-xvalue* xideLanguageCheckImplementations(xide_language_check* q,const char* path,int version,int line,int character)
-{ return definition(q,path,version,line,character,0,IMPLEMENTATIONS); }
+xvalue* xideLanguageCheckImplementations(xide_language_check* q,const char* path,int version,int line,int character,int proof)
+{ return definition(q,path,version,line,character,proof,IMPLEMENTATIONS); }
 #endif
 xvalue* xideLanguageCheckHover(xide_language_check* q,const char* path,int version,int line,int character)
 {

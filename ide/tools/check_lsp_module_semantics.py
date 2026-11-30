@@ -29,7 +29,7 @@ def source(count, value, shifted):
 
 
 def initialize(client, entry, members, directory, *, background_workspace_symbols=None,
-               automatic_diagnostics=False):
+               automatic_diagnostics=False, experimental=None):
     lists = {key: [] for key in LISTS}
     lists['members'] = [p.as_posix() for p in members]
     context = dict(schema=1, kind='project', project=(directory/'project.xlp').as_posix(),
@@ -43,8 +43,10 @@ def initialize(client, entry, members, directory, *, background_workspace_symbol
     text_document = dict(documentSymbol=dict(hierarchicalDocumentSymbolSupport=True))
     if automatic_diagnostics:
         text_document['publishDiagnostics'] = dict(versionSupport=True)
-    client.send('initialize', dict(capabilities=dict(textDocument=text_document),
-        initializationOptions=options), 1)
+    capabilities = dict(textDocument=text_document)
+    if experimental is not None:
+        capabilities['experimental'] = experimental
+    client.send('initialize', dict(capabilities=capabilities, initializationOptions=options), 1)
     reply, _ = client.reply(1)
     assert 'error' not in reply, reply
     client.send('initialized', {})

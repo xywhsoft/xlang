@@ -9,7 +9,7 @@
  * source implementation; NULL means that the checked result is unavailable. */
 xvalue* xideSemanticImplementations(xide_semantic_definitions*,const xls_semantic_check*,const char*,int,int);
 xvalue* xideSemanticNavigationPointImplementations(const xide_navigation_snapshot*,const char*,int,int);
-xvalue* xideLanguageCheckImplementations(xide_language_check*,const char*,int,int,int);
+xvalue* xideLanguageCheckImplementations(xide_language_check*,const char*,int,int,int,int proof);
 #endif
 
 #endif

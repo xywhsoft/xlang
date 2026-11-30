@@ -78,7 +78,7 @@ typedef struct server {
     state is owner-only; the reader touches queue accounting under lock. */
  message *deferredHead,*deferredTail;size_t deferredCount;
  int64 analysisLeaseToken,analysisLeaseLast; xvalue* analysisLeaseId;int analysisLeaseHeld,analysisLeaseInvalidated;
- int initialized,shutdown,exitRequested,exitCode,writeFailed,checkOnSave,cliCompletion,cliDiagnostics,definitionInputProof,referenceInputProof,completionEditRange; char *compiler,*directory; xide_toolchains* cache;
+ int initialized,shutdown,exitRequested,exitCode,writeFailed,checkOnSave,cliCompletion,cliDiagnostics,definitionInputProof,referenceInputProof,implementationInputProof,completionEditRange; char *compiler,*directory; xide_toolchains* cache;
  document docs[DOC_LIMIT]; size_t textBytes; unsigned long long generation; xide_language_check* check; xvalue* checkId;
  int checkDocument,checkVersion,cancelCode,pending,checkForDiagnosticMember; unsigned long long checkGeneration; const char* cancelReason;
  int snapshotMode; unsigned long long checkBatchGeneration; xvalue* publishedGroups;
@@ -889,7 +889,7 @@ static xvalue* semanticResult(server* s,semantic_request* request)
  if(request->kind==SEMANTIC_TYPE_DEFINITION)
   return xideLanguageCheckTypeDefinition(s->guard,d->path,request->version,request->line,request->character,s->definitionInputProof);
  if(request->kind==SEMANTIC_IMPLEMENTATION){
-  xvalue* out=xideLanguageCheckImplementations(s->guard,d->path,request->version,request->line,request->character);
+  xvalue* out=xideLanguageCheckImplementations(s->guard,d->path,request->version,request->line,request->character,s->implementationInputProof);
   if(!out && xideLanguageCheckGuardState(s->guard,NULL,0)==XIDE_GUARD_RUNNING)request->navigationFailed=1;
   return out;
  }
@@ -1187,6 +1187,8 @@ static void dispatch(server* s,const xvalue* message)
   s->pullRefreshSupported=s->pullDiagnostics && diagnosticRefresh;
   const xvalue* definitionProofSupport=get(get(get(params,"capabilities"),"experimental"),"definitionInputProof");
   const xvalue* referenceProofSupport=get(get(get(params,"capabilities"),"experimental"),"referenceInputProof");bool referenceProof=false;
+  const xvalue* implementationProofSupport=get(get(get(params,"capabilities"),"experimental"),"implementationInputProof");bool implementationProof=false;
+  if(implementationProofSupport && !xrtValueGetBool(implementationProofSupport,&implementationProof)){response(s,id,NULL,-32602,"implementationInputProof must be boolean.");return;}
   if(referenceProofSupport && !xrtValueGetBool(referenceProofSupport,&referenceProof)){response(s,id,NULL,-32602,"referenceInputProof must be boolean.");return;}
   if(definitionProofSupport && !xrtValueGetBool(definitionProofSupport,&definitionProof)) { response(s,id,NULL,-32602,"Definition input proof capability must be boolean."); return; }
   const xvalue* rangeLimit=get(get(get(get(params,"capabilities"),"textDocument"),"foldingRange"),"rangeLimit"); int64 limit=65536;
@@ -1206,7 +1208,7 @@ static void dispatch(server* s,const xvalue* message)
   }
 #endif
   if(automatic && !s->diagnostics && !(s->diagnostics=xideDiagnosticStoreCreateWithDependencies(NULL,dependencyProof))) { response(s,id,NULL,-32603,"Unable to create the automatic diagnostic actor."); return; }
-  s->automaticDiagnostics=automatic; s->diagnosticVersions=versions; s->diagnosticInputProof=inputProof; s->diagnosticDependencyProof=dependencyProof;s->diagnosticOverlayProof=overlayProof; s->definitionInputProof=definitionProof;s->referenceInputProof=referenceProof; s->diagnosticDelay=delay; s->diagnosticSweepAt=serverNow()+1000;
+  s->automaticDiagnostics=automatic; s->diagnosticVersions=versions; s->diagnosticInputProof=inputProof; s->diagnosticDependencyProof=dependencyProof;s->diagnosticOverlayProof=overlayProof; s->definitionInputProof=definitionProof;s->referenceInputProof=referenceProof;s->implementationInputProof=implementationProof; s->diagnosticDelay=delay; s->diagnosticSweepAt=serverNow()+1000;
   xvalue *result=xrtValueObject(),*cap=xrtValueObject(),*sync=xrtValueObject(),*save=xrtValueObject(),*info=xrtValueObject(),*scope=xrtValueObject();
   put(cap,"positionEncoding",xrtValueString(sv("utf-16"))); put(sync,"openClose",xrtValueBool(true)); put(sync,"change",xrtValueInt(2)); put(save,"includeText",xrtValueBool(true)); put(sync,"save",save); put(cap,"textDocumentSync",sync);
   put(cap,"foldingRangeProvider",xrtValueBool(true));put(cap,"selectionRangeProvider",xrtValueBool(true)); put(scope,"residentSyntax",xrtValueBool(true)); put(scope,"analysisRuntime",xrtValueString(sv("compiler-xrt")));
@@ -1252,6 +1254,7 @@ static void dispatch(server* s,const xvalue* message)
   if(!s->cliDiagnostics){
    put(cap,"typeDefinitionProvider",xrtValueBool(true));
    put(cap,"implementationProvider",xrtValueBool(true));
+   put(scope,"implementationInputProof",xrtValueBool(true));
   }
   put(scope,"referenceInputProof",xrtValueBool(!s->cliCompletion && !s->cliDiagnostics));
   put(scope,"nativeSnapshotDiagnostics",xrtValueBool(!s->cliDiagnostics)); put(scope,"diagnosticsBackend",xrtValueString(sv(s->cliDiagnostics ? "cli" : "native")));
@@ -1270,7 +1273,7 @@ static void dispatch(server* s,const xvalue* message)
   put(scope,"referenceCompilationOwners",xrtValueBool(!s->cliCompletion && !s->cliDiagnostics));
   put(scope,"renameCandidate",xrtValueInt(!s->cliCompletion && !s->cliDiagnostics?1:0));
 #endif
-  put(info,"name",xrtValueString(sv("xlang-ls"))); put(info,"version",xrtValueString(sv("0.127"))); put(result,"serverInfo",info); s->hierarchicalSymbols=hierarchical;s->initialized=1; s->checkOnSave=check; response(s,id,result,0,NULL); return;
+  put(info,"name",xrtValueString(sv("xlang-ls"))); put(info,"version",xrtValueString(sv("0.128"))); put(result,"serverInfo",info); s->hierarchicalSymbols=hierarchical;s->initialized=1; s->checkOnSave=check; response(s,id,result,0,NULL); return;
  }
  if(!s->initialized) { if(id) response(s,id,NULL,-32002,"Server not initialized."); return; }
  if(s->shutdown) { if(id) response(s,id,NULL,-32600,"Server has shut down."); return; }

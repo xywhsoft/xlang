@@ -1,5 +1,6 @@
 """Check source implementations and their input guards over real LSP stdio."""
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
@@ -39,6 +40,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--server', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--proof', action='store_true')
     args = parser.parse_args()
     out = args.output.resolve()
     root = out / '实现😀'
@@ -47,14 +49,18 @@ def main():
     entry.write_bytes(ENTRY.encode('utf8'))
     dep.write_bytes(LIBRARY.encode('utf8'))
     cases = []
-    report = dict(status='failed', cases=cases)
+    report = dict(status='failed', cases=cases, proof=args.proof)
     client = AutomaticClient(args.server.resolve(strict=True), root / 'no-executor/xl.exe', root)
     try:
-        started = initialize(client, entry, (entry, dep), root, background_workspace_symbols=False)
+        started = initialize(client, entry, (entry, dep), root, background_workspace_symbols=False,
+                             experimental={'implementationInputProof': True} if args.proof else None)
         assert started['capabilities'].get('implementationProvider') is True, started
+        if args.proof:
+            assert started['capabilities']['experimental']['implementationInputProof'] is True, started
         report['serverInfo'] = started['serverInfo']
         client.open(entry, ENTRY)
         client.open(dep, LIBRARY)
+        dep_version, dep_text = 1, LIBRARY
 
         def class_location(text, name):
             return location(dep, text, name, text.index('class ' + name) + len('class '))
@@ -69,6 +75,23 @@ def main():
                 assert actual is None, (request, actual)
             else:
                 assert isinstance(actual, list), (request, actual)
+                if args.proof:
+                    normalized = dep_text.replace('\r\n', '\n')
+                    if dep_version is None:
+                        normalized = normalized.removeprefix('\ufeff')
+                    for row in actual:
+                        proof = row.pop('xlang')
+                        assert set(proof) == {'schema', 'document'} and proof['schema'] == 1, proof
+                        doc = proof['document']
+                        assert Path(doc['path']) == dep, doc
+                        raw = normalized.encode('utf8')
+                        assert doc['normalizedSize'] == len(raw) and doc['normalizedSha256'] == hashlib.sha256(raw).hexdigest(), doc
+                        if dep_version is None:
+                            assert doc['origin'] == 'disk' and 'version' not in doc, doc
+                            raw = dep.read_bytes()
+                            assert doc['input']['rawSize'] == len(raw) and doc['input']['rawSha256'] == hashlib.sha256(raw).hexdigest(), doc
+                        else:
+                            assert doc['origin'] == 'overlay' and doc['version'] == dep_version and 'input' not in doc, doc
                 key = lambda row: (row['uri'], row['range']['start']['line'], row['range']['start']['character'])
                 assert sorted(actual, key=key) == sorted(expected, key=key), (request, actual, expected)
 
@@ -101,15 +124,18 @@ def main():
 
         updated = '\ufeff\r\n\r\n' + LIBRARY[1:]
         client.change(dep, updated, 2)
+        dep_version, dep_text = 2, updated
         expect_error(client, {**used, 'checkId': bound['checkId']}, -32801)
         check(used, [method_location(updated, name) for name in protocol_methods])
         client.send('textDocument/didClose', dict(textDocument=dict(uri=dep.as_uri())))
+        dep_version, dep_text = None, LIBRARY
         check(used, [method_location(LIBRARY, name) for name in protocol_methods])
         cases.append('unsaved-source-relocation-and-return-to-disk')
 
         client.open(dep, LIBRARY.replace('return 2', 'return missing'), 1)
         check(used, None)
         client.change(dep, LIBRARY, 2)
+        dep_version, dep_text = 2, LIBRARY
         check(used, [method_location(LIBRARY, name) for name in protocol_methods])
         cases.append('incomplete-compilation-and-recovery')
         report['status'] = 'passed'
