@@ -11,7 +11,10 @@
 #include <limits.h>
 #include "analysis/index_kind.h"
 #ifdef XLS_COMPILER_XRT
+#include "analysis/dispatch.h"
+#include "analysis/frontend_internal.h"
 #include "analysis/text.h"
+#include "services/semantic_implementation.h"
 typedef struct native_points native_points;
 #endif
 #define NODE_LIMIT 65536u
@@ -471,6 +474,8 @@ xvalue* xideSemanticNavigationPointDefinition(const xide_navigation_snapshot* sn
 {return xideSemanticNavigationPointsReady(snapshot) ? xideSemanticDefinition(snapshot->points,path,line,character) : NULL;}
 xvalue* xideSemanticNavigationPointTypeDefinition(const xide_navigation_snapshot* snapshot,const char* path,int line,int character)
 {return xideSemanticNavigationPointsReady(snapshot) ? xideSemanticTypeDefinition(snapshot->points,xlsSemanticCheckTypedIndex(snapshot->owner),path,line,character) : NULL;}
+xvalue* xideSemanticNavigationPointImplementations(const xide_navigation_snapshot* snapshot,const char* path,int line,int character)
+{return xideSemanticNavigationPointsReady(snapshot) ? xideSemanticImplementations(snapshot->points,snapshot->owner,path,line,character) : NULL;}
 xvalue* xideSemanticNavigationPointHover(const xide_navigation_snapshot* snapshot,const char* path,int line,int character)
 {return xideSemanticNavigationPointsReady(snapshot) ? xideSemanticHover(snapshot->points,path,line,character) : NULL;}
 xide_semantic_definitions* xideSemanticNavigationResolve(const xide_navigation_snapshot* snapshot,
@@ -640,6 +645,173 @@ xvalue* xideSemanticTypeDefinition(xide_semantic_definitions* d,const xls_semant
  size_t decl=typeDeclaration(d,fact.typeId,fact.typeAbi);
  if(decl==SIZE_MAX)decl=typeDeclaration(d,fact.typeObjectId,fact.typeObjectAbi);
  return declarationLocation(d,decl);
+}
+
+static size_t implementationSymbol(const xide_semantic_definitions* d,uint32_t symbol)
+{
+ declaration key={symbol,0};
+ const declaration* item=symbol ? bsearch(&key,d->declarations,d->declCount,sizeof(key),compareDeclaration) : NULL;
+ return item ? item->node : SIZE_MAX;
+}
+
+static size_t implementationType(xide_semantic_definitions* d,const XL6_IrModule* ir,XL6_IrNodeId id,XL6_IrTypeId type)
+{
+ if(id && id<=ir->nodeCount){
+  size_t found=implementationSymbol(d,ir->nodes[id-1].symbol);
+  if(found!=SIZE_MAX)return found;
+ }
+ const XL6_IrType* bound=xl6IrTypeGet(&ir->types,type);
+ return bound ? typeDeclaration(d,bound->sourceTypeId,bound->abiId) : SIZE_MAX;
+}
+
+static int addImplementation(xarray* matches,size_t target)
+{return target==SIZE_MAX || xrtArrayAppend(matches,&target,1);}
+
+typedef struct implementation_class {
+ XL6_IrNodeId id,base;
+ size_t location;
+ int state;
+} implementation_class;
+
+static int implementationClassOrder(const void* a,const void* b)
+{
+ XL6_IrNodeId left=((const implementation_class*)a)->id,right=((const implementation_class*)b)->id;
+ return (left>right)-(left<right);
+}
+
+static implementation_class* implementationBase(implementation_class* rows,size_t count,XL6_IrNodeId id)
+{
+ implementation_class key={.id=id};
+ return id ? bsearch(&key,rows,count,sizeof(key),implementationClassOrder) : NULL;
+}
+
+static implementation_class* implementationClasses(xide_semantic_definitions* d,const XL6_IrModule* ir,
+ size_t selected,XL6_IrNodeId anchor)
+{
+ size_t count=ir->classLayoutCount;
+ if(!count || count>SIZE_MAX/sizeof(implementation_class))return NULL;
+ implementation_class* rows=xrtCalloc(count,sizeof(*rows));
+ if(!rows)return NULL;
+ for(size_t i=0;i<count;++i){
+  const XL6_IrClassLayout* layout=ir->classLayouts+i;
+  size_t location=anchor ? SIZE_MAX : implementationType(d,ir,layout->declaration,layout->type);
+  int selectedChain=anchor ? layout->declaration==anchor || layout->baseDeclaration==anchor :
+   location==selected || implementationType(d,ir,layout->baseDeclaration,0)==selected;
+  rows[i]=(implementation_class){layout->declaration,layout->baseDeclaration,location,selectedChain};
+ }
+ qsort(rows,count,sizeof(*rows),implementationClassOrder);
+ /* Resolve each chain once. A negative mark belongs to the current walk;
+  * it also bounds a malformed cyclic edge without recursing on the stack. */
+ for(size_t i=0;i<count;++i){
+  implementation_class* next=rows+i;
+  while(next && !next->state){
+   next->state=-1;
+   next=implementationBase(rows,count,next->base);
+  }
+  int state=next && next->state==1 ? 1 : 2;
+  for(next=rows+i;next && next->state==-1;next=implementationBase(rows,count,next->base))next->state=state;
+ }
+ return rows;
+}
+
+static int overridingImplementations(xide_semantic_definitions* d,const XL6_IrModule* ir,
+ size_t slot,XL6_IrNodeId anchor,xarray* matches)
+{
+ implementation_class* rows=implementationClasses(d,ir,SIZE_MAX,anchor);
+ if(!rows)return 0;
+ int okay=1;
+ for(size_t i=0;i<ir->classDispatchImplCount && okay;++i){
+  const XL6_IrClassDispatchImpl* impl=ir->classDispatchImpls+i;
+  if(impl->slot!=slot)continue;
+  const implementation_class* owner=implementationBase(rows,ir->classLayoutCount,impl->ownerDeclaration);
+  if(owner && owner->state==1)okay=addImplementation(matches,implementationSymbol(d,impl->implementationSymbol));
+ }
+ xrtFree(rows);
+ return okay;
+}
+
+static int implementationNodeOrder(const void* a,const void* b)
+{
+ size_t left=*(const size_t*)a,right=*(const size_t*)b;
+ return (left>right)-(left<right);
+}
+
+static XL6_IrNodeId implementationOwner(const XL6_IrModule* ir,XL6_IrNodeId id)
+{
+ while(id && id<=ir->nodeCount){
+  const XL6_IrNode* node=ir->nodes+id-1;
+  if(node->kind==XL6_IR_NODE_TYPE_DECL && node->sourceKind==XL6_AST_CLASS)return id;
+  if(node->parent>=id)return 0;
+  id=node->parent;
+ }
+ return 0;
+}
+
+xvalue* xideSemanticImplementations(xide_semantic_definitions* d,const xls_semantic_check* check,const char* path,int line,int character)
+{
+ int source=sourceFor(d,path);
+ const XL6_IrModule* ir=xlsSemanticCheckIr(check);
+ if(!source || !ir || line<0 || character<0)return NULL;
+ size_t at=SIZE_MAX;
+ selectNode(d,source,line,character,&at);
+ node scratch={0},*selected=at==SIZE_MAX ? NULL : readNode(d,at,&scratch);
+ if(!selected || (selected->kind!=5 && selected->kind!=11 && selected->kind!=12))return xrtValueNull();
+
+ xarray matches={0};
+ if(!xrtArrayInit(&matches,sizeof(size_t)))return NULL;
+ int okay=1,concrete=0;
+ if(selected->kind==5){
+  if(ir->classLayoutCount){
+   implementation_class* rows=implementationClasses(d,ir,at,0);
+   okay=rows!=NULL;
+   for(size_t i=0;i<ir->classLayoutCount && okay;++i)
+    if(rows[i].state==1 && rows[i].location!=at)okay=addImplementation(&matches,rows[i].location);
+   xrtFree(rows);
+  }
+ }else if(selected->kind==11){
+  for(size_t i=0;i<ir->protocolDispatchImplCount && okay;++i){
+   const XL6_IrProtocolDispatchImpl* row=ir->protocolDispatchImpls+i;
+   if(row->slot>=ir->protocolDispatchSlotCount){okay=0;break;}
+   const XL6_IrProtocolDispatchSlot* slot=ir->protocolDispatchSlots+row->slot;
+   if(implementationType(d,ir,slot->protocolDeclaration,slot->protocolType)==at)
+    okay=addImplementation(&matches,implementationType(d,ir,row->ownerDeclaration,row->ownerType));
+  }
+ }else{
+  xls_dispatch_info info;
+  size_t overrideSlot=SIZE_MAX;
+  XL6_IrNodeId owner=0;
+  okay=xlsSemanticCheckDispatchInfo(check,&info);
+  for(size_t i=0;okay && i<info.classes+info.protocols;++i){
+   xls_dispatch_relation relation;
+   okay=xlsSemanticCheckDispatchRelation(check,i,&relation);
+   if(okay && relation.implementation==selected->declared){
+    concrete=1;
+    if(i<info.classes && overrideSlot==SIZE_MAX){
+     overrideSlot=relation.slot;
+     owner=implementationOwner(ir,ir->classDispatchImpls[i].implementationDeclaration);
+    }
+   }
+   if(okay && relation.declaration==selected->declared)
+    okay=addImplementation(&matches,implementationSymbol(d,relation.implementation));
+  }
+  if(okay && !matches.Count && owner)okay=overridingImplementations(d,ir,overrideSlot,owner,&matches);
+  if(okay && concrete && !matches.Count)okay=addImplementation(&matches,at);
+ }
+ xvalue* result=NULL;
+ if(okay && matches.Count){
+  size_t* targets=(size_t*)matches.Data;
+  qsort(targets,matches.Count,sizeof(*targets),implementationNodeOrder);
+  result=xrtValueArray();
+  for(size_t i=0;result && i<matches.Count;++i){
+   if(i && targets[i-1]==targets[i])continue;
+   xvalue* location=declarationLocation(d,targets[i]);
+   okay=location && (xrtValueType(location)==XVALUE_NULL || xrtValueArrayAppend(result,location));
+   xrtValueRelease(location);
+   if(!okay){xrtValueRelease(result);result=NULL;}
+  }
+ }else if(okay)result=xrtValueNull();
+ xrtArrayUnit(&matches);
+ return result;
 }
 #endif
 static int sameSelection(const span* a,const span* b)

@@ -17,6 +17,7 @@
 #include "services/rename_candidate.h"
 #include "services/workspace_symbols.h"
 #include "services/workspace_discovery.h"
+#include "services/semantic_implementation.h"
 #include "protocol/workspace_symbol_wire.h"
 #endif
 #include "protocol/signature_help.h"
@@ -858,7 +859,7 @@ invalid: fprintf(stderr,"xlang-ls: rejected %s notification.\n",method);
 #ifdef XLS_COMPILER_XRT
 #include "server/semantic_tokens.inc"
 #endif
-enum { SEMANTIC_TYPE_DEFINITION=7 };
+enum { SEMANTIC_TYPE_DEFINITION=7, SEMANTIC_IMPLEMENTATION };
 static int semanticTokenQuery(int kind) { return kind>=4 && kind<=6; }
 static void releaseSemantic(semantic_request* request)
 {
@@ -887,6 +888,11 @@ static xvalue* semanticResult(server* s,semantic_request* request)
  if(prepared!=1){request->waitingNavigation=prepared==0;request->navigationFailed=prepared==-1;return NULL;}
  if(request->kind==SEMANTIC_TYPE_DEFINITION)
   return xideLanguageCheckTypeDefinition(s->guard,d->path,request->version,request->line,request->character,s->definitionInputProof);
+ if(request->kind==SEMANTIC_IMPLEMENTATION){
+  xvalue* out=xideLanguageCheckImplementations(s->guard,d->path,request->version,request->line,request->character);
+  if(!out && xideLanguageCheckGuardState(s->guard,NULL,0)==XIDE_GUARD_RUNNING)request->navigationFailed=1;
+  return out;
+ }
 #endif
  if(request->kind==2){
   xvalue* out=xideLanguageCheckDocumentSymbolsForClient(s->guard,d->path,request->version,s->hierarchicalSymbols ? NULL : d->uri);
@@ -1243,7 +1249,10 @@ static void dispatch(server* s,const xvalue* message)
   put(scope,"analysisLease",xrtValueInt(0));
 #endif
   put(scope,"definitionInputProof",xrtValueBool(true));
-  if(!s->cliDiagnostics)put(cap,"typeDefinitionProvider",xrtValueBool(true));
+  if(!s->cliDiagnostics){
+   put(cap,"typeDefinitionProvider",xrtValueBool(true));
+   put(cap,"implementationProvider",xrtValueBool(true));
+  }
   put(scope,"referenceInputProof",xrtValueBool(!s->cliCompletion && !s->cliDiagnostics));
   put(scope,"nativeSnapshotDiagnostics",xrtValueBool(!s->cliDiagnostics)); put(scope,"diagnosticsBackend",xrtValueString(sv(s->cliDiagnostics ? "cli" : "native")));
   put(scope,"retainedSemanticChecks",xrtValueBool(!s->cliDiagnostics)); put(scope,"retainedNativeInputs",xrtValueBool(!s->cliDiagnostics || !s->cliCompletion));
@@ -1261,7 +1270,7 @@ static void dispatch(server* s,const xvalue* message)
   put(scope,"referenceCompilationOwners",xrtValueBool(!s->cliCompletion && !s->cliDiagnostics));
   put(scope,"renameCandidate",xrtValueInt(!s->cliCompletion && !s->cliDiagnostics?1:0));
 #endif
-  put(info,"name",xrtValueString(sv("xlang-ls"))); put(info,"version",xrtValueString(sv("0.126"))); put(result,"serverInfo",info); s->hierarchicalSymbols=hierarchical;s->initialized=1; s->checkOnSave=check; response(s,id,result,0,NULL); return;
+  put(info,"name",xrtValueString(sv("xlang-ls"))); put(info,"version",xrtValueString(sv("0.127"))); put(result,"serverInfo",info); s->hierarchicalSymbols=hierarchical;s->initialized=1; s->checkOnSave=check; response(s,id,result,0,NULL); return;
  }
  if(!s->initialized) { if(id) response(s,id,NULL,-32002,"Server not initialized."); return; }
  if(s->shutdown) { if(id) response(s,id,NULL,-32600,"Server has shut down."); return; }
@@ -1380,6 +1389,7 @@ static void dispatch(server* s,const xvalue* message)
  if(!strcmp(method,"textDocument/definition")) { if(id) semanticQuery(s,id,params,0); return; }
 #ifdef XLS_COMPILER_XRT
  if(!strcmp(method,"textDocument/typeDefinition") && !s->cliDiagnostics) {if(id)semanticQuery(s,id,params,SEMANTIC_TYPE_DEFINITION);return;}
+ if(!strcmp(method,"textDocument/implementation") && !s->cliDiagnostics) {if(id)semanticQuery(s,id,params,SEMANTIC_IMPLEMENTATION);return;}
 #endif
  if(!strcmp(method,"textDocument/hover")) { if(id) semanticQuery(s,id,params,1); return; }
  if(!strcmp(method,"textDocument/documentSymbol")) { if(id) semanticQuery(s,id,params,2); return; }

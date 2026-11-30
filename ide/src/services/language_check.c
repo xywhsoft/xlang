@@ -16,6 +16,7 @@
 #include "services/language_input_owned.h"
 #ifdef XLS_COMPILER_XRT
 #include "analysis/frontend_context.h"
+#include "services/semantic_implementation.h"
 #endif
 static xstrview sv(const char* s) { return (xstrview){s,strlen(s)}; }
 static xvalue* get(const xvalue* o,const char* k) { return o ? xrtValueObjectGet(o,sv(k)) : NULL; }
@@ -580,15 +581,24 @@ static xide_semantic_definitions* navigation(xide_language_check* q)
 #endif
  return q->definitions;
 }
-static xvalue* definition(xide_language_check* q,const char* path,int version,int line,int character,int proof,int type)
+enum definition_query {SOURCE_DEFINITION,TYPE_DEFINITION,IMPLEMENTATIONS};
+static xvalue* definition(xide_language_check* q,const char* path,int version,int line,int character,int proof,enum definition_query query)
 {
+#ifndef XLS_COMPILER_XRT
+ (void)query;
+#endif
  if(!q || !path) return NULL;
  xideCheckLock(&q->lock); int match=0;
  for(size_t i=0;i<q->snapshotCount;++i) if(xidePathLexicalEqual(path,q->snapshots[i].path) && version==q->snapshots[i].version) match=1;
  xvalue* out=NULL;
  if(match && q->state==XIDE_CHECK_READY && !cancelled(q) && q->guardState==XIDE_GUARD_RUNNING){
 #ifdef XLS_COMPILER_XRT
-  if(type){
+  if(query==IMPLEMENTATIONS){
+   if(!q->definitions && xideSemanticNavigationPointsReady(q->deferredNavigation))
+    out=xideSemanticNavigationPointImplementations(q->deferredNavigation,path,line,character);
+   else if(q->tokenCheck && navigation(q))
+    out=xideSemanticImplementations(q->definitions,q->tokenCheck,path,line,character);
+  }else if(query==TYPE_DEFINITION){
    if(!q->definitions && xideSemanticNavigationPointsReady(q->deferredNavigation))
     out=xideSemanticNavigationPointTypeDefinition(q->deferredNavigation,path,line,character);
    else if(q->tokenCheck && navigation(q))
@@ -603,12 +613,14 @@ static xvalue* definition(xide_language_check* q,const char* path,int version,in
  xideCheckUnlock(&q->lock); return out;
 }
 xvalue* xideLanguageCheckDefinition(xide_language_check* q,const char* path,int version,int line,int character)
-{ return definition(q,path,version,line,character,0,0); }
+{ return definition(q,path,version,line,character,0,SOURCE_DEFINITION); }
 xvalue* xideLanguageCheckDefinitionWithProof(xide_language_check* q,const char* path,int version,int line,int character)
-{ return definition(q,path,version,line,character,1,0); }
+{ return definition(q,path,version,line,character,1,SOURCE_DEFINITION); }
 #ifdef XLS_COMPILER_XRT
 xvalue* xideLanguageCheckTypeDefinition(xide_language_check* q,const char* path,int version,int line,int character,int proof)
-{ return definition(q,path,version,line,character,proof,1); }
+{ return definition(q,path,version,line,character,proof,TYPE_DEFINITION); }
+xvalue* xideLanguageCheckImplementations(xide_language_check* q,const char* path,int version,int line,int character)
+{ return definition(q,path,version,line,character,0,IMPLEMENTATIONS); }
 #endif
 xvalue* xideLanguageCheckHover(xide_language_check* q,const char* path,int version,int line,int character)
 {

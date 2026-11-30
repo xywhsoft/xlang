@@ -304,6 +304,12 @@ Windows 提交额度恢复后完成两轮正式同版本校准。每场景 4 对
 
 未固定 CPU 亲和性的 12 场景诊断对照通过 1,440 次请求的分析结果核对。96 项门槛中有 6 项超限，最大一项是 32 函数单文件声明编辑的 P95 从 34.51 ms 升至 49.11 ms。随后各用 8 对进程并固定 CPU 亲和性复测。0.110 同版本 P95 从 24.33 ms 升至 26.57 ms，两项热请求门槛超限。0.110／0.126 对照从 24.94 ms 降至 21.35 ms，8 项门槛均通过。两次诊断条件各自记录，同版本校准仍待通过。[校准与候选对照记录](../../dev/release-materials/provenance/lsp-calibration-proof-20261130.json)
 
+### 0.127 转到实现
+
+原生服务公布 `implementationProvider` 并处理 `textDocument/implementation`。实现目标由当前已检查编译单元的类型化 IR 提供。类查询沿继承边找派生类，协议查询找编译器已验证的满足者，方法查询使用实际分派槽和见证方法。派生类中的重写方法只查自己的分支，继承同一方法体的结果按声明去重。同名重载保留各自的编译器符号身份。
+
+请求使用现有点查询的 UTF-16 位置、版本和来源校验。输出采用标准 `Location[]` 或 `null`。定向测试覆盖未保存依赖移动后的新位置、关闭依赖后切回磁盘位置，以及编译错误修复后的恢复。[LSP 实现导航规范](https://raw.githubusercontent.com/microsoft/language-server-protocol/gh-pages/_specifications/lsp/3.17/language/implementation.md)
+
 ## Linux x64 协议、stdio、工作区和编译器工具链复验
 
 在仓库根目录构建独立的 `xlang-ls`。日常验证使用 `release/linux_x64` 的编译器和工作目录。涉及大小写或文件身份的协议夹具放在 Linux 本地文件系统上。
