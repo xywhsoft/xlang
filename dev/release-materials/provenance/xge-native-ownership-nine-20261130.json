@@ -1,0 +1,313 @@
+{
+  "date": "2026-11-30",
+  "scope": "CPU-only focused XGE ownership and foreign-output qualification. Resident Windows and Linux runtime deliveries are separate.",
+  "commits": [
+    "687f2cfc9300f0eb08c1759d77a6389d29dca3de",
+    "f6d455194ef83e131a303531ffa3469232717cfd",
+    "616d5bcad8c396bd98df1497a66b0201ad4b36c2",
+    "fde4197f0161590c39fdd4686a33b3664ebcb850"
+  ],
+  "compiler": "Linux source overlay based on the previously qualified status-leaf compiler cohort, with the current optimizer and resident error/view objects linked against the matching Linux TCC runtime. Windows checks use current workspace sources and the matched currency-capable SDK headers.",
+  "validation": [
+    "Explicit static and auto-selected static AOT use the optimized generated C.",
+    "Dynamic AOT selects the managed representation. Dynamic JIT passes the XGE safety fixture.",
+    "XGE checks cover multiple read sites and loops, checked scalar conversions, bounds errors, closed views, native mutation, mixed escape, borrowed byte indices and allocation failure at managed promotion.",
+    "The native queue unit checks both queues, view release, first-error precedence, raw completion, and restoration of an ambient diagnostic.",
+    "Existing owned bytes, owned text, and signed-length output fixtures pass in JIT and AOT.",
+    "Windows GCC checks the changed translation units and Windows-hosted TCC emits inline queue loads without a call in the probe object."
+  ],
+  "pairedRoundCount": 9,
+  "warmupRounds": 2,
+  "counterIterations": 256,
+  "pairedMedianNsPerOperation": {
+    "id": {
+      "previous": 49.035,
+      "optimized": 20.004,
+      "previousCounters": {
+        "alloc": 0,
+        "free": 0,
+        "realloc": 0,
+        "live": 0,
+        "liveBytes": 0
+      },
+      "optimizedCounters": {
+        "alloc": 0,
+        "free": 0,
+        "realloc": 0,
+        "live": 0,
+        "liveBytes": 0
+      }
+    },
+    "bounds": {
+      "previous": 7758.733,
+      "optimized": 7227.116,
+      "previousCounters": {
+        "alloc": 768,
+        "free": 768,
+        "realloc": 256,
+        "live": 0,
+        "liveBytes": 0
+      },
+      "optimizedCounters": {
+        "alloc": 768,
+        "free": 768,
+        "realloc": 256,
+        "live": 0,
+        "liveBytes": 0
+      }
+    },
+    "shape_return": {
+      "previous": 12328.388,
+      "optimized": 2988.972,
+      "previousCounters": {
+        "alloc": 768,
+        "free": 768,
+        "realloc": 0,
+        "live": 0,
+        "liveBytes": 0
+      },
+      "optimizedCounters": {
+        "alloc": 256,
+        "free": 256,
+        "realloc": 0,
+        "live": 0,
+        "liveBytes": 0
+      }
+    },
+    "svg_var": {
+      "previous": 49025.399,
+      "optimized": 48230.489,
+      "previousCounters": {
+        "alloc": 768,
+        "free": 768,
+        "realloc": 0,
+        "live": 0,
+        "liveBytes": 0
+      },
+      "optimizedCounters": {
+        "alloc": 768,
+        "free": 768,
+        "realloc": 256,
+        "live": 0,
+        "liveBytes": 0
+      }
+    },
+    "svg_bytes_length": {
+      "previous": 45140.013,
+      "optimized": 44556.338,
+      "previousCounters": {
+        "alloc": 512,
+        "free": 512,
+        "realloc": 0,
+        "live": 0,
+        "liveBytes": 0
+      },
+      "optimizedCounters": {
+        "alloc": 256,
+        "free": 256,
+        "realloc": 0,
+        "live": 0,
+        "liveBytes": 0
+      }
+    }
+  },
+  "sameExecutableControlsNsPerOperation": {
+    "id": {
+      "native_c": {
+        "median": 4.6205,
+        "minimum": 4.103,
+        "maximum": 6.953,
+        "quartiles": [
+          4.237,
+          4.6205,
+          5.73875
+        ]
+      },
+      "checked_c": {
+        "median": 871.224245,
+        "minimum": 802.3739725,
+        "maximum": 1029.1207125,
+        "quartiles": [
+          820.9267325,
+          871.224245,
+          927.408215
+        ]
+      },
+      "xlang": {
+        "median": 16.6875,
+        "minimum": 10.1785025,
+        "maximum": 18.678505,
+        "quartiles": [
+          13.5830025,
+          16.6875,
+          17.130255
+        ]
+      },
+      "one_scope": {
+        "median": 5.156,
+        "minimum": 4.35875,
+        "maximum": 6.74075,
+        "quartiles": [
+          4.889,
+          5.156,
+          5.6447475
+        ]
+      }
+    },
+    "bounds": {
+      "native_c": {
+        "median": 5799.4425,
+        "minimum": 5097.52575,
+        "maximum": 6462.225916666666,
+        "quartiles": [
+          5702.2091666666665,
+          5799.4425,
+          6067.917583333333
+        ]
+      },
+      "checked_c": {
+        "median": 7514.2095,
+        "minimum": 6321.93425,
+        "maximum": 8140.617833333334,
+        "quartiles": [
+          6928.334333333333,
+          7514.2095,
+          7954.617833333334
+        ]
+      },
+      "xlang": {
+        "median": 6218.825916666667,
+        "minimum": 4992.65075,
+        "maximum": 7934.9595,
+        "quartiles": [
+          5618.4675,
+          6218.825916666667,
+          6547.851
+        ]
+      },
+      "one_scope": {
+        "median": 5945.63425,
+        "minimum": 5365.384083333333,
+        "maximum": 7553.91775,
+        "quartiles": [
+          5700.367583333334,
+          5945.63425,
+          6404.559333333334
+        ]
+      }
+    },
+    "shape_lifetime": {
+      "native_c": {
+        "median": 1488.73972,
+        "minimum": 1200.74016,
+        "maximum": 1830.53228,
+        "quartiles": [
+          1395.62772,
+          1488.73972,
+          1593.28424
+        ]
+      },
+      "checked_c": {
+        "median": 7183.22508,
+        "minimum": 7003.66908,
+        "maximum": 9291.03744,
+        "quartiles": [
+          7126.97312,
+          7183.22508,
+          7387.44256
+        ]
+      },
+      "xlang_local": {
+        "median": 2090.7356,
+        "minimum": 1903.15628,
+        "maximum": 2241.45232,
+        "quartiles": [
+          2060.7796,
+          2090.7356,
+          2228.55632
+        ]
+      },
+      "xlang_return": {
+        "median": 2094.36432,
+        "minimum": 1974.2876,
+        "maximum": 2803.6684,
+        "quartiles": [
+          2020.87632,
+          2094.36432,
+          2173.56032
+        ]
+      }
+    }
+  },
+  "observations": [
+    "The measured SVG var round trip still allocates one xvalue shell, performs the XRT realloc request, and converts the var back to an ordinary string. The generated boxing path issues no payload copy itself.",
+    "The managed ID loop still admits the first view. getBounds and local mutation preserve checked error scope semantics.",
+    "The owned bytes fast path handles proven local length and literal index reads. Escaping and mutable values use the managed bytes ABI."
+  ],
+  "artifacts": [
+    {
+      "path": "D:/GIT/x-lang/build/xge-leaf-20261130/leaf-linux",
+      "sha256": "dd50450b40c6b384b48f514825c71f806b6bd39fa2411ab1d29c460ef60adf5b"
+    },
+    {
+      "path": "D:/GIT/x-lang/build/xge-ownership-implementation/linux-candidate/static/xge3/packages/_xge_native/native/libxge3_static.a",
+      "sha256": "e29194148381182c1275ca883d2378182c4c05f8909482c96a69a05c6aad4ab0"
+    },
+    {
+      "path": "F:/xlang-validation/xge-nine-20261130/candidate.patch",
+      "sha256": "e08932339cbe54cce95eb051ea9737827c6857af3d467f282574f3d6c5005a9d"
+    },
+    {
+      "path": "F:/xlang-validation/xge-nine-20261130/source-compiler.so",
+      "sha256": "42814f0eac31b0bc3861187ac63a83ba5f12b4f3c77e3b431199b09c0d6fcaaa"
+    },
+    {
+      "path": "F:/xlang-validation/xge-nine-20261130/static-build.c",
+      "sha256": "17a7b9fd9459aba74869b4b3897f11b21af873fd48e6bcf55a110aff5f6820df"
+    },
+    {
+      "path": "F:/xlang-validation/xge-nine-20261130/auto-build.c",
+      "sha256": "17a7b9fd9459aba74869b4b3897f11b21af873fd48e6bcf55a110aff5f6820df"
+    },
+    {
+      "path": "F:/xlang-validation/xge-nine-20261130/dynamic-build.c",
+      "sha256": "9a96aaf66e95b9eb8596d3c0e2a50ef2ffa0be27e88089f729018860b058a0df"
+    },
+    {
+      "path": "F:/xlang-validation/xge-nine-20261130/scope-build.c",
+      "sha256": "7ae4066d1a3316903249b40cb3b223d03c85b928677027a94863f8c7c60331e2"
+    },
+    {
+      "path": "F:/xlang-validation/xge-nine-20261130/optimized-static",
+      "sha256": "e20c30cfbb8fb5bc2fc1a5ec35d10c72e66a0e4e288673f9a0eb86f5d0029f50"
+    },
+    {
+      "path": "F:/xlang-validation/xge-nine-20261130/paired.py",
+      "sha256": "77b7ea169f5b25aedea38c19529ac30e00dfbf9eb8a50f6dc80090a4b94896c3"
+    },
+    {
+      "path": "F:/xlang-validation/xge-nine-20261130/paired-summary.json",
+      "sha256": "dc8f85734c2f4220c0bcd1dc0ba5b10ad732acb7c700a407d5016951eb8cd0c2"
+    },
+    {
+      "path": "F:/xlang-validation/xge-nine-20261130/perf-qualified/results.json",
+      "sha256": "7a26476d1398b7de9fbfdb5bda87593b72671d63e6d685ed0b21b3ab6708a44f"
+    },
+    {
+      "path": "F:/xlang-validation/xge-nine-20261130/leaf-status-runtime.log",
+      "sha256": "669618c46203dbbed10261964e6db68caa557725b5291b595893ffb2e22fc81c"
+    },
+    {
+      "path": "F:/xlang-validation/xge-nine-20261130/owned-regression.log",
+      "sha256": "1d1075c31d54b47743a4eecf0208a0656d60f3248f888d7347ecf61195a675d4"
+    },
+    {
+      "path": "F:/xlang-validation/xge-nine-20261130/windows-check.log",
+      "sha256": "007624082d09b45ee86144a4de153b5e5dcd6fbd9435ccc1b9b8ecef9cf63662"
+    },
+    {
+      "path": "F:/xlang-validation/xge-nine-20261130/windows-queue-probe-disassembly.txt",
+      "sha256": "ba80de19c733416cd91f418be8e955d929fb5b1e2b731503de1b24f4c86f8d8a"
+    }
+  ]
+}
