@@ -1,0 +1,5 @@
+extern "currency_echo" func echo(currency amount) as currency
+
+export "xlang_currency_echo" func exportedEcho(currency amount) as currency
+    return echo(amount)
+end

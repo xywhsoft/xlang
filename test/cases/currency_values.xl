@@ -1,0 +1,50 @@
+class Invoice
+    currency total = 12.3456
+end
+
+Invoice bill = Invoice()
+assert bill.total == $12.3456
+bill.total = $20
+assert bill.total == $20
+
+var amount = $1.2345
+assert amount is currency
+assert not (amount is int)
+assert type(amount) == currency
+assert (amount as currency) == $1.2345
+
+var ordinary = 12345
+assert not (ordinary is currency)
+currency? present = amount as currency?
+currency? absent = ordinary as currency?
+assert (present ?? $0) == $1.2345
+assert absent == null
+bool wrongType = false
+try
+    currency ignored = ordinary as currency
+catch TypeError e
+    wrongType = true
+end
+assert wrongType
+var boxedOptional = present
+assert (boxedOptional as currency) == $1.2345
+
+array<currency?> optionalRows = array[$0.25 as currency?, null]
+assert (optionalRows[0] ?? $0) == $0.25
+assert optionalRows[1] == null
+
+array<currency> rows = array[$1, $2, $3]
+rows[1] += $0.25
+assert rows[1] == $2.25
+dict<currency> fields = {"cost": $2.25}
+assert fields["cost"] == $2.25
+set<currency> unique = set{$1, $2, $1}
+assert $2 in unique
+assert not ($3 in unique)
+
+string wire = xlon.stringify(amount)
+var restored = xlon.parse(wire)
+assert restored is currency
+assert (restored as currency) == $1.2345
+assert json.stringify(currency.format($1.2345)) == "\"1.2345\""
+println("currency values ok")

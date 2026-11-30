@@ -1,0 +1,42 @@
+// The large value exercises decimal parsing beyond the exact range of double.
+auto literal = $900719925474.0993
+currency contextual = 900719925474.0993
+currency negative = -922337203685477.5808
+assert literal == contextual
+assert type(literal) == currency
+assert negative == -$922337203685477.5808
+assert currency("-922337203685477.5808") == negative
+assert currency.format(negative) == "-922337203685477.5808"
+
+func total(currency amount, int factor) as currency
+    amount += $0.0001
+    amount -= $0.0002
+    amount *= factor
+    return amount
+end
+assert total($12.5, 2) == $24.9998
+assert $1.25 * 2 == $2.5
+assert 2 * $1.25 == $2.5
+assert -literal < $0
+assert +literal == literal
+
+// An arithmetic overflow is catchable even when the inputs are literals.
+bool overflow = false
+try
+    auto tooLarge = $922337203685477.5807 + $0.0001
+catch RangeError e
+    overflow = true
+end
+assert overflow
+
+string text = "2.125"
+assert currency(text) == $2.125
+assert currency.parse(text) == $2.125
+assert currency.fromInt(-3) == -$3
+assert currency.toInt(-$1.9) == -1
+assert currency.toInt($2.5, CurrencyRound.halfEven) == 2
+assert currency.toInt(-$2.5, CurrencyRound.halfAwayFromZero) == -3
+assert currency.round($1.235, 2) == $1.24
+assert currency.mulRatio($0.0003, 1, 2) == $0.0002
+assert currency.abs(-$0.5) == $0.5
+println(literal)
