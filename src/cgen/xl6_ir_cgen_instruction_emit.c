@@ -9,18 +9,16 @@ static void xl6IrCgenEmitLocalForeignFactory(XL6_Output* out,
         "    xl6_foreign_error_scope fs%zu = {0}; xl6_foreign_error_result fr%zu = {false, NULL};\n"
         "    if (xl6ForeignCallBegin(&fs%zu)) {\n"
         "      int native_status = %s(&v%u);\n"
-        "      if (native_status != %d || !v%u || fs%zu.failed || xrtGetError()) {\n"
-        "        if (!fs%zu.failed && !xrtGetError()) {\n"
-        "          if (native_status != %d) xl6ForeignStatusFailureV1(native_status, \"%s\");\n"
-        "          else if (!v%u) xrtSetErrorKind(XERR_STATE);\n"
-        "        }\n"
-        "        xl6ErrorScopeCaptureFailure(&fs%zu);\n"
-        "        if (v%u) { %s(v%u); v%u=NULL; }\n"
+        "      if (xrtGetError()) xl6ErrorScopeCaptureFailure(&fs%zu);\n"
+        "      if (!fs%zu.failed && native_status != %d) {\n"
+        "        xl6ForeignStatusFailureV1(native_status, \"%s\"); xl6ErrorScopeCaptureFailure(&fs%zu);\n"
         "      }\n"
+        "      if (!fs%zu.failed && !v%u) { xrtSetErrorKind(XERR_STATE); xl6ErrorScopeCaptureFailure(&fs%zu); }\n"
+        "      if (fs%zu.failed && v%u) { %s(v%u); v%u=NULL; }\n"
         "      fr%zu = xl6ForeignCallEnd(&fs%zu);\n"
         "    } else { fr%zu.error = xrtTakeError(); }\n",
-        result,index,index,index,target->cName,result,target->nativeSuccessCode,result,index,index,
-        target->nativeSuccessCode,target->cName,result,index,result,owner->destroy->cName,result,result,index,index,index);
+        result,index,index,index,target->cName,result,index,index,target->nativeSuccessCode,
+        target->cName,index,index,result,index,index,result,owner->destroy->cName,result,result,index,index,index);
 }
 
 /* Lowering keeps a string rvalue in a temporary across the checked box. Only
