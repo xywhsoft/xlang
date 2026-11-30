@@ -758,10 +758,15 @@ static inline int xl6ForeignFunctionRead(const XL6_AstNode* node,
             if (attr->childCount != 1 || (facts.staticCallbackAddresses & bit)) return 0;
             facts.staticCallbackAddresses |= bit;
         } else if (!strcmp(attr->text,"c_output")) {
-            if(facts.outputIndexPlusOne || (attr->childCount!=1 && attr->childCount!=2) ||
-                (attr->childCount==2 && !xl6ForeignDecimalInt(attr->children[1],&facts.successCode)))return 0;
+            if(facts.outputIndexPlusOne || attr->childCount<1 || attr->childCount>3 ||
+                (attr->childCount>=2 && !xl6ForeignDecimalInt(attr->children[1],&facts.successCode)))return 0;
             facts.outputIndexPlusOne=(uint32)index+1;
             facts.valueOutput=attr->childCount==1 ? XL6_FOREIGN_VALUE_OUTPUT_VOID : XL6_FOREIGN_VALUE_OUTPUT_STATUS;
+            if(attr->childCount==3){
+                const XL6_AstNode* contract=attr->children[2];
+                if(!contract || contract->kind!=XL6_AST_NAME || !contract->text || strcmp(contract->text,"leaf"))return 0;
+                facts.valueOutput|=XL6_FOREIGN_VALUE_OUTPUT_STATUS_LEAF;
+            }
         } else if (!strcmp(attr->text, "factory")) {
             if(facts.outputIndexPlusOne || attr->childCount<2 || attr->childCount>4)return 0;
             freshFactory=attr->childCount==4;
@@ -860,6 +865,15 @@ static inline int xl6ForeignFunctionRead(const XL6_AstNode* node,
                     if(p<64 && (spanLimits&(UINT64_C(1)<<p)))return 0;
         }
         facts.inputMappingFacts|=XL6_FOREIGN_INPUT_SPAN_PREFIXES_PRESENT;
+    }
+    if(xl6ForeignValueOutputIsStatusLeaf(facts.valueOutput)){
+        const unsigned required=XL6_AST_FLAG_FOREIGN_PURE|XL6_AST_FLAG_FOREIGN_NONBLOCKING|XL6_AST_FLAG_FOREIGN_NO_RAISE;
+        XL6_ForeignCallFacts leaf={0};
+        leaf.valueOutput=XL6_FOREIGN_VALUE_OUTPUT_STATUS|XL6_FOREIGN_VALUE_OUTPUT_STATUS_LEAF;
+        leaf.outputIndexPlusOne=2;
+        leaf.successCode=facts.successCode;
+        if(node->kind!=XL6_AST_NATIVE_EXTERN_FUNC || (node->flags&(XL6_AST_FLAG_STATIC|XL6_AST_FLAG_FOREIGN_FIELD)) ||
+            (node->flags&required)!=required || fieldCall || !xl6ForeignCallFactsEqual(&facts,&leaf))return 0;
     }
     if (output) *output = facts;
     return 1;

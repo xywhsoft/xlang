@@ -1044,6 +1044,9 @@ static int xl6IrCgenEmitDirectCall(
             unresolvedDiagnostic);
     if (!xl6IrNativeCallValuePlanBuild(module,target,&nativeValue))
         return xl6IrCgenDiag(diags,module,instruction->origin,"XLIR native call has no closed logical/storage value plan");
+    const XL6_IrNode* declaration=xl6IrNodeGet(module,target->declaration);
+    bool statusLeaf=viewMode==XL6_CGEN_VIEW_READ_LOOP && declaration &&
+        xl6ForeignValueOutputIsStatusLeaf(declaration->foreignCall.valueOutput);
     bool encoded=xl6IrCgenNativeCallValueEncoded(&nativeValue);
     char nativeScope[48],nativeInput[48],nativeResult[48];
     snprintf(nativeScope,sizeof(nativeScope),"fs%lu",(unsigned long)instructionIndex);
@@ -1067,12 +1070,27 @@ static int xl6IrCgenEmitDirectCall(
             "XLIR preparation failure result has no empty physical representation");
         xl6OutputPrintf(out, "    v%u = (%s){0};\n", (unsigned int)instruction->result, type);
     }
-    if ( errorPhysicalAbi == XL6_IR_CALL_ERROR_PHYSICAL_FOREIGN_SCOPE )
+    if (statusLeaf) {
+        const XL6_IrType* root=xl6IrForeignRootType(module,target->parameterTypes[0]);
+        if (!root || !root->cName[0] || errorPhysicalAbi!=XL6_IR_CALL_ERROR_PHYSICAL_FOREIGN_SCOPE) return 0;
+        xl6OutputPrintf(out,
+            "    xl6_foreign_error_result fr%zu = {false, NULL};\n"
+            "    if (native_view_0.self) {\n"
+            "      int leaf_status = %s((%s)native_view_0.raw, &%s);\n"
+            "      bool leaf_failed = leaf_status != %d;\n"
+            "      if (leaf_failed || xl6ForeignViewReadLoopPendingV2())\n"
+            "        fr%zu = xl6ForeignViewReadLoopFinishV2(&native_view_0,leaf_status,leaf_failed,\"%s\");\n"
+            "      else fr%zu.ok = true;\n"
+            "    } else {\n",
+            instructionIndex,target->cName,root->cName,nativeResult,target->nativeSuccessCode,
+            instructionIndex,target->cName,instructionIndex);
+        xl6OutputPrintf(out,"    xl6_foreign_error_scope fs%zu = {0};\n    if (xl6ForeignCallBegin(&fs%zu)) {\n",
+            instructionIndex,instructionIndex);
+    } else if (errorPhysicalAbi==XL6_IR_CALL_ERROR_PHYSICAL_FOREIGN_SCOPE)
         xl6OutputPrintf(out,
             "    xl6_foreign_error_scope fs%lu = {0}; xl6_foreign_error_result fr%lu = {false, NULL};\n"
             "    if (xl6ForeignCallBegin(&fs%lu)) {\n",
-            (unsigned long)instructionIndex, (unsigned long)instructionIndex,
-            (unsigned long)instructionIndex);
+            (unsigned long)instructionIndex,(unsigned long)instructionIndex,(unsigned long)instructionIndex);
     for (argument = target->parameterCount; argument < instruction->operandCount; ++argument) {
         const XL6_IrInstruction* value = xl6IrCgenValueDefinition(module,
             module->operands[instruction->firstOperand + argument], NULL);
@@ -1303,6 +1321,7 @@ static int xl6IrCgenEmitDirectCall(
                     module->operands + instruction->firstOperand, 0, outcome, diags)) return 0;
             xl6OutputPuts("    }\n", out);
         } else xl6OutputPrintf(out, " fr%lu.error = xrtTakeError(); }\n", (unsigned long)instructionIndex);
+        if (statusLeaf) xl6OutputPuts("    }\n",out);
     }
     return !xl6OutputHasFailed(out);
 }

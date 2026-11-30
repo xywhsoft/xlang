@@ -64,6 +64,7 @@ typedef enum XL6_ForeignValueOutputKind {
  * output conversions. No additional fact slot is attached to every IR node. */
 #define XL6_FOREIGN_VALUE_OUTPUT_SIZE_INITIALIZED 128u
 #define XL6_FOREIGN_VALUE_OUTPUT_VIEW_CONVERTED 64u
+#define XL6_FOREIGN_VALUE_OUTPUT_STATUS_LEAF 32u
 #define XL6_FOREIGN_VALUE_OUTPUT_KIND_MASK 15u
 static inline XL6_ForeignValueOutputKind xl6ForeignValueOutputBase(uint8 mode)
 {return (XL6_ForeignValueOutputKind)(mode&XL6_FOREIGN_VALUE_OUTPUT_KIND_MASK);}
@@ -71,6 +72,8 @@ static inline int xl6ForeignValueOutputHasSize(uint8 mode)
 {return (mode&XL6_FOREIGN_VALUE_OUTPUT_SIZE_INITIALIZED)!=0;}
 static inline int xl6ForeignValueOutputHasView(uint8 mode)
 {return (mode&XL6_FOREIGN_VALUE_OUTPUT_VIEW_CONVERTED)!=0;}
+static inline int xl6ForeignValueOutputIsStatusLeaf(uint8 mode)
+{return (mode&XL6_FOREIGN_VALUE_OUTPUT_STATUS_LEAF)!=0;}
 static inline int xl6ForeignValueOutputIsRecord(uint8 mode)
 {return xl6ForeignValueOutputBase(mode)==XL6_FOREIGN_VALUE_OUTPUT_RECORD_STATUS || xl6ForeignValueOutputBase(mode)==XL6_FOREIGN_VALUE_OUTPUT_RECORD_VOID;}
 static inline int xl6ForeignValueOutputIsVoid(uint8 mode)
@@ -83,7 +86,8 @@ static inline int xl6ForeignValueOutputIsMulti(uint8 mode)
 {return xl6ForeignValueOutputBase(mode)==XL6_FOREIGN_VALUE_OUTPUT_MULTI_STATUS || xl6ForeignValueOutputBase(mode)==XL6_FOREIGN_VALUE_OUTPUT_MULTI_VOID || xl6ForeignValueOutputHasReturn(mode);}
 static inline int xl6ForeignValueOutputBitsValid(uint8 mode)
 {
-    return !(mode&~(XL6_FOREIGN_VALUE_OUTPUT_KIND_MASK|XL6_FOREIGN_VALUE_OUTPUT_SIZE_INITIALIZED|XL6_FOREIGN_VALUE_OUTPUT_VIEW_CONVERTED)) &&
+    return !(mode&~(XL6_FOREIGN_VALUE_OUTPUT_KIND_MASK|XL6_FOREIGN_VALUE_OUTPUT_SIZE_INITIALIZED|XL6_FOREIGN_VALUE_OUTPUT_VIEW_CONVERTED|XL6_FOREIGN_VALUE_OUTPUT_STATUS_LEAF)) &&
+        (!xl6ForeignValueOutputIsStatusLeaf(mode) || mode==(XL6_FOREIGN_VALUE_OUTPUT_STATUS|XL6_FOREIGN_VALUE_OUTPUT_STATUS_LEAF)) &&
         xl6ForeignValueOutputBase(mode)<=XL6_FOREIGN_VALUE_OUTPUT_MULTI_INT_VALUE &&
         (xl6ForeignValueOutputBase(mode)<XL6_FOREIGN_VALUE_OUTPUT_NATIVE_SEQUENCE_STATUS ||
          !(mode&(XL6_FOREIGN_VALUE_OUTPUT_SIZE_INITIALIZED|XL6_FOREIGN_VALUE_OUTPUT_VIEW_CONVERTED))) &&

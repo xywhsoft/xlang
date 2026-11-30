@@ -66,7 +66,8 @@ static bool xl6IrForeignReadLoopTarget(const XL6_IrModule* module,const XL6_IrIn
         !declaration || !(declaration->flags&XL6_AST_FLAG_FOREIGN_NO_RAISE)) return false;
     XL6_ForeignCallFacts facts={0};
     facts.outputIndexPlusOne=2;
-    facts.valueOutput=XL6_FOREIGN_VALUE_OUTPUT_STATUS;
+    facts.valueOutput=XL6_FOREIGN_VALUE_OUTPUT_STATUS |
+        (declaration->foreignCall.valueOutput&XL6_FOREIGN_VALUE_OUTPUT_STATUS_LEAF);
     facts.successCode=target->nativeSuccessCode;
     return xl6ForeignCallFactsEqual(&declaration->foreignCall,&facts);
 }

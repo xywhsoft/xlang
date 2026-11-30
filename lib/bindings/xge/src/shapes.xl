@@ -20,7 +20,7 @@ export extern "xge_shape_ex" class Shape @header("xge3_runtime.h") @lifetime("ow
  extern "xgeShapeExShareOwned" @no_raise @c_result("owned_view") @factory(1,0,rollbackShape) func share() as Shape
  extern "xgeShapeExRefCountGet" @no_raise @c_output(1,0) func refCountGet() as c_int
  extern "xgeShapeExId" @no_raise @c_result("status",0) func id(c_uint iId)
- extern "xgeShapeExIdGet" @no_raise @pure @nonblocking @c_output(1,0) func idGet() as c_uint
+ extern "xgeShapeExIdGet" @no_raise @pure @nonblocking @c_output(1,0,leaf) func idGet() as c_uint
  extern "xgeShapeExClone" @no_raise @c_result("owned_view") @factory(1,0,rollbackShape) func clone() as Shape
  extern "xgeShapeExReset" @no_raise @c_result("status",0) func reset()
  extern "xgeShapeExMoveTo" @no_raise @c_result("status",0) func moveTo(c_float fX,c_float fY)

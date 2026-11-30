@@ -25,6 +25,11 @@ XL6_CODE_LEASE_API bool xl6ForeignViewEqualValueV1(XL6_ForeignView*,XL6_ForeignV
  * error scope. Work visible at its safe point ends the pin first. */
 XL6_CODE_LEASE_API xl6_error_result xl6ForeignViewReadLoopStepV1(XL6_ForeignViewCallV1*,xl6_error_scope*);
 XL6_CODE_LEASE_API void xl6ForeignViewReadLoopLeaveV1(XL6_ForeignViewCallV1*);
+/* On a retained borrow, a status-only leaf preserves the diagnostic slot and
+ * cannot reenter xlang. Poll both queues at the original call boundary. A
+ * failed status or pending work takes the checked completion without replay. */
+XL6_CODE_LEASE_API bool xl6ForeignViewReadLoopPendingV2(void);
+XL6_CODE_LEASE_API xl6_error_result xl6ForeignViewReadLoopFinishV2(XL6_ForeignViewCallV1*,int,bool,const char*);
 
 /* A stack observation protects the rollback decision of a native factory.
  * Prepare validates the exact typed watch storage BEFORE calling the factory.

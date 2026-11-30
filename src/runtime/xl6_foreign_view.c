@@ -745,15 +745,35 @@ static bool viewReadLoopRoot(const XL6_ForeignViewCallV1* scope)
         !root->descriptor.RequestClose;
 }
 
+bool xl6ForeignViewReadLoopPendingV2(void)
+{
+    return xrtAtomic64Load(&viewQueued,XMEMORY_ACQUIRE) || xl6DeferredCleanupPendingV1();
+}
+
+static xl6_error_result viewReadLoopFinish(XL6_ForeignViewCallV1* scope,xl6_error_scope* errors)
+{
+    if (scope->self && !xl6ForeignViewCallEndV1(scope)) xl6ErrorScopeCaptureFailure(errors);
+    return xl6ForeignCallEnd(errors);
+}
+
 xl6_error_result xl6ForeignViewReadLoopStepV1(XL6_ForeignViewCallV1* scope,xl6_error_scope* errors)
 {
     if (scope->self && !errors->failed && !xrtGetError() &&
-        viewReadLoopRoot(scope) && !xrtAtomic64Load(&viewQueued,XMEMORY_ACQUIRE) &&
-        !xl6DeferredCleanupPendingV1())
+        viewReadLoopRoot(scope) && !xl6ForeignViewReadLoopPendingV2())
         return xl6ErrorScopeEnd(errors);
 
-    if (scope->self && !xl6ForeignViewCallEndV1(scope)) xl6ErrorScopeCaptureFailure(errors);
-    return xl6ForeignCallEnd(errors);
+    return viewReadLoopFinish(scope,errors);
+}
+
+xl6_error_result xl6ForeignViewReadLoopFinishV2(XL6_ForeignViewCallV1* scope,int status,bool failed,const char* operation)
+{
+    xl6_error_scope errors={0};
+    if (!xl6ForeignCallBegin(&errors)) return (xl6_error_result){false,xrtTakeError()};
+    if (failed) {
+        xl6ForeignStatusFailureV1(status,operation);
+        xl6ErrorScopeCaptureFailure(&errors);
+    }
+    return viewReadLoopFinish(scope,&errors);
 }
 
 void xl6ForeignViewReadLoopLeaveV1(XL6_ForeignViewCallV1* scope)
