@@ -1,0 +1,351 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "version": "0.129",
+  "baselineVersion": "0.110",
+  "candidateReport": {
+    "path": "ide/build/Release/lsp-implementation-scale-20261130/candidate-report.json",
+    "sha256": "2f05d9a7b87f745ce0eba6eb3282a1bb439b8b6ab245f06b0e68f99af98cbbe6",
+    "bytes": 2654
+  },
+  "comparisonPreflight": {
+    "receipt": {
+      "path": "ide/build/Release/lsp-candidate-comparison-20261130/windows-comparison/qualification.json",
+      "sha256": "3af87e1da34f4126127d528fb589a7e2de16f53eb0d20a3302a6e57de7be0f6c",
+      "bytes": 2277
+    },
+    "status": "resource-preflight",
+    "error": "system memory/commit floor: {\"time\": 1796016172.588706, \"requiredGiB\": 5, \"phase\": \"initial\", \"length\": 64, \"load\": 60, \"totalPhysical\": 34303627264, \"availablePhysical\": 13543608320, \"totalCommit\": 38598594560, \"availableCommit\": 4742029312, \"totalVirtual\": 140737488224256, \"availableVirtual\": 140733071228928, \"availableExtended\": 0}"
+  },
+  "comparison": {
+    "receipt": {
+      "path": "ide/build/Release/lsp-candidate-comparison-20261130/windows-comparison-retry/qualification.json",
+      "sha256": "7a28753783b06a52364761ecd12ad7405fd9a90ae7e46e06ae60289b767d3034",
+      "bytes": 3444
+    },
+    "status": "benchmark-failed",
+    "error": "RuntimeError('system memory/commit floor: {\"time\": 1796016273.7992673, \"requiredGiB\": 3, \"phase\": \"query\", \"case\": \"512-single-declaration\", \"pair\": 0, \"variant\": \"baseline\", \"generation\": 12, \"repeat\": false, \"length\": 64, \"load\": 67, \"totalPhysical\": 34303627264, \"availablePhysical\": 10990116864, \"totalCommit\": 38598594560, \"availableCommit\": 3207237632, \"totalVirtual\": 140737488224256, \"availableVirtual\": 140733025099776, \"availableExtended\": 0}')",
+    "raw": {
+      "path": "ide/build/Release/lsp-candidate-comparison-20261130/windows-comparison-retry/benchmark/result.json",
+      "sha256": "7cbf0bee9715ec8e9041f7fb9d3eff1b8a0db5b914edbc64dfa3fa0391c6043d",
+      "bytes": 5881999
+    },
+    "plan": {
+      "path": "ide/build/Release/lsp-candidate-comparison-20261130/windows-comparison-retry/benchmark/plan.json",
+      "sha256": "63976a2a3cd9b514f8b07f0cea374f20db708cba62447f81ad8c25ce47c49441",
+      "bytes": 11477
+    },
+    "queryCount": 852,
+    "expectedQueries": 1440,
+    "completedCases": 7,
+    "completedCaseGateCount": 56,
+    "completedCaseGateFailures": [
+      {
+        "name": "32-imported-literal/cold/wireP50",
+        "actual": 67.8709,
+        "limit": 65.44293,
+        "passed": false,
+        "baseline": 62.3266,
+        "ratio": 1.05
+      },
+      {
+        "name": "32-imported-literal/first/wireP50",
+        "actual": 15.0322,
+        "limit": 14.415765,
+        "passed": false,
+        "baseline": 13.7293,
+        "ratio": 1.05
+      },
+      {
+        "name": "32-imported-trailing-comment/cold/wireP50",
+        "actual": 70.8904,
+        "limit": 67.25775000000002,
+        "passed": false,
+        "baseline": 64.055,
+        "ratio": 1.05
+      },
+      {
+        "name": "512-single-literal/cold/wireP50",
+        "actual": 1271.1433,
+        "limit": 1236.17466,
+        "passed": false,
+        "baseline": 1177.3092,
+        "ratio": 1.05
+      }
+    ],
+    "completedCaseP50Ms": {
+      "32-single-literal": {
+        "cold": [
+          51.7846,
+          52.3987
+        ],
+        "first": [
+          11.5253,
+          10.0269
+        ],
+        "hot": [
+          11.6391,
+          10.4327
+        ],
+        "exact": [
+          0.7568,
+          0.808
+        ]
+      },
+      "32-single-declaration": {
+        "cold": [
+          54.4539,
+          51.1796
+        ],
+        "first": [
+          24.9034,
+          25.5375
+        ],
+        "hot": [
+          14.222,
+          12.2934
+        ],
+        "exact": [
+          0.7763,
+          0.8152
+        ]
+      },
+      "32-single-trailing-comment": {
+        "cold": [
+          57.8755,
+          53.6373
+        ],
+        "first": [
+          27.0756,
+          8.2349
+        ],
+        "hot": [
+          24.8071,
+          7.2655
+        ],
+        "exact": [
+          0.8374,
+          0.8773
+        ]
+      },
+      "32-imported-literal": {
+        "cold": [
+          62.3266,
+          67.8709
+        ],
+        "first": [
+          13.7293,
+          15.0322
+        ],
+        "hot": [
+          16.3603,
+          14.9112
+        ],
+        "exact": [
+          1.7538,
+          1.8609
+        ]
+      },
+      "32-imported-declaration": {
+        "cold": [
+          65.5057,
+          68.1818
+        ],
+        "first": [
+          40.7208,
+          29.9196
+        ],
+        "hot": [
+          19.5398,
+          16.9114
+        ],
+        "exact": [
+          2.1441,
+          1.991
+        ]
+      },
+      "32-imported-trailing-comment": {
+        "cold": [
+          64.055,
+          70.8904
+        ],
+        "first": [
+          28.3153,
+          14.8468
+        ],
+        "hot": [
+          33.9635,
+          11.8046
+        ],
+        "exact": [
+          2.0551,
+          1.9381
+        ]
+      },
+      "512-single-literal": {
+        "cold": [
+          1177.3092,
+          1271.1433
+        ],
+        "first": [
+          292.664,
+          263.4627
+        ],
+        "hot": [
+          328.2894,
+          270.2083
+        ],
+        "exact": [
+          3.5553,
+          3.5643
+        ]
+      }
+    }
+  },
+  "profile": {
+    "build": {
+      "path": "ide/build/Release/lsp-candidate-comparison-20261130/windows-phase-image/build-result.json",
+      "sha256": "e652f6f7b1bbe97827713d9a63686fb3342f04ab08869d966827e7d3115a6113",
+      "bytes": 10832
+    },
+    "profile": {
+      "path": "ide/build/Release/lsp-candidate-comparison-20261130/windows-cold-profile/result.json",
+      "sha256": "812a4087dbd650b7e36e4d3cc0ec877180a5574f7744861133ead7a4aa05126d",
+      "bytes": 71682
+    },
+    "samples": 24,
+    "summary": {
+      "32-imported": {
+        "plain": {
+          "elapsedMs": 89.37084999999999,
+          "cpuMs": 93.75
+        },
+        "instrumented": {
+          "elapsedMs": 87.66335,
+          "cpuMs": 85.9375,
+          "phases": {
+            "parseAndPreprocess": 13.2786,
+            "semantic": 40.18145,
+            "typedIndex": 3.54175,
+            "ir": 20.2795,
+            "finalValidation": 2.30985,
+            "navigationPoints": 3.84545
+          }
+        }
+      },
+      "512-single": {
+        "plain": {
+          "elapsedMs": 1354.5819999999999,
+          "cpuMs": 1328.125
+        },
+        "instrumented": {
+          "elapsedMs": 1348.57965,
+          "cpuMs": 1328.125,
+          "phases": {
+            "parseAndPreprocess": 82.53315,
+            "semantic": 608.9285,
+            "typedIndex": 63.89705,
+            "ir": 368.25985000000003,
+            "finalValidation": 10.54495,
+            "navigationPoints": 40.0894
+          }
+        }
+      },
+      "512-imported": {
+        "plain": {
+          "elapsedMs": 1630.4956000000002,
+          "cpuMs": 1593.75
+        },
+        "instrumented": {
+          "elapsedMs": 1585.30945,
+          "cpuMs": 1578.125,
+          "phases": {
+            "parseAndPreprocess": 299.98064999999997,
+            "semantic": 712.1777500000001,
+            "typedIndex": 85.36725,
+            "ir": 402.40425000000005,
+            "finalValidation": 18.7469,
+            "navigationPoints": 60.30215
+          }
+        }
+      }
+    }
+  },
+  "semanticProfile": {
+    "build": {
+      "path": "ide/build/Release/lsp-candidate-comparison-20261130/windows-phase-image-deep/build-result.json",
+      "sha256": "ba0098871856ef187aa88cfd91dc8def9c09d2cb3375e3d7205b151b23a2ce77",
+      "bytes": 13764
+    },
+    "profile": {
+      "path": "ide/build/Release/lsp-candidate-comparison-20261130/windows-cold-profile-deep/result.json",
+      "sha256": "fa234cabcaf4804c30fe0b6ef4955d2f7ce558ac33122893495c44bb9c6a4209",
+      "bytes": 48791
+    },
+    "samples": 16,
+    "summary": {
+      "512-imported": {
+        "plain": {
+          "elapsedMs": 1209.5101,
+          "cpuMs": 1187.5
+        },
+        "instrumented": {
+          "elapsedMs": 1245.8937,
+          "cpuMs": 1242.1875,
+          "phases": {
+            "parseAndPreprocess": 243.5335,
+            "semantic": 550.86375,
+            "typedIndex": 62.6406,
+            "ir": 293.58299999999997,
+            "finalValidation": 12.894400000000001,
+            "navigationPoints": 46.5935,
+            "checkerAndCapture": 520.85775,
+            "memoCleanup": 0.0218,
+            "finalInputReceipts": 28.8705
+          }
+        }
+      },
+      "512-single": {
+        "plain": {
+          "elapsedMs": 1079.5219,
+          "cpuMs": 1078.125
+        },
+        "instrumented": {
+          "elapsedMs": 1043.70255,
+          "cpuMs": 1015.625,
+          "phases": {
+            "parseAndPreprocess": 60.9876,
+            "semantic": 487.18615,
+            "typedIndex": 48.98885,
+            "ir": 269.9398,
+            "finalValidation": 8.13055,
+            "navigationPoints": 36.2628,
+            "checkerAndCapture": 471.02660000000003,
+            "memoCleanup": 0.020749999999999998,
+            "finalInputReceipts": 17.981250000000003
+          }
+        }
+      }
+    }
+  },
+  "readiness": {
+    "path": "ide/build/Release/lsp-candidate-comparison-20261130/windows-readiness-retry.json",
+    "sha256": "22100bd98d7b5c995d785d6d7bfef6f4908f57bc72769a0456c07fead1453945",
+    "bytes": 4746
+  },
+  "releaseStatus": "performance-pending",
+  "evidence": {
+    "archive": {
+      "path": "dev/release-materials/provenance/lsp-candidate-comparison-20261130/evidence.tar.gz",
+      "sha256": "b286b7434724beca67d4c718032efc50c6bf99d8910b07372fe998485b167116",
+      "bytes": 20696437
+    },
+    "manifest": {
+      "path": "dev/release-materials/provenance/lsp-candidate-comparison-20261130/evidence.tar.gz.manifest.json",
+      "sha256": "465acfd2ee470add53eaf3fb1b46481eeafdfe20fa4e9875ce785ec211e25b19",
+      "bytes": 110763
+    },
+    "entries": 225,
+    "uniquePayloads": 109
+  }
+}
