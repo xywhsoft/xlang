@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "platform": "linux_x64",
+  "version": "0.134",
+  "sourceCommit": "c30d58b67b912c319e1dee7a4c3eeecc8c94f624",
+  "program": {
+    "path": "release/linux_x64/xlang-ls",
+    "sha256": "10c340f844f826807eb61e85f023d2319c79628b42116139b5d05006d338559e",
+    "bytes": 6776816
+  },
+  "build": {
+    "path": "ide/build/Release/lsp-0134-linux-idle-heap-20261130/linux-core/build-result.json",
+    "sha256": "4a6b99b009d2f64745e9dbe39117b024e820820d50bf8d7dfef3478df64e8beb",
+    "bytes": 263315
+  },
+  "protocol": {
+    "path": "ide/build/Release/lsp-0134-linux-idle-heap-20261130/linux-protocol/result.json",
+    "sha256": "bf7f544827bea044540262977f13bfb2475bb472fac74864798629b0d3362d0d",
+    "bytes": 40399
+  },
+  "workspace": {
+    "path": "ide/build/Release/lsp-0134-linux-idle-heap-20261130/linux-workspace/result.json",
+    "sha256": "4d52599588fe05b16b42c55619bf09fead6b78c1987f5bab09e525045bdf44d8",
+    "bytes": 295151
+  },
+  "installation": {
+    "path": "ide/build/Release/lsp-0134-linux-idle-heap-20261130/linux-local-install/install-result.json",
+    "sha256": "bff65006d465c3e483c4b7ef5bc4fea0c19b676c5971f58a07701600161daa02",
+    "bytes": 1082
+  },
+  "backup": {
+    "path": "ide/build/Release/lsp-0134-linux-idle-heap-20261130/linux-local-install/previous-xlang-ls",
+    "sha256": "86505b04625672626e132588526b169565f73c7b9932282dbb31ae5a8ab318f0",
+    "bytes": 6763592
+  },
+  "engine": {
+    "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+    "libxl.so": "8042b26ffc0e63a2dd6e3fa20d2001df578ce9bd615caacdf9ed2b79cc95acd4",
+    "libxlc.so": "1fdf5d382c78b0b2e5e031fd874cbc2af6a7d4fd03d1167bd63df1dc3a14d8e5"
+  },
+  "installedStdio": {
+    "path": "ide/build/Release/lsp-0134-linux-idle-heap-20261130/linux-installed-stdio/result.json",
+    "sha256": "0616f3fbfde5380cfb6a515e994b85d6c7f4a1e90c0e15f5c923fa00d22a539c",
+    "bytes": 272
+  },
+  "installedIncremental": {
+    "path": "ide/build/Release/lsp-0134-linux-idle-heap-20261130/linux-installed-incremental/result.json",
+    "sha256": "3c56f611fc7e1e2bba1e03050c8b95eff4d239b71fc70f6dd710c8138876799e",
+    "bytes": 1982
+  },
+  "externalPublishPerformed": false
+}
