@@ -71,6 +71,19 @@ func readBytes(xge.Shape shape) as int
  return path.length+path[0]+path[-1]
 end
 
+func sumBytes(xge.Shape shape) as int
+ bytes path=shape.exportSvgPathBytes()
+ int sum=0
+ for i in range(path.length)
+  sum+=path[i]
+ end
+ return sum
+end
+
+func returnBytes(xge.Shape shape) as bytes
+ return shape.exportSvgPathBytes()
+end
+
 func exportedText(xge.Shape shape) as string
  var boxed=shape.exportSvgPath()
  return string(boxed)
@@ -94,7 +107,21 @@ func main(...) as int
  auto returned=forwardLocalShape()
  assert returned.idGet()==7
  assert readBytes(shape)==138
+ assert sumBytes(shape)==448
+ assert returnBytes(shape)==b"M0 0 L3 4"
  assert exportedText(shape)=="M0 0 L3 4"
+ if bool(perf.failAllocationAfter(uint64(1))) then
+  bool rejectedBytes=false
+  try
+   returnBytes(shape)
+  catch e
+   rejectedBytes=true
+  end
+  assert bool(perf.clearAllocationFailure())
+  assert rejectedBytes
+  assert returnBytes(shape).length==9
+  println("bytes return allocation failure recovered")
+ end
  auto empty=xge.createShape()
  bool boundsFailed=false
  try

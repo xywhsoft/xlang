@@ -207,6 +207,40 @@ int64_t own_perf_c_loop(int64_t count, int64_t operation, bool checked)
     return sum;
 }
 
+int64_t own_perf_c_local_write(int64_t count)
+{
+    xge_shape_ex shape=shape_create();
+    int64_t sum=0;
+    for (int64_t i=0;i<count;++i) {
+        REQUIRE(xgeShapeExId(shape,9)==XGE_OK);
+        sum+=read_id(shape);
+    }
+    xgeShapeExDestroy(shape);
+    return sum;
+}
+
+void own_perf_lifetime_phases(int64_t count)
+{
+    REQUIRE(count>0 && (uint64_t)count<=SIZE_MAX/sizeof(xge_shape_ex));
+    xge_shape_ex* shapes=malloc((size_t)count*sizeof(*shapes));
+    REQUIRE(shapes);
+    uint64_t start=own_perf_clock();
+    for (int64_t i=0;i<count;++i) shapes[i]=shape_create();
+    uint64_t created=own_perf_clock();
+    for (int64_t i=0;i<count;++i) xgeShapeExDestroy(shapes[i]);
+    uint64_t destroyed=own_perf_clock();
+    for (int64_t i=0;i<count;++i) {
+        xl6_error_scope scope={0};
+        REQUIRE(xl6ErrorScopeBegin(&scope));
+        expect_scope_end(&scope);
+    }
+    uint64_t finished=own_perf_clock();
+    free(shapes);
+    printf("lifetime %llu %llu %llu %llu\n",(unsigned long long)(created-start),
+        (unsigned long long)(destroyed-created),(unsigned long long)(finished-destroyed),
+        (unsigned long long)own_perf_frequency());
+}
+
 int64_t own_perf_text_loop(xge_shape_ex shape, int64_t count, bool copy)
 {
     int64_t sum = 0;

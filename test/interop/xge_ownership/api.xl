@@ -7,6 +7,8 @@ export extern "own_perf_frequency" @header("perf.h") @no_raise func frequency() 
 export extern "own_perf_counters_begin" @header("perf.h") @no_raise func countersBegin()
 export extern "own_perf_counters_end" @header("perf.h") @no_raise func countersEnd()
 export extern "own_perf_c_loop" @header("perf.h") @no_raise func cLoop(int count,int operation,c_bool checked) as int
+export extern "own_perf_c_local_write" @header("perf.h") @no_raise func cLocalWrite(int count) as int
+export extern "own_perf_lifetime_phases" @header("perf.h") @no_raise func lifetimePhases(int count)
 export extern "own_perf_c_prepare" @header("perf.h") @no_raise func cPrepare(c_bool checked)
 export extern "own_perf_c_finish" @header("perf.h") @no_raise func cFinish()
 // C gets the native pointer only inside the generated managed call scope.

@@ -32,6 +32,17 @@ func returnBytes(xge.Shape shape) as bytes
  return shape.exportSvgPathBytes()
 end
 
+func localWrite(int count) as int
+ auto shape=xge.createShape()
+ c_uint id=c_uint(9)
+ int sum=0
+ for i in range(count)
+  shape.id(id)
+  sum+=int(shape.idGet())
+ end
+ return sum
+end
+
 func main(...) as int
  assert arg.length==5
  int operation=int(string(arg[1]))
@@ -39,9 +50,14 @@ func main(...) as int
  int count=int(string(arg[3]))
  bool counters=string(arg[4])=="counts"
  assert count>=0
- // 0=ID, 1=bounds, 2=create/drop, 3=owned text, 4=owned bytes.
+ // 0=ID, 1=bounds, 2=create/drop, 3=owned text, 4=owned bytes,
+ // 5=private ID write/read, 6=separate native lifecycle timings.
  // 0=direct C, 1=checked C, 2=xlang, 3=one scope, 4=return,
  // 5=round trip through var. For SVG, modes 0/1 are C take/copy.
+ if operation==6 then
+  perf.lifetimePhases(count)
+  return 0
+ end
  auto shape=xge.createShape()
  prepare(shape)
  if operation<2 and mode<2 then
@@ -98,7 +114,7 @@ func main(...) as int
     sum+=string.byteLen(string(text))+77
    end
   end
- else
+ elseif operation==4 then
   if mode==2 then
    for i in range(count)
     bytes data=shape.exportSvgPathBytes()
@@ -109,6 +125,12 @@ func main(...) as int
     bytes data=returnBytes(shape)
     sum+=data.length
    end
+  end
+ else
+  if mode==0 then
+   sum=perf.cLocalWrite(count)
+  else
+   sum=localWrite(count)
   end
  end
  auto elapsed=perf.ticks()-start

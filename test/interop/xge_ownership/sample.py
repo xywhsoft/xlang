@@ -15,6 +15,7 @@ CASES = {
     'shape_lifetime': (2, 25_000, 1, {0: 'native_c', 1: 'checked_c', 2: 'xlang_local', 4: 'xlang_return'}),
     'svg_return': (3, 4_000, 460, {0: 'c_adopt', 1: 'c_copy', 2: 'xlang_local', 4: 'xlang_return', 5: 'xlang_var'}),
     'svg_bytes_return': (4, 4_000, 383, {2: 'xlang_local', 4: 'xlang_return'}),
+    'local_id_write_read': (5, 400_000, 9, {0: 'native_c', 2: 'xlang'}),
 }
 
 
@@ -81,16 +82,20 @@ def main():
     if args.static_ownership_c:
         generated = args.static_ownership_c.read_text(encoding='utf-8')
         for fragment in ('xl6ForeignViewReadLoopStepV1(&native_view_0,',
-                         'if (leaf_failed || xl6ForeignViewReadLoopPendingInlineV1(&native_read_queues))',
+                         'if (!leaf_failed && !xl6ForeignViewReadLoopPendingInlineV1(&native_read_queues))',
                          'xl6ForeignViewReadLoopFinishV2(&native_view_0,',
                          'xl6ForeignViewReadLoopLeaveV1(&native_view_0)',
                          'xl6COutputBytesTakeUnboxedV1(',
+                         'xl6COutputBytesBoxV1(',
                          'xl6COutputTextTakeTrustedUtf8V1(',
-                         'xrtValueStringTake(&moved_text,',
+                         'xrtValueStringTakeTerminated(&moved_text,',
+                         'int leaf_status = xgeShapeExId(',
                          'xlir_result_foreign_raw',
                          'xgeShapeExDestroy(detached)'):
             if fragment not in generated:
                 raise RuntimeError(f'Missing static ownership lowering: {fragment}')
+        if svg['xlang_var']['reallocation']:
+            raise RuntimeError(f"SVG string boxing unexpectedly reallocated: {svg['xlang_var']}")
         lifetime = counters['shape_lifetime']
         for mode in ('native_c', 'xlang_local', 'xlang_return'):
             row = lifetime[mode]
@@ -114,6 +119,20 @@ def main():
                                     quartiles=statistics.quantiles(values, n=4, method='inclusive'))
                          for mode, values in samples.items()}
         print(name, {k: round(v['median'], 2) for k, v in summary[name].items()}, flush=True)
+    phase_count = max(1, round(25_000*args.scale))
+    phase_names = ('native_create', 'native_destroy', 'empty_checked_scope')
+    phases = {key: [] for key in phase_names}
+    for _ in range(args.rounds):
+        result = subprocess.run([str(program), '6', '0', str(phase_count), 'time'],
+                                cwd=out, text=True, capture_output=True, check=True, timeout=120)
+        header, *fields = result.stdout.split()
+        if header != 'lifetime' or result.stderr or len(fields) != 4:
+            raise RuntimeError(f'Invalid lifecycle phase sample: {result.stdout} {result.stderr}')
+        *ticks, frequency = map(int, fields)
+        for key, value in zip(phase_names, ticks):
+            phases[key].append(value*1e9/frequency/phase_count)
+    phase_medians = {key: statistics.median(samples) for key, samples in phases.items()}
+    print('native_lifecycle_phases', {k: round(v, 2) for k, v in phase_medians.items()}, flush=True)
     short = []
     if args.short_loops:
         modes = CASES['id'][3]
@@ -126,6 +145,8 @@ def main():
         raise RuntimeError(f'Benchmark executable changed during sampling: {program}')
     report = dict(program=str(program), sha256=digest, rounds=args.rounds, warmupRounds=2, scale=args.scale,
                   summaryNsPerOperation=summary, allocationCounters=counters,
+                  nativeLifecyclePhaseCount=phase_count, nativeLifecyclePhaseMedianNs=phase_medians,
+                  nativeLifecyclePhaseSamplesNs=phases,
                   samples=rows, shortLoopSamples=short)
     (out/'results.json').write_text(json.dumps(report, indent=2)+'\n', encoding='utf-8')
 

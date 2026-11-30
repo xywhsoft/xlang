@@ -32,4 +32,8 @@ Pass `--short-loops` to record whole-batch times for 0, 1, 16 and 1024 Shape ID 
 
 Use matching compiler, runtime, and XGE package sources. Pass the saved `module.c` as `--static-ownership-c` to verify the optimized C and allocation counts. Retained ID reads inline the two safe-point loads. Bounds reads keep their checked error scopes. Local owners use `xge_shape_ex` slots and call `xgeShapeExDestroy` on cleanup. The SVG text binding specifies the audited UTF-8 contract, and temporary string-to-`var` conversion transfers the owned allocation. `scope_safety.xl` covers multiple read sites and loops, empty and closed receivers, local mutation, mixed escape, internal return, read-only indexing and managed admission failure. Fault injection runs when the runtime provides the memory debug module.
 
+The local write/read row compares an audited Shape ID update followed by an ID read. The separate native lifecycle timings measure creation, destruction, and an empty checked error scope in three batches. Use the phase timings to identify where time is spent. The standalone round-trip row measures the actual combined path.
+
+Static ownership checks also require variable indexing of local bytes, boxing at a forwarding return, and zero reallocation requests when the terminated SVG allocation enters `var`. The bytes return fault probe injects a shell allocation failure after the native allocation succeeds.
+
 `leaf_status_runtime.c` links directly with the matching compiler runtime. It checks pending cleanup after a successful status, first-failure precedence when both the status and cleanup fail, cleanup failure without a diagnostic, and restoration of an existing diagnostic.
