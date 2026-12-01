@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/01-text/08_format_ticket_number.xl
+// 预期输出 T-0042。将工单号换成 12345，观察超过四位时的显示。
+
+int ticketNumber = 42
+// 04 要求至少四位，不足的位数在左边补零。
+println("T-" + int.format(ticketNumber, "04"))

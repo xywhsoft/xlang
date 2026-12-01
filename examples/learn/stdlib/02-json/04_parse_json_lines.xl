@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/02-json/04_parse_json_lines.xl
+// 预期依次输出 2 和 rice。试着追加一行合法的 JSON 对象。
+
+// JSON Lines 的每行是一条独立 JSON 值，整个输入没有外层中括号。
+string source = """{"food":"tea"}
+{"food":"rice"}
+"""
+var records = jsonl.parse(source)
+println(records.length)
+println(string(records[1]["food"]))

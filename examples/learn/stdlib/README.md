@@ -4,21 +4,28 @@
 
 ## 文本
 
-清理、度量和拆分来自输入的文本。
+先清理和拆分文本，再拼接字段、格式化数字和提取模式。
 
 - [去掉输入两端的空白](01-text/01_trim.xl)
 - [区分字符数与 UTF-8 字节数](01-text/02_utf8_length.xl)
 - [按分隔符拆分文本](01-text/03_split.xl)
+- [拆分混用两种行尾的文本](01-text/06_split_lines.xl)
+- [在字段之间插入分隔符](01-text/07_join_fields.xl)
+- [给工单编号补前导零](01-text/08_format_ticket_number.xl)
+- [把比例显示为百分比](01-text/09_format_percentage.xl)
 - [用正则找出第一段数字](01-text/04_find_number.xl)
 - [用命名捕获提取订单号](01-text/05_named_capture.xl)
 
 ## JSON
 
-先读一个字段，再写数组和校验输入。
+先用单个 JSON 文档读写字段、数组和校验语法，再用 JSON Lines 按行保存记录。
 
 - [解析 JSON 并读取字段](02-json/01_read_field.xl)
 - [把数组转成 JSON 文本](02-json/02_write_array.xl)
 - [验证 JSON 文本是否合法](02-json/03_validate_json.xl)
+- [解析由多条记录组成的 JSON Lines](02-json/04_parse_json_lines.xl)
+- [写出 JSON Lines 并观察字段内的换行转义](02-json/05_write_json_lines.xl)
+- [检查 JSON Lines 是否有语法错误](02-json/06_validate_json_lines.xl)
 
 ## 路径和文件
 
@@ -108,5 +115,6 @@
 ## 综合练习
 
 - [从 JSON 数据文件汇总库存](12-inventory/README.md)
+- [汇总 JSON Lines 工单并输出占比](16-jsonl-report/README.md)
 
 从 Windows 旧标准库范例过来的读者，可按[专题对照](legacy-topics.md)找到逐课入口和原有深入材料。

@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/01-text/09_format_percentage.xl
+// 预期输出 12.5%。把 numerator 改成 2，再算一次。
+
+int numerator = 1
+int denominator = 8
+// 先转成浮点数再相除。百分比格式将 0 到 1 的比例换算为百分数。
+float share = float(numerator) / float(denominator)
+println(float.format(share, ".1%"))

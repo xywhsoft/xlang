@@ -1,0 +1,59 @@
+// 在本目录运行 xl run 01_ticket_report.xl -- tickets.jsonl
+// 用配套数据会看到 Total tickets: 3、Open tickets: 2、Open share: 66.7%。
+// 在数据副本中新增一条 closed 工单，再运行一次。
+
+func main(...) as int
+    if arg.length != 2 then
+        println("Usage: ticket-report <tickets.jsonl>")
+        return 2
+    end
+    string filename = string(arg[1])
+    if not file.exists(filename) then
+        println("Ticket file not found")
+        return 2
+    end
+
+    try
+        // 这份小型报告在内存中读取整份输入，验证全部记录后才输出。
+        var records = jsonl.read(filename)
+        if records == null then
+            println("Invalid JSON Lines input")
+            return 1
+        end
+        int total = 0
+        int openCount = 0
+        for record in records
+            total += 1
+            if not (record is dict) then
+                println(f"Record {total}: expected an object")
+                return 1
+            end
+            var rawStatus = record["status"]
+            if not (rawStatus is string) then
+                println(f"Record {total}: expected a string status")
+                return 1
+            end
+            string status = string(rawStatus)
+            if status == "open" then
+                openCount += 1
+            elseif status != "closed" then
+                println(f"Record {total}: status must be open or closed")
+                return 1
+            end
+        end
+
+        // 开放工单数为零时，报告统一显示 0.0%。
+        string share = "0.0%"
+        if openCount > 0 then
+            float ratio = float(openCount) / float(total)
+            share = float.format(ratio, ".1%")
+        end
+        println(f"Total tickets: {total}")
+        println(f"Open tickets: {openCount}")
+        println("Open share: " + share)
+    catch error
+        println(error.message)
+        return 1
+    end
+    return 0
+end

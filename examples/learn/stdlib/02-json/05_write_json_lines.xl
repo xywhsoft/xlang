@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/02-json/05_write_json_lines.xl
+// 预期打印两条 JSON 记录，其中第一条内的换行显示为 \n。
+// 把第一条文字中的换行改成制表符，观察输出如何转义。
+
+var records = [{"note": "tea\nrice"}, {"note": "soup"}]
+// stringify 已给每条记录添加行尾，write 原样输出这些行。
+write(jsonl.stringify(records))

@@ -388,6 +388,26 @@
       "stdout": "42\n"
     },
     {
+      "path": "stdlib/01-text/06_split_lines.xl",
+      "title": "拆分混用两种行尾的文本",
+      "stdout": "[tea]\n[rice]\n[soup]\n"
+    },
+    {
+      "path": "stdlib/01-text/07_join_fields.xl",
+      "title": "在字段之间插入分隔符",
+      "stdout": "tea / rice / soup\n"
+    },
+    {
+      "path": "stdlib/01-text/08_format_ticket_number.xl",
+      "title": "给工单编号补前导零",
+      "stdout": "T-0042\n"
+    },
+    {
+      "path": "stdlib/01-text/09_format_percentage.xl",
+      "title": "把比例显示为百分比",
+      "stdout": "12.5%\n"
+    },
+    {
       "path": "stdlib/02-json/01_read_field.xl",
       "title": "解析 JSON 并读取字段",
       "stdout": "tea\n"
@@ -400,6 +420,21 @@
     {
       "path": "stdlib/02-json/03_validate_json.xl",
       "title": "验证 JSON 文本是否合法",
+      "stdout": "false\ntrue\n"
+    },
+    {
+      "path": "stdlib/02-json/04_parse_json_lines.xl",
+      "title": "解析由多条记录组成的 JSON Lines",
+      "stdout": "2\nrice\n"
+    },
+    {
+      "path": "stdlib/02-json/05_write_json_lines.xl",
+      "title": "写出 JSON Lines 并观察字段内的换行转义",
+      "stdout": "{\"note\":\"tea\\nrice\"}\n{\"note\":\"soup\"}\n"
+    },
+    {
+      "path": "stdlib/02-json/06_validate_json_lines.xl",
+      "title": "检查 JSON Lines 是否有语法错误",
       "stdout": "false\ntrue\n"
     },
     {
@@ -618,6 +653,17 @@
       "path": "stdlib/15-concurrent/02_channel_timeout.xl",
       "title": "区分通道接收超时与已关闭",
       "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/16-jsonl-report/01_ticket_report.xl",
+      "title": "汇总 JSON Lines 工单并输出占比",
+      "stdout": "Total tickets: 3\nOpen tickets: 2\nOpen share: 66.7%\n",
+      "files": [
+        "tickets.jsonl"
+      ],
+      "args": [
+        "tickets.jsonl"
+      ]
     },
     {
       "path": "extlibs/ansi/01_strip_style.xl",

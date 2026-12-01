@@ -6,9 +6,10 @@
 
 | 原专题 | 逐课入口 | 专题中的深入内容 |
 | --- | --- | --- |
-| `core/stdlib_string.xl`、`core/stdlib_string_boundaries.xl` | [清理空白](01-text/01_trim.xl)、[比较字符数与字节数](01-text/02_utf8_length.xl)、[按分隔符拆分](01-text/03_split.xl) | 左右分别裁剪、空片段、不同换行符。 |
+| `core/stdlib_string.xl`、`core/stdlib_string_boundaries.xl` | [清理空白](01-text/01_trim.xl)、[比较字符数与字节数](01-text/02_utf8_length.xl)、[按分隔符拆分](01-text/03_split.xl)、[拆分行](01-text/06_split_lines.xl)、[拼接字段](01-text/07_join_fields.xl)、[格式化编号](01-text/08_format_ticket_number.xl)、[格式化百分比](01-text/09_format_percentage.xl) | 左右分别裁剪，显式把其他类型转为字符串后拼接。 |
 | `text/stdlib_regex.xl`、`text/stdlib_text_pattern.xl` | [找第一段数字](01-text/04_find_number.xl)、[命名捕获](01-text/05_named_capture.xl) | Unicode 校验、不同位置单位、正则集合与诊断。旧正则文件中的部分调用形式来自早期接口。 |
 | `text/stdlib_json.xl` | [读取字段](02-json/01_read_field.xl)、[写数组](02-json/02_write_array.xl)、[校验](02-json/03_validate_json.xl)、[汇总 JSON 数据文件](12-inventory/README.md) | 序列化选项和 JSON 文件接口。 |
+| `text/stdlib_structured_lines.xl` | [读多条记录](02-json/04_parse_json_lines.xl)、[写多条记录](02-json/05_write_json_lines.xl)、[校验](02-json/06_validate_json_lines.xl)、[汇总工单文件](16-jsonl-report/README.md) | XLON Lines 和带有扩展类型的数据读写。 |
 | `io/stdlib_path_file.xl`、`io/stdlib_fs_paths_text.xl`、`io/stdlib_fs_tree_temp.xl` | [提取文件名](03-files/01_path_parts.xl)、[临时文件读写](03-files/02_temporary_text.xl) | 文件流、原子写入、复制和清理目录树。 |
 | `io/stdlib_io.xl`、`io/stdlib_io_native.xl` | [定长读取](03-files/03_read_exact.xl)、[逐行读取](03-files/04_read_lines.xl)、[按上限复制](03-files/05_copy_up_to.xl) | 原生文件流、标准流、精确复制和刷新。 |
 | `io/stdlib_fs_async.xl` | [等待文件读取](03-files/06_read_file_async.xl) | 原子写入、句柄和指定偏移读取。 |

@@ -17,7 +17,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'examples/learn'
 TRACKS = ('language', 'stdlib', 'extlibs')
 PLATFORMS = ('win_x64', 'linux_x64')
-COMPANION_SUFFIXES = ('.xl', '.c', '.json')
+DATA_SUFFIXES = ('.json', '.jsonl')
+COMPANION_SUFFIXES = ('.xl', '.c', *DATA_SUFFIXES)
 LOCAL_SERVICES = ('mongodb', 'mysql', 'postgresql', 'rabbitmq')
 
 
@@ -341,7 +342,7 @@ def main():
                     row['host'] = True
                 else:
                     linked_sources = [file for file in companions if file.suffix == '.c']
-                    data_files = [file for file in companions if file.suffix == '.json']
+                    data_files = [file for file in companions if file.suffix in DATA_SUFFIXES]
                     for data_file in data_files:
                         shutil.copyfile(data_file, work / data_file.name)
                     arguments = lesson.get('args', [])

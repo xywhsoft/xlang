@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/01-text/06_split_lines.xl
+// 预期依次输出 [tea]、[rice]、[soup]。在 rice 后面再加一个换行，观察空行。
+
+// CRLF 和 LF 都是行尾，拆分结果不保留行尾字符。
+array<string> lines = string.splitLines("tea\r\nrice\nsoup")
+for line in lines
+    println("[" + line + "]")
+end

@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/02-json/06_validate_json_lines.xl
+// 预期依次输出 false 和 true。把 broken 的第二行补成合法记录。
+
+string broken = """{"food":"tea"}
+{"food":}
+"""
+string fixed = """{"food":"tea"}
+{"food":"rice"}
+"""
+// 任意一条记录的 JSON 语法错误都会使整个输入无法通过校验。
+println(jsonl.valid(broken))
+println(jsonl.valid(fixed))

@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/01-text/07_join_fields.xl
+// 预期输出 tea / rice / soup。把分隔符改成逗号加空格。
+
+array<string> menu = ["tea", "rice", "soup"]
+// join 只在相邻字段之间插入分隔符。
+println(string.join(menu, " / "))
