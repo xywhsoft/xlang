@@ -3,7 +3,7 @@
   "date": "2026-11-25",
   "primaryDirectory": "D:/GIT/x-lang",
   "deliveryDirectory": "release",
-  "exampleCurriculum": {"entry": "examples/learn/README.md", "installedOn": ["win_x64", "linux_x64"], "lessons": 193, "provenance": "dev/release-materials/provenance/example-curriculum-batch-19-20261202.json", "sha256": "8d6214527a5ce527d6430bde08f670052af2f564c1058900bc889cce3aa3f929"},
+  "exampleCurriculum": {"entry": "examples/learn/README.md", "installedOn": ["win_x64", "linux_x64"], "lessons": 202, "provenance": "dev/release-materials/provenance/example-curriculum-batch-20-20261202.json", "sha256": "62ddf263673b88ab17cb0d50fcc59b3f093e47822e0b05141b57d3fa1c172689"},
   "externalPublishPerformed": false,
   "yamlExtensionRuntime": {"version": "2.0.0", "installedOn": ["win_x64", "linux_x64"], "provenance": "dev/release-materials/provenance/yaml-extlib-installed-20261202.json", "sha256": "d4a23f4d2b2f00ae7e27c1ac68da38f613c9b9a3aa2faa2f6447f1b2e057ee95"},
   "postgresqlExtensionRuntime": {"version": "2.0.0", "packages": ["postgresql"], "installedOn": ["win_x64", "linux_x64"], "provenance": "dev/release-materials/provenance/postgresql-extlib-installed-20261202.json", "sha256": "7e970c5256b130e04c1d9d0c8d72c35ce7f09ef67f47956fc6c9251640377dca"},

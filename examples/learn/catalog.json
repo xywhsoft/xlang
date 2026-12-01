@@ -408,6 +408,21 @@
       "stdout": "2024-03-01\n"
     },
     {
+      "path": "stdlib/04-time/04_unix_milliseconds.xl",
+      "title": "区分 Unix 毫秒和秒内毫秒",
+      "stdout": "1500\n500\n"
+    },
+    {
+      "path": "stdlib/04-time/05_fixed_offset.xl",
+      "title": "用固定偏移构造并显示同一时刻",
+      "stdout": "00:00:00\n01:00:00\n"
+    },
+    {
+      "path": "stdlib/04-time/06_monotonic_deadline.xl",
+      "title": "用单调时钟等待毫秒截止点",
+      "stdout": "true\n"
+    },
+    {
       "path": "stdlib/05-bytes/01_embedded_zero.xl",
       "title": "读取包含零字节的数据长度",
       "stdout": "3\n"
@@ -441,6 +456,11 @@
       "path": "stdlib/07-process/02_capture_output.xl",
       "title": "运行子进程并读取标准输出",
       "stdout": "child output\n"
+    },
+    {
+      "path": "stdlib/07-process/03_check_exit_code.xl",
+      "title": "读取子进程的退出码和成功状态",
+      "stdout": "false\n7\n"
     },
     {
       "path": "stdlib/08-crypto/01_sha256.xl",
@@ -493,6 +513,21 @@
       "stdout": "upgrade accepted\n"
     },
     {
+      "path": "stdlib/11-websocket/03_mask_payload.xl",
+      "title": "用同一个掩码恢复载荷",
+      "stdout": "true\ntea\n"
+    },
+    {
+      "path": "stdlib/11-websocket/04_close_value.xl",
+      "title": "构造并读取关闭码和原因",
+      "stdout": "1000\ndone\n"
+    },
+    {
+      "path": "stdlib/11-websocket/05_loopback_echo.xl",
+      "title": "在回环连接上升级并交换消息",
+      "stdout": "101\ntea\n"
+    },
+    {
       "path": "stdlib/12-inventory/01_inventory.xl",
       "title": "从 JSON 数据文件汇总库存",
       "stdout": "Total units: 10\n",
@@ -528,6 +563,16 @@
       "path": "stdlib/14-logging/02_json_record.xl",
       "title": "把一条带字段的日志转成 JSON",
       "stdout": "stock low\n3\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/01_channel_value.xl",
+      "title": "通过有容量的通道发送并取回一个值",
+      "stdout": "tea\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/02_channel_timeout.xl",
+      "title": "区分通道接收超时与已关闭",
+      "stdout": "true\ntrue\n"
     },
     {
       "path": "extlibs/ansi/01_strip_style.xl",

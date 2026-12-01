@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/02_channel_timeout.xl
+// 预期两行都是 true，分别是超时和已关闭。试着在第一次接收前发送一个值。
+// 空通道用零毫秒预算立即返回；关闭后的接收会报告不同状态。
+
+channel<int> inbox = channel::<int>(1)
+auto firstStatus, first = inbox.recvTimeout(0)
+println(firstStatus == channelStatus.timeout and first == null)
+
+inbox.close()
+auto secondStatus, second = inbox.recv()
+println(secondStatus == channelStatus.closed and second == null)

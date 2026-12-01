@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/04-time/05_fixed_offset.xl
+// 预期依次输出 00:00:00 和 01:00:00。试着把最后的显示偏移改成 7200。
+// 从 UTC+1 的钟面时间构造同一时刻，再分别以 UTC 和 UTC+1 显示。
+
+time event = time.fromDateTime(2024, 3, 1, 1, offset=3600)
+println(time.format(event, "%T"))
+println(time.format(event, "%T", offset=3600))

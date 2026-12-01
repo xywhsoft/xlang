@@ -14,12 +14,13 @@
 | `io/stdlib_fs_async.xl` | [等待文件读取](03-files/06_read_file_async.xl) | 原子写入、句柄和指定偏移读取。 |
 | `io/stdlib_vfs.xl` | [挂载内存资源](03-files/07_mount_memory.xl) | 挂载实体目录和归档，资源接管与释放。 |
 | `time/stdlib_time.xl`、`time/stdlib_time_calendar.xl` | [格式化](04-time/01_format_date.xl)、[解析](04-time/02_parse_time.xl)、[按日历加天数](04-time/03_add_days.xl) | 日期区间、ISO 周、固定偏移与运行地时区。 |
+| `time/stdlib_time_core.xl` | [Unix 毫秒](04-time/04_unix_milliseconds.xl)、[固定偏移](04-time/05_fixed_offset.xl)、[单调截止点](04-time/06_monotonic_deadline.xl) | 纪元前的换算、容差比较和时间差。 |
 | `io/stdlib_buffer.xl`、`text/stdlib_codec.xl` | [读取内嵌零的字节数](05-bytes/01_embedded_zero.xl)、[Base64 编码](05-bytes/02_base64.xl)、[追加数据](05-bytes/03_append_buffer.xl)、[取出字节值](05-bytes/04_snapshot_bytes.xl) | 缓冲区预留、插入、解码、十六进制与表单编码。 |
 | `core/stdlib_math.xl` | [平方根](06-math/01_square_root.xl) | 超越函数、浮点边界与其他数学操作。 |
-| `process/stdlib_environment.xl`、`process/stdlib_process_run.xl` | [环境变量](07-process/01_environment.xl)、[子进程输出](07-process/02_capture_output.xl) | 区分缺失与空值、保留精确输出字节。 |
+| `process/stdlib_environment.xl`、`process/stdlib_process_run.xl` | [环境变量](07-process/01_environment.xl)、[子进程输出](07-process/02_capture_output.xl)、[退出码](07-process/03_check_exit_code.xl) | 区分缺失与空值、保留精确输出字节。 |
 | `crypto/stdlib_crypto.xl` | [SHA-256 摘要](08-crypto/01_sha256.xl) | 分块摘要、消息认证与加解密。 |
 | `net/stdlib_net_tcp_udp.xl` | [本机 TCP](09-network/02_loopback_tcp.xl)、[本机 UDP](09-network/03_loopback_udp.xl) | 读到指定长度、确认发送端地址与异步网络用法。 |
 | `io/stdlib_template.xl` | [填入字段](13-templates/01_render_value.xl)、[重复记录](13-templates/02_repeat_rows.xl)、[转义 HTML 正文](13-templates/03_escape_html_text.xl) | 条件、节点检查、自定义定界符与模板文件。 |
 | `io/stdlib_log.xl`、`io/stdlib_logging.xl`、`io/stdlib_log_formats.xl` | [筛选控制台日志](14-logging/01_filter_by_level.xl)、[结构化日志记录](14-logging/02_json_record.xl) | 默认 logger、自定义 sink、文件滚动、异步队列与 ring。 |
 | `http/parse.xl`、`http/tcp.xl` | [解析请求](10-http/01_parse_request.xl)、[读取定长正文](10-http/02_read_fixed_body.xl)、[读取分块正文](10-http/03_read_chunked_body.xl)、[回环交换](10-http/04_loopback_exchange.xl) | 二进制正文、尾部字段、管线化与协议交接。 |
-| `websocket/protocol.xl`、`websocket/loopback.xl` | [帧头](11-websocket/01_frame_header.xl)、[升级应答](11-websocket/02_validate_upgrade.xl) | 实际回环升级、接收消息与关闭连接。 |
+| `websocket/protocol.xl`、`websocket/loopback.xl` | [帧头](11-websocket/01_frame_header.xl)、[升级应答](11-websocket/02_validate_upgrade.xl)、[掩码](11-websocket/03_mask_payload.xl)、[关闭码](11-websocket/04_close_value.xl)、[回环消息](11-websocket/05_loopback_echo.xl) | 在二进制消息和关闭原因中保留内嵌零字节。 |

@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/11-websocket/04_close_value.xl
+// 预期依次输出 1000 和 done。试着更换关闭原因。
+// 这里构造并读回关闭帧的载荷，1000 表示正常关闭。
+
+auto closing = WsClose.make(1000, "done")
+auto decoded = WsClose.parse(closing.toBytes())
+println(decoded.code)
+println(decoded.reason)

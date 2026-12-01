@@ -34,11 +34,14 @@
 
 ## 日期和时间
 
-使用固定日期学习格式化和解析。
+先用固定日期学习格式化、解析和偏移，再用单调时钟等待一个截止点。
 
 - [用格式串显示日期](04-time/01_format_date.xl)
 - [将时间文本解析为 time](04-time/02_parse_time.xl)
 - [在日历日期上加天数](04-time/03_add_days.xl)
+- [区分 Unix 毫秒和秒内毫秒](04-time/04_unix_milliseconds.xl)
+- [用固定偏移构造并显示同一时刻](04-time/05_fixed_offset.xl)
+- [用单调时钟等待毫秒截止点](04-time/06_monotonic_deadline.xl)
 
 ## 字节和编码
 
@@ -57,6 +60,12 @@
 
 - [在当前进程读写环境变量](07-process/01_environment.xl)
 - [运行子进程并读取标准输出](07-process/02_capture_output.xl)
+- [读取子进程的退出码和成功状态](07-process/03_check_exit_code.xl)
+
+## 并发通道
+
+- [通过有容量的通道发送并取回一个值](15-concurrent/01_channel_value.xl)
+- [区分通道接收超时与已关闭](15-concurrent/02_channel_timeout.xl)
 
 ## 摘要
 
@@ -79,6 +88,11 @@
 
 - [构造并读回 WebSocket 帧头](11-websocket/01_frame_header.xl)
 - [验证 HTTP 到 WebSocket 的升级应答](11-websocket/02_validate_upgrade.xl)
+- [用同一个掩码恢复载荷](11-websocket/03_mask_payload.xl)
+- [构造并读取关闭码和原因](11-websocket/04_close_value.xl)
+- [在回环连接上升级并交换消息](11-websocket/05_loopback_echo.xl)
+
+回环课组合了[本机 HTTP 交换](10-http/04_loopback_exchange.xl)和[并发通道](15-concurrent/01_channel_value.xl)。客户端回调在消息结束时将完整结果放入通道，主流程取出结果后完成关闭。首次运行需要编译这些模块，本地验收中耗时数十秒。
 
 ## 模板
 

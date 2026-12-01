@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/01_channel_value.xl
+// 预期输出 tea。试着换一个值。容量为 1，发送后才从这个通道取值。
+
+channel<string> inbox = channel::<string>(1)
+try
+    assert inbox.trySend("tea")
+    auto status, received = inbox.recv()
+    assert status == channelStatus.ok
+    println(received ?? "missing")
+finally
+    inbox.close()
+end

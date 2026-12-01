@@ -1,0 +1,83 @@
+// 运行 xl run examples/learn/stdlib/11-websocket/05_loopback_echo.xl
+// 预期依次输出 101 和 tea。试着替换发送的字节。
+// 服务端和客户端只使用本机回环地址与系统分配的端口。
+
+import concurrent
+
+async func exchange(NetEngine engine, TcpListener listener)
+    auto tcpClient = TcpStream(engine, listener.localAddress())
+    auto tcpServer = listener.accept(5000)
+    assert tcpClient.wait(TcpWait.open, 5000) == NetStatus.ok
+
+    auto opening = WsUpgrade.client("localhost")
+    assert tcpClient.send(Http1.requestHead("GET", "/echo", opening.headers())) == NetStatus.ok
+
+    auto httpServer = Http1TcpTransport(tcpServer)
+    auto request = await httpServer.readRequestHeadAsync(5000)
+    if request == null then throw RuntimeError "missing Upgrade request" end
+    auto serverUpgrade = WsUpgrade.server(request)
+    assert tcpServer.send(Http1.responseHead(101, "Switching Protocols", serverUpgrade.headers())) == NetStatus.ok
+
+    auto httpClient = Http1TcpTransport(tcpClient)
+    auto response = await httpClient.readResponseHeadAsync("GET", 5000)
+    if response == null then throw RuntimeError "missing Upgrade response" end
+    auto clientUpgrade = opening.checkResponse(response)
+    println(response.statusCode)
+
+    channel<bytes> inbox = channel::<bytes>(1)
+    auto serverBody = Buffer()
+    auto clientBody = Buffer()
+    try
+        // detach 把连接和 HTTP 预读字节交给 WebSocket。
+        auto server = await httpServer.detach().webSocketAsync(serverUpgrade, WsStreamOptions(), func(WsEvent event) as bool
+            if event.kind == WsEventKind.messageData then
+                serverBody.append(event.data)
+            elseif event.kind == WsEventKind.messageEnd then
+                assert event.stream.sendBinary(serverBody.toBytes()) == NetStatus.ok
+                serverBody.clear()
+            end
+            return true
+        end)
+        auto client = await httpClient.detach().webSocketAsync(clientUpgrade, WsStreamOptions(), func(WsEvent event) as bool
+            if event.kind == WsEventKind.messageData then
+                clientBody.append(event.data)
+            elseif event.kind == WsEventKind.messageEnd then
+                assert inbox.trySend(clientBody.toBytes())
+                clientBody.clear()
+            end
+            return true
+        end)
+
+        bytes payload = b"tea"
+        assert (await client.sendBinaryAllAsync(payload, -1, 5000)) == NetStatus.ok
+        auto echoed = await inbox.recvAsyncTimeout(5000)
+        assert echoed.status == channelStatus.ok
+        bytes reply = echoed.value ?? b""
+        assert reply == payload
+        println(encoding.decodeUtf8(reply))
+
+        assert (await client.closeAsync()) == NetStatus.ok
+        assert (await server.waitClosedAsync(5000)) == NetStatus.ok
+        assert (await client.waitClosedAsync(5000)) == NetStatus.ok
+    finally
+        inbox.close()
+    end
+end
+
+async func echo()
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            await exchange(engine, listener)
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+end
+
+await echo()

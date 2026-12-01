@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/04-time/04_unix_milliseconds.xl
+// 预期依次输出 1500 和 500。试着把输入改成 1750。
+// toUnixMs 返回距 Unix 纪元的总毫秒数，millisecond 只取这一秒内的毫秒字段。
+
+time value = time.fromUnixMs(1500)
+println(time.toUnixMs(value))
+println(time.millisecond(value))

@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/04-time/06_monotonic_deadline.xl
+// 预期输出 true。试着把等待时长改成 10 毫秒。
+// monotonic 与 sleepUntil 使用同一套毫秒刻度。截止点由当前读数加时长得到。
+
+uint64 delay = uint64(5)
+uint64 deadline = time.monotonic() + delay
+time.sleepUntil(deadline)
+println(time.monotonic() >= deadline)

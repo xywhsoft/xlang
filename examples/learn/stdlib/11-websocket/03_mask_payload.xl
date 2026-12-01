@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/11-websocket/03_mask_payload.xl
+// 预期依次输出 true 和 tea。试着换一个掩码，再做两次变换。
+// 固定掩码用于内存演示。用同一个掩码再做一次就能恢复原字节。
+
+bytes input = b"tea"
+Buffer payload = Buffer(input)
+WsFrame.applyMask(payload, 0x11223344)
+println(payload.toBytes() != input)
+
+WsFrame.applyMask(payload, 0x11223344)
+println(payload.text())

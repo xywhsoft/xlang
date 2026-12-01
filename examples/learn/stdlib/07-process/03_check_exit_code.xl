@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/07-process/03_check_exit_code.xl
+// 预期依次输出 false 和 7。把子进程的退出码改成 0，观察 success。
+// 这里的命令只让 Windows 或 Linux 的本机 shell 退出，不读写文件。
+
+auto command = process.shell("exit 7")
+auto result = command.run(ProcessRunOptions(5000, 1024, 1024))
+println(result.success)
+println(result.exitCode)
