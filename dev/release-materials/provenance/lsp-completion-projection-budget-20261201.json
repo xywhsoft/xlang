@@ -1,0 +1,395 @@
+{
+  "schema": 1,
+  "status": "component-verified",
+  "baselineVersion": "0.136",
+  "sources": [
+    {
+      "path": "ide/src/services/semantic_completion.c",
+      "bytes": 14410,
+      "sha256": "09c3d387d6e4000b5942bf11e968447c1a75148f6968650de74800b58b8ac82f"
+    },
+    {
+      "path": "ide/tests/semantic_completion_wire_test.c",
+      "bytes": 4720,
+      "sha256": "401f8dcb530908ad1f221fab11fbfeeabe850ff684e325656633f4643af628e1"
+    }
+  ],
+  "platforms": {
+    "windows": {
+      "buildAndNativeTiming": {
+        "path": "ide/build/Release/lsp-0148-completion-single-count-20261201/windows/result.json",
+        "bytes": 69794,
+        "sha256": "2dcb886c6e025fa9023f1dc06d3371d63bf71c712b342314dbe53051b71c1705"
+      },
+      "exe": {
+        "path": "ide/build/Release/lsp-0148-completion-single-count-20261201/windows/xlang-ls.exe",
+        "bytes": 11617174,
+        "sha256": "1d0b1473dbaa51f04358aa396d1cb7d911903e65ea1f47139f9b742f7568d6a5"
+      },
+      "nativeTests": {
+        "baseline": {
+          "path": "ide/build/Release/lsp-0148-completion-single-count-20261201/windows/baseline-wire-test.log",
+          "bytes": 38,
+          "sha256": "e03e9b836d111dce5c309ff0438a7b7b9d8124b5a76e63729a8402a306df0d17"
+        },
+        "candidate": {
+          "path": "ide/build/Release/lsp-0148-completion-single-count-20261201/windows/candidate-wire-test.log",
+          "bytes": 38,
+          "sha256": "e03e9b836d111dce5c309ff0438a7b7b9d8124b5a76e63729a8402a306df0d17"
+        }
+      },
+      "nativeMedianUs": {
+        "baseline": {
+          "16-0": 421.8225,
+          "16-1": 368.67999999999995,
+          "128-0": 3767.4215,
+          "128-1": 2685.141,
+          "512-0": 17303.0,
+          "512-1": 14664.0625
+        },
+        "candidate": {
+          "16-0": 230.6055,
+          "16-1": 211.25549999999998,
+          "128-0": 1790.547,
+          "128-1": 1516.8285,
+          "512-0": 10320.875,
+          "512-1": 9509.5625
+        }
+      },
+      "wire": {
+        "path": "ide/build/Release/lsp-0148-completion-single-count-20261201/windows-protocol-speed/result.json",
+        "bytes": 584916,
+        "sha256": "9cb91d122e22248b37d1d8a08abba8eab458a763f06e903cdb73ae7f5afbcd9f"
+      },
+      "wireMedianMs": {
+        "16-0": {
+          "baseline": 2.6521,
+          "candidate": 2.3475
+        },
+        "16-1": {
+          "baseline": 2.1285,
+          "candidate": 2.2816
+        },
+        "128-0": {
+          "baseline": 11.82215,
+          "candidate": 9.7661
+        },
+        "128-1": {
+          "baseline": 9.5043,
+          "candidate": 9.323
+        },
+        "512-0": {
+          "baseline": 46.526700000000005,
+          "candidate": 38.96455
+        },
+        "512-1": {
+          "baseline": 36.90665,
+          "candidate": 32.66765
+        }
+      },
+      "details": {
+        "16-0": {
+          "nativeCalls": {
+            "baseline": {
+              "strings": 84,
+              "writes": 17
+            },
+            "candidate": {
+              "strings": 52,
+              "writes": 1
+            }
+          },
+          "payloadSha256": "2d1f5bbf2fc79e2c31e4437276fe328c868b2bbdcb087c9589a6edefb78f8b8b",
+          "payloadBytes": 8300
+        },
+        "16-1": {
+          "nativeCalls": {
+            "baseline": {
+              "strings": 68,
+              "writes": 17
+            },
+            "candidate": {
+              "strings": 52,
+              "writes": 1
+            }
+          },
+          "payloadSha256": "54e865c0eed04f61d2055e0235006a9aaabc4366c4f9a1fd080f3097cc8471ec",
+          "payloadBytes": 6635
+        },
+        "128-0": {
+          "nativeCalls": {
+            "baseline": {
+              "strings": 644,
+              "writes": 129
+            },
+            "candidate": {
+              "strings": 388,
+              "writes": 1
+            }
+          },
+          "payloadSha256": "3282260353ece37722f2a206f9c6734107f0f4e58bf7cdad91a7a5eaf8beb8f6",
+          "payloadBytes": 64681
+        },
+        "128-1": {
+          "nativeCalls": {
+            "baseline": {
+              "strings": 516,
+              "writes": 129
+            },
+            "candidate": {
+              "strings": 388,
+              "writes": 1
+            }
+          },
+          "payloadSha256": "904bc42f369f2642a7745c522289b43082789c62cc359e9e037040c307d77c7c",
+          "payloadBytes": 50696
+        },
+        "512-0": {
+          "nativeCalls": {
+            "baseline": {
+              "strings": 2564,
+              "writes": 513
+            },
+            "candidate": {
+              "strings": 1540,
+              "writes": 1
+            }
+          },
+          "payloadSha256": "7735f3abc8ba61488deec2270cb8a101aa80e26eba79fe61650cfcd73faf6702",
+          "payloadBytes": 258217
+        },
+        "512-1": {
+          "nativeCalls": {
+            "baseline": {
+              "strings": 2052,
+              "writes": 513
+            },
+            "candidate": {
+              "strings": 1540,
+              "writes": 1
+            }
+          },
+          "payloadSha256": "cc15533a3b1443d8ef64fb087d11b5640b71dc0669c14589e5655cd398eb216c",
+          "payloadBytes": 201992
+        }
+      },
+      "guiBuild": {
+        "path": "ide/build/Release/lsp-0148-completion-single-count-20261201/windows-paired/build-result.json",
+        "bytes": 300259,
+        "sha256": "f71180d75d515dd35a5f5c9c9ab902e6328a9e36c00d6b686549c366a8872a81"
+      },
+      "gui": {
+        "path": "ide/build/Release/lsp-0148-completion-single-count-20261201/windows-paired/paired-gui-qa-1796140520876303400/result.json",
+        "bytes": 185160,
+        "sha256": "ec89677241280a2b468c0b0709e3e97c21a9a71a1b8df629362ff64fd78327a8"
+      },
+      "guiChecks": 13,
+      "protocol": {
+        "path": "ide/build/Release/lsp-0148-completion-single-count-20261201/windows-paired/paired-protocol-release-1796140627817808800/result.json",
+        "bytes": 49646,
+        "sha256": "0e7d4066d0131129420d5cc7c0d82f2b46aaf5f5b4f82b7ea9e0fe8a17e4e3a6"
+      },
+      "protocolGroups": 47
+    },
+    "linux": {
+      "buildAndNativeTiming": {
+        "path": "ide/build/Release/lsp-0148-completion-single-count-20261201/linux/result.json",
+        "bytes": 67359,
+        "sha256": "f07b39c51472389c71fd9cdd93264939cf5737edd3068776a5c4461e7724ae33"
+      },
+      "exe": {
+        "path": "ide/build/Release/lsp-0148-completion-single-count-20261201/linux/xlang-ls",
+        "bytes": 6781224,
+        "sha256": "2f376e8232fa5eeee27940df781ade9371870678560639fc5fc8bb47e0b0240e"
+      },
+      "nativeTests": {
+        "baseline": {
+          "path": "ide/build/Release/lsp-0148-completion-single-count-20261201/linux/baseline-wire-test.log",
+          "bytes": 37,
+          "sha256": "e8864aecdc6f5d678eb2aec61d195b143ff15fa0facf2ea34a5586877ec750f3"
+        },
+        "candidate": {
+          "path": "ide/build/Release/lsp-0148-completion-single-count-20261201/linux/candidate-wire-test.log",
+          "bytes": 37,
+          "sha256": "e8864aecdc6f5d678eb2aec61d195b143ff15fa0facf2ea34a5586877ec750f3"
+        }
+      },
+      "nativeMedianUs": {
+        "baseline": {
+          "16-0": 433.37300000000005,
+          "16-1": 309.35699999999997,
+          "128-0": 2883.3595,
+          "128-1": 2404.875,
+          "512-0": 16382.0,
+          "512-1": 14026.6875
+        },
+        "candidate": {
+          "16-0": 194.654,
+          "16-1": 177.555,
+          "128-0": 1579.6095,
+          "128-1": 1305.734,
+          "512-0": 9619.875,
+          "512-1": 9391.25
+        }
+      },
+      "wire": {
+        "path": "ide/build/Release/lsp-0148-completion-single-count-20261201/linux-protocol-speed/result.json",
+        "bytes": 569713,
+        "sha256": "ae9e8e9670447cc08f45ec1d917521f345b54f198e910ec5500d0ec0ef312f25"
+      },
+      "wireMedianMs": {
+        "16-0": {
+          "baseline": 2.0727,
+          "candidate": 1.7026
+        },
+        "16-1": {
+          "baseline": 1.5956495,
+          "candidate": 1.4368500000000002
+        },
+        "128-0": {
+          "baseline": 10.149449,
+          "candidate": 8.234698999999999
+        },
+        "128-1": {
+          "baseline": 8.65545,
+          "candidate": 7.084149999999999
+        },
+        "512-0": {
+          "baseline": 36.457249000000004,
+          "candidate": 33.753999
+        },
+        "512-1": {
+          "baseline": 29.5244495,
+          "candidate": 25.1477995
+        }
+      },
+      "details": {
+        "16-0": {
+          "nativeCalls": {
+            "baseline": {
+              "strings": 84,
+              "writes": 17
+            },
+            "candidate": {
+              "strings": 52,
+              "writes": 1
+            }
+          },
+          "payloadSha256": "2ad93a905f6ccef1e3a4f2ec060a6d269a9c53ff88090c372e9e1d884020a57c",
+          "payloadBytes": 8348
+        },
+        "16-1": {
+          "nativeCalls": {
+            "baseline": {
+              "strings": 68,
+              "writes": 17
+            },
+            "candidate": {
+              "strings": 52,
+              "writes": 1
+            }
+          },
+          "payloadSha256": "7e700bf05693aa6729bbbb10751242ed7a3703db7e203a33c5a2461ff2e83229",
+          "payloadBytes": 6683
+        },
+        "128-0": {
+          "nativeCalls": {
+            "baseline": {
+              "strings": 644,
+              "writes": 129
+            },
+            "candidate": {
+              "strings": 388,
+              "writes": 1
+            }
+          },
+          "payloadSha256": "745ecf82eae521ca397f6c3071886e6b782853c783f6052740184cfc6754e70c",
+          "payloadBytes": 65065
+        },
+        "128-1": {
+          "nativeCalls": {
+            "baseline": {
+              "strings": 516,
+              "writes": 129
+            },
+            "candidate": {
+              "strings": 388,
+              "writes": 1
+            }
+          },
+          "payloadSha256": "a9d7a2d46549e4c48b13b21ed4118ff0e13dec7391589f633887d25d4ad3826f",
+          "payloadBytes": 51080
+        },
+        "512-0": {
+          "nativeCalls": {
+            "baseline": {
+              "strings": 2564,
+              "writes": 513
+            },
+            "candidate": {
+              "strings": 1540,
+              "writes": 1
+            }
+          },
+          "payloadSha256": "5cce207843de19298d8c584e74529183bb36d6f66c8ae653dd9c7a94ed17cd99",
+          "payloadBytes": 259753
+        },
+        "512-1": {
+          "nativeCalls": {
+            "baseline": {
+              "strings": 2052,
+              "writes": 513
+            },
+            "candidate": {
+              "strings": 1540,
+              "writes": 1
+            }
+          },
+          "payloadSha256": "f0e8029fe1ad12e9a0e5ade92fb54b357e994fb86f7f7e611adc18bc1d4e7779",
+          "payloadBytes": 203528
+        }
+      },
+      "protocol": {
+        "path": "ide/build/Release/lsp-0148-completion-single-count-20261201/linux-protocol/result.json",
+        "bytes": 37615,
+        "sha256": "fb4997263c43e08904c792996d5ed5b58c5ab36c952a09ce7a14b9185169984e"
+      },
+      "protocolGroups": 47
+    }
+  },
+  "projectionOnlyLinuxTrial": {
+    "receipt": {
+      "path": "ide/build/Release/lsp-0147-completion-projection-20261201/linux-protocol-speed/result.json",
+      "bytes": 569501,
+      "sha256": "70aab9261445aa3e694d9d02c149d1d8c116b520620c770d510c9190d69246a1"
+    },
+    "wireMedianMs": {
+      "16-0": {
+        "baseline": 1.33755,
+        "candidate": 1.3549
+      },
+      "16-1": {
+        "baseline": 1.37805,
+        "candidate": 1.33565
+      },
+      "128-0": {
+        "baseline": 6.76995,
+        "candidate": 6.8906995
+      },
+      "128-1": {
+        "baseline": 5.2031,
+        "candidate": 5.2852
+      },
+      "512-0": {
+        "baseline": 27.3726,
+        "candidate": 28.795299999999997
+      },
+      "512-1": {
+        "baseline": 21.1264,
+        "candidate": 23.58165
+      }
+    }
+  },
+  "responseScope": "Edited-document stdio completion, request-facing payload compared with fixture URI normalized and process counters recorded separately.",
+  "runtimeReplaced": false
+}

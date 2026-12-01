@@ -11,11 +11,25 @@
 typedef struct point { int line,character; } point;
 typedef struct span { int source,start,end; point first,last; } span;
 typedef struct endpoint { int source,offset,line,column; point* output; } endpoint;
+typedef struct completion_fields {
+ xstrview name,detail;
+ const xvalue* symbol;
+ span selection;
+ int wireKind;
+} completion_fields;
+typedef struct declaration_uri { xvalue* wire; size_t bytes; } declaration_uri;
 enum { COMPLETION_SOURCES=512, COMPLETION_WIRE_BYTES=7*1024*1024, COMPLETION_WIRE_RESERVE=16*1024 };
 static xstrview sv(const char* s) { return (xstrview){s,strlen(s)}; }
 static xvalue* get(const xvalue* o,const char* k) { return o && xrtValueType(o)==XVALUE_OBJECT ? xrtValueObjectGet(o,sv(k)) : NULL; }
 static int put(xvalue* o,const char* k,xvalue* v) { return v && xrtValueObjectSetNew(o,sv(k),v); }
-static const char* string(const xvalue* v) { xstrview s={0}; return v && xrtValueGetString(v,&s) && s.Size<=INT_MAX && !memchr(s.Data,0,s.Size) && (!s.Size || xidePlatformUtf8(s.Data,s.Size)) ? s.Data : NULL; }
+static int checkedString(const xvalue* v,xstrview* out)
+{
+ xstrview s={0};
+ if(!v || !xrtValueGetString(v,&s) || s.Size>INT_MAX || memchr(s.Data,0,s.Size) ||
+    (s.Size && !xidePlatformUtf8(s.Data,s.Size))) return 0;
+ *out=s; return 1;
+}
+static const char* string(const xvalue* v) { xstrview s={0}; return checkedString(v,&s) ? s.Data : NULL; }
 static int equal(const xvalue* v,const char* s) { const char* t=string(v); return t && !strcmp(t,s); }
 static int number(const xvalue* v,int64* n,int64 min,int64 max) { return xrtValueGetInt(v,n) && *n>=min && *n<=max; }
 static int null(const xvalue* v) { return v && xrtValueType(v)==XVALUE_NULL; }
@@ -76,19 +90,33 @@ static bool countWireBytes(xbytesview chunk,void* user)
  *(size_t*)user+=chunk.Size;
  return true;
 }
+static int prepareDeclarationUri(declaration_uri* cached,const char* path)
+{
+ if(!cached->wire) {
+  char* uri=xideLspPathToUri(path,NULL);
+  if(uri) {
+   xstrview view=sv(uri);
+   cached->wire=xrtValueString(view); cached->bytes=view.Size;
+   free(uri);
+  }
+ }
+ return cached->wire!=NULL;
+}
 xvalue* xideSemanticCompletion(const xvalue* query,const xide_semantic_source* sources,const xls_text* const* indexed,
  size_t count,const char* path,int offset,int version,int available,int sharedEditRange,xide_model_error* error)
 {
  int64 schema=0,source=0,reportedOffset=0; bool complete=false,checked=true; const xvalue* items=get(query,"items");
  const char *prefix=string(get(query,"prefix")),*reason=string(get(query,"error")); span replacement={0};
- span* selections=NULL; endpoint* ends=NULL; xvalue *result=NULL,*list=NULL,*replacementWire=NULL; size_t used=0,bytes=0,itemBytes=0;
- xvalue* declarationUris[COMPLETION_SOURCES]={0};
+ completion_fields* fields=NULL; endpoint* ends=NULL; xvalue *result=NULL,*list=NULL,*replacementWire=NULL; size_t used=0,bytes=0,itemBytes=0;
+ declaration_uri declarationUris[COMPLETION_SOURCES]={0};
  xjsonwriteconfig wire;
  if(!sources || !count || count>COMPLETION_SOURCES || !path || !number(get(query,"schema"),&schema,1,1) || !equal(get(query,"scope"),"cursor-query") || !xrtValueGetBool(get(query,"complete"),&complete) || complete!=(available!=0) || !xrtValueGetBool(get(query,"checkedCompilation"),&checked) || checked || !equal(get(query,"offsetEncoding"),"utf-8-after-bom") || !equal(get(query,"columnEncoding"),"unicode-scalar-1-based") || !equal(get(query,"rangeConvention"),"half-open") || !number(get(query,"sourceId"),&source,0,(int64)count) || !number(get(query,"offset"),&reportedOffset,offset,offset) || !items || xrtValueType(items)!=XVALUE_ARRAY || xrtValueCount(items)>4096 || (!available && xrtValueCount(items))) goto invalid;
  if((available && (!prefix || !null(get(query,"error")))) || (!available && (!reason || !*reason || strlen(reason)>1024)) || (!prefix && !null(get(query,"prefix"))) || (prefix && (strlen(prefix)>512 || !identifier(prefix,strlen(prefix))))) goto invalid;
  if(source && (!sources[source-1].path || !xidePathLexicalEqual(path,sources[source-1].path) || !(sources[source-1].kind&1))) goto invalid;
- selections=calloc(xrtValueCount(items)+1,sizeof(*selections)); ends=calloc(xrtValueCount(items)*2+2,sizeof(*ends));
- if(!selections || !ends || !range(get(query,"replacementRange"),(int)source,sources,count,&replacement,ends,&used)) goto invalid;
+ size_t itemCount=xrtValueCount(items),prefixLength=prefix ? strlen(prefix) : 0;
+ fields=itemCount ? calloc(itemCount,sizeof(*fields)) : NULL;
+ ends=calloc(itemCount*2+2,sizeof(*ends));
+ if((itemCount && !fields) || !ends || !range(get(query,"replacementRange"),(int)source,sources,count,&replacement,ends,&used)) goto invalid;
  if(available || replacement.source) {
   if(!replacement.source || !prefix || replacement.start>offset || replacement.end<offset) goto invalid;
   const char* text=sources[source-1].text; size_t size=text ? strlen(text) : 0,n=strlen(prefix);
@@ -99,15 +127,28 @@ xvalue* xideSemanticCompletion(const xvalue* query,const xide_semantic_source* s
    if((left && (left>=128 || left=='_' || isalnum(left))) || (right && (right>=128 || right=='_' || isalnum(right)))) goto invalid;
   }
  }
- for(size_t i=0;i<xrtValueCount(items);++i) {
-  const xvalue* row=xrtValueArrayGet(items,i); const char *name=string(get(row,"name")),*category=string(get(row,"kind")),*type=string(get(row,"canonicalType")); int64 selected=0,symbol=0;
-  if(!name || !*name || strlen(name)>512 || !identifier(name,strlen(name)) || !strncmp(name,"__xl6_",6) || strncmp(name,prefix,strlen(prefix)) || !category || !kind(category) || (!type && !null(get(row,"canonicalType"))) || (type && (!*type || strlen(type)>8192)) || !number(get(row,"symbolId"),&symbol,0,UINT_MAX) || !number(get(row,"selectionSourceId"),&selected,0,(int64)count) || !range(get(row,"selectionRange"),(int)selected,sources,count,&selections[i],ends,&used)) goto invalid;
-  size_t n=strlen(name)+1+(type ? strlen(type)+1 : 0); if(n>4u*1024u*1024u-bytes) goto invalid; bytes+=n;
+ for(size_t i=0;i<itemCount;++i) {
+  const xvalue* row=xrtValueArrayGet(items,i);
+  completion_fields* field=&fields[i];
+  const char* category=string(get(row,"kind"));
+  const xvalue* detail=get(row,"canonicalType");
+  int64 selected=0,symbol=0;
+  field->wireKind=category ? kind(category) : 0;
+  field->symbol=get(row,"symbolId");
+  if(!checkedString(get(row,"name"),&field->name) || !field->name.Size || field->name.Size>512 ||
+     !identifier(field->name.Data,field->name.Size) || !strncmp(field->name.Data,"__xl6_",6) ||
+     strncmp(field->name.Data,prefix,prefixLength) || !field->wireKind ||
+     (!null(detail) && (!checkedString(detail,&field->detail) || !field->detail.Size || field->detail.Size>8192)) ||
+     !number(field->symbol,&symbol,0,UINT_MAX) || !number(get(row,"selectionSourceId"),&selected,0,(int64)count) ||
+     !range(get(row,"selectionRange"),(int)selected,sources,count,&field->selection,ends,&used)) goto invalid;
+  size_t n=field->name.Size+1+(field->detail.Size ? field->detail.Size+1 : 0);
+  if(n>4u*1024u*1024u-bytes) goto invalid;
+  bytes+=n;
  }
  if(!convert(ends,used,sources,indexed)) goto invalid;
  result=xrtValueObject(); list=xrtValueArray(); replacementWire=replacement.source ? lspRange(&replacement) : xrtValueNull();
  if(!result || !list || !replacementWire)goto invalid;
- if(sharedEditRange && xrtValueCount(items)) {
+ if(sharedEditRange && itemCount) {
   xvalue* defaults=xrtValueObject();
   int okay=defaults && xrtValueObjectSet(defaults,sv("editRange"),replacementWire) && xrtValueObjectSet(result,sv("itemDefaults"),defaults);
   xrtValueRelease(defaults);if(!okay)goto invalid;
@@ -117,28 +158,49 @@ xvalue* xideSemanticCompletion(const xvalue* query,const xide_semantic_source* s
  xrtJsonWriteConfigInit(&wire);
  wire.MaxOutputBytes=COMPLETION_WIRE_BYTES;
  if(!xrtJsonWrite(result,&wire,countWireBytes,&envelopeBytes)) goto invalid;
- for(size_t i=0;i<xrtValueCount(items);++i) {
-  const xvalue* row=xrtValueArrayGet(items,i); const char *name=string(get(row,"name")),*type=string(get(row,"canonicalType"));
-  xvalue *item=xrtValueObject(),*data=xrtValueObject(),*location=NULL; char order[32]; snprintf(order,sizeof(order),"%04zu",i);
-  int okay=item && data && put(item,"label",xrtValueString(sv(name))) && put(item,"kind",xrtValueInt(kind(string(get(row,"kind"))))) && put(item,"insertTextFormat",xrtValueInt(1)) && put(item,"filterText",xrtValueString(sv(name))) && put(item,"sortText",xrtValueString(sv(order))) && (!type || put(item,"detail",xrtValueString(sv(type)))) && put(data,"symbolId",xrtValueDeepClone(get(row,"symbolId")));
-  if(okay && selections[i].source) {
-   size_t declaration=(size_t)selections[i].source-1;
-   if(!declarationUris[declaration]) {
-    char* uri=xideLspPathToUri(sources[declaration].path,NULL);
-    if(uri) declarationUris[declaration]=xrtValueString(sv(uri));
-    free(uri);
-   }
+ /* Each item has at most two ranges. Allow 224 bytes for both ranges and
+    288 for keys, quotes, punctuation, numeric fields and the comma. Only
+    label, detail and declaration URI can grow; JSON escapes expand those
+    strings by at most six bytes per input byte. */
+ size_t bound=itemCount*512;
+ int exact=envelopeBytes>COMPLETION_WIRE_RESERVE;
+ for(size_t i=0;i<itemCount && !exact;++i) {
+  const completion_fields* field=&fields[i];
+  size_t strings=(sharedEditRange ? 2u : 3u)*field->name.Size+field->detail.Size,uriBytes=0;
+  if(field->selection.source) {
+   size_t declaration=(size_t)field->selection.source-1;
+   declaration_uri* cached=&declarationUris[declaration];
+   if(!prepareDeclarationUri(cached,sources[declaration].path)) goto invalid;
+   uriBytes=cached->bytes;
+  }
+  size_t room=(COMPLETION_WIRE_BYTES-COMPLETION_WIRE_RESERVE-bound)/6;
+  if(strings>room || uriBytes>room-strings) exact=1;
+  else bound+=6*(strings+uriBytes);
+ }
+ for(size_t i=0;i<itemCount;++i) {
+  const completion_fields* field=&fields[i];
+  xvalue *item=xrtValueObject(),*data=xrtValueObject(),*location=NULL,*label=xrtValueString(field->name);
+  char order[32]; snprintf(order,sizeof(order),"%04zu",i);
+  int okay=item && data && label && xrtValueObjectSet(item,sv("label"),label) &&
+   put(item,"kind",xrtValueInt(field->wireKind)) && put(item,"insertTextFormat",xrtValueInt(1)) &&
+   xrtValueObjectSet(item,sv("filterText"),label) && put(item,"sortText",xrtValueString(sv(order))) &&
+   (!field->detail.Size || put(item,"detail",xrtValueString(field->detail))) &&
+   put(data,"symbolId",xrtValueDeepClone(field->symbol));
+  if(okay && field->selection.source) {
+   size_t declaration=(size_t)field->selection.source-1;
+   declaration_uri* cached=&declarationUris[declaration];
    location=xrtValueObject();
-   okay=declarationUris[declaration] && location && xrtValueObjectSet(location,sv("uri"),declarationUris[declaration]) && put(location,"range",lspRange(&selections[i]));
+   okay=location && prepareDeclarationUri(cached,sources[declaration].path) &&
+        xrtValueObjectSet(location,sv("uri"),cached->wire) && put(location,"range",lspRange(&field->selection));
    if(okay) { okay=put(data,"declaration",location); location=NULL; }
   }
   if(okay && !sharedEditRange) {
    xvalue* edit=xrtValueObject();
-   okay=edit && xrtValueObjectSet(edit,sv("range"),replacementWire) && put(edit,"newText",xrtValueString(sv(name))) && xrtValueObjectSet(item,sv("textEdit"),edit);
+   okay=edit && xrtValueObjectSet(edit,sv("range"),replacementWire) && xrtValueObjectSet(edit,sv("newText"),label) && xrtValueObjectSet(item,sv("textEdit"),edit);
    xrtValueRelease(edit);
   }
   if(okay) { okay=put(item,"data",data); data=NULL; }
-  if(okay) {
+  if(okay && exact) {
    /* Count escaped JSON bytes before retaining the item, including its comma. */
    size_t encodedSize=0,remaining=COMPLETION_WIRE_BYTES-COMPLETION_WIRE_RESERVE-itemBytes;
    if(remaining>1) {
@@ -148,7 +210,7 @@ xvalue* xideSemanticCompletion(const xvalue* query,const xide_semantic_source* s
    if(okay) itemBytes+=encodedSize+1;
   }
   if(okay) okay=xrtValueArrayAppend(list,item);
-  xrtValueRelease(location); xrtValueRelease(data); xrtValueRelease(item); if(!okay) goto invalid;
+  xrtValueRelease(label); xrtValueRelease(location); xrtValueRelease(data); xrtValueRelease(item); if(!okay) goto invalid;
  }
  /* The envelope already includes the array brackets. There is no final comma. */
  if(itemBytes && itemBytes-1>COMPLETION_WIRE_BYTES-envelopeBytes) goto invalid;
@@ -158,7 +220,7 @@ invalid:
  if(error) { error->code=XIDE_MODEL_INVALID; snprintf(error->message,sizeof(error->message),"编译器补全的查询位置、来源、类型或范围无法验证。"); }
 done:
  if(count<=COMPLETION_SOURCES)
-  for(size_t i=0;i<count;++i) xrtValueRelease(declarationUris[i]);
- free(selections); free(ends); xrtValueRelease(replacementWire); xrtValueRelease(list);
+  for(size_t i=0;i<count;++i) xrtValueRelease(declarationUris[i].wire);
+ free(fields); free(ends); xrtValueRelease(replacementWire); xrtValueRelease(list);
  return result;
 }

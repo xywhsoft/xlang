@@ -52,6 +52,15 @@ static int checkLimit(const xide_semantic_source* sources,int shared)
  const xvalue* item=xrtValueArrayGet(get(result,"items"),0);
  CHECK(item && jsonSize(item,&single));
  CHECK(!!get(result,"itemDefaults")==shared && !!get(item,"textEdit")==!shared);
+ CHECK(xrtValueObjectSetNew(row,XRT_STR_LITERAL("name"),xrtValueString(XRT_STR_LITERAL("different"))));
+ xstrview label={0},filter={0};
+ CHECK(xrtValueGetString(get(item,"label"),&label) && !strcmp(label.Data,"member"));
+ CHECK(xrtValueGetString(get(item,"filterText"),&filter) && !strcmp(filter.Data,"member"));
+ if(!shared) {
+  xstrview replacement={0};
+  CHECK(xrtValueGetString(get(get(item,"textEdit"),"newText"),&replacement) && !strcmp(replacement.Data,"member"));
+ }
+ CHECK(xrtValueObjectSetNew(row,XRT_STR_LITERAL("name"),xrtValueString(XRT_STR_LITERAL("member"))));
  const xvalue* location=get(get(item,"data"),"declaration");
  xstrview uri={0};
  CHECK(location && xrtValueGetString(get(location,"uri"),&uri));
