@@ -1,0 +1,96 @@
+{
+  "schema": 1,
+  "status": "cause-reproduced",
+  "scope": "AST materialization on downstream byte-offset changes in the Windows large single-file declaration scenario",
+  "control": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0151-idle-rss-20261202\\declaration-offset-control\\result.json",
+    "bytes": 78416,
+    "sha256": "bf9c51d0ba4847ba3209b5d1fc8b4b53d2d7c82825beee7f17fe6e9781a75970"
+  },
+  "harness": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0151-idle-rss-20261202\\check-declaration-offset-control.py",
+    "bytes": 3749,
+    "sha256": "48633107e732a4adb54adf3210c18ccfbb24c3304067d83ac9a85662f32edde1"
+  },
+  "controlServerSha256": "8dce72ee0c9a17f77595f57003309f3ba88d9392bdcf8b935d63f1fd8b8188e2",
+  "checkedQueries": 112,
+  "controlledPairs": [
+    {
+      "pair": 0,
+      "finalSourceSha256": "01fb72f8e718e6f0b670c3d4f056d161854be6ad7db2610ec2791028fa0171ae",
+      "originalOffsetDelta": 1,
+      "paddedOffsetDelta": 0,
+      "originalNodes": 97840,
+      "paddedNodes": 4790
+    },
+    {
+      "pair": 1,
+      "finalSourceSha256": "01fb72f8e718e6f0b670c3d4f056d161854be6ad7db2610ec2791028fa0171ae",
+      "originalOffsetDelta": 1,
+      "paddedOffsetDelta": 0,
+      "originalNodes": 97840,
+      "paddedNodes": 4790
+    },
+    {
+      "pair": 2,
+      "finalSourceSha256": "01fb72f8e718e6f0b670c3d4f056d161854be6ad7db2610ec2791028fa0171ae",
+      "originalOffsetDelta": 1,
+      "paddedOffsetDelta": 0,
+      "originalNodes": 97840,
+      "paddedNodes": 4790
+    },
+    {
+      "pair": 3,
+      "finalSourceSha256": "01fb72f8e718e6f0b670c3d4f056d161854be6ad7db2610ec2791028fa0171ae",
+      "originalOffsetDelta": 1,
+      "paddedOffsetDelta": 0,
+      "originalNodes": 97840,
+      "paddedNodes": 4790
+    }
+  ],
+  "originalMatrices": {
+    "calibration": {
+      "matrix": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0151-idle-rss-20261202\\windows-capacity-calibration-1\\benchmark\\result.json",
+        "bytes": 10081615,
+        "sha256": "40aa0a9b4daf533553d3af65dedda8233398edfa7b04c52312f1a8031036c67e"
+      },
+      "generation10": [
+        {
+          "variant": "baseline",
+          "materializedNodes": 97840,
+          "medianMilliseconds": 814.6156,
+          "medianCpuCycles": 2518490975.0
+        },
+        {
+          "variant": "candidate",
+          "materializedNodes": 97840,
+          "medianMilliseconds": 898.3456,
+          "medianCpuCycles": 2584769880.0
+        }
+      ]
+    },
+    "comparison": {
+      "matrix": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0151-idle-rss-20261202\\windows-capacity-comparison-1\\benchmark\\result.json",
+        "bytes": 10077213,
+        "sha256": "b7996455ae5ce8d8d3b3a10cc90f7a4e726d79c359a8e9cf0f99cedc4d040a3d"
+      },
+      "generation10": [
+        {
+          "variant": "baseline",
+          "materializedNodes": 97840,
+          "medianMilliseconds": 564.9332,
+          "medianCpuCycles": 1915163757.5
+        },
+        {
+          "variant": "candidate",
+          "materializedNodes": 97840,
+          "medianMilliseconds": 611.42755,
+          "medianCpuCycles": 2001700207.0
+        }
+      ]
+    }
+  },
+  "conclusion": "Identical final source retains the existing parse and semantic reuse, while moving unchanged functions by one byte forces full raw AST body copies. The independently cloned relocation prototype remains experimental. The control is a work-counter diagnostic and does not change any release threshold."
+}
