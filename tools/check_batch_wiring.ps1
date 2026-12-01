@@ -111,15 +111,14 @@ function Check-AllBatch($text)
 function Check-TutorialBatch($text)
 {
     $requiredPatterns = @(
+        'python\s+-X\s+utf8\s+tools\\check_learning_examples\.py\s+--track\s+language\s+--track\s+stdlib\s+--cc\s+"%XL6_BOOTSTRAP_CC%"',
         'for\s+%%f\s+in\s+\(release\\win_x64\\examples\\tutorial\\\*\.xl\)',
         'release\\win_x64\\xl\.exe\s+check\s+"%%f"',
         'release\\win_x64\\xl\.exe\s+run\s+"release\\win_x64\\examples\\tutorial\\%%f"',
         'release\\win_x64\\xl\.exe\s+run\s+"release\\win_x64\\examples\\tutorial\\%%f"\s+--link\s+release\\win_x64\\examples\\tutorial\\host\.c',
         'release\\win_x64\\xl\.exe\s+cgen\s+release\\win_x64\\examples\\tutorial\\11_export_to_c\.xl\s+--emit\s+build\\test\\tutorial\\11_export_to_c\.c\s+--emit-header\s+build\\test\\tutorial\\11_export_to_c\.h',
-        '"%XL6_BOOTSTRAP_CC%"\s+-std=c11\s+-Wall\s+-Wextra\s+-Werror\s+-Wno-unused-function\s+-DXL6_EXAMPLE_LINK_EXPORTS\s+-Ibuild\\test\\tutorial\s+-Ibuild\\test\s+-Irelease\\win_x64\\include\s+-I\.\s+build\\test\\tutorial\\11_export_to_c\.c\s+release\\win_x64\\examples\\tutorial\\host_export\.c\s+tools\\xrt_single_header_impl\.c\s+-lWs2_32\s+-lIPHLPAPI\s+-lShell32\s+-o\s+build\\test\\tutorial\\host_export\.exe',
-        'build\\test\\tutorial\\host_export\.exe',
-        'copy\s+/Y\s+release\\win_x64\\include\\xrt_decl\.h\s+build\\test\\__xl_runtime\\xrt_decl\.h',
-        'copy\s+/Y\s+release\\win_x64\\include\\xruntime_decl\.h\s+build\\test\\__xl_runtime\\xruntime_decl\.h'
+        '"%XL6_BOOTSTRAP_CC%"\s+-std=c11\s+-Wall\s+-Wextra\s+-Werror\s+-Wno-unused-function\s+-Ibuild\\test\\tutorial\s+-Irelease\\win_x64\\include\s+build\\test\\tutorial\\11_export_to_c\.c\s+test\\fixtures\\example_projects\\tutorial_generated_c_host\.c\s+release\\win_x64\\xl\.dll\s+-o\s+build\\test\\tutorial\\host_export\.exe',
+        'build\\test\\tutorial\\host_export\.exe'
     )
     $requiredTutorialFiles = @(
         "01_entry_and_layout.xl",

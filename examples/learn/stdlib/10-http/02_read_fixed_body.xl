@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/stdlib/10-http/02_read_fixed_body.xl
+// 预期输出 tea。试着用两种长度不同的输入更新 Content-Length。
+// 请求头和正文都是内存数据。Content-Length 以字节为单位。
+
+func main(...) as int
+    auto wire = Buffer("POST /order HTTP/1.1\r\nHost: example.test\r\nContent-Length: 3\r\n\r\n")
+    auto request = Http1Head.request(wire)
+    if request == null then
+        throw ValueError "missing request head"
+    end
+
+    auto reader = Http1BodyReader(request.bodyPlan())
+    auto body = Buffer()
+    assert reader.readInto(b"tea", body) == HttpBodyStatus.data
+    assert reader.readInto(b"", body, true) == HttpBodyStatus.done
+    println(body.text())
+    return 0
+end

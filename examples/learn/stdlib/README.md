@@ -56,11 +56,14 @@
 ## 网络地址
 
 - [检查数字地址和端口](09-network/01_numeric_endpoint.xl)
+- [只通过本机 TCP 发送和读取字节](09-network/02_loopback_tcp.xl)
 
 ## HTTP
 
 - [从 HTTP 请求头读取方法和目标](10-http/01_parse_request.xl)
+- [按 Content-Length 读取 HTTP 消息正文](10-http/02_read_fixed_body.xl)
 
 ## WebSocket
 
 - [构造并读回 WebSocket 帧头](11-websocket/01_frame_header.xl)
+- [验证 HTTP 到 WebSocket 的升级应答](11-websocket/02_validate_upgrade.xl)

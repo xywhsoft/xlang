@@ -1,0 +1,22 @@
+// 运行 xl run examples/learn/language/06-objects/08_destroy_scope.xl
+// 预期输出 using sample，然后输出 closing sample。
+// 试着在 show 中创建第二个实例，观察退出函数时的清理顺序。
+
+class Session
+    string name = ""
+
+    create(string name)
+        self.name = name
+    end
+
+    destroy()
+        println("closing " + self.name)
+    end
+end
+
+func show()
+    Session session = Session("sample")
+    println("using " + session.name)
+end
+
+show()

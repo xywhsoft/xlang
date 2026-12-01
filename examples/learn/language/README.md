@@ -8,6 +8,7 @@
 
 - [打印第一行](01-start/01_hello.xl)
 - [声明和更新变量](01-start/02_variables.xl)
+- [用 typedef 给类型起别名](01-start/11_type_alias.xl)
 - [推断局部变量类型](01-start/03_type_inference.xl)
 - [用 const 固定一个值](01-start/04_constants.xl)
 - [用大小写区分标识符](01-start/07_identifier_case.xl)
@@ -25,6 +26,7 @@
 - [按顺序选择多个条件](02-control/04_elseif.xl)
 - [用 range 重复累加](02-control/02_for_range.xl)
 - [在条件成立时重复](02-control/03_while.xl)
+- [先执行循环体再判断条件](02-control/07_post_test_loop.xl)
 - [跳过不需要处理的循环项](02-control/05_continue.xl)
 - [在找到目标时结束循环](02-control/06_break.xl)
 
@@ -38,6 +40,7 @@
 - [接收两个返回值](03-functions/04_multiple_returns.xl)
 - [按参数类型选择函数重载](03-functions/07_overload.xl)
 - [向函数传入可变数量的值](03-functions/08_variadic.xl)
+- [接收不定数量的命名实参](03-functions/10_named_variadic.xl)
 - [把函数当作参数传递](03-functions/09_function_value.xl)
 - [让函数读取外层局部变量](03-functions/05_closure.xl)
 - [给函数传入类型参数](03-functions/06_generic_function.xl)
@@ -76,6 +79,8 @@
 - [用协议接受不同类型](06-objects/03_protocol.xl)
 - [匹配枚举并读取携带的值](06-objects/04_match_enum.xl)
 - [用同一个类定义保存不同类型的值](06-objects/07_generic_class.xl)
+- [在对象可能为空时读取字段](06-objects/09_safe_member.xl)
+- [在最后一个引用离开作用域时析构](06-objects/08_destroy_scope.xl)
 - [观察弱引用的对象是否还在](06-objects/06_weak_reference.xl)
 
 ## 组织多文件程序
@@ -89,6 +94,7 @@
 从一个只接收和返回 C 整数的小函数开始。
 
 - [调用同目录的 C 函数](08-interop/01_call_c.xl)
+- [从 C 使用 xlang 共享库](08-interop/README.md)
 
 ## 异步计算
 

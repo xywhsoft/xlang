@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/language/01-start/11_type_alias.xl
+// 预期输出 4。试着把 Count 换成 int，观察结果。
+
+typedef Count = int
+
+Count books = 4
+println(books)

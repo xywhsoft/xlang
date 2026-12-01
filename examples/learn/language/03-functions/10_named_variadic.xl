@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/language/03-functions/10_named_variadic.xl
+// 预期输出 3。试着省略 copies，观察默认数量。
+
+func amount(*** ) as int
+    if "copies" in arg then
+        return int(arg["copies"])
+    end
+    return 1
+end
+
+println(amount(copies = 3))

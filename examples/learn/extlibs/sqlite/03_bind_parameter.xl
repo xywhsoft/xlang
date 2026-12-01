@@ -1,0 +1,22 @@
+// 运行 xl run examples/learn/extlibs/sqlite/03_bind_parameter.xl
+// 需要 Windows 的 SQLite 0.1.0。预期输出 tea。
+// 试着绑定包含单引号的名称，查询文本保持原样。
+
+import sqlite
+
+point database = sqlite.sqlite3_open(":memory:")
+assert database != null
+try
+    point statement = sqlite.sqlite3_prepare_v2(database, "select ?")
+    assert statement != null
+    try
+        // 参数编号从 1 开始。结果列下标从 0 开始。
+        assert sqlite.sqlite3_bind_text(statement, 1, "tea") == sqlite.SQLITE_OK
+        assert sqlite.sqlite3_step(statement) == sqlite.SQLITE_ROW
+        println(sqlite.sqlite3_column_text(statement, 0))
+    finally
+        sqlite.sqlite3_finalize(statement)
+    end
+finally
+    sqlite.sqlite3_close(database)
+end

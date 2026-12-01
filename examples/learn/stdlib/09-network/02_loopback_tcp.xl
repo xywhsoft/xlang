@@ -1,0 +1,35 @@
+// 运行 xl run examples/learn/stdlib/09-network/02_loopback_tcp.xl
+// 只使用本机回环地址和系统分配的端口。预期输出 tea。
+// 试着换成更长的 ASCII 字符串。TCP 一次读取可能只返回部分字节。
+
+func transfer(NetEngine engine)
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto client = TcpStream(engine, listener.localAddress())
+    auto receiver = listener.accept(5000)
+    try
+        assert client.wait(TcpWait.open, 5000) == NetStatus.ok
+        bytes message = b"tea"
+        assert client.send(Buffer(message)) == NetStatus.ok
+
+        bytes received = b""
+        while received.length < message.length
+            bytes part = receiver.recv(message.length - received.length, 5000)
+            assert part.length > 0
+            received = received + part
+        end
+        println(encoding.decodeUtf8(received))
+    finally
+        receiver.close()
+        client.close()
+        listener.close()
+    end
+end
+
+auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+engine.start()
+try
+    transfer(engine)
+finally
+    engine.close()
+    assert engine.wait(5000)
+end

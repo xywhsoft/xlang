@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/stdlib/11-websocket/02_validate_upgrade.xl
+// 预期输出 upgrade accepted。本例在内存中生成请求和应答。
+// 试着用普通的 200 状态替换 101，观察客户端的验证错误。
+
+func main(...) as int
+    auto client = WsUpgrade.client("example.test")
+    auto request = Http1Head.request(Http1.requestHead("GET", "/ws", client.headers()))
+    if request == null then
+        throw ValueError "missing request"
+    end
+
+    auto serverUpgrade = WsUpgrade.server(request)
+    auto response = Http1Head.response(Http1.responseHead(101, "Switching Protocols", serverUpgrade.headers()))
+    if response == null then
+        throw ValueError "missing response"
+    end
+    auto agreed = client.checkResponse(response)
+    assert agreed.ready
+    println("upgrade accepted")
+    return 0
+end

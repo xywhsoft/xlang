@@ -44,7 +44,11 @@ def load_catalog():
         if not lesson['stdout'].endswith('\n'):
             raise ValueError(f'Expected output must end with a newline: {path}')
         paths.add(path)
-        for name in lesson.get('files', ()):
+        files = lesson.get('files', ())
+        host = lesson.get('host')
+        if host is not None and (host not in files or Path(host).suffix != '.c'):
+            raise ValueError(f'Invalid C host for {path}: {host}')
+        for name in files:
             file = Path(name)
             if file.name != name or file.suffix not in ('.xl', '.c'):
                 raise ValueError(f'Invalid accompanying file for {path}: {name}')
@@ -75,27 +79,45 @@ def install_lessons(runtime):
     return destination
 
 
-def update_runtime_index(runtime):
-    index = runtime / 'examples/README.md'
-    entry = '[从范例学 xlang](learn/README.md) 提供逐课运行和练习。'
-    if not index.exists():
-        index.write_text(f'# xlang 范例\n\n{entry}\n', encoding='utf-8')
-        return
+def add_index_entry(index, entry, target, legacy_labels=()):
     original = index.read_bytes()
     content = original
     line_end = b'\r\n' if b'\r\n' in original else b'\n'
-    if b'(learn/README.md)' not in content:
+    if target.encode('utf-8') not in content:
         heading, separator, rest = content.partition(line_end)
         content = heading + (separator or line_end) + line_end + entry.encode('utf-8') + line_end + rest
-    # Keep links for runners and advanced topics in the legacy index.
-    legacy_labels = (
-        ('**新人从这里开始**', '原版教程索引'),
-        ('## 推荐学习路径', '## 原版教程与专题路径'),
-    )
     for old, new in legacy_labels:
         content = content.replace(old.encode('utf-8'), new.encode('utf-8'))
     if content != original:
         index.write_bytes(content)
+
+
+def update_runtime_index(runtime):
+    root = runtime / 'examples'
+    index = root / 'README.md'
+    entry = '[从范例学 xlang](learn/README.md) 提供逐课运行和练习。'
+    if not index.exists():
+        index.write_text(f'# xlang 范例\n\n{entry}\n', encoding='utf-8')
+    else:
+        add_index_entry(index, entry, '(learn/README.md)', (
+            ('**新人从这里开始**', '原版教程索引'),
+            ('## 推荐学习路径', '## 原版教程与专题路径'),
+        ))
+
+    legacy = root / 'tutorial/README.md'
+    if legacy.is_file():
+        add_index_entry(
+            legacy,
+            '顺序学习请从[语言课程](../learn/language/README.md)开始。'
+            'C 宿主的当前命令见[共享库教程](../learn/language/08-interop/README.md)。',
+            '(../learn/language/README.md)',
+            (
+                ('xlang 的**主要学习入口**', 'xlang 的原版教程'),
+                ('学语言走本目录', '原版用法示例保留在本目录'),
+                ('生成 C/H 后和 `host_export.c` 一起编译验证', '生成 C/H，并用当前 ABI 回归夹具编译验证'),
+                ('生成 C/H 后并用当前 ABI 回归夹具编译验证', '生成 C/H，并用当前 ABI 回归夹具编译验证'),
+            ),
+        )
 
 
 def check_extension(runtime, extension):
@@ -160,6 +182,21 @@ def run_aot(compiler, source, linked_sources, arguments, work, env, packages):
     return run_command([executable, *arguments], standalone, standalone_env)
 
 
+def run_c_host(compiler, cc, source, host, work, env):
+    # Generate a header for the same library the independent C program calls.
+    windows = os.name == 'nt'
+    library = 'lesson.dll' if windows else 'liblesson.so'
+    executable = work / ('host.exe' if windows else 'host')
+    run_command([compiler, 'build', source, '-shared', '--emit-header', 'lesson.h', '-o', library],
+                work, env)
+    link = ['-DXL6_USE_SHARED', library] if windows else ['-L.', '-l:liblesson.so', '-Wl,-rpath,$ORIGIN']
+    run_command([cc, '-std=c11', '-Wall', '-Wextra', '-Werror', '-I.', host, *link, '-o', executable],
+                work, env)
+    host_env = env.copy()
+    host_env.pop('XLANG_PACKAGE_PATH', None)
+    return run_command([executable], work, host_env)
+
+
 def check_output(actual, expected):
     if actual != expected:
         raise ValueError(f'expected {expected!r}, got {actual!r}')
@@ -170,7 +207,8 @@ def main():
     parser.add_argument('--runtime', type=Path)
     parser.add_argument('--track', choices=TRACKS, action='append')
     parser.add_argument('--install', action='store_true', help='Copy the lessons into this runtime and check the copies')
-    parser.add_argument('--aot', action='store_true', help='Also build and execute each lesson as a standalone program')
+    parser.add_argument('--aot', action='store_true', help='Also build and execute each xlang entry as a standalone program')
+    parser.add_argument('--cc', default='gcc', help='C compiler for independent host lessons (default: gcc)')
     parser.add_argument('--report', type=Path)
     args = parser.parse_args()
 
@@ -213,18 +251,24 @@ def main():
                 companions = [source.parent / name for name in lesson.get('files', ())]
                 if companions:
                     row['files'] = {file.name: digest(file) for file in companions}
-                linked_sources = [file for file in companions if file.suffix == '.c']
-                arguments = lesson.get('args', [])
                 run_command([compiler, 'check', source], work, env)
-                command = [compiler, 'run', source, *linked_sources]
-                if arguments:
-                    command += ['--', *arguments]
-                check_output(run_command(command, work, env), lesson['stdout'])
-                row['check'] = row['jit'] = True
-                if args.aot:
-                    output = run_aot(compiler, source, linked_sources, arguments, work, env, packages)
+                row['check'] = True
+                if 'host' in lesson:
+                    output = run_c_host(compiler, args.cc, source, source.parent / lesson['host'], work, env)
                     check_output(output, lesson['stdout'])
-                    row['aot'] = True
+                    row['host'] = True
+                else:
+                    linked_sources = [file for file in companions if file.suffix == '.c']
+                    arguments = lesson.get('args', [])
+                    command = [compiler, 'run', source, *linked_sources]
+                    if arguments:
+                        command += ['--', *arguments]
+                    check_output(run_command(command, work, env), lesson['stdout'])
+                    row['jit'] = True
+                    if args.aot:
+                        output = run_aot(compiler, source, linked_sources, arguments, work, env, packages)
+                        check_output(output, lesson['stdout'])
+                        row['aot'] = True
                 row['passed'] = True
                 print(f'PASS {lesson["path"]}', flush=True)
             except (OSError, ValueError, subprocess.TimeoutExpired) as error:

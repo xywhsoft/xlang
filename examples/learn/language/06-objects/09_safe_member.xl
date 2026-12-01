@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/language/06-objects/09_safe_member.xl
+// 预期依次输出 tea 和 unassigned。试着换成另一个名称。
+
+class Order
+    string name = "tea"
+end
+
+Order? order = Order()
+println(order?.name ?? "unassigned")
+order = null
+println(order?.name ?? "unassigned")

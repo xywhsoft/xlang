@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/language/02-control/07_post_test_loop.xl
+// 预期输出 1。把上限改成 3，观察执行次数。
+// 即使第一次检查时条件不成立，do 循环也已经执行过一次。
+
+int attempts = 0
+do
+    attempts += 1
+while attempts < 0 end
+println(attempts)

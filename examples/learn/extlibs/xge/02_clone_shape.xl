@@ -1,0 +1,22 @@
+// 运行 xl run examples/learn/extlibs/xge/02_clone_shape.xl
+// 需要匹配的 XGE 3.0.0。预期依次输出 7、9，无需显示设备。
+// 试着把副本的编号改为 10。原形状保留自己的编号。
+
+import xge
+
+auto shape = xge.createShape()
+try
+    shape.moveTo(0, 0)
+    shape.lineTo(20, 10)
+    shape.id(7)
+    auto copy = shape.clone()
+    try
+        copy.id(9)
+        println(int(shape.idGet()))
+        println(int(copy.idGet()))
+    finally
+        copy.close()
+    end
+finally
+    shape.close()
+end

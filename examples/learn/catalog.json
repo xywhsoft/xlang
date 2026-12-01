@@ -55,6 +55,11 @@
       "stdout": "3\nthree\n"
     },
     {
+      "path": "language/01-start/11_type_alias.xl",
+      "title": "用 typedef 给类型起别名",
+      "stdout": "4\n"
+    },
+    {
       "path": "language/02-control/01_if_else.xl",
       "title": "按条件选择分支",
       "stdout": "free shipping\n"
@@ -83,6 +88,11 @@
       "path": "language/02-control/06_break.xl",
       "title": "在找到目标时结束循环",
       "stdout": "3\n"
+    },
+    {
+      "path": "language/02-control/07_post_test_loop.xl",
+      "title": "先执行循环体再判断条件",
+      "stdout": "1\n"
     },
     {
       "path": "language/03-functions/01_return_value.xl",
@@ -128,6 +138,11 @@
       "path": "language/03-functions/09_function_value.xl",
       "title": "把函数当作参数传递",
       "stdout": "6\n"
+    },
+    {
+      "path": "language/03-functions/10_named_variadic.xl",
+      "title": "接收不定数量的命名实参",
+      "stdout": "3\n"
     },
     {
       "path": "language/04-data/01_array_index.xl",
@@ -210,6 +225,16 @@
       "stdout": "tea\n4\n"
     },
     {
+      "path": "language/06-objects/08_destroy_scope.xl",
+      "title": "在最后一个引用离开作用域时析构",
+      "stdout": "using sample\nclosing sample\n"
+    },
+    {
+      "path": "language/06-objects/09_safe_member.xl",
+      "title": "在对象可能为空时读取字段",
+      "stdout": "tea\nunassigned\n"
+    },
+    {
       "path": "language/07-modules/01_import_function.xl",
       "title": "从同目录的模块导入函数",
       "stdout": "12\n",
@@ -224,6 +249,33 @@
       "files": [
         "quantity.c"
       ]
+    },
+    {
+      "path": "language/08-interop/02_export_function.xl",
+      "title": "用生成的头文件从 C 调用 xlang",
+      "stdout": "42\n",
+      "files": [
+        "call_function.c"
+      ],
+      "host": "call_function.c"
+    },
+    {
+      "path": "language/08-interop/03_export_pair.xl",
+      "title": "从 C 接收 xlang 的多个返回值",
+      "stdout": "8\n2\n",
+      "files": [
+        "call_pair.c"
+      ],
+      "host": "call_pair.c"
+    },
+    {
+      "path": "language/08-interop/04_export_data.xl",
+      "title": "从 C 读取导出常量并更新变量",
+      "stdout": "42\n42\n",
+      "files": [
+        "access_data.c"
+      ],
+      "host": "access_data.c"
     },
     {
       "path": "language/09-async/01_await_value.xl",
@@ -321,14 +373,29 @@
       "stdout": "8080\n"
     },
     {
+      "path": "stdlib/09-network/02_loopback_tcp.xl",
+      "title": "只通过本机 TCP 发送和读取字节",
+      "stdout": "tea\n"
+    },
+    {
       "path": "stdlib/10-http/01_parse_request.xl",
       "title": "从 HTTP 请求头读取方法和目标",
       "stdout": "GET\n/health\n"
     },
     {
+      "path": "stdlib/10-http/02_read_fixed_body.xl",
+      "title": "按 Content-Length 读取 HTTP 消息正文",
+      "stdout": "tea\n"
+    },
+    {
       "path": "stdlib/11-websocket/01_frame_header.xl",
       "title": "构造并读回 WebSocket 帧头",
       "stdout": "3\n"
+    },
+    {
+      "path": "stdlib/11-websocket/02_validate_upgrade.xl",
+      "title": "验证 HTTP 到 WebSocket 的升级应答",
+      "stdout": "upgrade accepted\n"
     },
     {
       "path": "extlibs/ansi/01_strip_style.xl",
@@ -415,6 +482,18 @@
       ]
     },
     {
+      "path": "extlibs/sqlite/03_bind_parameter.xl",
+      "title": "用参数绑定向 SQLite 查询传值",
+      "stdout": "tea\n",
+      "extension": {
+        "name": "sqlite",
+        "version": "0.1.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
       "path": "extlibs/toml/01_read_integer.xl",
       "title": "读取 TOML 中的数字键值",
       "stdout": "4\n",
@@ -469,6 +548,15 @@
       "path": "extlibs/xge/01_create_shape.xl",
       "title": "创建二维路径并释放形状",
       "stdout": "7\n",
+      "extension": {
+        "name": "xge",
+        "version": "3.0.0"
+      }
+    },
+    {
+      "path": "extlibs/xge/02_clone_shape.xl",
+      "title": "复制形状后单独修改副本",
+      "stdout": "7\n9\n",
       "extension": {
         "name": "xge",
         "version": "3.0.0"

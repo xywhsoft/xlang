@@ -1,0 +1,5 @@
+// 按本章 README 中的命令生成 lesson.h 和共享库，再编译 access_data.c。
+// 预期输出两行 42。试着修改初始库存，保持常量不变。
+
+export "lesson_stock" int stock = 40
+export "lesson_capacity" const int capacity = 42

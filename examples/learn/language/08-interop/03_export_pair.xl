@@ -1,0 +1,6 @@
+// 按本章 README 中的命令生成 lesson.h 和共享库，再编译 call_pair.c。
+// 预期依次输出 8、2。试着改动 C 宿主传入的两个值。
+
+export "lesson_sum_difference" func sumAndDifference(c_int left, c_int right) as (c_int, c_int)
+    return left + right, left - right
+end

@@ -39,6 +39,7 @@
 使用 CPU 几何操作练习资源生命周期。
 
 - [创建二维路径并释放形状](xge/01_create_shape.xl)
+- [复制形状后单独修改副本](xge/02_clone_shape.xl)
 
 ## CSV 1.0.0（Windows）
 
@@ -54,6 +55,7 @@
 
 - [打开和关闭内存数据库](sqlite/01_open_memory.xl)
 - [执行查询并读取第一列](sqlite/02_read_query.xl)
+- [用参数绑定向 SQLite 查询传值](sqlite/03_bind_parameter.xl)
 
 ## Zstd 1.0.0（Windows）
 
