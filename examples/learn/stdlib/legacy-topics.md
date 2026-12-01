@@ -10,6 +10,9 @@
 | `text/stdlib_regex.xl`、`text/stdlib_text_pattern.xl` | [找第一段数字](01-text/04_find_number.xl)、[命名捕获](01-text/05_named_capture.xl) | Unicode 校验、不同位置单位、正则集合与诊断。旧正则文件中的部分调用形式来自早期接口。 |
 | `text/stdlib_json.xl` | [读取字段](02-json/01_read_field.xl)、[写数组](02-json/02_write_array.xl)、[校验](02-json/03_validate_json.xl)、[汇总 JSON 数据文件](12-inventory/README.md) | 序列化选项和 JSON 文件接口。 |
 | `io/stdlib_path_file.xl`、`io/stdlib_fs_paths_text.xl`、`io/stdlib_fs_tree_temp.xl` | [提取文件名](03-files/01_path_parts.xl)、[临时文件读写](03-files/02_temporary_text.xl) | 文件流、原子写入、复制和清理目录树。 |
+| `io/stdlib_io.xl`、`io/stdlib_io_native.xl` | [定长读取](03-files/03_read_exact.xl)、[逐行读取](03-files/04_read_lines.xl)、[按上限复制](03-files/05_copy_up_to.xl) | 原生文件流、标准流、精确复制和刷新。 |
+| `io/stdlib_fs_async.xl` | [等待文件读取](03-files/06_read_file_async.xl) | 原子写入、句柄和指定偏移读取。 |
+| `io/stdlib_vfs.xl` | [挂载内存资源](03-files/07_mount_memory.xl) | 挂载实体目录和归档，资源接管与释放。 |
 | `time/stdlib_time.xl`、`time/stdlib_time_calendar.xl` | [格式化](04-time/01_format_date.xl)、[解析](04-time/02_parse_time.xl)、[按日历加天数](04-time/03_add_days.xl) | 日期区间、ISO 周、固定偏移与运行地时区。 |
 | `io/stdlib_buffer.xl`、`text/stdlib_codec.xl` | [读取内嵌零的字节数](05-bytes/01_embedded_zero.xl)、[Base64 编码](05-bytes/02_base64.xl)、[追加数据](05-bytes/03_append_buffer.xl)、[取出字节值](05-bytes/04_snapshot_bytes.xl) | 缓冲区预留、插入、解码、十六进制与表单编码。 |
 | `core/stdlib_math.xl` | [平方根](06-math/01_square_root.xl) | 超越函数、浮点边界与其他数学操作。 |

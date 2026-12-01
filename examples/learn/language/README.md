@@ -2,6 +2,8 @@
 
 [返回学习入口](../README.md)
 
+正在读 Windows 原版教程时，可按[原版教程对照](legacy-topics.md)找到对应的短课。
+
 ## 开始写程序
 
 先打印一行，再理解变量、字面量和程序输入。
@@ -24,6 +26,8 @@
 
 - [按条件选择分支](02-control/01_if_else.xl)
 - [按顺序选择多个条件](02-control/04_elseif.xl)
+- [用短路条件避免除零](02-control/08_short_circuit.xl)
+- [用位运算读取和清除标志](02-control/09_bit_flags.xl)
 - [用 range 重复累加](02-control/02_for_range.xl)
 - [在条件成立时重复](02-control/03_while.xl)
 - [先执行循环体再判断条件](02-control/07_post_test_loop.xl)
@@ -61,6 +65,8 @@
 根据单个值的语义选择类型。
 
 - [为可空值提供默认值](04-data/02_nullable_default.xl)
+- [只给 null 值赋一个默认值](04-data/09_fill_null.xl)
+- [用安全索引为缺失元素提供默认值](04-data/10_safe_index.xl)
 - [用 currency 精确累加金额](04-data/03_currency.xl)
 
 ## 错误处理
@@ -68,6 +74,7 @@
 在输入边界抛出有类型的错误并处理它。
 
 - [捕捉输入验证错误](05-errors/01_catch_value_error.xl)
+- [观察 finally 和错误捕捉的执行顺序](05-errors/02_run_finally.xl)
 
 ## 对象、协议与枚举
 
@@ -98,6 +105,8 @@
 
 ## 异步计算
 
-从有确定结果的异步函数学习 future 和 await。
+先等待一个异步函数的结果，再调度普通函数并处理异步错误。
 
 - [等待异步函数返回结果](09-async/01_await_value.xl)
+- [调度普通函数并等待结果](09-async/02_spawn_function.xl)
+- [捕捉 await 传播的错误](09-async/03_catch_await_error.xl)

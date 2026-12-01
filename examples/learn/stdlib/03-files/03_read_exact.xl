@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/03-files/03_read_exact.xl
+// 预期依次输出 3 和 C。试着在末尾加一个字母，再把第二次读取的数量改成 2。
+// Reader 记住读取位置。readExact 每次取出指定数量的字节。
+
+auto reader = io.fromBytes(b"A\0BC")
+try
+    bytes header = reader.readExact(3)
+    println(header.length)
+    println(encoding.decodeUtf8(reader.readExact(1)))
+finally
+    reader.close()
+end

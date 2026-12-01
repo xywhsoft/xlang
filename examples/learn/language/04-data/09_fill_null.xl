@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/language/04-data/09_fill_null.xl
+// 预期两行都是 guest。把初始值设成 Lin，再观察两次赋值。
+
+string? name = null
+name ?= "guest"
+println(name ?? "missing")
+
+// ?= 只在左边为 null 时赋值。
+name ?= "backup"
+println(name ?? "missing")

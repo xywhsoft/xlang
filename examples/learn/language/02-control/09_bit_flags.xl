@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/language/02-control/09_bit_flags.xl
+// 预期依次输出 true、false 和 true。试着把最后一次清除的标记改成 canRead。
+
+int canRead = 1 << 0
+int canWrite = 1 << 1
+int flags = canRead | canWrite
+
+println((flags & canWrite) != 0)
+flags = flags & ~canWrite
+println((flags & canWrite) != 0)
+println((flags & canRead) != 0)

@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/03-files/07_mount_memory.xl
+// 预期输出 ready。试着把挂载前缀从 /app 改成 /demo，并一起修改读取路径。
+// 资源放在内存里，Vfs 将它们暴露为带挂载前缀的路径。
+
+auto filesystem = vfs.create()
+auto resources = vfs.memory()
+resources.put("status.txt", b"ready")
+resources.seal()
+
+auto mounted = filesystem.mount("/app", resources)
+try
+    println(encoding.decodeUtf8(filesystem.readBytes("/app/status.txt")))
+finally
+    mounted.unmount()
+end

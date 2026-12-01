@@ -22,10 +22,15 @@
 
 ## 路径和文件
 
-先处理路径字符串，再在临时目录中读写；运行后清理。
+先处理路径和临时文件，再用纯内存流练习如何读取与复制，最后尝试异步文件和虚拟路径。
 
 - [从路径文本提取文件名](03-files/01_path_parts.xl)
 - [写入并读取临时文本文件](03-files/02_temporary_text.xl)
+- [从 Reader 读取指定数量的字节](03-files/03_read_exact.xl)
+- [逐行读取并去掉行尾](03-files/04_read_lines.xl)
+- [按上限复制并查看实际字节数](03-files/05_copy_up_to.xl)
+- [等待异步文件读取](03-files/06_read_file_async.xl)
+- [从虚拟路径读取挂载的内存资源](03-files/07_mount_memory.xl)
 
 ## 日期和时间
 

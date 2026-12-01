@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/03-files/04_read_lines.xl
+// 预期依次输出 tea 和 rice。试着追加一行以 \n 结尾的文字。
+// 行迭代器接管 Reader，返回的内容已去掉 CRLF 或 LF 行尾。
+
+auto lines = io.lines(io.fromBytes(b"tea\r\nrice\n"))
+try
+    for line in lines
+        println(encoding.decodeUtf8(line))
+    end
+finally
+    lines.close()
+end

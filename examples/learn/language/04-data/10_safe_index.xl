@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/language/04-data/10_safe_index.xl
+// 预期依次输出 tea 和 missing。试着在数组末尾补足四个元素。
+
+array<string> items = ["tea", "rice"]
+println(items?[0] ?? "missing")
+
+// 安全索引越界时返回 null，再用 ?? 选择可读文本。
+println(items?[3] ?? "missing")

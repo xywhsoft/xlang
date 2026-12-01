@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/03-files/06_read_file_async.xl
+// 预期输出 tea。换一段文本，再等待异步读取。运行结束后清理临时目录。
+
+string work = dir.temp(prefix="xlang-async-file-lesson-")
+try
+    string source = path.join(work, "stock.bin")
+    assert file.writeBytes(source, b"tea")
+
+    future<bytes> pending = file.readBytesAsync(source)
+    println(encoding.decodeUtf8(await pending))
+finally
+    assert dir.delete(work)
+end

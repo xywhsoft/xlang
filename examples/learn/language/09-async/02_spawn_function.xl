@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/language/09-async/02_spawn_function.xl
+// 预期输出 30。改变单价或件数，再等待计算结果。
+
+func total(int price, int quantity) as int
+    return price * quantity
+end
+
+// task.spawn 调度普通函数，并返回一个可以等待的 future。
+future<int> pending = task.spawn(total, 6, 5)
+println(await pending)

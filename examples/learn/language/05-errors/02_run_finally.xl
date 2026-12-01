@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/language/05-errors/02_run_finally.xl
+// 预期先输出 cleanup，再输出 empty item。把输入改成 tea，观察正常路径顺序。
+
+func showItem(string name)
+    try
+        if name == "" then
+            throw ValueError "empty item"
+        end
+        println(name)
+    finally
+        println("cleanup")
+    end
+end
+
+try
+    showItem("")
+catch ValueError error
+    println(error.message)
+end

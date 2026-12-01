@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/language/09-async/03_catch_await_error.xl
+// 预期输出 quantity must be positive。把参数改成 3，应输出 6。
+
+async func doubleQuantity(int quantity) as int
+    if quantity < 1 then
+        throw ValueError "quantity must be positive"
+    end
+    return quantity * 2
+end
+
+future<int> pending = doubleQuantity(0)
+try
+    println(await pending)
+catch ValueError error
+    println(error.message)
+end

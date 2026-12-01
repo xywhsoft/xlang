@@ -122,6 +122,11 @@ def update_runtime_index(runtime):
                 ('生成 C/H 后并用当前 ABI 回归夹具编译验证', '生成 C/H，并用当前 ABI 回归夹具编译验证'),
             ),
         )
+        add_index_entry(
+            legacy,
+            '查找某一课的当前版本时，请看[原版教程对照](../learn/language/legacy-topics.md)。',
+            '(../learn/language/legacy-topics.md)',
+        )
 
     legacy_stdlib = root / 'stdlib/README.md'
     if legacy_stdlib.is_file():

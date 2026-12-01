@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/03-files/05_copy_up_to.xl
+// 预期依次输出 3 和 tea。试着把复制上限从 5 降到 2。
+// copyUpTo 在读到末尾时返回实际复制的字节数。
+
+auto reader = io.fromBytes(b"tea")
+auto writer = io.bufferWriter()
+try
+    int copied = io.copyUpTo(reader, writer, 5)
+    println(copied)
+    println(encoding.decodeUtf8(writer.toBytes()))
+finally
+    writer.close()
+    reader.close()
+end

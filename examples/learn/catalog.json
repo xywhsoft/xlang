@@ -95,6 +95,16 @@
       "stdout": "1\n"
     },
     {
+      "path": "language/02-control/08_short_circuit.xl",
+      "title": "用短路条件避免除零",
+      "stdout": "false\ntrue\n"
+    },
+    {
+      "path": "language/02-control/09_bit_flags.xl",
+      "title": "用位运算读取和清除标志",
+      "stdout": "true\nfalse\ntrue\n"
+    },
+    {
       "path": "language/03-functions/01_return_value.xl",
       "title": "由函数返回一个值",
       "stdout": "12\n"
@@ -185,9 +195,24 @@
       "stdout": "11\n"
     },
     {
+      "path": "language/04-data/09_fill_null.xl",
+      "title": "只给 null 值赋一个默认值",
+      "stdout": "guest\nguest\n"
+    },
+    {
+      "path": "language/04-data/10_safe_index.xl",
+      "title": "用安全索引为缺失元素提供默认值",
+      "stdout": "tea\nmissing\n"
+    },
+    {
       "path": "language/05-errors/01_catch_value_error.xl",
       "title": "捕捉输入验证错误",
       "stdout": "quantity must be positive\n"
+    },
+    {
+      "path": "language/05-errors/02_run_finally.xl",
+      "title": "观察 finally 和错误捕捉的执行顺序",
+      "stdout": "cleanup\nempty item\n"
     },
     {
       "path": "language/06-objects/01_constructor.xl",
@@ -283,6 +308,16 @@
       "stdout": "42\n"
     },
     {
+      "path": "language/09-async/02_spawn_function.xl",
+      "title": "调度普通函数并等待结果",
+      "stdout": "30\n"
+    },
+    {
+      "path": "language/09-async/03_catch_await_error.xl",
+      "title": "捕捉 await 传播的错误",
+      "stdout": "quantity must be positive\n"
+    },
+    {
       "path": "stdlib/01-text/01_trim.xl",
       "title": "去掉输入两端的空白",
       "stdout": "green tea\n"
@@ -331,6 +366,31 @@
       "path": "stdlib/03-files/02_temporary_text.xl",
       "title": "写入并读取临时文本文件",
       "stdout": "tea\n"
+    },
+    {
+      "path": "stdlib/03-files/03_read_exact.xl",
+      "title": "从 Reader 读取指定数量的字节",
+      "stdout": "3\nC\n"
+    },
+    {
+      "path": "stdlib/03-files/04_read_lines.xl",
+      "title": "逐行读取并去掉行尾",
+      "stdout": "tea\nrice\n"
+    },
+    {
+      "path": "stdlib/03-files/05_copy_up_to.xl",
+      "title": "按上限复制并查看实际字节数",
+      "stdout": "3\ntea\n"
+    },
+    {
+      "path": "stdlib/03-files/06_read_file_async.xl",
+      "title": "等待异步文件读取",
+      "stdout": "tea\n"
+    },
+    {
+      "path": "stdlib/03-files/07_mount_memory.xl",
+      "title": "从虚拟路径读取挂载的内存资源",
+      "stdout": "ready\n"
     },
     {
       "path": "stdlib/04-time/01_format_date.xl",
