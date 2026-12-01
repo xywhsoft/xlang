@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/ical/01_read_folded_summary.xl
+// 需要 Windows 发行目录中的 iCalendar 1.0.0。预期输出 周例会。
+// SUMMARY 的下一行以空格开头，解析时与上一行接起来。试着换一个折行标题。
+
+import ical
+
+func main(...) as int
+    string document = ("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//xlang//lesson//EN\r\n" +
+        "BEGIN:VEVENT\r\nUID:meeting@example.test\r\nDTSTAMP:20260201T000000Z\r\n" +
+        "DTSTART:20260202T090000Z\r\nSUMMARY:周\r\n 例会\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n")
+    var calendar = ical.parse(document)
+    println(string(calendar["events"][0]["summary"]))
+    return 0
+end

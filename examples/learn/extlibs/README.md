@@ -94,6 +94,40 @@
 - [编码并读回 MessagePack 数组](msgpack/01_encode_array.xl)
 - [解码含零字节的二进制值](msgpack/02_decode_binary.xl)
 
+## XML、订阅源与文档
+
+先读写 XML 节点，再按事件遍历文档。订阅源、日历和属性列表使用各自的字段。最后把 Markdown 转成 HTML。
+
+### XML DOM 1.0.0（Windows）
+
+- [从 XML 节点读取属性和文字](xml-dom/01_read_node.xl)
+- [更新一个属性并输出 XML](xml-dom/02_update_attribute.xl)
+
+### XML SAX 1.0.0（Windows）
+
+- [按顺序读取元素开始事件](xml-sax/01_read_start_events.xl)
+- [从临时文件统计指定元素](xml-sax/02_count_file_elements.xl)
+
+### RSS 1.0.0（Windows）
+
+- [读取订阅源名称和条目标题](rss/01_read_titles.xl)
+- [生成 RSS 并读回含特殊字符的标题](rss/02_build_feed.xl)
+
+### iCalendar 1.0.0（Windows）
+
+- [读出折行的事件标题](ical/01_read_folded_summary.xl)
+- [生成事件并读回开始时间](ical/02_build_event.xl)
+
+### Plist 1.0.0（Windows）
+
+- [用 XML 属性列表保存配置](plist/01_read_xml_config.xl)
+- [在二进制属性列表中保存 UID](plist/02_read_binary_uid.xl)
+
+### MD4C 0.1.0（Windows）
+
+- [将 Markdown 标题和粗体转成 HTML](md4c/01_render_markdown.xl)
+- [把原生 HTML 标签当作文字渲染](md4c/02_render_raw_tag_as_text.xl)
+
 ## 命令行与终端
 
 ### CLI 1.0.0

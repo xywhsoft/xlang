@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/plist/01_read_xml_config.xl
+// 需要 Windows 发行目录中的 Plist 1.0.0。预期依次输出 tea 和 3。
+// stringify 生成 XML 属性列表。把数量改成 7，再读回数字。
+
+import plist
+
+func main(...) as int
+    var settings = {"drink": "tea", "quantity": 3}
+    string document = plist.stringify(settings)
+    var restored = plist.loads(document)
+    println(string(restored["drink"]))
+    println(int(restored["quantity"]))
+    return 0
+end

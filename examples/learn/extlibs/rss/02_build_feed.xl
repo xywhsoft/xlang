@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/extlibs/rss/02_build_feed.xl
+// 需要 Windows 发行目录中的 RSS 1.0.0。预期依次输出 true 和 Tea & rice。
+// 把标题改成包含 < 的文字，再把检查的实体改为 &lt;。读回的标题应保留 <。
+
+import rss
+
+func main(...) as int
+    var channel = {"title": "Menu notes", "link": "https://example.test/menu",
+        "description": "Menu updates"}
+    var entries = [{"title": "Tea & rice", "link": "https://example.test/menu/today"}]
+
+    string xml = rss.buildRSS(channel, entries)
+    println(string.contains(xml, "&amp;"))
+    var restored = rss.parseRSS(xml)
+    println(string(restored["items"][0]["title"]))
+    return 0
+end

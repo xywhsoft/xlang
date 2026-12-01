@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/plist/02_read_binary_uid.xl
+// 需要 Windows 发行目录中的 Plist 1.0.0。预期依次输出 true 和 42。
+// binary 格式保留 UID 类型。试着改动 UID 的数字再读回。
+
+import plist
+
+func main(...) as int
+    var state = {"record": plist.uid(42)}
+    Buffer document = plist.dumps(state, "binary")
+    var restored = plist.loads(document)
+    var record = restored["record"]
+    println(plist.isUid(record))
+    println(plist.uidValue(record))
+    return 0
+end

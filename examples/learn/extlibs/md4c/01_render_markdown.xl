@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/extlibs/md4c/01_render_markdown.xl
+// 需要 Windows 发行目录中的 MD4C 0.1.0。预期输出标题和一段带粗体的 HTML。
+// 试着把标题开头的 # 改成 ##，看看生成的标签。
+
+import md4c
+
+func main(...) as int
+    string markdown = "# Menu\n\nTry **tea**."
+    print(md4c.html(markdown))
+    return 0
+end

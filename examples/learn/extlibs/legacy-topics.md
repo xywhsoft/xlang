@@ -22,3 +22,9 @@
 | `algo/consistent_hash.xl` | [为键查找节点](consistent-hash/01_route_key.xl)、[新增节点](consistent-hash/02_add_node.xl) | `routing_changes.xl` 演示扩容后再删除节点和空环。 |
 | `algo/hyperloglog.xl` | [估计去重数](hyperloglog/01_estimate_unique.xl)、[合并计数](hyperloglog/02_merge_estimates.xl) | `shard_union.xl` 演示重叠分片和重复合并。 |
 | `algo/statistics.xl` | [均值与中位数](statistics/01_mean_and_median.xl)、[分位值](statistics/02_read_percentiles.xl) | `distribution.xl` 演示方差、四分位距与协方差等统计量。 |
+| `data_format/xml_dom.xl` | [读节点](xml-dom/01_read_node.xl)、[更新属性](xml-dom/02_update_attribute.xl) | `move_nodes.xl` 演示移动与重新挂接节点。 |
+| `data_format/xml_sax.xl` | [读开始事件](xml-sax/01_read_start_events.xl)、[统计文件元素](xml-sax/02_count_file_elements.xl) | `catalog_stream.xl` 演示遍历、输入限制和恢复。 |
+| `data_format/rss.xl` | [读取标题](rss/01_read_titles.xl)、[生成订阅源](rss/02_build_feed.xl) | `atom_links.xl` 演示 Atom 的链接字段和往返。 |
+| `data_format/ical.xl` | [处理折行](ical/01_read_folded_summary.xl)、[生成事件](ical/02_build_event.xl) | `folded_calendar.xl` 演示说明文字的换行与重新输出。 |
+| `data_format/plist.xl` | [XML 属性列表](plist/01_read_xml_config.xl)、[二进制 UID](plist/02_read_binary_uid.xl) | `portable_state.xl` 演示类型与条目数限制。 |
+| `data_format/md4c.xl` | [渲染 Markdown](md4c/01_render_markdown.xl)、[把原生标签作为文字](md4c/02_render_raw_tag_as_text.xl) | `article.xl` 演示从文件生成含表格的 HTML。 |

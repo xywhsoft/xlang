@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/xml-dom/02_update_attribute.xl
+// 需要 Windows 发行目录中的 xml.dom 1.0.0。预期输出一行状态为 ready 的 XML。
+// 试着在序列化前把状态改成 sent。
+
+import xml.dom
+
+func main(...) as int
+    auto document = xml.dom.parse("<order status='new'>tea</order>")
+    auto order = document.documentElement
+    order.setAttribute("status", "ready")
+    println(document.stringify())
+    return 0
+end

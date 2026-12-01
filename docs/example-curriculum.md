@@ -111,6 +111,8 @@ python -X utf8 tools/check_learning_examples.py --aot --with-local-services --le
 
 第十八批在 Windows 加入查找、缓存和统计路线。先练 LRU、SkipList 与 RTree，再观察一致性哈希新增节点时的路由变化，最后比较 HyperLogLog 的调用次数和去重估计值，通过 Statistics 读出不同统计量。[旧扩展库专题对照](../examples/learn/extlibs/legacy-topics.md)新增六份原版脚本的对应入口。
 
+第十九批把 XML 节点编辑、按事件扫描、RSS 订阅源、iCalendar 日历、Plist 属性列表和 Markdown 渲染分成独立课例。XML SAX 的文件课会关闭事件读取器并清理临时目录，其余练习直接使用内存数据。旧扩展库专题对照补上六份原版文档范例。
+
 在两平台发行目录都就绪后，用库存工具核对每个已安装包的版本、包内示例、学习课程及旧中央范例路径。切换旧入口前，可以用这份报告找出尚无课程或版本无法匹配的包。
 
 ```sh

@@ -1,0 +1,28 @@
+// 运行 xl run examples/learn/extlibs/xml-sax/02_count_file_elements.xl
+// 需要 Windows 发行目录中的 xml.sax 1.0.0。预期输出 2。
+// 在写入的 XML 里再加一个 item，运行后仍会清理临时目录。
+
+import xml.sax
+
+func main(...) as int
+    string work = dir.temp(prefix="xlang-sax-lesson-")
+    try
+        string filename = path.join(work, "menu.xml")
+        assert file.writeText(filename, "<menu><item>tea</item><item>rice</item></menu>")
+        auto events = xml.sax.open(filename)
+        try
+            int count = 0
+            for event in events
+                if event["type"] == "start" and event["name"] == "item" then
+                    count += 1
+                end
+            end
+            println(count)
+        finally
+            events.close()
+        end
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

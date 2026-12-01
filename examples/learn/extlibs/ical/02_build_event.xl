@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/ical/02_build_event.xl
+// 需要 Windows 发行目录中的 iCalendar 1.0.0。预期依次输出 Tea tasting 和 20260202T090000Z。
+// 时间末尾的 Z 表示 UTC。试着调整开始时刻，再观察解析出的值。
+
+import ical
+
+func main(...) as int
+    var event = {"uid": "tasting@example.test", "dtstamp": "20260201T000000Z",
+        "dtstart": "20260202T090000Z", "summary": "Tea tasting"}
+    string document = ical.build({"events": [event]})
+    var restored = ical.parse(document)
+    println(string(restored["events"][0]["summary"]))
+    println(string(restored["events"][0]["dtstart"]))
+    return 0
+end

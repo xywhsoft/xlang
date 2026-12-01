@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/extlibs/rss/01_read_titles.xl
+// 需要 Windows 发行目录中的 RSS 1.0.0。预期依次输出 Menu notes 和 Tea today。
+// 数据来自内存中的订阅源文本。试着增加一条 item。
+
+import rss
+
+func main(...) as int
+    string xml = ("<rss version='2.0'><channel><title>Menu notes</title>" +
+        "<link>https://example.test/menu</link><description>Menu updates</description>" +
+        "<item><title>Tea today</title></item></channel></rss>")
+    var feed = rss.parseRSS(xml)
+    println(string(feed["title"]))
+    for item in feed["items"]
+        println(string(item["title"]))
+    end
+    return 0
+end

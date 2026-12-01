@@ -782,6 +782,30 @@
       ]
     },
     {
+      "path": "extlibs/ical/01_read_folded_summary.xl",
+      "title": "读出折行的事件标题",
+      "stdout": "周例会\n",
+      "extension": {
+        "name": "ical",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/ical/02_build_event.xl",
+      "title": "生成事件并读回开始时间",
+      "stdout": "Tea tasting\n20260202T090000Z\n",
+      "extension": {
+        "name": "ical",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
       "path": "extlibs/ini/01_read_port.xl",
       "title": "从 INI 节读取端口",
       "stdout": "8080\n",
@@ -896,6 +920,30 @@
       ]
     },
     {
+      "path": "extlibs/md4c/01_render_markdown.xl",
+      "title": "将 Markdown 标题和粗体转成 HTML",
+      "stdout": "<h1>Menu</h1>\n<p>Try <strong>tea</strong>.</p>\n",
+      "extension": {
+        "name": "md4c",
+        "version": "0.1.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/md4c/02_render_raw_tag_as_text.xl",
+      "title": "把原生 HTML 标签当作文字渲染",
+      "stdout": "<p>Try &lt;b&gt;tea&lt;/b&gt;.</p>\n",
+      "extension": {
+        "name": "md4c",
+        "version": "0.1.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
       "path": "extlibs/mongodb/01_ping.xl",
       "title": "发出 ping 命令并检查应答",
       "stdout": "ping ok\n",
@@ -958,6 +1006,30 @@
         "version": "2.0.0"
       },
       "localService": "mysql"
+    },
+    {
+      "path": "extlibs/plist/01_read_xml_config.xl",
+      "title": "用 XML 属性列表保存配置",
+      "stdout": "tea\n3\n",
+      "extension": {
+        "name": "plist",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/plist/02_read_binary_uid.xl",
+      "title": "在二进制属性列表中保存 UID",
+      "stdout": "true\n42\n",
+      "extension": {
+        "name": "plist",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
     },
     {
       "path": "extlibs/postgresql/01_read_cell.xl",
@@ -1054,6 +1126,30 @@
         "name": "rocksdb",
         "version": "2.0.0"
       }
+    },
+    {
+      "path": "extlibs/rss/01_read_titles.xl",
+      "title": "读取订阅源名称和条目标题",
+      "stdout": "Menu notes\nTea today\n",
+      "extension": {
+        "name": "rss",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/rss/02_build_feed.xl",
+      "title": "生成 RSS 并读回含特殊字符的标题",
+      "stdout": "true\nTea & rice\n",
+      "extension": {
+        "name": "rss",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
     },
     {
       "path": "extlibs/rtree/01_search_area.xl",
@@ -1315,6 +1411,54 @@
         "name": "xge3d",
         "version": "3.0.0"
       }
+    },
+    {
+      "path": "extlibs/xml-dom/01_read_node.xl",
+      "title": "从 XML 节点读取属性和文字",
+      "stdout": "A1\ntea\n",
+      "extension": {
+        "name": "xml.dom",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/xml-dom/02_update_attribute.xl",
+      "title": "更新一个属性并输出 XML",
+      "stdout": "<order status=\"ready\">tea</order>\n",
+      "extension": {
+        "name": "xml.dom",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/xml-sax/01_read_start_events.xl",
+      "title": "按顺序读取元素开始事件",
+      "stdout": "menu\nitem\n",
+      "extension": {
+        "name": "xml.sax",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/xml-sax/02_count_file_elements.xl",
+      "title": "从临时文件统计指定元素",
+      "stdout": "2\n",
+      "extension": {
+        "name": "xml.sax",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
     },
     {
       "path": "extlibs/xui/01_headless_path.xl",

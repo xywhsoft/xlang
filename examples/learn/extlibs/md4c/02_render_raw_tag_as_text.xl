@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/md4c/02_render_raw_tag_as_text.xl
+// 需要 Windows 发行目录中的 MD4C 0.1.0。预期输出一段 HTML，内含转义后的 b 标签。
+// no_html_flag 让原生标签作为文字渲染。试着换成一对 em 标签。
+
+import md4c
+
+func main(...) as int
+    string markdown = "Try <b>tea</b>."
+    c_int flags = md4c.commonmark_flags() + md4c.no_html_flag()
+    print(md4c.html_flags(markdown, flags, 0))
+    return 0
+end
