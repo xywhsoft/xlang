@@ -1,0 +1,19 @@
+// xl run examples/learn/extlibs/floatEnv/01_restore_rounding_mode.xl
+// 需要 Windows 发行目录中的 FloatEnv 1.0.0。预期输出两行 true。
+// 练习：将切换值和第一次比较都改为 towardZero。
+
+import floatEnv
+
+func main(...) as int
+    auto previous = floatEnv.getRounding()
+    auto snapshot = floatEnv.capture()
+    try
+        // 浮点环境属于当前操作系统线程，快照需在同一线程恢复。
+        floatEnv.setRounding(floatEnv.RoundingMode.downward)
+        println(floatEnv.getRounding() == floatEnv.RoundingMode.downward)
+    finally
+        snapshot.restore()
+    end
+    println(floatEnv.getRounding() == previous)
+    return 0
+end

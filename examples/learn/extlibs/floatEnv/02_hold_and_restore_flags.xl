@@ -1,0 +1,25 @@
+// xl run examples/learn/extlibs/floatEnv/02_hold_and_restore_flags.xl
+// 需要 Windows 发行目录中的 FloatEnv 1.0.0。预期输出两行 true。
+// 练习：把示例标志换成 invalid，重复检查保存和恢复。
+
+import floatEnv
+
+func main(...) as int
+    auto original = floatEnv.capture()
+    try
+        floatEnv.clearFlags()
+        int flag = int(floatEnv.ExceptionFlag.divideByZero)
+        floatEnv.raiseFlags(flag)
+        // hold 保存当前状态并清除标志。
+        auto held = floatEnv.hold()
+        try
+            println((floatEnv.getFlags() & flag) == 0)
+        finally
+            held.restore()
+        end
+        println((floatEnv.getFlags() & flag) == flag)
+    finally
+        original.restore()
+    end
+    return 0
+end

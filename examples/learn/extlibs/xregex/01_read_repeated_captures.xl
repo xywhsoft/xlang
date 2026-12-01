@@ -1,0 +1,17 @@
+// xl run examples/learn/extlibs/xregex/01_read_repeated_captures.xl
+// 需要 Windows 发行目录中的 XRegex 1.0.0。
+// 预期输出 tea=1 和 rice=22，各占一行。
+// 练习：在输入尾部添加 beans-3，再观察匹配顺序。
+
+import xregex
+
+func main(...) as int
+    auto pattern = xregex.compile("([a-z]+)-([0-9]+)")
+    auto matcher = pattern.matcher()
+    bool found = matcher.find("tea-1 rice-22")
+    while found
+        println(matcher.capture(1).text + "=" + matcher.capture(2).text)
+        found = matcher.next()
+    end
+    return 0
+end

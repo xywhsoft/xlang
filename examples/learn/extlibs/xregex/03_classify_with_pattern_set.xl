@@ -1,0 +1,15 @@
+// xl run examples/learn/extlibs/xregex/03_classify_with_pattern_set.xl
+// 需要 Windows 发行目录中的 XRegex 1.0.0。预期输出 1 和 2。
+// 练习：把输入改成 "error"，观察命中的规则编号。
+
+import xregex
+
+func main(...) as int
+    auto rules = xregex.compileSet(["error", "warn(ing)?", "timeout"])
+    // 命中结果是从零开始的原规则下标。
+    array<int> matched = rules.matches("warning: timeout")
+    for rule in matched
+        println(rule)
+    end
+    return 0
+end

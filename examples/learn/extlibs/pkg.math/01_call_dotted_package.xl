@@ -1,0 +1,9 @@
+// xl run examples/learn/extlibs/pkg.math/01_call_dotted_package.xl
+// 需要 Windows 发行目录中的 pkg.math 1.0.0。预期输出 42 和 7。
+// 练习：修改显式参数，观察哪个结果改变。
+
+import pkg.math
+
+// 调用时沿用导入的完整包名。省略参数会使用包内提供的默认值。
+println(pkg.math.add_one())
+println(pkg.math.add_one(6))

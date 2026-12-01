@@ -1,0 +1,10 @@
+// xl run examples/learn/extlibs/dataframe/01_compare_mean_and_median.xl
+// 需要 Windows 发行目录中的 DataFrame 1.0.0。预期输出 44 和 12。
+// 练习：把异常的 110 改成 20，比较两种统计量。
+
+import dataframe
+
+// 这两个接口接受逗号分隔的数字文本。
+string readings = "10,12,110"
+println(float.format(dataframe.mean(readings), ".0"))
+println(float.format(dataframe.median(readings), ".0"))

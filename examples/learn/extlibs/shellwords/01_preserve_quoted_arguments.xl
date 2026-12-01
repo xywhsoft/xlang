@@ -1,0 +1,11 @@
+// xl run examples/learn/extlibs/shellwords/01_preserve_quoted_arguments.xl
+// 需要 Windows 发行目录中的 Shellwords 1.0.0。
+// 预期依次输出 3、红 茶、true。练习：去掉“红 茶”外的引号，比较参数个数。
+
+import shellwords
+
+// 按 POSIX 引号规则拆成参数。本例只解析文本。
+var words = shellwords.split(`tool '红 茶' ""`)
+println(words.length)
+println(words[1])
+println(words[words.length - 1] == "")

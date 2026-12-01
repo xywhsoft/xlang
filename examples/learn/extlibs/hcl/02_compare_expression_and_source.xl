@@ -1,0 +1,11 @@
+// xl run examples/learn/extlibs/hcl/02_compare_expression_and_source.xl
+// 需要 Windows 发行目录中的 HCL 1.0.0。
+// 预期第一行是 "prod" == "dev"，第二行包含后面的注释。
+// 练习：修改注释，核对哪一行变化。
+
+import hcl
+
+string config = `filter = "prod" == "dev" /* deploy rule */`
+// 该查询接口保留表达式本身。getRaw 还保留尾部注释。
+println(hcl.get(config, "filter"))
+println(hcl.getRaw(config, "filter"))

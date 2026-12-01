@@ -1384,6 +1384,240 @@
         }
       },
       {
+        "path": "extlibs/dataframe/01_compare_mean_and_median.xl",
+        "title": "观察离群值对均值和中位数的影响",
+        "stdout": "44\n12\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "dataframe",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/floatEnv/01_restore_rounding_mode.xl",
+        "title": "恢复线程原有的浮点舍入模式",
+        "stdout": "true\ntrue\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "floatEnv",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/floatEnv/02_hold_and_restore_flags.xl",
+        "title": "保存、清除并恢复浮点异常标志",
+        "stdout": "true\ntrue\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "floatEnv",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/hcl/01_read_integer_or_default.xl",
+        "title": "读取整数并为缺失的设置提供默认值",
+        "stdout": "8080\n30\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "hcl",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/hcl/02_compare_expression_and_source.xl",
+        "title": "对照 HCL 的表达式文本和原始属性值",
+        "stdout": "\"prod\" == \"dev\"\n\"prod\" == \"dev\" /* deploy rule */\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "hcl",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/icu/01_read_utf8_scalar_width.xl",
+        "title": "读取单个有效码点的 UTF-8 编码宽度",
+        "stdout": "1\n3\n4\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "icu",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/jieba/01_count_code_points_in_utf8.xl",
+        "title": "对照一段有效 UTF-8 文本的码点数和字节数",
+        "stdout": "3\n8\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "jieba",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/linalg/01_normalize_direction.xl",
+        "title": "把二维向量转换为单位方向",
+        "stdout": "0.60\n0.80\ntrue\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "linalg",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/linalg/02_invert_two_by_two_matrix.xl",
+        "title": "用矩阵乘积验证二阶矩阵的逆",
+        "stdout": "true\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "linalg",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/linalg/03_handle_singular_matrix.xl",
+        "title": "处理奇异矩阵无法求逆的情况",
+        "stdout": "singular\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "linalg",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/pkg.math/01_call_dotted_package.xl",
+        "title": "使用完整包名调用函数并观察默认参数",
+        "stdout": "42\n7\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "pkg.math",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/shellwords/01_preserve_quoted_arguments.xl",
+        "title": "拆分参数文本并保留引号内的空格",
+        "stdout": "3\n红 茶\ntrue\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "shellwords",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/shellwords/02_round_trip_argument_text.xl",
+        "title": "把参数写成文本再读回",
+        "stdout": "3\ntrue\ntrue\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "shellwords",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/units/01_compare_binary_and_decimal_sizes.xl",
+        "title": "把 KiB 和 kB 都换算成字节",
+        "stdout": "1024\n1000\n24\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "units",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/units/02_parse_deadline_duration.xl",
+        "title": "把混合的时间单位换算成秒",
+        "stdout": "3725\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "units",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/xregex/01_read_repeated_captures.xl",
+        "title": "依次读取多处匹配的捕获组",
+        "stdout": "tea=1\nrice=22\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "xregex",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/xregex/02_replace_with_match_callback.xl",
+        "title": "用回调决定每处匹配的替换文本",
+        "stdout": "工单 [3]，批次 [2]\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "xregex",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/xregex/03_classify_with_pattern_set.xl",
+        "title": "用模式集合找出命中的规则编号",
+        "stdout": "1\n2\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "xregex",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
         "path": "extlibs/aho-corasick/01_find_keyword_offsets.xl",
       "title": "定位多个关键词的字节区间",
       "stdout": "tea [4,7)\nrice [8,12)\n",

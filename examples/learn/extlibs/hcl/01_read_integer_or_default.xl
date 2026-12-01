@@ -1,0 +1,16 @@
+// xl run examples/learn/extlibs/hcl/01_read_integer_or_default.xl
+// 需要 Windows 发行目录中的 HCL 1.0.0。预期输出 8080 和 30。
+// 练习：在配置中增加 timeout = 45，再观察第二行。
+
+import hcl
+
+func intSetting(string config, string key, int fallback) as int
+    if hcl.has(config, key) then
+        return hcl.getInt(config, key)
+    end
+    return fallback
+end
+
+string config = "port = 8080"
+println(intSetting(config, "port", 80))
+println(intSetting(config, "timeout", 30))

@@ -1,0 +1,10 @@
+// xl run examples/learn/extlibs/units/02_parse_deadline_duration.xl
+// 需要 Windows 发行目录中的 Units 1.0.0。预期输出 3725。
+// 练习：把小时改成 2，核对换算结果。
+
+import units
+
+// 同一字符串可以包含小时、分钟与秒。
+string duration = "1h2m5s"
+float seconds = units.parseDuration(duration)
+println(int(seconds))

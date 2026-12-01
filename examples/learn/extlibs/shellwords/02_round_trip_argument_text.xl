@@ -1,0 +1,16 @@
+// xl run examples/learn/extlibs/shellwords/02_round_trip_argument_text.xl
+// 需要 Windows 发行目录中的 Shellwords 1.0.0。
+// 预期输出 3、true、true。练习：把第一项改为含单引号和空格的短语。
+
+import shellwords
+
+func main(...) as int
+    string label = "tea stock"
+    var arguments = shellwords.split(shellwords.quote(label) + ` '' "today's list"`)
+    string line = shellwords.join(arguments)
+    var decoded = shellwords.split(line)
+    println(decoded.length)
+    println(decoded[0] == arguments[0])
+    println(decoded[1] == "" and decoded[2] == arguments[2])
+    return 0
+end

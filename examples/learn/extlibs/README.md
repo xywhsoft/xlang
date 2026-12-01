@@ -63,6 +63,11 @@
 - [比较两个版本并选出较新的版本](semver/01_compare_versions.xl)
 - [检查稳定版和预发布版是否符合版本范围](semver/02_check_range.xl)
 
+## 参数文本与配置查询（Windows）
+
+- Shellwords 1.0.0：[在拆分时保留引号里的空格与空参数](shellwords/01_preserve_quoted_arguments.xl)，[把参数写成文本再读回](shellwords/02_round_trip_argument_text.xl)。
+- HCL 1.0.0：[读取整数并为缺失项提供默认值](hcl/01_read_integer_or_default.xl)，[对照表达式文本和原始属性值](hcl/02_compare_expression_and_source.xl)。
+
 ## 文本比较与排版
 
 ### Diff 1.0.0（Windows）
@@ -444,7 +449,20 @@
 - [找出用边最少的路径](graph/01_find_fewest_hops.xl)
 - [按边权重求最小代价](graph/02_compare_weighted_routes.xl)
 
+## 单位与数值计算（Windows）
+
+- Units 1.0.0：[对照 KiB 与 kB](units/01_compare_binary_and_decimal_sizes.xl)，[把混合时间单位换算成秒](units/02_parse_deadline_duration.xl)。
+- Linalg 1.0.0：[把二维向量转换为单位方向](linalg/01_normalize_direction.xl)，[验证二阶矩阵的逆](linalg/02_invert_two_by_two_matrix.xl)，[处理奇异矩阵](linalg/03_handle_singular_matrix.xl)。
+- FloatEnv 1.0.0：[恢复线程的舍入模式](floatEnv/01_restore_rounding_mode.xl)，[保存、清除并恢复浮点标志](floatEnv/02_hold_and_restore_flags.xl)。
+- DataFrame 1.0.0：[比较均值与中位数](dataframe/01_compare_mean_and_median.xl)。
+- pkg.math 1.0.0：[用完整包名调用函数并观察默认参数](pkg.math/01_call_dotted_package.xl)。
+
 ## 本地化与文本
+
+### Unicode 计数（Windows）
+
+- ICU 1.0.0：[读取单个有效码点的 UTF-8 编码宽度](icu/01_read_utf8_scalar_width.xl)。
+- Jieba 1.0.0：[对照一段有效 UTF-8 文本的码点数和字节数](jieba/01_count_code_points_in_utf8.xl)。当前发行包公开码点计数和分词相关的名称查询。
 
 从生成文字辅助键、判断输入语言开始，再练习界面翻译、金额显示和字幕时间轴。
 
@@ -474,6 +492,12 @@
 - [把字幕的起止时间一起延后](srt/02_delay_timestamps.xl)
 
 ## 文本检索与整理
+
+### XRegex 1.0.0（Windows）
+
+- [依次读取多处匹配的捕获组](xregex/01_read_repeated_captures.xl)
+- [用回调决定每处匹配的替换文本](xregex/02_replace_with_match_callback.xl)
+- [用模式集合找出命中的规则编号](xregex/03_classify_with_pattern_set.xl)
 
 先练词表的精确查找和前缀计数，再从文本中定位多个关键词、从候选中找近似项。需要整理原始输入时，可以生成可读标签或检查字节编码。
 

@@ -1,0 +1,18 @@
+// xl run examples/learn/extlibs/xregex/02_replace_with_match_callback.xl
+// 需要 Windows 发行目录中的 XRegex 1.0.0。
+// 预期输出 工单 [3]，批次 [2]。
+// 练习：把 120 改成 7，观察第一处替换。
+
+import xregex
+from xregex import RegexMatcher
+
+func main(...) as int
+    auto numbers = xregex.compile("[0-9]+")
+    // 回调读取本次匹配，并返回要插入的文本。
+    string converted = numbers.replaceWith("工单 120，批次 42",
+        func(RegexMatcher current) as string
+            return "[" + string(string.byteLen(current.capture().text)) + "]"
+        end)
+    println(converted)
+    return 0
+end

@@ -1,0 +1,13 @@
+// xl run examples/learn/extlibs/linalg/03_handle_singular_matrix.xl
+// 需要 Windows 发行目录中的 Linalg 1.0.0。预期输出 singular。
+// 练习：把右下角改为 5，观察能否求逆。
+
+import linalg
+
+try
+    // 第二行正好是第一行的两倍，因此矩阵没有逆。
+    auto a, b, c, d = linalg.inverse2(1.0, 2.0, 2.0, 4.0)
+    println("invertible")
+catch ValueError
+    println("singular")
+end

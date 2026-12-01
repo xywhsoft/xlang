@@ -6,6 +6,17 @@
 
 | 原版脚本 | 逐课入口 | 深入练习 |
 | --- | --- | --- |
+| `data_format/icu.xl` | [读取码点的 UTF-8 编码宽度](icu/01_read_utf8_scalar_width.xl) | 原版还查阅文字体系和规范化形式的名称。 |
+| `data_format/jieba.xl` | [比较码点数与字节数](jieba/01_count_code_points_in_utf8.xl) | 原版还查询模式和词性标签的名称。 |
+| `data_format/xregex_basic.xl` | [逐处读取捕获组](xregex/01_read_repeated_captures.xl)、[匹配模式集合](xregex/03_classify_with_pattern_set.xl) | 原版还展示替换模板与分隔。 |
+| `data_format/xregex.xl` | [按匹配结果替换](xregex/02_replace_with_match_callback.xl)、[匹配模式集合](xregex/03_classify_with_pattern_set.xl) | 原版还用完整匹配从路由提取编号。 |
+| `data_format/shellwords.xl` | [保留引号内空格与空参数](shellwords/01_preserve_quoted_arguments.xl)、[参数文本往返](shellwords/02_round_trip_argument_text.xl) | 原版还展示面向 Windows CRT 参数的引号规则。 |
+| `data_format/hcl.xl` | [缺失整数使用默认值](hcl/01_read_integer_or_default.xl)、[区分表达式文本和原始属性值](hcl/02_compare_expression_and_source.xl) | 原版还查询块标签、布尔项和 Unicode 转义。 |
+| `data_format/units.xl` | [对照两种字节单位](units/01_compare_binary_and_decimal_sizes.xl)、[换算混合时间单位](units/02_parse_deadline_duration.xl) | 原版还演示格式化时的舍入和数量缩写。 |
+| `ai_ml/linalg.xl` | [归一化方向](linalg/01_normalize_direction.xl)、[验证逆矩阵](linalg/02_invert_two_by_two_matrix.xl)、[处理奇异矩阵](linalg/03_handle_singular_matrix.xl) | 原版还演示点积、叉积、角度与线性插值。 |
+| `system/floatEnv.xl` | [恢复舍入模式](floatEnv/01_restore_rounding_mode.xl)、[保存和恢复异常标志](floatEnv/02_hold_and_restore_flags.xl) | 原版还直接输出舍入模式和标志的数值。 |
+| `database/dataframe.xl` | [观察离群值对均值和中位数的影响](dataframe/01_compare_mean_and_median.xl) | 原版还查询聚合和连接类型的名称。 |
+| `algo/pkg_math.xl` | [按完整包名调用函数](pkg.math/01_call_dotted_package.xl) | 原版还检查包自报版本和导出常量。 |
 | `algo/crc32.xl`、`algo/crc32_basic.xl` | [文件与内存校验](crc32/01_compare_file_and_memory.xl)、[读取中间校验值](crc32/02_read_incremental_checksum.xl) | 原版还演示复位与空路径错误。 |
 | `algo/murmur3_basic.xl` | [比较整数和字节表示](murmur3/01_compare_digest_representations.xl)、[分出两个散列状态](murmur3/02_share_hash_prefix.xl) | 原版还比较二进制内容、种子与复位。 |
 | `algo/murmur3.xl` | [取消文件散列](murmur3/03_cancel_file_hash.xl) | 原版还观察进度数据、回调异常与输入上限。 |

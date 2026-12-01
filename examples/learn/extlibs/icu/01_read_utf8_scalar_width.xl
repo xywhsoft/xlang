@@ -1,0 +1,10 @@
+// xl run examples/learn/extlibs/icu/01_read_utf8_scalar_width.xl
+// 需要 Windows 发行目录中的 ICU 1.0.0。预期依次输出 1、3、4。
+// 练习：把第一个码点换成 U+00E9，观察它的 UTF-8 字节数。
+
+import icu
+
+// 输入是已知有效的 Unicode 码点。返回的是编码后的字节数。
+println(icu.utf8Len(0x0041))
+println(icu.utf8Len(0x4E2D))
+println(icu.utf8Len(0x1F642))

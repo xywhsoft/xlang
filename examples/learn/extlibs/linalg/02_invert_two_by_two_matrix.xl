@@ -1,0 +1,16 @@
+// xl run examples/learn/extlibs/linalg/02_invert_two_by_two_matrix.xl
+// 需要 Windows 发行目录中的 Linalg 1.0.0。预期输出 true。
+// 练习：把右上角元素改成 0，再验证对角矩阵的乘积。
+
+import linalg
+
+float a = 2.0
+float b = 1.0
+float c = 0.0
+float d = 4.0
+// 参数按行排列。先求逆，再检查与原矩阵相乘的结果。
+auto ia, ib, ic, id = linalg.inverse2(a, b, c, d)
+auto p, q, r, s = linalg.multiply2(a, b, c, d, ia, ib, ic, id)
+float tolerance = 0.000001
+println(math.abs(p - 1.0) < tolerance and math.abs(s - 1.0) < tolerance and
+    math.abs(q) < tolerance and math.abs(r) < tolerance)

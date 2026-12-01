@@ -1,0 +1,11 @@
+// xl run examples/learn/extlibs/linalg/01_normalize_direction.xl
+// 需要 Windows 发行目录中的 Linalg 1.0.0。预期依次输出 0.60、0.80、true。
+// 练习：把输入改成 (0, 4)，观察归一化后的方向。
+
+import linalg
+
+auto x, y = linalg.normalize2(3.0, 4.0)
+println(float.format(x, ".2"))
+println(float.format(y, ".2"))
+// 用容差检验浮点计算得到的向量长度。
+println(math.abs(linalg.mag2(x, y) - 1.0) < 0.000001)

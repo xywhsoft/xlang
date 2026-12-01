@@ -1,0 +1,12 @@
+// xl run examples/learn/extlibs/units/01_compare_binary_and_decimal_sizes.xl
+// 需要 Windows 发行目录中的 Units 1.0.0。预期输出 1024、1000、24。
+// 练习：把两个规格中的 1 都改成 2，比较差值。
+
+import units
+
+// KiB 按 1024 计，kB 按 1000 计。返回值统一为字节数。
+int binary = int(units.parseBytes("1KiB"))
+int decimal = int(units.parseBytes("1kB"))
+println(binary)
+println(decimal)
+println(binary - decimal)
