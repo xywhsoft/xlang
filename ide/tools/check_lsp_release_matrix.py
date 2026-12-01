@@ -67,6 +67,23 @@ def nonnegative_measurement(value):
     return (type(value) is int or type(value) is float and math.isfinite(value)) and value >= 0
 
 
+def record_benchmark_failure(receipt, plan, result):
+    error = result.get('error', 'Benchmark did not finish.')
+    receipt.update(status='benchmark-failed', error=error,
+                   queries=len(result['queries']), processes=len(result['processes']))
+    # The driver checks memory again after validating the resume evidence.
+    # If that admission fails, a retained prefix supplies no new measurements.
+    readings = result['resumeAdmission'] if plan.get('resumeFrom') else result['resources']
+    if not error.startswith('ResourceFloorError(') or not readings:
+        return
+    initial = readings[0]
+    floor = plan['initialHeadroomGiB']
+    amounts = (initial['availableCommit'], initial['availablePhysical'])
+    if (initial['phase'] == 'initial' and initial['requiredGiB'] == floor and
+            all(type(value) is int and value >= 0 for value in amounts) and min(amounts) < floor * 2**30):
+        receipt.update(status='resource-preflight', benchmarkPreflight=initial)
+
+
 def audit_pair_headroom(plan, result, cases, pairs, floor, functional):
     wait = plan.get('pairHeadroomWaitSeconds', 0)
     require(type(wait) is int and wait >= 0 and not (wait and functional),
@@ -330,8 +347,7 @@ def run(args):
         require(Path(result['plan']).resolve() == plan_path and result['planSha256'] == receipt['planSha256'],
                 'Benchmark result does not bind its plan.')
         if result['status'] == 'failed':
-            receipt.update(status='benchmark-failed', error=result.get('error', 'Benchmark did not finish.'),
-                           queries=len(result['queries']), processes=len(result['processes']))
+            record_benchmark_failure(receipt, plan, result)
             return 3
         images = {baseline: baseline_hashes[baseline.name]}
         if programs:

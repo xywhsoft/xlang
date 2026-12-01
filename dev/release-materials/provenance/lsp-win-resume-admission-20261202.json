@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "status": "passed",
+  "scope": "Windows LSP release benchmark resource preflight classification",
+  "interrupted": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\windows-current-calibration-resumed\\qualification.json",
+    "bytes": 3646,
+    "sha256": "bcc6c69e6c4e025d543c05938f3e6339852a2be3d2f2609e0e5e0b77b0478a4d"
+  },
+  "rejectedAdmission": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\windows-current-calibration-final-1\\benchmark\\result.json",
+    "bytes": 6016525,
+    "sha256": "765b2f3c75bfd3fdfd0419b8ede3559f230e38368d417f2372eb82e4579736e2"
+  },
+  "originalSecondResume": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\windows-current-calibration-final-2\\benchmark.log",
+    "bytes": 901,
+    "sha256": "a3702185e6b6a4e5926868114ffc1dafb60295176b838fff7fd7b52f2b170bf2"
+  },
+  "admission": {
+    "time": 1796150667.6730843,
+    "requiredGiB": 5,
+    "phase": "initial",
+    "length": 64,
+    "load": 79,
+    "totalPhysical": 34303627264,
+    "availablePhysical": 7104475136,
+    "totalCommit": 38598594560,
+    "availableCommit": 4146204672,
+    "totalVirtual": 140737488224256,
+    "availableVirtual": 140733040553984,
+    "availableExtended": 0
+  },
+  "previousRetainedProcesses": 58,
+  "previousRetainedQueries": 870,
+  "classifiedStatus": "resource-preflight",
+  "controlTests": 43
+}

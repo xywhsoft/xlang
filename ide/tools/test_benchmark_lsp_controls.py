@@ -56,6 +56,29 @@ class PairHeadroomWaitTests(unittest.TestCase):
             self.assertEqual(sleep.call_count, delays)
 
 
+class BenchmarkAdmissionTests(unittest.TestCase):
+    def test_failed_resume_admission_preserves_the_prior_qualified_receipt(self):
+        admitted = dict(phase='initial', requiredGiB=5, availableCommit=6 << 30, availablePhysical=8 << 30)
+        rejected = dict(admitted, availableCommit=4 << 30)
+        plan = dict(initialHeadroomGiB=5, resumeFrom={'retainedProcesses': 2})
+        result = dict(error='ResourceFloorError(initial admission)', resources=[admitted],
+                      resumeAdmission=[rejected], queries=[{}, {}], processes=[{}, {}])
+        receipt = {}
+        matrix.record_benchmark_failure(receipt, plan, result)
+        self.assertEqual(receipt['status'], 'resource-preflight')
+        self.assertEqual(receipt['benchmarkPreflight'], rejected)
+        self.assertEqual((receipt['queries'], receipt['processes']), (2, 2))
+
+    def test_in_run_resource_stop_remains_eligible_for_checkpoint_recovery(self):
+        admitted = dict(phase='initial', requiredGiB=5, availableCommit=6 << 30, availablePhysical=8 << 30)
+        later = dict(admitted, phase='query', requiredGiB=3, availableCommit=2 << 30)
+        result = dict(error='ResourceFloorError(query)', resources=[admitted, later], queries=[{}], processes=[{}])
+        receipt = {}
+        matrix.record_benchmark_failure(receipt, dict(initialHeadroomGiB=5), result)
+        self.assertEqual(receipt['status'], 'benchmark-failed')
+        self.assertNotIn('benchmarkPreflight', receipt)
+
+
 class CheckpointTests(unittest.TestCase):
     def test_each_checkpoint_appends_only_new_rows(self):
         record = dict(resources=[{'phase': 'initial'}], queries=[], cpuQueries=[], processes=[])
