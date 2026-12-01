@@ -7,11 +7,13 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
+from tempfile import NamedTemporaryFile
 
 from benchmark_lsp_analysis import Counters, evaluate, sha, summarize, validate_affinity_options
-from lsp_functional_resume import verify_resume
+from lsp_functional_resume import load_prefix, verify_resume
 from lsp_profile_inputs import runtime_programs
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -117,7 +119,7 @@ def audit_affinity(plan, result):
     return dict(cpuAffinity=dict(serverMask=server, clientMask=client, systemMask=system))
 
 
-def audit_matrix(plan, result, mode, pairs, returncode, images):
+def audit_plan(plan, mode, pairs, images):
     cases = {f'{count}-{topology}-{edit}': [count, topology, edit]
              for count, topology, edit in itertools.product(FUNCTIONS, TOPOLOGIES, EDITS)}
     functional = mode == 'functional-only'
@@ -131,6 +133,11 @@ def audit_matrix(plan, result, mode, pairs, returncode, images):
             'Benchmark plan does not describe the requested matrix.')
     for path, digest in images.items():
         require(plan['protected'].get(str(path)) == digest, f'Wrong benchmark program: {path}')
+    return cases, functional, initial, generations
+
+
+def audit_matrix(plan, result, mode, pairs, returncode, images):
+    cases, functional, initial, generations = audit_plan(plan, mode, pairs, images)
     headroom = audit_pair_headroom(plan, result, cases, pairs, initial, functional)
     chains = set(itertools.product(cases, range(pairs), VARIANTS))
     processes = result['processes']
@@ -200,6 +207,64 @@ def audit_matrix(plan, result, mode, pairs, returncode, images):
                 gateCount=len(gates), failedGates=failures,
                 minimumAvailableCommitGiB=min(row['availableCommit'] for row in
                     itertools.chain(resources, result.get('resumeAdmission', []))) / 2**30, **headroom, **affinity)
+
+
+def capture_checkpoint(args):
+    output = args.output.resolve(strict=True)
+    release = (ROOT / 'release').resolve(strict=True)
+    runtime = (release / 'win_x64').resolve(strict=True)
+    require(not output.is_relative_to(release), 'Place checkpoint evidence outside release/.')
+    require(not (output / 'qualification.json').exists() and not (output / 'benchmark/result.json').exists(),
+            'Checkpoint recovery requires a run without a terminal report.')
+    report_path = args.candidate_report.resolve(strict=True)
+    report, report_digest, _ = verify_candidate(report_path, runtime, args.candidate_dir)
+    benchmark = output / 'benchmark'
+    plan_path = benchmark / 'plan.json'
+    plan_sha = sha(plan_path)
+    plan = read_json(plan_path)
+    baseline = runtime / 'xlang-ls.exe'
+    images = {baseline: report['liveReleaseAfter'][baseline.name]}
+    comparison = baseline
+    if args.mode != 'calibration':
+        aliases = [Path(path) for path in plan['protected']
+                   if Path(path).parent == runtime and re.fullmatch(r'\.lsp-profile-[0-9a-f]{32}\.exe', Path(path).name)]
+        require(len(aliases) == 1, 'Expected a single benchmark candidate alias.')
+        comparison = aliases[0]
+        images[comparison] = report['candidate'][baseline.name]
+    audit_plan(plan, args.mode, args.pairs, images)
+    helper = Path(__file__).with_name('lsp_functional_resume.py')
+    require(str(BENCHMARK) in plan['protected'], 'Missing benchmark driver identity.')
+    for path, digest in plan['protected'].items():
+        # The verifier can change to support a retained format. The original
+        # driver, fixtures, binaries and other tooling remain pinned.
+        if Path(path) != helper:
+            require(sha(Path(path)) == digest, f'Changed checkpoint input: {path}')
+    # A killed runner leaves no command receipt. Reconstruct the arguments
+    # used by the existing resume verifier from the protected benchmark plan.
+    command = [str(BENCHMARK), '--baseline', str(baseline), '--candidate', str(comparison), '--output', str(benchmark)]
+    previous = plan.get('resumeFrom')
+    if previous:
+        flag = '--resume-functional' if args.mode == 'functional-only' else '--resume-performance'
+        command.extend((flag, previous['path']))
+    checkpoint_sha = sha(benchmark / 'checkpoint.jsonl')
+    receipt = dict(schema=1, mode=args.mode, status='checkpoint-interrupted', inputsVerified=True,
+                   performanceMatrixPassed=False, candidateReport=str(report_path), candidateReportSha256=report_digest,
+                   installedHashes=report['liveReleaseAfter'], candidateHashes=report['candidate'],
+                   baselineVersion=report['installedVersion'], candidateVersion=report['candidateVersion'],
+                   planSha256=plan_sha, checkpointSha256=checkpoint_sha, command=command, reconstructedCommand=True)
+    path = output / 'checkpoint-recovery.json'
+    with NamedTemporaryFile(mode='w', encoding='utf-8', newline='\n', dir=output, delete=False) as stream:
+        pending = Path(stream.name)
+        json.dump(receipt, stream, indent=2)
+        stream.write('\n')
+    try:
+        reference, _, _, prefix = load_prefix(pending)
+        pending.rename(path)
+    finally:
+        pending.unlink(missing_ok=True)
+    print(json.dumps(dict(path=str(path), retainedProcesses=reference['retainedProcesses'],
+                          retainedQueries=len(prefix['queries']))))
+    return 0
 
 
 def run(args):
@@ -292,9 +357,11 @@ def main():
     parser.add_argument('--pairs', type=int, default=4)
     resume = parser.add_mutually_exclusive_group()
     resume.add_argument('--resume-functional', type=Path,
-                        help='Use complete chains from a resource-aborted functional qualification.')
+                        help='Use complete chains from an interrupted functional qualification or checkpoint.')
     resume.add_argument('--resume-performance', type=Path,
-                        help='Use complete pairs from a resource-aborted performance qualification.')
+                        help='Use complete pairs from an interrupted performance qualification or checkpoint.')
+    resume.add_argument('--capture-checkpoint', action='store_true',
+                        help='Verify the stopped run at --output and save a checkpoint recovery receipt there.')
     parser.add_argument('--pair-headroom-wait-seconds', type=int, default=0,
                         help='Wait before each performance pair for the same 5 GiB startup headroom.')
     parser.add_argument('--server-cpu-mask', type=lambda value: int(value, 0),
@@ -312,8 +379,8 @@ def main():
         parser.error('Performance resume requires comparison or calibration mode.')
     try:
         validate_affinity_options(args.server_cpu_mask, args.client_cpu_mask, True)
-        return run(args)
-    except (OSError, ValueError) as error:
+        return capture_checkpoint(args) if args.capture_checkpoint else run(args)
+    except (OSError, ValueError, KeyError, TypeError) as error:
         parser.error(str(error))
 
 

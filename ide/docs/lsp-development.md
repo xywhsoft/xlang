@@ -24,6 +24,14 @@ python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mod
 
 正式对照或同版本校准因资源下限中止时，使用 `--resume-performance <中断的 qualification.json>`。沿用同一个候选清单、模式、对数和进程对等待设置，另外指定输出目录。续跑保留已通过校验的完整进程对和它们的资源记录，中断的进程对会从两边的首次请求开始重测。续跑仍需通过 5 GiB 启动预检，并以全部请求重新计算 96 项门槛。若再次中断且完成了新的进程对，可以从最新一份收据继续。
 
+确认验收进程已退出后，如果旧目录只有 `benchmark/checkpoint.jsonl`，可以按原模式和对数核验检查点，再用生成的收据恢复。收据固定计划和日志摘要，校验每条保留链的请求、响应、版本、资源采样和退出记录。末尾未写完的记录和未配对的进程会重跑。引擎或候选摘要变化后，应重新生成对应候选并重新验收。
+
+```powershell
+python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode comparison --pairs 12 --output $interrupted --capture-checkpoint
+python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mode comparison --pairs 12 --output $resumed `
+  --pair-headroom-wait-seconds 180 --resume-performance (Join-Path $interrupted 'checkpoint-recovery.json')
+```
+
 0.136 的实机对照从 960 次请求续跑到 1,170 次，同版本校准从 840 次续跑到 1,080 次。两项分别保留了 39 和 36 对完整进程，均在下一对的提交额度预检中止。候选状态为 `performance-pending`。[正式矩阵续跑记录](../../dev/release-materials/provenance/lsp-win-0136-formal-resume-20261201.json)
 
 可用提交额度恢复后，两项 0.136 矩阵均完成 1,440 次请求及 96 个进程。候选对照的 32 函数单文件和 512 函数导入场景在字面量热编辑时，P95 分别为 24.19 ms 和 343.21 ms，门槛分别为 18.71 ms 和 316.65 ms。同版本校准有 27 项超限，包含这两项。Windows 发布版仍为 0.110。[完整正式矩阵](../../dev/release-materials/provenance/lsp-win-0136-formal-complete-20261201.json)

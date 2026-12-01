@@ -12,6 +12,7 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 import benchmark_lsp_analysis as benchmark
+import check_lsp_release_matrix as matrix
 from benchmark_lsp_analysis import (Counters, ResourceFloorError, append_checkpoint, evaluate, summarize,
                                     validate_affinity_options, wait_for_pair_headroom)
 from check_lsp_release_candidate import check_functional, check_matrix, check_workspace_coverage
@@ -518,17 +519,34 @@ class FunctionalResumeTests(unittest.TestCase):
     def test_driver_resumes_performance_twice_and_restarts_each_interrupted_pair(self):
         self.exercise_driver_resume(performance=True)
 
-    def exercise_driver_resume(self, performance):
+    @unittest.skipUnless(os.name == 'nt', 'isolated benchmark driver requires Windows')
+    def test_driver_recovers_checkpoint_after_the_terminal_report_is_lost(self):
+        self.exercise_driver_resume(performance=True, checkpoint=True)
+
+    def exercise_driver_resume(self, performance, checkpoint=False):
         images = {key: self.folder / (key + '.exe') for key in ('baseline', 'candidate')}
+        if checkpoint:
+            runtime = self.folder / 'release/win_x64'
+            runtime.mkdir(parents=True)
+            images = dict(baseline=runtime/'xlang-ls.exe', candidate=runtime/('.lsp-profile-'+'1'*32+'.exe'))
         for version, executable in images.items():
             executable.write_text(version, encoding='utf8')
+        if checkpoint:
+            report_path = self.folder/'candidate.json'
+            self.write(report_path, {'fixture': True})
+            self.receipt.update(candidateReportSha256=sha(report_path),
+                                installedHashes={'xlang-ls.exe': sha(images['baseline'])},
+                                candidateHashes={'xlang-ls.exe': sha(images['candidate'])})
+            report = dict(liveReleaseAfter=self.receipt['installedHashes'], candidate=self.receipt['candidateHashes'],
+                          installedVersion='baseline', candidateVersion='candidate')
         started = []
         stop_at = (1, 'baseline') if performance else (0, 'candidate')
 
         class Client:
             def __init__(self, executable, *_):
-                started.append(executable.stem)
-                self.transcript = [dict(receive=dict(id=1, result=dict(serverInfo=dict(version=executable.stem))))]
+                version = executable.read_text(encoding='utf8')
+                started.append(version)
+                self.transcript = [dict(receive=dict(id=1, result=dict(serverInfo=dict(version=version))))]
                 self.process = SimpleNamespace(pid=len(started), returncode=0, poll=lambda: 0)
 
             def open(self, *_):
@@ -557,7 +575,8 @@ class FunctionalResumeTests(unittest.TestCase):
         counters = Mock(qualify=qualification, cpu=lambda _: (0, 0), memory=lambda _: {'private': 0})
         cmd = ['benchmark', '--baseline', str(images['baseline']), '--candidate', str(images['candidate']),
                '--isolated-processes', '--functions', '32', '--topologies', 'single',
-               '--edits', 'literal', '--pairs', '3' if performance else '2', '--generations', '4']
+               '--edits', 'literal', '--pairs', '3' if performance else '2', '--generations', '4',
+               '--background-workspace-symbols', 'off']
         if performance:
             cmd += ['--pair-headroom-wait-seconds', '45']
         else:
@@ -597,6 +616,26 @@ class FunctionalResumeTests(unittest.TestCase):
                 stop_at = (2, 'candidate')
                 previous, _, _, _, _ = start('interrupted-resume', original)
                 self.assertEqual(started, ['candidate', 'baseline', 'baseline', 'candidate'])
+                if checkpoint:
+                    directory = previous.parent / 'benchmark'
+                    journal = directory / 'checkpoint.jsonl'
+                    with journal.open('ab') as stream:
+                        stream.write(b'{"resources":[')
+                    (directory / 'result.json').rename(directory / 'saved-result.json')
+                    previous.rename(previous.with_name('saved-qualification.json'))
+                    previous = previous.with_name('checkpoint-recovery.json')
+                    options = SimpleNamespace(output=directory.parent, candidate_report=report_path,
+                                              candidate_dir=None, mode='comparison', pairs=3)
+                    with (patch.multiple(matrix, ROOT=self.folder, FUNCTIONS=(32,), TOPOLOGIES=('single',),
+                                         EDITS=('literal',), GENERATIONS=4),
+                          patch.object(matrix, 'verify_candidate', return_value=(report, sha(report_path), None))):
+                        images['baseline'].write_text('changed', encoding='utf8')
+                        with self.assertRaisesRegex(ValueError, 'Changed checkpoint input'):
+                            matrix.capture_checkpoint(options)
+                        self.assertFalse(previous.exists())
+                        images['baseline'].write_text('baseline', encoding='utf8')
+                        self.assertEqual(matrix.capture_checkpoint(options), 0)
+                    self.assertEqual(load_prefix(previous)[0]['retainedProcesses'], 4)
             stop_at = None
             _, receipt, plan, final, command = start('resumed', previous)
         self.assertEqual(started, ['baseline', 'candidate'] if performance else ['candidate', 'candidate', 'baseline'])
@@ -613,6 +652,10 @@ class FunctionalResumeTests(unittest.TestCase):
             final['pairHeadroom'][0]['availableCommit'] = 1 << 30
             with self.assertRaisesRegex(ValueError, 'changed a retained process chain'):
                 verify_resume(plan, final, command, receipt)
+        if checkpoint:
+            journal.write_bytes(journal.read_bytes() + b'\n')
+            with self.assertRaisesRegex(ValueError, 'Changed resume evidence'):
+                load_prefix(previous)
 
 
 if __name__=='__main__':unittest.main()

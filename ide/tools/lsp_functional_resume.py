@@ -80,42 +80,63 @@ def retained_headroom(plan, result, pairs):
     return rows
 
 
+def checkpoint_samples(path, expected):
+    data = path.read_bytes()
+    require(sha256(data).hexdigest() == expected, f'Changed resume evidence: {path}')
+    samples = dict(resources=[], queries=[], cpuQueries=[], processes=[])
+    for line in data.split(b'\n')[:-1]:
+        batch = json.loads(line)
+        require(isinstance(batch, dict) and batch and all(
+            key in ('resources', 'queries', 'cpuQueries', 'processes', 'pairHeadroom', 'resumeAdmission')
+            and isinstance(rows, list) and rows for key, rows in batch.items()), 'Invalid checkpoint batch.')
+        for key, rows in batch.items():
+            samples.setdefault(key, []).extend(rows)
+    return samples
+
+
 def load_prefix(path, expected=None, ancestors=frozenset()):
     path = Path(path).resolve(strict=True)
     require(path not in ancestors, 'Cyclic benchmark resume evidence.')
     receipt, digest = read(path, expected)
     mode = receipt['mode']
+    checkpoint = receipt['status'] == 'checkpoint-interrupted'
     require(receipt['schema'] == 1 and receipt['inputsVerified'] is True and
-            mode in ('functional-only', 'calibration', 'comparison') and receipt['status'] == 'benchmark-failed' and
-            receipt['performanceMatrixPassed'] is False and receipt['benchmarkExit'] == 1,
+            mode in ('functional-only', 'calibration', 'comparison') and receipt['performanceMatrixPassed'] is False and
+            (checkpoint or (receipt['status'] == 'benchmark-failed' and receipt['benchmarkExit'] == 1)),
             'Resume requires an interrupted matrix qualification.')
     plan_path = path.parent / 'benchmark/plan.json'
     plan, plan_sha = read(plan_path, receipt['planSha256'])
-    result, _ = read(path.parent / 'benchmark/result.json', receipt['resultSha256'])
-    require(result['planSha256'] == plan_sha and Path(result['plan']).resolve() == plan_path and
-            result['status'] == receipt['benchmarkStatus'] == 'failed' and
-            plan['mode'] == mode and plan['isolatedProcesses'] is True and
+    result_path = plan_path.with_name('result.json')
+    if checkpoint:
+        require(not result_path.exists() and not path.with_name('qualification.json').exists(),
+                'Checkpoint recovery requires a run without a terminal report.')
+        result = checkpoint_samples(plan_path.with_name('checkpoint.jsonl'), receipt['checkpointSha256'])
+    else:
+        result, _ = read(result_path, receipt['resultSha256'])
+        require(result['planSha256'] == plan_sha and Path(result['plan']).resolve() == plan_path and
+                result['status'] == receipt['benchmarkStatus'] == 'failed', 'Invalid terminal resume result.')
+    require(plan['mode'] == mode and plan['isolatedProcesses'] is True and
             not plan.get('cpuInteractionChains') and not result['cpuQueries'],
             'Resume source did not use the supported isolated matrix.')
     verify_resume(plan, result, receipt['command'], receipt, ancestors | {path})
     resources = result['resources']
     floor = plan['resourceFloorGiB']
     require(resources, 'Resume source has no resource readings.')
-    stopped = resources[-1]
-    headroom = result.get('pairHeadroom', [])
-    stopped_floor, stopped_phases = floor, ('process', 'query')
-    if headroom and not adequate(headroom[-1], plan['initialHeadroomGiB']):
-        stopped, stopped_floor = headroom[-1], plan['initialHeadroomGiB']
-        stopped_phases = ('pair-admission',)
-    require(result['error'] == receipt['error'] and result['error'].startswith(
-                ('ResourceFloorError(', "RuntimeError('system memory/commit floor: ")) and
-            stopped['phase'] in stopped_phases and stopped['requiredGiB'] == stopped_floor and
-            all(type(stopped[k]) is int and stopped[k] >= 0
-                for k in ('availablePhysical', 'availableCommit')) and not adequate(stopped, stopped_floor),
-            'Resume source did not stop at a resource floor.')
     process_count, query_count = len(result['processes']), len(result['queries'])
-    require(process_count == receipt['processes'] and query_count == receipt['queries'],
-            'Resume source counts differ from the terminal receipt.')
+    if not checkpoint:
+        stopped = resources[-1]
+        headroom = result.get('pairHeadroom', [])
+        stopped_floor, stopped_phases = floor, ('process', 'query')
+        if headroom and not adequate(headroom[-1], plan['initialHeadroomGiB']):
+            stopped, stopped_floor = headroom[-1], plan['initialHeadroomGiB']
+            stopped_phases = ('pair-admission',)
+        require(result['error'] == receipt['error'] and result['error'].startswith(
+                    ('ResourceFloorError(', "RuntimeError('system memory/commit floor: ")) and
+                stopped['phase'] in stopped_phases and stopped['requiredGiB'] == stopped_floor and
+                all(type(stopped[k]) is int and stopped[k] >= 0 for k in ('availablePhysical', 'availableCommit'))
+                and not adequate(stopped, stopped_floor), 'Resume source did not stop at a resource floor.')
+        require(process_count == receipt['processes'] and query_count == receipt['queries'],
+                'Resume source counts differ from the terminal receipt.')
 
     initial = resources[0]
     require(initial['phase'] == 'initial' and adequate(initial, plan['initialHeadroomGiB']),
@@ -158,7 +179,8 @@ def load_prefix(path, expected=None, ancestors=frozenset()):
         del prefix['resources'][-(count + 1):]
     retained = len(prefix['processes'])
     previous = plan.get('resumeFrom', {}).get('retainedProcesses', 0)
-    require(previous < retained < len(ordered), 'Resume source has no newly completed chains or pairs.')
+    limit = len(ordered) if checkpoint else len(ordered) - 1
+    require(previous < retained <= limit, 'Resume source has no newly completed chains or pairs.')
     if plan.get('pairHeadroomWaitSeconds'):
         pairs = list(product(plan['cases'], range(plan['pairs'])))[:retained // 2]
         prefix['pairHeadroom'] = retained_headroom(plan, result, pairs)
