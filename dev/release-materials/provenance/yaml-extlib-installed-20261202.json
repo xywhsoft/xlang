@@ -1,0 +1,97 @@
+{
+  "schema": 1,
+  "date": "2026-12-02",
+  "package": "yaml",
+  "version": "2.0.0",
+  "implementationCommit": "5d047da9e",
+  "candidateQualification": "dev/release-materials/provenance/yaml-extlib-staged-20261202.json",
+  "externalPublishPerformed": false,
+  "runtimeFiles": [
+    {
+      "path": "release/win_x64/extlibs/yaml/examples/document.xl",
+      "bytes": 598,
+      "sha256": "51682403a200bebe78b9fb992e62b328c0853f5f29a3da0442877bc271e41281"
+    },
+    {
+      "path": "release/win_x64/extlibs/yaml/LICENSE.libfyaml",
+      "bytes": 1094,
+      "sha256": "8c6ab373d0f40d39fc976227010f22a52e83e0e40fd25e5ac8f19945fed8aa5a"
+    },
+    {
+      "path": "release/win_x64/extlibs/yaml/native/xlang_yaml.dll",
+      "bytes": 753138,
+      "sha256": "3303858539f044bf24670f8b12a704f21199b995fe2c572a31bd0e63fc9dd98a"
+    },
+    {
+      "path": "release/win_x64/extlibs/yaml/README.md",
+      "bytes": 2304,
+      "sha256": "e842a77d431e308b9081986f83ca6bdfd16d5a860ed5723351ef6503dfa60c4f"
+    },
+    {
+      "path": "release/win_x64/extlibs/yaml/src/yaml.xl",
+      "bytes": 3282,
+      "sha256": "b94f1fc548f9b00e2d2a13b12ca1eea608ed4ef38f666aa855df6c657224d671"
+    },
+    {
+      "path": "release/win_x64/extlibs/yaml/test/boundaries.xl",
+      "bytes": 1206,
+      "sha256": "d19df8143858b3de299018b7252c7f0afea119f05365822ddac202b12b1ec635"
+    },
+    {
+      "path": "release/win_x64/extlibs/yaml/xlang.package.json",
+      "bytes": 708,
+      "sha256": "c11e03a6719f5d209d98fbb52c7da13b45b591f896894ff6db7ede2be4587a33"
+    },
+    {
+      "path": "release/linux_x64/extlibs/yaml/examples/document.xl",
+      "bytes": 598,
+      "sha256": "51682403a200bebe78b9fb992e62b328c0853f5f29a3da0442877bc271e41281"
+    },
+    {
+      "path": "release/linux_x64/extlibs/yaml/LICENSE.libfyaml",
+      "bytes": 1094,
+      "sha256": "8c6ab373d0f40d39fc976227010f22a52e83e0e40fd25e5ac8f19945fed8aa5a"
+    },
+    {
+      "path": "release/linux_x64/extlibs/yaml/native/libxlang_yaml.so",
+      "bytes": 751376,
+      "sha256": "20ffc5b725871788b7bd312d3af37e003cf15962b422a6efacf9a47b69e7a12a"
+    },
+    {
+      "path": "release/linux_x64/extlibs/yaml/README.md",
+      "bytes": 2304,
+      "sha256": "e842a77d431e308b9081986f83ca6bdfd16d5a860ed5723351ef6503dfa60c4f"
+    },
+    {
+      "path": "release/linux_x64/extlibs/yaml/src/yaml.xl",
+      "bytes": 3282,
+      "sha256": "b94f1fc548f9b00e2d2a13b12ca1eea608ed4ef38f666aa855df6c657224d671"
+    },
+    {
+      "path": "release/linux_x64/extlibs/yaml/test/boundaries.xl",
+      "bytes": 1206,
+      "sha256": "d19df8143858b3de299018b7252c7f0afea119f05365822ddac202b12b1ec635"
+    },
+    {
+      "path": "release/linux_x64/extlibs/yaml/xlang.package.json",
+      "bytes": 681,
+      "sha256": "9370016ca9ada2d3b7b606230d74d4c1a5b5c74b025d8dbede66408f10484ef3"
+    },
+    {
+      "path": "release/win_x64/examples/extlibs/data_format/yaml.xl",
+      "bytes": 598,
+      "sha256": "51682403a200bebe78b9fb992e62b328c0853f5f29a3da0442877bc271e41281"
+    }
+  ],
+  "archivedWindowsPackageAndExample": "dev/release-materials/sources/yaml-placeholder-20261202/win_x64",
+  "defaultResolverSmoke": {
+    "win_x64": [
+      "test/cases/extlib_yaml.xl",
+      "examples/extlibs/data_format/yaml.xl"
+    ],
+    "linux_x64": [
+      "test/cases/extlib_yaml.xl",
+      "extlibs/yaml/examples/document.xl"
+    ]
+  }
+}
