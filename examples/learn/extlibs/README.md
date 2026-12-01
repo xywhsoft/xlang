@@ -21,6 +21,16 @@
 - [读取 TOML 中的数字键值](toml/01_read_integer.xl)
 - [读取 TOML 表中的子字段](toml/02_read_table.xl)
 
+### INI 1.0.0（Windows）
+
+- [从 INI 节读取端口](ini/01_read_port.xl)
+- [在 INI 键缺失时使用默认值](ini/02_default_value.xl)
+
+### JSON Patch 1.0.0（Windows）
+
+- [用 JSON 指针读取嵌套字段](json-patch/01_nested_pointer.xl)
+- [把自定义设置合并到默认配置](json-patch/02_merge_defaults.xl)
+
 ### CSV 1.0.0（Windows）
 
 - [逐行读取 CSV 并按列取值](csv/01_read_row.xl)
@@ -111,6 +121,11 @@
 - [在无窗口的 XUI 中构建路径](xui/01_headless_path.xl)
 
 ## 压缩
+
+### ZIP 1.0.0（Windows）
+
+- [在内存中创建并读回 ZIP 归档](zip/01_in_memory_archive.xl)
+- [按归档内的路径查找条目](zip/02_find_entry.xl)
 
 ### Zstd 1.0.0（Windows）
 

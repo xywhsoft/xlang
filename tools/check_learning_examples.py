@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'examples/learn'
 TRACKS = ('language', 'stdlib', 'extlibs')
 PLATFORMS = ('win_x64', 'linux_x64')
+COMPANION_SUFFIXES = ('.xl', '.c', '.json')
 
 
 def digest(path):
@@ -50,12 +51,12 @@ def load_catalog():
             raise ValueError(f'Invalid C host for {path}: {host}')
         for name in files:
             file = Path(name)
-            if file.name != name or file.suffix not in ('.xl', '.c'):
+            if file.name != name or file.suffix not in COMPANION_SUFFIXES:
                 raise ValueError(f'Invalid accompanying file for {path}: {name}')
             support.add(path.parent / file)
 
     sources = {path.relative_to(SOURCE) for path in SOURCE.rglob('*')
-               if path.suffix in ('.xl', '.c')}
+               if path != SOURCE / 'catalog.json' and path.suffix in COMPANION_SUFFIXES}
     expected = paths | support
     if expected != sources:
         raise ValueError(f'Catalog/source mismatch: missing {expected - sources}, unlisted {sources - expected}')
@@ -63,7 +64,7 @@ def load_catalog():
     links = set()
     for index in SOURCE.rglob('README.md'):
         for link in re.findall(r'\]\(([^)]+\.xl)\)', index.read_text(encoding='utf-8')):
-            links.add((index.parent / link).relative_to(SOURCE))
+            links.add((index.parent / link).resolve().relative_to(SOURCE))
     if paths - links or links - sources:
         raise ValueError(f'Learning index mismatch: missing {paths - links}, broken {links - sources}')
     return lessons
@@ -162,9 +163,11 @@ def run_command(command, work, env):
     return result.stdout
 
 
-def run_aot(compiler, source, linked_sources, arguments, work, env, packages):
+def run_aot(compiler, source, linked_sources, data_files, arguments, work, env, packages):
     standalone = work / 'standalone'
     standalone.mkdir()
+    for data_file in data_files:
+        shutil.copyfile(data_file, standalone / data_file.name)
     libraries = set()
     for manifest_path, manifest in packages.items():
         for relative in manifest.get('loadlibs', ()):
@@ -276,6 +279,9 @@ def main():
                     row['host'] = True
                 else:
                     linked_sources = [file for file in companions if file.suffix == '.c']
+                    data_files = [file for file in companions if file.suffix == '.json']
+                    for data_file in data_files:
+                        shutil.copyfile(data_file, work / data_file.name)
                     arguments = lesson.get('args', [])
                     command = [compiler, 'run', source, *linked_sources]
                     if arguments:
@@ -283,7 +289,7 @@ def main():
                     check_output(run_command(command, work, env), lesson['stdout'])
                     row['jit'] = True
                     if args.aot:
-                        output = run_aot(compiler, source, linked_sources, arguments, work, env, packages)
+                        output = run_aot(compiler, source, linked_sources, data_files, arguments, work, env, packages)
                         check_output(output, lesson['stdout'])
                         row['aot'] = True
                 row['passed'] = True

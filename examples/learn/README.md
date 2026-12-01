@@ -21,3 +21,4 @@
 1. [语言特性](language/README.md)从第一行代码走到函数、容器、类、模块与 C 混编。
 2. [标准库](stdlib/README.md)从处理一段文字走到 JSON、文件、时间和字节编码。
 3. [扩展库](extlibs/README.md)从读取自己的配置走到电子名片和命令行选项。按课上的版本说明安装对应包。
+4. [综合练习](stdlib/12-inventory/README.md)用命令行、文件、JSON 和模块组成一个小工具。

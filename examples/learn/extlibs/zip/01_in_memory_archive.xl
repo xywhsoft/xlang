@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/extlibs/zip/01_in_memory_archive.xl
+// 需要 Windows 发行目录中的 ZIP 1.0.0。预期输出 tea。试着换一段正文。
+// finish 结束写入并返回归档字节。读入后用 finally 关闭句柄。
+
+import zip
+
+func main(...) as int
+    auto writer = zip.create()
+    writer.add("note.txt", "tea")
+    Buffer archive = writer.finish()
+
+    auto reader = zip.open(archive)
+    try
+        println(reader.readText("note.txt"))
+    finally
+        reader.close()
+    end
+    return 0
+end

@@ -403,6 +403,18 @@
       "stdout": "upgrade accepted\n"
     },
     {
+      "path": "stdlib/12-inventory/01_inventory.xl",
+      "title": "从 JSON 数据文件汇总库存",
+      "stdout": "Total units: 10\n",
+      "files": [
+        "stock_total.xl",
+        "stock.json"
+      ],
+      "args": [
+        "stock.json"
+      ]
+    },
+    {
       "path": "extlibs/ansi/01_strip_style.xl",
       "title": "从终端样式文本提取纯文本",
       "stdout": "ready\n",
@@ -456,6 +468,54 @@
       "stdout": "green, cold\n",
       "extension": {
         "name": "csv",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/ini/01_read_port.xl",
+      "title": "从 INI 节读取端口",
+      "stdout": "8080\n",
+      "extension": {
+        "name": "ini",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/ini/02_default_value.xl",
+      "title": "在 INI 键缺失时使用默认值",
+      "stdout": "production\ninfo\n",
+      "extension": {
+        "name": "ini",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/json-patch/01_nested_pointer.xl",
+      "title": "用 JSON 指针读取嵌套字段",
+      "stdout": "8080\n",
+      "extension": {
+        "name": "json.patch",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/json-patch/02_merge_defaults.xl",
+      "title": "把自定义设置合并到默认配置",
+      "stdout": "2\n1\n",
+      "extension": {
+        "name": "json.patch",
         "version": "1.0.0"
       },
       "platforms": [
@@ -710,6 +770,30 @@
         "name": "yaml",
         "version": "2.0.0"
       }
+    },
+    {
+      "path": "extlibs/zip/01_in_memory_archive.xl",
+      "title": "在内存中创建并读回 ZIP 归档",
+      "stdout": "tea\n",
+      "extension": {
+        "name": "zip",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/zip/02_find_entry.xl",
+      "title": "按归档内的路径查找条目",
+      "stdout": "true\nfalse\n",
+      "extension": {
+        "name": "zip",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
     },
     {
       "path": "extlibs/zstd/01_round_trip.xl",

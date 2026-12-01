@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/extlibs/json-patch/02_merge_defaults.xl
+// 需要 Windows 发行目录中的 json.patch 1.0.0。预期依次输出 2 和 1。
+// merge 返回新文档。试着在默认文档里加一个字段，确认合并后仍可读取。
+
+import json.patch
+
+var defaults = {"limit": 1}
+var custom = {"limit": 2}
+var merged = json.patch.merge(defaults, custom)
+println(int(json.patch.get(merged, "/limit")))
+println(int(json.patch.get(defaults, "/limit")))

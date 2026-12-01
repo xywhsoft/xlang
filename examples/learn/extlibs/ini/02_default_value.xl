@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/ini/02_default_value.xl
+// 需要 Windows 发行目录中的 INI 1.0.0。预期依次输出 production 和 info。
+// 在 [server] 里增加 level，再检查显式设置是否覆盖默认值。
+
+import ini
+
+func main(...) as int
+    auto config = ini.parse("[server]\nmode = production\n")
+    println(config.getOr("server", "mode", "development"))
+    println(config.getOr("server", "level", "info"))
+    return 0
+end

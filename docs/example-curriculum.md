@@ -77,6 +77,10 @@ python -X utf8 tools/check_learning_examples.py --install --report build/learnin
 
 第九批覆盖 Windows 已安装的 15 个公开包和 Linux 已安装的 11 个公开包。Linux 发行目录随后收录了 RabbitMQ 2.0.0，盘点时共有 12 个公开包。串口软件回环在两端均可运行，实际设备另需指定连接。数据库和消息队列的实时课程用独立本机实例验收。
 
+第十批提供[多文件库存工具](../examples/learn/stdlib/12-inventory/README.md)，把命令行、文件、JSON、模块和错误处理串起来。验收器将配套 JSON 放到每次运行的临时工作目录，读者可以直接换数据文件练习。Windows 增加 INI、JSON Patch 和 ZIP 三个包的入门课，每个包都从一步可见的结果进入第二个用法。
+
+第十批结束时，课程覆盖 Windows 已安装的 18 个公开包（共 208 个）和 Linux 已安装的 11 个公开包（共 12 个）。
+
 在两平台发行目录都就绪后，用库存工具核对每个已安装包的版本、包内示例、学习课程及旧中央范例路径。切换旧入口前，可以用这份报告找出尚无课程或版本无法匹配的包。
 
 ```sh

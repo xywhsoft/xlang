@@ -1,0 +1,20 @@
+// 业务模块只检查和汇总记录，入口由同目录的 01_inventory.xl 提供。
+export func stockTotal(var items) as int
+    if not (items is array) then
+        throw ValueError "Inventory must be an array"
+    end
+
+    int total = 0
+    for item in items
+        var units = item["quantity"]
+        if not (units is int) then
+            throw ValueError "Each quantity must be an integer"
+        end
+        int quantity = int(units)
+        if quantity < 0 then
+            throw ValueError "Each quantity must be non-negative"
+        end
+        total += quantity
+    end
+    return total
+end

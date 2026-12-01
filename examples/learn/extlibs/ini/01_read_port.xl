@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/ini/01_read_port.xl
+// 需要 Windows 发行目录中的 INI 1.0.0。预期输出 8080。
+// 试一试：把数字改成文字，观察 getInt 的类型错误。
+
+import ini
+
+func main(...) as int
+    auto config = ini.parse("[server]\nport = 8080\n")
+    int port = config.getInt("server", "port")
+    println(port)
+    return 0
+end

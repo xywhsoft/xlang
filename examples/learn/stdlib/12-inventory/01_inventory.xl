@@ -1,0 +1,28 @@
+// 在本目录运行 xl run 01_inventory.xl -- stock.json
+// 预期输出 Total units: 10。试着新增一条库存记录，再算一遍总数。
+// 配套的 stock_total.xl 负责业务规则，当前文件负责参数、文件和输出。
+
+from "./stock_total.xl" import stockTotal
+
+func main(...) as int
+    if arg.length != 2 then
+        println("Usage: inventory <stock.json>")
+        return 2
+    end
+
+    string filename = string(arg[1])
+    if not file.exists(filename) then
+        println("Inventory file not found")
+        return 2
+    end
+
+    try
+        var items = json.parse(file.readText(filename))
+        int total = stockTotal(items)
+        println(f"Total units: {total}")
+    catch e
+        println(e.message)
+        return 1
+    end
+    return 0
+end

@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/extlibs/zip/02_find_entry.xl
+// 需要 Windows 发行目录中的 ZIP 1.0.0。预期依次输出 true 和 false。
+// 归档条目名可以包含目录。试着去掉名称中的 orders/，再比较查找结果。
+
+import zip
+
+func main(...) as int
+    auto writer = zip.create()
+    writer.add("orders/today.txt", "tea")
+    auto reader = zip.open(writer.finish())
+    try
+        println(reader.contains("orders/today.txt"))
+        println(reader.contains("today.txt"))
+    finally
+        reader.close()
+    end
+    return 0
+end

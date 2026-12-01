@@ -68,3 +68,7 @@
 
 - [构造并读回 WebSocket 帧头](11-websocket/01_frame_header.xl)
 - [验证 HTTP 到 WebSocket 的升级应答](11-websocket/02_validate_upgrade.xl)
+
+## 综合练习
+
+- [从 JSON 数据文件汇总库存](12-inventory/README.md)
