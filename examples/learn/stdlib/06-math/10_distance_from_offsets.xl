@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/06-math/10_distance_from_offsets.xl
+// 预期输出 5.0。把向东位移改成 0.0，观察仅有向北位移时的距离。
+
+float east = 3.0
+float north = 4.0
+// 两个方向互相垂直，hypot 从两条直角边计算直线距离。
+println(float.format(math.hypot(east, north), ".1"))

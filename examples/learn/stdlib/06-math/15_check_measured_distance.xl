@@ -1,0 +1,35 @@
+// 运行 xl run examples/learn/stdlib/06-math/15_check_measured_distance.xl -- 3 4 5.02
+// 需要两个相互垂直的位移和参考距离。预期输出 distance=5.00 和 within tolerance=true。
+// 把参考距离改成 5.10，预期误差超限，程序以状态 1 退出。
+
+func main(...) as int
+    if arg.length != 4 then
+        println("Usage: distance-check <east> <north> <reference>")
+        return 2
+    end
+
+    auto eastOk, east = float.tryParse(string(arg[1]))
+    auto northOk, north = float.tryParse(string(arg[2]))
+    auto referenceOk, reference = float.tryParse(string(arg[3]))
+    bool parsed = eastOk and northOk and referenceOk
+    bool finite = math.isFinite(east) and math.isFinite(north) and math.isFinite(reference)
+    if not parsed or not finite or reference < 0.0 then
+        println("Expected finite offsets and a non-negative reference")
+        return 2
+    end
+
+    float distance = math.hypot(east, north)
+    if not math.isFinite(distance) then
+        println("Distance out of range")
+        return 2
+    end
+
+    // 用原始数值比较。保留两位小数只改变显示。
+    bool within = math.isClose(distance, reference, 0.05, 0.0)
+    println("distance=" + float.format(distance, ".2"))
+    println("within tolerance=" + string(within))
+    if not within then
+        return 1
+    end
+    return 0
+end

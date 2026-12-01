@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/06-math/12_split_float_into_parts.xl
+// 预期依次输出 0.75、4 和 12.0。将原数改成 6.0，观察哪个部分变化。
+
+float measurement = 12.0
+// frexp 将数值拆成有效系数和二的指数。ldexp 按同样的关系还原。
+auto coefficient, exponent = math.frexp(measurement)
+println(float.format(coefficient, ".2"))
+println(exponent)
+println(float.format(math.ldexp(coefficient, exponent), ".1"))

@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/06-math/04_floor_and_truncate.xl
+// 预期依次输出 -2 和 -1。把位置改成 1.25，比较两种取整方式。
+
+float position = -1.25
+// floor 向负无穷取整，trunc 朝零舍去小数部分。
+println(int(math.floor(position)))
+println(int(math.trunc(position)))

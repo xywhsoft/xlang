@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/06-math/14_compare_random_ranges.xl
+// 预期输出 5 和 6。把 lower 改成 8，看看两个仅有一个候选的区间。
+
+Random rng = Random(uint64(2026), uint64(1))
+int lower = 5
+int upper = lower + 1
+// [5,6) 只含 5，[6,6] 只含 6。用单元素区间观察右端点规则。
+println(rng.range(lower, upper))
+println(rng.rangeClosed(upper, upper))

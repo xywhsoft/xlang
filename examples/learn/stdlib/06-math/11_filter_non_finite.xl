@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/06-math/11_filter_non_finite.xl
+// 预期输出 12.5、skipped、skipped。把 math.inf 换成 20.0，再观察保留的读数。
+
+array<float> readings = [12.5, math.inf, math.nan]
+for reading in readings
+    // 汇总读数前，先排除无穷大和 NaN。
+    if math.isFinite(reading) then
+        println(float.format(reading, ".1"))
+    else
+        println("skipped")
+    end
+end

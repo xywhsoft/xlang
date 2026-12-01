@@ -60,6 +60,7 @@ python -X utf8 tools/check_learning_examples.py --install --report build/learnin
 | 现有专题 | 学习路线 |
 | --- | --- |
 | core、text | 文本、数字、编码与容器。已拆出清理、长度、拆分、格式化、JSON、JSON Lines 与 Base64。 |
+| core、math、random | 从带位宽的数字解析到取整、容差、几何和可复现的随机序列，再组合出距离核对程序。 |
 | io | 从路径和定长数据，到文件读写、缓冲、流和关闭。临时文件课演示清理。 |
 | time | 从固定日期的格式化与解析，到比较、时长和单调计时。 |
 | process | 从参数与环境变量，到启动子进程、收集输出、检查退出码。 |
@@ -128,6 +129,8 @@ python -X utf8 tools/check_learning_examples.py --aot --with-local-services --le
 第二十六批把 HTTP 扩展拆成地址与请求参数、正文、表单与本机交换。Windows 上共有十四课，分属九个 `xhttp` 包。最后一课用标准库 TCP 传输实际的 multipart 表单，按 Content-Length 读取完整正文后取出字段，并用 HTTP 应答确认接收。[HTTP 扩展路线](../examples/learn/extlibs/xhttp/README.md)对照六份原版应用脚本，并记录当前 `xhttp.client`、`xhttp.body_file` 的导入限制。
 
 第二十七批将 Bz2、LZ4、LZMA、Miniz、Snappy 和 TAR 的原版范例拆成十二个 Windows 短课。路线从 UTF-8 和二进制数据往返推进到串联成员、分段输入、截断与输出限额。TAR 两课先读带路径的条目，再在临时目录保存 gzip 压缩归档并查找其中一项。旧扩展库专题对照补上六份入口。
+
+第二十八批在两平台展开标准库的数值路线，共十四个短课。先练整数商和余数、带位宽的解析及取整，再用绝对和相对容差、角度与距离处理测量值。进阶课拆解浮点数并复现伪随机序列，综合课用命令行输入核对距离，同时处理无效参数和溢出。标准库专题对照补上 CRT 数学、数值解析及两份随机数范例。
 
 在两平台发行目录都就绪后，用库存工具核对每个已安装包的版本、包内示例、学习课程及旧中央范例路径。切换旧入口前，可以用这份报告找出尚无课程或版本无法匹配的包。
 

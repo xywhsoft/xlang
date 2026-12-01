@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/06-math/05_round_halves.xl
+// 预期依次输出 3 和 -3。将 magnitude 改成 2.4，观察小数部分略小时的结果。
+
+float magnitude = 2.5
+// math.round 取最近的整数。恰好在中点时，向远离零的方向取整。
+println(int(math.round(magnitude)))
+println(int(math.round(-magnitude)))

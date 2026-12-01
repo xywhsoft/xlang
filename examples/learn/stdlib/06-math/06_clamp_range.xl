@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/06-math/06_clamp_range.xl
+// 预期依次输出 0、65 和 100。把 65 改成 105，观察范围上限。
+
+array<float> settings = [-5.0, 65.0, 120.0]
+for level in settings
+    // 范围内的设置保留，超出范围时取最近的端点。
+    println(int(math.clamp(level, 0.0, 100.0)))
+end

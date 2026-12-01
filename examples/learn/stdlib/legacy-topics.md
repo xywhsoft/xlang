@@ -17,7 +17,10 @@
 | `time/stdlib_time.xl`、`time/stdlib_time_calendar.xl` | [格式化](04-time/01_format_date.xl)、[解析](04-time/02_parse_time.xl)、[按日历加天数](04-time/03_add_days.xl) | 日期区间、ISO 周、固定偏移与运行地时区。 |
 | `time/stdlib_time_core.xl` | [Unix 毫秒](04-time/04_unix_milliseconds.xl)、[固定偏移](04-time/05_fixed_offset.xl)、[单调截止点](04-time/06_monotonic_deadline.xl) | 纪元前的换算、容差比较和时间差。 |
 | `io/stdlib_buffer.xl`、`text/stdlib_codec.xl` | [读取内嵌零的字节数](05-bytes/01_embedded_zero.xl)、[Base64 编码](05-bytes/02_base64.xl)、[追加数据](05-bytes/03_append_buffer.xl)、[取出字节值](05-bytes/04_snapshot_bytes.xl) | 缓冲区预留、插入、解码、十六进制与表单编码。 |
-| `core/stdlib_math.xl` | [平方根](06-math/01_square_root.xl) | 超越函数、浮点边界与其他数学操作。 |
+| `core/stdlib_math.xl` | [平方根](06-math/01_square_root.xl)、[取整](06-math/04_floor_and_truncate.xl)、[中点舍入](06-math/05_round_halves.xl)、[限制范围](06-math/06_clamp_range.xl)、[绝对容差](06-math/07_absolute_tolerance.xl)、[相对容差](06-math/08_relative_tolerance.xl)、[弧度](06-math/09_angle_in_radians.xl)、[直线距离](06-math/10_distance_from_offsets.xl)、[过滤非有限读数](06-math/11_filter_non_finite.xl)、[距离核对程序](06-math/15_check_measured_distance.xl) | 指数、对数、角度反函数与浮点常量。 |
+| `core/stdlib_crt_math.xl` | [整数商和余数](06-math/02_divide_into_groups.xl)、[系数和指数](06-math/12_split_float_into_parts.xl) | IEEE 浮点分类、相邻浮点数、双曲函数和组合运算。 |
+| `core/stdlib_crt_numeric.xl` | [按类型范围解析](06-math/03_parse_bounded_integer.xl)、[检查距离参数](06-math/15_check_measured_distance.xl) | 不同整数位宽和进制、语法错误及浮点文本边界。 |
+| `core/stdlib_random.xl`、`core/stdlib_random_extended.xl` | [复现随机序列](06-math/13_replay_random_sequence.xl)、[比较随机区间](06-math/14_compare_random_ranges.xl) | Buffer 填充、洗牌和加密随机源。 |
 | `process/stdlib_environment.xl`、`process/stdlib_process_run.xl` | [环境变量](07-process/01_environment.xl)、[子进程输出](07-process/02_capture_output.xl)、[退出码](07-process/03_check_exit_code.xl) | 区分缺失与空值、保留精确输出字节。 |
 | `crypto/stdlib_crypto.xl` | [SHA-256 摘要](08-crypto/01_sha256.xl) | 分块摘要、消息认证与加解密。 |
 | `net/stdlib_net_tcp_udp.xl` | [本机 TCP](09-network/02_loopback_tcp.xl)、[本机 UDP](09-network/03_loopback_udp.xl) | 读到指定长度、确认发送端地址与异步网络用法。 |

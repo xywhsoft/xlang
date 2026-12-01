@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/06-math/03_parse_bounded_integer.xl
+// 预期依次输出 255 和 invalid channel value。将 256 换成 128，再检查结果。
+
+func showChannel(string text)
+    // uint8.tryParse 同时检查数字语法和目标类型的 0 到 255 范围。
+    auto ok, value = uint8.tryParse(text)
+    if ok then
+        println(int(value))
+    else
+        println("invalid channel value")
+    end
+end
+
+showChannel("255")
+showChannel("256")

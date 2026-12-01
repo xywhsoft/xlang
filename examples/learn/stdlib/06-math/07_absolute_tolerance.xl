@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/06-math/07_absolute_tolerance.xl
+// 预期依次输出 true 和 false。把第二条读数改成 0.0008，比较结果。
+
+float allowed = 0.001
+// 接近零时，允许固定大小的绝对差值。最后一个参数 0.0 关闭相对容差。
+println(math.isClose(0.0, 0.0004, allowed, 0.0))
+println(math.isClose(0.0, 0.002, allowed, 0.0))

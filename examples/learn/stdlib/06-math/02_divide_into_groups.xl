@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/06-math/02_divide_into_groups.xl
+// 预期依次输出 3 和 5。把份数改成 24，观察剩余量。
+
+int items = 23
+int perBox = 6
+// 一次整数除法得到装满的箱数和剩余件数。
+auto boxes, leftover = math.divRem(items, perBox)
+println(boxes)
+println(leftover)

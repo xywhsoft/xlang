@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/06-math/08_relative_tolerance.xl
+// 预期依次输出 true 和 false。把 relativeTolerance 改成 0.2，观察结果。
+
+float relativeTolerance = 0.002
+// 同样相差约 0.1，测量值越大，这个差值占测量值的比例越小。
+println(math.isClose(100.0, 100.1, 0.0, relativeTolerance))
+println(math.isClose(1.0, 1.1, 0.0, relativeTolerance))

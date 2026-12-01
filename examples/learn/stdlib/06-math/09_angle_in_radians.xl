@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/06-math/09_angle_in_radians.xl
+// 预期输出 2.00。把角度改成 90.0，再算长度为 4 的斜杆的竖直投影。
+
+float degrees = 30.0
+float length = 4.0
+// 角度来自度数，math.sin 接收弧度。
+float height = length * math.sin(math.rad(degrees))
+println(float.format(height, ".2"))

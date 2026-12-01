@@ -61,7 +61,32 @@
 
 ## 数值计算
 
+### 整数与取整
+
+- [一次求出整组数和剩余量](06-math/02_divide_into_groups.xl)
+- [按 8 位无符号整数的范围解析文本](06-math/03_parse_bounded_integer.xl)
+- [比较向下取整与朝零截断](06-math/04_floor_and_truncate.xl)
+- [观察正负中点的舍入规则](06-math/05_round_halves.xl)
+- [把设置值限制在有效范围内](06-math/06_clamp_range.xl)
+
+### 容差与几何
+
+- [在零附近比较绝对误差](06-math/07_absolute_tolerance.xl)
+- [按测量值的大小比较相对误差](06-math/08_relative_tolerance.xl)
 - [计算非负数的平方根](06-math/01_square_root.xl)
+- [把角度换成弧度后计算投影](06-math/09_angle_in_radians.xl)
+- [根据两个垂直位移求直线距离](06-math/10_distance_from_offsets.xl)
+- [过滤无穷大和 NaN](06-math/11_filter_non_finite.xl)
+- [把浮点数拆成系数和二的指数](06-math/12_split_float_into_parts.xl)
+
+### 可复现的随机数
+
+- [用同一种子复现随机数序列](06-math/13_replay_random_sequence.xl)
+- [对照半开和闭区间的右端点](06-math/14_compare_random_ranges.xl)
+
+### 综合练习
+
+[核对测量距离](06-math/15_check_measured_distance.xl)接受东向位移、北向位移和参考距离三个参数。用 `-- 3 4 5.02` 运行，将看到 `distance=5.00` 和 `within tolerance=true`。程序用未舍入的距离比较 0.05 的绝对容差，超限以状态 1 退出，参数无效或距离溢出以状态 2 退出。
 
 ## 环境与进程
 

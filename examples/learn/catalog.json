@@ -528,6 +528,81 @@
       "stdout": "5.0\n"
     },
     {
+      "path": "stdlib/06-math/02_divide_into_groups.xl",
+      "title": "一次求出整组数和剩余量",
+      "stdout": "3\n5\n"
+    },
+    {
+      "path": "stdlib/06-math/03_parse_bounded_integer.xl",
+      "title": "按 8 位无符号整数的范围解析文本",
+      "stdout": "255\ninvalid channel value\n"
+    },
+    {
+      "path": "stdlib/06-math/04_floor_and_truncate.xl",
+      "title": "比较向下取整与朝零截断",
+      "stdout": "-2\n-1\n"
+    },
+    {
+      "path": "stdlib/06-math/05_round_halves.xl",
+      "title": "观察正负中点的舍入规则",
+      "stdout": "3\n-3\n"
+    },
+    {
+      "path": "stdlib/06-math/06_clamp_range.xl",
+      "title": "把设置值限制在有效范围内",
+      "stdout": "0\n65\n100\n"
+    },
+    {
+      "path": "stdlib/06-math/07_absolute_tolerance.xl",
+      "title": "在零附近比较绝对误差",
+      "stdout": "true\nfalse\n"
+    },
+    {
+      "path": "stdlib/06-math/08_relative_tolerance.xl",
+      "title": "按测量值的大小比较相对误差",
+      "stdout": "true\nfalse\n"
+    },
+    {
+      "path": "stdlib/06-math/09_angle_in_radians.xl",
+      "title": "把角度换成弧度后计算投影",
+      "stdout": "2.00\n"
+    },
+    {
+      "path": "stdlib/06-math/10_distance_from_offsets.xl",
+      "title": "根据两个垂直位移求直线距离",
+      "stdout": "5.0\n"
+    },
+    {
+      "path": "stdlib/06-math/11_filter_non_finite.xl",
+      "title": "过滤无穷大和 NaN",
+      "stdout": "12.5\nskipped\nskipped\n"
+    },
+    {
+      "path": "stdlib/06-math/12_split_float_into_parts.xl",
+      "title": "把浮点数拆成系数和二的指数",
+      "stdout": "0.75\n4\n12.0\n"
+    },
+    {
+      "path": "stdlib/06-math/13_replay_random_sequence.xl",
+      "title": "用同一种子复现随机数序列",
+      "stdout": "true\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/06-math/14_compare_random_ranges.xl",
+      "title": "对照半开和闭区间的右端点",
+      "stdout": "5\n6\n"
+    },
+    {
+      "path": "stdlib/06-math/15_check_measured_distance.xl",
+      "title": "核对测量距离",
+      "stdout": "distance=5.00\nwithin tolerance=true\n",
+      "args": [
+        "3",
+        "4",
+        "5.02"
+      ]
+    },
+    {
       "path": "stdlib/07-process/01_environment.xl",
       "title": "在当前进程读写环境变量",
       "stdout": "staging\n"

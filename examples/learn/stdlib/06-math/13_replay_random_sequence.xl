@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/06-math/13_replay_random_sequence.xl
+// 预期输出三行 true。把第二个生成器的种子换成 2027，再运行一次。
+
+// 两个独立生成器使用相同的种子和序列编号，便于复现实验。
+Random first = Random(uint64(2026), uint64(1))
+Random second = Random(uint64(2026), uint64(1))
+for step in range(3)
+    println(first.u32() == second.u32())
+end
