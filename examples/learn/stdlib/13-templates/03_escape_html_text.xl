@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/13-templates/03_escape_html_text.xl
+// 预期输出 <p>Tea &amp; cake &lt;today&gt;</p>。试着换成包含 & 的其他标题。
+// 模板提供段落标签，插入段落正文的数据会按 HTML 文本转义。
+
+auto options = TemplateRenderOptions()
+options.escapeHtml = true
+var data = {"title": "Tea & cake <today>"}
+println(template.render("<p>{$title}</p>", data, options))

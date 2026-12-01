@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/01-text/05_named_capture.xl
+// 预期输出 42。试着换一个订单号，再试没有 ORD- 前缀的输入。
+// full 要求整个输入匹配，(?<id>...) 为编号这一部分命名。
+
+auto pattern = regex.compile("ORD-(?<id>[0-9]+)")
+auto order = pattern.full("ORD-42")
+if order != null then
+    int group = order.captureIndex("id")
+    println(order.text(group))
+else
+    throw ValueError "invalid order code"
+end

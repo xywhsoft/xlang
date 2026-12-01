@@ -91,6 +91,10 @@ python -X utf8 tools/check_learning_examples.py --install --report build/learnin
 python -X utf8 tools/check_learning_examples.py --aot --with-local-services --lesson extlibs/rabbitmq/01_empty_queue.xl --lesson extlibs/rabbitmq/02_publish_and_ack.xl
 ```
 
+第十二批把正则查找与命名捕获、模板填值与列表渲染、控制台日志筛选与 JSON 记录分别安排成短课。[标准库专题对照](../examples/learn/stdlib/legacy-topics.md)串起当前课程和 Windows 发行目录中的旧专题。旧正则脚本仍保留早期接口，当前编译器会报告部分符号缺失。Windows 和 Linux 上的正则课程均使用当前的 `Regex` 和 `RegexMatch` 接口。
+
+本批验收期间，Linux 发行目录新装了 MongoDB 和 MySQL 扩展，公开扩展包总数增至 14 个。两种数据库的实时课程待独立本机实例验收。
+
 在两平台发行目录都就绪后，用库存工具核对每个已安装包的版本、包内示例、学习课程及旧中央范例路径。切换旧入口前，可以用这份报告找出尚无课程或版本无法匹配的包。
 
 ```sh

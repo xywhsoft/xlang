@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/stdlib/14-logging/01_filter_by_level.xl
+// 预期只输出 stock low。把 logger 的最低级别改成 info，观察新增的一行。
+
+func main(...) as int
+    auto logger = log.create("inventory", LogLevel.warn)
+    auto options = LogConsoleOptions()
+    options.color = LogColor.never
+    options.target = LogConsoleTarget.stdout
+    options.text.style = LogTextStyle.message
+    options.text.flags = log.textNewline
+    logger.addSink(log.consoleSink(options))
+
+    logger.info("stock checked")
+    logger.warn("stock low")
+    logger.flush()
+    logger.clearSinks()
+    return 0
+end

@@ -1,0 +1,22 @@
+# 标准库专题对照
+
+[返回标准库路线](README.md)
+
+左列路径从 Windows 发行目录的 `examples/stdlib/` 开始。按中列逐课学习，再按右列选择专题深入。Windows 和 Linux 都可以运行中列的课程。
+
+| 原专题 | 逐课入口 | 专题中的深入内容 |
+| --- | --- | --- |
+| `core/stdlib_string.xl`、`core/stdlib_string_boundaries.xl` | [清理空白](01-text/01_trim.xl)、[比较字符数与字节数](01-text/02_utf8_length.xl)、[按分隔符拆分](01-text/03_split.xl) | 左右分别裁剪、空片段、不同换行符。 |
+| `text/stdlib_regex.xl`、`text/stdlib_text_pattern.xl` | [找第一段数字](01-text/04_find_number.xl)、[命名捕获](01-text/05_named_capture.xl) | Unicode 校验、不同位置单位、正则集合与诊断。旧正则文件中的部分调用形式来自早期接口。 |
+| `text/stdlib_json.xl` | [读取字段](02-json/01_read_field.xl)、[写数组](02-json/02_write_array.xl)、[校验](02-json/03_validate_json.xl)、[汇总 JSON 数据文件](12-inventory/README.md) | 序列化选项和 JSON 文件接口。 |
+| `io/stdlib_path_file.xl`、`io/stdlib_fs_paths_text.xl`、`io/stdlib_fs_tree_temp.xl` | [提取文件名](03-files/01_path_parts.xl)、[临时文件读写](03-files/02_temporary_text.xl) | 文件流、原子写入、复制和清理目录树。 |
+| `time/stdlib_time.xl`、`time/stdlib_time_calendar.xl` | [格式化](04-time/01_format_date.xl)、[解析](04-time/02_parse_time.xl)、[按日历加天数](04-time/03_add_days.xl) | 日期区间、ISO 周、固定偏移与运行地时区。 |
+| `io/stdlib_buffer.xl`、`text/stdlib_codec.xl` | [读取内嵌零的字节数](05-bytes/01_embedded_zero.xl)、[Base64 编码](05-bytes/02_base64.xl) | 缓冲区编辑、解码、十六进制与表单编码。 |
+| `core/stdlib_math.xl` | [平方根](06-math/01_square_root.xl) | 超越函数、浮点边界与其他数学操作。 |
+| `process/stdlib_environment.xl`、`process/stdlib_process_run.xl` | [环境变量](07-process/01_environment.xl)、[子进程输出](07-process/02_capture_output.xl) | 区分缺失与空值、保留精确输出字节。 |
+| `crypto/stdlib_crypto.xl` | [SHA-256 摘要](08-crypto/01_sha256.xl) | 分块摘要、消息认证与加解密。 |
+| `net/stdlib_net_tcp_udp.xl` | [本机 TCP](09-network/02_loopback_tcp.xl)、[本机 UDP](09-network/03_loopback_udp.xl) | 读到指定长度、确认发送端地址与异步网络用法。 |
+| `io/stdlib_template.xl` | [填入字段](13-templates/01_render_value.xl)、[重复记录](13-templates/02_repeat_rows.xl)、[转义 HTML 正文](13-templates/03_escape_html_text.xl) | 条件、节点检查、自定义定界符与模板文件。 |
+| `io/stdlib_log.xl`、`io/stdlib_logging.xl`、`io/stdlib_log_formats.xl` | [筛选控制台日志](14-logging/01_filter_by_level.xl)、[结构化日志记录](14-logging/02_json_record.xl) | 默认 logger、自定义 sink、文件滚动、异步队列与 ring。 |
+| `http/parse.xl`、`http/tcp.xl` | [解析请求](10-http/01_parse_request.xl)、[读取定长正文](10-http/02_read_fixed_body.xl)、[读取分块正文](10-http/03_read_chunked_body.xl)、[回环交换](10-http/04_loopback_exchange.xl) | 二进制正文、尾部字段、管线化与协议交接。 |
+| `websocket/protocol.xl`、`websocket/loopback.xl` | [帧头](11-websocket/01_frame_header.xl)、[升级应答](11-websocket/02_validate_upgrade.xl) | 实际回环升级、接收消息与关闭连接。 |

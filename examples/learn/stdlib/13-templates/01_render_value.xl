@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/13-templates/01_render_value.xl
+// 预期输出 Order: tea。把字典中的值改成 coffee，模板保持原样。
+
+string layout = "Order: {$drink}"
+var data = {"drink": "tea"}
+println(template.render(layout, data))

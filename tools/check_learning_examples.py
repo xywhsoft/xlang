@@ -123,6 +123,20 @@ def update_runtime_index(runtime):
             ),
         )
 
+    legacy_stdlib = root / 'stdlib/README.md'
+    if legacy_stdlib.is_file():
+        add_index_entry(
+            legacy_stdlib,
+            '逐课练习请从[标准库课程](../learn/stdlib/README.md)开始。'
+            '查阅[专题对照](../learn/stdlib/legacy-topics.md)可找到相关课程。',
+            '(../learn/stdlib/README.md)',
+            (
+                ('**状态**：`regex` 命名空间在 0.6.2 运行时尚未启用，当前 `run` 报 `no such symbol`，待 xregex 工作线接入后恢复。',
+                 '该文件保留早期接口，当前 0.6.2 检查会报告符号缺失。'
+                 '当前写法见[正则入门课](../learn/stdlib/01-text/04_find_number.xl)。'),
+            ),
+        )
+
 
 def check_extension(runtime, extension):
     name = extension['name']

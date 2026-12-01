@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/stdlib/01-text/04_find_number.xl
+// 预期依次输出 2026 和 no number。试着在输入末尾再加一组数字。
+// find 从左往右找第一个匹配，找不到时返回 null。
+
+func showFirstNumber(Regex digits, string input)
+    auto found = digits.find(input)
+    if found == null then
+        println("no number")
+        return
+    end
+    println(found.text())
+end
+
+auto digits = regex.compile("[0-9]+")
+showFirstNumber(digits, "order-2026-ready")
+showFirstNumber(digits, "order-ready")

@@ -298,6 +298,16 @@
       "stdout": "3\ncoffee\n"
     },
     {
+      "path": "stdlib/01-text/04_find_number.xl",
+      "title": "用正则找出第一段数字",
+      "stdout": "2026\nno number\n"
+    },
+    {
+      "path": "stdlib/01-text/05_named_capture.xl",
+      "title": "用命名捕获提取订单号",
+      "stdout": "42\n"
+    },
+    {
       "path": "stdlib/02-json/01_read_field.xl",
       "title": "解析 JSON 并读取字段",
       "stdout": "tea\n"
@@ -423,6 +433,31 @@
       "args": [
         "stock.json"
       ]
+    },
+    {
+      "path": "stdlib/13-templates/01_render_value.xl",
+      "title": "把一个数据字段填入模板",
+      "stdout": "Order: tea\n"
+    },
+    {
+      "path": "stdlib/13-templates/02_repeat_rows.xl",
+      "title": "在模板里重复输出多条记录",
+      "stdout": "- tea\n- rice\n"
+    },
+    {
+      "path": "stdlib/13-templates/03_escape_html_text.xl",
+      "title": "在 HTML 段落中转义标题",
+      "stdout": "<p>Tea &amp; cake &lt;today&gt;</p>\n"
+    },
+    {
+      "path": "stdlib/14-logging/01_filter_by_level.xl",
+      "title": "按最低级别筛选控制台日志",
+      "stdout": "stock low\n"
+    },
+    {
+      "path": "stdlib/14-logging/02_json_record.xl",
+      "title": "把一条带字段的日志转成 JSON",
+      "stdout": "stock low\n3\n"
     },
     {
       "path": "extlibs/ansi/01_strip_style.xl",

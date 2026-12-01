@@ -9,6 +9,8 @@
 - [去掉输入两端的空白](01-text/01_trim.xl)
 - [区分字符数与 UTF-8 字节数](01-text/02_utf8_length.xl)
 - [按分隔符拆分文本](01-text/03_split.xl)
+- [用正则找出第一段数字](01-text/04_find_number.xl)
+- [用命名捕获提取订单号](01-text/05_named_capture.xl)
 
 ## JSON
 
@@ -71,6 +73,19 @@
 - [构造并读回 WebSocket 帧头](11-websocket/01_frame_header.xl)
 - [验证 HTTP 到 WebSocket 的升级应答](11-websocket/02_validate_upgrade.xl)
 
+## 模板
+
+- [把一个数据字段填入模板](13-templates/01_render_value.xl)
+- [在模板里重复输出多条记录](13-templates/02_repeat_rows.xl)
+- [在 HTML 段落中转义标题](13-templates/03_escape_html_text.xl)
+
+## 日志
+
+- [按最低级别筛选控制台日志](14-logging/01_filter_by_level.xl)
+- [把一条带字段的日志转成 JSON](14-logging/02_json_record.xl)
+
 ## 综合练习
 
 - [从 JSON 数据文件汇总库存](12-inventory/README.md)
+
+从 Windows 旧标准库范例过来的读者，可按[专题对照](legacy-topics.md)找到逐课入口和原有深入材料。

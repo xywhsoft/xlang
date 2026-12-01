@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/13-templates/02_repeat_rows.xl
+// 预期依次输出 - tea 和 - rice。试着在 items 中加入第三项。
+// foreach 每次用一条记录作为当前数据，{$name} 取这一条的字段。
+
+var data = {"items": [{"name": "tea"}, {"name": "rice"}]}
+auto list = template.compile("{#foreach:items}- {$name}\n{#end}")
+print(list.render(data))

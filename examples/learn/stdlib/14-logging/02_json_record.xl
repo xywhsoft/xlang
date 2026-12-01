@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/14-logging/02_json_record.xl
+// 预期依次输出 stock low 和 3。试着增加一个商品字段，并把它读回来。
+// 先把记录转成 JSON，再读回消息和数字字段。只在内存里操作。
+
+auto entry = log.record(LogLevel.warn, "stock low")
+entry.field("quantity", 3)
+auto options = LogJsonOptions()
+options.flags = log.jsonMessage + log.jsonFields
+
+string line = log.json(entry, options)
+var decoded = json.parse(line)
+println(string(decoded["message"]))
+println(int(decoded["fields"]["quantity"]))
