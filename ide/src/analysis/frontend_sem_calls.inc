@@ -1,4 +1,4 @@
-/* Included immediately before the two original call resolvers. The audited
+/* Included before the original call and function-value resolvers. The audited
  * shared semantic TU never changes module declaration membership or function
  * names while checking bodies. Signatures/types/bodies remain mutable and are
  * read by the original predicates on every candidate, never cached here. */
@@ -66,9 +66,8 @@ static int xlsSemCallsReady(xls_sem_call_scope* scope,XL6_SemContext* context)
         scope->disabled=1;
     return !scope->disabled && scope->index.next;
 }
-static size_t xlsSemCallFirst(XL6_SemContext* context,const char* name)
+static size_t xlsSemCallFirstCandidate(XL6_SemContext* context,const char* name)
 {
-    xlsSemReadsName(context,name);
     xls_sem_call_scope* scope=xlsActiveCallScope;size_t first=0;
     if(xlsSemCallsReady(scope,context)) {
         size_t* found=xrtMapGet(&scope->heads,(xbytesview){(const unsigned char*)name,strlen(name)});
@@ -76,6 +75,11 @@ static size_t xlsSemCallFirst(XL6_SemContext* context,const char* name)
     } else if(scope && scope->context==context) ++scope->work.linearQueries;
     if(scope && scope->context==context && first<context->root->childCount)++scope->work.candidateVisits;
     return first;
+}
+static size_t xlsSemCallFirst(XL6_SemContext* context,const char* name)
+{
+    xlsSemReadsName(context,name);
+    return xlsSemCallFirstCandidate(context,name);
 }
 static size_t xlsSemCallNext(XL6_SemContext* context,size_t previous)
 {

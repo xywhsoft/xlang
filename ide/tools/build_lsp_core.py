@@ -427,6 +427,21 @@ def prepare_native_sem(frontend: Path, output: Path, *, _current_unit_probe=Fals
             raise ValueError('shared call candidate loop changed; audit: ' + name)
         call_body = call_body.replace(old, '    for ( i = xlsSemCallFirst(ctx,name); i < ctx->root->childCount; i = xlsSemCallNext(ctx,i) ) {')
         source = source[:start] + call_body + source[end:]
+    if current:
+        # The audited root predicate matches the declaration kinds in the name
+        # index. Class and inherited native members retain the original walk.
+        start = source.index('static XL6_AstNode* xl6SemFindFunctionValueFunc(',
+                             source.index(resolver))
+        end = source.index('\nstatic ', start + 1)
+        value_body = source[start:end]
+        old = '        for ( i = 0; scope && i < scope->childCount; ++i ) {'
+        if value_body.count(old) != 1:
+            raise ValueError('shared function-value candidate loop changed; audit')
+        # Keep the name observation at function entry, including rejected values.
+        new = ('        for ( i = owner ? 0 : xlsSemCallFirstCandidate(ctx,name);\n'
+               '              scope && i < scope->childCount;\n'
+               '              i = owner ? i+1 : xlsSemCallNext(ctx,i) ) {')
+        source = source[:start] + value_body.replace(old, new) + source[end:]
     for old, new in {
         '    xlsSemMemoBegin(&ctx);': '    xls_sem_call_scope callScope;\n    xlsSemCallsBegin(&callScope,&ctx);\n    xlsSemMemoBegin(&ctx);',
         '    xl6SemAnnotateTypeIdentities(&ctx, root);': '    xlsSemCallsEnd(&callScope);\n    xl6SemAnnotateTypeIdentities(&ctx, root);',

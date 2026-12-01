@@ -130,6 +130,8 @@ int main(void)
 {
  const char* defs="func choose(int v) as int\n return v\nend\nfunc choose(string v) as string\n return v\nend\nfunc identity<T>(T v) as T\n return v\nend\n";
  if(!corpus(defs,"func main(...) as int\n return choose(7)+identity::<int>(8)\nend\n",1,1) ||
+    !corpus(defs,"func main(...) as int\n func(int) as int selected = choose\n return 0\nend\n",1,1) ||
+    !corpus(defs,"func main(...) as int\n func(bool) as bool selected = choose\n return 0\nend\n",0,1) ||
     !corpus(defs,"func main(...) as int\n return choose()\nend\n",0,1) ||
     !corpus(defs,"func main(...) as int\n return identity::<int>(\"wrong\")\nend\n",0,1) ||
     !corpus("func select(int a,int b=7) as int\n return a+b\nend\n", "func main(...) as int\n return select(1)\nend\n",1,1) ||

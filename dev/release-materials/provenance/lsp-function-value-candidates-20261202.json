@@ -1,0 +1,167 @@
+{
+  "schema": 1,
+  "status": "component-verified",
+  "change": "Root function-value lookup uses the existing ordered XRT name index during body checks. Class lookup keeps the compiler walk.",
+  "attribution": {
+    "compilerPhases": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0153-cold-check-20261202\\cold-checks\\result.json",
+      "bytes": 381031,
+      "sha256": "c08da5015fd4df9630725eb196e3714534aefd31acc33060ccd4339f472c921a"
+    },
+    "cold512RangesMs": {
+      "imports": [
+        255.8622,
+        315.2051
+      ],
+      "semantic": [
+        674.9419,
+        905.1909
+      ],
+      "ir": [
+        341.6003,
+        501.2246
+      ]
+    },
+    "semanticKeyTrial": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0153-cold-check-20261202\\cold-semantic-keys\\result.json",
+      "bytes": 341798,
+      "sha256": "e21fcc1c32cf6c276aba302e31a15407b7715cef3781774783970cf1284e93ab"
+    },
+    "cold512KeyMedianMs": {
+      "plain": 53.838,
+      "batched": 47.62
+    },
+    "keyTrialIntegrated": false,
+    "instructionPointerObservations": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0153-cold-check-20261202\\cold-sampled\\result.json",
+      "bytes": 17985,
+      "sha256": "f942e3d2ee936a44a77a3cf785835fd2edc91c82b393c2eb6a43b41fa85f38e6"
+    },
+    "xlangFunctionValueLookup": {
+      "sampled": 504,
+      "inExecutable": 386,
+      "attributed": 27,
+      "runsObserved": 6
+    }
+  },
+  "performance": {
+    "receipt": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0153-cold-check-20261202\\cold-function-value-ab\\result.json",
+      "bytes": 535467,
+      "sha256": "b8ba5645f922d17e60542fc41154a32b34518eec9e822330a27fad6e039120d3"
+    },
+    "initialProcesses": 32,
+    "equivalentRequests": 96,
+    "coldP50": {
+      "32": {
+        "previous": {
+          "wireMs": 112.5125,
+          "cpuMs": 85.9375,
+          "cycles": 285438212.5
+        },
+        "candidate": {
+          "wireMs": 96.69475,
+          "cpuMs": 85.9375,
+          "cycles": 283257992.5
+        },
+        "candidateLowerInPairs": {
+          "wireMs": 5,
+          "cpuMs": 4,
+          "cycles": 2
+        }
+      },
+      "512": {
+        "previous": {
+          "wireMs": 2222.5894,
+          "cpuMs": 1804.6875,
+          "cycles": 6192418942.5
+        },
+        "candidate": {
+          "wireMs": 2141.56565,
+          "cpuMs": 1671.875,
+          "cycles": 5753477187.5
+        },
+        "candidateLowerInPairs": {
+          "wireMs": 4,
+          "cpuMs": 7,
+          "cycles": 6
+        }
+      }
+    },
+    "images": {
+      "previous": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0152-exact-phase-20261202\\windows-adapter-pool-image\\xlang-ls.exe",
+        "sha256": "f8f02ced7055ccba052bbdb7d283bc2dd76ef3c125d067c6315c17d69bc10b29"
+      },
+      "candidate": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0153-cold-check-20261202\\windows-function-values-v2\\xlang-ls.exe",
+        "sha256": "cdd7831ca2b426fa4ad3d46d775bfe2090f74a43dc2ee1fe2abe455029dfa5e4"
+      }
+    },
+    "scope": "Targeted Windows cold checks with alternating process pairs"
+  },
+  "sourceProfileChecks": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0153-cold-check-20261202\\function-value-profile-audit.json",
+    "bytes": 2156,
+    "sha256": "7fbd3ccfa689273d10dc0b7222252db8fad4618b88e9ba11482d3ee7f5c8bc0d"
+  },
+  "builds": {
+    "win_x64": {
+      "build": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0153-cold-check-20261202\\windows-function-values-v2\\build-result.json",
+        "bytes": 233519,
+        "sha256": "11e42238a02bb9175e46d12ffc67b86c714b22bef955309c0ced4e74c1816ffa"
+      },
+      "server": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0153-cold-check-20261202\\windows-function-values-v2\\xlang-ls.exe",
+        "bytes": 11669014,
+        "sha256": "cdd7831ca2b426fa4ad3d46d775bfe2090f74a43dc2ee1fe2abe455029dfa5e4"
+      },
+      "native": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0153-cold-check-20261202\\windows-function-values-v2\\test.log",
+        "bytes": 190,
+        "sha256": "f8aca754e5b488f4ca33a5a05989ebcb5741b5343e4ac79ad652f801a7607702"
+      },
+      "checks": 2198
+    },
+    "linux_x64": {
+      "build": {
+        "path": "\\\\wsl.localhost\\Ubuntu\\var\\tmp\\xlang-stdlib-functions.xI6iQ5zP\\linux-function-values-v2\\build-result.json",
+        "bytes": 183803,
+        "sha256": "af6582c11d0e3d53f2a61ad95f9499bd338cd5c05838462d5aad20d3e7f58890"
+      },
+      "server": {
+        "path": "\\\\wsl.localhost\\Ubuntu\\var\\tmp\\xlang-stdlib-functions.xI6iQ5zP\\linux-function-values-v2\\xlang-ls",
+        "bytes": 6807272,
+        "sha256": "d01325c71c2faf37211d2fe2ee0d3e75fbd1015d083ddb7fbc323f9552f7091c"
+      },
+      "native": {
+        "path": "\\\\wsl.localhost\\Ubuntu\\var\\tmp\\xlang-stdlib-functions.xI6iQ5zP\\linux-function-values-v2\\test.log",
+        "bytes": 187,
+        "sha256": "05c3b512bcf8246b6e296f250ea26eac052ba7e9f41d3bbb20f3e0f7dc44063d"
+      },
+      "checks": 2198
+    }
+  },
+  "windows": {
+    "pairedIde": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0153-cold-check-20261202\\windows-function-values-paired\\paired-gui-qa-1796165859441618700\\result.json",
+      "bytes": 186084,
+      "sha256": "802906033ccb98400da7ff5fa3d0dbd47ae0fcf086289fbdc291bf2378cb69e4"
+    },
+    "guiChecks": 13,
+    "protocol": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0153-cold-check-20261202\\windows-function-values-protocol-1796165853561760200\\result.json",
+      "bytes": 28349,
+      "sha256": "c0e64886f8644ae51ac4ae2bc66967a7ee0a842336f2ca79cd12dab65f2c01b8"
+    },
+    "protocolGroups": 49,
+    "workspace": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0153-cold-check-20261202\\windows-function-values-workspace\\result.json",
+      "bytes": 640715,
+      "sha256": "546fde26839fe557928b1e1fa6d9b0775dac86339e15a464998dcff9b05c35b0"
+    },
+    "sources": 109256,
+    "closeCycles": 2
+  }
+}
