@@ -422,6 +422,8 @@ UTF-16 列、编译器标量列与字节偏移的转换复用已有的 XRT 文�
 
 两平台均通过 47 组协议回归，Windows 配套 IDE 通过 13 项联调。[补全投影验收记录](../../dev/release-materials/provenance/lsp-completion-projection-budget-20261201.json)
 
+同一批候选在 Windows 和 Linux 均通过 109,256 行工作区的 8 次成员编辑和两轮关闭重开。Windows 正确性矩阵在 48 个独立服务进程中通过 720 次请求。随包性能验收仍待两项正式矩阵完成。[候选正确性验收](../../dev/release-materials/provenance/lsp-completion-candidate-correctness-20261202.json)
+
 ### 关闭后先释放编辑器快照，再归还空闲页
 
 工作区的后台刷新会等四个编辑器分析线程完成已关闭文档的快照释放，再按原有空闲调度提交回收。空工作区的前台符号查询仍可先返回。工作区恢复后继续使用当前文档和配置重新校验索引。

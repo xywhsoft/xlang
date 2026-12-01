@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "status": "performance-pending",
+  "componentCommit": "9ac7cb783",
+  "componentEvidence": {
+    "path": "dev/release-materials/provenance/lsp-completion-projection-budget-20261201.json",
+    "sha256": "c6f52955c7284707e3205e86acf94f6d3a9a0984391eff61ffb26af336c2babf",
+    "bytes": 12108
+  },
+  "stagedVersion": "0.136",
+  "windows": {
+    "installedVersion": "0.110",
+    "correctnessReadiness": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0148-completion-single-count-20261201\\windows-correctness-readiness.json",
+      "sha256": "b34414d0c447586258bd921aa3bf1452e2664fc5f11b5e361ad154c84e81dc9b",
+      "bytes": 3001
+    },
+    "windowsCandidate": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0148-completion-single-count-20261201\\windows-candidate-report.json",
+      "sha256": "103c11e2282ca6f3717549d18038c31bcf9ac4de1a3a1f41779b565b91b309d4",
+      "bytes": 2788
+    },
+    "functional": {
+      "receipt": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0148-completion-single-count-20261201\\windows-functional\\qualification.json",
+        "sha256": "7142f9abf5f8e29f6ea4348ebe64ff77c773bb78232aba55dd13eaec69a7660b",
+        "bytes": 3141
+      },
+      "requests": 720,
+      "processes": 48
+    },
+    "guiChecks": 13,
+    "protocolGroups": 47
+  },
+  "workspaces": {
+    "windows": {
+      "receipt": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0148-completion-single-count-20261201\\windows-workspace\\result.json",
+        "sha256": "1ce04bf471fae8b3f29946403d6942306b87841e1bd2884103819d18235d44ec",
+        "bytes": 686736
+      },
+      "serverSha256": "1d0b1473dbaa51f04358aa396d1cb7d911903e65ea1f47139f9b742f7568d6a5",
+      "sourceLines": 109256,
+      "roots": 17,
+      "closeCycles": 2,
+      "edits": 8,
+      "memoryField": "private",
+      "reclaimedPrivateBytes": 142430208
+    },
+    "linux": {
+      "receipt": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0148-completion-single-count-20261201\\linux-workspace\\result.json",
+        "sha256": "afef826772d5d274f30842496279072c3b8115b2cb2be3c9c01d33671b6ade68",
+        "bytes": 273120
+      },
+      "serverSha256": "2f376e8232fa5eeee27940df781ade9371870678560639fc5fc8bb47e0b0240e",
+      "sourceLines": 109256,
+      "roots": 17,
+      "closeCycles": 2,
+      "edits": 8,
+      "memoryField": "privateResident",
+      "reclaimedPrivateBytes": 247500800
+    }
+  }
+}
