@@ -6,6 +6,7 @@
   "exampleCurriculum": {"entry": "examples/learn/README.md", "installedOn": ["win_x64", "linux_x64"], "lessons": 120, "provenance": "dev/release-materials/provenance/example-curriculum-batch-11-20261202.json", "sha256": "9a43d4830fbc7691843dbf6a677fcd37c21a08954269e491ec8ab264e37dda04"},
   "externalPublishPerformed": false,
   "yamlExtensionRuntime": {"version": "2.0.0", "installedOn": ["win_x64", "linux_x64"], "provenance": "dev/release-materials/provenance/yaml-extlib-installed-20261202.json", "sha256": "d4a23f4d2b2f00ae7e27c1ac68da38f613c9b9a3aa2faa2f6447f1b2e057ee95"},
+  "mongodbExtensionRuntime": {"version": "2.0.0", "packages": ["mongodb"], "installedOn": ["win_x64", "linux_x64"], "provenance": "dev/release-materials/provenance/mongodb-extlib-installed-20261202.json", "sha256": "83b88d995c450cd606d8c15585bc7a81f53ad41cc403b2c10d4331ee26445409"},
   "rabbitmqExtensionRuntime": {"version": "2.0.0", "packages": ["rabbitmq"], "installedOn": ["win_x64", "linux_x64"], "provenance": "dev/release-materials/provenance/rabbitmq-extlib-installed-20261202.json", "sha256": "af724b78de38d78590e041964fef9b17db0d40cc2f2bb9152cc89e7dadfd10bb"},
   "kvExtensionRuntime": {"version": "2.0.0", "packages": ["rocksdb", "leveldb"], "installedOn": ["win_x64", "linux_x64"], "provenance": "dev/release-materials/provenance/kv-extlibs-path-encoding-20261202.json", "sha256": "d9dea4fe431645b7f1a95c71c1b42fbfaacfb61820bd3feec14484f3ad3d32cf"},
   "primaryIntegrationRevision": "0acbb50bf2e35a17de0327a6c28ae89dd82f3fee",

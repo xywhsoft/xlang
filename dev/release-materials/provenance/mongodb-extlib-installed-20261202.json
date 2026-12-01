@@ -1,0 +1,139 @@
+{
+  "archive": "dev/release-materials/sources/mongodb-placeholder-20261202",
+  "packages": {
+    "mongodb": {
+      "linux_x64": {
+        "stage": {
+          "package": "mongodb",
+          "platform": "linux_x64",
+          "backend_version": "MongoDB C Driver 2.5.10 (upstream, OpenSSL)",
+          "installed_resolver": false,
+          "runtime_sha256": {
+            "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+            "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+            "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+          },
+          "manifest_sha256": "f449f3f5e37e9aac522b68a5acf092869f030a43a03bd49369ecf9bbe08cf50a",
+          "native_sha256": {
+            "libbson2.so.2": "384730fcb579e941c91325c2dfc357c42de354cfb9a6f18d64d1dd840f288db4",
+            "libmongoc2.so.2": "e0a5d92a720d39a735255173a9e9b18e3d6987123f8b3af69e72179c4106f2f9",
+            "libxlang_mongodb.so": "e34df7797f64f1cf192ef6d1ddd07c0fb037a9a6e26a58eda7e671c89ee4388f"
+          },
+          "source_sha256": {
+            "src/mongodb.xl": "5cb6e96f782b6f00bf03fcf5f1a417afa51aa95dda9cb5e1dd4524a7cc68cdfb",
+            "examples/query.xl": "6ecbe4368d03af0a0fd7062b1c5f6feaf801da559e3a94e211751a69f34a0d68",
+            "test/integration.xl": "d829b4da1f54707dbeecc1ad9633873b0da870d4500ef8500276451996dc7dd1"
+          },
+          "results": [
+            {
+              "case": "examples/query.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/integration.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            }
+          ]
+        },
+        "installed_sha256": {
+          "extlibs/mongodb/README.md": "e5fa1e912ed9ce2e82af26fd3a4b6fd7056fe18b2f60b150cfad3f1eb090978e",
+          "extlibs/mongodb/xlang.package.json": "f449f3f5e37e9aac522b68a5acf092869f030a43a03bd49369ecf9bbe08cf50a",
+          "extlibs/mongodb/examples/query.xl": "6ecbe4368d03af0a0fd7062b1c5f6feaf801da559e3a94e211751a69f34a0d68",
+          "extlibs/mongodb/native/libbson2.so.2": "384730fcb579e941c91325c2dfc357c42de354cfb9a6f18d64d1dd840f288db4",
+          "extlibs/mongodb/native/libmongoc2.so.2": "e0a5d92a720d39a735255173a9e9b18e3d6987123f8b3af69e72179c4106f2f9",
+          "extlibs/mongodb/native/libxlang_mongodb.so": "e34df7797f64f1cf192ef6d1ddd07c0fb037a9a6e26a58eda7e671c89ee4388f",
+          "extlibs/mongodb/notices/COPYING": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+          "extlibs/mongodb/notices/THIRD_PARTY_NOTICES": "2f397b6b524dadf7385fc0fac003fd713781cf84adb146fd85eecd8351defbe5",
+          "extlibs/mongodb/src/mongodb.xl": "5cb6e96f782b6f00bf03fcf5f1a417afa51aa95dda9cb5e1dd4524a7cc68cdfb",
+          "extlibs/mongodb/test/integration.xl": "d829b4da1f54707dbeecc1ad9633873b0da870d4500ef8500276451996dc7dd1"
+        }
+      },
+      "win_x64": {
+        "stage": {
+          "package": "mongodb",
+          "platform": "win_x64",
+          "backend_version": "MongoDB C Driver 2.5.10 (upstream, Schannel)",
+          "installed_resolver": false,
+          "runtime_sha256": {
+            "xl.exe": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d",
+            "xl.dll": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341",
+            "xlc.dll": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+          },
+          "manifest_sha256": "a19c979a4aa2c669aadd519b12e66082bfbcf67dd6017a777a61238025e013b3",
+          "native_sha256": {
+            "libbson2.dll": "8006dd31b07ffd724a2398d0d13a4b0abe2e5e4eebebe4aba22f7c768b0ba23c",
+            "libmongoc2.dll": "6dd014208689ba3a81815b289ae687265456da3284445a508d5823591df1e345",
+            "xlang_mongodb.dll": "ff0933703ecf37cc33eefd18c82a3bd351c0d9eea21595a81563f1ffa3513bd2"
+          },
+          "source_sha256": {
+            "src/mongodb.xl": "5cb6e96f782b6f00bf03fcf5f1a417afa51aa95dda9cb5e1dd4524a7cc68cdfb",
+            "examples/query.xl": "6ecbe4368d03af0a0fd7062b1c5f6feaf801da559e3a94e211751a69f34a0d68",
+            "test/integration.xl": "d829b4da1f54707dbeecc1ad9633873b0da870d4500ef8500276451996dc7dd1"
+          },
+          "results": [
+            {
+              "case": "examples/query.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/integration.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            }
+          ]
+        },
+        "installed_sha256": {
+          "extlibs/mongodb/README.md": "e5fa1e912ed9ce2e82af26fd3a4b6fd7056fe18b2f60b150cfad3f1eb090978e",
+          "extlibs/mongodb/xlang.package.json": "a19c979a4aa2c669aadd519b12e66082bfbcf67dd6017a777a61238025e013b3",
+          "extlibs/mongodb/examples/query.xl": "6ecbe4368d03af0a0fd7062b1c5f6feaf801da559e3a94e211751a69f34a0d68",
+          "extlibs/mongodb/native/libbson2.dll": "8006dd31b07ffd724a2398d0d13a4b0abe2e5e4eebebe4aba22f7c768b0ba23c",
+          "extlibs/mongodb/native/libmongoc2.dll": "6dd014208689ba3a81815b289ae687265456da3284445a508d5823591df1e345",
+          "extlibs/mongodb/native/xlang_mongodb.dll": "ff0933703ecf37cc33eefd18c82a3bd351c0d9eea21595a81563f1ffa3513bd2",
+          "extlibs/mongodb/notices/COPYING": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+          "extlibs/mongodb/notices/THIRD_PARTY_NOTICES": "2f397b6b524dadf7385fc0fac003fd713781cf84adb146fd85eecd8351defbe5",
+          "extlibs/mongodb/src/mongodb.xl": "5cb6e96f782b6f00bf03fcf5f1a417afa51aa95dda9cb5e1dd4524a7cc68cdfb",
+          "extlibs/mongodb/test/integration.xl": "d829b4da1f54707dbeecc1ad9633873b0da870d4500ef8500276451996dc7dd1",
+          "examples/extlibs/database/mongodb.xl": "6ecbe4368d03af0a0fd7062b1c5f6feaf801da559e3a94e211751a69f34a0d68"
+        }
+      }
+    }
+  },
+  "installation_tests": {
+    "win_x64": [
+      "repository smoke using the default package resolver"
+    ],
+    "linux_x64": [
+      "repository smoke using the default package resolver"
+    ]
+  },
+  "server_fixture": {
+    "version": "MongoDB Community 8.0.38",
+    "transport": "loopback TCP"
+  },
+  "backend_input_sha256": {
+    "mongo-c-driver-2.5.10.tar.gz": "4ffc91ffc7f9811446bbfa467ca3f89d4372f72c8a2c6a0830631a6da09d14d6"
+  },
+  "upstream_build_options": {
+    "win_x64": {
+      "ENABLE_SSL": "WINDOWS"
+    },
+    "linux_x64": {
+      "ENABLE_SSL": "OPENSSL",
+      "openssl_development_package": "3.5.5-1ubuntu3.7"
+    },
+    "both": {
+      "ENABLE_SASL": "OFF",
+      "ENABLE_CLIENT_SIDE_ENCRYPTION": "OFF",
+      "ENABLE_SNAPPY": "OFF",
+      "ENABLE_ZSTD": "OFF",
+      "ENABLE_ZLIB": "OFF"
+    }
+  }
+}
