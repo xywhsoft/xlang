@@ -460,6 +460,8 @@ Windows 和 Linux 均通过 15 项定向检查，Windows 另通过 49 组协议�
 
 同一候选随后通过 Windows 720 次功能对照和 Linux 49 组协议检查。Linux 在同一份 109,256 行工作区的两轮关闭重开对照中，上一候选第二次关闭后为 252.88 MiB，当前候选为 258.35 MiB，高于现有 256 MiB 门槛。此前当前候选测得 268.00 MiB。版本间因果归因仍需验证，随包状态为 `performance-pending`。[随包与关闭内存复测](../../dev/release-materials/provenance/lsp-stdlib-namespace-release-qualification-20261202.json)
 
+在编辑任务退休和工作区堆回收前归还线程本地空闲块的试验，基于同一 Linux 候选重新编译两份对象。两组均通过 8 次成员编辑，原候选与试验程序在第二次关闭后的私有驻留内存分别为 252.39 和 281.58 MiB。试验代码留在验收目录，待查的关闭内存问题保留为随包验收项。[线程缓存试验](../../dev/release-materials/provenance/lsp-linux-idle-thread-cache-trial-20261202.json)
+
 ### 关闭后先释放编辑器快照，再归还空闲页
 
 工作区的后台刷新会等四个编辑器分析线程完成已关闭文档的快照释放，再按原有空闲调度提交回收。空工作区的前台符号查询仍可先返回。工作区恢复后继续使用当前文档和配置重新校验索引。

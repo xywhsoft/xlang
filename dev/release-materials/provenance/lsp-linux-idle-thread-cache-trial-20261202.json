@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "status": "prototype-regression",
+  "scope": "Linux private resident memory after draining thread caches at editor retirement and workspace heap trim",
+  "build": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0150-stdlib-namespace-20261202\\idle-thread-cache-build.json",
+    "bytes": 8698,
+    "sha256": "bd2569d3dac8279568178ea09dcf9f39ea6f3e4101b0390f648f2d21e605cdac"
+  },
+  "fixtureLines": 109256,
+  "closeCycles": 2,
+  "limitBytes": 268435456,
+  "runs": [
+    {
+      "variant": "baseline",
+      "status": "passed",
+      "serverSha256": "51e67fb47f1755e761bf6cab4737e29ada6e2296210fe8c174a47169da73ecd6",
+      "report": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0150-stdlib-namespace-20261202\\thread-cache-rss-baseline\\result.json",
+        "bytes": 360360,
+        "sha256": "fcc488c77f4d8390345914752925a613205677933a66a737eace58d37ad2ff34"
+      },
+      "firstCloseBytes": 205406208,
+      "secondCloseBytes": 264646656
+    },
+    {
+      "variant": "drain",
+      "status": "failed",
+      "serverSha256": "6a6022be85810df6bf8dcd64f8aee1cb989a4d87ee07da9434c0a91799590f34",
+      "report": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0150-stdlib-namespace-20261202\\thread-cache-rss-drain\\result.json",
+        "bytes": 391893,
+        "sha256": "3715644fe1d637df4b9ece81d73db4694b313bff23a21379dbaf2b80dac86642"
+      },
+      "firstCloseBytes": 217575424,
+      "secondCloseBytes": 295256064
+    }
+  ]
+}
