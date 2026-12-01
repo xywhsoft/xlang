@@ -1,0 +1,311 @@
+{
+  "date": "2026-12-01",
+  "scope": "Focused XGE source and xlang ownership-performance qualification in isolated validation builds.",
+  "xgeBaseline": "968d3c565f2ce4f54df03ea8f1dca7bfb14776f8",
+  "xgeCommits": [
+    "3962baceb8901fe7badfbc02c9cd8f4b531c03f1",
+    "0dbf63738bfea16f2fa2f385a147cfe0ad71d2f3"
+  ],
+  "xlangCommits": [
+    "518ee1587fd468dafc43591a29fb0fdfe843e276",
+    "11d61a19ae8500ff0969a8433db9d1be52483e8d",
+    "4515df6bd601c5ff3940d555a3bc29baab3f9035",
+    "ea5bb149dc1ac43f6dbf8f7aa4817bd3cb8f3194",
+    "a9bc2ef59b15001ee7826782996ad2ed65a422bc"
+  ],
+  "evidenceRoot": "F:\\xlang-validation\\xge-six-20261201",
+  "shippingDelivery": false,
+  "validation": [
+    "Windows GCC syntax checks passed for the current compiler/runtime translation units and the queue fixture.",
+    "Windows embedded-XRT XGE passed path export (including exact sizing, decimal comma locale, extremes, large paths and OOM), allocation-free bounds and scratch growth, numeric SVG loading, Shape snapshots and mask callbacks.",
+    "Linux static AOT and dynamic JIT passed the ownership fixture, including bytes forwarding, managed-box faults, embedded NUL text checks and out-of-range reads after rebinding the native buffer or index.",
+    "The final AOT C has one direct range index and four guarded index sites. String length and equality use the XRT view on a string tag. The queue fixture verifies the fast cleanup preserves ambient diagnostics and handles deferred failures.",
+    "The existing native owned bytes, owned text and signed-output cases passed AOT and JIT. The XGE performance guard verified generated C and balanced allocation counters.",
+    "A matching staged Linux XGE SDK passed the static SVG size example and ownership fixture. The stage uses the isolated validation compiler/runtime cohort.",
+    "The staged Linux XGE passed all 34 SVG lifetime cases at O0 and O2, and all four public static-product executions with C11 and C++11/C++17."
+  ],
+  "nativeWindows": {
+    "rounds": 17,
+    "warmupRounds": 3,
+    "input": "One 64-segment shape, 383 SVG bytes",
+    "units": "ns/call",
+    "timings": {
+      "svg_export": {
+        "before": {
+          "median": 112386.0625,
+          "min": 105891.0,
+          "max": 123156.8125,
+          "allocPerCall": 1.0,
+          "reallocPerCall": 0.0
+        },
+        "after": {
+          "median": 55950.5,
+          "min": 52735.6875,
+          "max": 70544.4375,
+          "allocPerCall": 1.0,
+          "reallocPerCall": 0.0
+        },
+        "pairedMedianDeltaPercent": -50.63043688063977
+      },
+      "line_bounds": {
+        "before": {
+          "median": 1547.83,
+          "min": 1363.95,
+          "max": 2139.0,
+          "allocPerCall": 3.0,
+          "reallocPerCall": 1.0
+        },
+        "after": {
+          "median": 289.14,
+          "min": 190.22,
+          "max": 366.62,
+          "allocPerCall": 0.0,
+          "reallocPerCall": 0.0
+        },
+        "pairedMedianDeltaPercent": -81.97752332749498
+      },
+      "svg_size_only": {
+        "before": {
+          "median": 63171.125,
+          "min": 52810.8125,
+          "max": 92733.8125,
+          "allocPerCall": 0.0,
+          "reallocPerCall": 0.0
+        },
+        "after": {
+          "median": 62709.375,
+          "min": 54516.1875,
+          "max": 69095.4375,
+          "allocPerCall": 0.0,
+          "reallocPerCall": 0.0
+        },
+        "pairedMedianDeltaPercent": -4.117783243530959
+      }
+    },
+    "baselineDllSha256": "109ca2195ea30133daeec37348bae9be12e9ec3467e759c2ed82a1a4b2b366a2",
+    "candidateDllSha256": "fa64eee9cb6fca5eac88b85ee135a85307a1b393e1569d10f9cc67d41f121ae0"
+  },
+  "compilerLinux": {
+    "rounds": 13,
+    "warmupRounds": 2,
+    "cpu": 6,
+    "timings": {
+      "previous_native_svg": {
+        "pairedMedianDeltaPercent": 2.869,
+        "before": {
+          "medianNs": 45654.0,
+          "countersFor256Calls": {
+            "alloc": 256,
+            "free": 256,
+            "realloc": 0,
+            "live": 0,
+            "liveBytes": 0
+          }
+        },
+        "after": {
+          "medianNs": 48938.562,
+          "countersFor256Calls": {
+            "alloc": 256,
+            "free": 256,
+            "realloc": 0,
+            "live": 0,
+            "liveBytes": 0
+          }
+        }
+      },
+      "previous_bytes_length": {
+        "pairedMedianDeltaPercent": 2.982,
+        "before": {
+          "medianNs": 40592.125,
+          "countersFor256Calls": {
+            "alloc": 256,
+            "free": 256,
+            "realloc": 0,
+            "live": 0,
+            "liveBytes": 0
+          }
+        },
+        "after": {
+          "medianNs": 42278.25,
+          "countersFor256Calls": {
+            "alloc": 256,
+            "free": 256,
+            "realloc": 0,
+            "live": 0,
+            "liveBytes": 0
+          }
+        }
+      },
+      "native_lifecycle_control": {
+        "pairedMedianDeltaPercent": 15.366,
+        "before": {
+          "medianNs": 1013.713,
+          "countersFor256Calls": {
+            "alloc": 256,
+            "free": 256,
+            "realloc": 0,
+            "live": 0,
+            "liveBytes": 0
+          }
+        },
+        "after": {
+          "medianNs": 1178.367,
+          "countersFor256Calls": {
+            "alloc": 256,
+            "free": 256,
+            "realloc": 0,
+            "live": 0,
+            "liveBytes": 0
+          }
+        }
+      },
+      "local_shape_cleanup": {
+        "pairedMedianDeltaPercent": -5.437,
+        "before": {
+          "medianNs": 1750.14,
+          "countersFor256Calls": {
+            "alloc": 256,
+            "free": 256,
+            "realloc": 0,
+            "live": 0,
+            "liveBytes": 0
+          }
+        },
+        "after": {
+          "medianNs": 1813.713,
+          "countersFor256Calls": {
+            "alloc": 256,
+            "free": 256,
+            "realloc": 0,
+            "live": 0,
+            "liveBytes": 0
+          }
+        }
+      },
+      "returned_shape_cleanup": {
+        "pairedMedianDeltaPercent": -10.352,
+        "before": {
+          "medianNs": 1921.253,
+          "countersFor256Calls": {
+            "alloc": 256,
+            "free": 256,
+            "realloc": 0,
+            "live": 0,
+            "liveBytes": 0
+          }
+        },
+        "after": {
+          "medianNs": 1689.9,
+          "countersFor256Calls": {
+            "alloc": 256,
+            "free": 256,
+            "realloc": 0,
+            "live": 0,
+            "liveBytes": 0
+          }
+        }
+      },
+      "returned_bytes_length": {
+        "pairedMedianDeltaPercent": -8.278,
+        "before": {
+          "medianNs": 45794.438,
+          "countersFor256Calls": {
+            "alloc": 512,
+            "free": 512,
+            "realloc": 0,
+            "live": 0,
+            "liveBytes": 0
+          }
+        },
+        "after": {
+          "medianNs": 41781.562,
+          "countersFor256Calls": {
+            "alloc": 256,
+            "free": 256,
+            "realloc": 0,
+            "live": 0,
+            "liveBytes": 0
+          }
+        }
+      },
+      "boxed_svg_length": {
+        "pairedMedianDeltaPercent": -6.714,
+        "before": {
+          "medianNs": 47309.812,
+          "countersFor256Calls": {
+            "alloc": 768,
+            "free": 768,
+            "realloc": 0,
+            "live": 0,
+            "liveBytes": 0
+          }
+        },
+        "after": {
+          "medianNs": 44698.375,
+          "countersFor256Calls": {
+            "alloc": 512,
+            "free": 512,
+            "realloc": 0,
+            "live": 0,
+            "liveBytes": 0
+          }
+        }
+      },
+      "bytes_range_scan": {
+        "pairedMedianDeltaPercent": -41.231,
+        "before": {
+          "medianNs": 5466.939,
+          "countersFor256Calls": {
+            "alloc": 1,
+            "free": 1,
+            "realloc": 0,
+            "live": 0,
+            "liveBytes": 0
+          }
+        },
+        "after": {
+          "medianNs": 3290.928,
+          "countersFor256Calls": {
+            "alloc": 1,
+            "free": 1,
+            "realloc": 0,
+            "live": 0,
+            "liveBytes": 0
+          }
+        }
+      },
+      "native_phases_before": {
+        "create": 595.365,
+        "destroy": 361.265,
+        "emptyScope": 172.285
+      },
+      "native_phases_after": {
+        "create": 626.53,
+        "destroy": 361.95,
+        "emptyScope": 180.615
+      }
+    },
+    "programSha256": {
+      "/mnt/f/xlang-validation/xge-five-20261130/control": "80c66d57f4a606fb57df8045cbd1ac9f1d0ea1dc94a3771493c26549b22dfe38",
+      "/mnt/f/xlang-validation/xge-five-20261130/variant-workload": "f8e49707524aa35846967c6b4dc4cf3d30e58b07049dc4a1fc7996a397d020a3",
+      "/mnt/f/xlang-validation/xge-six-20261201/perf-before": "0f45700fe551042be6a2541649cbdb083a18b76a2e090f93c83b96c796269db1",
+      "/mnt/f/xlang-validation/xge-six-20261201/perf-after": "eb1d9d8fb2fe3295c6aa4c8f6980b7727ae45c51fe2fff7b8d2c387e1d380849"
+    }
+  },
+  "isolatedSafePointLinux": {
+    "sampleCount": 17,
+    "beforeMedianNs": 159.92,
+    "afterMedianNs": 6.543
+  },
+  "stagedNativeLinux": {
+    "xrtHeaderSha256": "1474f5ea2a7240d19f2301e38cdbd644dd519bbae91177a4b7c646162bf740f6",
+    "archiveSha256": "d45e68760d525cccf420b2fb33e9df82558580031ba4e89d0e9a85c7db199630",
+    "packageReportSha256": "4ee69bcd600f09ba86947c21330488e6b79f3aecf2b1aefbcc1b244ba15ce633"
+  },
+  "interpretation": [
+    "The Windows native pair uses the same compiler flags and XRT configuration. Small SVG output takes one allocation and one serialization, with allocation slack bounded by 16 KiB. Larger paths size first.",
+    "The Linux compiler pair keeps the prior XGE SDK fixed to isolate lowering. A scan is one full traversal of the 383-byte payload. The scan counter run exports the payload once.",
+    "Repeating the earlier binaries gave a paired median increase of about 3 percent for the native SVG baseline and bytes length alike. Both bytes variants allocate only the payload. The previous 7 percent difference cannot be attributed to an additional copy or shell from these data.",
+    "Cold whole-lifecycle timing includes native creation and destruction and showed run-to-run drift in the C control. The isolated cleanup measurement measures the empty safe point, rather than the entire lifecycle."
+  ]
+}
