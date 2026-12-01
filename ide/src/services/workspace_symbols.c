@@ -337,6 +337,7 @@ done:
  for(size_t i=0;i<roots.Count;++i){symbol_root* root=(symbol_root*)roots.Data+i;free(root->path);free(root->key);}xrtArrayUnit(&roots);
  if(discovery){xlsWorkerDestroy(discovery);in->store->heapTrimPending=true;}
  if(out->refreshed && !*out->error && !in->contextCount && in->store->heapTrimPending && !stopped(cancel)){
+  if(!in->count)xlsModuleStorePruneIdleSyntax(in->store->modules);
   xlsRuntimeTrimIdleHeap(cancel);
   in->store->heapTrimPending=stopped(cancel);
  }

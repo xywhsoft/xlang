@@ -39,6 +39,10 @@ uint64_t xlsModuleStoreIdentity(xls_module_store* store,const char* path);
 xls_module_snapshot* xlsModuleStoreAcquire(xls_module_store* store,const char* path,
     const char* text,size_t length,int* exact);
 int xlsModuleStorePublish(xls_module_store* store,const char* path,xls_syntax* syntax);
+/* After the workspace becomes idle, evict versions without an exact hit
+ * if the store had to evict versions for capacity. Logical IDs, reused
+ * versions and caller-held snapshots survive. */
+void xlsModuleStorePruneIdleSyntax(xls_module_store* store);
 void xlsModuleStoreStats(xls_module_store* store,xls_module_stats* stats);
 xls_module_snapshot* xlsModuleSnapshotRetain(xls_module_snapshot* snapshot);
 void xlsModuleSnapshotRelease(xls_module_snapshot* snapshot);

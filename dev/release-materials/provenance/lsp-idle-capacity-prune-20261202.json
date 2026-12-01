@@ -1,0 +1,127 @@
+{
+  "schema": 1,
+  "status": "passed",
+  "scope": "Release of cold module syntax for capacity-pressured empty workspaces",
+  "heapTrace": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0151-idle-rss-20261202\\heap-phases.jsonl",
+    "sha256": "c9d4a397bdca8b05cacb33933d4854b912bbb80cafef596d8b65aa011e22ad65",
+    "bytes": 1330
+  },
+  "traceBuild": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0151-idle-rss-20261202\\heap-trace-build.json",
+    "sha256": "8f153ab9b4c5018c97b202ca392f52578db8792aae76f617104f4519458d9aa4",
+    "bytes": 6203
+  },
+  "traceWorkspace": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0151-idle-rss-20261202\\heap-trace-workspace\\result.json",
+    "sha256": "ce4c570dd34d87572ac8060756818564dbddb1deea32922560722331f27b3597",
+    "bytes": 326355
+  },
+  "noPruneLarge": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0151-idle-rss-20261202\\cache-trial-control\\result.json",
+    "sha256": "13c8d2fe6368cebb0647c8649829d2527f0f2b122a85cd3042149222e899772e",
+    "bytes": 364038
+  },
+  "allVersionsTrial": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0151-idle-rss-20261202\\cache-trial-candidate\\result.json",
+    "sha256": "39ffa98b20e9875b8754e7893fb7090be3a56d4771c78557e74e61a63d63acec",
+    "bytes": 390105
+  },
+  "smallNoPrune": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0151-idle-rss-20261202\\cache-trial-control-small\\result.json",
+    "sha256": "b0451a339be2d73222a9f1aff820327f2d9102546eac0090e134baf92662cd30",
+    "bytes": 70974
+  },
+  "smallAllVersionsTrial": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0151-idle-rss-20261202\\cache-trial-candidate-small\\result.json",
+    "sha256": "76e4c9aecf6852a7a56fa02a1b9f02fc99ce858790b6371c1ef765aa4d166f0f",
+    "bytes": 84663
+  },
+  "linux": {
+    "build": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0151-idle-rss-20261202\\linux-capacity-prune-image\\build-result.json",
+      "sha256": "735ad0f4562078be5036a0e52f872ee23471c9a983b1951550390718a64c1d85",
+      "bytes": 16394
+    },
+    "serverSha256": "1127dda3acc139e73e8bf28dea63ed988596c07a2576620e188a3ad050b00b77",
+    "cases": [
+      {
+        "name": "large",
+        "report": {
+          "path": "E:\\codex-test-materials\\xlang-lsp-0151-idle-rss-20261202\\capacity-qualification-large\\result.json",
+          "sha256": "12d3f354d2f800b511015a9265a5bbd1ed96b26d5164907212fd87cebac9556a",
+          "bytes": 479343
+        },
+        "lines": 109256,
+        "firstCloseBytes": 93384704,
+        "secondCloseBytes": 126115840,
+        "moduleHits": 0,
+        "moduleVersions": 0
+      },
+      {
+        "name": "repeat",
+        "report": {
+          "path": "E:\\codex-test-materials\\xlang-lsp-0151-idle-rss-20261202\\capacity-qualification-repeat\\result.json",
+          "sha256": "62d1e24e9434fd8a865e8911fbd8c26bb5532b163ffcf63cdaeaf8d2b1a1bb34",
+          "bytes": 393967
+        },
+        "lines": 109256,
+        "firstCloseBytes": 104116224,
+        "secondCloseBytes": 134967296,
+        "moduleHits": 0,
+        "moduleVersions": 0
+      },
+      {
+        "name": "large-preempt",
+        "report": {
+          "path": "E:\\codex-test-materials\\xlang-lsp-0151-idle-rss-20261202\\capacity-qualification-large-preempt\\result.json",
+          "sha256": "ae23fc1930d6b23ff456054312cb2cf6d2c11442aed14a4c73f149c4331a77d0",
+          "bytes": 166751
+        },
+        "lines": 109256,
+        "firstCloseBytes": 84557824,
+        "secondCloseBytes": null,
+        "moduleHits": null,
+        "moduleVersions": null
+      },
+      {
+        "name": "small",
+        "report": {
+          "path": "E:\\codex-test-materials\\xlang-lsp-0151-idle-rss-20261202\\capacity-qualification-small\\result.json",
+          "sha256": "1f23714a35d30d562a995db95691040e1c0d452d237b1355a7cab4e516bca455",
+          "bytes": 88329
+        },
+        "lines": 27320,
+        "firstCloseBytes": 105840640,
+        "secondCloseBytes": 109486080,
+        "moduleHits": 4,
+        "moduleVersions": 4
+      }
+    ]
+  },
+  "windows": {
+    "build": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0151-idle-rss-20261202\\windows-capacity-prune-image\\build-result.json",
+      "sha256": "1f8ef1f9aab9f819062151842b3a35a753b14ae402d952d71d9c59bbdcfa9fb5",
+      "bytes": 21854
+    },
+    "serverSha256": "97783dda91667d60a1f76ea6b428058ef8373ee7744f18d90af7e7cb607d8512",
+    "protocol": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0151-idle-rss-20261202\\windows-reviewed-protocol-1796157344044697200\\result.json",
+      "sha256": "9234f6be0e316fab12a36182b06e77ce4c030d3e0782f230a9a5a5b24a89b1de",
+      "bytes": 27908
+    },
+    "protocolGroups": 49,
+    "gui": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0151-idle-rss-20261202\\gui-capacity-prune\\paired-gui-qa-1796157326656490400\\result.json",
+      "sha256": "37e3ec84060bf9a3a8558ab0b4109d085e17e92ddde651673f03ea4120838668",
+      "bytes": 185034
+    },
+    "guiChecks": 13,
+    "workspace": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0151-idle-rss-20261202\\windows-capacity-workspace\\result.json",
+      "sha256": "b4b8b70dd2337f5f07a66e0d0ec0267b81ba9c15523ff96109388f8989d830b5",
+      "bytes": 889018
+    }
+  }
+}

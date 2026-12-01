@@ -11,12 +11,13 @@ typedef struct module_record {
 } module_record;
 struct xls_module_snapshot {
     xatomic32 references;module_record* module;xls_syntax* syntax;
-    uint64_t revision;size_t bytes;int resident;
+    uint64_t revision;size_t bytes;int resident,reused;
     struct xls_module_snapshot *previous,*next;
 };
 struct xls_module_store {
     xatomic32 references;xmutex lock;xavl modules;xls_module_limits limits;
     xls_module_stats stats;xls_module_snapshot *first,*last;
+    int syntaxPressure;
     uint64_t nextModule,nextRevision;
     xls_cursor_seed* cursorSeed;
     uint64_t cursorRetiredThrough;
@@ -73,7 +74,10 @@ static module_record* ensure(xls_module_store* s,const char* path)
         bool added=false;xavlnode* actual=xrtAVLInsert(&s->modules,&fresh->tree,fresh->path,compare,NULL,&added);
         if(added && actual==&fresh->tree){
             fresh->id=++s->nextModule;s->stats.bytes+=fresh->bytes;s->stats.registryBytes+=fresh->bytes;++s->stats.modules;
-            while(s->stats.bytes>s->limits.bytes && s->last)retire(s,s->last,&garbage);
+            while(s->stats.bytes>s->limits.bytes && s->last){
+                s->syntaxPressure=1;
+                retire(s,s->last,&garbage);
+            }
             found=recordRetain(fresh);fresh=NULL;
         }
     }
@@ -163,7 +167,7 @@ xls_module_snapshot* xlsModuleStoreAcquire(xls_module_store* s,const char* path,
     xrtMutexLock(&s->lock);increment(&s->stats.lookups);xls_module_snapshot* a=xlsModuleSnapshotRetain(record->versions[0]);xls_module_snapshot* b=xlsModuleSnapshotRetain(record->versions[1]);xrtMutexUnlock(&s->lock);recordRelease(record);
     xls_module_snapshot* match=same(a,text,length) ? a : same(b,text,length) ? b : NULL;
     xrtMutexLock(&s->lock);
-    if(match){increment(&s->stats.hits);if(match->resident){unlinkVersion(s,match);linkVersion(s,match);}*exact=1;}else increment(&s->stats.misses);
+    if(match){increment(&s->stats.hits);if(match->resident){match->reused=1;unlinkVersion(s,match);linkVersion(s,match);}*exact=1;}else increment(&s->stats.misses);
     xrtMutexUnlock(&s->lock);
     if(match && match==b){xlsModuleSnapshotRelease(a);return b;}xlsModuleSnapshotRelease(b);return a;
 }
@@ -181,11 +185,29 @@ int xlsModuleStorePublish(xls_module_store* s,const char* path,xls_syntax* synta
     xrtMutexLock(&s->lock);
     if(s->nextRevision<UINT64_MAX && fresh->bytes<=s->limits.bytes-s->stats.registryBytes){
         if(record->versions[1])retire(s,record->versions[1],&garbage);
-        while(s->last && (s->stats.versions>=s->limits.versions || fresh->bytes>s->limits.bytes-s->stats.bytes))retire(s,s->last,&garbage);
+        while(s->last && (s->stats.versions>=s->limits.versions || fresh->bytes>s->limits.bytes-s->stats.bytes)){
+            s->syntaxPressure=1;
+            retire(s,s->last,&garbage);
+        }
         fresh->revision=++s->nextRevision;fresh->resident=1;record->versions[1]=record->versions[0];record->versions[0]=fresh;linkVersion(s,fresh);
         ++s->stats.versions;s->stats.bytes+=fresh->bytes;increment(&s->stats.published);okay=1;
     }else increment(&s->stats.declined);
     xrtMutexUnlock(&s->lock);releaseGarbage(garbage);if(!okay)xlsModuleSnapshotRelease(fresh);return okay;
 }
+void xlsModuleStorePruneIdleSyntax(xls_module_store* s)
+{
+    if(!s || !xrtMutexLock(&s->lock))return;
+    if(!s->syntaxPressure){xrtMutexUnlock(&s->lock);return;}
+    s->syntaxPressure=0;
+    xls_module_snapshot* garbage=NULL;
+    for(xls_module_snapshot* snapshot=s->last;snapshot;) {
+        xls_module_snapshot* previous=snapshot->previous;
+        if(!snapshot->reused)retire(s,snapshot,&garbage);
+        snapshot=previous;
+    }
+    xrtMutexUnlock(&s->lock);
+    releaseGarbage(garbage);
+}
+
 void xlsModuleStoreStats(xls_module_store* s,xls_module_stats* stats)
 {if(stats){*stats=(xls_module_stats){0};if(s){xrtMutexLock(&s->lock);*stats=s->stats;xrtMutexUnlock(&s->lock);}}}

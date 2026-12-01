@@ -69,6 +69,47 @@ static int snapshots(void)
     XL6_ParseResult copy;xl6ParseResultInit(&copy);CHECK(xlsSyntaxCopyParse(xlsModuleSnapshotSyntax(current),&copy) && copy.root);xl6ParseResultFree(&copy);
     xlsModuleSnapshotRelease(old);xlsModuleSnapshotRelease(current);xlsSyntaxRelease(a);xlsSyntaxRelease(b);xlsSyntaxRelease(other);return 1;
 }
+static int idleSnapshots(void)
+{
+    xls_module_store* store=xlsModuleStoreCreate(&(xls_module_limits){8,3,1024*1024});
+    xls_syntax* oldest=ordinary("oldest.xl",firstSource);
+    xls_syntax* warm=ordinary("warm.xl",firstSource);
+    xls_syntax* cold=ordinary("cold.xl",firstSource);
+    xls_syntax* fresh=ordinary("fresh.xl",firstSource);
+    CHECK(store && oldest && warm && cold && fresh);
+    CHECK(xlsModuleStorePublish(store,"oldest.xl",oldest) &&
+          xlsModuleStorePublish(store,"warm.xl",warm) && xlsModuleStorePublish(store,"cold.xl",cold));
+    xls_module_stats stats;
+    xlsModuleStorePruneIdleSyntax(store);
+    xlsModuleStoreStats(store,&stats);
+    CHECK(stats.versions==3 && stats.evictions==0);
+    int exact=0;
+    xls_module_snapshot* warmLease=xlsModuleStoreAcquire(store,"warm.xl",firstSource,strlen(firstSource),&exact);
+    CHECK(warmLease && exact);
+    xls_module_snapshot* coldLease=xlsModuleStoreAcquire(store,"cold.xl",nextSource,strlen(nextSource),&exact);
+    CHECK(coldLease && !exact);
+    uint64_t identity=xlsModuleSnapshotIdentity(coldLease),revision=xlsModuleSnapshotRevision(coldLease);
+    CHECK(xlsModuleStorePublish(store,"fresh.xl",fresh));
+    xlsModuleStorePruneIdleSyntax(store);
+    xlsModuleStoreStats(store,&stats);
+    CHECK(stats.versions==1 && stats.modules==4 && stats.evictions==3);
+    xlsModuleStorePruneIdleSyntax(store);
+    xlsModuleStoreStats(store,&stats);
+    CHECK(stats.versions==1 && stats.evictions==3);
+    xls_module_snapshot* warmAgain=xlsModuleStoreAcquire(store,"warm.xl",firstSource,strlen(firstSource),&exact);
+    CHECK(warmAgain==warmLease && exact);
+    CHECK(!xlsModuleStoreAcquire(store,"cold.xl",firstSource,strlen(firstSource),&exact) && !exact);
+    CHECK(xlsModuleStoreIdentity(store,"cold.xl")==identity && xlsModuleStorePublish(store,"cold.xl",cold));
+    xls_module_snapshot* republished=xlsModuleStoreAcquire(store,"cold.xl",firstSource,strlen(firstSource),&exact);
+    CHECK(republished && exact && xlsModuleSnapshotIdentity(republished)==identity &&
+          xlsModuleSnapshotRevision(republished)>revision);
+    xlsModuleStoreRelease(store);
+    CHECK(!strcmp(xlsTextData(xlsSyntaxText(xlsModuleSnapshotSyntax(coldLease))),firstSource));
+    xlsModuleSnapshotRelease(republished);xlsModuleSnapshotRelease(warmAgain);
+    xlsModuleSnapshotRelease(warmLease);xlsModuleSnapshotRelease(coldLease);
+    xlsSyntaxRelease(oldest);xlsSyntaxRelease(warm);xlsSyntaxRelease(cold);xlsSyntaxRelease(fresh);
+    return 1;
+}
 typedef struct module_reader {xls_module_store* store;xls_syntax *a,*b;int publish,okay;} module_reader;
 static int32 moduleRead(void* user)
 {
@@ -122,4 +163,4 @@ static int sharedWorkers(void)
     xlsModuleStoreRelease(store);xlsContextRelease(debug);xlsContextRelease(release);xlsTextRelease(docs[0].text);xlsTextRelease(docs[1].text);xrtFree(root);xrtFree(entry);xrtFree(dependency);xrtFree(project);return 1;
 }
 int main(void)
-{checks=0;if(!snapshots() || !pendingAndBudget() || !concurrency() || !sharedWorkers())return 1;printf("analysis_module_store_test passed: %u checks;stable logical IDs,two-version LRU,held snapshots,four readers/publishers,staged cancellation/error/budget fallback,shared native workers/configuration and complete fresh AST/IR parity\n",checks);return 0;}
+{checks=0;if(!snapshots() || !idleSnapshots() || !pendingAndBudget() || !concurrency() || !sharedWorkers())return 1;printf("analysis_module_store_test passed: %u checks;stable logical IDs,two-version LRU,held snapshots,idle pruning,four readers/publishers,staged cancellation/error/budget fallback,shared native workers/configuration and complete fresh AST/IR parity\n",checks);return 0;}
