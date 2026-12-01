@@ -1,0 +1,7 @@
+// xl run examples/learn/stdlib/20-console/01_choose_output_stream.xl
+// 预期标准输出为 ready，标准错误为 review needed，各一行。
+// 练习：把标准输出重定向到文件，观察终端中保留哪一行。
+
+console.writeLine("ready")
+console.errorLine("review needed")
+console.flush()

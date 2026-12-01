@@ -1,0 +1,20 @@
+// xl run examples/learn/stdlib/03-files/11_seek_in_mounted_file.xl
+// 预期输出 ric。练习：把 seek 的偏移改成 1，观察从哪里读起。
+
+auto filesystem = vfs.create()
+auto memory = vfs.memory()
+assert memory.put("stock.txt", "tea rice")
+assert memory.seal()
+auto mount = filesystem.mount("/shop", memory)
+try
+    auto input = filesystem.open("/shop/stock.txt")
+    try
+        // 虚拟文件和普通流一样可以定位并定长读取。
+        input.seek(4)
+        println(encoding.decodeUtf8(input.readExact(3)))
+    finally
+        assert input.close()
+    end
+finally
+    assert mount.unmount()
+end

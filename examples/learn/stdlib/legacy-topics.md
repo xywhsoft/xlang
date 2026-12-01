@@ -16,7 +16,14 @@
 | `io/stdlib_path_file.xl`、`io/stdlib_fs_paths_text.xl`、`io/stdlib_fs_tree_temp.xl` | [提取文件名](03-files/01_path_parts.xl)、[临时文件读写](03-files/02_temporary_text.xl) | 文件流、原子写入、复制和清理目录树。 |
 | `io/stdlib_io.xl`、`io/stdlib_io_native.xl` | [定长读取](03-files/03_read_exact.xl)、[逐行读取](03-files/04_read_lines.xl)、[按上限复制](03-files/05_copy_up_to.xl) | 原生文件流、标准流、精确复制和刷新。 |
 | `io/stdlib_fs_async.xl` | [等待文件读取](03-files/06_read_file_async.xl) | 原子写入、句柄和指定偏移读取。 |
+| `io/stdlib_file_async.xl` | [从指定位置异步读取](03-files/09_read_file_at_offset.xl)、[等待文件读取](03-files/06_read_file_async.xl) | 原版还演示异步写入、刷新、调整长度和目录操作。 |
+| `io/stdlib_fs_async_extended.xl` | [把打开的文件交给异步句柄](03-files/10_transfer_file_to_async_handle.xl) | 原版还包含高级异步文件和目录操作。 |
+| `io/stdlib_fs_advanced.xl` | [原子替换文本](03-files/08_replace_text_atomically.xl)、[相对于目录打开文件](03-files/13_open_file_relative_to_root.xl) | 原版还讲路径规则、文件元数据、目录快照和平台特有文件。 |
+| `io/stdlib_fs_walk.xl` | [遍历时跳过子目录](03-files/12_skip_directory_during_walk.xl) | 原版保存遍历条目快照，并在删除目录后读取快照。 |
 | `io/stdlib_vfs.xl` | [挂载内存资源](03-files/07_mount_memory.xl) | 挂载实体目录和归档，资源接管与释放。 |
+| `io/stdlib_fs_file.xl` | [定位并读取挂载文件](03-files/11_seek_in_mounted_file.xl) | 原版还演示文件元数据和目录项快照。 |
+| `io/stdlib_console.xl` | [分别写入标准输出和标准错误](20-console/01_choose_output_stream.xl)、[给状态行设置样式](20-console/02_apply_named_style.xl) | 原版还探测终端尺寸，并在可交互终端中演示短会话。 |
+| `io/stdlib_console_codes.xl` | [用命名常量设置样式](20-console/02_apply_named_style.xl)、[用命名常量控制遍历](03-files/12_skip_directory_during_walk.xl) | 原版核对终端按键、事件、文件标志与遍历返回码。 |
 | `time/stdlib_time.xl`、`time/stdlib_time_calendar.xl` | [格式化](04-time/01_format_date.xl)、[解析](04-time/02_parse_time.xl)、[按日历加天数](04-time/03_add_days.xl) | 日期区间、ISO 周、固定偏移与运行地时区。 |
 | `time/stdlib_time_core.xl` | [Unix 毫秒](04-time/04_unix_milliseconds.xl)、[固定偏移](04-time/05_fixed_offset.xl)、[单调截止点](04-time/06_monotonic_deadline.xl) | 纪元前的换算、容差比较和时间差。 |
 | `io/stdlib_buffer.xl`、`text/stdlib_codec.xl` | [读取内嵌零的字节数](05-bytes/01_embedded_zero.xl)、[Base64 编码](05-bytes/02_base64.xl)、[追加数据](05-bytes/03_append_buffer.xl)、[取出字节值](05-bytes/04_snapshot_bytes.xl) | 缓冲区预留、插入、解码、十六进制与表单编码。 |
@@ -31,6 +38,12 @@
 | `core/stdlib_future.xl` | [转换成功结果](15-concurrent/09_map_future_result.xl)、[等待任务组](15-concurrent/10_join_task_group.xl) | 用 Future 的 `catch` 恢复错误，用 `finally` 执行清理。 |
 | `process/stdlib_environment.xl`、`process/stdlib_process_run.xl` | [环境变量](07-process/01_environment.xl)、[子进程输出](07-process/02_capture_output.xl)、[退出码](07-process/03_check_exit_code.xl) | 区分缺失与空值、保留精确输出字节。 |
 | `core/stdlib_crt_env.xl` | [区分空环境变量和缺失值](07-process/04_distinguish_empty_environment.xl) | 原版还写入并读取 Unicode 值。 |
+| `process/stdlib_os.xl` | [运行 shell 命令](07-process/02_capture_output.xl)、[读取退出状态](07-process/03_check_exit_code.xl) | 原版还从 `os` 命名空间读取工作目录，直接启动文件或运行 shell。 |
+| `process/stdlib_process.xl` | [给子进程传入字节](07-process/05_pass_bytes_to_child.xl)、[查找管道失败阶段](07-process/07_find_failed_pipeline_stage.xl) | 原版还开启独立的输入、输出和错误流，并等待子进程退出。 |
+| `process/stdlib_process_pipeline.xl` | [连接两个管道阶段](07-process/06_connect_pipeline_stages.xl)、[读取每个阶段的退出码](07-process/07_find_failed_pipeline_stage.xl) | 原版还检查管道清空后保留的阶段结果。 |
+| `process/stdlib_process_support.xl` | [验证无效启动目标](07-process/08_reject_invalid_open_target.xl) | 原版同时查询当前平台的伪终端能力。 |
+| `process/stdlib_signal_core.xl` | [查询信号支持与名称](07-process/09_read_signal_name.xl) | 原版还演示忽略信号后恢复处理方式。 |
+| `process/stdlib_signal.xl` | [分派一次性信号回调](07-process/10_dispatch_one_signal_callback.xl) | 原版还把信号转交到通道与任务组。 |
 | `crypto/stdlib_crypto.xl` | [SHA-256 摘要](08-crypto/01_sha256.xl) | 分块摘要、消息认证与加解密。 |
 | `core/stdlib_hash.xl` | [散列文本键](08-crypto/02_hash_lookup_key.xl) | 原版还比较 32／64 位结果与不同种子。 |
 | `core/stdlib_hash_buffer.xl` | [散列缓冲区前缀](08-crypto/03_hash_buffer_prefix.xl) | 原版还对照种子和超出缓冲区的长度参数。 |

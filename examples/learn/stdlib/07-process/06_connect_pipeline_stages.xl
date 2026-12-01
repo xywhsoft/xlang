@@ -1,0 +1,14 @@
+// xl run examples/learn/stdlib/07-process/06_connect_pipeline_stages.xl
+// 前置条件：系统 shell 和 PATH 中的 sort。
+// 预期输出 true、2、tea，各占一行。
+// 练习：改动第一个阶段的 echo 文本，观察最后一行。
+
+auto pipeline = ProcessPipeline()
+pipeline.add(process.shell("echo tea"))
+pipeline.add(process.cmd("sort"))
+
+// 第一段的标准输出成为第二段的标准输入。
+auto result = pipeline.run(ProcessRunOptions(5000, 1024, 1024))
+println(result.success)
+println(result.completedCount)
+println(string.trim(result.stdoutText()))

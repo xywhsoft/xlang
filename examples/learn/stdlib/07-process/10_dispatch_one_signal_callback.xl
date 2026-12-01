@@ -1,0 +1,17 @@
+// xl run examples/learn/stdlib/07-process/10_dispatch_one_signal_callback.xl
+// 预期输出 handled、1、true，各占一行。
+// 练习：修改回调的文字，再核对分派次数和订阅状态。
+
+auto once = signal.once(signal.INT, func()
+    println("handled")
+end)
+try
+    // 只向本程序发送信号。显式分派时才执行脚本回调。
+    assert signal.raise(signal.INT)
+    println(once.dispatchFor(1000))
+    println(once.closed)
+finally
+    once.close()
+    signal.restore(signal.INT)
+    signal.reset()
+end

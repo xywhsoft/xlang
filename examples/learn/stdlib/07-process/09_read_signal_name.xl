@@ -1,0 +1,7 @@
+// xl run examples/learn/stdlib/07-process/09_read_signal_name.xl
+// 预期输出 true 和 INT，各占一行。
+// 练习：把查询的信号换成 TERM，观察第二行。
+
+// supported 可以在设置处理方式之前查询平台支持。
+println(signal.supported(signal.INT))
+println(signal.name(signal.INT))

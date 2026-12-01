@@ -1,0 +1,9 @@
+// xl run examples/learn/stdlib/20-console/02_apply_named_style.xl
+// 预期输出 status: ready。终端支持时可显示样式。
+// 练习：把 styleBold 改成 styleUnderline，在支持的终端中比较显示。
+
+ConsoleStyle label = ConsoleStyle()
+label.attributes = console.styleBold
+console.writeStyled("status:", label)
+console.writeLine(" ready")
+console.flush()

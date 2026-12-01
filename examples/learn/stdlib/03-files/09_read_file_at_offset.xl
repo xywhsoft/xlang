@@ -1,0 +1,18 @@
+// xl run examples/learn/stdlib/03-files/09_read_file_at_offset.xl
+// 预期输出 23。练习：把起始偏移改为 1，预测输出。
+
+string work = dir.temp(prefix="xlang-read-at-lesson-")
+try
+    string target = path.join(work, "positions.bin")
+    assert file.writeBytes(target, b"01234")
+    AsyncFile input = file.openAsync(target, file.asyncRead)
+    try
+        // readAt 显式指定从零开始的字节偏移和要读的字节数。
+        bytes part = await input.readAt(uint64(2), 2)
+        println(encoding.decodeUtf8(part))
+    finally
+        assert await input.close()
+    end
+finally
+    assert dir.delete(work)
+end

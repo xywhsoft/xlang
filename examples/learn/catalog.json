@@ -618,8 +618,38 @@
       "title": "从虚拟路径读取挂载的内存资源",
       "stdout": "ready\n"
     },
-    {
-      "path": "stdlib/04-time/01_format_date.xl",
+      {
+        "path": "stdlib/03-files/08_replace_text_atomically.xl",
+        "title": "原子替换文件中的文本",
+        "stdout": "draft\npublished\n"
+      },
+      {
+        "path": "stdlib/03-files/09_read_file_at_offset.xl",
+        "title": "从指定字节偏移异步读文件",
+        "stdout": "23\n"
+      },
+      {
+        "path": "stdlib/03-files/10_transfer_file_to_async_handle.xl",
+        "title": "把打开的文件交给异步句柄",
+        "stdout": "true\ntea\n"
+      },
+      {
+        "path": "stdlib/03-files/11_seek_in_mounted_file.xl",
+        "title": "定位并读取挂载的文件",
+        "stdout": "ric\n"
+      },
+      {
+        "path": "stdlib/03-files/12_skip_directory_during_walk.xl",
+        "title": "遍历文件时跳过一个子目录",
+        "stdout": "1\n"
+      },
+      {
+        "path": "stdlib/03-files/13_open_file_relative_to_root.xl",
+        "title": "相对于指定目录打开文件",
+        "stdout": "tea\n"
+      },
+      {
+        "path": "stdlib/04-time/01_format_date.xl",
       "title": "用格式串显示日期",
       "stdout": "2024-02-29\n"
     },
@@ -778,8 +808,38 @@
         "title": "区分环境变量为空和不存在",
         "stdout": "true\n[]\nfalse\n[default]\n"
       },
-    {
-      "path": "stdlib/08-crypto/01_sha256.xl",
+      {
+        "path": "stdlib/07-process/05_pass_bytes_to_child.xl",
+        "title": "把输入字节传给子进程",
+        "stdout": "alpha\nbeta\n"
+      },
+      {
+        "path": "stdlib/07-process/06_connect_pipeline_stages.xl",
+        "title": "连接进程管道的两个阶段",
+        "stdout": "true\n2\ntea\n"
+      },
+      {
+        "path": "stdlib/07-process/07_find_failed_pipeline_stage.xl",
+        "title": "找出进程管道中失败的阶段",
+        "stdout": "false\n0\n5\n0\n"
+      },
+      {
+        "path": "stdlib/07-process/08_reject_invalid_open_target.xl",
+        "title": "捕捉无效启动目标导致的参数错误",
+        "stdout": "invalid target\n"
+      },
+      {
+        "path": "stdlib/07-process/09_read_signal_name.xl",
+        "title": "查询信号支持与名称",
+        "stdout": "true\nINT\n"
+      },
+      {
+        "path": "stdlib/07-process/10_dispatch_one_signal_callback.xl",
+        "title": "显式分派一次性信号回调",
+        "stdout": "handled\n1\ntrue\n"
+      },
+      {
+        "path": "stdlib/08-crypto/01_sha256.xl",
       "title": "把 SHA-256 摘要显示成十六进制",
       "stdout": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\n"
     },
@@ -1030,6 +1090,17 @@
         "path": "stdlib/19-identifiers/01_round_trip_xid.xl",
         "title": "用文本和字节表示同一个 Xid",
         "stdout": "32\ntrue\ntrue\n"
+      },
+      {
+        "path": "stdlib/20-console/01_choose_output_stream.xl",
+        "title": "分别写入标准输出与标准错误",
+        "stdout": "ready\n",
+        "stderr": "review needed\n"
+      },
+      {
+        "path": "stdlib/20-console/02_apply_named_style.xl",
+        "title": "在支持的终端中用命名常量设置样式",
+        "stdout": "status: ready\n"
       },
       {
         "path": "extlibs/aho-corasick/01_find_keyword_offsets.xl",

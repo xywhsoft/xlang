@@ -48,6 +48,9 @@ def load_catalog():
             raise ValueError(f'Unknown local service for {path}: {lesson["localService"]}')
         if not lesson['stdout'].endswith('\n'):
             raise ValueError(f'Expected output must end with a newline: {path}')
+        stderr = lesson.get('stderr', '')
+        if not isinstance(stderr, str) or (stderr and not stderr.endswith('\n')):
+            raise ValueError(f'Expected stderr must be empty or end with a newline: {path}')
         paths.add(path)
         files = lesson.get('files', ())
         host = lesson.get('host')
@@ -225,7 +228,7 @@ def extension_runtime_files(runtime, requirement):
     return files
 
 
-def run_command(command, work, env):
+def run_command(command, work, env, *, expected_stderr=None):
     result = subprocess.run(
         [str(part) for part in command],
         cwd=work,
@@ -238,10 +241,13 @@ def run_command(command, work, env):
     )
     if result.returncode:
         raise ValueError(f'{subprocess.list2cmdline([str(part) for part in command])} exited {result.returncode}\n{result.stdout}{result.stderr}')
+    if expected_stderr is not None and result.stderr != expected_stderr:
+        raise ValueError(f'expected stderr {expected_stderr!r}, got {result.stderr!r}')
     return result.stdout
 
 
-def run_aot(compiler, source, linked_sources, data_files, arguments, work, env, packages, runtime_files):
+def run_aot(compiler, source, linked_sources, data_files, arguments, work, env, packages, runtime_files,
+            *, expected_stderr=None):
     standalone = work / 'standalone'
     standalone.mkdir()
     for data_file in data_files:
@@ -275,10 +281,10 @@ def run_aot(compiler, source, linked_sources, data_files, arguments, work, env, 
     standalone_env.pop('XLANG_PACKAGE_PATH', None)
     if os.name != 'nt':
         standalone_env['LD_LIBRARY_PATH'] = str(standalone)
-    return run_command([executable, *arguments], standalone, standalone_env)
+    return run_command([executable, *arguments], standalone, standalone_env, expected_stderr=expected_stderr)
 
 
-def run_c_host(compiler, cc, source, host, work, env):
+def run_c_host(compiler, cc, source, host, work, env, *, expected_stderr=None):
     # Generate a header for the same library the independent C program calls.
     windows = os.name == 'nt'
     library = 'lesson.dll' if windows else 'liblesson.so'
@@ -290,7 +296,7 @@ def run_c_host(compiler, cc, source, host, work, env):
                 work, env)
     host_env = env.copy()
     host_env.pop('XLANG_PACKAGE_PATH', None)
-    return run_command([executable], work, host_env)
+    return run_command([executable], work, host_env, expected_stderr=expected_stderr)
 
 
 def check_output(actual, expected):
@@ -368,8 +374,10 @@ def main():
                     row['files'] = {file.name: digest(file) for file in companions}
                 run_command([compiler, 'check', source], work, env)
                 row['check'] = True
+                stderr = lesson.get('stderr')
                 if 'host' in lesson:
-                    output = run_c_host(compiler, args.cc, source, source.parent / lesson['host'], work, env)
+                    output = run_c_host(compiler, args.cc, source, source.parent / lesson['host'], work, env,
+                                        expected_stderr=stderr)
                     check_output(output, lesson['stdout'])
                     row['host'] = True
                 else:
@@ -381,13 +389,15 @@ def main():
                     command = [compiler, 'run', source, *linked_sources]
                     if arguments:
                         command += ['--', *arguments]
-                    check_output(run_command(command, work, env), lesson['stdout'])
+                    check_output(run_command(command, work, env, expected_stderr=stderr), lesson['stdout'])
                     row['jit'] = True
                     if args.aot:
                         output = run_aot(compiler, source, linked_sources, data_files, arguments, work, env,
-                                         packages, runtime_files)
+                                         packages, runtime_files, expected_stderr=stderr)
                         check_output(output, lesson['stdout'])
                         row['aot'] = True
+                if stderr is not None:
+                    row['stderrVerified'] = True
                 row['passed'] = True
                 print(f'PASS {lesson["path"]}', flush=True)
             except (OSError, ValueError, subprocess.TimeoutExpired) as error:

@@ -1,0 +1,2945 @@
+{
+  "schema": 1,
+  "curriculum": "examples/learn",
+  "installedExtensionCoverage": {
+    "win_x64": {
+      "publicPackages": 208,
+      "packagesWithLessons": 85,
+      "unmatchedLessons": []
+    },
+    "linux_x64": {
+      "publicPackages": 15,
+      "packagesWithLessons": 15,
+      "unmatchedLessons": []
+    }
+  },
+  "legacyHttpAppsCrosswalk": {
+    "path": "extlibs/xhttp/README.md",
+    "legacyWindowsIndexBeforeSha256": "40508584fa7a950a9622ca5788bdc687ec6c343b549d2eaf69167472369ea036",
+    "legacyWindowsIndexSha256": "bd733985a61df8da3d99bd3b0930e807bca593ad05fc3a10ce87c584ad60a0f9",
+    "indexUpdateIdempotent": true,
+    "legacyScripts": {
+      "stdlib_url.xl": {
+        "sha256": "bc71dbc7aa85b2356b2098b03c4532580ee229957326d4a7b027e0150c5cedb2",
+        "courses": [
+          "extlibs/xhttp/01_read_request_target.xl",
+          "extlibs/xhttp/02_resolve_relative_url.xl"
+        ],
+        "checkExitCode": 1
+      },
+      "stdlib_query.xl": {
+        "sha256": "b15f057c4ed91a959fcaa7378699208913351a069ef15766691ec71392327c40",
+        "courses": [
+          "extlibs/xhttp/03_keep_repeated_query_values.xl"
+        ],
+        "checkExitCode": 1
+      },
+      "url_batch_builder.xl": {
+        "sha256": "d698a641772eaa658c74e4377e597a1859bf009790950e811f85f0ccc4593909",
+        "courses": [
+          "extlibs/xhttp/02_resolve_relative_url.xl",
+          "extlibs/xhttp/03_keep_repeated_query_values.xl"
+        ],
+        "checkExitCode": 1
+      },
+      "stdlib_http_client.xl": {
+        "sha256": "44fc06ba70e47e4c05a2d8a7084419e0fc5936424fdbe5215b796a1212ee7639",
+        "courses": [
+          "extlibs/xhttp-form-data/02_submit_loopback_form.xl"
+        ],
+        "checkExitCode": 1
+      },
+      "stdlib_http_server.xl": {
+        "sha256": "63b74bbce6756535d3c206ebcb73509fe37ad89f759c90dca1107f8c149fdc01",
+        "courses": [
+          "extlibs/xhttp-form-data/02_submit_loopback_form.xl"
+        ],
+        "checkExitCode": 1
+      },
+      "stdlib_http_server_app.xl": {
+        "sha256": "4fecd2cb7cb1d27f7f90f2db2f39689203ef10f430a6d0063ac76791ec6eba7f",
+        "courses": [
+          "extlibs/xhttp-form-data/02_submit_loopback_form.xl"
+        ],
+        "checkExitCode": 1
+      }
+    }
+  },
+  "legacyStdlibCrosswalk": {
+    "path": "stdlib/legacy-topics.md",
+    "legacyWindowsIndexSha256": "a8c71b1495a0c2538a38cf577fc5602123da65aceebb977830d9ab51d8d811e1",
+    "indexUpdateIdempotent": true,
+    "legacyScripts": {
+      "core/stdlib_string.xl": {
+        "sha256": "9e0edd2c4fe4a3a6742da34d49fdb9d030a29733beefafc0f5e922be78254115",
+        "courses": [
+          "01-text/01_trim.xl",
+          "01-text/02_utf8_length.xl",
+          "01-text/03_split.xl",
+          "01-text/06_split_lines.xl",
+          "01-text/07_join_fields.xl",
+          "01-text/08_format_ticket_number.xl",
+          "01-text/09_format_percentage.xl"
+        ]
+      },
+      "core/stdlib_string_boundaries.xl": {
+        "sha256": "1750b96bf1a46459dd582679c086ec1fa65de40d0448f83d8968238bab1420fe",
+        "courses": [
+          "01-text/01_trim.xl",
+          "01-text/02_utf8_length.xl",
+          "01-text/03_split.xl",
+          "01-text/06_split_lines.xl",
+          "01-text/07_join_fields.xl",
+          "01-text/08_format_ticket_number.xl",
+          "01-text/09_format_percentage.xl"
+        ]
+      },
+      "text/stdlib_regex.xl": {
+        "sha256": "234d601fc25d7168539388211e304014aa3e3291db15acbd058562ef880afc47",
+        "courses": [
+          "01-text/04_find_number.xl",
+          "01-text/05_named_capture.xl"
+        ]
+      },
+      "text/stdlib_text_pattern.xl": {
+        "sha256": "d12be28a0dd2da914f3e15e0ac2742af07faf25945cc1d76082ab25d71e5334d",
+        "courses": [
+          "01-text/04_find_number.xl",
+          "01-text/05_named_capture.xl"
+        ]
+      },
+      "text/stdlib_json.xl": {
+        "sha256": "f776173745cd912c46cb6ffb5d3c4db10f1d79d96d1b793f697386df976bee8f",
+        "courses": [
+          "02-json/01_read_field.xl",
+          "02-json/02_write_array.xl",
+          "02-json/03_validate_json.xl",
+          "12-inventory/README.md"
+        ]
+      },
+      "text/stdlib_structured_lines.xl": {
+        "sha256": "e8b1eeee8aecfed4a3a2eb06b4c254b7c7f5a4677bb3fecab85edfa3db1f8a25",
+        "courses": [
+          "02-json/04_parse_json_lines.xl",
+          "02-json/05_write_json_lines.xl",
+          "02-json/06_validate_json_lines.xl",
+          "16-jsonl-report/README.md"
+        ]
+      },
+      "io/stdlib_path_file.xl": {
+        "sha256": "30459b27e3facd7dd227725d8d3dcf59b3a441be4ae772afed6c46a620867597",
+        "courses": [
+          "03-files/01_path_parts.xl",
+          "03-files/02_temporary_text.xl"
+        ]
+      },
+      "io/stdlib_fs_paths_text.xl": {
+        "sha256": "4d80dbd5c9bdc7045191acb895987d179807cdaa0ab2ea68ddf58be239432215",
+        "courses": [
+          "03-files/01_path_parts.xl",
+          "03-files/02_temporary_text.xl"
+        ]
+      },
+      "io/stdlib_fs_tree_temp.xl": {
+        "sha256": "10fbfad2b7cc31e15b46e6ea846d5ee76e5d56603b511e40fc077d8443fd4b7f",
+        "courses": [
+          "03-files/01_path_parts.xl",
+          "03-files/02_temporary_text.xl"
+        ]
+      },
+      "io/stdlib_io.xl": {
+        "sha256": "d469d62f12bb4e2e0b7b1bcb3524e9da49202b78cea9c687c72394a28403808a",
+        "courses": [
+          "03-files/03_read_exact.xl",
+          "03-files/04_read_lines.xl",
+          "03-files/05_copy_up_to.xl"
+        ]
+      },
+      "io/stdlib_io_native.xl": {
+        "sha256": "515fd2f674289c8cc7283212ffbb9922a8b598fc02e47bf75bd74aed595b2de0",
+        "courses": [
+          "03-files/03_read_exact.xl",
+          "03-files/04_read_lines.xl",
+          "03-files/05_copy_up_to.xl"
+        ]
+      },
+      "io/stdlib_fs_async.xl": {
+        "sha256": "cc5105afd758d929648d6cf5726e598dd0ccb24d3b11af8bfe02a7028a25d88e",
+        "courses": [
+          "03-files/06_read_file_async.xl"
+        ]
+      },
+      "io/stdlib_vfs.xl": {
+        "sha256": "b67dbf0721d6a57b3df8c358567a19c186cd03d7a4e66c68989f8a439f5f47c1",
+        "courses": [
+          "03-files/07_mount_memory.xl"
+        ]
+      },
+      "time/stdlib_time.xl": {
+        "sha256": "85bc7b2f5e3fb333d6de19b70dd020ff7e70f3a99c232fa130cf8030633f3a1c",
+        "courses": [
+          "04-time/01_format_date.xl",
+          "04-time/02_parse_time.xl",
+          "04-time/03_add_days.xl"
+        ]
+      },
+      "time/stdlib_time_calendar.xl": {
+        "sha256": "b56873360fa06adaf7e715befe3ff6cbac6a5b728bd3daff7e3dd94c5957e271",
+        "courses": [
+          "04-time/01_format_date.xl",
+          "04-time/02_parse_time.xl",
+          "04-time/03_add_days.xl"
+        ]
+      },
+      "time/stdlib_time_core.xl": {
+        "sha256": "1be180bbffff1174e5d55b5d342f3ce7d337f5a3b6d9cbced555a796814b2b29",
+        "courses": [
+          "04-time/04_unix_milliseconds.xl",
+          "04-time/05_fixed_offset.xl",
+          "04-time/06_monotonic_deadline.xl"
+        ]
+      },
+      "io/stdlib_buffer.xl": {
+        "sha256": "9c2216dd061ee8fc2538751411252b80685ea33696773f638193e82b3213585d",
+        "courses": [
+          "05-bytes/01_embedded_zero.xl",
+          "05-bytes/02_base64.xl",
+          "05-bytes/03_append_buffer.xl",
+          "05-bytes/04_snapshot_bytes.xl"
+        ]
+      },
+      "text/stdlib_codec.xl": {
+        "sha256": "e7fb9aca15bce7b5396a04455ff7bd44e72065a306251c54ea866324f182a00f",
+        "courses": [
+          "05-bytes/01_embedded_zero.xl",
+          "05-bytes/02_base64.xl",
+          "05-bytes/03_append_buffer.xl",
+          "05-bytes/04_snapshot_bytes.xl"
+        ]
+      },
+      "core/stdlib_math.xl": {
+        "sha256": "ada17e533596788a134d8ef7db9cf74c4616d34ccce36ff508bc6c01cffa28bf",
+        "courses": [
+          "06-math/01_square_root.xl",
+          "06-math/04_floor_and_truncate.xl",
+          "06-math/05_round_halves.xl",
+          "06-math/06_clamp_range.xl",
+          "06-math/07_absolute_tolerance.xl",
+          "06-math/08_relative_tolerance.xl",
+          "06-math/09_angle_in_radians.xl",
+          "06-math/10_distance_from_offsets.xl",
+          "06-math/11_filter_non_finite.xl",
+          "06-math/15_check_measured_distance.xl"
+        ]
+      },
+      "core/stdlib_crt_math.xl": {
+        "sha256": "86d461339037462589cf9411f94a7861d425cd64b03e352f7e87530e21972f06",
+        "courses": [
+          "06-math/02_divide_into_groups.xl",
+          "06-math/12_split_float_into_parts.xl"
+        ]
+      },
+      "core/stdlib_crt_numeric.xl": {
+        "sha256": "e4993b6d05a9cc7fef603e145b5a83a56c3c9e32b1d78940c2f2ca5bcec9ac46",
+        "courses": [
+          "06-math/03_parse_bounded_integer.xl",
+          "06-math/15_check_measured_distance.xl"
+        ]
+      },
+      "core/stdlib_random.xl": {
+        "sha256": "8f681009d1b0686e82d93570561cf34af665d6f411adfeda3b81c53dce547916",
+        "courses": [
+          "06-math/13_replay_random_sequence.xl",
+          "06-math/14_compare_random_ranges.xl"
+        ]
+      },
+      "core/stdlib_random_extended.xl": {
+        "sha256": "cd9b71488c755116e7ca5478ffe60f429549ea6447f8a75d91e82b40f77c01f4",
+        "courses": [
+          "06-math/13_replay_random_sequence.xl",
+          "06-math/14_compare_random_ranges.xl"
+        ]
+      },
+      "core/stdlib_future.xl": {
+        "sha256": "9ab75f90cad0023594cab1d23ffc2d66bc5e13f71ec38f1d8108ee2d257cc78e",
+        "courses": [
+          "15-concurrent/09_map_future_result.xl",
+          "15-concurrent/10_join_task_group.xl"
+        ]
+      },
+      "process/stdlib_environment.xl": {
+        "sha256": "a2dc2a0a66787cde31e6b7f59a2922a370ec160c2330d08d32cef0f9f1d94b3c",
+        "courses": [
+          "07-process/01_environment.xl",
+          "07-process/02_capture_output.xl",
+          "07-process/03_check_exit_code.xl"
+        ]
+      },
+      "process/stdlib_process_run.xl": {
+        "sha256": "620ae40f58a623b9112b2a44f4c495eec6983c7b1e6d37d6a366d53866567cc7",
+        "courses": [
+          "07-process/01_environment.xl",
+          "07-process/02_capture_output.xl",
+          "07-process/03_check_exit_code.xl"
+        ]
+      },
+      "crypto/stdlib_crypto.xl": {
+        "sha256": "12119667338e10541f7be8e4210aeffb5855457b11815e7e3f12dea0e8191dc1",
+        "courses": [
+          "08-crypto/01_sha256.xl"
+        ]
+      },
+      "net/stdlib_net_tcp_udp.xl": {
+        "sha256": "b2673dddde2559046f22659d62d23b1aa5b5ebc6242ba78a10f6a9ac338b959e",
+        "courses": [
+          "09-network/02_loopback_tcp.xl",
+          "09-network/03_loopback_udp.xl"
+        ]
+      },
+      "io/stdlib_template.xl": {
+        "sha256": "5f8b99029e01a28df7b0330684ef40edd49f472a4b9bcbf816cb22f5784e9f33",
+        "courses": [
+          "13-templates/01_render_value.xl",
+          "13-templates/02_repeat_rows.xl",
+          "13-templates/03_escape_html_text.xl"
+        ]
+      },
+      "io/stdlib_log.xl": {
+        "sha256": "619ebfbafd01c189741132e36c3048b0655e087d9171a7bdfa2ce81dd5c59f7f",
+        "courses": [
+          "14-logging/01_filter_by_level.xl",
+          "14-logging/02_json_record.xl"
+        ]
+      },
+      "io/stdlib_logging.xl": {
+        "sha256": "8ed8249359e5ec520c3160a865fdd4cb0782f719442c0a5a0ed626a742aa5008",
+        "courses": [
+          "14-logging/01_filter_by_level.xl",
+          "14-logging/02_json_record.xl"
+        ]
+      },
+      "io/stdlib_log_formats.xl": {
+        "sha256": "c8cbd3649dd083502668ad64b58daf7ca380b9367f9595d95cc4435a4c1ac19d",
+        "courses": [
+          "14-logging/01_filter_by_level.xl",
+          "14-logging/02_json_record.xl"
+        ]
+      },
+      "http/parse.xl": {
+        "sha256": "9e43a8a89a7273da10cf05329dac196d85c05a1281bd608c13b61642dbcbf106",
+        "courses": [
+          "10-http/01_parse_request.xl",
+          "10-http/02_read_fixed_body.xl",
+          "10-http/03_read_chunked_body.xl",
+          "10-http/04_loopback_exchange.xl"
+        ]
+      },
+      "http/tcp.xl": {
+        "sha256": "2ec51b2ba2cd6891276904c2eadddf20c89ac47aeb6194a29ed0ab6d2478f235",
+        "courses": [
+          "10-http/01_parse_request.xl",
+          "10-http/02_read_fixed_body.xl",
+          "10-http/03_read_chunked_body.xl",
+          "10-http/04_loopback_exchange.xl"
+        ]
+      },
+      "websocket/protocol.xl": {
+        "sha256": "50734073710d9dc3f3ac254552ca9407f47290e1731a4526dfe5467f78589f64",
+        "courses": [
+          "11-websocket/01_frame_header.xl",
+          "11-websocket/02_validate_upgrade.xl",
+          "11-websocket/03_mask_payload.xl",
+          "11-websocket/04_close_value.xl",
+          "11-websocket/05_loopback_echo.xl"
+        ]
+      },
+      "websocket/loopback.xl": {
+        "sha256": "89fe8dd9016f549ef04d564876eeca0921fb37904aacb6e95817cf2f3bda5347",
+        "courses": [
+          "11-websocket/01_frame_header.xl",
+          "11-websocket/02_validate_upgrade.xl",
+          "11-websocket/03_mask_payload.xl",
+          "11-websocket/04_close_value.xl",
+          "11-websocket/05_loopback_echo.xl"
+        ]
+      },
+      "core/stdlib_api_contracts.xl": {
+        "sha256": "d25ab7ed0470ed118ce59bcd461abd94eaab3a172fcbaa8b1a7e5b2d48894844",
+        "courses": [
+          "08-crypto/05_update_crc_in_chunks.xl",
+          "10-http/01_parse_request.xl",
+          "15-concurrent/06_add_atomic_counter.xl"
+        ],
+        "checkExitCode": 0,
+        "jitExitCode": 0
+      },
+      "core/stdlib_ascii.xl": {
+        "sha256": "95ffd67d2943a40ea9e920a8dbdf798adab3cb2bd254090e893c1a45184e6fba",
+        "courses": [
+          "01-text/10_check_ascii_hex_digit.xl",
+          "01-text/11_print_values_and_text.xl"
+        ],
+        "checkExitCode": 0,
+        "jitExitCode": 0
+      },
+      "core/stdlib_crt_algorithms.xl": {
+        "sha256": "cd4f0af58b7069ed909e85304a5463ef52aaf6f7ed6068b77a404da72e85f4a9",
+        "courses": [
+          "17-collections/02_sort_array_with_comparator.xl",
+          "17-collections/03_search_sorted_array.xl"
+        ],
+        "checkExitCode": 0,
+        "jitExitCode": 0
+      },
+      "core/stdlib_crt_env.xl": {
+        "sha256": "0ad6d8b44509e636d4bf8f2556e2b8547d3d19f2aa86fc09d852ccb11f68b8e6",
+        "courses": [
+          "07-process/04_distinguish_empty_environment.xl"
+        ],
+        "checkExitCode": 0,
+        "jitExitCode": 0
+      },
+      "core/stdlib_dict.xl": {
+        "sha256": "417f18c13b169aaf232dd0c34cf7aa66c222802af140beeafba8fd06a8e5913f",
+        "courses": [
+          "17-collections/01_remove_dictionary_key.xl"
+        ],
+        "checkExitCode": 0,
+        "jitExitCode": 0
+      },
+      "core/stdlib_hash.xl": {
+        "sha256": "85f95ee3d492407372c6b0074e80521dddfdd678da8fe1a307913415c1dfe0be",
+        "courses": [
+          "08-crypto/02_hash_lookup_key.xl"
+        ],
+        "checkExitCode": 0,
+        "jitExitCode": 0
+      },
+      "core/stdlib_hash_buffer.xl": {
+        "sha256": "1367ccbc6f11baa76cd365efb35cdfc60371d56854944153d856d3eb2700483d",
+        "courses": [
+          "08-crypto/03_hash_buffer_prefix.xl"
+        ],
+        "checkExitCode": 0,
+        "jitExitCode": 0
+      },
+      "core/stdlib_id_net.xl": {
+        "sha256": "c0b418fa4b27bd4f3725d29af26e03a9dee40bea6e878d407e830c3c0e3f0468",
+        "courses": [
+          "19-identifiers/01_round_trip_xid.xl",
+          "09-network/01_numeric_endpoint.xl"
+        ],
+        "checkExitCode": 0,
+        "jitExitCode": 0
+      },
+      "core/stdlib_print.xl": {
+        "sha256": "7d95f3c1b82a855088f0d238fa9da8216994fbabf47ed84f8bc06cedc3c60839",
+        "courses": [
+          "01-text/10_check_ascii_hex_digit.xl",
+          "01-text/11_print_values_and_text.xl"
+        ],
+        "checkExitCode": 0,
+        "jitExitCode": 0
+      },
+      "core/stdlib_siphash.xl": {
+        "sha256": "98e00d0bcb71e0fb5a707436718072090de2bba82ca359a0aac60a590bf0f98f",
+        "courses": [
+          "08-crypto/04_stream_keyed_hash.xl"
+        ],
+        "checkExitCode": 0,
+        "jitExitCode": 0
+      },
+      "core/stdlib_special_collections.xl": {
+        "sha256": "865a8c93f30f6508d3c34e504b71783aca5f8cd108bf69b3dbe6adf439efa019",
+        "courses": [
+          "17-collections/04_pop_undo_stack.xl",
+          "17-collections/05_read_ordered_map_keys.xl",
+          "17-collections/06_check_queue_pop_status.xl"
+        ],
+        "checkExitCode": 0,
+        "jitExitCode": 0
+      },
+      "core/stdlib_xid.xl": {
+        "sha256": "53786ac1c4f584d7c5691fc6966d7340ace60f658a4d3a9b575ca13ba502033b",
+        "courses": [
+          "19-identifiers/01_round_trip_xid.xl",
+          "09-network/01_numeric_endpoint.xl"
+        ],
+        "checkExitCode": 0,
+        "jitExitCode": 0
+      },
+      "text/stdlib_encoding.xl": {
+        "sha256": "33f51e2affda4895f5e14a4e8ddf5dfb7d322c3d84239a8ea1ccbc448b09dc52",
+        "courses": [
+          "05-bytes/05_validate_utf8_bytes.xl",
+          "05-bytes/06_round_trip_utf16le.xl"
+        ],
+        "checkExitCode": 0,
+        "jitExitCode": 0
+      },
+      "text/stdlib_structured_sinks.xl": {
+        "sha256": "d7acfbe638bd1362a86d2826e9f902488adc7664f690afdf6801cf537ea813c5",
+        "courses": [
+          "02-json/07_write_to_sink.xl",
+          "18-xlon/02_decode_tagged_value.xl"
+        ],
+        "checkExitCode": 0,
+        "jitExitCode": 0
+      },
+      "text/stdlib_xlon.xl": {
+        "sha256": "dcce68e319b57028fdd686791aeaca9b3a67f32447099d40d2f5411c001acae3",
+        "courses": [
+          "18-xlon/01_read_sparse_list.xl"
+        ],
+        "checkExitCode": 0,
+        "jitExitCode": 0
+      },
+      "io/stdlib_console.xl": {
+        "sha256": "d714af771c0344c9d8105ff6676b888f266806fe4a5ab30b41d7755c6085f024",
+        "courses": [
+          "20-console/01_choose_output_stream.xl",
+          "20-console/02_apply_named_style.xl"
+        ],
+        "checkExitCode": 0,
+        "jitExitCode": 0
+      },
+      "io/stdlib_console_codes.xl": {
+        "sha256": "cacb4013f972cf66f1c8c43911cebadd6c69016f9b865f60f078f35bf39fe436",
+        "courses": [
+          "20-console/02_apply_named_style.xl",
+          "03-files/12_skip_directory_during_walk.xl"
+        ],
+        "checkExitCode": 0,
+        "jitExitCode": 0
+      },
+      "io/stdlib_file_async.xl": {
+        "sha256": "374bad6bf060a6f6ab0c3e2c88a8d09935a5317b27c1bb746cd82ec123f10cd1",
+        "courses": [
+          "03-files/09_read_file_at_offset.xl",
+          "03-files/06_read_file_async.xl"
+        ],
+        "checkExitCode": 0,
+        "jitExitCode": 0
+      },
+      "io/stdlib_fs_advanced.xl": {
+        "sha256": "a4796b32b692b344983119186a58b72674b610e346c483211fa07378dc47bc9b",
+        "courses": [
+          "03-files/08_replace_text_atomically.xl",
+          "03-files/13_open_file_relative_to_root.xl"
+        ],
+        "checkExitCode": 0,
+        "jitExitCode": 0
+      },
+      "io/stdlib_fs_async_extended.xl": {
+        "sha256": "3cf3aba55e1bedffd27c6e651150b6f9ed32f8650b5828a485d54935bb53ed4c",
+        "courses": [
+          "03-files/10_transfer_file_to_async_handle.xl"
+        ],
+        "checkExitCode": 0,
+        "jitExitCode": 0
+      },
+      "io/stdlib_fs_file.xl": {
+        "sha256": "31ccaccd0ed68c2c87e4a5b6714961155d3e7ee383ce9f4b4f0d73bf14b5a6c9",
+        "courses": [
+          "03-files/11_seek_in_mounted_file.xl"
+        ],
+        "checkExitCode": 0,
+        "jitExitCode": 0
+      },
+      "io/stdlib_fs_walk.xl": {
+        "sha256": "dd50521f08addedd9a3299dbf0aa3574b6bb36988f16ffee07aa8b3357fc8837",
+        "courses": [
+          "03-files/12_skip_directory_during_walk.xl"
+        ],
+        "checkExitCode": 0,
+        "jitExitCode": 0
+      },
+      "process/stdlib_os.xl": {
+        "sha256": "42904e035ed986ce72bb9006364f582e37c88990ac852d7c25cb2831bdc71daa",
+        "courses": [
+          "07-process/02_capture_output.xl",
+          "07-process/03_check_exit_code.xl"
+        ],
+        "checkExitCode": 0,
+        "jitExitCode": 0
+      },
+      "process/stdlib_process.xl": {
+        "sha256": "ac947c9926c831bebfea7b167bd8f4496c56163238a5fd5a4f624fc0b3b579cf",
+        "courses": [
+          "07-process/05_pass_bytes_to_child.xl",
+          "07-process/07_find_failed_pipeline_stage.xl"
+        ],
+        "checkExitCode": 0,
+        "jitExitCode": 0
+      },
+      "process/stdlib_process_pipeline.xl": {
+        "sha256": "256cfc24b73b41b1bd266be3b789f96c4ac5c3824f1b010f9c7a23a51daaaaac",
+        "courses": [
+          "07-process/06_connect_pipeline_stages.xl",
+          "07-process/07_find_failed_pipeline_stage.xl"
+        ],
+        "checkExitCode": 0,
+        "jitExitCode": 0
+      },
+      "process/stdlib_process_support.xl": {
+        "sha256": "c19f95c850a0911c99f9ece0007cd0e8d484be110e9246678bbef0509ccc5a00",
+        "courses": [
+          "07-process/08_reject_invalid_open_target.xl"
+        ],
+        "checkExitCode": 0,
+        "jitExitCode": 0
+      },
+      "process/stdlib_signal.xl": {
+        "sha256": "082e373c61617fe83c24bb6843d5abcce75e79d77d39ea08fc90b9a8e27aae8e",
+        "courses": [
+          "07-process/10_dispatch_one_signal_callback.xl"
+        ],
+        "checkExitCode": 0,
+        "jitExitCode": 0
+      },
+      "process/stdlib_signal_core.xl": {
+        "sha256": "857a67585d9a9bcaff33195d5d9431bb9fda41d85b48bd7642292e014adfb8c3",
+        "courses": [
+          "07-process/09_read_signal_name.xl"
+        ],
+        "checkExitCode": 0,
+        "jitExitCode": 0
+      }
+    },
+    "lastExtendedInBatch": 36,
+    "scriptsVerifiedInThisBatch": 13
+  },
+  "legacyLanguageCrosswalk": {
+    "path": "language/legacy-topics.md",
+    "legacyWindowsIndexSha256": "b4b78ea60dedf6e34605ffe6bb7ffa41189142294fe1434ad77082d6050cbc9a",
+    "indexUpdateIdempotent": true,
+    "legacyScripts": {
+      "01_entry_and_layout.xl": {
+        "sha256": "5ad8143701832ea68c7bf08695ade23136b9bb0d60f8ce0595c0c744adf631b9",
+        "courses": [
+          "01-start/01_hello.xl",
+          "01-start/12_unicode_identifier.xl",
+          "01-start/06_command_line.xl"
+        ]
+      },
+      "02_variables_and_literals.xl": {
+        "sha256": "ee3cad2022279ce834c4bddfbf6605b3331c039afe72acc1dd04037d8b45dfa6",
+        "courses": [
+          "01-start/02_variables.xl",
+          "01-start/03_type_inference.xl",
+          "01-start/08_number_bases.xl",
+          "01-start/09_raw_string.xl",
+          "01-start/13_multiline_string.xl"
+        ]
+      },
+      "03_operators.xl": {
+        "sha256": "fc2bf7abf6b32c23ccaeeaf1e218e7536597e7fbf9cd92fa010f5ca22f55d74d",
+        "courses": [
+          "02-control/08_short_circuit.xl",
+          "02-control/10_select_value.xl",
+          "02-control/09_bit_flags.xl",
+          "04-data/11_find_array_value.xl",
+          "04-data/09_fill_null.xl",
+          "04-data/10_safe_index.xl"
+        ]
+      },
+      "04_control_flow.xl": {
+        "sha256": "6ed46a94e382afab620f94b010372762680c63cdf05cdaebfc36462838d2c5cf",
+        "courses": [
+          "02-control/01_if_else.xl",
+          "02-control/02_for_range.xl",
+          "02-control/07_post_test_loop.xl",
+          "02-control/06_break.xl",
+          "02-control/11_break_two_loops.xl"
+        ]
+      },
+      "05_functions.xl": {
+        "sha256": "82bba491a494c26e0a81552b24a9b5f1daee9c0aa2a46dc6db9e33d848e7df79",
+        "courses": [
+          "03-functions/04_multiple_returns.xl",
+          "03-functions/07_overload.xl",
+          "03-functions/03_named_arguments.xl"
+        ]
+      },
+      "06_function_values_and_closures.xl": {
+        "sha256": "e910f87f6e0b336fea68d6dec77c7184c275f5a2278c5137502e71e098d12cdd",
+        "courses": [
+          "03-functions/09_function_value.xl",
+          "03-functions/05_closure.xl",
+          "03-functions/11_block_function.xl",
+          "03-functions/13_dynamic_callable.xl"
+        ]
+      },
+      "07_containers.xl": {
+        "sha256": "82beaab2e3a3ae9bf107c0d0443123428d33387fdebe5a4b28ae1cf4d6f0f778",
+        "courses": [
+          "04-data/01_array_index.xl",
+          "04-data/08_iterate_dict.xl",
+          "04-data/07_sparse_list.xl"
+        ]
+      },
+      "08_generics.xl": {
+        "sha256": "abc59b7cfaeefc7a67572ebb479e852f4fa970509ef968ab578d960a8f1f8cd5",
+        "courses": [
+          "03-functions/06_generic_function.xl",
+          "03-functions/12_two_type_parameters.xl",
+          "06-objects/07_generic_class.xl"
+        ]
+      },
+      "09_class_lifecycle.xl": {
+        "sha256": "90be79cf8c481354c2b2b9aa789dc354d36f0804d153cc1c164ca90655e805de",
+        "courses": [
+          "06-objects/01_constructor.xl",
+          "06-objects/05_inheritance.xl",
+          "06-objects/08_destroy_scope.xl"
+        ]
+      },
+      "10_c_interop_and_native_class.xl": {
+        "sha256": "138165f606bfee02ddae0c83b5d1f4acd47c9906e3ab6b85e2b5ad142319fad2",
+        "courses": [
+          "08-interop/01_call_c.xl"
+        ]
+      },
+      "11_export_to_c.xl": {
+        "sha256": "7c5977ed11df3c615874518e7bf145a829c0ff0ce98ee391ab397a625728e5a3",
+        "courses": [
+          "08-interop/README.md"
+        ]
+      },
+      "12_errors_and_docs.xl": {
+        "sha256": "d81f3bbf3539138780e908b3fefd5132b609b78e5596d077126bc9503fb4d9f7",
+        "courses": [
+          "05-errors/01_catch_value_error.xl",
+          "05-errors/02_run_finally.xl",
+          "07-modules/02_document_function.xl"
+        ]
+      },
+      "13_modern_type_semantics.xl": {
+        "sha256": "90e892b33d60e0a75573c92d9fcd8dbabea67a263a6bf1230ed60ccf5babf766",
+        "courses": [
+          "04-data/02_nullable_default.xl",
+          "06-objects/03_protocol.xl",
+          "06-objects/04_match_enum.xl",
+          "06-objects/06_weak_reference.xl"
+        ]
+      }
+    }
+  },
+  "opencvPackagedAotRuntime": {
+    "files": {
+      "extlibs/opencv/bin/opencv_xlang.dll": "c2efce14624afc879dc20cfab9e4f46603244bf9c827acb9a9861e61b5f6053f",
+      "extlibs/opencv/bin/opencv_world4130.dll": "d6ad6fcc7908e8e90625fa8614d0480b111d7cc887054ed01a3ed2ad5f872d79"
+    },
+    "overrideEnvironmentUsed": false
+  },
+  "legacyExtlibCrosswalk": {
+    "path": "extlibs/legacy-topics.md",
+    "legacyIndexSha256": "60649eeafb0a82f25c2a851a0662b1398b61e12fc68e4f79a40914dae36e0691",
+    "indexUpdateIdempotent": true,
+    "legacyScripts": {
+      "data_format/dotenv.xl": {
+        "sha256": "bb84f8279fdc9865b8b0140f79c98ac9a5e773d49c5957a6cb06910eb8cd6d18",
+        "courses": [
+          "dotenv/01_read_value.xl",
+          "dotenv/02_apply_precedence.xl"
+        ],
+        "packageExamples": {
+          "literal_values.xl": "b11ea7d61f95711170d5f20d44454af589dee0e615239e21dd33ce0f3540272a",
+          "reload.xl": "df3a66884da4848f7d8c0ab8e5c124e15551c759fb05707bc90fb6202e0bce21"
+        }
+      },
+      "data_format/json5.xl": {
+        "sha256": "3ff8b0f225c4634e35d7c8940edd5f7a2fe2817b10f18b8cad0706c6b7664ed2",
+        "courses": [
+          "json5/01_read_config.xl",
+          "json5/02_get_nested_value.xl"
+        ],
+        "packageExamples": {
+          "unicode_config.xl": "5955d94e6df0353fabbeed3b51624e43960cb3f79d2b81d0b12a1dfcee79118f"
+        }
+      },
+      "data_format/semver.xl": {
+        "sha256": "6fc12274e4ca8bc740d4cd1fd64ea3dca92274eccdb5db262b6a7c2411856ed1",
+        "courses": [
+          "semver/01_compare_versions.xl",
+          "semver/02_check_range.xl"
+        ],
+        "packageExamples": {
+          "artifact_versions.xl": "4a7e8ab92610523b28dab0d9cdac089e7708b9173f55a632e67d7aa5959caebe",
+          "ranges.xl": "982f2c30568d9f81a5ac6e8b56585dfbc4d0e742c05c6377df86785874feb39d"
+        }
+      },
+      "data_format/diff.xl": {
+        "sha256": "416232a7daaa255b63d3f82754dac1fea79974eb6afbe6fa5a7ac95c95fe08de",
+        "courses": [
+          "diff/01_show_changes.xl",
+          "diff/02_count_changes.xl"
+        ],
+        "packageExamples": {
+          "review.xl": "10ca6d0b69dac227a00734c97c579de0a809fdfa8ce50311862d9de1d59d4687"
+        }
+      },
+      "data_format/tabulate.xl": {
+        "sha256": "68538e8381f48a97e814c95bf867f9528732a8ca55bd2400177c698e0380ce7c",
+        "courses": [
+          "tabulate/01_render_table.xl",
+          "tabulate/02_fill_missing_cell.xl"
+        ],
+        "packageExamples": {
+          "bounded_report.xl": "69746f6f6ae95d7baa54b1e0631451e8e69e1460158a2281789c98ab16811743"
+        }
+      },
+      "data_format/bson.xl": {
+        "sha256": "c4577c9924cb92708c636f761caa0dc18eb9bfd26af4de200c87f21564e744a0",
+        "courses": [
+          "bson/01_encode_document.xl",
+          "bson/02_decode_documents.xl"
+        ],
+        "packageExamples": {
+          "numeric_fields.xl": "acf898459ea17b783fb82ec4525d162d8562a647f8c9c9d3411d373d112db6be"
+        }
+      },
+      "data_format/cbor.xl": {
+        "sha256": "15b48f8e17cf735fd3cf56fd05be1c210961d4bd0ba53a230342291f6b1abc24",
+        "courses": [
+          "cbor/01_encode_integer.xl",
+          "cbor/02_reject_short_input.xl"
+        ],
+        "packageExamples": {
+          "validate_wire.xl": "2ed54ade7b50d1f6155cfa55984a53806942e3bd1ed0248d6c0b302e20a82c6a"
+        }
+      },
+      "data_format/msgpack.xl": {
+        "sha256": "0237df716a814fc5130c86cab8b15e282f9cd7121a5b86e739e4df652468b3e3",
+        "courses": [
+          "msgpack/01_encode_array.xl",
+          "msgpack/02_decode_binary.xl"
+        ],
+        "packageExamples": {
+          "timestamp_frames.xl": "834850e9447ea9f750257cbc8ae4388789488dd5237fae9ff34e0e6fd8e733d2"
+        }
+      },
+      "compression/gzip.xl": {
+        "sha256": "bcd83e1dadb5c1211d22a8753f52feb9c9b32fe371896477201adb893198c3ff",
+        "courses": [
+          "gzip/01_round_trip_text.xl",
+          "gzip/02_file_round_trip.xl"
+        ],
+        "packageExamples": {
+          "file_transaction.xl": "5f896466f23fb50f6ea2912491c515e6b74e516a0f8f02731f18ff02c8ab4d5e"
+        }
+      },
+      "compression/brotli.xl": {
+        "sha256": "0f28f8ae37a627033d8856cbe1acb460a2156e4dd89306e9331f454e7bbd96f6",
+        "courses": [
+          "brotli/01_round_trip_bytes.xl",
+          "brotli/02_limit_output.xl"
+        ],
+        "packageExamples": {
+          "files.xl": "dab36fc181c1aabb4611a76be788cb1080fa604ff7e2fa2b60919b591363ed9f"
+        }
+      },
+      "algo/lru.xl": {
+        "sha256": "b3e4944fa323b280f958326f92eb141b4203fb0bf1c4ef550b5e65f0aef765ca",
+        "courses": [
+          "lru/01_read_cached_value.xl",
+          "lru/02_keep_recent_entry.xl"
+        ],
+        "packageExamples": {
+          "snapshots.xl": "1043d5e6d1b5e49445583e52030443d767b584864f17c7b21c103a5cda6d5997"
+        }
+      },
+      "algo/skiplist.xl": {
+        "sha256": "d008ab866252b52b9047598b85c53b0e4ca4e46ded5814cacff1a673f3deb0c9",
+        "courses": [
+          "skiplist/01_ordered_keys.xl",
+          "skiplist/02_read_range.xl"
+        ],
+        "packageExamples": {
+          "binary_snapshots.xl": "5a916df8198dcd4dc23c754ec571dcef3728da4cdb47194e29a5b9380f4fe91a"
+        }
+      },
+      "algo/rtree.xl": {
+        "sha256": "22337447db963dbf31801b35336344359ab4f6a9b370db2463db9ae362da793f",
+        "courses": [
+          "rtree/01_search_area.xl",
+          "rtree/02_touching_edges.xl"
+        ],
+        "packageExamples": {
+          "scene.xl": "b98fc9e04f79af5fb0c5ddb16018a4337faaf59f1f8791a8efda400c4cc79fbc"
+        }
+      },
+      "algo/consistent_hash.xl": {
+        "sha256": "12c0620a8883407ebc3f8b1a61ebdf20d783cc54d56d95a251536891dc84dd6d",
+        "courses": [
+          "consistent-hash/01_route_key.xl",
+          "consistent-hash/02_add_node.xl"
+        ],
+        "packageExamples": {
+          "routing_changes.xl": "9f974b8b25b7d2cb374158d91ba8ab11730169de2011555ac7cf78c0db19b37d"
+        }
+      },
+      "algo/hyperloglog.xl": {
+        "sha256": "dd021bbea9748b22d8a91bd07b2476f301387a24f71fdddf12c038893ee3a444",
+        "courses": [
+          "hyperloglog/01_estimate_unique.xl",
+          "hyperloglog/02_merge_estimates.xl"
+        ],
+        "packageExamples": {
+          "shard_union.xl": "47beef180c25d656fdf6a94007ec96a6dc9d5dd2fa89bcc145f4a136a8c8be01"
+        }
+      },
+      "algo/statistics.xl": {
+        "sha256": "f375e7a567d531722a665241efc2a5c0c9693f667b6f460163cb4f698589e3f3",
+        "courses": [
+          "statistics/01_mean_and_median.xl",
+          "statistics/02_read_percentiles.xl"
+        ],
+        "packageExamples": {
+          "distribution.xl": "92da13b4b372998a868a19c1763b1a72b812addb6ead4b6023f736daac77d3ce"
+        }
+      },
+      "data_format/xml_dom.xl": {
+        "sha256": "94ed3341c00bb00d826822666471235c66b710cb8328e89002e056f9e3db2ea6",
+        "courses": [
+          "xml-dom/01_read_node.xl",
+          "xml-dom/02_update_attribute.xl"
+        ],
+        "packageExamples": {
+          "move_nodes.xl": "40599538c7eee99f8efe9b9e1fbd742d68b3d61999d7ddf260dec86722033a14"
+        }
+      },
+      "data_format/xml_sax.xl": {
+        "sha256": "718f168d71c33746bbc274b7e9e73431727f1af1486ecdd077461ccc9c6979b7",
+        "courses": [
+          "xml-sax/01_read_start_events.xl",
+          "xml-sax/02_count_file_elements.xl"
+        ],
+        "packageExamples": {
+          "catalog_stream.xl": "da8134ed33e54befc31c8ae53a15cbef9116757617ac8196caf76295c58a6c91"
+        }
+      },
+      "data_format/rss.xl": {
+        "sha256": "a137b95a8d744086d6de02d42651e1e625cbda5cda5fc12682af0d7af99737ca",
+        "courses": [
+          "rss/01_read_titles.xl",
+          "rss/02_build_feed.xl"
+        ],
+        "packageExamples": {
+          "atom_links.xl": "c4262f008e9df96371f559989be0af08e6fd2bdde9b4f08e79611a07e7f8068a"
+        }
+      },
+      "data_format/ical.xl": {
+        "sha256": "c30668beb753445c75faa4e9c72defb6cefc6442c3f68c4f140722f1da793ad9",
+        "courses": [
+          "ical/01_read_folded_summary.xl",
+          "ical/02_build_event.xl"
+        ],
+        "packageExamples": {
+          "folded_calendar.xl": "ff63c6cd89dc0ec128f1cb00a3fdecc7c9d5745a73a3f462ccb8da67d1f00d69"
+        }
+      },
+      "data_format/plist.xl": {
+        "sha256": "a84feb0a77992b993dbac67e8f52e33c7cebf3b28fb3e5d96b31531ba7267341",
+        "courses": [
+          "plist/01_read_xml_config.xl",
+          "plist/02_read_binary_uid.xl"
+        ],
+        "packageExamples": {
+          "portable_state.xl": "89ddb4afa8df32b0e50d784d6f225fde0bc2de3f5e429bb84718675f3806eab5"
+        }
+      },
+      "data_format/md4c.xl": {
+        "sha256": "c813227dcaac7294b029b5aab6dd9328ec3b5f026f6656f5ed798bea3893d06c",
+        "courses": [
+          "md4c/01_render_markdown.xl",
+          "md4c/02_render_raw_tag_as_text.xl"
+        ],
+        "packageExamples": {
+          "article.xl": "b828d073d5450246cc889e7f3d035ae3c36443892f36d9ecbdcbc2ee7804551d"
+        }
+      },
+      "graphics/color.xl": {
+        "sha256": "0423f4b514359112665b8c39d080a6936f4287d0c3db534d222de0f572ec73c9",
+        "courses": [
+          "color/01_normalize_hex.xl",
+          "color/02_choose_text_color.xl"
+        ],
+        "packageExamples": {
+          "theme.xl": "7c59db0f32036777b8a9859c5f57af12140768269c60ba568c7f7a8ebe92dc78"
+        }
+      },
+      "graphics/stb_image.xl": {
+        "sha256": "a158c57ef222f13fe08b65602c0672a9711ef7e85941811dec3846c391fc9963",
+        "courses": [
+          "stb-image/01_decode_pixels.xl",
+          "stb-image/02_request_alpha.xl"
+        ],
+        "packageExamples": {}
+      },
+      "graphics/stb_image_write.xl": {
+        "sha256": "4d361606aa41068ea199e4900e0d10b293b0700a342966716c35b4cef967ec70",
+        "courses": [
+          "stb-image-write/01_encode_png.xl",
+          "stb-image-write/02_write_bmp_file.xl"
+        ],
+        "packageExamples": {
+          "bmp_layout.xl": "4065df636589da5e1ab27407769a52995b65cc36e4ce5d8d8df2b6c0a1d602c3",
+          "hdr_values.xl": "0796a32f967c3b829415ab9294c5b5556fb918cecb6129d619c937b51e581c4f"
+        }
+      },
+      "graphics/stb_image_resize2.xl": {
+        "sha256": "0d4afd0bb18a12ee63dad447481f1c85c4490312fb5659bdd37c619fc5a79f51",
+        "courses": [
+          "stb-image-resize2/01_resize_grayscale.xl",
+          "stb-image-resize2/02_skip_row_padding.xl"
+        ],
+        "packageExamples": {
+          "padded_rows.xl": "c58a6b66ff1e89f10a25ec7935217bec1017567def477348ff4fc14ea72c1161"
+        }
+      },
+      "graphics/imagehash.xl": {
+        "sha256": "c7c0062417edc092d135b4b1091f3e93564c14cd7391183728311b4affaec11f",
+        "courses": [
+          "imagehash/01_hash_generated_image.xl",
+          "imagehash/02_compare_gradients.xl"
+        ],
+        "packageExamples": {
+          "similarity.xl": "6b23a9f070deb8a9fbb5418edb46b7b5c240fe8a8cc2e7339619a788f72755b9"
+        }
+      },
+      "graphics/opencv.xl": {
+        "sha256": "9428a545bbc004f4b1098d994cba258bc7d965624c44b6eb8580e448e1b757a3",
+        "courses": [
+          "opencv/01_grayscale_channels.xl",
+          "opencv/02_resize_image.xl"
+        ],
+        "packageExamples": {
+          "image_info.xl": "2f81b756fb5cabd2fa4869b64438eabc7fe45a02c47bfd64c631a6945846f09c"
+        }
+      },
+      "data_format/pinyin.xl": {
+        "sha256": "2303d047aa9e06bc35d94123d73111cb717813a14c39b7aeaa71d663af856d30",
+        "courses": [
+          "pinyin/01_keep_unmapped_text.xl",
+          "pinyin/02_match_initials.xl"
+        ],
+        "packageExamples": {
+          "search_keys.xl": "d7c2364826d3cf1ac4bf68f40e6e2ca2fd8cd2bb0461e30e3875a728142d7827"
+        }
+      },
+      "data_format/langdetect.xl": {
+        "sha256": "9682ff6d86287c42a5a6fa8b7adaab00eca44d7736e7deb9cf1857dc606340f3",
+        "courses": [
+          "langdetect/01_identify_message.xl",
+          "langdetect/02_review_unknown_language.xl"
+        ],
+        "packageExamples": {
+          "review_queue.xl": "1c472e7d4f4b23ec1b467581f755c5bd36e208451581af30a3b6e37d000276a8"
+        }
+      },
+      "data_format/gettext.xl": {
+        "sha256": "ff2417a3a905e793c9cc9fc2c430b3524d4a6f6511d0166a3a390802fb38962b",
+        "courses": [
+          "gettext/01_translate_or_fall_back.xl",
+          "gettext/02_translate_by_context.xl"
+        ],
+        "packageExamples": {
+          "gettext.xl": "674b9a0aa5a5b182c41d0b7a1f8a664cb5de6601100281629e5d9a21cbcfce38",
+          "layout.xl": "3f766050b603c9c78bee337a5274637c3c04655deaae8882f9c4fa6b19d7e707"
+        }
+      },
+      "algo/money.xl": {
+        "sha256": "a3a7f2ef70845815c017cb6d4d3455b8a8700589c51ea9796443939da58f6c7d",
+        "courses": [
+          "money/01_format_minor_units.xl",
+          "money/02_scale_minor_units.xl"
+        ],
+        "packageExamples": {
+          "settlement.xl": "53a40dddeff9d42d5dcffad2c979e87afe47db0b14743041390a4266cf9536ae"
+        }
+      },
+      "data_format/srt.xl": {
+        "sha256": "1af1db5f24e35fd84125131e4b47d1b72ec06cf20e36aa8a4fc43eb56e1aba6a",
+        "courses": [
+          "srt/01_read_cue.xl",
+          "srt/02_delay_timestamps.xl"
+        ],
+        "packageExamples": {
+          "normalize.xl": "75bac6d62d5c318cd392b47681c3f79d8ed780be9568da14937af0c994ecc508"
+        }
+      },
+      "data_format/trie.xl": {
+        "sha256": "61bb2663823fad2ccdf52692e61db52903c67febff9a1bec7f5eb91da72f0d43",
+        "courses": [
+          "trie/01_check_word_and_prefix.xl",
+          "trie/02_update_prefix_count.xl"
+        ],
+        "packageExamples": {}
+      },
+      "algo/aho_corasick.xl": {
+        "sha256": "a1a6ab1765c282dc94c0686e9e6108f16f064172fd483a23de8ca66094ab071d",
+        "courses": [
+          "aho-corasick/01_find_keyword_offsets.xl",
+          "aho-corasick/02_scan_across_chunks.xl"
+        ],
+        "packageExamples": {}
+      },
+      "data_format/fuzzy.xl": {
+        "sha256": "cdafc137989089859331350257ee0aed062545192e3c505d9154f315ecd7cf17",
+        "courses": [
+          "fuzzy/01_compare_edit_distance.xl",
+          "fuzzy/02_rank_candidate_labels.xl"
+        ],
+        "packageExamples": {}
+      },
+      "data_format/slugify.xl": {
+        "sha256": "621fc782bcb11758dd365ad13d5751aba3f5379423680359ffb9246dabbc91e8",
+        "courses": [
+          "slugify/01_make_readable_label.xl",
+          "slugify/02_keep_distinct_record_keys.xl"
+        ],
+        "packageExamples": {}
+      },
+      "data_format/chardet.xl": {
+        "sha256": "06f3f63127f626c4b6c940ed663aeb3fabe510d5e39b46f18ccc20d3bd7e4169",
+        "courses": [
+          "chardet/01_detect_text_encoding.xl",
+          "chardet/02_check_bom_and_content.xl"
+        ],
+        "packageExamples": {}
+      },
+      "compression/bz2.xl": {
+        "sha256": "7d5cb34001c33a06865ab934908538787c34198f7961c10c6d53a408e7ee5ca8",
+        "courses": [
+          "bz2/01_round_trip_utf8.xl",
+          "bz2/02_join_compressed_members.xl"
+        ],
+        "packageExamples": {}
+      },
+      "compression/lz4.xl": {
+        "sha256": "0e66086984fe02a82ec31e442bdfd9ef35ae94504b7b7309164bd29fe13a38ed",
+        "courses": [
+          "lz4/01_restore_binary_bytes.xl",
+          "lz4/02_drain_compressed_chunks.xl"
+        ],
+        "packageExamples": {}
+      },
+      "compression/lzma.xl": {
+        "sha256": "8ec2b773800e3ad0b12d5f120f1b17d4e81455a1cae6d871ee82b777e9379366",
+        "courses": [
+          "lzma/01_encode_buffered_xz.xl",
+          "lzma/02_bound_restored_bytes.xl"
+        ],
+        "packageExamples": {
+          "file_transaction.xl": "b6ad8fed5c727755dd9e6f56aa0bc46530d563a7093f765a1c0a657c0416f326"
+        }
+      },
+      "compression/miniz.xl": {
+        "sha256": "cceda960e9110a81718dbe345ab6582105935ea4aefb53857714d5ecfd81db8e",
+        "courses": [
+          "miniz/01_read_zlib_header.xl",
+          "miniz/02_reject_short_stream.xl"
+        ],
+        "packageExamples": {
+          "streaming.xl": "7e7814bdc38b735096eda119a5e8839071f19a1f4bd19a2d938beaf89fbf59c6"
+        }
+      },
+      "compression/snappy.xl": {
+        "sha256": "07a4ad001dc1135a248fc8bb6bcd30adde2c96ff4ef0da729ed45a072dac6202",
+        "courses": [
+          "snappy/01_read_stream_identifier.xl",
+          "snappy/02_decode_split_input.xl"
+        ],
+        "packageExamples": {
+          "framed_records.xl": "e8715a2ed7e4a9b0bf9525c854e78fe1e0a9b2cf4b82c455353049b29eb6bb92"
+        }
+      },
+      "compression/tar.xl": {
+        "sha256": "2fb7686a91c6c60bc01d3885100999137de310e87e881ed07b063adc670259de",
+        "courses": [
+          "tar/01_read_named_entries.xl",
+          "tar/02_read_compressed_archive.xl"
+        ],
+        "packageExamples": {
+          "append.xl": "acd486052061ca100142455b3c237a6f85c7b030a4c654c20ac8ad426dbc644e",
+          "metadata.xl": "1f685d221bd067c09521e6dbf76c29c212ab3ec41f3cf38ef0f4cbe3bafe4500"
+        }
+      },
+      "algo/roaring.xl": {
+        "sha256": "7f9a0facd0f447d470f48973ccc47fab12d489eff156ab0cafc21f6b2722358e",
+        "courses": [
+          "roaring/01_store_sparse_ids.xl",
+          "roaring/02_intersect_id_sets.xl"
+        ],
+        "packageExamples": {}
+      },
+      "algo/bloom.xl": {
+        "sha256": "6eb9b74c28bb64a67cd3463a32bd049128de037b31a6e939ccbaae8ede15612b",
+        "courses": [
+          "bloom/01_screen_missing_keys.xl",
+          "bloom/02_confirm_a_filter_hit.xl"
+        ],
+        "packageExamples": {}
+      },
+      "algo/cuckoo.xl": {
+        "sha256": "613b144d3ad11eb6333f7beb4d61e544fe941876a36877c25d10c1f586ddddbe",
+        "courses": [
+          "cuckoo/01_record_filter_entries.xl",
+          "cuckoo/02_remove_known_key.xl"
+        ],
+        "packageExamples": {}
+      },
+      "algo/geohash.xl": {
+        "sha256": "d76386ab35be9726dcff90d1ac4400e41c6c4cdce1ddb198f26d7d064b985753",
+        "courses": [
+          "geohash/01_compare_grid_precision.xl",
+          "geohash/02_step_across_antimeridian.xl"
+        ],
+        "packageExamples": {
+          "dateline.xl": "c3b4b784767b6e11596d03c2e5afc677ac0c5f551b6c0734f060c9910da64ca0"
+        }
+      },
+      "algo/graph.xl": {
+        "sha256": "8c6e6ce646d3190311bf20dfcd3383eb2e22454e4649d840b3296b13fbe6d538",
+        "courses": [
+          "graph/01_find_fewest_hops.xl",
+          "graph/02_compare_weighted_routes.xl"
+        ],
+        "packageExamples": {
+          "from_json.xl": "ab8721bf1bf67a171dc9f05221f7d205e0ac57d059e98ae1db914bf92388f1d9"
+        }
+      },
+      "data_format/html5.xl": {
+        "sha256": "d8aed26df1ecd489d2a33780be7b44f771764f413a7ce42180bcc3f76a6a7bc7",
+        "courses": [
+          "html5/01_escape_text_node.xl",
+          "html5/02_write_void_element.xl"
+        ],
+        "packageExamples": {}
+      },
+      "data_format/css.xl": {
+        "sha256": "3ed2b47171e8afbd0e3ef29329ebc0417b85fd81487a671d56351b78e40e5160",
+        "courses": [
+          "css/01_read_declared_property.xl",
+          "css/02_keep_quoted_comment_markers.xl"
+        ],
+        "packageExamples": {
+          "audit.xl": "9753f8858d4c0fde3c913486a58f36760ea93b001248285b9e501c44a082a547"
+        }
+      },
+      "data_format/sitemap.xl": {
+        "sha256": "d7dc32237a812345079d050c0ae37d34b91fcc588edeb5b62ca2d9df63922c20",
+        "courses": [
+          "sitemap/01_round_trip_page_url.xl",
+          "sitemap/02_index_two_sitemaps.xl",
+          "sitemap/03_compare_robots_rules.xl"
+        ],
+        "packageExamples": {
+          "robots_policy.xl": "5e86ed33f5453b7a2492e1a259f48d5809b7df2a7f9f204f4ba5eafeff93b621"
+        }
+      },
+      "data_format/xml_etree.xl": {
+        "sha256": "03335a11adb27388cef38b3542cbf800eff3bfd53bc114cd8417b242ddc3a441",
+        "courses": [
+          "xml-etree/01_find_descendants.xl",
+          "xml-etree/02_build_tree_and_read_text.xl"
+        ],
+        "packageExamples": {}
+      },
+      "data_format/epub.xl": {
+        "sha256": "66bc05a1c104f2dbb8ffc81a1d91edd36a72d463f62264c4687b6e9e4e577f3c",
+        "courses": [
+          "epub/01_build_one_chapter.xl",
+          "epub/02_check_navigation_and_chapters.xl"
+        ],
+        "packageExamples": {}
+      }
+    },
+    "newLegacyScripts": []
+  },
+  "legacyLinuxExtlibCrosswalk": {
+    "path": "extlibs/legacy-linux.md",
+    "legacyIndexBeforeSha256": "caa0bf5d1a6007ba32c1d90bae37759132bd87111b72ca5e231ce56a8105e43e",
+    "legacyIndexSha256": "866baa56bcadadc1cf0986fdbcf52999ee7aeb96f83b6baec9168fcee7cb9862",
+    "indexUpdateIdempotent": true,
+    "legacyScripts": {
+      "examples/extlibs/cli.xl": {
+        "crosswalk": "extlibs/legacy-linux.md",
+        "targets": [
+          "extlibs/cli/01_named_option.xl",
+          "extlibs/cli/02_reject_option.xl"
+        ],
+        "catalogLessons": [
+          "extlibs/cli/01_named_option.xl",
+          "extlibs/cli/02_reject_option.xl"
+        ],
+        "eligibleLessons": [
+          "extlibs/cli/01_named_option.xl",
+          "extlibs/cli/02_reject_option.xl"
+        ],
+        "sha256": "0cc1ab682201b6c6fbd278572a2f883ae86e6d9075a77e05883911793ebf7f32"
+      },
+      "examples/extlibs/redis_live.xl": {
+        "crosswalk": "extlibs/legacy-linux.md",
+        "targets": [
+          "extlibs/redis/01_encode_ping.xl",
+          "extlibs/redis/02_decode_integer.xl"
+        ],
+        "catalogLessons": [
+          "extlibs/redis/01_encode_ping.xl",
+          "extlibs/redis/02_decode_integer.xl"
+        ],
+        "eligibleLessons": [
+          "extlibs/redis/01_encode_ping.xl",
+          "extlibs/redis/02_decode_integer.xl"
+        ],
+        "sha256": "bd75936b5049eef3774eef49a05a82f154b210686b2010c5e7040fa04a021ea2"
+      },
+      "examples/extlibs/serial.xl": {
+        "crosswalk": "extlibs/legacy-linux.md",
+        "targets": [
+          "extlibs/serial/01_loopback_text.xl",
+          "extlibs/serial/02_loopback_bytes.xl"
+        ],
+        "catalogLessons": [
+          "extlibs/serial/01_loopback_text.xl",
+          "extlibs/serial/02_loopback_bytes.xl"
+        ],
+        "eligibleLessons": [
+          "extlibs/serial/01_loopback_text.xl",
+          "extlibs/serial/02_loopback_bytes.xl"
+        ],
+        "sha256": "433622d464e65e96257301f291ebe8e61785d7959034e2e9ed8d25dfc90c95f9"
+      },
+      "examples/extlibs/vcard.xl": {
+        "crosswalk": "extlibs/legacy-linux.md",
+        "targets": [
+          "extlibs/vcard/01_read_name.xl",
+          "extlibs/vcard/02_unfold_name.xl"
+        ],
+        "catalogLessons": [
+          "extlibs/vcard/01_read_name.xl",
+          "extlibs/vcard/02_unfold_name.xl"
+        ],
+        "eligibleLessons": [
+          "extlibs/vcard/01_read_name.xl",
+          "extlibs/vcard/02_unfold_name.xl"
+        ],
+        "sha256": "8f70f57dac46c5b08788718fc54717c0f0de7a214eafa83855aae8a7f03e7051"
+      }
+    }
+  },
+  "legacyQuickReferenceCrosswalk": {
+    "path": "language/quick-reference-topics.md",
+    "legacyIndexBeforeSha256": "b88cb017353eeec8675c1ae9d8a28699e597f2aa03fd30715b31a5668e46cc40",
+    "legacyIndexSha256": "ab856f1168a8bdf99d72004024cbdd983eaa376b3921db8e920ecaf5eeb5c2e7",
+    "indexUpdateIdempotent": true,
+    "legacyScripts": {
+      "examples/language/basics/hello.xl": {
+        "crosswalk": "language/quick-reference-topics.md",
+        "targets": [
+          "language/01-start/01_hello.xl"
+        ],
+        "catalogLessons": [
+          "language/01-start/01_hello.xl"
+        ],
+        "eligibleLessons": [
+          "language/01-start/01_hello.xl"
+        ],
+        "sha256": "9bd928b7531f207839713e1b0b7996e2f80ba5f9ccbbd5008600f5500baba124",
+        "checkExitCode": 0
+      },
+      "examples/language/basics/literals.xl": {
+        "crosswalk": "language/quick-reference-topics.md",
+        "targets": [
+          "language/01-start/08_number_bases.xl",
+          "language/01-start/09_raw_string.xl",
+          "language/01-start/13_multiline_string.xl",
+          "stdlib/04-time/01_format_date.xl"
+        ],
+        "catalogLessons": [
+          "language/01-start/08_number_bases.xl",
+          "language/01-start/09_raw_string.xl",
+          "language/01-start/13_multiline_string.xl",
+          "stdlib/04-time/01_format_date.xl"
+        ],
+        "eligibleLessons": [
+          "language/01-start/08_number_bases.xl",
+          "language/01-start/09_raw_string.xl",
+          "language/01-start/13_multiline_string.xl",
+          "stdlib/04-time/01_format_date.xl"
+        ],
+        "sha256": "bb72d86d244c449c9ca78ae183c9542c4475232e6cd95dead2de750a2ef066c0",
+        "checkExitCode": 0
+      },
+      "examples/language/basics/second_stage.xl": {
+        "crosswalk": "language/quick-reference-topics.md",
+        "targets": [
+          "language/04-data/04_iterate_array.xl",
+          "language/03-functions/04_multiple_returns.xl",
+          "language/03-functions/13_dynamic_callable.xl"
+        ],
+        "catalogLessons": [
+          "language/03-functions/04_multiple_returns.xl",
+          "language/03-functions/13_dynamic_callable.xl",
+          "language/04-data/04_iterate_array.xl"
+        ],
+        "eligibleLessons": [
+          "language/03-functions/04_multiple_returns.xl",
+          "language/03-functions/13_dynamic_callable.xl",
+          "language/04-data/04_iterate_array.xl"
+        ],
+        "sha256": "ba8910bd2288b210b521662bab74d19f6bd715f35027375732ec13035cc9bd33",
+        "checkExitCode": 0
+      },
+      "examples/language/basics/top_level_main.xl": {
+        "crosswalk": "language/quick-reference-topics.md",
+        "targets": [
+          "language/01-start/14_top_level_before_main.xl"
+        ],
+        "catalogLessons": [
+          "language/01-start/14_top_level_before_main.xl"
+        ],
+        "eligibleLessons": [
+          "language/01-start/14_top_level_before_main.xl"
+        ],
+        "sha256": "31b466efb8e73215c9e248f20e00b61dbbd1072eca6d97c9f8d23a76256b94ee",
+        "checkExitCode": 0
+      },
+      "examples/language/concurrency/async_generator.xl": {
+        "crosswalk": "language/quick-reference-topics.md",
+        "targets": [
+          "language/09-async/04_read_async_generator.xl"
+        ],
+        "catalogLessons": [
+          "language/09-async/04_read_async_generator.xl"
+        ],
+        "eligibleLessons": [
+          "language/09-async/04_read_async_generator.xl"
+        ],
+        "sha256": "35ad1ae495ccb7e91c14bdef0031191e9dfffa03550fbcbf356521748108873b",
+        "checkExitCode": 0
+      },
+      "examples/language/concurrency/async_task_wait.xl": {
+        "crosswalk": "language/quick-reference-topics.md",
+        "targets": [
+          "language/09-async/01_await_value.xl",
+          "stdlib/15-concurrent/09_map_future_result.xl"
+        ],
+        "catalogLessons": [
+          "language/09-async/01_await_value.xl",
+          "stdlib/15-concurrent/09_map_future_result.xl"
+        ],
+        "eligibleLessons": [
+          "language/09-async/01_await_value.xl",
+          "stdlib/15-concurrent/09_map_future_result.xl"
+        ],
+        "sha256": "b9b7270b7ac57f6355d108b36cac4cc671f05e51d9769f61363c8dc8bdb71fdd",
+        "checkExitCode": 0
+      },
+      "examples/language/concurrency/concurrency.xl": {
+        "crosswalk": "language/quick-reference-topics.md",
+        "targets": [
+          "language/09-async/01_await_value.xl",
+          "stdlib/15-concurrent/15_sum_with_worker.xl"
+        ],
+        "catalogLessons": [
+          "language/09-async/01_await_value.xl",
+          "stdlib/15-concurrent/15_sum_with_worker.xl"
+        ],
+        "eligibleLessons": [
+          "language/09-async/01_await_value.xl",
+          "stdlib/15-concurrent/15_sum_with_worker.xl"
+        ],
+        "sha256": "8fa2ad4d39669a6f3e7b7b7a4a9df5fc4877351ad600b2c001babb79de904a2c",
+        "checkExitCode": 0
+      },
+      "examples/language/concurrency/task_api.xl": {
+        "crosswalk": "language/quick-reference-topics.md",
+        "targets": [
+          "language/09-async/02_spawn_function.xl",
+          "stdlib/15-concurrent/10_join_task_group.xl"
+        ],
+        "catalogLessons": [
+          "language/09-async/02_spawn_function.xl",
+          "stdlib/15-concurrent/10_join_task_group.xl"
+        ],
+        "eligibleLessons": [
+          "language/09-async/02_spawn_function.xl",
+          "stdlib/15-concurrent/10_join_task_group.xl"
+        ],
+        "sha256": "075f7da1ae39633d3d0df194dda4b13432192d7bf807399546a24ca39bde981c",
+        "checkExitCode": 0
+      },
+      "examples/language/containers/container_methods.xl": {
+        "crosswalk": "language/quick-reference-topics.md",
+        "targets": [
+          "language/04-data/15_edit_array_contents.xl"
+        ],
+        "catalogLessons": [
+          "language/04-data/15_edit_array_contents.xl"
+        ],
+        "eligibleLessons": [
+          "language/04-data/15_edit_array_contents.xl"
+        ],
+        "sha256": "daf034c0b9098f7e41b1af7bb4dfcab9fe04d5abf1924e4545a513f039d2940e",
+        "checkExitCode": 0
+      },
+      "examples/language/containers/container_ops.xl": {
+        "crosswalk": "language/quick-reference-topics.md",
+        "targets": [
+          "language/04-data/12_intersect_sets.xl"
+        ],
+        "catalogLessons": [
+          "language/04-data/12_intersect_sets.xl"
+        ],
+        "eligibleLessons": [
+          "language/04-data/12_intersect_sets.xl"
+        ],
+        "sha256": "74a109a206216de28529aa0b440715b3cc3c5f305d1fb2f0afc28ce1fd8b2c64",
+        "checkExitCode": 0
+      },
+      "examples/language/containers/containers.xl": {
+        "crosswalk": "language/quick-reference-topics.md",
+        "targets": [
+          "language/04-data/01_array_index.xl",
+          "language/04-data/07_sparse_list.xl",
+          "language/04-data/10_safe_index.xl"
+        ],
+        "catalogLessons": [
+          "language/04-data/01_array_index.xl",
+          "language/04-data/07_sparse_list.xl",
+          "language/04-data/10_safe_index.xl"
+        ],
+        "eligibleLessons": [
+          "language/04-data/01_array_index.xl",
+          "language/04-data/07_sparse_list.xl",
+          "language/04-data/10_safe_index.xl"
+        ],
+        "sha256": "7699cd8ac6483a85252906cef5908b657df77e27d2a5d2105398296f875a0981",
+        "checkExitCode": 0
+      },
+      "examples/language/errors/error_model.xl": {
+        "crosswalk": "language/quick-reference-topics.md",
+        "targets": [
+          "language/05-errors/03_catch_error_category.xl",
+          "language/09-async/03_catch_await_error.xl"
+        ],
+        "catalogLessons": [
+          "language/05-errors/03_catch_error_category.xl",
+          "language/09-async/03_catch_await_error.xl"
+        ],
+        "eligibleLessons": [
+          "language/05-errors/03_catch_error_category.xl",
+          "language/09-async/03_catch_await_error.xl"
+        ],
+        "sha256": "31969efa4161c8153f18dfcc5811e260718cb28655f25a8f659af7ce0a1521a9",
+        "checkExitCode": 0
+      },
+      "examples/language/functions/anonymous_functions.xl": {
+        "crosswalk": "language/quick-reference-topics.md",
+        "targets": [
+          "language/03-functions/11_block_function.xl",
+          "language/03-functions/05_closure.xl"
+        ],
+        "catalogLessons": [
+          "language/03-functions/05_closure.xl",
+          "language/03-functions/11_block_function.xl"
+        ],
+        "eligibleLessons": [
+          "language/03-functions/05_closure.xl",
+          "language/03-functions/11_block_function.xl"
+        ],
+        "sha256": "0ee7b318fb4bf403981e6ea1ae3370cf1f4f5f0e323bf51efe635b10d051b241",
+        "checkExitCode": 0
+      },
+      "examples/language/generics/generic_class_iter.xl": {
+        "crosswalk": "language/quick-reference-topics.md",
+        "targets": [
+          "language/06-objects/19_iterate_generic_pair.xl"
+        ],
+        "catalogLessons": [
+          "language/06-objects/19_iterate_generic_pair.xl"
+        ],
+        "eligibleLessons": [
+          "language/06-objects/19_iterate_generic_pair.xl"
+        ],
+        "sha256": "0c5321c3bcadfe2cfdd1695adb5e54e0c2736f52603a976330fafd9c09911b8f",
+        "checkExitCode": 0,
+        "jitExitCode": 0
+      },
+      "examples/language/generics/generic_constraints.xl": {
+        "crosswalk": "language/quick-reference-topics.md",
+        "targets": [
+          "language/03-functions/14_compare_constrained_types.xl"
+        ],
+        "catalogLessons": [
+          "language/03-functions/14_compare_constrained_types.xl"
+        ],
+        "eligibleLessons": [
+          "language/03-functions/14_compare_constrained_types.xl"
+        ],
+        "sha256": "326ef5482ec5d487bd22ff1f4bd16f41b064c6d344fe131accba28b40e2547a7",
+        "checkExitCode": 0
+      },
+      "examples/language/generics/generic_identity.xl": {
+        "crosswalk": "language/quick-reference-topics.md",
+        "targets": [
+          "language/03-functions/06_generic_function.xl"
+        ],
+        "catalogLessons": [
+          "language/03-functions/06_generic_function.xl"
+        ],
+        "eligibleLessons": [
+          "language/03-functions/06_generic_function.xl"
+        ],
+        "sha256": "210c6436511d03b5edd8a52450b20bfa514e4ac17e14c985ba47da124768679a",
+        "checkExitCode": 0
+      },
+      "examples/language/generics/generics.xl": {
+        "crosswalk": "language/quick-reference-topics.md",
+        "targets": [
+          "language/03-functions/06_generic_function.xl",
+          "language/06-objects/07_generic_class.xl"
+        ],
+        "catalogLessons": [
+          "language/03-functions/06_generic_function.xl",
+          "language/06-objects/07_generic_class.xl"
+        ],
+        "eligibleLessons": [
+          "language/03-functions/06_generic_function.xl",
+          "language/06-objects/07_generic_class.xl"
+        ],
+        "sha256": "2fd91b280b6cfbe0e821516dec58716a4c5e5f9b52457cc09fe14a80907d0fe1",
+        "checkExitCode": 0
+      },
+      "examples/language/interop/c_hello.xl": {
+        "crosswalk": "language/quick-reference-topics.md",
+        "targets": [
+          "language/08-interop/01_call_c.xl"
+        ],
+        "catalogLessons": [
+          "language/08-interop/01_call_c.xl"
+        ],
+        "eligibleLessons": [
+          "language/08-interop/01_call_c.xl"
+        ],
+        "sha256": "b35aa1e916b97408c3bd8741c7bd7a8a19f6fd041f78907a9fb9b35401dc3777",
+        "checkExitCode": 0
+      },
+      "examples/language/interop/c_vararg_printf.xl": {
+        "crosswalk": "language/quick-reference-topics.md",
+        "targets": [
+          "language/08-interop/05_pass_c_variadic_arguments.xl"
+        ],
+        "catalogLessons": [
+          "language/08-interop/05_pass_c_variadic_arguments.xl"
+        ],
+        "eligibleLessons": [
+          "language/08-interop/05_pass_c_variadic_arguments.xl"
+        ],
+        "sha256": "37b95610038208a6b2deddfead946b691767a3f69fabbc2726c713f33b52f81a",
+        "checkExitCode": 0,
+        "jitExitCode": 0
+      },
+      "examples/language/interop/c_variables.xl": {
+        "crosswalk": "language/quick-reference-topics.md",
+        "targets": [
+          "language/08-interop/04_export_data.xl"
+        ],
+        "catalogLessons": [
+          "language/08-interop/04_export_data.xl"
+        ],
+        "eligibleLessons": [
+          "language/08-interop/04_export_data.xl"
+        ],
+        "sha256": "e7e520307fea84b2129889a4a06b9d515ae6e9b2d6396943b692a37f596a9a3e",
+        "checkExitCode": 0,
+        "jitExitCode": 0
+      },
+      "examples/language/interop/extern_owned_string.xl": {
+        "crosswalk": "language/quick-reference-topics.md",
+        "targets": [
+          "language/08-interop/07_take_owned_c_text.xl"
+        ],
+        "catalogLessons": [
+          "language/08-interop/07_take_owned_c_text.xl"
+        ],
+        "eligibleLessons": [
+          "language/08-interop/07_take_owned_c_text.xl"
+        ],
+        "sha256": "1d623fa664b02855a3c98df4f8d28c200419b85e892b63fce324f80fc30fa0e0",
+        "checkExitCode": 0,
+        "jitExitCode": 0
+      },
+      "examples/language/oop/class_field_persistence_attrs.xl": {
+        "crosswalk": "language/quick-reference-topics.md",
+        "targets": [
+          "language/06-objects/21_rename_and_skip_json_fields.xl",
+          "language/06-objects/22_name_fields_by_format.xl"
+        ],
+        "catalogLessons": [
+          "language/06-objects/21_rename_and_skip_json_fields.xl",
+          "language/06-objects/22_name_fields_by_format.xl"
+        ],
+        "eligibleLessons": [
+          "language/06-objects/21_rename_and_skip_json_fields.xl",
+          "language/06-objects/22_name_fields_by_format.xl"
+        ],
+        "sha256": "fbeeadc9805f47b8e71161c220107672ce4053ab80d016672a8104729a86cf55",
+        "checkExitCode": 0,
+        "jitExitCode": 0
+      },
+      "examples/language/oop/class_native_backed.xl": {
+        "crosswalk": "language/quick-reference-topics.md",
+        "targets": [
+          "language/06-objects/02_method.xl",
+          "stdlib/05-bytes/03_append_buffer.xl",
+          "stdlib/06-math/13_replay_random_sequence.xl"
+        ],
+        "catalogLessons": [
+          "language/06-objects/02_method.xl",
+          "stdlib/05-bytes/03_append_buffer.xl",
+          "stdlib/06-math/13_replay_random_sequence.xl"
+        ],
+        "eligibleLessons": [
+          "language/06-objects/02_method.xl",
+          "stdlib/05-bytes/03_append_buffer.xl",
+          "stdlib/06-math/13_replay_random_sequence.xl"
+        ],
+        "sha256": "760856a445aa7bf2a46bdabbd94142463a3c66f62c1e6052a755097490ba9f2e",
+        "checkExitCode": 0,
+        "jitExitCode": 0
+      },
+      "examples/language/oop/class_native_bridge.xl": {
+        "crosswalk": "language/quick-reference-topics.md",
+        "targets": [
+          "stdlib/05-bytes/04_snapshot_bytes.xl",
+          "language/08-interop/06_read_c_handle.xl"
+        ],
+        "catalogLessons": [
+          "language/08-interop/06_read_c_handle.xl",
+          "stdlib/05-bytes/04_snapshot_bytes.xl"
+        ],
+        "eligibleLessons": [
+          "language/08-interop/06_read_c_handle.xl",
+          "stdlib/05-bytes/04_snapshot_bytes.xl"
+        ],
+        "sha256": "835dea8ae27a9c529637f4ab03dbce261b575ef93eff84b8a08b7e724eab2cf9",
+        "checkExitCode": 0,
+        "jitExitCode": 0
+      },
+      "examples/language/oop/class_persistence.xl": {
+        "crosswalk": "language/quick-reference-topics.md",
+        "targets": [
+          "language/06-objects/20_round_trip_typed_record.xl",
+          "language/06-objects/22_name_fields_by_format.xl"
+        ],
+        "catalogLessons": [
+          "language/06-objects/20_round_trip_typed_record.xl",
+          "language/06-objects/22_name_fields_by_format.xl"
+        ],
+        "eligibleLessons": [
+          "language/06-objects/20_round_trip_typed_record.xl",
+          "language/06-objects/22_name_fields_by_format.xl"
+        ],
+        "sha256": "439fbc693c760d5e17e49c550a70555696abb6c1e8af57bd94ce4cdcc6ac27f3",
+        "checkExitCode": 0,
+        "jitExitCode": 0
+      },
+      "examples/language/oop/class_point.xl": {
+        "crosswalk": "language/quick-reference-topics.md",
+        "targets": [
+          "language/06-objects/01_constructor.xl",
+          "language/06-objects/02_method.xl"
+        ],
+        "catalogLessons": [
+          "language/06-objects/01_constructor.xl",
+          "language/06-objects/02_method.xl"
+        ],
+        "eligibleLessons": [
+          "language/06-objects/01_constructor.xl",
+          "language/06-objects/02_method.xl"
+        ],
+        "sha256": "427fe21f7766b7a523f0aac62f6c46cc09b5f01ab11e6997d01a27246c426b4e",
+        "checkExitCode": 0
+      },
+      "examples/language/oop/class_reference_model.xl": {
+        "crosswalk": "language/quick-reference-topics.md",
+        "targets": [
+          "language/06-objects/14_share_object_reference.xl"
+        ],
+        "catalogLessons": [
+          "language/06-objects/14_share_object_reference.xl"
+        ],
+        "eligibleLessons": [
+          "language/06-objects/14_share_object_reference.xl"
+        ],
+        "sha256": "284b9314f2edffea4c0dadcee4ec86cf7505472d37bc39dd75f7b37f01619795",
+        "checkExitCode": 0
+      },
+      "examples/language/oop/copy_clone.xl": {
+        "crosswalk": "language/quick-reference-topics.md",
+        "targets": [
+          "language/06-objects/15_copy_and_clone_nested_values.xl"
+        ],
+        "catalogLessons": [
+          "language/06-objects/15_copy_and_clone_nested_values.xl"
+        ],
+        "eligibleLessons": [
+          "language/06-objects/15_copy_and_clone_nested_values.xl"
+        ],
+        "sha256": "37ed4a46fde062439f2f3220741847db025c266767402f7dc7d07f9dd6d9eb7b",
+        "checkExitCode": 0
+      },
+      "examples/language/oop/native_counter.xl": {
+        "crosswalk": "language/quick-reference-topics.md",
+        "targets": [
+          "language/06-objects/02_method.xl",
+          "stdlib/05-bytes/03_append_buffer.xl"
+        ],
+        "catalogLessons": [
+          "language/06-objects/02_method.xl",
+          "stdlib/05-bytes/03_append_buffer.xl"
+        ],
+        "eligibleLessons": [
+          "language/06-objects/02_method.xl",
+          "stdlib/05-bytes/03_append_buffer.xl"
+        ],
+        "sha256": "1fc265fa9480ff03612c57c7d4ae0d3cc6494004ebfa71cf91f6eaa26dd6f981",
+        "checkExitCode": 0,
+        "jitExitCode": 0
+      },
+      "examples/language/oop/object_protocol.xl": {
+        "crosswalk": "language/quick-reference-topics.md",
+        "targets": [
+          "language/06-objects/16_add_dynamic_field.xl",
+          "language/06-objects/17_add_to_stock_value.xl"
+        ],
+        "catalogLessons": [
+          "language/06-objects/16_add_dynamic_field.xl",
+          "language/06-objects/17_add_to_stock_value.xl"
+        ],
+        "eligibleLessons": [
+          "language/06-objects/16_add_dynamic_field.xl",
+          "language/06-objects/17_add_to_stock_value.xl"
+        ],
+        "sha256": "0ef6f29e8d6377d5f233f38666fa328e29c116154a2093db8183ba3257f3161e",
+        "checkExitCode": 0,
+        "jitExitCode": 0
+      },
+      "examples/language/oop/oop_property_get_let.xl": {
+        "crosswalk": "language/quick-reference-topics.md",
+        "targets": [
+          "language/06-objects/10_read_write_property.xl"
+        ],
+        "catalogLessons": [
+          "language/06-objects/10_read_write_property.xl"
+        ],
+        "eligibleLessons": [
+          "language/06-objects/10_read_write_property.xl"
+        ],
+        "sha256": "ca08013ae8d1566c37421677b6148aaf99046dc215c220b1a05010037805f36a",
+        "checkExitCode": 0
+      },
+      "examples/language/oop/oop_protected_access.xl": {
+        "crosswalk": "language/quick-reference-topics.md",
+        "targets": [
+          "language/06-objects/12_read_protected_field.xl"
+        ],
+        "catalogLessons": [
+          "language/06-objects/12_read_protected_field.xl"
+        ],
+        "eligibleLessons": [
+          "language/06-objects/12_read_protected_field.xl"
+        ],
+        "sha256": "aec466fa334e425526e2564b254133e9e291a913d486dcd2081bffb06d60bb71",
+        "checkExitCode": 0
+      },
+      "examples/language/oop/oop_protocol_overload.xl": {
+        "crosswalk": "language/quick-reference-topics.md",
+        "targets": [
+          "language/06-objects/18_overload_index_by_type.xl"
+        ],
+        "catalogLessons": [
+          "language/06-objects/18_overload_index_by_type.xl"
+        ],
+        "eligibleLessons": [
+          "language/06-objects/18_overload_index_by_type.xl"
+        ],
+        "sha256": "9952b53fc0fe6cc95818a960d6018fab79aaab697e2ec68df3cec59ce57eb9f1",
+        "checkExitCode": 0,
+        "jitExitCode": 0
+      },
+      "examples/language/oop/oop_static_access.xl": {
+        "crosswalk": "language/quick-reference-topics.md",
+        "targets": [
+          "language/06-objects/11_share_static_field.xl"
+        ],
+        "catalogLessons": [
+          "language/06-objects/11_share_static_field.xl"
+        ],
+        "eligibleLessons": [
+          "language/06-objects/11_share_static_field.xl"
+        ],
+        "sha256": "87921ac96d8fbf3fc915b50f5ce754b37015e81adc77bba89501cb541ec7f1b0",
+        "checkExitCode": 0
+      },
+      "examples/language/oop/oop_virtual_dispatch.xl": {
+        "crosswalk": "language/quick-reference-topics.md",
+        "targets": [
+          "language/06-objects/13_dispatch_virtual_method.xl"
+        ],
+        "catalogLessons": [
+          "language/06-objects/13_dispatch_virtual_method.xl"
+        ],
+        "eligibleLessons": [
+          "language/06-objects/13_dispatch_virtual_method.xl"
+        ],
+        "sha256": "3b51053c700c65a794243813dcf274f81d8d74fd77681641e4a74a8fefc1054d",
+        "checkExitCode": 0
+      },
+      "examples/language/types/runtime_type.xl": {
+        "crosswalk": "language/quick-reference-topics.md",
+        "targets": [
+          "language/04-data/13_check_dynamic_type.xl"
+        ],
+        "catalogLessons": [
+          "language/04-data/13_check_dynamic_type.xl"
+        ],
+        "eligibleLessons": [
+          "language/04-data/13_check_dynamic_type.xl"
+        ],
+        "sha256": "28d9ee9b7f49ff1e9facbe0683c7c46833a6043e16e9ca8f82eb64592ad44f41",
+        "checkExitCode": 0
+      },
+      "examples/language/types/typed_point.xl": {
+        "crosswalk": "language/quick-reference-topics.md",
+        "targets": [
+          "language/08-interop/08_distinguish_pointer_tags.xl"
+        ],
+        "catalogLessons": [
+          "language/08-interop/08_distinguish_pointer_tags.xl"
+        ],
+        "eligibleLessons": [
+          "language/08-interop/08_distinguish_pointer_tags.xl"
+        ],
+        "sha256": "ec74da8f254ba3e9ed002cbee4323299081bc4d8237d4c50bf95b227d6e85934",
+        "checkExitCode": 0,
+        "jitExitCode": 0
+      },
+      "examples/language/types/union.xl": {
+        "crosswalk": "language/quick-reference-topics.md",
+        "targets": [
+          "language/04-data/14_choose_union_field.xl"
+        ],
+        "catalogLessons": [
+          "language/04-data/14_choose_union_field.xl"
+        ],
+        "eligibleLessons": [
+          "language/04-data/14_choose_union_field.xl"
+        ],
+        "sha256": "c471628df5d089427f5e8d09cd76bb8dfbe98ebf88a490510cb1aca926e0c673",
+        "checkExitCode": 0
+      }
+    },
+    "lastExtendedInBatch": 34,
+    "scriptsVerifiedInThisBatch": 12
+  },
+  "date": "2026-12-02",
+  "batch": 36,
+  "previousReceipt": "dev/release-materials/provenance/example-curriculum-batch-35-20261202.json",
+  "externalPublishPerformed": false,
+  "tracks": {
+    "language": 93,
+    "stdlib": 118,
+    "extlibs": 172
+  },
+  "sources": {
+    "catalog.json": "b1eed4dc8d17a0188834627534511bed47d269e6236d4032f70ff199e00d5206",
+    "extlibs/aho-corasick/01_find_keyword_offsets.xl": "3cf0b252901cabfb25b8b9c55980c06bfab74946b70369d1f58c9a9af4b94c0b",
+    "extlibs/aho-corasick/02_scan_across_chunks.xl": "230a12eb19757fc0ea2a8419755b46963626f7533718fbdac0b5719355e7ebb7",
+    "extlibs/ansi/01_strip_style.xl": "89a3934fd0f9c7dfcb276807c00e64bd910c095985f9cb04180316b16b80d82d",
+    "extlibs/ansi/02_display_width.xl": "60f566507f45453f82fc9f8ea335336711a18e9a6962f668261662020165df19",
+    "extlibs/bloom/01_screen_missing_keys.xl": "38018fc327d330dcdced282cd9b49d7bfc8af093173e4ba266ae1151c8e6e3d8",
+    "extlibs/bloom/02_confirm_a_filter_hit.xl": "939cf4db287ace7fdb0b05e8c0682ec9e5f85fc23e921c861526120f7f832996",
+    "extlibs/brotli/01_round_trip_bytes.xl": "99899c6ae22db6fc5e119e89675bcc003addde346b1d2d012a969fdce243f5d8",
+    "extlibs/brotli/02_limit_output.xl": "1ab313109bf085793bf28ea5b20032c16cfd13293d609dbb990396fca8b3498f",
+    "extlibs/bson/01_encode_document.xl": "acf2484ada47e9d0597f5cb05da011c1f34ed233251c1e6d9f6aed41244be9ab",
+    "extlibs/bson/02_decode_documents.xl": "82d3d3538ad80ae6dcec5894f65db8e141f1883f226ea0908c5eacd335b4adf2",
+    "extlibs/bz2/01_round_trip_utf8.xl": "e14298c456837d3173a754652b9071f74d8103fb0ff60cd19a4adb36fc60ffa5",
+    "extlibs/bz2/02_join_compressed_members.xl": "d5f6e8e7c6086648b0735965a7e3ddc64f10089b3fbb617e8846cd38c3305c9c",
+    "extlibs/cbor/01_encode_integer.xl": "3996196f17abb0e19c21523d5cdba3072647fcea861230fdc39a7b8047eef6e0",
+    "extlibs/cbor/02_reject_short_input.xl": "0fb5ec4d5718274e25287d5a31c4c2a49bae3b211a2c1c3e5852fc00603d520a",
+    "extlibs/chardet/01_detect_text_encoding.xl": "6b53b5417fe477eb671b876b718d28612f04b5ce32bb9627103ae7f9b2b47b71",
+    "extlibs/chardet/02_check_bom_and_content.xl": "89c782e16adeba042356d1b7b67296dc3453ed6280cf33c8e1dd850757eeaeeb",
+    "extlibs/cli/01_named_option.xl": "7d42b2fdb72ac1a66807c8895f8afa08021b2a9ba6577be4e55b1af1e724d2c2",
+    "extlibs/cli/02_reject_option.xl": "c0f11164d6d4c8af938ded3f7056a1a354153ea940fabf3d98c793802dd3e1b0",
+    "extlibs/color/01_normalize_hex.xl": "f3bbde229fd35184e6537728fff60ae9f8be27fff496312e70bb236966301215",
+    "extlibs/color/02_choose_text_color.xl": "93da6ab2c1a65fc00ffce6f372b893f9323c0efb52aa5878549247a5c420fef6",
+    "extlibs/consistent-hash/01_route_key.xl": "da0064f80c8d1406c54cbf6dd4cb399a8db3344db16ceecd9a7cb86b4d9440ae",
+    "extlibs/consistent-hash/02_add_node.xl": "6761745cde5eaad7b5f3ba7f35dc37ae5003f3494c9802c6ae8037a6827a9687",
+    "extlibs/css/01_read_declared_property.xl": "e2ecd816ab8dd6153e9e395bb20b36fe2907986acd5036faa074a5b29f6a86d8",
+    "extlibs/css/02_keep_quoted_comment_markers.xl": "85b2fa1d4842d4583f3a989e68bb27f108de23314f049de60a7567c690d001d7",
+    "extlibs/csv/01_read_row.xl": "f2e0a820a628de65b164ad323d16e8649db46d21fa8609bfbf08845ea8e4dcd2",
+    "extlibs/csv/02_quoted_field.xl": "c591bef79144362f319706891becac9e641631e8cd87917991419ab8f67c64f3",
+    "extlibs/cuckoo/01_record_filter_entries.xl": "3c69a9161d1d5c265eaf588283facdb225131917a33def72a20b880235a6c979",
+    "extlibs/cuckoo/02_remove_known_key.xl": "b9ec2d0c88b6b4a3f6155db42c9846026dabdd83e929c38a477f80d1e8f6312c",
+    "extlibs/diff/01_show_changes.xl": "afd5b977ffbb98efdd5b65315c2ee80ff8a3f0d5261af1cba42c60ccbe5be408",
+    "extlibs/diff/02_count_changes.xl": "6bc1dbe27e821bc374c8746f08a5393047a7b142a9cefb41fe15ce89147b8537",
+    "extlibs/dotenv/01_read_value.xl": "c218cd88a45109ff050c387428e12658b1ab972e89d897bcca03eac755eb2ac9",
+    "extlibs/dotenv/02_apply_precedence.xl": "e45a8edc06a6da7f35b4406232594d5d52d7e0bf3b602c17fce73d094fd1996c",
+    "extlibs/epub/01_build_one_chapter.xl": "c83967ffffa02a114ea7e395755e3df0434e2698ac51dc4cd74dc45b35008123",
+    "extlibs/epub/02_check_navigation_and_chapters.xl": "6ac6b5fff5df8b03b1c6f7db0dffb62e6b25f91c82d2222cedd165422afc5341",
+    "extlibs/fuzzy/01_compare_edit_distance.xl": "1d5c383b8c0cc43ad63936eac307d65d6e2bfdfef52a83e133d1d118024c87e1",
+    "extlibs/fuzzy/02_rank_candidate_labels.xl": "fde0382da0ae48d965a73a0d124f7afb2de141423c8168544b5fd70764482526",
+    "extlibs/geohash/01_compare_grid_precision.xl": "396bbc971681714760908b6599857986def85a55bbb2557c351cdcd6ac9f3acf",
+    "extlibs/geohash/02_step_across_antimeridian.xl": "612156d2abcc29a1dc33dedc0051808a5f0f9a9c95cec5ab88ad2daaa88219e6",
+    "extlibs/gettext/01_translate_or_fall_back.xl": "f370fa2b1583a2b9488df94c60a29d8714021f8e491b97abe175bbb8ac53952f",
+    "extlibs/gettext/02_translate_by_context.xl": "be9a0fe0cd4bcb4b457546fc60b52c94d50fa294415a6395ba1f8e95a6d3a5d6",
+    "extlibs/graph/01_find_fewest_hops.xl": "8bafbc05f1b1203e9959967b57a61acbdbb4010869ef11e005c5f06e97da6fd8",
+    "extlibs/graph/02_compare_weighted_routes.xl": "3ec7ca3c388983621f8bebc15436df90cb0ed77d8f3e1ad22a64847a3e19c7d1",
+    "extlibs/gzip/01_round_trip_text.xl": "51b2102667dbb92e8b39c84c4420050d0019af03a2546994c36c49f461bb3ab2",
+    "extlibs/gzip/02_file_round_trip.xl": "fc90b3f4df7d2076f68e479c694ff1a433b9489075b117bd90a32ee8eef41170",
+    "extlibs/html5/01_escape_text_node.xl": "57ccf802915c4d07f7ae77cafb59a22b38c87d3bfcedf1e9bea5ddf5e9784678",
+    "extlibs/html5/02_write_void_element.xl": "dc5880bb5aececba925cd80d5c660e7b4126079e5c0b1bdb61912452e6fe972d",
+    "extlibs/hyperloglog/01_estimate_unique.xl": "918cf06f151cbc4b72eb195812a7b13cbe91dd540da26ff98974a99c5efe1f22",
+    "extlibs/hyperloglog/02_merge_estimates.xl": "17924705085f7cf92122b4ae8fa241fed361c33814b8b846a6e7f578627a6809",
+    "extlibs/ical/01_read_folded_summary.xl": "769e7f64e4cf3219aaa388fb4093191e012533b0c469ef5114888c4286fd8a0d",
+    "extlibs/ical/02_build_event.xl": "8ed8c56aed68ce440ee6f0334913f9e1df66cb499f9ef2a2a6d774e72c0c00c3",
+    "extlibs/imagehash/01_hash_generated_image.xl": "21b9ead8aadd331e7db19a4ef893c74dddb2e8aca0f2ce02bde085898880f9dd",
+    "extlibs/imagehash/02_compare_gradients.xl": "13672ce1e986e4d972fe5a0b902d3e24c41a202c91c915d356dfa609da5b37c1",
+    "extlibs/ini/01_read_port.xl": "e6be45a62666654e57506139bf38123ff8d87e25b38dbfe1aaa472dce6aacc9b",
+    "extlibs/ini/02_default_value.xl": "31a9fd24f8a9d055e9cd7feb13bc093939815d5e16067c3a637a5a1547fd6429",
+    "extlibs/json-patch/01_nested_pointer.xl": "d929d0baf05597cc0db5c27de9230fb3fd995697b66bd2e9c8b2eab91750056a",
+    "extlibs/json-patch/02_merge_defaults.xl": "694036e3eac84cee808dcbf1e60ac7c07f1f4d38d189134921ebe0b7f047a1d6",
+    "extlibs/json5/01_read_config.xl": "01a2ef1bb99bde5a69c638d6b8c28f60b54e5d168a197dab4891535944c1bbcc",
+    "extlibs/json5/02_get_nested_value.xl": "42b327ed9635047044767fda2c31666c23ef98e040b92da1ad09aec046194ed7",
+    "extlibs/langdetect/01_identify_message.xl": "5dfbbb64a659fa196e452fd3d635091f73d5c7f5d44f390d544b6ec2090e903d",
+    "extlibs/langdetect/02_review_unknown_language.xl": "ff4cec49631c5ed02c16a9b889b14593a03ac0af3167704e8be8272ee0c45adb",
+    "extlibs/legacy-linux.md": "76134925669173534a9040dc58fd0f7b323749600a90bb0a7e81167b6e3564c4",
+    "extlibs/legacy-topics.md": "77432f556207b455ec808c0019e4b36662504b5ee4c44ad9bae4661105cecb6c",
+    "extlibs/leveldb/01_put_get.xl": "8cd2216fa789d96c8d8501d77357d92f7e5741a4310d4553ac88357fa7443ccb",
+    "extlibs/leveldb/02_missing_and_empty.xl": "57651487d86264ef7599e1aca92d9534b0a96b9a7a3d67fa43285da7e5ad279a",
+    "extlibs/lru/01_read_cached_value.xl": "75dbb023700bb1aacc7ff49d8f3d779b6de5476192dede97f442cd3b55e1f1c9",
+    "extlibs/lru/02_keep_recent_entry.xl": "bfc23a711ca85aa151416390065dc1797e7f370def0f3b2ed7f88b44162f34ea",
+    "extlibs/lz4/01_restore_binary_bytes.xl": "2047633514cde115556379c2a0a778f0f0632f48a8516d46327b0808a2ec98de",
+    "extlibs/lz4/02_drain_compressed_chunks.xl": "7368b9caca1021edc86856e2c30d278f9e5e82f514a043e674cca19c7ca9a50a",
+    "extlibs/lzma/01_encode_buffered_xz.xl": "5fb9ed8ba1ee19a8968b963eaa124165add938a4434bf0f6823d7569d1573fa8",
+    "extlibs/lzma/02_bound_restored_bytes.xl": "6564d44524a4f442f65cd95125923719ed63bac92c7714f7d1ef2b6bd45dd3bc",
+    "extlibs/md4c/01_render_markdown.xl": "dd1757bfc8560e8f1286884df6c69b55113b081e4add49bfc4fa438cfecf4a2a",
+    "extlibs/md4c/02_render_raw_tag_as_text.xl": "2e3026bb173ce480f70ecee39d22c81d11f78a0da802cc1e0b3dc9444932612c",
+    "extlibs/miniz/01_read_zlib_header.xl": "aa5694e6f441f8eec054fb76b84d5c1d16804e20a577dd647c91371df6825e51",
+    "extlibs/miniz/02_reject_short_stream.xl": "5ef7899d4d70d95e39d233aa8876ac6052f7df8de5667f77210a257bd1d545a5",
+    "extlibs/money/01_format_minor_units.xl": "8d2db018fd834db22116c17612e406a5caf20b3c2d82791604a72d2dfbee9a70",
+    "extlibs/money/02_scale_minor_units.xl": "9c0cb833bbae3ccb71693c1c4fb46fb9eb1c77efe0ee04bf1386738010913e74",
+    "extlibs/mongodb/01_ping.xl": "0d6bbd99edc37c0f3e3074c674f754159c2bfbbd9b11ed7bac2d2eda8df1ee7f",
+    "extlibs/mongodb/02_find_document.xl": "9cece70d009d191f912e901e52f3a9b2504732549e8044865aa0ece1b2492554",
+    "extlibs/mongodb/README.md": "6a60642bfb6abc62cfa2a1489ad04fc39a9ab8d31d2f170b1030846e7300ec4a",
+    "extlibs/msgpack/01_encode_array.xl": "5b7b44c3051472e9f4560ed6078989d2cfcc751c3b46eb803714c2e48aa7eb49",
+    "extlibs/msgpack/02_decode_binary.xl": "ab8576994491bfae87ba958d113ccb655edb44167fb6bf8d6090623bad7a7981",
+    "extlibs/mysql/01_select_value.xl": "6362a53f19bc46b93a09ed700729040c93cc3fc9bead1f9d406ec73a12a84884",
+    "extlibs/mysql/02_bind_text.xl": "cf3ed0fa27c3c42b96050383f5af730d54c3043ea153be0a407ca21d5752232a",
+    "extlibs/mysql/README.md": "6d188a53c84f6f035765d278ba74853832dcb754523b6502fbe398780cb46447",
+    "extlibs/opencv/01_grayscale_channels.xl": "e7d8bc6b4b32dd62862a3f65f76f7e5b5a12f8882238796c8a715ac4687001fb",
+    "extlibs/opencv/02_resize_image.xl": "f05921ccb8b39f1b55e3331b74eed3826e285dc6e397497186278180a26d9a16",
+    "extlibs/opencv/README.md": "e2adf3b3e4eccc93966dae054bb78501f9e630c6636f992fa8f4bbe2cbce3ad3",
+    "extlibs/pinyin/01_keep_unmapped_text.xl": "2907138bbf61926556750e1f354c99b854b82fd0959899f3e0b042eda741e070",
+    "extlibs/pinyin/02_match_initials.xl": "52ad53cff9d26f05c5ddca3be714ba282c99ad5da29f81aad25b1445f2b63591",
+    "extlibs/plist/01_read_xml_config.xl": "d79fc5a267c360573bcf75a797f1326d94a11b2854d30eb86fcd08478d8fb915",
+    "extlibs/plist/02_read_binary_uid.xl": "97400dd52b2c455f42707da1648c0f67243865a4454f27ff65096c236e647e94",
+    "extlibs/postgresql/01_read_cell.xl": "a0e85f1bb6b18a47bd82cbc0195b698a8d44a6223757b3ad426e7981d4333684",
+    "extlibs/postgresql/02_bind_nullable_values.xl": "b9ff38437d02d98e80ffc606cd8b2538ed2246372cb61c7062c7d7754e114040",
+    "extlibs/postgresql/03_rollback.xl": "fd17f6b53e5f1b1a80f45b5e9279c4bf313138baf32a728c2ab772e47ec77db2",
+    "extlibs/postgresql/04_read_sqlstate.xl": "9fb241225425032311ad275c117877339283af3369782e75ea706c2cd6185496",
+    "extlibs/postgresql/README.md": "2677c5ff16e97a7377e36d0a4c52df57b5a8d40a82fca32e49897c53714117bc",
+    "extlibs/rabbitmq/01_empty_queue.xl": "2f2c0c3b086c6f25480bef4bb6a2601a6705ba5691504102e79ebcd7ad55d700",
+    "extlibs/rabbitmq/02_publish_and_ack.xl": "cbf09f1a379d5da23d3b6efb0f87f1f209e1541496fe75d699f94b4c68548d64",
+    "extlibs/rabbitmq/README.md": "1db2c5d9785b1ae64bed3be7c35685b50028d1cd62356222acd34100266bacfb",
+    "extlibs/README.md": "45dca6aa86cc94e476f0ada40cec92d9402c6aceec41e6cfbab595ac22ca4a0c",
+    "extlibs/redis/01_encode_ping.xl": "66b3c9b6a00dd22697a8da1780df074f32efb044069dd51c10e04794dffcb9eb",
+    "extlibs/redis/02_decode_integer.xl": "4c543a838fba2e559a756615e3b1437c471cb60a67e75fdf316f355e9498ab2f",
+    "extlibs/roaring/01_store_sparse_ids.xl": "d429b7f90e6c7cfb138610828be4b722c15382dbabedd0af16c020307050a044",
+    "extlibs/roaring/02_intersect_id_sets.xl": "29e6faed0ac153552acf646c816f0a406b9397bf4650099d787b1a7c5cd0e259",
+    "extlibs/rocksdb/01_reopen.xl": "955bd2e3a904b7eafbda7bb2ec0c5b25aec4f1b200bab63eea48759822b89355",
+    "extlibs/rocksdb/02_remove_key.xl": "99de33053e92272f298dc389b19fa9124d1162f18a71ac3b454331f0f604b6d5",
+    "extlibs/rss/01_read_titles.xl": "51eee055f3f16e835fa46c6426fa9a656239d9a54497cb88051f028d04331ba2",
+    "extlibs/rss/02_build_feed.xl": "e9693917eb059bbb2a4e3e652d87056a8d14b08465746f64b36d7171b7c3612b",
+    "extlibs/rtree/01_search_area.xl": "ee2a53b93bb1bfe1d96717b6315bb80d74afca3773be129fefb6b7293eeaec19",
+    "extlibs/rtree/02_touching_edges.xl": "15f975c53fa38754a8a1ec9d41cad353b873a40d048b76cdea78f2d04629d5a8",
+    "extlibs/semver/01_compare_versions.xl": "f82f2514c48f54dba1d11a21b5510c1ccb810d218206f3b03030269fc4fcb91b",
+    "extlibs/semver/02_check_range.xl": "bfef3353171d99baba02e0bb5c90d3cac62fcbc6d443bf477d8ca006e0cfeaa2",
+    "extlibs/serial/01_loopback_text.xl": "700e35c2d1d6a132e49311ba5d2288438980efecf0b2a84268c3d9182ba5d1d7",
+    "extlibs/serial/02_loopback_bytes.xl": "410a9ef65dd236f0f4edd7dc2dcef2ba9fd37f1ffcc859848ffd46dc2cb2f05a",
+    "extlibs/sitemap/01_round_trip_page_url.xl": "38300e8d49319b5e87630b00c791a1d6397b0e74a9a54cfd3ed2af41cfd6424b",
+    "extlibs/sitemap/02_index_two_sitemaps.xl": "fec8b8aad923a074d4227728f790c1b4b47947b47dd3ab6580cb8c8f4612740b",
+    "extlibs/sitemap/03_compare_robots_rules.xl": "53f6be71390815e3faa0becf0d7370c00efc0c5582486cb988d5d2cf43edc985",
+    "extlibs/skiplist/01_ordered_keys.xl": "7e205552c168ff12f8d7d7cc3abe8d114fa8bb1c9a5a2accd9a208d700a53ccb",
+    "extlibs/skiplist/02_read_range.xl": "5f669983f0e60226ba00fe7dc4038b241086eb47a1584dd2787d0d8ea733ef26",
+    "extlibs/slugify/01_make_readable_label.xl": "5ad2d86437c593acf7490606a7e396dea72c3e22e8c9fefe91d777a8fce3add1",
+    "extlibs/slugify/02_keep_distinct_record_keys.xl": "8099cdc6119f81d85863ba5517f50d457918e85e63e3a80caad9ed989b619a63",
+    "extlibs/snappy/01_read_stream_identifier.xl": "a919a0c3d280ed6e302c6feb352be3537f230e23eb6a1f0de51ba72b7701e8c3",
+    "extlibs/snappy/02_decode_split_input.xl": "9d81a71a952ee7ace3477e77effb7678cd379a8bf2338800ed93bc17d268db8a",
+    "extlibs/sqlite/01_open_memory.xl": "3f45d03630bcaee8793ddc9acd7ba184ca4e55cd25b57ce836adb66b49770d16",
+    "extlibs/sqlite/02_read_query.xl": "ecc5004728b76e774b7d83c4dc4cb04732448a57d03481cfd6022d5fbd875a63",
+    "extlibs/sqlite/03_bind_parameter.xl": "48b814dfbc2c408a1995ce1ab8c68f7bea662e882642595dcc0f3b03ac86153d",
+    "extlibs/srt/01_read_cue.xl": "b810dcd462b1d5ab346016e47308c857ad842bad881b33174025daf968b31e85",
+    "extlibs/srt/02_delay_timestamps.xl": "04317c25b5aaee6baf013261722b655fac981994b2baf0a61ae9e0df6af2a9d9",
+    "extlibs/statistics/01_mean_and_median.xl": "9c89043319ee658e695dcc495f16fedd6fc1b019a0727da2c02e67ae7ad60fe2",
+    "extlibs/statistics/02_read_percentiles.xl": "fbe0e208b8d8876e3cfe61f7407f7ba8a23ad1803846d888bc2fc775e40b4302",
+    "extlibs/stb-image/01_decode_pixels.xl": "30d605d10504d988d254879f62618630329a4bf254f658bfb05222fad5f4391e",
+    "extlibs/stb-image/02_request_alpha.xl": "c8905ccc92b1237bb25f70799565ed9f3fbaad801abcc9e09f6a77f7fbe9510b",
+    "extlibs/stb-image-resize2/01_resize_grayscale.xl": "0b754fea56b1c8e325e44673b3f8a7a3d18dee2eb3fd32671587cfd10eaa4ca0",
+    "extlibs/stb-image-resize2/02_skip_row_padding.xl": "ecf5d7edfab454f0a629c157138943100816ea0530cb1b5ec8e1e17fb9415207",
+    "extlibs/stb-image-write/01_encode_png.xl": "e4109d1883736012b3a57050adb9c03704d20ffbca2fef64f68d4903f9b7d8a8",
+    "extlibs/stb-image-write/02_write_bmp_file.xl": "df1a1685585ac63496efaf1fa93cc6014f4e86f9605436b1a12221b904b68cf8",
+    "extlibs/tabulate/01_render_table.xl": "38267b9fec7aff3aa7314f97e833d96cc035d4519d6eb0229f6d15075f3ca784",
+    "extlibs/tabulate/02_fill_missing_cell.xl": "6391799eebb691d2e3498172022fb779e0b961fa9aa511c02eb9a0dfb596cd97",
+    "extlibs/tar/01_read_named_entries.xl": "f22c32073e442aa1146b059afc942cbe487e2c027d57db857cef7bb0a2b7117d",
+    "extlibs/tar/02_read_compressed_archive.xl": "d37ccad4c5719bdacc731b927bbdf5b6cc1e80a3d3c54aa14e5eeabe828fe4c5",
+    "extlibs/toml/01_read_integer.xl": "7acbe0d3f083322933df637ab40a4ce6a69d28696d2b136b05a49a461f7705ba",
+    "extlibs/toml/02_read_table.xl": "b07611b59d1c3e1fbc27515a92525b0e1e0e13ed64588d84c785b90af319e14d",
+    "extlibs/trie/01_check_word_and_prefix.xl": "3e10792a22d3a5e497efab19e5b452eadd7d12f25f012817a4bbe34e3fc66d0e",
+    "extlibs/trie/02_update_prefix_count.xl": "e6607728e732bba15e33b83614b078d7b074fe3c17417993e57aa173bcbecbd9",
+    "extlibs/vcard/01_read_name.xl": "4ea2c7623e8a7453640e9498eeb9ca415781312a6ba5993148f24386bd9b65bb",
+    "extlibs/vcard/02_unfold_name.xl": "f0920cb4f97a3a74aab134a1c3473d29cd4c0674d8c9e9a75762f479d0c75569",
+    "extlibs/vcard/03_unescape_note.xl": "28a0afc68564add42d816470d10b0b2caa751bf08d14758c3bcf494ac7e7f4a6",
+    "extlibs/xge/01_create_shape.xl": "f8df7537d2ee1c9de45c5ab62826f6f5edc0512e9a1b121c7c098367918075fb",
+    "extlibs/xge/02_clone_shape.xl": "59958680a48d00afaf2e6054e25bf31c3adc489f6d6114ee489a4164b150d23b",
+    "extlibs/xge3d/01_translation_matrix.xl": "36cfbc53d58236e245824ee9c1adbd61400470b7352d41983062750fb0f39280",
+    "extlibs/xge3d/02_orthographic_scale.xl": "5467d21bde51ff6d90a8e4046606318f031819a173855972143b700dbaf8896e",
+    "extlibs/xhttp/01_read_request_target.xl": "2d38f20ecd94c17dbbd8b73fbf0c80306e776021588795664ba3ee9b566e6441",
+    "extlibs/xhttp/02_resolve_relative_url.xl": "2d930020940ab382387800f5fb4bdb53e0ee3d8a4c708a236b85ae16beabaca6",
+    "extlibs/xhttp/03_keep_repeated_query_values.xl": "b1663eb0f9997a3b340b13370ffc80b32c31ced772be3d396f48de84627bb3e0",
+    "extlibs/xhttp/README.md": "172f68dc918a8f18f884f9ca5c232e989b039e178cadd86551faf2924f5f5248",
+    "extlibs/xhttp-body/01_compose_fixed_body.xl": "d5b55fde153fb1f9b0b2c938946ee0eeee9b2da8fe404a7216f23522b721428f",
+    "extlibs/xhttp-body/02_read_fixed_body_chunks.xl": "316f07d92310088e7f9c2ec4b22512f58295cbb70c34f84c5a91d572ebdbf6c0",
+    "extlibs/xhttp-body-async/01_await_body_chunks.xl": "23f19d9c165ce3dde010e5e433546b1b4d67099fdea1c14fa4c3db27b3cce436",
+    "extlibs/xhttp-body-codec/01_gzip_body_round_trip.xl": "1b29a9efbcebe2a959126968b01e743045a4b5cc9ddb0e7c100c25b70eb50b29",
+    "extlibs/xhttp-body-decode/01_choose_content_decoder.xl": "8ffc99d161e988ff2259ac3f1d9f478ec1a2af2ba8457de303354b2d4854a84f",
+    "extlibs/xhttp-body-stream/01_drain_full_stream.xl": "905ded6f90836b74999e7ac41941154a0289c7bd185f7b3713281d0809a939fe",
+    "extlibs/xhttp-form-data/01_round_trip_repeated_fields.xl": "6dddcc764627a44e3a96fedb57e44486419a0f1497e21063c0fdbca33ebebae7",
+    "extlibs/xhttp-form-data/02_submit_loopback_form.xl": "10b69d99cc4061ff753b0db3ce4a0fde1b803e6d30d62015638c41e122715450",
+    "extlibs/xhttp-multipart/01_parse_one_part.xl": "ef246854caa23ded05f3cc1dfe1c0fe8a000a24bf5f3ccf76d466a476cb223a8",
+    "extlibs/xhttp-protocol/01_read_repeated_headers.xl": "7b1baf9faa7f71c7d4522b5b9edf6e96c254164407593f2358c02f3e850bcf8f",
+    "extlibs/xhttp-protocol/02_read_media_type_parameter.xl": "94995b7aa2662ddf4760448fe85459dc89f105c8728cd6f6009d7afed2a47bc0",
+    "extlibs/xml-dom/01_read_node.xl": "3424423d2ff6e33436c940b7b511064302b5e6ac72c02b86a4c7fb56da19522e",
+    "extlibs/xml-dom/02_update_attribute.xl": "d9339148d237675acbb02ebdbd1ebec7b4fbae345061723f0f17cfeb9d6af1a9",
+    "extlibs/xml-etree/01_find_descendants.xl": "b03eca20c2a2a37b2b5c97a11c42864a16e175221a18c93067d4dc6d1145d611",
+    "extlibs/xml-etree/02_build_tree_and_read_text.xl": "d9f6ab2b85ddbc05d2c914d8062bbde8da59be4994d6e956dc608d4886e61fa4",
+    "extlibs/xml-sax/01_read_start_events.xl": "f51f04d497f8f458e7763a6eef77ab852411f05c2cd89e6fece0acb6aa6b7837",
+    "extlibs/xml-sax/02_count_file_elements.xl": "8d29a6b07b8692aa97893a4e9cfb42b9fbdee9d77f6dd3f2d1bec0bde30328ad",
+    "extlibs/xui/01_headless_path.xl": "052d8ffd406da636f492b9aa2f4e1246b4ab15ccf765675d478fe87ad02291ed",
+    "extlibs/yaml/01_read_scalar.xl": "5c47e4c2df955fa75510bf8c0d30dab9364397d901257af1a20ab7fc41e4701c",
+    "extlibs/yaml/02_read_sequence.xl": "2dee1aa5d637679cfe48cf2c451f80876d46a5e4ae4261f81a3ddfd657a774af",
+    "extlibs/yaml/03_invalid_document.xl": "8702cf4f95c4b52ee001f3cced694a58042042b2ab3d40dcb34f7cacfa452ca0",
+    "extlibs/yaml/04_emit_and_read.xl": "4018bcd99d9ea1c4b862a25c5e6986159b2592a82186cb5826fe64084b6d1d7f",
+    "extlibs/yaml/05_stock_report.xl": "10adb1d209cd16b84bc735b308e53689ee7e55d477df1954ce840034310b90cd",
+    "extlibs/zip/01_in_memory_archive.xl": "87b9a92b5e5a869d76ed2bb435f89161e070354156746d0bd849b8d925c0c966",
+    "extlibs/zip/02_find_entry.xl": "19c9abadc92d4a664d9956b701acea9028f838c8abe3f4b367c97fafc1ffc627",
+    "extlibs/zstd/01_round_trip.xl": "131808f74138b66e21cad152588b795a6ecbd949f3c84a6ba5330e85899eccd7",
+    "language/01-start/01_hello.xl": "a5033922d4e3b2571551983eefa9a476055c556b3516c7c6bd4ef0dea2808ed4",
+    "language/01-start/02_variables.xl": "d08c2f9c3228f04da6ae1a087047352d399599bbf801b43429b814a95a6fc785",
+    "language/01-start/03_type_inference.xl": "80bcbb964dabea3c9dc2aeb2f3fd1bf16c69b30115d4d764deac029b1f6681b5",
+    "language/01-start/04_constants.xl": "812438cf443bab6a678c1c0d5a0d1064917f4697429c49dc68ba09291725f88c",
+    "language/01-start/05_convert_text.xl": "89d69680a90eb78455abf96c2cd8380cd4c8ce7daf7d854ba960bef1f8dce388",
+    "language/01-start/06_command_line.xl": "7df6e1044e447fcb3d5baea657efc866621e56418c0b032047cfc1b73a9c625c",
+    "language/01-start/07_identifier_case.xl": "618678d39d87d2cde9205e605372476c9dfcd96a884cd9054cadfd61e70dfe02",
+    "language/01-start/08_number_bases.xl": "28cd1d54ed08ce1fbcf8f91d2b95f3b45213abfe839bda9f8640058e9cbe0411",
+    "language/01-start/09_raw_string.xl": "b8623cb9f07474e7a42b3201eefc0dcf710d47068f5ba5ab1b2c72dd6c0d7e24",
+    "language/01-start/10_dynamic_value.xl": "384d972821d7665c030006415581bfb9a96b276b3d7a6097fac6e450c79d529f",
+    "language/01-start/11_type_alias.xl": "73fac7991e0cf3dab05ee566513b8ab29ad104c709f13bbeb1a07034c606f259",
+    "language/01-start/12_unicode_identifier.xl": "5c2d1c4c53abff79892c1531519f5307e1d092f4c6de42ed60b6d92a4deb4b19",
+    "language/01-start/13_multiline_string.xl": "dd5209fd0087b57bced88e8f45d36e561fa3e367f159601c8dfc2f8e1ffd72ea",
+    "language/01-start/14_top_level_before_main.xl": "303014715eb937aa2067a21ea1b74b5a6b7ea8049b91abfc61dd61b493fb81b1",
+    "language/02-control/01_if_else.xl": "c3bf22974456d526ede46757d1472dda85d41a51ca30e6b14786f717b1b4ff05",
+    "language/02-control/02_for_range.xl": "709315ecaa4ec07db5430d9248c708e40e0390c78429df669cf7b2c3e38dbb0b",
+    "language/02-control/03_while.xl": "4cae02ceeffdfde112890761dd4afa8d419e3948512988533f0ee2fb0ba4598a",
+    "language/02-control/04_elseif.xl": "75dc62b6cfcc9504e70b9e64a13222054c929d3ba2be065a7784dfac47b9ab6e",
+    "language/02-control/05_continue.xl": "142ad316b838efcf46a88a105719d59cc97f8fbd509c3efcd7fff628bdc0357b",
+    "language/02-control/06_break.xl": "015ad5f35b85b8570dc41f0fe583529bcf9848eb00b1c9b8d5c9720544eef3ed",
+    "language/02-control/07_post_test_loop.xl": "10c9da36fbe40f98800a98c321334565595e86c1ea2559cf45b4efd8c7e77a44",
+    "language/02-control/08_short_circuit.xl": "f0df704f44e928e838ae6f656381f657e789e61a6dd4578ef86d0aa54c45922d",
+    "language/02-control/09_bit_flags.xl": "22d1b1a454defd1e11e3bbbef47b48a78358f4ee8b729e6d69b5ab35240cb1a5",
+    "language/02-control/10_select_value.xl": "b61ad5e59103a7608fc88dcbd58aabe48d8d869787e9b135ad8fb02e9bfb3e91",
+    "language/02-control/11_break_two_loops.xl": "93c99cab037310224d3d052ab40c6f8808d4f6306628d4f34cb1d29f0657dd85",
+    "language/03-functions/01_return_value.xl": "490f6b447062cc1088133e6f1820debe1f961a34dc35eb9892c0da0d9f8422de",
+    "language/03-functions/02_default_parameter.xl": "3346b4f47dfc1ea2e1051d45390cf5c998db52f2b02c4351ae14da946b1379f5",
+    "language/03-functions/03_named_arguments.xl": "19eca0e808ea20c90930a427f881526ae0dcb36bf444539b2ce7dabecf808554",
+    "language/03-functions/04_multiple_returns.xl": "2fd3fb6fc993aa61e5d8d9e894a578baad4aa525c0ebf0d717d099228c21f8f4",
+    "language/03-functions/05_closure.xl": "e31e774d9ddf1ee95718d3a046d67a544acdc184f0b1ce936e00ec01111a28fb",
+    "language/03-functions/06_generic_function.xl": "bf43b0ed05b79efa43f6ae43be67471e7fcbe03fa09cf4a38d6dec0419ac89fb",
+    "language/03-functions/07_overload.xl": "0e3ddd95bee209eb703cd7bef2e0ff4c0f6b855822168b60d9fcdd055df68fec",
+    "language/03-functions/08_variadic.xl": "1baaa8be896022b58eb0f22e3284f772d7d1d5ed6d41b4b88f1c25a7580ddf82",
+    "language/03-functions/09_function_value.xl": "80745ed40f555e80354d17f02a2506c3e0d5412942472eafca7a9246926f2698",
+    "language/03-functions/10_named_variadic.xl": "e02a4a1059cbbe38b74693f0dea3ad70f0dea3fd3bec5cbb501c843a33b54187",
+    "language/03-functions/11_block_function.xl": "2031dc00e900e17b6e5b5fa65b692e3dd43647173b7da9e7f4c393c0e30ea247",
+    "language/03-functions/12_two_type_parameters.xl": "94d2b4a497158c48e8fba6c2258b5938a599d2e86f9faf05894f4ef0054b01e0",
+    "language/03-functions/13_dynamic_callable.xl": "e6a3d3fff540eda34b4613a0c7d6334403f495c14adc535d08ab58e3025f665f",
+    "language/03-functions/14_compare_constrained_types.xl": "a7d29cdfc85b2f89ec0c2322c06bce635343ce41c8d0713ea4b5cab0af313426",
+    "language/04-data/01_array_index.xl": "c97757830ba56d15f7f6af10875963e0bca46db8d839b4ef84bcbe5c3fa22b02",
+    "language/04-data/02_nullable_default.xl": "e78c7eb3a6cff6807c00759022a5001fe06b92bd756a9a0438073f1042391270",
+    "language/04-data/03_currency.xl": "40a011bdedc733b52aa4554511c0dce9f7c0b5cfb2b4675e84ffe57e3d69f1e3",
+    "language/04-data/04_iterate_array.xl": "bca5f6f18302ccd2117a4c17b588c0066a728a865edc53a4b4dfcbe7f8e3b4e7",
+    "language/04-data/05_dict_keys.xl": "b1d24841054f4976a9b948dcf6486557cbc58c29073704049d51d421e41bad1d",
+    "language/04-data/06_set_membership.xl": "6fc4f424c0a0f868a0c5fc86fa3f6ca87a20fe1c7e1cbdaf26b8237491e025e2",
+    "language/04-data/07_sparse_list.xl": "a382f7c0cd82fd4b74170917ded4d57b496e66615ef16e29bbda8b76e027fcd5",
+    "language/04-data/08_iterate_dict.xl": "ea5f9989dd471ef850148751cf000c172b915fef01634165b389b482ae746c1c",
+    "language/04-data/09_fill_null.xl": "22713498e60646a603125468663c5dfb19e0be148f67390999e4c7adb55db626",
+    "language/04-data/10_safe_index.xl": "2892d158c706111a2b9bcfbdf1a698110d4d8581627327b808459bd66a53cf40",
+    "language/04-data/11_find_array_value.xl": "c6315317cf6ad8af23530387b1d28471d8c93121760b0457422f1b97e84c3649",
+    "language/04-data/12_intersect_sets.xl": "4307a59edb0c55490b9515b2aeb89d444cf9eacaf0ccee88f5d7f853e8c958a9",
+    "language/04-data/13_check_dynamic_type.xl": "60c7a58bf157f9946997e1ab3ad6e130fafd27eda04702513fd581add061473d",
+    "language/04-data/14_choose_union_field.xl": "5b8151ce3c81ef32728103ef8a4b7a35b594d3b79e841e16609147ff74770842",
+    "language/04-data/15_edit_array_contents.xl": "05bf7e7e0ba60c15734c0a98e8d855a967938931562133d61f1a719f79bb058b",
+    "language/05-errors/01_catch_value_error.xl": "b482878075c625426ec1b77d68439361363d0d1ed44604fe9d097014cdf4fffe",
+    "language/05-errors/02_run_finally.xl": "9534fae4d78281af820fbe14557d220fe9570378386724c7fc4e3cd25fad4855",
+    "language/05-errors/03_catch_error_category.xl": "8fdbe5b81c94ba18a3532d738e419e49cc7037f8a8707fe13026789c7f6b2635",
+    "language/06-objects/01_constructor.xl": "8fb6ac1c0e2a3d3f7cf7247985c0e5e5dc5f115b1cba8c9fa43b76b1679eaefa",
+    "language/06-objects/02_method.xl": "895e397c7272f89569f6631f13326e195610c8d80f68065889ebad58e7e2b94c",
+    "language/06-objects/03_protocol.xl": "5e57de86997d2364f9a5efc8a2a3b9edbe8c69d9242eff7e8ef317e0a71e9a9c",
+    "language/06-objects/04_match_enum.xl": "cb3c0bae8b67f7920b48626420238fca2079f3471c7e3874b9467af38844a15e",
+    "language/06-objects/05_inheritance.xl": "1eba342ce98f017d40f0b7dd1c2b71c68924f01590be889f9bc67786978d6e69",
+    "language/06-objects/06_weak_reference.xl": "196e6443231cb96e4ae2483d4570827829db222f5891c5ba035821a208406307",
+    "language/06-objects/07_generic_class.xl": "97980c45f93710a7dd0280d70480144bc8c43a46f19712df8bde7077e2bd52b0",
+    "language/06-objects/08_destroy_scope.xl": "68d312c154f7b30be094ff399f0b025f026cc97ed6ebbb089d55c032dcb753c4",
+    "language/06-objects/09_safe_member.xl": "07a5496e7c87ddf5718e103ff3bd4fb7aa9ace6533e9df2dfaed6214a9bb48de",
+    "language/06-objects/10_read_write_property.xl": "4b6e173a2955e8ff01c4faba0ad1a09b98ea430bc56c7ea06e2960262086523a",
+    "language/06-objects/11_share_static_field.xl": "a371720e06e4bd351f0b62f5054a75107dab97c3fe2388f63226590a92055ebb",
+    "language/06-objects/12_read_protected_field.xl": "9f9ee28fd6dd33f4c886ac045d86736f0427ea74f59d31e2794fe0268c252665",
+    "language/06-objects/13_dispatch_virtual_method.xl": "db2bd6cfcc38242716ee7506495f1e30ccc6097e1b5452d05ea3a87eb02b6e6f",
+    "language/06-objects/14_share_object_reference.xl": "0ec1fae2ecff26d6a3e7b15b803178512e34c49199338f8724dd099e0420dd68",
+    "language/06-objects/15_copy_and_clone_nested_values.xl": "945abdb808667d22661f8db1ecfdfc7619936ee728bb4950d415f4043c1a3ff3",
+    "language/06-objects/16_add_dynamic_field.xl": "6001a0ca6e9f0e08d1d1fc9925d00f8ca8959c9f733a4f925a9df929af0863a1",
+    "language/06-objects/17_add_to_stock_value.xl": "b9285fdf14b7a62107acc681b50488a0a834f282880874f01cc257a066978658",
+    "language/06-objects/18_overload_index_by_type.xl": "b1086171b9a4677a966b1d2c26081e3c1080185d43c510770e6843bccd4e255c",
+    "language/06-objects/19_iterate_generic_pair.xl": "6a8444761f8a9f0433bda794998b422d7c334f775e0f24bde98c29fb7d3f7e29",
+    "language/06-objects/20_round_trip_typed_record.xl": "ed69c437742329d071aa9d6b6829075bb97adbef8b5d90066a4cad106a8192f9",
+    "language/06-objects/21_rename_and_skip_json_fields.xl": "1fa6b9e8f1d7bff430485eb9d3eecfb8157d543d5168f90bf900c411c7460126",
+    "language/06-objects/22_name_fields_by_format.xl": "97838f0890e97a8a243f38635082edf5d65be745f5fa253b00d182c6d3198651",
+    "language/07-modules/01_import_function.xl": "a988fe4a5a6477b717e38e4e09f9a0926b490eb37a9d4424eb0db1c5f1fe420f",
+    "language/07-modules/02_document_function.xl": "2989e6bb46385d9984e165062451a7658fc3c89c4435ec7f961891dda04dfbc7",
+    "language/07-modules/prices.xl": "45f986983be12b78ba71b8dbca24ddd2f30829d0d61dc9e364f1cae269c3cc74",
+    "language/08-interop/01_call_c.xl": "dc857dd0d7ed0a3c2d558d697b3a42fe0a44623c6fa1aa3757c535dfb9169bdb",
+    "language/08-interop/02_export_function.xl": "f4aca522dd46608438b289f96bc0ea8923b49227545267c8654d4ef0b9115201",
+    "language/08-interop/03_export_pair.xl": "2391dd3d4cd1657c18586826dd9a8dc66c3ac40aa66fd52a0e936551fbf06604",
+    "language/08-interop/04_export_data.xl": "75db5cc4c5f639ebc0e76f1cbef0d6ff58d32bdc30d3bc6aac3ff98d39418090",
+    "language/08-interop/05_pass_c_variadic_arguments.xl": "92cedc733b60bf61ac78c0a8ab1189cca9590f3b54149373e3367e326bda3e4c",
+    "language/08-interop/06_read_c_handle.xl": "ed26e5125beb1e3a619e41bc80534d6873c66e1003fcac56a9476691eabfec67",
+    "language/08-interop/07_take_owned_c_text.xl": "7543b3f68ca4eec44ae4a0e5f2d04644673f36058fb64fde9801024e037859ac",
+    "language/08-interop/08_distinguish_pointer_tags.xl": "c6b49c44e61977a9434c93dbdbbf78ea46872021652e4a9c8e755b3c4fab3dcb",
+    "language/08-interop/access_data.c": "ee69441bb6ca2a15e234d9931755b9eab8dc4668a828dc652a81e4dd0e8562c7",
+    "language/08-interop/call_function.c": "e851c21e070d85c3d1b97c2b496a435ce1527cbce57e01322cc0cbea97597953",
+    "language/08-interop/call_pair.c": "373617784ea8d061c29070efa7a78aeae83c4bd43c45510a8f67da15f6451753",
+    "language/08-interop/meter.c": "1b4f03eec1aaab93cfdd246dea4998d6e1d8b8c99489e28bb067ecef6d875a66",
+    "language/08-interop/owned_text.c": "b9e2802f7a1c25226c667cd4b27df979d3cdf93beb08547dcd9c1c81bf5bf46d",
+    "language/08-interop/quantity.c": "cff90ba6852f8d9a6da388f69ef49bb9e67b062202ece4b39e390b519cf5f1df",
+    "language/08-interop/README.md": "d8a3a7bc2354e3bfcbb447eaae9d0963c2d215bb70e374879083804dd833ba46",
+    "language/09-async/01_await_value.xl": "85dcda36be49151835bf1cc81081613812e4efa8b449f4193b6823bdd5b642d4",
+    "language/09-async/02_spawn_function.xl": "5502f225fa89088ef2ed73e9e7580fc2078d74011a113da04621cf21efa1dc0e",
+    "language/09-async/03_catch_await_error.xl": "62eb0ad7caf2a21c51e3c4bd8cd57229503f186b324c32061ff8a29fed7c6050",
+    "language/09-async/04_read_async_generator.xl": "6ec7bc3657bab57c5bdd4c1fdcc79fc0b48c4498abab53d0a74d8b64df9a43e5",
+    "language/legacy-topics.md": "dc3042ef4868bb9b7ac052a62b819618777c8cde3c016e3dba89c0bc8145f7bc",
+    "language/quick-reference-topics.md": "954e8535854fe874153e28c5f9f0b818984d509e9800e4e6b05ff1bf07e2a977",
+    "language/README.md": "6bc034f47cda2df70617c178d39960793652dd68e8e5df32d449179ae576a9e4",
+    "README.md": "49c9da1a9a6c753d482e01d88dbdd15ffab6d60f159aa6eb1d2ddd2e40483c60",
+    "stdlib/01-text/01_trim.xl": "6aace68583ac66428f2c897285efc780675e35f5987cdd11988745390b2fb5a1",
+    "stdlib/01-text/02_utf8_length.xl": "f575106b1ddbdd1dedc6357aed38b80671c1c0e44f85af1ec058fc56540677bc",
+    "stdlib/01-text/03_split.xl": "3e0765185b4e28fef54e91e9bb221273765d07506572c7fc724665448d591851",
+    "stdlib/01-text/04_find_number.xl": "c0607b31e9dac2be35015d07549002d41c0e2eacd69cd2dea6a5cb77397fbadd",
+    "stdlib/01-text/05_named_capture.xl": "a125a5a153c0112e31e8160f959910c829a97ac2b24df1236734a081854df4f6",
+    "stdlib/01-text/06_split_lines.xl": "5e9a637a3576a9ae9d52d29348dbc37d3a52ddeb08194a630069d2f7531e7538",
+    "stdlib/01-text/07_join_fields.xl": "70d7c7d0bd84b23a721a2d7468441ade7f8fe5f09bc21978159c5fca86567383",
+    "stdlib/01-text/08_format_ticket_number.xl": "e59151b734f538778242e4bc2addc29889ec8bc3f488c9a560029d681fd23806",
+    "stdlib/01-text/09_format_percentage.xl": "2e4d8bb7b8e21ed9408ad2d4372d9bc11bab839b59de3d85dea97b9a0ef25fcc",
+    "stdlib/01-text/10_check_ascii_hex_digit.xl": "8f93eb27f19372af37014e21a684097b5946ef50c700fcea34f75f871f5670fe",
+    "stdlib/01-text/11_print_values_and_text.xl": "21073f6806adf846e19367977f38eb25ee5edd450f9d115facea774d903fdb55",
+    "stdlib/02-json/01_read_field.xl": "bc62e863127a0589939dec9e6267b43a51275ddfd0c0ef6353384bf3e99db6a1",
+    "stdlib/02-json/02_write_array.xl": "009e8e9977c481f464878403a8c04794afafbb6439f01dec5002d6678b3dc109",
+    "stdlib/02-json/03_validate_json.xl": "577a37dfb266e5edc7933d1b115e8920bba08b365ecb364e94c756870284d635",
+    "stdlib/02-json/04_parse_json_lines.xl": "7dc6bfe47e2157c6576c0ee222487e9f3cc60dc7a323f8e36950fe843738aa1c",
+    "stdlib/02-json/05_write_json_lines.xl": "338fae1d7f4993f96f18e8aa93caffca477c8775bac2b8171d60e36cc3f56129",
+    "stdlib/02-json/06_validate_json_lines.xl": "a407bedc0111704130dad0575d6d56d40fa33d9dbf0055a375b07dd4629efba5",
+    "stdlib/02-json/07_write_to_sink.xl": "76c1f983ccadc8687c4009cee6931c80ab36020b1d716565e4f43f6bd021aaf0",
+    "stdlib/03-files/01_path_parts.xl": "4e2aa4b6fe9f1cbc391e483ebc915c1ce5c3ac669127a446acc4bf0dac161afc",
+    "stdlib/03-files/02_temporary_text.xl": "24843b131e3063d092559d9de79fc5dab30323d63b67f93e9d2fce9ff25e7b88",
+    "stdlib/03-files/03_read_exact.xl": "652e121a640f3ae466dd3ff772ee811366dab87f67bfc2ced98a3f8a2915d8ed",
+    "stdlib/03-files/04_read_lines.xl": "a1f97663e5c0060b0217e24b810d66536849ff8aca5a70940d5cc42ddf95b100",
+    "stdlib/03-files/05_copy_up_to.xl": "e1d97d44a849757760e447cbeea10d92296e46866fbdfd0c6444f1a8f25f0100",
+    "stdlib/03-files/06_read_file_async.xl": "2a8bcc03f559ebf7cfa550e46e044919ec7bb10cd2fd3288e3764c4f2ed2dc33",
+    "stdlib/03-files/07_mount_memory.xl": "7afe556e86f8b99a58b658caf860521a9107cd1860ac7af34338df7e43db904c",
+    "stdlib/03-files/08_replace_text_atomically.xl": "cb18221e3037a00ff15921f0778ed5a68d09bac9159a20f63ef5fd06c006f5a0",
+    "stdlib/03-files/09_read_file_at_offset.xl": "cfe270224072dc5600ab28c5f618dbd2d75a71071c636dc0bba60a9e2f128340",
+    "stdlib/03-files/10_transfer_file_to_async_handle.xl": "b8864964d018268f291cd59e36ac78849d02f79040860d19e488d06ba66e4df7",
+    "stdlib/03-files/11_seek_in_mounted_file.xl": "1962d56616a78785ec536a777cd1f60003077df7789b2ad10180d353c78f582b",
+    "stdlib/03-files/12_skip_directory_during_walk.xl": "5cc51f20cb559d92d6444c89746fb9cb3d25231fc06ef1b4bebcf8704f50d5b3",
+    "stdlib/03-files/13_open_file_relative_to_root.xl": "9ab37e20acf6d0e61f823b40529f354adef8c358fc0a6275b612abf7f378efdf",
+    "stdlib/04-time/01_format_date.xl": "20ddb51fdb19805f5d18bbce462b9d88512daf0f1afe2c60507261077ae29c6c",
+    "stdlib/04-time/02_parse_time.xl": "08752a45508819ad3ab454705fd71f2f761cccd22edecb77d3c2eead850963bb",
+    "stdlib/04-time/03_add_days.xl": "950e169c1bb57423c354ffc868d5a8657ca27614049f2fa95053d44b4af7f313",
+    "stdlib/04-time/04_unix_milliseconds.xl": "07297c87566b3d77ff69f05901fa17c3dd5446e4e4af767570fc8270c31c83f4",
+    "stdlib/04-time/05_fixed_offset.xl": "06c8aa479fd993274c95edf866d69dd6800761030700c6b7fe788d94877ec4af",
+    "stdlib/04-time/06_monotonic_deadline.xl": "b08a7086ff68b7a6f6b27979632a19ae9af1aedf9ba36688d424405d5739144c",
+    "stdlib/05-bytes/01_embedded_zero.xl": "8057e7c8227914b3ca5a35b4e78b59feaad074c8ea697a76f99fed2d26e6629d",
+    "stdlib/05-bytes/02_base64.xl": "ed4ab19ff706d7df36fa1357e855ef542609c4b5b8add35a2134de274ca22b31",
+    "stdlib/05-bytes/03_append_buffer.xl": "02843156430e3d20715433124d166cb88bc4b94cb5403730d7365b24de491901",
+    "stdlib/05-bytes/04_snapshot_bytes.xl": "734e4ee8dd38dcdd59651e6c8e4f3c68b2508b8dd90410a0773971fefeb1921d",
+    "stdlib/05-bytes/05_validate_utf8_bytes.xl": "65b78c01d54b89556526e5389f1feb70b94c58afa128875c9eefaa07e792c0a9",
+    "stdlib/05-bytes/06_round_trip_utf16le.xl": "d1921b99d1a43b4d9f2000cca53d08f0f0a7db93fde3b99812a220a9138654b8",
+    "stdlib/06-math/01_square_root.xl": "f5a6e22987d217d68a75c11e6d53a75bd59d90955245528e31aac94468c39a34",
+    "stdlib/06-math/02_divide_into_groups.xl": "c96a4b876fecbdd1ade3ea50fb61028b0ed6cea6a38602985545dba268d77ba4",
+    "stdlib/06-math/03_parse_bounded_integer.xl": "76f256c81fb23be8474819951e63b69918f12062f1e4db72cfbcdf38367f5e5d",
+    "stdlib/06-math/04_floor_and_truncate.xl": "b9a24dbd5e732eba7f5010e80ce9d99ba809ac86f8e9893b880a3a4942834783",
+    "stdlib/06-math/05_round_halves.xl": "173f371a2dfb34bf7f40ba79b17ffd1d472700bcaece2fddbff9933444cb2a78",
+    "stdlib/06-math/06_clamp_range.xl": "bae241e4f9f379c62d0a4d85008804d2f17260be9eb3c031ea37c0be94eec0b0",
+    "stdlib/06-math/07_absolute_tolerance.xl": "fdfedd36e8427ffea777d041252a98abc1a666aa995c0c9dc5e624fd669d9acc",
+    "stdlib/06-math/08_relative_tolerance.xl": "4126d4e83328ce1d0a0e91f86b5df237fb4c9827e093943a4ee0248d49db4229",
+    "stdlib/06-math/09_angle_in_radians.xl": "85bbc6d8729655ea21e792abc2341ef535cfe0edc37df9c867c749fafdbcd96f",
+    "stdlib/06-math/10_distance_from_offsets.xl": "0b02685e73960a515d9ff24db5c3bd0afb7f1b7e93a17db15faf2c6eca618f8e",
+    "stdlib/06-math/11_filter_non_finite.xl": "fb5c796fb6ffd07c3fcb805eea48226d90fbc9d0e56bf4a6937ea4d290359ec3",
+    "stdlib/06-math/12_split_float_into_parts.xl": "33c8221efa74bdda8435561e67237985f90eb633207ff7b9444a48c1ac1753ef",
+    "stdlib/06-math/13_replay_random_sequence.xl": "607841e4bece3ec734779efc5096074bb4ad6243e76682d960a9870b751f19a2",
+    "stdlib/06-math/14_compare_random_ranges.xl": "de1505d24eaebce346482a52d620a4084744baff37ee3f7961d70a74cd5ddf2f",
+    "stdlib/06-math/15_check_measured_distance.xl": "5a0622ebfad4ee1155274ef722b40960e53fd1db00ec105a1002b0660866cfc9",
+    "stdlib/07-process/01_environment.xl": "4e7c37dae3badc37355475112dabf7ea56eab07c293aec69831bdca23f3ef7ab",
+    "stdlib/07-process/02_capture_output.xl": "5a23d32d068d945a2c818980819cc2777dc0bebaf581ad20814c49ec1873e132",
+    "stdlib/07-process/03_check_exit_code.xl": "fb1d73375ff9b956365cbf8fee34ff009c77ae7704d72ba67d581a8ac2200e18",
+    "stdlib/07-process/04_distinguish_empty_environment.xl": "a9a3be96f4f80daf9bd6bcd27bcfcd38715b4d02f3ac09da4a54368e2c0850ad",
+    "stdlib/07-process/05_pass_bytes_to_child.xl": "c1db5fc196f50015e2ce20b2ad5bf122f3488e6b3866c1f4cd3646a7e98beda9",
+    "stdlib/07-process/06_connect_pipeline_stages.xl": "936aacbf63a11c4e250ba9191b995926010c8c8119615502305010a023549745",
+    "stdlib/07-process/07_find_failed_pipeline_stage.xl": "97e53be1cf4464b7eeb37290f0f83057d7ae1d59c3510e41981980a6b73e216e",
+    "stdlib/07-process/08_reject_invalid_open_target.xl": "b3de879869142ef7fab5bda28afc4891164728caa091f1313810ff856410eac9",
+    "stdlib/07-process/09_read_signal_name.xl": "7e1e785a8ae928030c5021a99893565c0cbc6cc95744dc9b38a2438507082702",
+    "stdlib/07-process/10_dispatch_one_signal_callback.xl": "e3777845c00bebce94d7fd8265df694898847953bc60900790fb800cc7aac5a4",
+    "stdlib/08-crypto/01_sha256.xl": "69897b05eb528fe26f0858f104247c09a47e122bf0ab3731709618c6eea5d3ce",
+    "stdlib/08-crypto/02_hash_lookup_key.xl": "f5e17991acc568dbf7f3b0cc0df304d5534ca584a019055ac091a602c00b4f22",
+    "stdlib/08-crypto/03_hash_buffer_prefix.xl": "31f690b8697ea2246e7b0080b706c1364ea7939c7d745246ebeeeb2c51f55e90",
+    "stdlib/08-crypto/04_stream_keyed_hash.xl": "f2bb89accf27fcf390f82c332f0c766cb7742e9ae9f0b7b297c26e4d6091eaf4",
+    "stdlib/08-crypto/05_update_crc_in_chunks.xl": "3e8ac5a970cfb97b0dc080e379f71f88501f6d2b978fc0be45e13889d9f334a0",
+    "stdlib/09-network/01_numeric_endpoint.xl": "4613e06cb116e89791e706350a2eea1f2b2760fa62d2ea7c11c0090811ccba37",
+    "stdlib/09-network/02_loopback_tcp.xl": "6011d71ca2ce2050644c8c83691967238caf7b23cafc97a564488c8cec11eedf",
+    "stdlib/09-network/03_loopback_udp.xl": "da901215300b7053993d546586fc9c3c444846a3f58555ad00f5a2423b5db9f1",
+    "stdlib/10-http/01_parse_request.xl": "64bb2da19fa19c984c2e78b6b544d749de0405c08179673540c52d2fac6681b7",
+    "stdlib/10-http/02_read_fixed_body.xl": "de7eb0b2a81c33f32013cd3d1c55e8f3ee4527fc2a6293c59bf04e5588878415",
+    "stdlib/10-http/03_read_chunked_body.xl": "f492620796aac849cbf80a77edb25323f26f733c4fbcd297a286c0f8e1831dda",
+    "stdlib/10-http/04_loopback_exchange.xl": "5c8000f552b0e8f1c8523980bcc6e1173ecf13b7e61d06052b06ebe03f6fbb8c",
+    "stdlib/11-websocket/01_frame_header.xl": "1d8303b948586923c18cfa0b8699468f3a147272a1464c2cf5ca073b6684f298",
+    "stdlib/11-websocket/02_validate_upgrade.xl": "d8a9cd48a4328054f850f7e0a95f986a8de002c3aac68224e51d452a49bb07ed",
+    "stdlib/11-websocket/03_mask_payload.xl": "aff376c8a514b006e1b6d3bc671ff53d0030ec046511df02de1cc9d994b988ad",
+    "stdlib/11-websocket/04_close_value.xl": "6ff3c073542b95f9e67e020373f1890eaa7fa3d9dc8e16d4904d1747070d5afb",
+    "stdlib/11-websocket/05_loopback_echo.xl": "1fa97a05c888128cbee912251f4ef4c21626ac51efd5a30618b370c566cea31c",
+    "stdlib/12-inventory/01_inventory.xl": "8ed3fa486481d0b4c5443da90ae5582ee3008091c49c5075770f7d465fe21ac6",
+    "stdlib/12-inventory/README.md": "5d85c5cc207efbbc977c258e0428c0f2c684e8418da09e7964e2afbbb1e6a88a",
+    "stdlib/12-inventory/stock.json": "4f4368ad8ff6031a0f947af94ab5bcf346b1f2746e6f13bc8e36ef5e9d6b3ab8",
+    "stdlib/12-inventory/stock_total.xl": "d70e7f123562968485593803611a04f25509d28ad49d72f3d16c9994b1998fe7",
+    "stdlib/13-templates/01_render_value.xl": "ebc3b6e50e0e48d52e64e3f2968ef362770d82480d484c46ccd94a6bd96d6056",
+    "stdlib/13-templates/02_repeat_rows.xl": "9db80820fe2d5f64e938b1d5c677b5d971a5bfe790ad785aa4812700a92dd856",
+    "stdlib/13-templates/03_escape_html_text.xl": "8cc6fa48d00ce3a696804e8b06c633e77ed3d2130496ba8a3f582f9cada38dcb",
+    "stdlib/14-logging/01_filter_by_level.xl": "4546271f82b18b93df594667093a3cfb937893fb691e0203aa8bdfc467c8ada5",
+    "stdlib/14-logging/02_json_record.xl": "2894586ffe4c5a35c625299b4c4ea24bed5e5dcbc6dad9dcf0efcc955e1867f8",
+    "stdlib/15-concurrent/01_channel_value.xl": "b8b23f03e73776656145a2d1c0f5dee29d8be58b056c2cca79d04736e8836f01",
+    "stdlib/15-concurrent/02_channel_timeout.xl": "9bcb011eed04bfde5827c15a62615a94ea08a11fc2ea9e52e6a173abbe16f088",
+    "stdlib/15-concurrent/03_wait_for_thread.xl": "aac5ee9a3469cfaa5932fc6f4318ef1043919a5620ee99ba8ccd8c8bd248ff35",
+    "stdlib/15-concurrent/04_signal_thread.xl": "cc3a7c8cac0d4a17d49ccd3f074cdf532dbac8acbd046a46b24ab1c3f879f6c6",
+    "stdlib/15-concurrent/05_lock_shared_totals.xl": "c703ae708de39e2418cca287d968fe50d265d823cead8a3e592be25b496b4511",
+    "stdlib/15-concurrent/06_add_atomic_counter.xl": "062a7a93ba743e774365a8a4cca6ca07ae93b3b2b852a29a4ba12813722d31b4",
+    "stdlib/15-concurrent/07_borrow_semaphore_slot.xl": "15ad839818afe4f2ae99d78caf2729fe7d8c6205dacdeaee0bdb2c10c80bdf6a",
+    "stdlib/15-concurrent/08_read_thread_local.xl": "8689f47d67d49386b61d0c276f599e07ff05898e602e3a7739d91e36602956ab",
+    "stdlib/15-concurrent/09_map_future_result.xl": "cd14be4e0a951656a05ca9245e361e90ccd24698dc0214c19f9b5f4d3589b444",
+    "stdlib/15-concurrent/10_join_task_group.xl": "865bf9c8b0ff28909f01d97c8017b7f343d1e78e30d5a54af14c0c03209ea9ae",
+    "stdlib/15-concurrent/11_collect_pool_results.xl": "0ca371f0bbdd4bf421bd6c73845f05f02fadfd7b4d1edec37a546142b928c3cc",
+    "stdlib/15-concurrent/12_resolve_promise_once.xl": "57f5368de3b429306b6ea7a04013e6851e2b9fb83f04f75ae2338d994f9ef290",
+    "stdlib/15-concurrent/13_cancel_channel_wait.xl": "75df8b019d037e3e6cff9ba86122eade3f278309f75f4631a5852a2e7e70b99e",
+    "stdlib/15-concurrent/14_propagate_cancellation.xl": "dac73176243e5fdfe83eb0a6d0cdcffad803cba2852d3406ff84a7ce237c407b",
+    "stdlib/15-concurrent/15_sum_with_worker.xl": "a532113f547ab78827ffd78126a6badf74afcddb13de8212fc17371855709134",
+    "stdlib/16-jsonl-report/01_ticket_report.xl": "a56aa55e8f708adbd7197700cafba8d69dc1737ba46b97b695ce318712b45a31",
+    "stdlib/16-jsonl-report/README.md": "a96246c4fb7ff294f4916f0f914bc07eb48156013480a4a1a07f06c2baa4eb49",
+    "stdlib/16-jsonl-report/tickets.jsonl": "f441060a7e962eecbde95ae6975e1a6e70a075cff6ea90db8258aef1314bf1d0",
+    "stdlib/17-collections/01_remove_dictionary_key.xl": "38052a4b7bfaa2129fffe749be5fca32a6e235ce7c4954eb19fcd2af65663d84",
+    "stdlib/17-collections/02_sort_array_with_comparator.xl": "d8de12fd425edc4072f4a9b20dc54138c040a439d2bb5adfff2dc9c195bc29eb",
+    "stdlib/17-collections/03_search_sorted_array.xl": "ba596183b8cd40abd2905fb4eb6ab412f52b04768c87bc31be01a0ecaa801618",
+    "stdlib/17-collections/04_pop_undo_stack.xl": "fc1b0852227ce39fa9eacce0ea3cb4eb3cacd6aecd536411434fe6ef4bbb4969",
+    "stdlib/17-collections/05_read_ordered_map_keys.xl": "dc35c137ed9209d55edcabe28176dacb05271315e48bd987a043b94ccb293ad6",
+    "stdlib/17-collections/06_check_queue_pop_status.xl": "0aa62c90fa7afaa3889c5d41ec845bdd2b947c096425b1ec9e2b6c84a499ef15",
+    "stdlib/18-xlon/01_read_sparse_list.xl": "dafb0cdb04dec109f69a534e9d56d46611924ccc484bea7fb29bc8b02666ace3",
+    "stdlib/18-xlon/02_decode_tagged_value.xl": "781fd291b748f597aaedd8b68396d5938a20ec4bda684eb69fea11893edd196f",
+    "stdlib/19-identifiers/01_round_trip_xid.xl": "0aa07c55517b6d06cc872bb2ae77f86563806669df6dd3761dee2b9212ea1bc2",
+    "stdlib/20-console/01_choose_output_stream.xl": "8ac9f4d3f60766a50094bf4af783536e15a69f6cc7f4dbb4639cc5711bbe85dc",
+    "stdlib/20-console/02_apply_named_style.xl": "7dcbc112384b94602884f1b87446881980b724e25dbe42c823a6e5944591b164",
+    "stdlib/legacy-topics.md": "a87efeea1f4400056f231d8f1704ac609a37bd2e0a4b8220057f2ab5cae86c8f",
+    "stdlib/README.md": "462dbcc618447326ef97f46bed5aac6ace378fcd6d2b8ec133c02b8088e45c39"
+  },
+  "platforms": {
+    "win_x64": {
+      "runtime": {
+        "xl.exe": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d",
+        "xl.dll": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341",
+        "xlc.dll": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+      },
+      "entrySha256": "93f0d96f2e492351d716b7de0140ffe0794521f137eb570b9fb58065db24c62d",
+      "checkAndJit": 380,
+      "aot": 380,
+      "independentCHosts": 3,
+      "aotLocation": "installed runtime",
+      "extensionManifests": {
+        "ansi": "7fd39b52021121ac1855c2285094a508623077a832a8ab4f3749a8155073703f",
+        "cli": "025b48cd5aee2811b7f47cec8828feb43101c223c3f77d640bb766849134f5fe",
+        "csv": "ffa04ede20c7e32e5344a04e10527f8406d89baf41593d9ebb5c593ed264f3bf",
+        "leveldb": "7c17ff8cf2dfb2e3bd52ceaf43abf2b3bdb96468211654bbd0c8a86dd8a5f796",
+        "redis": "0eb2748080215c6184d0a4ebcb52003bdcdfae6d4d8a9a23218d13af1a680e48",
+        "rocksdb": "f91ae65eebe3eb2d02741129a3350b549c6cc71ece61b5626a62249c04a45259",
+        "sqlite": "c5eb7a7097936ee94aa115396a98ec7272fb167c7b091658792406b385f946cd",
+        "toml": "46438dfd1c7b43944271f4ad954a1f14d6e3287041f3d7d1194c64f34fc1d5f3",
+        "_tomlc17": "9dd0626e501c832fd0e7c092b39a919862b96ec8a1a34afe62b7f722c01c0b1e",
+        "vcard": "464a5a1e6ab13eb3b91173c8075b2b703aa8e48048af1508588ac6db36c1831a",
+        "xge": "3c3b832d57c7c731cc691826005aef5884080a03e919b00bf1563fa771b534c7",
+        "_xge_native": "74eada40f1991ac0ec705549d0cb7b12bf1f31e059b1014a04c37b1c7974f97c",
+        "xui": "cd7731f57ee20e6693f968b1b91a49397f29ad769fe677f17ce167d367bd4537",
+        "yaml": "c11e03a6719f5d209d98fbb52c7da13b45b591f896894ff6db7ede2be4587a33",
+        "zstd": "3ef0bbd4af0c23c5702d67f3fcd99852a1baf2108f94238e8b0d0f7c4a886a85",
+        "serial": "9b3c114e5d8de927e06805ff11862114fc19cdcc88dbbabde506f44e7a31aaae",
+        "xge3d": "c1e79c104341e8fbb88c9d96797a1a7e7482337ae8e21f7c03fff5f9d58113bd",
+        "ini": "57f391d0b8120ba30a37258e009a5da546e062b0b5bad6e298a487666f3a53e2",
+        "json.patch": "015a43a26adce5a5e1aab0137fff10b19dc0c25232feea2faba8eeed9c75f65c",
+        "zip": "56fcfde22e44baadd53e6368ddd9da69b7b4c434ec87b7e3a1647bbf76ccb1e6",
+        "_libzip": "38612de3f4052ed2decf4978db4d1fbda0baece245a3a2626ec93283a157432e",
+        "_zlib": "bb6b28a812b0620225e87b0cd5dca3448d21e352683c1fc199e5a35c4fb3da62",
+        "rabbitmq": "26e178008c1efe6cefcf540ca397d9dc677984519530834b69dc114f6177c4db",
+        "mongodb": "a19c979a4aa2c669aadd519b12e66082bfbcf67dd6017a777a61238025e013b3",
+        "mysql": "f22db1a477e3c162f1f9bb4fd92dca335eee822dbb285f92057473e4e115b3f2",
+        "postgresql": "6f4f57b5aa836df6ec0e943a3f3a53eddf4c24d84e269dd9279ef97c11852b15",
+        "diff": "be2a370495ca03dc5280537f9a3148a244a40c8d003bb27c48376bae77f9b778",
+        "dotenv": "828e210934deb7de5949217706942138d41a467e4f6754c7535308126ea76981",
+        "json5": "6845dd4a4abd160a3e5a5978341ab4df8562f126763b0aae12a4253eb8c066ca",
+        "semver": "552ba608986382fa8c6efec76ae8554d4f730f21e89d9874472a0e28f313e126",
+        "tabulate": "498027ef49cb196beea206507a686a83ec57066850a05d8ee6d17257b80a2405",
+        "brotli": "3658e2c2210feeb7c03e5b498004f9410a637ea3ea860bc5e5680ca31aa93a9d",
+        "bson": "7a33b1f14524daefd3b4183bfc4e58e72c5921715ccf358309ff4ebcf78276d1",
+        "cbor": "5415bb5d762ef692b9ad160b1e181331db3e57c1ebfe1ee9be2a9aa8c5ec78ff",
+        "gzip": "5b909540f9c0f165392a2bc9b9b83460980929f53547cd540c38c68fbc6fa3e0",
+        "msgpack": "f27eb7e614944d3c50e69eeb46e5c31dd00cfa717e9c18a7d63427bc92788100",
+        "consistent_hash": "a99598bd12bb7320edf7d15c3aa79dbad9950673463bc88371d108c3fa493b8e",
+        "hyperloglog": "21ce8c0251dc8d4dbbb7f5d3b2861b6d7cbe623e07c057d4c779ffa0f6a89b69",
+        "lru": "c029dbb37c23ab8d3d69e15b0aabc034c40a12a8bb2c7245e12282daf5e909a0",
+        "rtree": "a0f439274a3fca3e71ddf8aef49be32708168e0045e0283adaf1e9ec4e967cba",
+        "skiplist": "3eb26c5ca016aaaf4996f9e22c2757bb003842342e2996a0858bebee0b3f73e5",
+        "statistics": "5f40cb6cc58df409c52215d383971b2dbe7c47ad6336ddadda1627e5d7dcbec3",
+        "ical": "e88dd5b2d81a63e1231af58db7aba6618eb391e9a14cc95dcaaee096631c1111",
+        "md4c": "845e7bd80639a6d6c2863722b3c893bddb54f813e06571bc3ad35461ec1ceeb3",
+        "plist": "5f8f235ee42f8a9c8aad20a8bf93453f3942739af52cc4daa390dc780b283638",
+        "xml.dom": "e59cea96d1d235f0ba11248b1cd055249a67528378b053e19662f0ed5ceb6adb",
+        "xml.sax": "c271a9498c1bb605d7af116be0c9feebbbcb5f709bddd42a3cc4525fccf61410",
+        "_expat": "1cfa969193ad9f4e91a81f31b2464944c3ae948eaa0ffcd1a9f25447b03a45f1",
+        "rss": "96a8d825cab31edd78cfd4fcc2e0c7d8c85924a04760d2168e45c9f27328ab61",
+        "color": "d74d89b590ecb336743229cfd867bec25eda6caa759462760e0724790ba12d32",
+        "imagehash": "8f49c0d2d76fe2d7210796d69c16af7586d930dd87fd3e7325e811888c0fea2a",
+        "stb_image_resize2": "e68b2112c2db6ca9e8bc235eb8880c9b4ece6d1a52245a437bd2df38f39aff26",
+        "stb_image": "01d9b806aaa408cc5192b241dc1500e374ae8e2de458886d0a42c960a72d7a6a",
+        "opencv": "3a13c486d43c0375239057218865f5bd7483971ef21c864efe0516eee8310260",
+        "stb_image_write": "c204ded2cc035ff7a7a34ac41bed08a2dbc114b073808677d354bf3921846ee9",
+        "gettext": "431225054ff6fd5720c85945e7d00d05bfedbef0f54af787f989e139486849fe",
+        "langdetect": "5898361cd197d3ad805163f40c584da3f720054bdf27fe8d753bab9d057d0ee8",
+        "money": "f45a0dda21081c449709b6cdf3cb87fe7bfbab691235b46c43cd7810357e7fc7",
+        "pinyin": "86d72e5dba4de8f672942c7f410ada8eac9e4fe67bb4321556f1e86222685cf4",
+        "srt": "35b3a00b7f8c5dca7e7ecd71ac1130209e65c4bffe24428e1697fecd5242e19b",
+        "aho_corasick": "8822209e1d0deb8b359c4519669272b847387fd02a48e1f7cbca33514e600b52",
+        "chardet": "616943239a6c3b80154706a99c324ea46e510a49cad6cbb88a7af3adc3983b9e",
+        "fuzzy": "8f2a1a1c40521f46ffec9faeb1056843fafef433458cbe4b589e05cc63a6a5f6",
+        "slugify": "9c34a4330e30171e90532b90b775ee264aa1deef4e7fe09a5290980fa2f5f857",
+        "trie": "48b27a0dbdac3d628dcbbfe8df75ccf5a635c555c19703d3bae1c32b015e74ac",
+        "xhttp.body_async": "3b914d61561a9b5892765592c4afb7073d31198fabd8c4c51bfbb7d1b6f1c3ff",
+        "xhttp.body": "ace51c033cec581d0baeb19bcbad6382dfc9a8a314c43586d10e1ee2bc1aa1e6",
+        "xhttp.body_codec": "e92e245e2d7b9ccdd4521744cfd78bd48379f1b729c7d9691a55d7d8129c8c8f",
+        "xhttp.body_decode": "f5f2c5eca39385831a48fc69d875ed1ed2ccfd599d4f9c9765e532a60efd14ff",
+        "xhttp.protocol": "acbfcb924ae291486e8f7a6908dda3c24faa6b3acf6b61a24aff6683ca182177",
+        "xhttp.body_stream": "71c2435729fddb4ca0c709ba2ab2d1ff011d844ccdcbff7d28c59bc0f19f79f4",
+        "xhttp.form_data": "a003efac3652a4680e8fd9b1b27dd2b0fe5285dd4dcf19114054600801861568",
+        "xhttp.multipart": "54bdc8d5c92681bad497a84f18c96876c4a6d7647f356bf194acfe4a64549ad1",
+        "xhttp": "afe1437cd8c931dad81c4d9098fa0c9335711fdd24d9b15acdaaa198928bd3c9",
+        "bz2": "74949ba25629ac66f43bc8dd294e3fe7c1638b25fe0d8c93205b83078dc139a3",
+        "_bzip2": "022a549c4bd0a80ee31822944cdebf587a716b6cb5e8c973211e800bdb74fec9",
+        "lz4": "b021ab42f4b78e22052727247c57dce0aa43547a15745ac1fcf32cbbb8fb46f1",
+        "lzma": "7dead7aaf3ec481fa4e6cfae376afd4076a357083360bdaaf5ef582a202cc0ba",
+        "miniz": "59453d0d3ff854c6cb8f59187b56a3a5d020adfad287f1871a585461c1abc5cc",
+        "snappy": "391d66adb166b59efcf590f5eb64b43d104f4529ca55b916051e8433ec464a17",
+        "tar": "37bfc29ceebb3b9099d1670724c99fa2d86db91cab2b8d25edb12298aacb6543",
+        "bloom": "ba2edd2705ba70917399da781da33f55cfa6f266e147b90fca413bc255bb41d3",
+        "cuckoo": "7ecb46136e473b65af161ce21c60f8f547d46dd8b2f99164a35447a8e0ea7bf3",
+        "geohash": "f50bb7d7a4cdd3bb09578def6a246dd4cf304a79be88ae7a3eb55499818e4385",
+        "graph": "2fed2cc02c52774a3aedd1ca9c284d8a1db95691ecbf7c63d64c65b020705c97",
+        "roaring": "211164436242cc77809ee9f8a4459a076b58c9789304b9d543aaec0c20f54e63",
+        "css": "5b606ae67b8963bcc6c7438e796ddbe4ce395fc77ce48f787a6e3ce9b585b95f",
+        "epub": "32a10d32dee657b0ab189a762e1b7194f4796923b2f22c5e7ebfb7c1c238125a",
+        "html5": "79a42aef0fc1e63ffd8ee03eea968185d40c52aa11b367d9d3d6f7bcb458ce08",
+        "sitemap": "c2b9f8bba596b684f3435fc0b06a707e939762d5dc6295a90b0731a01b9df142",
+        "xml.etree": "92564fd5cff1e353c665947fc1089d572c868e0441b78670d9c059e2f7ac1d98"
+      },
+      "platformLessonsSkipped": [],
+      "legacyTutorial": {
+        "verifiedInBatch": 7,
+        "sourceCount": 13,
+        "generatedCHostFixtureSha256": "1ed5570d8da155a3957f0d4ac0570138da19c8359250666c7c6ced18f0ef49a0",
+        "navigationSha256": "9c8689ec29d382a20c36e075196d9d12792ca6c1835e37af6ac8fdc140076d42"
+      }
+    },
+    "linux_x64": {
+      "runtime": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+        "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+      },
+      "entrySha256": "866baa56bcadadc1cf0986fdbcf52999ee7aeb96f83b6baec9168fcee7cb9862",
+      "checkAndJit": 243,
+      "aot": 243,
+      "independentCHosts": 3,
+      "aotLocation": "isolated runtime with SHA-256-matched engine and package inputs",
+      "extensionManifests": {
+        "ansi": "7fd39b52021121ac1855c2285094a508623077a832a8ab4f3749a8155073703f",
+        "cli": "025b48cd5aee2811b7f47cec8828feb43101c223c3f77d640bb766849134f5fe",
+        "leveldb": "96426d49ff1fdc25e7fd0fddb82afde01664e0086bb2ddd2ba9ee834653958c2",
+        "redis": "b388332bf591c88da5cb8391ef056cac26062129407150fe426907a694f556f6",
+        "rocksdb": "1d143ef0e7a764eaa49021887758d1cdd39f75165083c043a64dc7f4e5c12680",
+        "vcard": "464a5a1e6ab13eb3b91173c8075b2b703aa8e48048af1508588ac6db36c1831a",
+        "xge": "3c3b832d57c7c731cc691826005aef5884080a03e919b00bf1563fa771b534c7",
+        "_xge_native": "2be2cb0325946c0a1b8342aa966119c879fc901e4b1d7e69f1bba94d6947238a",
+        "xui": "cd7731f57ee20e6693f968b1b91a49397f29ad769fe677f17ce167d367bd4537",
+        "yaml": "9370016ca9ada2d3b7b606230d74d4c1a5b5c74b025d8dbede66408f10484ef3",
+        "serial": "bf1d974367e3c6472f435c6d896062ff3ce3c18d580e03b7b0cb0ded713bf80f",
+        "xge3d": "c1e79c104341e8fbb88c9d96797a1a7e7482337ae8e21f7c03fff5f9d58113bd",
+        "rabbitmq": "9b18d387f718d20eda1496b25b5110191eed1cc2db8d5cd0cf714bdabcc99963",
+        "mongodb": "f449f3f5e37e9aac522b68a5acf092869f030a43a03bd49369ecf9bbe08cf50a",
+        "mysql": "22d48ec726df9405739e246293955641d883eb2a8b54a8c36fcd8257bfc0545b",
+        "postgresql": "36d55f56d3cf9f62dadc56568d880dbce5d2a208f80438731c1b74bc4471502c"
+      },
+      "platformLessonsSkipped": [
+        "extlibs/aho-corasick/01_find_keyword_offsets.xl",
+        "extlibs/aho-corasick/02_scan_across_chunks.xl",
+        "extlibs/bloom/01_screen_missing_keys.xl",
+        "extlibs/bloom/02_confirm_a_filter_hit.xl",
+        "extlibs/brotli/01_round_trip_bytes.xl",
+        "extlibs/brotli/02_limit_output.xl",
+        "extlibs/bson/01_encode_document.xl",
+        "extlibs/bson/02_decode_documents.xl",
+        "extlibs/bz2/01_round_trip_utf8.xl",
+        "extlibs/bz2/02_join_compressed_members.xl",
+        "extlibs/cbor/01_encode_integer.xl",
+        "extlibs/cbor/02_reject_short_input.xl",
+        "extlibs/chardet/01_detect_text_encoding.xl",
+        "extlibs/chardet/02_check_bom_and_content.xl",
+        "extlibs/color/01_normalize_hex.xl",
+        "extlibs/color/02_choose_text_color.xl",
+        "extlibs/consistent-hash/01_route_key.xl",
+        "extlibs/consistent-hash/02_add_node.xl",
+        "extlibs/css/01_read_declared_property.xl",
+        "extlibs/css/02_keep_quoted_comment_markers.xl",
+        "extlibs/csv/01_read_row.xl",
+        "extlibs/csv/02_quoted_field.xl",
+        "extlibs/cuckoo/01_record_filter_entries.xl",
+        "extlibs/cuckoo/02_remove_known_key.xl",
+        "extlibs/diff/01_show_changes.xl",
+        "extlibs/diff/02_count_changes.xl",
+        "extlibs/dotenv/01_read_value.xl",
+        "extlibs/dotenv/02_apply_precedence.xl",
+        "extlibs/epub/01_build_one_chapter.xl",
+        "extlibs/epub/02_check_navigation_and_chapters.xl",
+        "extlibs/fuzzy/01_compare_edit_distance.xl",
+        "extlibs/fuzzy/02_rank_candidate_labels.xl",
+        "extlibs/geohash/01_compare_grid_precision.xl",
+        "extlibs/geohash/02_step_across_antimeridian.xl",
+        "extlibs/gettext/01_translate_or_fall_back.xl",
+        "extlibs/gettext/02_translate_by_context.xl",
+        "extlibs/graph/01_find_fewest_hops.xl",
+        "extlibs/graph/02_compare_weighted_routes.xl",
+        "extlibs/gzip/01_round_trip_text.xl",
+        "extlibs/gzip/02_file_round_trip.xl",
+        "extlibs/html5/01_escape_text_node.xl",
+        "extlibs/html5/02_write_void_element.xl",
+        "extlibs/hyperloglog/01_estimate_unique.xl",
+        "extlibs/hyperloglog/02_merge_estimates.xl",
+        "extlibs/ical/01_read_folded_summary.xl",
+        "extlibs/ical/02_build_event.xl",
+        "extlibs/imagehash/01_hash_generated_image.xl",
+        "extlibs/imagehash/02_compare_gradients.xl",
+        "extlibs/ini/01_read_port.xl",
+        "extlibs/ini/02_default_value.xl",
+        "extlibs/json-patch/01_nested_pointer.xl",
+        "extlibs/json-patch/02_merge_defaults.xl",
+        "extlibs/json5/01_read_config.xl",
+        "extlibs/json5/02_get_nested_value.xl",
+        "extlibs/langdetect/01_identify_message.xl",
+        "extlibs/langdetect/02_review_unknown_language.xl",
+        "extlibs/lru/01_read_cached_value.xl",
+        "extlibs/lru/02_keep_recent_entry.xl",
+        "extlibs/lz4/01_restore_binary_bytes.xl",
+        "extlibs/lz4/02_drain_compressed_chunks.xl",
+        "extlibs/lzma/01_encode_buffered_xz.xl",
+        "extlibs/lzma/02_bound_restored_bytes.xl",
+        "extlibs/md4c/01_render_markdown.xl",
+        "extlibs/md4c/02_render_raw_tag_as_text.xl",
+        "extlibs/miniz/01_read_zlib_header.xl",
+        "extlibs/miniz/02_reject_short_stream.xl",
+        "extlibs/money/01_format_minor_units.xl",
+        "extlibs/money/02_scale_minor_units.xl",
+        "extlibs/msgpack/01_encode_array.xl",
+        "extlibs/msgpack/02_decode_binary.xl",
+        "extlibs/opencv/01_grayscale_channels.xl",
+        "extlibs/opencv/02_resize_image.xl",
+        "extlibs/pinyin/01_keep_unmapped_text.xl",
+        "extlibs/pinyin/02_match_initials.xl",
+        "extlibs/plist/01_read_xml_config.xl",
+        "extlibs/plist/02_read_binary_uid.xl",
+        "extlibs/roaring/01_store_sparse_ids.xl",
+        "extlibs/roaring/02_intersect_id_sets.xl",
+        "extlibs/rss/01_read_titles.xl",
+        "extlibs/rss/02_build_feed.xl",
+        "extlibs/rtree/01_search_area.xl",
+        "extlibs/rtree/02_touching_edges.xl",
+        "extlibs/semver/01_compare_versions.xl",
+        "extlibs/semver/02_check_range.xl",
+        "extlibs/sitemap/01_round_trip_page_url.xl",
+        "extlibs/sitemap/02_index_two_sitemaps.xl",
+        "extlibs/sitemap/03_compare_robots_rules.xl",
+        "extlibs/skiplist/01_ordered_keys.xl",
+        "extlibs/skiplist/02_read_range.xl",
+        "extlibs/slugify/01_make_readable_label.xl",
+        "extlibs/slugify/02_keep_distinct_record_keys.xl",
+        "extlibs/snappy/01_read_stream_identifier.xl",
+        "extlibs/snappy/02_decode_split_input.xl",
+        "extlibs/sqlite/01_open_memory.xl",
+        "extlibs/sqlite/02_read_query.xl",
+        "extlibs/sqlite/03_bind_parameter.xl",
+        "extlibs/srt/01_read_cue.xl",
+        "extlibs/srt/02_delay_timestamps.xl",
+        "extlibs/statistics/01_mean_and_median.xl",
+        "extlibs/statistics/02_read_percentiles.xl",
+        "extlibs/stb-image-resize2/01_resize_grayscale.xl",
+        "extlibs/stb-image-resize2/02_skip_row_padding.xl",
+        "extlibs/stb-image-write/01_encode_png.xl",
+        "extlibs/stb-image-write/02_write_bmp_file.xl",
+        "extlibs/stb-image/01_decode_pixels.xl",
+        "extlibs/stb-image/02_request_alpha.xl",
+        "extlibs/tabulate/01_render_table.xl",
+        "extlibs/tabulate/02_fill_missing_cell.xl",
+        "extlibs/tar/01_read_named_entries.xl",
+        "extlibs/tar/02_read_compressed_archive.xl",
+        "extlibs/toml/01_read_integer.xl",
+        "extlibs/toml/02_read_table.xl",
+        "extlibs/trie/01_check_word_and_prefix.xl",
+        "extlibs/trie/02_update_prefix_count.xl",
+        "extlibs/xhttp-body-async/01_await_body_chunks.xl",
+        "extlibs/xhttp-body-codec/01_gzip_body_round_trip.xl",
+        "extlibs/xhttp-body-decode/01_choose_content_decoder.xl",
+        "extlibs/xhttp-body-stream/01_drain_full_stream.xl",
+        "extlibs/xhttp-body/01_compose_fixed_body.xl",
+        "extlibs/xhttp-body/02_read_fixed_body_chunks.xl",
+        "extlibs/xhttp-form-data/01_round_trip_repeated_fields.xl",
+        "extlibs/xhttp-form-data/02_submit_loopback_form.xl",
+        "extlibs/xhttp-multipart/01_parse_one_part.xl",
+        "extlibs/xhttp-protocol/01_read_repeated_headers.xl",
+        "extlibs/xhttp-protocol/02_read_media_type_parameter.xl",
+        "extlibs/xhttp/01_read_request_target.xl",
+        "extlibs/xhttp/02_resolve_relative_url.xl",
+        "extlibs/xhttp/03_keep_repeated_query_values.xl",
+        "extlibs/xml-dom/01_read_node.xl",
+        "extlibs/xml-dom/02_update_attribute.xl",
+        "extlibs/xml-etree/01_find_descendants.xl",
+        "extlibs/xml-etree/02_build_tree_and_read_text.xl",
+        "extlibs/xml-sax/01_read_start_events.xl",
+        "extlibs/xml-sax/02_count_file_elements.xl",
+        "extlibs/zip/01_in_memory_archive.xl",
+        "extlibs/zip/02_find_entry.xl",
+        "extlibs/zstd/01_round_trip.xl"
+      ],
+      "staticXgeManifestSha256": "dae1e341ef65b0543e23fd38982f8878100fa2e55fb46ff5b5da137f0a7a4df8",
+      "matchedIsolatedPackageFilesInPreviousReceipt": 683,
+      "matchedNewDatabasePackageFiles": {
+        "mysql": 11,
+        "mongodb": 10
+      },
+      "matchedNewPostgresqlPackageFiles": 9
+    }
+  },
+  "qualifiedLessonsRetainedFromPreviousReceipt": {
+    "win_x64": 369,
+    "linux_x64": 232
+  },
+  "newLessonsRetested": {
+    "win_x64": 14,
+    "linux_x64": 14
+  },
+  "newPortableLessons": [
+    "stdlib/03-files/08_replace_text_atomically.xl",
+    "stdlib/03-files/09_read_file_at_offset.xl",
+    "stdlib/03-files/10_transfer_file_to_async_handle.xl",
+    "stdlib/03-files/11_seek_in_mounted_file.xl",
+    "stdlib/03-files/12_skip_directory_during_walk.xl",
+    "stdlib/03-files/13_open_file_relative_to_root.xl",
+    "stdlib/07-process/05_pass_bytes_to_child.xl",
+    "stdlib/07-process/06_connect_pipeline_stages.xl",
+    "stdlib/07-process/07_find_failed_pipeline_stage.xl",
+    "stdlib/07-process/08_reject_invalid_open_target.xl",
+    "stdlib/07-process/09_read_signal_name.xl",
+    "stdlib/07-process/10_dispatch_one_signal_callback.xl",
+    "stdlib/20-console/01_choose_output_stream.xl",
+    "stdlib/20-console/02_apply_named_style.xl"
+  ],
+  "exerciseCasesPerPlatform": {
+    "win_x64": {
+      "stdlib/03-files/08_replace_text_atomically.xl": {
+        "stdout": "draft\nreviewed\n",
+        "jit": true,
+        "aot": true
+      },
+      "stdlib/03-files/09_read_file_at_offset.xl": {
+        "stdout": "12\n",
+        "jit": true,
+        "aot": true
+      },
+      "stdlib/03-files/10_transfer_file_to_async_handle.xl": {
+        "stdout": "true\nte\n",
+        "jit": true,
+        "aot": true
+      },
+      "stdlib/03-files/11_seek_in_mounted_file.xl": {
+        "stdout": "ea \n",
+        "jit": true,
+        "aot": true
+      },
+      "stdlib/03-files/12_skip_directory_during_walk.xl": {
+        "stdout": "2\n",
+        "jit": true,
+        "aot": true
+      },
+      "stdlib/03-files/13_open_file_relative_to_root.xl": {
+        "stdout": "te\n",
+        "jit": true,
+        "aot": true
+      },
+      "stdlib/07-process/05_pass_bytes_to_child.xl": {
+        "stdout": "alpha\nbeta\ngamma\n",
+        "jit": true,
+        "aot": true
+      },
+      "stdlib/07-process/06_connect_pipeline_stages.xl": {
+        "stdout": "true\n2\nrice\n",
+        "jit": true,
+        "aot": true
+      },
+      "stdlib/07-process/07_find_failed_pipeline_stage.xl": {
+        "stdout": "false\n0\n7\n0\n",
+        "jit": true,
+        "aot": true
+      },
+      "stdlib/07-process/08_reject_invalid_open_target.xl": {
+        "stdout": "invalid target\n",
+        "jit": true,
+        "aot": true
+      },
+      "stdlib/07-process/09_read_signal_name.xl": {
+        "stdout": "true\nTERM\n",
+        "jit": true,
+        "aot": true
+      },
+      "stdlib/07-process/10_dispatch_one_signal_callback.xl": {
+        "stdout": "once\n1\ntrue\n",
+        "jit": true,
+        "aot": true
+      },
+      "stdlib/20-console/02_apply_named_style.xl": {
+        "stdout": "status: ready\n",
+        "jit": true,
+        "aot": true
+      },
+      "stdlib/20-console/01_choose_output_stream.xl": {
+        "stdout": "ready\n",
+        "stderr": "review needed\n",
+        "jit": true,
+        "aot": true,
+        "stdoutRedirectedToFile": true
+      },
+      "unexpectedStderrRejected": true
+    },
+    "linux_x64": {
+      "stdlib/03-files/08_replace_text_atomically.xl": {
+        "stdout": "draft\nreviewed\n",
+        "jit": true,
+        "aot": true
+      },
+      "stdlib/03-files/09_read_file_at_offset.xl": {
+        "stdout": "12\n",
+        "jit": true,
+        "aot": true
+      },
+      "stdlib/03-files/10_transfer_file_to_async_handle.xl": {
+        "stdout": "true\nte\n",
+        "jit": true,
+        "aot": true
+      },
+      "stdlib/03-files/11_seek_in_mounted_file.xl": {
+        "stdout": "ea \n",
+        "jit": true,
+        "aot": true
+      },
+      "stdlib/03-files/12_skip_directory_during_walk.xl": {
+        "stdout": "2\n",
+        "jit": true,
+        "aot": true
+      },
+      "stdlib/03-files/13_open_file_relative_to_root.xl": {
+        "stdout": "te\n",
+        "jit": true,
+        "aot": true
+      },
+      "stdlib/07-process/05_pass_bytes_to_child.xl": {
+        "stdout": "alpha\nbeta\ngamma\n",
+        "jit": true,
+        "aot": true
+      },
+      "stdlib/07-process/06_connect_pipeline_stages.xl": {
+        "stdout": "true\n2\nrice\n",
+        "jit": true,
+        "aot": true
+      },
+      "stdlib/07-process/07_find_failed_pipeline_stage.xl": {
+        "stdout": "false\n0\n7\n0\n",
+        "jit": true,
+        "aot": true
+      },
+      "stdlib/07-process/08_reject_invalid_open_target.xl": {
+        "stdout": "invalid target\n",
+        "jit": true,
+        "aot": true
+      },
+      "stdlib/07-process/09_read_signal_name.xl": {
+        "stdout": "true\nTERM\n",
+        "jit": true,
+        "aot": true
+      },
+      "stdlib/07-process/10_dispatch_one_signal_callback.xl": {
+        "stdout": "once\n1\ntrue\n",
+        "jit": true,
+        "aot": true
+      },
+      "stdlib/20-console/02_apply_named_style.xl": {
+        "stdout": "status: ready\n",
+        "jit": true,
+        "aot": true
+      },
+      "stdlib/20-console/01_choose_output_stream.xl": {
+        "stdout": "ready\n",
+        "stderr": "review needed\n",
+        "jit": true,
+        "aot": true,
+        "stdoutRedirectedToFile": true
+      },
+      "unexpectedStderrRejected": true
+    }
+  },
+  "runnerSourceSha256": "0dcb810548f24f0a9f10566789aa307ee442f03b2a0f396e484345b6eb70e4d9",
+  "inventorySourceSha256": "dd4b70fb5ed724af3a3086e71f088327f5fc849e803d95daddda1044c1756dc6",
+  "coverageAudit": {
+    "win_x64": {
+      "trackCounts": {
+        "language": 93,
+        "stdlib": 118,
+        "extlibs": 172
+      },
+      "legacyScripts": 806,
+      "legacyScriptsWithCourseLinks": 175,
+      "legacyScriptsByGroup": {
+        "tutorial": 13,
+        "language": 38,
+        "stdlib": 69,
+        "extlibs": 225,
+        "feature_suite": 13,
+        "http_apps": 6,
+        "apps": 9,
+        "embedded_package": 3,
+        "embedding": 5,
+        "foundation": 3,
+        "games": 10,
+        "templates": 1,
+        "xge": 107,
+        "xge3d": 28,
+        "xui": 276
+      },
+      "legacyScriptsWithoutLinksByGroup": {
+        "tutorial": 0,
+        "language": 0,
+        "stdlib": 5,
+        "extlibs": 171,
+        "feature_suite": 13,
+        "http_apps": 0,
+        "apps": 9,
+        "embedded_package": 3,
+        "embedding": 5,
+        "foundation": 3,
+        "games": 10,
+        "templates": 1,
+        "xge": 107,
+        "xge3d": 28,
+        "xui": 276
+      },
+      "lessonsRequiringLocalServices": 10,
+      "lessonsForOtherPlatforms": 0,
+      "recordedLegacyCheckFailures": 6
+    },
+    "linux_x64": {
+      "trackCounts": {
+        "language": 93,
+        "stdlib": 118,
+        "extlibs": 35
+      },
+      "legacyScripts": 308,
+      "legacyScriptsWithCourseLinks": 4,
+      "legacyScriptsByGroup": {
+        "tutorial": 0,
+        "language": 0,
+        "stdlib": 0,
+        "extlibs": 4,
+        "feature_suite": 1,
+        "http_apps": 0,
+        "xge": 69,
+        "xge3d": 28,
+        "xui": 203,
+        "rootFiles": 3
+      },
+      "legacyScriptsWithoutLinksByGroup": {
+        "tutorial": 0,
+        "language": 0,
+        "stdlib": 0,
+        "extlibs": 0,
+        "feature_suite": 1,
+        "http_apps": 0,
+        "xge": 69,
+        "xge3d": 28,
+        "xui": 203,
+        "rootFiles": 3
+      },
+      "lessonsRequiringLocalServices": 10,
+      "lessonsForOtherPlatforms": 137,
+      "recordedLegacyCheckFailures": 0
+    }
+  },
+  "runnerRegressionCases": {
+    "win_x64": {
+      "language/08-interop/04_export_data.xl": "host",
+      "stdlib/02-json/07_write_to_sink.xl": "jitAndAot"
+    },
+    "linux_x64": {
+      "language/08-interop/04_export_data.xl": "host",
+      "stdlib/02-json/07_write_to_sink.xl": "jitAndAot"
+    }
+  },
+  "linuxInteractiveTerminalEvidence": {
+    "jit": {
+      "printedStatus": true,
+      "emittedBoldAnsiInPty": true
+    },
+    "aot": {
+      "printedStatus": true,
+      "emittedBoldAnsiInPty": true
+    }
+  }
+}

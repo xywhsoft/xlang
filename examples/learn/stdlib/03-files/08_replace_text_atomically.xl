@@ -1,0 +1,16 @@
+// xl run examples/learn/stdlib/03-files/08_replace_text_atomically.xl
+// 预期输出 draft 和 published，各占一行。
+// 练习：修改新版本的文本，确认重新打开文件时读到该版本。
+
+string work = dir.temp(prefix="xlang-atomic-lesson-")
+try
+    string target = path.join(work, "notice.txt")
+    assert file.writeText(target, "draft")
+    println(file.readText(target))
+
+    // 完成新内容的写入后，用它替换目标文件。
+    assert file.writeTextAtomic(target, "published")
+    println(file.readText(target))
+finally
+    assert dir.delete(work)
+end

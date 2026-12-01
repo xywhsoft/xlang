@@ -1,0 +1,11 @@
+// xl run examples/learn/stdlib/07-process/08_reject_invalid_open_target.xl
+// 预期输出 invalid target。示例在验证阶段结束。
+// 练习：保留内嵌零字节，改动其后文本，再检查结果。
+
+try
+    // 系统启动器的目标使用零结尾文本。内嵌零字节触发参数验证。
+    process.open("draft.txt\0ignored")
+    assert false
+catch ValueError
+    println("invalid target")
+end

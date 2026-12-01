@@ -1,0 +1,13 @@
+// xl run examples/learn/stdlib/07-process/07_find_failed_pipeline_stage.xl
+// 前置条件：系统 shell。
+// 预期输出 false、0、5、0，各占一行。
+// 练习：把第一个阶段的退出码改成 7，观察哪个结果变化。
+
+auto commands = [process.shell("exit 5"), process.shell("echo finished")]
+auto result = process.pipeline(commands, b"", 5000)
+
+// 末段可以成功结束，仍应读取整个管道的状态。
+println(result.success)
+println(result.failedIndex)
+println(result.stage(0).exitCode)
+println(result.stage(1).exitCode)

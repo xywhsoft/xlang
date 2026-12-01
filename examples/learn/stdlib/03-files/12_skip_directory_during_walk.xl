@@ -1,0 +1,21 @@
+// xl run examples/learn/stdlib/03-files/12_skip_directory_during_walk.xl
+// 预期输出 1。练习：把回调里的目录名改成 "archive"，观察文件数。
+
+string work = dir.temp(prefix="xlang-walk-lesson-")
+try
+    string drafts = path.join(work, "drafts")
+    assert dir.create(drafts)
+    assert file.writeText(path.join(work, "published.txt"), "available")
+    assert file.writeText(path.join(drafts, "notes.txt"), "unpublished")
+
+    auto stats = file.walk(work, func(WalkEntry entry) as int
+        // 只有要进入目录时，walkSkip 才能跳过其内容。
+        if entry.isDir and entry.enter and entry.name == "drafts" then
+            return file.walkSkip
+        end
+        return file.walkContinue
+    end)
+    println(stats.files)
+finally
+    assert dir.delete(work)
+end

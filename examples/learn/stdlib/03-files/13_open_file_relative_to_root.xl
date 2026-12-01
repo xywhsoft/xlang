@@ -1,0 +1,21 @@
+// xl run examples/learn/stdlib/03-files/13_open_file_relative_to_root.xl
+// 预期输出 tea。练习：把读入长度改成 2，核对结果。
+
+string work = dir.temp(prefix="xlang-file-root-lesson-")
+try
+    assert file.writeBytes(path.join(work, "stock.bin"), b"tea")
+    auto folder = file.root(work)
+    try
+        // 传给 FileRoot 的是相对于指定目录的名称。
+        auto input = folder.open("stock.bin")
+        try
+            println(encoding.decodeUtf8(input.readExact(3)))
+        finally
+            assert input.close()
+        end
+    finally
+        folder.close()
+    end
+finally
+    assert dir.delete(work)
+end

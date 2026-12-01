@@ -1,0 +1,14 @@
+// xl run examples/learn/stdlib/07-process/05_pass_bytes_to_child.xl
+// 前置条件：系统的 sort 命令可从 PATH 找到。
+// 预期输出 alpha 和 beta，各占一行。
+// 练习：增加一行 gamma，观察子进程读取和排序的结果。
+
+auto command = process.cmd("sort")
+auto options = ProcessRunOptions(5000, 1024, 1024)
+
+// 输入字节写入子进程的标准输入。run 同时收集标准输出和错误。
+auto result = process.run(command, options, b"beta\nalpha\n")
+assert result.success and not result.timedOut
+for item in string.splitLines(string.trim(result.stdoutText()))
+    println(item)
+end

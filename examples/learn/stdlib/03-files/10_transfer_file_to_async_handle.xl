@@ -1,0 +1,26 @@
+// xl run examples/learn/stdlib/03-files/10_transfer_file_to_async_handle.xl
+// 预期输出 true 和 tea，各占一行。
+// 练习：把读取的字节数改成 2，核对最后一行。
+
+string work = dir.temp(prefix="xlang-adopt-file-lesson-")
+try
+    string target = path.join(work, "sample.bin")
+    assert file.writeBytes(target, b"tea")
+    auto native = file.open(target)
+    try
+        // takeAsync 把底层句柄交给异步对象，今后由它负责关闭。
+        auto input = file.takeAsync(native)
+        try
+            println(native.closed)
+            println(encoding.decodeUtf8(await input.readAt(uint64(0), 3)))
+        finally
+            assert await input.close()
+        end
+    finally
+        if not native.closed then
+            native.close()
+        end
+    end
+finally
+    assert dir.delete(work)
+end
