@@ -19,8 +19,12 @@ CROSSWALKS = {
         'stdlib': 'stdlib/legacy-topics.md',
         'extlibs': 'extlibs/legacy-topics.md',
         'http_apps': 'extlibs/xhttp/README.md',
+        'xge': 'extlibs/xge/legacy-topics.md',
     },
-    'linux_x64': {'extlibs': 'extlibs/legacy-linux.md'},
+    'linux_x64': {
+        'extlibs': 'extlibs/legacy-linux.md',
+        'xge': 'extlibs/xge/legacy-topics.md',
+    },
 }
 PROVENANCE = ROOT / 'dev/release-materials/provenance'
 
@@ -183,6 +187,7 @@ def recorded_evidence(runtime, platform, receipt, source_changes):
     expected.update({f'extlibs/{name}/xlang.package.json': sha
                      for name, sha in evidence['extensionManifests'].items()})
     expected.update(evidence.get('packageRuntimeAssetsSha256', {}))
+    expected.update(evidence.get('legacyExampleNavigationSha256', {}))
     expected.update({f'examples/learn/{name}': sha for name, sha in receipt['sources'].items()})
     expected['examples/README.md'] = evidence['entrySha256']
     if platform == 'win_x64':

@@ -1,0 +1,25 @@
+// xl run examples/learn/extlibs/xge/05_limit_decoded_audio_size.xl
+// 需要发行目录中的 XGE 3.0.0 和同目录模块。预期输出 limit reached。
+// 练习：把解码预算改成 32 字节，观察成功分支。
+
+import xge
+from "./pcm_wave_fixture.xl" import lessonPcmWave
+
+func main(...) as int
+    array<int> pcm = array<int>[0, 16384, -16384, 8192, 0, 0, -8192, 4096]
+    // 解码后的每个样本为 4 字节。四帧双声道需要 32 字节。
+    uint64 limit = uint64(31)
+    try
+        auto clip = xge.decodeAudioClip(lessonPcmWave(pcm), maxDecodedBytes = limit)
+        try
+            println(clip.info().bytes)
+        finally
+            clip.close()
+        end
+    catch error
+        // 当前 XGE 使用这个错误码报告已触及解码大小上限。
+        assert error.code == int(xge.XGE_ERROR_OUT_OF_MEMORY)
+        println("limit reached")
+    end
+    return 0
+end

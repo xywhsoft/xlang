@@ -1,0 +1,15 @@
+// xl run examples/learn/extlibs/opus/02_estimate_frame_byte_budget.xl
+// 需要 Windows 发行目录中的 Opus 1.0.0。预期依次输出 VOIP、24000、60。
+// 练习：把应用模式改为 2049，再估算同样长的单声道帧。
+
+import opus
+
+int application = 2048
+int channels = 1
+int milliseconds = 20
+int bitsPerSecond = opus.recommendedBitrate(application, channels)
+// 用当前包的示例码率估算一帧的平均字节预算。
+int bytesPerFrame = int(bitsPerSecond * milliseconds / 8000)
+println(opus.application(application))
+println(bitsPerSecond)
+println(bytesPerFrame)

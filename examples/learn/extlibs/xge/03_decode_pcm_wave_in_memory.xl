@@ -1,0 +1,26 @@
+// xl run examples/learn/extlibs/xge/03_decode_pcm_wave_in_memory.xl
+// 需要发行目录中的 XGE 3.0.0 和同目录的配套模块。
+// 预期依次输出 2、8000、4、0.50、-0.50。
+// 练习：改动第二个样本，核对第一帧右声道的结果。
+
+import xge
+from "./pcm_wave_fixture.xl" import lessonPcmWave
+
+func main(...) as int
+    array<int> pcm = array<int>[0, 16384, -16384, 8192, 0, 0, -8192, 4096]
+    auto clip = xge.decodeAudioClip(lessonPcmWave(pcm), maxDecodedBytes = uint64(1024))
+    try
+        auto info = clip.info()
+        println(info.channels)
+        println(info.sample_rate)
+        println(info.frames)
+
+        // 两个声道交错排列。每帧先左声道，再右声道。
+        auto decoded = clip.samples()
+        println(float.format(float(decoded[1]), ".2"))
+        println(float.format(float(decoded[2]), ".2"))
+    finally
+        clip.close()
+    end
+    return 0
+end

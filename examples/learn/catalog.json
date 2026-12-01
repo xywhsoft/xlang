@@ -1818,6 +1818,178 @@
         }
       },
       {
+        "path": "extlibs/libsndfile/01_identify_format_from_extension.xl",
+        "title": "按扩展名查询音频容器",
+        "stdout": "FLAC\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "libsndfile",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/libsndfile/02_split_container_and_sample_format.xl",
+        "title": "把格式标记拆成容器和样本格式",
+        "stdout": "WAV\nPCM_16\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "libsndfile",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/opus/01_read_frame_duration.xl",
+        "title": "按 48 kHz 下的样本数读取帧时长",
+        "stdout": "20ms\n0.020\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "opus",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/opus/02_estimate_frame_byte_budget.xl",
+        "title": "根据码率估算单帧的平均字节预算",
+        "stdout": "VOIP\n24000\n60\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "opus",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/portaudio/01_count_frame_bytes.xl",
+        "title": "计算双声道样本和缓冲区的字节数",
+        "stdout": "Int16\n4\n256\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "portaudio",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/portaudio/02_check_sample_rate_table.xl",
+        "title": "查询发行包内置的采样率表",
+        "stdout": "true\nfalse\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "portaudio",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/sox/01_check_gain_parameter_range.xl",
+        "title": "检查十分之一分贝表示的增益范围",
+        "stdout": "-6.0\ntrue\nfalse\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "sox",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/sox/02_label_stereo_measurements.xl",
+        "title": "给左右声道的测量值加上标签",
+        "stdout": "Left=12\nRight=18\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "sox",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/taglib/01_label_common_id3_fields.xl",
+        "title": "按编号读取 ID3 字段的显示名称",
+        "stdout": "Title\nArtist\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "taglib",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/taglib/02_check_isrc_text_shape.xl",
+        "title": "检查 ISRC 文本的形状",
+        "stdout": "true\nfalse\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "taglib",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/xge/03_decode_pcm_wave_in_memory.xl",
+        "title": "在内存解码 PCM WAV 并读取样本",
+        "stdout": "2\n8000\n4\n0.50\n-0.50\n",
+        "files": [
+          "pcm_wave_fixture.xl"
+        ],
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/04_write_and_read_pcm_wave.xl",
+        "title": "写出 WAV 后读回并解码",
+        "stdout": "60\n4\n",
+        "files": [
+          "pcm_wave_fixture.xl"
+        ],
+        "args": [
+          "lesson-tone.wav"
+        ],
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/05_limit_decoded_audio_size.xl",
+        "title": "按解码后字节数限制资源开销",
+        "stdout": "limit reached\n",
+        "files": [
+          "pcm_wave_fixture.xl"
+        ],
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
         "path": "extlibs/aho-corasick/01_find_keyword_offsets.xl",
       "title": "定位多个关键词的字节区间",
       "stdout": "tea [4,7)\nrice [8,12)\n",

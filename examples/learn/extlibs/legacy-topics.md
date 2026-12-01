@@ -6,6 +6,11 @@
 
 | 原版脚本 | 逐课入口 | 深入练习 |
 | --- | --- | --- |
+| `media/libsndfile.xl` | [按扩展名查询容器](libsndfile/01_identify_format_from_extension.xl)、[拆分容器与样本格式](libsndfile/02_split_container_and_sample_format.xl) | 原版还分别比较多种容器和扩展名。 |
+| `media/opus.xl` | [读取帧时长](opus/01_read_frame_duration.xl)、[估算帧字节预算](opus/02_estimate_frame_byte_budget.xl) | 原版还查应用模式、频带和声道名称。 |
+| `media/portaudio.xl` | [计算缓冲区大小](portaudio/01_count_frame_bytes.xl)、[查询采样率表](portaudio/02_check_sample_rate_table.xl) | 原版还查询宿主 API 和样本格式名称。 |
+| `media/sox.xl` | [检查增益范围](sox/01_check_gain_parameter_range.xl)、[读取声道名称](sox/02_label_stereo_measurements.xl) | 原版还查询效果器和编码名称。 |
+| `media/taglib.xl` | [读取 ID3 字段名称](taglib/01_label_common_id3_fields.xl)、[检查 ISRC 文本形状](taglib/02_check_isrc_text_shape.xl) | 原版还根据编号查询流派，并按扩展名查询格式。 |
 | `graphics/qr.xl` | [读取矩阵边长](qr/01_measure_module_matrix.xl)、[比较纠错级别](qr/02_compare_correction_levels.xl)、[写出 SVG](qr/03_write_scaled_svg.xl) | 原版还用混合数字与字母的输入观察版本。 |
 | `graphics/barcode.xl` | [核对 EAN-13 校验位](barcode/01_check_ean13_checksum.xl)、[读取保护条](barcode/02_read_ean13_guard_pattern.xl)、[写出 UPC-A SVG](barcode/03_write_upc_svg.xl) | 原版还验证 ISBN-13 并输出字符画。 |
 | `graphics/stb_truetype.xl` | [换算字形前进量](stb_truetype/01_measure_glyph_advance.xl)、[查看字形栅格](stb_truetype/02_print_glyph_mask.xl)、[查找缺失字形](stb_truetype/03_check_font_coverage.xl) | 包内 `examples/mask.xl` 还展示字体输入和像素快照的独立生命周期。 |

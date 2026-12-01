@@ -174,6 +174,14 @@ def update_runtime_index(runtime):
             '(learn/extlibs/legacy-linux.md)',
         )
 
+    legacy_xge = root / 'xge/README.md'
+    if legacy_xge.is_file():
+        add_index_entry(
+            legacy_xge,
+            'The [XGE audio example crosswalk](../learn/extlibs/xge/legacy-topics.md) leads to the first audio lessons.',
+            '(../learn/extlibs/xge/legacy-topics.md)',
+        )
+
     legacy_http = root / 'http_apps/README.md'
     if legacy_http.is_file():
         add_index_entry(

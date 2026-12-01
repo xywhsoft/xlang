@@ -1,0 +1,9 @@
+// xl run examples/learn/extlibs/taglib/02_check_isrc_text_shape.xl
+// 需要 Windows 发行目录中的 TagLib 1.0.0。预期输出 true 和 false。
+// 练习：把第二个示例编号的最后一个字符改回数字。
+
+import taglib
+
+// 这里的编号是教学输入。函数检查长度和各段的字符形状。
+println(taglib.validIsrc("USABC2401234") != 0)
+println(taglib.validIsrc("USABC240123X") != 0)

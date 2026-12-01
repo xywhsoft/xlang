@@ -1,0 +1,11 @@
+// xl run examples/learn/extlibs/sox/01_check_gain_parameter_range.xl
+// 需要 Windows 发行目录中的 SoX 1.0.0。预期依次输出 -6.0、true、false。
+// 练习：把最后的 1001 改为 1000，检查有效范围的边界。
+
+import sox
+
+// validDb 接收十分之一分贝的整数，因此 -60 表示 -6.0 dB。
+int gainTenths = -60
+println(float.format(float(gainTenths) / 10.0, ".1"))
+println(sox.validDb(gainTenths) != 0)
+println(sox.validDb(1001) != 0)

@@ -1,0 +1,11 @@
+// xl run examples/learn/extlibs/opus/01_read_frame_duration.xl
+// 需要 Windows 发行目录中的 Opus 1.0.0。预期输出 20ms 和 0.020。
+// 练习：把每声道采样数改为 480。
+
+import opus
+
+// 本包的帧时长表以 48 kHz 为基准，输入的是每个声道的样本数。
+int samplesPerChannel = 960
+int sampleRate = 48000
+println(opus.frameSize(samplesPerChannel))
+println(float.format(float(samplesPerChannel) / float(sampleRate), ".3"))

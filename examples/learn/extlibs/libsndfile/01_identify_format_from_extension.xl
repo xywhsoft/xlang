@@ -1,0 +1,14 @@
+// xl run examples/learn/extlibs/libsndfile/01_identify_format_from_extension.xl
+// 需要 Windows 发行目录中的 Libsndfile 1.0.0。预期输出 FLAC。
+// 练习：把扩展名改成 "dat"，观察未知类型分支。
+
+import libsndfile
+
+// 将扩展名规范为小写后，查询本包的容器类型表。
+string extension = "FLAC"
+int major = libsndfile.formatFromExt(string.lower(extension))
+if major == 0 then
+    println("unsupported extension")
+else
+    println(libsndfile.formatMajor(major))
+end

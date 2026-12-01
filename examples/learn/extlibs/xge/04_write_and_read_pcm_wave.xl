@@ -1,0 +1,36 @@
+// xl run examples/learn/extlibs/xge/04_write_and_read_pcm_wave.xl -- lesson-tone.wav
+// 需要发行目录中的 XGE 3.0.0、同目录模块及尚不存在的输出路径。
+// 预期输出 60 和 4，并生成包含 4 帧的 WAV。
+// 练习：增加一组左右声道值，用新的输出路径再运行一次。
+
+import xge
+from "./pcm_wave_fixture.xl" import lessonPcmWave
+
+func main(...) as int
+    if arg.length != 2 then
+        println("Usage: pass a new WAV path")
+        return 2
+    end
+    string target = string(arg[1])
+    array<int> pcm = array<int>[0, 16384, -16384, 8192, 0, 0, -8192, 4096]
+    bytes wave = lessonPcmWave(pcm)
+
+    auto writer = io.openWriter(target, io.createNew)
+    try
+        writer.writeAll(wave)
+    finally
+        writer.close()
+    end
+
+    // 读回实际写入的字节，再检查解码所得帧数。
+    bytes saved = file.readBytes(target)
+    assert saved == wave
+    auto clip = xge.decodeAudioClip(saved, maxDecodedBytes = uint64(1024))
+    try
+        println(saved.length)
+        println(clip.info().frames)
+    finally
+        clip.close()
+    end
+    return 0
+end

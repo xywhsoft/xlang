@@ -1,0 +1,11 @@
+// xl run examples/learn/extlibs/sox/02_label_stereo_measurements.xl
+// 需要 Windows 发行目录中的 SoX 1.0.0。预期输出 Left=12 和 Right=18。
+// 练习：把右声道的测量值改为 20，观察第二行。
+
+import sox
+
+array<int> peaks = array<int>[12, 18]
+// 保持两声道数据与本包的声道编号顺序一致。
+for channel in range(peaks.length)
+    println(sox.channelName(channel) + "=" + string(peaks[channel]))
+end

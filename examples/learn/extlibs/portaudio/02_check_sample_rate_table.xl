@@ -1,0 +1,9 @@
+// xl run examples/learn/extlibs/portaudio/02_check_sample_rate_table.xl
+// 需要 Windows 发行目录中的 PortAudio 1.0.0。预期输出 true 和 false。
+// 练习：把第二个采样率改成 44100。
+
+import portaudio
+
+// 这里只查询发行包内置的采样率表。设备能力需要按设备另行查询。
+println(portaudio.validRate(48000) != 0)
+println(portaudio.validRate(12345) != 0)

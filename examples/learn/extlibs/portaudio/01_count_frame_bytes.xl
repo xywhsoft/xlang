@@ -1,0 +1,14 @@
+// xl run examples/learn/extlibs/portaudio/01_count_frame_bytes.xl
+// 需要 Windows 发行目录中的 PortAudio 1.0.0。预期依次输出 Int16、4、256。
+// 练习：把格式改为码 4，观察每帧和整块的大小。
+
+import portaudio
+
+int sampleFormat = 8
+int channels = 2
+int frames = 64
+int frameBytes = channels * portaudio.bytesPerSample(sampleFormat)
+assert frameBytes > 0
+println(portaudio.sampleFormat(sampleFormat))
+println(frameBytes)
+println(frameBytes * frames)

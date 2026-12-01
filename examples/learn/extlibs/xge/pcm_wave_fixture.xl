@@ -1,0 +1,35 @@
+// 课例使用的最简 RIFF/WAVE 文件。固定为 8 kHz、双声道、16 位 PCM。
+
+func appendLE(Buffer output, int value, int width)
+    for offset in range(width)
+        assert output.appendByte((value >> (8 * offset)) & 255)
+    end
+end
+
+export func lessonPcmWave(array<int> samples) as bytes
+    int channels = 2
+    int rate = 8000
+    int bytesPerSample = 2
+    int bytesPerFrame = channels * bytesPerSample
+    assert samples.length > 0 and samples.length % channels == 0
+    int dataSize = samples.length * bytesPerSample
+
+    Buffer wave = Buffer(b"RIFF")
+    appendLE(wave, 36 + dataSize, 4)
+    assert wave.append(b"WAVEfmt ")
+    appendLE(wave, 16, 4) // fmt 块大小
+    appendLE(wave, 1, 2) // PCM 格式标记
+    appendLE(wave, channels, 2)
+    appendLE(wave, rate, 4)
+    appendLE(wave, rate * bytesPerFrame, 4)
+    appendLE(wave, bytesPerFrame, 2)
+    appendLE(wave, 8 * bytesPerSample, 2)
+
+    assert wave.append(b"data")
+    appendLE(wave, dataSize, 4)
+    for sample in samples
+        assert sample >= -32768 and sample <= 32767
+        appendLE(wave, sample, 2)
+    end
+    return wave.toBytes()
+end

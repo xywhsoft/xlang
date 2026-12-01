@@ -327,6 +327,28 @@
 
 - [在无窗口的 XUI 中构建路径](xui/01_headless_path.xl)
 
+## 音频数据与格式
+
+### XGE 3.0.0
+
+用程序生成短 PCM WAV，逐步验证解码结果。三个课例都使用 CPU 音频解码，无需音频设备。
+
+- [在内存中解码 WAV，读取声道、帧数和样本](xge/03_decode_pcm_wave_in_memory.xl)
+- [写出 WAV，再从磁盘读回来解码](xge/04_write_and_read_pcm_wave.xl)
+- [以解码后的字节数限制资源开销](xge/05_limit_decoded_audio_size.xl)
+
+[XGE 原版音频范例对照](xge/legacy-topics.md)
+
+### 音频参数与元数据（Windows）
+
+以下课例使用发行包的查询、换算和校验接口。
+
+- Libsndfile 1.0.0：[按扩展名查询容器](libsndfile/01_identify_format_from_extension.xl)，[拆分容器和样本格式码](libsndfile/02_split_container_and_sample_format.xl)。
+- Opus 1.0.0：[在 48 kHz 下读取帧时长](opus/01_read_frame_duration.xl)，[根据码率估算单帧字节预算](opus/02_estimate_frame_byte_budget.xl)。
+- PortAudio 1.0.0：[按帧数计算缓冲区字节数](portaudio/01_count_frame_bytes.xl)，[查询采样率表](portaudio/02_check_sample_rate_table.xl)。
+- SoX 1.0.0：[验证十分之一分贝表示的增益](sox/01_check_gain_parameter_range.xl)，[为双声道数据加上声道名称](sox/02_label_stereo_measurements.xl)。
+- TagLib 1.0.0：[读取 ID3 字段的显示名称](taglib/01_label_common_id3_fields.xl)，[检查 ISRC 文本的形状](taglib/02_check_isrc_text_shape.xl)。
+
 ## 压缩与归档
 
 先压缩一段文本或二进制数据，再练习分块、成员边界、截断和输出上限。最后用 ZIP 或 TAR 打包多个带路径的条目。TAR 课把完整归档再压成 gzip 文件。

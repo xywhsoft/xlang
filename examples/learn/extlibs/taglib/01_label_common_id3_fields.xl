@@ -1,0 +1,9 @@
+// xl run examples/learn/extlibs/taglib/01_label_common_id3_fields.xl
+// 需要 Windows 发行目录中的 TagLib 1.0.0。预期输出 Title 和 Artist。
+// 练习：把 TPE1 换成 TALB。
+
+import taglib
+
+// 已取得的元数据字段编号可以转换成供界面显示的名称。
+println(taglib.frameName("TIT2"))
+println(taglib.frameName("TPE1"))

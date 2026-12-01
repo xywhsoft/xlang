@@ -1,0 +1,10 @@
+// xl run examples/learn/extlibs/libsndfile/02_split_container_and_sample_format.xl
+// 需要 Windows 发行目录中的 Libsndfile 1.0.0。预期输出 WAV 和 PCM_16。
+// 练习：把低位的样本格式码改为 0x0003。
+
+import libsndfile
+
+// 格式标记同时包含容器和样本格式。用掩码分别取出。
+int format = 0x010002
+println(libsndfile.formatMajor(format & 0x0FFF0000))
+println(libsndfile.formatSubtype(format & 0x0000FFFF))
