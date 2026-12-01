@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/language/04-data/01_array_index.xl
+// 预期输出 green
+// 试一试：把下标换成 0 或 2，读出首项或末项。
+
+array<string> colors = array["red", "green", "blue"]
+// 下标从 0 开始。
+println(colors[1])

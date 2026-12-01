@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/language/04-data/02_nullable_default.xl
+// 预期输出两行，分别为 guest 和 Lin。
+// 试一试：把第二次赋值换成空字符串，观察它与 null 的区别。
+
+string? name = null
+println(name ?? "guest")
+
+name = "Lin"
+println(name ?? "guest")

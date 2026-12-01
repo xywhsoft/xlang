@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/language/04-data/03_currency.xl
+// 预期输出 0.3000
+// 试一试：加上 $0.0001，看看最后一位如何变化。
+
+// $ 字面量用四位小数表示金额。
+currency total = $0.1 + $0.2
+assert total == $0.3
+println(currency.format(total))

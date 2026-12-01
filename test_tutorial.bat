@@ -5,6 +5,9 @@ cd /d %~dp0
 call tools\xl6_toolchain_env.bat
 if errorlevel 1 exit /b 1
 
+python -X utf8 tools\check_learning_examples.py --track language --track stdlib
+if errorlevel 1 exit /b 1
+
 if not exist build\test\tutorial mkdir build\test\tutorial
 if not exist build\test\__xl_runtime mkdir build\test\__xl_runtime
 copy /Y release\win_x64\include\xl_runtime.h build\test\__xl_runtime\xl_runtime.h >nul

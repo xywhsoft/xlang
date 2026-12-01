@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/01-text/01_trim.xl
+// 预期输出 green tea
+// 试一试：在 green 和 tea 之间再加一个空格，观察中间的空白。
+
+string input = "  green tea\t"
+string cleaned = string.trim(input)
+println(cleaned)

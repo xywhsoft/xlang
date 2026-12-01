@@ -6,7 +6,8 @@
 
 - `docs/README.md`：DEMO6 唯一设计口径入口。后续设计、重构和实现默认只参考 `docs`。
 - `cgenrule/README.md`：代码生成规则对照表入口，用于追踪 xlang 写法到 C 代码的生成路径。
-- `release/win_x64/examples/README.md`：范例目录入口，说明当前可用写法、标准库范例、教学范例和功能套件。
+- [从范例学 xlang](examples/learn/README.md)：跨平台的语言、标准库和扩展库学习入口。学习顺序、验收与迁移见 [范例重构说明](docs/example-curriculum.md)。
+- `release/win_x64/examples/README.md`：发布树的范例导航与现有专题。
 - `test/README.md`：测试资产入口，说明主回归、用例前缀、测试数据和 C fixture 守门。
 - `release/win_x64/extlibs/README.md`：package/import 入口，说明扩展库系统发布资产。
 - `EXTLIB_NATIVE_TODO.md`：多 C 源扩展库和后续 native artifact 管理清单。

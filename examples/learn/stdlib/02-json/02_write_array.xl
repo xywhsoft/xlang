@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/02-json/02_write_array.xl
+// 预期输出 ["tea","coffee"]
+// 试一试：在数组末尾再加一种饮料。
+
+var drinks = ["tea", "coffee"]
+string text = json.stringify(drinks)
+println(text)

@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/extlibs/yaml/02_read_sequence.xl
+// 需要 YAML 2.0.0。预期输出两行，分别为 2 和 backup。
+// 试一试：加上第三个节点，再用下标 2 读出它。
+
+import yaml
+
+yaml.Document config = yaml.parse("servers: [primary, backup]\n")
+println(config.count("/servers"))
+println(config.scalar("/servers/1") ?? "missing")

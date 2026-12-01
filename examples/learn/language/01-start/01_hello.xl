@@ -1,0 +1,5 @@
+// 运行 xl run examples/learn/language/01-start/01_hello.xl
+// 预期输出 hello, xlang
+// 试一试：把引号内的文字换成自己的问候，再运行一次。
+
+println("hello, xlang")

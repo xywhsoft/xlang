@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/01-text/02_utf8_length.xl
+// 预期输出两行，分别为 2 和 4。
+// 试一试：把 A 换成另一枚汉字，分别预测两个长度。
+
+string label = "A茶"
+println(string.len(label))
+println(string.byteLen(label))

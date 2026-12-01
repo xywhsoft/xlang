@@ -21,6 +21,8 @@
 - `test.bat`：主回归调度入口，先完成构建、清理和工具链准备，再按顺序运行 `test/suites` 下的分类套件。
 - `test_smoke.bat`：快速冒烟入口，覆盖构建、核心文档/源码/工具接线、CLI 基础阶段、ABI、source import/package、容器运行和一个标准库运行样本。
 - `test_all.bat`：完整回归入口，串联主回归、tutorial 和 DLL 测试。
+- `tools/check_learning_examples.py`：真实编译器逐个检查和运行[学习范例](../examples/learn/README.md)，逐字对比预期标准输出。`--install` 同时复制到所选平台发布树。Windows `test_tutorial.bat` 和 Linux `test_linux.sh` 执行语言与标准库课程。已安装课程所需扩展包时，可直接运行脚本验收全部课程。
+
 - `test_tutorial.bat`：教学范例回归。
 - `test_feature_suite.bat`：功能范例套件回归。
 - `test_dll.bat`：`xl.dll` 嵌入式运行库回归。

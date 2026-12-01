@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/language/01-start/02_variables.xl
+// 预期输出 5
+// 试一试：把起始库存改为 10，先算出输出，再运行验证。
+
+int stock = 2
+stock = stock + 3
+println(stock)

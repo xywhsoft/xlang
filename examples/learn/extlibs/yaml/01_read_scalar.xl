@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/extlibs/yaml/01_read_scalar.xl
+// 需要 YAML 2.0.0。预期输出 primary。
+// 试一试：把路径改为 /service/missing，观察备用文本。
+
+import yaml
+
+string source = "service:\n  profile: primary\n"
+yaml.Document config = yaml.parse(source)
+// /service/profile 先进入 service，再选择 profile。
+println(config.scalar("/service/profile") ?? "default")

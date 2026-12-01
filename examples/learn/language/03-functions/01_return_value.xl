@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/language/03-functions/01_return_value.xl
+// 预期输出 12
+// 试一试：在下一行再调用一次，传入 5 和 6。
+
+func area(int width, int height) as int
+    return width * height
+end
+
+println(area(3, 4))

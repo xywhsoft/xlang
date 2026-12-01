@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/02-json/01_read_field.xl
+// 预期输出 tea
+// 试一试：加入数字字段 quantity，再用 int 读取它。
+
+var order = json.parse(`{"drink":"tea"}`)
+string drink = string(order["drink"])
+println(drink)

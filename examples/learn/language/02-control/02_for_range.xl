@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/language/02-control/02_for_range.xl
+// 预期输出 10
+// 试一试：把上界 5 改为 6，预测总和。
+
+int total = 0
+// range(1, 5) 依次产生 1、2、3、4。
+for number in range(1, 5)
+    total += number
+end
+println(total)

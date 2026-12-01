@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/language/01-start/03_type_inference.xl
+// 预期输出 7
+// 试一试：把 auto 换成 int，观察输出是否改变。
+
+// 编译器从整数表达式推断 total 的类型为 int。
+auto total = 3 + 4
+println(total)

@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/language/02-control/01_if_else.xl
+// 预期输出 free shipping
+// 试一试：分别用 49 和 50 测试免运费的边界。
+
+int amount = 60
+if amount >= 50 then
+    println("free shipping")
+else
+    println("shipping applies")
+end

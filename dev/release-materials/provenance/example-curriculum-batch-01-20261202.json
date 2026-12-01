@@ -1,0 +1,111 @@
+{
+  "schema": 1,
+  "date": "2026-12-02",
+  "batch": 1,
+  "scope": "Installed beginner language, standard library and YAML lessons",
+  "externalPublishPerformed": false,
+  "curriculum": "examples/learn",
+  "sources": [
+    {
+      "path": "catalog.json",
+      "sha256": "a8f861c5766e6f2172aa7f754c195e4832f717613d70d4759a723f75d043e7e4"
+    },
+    {
+      "path": "extlibs/yaml/01_read_scalar.xl",
+      "sha256": "5c47e4c2df955fa75510bf8c0d30dab9364397d901257af1a20ab7fc41e4701c"
+    },
+    {
+      "path": "extlibs/yaml/02_read_sequence.xl",
+      "sha256": "2dee1aa5d637679cfe48cf2c451f80876d46a5e4ae4261f81a3ddfd657a774af"
+    },
+    {
+      "path": "extlibs/yaml/03_invalid_document.xl",
+      "sha256": "8702cf4f95c4b52ee001f3cced694a58042042b2ab3d40dcb34f7cacfa452ca0"
+    },
+    {
+      "path": "language/01-start/01_hello.xl",
+      "sha256": "a5033922d4e3b2571551983eefa9a476055c556b3516c7c6bd4ef0dea2808ed4"
+    },
+    {
+      "path": "language/01-start/02_variables.xl",
+      "sha256": "d08c2f9c3228f04da6ae1a087047352d399599bbf801b43429b814a95a6fc785"
+    },
+    {
+      "path": "language/01-start/03_type_inference.xl",
+      "sha256": "80bcbb964dabea3c9dc2aeb2f3fd1bf16c69b30115d4d764deac029b1f6681b5"
+    },
+    {
+      "path": "language/02-control/01_if_else.xl",
+      "sha256": "c3bf22974456d526ede46757d1472dda85d41a51ca30e6b14786f717b1b4ff05"
+    },
+    {
+      "path": "language/02-control/02_for_range.xl",
+      "sha256": "709315ecaa4ec07db5430d9248c708e40e0390c78429df669cf7b2c3e38dbb0b"
+    },
+    {
+      "path": "language/03-functions/01_return_value.xl",
+      "sha256": "490f6b447062cc1088133e6f1820debe1f961a34dc35eb9892c0da0d9f8422de"
+    },
+    {
+      "path": "language/04-data/01_array_index.xl",
+      "sha256": "c97757830ba56d15f7f6af10875963e0bca46db8d839b4ef84bcbe5c3fa22b02"
+    },
+    {
+      "path": "language/04-data/02_nullable_default.xl",
+      "sha256": "e78c7eb3a6cff6807c00759022a5001fe06b92bd756a9a0438073f1042391270"
+    },
+    {
+      "path": "language/04-data/03_currency.xl",
+      "sha256": "40a011bdedc733b52aa4554511c0dce9f7c0b5cfb2b4675e84ffe57e3d69f1e3"
+    },
+    {
+      "path": "README.md",
+      "sha256": "4a2d1ae2c7afc8e72d719f6404da329b4f612a5bd9b098ea47932d52dbf8f787"
+    },
+    {
+      "path": "stdlib/01-text/01_trim.xl",
+      "sha256": "6aace68583ac66428f2c897285efc780675e35f5987cdd11988745390b2fb5a1"
+    },
+    {
+      "path": "stdlib/01-text/02_utf8_length.xl",
+      "sha256": "f575106b1ddbdd1dedc6357aed38b80671c1c0e44f85af1ec058fc56540677bc"
+    },
+    {
+      "path": "stdlib/02-json/01_read_field.xl",
+      "sha256": "bc62e863127a0589939dec9e6267b43a51275ddfd0c0ef6353384bf3e99db6a1"
+    },
+    {
+      "path": "stdlib/02-json/02_write_array.xl",
+      "sha256": "009e8e9977c481f464878403a8c04794afafbb6439f01dec5002d6678b3dc109"
+    }
+  ],
+  "platforms": {
+    "win_x64": {
+      "runtime": {
+        "xl.exe": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d",
+        "xl.dll": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341",
+        "xlc.dll": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+      },
+      "entrySha256": "d67119de72a8d169601b3b9634c2b96514a23997b40f5bf56a47d3d8efbf94d6",
+      "extensionManifestSha256": "c11e03a6719f5d209d98fbb52c7da13b45b591f896894ff6db7ede2be4587a33",
+      "checkAndJit": 16,
+      "aot": 16
+    },
+    "linux_x64": {
+      "runtime": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+        "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+      },
+      "entrySha256": "caa0bf5d1a6007ba32c1d90bae37759132bd87111b72ca5e231ce56a8105e43e",
+      "extensionManifestSha256": "9370016ca9ada2d3b7b606230d74d4c1a5b5c74b025d8dbede66408f10484ef3",
+      "checkAndJit": 16,
+      "aot": 0
+    }
+  },
+  "existingExampleWiring": {
+    "references": 210,
+    "runners": 4,
+    "resolverTests": 6
+  }
+}

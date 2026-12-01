@@ -1,0 +1,97 @@
+{
+  "schema": 1,
+  "lessons": [
+    {
+      "path": "language/01-start/01_hello.xl",
+      "title": "打印第一行",
+      "stdout": "hello, xlang\n"
+    },
+    {
+      "path": "language/01-start/02_variables.xl",
+      "title": "声明和更新变量",
+      "stdout": "5\n"
+    },
+    {
+      "path": "language/01-start/03_type_inference.xl",
+      "title": "推断局部变量类型",
+      "stdout": "7\n"
+    },
+    {
+      "path": "language/02-control/01_if_else.xl",
+      "title": "按条件选择分支",
+      "stdout": "free shipping\n"
+    },
+    {
+      "path": "language/02-control/02_for_range.xl",
+      "title": "用 range 重复累加",
+      "stdout": "10\n"
+    },
+    {
+      "path": "language/03-functions/01_return_value.xl",
+      "title": "由函数返回一个值",
+      "stdout": "12\n"
+    },
+    {
+      "path": "language/04-data/01_array_index.xl",
+      "title": "按下标读取数组",
+      "stdout": "green\n"
+    },
+    {
+      "path": "language/04-data/02_nullable_default.xl",
+      "title": "为可空值提供默认值",
+      "stdout": "guest\nLin\n"
+    },
+    {
+      "path": "language/04-data/03_currency.xl",
+      "title": "用 currency 精确累加金额",
+      "stdout": "0.3000\n"
+    },
+    {
+      "path": "stdlib/01-text/01_trim.xl",
+      "title": "去掉输入两端的空白",
+      "stdout": "green tea\n"
+    },
+    {
+      "path": "stdlib/01-text/02_utf8_length.xl",
+      "title": "区分字符数与 UTF-8 字节数",
+      "stdout": "2\n4\n"
+    },
+    {
+      "path": "stdlib/02-json/01_read_field.xl",
+      "title": "解析 JSON 并读取字段",
+      "stdout": "tea\n"
+    },
+    {
+      "path": "stdlib/02-json/02_write_array.xl",
+      "title": "把数组转成 JSON 文本",
+      "stdout": "[\"tea\",\"coffee\"]\n"
+    },
+    {
+      "path": "extlibs/yaml/01_read_scalar.xl",
+      "title": "用路径读取 YAML 标量",
+      "stdout": "primary\n",
+      "extension": {
+        "name": "yaml",
+        "version": "2.0.0"
+      }
+    },
+    {
+      "path": "extlibs/yaml/02_read_sequence.xl",
+      "title": "读取 YAML 序列的长度和元素",
+      "stdout": "2\nbackup\n",
+      "extension": {
+        "name": "yaml",
+        "version": "2.0.0"
+      }
+    },
+    {
+      "path": "extlibs/yaml/03_invalid_document.xl",
+      "title": "检查 YAML 解析失败",
+      "stdout": "invalid YAML\n",
+      "extension": {
+        "name": "yaml",
+        "version": "2.0.0"
+      }
+    }
+  ]
+}

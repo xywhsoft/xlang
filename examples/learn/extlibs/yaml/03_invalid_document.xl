@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/yaml/03_invalid_document.xl
+// 需要 YAML 2.0.0。预期输出 invalid YAML。
+// 试一试：补上右方括号，观察合法输入的分支。
+
+import yaml
+
+// 需要自行决定如何提示用户时，可先构造对象，再查询解析状态。
+yaml.Document config = yaml.Document("servers: [primary, backup\n")
+if config.valid() then
+    println("valid YAML")
+else
+    assert config.errorMessage() != ""
+    println("invalid YAML")
+end
