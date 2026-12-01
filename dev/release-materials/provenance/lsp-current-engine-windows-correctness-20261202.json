@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "status": "performance-pending",
+  "platform": "win_x64",
+  "candidateVersion": "0.136",
+  "installedVersion": "0.110",
+  "candidate": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\windows-current-candidate-report.json",
+    "sha256": "a8ceb254cfd93daad89b3280f9df21455b06f9fc715333b0066c1fc6ed6f2bcb",
+    "bytes": 2767
+  },
+  "readiness": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\windows-current-correctness-readiness.json",
+    "sha256": "67129564e4d6248f939ac7694d3cfc5572e23fd4b269245d82b057f4875767f4",
+    "bytes": 2972
+  },
+  "gui": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\windows-final-current\\paired-gui-qa-1796149653468621600\\result.json",
+    "sha256": "35e9adbe51cb82fbf63c91c17b3aaa85d743078af8b71132d43c0521881c72ad",
+    "bytes": 185709
+  },
+  "guiChecks": 13,
+  "catalog": {
+    "commands.json": "8c87cb2f5219f2a6719d06617957376d133f0b7a8f867b79d154a870a45a5d79",
+    "catalog-sources/index.json": "1ce28bece187b416b74df1d193f3f7e5d90895afd8f8546f2dd9bfbab5fd716b"
+  },
+  "protocol": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\windows-reviewed-protocol-1796147027889643300\\result.json",
+    "sha256": "3bfa6fd01f51003e217669f4f57c08770f6b9f7f2b1f1cc066163cd315cc1ba8",
+    "bytes": 27642
+  },
+  "protocolGroups": 48,
+  "workspace": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\windows-reviewed-workspace\\result.json",
+    "sha256": "74f92031896059e6854e8714fd44971818ff4716fd5ebc35b731496b678ac09b",
+    "bytes": 429636
+  },
+  "sourceLines": 109256,
+  "functional": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\windows-current-functional\\qualification.json",
+    "sha256": "43e8534fda7726d6f05618b6e3f07ccbf22c9e46ca463231bbdcc03994f20b76",
+    "bytes": 3132
+  },
+  "functionalQueries": 720,
+  "functionalProcesses": 48,
+  "candidateHashes": {
+    "xlang_ide.exe": "f7b161480acf53175d7270e2599d9296c412a5f38214eb95be694033c70403c3",
+    "xlang-ls.exe": "327bce350a877ebadf1af35cdfa0b310a801692221a8d8f7553a6d0e2e659f65",
+    "xlang_ide_xge.dll": "d7c698217f6820944f74ea0646d8084145e4c19b188b9474300276b4ccfd5158",
+    "gui-candidate-build-inputs.json": "aebacd0401efab27789673cc9b995c7735cf7bbd5b9df88f9d07f40f8775c783"
+  },
+  "installedHashes": {
+    "xl.exe": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d",
+    "xl.dll": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341",
+    "xlc.dll": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide.exe": "1230bab2e0bed4f695fc0d7a3df89fbd161669e36b65f8744ab4d6caf2bd8ca8",
+    "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+    "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2"
+  }
+}
