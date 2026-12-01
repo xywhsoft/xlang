@@ -1,0 +1,13 @@
+// xl run examples/learn/extlibs/lmdb/01_round_trip_key_value_record.xl
+// 需要 Windows 发行目录中的 LMDB 1.0.0。预期输出 000374656100000003e7bbbf 和 tea=绿。
+// 练习：把值换成 "green"，核对长度字段。
+
+import lmdb
+
+func main(...) as int
+    // 用当前包的文本记录辅助接口，长度按 UTF-8 字节计。
+    string record = lmdb.encodeKV("tea", "绿")
+    println(record)
+    println(lmdb.decodeKey(record) + "=" + lmdb.decodeValue(record))
+    return 0
+end

@@ -1,0 +1,11 @@
+// xl run examples/learn/extlibs/memcached/01_build_multi_key_get.xl
+// 需要 Windows 发行目录中的 Memcached 1.0.0。预期输出 get tea rice 和 true。
+// 练习：把第二个键换成 beans，核对请求行。
+
+import memcached
+
+string command = memcached.buildGet(array<string>["tea", "rice"])
+int contentLength = string.byteLen(command) - 2
+println(string.slice(command, 0, contentLength))
+// 文本协议命令以 CRLF 结束。
+println(string.slice(command, contentLength, 2) == "\r\n")

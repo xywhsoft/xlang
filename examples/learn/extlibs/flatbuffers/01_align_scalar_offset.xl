@@ -1,0 +1,13 @@
+// xl run examples/learn/extlibs/flatbuffers/01_align_scalar_offset.xl
+// 需要 Windows 发行目录中的 FlatBuffers 1.0.0。预期输出 8、1 和 16。
+// 练习：把初始字节偏移改为 8，核对填充量。
+
+import flatbuffers
+
+// 布局辅助接口以字节为单位。double 的类型编号为 10。
+int width = flatbuffers.typeSize(10)
+int offset = 7
+int aligned = flatbuffers.align(offset, width)
+println(aligned)
+println(aligned - offset)
+println(aligned + width)

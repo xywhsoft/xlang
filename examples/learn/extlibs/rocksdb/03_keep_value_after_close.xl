@@ -1,0 +1,28 @@
+// xl run examples/learn/extlibs/rocksdb/03_keep_value_after_close.xl
+// 需要 RocksDB 2.0.0。预期输出 tea。
+// 练习：更改写入的值，再观察数据库关闭后仍可读取的内容。
+
+import rocksdb
+
+func readOwnedValue(string path) as cbytes?
+    auto db = rocksdb.open(path, exclusive = true)
+    try
+        db.put(b"sample", b"tea")
+        return db.get(b"sample")
+    finally
+        db.close()
+    end
+end
+
+func main(...) as int
+    string work = dir.temp(prefix="xlang-rocksdb-owned-")
+    try
+        auto value = readOwnedValue(path.join(work, "stock"))
+        // 此时数据库已关闭。拥有型读取结果仍在当前作用域内。
+        assert value != null
+        println(encoding.decodeUtf8(value ?? b""))
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

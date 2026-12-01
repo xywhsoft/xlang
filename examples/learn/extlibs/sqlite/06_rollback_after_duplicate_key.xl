@@ -1,0 +1,26 @@
+// xl run examples/learn/extlibs/sqlite/06_rollback_after_duplicate_key.xl
+// 需要 Windows 发行目录中的 SQLite 0.1.0。预期输出 false 和 0。
+// 练习：把第二次插入的主键改成 2，观察提交分支。
+
+import sqlite
+
+func main(...) as int
+    auto db = sqlite.memory()
+    try
+        assert db.execute("create table batches(id integer primary key)")
+        assert db.begin()
+        assert db.execute("insert into batches values(1)")
+        bool accepted = db.execute("insert into batches values(1)")
+        if accepted then
+            assert db.commit()
+        else
+            // 应用把两次写入视作一起成功或一起撤销。
+            assert db.rollback()
+        end
+        println(accepted)
+        println(db.query("select count(*) as total from batches")[0]["total"])
+    finally
+        assert db.close() == sqlite.SQLITE_OK
+    end
+    return 0
+end

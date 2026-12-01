@@ -186,20 +186,42 @@
 - [打开和关闭内存数据库](sqlite/01_open_memory.xl)
 - [执行查询并读取第一列](sqlite/02_read_query.xl)
 - [用参数绑定向 SQLite 查询传值](sqlite/03_bind_parameter.xl)
+- [提交事务，再重新打开文件读取](sqlite/04_commit_and_reopen.xl)
+- [用保存点撤销事务中较晚的改动](sqlite/05_rollback_to_savepoint.xl)
+- [遇到重复主键时回滚整个事务](sqlite/06_rollback_after_duplicate_key.xl)
 
 ### LevelDB 2.0.0
 
-从写入和读取开始，再比较缺键和零长度的值。
+从写入和读取开始，再区分缺键、空值和含零字节的键。
 
 - [在 LevelDB 中写入并按键读取](leveldb/01_put_get.xl)
 - [区分 LevelDB 缺键和空值](leveldb/02_missing_and_empty.xl)
+- [用中间含零字节的键区分两条记录](leveldb/03_keep_binary_keys_distinct.xl)
 
 ### RocksDB 2.0.0
 
-先重开已有数据库，再按键删除数据。两课都自行清理临时数据。
+先重开已有数据库，再按键删除数据，最后在数据库关闭后使用已取出的值。三课都自行清理临时数据。
 
 - [关闭 RocksDB 后重新打开并读取数据](rocksdb/01_reopen.xl)
 - [移除 RocksDB 中已有的键](rocksdb/02_remove_key.xl)
+- [关闭数据库后使用调用方持有的值](rocksdb/03_keep_value_after_close.xl)
+
+### 记录布局、键与向量距离（Windows）
+
+- LMDB 1.0.0：[往返短文本键值记录](lmdb/01_round_trip_key_value_record.xl)，[按页面大小估算载荷用量](lmdb/02_estimate_pages_for_payload.xl)。
+- FlatBuffers 1.0.0：[计算标量对齐](flatbuffers/01_align_scalar_offset.xl)，[计算虚表的字段槽偏移](flatbuffers/02_find_vtable_slot.xl)。
+- etcd 1.0.0：[将短文本键写成十六进制并还原](etcd/01_round_trip_key_hex.xl)，[生成不同方案名的端点文本](etcd/02_format_endpoint_address.xl)。
+- HNSWlib 1.0.0：[比较两个候选与查询点的平方距离](hnswlib/01_compare_squared_distances.xl)。
+
+这些课使用发行包已提供的记录、布局与数值辅助函数。
+
+### Memcached 1.0.0（Windows）
+
+直接读写本地内存中的文本协议报文。
+
+- [生成读取多个键的命令](memcached/01_build_multi_key_get.xl)
+- [从响应读出含零字节和非 UTF-8 字节的值](memcached/02_read_binary_reply_value.xl)
+- [等到 END 行后解析完整响应](memcached/03_wait_for_complete_reply.xl)
 
 ### MySQL 2.0.0
 

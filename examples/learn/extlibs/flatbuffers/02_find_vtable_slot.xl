@@ -1,0 +1,9 @@
+// xl run examples/learn/extlibs/flatbuffers/02_find_vtable_slot.xl
+// 需要 Windows 发行目录中的 FlatBuffers 1.0.0。预期输出 4 和 10。
+// 练习：把第二个字段编号改成 2。
+
+import flatbuffers
+
+// 从虚表的起点算起，头部占 4 字节，每个字段槽占 2 字节。
+println(flatbuffers.vtableOffset(0))
+println(flatbuffers.vtableOffset(3))

@@ -1,0 +1,11 @@
+// xl run examples/learn/extlibs/etcd/02_format_endpoint_address.xl
+// 需要 Windows 发行目录中的 etcd 1.0.0。
+// 预期依次输出 http://localhost:2379 和 https://localhost:2379。
+// 练习：换用端口 2380，核对两个地址如何变化。
+
+import etcd
+
+// 只拼接待显示的地址。最后一个参数控制所用的方案名。
+int port = 2379
+println(etcd.endpoint("localhost", port, 0))
+println(etcd.endpoint("localhost", port, 1))

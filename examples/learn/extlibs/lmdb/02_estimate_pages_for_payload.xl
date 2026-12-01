@@ -1,0 +1,12 @@
+// xl run examples/learn/extlibs/lmdb/02_estimate_pages_for_payload.xl
+// 需要 Windows 发行目录中的 LMDB 1.0.0。预期输出 2 和 4095。
+// 练习：把载荷改为 4096 字节，观察刚好占满一页的结果。
+
+import lmdb
+
+// 已知页面字节数时，可先估算容纳这份载荷所需的整页数量。
+int page = 4096
+int size = 4097
+int pages = lmdb.pagesNeeded(size, page)
+println(pages)
+println(pages * page - size)

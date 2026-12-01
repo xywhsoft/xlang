@@ -1,0 +1,15 @@
+// xl run examples/learn/extlibs/memcached/03_wait_for_complete_reply.xl
+// 需要 Windows 发行目录中的 Memcached 1.0.0。预期输出 0、25、abc。
+// 练习：把三字节载荷 abc 换成 xyz，再验证帧长度。
+
+import memcached
+
+func main(...) as int
+    Buffer pending = Buffer(b"VALUE tea 0 3\r\nabc\r\n")
+    // 还没收到 END 行，此时 frameSize 返回 0。
+    println(memcached.frameSize(pending))
+    assert pending.append(b"END\r\n")
+    println(memcached.frameSize(pending))
+    println(memcached.parseResponse(pending)["items"][0]["data"])
+    return 0
+end

@@ -1,0 +1,26 @@
+// xl run examples/learn/extlibs/leveldb/03_keep_binary_keys_distinct.xl
+// 需要 LevelDB 2.0.0。预期输出 short 和 full。
+// 练习：给带零的键换一个后缀，记得在读取时使用同一个键。
+
+import leveldb
+
+func main(...) as int
+    string work = dir.temp(prefix="xlang-leveldb-binary-")
+    try
+        auto db = leveldb.open(path.join(work, "stock"), exclusive = true)
+        try
+            bytes shortKey = b"ab"
+            bytes fullKey = b"ab\x00c"
+            // 键按字节和长度比较，零字节可以出现在中间。
+            db.put(shortKey, b"short")
+            db.put(fullKey, b"full")
+            println(encoding.decodeUtf8(db.get(shortKey) ?? b""))
+            println(encoding.decodeUtf8(db.get(fullKey) ?? b""))
+        finally
+            db.close()
+        end
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

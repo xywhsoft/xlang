@@ -2198,6 +2198,195 @@
         }
       },
       {
+        "path": "extlibs/etcd/01_round_trip_key_hex.xl",
+        "title": "将键转成十六进制再还原",
+        "stdout": "2f73686f702fe88cb6\n/shop/茶\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "etcd",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/etcd/02_format_endpoint_address.xl",
+        "title": "构造 HTTP 和 HTTPS 端点",
+        "stdout": "http://localhost:2379\nhttps://localhost:2379\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "etcd",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/flatbuffers/01_align_scalar_offset.xl",
+        "title": "计算标量的对齐偏移",
+        "stdout": "8\n1\n16\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "flatbuffers",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/flatbuffers/02_find_vtable_slot.xl",
+        "title": "计算虚表的字段槽偏移",
+        "stdout": "4\n10\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "flatbuffers",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/hnswlib/01_compare_squared_distances.xl",
+        "title": "比较向量的平方距离",
+        "stdout": "2\n13\ntrue\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "hnswlib",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/leveldb/03_keep_binary_keys_distinct.xl",
+        "title": "区分含零字节的二进制键",
+        "stdout": "short\nfull\n",
+        "extension": {
+          "name": "leveldb",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/lmdb/01_round_trip_key_value_record.xl",
+        "title": "编码并解码键值记录",
+        "stdout": "000374656100000003e7bbbf\ntea=绿\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "lmdb",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/lmdb/02_estimate_pages_for_payload.xl",
+        "title": "估算数据占用的页数",
+        "stdout": "2\n4095\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "lmdb",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/memcached/01_build_multi_key_get.xl",
+        "title": "构造多键读取请求",
+        "stdout": "get tea rice\ntrue\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "memcached",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/memcached/02_read_binary_reply_value.xl",
+        "title": "从响应读取二进制值",
+        "stdout": "tea\n4100ff\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "memcached",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/memcached/03_wait_for_complete_reply.xl",
+        "title": "等到结束行后解析完整响应",
+        "stdout": "0\n25\nabc\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "memcached",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/rocksdb/03_keep_value_after_close.xl",
+        "title": "关闭数据库后读取拥有的值",
+        "stdout": "tea\n",
+        "extension": {
+          "name": "rocksdb",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/sqlite/04_commit_and_reopen.xl",
+        "title": "提交事务后重新打开文件",
+        "stdout": "7\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "sqlite",
+          "version": "0.1.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/sqlite/05_rollback_to_savepoint.xl",
+        "title": "回退到保存点并提交其余写入",
+        "stdout": "2\n1\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "sqlite",
+          "version": "0.1.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/sqlite/06_rollback_after_duplicate_key.xl",
+        "title": "遇到重复键后回滚整个事务",
+        "stdout": "false\n0\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "sqlite",
+          "version": "0.1.0",
+          "abiVersion": "1"
+        }
+      },
+      {
         "path": "extlibs/aho-corasick/01_find_keyword_offsets.xl",
       "title": "定位多个关键词的字节区间",
       "stdout": "tea [4,7)\nrice [8,12)\n",

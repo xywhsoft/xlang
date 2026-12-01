@@ -1,0 +1,13 @@
+// xl run examples/learn/extlibs/hnswlib/01_compare_squared_distances.xl
+// 需要 Windows 发行目录中的 HNSWlib 1.0.0。预期输出 2、13、true。
+// 练习：把查询改成 "4,4"，观察哪个候选更近。
+
+import hnswlib
+
+// 当前辅助接口接收同维的非负整数坐标文本。
+string query = "2,1"
+float first = hnswlib.l2sq(query, "1,2")
+float second = hnswlib.l2sq(query, "4,4")
+println(float.format(first, ".0"))
+println(float.format(second, ".0"))
+println(first < second)

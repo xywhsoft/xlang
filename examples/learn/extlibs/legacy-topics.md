@@ -6,6 +6,15 @@
 
 | 原版脚本 | 逐课入口 | 深入练习 |
 | --- | --- | --- |
+| `database/leveldb.xl` | [写入并读取](leveldb/01_put_get.xl)、[区分二进制键](leveldb/03_keep_binary_keys_distinct.xl) | 原版需要将 `XLANG_KV_PATH` 指向尚未创建的数据库目录，再用同步写入和重开验证持久化。 |
+| `database/rocksdb.xl` | [重开数据库](rocksdb/01_reopen.xl)、[关闭后使用读取结果](rocksdb/03_keep_value_after_close.xl) | 原版需要将 `XLANG_KV_PATH` 指向尚未创建的数据库目录，再对含零字节的键值验证持久化。 |
+| `database/sqlite.xl` | [提交后重新打开](sqlite/04_commit_and_reopen.xl)、[写入失败后回滚](sqlite/06_rollback_after_duplicate_key.xl) | 原版还演示多种值类型与错误诊断。 |
+| `database/sqlite_basic.xl` | [内存数据库](sqlite/01_open_memory.xl)、[回退到保存点](sqlite/05_rollback_to_savepoint.xl) | 原版还演示重复绑定、整笔事务回滚和二进制列。 |
+| `database/lmdb.xl` | [短文本记录往返](lmdb/01_round_trip_key_value_record.xl)、[估算页数](lmdb/02_estimate_pages_for_payload.xl) | 原版还比较键并估算多条记录的空间。 |
+| `data_format/flatbuffers.xl` | [计算标量对齐](flatbuffers/01_align_scalar_offset.xl)、[计算虚表的字段槽](flatbuffers/02_find_vtable_slot.xl) | 原版还查询类型和构造器状态的名称。 |
+| `database/etcd.xl` | [显示与还原键](etcd/01_round_trip_key_hex.xl)、[生成端点文本](etcd/02_format_endpoint_address.xl) | 原版还查询方法、排序和事件的名称。 |
+| `database/memcached.xl` | [构造多键命令](memcached/01_build_multi_key_get.xl)、[读回二进制值](memcached/02_read_binary_reply_value.xl)、[等到完整响应](memcached/03_wait_for_complete_reply.xl) | 原版还读取模拟的未命中和统计响应。 |
+| `ai_ml/hnswlib.xl` | [比较两个候选的平方距离](hnswlib/01_compare_squared_distances.xl) | 原版还调用参数和大小估算辅助函数。 |
 | `net/canbus.xl` | [标准标识符和载荷往返](canbus/01_round_trip_standard_fields.xl)、[比较扩展表示](canbus/02_compare_identifier_widths.xl) | 原版还展示 8 字节载荷。 |
 | `net/modbus.xl` | [构造只读请求](modbus/01_build_read_only_request.xl)、[读回寄存器](modbus/02_decode_register_response.xl)、[检查异常码](modbus/03_read_exception_code.xl) | 原版还列出其他功能码的报文。 |
 | `net/coap.xl` | [构造单路径段 GET](coap/01_encode_get_path.xl)、[读取确认应答头](coap/02_read_response_header.xl) | 原版还展示 PUT 与参数名称。多段路径的现行编码限制见课程入口。 |

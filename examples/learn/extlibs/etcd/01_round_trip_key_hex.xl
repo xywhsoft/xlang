@@ -1,0 +1,11 @@
+// xl run examples/learn/extlibs/etcd/01_round_trip_key_hex.xl
+// 需要 Windows 发行目录中的 etcd 1.0.0。预期输出 2f73686f702fe88cb6 和 /shop/茶。
+// 练习：把键名中的 茶 改成 米，观察 UTF-8 字节。
+
+import etcd
+
+// 用包的十六进制辅助接口展示短文本键，再还原成文本。
+string key = "/shop/茶"
+string encoded = etcd.encodeKey(key)
+println(encoded)
+println(etcd.decodeKey(encoded))

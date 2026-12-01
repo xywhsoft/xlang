@@ -1,0 +1,26 @@
+// xl run examples/learn/extlibs/sqlite/05_rollback_to_savepoint.xl
+// 需要 Windows 发行目录中的 SQLite 0.1.0。预期输出 2 和 1。
+// 练习：删除 rollback to 语句，观察两次计数。
+
+import sqlite
+
+func main(...) as int
+    auto db = sqlite.memory()
+    try
+        assert db.execute("create table drafts(name text)")
+        assert db.begin()
+        assert db.execute("insert into drafts values('tea')")
+        assert db.execute("savepoint revision")
+        assert db.execute("insert into drafts values('rice')")
+        println(db.query("select count(*) as total from drafts")[0]["total"])
+
+        // 回到保存点保留更早的修改。之后释放保存点并提交外层事务。
+        assert db.execute("rollback to revision")
+        assert db.execute("release revision")
+        assert db.commit()
+        println(db.query("select count(*) as total from drafts")[0]["total"])
+    finally
+        assert db.close() == sqlite.SQLITE_OK
+    end
+    return 0
+end

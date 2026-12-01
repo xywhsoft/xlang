@@ -1,0 +1,15 @@
+// xl run examples/learn/extlibs/memcached/02_read_binary_reply_value.xl
+// 需要 Windows 发行目录中的 Memcached 1.0.0。预期输出 tea 和 4100ff。
+// 练习：把第一个载荷字节从 A 改成 B，长度仍为 3。
+
+import memcached
+
+func main(...) as int
+    // VALUE 头中的字节数界定二进制值的范围。
+    Buffer reply = Buffer(b"VALUE tea 0 3\r\nA\x00\xFF\r\nEND\r\n")
+    var decoded = memcached.parseResponse(reply)
+    var entry = decoded["items"][0]
+    println(entry["key"])
+    println(codec.hexEncode(entry["data"] as bytes))
+    return 0
+end
