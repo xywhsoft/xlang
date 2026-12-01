@@ -68,6 +68,32 @@ static int newlineEdits(void)
     return 0;
 }
 
+static int batchLineIndexes(void)
+{
+    const char* original="top\rπ\r\n😀 tail\nend\n";
+    const char* expected="top\r\nα\r\n😀 中\nlast\nfinish\n";
+    xls_text_edit changes[]={edit(3,0,3,3,"last\nline"),edit(2,2,2,7," 中"),
+        edit(1,0,1,0,"\n"),edit(1,0,1,1,"α"),edit(4,0,4,4,"finish")};
+    enum xls_text_error error;
+    xls_text* base=xlsTextCreate(original,strlen(original),4096,&error);
+    xls_text* fresh=xlsTextCreate(expected,strlen(expected),4096,&error);
+    CHECK(base && fresh);
+    xls_text* result=xlsTextApply(base,changes,sizeof(changes)/sizeof(*changes),4096,&error);
+    CHECK(result && error==XLS_TEXT_OK && !strcmp(xlsTextData(result),expected));
+    CHECK(xlsTextLines(result)==xlsTextLines(fresh));
+    for(size_t offset=0;offset<=strlen(expected);++offset) {
+        xls_position a,b;
+        int valid=xlsTextPosition(fresh,offset,&a);
+        CHECK(valid==xlsTextPosition(result,offset,&b));
+        if(valid)CHECK(a.line==b.line && a.character==b.character);
+    }
+    changes[4]=edit(2,1,2,2,"invalid");
+    CHECK(!xlsTextApply(base,changes,sizeof(changes)/sizeof(*changes),4096,&error) && error==XLS_TEXT_RANGE);
+    CHECK(!strcmp(xlsTextData(base),original));
+    xlsTextRelease(base);xlsTextRelease(fresh);xlsTextRelease(result);
+    return 0;
+}
+
 static int asciiCoordinateBoundaries(void)
 {
     const char suffix[]="😀123456789abcdef\r\n\txyz\n";
@@ -279,6 +305,7 @@ int main(void)
     }
     xlsTextRelease(base);
     CHECK(!newlineEdits());
+    CHECK(!batchLineIndexes());
     CHECK(!asciiCoordinateBoundaries());
     printf("analysis_text_test passed: %d checks; immutable XRT-backed snapshots, ordered atomic UTF-16 edits, Unicode/CRLF/BOM, bounds and flat snapshot parity.\n",checks);
     return 0;

@@ -269,9 +269,10 @@ int xlsTextDiff(const xls_text* base, const xls_text* updated, xls_text_edit* ed
     return 1;
 }
 
-static int bufferOffset(const xstrbuf* buffer, xls_position position, size_t* offset)
+static int bufferOffset(const xstrbuf* buffer, const xarray* prefix, xls_position position, size_t* offset)
 {
-    size_t at=0,line=0;
+    size_t line=position.line<prefix->Count ? position.line : prefix->Count-1;
+    size_t at=*(const size_t*)xrtArrayConstGet(prefix,line);
     const char* bytes=buffer->Data ? buffer->Data : "";
     while(at<buffer->Size && line<position.line) {
         char c=bytes[at++];
@@ -294,7 +295,7 @@ static size_t utf16Length(const char* bytes, size_t length)
     return units;
 }
 
-static int editBounds(const xls_text* text, const xls_text_edit* edit, int indexed, size_t limit,
+static int editBounds(const xls_text* text, const xls_text_edit* edit, const xarray* prefix, size_t limit,
                       size_t* start, size_t* end, enum xls_text_error* error)
 {
     if(edit->length>limit) { setError(error,XLS_TEXT_LIMIT); return 0; }
@@ -303,8 +304,9 @@ static int editBounds(const xls_text* text, const xls_text_edit* edit, int index
     if(edit->hasRange) {
         if(edit->start.line>edit->end.line || (edit->start.line==edit->end.line &&
             edit->start.character>edit->end.character)) goto range;
-        int okay=indexed ? xlsTextOffset(text,edit->start,start) && xlsTextOffset(text,edit->end,end) :
-            bufferOffset(&text->bytes,edit->start,start) && bufferOffset(&text->bytes,edit->end,end);
+        int okay=prefix ? bufferOffset(&text->bytes,prefix,edit->start,start) &&
+            bufferOffset(&text->bytes,prefix,edit->end,end) :
+            xlsTextOffset(text,edit->start,start) && xlsTextOffset(text,edit->end,end);
         if(!okay || *end<*start || (edit->hasRangeLength &&
             utf16Length(xlsTextData(text)+*start,*end-*start)!=edit->rangeLength)) goto range;
     } else if(edit->hasRangeLength) { setError(error,XLS_TEXT_ARGUMENT); return 0; }
@@ -344,7 +346,7 @@ static xls_text* applySingle(const xls_text* base, const xls_text_edit* edit, si
 {
     if(!edit->hasRange && !edit->hasRangeLength) return xlsTextCreate(edit->text,edit->length,limit,error);
     size_t start,end;
-    if(!editBounds(base,edit,1,limit,&start,&end,error)) return NULL;
+    if(!editBounds(base,edit,NULL,limit,&start,&end,error)) return NULL;
     const char* before=xlsTextData(base);
     size_t suffix=base->bytes.Size-end;
     xls_text* result=allocateText();
@@ -368,10 +370,16 @@ xls_text* xlsTextApply(const xls_text* base, const xls_text_edit* edits, size_t 
     if(count==1) return applySingle(base,edits,limit,error);
     xls_text* result=allocateText();
     if(!result || !xrtStrBufAppend(&result->bytes,xrtStrBufView(&base->bytes))) goto memory;
+    xarray prefix=base->lines;
+    const size_t* starts=(const size_t*)prefix.Data;
     for(size_t i=0;i<count;++i) {
         const xls_text_edit* edit=&edits[i];
         size_t start,end;
-        if(!editBounds(i ? result : base,edit,i==0,limit,&start,&end,error)) goto failed;
+        if(!editBounds(i ? result : base,edit,i ? &prefix : NULL,limit,&start,&end,error)) goto failed;
+        /* A CR immediately before the edit can join an inserted LF. The line
+         * at the edit boundary must be scanned again even if it existed before. */
+        if(prefix.Count>1 && start<=starts[prefix.Count-1])
+            prefix.Count=lineStartAfter(starts,prefix.Count,start ? start-1 : 0);
         size_t retained=result->bytes.Size-(end-start);
         size_t next=retained+edit->length;
         size_t previous=result->bytes.Size;
@@ -381,7 +389,8 @@ xls_text* xlsTextApply(const xls_text* base, const xls_text_edit* edits, size_t 
         if(edit->length) memcpy(result->bytes.Data+start,edit->text,edit->length);
         if(next<=previous && !xrtStrBufResize(&result->bytes,next)) goto memory;
     }
-    if(!indexLines(result)) goto memory;
+    if(!xrtArrayAppend(&result->lines,starts,prefix.Count) ||
+       !appendLineStarts(result,starts[prefix.Count-1],result->bytes.Size)) goto memory;
     return result;
 memory:
     setError(error,XLS_TEXT_MEMORY);

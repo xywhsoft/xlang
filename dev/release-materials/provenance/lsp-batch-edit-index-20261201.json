@@ -1,0 +1,165 @@
+{
+  "schema": 1,
+  "status": "component-verified",
+  "sources": [
+    {
+      "path": "ide/src/analysis/text.c",
+      "bytes": 16602,
+      "sha256": "ebcc9666f14fbb3e6d5e16f9e19eb85adca73e969842eddbacc05561fda8cd2b"
+    },
+    {
+      "path": "ide/tests/analysis_text_test.c",
+      "bytes": 15433,
+      "sha256": "4b8ca396c43b2fac2294e42c3a8893f86730d66d386da72496fe527e336fb32b"
+    }
+  ],
+  "baselineVersion": "0.136",
+  "scenario": {
+    "bytes": 2097152,
+    "lines": 32768,
+    "ranges": 128,
+    "pairedRequestsPerPlatform": 96
+  },
+  "platforms": {
+    "windows": {
+      "build": {
+        "path": "ide/build/Release/lsp-0146-batch-edit-index-20261201/windows/build-result.json",
+        "bytes": 23881,
+        "sha256": "8e1e055ecf4fa5213b2cb4e39c779166c7b276ee09c806ee59f5b56f542503a3"
+      },
+      "executable": {
+        "path": "ide/build/Release/lsp-0146-batch-edit-index-20261201/windows/xlang-ls.exe",
+        "bytes": 11616001,
+        "sha256": "875e2222e8a60065eb8d48f28c762486243dbe99d4dbbedf8665d26676bf9381"
+      },
+      "nativeTests": {
+        "baseline": {
+          "path": "ide/build/Release/lsp-0146-batch-edit-index-20261201/windows/analysis_text_test-baseline.log",
+          "bytes": 156,
+          "sha256": "2e87f4019a3dfba9483e5001820f508cc1a112b33ee4c8b9cf8729eeb46dfc90"
+        },
+        "candidate": {
+          "path": "ide/build/Release/lsp-0146-batch-edit-index-20261201/windows/analysis_text_test-candidate.log",
+          "bytes": 156,
+          "sha256": "2e87f4019a3dfba9483e5001820f508cc1a112b33ee4c8b9cf8729eeb46dfc90"
+        }
+      },
+      "wire": {
+        "path": "ide/build/Release/lsp-0146-batch-edit-index-20261201/windows-wire/result.json",
+        "bytes": 13440,
+        "sha256": "d293c8609289876c2fa9b51993fde17c394881d9ffb9bfc50f6381e0e6a92c26"
+      },
+      "wireMedianMs": {
+        "head": {
+          "baseline": 22.45655,
+          "candidate": 23.8944
+        },
+        "middle": {
+          "baseline": 256.9893,
+          "candidate": 11.9047
+        },
+        "tail": {
+          "baseline": 491.13480000000004,
+          "candidate": 2.16115
+        }
+      },
+      "baseSha256": "06b7e30bb5c1d9e36d3e75368f37a9616c6c8110d4947bffcfa7bf1afd985fd9",
+      "guiBuild": {
+        "path": "ide/build/Release/lsp-0146-batch-edit-index-20261201/windows-paired/build-result.json",
+        "bytes": 53541,
+        "sha256": "d37b5c24e0db0203f0ffe29886927fb4bdeac7d20ad5db4aa398848615613276"
+      },
+      "gui": {
+        "path": "ide/build/Release/lsp-0146-batch-edit-index-20261201/windows-paired/paired-gui-qa-1796092613705083600/result.json",
+        "bytes": 184853,
+        "sha256": "a3788115a92d123bff812f6a216affdcb651f3946f9a2e346221c014b201543a"
+      },
+      "guiChecks": 13,
+      "guiInitialAttempts": [
+        {
+          "path": "ide/build/Release/lsp-0146-batch-edit-index-20261201/windows-paired/paired-gui-qa-1796091843204751800/result.json",
+          "bytes": 72725,
+          "sha256": "e81d02df2e5a5d6f75640dee0422bc91cd14c71d2622c1102a94b7938d996642"
+        }
+      ],
+      "completionControl": {
+        "path": "ide/build/Release/lsp-0146-batch-edit-index-20261201/windows-completion-confirmed/result.json",
+        "bytes": 6113,
+        "sha256": "1ef36e6ea9b9920840e0682f29a9e24c68516bfa67cbf11a5dad8e8ab3b0142b"
+      },
+      "protocol": {
+        "path": "ide/build/Release/lsp-0146-batch-edit-index-20261201/windows-paired/paired-protocol-release-1796092703361400100/result.json",
+        "bytes": 49297,
+        "sha256": "7172a1153ec4ce2c0668bd1a34860a49c0ad72bce6cf1f5e4f0d076f59ed8466"
+      },
+      "protocolGroups": 47,
+      "stdio": {
+        "path": "ide/build/Release/lsp-0146-batch-edit-index-20261201/windows-stdio/result.json",
+        "bytes": 285,
+        "sha256": "0a3237f7cfc79e280ffbef22924d6d4e8d11affbbb3d4442af80ef6697c88d79"
+      },
+      "incremental": {
+        "path": "ide/build/Release/lsp-0146-batch-edit-index-20261201/windows-incremental/result.json",
+        "bytes": 2103,
+        "sha256": "aaebbdbcebfca1d736d39ca8d88df01687bc5a5ee30c90b25b85e2e6f1409c8d"
+      }
+    },
+    "linux": {
+      "build": {
+        "path": "ide/build/Release/lsp-0146-batch-edit-index-20261201/linux/build-result.json",
+        "bytes": 22876,
+        "sha256": "c4bd149b8f16d16c8436b6e92de635cf08494b3cf00ebf8f69a6645aa2d231c8"
+      },
+      "executable": {
+        "path": "ide/build/Release/lsp-0146-batch-edit-index-20261201/linux/xlang-ls",
+        "bytes": 6777120,
+        "sha256": "190bfbfccabef62118e371887fc3d57c455780a44407801791f43fbcdab4d5e4"
+      },
+      "nativeTests": {
+        "baseline": {
+          "path": "ide/build/Release/lsp-0146-batch-edit-index-20261201/linux/analysis_text_test-baseline.log",
+          "bytes": 155,
+          "sha256": "4584bb52d82157ff44d9aeefd9dce3ad1c720f61b0aa26bdfaee969763a08943"
+        },
+        "candidate": {
+          "path": "ide/build/Release/lsp-0146-batch-edit-index-20261201/linux/analysis_text_test-candidate.log",
+          "bytes": 155,
+          "sha256": "4584bb52d82157ff44d9aeefd9dce3ad1c720f61b0aa26bdfaee969763a08943"
+        }
+      },
+      "wire": {
+        "path": "ide/build/Release/lsp-0146-batch-edit-index-20261201/linux-wire/result.json",
+        "bytes": 12709,
+        "sha256": "f62cdb838695175e9896588a9685d48592c0046dc0ea01519d47e92c756524cc"
+      },
+      "wireMedianMs": {
+        "head": {
+          "baseline": 10.40495,
+          "candidate": 9.46245
+        },
+        "middle": {
+          "baseline": 239.1689,
+          "candidate": 6.976850000000001
+        },
+        "tail": {
+          "baseline": 477.0479995,
+          "candidate": 2.3448
+        }
+      },
+      "baseSha256": "0727d9f884577a4a32ebb97591d209bd92c271a34f9153e75a376413e3241acf",
+      "protocol": {
+        "path": "ide/build/Release/lsp-0146-batch-edit-index-20261201/linux-protocol-finished/result.json",
+        "bytes": 37607,
+        "sha256": "d9146c290fb6c962c812e7c7820aafb89ac57e72177a46c2069de96a61bf1ed0"
+      },
+      "protocolGroups": 47,
+      "protocolOriginal": {
+        "path": "ide/build/Release/lsp-0146-batch-edit-index-20261201/linux-protocol/result.json",
+        "bytes": 26899,
+        "sha256": "4580010bb26ece05e92e15558fbc5ea9ddc4d7e8c60990281ea664028432b83a"
+      }
+    }
+  },
+  "runtimeReplaced": false,
+  "versionedReleaseQualified": false
+}
