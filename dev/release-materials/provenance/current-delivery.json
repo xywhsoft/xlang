@@ -8035,6 +8035,11 @@
       "path": "dev/release-materials/provenance/lsp-win-0136-formal-fresh-20261201.json",
       "bytes": 5561,
       "sha256": "975fcc1795f54b3eced611415192e9bfffc8d3f748b8db7df85045a445dd5dda"
+    },
+    "affinityPerformance": {
+      "path": "dev/release-materials/provenance/lsp-win-0136-affinity-20261201.json",
+      "bytes": 11238,
+      "sha256": "8bfa48cc68c6c80f341c4985838a410e78863a338bc0a620e55e03b1d97ef329"
     }
   },
   "xgeFullLocalDelivery": {

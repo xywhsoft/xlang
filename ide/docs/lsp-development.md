@@ -30,6 +30,8 @@ python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mod
 
 从头重跑两项完整矩阵时，可用提交额度最低为 15.05 GiB。候选对照通过全部 96 项，前述两个场景的热编辑 P95 分别从基线的 16.46 和 272.06 ms 降至 9.46 和 233.45 ms。同版本校准仍有 8 项请求时延超限，Windows 发布验收状态继续为 `performance-pending`。[完整重跑结果](../../dev/release-materials/provenance/lsp-win-0136-formal-fresh-20261201.json)
 
+Windows 在两个物理核心上运行语言服务，在另一个核心上运行驱动。相同掩码下的两项矩阵各完成 1,440 次请求，同版本校准有 19 项超限，候选对照有 7 项超限。对两份同版本原始数据逐场景枚举六种保持进程对顺序平衡的标签分配，每个场景的通过数分别落在 2 至 6 种和 1 至 4 种。该重算保留全部原始样本，用于观察结果对进程对分配的敏感性。正式验收继续使用真实执行顺序。[亲和性复验与原始数据诊断](../../dev/release-materials/provenance/lsp-win-0136-affinity-20261201.json)
+
 0.129 的 Windows 同版本校准复跑在完成 1,409 次请求后触发资源门槛，当时可用提交额度为 2.87 GiB。95 批追加记录逐项吻合退出报告。以同批数据重算，旧方式在测试过程中会写入 437.5 MiB，追加日志实际写入 5.59 MiB。顺序和成对两种运行方式均通过实机检查，历史校准收据可重放。0.129 的正式性能验收仍待完成。[追加记录验收](../../dev/release-materials/provenance/lsp-matrix-checkpoint-20261130.json)
 
 大工作区收据可以从仓库内的工具生成。Windows x64 随包验收使用 17 个根文件、8 次成员编辑和两轮关闭重开。
