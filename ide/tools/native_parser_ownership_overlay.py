@@ -12,6 +12,13 @@ import re
 from native_c_interop_profile import PINS as C_INTEROP_PINS, selected as c_interop_selected
 
 
+def union_member(layout, value_type):
+    fields = re.findall(r'(?m)^\s*' + re.escape(value_type) + r'[ \t]+(yy\d+)[ \t]*;', layout)
+    if len(fields) != 1:
+        raise ValueError('Expected one Lemon union member for ' + value_type)
+    return fields[0]
+
+
 def derive(frontend: Path, output: Path) -> tuple[Path, Path, dict]:
     from native_signature_overlay import profile
     audited = profile(frontend)
@@ -34,10 +41,12 @@ def derive(frontend: Path, output: Path) -> tuple[Path, Path, dict]:
     rules = grammar.read_text(encoding='utf8')
     assert '%default_type { XL6_AstNode* }' in rules
     c_interop=c_interop_selected(frontend)
-    from native_final_c_interop_profile import selected as final_selected
-    final=final_selected(frontend)
-    ast_tag='yy454' if final else 'yy230' if c_interop else 'yy270'
-    assert 'XL6_AstNode* '+ast_tag+';' in source
+    layouts = re.findall(r'\btypedef union\s*\{([^}]+)\}\s*YYMINORTYPE\s*;', source)
+    terminal_counts = re.findall(r'(?m)^#define YYNTOKEN[ \t]+(\d+)[ \t]*$', source)
+    if len(layouts) != 1 or len(terminal_counts) != 1:
+        raise ValueError('Expected one Lemon union layout and terminal count')
+    ast_tag = union_member(layouts[0], 'XL6_AstNode*')
+    terminals = int(terminal_counts[0])
     overrides = dict(re.findall(r'%type\s+(\w+)\s*\{([^}]+)\}', rules))
     aliases = {}
     for name, alias in re.findall(r'(?m)^(\w+)(\(\w+\))?\s*::=', rules):
@@ -49,7 +58,8 @@ def derive(frontend: Path, output: Path) -> tuple[Path, Path, dict]:
              ('AstNode*' in overrides[name] if name in overrides else True)}
     table = source.split('static const char *const yyTokenName[] = {', 1)[1].split('};', 1)[0]
     symbols = {name: int(number) for number, name in re.findall(r'/\*\s*(\d+)\s*\*/\s*"([^"]+)"', table)}
-    assert aliases.keys() <= symbols.keys() and all(symbols[name] >= 127 for name in owned)
+    if not (aliases.keys() <= symbols.keys() and all(symbols[name] >= terminals for name in owned)):
+        raise ValueError('Lemon AST owners must be generated nonterminal symbols')
     begin = '/********* Begin destructor definitions ***************************************/'
     end = '/********* End destructor definitions *****************************************/'
     assert source.count(begin) == source.count(end) == 1
@@ -60,18 +70,17 @@ def derive(frontend: Path, output: Path) -> tuple[Path, Path, dict]:
         assert overrides['extern_func_contract'].strip()=='XL6_PExternContract'
         assert 'extern_func_contract' not in owned
         assert re.findall(r'case\s+(\d+):',existing)==[str(symbols['extern_func_contract'])]
-        contract_tag='yy424' if final else 'yy166'
+        contract_tag = union_member(layouts[0], 'XL6_PExternContract')
         assert 'xl6AstFree((yypminor->'+contract_tag+').attributes);' in existing
         # Lemon's inline finalizer skips symbols below this bound. The new
-        # explicit contract destructor changed it from0 to138; newly added
-        # AST destructors include import_name/target132/133. Update the range
-        # too,otherwise incomplete imports leak despite correct switch cases.
+        # AST destructors can be outside the original contract's dispatch range.
         lo=min(symbols[name] for name in owned | {'extern_func_contract'})
         hi=max(symbols[name] for name in owned | {'extern_func_contract'})
         for name,value in (('YY_MIN_DSTRCTR',lo),('YY_MAX_DSTRCTR',hi)):
-            old='#define '+name+'       '+('139' if final else '138')
-            assert source.count(old)==1
-            source=source.replace(old,'#define '+name+'       '+str(value),1)
+            pattern = r'(?m)^(#define ' + name + r'[ \t]+)' + str(symbols['extern_func_contract']) + r'[ \t]*$'
+            source, changed = re.subn(pattern, lambda match: match[1] + str(value), source)
+            if changed != 1:
+                raise ValueError('Unexpected Lemon destructor dispatch bound: ' + name)
     else:
         assert not existing.strip()
     cases = '\n'.join(f'    case {symbols[name]}: /* {name} */' for name in sorted(owned, key=symbols.get))
