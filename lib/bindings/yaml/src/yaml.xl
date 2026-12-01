@@ -1,0 +1,101 @@
+extern "xl_yaml_open" @no_raise func _open(string source, c_size length) as point
+extern "xl_yaml_close" @no_raise func _close(point document)
+extern "xl_yaml_valid" @no_raise func _valid(point document) as c_int
+extern "xl_yaml_error" @no_raise func _error(point document) as string
+extern "xl_yaml_error_line" @no_raise func _errorLine(point document) as c_int
+extern "xl_yaml_error_column" @no_raise func _errorColumn(point document) as c_int
+extern "xl_yaml_node" @no_raise func _node(point document, string path, c_size length) as point
+extern "xl_yaml_kind" @no_raise func _kind(point node) as c_int
+extern "xl_yaml_count" @no_raise func _count(point node) as c_int
+extern "xl_yaml_scalar_length" @no_raise func _scalarLength(point node) as c_size
+extern "xl_yaml_copy_scalar" @no_raise func _copyScalar(point node) as point
+extern "xl_yaml_emit" @no_raise func _emit(point document) as point
+extern "xl_yaml_free" @no_raise func _free(point result)
+
+export const int SCALAR = 0
+export const int SEQUENCE = 1
+export const int MAPPING = 2
+export const int ALIAS = 3
+
+// Paths use libfyaml's slash syntax. An empty path denotes the document root.
+export class Document
+    private point handle
+
+    create(string source)
+        if string.byteLen(source) > 16777216 then
+            throw ValueError "YAML source exceeds 16 MiB"
+        end
+        self.handle = _open(source, c_size(string.byteLen(source)))
+        if self.handle == null then
+            throw RuntimeError "Unable to allocate YAML document"
+        end
+    end
+
+    destroy()
+        _close(self.handle)
+    end
+
+    func valid() as bool
+        return _valid(self.handle) != 0
+    end
+
+    func errorMessage() as string
+        return _error(self.handle)
+    end
+
+    func errorLine() as int
+        return int(_errorLine(self.handle))
+    end
+
+    func errorColumn() as int
+        return int(_errorColumn(self.handle))
+    end
+
+    private func nodeAt(string path) as point
+        if not self.valid() then
+            throw ValueError self.errorMessage()
+        end
+        return _node(self.handle, path, c_size(string.byteLen(path)))
+    end
+
+    func kind(string path = "") as int
+        return int(_kind(self.nodeAt(path)))
+    end
+
+    func count(string path = "") as int
+        return int(_count(self.nodeAt(path)))
+    end
+
+    func scalar(string path = "") as cstring?
+        point node = self.nodeAt(path)
+        if _kind(node) != SCALAR then return null end
+        point result = _copyScalar(node)
+        if result == null then
+            throw RuntimeError "Unable to copy YAML scalar"
+        end
+        return cstring.take(result, int(_scalarLength(node)), _free)
+    end
+
+    func emit() as cstring
+        if not self.valid() then
+            throw ValueError self.errorMessage()
+        end
+        point result = _emit(self.handle)
+        if result == null then
+            throw RuntimeError "Unable to emit YAML document"
+        end
+        return cstring.take(result, _free)
+    end
+end
+
+export func parse(string source) as Document
+    Document document = Document(source)
+    if not document.valid() then
+        throw ValueError document.errorMessage()
+    end
+    return document
+end
+
+export func validate(string source) as bool
+    return Document(source).valid()
+end

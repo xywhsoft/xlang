@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "date": "2026-12-02",
+  "package": "yaml",
+  "packageVersion": "2.0.0",
+  "stage": "local-candidate",
+  "installedIntoRootRelease": false,
+  "externalPublishPerformed": false,
+  "source": {
+    "url": "https://github.com/pantoniou/libfyaml/releases/tag/v0.9.6",
+    "archiveSha256": "2d016379a69f6cf6beaf06d12bcefe1ad1784bab28fbb41a6fa8d49d25f1bc0a",
+    "license": "MIT"
+  },
+  "qualification": {
+    "scope": "Document example and boundary fixture in check, JIT, and AOT with a colocated backend and no source/package path at execution. Independent GCC callers linked to each staged dynamic backend. C fixtures covered parser depth, invalid-input cleanup, and fault injection in document and scalar allocations.",
+    "nativeLinuxSanitizers": "The binding and libfyaml static archive passed AddressSanitizer, LeakSanitizer, and UndefinedBehaviorSanitizer on the C boundary fixture.",
+    "windows": {
+      "cli": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d",
+      "engine": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341",
+      "compiler": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218",
+      "manifest": "c11e03a6719f5d209d98fbb52c7da13b45b591f896894ff6db7ede2be4587a33",
+      "native": "3303858539f044bf24670f8b12a704f21199b995fe2c572a31bd0e63fc9dd98a"
+    },
+    "linux": {
+      "cli": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+      "engine": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+      "compiler": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907",
+      "manifest": "9370016ca9ada2d3b7b606230d74d4c1a5b5c74b025d8dbede66408f10484ef3",
+      "native": "20ffc5b725871788b7bd312d3af37e003cf15962b422a6efacf9a47b69e7a12a"
+    }
+  },
+  "remaining": [
+    "Replace the installed placeholder and update the legacy phase-1 and example entries together"
+  ]
+}

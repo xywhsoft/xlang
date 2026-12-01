@@ -1,0 +1,16 @@
+import yaml
+
+func main(...) as int
+    string source = "service:\n  workers: [primary, backup]\n  label: \"hello # YAML\"\n"
+    yaml.Document doc = yaml.parse(source)
+    assert doc.kind() == yaml.MAPPING
+    assert doc.count("/service/workers") == 2
+    assert (doc.scalar("/service/workers/1") ?? "") == "backup"
+    assert (doc.scalar("/service/label") ?? "") == "hello # YAML"
+    assert doc.scalar("/missing") == null
+
+    yaml.Document roundTrip = yaml.parse(doc.emit())
+    assert (roundTrip.scalar("/service/workers/0") ?? "") == "primary"
+    println("YAML document ok")
+    return 0
+end

@@ -1,0 +1,105 @@
+"""Build the pinned libfyaml backend and stage a yaml package for this host."""
+
+import argparse
+import hashlib
+import io
+import json
+from pathlib import Path
+import platform
+import shutil
+import subprocess
+import tarfile
+import urllib.request
+
+
+ROOT = Path(__file__).resolve().parents[1]
+BINDING = ROOT / 'lib/bindings/yaml'
+VERSION = '0.9.6'
+UPSTREAM = f'https://codeload.github.com/pantoniou/libfyaml/tar.gz/refs/tags/v{VERSION}'
+SHA256 = '2d016379a69f6cf6beaf06d12bcefe1ad1784bab28fbb41a6fa8d49d25f1bc0a'
+
+
+def run(*command):
+    subprocess.run([str(item) for item in command], check=True)
+
+
+def source_tree(work):
+    archive = work / f'libfyaml-{VERSION}.tar.gz'
+    if archive.is_file():
+        content = archive.read_bytes()
+    else:
+        with urllib.request.urlopen(UPSTREAM, timeout=45) as response:
+            content = response.read(2 * 1024 * 1024)
+    if hashlib.sha256(content).hexdigest() != SHA256:
+        raise ValueError(f'libfyaml {VERSION} archive SHA-256 mismatch')
+    if not archive.is_file():
+        archive.write_bytes(content)
+    source = work / f'libfyaml-{VERSION}'
+    with tarfile.open(fileobj=io.BytesIO(content), mode='r:gz') as tar:
+        # Check a reused build tree against the pinned archive before compiling.
+        if source.exists():
+            for item in tar.getmembers():
+                if item.isfile() and (work / item.name).read_bytes() != tar.extractfile(item).read():
+                    raise ValueError(f'Modified libfyaml source: {item.name}')
+        else:
+            tar.extractall(work, filter='data')
+    return source
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--build-dir', type=Path, required=True)
+    parser.add_argument('--package-root', type=Path, required=True)
+    parser.add_argument('--jobs', type=int, default=4)
+    args = parser.parse_args()
+    host = platform.system()
+    if host not in ('Windows', 'Linux') or platform.machine().lower() not in ('x86_64', 'amd64'):
+        parser.error('Expected Windows x64 or Linux x86_64')
+    windows = host == 'Windows'
+    platform_name = 'win_x64' if windows else 'linux_x64'
+    library = 'xlang_yaml.dll' if windows else 'libxlang_yaml.so'
+    work = args.build_dir.resolve()
+    destination = args.package_root.resolve() / 'yaml'
+    if destination.exists():
+        parser.error(f'Use a fresh package root: {destination} already exists')
+
+    work.mkdir(parents=True, exist_ok=True)
+    source = source_tree(work)
+    objects = work / f'libfyaml-{platform_name}'
+    run('cmake', '-S', source, '-B', objects, '-G', 'Ninja',
+        '-DCMAKE_BUILD_TYPE=Release', '-DBUILD_TESTING=OFF', '-DENABLE_NETWORK=OFF',
+        '-DBUILD_SHARED_LIBS=ON', '-DENABLE_PORTABLE_TARGET=ON', '-DENABLE_LIBCLANG=OFF')
+    run('cmake', '--build', objects, '--target', 'fyaml_static', '--parallel', args.jobs)
+    output = work / library
+    options = (['-DXL_YAML_BUILD_DLL', '-static-libgcc'] if windows else
+               ['-D_POSIX_C_SOURCE=200809L', '-fPIC', '-pthread', '-Wl,-z,defs'])
+    run('gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-shared', *options,
+        '-isystem', source / 'include', BINDING / 'native/yaml_binding.c',
+        objects / 'libfyaml_static.a', '-lm', '-o', output)
+
+    destination.mkdir(parents=True)
+    shutil.copytree(BINDING / 'src', destination / 'src')
+    shutil.copytree(BINDING / 'examples', destination / 'examples')
+    (destination / 'test').mkdir()
+    shutil.copy2(BINDING / 'test/boundaries.xl', destination / 'test')
+    shutil.copy2(BINDING / 'README.md', destination)
+    shutil.copy2(source / 'LICENSE', destination / 'LICENSE.libfyaml')
+    (destination / 'native').mkdir()
+    binary = shutil.copy2(output, destination / 'native')
+    linkage = f'native/{library}'
+    manifest = {
+        'format': 'xlang-package-1', 'name': 'yaml', 'version': '2.0.0',
+        'abiVersion': '1', 'kind': 'demo6-extlib',
+        'artifact': {'kind': 'source', 'xlSources': ['src/yaml.xl'], 'xrtModules': []},
+        'coverage': {'mode': 'suite', 'tests': ['test/boundaries.xl']},
+        'links': [linkage], 'loadlibs': [linkage], 'dependencies': [],
+        'native': {'singleton': False, 'loadName': library, 'version': VERSION,
+                   'linkage': 'dynamic', 'platform': platform_name,
+                   'sha256': hashlib.sha256(Path(binary).read_bytes()).hexdigest()},
+    }
+    (destination / 'xlang.package.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
+    print(destination)
+
+
+if __name__ == '__main__':
+    main()

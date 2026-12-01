@@ -1,0 +1,39 @@
+import yaml
+
+func main(...) as int
+    yaml.Document doc = yaml.parse("a: &list ['x', 2]\nb: *list\ntext: \"a\\0b\"\n")
+    assert doc.kind("/a") == yaml.SEQUENCE
+    assert doc.kind("/b") == yaml.ALIAS
+    assert doc.count("/a") == 2
+    assert doc.count("/absent") == -1
+    assert (doc.scalar("/a/1") ?? "") == "2"
+    assert (doc.scalar("/text") ?? "") == "a\0b"
+    assert doc.scalar("/a") == null
+    assert yaml.parse(doc.emit()).kind("/b") == yaml.ALIAS
+
+    string? retained = null
+    if true then
+        yaml.Document transient = yaml.parse("label: 你好\n")
+        retained = transient.scalar("/label")
+    end
+    assert (retained ?? "") == "你好"
+
+    yaml.Document invalid = yaml.Document("key: [unterminated\n")
+    assert not invalid.valid()
+    assert invalid.errorMessage() != ""
+    assert invalid.errorLine() > 0
+    assert not yaml.validate("x: 1\nx: 2\n")
+    assert not yaml.validate("---\nx: 1\n---\ny: 2\n")
+    assert not yaml.validate("x: a\0b\n")
+    assert yaml.validate("plain scalar\n")
+
+    bool threw = false
+    try
+        yaml.parse("[\n")
+    catch ValueError error
+        threw = true
+    end
+    assert threw
+    println("YAML boundaries ok")
+    return 0
+end
