@@ -1,0 +1,12 @@
+import mongodb
+
+func main(...) as int
+    string uri = env.get("XLANG_MONGODB_URI") ?? "mongodb://127.0.0.1:27017/?serverSelectionTimeoutMS=2000"
+    mongodb.Connection db = mongodb.connect(uri)
+    mongodb.Reply reply = db.command("admin", "{\"ping\":1}")
+    if not reply.ok() then throw RuntimeError reply.errorMessage end
+    assert reply.document != null
+    db.close()
+    println("MongoDB query ok")
+    return 0
+end

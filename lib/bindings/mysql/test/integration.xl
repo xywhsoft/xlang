@@ -1,0 +1,37 @@
+import mysql
+
+func main(...) as int
+    mysql.Connection db = mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+    assert db.query("CREATE TEMPORARY TABLE xl_values(v VARBINARY(100))").ok()
+    assert db.query("START TRANSACTION").ok()
+    array<string?> input = ["中文 ' text", null]
+    mysql.Result changed = db.executePrepared("INSERT INTO xl_values VALUES (?), (?)", input)
+    assert changed.ok() and changed.affectedRows == uint64(2)
+    assert db.query("INSERT INTO xl_values VALUES (X'610062')").ok()
+    mysql.Result result = db.query("SELECT v FROM xl_values ORDER BY v IS NULL, LENGTH(v)")
+    assert result.ok() and result.rowCount == 3
+    assert (result.cell(0, 0) ?? string.bytes("")) == string.bytes("a\0b")
+    assert (result.cell(1, 0) ?? string.bytes("")) == string.bytes("中文 ' text")
+    assert result.cell(2, 0) == null
+    mysql.Result failure = db.query("SELECT * FROM xl_missing_table")
+    assert not failure.ok() and failure.sqlState == "42S02"
+    mysql.Result mismatch = db.executePrepared("INSERT INTO xl_values VALUES (?)", input)
+    assert not mismatch.ok() and mismatch.sqlState == "07001"
+    bool invalidText = false
+    try
+        array<string?> invalid = ["a\0b"]
+        db.executePrepared("INSERT INTO xl_values VALUES (?)", invalid)
+    catch ValueError error
+        invalidText = true
+    end
+    assert invalidText
+    assert db.query("ROLLBACK").ok()
+    assert db.query("SELECT v FROM xl_values").rowCount == 0
+    db.close()
+    db.close()
+    assert (result.cell(0, 0) ?? string.bytes("")) == string.bytes("a\0b")
+    println("MySQL integration ok")
+    return 0
+end

@@ -1,0 +1,112 @@
+extern "xl_rabbit_open" @no_raise func _open(string host, c_int port, string user, string password, string vhost, c_int timeoutMs) as point
+extern "xl_rabbit_close" @no_raise func _close(point connection)
+extern "xl_rabbit_ready" @no_raise func _ready(point connection) as c_int
+extern "xl_rabbit_error" @no_raise func _error(point connection) as string
+extern "xl_rabbit_declare" @no_raise func _declare(point connection, string queue) as c_int
+extern "xl_rabbit_publish" @header("rabbitmq_binding_abi.h") @no_raise @c_span(2,"const char*","size_t") func _publish(point connection, string queue, bytes body) as c_int
+extern "xl_rabbit_get" @no_raise func _get(point connection, string queue) as point
+extern "xl_rabbit_found" @no_raise func _found(point delivery) as c_int
+extern "xl_rabbit_tag" @no_raise func _tag(point delivery) as uint64
+extern "xl_rabbit_length" @no_raise func _length(point delivery) as c_size
+extern "xl_rabbit_copy_body" @no_raise func _copy(point delivery) as point
+extern "xl_rabbit_dispose" @no_raise func _dispose(point delivery)
+extern "xl_rabbit_ack" @no_raise func _ack(point connection, uint64 tag) as c_int
+extern "xl_rabbit_free" @no_raise func _free(point data)
+
+func _text(string value)
+    if string.indexOf(value, "\0", false, string.byteLen(value), 1) >= 0 then
+        throw ValueError "RabbitMQ text contains an embedded NUL"
+    end
+end
+
+func _queue(string value)
+    _text(value)
+    if value == "" or string.byteLen(value) > 255 then
+        throw ValueError "RabbitMQ queue must have a name of 1 to 255 bytes"
+    end
+end
+
+export class Delivery
+    uint64 tag
+    bytes body
+end
+
+export class Connection
+    private point handle
+
+    create(string host, int port, string user, string password, string vhost = "/", int timeoutMs = 5000)
+        _text(host)
+        _text(user)
+        _text(password)
+        _text(vhost)
+        if host == "" or port < 1 or port > 65535 or timeoutMs < 1 or timeoutMs > 2147483647 then
+            throw ValueError "Invalid RabbitMQ host, port or timeout"
+        end
+        point conn = _open(host, c_int(port), user, password, vhost, c_int(timeoutMs))
+        if _ready(conn) == 0 then
+            try
+                throw RuntimeError _error(conn)
+            finally
+                _close(conn)
+            end
+        end
+        self.handle = conn
+    end
+
+    destroy()
+        _close(self.handle)
+    end
+
+    func close()
+        point conn = self.handle
+        self.handle = null
+        _close(conn)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "RabbitMQ connection is closed" end
+        if _ready(self.handle) == 0 then throw RuntimeError _error(self.handle) end
+        return self.handle
+    end
+
+    func declareExclusiveQueue(string name)
+        _queue(name)
+        point conn = self.checked()
+        if _declare(conn, name) == 0 then throw RuntimeError _error(conn) end
+    end
+
+    func publish(string queue, bytes payload)
+        _queue(queue)
+        point conn = self.checked()
+        if _publish(conn, queue, payload) == 0 then throw RuntimeError _error(conn) end
+    end
+
+    func get(string queue) as Delivery?
+        _queue(queue)
+        point conn = self.checked()
+        point item = _get(conn, queue)
+        if item == null then throw RuntimeError _error(conn) end
+        try
+            if _found(item) == 0 then return null end
+            Delivery result = Delivery()
+            result.tag = _tag(item)
+            int length = int(_length(item))
+            point data = _copy(item)
+            if data == null then throw RuntimeError "Unable to allocate RabbitMQ message body" end
+            result.body = cbytes.take(data, length, _free)
+            return result
+        finally
+            _dispose(item)
+        end
+    end
+
+    func ack(uint64 tag)
+        if tag == uint64(0) then throw ValueError "Invalid RabbitMQ delivery tag" end
+        point conn = self.checked()
+        if _ack(conn, tag) == 0 then throw RuntimeError _error(conn) end
+    end
+end
+
+export func connect(string host, int port, string user, string password, string vhost = "/", int timeoutMs = 5000) as Connection
+    return Connection(host, port, user, password, vhost, timeoutMs)
+end

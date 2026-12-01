@@ -1,0 +1,13 @@
+import mysql
+
+func main(...) as int
+    mysql.Connection db = mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+    mysql.Result result = db.query("SELECT 40 + 2 AS answer")
+    assert result.ok() and result.rowCount == 1
+    db.close()
+    assert (result.cell(0, 0) ?? string.bytes("")) == string.bytes("42")
+    println("MySQL query ok")
+    return 0
+end

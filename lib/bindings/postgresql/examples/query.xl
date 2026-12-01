@@ -1,0 +1,16 @@
+import postgresql
+
+func main(...) as int
+    string options = env.get("XLANG_PG_CONNINFO") ?? ""
+    if options == "" then throw ValueError "Set XLANG_PG_CONNINFO for a test database" end
+    postgresql.Connection connection = postgresql.connect(options)
+    array<string?> parameters = ["O'Reilly"]
+    postgresql.Result result = connection.query("SELECT $1::text AS name", parameters)
+    assert result.ok()
+    assert result.rowCount == 1
+    assert result.columnNames[0] == "name"
+    connection.close()
+    assert (result.cell(0, 0) ?? "") == "O'Reilly"
+    println("PostgreSQL query ok")
+    return 0
+end

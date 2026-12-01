@@ -1,0 +1,18 @@
+import @ENGINE@
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    bytes key = string.bytes("book\0one")
+    @ENGINE@.Database database = @ENGINE@.open(path, exclusive=true, syncWrite=true)
+    database.put(key, string.bytes("example\0value"))
+    database.close()
+
+    @ENGINE@.Database reopened = @ENGINE@.open(path, createIfMissing=false)
+    auto result = reopened.get(key)
+    assert result != null
+    reopened.close()
+    assert (result ?? string.bytes("")) == string.bytes("example\0value")
+    println("@ENGINE@ persistence ok")
+    return 0
+end

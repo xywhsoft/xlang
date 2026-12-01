@@ -1,0 +1,81 @@
+"""Stage a postgresql package from a matching host libpq SDK and runtime."""
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import platform
+import shutil
+import subprocess
+
+
+BINDING = Path(__file__).resolve().parents[1] / 'lib/bindings/postgresql'
+
+
+def sha256(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--package-root', type=Path, required=True)
+    parser.add_argument('--libpq', type=Path, required=True)
+    parser.add_argument('--headers', type=Path, required=True)
+    parser.add_argument('--license', type=Path, required=True)
+    parser.add_argument('--native-version', required=True)
+    parser.add_argument('--dependency', type=Path, action='append', default=[])
+    args = parser.parse_args()
+    host = platform.system()
+    if host not in ('Windows', 'Linux') or platform.machine().lower() not in ('x86_64', 'amd64'):
+        parser.error('Expected Windows x64 or Linux x86_64')
+    windows = host == 'Windows'
+    platform_name = 'win_x64' if windows else 'linux_x64'
+    bridge = 'xlang_pg.dll' if windows else 'libxlang_pg.so'
+    client = 'libpq.dll' if windows else 'libpq.so.5'
+    destination = args.package_root.resolve() / 'postgresql'
+    if destination.exists():
+        parser.error(f'Use a fresh package root: {destination} already exists')
+    inputs = [args.libpq.resolve(strict=True), *(path.resolve(strict=True) for path in args.dependency)]
+    headers = args.headers.resolve(strict=True)
+    if not (headers / 'libpq-fe.h').is_file():
+        parser.error('--headers must point to the libpq public headers')
+    license_file = args.license.resolve(strict=True)
+    if len({client, bridge, *(path.name for path in inputs[1:])}) != len(inputs) + 1:
+        parser.error('Duplicate runtime file name')
+
+    native = destination / 'native'
+    native.mkdir(parents=True)
+    shutil.copy2(inputs[0], native / client)
+    for dependency in inputs[1:]:
+        shutil.copy2(dependency, native / dependency.name)
+    options = (['-DXL_PG_BUILD_DLL', '-static-libgcc'] if windows else
+               ['-fPIC', '-Wl,-z,defs', '-Wl,-rpath,$ORIGIN'])
+    subprocess.run(['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-shared',
+                    *options, '-isystem', str(headers), str(BINDING / 'native/pg_binding.c'),
+                    str(native / client), '-o', str(native / bridge)], check=True)
+    shutil.copytree(BINDING / 'src', destination / 'src')
+    shutil.copytree(BINDING / 'examples', destination / 'examples')
+    shutil.copytree(BINDING / 'test', destination / 'test')
+    (destination / 'include').mkdir()
+    shutil.copy2(BINDING / 'native/pg_binding.h', destination / 'include')
+    shutil.copy2(BINDING / 'README.md', destination)
+    shutil.copy2(license_file, destination / 'LICENSE.libpq')
+    manifest = {
+        'format': 'xlang-package-1', 'name': 'postgresql', 'version': '2.0.0',
+        'abiVersion': '1', 'kind': 'demo6-extlib',
+        'artifact': {'kind': 'source', 'xlSources': ['src/postgresql.xl'],
+                     'includeDirs': ['include'], 'xrtModules': []},
+        'coverage': {'mode': 'suite', 'tests': ['test/queries.xl']},
+        'links': [f'native/{client}', f'native/{bridge}'],
+        'loadlibs': [f'native/{client}', f'native/{bridge}'], 'dependencies': [],
+        'native': {'singleton': False, 'loadName': bridge, 'version': args.native_version,
+                   'linkage': 'dynamic', 'platform': platform_name,
+                   'sha256': sha256(native / bridge)},
+    }
+    (destination / 'xlang.package.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
+    receipt = {path.name: sha256(path) for path in sorted(native.iterdir())}
+    print(json.dumps({'package': str(destination), 'runtime_sha256': receipt}, indent=2))
+
+
+if __name__ == '__main__':
+    main()

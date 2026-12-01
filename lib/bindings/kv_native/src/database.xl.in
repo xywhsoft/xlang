@@ -1,0 +1,84 @@
+extern "xl_@ENGINE@_open" @no_raise func _open(string path, c_int createIfMissing, c_int exclusive, c_int syncWrite) as point
+extern "xl_@ENGINE@_valid" @no_raise func _valid(point database) as c_int
+extern "xl_@ENGINE@_open_error" @no_raise func _openError(point database) as string
+extern "xl_@ENGINE@_close" @no_raise func _close(point database)
+extern "xl_@ENGINE@_put" @header("@ENGINE@_binding_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_span(2,"const char*","size_t") func _put(point database, bytes key, bytes value) as point
+extern "xl_@ENGINE@_remove" @header("@ENGINE@_binding_abi.h") @no_raise @c_span(1,"const char*","size_t") func _remove(point database, bytes key) as point
+extern "xl_@ENGINE@_get" @header("@ENGINE@_binding_abi.h") @no_raise @c_span(1,"const char*","size_t") func _get(point database, bytes key) as point
+extern "xl_@ENGINE@_found" @no_raise func _found(point result) as c_int
+extern "xl_@ENGINE@_length" @no_raise func _length(point result) as c_size
+extern "xl_@ENGINE@_take" @no_raise func _take(point result) as point
+extern "xl_@ENGINE@_read_error" @no_raise func _readError(point result) as string
+extern "xl_@ENGINE@_dispose" @no_raise func _dispose(point result)
+extern "xl_@ENGINE@_error_text" @no_raise func _errorText(point error) as string
+extern "xl_@ENGINE@_free_text" @no_raise func _free(point buffer)
+
+func _raise(point failure)
+    if failure != null then
+        try
+            throw RuntimeError _errorText(failure)
+        finally
+            _free(failure)
+        end
+    end
+end
+
+export class Database
+    private point handle
+
+    create(string path, bool createIfMissing = true, bool exclusive = false, bool syncWrite = false)
+        if path == "" or string.indexOf(path, "\0", false, string.byteLen(path), 1) >= 0 then
+            throw ValueError "Invalid @ENGINE@ database path"
+        end
+        point db = _open(path, c_int(createIfMissing), c_int(exclusive), c_int(syncWrite))
+        if _valid(db) == 0 then
+            try
+                throw RuntimeError _openError(db)
+            finally
+                _close(db)
+            end
+        end
+        self.handle = db
+    end
+
+    destroy()
+        _close(self.handle)
+    end
+
+    func close()
+        point db = self.handle
+        self.handle = null
+        _close(db)
+    end
+
+    private func checkedHandle() as point
+        if self.handle == null then throw RuntimeError "@ENGINE@ database is closed" end
+        return self.handle
+    end
+
+    func put(bytes key, bytes value)
+        _raise(_put(self.checkedHandle(), key, value))
+    end
+
+    func remove(bytes key)
+        _raise(_remove(self.checkedHandle(), key))
+    end
+
+    func get(bytes key) as cbytes?
+        point result = _get(self.checkedHandle(), key)
+        if result == null then throw RuntimeError "Unable to allocate @ENGINE@ read result" end
+        try
+            string failure = _readError(result)
+            if failure != "" then throw RuntimeError failure end
+            if _found(result) == 0 then return null end
+            int length = int(_length(result))
+            return cbytes.take(_take(result), length, _free)
+        finally
+            _dispose(result)
+        end
+    end
+end
+
+export func open(string path, bool createIfMissing = true, bool exclusive = false, bool syncWrite = false) as Database
+    return Database(path, createIfMissing, exclusive, syncWrite)
+end

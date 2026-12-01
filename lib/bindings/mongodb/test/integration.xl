@@ -1,0 +1,36 @@
+import mongodb
+
+func main(...) as int
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? "xlang_fixture"
+    if uri == "" or name == "" then throw ValueError "Set a MongoDB URI and a fresh writable test database" end
+    mongodb.Connection db = mongodb.connect(uri)
+    assert db.command("admin", "{\"ping\":1}").ok()
+    assert db.command(name, "{\"create\":\"" + table + "\"}").ok()
+    mongodb.Reply missing = db.findOne(name, table)
+    assert missing.ok() and missing.document == null
+    string value = "{\"_id\":1,\"sample\":\"中文\",\"value\":{\"$numberLong\":\"9007199254740993\"},\"nullValue\":null}"
+    assert db.insertOne(name, table, value).ok()
+    mongodb.Reply duplicate = db.insertOne(name, table, value)
+    assert not duplicate.ok() and duplicate.errorCode == 11000 and duplicate.errorDomain != 0
+    mongodb.Reply invalid = db.findOne(name, table, "{")
+    assert not invalid.ok() and invalid.errorMessage != ""
+    mongodb.Reply result = db.findOne(name, table, "{\"_id\":1}")
+    assert result.ok() and result.document != null
+    assert db.command(name, "{\"drop\":\"" + table + "\"}").ok()
+    db.close()
+    db.close()
+    string json = result.document ?? ""
+    assert string.indexOf(json, "9007199254740993") >= 0
+    assert string.indexOf(json, "中文") >= 0
+    bool closed = false
+    try
+        db.command("admin", "{\"ping\":1}")
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed
+    println("MongoDB integration ok")
+    return 0
+end

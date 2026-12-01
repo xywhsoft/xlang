@@ -1,0 +1,45 @@
+import @ENGINE@
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    bytes key = string.bytes("key\0suffix")
+    bytes empty = string.bytes("")
+    bool failedOpen = false
+    try
+        @ENGINE@.open(path, createIfMissing=false)
+    catch RuntimeError error
+        failedOpen = true
+    end
+    assert failedOpen
+
+    @ENGINE@.Database database = @ENGINE@.open(path, exclusive=true)
+    bool alreadyOpen = false
+    try
+        @ENGINE@.open(path, createIfMissing=false)
+    catch RuntimeError error
+        alreadyOpen = true
+    end
+    assert alreadyOpen
+    assert database.get(key) == null
+    database.put(key, empty)
+    auto stored = database.get(key)
+    assert stored != null and stored.length == 0
+    database.put(empty, key)
+    assert (database.get(empty) ?? empty) == key
+    database.remove(key)
+    database.remove(key)
+    assert database.get(key) == null
+    database.close()
+    database.close()
+
+    bool closed = false
+    try
+        database.get(key)
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed
+    println("@ENGINE@ boundaries ok")
+    return 0
+end

@@ -1,0 +1,169 @@
+extern "PQconnectdb" @no_raise func _connect(string connectionInfo) as point
+extern "PQstatus" @no_raise func _status(point connection) as c_int
+extern "PQfinish" @no_raise func _finish(point connection)
+extern "PQsetClientEncoding" @no_raise func _setEncoding(point connection, string encoding) as c_int
+extern "PQerrorMessage" @no_raise func _connectionError(point connection) as string
+extern "PQtransactionStatus" @no_raise func _transactionStatus(point connection) as c_int
+extern "PQserverVersion" @no_raise func _serverVersion(point connection) as c_int
+extern "PQlibVersion" @no_raise func _libVersion() as c_int
+extern "PQclear" @no_raise func _clear(point result)
+extern "PQresultStatus" @no_raise func _resultStatus(point result) as c_int
+extern "PQresultErrorField" @no_raise func _errorField(point result, c_int field) as string
+extern "PQresultErrorMessage" @no_raise func _resultError(point result) as string
+extern "PQcmdStatus" @no_raise func _commandStatus(point result) as string
+extern "PQcmdTuples" @no_raise func _commandRows(point result) as string
+extern "PQntuples" @no_raise func _rowCount(point result) as c_int
+extern "PQnfields" @no_raise func _columnCount(point result) as c_int
+extern "PQfname" @no_raise func _columnName(point result, c_int column) as string
+extern "PQftype" @no_raise func _columnType(point result, c_int column) as c_uint
+extern "PQgetisnull" @no_raise func _isNull(point result, c_int row, c_int column) as c_int
+extern "PQgetvalue" @no_raise func _value(point result, c_int row, c_int column) as string
+
+// libpq places the count and element type descriptor before the pointer array.
+// The adapter reorders these slots and selects the text defaults for libpq.
+extern "xl_pg_exec_text" @header("pg_binding.h") @no_raise @c_array_group(2,2,1,"int",3) @c_array_input(2,0,"const char* const*","c_string") func _query(point connection, string sql, array<string?> parameters, int count=-1) as point
+
+export const int EMPTY_QUERY = 0
+export const int COMMAND_OK = 1
+export const int TUPLES_OK = 2
+
+// A value snapshot remains readable after the native result and connection close.
+export class Result
+    int status
+    string errorMessage
+    string sqlState
+    string commandTag
+    string affectedRows
+    array<string> columnNames = []
+    array<c_uint> columnTypes = []
+    array<string?> values = []
+    int rowCount
+
+    func ok() as bool
+        return self.status == COMMAND_OK or self.status == TUPLES_OK
+    end
+
+    func cell(int row, int column) as string?
+        if row < 0 or row >= self.rowCount or column < 0 or column >= self.columnNames.length then
+            throw ValueError "PostgreSQL result index is out of range"
+        end
+        return self.values[row * self.columnNames.length + column]
+    end
+end
+
+func _checkText(string text, string subject)
+    if string.indexOf(text, "\0", false, string.byteLen(text), 1) >= 0 then
+        throw ValueError subject + " contains an embedded NUL"
+    end
+end
+
+func _snapshot(point nativeResult) as Result
+    Result result = Result()
+    result.status = int(_resultStatus(nativeResult))
+    if not result.ok() then
+        result.sqlState = _errorField(nativeResult, c_int(67)) // PG_DIAG_SQLSTATE
+        result.errorMessage = _resultError(nativeResult)
+        return result
+    end
+
+    result.commandTag = _commandStatus(nativeResult)
+    result.affectedRows = _commandRows(nativeResult)
+    int columns = int(_columnCount(nativeResult))
+    result.rowCount = int(_rowCount(nativeResult))
+    for column in range(columns)
+        result.columnNames.append(_columnName(nativeResult, c_int(column)))
+        result.columnTypes.append(_columnType(nativeResult, c_int(column)))
+    end
+    for row in range(result.rowCount)
+        for column in range(columns)
+            string? value = null
+            if _isNull(nativeResult, c_int(row), c_int(column)) == 0 then
+                value = _value(nativeResult, c_int(row), c_int(column))
+            end
+            result.values.append(value)
+        end
+    end
+    return result
+end
+
+export class Connection
+    private point handle
+
+    create(string connectionInfo)
+        _checkText(connectionInfo, "PostgreSQL connection string")
+        point connection = _connect(connectionInfo)
+        if connection == null then
+            throw RuntimeError "Unable to allocate a PostgreSQL connection"
+        end
+        bool adopted = false
+        try
+            if _status(connection) != 0 or _setEncoding(connection, "UTF8") != 0 then
+                throw RuntimeError _connectionError(connection)
+            end
+            self.handle = connection
+            adopted = true
+        finally
+            if not adopted then _finish(connection) end
+        end
+    end
+
+    destroy()
+        if self.handle != null then _finish(self.handle) end
+    end
+
+    func close()
+        point connection = self.handle
+        if connection == null then return end
+        self.handle = null
+        _finish(connection)
+    end
+
+    private func checkedHandle() as point
+        if self.handle == null then throw RuntimeError "PostgreSQL connection is closed" end
+        return self.handle
+    end
+
+    func serverVersion() as int
+        return int(_serverVersion(self.checkedHandle()))
+    end
+
+    func transactionStatus() as int
+        return int(_transactionStatus(self.checkedHandle()))
+    end
+
+    func query(string sql, array<string?> parameters) as Result
+        point connection = self.checkedHandle()
+        _checkText(sql, "PostgreSQL query")
+        if parameters.length > 65535 then
+            throw ValueError "Too many PostgreSQL parameters"
+        end
+        for parameter in parameters
+            if parameter != null then _checkText(parameter, "PostgreSQL parameter") end
+        end
+        point nativeResult = _query(connection, sql, parameters)
+        if nativeResult == null then throw RuntimeError _connectionError(connection) end
+        try
+            int status = int(_resultStatus(nativeResult))
+            if status == 3 or status == 4 or status == 8 then
+                self.close()
+                throw RuntimeError "PostgreSQL COPY requires a streaming connection API"
+            end
+            return _snapshot(nativeResult)
+        finally
+            _clear(nativeResult)
+        end
+    end
+
+    func query(string sql) as Result
+        array<string?> parameters = []
+        return self.query(sql, parameters)
+    end
+end
+
+export func connect(string connectionInfo) as Connection
+    return Connection(connectionInfo)
+end
+
+export func libraryVersion() as int
+    return int(_libVersion())
+end

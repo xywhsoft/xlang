@@ -1,0 +1,11 @@
+#ifndef XLANG_@UPPER@_BINDING_ABI_H
+#define XLANG_@UPPER@_BINDING_ABI_H
+
+#include <stddef.h>
+
+void *xl_@ENGINE@_put(void *database, const char *key, size_t key_size,
+                      const char *value, size_t value_size);
+void *xl_@ENGINE@_remove(void *database, const char *key, size_t key_size);
+void *xl_@ENGINE@_get(void *database, const char *key, size_t key_size);
+
+#endif

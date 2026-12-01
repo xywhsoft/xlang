@@ -1,0 +1,45 @@
+import postgresql
+
+func main(...) as int
+    string options = env.get("XLANG_PG_CONNINFO") ?? ""
+    if options == "" then throw ValueError "Set XLANG_PG_CONNINFO for a test database" end
+    postgresql.Connection connection = postgresql.connect(options)
+    assert postgresql.libraryVersion() > 0
+    assert connection.serverVersion() > 0
+    assert connection.query("BEGIN").ok()
+    assert connection.transactionStatus() == 2
+    assert connection.query("CREATE TEMP TABLE xl_pg_test(value text)").ok()
+
+    array<string?> input = ["中文 ' quoted", null]
+    postgresql.Result insert = connection.query("INSERT INTO xl_pg_test VALUES ($1), ($2)", input)
+    assert insert.ok() and insert.affectedRows == "2"
+    postgresql.Result result = connection.query("SELECT value FROM xl_pg_test ORDER BY value NULLS LAST")
+    assert result.ok() and result.rowCount == 2
+    assert result.columnTypes[0] == c_uint(25)
+    assert (result.cell(0, 0) ?? "") == "中文 ' quoted"
+    assert result.cell(1, 0) == null
+    assert connection.query("").status == postgresql.EMPTY_QUERY
+
+    postgresql.Result error = connection.query("SELECT * FROM xl_pg_missing_relation")
+    assert not error.ok() and error.sqlState == "42P01" and error.errorMessage != ""
+    assert connection.transactionStatus() == 3
+    assert connection.query("ROLLBACK").ok()
+    assert connection.transactionStatus() == 0
+    assert (connection.query("SELECT 42").cell(0, 0) ?? "") == "42"
+
+    bool invalidText = false
+    try
+        array<string?> invalid = ["a\0b"]
+        connection.query("SELECT $1::text", invalid)
+    catch ValueError error
+        invalidText = true
+    end
+    assert invalidText
+    assert connection.query("SELECT 1").ok()
+
+    connection.close()
+    connection.close()
+    assert (result.cell(0, 0) ?? "") == "中文 ' quoted"
+    println("PostgreSQL queries ok")
+    return 0
+end

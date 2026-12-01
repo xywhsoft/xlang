@@ -1,0 +1,34 @@
+import rabbitmq
+
+func main(...) as int
+    int port = int(env.get("XLANG_RABBIT_PORT") ?? "5672")
+    string queue = env.get("XLANG_RABBIT_QUEUE") ?? "xlang-integration"
+    rabbitmq.Connection client = rabbitmq.connect("127.0.0.1", port,
+        env.get("XLANG_RABBIT_USER") ?? "guest", env.get("XLANG_RABBIT_PASSWORD") ?? "guest")
+    client.declareExclusiveQueue(queue)
+    assert client.get(queue) == null
+    bytes empty = string.bytes("")
+    client.publish(queue, empty)
+    client.publish(queue, string.bytes("中文\0value"))
+    auto first = client.get(queue)
+    if first == null then throw RuntimeError "RabbitMQ omitted the empty message" end
+    assert first.body.length == 0
+    client.ack(first.tag)
+    auto second = client.get(queue)
+    if second == null then throw RuntimeError "RabbitMQ omitted the binary message" end
+    assert second.body == string.bytes("中文\0value")
+    client.ack(second.tag)
+    assert client.get(queue) == null
+    bool missingQueue = false
+    try
+        client.get(queue + "-missing")
+    catch RuntimeError error
+        missingQueue = true
+    end
+    assert missingQueue
+    client.close()
+    client.close()
+    assert second.body == string.bytes("中文\0value")
+    println("RabbitMQ integration ok")
+    return 0
+end

@@ -1,0 +1,17 @@
+import rabbitmq
+
+func main(...) as int
+    int port = int(env.get("XLANG_RABBIT_PORT") ?? "5672")
+    string queue = env.get("XLANG_RABBIT_QUEUE") ?? "xlang-demo"
+    rabbitmq.Connection client = rabbitmq.connect("127.0.0.1", port,
+        env.get("XLANG_RABBIT_USER") ?? "guest", env.get("XLANG_RABBIT_PASSWORD") ?? "guest")
+    client.declareExclusiveQueue(queue)
+    client.publish(queue, string.bytes("hello\0rabbitmq"))
+    auto delivery = client.get(queue)
+    if delivery == null then throw RuntimeError "RabbitMQ queue returned no message" end
+    assert delivery.body == string.bytes("hello\0rabbitmq")
+    client.ack(delivery.tag)
+    client.close()
+    println("RabbitMQ message ok")
+    return 0
+end

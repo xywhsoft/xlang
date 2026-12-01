@@ -1,0 +1,90 @@
+"""Stage leveldb or rocksdb from a matching native C API SDK and library."""
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import platform
+import shutil
+import subprocess
+
+
+BINDING = Path(__file__).resolve().parents[1] / 'lib/bindings/kv_native'
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('engine', choices=('leveldb', 'rocksdb'))
+    parser.add_argument('--package-root', type=Path, required=True)
+    parser.add_argument('--library', type=Path, required=True)
+    parser.add_argument('--headers', type=Path, required=True)
+    parser.add_argument('--license', type=Path, required=True)
+    parser.add_argument('--native-version', required=True)
+    parser.add_argument('--dependency', type=Path, action='append', default=[])
+    parser.add_argument('--notice', type=Path, action='append', default=[])
+    args = parser.parse_args()
+    host = platform.system()
+    if host not in ('Windows', 'Linux') or platform.machine().lower() not in ('x86_64', 'amd64'):
+        parser.error('Expected Windows x64 or Linux x86_64')
+    windows = host == 'Windows'
+    platform_name = 'win_x64' if windows else 'linux_x64'
+    bridge = f'xlang_{args.engine}.dll' if windows else f'libxlang_{args.engine}.so'
+    destination = args.package_root.resolve() / args.engine
+    if destination.exists():
+        parser.error(f'Use a fresh package root: {destination} already exists')
+    library = args.library.absolute()
+    native_files = [library, *(path.absolute() for path in args.dependency)]
+    headers = args.headers.resolve(strict=True)
+    for required in [*native_files, headers / args.engine / 'c.h', args.license, *args.notice]:
+        if not required.is_file():
+            parser.error(f'Missing SDK file: {required}')
+    if len({bridge, *(path.name for path in native_files)}) != len(native_files) + 1:
+        parser.error('Duplicate runtime file name')
+
+    native = destination / 'native'
+    native.mkdir(parents=True)
+    for file in native_files:
+        shutil.copy2(file, native / file.name)
+    options = (['-DXL_KV_BUILD_DLL', '-static-libgcc'] if windows else
+               ['-fPIC', '-Wl,-z,defs', '-Wl,--disable-new-dtags,-rpath,$ORIGIN',
+                f'-Wl,-rpath-link,{native}'])
+    if args.engine == 'rocksdb':
+        options.append('-DXL_KV_ROCKSDB')
+    subprocess.run(['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-shared',
+                    *options, '-isystem', str(headers), str(BINDING / 'native/kv_binding.c'),
+                    str(native / library.name), '-o', str(native / bridge)], check=True)
+
+    files = {'src/database.xl.in': 'src/database.xl', 'examples/basic.xl.in': 'examples/basic.xl',
+             'test/boundaries.xl.in': 'test/boundaries.xl', 'README.md': 'README.md',
+             'include/kv_binding_abi.h.in': f'include/{args.engine}_binding_abi.h'}
+    for template, staged in files.items():
+        path = destination / staged
+        path.parent.mkdir(parents=True, exist_ok=True)
+        text = (BINDING / template).read_text(encoding='utf-8')
+        path.write_text(text.replace('@ENGINE@', args.engine).replace('@UPPER@', args.engine.upper()),
+                        encoding='utf-8', newline='\n')
+    shutil.copy2(args.license, destination / f'LICENSE.{args.engine}')
+    if args.notice:
+        if len({file.name for file in args.notice}) != len(args.notice):
+            parser.error('Use distinct notice-file names')
+        notices = destination / 'notices'
+        notices.mkdir()
+        for file in args.notice:
+            shutil.copy2(file, notices / file.name)
+    hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
+    manifest = {
+        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.0.0',
+        'abiVersion': '1', 'kind': 'demo6-extlib',
+        'artifact': {'kind': 'source', 'xlSources': ['src/database.xl'],
+                     'includeDirs': ['include'], 'xrtModules': []},
+        'coverage': {'mode': 'suite', 'tests': ['test/boundaries.xl']},
+        'links': [f'native/{bridge}'], 'loadlibs': [f'native/{bridge}'], 'dependencies': [],
+        'native': {'singleton': False, 'loadName': bridge, 'version': args.native_version,
+                   'linkage': 'dynamic', 'platform': platform_name, 'sha256': hashes[bridge]},
+    }
+    (destination / 'xlang.package.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
+    print(json.dumps({'package': str(destination), 'runtime_sha256': hashes}, indent=2))
+
+
+if __name__ == '__main__':
+    main()
