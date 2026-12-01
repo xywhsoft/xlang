@@ -3,7 +3,7 @@
   "date": "2026-11-25",
   "primaryDirectory": "D:/GIT/x-lang",
   "deliveryDirectory": "release",
-  "exampleCurriculum": {"entry": "examples/learn/README.md", "installedOn": ["win_x64", "linux_x64"], "lessons": 105, "provenance": "dev/release-materials/provenance/example-curriculum-batch-08-20261202.json", "sha256": "d76bd69c8df4da168c177b370cc600382ddf838224e625080ed9a5a0da5f1f85"},
+  "exampleCurriculum": {"entry": "examples/learn/README.md", "installedOn": ["win_x64", "linux_x64"], "lessons": 109, "provenance": "dev/release-materials/provenance/example-curriculum-batch-09-20261202.json", "sha256": "75ecb8e3bb94c4490aaca5491d9369f974d8fe9d2e12162811d2e3b389c2c03c"},
   "externalPublishPerformed": false,
   "yamlExtensionRuntime": {"version": "2.0.0", "installedOn": ["win_x64", "linux_x64"], "provenance": "dev/release-materials/provenance/yaml-extlib-installed-20261202.json", "sha256": "d4a23f4d2b2f00ae7e27c1ac68da38f613c9b9a3aa2faa2f6447f1b2e057ee95"},
   "kvExtensionRuntime": {"version": "2.0.0", "packages": ["leveldb", "rocksdb"], "installedOn": ["win_x64", "linux_x64"], "provenance": "dev/release-materials/provenance/kv-extlibs-installed-20261202.json", "sha256": "81b6d4eff54be6f77f44663a5c129d710401689b0cc5f694d1957b1aba0f15a8"},

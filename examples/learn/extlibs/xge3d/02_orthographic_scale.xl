@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/extlibs/xge3d/02_orthographic_scale.xl
+// 需要启用三维功能的匹配 XGE3D。预期输出 0.25，无需窗口。
+// 试着把投影宽度 8 改为 4。矩阵 m[0] 的缩放值会翻倍。
+
+import xge3d
+
+auto camera = xge3d.orthographicCamera(c_float(8), c_float(4), c_float(0), c_float(100))
+println(float.format(float(camera.projection.m[0]), ".2"))

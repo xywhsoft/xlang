@@ -2,7 +2,11 @@
 
 [返回学习入口](../README.md)
 
-## YAML 2.0.0
+先选择你要完成的任务，再按每个包里的顺序运行。标注 Windows 的章节使用当前 Windows 发行目录提供的包。
+
+## 配置与文档
+
+### YAML 2.0.0
 
 从配置路径开始，逐步处理序列、解析错误和文档输出。
 
@@ -12,7 +16,17 @@
 - [输出 YAML 文档并读回](yaml/04_emit_and_read.xl)
 - [综合练习：从 YAML 配置生成库存报告](yaml/05_stock_report.xl)
 
-## vCard 1.0.0
+### TOML 1.0.0（Windows）
+
+- [读取 TOML 中的数字键值](toml/01_read_integer.xl)
+- [读取 TOML 表中的子字段](toml/02_read_table.xl)
+
+### CSV 1.0.0（Windows）
+
+- [逐行读取 CSV 并按列取值](csv/01_read_row.xl)
+- [读取包含逗号的 CSV 字段](csv/02_quoted_field.xl)
+
+### vCard 1.0.0
 
 先读显示名，再处理折行和转义。
 
@@ -20,70 +34,84 @@
 - [读取写在两行上的名片值](vcard/02_unfold_name.xl)
 - [恢复名片备注里的换行](vcard/03_unescape_note.xl)
 
-## CLI 1.0.0
+## 命令行与终端
+
+### CLI 1.0.0
 
 从一个有默认值的命令行选项开始。
 
 - [读取命名命令行选项](cli/01_named_option.xl)
 - [从参数解析结果中检测未知选项](cli/02_reject_option.xl)
 
-## ANSI 1.0.0
+### ANSI 1.0.0
 
 从去除颜色样式开始，再计算文字实际占用的终端列数。
 
 - [从终端样式文本提取纯文本](ansi/01_strip_style.xl)
 - [计算有颜色的文字占几列](ansi/02_display_width.xl)
 
-## XGE 3.0.0
+## 数据库
 
-使用 CPU 几何操作练习资源生命周期。
-
-- [创建二维路径并释放形状](xge/01_create_shape.xl)
-- [复制形状后单独修改副本](xge/02_clone_shape.xl)
-
-## CSV 1.0.0（Windows）
-
-- [逐行读取 CSV 并按列取值](csv/01_read_row.xl)
-- [读取包含逗号的 CSV 字段](csv/02_quoted_field.xl)
-
-## TOML 1.0.0（Windows）
-
-- [读取 TOML 中的数字键值](toml/01_read_integer.xl)
-- [读取 TOML 表中的子字段](toml/02_read_table.xl)
-
-## SQLite 0.1.0（Windows）
+### SQLite 0.1.0（Windows）
 
 - [打开和关闭内存数据库](sqlite/01_open_memory.xl)
 - [执行查询并读取第一列](sqlite/02_read_query.xl)
 - [用参数绑定向 SQLite 查询传值](sqlite/03_bind_parameter.xl)
 
-## Zstd 1.0.0（Windows）
-
-- [压缩一个 Buffer 并验证解压结果](zstd/01_round_trip.xl)
-
-## LevelDB 2.0.0
+### LevelDB 2.0.0
 
 从写入和读取开始，再比较缺键和零长度的值。
 
 - [在 LevelDB 中写入并按键读取](leveldb/01_put_get.xl)
 - [区分 LevelDB 缺键和空值](leveldb/02_missing_and_empty.xl)
 
-## RocksDB 2.0.0
+### RocksDB 2.0.0
 
 先重开已有数据库，再按键删除数据。两课都自行清理临时数据。
 
 - [关闭 RocksDB 后重新打开并读取数据](rocksdb/01_reopen.xl)
 - [移除 RocksDB 中已有的键](rocksdb/02_remove_key.xl)
 
-## Redis 1.0.0
+## 连接与协议
+
+### Redis 1.0.0
 
 在启动服务器之前，先认识请求和应答的字节格式。
 
 - [把 Redis 的 PING 命令编码成 RESP](redis/01_encode_ping.xl)
 - [从 RESP 应答读取一个整数](redis/02_decode_integer.xl)
 
-## XUI 3.0.0
+### 串口 1.0.0
 
-先在无窗口环境操作图形路径，练习显式释放资源。
+串口回环提供自足的读写练习。实际设备连接有独立的前置和清理条件。
+
+- [通过串口回环收发文本](serial/01_loopback_text.xl)
+- [在串口数据中保留零字节](serial/02_loopback_bytes.xl)
+
+## 图形与界面
+
+### XGE 3.0.0
+
+使用 CPU 几何操作练习资源生命周期。
+
+- [创建二维路径并释放形状](xge/01_create_shape.xl)
+- [复制形状后单独修改副本](xge/02_clone_shape.xl)
+
+### XGE3D 3.0.0
+
+先读变换与投影矩阵。这两课均在 CPU 上完成。
+
+- [把位移写入三维变换矩阵](xge3d/01_translation_matrix.xl)
+- [从正交投影矩阵读出宽度缩放](xge3d/02_orthographic_scale.xl)
+
+### XUI 3.0.0
+
+先在无窗口环境操作图形路径，练习显式释放资源。冷启动需要编译绑定，本地验收中耗时数分钟。
 
 - [在无窗口的 XUI 中构建路径](xui/01_headless_path.xl)
+
+## 压缩
+
+### Zstd 1.0.0（Windows）
+
+- [压缩一个 Buffer 并验证解压结果](zstd/01_round_trip.xl)

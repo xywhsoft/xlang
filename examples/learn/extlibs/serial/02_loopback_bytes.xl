@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/extlibs/serial/02_loopback_bytes.xl
+// 预期输出 3。回环由扩展提供，无需连接物理串口。
+// 试着添加一个零字节。按 Buffer 长度核对完整传输。
+
+import serial
+
+func main(...) as int
+    auto port = serial.openLoopback()
+    port.setTimeouts(100, 100)
+    Buffer sent = Buffer(b"A\0B")
+    assert port.writeBytes(sent) == sent.len()
+    Buffer received = port.readBytes(sent.len())
+    assert received.toBytes() == sent.toBytes()
+    println(received.len())
+    return 0
+end

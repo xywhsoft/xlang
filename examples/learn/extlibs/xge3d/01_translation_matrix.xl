@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/xge3d/01_translation_matrix.xl
+// 需要启用三维功能的匹配 XGE3D。预期输出 3，无需窗口。
+// 试着修改 X 位移。列主序矩阵的 m[12] 保存该分量。
+
+import xge3d
+
+auto transform = xge3d.Xge3dTransform()
+transform.rotation.w = c_float(1)
+transform.scale.x = c_float(1)
+transform.scale.y = c_float(1)
+transform.scale.z = c_float(1)
+transform.position.x = c_float(3)
+
+auto matrix = xge3d.transformMatrix(transform)
+println(int(matrix.m[12]))

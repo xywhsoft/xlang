@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/serial/01_loopback_text.xl
+// 预期输出 AB。回环由扩展提供，无需连接物理串口。
+// 试着修改文本和读取长度。函数退出时释放串口对象。
+
+import serial
+
+func main(...) as int
+    auto port = serial.openLoopback()
+    port.setTimeouts(100, 100)
+    assert port.write("AB") == 2
+    println(port.read(2))
+    return 0
+end

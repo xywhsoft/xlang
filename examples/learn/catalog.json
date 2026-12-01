@@ -517,6 +517,24 @@
       }
     },
     {
+      "path": "extlibs/serial/01_loopback_text.xl",
+      "title": "通过串口回环收发文本",
+      "stdout": "AB\n",
+      "extension": {
+        "name": "serial",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "path": "extlibs/serial/02_loopback_bytes.xl",
+      "title": "在串口数据中保留零字节",
+      "stdout": "3\n",
+      "extension": {
+        "name": "serial",
+        "version": "1.0.0"
+      }
+    },
+    {
       "path": "extlibs/sqlite/01_open_memory.xl",
       "title": "打开和关闭内存数据库",
       "stdout": "opened\n",
@@ -618,6 +636,24 @@
       "stdout": "7\n9\n",
       "extension": {
         "name": "xge",
+        "version": "3.0.0"
+      }
+    },
+    {
+      "path": "extlibs/xge3d/01_translation_matrix.xl",
+      "title": "把位移写入三维变换矩阵",
+      "stdout": "3\n",
+      "extension": {
+        "name": "xge3d",
+        "version": "3.0.0"
+      }
+    },
+    {
+      "path": "extlibs/xge3d/02_orthographic_scale.xl",
+      "title": "从正交投影矩阵读出宽度缩放",
+      "stdout": "0.25\n",
+      "extension": {
+        "name": "xge3d",
         "version": "3.0.0"
       }
     },
