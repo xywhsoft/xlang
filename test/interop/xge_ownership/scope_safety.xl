@@ -80,6 +80,16 @@ func sumBytes(xge.Shape shape) as int
  return sum
 end
 
+func rebindBytesInRange(xge.Shape shape) as int
+ bytes path=shape.exportSvgPathBytes()
+ int sum=0
+ for i in range(path.length)
+  path=b""
+  sum+=path[i]
+ end
+ return sum
+end
+
 func returnBytes(xge.Shape shape) as bytes
  return shape.exportSvgPathBytes()
 end
@@ -91,6 +101,14 @@ end
 func exportedText(xge.Shape shape) as string
  var boxed=shape.exportSvgPath()
  return string(boxed)
+end
+
+func varByteLength(var value) as int
+ return string.byteLen(string(value))
+end
+
+func varTextEquals(var value) as bool
+ return string(value)=="a\0b"
 end
 
 func main(...) as int
@@ -112,9 +130,22 @@ func main(...) as int
  assert returned.idGet()==7
  assert readBytes(shape)==138
  assert sumBytes(shape)==448
+ bool rangeRejected=false
+ try
+  rebindBytesInRange(shape)
+ catch e
+  rangeRejected=true
+ end
+ assert rangeRejected
  assert returnBytes(shape)==b"M0 0 L3 4"
  assert forwardBytes(shape).length==9
  assert exportedText(shape)=="M0 0 L3 4"
+ assert varByteLength("")==0
+ assert varByteLength("a\0b")==3
+ assert varByteLength(123)==3
+ assert varTextEquals("a\0b")
+ assert !varTextEquals("a")
+ assert !varTextEquals(123)
  if bool(perf.failAllocationAfter(uint64(1))) then
   bool rejectedBytes=false
   try

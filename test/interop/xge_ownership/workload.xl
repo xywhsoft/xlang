@@ -32,6 +32,18 @@ func returnBytes(xge.Shape shape) as bytes
  return shape.exportSvgPathBytes()
 end
 
+func scanBytes(xge.Shape shape,int count) as int
+ // Export once to isolate the cost of traversing the native bytes buffer.
+ bytes data=shape.exportSvgPathBytes()
+ int sum=0
+ for pass in range(count)
+  for i in range(data.length)
+   sum+=data[i]
+  end
+ end
+ return sum
+end
+
 func localWrite(int count) as int
  auto shape=xge.createShape()
  c_uint id=c_uint(9)
@@ -51,7 +63,7 @@ func main(...) as int
  bool counters=string(arg[4])=="counts"
  assert count>=0
  // 0=ID, 1=bounds, 2=create/drop, 3=owned text, 4=owned bytes,
- // 5=private ID write/read, 6=separate native lifecycle timings.
+ // 5=private ID write/read, 6=separate native lifecycle timings, 7=bytes scan.
  // 0=direct C, 1=checked C, 2=xlang, 3=one scope, 4=return,
  // 5=round trip through var. For SVG, modes 0/1 are C take/copy.
  if operation==6 then
@@ -126,6 +138,8 @@ func main(...) as int
     sum+=data.length
    end
   end
+ elseif operation==7 then
+  sum=scanBytes(shape,count)
  else
   if mode==0 then
    sum=perf.cLocalWrite(count)

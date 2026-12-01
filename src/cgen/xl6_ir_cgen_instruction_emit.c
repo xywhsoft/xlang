@@ -52,12 +52,222 @@ static const XL6_IrStorage* xl6IrCgenStringBoxTemporary(const XL6_IrModule* modu
     return slot;
 }
 
+static bool xl6IrCgenTextViewRead(const XL6_IrModule* module,const XL6_IrInstruction* use,size_t operand)
+{
+    if (use->kind==XL6_IR_INSTR_RUNTIME_CALL)
+        return use->runtimeOp==XL6_IR_RUNTIME_STRING_EQUAL ||
+            (operand==0 && use->runtimeOp==XL6_IR_RUNTIME_STRING_UTF8_COUNT);
+    if (use->kind!=XL6_IR_INSTR_CALL || operand!=0) return false;
+    const XL6_IrCallTarget* target=xl6IrCallTargetGet(module,use->targetSymbol);
+    return target && (target->runtimeBridge==XL6_IR_RUNTIME_BRIDGE_STRING_BYTE_LEN ||
+        (target->runtimeBridge==XL6_IR_RUNTIME_BRIDGE_TEXT_VALUE &&
+            !strcmp(target->cName,"xl6TextByteLengthV1")));
+}
+
+static const XL6_IrBlock* xl6IrCgenTextViewOnlySuccess(const XL6_IrModule* module,
+    const XL6_IrFunction* function,const XL6_IrInstruction* test,XL6_IrValueId value)
+{
+    XL6_IrBlockId target=test->trueTarget;
+    if (test->kind!=XL6_IR_INSTR_ERROR_TEST || test->operandCount!=1 ||
+        module->operands[test->firstOperand]!=value || target<=function->firstBlock ||
+        target>function->firstBlock+function->blockCount || target==function->entryBlock) return NULL;
+    for (size_t i=function->firstInstruction;i<function->firstInstruction+function->instructionCount;++i) {
+        const XL6_IrInstruction* ins=&module->instructions[i];
+        if (ins!=test && (ins->trueTarget==target || ins->falseTarget==target)) return NULL;
+    }
+    return &module->blocks[target-1];
+}
+
+/* A right-hand string literal adds a checked allocation and one success
+ * edge. It can only initialize its own temporary before the comparison. */
+static bool xl6IrCgenTextViewReadPath(const XL6_IrModule* module,const XL6_IrFunction* function,
+    const XL6_IrBlock* block,const XL6_IrInstruction* store,const XL6_IrInstruction* read)
+{
+    const XL6_IrInstruction* stop=&module->instructions[block->firstInstruction+block->instructionCount];
+    bool literalSeen=false;
+    for (const XL6_IrInstruction* ins=store+1;ins<stop;++ins) {
+        if (ins==read) return true;
+        if (ins->kind==XL6_IR_INSTR_LOAD || ins->kind==XL6_IR_INSTR_CONST) continue;
+        if (literalSeen || ins->kind!=XL6_IR_INSTR_RUNTIME_CALL ||
+            ins->runtimeOp!=XL6_IR_RUNTIME_STRING_FROM_UTF8 || stop-ins!=2) return false;
+        const XL6_IrBlock* next=xl6IrCgenTextViewOnlySuccess(module,function,ins+1,ins->result);
+        if (!next || next->instructionCount<2) return false;
+        const XL6_IrInstruction* literalStore=&module->instructions[next->firstInstruction];
+        if (literalStore->kind!=XL6_IR_INSTR_STORE ||
+            literalStore->operandCount!=1 || module->operands[literalStore->firstOperand]!=ins->result ||
+            literalStore->targetSymbol==store->targetSymbol) return false;
+        const XL6_IrStorage* slot=xl6IrStorageGet(module,literalStore->targetSymbol);
+        if (!slot || slot->kind!=XL6_IR_STORAGE_TEMPORARY || slot->cellType ||
+            slot->owner!=function->declaration || slot->type!=ins->type) return false;
+        literalSeen=true;
+        stop=literalStore+next->instructionCount;
+        ins=literalStore;
+    }
+    return false;
+}
+
+/* Only borrow when the verified success path cannot release or replace the
+ * original var before the sole read. The temporary cannot expose the view. */
+static const XL6_IrStorage* xl6IrCgenTextViewTemporary(const XL6_IrModule* module,
+    const XL6_IrFunction* function,const XL6_IrInstruction* conversion)
+{
+    if (conversion->kind!=XL6_IR_INSTR_RUNTIME_CALL ||
+        conversion->runtimeOp!=XL6_IR_RUNTIME_XVALUE_TO_STRING || conversion->operandCount!=1) return NULL;
+    size_t first=function->firstInstruction;
+    size_t end=first+function->instructionCount;
+    if ((size_t)(conversion-module->instructions)+1>=end) return NULL;
+    const XL6_IrInstruction* test=conversion+1;
+    const XL6_IrBlock* success=xl6IrCgenTextViewOnlySuccess(module,function,test,conversion->result);
+    if (!success || success->instructionCount<3) return NULL;
+    const XL6_IrInstruction* store=&module->instructions[success->firstInstruction];
+    if (store->kind!=XL6_IR_INSTR_STORE || store->operandCount!=1 ||
+        module->operands[store->firstOperand]!=conversion->result) return NULL;
+    const XL6_IrStorage* slot=xl6IrStorageGet(module,store->targetSymbol);
+    if (!slot || slot->kind!=XL6_IR_STORAGE_TEMPORARY || slot->cellType ||
+        slot->owner!=function->declaration || slot->type!=conversion->type) return NULL;
+
+    const XL6_IrInstruction* load=NULL;
+    size_t successEnd=success->firstInstruction+success->instructionCount;
+    for (size_t i=first;i<end;++i) {
+        const XL6_IrInstruction* ins=&module->instructions[i];
+        if (ins->targetSymbol==slot->symbol && ins!=store && ins->kind!=XL6_IR_INSTR_RELEASE) {
+            if (load || ins->kind!=XL6_IR_INSTR_LOAD || ins<=store || i>=successEnd) return NULL;
+            load=ins;
+        }
+        if (ins==test || ins==store) continue;
+        for (size_t p=0;p<ins->operandCount;++p)
+            if (module->operands[ins->firstOperand+p]==conversion->result) return NULL;
+    }
+    if (!load) return NULL;
+    const XL6_IrInstruction* read=NULL;
+    for (size_t i=first;i<end;++i) {
+        const XL6_IrInstruction* ins=&module->instructions[i];
+        for (size_t p=0;p<ins->operandCount;++p) {
+            if (module->operands[ins->firstOperand+p]!=load->result) continue;
+            if (read || ins<=load || !xl6IrCgenTextViewRead(module,ins,p)) return NULL;
+            read=ins;
+        }
+    }
+    return read && xl6IrCgenTextViewReadPath(module,function,success,store,read) ? slot : NULL;
+}
+
+static const XL6_IrInstruction* xl6IrCgenTextViewRelease(const XL6_IrModule* module,
+    const XL6_IrFunction* function,const XL6_IrStorage* slot)
+{
+    if (!slot || slot->kind!=XL6_IR_STORAGE_TEMPORARY) return NULL;
+    const XL6_IrType* type=xl6IrTypeGet(&module->types,slot->type);
+    if (!type || type->cAbi!=XL6_IR_C_ABI_MANAGED_STRING) return NULL;
+    for (size_t i=function->firstInstruction;i<function->firstInstruction+function->instructionCount;++i) {
+        const XL6_IrInstruction* store=&module->instructions[i];
+        if (store->kind!=XL6_IR_INSTR_STORE || store->targetSymbol!=slot->symbol || store->operandCount!=1) continue;
+        const XL6_IrInstruction* conversion=xl6IrCgenValueDefinition(module,module->operands[store->firstOperand],NULL);
+        if (conversion && xl6IrCgenTextViewTemporary(module,function,conversion)==slot) return conversion;
+        break;
+    }
+    return NULL;
+}
+
+/* The canonical one-argument range has a zero cursor and a unit step.
+ * Only the entry block of its body can use this proof. Both loads must
+ * read private slots with no replacement or indirect access in the loop. */
+static bool xl6IrCgenRawBytesRangeIndex(const XL6_IrModule* module,const XL6_IrFunction* function,
+    const XL6_IrInstruction* access,size_t index,const XL6_IrInstruction* bytes,
+    const XL6_IrLocalForeignPlan* plan)
+{
+    if (access->runtimeOp!=XL6_IR_RUNTIME_BYTES_AT || access->operandCount!=2 ||
+        !bytes || bytes->kind!=XL6_IR_INSTR_LOAD) return false;
+    size_t subscriptIndex;
+    const XL6_IrInstruction* subscript=xl6IrCgenValueDefinition(module,
+        module->operands[access->firstOperand+1],&subscriptIndex);
+    if (!subscript || subscript->kind!=XL6_IR_INSTR_LOAD) return false;
+    size_t bodyId=function->firstBlock;
+    size_t blockEnd=bodyId+function->blockCount;
+    while (bodyId<blockEnd) {
+        const XL6_IrBlock* block=&module->blocks[bodyId];
+        if (index>=block->firstInstruction && index-block->firstInstruction<block->instructionCount) break;
+        ++bodyId;
+    }
+    if (bodyId==blockEnd || bodyId-function->firstBlock<3) return false;
+    const XL6_IrBlock* body=&module->blocks[bodyId];
+    const XL6_IrInstruction* cursor=&module->instructions[body->firstInstruction];
+    const XL6_IrInstruction* binding=cursor+1;
+    if (index-body->firstInstruction<2 || subscriptIndex<body->firstInstruction+2 ||
+        (size_t)(bytes-module->instructions)<body->firstInstruction+2 || cursor->kind!=XL6_IR_INSTR_LOAD ||
+        binding->kind!=XL6_IR_INSTR_STORE || binding->targetSymbol!=subscript->targetSymbol ||
+        binding->operandCount!=1 || module->operands[binding->firstOperand]!=cursor->result) return false;
+    const XL6_IrNode* loop=xl6IrNodeGet(module,binding->origin);
+    if (!loop || loop->sourceKind!=XL6_AST_FOR || loop->childCount!=3 ||
+        loop->loopAbi!=XL6_IR_LOOP_ABI_RANGE_I64_VALUE) return false;
+    const XL6_IrIntrinsicCall* range=xl6IrIntrinsicCallGet(module,module->children[loop->firstChild+1]);
+    if (!range || range->kind!=XL6_IR_INTRINSIC_RANGE || range->operandCount!=1) return false;
+    const XL6_IrStorage* indexSlot=xl6IrStorageGet(module,binding->targetSymbol);
+    const XL6_IrStorage* bytesSlot=xl6IrStorageGet(module,bytes->targetSymbol);
+    if (!indexSlot || indexSlot->kind!=XL6_IR_STORAGE_LOCAL || indexSlot->cellType ||
+        indexSlot->owner!=function->declaration || !bytesSlot ||
+        !xl6IrLocalForeignStorage(plan,bytesSlot-module->storages)) return false;
+
+    const XL6_IrBlock* condition=&module->blocks[bodyId-3];
+    const XL6_IrBlock* positive=&module->blocks[bodyId-2];
+    const XL6_IrBlock* negative=&module->blocks[bodyId-1];
+    if (condition->instructionCount!=4 || positive->instructionCount!=4 ||
+        negative->instructionCount!=4) return false;
+    const XL6_IrInstruction* direction=&module->instructions[condition->firstInstruction+3];
+    const XL6_IrInstruction* guard=&module->instructions[positive->firstInstruction];
+    const XL6_IrInstruction* backwards=&module->instructions[negative->firstInstruction+3];
+    XL6_IrBlockId target=(XL6_IrBlockId)(bodyId+1);
+    if (direction->kind!=XL6_IR_INSTR_BRANCH || direction->trueTarget!=target-2 ||
+        direction->falseTarget!=target-1 || direction->origin!=binding->origin ||
+        guard[0].kind!=XL6_IR_INSTR_LOAD || guard[0].targetSymbol!=cursor->targetSymbol ||
+        guard[1].kind!=XL6_IR_INSTR_LOAD || guard[2].kind!=XL6_IR_INSTR_BINARY ||
+        guard[2].opcode!=XL6_IR_OPCODE_LT || guard[2].operandCount!=2 ||
+        module->operands[guard[2].firstOperand]!=guard[0].result ||
+        module->operands[guard[2].firstOperand+1]!=guard[1].result ||
+        guard[3].kind!=XL6_IR_INSTR_BRANCH || guard[3].trueTarget!=target ||
+        guard[3].operandCount!=1 || module->operands[guard[3].firstOperand]!=guard[2].result ||
+        backwards->kind!=XL6_IR_INSTR_BRANCH || backwards->trueTarget!=target ||
+        guard[3].origin!=binding->origin || backwards->origin!=binding->origin) return false;
+
+    const XL6_IrInstruction* length=NULL;
+    size_t first=function->firstInstruction;
+    size_t end=first+function->instructionCount;
+    for (size_t i=first;i<end;++i) {
+        const XL6_IrInstruction* ins=&module->instructions[i];
+        if ((ins->trueTarget==target || ins->falseTarget==target) &&
+            ins!=&guard[3] && ins!=backwards) return false;
+        if ((ins->trueTarget==target-2 || ins->falseTarget==target-2 ||
+             ins->trueTarget==target-1 || ins->falseTarget==target-1) &&
+            ins!=direction) return false;
+        if (ins->targetSymbol==indexSlot->symbol && ins!=binding &&
+            ins->kind!=XL6_IR_INSTR_LOAD) return false;
+        if (ins->targetSymbol==bytesSlot->symbol &&
+            ins->kind!=XL6_IR_INSTR_LOAD && ins->kind!=XL6_IR_INSTR_RELEASE &&
+            (ins->kind!=XL6_IR_INSTR_STORE || i>=positive->firstInstruction)) return false;
+        if (ins->targetSymbol==guard[1].targetSymbol && ins->kind!=XL6_IR_INSTR_LOAD) {
+            if (length || ins->kind!=XL6_IR_INSTR_STORE || ins->origin!=binding->origin ||
+                ins->operandCount!=1 || i>=positive->firstInstruction) return false;
+            length=xl6IrCgenValueDefinition(module,module->operands[ins->firstOperand],NULL);
+            if (!length || length->kind!=XL6_IR_INSTR_RUNTIME_CALL ||
+                length->runtimeOp!=XL6_IR_RUNTIME_BYTES_LENGTH || length->operandCount!=1) return false;
+        }
+    }
+    if (!length) return false;
+    size_t lengthIndex;
+    const XL6_IrInstruction* source=xl6IrCgenValueDefinition(module,module->operands[length->firstOperand],&lengthIndex);
+    if (!source || source->kind!=XL6_IR_INSTR_LOAD || source->targetSymbol!=bytesSlot->symbol) return false;
+    /* The snapshot's buffer must still be the one indexed in the body. */
+    for (size_t i=lengthIndex+1;i<end;++i) {
+        const XL6_IrInstruction* ins=&module->instructions[i];
+        if (ins->targetSymbol==bytesSlot->symbol && ins->kind==XL6_IR_INSTR_STORE) return false;
+    }
+    return true;
+}
+
 static int xl6IrCgenEmitInstruction(
     XL6_Output* out, const XL6_IrModule* module,
     const XL6_IrFunction* function, const XL6_IrInstruction* instruction,
     const XL6_IrClosureTarget* closure,
     size_t instructionIndex, XL6_DiagList* diags,bool readLoop,XL6_IrBlockId leafSuccess,
-    const XL6_IrLocalForeignPlan* plan)
+    const XL6_IrLocalForeignPlan* plan,bool shortTextViews)
 {
     XL6_IrCgenViewMode mode=readLoop ? XL6_CGEN_VIEW_READ_LOOP : XL6_CGEN_VIEW_CHECKED;
     bool rawBytes=false;
@@ -120,6 +330,10 @@ static int xl6IrCgenEmitInstruction(
                 if (source->rawBytes && instruction->kind==XL6_IR_INSTR_RUNTIME_CALL) {
                     if (instruction->runtimeOp==XL6_IR_RUNTIME_BYTES_LENGTH)
                         xl6OutputPrintf(out,"    v%u = (int64_t)v%u.Size;\n",(unsigned)instruction->result,(unsigned)value);
+                    else if (xl6IrCgenRawBytesRangeIndex(module,function,instruction,instructionIndex,input,plan))
+                        xl6OutputPrintf(out,"    v%u = (int64_t)v%u.Data[(size_t)v%u];\n",
+                            (unsigned)instruction->result,(unsigned)value,
+                            (unsigned)module->operands[instruction->firstOperand+1]);
                     else xl6OutputPrintf(out,"    size_t raw_bytes_index_%u;\n"
                         "    bool projection_ok_%u = xlir_sequence_index(v%u.Size, v%u, &raw_bytes_index_%u);\n"
                         "    if (projection_ok_%u) v%u = (int64_t)v%u.Data[raw_bytes_index_%u];\n",
@@ -316,6 +530,16 @@ static int xl6IrCgenEmitInstruction(
                         out, module, instruction, diags) ) return 0;
                 break;
             case XL6_IR_INSTR_RUNTIME_CALL:
+                if (shortTextViews && xl6IrCgenTextViewTemporary(module,function,instruction)) {
+                    unsigned result=instruction->result;
+                    unsigned value=module->operands[instruction->firstOperand];
+                    xl6OutputPrintf(out,"    bool text_borrow_%u = xrtValueType(v%u)==XVALUE_STRING && "
+                        "xrtValueGetString(v%u,&v%u) && v%u.Data!=NULL;\n"
+                        "    if (!text_borrow_%u) {\n",result,value,value,result,result,result);
+                    if (!xl6IrCgenEmitRuntimeCallInstruction(out,module,instruction,instructionIndex,diags)) return 0;
+                    xl6OutputPuts("    }\n",out);
+                    break;
+                }
                 if (instruction->runtimeOp==XL6_IR_RUNTIME_XVALUE_STRING_COPY) {
                     const XL6_IrStorage* temporary=xl6IrCgenStringBoxTemporary(module,function,instruction,instructionIndex);
                     if (temporary) {
@@ -340,6 +564,14 @@ static int xl6IrCgenEmitInstruction(
                 }
                 const XL6_IrStorage* storage = xl6IrStorageGet(
                     module, instruction->targetSymbol);
+                const XL6_IrInstruction* text=shortTextViews ? xl6IrCgenTextViewRelease(module,function,storage) : NULL;
+                if (text) {
+                    unsigned slot=storage->symbol;
+                    xl6OutputPrintf(out,"    { xlir_string detached=s%u; s%u=(xlir_string){0};\n"
+                        "      if (detached.Data && !text_borrow_%u) xlir_string_drop(detached); }\n",
+                        slot,slot,(unsigned)text->result);
+                    break;
+                }
                 int indirect = xl6IrCgenParameterAbiIsIndirect(
                     xl6IrCgenStorageParameterAbi(module, storage, NULL));
                 const XL6_IrType* releasedType = xl6IrTypeGet(
@@ -469,7 +701,12 @@ static int xl6IrCgenEmitInstruction(
                     if ( source == NULL )
                         return xl6IrCgenDiag(diags, module, instruction->origin,
                                              "XLIR C emitter error-result test has no source carrier");
-                    if (source->kind == XL6_IR_INSTR_CLEANUP_END ||
+                    if (plan->owners && source->kind==XL6_IR_INSTR_RUNTIME_CALL &&
+                        source->runtimeOp==XL6_IR_RUNTIME_BYTES_AT &&
+                        xl6IrCgenRawBytesRangeIndex(module,function,source,callIndex,
+                            xl6IrCgenValueDefinition(module,module->operands[source->firstOperand],NULL),plan)) {
+                        xl6OutputPrintf(out,"    goto b%u;\n",(unsigned)instruction->trueTarget);
+                    } else if (source->kind == XL6_IR_INSTR_CLEANUP_END ||
                         (source->kind == XL6_IR_INSTR_RUNTIME_CALL && source->runtimeOp == XL6_IR_RUNTIME_STACK_CLEAR)) {
                         xl6OutputPrintf(out, "    if (v%u) goto b%u; else goto b%u;\n",
                             (unsigned int)value, (unsigned int)instruction->trueTarget,

@@ -362,6 +362,8 @@ static int xl6IrCgenEmitFunction(
     }
     if (hasReadLoop) xl6OutputPuts("    XL6_ForeignViewCallV1 native_view_0 = {0};\n",out);
     if (hasReadLoop || needsQueues) xl6OutputPuts("    XL6_ForeignReadLoopQueuesV1 native_read_queues = {0};\n",out);
+    bool shortTextViews=options && options->staticNativeReadLoops && !options->debugMode &&
+        function->kind==XL6_IR_FUNCTION_USER && !closure;
     int ok=1;
     xl6OutputPrintf(out, "    goto b%u;\n", (unsigned int)function->entryBlock);
     for ( i = function->firstBlock; ok && i < function->firstBlock + function->blockCount; ++i ) {
@@ -394,7 +396,7 @@ static int xl6IrCgenEmitFunction(
             if ( !xl6IrCgenEmitInstruction(
                     out, module, function, instruction, closure, j, diags,
                     hasReadLoop && (readBlocks[i-function->firstBlock]&READ_CALL) &&
-                    j+2==block->firstInstruction+block->instructionCount,leafSuccess,&localOwner) ) { ok=0;break; }
+                    j+2==block->firstInstruction+block->instructionCount,leafSuccess,&localOwner,shortTextViews) ) { ok=0;break; }
         }
     }
     xl6OutputPuts("}\n\n", out);
