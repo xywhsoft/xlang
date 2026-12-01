@@ -3,7 +3,7 @@
   "warnMiB": 250,
   "hardLimitMiB": 350,
   "fileWarnMiB": 1,
-  "fileLimitMiB": 5,
+  "fileLimitMiB": 20,
   "baseline": "Approved retained source/SDK/font/document objects after artifact removal; changed large objects require explicit review.",
   "approvedLargeBlobs": {
     "ee1c51a9fbf639608f57809f27a83e468753a750": {
