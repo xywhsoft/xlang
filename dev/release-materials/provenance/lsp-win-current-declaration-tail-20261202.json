@@ -1,0 +1,143 @@
+{
+  "schema": 1,
+  "status": "diagnostic-complete",
+  "scope": "Windows 32-function single-file declaration-edit follow-up",
+  "candidateReport": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\windows-current-candidate-report.json",
+    "bytes": 2767,
+    "sha256": "a8ceb254cfd93daad89b3280f9df21455b06f9fc715333b0066c1fc6ed6f2bcb"
+  },
+  "runner": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\windows-declaration-tail\\result.json",
+    "bytes": 829,
+    "sha256": "8014597ddf71fd4af499c1828bfe65e76fba9d3682184f821de221c0c0780902"
+  },
+  "pairsPerMode": 8,
+  "runs": [
+    {
+      "mode": "calibration",
+      "status": "calibration-failed",
+      "result": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\windows-declaration-tail\\calibration\\result.json",
+        "bytes": 1622497,
+        "sha256": "a6231715e84bc51d3f02a46ed069cd7bbbc7edcdd1477ed7c218dd0613314fba"
+      },
+      "queries": 240,
+      "processes": 16,
+      "gateFailures": [
+        {
+          "name": "32-single-declaration/cold/wireP50",
+          "actual": 143.6042,
+          "limit": 128.891595,
+          "passed": false,
+          "baseline": 122.7539,
+          "ratio": 1.05
+        },
+        {
+          "name": "32-single-declaration/first/wireP50",
+          "actual": 93.6227,
+          "limit": 60.468555,
+          "passed": false,
+          "baseline": 57.5891,
+          "ratio": 1.05
+        },
+        {
+          "name": "32-single-declaration/exact/wireP50",
+          "actual": 29.0589,
+          "limit": 19.685084999999997,
+          "passed": false,
+          "baseline": 18.7477,
+          "ratio": 1.05
+        },
+        {
+          "name": "32-single-declaration/exact/absoluteP50",
+          "actual": 29.0589,
+          "limit": 10,
+          "passed": false
+        }
+      ],
+      "hotWireP95": {
+        "first": 174.7329,
+        "second": 155.2056
+      },
+      "hotCycleP50": {
+        "first": 77813750,
+        "second": 79326765
+      },
+      "exactWireP50": {
+        "first": 18.7477,
+        "second": 29.0589
+      }
+    },
+    {
+      "mode": "comparison",
+      "status": "gates-failed",
+      "result": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\windows-declaration-tail\\comparison\\result.json",
+        "bytes": 1621535,
+        "sha256": "fa90f34400d467cae6c2ec91a6d4e17fe6515f2948f24e04957cd03225c274dc"
+      },
+      "queries": 240,
+      "processes": 16,
+      "gateFailures": [
+        {
+          "name": "32-single-declaration/cold/wireP50",
+          "actual": 148.5421,
+          "limit": 147.07287,
+          "passed": false,
+          "baseline": 140.0694,
+          "ratio": 1.05
+        },
+        {
+          "name": "32-single-declaration/first/wireP50",
+          "actual": 75.8323,
+          "limit": 72.529905,
+          "passed": false,
+          "baseline": 69.0761,
+          "ratio": 1.05
+        },
+        {
+          "name": "32-single-declaration/hot/wireP50",
+          "actual": 75.2591,
+          "limit": 71.098755,
+          "passed": false,
+          "baseline": 67.7131,
+          "ratio": 1.05
+        },
+        {
+          "name": "32-single-declaration/hot/wireP95",
+          "actual": 168.0009,
+          "limit": 164.35765500000002,
+          "passed": false,
+          "baseline": 156.5311
+        },
+        {
+          "name": "32-single-declaration/exact/wireP50",
+          "actual": 28.6395,
+          "limit": 20.357084999999998,
+          "passed": false,
+          "baseline": 19.3877,
+          "ratio": 1.05
+        },
+        {
+          "name": "32-single-declaration/exact/absoluteP50",
+          "actual": 28.6395,
+          "limit": 10,
+          "passed": false
+        }
+      ],
+      "hotWireP95": {
+        "first": 156.5311,
+        "second": 168.0009
+      },
+      "hotCycleP50": {
+        "first": 78056930,
+        "second": 66371060
+      },
+      "exactWireP50": {
+        "first": 19.3877,
+        "second": 28.6395
+      }
+    }
+  ]
+}
