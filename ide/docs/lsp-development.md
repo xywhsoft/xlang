@@ -466,6 +466,8 @@ Windows 和 Linux 均通过 15 项定向检查，Windows 另通过 49 组协议�
 
 编辑 `math.pi` 或 `net.capability.edge` 时，语言服务从编译器的标准库常量表取得名称，由原生字面量规则确定 `float` 或 `int`，沿用现有 UTF-16 替换范围。相同前缀可同时返回函数和常量。Windows 和 Linux 各通过 18 项命名空间定向检查和 49 组协议回归。Windows 配套 IDE 通过 13 项联调，包含 Tab 插入与撤销。[标准库常量补全验收](../../dev/release-materials/provenance/lsp-stdlib-namespace-constants-20261202.json)
 
+同一候选通过 Windows 的 720 次功能对照及两平台的 109,256 行工作区复验。第二次关闭后，Windows 私有提交内存为 49.11 MiB，Linux 私有驻留内存为 90.68 MiB。Windows 同版本校准和候选对照各完成 1,440 次请求，分别有 26 项和 11 项超限。候选的 512 函数单文件声明编辑热请求 P95 为 820.78 ms，低于该轮基线的 874.78 ms。512 函数单文件末尾注释场景的精确命中中位数为 11.63 ms，高于 10 ms 的绝对门槛。随包状态仍为 `performance-pending`。[常量候选随包验收](../../dev/release-materials/provenance/lsp-stdlib-constants-release-qualification-20261202.json)
+
 ### 工作区关闭后的语法缓存回收
 
 堆跟踪记录显示，第二次关闭时 XRT 归还了约 94.2 MiB 的池块，模块语法缓存仍持有约 59.9 MiB。全量清空试验降低了驻留内存，同时使小工作区重开时的四次命中变为零。正式策略只在工作区无项目和文档、语法缓存曾因容量淘汰版本时，退役从未有过精确命中的快照。模块身份、已复用的快照和调用方持有的引用继续有效。
