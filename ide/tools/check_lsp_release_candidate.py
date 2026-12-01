@@ -113,6 +113,12 @@ def check_matrix(path, mode, report, report_digest, expected_digest=None):
     require(command.count(wait_option) == bool(wait) and
             (not wait or command[command.index(wait_option) + 1] == str(wait)),
             f'{mode} command disagrees with its pair headroom policy.')
+    for role in ('server', 'client'):
+        option = f'--{role}-cpu-mask'
+        mask = plan.get('cpuAffinity', {}).get(role + 'Mask')
+        require(command.count(option) == (mask is not None) and
+                (mask is None or int(command[command.index(option) + 1], 0) == mask),
+                f'{mode} command disagrees with its CPU affinity policy.')
     base_image = PureWindowsPath(command[command.index('--baseline') + 1])
     other_image = PureWindowsPath(command[command.index('--candidate') + 1])
     require(base_image.name == 'xlang-ls.exe' and base_image.parent == other_image.parent and
@@ -159,6 +165,8 @@ def run(args):
         require(checks['calibration'].get('pairHeadroomWaitSeconds', 0) ==
                 checks['comparison'].get('pairHeadroomWaitSeconds', 0),
                 'Calibration and comparison must use the same pair headroom policy.')
+        require(checks['calibration'].get('cpuAffinity') == checks['comparison'].get('cpuAffinity'),
+                'Calibration and comparison must use the same CPU affinity policy.')
     return dict(schema=1, status='ready' if ready else 'performance-pending', platform=report['platform'],
                 candidateReport=str(path), candidateReportSha256=digest, candidateDirectory=str(candidate),
                 candidateVersion=report['candidateVersion'], installedVersion=report['installedVersion'],

@@ -16,6 +16,8 @@ python -B ide/tools/check_lsp_release_matrix.py --candidate-report $report --mod
 
 可用提交额度波动时，在同版本校准和候选对照中都传入 `--pair-headroom-wait-seconds 180`。每对独立进程启动前最多等待 180 秒，每 5 秒核对一次物理内存和提交额度，两者均达到 5 GiB 时开始该对测试。等待只发生在进程对之间，计时中的资源下限为 3 GiB。`pairHeadroom` 保存每次等待采样，发布验收会按实际场景和进程对的顺序逐项核对。
 
+需要固定调度范围时，可以给两个矩阵传入相同的 `--server-cpu-mask` 和 `--client-cpu-mask`。两个掩码应互不重叠并符合本机处理器拓扑。收据核对驱动和服务各自实际使用的掩码以及驱动退出前的恢复状态。每项性能门槛仍使用原有计算方式。
+
 运行中可看 `benchmark/progress.json`。每批已采集的资源、请求和进程记录按顺序追加到 `benchmark/checkpoint.jsonl`。进程被系统中止时可读取其中完整的行，按各字段拼接对应数组。供验收器读取的 `benchmark/result.json` 在退出时生成。
 
 仅核对正确性时，如果原始运行因资源下限中止，可以给 `check_lsp_release_matrix.py` 传入 `--mode functional-only --resume-functional <原 qualification.json>`。使用相同的候选清单和 `--pairs`，为续跑指定新的输出目录。已完成的进程链须通过原始资源采样、协议记录、进程退出和文件摘要校验。中断的链会从第一次请求重新执行。续跑完成后仍核对完整矩阵和所有等价请求的语义结果。

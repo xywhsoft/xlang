@@ -194,6 +194,33 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
                     for case, pair in product(self.plan['cases'], range(2))]
         self.result['pairHeadroom'] = [dict(readings[0], availableCommit=4 << 30), *readings]
 
+    def add_affinity(self):
+        self.plan['cpuAffinity'] = dict(serverMask=0x30, clientMask=0x4)
+        masks = {key: dict(processMask=mask, systemMask=0xff)
+                 for key, mask in (('old', 0xff), ('client', 0x4), ('server', 0x30))}
+        self.result['driverAffinity'] = dict(before=masks['old'], after=masks['client'])
+        self.result['driverAffinityRestored'] = True
+        for process in self.processes:
+            process['affinity'] = dict(before=masks['client'], after=masks['server'])
+
+    def test_audits_driver_and_each_server_affinity(self):
+        self.matrix('comparison')
+        self.add_affinity()
+        self.assertEqual(self.audit('comparison')['cpuAffinity'], dict(serverMask=0x30, clientMask=4, systemMask=0xff))
+        self.processes[-1]['affinity'] = None
+        with self.assertRaisesRegex(ValueError, 'Language-server CPU affinity'):
+            self.audit('comparison')
+
+    def test_rejects_missing_driver_restoration_and_unplanned_affinity(self):
+        self.matrix('calibration')
+        self.add_affinity()
+        self.result['driverAffinityRestored'] = False
+        with self.assertRaisesRegex(ValueError, 'was not restored'):
+            self.audit('calibration')
+        del self.plan['cpuAffinity']
+        with self.assertRaisesRegex(ValueError, 'Unplanned CPU affinity'):
+            self.audit('calibration')
+
     def test_pair_headroom_keeps_failed_wait_reads_separate(self):
         self.matrix('comparison')
         self.add_pair_headroom()
@@ -275,7 +302,7 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'resource readings'):
             self.audit('calibration')
 
-    def candidate_evidence(self, directory, mode, wrong_runtime=False, wait=False):
+    def candidate_evidence(self, directory, mode, wrong_runtime=False, wait=False, affinity=False):
         self.matrix(mode)
         installed = {'xlang-ls.exe': 'baseline-hash', 'xl.dll': 'engine-hash',
                      'xlc.dll': 'frontend-hash', 'xge.dll': 'xge-hash'}
@@ -295,6 +322,9 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
         if wait:
             self.add_pair_headroom()
             command += ['--pair-headroom-wait-seconds', '30']
+        if affinity:
+            self.add_affinity()
+            command += ['--server-cpu-mask', '0x30', '--client-cpu-mask', '0x4']
         files = directory / 'benchmark'
         files.mkdir(parents=True)
         plan, results = files / 'plan.json', files / 'result.json'
@@ -341,6 +371,16 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
             receipt.write_text(json.dumps(data), encoding='utf8')
             with self.assertRaisesRegex(ValueError, 'command disagrees'):
                 check_matrix(receipt, 'comparison', report, 'report-hash')
+
+    def test_candidate_checks_affinity_arguments(self):
+        with TemporaryDirectory() as folder:
+            receipt, _, report = self.candidate_evidence(Path(folder), 'calibration', affinity=True)
+            self.assertEqual(check_matrix(receipt, 'calibration', report, 'report-hash')['cpuAffinity']['clientMask'], 4)
+            data = json.loads(receipt.read_bytes())
+            data['command'][-1] = '0x2'
+            receipt.write_text(json.dumps(data), encoding='utf8')
+            with self.assertRaisesRegex(ValueError, 'disagrees with its CPU affinity policy'):
+                check_matrix(receipt, 'calibration', report, 'report-hash')
 
     def test_candidate_rejects_declared_functional_count_mismatch(self):
         with TemporaryDirectory() as folder:

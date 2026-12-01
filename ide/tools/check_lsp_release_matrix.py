@@ -10,7 +10,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from benchmark_lsp_analysis import Counters, evaluate, sha, summarize
+from benchmark_lsp_analysis import Counters, evaluate, sha, summarize, validate_affinity_options
 from lsp_functional_resume import verify_resume
 from lsp_profile_inputs import runtime_programs
 
@@ -91,6 +91,32 @@ def audit_pair_headroom(plan, result, cases, pairs, floor, functional):
     return dict(pairHeadroomWaitSeconds=wait, pairHeadroomReadings=len(readings))
 
 
+def audit_affinity(plan, result):
+    settings = plan.get('cpuAffinity', {})
+    server, client = settings.get('serverMask'), settings.get('clientMask')
+    validate_affinity_options(server, client, plan['isolatedProcesses'])
+    processes = result['processes']
+    if server is None:
+        require('driverAffinity' not in result and 'driverAffinityRestored' not in result and
+                all(process.get('affinity') is None for process in processes),
+                'Unplanned CPU affinity in benchmark evidence.')
+        return {}
+
+    driver = result['driverAffinity']
+    before, after = driver['before'], driver['after']
+    system = before['systemMask']
+    original = before['processMask']
+    require(type(system) is int and system > 0 and (server | client) & ~system == 0 and
+            type(original) is int and original > 0 and original & ~system == 0 and
+            after == dict(processMask=client, systemMask=system) and result['driverAffinityRestored'] is True,
+            'Driver CPU affinity did not match the plan or was not restored.')
+    expected = dict(before=dict(processMask=client, systemMask=system),
+                    after=dict(processMask=server, systemMask=system))
+    require(all(process.get('affinity') == expected for process in processes),
+            'Language-server CPU affinity did not match the plan.')
+    return dict(cpuAffinity=dict(serverMask=server, clientMask=client, systemMask=system))
+
+
 def audit_matrix(plan, result, mode, pairs, returncode, images):
     cases = {f'{count}-{topology}-{edit}': [count, topology, edit]
              for count, topology, edit in itertools.product(FUNCTIONS, TOPOLOGIES, EDITS)}
@@ -112,6 +138,7 @@ def audit_matrix(plan, result, mode, pairs, returncode, images):
             {(p['case'], p['pair'], p['variant']) for p in processes} == chains and
             all(type(p['exit']) is int and p['exit'] == 0 and not p['cleanupErrors'] for p in processes),
             'Missing or unsuccessful benchmark process chain.')
+    affinity = audit_affinity(plan, result)
     queries = result['queries']
     steps = [(step, 'cold' if step == 0 else 'first' if step == 1 else 'hot')
              for step in range(GENERATIONS)]
@@ -172,7 +199,7 @@ def audit_matrix(plan, result, mode, pairs, returncode, images):
                 caseCount=len(cases), queries=len(queries), processes=len(processes),
                 gateCount=len(gates), failedGates=failures,
                 minimumAvailableCommitGiB=min(row['availableCommit'] for row in
-                    itertools.chain(resources, result.get('resumeAdmission', []))) / 2**30, **headroom)
+                    itertools.chain(resources, result.get('resumeAdmission', []))) / 2**30, **headroom, **affinity)
 
 
 def run(args):
@@ -221,6 +248,8 @@ def run(args):
                 command += ['--resume-performance', str(args.resume_performance.resolve(strict=True))]
             if args.pair_headroom_wait_seconds:
                 command += ['--pair-headroom-wait-seconds', str(args.pair_headroom_wait_seconds)]
+            if args.server_cpu_mask is not None:
+                command += ['--server-cpu-mask', hex(args.server_cpu_mask), '--client-cpu-mask', hex(args.client_cpu_mask)]
             receipt['command'] = command
             with (output / 'benchmark.log').open('wb') as log:
                 proc = subprocess.run(command, cwd=runtime, env=env, stdout=log,
@@ -268,6 +297,10 @@ def main():
                         help='Use complete pairs from a resource-aborted performance qualification.')
     parser.add_argument('--pair-headroom-wait-seconds', type=int, default=0,
                         help='Wait before each performance pair for the same 5 GiB startup headroom.')
+    parser.add_argument('--server-cpu-mask', type=lambda value: int(value, 0),
+                        help='Optional affinity for the language-server processes, e.g. 0xf0.')
+    parser.add_argument('--client-cpu-mask', type=lambda value: int(value, 0),
+                        help='Disjoint affinity for the benchmark driver, e.g. 0x300.')
     args = parser.parse_args()
     if os.name != 'nt' or not 2 <= args.pairs <= 32:
         parser.error('Use Windows and 2..32 process pairs per case.')
@@ -278,6 +311,7 @@ def main():
     if args.resume_performance and args.mode == 'functional-only':
         parser.error('Performance resume requires comparison or calibration mode.')
     try:
+        validate_affinity_options(args.server_cpu_mask, args.client_cpu_mask, True)
         return run(args)
     except (OSError, ValueError) as error:
         parser.error(str(error))
