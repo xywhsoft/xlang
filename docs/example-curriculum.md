@@ -95,6 +95,8 @@ python -X utf8 tools/check_learning_examples.py --aot --with-local-services --le
 
 本批验收期间，Linux 发行目录新装了 MongoDB 和 MySQL 扩展，公开扩展包总数增至 14 个。两种数据库的实时课程待独立本机实例验收。
 
+第十三批加入两条数据库入门路线。[MySQL](../examples/learn/extlibs/mysql/README.md)先读取查询结果，再用 `?` 绑定带引号的文本。[MongoDB](../examples/learn/extlibs/mongodb/README.md)先运行 `ping`，再把按 ID 查询的结果读成 JSON，比较命中和无结果的情形。两条路线均使用专用本机实例，默认课程验收会列出服务前置条件，需要时用 `--with-local-services` 和 `--lesson` 选择相应课程。
+
 在两平台发行目录都就绪后，用库存工具核对每个已安装包的版本、包内示例、学习课程及旧中央范例路径。切换旧入口前，可以用这份报告找出尚无课程或版本无法匹配的包。
 
 ```sh

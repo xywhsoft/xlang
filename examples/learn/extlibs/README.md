@@ -82,6 +82,20 @@
 - [关闭 RocksDB 后重新打开并读取数据](rocksdb/01_reopen.xl)
 - [移除 RocksDB 中已有的键](rocksdb/02_remove_key.xl)
 
+### MySQL 2.0.0
+
+准备独立的本机实例和测试账号。第二课还需要创建临时表的权限。[连接与运行说明](mysql/README.md)
+
+- [执行 SELECT 并从结果读取一列](mysql/01_select_value.xl)
+- [用预处理参数插入带引号的文本](mysql/02_bind_text.xl)
+
+### MongoDB 2.0.0
+
+准备独立的本机实例。第二课在可写测试数据库中创建并清理一个集合。[连接与运行说明](mongodb/README.md)
+
+- [发出 ping 命令并检查应答](mongodb/01_ping.xl)
+- [插入文档并按 ID 查询](mongodb/02_find_document.xl)
+
 ## 连接与协议
 
 ### Redis 1.0.0

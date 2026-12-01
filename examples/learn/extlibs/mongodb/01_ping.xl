@@ -1,0 +1,19 @@
+// 需要 MongoDB 扩展 2.0.0 和本机测试实例。连接参数见同目录 README.md。
+// 运行 xl run examples/learn/extlibs/mongodb/01_ping.xl
+// 预期输出 ping ok。也可在启动实例前运行一次，查看连接错误。
+
+import mongodb
+
+func main(...) as int
+    string uri = env.get("XLANG_MONGODB_URI") ?? "mongodb://127.0.0.1:27017/?serverSelectionTimeoutMS=2000"
+    auto client = mongodb.connect(uri)
+    try
+        // ping 让客户端实际向服务发出一个命令。
+        auto result = client.command("admin", `{"ping":1}`)
+        assert result.ok(), result.errorMessage
+        println("ping ok")
+    finally
+        client.close()
+    end
+    return 0
+end

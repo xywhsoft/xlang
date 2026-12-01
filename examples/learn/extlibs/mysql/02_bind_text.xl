@@ -1,0 +1,38 @@
+// 需要本机测试数据库和创建临时表的权限。连接参数见同目录 README.md。
+// 运行 xl run examples/learn/extlibs/mysql/02_bind_text.xl
+// 预期输出 Lin's tea。试着换一个带引号的文本，SQL 语句里的 ? 保持原样。
+
+import mysql
+
+func main(...) as int
+    string socketPath = env.get("XLANG_MYSQL_SOCKET") ?? ""
+    string host = "127.0.0.1"
+    if socketPath != "" then host = "localhost" end
+    string user = env.get("XLANG_MYSQL_USER") ?? ""
+    string database = env.get("XLANG_MYSQL_TEST_DB") ?? ""
+    if user == "" or database == "" then
+        throw ValueError "Set XLANG_MYSQL_USER and XLANG_MYSQL_TEST_DB"
+    end
+
+    auto db = mysql.connect(host, int(env.get("XLANG_MYSQL_PORT") ?? "3306"),
+        user, env.get("XLANG_MYSQL_PASSWORD") ?? "", database=database, socketPath=socketPath)
+    try
+        auto created = db.query("CREATE TEMPORARY TABLE lesson_inventory (item VARCHAR(80))")
+        assert created.ok(), created.errorMessage
+
+        array<string?> parameters = ["Lin's tea"]
+        auto inserted = db.executePrepared("INSERT INTO lesson_inventory (item) VALUES (?)", parameters)
+        assert inserted.ok(), inserted.errorMessage
+
+        auto result = db.query("SELECT item FROM lesson_inventory")
+        assert result.ok(), result.errorMessage
+        auto item = result.cell(0, 0)
+        if item != null then
+            println(encoding.decodeUtf8(item))
+        end
+    finally
+        // 临时表随着创建它的连接关闭而清理。
+        db.close()
+    end
+    return 0
+end

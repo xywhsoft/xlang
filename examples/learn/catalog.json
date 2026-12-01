@@ -586,6 +586,46 @@
       }
     },
     {
+      "path": "extlibs/mongodb/01_ping.xl",
+      "title": "发出 ping 命令并检查应答",
+      "stdout": "ping ok\n",
+      "extension": {
+        "name": "mongodb",
+        "version": "2.0.0"
+      },
+      "localService": "mongodb"
+    },
+    {
+      "path": "extlibs/mongodb/02_find_document.xl",
+      "title": "插入文档并按 ID 查询",
+      "stdout": "tea\n",
+      "extension": {
+        "name": "mongodb",
+        "version": "2.0.0"
+      },
+      "localService": "mongodb"
+    },
+    {
+      "path": "extlibs/mysql/01_select_value.xl",
+      "title": "执行 SELECT 并从结果读取一列",
+      "stdout": "answer\n42\n",
+      "extension": {
+        "name": "mysql",
+        "version": "2.0.0"
+      },
+      "localService": "mysql"
+    },
+    {
+      "path": "extlibs/mysql/02_bind_text.xl",
+      "title": "用预处理参数插入带引号的文本",
+      "stdout": "Lin's tea\n",
+      "extension": {
+        "name": "mysql",
+        "version": "2.0.0"
+      },
+      "localService": "mysql"
+    },
+    {
       "path": "extlibs/rabbitmq/01_empty_queue.xl",
       "title": "声明独占队列并识别空结果",
       "stdout": "queue is empty\n",

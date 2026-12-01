@@ -18,7 +18,7 @@ SOURCE = ROOT / 'examples/learn'
 TRACKS = ('language', 'stdlib', 'extlibs')
 PLATFORMS = ('win_x64', 'linux_x64')
 COMPANION_SUFFIXES = ('.xl', '.c', '.json')
-LOCAL_SERVICES = ('rabbitmq',)
+LOCAL_SERVICES = ('mongodb', 'mysql', 'rabbitmq')
 
 
 def digest(path):

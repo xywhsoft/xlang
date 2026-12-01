@@ -1,0 +1,39 @@
+// 需要可写的本机测试数据库。连接参数见同目录 README.md。
+// 运行 xl run examples/learn/extlibs/mongodb/02_find_document.xl
+// 预期输出 tea。把查询中的 _id 从 tea 改成 coffee，预期输出 no document。
+
+import mongodb
+
+func main(...) as int
+    string uri = env.get("XLANG_MONGODB_URI") ?? "mongodb://127.0.0.1:27017/?serverSelectionTimeoutMS=2000"
+    string database = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    if database == "" then throw ValueError "Set XLANG_MONGODB_TEST_DB" end
+
+    Xid run = id.make()
+    string collection = "lesson_inventory_" + run.toString()
+    auto client = mongodb.connect(uri)
+    try
+        auto created = client.command(database, json.stringify({"create": collection}))
+        assert created.ok(), created.errorMessage
+        try
+            auto inserted = client.insertOne(database, collection, `{"_id":"tea","item":"tea"}`)
+            assert inserted.ok(), inserted.errorMessage
+
+            auto result = client.findOne(database, collection, `{"_id":"tea"}`)
+            assert result.ok(), result.errorMessage
+            auto document = result.document
+            if document != null then
+                var row = json.parse(document)
+                println(string(row["item"]))
+            else
+                println("no document")
+            end
+        finally
+            auto dropped = client.command(database, json.stringify({"drop": collection}))
+            assert dropped.ok(), dropped.errorMessage
+        end
+    finally
+        client.close()
+    end
+    return 0
+end

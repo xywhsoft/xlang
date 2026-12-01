@@ -1,0 +1,28 @@
+// 需要 MySQL 扩展 2.0.0 和本机测试数据库。连接参数见同目录 README.md。
+// 运行 xl run examples/learn/extlibs/mysql/01_select_value.xl
+// 预期依次输出 answer 和 42。改动 SELECT 的算式并预测结果。
+
+import mysql
+
+func main(...) as int
+    string socketPath = env.get("XLANG_MYSQL_SOCKET") ?? ""
+    string host = "127.0.0.1"
+    if socketPath != "" then host = "localhost" end
+    string user = env.get("XLANG_MYSQL_USER") ?? ""
+    if user == "" then throw ValueError "Set XLANG_MYSQL_USER" end
+
+    auto db = mysql.connect(host, int(env.get("XLANG_MYSQL_PORT") ?? "3306"),
+        user, env.get("XLANG_MYSQL_PASSWORD") ?? "", socketPath=socketPath)
+    try
+        auto result = db.query("SELECT 40 + 2 AS answer")
+        assert result.ok(), result.errorMessage
+        println(result.columnNames[0])
+        auto value = result.cell(0, 0)
+        if value != null then
+            println(encoding.decodeUtf8(value))
+        end
+    finally
+        db.close()
+    end
+    return 0
+end
