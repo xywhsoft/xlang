@@ -76,7 +76,7 @@ def main():
     svg_bytes = counters['svg_bytes_return']
     for mode in ('xlang_local', 'xlang_return'):
         row = svg_bytes[mode]
-        allocations = 1 if args.static_ownership_c and mode == 'xlang_local' else 2
+        allocations = 1 if args.static_ownership_c else 2
         if row['allocation'] != allocations * row['count']:
             raise RuntimeError(f'{mode}: expected {allocations} allocations per export: {row}')
     if args.static_ownership_c:
@@ -86,7 +86,7 @@ def main():
                          'xl6ForeignViewReadLoopFinishV2(&native_view_0,',
                          'xl6ForeignViewReadLoopLeaveV1(&native_view_0)',
                          'xl6COutputBytesTakeUnboxedV1(',
-                         'xl6COutputBytesBoxV1(',
+                         'xlir_result_bytes_raw',
                          'xl6COutputTextTakeTrustedUtf8V1(',
                          'xrtValueStringTakeTerminated(&moved_text,',
                          'int leaf_status = xgeShapeExId(',

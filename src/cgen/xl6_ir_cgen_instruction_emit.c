@@ -69,7 +69,8 @@ static int xl6IrCgenEmitInstruction(
             return !xl6OutputHasFailed(out);
         }
         if (owner && owner->rawCall) {
-            xl6OutputPrintf(out,"    xlir_result_foreign_raw r%zu=xlir_raw_%u(",instructionIndex,
+            xl6OutputPrintf(out,"    %s r%zu=xlir_raw_%u(",
+                rawBytes ? "xlir_result_bytes_raw" : "xlir_result_foreign_raw",instructionIndex,
                 (unsigned)instruction->targetSymbol);
             for (size_t p=0;p<instruction->operandCount;++p)
                 xl6OutputPrintf(out,"%sv%u",p ? ", " : "",(unsigned)module->operands[instruction->firstOperand+p]);
@@ -409,7 +410,8 @@ static int xl6IrCgenEmitInstruction(
                             xl6IrCgenErrorResultType(module, XL6_IR_TYPE_INVALID));
                     else xl6OutputPuts("    return;\n", out);
                 } else if ( function->errorAbi == XL6_IR_ERROR_ABI_MAY_RAISE ) {
-                    const char* resultType=plan->returnDestroy ? "xlir_result_foreign_raw" :
+                    const char* resultType=plan->result.bytes ? "xlir_result_bytes_raw" :
+                        plan->result.destroy ? "xlir_result_foreign_raw" :
                         xl6IrCgenErrorResultType(module,function->returnType);
                     if ( resultType == NULL ||
                          (function->returnType == XL6_IR_TYPE_INVALID
@@ -423,7 +425,7 @@ static int xl6IrCgenEmitInstruction(
                         size_t sourceIndex;
                         const XL6_IrInstruction* source=plan->owners ? xl6IrCgenValueDefinition(module,value,&sourceIndex) : NULL;
                         const XL6_IrLocalForeignOwner* owner=source ? xl6IrLocalForeignInstruction(plan,sourceIndex) : NULL;
-                        if (owner && owner->rawBytes)
+                        if (owner && owner->rawBytes && !plan->result.bytes)
                             xl6OutputPrintf(out,"    { xvalue* boxed=xl6COutputBytesBoxV1(v%u);\n"
                                 "      return (%s){boxed!=NULL,boxed}; }\n",(unsigned)value,resultType);
                         else xl6OutputPrintf(out,"    return (%s){ true, v%u };\n",resultType,(unsigned)value);
@@ -445,7 +447,8 @@ static int xl6IrCgenEmitInstruction(
                             ? "    xlir_module_fini_after_failure();\n" : "    xlir_module_fini();\n", out);
                     xl6OutputPuts("    return 0;\n", out);
                 } else {
-                    const char* resultType=plan->returnDestroy ? "xlir_result_foreign_raw" :
+                    const char* resultType=plan->result.bytes ? "xlir_result_bytes_raw" :
+                        plan->result.destroy ? "xlir_result_foreign_raw" :
                         xl6IrCgenErrorResultType(module,function->returnType);
                     if ( function->errorAbi != XL6_IR_ERROR_ABI_MAY_RAISE || resultType == NULL )
                         return xl6IrCgenDiag(diags, module, instruction->origin,

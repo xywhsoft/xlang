@@ -8068,13 +8068,17 @@ typedef struct XL6_IrLocalForeignOwner {
     const XL6_IrCallTarget* factory;
     const XL6_IrCallTarget* destroy;
 } XL6_IrLocalForeignOwner;
+typedef struct XL6_IrLocalForeignReturn {
+    const XL6_IrCallTarget* destroy;
+    bool bytes;
+} XL6_IrLocalForeignReturn;
 typedef struct XL6_IrLocalForeignPlan {
     XL6_IrLocalForeignOwner* owners;
     size_t instructionStart, instructionCount, storageCount;
-    const XL6_IrCallTarget* returnDestroy;
+    XL6_IrLocalForeignReturn result;
 } XL6_IrLocalForeignPlan;
 XL6_IrLocalForeignPlan xl6IrLocalForeignOwnerPlan(const XL6_IrModule*,const XL6_IrFunction*,
-    const XL6_IrCallTarget* const*,bool);
+    const XL6_IrLocalForeignReturn*,bool);
 const XL6_IrLocalForeignOwner* xl6IrLocalForeignInstruction(const XL6_IrLocalForeignPlan*,size_t);
 const XL6_IrLocalForeignOwner* xl6IrLocalForeignStorage(const XL6_IrLocalForeignPlan*,size_t);
 int xl6IrFunctionParameterBindingOwnsStorage(const XL6_IrModule* module,

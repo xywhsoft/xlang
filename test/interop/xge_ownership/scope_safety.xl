@@ -84,6 +84,10 @@ func returnBytes(xge.Shape shape) as bytes
  return shape.exportSvgPathBytes()
 end
 
+func forwardBytes(xge.Shape shape) as bytes
+ return returnBytes(shape)
+end
+
 func exportedText(xge.Shape shape) as string
  var boxed=shape.exportSvgPath()
  return string(boxed)
@@ -109,11 +113,12 @@ func main(...) as int
  assert readBytes(shape)==138
  assert sumBytes(shape)==448
  assert returnBytes(shape)==b"M0 0 L3 4"
+ assert forwardBytes(shape).length==9
  assert exportedText(shape)=="M0 0 L3 4"
  if bool(perf.failAllocationAfter(uint64(1))) then
   bool rejectedBytes=false
   try
-   returnBytes(shape)
+   assert returnBytes(shape)==b"M0 0 L3 4"
   catch e
    rejectedBytes=true
   end

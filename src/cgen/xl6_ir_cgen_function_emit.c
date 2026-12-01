@@ -59,17 +59,20 @@ static bool xl6IrCgenRawReturnParameters(const XL6_IrModule* module,const XL6_Ir
         call->parameterCount!=function->parameterCount) return false;
     for (size_t p=0;p<call->parameterCount;++p) {
         const XL6_IrType* type=xl6IrTypeGet(&module->types,call->parameterTypes[p]);
-        if (!type || type->ownershipAbi!=XL6_IR_OWNERSHIP_ABI_TRIVIAL ||
-            call->parameterAbis[p]!=XL6_IR_PARAMETER_ABI_VALUE ||
-            call->parameterPhysicalAbis[p]!=XL6_IR_CALL_PARAMETER_PHYSICAL_DIRECT) return false;
+        if (!type || call->parameterPhysicalAbis[p]!=XL6_IR_CALL_PARAMETER_PHYSICAL_DIRECT) return false;
+        if (call->parameterAbis[p]==XL6_IR_PARAMETER_ABI_VALUE && type->ownershipAbi==XL6_IR_OWNERSHIP_ABI_TRIVIAL)
+            continue;
+        if (call->parameterAbis[p]!=XL6_IR_PARAMETER_ABI_BORROW ||
+            type->kind!=XL6_IR_TYPE_CLASS || type->foreignLifetime!=XL6_FOREIGN_LIFETIME_OWNED) return false;
     }
     return true;
 }
 
 static int xl6IrCgenEmitRawPrototype(XL6_Output* out,const XL6_IrModule* module,
-    const XL6_IrFunction* function)
+    const XL6_IrFunction* function,bool bytes)
 {
-    xl6OutputPrintf(out,"static xlir_result_foreign_raw xlir_raw_%u(",(unsigned)function->symbol);
+    xl6OutputPrintf(out,"static %s xlir_raw_%u(",
+        bytes ? "xlir_result_bytes_raw" : "xlir_result_foreign_raw",(unsigned)function->symbol);
     if (!function->parameterCount) xl6OutputPuts("void",out);
     for (size_t p=0;p<function->parameterCount;++p) {
         const char* type=xl6IrCgenFunctionParameterType(module,function,p);
@@ -82,16 +85,23 @@ static int xl6IrCgenEmitRawPrototype(XL6_Output* out,const XL6_IrModule* module,
 }
 
 static int xl6IrCgenEmitRawPromotion(XL6_Output* out,const XL6_IrModule* module,
-    const XL6_IrFunction* function,const XL6_IrCallTarget* destroy,XL6_DiagList* diags)
+    const XL6_IrFunction* function,XL6_IrLocalForeignReturn raw,XL6_DiagList* diags)
 {
     const XL6_IrType* type=xl6IrTypeGet(&module->types,function->returnType);
     const char* result=xl6IrCgenErrorResultType(module,function->returnType);
     if (!type || !result || !xl6IrCgenEmitPrototype(out,module,function,diags)) return 0;
-    xl6OutputPrintf(out,"\n{\n    xlir_result_foreign_raw raw=xlir_raw_%u(",(unsigned)function->symbol);
+    xl6OutputPrintf(out,"\n{\n    %s raw=xlir_raw_%u(",
+        raw.bytes ? "xlir_result_bytes_raw" : "xlir_result_foreign_raw",(unsigned)function->symbol);
     for (size_t p=0;p<function->parameterCount;++p)
         xl6OutputPrintf(out,"%ss%u",p ? ", " : "",(unsigned)module->functionParameters[function->firstParameter+p]);
-    xl6OutputPrintf(out,");\n    if (!raw.ok) return (%s){false};\n"
-        "    xl6_error_scope promotion={0};\n"
+    xl6OutputPrintf(out,");\n    if (!raw.ok) return (%s){false};\n",result);
+    if (raw.bytes) {
+        xl6OutputPrintf(out,"    xvalue* boxed=xl6COutputBytesBoxV1(raw.value);\n"
+            "    return (%s){boxed!=NULL,boxed};\n}\n\n",result);
+        return !xl6OutputHasFailed(out);
+    }
+    const XL6_IrCallTarget* destroy=raw.destroy;
+    xl6OutputPrintf(out,"    xl6_error_scope promotion={0};\n"
         "    if (!xl6ForeignCallBegin(&promotion)) {\n"
         "        xerror* first=xrtTakeError(); %s((%s)raw.value); xrtSetErrorTake(first);\n"
         "        return (%s){false};\n    }\n"
@@ -101,7 +111,7 @@ static int xl6IrCgenEmitRawPromotion(XL6_Output* out,const XL6_IrModule* module,
         "    if (!outcome.ok) {\n"
         "        if (view) xl6ForeignViewDropValueV1(view);\n"
         "        xrtSetErrorTake(outcome.error); return (%s){false};\n    }\n"
-        "    return (%s){true,view};\n}\n\n",result,destroy->cName,type->cName,result,type->foreignPolicy,
+        "    return (%s){true,view};\n}\n\n",destroy->cName,type->cName,result,type->foreignPolicy,
         destroy->cName,type->cName,result,result);
     return !xl6OutputHasFailed(out);
 }
@@ -110,7 +120,7 @@ static int xl6IrCgenEmitFunction(
     XL6_Output* out, const XL6_IrModule* module,
     const XL6_IrFunction* function,
     const XL6_IrCgenOptions* options, XL6_DiagList* diags,
-    const XL6_IrCallTarget* const* rawReturns,bool rawEntry)
+    const XL6_IrLocalForeignReturn* rawReturns,bool rawEntry)
 {
     size_t i;
     const XL6_IrClosureTarget* closure = (function->kind == XL6_IR_FUNCTION_MODULE_INIT ||
@@ -209,7 +219,7 @@ static int xl6IrCgenEmitFunction(
                 "        xlir_module_initialized = 1; return 0; }\n",out);
     } else {
         if (rawEntry) {
-            if (!xl6IrCgenEmitRawPrototype(out,module,function)) return 0;
+            if (!xl6IrCgenEmitRawPrototype(out,module,function,rawReturns[function-module->functions].bytes)) return 0;
         }
         else if (!xl6IrCgenEmitPrototype(out,module,function,diags)) return 0;
         xl6OutputPuts("\n{\n", out);
@@ -232,7 +242,7 @@ static int xl6IrCgenEmitFunction(
     XL6_IrLocalForeignPlan localOwner={0};
     if (options && options->staticNativeReadLoops && !options->debugMode && !closure)
         localOwner=xl6IrLocalForeignOwnerPlan(module,function,rawReturns,rawEntry);
-    if (rawEntry && !localOwner.returnDestroy) {
+    if (rawEntry && !localOwner.result.destroy && !localOwner.result.bytes) {
         free(localOwner.owners);
         return xl6IrCgenDiag(diags,module,function->declaration,"XLIR raw native return proof changed during emission");
     }

@@ -364,33 +364,37 @@ static int xl6IrCgenEmitModuleDefinitions(
         if ( module->closureTargets[i].reachability == XL6_IR_REACHABILITY_UNREACHABLE ) continue;
         if ( !xl6IrCgenEmitClosureInvoke(out, module, &module->closureTargets[i], diags) ) return 0;
     }
-    const XL6_IrCallTarget** rawReturns=NULL;
+    XL6_IrLocalForeignReturn* rawReturns=NULL;
     if (options && options->staticNativeReadLoops && !options->debugMode && module->functionCount)
         rawReturns=calloc(module->functionCount,sizeof(*rawReturns));
     if (rawReturns) {
-        bool added,hasRaw=false;
+        bool added,hasRaw=false,hasBytes=false;
         do {
             added=false;
             for (i=0;i<module->functionCount;++i) {
                 const XL6_IrFunction* function=&module->functions[i];
                 const XL6_IrType* result=xl6IrTypeGet(&module->types,function->returnType);
-                if (rawReturns[i] || function->reachability==XL6_IR_REACHABILITY_UNREACHABLE ||
+                if (rawReturns[i].destroy || rawReturns[i].bytes ||
+                    function->reachability==XL6_IR_REACHABILITY_UNREACHABLE ||
                     function->kind!=XL6_IR_FUNCTION_USER || !function->symbol ||
                     function->errorAbi!=XL6_IR_ERROR_ABI_MAY_RAISE || !result ||
-                    result->kind!=XL6_IR_TYPE_CLASS || result->foreignLifetime!=XL6_FOREIGN_LIFETIME_OWNED ||
+                    !((result->kind==XL6_IR_TYPE_CLASS && result->foreignLifetime==XL6_FOREIGN_LIFETIME_OWNED) ||
+                      (result->kind==XL6_IR_TYPE_BUILTIN && result->cAbi==XL6_IR_C_ABI_MANAGED_BYTES)) ||
                     xl6IrCgenClosureTargetGet(module,function->symbol) ||
                     !xl6IrCgenRawReturnParameters(module,function)) continue;
                 XL6_IrLocalForeignPlan plan=xl6IrLocalForeignOwnerPlan(module,function,rawReturns,true);
-                rawReturns[i]=plan.returnDestroy;
-                added|=plan.returnDestroy!=NULL;
+                rawReturns[i]=plan.result;
+                hasRaw|=plan.result.destroy!=NULL;
+                hasBytes|=plan.result.bytes;
+                added|=plan.result.destroy || plan.result.bytes;
                 free(plan.owners);
             }
-            hasRaw|=added;
         } while (added);
         if (hasRaw) xl6OutputPuts("typedef struct { bool ok; void* value; } xlir_result_foreign_raw;\n",out);
+        if (hasBytes) xl6OutputPuts("typedef struct { bool ok; xbytesview value; } xlir_result_bytes_raw;\n",out);
         for (i=0;i<module->functionCount;++i) {
-            if (!rawReturns[i]) continue;
-            if (!xl6IrCgenEmitRawPrototype(out,module,&module->functions[i])) { free(rawReturns);return 0; }
+            if (!rawReturns[i].destroy && !rawReturns[i].bytes) continue;
+            if (!xl6IrCgenEmitRawPrototype(out,module,&module->functions[i],rawReturns[i].bytes)) { free(rawReturns);return 0; }
             xl6OutputPuts(";\n",out);
         }
     }
@@ -398,11 +402,11 @@ static int xl6IrCgenEmitModuleDefinitions(
         if ( module->functions[i].reachability == XL6_IR_REACHABILITY_UNREACHABLE ||
              xl6IrCgenFunctionIsCanonicalMachineProgram(
                  module, &module->functions[i]) ) continue;
-        const XL6_IrCallTarget* destroy=rawReturns ? rawReturns[i] : NULL;
+        const XL6_IrLocalForeignReturn raw=rawReturns ? rawReturns[i] : (XL6_IrLocalForeignReturn){0};
         const XL6_IrFunction* function=&module->functions[i];
-        int ok=destroy
+        int ok=(raw.destroy || raw.bytes)
             ? xl6IrCgenEmitFunction(out,module,function,options,diags,rawReturns,true) &&
-              xl6IrCgenEmitRawPromotion(out,module,function,destroy,diags)
+              xl6IrCgenEmitRawPromotion(out,module,function,raw,diags)
             : xl6IrCgenEmitFunction(out,module,function,options,diags,rawReturns,false);
         if (!ok) {
             free(rawReturns);
