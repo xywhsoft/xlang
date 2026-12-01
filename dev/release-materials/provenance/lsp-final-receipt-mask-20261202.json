@@ -1,0 +1,229 @@
+{
+  "schema": 1,
+  "status": "component-verified",
+  "version": "0.136",
+  "source": {
+    "path": "D:\\GIT\\x-lang\\ide\\src\\analysis\\frontend_sem_final.inc",
+    "bytes": 18349,
+    "sha256": "8dd776c5bc38faad1218c6aa5c634c378aefa8ba6921e5a7dd58424b077d7e7d"
+  },
+  "builds": {
+    "win_x64": {
+      "receipt": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0154-first-declaration-20261202\\windows-final-mask\\build-result.json",
+        "bytes": 16483,
+        "sha256": "c76ed3275bd3ca2b1cb43f02c7ce1be89e53752e99e8cc82b132d4c0d0cb25ab"
+      },
+      "binary": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0154-first-declaration-20261202\\windows-final-mask\\xlang-ls.exe",
+        "bytes": 11669014,
+        "sha256": "c675b7c562e509152eb16be63856fcbb000a9c57dcd3bfcbae516755fb95c555"
+      },
+      "tests": {
+        "analysis_final_annotations_test": {
+          "result": {
+            "path": "E:\\codex-test-materials\\xlang-lsp-0154-first-declaration-20261202\\windows-final-mask\\analysis_final_annotations_test-verified.log",
+            "bytes": 651,
+            "sha256": "a525d3cb043609f0c20ad3b72e92aaf0bc94a5e7e5d7a923222d78da56873e73"
+          },
+          "checks": 94
+        },
+        "analysis_final_environment_test": {
+          "result": {
+            "path": "E:\\codex-test-materials\\xlang-lsp-0154-first-declaration-20261202\\windows-final-mask\\analysis_final_environment_test-verified.log",
+            "bytes": 174,
+            "sha256": "9b669a9912feca67228ac3c5682ad210aeafe57a70dc96d6da4d36c94ee6db93"
+          },
+          "checks": 184
+        },
+        "analysis_semantic_final_input_test": {
+          "result": {
+            "path": "E:\\codex-test-materials\\xlang-lsp-0154-first-declaration-20261202\\windows-final-mask\\analysis_semantic_final_input_test-verified.log",
+            "bytes": 226,
+            "sha256": "06abfa04f45b68efea246a36d65575cff6a93b96e1ad125e3e9095a57ff16004"
+          },
+          "checks": 964
+        }
+      }
+    },
+    "linux_x64": {
+      "receipt": {
+        "path": "\\\\wsl.localhost\\Ubuntu\\var\\tmp\\xlang-stdlib-functions.xI6iQ5zP\\linux-final-mask\\build-result.json",
+        "bytes": 12067,
+        "sha256": "864fb908ce14e470f087c2bc780b9291042f4a53e489d81e61bbdccf11a03851"
+      },
+      "binary": {
+        "path": "\\\\wsl.localhost\\Ubuntu\\var\\tmp\\xlang-stdlib-functions.xI6iQ5zP\\linux-final-mask\\xlang-ls",
+        "bytes": 6807272,
+        "sha256": "b0ba81eac2b3b724658969bc6ba04c2fc055257b8485b8ece398c90da4c243d7"
+      },
+      "tests": {
+        "analysis_final_annotations_test": {
+          "result": {
+            "path": "\\\\wsl.localhost\\Ubuntu\\var\\tmp\\xlang-stdlib-functions.xI6iQ5zP\\linux-final-mask\\analysis_final_annotations_test-verified.log",
+            "bytes": 644,
+            "sha256": "4203d83b17c4da3ba8985fe993923aecb55e38ad63bbaca86994cbfa63cd021d"
+          },
+          "checks": 94
+        },
+        "analysis_final_environment_test": {
+          "result": {
+            "path": "\\\\wsl.localhost\\Ubuntu\\var\\tmp\\xlang-stdlib-functions.xI6iQ5zP\\linux-final-mask\\analysis_final_environment_test-verified.log",
+            "bytes": 173,
+            "sha256": "2faf0c406306aaa8719921e73680fa922030d1e2e9e94140fee3092f48eab897"
+          },
+          "checks": 184
+        },
+        "analysis_semantic_final_input_test": {
+          "result": {
+            "path": "\\\\wsl.localhost\\Ubuntu\\var\\tmp\\xlang-stdlib-functions.xI6iQ5zP\\linux-final-mask\\analysis_semantic_final_input_test-verified.log",
+            "bytes": 225,
+            "sha256": "5b15204f3dfc86e5d72c4a161e72fc3239d84c7afd93b4373729e1266be6f560"
+          },
+          "checks": 964
+        }
+      }
+    }
+  },
+  "attribution": {
+    "phases": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0154-first-declaration-20261202\\first-edit-trace\\result.json",
+      "bytes": 198335,
+      "sha256": "e42438064367306c6d1ddac693abb9c30ea46373995519d4f4567bedc5631f90"
+    },
+    "firstEditPhaseMedians": {
+      "setup": 0.013850000000000001,
+      "parse": 70.98155,
+      "imports": 13.350999999999999,
+      "stdlib": 31.62025,
+      "semantic": 221.06965,
+      "index": 81.93305000000001,
+      "ir": 392.4371,
+      "validate": 0.0028,
+      "finish": 10.0519
+    },
+    "irPhases": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0154-first-declaration-20261202\\ir-first-edit-trace\\result.json",
+      "bytes": 202329,
+      "sha256": "8c9f0a862667369a522e515f24cd6e5588a57ee6f427b4731176ea2db957acbf"
+    },
+    "firstEditIrMedians": {
+      "total": 350.10339999999997,
+      "verify": 107.3438,
+      "exitRefresh": 21.76595,
+      "keys": 41.5108,
+      "restore": 63.9132
+    },
+    "samples": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0154-first-declaration-20261202\\first-edit-sampled\\result.json",
+      "bytes": 24009,
+      "sha256": "8286c958d2abb58136cb35c7359e1f8fa8e390999dce14c178d548bf44a804ce"
+    },
+    "sampledObservations": 765,
+    "finalReceiptObservations": 24
+  },
+  "alternatingChecks": {
+    "profile": {
+      "receipt": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0154-first-declaration-20261202\\final-mask-profile-ab\\result.json",
+        "bytes": 259398,
+        "sha256": "aaeeaf3efff3960b143875ba7cc125f9ea00ac4ce51dc8d73735c26b89003a9b"
+      },
+      "processes": 16,
+      "requests": 48,
+      "firstEditMedians": {
+        "previous": {
+          "wireMs": 869.1292000000001,
+          "cpuMs": 679.6875,
+          "cycles": 2379104770.0,
+          "replayMs": 20.8051
+        },
+        "candidate": {
+          "wireMs": 839.74465,
+          "cpuMs": 687.5,
+          "cycles": 2380065607.5,
+          "replayMs": 13.661850000000001
+        }
+      },
+      "candidateLowerInPairs": {
+        "wireMs": 5,
+        "cpuMs": 3,
+        "cycles": 5,
+        "replayMs": 7
+      }
+    },
+    "production": {
+      "receipt": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0154-first-declaration-20261202\\final-mask-production-ab\\result.json",
+        "bytes": 256469,
+        "sha256": "9f0658a11657f29473c7b4791b46fa309b0d66f3c38c8628e81fe66179e2c17b"
+      },
+      "processes": 16,
+      "requests": 48,
+      "firstEditMedians": {
+        "previous": {
+          "wireMs": 934.14175,
+          "cpuMs": 703.125,
+          "cycles": 2465018552.5
+        },
+        "candidate": {
+          "wireMs": 882.5118500000001,
+          "cpuMs": 734.375,
+          "cycles": 2473480012.5
+        }
+      },
+      "candidateLowerInPairs": {
+        "wireMs": 4,
+        "cpuMs": 3,
+        "cycles": 4
+      }
+    }
+  },
+  "gui": {
+    "result": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0154-first-declaration-20261202\\windows-final-mask-paired\\paired-gui-qa-1796168986028969400\\result.json",
+      "bytes": 186234,
+      "sha256": "abe9644dfa89b0490958fcc8dff4a20a6a543ccbce415273f76c2e387c88fcbb"
+    },
+    "checks": 13
+  },
+  "protocol": {
+    "win_x64": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0154-first-declaration-20261202\\windows-final-mask-protocol-1796168914212485400\\result.json",
+      "bytes": 28447,
+      "sha256": "5534b3989e0f53be18dbd84cf16ac3bca01bb4b761a40300fb4501cdca25dc8b"
+    },
+    "linux_x64": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0154-first-declaration-20261202\\linux-final-mask-protocol\\result.json",
+      "bytes": 40909,
+      "sha256": "2df1d6cb8598bf8d0ec2ca029b274362b3b844ff8b89941163c0dc77454aa320"
+    },
+    "groupsPerPlatform": 49
+  },
+  "workspace": {
+    "results": {
+      "win_x64": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0154-first-declaration-20261202\\windows-final-mask-workspace\\result.json",
+        "bytes": 845843,
+        "sha256": "34ab1e90749a761f8d3e48ba4d992aa2a45de395531add2dc1c2dda9564db97b"
+      },
+      "linux_x64": {
+        "path": "\\\\wsl.localhost\\Ubuntu\\var\\tmp\\xlang-stdlib-functions.xI6iQ5zP\\linux-final-mask-workspace\\result.json",
+        "bytes": 357665,
+        "sha256": "a6751fd78183b2f8d3d4bb7ffe49aa1100620d06cad531caae901fe8933ce987"
+      }
+    },
+    "lines": 109256,
+    "memberEdits": 8,
+    "closeCycles": 2
+  },
+  "functional": {
+    "result": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0154-first-declaration-20261202\\windows-final-mask-functional\\qualification.json",
+      "bytes": 3145,
+      "sha256": "a78e47b63f1d4438b1a894fbafa5ee2bf167506ca41c2bdbb61bac533474a444"
+    },
+    "queries": 720,
+    "processes": 48
+  }
+}

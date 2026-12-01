@@ -215,7 +215,15 @@ static int xlsSemFinalVisit(xls_sem_final_reader* reader,XL6_AstNode* node,size_
        (!reader->write && ((reader->nodes+reader->types)&63u)==0 && xlsFrontendCancelPoll()))return 0;
     uint32_t mask=0;memcpy(&mask,receipt->data.Data+reader->at,sizeof(mask));reader->at+=sizeof(mask);
     if(mask&~XLS_FINAL_SCALAR_MASK)return 0;
+    /* The receipt stores payloads in increasing field order. Visit only the
+     * encoded fields, including none for an unchanged node. */
+#if defined(__GNUC__) || defined(__clang__)
+    while(mask){
+        unsigned field=(unsigned)__builtin_ctz(mask);
+        mask&=mask-UINT32_C(1);
+#else
     for(unsigned field=0;field<XLS_SEM_IR_FIELDS;++field)if(mask&(UINT32_C(1)<<field)){
+#endif
         size_t bytes=field==2 ? 8 : 4;uint64_t value=0;
         if(reader->at>receipt->data.Size || bytes>receipt->data.Size-reader->at)return 0;
         memcpy(&value,receipt->data.Data+reader->at,bytes);reader->at+=bytes;
