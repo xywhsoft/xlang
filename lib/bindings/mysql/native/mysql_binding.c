@@ -1,6 +1,10 @@
 #ifndef _WIN32
 #define _GNU_SOURCE
 #include <dlfcn.h>
+#include <pthread.h>
+#else
+#include <winsock2.h>
+#include <windows.h>
 #endif
 
 #include <mysql.h>
@@ -32,6 +36,38 @@ typedef struct {
     char error[512];
 } MysqlQuery;
 
+static int library_error;
+
+#ifdef _WIN32
+static INIT_ONCE library_once = INIT_ONCE_STATIC_INIT;
+
+static BOOL CALLBACK initialize_library(PINIT_ONCE once, PVOID parameter, PVOID *context)
+{
+    (void)once;
+    (void)parameter;
+    (void)context;
+    library_error = mysql_library_init(0, NULL, NULL);
+    return TRUE;
+}
+
+static int ensure_library(void)
+{
+    return !InitOnceExecuteOnce(&library_once, initialize_library, NULL, NULL) || library_error;
+}
+#else
+static pthread_once_t library_once = PTHREAD_ONCE_INIT;
+
+static void initialize_library(void)
+{
+    library_error = mysql_library_init(0, NULL, NULL);
+}
+
+static int ensure_library(void)
+{
+    return pthread_once(&library_once, initialize_library) || library_error;
+}
+#endif
+
 static void copy_error(MysqlQuery *query, unsigned int code, const char *state, const char *message)
 {
     query->error_code = code ? code : 1;
@@ -60,6 +96,10 @@ API void *xl_mysql_open(const char *host, unsigned int port, const char *user, c
 {
     MysqlConnection *connection = calloc(1, sizeof(*connection));
     if (!connection) return NULL;
+    if (ensure_library()) {
+        snprintf(connection->error, sizeof(connection->error), "Unable to initialize MySQL Connector/C");
+        return connection;
+    }
     connection->client = mysql_init(NULL);
     if (!connection->client) return connection;
     MYSQL *client = connection->client;

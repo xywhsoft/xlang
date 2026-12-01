@@ -1,0 +1,139 @@
+{
+  "archive": "dev/release-materials/sources/mysql-placeholder-20261202",
+  "packages": {
+    "mysql": {
+      "win_x64": {
+        "stage": {
+          "package": "mysql",
+          "platform": "win_x64",
+          "backend_version": "MariaDB Connector/C 3.4.11 (upstream, Schannel)",
+          "installed_resolver": false,
+          "runtime_sha256": {
+            "xl.exe": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d",
+            "xl.dll": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341",
+            "xlc.dll": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+          },
+          "manifest_sha256": "f22db1a477e3c162f1f9bb4fd92dca335eee822dbb285f92057473e4e115b3f2",
+          "native_sha256": {
+            "libmariadb.dll": "bd8f8303076be45535a7d0db8eccbda4c322a769555892197766636f024c5483",
+            "xlang_mysql.dll": "aa6dc857d101c8c0034b20b78c67ce5bba75d4e9da12d6594da1dbc58e4d5f01"
+          },
+          "source_sha256": {
+            "src/mysql.xl": "17beab942502669e0aec7c35961e610e5054332eedf04f1d09ca5083903cab9c",
+            "examples/query.xl": "5fa41f8f58652598951b4e3fae35633d85eeeb390662c7493c79ad4e34b6103c",
+            "test/integration.xl": "b176eb939271d599df0d021cbdab675d6f1f3deb174f16fbf2b37014d1221418"
+          },
+          "results": [
+            {
+              "case": "examples/query.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/integration.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            }
+          ]
+        },
+        "installed_sha256": {
+          "extlibs/mysql/README.md": "917f81c262d39358e508fa00f36cfc95fb21aec0198357370ae1207220712685",
+          "extlibs/mysql/xlang.package.json": "f22db1a477e3c162f1f9bb4fd92dca335eee822dbb285f92057473e4e115b3f2",
+          "extlibs/mysql/examples/query.xl": "5fa41f8f58652598951b4e3fae35633d85eeeb390662c7493c79ad4e34b6103c",
+          "extlibs/mysql/include/mysql_binding_abi.h": "13551dda7411033b9b0ba7f9fe8eb27e435ec94c1193cda49b2cc70cde7b25e1",
+          "extlibs/mysql/native/libmariadb.dll": "bd8f8303076be45535a7d0db8eccbda4c322a769555892197766636f024c5483",
+          "extlibs/mysql/native/xlang_mysql.dll": "aa6dc857d101c8c0034b20b78c67ce5bba75d4e9da12d6594da1dbc58e4d5f01",
+          "extlibs/mysql/notices/COPYING.LIB": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551",
+          "extlibs/mysql/notices/zlib-LICENSE": "845efc77857d485d91fb3e0b884aaa929368c717ae8186b66fe1ed2495753243",
+          "extlibs/mysql/src/mysql.xl": "17beab942502669e0aec7c35961e610e5054332eedf04f1d09ca5083903cab9c",
+          "extlibs/mysql/test/integration.xl": "b176eb939271d599df0d021cbdab675d6f1f3deb174f16fbf2b37014d1221418",
+          "examples/extlibs/database/mysql.xl": "5fa41f8f58652598951b4e3fae35633d85eeeb390662c7493c79ad4e34b6103c"
+        }
+      },
+      "linux_x64": {
+        "stage": {
+          "package": "mysql",
+          "platform": "linux_x64",
+          "backend_version": "MariaDB Connector/C (Ubuntu libmariadb3 1:11.8.6-5ubuntu0.1)",
+          "installed_resolver": false,
+          "runtime_sha256": {
+            "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+            "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+            "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+          },
+          "manifest_sha256": "22d48ec726df9405739e246293955641d883eb2a8b54a8c36fcd8257bfc0545b",
+          "native_sha256": {
+            "caching_sha2_password.so": "57a427a6316a4e36135d064faefb4e82f93cdd7d29bfe0b63cf035cf25c57818",
+            "libmariadb.so.3": "e38de5b2f9964441a4af48d4b1b28a34b85b69619d7977f9a9b5539606a11a9a",
+            "libxlang_mysql.so": "7b00dae2780e6d2afe487d680727345fd56338efc6c18c604a3ea322039f1b23",
+            "sha256_password.so": "8f8b5fcd85703915b5849d1de71d87090676b54859c2c1320e4d66a0d864eacf"
+          },
+          "source_sha256": {
+            "src/mysql.xl": "17beab942502669e0aec7c35961e610e5054332eedf04f1d09ca5083903cab9c",
+            "examples/query.xl": "5fa41f8f58652598951b4e3fae35633d85eeeb390662c7493c79ad4e34b6103c",
+            "test/integration.xl": "b176eb939271d599df0d021cbdab675d6f1f3deb174f16fbf2b37014d1221418"
+          },
+          "results": [
+            {
+              "case": "examples/query.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/integration.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            }
+          ]
+        },
+        "installed_sha256": {
+          "extlibs/mysql/README.md": "917f81c262d39358e508fa00f36cfc95fb21aec0198357370ae1207220712685",
+          "extlibs/mysql/xlang.package.json": "22d48ec726df9405739e246293955641d883eb2a8b54a8c36fcd8257bfc0545b",
+          "extlibs/mysql/examples/query.xl": "5fa41f8f58652598951b4e3fae35633d85eeeb390662c7493c79ad4e34b6103c",
+          "extlibs/mysql/include/mysql_binding_abi.h": "13551dda7411033b9b0ba7f9fe8eb27e435ec94c1193cda49b2cc70cde7b25e1",
+          "extlibs/mysql/native/caching_sha2_password.so": "57a427a6316a4e36135d064faefb4e82f93cdd7d29bfe0b63cf035cf25c57818",
+          "extlibs/mysql/native/libmariadb.so.3": "e38de5b2f9964441a4af48d4b1b28a34b85b69619d7977f9a9b5539606a11a9a",
+          "extlibs/mysql/native/libxlang_mysql.so": "7b00dae2780e6d2afe487d680727345fd56338efc6c18c604a3ea322039f1b23",
+          "extlibs/mysql/native/sha256_password.so": "8f8b5fcd85703915b5849d1de71d87090676b54859c2c1320e4d66a0d864eacf",
+          "extlibs/mysql/notices/copyright": "96025329854672a30772115fff3e9bdb817d29e146c0477c7e19f938106c8a38",
+          "extlibs/mysql/src/mysql.xl": "17beab942502669e0aec7c35961e610e5054332eedf04f1d09ca5083903cab9c",
+          "extlibs/mysql/test/integration.xl": "b176eb939271d599df0d021cbdab675d6f1f3deb174f16fbf2b37014d1221418"
+        }
+      }
+    }
+  },
+  "installation_tests": {
+    "win_x64": [
+      "repository smoke using the default package resolver"
+    ],
+    "linux_x64": [
+      "repository smoke using the default package resolver"
+    ]
+  },
+  "server_fixture": {
+    "version": "MySQL 8.4.13",
+    "win_x64_transport": "loopback TCP",
+    "linux_x64_transport": "private Unix socket"
+  },
+  "backend_input_sha256": {
+    "win_x64": {
+      "mariadb-connector-c-v3.4.11.tar.gz": "7cdb35c571dd0c187f806f569285829d31b4aba4feb93957a034b0b1e887e276"
+    },
+    "linux_x64": {
+      "libmariadb-dev_1%3a11.8.6-5ubuntu0.1_amd64.deb": "046fb870306fb06e68725ca5ffc53389b32c82c89a784a02ed1cc7bad77d4258",
+      "libmariadb3_1%3a11.8.6-5ubuntu0.1_amd64.deb": "2fad2752a681ea59b5ba0b16733726c5e16ef31b595d803e4d8279b019cc51e8"
+    }
+  },
+  "upstream_build_options": {
+    "win_x64": {
+      "WITH_SSL": "SCHANNEL",
+      "WITH_CURL": "OFF",
+      "CLIENT_PLUGIN_CACHING_SHA2_PASSWORD": "STATIC",
+      "CLIENT_PLUGIN_SHA256_PASSWORD": "STATIC"
+    }
+  }
+}
