@@ -1,0 +1,145 @@
+{
+  "archive": "dev/release-materials/sources/postgresql-placeholder-20261202",
+  "packages": {
+    "postgresql": {
+      "win_x64": {
+        "stage": {
+          "package": "postgresql",
+          "platform": "win_x64",
+          "backend_version": "18.7 (MSYS2 18.7-2, OpenSSL 4.1.1)",
+          "installed_resolver": false,
+          "runtime_sha256": {
+            "xl.exe": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d",
+            "xl.dll": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341",
+            "xlc.dll": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+          },
+          "manifest_sha256": "6f4f57b5aa836df6ec0e943a3f3a53eddf4c24d84e269dd9279ef97c11852b15",
+          "native_sha256": {
+            "libcrypto-4-x64.dll": "8b8f0a75719f3c4d75f6d647adffad8fe14f0516a43f1baa9aba1c8b6d0ea631",
+            "libiconv-2.dll": "9824e9f78e76ad513e5ba0d697c60de2fb24a21c20922bc2f918c86998a08cab",
+            "libintl-8.dll": "0e5a178731e6be6d115442a6ade3df7f03265cd1fc4338f8b6f86a8001cbf582",
+            "libpq.dll": "1b9467f56eb226f375a8bd06022315bcfa0459c38aa40f2b9d07557c39801c61",
+            "libssl-4-x64.dll": "56244c7451629f4988f837548fcb7dbe9009bab7a0a9c104610150ff820d34a7",
+            "xlang_pg.dll": "9d33a8066d3b1d898793c47b23812f503c410241169c611c185a99d2113168f8"
+          },
+          "source_sha256": {
+            "src/postgresql.xl": "9243fe0decaf7fa83020d3c747aee8f4088b3f47f61ed1181292a34c0dc9bbd5",
+            "examples/query.xl": "9d9a98617526eb2f03aece17ce1722f0015bf5d2f499e88c0981e4dec17879ec",
+            "test/queries.xl": "026f5f8523ae8babd6710dd393705b2fc22e28db950b6df89a36fc013ad9af29"
+          },
+          "results": [
+            {
+              "case": "examples/query.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/queries.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            }
+          ]
+        },
+        "installed_sha256": {
+          "extlibs/postgresql/LICENSE.libpq": "3d6af92ff8a4c2cdf69afb1cf44edea727922f5cd0cf8b5f72b11cdecac8fdfd",
+          "extlibs/postgresql/README.md": "e115914e20329ecc3edb73c441b8fa66200614e4fc0b66c7ff57582a24821ffe",
+          "extlibs/postgresql/xlang.package.json": "6f4f57b5aa836df6ec0e943a3f3a53eddf4c24d84e269dd9279ef97c11852b15",
+          "extlibs/postgresql/examples/query.xl": "9d9a98617526eb2f03aece17ce1722f0015bf5d2f499e88c0981e4dec17879ec",
+          "extlibs/postgresql/include/pg_binding.h": "738d70009d46835ff4a4debb23b1815271548c8f79da0fe37051fdfe7cc44555",
+          "extlibs/postgresql/native/libcrypto-4-x64.dll": "8b8f0a75719f3c4d75f6d647adffad8fe14f0516a43f1baa9aba1c8b6d0ea631",
+          "extlibs/postgresql/native/libiconv-2.dll": "9824e9f78e76ad513e5ba0d697c60de2fb24a21c20922bc2f918c86998a08cab",
+          "extlibs/postgresql/native/libintl-8.dll": "0e5a178731e6be6d115442a6ade3df7f03265cd1fc4338f8b6f86a8001cbf582",
+          "extlibs/postgresql/native/libpq.dll": "1b9467f56eb226f375a8bd06022315bcfa0459c38aa40f2b9d07557c39801c61",
+          "extlibs/postgresql/native/libssl-4-x64.dll": "56244c7451629f4988f837548fcb7dbe9009bab7a0a9c104610150ff820d34a7",
+          "extlibs/postgresql/native/xlang_pg.dll": "9d33a8066d3b1d898793c47b23812f503c410241169c611c185a99d2113168f8",
+          "extlibs/postgresql/notices/gettext-runtime-COPYING": "7ef2cdfe58e0c0460657b6598b49af29d4e03c1e41cbaf0e1da1eb8ad74b95d0",
+          "extlibs/postgresql/notices/libiconv-COPYING": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+          "extlibs/postgresql/notices/libiconv-COPYING.LIB": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+          "extlibs/postgresql/notices/libiconv-README": "ff0400ffb0c3dace1a64012f4125f292a3fef58c5b8486c7f9ba0c01a0637f3c",
+          "extlibs/postgresql/notices/OpenSSL-LICENSE.txt": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a",
+          "extlibs/postgresql/src/postgresql.xl": "9243fe0decaf7fa83020d3c747aee8f4088b3f47f61ed1181292a34c0dc9bbd5",
+          "extlibs/postgresql/test/queries.xl": "026f5f8523ae8babd6710dd393705b2fc22e28db950b6df89a36fc013ad9af29",
+          "examples/extlibs/database/postgresql.xl": "9d9a98617526eb2f03aece17ce1722f0015bf5d2f499e88c0981e4dec17879ec"
+        }
+      },
+      "linux_x64": {
+        "stage": {
+          "package": "postgresql",
+          "platform": "linux_x64",
+          "backend_version": "18.6",
+          "installed_resolver": false,
+          "runtime_sha256": {
+            "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+            "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+            "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+          },
+          "manifest_sha256": "36d55f56d3cf9f62dadc56568d880dbce5d2a208f80438731c1b74bc4471502c",
+          "native_sha256": {
+            "libpq.so.5": "d09bacbe478cb5b215a36a19ceafeaeeeaaab89768f16f0ffd5dbca8aab27b63",
+            "libxlang_pg.so": "da85bedec2d4420fdddc8815a947fde62e8a7c60a810f53bb03a199deedb7c19"
+          },
+          "source_sha256": {
+            "src/postgresql.xl": "9243fe0decaf7fa83020d3c747aee8f4088b3f47f61ed1181292a34c0dc9bbd5",
+            "examples/query.xl": "9d9a98617526eb2f03aece17ce1722f0015bf5d2f499e88c0981e4dec17879ec",
+            "test/queries.xl": "026f5f8523ae8babd6710dd393705b2fc22e28db950b6df89a36fc013ad9af29"
+          },
+          "results": [
+            {
+              "case": "examples/query.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/queries.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            }
+          ]
+        },
+        "installed_sha256": {
+          "extlibs/postgresql/LICENSE.libpq": "afcc052a946b4117667527211b4ca303f07044f5585222f4c8f577e0764b2123",
+          "extlibs/postgresql/README.md": "e115914e20329ecc3edb73c441b8fa66200614e4fc0b66c7ff57582a24821ffe",
+          "extlibs/postgresql/xlang.package.json": "36d55f56d3cf9f62dadc56568d880dbce5d2a208f80438731c1b74bc4471502c",
+          "extlibs/postgresql/examples/query.xl": "9d9a98617526eb2f03aece17ce1722f0015bf5d2f499e88c0981e4dec17879ec",
+          "extlibs/postgresql/include/pg_binding.h": "738d70009d46835ff4a4debb23b1815271548c8f79da0fe37051fdfe7cc44555",
+          "extlibs/postgresql/native/libpq.so.5": "d09bacbe478cb5b215a36a19ceafeaeeeaaab89768f16f0ffd5dbca8aab27b63",
+          "extlibs/postgresql/native/libxlang_pg.so": "da85bedec2d4420fdddc8815a947fde62e8a7c60a810f53bb03a199deedb7c19",
+          "extlibs/postgresql/src/postgresql.xl": "9243fe0decaf7fa83020d3c747aee8f4088b3f47f61ed1181292a34c0dc9bbd5",
+          "extlibs/postgresql/test/queries.xl": "026f5f8523ae8babd6710dd393705b2fc22e28db950b6df89a36fc013ad9af29"
+        }
+      }
+    }
+  },
+  "installation_tests": {
+    "win_x64": [
+      "repository smoke using the default resolver",
+      "native libpq version"
+    ],
+    "linux_x64": [
+      "repository smoke using the default resolver",
+      "native libpq version"
+    ]
+  },
+  "server_fixture": {
+    "version": "PostgreSQL 18.6",
+    "win_x64_transport": "TLS with sslmode=verify-full",
+    "linux_x64_transport": "private Unix socket"
+  },
+  "openssl_version_win_x64": "OpenSSL 4.1.1 1 Dec 2026",
+  "backend_input_sha256": {
+    "win_x64": {
+      "mingw-w64-ucrt-x86_64-gettext-runtime-1.0-1-any.pkg.tar.zst": "ba693dda4ac375af76ce481ff3a6e7481286546cc7dc6d56c7021dae34084157",
+      "mingw-w64-ucrt-x86_64-libiconv-1.19.1-1-any.pkg.tar.zst": "8a45dc317a285a036bddd79e01505d67b79e44ff49fc3f6e7177a5ea98d098cf",
+      "mingw-w64-ucrt-x86_64-postgresql-18.7-2-any.pkg.tar.zst": "c51ff813af13e57807c9f3f3daf3cc0620f17cca03ec20481647b373adda0ab5",
+      "openssl-4.1.1.tar.gz": "cb6a1080edd2f71fd0cf785d57df479fe67998aa166151f407cb50e50db8fc62"
+    },
+    "linux_x64": {
+      "libpq-dev_18.6-0ubuntu0.26.04.1_amd64.deb": "b99e6b46e99bfc86fc4b6c02a7976622ee0b5702d35cce757032a58819073613",
+      "libpq5_18.6-0ubuntu0.26.04.1_amd64.deb": "7e9199f54290b04a28e9f136207624ca30b0988d613159977fd84e8b4467e0a4"
+    }
+  }
+}
