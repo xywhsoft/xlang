@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/03-files/01_path_parts.xl
+// 预期输出 orders.csv。试着换成 reports/june.json。
+// path.parse 只处理路径文本。这里用参数 1 明确选择 POSIX 路径语法。
+
+auto parts = path.parse("reports/orders.csv", 1)
+println(parts.name)

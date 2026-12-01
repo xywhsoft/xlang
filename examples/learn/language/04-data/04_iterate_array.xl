@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/language/04-data/04_iterate_array.xl
+// 预期输出 10。试着在数组中加入一个数，预测总和。
+
+array<int> quantities = array[2, 3, 5]
+int total = 0
+for quantity in quantities
+    total += quantity
+end
+println(total)

@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/extlibs/yaml/04_emit_and_read.xl
+// 需要 YAML 2.0.0。预期输出 tea。
+// 试着把输入值换成 coffee，再看看读回的字段值。
+
+import yaml
+
+yaml.Document order = yaml.parse("drink: tea\n")
+yaml.Document restored = yaml.parse(order.emit())
+println(restored.scalar("/drink") ?? "missing")

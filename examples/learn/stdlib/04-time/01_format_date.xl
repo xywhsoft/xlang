@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/04-time/01_format_date.xl
+// 预期输出 2024-02-29。试着用 "%Y/%m/%d" 改变显示方式。
+
+time event = #2024-02-29 15:30:00#
+// %F 表示 YYYY-MM-DD。
+println(time.format(event, "%F"))

@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/extlibs/vcard/01_read_name.xl
+// 需要 vCard 1.0.0。预期输出 Lin Chen。
+// 试着修改 FN 行，再读取显示名。
+
+import vcard
+
+string source = "BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Lin Chen\r\nEND:VCARD\r\n"
+var card = vcard.parse(source)
+println(string(card["fn"]))

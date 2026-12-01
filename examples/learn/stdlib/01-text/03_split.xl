@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/01-text/03_split.xl
+// 预期输出两行，分别为 3 和 coffee。
+// 试着换成竖线分隔，记得同时修改输入和分隔符。
+
+array<string> drinks = string.split("tea,coffee,water", ",")
+println(drinks.length)
+println(drinks[1])

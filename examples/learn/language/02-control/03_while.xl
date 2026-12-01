@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/language/02-control/03_while.xl
+// 预期依次输出 3、2、1，每个数字占一行。
+// 试着让循环从 5 开始。将起始值改成 0 时会输出什么？
+
+int remaining = 3
+while remaining > 0
+    println(remaining)
+    remaining -= 1
+end

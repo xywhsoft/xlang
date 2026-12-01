@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/language/05-errors/01_catch_value_error.xl
+// 预期输出 quantity must be positive。
+// 试着改为合法数量，观察成功路径的输出。
+
+func requireQuantity(int quantity) as int
+    if quantity <= 0 then
+        throw ValueError "quantity must be positive"
+    end
+    return quantity
+end
+
+try
+    println(requireQuantity(0))
+catch ValueError error
+    println(error.message)
+end

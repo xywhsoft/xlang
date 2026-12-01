@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/stdlib/03-files/02_temporary_text.xl
+// 预期输出 tea。试着写入两行文本再读取。
+// 使用系统临时目录。finally 在读取失败时也会尝试清理。
+
+string directory = dir.temp("", "xlang-lesson-", "")
+string filename = path.join(directory, "order.txt")
+
+try
+    assert file.writeText(filename, "tea")
+    println(file.readText(filename))
+finally
+    if file.exists(filename) then
+        file.delete(filename)
+    end
+    dir.remove(directory)
+end

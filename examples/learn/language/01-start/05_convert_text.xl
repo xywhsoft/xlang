@@ -1,0 +1,7 @@
+// 加法需要数字。int(text) 把表示整数的文字转换为 int。
+// 运行 xl run examples/learn/language/01-start/05_convert_text.xl
+// 预期输出 15。试着把 "12" 改为 "20"。
+
+string text = "12"
+int quantity = int(text)
+println(quantity + 3)

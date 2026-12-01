@@ -54,6 +54,9 @@ jobs:
         shell: cmd
         run: test.bat
 
+      - name: Check language and standard library learning examples
+        run: python -X utf8 tools/check_learning_examples.py --track language --track stdlib
+
       - name: DLL boundary regression
         shell: cmd
         run: test_dll.bat

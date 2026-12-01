@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/language/03-functions/03_named_arguments.xl
+// 预期输出 12。试着修改 height 的值。
+// 实参名称说明每个数字代表的尺寸。
+
+func area(int width, int height) as int
+    return width * height
+end
+
+println(area(width = 4, height = 3))

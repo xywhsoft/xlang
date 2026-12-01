@@ -3,6 +3,7 @@
   "date": "2026-11-25",
   "primaryDirectory": "D:/GIT/x-lang",
   "deliveryDirectory": "release",
+  "exampleCurriculum": {"entry": "examples/learn/README.md", "installedOn": ["win_x64", "linux_x64"], "lessons": 32, "provenance": "dev/release-materials/provenance/example-curriculum-batch-02-20261202.json", "sha256": "01a645fcfdba6eb94ba8cb9cdb2d2e1f25e4312176d7cc8214f4960a29c75021"},
   "externalPublishPerformed": false,
   "yamlExtensionRuntime": {"version": "2.0.0", "installedOn": ["win_x64", "linux_x64"], "provenance": "dev/release-materials/provenance/yaml-extlib-installed-20261202.json", "sha256": "d4a23f4d2b2f00ae7e27c1ac68da38f613c9b9a3aa2faa2f6447f1b2e057ee95"},
   "primaryIntegrationRevision": "0acbb50bf2e35a17de0327a6c28ae89dd82f3fee",

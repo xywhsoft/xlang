@@ -17,6 +17,16 @@
       "stdout": "7\n"
     },
     {
+      "path": "language/01-start/04_constants.xl",
+      "title": "用 const 固定一个值",
+      "stdout": "42\n"
+    },
+    {
+      "path": "language/01-start/05_convert_text.xl",
+      "title": "显式把整数文本转换成整数",
+      "stdout": "15\n"
+    },
+    {
       "path": "language/02-control/01_if_else.xl",
       "title": "按条件选择分支",
       "stdout": "free shipping\n"
@@ -27,8 +37,23 @@
       "stdout": "10\n"
     },
     {
+      "path": "language/02-control/03_while.xl",
+      "title": "在条件成立时重复",
+      "stdout": "3\n2\n1\n"
+    },
+    {
       "path": "language/03-functions/01_return_value.xl",
       "title": "由函数返回一个值",
+      "stdout": "12\n"
+    },
+    {
+      "path": "language/03-functions/02_default_parameter.xl",
+      "title": "为函数参数提供默认值",
+      "stdout": "12\n9\n"
+    },
+    {
+      "path": "language/03-functions/03_named_arguments.xl",
+      "title": "给调用参数加上名字",
       "stdout": "12\n"
     },
     {
@@ -47,6 +72,21 @@
       "stdout": "0.3000\n"
     },
     {
+      "path": "language/04-data/04_iterate_array.xl",
+      "title": "遍历数组的值",
+      "stdout": "10\n"
+    },
+    {
+      "path": "language/04-data/05_dict_keys.xl",
+      "title": "用键查找字典中的值",
+      "stdout": "4\n"
+    },
+    {
+      "path": "language/05-errors/01_catch_value_error.xl",
+      "title": "捕捉输入验证错误",
+      "stdout": "quantity must be positive\n"
+    },
+    {
       "path": "stdlib/01-text/01_trim.xl",
       "title": "去掉输入两端的空白",
       "stdout": "green tea\n"
@@ -57,6 +97,11 @@
       "stdout": "2\n4\n"
     },
     {
+      "path": "stdlib/01-text/03_split.xl",
+      "title": "按分隔符拆分文本",
+      "stdout": "3\ncoffee\n"
+    },
+    {
       "path": "stdlib/02-json/01_read_field.xl",
       "title": "解析 JSON 并读取字段",
       "stdout": "tea\n"
@@ -65,6 +110,44 @@
       "path": "stdlib/02-json/02_write_array.xl",
       "title": "把数组转成 JSON 文本",
       "stdout": "[\"tea\",\"coffee\"]\n"
+    },
+    {
+      "path": "stdlib/03-files/01_path_parts.xl",
+      "title": "从路径文本提取文件名",
+      "stdout": "orders.csv\n"
+    },
+    {
+      "path": "stdlib/03-files/02_temporary_text.xl",
+      "title": "写入并读取临时文本文件",
+      "stdout": "tea\n"
+    },
+    {
+      "path": "stdlib/04-time/01_format_date.xl",
+      "title": "用格式串显示日期",
+      "stdout": "2024-02-29\n"
+    },
+    {
+      "path": "stdlib/05-bytes/01_embedded_zero.xl",
+      "title": "读取包含零字节的数据长度",
+      "stdout": "3\n"
+    },
+    {
+      "path": "extlibs/vcard/01_read_name.xl",
+      "title": "从电子名片读取显示名",
+      "stdout": "Lin Chen\n",
+      "extension": {
+        "name": "vcard",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "path": "extlibs/vcard/02_unfold_name.xl",
+      "title": "读取写在两行上的名片值",
+      "stdout": "Ada Lovelace\n",
+      "extension": {
+        "name": "vcard",
+        "version": "1.0.0"
+      }
     },
     {
       "path": "extlibs/yaml/01_read_scalar.xl",
@@ -88,6 +171,15 @@
       "path": "extlibs/yaml/03_invalid_document.xl",
       "title": "检查 YAML 解析失败",
       "stdout": "invalid YAML\n",
+      "extension": {
+        "name": "yaml",
+        "version": "2.0.0"
+      }
+    },
+    {
+      "path": "extlibs/yaml/04_emit_and_read.xl",
+      "title": "输出 YAML 文档并读回",
+      "stdout": "tea\n",
       "extension": {
         "name": "yaml",
         "version": "2.0.0"

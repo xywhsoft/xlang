@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/language/03-functions/02_default_parameter.xl
+// 预期依次输出 12、9。试着把默认值改为 3。
+
+func itemCount(int boxes, int itemsPerBox = 4) as int
+    return boxes * itemsPerBox
+end
+
+println(itemCount(3))
+println(itemCount(3, 3))

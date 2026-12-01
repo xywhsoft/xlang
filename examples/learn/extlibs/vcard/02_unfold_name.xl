@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/extlibs/vcard/02_unfold_name.xl
+// 需要 vCard 1.0.0。预期输出 Ada Lovelace。
+// 试着把续行的开头空格换成制表符。
+
+import vcard
+
+// 续行首字符是折行标记。Ada 后面保留一个属于姓名的空格。
+string source = "BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Ada \r\n Lovelace\r\nEND:VCARD\r\n"
+var card = vcard.parse(source)
+println(string(card["fn"]))

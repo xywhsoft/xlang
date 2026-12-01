@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/01_embedded_zero.xl
+// 预期输出 3。试着在两个字母之间插入第二个零字节。
+
+bytes packet = b"A\0B"
+// 这个零字节占一个位置，后面的 B 也计入长度。
+println(packet.length)
