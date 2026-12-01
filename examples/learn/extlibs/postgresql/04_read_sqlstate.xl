@@ -1,0 +1,28 @@
+// 需要本机测试数据库。连接条件见同目录 README.md。
+// 运行 xl run examples/learn/extlibs/postgresql/04_read_sqlstate.xl
+// 预期依次输出 22012 和 42。试着修正第一条查询，看看成功分支的输出。
+
+import postgresql
+
+func main(...) as int
+    string options = env.get("XLANG_PG_CONNINFO") ?? ""
+    if options == "" then throw ValueError "Set XLANG_PG_CONNINFO" end
+
+    auto db = postgresql.connect(options)
+    try
+        auto first = db.query("SELECT 1 / 0")
+        if first.ok() then
+            println(first.cell(0, 0) ?? "SQL NULL")
+        else
+            // 22012 是除以零的 SQLSTATE，可用于程序判断错误类型。
+            println(first.sqlState)
+        end
+
+        auto next = db.query("SELECT 42")
+        assert next.ok(), next.errorMessage
+        println(next.cell(0, 0) ?? "SQL NULL")
+    finally
+        db.close()
+    end
+    return 0
+end

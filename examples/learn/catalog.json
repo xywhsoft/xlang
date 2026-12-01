@@ -626,6 +626,46 @@
       "localService": "mysql"
     },
     {
+      "path": "extlibs/postgresql/01_read_cell.xl",
+      "title": "读取查询结果的列名和单元格",
+      "stdout": "item\ntea\n",
+      "extension": {
+        "name": "postgresql",
+        "version": "2.0.0"
+      },
+      "localService": "postgresql"
+    },
+    {
+      "path": "extlibs/postgresql/02_bind_nullable_values.xl",
+      "title": "绑定文本和 SQL NULL",
+      "stdout": "Lin's tea\nSQL NULL\n",
+      "extension": {
+        "name": "postgresql",
+        "version": "2.0.0"
+      },
+      "localService": "postgresql"
+    },
+    {
+      "path": "extlibs/postgresql/03_rollback.xl",
+      "title": "回滚事务并比较前后行数",
+      "stdout": "1\n0\n",
+      "extension": {
+        "name": "postgresql",
+        "version": "2.0.0"
+      },
+      "localService": "postgresql"
+    },
+    {
+      "path": "extlibs/postgresql/04_read_sqlstate.xl",
+      "title": "读取 SQLSTATE 并继续查询",
+      "stdout": "22012\n42\n",
+      "extension": {
+        "name": "postgresql",
+        "version": "2.0.0"
+      },
+      "localService": "postgresql"
+    },
+    {
       "path": "extlibs/rabbitmq/01_empty_queue.xl",
       "title": "声明独占队列并识别空结果",
       "stdout": "queue is empty\n",

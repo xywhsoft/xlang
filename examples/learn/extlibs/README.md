@@ -96,6 +96,15 @@
 - [发出 ping 命令并检查应答](mongodb/01_ping.xl)
 - [插入文档并按 ID 查询](mongodb/02_find_document.xl)
 
+### PostgreSQL 2.0.0
+
+从读取结果开始，接着练习可空参数、事务回滚和 SQLSTATE。运行条件见[本机 PostgreSQL 练习](postgresql/README.md)。
+
+- [读取查询结果的列名和单元格](postgresql/01_read_cell.xl)
+- [绑定文本和 SQL NULL](postgresql/02_bind_nullable_values.xl)
+- [回滚事务并比较前后行数](postgresql/03_rollback.xl)
+- [读取 SQLSTATE 并继续查询](postgresql/04_read_sqlstate.xl)
+
 ## 连接与协议
 
 ### Redis 1.0.0

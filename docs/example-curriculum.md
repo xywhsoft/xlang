@@ -97,6 +97,10 @@ python -X utf8 tools/check_learning_examples.py --aot --with-local-services --le
 
 第十三批加入两条数据库入门路线。[MySQL](../examples/learn/extlibs/mysql/README.md)先读取查询结果，再用 `?` 绑定带引号的文本。[MongoDB](../examples/learn/extlibs/mongodb/README.md)先运行 `ping`，再把按 ID 查询的结果读成 JSON，比较命中和无结果的情形。两条路线均使用专用本机实例，默认课程验收会列出服务前置条件，需要时用 `--with-local-services` 和 `--lesson` 选择相应课程。
 
+第十四批加入[本机 PostgreSQL 练习](../examples/learn/extlibs/postgresql/README.md)，依次读取结果、绑定可空参数、实测事务回滚并读取 SQLSTATE。包内 `examples/query.xl` 仍可用于查阅关闭连接后读取结果的用法。
+
+本批使用同一个独立实例验收。Windows 通过验证主机名的 TLS 回环连接，Linux 通过私有 Unix 套接字连接。盘点时扩展课程覆盖 Windows 当前安装的 22/208 个公开包和 Linux 的 15/15 个。
+
 在两平台发行目录都就绪后，用库存工具核对每个已安装包的版本、包内示例、学习课程及旧中央范例路径。切换旧入口前，可以用这份报告找出尚无课程或版本无法匹配的包。
 
 ```sh

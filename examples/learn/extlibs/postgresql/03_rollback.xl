@@ -1,0 +1,37 @@
+// 需要本机测试数据库和创建临时表的权限。连接条件见同目录 README.md。
+// 运行 xl run examples/learn/extlibs/postgresql/03_rollback.xl
+// 预期依次输出 1 和 0。试着每次插入两行，第一行输出应变成 2。
+
+import postgresql
+
+func showCount(postgresql.Connection db)
+    auto result = db.query("SELECT count(*) FROM lesson_inventory")
+    assert result.ok(), result.errorMessage
+    println(result.cell(0, 0) ?? "SQL NULL")
+end
+
+func main(...) as int
+    string options = env.get("XLANG_PG_CONNINFO") ?? ""
+    if options == "" then throw ValueError "Set XLANG_PG_CONNINFO" end
+
+    auto db = postgresql.connect(options)
+    try
+        // 在 BEGIN 之前建表，回滚后还能用同一张临时表检查行数。
+        auto created = db.query("CREATE TEMP TABLE lesson_inventory (item text)")
+        assert created.ok(), created.errorMessage
+        auto started = db.query("BEGIN")
+        assert started.ok(), started.errorMessage
+        try
+            auto inserted = db.query("INSERT INTO lesson_inventory VALUES ('tea')")
+            assert inserted.ok(), inserted.errorMessage
+            showCount(db)
+        finally
+            auto rolledBack = db.query("ROLLBACK")
+            assert rolledBack.ok(), rolledBack.errorMessage
+        end
+        showCount(db)
+    finally
+        db.close()
+    end
+    return 0
+end

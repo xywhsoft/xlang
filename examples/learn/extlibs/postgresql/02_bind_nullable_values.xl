@@ -1,0 +1,23 @@
+// 需要本机测试数据库。连接条件见同目录 README.md。
+// 运行 xl run examples/learn/extlibs/postgresql/02_bind_nullable_values.xl
+// 预期依次输出 Lin's tea 和 SQL NULL。把第二个参数改成空串，再看第二行。
+
+import postgresql
+
+func main(...) as int
+    string options = env.get("XLANG_PG_CONNINFO") ?? ""
+    if options == "" then throw ValueError "Set XLANG_PG_CONNINFO" end
+
+    auto db = postgresql.connect(options)
+    try
+        // $1 和 $2 按顺序对应参数数组。::text 指定两个参数的 SQL 类型。
+        array<string?> parameters = ["Lin's tea", null]
+        auto result = db.query("SELECT $1::text AS item, $2::text AS note", parameters)
+        assert result.ok(), result.errorMessage
+        println(result.cell(0, 0) ?? "SQL NULL")
+        println(result.cell(0, 1) ?? "SQL NULL")
+    finally
+        db.close()
+    end
+    return 0
+end
