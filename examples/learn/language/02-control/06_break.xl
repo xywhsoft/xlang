@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/language/02-control/06_break.xl
+// 预期输出 3。试着把目标改成数组中不存在的数。
+
+array<int> values = array[8, 3, 5]
+int target = 3
+for value in values
+    if value == target then
+        println(value)
+        break
+    end
+end

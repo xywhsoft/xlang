@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/language/03-functions/08_variadic.xl
+// 预期输出 3。试着再传一个值，或完全省略参数。
+// 在普通可变参数函数中，arg 保存所有传入值。
+
+func countValues(...) as int
+    return arg.length
+end
+
+println(countValues(8, "tea", true))

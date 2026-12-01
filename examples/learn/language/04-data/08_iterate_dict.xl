@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/language/04-data/08_iterate_dict.xl
+// 预期输出 11。试着增加一项。总数与遍历顺序无关。
+
+dict<int> stock = dict{"tea": 4, "rice": 7}
+int total = 0
+for name, quantity in stock
+    total += quantity
+end
+println(total)

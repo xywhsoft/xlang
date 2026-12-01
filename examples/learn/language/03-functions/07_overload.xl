@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/language/03-functions/07_overload.xl
+// 预期依次输出 number、text。试着交换两个调用。
+
+func label(int value) as string
+    return "number"
+end
+
+func label(string value) as string
+    return "text"
+end
+
+println(label(5))
+println(label("5"))

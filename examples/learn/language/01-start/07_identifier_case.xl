@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/language/01-start/07_identifier_case.xl
+// 预期依次输出 2、3。试着重命名 stock，并保留 Stock。
+
+int stock = 2
+int Stock = 3
+println(stock)
+println(Stock)

@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/language/06-objects/07_generic_class.xl
+// 预期依次输出 tea、4。试着创建一个 Container<bool>。
+
+class Container<T>
+    T value
+
+    create(T value)
+        self.value = value
+    end
+end
+
+Container<string> first = Container::<string>("tea")
+Container<int> second = Container::<int>(4)
+println(first.value)
+println(second.value)

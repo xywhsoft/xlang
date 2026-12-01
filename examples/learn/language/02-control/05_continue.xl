@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/language/02-control/05_continue.xl
+// 预期依次输出 1、3、5。试着反转判断条件。
+
+for number in range(1, 6)
+    if number % 2 == 0 then
+        continue
+    end
+    println(number)
+end

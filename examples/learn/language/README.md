@@ -4,46 +4,61 @@
 
 ## 开始写程序
 
-先运行整份源码，再区分常量、变量和输入。
+先打印一行，再理解变量、字面量和程序输入。
 
 - [打印第一行](01-start/01_hello.xl)
 - [声明和更新变量](01-start/02_variables.xl)
 - [推断局部变量类型](01-start/03_type_inference.xl)
 - [用 const 固定一个值](01-start/04_constants.xl)
+- [用大小写区分标识符](01-start/07_identifier_case.xl)
+- [用不同进制写同一个整数](01-start/08_number_bases.xl)
+- [保留字符串里的反斜杠](01-start/09_raw_string.xl)
 - [显式把整数文本转换成整数](01-start/05_convert_text.xl)
+- [用 var 保存不同类型的值](01-start/10_dynamic_value.xl)
 - [从命令行读取一个参数](01-start/06_command_line.xl)
 
 ## 控制流
 
-从一次选择开始，逐步学习两种循环和分支链。
+先按条件选分支，再循环、跳过一项或提前退出。
 
 - [按条件选择分支](02-control/01_if_else.xl)
+- [按顺序选择多个条件](02-control/04_elseif.xl)
 - [用 range 重复累加](02-control/02_for_range.xl)
 - [在条件成立时重复](02-control/03_while.xl)
-- [按顺序选择多个条件](02-control/04_elseif.xl)
+- [跳过不需要处理的循环项](02-control/05_continue.xl)
+- [在找到目标时结束循环](02-control/06_break.xl)
 
 ## 函数
 
-先写有返回值的函数，再学习参数、返回多个值、闭包和泛型。
+从同一个调用点出发，了解参数、返回值、函数值和泛型。
 
 - [由函数返回一个值](03-functions/01_return_value.xl)
 - [为函数参数提供默认值](03-functions/02_default_parameter.xl)
 - [给调用参数加上名字](03-functions/03_named_arguments.xl)
 - [接收两个返回值](03-functions/04_multiple_returns.xl)
+- [按参数类型选择函数重载](03-functions/07_overload.xl)
+- [向函数传入可变数量的值](03-functions/08_variadic.xl)
+- [把函数当作参数传递](03-functions/09_function_value.xl)
 - [让函数读取外层局部变量](03-functions/05_closure.xl)
 - [给函数传入类型参数](03-functions/06_generic_function.xl)
 
-## 数据类型与容器
+## 容器
 
-按用途选择容器，练习处理可空值和精确金额。
+从数组开始，再用名称查字典、判断集合成员和读取稀疏索引。
 
 - [按下标读取数组](04-data/01_array_index.xl)
-- [为可空值提供默认值](04-data/02_nullable_default.xl)
-- [用 currency 精确累加金额](04-data/03_currency.xl)
 - [遍历数组的值](04-data/04_iterate_array.xl)
 - [用键查找字典中的值](04-data/05_dict_keys.xl)
+- [遍历字典条目的键和值](04-data/08_iterate_dict.xl)
 - [用集合判断成员是否存在](04-data/06_set_membership.xl)
 - [保留列表中不连续的索引](04-data/07_sparse_list.xl)
+
+## 可空值与精确金额
+
+根据单个值的语义选择类型。
+
+- [为可空值提供默认值](04-data/02_nullable_default.xl)
+- [用 currency 精确累加金额](04-data/03_currency.xl)
 
 ## 错误处理
 
@@ -53,13 +68,15 @@
 
 ## 对象、协议与枚举
 
-先创建和使用对象，再按共同能力接收对象，最后按枚举分支处理数据。
+构造对象并使用方法，再学习不同类型共享契约以及对象的生命周期。
 
 - [用构造函数设置对象字段](06-objects/01_constructor.xl)
 - [在对象方法中读写字段](06-objects/02_method.xl)
+- [在子类构造时初始化基类](06-objects/05_inheritance.xl)
 - [用协议接受不同类型](06-objects/03_protocol.xl)
 - [匹配枚举并读取携带的值](06-objects/04_match_enum.xl)
-- [在子类构造时初始化基类](06-objects/05_inheritance.xl)
+- [用同一个类定义保存不同类型的值](06-objects/07_generic_class.xl)
+- [观察弱引用的对象是否还在](06-objects/06_weak_reference.xl)
 
 ## 组织多文件程序
 
@@ -75,6 +92,6 @@
 
 ## 异步计算
 
-从一个有确定结果的异步函数学习 `future<T>` 和 `await`。
+从有确定结果的异步函数学习 future 和 await。
 
 - [等待异步函数返回结果](09-async/01_await_value.xl)

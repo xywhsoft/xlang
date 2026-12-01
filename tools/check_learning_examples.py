@@ -82,11 +82,20 @@ def update_runtime_index(runtime):
         index.write_text(f'# xlang 范例\n\n{entry}\n', encoding='utf-8')
         return
     original = index.read_bytes()
-    if b'(learn/README.md)' not in original:
-        line_end = b'\r\n' if b'\r\n' in original else b'\n'
-        heading, separator, rest = original.partition(line_end)
-        index.write_bytes(heading + (separator or line_end) + line_end
-                          + entry.encode('utf-8') + line_end + rest)
+    content = original
+    line_end = b'\r\n' if b'\r\n' in original else b'\n'
+    if b'(learn/README.md)' not in content:
+        heading, separator, rest = content.partition(line_end)
+        content = heading + (separator or line_end) + line_end + entry.encode('utf-8') + line_end + rest
+    # Keep links for runners and advanced topics in the legacy index.
+    legacy_labels = (
+        ('**新人从这里开始**', '原版教程索引'),
+        ('## 推荐学习路径', '## 原版教程与专题路径'),
+    )
+    for old, new in legacy_labels:
+        content = content.replace(old.encode('utf-8'), new.encode('utf-8'))
+    if content != original:
+        index.write_bytes(content)
 
 
 def check_extension(runtime, extension):

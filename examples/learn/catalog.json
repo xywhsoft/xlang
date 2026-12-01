@@ -35,6 +35,26 @@
       ]
     },
     {
+      "path": "language/01-start/07_identifier_case.xl",
+      "title": "用大小写区分标识符",
+      "stdout": "2\n3\n"
+    },
+    {
+      "path": "language/01-start/08_number_bases.xl",
+      "title": "用不同进制写同一个整数",
+      "stdout": "16\n16\n16\n"
+    },
+    {
+      "path": "language/01-start/09_raw_string.xl",
+      "title": "保留字符串里的反斜杠",
+      "stdout": "reports\\orders.txt\n"
+    },
+    {
+      "path": "language/01-start/10_dynamic_value.xl",
+      "title": "用 var 保存不同类型的值",
+      "stdout": "3\nthree\n"
+    },
+    {
       "path": "language/02-control/01_if_else.xl",
       "title": "按条件选择分支",
       "stdout": "free shipping\n"
@@ -53,6 +73,16 @@
       "path": "language/02-control/04_elseif.xl",
       "title": "按顺序选择多个条件",
       "stdout": "standard\n"
+    },
+    {
+      "path": "language/02-control/05_continue.xl",
+      "title": "跳过不需要处理的循环项",
+      "stdout": "1\n3\n5\n"
+    },
+    {
+      "path": "language/02-control/06_break.xl",
+      "title": "在找到目标时结束循环",
+      "stdout": "3\n"
     },
     {
       "path": "language/03-functions/01_return_value.xl",
@@ -83,6 +113,21 @@
       "path": "language/03-functions/06_generic_function.xl",
       "title": "给函数传入类型参数",
       "stdout": "42\ntea\n"
+    },
+    {
+      "path": "language/03-functions/07_overload.xl",
+      "title": "按参数类型选择函数重载",
+      "stdout": "number\ntext\n"
+    },
+    {
+      "path": "language/03-functions/08_variadic.xl",
+      "title": "向函数传入可变数量的值",
+      "stdout": "3\n"
+    },
+    {
+      "path": "language/03-functions/09_function_value.xl",
+      "title": "把函数当作参数传递",
+      "stdout": "6\n"
     },
     {
       "path": "language/04-data/01_array_index.xl",
@@ -120,6 +165,11 @@
       "stdout": "2\nwindow\n"
     },
     {
+      "path": "language/04-data/08_iterate_dict.xl",
+      "title": "遍历字典条目的键和值",
+      "stdout": "11\n"
+    },
+    {
       "path": "language/05-errors/01_catch_value_error.xl",
       "title": "捕捉输入验证错误",
       "stdout": "quantity must be positive\n"
@@ -148,6 +198,16 @@
       "path": "language/06-objects/05_inheritance.xl",
       "title": "在子类构造时初始化基类",
       "stdout": "tea: 2\n"
+    },
+    {
+      "path": "language/06-objects/06_weak_reference.xl",
+      "title": "观察弱引用的对象是否还在",
+      "stdout": "expired\n"
+    },
+    {
+      "path": "language/06-objects/07_generic_class.xl",
+      "title": "用同一个类定义保存不同类型的值",
+      "stdout": "tea\n4\n"
     },
     {
       "path": "language/07-modules/01_import_function.xl",

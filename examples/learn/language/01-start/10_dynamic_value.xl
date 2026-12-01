@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/language/01-start/10_dynamic_value.xl
+// 预期依次输出 3、three。试着用布尔值替换第二次赋值。
+
+var answer = 3
+println(answer)
+answer = "three"
+println(answer)

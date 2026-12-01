@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/language/01-start/08_number_bases.xl
+// 预期输出三行 16。试着将 16 改写为三个进制下的 8。
+
+println(0x10)
+println(0o20)
+println(0b10000)

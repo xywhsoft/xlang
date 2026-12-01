@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/language/06-objects/06_weak_reference.xl
+// 预期输出 expired。试着在一个仍有强引用的对象上调用 lock 函数。
+
+class Ticket
+    int number = 7
+end
+
+func makeObserver() as weak<Ticket>
+    Ticket ticket = Ticket()
+    weak<Ticket> observer = ticket
+    return observer
+end
+
+weak<Ticket> observer = makeObserver()
+if observer.lock() == null then
+    println("expired")
+end

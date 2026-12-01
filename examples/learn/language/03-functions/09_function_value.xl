@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/language/03-functions/09_function_value.xl
+// 预期输出 6。试着写一个减一函数，传给同一个 apply。
+
+func addOne(int value) as int
+    return value + 1
+end
+
+func apply(func(int) as int operation, int input) as int
+    return operation(input)
+end
+
+println(apply(addOne, 5))
