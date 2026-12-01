@@ -60,3 +60,30 @@
 ## Zstd 1.0.0（Windows）
 
 - [压缩一个 Buffer 并验证解压结果](zstd/01_round_trip.xl)
+
+## LevelDB 2.0.0
+
+从写入和读取开始，再比较缺键和零长度的值。
+
+- [在 LevelDB 中写入并按键读取](leveldb/01_put_get.xl)
+- [区分 LevelDB 缺键和空值](leveldb/02_missing_and_empty.xl)
+
+## RocksDB 2.0.0
+
+先重开已有数据库，再按键删除数据。两课都自行清理临时数据。
+
+- [关闭 RocksDB 后重新打开并读取数据](rocksdb/01_reopen.xl)
+- [移除 RocksDB 中已有的键](rocksdb/02_remove_key.xl)
+
+## Redis 1.0.0
+
+在启动服务器之前，先认识请求和应答的字节格式。
+
+- [把 Redis 的 PING 命令编码成 RESP](redis/01_encode_ping.xl)
+- [从 RESP 应答读取一个整数](redis/02_decode_integer.xl)
+
+## XUI 3.0.0
+
+先在无窗口环境操作图形路径，练习显式释放资源。
+
+- [在无窗口的 XUI 中构建路径](xui/01_headless_path.xl)

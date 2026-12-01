@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/extlibs/redis/02_decode_integer.xl
+// 需要 Redis 1.0.0 扩展包。预期输出 7。
+// 只解码本地应答。试着把响应改为 :-7，保留末尾的 CRLF。
+
+import redis
+
+var reply = redis.decode(":7\r\n")
+println(int(reply["value"]["value"]))

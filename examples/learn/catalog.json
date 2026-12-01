@@ -378,6 +378,11 @@
       "stdout": "tea\n"
     },
     {
+      "path": "stdlib/09-network/03_loopback_udp.xl",
+      "title": "通过回环地址收发一个 UDP 数据报",
+      "stdout": "tea\n"
+    },
+    {
       "path": "stdlib/10-http/01_parse_request.xl",
       "title": "从 HTTP 请求头读取方法和目标",
       "stdout": "GET\n/health\n"
@@ -456,6 +461,60 @@
       "platforms": [
         "win_x64"
       ]
+    },
+    {
+      "path": "extlibs/leveldb/01_put_get.xl",
+      "title": "在 LevelDB 中写入并按键读取",
+      "stdout": "available\n",
+      "extension": {
+        "name": "leveldb",
+        "version": "2.0.0"
+      }
+    },
+    {
+      "path": "extlibs/leveldb/02_missing_and_empty.xl",
+      "title": "区分 LevelDB 缺键和空值",
+      "stdout": "missing\n0\n",
+      "extension": {
+        "name": "leveldb",
+        "version": "2.0.0"
+      }
+    },
+    {
+      "path": "extlibs/redis/01_encode_ping.xl",
+      "title": "把 Redis 的 PING 命令编码成 RESP",
+      "stdout": "PING encoded\n",
+      "extension": {
+        "name": "redis",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "path": "extlibs/redis/02_decode_integer.xl",
+      "title": "从 RESP 应答读取一个整数",
+      "stdout": "7\n",
+      "extension": {
+        "name": "redis",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "path": "extlibs/rocksdb/01_reopen.xl",
+      "title": "关闭 RocksDB 后重新打开并读取数据",
+      "stdout": "4\n",
+      "extension": {
+        "name": "rocksdb",
+        "version": "2.0.0"
+      }
+    },
+    {
+      "path": "extlibs/rocksdb/02_remove_key.xl",
+      "title": "移除 RocksDB 中已有的键",
+      "stdout": "removed\n",
+      "extension": {
+        "name": "rocksdb",
+        "version": "2.0.0"
+      }
     },
     {
       "path": "extlibs/sqlite/01_open_memory.xl",
@@ -559,6 +618,15 @@
       "stdout": "7\n9\n",
       "extension": {
         "name": "xge",
+        "version": "3.0.0"
+      }
+    },
+    {
+      "path": "extlibs/xui/01_headless_path.xl",
+      "title": "在无窗口的 XUI 中构建路径",
+      "stdout": "2\n",
+      "extension": {
+        "name": "xui",
         "version": "3.0.0"
       }
     },

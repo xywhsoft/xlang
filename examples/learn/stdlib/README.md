@@ -57,6 +57,7 @@
 
 - [检查数字地址和端口](09-network/01_numeric_endpoint.xl)
 - [只通过本机 TCP 发送和读取字节](09-network/02_loopback_tcp.xl)
+- [通过回环地址收发一个 UDP 数据报](09-network/03_loopback_udp.xl)
 
 ## HTTP
 

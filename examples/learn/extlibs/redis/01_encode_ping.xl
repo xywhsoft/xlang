@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/extlibs/redis/01_encode_ping.xl
+// 需要 Redis 1.0.0 扩展包。预期输出 PING encoded。
+// 只编码本地数据，无需 Redis 服务。试着换一个命令并调整长度字段。
+
+import redis
+
+string request = redis.encode(["PING"])
+assert request == "*1\r\n$4\r\nPING\r\n"
+println("PING encoded")

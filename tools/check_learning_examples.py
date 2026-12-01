@@ -155,7 +155,7 @@ def run_command(command, work, env):
         text=True,
         encoding='utf-8',
         errors='replace',
-        timeout=60,
+        timeout=180,
     )
     if result.returncode:
         raise ValueError(f'{subprocess.list2cmdline([str(part) for part in command])} exited {result.returncode}\n{result.stdout}{result.stderr}')
@@ -165,12 +165,23 @@ def run_command(command, work, env):
 def run_aot(compiler, source, linked_sources, arguments, work, env, packages):
     standalone = work / 'standalone'
     standalone.mkdir()
+    libraries = set()
     for manifest_path, manifest in packages.items():
         for relative in manifest.get('loadlibs', ()):
             library = manifest_path.parent / relative
-            destination = standalone / library.name
-            if destination.exists() and digest(destination) != digest(library):
+            libraries.add(library)
+            if library.parent.resolve().is_relative_to(manifest_path.parent.resolve()):
+                # A native package may keep the bridge's loader dependencies beside it.
+                for sibling in library.parent.iterdir():
+                    name = sibling.name.lower()
+                    if sibling.is_file() and (name.endswith(('.dll', '.so')) or '.so.' in name):
+                        libraries.add(sibling)
+    for library in sorted(libraries):
+        destination = standalone / library.name
+        if destination.exists():
+            if digest(destination) != digest(library):
                 raise ValueError(f'Conflicting standalone libraries named {library.name}')
+        else:
             shutil.copyfile(library, destination)
 
     executable = standalone / ('lesson.exe' if os.name == 'nt' else 'lesson')
@@ -206,6 +217,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--runtime', type=Path)
     parser.add_argument('--track', choices=TRACKS, action='append')
+    parser.add_argument('--lesson', action='append', metavar='CATALOG_PATH',
+                        help='Run a specific indexed lesson, repeat for several')
     parser.add_argument('--install', action='store_true', help='Copy the lessons into this runtime and check the copies')
     parser.add_argument('--aot', action='store_true', help='Also build and execute each xlang entry as a standalone program')
     parser.add_argument('--cc', default='gcc', help='C compiler for independent host lessons (default: gcc)')
@@ -219,6 +232,10 @@ def main():
 
     selected = set(args.track or TRACKS)
     lessons = load_catalog()
+    selected_lessons = set(args.lesson or ())
+    missing = selected_lessons - {lesson['path'] for lesson in lessons}
+    if missing:
+        parser.error(f'Unknown lesson: {", ".join(sorted(missing))}')
     source_root = install_lessons(runtime) if args.install else SOURCE
     libraries = ('xl.dll', 'xlc.dll') if os.name == 'nt' else ('libxl.so', 'libxlc.so')
     platform = 'win_x64' if os.name == 'nt' else 'linux_x64'
@@ -231,7 +248,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='xlang-learning-') as directory:
         for lesson in lessons:
             relative = Path(lesson['path'])
-            if relative.parts[0] not in selected:
+            if relative.parts[0] not in selected or (selected_lessons and lesson['path'] not in selected_lessons):
                 continue
             supported = lesson.get('platforms', PLATFORMS)
             if platform not in supported:

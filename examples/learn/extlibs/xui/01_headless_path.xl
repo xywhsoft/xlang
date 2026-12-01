@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/xui/01_headless_path.xl
+// 需要匹配的 XUI 3.0.0。预期输出 2，无需显示设备。
+// 试着增加一个 lineTo。每个动作记录一条路径命令。
+
+import xui
+
+auto outline = xui.createPath()
+try
+    outline.moveTo(3, 2)
+    outline.lineTo(9, 6)
+    println(outline.commandCount())
+finally
+    outline.close()
+end

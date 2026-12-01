@@ -1,0 +1,28 @@
+// 运行 xl run examples/learn/extlibs/leveldb/02_missing_and_empty.xl
+// 需要 LevelDB 2.0.0。预期依次输出 missing 和 0。
+// 试着把空值改为内容为 0 的一个字节，比较长度。数据库随临时目录清理。
+
+import leveldb
+
+func main(...) as int
+    string root = dir.temp("", "xlang-leveldb-lesson-", "")
+    try
+        auto db = leveldb.open(path.join(root, "inventory"), exclusive=true)
+        try
+            if db.get(b"tea") == null then
+                println("missing")
+            end
+            db.put(b"tea", b"")
+            auto stored = db.get(b"tea")
+            if stored == null then
+                throw ValueError "empty value was lost"
+            end
+            println(stored.length)
+        finally
+            db.close()
+        end
+    finally
+        assert dir.delete(root)
+    end
+    return 0
+end

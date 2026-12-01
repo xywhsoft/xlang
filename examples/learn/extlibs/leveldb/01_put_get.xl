@@ -1,0 +1,23 @@
+// 运行 xl run examples/learn/extlibs/leveldb/01_put_get.xl
+// 需要 LevelDB 2.0.0。预期输出 available。
+// 试着修改写入的值，观察读取结果。数据库随临时目录清理。
+
+import leveldb
+
+func main(...) as int
+    string root = dir.temp("", "xlang-leveldb-lesson-", "")
+    try
+        auto db = leveldb.open(path.join(root, "inventory"), exclusive=true)
+        try
+            db.put(b"tea", b"available")
+            auto stored = db.get(b"tea")
+            assert stored != null
+            println(encoding.decodeUtf8(stored ?? b""))
+        finally
+            db.close()
+        end
+    finally
+        assert dir.delete(root)
+    end
+    return 0
+end

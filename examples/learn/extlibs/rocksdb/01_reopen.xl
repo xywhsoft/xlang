@@ -1,0 +1,30 @@
+// 运行 xl run examples/learn/extlibs/rocksdb/01_reopen.xl
+// 需要 RocksDB 2.0.0。预期输出 4。
+// 试着写入不同的值。第二次打开指定 createIfMissing=false，确保读取原数据库。
+
+import rocksdb
+
+func main(...) as int
+    string root = dir.temp("", "xlang-rocksdb-lesson-", "")
+    try
+        string database = path.join(root, "inventory")
+        auto writer = rocksdb.open(database, exclusive=true, syncWrite=true)
+        try
+            writer.put(b"tea", b"4")
+        finally
+            writer.close()
+        end
+
+        auto reader = rocksdb.open(database, createIfMissing=false)
+        try
+            auto stored = reader.get(b"tea")
+            assert stored != null
+            println(encoding.decodeUtf8(stored ?? b""))
+        finally
+            reader.close()
+        end
+    finally
+        assert dir.delete(root)
+    end
+    return 0
+end

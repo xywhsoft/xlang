@@ -27,13 +27,13 @@
 python -X utf8 tools/check_learning_examples.py --install --report build/learning-examples/results.json
 ```
 
-有全部课程依赖时可加 `--aot`，检查独立程序的结果。Linux 的 XGE 独立构建使用当前运行目录里匹配的 `static/xge3/` 包变体。用 `--track language --track stdlib` 可在只有核心编译器的环境执行课程。查阅旧资料的入口仍在两端实际发布目录。
+有全部课程依赖时可加 `--aot`，检查独立程序的结果。Linux 的 XGE 独立构建使用当前运行目录里匹配的 `static/xge3/` 包变体。动态包独立运行时，验收器会随桥接库部署同一包内并置的共享库。LevelDB 与 RocksDB 依靠这些文件加载原生数据库。用 `--track language --track stdlib` 可在只有核心编译器的环境执行课程。用 `--lesson extlibs/leveldb/01_put_get.xl` 可按课程目录中的路径单独验收一课。查阅旧资料的入口仍在两端实际发布目录。
 
 ## 现有范例迁移
 
 首次盘点中，Windows 有 13 个教程脚本、38 个语言速查脚本、69 个标准库脚本与 225 个集中扩展库脚本。Linux 发布树没有同样的基础教程目录，实际安装的扩展包集合也不同。现有测试覆盖入口、C 宿主与部分期望输出，学习目录补入短例、练习以及可执行的预期结果。
 
-首批建立语言入门、文本与 JSON、YAML 配置三个入口。第二批增加基础语法、文件、日期、二进制数据和 vCard。第三批推进到模块、对象和 C 混编，新增命令行、Base64 等课程，并为三个方向建立各自的索引。第四批补入异步、环境、摘要和数字地址，串联 YAML 序列、路径和循环编写库存报告。各平台以实际安装的包为准。第五批提供 Windows 上的 CSV、TOML、SQLite、Zstd，并在两平台加入 XGE 无窗口形状、子进程、HTTP 和 WebSocket 帧头。第六批补上旧教程常把多个概念放在一起的字面量、循环退出、函数调用和对象生命周期，调整语言索引的阅读顺序。第七批增加独立 C 宿主、作用域析构、本机 TCP、HTTP 正文和 WebSocket 握手等课程。原版教程入口转接新课程，原版生成 C 的核验改由匹配 SDK、运行库和现行 ABI 的夹具执行。
+首批建立语言入门、文本与 JSON、YAML 配置三个入口。第二批增加基础语法、文件、日期、二进制数据和 vCard。第三批推进到模块、对象和 C 混编，新增命令行、Base64 等课程，并为三个方向建立各自的索引。第四批补入异步、环境、摘要和数字地址，串联 YAML 序列、路径和循环编写库存报告。各平台以实际安装的包为准。第五批提供 Windows 上的 CSV、TOML、SQLite、Zstd，并在两平台加入 XGE 无窗口形状、子进程、HTTP 和 WebSocket 帧头。第六批补上旧教程常把多个概念放在一起的字面量、循环退出、函数调用和对象生命周期，调整语言索引的阅读顺序。第七批增加独立 C 宿主、作用域析构、本机 TCP、HTTP 正文和 WebSocket 握手等课程。原版教程入口转接新课程，原版生成 C 的核验改由匹配 SDK、运行库和现行 ABI 的夹具执行。第八批扩展到两端都已安装的 LevelDB、RocksDB、Redis 与 XUI，并加入本机 UDP 课程。
 
 旧 Windows 教程按下表核对。部分迁移的文件仍适合查阅章节里尚未补齐的主题。
 
@@ -76,6 +76,12 @@ python -X utf8 tools/check_learning_examples.py --install --report build/learnin
 | Linux x64 | 11 | 11 | 5 |
 
 两端均已安装的 LevelDB、RocksDB、Redis 和 XUI 可以继续拆成自足短例。串口示例需要硬件或明确的测试连接。需独立服务的数据库和消息队列使用私有的本机实例验收。
+
+在两平台发行目录都就绪后，用库存工具核对每个已安装包的版本、包内示例、学习课程及旧中央范例路径。切换旧入口前，可以用这份报告找出尚无课程或版本无法匹配的包。
+
+```sh
+python -X utf8 tools/learning_inventory.py --report build/learning-examples/inventory.json
+```
 
 ## 参考
 

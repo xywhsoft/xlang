@@ -1,0 +1,23 @@
+// 运行 xl run examples/learn/extlibs/rocksdb/02_remove_key.xl
+// 需要 RocksDB 2.0.0。预期输出 removed。
+// 试着添加第二个键，确认移除第一个键没有影响第二个键。
+
+import rocksdb
+
+func main(...) as int
+    string root = dir.temp("", "xlang-rocksdb-lesson-", "")
+    try
+        auto db = rocksdb.open(path.join(root, "inventory"), exclusive=true)
+        try
+            db.put(b"tea", b"4")
+            db.remove(b"tea")
+            assert db.get(b"tea") == null
+            println("removed")
+        finally
+            db.close()
+        end
+    finally
+        assert dir.delete(root)
+    end
+    return 0
+end

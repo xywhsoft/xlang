@@ -1,0 +1,26 @@
+// 运行 xl run examples/learn/stdlib/09-network/03_loopback_udp.xl
+// 只使用本机地址和系统分配的端口。预期输出 tea。
+// 试着改动数据报内容。接收完成后关闭两个端点。
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto sender = udp.bind(engine, NetAddress.loopback(4, 0))
+        auto receiver = udp.bind(engine, NetAddress.loopback(4, 0))
+        try
+            assert sender.wait(UdpWait.open, 5000) == NetStatus.ok
+            assert receiver.wait(UdpWait.open, 5000) == NetStatus.ok
+            assert sender.sendTo(receiver.localAddress(), "tea") == NetStatus.ok
+            auto packet = receiver.recv(5000)
+            println(encoding.decodeUtf8(packet.bytes()))
+        finally
+            receiver.close()
+            sender.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end
