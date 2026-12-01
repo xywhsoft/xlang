@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "status": "passed",
+  "platform": "linux_x64",
+  "componentCommit": "8f179b3d6",
+  "component": {
+    "path": "dev/release-materials/provenance/lsp-current-currency-native-20261202.json",
+    "sha256": "1344958c41cdf2cc8e0796117abb6eb183d5e3a3d00ad788481ea2edca581775",
+    "bytes": 4208
+  },
+  "build": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\linux-native-image\\build-result.json",
+    "sha256": "5cf924d3a4c5be48593cff747bfce48d398e0fd9cb2808457c62388dc619eedd",
+    "bytes": 2208894
+  },
+  "server": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\linux-native-image\\xlang-ls",
+    "sha256": "1b69e78a6665dd05dbc1effb8adbeda6f41aa4c903bc007cdb32af030a6c2a6d",
+    "bytes": 6798296
+  },
+  "protocol": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\linux-native-reviewed-protocol\\result.json",
+    "sha256": "59e114082c20d6776163d05c602305daaf8054b47a58a5a69380d56602344611",
+    "bytes": 39254
+  },
+  "groups": 48,
+  "currency": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\linux-native-reviewed-protocol\\currency-result.json",
+    "sha256": "4971450e8dc05a511ecd9a026e5dc7338c0ca524e25bd01678cacab9b014b75a",
+    "bytes": 28988
+  },
+  "workspace": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\linux-native-reviewed-workspace\\result.json",
+    "sha256": "a75ebf15c74082037dc0ff52544c8c0e820b5509ed0401cda6166437ac6aecfb",
+    "bytes": 269449
+  },
+  "sourceLines": 109256,
+  "closeCycles": 2,
+  "memberEdits": 8
+}
