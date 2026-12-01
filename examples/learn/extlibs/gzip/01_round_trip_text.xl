@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/gzip/01_round_trip_text.xl
+// 需要 Windows 发行目录中的 Gzip 1.0.0。预期输出 tea for two。
+// 两步都在内存中完成。换一段文本，查看解压后的内容。
+
+import gzip
+
+func main(...) as int
+    Buffer wire = gzip.compress("tea for two")
+    Buffer restored = gzip.decompress(wire)
+    println(restored.text())
+    return 0
+end

@@ -41,6 +41,8 @@
 
 - [读取包含零字节的数据长度](05-bytes/01_embedded_zero.xl)
 - [将原始字节编码为 Base64](05-bytes/02_base64.xl)
+- [把两段字节追加到同一个 Buffer](05-bytes/03_append_buffer.xl)
+- [取出字节值后继续修改 Buffer](05-bytes/04_snapshot_bytes.xl)
 
 ## 数值计算
 

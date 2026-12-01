@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/03_append_buffer.xl
+// 预期输出 tea shop。试着在现有内容后追加一个感叹号字节。
+
+Buffer reply = Buffer()
+reply.append(b"tea")
+reply.append(b" shop")
+println(reply.text())

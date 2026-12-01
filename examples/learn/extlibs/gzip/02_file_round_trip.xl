@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/extlibs/gzip/02_file_round_trip.xl
+// 需要 Windows 发行目录中的 Gzip 1.0.0。预期输出 packed once。
+// 试着修改写入的文字。输入、压缩文件和输出都在同一个临时目录中。
+
+import gzip
+
+func main(...) as int
+    string work = dir.temp(prefix="xlang-gzip-lesson-")
+    try
+        string source = path.join(work, "note.txt")
+        string archive = path.join(work, "note.gz")
+        string restored = path.join(work, "restored.txt")
+        assert file.writeText(source, "packed once")
+        gzip.compressFile(source, archive)
+        gzip.decompressFile(archive, restored)
+        println(file.readText(restored))
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

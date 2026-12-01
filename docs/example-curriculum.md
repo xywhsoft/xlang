@@ -103,6 +103,8 @@ python -X utf8 tools/check_learning_examples.py --aot --with-local-services --le
 
 第十五批在 Windows 加入五组本机练习。配置路线用 dotenv 与 JSON5，版本路线用 SemVer，文本路线用 Diff 与 Tabulate。[旧扩展库专题对照](../examples/learn/extlibs/legacy-topics.md)把五份原版脚本与更新后的短课、包内深入范例对应起来。
 
+第十六批先在标准库练习追加 Buffer 与取出独立的字节值，再在 Windows 练习 BSON 文档、CBOR 整数、MessagePack 数组与二进制值。Gzip 从内存文本推进到文件往返，Brotli 从字节往返推进到限制解压输出。旧专题对照新增五份原版入口。
+
 在两平台发行目录都就绪后，用库存工具核对每个已安装包的版本、包内示例、学习课程及旧中央范例路径。切换旧入口前，可以用这份报告找出尚无课程或版本无法匹配的包。
 
 ```sh

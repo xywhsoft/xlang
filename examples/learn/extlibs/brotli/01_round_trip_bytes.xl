@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/brotli/01_round_trip_bytes.xl
+// 需要 Windows 发行目录中的 Brotli 1.0.0。预期输出 3。
+// 输入中含零字节。试着在字节串末尾追加一个字母，再核对长度。
+
+import brotli
+
+func main(...) as int
+    bytes payload = b"A\0B"
+    Buffer wire = brotli.compress(Buffer(payload))
+    Buffer restored = brotli.decompress(wire)
+    assert restored.toBytes() == payload
+    println(restored.len())
+    return 0
+end

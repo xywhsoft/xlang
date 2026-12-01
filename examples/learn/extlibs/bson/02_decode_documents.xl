@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/extlibs/bson/02_decode_documents.xl
+// 需要 Windows 发行目录中的 BSON 3.0.0。预期依次输出 tea 和 rice。
+// decodeAll 从相连的字节中读出每份文档。试着调换 concat 的两个参数。
+
+import bson
+
+func main(...) as int
+    var first = bson.encode({"item": "tea"})
+    var second = bson.encode({"item": "rice"})
+    var wire = bson.concat(first, second)
+
+    var documents = bson.decodeAll(wire)
+    println(string(documents[0]["item"]))
+    println(string(documents[1]["item"]))
+    return 0
+end

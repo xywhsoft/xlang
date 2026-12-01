@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/04_snapshot_bytes.xl
+// 预期依次输出 tea 和 Tea。试着用 66 把第一个字节改成 B。
+// toBytes 得到这一刻的字节值，随后可以继续修改 Buffer。
+
+Buffer reply = Buffer(b"tea")
+bytes snapshot = reply.toBytes()
+reply[0] = 84
+
+println(encoding.decodeUtf8(snapshot))
+println(reply.text())

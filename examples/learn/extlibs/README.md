@@ -75,6 +75,25 @@
 
 这些课对应的原版脚本见[旧扩展库专题对照](legacy-topics.md)。
 
+## 二进制序列化
+
+先练习[标准库 Buffer](../stdlib/05-bytes/03_append_buffer.xl)，再看不同格式怎样表示文档、整数、数组和原始字节。
+
+### BSON 3.0.0（Windows）
+
+- [编码并读回 BSON 文档](bson/01_encode_document.xl)
+- [连续解码两份 BSON 文档](bson/02_decode_documents.xl)
+
+### CBOR 1.0.0（Windows）
+
+- [比较整数值与 CBOR 编码字节](cbor/01_encode_integer.xl)
+- [在 CBOR 解码时处理截断输入](cbor/02_reject_short_input.xl)
+
+### MessagePack 1.0.0（Windows）
+
+- [编码并读回 MessagePack 数组](msgpack/01_encode_array.xl)
+- [解码含零字节的二进制值](msgpack/02_decode_binary.xl)
+
 ## 命令行与终端
 
 ### CLI 1.0.0
@@ -191,3 +210,13 @@
 ### Zstd 1.0.0（Windows）
 
 - [压缩一个 Buffer 并验证解压结果](zstd/01_round_trip.xl)
+
+### Gzip 1.0.0（Windows）
+
+- [在内存中压缩并读回文本](gzip/01_round_trip_text.xl)
+- [在临时目录压缩并解压文件](gzip/02_file_round_trip.xl)
+
+### Brotli 1.0.0（Windows）
+
+- [压缩并还原含零字节的数据](brotli/01_round_trip_bytes.xl)
+- [限制解压后的输出大小](brotli/02_limit_output.xl)

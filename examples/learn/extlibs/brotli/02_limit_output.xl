@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/extlibs/brotli/02_limit_output.xl
+// 需要 Windows 发行目录中的 Brotli 1.0.0。预期输出 output too large。
+// maxOutput 限制解压后的字节数。把上限从 3 提到 8，再看输出。
+
+import brotli
+
+func main(...) as int
+    Buffer wire = brotli.compress("tea shop")
+    try
+        Buffer restored = brotli.decompress(wire, maxOutput=3)
+        println(restored.text())
+    catch RangeError
+        println("output too large")
+    end
+    return 0
+end

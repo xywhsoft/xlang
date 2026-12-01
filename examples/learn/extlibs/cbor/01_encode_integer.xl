@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/cbor/01_encode_integer.xl
+// 需要 Windows 发行目录中的 CBOR 1.0.0。预期依次输出 182a 和 42。
+// 试着把 42 换成 7，比较两种数字的编码字节数。
+
+import cbor
+
+func main(...) as int
+    Buffer wire = cbor.encode(42)
+    println(cbor.toHex(wire))
+    println(int(cbor.decode(wire)))
+    return 0
+end

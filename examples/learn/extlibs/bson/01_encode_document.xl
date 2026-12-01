@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/bson/01_encode_document.xl
+// 需要 Windows 发行目录中的 BSON 3.0.0。预期输出 tea。
+// 试着改动文档中的 item，观察解码后取出的值。
+
+import bson
+
+func main(...) as int
+    var document = {"item": "tea"}
+    var wire = bson.encode(document)
+    var restored = bson.decode(wire)
+    println(string(restored["item"]))
+    return 0
+end

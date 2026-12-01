@@ -358,6 +358,16 @@
       "stdout": "AEFC\n"
     },
     {
+      "path": "stdlib/05-bytes/03_append_buffer.xl",
+      "title": "把两段字节追加到同一个 Buffer",
+      "stdout": "tea shop\n"
+    },
+    {
+      "path": "stdlib/05-bytes/04_snapshot_bytes.xl",
+      "title": "取出字节值后继续修改 Buffer",
+      "stdout": "tea\nTea\n"
+    },
+    {
       "path": "stdlib/06-math/01_square_root.xl",
       "title": "计算非负数的平方根",
       "stdout": "5.0\n"
@@ -478,6 +488,78 @@
       }
     },
     {
+      "path": "extlibs/brotli/01_round_trip_bytes.xl",
+      "title": "压缩并还原含零字节的数据",
+      "stdout": "3\n",
+      "extension": {
+        "name": "brotli",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/brotli/02_limit_output.xl",
+      "title": "限制解压后的输出大小",
+      "stdout": "output too large\n",
+      "extension": {
+        "name": "brotli",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/bson/01_encode_document.xl",
+      "title": "编码并读回 BSON 文档",
+      "stdout": "tea\n",
+      "extension": {
+        "name": "bson",
+        "version": "3.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/bson/02_decode_documents.xl",
+      "title": "连续解码两份 BSON 文档",
+      "stdout": "tea\nrice\n",
+      "extension": {
+        "name": "bson",
+        "version": "3.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/cbor/01_encode_integer.xl",
+      "title": "比较整数值与 CBOR 编码字节",
+      "stdout": "182a\n42\n",
+      "extension": {
+        "name": "cbor",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/cbor/02_reject_short_input.xl",
+      "title": "在 CBOR 解码时处理截断输入",
+      "stdout": "truncated\n42\n",
+      "extension": {
+        "name": "cbor",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
       "path": "extlibs/cli/01_named_option.xl",
       "title": "读取命名命令行选项",
       "stdout": "4\n",
@@ -561,6 +643,30 @@
       "stdout": "production\ndevelopment\n",
       "extension": {
         "name": "dotenv",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/gzip/01_round_trip_text.xl",
+      "title": "在内存中压缩并读回文本",
+      "stdout": "tea for two\n",
+      "extension": {
+        "name": "gzip",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/gzip/02_file_round_trip.xl",
+      "title": "在临时目录压缩并解压文件",
+      "stdout": "packed once\n",
+      "extension": {
+        "name": "gzip",
         "version": "1.0.0"
       },
       "platforms": [
@@ -676,6 +782,30 @@
         "version": "2.0.0"
       },
       "localService": "mongodb"
+    },
+    {
+      "path": "extlibs/msgpack/01_encode_array.xl",
+      "title": "编码并读回 MessagePack 数组",
+      "stdout": "2\nrice\n",
+      "extension": {
+        "name": "msgpack",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/msgpack/02_decode_binary.xl",
+      "title": "解码含零字节的二进制值",
+      "stdout": "410042\n",
+      "extension": {
+        "name": "msgpack",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
     },
     {
       "path": "extlibs/mysql/01_select_value.xl",

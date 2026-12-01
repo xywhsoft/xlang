@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/msgpack/01_encode_array.xl
+// 需要 Windows 发行目录中的 MessagePack 1.0.0。预期依次输出 2 和 rice。
+// 试着在数组末尾再加一种食物，比较长度和第二项。
+
+import msgpack
+
+func main(...) as int
+    var items = ["tea", "rice"]
+    Buffer wire = msgpack.encode(items)
+    var restored = msgpack.decode(wire)
+    println(restored.length)
+    println(string(restored[1]))
+    return 0
+end

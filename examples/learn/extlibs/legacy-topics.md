@@ -11,3 +11,8 @@
 | `data_format/semver.xl` | [比较版本](semver/01_compare_versions.xl)、[检查范围](semver/02_check_range.xl) | `artifact_versions.xl` 演示构建元数据，`ranges.xl` 演示候选列表与预发布版本。 |
 | `data_format/diff.xl` | [显示行差异](diff/01_show_changes.xl)、[统计行差异](diff/02_count_changes.xl) | `review.xl` 演示不同换行符与重复行。 |
 | `data_format/tabulate.xl` | [排版表格](tabulate/01_render_table.xl)、[留空单元格](tabulate/02_fill_missing_cell.xl) | `bounded_report.xl` 演示限制输出大小与重新排版。 |
+| `data_format/bson.xl` | [编码文档](bson/01_encode_document.xl)、[连续读取文档](bson/02_decode_documents.xl) | `numeric_fields.xl` 演示更宽的数值类型及其编码往返。 |
+| `data_format/cbor.xl` | [编码整数](cbor/01_encode_integer.xl)、[处理截断输入](cbor/02_reject_short_input.xl) | `validate_wire.xl` 演示多种编码输入及失败后的合法输入。 |
+| `data_format/msgpack.xl` | [编码数组](msgpack/01_encode_array.xl)、[解码字节值](msgpack/02_decode_binary.xl) | `timestamp_frames.xl` 演示时间戳和二进制帧。 |
+| `compression/gzip.xl` | [压缩文本](gzip/01_round_trip_text.xl)、[压缩文件](gzip/02_file_round_trip.xl) | `file_transaction.xl` 演示取消、输出保护和重试。 |
+| `compression/brotli.xl` | [字节往返](brotli/01_round_trip_bytes.xl)、[限制解压大小](brotli/02_limit_output.xl) | `files.xl` 演示文件压缩和解压。 |
