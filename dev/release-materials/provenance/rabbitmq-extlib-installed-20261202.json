@@ -1,0 +1,169 @@
+{
+  "archive": "dev/release-materials/sources/rabbitmq-placeholder-20261202",
+  "packages": {
+    "rabbitmq": {
+      "win_x64": {
+        "stage": {
+          "package": "rabbitmq",
+          "platform": "win_x64",
+          "backend_version": "rabbitmq-c 0.18.1 (upstream, TCP)",
+          "installed_resolver": false,
+          "runtime_sha256": {
+            "xl.exe": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d",
+            "xl.dll": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341",
+            "xlc.dll": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+          },
+          "manifest_sha256": "26e178008c1efe6cefcf540ca397d9dc677984519530834b69dc114f6177c4db",
+          "native_sha256": {
+            "librabbitmq.4.dll": "bb921978e938b2b5601d593887bd78907cd3b656df1d1d0dc76ad2d61b934b42",
+            "xlang_rabbitmq.dll": "155c3a6495e932775471e9b4277f9ec628ce1d7388d5e54ef802827da2484bd8"
+          },
+          "source_sha256": {
+            "src/rabbitmq.xl": "834410409b82d29b45f1d9862260620329cad1a74ebeb82039332c79ee601677",
+            "examples/message.xl": "10fa45426a64d6f3e7796e2d46d1776482ffe1a42aada53ab7831278156ff931",
+            "test/integration.xl": "c31a680fd76d2ad6ee210f99ed5c946a71792d3e901bf738a42d42695bdc5c38"
+          },
+          "results": [
+            {
+              "case": "examples/message.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/integration.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            }
+          ]
+        },
+        "installed_sha256": {
+          "extlibs/rabbitmq/README.md": "9e26a0cf8a37af747eaefe0f4bada1e5eb604dc49f0d86f54a877ad186ee0861",
+          "extlibs/rabbitmq/xlang.package.json": "26e178008c1efe6cefcf540ca397d9dc677984519530834b69dc114f6177c4db",
+          "extlibs/rabbitmq/examples/message.xl": "10fa45426a64d6f3e7796e2d46d1776482ffe1a42aada53ab7831278156ff931",
+          "extlibs/rabbitmq/include/rabbitmq_binding_abi.h": "8462ad99a0631bdac3943dbf946525bd05578454c6440aa6d7d81b827460422a",
+          "extlibs/rabbitmq/native/librabbitmq.4.dll": "bb921978e938b2b5601d593887bd78907cd3b656df1d1d0dc76ad2d61b934b42",
+          "extlibs/rabbitmq/native/xlang_rabbitmq.dll": "155c3a6495e932775471e9b4277f9ec628ce1d7388d5e54ef802827da2484bd8",
+          "extlibs/rabbitmq/notices/LICENSE": "3111fdaa26e86dd844d7c6cbb2723d0ed31702a840978ef116c86963c2429b0f",
+          "extlibs/rabbitmq/src/rabbitmq.xl": "834410409b82d29b45f1d9862260620329cad1a74ebeb82039332c79ee601677",
+          "extlibs/rabbitmq/test/integration.xl": "c31a680fd76d2ad6ee210f99ed5c946a71792d3e901bf738a42d42695bdc5c38",
+          "examples/extlibs/net/rabbitmq.xl": "10fa45426a64d6f3e7796e2d46d1776482ffe1a42aada53ab7831278156ff931"
+        }
+      },
+      "linux_x64": {
+        "stage": {
+          "package": "rabbitmq",
+          "platform": "linux_x64",
+          "backend_version": "rabbitmq-c 0.15.0 (Ubuntu 0.15.0-1ubuntu0.26.04.2)",
+          "installed_resolver": false,
+          "runtime_sha256": {
+            "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+            "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+            "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+          },
+          "manifest_sha256": "9b18d387f718d20eda1496b25b5110191eed1cc2db8d5cd0cf714bdabcc99963",
+          "native_sha256": {
+            "librabbitmq.so.4": "e611180266c7ad589293e0b59d8d665deb567538c98458bc1969f70d17374bbb",
+            "libxlang_rabbitmq.so": "07aff581e6d43052ca9eb6ddca342d6111807024f977e6ba84bcd03d14a493f8"
+          },
+          "source_sha256": {
+            "src/rabbitmq.xl": "834410409b82d29b45f1d9862260620329cad1a74ebeb82039332c79ee601677",
+            "examples/message.xl": "10fa45426a64d6f3e7796e2d46d1776482ffe1a42aada53ab7831278156ff931",
+            "test/integration.xl": "c31a680fd76d2ad6ee210f99ed5c946a71792d3e901bf738a42d42695bdc5c38"
+          },
+          "results": [
+            {
+              "case": "examples/message.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/integration.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            }
+          ]
+        },
+        "installed_sha256": {
+          "extlibs/rabbitmq/README.md": "9e26a0cf8a37af747eaefe0f4bada1e5eb604dc49f0d86f54a877ad186ee0861",
+          "extlibs/rabbitmq/xlang.package.json": "9b18d387f718d20eda1496b25b5110191eed1cc2db8d5cd0cf714bdabcc99963",
+          "extlibs/rabbitmq/examples/message.xl": "10fa45426a64d6f3e7796e2d46d1776482ffe1a42aada53ab7831278156ff931",
+          "extlibs/rabbitmq/include/rabbitmq_binding_abi.h": "8462ad99a0631bdac3943dbf946525bd05578454c6440aa6d7d81b827460422a",
+          "extlibs/rabbitmq/native/librabbitmq.so.4": "e611180266c7ad589293e0b59d8d665deb567538c98458bc1969f70d17374bbb",
+          "extlibs/rabbitmq/native/libxlang_rabbitmq.so": "07aff581e6d43052ca9eb6ddca342d6111807024f977e6ba84bcd03d14a493f8",
+          "extlibs/rabbitmq/notices/copyright": "99f53e190f9ca2ec8a8cbd98f2ccd34f885e91e0e36bceacfa763582dfa2f8f7",
+          "extlibs/rabbitmq/src/rabbitmq.xl": "834410409b82d29b45f1d9862260620329cad1a74ebeb82039332c79ee601677",
+          "extlibs/rabbitmq/test/integration.xl": "c31a680fd76d2ad6ee210f99ed5c946a71792d3e901bf738a42d42695bdc5c38"
+        }
+      }
+    }
+  },
+  "installation_tests": {
+    "win_x64": {
+      "package": "rabbitmq",
+      "platform": "win_x64",
+      "backend_version": "rabbitmq-c 0.18.1 (upstream, TCP)",
+      "installed_resolver": true,
+      "runtime_sha256": {
+        "xl.exe": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d",
+        "xl.dll": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341",
+        "xlc.dll": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+      },
+      "manifest_sha256": "26e178008c1efe6cefcf540ca397d9dc677984519530834b69dc114f6177c4db",
+      "native_sha256": {
+        "librabbitmq.4.dll": "bb921978e938b2b5601d593887bd78907cd3b656df1d1d0dc76ad2d61b934b42",
+        "xlang_rabbitmq.dll": "155c3a6495e932775471e9b4277f9ec628ce1d7388d5e54ef802827da2484bd8"
+      },
+      "source_sha256": {
+        "src/rabbitmq.xl": "834410409b82d29b45f1d9862260620329cad1a74ebeb82039332c79ee601677",
+        "examples/message.xl": "10fa45426a64d6f3e7796e2d46d1776482ffe1a42aada53ab7831278156ff931",
+        "test/integration.xl": "c31a680fd76d2ad6ee210f99ed5c946a71792d3e901bf738a42d42695bdc5c38"
+      },
+      "results": [
+        {
+          "case": "examples/message.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/integration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        }
+      ]
+    },
+    "linux_x64": {
+      "host": "Ubuntu 26.04.1 LTS on WSL2",
+      "without_package_path_override": [
+        "repository smoke",
+        "live broker example",
+        "integration suite"
+      ]
+    }
+  },
+  "broker_fixture": {
+    "version": "RabbitMQ 4.0.5",
+    "transport": "AMQP 0-9-1 TCP",
+    "bind": "loopback"
+  },
+  "backend_input_sha256": {
+    "win_x64": {
+      "rabbitmq-c-v0.18.1.tar.gz": "0779bd4f00175ff2f722f9dc43b542bea3bc606ed079e7099fa8a18627c2ddc9"
+    },
+    "linux_x64": {
+      "librabbitmq-dev_0.15.0-1ubuntu0.26.04.2_amd64.deb": "ffa124838d5c396dc9882db78283f7cd529278044f40bf9bf8699f5c72fd02c2",
+      "librabbitmq4_0.15.0-1ubuntu0.26.04.2_amd64.deb": "33e1ae7ae44315ef8ee8ef2fa4504ad829116cf9fbdcf876ab63ab55ec4a0752"
+    }
+  },
+  "upstream_build_options": {
+    "win_x64": {
+      "ENABLE_SSL_SUPPORT": "OFF",
+      "BUILD_STATIC_LIBS": "OFF"
+    }
+  }
+}
