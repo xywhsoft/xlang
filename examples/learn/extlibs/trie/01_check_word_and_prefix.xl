@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/extlibs/trie/01_check_word_and_prefix.xl
+// 需要 Windows 发行目录中的 Trie 1.0.0。预期依次输出 false 和 true。
+// 把查询改成 tea，比较整词和前缀的结果。
+
+import trie
+
+func main(...) as int
+    auto names = trie.create()
+    names.insert("tea")
+    names.insert("teapot")
+    string query = "te"
+
+    // contains 查整词，startsWith 查词表中是否有词以该前缀开头。
+    println(names.contains(query))
+    println(names.startsWith(query))
+    return 0
+end

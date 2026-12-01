@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/fuzzy/01_compare_edit_distance.xl
+// 需要 Windows 发行目录中的 Fuzzy 1.0.0。预期依次输出 2 和 1。
+// 把 lable 改成 labal，观察只错一个字母时的距离。
+
+import fuzzy
+
+func main(...) as int
+    // 编辑距离统计把一段文字改成另一段所需的最少插入、删除和替换次数。
+    println(fuzzy.levenshtein("label", "lable"))
+    println(fuzzy.levenshtein("label", "labels"))
+    return 0
+end

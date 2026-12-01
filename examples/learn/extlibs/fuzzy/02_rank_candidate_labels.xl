@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/extlibs/fuzzy/02_rank_candidate_labels.xl
+// 需要 Windows 发行目录中的 Fuzzy 1.0.0。预期依次输出 tea-box 和 no match。
+// 把首个查询改成 cof，观察最合适的候选。
+
+import fuzzy
+
+func main(...) as int
+    string candidates = "tr_e_a_t\ntea-box\ncoffee"
+    // best 在按行分隔的候选中对按顺序命中的字符评分，返回第一名。
+    println(fuzzy.best("tea", candidates))
+
+    string missing = fuzzy.best("zz", candidates)
+    if missing == "" then
+        println("no match")
+    end
+    return 0
+end

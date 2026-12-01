@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/slugify/01_make_readable_label.xl
+// 需要 Windows 发行目录中的 Slugify 1.0.0。预期输出 cafe-tea-and-你好。
+// 将标题中的 & 改成 --，观察分隔符如何合并。
+
+import slugify
+
+func main(...) as int
+    string title = "Café Ｔｅａ & 你好"
+    // 常见拉丁重音和全角字母会转换，汉字保留在可读标签里。
+    println(slugify.slugify(title))
+    return 0
+end

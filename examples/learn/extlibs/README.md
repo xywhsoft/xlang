@@ -353,3 +353,32 @@
 
 - [读取字幕的起止时间和正文](srt/01_read_cue.xl)
 - [把字幕的起止时间一起延后](srt/02_delay_timestamps.xl)
+
+## 文本检索与整理
+
+先练词表的精确查找和前缀计数，再从文本中定位多个关键词、从候选中找近似项。需要整理原始输入时，可以生成可读标签或检查字节编码。
+
+### Trie 1.0.0（Windows）
+
+- [区分查整词和查前缀](trie/01_check_word_and_prefix.xl)
+- [删除一个词后重新计算前缀词数](trie/02_update_prefix_count.xl)
+
+### aho_corasick 1.0.0（Windows）
+
+- [定位多个关键词的字节区间](aho-corasick/01_find_keyword_offsets.xl)
+- [在跨分块的文本中继续匹配](aho-corasick/02_scan_across_chunks.xl)
+
+### Fuzzy 1.0.0（Windows）
+
+- [用编辑距离衡量拼写差异](fuzzy/01_compare_edit_distance.xl)
+- [从多行候选中选出最匹配的标签](fuzzy/02_rank_candidate_labels.xl)
+
+### Slugify 1.0.0（Windows）
+
+- [把标题转换为可读标签](slugify/01_make_readable_label.xl)
+- [用已有编号区分同标签的记录](slugify/02_keep_distinct_record_keys.xl)
+
+### Chardet 1.0.0（Windows）
+
+- [用原始字节猜测编码](chardet/01_detect_text_encoding.xl)
+- [分别检查 BOM 和 UTF-8 合法性](chardet/02_check_bom_and_content.xl)

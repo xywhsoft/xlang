@@ -39,3 +39,8 @@
 | `data_format/gettext.xl` | [查询及回退](gettext/01_translate_or_fall_back.xl)、[按上下文查询](gettext/02_translate_by_context.xl) | `gettext.xl` 演示复数与待审核译文，`layout.xl` 对照从文件读取 PO 与 MO。 |
 | `algo/money.xl` | [显示金额](money/01_format_minor_units.xl)、[应用整数折扣](money/02_scale_minor_units.xl) | `settlement.xl` 演示整数金额加减、换算与溢出报错。 |
 | `data_format/srt.xl` | [读出一条字幕](srt/01_read_cue.xl)、[延后显示时间](srt/02_delay_timestamps.xl) | `normalize.xl` 演示规范化 SRT 及与 WebVTT 往返。 |
+| `data_format/trie.xl` | [查整词与前缀](trie/01_check_word_and_prefix.xl)、[更新前缀计数](trie/02_update_prefix_count.xl) | 原版还会比较前缀词数与整棵树的词数。 |
+| `algo/aho_corasick.xl` | [找关键词区间](aho-corasick/01_find_keyword_offsets.xl)、[跨块匹配](aho-corasick/02_scan_across_chunks.xl) | 原版还演示重叠匹配、标记文本、暂停和恢复扫描。 |
+| `data_format/fuzzy.xl` | [比较编辑距离](fuzzy/01_compare_edit_distance.xl)、[从候选中选最接近的项](fuzzy/02_rank_candidate_labels.xl) | 原版还有相似比率、子序列评分和布尔匹配。 |
+| `data_format/slugify.xl` | [生成可读标签](slugify/01_make_readable_label.xl)、[处理同名标签](slugify/02_keep_distinct_record_keys.xl) | 原版展示全角字符、重音字母及 ASCII 判断。 |
+| `data_format/chardet.xl` | [猜测编码](chardet/01_detect_text_encoding.xl)、[检查 BOM 与正文](chardet/02_check_bom_and_content.xl) | 原版用字符串对照编码和置信等级，字节缓冲的范例见中列。 |

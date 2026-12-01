@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/extlibs/slugify/02_keep_distinct_record_keys.xl
+// 需要 Windows 发行目录中的 Slugify 1.0.0。
+// 预期依次输出 true、cafe-notes-103 和 cafe-notes-104。
+// 把第二个标题改成 Tea Notes，看看标签和最终键如何变化。
+
+import slugify
+
+func main(...) as int
+    string first = slugify.slugify("Café Notes")
+    string second = slugify.slugify("Cafe Notes")
+    println(first == second)
+
+    // 记录可能得到同一个标签。附上已有的唯一编号，以便区分。
+    println(first + "-103")
+    println(second + "-104")
+    return 0
+end

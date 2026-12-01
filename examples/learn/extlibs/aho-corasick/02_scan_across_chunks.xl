@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/extlibs/aho-corasick/02_scan_across_chunks.xl
+// 需要 Windows 发行目录中的 aho_corasick 1.0.0。预期输出 tea [6,9)。
+// 把切分位置移到 te 和 a 之间，核对命中位置。
+
+import aho_corasick
+from aho_corasick import Match
+
+func printMatch(Match item) as bool
+    println(f"{item.pattern} [{item.start},{item.endPos})")
+    return true
+end
+
+func main(...) as int
+    auto keywords = aho_corasick.create(["tea", "rice"])
+    auto scanner = keywords.scanner()
+    // 分块之间保留匹配状态，报告的偏移从第一块开头算起。
+    scanner.feed("green t", printMatch)
+    scanner.feed("ea", printMatch)
+    return 0
+end

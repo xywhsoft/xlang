@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/chardet/02_check_bom_and_content.xl
+// 需要 Windows 发行目录中的 Chardet 1.0.0。预期依次输出 UTF-8-BOM、3 和 false。
+// 把最后一个字节 ff 换成 41，再检查 UTF-8 字节是否合法。
+
+import chardet
+
+func main(...) as int
+    Buffer sample = Buffer.fromHex("efbbbfff")
+    // 开头的三个字节是 BOM。最后的 ff 仍然会让 UTF-8 验证失败。
+    println(chardet.detect(sample))
+    println(chardet.bomSize(sample))
+    println(chardet.isUtf8(sample))
+    return 0
+end

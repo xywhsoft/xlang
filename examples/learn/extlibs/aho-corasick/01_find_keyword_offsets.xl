@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/aho-corasick/01_find_keyword_offsets.xl
+// 需要 Windows 发行目录中的 aho_corasick 1.0.0。
+// 预期依次输出 tea [4,7) 和 rice [8,12)。删去输入开头的“新:”再核对偏移。
+
+import aho_corasick
+
+func main(...) as int
+    auto keywords = aho_corasick.create(["tea", "rice"])
+    for item in keywords.search("新:tea rice")
+        // 起点计入匹配，终点排除。偏移量以 UTF-8 字节为单位。
+        println(f"{item.pattern} [{item.start},{item.endPos})")
+    end
+    return 0
+end

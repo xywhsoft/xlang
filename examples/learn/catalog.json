@@ -666,6 +666,30 @@
       ]
     },
     {
+      "path": "extlibs/aho-corasick/01_find_keyword_offsets.xl",
+      "title": "定位多个关键词的字节区间",
+      "stdout": "tea [4,7)\nrice [8,12)\n",
+      "extension": {
+        "name": "aho_corasick",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/aho-corasick/02_scan_across_chunks.xl",
+      "title": "在跨分块的文本中继续匹配",
+      "stdout": "tea [6,9)\n",
+      "extension": {
+        "name": "aho_corasick",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
       "path": "extlibs/ansi/01_strip_style.xl",
       "title": "从终端样式文本提取纯文本",
       "stdout": "ready\n",
@@ -749,6 +773,30 @@
       "stdout": "truncated\n42\n",
       "extension": {
         "name": "cbor",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/chardet/01_detect_text_encoding.xl",
+      "title": "用原始字节猜测编码",
+      "stdout": "UTF-8 40\nUTF-8 90\n",
+      "extension": {
+        "name": "chardet",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/chardet/02_check_bom_and_content.xl",
+      "title": "分别检查 BOM 和 UTF-8 合法性",
+      "stdout": "UTF-8-BOM\n3\nfalse\n",
+      "extension": {
+        "name": "chardet",
         "version": "1.0.0"
       },
       "platforms": [
@@ -887,6 +935,30 @@
       "stdout": "production\ndevelopment\n",
       "extension": {
         "name": "dotenv",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/fuzzy/01_compare_edit_distance.xl",
+      "title": "用编辑距离衡量拼写差异",
+      "stdout": "2\n1\n",
+      "extension": {
+        "name": "fuzzy",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/fuzzy/02_rank_candidate_labels.xl",
+      "title": "从多行候选中选出最匹配的标签",
+      "stdout": "tea-box\nno match\n",
+      "extension": {
+        "name": "fuzzy",
         "version": "1.0.0"
       },
       "platforms": [
@@ -1554,6 +1626,30 @@
       ]
     },
     {
+      "path": "extlibs/slugify/01_make_readable_label.xl",
+      "title": "把标题转换为可读标签",
+      "stdout": "cafe-tea-and-你好\n",
+      "extension": {
+        "name": "slugify",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/slugify/02_keep_distinct_record_keys.xl",
+      "title": "用已有编号区分同标签的记录",
+      "stdout": "true\ncafe-notes-103\ncafe-notes-104\n",
+      "extension": {
+        "name": "slugify",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
       "path": "extlibs/sqlite/01_open_memory.xl",
       "title": "打开和关闭内存数据库",
       "stdout": "opened\n",
@@ -1751,6 +1847,30 @@
       "stdout": "8080\n",
       "extension": {
         "name": "toml",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/trie/01_check_word_and_prefix.xl",
+      "title": "区分查整词和查前缀",
+      "stdout": "false\ntrue\n",
+      "extension": {
+        "name": "trie",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/trie/02_update_prefix_count.xl",
+      "title": "删除一个词后重新计算前缀词数",
+      "stdout": "2\n1\ntrue\n",
+      "extension": {
+        "name": "trie",
         "version": "1.0.0"
       },
       "platforms": [

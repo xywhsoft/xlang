@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/chardet/01_detect_text_encoding.xl
+// 需要 Windows 发行目录中的 Chardet 1.0.0。预期依次输出 UTF-8 40 和 UTF-8 90。
+// 把第二份样本的字节改成 746561，再判断一次。
+
+import chardet
+
+func main(...) as int
+    Buffer first = Buffer.fromHex("746561")
+    Buffer second = Buffer.fromHex("e4bda0e5a5bd")
+    // 两份样本都得到 UTF-8。纯 ASCII 样本提供的编码线索更少，等级更低。
+    println(chardet.detect(first) + " " + string(chardet.confidence(first)))
+    println(chardet.detect(second) + " " + string(chardet.confidence(second)))
+    return 0
+end

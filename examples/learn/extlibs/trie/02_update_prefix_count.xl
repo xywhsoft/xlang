@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/extlibs/trie/02_update_prefix_count.xl
+// 需要 Windows 发行目录中的 Trie 1.0.0。预期依次输出 2、1 和 true。
+// 把要删除的词改成 rice，观察 te 的计数是否变化。
+
+import trie
+
+func main(...) as int
+    auto names = trie.create()
+    names.insert("tea")
+    names.insert("teapot")
+    names.insert("rice")
+
+    println(names.countPrefix("te"))
+    // 删除较短的键后，仍可用较长的共享前缀键。
+    names.remove("tea")
+    println(names.countPrefix("te"))
+    println(names.contains("teapot"))
+    return 0
+end
