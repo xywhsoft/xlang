@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "status": "passed",
+  "scope": "Native edit-time standard-library function namespace completion",
+  "baselineControl": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0150-stdlib-namespace-20261202\\previous-namespace-control\\result.json",
+    "bytes": 165789,
+    "sha256": "3237e2f3b4ddbb7f076909a32b20e138fadcd7845c536da26693445f6528577b"
+  },
+  "prefixControl": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0150-stdlib-namespace-20261202\\prefix-control-regression\\result.json",
+    "bytes": 199725,
+    "sha256": "de8ddbba42aabf8c79d3552283902bf316d88dbf6c8668d10168e5437754aa93"
+  },
+  "windows": {
+    "server": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0150-stdlib-namespace-20261202\\windows-functions-guarded\\xlang-ls.exe",
+      "bytes": 11661658,
+      "sha256": "ae2af131667103d056b24ed32e565b134fba6a9959c92e9a2dab30c08d1ac445"
+    },
+    "build": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0150-stdlib-namespace-20261202\\windows-functions-guarded\\build-result.json",
+      "bytes": 123506,
+      "sha256": "1dd5005dad9fe3d5febd8068bf93a0231fb215e631773605c76e89a008699ad4"
+    },
+    "protocol": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0150-stdlib-namespace-20261202\\windows-reviewed-protocol-1796154938377965200\\result.json",
+      "bytes": 28300,
+      "sha256": "e030ffe718ccc9bd26f91aaf6e25a58e14ec9edf6fb36c0af5e5ba1f110aa6ac"
+    },
+    "protocolGroups": 49,
+    "gui": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0150-stdlib-namespace-20261202\\gui-functions-final\\paired-gui-qa-1796155159499962800\\result.json",
+      "bytes": 185709,
+      "sha256": "e875d46e03daac889620f4f9444d1af08de517d4c30ce52dcb7757a310a6750d"
+    },
+    "guiChecks": 13,
+    "workspace": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0150-stdlib-namespace-20261202\\windows-guarded-workspace\\result.json",
+      "bytes": 605002,
+      "sha256": "814d79a50d3eeb06b38785e2acc4fc4853b7f27b4b12877223b77b13f3286035"
+    },
+    "lines": 109256,
+    "completionUnits": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0150-stdlib-namespace-20261202\\windows-guarded-completion-units\\result.json",
+      "bytes": 1756684,
+      "sha256": "0f45a633180776201c352649f665f0bb5ac252eef13dee585b7ca7d2673b2444"
+    },
+    "cursorMemo": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0150-stdlib-namespace-20261202\\windows-guarded-cursor-memo\\result.json",
+      "bytes": 79889,
+      "sha256": "913130ac847a13db6381b1d53dcc3b8d419b091fbe3708b9a6fd8fd90a226e55"
+    }
+  },
+  "linux": {
+    "server": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0150-stdlib-namespace-20261202\\linux-functions-guarded\\xlang-ls",
+      "bytes": 6798392,
+      "sha256": "51e67fb47f1755e761bf6cab4737e29ada6e2296210fe8c174a47169da73ecd6"
+    },
+    "build": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0150-stdlib-namespace-20261202\\linux-functions-guarded\\build-result.json",
+      "bytes": 93592,
+      "sha256": "ddabbd60e5ecda82374521f83e6f210fde2168073f4accf0d1787ba28cb9a5b0"
+    },
+    "namespace": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0150-stdlib-namespace-20261202\\linux-functions-protocol\\namespace_completion-result.json",
+      "bytes": 237917,
+      "sha256": "7eab955cbdf887d0173a145e4fc08edf6bf6c0752bed41cb5b0ade2b2b619db3"
+    },
+    "namespaceCases": 15
+  }
+}

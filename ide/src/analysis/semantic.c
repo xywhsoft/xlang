@@ -14,6 +14,7 @@
 #include "analysis/cursor_word_view.h"
 #include "analysis/frontend_completion_pool.h"
 #include "analysis/frontend_raw_body.h"
+#include "analysis/frontend_stdlib.h"
 #include "src/parser/xl6_parser_api.h"
 #include "src/compile/xl6_imports.h"
 #include "src/stdlib/xl6_stdlib.h"
@@ -198,7 +199,11 @@ static xls_semantic_completion* createBody(xls_context* context,const char* entr
     if(!xlsRawBodySealPreprocess(&r->report) || (rawScope && rawScope->deferred && (!okay || r->parse.diags.count)))retry=2;
     int deferredBodies=rawScope && rawScope->deferred;
     if(!deferredBodies)seed.memo=NULL;
-    if(okay && !retry) okay=xl6StdlibExpandModule(r->parse.root,&r->parse.diags);
+    int prefixBound=0;
+    if(okay && !retry) {
+        if(signature) okay=xl6StdlibExpandModule(r->parse.root,&r->parse.diags);
+        else okay=xlsFrontendStdlibExpandCompletion(r->parse.root,&r->parse.diags,&r->query,&prefixBound);
+    }
     if(stopped(cancelled,user)) goto cancel;
     /* A successful cursor projection intentionally stops semantic checking
      * early. Its available/reached flags, not full-check return, are decisive. */
@@ -209,7 +214,8 @@ static xls_semantic_completion* createBody(xls_context* context,const char* entr
         if(!stem) goto invalid;
         snprintf(module,sizeof(module),"%s",*stem ? stem : "module"); xrtFree(stem);
         xls_completion_pool_scope pool;
-        xlsCompletionPoolBegin(&pool,&r->query,reuse!=COMPLETION_FRESH && batch && syntax && !signature ? wordProducerBudget() : 0);
+        xlsCompletionPoolBegin(&pool,&r->query,reuse!=COMPLETION_FRESH && batch && syntax &&
+            !signature && !prefixBound ? wordProducerBudget() : 0);
         xls_sem_call_control calls;
         xls_sem_storage_control storage;
         xlsFrontendSemStorageBegin(&storage,xlsFrontendSemStorageBudget());

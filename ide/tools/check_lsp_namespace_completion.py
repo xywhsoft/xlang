@@ -137,6 +137,44 @@ def main():
         cases.append(dict(name='actual-package-source-edit-invalidates-and-rebuilds-public-candidates', passed=True, result=value))
         c.stop()
         api.write_bytes(exported.encode())
+
+        c = client()
+        standard = 'func main(...) as int\n string text = "😀"; auto value = {}\n return 0\nend\n'
+        for version, (member, prefix, suffix, details) in enumerate((
+            ('string.trSuffix', 'tr', 'Suffix',
+             {('trim', 'func(string,string,int,int) as string')}),
+            ('json.pa', 'pa', '',
+             {('parse', 'func(string) as var'), ('parse', 'func(string,var) as var')}),
+            ('math.sinUnknown', 'sinUnknown', '', set()),
+            ('math.sin', 'sin', '',
+             {('sin', 'func(float) as float'), ('sinh', 'func(float) as float')}),
+            ('math.log2', 'log2', '', {('log2', 'func(float) as float')}),
+            ('math.log', 'log', '',
+             {(name, 'func(float) as float') for name in ('log', 'log10', 'logGamma', 'logb', 'log2', 'log1p')}),
+        ), 1):
+            text = '\ufeff' + standard.format(member).replace('\n', '\r\n')
+            if version == 1:
+                c.open(entry, text)
+            else:
+                c.change(entry, text, version)
+            value, at = query(c, text, member.removesuffix(suffix), version)
+            assert value['available'] and value['guardScope'] == 'background-poll', value
+            items = value['items']
+            assert len(items) == len(details) and {(i['label'], i['detail']) for i in items} == details, value
+            expected = dict(start=position(text, at-len(prefix)), end=position(text, at+len(suffix)))
+            for item in items:
+                assert item['kind'] == 3 and item['textEdit'] == dict(newText=item['label'], range=expected), item
+                assert 'declaration' not in item['data'], item
+            cases.append(dict(name=f'standard-function-namespace-{member}', passed=True, result=value))
+
+        shadow = ('class Local\n int localField\nend\nfunc main(...) as int\n'
+                  ' auto math = Local()\n math.\n return 0\nend\n')
+        c.change(entry, shadow, version+1)
+        value, _ = query(c, shadow, 'math.', version+1)
+        assert value['available'] and {i['label'] for i in value['items']} == {'localField'}, value
+        cases.append(dict(name='local-object-shadows-standard-namespace', passed=True, result=value))
+        c.stop()
+
         assert all(sha(p) == h for p, h in protected.items()) and sha(api) == original_api
         assert not compiler.exists()
         cases.append(dict(name='sources-restored-executables-and-unsaved-entry-unchanged-no-compiler', passed=True))

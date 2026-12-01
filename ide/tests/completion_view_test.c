@@ -188,6 +188,11 @@ static int verify(void* user)
  CHECK(key(&app,XUI_KEY_TAB,0)); CHECK(strstr(xuiCodeEditGetText(xl->editor),"return 结果") && !strstr(xuiCodeEditGetText(xl->editor),"后缀")); CHECK(key(&app,'Z',XUI_MOD_CTRL)); CHECK(!strcmp(xuiCodeEditGetText(xl->editor),canonicalChinese));
  CHECK(prepare(&app,xl,klass,"return box",10) && xuiInputSetModifiers(app.context,0)==XUI_OK && xuiInputTextEx(app.context,'.',NULL)==XUI_OK && waitReady(&app) && v->count==2 && has(v,"value") && has(v,"getValue") && v->start==v->end);
  CHECK(key(&app,XUI_KEY_ESCAPE,0) && idle(&app,250) && !v->wanted && !xuiCodeEditIsCompletionOpen(xl->editor));
+ const char* standard="func main(...) as int\n    auto text = string.trSuffix\n    return 0\nend\n";
+ CHECK(prepare(&app,xl,standard,"string.trSuffix",9) && invoke(&app) && v->count==1 &&
+       has(v,"trim") && !strcmp(v->items[0].sDetail,"func(string,string,int,int) as string"));
+ CHECK(key(&app,XUI_KEY_ENTER,0) && strstr(xuiCodeEditGetText(xl->editor),"string.trim\n") &&
+       key(&app,'Z',XUI_MOD_CTRL) && !strcmp(xuiCodeEditGetText(xl->editor),standard));
  CHECK(xideEditorOpen(&app,dep,&error) && settle(&app)); xide_document* dependency=app.activeDocument;
  CHECK(replace(dependency,"export class Box\n    string value\nend\n") && prepare(&app,xl,imported,"box.",4) && invoke(&app) && v->count==1 && has(v,"value") && !strcmp(v->items[0].sDetail,"string"));
  CHECK(key(&app,XUI_KEY_ENTER,0) && strstr(xuiCodeEditGetText(xl->editor),"return box.value\n") && key(&app,'Z',XUI_MOD_CTRL) && !strcmp(xuiCodeEditGetText(xl->editor),imported));
@@ -333,7 +338,11 @@ static int verify(void* user)
  CHECK(prepare(&app,xl,local,"zzROther",3) && invoke(&app));
  if(v->nativeBackend) { CHECK(has(v,"zzResult") && v->count==1); }
  else { CHECK(!v->count); }
- CHECK(prepare(&app,xl,"math.sq","math.sq",7) && invoke(&app) && !v->count && xuiCodeEditIsCompletionOpen(xl->editor) && key(&app,XUI_KEY_ENTER,0) && !strcmp(xuiCodeEditGetText(xl->editor),"math.sqrt"));
+ CHECK(prepare(&app,xl,"math.sq","math.sq",7) && invoke(&app));
+ if(v->nativeBackend) { CHECK(v->count==1 && has(v,"sqrt") && !strcmp(v->items[0].sDetail,"func(float) as float")); }
+ else { CHECK(!v->count); }
+ CHECK(xuiCodeEditIsCompletionOpen(xl->editor) && key(&app,XUI_KEY_ENTER,0) &&
+       !strcmp(xuiCodeEditGetText(xl->editor),"math.sqrt"));
  if(v->nativeBackend) {
   const char* asyncMember=
    "extern \"native_text\" @no_raise func nativeText() as point\n"

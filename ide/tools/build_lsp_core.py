@@ -634,7 +634,7 @@ def prepare_native_completion(frontend: Path, output: Path, namespaced: Path, *,
 
 
 def prepare_native_stdlib(frontend: Path, output: Path) -> tuple[Path, Path, dict]:
-    """Reject only absent spellings; positive decisions keep the shared rules."""
+    """Adapt spelling filters and query-only namespace discovery around the shared rules."""
     original = frontend / 'src/stdlib/xl6_stdlib.c'
     body = original.read_bytes()
     digest=hashlib.sha256(body).hexdigest()
@@ -648,6 +648,11 @@ def prepare_native_stdlib(frontend: Path, output: Path) -> tuple[Path, Path, dic
     source = verify_domains(body.decode('utf-8').replace('\r\n', '\n'),frontend=frontend,current=current)
     changes = {
         '#include <stdio.h>': '#include <stdio.h>\n#include "analysis/frontend_stdlib.inc"',
+        'static void xl6StdlibRewriteMemberToLiteral(':
+            '#include "analysis/frontend_stdlib_namespace.inc"\n\nstatic void xl6StdlibRewriteMemberToLiteral(',
+        '                 !xl6StdlibIsCompilerIntrinsicMember(ns, node->text) ) {':
+            '                 !xl6StdlibIsCompilerIntrinsicMember(ns, node->text) ) {\n'
+            '                if (xlsStdlibNamespaceCursor(node)) return xlsStdlibCaptureNamespace(node,ns,used);',
         '    size_t capacity;\n} XL6_StdlibNameScope;':
             '    size_t capacity;\n    struct xls_stdlib_scope_index* xlsIndex;\n    int xlsIndexDisabled;\n} XL6_StdlibNameScope;\n#include "analysis/frontend_stdlib_scope.inc"',
         'static void xl6StdlibScopeFree(XL6_StdlibNameScope* scope)\n{':
@@ -680,7 +685,7 @@ def prepare_native_stdlib(frontend: Path, output: Path) -> tuple[Path, Path, dic
     return original, compiled, dict(source=str(original), sourceSha256=hashlib.sha256(body).hexdigest(),
         compiledSource=str(compiled), compiledSha256=sha(compiled), auditedSeams=len(changes),
         auditedDependencies=audited,stdlibCohort='current-2084f8ac' if current else 'legacy',
-        change='bounded private scope-name candidates and exact spelling absence filter; original matching/parent rules retained',
+        change='bounded scope spelling filters and cursor-only namespace projection using native function declarations',
         indexBytes=8 * 1024 * 1024)
 
 

@@ -60,6 +60,19 @@ def main():
         assert item['detail'] == 'currency' and item['textEdit'] == dict(newText='amount', range=replacement), item
         assert item['data']['declaration'] == dict(uri=entry.as_uri(), range=dict(
             start=position(partial, declaration), end=position(partial, declaration + len('amount')))), item
+
+        partial = source.replace('toInt(value, CurrencyRound.halfEven)', 'to')
+        client.change(entry, partial, 6)
+        start = partial.index('currency.to') + len('currency.')
+        replacement = dict(start=position(partial, start), end=position(partial, start + len('to')))
+        response = client.call('textDocument/completion',
+                               dict(textDocument=dict(uri=entry.as_uri()), position=replacement['end']))
+        report['cases'].append(dict(version=6, result=response))
+        assert response['available'] and response['version'] == 6, response
+        item, = response['items']
+        assert item['label'] == 'toInt' and item['detail'] == 'func(currency,CurrencyRound) as int', item
+        assert item['textEdit'] == dict(newText='toInt', range=replacement), item
+
         assert all(digest(path) == expected for path, expected in protected.items())
         report['status'] = 'passed'
     finally:

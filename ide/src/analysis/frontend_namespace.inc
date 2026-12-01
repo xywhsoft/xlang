@@ -1,11 +1,11 @@
 /* Included in the shared import TU after its original member rewrite helper.
  * It supplies real public export spellings to the existing semantic candidate
  * checker, without a second namespace lookup or type/signature algorithm. */
+#include "analysis/frontend_namespace_cursor.h"
+
 static int xlsImportsNamespaceCursor(const XL6_AstNode* node)
 {
-    return xlsFrontendNamespaceReady() && node && node->source && node->source->completionQuery &&
-        node->text && !strcmp(node->text,XL6_COMPLETION_MARKER) && node->tokenRange.known &&
-        node->tokenRange.startOffset==node->source->completionStart && node->tokenRange.endOffset==node->source->completionEnd;
+    return xlsFrontendNamespaceReady() && node && xlsFrontendNamespaceCursor(node);
 }
 static int xlsImportsCaptureNamespace(XL6_AstNode* node,const XL6_ImportSymbolTable* symbols,const char* ns)
 {

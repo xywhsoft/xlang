@@ -10,6 +10,8 @@ typedef struct xls_stdlib_scan {
     xls_stdlib_work work;
     size_t limit,scopeBytes;
     int enabled;
+    const struct XL6_CompletionQuery* completion;
+    int prefixBound;
 } xls_stdlib_scan;
 static _Thread_local xls_stdlib_scan* xlsActiveStdlibScan;
 static int xlsStdlibTypeOriginal(const XL6_AstNode*,const char*);
@@ -67,16 +69,26 @@ static int xl6StdlibNodeUsesTypeName(const XL6_AstNode* node,const char* name)
 { return xlsStdlibAbsent(node,name) ? 0 : xlsStdlibTypeOriginal(node,name); }
 static int xl6StdlibNodeUsesMemberName(const XL6_AstNode* node,const char* name)
 { return xlsStdlibAbsent(node,name) ? 0 : xlsStdlibMemberOriginal(node,name); }
-int xlsFrontendStdlibExpand(XL6_AstNode* root,XL6_DiagList* diags,size_t bytes,xls_stdlib_work* work)
+static int xlsStdlibExpand(XL6_AstNode* root,XL6_DiagList* diags,size_t bytes,xls_stdlib_work* work,
+                           const struct XL6_CompletionQuery* query,int* prefixBound)
 {
-    xls_stdlib_scan scan={.previous=xlsActiveStdlibScan,.root=root,.limit=bytes>XLS_STDLIB_INDEX_BYTES ? XLS_STDLIB_INDEX_BYTES : bytes};
+    xls_stdlib_scan scan={.previous=xlsActiveStdlibScan,.root=root,
+        .limit=bytes>XLS_STDLIB_INDEX_BYTES ? XLS_STDLIB_INDEX_BYTES : bytes,.completion=query};
     xlsActiveStdlibScan=&scan;
     int okay=xlsStdlibExpandOriginal(root,diags);
     xlsActiveStdlibScan=scan.previous;
+    if(prefixBound) *prefixBound=scan.prefixBound;
     scan.work.scopeLiveBytes=scan.scopeBytes;
     xrtMapUnit(&scan.names); if(work) *work=scan.work;
     return okay;
 }
+int xlsFrontendStdlibExpand(XL6_AstNode* root,XL6_DiagList* diags,size_t bytes,xls_stdlib_work* work)
+{ return xlsStdlibExpand(root,diags,bytes,work,NULL,NULL); }
+
+int xlsFrontendStdlibExpandCompletion(XL6_AstNode* root,XL6_DiagList* diags,
+    const struct XL6_CompletionQuery* query,int* prefixBound)
+{ return xlsStdlibExpand(root,diags,XLS_STDLIB_INDEX_BYTES,NULL,query,prefixBound); }
+
 int xlsFrontendStdlibExpandReference(XL6_AstNode* root,XL6_DiagList* diags,xls_stdlib_work* work)
 { return xlsFrontendStdlibExpand(root,diags,0,work); }
 int xl6StdlibExpandModule(XL6_AstNode* root,XL6_DiagList* diags)
