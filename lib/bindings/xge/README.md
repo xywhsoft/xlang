@@ -10,6 +10,10 @@ on an owned root uses the common checked lifetime control and its native policy.
 Native failures remain checked language errors. Do not call a native free
 function separately on a managed resource.
 
+`Shape.getSvgPathSize()` calls `xgeShapeExGetSvgPathSize` with the matching native
+SDK. It reports the serialized byte count without allocating the output and
+excludes the terminating NUL.
+
 `setFrameCallback` and `run` retain their closure until replaced, cleared or
 engine shutdown. Frame results are `0` to continue, positive to stop normally,
 and negative to report failure. `dispatchFrame` permits an explicit event loop.

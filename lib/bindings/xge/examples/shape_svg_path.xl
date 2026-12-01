@@ -2,7 +2,10 @@ import xge
 
 auto shape = xge.createShape()
 shape.appendSvgPath("M 1.5 2.25 Q 3 4 5.5 6 L 1.5 6 Z")
+// Query the serialized byte count without allocating the path text.
+c_size pathSize = shape.getSvgPathSize()
 string path = shape.exportSvgPath()
+assert int(pathSize) == string.byteLen(path)
 shape.close()
 println(path)
 
