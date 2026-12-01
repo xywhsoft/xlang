@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/extlibs/xml-etree/02_build_tree_and_read_text.xl
+// 需要 Windows 发行目录中的 xml.etree 1.0.0。预期依次输出 true、hot 和 tea & rice。
+// 把文本换成 soup，比较 XML 转义和读回的文字。
+
+import xml.etree
+
+func main(...) as int
+    auto menu = xml.etree.create("menu")
+    auto entry = menu.append("entry")
+    entry.set("kind", "hot")
+    entry.text = "tea & rice"
+    string serialized = menu.stringify()
+
+    // 输出变成 XML 文本后，还可以重新解析成一棵独立的树。
+    println(string.contains(serialized, "&amp;"))
+    auto restored = xml.etree.parse(serialized).child(0)
+    println(restored.get("kind"))
+    println(restored.text)
+    return 0
+end

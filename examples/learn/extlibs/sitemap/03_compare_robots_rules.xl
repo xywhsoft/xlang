@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/sitemap/03_compare_robots_rules.xl
+// 需要 Windows 发行目录中的 Sitemap 1.0.0。预期依次输出 false 和 true。
+// 把第二个路径改成 /draft/notes，再比较规则结果。
+
+import sitemap
+
+func main(...) as int
+    string text = "User-agent: *\nDisallow: /draft\nAllow: /draft/published\n"
+    var rules = sitemap.robotsParse(text)
+    // 两条规则都匹配时，这里较长的路径 /draft/published 生效。
+    println(sitemap.robotsAllows(rules, "DemoBot", "/draft/today"))
+    println(sitemap.robotsAllows(rules, "DemoBot", "/draft/published/tea"))
+    return 0
+end

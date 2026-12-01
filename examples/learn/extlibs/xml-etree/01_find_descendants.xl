@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/xml-etree/01_find_descendants.xl
+// 需要 Windows 发行目录中的 xml.etree 1.0.0。预期依次输出 tea 和 rice。
+// 把查找路径换成 entry，观察只查询直接子元素时的区别。
+
+import xml.etree
+
+func main(...) as int
+    string source = "<menu><group><entry>tea</entry></group><entry>rice</entry></menu>"
+    auto menu = xml.etree.parse(source)
+    // 这里的 //entry 会查找任意深度的同名后代。
+    for entry in menu.findAll("//entry")
+        println(entry.text)
+    end
+    return 0
+end

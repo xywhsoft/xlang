@@ -103,6 +103,11 @@
 - [从 XML 节点读取属性和文字](xml-dom/01_read_node.xl)
 - [更新一个属性并输出 XML](xml-dom/02_update_attribute.xl)
 
+### xml.etree 1.0.0（Windows）
+
+- [查询多层嵌套的 XML 后代元素](xml-etree/01_find_descendants.xl)
+- [构建 XML 树并读回含特殊字符的文本](xml-etree/02_build_tree_and_read_text.xl)
+
 ### XML SAX 1.0.0（Windows）
 
 - [按顺序读取元素开始事件](xml-sax/01_read_start_events.xl)
@@ -127,6 +132,31 @@
 
 - [将 Markdown 标题和粗体转成 HTML](md4c/01_render_markdown.xl)
 - [把原生 HTML 标签当作文字渲染](md4c/02_render_raw_tag_as_text.xl)
+
+## 网页与电子文档
+
+先用转义和空元素规则生成 HTML 片段，再查询样式声明。接着读写站点地图和路径规则，最后生成一本小型电子书并检查导航。
+
+### HTML5 1.0.0（Windows）
+
+- [转义要放进 HTML 文本节点的内容](html5/01_escape_text_node.xl)
+- [按空元素规则生成标签](html5/02_write_void_element.xl)
+
+### CSS 1.0.0（Windows）
+
+- [按选择器读取声明中的属性](css/01_read_declared_property.xl)
+- [移除 CSS 注释时保留引号内的文字](css/02_keep_quoted_comment_markers.xl)
+
+### Sitemap 1.0.0（Windows）
+
+- [生成站点地图并读回 URL](sitemap/01_round_trip_page_url.xl)
+- [用索引列出两份站点地图](sitemap/02_index_two_sitemaps.xl)
+- [对照 robots.txt 的重叠路径规则](sitemap/03_compare_robots_rules.xl)
+
+### EPUB 1.0.0（Windows）
+
+- [生成单章 EPUB 并读回元数据](epub/01_build_one_chapter.xl)
+- [在两章 EPUB 中检查导航与正文](epub/02_check_navigation_and_chapters.xl)
 
 ## 命令行与终端
 

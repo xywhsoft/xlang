@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/html5/01_escape_text_node.xl
+// 需要 Windows 发行目录中的 HTML5 1.0.0。预期输出 <p>Tea &amp; rice &lt; 5</p>。
+// 把正文换成 Tea > 5，观察转义后的符号。
+
+import html5
+
+func main(...) as int
+    string label = "Tea & rice < 5"
+    // 标签由程序提供，只对放进文本节点的内容做转义。
+    println("<p>" + html5.escape(label) + "</p>")
+    return 0
+end

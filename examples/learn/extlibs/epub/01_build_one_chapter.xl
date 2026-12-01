@@ -1,0 +1,23 @@
+// 运行 xl run examples/learn/extlibs/epub/01_build_one_chapter.xl
+// 需要 Windows 发行目录中的 EPUB 1.0.0。预期依次输出 application/epub+zip 和 true。
+// 把书名改成 Recipe Notes，观察元数据检查。临时电子书会在结束时删除。
+
+import epub
+
+func main(...) as int
+    var metadata = {"title": "Menu Notes", "language": "en",
+        "identifier": "urn:xlang:learn:menu-notes", "modified": "2026-08-01T00:00:00Z"}
+    var chapters = [{"title": "Welcome", "text": "Tea for two."}]
+    string work = dir.temp(prefix = "xlang-epub-lesson-")
+    try
+        string filename = path.join(work, "notes.epub")
+        assert epub.build(filename, metadata, chapters) > 0
+        // 从生成的 EPUB 中读回容器类型和书籍元数据。
+        println(epub.readEntry(filename, "mimetype"))
+        string packageText = epub.readEntry(filename, "OEBPS/content.opf")
+        println(string.contains(packageText, "<dc:title>Menu Notes</dc:title>"))
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

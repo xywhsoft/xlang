@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/extlibs/sitemap/01_round_trip_page_url.xl
+// 需要 Windows 发行目录中的 Sitemap 1.0.0。
+// 预期依次输出 true 和 https://menu.example.test/items?kind=tea&page=2。
+// 删掉第二个查询参数，再检查 XML 是否含有 &amp;。
+
+import sitemap
+
+func main(...) as int
+    string address = "https://menu.example.test/items?kind=tea&page=2"
+    string document = sitemap.build([{"loc": address}])
+    // 序列化时写成 XML 实体，解析时恢复 URL 中的 &。
+    println(string.contains(document, "&amp;"))
+    var pages = sitemap.parse(document)
+    println(string(pages[0]["loc"]))
+    return 0
+end

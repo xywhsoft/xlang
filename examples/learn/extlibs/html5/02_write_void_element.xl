@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/extlibs/html5/02_write_void_element.xl
+// 需要 Windows 发行目录中的 HTML5 1.0.0。预期依次输出 <br> 和 <p>Menu</p>。
+// 将 br 改成 hr，比较两类元素的写法。
+
+import html5
+
+func main(...) as int
+    array<string> tags = ["br", "p"]
+    for tag in tags
+        // HTML 的空元素只写开始标签，例如 br 和 hr。
+        if html5.isVoidElement(tag) != 0 then
+            println("<" + tag + ">")
+        else
+            println("<" + tag + ">Menu</" + tag + ">")
+        end
+    end
+    return 0
+end

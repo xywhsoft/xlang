@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/css/02_keep_quoted_comment_markers.xl
+// 需要 Windows 发行目录中的 CSS 1.0.0。预期依次输出 false 和 "/* kept */"。
+// 把引号内的文字换成 Menu，再看解析出的声明。
+
+import css
+
+func main(...) as int
+    string source = r"""/* editor note */ .badge { content: "/* kept */"; }"""
+    string clean = css.stripComments(source)
+    // 样式表中的注释被去掉，引号里的相同符号仍是字符串内容。
+    println(string.contains(clean, "editor note"))
+    println(css.get(clean, ".badge", "content"))
+    return 0
+end

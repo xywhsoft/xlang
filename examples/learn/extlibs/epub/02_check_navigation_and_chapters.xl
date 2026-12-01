@@ -1,0 +1,28 @@
+// 运行 xl run examples/learn/extlibs/epub/02_check_navigation_and_chapters.xl
+// 需要 Windows 发行目录中的 EPUB 1.0.0。预期三行均为 true。
+// 把第二章正文的标题改成 Soup，比较第二行输出。临时电子书会在结束时删除。
+
+import epub
+
+func main(...) as int
+    var metadata = {"title": "Menu Notes", "language": "en",
+        "identifier": "urn:xlang:learn:menu-notes", "modified": "2026-08-01T00:00:00Z"}
+    var chapters = [
+        {"title": "The menu", "text": "# Tea\n\nServe warm."},
+        {"title": "For lunch", "text": "# Rice\n\nServe with tea & vegetables."}
+    ]
+    string work = dir.temp(prefix = "xlang-epub-lesson-")
+    try
+        string filename = path.join(work, "notes.epub")
+        assert epub.build(filename, metadata, chapters) > 0
+        // 导航使用章节标题，章节文件包含转换后的 XHTML 正文。
+        string nav = epub.readEntry(filename, "OEBPS/nav.xhtml")
+        string chapter = epub.readEntry(filename, "OEBPS/ch2.xhtml")
+        println(string.contains(nav, "For lunch"))
+        println(string.contains(chapter, "<h1>Rice</h1>"))
+        println(string.contains(chapter, "tea &amp; vegetables."))
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

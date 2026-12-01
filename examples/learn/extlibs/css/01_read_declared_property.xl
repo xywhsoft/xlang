@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/css/01_read_declared_property.xl
+// 需要 Windows 发行目录中的 CSS 1.0.0。预期依次输出 navy 和 default。
+// 给 .menu 增加 font-size: 16px，再观察第二条结果。
+
+import css
+
+func main(...) as int
+    string sheet = ".menu { color: navy; } .note { font-size: 12px; }"
+    // 读取这条选择器的声明。缺失的属性由程序决定如何显示。
+    println(css.get(sheet, ".menu", "color"))
+    string size = css.get(sheet, ".menu", "font-size")
+    println(size == "" ? "default" : size)
+    return 0
+end

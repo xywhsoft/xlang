@@ -1058,6 +1058,30 @@
       ]
     },
     {
+      "path": "extlibs/css/01_read_declared_property.xl",
+      "title": "按选择器读取声明中的属性",
+      "stdout": "navy\ndefault\n",
+      "extension": {
+        "name": "css",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/css/02_keep_quoted_comment_markers.xl",
+      "title": "移除 CSS 注释时保留引号内的文字",
+      "stdout": "false\n\"/* kept */\"\n",
+      "extension": {
+        "name": "css",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
       "path": "extlibs/csv/01_read_row.xl",
       "title": "逐行读取 CSV 并按列取值",
       "stdout": "tea\n",
@@ -1147,6 +1171,30 @@
       "stdout": "production\ndevelopment\n",
       "extension": {
         "name": "dotenv",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/epub/01_build_one_chapter.xl",
+      "title": "生成单章 EPUB 并读回元数据",
+      "stdout": "application/epub+zip\ntrue\n",
+      "extension": {
+        "name": "epub",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/epub/02_check_navigation_and_chapters.xl",
+      "title": "在两章 EPUB 中检查导航与正文",
+      "stdout": "true\ntrue\ntrue\n",
+      "extension": {
+        "name": "epub",
         "version": "1.0.0"
       },
       "platforms": [
@@ -1267,6 +1315,30 @@
       "stdout": "packed once\n",
       "extension": {
         "name": "gzip",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/html5/01_escape_text_node.xl",
+      "title": "转义要放进 HTML 文本节点的内容",
+      "stdout": "<p>Tea &amp; rice &lt; 5</p>\n",
+      "extension": {
+        "name": "html5",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/html5/02_write_void_element.xl",
+      "title": "按空元素规则生成标签",
+      "stdout": "<br>\n<p>Menu</p>\n",
+      "extension": {
+        "name": "html5",
         "version": "1.0.0"
       },
       "platforms": [
@@ -1958,6 +2030,42 @@
       }
     },
     {
+      "path": "extlibs/sitemap/01_round_trip_page_url.xl",
+      "title": "生成站点地图并读回 URL",
+      "stdout": "true\nhttps://menu.example.test/items?kind=tea&page=2\n",
+      "extension": {
+        "name": "sitemap",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/sitemap/02_index_two_sitemaps.xl",
+      "title": "用索引列出两份站点地图",
+      "stdout": "2\nhttps://menu.example.test/pages.xml\n",
+      "extension": {
+        "name": "sitemap",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/sitemap/03_compare_robots_rules.xl",
+      "title": "对照 robots.txt 的重叠路径规则",
+      "stdout": "false\ntrue\n",
+      "extension": {
+        "name": "sitemap",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
       "path": "extlibs/skiplist/01_ordered_keys.xl",
       "title": "按键顺序遍历跳表",
       "stdout": "01\n02\n03\n",
@@ -2530,6 +2638,30 @@
       "stdout": "<order status=\"ready\">tea</order>\n",
       "extension": {
         "name": "xml.dom",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/xml-etree/01_find_descendants.xl",
+      "title": "查询多层嵌套的 XML 后代元素",
+      "stdout": "tea\nrice\n",
+      "extension": {
+        "name": "xml.etree",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/xml-etree/02_build_tree_and_read_text.xl",
+      "title": "构建 XML 树并读回含特殊字符的文本",
+      "stdout": "true\nhot\ntea & rice\n",
+      "extension": {
+        "name": "xml.etree",
         "version": "1.0.0"
       },
       "platforms": [
