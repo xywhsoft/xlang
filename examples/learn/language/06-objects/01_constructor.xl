@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/language/06-objects/01_constructor.xl
+// 预期输出 tea。试着创建第二个对象并打印它的名称。
+
+class Order
+    string name = ""
+
+    create(string name)
+        // self.name 指对象字段，右侧 name 是本次构造的参数。
+        self.name = name
+    end
+end
+
+Order order = Order("tea")
+println(order.name)

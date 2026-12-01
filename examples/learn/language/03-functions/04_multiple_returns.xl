@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/language/03-functions/04_multiple_returns.xl
+// 预期依次输出 8、2。试着将 5 和 3 改成其他整数。
+
+func sumAndDifference(int left, int right) as (int, int)
+    return left + right, left - right
+end
+
+auto sum, difference = sumAndDifference(5, 3)
+println(sum)
+println(difference)

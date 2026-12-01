@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/language/01-start/06_command_line.xl -- Lin
+// 预期输出 Hello, Lin。试着换一个名字。
+// arg[0] 是程序名，arg[1] 从用户提供的第一个参数开始。
+
+func main(...) as int
+    if arg.length < 2 then
+        println("Give one name after --")
+        return 1
+    end
+    println("Hello, " + string(arg[1]))
+    return 0
+end

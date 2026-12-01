@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/extlibs/vcard/03_unescape_note.xl
+// 需要 vCard 1.0.0。预期输出 line one 和 line two 两行。
+// 试着在备注中添加另一个转义的换行。
+
+import vcard
+
+string source = "BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Lin\r\nNOTE:line one\\nline two\r\nEND:VCARD\r\n"
+var card = vcard.parse(source)
+println(string(card["note"]))

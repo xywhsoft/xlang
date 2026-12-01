@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/language/03-functions/05_closure.xl
+// 预期输出 15。试着改用另一个 base。
+
+func main(...) as int
+    int base = 10
+    // base 来自函数外层，amount 是这次调用的参数。
+    auto addBase = func(int amount) as int => base + amount
+    println(addBase(5))
+    return 0
+end

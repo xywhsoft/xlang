@@ -1,0 +1,8 @@
+// 在仓库或发布平台目录运行以下一行
+// xl run examples/learn/language/08-interop/01_call_c.xl examples/learn/language/08-interop/quantity.c
+// 预期输出 42。试着修改 C 函数体，再用同一条命令运行。
+
+// 引号内是 C 符号。c_int 对应 C 的 int。
+extern "xl_lesson_double_quantity" @no_raise func doubleQuantity(c_int amount) as c_int
+
+println(int(doubleQuantity(c_int(21))))

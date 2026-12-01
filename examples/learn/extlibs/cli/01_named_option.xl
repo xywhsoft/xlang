@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/cli/01_named_option.xl
+// 需要 CLI 1.0.0。预期输出 4。
+// 试着把数组改成 ["-j", "2"]，或用空数组查看默认值。
+
+import cli
+
+var spec = {
+    "options": {"jobs": "j"},
+    "defaults": {"jobs": "1"}
+}
+array<string> arguments = array["--jobs", "4"]
+var result = cli.parse(arguments, spec)
+assert result["ok"] == true
+println(string(result["options"]["jobs"]))

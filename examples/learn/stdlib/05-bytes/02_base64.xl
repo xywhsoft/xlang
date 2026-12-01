@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/02_base64.xl
+// 预期输出 AEFC。试着把最后一个字节换成 C，观察编码结果。
+
+bytes raw = b"\0AB"
+string text = codec.base64Encode(raw)
+assert codec.base64Decode(text) == raw
+println(text)

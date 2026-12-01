@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/language/06-objects/04_match_enum.xl
+// 预期输出 ready: 3。试着传入 OrderState.waiting。
+
+enum OrderState
+    waiting
+    ready(int quantity)
+end
+
+func describe(OrderState state) as string
+    return match state
+    case waiting then "waiting"
+    case ready(quantity) then f"ready: {quantity}"
+    end
+end
+
+println(describe(OrderState.ready(3)))

@@ -1,0 +1,40 @@
+# 标准库
+
+[返回学习入口](../README.md)
+
+## 文本
+
+清理、度量和拆分来自输入的文本。
+
+- [去掉输入两端的空白](01-text/01_trim.xl)
+- [区分字符数与 UTF-8 字节数](01-text/02_utf8_length.xl)
+- [按分隔符拆分文本](01-text/03_split.xl)
+
+## JSON
+
+先读一个字段，再写数组和校验输入。
+
+- [解析 JSON 并读取字段](02-json/01_read_field.xl)
+- [把数组转成 JSON 文本](02-json/02_write_array.xl)
+- [验证 JSON 文本是否合法](02-json/03_validate_json.xl)
+
+## 路径和文件
+
+先处理路径字符串，再在临时目录中读写；运行后清理。
+
+- [从路径文本提取文件名](03-files/01_path_parts.xl)
+- [写入并读取临时文本文件](03-files/02_temporary_text.xl)
+
+## 日期和时间
+
+使用固定日期学习格式化和解析。
+
+- [用格式串显示日期](04-time/01_format_date.xl)
+- [将时间文本解析为 time](04-time/02_parse_time.xl)
+
+## 字节和编码
+
+理解零字节，练习把字节转换为可传输的 Base64 文本。
+
+- [读取包含零字节的数据长度](05-bytes/01_embedded_zero.xl)
+- [将原始字节编码为 Base64](05-bytes/02_base64.xl)

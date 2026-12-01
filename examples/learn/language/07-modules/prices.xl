@@ -1,0 +1,4 @@
+// 这是导入课的配套模块。运行同目录中的 01_import_function.xl。
+export func itemCount(int boxes) as int
+    return boxes * 4
+end

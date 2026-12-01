@@ -28,6 +28,7 @@ def load_catalog():
 
     lessons = catalog['lessons']
     paths = set()
+    support = set()
     for lesson in lessons:
         path = Path(lesson['path'])
         if (path.is_absolute() or len(path.parts) != 3 or path.parts[0] not in TRACKS
@@ -38,8 +39,15 @@ def load_catalog():
         if not lesson['stdout'].endswith('\n'):
             raise ValueError(f'Expected output must end with a newline: {path}')
         paths.add(path)
+        for name in lesson.get('files', ()):
+            file = Path(name)
+            if file.name != name or file.suffix not in ('.xl', '.c'):
+                raise ValueError(f'Invalid accompanying file for {path}: {name}')
+            support.add(path.parent / file)
 
-    sources = {path.relative_to(SOURCE) for path in SOURCE.rglob('*.xl')}
+    sources = {path.relative_to(SOURCE) for path in SOURCE.rglob('*')
+               if path.suffix in ('.xl', '.c')}
+    paths |= support
     if paths != sources:
         raise ValueError(f'Catalog/source mismatch: missing {paths - sources}, unlisted {sources - paths}')
     return lessons
@@ -97,7 +105,7 @@ def run_command(command, work, env):
     return result.stdout
 
 
-def run_aot(compiler, source, work, env, package):
+def run_aot(compiler, source, linked_sources, arguments, work, env, package):
     standalone = work / 'standalone'
     standalone.mkdir()
     if package:
@@ -107,12 +115,12 @@ def run_aot(compiler, source, work, env, package):
             shutil.copyfile(library, standalone / library.name)
 
     executable = standalone / ('lesson.exe' if os.name == 'nt' else 'lesson')
-    run_command([compiler, 'build', source, '-o', executable], work, env)
+    run_command([compiler, 'build', source, *linked_sources, '-o', executable], work, env)
     standalone_env = env.copy()
     standalone_env.pop('XLANG_PACKAGE_PATH', None)
     if os.name != 'nt':
         standalone_env['LD_LIBRARY_PATH'] = str(standalone)
-    return run_command([executable], standalone, standalone_env)
+    return run_command([executable, *arguments], standalone, standalone_env)
 
 
 def check_output(actual, expected):
@@ -122,14 +130,14 @@ def check_output(actual, expected):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--runtime', type=Path, default=runtime_directory(ROOT))
+    parser.add_argument('--runtime', type=Path)
     parser.add_argument('--track', choices=TRACKS, action='append')
     parser.add_argument('--install', action='store_true', help='Copy the lessons into this runtime and check the copies')
     parser.add_argument('--aot', action='store_true', help='Also build and execute each lesson as a standalone program')
     parser.add_argument('--report', type=Path)
     args = parser.parse_args()
 
-    runtime = args.runtime.resolve(strict=True)
+    runtime = (args.runtime or runtime_directory(ROOT)).resolve(strict=True)
     compiler = runtime / ('xl.exe' if os.name == 'nt' else 'xl')
     if not compiler.is_file():
         parser.error(f'Missing xlang compiler at {compiler}')
@@ -159,11 +167,20 @@ def main():
                 if 'extension' in lesson:
                     package = check_extension(runtime, lesson['extension'])
                     row['packageManifestSha256'] = digest(package[0])
+                companions = [source.parent / name for name in lesson.get('files', ())]
+                if companions:
+                    row['files'] = {file.name: digest(file) for file in companions}
+                linked_sources = [file for file in companions if file.suffix == '.c']
+                arguments = lesson.get('args', [])
                 run_command([compiler, 'check', source], work, env)
-                check_output(run_command([compiler, 'run', source], work, env), lesson['stdout'])
+                command = [compiler, 'run', source, *linked_sources]
+                if arguments:
+                    command += ['--', *arguments]
+                check_output(run_command(command, work, env), lesson['stdout'])
                 row['check'] = row['jit'] = True
                 if args.aot:
-                    check_output(run_aot(compiler, source, work, env, package), lesson['stdout'])
+                    output = run_aot(compiler, source, linked_sources, arguments, work, env, package)
+                    check_output(output, lesson['stdout'])
                     row['aot'] = True
                 row['passed'] = True
                 print(f'PASS {lesson["path"]}', flush=True)

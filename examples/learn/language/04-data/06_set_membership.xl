@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/language/04-data/06_set_membership.xl
+// 预期依次输出 2、found。试着查询一个不存在的名称。
+
+set<string> drinks = set{"tea", "coffee", "tea"}
+println(drinks.length)
+if "tea" in drinks then
+    println("found")
+end

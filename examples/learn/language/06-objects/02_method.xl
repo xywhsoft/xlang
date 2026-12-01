@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/language/06-objects/02_method.xl
+// 预期输出 3。试着新建一个 Counter，观察它的值。
+
+class Counter
+    int total = 0
+
+    func add(int n)
+        self.total += n
+    end
+end
+
+Counter count = Counter()
+count.add(2)
+count.add(1)
+println(count.total)

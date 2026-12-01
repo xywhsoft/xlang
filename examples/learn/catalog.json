@@ -27,6 +27,14 @@
       "stdout": "15\n"
     },
     {
+      "path": "language/01-start/06_command_line.xl",
+      "title": "从命令行读取一个参数",
+      "stdout": "Hello, Lin\n",
+      "args": [
+        "Lin"
+      ]
+    },
+    {
       "path": "language/02-control/01_if_else.xl",
       "title": "按条件选择分支",
       "stdout": "free shipping\n"
@@ -57,6 +65,21 @@
       "stdout": "12\n"
     },
     {
+      "path": "language/03-functions/04_multiple_returns.xl",
+      "title": "接收两个返回值",
+      "stdout": "8\n2\n"
+    },
+    {
+      "path": "language/03-functions/05_closure.xl",
+      "title": "让函数读取外层局部变量",
+      "stdout": "15\n"
+    },
+    {
+      "path": "language/03-functions/06_generic_function.xl",
+      "title": "给函数传入类型参数",
+      "stdout": "42\ntea\n"
+    },
+    {
       "path": "language/04-data/01_array_index.xl",
       "title": "按下标读取数组",
       "stdout": "green\n"
@@ -82,9 +105,50 @@
       "stdout": "4\n"
     },
     {
+      "path": "language/04-data/06_set_membership.xl",
+      "title": "用集合判断成员是否存在",
+      "stdout": "2\nfound\n"
+    },
+    {
       "path": "language/05-errors/01_catch_value_error.xl",
       "title": "捕捉输入验证错误",
       "stdout": "quantity must be positive\n"
+    },
+    {
+      "path": "language/06-objects/01_constructor.xl",
+      "title": "用构造函数设置对象字段",
+      "stdout": "tea\n"
+    },
+    {
+      "path": "language/06-objects/02_method.xl",
+      "title": "在对象方法中读写字段",
+      "stdout": "3\n"
+    },
+    {
+      "path": "language/06-objects/03_protocol.xl",
+      "title": "用协议接受不同类型",
+      "stdout": "green tea\n"
+    },
+    {
+      "path": "language/06-objects/04_match_enum.xl",
+      "title": "匹配枚举并读取携带的值",
+      "stdout": "ready: 3\n"
+    },
+    {
+      "path": "language/07-modules/01_import_function.xl",
+      "title": "从同目录的模块导入函数",
+      "stdout": "12\n",
+      "files": [
+        "prices.xl"
+      ]
+    },
+    {
+      "path": "language/08-interop/01_call_c.xl",
+      "title": "调用同目录的 C 函数",
+      "stdout": "42\n",
+      "files": [
+        "quantity.c"
+      ]
     },
     {
       "path": "stdlib/01-text/01_trim.xl",
@@ -112,6 +176,11 @@
       "stdout": "[\"tea\",\"coffee\"]\n"
     },
     {
+      "path": "stdlib/02-json/03_validate_json.xl",
+      "title": "验证 JSON 文本是否合法",
+      "stdout": "false\ntrue\n"
+    },
+    {
       "path": "stdlib/03-files/01_path_parts.xl",
       "title": "从路径文本提取文件名",
       "stdout": "orders.csv\n"
@@ -127,9 +196,28 @@
       "stdout": "2024-02-29\n"
     },
     {
+      "path": "stdlib/04-time/02_parse_time.xl",
+      "title": "将时间文本解析为 time",
+      "stdout": "2024-02-29\n"
+    },
+    {
       "path": "stdlib/05-bytes/01_embedded_zero.xl",
       "title": "读取包含零字节的数据长度",
       "stdout": "3\n"
+    },
+    {
+      "path": "stdlib/05-bytes/02_base64.xl",
+      "title": "将原始字节编码为 Base64",
+      "stdout": "AEFC\n"
+    },
+    {
+      "path": "extlibs/cli/01_named_option.xl",
+      "title": "读取命名命令行选项",
+      "stdout": "4\n",
+      "extension": {
+        "name": "cli",
+        "version": "1.0.0"
+      }
     },
     {
       "path": "extlibs/vcard/01_read_name.xl",
@@ -144,6 +232,15 @@
       "path": "extlibs/vcard/02_unfold_name.xl",
       "title": "读取写在两行上的名片值",
       "stdout": "Ada Lovelace\n",
+      "extension": {
+        "name": "vcard",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "path": "extlibs/vcard/03_unescape_note.xl",
+      "title": "恢复名片备注里的换行",
+      "stdout": "line one\nline two\n",
       "extension": {
         "name": "vcard",
         "version": "1.0.0"

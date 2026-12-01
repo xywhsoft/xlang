@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/language/07-modules/01_import_function.xl
+// 预期输出 12。试着修改 prices.xl 中每箱的数量。
+// 相对导入路径从当前源码文件所在目录解析。
+
+from "./prices.xl" import itemCount
+
+println(itemCount(3))

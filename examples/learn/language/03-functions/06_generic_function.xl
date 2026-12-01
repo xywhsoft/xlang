@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/language/03-functions/06_generic_function.xl
+// 预期依次输出 42、tea。试着把 keep::<int>(42) 写成 keep(42)。
+
+// T 在每次调用时确定，入参和返回值使用同一种类型。
+func keep<T>(T value) as T
+    return value
+end
+
+println(keep::<int>(42))
+println(keep("tea"))

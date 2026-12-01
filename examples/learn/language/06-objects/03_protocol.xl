@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/language/06-objects/03_protocol.xl
+// 预期输出 green tea。试着为 Label 再实现一种带 describe 方法的类型。
+
+protocol Label
+    func describe() as string
+end
+
+class Tea
+    func describe() as string
+        return "green tea"
+    end
+end
+
+// Tea 提供了协议所需的方法，就能传给这个函数。
+func printLabel(Label item)
+    println(item.describe())
+end
+
+printLabel(Tea())

@@ -1,0 +1,5 @@
+// 运行 xl run examples/learn/stdlib/02-json/03_validate_json.xl
+// 预期依次输出 false、true。试着去掉第二个输入中的冒号。
+
+println(json.valid(`{"drink":}`))
+println(json.valid(`{"drink":"tea"}`))
