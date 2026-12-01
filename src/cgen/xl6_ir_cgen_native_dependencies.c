@@ -485,6 +485,8 @@ int xl6IrCgenVisitResidentSymbols(const XL6_IrModule* module, XL6_DiagList* diag
         if(target->reachability==XL6_IR_REACHABILITY_UNREACHABLE)continue;
         if(options && options->staticNativeReadLoops) {
             const XL6_IrNode* declaration=xl6IrNodeGet(module,target->declaration);
+            if(declaration && xl6ForeignCallIsLocalDrop(&declaration->foreignCall) &&
+                !visitor(context,"xl6ErrorScopeCompleteLeafCleanupV1"))return 0;
             if(declaration && xl6ForeignValueOutputIsStatusRead(declaration->foreignCall.valueOutput) &&
                 !visitor(context,"xl6ForeignViewReadLoopQueuesV1"))return 0;
             if(declaration && (xl6ForeignValueOutputIsStatusLeaf(declaration->foreignCall.valueOutput) ||

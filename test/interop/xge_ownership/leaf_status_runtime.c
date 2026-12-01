@@ -86,6 +86,17 @@ int main(void)
     assert(xrtGetError()==ambient && !xl6ForeignViewReadLoopPendingInlineV1(&queues));
     xrtErrorFree(result.error);
 
+    /* A local destructor has no diagnostic effects. Its safe point still
+     * services the queue under the original first-error rules. */
+    assert(xl6ErrorScopeCompleteLeafCleanupV1() && xrtGetError()==ambient && cleanupCalls==4);
+    cleanupSucceeds=true;
+    xl6DeferredCleanupScheduleV1(&cleanup);
+    assert(xl6ErrorScopeCompleteLeafCleanupV1() && xrtGetError()==ambient && cleanupCalls==5);
+    cleanupSucceeds=false;
+    xl6DeferredCleanupScheduleV1(&cleanup);
+    assert(!xl6ErrorScopeCompleteLeafCleanupV1() && !xrtGetError() && cleanupCalls==6);
+    assert(!xl6DeferredCleanupPendingV1());
+
     xrtClearError();
     assert(xl6ForeignViewReleaseV1(view) && destroyed==1 && !xrtGetError());
     puts("leaf status and deferred cleanup preserve the first failure and ambient diagnostic");

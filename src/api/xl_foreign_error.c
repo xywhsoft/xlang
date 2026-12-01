@@ -174,6 +174,16 @@ XL6_FOREIGN_API xl6_error_result xl6ErrorScopeEndAtSafePointV1(xl6_error_scope* 
     return xl6ErrorScopeEnd(scope);
 }
 
+XL6_FOREIGN_API bool xl6ErrorScopeCompleteLeafCleanupV1(void)
+{
+    if (!xl6DeferredCleanupPendingV1()) return true;
+    xl6_error_scope scope={0};
+    if (!xl6ErrorScopeBegin(&scope)) abort();
+    xl6_error_result result=xl6ErrorScopeEndAtSafePointV1(&scope);
+    if (!result.ok) xrtSetErrorTake(result.error);
+    return result.ok;
+}
+
 XL6_FOREIGN_API void xl6ErrorScopeCaptureFailure(xl6_error_scope* scope)
 {
     xerror* error;

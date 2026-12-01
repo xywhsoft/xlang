@@ -515,7 +515,7 @@ static inline int xl6ForeignFunctionFieldCall(const XL6_AstNode* node)
 static inline int xl6ForeignFunctionRead(const XL6_AstNode* node,
     XL6_ForeignCallFacts* output)
 {
-    bool localReceiver=false;
+    bool localReceiver=false,localDrop=false;
     XL6_ForeignCallFacts facts = {0};int countedField=0,retainedResult=0,voidFactory=0,freshFactory=0,outputStatus=0,fieldCall=0;uint64 callbackSpans=0,callbackParameters=0,outputSizes=0,outputViews=0,regions=0,regionObservers=0,packs=0,packText=0,packCstrings=0,nulls=0,spanLimits=0;size_t callbackSpanCount=0,packFields=0;
     uint64 recordFields=0,recordRetains=0,arrayGroups=0,arrayRecords=0,arrayPacks=0,arrayPackOwners=0,callbackGroups=0,callbackGroupOwners=0,snapshots=0,resultSnapshots=0;size_t arrayInputs=0,arrayFields=0;
     uint64 upperCallbackSpans=0,upperCallbacks=0;
@@ -689,7 +689,14 @@ static inline int xl6ForeignFunctionRead(const XL6_AstNode* node,
         }
         if (attr && attr->text && !strcmp(attr->text, "c_result")) {
             const XL6_AstNode* value = attr->childCount ? attr->children[0] : NULL;
-            if (facts.borrowedViewResult || !value || value->kind != XL6_AST_STRING || !value->text) return 0;
+            if (facts.borrowedViewResult || localDrop || !value || value->kind != XL6_AST_STRING || !value->text) return 0;
+            if (!strcmp(value->text,"\"local_drop\"")) {
+                unsigned required=XL6_AST_FLAG_FOREIGN_NONBLOCKING|XL6_AST_FLAG_FOREIGN_NO_RAISE;
+                if (attr->childCount!=1 || node->kind!=XL6_AST_EXTERN_FUNC ||
+                    (node->flags&required)!=required || (node->flags&XL6_AST_FLAG_FOREIGN_PURE)) return 0;
+                localDrop=true;
+                continue;
+            }
             if (!strcmp(value->text, "\"text_view\"")) facts.borrowedViewResult = XL6_FOREIGN_VIEW_RESULT_TEXT;
             else if (!strcmp(value->text, "\"cstring\"")) facts.borrowedViewResult = XL6_FOREIGN_VIEW_RESULT_CSTRING;
             else if (!strcmp(value->text, "\"bytes_view\"")) facts.borrowedViewResult = XL6_FOREIGN_VIEW_RESULT_BYTES;
@@ -887,6 +894,11 @@ static inline int xl6ForeignFunctionRead(const XL6_AstNode* node,
         if(node->kind!=XL6_AST_NATIVE_EXTERN_FUNC || (node->flags&(XL6_AST_FLAG_STATIC|XL6_AST_FLAG_FOREIGN_FIELD)) ||
             !(node->flags&XL6_AST_FLAG_FOREIGN_NO_RAISE) || fieldCall || !xl6ForeignCallFactsEqual(&facts,&method))return 0;
         facts.inputMappingFacts|=XL6_FOREIGN_LOCAL_RECEIVER;
+    }
+    if (localDrop) {
+        const XL6_ForeignCallFacts empty={0};
+        if (!xl6ForeignCallFactsEqual(&facts,&empty)) return 0;
+        facts.inputMappingFacts=XL6_FOREIGN_LOCAL_DROP;
     }
     if(xl6ForeignValueOutputIsStatusLeaf(facts.valueOutput) || xl6ForeignValueOutputIsStatusRead(facts.valueOutput)){
         unsigned required=XL6_AST_FLAG_FOREIGN_NONBLOCKING|XL6_AST_FLAG_FOREIGN_NO_RAISE;

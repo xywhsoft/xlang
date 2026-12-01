@@ -31,7 +31,8 @@ static const XL6_IrCallTarget* xl6IrLocalForeignOwnerFactory(const XL6_IrModule*
         destroy->parameterPhysicalAbis[0]!=XL6_IR_CALL_PARAMETER_PHYSICAL_FOREIGN_VIEW_BORROW ||
         destroy->returnType || destroy->variadicAbi!=XL6_IR_CALL_VARIADIC_NONE ||
         destroy->nativeContextAbi || destroy->nativeServicesRequired || destroy->nativeResultAbi ||
-        !xl6ForeignCallFactsEqual(&drop->foreignCall,&empty)) return NULL;
+        (!xl6ForeignCallFactsEqual(&drop->foreignCall,&empty) &&
+         !xl6ForeignCallIsLocalDrop(&drop->foreignCall))) return NULL;
     return destroy;
 }
 

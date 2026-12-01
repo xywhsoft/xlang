@@ -60,6 +60,9 @@ XL6_FOREIGN_API xl6_error_result xl6ErrorScopeEnd(xl6_error_scope* scope);
  * foreign destruction before closing the checked outcome. Raw native Drop
  * callbacks use ordinary End and leave the enclosing operation to drain. */
 XL6_FOREIGN_API xl6_error_result xl6ErrorScopeEndAtSafePointV1(xl6_error_scope* scope);
+/* Completes a safe point after a destructor that preserves diagnostics and
+ * cannot enter language code. When empty the queue needs no error scope. */
+XL6_FOREIGN_API bool xl6ErrorScopeCompleteLeafCleanupV1(void);
 
 /* Called after an explicit failed cleanup step, with this scope on top.
  * Consumes its diagnostic into the first-error accumulator and clears the

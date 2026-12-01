@@ -122,6 +122,9 @@ static inline int xl6ForeignValueOutputBitsValid(uint8 mode)
 /* The same bit on a status-only instance method describes a non-retaining
  * receiver mutation. The method and factory result forms are disjoint. */
 #define XL6_FOREIGN_LOCAL_RECEIVER XL6_FOREIGN_FRESH_FACTORY
+/* On a plain void rollback declaration, the independent local drop
+ * has no callbacks or diagnostic effects. */
+#define XL6_FOREIGN_LOCAL_DROP XL6_FOREIGN_FRESH_FACTORY
 static inline uint8 xl6ForeignInputCallbackCount(uint16 facts)
 {return (uint8)(facts&XL6_FOREIGN_INPUT_CALLBACK_COUNT_MASK);}
 static inline int xl6ForeignInputHasRegions(uint16 facts)
@@ -239,8 +242,15 @@ typedef struct XL6_ForeignDataSnapshotContract {
 /* Ownership helpers have one exact raw owner input and no physical input
  * rewrites. Release may report int status through the existing checked-result
  * contract; this is independent of its logical void result. */
+static inline int xl6ForeignCallIsLocalDrop(const XL6_ForeignCallFacts* f)
+{
+    const XL6_ForeignCallFacts drop={.inputMappingFacts=XL6_FOREIGN_LOCAL_DROP};
+    return f && xl6ForeignCallFactsEqual(f,&drop);
+}
+
 static inline int xl6ForeignOwnershipHelperFacts(const XL6_ForeignCallFacts* f,int retain)
 {
+    if (!retain && xl6ForeignCallIsLocalDrop(f)) return 1;
     return f && !f->constAggregateAddresses && !f->staticCallbackAddresses && !f->textViews && !f->bytesViews &&
         !f->terminatedStrings && !f->physicalPairs && !f->retainedCallbacks && !f->controlViews &&
         !f->resultOwnerIndexPlusOne && !f->outputIndexPlusOne && !f->rollbackSymbol && !f->valueOutput &&

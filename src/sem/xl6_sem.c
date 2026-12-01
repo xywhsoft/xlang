@@ -21749,6 +21749,17 @@ static int xl6SemCheckForeignFunctionDeclaration(XL6_SemContext* ctx, XL6_AstNod
     }
     XL6_AstNode* params = node->childCount > 1 ? node->children[1] : NULL;
     size_t count = params ? params->childCount : 0;
+    if (xl6ForeignCallIsLocalDrop(&facts)) {
+        const XL6_AstNode* ret=node->childCount>2 ? node->children[2] : NULL;
+        const XL6_AstNode* arg=count==1 && params->children[0]->childCount==1 ?
+            xl6SemResolveAliasType(ctx,params->children[0]->children[0]) : NULL;
+        XL6_ForeignClassDecl resource={0};
+        if (ownerClass || !arg || xl6SemTypeIsNullable(arg) || !ret || ret->childCount ||
+            !xl6SemForeignViewDeclaration(ctx,arg,&resource) || resource.lifetime!=XL6_FOREIGN_LIFETIME_OWNED) {
+            xl6SemErrorNode(ctx,node,"local_drop requires a void C destructor with one owned native handle");
+            return 0;
+        }
+    }
     for(size_t p=0;p<count;++p)if(params->children[p]->childCount &&
         xl6SemProjectedRecordValue(ctx,params->children[p]->children[0],0)){
         xl6SemErrorNode(ctx,node,"projected C record values have no implicit native C parameter ABI");return 0;

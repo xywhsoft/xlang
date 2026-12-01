@@ -143,7 +143,7 @@ export extern "xge_shape_ex" class Shape @header("xge3_runtime.h") @lifetime("ow
  extern "xgeShapeExClipShapeGetAtEx" @no_raise @c_output_retain(2,retainShape,"zero",rollbackShape) @c_outputs(2,3) @c_status(0) func clipShapeAt(c_int index) as (Shape,c_int)
  extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
-extern "xgeShapeExDestroy" @no_raise func rollbackShape(Shape value)
+extern "xgeShapeExDestroy" @no_raise @nonblocking @c_result("local_drop") func rollbackShape(Shape value)
 extern "xgeShapeExAddRef" @no_raise func retainShape(Shape value) as c_int
 export extern "xgeShapeExCreate" @no_raise @c_result("owned_view") @factory(0,0,fresh,rollbackShape) func createShape() as Shape
 export extern "xge_shape_ex_scene" class ShapeScene @header("xge3_runtime.h") @lifetime("owned") @policy("xl6Xge3ShapeScenePolicy")

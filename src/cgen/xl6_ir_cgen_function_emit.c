@@ -116,6 +116,21 @@ static int xl6IrCgenEmitRawPromotion(XL6_Output* out,const XL6_IrModule* module,
     return !xl6OutputHasFailed(out);
 }
 
+static bool xl6IrCgenLocalLeafCleanup(const XL6_IrModule* module,
+    const XL6_IrLocalForeignPlan* plan,size_t begin,size_t blockEnd)
+{
+    if (!plan->owners || blockEnd-begin<4) return false;
+    const XL6_IrInstruction* ins=&module->instructions[begin];
+    if (ins[0].kind!=XL6_IR_INSTR_CLEANUP_BEGIN || ins[1].kind!=XL6_IR_INSTR_RELEASE ||
+        ins[2].kind!=XL6_IR_INSTR_CLEANUP_CAPTURE || ins[3].kind!=XL6_IR_INSTR_CLEANUP_END ||
+        ins[0].errorScope!=begin+1 || ins[1].errorScope!=ins[0].errorScope ||
+        ins[2].errorScope!=ins[0].errorScope || ins[3].errorScope!=ins[0].errorScope) return false;
+    const XL6_IrStorage* slot=xl6IrStorageGet(module,ins[1].targetSymbol);
+    const XL6_IrLocalForeignOwner* owner=slot ? xl6IrLocalForeignStorage(plan,slot-module->storages) : NULL;
+    const XL6_IrNode* drop=owner && owner->destroy ? xl6IrNodeGet(module,owner->destroy->declaration) : NULL;
+    return drop && xl6ForeignCallIsLocalDrop(&drop->foreignCall);
+}
+
 static int xl6IrCgenEmitFunction(
     XL6_Output* out, const XL6_IrModule* module,
     const XL6_IrFunction* function,
@@ -379,6 +394,14 @@ static int xl6IrCgenEmitFunction(
             xl6OutputPuts("    if (native_view_0.self) xl6ForeignViewReadLoopLeaveV1(&native_view_0);\n",out);
         for ( j = block->firstInstruction; j < block->firstInstruction + block->instructionCount; ++j ) {
             const XL6_IrInstruction* instruction = &module->instructions[j];
+            if (xl6IrCgenLocalLeafCleanup(module,&localOwner,j,block->firstInstruction+block->instructionCount)) {
+                if (!xl6IrCgenEmitInstruction(out,module,function,instruction+1,closure,j+1,diags,
+                        false,0,&localOwner,shortTextViews)) { ok=0;break; }
+                xl6OutputPrintf(out,"    v%u = xl6ErrorScopeCompleteLeafCleanupV1();\n",
+                    (unsigned)instruction[3].result);
+                j+=3;
+                continue;
+            }
             if ( options != NULL && options->debugMode &&
                  instruction->sourceSpan.line > 0 &&
                  instruction->sourceSpan.line != lastDebugLine ) {

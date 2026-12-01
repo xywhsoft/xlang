@@ -159,6 +159,15 @@ XLIR 的 C record 与 union 保持不同类型／物理 ABI，共用明确的 ag
 数量必须被拒绝。`tools/check_foreign_parser_corpus.py` 为新旧解析器各自使用
 匹配的生成 token 头和 lexer，避免新增 token 后错误地比较混装的旧解析器。
 
+## 独占原生资源的析构
+
+`@c_result("local_drop")` 声明供 `@factory(...,fresh,rollback)` 使用的析构函数。它必须是同时声明
+`@no_raise @nonblocking` 的独立 C 函数，接收一个非空的 owned 原生句柄，返回 `void`。
+用于独占局部资源时，析构必须保留错误槽，且不得回调 xlang、检查 xlang 的错误作用域或排入延迟清理。
+
+静态编译证明资源独占、且正常清理只包含该析构时，会直接调用析构并检查延迟清理队列。队列有工作时，
+运行时仍建立错误作用域并在原安全点执行清理。异常展开、工厂失败回滚和托管资源继续走各自的清理路径。
+
 ## 内联 C 数组
 
 ```xlang
