@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/bz2/01_round_trip_utf8.xl
+// 需要 Windows 发行目录中的 Bz2 1.0.0。预期依次输出 茶单 和 6。
+// 将原文换成 tea，观察 UTF-8 字节数。
+
+import bz2
+
+func main(...) as int
+    Buffer packed = bz2.compress("茶单")
+    Buffer restored = bz2.decompress(packed)
+    // 压缩往返保留 UTF-8 字节。两个汉字共占六个字节。
+    println(restored.text())
+    println(restored.len())
+    return 0
+end

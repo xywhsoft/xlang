@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/extlibs/bz2/02_join_compressed_members.xl
+// 需要 Windows 发行目录中的 Bz2 1.0.0。预期依次输出 tea menu 和 2。
+// 将第二个成员的原文改成空字符串，再观察成员数。
+
+import bz2
+
+func main(...) as int
+    Buffer wire = bz2.compress("tea")
+    assert wire.append(bz2.compress(" menu"))
+
+    // 两个独立压缩成员可以依次放进同一份字节数据。
+    auto decoder = bz2.decompressor()
+    decoder.update(wire)
+    assert decoder.finish()
+    println(decoder.drain().text())
+    println(decoder.members)
+    return 0
+end

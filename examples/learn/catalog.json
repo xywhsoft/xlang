@@ -756,6 +756,30 @@
       ]
     },
     {
+      "path": "extlibs/bz2/01_round_trip_utf8.xl",
+      "title": "压缩并还原 UTF-8 文本",
+      "stdout": "茶单\n6\n",
+      "extension": {
+        "name": "bz2",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/bz2/02_join_compressed_members.xl",
+      "title": "拼接两个独立压缩成员并一起解码",
+      "stdout": "tea menu\n2\n",
+      "extension": {
+        "name": "bz2",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
       "path": "extlibs/cbor/01_encode_integer.xl",
       "title": "比较整数值与 CBOR 编码字节",
       "stdout": "182a\n42\n",
@@ -1224,6 +1248,54 @@
       ]
     },
     {
+      "path": "extlibs/lz4/01_restore_binary_bytes.xl",
+      "title": "从 LZ4 帧恢复带零字节的原数据",
+      "stdout": "04224d18\n4100ff\n",
+      "extension": {
+        "name": "lz4",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/lz4/02_drain_compressed_chunks.xl",
+      "title": "分段输入并收集完整压缩帧",
+      "stdout": "6\nteapot\n",
+      "extension": {
+        "name": "lz4",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/lzma/01_encode_buffered_xz.xl",
+      "title": "暂存分段输入并生成 XZ 流",
+      "stdout": "0\nfd377a585a00\ntea menu\n",
+      "extension": {
+        "name": "lzma",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/lzma/02_bound_restored_bytes.xl",
+      "title": "为 XZ 解压结果设字节上限",
+      "stdout": "output too large\n",
+      "extension": {
+        "name": "lzma",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
       "path": "extlibs/md4c/01_render_markdown.xl",
       "title": "将 Markdown 标题和粗体转成 HTML",
       "stdout": "<h1>Menu</h1>\n<p>Try <strong>tea</strong>.</p>\n",
@@ -1242,6 +1314,30 @@
       "extension": {
         "name": "md4c",
         "version": "0.1.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/miniz/01_read_zlib_header.xl",
+      "title": "读取 zlib 头并还原文本",
+      "stdout": "78\ntea\n",
+      "extension": {
+        "name": "miniz",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/miniz/02_reject_short_stream.xl",
+      "title": "拒绝缺少尾部校验字节的 zlib 流",
+      "stdout": "incomplete zlib stream\n",
+      "extension": {
+        "name": "miniz",
+        "version": "1.0.0"
       },
       "platforms": [
         "win_x64"
@@ -1650,6 +1746,30 @@
       ]
     },
     {
+      "path": "extlibs/snappy/01_read_stream_identifier.xl",
+      "title": "观察 Snappy 流标识并恢复原文",
+      "stdout": "ff060000734e61507059\ntea\n",
+      "extension": {
+        "name": "snappy",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/snappy/02_decode_split_input.xl",
+      "title": "把流标识分成两段再解码",
+      "stdout": "0\ntea menu\n1\n",
+      "extension": {
+        "name": "snappy",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
       "path": "extlibs/sqlite/01_open_memory.xl",
       "title": "打开和关闭内存数据库",
       "stdout": "opened\n",
@@ -1823,6 +1943,30 @@
       "stdout": "+------+-----+\n| Item | Qty |\n+------+-----+\n| tea  | 3   |\n| rice |     |\n+------+-----+\n",
       "extension": {
         "name": "tabulate",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/tar/01_read_named_entries.xl",
+      "title": "顺序读取归档内的路径与内容",
+      "stdout": "menu/tea.txt\ntea\nmenu/rice.txt\nrice\n",
+      "extension": {
+        "name": "tar",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/tar/02_read_compressed_archive.xl",
+      "title": "保存压缩归档并从中查找一项",
+      "stdout": "1f8b\ntea\n",
+      "extension": {
+        "name": "tar",
         "version": "1.0.0"
       },
       "platforms": [

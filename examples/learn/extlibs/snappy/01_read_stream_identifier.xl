@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/snappy/01_read_stream_identifier.xl
+// 需要 Windows 发行目录中的 Snappy 1.0.0。预期依次输出 ff060000734e61507059 和 tea。
+// 把原文换成 rice，比较流标识和解压结果。
+
+import snappy
+
+func main(...) as int
+    Buffer wire = snappy.compress("tea")
+    // 标准流开头包含类型、长度和固定标识 sNaPpY。
+    println(wire.hex(size = 10))
+    println(snappy.decompress(wire).text())
+    return 0
+end

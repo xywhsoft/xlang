@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/lz4/01_restore_binary_bytes.xl
+// 需要 Windows 发行目录中的 LZ4 1.0.0。预期依次输出 04224d18 和 4100ff。
+// 将原数据末尾的 ff 改成 42，核对解压后的字节。
+
+import lz4
+
+func main(...) as int
+    Buffer source = Buffer.fromHex("4100ff")
+    Buffer frame = lz4.compress(source)
+    // 帧头用于识别 LZ4 帧。解压后以十六进制查看内嵌的零字节。
+    println(frame.hex(size = 4))
+    println(lz4.decompress(frame).hex())
+    return 0
+end

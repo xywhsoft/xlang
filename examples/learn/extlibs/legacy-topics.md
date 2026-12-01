@@ -44,3 +44,9 @@
 | `data_format/fuzzy.xl` | [比较编辑距离](fuzzy/01_compare_edit_distance.xl)、[从候选中选最接近的项](fuzzy/02_rank_candidate_labels.xl) | 原版还有相似比率、子序列评分和布尔匹配。 |
 | `data_format/slugify.xl` | [生成可读标签](slugify/01_make_readable_label.xl)、[处理同名标签](slugify/02_keep_distinct_record_keys.xl) | 原版展示全角字符、重音字母及 ASCII 判断。 |
 | `data_format/chardet.xl` | [猜测编码](chardet/01_detect_text_encoding.xl)、[检查 BOM 与正文](chardet/02_check_bom_and_content.xl) | 原版用字符串对照编码和置信等级，字节缓冲的范例见中列。 |
+| `compression/bz2.xl` | [UTF-8 往返](bz2/01_round_trip_utf8.xl)、[串联成员](bz2/02_join_compressed_members.xl) | 原版还演示低内存解码、输出上限和校验失败。 |
+| `compression/lz4.xl` | [保留二进制字节](lz4/01_restore_binary_bytes.xl)、[分段压缩](lz4/02_drain_compressed_chunks.xl) | 原版还演示截断成员和文件操作。 |
+| `compression/lzma.xl` | [生成 XZ 流](lzma/01_encode_buffered_xz.xl)、[限制解压输出](lzma/02_bound_restored_bytes.xl) | `file_transaction.xl` 演示取消后的目标保留与重试。 |
+| `compression/miniz.xl` | [读取 zlib 头](miniz/01_read_zlib_header.xl)、[拒绝截断流](miniz/02_reject_short_stream.xl) | `streaming.xl` 演示压缩和解压过程的分块与累计字节数。 |
+| `compression/snappy.xl` | [读流标识](snappy/01_read_stream_identifier.xl)、[跨块解码标识](snappy/02_decode_split_input.xl) | `framed_records.xl` 演示逐字节输入、空块和多个流标识。 |
+| `compression/tar.xl` | [读归档条目](tar/01_read_named_entries.xl)、[读取压缩归档](tar/02_read_compressed_archive.xl) | `append.xl` 演示追加条目，`metadata.xl` 演示归档元数据。 |

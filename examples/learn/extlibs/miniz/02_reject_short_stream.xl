@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/extlibs/miniz/02_reject_short_stream.xl
+// 需要 Windows 发行目录中的 Miniz 1.0.0。预期输出 incomplete zlib stream。
+// 把 omittedBytes 改成 0，观察完整流的输出。
+
+import miniz
+
+func main(...) as int
+    Buffer wire = miniz.compress("tea")
+    int omittedBytes = 1
+    assert wire.resize(wire.len() - omittedBytes)
+
+    // 即使只少了校验尾部的一个字节，解压器也会拒绝这条流。
+    try
+        println(miniz.decompress(wire).text())
+    catch IOError
+        println("incomplete zlib stream")
+    end
+    return 0
+end

@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/extlibs/tar/01_read_named_entries.xl
+// 需要 Windows 发行目录中的 TAR 1.0.0。预期逐行输出 menu/tea.txt、tea、menu/rice.txt、rice。
+// 交换添加顺序，核对读端的遍历顺序。
+
+import tar
+
+func main(...) as int
+    auto writer = tar.create()
+    writer.add("menu/tea.txt", "tea")
+    writer.add("menu/rice.txt", "rice")
+
+    // 每次 next 将读端移到一个条目，再读取该条目的名称和内容。
+    auto reader = tar.open(writer.finish())
+    while reader.next()
+        println(reader.info().name)
+        println(reader.readText())
+    end
+    return 0
+end

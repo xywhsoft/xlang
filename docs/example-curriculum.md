@@ -127,6 +127,8 @@ python -X utf8 tools/check_learning_examples.py --aot --with-local-services --le
 
 第二十六批把 HTTP 扩展拆成地址与请求参数、正文、表单与本机交换。Windows 上共有十四课，分属九个 `xhttp` 包。最后一课用标准库 TCP 传输实际的 multipart 表单，按 Content-Length 读取完整正文后取出字段，并用 HTTP 应答确认接收。[HTTP 扩展路线](../examples/learn/extlibs/xhttp/README.md)对照六份原版应用脚本，并记录当前 `xhttp.client`、`xhttp.body_file` 的导入限制。
 
+第二十七批将 Bz2、LZ4、LZMA、Miniz、Snappy 和 TAR 的原版范例拆成十二个 Windows 短课。路线从 UTF-8 和二进制数据往返推进到串联成员、分段输入、截断与输出限额。TAR 两课先读带路径的条目，再在临时目录保存 gzip 压缩归档并查找其中一项。旧扩展库专题对照补上六份入口。
+
 在两平台发行目录都就绪后，用库存工具核对每个已安装包的版本、包内示例、学习课程及旧中央范例路径。切换旧入口前，可以用这份报告找出尚无课程或版本无法匹配的包。
 
 ```sh

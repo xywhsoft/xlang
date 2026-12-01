@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/extlibs/lzma/01_encode_buffered_xz.xl
+// 需要 Windows 发行目录中的 LZMA 1.0.0。预期依次输出 0、fd377a585a00 和 tea menu。
+// 更改第二次输入，再核对压缩头和明文。
+
+import lzma
+
+func main(...) as int
+    // 这个压缩器暂存输入，到 finish 才编码完整的 XZ 流。
+    auto encoder = lzma.compressor()
+    encoder.update("tea")
+    encoder.update(" menu")
+    println(encoder.drain().len())
+    assert encoder.finish()
+
+    Buffer packed = encoder.drain()
+    println(packed.hex(size = 6))
+    println(lzma.decompress(packed).text())
+    return 0
+end

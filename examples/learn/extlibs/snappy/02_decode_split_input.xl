@@ -1,0 +1,25 @@
+// 运行 xl run examples/learn/extlibs/snappy/02_decode_split_input.xl
+// 需要 Windows 发行目录中的 Snappy 1.0.0。预期依次输出 0、tea menu 和 1。
+// 把分段位置改成 8，核对最终内容。
+
+import snappy
+
+func main(...) as int
+    Buffer first = snappy.compress("tea menu")
+    int split = 5
+    Buffer second = Buffer(first)
+    assert second.remove(0, split)
+    assert first.resize(split)
+
+    auto decoder = snappy.decompressor()
+    // 第一段只到流标识中间，解压器会留下尚未读完的标识。
+    decoder.update(first)
+    Buffer restored = decoder.drain()
+    println(restored.len())
+    decoder.update(second)
+    assert decoder.finish()
+    assert restored.append(decoder.drain())
+    println(restored.text())
+    println(decoder.members)
+    return 0
+end

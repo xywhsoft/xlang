@@ -274,12 +274,9 @@
 
 - [在无窗口的 XUI 中构建路径](xui/01_headless_path.xl)
 
-## 压缩
+## 压缩与归档
 
-### ZIP 1.0.0（Windows）
-
-- [在内存中创建并读回 ZIP 归档](zip/01_in_memory_archive.xl)
-- [按归档内的路径查找条目](zip/02_find_entry.xl)
+先压缩一段文本或二进制数据，再练习分块、成员边界、截断和输出上限。最后用 ZIP 或 TAR 打包多个带路径的条目。TAR 课把完整归档再压成 gzip 文件。
 
 ### Zstd 1.0.0（Windows）
 
@@ -294,6 +291,41 @@
 
 - [压缩并还原含零字节的数据](brotli/01_round_trip_bytes.xl)
 - [限制解压后的输出大小](brotli/02_limit_output.xl)
+
+### Bz2 1.0.0（Windows）
+
+- [压缩并还原 UTF-8 文本](bz2/01_round_trip_utf8.xl)
+- [拼接两个独立压缩成员并一起解码](bz2/02_join_compressed_members.xl)
+
+### LZ4 1.0.0（Windows）
+
+- [从 LZ4 帧恢复带零字节的原数据](lz4/01_restore_binary_bytes.xl)
+- [分段输入并收集完整压缩帧](lz4/02_drain_compressed_chunks.xl)
+
+### LZMA 1.0.0（Windows）
+
+- [暂存分段输入并生成 XZ 流](lzma/01_encode_buffered_xz.xl)
+- [为 XZ 解压结果设字节上限](lzma/02_bound_restored_bytes.xl)
+
+### Miniz 1.0.0（Windows）
+
+- [读取 zlib 头并还原文本](miniz/01_read_zlib_header.xl)
+- [拒绝缺少尾部校验字节的 zlib 流](miniz/02_reject_short_stream.xl)
+
+### Snappy 1.0.0（Windows）
+
+- [观察 Snappy 流标识并恢复原文](snappy/01_read_stream_identifier.xl)
+- [把流标识分成两段再解码](snappy/02_decode_split_input.xl)
+
+### ZIP 1.0.0（Windows）
+
+- [在内存中创建并读回 ZIP 归档](zip/01_in_memory_archive.xl)
+- [按归档内的路径查找条目](zip/02_find_entry.xl)
+
+### TAR 1.0.0（Windows）
+
+- [顺序读取归档内的路径与内容](tar/01_read_named_entries.xl)
+- [保存压缩归档并从中查找一项](tar/02_read_compressed_archive.xl)
 
 ## 查找、缓存与统计
 

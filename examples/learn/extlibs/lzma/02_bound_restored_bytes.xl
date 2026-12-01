@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/extlibs/lzma/02_bound_restored_bytes.xl
+// 需要 Windows 发行目录中的 LZMA 1.0.0。预期输出 output too large。
+// 把输出上限改成 8，再运行一次。
+
+import lzma
+
+func main(...) as int
+    Buffer packed = lzma.compress("tea menu")
+    try
+        // maxOutput 约束解压结果的字节数。
+        Buffer restored = lzma.decompress(packed, maxOutput = 4)
+        println(restored.text())
+    catch RangeError
+        println("output too large")
+    end
+    return 0
+end

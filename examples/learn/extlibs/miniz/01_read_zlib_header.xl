@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/miniz/01_read_zlib_header.xl
+// 需要 Windows 发行目录中的 Miniz 1.0.0。预期依次输出 78 和 tea。
+// 把原文换成 rice，比较 zlib 头的首字节和解压结果。
+
+import miniz
+
+func main(...) as int
+    Buffer wire = miniz.compress("tea")
+    // 默认输出带 zlib 头与尾部校验，首字节按十六进制显示。
+    println(wire.hex(size = 1))
+    println(miniz.decompress(wire).text())
+    return 0
+end
