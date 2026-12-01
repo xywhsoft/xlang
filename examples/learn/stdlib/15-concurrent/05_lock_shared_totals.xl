@@ -1,0 +1,33 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/05_lock_shared_totals.xl
+// 预期依次输出 2 和 12。把第二笔数量改成 10，核对合计。
+
+class Tally
+    int entries = 0
+    int total = 0
+end
+
+func countEntry(Tally tally, mutex guard, int amount) as func() as int
+    return func() as int
+        assert guard.lock()
+        try
+            // 同一把锁保护两个字段，让一笔登记和合计一起更新。
+            tally.entries += 1
+            tally.total += amount
+        finally
+            assert guard.unlock()
+        end
+        return 0
+    end
+end
+
+func main(...) as int
+    auto tally = Tally()
+    auto guard = mutex()
+    auto first = thread(countEntry(tally, guard, 5))
+    auto second = thread(countEntry(tally, guard, 7))
+    assert first.waitTimeout(5000) and second.waitTimeout(5000)
+    assert first.exitCode() == 0 and second.exitCode() == 0
+    println(tally.entries)
+    println(tally.total)
+    return 0
+end

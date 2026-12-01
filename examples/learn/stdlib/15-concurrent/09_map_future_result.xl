@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/09_map_future_result.xl
+// 预期输出 12。把待处理的数量改成 7，再核对转换结果。
+
+func readCount() as int
+    return 6
+end
+
+func double(int value) as int
+    return value * 2
+end
+
+// then 用前一个任务的成功结果调用转换函数，并给出一个新的 Future。
+auto converted = task.spawn(readCount).then(double)
+println(await converted)

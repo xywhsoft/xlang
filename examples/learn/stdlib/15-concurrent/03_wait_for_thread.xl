@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/03_wait_for_thread.xl
+// 预期输出 12。把工作线程的返回值改成 24，再核对结果。
+
+func main(...) as int
+    auto worker = thread(func() as int
+        return 12
+    end)
+
+    // 先等线程结束。exitCode 读取线程返回的整数。
+    assert worker.waitTimeout(5000)
+    println(worker.exitCode())
+    return 0
+end

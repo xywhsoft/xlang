@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/14_propagate_cancellation.xl
+// 预期依次输出 false、true 和 true。改为请求取消 child，再观察父令牌。
+
+import concurrent
+
+auto parent = CancellationSource()
+auto child = CancellationSource(parent.token)
+println(child.token.isCancellationRequested)
+// 取消从父源传播到子源，子源也可以单独取消。
+assert parent.cancel()
+println(parent.token.isCancellationRequested)
+println(child.token.isCancellationRequested)

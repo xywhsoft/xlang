@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/11_collect_pool_results.xl
+// 预期依次输出 12、35 和 2。将第二个矩形的边长 7 改成 8。
+
+import concurrent
+
+func rectangle(int width, int height) as func() as int
+    return func() as int
+        return width * height
+    end
+end
+
+// 池固定使用两个工作线程。队列可容纳八个等待任务。
+auto pool = TaskPool(2, 8)
+pool.start()
+auto first = pool.submit(rectangle(3, 4))
+auto second = pool.submit(rectangle(5, 7))
+pool.close()
+assert pool.wait(5000)
+println(await first)
+println(await second)
+println(int(pool.snapshot().completed))

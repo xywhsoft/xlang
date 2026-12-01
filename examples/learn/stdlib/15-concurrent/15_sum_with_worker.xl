@@ -1,0 +1,46 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/15_sum_with_worker.xl
+// 预期输出 total=10。将任务列表再加上 5，核对工作线程汇总的结果。
+
+func sumJobs(channel<int> jobs, channel<int> answers) as func() as int
+    return func() as int
+        int total = 0
+        while true
+            auto status, value = jobs.recvTimeout(5000)
+            if status == channelStatus.closed then
+                break
+            end
+            if status != channelStatus.ok or value == null then
+                return 1
+            end
+            total += value
+        end
+        return answers.sendTimeout(total, 5000) ? 0 : 2
+    end
+end
+
+func main(...) as int
+    channel<int> jobs = channel::<int>(1)
+    channel<int> answers = channel::<int>(1)
+    auto worker = thread(sumJobs(jobs, answers))
+    int total = 0
+    try
+        array<int> work = [2, 3, 5]
+        for value in work
+            assert jobs.sendTimeout(value, 5000)
+        end
+        // 关闭输入表示没有后续任务，工作线程会先取完已经入队的值。
+        jobs.close()
+        auto status, received = answers.recvTimeout(5000)
+        if status != channelStatus.ok or received == null then
+            throw RuntimeError "missing worker result"
+        end
+        total = received
+    finally
+        jobs.close()
+        answers.close()
+        assert worker.waitTimeout(5000)
+    end
+    assert worker.exitCode() == 0
+    println("total=" + string(total))
+    return 0
+end

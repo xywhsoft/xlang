@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/08_read_thread_local.xl
+// 预期依次输出 unset、worker 和 main。改掉主线程的标签，再比较两端读到的值。
+
+import concurrent
+
+func main(...) as int
+    auto label = ThreadLocal::<string>()
+    label.set("main")
+    auto worker = thread(func() as int
+        // 同一对象在每个线程中各自保存一份值。
+        println(label.get() ?? "unset")
+        label.set("worker")
+        println(label.get() ?? "unset")
+        return 0
+    end)
+    assert worker.waitTimeout(5000)
+    assert worker.exitCode() == 0
+    println(label.get() ?? "unset")
+    label.close()
+    return 0
+end

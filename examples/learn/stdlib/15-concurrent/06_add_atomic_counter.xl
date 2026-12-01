@@ -1,0 +1,24 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/06_add_atomic_counter.xl
+// 预期输出 6。把每个线程的循环次数改成 4，再计算总数。
+
+import concurrent
+
+func increment(AtomicInt64 count) as func() as int
+    return func() as int
+        for step in range(3)
+            // 一次 fetchAdd 完成读取和加一，中间不会被另一次更新覆盖。
+            count.fetchAdd(1)
+        end
+        return 0
+    end
+end
+
+func main(...) as int
+    auto count = AtomicInt64()
+    auto first = thread(increment(count))
+    auto second = thread(increment(count))
+    assert first.waitTimeout(5000) and second.waitTimeout(5000)
+    assert first.exitCode() == 0 and second.exitCode() == 0
+    println(count.load())
+    return 0
+end

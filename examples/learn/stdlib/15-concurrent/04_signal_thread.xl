@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/04_signal_thread.xl
+// 预期依次输出 false 和 23。把信号后的返回值改成 24，再运行一次。
+
+import concurrent
+
+func main(...) as int
+    auto gate = Event()
+    println(gate.tryWait())
+
+    auto worker = thread(func() as int
+        if gate.wait(5000) then
+            return 23
+        end
+        return 1
+    end)
+    // 用事件通知线程继续。信号可以在线程开始等待之前发出。
+    gate.set()
+    assert worker.waitTimeout(5000)
+    println(worker.exitCode())
+    return 0
+end

@@ -94,10 +94,34 @@
 - [运行子进程并读取标准输出](07-process/02_capture_output.xl)
 - [读取子进程的退出码和成功状态](07-process/03_check_exit_code.xl)
 
-## 并发通道
+## 并发
+
+### 线程和共享状态
+
+- [等待工作线程并读取返回值](15-concurrent/03_wait_for_thread.xl)
+- [用事件通知线程继续](15-concurrent/04_signal_thread.xl)
+- [用互斥锁更新一组共享字段](15-concurrent/05_lock_shared_totals.xl)
+- [让两个线程原子地累加同一个计数](15-concurrent/06_add_atomic_counter.xl)
+- [获取并归还信号量的许可](15-concurrent/07_borrow_semaphore_slot.xl)
+- [让每个线程保存自己的值](15-concurrent/08_read_thread_local.xl)
+
+### 任务与结果
+
+- [转换 Future 的成功结果](15-concurrent/09_map_future_result.xl)
+- [启动并等待一组任务](15-concurrent/10_join_task_group.xl)
+- [从有界工作池读取多个结果](15-concurrent/11_collect_pool_results.xl)
+- [用 Promise 交付一次结果](15-concurrent/12_resolve_promise_once.xl)
+
+### 通道与取消
 
 - [通过有容量的通道发送并取回一个值](15-concurrent/01_channel_value.xl)
 - [区分通道接收超时与已关闭](15-concurrent/02_channel_timeout.xl)
+- [取消正在等待的通道接收](15-concurrent/13_cancel_channel_wait.xl)
+- [把取消请求传给子取消源](15-concurrent/14_propagate_cancellation.xl)
+
+### 综合练习
+
+[用工作线程汇总任务](15-concurrent/15_sum_with_worker.xl)。主线程逐个发送数值，再关闭输入通道，工作线程取完队列中的值后经第二个通道送回总数。改动输入列表即可核对汇总，等待和发送均有时限。
 
 ## 摘要
 

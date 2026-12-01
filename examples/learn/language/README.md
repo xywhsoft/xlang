@@ -119,3 +119,5 @@
 - [等待异步函数返回结果](09-async/01_await_value.xl)
 - [调度普通函数并等待结果](09-async/02_spawn_function.xl)
 - [捕捉 await 传播的错误](09-async/03_catch_await_error.xl)
+
+接下来可以练[标准库并发](../stdlib/README.md#并发)，学习线程之间的共享状态、结果交接和取消。

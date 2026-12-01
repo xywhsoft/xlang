@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/13_cancel_channel_wait.xl
+// 预期依次输出 true 和 missing。把 cancel 那行换成 assert inbox.trySend("tea")。
+
+import concurrent
+
+channel<string> inbox = channel::<string>(1)
+auto source = CancellationSource()
+try
+    // 接收方持有取消令牌，请求方保留发起取消的源。
+    auto pending = inbox.recvAsyncCancel(source.token)
+    assert source.cancel()
+    auto result = await pending
+    println(result.status == channelStatus.cancelled)
+    println(result.value ?? "missing")
+finally
+    inbox.close()
+end

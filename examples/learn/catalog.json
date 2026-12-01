@@ -730,6 +730,71 @@
       "stdout": "true\ntrue\n"
     },
     {
+      "path": "stdlib/15-concurrent/03_wait_for_thread.xl",
+      "title": "等待工作线程并读取返回值",
+      "stdout": "12\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/04_signal_thread.xl",
+      "title": "用事件通知线程继续",
+      "stdout": "false\n23\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/05_lock_shared_totals.xl",
+      "title": "用互斥锁更新一组共享字段",
+      "stdout": "2\n12\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/06_add_atomic_counter.xl",
+      "title": "让两个线程原子地累加同一个计数",
+      "stdout": "6\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/07_borrow_semaphore_slot.xl",
+      "title": "获取并归还信号量的许可",
+      "stdout": "true\nfalse\ntrue\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/08_read_thread_local.xl",
+      "title": "让每个线程保存自己的值",
+      "stdout": "unset\nworker\nmain\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/09_map_future_result.xl",
+      "title": "转换 Future 的成功结果",
+      "stdout": "12\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/10_join_task_group.xl",
+      "title": "启动并等待一组任务",
+      "stdout": "2\n8\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/11_collect_pool_results.xl",
+      "title": "从有界工作池读取多个结果",
+      "stdout": "12\n35\n2\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/12_resolve_promise_once.xl",
+      "title": "用 Promise 交付一次结果",
+      "stdout": "true\nfalse\ntea\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/13_cancel_channel_wait.xl",
+      "title": "取消正在等待的通道接收",
+      "stdout": "true\nmissing\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/14_propagate_cancellation.xl",
+      "title": "把取消请求传给子取消源",
+      "stdout": "false\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/15_sum_with_worker.xl",
+      "title": "用工作线程汇总任务",
+      "stdout": "total=10\n"
+    },
+    {
       "path": "stdlib/16-jsonl-report/01_ticket_report.xl",
       "title": "汇总 JSON Lines 工单并输出占比",
       "stdout": "Total tickets: 3\nOpen tickets: 2\nOpen share: 66.7%\n",

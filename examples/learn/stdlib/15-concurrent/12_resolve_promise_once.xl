@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/12_resolve_promise_once.xl
+// 预期依次输出 true、false 和 tea。将首次交付改成 rice，核对最终值。
+
+import concurrent
+
+auto producer = Promise::<string>()
+auto consumer = producer.future
+// Promise 交付一次，接收方可以通过 Future 读取它。
+println(producer.tryResolve("tea"))
+println(producer.tryResolve("coffee"))
+println(await consumer)

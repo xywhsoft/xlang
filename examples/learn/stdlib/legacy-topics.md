@@ -21,6 +21,7 @@
 | `core/stdlib_crt_math.xl` | [整数商和余数](06-math/02_divide_into_groups.xl)、[系数和指数](06-math/12_split_float_into_parts.xl) | IEEE 浮点分类、相邻浮点数、双曲函数和组合运算。 |
 | `core/stdlib_crt_numeric.xl` | [按类型范围解析](06-math/03_parse_bounded_integer.xl)、[检查距离参数](06-math/15_check_measured_distance.xl) | 不同整数位宽和进制、语法错误及浮点文本边界。 |
 | `core/stdlib_random.xl`、`core/stdlib_random_extended.xl` | [复现随机序列](06-math/13_replay_random_sequence.xl)、[比较随机区间](06-math/14_compare_random_ranges.xl) | Buffer 填充、洗牌和加密随机源。 |
+| `core/stdlib_future.xl` | [转换成功结果](15-concurrent/09_map_future_result.xl)、[等待任务组](15-concurrent/10_join_task_group.xl) | 用 Future 的 `catch` 恢复错误，用 `finally` 执行清理。 |
 | `process/stdlib_environment.xl`、`process/stdlib_process_run.xl` | [环境变量](07-process/01_environment.xl)、[子进程输出](07-process/02_capture_output.xl)、[退出码](07-process/03_check_exit_code.xl) | 区分缺失与空值、保留精确输出字节。 |
 | `crypto/stdlib_crypto.xl` | [SHA-256 摘要](08-crypto/01_sha256.xl) | 分块摘要、消息认证与加解密。 |
 | `net/stdlib_net_tcp_udp.xl` | [本机 TCP](09-network/02_loopback_tcp.xl)、[本机 UDP](09-network/03_loopback_udp.xl) | 读到指定长度、确认发送端地址与异步网络用法。 |

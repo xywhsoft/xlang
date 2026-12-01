@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/10_join_task_group.xl
+// 预期依次输出 2 和 8。把第二批的结果改成 7，核对总数。
+
+import concurrent
+
+async func countFirst() as int
+    return 3
+end
+
+async func countSecond() as int
+    return 5
+end
+
+auto group = task.group()
+auto first = group.start(countFirst)
+auto second = group.start(countSecond)
+// close 停止接收新任务。等这一组任务都结束，再汇总结果。
+assert group.close()
+assert group.joinTimeout(5000)
+println(int(group.snapshot().succeeded))
+println((await first) + (await second))

@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/07_borrow_semaphore_slot.xl
+// 预期依次输出 true、false 和 true。把初始许可数改成 0，再比较三次获取。
+
+// 这个信号量最多有一个许可。tryWait 在许可用尽时立即返回。
+sem slots = sem(1, 1)
+println(slots.tryWait())
+println(slots.tryWait())
+assert slots.post()
+println(slots.tryWait())
+assert slots.post()
