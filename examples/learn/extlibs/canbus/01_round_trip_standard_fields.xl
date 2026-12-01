@@ -1,0 +1,14 @@
+// xl run examples/learn/extlibs/canbus/01_round_trip_standard_fields.xl
+// 需要 Windows 发行目录中的 Canbus 1.0.0。预期输出 322、3、001122。
+// 练习：把 0x142 改为 0x143，观察第一行。
+
+import canbus
+
+func main(...) as int
+    // 使用包生成的十六进制表示。标准标识符为 11 位，DLC 记录载荷长度。
+    string frame = canbus.buildStd(0x142, 3, "001122")
+    println(canbus.getId(frame))
+    println(canbus.getDlc(frame))
+    println(canbus.getData(frame))
+    return 0
+end

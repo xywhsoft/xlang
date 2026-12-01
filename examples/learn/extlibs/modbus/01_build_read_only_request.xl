@@ -1,0 +1,11 @@
+// xl run examples/learn/extlibs/modbus/01_build_read_only_request.xl
+// 需要 Windows 发行目录中的 Modbus 1.0.0。预期输出 002a000000060703000a0002 和 12。
+// 练习：把要读取的寄存器数量改为 3，检查报文末尾。
+
+import modbus
+
+// 依次指定事务编号、单元编号、起始地址和数量。
+string encoded = modbus.buildReadHolding(42, 7, 10, 2)
+Buffer frame = modbus.hexToFrame(encoded)
+println(modbus.frameToHex(frame))
+println(frame.len())

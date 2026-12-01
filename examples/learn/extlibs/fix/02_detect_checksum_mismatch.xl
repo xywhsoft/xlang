@@ -1,0 +1,15 @@
+// xl run examples/learn/extlibs/fix/02_detect_checksum_mismatch.xl
+// 需要 Windows 发行目录中的 FIX 1.0.0。预期输出 true 和 false。
+// 练习：让替换后的字段值也使用 A，再比较第二行。
+
+import fix
+
+func main(...) as int
+    var fields = [fix.field(35, "0"), fix.field(112, "A")]
+    string original = fix.build("FIX.4.4", fields)
+    // 更改一个等长字段，保留原有的消息长度与校验和。
+    string changed = string.replace(original, "112=A\x01", "112=B\x01")
+    println(fix.validate(original))
+    println(fix.validate(changed))
+    return 0
+end

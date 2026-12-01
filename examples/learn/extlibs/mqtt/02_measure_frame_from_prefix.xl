@@ -1,0 +1,12 @@
+// xl run examples/learn/extlibs/mqtt/02_measure_frame_from_prefix.xl
+// 需要 Windows 发行目录中的 MQTT 1.0.0。预期输出 0 和 131。
+// 练习：把第二个前缀改为 307f，核对帧的总字节数。
+
+import mqtt
+
+func main(...) as int
+    // 0 表示剩余长度字段还没有收齐。完整前缀可给出应读取的总长度。
+    println(mqtt.frameSize(mqtt.hexToFrame("3080")))
+    println(mqtt.frameSize(mqtt.hexToFrame("308001")))
+    return 0
+end

@@ -1,0 +1,11 @@
+// xl run examples/learn/extlibs/ntp/01_read_client_header_bits.xl
+// 需要 Windows 发行目录中的 NTP 1.0.0。预期依次输出 48、4、3。
+// 练习：另外读取首字节最高的两位，核对闰秒标志。
+
+import ntp
+
+bytes request = codec.hexDecode(ntp.buildRequest())
+int first = int(request[0])
+println(request.length)
+println((first >> 3) & 7)
+println(first & 7)

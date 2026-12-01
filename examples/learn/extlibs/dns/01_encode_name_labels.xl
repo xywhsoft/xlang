@@ -1,0 +1,8 @@
+// xl run examples/learn/extlibs/dns/01_encode_name_labels.xl
+// 需要 Windows 发行目录中的 DNS 1.0.0。预期输出 03746561056c6f63616c00。
+// 练习：把 tea 改成 rice，观察首字节如何变化。
+
+import dns
+
+// 每个标签前写入自身长度。最后的零字节表示根标签。
+println(dns.encodeName("tea.local"))

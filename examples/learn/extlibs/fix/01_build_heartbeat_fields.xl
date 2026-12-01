@@ -1,0 +1,15 @@
+// xl run examples/learn/extlibs/fix/01_build_heartbeat_fields.xl
+// 需要 Windows 发行目录中的 FIX 1.0.0。预期输出 0 和 demo-42。
+// 练习：改动 TestReqID，核对解析得到的值。
+
+import fix
+
+func main(...) as int
+    // 标签 35 的值 0 表示心跳。标签 112 保存用于关联的 TestReqID。
+    var fields = [fix.field(35, "0"), fix.field(112, "demo-42")]
+    string message = fix.build("FIX.4.4", fields)
+    var decoded = fix.parse(message)
+    println(decoded["fields"][2]["value"])
+    println(decoded["fields"][3]["value"])
+    return 0
+end

@@ -1,0 +1,13 @@
+// xl run examples/learn/extlibs/coap/01_encode_get_path.xl
+// 需要 Windows 发行目录中的 CoAP 1.0.0。预期输出 40011234b3746561 和 4660。
+// 练习：把路径换成 /rice，观察十六进制报文的尾部。
+
+import coap
+
+func main(...) as int
+    string request = coap.get(0x1234, "/tea")
+    // 写入一个 Uri-Path 选项。消息编号保留在定长头部。
+    println(request)
+    println(coap.getMsgId(request))
+    return 0
+end

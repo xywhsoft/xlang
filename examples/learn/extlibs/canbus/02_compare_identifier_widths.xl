@@ -1,0 +1,18 @@
+// xl run examples/learn/extlibs/canbus/02_compare_identifier_widths.xl
+// 需要 Windows 发行目录中的 Canbus 1.0.0。预期输出 false、true、6、8。
+// 练习：在两个载荷中都追加一个字节，并把 DLC 改成 4。
+
+import canbus
+
+func main(...) as int
+    int dlc = 3
+    string payload = "aabbcc"
+    string standard = canbus.buildStd(0x142, dlc, payload)
+    string extended = canbus.buildExt(0x18FF1234, dlc, payload)
+    println(canbus.isExtended(standard))
+    println(canbus.isExtended(extended))
+    // 长度对应本包的字节表示。扩展标识符比标准标识符多占两个字节。
+    println(canbus.frameLen(standard))
+    println(canbus.frameLen(extended))
+    return 0
+end

@@ -1990,6 +1990,214 @@
         }
       },
       {
+        "path": "extlibs/canbus/01_round_trip_standard_fields.xl",
+        "title": "从标准 CAN 表示读回标识符、DLC 和载荷",
+        "stdout": "322\n3\n001122\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "canbus",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/canbus/02_compare_identifier_widths.xl",
+        "title": "比较标准和扩展标识符的表示",
+        "stdout": "false\ntrue\n6\n8\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "canbus",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/coap/01_encode_get_path.xl",
+        "title": "用一个 Uri-Path 选项构造 CoAP GET",
+        "stdout": "40011234b3746561\n4660\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "coap",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/coap/02_read_response_header.xl",
+        "title": "读取 CoAP 确认应答的头部",
+        "stdout": "2\n69\n7\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "coap",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/dns/01_encode_name_labels.xl",
+        "title": "把 DNS 名称编码成一组带长度的标签",
+        "stdout": "03746561056c6f63616c00\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "dns",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/dns/02_check_dotted_name.xl",
+        "title": "检查点分 DNS 名称的结构",
+        "stdout": "true\nfalse\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "dns",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/fix/01_build_heartbeat_fields.xl",
+        "title": "构造和读取 FIX 心跳字段",
+        "stdout": "0\ndemo-42\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "fix",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/fix/02_detect_checksum_mismatch.xl",
+        "title": "发现 FIX 字段被改动后的校验和错误",
+        "stdout": "true\nfalse\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "fix",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/modbus/01_build_read_only_request.xl",
+        "title": "构造只读 Modbus 寄存器请求",
+        "stdout": "002a000000060703000a0002\n12\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "modbus",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/modbus/02_decode_register_response.xl",
+        "title": "按联网字节序读取两个寄存器",
+        "stdout": "4660\n22136\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "modbus",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/modbus/03_read_exception_code.xl",
+        "title": "识别 Modbus 应答中的异常码",
+        "stdout": "2\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "modbus",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/mqtt/01_read_binary_publish_fields.xl",
+        "title": "读取带二进制载荷的 MQTT 发布帧",
+        "stdout": "stock/tea\n7\n410042\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "mqtt",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/mqtt/02_measure_frame_from_prefix.xl",
+        "title": "从 MQTT 前缀确定首帧总长度",
+        "stdout": "0\n131\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "mqtt",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/mqtt/03_acknowledge_publish_on_loopback.xl",
+        "title": "在回环 TCP 连接中确认一帧 MQTT 发布",
+        "stdout": "tea\n7\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "mqtt",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/ntp/01_read_client_header_bits.xl",
+        "title": "从 NTP 请求首字节读出版本和模式",
+        "stdout": "48\n4\n3\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "ntp",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/ntp/02_convert_transmit_timestamp.xl",
+        "title": "把 NTP 发送时间戳换算为 Unix 秒",
+        "stdout": "1700000000.5\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "ntp",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
         "path": "extlibs/aho-corasick/01_find_keyword_offsets.xl",
       "title": "定位多个关键词的字节区间",
       "stdout": "tea [4,7)\nrice [8,12)\n",

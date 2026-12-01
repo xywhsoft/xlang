@@ -251,6 +251,20 @@
 - [通过串口回环收发文本](serial/01_loopback_text.xl)
 - [在串口数据中保留零字节](serial/02_loopback_bytes.xl)
 
+## 报文构造与解析（Windows）
+
+先在内存里往返验证报文。MQTT 的最后一课在本机随机端口交换发布和确认帧，使用自建的两个 TCP 端点。
+
+- Canbus 1.0.0：[从标准表示读回标识符和数据](canbus/01_round_trip_standard_fields.xl)，[比较标准与扩展标识符](canbus/02_compare_identifier_widths.xl)。
+- Modbus 1.0.0：[构造只读寄存器请求](modbus/01_build_read_only_request.xl)，[读出寄存器值](modbus/02_decode_register_response.xl)，[识别异常码](modbus/03_read_exception_code.xl)。
+- CoAP 1.0.0：[构造单路径段 GET](coap/01_encode_get_path.xl)，[读取确认应答的头部](coap/02_read_response_header.xl)。
+- MQTT 1.0.0：[读回二进制发布帧的字段](mqtt/01_read_binary_publish_fields.xl)，[从前缀决定帧长度](mqtt/02_measure_frame_from_prefix.xl)，[在回环连接确认一次发布](mqtt/03_acknowledge_publish_on_loopback.xl)。
+- FIX 1.0.0：[构造和读取心跳字段](fix/01_build_heartbeat_fields.xl)，[校验被改动的消息](fix/02_detect_checksum_mismatch.xl)。
+- NTP 1.0.0：[读取请求的版本和模式](ntp/01_read_client_header_bits.xl)，[将应答时间戳换算为 Unix 秒](ntp/02_convert_transmit_timestamp.xl)。
+- DNS 1.0.0：[编码名称的标签](dns/01_encode_name_labels.xl)，[检查点分名称](dns/02_check_dotted_name.xl)。
+
+CoAP 课例使用单段路径。当前发行包对多段路径不断增加选项编号，规范要求后续 Uri-Path 仍用同一编号。[RFC 7252 §3.1](https://www.rfc-editor.org/rfc/rfc7252.html#section-3.1)
+
 ## 颜色与图像
 
 先读颜色和像素，再编码、缩放或比较小图。输入由程序生成，需要磁盘文件的课程会清理临时目录。

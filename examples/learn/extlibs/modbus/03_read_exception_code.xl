@@ -1,0 +1,9 @@
+// xl run examples/learn/extlibs/modbus/03_read_exception_code.xl
+// 需要 Windows 发行目录中的 Modbus 1.0.0。预期输出 2。
+// 练习：把末字节换成 03，核对读取的异常码。
+
+import modbus
+
+// 功能码 0x83 的高位表示异常。后续字节是异常码，接收方可据此处理失败。
+var reply = modbus.parseResponse("000100000003018302")
+println(reply["exceptionCode"])

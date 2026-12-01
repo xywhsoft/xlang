@@ -1,0 +1,9 @@
+// xl run examples/learn/extlibs/dns/02_check_dotted_name.xl
+// 需要 Windows 发行目录中的 DNS 1.0.0。预期输出 true 和 false。
+// 练习：移除第二个输入中多出来的点。
+
+import dns
+
+// 先检查文本是否符合本包的名称规则，再把它交给编码器。
+println(dns.validName("tea.local") != 0)
+println(dns.validName("tea..local") != 0)

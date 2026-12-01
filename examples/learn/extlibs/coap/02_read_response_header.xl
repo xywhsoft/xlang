@@ -1,0 +1,14 @@
+// xl run examples/learn/extlibs/coap/02_read_response_header.xl
+// 需要 Windows 发行目录中的 CoAP 1.0.0。预期输出 2、69、7。
+// 练习：用消息编号 8 生成应答，核对最后一行。
+
+import coap
+
+func main(...) as int
+    string reply = coap.response(7, 0x45, "tea")
+    // 类型 2 是 ACK，响应码 0x45 表示 2.05 Content。
+    println(coap.getType(reply))
+    println(coap.getCode(reply))
+    println(coap.getMsgId(reply))
+    return 0
+end

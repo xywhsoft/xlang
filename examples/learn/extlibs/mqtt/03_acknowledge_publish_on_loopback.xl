@@ -1,0 +1,45 @@
+// xl run examples/learn/extlibs/mqtt/03_acknowledge_publish_on_loopback.xl
+// 需要 Windows 发行目录中的 MQTT 1.0.0 和本机回环网络。
+// 预期输出 tea 和 7。练习：把发布帧的消息编号改成 8，核对确认帧。
+
+import mqtt
+
+func exchange(TcpStream client, TcpStream peer)
+    mqtt.sendFrame(client, mqtt.publishFrame(1, "stock", "tea", 7))
+    var incoming = mqtt.parseFrame(mqtt.recvFrame(peer))
+    assert incoming["type"] == 3
+    println(incoming["payload"])
+    // 收到发布帧后，用同一个消息编号生成 PUBACK。
+    mqtt.sendFrame(peer, mqtt.pubackFrame(int(incoming["packetId"])))
+    var ack = mqtt.parseFrame(mqtt.recvFrame(client))
+    assert ack["type"] == 4
+    println(ack["packetId"])
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto client = TcpStream(engine, listener.localAddress())
+            try
+                assert client.wait(TcpWait.open, 5000) == NetStatus.ok
+                auto peer = listener.accept(5000)
+                try
+                    exchange(client, peer)
+                finally
+                    peer.close()
+                end
+            finally
+                client.close()
+            end
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

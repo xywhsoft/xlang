@@ -1,0 +1,11 @@
+// xl run examples/learn/extlibs/modbus/02_decode_register_response.xl
+// 需要 Windows 发行目录中的 Modbus 1.0.0。预期输出 4660 和 22136。
+// 练习：把最后两个数据字节换成 0001，观察第二个寄存器。
+
+import modbus
+
+// 这份模拟应答包含两个寄存器，每个寄存器是联网字节序的 16 位值。
+var reply = modbus.parseResponse("00010000000701030412345678")
+for register in reply["values"]
+    println(register)
+end

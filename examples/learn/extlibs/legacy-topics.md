@@ -6,6 +6,14 @@
 
 | 原版脚本 | 逐课入口 | 深入练习 |
 | --- | --- | --- |
+| `net/canbus.xl` | [标准标识符和载荷往返](canbus/01_round_trip_standard_fields.xl)、[比较扩展表示](canbus/02_compare_identifier_widths.xl) | 原版还展示 8 字节载荷。 |
+| `net/modbus.xl` | [构造只读请求](modbus/01_build_read_only_request.xl)、[读回寄存器](modbus/02_decode_register_response.xl)、[检查异常码](modbus/03_read_exception_code.xl) | 原版还列出其他功能码的报文。 |
+| `net/coap.xl` | [构造单路径段 GET](coap/01_encode_get_path.xl)、[读取确认应答头](coap/02_read_response_header.xl) | 原版还展示 PUT 与参数名称。多段路径的现行编码限制见课程入口。 |
+| `net/mqtt.xl` | [读取二进制发布帧](mqtt/01_read_binary_publish_fields.xl)、[由前缀读帧长](mqtt/02_measure_frame_from_prefix.xl) | 原版还演示连接、订阅、心跳与载荷副本。 |
+| `net/mqtt_tcp.xl` | [在回环连接确认发布](mqtt/03_acknowledge_publish_on_loopback.xl) | 原版还演示 CONNECT、CONNACK 和 DISCONNECT。 |
+| `net/fix.xl` | [构造和读取心跳字段](fix/01_build_heartbeat_fields.xl)、[验证校验和](fix/02_detect_checksum_mismatch.xl) | 原版还构造另一种应用消息并查看标签顺序。 |
+| `net/ntp.xl` | [读取请求头](ntp/01_read_client_header_bits.xl)、[换算发送时间戳](ntp/02_convert_transmit_timestamp.xl) | 原版还将模拟时间与固定的本地参考值比较。 |
+| `net/dns.xl` | [把名称编码为标签](dns/01_encode_name_labels.xl)、[检查名称结构](dns/02_check_dotted_name.xl) | 原版还查查询类型、返回码和本机地址。 |
 | `media/libsndfile.xl` | [按扩展名查询容器](libsndfile/01_identify_format_from_extension.xl)、[拆分容器与样本格式](libsndfile/02_split_container_and_sample_format.xl) | 原版还分别比较多种容器和扩展名。 |
 | `media/opus.xl` | [读取帧时长](opus/01_read_frame_duration.xl)、[估算帧字节预算](opus/02_estimate_frame_byte_budget.xl) | 原版还查应用模式、频带和声道名称。 |
 | `media/portaudio.xl` | [计算缓冲区大小](portaudio/01_count_frame_bytes.xl)、[查询采样率表](portaudio/02_check_sample_rate_table.xl) | 原版还查询宿主 API 和样本格式名称。 |

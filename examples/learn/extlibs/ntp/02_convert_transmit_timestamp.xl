@@ -1,0 +1,10 @@
+// xl run examples/learn/extlibs/ntp/02_convert_transmit_timestamp.xl
+// 需要 Windows 发行目录中的 NTP 1.0.0。预期输出 1700000000.5。
+// 练习：把最后四个字节换成 00000000，观察小数部分。
+
+import ntp
+
+// 这份 48 字节的模拟报文带有固定的发送时间戳。后四字节为二进制小数。
+string reply = "2402" + string.repeat("00", 38) + "e8fe6f80" + "80000000"
+var decoded = ntp.parseResponse(reply)
+println(float.format(float(decoded["unixSeconds"]), ".1"))

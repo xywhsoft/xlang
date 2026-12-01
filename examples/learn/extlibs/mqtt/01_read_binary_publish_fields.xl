@@ -1,0 +1,16 @@
+// xl run examples/learn/extlibs/mqtt/01_read_binary_publish_fields.xl
+// 需要 Windows 发行目录中的 MQTT 1.0.0。预期依次输出 stock/tea、7、410042。
+// 练习：把末尾的 B 换成 C，核对载荷的十六进制表示。
+
+import mqtt
+
+func main(...) as int
+    Buffer body = Buffer(b"A\x00B")
+    Buffer packet = mqtt.publishFrame(1, "stock/tea", body, 7)
+    var message = mqtt.parseFrame(packet)
+    println(message["topic"])
+    println(message["packetId"])
+    // 单独读取载荷字节，保留内嵌的零字节。
+    println(mqtt.frameToHex(mqtt.payloadBytes(packet)))
+    return 0
+end
