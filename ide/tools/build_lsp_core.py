@@ -523,6 +523,16 @@ def prepare_native_sem(frontend: Path, output: Path, *, _current_unit_probe=Fals
     if current:
         from native_cursor_scalar_overlay import derive as derive_cursor_scalars
         source,cursor_scalars=derive_cursor_scalars(source)
+    literal_type='static const char* xl6SemLiteralExprTypeName(const XL6_AstNode* expr)\n{'
+    if source.count(literal_type)!=1:
+        raise ValueError('shared literal type helper changed; audit built-in constant completion')
+    source += """
+const char* xlsFrontendBuiltinLiteralType(XL6_AstKind kind)
+{
+    const XL6_AstNode literal={.kind=kind};
+    return xl6SemLiteralExprTypeName(&literal);
+}
+"""
     compiled.write_text(source, encoding='utf-8', newline='\n')
     return original, compiled, dict(source=str(original), sourceSha256=hashlib.sha256(body).hexdigest(),
         compiledSource=str(compiled), compiledSha256=sha(compiled),
@@ -620,7 +630,13 @@ def prepare_native_completion(frontend: Path, output: Path, namespaced: Path, *,
         ' if (' + prefix_filter + ') {' + observe + '1);return 1;}\n' +
         ' ' + observe + '0);\n' +
         ' return xlsCompletionAppendNative(q,name,kind,symbolId,selection,canonical);\n}\n')
-    source = source[:start] + '#include "analysis/frontend_completion_pool.inc"\n' + appender + pool_appender + filtered + source[end:]
+    constants = """
+int xlsFrontendCompletionAddBuiltinConstant(XL6_CompletionQuery* q,const char* name,char* canonical)
+{
+    return xlsCompletionAddOriginal(q,name,"constant",0,NULL,canonical);
+}
+"""
+    source = source[:start] + '#include "analysis/frontend_completion_pool.inc"\n' + appender + pool_appender + filtered + constants + source[end:]
     compiled = output / 'native_completion/xl6_completion.c'
     compiled.parent.mkdir(parents=True, exist_ok=True)
     compiled.write_text(source, encoding='utf-8', newline='\n')

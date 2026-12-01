@@ -199,10 +199,10 @@ static xls_semantic_completion* createBody(xls_context* context,const char* entr
     if(!xlsRawBodySealPreprocess(&r->report) || (rawScope && rawScope->deferred && (!okay || r->parse.diags.count)))retry=2;
     int deferredBodies=rawScope && rawScope->deferred;
     if(!deferredBodies)seed.memo=NULL;
-    int prefixBound=0;
+    xls_stdlib_completion_scope stdlibCompletion={0};
     if(okay && !retry) {
         if(signature) okay=xl6StdlibExpandModule(r->parse.root,&r->parse.diags);
-        else okay=xlsFrontendStdlibExpandCompletion(r->parse.root,&r->parse.diags,&r->query,&prefixBound);
+        else okay=xlsFrontendStdlibExpandCompletion(r->parse.root,&r->parse.diags,&r->query,&stdlibCompletion);
     }
     if(stopped(cancelled,user)) goto cancel;
     /* A successful cursor projection intentionally stops semantic checking
@@ -215,7 +215,7 @@ static xls_semantic_completion* createBody(xls_context* context,const char* entr
         snprintf(module,sizeof(module),"%s",*stem ? stem : "module"); xrtFree(stem);
         xls_completion_pool_scope pool;
         xlsCompletionPoolBegin(&pool,&r->query,reuse!=COMPLETION_FRESH && batch && syntax &&
-            !signature && !prefixBound ? wordProducerBudget() : 0);
+            !signature && !stdlibCompletion.prefixBound ? wordProducerBudget() : 0);
         xls_sem_call_control calls;
         xls_sem_storage_control storage;
         xlsFrontendSemStorageBegin(&storage,xlsFrontendSemStorageBudget());
@@ -239,6 +239,8 @@ static xls_semantic_completion* createBody(xls_context* context,const char* entr
                 seed.memo ? &seed.report : compatible ? oldReport : NULL,
                 seed.memo ? seed.memo : compatible ? memo : NULL,&r->memo,&r->semanticWork,&r->tail,&oldInputs,&inputs)<0;
         } else xl6SemCheckModuleWithQuery(r->parse.root,&r->parse.diags,module,0,&r->query);
+        if(!retry && r->query.available && !r->query.error && stdlibCompletion.namespaceName)
+            xlsFrontendStdlibCompleteConstants(&r->query,stdlibCompletion.namespaceName);
         r->poolComplete=xlsCompletionPoolEnd(&pool,&r->pool);
         xlsFrontendSemCallsEnd(&calls,&r->callWork);
         xlsFrontendSemStorageEnd(&storage,&r->storageWork);

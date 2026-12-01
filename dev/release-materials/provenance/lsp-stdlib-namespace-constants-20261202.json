@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "status": "passed",
+  "scope": "Native edit-time standard-library constant completion",
+  "cases": [
+    "typed literal with whole-token replacement",
+    "mixed function and constant prefix",
+    "nested constant-only namespace"
+  ],
+  "baselineControl": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0151-idle-rss-20261202\\constant-negative-control\\result.json",
+    "bytes": 258399,
+    "sha256": "523a1d0d4c25b06bda457e2135267ae36935c3551197fcab524ddcdfe6cf6851"
+  },
+  "windows": {
+    "server": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0151-idle-rss-20261202\\windows-builtin-constants-composed-image\\xlang-ls.exe",
+      "bytes": 11665098,
+      "sha256": "8dce72ee0c9a17f77595f57003309f3ba88d9392bdcf8b935d63f1fd8b8188e2"
+    },
+    "build": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0151-idle-rss-20261202\\windows-builtin-constants-composed-image\\build-result.json",
+      "bytes": 457168,
+      "sha256": "957a1c36e21115ce8f9aa7f63d3ec1439fe212b92c391da424c5e89eddcca8bc"
+    },
+    "protocol": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0151-idle-rss-20261202\\windows-constants-composed-protocol-1796159280955857700\\result.json",
+      "bytes": 28398,
+      "sha256": "a87b0733514fc54d94d48d530f4d1c72d37e5cac90ecb9cc0be1a3664152d28f"
+    },
+    "protocolGroups": 49,
+    "namespace": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0151-idle-rss-20261202\\windows-constants-composed-protocol-1796159280955857700\\namespace_completion\\result.json",
+      "bytes": 294023,
+      "sha256": "f020c8d4ef4e64a574812479f0dec4b110916d170f0a805d0cbfdf4e73b43234"
+    },
+    "namespaceCases": 18,
+    "gui": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0151-idle-rss-20261202\\gui-builtin-constants-composed\\paired-gui-qa-1796159294335230600\\result.json",
+      "bytes": 185934,
+      "sha256": "8d2884ed923c546ee620a5eb9c985d6bb72e16c1a743e6c30341030b9198e212"
+    },
+    "guiChecks": 13
+  },
+  "linux": {
+    "server": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0151-idle-rss-20261202\\linux-builtin-constants-composed-image\\xlang-ls",
+      "bytes": 6802752,
+      "sha256": "982a4280dd538fc72580e665aa6152e45e2270b781fcc7d1b873c6a5b1b13072"
+    },
+    "build": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0151-idle-rss-20261202\\linux-builtin-constants-composed-image\\build-result.json",
+      "bytes": 361289,
+      "sha256": "d12120759a3cc5c5833b4bd35033a7880da34bebc0594894587fa930790d05bb"
+    },
+    "protocol": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0151-idle-rss-20261202\\linux-constants-composed-protocol-verified\\result.json",
+      "bytes": 42885,
+      "sha256": "c95eb613bfb05e5f6161cf3dc7521e8e1ca75882feeb7f6b1028802dd73ded04"
+    },
+    "protocolGroups": 49,
+    "namespace": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0151-idle-rss-20261202\\linux-constants-composed-protocol-verified\\namespace_completion-result.json",
+      "bytes": 285088,
+      "sha256": "8107c5d2066cb78987f0225b5c00ab455122edd06c21ea33aae6641fb8320c85"
+    },
+    "namespaceCases": 18
+  },
+  "firstBuildControl": {
+    "receipt": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0151-idle-rss-20261202\\windows-constants-protocol-1796158846911930500\\result.json",
+      "bytes": 27957,
+      "sha256": "8d734c1bbcdf2585faf95f4c59461233453fe7f62800de9ea63eeebdf207052e"
+    },
+    "failed": [
+      "field_bindings",
+      "type_definition"
+    ],
+    "reason": "Scoped relink omitted the semantic field-binding overlay. The final producer ran the official overlay composition and verified that the derived callable unit was byte-identical."
+  },
+  "releaseStatus": "performance-pending"
+}

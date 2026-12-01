@@ -175,6 +175,32 @@ def main():
         cases.append(dict(name='local-object-shadows-standard-namespace', passed=True, result=value))
         c.stop()
 
+        c = client()
+        constant_body = ('func main(...) as int\n float pi=2.0\n'
+                         ' auto result = {}\n return 0\nend\n')
+        for version, (member, prefix, suffix, label, detail) in enumerate((
+            ('math.piSuffix', 'pi', 'Suffix', 'pi', 'float'),
+            ('math.p', 'p', '', 'pi', 'float'),
+            ('net.capability.ed', 'ed', '', 'edge', 'int'),
+        ), 1):
+            text = constant_body.format(member)
+            if version == 1:
+                c.open(entry, text)
+            else:
+                c.change(entry, text, version)
+            value, at = query(c, text, member.removesuffix(suffix), version)
+            assert value['available'] and value['guardScope'] == 'background-poll', value
+            item, = (i for i in value['items'] if i['label'] == label)
+            assert item['kind'] == 21 and item['detail'] == detail and 'declaration' not in item['data'], item
+            expected = dict(start=position(text, at-len(prefix)), end=position(text, at+len(suffix)))
+            assert item['textEdit'] == dict(newText=label, range=expected), item
+            if member == 'math.p':
+                assert any(i['kind'] == 3 and i['label'] == 'pow' for i in value['items']), value
+            else:
+                assert len(value['items']) == 1, value
+            cases.append(dict(name=f'standard-constant-namespace-{member}', passed=True, result=value))
+        c.stop()
+
         assert all(sha(p) == h for p, h in protected.items()) and sha(api) == original_api
         assert not compiler.exists()
         cases.append(dict(name='sources-restored-executables-and-unsaved-entry-unchanged-no-compiler', passed=True))
