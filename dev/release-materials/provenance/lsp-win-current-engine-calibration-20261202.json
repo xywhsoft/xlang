@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "status": "calibration-failed",
+  "scope": "Windows current-engine same-binary calibration",
+  "releaseStatus": "performance-pending",
+  "installedVersion": "0.110",
+  "installedServerSha256": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+  "candidateVersion": "0.136",
+  "candidateReport": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\windows-current-candidate-report.json",
+    "bytes": 2767,
+    "sha256": "a8ceb254cfd93daad89b3280f9df21455b06f9fc715333b0066c1fc6ed6f2bcb"
+  },
+  "qualification": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\windows-current-calibration-admission-3\\qualification.json",
+    "bytes": 4366,
+    "sha256": "01ffc3498d104f4c1917eb12cfdc07faf069264599ec4ce9b50a5ae3f6eaa90b"
+  },
+  "readiness": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\windows-current-calibration-readiness.json",
+    "bytes": 4606,
+    "sha256": "318f6e8975015e7808f938c8402073699915982d7e28ca77e291ba44ad52bdd3"
+  },
+  "installedRuntime": {
+    "xl.exe": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d",
+    "xl.dll": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341",
+    "xlc.dll": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide.exe": "1230bab2e0bed4f695fc0d7a3df89fbd161669e36b65f8744ab4d6caf2bd8ca8",
+    "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+    "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2"
+  },
+  "caseCount": 12,
+  "processes": 96,
+  "queries": 1440,
+  "retainedProcesses": 66,
+  "gateCount": 96,
+  "failedGates": [
+    "32-single-literal/first/wireP50",
+    "32-single-declaration/cold/wireP50",
+    "32-single-declaration/first/wireP50",
+    "32-single-declaration/hot/wireP95",
+    "32-single-declaration/hot/cpuP50",
+    "32-single-trailing-comment/exact/wireP50",
+    "32-imported-literal/exact/absoluteP50",
+    "32-imported-declaration/cold/wireP50",
+    "32-imported-declaration/first/wireP50",
+    "32-imported-declaration/exact/absoluteP50",
+    "32-imported-trailing-comment/exact/absoluteP50",
+    "512-single-literal/exact/absoluteP50",
+    "512-single-declaration/hot/wireP95",
+    "512-single-trailing-comment/hot/wireP50",
+    "512-imported-literal/exact/wireP50",
+    "512-imported-literal/exact/absoluteP50",
+    "512-imported-declaration/hot/wireP95",
+    "512-imported-declaration/exact/wireP50",
+    "512-imported-declaration/exact/absoluteP50",
+    "512-imported-trailing-comment/cold/wireP50",
+    "512-imported-trailing-comment/hot/wireP95",
+    "512-imported-trailing-comment/exact/wireP50"
+  ],
+  "minimumAvailableCommitGiB": 3.377429962158203
+}

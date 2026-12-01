@@ -446,6 +446,8 @@ Windows 发布目录更新 0.6.2 引擎后，同一候选通过 5 项 stdio 启�
 
 使用当前 0.6.2 引擎、匹配的命令目录和配套 Windows IDE，13 项界面联调全部通过。候选服务通过 48 组协议和 109,256 行工作区验收。12 场景正确性矩阵的 720 次请求语义结果一致，48 个服务进程正常退出。已核验同一组候选文件的摘要，随包状态为 `performance-pending`，等待正式性能校准和对照。[Windows 当前引擎正确性验收](../../dev/release-materials/provenance/lsp-current-engine-windows-correctness-20261202.json)
 
+当前引擎下的 Windows 同版本校准已完成。两组均启动同一份 0.110 服务，12 个场景共完成 1,440 次请求与 96 个进程。最低合格采样的可用提交额度为 3.38 GiB，96 项门槛中有 22 项超限。独立发布检查已按原始样本重算并确认 `calibration-failed`，候选的发布状态为 `performance-pending`。[当前引擎同版本校准](../../dev/release-materials/provenance/lsp-win-current-engine-calibration-20261202.json)
+
 ### 关闭后先释放编辑器快照，再归还空闲页
 
 工作区的后台刷新会等四个编辑器分析线程完成已关闭文档的快照释放，再按原有空闲调度提交回收。空工作区的前台符号查询仍可先返回。工作区恢复后继续使用当前文档和配置重新校验索引。
