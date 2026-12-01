@@ -1,0 +1,10 @@
+// xl run examples/learn/extlibs/pptx/01_convert_shape_position.xl
+// 需要 Windows 发行目录中的 PPTX 1.0.0。预期输出 25 和 2.5。
+// 练习：把形状位置改成 360000 EMU，核对两行输出。
+
+import pptx
+
+// 当前 emuToCm 返回厘米值的十倍，也就是整数毫米。
+int millimeters = pptx.emuToCm(900000)
+println(millimeters)
+println(float.format(float(millimeters) / 10.0, ".1"))

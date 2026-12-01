@@ -182,6 +182,7 @@ def recorded_evidence(runtime, platform, receipt, source_changes):
     expected = dict(evidence['runtime'])
     expected.update({f'extlibs/{name}/xlang.package.json': sha
                      for name, sha in evidence['extensionManifests'].items()})
+    expected.update(evidence.get('packageRuntimeAssetsSha256', {}))
     expected.update({f'examples/learn/{name}': sha for name, sha in receipt['sources'].items()})
     expected['examples/README.md'] = evidence['entrySha256']
     if platform == 'win_x64':

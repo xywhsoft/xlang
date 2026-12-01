@@ -1,0 +1,10 @@
+// xl run examples/learn/extlibs/barcode/02_read_ean13_guard_pattern.xl
+// 需要 Windows 发行目录中的 Barcode 1.0.0。预期输出 95 和 101。
+// 练习：替换 12 位编号，检查模块总数和起始保护条。
+
+import barcode
+
+var modules = barcode.ean13("690123456789")
+// 0 是空白，1 是线条。开头的 101 用于标记编码区起点。
+println(modules.length)
+println(string(modules[0]) + string(modules[1]) + string(modules[2]))

@@ -1,0 +1,16 @@
+// xl run examples/learn/extlibs/stb_truetype/01_measure_glyph_advance.xl
+// 需要 Windows 发行目录中的 stb_truetype 0.1.0 及包内 DejaVu 测试字体。
+// 预期输出 1401 和 14.10，分别为字体单位和像素。练习：把高度改成 48。
+
+import stb_truetype
+
+func main(...) as int
+    string fontPath = path.join(path.appDir(), "extlibs/stb_truetype/test/assets/DejaVuSans-test.ttf")
+    auto font = stb_truetype.load(fontPath)
+    int advance = int(font.advance(c_int(0x41)))
+    float pixels = float(advance) * float(font.scale(c_double(24.0)))
+    // 前进量决定下一个字形的起点；乘以字号对应的比例得到像素。
+    println(advance)
+    println(float.format(pixels, ".2"))
+    return 0
+end

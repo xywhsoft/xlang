@@ -153,6 +153,8 @@ python -X utf8 tools/check_learning_examples.py --aot --with-local-services --le
 
 第三十九批增加十八个 Windows 短课，涵盖十个扩展包。文本路线从 UTF-8 计数、参数引号和 HCL 查询推进到 XRegex 回调与模式集合。数值路线先换算单位、比较统计量，再验证矩阵的逆与浮点环境的恢复。ICU 和 Jieba 课例使用当前包中的编码宽度和码点计数接口。旧扩展范例对照补上十一份原版脚本的入口。
 
+第四十批增加十四个 Windows 短课，涵盖八个扩展包。二维码与条码路线从版本、校验位和保护条推进到写出 SVG。字形课使用包内 DejaVu 字体子集测量前进量、栅格化和检查码点覆盖。其他课例读取当前图形与文档包提供的度量或单位换算结果。旧扩展范例对照补上八份原版脚本的入口。
+
 ## 两平台覆盖核对
 
 在两平台发行目录都就绪后，从仓库根目录运行库存工具。
@@ -167,10 +169,10 @@ python -X utf8 tools/learning_inventory.py --report build/learning-examples/cove
 
 | 本地发行目录 | 语言特性 | 标准库 | 扩展库课程 | 有课的公开包 | 旧脚本已链接 / 总数 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Windows x64 | 93 | 125 | 208 | 104 / 208 | 208 / 806 |
+| Windows x64 | 93 | 125 | 222 | 112 / 208 | 216 / 806 |
 | Linux x64 | 93 | 125 | 35 | 15 / 15 | 4 / 308 |
 
-Windows 的 13 份原版入门教程、38 份[语言速查范例](../examples/learn/language/quick-reference-topics.md)、69 份[标准库专题](../examples/learn/stdlib/legacy-topics.md)、82 份[扩展专题](../examples/learn/extlibs/legacy-topics.md)和 6 份 HTTP 应用脚本已有课程链接。旧 HTTP 应用仍保留已记录的编译失败。Linux 的四份旧扩展脚本已有[原版扩展范例对照](../examples/learn/extlibs/legacy-linux.md)，原版 Redis 数据操作仍需专用本机服务。两端其余旧脚本按原目录列出，例如回归套件、独立应用和图形范例。
+Windows 的 13 份原版入门教程、38 份[语言速查范例](../examples/learn/language/quick-reference-topics.md)、69 份[标准库专题](../examples/learn/stdlib/legacy-topics.md)、90 份[扩展专题](../examples/learn/extlibs/legacy-topics.md)和 6 份 HTTP 应用脚本已有课程链接。旧 HTTP 应用仍保留已记录的编译失败。Linux 的四份旧扩展脚本已有[原版扩展范例对照](../examples/learn/extlibs/legacy-linux.md)，原版 Redis 数据操作仍需专用本机服务。两端其余旧脚本按原目录列出，例如回归套件、独立应用和图形范例。
 
 ## 参考
 

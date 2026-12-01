@@ -1,0 +1,12 @@
+// xl run examples/learn/extlibs/qr/01_measure_module_matrix.xl
+// 需要 Windows 发行目录中的 QR 1.0.0。预期依次输出 1、21、21。
+// 练习：把文本改成较长的库存编号，比较版本号和矩阵边长。
+
+import qr
+
+string label = "TEA"
+var modules = qr.matrix(label)
+// 每一行由深浅模块组成；边框由渲染函数另行添加。
+println(qr.version(label))
+println(modules.length)
+println(modules[0].length)

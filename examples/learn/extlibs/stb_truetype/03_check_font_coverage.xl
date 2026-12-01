@@ -1,0 +1,14 @@
+// xl run examples/learn/extlibs/stb_truetype/03_check_font_coverage.xl
+// 需要 Windows 发行目录中的 stb_truetype 0.1.0 及包内 DejaVu 测试字体。
+// 预期输出 true 和 true。练习：把查找的 B 改成 V，核对第二行。
+
+import stb_truetype
+
+func main(...) as int
+    string fontPath = path.join(path.appDir(), "extlibs/stb_truetype/test/assets/DejaVuSans-test.ttf")
+    auto font = stb_truetype.load(fontPath)
+    // 先检查字形是否存在。该字体子集包含 A 和 V，缺失字形返回索引 0。
+    println(font.glyphIndex(c_int(0x41)) > 0)
+    println(font.glyphIndex(c_int(0x42)) == 0)
+    return 0
+end

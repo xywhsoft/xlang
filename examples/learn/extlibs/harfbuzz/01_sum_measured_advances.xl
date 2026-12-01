@@ -1,0 +1,11 @@
+// xl run examples/learn/extlibs/harfbuzz/01_sum_measured_advances.xl
+// 需要 Windows 发行目录中的 HarfBuzz 1.0.0。预期输出 30.0 和 true。
+// 练习：把最后一个测量值改成 20.5，观察宽度判断。
+
+import harfbuzz
+
+// 输入是已取得的非负字形前进量，单位均为像素。
+string advances = "5.5,10,14.5"
+float width = harfbuzz.totalAdvance(advances)
+println(float.format(width, ".1"))
+println(width <= 32.0)

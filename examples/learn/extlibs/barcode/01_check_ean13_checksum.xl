@@ -1,0 +1,12 @@
+// xl run examples/learn/extlibs/barcode/01_check_ean13_checksum.xl
+// 需要 Windows 发行目录中的 Barcode 1.0.0。
+// 预期依次输出 6901234567892、true、false。练习：改动原始编号的末位。
+
+import barcode
+
+string digits = "690123456789"
+int check = barcode.checksumEan(digits)
+string code = digits + string(check)
+println(code)
+println(barcode.validateEan(code))
+println(barcode.validateEan(digits + string((check + 1) % 10)))

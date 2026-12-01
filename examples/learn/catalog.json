@@ -1618,6 +1618,206 @@
         }
       },
       {
+        "path": "extlibs/barcode/01_check_ean13_checksum.xl",
+        "title": "计算并核对 EAN-13 校验位",
+        "stdout": "6901234567892\ntrue\nfalse\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "barcode",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/barcode/02_read_ean13_guard_pattern.xl",
+        "title": "从 EAN-13 模块中读取起始保护条",
+        "stdout": "95\n101\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "barcode",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/barcode/03_write_upc_svg.xl",
+        "title": "写出可调整条高的 UPC-A SVG",
+        "stdout": "true\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "barcode",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "args": [
+          "upc.svg"
+        ]
+      },
+      {
+        "path": "extlibs/freetype/01_convert_point_size_to_pixels.xl",
+        "title": "把同一字号换算成两种分辨率下的像素",
+        "stdout": "16\n24\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "freetype",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/harfbuzz/01_sum_measured_advances.xl",
+        "title": "累加测得的字形前进量",
+        "stdout": "30.0\ntrue\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "harfbuzz",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/pdf/01_convert_points_to_millimeters.xl",
+        "title": "把点数换算成毫米",
+        "stdout": "2540\n25.40\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "pdf",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/pdfium/01_estimate_page_pixel_width.xl",
+        "title": "按目标 DPI 估算页面的像素宽度",
+        "stdout": "2000\n1440\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "pdfium",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/pptx/01_convert_shape_position.xl",
+        "title": "从 EMU 读出形状位置的毫米和厘米值",
+        "stdout": "25\n2.5\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "pptx",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/qr/01_measure_module_matrix.xl",
+        "title": "读取 QR 版本和模块矩阵边长",
+        "stdout": "1\n21\n21\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "qr",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/qr/02_compare_correction_levels.xl",
+        "title": "比较不同纠错级别需要的 QR 版本",
+        "stdout": "1\n2\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "qr",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/qr/03_write_scaled_svg.xl",
+        "title": "写出带静区和比例的 QR SVG",
+        "stdout": "87\ntrue\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "qr",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "args": [
+          "tea-qr.svg"
+        ]
+      },
+      {
+        "path": "extlibs/stb_truetype/01_measure_glyph_advance.xl",
+        "title": "把字形前进量从字体单位换成像素",
+        "stdout": "1401\n14.10\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "stb_truetype",
+          "version": "0.1.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            "test/assets/DejaVuSans-test.ttf",
+            "test/assets/LICENSE.dejavu.txt"
+          ]
+        }
+      },
+      {
+        "path": "extlibs/stb_truetype/02_print_glyph_mask.xl",
+        "title": "按像素查看栅格化字形",
+        "stdout": "...#...\n...#...\n..#.#..\n..#.#..\n.#...#.\n.#####.\n.#...#.\n#.....#\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "stb_truetype",
+          "version": "0.1.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            "test/assets/DejaVuSans-test.ttf",
+            "test/assets/LICENSE.dejavu.txt"
+          ]
+        }
+      },
+      {
+        "path": "extlibs/stb_truetype/03_check_font_coverage.xl",
+        "title": "判断字体是否覆盖某个 Unicode 码点",
+        "stdout": "true\ntrue\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "stb_truetype",
+          "version": "0.1.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            "test/assets/DejaVuSans-test.ttf",
+            "test/assets/LICENSE.dejavu.txt"
+          ]
+        }
+      },
+      {
         "path": "extlibs/aho-corasick/01_find_keyword_offsets.xl",
       "title": "定位多个关键词的字节区间",
       "stdout": "tea [4,7)\nrice [8,12)\n",

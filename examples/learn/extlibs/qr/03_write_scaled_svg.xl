@@ -1,0 +1,33 @@
+// xl run examples/learn/extlibs/qr/03_write_scaled_svg.xl -- tea-qr.svg
+// 需要 Windows 发行目录中的 QR 1.0.0，以及一个尚不存在的可写输出路径。
+// 预期输出 87 和 true，并生成 SVG。练习：换个文件名，把比例从 3 改成 4。
+
+import qr
+
+func main(...) as int
+    if arg.length != 2 then
+        println("Usage: pass a new SVG path")
+        return 2
+    end
+    string output = string(arg[1])
+    string label = "TEA"
+    int border = 4
+    int scale = 3
+    string image = qr.svg(label, "M", border, scale)
+
+    auto writer = io.openWriter(output, io.createNew)
+    try
+        writer.writeAll(image)
+    finally
+        writer.close()
+    end
+
+    // 静区加在矩阵四周，整幅图再按每模块像素数缩放。
+    var modules = qr.matrix(label, "M")
+    int size = (int(modules.length) + 2 * border) * scale
+    string viewBox = "viewBox=\"0 0 " + string(size) + " " + string(size) + "\""
+    string saved = file.readText(output)
+    println(size)
+    println(saved == image and string.contains(saved, viewBox) != 0)
+    return 0
+end

@@ -1,0 +1,30 @@
+// xl run examples/learn/extlibs/barcode/03_write_upc_svg.xl -- upc.svg
+// 需要 Windows 发行目录中的 Barcode 1.0.0，以及一个尚不存在的可写输出路径。
+// 预期输出 true，并生成 SVG。练习：换个文件名，把条高改成 48。
+
+import barcode
+
+func main(...) as int
+    if arg.length != 2 then
+        println("Usage: pass a new SVG path")
+        return 2
+    end
+    string output = string(arg[1])
+    string digits = "12345678901"
+    int height = 36
+    int scale = 2
+    string image = barcode.upcASvg(digits, height, scale)
+    auto writer = io.openWriter(output, io.createNew)
+    try
+        writer.writeAll(image)
+    finally
+        writer.close()
+    end
+
+    string saved = file.readText(output)
+    // 95 个 UPC-A 模块，加上两端各 9 个模块宽的静区。
+    int width = (95 + 2 * 9) * scale
+    string size = "viewBox=\"0 0 " + string(width) + " " + string(height) + "\""
+    println(saved == image and string.contains(saved, size) != 0)
+    return 0
+end

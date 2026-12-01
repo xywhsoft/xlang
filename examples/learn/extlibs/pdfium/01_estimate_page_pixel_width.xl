@@ -1,0 +1,11 @@
+// xl run examples/learn/extlibs/pdfium/01_estimate_page_pixel_width.xl
+// 需要 Windows 发行目录中的 PDFium 1.0.0。预期输出 2000 和 1440。
+// 练习：把目标分辨率改成 108 DPI，核对估算宽度。
+
+import pdfium
+
+// 缩放因子基于每英寸 72 点，以千分之一为单位返回。
+int scale = pdfium.dpiScaleX1000(144)
+int pagePoints = 720
+println(scale)
+println(int(pagePoints * scale / 1000))

@@ -1,0 +1,25 @@
+// xl run examples/learn/extlibs/stb_truetype/02_print_glyph_mask.xl
+// 需要 Windows 发行目录中的 stb_truetype 0.1.0 及包内 DejaVu 测试字体。
+// 预期在终端看到字形 A。练习：把码点改为 0x56，观察字形 V。
+
+import stb_truetype
+
+func main(...) as int
+    string fontPath = path.join(path.appDir(), "extlibs/stb_truetype/test/assets/DejaVuSans-test.ttf")
+    auto font = stb_truetype.load(fontPath)
+    auto glyph = font.bitmap(0x41, 12.0)
+    int width = int(glyph.width())
+    int height = int(glyph.height())
+    Buffer pixels = glyph.pixels()
+    assert width > 0 and height > 0 and pixels.len() == width * height
+
+    // 像素按行排列。用两个符号表现覆盖率是否达到一半。
+    for row in range(height)
+        string line = ""
+        for column in range(width)
+            line += pixels.byteAt(row * width + column) >= 128 ? "#" : "."
+        end
+        println(line)
+    end
+    return 0
+end

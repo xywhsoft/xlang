@@ -1,0 +1,10 @@
+// xl run examples/learn/extlibs/qr/02_compare_correction_levels.xl
+// 需要 Windows 发行目录中的 QR 1.0.0。预期输出 1 和 2。
+// 练习：把文本缩短为 "TEA"，再比较版本号。
+
+import qr
+
+// 同一文本选择不同纠错级别时，容纳它所需的版本可能不同。
+string label = "TEAPACKETS01234567"
+println(qr.version(label, "L"))
+println(qr.version(label, "H"))
