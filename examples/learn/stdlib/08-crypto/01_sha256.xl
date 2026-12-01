@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/08-crypto/01_sha256.xl
+// 预期输出 abc 对应的 64 个十六进制字符。
+// 试着把输入从 abc 改成 abcd，比较两次的长度和内容。
+
+bytes digest = crypto.sha256(b"abc")
+println(codec.hexEncode(digest))

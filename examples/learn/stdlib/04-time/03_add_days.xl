@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/04-time/03_add_days.xl
+// 预期输出 2024-03-01。试着将增量换成 -1。
+
+time current = #2024-02-29#
+time tomorrow = time.addDays(current, 1)
+println(time.format(tomorrow, "%F"))

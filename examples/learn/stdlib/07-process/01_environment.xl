@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/07-process/01_environment.xl
+// 预期输出 staging。试着读取另一个名称，观察默认文本。
+
+string key = "XLANG_LEARNING_EXAMPLE_PROFILE"
+env.set(key, "staging")
+println(env.get(key) ?? "default")
+env.remove(key)

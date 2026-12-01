@@ -1,0 +1,22 @@
+// 运行 xl run examples/learn/language/06-objects/05_inheritance.xl
+// 预期输出 tea: 2。试着给不同商品创建实例。
+
+class Product
+    string name = ""
+
+    create(string name)
+        self.name = name
+    end
+end
+
+class StockItem extends Product
+    int quantity = 0
+
+    create(string name, int quantity)
+        base(name)
+        self.quantity = quantity
+    end
+end
+
+StockItem item = StockItem("tea", 2)
+println(f"{item.name}: {item.quantity}")

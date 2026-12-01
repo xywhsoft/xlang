@@ -31,6 +31,7 @@
 
 - [用格式串显示日期](04-time/01_format_date.xl)
 - [将时间文本解析为 time](04-time/02_parse_time.xl)
+- [在日历日期上加天数](04-time/03_add_days.xl)
 
 ## 字节和编码
 
@@ -38,3 +39,19 @@
 
 - [读取包含零字节的数据长度](05-bytes/01_embedded_zero.xl)
 - [将原始字节编码为 Base64](05-bytes/02_base64.xl)
+
+## 数值计算
+
+- [计算非负数的平方根](06-math/01_square_root.xl)
+
+## 环境与进程
+
+- [在当前进程读写环境变量](07-process/01_environment.xl)
+
+## 摘要
+
+- [把 SHA-256 摘要显示成十六进制](08-crypto/01_sha256.xl)
+
+## 网络地址
+
+- [检查数字地址和端口](09-network/01_numeric_endpoint.xl)

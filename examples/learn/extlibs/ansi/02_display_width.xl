@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/extlibs/ansi/02_display_width.xl
+// 需要 ANSI 1.0.0。预期输出 3。
+// 试着在 A茶 后再加一个汉字。
+
+import ansi
+
+// 使用常见的终端列宽计算。A 占一列，茶占两列，颜色控制序列不占列。
+string styled = ansi.fg("A茶", 32)
+println(ansi.displayWidth(styled))

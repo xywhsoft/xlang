@@ -50,6 +50,11 @@
       "stdout": "3\n2\n1\n"
     },
     {
+      "path": "language/02-control/04_elseif.xl",
+      "title": "按顺序选择多个条件",
+      "stdout": "standard\n"
+    },
+    {
       "path": "language/03-functions/01_return_value.xl",
       "title": "由函数返回一个值",
       "stdout": "12\n"
@@ -110,6 +115,11 @@
       "stdout": "2\nfound\n"
     },
     {
+      "path": "language/04-data/07_sparse_list.xl",
+      "title": "保留列表中不连续的索引",
+      "stdout": "2\nwindow\n"
+    },
+    {
       "path": "language/05-errors/01_catch_value_error.xl",
       "title": "捕捉输入验证错误",
       "stdout": "quantity must be positive\n"
@@ -135,6 +145,11 @@
       "stdout": "ready: 3\n"
     },
     {
+      "path": "language/06-objects/05_inheritance.xl",
+      "title": "在子类构造时初始化基类",
+      "stdout": "tea: 2\n"
+    },
+    {
       "path": "language/07-modules/01_import_function.xl",
       "title": "从同目录的模块导入函数",
       "stdout": "12\n",
@@ -149,6 +164,11 @@
       "files": [
         "quantity.c"
       ]
+    },
+    {
+      "path": "language/09-async/01_await_value.xl",
+      "title": "等待异步函数返回结果",
+      "stdout": "42\n"
     },
     {
       "path": "stdlib/01-text/01_trim.xl",
@@ -201,6 +221,11 @@
       "stdout": "2024-02-29\n"
     },
     {
+      "path": "stdlib/04-time/03_add_days.xl",
+      "title": "在日历日期上加天数",
+      "stdout": "2024-03-01\n"
+    },
+    {
       "path": "stdlib/05-bytes/01_embedded_zero.xl",
       "title": "读取包含零字节的数据长度",
       "stdout": "3\n"
@@ -211,9 +236,56 @@
       "stdout": "AEFC\n"
     },
     {
+      "path": "stdlib/06-math/01_square_root.xl",
+      "title": "计算非负数的平方根",
+      "stdout": "5.0\n"
+    },
+    {
+      "path": "stdlib/07-process/01_environment.xl",
+      "title": "在当前进程读写环境变量",
+      "stdout": "staging\n"
+    },
+    {
+      "path": "stdlib/08-crypto/01_sha256.xl",
+      "title": "把 SHA-256 摘要显示成十六进制",
+      "stdout": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\n"
+    },
+    {
+      "path": "stdlib/09-network/01_numeric_endpoint.xl",
+      "title": "检查数字地址和端口",
+      "stdout": "8080\n"
+    },
+    {
+      "path": "extlibs/ansi/01_strip_style.xl",
+      "title": "从终端样式文本提取纯文本",
+      "stdout": "ready\n",
+      "extension": {
+        "name": "ansi",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "path": "extlibs/ansi/02_display_width.xl",
+      "title": "计算有颜色的文字占几列",
+      "stdout": "3\n",
+      "extension": {
+        "name": "ansi",
+        "version": "1.0.0"
+      }
+    },
+    {
       "path": "extlibs/cli/01_named_option.xl",
       "title": "读取命名命令行选项",
       "stdout": "4\n",
+      "extension": {
+        "name": "cli",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "path": "extlibs/cli/02_reject_option.xl",
+      "title": "从参数解析结果中检测未知选项",
+      "stdout": "unknown option\n",
       "extension": {
         "name": "cli",
         "version": "1.0.0"
@@ -277,6 +349,15 @@
       "path": "extlibs/yaml/04_emit_and_read.xl",
       "title": "输出 YAML 文档并读回",
       "stdout": "tea\n",
+      "extension": {
+        "name": "yaml",
+        "version": "2.0.0"
+      }
+    },
+    {
+      "path": "extlibs/yaml/05_stock_report.xl",
+      "title": "综合练习：从 YAML 配置生成库存报告",
+      "stdout": "tea: 3\nrice: 7\n",
       "extension": {
         "name": "yaml",
         "version": "2.0.0"

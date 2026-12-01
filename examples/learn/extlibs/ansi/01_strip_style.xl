@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/extlibs/ansi/01_strip_style.xl
+// 需要 ANSI 1.0.0。预期输出 ready。
+// 试着用 ansi.underline 替换 ansi.bold，再比较纯文本。
+
+import ansi
+
+string styled = ansi.bold("ready")
+println(ansi.strip(styled))

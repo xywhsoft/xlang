@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/yaml/05_stock_report.xl
+// 需要 YAML 2.0.0。预期依次输出 tea: 3 和 rice: 7。
+// 试着加入第三项，不改循环本身。
+
+import yaml
+
+string input = "stock:\n  - name: tea\n    quantity: 3\n  - name: rice\n    quantity: 7\n"
+yaml.Document config = yaml.parse(input)
+
+for index in range(config.count("/stock"))
+    string row = f"/stock/{index}"
+    string name = config.scalar(row + "/name") ?? "unknown"
+    string quantity = config.scalar(row + "/quantity") ?? "0"
+    println(f"{name}: {quantity}")
+end

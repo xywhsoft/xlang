@@ -15,11 +15,12 @@
 
 ## 控制流
 
-从一次选择开始，逐步学习两种重复方式。
+从一次选择开始，逐步学习两种循环和分支链。
 
 - [按条件选择分支](02-control/01_if_else.xl)
 - [用 range 重复累加](02-control/02_for_range.xl)
 - [在条件成立时重复](02-control/03_while.xl)
+- [按顺序选择多个条件](02-control/04_elseif.xl)
 
 ## 函数
 
@@ -42,6 +43,7 @@
 - [遍历数组的值](04-data/04_iterate_array.xl)
 - [用键查找字典中的值](04-data/05_dict_keys.xl)
 - [用集合判断成员是否存在](04-data/06_set_membership.xl)
+- [保留列表中不连续的索引](04-data/07_sparse_list.xl)
 
 ## 错误处理
 
@@ -57,6 +59,7 @@
 - [在对象方法中读写字段](06-objects/02_method.xl)
 - [用协议接受不同类型](06-objects/03_protocol.xl)
 - [匹配枚举并读取携带的值](06-objects/04_match_enum.xl)
+- [在子类构造时初始化基类](06-objects/05_inheritance.xl)
 
 ## 组织多文件程序
 
@@ -69,3 +72,9 @@
 从一个只接收和返回 C 整数的小函数开始。
 
 - [调用同目录的 C 函数](08-interop/01_call_c.xl)
+
+## 异步计算
+
+从一个有确定结果的异步函数学习 `future<T>` 和 `await`。
+
+- [等待异步函数返回结果](09-async/01_await_value.xl)

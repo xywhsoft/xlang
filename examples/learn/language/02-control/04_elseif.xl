@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/language/02-control/04_elseif.xl
+// 预期输出 standard。试着把重量改成 1、5 和 6。
+
+int kilograms = 3
+if kilograms <= 1 then
+    println("small")
+elseif kilograms <= 5 then
+    println("standard")
+else
+    println("large")
+end

@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/06-math/01_square_root.xl
+// 预期输出 5.0。试着换成 144.0。
+
+float square = 25.0
+float side = math.sqrt(square)
+println(float.format(side, ".1"))

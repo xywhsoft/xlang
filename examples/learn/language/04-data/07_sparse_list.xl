@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/language/04-data/07_sparse_list.xl
+// 预期依次输出 2、window。试着把第二项的索引改成 30 后读取它。
+
+list<string> seats = list[0: "aisle", 8: "window"]
+// length 数的是实际存放的项。
+println(seats.length)
+println(seats[8])

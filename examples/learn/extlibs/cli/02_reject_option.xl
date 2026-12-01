@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/cli/02_reject_option.xl
+// 需要 CLI 1.0.0。预期输出 unknown option。
+// 试着把数组改成 ["--jobs", "2"]，观察成功分支。
+
+import cli
+
+array<string> arguments = array["--jbos", "2"]
+var spec = {"options": {"jobs": "j"}}
+var result = cli.parse(arguments, spec)
+if result["ok"] == true then
+    println("valid options")
+else
+    println("unknown option")
+end

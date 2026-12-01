@@ -10,6 +10,7 @@
 - [读取 YAML 序列的长度和元素](yaml/02_read_sequence.xl)
 - [检查 YAML 解析失败](yaml/03_invalid_document.xl)
 - [输出 YAML 文档并读回](yaml/04_emit_and_read.xl)
+- [综合练习：从 YAML 配置生成库存报告](yaml/05_stock_report.xl)
 
 ## vCard 1.0.0
 
@@ -24,3 +25,11 @@
 从一个有默认值的命令行选项开始。
 
 - [读取命名命令行选项](cli/01_named_option.xl)
+- [从参数解析结果中检测未知选项](cli/02_reject_option.xl)
+
+## ANSI 1.0.0
+
+从去除颜色样式开始，再计算文字实际占用的终端列数。
+
+- [从终端样式文本提取纯文本](ansi/01_strip_style.xl)
+- [计算有颜色的文字占几列](ansi/02_display_width.xl)

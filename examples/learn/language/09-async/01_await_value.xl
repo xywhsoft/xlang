@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/language/09-async/01_await_value.xl
+// 预期输出 42。试着修改传给 twice 的数字。
+
+async func twice(int value) as int
+    return value * 2
+end
+
+// 调用异步函数返回 future<int>。用 await 取出整数结果。
+future<int> pending = twice(21)
+println(await pending)
