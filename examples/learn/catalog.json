@@ -878,8 +878,23 @@
       "title": "通过回环地址收发一个 UDP 数据报",
       "stdout": "tea\n"
     },
-    {
-      "path": "stdlib/10-http/01_parse_request.xl",
+      {
+        "path": "stdlib/09-network/04_resolve_numeric_endpoint_async.xl",
+        "title": "异步解析数字地址并读取端口",
+        "stdout": "1\n8081\n"
+      },
+      {
+        "path": "stdlib/09-network/05_wait_for_net_engine_shutdown.xl",
+        "title": "等待网络引擎的后台线程退出",
+        "stdout": "1\ntrue\n"
+      },
+      {
+        "path": "stdlib/09-network/06_find_loopback_interface.xl",
+        "title": "按接口标志找到本机回环",
+        "stdout": "true\n"
+      },
+      {
+        "path": "stdlib/10-http/01_parse_request.xl",
       "title": "从 HTTP 请求头读取方法和目标",
       "stdout": "GET\n/health\n"
     },
@@ -1101,6 +1116,38 @@
         "path": "stdlib/20-console/02_apply_named_style.xl",
         "title": "在支持的终端中用命名常量设置样式",
         "stdout": "status: ready\n"
+      },
+      {
+        "path": "stdlib/21-tls/01_verify_certificate_name.xl",
+        "title": "用同一条证书链比较不同服务器名称",
+        "stdout": "accepted\nrejected\n",
+        "files": [
+          "tls_lesson_identity.xl"
+        ]
+      },
+      {
+        "path": "stdlib/21-tls/02_take_client_hello.xl",
+        "title": "从 TLS 会话内存中取出 ClientHello",
+        "stdout": "true\n0\n",
+        "files": [
+          "tls_lesson_identity.xl"
+        ]
+      },
+      {
+        "path": "stdlib/21-tls/03_exchange_tls_records_in_memory.xl",
+        "title": "在内存中交换 TLS 记录并读取明文",
+        "stdout": "true\ntea\n",
+        "files": [
+          "tls_lesson_identity.xl"
+        ]
+      },
+      {
+        "path": "stdlib/21-tls/04_exchange_over_verified_loopback.xl",
+        "title": "在验证服务器身份后通过本机 TLS 发送消息",
+        "stdout": "ready\ntea\n",
+        "files": [
+          "tls_lesson_identity.xl"
+        ]
       },
       {
         "path": "extlibs/aho-corasick/01_find_keyword_offsets.xl",

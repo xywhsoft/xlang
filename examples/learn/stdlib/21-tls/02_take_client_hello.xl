@@ -1,0 +1,17 @@
+// xl run examples/learn/stdlib/21-tls/02_take_client_hello.xl
+// 预期输出 true 和 0，各占一行。使用同目录配套证书。
+// 练习：只取第一个字节，再观察第二行的剩余字节数。
+
+from "./tls_lesson_identity.xl" import lessonClientContext
+
+auto client = TlsSession(lessonClientContext(), "localhost")
+try
+    // 推进状态机后，待发送的 ClientHello 已可从内存取出。
+    auto status = client.drive()
+    assert status == TlsResult.ok or status == TlsResult.wouldBlock
+    bytes hello = client.takeCipher()
+    println(hello.length > 0)
+    println(client.pendingCipher)
+finally
+    client.dispose()
+end

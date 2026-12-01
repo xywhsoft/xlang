@@ -1,0 +1,18 @@
+// xl run examples/learn/stdlib/09-network/06_find_loopback_interface.xl
+// 前置条件：操作系统提供 IPv4 回环接口。预期输出 true。
+// 练习：在匹配成功时打印 name，比较不同机器上的接口名称。
+
+auto interfaces = net.interfaces()
+bool found = false
+for index in range(0, interfaces.count())
+    auto candidate = interfaces[index]
+    if candidate.isLoopback and candidate.ipv4Index > 0 then
+        // 用系统索引查回名称，避免假定接口的名称或排列顺序。
+        string name = candidate.name()
+        found = net.interfaceName(candidate.ipv4Index, net.familyIPv4) == name
+        if found then
+            break
+        end
+    end
+end
+println(found)

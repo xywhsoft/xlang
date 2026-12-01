@@ -1,0 +1,39 @@
+// xl run examples/learn/stdlib/21-tls/03_exchange_tls_records_in_memory.xl
+// 预期输出 true 和 tea，各占一行。使用同目录配套证书，全程在内存中。
+// 练习：把每次传递的密文字节上限改为 31，确认明文输出一致。
+
+from "./tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+
+func advance(TlsSession sender, TlsSession peer)
+    auto status = sender.drive()
+    assert status == TlsResult.ok or status == TlsResult.wouldBlock
+    while sender.pendingCipher > 0
+        assert peer.feed(sender.takeCipher(512)) == TlsResult.ok
+    end
+end
+
+auto client = TlsSession(lessonClientContext(), "localhost")
+auto server = TlsSession(lessonServerContext())
+try
+    // 交替推进两端，直到握手完成。示例只允许有限轮次。
+    int rounds = 0
+    while not (client.ready and server.ready)
+        assert rounds < 32
+        advance(client, server)
+        advance(server, client)
+        rounds += 1
+    end
+    println(client.ready and server.ready)
+
+    bytes message = b"tea"
+    auto status, written = client.write(message)
+    assert status == TlsResult.ok and written == uint64(message.length)
+    advance(client, server)
+    advance(server, client)
+    auto received, data = server.read()
+    assert received == TlsResult.ok and data == message
+    println(encoding.decodeUtf8(data))
+finally
+    server.dispose()
+    client.dispose()
+end

@@ -1,0 +1,8 @@
+// xl run examples/learn/stdlib/09-network/04_resolve_numeric_endpoint_async.xl
+// 预期输出 1 和 8081，各占一行。练习：修改端口，再观察第二行。
+
+// 数字 IPv4 地址无需查询 DNS。resolveAsync 返回待完成的地址列表。
+auto pending = net.resolveAsync("127.0.0.1", 8081, net.familyIPv4)
+auto addresses = await pending
+println(addresses.count())
+println(addresses.port(0))

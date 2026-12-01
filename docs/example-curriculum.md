@@ -147,6 +147,8 @@ python -X utf8 tools/check_learning_examples.py --aot --with-local-services --le
 
 第三十六批增加十四个文件、终端和进程课例。文件练习包含原子替换、异步偏移读取、句柄转交、目录遍历和挂载文件。进程练习从给子进程输入数据推进到管道失败定位与信号回调。终端输出课分别校验标准输出和标准错误，课程目录可通过 `stderr` 字段声明预期的错误流内容。标准库对照新增十三份原版脚本的入口。
 
+第三十七批增加七个网络与 TLS 课例。网络课演示异步解析数字地址、找到系统回环接口并等待引擎退出。TLS 课依次练习证书名称校验、取出 ClientHello、在内存中传递握手记录和通过验证身份的回环连接传输数据。五份原版网络脚本均已建立课程入口。
+
 ## 两平台覆盖核对
 
 在两平台发行目录都就绪后，从仓库根目录运行库存工具。
@@ -161,10 +163,10 @@ python -X utf8 tools/learning_inventory.py --report build/learning-examples/cove
 
 | 本地发行目录 | 语言特性 | 标准库 | 扩展库课程 | 有课的公开包 | 旧脚本已链接 / 总数 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Windows x64 | 93 | 118 | 172 | 85 / 208 | 175 / 806 |
-| Linux x64 | 93 | 118 | 35 | 15 / 15 | 4 / 308 |
+| Windows x64 | 93 | 125 | 172 | 85 / 208 | 180 / 806 |
+| Linux x64 | 93 | 125 | 35 | 15 / 15 | 4 / 308 |
 
-Windows 的 13 份原版入门教程、38 份[语言速查范例](../examples/learn/language/quick-reference-topics.md)、64 份标准库专题、54 份扩展专题和 6 份 HTTP 应用脚本已有课程链接。还有 5 份网络与 TLS 旧标准库脚本待建立对照。旧 HTTP 应用仍保留已记录的编译失败。Linux 的四份旧扩展脚本已有[原版扩展范例对照](../examples/learn/extlibs/legacy-linux.md)，原版 Redis 数据操作仍需专用本机服务。两端其余旧脚本按原目录列出，例如回归套件、独立应用和图形范例。
+Windows 的 13 份原版入门教程、38 份[语言速查范例](../examples/learn/language/quick-reference-topics.md)、69 份[标准库专题](../examples/learn/stdlib/legacy-topics.md)、54 份扩展专题和 6 份 HTTP 应用脚本已有课程链接。旧 HTTP 应用仍保留已记录的编译失败。Linux 的四份旧扩展脚本已有[原版扩展范例对照](../examples/learn/extlibs/legacy-linux.md)，原版 Redis 数据操作仍需专用本机服务。两端其余旧脚本按原目录列出，例如回归套件、独立应用和图形范例。
 
 ## 参考
 

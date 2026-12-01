@@ -1,0 +1,14 @@
+// xl run examples/learn/stdlib/09-network/05_wait_for_net_engine_shutdown.xl
+// 预期输出 1 和 true，各占一行。练习：将工作线程数改为 2。
+
+auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+engine.start()
+try
+    println(net.stats(engine).workers)
+finally
+    // close 请求停止，wait 在给定时间内等待后台线程退出。
+    engine.close()
+    bool stopped = engine.wait(5000)
+    println(stopped)
+    assert stopped
+end

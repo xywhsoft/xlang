@@ -179,8 +179,15 @@
 ## 网络地址
 
 - [检查数字地址和端口](09-network/01_numeric_endpoint.xl)
+- [异步解析数字地址并读取端口](09-network/04_resolve_numeric_endpoint_async.xl)
+- [按接口标志找到本机回环](09-network/06_find_loopback_interface.xl)
+- [等待网络引擎的后台线程退出](09-network/05_wait_for_net_engine_shutdown.xl)
 - [只通过本机 TCP 发送和读取字节](09-network/02_loopback_tcp.xl)
 - [通过回环地址收发一个 UDP 数据报](09-network/03_loopback_udp.xl)
+
+## TLS
+
+先验证证书名称，再在内存中观察握手记录，最后使用本机 TCP 运行完整的 TLS 连接。[TLS 运行说明和证书约定](21-tls/README.md)
 
 ## HTTP
 

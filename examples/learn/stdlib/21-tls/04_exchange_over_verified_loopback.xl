@@ -1,0 +1,45 @@
+// xl run examples/learn/stdlib/21-tls/04_exchange_over_verified_loopback.xl
+// 使用同目录的教学证书、本机 IPv4 回环和系统分配的端口。
+// 预期输出 ready 和 tea，各占一行。练习：换用一段更长的 ASCII 消息。
+
+from "./tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+
+func sendLessonMessage(NetEngine engine, TlsServer listener)
+    // TCP 连到回环 IP。客户端用证书中的 localhost 验证服务器身份。
+    auto client = tls.connect(engine, listener.local(), lessonClientContext(), "localhost")
+    try
+        assert client.waitOpen(10000)
+        auto server = listener.accept(10000)
+        try
+            println("ready")
+            bytes message = b"tea"
+            assert client.send(message, -1, 10000) == message.length
+
+            bytes received = b""
+            while received.length < message.length
+                bytes part = server.recv(message.length - received.length, 10000)
+                assert part.length > 0
+                received = received + part
+            end
+            println(encoding.decodeUtf8(received))
+        finally
+            server.close()
+        end
+    finally
+        client.close()
+    end
+end
+
+auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+engine.start()
+try
+    auto listener = tls.listen(engine, TcpListenOptions(NetAddress.loopback(4, 0)), lessonServerContext())
+    try
+        sendLessonMessage(engine, listener)
+    finally
+        listener.close()
+    end
+finally
+    engine.close()
+    assert engine.wait(10000)
+end

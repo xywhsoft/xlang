@@ -1,0 +1,20 @@
+// xl run examples/learn/stdlib/21-tls/01_verify_certificate_name.xl
+// 预期输出 accepted 和 rejected，各占一行。使用同目录配套证书。
+// 练习：把第二个名称换成 localhost，观察结果。
+
+from "./tls_lesson_identity.xl" import lessonVerifier, lessonServerChain
+
+func verdict(TlsVerifier verifier, array<Certificate> chain, string name) as string
+    try
+        verifier.verifyServer(chain, name)
+        return "accepted"
+    catch NetworkError
+        return "rejected"
+    end
+end
+
+// 同一条证书链和同一份信任配置，只有请求验证的名称不同。
+auto verifier = lessonVerifier()
+auto chain = lessonServerChain()
+println(verdict(verifier, chain, "localhost"))
+println(verdict(verifier, chain, "inventory.invalid"))

@@ -51,6 +51,11 @@
 | `core/stdlib_api_contracts.xl` | [分段更新 CRC-32](08-crypto/05_update_crc_in_chunks.xl)、[读取 HTTP 请求头](10-http/01_parse_request.xl)、[共享计数的原子操作](15-concurrent/06_add_atomic_counter.xl) | 原版集中核对声明和常量。短课从其中的实际用途入手。 |
 | `core/stdlib_xid.xl`、`core/stdlib_id_net.xl` | [文本和字节形式的 Xid](19-identifiers/01_round_trip_xid.xl)、[检查数字地址和端口](09-network/01_numeric_endpoint.xl) | 原版还演示批量生成标识符、查看本机网络信息和设置传输选项。 |
 | `net/stdlib_net_tcp_udp.xl` | [本机 TCP](09-network/02_loopback_tcp.xl)、[本机 UDP](09-network/03_loopback_udp.xl) | 读到指定长度、确认发送端地址与异步网络用法。 |
+| `net/stdlib_net_fast_path.xl` | [异步解析数字地址](09-network/04_resolve_numeric_endpoint_async.xl)、[等待网络引擎退出](09-network/05_wait_for_net_engine_shutdown.xl) | 原版还观察数字地址解析的统计值。 |
+| `net/stdlib_net_interfaces.xl` | [按接口标志找到回环](09-network/06_find_loopback_interface.xl) | 原版核对接口标志，支持 IPv4 或 IPv6 的名称与索引往返。 |
+| `net/stdlib_tls_session.xl` | [取出 ClientHello](21-tls/02_take_client_hello.xl) | 原版还检查初始角色、对端证书数与释放状态。 |
+| `net/stdlib_tls_session_pair.xl` | [内存中交换 TLS 记录](21-tls/03_exchange_tls_records_in_memory.xl) | 原版使用带中间 CA 的证书链，并保留明文中的内嵌零字节。 |
+| `net/stdlib_tls_stream.xl` | [验证证书名称](21-tls/01_verify_certificate_name.xl)、[回环 TLS 传输](21-tls/04_exchange_over_verified_loopback.xl) | 原版额外演示异步收发两个方向的消息。 |
 | `io/stdlib_template.xl` | [填入字段](13-templates/01_render_value.xl)、[重复记录](13-templates/02_repeat_rows.xl)、[转义 HTML 正文](13-templates/03_escape_html_text.xl) | 条件、节点检查、自定义定界符与模板文件。 |
 | `io/stdlib_log.xl`、`io/stdlib_logging.xl`、`io/stdlib_log_formats.xl` | [筛选控制台日志](14-logging/01_filter_by_level.xl)、[结构化日志记录](14-logging/02_json_record.xl) | 默认 logger、自定义 sink、文件滚动、异步队列与 ring。 |
 | `http/parse.xl`、`http/tcp.xl` | [解析请求](10-http/01_parse_request.xl)、[读取定长正文](10-http/02_read_fixed_body.xl)、[读取分块正文](10-http/03_read_chunked_body.xl)、[回环交换](10-http/04_loopback_exchange.xl) | 二进制正文、尾部字段、管线化与协议交接。 |
