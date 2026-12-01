@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/extlibs/skiplist/02_read_range.xl
+// 需要 Windows 发行目录中的 SkipList 1.0.0。预期依次输出 tea 和 rice。
+// 范围包含两个端点。把上界改成 30，再看结果。
+
+import skiplist
+
+func main(...) as int
+    auto items = skiplist.create()
+    items.set("30", "oats")
+    items.set("10", "tea")
+    items.set("20", "rice")
+
+    for row in items.range("10", "20")
+        println(string(row["value"]))
+    end
+    return 0
+end

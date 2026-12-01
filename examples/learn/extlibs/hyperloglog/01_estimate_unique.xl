@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/extlibs/hyperloglog/01_estimate_unique.xl
+// 需要 Windows 发行目录中的 HyperLogLog 1.0.0。预期依次输出 3 和 2。
+// 第一个数字是 add 的调用次数，第二个是去重后的估计值。把第三项改成 oats 再比较。
+
+import hyperloglog
+
+func main(...) as int
+    auto sample = hyperloglog.create(12)
+    sample.add("tea")
+    sample.add("rice")
+    sample.add("tea")
+
+    println(sample.added)
+    println(sample.count())
+    return 0
+end

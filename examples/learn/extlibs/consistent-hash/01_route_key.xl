@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/extlibs/consistent-hash/01_route_key.xl
+// 需要 Windows 发行目录中的 consistent_hash 1.0.0。预期输出 east 两次。
+// 试着换一个订单号。节点集合保持不变时，同一个键会落到同一个节点。
+
+import consistent_hash
+
+func main(...) as int
+    auto ring = consistent_hash.create(64)
+    ring.addNode("east")
+    ring.addNode("west")
+
+    string key = "order-42"
+    println(ring.getNode(key))
+    println(ring.getNode(key))
+    return 0
+end

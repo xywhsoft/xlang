@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/extlibs/rtree/01_search_area.xl
+// 需要 Windows 发行目录中的 RTree 1.0.0。预期输出 10。
+// insert 的第一项是 ID，后四项是最小 x、最小 y、最大 x、最大 y。
+// 把查询范围移动到坐标 8 附近，查看另一条记录。
+
+import rtree
+
+func main(...) as int
+    auto scene = rtree.create()
+    scene.insert(10, 0.0, 0.0, 2.0, 2.0)
+    scene.insert(20, 8.0, 8.0, 10.0, 10.0)
+
+    for id in scene.search(0.0, 0.0, 3.0, 3.0)
+        println(int(id))
+    end
+    return 0
+end

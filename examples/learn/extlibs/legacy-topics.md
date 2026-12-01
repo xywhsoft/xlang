@@ -16,3 +16,9 @@
 | `data_format/msgpack.xl` | [编码数组](msgpack/01_encode_array.xl)、[解码字节值](msgpack/02_decode_binary.xl) | `timestamp_frames.xl` 演示时间戳和二进制帧。 |
 | `compression/gzip.xl` | [压缩文本](gzip/01_round_trip_text.xl)、[压缩文件](gzip/02_file_round_trip.xl) | `file_transaction.xl` 演示取消、输出保护和重试。 |
 | `compression/brotli.xl` | [字节往返](brotli/01_round_trip_bytes.xl)、[限制解压大小](brotli/02_limit_output.xl) | `files.xl` 演示文件压缩和解压。 |
+| `algo/lru.xl` | [读取缓存](lru/01_read_cached_value.xl)、[保留最近访问项](lru/02_keep_recent_entry.xl) | `snapshots.xl` 演示保留已读结果、处理空值与对照 LFU。 |
+| `algo/skiplist.xl` | [有序键](skiplist/01_ordered_keys.xl)、[按键范围查询](skiplist/02_read_range.xl) | `binary_snapshots.xl` 演示含零字节的键值和结果快照。 |
+| `algo/rtree.xl` | [查找区域](rtree/01_search_area.xl)、[观察相接边界](rtree/02_touching_edges.xl) | `scene.xl` 演示物体移动、大 ID 与结果快照。 |
+| `algo/consistent_hash.xl` | [为键查找节点](consistent-hash/01_route_key.xl)、[新增节点](consistent-hash/02_add_node.xl) | `routing_changes.xl` 演示扩容后再删除节点和空环。 |
+| `algo/hyperloglog.xl` | [估计去重数](hyperloglog/01_estimate_unique.xl)、[合并计数](hyperloglog/02_merge_estimates.xl) | `shard_union.xl` 演示重叠分片和重复合并。 |
+| `algo/statistics.xl` | [均值与中位数](statistics/01_mean_and_median.xl)、[分位值](statistics/02_read_percentiles.xl) | `distribution.xl` 演示方差、四分位距与协方差等统计量。 |

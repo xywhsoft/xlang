@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/extlibs/lru/02_keep_recent_entry.xl
+// 需要 Windows 发行目录中的 LRU 1.0.0。预期依次输出 true 和 false。
+// 容量为 2，先读取 tea 刷新它的使用顺序。改为读取 rice，再观察哪一项留下。
+
+import lru
+
+func main(...) as int
+    auto cache = lru.create(2)
+    cache.put("tea", "green")
+    cache.put("rice", "brown")
+    cache.get("tea")
+    cache.put("oats", "rolled")
+
+    println(cache.contains("tea"))
+    println(cache.contains("rice"))
+    return 0
+end

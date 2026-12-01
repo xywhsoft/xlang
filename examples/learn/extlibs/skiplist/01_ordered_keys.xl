@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/extlibs/skiplist/01_ordered_keys.xl
+// 需要 Windows 发行目录中的 SkipList 1.0.0。预期依次输出 01、02 和 03。
+// keys 按键排序。试着交换任意两条 set 的顺序。
+
+import skiplist
+
+func main(...) as int
+    auto items = skiplist.create()
+    items.set("03", "oats")
+    items.set("01", "tea")
+    items.set("02", "rice")
+
+    for key in items.keys()
+        println(string(key))
+    end
+    return 0
+end

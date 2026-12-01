@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/lru/01_read_cached_value.xl
+// 需要 Windows 发行目录中的 LRU 1.0.0。预期依次输出 tea 和 missing。
+// 试着先存入 rice，再读取它。
+
+import lru
+
+func main(...) as int
+    auto cache = lru.create(2)
+    cache.put("tea", "tea")
+    println(cache.get("tea", "missing"))
+    println(cache.get("rice", "missing"))
+    return 0
+end

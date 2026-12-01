@@ -109,6 +109,8 @@ python -X utf8 tools/check_learning_examples.py --aot --with-local-services --le
 
 [原版语言教程对照](../examples/learn/language/legacy-topics.md)为 13 份 Windows 原版课提供逐课链接。原版教程索引中也可以直接打开这份对照。
 
+第十八批在 Windows 加入查找、缓存和统计路线。先练 LRU、SkipList 与 RTree，再观察一致性哈希新增节点时的路由变化，最后比较 HyperLogLog 的调用次数和去重估计值，通过 Statistics 读出不同统计量。[旧扩展库专题对照](../examples/learn/extlibs/legacy-topics.md)新增六份原版脚本的对应入口。
+
 在两平台发行目录都就绪后，用库存工具核对每个已安装包的版本、包内示例、学习课程及旧中央范例路径。切换旧入口前，可以用这份报告找出尚无课程或版本无法匹配的包。
 
 ```sh

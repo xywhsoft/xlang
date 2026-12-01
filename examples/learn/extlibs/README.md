@@ -4,6 +4,8 @@
 
 先选择你要完成的任务，再按每个包里的顺序运行。标注 Windows 的章节使用当前 Windows 发行目录提供的包。
 
+正在查阅旧发行范例时，可通过[旧扩展库专题对照](legacy-topics.md)找到部分专题对应的新课。
+
 ## 配置与文档
 
 ### YAML 2.0.0
@@ -72,8 +74,6 @@
 
 - [用表头和数据行排版文本表格](tabulate/01_render_table.xl)
 - [在表格中保留空白单元格](tabulate/02_fill_missing_cell.xl)
-
-这些课对应的原版脚本见[旧扩展库专题对照](legacy-topics.md)。
 
 ## 二进制序列化
 
@@ -220,3 +220,37 @@
 
 - [压缩并还原含零字节的数据](brotli/01_round_trip_bytes.xl)
 - [限制解压后的输出大小](brotli/02_limit_output.xl)
+
+## 查找、缓存与统计
+
+先按键或区域查找数据，再学习缓存淘汰、分片路由和统计汇总。
+
+### LRU 1.0.0（Windows）
+
+- [读出缓存命中值与缺失默认值](lru/01_read_cached_value.xl)
+- [观察缓存保留最近访问的项](lru/02_keep_recent_entry.xl)
+
+### SkipList 1.0.0（Windows）
+
+- [按键顺序遍历跳表](skiplist/01_ordered_keys.xl)
+- [取出两个键之间的记录](skiplist/02_read_range.xl)
+
+### RTree 1.0.0（Windows）
+
+- [查询与矩形区域相交的记录](rtree/01_search_area.xl)
+- [比较边界相接与留有间隙](rtree/02_touching_edges.xl)
+
+### 一致性哈希 1.0.0（Windows）
+
+- [为同一个键查找负责节点](consistent-hash/01_route_key.xl)
+- [新增节点后找出改变路由的键](consistent-hash/02_add_node.xl)
+
+### HyperLogLog 1.0.0（Windows）
+
+- [比较输入次数和去重估计值](hyperloglog/01_estimate_unique.xl)
+- [合并包含重复元素的计数](hyperloglog/02_merge_estimates.xl)
+
+### Statistics 1.0.0（Windows）
+
+- [比较平均数和中位数](statistics/01_mean_and_median.xl)
+- [读取一组有序样本的分位值](statistics/02_read_percentiles.xl)

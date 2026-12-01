@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/rtree/02_touching_edges.xl
+// 需要 Windows 发行目录中的 RTree 1.0.0。预期依次输出 1 和 0。
+// 第一处恰好接触矩形右侧，第二处留了一点间隙。试着把第二处也移到 x=2。
+
+import rtree
+
+func main(...) as int
+    auto scene = rtree.create()
+    scene.insert(10, 0.0, 0.0, 2.0, 2.0)
+
+    println(scene.searchCount(2.0, 0.0, 4.0, 2.0))
+    println(scene.searchCount(2.1, 0.0, 4.0, 2.0))
+    return 0
+end

@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/statistics/01_mean_and_median.xl
+// 需要 Windows 发行目录中的 Statistics 1.0.0。预期依次输出 8.0 和 5.0。
+// 试着把最大值从 20 改成 12。观察平均数和中位数分别怎样变化。
+
+import statistics
+
+func main(...) as int
+    var samples = [2, 4, 6, 20]
+    println(statistics.mean(samples))
+    println(statistics.median(samples))
+    return 0
+end

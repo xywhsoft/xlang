@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/extlibs/hyperloglog/02_merge_estimates.xl
+// 需要 Windows 发行目录中的 HyperLogLog 1.0.0。预期依次输出 4 和 3。
+// 两份输入都有 tea。试着让第二份只包含第一份已有的键，查看合并估计值。
+
+import hyperloglog
+
+func main(...) as int
+    auto first = hyperloglog.create(12)
+    first.add("tea")
+    first.add("rice")
+
+    auto second = hyperloglog.create(12)
+    second.add("tea")
+    second.add("oats")
+
+    first.merge(second)
+    println(first.added)
+    println(first.count())
+    return 0
+end

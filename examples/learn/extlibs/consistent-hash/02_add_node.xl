@@ -1,0 +1,34 @@
+// 运行 xl run examples/learn/extlibs/consistent-hash/02_add_node.xl
+// 需要 Windows 发行目录中的 consistent_hash 1.0.0。预期输出 some keys moved。
+// 增加节点后再次计算原有键。试着在再次计算前移除新增节点。
+
+import consistent_hash
+
+func main(...) as int
+    auto ring = consistent_hash.create(64)
+    ring.addNode("east")
+    ring.addNode("west")
+
+    array<string> before = []
+    for number in range(128)
+        before.append(ring.getNode("order-" + string(number)))
+    end
+    ring.addNode("central")
+
+    int moved = 0
+    for number in range(before.length)
+        string after = ring.getNode("order-" + string(number))
+        if after != before[number] then
+            assert after == "central"
+            moved += 1
+        end
+    end
+    if moved == 0 then
+        println("no keys moved")
+    elseif moved < before.length then
+        println("some keys moved")
+    else
+        println("all keys moved")
+    end
+    return 0
+end
