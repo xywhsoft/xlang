@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/stb-image-resize2/01_resize_grayscale.xl
+// 需要 Windows 发行目录中的 stb_image_resize2 0.1.0。预期依次输出 1 和 32。
+// 两行两列的灰度图缩成一个像素。把所有输入像素改成十六进制 40。
+
+import stb_image_resize2
+
+func main(...) as int
+    Buffer pixels = Buffer.fromHex("20202020")
+    Buffer smaller = stb_image_resize2.resizeLinear(pixels, 2, 2, 1, 1, 1)
+    println(smaller.len())
+    println(smaller.byteAt(0))
+    return 0
+end

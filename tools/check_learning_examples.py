@@ -178,6 +178,20 @@ def extension_inputs(runtime, root_requirement):
     return resolved
 
 
+def extension_runtime_files(runtime, requirement):
+    package = Path('extlibs') / requirement['name']
+    root = (runtime / package).resolve()
+    files = {}
+    for name in requirement['runtimeFiles']:
+        relative = Path(name)
+        source = root / relative
+        if (relative.anchor or '..' in relative.parts or not source.is_file()
+                or not source.resolve().is_relative_to(root)):
+            raise ValueError(f'Missing or invalid runtime file for {requirement["name"]}: {name}')
+        files[package / relative] = source
+    return files
+
+
 def run_command(command, work, env):
     result = subprocess.run(
         [str(part) for part in command],
@@ -194,11 +208,15 @@ def run_command(command, work, env):
     return result.stdout
 
 
-def run_aot(compiler, source, linked_sources, data_files, arguments, work, env, packages):
+def run_aot(compiler, source, linked_sources, data_files, arguments, work, env, packages, runtime_files):
     standalone = work / 'standalone'
     standalone.mkdir()
     for data_file in data_files:
         shutil.copyfile(data_file, standalone / data_file.name)
+    for relative, file in runtime_files.items():
+        destination = standalone / relative
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(file, destination)
     libraries = set()
     for manifest_path, manifest in packages.items():
         for relative in manifest.get('loadlibs', ()):
@@ -302,10 +320,16 @@ def main():
             report['lessons'].append(row)
             try:
                 packages = {}
+                runtime_files = {}
                 if 'extension' in lesson:
-                    packages = extension_inputs(runtime, lesson['extension'])
+                    requirement = lesson['extension']
+                    packages = extension_inputs(runtime, requirement)
                     row['packageManifestSha256'] = digest(next(iter(packages)))
                     row['packageInputs'] = {path.parent.name: digest(path) for path in packages}
+                    if requirement.get('runtimeFiles'):
+                        runtime_files = extension_runtime_files(runtime, requirement)
+                        row['packageRuntimeFiles'] = {path.as_posix(): digest(file)
+                                                      for path, file in runtime_files.items()}
                 companions = [source.parent / name for name in lesson.get('files', ())]
                 if companions:
                     row['files'] = {file.name: digest(file) for file in companions}
@@ -327,7 +351,8 @@ def main():
                     check_output(run_command(command, work, env), lesson['stdout'])
                     row['jit'] = True
                     if args.aot:
-                        output = run_aot(compiler, source, linked_sources, data_files, arguments, work, env, packages)
+                        output = run_aot(compiler, source, linked_sources, data_files, arguments, work, env,
+                                         packages, runtime_files)
                         check_output(output, lesson['stdout'])
                         row['aot'] = True
                 row['passed'] = True

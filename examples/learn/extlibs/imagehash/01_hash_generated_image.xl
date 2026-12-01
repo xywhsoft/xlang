@@ -1,0 +1,22 @@
+// 运行 xl run examples/learn/extlibs/imagehash/01_hash_generated_image.xl
+// 需要 Windows 发行目录中的 ImageHash 0.1.0。预期依次输出 true 和 0。
+// 给一张临时灰度图计算 aHash，再与它自己比较。试着更换像素亮度。
+
+import imagehash
+
+func main(...) as int
+    string work = dir.temp(prefix="xlang-imagehash-lesson-")
+    try
+        string filename = path.join(work, "gray.pgm")
+        Buffer image = Buffer("P5\n1 1\n255\n")
+        image.appendByte(128)
+        assert file.writeBytes(filename, image.toBytes())
+
+        string hash = imagehash.ahash(filename)
+        println(imagehash.valid(hash))
+        println(imagehash.hamming(hash, hash))
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

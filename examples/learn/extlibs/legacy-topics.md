@@ -2,9 +2,9 @@
 
 [返回扩展库路线](README.md)
 
-左列是 Windows 发行目录下 `examples/extlibs/` 中的原版运行入口。逐课练习从中列开始，右列列出包内范例的深入内容。
+左列是 Windows 发行目录下 `examples/extlibs/` 中的原版运行入口。逐课练习从中列开始，右列给出可以继续查阅的内容。
 
-| 原版脚本 | 逐课入口 | 包内范例 |
+| 原版脚本 | 逐课入口 | 深入练习 |
 | --- | --- | --- |
 | `data_format/dotenv.xl` | [读引号值](dotenv/01_read_value.xl)、[覆盖已有进程值](dotenv/02_apply_precedence.xl) | `literal_values.xl` 演示注释和字面值，`reload.xl` 演示重新加载。 |
 | `data_format/json5.xl` | [读配置](json5/01_read_config.xl)、[取嵌套数字](json5/02_get_nested_value.xl) | `unicode_config.xl` 演示 Unicode 行分隔符和文本转义。 |
@@ -28,3 +28,9 @@
 | `data_format/ical.xl` | [处理折行](ical/01_read_folded_summary.xl)、[生成事件](ical/02_build_event.xl) | `folded_calendar.xl` 演示说明文字的换行与重新输出。 |
 | `data_format/plist.xl` | [XML 属性列表](plist/01_read_xml_config.xl)、[二进制 UID](plist/02_read_binary_uid.xl) | `portable_state.xl` 演示类型与条目数限制。 |
 | `data_format/md4c.xl` | [渲染 Markdown](md4c/01_render_markdown.xl)、[把原生标签作为文字](md4c/02_render_raw_tag_as_text.xl) | `article.xl` 演示从文件生成含表格的 HTML。 |
+| `graphics/color.xl` | [展开颜色](color/01_normalize_hex.xl)、[比较对比度](color/02_choose_text_color.xl) | `theme.xl` 组合背景色、文字色与悬停色。 |
+| `graphics/stb_image.xl` | [解码像素](stb-image/01_decode_pixels.xl)、[请求 alpha](stb-image/02_request_alpha.xl) | 原版也演示从磁盘解码与读取浮点像素。 |
+| `graphics/stb_image_write.xl` | [编码 PNG](stb-image-write/01_encode_png.xl)、[写入 BMP](stb-image-write/02_write_bmp_file.xl) | `bmp_layout.xl` 演示行布局，`hdr_values.xl` 演示浮点像素编码。 |
+| `graphics/stb_image_resize2.xl` | [缩放灰度图](stb-image-resize2/01_resize_grayscale.xl)、[跳过行填充](stb-image-resize2/02_skip_row_padding.xl) | `padded_rows.xl` 对照 sRGB 与线性灰度。 |
+| `graphics/imagehash.xl` | [计算指纹](imagehash/01_hash_generated_image.xl)、[比较渐变](imagehash/02_compare_gradients.xl) | `similarity.xl` 比较两份已有图片的 pHash。 |
+| `graphics/opencv.xl` | [转换灰度](opencv/01_grayscale_channels.xl)、[缩放图像](opencv/02_resize_image.xl) | `image_info.xl` 与 C 范例对照读图和缩放。 |

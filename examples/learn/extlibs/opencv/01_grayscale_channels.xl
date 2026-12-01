@@ -1,0 +1,33 @@
+// 运行 xl run examples/learn/extlibs/opencv/01_grayscale_channels.xl
+// 需要 Windows 发行目录中的 OpenCV 0.1.0 及随包桥接 DLL。见同目录 README.md。
+// 预期依次输出 3 和 1。试着用 COLOR_BGR2RGB 替换 COLOR_BGR2GRAY。
+
+import opencv
+
+func main(...) as int
+    string work = dir.temp(prefix="xlang-opencv-lesson-")
+    try
+        string filename = path.join(work, "pixel.ppm")
+        Buffer encoded = Buffer("P6\n1 1\n255\n")
+        encoded.append(Buffer.fromHex("ff0000"))
+        assert file.writeBytes(filename, encoded.toBytes())
+
+        auto image = opencv.imread(filename)
+        assert image.valid(), opencv.last_error()
+        try
+            auto gray = opencv.cvtColor(image, opencv.COLOR_BGR2GRAY)
+            assert gray.valid(), opencv.last_error()
+            try
+                println(image.channels())
+                println(gray.channels())
+            finally
+                gray.release()
+            end
+        finally
+            image.release()
+        end
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

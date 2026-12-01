@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/stb-image/02_request_alpha.xl
+// 需要 Windows 发行目录中的 stb_image 0.1.0。预期依次输出 4 和 ff0000ff。
+// 输入像素是 RGB。请求四个分量会补上不透明的 alpha。试着改为请求三个分量。
+
+import stb_image
+
+func main(...) as int
+    Buffer encoded = Buffer("P6\n1 1\n255\n")
+    encoded.append(Buffer.fromHex("ff0000"))
+
+    auto image = stb_image.loadBytes(encoded, 4)
+    println(int(image.channels()))
+    println(codec.hexEncode(image.pixels().toBytes()))
+    return 0
+end

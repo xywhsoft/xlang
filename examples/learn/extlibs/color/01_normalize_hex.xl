@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/color/01_normalize_hex.xl
+// 需要 Windows 发行目录中的 Color 1.0.0。预期依次输出 #3366CC 和 204。
+// 短写的三个字符分别展开成两位数。换一个短写颜色，再读取蓝色分量。
+
+import color
+
+func main(...) as int
+    string normalized = color.normalize("#36c")
+    println(normalized)
+    println(color.blue(normalized))
+    return 0
+end

@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/extlibs/stb-image/01_decode_pixels.xl
+// 需要 Windows 发行目录中的 stb_image 0.1.0。预期依次输出 2、1 和 ff000000ff00。
+// P6 表头写明宽高与分量上限，随后是 RGB 像素。试着交换两个像素。
+
+import stb_image
+
+func main(...) as int
+    Buffer encoded = Buffer("P6\n2 1\n255\n")
+    encoded.append(Buffer.fromHex("ff000000ff00"))
+
+    auto image = stb_image.loadBytes(encoded, 3)
+    println(int(image.width()))
+    println(int(image.height()))
+    println(codec.hexEncode(image.pixels().toBytes()))
+    return 0
+end

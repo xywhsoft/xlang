@@ -1,0 +1,33 @@
+// 运行 xl run examples/learn/extlibs/imagehash/02_compare_gradients.xl
+// 需要 Windows 发行目录中的 ImageHash 0.1.0。预期输出 true。
+// 相反方向的渐变让 dHash 有位差。试着让两张图的渐变方向相同。
+
+import imagehash
+
+func gradient(bool darkToLight) as bytes
+    Buffer image = Buffer("P5\n9 8\n255\n")
+    for row in range(8)
+        for column in range(9)
+            int level = column * 28
+            image.appendByte(darkToLight ? level : 224 - level)
+        end
+    end
+    return image.toBytes()
+end
+
+func main(...) as int
+    string work = dir.temp(prefix="xlang-gradient-lesson-")
+    try
+        string left = path.join(work, "left.pgm")
+        string right = path.join(work, "right.pgm")
+        assert file.writeBytes(left, gradient(true))
+        assert file.writeBytes(right, gradient(false))
+
+        string leftHash = imagehash.dhash(left)
+        string rightHash = imagehash.dhash(right)
+        println(imagehash.hamming(leftHash, rightHash) > 0)
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

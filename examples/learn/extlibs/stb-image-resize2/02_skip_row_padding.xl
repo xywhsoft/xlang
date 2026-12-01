@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/stb-image-resize2/02_skip_row_padding.xl
+// 需要 Windows 发行目录中的 stb_image_resize2 0.1.0。预期输出 128。
+// 每行两个像素，下一行从第三个字节后开始。试着把填充字节 a5 换成 ff。
+
+import stb_image_resize2
+
+func main(...) as int
+    Buffer pixels = Buffer.fromHex("ff00a5ff00")
+    int stride = 3
+    Buffer smaller = stb_image_resize2.resizeLinear(pixels, 2, 2, 1, 1, 1, stride)
+    println(smaller.byteAt(0))
+    return 0
+end

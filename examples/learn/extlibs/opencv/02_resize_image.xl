@@ -1,0 +1,33 @@
+// 运行 xl run examples/learn/extlibs/opencv/02_resize_image.xl
+// 需要 Windows 发行目录中的 OpenCV 0.1.0 及随包桥接 DLL。见同目录 README.md。
+// 预期依次输出 2x1 和 4x3。试着把目标尺寸改成 3x2。
+
+import opencv
+
+func main(...) as int
+    string work = dir.temp(prefix="xlang-opencv-lesson-")
+    try
+        string filename = path.join(work, "pair.ppm")
+        Buffer encoded = Buffer("P6\n2 1\n255\n")
+        encoded.append(Buffer.fromHex("ff000000ff00"))
+        assert file.writeBytes(filename, encoded.toBytes())
+
+        auto image = opencv.imread(filename)
+        assert image.valid(), opencv.last_error()
+        try
+            auto resized = opencv.resize(image, 4, 3)
+            assert resized.valid(), opencv.last_error()
+            try
+                println(string(image.width()) + "x" + string(image.height()))
+                println(string(resized.width()) + "x" + string(resized.height()))
+            finally
+                resized.release()
+            end
+        finally
+            image.release()
+        end
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

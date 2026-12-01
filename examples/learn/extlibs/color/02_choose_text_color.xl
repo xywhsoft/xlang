@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/color/02_choose_text_color.xl
+// 需要 Windows 发行目录中的 Color 1.0.0。预期输出 #FFFFFF。
+// 比较黑字和白字对同一个不透明背景的对比度。把背景改成 #EEEEEE 再比较。
+
+import color
+
+func main(...) as int
+    string background = "#222222"
+    float white = color.contrast(background, "#FFFFFF")
+    float black = color.contrast(background, "#000000")
+    println(white > black ? "#FFFFFF" : "#000000")
+    return 0
+end

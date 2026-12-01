@@ -212,6 +212,42 @@
 - [通过串口回环收发文本](serial/01_loopback_text.xl)
 - [在串口数据中保留零字节](serial/02_loopback_bytes.xl)
 
+## 颜色与图像
+
+先读颜色和像素，再编码、缩放或比较小图。输入由程序生成，需要磁盘文件的课程会清理临时目录。
+
+### Color 1.0.0（Windows）
+
+- [展开短写颜色并读取蓝色分量](color/01_normalize_hex.xl)
+- [比较两种文字颜色的对比度](color/02_choose_text_color.xl)
+
+### stb_image 0.1.0（Windows）
+
+- [解码小图并读取像素](stb-image/01_decode_pixels.xl)
+- [解码时请求 alpha 分量](stb-image/02_request_alpha.xl)
+
+### stb_image_write 0.1.0（Windows）
+
+- [在内存中把像素编码为 PNG](stb-image-write/01_encode_png.xl)
+- [写入 BMP 文件并读取文件签名](stb-image-write/02_write_bmp_file.xl)
+
+### stb_image_resize2 0.1.0（Windows）
+
+- [把灰度图缩为一个像素](stb-image-resize2/01_resize_grayscale.xl)
+- [按行跨度跳过填充字节](stb-image-resize2/02_skip_row_padding.xl)
+
+### ImageHash 0.1.0（Windows）
+
+- [为生成的小图计算感知指纹](imagehash/01_hash_generated_image.xl)
+- [比较两张方向相反的渐变图](imagehash/02_compare_gradients.xl)
+
+### OpenCV 0.1.0（Windows）
+
+需要随包提供的 Windows 桥接 DLL。[运行条件](opencv/README.md)
+
+- [转为灰度并比较通道数](opencv/01_grayscale_channels.xl)
+- [缩放小图并对照前后尺寸](opencv/02_resize_image.xl)
+
 ## 图形与界面
 
 ### XGE 3.0.0
