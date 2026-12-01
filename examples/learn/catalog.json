@@ -783,6 +783,30 @@
       }
     },
     {
+      "path": "extlibs/bloom/01_screen_missing_keys.xl",
+      "title": "用过滤器排除不在集合中的键",
+      "stdout": "tea: maybe\nsoup: missing\n",
+      "extension": {
+        "name": "bloom",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/bloom/02_confirm_a_filter_hit.xl",
+      "title": "用精确记录核对一次误判",
+      "stdout": "true\nfalse\n",
+      "extension": {
+        "name": "bloom",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
       "path": "extlibs/brotli/01_round_trip_bytes.xl",
       "title": "压缩并还原含零字节的数据",
       "stdout": "3\n",
@@ -993,6 +1017,30 @@
       ]
     },
     {
+      "path": "extlibs/cuckoo/01_record_filter_entries.xl",
+      "title": "插入条目并检查指纹命中",
+      "stdout": "2\ntrue\n",
+      "extension": {
+        "name": "cuckoo",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/cuckoo/02_remove_known_key.xl",
+      "title": "确认键已登记后再删除",
+      "stdout": "1\nfalse\ntrue\n",
+      "extension": {
+        "name": "cuckoo",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
       "path": "extlibs/diff/01_show_changes.xl",
       "title": "逐行显示两个版本的差异",
       "stdout": " mode=dev\n-port=8080\n+port=9090\n",
@@ -1065,6 +1113,30 @@
       ]
     },
     {
+      "path": "extlibs/geohash/01_compare_grid_precision.xl",
+      "title": "比较同一点的粗网格和细网格",
+      "stdout": "5\n7\ntrue\n",
+      "extension": {
+        "name": "geohash",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/geohash/02_step_across_antimeridian.xl",
+      "title": "查找经度边界另一侧的网格",
+      "stdout": "true\ntrue\n",
+      "extension": {
+        "name": "geohash",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
       "path": "extlibs/gettext/01_translate_or_fall_back.xl",
       "title": "查询译文并在缺失时显示原文",
       "stdout": "保存\nPrint\n",
@@ -1082,6 +1154,30 @@
       "stdout": "预订\n书籍\n",
       "extension": {
         "name": "gettext",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/graph/01_find_fewest_hops.xl",
+      "title": "找出用边最少的路径",
+      "stdout": "gate\nhall\nexit\n",
+      "extension": {
+        "name": "graph",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/graph/02_compare_weighted_routes.xl",
+      "title": "按边权重求最小代价",
+      "stdout": "5\n7\n",
+      "extension": {
+        "name": "graph",
         "version": "1.0.0"
       },
       "platforms": [
@@ -1663,6 +1759,30 @@
         "name": "redis",
         "version": "1.0.0"
       }
+    },
+    {
+      "path": "extlibs/roaring/01_store_sparse_ids.xl",
+      "title": "保存稀疏整数编号",
+      "stdout": "2\ntrue\nfalse\n",
+      "extension": {
+        "name": "roaring",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/roaring/02_intersect_id_sets.xl",
+      "title": "求两个整数集合的交集",
+      "stdout": "1\n42\n",
+      "extension": {
+        "name": "roaring",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
     },
     {
       "path": "extlibs/rocksdb/01_reopen.xl",

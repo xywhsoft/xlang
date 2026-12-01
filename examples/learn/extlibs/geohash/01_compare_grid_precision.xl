@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/extlibs/geohash/01_compare_grid_precision.xl
+// 需要 Windows 发行目录中的 Geohash 1.0.0。预期依次输出 5、7 和 true。
+// 把 fine 的精度设为 8，比较编码长度与粗网格前缀。
+
+import geohash
+
+func main(...) as int
+    float latitude = 39.9042
+    float longitude = 116.4074
+    string coarse = geohash.encode(latitude, longitude, 5)
+    string fine = geohash.encode(latitude, longitude, 7)
+
+    // 同一点的更长编码表示更细的网格，开头仍是粗网格的编码。
+    println(geohash.precision(coarse))
+    println(geohash.precision(fine))
+    println(string.startsWith(fine, coarse))
+    return 0
+end

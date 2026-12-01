@@ -1,0 +1,22 @@
+// 运行 xl run examples/learn/extlibs/roaring/02_intersect_id_sets.xl
+// 需要 Windows 发行目录中的 Roaring 1.0.0。预期依次输出 1 和 42。
+// 将编号 7 加到有货集合，核对交集。
+
+import roaring
+
+func main(...) as int
+    auto east = roaring.create()
+    east.add(7)
+    east.add(42)
+    auto inStock = roaring.create()
+    inStock.add(42)
+    inStock.add(1000000)
+
+    // 交集只保留同时在东区和库存中的商品编号。
+    auto matches = east.intersectWith(inStock)
+    println(matches.count)
+    for id in matches.toArray()
+        println(int(id))
+    end
+    return 0
+end

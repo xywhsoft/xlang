@@ -1,0 +1,22 @@
+// 运行 xl run examples/learn/extlibs/bloom/02_confirm_a_filter_hit.xl
+// 需要 Windows 发行目录中的 Bloom 1.0.0。预期依次输出 true 和 false。
+// 把候选改成 item-0，看看确实插入过的记录如何通过复核。
+
+import bloom
+
+func main(...) as int
+    // 给小过滤器装入很多条目，让这份固定输入产生一次可复现的误判。
+    auto filter = bloom.create(4, 0.5)
+    array<string> records = []
+    for index in range(32)
+        string key = f"item-{index}"
+        records.append(key)
+        filter.add(key)
+    end
+
+    string candidate = "unlisted-7"
+    // 第一行检查过滤器，第二行核对精确记录。
+    println(filter.contains(candidate))
+    println(candidate in records)
+    return 0
+end

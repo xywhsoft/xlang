@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/extlibs/graph/01_find_fewest_hops.xl
+// 需要 Windows 发行目录中的 Graph 1.0.0。预期依次输出 gate、hall 和 exit。
+// 把终点改成 stairs，核对新的节点顺序。
+
+import graph
+
+func main(...) as int
+    var paths = [
+        ["gate", "hall"], ["hall", "exit"],
+        ["gate", "garden"], ["garden", "stairs"], ["stairs", "exit"]
+    ]
+    // 每对节点表示一条有方向的边。shortestPath 按最少边数选路径。
+    array route = graph.shortestPath(paths, "gate", "exit")
+    for stop in route
+        println(string(stop))
+    end
+    return 0
+end

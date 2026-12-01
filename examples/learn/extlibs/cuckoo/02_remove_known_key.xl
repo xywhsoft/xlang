@@ -1,0 +1,24 @@
+// 运行 xl run examples/learn/extlibs/cuckoo/02_remove_known_key.xl
+// 需要 Windows 发行目录中的 Cuckoo 1.0.0。预期依次输出 1、false 和 true。
+// 把结束的借用编号换成 rental-8，对照最后两行。
+
+import cuckoo
+
+func main(...) as int
+    set<string> liveKeys = set{"rental-7", "rental-8"}
+    auto filter = cuckoo.create(128)
+    for key in liveKeys
+        filter.add(key)
+    end
+
+    string expired = "rental-7"
+    // 按指纹删除前，用精确记录确认该键确实插入过。
+    if expired in liveKeys then
+        assert filter.remove(expired)
+        liveKeys.remove(expired)
+    end
+    println(liveKeys.length)
+    println(filter.contains("rental-7"))
+    println(filter.contains("rental-8"))
+    return 0
+end

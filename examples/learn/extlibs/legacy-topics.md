@@ -50,3 +50,8 @@
 | `compression/miniz.xl` | [读取 zlib 头](miniz/01_read_zlib_header.xl)、[拒绝截断流](miniz/02_reject_short_stream.xl) | `streaming.xl` 演示压缩和解压过程的分块与累计字节数。 |
 | `compression/snappy.xl` | [读流标识](snappy/01_read_stream_identifier.xl)、[跨块解码标识](snappy/02_decode_split_input.xl) | `framed_records.xl` 演示逐字节输入、空块和多个流标识。 |
 | `compression/tar.xl` | [读归档条目](tar/01_read_named_entries.xl)、[读取压缩归档](tar/02_read_compressed_archive.xl) | `append.xl` 演示追加条目，`metadata.xl` 演示归档元数据。 |
+| `algo/roaring.xl` | [保存整数编号](roaring/01_store_sparse_ids.xl)、[求编号交集](roaring/02_intersect_id_sets.xl) | 原版还演示并集、差集与极值。 |
+| `algo/bloom.xl` | [排除缺失键](bloom/01_screen_missing_keys.xl)、[核对误判](bloom/02_confirm_a_filter_hit.xl) | 原版还演示合并、序列化和计数版本。 |
+| `algo/cuckoo.xl` | [插入与查询](cuckoo/01_record_filter_entries.xl)、[删除已知键](cuckoo/02_remove_known_key.xl) | 原版还演示清空与复用。 |
+| `algo/geohash.xl` | [比较网格精度](geohash/01_compare_grid_precision.xl)、[跨经度边界找邻格](geohash/02_step_across_antimeridian.xl) | `dateline.xl` 继续演示经度环绕、边框与极点。 |
+| `algo/graph.xl` | [找边数最少的路径](graph/01_find_fewest_hops.xl)、[求带权图的最小代价](graph/02_compare_weighted_routes.xl) | `from_json.xl` 从 JSON 读取边列表，演示拓扑排序、遍历、连通分量和环检测。 |

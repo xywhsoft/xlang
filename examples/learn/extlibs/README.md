@@ -361,6 +361,35 @@
 - [比较平均数和中位数](statistics/01_mean_and_median.xl)
 - [读取一组有序样本的分位值](statistics/02_read_percentiles.xl)
 
+## 集合、空间网格与图
+
+先用整数集合查编号、求交集，再用概率过滤器筛查候选并核对原始记录。空间部分练网格精度与边界，图部分从按边数选路走到按权重计算代价。
+
+### Roaring 1.0.0（Windows）
+
+- [保存稀疏整数编号](roaring/01_store_sparse_ids.xl)
+- [求两个整数集合的交集](roaring/02_intersect_id_sets.xl)
+
+### Bloom 1.0.0（Windows）
+
+- [用过滤器排除不在集合中的键](bloom/01_screen_missing_keys.xl)
+- [用精确记录核对一次误判](bloom/02_confirm_a_filter_hit.xl)
+
+### Cuckoo 1.0.0（Windows）
+
+- [插入条目并检查指纹命中](cuckoo/01_record_filter_entries.xl)
+- [确认键已登记后再删除](cuckoo/02_remove_known_key.xl)
+
+### Geohash 1.0.0（Windows）
+
+- [比较同一点的粗网格和细网格](geohash/01_compare_grid_precision.xl)
+- [查找经度边界另一侧的网格](geohash/02_step_across_antimeridian.xl)
+
+### Graph 1.0.0（Windows）
+
+- [找出用边最少的路径](graph/01_find_fewest_hops.xl)
+- [按边权重求最小代价](graph/02_compare_weighted_routes.xl)
+
 ## 本地化与文本
 
 从生成文字辅助键、判断输入语言开始，再练习界面翻译、金额显示和字幕时间轴。

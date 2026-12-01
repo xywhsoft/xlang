@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/extlibs/cuckoo/01_record_filter_entries.xl
+// 需要 Windows 发行目录中的 Cuckoo 1.0.0。预期依次输出 2 和 true。
+// 再插入一次 desk-18，观察重复写入如何影响 count。
+
+import cuckoo
+
+func main(...) as int
+    auto filter = cuckoo.create(128)
+    filter.add("desk-12")
+    filter.add("desk-18")
+
+    // count 统计已插入的项；查询按指纹筛查。
+    println(filter.count)
+    println(filter.contains("desk-18"))
+    return 0
+end

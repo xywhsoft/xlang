@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/extlibs/bloom/01_screen_missing_keys.xl
+// 需要 Windows 发行目录中的 Bloom 1.0.0。预期依次输出 tea: maybe 和 soup: missing。
+// 在查询前加入 soup，观察筛查结果。
+
+import bloom
+
+func main(...) as int
+    auto filter = bloom.create(128, 0.01)
+    filter.add("tea")
+
+    // 否定结果可以排除候选，肯定结果仍需查精确记录。
+    array<string> queries = ["tea", "soup"]
+    for key in queries
+        string status = filter.contains(key) ? "maybe" : "missing"
+        println(key + ": " + status)
+    end
+    return 0
+end

@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/extlibs/graph/02_compare_weighted_routes.xl
+// 需要 Windows 发行目录中的 Graph 1.0.0。预期依次输出 5 和 7。
+// 将从 gate 直达 west 的权重从 9 降到 4，比较最短代价。
+
+import graph
+
+func main(...) as int
+    var passages = [
+        ["gate", "west", 9], ["gate", "hall", 3],
+        ["hall", "west", 2], ["hall", "east", 4]
+    ]
+    // 每条边的第三个值是非负代价。绕经 hall 比直接去 west 更便宜。
+    var costs = graph.dijkstra(passages, "gate")
+    println(int(costs["west"]))
+    println(int(costs["east"]))
+    return 0
+end
