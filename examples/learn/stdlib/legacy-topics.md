@@ -7,9 +7,12 @@
 | 原专题 | 逐课入口 | 专题中的深入内容 |
 | --- | --- | --- |
 | `core/stdlib_string.xl`、`core/stdlib_string_boundaries.xl` | [清理空白](01-text/01_trim.xl)、[比较字符数与字节数](01-text/02_utf8_length.xl)、[按分隔符拆分](01-text/03_split.xl)、[拆分行](01-text/06_split_lines.xl)、[拼接字段](01-text/07_join_fields.xl)、[格式化编号](01-text/08_format_ticket_number.xl)、[格式化百分比](01-text/09_format_percentage.xl) | 左右分别裁剪，显式把其他类型转为字符串后拼接。 |
+| `core/stdlib_ascii.xl`、`core/stdlib_print.xl` | [检查十六进制字符](01-text/10_check_ascii_hex_digit.xl)、[分次写入文本](01-text/11_print_values_and_text.xl) | 原版包含 ASCII 字符的其他分类以及容器的默认显示形式。 |
 | `text/stdlib_regex.xl`、`text/stdlib_text_pattern.xl` | [找第一段数字](01-text/04_find_number.xl)、[命名捕获](01-text/05_named_capture.xl) | Unicode 校验、不同位置单位、正则集合与诊断。旧正则文件中的部分调用形式来自早期接口。 |
 | `text/stdlib_json.xl` | [读取字段](02-json/01_read_field.xl)、[写数组](02-json/02_write_array.xl)、[校验](02-json/03_validate_json.xl)、[汇总 JSON 数据文件](12-inventory/README.md) | 序列化选项和 JSON 文件接口。 |
 | `text/stdlib_structured_lines.xl` | [读多条记录](02-json/04_parse_json_lines.xl)、[写多条记录](02-json/05_write_json_lines.xl)、[校验](02-json/06_validate_json_lines.xl)、[汇总工单文件](16-jsonl-report/README.md) | XLON Lines 和带有扩展类型的数据读写。 |
+| `text/stdlib_structured_sinks.xl` | [分块写 JSON](02-json/07_write_to_sink.xl)、[解释 XLON 标记值](18-xlon/02_decode_tagged_value.xl) | 原版还演示 JSON Lines、XLON Lines 的 sink 和逐段输出转义字符串。 |
+| `text/stdlib_xlon.xl` | [读取稀疏下标](18-xlon/01_read_sparse_list.xl) | 原版还演示结构化写入器、按事件访问和文件往返。 |
 | `io/stdlib_path_file.xl`、`io/stdlib_fs_paths_text.xl`、`io/stdlib_fs_tree_temp.xl` | [提取文件名](03-files/01_path_parts.xl)、[临时文件读写](03-files/02_temporary_text.xl) | 文件流、原子写入、复制和清理目录树。 |
 | `io/stdlib_io.xl`、`io/stdlib_io_native.xl` | [定长读取](03-files/03_read_exact.xl)、[逐行读取](03-files/04_read_lines.xl)、[按上限复制](03-files/05_copy_up_to.xl) | 原生文件流、标准流、精确复制和刷新。 |
 | `io/stdlib_fs_async.xl` | [等待文件读取](03-files/06_read_file_async.xl) | 原子写入、句柄和指定偏移读取。 |
@@ -17,13 +20,23 @@
 | `time/stdlib_time.xl`、`time/stdlib_time_calendar.xl` | [格式化](04-time/01_format_date.xl)、[解析](04-time/02_parse_time.xl)、[按日历加天数](04-time/03_add_days.xl) | 日期区间、ISO 周、固定偏移与运行地时区。 |
 | `time/stdlib_time_core.xl` | [Unix 毫秒](04-time/04_unix_milliseconds.xl)、[固定偏移](04-time/05_fixed_offset.xl)、[单调截止点](04-time/06_monotonic_deadline.xl) | 纪元前的换算、容差比较和时间差。 |
 | `io/stdlib_buffer.xl`、`text/stdlib_codec.xl` | [读取内嵌零的字节数](05-bytes/01_embedded_zero.xl)、[Base64 编码](05-bytes/02_base64.xl)、[追加数据](05-bytes/03_append_buffer.xl)、[取出字节值](05-bytes/04_snapshot_bytes.xl) | 缓冲区预留、插入、解码、十六进制与表单编码。 |
+| `text/stdlib_encoding.xl` | [验证 UTF-8](05-bytes/05_validate_utf8_bytes.xl)、[观察 UTF-16 小端序](05-bytes/06_round_trip_utf16le.xl) | 原版还比较大端序、UTF-32 和直接转码。 |
+| `core/stdlib_dict.xl` | [删除字典键](17-collections/01_remove_dictionary_key.xl) | 原版比较动态与静态字典接口。 |
+| `core/stdlib_crt_algorithms.xl` | [用比较器排序](17-collections/02_sort_array_with_comparator.xl)、[二分查找](17-collections/03_search_sorted_array.xl) | 原版还演示按提取的键排序。 |
+| `core/stdlib_special_collections.xl` | [撤销栈](17-collections/04_pop_undo_stack.xl)、[有序映射](17-collections/05_read_ordered_map_keys.xl)、[队列状态](17-collections/06_check_queue_pop_status.xl) | 原版还比较单生产者、多生产者和可阻塞队列。 |
 | `core/stdlib_math.xl` | [平方根](06-math/01_square_root.xl)、[取整](06-math/04_floor_and_truncate.xl)、[中点舍入](06-math/05_round_halves.xl)、[限制范围](06-math/06_clamp_range.xl)、[绝对容差](06-math/07_absolute_tolerance.xl)、[相对容差](06-math/08_relative_tolerance.xl)、[弧度](06-math/09_angle_in_radians.xl)、[直线距离](06-math/10_distance_from_offsets.xl)、[过滤非有限读数](06-math/11_filter_non_finite.xl)、[距离核对程序](06-math/15_check_measured_distance.xl) | 指数、对数、角度反函数与浮点常量。 |
 | `core/stdlib_crt_math.xl` | [整数商和余数](06-math/02_divide_into_groups.xl)、[系数和指数](06-math/12_split_float_into_parts.xl) | IEEE 浮点分类、相邻浮点数、双曲函数和组合运算。 |
 | `core/stdlib_crt_numeric.xl` | [按类型范围解析](06-math/03_parse_bounded_integer.xl)、[检查距离参数](06-math/15_check_measured_distance.xl) | 不同整数位宽和进制、语法错误及浮点文本边界。 |
 | `core/stdlib_random.xl`、`core/stdlib_random_extended.xl` | [复现随机序列](06-math/13_replay_random_sequence.xl)、[比较随机区间](06-math/14_compare_random_ranges.xl) | Buffer 填充、洗牌和加密随机源。 |
 | `core/stdlib_future.xl` | [转换成功结果](15-concurrent/09_map_future_result.xl)、[等待任务组](15-concurrent/10_join_task_group.xl) | 用 Future 的 `catch` 恢复错误，用 `finally` 执行清理。 |
 | `process/stdlib_environment.xl`、`process/stdlib_process_run.xl` | [环境变量](07-process/01_environment.xl)、[子进程输出](07-process/02_capture_output.xl)、[退出码](07-process/03_check_exit_code.xl) | 区分缺失与空值、保留精确输出字节。 |
+| `core/stdlib_crt_env.xl` | [区分空环境变量和缺失值](07-process/04_distinguish_empty_environment.xl) | 原版还写入并读取 Unicode 值。 |
 | `crypto/stdlib_crypto.xl` | [SHA-256 摘要](08-crypto/01_sha256.xl) | 分块摘要、消息认证与加解密。 |
+| `core/stdlib_hash.xl` | [散列文本键](08-crypto/02_hash_lookup_key.xl) | 原版还比较 32／64 位结果与不同种子。 |
+| `core/stdlib_hash_buffer.xl` | [散列缓冲区前缀](08-crypto/03_hash_buffer_prefix.xl) | 原版还对照种子和超出缓冲区的长度参数。 |
+| `core/stdlib_siphash.xl` | [分段计算 SipHash](08-crypto/04_stream_keyed_hash.xl) | 原版还核对空输入的固定结果及 Buffer 接口。 |
+| `core/stdlib_api_contracts.xl` | [分段更新 CRC-32](08-crypto/05_update_crc_in_chunks.xl)、[读取 HTTP 请求头](10-http/01_parse_request.xl)、[共享计数的原子操作](15-concurrent/06_add_atomic_counter.xl) | 原版集中核对声明和常量。短课从其中的实际用途入手。 |
+| `core/stdlib_xid.xl`、`core/stdlib_id_net.xl` | [文本和字节形式的 Xid](19-identifiers/01_round_trip_xid.xl)、[检查数字地址和端口](09-network/01_numeric_endpoint.xl) | 原版还演示批量生成标识符、查看本机网络信息和设置传输选项。 |
 | `net/stdlib_net_tcp_udp.xl` | [本机 TCP](09-network/02_loopback_tcp.xl)、[本机 UDP](09-network/03_loopback_udp.xl) | 读到指定长度、确认发送端地址与异步网络用法。 |
 | `io/stdlib_template.xl` | [填入字段](13-templates/01_render_value.xl)、[重复记录](13-templates/02_repeat_rows.xl)、[转义 HTML 正文](13-templates/03_escape_html_text.xl) | 条件、节点检查、自定义定界符与模板文件。 |
 | `io/stdlib_log.xl`、`io/stdlib_logging.xl`、`io/stdlib_log_formats.xl` | [筛选控制台日志](14-logging/01_filter_by_level.xl)、[结构化日志记录](14-logging/02_json_record.xl) | 默认 logger、自定义 sink、文件滚动、异步队列与 ring。 |

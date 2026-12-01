@@ -1,0 +1,9 @@
+// xl run examples/learn/stdlib/05-bytes/06_round_trip_utf16le.xl
+// 预期输出 41003683 和 A茶，各占一行。
+// 练习：把 "A茶" 换成 "B茶"，对照首个编码单元。
+
+string text = "A茶"
+bytes encoded = encoding.encodeUtf16LE(text)
+// 小端序把每个 16 位编码单元的低字节放在前面。
+println(codec.hexEncode(encoded))
+println(encoding.decodeUtf16LE(encoded))

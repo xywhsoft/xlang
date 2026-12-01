@@ -1,0 +1,8 @@
+// xl run examples/learn/stdlib/01-text/10_check_ascii_hex_digit.xl
+// 预期输出 true、false、false，各占一行。
+// 练习：把 'G' 改成 'f'，观察第二行。
+
+// 十六进制字段使用 ASCII 数字及字母 A 到 F 或 a 到 f。
+println(ascii.isHexDigit('B'))
+println(ascii.isHexDigit('G'))
+println(ascii.isHexDigit('１'))

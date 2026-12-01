@@ -1,0 +1,13 @@
+// xl run examples/learn/stdlib/17-collections/06_check_queue_pop_status.xl
+// 预期输出 true 和 tea，各占一行。
+// 练习：改用 "rice" 入队，观察成功取出的值。
+
+Queue<string> orders = Queue::<string>(4)
+auto emptyStatus, ignored = orders.tryPop()
+println(emptyStatus == queueStatus.empty)
+
+assert orders.tryPush("tea") == queueStatus.ok
+auto status, next = orders.tryPop()
+// 先检查状态，再使用伴随返回的值。
+assert status == queueStatus.ok
+println(next)

@@ -1,0 +1,10 @@
+// xl run examples/learn/stdlib/05-bytes/05_validate_utf8_bytes.xl
+// 预期输出 true 和 false，各占一行。
+// 练习：把第二个样本改为 b"\xE8\x8C\xB6"，再检查一次。
+
+bytes complete = b"\xE8\x8C\xB6"
+bytes truncated = b"\xE8\x8C"
+
+// 这两个输入只是字节。确认编码有效后再解释成文本。
+println(encoding.isUtf8(complete))
+println(encoding.isUtf8(truncated))

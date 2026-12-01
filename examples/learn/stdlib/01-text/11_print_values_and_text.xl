@@ -1,0 +1,10 @@
+// xl run examples/learn/stdlib/01-text/11_print_values_and_text.xl
+// 预期输出 id 7 和 item:tea，各占一行。
+// 练习：把第一行的 println 改为 print，观察两段输出之间的换行。
+
+// println 在参数之间插入空格，再结束当前行。
+println("id", 7)
+
+// write 和 writeln 可以分次输出同一行的文本。
+write("item:")
+writeln("tea")

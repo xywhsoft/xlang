@@ -1,0 +1,12 @@
+// xl run examples/learn/stdlib/17-collections/05_read_ordered_map_keys.xl
+// 预期输出 rice 和 tea，各占一行。
+// 练习：在 tea 和 rice 后插入 "beans"，观察它排到哪里。
+
+OrderedMap<string, int> stock = OrderedMap::<string, int>()
+stock.set("tea", 5)
+stock.set("rice", 8)
+
+// keys 按键的顺序返回结果。
+for key in stock.keys()
+    println(key)
+end

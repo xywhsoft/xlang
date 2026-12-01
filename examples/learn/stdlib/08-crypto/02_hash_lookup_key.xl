@@ -1,0 +1,8 @@
+// xl run examples/learn/stdlib/08-crypto/02_hash_lookup_key.xl
+// 预期输出 true 和 false，各占一行。
+// 练习：把 "order-18" 改成 "order-17"，观察比较结果。
+
+// 哈希可作为查找的初步筛选，同一哈希值仍需比较原始键。
+uint32 bucketHash = hash.u32("order-17")
+println(bucketHash == hash.u32("order-17"))
+println(bucketHash == hash.u32("order-18"))

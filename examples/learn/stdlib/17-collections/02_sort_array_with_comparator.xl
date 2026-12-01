@@ -1,0 +1,16 @@
+// xl run examples/learn/stdlib/17-collections/02_sort_array_with_comparator.xl
+// 预期输出 1、2、3，各占一行。
+// 练习：对调比较器里的 -1 和 1，再运行一次。
+
+func compare(int left, int right) as int
+    if left < right then return -1 end
+    if left > right then return 1 end
+    return 0
+end
+
+array<int> quantities = array<int>[3, 1, 2]
+// 比较结果为负时 left 排在前面。sort 原地更新数组。
+array.sort::<int>(quantities, compare)
+for quantity in quantities
+    println(quantity)
+end

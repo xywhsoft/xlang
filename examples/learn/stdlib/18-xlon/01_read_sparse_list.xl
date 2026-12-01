@@ -1,0 +1,8 @@
+// xl run examples/learn/stdlib/18-xlon/01_read_sparse_list.xl
+// 预期输出 two 和 five，各占一行。
+// 练习：给 7 加上一个值，再读取下标 7。
+
+// intmap 保留列出的整数下标，适合有空档的列表。
+var shelves = xlon.parse(`intmap{2:"two",5:"five"}`)
+println(shelves[2])
+println(shelves[5])

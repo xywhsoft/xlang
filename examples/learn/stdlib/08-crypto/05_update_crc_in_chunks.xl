@@ -1,0 +1,9 @@
+// xl run examples/learn/stdlib/08-crypto/05_update_crc_in_chunks.xl
+// 预期输出 3421780262 和 true，各占一行。
+// 练习：把 5 从第一段移到第二段，观察最终校验值。
+
+// 把第一段的校验值交给 update，延续到下一段。
+uint32 first = crc32.checksum("12345")
+uint32 combined = crc32.update(first, "6789")
+println(combined)
+println(combined == crc32.checksum("123456789"))

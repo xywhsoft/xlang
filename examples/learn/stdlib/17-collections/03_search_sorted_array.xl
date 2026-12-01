@@ -1,0 +1,14 @@
+// xl run examples/learn/stdlib/17-collections/03_search_sorted_array.xl
+// 预期输出 1 和 -1，各占一行。
+// 练习：把第二个目标改成 12，观察它从零开始的下标。
+
+func compare(int left, int right) as int
+    if left < right then return -1 end
+    if left > right then return 1 end
+    return 0
+end
+
+// 输入必须已按同一个比较器排序。找不到时返回 -1。
+array<int> slots = array<int>[4, 8, 12]
+println(array.binarySearch::<int>(slots, 8, compare))
+println(array.binarySearch::<int>(slots, 9, compare))

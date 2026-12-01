@@ -13,6 +13,8 @@
 - [在字段之间插入分隔符](01-text/07_join_fields.xl)
 - [给工单编号补前导零](01-text/08_format_ticket_number.xl)
 - [把比例显示为百分比](01-text/09_format_percentage.xl)
+- [检查 ASCII 十六进制字符](01-text/10_check_ascii_hex_digit.xl)
+- [分次输出一行文本](01-text/11_print_values_and_text.xl)
 - [用正则找出第一段数字](01-text/04_find_number.xl)
 - [用命名捕获提取订单号](01-text/05_named_capture.xl)
 
@@ -26,6 +28,14 @@
 - [解析由多条记录组成的 JSON Lines](02-json/04_parse_json_lines.xl)
 - [写出 JSON Lines 并观察字段内的换行转义](02-json/05_write_json_lines.xl)
 - [检查 JSON Lines 是否有语法错误](02-json/06_validate_json_lines.xl)
+- [把 JSON 字节分块交给输出流](02-json/07_write_to_sink.xl)
+
+## XLON
+
+用短输入观察 XLON 怎么表示稀疏下标，再决定如何解释带标记的值。
+
+- [读取 XLON 中的稀疏下标](18-xlon/01_read_sparse_list.xl)
+- [用回调解释 XLON 标记值](18-xlon/02_decode_tagged_value.xl)
 
 ## 路径和文件
 
@@ -52,12 +62,25 @@
 
 ## 字节和编码
 
-理解零字节，练习把字节转换为可传输的 Base64 文本。
+从原始字节开始，再验证 UTF-8 和观察 UTF-16 的字节序。
 
 - [读取包含零字节的数据长度](05-bytes/01_embedded_zero.xl)
 - [将原始字节编码为 Base64](05-bytes/02_base64.xl)
 - [把两段字节追加到同一个 Buffer](05-bytes/03_append_buffer.xl)
 - [取出字节值后继续修改 Buffer](05-bytes/04_snapshot_bytes.xl)
+- [验证完整和截断的 UTF-8](05-bytes/05_validate_utf8_bytes.xl)
+- [观察 UTF-16 小端编码并还原文本](05-bytes/06_round_trip_utf16le.xl)
+
+## 集合操作
+
+从修改字典和排序数组开始，再用栈、有序映射和队列表达不同的访问顺序。
+
+- [删除字典键并检查结果](17-collections/01_remove_dictionary_key.xl)
+- [用比较器给整数数组排序](17-collections/02_sort_array_with_comparator.xl)
+- [在有序数组中二分查找](17-collections/03_search_sorted_array.xl)
+- [按后入先出的顺序撤销操作](17-collections/04_pop_undo_stack.xl)
+- [依次读取有序映射的键](17-collections/05_read_ordered_map_keys.xl)
+- [区分队列取出成功与空队列](17-collections/06_check_queue_pop_status.xl)
 
 ## 数值计算
 
@@ -91,6 +114,7 @@
 ## 环境与进程
 
 - [在当前进程读写环境变量](07-process/01_environment.xl)
+- [区分环境变量为空和不存在](07-process/04_distinguish_empty_environment.xl)
 - [运行子进程并读取标准输出](07-process/02_capture_output.xl)
 - [读取子进程的退出码和成功状态](07-process/03_check_exit_code.xl)
 
@@ -123,9 +147,17 @@
 
 [用工作线程汇总任务](15-concurrent/15_sum_with_worker.xl)。主线程逐个发送数值，再关闭输入通道，工作线程取完队列中的值后经第二个通道送回总数。改动输入列表即可核对汇总，等待和发送均有时限。
 
-## 摘要
+## 散列、校验和摘要
 
+- [观察文本键的散列值](08-crypto/02_hash_lookup_key.xl)
+- [散列包含零字节的缓冲区前缀](08-crypto/03_hash_buffer_prefix.xl)
+- [分段更新 CRC-32 校验值](08-crypto/05_update_crc_in_chunks.xl)
 - [把 SHA-256 摘要显示成十六进制](08-crypto/01_sha256.xl)
+- [分段计算带密钥的 SipHash](08-crypto/04_stream_keyed_hash.xl)
+
+## 标识符
+
+- [用文本和字节表示同一个 Xid](19-identifiers/01_round_trip_xid.xl)
 
 ## 网络地址
 

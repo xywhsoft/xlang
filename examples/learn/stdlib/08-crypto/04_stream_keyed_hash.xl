@@ -1,0 +1,12 @@
+// xl run examples/learn/stdlib/08-crypto/04_stream_keyed_hash.xl
+// 预期输出 true。
+// 练习：只修改最后一段为 "C"，观察两种计算是否仍一致。
+
+// 固定的 16 字节示例键用于复现输出。
+bytes key = b"\x00\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0A\x0B\x0C\x0D\x0E\x0F"
+uint64 once = siphash.hash64(b"A\x00B", key)
+
+auto stream = siphash.hasher(key)
+stream.update(b"A\x00")
+stream.update("B")
+println(stream.digest() == once)

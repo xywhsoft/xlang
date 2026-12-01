@@ -1,0 +1,11 @@
+// xl run examples/learn/stdlib/18-xlon/02_decode_tagged_value.xl
+// 预期输出 ref=123。
+// 练习：把标签的载荷改成 "456"，观察回调返回值。
+
+func decodeTag(var tag) as var
+    assert tag["tag"] == "ptr"
+    return "ref=" + string(tag["payload"])
+end
+
+// 回调收到标签名和载荷，这里只把原始载荷变成显示文本。
+println(xlon.parseWith(`ptr("123")`, decodeTag))

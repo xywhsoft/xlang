@@ -1,0 +1,22 @@
+// xl run examples/learn/stdlib/07-process/04_distinguish_empty_environment.xl
+// 预期输出 true、[]、false、[default]，各占一行。
+// 练习：把写入环境变量的空串改成 "staging"，观察方括号内的值。
+
+string key = "XLANG_LEARNING_EXAMPLE_EMPTY_VALUE"
+string? previous = env.get(key)
+
+try
+    env.set(key, "")
+    println(env.has(key))
+    println("[" + (env.get(key) ?? "default") + "]")
+
+    env.remove(key)
+    println(env.has(key))
+    println("[" + (env.get(key) ?? "default") + "]")
+finally
+    if previous == null then
+        env.remove(key)
+    else
+        env.set(key, previous)
+    end
+end

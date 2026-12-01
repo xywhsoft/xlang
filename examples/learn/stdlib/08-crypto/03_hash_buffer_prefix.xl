@@ -1,0 +1,9 @@
+// xl run examples/learn/stdlib/08-crypto/03_hash_buffer_prefix.xl
+// 预期输出 true 和 false，各占一行。
+// 练习：把前缀长度从 2 改成 3，观察两行如何互换。
+
+Buffer data = Buffer(b"A\x00B")
+// 长度参数按字节计。零字节属于前缀，与其余字节一起参与散列。
+uint32 prefix = hash.u32Buffer(data, 2)
+println(prefix == hash.u32(b"A\x00"))
+println(prefix == hash.u32Buffer(data))

@@ -143,6 +143,8 @@ python -X utf8 tools/check_learning_examples.py --aot --with-local-services --le
 
 第三十四批增加十一课。对象章节用动态字段、运算符协议和泛型迭代器接上容器路线，再用嵌套对象往返、字段重命名和省略说明持久化。C 混编章节分别练习原生可变参数、借用句柄和转交字符串所有权。另用两个 xlang 类型标签练习静态指针检查。Windows 的三十八份旧语言速查脚本均已有逐课入口。
 
+第三十五批增加十九个标准库短课。集合路线从删除字典键、排序和二分查找推进到栈、有序映射和队列状态。文本和字节路线分别核对 ASCII、UTF-8 与 UTF-16，结构化路线分块写入 JSON 并读出 XLON 特有的值。其余短课演示分段散列与校验、空环境变量和 Xid 的两种表示。标准库对照新增十五份原版脚本的入口。
+
 ## 两平台覆盖核对
 
 在两平台发行目录都就绪后，从仓库根目录运行库存工具。
@@ -157,10 +159,10 @@ python -X utf8 tools/learning_inventory.py --report build/learning-examples/cove
 
 | 本地发行目录 | 语言特性 | 标准库 | 扩展库课程 | 有课的公开包 | 旧脚本已链接 / 总数 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Windows x64 | 93 | 85 | 172 | 85 / 208 | 147 / 806 |
-| Linux x64 | 93 | 85 | 35 | 15 / 15 | 4 / 308 |
+| Windows x64 | 93 | 104 | 172 | 85 / 208 | 162 / 806 |
+| Linux x64 | 93 | 104 | 35 | 15 / 15 | 4 / 308 |
 
-Windows 的 13 份原版入门教程、38 份[语言速查范例](../examples/learn/language/quick-reference-topics.md)、36 份标准库专题、54 份扩展专题和 6 份 HTTP 应用脚本已有课程链接。旧 HTTP 应用仍保留已记录的编译失败。Linux 的四份旧扩展脚本已有[原版扩展范例对照](../examples/learn/extlibs/legacy-linux.md)，原版 Redis 数据操作仍需专用本机服务。两端其余旧脚本按原目录列出，例如回归套件、独立应用和图形范例。
+Windows 的 13 份原版入门教程、38 份[语言速查范例](../examples/learn/language/quick-reference-topics.md)、51 份标准库专题、54 份扩展专题和 6 份 HTTP 应用脚本已有课程链接。还有 18 份标准库旧脚本待处理，集中在文件与终端、网络和进程。旧 HTTP 应用仍保留已记录的编译失败。Linux 的四份旧扩展脚本已有[原版扩展范例对照](../examples/learn/extlibs/legacy-linux.md)，原版 Redis 数据操作仍需专用本机服务。两端其余旧脚本按原目录列出，例如回归套件、独立应用和图形范例。
 
 ## 参考
 

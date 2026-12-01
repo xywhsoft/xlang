@@ -538,6 +538,16 @@
       "title": "把比例显示为百分比",
       "stdout": "12.5%\n"
     },
+      {
+        "path": "stdlib/01-text/10_check_ascii_hex_digit.xl",
+        "title": "检查 ASCII 十六进制字符",
+        "stdout": "true\nfalse\nfalse\n"
+      },
+      {
+        "path": "stdlib/01-text/11_print_values_and_text.xl",
+        "title": "分次输出一行文本",
+        "stdout": "id 7\nitem:tea\n"
+      },
     {
       "path": "stdlib/02-json/01_read_field.xl",
       "title": "解析 JSON 并读取字段",
@@ -568,6 +578,11 @@
       "title": "检查 JSON Lines 是否有语法错误",
       "stdout": "false\ntrue\n"
     },
+      {
+        "path": "stdlib/02-json/07_write_to_sink.xl",
+        "title": "把 JSON 字节分块交给输出流",
+        "stdout": "{\"item\":\"tea\"}\n"
+      },
     {
       "path": "stdlib/03-files/01_path_parts.xl",
       "title": "从路径文本提取文件名",
@@ -653,6 +668,16 @@
       "title": "取出字节值后继续修改 Buffer",
       "stdout": "tea\nTea\n"
     },
+      {
+        "path": "stdlib/05-bytes/05_validate_utf8_bytes.xl",
+        "title": "验证完整和截断的 UTF-8",
+        "stdout": "true\nfalse\n"
+      },
+      {
+        "path": "stdlib/05-bytes/06_round_trip_utf16le.xl",
+        "title": "观察 UTF-16 小端编码并还原文本",
+        "stdout": "41003683\nA茶\n"
+      },
     {
       "path": "stdlib/06-math/01_square_root.xl",
       "title": "计算非负数的平方根",
@@ -748,11 +773,36 @@
       "title": "读取子进程的退出码和成功状态",
       "stdout": "false\n7\n"
     },
+      {
+        "path": "stdlib/07-process/04_distinguish_empty_environment.xl",
+        "title": "区分环境变量为空和不存在",
+        "stdout": "true\n[]\nfalse\n[default]\n"
+      },
     {
       "path": "stdlib/08-crypto/01_sha256.xl",
       "title": "把 SHA-256 摘要显示成十六进制",
       "stdout": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\n"
     },
+      {
+        "path": "stdlib/08-crypto/02_hash_lookup_key.xl",
+        "title": "观察文本键的散列值",
+        "stdout": "true\nfalse\n"
+      },
+      {
+        "path": "stdlib/08-crypto/03_hash_buffer_prefix.xl",
+        "title": "散列包含零字节的缓冲区前缀",
+        "stdout": "true\nfalse\n"
+      },
+      {
+        "path": "stdlib/08-crypto/04_stream_keyed_hash.xl",
+        "title": "分段计算带密钥的 SipHash",
+        "stdout": "true\n"
+      },
+      {
+        "path": "stdlib/08-crypto/05_update_crc_in_chunks.xl",
+        "title": "分段更新 CRC-32 校验值",
+        "stdout": "3421780262\ntrue\n"
+      },
     {
       "path": "stdlib/09-network/01_numeric_endpoint.xl",
       "title": "检查数字地址和端口",
@@ -936,8 +986,53 @@
         "tickets.jsonl"
       ]
     },
-    {
-      "path": "extlibs/aho-corasick/01_find_keyword_offsets.xl",
+      {
+        "path": "stdlib/17-collections/01_remove_dictionary_key.xl",
+        "title": "删除字典键并检查结果",
+        "stdout": "true\nfalse\nfalse\n"
+      },
+      {
+        "path": "stdlib/17-collections/02_sort_array_with_comparator.xl",
+        "title": "用比较器给整数数组排序",
+        "stdout": "1\n2\n3\n"
+      },
+      {
+        "path": "stdlib/17-collections/03_search_sorted_array.xl",
+        "title": "在有序数组中二分查找",
+        "stdout": "1\n-1\n"
+      },
+      {
+        "path": "stdlib/17-collections/04_pop_undo_stack.xl",
+        "title": "按后入先出的顺序撤销操作",
+        "stdout": "resize\nrename\n"
+      },
+      {
+        "path": "stdlib/17-collections/05_read_ordered_map_keys.xl",
+        "title": "依次读取有序映射的键",
+        "stdout": "rice\ntea\n"
+      },
+      {
+        "path": "stdlib/17-collections/06_check_queue_pop_status.xl",
+        "title": "区分队列取出成功与空队列",
+        "stdout": "true\ntea\n"
+      },
+      {
+        "path": "stdlib/18-xlon/01_read_sparse_list.xl",
+        "title": "读取 XLON 中的稀疏下标",
+        "stdout": "two\nfive\n"
+      },
+      {
+        "path": "stdlib/18-xlon/02_decode_tagged_value.xl",
+        "title": "用回调解释 XLON 标记值",
+        "stdout": "ref=123\n"
+      },
+      {
+        "path": "stdlib/19-identifiers/01_round_trip_xid.xl",
+        "title": "用文本和字节表示同一个 Xid",
+        "stdout": "32\ntrue\ntrue\n"
+      },
+      {
+        "path": "extlibs/aho-corasick/01_find_keyword_offsets.xl",
       "title": "定位多个关键词的字节区间",
       "stdout": "tea [4,7)\nrice [8,12)\n",
       "extension": {

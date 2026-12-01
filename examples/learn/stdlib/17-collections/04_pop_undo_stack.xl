@@ -1,0 +1,10 @@
+// xl run examples/learn/stdlib/17-collections/04_pop_undo_stack.xl
+// 预期输出 resize 和 rename，各占一行。
+// 练习：把 "crop" 放到栈顶，再观察两次弹出的顺序。
+
+Stack<string> undo = Stack::<string>()
+undo.push("rename")
+undo.push("resize")
+// 撤销顺序与操作顺序相反，后入先出。
+println(undo.pop())
+println(undo.pop())

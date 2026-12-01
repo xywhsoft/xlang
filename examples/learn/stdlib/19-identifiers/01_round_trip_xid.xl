@@ -1,0 +1,9 @@
+// xl run examples/learn/stdlib/19-identifiers/01_round_trip_xid.xl
+// 预期输出 32、true、true，各占一行。每次生成的标识符可能不同。
+// 练习：把 tryParse 的参数改成固定的无效文本 "?"，观察最后一行。
+
+Xid request = id.make()
+string text = request.toString()
+println(string.byteLen(text))
+println(id.fromBytes(request.toBytes()) == request)
+println(id.tryParse(text) != null)

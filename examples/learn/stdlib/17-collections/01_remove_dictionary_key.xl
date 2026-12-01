@@ -1,0 +1,9 @@
+// xl run examples/learn/stdlib/17-collections/01_remove_dictionary_key.xl
+// 预期输出 true、false、false，各占一行。
+// 练习：把第一次删除的键改为 "rice"，观察 tea 是否仍在字典里。
+
+dict<int> stock = dict{"tea": 3, "rice": 8}
+// remove 返回键在这次调用中是否真的被删除。
+println(stock.remove("tea"))
+println("tea" in stock)
+println(stock.remove("tea"))

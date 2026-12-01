@@ -1,0 +1,19 @@
+// xl run examples/learn/stdlib/02-json/07_write_to_sink.xl
+// 预期输出 {"item":"tea"}。
+// 练习：将 item 的值改为 "rice"，观察输出。
+
+IoWriter output = io.stdout()
+
+func writeChunk(var chunk) as bool
+    output.writeAll(chunk as bytes)
+    return true
+end
+
+// JSON 逐段交出原始字节。写入同一个流可保留字节原有的顺序。
+try
+    assert json.writeTo({"item": "tea"}, writeChunk)
+    output.writeAll(b"\n")
+    output.flush()
+finally
+    output.close()
+end
