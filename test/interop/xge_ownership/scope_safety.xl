@@ -80,11 +80,21 @@ func sumBytes(xge.Shape shape) as int
  return sum
 end
 
-func rebindBytesInRange(xge.Shape shape) as int
+func rebindBytesInRange(xge.Shape shape,xge.Shape empty) as int
  bytes path=shape.exportSvgPathBytes()
  int sum=0
  for i in range(path.length)
-  path=b""
+  path=empty.exportSvgPathBytes()
+  sum+=path[i]
+ end
+ return sum
+end
+
+func rebindIndexInRange(xge.Shape shape) as int
+ bytes path=shape.exportSvgPathBytes()
+ int sum=0
+ for i in range(path.length)
+  i=100
   sum+=path[i]
  end
  return sum
@@ -130,9 +140,17 @@ func main(...) as int
  assert returned.idGet()==7
  assert readBytes(shape)==138
  assert sumBytes(shape)==448
+ auto empty=xge.createShape()
  bool rangeRejected=false
  try
-  rebindBytesInRange(shape)
+  rebindBytesInRange(shape,empty)
+ catch e
+  rangeRejected=true
+ end
+ assert rangeRejected
+ rangeRejected=false
+ try
+  rebindIndexInRange(shape)
  catch e
   rangeRejected=true
  end
@@ -158,7 +176,6 @@ func main(...) as int
   assert returnBytes(shape).length==9
   println("bytes return allocation failure recovered")
  end
- auto empty=xge.createShape()
  bool boundsFailed=false
  try
   multipleReads(empty,3)
