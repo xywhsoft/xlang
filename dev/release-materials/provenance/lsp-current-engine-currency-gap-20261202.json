@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "status": "compiler-frontend-update-required",
+  "verifiedRuntimePair": {
+    "installedEngine": {
+      "path": "dev/release-materials/provenance/xlang-version-test-20261202.json",
+      "sha256": "95f46fdbab3033495862e98d244c2114d4fa49d54d5ae5b4e0750add3f1f6857",
+      "bytes": 2679
+    },
+    "currentPair": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\current-engine-result.json",
+      "sha256": "2aae8389e46a33aa79c7f92d187200c9770dd9e74135500d5e9bf92124d8352e",
+      "bytes": 1239
+    }
+  },
+  "legacyRun": {
+    "calibration": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0148-completion-single-count-20261201\\windows-calibration-12pairs\\qualification.json",
+      "sha256": "1c6ecb958db3e31d8701f9add512a811376c9442a8471813daf767a839ee58b6",
+      "bytes": 3683
+    },
+    "requests": 4320,
+    "failedGates": 11,
+    "comparison": {
+      "checkpoint": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0148-completion-single-count-20261201\\windows-comparison-12pairs\\benchmark\\checkpoint.jsonl",
+        "sha256": "9c741d4ef5ee9ba4c7368e139050c45853520973921596d88dfd87df40ced99d",
+        "bytes": 12208571
+      },
+      "plan": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0148-completion-single-count-20261201\\windows-comparison-12pairs\\benchmark\\plan.json",
+        "sha256": "fed6b20042bbe7abc24c314988fb99d0ed4a06e2b0d51630b9471a49ac788790",
+        "bytes": 11714
+      },
+      "processes": 194,
+      "queries": 2910
+    }
+  },
+  "currentEngine": {
+    "stdio": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\stdio_entry\\result.json",
+      "sha256": "f6a45813e74cc980a47e4498d30d14e4202bd6c0e7fcc37e5821be74359c4ae2",
+      "bytes": 285
+    },
+    "incremental": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\incremental\\result.json",
+      "sha256": "e01cfdb5845cb2a197c343a34fdb38391b641e25f22d706a998f56ca405b5fe5",
+      "bytes": 2258
+    },
+    "compilerReply": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\currency\\cli.stdout.json",
+      "sha256": "3870a2e5547ecb46785ee1e31ea0c3faef7200f2a150f892fc93025c9b2ba3e7",
+      "bytes": 754
+    },
+    "languageServerReplies": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\currency\\replies.json",
+      "sha256": "02c2b0400b2562a71d01fa123080bbc8d5d228c20caef8bd003efee7bb716ada",
+      "bytes": 11611
+    },
+    "sourceDelta": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\frontend-input-delta.json",
+      "sha256": "12509abb443854e04bec444e4d1e84bbb32382513455e4cf63af8ebe51eb71a4",
+      "bytes": 8210
+    }
+  }
+}
