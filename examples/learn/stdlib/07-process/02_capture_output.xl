@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/07-process/02_capture_output.xl
+// 预期输出 child output。试着改动 echo 后的文字。
+// 这里只执行固定命令。需要传入用户数据时，优先用 process.cmd 传递独立参数。
+
+auto command = process.shell("echo child output")
+auto options = ProcessRunOptions(5000, 1024, 1024)
+auto result = command.run(options)
+assert result.success
+println(string.trim(result.stdoutText()))

@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/extlibs/sqlite/01_open_memory.xl
+// 需要 Windows 的 SQLite 0.1.0。预期输出 opened。
+// :memory: 创建进程内的数据库。本例无需创建或删除文件。
+
+import sqlite
+
+point database = sqlite.sqlite3_open(":memory:")
+assert database != null
+assert sqlite.sqlite3_close(database) == sqlite.SQLITE_OK
+println("opened")

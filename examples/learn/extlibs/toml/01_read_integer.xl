@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/extlibs/toml/01_read_integer.xl
+// 需要 Windows 的 TOML 1.0.0。预期输出 4。试着改用其他整数。
+
+import toml
+
+var settings = toml.parse("workers = 4\n")
+println(int(settings["workers"]))

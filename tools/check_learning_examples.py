@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -15,6 +16,7 @@ from runtime_layout import runtime_directory
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'examples/learn'
 TRACKS = ('language', 'stdlib', 'extlibs')
+PLATFORMS = ('win_x64', 'linux_x64')
 
 
 def digest(path):
@@ -36,6 +38,9 @@ def load_catalog():
             raise ValueError(f'Invalid or duplicate lesson path: {path}')
         if (path.parts[0] == 'extlibs') != ('extension' in lesson):
             raise ValueError(f'Invalid extension prerequisite for {path}')
+        platforms = lesson.get('platforms', PLATFORMS)
+        if not platforms or not set(platforms).issubset(PLATFORMS):
+            raise ValueError(f'Invalid lesson platforms for {path}: {platforms}')
         if not lesson['stdout'].endswith('\n'):
             raise ValueError(f'Expected output must end with a newline: {path}')
         paths.add(path)
@@ -47,9 +52,16 @@ def load_catalog():
 
     sources = {path.relative_to(SOURCE) for path in SOURCE.rglob('*')
                if path.suffix in ('.xl', '.c')}
-    paths |= support
-    if paths != sources:
-        raise ValueError(f'Catalog/source mismatch: missing {paths - sources}, unlisted {sources - paths}')
+    expected = paths | support
+    if expected != sources:
+        raise ValueError(f'Catalog/source mismatch: missing {expected - sources}, unlisted {sources - expected}')
+
+    links = set()
+    for index in SOURCE.rglob('README.md'):
+        for link in re.findall(r'\]\(([^)]+\.xl)\)', index.read_text(encoding='utf-8')):
+            links.add((index.parent / link).relative_to(SOURCE))
+    if paths - links or links - sources:
+        raise ValueError(f'Learning index mismatch: missing {paths - links}, broken {links - sources}')
     return lessons
 
 
@@ -86,7 +98,21 @@ def check_extension(runtime, extension):
     manifest = json.loads(path.read_text(encoding='utf-8-sig'))
     if (manifest['name'], manifest['version']) != (name, required):
         raise ValueError(f'Requires {name} {required}, found {manifest["name"]} {manifest["version"]}')
+    abi = extension.get('abiVersion')
+    if abi is not None and manifest.get('abiVersion') != abi:
+        raise ValueError(f'Requires {name} ABI {abi}, found {manifest.get("abiVersion")}')
     return path, manifest
+
+
+def extension_inputs(runtime, root_requirement):
+    pending = [root_requirement]
+    resolved = {}
+    while pending:
+        path, manifest = check_extension(runtime, pending.pop())
+        if path not in resolved:
+            resolved[path] = manifest
+            pending.extend(manifest.get('dependencies', ()))
+    return resolved
 
 
 def run_command(command, work, env):
@@ -101,18 +127,20 @@ def run_command(command, work, env):
         timeout=60,
     )
     if result.returncode:
-        raise ValueError(f'{command[-1]} exited {result.returncode}\n{result.stdout}{result.stderr}')
+        raise ValueError(f'{subprocess.list2cmdline([str(part) for part in command])} exited {result.returncode}\n{result.stdout}{result.stderr}')
     return result.stdout
 
 
-def run_aot(compiler, source, linked_sources, arguments, work, env, package):
+def run_aot(compiler, source, linked_sources, arguments, work, env, packages):
     standalone = work / 'standalone'
     standalone.mkdir()
-    if package:
-        manifest_path, manifest = package
+    for manifest_path, manifest in packages.items():
         for relative in manifest.get('loadlibs', ()):
             library = manifest_path.parent / relative
-            shutil.copyfile(library, standalone / library.name)
+            destination = standalone / library.name
+            if destination.exists() and digest(destination) != digest(library):
+                raise ValueError(f'Conflicting standalone libraries named {library.name}')
+            shutil.copyfile(library, destination)
 
     executable = standalone / ('lesson.exe' if os.name == 'nt' else 'lesson')
     run_command([compiler, 'build', source, *linked_sources, '-o', executable], work, env)
@@ -146,10 +174,11 @@ def main():
     lessons = load_catalog()
     source_root = install_lessons(runtime) if args.install else SOURCE
     libraries = ('xl.dll', 'xlc.dll') if os.name == 'nt' else ('libxl.so', 'libxlc.so')
-    report = {'schema': 1, 'platform': 'win_x64' if os.name == 'nt' else 'linux_x64',
+    platform = 'win_x64' if os.name == 'nt' else 'linux_x64'
+    report = {'schema': 1, 'platform': platform,
               'installed': args.install,
               'runtimeSha256': {name: digest(runtime / name) for name in (compiler.name, *libraries)},
-              'catalogSha256': digest(source_root / 'catalog.json'), 'lessons': []}
+              'catalogSha256': digest(source_root / 'catalog.json'), 'lessons': [], 'skipped': []}
     env = dict(os.environ, XLANG_PACKAGE_PATH=str(runtime / 'extlibs'))
 
     with tempfile.TemporaryDirectory(prefix='xlang-learning-') as directory:
@@ -157,16 +186,21 @@ def main():
             relative = Path(lesson['path'])
             if relative.parts[0] not in selected:
                 continue
+            supported = lesson.get('platforms', PLATFORMS)
+            if platform not in supported:
+                report['skipped'].append({'path': lesson['path'], 'platforms': supported})
+                continue
             source = source_root / relative
             work = Path(directory) / relative.with_suffix('')
             work.mkdir(parents=True)
             row = {'path': lesson['path'], 'sha256': digest(source), 'passed': False}
             report['lessons'].append(row)
             try:
-                package = None
+                packages = {}
                 if 'extension' in lesson:
-                    package = check_extension(runtime, lesson['extension'])
-                    row['packageManifestSha256'] = digest(package[0])
+                    packages = extension_inputs(runtime, lesson['extension'])
+                    row['packageManifestSha256'] = digest(next(iter(packages)))
+                    row['packageInputs'] = {path.parent.name: digest(path) for path in packages}
                 companions = [source.parent / name for name in lesson.get('files', ())]
                 if companions:
                     row['files'] = {file.name: digest(file) for file in companions}
@@ -179,7 +213,7 @@ def main():
                 check_output(run_command(command, work, env), lesson['stdout'])
                 row['check'] = row['jit'] = True
                 if args.aot:
-                    output = run_aot(compiler, source, linked_sources, arguments, work, env, package)
+                    output = run_aot(compiler, source, linked_sources, arguments, work, env, packages)
                     check_output(output, lesson['stdout'])
                     row['aot'] = True
                 row['passed'] = True
@@ -197,7 +231,7 @@ def main():
     if args.report:
         args.report.parent.mkdir(parents=True, exist_ok=True)
         args.report.write_text(json.dumps(report, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
-    print(f'{passed}/{len(rows)} lessons passed')
+    print(f'{passed}/{len(rows)} lessons passed, {len(report["skipped"])} for other platforms')
     return 0 if report['passed'] else 1
 
 

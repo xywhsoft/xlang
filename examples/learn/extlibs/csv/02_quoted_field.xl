@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/csv/02_quoted_field.xl
+// 需要 Windows 的 CSV 1.0.0。预期输出 green, cold。
+// 试着去掉字段周围的双引号，比较第二列的内容。
+
+import csv
+
+auto reader = csv.open(Buffer("tea,\"green, cold\"\n"))
+try
+    assert reader.next()
+    println(reader.field(1))
+finally
+    reader.close()
+end

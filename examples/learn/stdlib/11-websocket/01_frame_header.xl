@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/11-websocket/01_frame_header.xl
+// 预期输出 3。试着改用长度 126。
+// 帧头声明载荷大小。这里仅构造帧头字节，未建立连接。
+
+auto frame = WsFrame.make(WsOpcode.binary, uint64(3))
+auto decoded = WsFrame.parse(frame.toBytes())
+if decoded == null then
+    throw ValueError "incomplete header"
+end
+println(int(decoded.payloadSize))

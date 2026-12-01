@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/extlibs/zstd/01_round_trip.xl
+// 需要 Windows 的 Zstd 1.0.0。预期输出 tea。
+// 试着换成更长的文本，比较 input.len() 与 compressed.len()。
+
+import zstd
+
+Buffer input = Buffer("tea")
+Buffer compressed = zstd.compress(input)
+Buffer output = zstd.decompress(compressed)
+assert output == input
+println(output.text())

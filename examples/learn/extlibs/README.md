@@ -33,3 +33,28 @@
 
 - [从终端样式文本提取纯文本](ansi/01_strip_style.xl)
 - [计算有颜色的文字占几列](ansi/02_display_width.xl)
+
+## XGE 3.0.0
+
+使用 CPU 几何操作练习资源生命周期。
+
+- [创建二维路径并释放形状](xge/01_create_shape.xl)
+
+## CSV 1.0.0（Windows）
+
+- [逐行读取 CSV 并按列取值](csv/01_read_row.xl)
+- [读取包含逗号的 CSV 字段](csv/02_quoted_field.xl)
+
+## TOML 1.0.0（Windows）
+
+- [读取 TOML 中的数字键值](toml/01_read_integer.xl)
+- [读取 TOML 表中的子字段](toml/02_read_table.xl)
+
+## SQLite 0.1.0（Windows）
+
+- [打开和关闭内存数据库](sqlite/01_open_memory.xl)
+- [执行查询并读取第一列](sqlite/02_read_query.xl)
+
+## Zstd 1.0.0（Windows）
+
+- [压缩一个 Buffer 并验证解压结果](zstd/01_round_trip.xl)

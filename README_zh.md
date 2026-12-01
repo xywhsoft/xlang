@@ -4,6 +4,8 @@
 
 [English](README.md) · **中文**
 
+[从范例学 xlang](examples/learn/README.md) 提供由浅入深的语言、标准库和扩展库课程。
+
 当前产品版本：**0.6.2**，版本代号 **`0x00000602`**；宿主嵌入 ABI 保持版本 1。本轮验收范围见 [0.6.2 发布整理](docs/release-0.6.2.md)，此前修复见 [0.6.0 发布前检查](docs/prerelease-0.6.0.md)。
 
 ---

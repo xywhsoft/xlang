@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/xge/01_create_shape.xl
+// 需要 XGE 3.0.0。预期输出 7。
+// 这里在 CPU 上创建一条路径，无需窗口。试着改变形状的编号。
+
+import xge
+
+auto shape = xge.createShape()
+try
+    shape.moveTo(0, 0)
+    shape.lineTo(20, 10)
+    shape.id(7)
+    println(int(shape.idGet()))
+finally
+    shape.close()
+end

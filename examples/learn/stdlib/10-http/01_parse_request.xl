@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/10-http/01_parse_request.xl
+// 预期输出 GET 和 /health 两行。试着改成另一个请求目标。
+// 这里只解析内存里的请求，使用 \r\n 表示协议行尾，最后留一空行。
+
+auto wire = Buffer("GET /health HTTP/1.1\r\nHost: example.test\r\n\r\n")
+auto request = Http1Head.request(wire)
+if request == null then
+    throw ValueError "incomplete request"
+end
+println(request.method)
+println(request.target)

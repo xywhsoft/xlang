@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/csv/01_read_row.xl
+// 需要 Windows 的 CSV 1.0.0。预期输出 tea。
+// 试着把列下标改为 1，读取库存数量。
+
+import csv
+
+auto reader = csv.open(Buffer("tea,3\n"))
+try
+    assert reader.next()
+    println(reader.field(0))
+finally
+    reader.close()
+end

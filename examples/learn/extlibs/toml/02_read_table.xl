@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/extlibs/toml/02_read_table.xl
+// 需要 Windows 的 TOML 1.0.0。预期输出 8080。
+// 试着添加一个名为 host 的字符串字段。
+
+import toml
+
+var settings = toml.parse("[server]\nport = 8080\n")
+println(int(settings["server"]["port"]))

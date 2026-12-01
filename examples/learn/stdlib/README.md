@@ -47,6 +47,7 @@
 ## 环境与进程
 
 - [在当前进程读写环境变量](07-process/01_environment.xl)
+- [运行子进程并读取标准输出](07-process/02_capture_output.xl)
 
 ## 摘要
 
@@ -55,3 +56,11 @@
 ## 网络地址
 
 - [检查数字地址和端口](09-network/01_numeric_endpoint.xl)
+
+## HTTP
+
+- [从 HTTP 请求头读取方法和目标](10-http/01_parse_request.xl)
+
+## WebSocket
+
+- [构造并读回 WebSocket 帧头](11-websocket/01_frame_header.xl)

@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/extlibs/sqlite/02_read_query.xl
+// 需要 Windows 的 SQLite 0.1.0。预期输出 42。
+// 试着改动查询表达式。先释放语句，再关闭内存数据库。
+
+import sqlite
+
+point database = sqlite.sqlite3_open(":memory:")
+assert database != null
+try
+    point statement = sqlite.sqlite3_prepare_v2(database, "select 6 * 7")
+    assert statement != null
+    try
+        assert sqlite.sqlite3_step(statement) == sqlite.SQLITE_ROW
+        println(sqlite.sqlite3_column_int(statement, 0))
+    finally
+        sqlite.sqlite3_finalize(statement)
+    end
+finally
+    sqlite.sqlite3_close(database)
+end

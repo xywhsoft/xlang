@@ -246,6 +246,11 @@
       "stdout": "staging\n"
     },
     {
+      "path": "stdlib/07-process/02_capture_output.xl",
+      "title": "运行子进程并读取标准输出",
+      "stdout": "child output\n"
+    },
+    {
       "path": "stdlib/08-crypto/01_sha256.xl",
       "title": "把 SHA-256 摘要显示成十六进制",
       "stdout": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\n"
@@ -254,6 +259,16 @@
       "path": "stdlib/09-network/01_numeric_endpoint.xl",
       "title": "检查数字地址和端口",
       "stdout": "8080\n"
+    },
+    {
+      "path": "stdlib/10-http/01_parse_request.xl",
+      "title": "从 HTTP 请求头读取方法和目标",
+      "stdout": "GET\n/health\n"
+    },
+    {
+      "path": "stdlib/11-websocket/01_frame_header.xl",
+      "title": "构造并读回 WebSocket 帧头",
+      "stdout": "3\n"
     },
     {
       "path": "extlibs/ansi/01_strip_style.xl",
@@ -292,6 +307,78 @@
       }
     },
     {
+      "path": "extlibs/csv/01_read_row.xl",
+      "title": "逐行读取 CSV 并按列取值",
+      "stdout": "tea\n",
+      "extension": {
+        "name": "csv",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/csv/02_quoted_field.xl",
+      "title": "读取包含逗号的 CSV 字段",
+      "stdout": "green, cold\n",
+      "extension": {
+        "name": "csv",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/sqlite/01_open_memory.xl",
+      "title": "打开和关闭内存数据库",
+      "stdout": "opened\n",
+      "extension": {
+        "name": "sqlite",
+        "version": "0.1.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/sqlite/02_read_query.xl",
+      "title": "执行查询并读取第一列",
+      "stdout": "42\n",
+      "extension": {
+        "name": "sqlite",
+        "version": "0.1.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/toml/01_read_integer.xl",
+      "title": "读取 TOML 中的数字键值",
+      "stdout": "4\n",
+      "extension": {
+        "name": "toml",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/toml/02_read_table.xl",
+      "title": "读取 TOML 表中的子字段",
+      "stdout": "8080\n",
+      "extension": {
+        "name": "toml",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
       "path": "extlibs/vcard/01_read_name.xl",
       "title": "从电子名片读取显示名",
       "stdout": "Lin Chen\n",
@@ -316,6 +403,15 @@
       "extension": {
         "name": "vcard",
         "version": "1.0.0"
+      }
+    },
+    {
+      "path": "extlibs/xge/01_create_shape.xl",
+      "title": "创建二维路径并释放形状",
+      "stdout": "7\n",
+      "extension": {
+        "name": "xge",
+        "version": "3.0.0"
       }
     },
     {
@@ -362,6 +458,18 @@
         "name": "yaml",
         "version": "2.0.0"
       }
+    },
+    {
+      "path": "extlibs/zstd/01_round_trip.xl",
+      "title": "压缩一个 Buffer 并验证解压结果",
+      "stdout": "tea\n",
+      "extension": {
+        "name": "zstd",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
     }
   ]
 }
