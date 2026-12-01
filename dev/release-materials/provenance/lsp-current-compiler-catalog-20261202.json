@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "status": "catalog-verified-in-staging",
+  "engine": {
+    "path": "dev/release-materials/provenance/xlang-version-test-20261202.json",
+    "bytes": 4890,
+    "sha256": "67b4df1f855f03b761bf8fc18a25771dfc2f6c6553127eb8a8487ed530173765"
+  },
+  "generation": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\current-command-catalog\\generation-report.json",
+    "bytes": 765974,
+    "sha256": "68b069cf8ae8594298cc5cc67221fa7e51c1bc513a7d1f243655f661ef740e27"
+  },
+  "coverage": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\current-command-catalog-coverage.json",
+    "bytes": 361,
+    "sha256": "25dbb1b75de18a62ec9ceb9f79cba15d280dfd30f04ae97175296b15b5e97ef6"
+  },
+  "commands": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\current-command-catalog\\commands.json",
+    "bytes": 21455446,
+    "sha256": "8c87cb2f5219f2a6719d06617957376d133f0b7a8f867b79d154a870a45a5d79"
+  },
+  "sourceIndex": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\current-command-catalog\\catalog-sources\\index.json",
+    "bytes": 122757,
+    "sha256": "1ce28bece187b416b74df1d193f3f7e5d90895afd8f8546f2dd9bfbab5fd716b"
+  },
+  "commandCount": 23482,
+  "sourceCount": 654,
+  "integratedGui": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\windows-reviewed-pair\\paired-gui-qa-1796148828728696100\\result.json",
+    "bytes": 139655,
+    "sha256": "b1f84a8f48495d4078c945f772e0b04aa6bca174bc4bccaeac8a205c9cf8e534"
+  },
+  "guiChecks": {
+    "completion_view_test": 0,
+    "input_test": 0,
+    "automatic_diagnostics_view_test": 1
+  }
+}

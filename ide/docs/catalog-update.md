@@ -15,6 +15,8 @@ python -X utf8 tools/check_catalog_coverage.py --catalog data/commands.json
 
 完整生成默认读取 `release/win_x64`。隔离构建可通过 `-ReleaseDirectory` 指定配套运行目录，并同时传入完整 O2 编译器构建报告 `-ReleaseReportPath` 和它的 SDK 暂存回执 `-CompilerSdkPath`。生成器会核对源码提交、三份编译器产物和 SDK 头文件的摘要。生成后的目录和来源索引仍通过同一验收入口检查。
 
+`-ReleaseReportPath` 也支持已安装的 Windows x64 O2 编译器交付记录。生成前会复核版本、运行时、交付和 SDK 验收收据的摘要，并核对交付测试使用的三份编译器产物与全部 SDK 头文件。`-Root` 应指向与记录中的编译器源码提交一致的工作树。使用 `-PrepareOnly` 可以先生成配套资料供 IDE 联调。
+
 ## 扩展日常刷新
 
 仅更新扩展时使用同一入口的 `-ExtensionsOnly`，保留现有 0.6.0 的 6,156 条语言/标准库记录、API 清单、编译器绑定及来源字节。完整生成则先运行当前发布标准库展开器，再复用同一个扩展提取阶段，不维护两套扩展规则。

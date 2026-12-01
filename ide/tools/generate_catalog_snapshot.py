@@ -23,14 +23,49 @@ def probe(raw):
     lines += ['auto __catalog_function_'+str(i)+' = '+(row['namespace']+'.' if row['namespace'] else '')+row['name']+'()' for i,row in enumerate(raw['functions'])]
     return '\n'.join(lines)+'\n'
 
+def installed_compiler_evidence(evidence, report_digest):
+    platform = evidence.get('platforms', {}).get('win_x64', {})
+    if platform.get('installedVersionVerified') is not True or evidence.get('compilerOptimization') != '-O2':
+        raise ValueError('Current release acceptance must pass first')
+
+    suites = {}
+    for name in ('version', 'runtime', 'delivery', 'sdk'):
+        reference = platform['suites'][name]
+        data = Path(reference['path']).read_bytes()
+        if hashlib.sha256(data).hexdigest() != reference['sha256']:
+            raise ValueError('Compiler validation receipt changed: ' + name)
+        result = suites[name] = json.loads(data)
+        checks = result.get('checks', [])
+        if (result['complete'] is not True or len(checks) != reference['checks'] or
+            (name != 'sdk' and not checks) or
+            (name in ('runtime', 'delivery') and any(type(row['exit']) is not int or row['exit'] != 0 for row in checks))):
+            raise ValueError('Compiler validation receipt is incomplete: ' + name)
+    sdk = suites['sdk']
+    delivery = suites['delivery']
+    if (sdk['platform'] != 'win_x64' or sdk['passed'] is not True or sdk['inputsUnchanged'] is not True or
+        delivery['inputsUnchanged'] is not True):
+        raise ValueError('Compiler SDK or delivery validation did not pass')
+
+    products = {Path(row['path']).name: row['sha256'] for row in platform['products']}
+    version_rows = {Path(row['path']).name: row for row in suites['version']['products']}
+    tested = Path(version_rows['xl.exe']['path']).parent
+    files = {path.relative_to(tested).as_posix(): digest for name, digest in delivery['inputs'].items()
+             if (path := Path(name)).is_relative_to(tested)}
+    for name in ('xl.exe', 'xl.dll', 'xlc.dll'):
+        if products[name] != version_rows[name]['sha256'] or products[name] != files.get(name):
+            raise ValueError('Compiler validation products do not match the installed release: ' + name)
+    return evidence['sourceRevision'], products, files, report_digest, None
+
+
 def compiler_evidence(release_report, compiler_sdk):
     report_bytes=release_report.read_bytes()
     report_digest=hashlib.sha256(report_bytes).hexdigest()
     evidence=json.loads(report_bytes)
     if compiler_sdk is None:
-        if not evidence.get('releaseReady'):raise ValueError('Current release acceptance must pass first')
-        return (evidence['sourceRevisions']['windowsArchive'],
-                {Path(row['path']).name:row['sha256'] for row in evidence['products']},None,report_digest,None)
+        if evidence.get('releaseReady'):
+            return (evidence['sourceRevisions']['windowsArchive'],
+                    {Path(row['path']).name:row['sha256'] for row in evidence['products']},None,report_digest,None)
+        return installed_compiler_evidence(evidence, report_digest)
     sdk_bytes=compiler_sdk.read_bytes()
     sdk=json.loads(sdk_bytes)
     if (not all(evidence.get(key) for key in ('complete','passed','fullTccXrtAndVfs')) or
