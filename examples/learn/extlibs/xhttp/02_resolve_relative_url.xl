@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/xhttp/02_resolve_relative_url.xl
+// 需要 Windows 发行目录中的 xhttp 1.0.0。预期输出 https://shop.example.test/catalog/seasonal?limit=3。
+// 将引用改成 /seasonal?limit=3，观察目标目录。
+
+from xhttp import Url
+
+func main(...) as int
+    auto base = Url.parse("https://shop.example.test/catalog/pages/today")
+    // 先沿引用向上移动一层，再加上新路径和查询串。
+    auto result = base.resolve("../seasonal?limit=3")
+    println(result.text())
+    return 0
+end

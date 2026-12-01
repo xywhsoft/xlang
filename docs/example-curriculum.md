@@ -125,6 +125,8 @@ python -X utf8 tools/check_learning_examples.py --aot --with-local-services --le
 
 第二十五批加入文本检索与整理路线。先区分整词查找与前缀计数，再定位一个或多个关键词的字节范围和跨块命中。模糊检索分别演示编辑距离与候选评分，可读标签课处理重名，编码课分别观察猜测等级、字节序标记和正文校验。十课使用 Windows 发行目录中的五个扩展包，旧专题对照新增五份入口。
 
+第二十六批把 HTTP 扩展拆成地址与请求参数、正文、表单与本机交换。Windows 上共有十四课，分属九个 `xhttp` 包。最后一课用标准库 TCP 传输实际的 multipart 表单，按 Content-Length 读取完整正文后取出字段，并用 HTTP 应答确认接收。[HTTP 扩展路线](../examples/learn/extlibs/xhttp/README.md)对照六份原版应用脚本，并记录当前 `xhttp.client`、`xhttp.body_file` 的导入限制。
+
 在两平台发行目录都就绪后，用库存工具核对每个已安装包的版本、包内示例、学习课程及旧中央范例路径。切换旧入口前，可以用这份报告找出尚无课程或版本无法匹配的包。
 
 ```sh

@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/extlibs/xhttp-form-data/01_round_trip_repeated_fields.xl
+// 需要 Windows 发行目录中的 xhttp.form_data 1.0.0。预期依次输出 2、tea 和 rice。
+// 把第二个字段的名称设为 note，观察原字段的计数变化。
+
+from xhttp.form_data import FormData
+from xhttp.multipart import MultipartBoundary
+
+func main(...) as int
+    auto form = FormData()
+    form.append("choice", "tea")
+    form.append("choice", "rice")
+    auto encoded = form.encode(MultipartBoundary.parse("choices-boundary"))
+    auto parsed = FormData.parse(encoded.body.readAll(1024), encoded.contentType)
+
+    // 表单允许同名字段，按接收顺序读取所有字段。
+    println(parsed.count("choice"))
+    for part in parsed
+        println(part.text())
+    end
+    return 0
+end

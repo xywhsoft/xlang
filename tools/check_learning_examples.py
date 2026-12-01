@@ -152,6 +152,19 @@ def update_runtime_index(runtime):
             '(../learn/extlibs/README.md)',
         )
 
+    legacy_http = root / 'http_apps/README.md'
+    if legacy_http.is_file():
+        add_index_entry(
+            legacy_http,
+            '逐课练习见 [HTTP 扩展路线与原版对照](../learn/extlibs/xhttp/README.md)。'
+            '从 URL、查询参数和正文开始，最后在回环连接上收发表单。',
+            '(../learn/extlibs/xhttp/README.md)',
+            (
+                ('**运行状态（2026-11）**', '**原版脚本运行记录（2026-11）**'),
+                ('在 `release/win_x64` 下运行（待 xhttp 接入后可用）', '原版命令存档，现行练习请从上方课程入口运行'),
+            ),
+        )
+
 
 def check_extension(runtime, extension):
     name = extension['name']

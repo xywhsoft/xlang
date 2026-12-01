@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/xhttp/03_keep_repeated_query_values.xl
+// 需要 Windows 发行目录中的 xhttp 1.0.0。预期输出 tea、hot pot 和 tag=tea&tag=hot+pot&page=2。
+// 把第二个标签改成 hot%2Bpot，比较解码后的值。
+
+from xhttp import QueryParams
+
+func main(...) as int
+    auto query = QueryParams.parse("tag=tea&tag=hot+pot")
+    // 第二个 tag 的序号是 1，读到的值已经过表单式查询解码。
+    println(query.get("tag", 0) ?? "missing")
+    println(query.get("tag", 1) ?? "missing")
+    assert query.append("page", "2")
+    println(query.build())
+    return 0
+end

@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/extlibs/xhttp-body-async/01_await_body_chunks.xl
+// 需要 Windows 发行目录中的 xhttp.body_async 1.0.0。预期依次输出 tea、pot 和 eof。
+// 把文本换成 tea，观察数据只够一次读取时的结果。
+
+from xhttp.body import Body, BODY_EOF
+from xhttp.body_async import AsyncBodyReader
+
+async func readBody()
+    auto reader = AsyncBodyReader(Body.fromText("teapot"))
+    while true
+        auto chunk = await reader.nextAsync(3)
+        if chunk == null then
+            assert reader.lastStatus == BODY_EOF
+            println("eof")
+            break
+        end
+        println(chunk.text())
+    end
+end
+
+await readBody()

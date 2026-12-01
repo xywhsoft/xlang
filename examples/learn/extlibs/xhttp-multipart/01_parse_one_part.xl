@@ -1,0 +1,24 @@
+// 运行 xl run examples/learn/extlibs/xhttp-multipart/01_parse_one_part.xl
+// 需要 Windows 发行目录中的 xhttp.multipart 1.0.0。预期依次输出 drink、tea 和 true。
+// 把字段值改成 rice，再核对正文。
+
+from xhttp.multipart import MultipartBoundary, MultipartParser, MultipartWriter
+
+func main(...) as int
+    auto writer = MultipartWriter(MultipartBoundary.parse("menu-boundary"))
+    auto wire = Buffer()
+    assert wire.append(writer.fieldText("drink", "tea"))
+    assert wire.append(writer.close())
+
+    // 读端从 Content-Type 提取分隔符，再解析正文中的每个部分。
+    auto boundary = MultipartBoundary.fromContentType(writer.contentType)
+    auto parser = MultipartParser.parse(wire, boundary)
+    auto part = parser.next()
+    if part == null then
+        throw RuntimeError "missing form part"
+    end
+    println(part.name ?? "unnamed")
+    println(part.body().text())
+    println(parser.next() == null)
+    return 0
+end

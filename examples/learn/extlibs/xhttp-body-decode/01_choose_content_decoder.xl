@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/extlibs/xhttp-body-decode/01_choose_content_decoder.xl
+// 需要 Windows 发行目录中的 xhttp.body_decode 1.0.0。预期依次输出 true、tea menu 和 false。
+// 将第二个 Content-Encoding 改成 gzip，再观察 supported。
+
+from xhttp.body import Body
+from xhttp.body_codec import deflate
+from xhttp.body_decode import decode
+
+func main(...) as int
+    auto packed = deflate(Body.fromText("tea menu"))
+    auto known = decode(packed, "gzip")
+    println(known.applied)
+    println(known.body.text(1024))
+
+    // Content-Encoding 未受支持时，可以查看状态，再决定如何处理正文。
+    auto other = decode(deflate(Body.fromText("tea menu")), "sample-codec")
+    println(other.supported)
+    return 0
+end

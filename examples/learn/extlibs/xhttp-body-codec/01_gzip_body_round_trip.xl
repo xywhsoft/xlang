@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/extlibs/xhttp-body-codec/01_gzip_body_round_trip.xl
+// 需要 Windows 发行目录中的 xhttp.body_codec 1.0.0。预期依次输出 true 和 tea menu。
+// 换一份正文，再验证解压后的内容。
+
+from xhttp.body import Body
+from xhttp.body_codec import InflateConfig, INFLATE_GZIP, deflate, inflate
+
+func main(...) as int
+    auto packed = deflate(Body.fromText("tea menu"))
+    auto wire = packed.readAll(1024)
+    // 默认 deflate 生成 gzip 正文，前两个字节是十进制 31 和 139。
+    println(wire.byteAt(0) == 31 and wire.byteAt(1) == 139)
+    // 解压时明确选择 gzip，并限制恢复出的字节数。
+    auto restored = inflate(Body.fromBuffer(wire), InflateConfig(INFLATE_GZIP, outputLimit = 1024))
+    println(restored.text(1024))
+    return 0
+end

@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/extlibs/xhttp-protocol/02_read_media_type_parameter.xl
+// 需要 Windows 发行目录中的 xhttp.protocol 1.0.0。预期依次输出 calendar 和 UTF-8。
+// 改用 text/plain，省略 charset 参数，观察缺省提示。
+
+from xhttp.protocol import MediaType
+
+func main(...) as int
+    auto media = MediaType.parse("text/calendar; charset=UTF-8")
+    println(media.subtype())
+    auto charset = media.param("charset")
+    if charset == null then
+        println("charset omitted")
+    else
+        println(charset.value)
+    end
+    return 0
+end

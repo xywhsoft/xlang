@@ -1,0 +1,84 @@
+// 运行 xl run examples/learn/extlibs/xhttp-form-data/02_submit_loopback_form.xl
+// 需要 Windows 发行目录中的 xhttp.form_data 1.0.0。本例使用回环地址和自动分配的端口。
+// 预期依次输出 POST /feedback、tea、200 和 saved。把表单值改成 rice，核对接收结果。
+
+from xhttp.form_data import FormData
+from xhttp.multipart import MultipartBoundary
+
+func sendForm(TcpStream client)
+    auto form = FormData()
+    form.append("choice", "tea")
+    auto encoded = form.encode(MultipartBoundary.parse("feedback-boundary"))
+    auto payload = encoded.body.readAll(1024)
+
+    auto headers = HttpHeaders()
+    headers.add("Host", "localhost")
+    headers.add("Content-Type", encoded.contentType)
+    headers.add("Content-Length", string(payload.len()))
+    auto request = Buffer(Http1.requestHead("POST", "/feedback", headers))
+    assert request.append(payload)
+    assert client.send(request) == NetStatus.ok
+end
+
+func receiveAndReply(TcpStream server)
+    auto transport = Http1TcpTransport(server)
+    auto head = transport.readRequestHead(5000)
+    if head == null then
+        throw RuntimeError "missing request head"
+    end
+    println(head.method + " " + head.target)
+    assert head.contentLength <= uint64(1024)
+
+    // HTTP 读取器按 Content-Length 收齐正文，表单解析器再按边界读取字段。
+    auto payload = Buffer()
+    transport.readBodyAllInto(payload, 5000)
+    auto form = FormData.parse(payload, head.getText("Content-Type") ?? "")
+    auto choice = form.get("choice")
+    if choice == null then
+        throw RuntimeError "missing choice"
+    end
+    println(choice.text())
+
+    bytes message = b"saved"
+    auto headers = HttpHeaders()
+    headers.add("Content-Length", string(message.length))
+    auto response = Buffer(Http1.responseHead(200, "OK", headers))
+    assert response.append(message)
+    assert server.send(response) == NetStatus.ok
+end
+
+func readReply(TcpStream client)
+    auto transport = Http1TcpTransport(client)
+    auto response = transport.readResponseHead("POST", 5000)
+    if response == null then
+        throw RuntimeError "missing response head"
+    end
+    auto body = Buffer()
+    transport.readBodyAllInto(body, 5000)
+    println(response.statusCode)
+    println(body.text())
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        auto client = TcpStream(engine, listener.localAddress())
+        auto server = listener.accept(5000)
+        try
+            assert client.wait(TcpWait.open, 5000) == NetStatus.ok
+            sendForm(client)
+            receiveAndReply(server)
+            readReply(client)
+        finally
+            server.close()
+            client.close()
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

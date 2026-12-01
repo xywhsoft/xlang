@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/xhttp-body/01_compose_fixed_body.xl
+// 需要 Windows 发行目录中的 xhttp.body 1.0.0。预期依次输出 tea、teapot 和 6。
+// 把追加的文本换成 cup，看看原正文和新正文。
+
+from xhttp.body import Body
+
+func main(...) as int
+    auto original = Body.fromText("tea")
+    // 向正文追加文本会得到一个新正文，原来的正文仍可读取。
+    auto combined = original.appendText("pot")
+    println(original.text())
+    println(combined.text())
+    println(combined.length)
+    return 0
+end

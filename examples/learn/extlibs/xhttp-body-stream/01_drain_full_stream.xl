@@ -1,0 +1,38 @@
+// 运行 xl run examples/learn/extlibs/xhttp-body-stream/01_drain_full_stream.xl
+// 需要 Windows 发行目录中的 xhttp.body_stream 1.0.0。预期依次输出 true、tea、pot 和 true。
+// 把容量改成 6 字节和 2 块，观察第二次写入何时成功。
+
+from xhttp.body import BODY_EOF
+from xhttp.body_async import AsyncBodyReader
+from xhttp.body_stream import BodyStream, STREAM_AGAIN, STREAM_OK
+
+func takeText(AsyncBodyReader reader) as string
+    auto chunk = reader.next(3)
+    if chunk == null then
+        throw RuntimeError "missing stream chunk"
+    end
+    // 返回独立文本。数据块离开函数作用域时释放所占的容量。
+    return chunk.text()
+end
+
+func main(...) as int
+    auto stream = BodyStream.open(3, 1)
+    auto reader = stream.reader()
+    assert stream.writeText("tea") == STREAM_OK
+    int secondWrite = stream.writeText("pot")
+    bool full = secondWrite == STREAM_AGAIN
+    println(full)
+
+    println(takeText(reader))
+    // 缓冲区满时，先消费一块，再重试没有入队的写入。
+    if full then
+        assert stream.writeText("pot") == STREAM_OK
+    else
+        assert secondWrite == STREAM_OK
+    end
+    assert stream.close()
+    println(takeText(reader))
+    assert reader.next(3) == null
+    println(reader.lastStatus == BODY_EOF)
+    return 0
+end

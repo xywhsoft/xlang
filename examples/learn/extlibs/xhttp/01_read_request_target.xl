@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/xhttp/01_read_request_target.xl
+// 需要 Windows 发行目录中的 xhttp 1.0.0。预期依次输出 shop.example.test、/items?q=tea 和 details。
+// 把 URL 片段改成 reviews，比较后两行。
+
+from xhttp import Url
+
+func main(...) as int
+    auto address = Url.parse("https://shop.example.test/items?q=tea#details")
+    println(address.host())
+    // HTTP 请求目标保留路径和查询串。片段由客户端另行处理。
+    println(address.target())
+    println(address.fragment())
+    return 0
+end
