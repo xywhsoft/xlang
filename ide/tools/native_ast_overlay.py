@@ -5,7 +5,7 @@ semantic and IR guards must be rebased separately before a current server build.
 Every consumer of a selected layout must be rebuilt with its generated header.
 """
 from pathlib import Path
-from native_final_c_interop_profile import PINS as FINAL_PINS, CURRENT_PINS, XGE_PINS
+from native_final_c_interop_profile import PINS as FINAL_PINS, CURRENCY_PINS, CURRENT_PINS, XGE_PINS
 import hashlib
 from native_current_unified_profile import PINS as UNIFIED_PINS
 from native_c_interop_profile import PINS as C_INTEROP_PINS
@@ -34,6 +34,8 @@ PROFILES[(C_INTEROP_PINS['src/ast/xl6_ast.c'],C_INTEROP_PINS['src/ast/xl6_ast.h'
 PROFILES[(FINAL_PINS['src/ast/xl6_ast.c'],FINAL_PINS['src/ast/xl6_ast.h'])]=dict(runtime=(FINAL_PINS['lib/xrt/xrt.h'],CURRENT_PINS['lib/xrt/xrt.h']),packageFields=True,cRecords=True)
 PROFILES[(XGE_PINS['src/ast/xl6_ast.c'],XGE_PINS['src/ast/xl6_ast.h'])]=dict(
     runtime=XGE_PINS['lib/xrt/xrt.h'],packageFields=True,cRecords=True,importNamespace=True)
+PROFILES[(CURRENCY_PINS['src/ast/xl6_ast.c'], CURRENCY_PINS['src/ast/xl6_ast.h'])] = dict(
+    runtime=CURRENCY_PINS['lib/xrt/xrt.h'],packageFields=True,cRecords=True,importNamespace=True,currency=True)
 
 def derive(frontend: Path, output: Path) -> tuple[Path, Path, dict]:
     """Private node-owner ABI; every native AST consumer must be rebuilt."""
@@ -67,6 +69,8 @@ def derive(frontend: Path, output: Path) -> tuple[Path, Path, dict]:
         text = text.replace('#define XLS_NATIVE_AST_STORAGE 1', '#define XLS_NATIVE_AST_STORAGE 1\n#define XLS_NATIVE_AST_PACKAGE_FIELDS 1')
     if profile.get('cRecords'):
         text = text.replace('#define XLS_NATIVE_AST_STORAGE 1','#define XLS_NATIVE_AST_STORAGE 1\n#define XLS_NATIVE_AST_C_RECORD 1')
+    if profile.get('currency'):
+        text = text.replace('#define XLS_NATIVE_AST_STORAGE 1','#define XLS_NATIVE_AST_STORAGE 1\n#define XLS_NATIVE_AST_CURRENCY 1')
     if profile.get('importNamespace'):
         text = text.replace('#define XLS_NATIVE_AST_STORAGE 1',
             '#define XLS_NATIVE_AST_STORAGE 1\n#define XLS_NATIVE_AST_IMPORT_NAMESPACE 1')

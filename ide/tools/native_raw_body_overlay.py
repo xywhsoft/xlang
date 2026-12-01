@@ -1,11 +1,15 @@
 """Compose event/provenance observation around pinned original preprocessors."""
 import json,re
 from pathlib import Path
-def current_domains(source,frontend):
+from native_final_c_interop_profile import CURRENCY_PINS, pins_for
+
+
+def current_domains(source,frontend,currency):
     """Read every audited current query producer,including nonliteral tables."""
     domains=set()
     for name,count,dynamic in [
-        ('xl6StdlibNodeUsesTypeName',290,{'const char* typeName':1,'typeName':1,'types[i]':2,'names[i]':1,'Name':2}),
+        ('xl6StdlibNodeUsesTypeName',291 if currency else 290,
+         {'const char* typeName':1,'typeName':1,'types[i]':2,'names[i]':1,'Name':2}),
         ('xl6StdlibNodeUsesMemberName',56,{'const char* memberName':1,'memberName':1}),
     ]:
         names=set(re.findall(r'\b'+name+r'\s*\([^,;\n]+,\s*"([^"]+)"\s*\)',source))
@@ -37,10 +41,16 @@ def current_domains(source,frontend):
 def verify_domains(source,*,frontend=None,current=False):
     if current:
         if frontend is None:raise ValueError('current stdlib domains require their coherent source tables')
+        currency = pins_for(frontend) is CURRENCY_PINS
         domain=Path(__file__).resolve().parents[1]/'src/analysis/frontend_raw_domains_current.inc'
         body=domain.read_text('utf8').split('rawFeatureNames[]={',1)[1].split('};',1)[0]
+        currency_entry = '#if defined(XLS_NATIVE_AST_CURRENCY)\n    "CurrencyRound",\n#endif\n'
+        if body.count(currency_entry) != 1:
+            raise ValueError('Unexpected currency entry in the raw body feature index')
+        if not currency:
+            body = body.replace(currency_entry, '')
         actual=[json.loads(v) for v in re.findall(r'"(?:\\.|[^"\\\n])*"',body)]
-        if actual!=current_domains(source,frontend):raise ValueError('current raw feature index does not match complete native query producers')
+        if actual!=current_domains(source,frontend,currency):raise ValueError('current raw feature index does not match complete native query producers')
         return source
     domains=[]
     for name,count in [('xl6StdlibNodeUsesTypeName',146),('xl6StdlibNodeUsesMemberName',18)]:

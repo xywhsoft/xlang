@@ -25,6 +25,9 @@ static const char* const rawFeatureNames[]={
     "ConsoleOptions",
     "ConsoleSession",
     "ConsoleStyle",
+#if defined(XLS_NATIVE_AST_CURRENCY)
+    "CurrencyRound",
+#endif
     "DateTime",
     "DeflateOptions",
     "Deflater",

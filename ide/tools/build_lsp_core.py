@@ -780,6 +780,8 @@ def main() -> None:
     parser.add_argument("--skip-tests", action="store_true", help="build only, without compiling or running core fixtures")
     parser.add_argument("--build-only", action="store_true", help="compile/link fixtures without executing them; permits paired validation in the root runtime")
     parser.add_argument("--jobs", type=int, default=1, help="independent compiler jobs (1..8; default1)")
+    parser.add_argument('--compile-timeout', type=int, default=180,
+                        help='seconds allowed for each compile unit (default: 180)')
     parser.add_argument("--configuration", choices=("Debug", "Release"), default="Release")
     parser.add_argument("--cflag", action="append", default=[],
                         help="additional compiler option; repeat --cflag=-option as needed")
@@ -787,6 +789,8 @@ def main() -> None:
                         help='reuse verification after coordinate-only edits with the audited Windows or Linux x64 Release verifier')
     args = parser.parse_args()
     if not 1<=args.jobs<=8:parser.error('--jobs must be in1..8')
+    if args.compile_timeout <= 0:
+        parser.error('--compile-timeout must be positive')
     coordinate_linux = sys.platform == 'linux' and os.uname().machine == 'x86_64'
     if args.typed_coordinate_certificate and (not (os.name == 'nt' or coordinate_linux) or
                                               args.configuration != 'Release' or args.cflag):
@@ -814,9 +818,9 @@ def main() -> None:
     except ValueError as error:
         parser.error(str(error))
     c_interop = c_interop_selected(frontend)
-    from native_final_c_interop_profile import CLEANUP_SCAN_REVISION, XGE_REVISION, XGE_CALLBACK_REVISION
+    from native_final_c_interop_profile import CLEANUP_SCAN_REVISION, CURRENCY_REVISION, XGE_REVISION, XGE_CALLBACK_REVISION
     projection_revisions = ('current-projection-20261111','current-ownership-20261116',
-                            XGE_REVISION,XGE_CALLBACK_REVISION,CLEANUP_SCAN_REVISION)
+                            XGE_REVISION,XGE_CALLBACK_REVISION,CLEANUP_SCAN_REVISION,CURRENCY_REVISION)
     current_core = frontend_materials.get('sourceRevision') in ('current-core-20261108', *projection_revisions)
     if current_core and not args.skip_tests:tests=('analysis_native_selection_test','analysis_current_core_test',*tests)
     unified = c_interop or ((frontend/'src/sem/xl6_sem.c').is_file() and sha(frontend/'src/sem/xl6_sem.c')==UNIFIED_PINS['src/sem/xl6_sem.c'])
@@ -1173,7 +1177,8 @@ def main() -> None:
         def compile_unit(item):
             source,owned=item
             target = output / (source.stem + ".o")
-            run([str(cc), *unit_flags(source, owned), "-c", str(source), "-o", str(target)], source.stem)
+            run([str(cc), *unit_flags(source, owned), "-c", str(source), "-o", str(target)], source.stem,
+                timeout=args.compile_timeout)
             return source.stem,target
         with ThreadPoolExecutor(max_workers=args.jobs) as pool:
             for name,target in pool.map(compile_unit,sources):objects[name]=target

@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "status": "component-correctness-passed",
+  "releaseReady": false,
+  "engineSourceRevision": "9ac7cb783acd1554af8a6dd49c73af2eee1743ed",
+  "frontendPins": {
+    "path": "ide/tools/native_current_currency_pins_20261202.json",
+    "sha256": "4bc439de5b495378faa75b3aa2e56f286d799d36c2b8548164a7085e839417af",
+    "bytes": 5483
+  },
+  "windows": {
+    "build": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\windows-reviewed\\build-result.json",
+      "sha256": "54e35d8689e06008c25c394c1d9ff7adf9878fdbda94064ff5db3eb325a12f5a",
+      "bytes": 2672818
+    },
+    "serverSha256": "327bce350a877ebadf1af35cdfa0b310a801692221a8d8f7553a6d0e2e659f65",
+    "protocol": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\windows-reviewed-protocol-1796147027889643300\\result.json",
+      "sha256": "3bfa6fd01f51003e217669f4f57c08770f6b9f7f2b1f1cc066163cd315cc1ba8",
+      "bytes": 27642
+    },
+    "protocolGroups": 48,
+    "currency": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\windows-reviewed-protocol-1796147027889643300\\currency\\result.json",
+      "sha256": "d2eb83a6b5b3493f29d6617e4e8e9bffea5e7cb2112d8e0e16af3d7271ee785d",
+      "bytes": 30579
+    },
+    "stdio": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\windows-reviewed-stdio\\result.json",
+      "sha256": "77295b5baa20f33420bbb14dc958d7533080d085f7a7332d0348e9a2b8bfadae",
+      "bytes": 285
+    },
+    "largeWorkspace": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\windows-reviewed-workspace\\result.json",
+      "sha256": "74f92031896059e6854e8714fd44971818ff4716fd5ebc35b731496b678ac09b",
+      "bytes": 429636
+    },
+    "guiBuild": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\windows-reviewed-pair\\build-result.json",
+      "sha256": "84ca3f1d46df9a3507460f3b70782fc4366fc36a92cd683abb4eb03e04291ce9",
+      "bytes": 21430
+    },
+    "guiAttempts": [
+      {
+        "receipt": {
+          "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\windows-reviewed-pair\\paired-gui-qa-1796147659499530100\\result.json",
+          "sha256": "602d1b477c83aa90c56e4c266af1929c96df54ebfb3acf34d086d26d717eb6fa",
+          "bytes": 72928
+        },
+        "failure": {
+          "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\windows-reviewed-pair\\paired-gui-qa-1796147659499530100\\completion_view_test.log",
+          "sha256": "bdf6b7c193e2815d074122ee5963dc5ea368b9bb1a739106c461020bf4b203f3",
+          "bytes": 149
+        }
+      },
+      {
+        "receipt": {
+          "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\windows-reviewed-pair\\paired-gui-qa-1796148044291259300\\result.json",
+          "sha256": "bf9096846dc91c6995c2a5c661624508536d9d663f4417c7a7572b9fd71c8346",
+          "bytes": 73030
+        },
+        "failure": {
+          "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\windows-reviewed-pair\\paired-gui-qa-1796148044291259300\\completion_view_test.log",
+          "sha256": "74ebc5d2360135bdd39cd4438d2760c4eccc1b38638b2384b776eda1b18ee23f",
+          "bytes": 149
+        }
+      }
+    ]
+  },
+  "linux": {
+    "build": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\linux-native-reviewed-build.json",
+      "sha256": "5cf924d3a4c5be48593cff747bfce48d398e0fd9cb2808457c62388dc619eedd",
+      "bytes": 2208894
+    },
+    "serverSha256": "1b69e78a6665dd05dbc1effb8adbeda6f41aa4c903bc007cdb32af030a6c2a6d",
+    "currency": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\linux-native-currency-targeted\\result.json",
+      "sha256": "a7807e0d92b56574d691fe4a389a39fc1c0f1b514d06f04a110c6d59a3512284",
+      "bytes": 29265
+    }
+  },
+  "namespaceCompletionObservation": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\currency-completion-comparison\\summary.json",
+    "sha256": "1127d8a45d80d752401cb8be6fc6610c595354114e28ef7064c7e24475d3d0e6",
+    "bytes": 1189
+  }
+}
