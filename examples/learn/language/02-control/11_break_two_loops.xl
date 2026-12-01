@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/language/02-control/11_break_two_loops.xl
+// 预期依次输出 found 1,2 和 rows visited 2。
+// 将 break 2 改成 break，再比较遍历过的行数。
+
+int rowsVisited = 0
+for row in range(3)
+    rowsVisited += 1
+    for col in range(3)
+        if row == 1 and col == 2 then
+            println(f"found {row},{col}")
+            // 从内层开始数，退出两层循环。
+            break 2
+        end
+    end
+end
+println(f"rows visited {rowsVisited}")

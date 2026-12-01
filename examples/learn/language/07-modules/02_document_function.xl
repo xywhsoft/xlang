@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/language/07-modules/02_document_function.xl
+// 预期输出 Welcome, Lin!。将实参改为 Mai，观察 name 参数对应的问候语。
+
+// #doc 块紧贴被说明的声明，可记录函数用途、参数和返回值。
+#doc
+desc:
+    生成欢迎语。
+param name:
+    显示在欢迎语中的名称。
+return value:
+    一句完整的欢迎语。
+#end
+func welcome(string name) as string
+    return f"Welcome, {name}!"
+end
+
+println(welcome("Lin"))

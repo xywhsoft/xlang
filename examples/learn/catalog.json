@@ -60,6 +60,16 @@
       "stdout": "4\n"
     },
     {
+      "path": "language/01-start/12_unicode_identifier.xl",
+      "title": "用中文写变量名",
+      "stdout": "5\n"
+    },
+    {
+      "path": "language/01-start/13_multiline_string.xl",
+      "title": "在字符串里保留源码中的换行",
+      "stdout": "tea\nrice\n"
+    },
+    {
       "path": "language/02-control/01_if_else.xl",
       "title": "按条件选择分支",
       "stdout": "free shipping\n"
@@ -103,6 +113,16 @@
       "path": "language/02-control/09_bit_flags.xl",
       "title": "用位运算读取和清除标志",
       "stdout": "true\nfalse\ntrue\n"
+    },
+    {
+      "path": "language/02-control/10_select_value.xl",
+      "title": "用条件表达式选择一个值",
+      "stdout": "open\n"
+    },
+    {
+      "path": "language/02-control/11_break_two_loops.xl",
+      "title": "找到坐标后结束两层循环",
+      "stdout": "found 1,2\nrows visited 2\n"
     },
     {
       "path": "language/03-functions/01_return_value.xl",
@@ -155,6 +175,21 @@
       "stdout": "3\n"
     },
     {
+      "path": "language/03-functions/11_block_function.xl",
+      "title": "在匿名函数里写完整分支",
+      "stdout": "0\n8\n"
+    },
+    {
+      "path": "language/03-functions/12_two_type_parameters.xl",
+      "title": "从两个实参分别推断类型",
+      "stdout": "tea\n4\n"
+    },
+    {
+      "path": "language/03-functions/13_dynamic_callable.xl",
+      "title": "将函数保存在动态值中并调用",
+      "stdout": "12\n"
+    },
+    {
       "path": "language/04-data/01_array_index.xl",
       "title": "按下标读取数组",
       "stdout": "green\n"
@@ -203,6 +238,11 @@
       "path": "language/04-data/10_safe_index.xl",
       "title": "用安全索引为缺失元素提供默认值",
       "stdout": "tea\nmissing\n"
+    },
+    {
+      "path": "language/04-data/11_find_array_value.xl",
+      "title": "判断数组中是否含有指定值",
+      "stdout": "true\nfalse\n"
     },
     {
       "path": "language/05-errors/01_catch_value_error.xl",
@@ -266,6 +306,11 @@
       "files": [
         "prices.xl"
       ]
+    },
+    {
+      "path": "language/07-modules/02_document_function.xl",
+      "title": "用文档块说明函数、参数和返回值",
+      "stdout": "Welcome, Lin!\n"
     },
     {
       "path": "language/08-interop/01_call_c.xl",

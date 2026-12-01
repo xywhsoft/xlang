@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/language/04-data/11_find_array_value.xl
+// 预期依次输出 true 和 false。向数组追加 300，再运行一次。
+
+array<int> readings = [100, 200]
+// in 在数组中查找元素值，返回布尔值。
+println(200 in readings)
+println(300 in readings)

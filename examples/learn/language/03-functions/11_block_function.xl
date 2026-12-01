@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/language/03-functions/11_block_function.xl
+// 预期依次输出 0 和 8。把第一次调用的参数改成 14，观察它走哪个分支。
+
+func main(...) as int
+    // 块体匿名函数能在同一个函数值里写分支和多条语句。
+    auto excess = func(int measured) as int
+        if measured <= 10 then
+            return 0
+        end
+        return measured - 10
+    end
+    println(excess(8))
+    println(excess(18))
+    return 0
+end

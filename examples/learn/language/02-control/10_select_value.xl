@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/language/02-control/10_select_value.xl
+// 预期输出 open。将 remaining 改成 0，看看表达式选中哪个值。
+
+int remaining = 3
+// ? 后面是真分支的值，冒号后面是假分支的值。
+string status = remaining > 0 ? "open" : "sold out"
+println(status)

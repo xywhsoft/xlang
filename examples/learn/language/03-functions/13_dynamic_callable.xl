@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/language/03-functions/13_dynamic_callable.xl
+// 预期输出 12。将实参 6 改成 10，观察保存为 var 的函数如何调用。
+
+func double(int value) as int
+    return value * 2
+end
+
+func main(...) as int
+    // xcall 把静态签名的函数包装成可以存入 var 的可调用值。
+    var transform = xcall(double)
+    println(int(transform(6)))
+    return 0
+end

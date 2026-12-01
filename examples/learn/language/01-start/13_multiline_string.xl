@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/language/01-start/13_multiline_string.xl
+// 预期分两行输出 tea 和 rice。试着在引号内增加第三行。
+
+// 三个双引号之间的文本可以跨行，源码里的换行也是字符串的一部分。
+string menu = """tea
+rice"""
+println(menu)

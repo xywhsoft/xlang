@@ -14,8 +14,10 @@
 - [推断局部变量类型](01-start/03_type_inference.xl)
 - [用 const 固定一个值](01-start/04_constants.xl)
 - [用大小写区分标识符](01-start/07_identifier_case.xl)
+- [用中文写变量名](01-start/12_unicode_identifier.xl)
 - [用不同进制写同一个整数](01-start/08_number_bases.xl)
 - [保留字符串里的反斜杠](01-start/09_raw_string.xl)
+- [在字符串里保留源码中的换行](01-start/13_multiline_string.xl)
 - [显式把整数文本转换成整数](01-start/05_convert_text.xl)
 - [用 var 保存不同类型的值](01-start/10_dynamic_value.xl)
 - [从命令行读取一个参数](01-start/06_command_line.xl)
@@ -26,6 +28,7 @@
 
 - [按条件选择分支](02-control/01_if_else.xl)
 - [按顺序选择多个条件](02-control/04_elseif.xl)
+- [用条件表达式选择一个值](02-control/10_select_value.xl)
 - [用短路条件避免除零](02-control/08_short_circuit.xl)
 - [用位运算读取和清除标志](02-control/09_bit_flags.xl)
 - [用 range 重复累加](02-control/02_for_range.xl)
@@ -33,6 +36,7 @@
 - [先执行循环体再判断条件](02-control/07_post_test_loop.xl)
 - [跳过不需要处理的循环项](02-control/05_continue.xl)
 - [在找到目标时结束循环](02-control/06_break.xl)
+- [找到坐标后结束两层循环](02-control/11_break_two_loops.xl)
 
 ## 函数
 
@@ -47,7 +51,10 @@
 - [接收不定数量的命名实参](03-functions/10_named_variadic.xl)
 - [把函数当作参数传递](03-functions/09_function_value.xl)
 - [让函数读取外层局部变量](03-functions/05_closure.xl)
+- [在匿名函数里写完整分支](03-functions/11_block_function.xl)
 - [给函数传入类型参数](03-functions/06_generic_function.xl)
+- [从两个实参分别推断类型](03-functions/12_two_type_parameters.xl)
+- [将函数保存在动态值中并调用](03-functions/13_dynamic_callable.xl)
 
 ## 容器
 
@@ -55,6 +62,7 @@
 
 - [按下标读取数组](04-data/01_array_index.xl)
 - [遍历数组的值](04-data/04_iterate_array.xl)
+- [判断数组中是否含有指定值](04-data/11_find_array_value.xl)
 - [用键查找字典中的值](04-data/05_dict_keys.xl)
 - [遍历字典条目的键和值](04-data/08_iterate_dict.xl)
 - [用集合判断成员是否存在](04-data/06_set_membership.xl)
@@ -90,11 +98,12 @@
 - [在最后一个引用离开作用域时析构](06-objects/08_destroy_scope.xl)
 - [观察弱引用的对象是否还在](06-objects/06_weak_reference.xl)
 
-## 组织多文件程序
+## 组织和说明代码
 
-从同目录的模块导入它明确导出的函数。
+先导入同目录模块导出的函数，再给函数声明写文档。
 
 - [从同目录的模块导入函数](07-modules/01_import_function.xl)
+- [用文档块说明函数、参数和返回值](07-modules/02_document_function.xl)
 
 ## 与 C 混编
 

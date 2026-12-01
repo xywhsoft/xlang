@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/language/01-start/12_unicode_identifier.xl
+// 预期输出 5。把“小计”的初始值改为 8，再运行一次。
+
+// UTF-8 源文件中的中文也可以用作变量名。
+int 小计 = 3
+小计 += 2
+println(小计)

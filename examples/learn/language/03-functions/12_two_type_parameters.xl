@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/language/03-functions/12_two_type_parameters.xl
+// 预期依次输出 tea 和 4。把数量改成 true，再观察第二个类型如何推断。
+
+// K 与 V 各自从实参推断，分别确定两个返回值的类型。
+func entry<K, V>(K key, V value) as (K, V)
+    return key, value
+end
+
+auto item, amount = entry("tea", 4)
+println(item)
+println(amount)
