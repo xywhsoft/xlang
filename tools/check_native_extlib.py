@@ -26,6 +26,7 @@ REQUIRED_ENV = {
     'mongodb': ('XLANG_MONGODB_URI', 'XLANG_MONGODB_TEST_DB'),
     'rabbitmq': ('XLANG_RABBIT_PORT',),
 }
+KV_NAMES = ('leveldb', 'rocksdb')
 
 
 def sha256(file):
@@ -41,8 +42,8 @@ def run(cmd, env, cwd, timeout=60):
     return result.stdout.strip()
 
 
-def check_output(cmd, environ, work, expected):
-    actual = run(cmd, environ, work)
+def check_output(cmd, environ, work, expected, timeout):
+    actual = run(cmd, environ, work, timeout=timeout)
     if actual != expected:
         raise RuntimeError(f'{cmd[-1]} printed {actual!r}; expected {expected!r}')
 
@@ -53,7 +54,10 @@ def main():
     parser.add_argument('--cli', type=Path, required=True)
     parser.add_argument('--package-root', type=Path)
     parser.add_argument('--receipt', type=Path)
+    parser.add_argument('--timeout', type=int, default=180, help='maximum seconds for each check')
     args = parser.parse_args()
+    if args.timeout <= 0:
+        parser.error('--timeout must be positive')
     cli = args.cli.resolve(strict=True)
     for key in REQUIRED_ENV.get(args.name, ()):
         if not os.environ.get(key):
@@ -83,6 +87,16 @@ def main():
     if args.name == 'rabbitmq':
         environ['XLANG_RABBIT_QUEUE'] = 'xlang_' + uuid.uuid4().hex
     results = []
+    path_prefix = '中文-'
+    if args.name in KV_NAMES and windows:
+        path_prefix = ''
+        for candidate in ('中文-', 'é-'):
+            try:
+                if candidate.encode('mbcs').decode('mbcs') == candidate:
+                    path_prefix = candidate
+                    break
+            except UnicodeError:
+                continue
 
     with tempfile.TemporaryDirectory(prefix=f'xlang-{args.name}-test-') as directory:
         work = Path(directory)
@@ -94,13 +108,17 @@ def main():
         for case, expected in cases.items():
             source = package / case
             executable = work / (source.stem + ('.exe' if windows else ''))
-            run([cli, 'check', source], environ, cli.parent)
-            if args.name in ('leveldb', 'rocksdb'):
-                environ['XLANG_KV_PATH'] = str(work / f'{source.stem}-jit-db')
-                deploy_env['XLANG_KV_PATH'] = str(work / f'{source.stem}-aot-db')
-            check_output([cli, 'run', source], environ, cli.parent, expected)
-            run([cli, 'build', source, '-o', executable], environ, cli.parent, timeout=180)
-            check_output([executable], deploy_env, work, expected)
+            run([cli, 'check', source], environ, cli.parent, timeout=args.timeout)
+            if args.name in KV_NAMES:
+                environ['XLANG_KV_PATH'] = str(work / f'{path_prefix}{source.stem}-jit-db')
+                deploy_env['XLANG_KV_PATH'] = str(work / f'{path_prefix}{source.stem}-aot-db')
+            check_output([cli, 'run', source], environ, cli.parent, expected, args.timeout)
+            run([cli, 'build', source, '-o', executable], environ, cli.parent, timeout=args.timeout)
+            check_output([executable], deploy_env, work, expected, args.timeout)
+            if args.name in KV_NAMES and not all(
+                Path(context['XLANG_KV_PATH']).is_dir() for context in (environ, deploy_env)
+            ):
+                raise RuntimeError(f'{source} opened a different database path')
             results.append({'case': case, 'check': True, 'jit': True, 'aot': True})
 
     if any(sha256(file) != expected for file, expected in hashes.items()):

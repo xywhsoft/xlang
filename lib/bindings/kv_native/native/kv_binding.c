@@ -1,6 +1,9 @@
 #include "kv_binding.h"
 
 #include <stdlib.h>
+#ifdef _WIN32
+#include <windows.h>
+#endif
 
 #if defined(XL_KV_ROCKSDB)
 #include <rocksdb/c.h>
@@ -17,6 +20,10 @@ typedef struct {
     ENGINE(readoptions_t) *read_options;
     ENGINE(writeoptions_t) *write_options;
     char *error;
+#ifdef _WIN32
+    const char *binding_error;
+    char *error_utf8;
+#endif
 } XlKvDatabase;
 
 typedef struct {
@@ -25,10 +32,49 @@ typedef struct {
     char *error;
 } XlKvResult;
 
+#ifdef _WIN32
+static char *convert_text(const char *text, UINT input_code_page, UINT output_code_page)
+{
+    int wide_length = MultiByteToWideChar(input_code_page, MB_ERR_INVALID_CHARS, text, -1, NULL, 0);
+    if (!wide_length) return NULL;
+    WCHAR *wide = malloc((size_t)wide_length * sizeof(*wide));
+    if (!wide) return NULL;
+    char *result = NULL;
+    if (MultiByteToWideChar(input_code_page, MB_ERR_INVALID_CHARS, text, -1, wide, wide_length)) {
+        BOOL substituted = FALSE;
+        BOOL *used_default = output_code_page == CP_UTF8 ? NULL : &substituted;
+        DWORD flags = output_code_page == CP_UTF8 ? WC_ERR_INVALID_CHARS : WC_NO_BEST_FIT_CHARS;
+        int result_length = WideCharToMultiByte(output_code_page, flags, wide, -1, NULL, 0, NULL, used_default);
+        if (result_length && !substituted) {
+            result = malloc((size_t)result_length);
+            if (result && (!WideCharToMultiByte(output_code_page, flags, wide, -1, result, result_length,
+                                                 NULL, used_default) || substituted)) {
+                free(result);
+                result = NULL;
+            }
+        }
+    }
+    free(wide);
+    return result;
+}
+#endif
+
 void *XL_KV(open)(const char *path, int create, int exclusive, int sync)
 {
     XlKvDatabase *database = calloc(1, sizeof(*database));
     if (!database) return NULL;
+#ifdef _WIN32
+    UINT code_page = AreFileApisANSI() ? GetACP() : GetOEMCP();
+    char *local_path = NULL;
+    if (code_page != CP_UTF8) {
+        local_path = convert_text(path, CP_UTF8, code_page);
+        if (!local_path) {
+            database->binding_error = "Database path cannot be represented in the active Windows file code page";
+            return database;
+        }
+        path = local_path;
+    }
+#endif
     ENGINE(options_t) *options = ENGINE(options_create)();
     if (options) {
         ENGINE(options_set_create_if_missing)(options, create != 0);
@@ -36,6 +82,13 @@ void *XL_KV(open)(const char *path, int create, int exclusive, int sync)
         database->database = ENGINE(open)(options, path, &database->error);
         ENGINE(options_destroy)(options);
     }
+#ifdef _WIN32
+    free(local_path);
+    if (database->error && code_page != CP_UTF8) {
+        database->error_utf8 = convert_text(database->error, code_page, CP_UTF8);
+        if (!database->error_utf8) database->binding_error = "Unable to decode the database open error";
+    }
+#endif
     if (database->database) {
         database->read_options = ENGINE(readoptions_create)();
         database->write_options = ENGINE(writeoptions_create)();
@@ -55,6 +108,10 @@ int XL_KV(valid)(void *handle)
 const char *XL_KV(open_error)(void *handle)
 {
     XlKvDatabase *database = handle;
+#ifdef _WIN32
+    if (database && database->binding_error) return database->binding_error;
+    if (database && database->error_utf8) return database->error_utf8;
+#endif
     return database && database->error ? database->error : "Unable to allocate database options";
 }
 
@@ -66,6 +123,9 @@ void XL_KV(close)(void *handle)
     if (database->read_options) ENGINE(readoptions_destroy)(database->read_options);
     if (database->write_options) ENGINE(writeoptions_destroy)(database->write_options);
     if (database->error) ENGINE(free)(database->error);
+#ifdef _WIN32
+    free(database->error_utf8);
+#endif
     free(database);
 }
 
