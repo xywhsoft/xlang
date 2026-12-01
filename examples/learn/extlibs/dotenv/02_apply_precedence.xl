@@ -1,0 +1,25 @@
+// 运行 xl run examples/learn/extlibs/dotenv/02_apply_precedence.xl
+// 需要 Windows 发行目录中的 dotenv 1.0.0。预期依次输出 production 和 development。
+// 第一遍 apply 保留已有的进程值。试着去掉第二遍的 overwrite=true。
+
+import dotenv
+
+func main(...) as int
+    string key = "XLANG_LESSON_DOTENV_MODE"
+    string? previous = env.get(key)
+    try
+        env.set(key, "production")
+        auto config = dotenv.parse(key + "=development\n")
+        config.apply()
+        println(env.get(key) ?? "missing")
+        config.apply(overwrite=true)
+        println(env.get(key) ?? "missing")
+    finally
+        if previous == null then
+            env.remove(key)
+        else
+            env.set(key, previous)
+        end
+    end
+    return 0
+end

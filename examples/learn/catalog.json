@@ -520,6 +520,54 @@
       ]
     },
     {
+      "path": "extlibs/diff/01_show_changes.xl",
+      "title": "逐行显示两个版本的差异",
+      "stdout": " mode=dev\n-port=8080\n+port=9090\n",
+      "extension": {
+        "name": "diff",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/diff/02_count_changes.xl",
+      "title": "统计增加、删除和未变的行",
+      "stdout": "1,0,1\n",
+      "extension": {
+        "name": "diff",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/dotenv/01_read_value.xl",
+      "title": "读取带空格的 dotenv 值",
+      "stdout": "tea shop\n",
+      "extension": {
+        "name": "dotenv",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/dotenv/02_apply_precedence.xl",
+      "title": "控制 dotenv 是否覆盖进程环境",
+      "stdout": "production\ndevelopment\n",
+      "extension": {
+        "name": "dotenv",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
       "path": "extlibs/ini/01_read_port.xl",
       "title": "从 INI 节读取端口",
       "stdout": "8080\n",
@@ -561,6 +609,30 @@
       "stdout": "2\n1\n",
       "extension": {
         "name": "json.patch",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/json5/01_read_config.xl",
+      "title": "读取带注释和尾逗号的配置",
+      "stdout": "tea\n",
+      "extension": {
+        "name": "json5",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/json5/02_get_nested_value.xl",
+      "title": "按点号路径读取嵌套数字",
+      "stdout": "8081\n",
+      "extension": {
+        "name": "json5",
         "version": "1.0.0"
       },
       "platforms": [
@@ -722,6 +794,30 @@
       }
     },
     {
+      "path": "extlibs/semver/01_compare_versions.xl",
+      "title": "比较两个版本并选出较新的版本",
+      "stdout": "1.10.0\n",
+      "extension": {
+        "name": "semver",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/semver/02_check_range.xl",
+      "title": "检查稳定版和预发布版是否符合版本范围",
+      "stdout": "true\nfalse\nfalse\n",
+      "extension": {
+        "name": "semver",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
       "path": "extlibs/serial/01_loopback_text.xl",
       "title": "通过串口回环收发文本",
       "stdout": "AB\n",
@@ -770,6 +866,30 @@
       "extension": {
         "name": "sqlite",
         "version": "0.1.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/tabulate/01_render_table.xl",
+      "title": "用表头和数据行排版文本表格",
+      "stdout": "+------+-----+\n| Item | Qty |\n+------+-----+\n| tea  | 3   |\n+------+-----+\n",
+      "extension": {
+        "name": "tabulate",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/tabulate/02_fill_missing_cell.xl",
+      "title": "在表格中保留空白单元格",
+      "stdout": "+------+-----+\n| Item | Qty |\n+------+-----+\n| tea  | 3   |\n| rice |     |\n+------+-----+\n",
+      "extension": {
+        "name": "tabulate",
+        "version": "1.0.0"
       },
       "platforms": [
         "win_x64"

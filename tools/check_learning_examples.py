@@ -137,6 +137,15 @@ def update_runtime_index(runtime):
             ),
         )
 
+    legacy_extlibs = root / 'extlibs/README.md'
+    if legacy_extlibs.is_file() and (legacy_extlibs.parent / 'data_format').is_dir():
+        add_index_entry(
+            legacy_extlibs,
+            '逐课练习见[扩展库课程](../learn/extlibs/README.md)。'
+            '也可以从[专题对照](../learn/extlibs/legacy-topics.md)查看原版脚本和新课的对应关系。',
+            '(../learn/extlibs/README.md)',
+        )
+
 
 def check_extension(runtime, extension):
     name = extension['name']

@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/json5/01_read_config.xl
+// 需要 Windows 发行目录中的 JSON5 1.0.0。预期输出 tea。
+// 改动 item 的单引号值。这里的注释和尾逗号是 JSON5 文本的一部分。
+
+import json5
+
+func main(...) as int
+    string source = "{\n  // 今日菜单\n  item: 'tea',\n}"
+    var config = json5.parse(source)
+    println(string(config["item"]))
+    return 0
+end

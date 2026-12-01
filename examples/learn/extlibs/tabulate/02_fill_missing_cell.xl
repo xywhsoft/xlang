@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/tabulate/02_fill_missing_cell.xl
+// 需要 Windows 发行目录中的 Tabulate 1.0.0。预期在 rice 行显示空白数量。
+// addRow 接受单元格数组。试着给 rice 增加一个数量。
+
+import tabulate
+
+func main(...) as int
+    auto table = tabulate.create()
+    table.setHeaders(["Item", "Qty"])
+    table.addRow(["tea", "3"])
+    table.addRow(["rice"])
+    print(table.render())
+    return 0
+end

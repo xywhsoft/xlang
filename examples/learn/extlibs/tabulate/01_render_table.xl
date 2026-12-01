@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/tabulate/01_render_table.xl
+// 需要 Windows 发行目录中的 Tabulate 1.0.0。预期显示 Item 和 Qty 两列及 tea 这一行。
+// 试着换一个更长的商品名，观察列宽的变化。
+
+import tabulate
+
+func main(...) as int
+    auto table = tabulate.create()
+    table.setHeaders(["Item", "Qty"])
+    table.addRow(["tea", "3"])
+    print(table.render())
+    return 0
+end

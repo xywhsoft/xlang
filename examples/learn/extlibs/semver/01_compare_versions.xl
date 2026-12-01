@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/extlibs/semver/01_compare_versions.xl
+// 需要 Windows 发行目录中的 SemVer 1.0.0。预期输出 1.10.0。
+// 比较时按数字看每一段。试着把候选版本改成 1.8.9。
+
+import semver
+
+func main(...) as int
+    string current = "1.9.0"
+    string candidate = "1.10.0"
+    if semver.compare(candidate, current) > 0 then
+        println(candidate)
+    else
+        println(current)
+    end
+    return 0
+end

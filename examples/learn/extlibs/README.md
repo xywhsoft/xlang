@@ -26,6 +26,16 @@
 - [从 INI 节读取端口](ini/01_read_port.xl)
 - [在 INI 键缺失时使用默认值](ini/02_default_value.xl)
 
+### dotenv 1.0.0（Windows）
+
+- [读取带空格的 dotenv 值](dotenv/01_read_value.xl)
+- [控制 dotenv 是否覆盖进程环境](dotenv/02_apply_precedence.xl)
+
+### JSON5 1.0.0（Windows）
+
+- [读取带注释和尾逗号的配置](json5/01_read_config.xl)
+- [按点号路径读取嵌套数字](json5/02_get_nested_value.xl)
+
 ### JSON Patch 1.0.0（Windows）
 
 - [用 JSON 指针读取嵌套字段](json-patch/01_nested_pointer.xl)
@@ -43,6 +53,27 @@
 - [从电子名片读取显示名](vcard/01_read_name.xl)
 - [读取写在两行上的名片值](vcard/02_unfold_name.xl)
 - [恢复名片备注里的换行](vcard/03_unescape_note.xl)
+
+## 版本选择
+
+### SemVer 1.0.0（Windows）
+
+- [比较两个版本并选出较新的版本](semver/01_compare_versions.xl)
+- [检查稳定版和预发布版是否符合版本范围](semver/02_check_range.xl)
+
+## 文本比较与排版
+
+### Diff 1.0.0（Windows）
+
+- [逐行显示两个版本的差异](diff/01_show_changes.xl)
+- [统计增加、删除和未变的行](diff/02_count_changes.xl)
+
+### Tabulate 1.0.0（Windows）
+
+- [用表头和数据行排版文本表格](tabulate/01_render_table.xl)
+- [在表格中保留空白单元格](tabulate/02_fill_missing_cell.xl)
+
+这些课对应的原版脚本见[旧扩展库专题对照](legacy-topics.md)。
 
 ## 命令行与终端
 

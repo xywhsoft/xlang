@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/json5/02_get_nested_value.xl
+// 需要 Windows 发行目录中的 JSON5 1.0.0。预期输出 8081。
+// 点号依次进入对象的字段。试着把原端口换成 9000。
+
+import json5
+
+func main(...) as int
+    string source = "{server: {port: 8080}}"
+    int port = int(json5.getValue(source, "server.port"))
+    println(port + 1)
+    return 0
+end

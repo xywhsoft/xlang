@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/semver/02_check_range.xl
+// 需要 Windows 发行目录中的 SemVer 1.0.0。预期依次输出 true、false、false。
+// ^1.2.0 接受从 1.2.0 起的 1.x 稳定版。试着用低于下界的 1.1.9 检查第一行。
+
+import semver
+
+func main(...) as int
+    string rule = "^1.2.0"
+    println(semver.satisfies("1.7.0", rule))
+    println(semver.satisfies("2.0.0", rule))
+    println(semver.satisfies("1.7.0-beta.1", rule))
+    return 0
+end

@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/extlibs/dotenv/01_read_value.xl
+// 需要 Windows 发行目录中的 dotenv 1.0.0。预期输出 tea shop。
+// 试着换一个含空格的名称，保留 dotenv 值两侧的双引号。
+
+import dotenv
+
+func main(...) as int
+    auto config = dotenv.parse("SHOP_NAME=\"tea shop\"\n")
+    println(config.get("SHOP_NAME", "unnamed"))
+    return 0
+end
