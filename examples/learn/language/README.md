@@ -103,13 +103,25 @@
 - [在子类中读取受保护字段](06-objects/12_read_protected_field.xl)
 - [通过基类参数调用重写后的方法](06-objects/13_dispatch_virtual_method.xl)
 - [用协议接受不同类型](06-objects/03_protocol.xl)
+- [运行时给对象增加具名字段](06-objects/16_add_dynamic_field.xl)
+- [用加法协议返回新对象](06-objects/17_add_to_stock_value.xl)
+- [按下标类型选择索引方法](06-objects/18_overload_index_by_type.xl)
 - [匹配枚举并读取携带的值](06-objects/04_match_enum.xl)
 - [用同一个类定义保存不同类型的值](06-objects/07_generic_class.xl)
+- [让 for 遍历泛型对象](06-objects/19_iterate_generic_pair.xl)
 - [从两个变量修改同一个对象](06-objects/14_share_object_reference.xl)
 - [对照浅复制和深复制的嵌套值](06-objects/15_copy_and_clone_nested_values.xl)
 - [在对象可能为空时读取字段](06-objects/09_safe_member.xl)
 - [在最后一个引用离开作用域时析构](06-objects/08_destroy_scope.xl)
 - [观察弱引用的对象是否还在](06-objects/06_weak_reference.xl)
+
+## 对象持久化
+
+先把嵌套对象写成 JSON 并按类型还原，再调整各字段的持久化规则。
+
+- [把 JSON 还原为含嵌套字段的对象](06-objects/20_round_trip_typed_record.xl)
+- [重命名和跳过 JSON 字段](06-objects/21_rename_and_skip_json_fields.xl)
+- [为 JSON 和 XLON 分别指定字段名](06-objects/22_name_fields_by_format.xl)
 
 ## 组织和说明代码
 
@@ -120,10 +132,16 @@
 
 ## 与 C 混编
 
-从一个只接收和返回 C 整数的小函数开始。
+从一个只接收和返回 C 整数的小函数开始，再练习可变参数、句柄和返回值的所有权。
 
 - [调用同目录的 C 函数](08-interop/01_call_c.xl)
+- [给 C 函数传递原生可变参数](08-interop/05_pass_c_variadic_arguments.xl)
+- [把借用的 C 句柄传回原生函数](08-interop/06_read_c_handle.xl)
+- [用标签区分 xlang 指针类型](08-interop/08_distinguish_pointer_tags.xl)
+- [将 C 文本的所有权转交给 xlang](08-interop/07_take_owned_c_text.xl)
 - [从 C 使用 xlang 共享库](08-interop/README.md)
+
+在 0.6.2 中，C 外部声明使用普通 `point` 传递 `void*`。在 xlang 函数之间传递指针时，可以用 `point<Tag>` 检查标签类型。
 
 ## 异步计算
 

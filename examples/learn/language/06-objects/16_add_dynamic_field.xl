@@ -1,0 +1,17 @@
+// xl run examples/learn/language/06-objects/16_add_dynamic_field.xl
+// 预期依次输出 17、ready、checked，各占一行。
+// 练习：把第二次赋值改为 "packed"，观察最后一行如何变化。
+
+class Ticket extends object
+    int number = 17
+end
+
+Ticket ticket = Ticket()
+// extends object 的实例可以在运行时增加具名字段。
+ticket["status"] = "ready"
+println(ticket.number)
+println(ticket.status)
+
+// 点号和字符串下标访问同一个动态字段。
+ticket.status = "checked"
+println(ticket["status"])

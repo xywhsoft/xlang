@@ -1,0 +1,12 @@
+// xl run examples/learn/language/08-interop/07_take_owned_c_text.xl examples/learn/language/08-interop/owned_text.c
+// 预期输出 from C 和 local，各占一行。
+// 练习：修改 C 中的消息并重新运行，观察哪一行会变化。
+
+extern "xl_lesson_make_text" @owned func makeText() as string
+
+// 非空返回值必须是同一个 XRT 堆分配的 UTF-8、NUL 结尾文本。
+// @owned 接收后按普通 string 的生命周期释放缓冲区。
+string text = makeText()
+println(text)
+text = "local"
+println(text)

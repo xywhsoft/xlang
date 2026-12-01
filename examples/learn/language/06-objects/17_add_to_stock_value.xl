@@ -1,0 +1,21 @@
+// xl run examples/learn/language/06-objects/17_add_to_stock_value.xl
+// 预期输出 10 和 14，各占一行。
+// 练习：把增量改为 2，预测哪一行会变化。
+
+class Stock
+    int units
+
+    create(int units)
+        self.units = units
+    end
+
+    func __add__(int extra) as Stock
+        return Stock(self.units + extra)
+    end
+end
+
+Stock original = Stock(10)
+// a + b 调用左操作数的 __add__。本方法返回新对象。
+Stock updated = original + 4
+println(original.units)
+println(updated.units)

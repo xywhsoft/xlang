@@ -364,6 +364,41 @@
       "title": "对照浅复制和深复制的嵌套值",
       "stdout": "9\n7\n"
     },
+      {
+        "path": "language/06-objects/16_add_dynamic_field.xl",
+        "title": "运行时给对象增加具名字段",
+        "stdout": "17\nready\nchecked\n"
+      },
+      {
+        "path": "language/06-objects/17_add_to_stock_value.xl",
+        "title": "用加法协议返回新对象",
+        "stdout": "10\n14\n"
+      },
+      {
+        "path": "language/06-objects/18_overload_index_by_type.xl",
+        "title": "按下标类型选择索引方法",
+        "stdout": "tea\n12\n"
+      },
+      {
+        "path": "language/06-objects/19_iterate_generic_pair.xl",
+        "title": "让 for 遍历泛型对象",
+        "stdout": "tea\nrice\n2\n"
+      },
+      {
+        "path": "language/06-objects/20_round_trip_typed_record.xl",
+        "title": "把 JSON 还原为含嵌套字段的对象",
+        "stdout": "tea\n3\n"
+      },
+      {
+        "path": "language/06-objects/21_rename_and_skip_json_fields.xl",
+        "title": "重命名和跳过 JSON 字段",
+        "stdout": "true\nfalse\ntea\n"
+      },
+      {
+        "path": "language/06-objects/22_name_fields_by_format.xl",
+        "title": "为 JSON 和 XLON 分别指定字段名",
+        "stdout": "true\ntrue\ntea\ntea\n"
+      },
     {
       "path": "language/07-modules/01_import_function.xl",
       "title": "从同目录的模块导入函数",
@@ -412,6 +447,32 @@
       ],
       "host": "access_data.c"
     },
+      {
+        "path": "language/08-interop/05_pass_c_variadic_arguments.xl",
+        "title": "给 C 函数传递原生可变参数",
+        "stdout": "7 / 2.5\n"
+      },
+      {
+        "path": "language/08-interop/06_read_c_handle.xl",
+        "title": "把借用的 C 句柄传回原生函数",
+        "stdout": "42\n",
+        "files": [
+          "meter.c"
+        ]
+      },
+      {
+        "path": "language/08-interop/07_take_owned_c_text.xl",
+        "title": "将 C 文本的所有权转交给 xlang",
+        "stdout": "from C\nlocal\n",
+        "files": [
+          "owned_text.c"
+        ]
+      },
+      {
+        "path": "language/08-interop/08_distinguish_pointer_tags.xl",
+        "title": "用标签区分指针类型",
+        "stdout": "true\n"
+      },
     {
       "path": "language/09-async/01_await_value.xl",
       "title": "等待异步函数返回结果",

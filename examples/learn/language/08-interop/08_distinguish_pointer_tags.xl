@@ -1,0 +1,18 @@
+// xl run examples/learn/language/08-interop/08_distinguish_pointer_tags.xl
+// 预期输出 true。
+// 练习：把局部变量的标签改为 AudioTag，再用 xl check 检查此文件。
+// 编译器应在调用 keepImage 时报告两个标签的类型不匹配。
+
+class ImageTag
+end
+
+class AudioTag
+end
+
+func keepImage(point<ImageTag> handle) as point<ImageTag>
+    return handle
+end
+
+// 标签用于检查 xlang 签名。两种标签都允许保存 null。
+point<ImageTag> handle = null
+println(keepImage(handle) == null)

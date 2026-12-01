@@ -1,0 +1,25 @@
+// xl run examples/learn/language/06-objects/22_name_fields_by_format.xl
+// 预期依次输出 true、true、tea、tea，各占一行。
+// 练习：只修改 XLON 字段名和对应检查，确认 JSON 仍用原来的名字。
+
+class Label
+    derive value
+    derive json
+    derive xlon
+
+    string name @json("item_name") @xlon("itemName") = ""
+end
+
+Label label = Label()
+label.name = "tea"
+
+// 同一个字段可以为两种格式分别声明名称。
+string jsonText = json.stringify(label)
+string xlonText = xlon.stringify(label)
+println(string.contains(jsonText, "\"item_name\"") != 0)
+println(string.contains(xlonText, "itemName") != 0)
+
+Label fromJson = json.parse::<Label>(jsonText)
+Label fromXlon = xlon.parse::<Label>(xlonText)
+println(fromJson.name)
+println(fromXlon.name)

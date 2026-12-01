@@ -1,0 +1,23 @@
+// xl run examples/learn/language/06-objects/21_rename_and_skip_json_fields.xl
+// 预期依次输出 true、false、tea，各占一行。
+// 练习：把 JSON 字段改名为 "label"，更新检查并再运行一次。
+
+class Item
+    derive value
+    derive json
+
+    string name @json("item_name") = ""
+    string editingNote @persist(skip) = ""
+end
+
+Item item = Item()
+item.name = "tea"
+item.editingNote = "check stock"
+
+string encoded = json.stringify(item)
+var fields = json.parse(encoded)
+println("item_name" in fields)
+println("editingNote" in fields)
+
+Item decoded = json.parse::<Item>(encoded)
+println(decoded.name)

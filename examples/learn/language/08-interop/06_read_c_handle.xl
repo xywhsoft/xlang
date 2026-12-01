@@ -1,0 +1,10 @@
+// xl run examples/learn/language/08-interop/06_read_c_handle.xl examples/learn/language/08-interop/meter.c
+// 预期输出 42。配套 C 文件提供借用的静态句柄。
+// 练习：把 C 中的读数改为 27，用同一条命令再次运行。
+
+extern "xl_lesson_meter" @no_raise func meter() as point
+extern "xl_lesson_read_meter" @no_raise func readMeter(point handle) as c_int
+
+// xlang 将不透明 point 原样传回 C。解引用和数据访问留在 C 端。
+point handle = meter()
+println(int(readMeter(handle)))

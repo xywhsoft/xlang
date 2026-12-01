@@ -1,0 +1,11 @@
+// xl run examples/learn/language/08-interop/05_pass_c_variadic_arguments.xl
+// 预期输出 7 / 2.5。
+// 练习：把 2.5 改为 4.0，观察 %.1f 保留的一位小数。
+
+extern "printf" func printC(string format, c_vararg) as c_int
+
+func main(...) as int
+    // C 的 %d 接收 int，%.1f 接收提升后的 double。
+    printC("%d / %.1f\n", c_int(7), c_double(2.5))
+    return 0
+end

@@ -1,0 +1,48 @@
+// xl run examples/learn/language/06-objects/19_iterate_generic_pair.xl
+// 预期依次输出 tea、rice、2，各占一行。
+// 练习：在构造 Pair 时交换两个单词，观察输出顺序和遍历次数。
+
+class Pair<T>
+    T first
+    T second
+
+    create(T first, T second)
+        self.first = first
+        self.second = second
+    end
+
+    func __iter__() as PairCursor<T>
+        return PairCursor::<T>(self.first, self.second)
+    end
+end
+
+class PairCursor<T>
+    array<T> values
+    int position = 0
+
+    create(T first, T second)
+        self.values = array<T>[first, second]
+    end
+
+    func __next__() as (bool, T)
+        // false 结束循环，调用方不会使用随附的值。
+        if self.position == 2 then
+            return false, self.values[0]
+        end
+        T value = self.values[self.position]
+        self.position += 1
+        return true, value
+    end
+end
+
+Pair<string> supplies = Pair::<string>("tea", "rice")
+for item in supplies
+    println(item)
+end
+
+// 每次 for 都会调用 __iter__，因此第二次从头开始。
+int count = 0
+for item in supplies
+    count += 1
+end
+println(count)

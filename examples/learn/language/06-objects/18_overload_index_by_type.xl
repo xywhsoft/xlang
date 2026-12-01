@@ -1,0 +1,18 @@
+// xl run examples/learn/language/06-objects/18_overload_index_by_type.xl
+// 预期输出 tea 和 12，各占一行。
+// 练习：把整数下标改为 4，再预测第二行。
+
+class Shelf
+    func __item__(string label) as string
+        return label
+    end
+
+    func __item__(int position) as int
+        return 10 + position
+    end
+end
+
+Shelf shelf = Shelf()
+// 编译器根据下标的类型选择 __item__ 重载。
+println(shelf["tea"])
+println(shelf[2])

@@ -1,0 +1,26 @@
+// xl run examples/learn/language/06-objects/20_round_trip_typed_record.xl
+// 预期输出 tea 和 3，各占一行。
+// 练习：把数量改为 8，再确认还原的内层字段值。
+
+class Amount
+    derive value
+
+    int units = 0
+end
+
+class Order
+    derive value
+
+    string item = ""
+    Amount quantity = Amount()
+end
+
+Order order = Order()
+order.item = "tea"
+order.quantity.units = 3
+
+// derive value 提供字段转换。类型参数决定还原哪个类。
+string text = json.stringify(order)
+Order restored = json.parse::<Order>(text)
+println(restored.item)
+println(restored.quantity.units)
