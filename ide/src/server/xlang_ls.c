@@ -122,6 +122,7 @@ typedef struct server {
  size_t tokenHistoryBytes;unsigned long long tokenSerial,tokenHistoryClock;
  xls_dependency_stats diagnosticGraph;uint64_t diagnosticGraphFallbacks;int diagnosticGraphIndexed;
  xls_module_store* modules;
+ xtaskpool* snapshotAdapters;
  xide_project_references* references;
  xide_rename_candidates* renames;
  int renameDocumentChanges,renameWorkspaceScope,renameWorkspaceDirty;
@@ -512,12 +513,15 @@ static void startCheckInContext(server* s,int index,const xvalue* id,int snapsho
     if(context)s->check=xideLanguageCheckStartWorkspaceDiagnostics(context,s->cache,s->compiler,s->semanticAnalysis,inputs,count,&options,&e);
     s->checkForDiagnosticMember=s->check!=NULL;
     xlsContextRelease(context);
-   }else
+   }else{
+    s->check=xideLanguageCheckStartPooledSnapshot(s->catalog ? d->context : NULL,s->catalog!=NULL,
+     s->cache,s->compiler,s->directory,s->semanticAnalysis,inputs,count,d->uri,&options,s->snapshotAdapters,&e);
+   }
 #else
    (void)documentPull;
-#endif
    s->check=s->catalog ? xideLanguageCheckStartConfigured(d->context,s->cache,s->compiler,s->semanticAnalysis,inputs,count,d->uri,NULL,0,0,&options,&e) :
     xideLanguageCheckStartRetained(s->cache,s->compiler,s->directory,s->semanticAnalysis,inputs,count,d->uri,NULL,0,0,&options,&e);
+#endif
   } else {
    xide_language_snapshot inputs[DOC_LIMIT]; size_t count=0;
    for(int i=0;i<DOC_LIMIT;++i) if(s->docs[i].uri) inputs[count++]=(xide_language_snapshot){s->docs[i].path,s->docs[i].text,s->docs[i].version};
@@ -1440,6 +1444,9 @@ int main(int argc,char** argv)
  s.cache=xideToolchainsCreate(); s.analysis=xlsWorkerCreate(NULL,DOC_LIMIT);
 #ifdef XLS_COMPILER_XRT
  s.modules=xlsModuleStoreCreate(NULL);s.semanticAnalysis=xlsWorkerCreateWithModules(NULL,8,NULL,s.modules);s.cursorAnalysis=xlsWorkerCreateWithModules(NULL,8,NULL,s.modules);s.signatureAnalysis=xlsWorkerCreateWithModules(NULL,8,NULL,s.modules);
+ /* The previous guard can still be retiring while the new adapter runs. */
+ xtaskpoolconfig adapters={.Threads=2,.QueueLimit=2};
+ s.snapshotAdapters=xrtTaskPoolCreate(&adapters);
 #else
  s.semanticAnalysis=xlsWorkerCreate(NULL,8);s.cursorAnalysis=xlsWorkerCreate(NULL,8);s.signatureAnalysis=xlsWorkerCreate(NULL,8);
 #endif
@@ -1496,7 +1503,12 @@ int main(int argc,char** argv)
  for(size_t i=0;i<sizeof(s.editorRetirements)/sizeof(*s.editorRetirements);++i)xrtFutureDestroy(s.editorRetirements[i].future);
  xlsWorkerDestroy(s.analysis);
  xideLanguageCheckDestroy(s.signature);xrtValueRelease(s.signatureId);xrtValueRelease(s.signaturePendingId);free(s.signatureUri);xlsWorkerDestroy(s.signatureAnalysis);
- xideLanguageCheckDestroy(s.completion); xrtValueRelease(s.completionId); xrtValueRelease(s.completionPendingId); free(s.completionUri); xideLanguageCheckDestroy(s.check); xideLanguageCheckDestroy(s.guard); xlsWorkerDestroy(s.semanticAnalysis); xlsWorkerDestroy(s.cursorAnalysis); xrtValueRelease(s.guardId); free(s.guardUri); xrtValueRelease(s.checkId); xrtValueRelease(s.publishedGroups); xideToolchainsDestroy(s.cache);
+ xideLanguageCheckDestroy(s.completion); xrtValueRelease(s.completionId); xrtValueRelease(s.completionPendingId); free(s.completionUri);
+ xideLanguageCheckDestroy(s.check); xideLanguageCheckDestroy(s.guard);
+#ifdef XLS_COMPILER_XRT
+ if(s.snapshotAdapters)xrtTaskPoolDestroy(s.snapshotAdapters);
+#endif
+ xlsWorkerDestroy(s.semanticAnalysis); xlsWorkerDestroy(s.cursorAnalysis); xrtValueRelease(s.guardId); free(s.guardUri); xrtValueRelease(s.checkId); xrtValueRelease(s.publishedGroups); xideToolchainsDestroy(s.cache);
 #ifdef XLS_COMPILER_XRT
  xlsModuleStoreRelease(s.modules);xideWorkspaceFoldersRelease(s.folders);
 #endif

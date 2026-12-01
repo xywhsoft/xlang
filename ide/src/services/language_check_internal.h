@@ -65,6 +65,9 @@ struct xide_language_check {
  int retainedSnapshots; char* semanticTarget; xls_worker* semanticActor;
  xls_check_stats semanticStats; xls_completion_stats completionStats; uint64_t semanticThread,captureThread;
  xls_entry_parse_work entryParseWork,moduleParseWork;
+ xfuture* adapterTask;
+ xfuturewatch adapterWatch;
+ int adapterWatchLinked;
 #endif
 };
 static inline int xideCheckCancelled(xide_language_check* q)

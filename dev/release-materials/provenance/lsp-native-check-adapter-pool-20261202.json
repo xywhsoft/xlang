@@ -1,0 +1,250 @@
+{
+  "schema": 1,
+  "status": "passed",
+  "scope": "Keep two reusable XRT adapters for the current native snapshot check and its previous input guard",
+  "windows": {
+    "server": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0152-exact-phase-20261202\\windows-adapter-pool-image\\xlang-ls.exe",
+      "bytes": 11668698,
+      "sha256": "f8f02ced7055ccba052bbdb7d283bc2dd76ef3c125d067c6315c17d69bc10b29"
+    },
+    "build": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0152-exact-phase-20261202\\windows-adapter-pool-image\\build-result.json",
+      "bytes": 22073,
+      "sha256": "c0ebc648963871a72fae2e3164da3e137ab2a4d58dde56248ad82a9125867184"
+    },
+    "protocol": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0152-exact-phase-20261202\\windows-adapter-pool-protocol-1796163146909335700\\result.json",
+      "bytes": 28251,
+      "sha256": "014d91ebd1ce770db40d433be6e78688d88511a91f2ffbcb754fed31fdf6d617"
+    },
+    "protocolGroups": 49,
+    "nativeAnalysis": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0152-exact-phase-20261202\\windows-adapter-pool-protocol-1796163146909335700\\native_analysis\\result.json",
+      "bytes": 439521,
+      "sha256": "448b681287064859402d2a73e4bafd52a85a93835bc6bcb0844e01125df566be"
+    },
+    "concurrentAdapterThreads": 2,
+    "workspace": {
+      "result": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0152-exact-phase-20261202\\windows-adapter-pool-workspace\\result.json",
+        "bytes": 892801,
+        "sha256": "704ef58b58dbf1c7e34debcabfd2e6e742aeda5960ee2cfff4e7b08b1c8fcdd4"
+      },
+      "lines": 109256,
+      "memoryField": "private",
+      "secondCloseBytes": 51191808
+    },
+    "gui": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0152-exact-phase-20261202\\gui-adapter-pool\\paired-gui-qa-1796163151966874400\\result.json",
+      "bytes": 185109,
+      "sha256": "f297bd88996fad56bbc4af0216d9fa276fd4611388a07eedacafdde5dfc59033"
+    },
+    "guiChecks": 13,
+    "releaseCandidate": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0152-exact-phase-20261202\\windows-adapter-pool-candidate-report.json",
+      "bytes": 2757,
+      "sha256": "c9d40e2af916ee8484ebafff6f89d68e701fc6b3ab0eacde44a16c41ee76b921"
+    },
+    "releaseReadiness": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0152-exact-phase-20261202\\windows-adapter-pool-readiness.json",
+      "bytes": 2962,
+      "sha256": "63e07b6472dc3ba44763971f4a8b12e0bb99b1145e344417b831340e2d845e81"
+    },
+    "functional": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0152-exact-phase-20261202\\windows-adapter-pool-functional\\qualification.json",
+      "bytes": 3136,
+      "sha256": "c7ea90245a2179269b21988b10b0c5147238a2774f770e664852f14f1cac3a9f"
+    },
+    "functionalQueries": 720
+  },
+  "linux": {
+    "server": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0152-exact-phase-20261202\\linux-adapter-pool-image\\xlang-ls",
+      "bytes": 6807304,
+      "sha256": "a3002d0a278ce571ab0293b8e8172d09fce4acca303b363a4549bd600f746cbd"
+    },
+    "build": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0152-exact-phase-20261202\\linux-adapter-pool-image\\build-result.json",
+      "bytes": 16614,
+      "sha256": "5f44523816121a55835e2d7bb23a9608a53cefa371353d85300cddaae5d49ee8"
+    },
+    "protocol": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0152-exact-phase-20261202\\linux-adapter-pool-protocol\\result.json",
+      "bytes": 40911,
+      "sha256": "72dd8dedce28e1cb2b1b75f38b10a8dc686dd7fd660eb31409f06ad3774b1dfd"
+    },
+    "protocolGroups": 49,
+    "nativeAnalysis": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0152-exact-phase-20261202\\linux-adapter-pool-protocol\\native_analysis-result.json",
+      "bytes": 428766,
+      "sha256": "dd9f004e166523891e0b9900f0436f724c79f42499268114220f264665f31e3e"
+    },
+    "concurrentAdapterThreads": 2,
+    "workspace": {
+      "result": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0152-exact-phase-20261202\\linux-adapter-pool-workspace\\result.json",
+        "bytes": 695088,
+        "sha256": "f8962196f2c3c1a9e6727537ed8e9b77f455a47608512c76f7ff3e93c11de0bb"
+      },
+      "lines": 109256,
+      "memoryField": "privateResident",
+      "secondCloseBytes": 118927360
+    }
+  },
+  "negativeControl": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0152-exact-phase-20261202\\windows-adapter-negative\\result.json",
+    "bytes": 154030,
+    "sha256": "1815011dba1e269d9c4ee6328b6d20ad9e0ac5890001082be06609b93bccf2c2"
+  },
+  "prototype": {
+    "scope": "Windows traced experiment on the prior accepted runtime, distinct from the production builds",
+    "before": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0152-exact-phase-20261202\\trace-normalized\\build-result.json",
+      "bytes": 7667,
+      "sha256": "9cfaa838ba7ff38c5900457e4767ceb191d8682173ad0c0298983c2b6ab00de6"
+    },
+    "after": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0152-exact-phase-20261202\\trace-pool\\build-result.json",
+      "bytes": 10263,
+      "sha256": "033ef31c99aa1031b3af4644372847fab76fa2d92cd276662af880a95c1ba0bf"
+    },
+    "samples": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0152-exact-phase-20261202\\pool-phase-comparison\\result.json",
+      "bytes": 447108,
+      "sha256": "0d01a2b7aae8a5212f9d7f3cc897b758395e2858e2e2e2ce1236c0e462114920"
+    },
+    "exactRequests": 384,
+    "preparingOrChangedRequests": 224,
+    "pairs": [
+      {
+        "functions": 32,
+        "pair": 0,
+        "variant": "before",
+        "uniqueAdapterThreads": 38,
+        "exactSpawnP50Ms": 15.67875,
+        "exactWallP50Ms": 16.7574
+      },
+      {
+        "functions": 32,
+        "pair": 0,
+        "variant": "after",
+        "uniqueAdapterThreads": 2,
+        "exactSpawnP50Ms": 0.01415,
+        "exactWallP50Ms": 0.6398999999999999
+      },
+      {
+        "functions": 32,
+        "pair": 1,
+        "variant": "after",
+        "uniqueAdapterThreads": 2,
+        "exactSpawnP50Ms": 0.01125,
+        "exactWallP50Ms": 0.5451
+      },
+      {
+        "functions": 32,
+        "pair": 1,
+        "variant": "before",
+        "uniqueAdapterThreads": 38,
+        "exactSpawnP50Ms": 2.622,
+        "exactWallP50Ms": 3.33615
+      },
+      {
+        "functions": 32,
+        "pair": 2,
+        "variant": "after",
+        "uniqueAdapterThreads": 2,
+        "exactSpawnP50Ms": 0.00885,
+        "exactWallP50Ms": 0.5931500000000001
+      },
+      {
+        "functions": 32,
+        "pair": 2,
+        "variant": "before",
+        "uniqueAdapterThreads": 38,
+        "exactSpawnP50Ms": 0.14855000000000002,
+        "exactWallP50Ms": 0.8904
+      },
+      {
+        "functions": 32,
+        "pair": 3,
+        "variant": "after",
+        "uniqueAdapterThreads": 2,
+        "exactSpawnP50Ms": 0.00895,
+        "exactWallP50Ms": 0.52295
+      },
+      {
+        "functions": 32,
+        "pair": 3,
+        "variant": "before",
+        "uniqueAdapterThreads": 38,
+        "exactSpawnP50Ms": 0.7514000000000001,
+        "exactWallP50Ms": 1.4788999999999999
+      },
+      {
+        "functions": 512,
+        "pair": 0,
+        "variant": "before",
+        "uniqueAdapterThreads": 38,
+        "exactSpawnP50Ms": 36.3756,
+        "exactWallP50Ms": 46.6463
+      },
+      {
+        "functions": 512,
+        "pair": 0,
+        "variant": "after",
+        "uniqueAdapterThreads": 2,
+        "exactSpawnP50Ms": 0.010450000000000001,
+        "exactWallP50Ms": 0.73455
+      },
+      {
+        "functions": 512,
+        "pair": 1,
+        "variant": "after",
+        "uniqueAdapterThreads": 2,
+        "exactSpawnP50Ms": 0.014450000000000001,
+        "exactWallP50Ms": 0.8765499999999999
+      },
+      {
+        "functions": 512,
+        "pair": 1,
+        "variant": "before",
+        "uniqueAdapterThreads": 38,
+        "exactSpawnP50Ms": 22.601750000000003,
+        "exactWallP50Ms": 30.6152
+      },
+      {
+        "functions": 512,
+        "pair": 2,
+        "variant": "after",
+        "uniqueAdapterThreads": 2,
+        "exactSpawnP50Ms": 0.011349999999999999,
+        "exactWallP50Ms": 0.6871
+      },
+      {
+        "functions": 512,
+        "pair": 2,
+        "variant": "before",
+        "uniqueAdapterThreads": 38,
+        "exactSpawnP50Ms": 35.79855,
+        "exactWallP50Ms": 38.71875
+      },
+      {
+        "functions": 512,
+        "pair": 3,
+        "variant": "after",
+        "uniqueAdapterThreads": 2,
+        "exactSpawnP50Ms": 0.01115,
+        "exactWallP50Ms": 0.69845
+      },
+      {
+        "functions": 512,
+        "pair": 3,
+        "variant": "before",
+        "uniqueAdapterThreads": 38,
+        "exactSpawnP50Ms": 24.4846,
+        "exactWallP50Ms": 26.25095
+      }
+    ]
+  }
+}

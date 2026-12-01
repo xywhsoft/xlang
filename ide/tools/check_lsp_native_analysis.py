@@ -153,6 +153,28 @@ def main():
         assert dep_diagnostic['range']['start'] == position(dependency_body, dependency_body.index('missingName')), dep_diagnostic
         done('loaded-and-unused-overlays-produce-exact-bom-crlf-diagnostic-fingerprints');c.stop()
 
+        c = client()
+        standalone = original.decode()
+        c.open(entry, standalone, 1)
+        adapters = set()
+        for version in range(1, 4):
+            if version > 1:
+                c.change(entry, standalone + f'// version {version}\n', version)
+            for sample in range(4):
+                value, _, _ = check(c, version, 0, 'checked')
+                analysis = value['analysis']
+                adapter = analysis['adapterThreadId']
+                assert adapter > 0 and adapter not in (analysis['captureThreadId'], analysis['workerThreadId']), analysis
+                if sample == 0:
+                    first = analysis
+                else:
+                    assert analysis['cacheHits'] == first['cacheHits'] + sample and analysis['builds'] == first['builds'], analysis
+                adapters.add(adapter)
+        assert len(adapters) <= 2, adapters
+        c.stop()
+        assert c.process.returncode == 0
+        done('native-snapshots-reuse-two-adapter-threads', requests=12, adapterThreads=len(adapters))
+
         c = client('native')
         for version, text, phase in [(1, 'func main(\n', 'parse'),
                                      (2, 'import native_missing_package\n', 'import'),

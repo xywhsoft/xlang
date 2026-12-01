@@ -90,6 +90,12 @@ xide_language_check* xideLanguageCheckStartConfigured(xls_context* context,
  const xls_analysis_document* documents,size_t count,const char* trigger,
  const char* queryPath,int line,int character,const xide_language_analysis_options* options,
  xide_model_error* error);
+/* The server supplies a pool that can run both the current check and its
+ * previous input guard. The pool and wake callback data outlive the check. */
+xide_language_check* xideLanguageCheckStartPooledSnapshot(xls_context* context,int configured,
+ xide_toolchains* cache,const char* compiler,const char* directory,xls_worker* actor,
+ const xls_analysis_document* documents,size_t count,const char* trigger,
+ const xide_language_analysis_options* options,xtaskpool* adapters,xide_model_error* error);
 /* Immutable context match, without disk work; caller keeps check alive. */
 int xideLanguageCheckMatchesContext(const xide_language_check* check,const xls_context* context);
 #include "services/semantic_reference_shard.h"
