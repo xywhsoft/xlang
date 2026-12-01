@@ -19,9 +19,13 @@ def main():
     parser.add_argument('--headers', type=Path, action='append', required=True)
     parser.add_argument('--library', type=Path, action='append', required=True)
     parser.add_argument('--dependency', type=Path, action='append', default=[])
+    parser.add_argument('--plugin', type=Path, action='append', default=[],
+                        help='Runtime-loadable MariaDB Connector/C authentication plugin')
     parser.add_argument('--notice', type=Path, action='append', required=True)
     parser.add_argument('--native-version', required=True)
     args = parser.parse_args()
+    if args.plugin and args.name != 'mysql':
+        parser.error('--plugin applies to mysql')
     host = platform.system()
     if host not in ('Windows', 'Linux') or platform.machine().lower() not in ('x86_64', 'amd64'):
         parser.error('Expected Windows x64 or Linux x86_64')
@@ -32,7 +36,7 @@ def main():
     package = args.package_root.resolve() / args.name
     if package.exists():
         parser.error(f'Use a fresh package root: {package} already exists')
-    runtime = [*(item.absolute() for item in args.library), *(item.absolute() for item in args.dependency)]
+    runtime = [item.absolute() for item in (*args.library, *args.dependency, *args.plugin)]
     notices = [path.resolve(strict=True) for path in args.notice]
     headers = [path.resolve(strict=True) for path in args.headers]
     if len({bridge, *(path.name for path in runtime)}) != len(runtime) + 1:

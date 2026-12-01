@@ -24,6 +24,7 @@ def main():
     parser.add_argument('--license', type=Path, required=True)
     parser.add_argument('--native-version', required=True)
     parser.add_argument('--dependency', type=Path, action='append', default=[])
+    parser.add_argument('--notice', type=Path, action='append', default=[])
     args = parser.parse_args()
     host = platform.system()
     if host not in ('Windows', 'Linux') or platform.machine().lower() not in ('x86_64', 'amd64'):
@@ -40,6 +41,9 @@ def main():
     if not (headers / 'libpq-fe.h').is_file():
         parser.error('--headers must point to the libpq public headers')
     license_file = args.license.resolve(strict=True)
+    if len({path.name for path in args.notice}) != len(args.notice):
+        parser.error('Use distinct notice-file names')
+    notices = [path.resolve(strict=True) for path in args.notice]
     if len({client, bridge, *(path.name for path in inputs[1:])}) != len(inputs) + 1:
         parser.error('Duplicate runtime file name')
 
@@ -60,6 +64,10 @@ def main():
     shutil.copy2(BINDING / 'native/pg_binding.h', destination / 'include')
     shutil.copy2(BINDING / 'README.md', destination)
     shutil.copy2(license_file, destination / 'LICENSE.libpq')
+    if notices:
+        (destination / 'notices').mkdir()
+        for original, file in zip(args.notice, notices):
+            shutil.copy2(file, destination / 'notices' / original.name)
     manifest = {
         'format': 'xlang-package-1', 'name': 'postgresql', 'version': '2.0.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',

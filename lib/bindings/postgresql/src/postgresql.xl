@@ -8,7 +8,7 @@ extern "PQserverVersion" @no_raise func _serverVersion(point connection) as c_in
 extern "PQlibVersion" @no_raise func _libVersion() as c_int
 extern "PQclear" @no_raise func _clear(point result)
 extern "PQresultStatus" @no_raise func _resultStatus(point result) as c_int
-extern "PQresultErrorField" @no_raise func _errorField(point result, c_int field) as string
+extern "xl_pg_error_field" @no_raise func _errorField(point result, c_int field) as string
 extern "PQresultErrorMessage" @no_raise func _resultError(point result) as string
 extern "PQcmdStatus" @no_raise func _commandStatus(point result) as string
 extern "PQcmdTuples" @no_raise func _commandRows(point result) as string

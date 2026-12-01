@@ -1,3 +1,8 @@
+#ifndef _WIN32
+#define _GNU_SOURCE
+#include <dlfcn.h>
+#endif
+
 #include <mysql.h>
 #include <limits.h>
 #include <stdint.h>
@@ -34,6 +39,22 @@ static void copy_error(MysqlQuery *query, unsigned int code, const char *state, 
     snprintf(query->error, sizeof(query->error), "%s", message);
 }
 
+#ifndef _WIN32
+static int configure_plugins(MYSQL *client)
+{
+    static const char module_anchor;
+    Dl_info module;
+    if (!dladdr(&module_anchor, &module)) return 0;
+    const char *slash = strrchr(module.dli_fname, '/');
+    if (!slash) return 0;
+    char *directory = strndup(module.dli_fname, (size_t)(slash - module.dli_fname));
+    if (!directory) return 1;
+    int result = mysql_options(client, MYSQL_PLUGIN_DIR, directory);
+    free(directory);
+    return result;
+}
+#endif
+
 API void *xl_mysql_open(const char *host, unsigned int port, const char *user, const char *password,
                         const char *database, const char *socket_path, unsigned int timeout)
 {
@@ -42,7 +63,11 @@ API void *xl_mysql_open(const char *host, unsigned int port, const char *user, c
     connection->client = mysql_init(NULL);
     if (!connection->client) return connection;
     MYSQL *client = connection->client;
-    if (mysql_options(client, MYSQL_OPT_CONNECT_TIMEOUT, &timeout) ||
+    int option_error = mysql_options(client, MYSQL_OPT_CONNECT_TIMEOUT, &timeout);
+#ifndef _WIN32
+    if (!option_error) option_error = configure_plugins(client);
+#endif
+    if (option_error ||
         !mysql_real_connect(client, host, user, password, *database ? database : NULL,
                             port, *socket_path ? socket_path : NULL, 0) ||
         mysql_set_character_set(client, "utf8mb4")) {

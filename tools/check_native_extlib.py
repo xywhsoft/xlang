@@ -36,7 +36,7 @@ def run(cmd, env, cwd, timeout=60):
     result = subprocess.run([str(arg) for arg in cmd], env=env, cwd=cwd, timeout=timeout,
                             capture_output=True, encoding='utf-8', errors='replace')
     if result.returncode:
-        raise RuntimeError(f'{cmd[0]} exited {result.returncode}: '
+        raise RuntimeError(f'{[str(arg) for arg in cmd]} exited {result.returncode}: '
                            f'{result.stdout.strip()} {result.stderr.strip()}')
     return result.stdout.strip()
 
