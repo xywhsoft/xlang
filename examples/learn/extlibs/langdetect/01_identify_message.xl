@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/langdetect/01_identify_message.xl
+// 需要 Windows 发行目录中的 Langdetect 1.0.0。预期依次输出 en 和 ja。
+// 将第二条消息换成一串数字，观察无法推断语言时的代码。
+
+import langdetect
+
+func main(...) as int
+    // 英文用常见词提供线索，日文用假名提供线索。
+    println(langdetect.code("the book is on the table"))
+    println(langdetect.code("こんにちは"))
+    return 0
+end

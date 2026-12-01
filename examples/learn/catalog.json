@@ -803,6 +803,30 @@
       ]
     },
     {
+      "path": "extlibs/gettext/01_translate_or_fall_back.xl",
+      "title": "查询译文并在缺失时显示原文",
+      "stdout": "保存\nPrint\n",
+      "extension": {
+        "name": "gettext",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/gettext/02_translate_by_context.xl",
+      "title": "用上下文区分同一个原文的译法",
+      "stdout": "预订\n书籍\n",
+      "extension": {
+        "name": "gettext",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
       "path": "extlibs/gzip/01_round_trip_text.xl",
       "title": "在内存中压缩并读回文本",
       "stdout": "tea for two\n",
@@ -971,6 +995,30 @@
       ]
     },
     {
+      "path": "extlibs/langdetect/01_identify_message.xl",
+      "title": "从文字线索推断语言代码",
+      "stdout": "en\nja\n",
+      "extension": {
+        "name": "langdetect",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/langdetect/02_review_unknown_language.xl",
+      "title": "将无法确认语言的消息送去复核",
+      "stdout": "review\nCyrillic\n",
+      "extension": {
+        "name": "langdetect",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
       "path": "extlibs/leveldb/01_put_get.xl",
       "title": "在 LevelDB 中写入并按键读取",
       "stdout": "available\n",
@@ -1031,6 +1079,30 @@
       "extension": {
         "name": "md4c",
         "version": "0.1.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/money/01_format_minor_units.xl",
+      "title": "按币种显示最小单位金额",
+      "stdout": "$4.25\n¥425\n",
+      "extension": {
+        "name": "money",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/money/02_scale_minor_units.xl",
+      "title": "用整数比例计算折扣金额",
+      "stdout": "$0.51\n$0.50\n",
+      "extension": {
+        "name": "money",
+        "version": "1.0.0"
       },
       "platforms": [
         "win_x64"
@@ -1127,6 +1199,30 @@
           "bin/opencv_xlang.dll",
           "bin/opencv_world4130.dll"
         ]
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/pinyin/01_keep_unmapped_text.xl",
+      "title": "转写并保留字表外的文字",
+      "stdout": "ni hao shi 界\n",
+      "extension": {
+        "name": "pinyin",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/pinyin/02_match_initials.xl",
+      "title": "按拼音首字母查找固定标签",
+      "stdout": "北京\n",
+      "extension": {
+        "name": "pinyin",
+        "version": "1.0.0"
       },
       "platforms": [
         "win_x64"
@@ -1397,6 +1493,30 @@
       "extension": {
         "name": "sqlite",
         "version": "0.1.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/srt/01_read_cue.xl",
+      "title": "读取字幕的起止时间和正文",
+      "stdout": "500\n1750\nHello\n",
+      "extension": {
+        "name": "srt",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/srt/02_delay_timestamps.xl",
+      "title": "把字幕的起止时间一起延后",
+      "stdout": "00:00:01,250 --> 00:00:02,500\n",
+      "extension": {
+        "name": "srt",
+        "version": "1.0.0"
       },
       "platforms": [
         "win_x64"

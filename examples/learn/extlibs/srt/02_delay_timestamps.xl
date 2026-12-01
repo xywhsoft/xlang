@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/srt/02_delay_timestamps.xl
+// 需要 Windows 发行目录中的 SRT 1.0.0。预期输出 00:00:01,250 --> 00:00:02,500。
+// 将延迟改为 1250 毫秒，观察起止时间一起移动。
+
+import srt
+
+func main(...) as int
+    int startMs = srt.parseTime("00:00:00,500")
+    int endMs = srt.parseTime("00:00:01,750")
+    int delayMs = 750
+
+    // 对两个端点加上同一个毫秒值，这条字幕的显示时长不变。
+    println(srt.formatTime(startMs + delayMs) + " --> " + srt.formatTime(endMs + delayMs))
+    return 0
+end

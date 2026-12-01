@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/money/02_scale_minor_units.xl
+// 需要 Windows 发行目录中的 Money 1.0.0。预期依次输出 $0.51 和 $0.50。
+// 把原价换成 103 美分，比较折后价格和优惠金额。
+
+import money
+
+func main(...) as int
+    int listPrice = 101
+    // 先乘整数比例。50.5 美分按扩展库的规则舍入到 51 美分。
+    int salePrice = money.scale(listPrice, 1, 2)
+    int savings = money.sub(listPrice, salePrice)
+    println(money.format(salePrice, "USD"))
+    println(money.format(savings, "USD"))
+    return 0
+end

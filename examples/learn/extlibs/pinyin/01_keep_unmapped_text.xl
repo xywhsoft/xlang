@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/pinyin/01_keep_unmapped_text.xl
+// 需要 Windows 发行目录中的 Pinyin 1.0.0。预期输出 ni hao shi 界。
+// 把“界”换成“你”，观察字表收录和未收录的字符怎样输出。
+
+import pinyin
+
+func main(...) as int
+    string label = "你好世界"
+    // 字表给收录的汉字提供固定读音，未收录的字符保留在结果中。
+    println(pinyin.convert(label))
+    return 0
+end

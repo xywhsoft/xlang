@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/extlibs/pinyin/02_match_initials.xl
+// 需要 Windows 发行目录中的 Pinyin 1.0.0。预期输出 北京。
+// 将查找键换成 zg，看看哪条标签匹配。
+
+import pinyin
+
+func main(...) as int
+    array<string> labels = ["上海", "北京", "中国"]
+    string query = "bj"
+
+    // 给这份固定词表添加首字母查找功能，找到后仍显示原文字。
+    for label in labels
+        if pinyin.initials(label) == query then
+            println(label)
+        end
+    end
+    return 0
+end

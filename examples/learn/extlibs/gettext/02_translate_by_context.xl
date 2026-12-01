@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/extlibs/gettext/02_translate_by_context.xl
+// 需要 Windows 发行目录中的 Gettext 1.0.0。预期依次输出 预订 和 书籍。
+// 把第二次查询的上下文换成 action，观察同一个原文如何选中另一条译文。
+
+import gettext
+
+func main(...) as int
+    string po = """msgctxt "action"
+msgid "Book"
+msgstr "预订"
+
+msgctxt "category"
+msgid "Book"
+msgstr "书籍"
+"""
+    auto catalog = gettext.parsePo(po)
+    // 界面按钮和分类名称含义不同，使用不同的上下文键。
+    println(gettext.tc(catalog, "action", "Book"))
+    println(gettext.tc(catalog, "category", "Book"))
+    return 0
+end

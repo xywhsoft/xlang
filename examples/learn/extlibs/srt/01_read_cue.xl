@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/extlibs/srt/01_read_cue.xl
+// 需要 Windows 发行目录中的 SRT 1.0.0。预期依次输出 500、1750 和 Hello。
+// 把字幕起点改成 00:00:00,750，看看第一个毫秒值。
+
+import srt
+
+func main(...) as int
+    string source = "1\n00:00:00,500 --> 00:00:01,750\nHello\n\n"
+    auto cues = srt.parse(source)
+    auto first = cues[0]
+    // 一条字幕含有起止毫秒值和多行文字。
+    println(int(first["startMs"]))
+    println(int(first["endMs"]))
+    println(string(first["lines"][0]))
+    return 0
+end

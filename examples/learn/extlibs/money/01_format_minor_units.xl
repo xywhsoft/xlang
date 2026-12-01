@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/money/01_format_minor_units.xl
+// 需要 Windows 发行目录中的 Money 1.0.0。预期依次输出 $4.25 和 ¥425。
+// 修改两个金额的整数值，观察两种币种各自的小数位。
+
+import money
+
+func main(...) as int
+    // 两笔独立的金额分别以美分和日元记录，币种由调用方传入。
+    int cents = 425
+    int yen = 425
+    println(money.format(cents, "USD"))
+    println(money.format(yen, "JPY"))
+    return 0
+end

@@ -34,3 +34,8 @@
 | `graphics/stb_image_resize2.xl` | [缩放灰度图](stb-image-resize2/01_resize_grayscale.xl)、[跳过行填充](stb-image-resize2/02_skip_row_padding.xl) | `padded_rows.xl` 对照 sRGB 与线性灰度。 |
 | `graphics/imagehash.xl` | [计算指纹](imagehash/01_hash_generated_image.xl)、[比较渐变](imagehash/02_compare_gradients.xl) | `similarity.xl` 比较两份已有图片的 pHash。 |
 | `graphics/opencv.xl` | [转换灰度](opencv/01_grayscale_channels.xl)、[缩放图像](opencv/02_resize_image.xl) | `image_info.xl` 与 C 范例对照读图和缩放。 |
+| `data_format/pinyin.xl` | [转写常用字](pinyin/01_keep_unmapped_text.xl)、[首字母查找](pinyin/02_match_initials.xl) | `search_keys.xl` 对照整词转写、首字母及字表外字符。 |
+| `data_format/langdetect.xl` | [推断语言](langdetect/01_identify_message.xl)、[复核未知语言](langdetect/02_review_unknown_language.xl) | `review_queue.xl` 演示如何在应用中使用启发式分数。 |
+| `data_format/gettext.xl` | [查询及回退](gettext/01_translate_or_fall_back.xl)、[按上下文查询](gettext/02_translate_by_context.xl) | `gettext.xl` 演示复数与待审核译文，`layout.xl` 对照从文件读取 PO 与 MO。 |
+| `algo/money.xl` | [显示金额](money/01_format_minor_units.xl)、[应用整数折扣](money/02_scale_minor_units.xl) | `settlement.xl` 演示整数金额加减、换算与溢出报错。 |
+| `data_format/srt.xl` | [读出一条字幕](srt/01_read_cue.xl)、[延后显示时间](srt/02_delay_timestamps.xl) | `normalize.xl` 演示规范化 SRT 及与 WebVTT 往返。 |

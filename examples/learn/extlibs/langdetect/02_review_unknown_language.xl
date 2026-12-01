@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/extlibs/langdetect/02_review_unknown_language.xl
+// 需要 Windows 发行目录中的 Langdetect 1.0.0。预期依次输出 review 和 Cyrillic。
+// 把消息换成纯数字，观察连文字系统也无法确定时的输出。
+
+import langdetect
+
+func main(...) as int
+    string message = "Привет"
+    string language = langdetect.code(message)
+    if language == "und" then
+        // 文字系统可以作为复核线索，例如多种语言共用西里尔字母。
+        println("review")
+        println(langdetect.script(message))
+    else
+        println(language)
+    end
+    return 0
+end

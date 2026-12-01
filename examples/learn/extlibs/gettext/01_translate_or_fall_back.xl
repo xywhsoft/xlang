@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/extlibs/gettext/01_translate_or_fall_back.xl
+// 需要 Windows 发行目录中的 Gettext 1.0.0。预期依次输出 保存 和 Print。
+// 在目录中补上一条 Print 的译文，再运行一次。
+
+import gettext
+
+func main(...) as int
+    string po = """msgid "Save"
+msgstr "保存"
+"""
+    auto catalog = gettext.parsePo(po)
+    println(gettext.t(catalog, "Save"))
+    // 目录中尚无 Print，查询会返回原文。
+    println(gettext.t(catalog, "Print"))
+    return 0
+end

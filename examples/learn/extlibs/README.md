@@ -324,3 +324,32 @@
 
 - [比较平均数和中位数](statistics/01_mean_and_median.xl)
 - [读取一组有序样本的分位值](statistics/02_read_percentiles.xl)
+
+## 本地化与文本
+
+从生成文字辅助键、判断输入语言开始，再练习界面翻译、金额显示和字幕时间轴。
+
+### Pinyin 1.0.0（Windows）
+
+- [转写并保留字表外的文字](pinyin/01_keep_unmapped_text.xl)
+- [按拼音首字母查找固定标签](pinyin/02_match_initials.xl)
+
+### Langdetect 1.0.0（Windows）
+
+- [从文字线索推断语言代码](langdetect/01_identify_message.xl)
+- [将无法确认语言的消息送去复核](langdetect/02_review_unknown_language.xl)
+
+### Gettext 1.0.0（Windows）
+
+- [查询译文并在缺失时显示原文](gettext/01_translate_or_fall_back.xl)
+- [用上下文区分同一个原文的译法](gettext/02_translate_by_context.xl)
+
+### Money 1.0.0（Windows）
+
+- [按币种显示最小单位金额](money/01_format_minor_units.xl)
+- [用整数比例计算折扣金额](money/02_scale_minor_units.xl)
+
+### SRT 1.0.0（Windows）
+
+- [读取字幕的起止时间和正文](srt/01_read_cue.xl)
+- [把字幕的起止时间一起延后](srt/02_delay_timestamps.xl)
