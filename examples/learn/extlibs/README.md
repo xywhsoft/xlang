@@ -4,7 +4,7 @@
 
 先选择你要完成的任务，再按每个包里的顺序运行。标注 Windows 的章节使用当前 Windows 发行目录提供的包。
 
-正在查阅旧发行范例时，可通过[旧扩展库专题对照](legacy-topics.md)找到部分专题对应的新课。
+正在查阅旧发行范例时，可通过 [Windows 专题对照](legacy-topics.md)或 [Linux 原版扩展范例对照](legacy-linux.md)找到对应短课。
 
 ## 配置与文档
 

@@ -152,6 +152,13 @@ def update_runtime_index(runtime):
             '(../learn/extlibs/README.md)',
         )
 
+    if (root / 'extlibs/redis_live.xl').is_file() and (root / 'extlibs/cli.xl').is_file():
+        add_index_entry(
+            index,
+            '查阅 [Linux 原版扩展范例对照](learn/extlibs/legacy-linux.md)可找到对应短课。',
+            '(learn/extlibs/legacy-linux.md)',
+        )
+
     legacy_http = root / 'http_apps/README.md'
     if legacy_http.is_file():
         add_index_entry(

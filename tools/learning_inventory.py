@@ -1,19 +1,124 @@
-"""Inventory installed learning inputs and legacy examples without running them."""
+"""Inventory the installed courses, legacy links, and recorded delivery evidence."""
 
 import argparse
 from collections import defaultdict
 import json
 from pathlib import Path
+import re
 
-from check_learning_examples import PLATFORMS, ROOT, TRACKS, load_catalog
+from check_learning_examples import (
+    PLATFORMS, ROOT, SOURCE, TRACKS, digest, extension_inputs, extension_runtime_files, load_catalog,
+)
 
 
-LEGACY = ('tutorial', 'language', 'stdlib', 'extlibs', 'feature_suite')
+LEGACY = ('tutorial', 'language', 'stdlib', 'extlibs', 'feature_suite', 'http_apps')
+CROSSWALKS = {
+    'win_x64': {
+        'tutorial': 'language/legacy-topics.md',
+        'stdlib': 'stdlib/legacy-topics.md',
+        'extlibs': 'extlibs/legacy-topics.md',
+        'http_apps': 'extlibs/xhttp/README.md',
+    },
+    'linux_x64': {'extlibs': 'extlibs/legacy-linux.md'},
+}
+PROVENANCE = ROOT / 'dev/release-materials/provenance'
 
 
 def examples(directory, runtime):
     return sorted(path.relative_to(runtime).as_posix() for path in directory.rglob('*.xl')
                   if path.is_file())
+
+
+def legacy_examples(runtime):
+    directory = runtime / 'examples'
+    groups = {name: [] for name in LEGACY}
+    if directory.is_dir():
+        for group in sorted(directory.iterdir()):
+            if group.is_dir() and group.name != 'learn':
+                paths = examples(group, runtime)
+                if paths or group.name in groups:
+                    groups[group.name] = paths
+        roots = sorted(path.relative_to(runtime).as_posix() for path in directory.glob('*.xl') if path.is_file())
+        if roots:
+            groups['rootFiles'] = roots
+    return groups
+
+
+def read_crosswalks(lessons, crosswalks):
+    lesson_paths = {item['path'] for item in lessons}
+    mapped = {}
+    invalid = []
+    for group, index in crosswalks.items():
+        document = SOURCE / index
+        for line in document.read_text(encoding='utf-8').splitlines():
+            if not line.startswith('| `'):
+                continue
+            _, old_cell, new_cell, _ = line.split('|', 3)
+            originals = re.findall(r'`([^`]+\.xl)`', old_cell)
+            if not originals:
+                continue
+            targets = []
+            runnable = set()
+            for link in re.findall(r'\]\(([^)]+)\)', new_cell):
+                target = (document.parent / link.partition('#')[0]).resolve()
+                if target.is_relative_to(SOURCE):
+                    relative = target.relative_to(SOURCE).as_posix()
+                    if relative in lesson_paths:
+                        targets.append(relative)
+                        runnable.add(relative)
+                        continue
+                    if target.name == 'README.md' and target.is_file():
+                        chapter_links = re.findall(r'\]\(([^/\\)]+\.xl)\)', target.read_text(encoding='utf-8'))
+                        chapter = {Path(relative).with_name(name).as_posix() for name in chapter_links} & lesson_paths
+                        if chapter:
+                            targets.append(relative)
+                            runnable.update(chapter)
+                            continue
+                invalid.append({'crosswalk': index, 'legacy': originals, 'target': link})
+            if not targets and '](' not in new_cell:
+                invalid.append({'crosswalk': index, 'legacy': originals, 'target': None})
+            for original in originals:
+                name = f'examples/{group}/{original}'
+                if name in mapped:
+                    raise ValueError(f'Duplicate legacy link in {index}: {original}')
+                mapped[name] = {'crosswalk': index, 'targets': targets, 'catalogLessons': sorted(runnable)}
+    return mapped, invalid
+
+
+def legacy_coverage(groups, mapped, available):
+    files = {path for group in groups.values() for path in group}
+    present = {}
+    for path in sorted(files & mapped.keys()):
+        row = mapped[path]
+        present[path] = dict(row, eligibleLessons=sorted(available.intersection(row['catalogLessons'])))
+    return {
+        'mapped': present,
+        'unmapped': {group: [path for path in paths if path not in mapped] for group, paths in groups.items()},
+        'mappedWithoutEligibleLessons': [path for path, row in present.items() if not row['eligibleLessons']],
+        'documentedButAbsent': sorted(mapped.keys() - files),
+    }
+
+
+def package_input_failures(runtime, lessons):
+    checks = {}
+    failures = {}
+    for lesson in lessons:
+        extension = lesson.get('extension')
+        if extension is None:
+            continue
+        key = json.dumps(extension, sort_keys=True)
+        if key not in checks:
+            try:
+                extension_inputs(runtime, extension)
+                if extension.get('runtimeFiles'):
+                    extension_runtime_files(runtime, extension)
+            except (OSError, ValueError) as error:
+                checks[key] = str(error)
+            else:
+                checks[key] = None
+        if checks[key] is not None:
+            failures[lesson['path']] = checks[key]
+    return failures
 
 
 def inventory(runtime, lessons):
@@ -47,8 +152,62 @@ def inventory(runtime, lessons):
                         for track in TRACKS},
         'packages': packages,
         'unmatchedPackageLessons': unmatched,
-        'legacyExamples': {name: examples(runtime / 'examples' / name, runtime) for name in LEGACY},
+        'legacyExamples': legacy_examples(runtime),
     }
+
+
+def delivery_record():
+    index = PROVENANCE / 'current-delivery.json'
+    if not index.is_file():
+        return {'status': 'missingIndex'}, None
+    entry = json.loads(index.read_bytes()).get('exampleCurriculum')
+    if not entry:
+        return {'status': 'missingCurriculumEntry'}, None
+    path = (ROOT / entry['provenance']).resolve()
+    if path.parent != PROVENANCE or not path.is_file() or digest(path) != entry['sha256']:
+        return {'status': 'unverifiedReceipt', 'receipt': entry['provenance']}, None
+    return {'status': 'indexed', 'receipt': entry['provenance'], 'sha256': entry['sha256']}, json.loads(path.read_bytes())
+
+
+def changed_files(directory, expected):
+    return sorted(name for name, wanted in expected.items()
+                  if not (directory / name).is_file() or digest(directory / name) != wanted)
+
+
+def recorded_evidence(runtime, platform, receipt, source_changes):
+    if receipt is None or platform not in receipt['platforms']:
+        return {'status': 'noReceipt'}
+    evidence = receipt['platforms'][platform]
+    expected = dict(evidence['runtime'])
+    expected.update({f'extlibs/{name}/xlang.package.json': sha
+                     for name, sha in evidence['extensionManifests'].items()})
+    expected.update({f'examples/learn/{name}': sha for name, sha in receipt['sources'].items()})
+    expected['examples/README.md'] = evidence['entrySha256']
+    if platform == 'win_x64':
+        expected.update(receipt.get('opencvPackagedAotRuntime', {}).get('files', {}))
+    elif evidence.get('staticXgeManifestSha256'):
+        expected['static/xge3/packages/_xge_native/xlang.package.json'] = evidence['staticXgeManifestSha256']
+    runtime_changes = changed_files(runtime, expected)
+    return {
+        'status': 'changedInputs' if source_changes or runtime_changes else 'matchingInputs',
+        'recordedLessonCounts': {mode: evidence[mode] for mode in ('checkAndJit', 'aot', 'independentCHosts')},
+        'changedRuntimeFiles': runtime_changes,
+    }
+
+
+def recorded_legacy_failures(runtime, platform, receipt, files):
+    if receipt is None or platform != 'win_x64':
+        return {}
+    failed = {}
+    runtime_changed = changed_files(runtime, receipt['platforms'][platform]['runtime'])
+    for name, evidence in receipt.get('legacyHttpAppsCrosswalk', {}).get('legacyScripts', {}).items():
+        path = f'examples/http_apps/{name}'
+        if evidence.get('checkExitCode') and path in files:
+            failed[path] = {
+                'recordedCheckExitCode': evidence['checkExitCode'],
+                'inputsMatch': not runtime_changed and digest(runtime / path) == evidence['sha256'],
+            }
+    return failed
 
 
 def main():
@@ -56,22 +215,46 @@ def main():
     parser.add_argument('--report', type=Path, required=True)
     args = parser.parse_args()
     lessons = load_catalog()
+    invalid_targets = []
+    delivery, receipt = delivery_record()
+    source_changes = []
+    if receipt is not None:
+        expected = receipt['sources']
+        source_files = {path.relative_to(SOURCE).as_posix() for path in SOURCE.rglob('*') if path.is_file()}
+        source_changes = sorted(set(changed_files(SOURCE, expected)) | (source_files - expected.keys()))
+        delivery['changedCurriculumSources'] = source_changes
     reports = {}
     for platform in PLATFORMS:
         runtime = ROOT / 'release' / platform
         if not runtime.is_dir():
             parser.error(f'Missing runtime directory: {runtime}')
+        mappings, invalid = read_crosswalks(lessons, CROSSWALKS[platform])
+        invalid_targets.extend(dict(item, platform=platform) for item in invalid)
         eligible = [lesson for lesson in lessons if platform in lesson.get('platforms', PLATFORMS)]
         report = inventory(runtime, eligible)
+        selected = {item['path'] for item in eligible}
+        package_failures = package_input_failures(runtime, eligible)
+        report['courseAvailability'] = {
+            'otherPlatforms': sorted({item['path'] for item in lessons} - selected),
+            'localServices': {item['path']: item['localService'] for item in eligible if 'localService' in item},
+            'packageInputFailures': package_failures,
+        }
+        report['legacyCrosswalk'] = legacy_coverage(report['legacyExamples'], mappings, selected - package_failures.keys())
+        legacy_files = {path for paths in report['legacyExamples'].values() for path in paths}
+        report['recordedLegacyCheckFailures'] = recorded_legacy_failures(runtime, platform, receipt, legacy_files)
+        report['qualificationEvidence'] = recorded_evidence(runtime, platform, receipt, source_changes)
         reports[platform] = report
         packages = report['packages']
         covered = sum(bool(row['lessons']) for row in packages.values())
         print(f'{platform}: {len(eligible)} lessons, {covered}/{len(packages)} installed public packages '
               f'with courses, {len(report["unmatchedPackageLessons"])} unmatched lessons')
+        linked = len(report['legacyCrosswalk']['mapped'])
+        status = report['qualificationEvidence']['status']
+        print(f'  {linked}/{len(legacy_files)} legacy scripts linked; delivery evidence: {status}')
 
     args.report.parent.mkdir(parents=True, exist_ok=True)
-    args.report.write_text(json.dumps({'schema': 1, 'platforms': reports}, indent=2, ensure_ascii=False)
-                           + '\n', encoding='utf-8', newline='\n')
+    result = {'schema': 1, 'delivery': delivery, 'invalidCrosswalkTargets': invalid_targets, 'platforms': reports}
+    args.report.write_text(json.dumps(result, indent=2, ensure_ascii=False) + '\n', encoding='utf-8', newline='\n')
 
 
 if __name__ == '__main__':

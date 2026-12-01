@@ -139,11 +139,24 @@ python -X utf8 tools/check_learning_examples.py --aot --with-local-services --le
 
 第三十一批在 Windows 加入十一课。HTML5 短课使用文本转义和空元素规则，CSS 短课读取声明并处理注释。随后读写 Sitemap 和索引、比较 robots.txt 规则、查找 XML 后代。EPUB 两课在临时目录生成电子书，读回元数据、导航和章节正文。旧专题对照补上五份入口。
 
-在两平台发行目录都就绪后，用库存工具核对每个已安装包的版本、包内示例、学习课程及旧中央范例路径。切换旧入口前，可以用这份报告找出尚无课程或版本无法匹配的包。
+## 两平台覆盖核对
+
+在两平台发行目录都就绪后，从仓库根目录运行库存工具。
 
 ```sh
-python -X utf8 tools/learning_inventory.py --report build/learning-examples/inventory.json
+python -X utf8 tools/learning_inventory.py --report build/learning-examples/coverage.json
 ```
+
+报告列出三条路线的课程数、各包的版本和课程、缺失的前置文件，以及每份旧脚本的逐课链接。它遍历各平台 `examples/` 的旧目录与根级脚本，并检查对照表中的课程路径。`legacyCrosswalk.unmapped` 按目录列出仍无课程链接的脚本，`courseAvailability` 列出其他平台的课程、本机服务和包输入问题，`recordedLegacyCheckFailures` 保留已有的编译失败证据。
+
+工具按 SHA-256 核对交付索引、课程文件和记录的运行时输入。`qualificationEvidence` 给出已有验收次数和变化的文件，重新运行课例使用 `check_learning_examples.py`。旧脚本链接指向可先学习的能力，仍可在专题对照中继续查阅原版的深入内容和特定运行条件。
+
+| 本地发行目录 | 语言特性 | 标准库 | 扩展库课程 | 有课的公开包 | 旧脚本已链接 / 总数 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Windows x64 | 68 | 85 | 172 | 85 / 208 | 109 / 806 |
+| Linux x64 | 68 | 85 | 35 | 15 / 15 | 4 / 308 |
+
+Windows 的 13 份原版入门教程、36 份标准库专题、54 份扩展专题和 6 份 HTTP 应用脚本已有课程链接。旧 HTTP 应用仍保留已记录的编译失败。Linux 的四份旧扩展脚本已有[原版扩展范例对照](../examples/learn/extlibs/legacy-linux.md)，原版 Redis 数据操作仍需专用本机服务。两端其余旧脚本按原目录列出，例如语言速查、回归套件、独立应用和图形范例。
 
 ## 参考
 
