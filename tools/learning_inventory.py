@@ -15,6 +15,7 @@ LEGACY = ('tutorial', 'language', 'stdlib', 'extlibs', 'feature_suite', 'http_ap
 CROSSWALKS = {
     'win_x64': {
         'tutorial': 'language/legacy-topics.md',
+        'language': 'language/quick-reference-topics.md',
         'stdlib': 'stdlib/legacy-topics.md',
         'extlibs': 'extlibs/legacy-topics.md',
         'http_apps': 'extlibs/xhttp/README.md',

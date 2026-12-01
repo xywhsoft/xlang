@@ -129,6 +129,18 @@ def update_runtime_index(runtime):
             '(../learn/language/legacy-topics.md)',
         )
 
+    legacy_language = root / 'language/README.md'
+    if legacy_language.is_file():
+        add_index_entry(
+            legacy_language,
+            '查找逐课入口请看[语言速查范例对照](../learn/language/quick-reference-topics.md)。',
+            '(../learn/language/quick-reference-topics.md)',
+            (
+                ('教学课程请走 [../tutorial/](../tutorial/README.md)。',
+                 '原版入门讲义见[教程目录](../tutorial/README.md)。'),
+            ),
+        )
+
     legacy_stdlib = root / 'stdlib/README.md'
     if legacy_stdlib.is_file():
         add_index_entry(

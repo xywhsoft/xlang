@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/language/06-objects/11_share_static_field.xl
+// 预期依次输出 1 和 2。把 lastNumber 的初始值改成 10。
+
+class Ticket
+    static int lastNumber = 0
+
+    static func issue() as int
+        Ticket.lastNumber += 1
+        return Ticket.lastNumber
+    end
+end
+
+// 静态字段保存在类上，两次调用更新同一个编号。
+println(Ticket.issue())
+println(Ticket.issue())

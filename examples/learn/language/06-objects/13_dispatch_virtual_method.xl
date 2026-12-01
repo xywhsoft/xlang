@@ -1,0 +1,22 @@
+// 运行 xl run examples/learn/language/06-objects/13_dispatch_virtual_method.xl
+// 预期依次输出 0 和 5。把子类报告中的条目数改成 8。
+
+class Report
+    virtual func count() as int
+        return 0
+    end
+end
+
+class DailyReport extends Report
+    override func count() as int
+        return 5
+    end
+end
+
+func countEntries(Report report) as int
+    // 参数声明为基类，实际对象决定执行哪个 count。
+    return report.count()
+end
+
+println(countEntries(Report()))
+println(countEntries(DailyReport()))

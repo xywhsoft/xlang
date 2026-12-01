@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/language/04-data/12_intersect_sets.xl
+// 预期依次输出 1、false 和 true。把编号 2 加入第二个集合。
+
+set<int> planned = set<int>{2, 4, 6}
+set<int> available = set<int>{4, 8}
+// & 返回两个集合共同包含的成员。
+auto selected = planned & available
+println(selected.length)
+println(2 in selected)
+println(4 in selected)

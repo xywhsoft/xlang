@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/language/05-errors/03_catch_error_category.xl
+// 预期依次输出 FileError 和 missing fixture。把 archive 改成 current。
+
+func readSample(string name) as string
+    // 用固定输入演示错误种类，程序没有磁盘依赖。
+    if name == "current" then
+        return "tea"
+    end
+    throw FileError "missing fixture"
+end
+
+try
+    println(readSample("archive"))
+catch IOError issue
+    // IOError 可以捕捉其子类 FileError，并保留具体的错误信息。
+    println(issue.kind)
+    println(issue.message)
+end

@@ -139,6 +139,8 @@ python -X utf8 tools/check_learning_examples.py --aot --with-local-services --le
 
 第三十一批在 Windows 加入十一课。HTML5 短课使用文本转义和空元素规则，CSS 短课读取声明并处理注释。随后读写 Sitemap 和索引、比较 robots.txt 规则、查找 XML 后代。EPUB 两课在临时目录生成电子书，读回元数据、导航和章节正文。旧专题对照补上五份入口。
 
+第三十三批从语言速查范例拆出十四个两平台短课。先用顶层语句、数组编辑、集合交集、动态类型判断和 union 学习基础语义，再练习泛型约束、错误分类、属性和继承。对象课对照共享引用、浅复制与深复制，异步课逐项读取生成器。新增的速查对照把二十六份原版脚本和逐课入口连起来。
+
 ## 两平台覆盖核对
 
 在两平台发行目录都就绪后，从仓库根目录运行库存工具。
@@ -153,10 +155,10 @@ python -X utf8 tools/learning_inventory.py --report build/learning-examples/cove
 
 | 本地发行目录 | 语言特性 | 标准库 | 扩展库课程 | 有课的公开包 | 旧脚本已链接 / 总数 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Windows x64 | 68 | 85 | 172 | 85 / 208 | 109 / 806 |
-| Linux x64 | 68 | 85 | 35 | 15 / 15 | 4 / 308 |
+| Windows x64 | 82 | 85 | 172 | 85 / 208 | 135 / 806 |
+| Linux x64 | 82 | 85 | 35 | 15 / 15 | 4 / 308 |
 
-Windows 的 13 份原版入门教程、36 份标准库专题、54 份扩展专题和 6 份 HTTP 应用脚本已有课程链接。旧 HTTP 应用仍保留已记录的编译失败。Linux 的四份旧扩展脚本已有[原版扩展范例对照](../examples/learn/extlibs/legacy-linux.md)，原版 Redis 数据操作仍需专用本机服务。两端其余旧脚本按原目录列出，例如语言速查、回归套件、独立应用和图形范例。
+Windows 的 13 份原版入门教程、26 份[语言速查范例](../examples/learn/language/quick-reference-topics.md)、36 份标准库专题、54 份扩展专题和 6 份 HTTP 应用脚本已有课程链接。旧 HTTP 应用仍保留已记录的编译失败。Linux 的四份旧扩展脚本已有[原版扩展范例对照](../examples/learn/extlibs/legacy-linux.md)，原版 Redis 数据操作仍需专用本机服务。两端其余旧脚本按原目录列出，例如剩余语言速查、回归套件、独立应用和图形范例。
 
 ## 参考
 

@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/language/04-data/14_choose_union_field.xl
+// 预期依次输出 7 和 12.5。把 ratio 的值改成 3.5。
+
+union Sample
+    int count
+    c_double ratio
+end
+
+Sample sample
+sample.count = 7
+println(sample.count)
+// 两个字段共用存储。写入 ratio 后读取 ratio。
+sample.ratio = 12.5
+println(float.format(float(sample.ratio), ".1"))

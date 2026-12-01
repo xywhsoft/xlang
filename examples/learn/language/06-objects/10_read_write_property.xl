@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/language/06-objects/10_read_write_property.xl
+// 预期依次输出 3 和 0。把赋给 quantity 的值改成 5。
+
+class StockItem
+    private int units = 3
+
+    get quantity() as int
+        return self.units
+    end
+
+    let quantity(int value)
+        self.units = value < 0 ? 0 : value
+    end
+end
+
+auto item = StockItem()
+// 读取走 get，赋值走 let，调用方仍使用属性语法。
+println(item.quantity)
+item.quantity = -4
+println(item.quantity)

@@ -2,13 +2,14 @@
 
 [返回学习入口](../README.md)
 
-正在读 Windows 原版教程时，可按[原版教程对照](legacy-topics.md)找到对应的短课。
+从 Windows 原版材料过来时，可用[原版教程对照](legacy-topics.md)或[语言速查范例对照](quick-reference-topics.md)找到对应的短课。
 
 ## 开始写程序
 
 先打印一行，再理解变量、字面量和程序输入。
 
 - [打印第一行](01-start/01_hello.xl)
+- [观察顶层语句先于 main 执行](01-start/14_top_level_before_main.xl)
 - [声明和更新变量](01-start/02_variables.xl)
 - [用 typedef 给类型起别名](01-start/11_type_alias.xl)
 - [推断局部变量类型](01-start/03_type_inference.xl)
@@ -54,6 +55,7 @@
 - [在匿名函数里写完整分支](03-functions/11_block_function.xl)
 - [给函数传入类型参数](03-functions/06_generic_function.xl)
 - [从两个实参分别推断类型](03-functions/12_two_type_parameters.xl)
+- [用可比较约束选择较大的值](03-functions/14_compare_constrained_types.xl)
 - [将函数保存在动态值中并调用](03-functions/13_dynamic_callable.xl)
 
 ## 容器
@@ -63,12 +65,14 @@
 - [按下标读取数组](04-data/01_array_index.xl)
 - [遍历数组的值](04-data/04_iterate_array.xl)
 - [判断数组中是否含有指定值](04-data/11_find_array_value.xl)
+- [插入数组元素并取走末尾元素](04-data/15_edit_array_contents.xl)
 - [用键查找字典中的值](04-data/05_dict_keys.xl)
 - [遍历字典条目的键和值](04-data/08_iterate_dict.xl)
 - [用集合判断成员是否存在](04-data/06_set_membership.xl)
+- [取两个集合的交集](04-data/12_intersect_sets.xl)
 - [保留列表中不连续的索引](04-data/07_sparse_list.xl)
 
-## 可空值与精确金额
+## 类型、可空值与精确金额
 
 根据单个值的语义选择类型。
 
@@ -76,12 +80,15 @@
 - [只给 null 值赋一个默认值](04-data/09_fill_null.xl)
 - [用安全索引为缺失元素提供默认值](04-data/10_safe_index.xl)
 - [用 currency 精确累加金额](04-data/03_currency.xl)
+- [检查并取出动态值中的整数](04-data/13_check_dynamic_type.xl)
+- [通过不同字段写入同一份 union 存储](04-data/14_choose_union_field.xl)
 
 ## 错误处理
 
 在输入边界抛出有类型的错误并处理它。
 
 - [捕捉输入验证错误](05-errors/01_catch_value_error.xl)
+- [通过父类捕捉具体的错误](05-errors/03_catch_error_category.xl)
 - [观察 finally 和错误捕捉的执行顺序](05-errors/02_run_finally.xl)
 
 ## 对象、协议与枚举
@@ -90,10 +97,16 @@
 
 - [用构造函数设置对象字段](06-objects/01_constructor.xl)
 - [在对象方法中读写字段](06-objects/02_method.xl)
+- [用 get 和 let 读写属性](06-objects/10_read_write_property.xl)
+- [用静态字段保存类共享的值](06-objects/11_share_static_field.xl)
 - [在子类构造时初始化基类](06-objects/05_inheritance.xl)
+- [在子类中读取受保护字段](06-objects/12_read_protected_field.xl)
+- [通过基类参数调用重写后的方法](06-objects/13_dispatch_virtual_method.xl)
 - [用协议接受不同类型](06-objects/03_protocol.xl)
 - [匹配枚举并读取携带的值](06-objects/04_match_enum.xl)
 - [用同一个类定义保存不同类型的值](06-objects/07_generic_class.xl)
+- [从两个变量修改同一个对象](06-objects/14_share_object_reference.xl)
+- [对照浅复制和深复制的嵌套值](06-objects/15_copy_and_clone_nested_values.xl)
 - [在对象可能为空时读取字段](06-objects/09_safe_member.xl)
 - [在最后一个引用离开作用域时析构](06-objects/08_destroy_scope.xl)
 - [观察弱引用的对象是否还在](06-objects/06_weak_reference.xl)
@@ -119,5 +132,6 @@
 - [等待异步函数返回结果](09-async/01_await_value.xl)
 - [调度普通函数并等待结果](09-async/02_spawn_function.xl)
 - [捕捉 await 传播的错误](09-async/03_catch_await_error.xl)
+- [逐项等待异步生成器的结果](09-async/04_read_async_generator.xl)
 
 接下来可以练[标准库并发](../stdlib/README.md#并发)，学习线程之间的共享状态、结果交接和取消。

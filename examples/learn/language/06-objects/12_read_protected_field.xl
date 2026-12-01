@@ -1,0 +1,24 @@
+// 运行 xl run examples/learn/language/06-objects/12_read_protected_field.xl
+// 预期输出 Guide: tea。把构造时传入的标题改成 rice。
+
+class Document
+    protected string title
+
+    create(string title)
+        self.title = title
+    end
+end
+
+class Guide extends Document
+    create(string title)
+        base(title)
+    end
+
+    func label() as string
+        // protected 允许子类读取基类字段。
+        return "Guide: " + self.title
+    end
+end
+
+auto guide = Guide("tea")
+println(guide.label())

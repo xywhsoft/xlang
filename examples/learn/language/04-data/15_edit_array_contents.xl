@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/language/04-data/15_edit_array_contents.xl
+// 预期依次输出 4、2 和 3。把插入位置改成下标 0，再看第二个成员。
+
+array<int> items = [2, 4]
+items.insert(1, 3)
+// pop 移除并返回最后一个成员。插入后仍可按新下标读取数组。
+println(int(items.pop()))
+println(items.length)
+println(items[1])

@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/language/01-start/14_top_level_before_main.xl
+// 预期依次输出 loaded 和 running。把顶层语句移到 main 的定义后面，比较顺序。
+
+println("loaded")
+
+func main(...) as int
+    // 顶层语句执行完后，运行时才调用显式入口。
+    println("running")
+    return 0
+end

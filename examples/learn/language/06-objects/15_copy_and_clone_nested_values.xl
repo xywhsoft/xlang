@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/language/06-objects/15_copy_and_clone_nested_values.xl
+// 预期依次输出 9 和 7。把写回原数组的 9 换成 12，并核对两个结果。
+
+class Sample
+    derive copy
+    derive clone
+
+    var values = [7]
+end
+
+auto original = Sample()
+auto shallow = copy(original)
+auto deep = clone(original)
+// 浅复制共享嵌套数组，深复制拥有独立的数组。
+original.values[0] = 9
+println(int(shallow.values[0]))
+println(int(deep.values[0]))

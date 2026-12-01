@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/language/03-functions/14_compare_constrained_types.xl
+// 预期依次输出 7 和 pear。把第一个数字改成 9，再比较结果。
+
+// 约束要求类型支持比较，所以函数体可以使用 >。
+func larger<T is comparable>(T left, T right) as T
+    if left > right then
+        return left
+    end
+    return right
+end
+
+println(larger(3, 7))
+println(larger("apple", "pear"))

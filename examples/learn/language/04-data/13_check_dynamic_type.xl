@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/language/04-data/13_check_dynamic_type.xl
+// 预期依次输出 7 和 expected int。把第二个实参换成整数 8。
+
+func showCount(var input)
+    // is 检查动态值当前的类型，as 取出已经确认的整数。
+    if input is int then
+        int count = input as int
+        println(count)
+    else
+        println("expected int")
+    end
+end
+
+showCount(7)
+showCount("8")

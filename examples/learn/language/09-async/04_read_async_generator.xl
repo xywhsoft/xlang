@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/language/09-async/04_read_async_generator.xl
+// 预期依次输出 10 和 11。把生成数量改成 3，再核对最后一行。
+
+async func readMeasurement(int index) as int
+    return 10 + index
+end
+
+async func readings(int count) as generator<int>
+    for index in range(count)
+        // 每次异步读取完成后，生成器就交出一个值。
+        yield await readMeasurement(index)
+    end
+end
+
+for await value in readings(2)
+    println(value)
+end
