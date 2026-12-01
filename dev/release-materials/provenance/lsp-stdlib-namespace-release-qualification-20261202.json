@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "status": "performance-pending",
+  "componentCommit": "bc1372354",
+  "windowsReadiness": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0150-stdlib-namespace-20261202\\windows-correctness-readiness.json",
+    "sha256": "418677a957ed58903275078347eab58211f8af9a93c18e84d128ca181707bf75",
+    "bytes": 2971
+  },
+  "windowsFunctional": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0150-stdlib-namespace-20261202\\windows-guarded-functional\\qualification.json",
+    "sha256": "5e888b1ae8f22e82dd2ecf2186aecbf74ce19379c63ca4ef0e401f19ee080b95",
+    "bytes": 3127
+  },
+  "windowsQueries": 720,
+  "windowsProcesses": 48,
+  "linuxProtocol": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0150-stdlib-namespace-20261202\\linux-functions-protocol\\result.json",
+    "sha256": "1113ab22c7252e18d8e65a55c9da24927009e2b4ac59227635f30e4b0b09eab8",
+    "bytes": 39768
+  },
+  "linuxProtocolGroups": 49,
+  "linuxIdleTrimLimitBytes": 268435456,
+  "firstNativeCandidate": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0150-stdlib-namespace-20261202\\linux-functions-native-workspace-retry\\result.json",
+    "sha256": "537b0c6e87877026fe3713776ef86d3e0507222cb4683ea98b0b706ee0d96691",
+    "bytes": 462741
+  },
+  "linuxIdleTrimMatched": [
+    {
+      "variant": "old",
+      "report": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0150-stdlib-namespace-20261202\\idle-rss-matched-old\\result.json",
+        "sha256": "e05ebf010756702726991f62ed0007e5aa8c13514e1335d33bdffb82bbb7b712",
+        "bytes": 536572
+      },
+      "status": "passed",
+      "serverSha256": "1b69e78a6665dd05dbc1effb8adbeda6f41aa4c903bc007cdb32af030a6c2a6d",
+      "privateResidentAfterSecondClose": 265162752
+    },
+    {
+      "variant": "new",
+      "report": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0150-stdlib-namespace-20261202\\idle-rss-matched-new\\result.json",
+        "sha256": "e3dc25138943f9cf45a0aa59dcf25873f9c7a6443115e0752452bbffdb78c181",
+        "bytes": 525860
+      },
+      "status": "failed",
+      "serverSha256": "51e67fb47f1755e761bf6cab4737e29ada6e2296210fe8c174a47169da73ecd6",
+      "privateResidentAfterSecondClose": 270901248
+    }
+  ]
+}

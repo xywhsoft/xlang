@@ -458,6 +458,8 @@ Windows 发布目录更新 0.6.2 引擎后，同一候选通过 5 项 stdio 启�
 
 Windows 和 Linux 均通过 15 项定向检查，Windows 另通过 49 组协议、13 项 IDE 联调和 109,256 行工作区验收。56 项候选复用和 27 项源码缓存补全检查通过。[标准库函数补全验收](../../dev/release-materials/provenance/lsp-stdlib-namespace-functions-20261202.json)
 
+同一候选随后通过 Windows 720 次功能对照和 Linux 49 组协议检查。Linux 在同一份 109,256 行工作区的两轮关闭重开对照中，上一候选第二次关闭后为 252.88 MiB，当前候选为 258.35 MiB，高于现有 256 MiB 门槛。此前当前候选测得 268.00 MiB。版本间因果归因仍需验证，随包状态为 `performance-pending`。[随包与关闭内存复测](../../dev/release-materials/provenance/lsp-stdlib-namespace-release-qualification-20261202.json)
+
 ### 关闭后先释放编辑器快照，再归还空闲页
 
 工作区的后台刷新会等四个编辑器分析线程完成已关闭文档的快照释放，再按原有空闲调度提交回收。空工作区的前台符号查询仍可先返回。工作区恢复后继续使用当前文档和配置重新校验索引。
