@@ -251,6 +251,7 @@ static void automaticSynced(xide_language_view* v,const xide_sync_result* result
 static void automaticReceipt(xide_language_view* v,uint64_t* serial);
 static int automaticReceiptMatches(xide_language_view* v,const xvalue* result);
 static void automaticPause(xide_language_view* v);
+static int automaticPaused(const xide_language_view* v);
 static void automaticResume(xide_language_view* v);
 static void automaticSaved(xide_language_view* v,xide_document* document);
 static void automaticManualFinished(xide_language_view* v);
@@ -1131,6 +1132,9 @@ static int hoverEvent(xui_widget widget,const xui_event_t* event,void* user)
  if(event->iType!=XUI_EVENT_POINTER_MOVE) clearHover(v);
  int result=index>=0 && b->handlers[index] ? b->handlers[index](widget,event,b->users[index]) : XUI_OK;
  if(event->iType!=XUI_EVENT_POINTER_MOVE) return result;
+ /* A queued pointer event must not reconnect the service after Cancel Check.
+    An explicit query can still start a session while automatic checks pause. */
+ if(!v->client && automaticPaused(v)) { clearHover(v); return result; }
  if(event->iButtons || !xideLanguageViewCanHover(b->app) || !b->app->activeDocument || b->app->activeDocument->editor!=widget) { clearHover(v); return result; }
  xui_code_edit_text_hit_t hit={.iSize=sizeof(hit)};
  if(xuiCodeEditHitTestText(widget,(float)event->fX,(float)event->fY,&hit)!=XUI_OK || !hit.bInsideText || hit.iClusterStart==hit.iClusterEnd) { clearHover(v); return result; }
@@ -1314,6 +1318,7 @@ static void installHighlights(xide_language_view* v)
 static void pollHighlights(xide_app* app)
 {
  xide_language_view* v=app->languageView; highlight_intent intent={0};
+ if(!v->client && automaticPaused(v)) { clearHighlights(v); return; }
  if(!highlightCaret(v,&intent) || (v->highlightSuppressed.document && sameHighlight(&intent,&v->highlightSuppressed))) { clearHighlights(v); return; }
  if(v->highlightSuppressed.document) memset(&v->highlightSuppressed,0,sizeof(v->highlightSuppressed));
  if(v->highlight.document && !sameHighlight(&intent,&v->highlight)) clearHighlights(v);

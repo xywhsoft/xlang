@@ -81,6 +81,7 @@ static void automaticReset(xide_language_view* v)
  xideTaskViewClearLanguageProblemsOwned(v->app,a);automaticRetire(a);
 }
 static void automaticPause(xide_language_view* v) {if(v->autoView) v->autoView->paused=1;}
+static int automaticPaused(const xide_language_view* v) {return v->autoView && v->autoView->paused;}
 static void automaticResume(xide_language_view* v) {if(v->autoView) v->autoView->paused=0;}
 static void automaticResync(xide_language_view* v)
 {

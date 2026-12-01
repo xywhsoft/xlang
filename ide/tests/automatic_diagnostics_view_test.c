@@ -82,6 +82,20 @@ static int run(void* user)
  uint64_t until=GetTickCount64()+15000;do {CHECK(settle(&app));if(!app.languageView->busy) break;Sleep(2);}while(GetTickCount64()<until);
  CHECK(!app.languageView->busy && waitGroup(&app,entry,0) && marks(b)==1);
  CHECK(xideActionExecute(&app,XIDE_ACTION_CANCEL_CHECK)==XIDE_ACTION_DISPATCHED && !app.languageView->client && !app.languageView->autoEnabled);
+ xui_rect_t pointerRect={0};xui_code_edit_text_hit_t pointerHit={.iSize=sizeof(pointerHit)};
+ CHECK(xuiCodeEditGetOffsetRect(a->editor,0,&pointerRect)==XUI_OK);
+ xui_event_t pointer={.iType=XUI_EVENT_POINTER_MOVE,.fX=pointerRect.fX+1,.fY=pointerRect.fY+2};
+ CHECK(xuiCodeEditHitTestText(a->editor,(float)pointer.fX,(float)pointer.fY,&pointerHit)==XUI_OK &&
+       pointerHit.bInsideText && pointerHit.iClusterStart!=pointerHit.iClusterEnd);
+ semantic_editor_binding* pointerBinding=app.languageView->bindings;
+ while(pointerBinding && pointerBinding->editor!=a->editor) pointerBinding=pointerBinding->next;
+ CHECK(pointerBinding && xideLanguageViewCanHover(&app));
+ hoverEvent(a->editor,&pointer,pointerBinding);
+ CHECK(!app.languageView->client && !app.languageView->hoverAt);
+ CHECK(xuiSetFocusWidget(app.context,a->editor)==XUI_OK && highlightCaret(app.languageView,&app.languageView->highlight));
+ app.languageView->highlightAt=GetTickCount64();
+ pollHighlights(&app);
+ CHECK(!app.languageView->client && !app.languageView->highlightAt);
  for(int i=0;i<10;++i) {CHECK(settle(&app));Sleep(2);}CHECK(!app.languageView->client && !marks(a) && !marks(b));
  CHECK(xuiCodeEditSetText(a->editor,bad)==XUI_OK && waitGroup(&app,entry,1) && waitGroup(&app,side,1));
  entryUri=xideLspPathToUri(entry,NULL);CHECK(entryUri);int previousWire=xlsSyncVersion(app.languageView->sync,entryUri);uint64_t oldToken=group(&app,entry)->token;

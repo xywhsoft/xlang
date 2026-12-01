@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "status": "passed",
+  "component": "xlang-ide automatic-check cancellation",
+  "pointerControl": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\cancel-hover-regression-final\\control\\test.log",
+    "bytes": 142,
+    "sha256": "c1b4e3f3bc6e507967a674d86119f29ef89bc391b90bee088d4c149541b9eb7c"
+  },
+  "highlightControl": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\cancel-passive-queries-regression\\hover-only\\test.log",
+    "bytes": 146,
+    "sha256": "d118e4b8ed4a4502328b80652eb1e17f715dab6510f623a11be0cd25e09bbd51"
+  },
+  "candidate": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\cancel-passive-queries-regression\\candidate\\test.log",
+    "bytes": 431,
+    "sha256": "d20c44c025ab943c4c04c6a4d4f4c6874ad9909de381b27a27151f3579c63c06"
+  },
+  "comparison": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0149-current-engine-20261202\\cancel-passive-queries-regression\\result.json",
+    "bytes": 2019,
+    "sha256": "5568563f0ec4e129634472557432d9a0ea66afdb718447d9f73e137e57098b7f"
+  },
+  "fixtureChecks": 479,
+  "languageServerSha256": "327bce350a877ebadf1af35cdfa0b310a801692221a8d8f7553a6d0e2e659f65"
+}
