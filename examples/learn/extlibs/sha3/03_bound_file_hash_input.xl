@@ -1,0 +1,19 @@
+// xl run examples/learn/extlibs/sha3/03_bound_file_hash_input.xl
+// 需要 Windows 发行目录中的 SHA3 1.0.0。预期输出 input too large。
+// 练习：把最大输入量改成 3 字节，观察计算正常完成。
+
+import sha3
+
+string work = dir.temp(prefix="xlang-sha3-limit-")
+try
+    string input = path.join(work, "sample.bin")
+    assert file.writeBytes(input, b"tea")
+    try
+        sha3.hashFileHex(input, maxInput = 2)
+        println("completed")
+    catch RangeError
+        println("input too large")
+    end
+finally
+    assert dir.delete(work)
+end

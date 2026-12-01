@@ -1,0 +1,16 @@
+// xl run examples/learn/extlibs/md5/01_compare_legacy_file_digest.xl
+// 需要 Windows 发行目录中的 MD5 1.0.0。预期输出 true。
+// 练习：只把样本改成 "abcd"，观察它与历史记录是否一致。
+
+import md5
+
+// 某些旧清单记录 MD5。本例只核对与这类记录的格式兼容性。
+string recorded = "900150983cd24fb0d6963f7d28e17f72"
+string work = dir.temp(prefix="xlang-md5-lesson-")
+try
+    string input = path.join(work, "sample.txt")
+    assert file.writeText(input, "abc")
+    println(md5.hashFileHex(input) == recorded)
+finally
+    assert dir.delete(work)
+end

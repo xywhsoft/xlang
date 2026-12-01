@@ -1,0 +1,12 @@
+// xl run examples/learn/extlibs/blake2/01_choose_digest_size.xl
+// 需要 Windows 发行目录中的 BLAKE2 1.0.0。预期依次输出 32、64、false。
+// 练习：把 16 改成 32，核对长度与比较结果。
+
+import blake2
+
+string compact = blake2.blake2bHashHex("tea", 16)
+string extended = blake2.blake2bHashHex("tea", 32)
+println(string.byteLen(compact))
+println(string.byteLen(extended))
+// 输出长度是 BLAKE2b 的输入参数，16 字节单独计算会得到另一份摘要。
+println(compact == string.left(extended, string.byteLen(compact)))

@@ -1150,6 +1150,240 @@
         ]
       },
       {
+        "path": "extlibs/argon2/01_verify_password_record.xl",
+        "title": "验证 Argon2 密码记录",
+        "stdout": "true\nfalse\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "argon2",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/argon2/02_check_record_parameters.xl",
+        "title": "检查 Argon2 记录是否需要更新参数",
+        "stdout": "true\nfalse\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "argon2",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/blake2/01_choose_digest_size.xl",
+        "title": "在计算 BLAKE2b 时指定摘要长度",
+        "stdout": "32\n64\nfalse\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "blake2",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/blake2/02_check_keyed_tag.xl",
+        "title": "用带密钥的 BLAKE2b 核对认证标签",
+        "stdout": "true\nfalse\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "blake2",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/blake3/01_read_variable_output.xl",
+        "title": "比较 BLAKE3 同一状态的两种输出长度",
+        "stdout": "16\n32\ntrue\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "blake3",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/blake3/02_derive_with_context.xl",
+        "title": "用不同用途标记派生 BLAKE3 输出",
+        "stdout": "64\nfalse\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "blake3",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/crc32/01_compare_file_and_memory.xl",
+        "title": "核对文件和内存中的 CRC-32",
+        "stdout": "cbf43926\ntrue\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "crc32",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/crc32/02_read_incremental_checksum.xl",
+        "title": "读出中间 CRC-32 后继续追加数据",
+        "stdout": "4\ntrue\n9\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "crc32",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/md5/01_compare_legacy_file_digest.xl",
+        "title": "核对旧清单中记录的 MD5 值",
+        "stdout": "true\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "md5",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/murmur3/01_compare_digest_representations.xl",
+        "title": "比较 Murmur3 整数和小端十六进制表示",
+        "stdout": "3017643002\nfa93ddb3\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "murmur3",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/murmur3/02_share_hash_prefix.xl",
+        "title": "用两个 Murmur3 状态计算共享前缀的数据",
+        "stdout": "true\ntrue\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "murmur3",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/murmur3/03_cancel_file_hash.xl",
+        "title": "从进度回调取消文件散列",
+        "stdout": "cancelled\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "murmur3",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/sha3/01_choose_sha3_width.xl",
+        "title": "读取不同位宽的 SHA3 摘要长度",
+        "stdout": "32\n64\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "sha3",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/sha3/02_choose_shake_output_length.xl",
+        "title": "指定 SHAKE128 的输出字节数",
+        "stdout": "24\n48\ntrue\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "sha3",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/sha3/03_bound_file_hash_input.xl",
+        "title": "限制文件散列可读取的输入字节数",
+        "stdout": "input too large\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "sha3",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/siphash128/01_hash_binary_in_chunks.xl",
+        "title": "分块计算含零字节的 SipHash128",
+        "stdout": "16\ntrue\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "siphash128",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/xxhash/01_change_noncryptographic_seed.xl",
+        "title": "用不同种子计算 XXH64",
+        "stdout": "true\nfalse\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "xxhash",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/xxhash/02_compare_xxh3_widths.xl",
+        "title": "比较 XXH3 两种摘要位宽",
+        "stdout": "16\n32\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "xxhash",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
         "path": "extlibs/aho-corasick/01_find_keyword_offsets.xl",
       "title": "定位多个关键词的字节区间",
       "stdout": "tea [4,7)\nrice [8,12)\n",

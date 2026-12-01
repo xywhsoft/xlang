@@ -1,0 +1,10 @@
+// xl run examples/learn/extlibs/xxhash/02_compare_xxh3_widths.xl
+// 需要 Windows 发行目录中的 xxHash 1.0.0。预期输出 16 和 32。
+// 练习：交换两个调用，核对两种输出位宽的十六进制长度。
+
+import xxhash
+
+Buffer record = Buffer(b"A\x00B")
+// 两种 XXH3 接口都接收包含零字节的 Buffer，输出位宽不同。
+println(string.byteLen(xxhash.hash3_64Hex(record)))
+println(string.byteLen(xxhash.hash3_128Hex(record)))

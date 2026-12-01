@@ -1,0 +1,17 @@
+// xl run examples/learn/extlibs/blake3/01_read_variable_output.xl
+// 需要 Windows 发行目录中的 BLAKE3 1.0.0。预期依次输出 16、32、true。
+// 练习：把第一段输出长度改为 10，核对字符数及前缀比较。
+
+import blake3
+
+func main(...) as int
+    auto digest = blake3.hasher()
+    digest.update("tea")
+    string first = digest.digestHex(8)
+    string longer = digest.digestHex(16)
+    println(string.byteLen(first))
+    println(string.byteLen(longer))
+    // 同一 BLAKE3 状态的短输出是长输出的前缀。
+    println(first == string.left(longer, string.byteLen(first)))
+    return 0
+end

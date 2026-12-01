@@ -1,0 +1,11 @@
+// xl run examples/learn/extlibs/argon2/02_check_record_parameters.xl
+// 需要 Windows 发行目录中的 Argon2 2.0.0。预期输出 true 和 false。
+// 练习：把比较用的 timeCost 改为 1，核对第二行。
+
+import argon2
+
+// 这组小成本参数仅用于快速构造一条历史演示记录。
+string record = argon2.hash("demo passphrase", timeCost = 2, memoryCost = 64, parallelism = 1)
+// 默认参数代表当前配置。也可以指定一组参数进行比较。
+println(argon2.checkNeedsRehash(record))
+println(argon2.checkNeedsRehash(record, timeCost = 2, memoryCost = 64, parallelism = 1))

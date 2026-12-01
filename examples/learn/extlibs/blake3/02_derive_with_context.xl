@@ -1,0 +1,12 @@
+// xl run examples/learn/extlibs/blake3/02_derive_with_context.xl
+// 需要 Windows 发行目录中的 BLAKE3 1.0.0。预期输出 64 和 false。
+// 练习：让两个调用使用同一个用途标记，观察比较结果。
+
+import blake3
+
+// 固定的输入材料用于练习。每个用途使用一个稳定且独立的上下文。
+string material = "xlang lesson input material"
+string records = blake3.hashKdfHex(material, "xlang tutorial inventory record key v1")
+string backups = blake3.hashKdfHex(material, "xlang tutorial inventory backup key v1")
+println(string.byteLen(records))
+println(records == backups)

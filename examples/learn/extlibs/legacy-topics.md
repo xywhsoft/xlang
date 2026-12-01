@@ -6,6 +6,17 @@
 
 | 原版脚本 | 逐课入口 | 深入练习 |
 | --- | --- | --- |
+| `algo/crc32.xl`、`algo/crc32_basic.xl` | [文件与内存校验](crc32/01_compare_file_and_memory.xl)、[读取中间校验值](crc32/02_read_incremental_checksum.xl) | 原版还演示复位与空路径错误。 |
+| `algo/murmur3_basic.xl` | [比较整数和字节表示](murmur3/01_compare_digest_representations.xl)、[分出两个散列状态](murmur3/02_share_hash_prefix.xl) | 原版还比较二进制内容、种子与复位。 |
+| `algo/murmur3.xl` | [取消文件散列](murmur3/03_cancel_file_hash.xl) | 原版还观察进度数据、回调异常与输入上限。 |
+| `algo/xxhash.xl`、`algo/xxhash_basic.xl` | [改变种子](xxhash/01_change_noncryptographic_seed.xl)、[比较 XXH3 位宽](xxhash/02_compare_xxh3_widths.xl) | 原版还演示文件流、分段摘要和重置状态。 |
+| `crypto/blake2.xl`、`crypto/blake2_basic.xl` | [选择 BLAKE2b 摘要长度](blake2/01_choose_digest_size.xl)、[核对认证标签](blake2/02_check_keyed_tag.xl) | 原版还演示 BLAKE2s、文件摘要与复制散列状态。 |
+| `crypto/blake3.xl`、`crypto/blake3_basic.xl` | [读取可变长度输出](blake3/01_read_variable_output.xl)、[指定派生用途](blake3/02_derive_with_context.xl) | 原版还演示带密钥模式、文件散列和复位。 |
+| `crypto/sha3_basic.xl` | [固定摘要位宽](sha3/01_choose_sha3_width.xl)、[选择 SHAKE128 输出长度](sha3/02_choose_shake_output_length.xl) | 原版还比较其他 SHA3 位宽、SHAKE256 和二进制输入。 |
+| `crypto/sha3.xl` | [限制文件散列的输入大小](sha3/03_bound_file_hash_input.xl) | 原版还比较进度通知、取消与回调抛错。 |
+| `crypto/md5.xl`、`crypto/md5_basic.xl` | [核对旧清单记录](md5/01_compare_legacy_file_digest.xl) | 原版还检查空输入、分段读入和文件进度。 |
+| `crypto/siphash128.xl` | [分块计算含零字节的散列](siphash128/01_hash_binary_in_chunks.xl) | 原版还输出大写十六进制表示。 |
+| `crypto/argon2.xl`、`crypto/argon2_basic.xl` | [验证密码记录](argon2/01_verify_password_record.xl)、[检查参数是否需要更新](argon2/02_check_record_parameters.xl) | 原版还比较算法变体，以及指定附加数据时如何验证。 |
 | `data_format/dotenv.xl` | [读引号值](dotenv/01_read_value.xl)、[覆盖已有进程值](dotenv/02_apply_precedence.xl) | `literal_values.xl` 演示注释和字面值，`reload.xl` 演示重新加载。 |
 | `data_format/json5.xl` | [读配置](json5/01_read_config.xl)、[取嵌套数字](json5/02_get_nested_value.xl) | `unicode_config.xl` 演示 Unicode 行分隔符和文本转义。 |
 | `data_format/semver.xl` | [比较版本](semver/01_compare_versions.xl)、[检查范围](semver/02_check_range.xl) | `artifact_versions.xl` 演示构建元数据，`ranges.xl` 演示候选列表与预发布版本。 |

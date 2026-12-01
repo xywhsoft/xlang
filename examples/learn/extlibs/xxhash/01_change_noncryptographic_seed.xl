@@ -1,0 +1,11 @@
+// xl run examples/learn/extlibs/xxhash/01_change_noncryptographic_seed.xl
+// 需要 Windows 发行目录中的 xxHash 1.0.0。预期输出 true 和 false。
+// 练习：把第二次比较中的种子改为 7，观察该行。
+
+import xxhash
+
+string label = "order-17"
+string reference = xxhash.hash64Hex(label, uint64(7))
+// 同一输入和种子生成可复用的散列值，适合散列表等用途。
+println(reference == xxhash.hash64Hex(label, uint64(7)))
+println(reference == xxhash.hash64Hex(label, uint64(9)))

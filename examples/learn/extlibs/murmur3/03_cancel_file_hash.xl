@@ -1,0 +1,23 @@
+// xl run examples/learn/extlibs/murmur3/03_cancel_file_hash.xl
+// 需要 Windows 发行目录中的 Murmur3 1.0.0。预期输出 cancelled。
+// 练习：让回调返回 true，观察计算正常完成。
+
+import murmur3
+
+func stopAtProgress(int read, int total, int output) as bool
+    return false
+end
+
+string work = dir.temp(prefix="xlang-hash-cancel-")
+try
+    string input = path.join(work, "sample.txt")
+    assert file.writeText(input, "tea")
+    try
+        murmur3.hashFile128Hex(input, onProgress = stopAtProgress)
+        println("completed")
+    catch CancelledError
+        println("cancelled")
+    end
+finally
+    assert dir.delete(work)
+end

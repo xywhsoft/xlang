@@ -1,0 +1,9 @@
+// xl run examples/learn/extlibs/sha3/01_choose_sha3_width.xl
+// 需要 Windows 发行目录中的 SHA3 1.0.0。预期输出 32 和 64。
+// 练习：把第一个调用的位宽改为 224，观察摘要的字节数。
+
+import sha3
+
+// 参数选择 SHA3 的固定输出位宽。这里读取原始字节的长度。
+println(sha3.hashBytes("tea", 256).len())
+println(sha3.hashBytes("tea", 512).len())

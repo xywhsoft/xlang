@@ -357,6 +357,30 @@
 - [顺序读取归档内的路径与内容](tar/01_read_named_entries.xl)
 - [保存压缩归档并从中查找一项](tar/02_read_compressed_archive.xl)
 
+## 校验、散列与认证（Windows）
+
+先用小样本比较校验值和散列表示，再练习分块计算、限制文件输入和核对认证结果。课例使用临时文件或内存数据。
+
+### 校验与散列表
+
+- CRC32 1.0.0：[核对文件和内存的校验值](crc32/01_compare_file_and_memory.xl)，[读取中间校验值后继续追加](crc32/02_read_incremental_checksum.xl)。
+- Murmur3 1.0.0：[比较整数和小端十六进制表示](murmur3/01_compare_digest_representations.xl)，[从同一前缀分出两个散列状态](murmur3/02_share_hash_prefix.xl)，[由进度回调取消文件散列](murmur3/03_cancel_file_hash.xl)。
+- xxHash 1.0.0：[改变种子](xxhash/01_change_noncryptographic_seed.xl)，[比较 XXH3 的输出位宽](xxhash/02_compare_xxh3_widths.xl)。
+- MD5 1.0.0：[核对旧清单中的 MD5 值](md5/01_compare_legacy_file_digest.xl)。
+
+### 摘要长度与文件输入
+
+- BLAKE2 1.0.0：[在计算 BLAKE2b 时指定摘要长度](blake2/01_choose_digest_size.xl)。
+- BLAKE3 1.0.0：[从同一状态读取不同长度的输出](blake3/01_read_variable_output.xl)。
+- SHA3 1.0.0：[读取固定宽度的 SHA3 摘要](sha3/01_choose_sha3_width.xl)，[为 SHAKE128 选择输出字节数](sha3/02_choose_shake_output_length.xl)，[限制文件散列的输入大小](sha3/03_bound_file_hash_input.xl)。
+
+### 密钥和密码记录
+
+- BLAKE2 1.0.0：[用带密钥的 BLAKE2b 核对认证标签](blake2/02_check_keyed_tag.xl)。
+- BLAKE3 1.0.0：[给不同用途设置各自的派生上下文](blake3/02_derive_with_context.xl)。
+- SipHash128 1.0.0：[分块计算含零字节的带密钥散列](siphash128/01_hash_binary_in_chunks.xl)。
+- Argon2 2.0.0：[验证密码记录](argon2/01_verify_password_record.xl)，[检查旧记录的参数是否需要更新](argon2/02_check_record_parameters.xl)。
+
 ## 查找、缓存与统计
 
 先按键或区域查找数据，再学习缓存淘汰、分片路由和统计汇总。

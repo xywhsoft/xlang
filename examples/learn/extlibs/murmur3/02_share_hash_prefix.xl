@@ -1,0 +1,17 @@
+// xl run examples/learn/extlibs/murmur3/02_share_hash_prefix.xl
+// 需要 Windows 发行目录中的 Murmur3 1.0.0。预期输出两行 true。
+// 练习：把另一条分支的后缀改为 "jam"，观察哪一行改变。
+
+import murmur3
+
+func main(...) as int
+    auto first = murmur3.hasher(seed = 42)
+    first.update("tea-")
+    auto second = first.clone()
+
+    first.update("green")
+    second.update("black")
+    println(first.digestHex() == murmur3.hash128Hex("tea-green", 42))
+    println(second.digestHex() == murmur3.hash128Hex("tea-black", 42))
+    return 0
+end

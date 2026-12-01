@@ -1,0 +1,13 @@
+// xl run examples/learn/extlibs/blake2/02_check_keyed_tag.xl
+// 需要 Windows 发行目录中的 BLAKE2 1.0.0。预期输出 true 和 false。
+// 练习：将第二次校验的消息改回 "stock=3"。
+
+import blake2
+
+// 固定密钥只用于演示。双方使用同一密钥计算认证标签。
+string key = "demo key for this lesson"
+bytes tag = blake2.blake2bKeyedBytes("stock=3", key, 32).toBytes()
+bytes matching = blake2.blake2bKeyedBytes("stock=3", key, 32).toBytes()
+bytes changed = blake2.blake2bKeyedBytes("stock=8", key, 32).toBytes()
+println(crypto.timingSafeEqual(tag, matching))
+println(crypto.timingSafeEqual(tag, changed))

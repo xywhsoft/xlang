@@ -1,0 +1,11 @@
+// xl run examples/learn/extlibs/murmur3/01_compare_digest_representations.xl
+// 需要 Windows 发行目录中的 Murmur3 1.0.0。
+// 预期输出 3017643002 和 fa93ddb3，各占一行。
+// 练习：将 sample 改成空串，比较整数与字节的文本表示。
+
+import murmur3
+
+string sample = "abc"
+println(string(murmur3.hash32(sample)))
+// hash32Hex 按结果的低字节到高字节编码，每个字节占两位。
+println(murmur3.hash32Hex(sample))

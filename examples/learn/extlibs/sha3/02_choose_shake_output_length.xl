@@ -1,0 +1,12 @@
+// xl run examples/learn/extlibs/sha3/02_choose_shake_output_length.xl
+// 需要 Windows 发行目录中的 SHA3 1.0.0。预期输出 24、48、true。
+// 练习：把第一次输出改为 6 字节，观察前缀比较是否仍成立。
+
+import sha3
+
+// SHAKE128 的数字是算法名称的一部分，调用时可另选输出字节数。
+string shortText = sha3.shake128Hex("tea", 12)
+string longText = sha3.shake128Hex("tea", 24)
+println(string.byteLen(shortText))
+println(string.byteLen(longText))
+println(shortText == string.left(longText, string.byteLen(shortText)))

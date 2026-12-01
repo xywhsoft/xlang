@@ -1,0 +1,16 @@
+// xl run examples/learn/extlibs/siphash128/01_hash_binary_in_chunks.xl
+// 需要 Windows 发行目录中的 SipHash128 1.0.0。预期输出 16 和 true。
+// 练习：仅改变最后一段的字节，再对比分块与整段结果。
+
+import siphash128
+
+func main(...) as int
+    bytes key = b"0123456789abcdef"
+    Buffer complete = siphash128.hash(b"A\x00B", key)
+    auto stream = siphash128.hasher(key)
+    stream.update(b"A\x00")
+    stream.update("B")
+    println(complete.len())
+    println(stream.digest().compare(complete) == 0)
+    return 0
+end

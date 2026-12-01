@@ -1,0 +1,20 @@
+// xl run examples/learn/extlibs/crc32/02_read_incremental_checksum.xl
+// 需要 Windows 发行目录中的 CRC32 1.0.0。预期依次输出 4、true、9。
+// 练习：改变两段数据的分界，观察累计字节数和最终比较结果。
+
+import crc32
+
+func main(...) as int
+    auto checksum = crc32.hasher()
+    string prefix = "1234"
+    string suffix = "56789"
+    checksum.update(prefix)
+    string first = checksum.digestHex()
+    println(checksum.inputBytes)
+
+    // 读取中间结果后，可以继续向同一个对象追加字节。
+    checksum.update(suffix)
+    println(first == crc32.checksumHex(prefix) and checksum.digestHex() == crc32.checksumHex("123456789"))
+    println(checksum.inputBytes)
+    return 0
+end

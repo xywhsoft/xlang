@@ -1,0 +1,17 @@
+// xl run examples/learn/extlibs/crc32/01_compare_file_and_memory.xl
+// 需要 Windows 发行目录中的 CRC32 1.0.0。预期输出 cbf43926 和 true。
+// 练习：把数据换成 "abc"，对照文件与内存的校验值。
+
+import crc32
+
+string data = "123456789"
+string work = dir.temp(prefix="xlang-crc-lesson-")
+try
+    string target = path.join(work, "sample.bin")
+    assert file.writeBytes(target, encoding.encodeUtf8(data))
+    string checksum = crc32.checksumFileHex(target)
+    println(checksum)
+    println(checksum == crc32.checksumHex(data))
+finally
+    assert dir.delete(work)
+end
