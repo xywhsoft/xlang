@@ -91,6 +91,13 @@
 - [把 Redis 的 PING 命令编码成 RESP](redis/01_encode_ping.xl)
 - [从 RESP 应答读取一个整数](redis/02_decode_integer.xl)
 
+### RabbitMQ 2.0.0
+
+使用独立的本机消息代理，先看空队列，再发布、读取并确认一条消息。运行条件见[本机消息队列练习](rabbitmq/README.md)。
+
+- [声明独占队列并识别空结果](rabbitmq/01_empty_queue.xl)
+- [发布、读取并确认一条消息](rabbitmq/02_publish_and_ack.xl)
+
 ### 串口 1.0.0
 
 串口回环提供自足的读写练习。实际设备连接有独立的前置和清理条件。

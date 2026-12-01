@@ -1,0 +1,26 @@
+// 运行 xl run examples/learn/extlibs/rabbitmq/02_publish_and_ack.xl
+// 需要 RabbitMQ 2.0.0 和独立的本机消息代理。预期输出 tea。
+// 练习：修改发送的字节，比较读取的正文。读取成功后才用当前连接确认消息。
+
+import rabbitmq
+
+func main(...) as int
+    int port = int(env.get("XLANG_RABBIT_PORT") ?? "5672")
+    string queue = env.get("XLANG_RABBIT_QUEUE") ?? "xlang-lesson-publish"
+    auto connection = rabbitmq.connect("127.0.0.1", port,
+        env.get("XLANG_RABBIT_USER") ?? "guest", env.get("XLANG_RABBIT_PASSWORD") ?? "guest")
+    try
+        connection.declareExclusiveQueue(queue)
+        connection.publish(queue, b"tea")
+        auto delivery = connection.get(queue)
+        if delivery == null then
+            throw RuntimeError "expected one message"
+        end
+        string text = encoding.decodeUtf8(delivery.body)
+        connection.ack(delivery.tag)
+        println(text)
+    finally
+        connection.close()
+    end
+    return 0
+end

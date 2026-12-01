@@ -81,6 +81,16 @@ python -X utf8 tools/check_learning_examples.py --install --report build/learnin
 
 第十批结束时，课程覆盖 Windows 已安装的 18 个公开包（共 208 个）和 Linux 已安装的 11 个公开包（共 12 个）。
 
+第十一批在定长 HTTP 正文之后加入分块解码，再用本机回环 TCP 完成请求和响应。RabbitMQ 课程把队列为空、发布消息和用交付标签确认拆开讲。旧 `examples/extlibs/net/rabbitmq.xl` 和包内的 `examples/message.xl` 可在学完两课后作为二进制消息参考。
+
+第十一批覆盖 Linux 当前安装的 12 个公开扩展包，以及 Windows 当前安装的 208 个公开扩展包中的 19 个。覆盖按包内已有正式课程计数。
+
+默认验收会记录需要本机服务的课程。启动[专用 RabbitMQ 实例](../examples/learn/extlibs/rabbitmq/README.md)后，用 `--with-local-services` 将它们加入验收。
+
+```sh
+python -X utf8 tools/check_learning_examples.py --aot --with-local-services --lesson extlibs/rabbitmq/01_empty_queue.xl --lesson extlibs/rabbitmq/02_publish_and_ack.xl
+```
+
 在两平台发行目录都就绪后，用库存工具核对每个已安装包的版本、包内示例、学习课程及旧中央范例路径。切换旧入口前，可以用这份报告找出尚无课程或版本无法匹配的包。
 
 ```sh

@@ -1,0 +1,54 @@
+// 运行 xl run examples/learn/stdlib/10-http/04_loopback_exchange.xl
+// 预期依次输出 /tea、200 和 ready。两端使用本机回环地址和系统分配的端口。
+// 试着替换响应正文。Content-Length 由正文的字节数计算。
+
+func exchange(TcpStream client, TcpStream server)
+    assert client.wait(TcpWait.open, 5000) == NetStatus.ok
+    auto requestHeaders = HttpHeaders.parse("Host: localhost\r\n")
+    assert client.send(Http1.requestHead("GET", "/tea", requestHeaders)) == NetStatus.ok
+
+    auto requestReader = Http1TcpTransport(server)
+    auto request = requestReader.readRequestHead(5000)
+    if request == null then
+        throw RuntimeError "missing request head"
+    end
+    println(request.target)
+
+    bytes message = b"ready"
+    auto responseHeaders = HttpHeaders()
+    responseHeaders.add("Content-Length", string(message.length))
+    auto wire = Buffer(Http1.responseHead(200, "OK", responseHeaders))
+    wire.append(message)
+    assert server.send(wire) == NetStatus.ok
+
+    auto responseReader = Http1TcpTransport(client)
+    auto response = responseReader.readResponseHead(request.method, 5000)
+    if response == null then
+        throw RuntimeError "missing response head"
+    end
+    auto body = Buffer()
+    responseReader.readBodyAllInto(body, 5000)
+    println(response.statusCode)
+    println(body.text())
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        auto client = TcpStream(engine, listener.localAddress())
+        auto server = listener.accept(5000)
+        try
+            exchange(client, server)
+        finally
+            server.close()
+            client.close()
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/extlibs/rabbitmq/01_empty_queue.xl
+// 需要 RabbitMQ 2.0.0 和独立的本机消息代理。预期输出 queue is empty。
+// 关闭连接会清理这条独占队列。并行练习时通过 XLANG_RABBIT_QUEUE 指定名字。
+
+import rabbitmq
+
+func main(...) as int
+    int port = int(env.get("XLANG_RABBIT_PORT") ?? "5672")
+    string queue = env.get("XLANG_RABBIT_QUEUE") ?? "xlang-lesson-empty"
+    auto connection = rabbitmq.connect("127.0.0.1", port,
+        env.get("XLANG_RABBIT_USER") ?? "guest", env.get("XLANG_RABBIT_PASSWORD") ?? "guest")
+    try
+        connection.declareExclusiveQueue(queue)
+        auto delivery = connection.get(queue)
+        assert delivery == null
+        println("queue is empty")
+    finally
+        connection.close()
+    end
+    return 0
+end

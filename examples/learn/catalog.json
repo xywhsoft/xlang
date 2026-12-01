@@ -393,6 +393,16 @@
       "stdout": "tea\n"
     },
     {
+      "path": "stdlib/10-http/03_read_chunked_body.xl",
+      "title": "按块读取 HTTP 响应正文",
+      "stdout": "teapot\n"
+    },
+    {
+      "path": "stdlib/10-http/04_loopback_exchange.xl",
+      "title": "在本机 TCP 连接上完成一次 HTTP 请求和响应",
+      "stdout": "/tea\n200\nready\n"
+    },
+    {
       "path": "stdlib/11-websocket/01_frame_header.xl",
       "title": "构造并读回 WebSocket 帧头",
       "stdout": "3\n"
@@ -539,6 +549,26 @@
         "name": "leveldb",
         "version": "2.0.0"
       }
+    },
+    {
+      "path": "extlibs/rabbitmq/01_empty_queue.xl",
+      "title": "声明独占队列并识别空结果",
+      "stdout": "queue is empty\n",
+      "extension": {
+        "name": "rabbitmq",
+        "version": "2.0.0"
+      },
+      "localService": "rabbitmq"
+    },
+    {
+      "path": "extlibs/rabbitmq/02_publish_and_ack.xl",
+      "title": "发布、读取并确认一条消息",
+      "stdout": "tea\n",
+      "extension": {
+        "name": "rabbitmq",
+        "version": "2.0.0"
+      },
+      "localService": "rabbitmq"
     },
     {
       "path": "extlibs/redis/01_encode_ping.xl",

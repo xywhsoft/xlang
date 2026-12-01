@@ -18,6 +18,7 @@ SOURCE = ROOT / 'examples/learn'
 TRACKS = ('language', 'stdlib', 'extlibs')
 PLATFORMS = ('win_x64', 'linux_x64')
 COMPANION_SUFFIXES = ('.xl', '.c', '.json')
+LOCAL_SERVICES = ('rabbitmq',)
 
 
 def digest(path):
@@ -42,6 +43,8 @@ def load_catalog():
         platforms = lesson.get('platforms', PLATFORMS)
         if not platforms or not set(platforms).issubset(PLATFORMS):
             raise ValueError(f'Invalid lesson platforms for {path}: {platforms}')
+        if 'localService' in lesson and lesson['localService'] not in LOCAL_SERVICES:
+            raise ValueError(f'Unknown local service for {path}: {lesson["localService"]}')
         if not lesson['stdout'].endswith('\n'):
             raise ValueError(f'Expected output must end with a newline: {path}')
         paths.add(path)
@@ -224,6 +227,8 @@ def main():
                         help='Run a specific indexed lesson, repeat for several')
     parser.add_argument('--install', action='store_true', help='Copy the lessons into this runtime and check the copies')
     parser.add_argument('--aot', action='store_true', help='Also build and execute each xlang entry as a standalone program')
+    parser.add_argument('--with-local-services', action='store_true',
+                        help='Include lessons that require a running local service (see the lesson prerequisites)')
     parser.add_argument('--cc', default='gcc', help='C compiler for independent host lessons (default: gcc)')
     parser.add_argument('--report', type=Path)
     args = parser.parse_args()
@@ -256,6 +261,11 @@ def main():
             supported = lesson.get('platforms', PLATFORMS)
             if platform not in supported:
                 report['skipped'].append({'path': lesson['path'], 'platforms': supported})
+                continue
+            service = lesson.get('localService')
+            if service and not args.with_local_services:
+                report['skipped'].append({'path': lesson['path'], 'localService': service})
+                print(f'SKIP {lesson["path"]}: requires local {service} and --with-local-services', flush=True)
                 continue
             source = source_root / relative
             work = Path(directory) / relative.with_suffix('')
@@ -307,7 +317,10 @@ def main():
     if args.report:
         args.report.parent.mkdir(parents=True, exist_ok=True)
         args.report.write_text(json.dumps(report, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
-    print(f'{passed}/{len(rows)} lessons passed, {len(report["skipped"])} for other platforms')
+    platform_skips = sum('platforms' in row for row in report['skipped'])
+    service_skips = len(report['skipped']) - platform_skips
+    print(f'{passed}/{len(rows)} lessons passed, {platform_skips} for other platforms, '
+          f'{service_skips} require local services')
     return 0 if report['passed'] else 1
 
 

@@ -63,6 +63,8 @@
 
 - [从 HTTP 请求头读取方法和目标](10-http/01_parse_request.xl)
 - [按 Content-Length 读取 HTTP 消息正文](10-http/02_read_fixed_body.xl)
+- [按块读取 HTTP 响应正文](10-http/03_read_chunked_body.xl)
+- [在本机 TCP 连接上完成一次 HTTP 请求和响应](10-http/04_loopback_exchange.xl)
 
 ## WebSocket
 

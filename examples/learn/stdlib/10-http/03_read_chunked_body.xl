@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/10-http/03_read_chunked_body.xl
+// 预期输出 teapot。试着增加第三个数据块，仍把结束块放在最后。
+// 先在内存里练习。读取时会去掉每个块的长度和协议分隔符。
+
+auto headers = HttpHeaders.parse("Transfer-Encoding: chunked\r\n")
+auto wire = Buffer(Http1.responseHead(200, "OK", headers))
+wire.append(Http1.chunk(b"tea"))
+wire.append(Http1.chunk(b"pot"))
+wire.append(Http1.chunkEnd(HttpHeaders()))
+
+auto response = Http1Message.response(wire)
+if response == null then
+    throw ValueError "incomplete response"
+end
+println(encoding.decodeUtf8(response.body()))
