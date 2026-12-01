@@ -560,6 +560,11 @@ static int capturedResolution(const source_graph* g,const xvalue* value,const xl
  }
  return 1;
 }
+static xls_text* overlayOwner(const xide_language_check* q,size_t index)
+{
+ xls_text* text=q->retainedSnapshots ? q->snapshotTexts[index] : NULL;
+ return text && xlsTextData(text)==q->snapshots[index].text ? text : NULL;
+}
 #endif
 static int loadGraph(xide_language_check* q,const xvalue* raw,source_graph* g,xide_model_error* e)
 {
@@ -567,6 +572,8 @@ static int loadGraph(xide_language_check* q,const xvalue* raw,source_graph* g,xi
  if(!integer(get(report,"schema"),&schema,1,2) || !formatted(get(report,"scope"),"loaded-sources-and-manifests") || !xrtValueGetBool(get(report,"complete"),&complete) || !complete || !formatted(get(report,"error"),"") || !formatted(get(report,"errorFile"),"") || !files || xrtValueType(files)!=XVALUE_ARRAY || !xrtValueCount(files) || xrtValueCount(files)>512) return fail(e,"源码快照报告缺失、不完整或无法验证。");
 #ifdef XLS_COMPILER_XRT
  xls_inputs captured={0};
+ const xvalue* diagnostics=get(raw,"diagnostics");
+ int emptyNativeCheck=g->checked && diagnostics && xrtValueType(diagnostics)==XVALUE_ARRAY && !xrtValueCount(diagnostics);
  if(g->checked || g->completed || g->signature) {
   int valid=capturedInputs(g,&captured);
   if(!valid || captured.sources!=xrtValueCount(files)) return fail(e,"原生输入视图与同次来源报告不一致。");
@@ -591,9 +598,10 @@ static int loadGraph(xide_language_check* q,const xvalue* raw,source_graph* g,xi
     int matches=overlay>=0 ? !strcmp(origin,"overlay") && (kind&1) && source.rawSize==source.size &&
      source.size==submittedSize-bom && !memcmp(source.text,submitted+bom,source.size) : !strcmp(origin,"disk");
     if(matches) {
-     /* Native completion consumes original offsets. Only disk inputs need
-        normalized text for the later graph guard on this path. */
-     needsNormalized=overlay<0 || !g->completed;
+     /* Disk inputs still need normalized text for the graph guard. Native
+        completion uses original offsets. An empty check can obtain the
+        diagnostic proof directly from its retained overlay. */
+     needsNormalized=overlay<0 || (!g->completed && !(emptyNativeCheck && overlayOwner(q,(size_t)overlay)));
      if(needsNormalized) text=normalized(submitted ? submitted : source.text,submitted ? submittedSize : source.size);
      original=source.text; borrowed=1;
     }
@@ -685,13 +693,35 @@ static xvalue* diagnostic(const char* text,const char* file,const xvalue* raw,in
  if(okay) okay=put(out,"file",xrtValueString(sv(file))) && put(out,"severity",xrtValueInt(1)) && put(out,"message",xrtValueString(sv(message))) && put(out,"source",xrtValueString(sv("xlang document snapshots")));
  xrtValueRelease(range); if(!okay) { xrtValueRelease(out); out=NULL; } return out;
 }
-static xvalue* group(const char* path,const char* text,int version,const xvalue* disk)
+static xvalue* groupFromDigest(const char* path,size_t length,const unsigned char digest[32],int version,const xvalue* disk)
 {
- unsigned char digest[32]; char hex[65]; size_t length=strlen(text);
- if(!xrtSha256(text,length,digest)) return NULL;
- for(int i=0;i<32;++i) snprintf(hex+2*i,3,"%02x",digest[i]);
+ static const char digits[]="0123456789abcdef";
+ char hex[65];
+ for(size_t i=0;i<32;++i){hex[2*i]=digits[digest[i]>>4];hex[2*i+1]=digits[digest[i]&15];}
+ hex[64]=0;
  xvalue* out=xrtValueObject(); int okay=out && put(out,"path",xrtValueString(sv(path))) && put(out,"diagnostics",xrtValueArray()) && put(out,"origin",xrtValueString(sv(disk ? "disk" : "overlay"))) && put(out,"normalizedSize",xrtValueInt((int64)length)) && put(out,"normalizedSha256",xrtValueString(sv(hex))) && (disk ? put(out,"input",xrtValueDeepClone(disk)) : put(out,"version",xrtValueInt(version)));
  if(!okay) { xrtValueRelease(out); return NULL; } return out;
+}
+static xvalue* group(const char* path,const char* text,int version,const xvalue* disk)
+{
+ unsigned char digest[32];size_t length=strlen(text);
+ return xrtSha256(text,length,digest) ? groupFromDigest(path,length,digest,version,disk) : NULL;
+}
+static xvalue* overlayGroup(xide_language_check* q,size_t index,const char* path,const char* text)
+{
+ const xide_language_snapshot* snapshot=&q->snapshots[index];
+#ifdef XLS_COMPILER_XRT
+ xls_text* owner=overlayOwner(q,index);
+ if(owner){
+  xls_normalized_digest digest;
+  return xlsTextNormalizedDigest(owner,&digest,nativeCancelled,q) ?
+   groupFromDigest(path,digest.size,digest.sha256,snapshot->version,NULL) : NULL;
+ }
+#endif
+ char* fallback=text ? NULL : normalized(snapshot->text,strlen(snapshot->text));
+ const char* normalizedText=text ? text : fallback;
+ xvalue* result=normalizedText ? group(path,normalizedText,snapshot->version,NULL) : NULL;
+ free(fallback);return result;
 }
 #ifdef XLS_COMPILER_XRT
 xvalue* xideLanguageReferenceDocument(const xide_semantic_source* source,int version,const xvalue* disk)
@@ -714,17 +744,14 @@ static int buildDiagnostics(xide_language_check* q,const xvalue* raw,source_grap
    if(source->overlay>=0)overlays[source->overlay]=source->text;
   }
   for(size_t i=0;okay && i<q->snapshotCount;++i){
-   /* The source graph normalized the same submitted body, including its BOM. */
-   char* fallback=overlays[i] ? NULL : normalized(q->snapshots[i].text,strlen(q->snapshots[i].text));
-   const char* text=overlays[i] ? overlays[i] : fallback;
-   xvalue* item=text ? group(q->snapshots[i].path,text,q->snapshots[i].version,NULL) : NULL;
-   free(fallback);okay=item && xrtValueArrayAppend(groups,item);xrtValueRelease(item);
+   xvalue* item=overlayGroup(q,i,q->snapshots[i].path,overlays[i]);
+   okay=item && xrtValueArrayAppend(groups,item);xrtValueRelease(item);
   }
  }
  for(size_t i=0;okay && i<g->count;++i) if(q->workspaceDiagnosticMode || g->items[i].overlay<0) {
   const source_item* source=g->items+i;int overlay=source->overlay;
-  xvalue* item=group(source->path,source->text,overlay>=0?q->snapshots[overlay].version:0,
-                     overlay>=0?NULL:source->report);
+  xvalue* item=overlay>=0 ? overlayGroup(q,(size_t)overlay,source->path,source->text) :
+                            group(source->path,source->text,0,source->report);
   okay=item && xrtValueArrayAppend(groups,item);xrtValueRelease(item);
  }
  for(size_t i=0;okay && i<xrtValueCount(list);++i) {

@@ -18,7 +18,7 @@ struct xls_text {
     xstrbuf bytes;
     xarray lines;
 #ifdef XLS_COMPILER_XRT
-    xatomicptr overlayDigest;
+    xatomicptr overlayDigest,normalizedDigest;
 #endif
 };
 
@@ -71,6 +71,41 @@ fallback:
     xrtFree(next);
     return xrtSha256(bytes,size,digest);
 }
+int xlsTextNormalizedDigest(xls_text* text,xls_normalized_digest* out,int (*cancelled)(void*),void* user)
+{
+    if(!text || !out || (cancelled && cancelled(user)))return 0;
+    const xls_normalized_digest* cached=xrtAtomicPtrLoad(&text->normalizedDigest,XMEMORY_ACQUIRE);
+    if(cached){*out=*cached;return 1;}
+
+    const char* bytes=xlsTextData(text);
+    size_t size=xlsTextSize(text),length=0,at=0;
+    xsha256 state;xrtSha256Init(&state);
+    while(at<size){
+        if(cancelled && cancelled(user))return 0;
+        size_t available=size-at;
+        size_t limit=available>XLS_DIGEST_CHUNK ? XLS_DIGEST_CHUNK : available;
+        const char* cr=memchr(bytes+at,'\r',limit);
+        size_t run=cr ? (size_t)(cr-(bytes+at)) : limit;
+        if(run && !xrtSha256Update(&state,bytes+at,run))return 0;
+        at+=run;length+=run;
+        if(cr){
+            if(!xrtSha256Update(&state,"\n",1))return 0;
+            ++at;++length;
+            if(at<size && bytes[at]=='\n')++at;
+        }
+    }
+    xls_normalized_digest result={.size=length};
+    if((cancelled && cancelled(user)) || !xrtSha256Final(&state,result.sha256))return 0;
+    *out=result;
+    xls_normalized_digest* next=xrtMalloc(sizeof(*next));
+    if(next){
+        *next=result;
+        ptr expected=NULL;
+        if(!xrtAtomicPtrCompareExchange(&text->normalizedDigest,&expected,next,XMEMORY_RELEASE,XMEMORY_RELAXED))
+            xrtFree(next);
+    }
+    return 1;
+}
 #endif
 
 static void setError(enum xls_text_error* error, enum xls_text_error value)
@@ -95,7 +130,7 @@ size_t xlsTextStorageBytes(const xls_text* text)
     if(data>SIZE_MAX-bytes || lines>SIZE_MAX-bytes-data) return 0;
     bytes+=data+lines;
 #ifdef XLS_COMPILER_XRT
-    size_t digest=digestCapacity(text->bytes.Size);
+    size_t digest=digestCapacity(text->bytes.Size)+sizeof(xls_normalized_digest);
     if(digest>SIZE_MAX-bytes)return 0;
     bytes+=digest;
 #endif
@@ -110,6 +145,7 @@ static xls_text* allocateText(void)
     xrtAtomic32Init(&text->references,1);
 #ifdef XLS_COMPILER_XRT
     xrtAtomicPtrInit(&text->overlayDigest,NULL);
+    xrtAtomicPtrInit(&text->normalizedDigest,NULL);
 #endif
     xrtStrBufInit(&text->bytes);
     if(!xrtArrayInit(&text->lines,sizeof(size_t))) { xrtFree(text); return NULL; }
@@ -127,6 +163,7 @@ void xlsTextRelease(xls_text* text)
     if(text && xrtAtomic32FetchSub(&text->references,1,XMEMORY_ACQ_REL)==1) {
 #ifdef XLS_COMPILER_XRT
         xrtFree(xrtAtomicPtrLoad(&text->overlayDigest,XMEMORY_ACQUIRE));
+        xrtFree(xrtAtomicPtrLoad(&text->normalizedDigest,XMEMORY_ACQUIRE));
 #endif
         xrtArrayUnit(&text->lines);
         xrtStrBufFree(&text->bytes);

@@ -1,0 +1,179 @@
+{
+  "schema": 1,
+  "status": "passed",
+  "scope": "Reuse the exact normalized diagnostic proof on retained editor snapshots",
+  "correctness": {
+    "windows": {
+      "server": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0152-exact-phase-20261202\\windows-normalized-image\\xlang-ls.exe",
+        "bytes": 11667174,
+        "sha256": "c273f9b73335c5602cbee54be999f003d03bea73ef96618345b0a2544a389be9"
+      },
+      "build": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0152-exact-phase-20261202\\windows-normalized-image\\build-result.json",
+        "bytes": 20956,
+        "sha256": "121660dec9d24b3e050a0f2f0938190c864fd1b91090fb4530f19cf95170658c"
+      },
+      "fixture": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0152-exact-phase-20261202\\windows-normalized-image\\analysis_text_test.exe",
+        "bytes": 5110142,
+        "sha256": "6db1435386f7461b3aea11ccd0f6f9bca64a658fb0e23dbb61b774f33dd7a5f5"
+      },
+      "fixtureLog": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0152-exact-phase-20261202\\windows-normalized\\fixture.log",
+        "bytes": 156,
+        "sha256": "a2ab1ba40c13046ebb374cfbfd51b0d4b625103cc1c74253ec2aa664f50993ae"
+      },
+      "fixtureAssertions": 3955821,
+      "protocol": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0152-exact-phase-20261202\\windows-normalized-protocol-1796161932587547900\\result.json",
+        "bytes": 28153,
+        "sha256": "58fb919f18af1fb4f611ff532f3f0101c0a5df879ba6fbb08a8b55a70ba4bead"
+      },
+      "protocolGroups": 49,
+      "gui": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0152-exact-phase-20261202\\gui-normalized\\paired-gui-qa-1796161937116826900\\result.json",
+        "bytes": 184959,
+        "sha256": "2d60574c1bb02cbb00ff57ba4f6590bd003a84c9df6670b2d1bfcdbbf3058a7b"
+      },
+      "guiChecks": 13
+    },
+    "linux": {
+      "server": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0152-exact-phase-20261202\\linux-normalized-image\\xlang-ls",
+        "bytes": 6802880,
+        "sha256": "69b512367873859efa9adf9ae2b02d7d720e051d52e792e510320c1620305ad8"
+      },
+      "build": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0152-exact-phase-20261202\\linux-normalized-image\\build-result.json",
+        "bytes": 15533,
+        "sha256": "6884ab648bf1386b78590c418e62d21b0929a186640935871471cfccf585c123"
+      },
+      "fixture": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0152-exact-phase-20261202\\linux-normalized-image\\analysis_text_test",
+        "bytes": 888192,
+        "sha256": "5dba5d7ae292f815c5d872cc82c6a269535d7d60686b337c45982ac3a4585375"
+      },
+      "fixtureLog": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0152-exact-phase-20261202\\linux-fixture.log",
+        "bytes": 155,
+        "sha256": "caa86c979cabbfe7777a3d42a2252ba059cab04272e64cb7a2cc0bbcbda87568"
+      },
+      "fixtureAssertions": 3955821,
+      "protocol": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0152-exact-phase-20261202\\linux-normalized-protocol\\result.json",
+        "bytes": 40615,
+        "sha256": "f236bf54512e0f3dd9366b495882dac8775a834bf7f77dd3f3fb5b7bec76ad87"
+      },
+      "protocolGroups": 49
+    }
+  },
+  "stageTimings": {
+    "status": "diagnostic-only",
+    "exactRequests": 192,
+    "preparingOrChangedRequests": 112,
+    "before": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0152-exact-phase-20261202\\trace-reviewed\\build-result.json",
+      "bytes": 21588,
+      "sha256": "f3c99e925b4e144c21be111a3053db8068dd68af875cd2b3e6d6607fe487ea18"
+    },
+    "after": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0152-exact-phase-20261202\\trace-normalized\\build-result.json",
+      "bytes": 7667,
+      "sha256": "9cfaa838ba7ff38c5900457e4767ceb191d8682173ad0c0298983c2b6ab00de6"
+    },
+    "raw": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0152-exact-phase-20261202\\normalized-phase-comparison-reviewed\\result.json",
+      "bytes": 223577,
+      "sha256": "17cba5c99031d992741edaf45aa03c9be2a723a3107cb2400c6c394eede06d9a"
+    },
+    "initialAttribution": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0152-exact-phase-20261202\\samples\\result.json",
+      "bytes": 86373,
+      "sha256": "18137c003828d1d29cc412a6b4df1f689bc4c8f9da664b90110fae5e49ec7d21"
+    },
+    "paired": [
+      {
+        "functions": 32,
+        "pair": 0,
+        "variant": "before",
+        "coldAdaptMs": 5.8096,
+        "changedAdaptP50Ms": 3.0357,
+        "exactAdaptP50Ms": 0.3188,
+        "exactSpawnP50Ms": 1.9591,
+        "exactWallP50Ms": 2.9727
+      },
+      {
+        "functions": 32,
+        "pair": 0,
+        "variant": "after",
+        "coldAdaptMs": 3.322,
+        "changedAdaptP50Ms": 2.2541,
+        "exactAdaptP50Ms": 0.23099999999999998,
+        "exactSpawnP50Ms": 8.54435,
+        "exactWallP50Ms": 11.34245
+      },
+      {
+        "functions": 32,
+        "pair": 1,
+        "variant": "after",
+        "coldAdaptMs": 3.7083,
+        "changedAdaptP50Ms": 2.382,
+        "exactAdaptP50Ms": 0.1542,
+        "exactSpawnP50Ms": 1.7754,
+        "exactWallP50Ms": 2.8006
+      },
+      {
+        "functions": 32,
+        "pair": 1,
+        "variant": "before",
+        "coldAdaptMs": 3.3079,
+        "changedAdaptP50Ms": 2.262,
+        "exactAdaptP50Ms": 0.32015000000000005,
+        "exactSpawnP50Ms": 2.8725,
+        "exactWallP50Ms": 4.79655
+      },
+      {
+        "functions": 512,
+        "pair": 0,
+        "variant": "before",
+        "coldAdaptMs": 56.1682,
+        "changedAdaptP50Ms": 17.9149,
+        "exactAdaptP50Ms": 2.6215,
+        "exactSpawnP50Ms": 9.3094,
+        "exactWallP50Ms": 13.1364
+      },
+      {
+        "functions": 512,
+        "pair": 0,
+        "variant": "after",
+        "coldAdaptMs": 54.8181,
+        "changedAdaptP50Ms": 18.6258,
+        "exactAdaptP50Ms": 0.31825000000000003,
+        "exactSpawnP50Ms": 5.15915,
+        "exactWallP50Ms": 6.4826999999999995
+      },
+      {
+        "functions": 512,
+        "pair": 1,
+        "variant": "after",
+        "coldAdaptMs": 60.5319,
+        "changedAdaptP50Ms": 17.1643,
+        "exactAdaptP50Ms": 0.24345,
+        "exactSpawnP50Ms": 0.2226,
+        "exactWallP50Ms": 1.196
+      },
+      {
+        "functions": 512,
+        "pair": 1,
+        "variant": "before",
+        "coldAdaptMs": 42.6362,
+        "changedAdaptP50Ms": 15.9539,
+        "exactAdaptP50Ms": 2.3857,
+        "exactSpawnP50Ms": 0.11384999999999999,
+        "exactWallP50Ms": 3.1314
+      }
+    ]
+  },
+  "readiness": "performance-qualification-required"
+}

@@ -201,12 +201,56 @@ static int overlayDigests(void)
     xlsTextRelease(previous);xlsTextRelease(fresh);xrtFree(body);
     return 0;
 }
+
+typedef struct digest_poll { unsigned calls,stopOn; } digest_poll;
+static int stopDigest(void* user)
+{
+    digest_poll* poll=user;
+    return ++poll->calls==poll->stopOn;
+}
+
+static int normalizedDigests(void)
+{
+    enum { prefix=65535 };
+    const char suffix[]="\r\n中\r😀\n\r";
+    const char normalized[]="\n中\n😀\n\n";
+    char* body=xrtMalloc(prefix+sizeof(suffix));
+    CHECK(body);
+    memset(body,'a',prefix);memcpy(body,"\xef\xbb\xbf",3);
+    memcpy(body+prefix,suffix,sizeof(suffix));
+    xls_text* text=xlsTextCreate(body,prefix+sizeof(suffix)-1,prefix+sizeof(suffix),NULL);
+    CHECK(text);
+    size_t charge=xlsTextStorageBytes(text);
+    xls_normalized_digest actual={.size=17};
+    digest_poll poll={.stopOn=3};
+    CHECK(!xlsTextNormalizedDigest(text,&actual,stopDigest,&poll) && actual.size==17 && poll.calls==3);
+    memcpy(body+prefix,normalized,sizeof(normalized));
+    size_t length=prefix+sizeof(normalized)-1;
+    unsigned char expected[32];
+    CHECK(xrtSha256(body,length,expected));
+    poll=(digest_poll){0};
+    CHECK(xlsTextNormalizedDigest(text,&actual,stopDigest,&poll) && poll.calls>3 &&
+          actual.size==length && !memcmp(actual.sha256,expected,sizeof(expected)));
+    poll=(digest_poll){0};
+    CHECK(xlsTextNormalizedDigest(text,&actual,stopDigest,&poll) && poll.calls==1 &&
+          actual.size==length && !memcmp(actual.sha256,expected,sizeof(expected)) && charge==xlsTextStorageBytes(text));
+    poll=(digest_poll){.stopOn=1};
+    CHECK(!xlsTextNormalizedDigest(text,&actual,stopDigest,&poll) && poll.calls==1);
+    xlsTextRelease(text);xrtFree(body);
+
+    text=xlsTextCreate("",0,64,NULL);
+    CHECK(text && xrtSha256("",0,expected) && xlsTextNormalizedDigest(text,&actual,NULL,NULL) &&
+          !actual.size && !memcmp(actual.sha256,expected,sizeof(expected)));
+    xlsTextRelease(text);
+    return 0;
+}
 #endif
 
 int main(void)
 {
 #ifdef XLS_COMPILER_XRT
     CHECK(!overlayDigests());
+    CHECK(!normalizedDigests());
 #endif
     enum xls_text_error error=XLS_TEXT_OK;
     const char* original="a😀中\r\nxy\n";

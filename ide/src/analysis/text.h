@@ -30,6 +30,13 @@ size_t xlsTextStorageBytes(const xls_text* text);
 /* SHA-256 of the exact compiler overlay body after stripping one initial
  * UTF-8 BOM. Both snapshots must be retained for the duration of this call. */
 int xlsTextOverlayDigest(xls_text* text,const xls_text* previous,unsigned char digest[32]);
+typedef struct xls_normalized_digest {
+    size_t size;
+    unsigned char sha256[32];
+} xls_normalized_digest;
+/* Diagnostic snapshot proof. Preserve a submitted BOM and map CRLF and CR
+ * to LF. The immutable text owns the cached digest. */
+int xlsTextNormalizedDigest(xls_text* text,xls_normalized_digest* out,int (*cancelled)(void*),void* user);
 #endif
 /* UTF-16 positions. Columns beyond EOL clamp to EOL; nonexistent lines and
  * surrogate-interior positions fail. Newlines retain original LF/CRLF/CR. */
