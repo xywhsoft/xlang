@@ -58,3 +58,11 @@
 | `table_column_format.xl` | [核对列的格式化名称](control-states/27_format_a_table_column_for_readers.xl) | 原版还为个别行设置不同的高度和底色。 |
 | `table_column_callbacks.xl` | [列与格式化回调一起发布](control-states/28_publish_a_table_column_with_its_formatter.xl) | 原版在可访问节点中观察回调设置的值。 |
 | `tablegrid.xl` | [编辑布尔单元格并写回](control-states/29_commit_a_boolean_table_cell.xl) | 原版在窗口里双击编辑，提交时写回数据。 |
+| `inventorygrid.xl` | [区分当前槽和多选状态](control-states/31_distinguish_current_slot_from_multi_selection.xl)、[控制选择通知](control-states/32_notify_a_slot_selection_change.xl) | 原版通过窗口点击和方向键切换当前槽位。 |
+| `inventory_content.xl` | [读回槽位内容](control-states/30_read_inventory_slot_content.xl)、[按名称和数量查询](control-states/33_rank_inventory_slots_by_matching_text.xl)、[按回调条件筛选](control-states/34_filter_inventory_slots_with_a_predicate.xl) | 原版在一次更新中写入物品、热键和动画样式。 |
+| `inventory_queries.xl` | [转换命中查询的坐标](control-states/35_translate_a_slot_point_to_world_coordinates.xl) | 原版也用可见范围核对滚动前后的位置。 |
+| `inventory_scroll.xl` | [滚动到最后一槽](control-states/36_scroll_an_inventory_slot_into_view.xl) | 原版通过两个按钮在开头与末尾之间跳转。 |
+| `inventory_drag.xl` | [遵循空槽规则移动物品](control-states/37_move_inventory_content_to_an_empty_slot.xl) | 原版从交互拖放回调接收槽位下标和拖放模式。 |
+| `inventory_snapshot.xl` | [关闭网格后读取旧快照](control-states/38_read_an_inventory_snapshot_after_closing.xl) | 原版关闭上下文后读取保存的槽位数量。 |
+| `inventory_paint.xl` | [读回槽位动画的样式参数](control-states/39_read_back_inventory_animation_style.xl) | 原版在图形环境调用自绘和动画渲染器。 |
+| `propertygrid.xl` | [查找分组和属性](control-states/40_find_property_rows_by_stable_names.xl)、[比较折叠与展开](control-states/41_keep_property_identity_when_sections_collapse.xl)、[读取有备用值的整数](control-states/42_read_a_typed_property_with_a_fallback.xl)、[校验布尔编辑](control-states/43_validate_a_boolean_property_edit.xl)、[观察属性提交](control-states/44_observe_a_property_edit_writeback.xl) | 原版在窗口中编辑文本，选择枚举并调整数字。 |

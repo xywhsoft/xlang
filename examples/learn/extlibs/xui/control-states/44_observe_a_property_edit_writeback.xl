@@ -1,0 +1,25 @@
+// xl run examples/learn/extlibs/xui/control-states/44_observe_a_property_edit_writeback.xl
+// 需要 XUI 3.0.0 和同目录的 headless_controls.xl，无需窗口或系统字体。
+// 预期输出 initial 1、preview:false、saved 0。
+// 把程序初值换成 0，确认提交后的值及回调文字如何变化。
+
+import xui
+from xui import CString
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto properties = ui.propertyGridNative()
+    auto group = properties.addCategory("display", "Display", 1)
+    auto preview = properties.addProperty(group, "preview", "Preview", type=xui.XUI_TABLE_CELL_TYPE_BOOL, value="false")
+    ControlLesson.place(ui, properties)
+
+    properties.setChange(func(xui.Widget sender, c_int property, CString id, CString value, c_int type)
+        println(id.copy() + ":" + value.copy())
+    end)
+    assert properties.setBool(preview, 1) == xui.XUI_OK
+    println(f"initial {int(properties.getBool(preview, 0))}")
+
+    // 编辑提交调用变更回调。回调标识来自应用设置的属性编号字符串。
+    assert properties.beginEdit(preview) != 0
+    println(f"saved {int(properties.getBool(preview, 0))}")
+end)

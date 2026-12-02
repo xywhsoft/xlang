@@ -1,0 +1,23 @@
+// xl run examples/learn/extlibs/xui/control-states/39_read_back_inventory_animation_style.xl
+// 需要 XUI 3.0.0 和同目录的 headless_controls.xl，无需窗口或系统字体。
+// 预期输出 50、true。
+// 把缩放改成 0.75，核对第一行。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto grid = ui.inventoryGridNative()
+    assert grid.setSlotCount(1) == xui.XUI_OK
+    auto item = xui.InventorySlotSettings()
+    item.iItemId = 101
+    item.iFlags = c_uint(xui.XUI_INVENTORY_SLOT_ANIMATION)
+    grid.setSlotContent(0, item, "Tea")
+    c_uint gold = c_uint(0xD48231FF)
+    grid.setSlotAnimationStyle(0, c_uint(0), c_float(0.5), gold)
+
+    // 样式可单独读回。绘制动画时会用到这些缩放和色调参数。
+    auto hasRenderer, flags, scale, tint = grid.getSlotAnimationStyle(0)
+    println(int(scale * c_float(100)))
+    println(tint == gold)
+end)

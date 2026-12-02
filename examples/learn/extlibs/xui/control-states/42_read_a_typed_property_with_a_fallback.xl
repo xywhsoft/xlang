@@ -1,0 +1,21 @@
+// xl run examples/learn/extlibs/xui/control-states/42_read_a_typed_property_with_a_fallback.xl
+// 需要 XUI 3.0.0 和同目录的 headless_controls.xl，无需窗口或系统字体。
+// 预期输出 6、6、-1。
+// 把最后一次设置的文本换成 8，核对备用值是否被使用。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto properties = ui.propertyGridNative()
+    ControlLesson.place(ui, properties)
+    auto group = properties.addCategory("build", "Build", 1)
+    auto jobs = properties.addProperty(group, "jobs", "Jobs", type=xui.XUI_TABLE_CELL_TYPE_INT, value="4")
+    assert properties.setInt(jobs, 6) == xui.XUI_OK
+    println(properties.getValue(jobs))
+    println(int(properties.getInt(jobs, -1)))
+
+    // getInt 按文本读取当前数值，解析失败时返回调用方提供的备用值。
+    properties.setValue(jobs, "automatic")
+    println(int(properties.getInt(jobs, -1)))
+end)

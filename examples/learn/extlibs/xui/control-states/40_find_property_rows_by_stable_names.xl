@@ -1,0 +1,20 @@
+// xl run examples/learn/extlibs/xui/control-states/40_find_property_rows_by_stable_names.xl
+// 需要 XUI 3.0.0 和同目录的 headless_controls.xl，无需窗口或系统字体。
+// 预期输出 true、true、4。
+// 把属性查询的名称改为不存在的名称，核对是否找到原属性。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto properties = ui.propertyGridNative()
+    ControlLesson.place(ui, properties)
+    auto build = properties.addCategory("build", "Build settings", 1)
+    auto jobs = properties.addProperty(build, "jobs", "Parallel jobs", type=xui.XUI_TABLE_CELL_TYPE_INT, value="4")
+
+    // 业务名称用于查找，标签可以按界面文案调整。
+    auto found = properties.findProperty("jobs")
+    println(properties.findCategory("build") == build)
+    println(found == jobs)
+    println(properties.getValue(jobs))
+end)

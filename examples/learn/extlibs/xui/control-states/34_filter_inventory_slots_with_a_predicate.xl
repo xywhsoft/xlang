@@ -1,0 +1,34 @@
+// xl run examples/learn/extlibs/xui/control-states/34_filter_inventory_slots_with_a_predicate.xl
+// 需要 XUI 3.0.0 和同目录的 headless_controls.xl，无需窗口或系统字体。
+// 预期输出 1、2。
+// 把最低数量换成 7，再检查匹配的下标。
+
+import xui
+from xui import CallbackWidget, CallbackInventorySlot
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto grid = ui.inventoryGridNative()
+    assert grid.setSlotCount(4) == xui.XUI_OK
+    array<int> amounts = [1, 3, 7]
+    for index in range(amounts.length)
+        auto item = xui.InventorySlotSettings()
+        item.iItemId = c_int(40 + index)
+        item.iCount = c_int(amounts[index])
+        grid.setSlotContent(c_int(index), item)
+    end
+
+    // 查询只保留满足数量要求的非空槽位，结果按槽位下标排序。
+    auto matches = grid.querySlots(c_uint(xui.XUI_INVENTORY_QUERY_EXCLUDE_EMPTY),
+        sortMode=xui.XUI_INVENTORY_SORT_SLOT_INDEX,
+        filter=func(CallbackWidget sender, c_int index, CallbackInventorySlot slot) as c_int
+            return c_int(slot.count >= 3 ? 1 : 0)
+        end)
+    try
+        for index in matches.indices()
+            println(int(index))
+        end
+    finally
+        matches.close()
+    end
+end)

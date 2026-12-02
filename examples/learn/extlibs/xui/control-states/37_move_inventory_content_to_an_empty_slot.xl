@@ -1,0 +1,40 @@
+// xl run examples/learn/extlibs/xui/control-states/37_move_inventory_content_to_an_empty_slot.xl
+// 需要 XUI 3.0.0 和同目录的 headless_controls.xl，无需窗口或系统字体。
+// 预期输出 false、true、0、101、4。
+// 把第二次移动也指向已占用的槽，比较读回的数据。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto grid = ui.inventoryGridNative()
+    assert grid.setSlotCount(3) == xui.XUI_OK
+    auto item = xui.InventorySlotSettings()
+    item.iItemId = 101
+    item.iCount = 4
+    grid.setSlotContent(0, item, "Tea")
+    item.iItemId = 102
+    item.iCount = 1
+    grid.setSlotContent(1, item, "Cup")
+
+    // 这个移动规则也可由应用的拖放回调调用。先检查目标，再写入并清空源槽。
+    auto move = func(c_int source, c_int target) as bool
+        auto fromSlot, text, hotkey = grid.getSlotContent(source)
+        auto toSlot, oldText, oldHotkey = grid.getSlotContent(target)
+        if fromSlot.iItemId == 0 or toSlot.iItemId != 0 then
+            return false
+        end
+        fromSlot.iSlotId = toSlot.iSlotId
+        grid.setSlotContent(target, fromSlot, text, hotkey)
+        assert grid.clearSlot(source) == xui.XUI_OK
+        return true
+    end
+
+    println(move(0, 1))
+    println(move(0, 2))
+    auto origin, ignoredText, ignoredKey = grid.getSlotContent(0)
+    auto target, label, key = grid.getSlotContent(2)
+    println(int(origin.iItemId))
+    println(int(target.iItemId))
+    println(int(target.iCount))
+end)

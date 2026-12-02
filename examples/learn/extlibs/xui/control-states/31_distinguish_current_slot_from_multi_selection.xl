@@ -1,0 +1,24 @@
+// xl run examples/learn/extlibs/xui/control-states/31_distinguish_current_slot_from_multi_selection.xl
+// 需要 XUI 3.0.0 和同目录的 headless_controls.xl，无需窗口或系统字体。
+// 预期输出 2、1,0,1、1、1,0,1。
+// 把当前槽位改为 0，检查多选状态是否受影响。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto grid = ui.inventoryGridNative()
+    assert grid.setSlotCount(3) == xui.XUI_OK
+    auto layout = grid.getLayout()
+    layout.iSelectionMode = xui.XUI_INVENTORY_SELECTION_MULTI
+    grid.setLayout(layout)
+    grid.setSelected(0, 1, 0)
+    grid.setSelected(2, 1, 0)
+    println(int(grid.getCurrent()))
+    println(f"{int(grid.getSelected(0))},{int(grid.getSelected(1))},{int(grid.getSelected(2))}")
+
+    // 移动当前槽位时，已经勾选的两个槽仍保留。
+    assert grid.setCurrent(1, 0) == xui.XUI_OK
+    println(int(grid.getCurrent()))
+    println(f"{int(grid.getSelected(0))},{int(grid.getSelected(1))},{int(grid.getSelected(2))}")
+end)

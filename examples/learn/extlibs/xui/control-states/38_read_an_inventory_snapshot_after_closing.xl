@@ -1,0 +1,26 @@
+// xl run examples/learn/extlibs/xui/control-states/38_read_an_inventory_snapshot_after_closing.xl
+// 需要 XUI 3.0.0 和同目录的 headless_controls.xl，无需窗口或系统字体。
+// 预期输出 6、3、Tea。
+// 把首次槽位数量改为 4，预测快照保留的数量。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+array<var> saved = [null]
+ControlLesson.run(func(xui.Context ui)
+    auto grid = ui.inventoryGridNative()
+    assert grid.setSlotCount(3) == xui.XUI_OK
+    auto item = xui.InventorySlotSettings()
+    item.iItemId = 101
+    item.iCount = 4
+    grid.setSlotContent(0, item, "Tea")
+    saved[0] = grid.toValue()
+
+    assert grid.setSlotCount(6) == xui.XUI_OK
+    println(int(grid.getSlotCount()))
+end)
+
+// Context 已经关闭。快照保留采集当时的数量和槽位内容。
+var snapshot = saved[0]
+println(int(snapshot.state.slotCount))
+println(snapshot.slots[0].text)

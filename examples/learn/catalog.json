@@ -6523,6 +6523,201 @@
         }
       },
       {
+        "path": "extlibs/xui/control-states/30_read_inventory_slot_content.xl",
+        "title": "读回槽位的物品编号、数量和热键",
+        "stdout": "101\n4,20\nTea\nT\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/31_distinguish_current_slot_from_multi_selection.xl",
+        "title": "分别读回当前槽位和多选状态",
+        "stdout": "2\n1,0,1\n1\n1,0,1\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/32_notify_a_slot_selection_change.xl",
+        "title": "选择何时通知槽位选择回调",
+        "stdout": "0\nnotified 2\n1\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/33_rank_inventory_slots_by_matching_text.xl",
+        "title": "在库存槽中按名称查找并按数量排序",
+        "stdout": "1:9\n0:4\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/34_filter_inventory_slots_with_a_predicate.xl",
+        "title": "在查询回调中按库存数量保留槽位",
+        "stdout": "1\n2\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/35_translate_a_slot_point_to_world_coordinates.xl",
+        "title": "把槽位的局部坐标换成命中查询使用的世界坐标",
+        "stdout": "10,10\n4\n-1\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/36_scroll_an_inventory_slot_into_view.xl",
+        "title": "滚动到最后一槽并核对可见范围",
+        "stdout": "0\nfalse\ntrue\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/37_move_inventory_content_to_an_empty_slot.xl",
+        "title": "检查目标为空后移动一格库存",
+        "stdout": "false\ntrue\n0\n101\n4\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/38_read_an_inventory_snapshot_after_closing.xl",
+        "title": "在库存网格关闭后读取旧快照",
+        "stdout": "6\n3\nTea\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/39_read_back_inventory_animation_style.xl",
+        "title": "把动画层样式附在槽位并读回参数",
+        "stdout": "50\ntrue\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/40_find_property_rows_by_stable_names.xl",
+        "title": "按业务名称查找属性分组和属性",
+        "stdout": "true\ntrue\n4\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/41_keep_property_identity_when_sections_collapse.xl",
+        "title": "折叠分组后按名称读取属性",
+        "stdout": "2\n3\ntrue\nTea\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/42_read_a_typed_property_with_a_fallback.xl",
+        "title": "读取整数属性并为无效文本提供备用值",
+        "stdout": "6\n6\n-1\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/43_validate_a_boolean_property_edit.xl",
+        "title": "用校验回调决定是否提交布尔属性",
+        "stdout": "candidate true\n0\ncandidate true\n1\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/44_observe_a_property_edit_writeback.xl",
+        "title": "观察编辑提交后收到的属性编号和值",
+        "stdout": "initial 1\npreview:false\nsaved 0\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
         "path": "extlibs/sharedmem/01_read_named_mapping.xl",
         "title": "用两个句柄读取同一命名映射",
         "stdout": "32\n绿茶\n",

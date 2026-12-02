@@ -1,0 +1,27 @@
+// xl run examples/learn/extlibs/xui/control-states/43_validate_a_boolean_property_edit.xl
+// 需要 XUI 3.0.0 和同目录的 headless_controls.xl，无需窗口或系统字体。
+// 预期输出 candidate true、0、candidate true、1。
+// 把权限初值改为允许，观察两次编辑如何反转布尔值。
+
+import xui
+from xui import CString
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto properties = ui.propertyGridNative()
+    auto group = properties.addCategory("sharing", "Sharing", 1)
+    auto share = properties.addProperty(group, "share", "Share", type=xui.XUI_TABLE_CELL_TYPE_BOOL, value="false")
+    ControlLesson.place(ui, properties)
+    array<bool> allowEdit = [false]
+    properties.setValidate(func(xui.Widget sender, c_int property, CString key, CString value, c_int type) as c_int
+        println("candidate " + value.copy())
+        return c_int(allowEdit[0] ? 1 : 0)
+    end)
+
+    // 布尔属性开始编辑时会尝试提交反转的值。先出现一次拒绝，再允许同一个编辑。
+    properties.beginEdit(share)
+    println(int(properties.getBool(share, 0)))
+    allowEdit[0] = true
+    properties.beginEdit(share)
+    println(int(properties.getBool(share, 0)))
+end)

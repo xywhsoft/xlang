@@ -1,0 +1,26 @@
+// xl run examples/learn/extlibs/xui/control-states/35_translate_a_slot_point_to_world_coordinates.xl
+// 需要 XUI 3.0.0 和同目录的 headless_controls.xl，无需窗口或系统字体。
+// 预期输出 10,10、4、-1。
+// 查询另一个可见槽位，检查返回的编号。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto grid = ui.inventoryGridNative()
+    auto layout = grid.getLayout()
+    layout.iColumns = 3
+    grid.setLayout(layout)
+    grid.setMetrics(12, 2, 0, 1, 1)
+    assert grid.setSlotCount(6) == xui.XUI_OK
+    ControlLesson.place(ui, grid)
+
+    auto world = grid.getWorldRect()
+    auto slot = grid.getSlotRect(4)
+    println(f"{int(world.fX)},{int(world.fY)}")
+    // 槽位矩形是控件局部坐标，命中查询接收世界坐标。
+    auto hit = grid.hitTest(c_float(world.fX + slot.fX + 1), c_float(world.fY + slot.fY + 1))
+    println(int(hit.iSlot))
+    auto outside = grid.hitTest(c_float(world.fX - 1), c_float(world.fY - 1))
+    println(int(outside.iSlot))
+end)

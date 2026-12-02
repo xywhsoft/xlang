@@ -1,0 +1,25 @@
+// xl run examples/learn/extlibs/xui/control-states/30_read_inventory_slot_content.xl
+// 需要 XUI 3.0.0 和同目录的 headless_controls.xl，无需窗口或系统字体。
+// 预期输出 101、4,20、Tea、T。
+// 把物品数量改为 7，重新读取物品与槽位信息。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto grid = ui.inventoryGridNative()
+    assert grid.setSlotCount(3) == xui.XUI_OK
+
+    auto item = xui.InventorySlotSettings()
+    item.iItemId = 101
+    item.iCount = 4
+    item.iMaxCount = 20
+    grid.setSlotContent(1, item, "Tea", "T")
+
+    // 这里的 1 是槽位下标。物品编号另存在该槽的内容中。
+    auto saved, title, hotkey = grid.getSlotContent(1)
+    println(int(saved.iItemId))
+    println(f"{int(saved.iCount)},{int(saved.iMaxCount)}")
+    println(title)
+    println(hotkey)
+end)

@@ -67,4 +67,27 @@
 6. [在更新列时安装对应的格式化器](28_publish_a_table_column_with_its_formatter.xl)
 7. [编辑布尔单元格并观察适配器写回](29_commit_a_boolean_table_cell.xl)
 
+## 库存格
+
+1. [写入并读回槽位的物品和热键](30_read_inventory_slot_content.xl)
+2. [区分当前槽位与多选状态](31_distinguish_current_slot_from_multi_selection.xl)
+3. [选择何时通知回调](32_notify_a_slot_selection_change.xl)
+4. [按名称匹配，再按数量排序](33_rank_inventory_slots_by_matching_text.xl)
+5. [用库存数量筛选查询结果](34_filter_inventory_slots_with_a_predicate.xl)
+6. [将槽位局部点换算为命中查询坐标](35_translate_a_slot_point_to_world_coordinates.xl)
+7. [滚动到指定槽并检查可见范围](36_scroll_an_inventory_slot_into_view.xl)
+8. [检查目标为空后移动库存](37_move_inventory_content_to_an_empty_slot.xl)
+9. [关闭上下文后读取旧的库存快照](38_read_an_inventory_snapshot_after_closing.xl)
+10. [设置并读回槽位动画的样式](39_read_back_inventory_animation_style.xl)
+
+槽位下标用于查找格子，物品编号随物品移动。移动课用同一条规则检查空槽和已被占用的槽，应用可以在自己的拖放回调中调用这条规则。
+
+## 属性表
+
+1. [按业务名称查找分组与属性](40_find_property_rows_by_stable_names.xl)
+2. [折叠分组后仍能按名称查到属性](41_keep_property_identity_when_sections_collapse.xl)
+3. [从属性文本取整数或备用值](42_read_a_typed_property_with_a_fallback.xl)
+4. [先拒绝再允许提交布尔属性](43_validate_a_boolean_property_edit.xl)
+5. [读回提交回调中的属性编号和新值](44_observe_a_property_edit_writeback.xl)
+
 [原版 XUI 范例对照](../legacy-topics.md) · [Windows 控件图册对照](legacy-windows-gallery.md)

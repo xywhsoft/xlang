@@ -20,3 +20,5 @@
 | `treeview.xl` | [用可见行找到节点](20_map_visible_tree_rows_to_node_ids.xl)、[删除分支后检查选中节点](22_restore_tree_selection_after_removing_a_branch.xl) | 原版在窗口中逐层展开并选择文件。 |
 | `tableview.xl` | [读取单元格的选中坐标](24_read_a_selected_table_cell.xl)、[从表格数据适配器读取文字](25_read_a_table_cell_through_an_adapter.xl)、[增加业务行再刷新适配器](26_refresh_a_table_after_adding_a_row.xl) | 原版还绘制表头装饰、单元格色条并显示内容坐标。 |
 | `tablegrid.xl` | [编辑布尔单元格并写回](29_commit_a_boolean_table_cell.xl) | 原版在窗口里双击编辑，提交时写回数据。 |
+| `inventorygrid.xl` | [区分当前槽和多选状态](31_distinguish_current_slot_from_multi_selection.xl)、[控制选择通知](32_notify_a_slot_selection_change.xl) | 原版通过窗口点击和方向键切换当前槽位。 |
+| `propertygrid.xl` | [查找分组和属性](40_find_property_rows_by_stable_names.xl)、[比较折叠与展开](41_keep_property_identity_when_sections_collapse.xl)、[读取有备用值的整数](42_read_a_typed_property_with_a_fallback.xl)、[校验布尔编辑](43_validate_a_boolean_property_edit.xl)、[观察属性提交](44_observe_a_property_edit_writeback.xl) | 原版在窗口中编辑文本，选择枚举并调整数字。 |

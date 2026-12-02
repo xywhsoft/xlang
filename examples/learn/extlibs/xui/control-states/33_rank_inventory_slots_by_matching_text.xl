@@ -1,0 +1,32 @@
+// xl run examples/learn/extlibs/xui/control-states/33_rank_inventory_slots_by_matching_text.xl
+// 需要 XUI 3.0.0 和同目录的 headless_controls.xl，无需窗口或系统字体。
+// 预期输出 1:9、0:4。
+// 移除降序标志，检查两条匹配的返回顺序。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto grid = ui.inventoryGridNative()
+    assert grid.setSlotCount(4) == xui.XUI_OK
+    array<string> titles = ["Green tea", "Tea cake", "Rice"]
+    array<int> counts = [4, 9, 7]
+    for index in range(titles.length)
+        auto item = xui.InventorySlotSettings()
+        item.iItemId = c_int(101 + index)
+        item.iCount = c_int(counts[index])
+        grid.setSlotContent(c_int(index), item, titles[index])
+    end
+
+    auto matched = grid.querySlots(
+        c_uint(xui.XUI_INVENTORY_QUERY_EXCLUDE_EMPTY | xui.XUI_INVENTORY_QUERY_CASE_INSENSITIVE | xui.XUI_INVENTORY_QUERY_SORT_DESCENDING),
+        sortMode=xui.XUI_INVENTORY_SORT_COUNT, textContains="TEA")
+    try
+        for index in matched.indices()
+            auto item, text, hotkey = grid.getSlotContent(index)
+            println(f"{int(index)}:{int(item.iCount)}")
+        end
+    finally
+        matched.close()
+    end
+end)

@@ -1,0 +1,25 @@
+// xl run examples/learn/extlibs/xui/control-states/32_notify_a_slot_selection_change.xl
+// 需要 XUI 3.0.0 和同目录的 headless_controls.xl，无需窗口或系统字体。
+// 预期输出 0、notified 2、1。
+// 把第一处调用的通知参数改为 1，比较回调顺序。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto grid = ui.inventoryGridNative()
+    assert grid.setSlotCount(4) == xui.XUI_OK
+    int events = 0
+    grid.setSelectCallback(func(xui.Widget sender, c_int slot)
+        events += 1
+        println(f"notified {int(slot)}")
+    end)
+
+    // 最后一个参数控制这次变化是否通知回调。
+    assert grid.setCurrent(1, 0) == xui.XUI_OK
+    assert ui.dispatchPendingEvents() == xui.XUI_OK
+    println(events)
+    assert grid.setCurrent(2, 1) == xui.XUI_OK
+    assert ui.dispatchPendingEvents() == xui.XUI_OK
+    println(events)
+end)

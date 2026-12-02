@@ -1,0 +1,24 @@
+// xl run examples/learn/extlibs/xui/control-states/41_keep_property_identity_when_sections_collapse.xl
+// 需要 XUI 3.0.0 和同目录的 headless_controls.xl，无需窗口或系统字体。
+// 预期输出 2、3、true、Tea。
+// 把分组初值改为展开，比较第一次读取的可见行数。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto properties = ui.propertyGridNative()
+    ControlLesson.place(ui, properties)
+    auto general = properties.addCategory("general", "General", 0)
+    auto files = properties.addCategory("files", "Files", 1)
+    auto title = properties.addProperty(general, "title", "Title", value="Tea")
+    println(int(properties.getVisibleCount()))
+
+    properties.setCategoryExpanded(general, 1)
+    println(int(properties.getVisibleCount()))
+    // 分组折叠后，业务属性仍可由名称查到。
+    properties.setCategoryExpanded(general, 0)
+    auto same = properties.findProperty("title")
+    println(same == title)
+    println(properties.getValue(same))
+end)
