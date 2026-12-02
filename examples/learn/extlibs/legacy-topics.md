@@ -7,6 +7,10 @@
 | 原版脚本 | 逐课入口 | 深入练习 |
 | --- | --- | --- |
 | `data_format/json_patch.xl` | [查找嵌套字段](json-patch/01_nested_pointer.xl)、[数组追加](json-patch/06_append_an_item_to_a_json_array.xl)、[合并删除](json-patch/12_remove_a_field_with_a_merge_patch.xl) | 原版组合多步补丁，打印修改结果，再核对输入文档。 |
+| `data_format/csv.xl` | [读取跨行字段](csv/04_read_a_quoted_field_across_lines.xl)、[按表头写字典行](csv/05_write_dictionary_columns_in_header_order.xl) | 原版写出含中文、引号和换行的记录后按列名读回。 |
+| `data_format/csv_basic.xl` | [按表头写入](csv/05_write_dictionary_columns_in_header_order.xl)、[保留含制表符的字段](csv/06_quote_a_tab_inside_a_tsv_field.xl)、[处理未闭合引号](csv/08_handle_an_unterminated_csv_field.xl) | 原版在一份程序中比较逐行处理、整表写出和语法错误。 |
+| `data_format/csv_files.xl` | [放弃写入](csv/09_leave_an_existing_csv_file_intact_when_abandoning_a_writer.xl)、[提交并读回](csv/10_commit_a_csv_file_before_reading_it_back.xl) | 原版在临时目录中验证放弃和提交，最后逐行合计数量。 |
+| `data_format/toml.xl` | [读取日期](toml/03_read_a_toml_local_date.xl)、[读取时差](toml/07_read_an_offset_date_time_in_minutes.xl)、[从文件读回日期时间](toml/12_save_a_toml_file_and_load_its_date_time.xl) | 原版在同一份配置中往返四类日期时间，可用参数指定保存路径。 |
 | `ui/ratatui.xl` | [限制进度范围](ratatui/01_compute_a_bounded_progress_percentage.xl)、[显示总数未知](ratatui/02_label_progress_when_total_is_unknown.xl) | 原版还查询控件、样式和边框名称。 |
 | `ui/imgui.xl` | [比较两种拖动方向](imgui/01_compare_forward_and_reverse_drag_area.xl)、[限制透明度](imgui/02_clamp_an_opacity_setting.xl) | 原版还查询控件和布局名称。 |
 | `ui/sciter.xl` | [读取像素文本的整数前缀](sciter/01_read_only_the_leading_integer.xl)、[构造显示声明](sciter/02_build_two_display_declarations.xl) | 原版还查询元素与事件名称。 |

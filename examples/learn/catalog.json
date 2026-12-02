@@ -9865,6 +9865,146 @@
       ]
     },
     {
+      "path": "extlibs/csv/03_keep_a_numeric_field_as_text.xl",
+      "title": "保留数字字段的前导零",
+      "stdout": "007\n7\n",
+      "stderr": "",
+      "platforms": [
+        "win_x64"
+      ],
+      "extension": {
+        "name": "csv",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/csv/04_read_a_quoted_field_across_lines.xl",
+      "title": "读出带换行的引号字段",
+      "stdout": "true\nrice\n",
+      "stderr": "",
+      "platforms": [
+        "win_x64"
+      ],
+      "extension": {
+        "name": "csv",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/csv/05_write_dictionary_columns_in_header_order.xl",
+      "title": "按表头顺序写字典记录",
+      "stdout": "true\ntea\n3\n",
+      "stderr": "",
+      "platforms": [
+        "win_x64"
+      ],
+      "extension": {
+        "name": "csv",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/csv/06_quote_a_tab_inside_a_tsv_field.xl",
+      "title": "写入含制表符的 TSV 字段",
+      "stdout": "3\ntrue\ntrue\n",
+      "stderr": "",
+      "platforms": [
+        "win_x64"
+      ],
+      "extension": {
+        "name": "csv",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/csv/07_keep_a_row_after_the_reader_moves_on.xl",
+      "title": "推进并关闭读取器后读取旧行快照",
+      "stdout": "rice\ntea\n3\n",
+      "stderr": "",
+      "platforms": [
+        "win_x64"
+      ],
+      "extension": {
+        "name": "csv",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/csv/08_handle_an_unterminated_csv_field.xl",
+      "title": "处理未闭合的 CSV 引号",
+      "stdout": "true\n",
+      "stderr": "",
+      "platforms": [
+        "win_x64"
+      ],
+      "extension": {
+        "name": "csv",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/csv/09_leave_an_existing_csv_file_intact_when_abandoning_a_writer.xl",
+      "title": "放弃 CSV 写入时保留已有文件",
+      "stdout": "true\n",
+      "stderr": "",
+      "platforms": [
+        "win_x64"
+      ],
+      "extension": {
+        "name": "csv",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/csv/10_commit_a_csv_file_before_reading_it_back.xl",
+      "title": "关闭写入器以提交 CSV 文件",
+      "stdout": "true\ntea\n3\n",
+      "stderr": "",
+      "platforms": [
+        "win_x64"
+      ],
+      "extension": {
+        "name": "csv",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/csv/11_keep_a_bom_character_inside_a_csv_field.xl",
+      "title": "读回字段中的 BOM 字符",
+      "stdout": "239\ntrue\n7\n",
+      "stderr": "",
+      "platforms": [
+        "win_x64"
+      ],
+      "extension": {
+        "name": "csv",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/csv/12_handle_a_field_limit_before_csv_writer_close.xl",
+      "title": "处理 CSV 写入超限及关闭失败",
+      "stdout": "true\ntrue\n",
+      "stderr": "",
+      "platforms": [
+        "win_x64"
+      ],
+      "extension": {
+        "name": "csv",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
       "path": "extlibs/cuckoo/01_record_filter_entries.xl",
       "title": "插入条目并检查指纹命中",
       "stdout": "2\ntrue\n",
@@ -11952,6 +12092,160 @@
       "platforms": [
         "win_x64"
       ]
+    },
+    {
+      "path": "extlibs/toml/03_read_a_toml_local_date.xl",
+      "title": "读取本地日期及其年月日",
+      "stdout": "true\n2026\n7\n16\n",
+      "stderr": "",
+      "platforms": [
+        "win_x64"
+      ],
+      "extension": {
+        "name": "toml",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/toml/04_handle_an_invalid_day_when_constructing_a_date.xl",
+      "title": "处理非闰年的二月二十九日",
+      "stdout": "true\n2024-02-29\n",
+      "stderr": "",
+      "platforms": [
+        "win_x64"
+      ],
+      "extension": {
+        "name": "toml",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/toml/05_read_microseconds_from_a_local_time.xl",
+      "title": "读出本地时间的微秒分量",
+      "stdout": "true\n9\n123456\n",
+      "stderr": "",
+      "platforms": [
+        "win_x64"
+      ],
+      "extension": {
+        "name": "toml",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/toml/06_recognize_a_local_date_time.xl",
+      "title": "识别不带时差的本地日期时间",
+      "stdout": "true\n2026-07-16T09:45:30\n",
+      "stderr": "",
+      "platforms": [
+        "win_x64"
+      ],
+      "extension": {
+        "name": "toml",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/toml/07_read_an_offset_date_time_in_minutes.xl",
+      "title": "把日期时间的偏移量读成分钟",
+      "stdout": "true\n330\n",
+      "stderr": "",
+      "platforms": [
+        "win_x64"
+      ],
+      "extension": {
+        "name": "toml",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/toml/08_preserve_a_constructed_date_through_toml_text.xl",
+      "title": "将构造出的日期写成 TOML 并读回",
+      "stdout": "true\n2026-08-03\n",
+      "stderr": "",
+      "platforms": [
+        "win_x64"
+      ],
+      "extension": {
+        "name": "toml",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/toml/09_distinguish_a_date_from_a_table_with_similar_fields.xl",
+      "title": "区分日期值和含年月日字段的表",
+      "stdout": "true\nfalse\n",
+      "stderr": "",
+      "platforms": [
+        "win_x64"
+      ],
+      "extension": {
+        "name": "toml",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/toml/10_find_the_line_of_a_toml_parse_error.xl",
+      "title": "从解析诊断取得错误行",
+      "stdout": "2\n0\n",
+      "stderr": "",
+      "platforms": [
+        "win_x64"
+      ],
+      "extension": {
+        "name": "toml",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/toml/11_limit_toml_output_then_retry_with_the_same_document.xl",
+      "title": "输出超限后复用同一份 TOML 文档",
+      "stdout": "true\nworker\n",
+      "stderr": "",
+      "platforms": [
+        "win_x64"
+      ],
+      "extension": {
+        "name": "toml",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/toml/12_save_a_toml_file_and_load_its_date_time.xl",
+      "title": "保存配置后从文件读回时差",
+      "stdout": "样品库\n330\n",
+      "stderr": "",
+      "platforms": [
+        "win_x64"
+      ],
+      "extension": {
+        "name": "toml",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/toml/13_keep_an_existing_toml_file_after_an_output_limit.xl",
+      "title": "保存超限时保留已有 TOML 文件",
+      "stdout": "true\ntrue\n",
+      "stderr": "",
+      "platforms": [
+        "win_x64"
+      ],
+      "extension": {
+        "name": "toml",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
     },
     {
       "path": "extlibs/trie/01_check_word_and_prefix.xl",

@@ -1,0 +1,31 @@
+// 运行 xl run examples/learn/extlibs/csv/10_commit_a_csv_file_before_reading_it_back.xl
+// 需要 Windows x64 发布目录中的 CSV 1.0.0（ABI 1）和可写的临时目录。
+// 预期输出 true、tea、3。改动数量，检查提交后的文件。
+
+import csv
+
+func main(...) as int
+    string folder = dir.temp("", "xlang-csv-lesson-", "")
+    string target = path.join(folder, "stock.csv")
+
+    try
+        assert file.writeText(target, "keep")
+        auto writer = csv.createDictFile(target, ["name", "qty"], newline = "crlf")
+        writer.write(dict<string>{"name": "tea", "qty": "3"})
+        println(file.readText(target) == "keep")
+        writer.close()
+
+        auto reader = csv.openDict(target)
+        try
+            assert reader.next()
+            auto row = reader.row()
+            println(row["name"])
+            println(row["qty"])
+        finally
+            reader.close()
+        end
+    finally
+        assert dir.delete(folder)
+    end
+    return 0
+end

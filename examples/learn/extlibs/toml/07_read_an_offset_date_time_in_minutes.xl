@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/extlibs/toml/07_read_an_offset_date_time_in_minutes.xl
+// 需要 Windows x64 发布目录中的 TOML 1.0.0（ABI 1）。
+// 预期输出 true 和 330。把 +05:30 换成 -04:00。
+
+import toml
+
+var config = toml.parse("review = 2026-07-16T08:30:00+05:30\n")
+var review = config["review"]
+println(toml.isOffsetDateTime(review))
+println(toml.dateTimePart(review, 7))

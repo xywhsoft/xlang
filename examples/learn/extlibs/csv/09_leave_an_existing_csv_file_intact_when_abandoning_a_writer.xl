@@ -1,0 +1,24 @@
+// 运行 xl run examples/learn/extlibs/csv/09_leave_an_existing_csv_file_intact_when_abandoning_a_writer.xl
+// 需要 Windows x64 发布目录中的 CSV 1.0.0（ABI 1）和可写的临时目录。
+// 预期输出 true。在写入函数末尾调用 close，再观察文件。
+
+import csv
+
+func writeDraft(string target)
+    auto writer = csv.createFile(target)
+    writer.write(["draft"])
+    // 离开作用域会清理暂存文件。
+end
+
+func main(...) as int
+    string folder = dir.temp("", "xlang-csv-lesson-", "")
+    string target = path.join(folder, "stock.csv")
+    try
+        assert file.writeText(target, "keep")
+        writeDraft(target)
+        println(file.readText(target) == "keep")
+    finally
+        assert dir.delete(folder)
+    end
+    return 0
+end

@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/extlibs/toml/04_handle_an_invalid_day_when_constructing_a_date.xl
+// 需要 Windows x64 发布目录中的 TOML 1.0.0（ABI 1）。
+// 预期输出 true 和 2024-02-29。把第一个年份改为 2028，观察是否拒绝。
+
+import toml
+
+bool rejected = false
+try
+    toml.localDate(2025, 2, 29)
+catch ValueError
+    rejected = true
+end
+println(rejected)
+
+var leapDay = toml.localDate(2024, 2, 29)
+println(toml.dateTimeText(leapDay))

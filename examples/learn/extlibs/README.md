@@ -20,8 +20,7 @@
 
 ### TOML 1.0.0（Windows）
 
-- [读取 TOML 中的数字键值](toml/01_read_integer.xl)
-- [读取 TOML 表中的子字段](toml/02_read_table.xl)
+[TOML 字段、日期时间和文件往返](toml/README.md)从读取表走到四种日期时间、解析诊断和受限写出。
 
 ### INI 1.0.0
 
@@ -43,8 +42,7 @@
 
 ### CSV 1.0.0（Windows）
 
-- [逐行读取 CSV 并按列取值](csv/01_read_row.xl)
-- [读取包含逗号的 CSV 字段](csv/02_quoted_field.xl)
+[CSV 记录、字典行和文件写入](csv/README.md)从引号字段和表头走到旧行快照、关闭提交和写入限额。
 
 ### vCard 1.0.0
 

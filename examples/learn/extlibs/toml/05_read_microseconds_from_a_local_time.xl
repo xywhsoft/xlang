@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/extlibs/toml/05_read_microseconds_from_a_local_time.xl
+// 需要 Windows x64 发布目录中的 TOML 1.0.0（ABI 1）。
+// 预期输出 true、9、123456。换一个小数秒值。
+
+import toml
+
+var config = toml.parse("opens = 09:15:30.123456\n")
+var opens = config["opens"]
+println(toml.isLocalTime(opens))
+println(toml.dateTimePart(opens, 3))
+println(toml.dateTimePart(opens, 6))

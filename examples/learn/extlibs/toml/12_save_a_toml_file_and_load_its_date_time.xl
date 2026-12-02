@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/extlibs/toml/12_save_a_toml_file_and_load_its_date_time.xl
+// 需要 Windows x64 发布目录中的 TOML 1.0.0（ABI 1）和可写的临时目录。
+// 预期输出 样品库 和 330。改动时差，再保存和读取。
+
+import toml
+
+func main(...) as int
+    string folder = dir.temp("", "xlang-toml-lesson-", "")
+    string target = path.join(folder, "计划.toml")
+    try
+        var config = toml.parse("name = \"样品库\"\nreview = 2026-07-16T08:30:00+05:30\n")
+        toml.save(target, config)
+        var restored = toml.load(target)
+
+        println(string(restored["name"]))
+        println(toml.dateTimePart(restored["review"], 7))
+    finally
+        assert dir.delete(folder)
+    end
+    return 0
+end

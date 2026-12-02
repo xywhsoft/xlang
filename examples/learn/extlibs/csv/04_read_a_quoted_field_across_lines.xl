@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/csv/04_read_a_quoted_field_across_lines.xl
+// 需要 Windows x64 发布目录中的 CSV 1.0.0（ABI 1）。
+// 预期输出 true 和 rice。修改引号内第二行，再更新比较文字。
+
+import csv
+
+auto input = csv.open(Buffer("tea,\"first\r\nsecond\"\r\nrice,last\r\n"))
+try
+    assert input.next()
+    println(input.field(1) == "first\r\nsecond")
+    assert input.next()
+    println(input.field(0))
+finally
+    input.close()
+end

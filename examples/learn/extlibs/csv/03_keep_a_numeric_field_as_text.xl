@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/csv/03_keep_a_numeric_field_as_text.xl
+// 需要 Windows x64 发布目录中的 CSV 1.0.0（ABI 1）。
+// 预期输出 007 和 7。改用 008，再比较原字段和整数。
+
+import csv
+
+auto reader = csv.open(Buffer("007,tea\n"))
+try
+    assert reader.next()
+    string code = reader.field(0)
+    println(code)
+    println(int(code))
+finally
+    reader.close()
+end

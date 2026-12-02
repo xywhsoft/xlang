@@ -1,0 +1,27 @@
+// 运行 xl run examples/learn/extlibs/toml/13_keep_an_existing_toml_file_after_an_output_limit.xl
+// 需要 Windows x64 发布目录中的 TOML 1.0.0（ABI 1）和可写的临时目录。
+// 预期输出两行 true。增大输出上限，验证文件是否替换。
+
+import toml
+
+func main(...) as int
+    string folder = dir.temp("", "xlang-toml-lesson-", "")
+    string target = path.join(folder, "config.toml")
+    try
+        string previous = "mode = \"old\"\n"
+        assert file.writeText(target, previous)
+        var config = toml.parse("mode = \"enabled\"\n")
+        bool rejected = false
+        try
+            toml.save(target, config, maxOutput = 5)
+        catch RangeError
+            rejected = true
+        end
+
+        println(rejected)
+        println(file.readText(target) == previous)
+    finally
+        assert dir.delete(folder)
+    end
+    return 0
+end

@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/csv/08_handle_an_unterminated_csv_field.xl
+// 需要 Windows x64 发布目录中的 CSV 1.0.0（ABI 1）。
+// 预期输出 true。补上结束引号和换行，再观察校验结果。
+
+import csv
+
+bool rejected = false
+try
+    csv.parse("\"unfinished")
+catch CsvError
+    rejected = true
+end
+
+println(rejected)

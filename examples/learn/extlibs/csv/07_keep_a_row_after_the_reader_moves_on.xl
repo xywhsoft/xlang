@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/extlibs/csv/07_keep_a_row_after_the_reader_moves_on.xl
+// 需要 Windows x64 发布目录中的 CSV 1.0.0（ABI 1）。
+// 预期输出 rice、tea、3。修改第一行的数量，再检查快照。
+
+import csv
+
+auto reader = csv.open(Buffer("tea,3\nrice,5\n"))
+assert reader.next()
+array<string> saved = reader.row()
+
+try
+    assert reader.next()
+    println(reader.field(0))
+finally
+    reader.close()
+end
+
+println(saved[0])
+println(saved[1])

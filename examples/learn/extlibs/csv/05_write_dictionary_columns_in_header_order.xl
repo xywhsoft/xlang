@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/extlibs/csv/05_write_dictionary_columns_in_header_order.xl
+// 需要 Windows x64 发布目录中的 CSV 1.0.0（ABI 1）。
+// 预期输出 true、tea、3。交换表头的列序，再比较写出的首行。
+
+import csv
+
+auto writer = csv.createDict(["name", "qty"])
+writer.write(dict<string>{"qty": "3", "name": "tea"})
+Buffer data = writer.finish()
+println(data.text().startsWith("name,qty\n"))
+
+auto reader = csv.openDict(data)
+try
+    assert reader.next()
+    auto row = reader.row()
+    println(row["name"])
+    println(row["qty"])
+finally
+    reader.close()
+end

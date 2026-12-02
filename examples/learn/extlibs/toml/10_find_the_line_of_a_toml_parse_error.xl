@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/toml/10_find_the_line_of_a_toml_parse_error.xl
+// 需要 Windows x64 发布目录中的 TOML 1.0.0（ABI 1）。
+// 预期输出 2 和 0。这个诊断只提供行号。在破损字段前加一行，观察错误行。
+
+import toml
+
+string text = "workers = 4\nname =\n"
+try
+    toml.parse(text)
+catch TomlError
+    println(toml.errorLine())
+    println(toml.errorColumn())
+end

@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/extlibs/toml/09_distinguish_a_date_from_a_table_with_similar_fields.xl
+// 需要 Windows x64 发布目录中的 TOML 1.0.0（ABI 1）。
+// 预期输出 true、false。把日期字面量用引号包起来，再比较类型。
+
+import toml
+
+var config = toml.parse("release = 2026-07-16\n[calendar]\nyear = 2026\nmonth = 7\nday = 16\n")
+println(toml.isLocalDate(config["release"]))
+println(toml.isLocalDate(config["calendar"]))

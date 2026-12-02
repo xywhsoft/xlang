@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/extlibs/csv/06_quote_a_tab_inside_a_tsv_field.xl
+// 需要 Windows x64 发布目录中的 CSV 1.0.0（ABI 1）。
+// 预期输出 3、true、true。将分隔符和字段中的制表符都换成竖线。
+
+import csv
+
+auto writer = csv.create(delimiter = "\t")
+writer.write(["tea", "a\tb", ""])
+string text = writer.finishText()
+
+auto reader = csv.open(Buffer(text), delimiter = "\t")
+try
+    assert reader.next()
+    println(reader.count)
+    println(reader.field(1) == "a\tb")
+    println(reader.field(2) == "")
+finally
+    reader.close()
+end

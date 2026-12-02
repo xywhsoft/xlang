@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/extlibs/csv/11_keep_a_bom_character_inside_a_csv_field.xl
+// 需要 Windows x64 发布目录中的 CSV 1.0.0（ABI 1）。
+// 预期输出 239、true、7。把 code 改成 id，再读字段字节数。
+
+import csv
+
+string field = "\xef\xbb\xbf" + "code"
+auto writer = csv.create(writeBOM = true)
+writer.write([field])
+Buffer bytes = writer.finish()
+println(int(bytes.byteAt(0)))
+
+auto reader = csv.open(bytes)
+try
+    assert reader.next()
+    println(reader.field(0) == field)
+    println(string.byteLen(reader.field(0)))
+finally
+    reader.close()
+end

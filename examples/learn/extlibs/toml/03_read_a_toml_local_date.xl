@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/toml/03_read_a_toml_local_date.xl
+// 需要 Windows x64 发布目录中的 TOML 1.0.0（ABI 1）。
+// 预期输出 true、2026、7、16。改动日期，再读取三个分量。
+
+import toml
+
+var config = toml.parse("released = 2026-07-16\n")
+var released = config["released"]
+println(toml.isLocalDate(released))
+println(toml.dateTimePart(released, 0))
+println(toml.dateTimePart(released, 1))
+println(toml.dateTimePart(released, 2))

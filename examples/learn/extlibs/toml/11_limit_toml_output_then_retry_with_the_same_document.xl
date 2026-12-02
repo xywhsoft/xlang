@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/extlibs/toml/11_limit_toml_output_then_retry_with_the_same_document.xl
+// 需要 Windows x64 发布目录中的 TOML 1.0.0（ABI 1）。
+// 预期输出 true 和 worker。把输出上限改为 100，再观察是否拒绝。
+
+import toml
+
+var config = toml.parse("name = \"worker\"\n")
+bool rejected = false
+try
+    toml.stringify(config, maxOutput = 5)
+catch RangeError
+    rejected = true
+end
+println(rejected)
+
+var restored = toml.parse(toml.stringify(config))
+println(string(restored["name"]))

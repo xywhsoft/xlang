@@ -1,0 +1,22 @@
+// 运行 xl run examples/learn/extlibs/csv/12_handle_a_field_limit_before_csv_writer_close.xl
+// 需要 Windows x64 发布目录中的 CSV 1.0.0（ABI 1）。
+// 预期输出两行 true。把字段缩短成 ab，再观察两处结果。
+
+import csv
+
+auto writer = csv.create(maxField = 2)
+bool writeFailed = false
+try
+    writer.write(["abc"])
+catch RangeError
+    writeFailed = true
+end
+println(writeFailed)
+
+bool closeFailed = false
+try
+    writer.close()
+catch RangeError
+    closeFailed = true
+end
+println(closeFailed)
