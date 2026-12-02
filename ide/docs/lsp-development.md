@@ -30,6 +30,14 @@ Windows 配套 IDE 通过 14 项检查，覆盖 C 和 xlang 编辑器启动、�
 
 Linux 在 WSL 使用随包引擎，按发布版、候选、候选、发布版的顺序测试两组补全样例。两套 0.136 二进制各通过 184 次请求及复用计数校验。512 函数单文件编辑后的 stdio 补全 P50 从 12.94 ms 降至 10.43 ms，P95 从 20.42 ms 降至 13.57 ms。每个版本在该场景测了 30 次编辑补全，结果只覆盖这组请求。[Linux 补全记录](../../dev/release-materials/provenance/lsp-inlay-release-performance-20261202.json)
 
+## Windows 调度试验与小文件复测
+
+同一个发布版 0.110 在 4 个场景下交替使用正常优先级和较高优先级，每种设置各测 960 次请求，分析计数在各自的 480 对请求中一致。整机 CPU 利用率的中位数分别为 73.10% 和 70.86%，28 项校准检查分别超限 8 项和 7 项。试验仅调整自身测试进程并核验驱动优先级恢复。整机利用率按 Windows 系统计数器的非空闲时间计算。[Windows CPU 计数器](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getsystemtimes) [Windows 进程优先级](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-setpriorityclass)
+
+`inspect_lsp_comparison.py` 先核验候选及正式对照收据，再逐场景移除一整对已完成的进程，保留原标签并按原门槛复算。传入 `--candidate-report`、`--comparison` 和 `--output`，输出写到 `release/` 外。对已通过 96 项检查的 0.136 正式对照，共复算 48 次，有 4 次使原通过的门槛超限。3 个敏感指标均落在 32 函数单文件的冷检查或首次编辑。
+
+这两个场景各用 24 对独立进程复测，在保留服务默认设置和使用正式对照的索引设置时，候选对照均通过 16 项门槛。按正式选项运行时，字面量冷检查 P50 从 68.34 ms 降至 60.64 ms，声明冷检查从 67.51 ms 降至 65.22 ms。同版本校准通过 14 项中的 13 项，声明首次编辑的两组中位数为 31.39 和 34.65 ms，超出 32.96 ms 上限。两条对应样本的进程 CPU 时间均为 31.25 ms，差异原因仍未确定。随包状态为 `performance-pending`。[试验与复测记录](../../dev/release-materials/provenance/lsp-win-scheduling-and-small-file-20261203.json)
+
 ## Windows x64 发布性能复验
 
 同版本校准扩大到每场景 8 对进程后，2,880 次请求及 192 个进程全部完成。校准仍有 21 项超限，其中 19 项为往返时延，2 项为 CPU 中位数。1,440 对请求报告的分析工作计数一致，最低可用提交额度为 8.89 GiB。已通过候选对照的 0.136 仍处于 `performance-pending`。[八对进程的正式校准记录](../../dev/release-materials/provenance/lsp-win-calibration-eight-pairs-20261202.json)

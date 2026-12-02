@@ -1,0 +1,253 @@
+{
+  "status": "performance-pending",
+  "installedVersion": "0.110",
+  "candidateVersion": "0.136",
+  "candidate": {
+    "path": "E:/codex-test-materials/xlang-lsp-0177-node-share-layout-20261202/candidate-report.json",
+    "sha256": "d1761fa85208bebadaa1881e013e513e7da829a8b6b4500b602c7d6c352f1f6a"
+  },
+  "schedulerDiagnosis": {
+    "path": "E:/codex-test-materials/xlang-lsp-0178-scheduling-calibration-20261203/scheduler-analysis.json",
+    "sha256": "0ca8ecba60e74731a1e31bf2aa3ec93206ef90db8672ffc028566a79be0ea441"
+  },
+  "controls": {
+    "normal": {
+      "passed": 20,
+      "total": 28,
+      "medianAggregateCpuPercent": 73.103
+    },
+    "above-normal": {
+      "passed": 21,
+      "total": 28,
+      "medianAggregateCpuPercent": 70.856
+    }
+  },
+  "comparisonSensitivity": {
+    "report": {
+      "path": "E:/codex-test-materials/xlang-lsp-0178-scheduling-calibration-20261203/verified-comparison-sensitivity.json",
+      "sha256": "d72a0c70ed366fffb2c08ec28cf71330e1cc82e16e0df8d1ec839296b14018eb"
+    },
+    "script": {
+      "path": "D:/GIT/x-lang/ide/tools/inspect_lsp_comparison.py",
+      "sha256": "0ca21d402d1afd724cd2d12ff47aa829f4e7fb75c5514585ccc3ded8a780557c"
+    },
+    "negativeDigestCheck": {
+      "path": "E:/codex-test-materials/xlang-lsp-0178-scheduling-calibration-20261203/damaged-receipt/negative.log",
+      "sha256": "202a53709aa2870cba974c1b37fb59c552f18f36ae60927401cf57d59bfddd73"
+    },
+    "trials": 48,
+    "sensitiveTrials": 4,
+    "sensitiveGates": 3
+  },
+  "targetedRuns": {
+    "server-defaults": {
+      "calibration": {
+        "result": {
+          "path": "E:/codex-test-materials/xlang-lsp-0178-scheduling-calibration-20261203/small-calibration/result.json",
+          "sha256": "2b859dfc5d4b8f516067927363d6a65c2627b4c8638957a6834a79cef3e8c035"
+        },
+        "plan": {
+          "path": "E:/codex-test-materials/xlang-lsp-0178-scheduling-calibration-20261203/small-calibration/plan.json",
+          "sha256": "fd7aee1196aa5b2481d9acc19d974b36ff029a6cae12ef3372040b760ec162d2"
+        },
+        "status": "calibration-failed",
+        "gates": 14,
+        "passed": 11,
+        "requests": 1440,
+        "processes": 96,
+        "pairsPerCase": 24,
+        "clock": {
+          "coldAndFirstP50Ms": {
+            "32-single-literal": {
+              "cold": {
+                "baseline": 67.094,
+                "candidate": 69.2555
+              },
+              "first": {
+                "baseline": 15.1847,
+                "candidate": 14.3452
+              }
+            },
+            "32-single-declaration": {
+              "cold": {
+                "baseline": 68.7198,
+                "candidate": 70.7835
+              },
+              "first": {
+                "baseline": 34.6474,
+                "candidate": 32.4068
+              }
+            }
+          }
+        },
+        "failures": [
+          {
+            "name": "32-single-literal/first/wireP50",
+            "actual": 15.1847,
+            "limit": 15.062460000000002,
+            "passed": false,
+            "baseline": 15.1847,
+            "candidate": 14.3452,
+            "ratio": 1.05
+          },
+          {
+            "name": "32-single-declaration/first/wireP50",
+            "actual": 34.6474,
+            "limit": 34.027139999999996,
+            "passed": false,
+            "baseline": 34.6474,
+            "candidate": 32.4068,
+            "ratio": 1.05
+          },
+          {
+            "name": "32-single-declaration/hot/wireP95",
+            "actual": 30.3169,
+            "limit": 30.20346,
+            "passed": false,
+            "baseline": 30.3169,
+            "candidate": 28.7652
+          }
+        ]
+      },
+      "comparison": {
+        "result": {
+          "path": "E:/codex-test-materials/xlang-lsp-0178-scheduling-calibration-20261203/small-comparison/result.json",
+          "sha256": "bf622d9e10f30f749d3efb6d2f9acb88f71ba5f806a777f960219d0e5c34c4fb"
+        },
+        "plan": {
+          "path": "E:/codex-test-materials/xlang-lsp-0178-scheduling-calibration-20261203/small-comparison/plan.json",
+          "sha256": "6777512bbead495d00b0d561c6cd4777f340cfbc9235bacd79a3c009c6f3b0c8"
+        },
+        "status": "passed",
+        "gates": 16,
+        "passed": 16,
+        "requests": 1440,
+        "processes": 96,
+        "pairsPerCase": 24,
+        "clock": {
+          "coldAndFirstP50Ms": {
+            "32-single-literal": {
+              "cold": {
+                "baseline": 70.0574,
+                "candidate": 63.9123
+              },
+              "first": {
+                "baseline": 14.7556,
+                "candidate": 12.6807
+              }
+            },
+            "32-single-declaration": {
+              "cold": {
+                "baseline": 73.8347,
+                "candidate": 68.9272
+              },
+              "first": {
+                "baseline": 35.3325,
+                "candidate": 32.2003
+              }
+            }
+          }
+        },
+        "failures": []
+      }
+    },
+    "release-options": {
+      "calibration": {
+        "result": {
+          "path": "E:/codex-test-materials/xlang-lsp-0178-scheduling-calibration-20261203/small-release-calibration/result.json",
+          "sha256": "a38a0240bddf704665369f254c6cacab2eb2fe953b6daf9d7f07f20705f318ce"
+        },
+        "plan": {
+          "path": "E:/codex-test-materials/xlang-lsp-0178-scheduling-calibration-20261203/small-release-calibration/plan.json",
+          "sha256": "391c4f015bcdf04190492169f9ae3f223ea8aeed994de13ee4575fa3d525d912"
+        },
+        "status": "calibration-failed",
+        "gates": 14,
+        "passed": 13,
+        "requests": 1440,
+        "processes": 96,
+        "pairsPerCase": 24,
+        "clock": {
+          "coldAndFirstP50Ms": {
+            "32-single-literal": {
+              "cold": {
+                "baseline": 63.6539,
+                "candidate": 64.4371
+              },
+              "first": {
+                "baseline": 13.3029,
+                "candidate": 13.2924
+              }
+            },
+            "32-single-declaration": {
+              "cold": {
+                "baseline": 67.5837,
+                "candidate": 68.9455
+              },
+              "first": {
+                "baseline": 31.3918,
+                "candidate": 34.6517
+              }
+            }
+          }
+        },
+        "failures": [
+          {
+            "name": "32-single-declaration/first/wireP50",
+            "actual": 34.6517,
+            "limit": 32.96139,
+            "passed": false,
+            "baseline": 31.3918,
+            "candidate": 34.6517,
+            "ratio": 1.05
+          }
+        ]
+      },
+      "comparison": {
+        "result": {
+          "path": "E:/codex-test-materials/xlang-lsp-0178-scheduling-calibration-20261203/small-release-comparison/result.json",
+          "sha256": "7991f69712e83830e3c06b9219608eb99161b70b739e167f3b64eb2ba0265e75"
+        },
+        "plan": {
+          "path": "E:/codex-test-materials/xlang-lsp-0178-scheduling-calibration-20261203/small-release-comparison/plan.json",
+          "sha256": "8cd9a3e6377acba962ac2f683299735f4f8b743e2b643d1ab84c5af327f8d524"
+        },
+        "status": "passed",
+        "gates": 16,
+        "passed": 16,
+        "requests": 1440,
+        "processes": 96,
+        "pairsPerCase": 24,
+        "clock": {
+          "coldAndFirstP50Ms": {
+            "32-single-literal": {
+              "cold": {
+                "baseline": 68.3429,
+                "candidate": 60.6411
+              },
+              "first": {
+                "baseline": 13.6289,
+                "candidate": 11.9568
+              }
+            },
+            "32-single-declaration": {
+              "cold": {
+                "baseline": 67.5062,
+                "candidate": 65.224
+              },
+              "first": {
+                "baseline": 31.928,
+                "candidate": 31.1774
+              }
+            }
+          }
+        },
+        "failures": []
+      }
+    }
+  },
+  "releaseCalibrationAttribution": {
+    "path": "E:/codex-test-materials/xlang-lsp-0178-scheduling-calibration-20261203/small-release-calibration-attribution.json",
+    "sha256": "754c82a9198cdcd736ec808edb75b34a8ba843618530798ca40bd952a8494d87"
+  }
+}
