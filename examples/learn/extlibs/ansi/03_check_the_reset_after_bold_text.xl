@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/extlibs/ansi/03_check_the_reset_after_bold_text.xl
+// 需要 Windows 或 Linux x64 发行目录中的 ansi 1.0.0。
+// 预期逐行输出 true、ready。把正文换成 urgent，观察复位序列仍在末尾。
+
+import ansi
+
+string text = "ready"
+string styled = ansi.bold(text)
+println(styled == "\x1b[1m" + text + ansi.reset())
+println(ansi.strip(styled))

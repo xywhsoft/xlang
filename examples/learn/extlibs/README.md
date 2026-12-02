@@ -14,6 +14,7 @@
 
 - [用路径读取 YAML 标量](yaml/01_read_scalar.xl)
 - [读取 YAML 序列的长度和元素](yaml/02_read_sequence.xl)
+- [读取含井号的 YAML 引号值](yaml/06_keep_a_hash_inside_a_quoted_scalar.xl)
 - [检查 YAML 解析失败](yaml/03_invalid_document.xl)
 - [输出 YAML 文档并读回](yaml/04_emit_and_read.xl)
 - [综合练习：从 YAML 配置生成库存报告](yaml/05_stock_report.xl)
@@ -46,11 +47,12 @@
 
 ### vCard 1.0.0
 
-先读显示名，再处理折行和转义。
+先读显示名，再处理折行与转义，最后生成带多个邮箱的名片。
 
 - [从电子名片读取显示名](vcard/01_read_name.xl)
 - [读取写在两行上的名片值](vcard/02_unfold_name.xl)
 - [恢复名片备注里的换行](vcard/03_unescape_note.xl)
+- [生成名片并读回两条邮箱字段](vcard/04_build_and_read_two_email_fields.xl)
 
 ## 版本选择
 
@@ -192,10 +194,7 @@
 
 ### ANSI 1.0.0
 
-从去除颜色样式开始，再计算文字实际占用的终端列数。
-
-- [从终端样式文本提取纯文本](ansi/01_strip_style.xl)
-- [计算有颜色的文字占几列](ansi/02_display_width.xl)
+- [ANSI 样式、列宽与对齐](ansi/README.md)
 
 ### Progress 1.0.0（Windows）
 
@@ -883,5 +882,4 @@ xvfb-run -a -s '-screen 0 800x600x24' env LIBGL_ALWAYS_SOFTWARE=1 python3 -X utf
 
 ### Chardet 1.0.0（Windows）
 
-- [用原始字节猜测编码](chardet/01_detect_text_encoding.xl)
-- [分别检查 BOM 和 UTF-8 合法性](chardet/02_check_bom_and_content.xl)
+- [Chardet 编码猜测、字节校验与文件](chardet/README.md)

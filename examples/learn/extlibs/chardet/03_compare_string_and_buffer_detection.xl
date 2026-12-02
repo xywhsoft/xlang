@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/extlibs/chardet/03_compare_string_and_buffer_detection.xl
+// 需要 Windows x64 发行目录中的 Chardet 1.0.0。
+// 预期逐行输出 UTF-8、true、90。把文本换成 tea，观察置信等级变化。
+
+import chardet
+
+string text = "你好"
+Buffer bytesView = Buffer(text)
+println(chardet.detect(text))
+println(chardet.detect(text) == chardet.detect(bytesView))
+println(chardet.confidence(bytesView))

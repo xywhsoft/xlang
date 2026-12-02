@@ -1,0 +1,23 @@
+// 运行 xl run examples/learn/extlibs/chardet/09_read_a_utf8_file_after_a_bom_check.xl
+// 需要 Windows x64 发行目录中的 Chardet 1.0.0。需要可写的临时目录。
+// 预期逐行输出 3、tea。把文件正文字节改成 72696365，观察输出 rice。
+
+import chardet
+
+string folder = dir.temp("", "xlang-utf8-bom-", "")
+try
+    string filename = path.join(folder, "input.txt")
+    assert file.writeBytes(filename, Buffer.fromHex("efbbbf746561").toBytes())
+
+    Buffer input = Buffer(file.readBytes(filename))
+    assert chardet.detect(input) == "UTF-8-BOM" and chardet.isUtf8(input)
+    int prefix = chardet.bomSize(input)
+    println(prefix)
+    Buffer text = Buffer()
+    for index in range(input.len() - prefix)
+        text.appendByte(input.byteAt(prefix + index))
+    end
+    println(encoding.decodeUtf8(text.toBytes()))
+finally
+    assert dir.delete(folder)
+end

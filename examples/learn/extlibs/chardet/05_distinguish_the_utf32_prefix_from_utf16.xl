@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/chardet/05_distinguish_the_utf32_prefix_from_utf16.xl
+// 需要 Windows x64 发行目录中的 Chardet 1.0.0。
+// 预期逐行输出 UTF-16LE、2、UTF-32LE、4。把第二份样本改成大端 UTF-32 的 0000feff00000041，再检查结果。
+
+import chardet
+
+Buffer utf16 = Buffer.fromHex("fffe4100")
+Buffer utf32 = Buffer.fromHex("fffe000041000000")
+println(chardet.detect(utf16))
+println(chardet.bomSize(utf16))
+println(chardet.detect(utf32))
+println(chardet.bomSize(utf32))

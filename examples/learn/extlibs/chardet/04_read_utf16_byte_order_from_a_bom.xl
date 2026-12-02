@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/extlibs/chardet/04_read_utf16_byte_order_from_a_bom.xl
+// 需要 Windows x64 发行目录中的 Chardet 1.0.0。
+// 预期逐行输出 UTF-16LE、UTF-16BE、true。把两个样本中的字母 A 改成 B，再比较 BOM 长度。
+
+import chardet
+
+Buffer little = Buffer.fromHex("fffe4100")
+Buffer big = Buffer.fromHex("feff0041")
+println(chardet.detect(little))
+println(chardet.detect(big))
+println(chardet.bomSize(little) == chardet.bomSize(big))

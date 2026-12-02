@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/vcard/04_build_and_read_two_email_fields.xl
+// 需要 Windows 或 Linux x64 发行目录中的 vcard 1.0.0。
+// 预期逐行输出 true、2、work@example.com。把第二条邮箱换成 office@example.com，再读回。
+
+import vcard
+
+var contact = {"fn": "Lin", "n": "Lin;;;;",
+               "email": ["home@example.com", "work@example.com"]}
+string wire = vcard.build(contact)
+var restored = vcard.parse(wire)
+println(wire.contains("\r\n"))
+println(restored["email"].length)
+println(string(restored["email"][1]))

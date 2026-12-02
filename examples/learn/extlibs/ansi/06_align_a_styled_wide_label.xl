@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/ansi/06_align_a_styled_wide_label.xl
+// 需要 Windows 或 Linux x64 发行目录中的 ansi 1.0.0。
+// 预期逐行输出 [   A中文]、8。把标签换成 茶，再观察它左边的空格数。
+
+import ansi
+
+int columns = 8
+string label = ansi.fg("A中文", 32)
+int padding = columns - ansi.displayWidth(label)
+string aligned = string.repeat(" ", padding) + label
+println("[" + ansi.strip(aligned) + "]")
+println(ansi.displayWidth(aligned))

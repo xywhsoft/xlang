@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/extlibs/chardet/06_handle_empty_input_without_guessing_an_encoding.xl
+// 需要 Windows x64 发行目录中的 Chardet 1.0.0。
+// 预期逐行输出 UNKNOWN、0、true。往空缓冲区加入字节 41，再检查检测和校验结果。
+
+import chardet
+
+Buffer sample = Buffer()
+println(chardet.detect(sample))
+println(chardet.confidence(sample))
+println(chardet.isUtf8(sample))

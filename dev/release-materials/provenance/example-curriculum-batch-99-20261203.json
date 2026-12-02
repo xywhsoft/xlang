@@ -1,0 +1,79 @@
+{
+  "schema": "xlang-curriculum-acceptance-summary-1",
+  "originalSchema": 1,
+  "curriculum": "examples/learn",
+  "date": "2026-12-03",
+  "batch": 99,
+  "previousReceipt": "dev/release-materials/provenance/example-curriculum-batch-98-20261203.json",
+  "externalPublishPerformed": false,
+  "qualifiedLessonsRetainedFromPreviousReceipt": {
+    "win_x64": 1238,
+    "linux_x64": 818
+  },
+  "newLessonsRetested": {
+    "win_x64": 28,
+    "linux_x64": 19
+  },
+  "newWindowsLessons": [
+    "extlibs/chardet/03_compare_string_and_buffer_detection.xl",
+    "extlibs/chardet/04_read_utf16_byte_order_from_a_bom.xl",
+    "extlibs/chardet/05_distinguish_the_utf32_prefix_from_utf16.xl",
+    "extlibs/chardet/06_handle_empty_input_without_guessing_an_encoding.xl",
+    "extlibs/chardet/07_distinguish_ascii_from_printable_text.xl",
+    "extlibs/chardet/08_detect_a_truncated_utf8_character.xl",
+    "extlibs/chardet/09_read_a_utf8_file_after_a_bom_check.xl"
+  ],
+  "newPortableLessons": [
+    "extlibs/ansi/03_check_the_reset_after_bold_text.xl",
+    "extlibs/ansi/04_compare_palette_and_rgb_controls.xl",
+    "extlibs/ansi/05_count_columns_for_a_combining_mark.xl",
+    "extlibs/ansi/06_align_a_styled_wide_label.xl",
+    "extlibs/ansi/07_remove_a_title_sequence_from_saved_text.xl",
+    "extlibs/ansi/08_handle_an_out_of_range_palette_index.xl",
+    "extlibs/ansi/09_inspect_a_cursor_move_as_text.xl",
+    "extlibs/vcard/04_build_and_read_two_email_fields.xl",
+    "extlibs/yaml/06_keep_a_hash_inside_a_quoted_scalar.xl"
+  ],
+  "linuxRegressionLessons": [],
+  "runnerSourceSha256": "10fe8d5f61c0d8cbe2c45b47d241e865b73b94ca3014577b33c8d61970baec39",
+  "inventorySourceSha256": "e445570a7715ed09bc040509f3985fc0914fa2b39508d00da9ad1a1e39f5164b",
+  "exerciseResults": {
+    "win_x64": {
+      "exercises": 16,
+      "check": {
+        "passed": 16,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 16,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 16,
+        "failed": 0
+      }
+    },
+    "linux_x64": {
+      "exercises": 9,
+      "check": {
+        "passed": 9,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 9,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 9,
+        "failed": 0
+      }
+    }
+  },
+  "originalReport": {
+    "path": "dev/release-materials/provenance/example-curriculum-batch-99-20261203.json",
+    "gitBlob": "cd2f9ec915d97ca535d2f6dfad362133214da5e2",
+    "bytes": 1135665,
+    "sha256": "9db6292d22932518e271e82ed073fc9390c1434ec8add9ea1bb5e37173fe1de4",
+    "materialsIndex": "dev/release-materials/curriculum-acceptance-materials-index.json"
+  }
+}

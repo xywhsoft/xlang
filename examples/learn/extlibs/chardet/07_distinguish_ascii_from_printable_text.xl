@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/extlibs/chardet/07_distinguish_ascii_from_printable_text.xl
+// 需要 Windows x64 发行目录中的 Chardet 1.0.0。
+// 预期逐行输出 true、true。把末尾的 41 改为 ff，重新检查两项布尔结果。
+
+import chardet
+
+Buffer raw = Buffer.fromHex("001b41")
+println(chardet.isAscii(raw))
+println(chardet.isUtf8(raw))

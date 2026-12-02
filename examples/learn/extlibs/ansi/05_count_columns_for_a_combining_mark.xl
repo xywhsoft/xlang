@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/extlibs/ansi/05_count_columns_for_a_combining_mark.xl
+// 需要 Windows 或 Linux x64 发行目录中的 ansi 1.0.0。
+// 预期逐行输出 3、1。把字母后的重音符去掉，观察字节数与列宽。
+
+import ansi
+
+// e 后面跟一个组合重音符。
+string label = "e\xcc\x81"
+println(string.byteLen(label))
+println(ansi.displayWidth(label))

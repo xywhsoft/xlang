@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/extlibs/ansi/09_inspect_a_cursor_move_as_text.xl
+// 需要 Windows 或 Linux x64 发行目录中的 ansi 1.0.0。
+// 预期逐行输出 true、row。把向上移动的行数改成 4，比较它与固定两行序列的差别。
+
+import ansi
+
+string move = ansi.up(2)
+// 先比较序列，再输出剥离后的正文。
+println(move == "\x1b[2A")
+println(ansi.strip(move + "row"))

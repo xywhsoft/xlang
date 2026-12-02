@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/extlibs/ansi/07_remove_a_title_sequence_from_saved_text.xl
+// 需要 Windows 或 Linux x64 发行目录中的 ansi 1.0.0。
+// 预期逐行输出 ready、5。把正文换成 ok，观察去除标题后剩余的列数。
+
+import ansi
+
+string status = ansi.title("inventory") + ansi.bold("ready")
+println(ansi.strip(status))
+println(ansi.displayWidth(status))

@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/yaml/06_keep_a_hash_inside_a_quoted_scalar.xl
+// 需要 Windows 或 Linux x64 发行目录中的 yaml 2.0.0。
+// 预期逐行输出 tea # local、true。把引号值改成 rice # stock，比较读回值和重新输出后的值。
+
+import yaml
+
+string source = "label: \"tea # local\" # visible to readers\n"
+yaml.Document document = yaml.parse(source)
+string label = document.scalar("/label") ?? ""
+println(label)
+
+yaml.Document emitted = yaml.parse(document.emit())
+println((emitted.scalar("/label") ?? "") == label)

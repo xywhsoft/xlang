@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/ansi/08_handle_an_out_of_range_palette_index.xl
+// 需要 Windows 或 Linux x64 发行目录中的 ansi 1.0.0。
+// 预期逐行输出 invalid color、ready。把 300 改成 120，观察第一段能否得到正文。
+
+import ansi
+
+try
+    println(ansi.strip(ansi.fg256("draft", 300)))
+catch ValueError error
+    println("invalid color")
+end
+println(ansi.strip(ansi.fg256("ready", 17)))

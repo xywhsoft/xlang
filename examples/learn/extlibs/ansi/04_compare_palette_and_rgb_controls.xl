@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/extlibs/ansi/04_compare_palette_and_rgb_controls.xl
+// 需要 Windows 或 Linux x64 发行目录中的 ansi 1.0.0。
+// 预期逐行输出 true、true。把调色板编号换成 18，再比较第一条是否与固定序列相等。
+
+import ansi
+
+string indexed = ansi.fg256("x", 17)
+string rgb = ansi.fgTrue("x", 1, 2, 3)
+println(indexed == "\x1b[38;5;17mx\x1b[0m")
+println(rgb == "\x1b[38;2;1;2;3mx\x1b[0m")

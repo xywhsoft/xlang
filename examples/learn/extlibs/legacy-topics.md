@@ -6,6 +6,10 @@
 
 | 原版脚本 | 逐课入口 | 深入练习 |
 | --- | --- | --- |
+| `data_format/ansi.xl` | [对照调色板和 RGB](ansi/04_compare_palette_and_rgb_controls.xl)、[按列对齐宽字符标签](ansi/06_align_a_styled_wide_label.xl)、[提取纯文本](ansi/01_strip_style.xl) | 原版将多种样式和终端对齐放在同一份脚本里，并输出可保存的明文。 |
+| `data_format/chardet_basic.xl` | [比较字符串和缓冲区](chardet/03_compare_string_and_buffer_detection.xl)、[从 BOM 识别字节序](chardet/04_read_utf16_byte_order_from_a_bom.xl)、[校验截断 UTF-8](chardet/08_detect_a_truncated_utf8_character.xl) | 原版还对照空输入、只有 BOM 的输入和混有非法字节的输入。 |
+| `data_format/vcard.xl` | [读取显示名](vcard/01_read_name.xl)、[生成并读回多个邮箱](vcard/04_build_and_read_two_email_fields.xl) | 原版核对整份 vCard 3.0 的 CRLF 输出，并支持指定保存路径。 |
+| `data_format/yaml.xl` | [读取序列](yaml/02_read_sequence.xl)、[保留引号值中的井号](yaml/06_keep_a_hash_inside_a_quoted_scalar.xl)、[输出并读回文档](yaml/04_emit_and_read.xl) | 原版同时演示序列、引号值、缺失路径和输出后的重新解析。 |
 | `data_format/json_patch.xl` | [查找嵌套字段](json-patch/01_nested_pointer.xl)、[数组追加](json-patch/06_append_an_item_to_a_json_array.xl)、[合并删除](json-patch/12_remove_a_field_with_a_merge_patch.xl) | 原版组合多步补丁，打印修改结果，再核对输入文档。 |
 | `data_format/csv.xl` | [读取跨行字段](csv/04_read_a_quoted_field_across_lines.xl)、[按表头写字典行](csv/05_write_dictionary_columns_in_header_order.xl) | 原版写出含中文、引号和换行的记录后按列名读回。 |
 | `data_format/csv_basic.xl` | [按表头写入](csv/05_write_dictionary_columns_in_header_order.xl)、[保留含制表符的字段](csv/06_quote_a_tab_inside_a_tsv_field.xl)、[处理未闭合引号](csv/08_handle_an_unterminated_csv_field.xl) | 原版在一份程序中比较逐行处理、整表写出和语法错误。 |

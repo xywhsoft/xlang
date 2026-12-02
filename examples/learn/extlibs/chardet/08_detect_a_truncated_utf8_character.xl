@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/extlibs/chardet/08_detect_a_truncated_utf8_character.xl
+// 需要 Windows x64 发行目录中的 Chardet 1.0.0。
+// 预期逐行输出 false、true。给第一份输入补上 ac，再检查它是否合法。
+
+import chardet
+
+Buffer incomplete = Buffer.fromHex("e282")
+Buffer complete = Buffer.fromHex("e282ac")
+println(chardet.isUtf8(incomplete))
+println(chardet.isUtf8(complete))

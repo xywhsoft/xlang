@@ -9567,6 +9567,76 @@
       }
     },
     {
+      "path": "extlibs/ansi/03_check_the_reset_after_bold_text.xl",
+      "title": "检查粗体文本后的样式复位",
+      "stdout": "true\nready\n",
+      "stderr": "",
+      "extension": {
+        "name": "ansi",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "path": "extlibs/ansi/04_compare_palette_and_rgb_controls.xl",
+      "title": "对照调色板编号和 RGB 序列",
+      "stdout": "true\ntrue\n",
+      "stderr": "",
+      "extension": {
+        "name": "ansi",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "path": "extlibs/ansi/05_count_columns_for_a_combining_mark.xl",
+      "title": "区分 UTF-8 字节数与组合符列宽",
+      "stdout": "3\n1\n",
+      "stderr": "",
+      "extension": {
+        "name": "ansi",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "path": "extlibs/ansi/06_align_a_styled_wide_label.xl",
+      "title": "按终端列数对齐宽字符标签",
+      "stdout": "[   A中文]\n8\n",
+      "stderr": "",
+      "extension": {
+        "name": "ansi",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "path": "extlibs/ansi/07_remove_a_title_sequence_from_saved_text.xl",
+      "title": "去掉日志中的终端标题序列",
+      "stdout": "ready\n5\n",
+      "stderr": "",
+      "extension": {
+        "name": "ansi",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "path": "extlibs/ansi/08_handle_an_out_of_range_palette_index.xl",
+      "title": "处理越界的颜色编号",
+      "stdout": "invalid color\nready\n",
+      "stderr": "",
+      "extension": {
+        "name": "ansi",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "path": "extlibs/ansi/09_inspect_a_cursor_move_as_text.xl",
+      "title": "检查光标移动序列的字节",
+      "stdout": "true\nrow\n",
+      "stderr": "",
+      "extension": {
+        "name": "ansi",
+        "version": "1.0.0"
+      }
+    },
+    {
       "path": "extlibs/bloom/01_screen_missing_keys.xl",
       "title": "用过滤器排除不在集合中的键",
       "stdout": "tea: maybe\nsoup: missing\n",
@@ -10050,6 +10120,97 @@
       "path": "extlibs/chardet/02_check_bom_and_content.xl",
       "title": "分别检查 BOM 和 UTF-8 合法性",
       "stdout": "UTF-8-BOM\n3\nfalse\n",
+      "extension": {
+        "name": "chardet",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/chardet/03_compare_string_and_buffer_detection.xl",
+      "title": "比较字符串与原始字节的识别结果",
+      "stdout": "UTF-8\ntrue\n90\n",
+      "stderr": "",
+      "extension": {
+        "name": "chardet",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/chardet/04_read_utf16_byte_order_from_a_bom.xl",
+      "title": "从 UTF-16 BOM 取得字节顺序",
+      "stdout": "UTF-16LE\nUTF-16BE\ntrue\n",
+      "stderr": "",
+      "extension": {
+        "name": "chardet",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/chardet/05_distinguish_the_utf32_prefix_from_utf16.xl",
+      "title": "区分 UTF-16 和 UTF-32 的相同起始字节",
+      "stdout": "UTF-16LE\n2\nUTF-32LE\n4\n",
+      "stderr": "",
+      "extension": {
+        "name": "chardet",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/chardet/06_handle_empty_input_without_guessing_an_encoding.xl",
+      "title": "解释空输入的检测与校验结果",
+      "stdout": "UNKNOWN\n0\ntrue\n",
+      "stderr": "",
+      "extension": {
+        "name": "chardet",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/chardet/07_distinguish_ascii_from_printable_text.xl",
+      "title": "检查含零字节和控制字节的 ASCII",
+      "stdout": "true\ntrue\n",
+      "stderr": "",
+      "extension": {
+        "name": "chardet",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/chardet/08_detect_a_truncated_utf8_character.xl",
+      "title": "验证截断和完整的 UTF-8 字符",
+      "stdout": "false\ntrue\n",
+      "stderr": "",
+      "extension": {
+        "name": "chardet",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/chardet/09_read_a_utf8_file_after_a_bom_check.xl",
+      "title": "检查文件编码后读取 UTF-8 正文",
+      "stdout": "3\ntea\n",
+      "stderr": "",
       "extension": {
         "name": "chardet",
         "version": "1.0.0"
@@ -12755,6 +12916,16 @@
       }
     },
     {
+      "path": "extlibs/vcard/04_build_and_read_two_email_fields.xl",
+      "title": "生成名片并读回两条邮箱字段",
+      "stdout": "true\n2\nwork@example.com\n",
+      "stderr": "",
+      "extension": {
+        "name": "vcard",
+        "version": "1.0.0"
+      }
+    },
+    {
       "path": "extlibs/xge/01_create_shape.xl",
       "title": "创建二维路径并释放形状",
       "stdout": "7\n",
@@ -13251,6 +13422,16 @@
       "path": "extlibs/yaml/05_stock_report.xl",
       "title": "综合练习：从 YAML 配置生成库存报告",
       "stdout": "tea: 3\nrice: 7\n",
+      "extension": {
+        "name": "yaml",
+        "version": "2.0.0"
+      }
+    },
+    {
+      "path": "extlibs/yaml/06_keep_a_hash_inside_a_quoted_scalar.xl",
+      "title": "读回带井号的 YAML 引号值",
+      "stdout": "tea # local\ntrue\n",
+      "stderr": "",
       "extension": {
         "name": "yaml",
         "version": "2.0.0"
