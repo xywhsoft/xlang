@@ -8,6 +8,6 @@ try
     // 第二行正好是第一行的两倍，因此矩阵没有逆。
     auto a, b, c, d = linalg.inverse2(1.0, 2.0, 2.0, 4.0)
     println("invertible")
-catch ValueError
+catch ValueError error
     println("singular")
 end

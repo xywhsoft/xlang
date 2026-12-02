@@ -18,7 +18,7 @@ func main(...) as int
             string stored = xacme.Store.LoadAccount(root, directoryUrl)
             assert string.byteLen(stored) > 0
             println("available")
-        catch LookupError
+        catch LookupError error
             println("missing")
         end
     finally

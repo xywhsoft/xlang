@@ -11,7 +11,7 @@ bool rejected = false
 try
     auto definition = xge.parseParticleDefinition("{", error=diagnostics)
     definition.close()
-catch RuntimeError
+catch IOError error
     rejected = true
 end
 

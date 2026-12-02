@@ -15,7 +15,7 @@ func main(...) as int
     bool failed = false
     try
         assert reader.next(4) == null
-    catch IOError
+    catch IOError error
         failed = true
     end
     println(failed)

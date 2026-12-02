@@ -6,6 +6,6 @@ try
     // 系统启动器的目标使用零结尾文本。内嵌零字节触发参数验证。
     process.open("draft.txt\0ignored")
     assert false
-catch ValueError
+catch ValueError error
     println("invalid target")
 end

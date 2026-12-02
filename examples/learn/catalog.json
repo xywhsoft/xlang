@@ -350,6 +350,18 @@
       "stdout": "FileError\nmissing fixture\n"
     },
     {
+      "path": "language/05-errors/04_inspect_any_caught_error.xl",
+      "title": "读取任意捕获到的异常种类和消息",
+      "stdout": "FileError\nmissing report\n",
+      "stderr": ""
+    },
+    {
+      "path": "language/05-errors/05_handle_specific_errors_before_a_fallback.xl",
+      "title": "先分类处理，再接收其余异常",
+      "stdout": "file\nvalue\nother: RuntimeError\n",
+      "stderr": ""
+    },
+    {
       "path": "language/06-objects/01_constructor.xl",
       "title": "用构造函数设置对象字段",
       "stdout": "tea\n"

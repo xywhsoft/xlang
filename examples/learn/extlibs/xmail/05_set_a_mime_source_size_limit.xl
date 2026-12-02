@@ -11,7 +11,7 @@ int firstLimit = size - 1
 bool rejected = false
 try
     xmail.parseLimits(source, 0, 0, firstLimit, 0)
-catch ValueError
+catch RangeError error
     rejected = true
 end
 println(rejected)

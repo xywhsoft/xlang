@@ -17,7 +17,7 @@ println(xmail.valid(fields))
 fields["from"] = xmail.address("bad address")
 try
     println(xmail.valid(fields))
-catch IOError
+catch IOError error
     // 发行包通过异常报告原生地址检查失败。
     println(false)
 end

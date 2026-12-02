@@ -35,7 +35,7 @@
 | `generics/generics.xl` | [调用泛型函数](03-functions/06_generic_function.xl)、[泛型类](06-objects/07_generic_class.xl) | 原版包含更多类型组合和数组。 |
 | `generics/generic_constraints.xl` | [可比较约束](03-functions/14_compare_constrained_types.xl) | 原版还展示继承约束与 `cloneable`。 |
 | `generics/generic_class_iter.xl` | [让 for 遍历泛型对象](06-objects/19_iterate_generic_pair.xl) | 原版还在循环中同时取出索引和值。 |
-| `errors/error_model.xl` | [匹配错误父类](05-errors/03_catch_error_category.xl)、[捕捉异步错误](09-async/03_catch_await_error.xl) | 原版还演示断言错误以及 Future 的 `catch`。 |
+| `errors/error_model.xl` | [匹配错误父类](05-errors/03_catch_error_category.xl)、[读取捕获到的异常信息](05-errors/04_inspect_any_caught_error.xl)、[先分类再处理其余异常](05-errors/05_handle_specific_errors_before_a_fallback.xl)、[捕捉异步错误](09-async/03_catch_await_error.xl) | 原版还演示断言错误以及 Future 的 `catch`。 |
 | `concurrency/concurrency.xl` | [等待异步结果](09-async/01_await_value.xl)、[工作线程汇总](../stdlib/15-concurrent/15_sum_with_worker.xl) | 原版还有异步结果类型和异步函数中的错误清理。 |
 | `concurrency/task_api.xl` | [调度普通函数](09-async/02_spawn_function.xl)、[等待任务组](../stdlib/15-concurrent/10_join_task_group.xl) | 原版还演示 `task.all`、`task.race` 和结果取消。 |
 | `concurrency/async_task_wait.xl` | [等待异步结果](09-async/01_await_value.xl)、[转换 Future 成功结果](../stdlib/15-concurrent/09_map_future_result.xl) | 原版继续检查 Future 的状态、限时等待和 `task.whenAny`。 |

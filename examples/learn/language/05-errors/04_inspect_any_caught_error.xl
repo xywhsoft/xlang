@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/language/05-errors/04_inspect_any_caught_error.xl
+// 预期输出 FileError 和 missing report。
+// 把 FileError 换成 ValueError，比较捕获到的种类和消息。
+
+try
+    throw FileError "missing report"
+catch error
+    // 单参数 catch 将任意异常绑定到 error。
+    println(error.kind)
+    println(error.message)
+end

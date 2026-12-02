@@ -11,7 +11,7 @@ func showStatus(string reply)
         string fields = volc.sts.credentials_json(reply)
         assert fields != ""
         println("accepted")
-    catch ValueError
+    catch ValueError error
         println("missing field")
     end
 end

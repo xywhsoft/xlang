@@ -9,6 +9,6 @@ float inputX = 0.0
 try
     auto x, y = linalg.normalize2(inputX, 0.0)
     println(math.abs(linalg.mag2(x, y) - 1.0) < 0.000001)
-catch ValueError
+catch ValueError error
     println("zero vector")
 end

@@ -10,7 +10,7 @@ func main(...) as int
         // maxOutput 约束解压结果的字节数。
         Buffer restored = lzma.decompress(packed, maxOutput = 4)
         println(restored.text())
-    catch RangeError
+    catch RangeError error
         println("output too large")
     end
     return 0

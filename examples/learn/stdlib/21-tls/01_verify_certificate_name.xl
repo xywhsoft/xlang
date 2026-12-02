@@ -8,7 +8,7 @@ func verdict(TlsVerifier verifier, array<Certificate> chain, string name) as str
     try
         verifier.verifyServer(chain, name)
         return "accepted"
-    catch NetworkError
+    catch NetworkError error
         return "rejected"
     end
 end

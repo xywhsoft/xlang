@@ -15,7 +15,7 @@ println(graph.isDag(steps))
 bool rejected = false
 try
     graph.topoSort(steps)
-catch ValueError
+catch ValueError error
     rejected = true
 end
 println(rejected)

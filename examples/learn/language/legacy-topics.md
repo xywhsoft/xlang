@@ -17,5 +17,5 @@
 | `09_class_lifecycle.xl` | [构造](06-objects/01_constructor.xl)、[继承](06-objects/05_inheritance.xl)、[作用域析构](06-objects/08_destroy_scope.xl)、[继承链的析构](06-objects/24_release_base_and_derived.xl) | 在析构中记录基类对象的状态。 |
 | `10_c_interop_and_native_class.xl` | [从 xlang 调用 C](08-interop/01_call_c.xl) | 原生类与资源的借用和拥有。 |
 | `11_export_to_c.xl` | [从 C 使用 xlang 共享库](08-interop/README.md) | 使用现行 SDK 和 ABI 核验原版导出的调用。 |
-| `12_errors_and_docs.xl` | [捕捉错误](05-errors/01_catch_value_error.xl)、[运行 finally](05-errors/02_run_finally.xl)、[写文档块](07-modules/02_document_function.xl)、[在文档中写调用](07-modules/03_document_a_call.xl) | 在同一函数中写文档、验证输入和抛错。 |
+| `12_errors_and_docs.xl` | [捕捉错误](05-errors/01_catch_value_error.xl)、[先分类再处理其余异常](05-errors/05_handle_specific_errors_before_a_fallback.xl)、[运行 finally](05-errors/02_run_finally.xl)、[写文档块](07-modules/02_document_function.xl)、[在文档中写调用](07-modules/03_document_a_call.xl) | 在同一函数中写文档、验证输入和抛错。 |
 | `13_modern_type_semantics.xl` | [默认值](04-data/02_nullable_default.xl)、[收窄可空值](04-data/18_narrow_nullable_input.xl)、[协议](06-objects/03_protocol.xl)、[带值枚举](06-objects/04_match_enum.xl)、[穷尽匹配](06-objects/23_assign_through_exhaustive_match.xl)、[弱引用](06-objects/06_weak_reference.xl) | 用小整数作为枚举的底层类型。 |

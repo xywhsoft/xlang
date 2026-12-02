@@ -14,7 +14,7 @@ bool rejected = false
 try
     var updated = json.patch.apply(original, operations)
     println(string(json.patch.get(updated, "/state")))
-catch ValueError
+catch ValueError error
     rejected = true
 end
 println(rejected)

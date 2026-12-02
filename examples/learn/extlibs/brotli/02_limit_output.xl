@@ -9,7 +9,7 @@ func main(...) as int
     try
         Buffer restored = brotli.decompress(wire, maxOutput=3)
         println(restored.text())
-    catch RangeError
+    catch RangeError error
         println("output too large")
     end
     return 0

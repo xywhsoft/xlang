@@ -11,7 +11,7 @@ try
     try
         sha3.hashFileHex(input, maxInput = 2)
         println("completed")
-    catch RangeError
+    catch RangeError error
         println("input too large")
     end
 finally

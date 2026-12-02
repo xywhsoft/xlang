@@ -10,6 +10,6 @@ var edges = [["gate", "hall"], ["hall", "exit"], ["island"]]
 try
     array route = graph.shortestPath(edges, "gate", "island")
     println(route.length)
-catch ValueError
+catch ValueError error
     println("unreachable")
 end

@@ -10,7 +10,7 @@ func showSet(int first, int second)
     try
         // 用同类型整数做 SET OF，接口会按每项的 DER 字节核对次序。
         println(pkcs.wrapSet(children))
-    catch ValueError
+    catch ValueError error
         println("rejected")
     end
 end

@@ -9,6 +9,6 @@ println(json.parse(report) != null)
 try
     string limited = memory.reportJson(1)
     println(limited.length > 0)
-catch RangeError
+catch RangeError error
     println("report exceeds limit")
 end

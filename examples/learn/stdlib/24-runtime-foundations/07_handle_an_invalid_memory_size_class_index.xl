@@ -9,6 +9,6 @@ int index = int(snapshot.classCount)
 try
     // 最后一个下标等于类数减一。
     println(snapshot.classCalls(index))
-catch RangeError
+catch RangeError error
     println("outside size classes")
 end

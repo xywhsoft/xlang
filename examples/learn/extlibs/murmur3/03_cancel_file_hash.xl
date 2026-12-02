@@ -15,7 +15,7 @@ try
     try
         murmur3.hashFile128Hex(input, onProgress = stopAtProgress)
         println("completed")
-    catch CancelledError
+    catch CancelledError error
         println("cancelled")
     end
 finally

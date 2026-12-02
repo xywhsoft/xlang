@@ -17,7 +17,7 @@ func main(...) as int
         println(pool.length)
         try
             println(pool.keep(Widget()).name)
-        catch RuntimeError
+        catch RuntimeError error
             println("pool is closed")
         end
     finally

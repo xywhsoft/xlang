@@ -21,7 +21,7 @@ func main(...) as int
         try
             auto duplicate = leveldb.open(filename, exclusive = true)
             duplicate.close()
-        catch RuntimeError
+        catch RuntimeError error
             alreadyExists = true
         end
         println(alreadyExists)

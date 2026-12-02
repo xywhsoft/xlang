@@ -9,7 +9,7 @@ int lower = 4
 try
     op.randomInt(lower, 3)
     println("accepted")
-catch ValueError
+catch ValueError error
     println("rejected")
 end
 

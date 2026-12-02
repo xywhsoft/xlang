@@ -1,0 +1,26 @@
+// 运行 xl run examples/learn/language/05-errors/05_handle_specific_errors_before_a_fallback.xl
+// 预期依次输出 file、value 和 other: RuntimeError。
+// 把最后一个 RuntimeError 换成 ValueError，看看会走哪一个分支。
+
+func validate(string sample)
+    if sample == "path" then
+        throw FileError "missing report"
+    end
+    if sample == "number" then
+        throw ValueError "positive count required"
+    end
+    throw RuntimeError "other failure"
+end
+
+for sample in ["path", "number", "other"]
+    try
+        validate(sample)
+    catch FileError error
+        println("file")
+    catch ValueError error
+        println("value")
+    catch error
+        // 将通用分支放在分类分支之后。
+        println("other: " + error.kind)
+    end
+end

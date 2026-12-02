@@ -97,10 +97,12 @@
 
 ## 错误处理
 
-在输入边界抛出有类型的错误并处理它。
+在输入边界抛出有类型的错误并处理它。`catch 类型 变量` 匹配指定类别及其子类。用 `catch 变量` 接收任意异常时，将这个分支放在分类分支之后。
 
 - [捕捉输入验证错误](05-errors/01_catch_value_error.xl)
 - [通过父类捕捉具体的错误](05-errors/03_catch_error_category.xl)
+- [读取任意捕获到的异常种类和消息](05-errors/04_inspect_any_caught_error.xl)
+- [先分类处理，再接收其余异常](05-errors/05_handle_specific_errors_before_a_fallback.xl)
 - [观察 finally 和错误捕捉的执行顺序](05-errors/02_run_finally.xl)
 
 ## 对象、协议与枚举
