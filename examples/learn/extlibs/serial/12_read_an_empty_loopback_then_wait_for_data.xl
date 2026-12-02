@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/extlibs/serial/12_read_an_empty_loopback_then_wait_for_data.xl
+// 需要 Windows 或 Linux x64 发行目录中的 serial 1.0.0（ABI 1）。使用内存回环。
+// 预期逐行输出 0、ok。把后续消息改成 yes，再比较空读与有数据的读。
+
+import serial
+
+func main(...) as int
+    auto port = serial.openLoopback()
+    port.setTimeouts(0, 0)
+    println(port.readBytes(8).len())
+
+    string text = "ok"
+    assert port.write(text) == string.byteLen(text)
+    println(port.read(8))
+    return 0
+end

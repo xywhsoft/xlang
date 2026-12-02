@@ -6,6 +6,8 @@
 
 | 原版脚本 | 逐课入口 | 深入练习 |
 | --- | --- | --- |
+| `system/cli.xl` | [处理短选项附带值](cli/04_read_a_value_attached_to_a_short_option.xl)、[保留分隔符后的参数](cli/07_keep_dashed_arguments_after_the_option_separator.xl)、[比较脚本和宿主的参数入口](cli/README.md#脚本与宿主参数) | 原版按同一声明解析多组参数，附带终端样式和宿主查询。 |
+| `system/serial.xl` | [核对文本写入字节数](serial/04_count_the_utf8_bytes_written_to_the_port.xl)、[读取队列剩余内容](serial/05_read_part_of_the_queue_then_read_the_rest.xl)、[短写后重试未写部分](serial/07_retry_the_remainder_after_a_short_write.xl)、[清空并收发下一条消息](serial/09_flush_unread_bytes_before_a_new_message.xl) | 原版用内存回环核对端口属性、文本和二进制、队列满与刷新。 |
 | `data_format/ansi.xl` | [对照调色板和 RGB](ansi/04_compare_palette_and_rgb_controls.xl)、[按列对齐宽字符标签](ansi/06_align_a_styled_wide_label.xl)、[提取纯文本](ansi/01_strip_style.xl) | 原版将多种样式和终端对齐放在同一份脚本里，并输出可保存的明文。 |
 | `data_format/chardet_basic.xl` | [比较字符串和缓冲区](chardet/03_compare_string_and_buffer_detection.xl)、[从 BOM 识别字节序](chardet/04_read_utf16_byte_order_from_a_bom.xl)、[校验截断 UTF-8](chardet/08_detect_a_truncated_utf8_character.xl) | 原版还对照空输入、只有 BOM 的输入和混有非法字节的输入。 |
 | `data_format/vcard.xl` | [读取显示名](vcard/01_read_name.xl)、[生成并读回多个邮箱](vcard/04_build_and_read_two_email_fields.xl) | 原版核对整份 vCard 3.0 的 CRLF 输出，并支持指定保存路径。 |

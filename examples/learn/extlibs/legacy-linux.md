@@ -10,9 +10,9 @@
 | `data_format/msgpack.xl` | [往返含数组的通知配置](msgpack/05_read_a_nested_message_after_round_trip.xl)、[读回含零字节的二进制值](msgpack/02_decode_binary.xl) | 原版将配置字段与原始字节分别编码，再读回核对。 |
 | `data_format/cbor.xl` | [读回含数组的消息字典](cbor/07_round_trip_a_message_with_a_list.xl)、[往返零字节和非文本数据](cbor/08_round_trip_bytes_without_text_conversion.xl) | 原版往返带数组和布尔标记的配置，再编码并读回原始字节串。 |
 | `data_format/json_patch.xl` | [查找嵌套字段](json-patch/01_nested_pointer.xl)、[数组追加](json-patch/06_append_an_item_to_a_json_array.xl)、[合并删除](json-patch/12_remove_a_field_with_a_merge_patch.xl) | 原版组合多步补丁，打印修改结果，再核对输入文档。 |
-| `cli.xl` | [读取选项与默认值](cli/01_named_option.xl)、[识别未知选项](cli/02_reject_option.xl) | 原版还演示短选项、终端格式、位置参数与 `--` 分隔符。 |
+| `cli.xl` | [读取选项与默认值](cli/01_named_option.xl)、[保留分隔符后的参数](cli/07_keep_dashed_arguments_after_the_option_separator.xl)、[读取宿主程序名](cli/12_read_the_program_name_from_host_arguments.xl) | 原版还演示短选项、终端格式、位置参数与 `--` 分隔符。 |
 | `vcard.xl` | [读名片上的显示名](vcard/01_read_name.xl)、[展开折行](vcard/02_unfold_name.xl)、[生成并读回多个邮箱](vcard/04_build_and_read_two_email_fields.xl) | 原版生成带两个邮箱的联系人，并可用参数指定输出文件。 |
-| `serial.xl` | [回环收发文本](serial/01_loopback_text.xl)、[保留零字节](serial/02_loopback_bytes.xl) | 原版另演示部分读取、刷新和缓冲区满。回环使用内存，实际设备需指定端口。 |
+| `serial.xl` | [回环收发文本](serial/01_loopback_text.xl)、[保留零字节](serial/02_loopback_bytes.xl)、[先读一部分，再读队列剩余内容](serial/05_read_part_of_the_queue_then_read_the_rest.xl)、[清空并收发下一条消息](serial/09_flush_unread_bytes_before_a_new_message.xl) | 原版另演示部分读取、刷新和缓冲区满。回环使用内存，实际设备需指定端口。 |
 | `redis_live.xl` | [编码 Redis 请求](redis/01_encode_ping.xl)、[解析整数响应](redis/02_decode_integer.xl)、[区分空正文和空值](redis/03_distinguish_empty_and_null_bulk.xl)、[通过回环收发二进制](redis/04_echo_binary_bytes_on_loopback.xl) | 短课从协议字节推进到本机回环，原版的数据读写使用仓库的专用 Redis 实例运行入口。 |
 | `algo/graph.xl` | [最少边数路径](graph/01_find_fewest_hops.xl)、[按权重求代价](graph/02_compare_weighted_routes.xl)、[拓扑顺序](graph/05_schedule_steps_with_topological_order.xl)、[连通分量](graph/07_compare_weak_and_strong_components.xl) | 原版将调用链、延迟计算、分组和环告警放在同一程序中。 |
 | `algo/graph_basic.xl` | [邻居和遍历](graph/04_compare_neighbors_with_reachable_nodes.xl)、[处理循环依赖](graph/06_handle_a_cycle_in_the_dependency_graph.xl)、[Graph 课程](graph/README.md) | 原版另列出所有节点、最少边数路径和最小权重。 |
@@ -29,6 +29,6 @@
 | `data_format/epub.xl` | [生成单章 EPUB](epub/01_build_one_chapter.xl)、[检查两章导航与正文](epub/02_check_navigation_and_chapters.xl) | 原版生成含中文标题的电子书，支持指定输出文件。 |
 | `net/terraform_state.xl` | [读取状态文件](terraform_state/README.md) | 原版在同一个程序里解析内联 JSON，再读取头字段、资源实例与输出。 |
 | `algo/statistics.xl` | [比较均值和中位数](statistics/01_mean_and_median.xl)、[读取分位值](statistics/02_read_percentiles.xl) | 原版加入样本标准差、直方图、相关系数和线性拟合。 |
-| `system/serial.xl` | [回环收发文本](serial/01_loopback_text.xl)、[保留零字节](serial/02_loopback_bytes.xl) | 原版还验证 UTF-8 的字节数、部分读取以及队列满时的写入结果。 |
+| `system/serial.xl` | [核对文本写入字节数](serial/04_count_the_utf8_bytes_written_to_the_port.xl)、[读取队列剩余字节](serial/05_read_part_of_the_queue_then_read_the_rest.xl)、[短写后重试未写部分](serial/07_retry_the_remainder_after_a_short_write.xl) | 原版还验证 UTF-8 的字节数、部分读取以及队列满时的写入结果。 |
 
 Redis 原版脚本可从仓库根目录用 `python tools/run_redis_live_example.py --help` 查阅运行条件。

@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/cli/06_read_the_last_value_of_a_repeated_option.xl
+// 需要 Windows 或 Linux x64 发行目录中的 cli 1.0.0（ABI 1）。
+// 预期逐行输出 8。调换两个选项的顺序，再查看 jobs。
+
+import cli
+
+func main(...) as int
+    var spec = {"options": {"jobs": "j"}}
+    var result = cli.parse(["-j4", "--jobs=8"], spec)
+    assert result["ok"]
+    println(string(result["options"]["jobs"]))
+    return 0
+end

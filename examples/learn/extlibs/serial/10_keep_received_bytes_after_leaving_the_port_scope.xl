@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/extlibs/serial/10_keep_received_bytes_after_leaving_the_port_scope.xl
+// 需要 Windows 或 Linux x64 发行目录中的 serial 1.0.0（ABI 1）。使用内存回环。
+// 预期逐行输出 3、65、0。把首字节改成 B，核对返回缓冲区保留的数据。
+
+import serial
+
+func readSample() as Buffer
+    auto port = serial.openLoopback()
+    Buffer sent = Buffer.fromHex("4100ff")
+    assert port.writeBytes(sent) == sent.len()
+    return port.readBytes(8)
+end
+
+func main(...) as int
+    Buffer saved = readSample()
+    println(saved.len())
+    println(saved.byteAt(0))
+    println(saved.byteAt(1))
+    return 0
+end

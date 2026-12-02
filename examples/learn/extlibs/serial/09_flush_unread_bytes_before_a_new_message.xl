@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/extlibs/serial/09_flush_unread_bytes_before_a_new_message.xl
+// 需要 Windows 或 Linux x64 发行目录中的 serial 1.0.0（ABI 1）。使用内存回环。
+// 预期逐行输出 3、0、new。把最初的消息改成 old!，比较刷新前后的队列长度。
+
+import serial
+
+func main(...) as int
+    auto port = serial.openLoopback()
+    string oldMessage = "old"
+    assert port.write(oldMessage) == string.byteLen(oldMessage)
+    println(port.available)
+    port.flush()
+    println(port.available)
+
+    assert port.write("new") == 3
+    println(port.read(8))
+    return 0
+end

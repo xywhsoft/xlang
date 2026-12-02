@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/extlibs/cli/12_read_the_program_name_from_host_arguments.xl
+// 需要 Windows 或 Linux x64 发行目录中的 cli 1.0.0（ABI 1）。
+// 预期逐行输出 true、true。把声明中的 host 改成 program，并调整读取结果的键。
+
+import cli
+
+func main(...) as int
+    var spec = {"positional": ["host"]}
+    var result = cli.parseOs(spec)
+    string program = string(result["positional"]["host"])
+
+    // JIT 的宿主是 xl，独立程序的宿主是自身。用宿主向量核对首项。
+    println(program == string(os.args()[0]))
+    println(string.byteLen(program) > 0)
+    return 0
+end

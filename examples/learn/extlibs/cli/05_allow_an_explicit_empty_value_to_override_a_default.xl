@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/cli/05_allow_an_explicit_empty_value_to_override_a_default.xl
+// 需要 Windows 或 Linux x64 发行目录中的 cli 1.0.0（ABI 1）。
+// 预期逐行输出 demo、0。把 --tag= 改成 --tag=tea，观察覆盖后的长度。
+
+import cli
+
+func main(...) as int
+    var spec = {"options": {"tag": "t"}, "defaults": {"tag": "demo"}}
+    var omitted = cli.parse(array<string>[], spec)
+    var empty = cli.parse(["--tag="], spec)
+    assert omitted["ok"] and empty["ok"]
+    println(string(omitted["options"]["tag"]))
+    println(string.byteLen(string(empty["options"]["tag"])))
+    return 0
+end

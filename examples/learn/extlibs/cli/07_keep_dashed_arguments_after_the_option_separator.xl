@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/cli/07_keep_dashed_arguments_after_the_option_separator.xl
+// 需要 Windows 或 Linux x64 发行目录中的 cli 1.0.0（ABI 1）。
+// 预期逐行输出 true、-input、--literal。把 -input 改成 --input，观察它仍进入位置参数。
+
+import cli
+
+func main(...) as int
+    var spec = {"flags": ["dry-run"], "positional": ["source"]}
+    var result = cli.parse(["--dry-run", "--", "-input", "--literal"], spec)
+    assert result["ok"]
+    println(bool(result["flags"]["dry-run"]))
+    println(string(result["positional"]["source"]))
+    println(string(result["rest"][0]))
+    return 0
+end

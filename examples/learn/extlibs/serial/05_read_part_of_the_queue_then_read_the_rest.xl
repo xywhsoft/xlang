@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/extlibs/serial/05_read_part_of_the_queue_then_read_the_rest.xl
+// 需要 Windows 或 Linux x64 发行目录中的 serial 1.0.0（ABI 1）。使用内存回环。
+// 预期逐行输出 ab、2、cd、0。把第一段读取长度改成 1，观察待处理字节数。
+
+import serial
+
+func main(...) as int
+    auto port = serial.openLoopback()
+    assert port.write("abcd") == 4
+    println(port.read(2))
+    println(port.available)
+
+    // 请求上限大于队列中的数据，返回实际剩余内容。
+    println(port.read(10))
+    println(port.available)
+    return 0
+end

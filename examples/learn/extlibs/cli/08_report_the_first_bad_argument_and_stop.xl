@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/cli/08_report_the_first_bad_argument_and_stop.xl
+// 需要 Windows 或 Linux x64 发行目录中的 cli 1.0.0（ABI 1）。
+// 预期逐行输出 false、unknown short option -z、false。把 -v 移到 -z 之前，观察停止前已生效的旗标。
+
+import cli
+
+func main(...) as int
+    var spec = {"flags": ["verbose"], "shorts": {"verbose": "v"}}
+    var result = cli.parse(["-z", "-v", "--missing"], spec)
+    println(bool(result["ok"]))
+    println(string(result["error"]))
+    println(bool(result["flags"]["verbose"]))
+    return 0
+end

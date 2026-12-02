@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/extlibs/cli/11_parse_the_arguments_passed_to_a_script.xl -- -j3 "input file.txt"
+// 需要 Windows 或 Linux x64 发行目录中的 cli 1.0.0（ABI 1）。
+// 预期逐行输出 3、input file.txt。把启动命令中的 -j3 改成 -j5，再读回选项。
+
+import cli
+
+func main(...) as int
+    array<string> arguments = []
+    for index in range(1, arg.length)
+        arguments.append(string(arg[index]))
+    end
+
+    var spec = {"options": {"jobs": "j"}, "positional": ["source"]}
+    var result = cli.parse(arguments, spec)
+    assert result["ok"]
+    println(string(result["options"]["jobs"]))
+    println(string(result["positional"]["source"]))
+    return 0
+end

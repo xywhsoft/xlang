@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/extlibs/serial/08_join_utf8_fragments_before_decoding.xl
+// 需要 Windows 或 Linux x64 发行目录中的 serial 1.0.0（ABI 1）。使用内存回环。
+// 预期逐行输出 1、2、茶。把第一次读取改成 2，比较两个分段的字节数。
+
+import serial
+
+func main(...) as int
+    auto port = serial.openLoopback()
+    assert port.write("茶") == 3
+    Buffer left = port.readBytes(1)
+    Buffer right = port.readBytes(8)
+    println(left.len())
+    println(right.len())
+
+    left.append(right.toBytes())
+    println(left.text())
+    return 0
+end

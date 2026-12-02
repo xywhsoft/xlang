@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/cli/04_read_a_value_attached_to_a_short_option.xl
+// 需要 Windows 或 Linux x64 发行目录中的 cli 1.0.0（ABI 1）。
+// 预期逐行输出 报告.csv、input.txt。把附带路径改成 汇总.csv，再读回选项和位置参数。
+
+import cli
+
+func main(...) as int
+    var spec = {"options": {"output": "o"}, "positional": ["source"]}
+    var result = cli.parse(["-o报告.csv", "input.txt"], spec)
+    assert result["ok"]
+    println(string(result["options"]["output"]))
+    println(string(result["positional"]["source"]))
+    return 0
+end

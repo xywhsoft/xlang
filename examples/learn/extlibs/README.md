@@ -187,10 +187,7 @@
 
 ### CLI 1.0.0
 
-从一个有默认值的命令行选项开始。
-
-- [读取命名命令行选项](cli/01_named_option.xl)
-- [从参数解析结果中检测未知选项](cli/02_reject_option.xl)
+- [CLI 参数声明、解析与用法](cli/README.md)
 
 ### ANSI 1.0.0
 
@@ -421,10 +418,7 @@ Whisper 1.0.0 从语音片段的显示时间以及识别任务的选项入手。
 
 ### 串口 1.0.0
 
-串口回环提供自足的读写练习。实际设备连接有独立的前置和清理条件。
-
-- [通过串口回环收发文本](serial/01_loopback_text.xl)
-- [在串口数据中保留零字节](serial/02_loopback_bytes.xl)
+- [串口字节队列、短读写与回环](serial/README.md)
 
 ### 设备状态与描述符（Windows）
 

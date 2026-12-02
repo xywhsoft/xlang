@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/serial/04_count_the_utf8_bytes_written_to_the_port.xl
+// 需要 Windows 或 Linux x64 发行目录中的 serial 1.0.0（ABI 1）。使用内存回环。
+// 预期逐行输出 3、茶。把茶改成两字文本，再按字节数读取。
+
+import serial
+
+func main(...) as int
+    auto port = serial.openLoopback()
+    int written = port.write("茶")
+    println(written)
+    println(port.read(written))
+    return 0
+end

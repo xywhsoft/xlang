@@ -1,0 +1,23 @@
+// 运行 xl run examples/learn/extlibs/serial/07_retry_the_remainder_after_a_short_write.xl
+// 需要 Windows 或 Linux x64 发行目录中的 serial 1.0.0（ABI 1）。使用内存回环。
+// 预期逐行输出 2、0、4096、1、z。让队列起初只剩一个字节空间，再核对未写入的后缀。
+
+import serial
+
+func main(...) as int
+    auto port = serial.openLoopback()
+    string padding = string.repeat("A", 4094)
+    assert port.write(padding) == string.byteLen(padding)
+    string tail = "xyz"
+    int accepted = port.write(tail)
+    println(accepted)
+    println(port.write("!"))
+
+    Buffer drained = port.readBytes(4096)
+    println(drained.len())
+    // tail 只含 ASCII，这里的字节偏移也可以用作文本切片位置。
+    string rest = string.slice(tail, accepted, string.byteLen(tail) - accepted)
+    println(port.write(rest))
+    println(port.read(8))
+    return 0
+end

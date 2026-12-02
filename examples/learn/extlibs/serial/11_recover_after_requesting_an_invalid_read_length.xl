@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/extlibs/serial/11_recover_after_requesting_an_invalid_read_length.xl
+// 需要 Windows 或 Linux x64 发行目录中的 serial 1.0.0（ABI 1）。使用内存回环。
+// 预期逐行输出 invalid length、2、AB。把 -1 改为 0，再观察返回的长度与待收数据。
+
+import serial
+
+func main(...) as int
+    auto port = serial.openLoopback()
+    assert port.write("AB") == 2
+    try
+        println(port.readBytes(-1).len())
+    catch ValueError error
+        println("invalid length")
+    end
+    println(port.available)
+    println(port.read(2))
+    return 0
+end

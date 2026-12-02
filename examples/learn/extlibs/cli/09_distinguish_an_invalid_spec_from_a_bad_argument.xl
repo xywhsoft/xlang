@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/extlibs/cli/09_distinguish_an_invalid_spec_from_a_bad_argument.xl
+// 需要 Windows 或 Linux x64 发行目录中的 cli 1.0.0（ABI 1）。
+// 预期逐行输出 false、invalid spec。把重复的短别名 q 改成 u，再观察声明能否用于解析。
+
+import cli
+
+func main(...) as int
+    var wrongArgument = cli.parse(["--quick"], {"flags": ["quiet"]})
+    println(bool(wrongArgument["ok"]))
+
+    var unclearSpec = {"flags": ["quiet"], "shorts": {"quiet": "q"}, "options": {"update": "q"}}
+    try
+        var result = cli.parse(["-q"], unclearSpec)
+        println(bool(result["ok"]))
+    catch ValueError error
+        println("invalid spec")
+    end
+    return 0
+end

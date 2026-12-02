@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/extlibs/cli/10_generate_usage_from_an_option_spec.xl
+// 需要 Windows 或 Linux x64 发行目录中的 cli 1.0.0（ABI 1）。
+// 预期逐行输出 usage: copy [--dry-run] [--jobs VALUE] <source>。把位置参数 source 改成 input，再看用法文本。
+
+import cli
+
+func main(...) as int
+    var spec = {"flags": ["dry-run"], "options": {"jobs": "j"}, "positional": ["source"]}
+    println(cli.usage("copy", spec))
+    return 0
+end

@@ -10546,6 +10546,120 @@
       }
     },
     {
+      "path": "extlibs/cli/03_parse_a_bundle_of_short_flags.xl",
+      "title": "把组合短旗标映射到长名称",
+      "stdout": "true\ntrue\nfalse\n",
+      "stderr": "",
+      "extension": {
+        "name": "cli",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/cli/04_read_a_value_attached_to_a_short_option.xl",
+      "title": "读取短选项后直接附带的路径",
+      "stdout": "报告.csv\ninput.txt\n",
+      "stderr": "",
+      "extension": {
+        "name": "cli",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/cli/05_allow_an_explicit_empty_value_to_override_a_default.xl",
+      "title": "让显式空字符串覆盖默认值",
+      "stdout": "demo\n0\n",
+      "stderr": "",
+      "extension": {
+        "name": "cli",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/cli/06_read_the_last_value_of_a_repeated_option.xl",
+      "title": "读取重复选项的最后一个值",
+      "stdout": "8\n",
+      "stderr": "",
+      "extension": {
+        "name": "cli",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/cli/07_keep_dashed_arguments_after_the_option_separator.xl",
+      "title": "保留分隔符后的带横线参数",
+      "stdout": "true\n-input\n--literal\n",
+      "stderr": "",
+      "extension": {
+        "name": "cli",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/cli/08_report_the_first_bad_argument_and_stop.xl",
+      "title": "遇到首个错误就停止处理参数",
+      "stdout": "false\nunknown short option -z\nfalse\n",
+      "stderr": "",
+      "extension": {
+        "name": "cli",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/cli/09_distinguish_an_invalid_spec_from_a_bad_argument.xl",
+      "title": "区分输入拼写错误与无效声明",
+      "stdout": "false\ninvalid spec\n",
+      "stderr": "",
+      "extension": {
+        "name": "cli",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/cli/10_generate_usage_from_an_option_spec.xl",
+      "title": "从同一份参数声明生成用法",
+      "stdout": "usage: copy [--dry-run] [--jobs VALUE] <source>\n",
+      "stderr": "",
+      "extension": {
+        "name": "cli",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/cli/11_parse_the_arguments_passed_to_a_script.xl",
+      "title": "解析传给脚本的实际参数",
+      "stdout": "3\ninput file.txt\n",
+      "stderr": "",
+      "extension": {
+        "name": "cli",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "args": [
+        "-j3",
+        "input file.txt"
+      ]
+    },
+    {
+      "path": "extlibs/cli/12_read_the_program_name_from_host_arguments.xl",
+      "title": "从宿主进程参数读出程序名",
+      "stdout": "true\ntrue\n",
+      "stderr": "",
+      "extension": {
+        "name": "cli",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
       "path": "extlibs/color/01_normalize_hex.xl",
       "title": "展开短写颜色并读取蓝色分量",
       "stdout": "#3366CC\n204\n",
@@ -12440,6 +12554,116 @@
       "extension": {
         "name": "serial",
         "version": "1.0.0"
+      }
+    },
+    {
+      "path": "extlibs/serial/03_read_the_loopback_port_metadata.xl",
+      "title": "查看回环端口的名称和波特率",
+      "stdout": "true\nLOOPBACK\n115200\n",
+      "stderr": "",
+      "extension": {
+        "name": "serial",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/serial/04_count_the_utf8_bytes_written_to_the_port.xl",
+      "title": "按 UTF-8 字节核对文本写入量",
+      "stdout": "3\n茶\n",
+      "stderr": "",
+      "extension": {
+        "name": "serial",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/serial/05_read_part_of_the_queue_then_read_the_rest.xl",
+      "title": "先读一部分字节，再读队列剩余内容",
+      "stdout": "ab\n2\ncd\n0\n",
+      "stderr": "",
+      "extension": {
+        "name": "serial",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/serial/06_request_zero_bytes_without_consuming_the_queue.xl",
+      "title": "读取零字节时保留待收数据",
+      "stdout": "0\n2\nAB\n",
+      "stderr": "",
+      "extension": {
+        "name": "serial",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/serial/07_retry_the_remainder_after_a_short_write.xl",
+      "title": "短写后重试尚未写入的后缀",
+      "stdout": "2\n0\n4096\n1\nz\n",
+      "stderr": "",
+      "extension": {
+        "name": "serial",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/serial/08_join_utf8_fragments_before_decoding.xl",
+      "title": "用 Buffer 收齐跨读取边界的 UTF-8 字符",
+      "stdout": "1\n2\n茶\n",
+      "stderr": "",
+      "extension": {
+        "name": "serial",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/serial/09_flush_unread_bytes_before_a_new_message.xl",
+      "title": "丢弃未读队列后收发新消息",
+      "stdout": "3\n0\nnew\n",
+      "stderr": "",
+      "extension": {
+        "name": "serial",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/serial/10_keep_received_bytes_after_leaving_the_port_scope.xl",
+      "title": "离开端口作用域后使用已读取的缓冲区",
+      "stdout": "3\n65\n0\n",
+      "stderr": "",
+      "extension": {
+        "name": "serial",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/serial/11_recover_after_requesting_an_invalid_read_length.xl",
+      "title": "拒绝负读取长度并保留原数据",
+      "stdout": "invalid length\n2\nAB\n",
+      "stderr": "",
+      "extension": {
+        "name": "serial",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/serial/12_read_an_empty_loopback_then_wait_for_data.xl",
+      "title": "区分成功的零字节结果与后续数据",
+      "stdout": "0\nok\n",
+      "stderr": "",
+      "extension": {
+        "name": "serial",
+        "version": "1.0.0",
+        "abiVersion": "1"
       }
     },
     {

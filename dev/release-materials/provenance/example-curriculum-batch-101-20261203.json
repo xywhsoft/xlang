@@ -1,0 +1,82 @@
+{
+  "schema": "xlang-curriculum-acceptance-summary-1",
+  "originalSchema": 1,
+  "curriculum": "examples/learn",
+  "date": "2026-12-03",
+  "batch": 101,
+  "previousReceipt": "dev/release-materials/provenance/example-curriculum-batch-100-20261203.json",
+  "externalPublishPerformed": false,
+  "qualifiedLessonsRetainedFromPreviousReceipt": {
+    "win_x64": 1282,
+    "linux_x64": 833
+  },
+  "newLessonsRetested": {
+    "win_x64": 26,
+    "linux_x64": 24
+  },
+  "newWindowsLessons": [],
+  "newPortableLessons": [
+    "extlibs/cli/03_parse_a_bundle_of_short_flags.xl",
+    "extlibs/cli/04_read_a_value_attached_to_a_short_option.xl",
+    "extlibs/cli/05_allow_an_explicit_empty_value_to_override_a_default.xl",
+    "extlibs/cli/06_read_the_last_value_of_a_repeated_option.xl",
+    "extlibs/cli/07_keep_dashed_arguments_after_the_option_separator.xl",
+    "extlibs/cli/08_report_the_first_bad_argument_and_stop.xl",
+    "extlibs/cli/09_distinguish_an_invalid_spec_from_a_bad_argument.xl",
+    "extlibs/cli/10_generate_usage_from_an_option_spec.xl",
+    "extlibs/cli/11_parse_the_arguments_passed_to_a_script.xl",
+    "extlibs/cli/12_read_the_program_name_from_host_arguments.xl",
+    "extlibs/serial/03_read_the_loopback_port_metadata.xl",
+    "extlibs/serial/04_count_the_utf8_bytes_written_to_the_port.xl",
+    "extlibs/serial/05_read_part_of_the_queue_then_read_the_rest.xl",
+    "extlibs/serial/06_request_zero_bytes_without_consuming_the_queue.xl",
+    "extlibs/serial/07_retry_the_remainder_after_a_short_write.xl",
+    "extlibs/serial/08_join_utf8_fragments_before_decoding.xl",
+    "extlibs/serial/09_flush_unread_bytes_before_a_new_message.xl",
+    "extlibs/serial/10_keep_received_bytes_after_leaving_the_port_scope.xl",
+    "extlibs/serial/11_recover_after_requesting_an_invalid_read_length.xl",
+    "extlibs/serial/12_read_an_empty_loopback_then_wait_for_data.xl"
+  ],
+  "linuxRegressionLessons": [],
+  "runnerSourceSha256": "10fe8d5f61c0d8cbe2c45b47d241e865b73b94ca3014577b33c8d61970baec39",
+  "inventorySourceSha256": "e445570a7715ed09bc040509f3985fc0914fa2b39508d00da9ad1a1e39f5164b",
+  "exerciseResults": {
+    "win_x64": {
+      "exercises": 24,
+      "check": {
+        "passed": 24,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 24,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 24,
+        "failed": 0
+      }
+    },
+    "linux_x64": {
+      "exercises": 24,
+      "check": {
+        "passed": 24,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 24,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 24,
+        "failed": 0
+      }
+    }
+  },
+  "originalReport": {
+    "path": "dev/release-materials/provenance/example-curriculum-batch-101-20261203.json",
+    "gitBlob": "d6de4c2c2bc0676db6996cc3781e4e8f2435c10c",
+    "bytes": 1197854,
+    "sha256": "a2a16e094db032b90131eb4a379d50293a093a2c7560343ef52ddccc3f0b0275",
+    "materialsIndex": "dev/release-materials/curriculum-acceptance-materials-index.json"
+  }
+}

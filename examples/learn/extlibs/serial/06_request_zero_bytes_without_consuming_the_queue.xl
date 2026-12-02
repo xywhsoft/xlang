@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/serial/06_request_zero_bytes_without_consuming_the_queue.xl
+// 需要 Windows 或 Linux x64 发行目录中的 serial 1.0.0（ABI 1）。使用内存回环。
+// 预期逐行输出 0、2、AB。将写入的 AB 改成 ABC，再观察零长度读取后的队列。
+
+import serial
+
+func main(...) as int
+    auto port = serial.openLoopback()
+    string sent = "AB"
+    assert port.write(sent) == string.byteLen(sent)
+    println(port.readBytes(0).len())
+    println(port.available)
+    println(port.read(8))
+    return 0
+end
