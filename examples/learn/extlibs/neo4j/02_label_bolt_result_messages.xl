@@ -1,0 +1,11 @@
+// xl run examples/learn/extlibs/neo4j/02_label_bolt_result_messages.xl
+// 需要 Windows 发行目录中的neo4j 1.0.0。
+// 预期输出 RECORD；SUCCESS；FAILURE。
+// 练习：把 0x7f 改为 0x10，查询另一个消息名称。
+
+import neo4j
+
+// 签名字节标识消息类型。
+for signature in [0x71, 0x70, 0x7f]
+    println(neo4j.msgName(signature))
+end

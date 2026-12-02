@@ -1,0 +1,10 @@
+// xl run examples/learn/extlibs/tdengine/01_build_a_tagged_table.xl
+// 需要 Windows 发行目录中的tdengine 1.0.0。
+// 预期输出 CREATE STABLE IF NOT EXISTS meters (ts TIMESTAMP, watts INT) TAGS (room BINARY(24))；CREATE TABLE IF NOT EXISTS meter_west USING meters TAGS ('west')。
+// 练习：把子表名末尾和标签值中的 west 改为 east，观察第二条语句。
+
+import tdengine
+
+// 先定义各子表共享的列和标签类型，再给单个子表提供标签值。
+println(tdengine.createStable("meters", "ts TIMESTAMP, watts INT", "room BINARY(24)"))
+println(tdengine.createTable("meter_west", "meters", "'west'"))

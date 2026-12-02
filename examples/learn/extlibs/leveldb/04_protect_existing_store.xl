@@ -1,0 +1,39 @@
+// xl run examples/learn/extlibs/leveldb/04_protect_existing_store.xl
+// 需要 leveldb 2.0.0。
+// 预期输出 true；tea。
+// 练习：把写入的 tea 改成 rice，再打开数据库检查原值。
+
+import leveldb
+
+func main(...) as int
+    string work = dir.temp(prefix="xlang-leveldb-create-")
+    try
+        string filename = path.join(work, "inventory")
+        auto writer = leveldb.open(filename, exclusive = true)
+        try
+            writer.put(b"sample", b"tea")
+        finally
+            writer.close()
+        end
+
+        // exclusive 要求当前位置没有数据库。
+        bool alreadyExists = false
+        try
+            auto duplicate = leveldb.open(filename, exclusive = true)
+            duplicate.close()
+        catch RuntimeError
+            alreadyExists = true
+        end
+        println(alreadyExists)
+
+        auto reader = leveldb.open(filename, createIfMissing = false)
+        try
+            println(encoding.decodeUtf8(reader.get(b"sample") ?? b""))
+        finally
+            reader.close()
+        end
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

@@ -2198,6 +2198,247 @@
         }
       },
       {
+        "path": "extlibs/clickhouse/01_cross_varint_byte_boundary.xl",
+        "title": "跨过 Varint 的单字节边界",
+        "stdout": "7f\n8001\n128\n",
+        "extension": {
+          "name": "clickhouse",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/clickhouse/02_distinguish_directional_packet_ids.xl",
+        "title": "按传输方向解释包编号",
+        "stdout": "Query\nData\nEndOfStream\n",
+        "extension": {
+          "name": "clickhouse",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/influxdb/01_build_line_with_typed_fields.xl",
+        "title": "把整数、布尔和字符串写入一行数据",
+        "stdout": "readings boxes=7i,door_open=false,note=\"ready\"\n",
+        "extension": {
+          "name": "influxdb",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/influxdb/02_escape_measurement_and_tag.xl",
+        "title": "转义 measurement 和标签值",
+        "stdout": "cold\\ room,shelf=tea\\,\\ west boxes=7i 1700000000000000000\n",
+        "extension": {
+          "name": "influxdb",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/tdengine/01_build_a_tagged_table.xl",
+        "title": "构造超级表和带标签的子表定义",
+        "stdout": "CREATE STABLE IF NOT EXISTS meters (ts TIMESTAMP, watts INT) TAGS (room BINARY(24))\nCREATE TABLE IF NOT EXISTS meter_west USING meters TAGS ('west')\n",
+        "extension": {
+          "name": "tdengine",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/tdengine/02_build_half_open_time_range.xl",
+        "title": "构造首尾相接的时间窗口",
+        "stdout": "SELECT * FROM meter_west WHERE ts >= 1000 AND ts < 2000\nSELECT * FROM meter_west WHERE ts >= 2000 AND ts < 3000\n",
+        "extension": {
+          "name": "tdengine",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/neo4j/01_read_host_and_port.xl",
+        "title": "从 Bolt 地址读取主机与端口",
+        "stdout": "graph.example\n7687\n17687\n",
+        "extension": {
+          "name": "neo4j",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/neo4j/02_label_bolt_result_messages.xl",
+        "title": "识别 Bolt 记录与执行结果",
+        "stdout": "RECORD\nSUCCESS\nFAILURE\n",
+        "extension": {
+          "name": "neo4j",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/minio/01_check_bucket_names.xl",
+        "title": "检查三种存储桶名称",
+        "stdout": "true\nfalse\nfalse\n",
+        "extension": {
+          "name": "minio",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/minio/02_compose_an_object_address.xl",
+        "title": "拼出对象地址并识别媒体类型",
+        "stdout": "http://localhost:9000/inventory/reports/day-1.json\napplication/json\n",
+        "extension": {
+          "name": "minio",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/ldap/01_check_simple_distinguished_names.xl",
+        "title": "检查简单的 LDAP 条目标识",
+        "stdout": "true\nfalse\nCommon Name\n",
+        "extension": {
+          "name": "ldap",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/ldap/02_compare_search_scopes.xl",
+        "title": "比较三种目录搜索范围",
+        "stdout": "baseObject\nsingleLevel\nwholeSubtree\n",
+        "extension": {
+          "name": "ldap",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/snmp/01_round_trip_an_oid.xl",
+        "title": "把对象标识符编码为 BER 并还原",
+        "stdout": "06082b06010201010500\n1.3.6.1.2.1.1.5.0\ntrue\n",
+        "extension": {
+          "name": "snmp",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/snmp/02_keep_positive_ber_integer.xl",
+        "title": "观察正整数 BER 编码的前导零",
+        "stdout": "02017f\n02020080\n128\n",
+        "extension": {
+          "name": "snmp",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/sqlite/07_group_stock_totals.xl",
+        "title": "按分类汇总库存",
+        "stdout": "rice=5\ntea=7\n",
+        "extension": {
+          "name": "sqlite",
+          "version": "0.1.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/sqlite/08_keep_rows_without_a_match.xl",
+        "title": "保留没有供应商的商品行",
+        "stdout": "rice=unassigned\ntea=North\n",
+        "extension": {
+          "name": "sqlite",
+          "version": "0.1.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/sqlite/09_bind_limit_and_offset.xl",
+        "title": "为分页查询绑定行数和偏移量",
+        "stdout": "rice\nbeans\n",
+        "extension": {
+          "name": "sqlite",
+          "version": "0.1.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/leveldb/04_protect_existing_store.xl",
+        "title": "拒绝在已有位置独占创建数据库",
+        "stdout": "true\ntea\n",
+        "extension": {
+          "name": "leveldb",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/rocksdb/04_read_a_json_record.xl",
+        "title": "重开数据库并读取 JSON 库存记录",
+        "stdout": "tea\n7\n",
+        "extension": {
+          "name": "rocksdb",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
         "path": "extlibs/git/01_compute_sha1_blob_id.xl",
         "title": "按 Git 的字节格式计算 SHA-1 blob ID",
         "stdout": "798baa07c28b83fd093e18266c8ab154d2227f7c\n",

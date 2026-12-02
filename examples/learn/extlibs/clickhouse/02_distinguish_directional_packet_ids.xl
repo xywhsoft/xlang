@@ -1,0 +1,12 @@
+// xl run examples/learn/extlibs/clickhouse/02_distinguish_directional_packet_ids.xl
+// 需要 Windows 发行目录中的clickhouse 1.0.0。
+// 预期输出 Query；Data；EndOfStream。
+// 练习：把传给 serverPacket 的第一个编号改成 2，观察服务端消息名称。
+
+import clickhouse
+
+int number = 1
+// 同一个编号在客户端与服务端各自的编号表中查找。
+println(clickhouse.clientPacket(number))
+println(clickhouse.serverPacket(number))
+println(clickhouse.serverPacket(5))

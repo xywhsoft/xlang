@@ -1,0 +1,13 @@
+// xl run examples/learn/extlibs/snmp/02_keep_positive_ber_integer.xl
+// 需要 Windows 发行目录中的snmp 1.0.0。
+// 预期输出 02017f；02020080；128。
+// 练习：把第二个整数改成 255，检查还原后的值。
+
+import snmp
+
+println(snmp.intEncode(127))
+string encoded = snmp.intEncode(128)
+println(encoded)
+// 0x80 的最高位为 1，加上前导 00 保留正号。解码函数接收内容字节。
+string payload = string.slice(encoded, 4, string.byteLen(encoded) - 4)
+println(snmp.intDecode(payload))

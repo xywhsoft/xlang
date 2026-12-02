@@ -1,0 +1,12 @@
+// xl run examples/learn/extlibs/influxdb/01_build_line_with_typed_fields.xl
+// 需要 Windows 发行目录中的influxdb 1.0.0。
+// 预期输出 readings boxes=7i,door_open=false,note="ready"。
+// 练习：把 fieldBool 的第二个参数改成 1，观察布尔字段。
+
+import influxdb
+
+string boxes = influxdb.fieldInt("boxes", 7)
+string door = influxdb.fieldBool("door_open", 0)
+string note = influxdb.fieldStr("note", "ready")
+// 字段按逗号连接，省略时间戳时传 0。
+println(influxdb.lineNoTags("readings", boxes + "," + door + "," + note, 0))

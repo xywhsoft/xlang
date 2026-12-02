@@ -1,0 +1,35 @@
+// xl run examples/learn/extlibs/rocksdb/04_read_a_json_record.xl
+// 需要 rocksdb 2.0.0。
+// 预期输出 tea；7。
+// 练习：把 quantity 改成 9，确认重新打开后读取到新值。
+
+import rocksdb
+
+func main(...) as int
+    string work = dir.temp(prefix="xlang-rocksdb-json-")
+    try
+        string filename = path.join(work, "inventory")
+        auto writer = rocksdb.open(filename, exclusive = true)
+        try
+            var record = {"name": "tea", "quantity": 7}
+            writer.put(b"stock/tea", encoding.encodeUtf8(json.stringify(record)))
+        finally
+            writer.close()
+        end
+
+        // 数据库负责保存字节，字段的结构由 JSON 表达。
+        auto reader = rocksdb.open(filename, createIfMissing = false)
+        try
+            auto payload = reader.get(b"stock/tea")
+            assert payload != null
+            var record = json.parse(encoding.decodeUtf8(payload ?? b""))
+            println(string(record["name"]))
+            println(int(record["quantity"]))
+        finally
+            reader.close()
+        end
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

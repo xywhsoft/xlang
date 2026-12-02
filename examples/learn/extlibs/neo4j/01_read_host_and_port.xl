@@ -1,0 +1,12 @@
+// xl run examples/learn/extlibs/neo4j/01_read_host_and_port.xl
+// 需要 Windows 发行目录中的neo4j 1.0.0。
+// 预期输出 graph.example；7687；17687。
+// 练习：把显式端口改成 17688，检查最后一行。
+
+import neo4j
+
+string defaultAddress = "bolt://graph.example"
+string customAddress = "bolt://graph.example:17687"
+println(neo4j.uriPart(defaultAddress, "host"))
+println(neo4j.uriPart(defaultAddress, "port"))
+println(neo4j.uriPart(customAddress, "port"))

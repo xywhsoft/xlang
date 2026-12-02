@@ -1,0 +1,24 @@
+// xl run examples/learn/extlibs/sqlite/08_keep_rows_without_a_match.xl
+// 需要 Windows 发行目录中的sqlite 0.1.0。
+// 预期输出 rice=unassigned；tea=North。
+// 练习：把大米的供应商编号从 2 改成 1，再查看第一行。
+
+import sqlite
+
+func main(...) as int
+    auto database = sqlite.memory()
+    try
+        assert database.execute("create table product(name text, supplier_id integer)")
+        assert database.execute("create table supplier(id integer primary key, name text)")
+        assert database.execute("insert into product values ('tea',1),('rice',2)")
+        assert database.execute("insert into supplier values (1,'North')")
+        // LEFT JOIN 保留没有匹配供应商的商品，对应的供应商字段为 NULL。
+        string sql = "select product.name as product, supplier.name as supplier from product left join supplier on product.supplier_id = supplier.id order by product.name"
+        for row in database.query(sql)
+            println(string(row["product"]) + "=" + string(row["supplier"] ?? "unassigned"))
+        end
+    finally
+        assert database.close() == sqlite.SQLITE_OK
+    end
+    return 0
+end

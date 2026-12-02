@@ -267,22 +267,41 @@
 - [提交事务，再重新打开文件读取](sqlite/04_commit_and_reopen.xl)
 - [用保存点撤销事务中较晚的改动](sqlite/05_rollback_to_savepoint.xl)
 - [遇到重复主键时回滚整个事务](sqlite/06_rollback_after_duplicate_key.xl)
+- [按分类汇总库存](sqlite/07_group_stock_totals.xl)
+- [在左连接中保留没有供应商的商品](sqlite/08_keep_rows_without_a_match.xl)
+- [绑定分页查询的行数和偏移量](sqlite/09_bind_limit_and_offset.xl)
+
+后三课使用内存数据库和固定库存数据，可以逐条核对结果。[SQLite SELECT 文档](https://www.sqlite.org/lang_select.html)
 
 ### LevelDB 2.0.0
 
-从写入和读取开始，再区分缺键、空值和含零字节的键。
+从写入和读取开始，再区分缺键、空值和含零字节的键，最后练习控制已有数据库的打开方式。
 
 - [在 LevelDB 中写入并按键读取](leveldb/01_put_get.xl)
 - [区分 LevelDB 缺键和空值](leveldb/02_missing_and_empty.xl)
 - [用中间含零字节的键区分两条记录](leveldb/03_keep_binary_keys_distinct.xl)
+- [独占创建遇到已有数据库时保留原记录](leveldb/04_protect_existing_store.xl)
 
 ### RocksDB 2.0.0
 
-先重开已有数据库，再按键删除数据，最后在数据库关闭后使用已取出的值。三课都自行清理临时数据。
+先重开已有数据库，再按键删除数据、在关闭后使用已取出的值，最后读回带字段的库存记录。四课都自行清理临时数据。
 
 - [关闭 RocksDB 后重新打开并读取数据](rocksdb/01_reopen.xl)
 - [移除 RocksDB 中已有的键](rocksdb/02_remove_key.xl)
 - [关闭数据库后使用调用方持有的值](rocksdb/03_keep_value_after_close.xl)
+- [重开数据库并读取 JSON 库存记录](rocksdb/04_read_a_json_record.xl)
+
+### 服务数据格式与协议字段（Windows）
+
+以下 1.0.0 扩展包的课例在本机内存中构造和读取固定样本，只需安装相应的发行包。
+
+- ClickHouse：[跨过 Varint 的单字节边界](clickhouse/01_cross_varint_byte_boundary.xl)，[按传输方向解释包编号](clickhouse/02_distinguish_directional_packet_ids.xl)。
+- InfluxDB：[构造包含三种字段类型的数据行](influxdb/01_build_line_with_typed_fields.xl)，[转义 measurement 和标签值](influxdb/02_escape_measurement_and_tag.xl)。[InfluxDB 行协议参考](https://docs.influxdata.com/influxdb/v2/reference/syntax/line-protocol/)
+- TDengine：[构造超级表和带标签的子表定义](tdengine/01_build_a_tagged_table.xl)，[构造首尾相接的时间窗口](tdengine/02_build_half_open_time_range.xl)。
+- Neo4j：[从 Bolt 地址读取主机与端口](neo4j/01_read_host_and_port.xl)，[识别 Bolt 记录与执行结果](neo4j/02_label_bolt_result_messages.xl)。
+- MinIO：[检查三种存储桶名称](minio/01_check_bucket_names.xl)，[拼出对象地址并识别媒体类型](minio/02_compose_an_object_address.xl)。
+- LDAP：[检查简单的条目标识](ldap/01_check_simple_distinguished_names.xl)，[比较三种目录搜索范围](ldap/02_compare_search_scopes.xl)。
+- SNMP：[往返 BER 对象标识符](snmp/01_round_trip_an_oid.xl)，[观察正整数 BER 编码的前导零](snmp/02_keep_positive_ber_integer.xl)。
 
 ### 记录布局与键（Windows）
 

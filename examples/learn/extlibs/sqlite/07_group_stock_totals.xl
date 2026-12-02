@@ -1,0 +1,21 @@
+// xl run examples/learn/extlibs/sqlite/07_group_stock_totals.xl
+// 需要 Windows 发行目录中的sqlite 0.1.0。
+// 预期输出 rice=5；tea=7。
+// 练习：把第二笔茶叶入库的数量从 4 改成 6。
+
+import sqlite
+
+func main(...) as int
+    auto database = sqlite.memory()
+    try
+        assert database.execute("create table stock(category text, quantity integer)")
+        assert database.execute("insert into stock values ('tea',3),('rice',5),('tea',4)")
+        // GROUP BY 每类产生一行，ORDER BY 让展示顺序固定。
+        for row in database.query("select category, sum(quantity) as units from stock group by category order by category")
+            println(string(row["category"]) + "=" + string(row["units"]))
+        end
+    finally
+        assert database.close() == sqlite.SQLITE_OK
+    end
+    return 0
+end

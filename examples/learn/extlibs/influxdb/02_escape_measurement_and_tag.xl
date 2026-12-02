@@ -1,0 +1,12 @@
+// xl run examples/learn/extlibs/influxdb/02_escape_measurement_and_tag.xl
+// 需要 Windows 发行目录中的influxdb 1.0.0。
+// 预期输出 cold\ room,shelf=tea\,\ west boxes=7i 1700000000000000000。
+// 练习：把标签值里的逗号换成等号，观察等号前的反斜杠。
+
+import influxdb
+
+string measurement = influxdb.escapeMeasurement("cold room")
+string shelf = "shelf=" + influxdb.escapeTag("tea, west")
+string boxes = influxdb.fieldInt("boxes", 7)
+// 先转义名称和值，再用行协议的分隔符拼接。
+println(influxdb.line(measurement, shelf, boxes, 1700000000000000000))

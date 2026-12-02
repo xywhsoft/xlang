@@ -6,6 +6,13 @@
 
 | 原版脚本 | 逐课入口 | 深入练习 |
 | --- | --- | --- |
+| `database/clickhouse.xl` | [跨过 Varint 单字节边界](clickhouse/01_cross_varint_byte_boundary.xl)、[按方向解释包编号](clickhouse/02_distinguish_directional_packet_ids.xl) | 原版还查询数据类型和表引擎的名称。 |
+| `database/influxdb.xl` | [构造带类型的字段](influxdb/01_build_line_with_typed_fields.xl)、[转义名称和标签值](influxdb/02_escape_measurement_and_tag.xl) | 原版还查询默认 HTTP 端口。 |
+| `database/tdengine.xl` | [构造超级表及子表](tdengine/01_build_a_tagged_table.xl)、[构造相邻时间窗口](tdengine/02_build_half_open_time_range.xl) | 原版还构造插入和按时间间隔聚合的语句。 |
+| `database/neo4j.xl` | [读出主机和端口](neo4j/01_read_host_and_port.xl)、[辨认记录与结果消息](neo4j/02_label_bolt_result_messages.xl) | 原版还查询值类型和事务状态名称。 |
+| `database/minio.xl` | [检查存储桶名称](minio/01_check_bucket_names.xl)、[拼出对象地址](minio/02_compose_an_object_address.xl) | 原版还查询请求方法、存储类别和访问控制名称。 |
+| `net/ldap.xl` | [检查条目标识](ldap/01_check_simple_distinguished_names.xl)、[比较搜索范围](ldap/02_compare_search_scopes.xl) | 原版还查询操作和结果代码的名称。 |
+| `net/snmp.xl` | [往返对象标识符](snmp/01_round_trip_an_oid.xl)、[编码带前导零的正整数](snmp/02_keep_positive_ber_integer.xl) | 原版还查询 PDU 类型、BER 标记和已知对象名称。 |
 | `system/git.xl` | [计算 SHA-1 blob ID](git/01_compute_sha1_blob_id.xl)、[区分演示指纹](git/02_compare_demonstration_hash.xl) | 原版还查询对象类型和合并策略名称。原版的 `hashObject` 输出来自包内的演示算法。 |
 | `data_format/treesitter.xl` | [计算括号深度](treesitter/01_count_bracket_nesting.xl)、[观察引号和括号](treesitter/02_observe_quoted_bracket_counting.xl) | 原版还查询语言和节点类型名称。 |
 | `net/terraform_state.xl` | [读取状态文件](terraform_state/README.md) | 原版将状态写成内联 JSON，再同时读取头字段、地址、属性和输出。 |
@@ -42,10 +49,10 @@
 | `system/watch.xl` | [轮询文件的创建和删除](watch/01_poll_created_file.xl)、[观察目录事件](watch/02_detect_directory_change.xl) | 原版以扩展包源文件为目标，从 Windows 发行目录运行可找到该文件。 |
 | `net/prometheus.xl` | [格式化指标样本](prometheus/01_format_metric_samples.xl) | 原版还查询指标类型和函数名称。 |
 | `net/opentelemetry.xl` | [辨认跨度的角色与状态](opentelemetry/01_describe_server_span.xl)、[生成 ID 夹具](opentelemetry/02_make_trace_id_fixture.xl) | 原版还查询导出器名称。 |
-| `database/leveldb.xl` | [写入并读取](leveldb/01_put_get.xl)、[区分二进制键](leveldb/03_keep_binary_keys_distinct.xl) | 原版需要将 `XLANG_KV_PATH` 指向尚未创建的数据库目录，再用同步写入和重开验证持久化。 |
-| `database/rocksdb.xl` | [重开数据库](rocksdb/01_reopen.xl)、[关闭后使用读取结果](rocksdb/03_keep_value_after_close.xl) | 原版需要将 `XLANG_KV_PATH` 指向尚未创建的数据库目录，再对含零字节的键值验证持久化。 |
-| `database/sqlite.xl` | [提交后重新打开](sqlite/04_commit_and_reopen.xl)、[写入失败后回滚](sqlite/06_rollback_after_duplicate_key.xl) | 原版还演示多种值类型与错误诊断。 |
-| `database/sqlite_basic.xl` | [内存数据库](sqlite/01_open_memory.xl)、[回退到保存点](sqlite/05_rollback_to_savepoint.xl) | 原版还演示重复绑定、整笔事务回滚和二进制列。 |
+| `database/leveldb.xl` | [写入并读取](leveldb/01_put_get.xl)、[区分二进制键](leveldb/03_keep_binary_keys_distinct.xl)、[控制已有数据库的打开方式](leveldb/04_protect_existing_store.xl) | 原版需要将 `XLANG_KV_PATH` 指向尚未创建的数据库目录，再用同步写入和重开验证持久化。 |
+| `database/rocksdb.xl` | [重开数据库](rocksdb/01_reopen.xl)、[关闭后使用读取结果](rocksdb/03_keep_value_after_close.xl)、[读回 JSON 库存记录](rocksdb/04_read_a_json_record.xl) | 原版需要将 `XLANG_KV_PATH` 指向尚未创建的数据库目录，再对含零字节的键值验证持久化。 |
+| `database/sqlite.xl` | [提交后重新打开](sqlite/04_commit_and_reopen.xl)、[写入失败后回滚](sqlite/06_rollback_after_duplicate_key.xl)、[分类汇总](sqlite/07_group_stock_totals.xl)、[保留无匹配行](sqlite/08_keep_rows_without_a_match.xl) | 原版还演示多种值类型与错误诊断。 |
+| `database/sqlite_basic.xl` | [内存数据库](sqlite/01_open_memory.xl)、[回退到保存点](sqlite/05_rollback_to_savepoint.xl)、[绑定分页参数](sqlite/09_bind_limit_and_offset.xl) | 原版还演示重复绑定、整笔事务回滚和二进制列。 |
 | `database/lmdb.xl` | [短文本记录往返](lmdb/01_round_trip_key_value_record.xl)、[估算页数](lmdb/02_estimate_pages_for_payload.xl) | 原版还比较键并估算多条记录的空间。 |
 | `data_format/flatbuffers.xl` | [计算标量对齐](flatbuffers/01_align_scalar_offset.xl)、[计算虚表的字段槽](flatbuffers/02_find_vtable_slot.xl) | 原版还查询类型和构造器状态的名称。 |
 | `database/etcd.xl` | [显示与还原键](etcd/01_round_trip_key_hex.xl)、[生成端点文本](etcd/02_format_endpoint_address.xl) | 原版还查询方法、排序和事件的名称。 |

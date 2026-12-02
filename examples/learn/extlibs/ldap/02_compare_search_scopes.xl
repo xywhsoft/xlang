@@ -1,0 +1,12 @@
+// xl run examples/learn/extlibs/ldap/02_compare_search_scopes.xl
+// 需要 Windows 发行目录中的ldap 1.0.0。
+// 预期输出 baseObject；singleLevel；wholeSubtree。
+// 练习：把 scope 改成 1，观察第三行与第二行的关系。
+
+import ldap
+
+// 依次表示仅基准条目、仅直接子条目和整棵子树。
+int scope = 2
+println(ldap.scopeName(0))
+println(ldap.scopeName(1))
+println(ldap.scopeName(scope))

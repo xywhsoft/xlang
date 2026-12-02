@@ -1,0 +1,10 @@
+// xl run examples/learn/extlibs/minio/01_check_bucket_names.xl
+// 需要 Windows 发行目录中的minio 1.0.0。
+// 预期输出 true；false；false。
+// 练习：把第二个名称中的大写字母改成小写，观察结果。
+
+import minio
+
+println(minio.validBucket("reports-2026") == 1)
+println(minio.validBucket("Reports-2026") == 1)
+println(minio.validBucket("ab") == 1)

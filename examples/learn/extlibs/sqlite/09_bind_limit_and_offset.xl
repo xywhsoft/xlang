@@ -1,0 +1,28 @@
+// xl run examples/learn/extlibs/sqlite/09_bind_limit_and_offset.xl
+// 需要 Windows 发行目录中的sqlite 0.1.0。
+// 预期输出 rice；beans。
+// 练习：把绑定的偏移量从 1 改成 0，读取第一页。
+
+import sqlite
+
+func main(...) as int
+    auto database = sqlite.memory()
+    try
+        assert database.execute("create table stock(id integer primary key, name text)")
+        assert database.execute("insert into stock values (3,'beans'),(1,'tea'),(2,'rice')")
+        auto query = database.prepare("select name from stock order by id limit ? offset ?")
+        try
+            // 参数位置从 1 开始，OFFSET 表示跳过的行数。
+            assert query.bind(1, 2) == sqlite.SQLITE_OK
+            assert query.bind(2, 1) == sqlite.SQLITE_OK
+            while query.row_ready()
+                println(query.column_text(0))
+            end
+        finally
+            assert query.finalize() == sqlite.SQLITE_OK
+        end
+    finally
+        assert database.close() == sqlite.SQLITE_OK
+    end
+    return 0
+end

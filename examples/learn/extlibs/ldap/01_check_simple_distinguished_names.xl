@@ -1,0 +1,12 @@
+// xl run examples/learn/extlibs/ldap/01_check_simple_distinguished_names.xl
+// 需要 Windows 发行目录中的ldap 1.0.0。
+// 预期输出 true；false；Common Name。
+// 练习：把属性缩写 cn 改成 uid，观察最后一行的属性说明。
+
+import ldap
+
+string attribute = "cn"
+string entry = attribute + "=Tea,ou=Stock,dc=example,dc=test"
+println(ldap.validDn(entry) == 1)
+println(ldap.validDn("Tea") == 1)
+println(ldap.attrDesc(attribute))

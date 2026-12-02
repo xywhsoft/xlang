@@ -1,0 +1,11 @@
+// xl run examples/learn/extlibs/tdengine/02_build_half_open_time_range.xl
+// 需要 Windows 发行目录中的tdengine 1.0.0。
+// 预期输出 SELECT * FROM meter_west WHERE ts >= 1000 AND ts < 2000；SELECT * FROM meter_west WHERE ts >= 2000 AND ts < 3000。
+// 练习：把共享边界改成 2500，检查两条查询仍相接。
+
+import tdengine
+
+int boundary = 2000
+// 第一段保留 ts < boundary，第二段从 ts >= boundary 开始。
+println(tdengine.timeRange("meter_west", 1000, boundary))
+println(tdengine.timeRange("meter_west", boundary, 3000))

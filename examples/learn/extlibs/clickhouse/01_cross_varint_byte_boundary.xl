@@ -1,0 +1,12 @@
+// xl run examples/learn/extlibs/clickhouse/01_cross_varint_byte_boundary.xl
+// 需要 Windows 发行目录中的clickhouse 1.0.0。
+// 预期输出 7f；8001；128。
+// 练习：把第二个值改成 16384，观察第三个字节。
+
+import clickhouse
+
+println(clickhouse.encodeVarint(127))
+string encoded = clickhouse.encodeVarint(128)
+// 0x80 的最高位表示后面还有一个字节。
+println(encoded)
+println(clickhouse.decodeVarint(encoded))

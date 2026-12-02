@@ -1,0 +1,14 @@
+// xl run examples/learn/extlibs/minio/02_compose_an_object_address.xl
+// 需要 Windows 发行目录中的minio 1.0.0。
+// 预期输出 http://localhost:9000/inventory/reports/day-1.json；application/json。
+// 练习：把对象名的扩展名改成 png，观察地址和媒体类型。
+
+import minio
+
+string bucket = "inventory"
+string key = "reports/day-1.json"
+assert minio.validBucket(bucket) == 1
+// 这里使用只含 URL 安全字符和路径分隔符的键。
+string baseUrl = minio.endpoint("localhost", 9000, 0)
+println(minio.objectUrl(baseUrl, bucket, key))
+println(minio.contentType(key))
