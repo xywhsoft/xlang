@@ -1,0 +1,21 @@
+// xl run examples/learn/extlibs/xge/52_keep_emitter_values_in_a_definition.xl
+// 需要启用粒子的 XGE 3.0.0 发行包，无需窗口或图形设备。
+// 预期输出 2；10；30。
+// 试着把 fast 的发射速率改成 50，再核对两份参数。
+
+import xge
+
+auto slow = xge.particleEmitterInit()
+slow.fRate = c_float(10)
+auto fast = slow
+fast.fRate = c_float(30)
+auto definition = xge.createParticleDefinition([slow, fast])
+try
+    // 创建定义会保存一份参数。修改调用方的记录只影响之后创建的定义。
+    slow.fRate = c_float(99)
+    println(int(definition.count()))
+    println(int(definition.get(0).fRate))
+    println(int(definition.get(1).fRate))
+finally
+    definition.close()
+end

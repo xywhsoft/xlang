@@ -1,0 +1,24 @@
+// xl run examples/learn/extlibs/xge3d/09_drain_particles_without_replenishing.xl
+// 需要启用粒子的 XGE3D 3.0.0 发行包，无需窗口或图形设备。
+// 预期输出 2；0。
+// 试着把第二次推进缩短至 0.125 秒，核对两颗粒子是否到期。
+
+import xge3d
+
+auto settings = xge3d.threeDParticlesDefault()
+settings.capacity = c_uint(8)
+settings.rate = c_float(8)
+settings.life_min = c_float(0.75)
+settings.life_max = c_float(0.75)
+auto particles = xge3d.createParticles(settings)
+try
+    particles.emit(2)
+    // 第二个参数为 0 时仍推进现有粒子，但这一帧暂不自动发射。
+    particles.update(c_float(0.5), 0)
+    println(int(particles.info().alive))
+    c_float next = c_float(0.5)
+    particles.update(next, 0)
+    println(int(particles.info().alive))
+finally
+    particles.close()
+end

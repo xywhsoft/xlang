@@ -1,0 +1,21 @@
+// xl run examples/learn/extlibs/xge3d/08_count_particles_dropped_at_capacity.xl
+// 需要启用粒子的 XGE3D 3.0.0 发行包，无需窗口或图形设备。
+// 预期输出 4；4；2。
+// 试着把容量由 4 改成 5，再比较存活、累计发射和丢弃数。
+
+import xge3d
+
+auto settings = xge3d.threeDParticlesDefault()
+settings.capacity = c_uint(4)
+settings.rate = c_float(0)
+auto particles = xge3d.createParticles(settings)
+try
+    particles.emit(6)
+    auto counts = particles.info()
+    // 容量不足时只创建能容纳的部分，其余计入 dropped。
+    println(int(counts.alive))
+    println(int(counts.emitted))
+    println(int(counts.dropped))
+finally
+    particles.close()
+end

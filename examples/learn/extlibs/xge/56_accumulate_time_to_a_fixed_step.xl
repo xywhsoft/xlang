@@ -1,0 +1,35 @@
+// xl run examples/learn/extlibs/xge/56_accumulate_time_to_a_fixed_step.xl
+// 需要启用粒子的 XGE 3.0.0 发行包，无需窗口或图形设备。
+// 预期输出 0；1；1。
+// 试着把第二次增加的时间改为 0.0234375，核对模拟步数和 X 坐标。
+
+import xge
+
+auto emitter = xge.particleEmitterInit()
+emitter.bAutomatic = 0
+emitter.fDirection = c_float(0)
+emitter.fSpread = c_float(0)
+emitter.tSpeed.fMin = c_float(64)
+emitter.tSpeed.fMax = c_float(64)
+auto definition = xge.createParticleDefinition([emitter])
+try
+    // 0.015625 秒等于 1/64 秒。每完整推进一步，粒子前进一个单位。
+    auto world = xge.createParticleWorld(maxEffects=1, maxParticles=8, fixedStep=c_float(0.015625))
+    try
+        auto effect = world.play(definition)
+        assert world.emit(effect, 0, 1) == 1
+        world.update(0.0078125)
+        println(int(world.stats().iSteps))
+        c_double next = c_double(0.0078125)
+        world.update(next)
+        println(int(world.stats().iSteps))
+        world.visit(func(xge.ParticleSnapshot particle) as c_int
+            println(int(particle.position.fX))
+            return c_int(1)
+        end)
+    finally
+        world.close()
+    end
+finally
+    definition.close()
+end

@@ -1,0 +1,20 @@
+// xl run examples/learn/extlibs/xge/49_sample_linear_and_step_curves.xl
+// 需要启用粒子的 XGE 3.0.0 发行包，无需窗口或图形设备。
+// 预期输出 3.00；2.00。
+// 试着把采样时刻改成 0.75，比较两种曲线。
+
+import xge
+
+xge.ParticleCurve size
+size.iCount = 2
+size.arrKeys[0].fTime = c_float(0)
+size.arrKeys[0].fValue = c_float(2)
+size.arrKeys[1].fTime = c_float(1)
+size.arrKeys[1].fValue = c_float(6)
+
+c_float time = c_float(0.25)
+// 时间 0 和 1 分别表示粒子刚出生和寿命结束。
+size.iInterpolation = xge.XGE_PARTICLE_CURVE_LINEAR
+println(float.format(float(xge.particleCurveEval(size, time, c_float(1))), ".2"))
+size.iInterpolation = xge.XGE_PARTICLE_CURVE_STEP
+println(float.format(float(xge.particleCurveEval(size, time, c_float(1))), ".2"))

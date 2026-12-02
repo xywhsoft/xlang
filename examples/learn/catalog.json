@@ -3148,6 +3148,147 @@
         }
       },
       {
+        "path": "extlibs/xge/49_sample_linear_and_step_curves.xl",
+        "title": "用两个关键帧比较线性与阶梯插值",
+        "stdout": "3.00\n2.00\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/50_fall_back_when_a_curve_is_empty.xl",
+        "title": "为空曲线提供默认值",
+        "stdout": "8\n3\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/51_sample_the_middle_of_a_gradient.xl",
+        "title": "按粒子的寿命进度采样颜色",
+        "stdout": "true\ntrue\ntrue\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/52_keep_emitter_values_in_a_definition.xl",
+        "title": "创建包含两份独立发射参数的定义",
+        "stdout": "2\n10\n30\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/53_round_trip_emission_settings_as_json.xl",
+        "title": "往返 JSON 后读取发射参数",
+        "stdout": "1\n24\n6\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/54_capture_invalid_definition_diagnostics.xl",
+        "title": "读取无效粒子定义留下的诊断",
+        "stdout": "true\ntrue\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/55_bound_a_manual_particle_burst.xl",
+        "title": "让手动发射遵守发射器容量",
+        "stdout": "3\n3\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/56_accumulate_time_to_a_fixed_step.xl",
+        "title": "两次半步时间累积成一次模拟步",
+        "stdout": "0\n1\n1\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/57_pause_particle_age_and_resume.xl",
+        "title": "暂停后粒子年龄保持不变",
+        "stdout": "0\ntrue\n0\n1\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/58_poll_birth_and_expiry_events.xl",
+        "title": "从事件队列读取粒子的出生和到期",
+        "stdout": "birth\ndeath\n0\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/59_find_where_a_particle_crosses_a_plane.xl",
+        "title": "在粒子移动线段上求平面接触点",
+        "stdout": "3.00\n0.50\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/60_remove_a_particle_on_collision.xl",
+        "title": "碰撞回调产生事件并移除粒子",
+        "stdout": "2.00\n1\n0\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/61_read_back_a_rendered_particle.xl",
+        "title": "绘制一颗粒子并比较中心与背景像素",
+        "stdout": "000000ff\nfa781fff\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/xge/62_play_two_effects_from_one_definition.xl",
+        "title": "用同一份定义在两个位置启动效果",
+        "stdout": "10\n30\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
         "path": "extlibs/xge3d/03_preserve_small_world_offset.xl",
         "title": "在大世界坐标中保留微小偏移",
         "stdout": "0.25\n-0.50\n",
@@ -3191,6 +3332,36 @@
         "path": "extlibs/xge3d/07_pick_nearest_scene_collider.xl",
         "title": "从场景射线查询取出最近节点",
         "stdout": "near\n2.00\n",
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge3d/08_count_particles_dropped_at_capacity.xl",
+        "title": "读取 3D 粒子容量不足时的计数",
+        "stdout": "4\n4\n2\n",
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge3d/09_drain_particles_without_replenishing.xl",
+        "title": "推进模拟并让现有 3D 粒子自然到期",
+        "stdout": "2\n0\n",
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge3d/10_read_geometry_from_a_billboard_snapshot.xl",
+        "title": "关闭模拟后读取公告板几何快照",
+        "stdout": "1\n3\n2\n",
         "extension": {
           "name": "xge3d",
           "version": "3.0.0",

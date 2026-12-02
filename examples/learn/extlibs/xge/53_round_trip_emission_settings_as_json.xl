@@ -1,0 +1,25 @@
+// xl run examples/learn/extlibs/xge/53_round_trip_emission_settings_as_json.xl
+// 需要启用粒子的 XGE 3.0.0 发行包，无需窗口或图形设备。
+// 预期输出 1；24；6。
+// 试着把每秒发射数改成 36，确认重新解析后的值。
+
+import xge
+
+auto emitter = xge.particleEmitterInit()
+emitter.fRate = c_float(24)
+emitter.iMaxParticles = c_uint(6)
+auto original = xge.createParticleDefinition([emitter])
+try
+    string jsonText = original.stringify()
+    auto restored = xge.parseParticleDefinition(jsonText)
+    try
+        // 发射速率按秒计，容量限制同时存活的粒子数。
+        println(int(restored.count()))
+        println(int(restored.get(0).fRate))
+        println(int(restored.get(0).iMaxParticles))
+    finally
+        restored.close()
+    end
+finally
+    original.close()
+end

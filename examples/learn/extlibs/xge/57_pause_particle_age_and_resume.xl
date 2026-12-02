@@ -1,0 +1,39 @@
+// xl run examples/learn/extlibs/xge/57_pause_particle_age_and_resume.xl
+// 需要启用粒子的 XGE 3.0.0 发行包，无需窗口或图形设备。
+// 预期输出 0；true；0；1。
+// 试着把恢复后的推进时间改成 0.03125，观察粒子年龄。
+
+import xge
+from xge import ParticleWorld
+
+func printAgeInSteps(ParticleWorld world)
+    world.visit(func(xge.ParticleSnapshot particle) as c_int
+        println(int(float(particle.age) * 64))
+        return c_int(1)
+    end)
+end
+
+auto emitter = xge.particleEmitterInit()
+emitter.bAutomatic = 0
+auto definition = xge.createParticleDefinition([emitter])
+try
+    auto world = xge.createParticleWorld(maxEffects=1, maxParticles=8, fixedStep=c_float(0.015625))
+    try
+        auto effect = world.play(definition)
+        assert world.emit(effect, 0, 1) == 1
+        printAgeInSteps(world)
+        world.pause(effect)
+        println(world.state(effect) == xge.XGE_PARTICLE_PAUSED)
+        world.update(0.015625)
+        printAgeInSteps(world)
+
+        world.pause(effect, 0)
+        c_double resumedTime = c_double(0.015625)
+        world.update(resumedTime)
+        printAgeInSteps(world)
+    finally
+        world.close()
+    end
+finally
+    definition.close()
+end

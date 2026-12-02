@@ -1,0 +1,40 @@
+// xl run examples/learn/extlibs/xge/62_play_two_effects_from_one_definition.xl
+// 需要启用粒子的 XGE 3.0.0 发行包，无需窗口或图形设备。
+// 预期输出 10；30。
+// 试着把第二个效果的起点改为 40，观察两个效果的坐标。
+
+import xge
+
+auto emitter = xge.particleEmitterInit()
+emitter.bAutomatic = 0
+auto definition = xge.createParticleDefinition([emitter])
+try
+    auto world = xge.createParticleWorld(maxEffects=2, maxParticles=8)
+    try
+        auto start = xge.particlePlayInit()
+        start.tTransform.tPosition.fX = c_float(10)
+        auto left = world.play(definition, start)
+        start.tTransform.tPosition.fX = c_float(30)
+        auto right = world.play(definition, start)
+        assert world.emit(left, 0, 1) == 1
+        assert world.emit(right, 0, 1) == 1
+
+        // 用效果 ID 区分同一个模板产生的实例，不依赖访问顺序。
+        int leftX = 0
+        int rightX = 0
+        world.visit(func(xge.ParticleSnapshot item) as c_int
+            if item.effect == left then
+                leftX = int(item.position.fX)
+            elseif item.effect == right then
+                rightX = int(item.position.fX)
+            end
+            return c_int(1)
+        end)
+        println(leftX)
+        println(rightX)
+    finally
+        world.close()
+    end
+finally
+    definition.close()
+end

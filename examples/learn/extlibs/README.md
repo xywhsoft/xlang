@@ -575,6 +575,28 @@ xvfb-run -a -s '-screen 0 800x600x24' env LIBGL_ALWAYS_SOFTWARE=1 python3 -X utf
 - [检查帧请求是否交给宿主回调](xge/47_request_a_frame_from_a_host.xl)
 - [改变设备像素比并读回帧缓冲尺寸](xge/48_resize_a_host_canvas.xl)
 
+#### 粒子曲线与发射定义
+
+- [用两个关键帧比较线性和阶梯插值](xge/49_sample_linear_and_step_curves.xl)
+- [为空曲线提供默认值](xge/50_fall_back_when_a_curve_is_empty.xl)
+- [在粒子寿命中途采样渐变颜色](xge/51_sample_the_middle_of_a_gradient.xl)
+- [在一份定义中保存两个发射器的参数](xge/52_keep_emitter_values_in_a_definition.xl)
+- [通过 JSON 保存并重新读取发射参数](xge/53_round_trip_emission_settings_as_json.xl)
+- [读取无效粒子定义留下的诊断](xge/54_capture_invalid_definition_diagnostics.xl)
+
+#### 粒子模拟与绘制
+
+先核对发射容量、固定步和生命周期，再接入碰撞和绘制。前七节只用 CPU。最后一节需要[桌面图形后端](#桌面绘制与离屏目标)，通过 `--with-graphics` 加入验收。[Godot 的粒子概念与固定帧率说明](https://docs.godotengine.org/en/stable/tutorials/2d/particle_systems_2d.html)
+
+- [让单次发射遵守发射器的容量](xge/55_bound_a_manual_particle_burst.xl)
+- [把两次半步累积成一次模拟步](xge/56_accumulate_time_to_a_fixed_step.xl)
+- [确认暂停不推进粒子年龄，恢复后继续](xge/57_pause_particle_age_and_resume.xl)
+- [从队列读取粒子出生和到期事件](xge/58_poll_birth_and_expiry_events.xl)
+- [求粒子移动线段上的平面接触点](xge/59_find_where_a_particle_crosses_a_plane.xl)
+- [把碰撞查询接到粒子世界并读取事件](xge/60_remove_a_particle_on_collision.xl)
+- [用同一份定义在两个位置启动效果](xge/62_play_two_effects_from_one_definition.xl)
+- [绘制一颗粒子，分别读回背景与中心像素](xge/61_read_back_a_rendered_particle.xl)
+
 [XGE 原版范例对照](xge/legacy-topics.md)
 
 ### XGE3D 3.0.0
@@ -588,6 +610,14 @@ xvfb-run -a -s '-screen 0 800x600x24' env LIBGL_ALWAYS_SOFTWARE=1 python3 -X utf
 - [修改父节点并观察子节点的世界位置](xge3d/05_move_a_scene_parent.xl)
 - [用最大距离区分射线命中和未命中](xge3d/06_limit_ray_distance.xl)
 - [从场景碰撞查询取出最近节点](xge3d/07_pick_nearest_scene_collider.xl)
+
+#### 三维粒子
+
+- [读取容量不足时的计数](xge3d/08_count_particles_dropped_at_capacity.xl)
+- [让现有粒子到期，并暂停自动补发](xge3d/09_drain_particles_without_replenishing.xl)
+- [关闭模拟后读取公告板快照的坐标和宽度](xge3d/10_read_geometry_from_a_billboard_snapshot.xl)
+
+三节课使用启用三维粒子的 XGE3D 发行包，在 CPU 上运行，无需图形设备。最后一课取得可交给渲染器的几何数据。
 
 [XGE3D 原版范例对照](xge3d/legacy-topics.md)
 

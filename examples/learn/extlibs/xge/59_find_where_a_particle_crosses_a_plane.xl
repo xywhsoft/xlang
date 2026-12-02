@@ -1,0 +1,20 @@
+// xl run examples/learn/extlibs/xge/59_find_where_a_particle_crosses_a_plane.xl
+// 需要启用粒子的 XGE 3.0.0 发行包，无需窗口或图形设备。
+// 预期输出 3.00；0.50。
+// 试着把平面从 x=3 移到 x=2，核对接触点和线段比例。
+
+import xge
+
+xge.Vec2 start
+start.fX = c_float(1)
+xge.Vec2 finish
+finish.fX = c_float(5)
+xge.Vec2 normal
+normal.fX = c_float(-1)
+c_float offset = c_float(-3)
+
+// 法线指向允许的一侧。粒子中心沿线段从 x=1 移向 x=5。
+auto hit, contact = xge.particleSweepPlane(start, finish, c_float(0), normal, offset)
+assert hit
+println(float.format(float(contact.tPosition.fX), ".2"))
+println(float.format(float(contact.fFraction), ".2"))

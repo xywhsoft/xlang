@@ -1,0 +1,66 @@
+// xl run examples/learn/extlibs/xge/61_read_back_a_rendered_particle.xl
+// 需要启用粒子的 XGE 3.0.0 发行包，并需要可用的桌面图形后端。
+// 预期输出 000000ff；fa781fff。
+// 试着把粒子颜色的红色分量改成 200，观察读回的中心像素。
+
+import xge
+
+auto emitter = xge.particleEmitterInit()
+emitter.bAutomatic = 0
+emitter.bScreenSpace = 1
+emitter.tSize.fMin = c_float(4)
+emitter.tSize.fMax = c_float(4)
+c_uint color = xge.colorRGBA(250, 120, 31, 255)
+emitter.iColorMin = color
+emitter.iColorMax = color
+
+xge.init(160, 120, "Draw one particle")
+try
+    auto definition = xge.createParticleDefinition([emitter])
+    try
+        auto world = xge.createParticleWorld(maxEffects=1, maxParticles=8)
+        try
+            auto start = xge.particlePlayInit()
+            start.tTransform.tPosition.fX = c_float(4)
+            start.tTransform.tPosition.fY = c_float(4)
+            auto effect = world.play(definition, start)
+            assert world.emit(effect, 0, 1) == 1
+
+            xge.run(func() as c_int
+                auto renderer = xge.createParticleRenderer(8, 8)
+                try
+                    auto target = xge.createRenderTarget(8, 8)
+                    try
+                        auto pass = xge.createPass(target, c_uint(xge.XGE_PASS_CLEAR_COLOR), xge.colorRGBA(0, 0, 0, 255))
+                        try
+                            pass.begin()
+                            try
+                                renderer.render(world)
+                            finally
+                                pass.finish()
+                            end
+                            string rgba = codec.hexEncode(target.readPixels())
+                            // 每像素有 4 字节，转十六进制后占 8 个字符。
+                            println(string.slice(rgba, 0, 8))
+                            println(string.slice(rgba, (4 * 8 + 4) * 8, 8))
+                        finally
+                            pass.close()
+                        end
+                    finally
+                        target.close()
+                    end
+                finally
+                    renderer.close()
+                end
+                return c_int(1)
+            end)
+        finally
+            world.close()
+        end
+    finally
+        definition.close()
+    end
+finally
+    xge.setFrameCallback(null)
+    xge.unit()
+end

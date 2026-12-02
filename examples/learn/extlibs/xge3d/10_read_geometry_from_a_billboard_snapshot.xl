@@ -1,0 +1,33 @@
+// xl run examples/learn/extlibs/xge3d/10_read_geometry_from_a_billboard_snapshot.xl
+// 需要启用粒子的 XGE3D 3.0.0 发行包，无需窗口或图形设备。
+// 预期输出 1；3；2。
+// 试着把粒子的起始尺寸改为 4，再核对快照记录的宽度。
+
+import xge3d
+from xge3d import BillboardBatch
+
+func captureOneBillboard() as BillboardBatch
+    auto settings = xge3d.threeDParticlesDefault()
+    settings.capacity = c_uint(4)
+    settings.rate = c_float(0)
+    settings.position.x = c_float(3)
+    settings.size_start = c_float(2)
+    auto particles = xge3d.createParticles(settings)
+    try
+        particles.emit(1)
+        // 批次拥有自己的几何数据，可以脱离模拟世界使用。
+        return particles.collectBillboards()
+    finally
+        particles.close()
+    end
+end
+
+auto snapshot = captureOneBillboard()
+try
+    auto rows = snapshot.geometry()
+    println(rows.length)
+    println(int(rows[0].position.x))
+    println(int(rows[0].width))
+finally
+    snapshot.close()
+end

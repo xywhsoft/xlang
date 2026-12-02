@@ -179,6 +179,8 @@ python -X utf8 tools/check_learning_examples.py --aot --with-local-services --le
 
 第五十二批在两平台增加十六节 XGE 输入与宿主短课。从读取按键队列、重试输入法缓冲区和区分动作状态开始，再练习触点坐标、拖放类型和手柄快照。最后通过场景栈、诊断回调、内存资源和帧请求，练习宿主与引擎之间的交互。课例使用固定输入，运行时无需窗口或实际输入设备。两平台各补上十一份原版范例的入口。
 
+第五十三批在两平台增加十七节粒子短课。二维路线从曲线、颜色和发射定义开始，随后核对容量、固定步、暂停、到期与碰撞。两种效果可共用一份定义并在不同位置启动。绘制课在桌面后端只画一颗粒子，并从离屏目标读回背景与中心像素。三维路线练习容量、自然到期及可在模拟结束后继续读取的公告板几何。两平台各补上五份原版粒子范例的入口。
+
 ## 两平台覆盖核对
 
 在两平台发行目录都就绪后，从仓库根目录运行库存工具。
@@ -193,10 +195,10 @@ python -X utf8 tools/learning_inventory.py --report build/learning-examples/cove
 
 | 本地发行目录 | 语言特性 | 标准库 | 扩展库课程 | 有课的公开包 | 旧脚本已链接 / 总数 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Windows x64 | 93 | 125 | 408 | 171 / 208 | 329 / 806 |
-| Linux x64 | 93 | 125 | 96 | 15 / 15 | 52 / 308 |
+| Windows x64 | 93 | 125 | 425 | 171 / 208 | 334 / 806 |
+| Linux x64 | 93 | 125 | 113 | 15 / 15 | 57 / 308 |
 
-Windows 的 13 份原版入门教程、38 份[语言速查范例](../examples/learn/language/quick-reference-topics.md)、69 份[标准库专题](../examples/learn/stdlib/legacy-topics.md)、155 份[扩展专题](../examples/learn/extlibs/legacy-topics.md)和 6 份 HTTP 应用脚本已有课程链接。旧 HTTP 应用仍保留已记录的编译失败。两平台已有 36 份 [XGE 几何、图像、渲染、输入和音频原版范例对照](../examples/learn/extlibs/xge/legacy-topics.md)。Linux 的四份旧扩展脚本已有[原版扩展范例对照](../examples/learn/extlibs/legacy-linux.md)，原版 Redis 数据操作仍需专用本机服务。两端其余旧脚本按原目录列出，例如回归套件、独立应用和图形范例。
+Windows 的 13 份原版入门教程、38 份[语言速查范例](../examples/learn/language/quick-reference-topics.md)、69 份[标准库专题](../examples/learn/stdlib/legacy-topics.md)、155 份[扩展专题](../examples/learn/extlibs/legacy-topics.md)和 6 份 HTTP 应用脚本已有课程链接。旧 HTTP 应用仍保留已记录的编译失败。两平台已有 40 份 [XGE 几何、图像、渲染、输入、粒子和音频原版范例对照](../examples/learn/extlibs/xge/legacy-topics.md)，以及 7 份 [XGE3D 原版范例对照](../examples/learn/extlibs/xge3d/legacy-topics.md)。Linux 的四份旧扩展脚本已有[原版扩展范例对照](../examples/learn/extlibs/legacy-linux.md)，原版 Redis 数据操作仍需专用本机服务。两端其余旧脚本按原目录列出，例如回归套件、独立应用和图形范例。
 
 ## 参考
 

@@ -1,0 +1,20 @@
+// xl run examples/learn/extlibs/xge/54_capture_invalid_definition_diagnostics.xl
+// 需要启用粒子的 XGE 3.0.0 发行包，无需窗口或图形设备。
+// 预期输出 true；true。
+// 试着把无效输入从半截对象改成空数组，核对错误处理路径。
+
+import xge
+
+auto diagnostics = Buffer()
+assert diagnostics.resize(128)
+bool rejected = false
+try
+    auto definition = xge.parseParticleDefinition("{", error=diagnostics)
+    definition.close()
+catch RuntimeError
+    rejected = true
+end
+
+// 保留可写空间就能获得诊断。先按异常判断失败，再检查缓冲区是否收到消息。
+println(rejected)
+println(diagnostics.toBytes()[0] != 0)

@@ -1,0 +1,17 @@
+// xl run examples/learn/extlibs/xge/50_fall_back_when_a_curve_is_empty.xl
+// 需要启用粒子的 XGE 3.0.0 发行包，无需窗口或图形设备。
+// 预期输出 8；3。
+// 试着把 fallback 改成 10，确认有关键帧后采样不再使用这个值。
+
+import xge
+
+xge.ParticleCurve size
+c_float fallback = c_float(8)
+c_float middle = c_float(0.5)
+// 未设置关键帧时，发射器可以使用调用方给出的默认大小。
+println(int(xge.particleCurveEval(size, middle, fallback)))
+
+size.iCount = 1
+size.arrKeys[0].fTime = middle
+size.arrKeys[0].fValue = c_float(3)
+println(int(xge.particleCurveEval(size, middle, fallback)))

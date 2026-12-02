@@ -1,0 +1,24 @@
+// xl run examples/learn/extlibs/xge/55_bound_a_manual_particle_burst.xl
+// 需要启用粒子的 XGE 3.0.0 发行包，无需窗口或图形设备。
+// 预期输出 3；3。
+// 试着把请求数量从 5 改成 2，观察实际发射数。
+
+import xge
+
+auto emitter = xge.particleEmitterInit()
+emitter.bAutomatic = 0
+emitter.iMaxParticles = c_uint(3)
+auto definition = xge.createParticleDefinition([emitter])
+try
+    auto world = xge.createParticleWorld(maxEffects=1, maxParticles=8, maxSpawnPerStep=8)
+    try
+        auto effect = world.play(definition)
+        // emit 返回实际创建的数量。这个发射器最多同时保留三个粒子。
+        println(int(world.emit(effect, 0, 5)))
+        println(int(world.stats().iLiveParticles))
+    finally
+        world.close()
+    end
+finally
+    definition.close()
+end

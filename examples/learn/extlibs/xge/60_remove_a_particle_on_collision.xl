@@ -1,0 +1,53 @@
+// xl run examples/learn/extlibs/xge/60_remove_a_particle_on_collision.xl
+// 需要启用粒子的 XGE 3.0.0 发行包，无需窗口或图形设备。
+// 预期输出 2.00；1；0。
+// 试着把碰撞平面从 x=2 改到 x=3，再核对接触位置。
+
+import xge
+
+auto emitter = xge.particleEmitterInit()
+emitter.bAutomatic = 0
+emitter.fDirection = c_float(0)
+emitter.fSpread = c_float(0)
+emitter.tSpeed.fMin = c_float(256)
+emitter.tSpeed.fMax = c_float(256)
+emitter.iCollision = xge.XGE_PARTICLE_COLLISION_KILL
+emitter.fCollisionRadius = c_float(0)
+auto definition = xge.createParticleDefinition([emitter])
+try
+    auto world = xge.createParticleWorld(maxEffects=1, maxParticles=8, maxEvents=8, fixedStep=c_float(0.015625))
+    try
+        xge.Vec2 normal
+        normal.fX = c_float(-1)
+        c_float offset = c_float(-2)
+        // 回调只报告接触。移除粒子的策略由发射器的 iCollision 决定。
+        world.onCollision(func(xge.Vec2 start, xge.Vec2 finish, c_float radius, xge.ParticleHitOutput result) as c_int
+            auto hit, contact = xge.particleSweepPlane(start, finish, radius, normal, offset)
+            if not hit then
+                return c_int(0)
+            end
+            result.position = contact.tPosition
+            result.normal = contact.tNormal
+            result.fraction = contact.fFraction
+            return c_int(1)
+        end)
+        auto effect = world.play(definition)
+        assert world.emit(effect, 0, 1) == 1
+        world.update(0.015625)
+        while true
+            auto available, event = world.pollEvent()
+            if not available then
+                break
+            end
+            if event.iType == xge.XGE_PARTICLE_EVENT_COLLISION then
+                println(float.format(float(event.tPosition.fX), ".2"))
+            end
+        end
+        println(int(world.stats().iCollisions))
+        println(int(world.stats().iLiveParticles))
+    finally
+        world.close()
+    end
+finally
+    definition.close()
+end

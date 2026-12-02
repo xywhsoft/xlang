@@ -64,6 +64,15 @@
 | `resource_provider.xl` | [从内存资源读回原始字节](46_read_bytes_from_a_resource_provider.xl) | 原版查询一个资源 URI，并将资源正文解码成文本。 |
 | `miniprogram_bridge.xl` | [转发帧请求](47_request_a_frame_from_a_host.xl)、[改变宿主画布的像素尺寸](48_resize_a_host_canvas.xl) | 原版还把资源读取和音频命令交给宿主回调。 |
 
+## 粒子
+
+| 原版脚本 | 逐课入口 | 深入练习 |
+| --- | --- | --- |
+| `particle_curves.xl` | [比较插值](49_sample_linear_and_step_curves.xl)、[为空曲线提供默认值](50_fall_back_when_a_curve_is_empty.xl)、[采样颜色梯度](51_sample_the_middle_of_a_gradient.xl) | 原版还把曲线写入发射器的大小参数。 |
+| `particle_definition.xl` | [保存发射器参数](52_keep_emitter_values_in_a_definition.xl)、[往返 JSON](53_round_trip_emission_settings_as_json.xl)、[读取解析诊断](54_capture_invalid_definition_diagnostics.xl) | 原版还演示保留独立共享引用。 |
+| `particle_world.xl` | [容量上限](55_bound_a_manual_particle_burst.xl)、[固定步](56_accumulate_time_to_a_fixed_step.xl)、[暂停和恢复](57_pause_particle_age_and_resume.xl)、[读取到期事件](58_poll_birth_and_expiry_events.xl)、[计算接触点](59_find_where_a_particle_crosses_a_plane.xl)、[接入碰撞回调](60_remove_a_particle_on_collision.xl)、[运行两个效果实例](62_play_two_effects_from_one_definition.xl) | 原版将固定步、碰撞查询和移除粒子放在一次完整模拟中。 |
+| `particle_renderer.xl` | [绘制单颗粒子并读回像素](61_read_back_a_rendered_particle.xl) | 原版在桌面窗口播放一批带随机颜色和方向的粒子，结束后退出。 |
+
 ## 音频
 
 | 原版脚本 | 逐课入口 | 深入练习 |

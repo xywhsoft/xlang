@@ -1,0 +1,37 @@
+// xl run examples/learn/extlibs/xge/58_poll_birth_and_expiry_events.xl
+// 需要启用粒子的 XGE 3.0.0 发行包，无需窗口或图形设备。
+// 预期输出 birth；death；0。
+// 试着把模拟时间缩短到 0.015625，核对到期事件和剩余粒子数。
+
+import xge
+
+auto emitter = xge.particleEmitterInit()
+emitter.bAutomatic = 0
+emitter.tLife.fMin = c_float(0.03125)
+emitter.tLife.fMax = c_float(0.03125)
+auto definition = xge.createParticleDefinition([emitter])
+try
+    auto world = xge.createParticleWorld(maxEffects=1, maxParticles=8, maxEvents=8, fixedStep=c_float(0.015625))
+    try
+        auto effect = world.play(definition)
+        assert world.emit(effect, 0, 1) == 1
+        world.update(0.046875)
+        // 每次成功读取移走一项。这里专门查看单个粒子的生命周期。
+        while true
+            auto available, event = world.pollEvent()
+            if not available then
+                break
+            end
+            if event.iType == xge.XGE_PARTICLE_EVENT_BIRTH then
+                println("birth")
+            elseif event.iType == xge.XGE_PARTICLE_EVENT_DEATH then
+                println("death")
+            end
+        end
+        println(int(world.stats().iLiveParticles))
+    finally
+        world.close()
+    end
+finally
+    definition.close()
+end

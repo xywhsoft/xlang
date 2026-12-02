@@ -1,0 +1,19 @@
+// xl run examples/learn/extlibs/xge/51_sample_the_middle_of_a_gradient.xl
+// 需要启用粒子的 XGE 3.0.0 发行包，无需窗口或图形设备。
+// 预期输出 true；true；true。
+// 试着把中间采样时间改成 0.25，核对它是否仍等于中点颜色。
+
+import xge
+
+xge.ParticleGradient gradient
+gradient.iCount = 2
+gradient.arrKeys[0].fTime = c_float(0)
+gradient.arrKeys[0].iColor = xge.colorRGBA(10, 20, 30, 255)
+gradient.arrKeys[1].fTime = c_float(1)
+gradient.arrKeys[1].iColor = xge.colorRGBA(30, 40, 50, 255)
+
+c_uint fallback = xge.colorRGBA(0, 0, 0, 255)
+println(xge.particleGradientEval(gradient, c_float(0), fallback) == gradient.arrKeys[0].iColor)
+// 每个颜色分量都可以按寿命进度从起点过渡到终点。
+println(xge.particleGradientEval(gradient, c_float(0.5), fallback) == xge.colorRGBA(20, 30, 40, 255))
+println(xge.particleGradientEval(gradient, c_float(1), fallback) == gradient.arrKeys[1].iColor)
