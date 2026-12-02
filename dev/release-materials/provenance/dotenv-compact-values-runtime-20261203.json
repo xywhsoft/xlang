@@ -1,0 +1,116 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "dotenv",
+  "status": "M",
+  "scope": "Store only the semantic dotenv value, not the rest of the input line",
+  "installedOn": [
+    "win_x64"
+  ],
+  "linuxCandidateValidated": true,
+  "mainlineModified": false,
+  "externalPublishPerformed": false,
+  "xlangPublicApiChanged": false,
+  "existingPublicCAbiChanged": false,
+  "storage": {
+    "caseCount": 6,
+    "tailBytesEach": 1048576,
+    "previousRetained": 6291456,
+    "candidateRetained": 0,
+    "baseline": {
+      "path": "F:/xlang-validation/dotenv-compact-values-20261203/baseline.txt",
+      "bytes": 54,
+      "sha256": "f739faa496250ad5a039a3fe0bdd6a10d73c08679cc2c8ad33ed7b0d81a95618"
+    },
+    "candidateWin": {
+      "path": "F:/xlang-validation/dotenv-compact-values-20261203/candidate.txt",
+      "bytes": 48,
+      "sha256": "7c19b40f1378ea947d6d79143a6d4785f7307674b3f3bbdf6c099b510027c090"
+    },
+    "candidateLinux": {
+      "path": "F:/xlang-validation/dotenv-compact-values-20261203/linux-evidence/storage.txt",
+      "bytes": 47,
+      "sha256": "9efc79a1520f89aafcb51f52d8b4e3878fe553c32b8dc678b459abc357f802b8"
+    }
+  },
+  "windows": {
+    "checks": 60,
+    "strictGateExit": 1,
+    "report": {
+      "path": "F:\\xlang-validation\\dotenv-compact-values-20261203\\windows\\build\\test\\dotenv_guard_031d43e2d13b439dbf13798c5c67d987.json",
+      "bytes": 473222,
+      "sha256": "8ae01d43296a52cf736440c09ee48eaaeba136ca8ef30a6155f7e29e06d2f55b"
+    },
+    "lifecycle": {
+      "path": "F:\\xlang-validation\\dotenv-compact-values-20261203\\windows\\build\\test\\native_globals_de46a77852464541b356e3fe82f8184d\\results.json",
+      "bytes": 436182,
+      "sha256": "864e36ebc0b4c897e0302aa7bc9abea277641e2961303d05aeb2ae057432a9fc"
+    },
+    "runtime": {
+      "path": "release/win_x64/xl.exe",
+      "bytes": 72704,
+      "sha256": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d"
+    },
+    "installedExamples": [
+      {
+        "source": "literal_values.xl",
+        "exit": 0,
+        "matched": true
+      },
+      {
+        "source": "literal_values_c.c",
+        "exit": 0,
+        "matched": true
+      }
+    ]
+  },
+  "linux": {
+    "checks": 62,
+    "strictGateExit": 1,
+    "asanUbsan": true,
+    "log": {
+      "path": "F:/xlang-validation/dotenv-compact-values-20261203/linux-evidence/commands.log",
+      "bytes": 14083,
+      "sha256": "d98ff3682a2d743f361241dfe581a6da4c44e39f8d2a4ee1520feead6b22beda"
+    },
+    "inputHashes": {
+      "path": "F:/xlang-validation/dotenv-compact-values-20261203/linux-evidence/inputs.before.sha256",
+      "bytes": 275206,
+      "sha256": "90ea244d2935c0c81f2c62d914490700b5946d8be6e21096057cb457a84eff5a"
+    },
+    "runtime": {
+      "path": "release/linux_x64/xl",
+      "bytes": 47224,
+      "sha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862"
+    }
+  },
+  "ide": {
+    "checkedExistingEntries": 18,
+    "catalog": {
+      "path": "release/win_x64/data/commands.json",
+      "bytes": 21440706,
+      "sha256": "c9c7399a1113d3654d4f77e1cd83598a63a83861f999624e80fffa0b65ae21ca"
+    },
+    "changedByThisDelivery": false
+  },
+  "blocker": "dev/extlib_blockers/global_native_class_aot_fini.md",
+  "recovery": {
+    "packagePatch": {
+      "path": "dev\\extlibs\\dotenv\\compact-values-20261203\\package.patch",
+      "bytes": 28572,
+      "sha256": "1274b62ea890035eea6165743a4e46a36b37a0f7991b2ba55c95c237acc1ae7d"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/dotenv-compact-values-20261203/dotenv-source-6cdb9de1d6bc4de5958f31cb55c73ced.zip",
+      "bytes": 48573,
+      "sha256": "0b0bb54c86dc18bb56f0dc30c0e8bc9bf32b0fb04b48f15f27ed9b92027d64b9"
+    },
+    "replayExact": true,
+    "zipRoundTripExact": true
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/dotenv-compact-values-20261203/site-6cdb9de1d6bc4de5958f31cb55c73ced/extlibs/dotenv.html",
+    "bytes": 9992,
+    "sha256": "9bf4a9c2525b2939105fdd5d42b4c194cde245087f2ba4ef90042c5a55f971c9"
+  }
+}

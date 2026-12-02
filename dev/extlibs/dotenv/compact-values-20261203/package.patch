@@ -1,0 +1,464 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -95,2 +95,3 @@ int main(void)
+-    <pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/dotenv/test/check.ps1
+-bash release/extlibs/dotenv/test/check.sh</code></pre>
++    <p>裸值和无转义引号值只复制有效字节，双引号转义按解码长度分配。尾部注释或空白不进入值的存储，但仍计入配置输入上限。C 回归对六种值分别追加 1 MiB 尾部，修复后配置不再为这些尾部保留额外内存。</p>
++    <pre><code>pwsh -NoProfile -File release/win_x64/extlibs/dotenv/test/check.ps1
++bash release/linux_x64/extlibs/dotenv/test/check.sh</code></pre>
+diff --git a/examples/literal_values_c.c b/examples/literal_values_c.c
+--- a/examples/literal_values_c.c
++++ b/examples/literal_values_c.c
+@@ -10,2 +10,2 @@ int main(void)
+-        "PATH='c:\\tools\\bin'\nTOKEN=${USER}\nHASH=a#b\n"
+-        "EMPTY= # intentional empty\nESCAPED=\"row\\tvalue\"\nexport = ordinary-key\n";
++        "PATH='c:\\tools\\bin' # literal backslashes\nTOKEN=${USER}\nHASH=a#b # attached hash is part of the value\n"
++        "EMPTY= # intentional empty\nESCAPED=\"row\\tvalue\" # only the value is decoded\nexport = ordinary-key\n";
+diff --git a/examples/literal_values.xl b/examples/literal_values.xl
+--- a/examples/literal_values.xl
++++ b/examples/literal_values.xl
+@@ -7 +7 @@ SERVICE=worker
+-PATH='c:\tools\bin'
++PATH='c:\tools\bin' # literal backslashes
+@@ -9 +9 @@ TOKEN=${USER}
+-HASH=a#b
++HASH=a#b # attached hash is part of the value
+@@ -11 +11 @@ EMPTY= # intentional empty
+-ESCAPED="row\tvalue"
++ESCAPED="row\tvalue" # only the value is decoded
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,11 @@
++## 按实际值分配（2026-12-03）
++
++解析时先确定值的范围，去掉尾部空白和注释。裸值和无转义的引号值只复制
++有效字节；双引号转义按解码后的长度分配。配置仍拥有值，输入缓冲区随后
++可以释放。尾部注释依然计入整份输入的字节上限。
++
++`test/value_storage.c` 对六种值分别追加 1 MiB 注释或空白，比较 XRT
++仍由配置持有的字节数。旧实现合计多保留 6 MiB，本次为 0。原有语法、
++输出所有权、C ABI 和公开 API 不变；这不是整条解析链的峰值内存或
++吞吐量测试。
++
+@@ -147,6 +158,6 @@ C调用方显式`xrtStrDup`并以`xrtFree`释放。重载对照范例验证了
+-./release/xl.exe run release/extlibs/dotenv/examples/basic.c
+-./release/xl.exe run release/examples/extlibs/dotenv.xl
+-./release/xl.exe run release/extlibs/dotenv/examples/reload_c.c
+-./release/xl.exe run release/extlibs/dotenv/examples/reload.xl
+-release/extlibs/dotenv/test/check.ps1
+-bash release/extlibs/dotenv/test/check.sh
++./release/win_x64/xl.exe run release/win_x64/extlibs/dotenv/examples/basic.c
++./release/win_x64/xl.exe run release/win_x64/examples/extlibs/data_format/dotenv.xl
++./release/win_x64/xl.exe run release/win_x64/extlibs/dotenv/examples/reload_c.c
++./release/win_x64/xl.exe run release/win_x64/extlibs/dotenv/examples/reload.xl
++pwsh -NoProfile -File release/win_x64/extlibs/dotenv/test/check.ps1
++bash release/linux_x64/extlibs/dotenv/test/check.sh
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -1 +1 @@
+-﻿param([switch]$SkipAot)
++param([switch]$SkipAot)
+@@ -4,2 +4,2 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
+-$pkg = Join-Path $root 'release/extlibs/dotenv'
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
++$pkg = Join-Path $root 'release/win_x64/extlibs/dotenv'
+@@ -11 +11 @@ $cc1 = (& $gcc -print-prog-name=cc1).Trim()
+-$xl = Join-Path $root 'release/xl.exe'
++$xl = Join-Path $root 'release/win_x64/xl.exe'
+@@ -18 +18 @@ $failure = ''
+-$environment = @{XLANG_PACKAGE_PATH = Join-Path $root 'release/extlibs'}
++$environment = @{XLANG_PACKAGE_PATH = Join-Path $root 'release/win_x64/extlibs'}
+@@ -28 +28 @@ function InputPaths {
+-    Get-ChildItem -LiteralPath (Join-Path $root 'release/include') -Recurse -File | ForEach-Object FullName
++    Get-ChildItem -LiteralPath (Join-Path $root 'release/win_x64/include') -Recurse -File | ForEach-Object FullName
+@@ -30 +30 @@ function InputPaths {
+-        'release/xl.exe','release/xl.dll','release/xlc.dll',
++        'release/win_x64/xl.exe','release/win_x64/xl.dll','release/win_x64/xlc.dll',
+@@ -33 +33 @@ function InputPaths {
+-        'test/cases/extlib_dotenv.xl','test/data/dotenv_test.env','release/examples/extlibs/dotenv.xl')) {
++        'test/cases/extlib_dotenv.xl','test/data/dotenv_test.env','release/win_x64/examples/extlibs/data_format/dotenv.xl')) {
+@@ -57,3 +57,3 @@ try {
+-    $null = Run 'C runtime compile' $gcc ($flags + @('-c','release/extlibs/dotenv/test/xrt_runtime.c','-o',$runtime))
+-    $null = Run 'C core compile' $gcc ($flags + @('-c','release/extlibs/dotenv/xrt_dotenv.c','-o',$core))
+-    $null = Run 'C native compile' $gcc ($flags + @('-c','release/extlibs/dotenv/dotenv_native.c','-o',$native))
++    $null = Run 'C runtime compile' $gcc ($flags + @('-c','release/win_x64/extlibs/dotenv/test/xrt_runtime.c','-o',$runtime))
++    $null = Run 'C core compile' $gcc ($flags + @('-c','release/win_x64/extlibs/dotenv/xrt_dotenv.c','-o',$core))
++    $null = Run 'C native compile' $gcc ($flags + @('-c','release/win_x64/extlibs/dotenv/dotenv_native.c','-o',$native))
+@@ -61 +61 @@ try {
+-    $null = Run 'C test compile' $gcc ($flags + @('release/extlibs/dotenv/test/test_dotenv.c') +
++    $null = Run 'C test compile' $gcc ($flags + @('release/win_x64/extlibs/dotenv/test/test_dotenv.c') +
+@@ -64,0 +65,7 @@ try {
++    $storageExe = Join-Path $work 'value_storage.exe'
++    $null = Run 'C storage compile' $gcc ($flags + @('release/win_x64/extlibs/dotenv/test/value_storage.c',
++        $core,$runtime) + $links + @('-o',$storageExe))
++    if ((Run 'C storage' $storageExe @()) -cne 'dotenv storage: 6 cases, 0 retained tail bytes') {
++        throw 'Unexpected dotenv value storage result'
++    }
++
+@@ -66 +73 @@ try {
+-    $null = Run 'grammar C compile' $gcc ($flags + @('release/extlibs/dotenv/test/grammar_c.c',
++    $null = Run 'grammar C compile' $gcc ($flags + @('release/win_x64/extlibs/dotenv/test/grammar_c.c',
+@@ -69 +76 @@ try {
+-    $directGrammar = Run 'grammar C xl run' $xl @('run','release/extlibs/dotenv/test/grammar_c.c')
++    $directGrammar = Run 'grammar C xl run' $xl @('run','release/win_x64/extlibs/dotenv/test/grammar_c.c')
+@@ -72 +79 @@ try {
+-    $null = Run 'grammar XLang' $xl @('run','release/extlibs/dotenv/test/grammar.xl')
++    $null = Run 'grammar XLang' $xl @('run','release/win_x64/extlibs/dotenv/test/grammar.xl')
+@@ -76 +83 @@ try {
+-    $null = Run 'literal C compile' $gcc ($flags + @('release/extlibs/dotenv/examples/literal_values_c.c',$runtime) + $links + @('-o',$literalExe))
++    $null = Run 'literal C compile' $gcc ($flags + @('release/win_x64/extlibs/dotenv/examples/literal_values_c.c',$runtime) + $links + @('-o',$literalExe))
+@@ -78,2 +85,2 @@ try {
+-    $literalDirect = Run 'literal C xl run' $xl @('run','release/extlibs/dotenv/examples/literal_values_c.c')
+-    $literalXL = Run 'literal XLang' $xl @('run','release/extlibs/dotenv/examples/literal_values.xl')
++    $literalDirect = Run 'literal C xl run' $xl @('run','release/win_x64/extlibs/dotenv/examples/literal_values_c.c')
++    $literalXL = Run 'literal XLang' $xl @('run','release/win_x64/extlibs/dotenv/examples/literal_values.xl')
+@@ -85 +92 @@ try {
+-    $null = Run 'C example compile' $gcc ($flags + @('release/extlibs/dotenv/examples/basic.c',
++    $null = Run 'C example compile' $gcc ($flags + @('release/win_x64/extlibs/dotenv/examples/basic.c',
+@@ -88,2 +95,2 @@ try {
+-    $directOutput = Run 'C example xl run' $xl @('run', 'release/extlibs/dotenv/examples/basic.c')
+-    $xlOutput = Run 'XLang example' $xl @('run', 'release/examples/extlibs/dotenv.xl')
++    $directOutput = Run 'C example xl run' $xl @('run', 'release/win_x64/extlibs/dotenv/examples/basic.c')
++    $xlOutput = Run 'XLang example' $xl @('run', 'release/win_x64/examples/extlibs/data_format/dotenv.xl')
+@@ -96 +103 @@ try {
+-    $null = Run 'reload C compile' $gcc ($flags + @('release/extlibs/dotenv/examples/reload_c.c',$runtime) + $links + @('-o',$reloadExe))
++    $null = Run 'reload C compile' $gcc ($flags + @('release/win_x64/extlibs/dotenv/examples/reload_c.c',$runtime) + $links + @('-o',$reloadExe))
+@@ -98,2 +105,2 @@ try {
+-    $reloadDirect = Run 'reload C xl run' $xl @('run','release/extlibs/dotenv/examples/reload_c.c')
+-    $reloadXL = Run 'reload XLang' $xl @('run','release/extlibs/dotenv/examples/reload.xl')
++    $reloadDirect = Run 'reload C xl run' $xl @('run','release/win_x64/extlibs/dotenv/examples/reload_c.c')
++    $reloadXL = Run 'reload XLang' $xl @('run','release/win_x64/extlibs/dotenv/examples/reload.xl')
+@@ -105,5 +112,5 @@ try {
+-    $null = Run 'XLang limit priority' $xl @('run', 'release/extlibs/dotenv/test/limits.xl')
+-    $null = Run 'XLang apply OOM' $xl @('run', 'release/extlibs/dotenv/test/apply_oom.xl')
+-    $null = Run 'XLang factory OOM' $xl @('run', 'release/extlibs/dotenv/test/create_oom.xl')
+-    $null = Run 'XLang replace' $xl @('run', 'release/extlibs/dotenv/test/replace.xl')
+-    $privateArgs = @('check','release/extlibs/dotenv/test/private_native.xl')
++    $null = Run 'XLang limit priority' $xl @('run', 'release/win_x64/extlibs/dotenv/test/limits.xl')
++    $null = Run 'XLang apply OOM' $xl @('run', 'release/win_x64/extlibs/dotenv/test/apply_oom.xl')
++    $null = Run 'XLang factory OOM' $xl @('run', 'release/win_x64/extlibs/dotenv/test/create_oom.xl')
++    $null = Run 'XLang replace' $xl @('run', 'release/win_x64/extlibs/dotenv/test/replace.xl')
++    $privateArgs = @('check','release/win_x64/extlibs/dotenv/test/private_native.xl')
+@@ -116 +123 @@ try {
+-    foreach ($source in @('test/cases/extlib_dotenv.xl','release/extlibs/dotenv/examples/reload.xl')) {
++    foreach ($source in @('test/cases/extlib_dotenv.xl','release/win_x64/extlibs/dotenv/examples/reload.xl')) {
+@@ -128 +135 @@ try {
+-    $null = Run 'generated C prototypes' $gcc ($flags + @('-Irelease/extlibs/dotenv','-fsyntax-only',$abi))
++    $null = Run 'generated C prototypes' $gcc ($flags + @('-Irelease/win_x64/extlibs/dotenv','-fsyntax-only',$abi))
+@@ -132 +139 @@ try {
+-            $null = Run "$source build" $xl @('build',"release/extlibs/dotenv/$source",'-o',$target)
++            $null = Run "$source build" $xl @('build',"release/win_x64/extlibs/dotenv/$source",'-o',$target)
+@@ -141 +148 @@ try {
+-            $source = "release/extlibs/dotenv/test/$name.xl"
++            $source = "release/win_x64/extlibs/dotenv/test/$name.xl"
+@@ -147 +154 @@ try {
+-        $null = Run 'XLang example build' $xl @('build', 'release/examples/extlibs/dotenv.xl', '-o', $exampleAot)
++        $null = Run 'XLang example build' $xl @('build', 'release/win_x64/examples/extlibs/data_format/dotenv.xl', '-o', $exampleAot)
+@@ -152 +159 @@ try {
+-            'release/extlibs/dotenv/examples/basic.c', '-o', $cExampleAot)
++            'release/win_x64/extlibs/dotenv/examples/basic.c', '-o', $cExampleAot)
+@@ -157 +164 @@ try {
+-            $source = if ($extension -eq 'c') { 'release/extlibs/dotenv/examples/reload_c.c' } else { 'release/extlibs/dotenv/examples/reload.xl' }
++            $source = if ($extension -eq 'c') { 'release/win_x64/extlibs/dotenv/examples/reload_c.c' } else { 'release/win_x64/extlibs/dotenv/examples/reload.xl' }
+@@ -164 +171,2 @@ try {
+-        (Join-Path $root 'tools/check_extlib_native_globals.ps1'),'-Root',$root,'-Package','dotenv')
++        (Join-Path $root 'tools/check_extlib_native_globals.ps1'),'-Root',$root,
++        '-RuntimeDirectory',(Join-Path $root 'release/win_x64'),'-Package','dotenv')
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -4 +4 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -12,4 +12,3 @@ input_paths() {
+-    find release/extlibs/dotenv release/include -type f -print0
+-    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so \
+-        tools/check_extlib_native_globals.ps1 tools/check_extlib_native_globals.sh \
+-        test/cases/extlib_dotenv.xl test/data/dotenv_test.env release/examples/extlibs/dotenv.xl
++    find release/linux_x64/extlibs/dotenv release/linux_x64/include -type f -print0
++    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so \
++        test/cases/extlib_dotenv.xl test/data/dotenv_test.env release/linux_x64/examples/extlibs/data_format/dotenv.xl
+@@ -61,4 +60,4 @@ run timeout 10s "$cc" --version > "$work/compiler.txt"
+-compile -c release/extlibs/dotenv/test/xrt_runtime.c -o "$work/runtime.o"
+-compile -c release/extlibs/dotenv/xrt_dotenv.c -o "$work/core.o"
+-compile -c release/extlibs/dotenv/dotenv_native.c -o "$work/native.o"
+-compile release/extlibs/dotenv/test/test_dotenv.c \
++compile -c release/linux_x64/extlibs/dotenv/test/xrt_runtime.c -o "$work/runtime.o"
++compile -c release/linux_x64/extlibs/dotenv/xrt_dotenv.c -o "$work/core.o"
++compile -c release/linux_x64/extlibs/dotenv/dotenv_native.c -o "$work/native.o"
++compile release/linux_x64/extlibs/dotenv/test/test_dotenv.c \
+@@ -67 +66,4 @@ run timeout 90s "$work/test_dotenv"
+-compile release/extlibs/dotenv/test/grammar_c.c "$work/core.o" "$work/runtime.o" -lm -ldl -o "$work/grammar"
++compile release/linux_x64/extlibs/dotenv/test/value_storage.c "$work/core.o" "$work/runtime.o" -lm -ldl -o "$work/storage"
++run timeout 90s "$work/storage" > "$work/storage.txt"
++grep -Fx 'dotenv storage: 6 cases, 0 retained tail bytes' "$work/storage.txt"
++compile release/linux_x64/extlibs/dotenv/test/grammar_c.c "$work/core.o" "$work/runtime.o" -lm -ldl -o "$work/grammar"
+@@ -70 +72 @@ grep -Eq '^dotenv grammar: 3585 valid, 72 invalid, 144 fault runs, [1-9][0-9]* O
+-compile release/extlibs/dotenv/examples/literal_values_c.c "$work/runtime.o" -lm -ldl -o "$work/literal"
++compile release/linux_x64/extlibs/dotenv/examples/literal_values_c.c "$work/runtime.o" -lm -ldl -o "$work/literal"
+@@ -72 +74 @@ run timeout 30s "$work/literal" > "$work/literal.txt"
+-sed 's/\r$//' release/extlibs/dotenv/examples/literal_values.expected.txt > "$work/literal.expected.txt"
++sed 's/\r$//' release/linux_x64/extlibs/dotenv/examples/literal_values.expected.txt > "$work/literal.expected.txt"
+@@ -74 +76 @@ diff -u "$work/literal.expected.txt" "$work/literal.txt"
+-compile release/extlibs/dotenv/examples/basic.c \
++compile release/linux_x64/extlibs/dotenv/examples/basic.c \
+@@ -78 +80 @@ run timeout 30s "$work/example" > "$work/example.txt"
+-sed 's/\r$//' release/extlibs/dotenv/examples/basic.expected.txt > "$work/expected.txt"
++sed 's/\r$//' release/linux_x64/extlibs/dotenv/examples/basic.expected.txt > "$work/expected.txt"
+@@ -80 +82 @@ diff -u "$work/expected.txt" "$work/example.txt"
+-compile release/extlibs/dotenv/examples/reload_c.c "$work/runtime.o" -lm -ldl -o "$work/reload"
++compile release/linux_x64/extlibs/dotenv/examples/reload_c.c "$work/runtime.o" -lm -ldl -o "$work/reload"
+@@ -82 +84 @@ run timeout 30s "$work/reload" > "$work/reload-c.txt"
+-sed 's/\r$//' release/extlibs/dotenv/examples/reload.expected.txt > "$work/reload.expected.txt"
++sed 's/\r$//' release/linux_x64/extlibs/dotenv/examples/reload.expected.txt > "$work/reload.expected.txt"
+@@ -85 +87 @@ diff -u "$work/reload.expected.txt" "$work/reload-c.txt"
+-xl=release/xl
++xl=release/linux_x64/xl
+@@ -92,4 +94,4 @@ stage="$work/stage"
+-mkdir -p "$stage/release/extlibs" "$stage/release/examples/extlibs" "$stage/test/cases" "$stage/test/data" \
+-    "$stage/tools" "$stage/lib/xrt" "$stage/lib/xruntime"
+-cp -a release/xl release/libxl.so release/libxlc.so release/include "$stage/release/"
+-cp -a release/extlibs/dotenv "$stage/release/extlibs/"
++mkdir -p "$stage/release/linux_x64/extlibs" "$stage/release/linux_x64/examples/extlibs/data_format" \
++    "$stage/test/cases" "$stage/test/data" "$stage/lib/xrt" "$stage/lib/xruntime"
++cp -a release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so release/linux_x64/include "$stage/release/linux_x64/"
++cp -a release/linux_x64/extlibs/dotenv "$stage/release/linux_x64/extlibs/"
+@@ -98,2 +100 @@ cp -a lib/xruntime/xruntime.h "$stage/lib/xruntime/"
+-cp -a tools/check_extlib_native_globals.ps1 tools/check_extlib_native_globals.sh "$stage/tools/"
+-cp -a release/examples/extlibs/dotenv.xl "$stage/release/examples/extlibs/"
++cp -a release/linux_x64/examples/extlibs/data_format/dotenv.xl "$stage/release/linux_x64/examples/extlibs/data_format/"
+@@ -103 +104,2 @@ cd "$stage"
+-run timeout 90s "$xl" run release/extlibs/dotenv/test/grammar_c.c > "$work/grammar-direct.txt"
++export XLANG_PACKAGE_PATH="$stage/release/linux_x64/extlibs"
++run timeout 90s "$xl" run release/linux_x64/extlibs/dotenv/test/grammar_c.c > "$work/grammar-direct.txt"
+@@ -105 +107 @@ diff -u "$work/grammar.txt" "$work/grammar-direct.txt"
+-run timeout 90s "$xl" run release/extlibs/dotenv/test/grammar.xl > "$work/grammar-xl.txt"
++run timeout 90s "$xl" run release/linux_x64/extlibs/dotenv/test/grammar.xl > "$work/grammar-xl.txt"
+@@ -114 +116 @@ for source in test/grammar_c.c test/grammar.xl examples/literal_values_c.c examp
+-           run timeout 90s "$xl" run "release/extlibs/dotenv/$source" > "$work/$name-jit.txt"
++           run timeout 90s "$xl" run "release/linux_x64/extlibs/dotenv/$source" > "$work/$name-jit.txt"
+@@ -117 +119 @@ for source in test/grammar_c.c test/grammar.xl examples/literal_values_c.c examp
+-    run timeout 180s "$xl" build "release/extlibs/dotenv/$source" -o "$work/$name-aot"
++    run timeout 180s "$xl" build "release/linux_x64/extlibs/dotenv/$source" -o "$work/$name-aot"
+@@ -121 +123 @@ done
+-run timeout 90s "$xl" run release/extlibs/dotenv/examples/basic.c > "$work/example_direct.txt"
++run timeout 90s "$xl" run release/linux_x64/extlibs/dotenv/examples/basic.c > "$work/example_direct.txt"
+@@ -124,2 +126,2 @@ for extension in c xl; do
+-    source="release/extlibs/dotenv/examples/reload.$extension"
+-    if [[ $extension == c ]]; then source=release/extlibs/dotenv/examples/reload_c.c; fi
++    source="release/linux_x64/extlibs/dotenv/examples/reload.$extension"
++    if [[ $extension == c ]]; then source=release/linux_x64/extlibs/dotenv/examples/reload_c.c; fi
+@@ -130,5 +132,5 @@ run timeout 90s "$xl" run test/cases/extlib_dotenv.xl
+-run timeout 90s "$xl" run release/extlibs/dotenv/test/limits.xl
+-run timeout 90s "$xl" run release/extlibs/dotenv/test/apply_oom.xl
+-run timeout 90s "$xl" run release/extlibs/dotenv/test/create_oom.xl
+-run timeout 90s "$xl" run release/extlibs/dotenv/test/replace.xl
+-if run timeout 90s "$xl" check release/extlibs/dotenv/test/private_native.xl > "$work/private_native.txt" 2>&1; then
++run timeout 90s "$xl" run release/linux_x64/extlibs/dotenv/test/limits.xl
++run timeout 90s "$xl" run release/linux_x64/extlibs/dotenv/test/apply_oom.xl
++run timeout 90s "$xl" run release/linux_x64/extlibs/dotenv/test/create_oom.xl
++run timeout 90s "$xl" run release/linux_x64/extlibs/dotenv/test/replace.xl
++if run timeout 90s "$xl" check release/linux_x64/extlibs/dotenv/test/private_native.xl > "$work/private_native.txt" 2>&1; then
+@@ -144 +146 @@ fi
+-run timeout 90s "$xl" run release/examples/extlibs/dotenv.xl > "$work/example_xl.txt"
++run timeout 90s "$xl" run release/linux_x64/examples/extlibs/data_format/dotenv.xl > "$work/example_xl.txt"
+@@ -149 +151 @@ run timeout 90s "$xl" cgen test/cases/extlib_dotenv.xl --emit "$work/abi-core.c"
+-run timeout 90s "$xl" cgen release/extlibs/dotenv/examples/reload.xl --emit "$work/abi-reload.c"
++run timeout 90s "$xl" cgen release/linux_x64/extlibs/dotenv/examples/reload.xl --emit "$work/abi-reload.c"
+@@ -151 +153 @@ grep -hE '^extern .*xdotenv_[a-z_]+[(]' "$work/abi-core.c" "$work/abi-reload.c"
+-grep -oE '"xdotenv_[a-z_]+"' release/extlibs/dotenv/src/dotenv.xl | tr -d '"' | sort -u > "$work/abi.expected"
++grep -oE '"xdotenv_[a-z_]+"' release/linux_x64/extlibs/dotenv/src/dotenv.xl | tr -d '"' | sort -u > "$work/abi.expected"
+@@ -156 +158 @@ cat "$work/abi.decls" >> "$work/abi.c"
+-compile -Irelease/extlibs/dotenv -fsyntax-only "$work/abi.c"
++compile -Irelease/linux_x64/extlibs/dotenv -fsyntax-only "$work/abi.c"
+@@ -160 +162 @@ for name in limits apply_oom create_oom replace; do
+-    run timeout 120s "$xl" build "release/extlibs/dotenv/test/$name.xl" \
++    run timeout 120s "$xl" build "release/linux_x64/extlibs/dotenv/test/$name.xl" \
+@@ -164 +166 @@ done
+-run timeout 120s "$xl" build release/examples/extlibs/dotenv.xl \
++run timeout 120s "$xl" build release/linux_x64/examples/extlibs/data_format/dotenv.xl \
+@@ -168 +170 @@ diff -u "$work/example.txt" "$work/example_aot.txt"
+-run timeout 120s "$xl" build release/extlibs/dotenv/examples/basic.c -o "$work/basic-c-aot"
++run timeout 120s "$xl" build release/linux_x64/extlibs/dotenv/examples/basic.c -o "$work/basic-c-aot"
+@@ -172,2 +174,2 @@ for extension in c xl; do
+-    source="release/extlibs/dotenv/examples/reload.$extension"
+-    if [[ $extension == c ]]; then source=release/extlibs/dotenv/examples/reload_c.c; fi
++    source="release/linux_x64/extlibs/dotenv/examples/reload.$extension"
++    if [[ $extension == c ]]; then source=release/linux_x64/extlibs/dotenv/examples/reload_c.c; fi
+@@ -178 +180,7 @@ done
+-run timeout 360s bash tools/check_extlib_native_globals.sh dotenv
++source_file=release/linux_x64/extlibs/dotenv/test/top_level.xl
++printf 'dotenv top-level: PASS\n' > "$work/top_level.expected"
++run timeout 90s "$xl" run "$source_file" > "$work/top_level.jit.txt"
++diff -u "$work/top_level.expected" "$work/top_level.jit.txt"
++run timeout 120s "$xl" build "$source_file" -o "$work/dotenv_top_level"
++run timeout 90s "$work/dotenv_top_level" > "$work/top_level.aot.txt"
++diff -u "$work/top_level.expected" "$work/top_level.aot.txt"
+diff --git a/test/value_storage.c b/test/value_storage.c
+new file mode 100644
+--- /dev/null
++++ b/test/value_storage.c
+@@ -0,0 +1,75 @@
++#include "../include/xrt_dotenv.h"
++#include "xrt.h"
++#include <stdio.h>
++#include <string.h>
++
++/* 比较同一个有效值加上不同长度的尾部后，配置对象实际保留的分配字节。 */
++static bool read_value(xrtdotenv* config, char* input, size_t size,
++    const char* expected, size_t* retained)
++{
++    xrtDotenvClear(config);
++    xmemdebugsnapshot before, after;
++    xrtMemDebugSnapshot(&before);
++    if (!xrtDotenvParse(config, input, size, size)) return false;
++    xrtMemDebugSnapshot(&after);
++    if (after.LiveBytes < before.LiveBytes) return false;
++    *retained = after.LiveBytes - before.LiveBytes;
++
++    /* 输入不由配置对象持有：改写源缓冲区仍可读取独立的值。 */
++    input[2] = '?';
++    const char* value = xrtDotenvGet(config, "A");
++    return xrtDotenvCount(config) == 1u && value != NULL && strcmp(value, expected) == 0;
++}
++
++int main(void)
++{
++    static const struct value_case { const char* prefix; const char* value; char tail; } cases[] = {
++        {"A=a#b # comment ", "a#b", 'x'},
++        {"A='c:\\bin' # comment ", "c:\\bin", 'x'},
++        {"A=\"short\" # comment ", "short", 'x'},
++        {"A=\"a\\tb\\n\\\"\\\\\" # comment ", "a\tb\n\"\\", 'x'},
++        {"A= # empty ", "", 'x'},
++        {"A=short\t ", "short", ' '}
++    };
++    const size_t tail = 1u << 20;
++    const size_t count = sizeof(cases) / sizeof(cases[0]);
++    size_t growth = 0;
++    int result = 1;
++    xmemdebugsnapshot before, after;
++    xrtSetErrorInfo(XERR_VALUE, "dotenv.storage", 0, "warm");
++    xrtClearError();
++    if (!xrtMemDebugEnabled()) return 1;
++    xrtMemDebugSnapshot(&before);
++    xrtdotenv* config = xrtDotenvCreate();
++    char* input = xrtMalloc(tail + 64u);
++    if (input == NULL || config == NULL) goto done;
++    for (size_t i = 0; i < count; ++i) {
++        const size_t size = strlen(cases[i].prefix);
++        size_t small, large;
++        memcpy(input, cases[i].prefix, size);
++        if (!read_value(config, input, size, cases[i].value, &small)) goto done;
++        memcpy(input, cases[i].prefix, size);
++        memset(input + size, cases[i].tail, tail);
++        if (!read_value(config, input, size + tail, cases[i].value, &large) || large < small) goto done;
++        if (xrtDotenvParse(config, input, size + tail, size) ||
++            xrtDotenvErrorCode(config) != XRT_DOTENV_LIMIT) goto done;
++        const char* value = xrtDotenvGet(config, "A");
++        if (value == NULL || strcmp(value, cases[i].value) != 0) goto done;
++        growth += large - small;
++    }
++    result = 0;
++done:
++    xrtDotenvDestroy(config);
++    xrtFree(input);
++    xrtClearError();
++    xrtMemDebugSnapshot(&after);
++    if (before.LiveCount != after.LiveCount || before.LiveBytes != after.LiveBytes ||
++        before.DoubleFreeCount != after.DoubleFreeCount || before.InvalidFreeCount != after.InvalidFreeCount ||
++        before.OverflowCount != after.OverflowCount || before.UnderflowCount != after.UnderflowCount ||
++        before.UseAfterFreeCount != after.UseAfterFreeCount) result = 1;
++    printf("dotenv storage: %zu cases, %zu retained tail bytes\n", count, growth);
++#ifndef XDE_TEST_BASELINE
++    if (growth != 0) result = 1;
++#endif
++    return result;
++}
+diff --git a/xrt_dotenv.c b/xrt_dotenv.c
+--- a/xrt_dotenv.c
++++ b/xrt_dotenv.c
+@@ -196,0 +197,12 @@ static bool dotenv_space(char c)
++static char dotenv_escape(char c)
++{
++	switch (c) {
++	case 'n': return '\n';
++	case 'r': return '\r';
++	case 't': return '\t';
++	case '"':
++	case '\\': return c;
++	default: return '\0';
++	}
++}
++
+@@ -203,3 +215,3 @@ static bool dotenv_line(xrtdotenv* config, const char* start, const char* end,
+-	char* name = NULL;
+-	char* value = NULL;
+-	size_t used = 0;
++	const char* valueStart;
++	const char* valueEnd;
++	size_t escapes = 0;
+@@ -223,3 +235,3 @@ static bool dotenv_line(xrtdotenv* config, const char* start, const char* end,
+-	name = xrtStrDupN(nameStart, (size_t)(nameEnd - nameStart));
+-	value = (char*)xrtMalloc((size_t)(end - p) + 1u);
+-	if (name == NULL || value == NULL) goto memory;
++
++	/* 找到值的精确边界，尾部注释和空白不占用值的存储。 */
++	valueStart = p;
+@@ -228,11 +240,5 @@ static bool dotenv_line(xrtdotenv* config, const char* start, const char* end,
+-		bool closed = false;
+-		while (p < end) {
+-			char c = *p++;
+-			if (c == quote) { closed = true; break; }
+-			if (quote == '"' && c == '\\') {
+-				if (p == end) goto invalid;
+-				c = *p++;
+-				if (c == 'n') c = '\n';
+-				else if (c == 'r') c = '\r';
+-				else if (c == 't') c = '\t';
+-				else if (c != '"' && c != '\\') goto invalid;
++		valueStart = p;
++		while (p < end && *p != quote) {
++			if (*p++ == '\\' && quote == '"') {
++				if (p == end || !dotenv_escape(*p++)) goto invalid;
++				++escapes;
+@@ -240 +245,0 @@ static bool dotenv_line(xrtdotenv* config, const char* start, const char* end,
+-			value[used++] = c;
+@@ -242 +247,2 @@ static bool dotenv_line(xrtdotenv* config, const char* start, const char* end,
+-		if (!closed) goto invalid;
++		if (p == end) goto invalid;
++		valueEnd = p++;
+@@ -246,3 +252,19 @@ static bool dotenv_line(xrtdotenv* config, const char* start, const char* end,
+-		while (p < end) {
+-			if (*p == '#' && (p == start || dotenv_space(p[-1]))) break;
+-			value[used++] = *p++;
++		while (p < end && (*p != '#' || !dotenv_space(p[-1]))) ++p;
++		while (p > valueStart && dotenv_space(p[-1])) --p;
++		valueEnd = p;
++	}
++
++	char* name = xrtStrDupN(nameStart, (size_t)(nameEnd - nameStart));
++	char* value = NULL;
++	if (name == NULL) goto memory;
++	size_t size = (size_t)(valueEnd - valueStart);
++	if (escapes == 0) value = xrtStrDupN(valueStart, size);
++	else {
++		value = (char*)xrtMalloc(size - escapes + 1u);
++		if (value != NULL) {
++			char* out = value;
++			for (p = valueStart; p < valueEnd;) {
++				char c = *p++;
++				*out++ = c == '\\' ? dotenv_escape(*p++) : c;
++			}
++			*out = '\0';
+@@ -250 +271,0 @@ static bool dotenv_line(xrtdotenv* config, const char* start, const char* end,
+-		while (used != 0 && dotenv_space(value[used - 1])) --used;
+@@ -252 +273 @@ static bool dotenv_line(xrtdotenv* config, const char* start, const char* end,
+-	value[used] = '\0';
++	if (value == NULL) goto memory;
+@@ -260,2 +280,0 @@ invalid:
+-	xrtFree(name);
+-	xrtFree(value);
