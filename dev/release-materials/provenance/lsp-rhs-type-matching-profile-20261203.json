@@ -1,0 +1,50 @@
+{
+  "status": "profile-verified",
+  "platform": "win_x64",
+  "version": "0.136",
+  "case": "32-imported-literal",
+  "requests": 20,
+  "pairs": 10,
+  "compilerAssignmentsPerRequest": 768,
+  "baseline": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0185-single-ir-topology-20261203\\windows-component-v2\\xlang-ls.exe",
+    "sha256": "9debf1a82cf8b5ec7bbca36db8f91de0bf735f7e187fb62ad00f5552467f6a9a"
+  },
+  "probe": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0189-rhs-type-matching-20261203\\windows-match-probe\\xlang-ls.exe",
+    "sha256": "227661e55aa543f60a88f72b23a149afc889dbbedfbffbfad70e19103bfe3599"
+  },
+  "receipts": {
+    "results": {
+      "path": "E:/codex-test-materials/xlang-lsp-0189-rhs-type-matching-20261203/windows-match-results/result.json",
+      "sha256": "17327d55e21e3bd0b6c434a40e95f887f94ad970a7ee8d1136e9d668e9451c16"
+    },
+    "build": {
+      "path": "E:/codex-test-materials/xlang-lsp-0189-rhs-type-matching-20261203/windows-match-probe/build-result.json",
+      "sha256": "ff8b6ffdfe7c169ab282c8433b6972ba30eed3ff4e0da6dd9cd7b38e75e9d29c"
+    },
+    "driver": {
+      "path": "E:/codex-test-materials/xlang-lsp-0189-rhs-type-matching-20261203/run-probe.py",
+      "sha256": "884d7c33d19121b4e68532079552b99dfb952fd8ef5bb106ee736f050db3b006"
+    },
+    "generator": {
+      "path": "E:/codex-test-materials/xlang-lsp-0189-rhs-type-matching-20261203/build-probe.py",
+      "sha256": "504969857218ac1fb8531ebdd95bf6e4cfefec2600ea79e377f355754f158147"
+    }
+  },
+  "evidence": "Every paired cold request returned the same semantic results. Timings are inclusive medians within the instrumented path.",
+  "inclusiveMedianMs": {
+    "nativeFunctionBodies": 22.5397,
+    "assign": 20.77915,
+    "rhsMatch": 10.78365,
+    "rhsCheck": 9.1921,
+    "contextualCallables": 0.2373,
+    "staticTypeNames": 2.2151,
+    "ownedCallableResult": 0.27715,
+    "lateInference": 8.4743,
+    "typeEquality": 0.43425
+  },
+  "lateInferenceCallsPerRequest": 2374,
+  "eligibleCachedLeafCallsPerRequest": 34,
+  "finding": "Late type inference accounted for 8.47 ms in the 10.78 ms right-hand-side matching phase. Only 34 of 2,374 calls met the audited cached leaf conditions. The next experiment targets newly created source-free builtin types."
+}
