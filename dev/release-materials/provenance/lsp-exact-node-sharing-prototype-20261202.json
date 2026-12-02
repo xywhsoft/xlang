@@ -1,0 +1,422 @@
+{
+  "status": "superseded-layout-prototype",
+  "sources": {
+    "D:/GIT/x-lang/ide/src/analysis/frontend_ir_owner.inc": "194b1936163fb397daa060f96fc4741774ed1c05ea46c62476d07a87adcdbfd5",
+    "D:/GIT/x-lang/ide/src/analysis/frontend_ir_memo.inc": "766b1944a5ee4f5a6f6345e0ea0d7c79b58804e5bf6cc12a8e8fa0c1a8e9d615",
+    "D:/GIT/x-lang/ide/src/analysis/frontend_ir_persistent.inc": "5b09472af5b376ac21b671b584fddd2b9728a8afb7a8bde4a7a5c2e77ae2b447"
+  },
+  "platforms": {
+    "windows": {
+      "build": {
+        "path": "E:/codex-test-materials/xlang-lsp-0176-exact-node-share-20261202/windows-component/build-result.json",
+        "sha256": "ba6919e544ac1cd537f7772d0794c96328dc615e8097c5ad85a2ac6b8b01f0df"
+      },
+      "imageSha256": "5995efa0aaf94e5cda9b27b2e95dc2da474dd1d65f0329d239e377bb2fa5d600",
+      "native": {
+        "path": "E:/codex-test-materials/xlang-lsp-0176-exact-node-share-20261202/windows-native/result.json",
+        "sha256": "fc3b98dc587390c53b0a70fdcec8a1cba2d5bb478d8c710db17b7bc53e9c8365"
+      },
+      "nativeTests": 5,
+      "protocol": {
+        "path": "E:/codex-test-materials/xlang-lsp-0176-exact-node-share-20261202/windows-protocol/result.json",
+        "sha256": "2e65ef323a81f5c35cdd8baa76f27e02ccc952e2bc70d1930f7b0a159da686a9"
+      },
+      "protocolGroups": 50,
+      "workspace": {
+        "path": "E:/codex-test-materials/xlang-lsp-0176-exact-node-share-20261202/windows-workspace/result.json",
+        "sha256": "8ceeb54332604f316fc3fbc0e4e8d2b30567de05691c662c7fca7c36399cc821"
+      },
+      "workspaceLines": 109256,
+      "workspaceRoots": 17,
+      "parity": {
+        "path": "E:/codex-test-materials/xlang-lsp-0176-exact-node-share-20261202/windows-node-parity/result.json",
+        "sha256": "db2cd9ca6236ba46f7336d67898340d72a9d69541fe5c88bf330309e833ae869"
+      },
+      "parityRequests": 156,
+      "positions": {
+        "baseline": {
+          "sameCoordinates": {
+            "nodesCopied": 97836,
+            "reused": 1,
+            "verified": 1
+          },
+          "movedCoordinates": {
+            "nodesCopied": 97836,
+            "reused": 1,
+            "verified": 1
+          }
+        },
+        "candidate": {
+          "sameCoordinates": {
+            "nodesCopied": 0,
+            "reused": 1,
+            "verified": 0
+          },
+          "movedCoordinates": {
+            "nodesCopied": 97836,
+            "reused": 1,
+            "verified": 1
+          }
+        }
+      }
+    },
+    "linux": {
+      "build": {
+        "path": "E:/codex-test-materials/xlang-lsp-0176-exact-node-share-20261202/linux-build-result.json",
+        "sha256": "4075d9842082a37599e986020b0034ecea67136dec568560a6fecf20387e8165"
+      },
+      "imageSha256": "9b4af39905c4539cdb94eba95aecc127d26a17dfd90191523f5d059eeb836ee0",
+      "native": {
+        "path": "E:/codex-test-materials/xlang-lsp-0176-exact-node-share-20261202/linux-native-result.json",
+        "sha256": "83068a02c63944968d403b2caee43e6e3295efd5e50206308d3c8e2dc41a8dd1"
+      },
+      "nativeTests": 5,
+      "protocol": {
+        "path": "E:/codex-test-materials/xlang-lsp-0176-exact-node-share-20261202/linux-protocol/result.json",
+        "sha256": "c0c73a6adeef017c95f37895e6d7dcd194e8538532e0cc3603e4c0fe5895ddcd"
+      },
+      "protocolGroups": 50,
+      "workspace": {
+        "path": "E:/codex-test-materials/xlang-lsp-0176-exact-node-share-20261202/linux-workspace-result.json",
+        "sha256": "5dd11ca588229f1101e24cb3a96449dc5cf705eb86cd06010775baf0ac8d643b"
+      },
+      "workspaceLines": 109256,
+      "workspaceRoots": 17,
+      "parity": {
+        "path": "E:/codex-test-materials/xlang-lsp-0176-exact-node-share-20261202/linux-node-parity-result.json",
+        "sha256": "eb666ef06a8d59c682c2e13f6c685d8cf4a3165b13f500736c2b31163d2f28f3"
+      },
+      "parityRequests": 156,
+      "positions": {
+        "baseline": {
+          "sameCoordinates": {
+            "nodesCopied": 97836,
+            "reused": 1,
+            "verified": 1
+          },
+          "movedCoordinates": {
+            "nodesCopied": 97836,
+            "reused": 1,
+            "verified": 1
+          }
+        },
+        "candidate": {
+          "sameCoordinates": {
+            "nodesCopied": 0,
+            "reused": 1,
+            "verified": 0
+          },
+          "movedCoordinates": {
+            "nodesCopied": 97836,
+            "reused": 1,
+            "verified": 1
+          }
+        }
+      }
+    }
+  },
+  "pairedGui": {
+    "link": {
+      "path": "E:/codex-test-materials/xlang-lsp-0176-exact-node-share-20261202/paired-link.json",
+      "sha256": "c26cd59be01615bd8f65519e16286dee3e53a60446c45e5cb18526bff88baea9"
+    },
+    "result": {
+      "path": "E:/codex-test-materials/xlang-lsp-0176-exact-node-share-20261202/windows-gui/result.json",
+      "sha256": "fe2035f6afe9f02a8bc0c30c326ab8da8f4273b40bfdf5cab2b77072afbbe8f3"
+    },
+    "checks": 14
+  },
+  "functional": {
+    "result": {
+      "path": "E:/codex-test-materials/xlang-lsp-0176-exact-node-share-20261202/windows-functional/qualification.json",
+      "sha256": "5d61beda8fd2756fd4fc13183988625df4d94d23167a3286ab76dd390ccaad4b"
+    },
+    "requests": 720,
+    "processes": 48
+  },
+  "candidate": {
+    "path": "E:/codex-test-materials/xlang-lsp-0176-exact-node-share-20261202/candidate-report.json",
+    "sha256": "579b8e769bb72543902e3859d46824301ec920e37d0cafb7580280f5d2d60e6a"
+  },
+  "readiness": {
+    "path": "E:/codex-test-materials/xlang-lsp-0176-exact-node-share-20261202/correctness-readiness.json",
+    "sha256": "344955176fe40bf44bfe672c59d3612e4196639f2db0af2a4fb1af6496473bd5"
+  },
+  "immutablePrototypeSources": {
+    "frontend_ir_owner.inc": {
+      "path": "E:/codex-test-materials/xlang-lsp-0176-exact-node-share-20261202/windows-component/include/analysis/frontend_ir_owner.inc",
+      "sha256": "194b1936163fb397daa060f96fc4741774ed1c05ea46c62476d07a87adcdbfd5"
+    },
+    "frontend_ir_memo.inc": {
+      "path": "E:/codex-test-materials/xlang-lsp-0176-exact-node-share-20261202/windows-component/include/analysis/frontend_ir_memo.inc",
+      "sha256": "766b1944a5ee4f5a6f6345e0ea0d7c79b58804e5bf6cc12a8e8fa0c1a8e9d615"
+    },
+    "frontend_ir_persistent.inc": {
+      "path": "E:/codex-test-materials/xlang-lsp-0176-exact-node-share-20261202/windows-component/include/analysis/frontend_ir_persistent.inc",
+      "sha256": "5b09472af5b376ac21b671b584fddd2b9728a8afb7a8bde4a7a5c2e77ae2b447"
+    }
+  },
+  "windowsComparison": {
+    "plan": {
+      "path": "E:/codex-test-materials/xlang-lsp-0176-exact-node-share-20261202/windows-node-ab/plan.json",
+      "sha256": "9db66c6d1a71210d929a9ec7f54758a2e0fc6d0f300fa8970e339e49d1c750f7"
+    },
+    "result": {
+      "path": "E:/codex-test-materials/xlang-lsp-0176-exact-node-share-20261202/windows-node-ab/result.json",
+      "sha256": "86472fefd5c0b5152e24204f8f3208168c9b6c59ad3ce53e07772d2f7cc7f47c"
+    },
+    "status": "gates-failed",
+    "requests": 1440,
+    "processes": 96,
+    "gatesPassed": 76,
+    "gateCount": 96,
+    "failures": [
+      {
+        "name": "32-single-literal/cold/wireP50",
+        "actual": 102.4599,
+        "limit": 89.230155,
+        "passed": false,
+        "baseline": 84.9811,
+        "ratio": 1.05
+      },
+      {
+        "name": "32-single-literal/first/wireP50",
+        "actual": 17.6693,
+        "limit": 17.19501,
+        "passed": false,
+        "baseline": 16.3762,
+        "ratio": 1.05
+      },
+      {
+        "name": "32-single-literal/hot/wireP50",
+        "actual": 19.7986,
+        "limit": 17.588025,
+        "passed": false,
+        "baseline": 16.7505,
+        "ratio": 1.05
+      },
+      {
+        "name": "32-single-literal/hot/wireP95",
+        "actual": 35.9499,
+        "limit": 24.76992,
+        "passed": false,
+        "baseline": 23.5904
+      },
+      {
+        "name": "32-imported-literal/cold/wireP50",
+        "actual": 97.4426,
+        "limit": 85.896615,
+        "passed": false,
+        "baseline": 81.8063,
+        "ratio": 1.05
+      },
+      {
+        "name": "32-imported-literal/first/wireP50",
+        "actual": 20.4582,
+        "limit": 19.170060000000003,
+        "passed": false,
+        "baseline": 18.2572,
+        "ratio": 1.05
+      },
+      {
+        "name": "32-imported-literal/hot/wireP50",
+        "actual": 19.6841,
+        "limit": 18.953760000000003,
+        "passed": false,
+        "baseline": 18.0512,
+        "ratio": 1.05
+      },
+      {
+        "name": "32-imported-literal/hot/wireP95",
+        "actual": 36.9043,
+        "limit": 26.106465,
+        "passed": false,
+        "baseline": 24.8633
+      },
+      {
+        "name": "512-single-literal/cold/wireP50",
+        "actual": 1431.293,
+        "limit": 1378.98516,
+        "passed": false,
+        "baseline": 1313.3192,
+        "ratio": 1.05
+      },
+      {
+        "name": "512-single-literal/hot/wireP50",
+        "actual": 325.1991,
+        "limit": 319.05594,
+        "passed": false,
+        "baseline": 303.8628,
+        "ratio": 1.05
+      },
+      {
+        "name": "512-single-literal/hot/wireP95",
+        "actual": 407.6602,
+        "limit": 396.60348000000005,
+        "passed": false,
+        "baseline": 377.7176
+      },
+      {
+        "name": "512-single-declaration/hot/wireP50",
+        "actual": 372.5412,
+        "limit": 360.87135,
+        "passed": false,
+        "baseline": 343.687,
+        "ratio": 1.05
+      },
+      {
+        "name": "512-imported-literal/first/wireP50",
+        "actual": 335.8045,
+        "limit": 289.613205,
+        "passed": false,
+        "baseline": 275.8221,
+        "ratio": 1.05
+      },
+      {
+        "name": "512-imported-literal/hot/wireP50",
+        "actual": 318.6647,
+        "limit": 308.31086999999997,
+        "passed": false,
+        "baseline": 293.6294,
+        "ratio": 1.05
+      },
+      {
+        "name": "512-imported-literal/hot/wireP95",
+        "actual": 456.7778,
+        "limit": 353.63454,
+        "passed": false,
+        "baseline": 336.7948
+      },
+      {
+        "name": "512-imported-literal/hot/cpuP50",
+        "actual": 312.5,
+        "limit": 295.3125,
+        "passed": false,
+        "baseline": 281.25
+      },
+      {
+        "name": "512-imported-declaration/first/wireP50",
+        "actual": 548.7931,
+        "limit": 505.69113,
+        "passed": false,
+        "baseline": 481.6106,
+        "ratio": 1.05
+      },
+      {
+        "name": "512-imported-declaration/hot/wireP50",
+        "actual": 281.0165,
+        "limit": 276.89592,
+        "passed": false,
+        "baseline": 263.7104,
+        "ratio": 1.05
+      },
+      {
+        "name": "512-imported-declaration/hot/wireP95",
+        "actual": 508.712,
+        "limit": 444.48033,
+        "passed": false,
+        "baseline": 423.3146
+      },
+      {
+        "name": "512-imported-trailing-comment/cold/wireP50",
+        "actual": 1290.1708,
+        "limit": 1253.7501900000002,
+        "passed": false,
+        "baseline": 1194.0478,
+        "ratio": 1.05
+      }
+    ],
+    "trailingCommentHotMs": {
+      "32-single-trailing-comment": {
+        "baseline": {
+          "p50": 13.4157,
+          "p95": 18.8115
+        },
+        "candidate": {
+          "p50": 9.4545,
+          "p95": 13.6969
+        }
+      },
+      "32-imported-trailing-comment": {
+        "baseline": {
+          "p50": 19.008,
+          "p95": 40.768
+        },
+        "candidate": {
+          "p50": 11.9225,
+          "p95": 15.0601
+        }
+      },
+      "512-single-trailing-comment": {
+        "baseline": {
+          "p50": 171.996,
+          "p95": 205.4335
+        },
+        "candidate": {
+          "p50": 98.5517,
+          "p95": 114.4464
+        }
+      },
+      "512-imported-trailing-comment": {
+        "baseline": {
+          "p50": 242.0666,
+          "p95": 302.7278
+        },
+        "candidate": {
+          "p50": 167.5267,
+          "p95": 270.8514
+        }
+      }
+    }
+  },
+  "linuxComparison": {
+    "result": {
+      "path": "E:/codex-test-materials/xlang-lsp-0176-exact-node-share-20261202/linux-tail-ab-result.json",
+      "sha256": "46900e7b253c2df48dd662be092882715fdbe285e71bdf49add7f80c7126a011"
+    },
+    "requests": 448,
+    "processes": 32,
+    "trailingCommentHotMs": {
+      "32-single-trailing-comment": {
+        "baseline": {
+          "p50": 9.587,
+          "p95": 14.177
+        },
+        "candidate": {
+          "p50": 6.067,
+          "p95": 12.869
+        }
+      },
+      "32-imported-trailing-comment": {
+        "baseline": {
+          "p50": 12.073,
+          "p95": 23.097
+        },
+        "candidate": {
+          "p50": 7.205,
+          "p95": 14.11
+        }
+      },
+      "512-single-trailing-comment": {
+        "baseline": {
+          "p50": 236.992,
+          "p95": 354.091
+        },
+        "candidate": {
+          "p50": 122.624,
+          "p95": 192.533
+        }
+      },
+      "512-imported-trailing-comment": {
+        "baseline": {
+          "p50": 329.171,
+          "p95": 469.55
+        },
+        "candidate": {
+          "p50": 181.012,
+          "p95": 244.7
+        }
+      }
+    }
+  }
+}

@@ -4,7 +4,7 @@
 
 原生验证器有三处读取坐标。诊断输出使用节点行列。指令验证比较指令来源和节点的坐标，只有存在指令时才会执行。特化字段初始化图的坐标比较只用于 lowered IR。复用仅适用于 typed IR 且指令表为空的模块。校验使用 GCC 的前端树和调用图，另查阅了退出路由的步进回调、格式匹配回调以及外部类身份和构造检查。
 
-Windows 和 Linux x64 发布候选可通过 `build_lsp_core.py --server --typed-coordinate-certificate --output <构建目录>` 构建。此配置校验生成的原生验证器、XRT 和两个外部验证源文件的摘要。Linux 构建还核对 C 编译器的目标三元组。默认构建继续完整验证。协议回归工具 `check_lsp_persistent_ir.py` 和 `check_lsp_ir_node_view.py` 使用 `--expect-coordinate-certificate` 检查优化配置。
+Windows 和 Linux x64 发布候选可通过 `build_lsp_core.py --server --typed-coordinate-certificate --output <构建目录>` 构建。此配置校验生成的原生验证器、XRT 和两个外部验证源文件的摘要。Linux 构建还核对 C 编译器的目标三元组。默认构建在坐标变化时继续完整验证。协议回归工具 `check_lsp_persistent_ir.py` 和 `check_lsp_ir_node_view.py` 使用 `--expect-coordinate-certificate` 检查坐标变化时的验证路径。验证默认统计格式下的同坐标节点共享时，给 `check_lsp_ir_node_view.py` 加上 `--expect-shared-nodes`。
 
 与本地 LSP 0.110 的对照使用了 64 个独立进程和 960 次请求。下表给出连续编辑注释时的往返延迟，计时自发送编辑到收到 `xlang/check`，包含解析、语义分析和协议处理。
 

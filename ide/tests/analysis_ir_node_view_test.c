@@ -13,18 +13,11 @@ static int expectView(const xls_ir_result* view,const xls_ir_result* previous)
 {
  xls_ir_persistent_work work=xlsFrontendIrResultPersistentWork(view);
  CHECK(view && previous && work.reused && work.tablesShared==1);
-#if XLS_EXPERIMENTAL_IR_NODE_VIEWS
  CHECK(xlsFrontendIrResultModule(view)->nodes==xlsFrontendIrResultModule(previous)->nodes &&
-       !work.nodesCopied && !work.verified && work.certificatesReused==1 &&
+       !work.nodesCopied && !work.verified);
+#if XLS_EXPERIMENTAL_IR_NODE_VIEWS
+ CHECK(work.certificatesReused==1 &&
        work.nodesShared==xlsFrontendIrResultModule(previous)->nodeCount);
-#else
- CHECK(xlsFrontendIrResultModule(view)->nodes!=xlsFrontendIrResultModule(previous)->nodes &&
-       work.nodesCopied==xlsFrontendIrResultModule(previous)->nodeCount);
-#ifdef XLS_IR_TYPED_COORDINATE_CERTIFICATE
- CHECK(!work.verified);
-#else
- CHECK(work.verified==1);
-#endif
 #endif
  return 1;
 }
@@ -37,6 +30,12 @@ static int sameView(void)
  xls_ir_result* first=persistentBuild(root,NULL,32u*1024u*1024u);CHECK(first && xlsFrontendIrResultPersistentWork(first).captured);
  xls_ir_result* second=persistentBuild(independent,first,32u*1024u*1024u);CHECK(second);
  CHECK(expectView(second,first));CHECK(persistentEqual(second,independent));
+ size_t budget=(size_t)xlsFrontendIrResultPersistentWork(second).metadataBytes-1;
+ xls_ir_result* tight=persistentBuild(independent,first,budget);CHECK(tight);
+ xls_ir_persistent_work tightWork=xlsFrontendIrResultPersistentWork(tight);
+ CHECK(tightWork.reused==1 && tightWork.nodesCopied==xlsFrontendIrResultModule(first)->nodeCount);
+ CHECK(tightWork.metadataBytes<=budget && xlsFrontendIrResultModule(tight)->nodes!=xlsFrontendIrResultModule(first)->nodes);
+ CHECK(persistentEqual(tight,independent));xlsFrontendIrResultDestroy(tight);
  xlsFrontendIrResultDestroy(first);xlsSemanticCheckDestroy(source);
  CHECK(persistentEqual(second,independent));
  for(unsigned i=0;i<16;++i){

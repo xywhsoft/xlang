@@ -109,13 +109,8 @@ static int adaptiveSession(const char* path)
 #else
         if(i%3==0)CHECK(!p.prepared && !p.reused && !p.captured && !p.keyBytes && !p.metadataBytes);
         else {
-            CHECK(p.reused==1 && p.tablesShared==1 && p.prepared==(i%3==1) && p.nodesCopied>16);
-#ifdef XLS_IR_TYPED_COORDINATE_CERTIFICATE
-            const XL6_IrModule* ir=xlsSemanticCheckIr(result);
-            CHECK(ir && ir->stage==XL6_IR_STAGE_TYPED && !ir->instructionCount && !p.verified);
-#else
-            CHECK(p.verified==1);
-#endif
+            CHECK(p.reused==1 && p.tablesShared==1 && p.prepared==(i%3==1) && !p.nodesCopied && !p.verified);
+            if(i<3)CHECK(xlsSemanticCheckIr(result)->nodes==xlsSemanticCheckIr(held)->nodes);
         }
 #endif
         if(i==9)CHECK(sem.functionsChecked>=1 && sem.functionsReused>=16);

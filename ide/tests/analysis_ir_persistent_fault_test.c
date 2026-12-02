@@ -34,13 +34,11 @@ static int32 persistentRead(void* opaque)
     xrtFree(text);xlsFrontendIrResultDestroy(result);xl6DiagFree(&diags);return input->okay ? 0 : 1;
 }
 static int stopImmediately(void* opaque){(void)opaque;return 1;}
-#if defined(XLS_IR_TYPED_COORDINATE_CERTIFICATE) && !XLS_EXPERIMENTAL_IR_NODE_VIEWS
 static int stopAtVerification(void* opaque)
 {
     (void)opaque;
     return xlsFrontendCancelWork().kind==XLS_CANCEL_IR_VERIFY;
 }
-#endif
 static int failures(void)
 {
     char* path=xrtPathAbs("persistent-fault-中文.xl");CHECK(path);char* text=body(0);CHECK(text);
@@ -88,14 +86,11 @@ static int sameViewFailures(void)
  size_t baselineLive=tracked;char* expected=dump(xlsFrontendIrResultModule(before));CHECK(expected);
  faultSeen=0;faultActive=1;
  xls_ir_result* warm=xlsFrontendIrResultBuildPersistent(root,&diags,before,32u*1024u*1024u,128u*1024u,32u*1024u*1024u);faultActive=0;
+ CHECK(warm && !diags.count && xlsFrontendIrResultPersistentWork(warm).reused==1 &&
+       !xlsFrontendIrResultPersistentWork(warm).verified && !xlsFrontendIrResultPersistentWork(warm).nodesCopied);
+ CHECK(xlsFrontendIrResultModule(warm)->nodes==xlsFrontendIrResultModule(before)->nodes);
 #if XLS_EXPERIMENTAL_IR_NODE_VIEWS
- CHECK(warm && !diags.count && xlsFrontendIrResultPersistentWork(warm).certificatesReused==1);
-#elif defined(XLS_IR_TYPED_COORDINATE_CERTIFICATE)
- CHECK(warm && !diags.count && xlsFrontendIrResultPersistentWork(warm).reused==1 &&
-       !xlsFrontendIrResultPersistentWork(warm).verified && xlsFrontendIrResultPersistentWork(warm).nodesCopied==xlsFrontendIrResultModule(before)->nodeCount);
-#else
- CHECK(warm && !diags.count && xlsFrontendIrResultPersistentWork(warm).reused==1 &&
-       xlsFrontendIrResultPersistentWork(warm).verified==1 && xlsFrontendIrResultPersistentWork(warm).nodesCopied==xlsFrontendIrResultModule(before)->nodeCount);
+ CHECK(xlsFrontendIrResultPersistentWork(warm).certificatesReused==1);
 #endif
  size_t sites=faultSeen;CHECK(sites>0 && sites<10000);xlsFrontendIrResultDestroy(warm);CHECK(tracked==baselineLive);
  for(size_t i=1;i<=sites;++i){
@@ -107,6 +102,10 @@ static int sameViewFailures(void)
  xls_frontend_cancel_scope scope;xls_frontend_cancel_work work;xlsFrontendCancelBegin(&scope,stopImmediately,NULL);
  xls_ir_result* stopped=xlsFrontendIrResultBuildPersistent(root,&diags,before,32u*1024u*1024u,128u*1024u,32u*1024u*1024u);
  xlsFrontendCancelEnd(&scope,&work);CHECK(!stopped && work.cancelled && !diags.count && tracked==baselineLive);
+ xlsFrontendCancelBegin(&scope,stopAtVerification,NULL);
+ stopped=xlsFrontendIrResultBuildPersistent(root,&diags,before,32u*1024u*1024u,128u*1024u,32u*1024u*1024u);
+ xlsFrontendCancelEnd(&scope,&work);
+ CHECK(!stopped && work.cancelled && work.points[XLS_CANCEL_IR_VERIFY]==1 && !diags.count && tracked==baselineLive);
  xlsFrontendIrResultDestroy(before);CHECK(!tracked);xlsSemanticCheckDestroy(source);xrtFree(expected);xrtFree(text);xrtFree(path);xl6DiagFree(&diags);
  printf("same-view fault sites=%zu;all baseline/view allocations and last references retired.\n",sites);return 1;
 }

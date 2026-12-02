@@ -23,6 +23,7 @@ def main():
     profiles=parser.add_mutually_exclusive_group()
     profiles.add_argument('--experimental-node-views',action='store_true',help='Expect the opt-in sharing profile.')
     profiles.add_argument('--expect-coordinate-certificate',action='store_true',help='Expect independent node copies with verification reused for coordinate-only edits.')
+    parser.add_argument('--expect-shared-nodes',action='store_true',help='Expect exact-coordinate node sharing with standard work counters.')
     args=parser.parse_args();server=args.server.resolve(strict=True);out=args.output.resolve();out.mkdir(parents=True,exist_ok=False)
     variants=([('baseline',args.baseline.resolve(strict=True))]if args.baseline else[])+[('candidate',server)]
     protected={str(p):sha(p)for _,p in variants}
@@ -73,6 +74,9 @@ def main():
                                 if step in [1,2,4,6,7,9]:
                                     if args.experimental_node_views:
                                         assert work['reused']==work['tablesShared']==work['certificatesReused']==1 and work['nodesShared']>count,work
+                                        assert not any(work[k]for k in ['built','verified','nodesCopied']),work
+                                    elif args.expect_shared_nodes:
+                                        assert work['reused']==work['tablesShared']==1,work
                                         assert not any(work[k]for k in ['built','verified','nodesCopied']),work
                                     else:
                                         assert work['reused']==work['tablesShared']==1 and work['nodesCopied']>count and not work['built'],work
