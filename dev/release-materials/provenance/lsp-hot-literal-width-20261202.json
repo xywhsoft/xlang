@@ -1,0 +1,884 @@
+{
+  "schema": 1,
+  "status": "prototype-not-selected",
+  "releaseStatus": "performance-pending",
+  "releaseQualification": {
+    "path": "D:\\GIT\\x-lang\\dev\\release-materials\\provenance\\lsp-entry-declaration-release-qualification-20261202.json",
+    "sha256": "a9a539ea0bfa0ddeec53c60dabb7df1df022b263d0e11ee925e9341607918175",
+    "bytes": 10351
+  },
+  "currentSourceTest": {
+    "path": "D:\\GIT\\x-lang\\ide\\tests\\analysis_native_borrow_test.c",
+    "sha256": "00c2fcb03b64fd21c337fba3e2e201830c7f8552c3e19b97c0f3ad80a19bb56e",
+    "bytes": 29679
+  },
+  "windowsInstalled": {
+    "path": "D:\\GIT\\x-lang\\release\\win_x64\\xlang-ls.exe",
+    "sha256": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+    "bytes": 11548278
+  },
+  "profile": {
+    "result": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0159-hot-width-20261202\\profile-width\\result.json",
+      "sha256": "828a3a8d4a3005475e3f471f5dab43b99a7682e14197bde091f2b6ab493e58a9",
+      "bytes": 223506
+    },
+    "script": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0159-hot-width-20261202\\profile-width.py",
+      "sha256": "6577f7e2c08c904b557c4523092163afef507e017dbf84abe29df5035d6b42df",
+      "bytes": 4656
+    },
+    "build": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0159-hot-width-20261202\\windows-width-check-phases-verified\\build-result.json",
+      "sha256": "fef3f1fe353978b85b711bc1ac77ca8c3ee5edf6e6c5ec4d72ae980e6b1d80ad",
+      "bytes": 10827
+    },
+    "processes": 22,
+    "requests": 154,
+    "cases": {
+      "32/warm-9/False": {
+        "nodes": 464.0,
+        "wallMs": 13.19425,
+        "cycles": 44412410.0,
+        "phasesMs": {
+          "setup": 0.00805,
+          "copyParse": 0.2228,
+          "expandImports": 0.1259,
+          "stdlibAndInputSeal": 0.09035,
+          "semanticAnalysis": 2.0757000000000003,
+          "canonicalIndex": 1.3516,
+          "typedModuleAndIR": 5.3064,
+          "verifyReport": 0.00135,
+          "bindFunctions": 0.0315
+        }
+      },
+      "32/warm-9/True": {
+        "nodes": 464.0,
+        "wallMs": 13.1701,
+        "cycles": 44321970.0,
+        "phasesMs": {
+          "setup": 0.00785,
+          "copyParse": 0.24674999999999997,
+          "expandImports": 0.12625,
+          "stdlibAndInputSeal": 0.11405,
+          "semanticAnalysis": 2.0347999999999997,
+          "canonicalIndex": 1.0041,
+          "typedModuleAndIR": 5.585050000000001,
+          "verifyReport": 0.0010999999999999998,
+          "bindFunctions": 0.0296
+        }
+      },
+      "32/widen/False": {
+        "nodes": 6160.0,
+        "wallMs": 22.40305,
+        "cycles": 75475207.5,
+        "phasesMs": {
+          "setup": 0.00785,
+          "copyParse": 2.5675499999999998,
+          "expandImports": 0.35855000000000004,
+          "stdlibAndInputSeal": 0.387,
+          "semanticAnalysis": 6.00705,
+          "canonicalIndex": 1.0519,
+          "typedModuleAndIR": 5.5933,
+          "verifyReport": 0.0013,
+          "bindFunctions": 0.5943499999999999
+        }
+      },
+      "32/widen/True": {
+        "nodes": 464.0,
+        "wallMs": 11.74215,
+        "cycles": 39066300.0,
+        "phasesMs": {
+          "setup": 0.007549999999999999,
+          "copyParse": 0.23670000000000002,
+          "expandImports": 0.1249,
+          "stdlibAndInputSeal": 0.10355,
+          "semanticAnalysis": 1.8841999999999999,
+          "canonicalIndex": 1.0716,
+          "typedModuleAndIR": 5.5201,
+          "verifyReport": 0.00095,
+          "bindFunctions": 0.02035
+        }
+      },
+      "32/narrow/False": {
+        "nodes": 6160.0,
+        "wallMs": 20.87575,
+        "cycles": 71131375.0,
+        "phasesMs": {
+          "setup": 0.0069,
+          "copyParse": 2.1662999999999997,
+          "expandImports": 0.27335,
+          "stdlibAndInputSeal": 0.39890000000000003,
+          "semanticAnalysis": 5.076549999999999,
+          "canonicalIndex": 0.9894000000000001,
+          "typedModuleAndIR": 5.34675,
+          "verifyReport": 0.00135,
+          "bindFunctions": 0.79035
+        }
+      },
+      "32/narrow/True": {
+        "nodes": 464.0,
+        "wallMs": 12.2579,
+        "cycles": 40639200.0,
+        "phasesMs": {
+          "setup": 0.0066,
+          "copyParse": 0.23609999999999998,
+          "expandImports": 0.13555,
+          "stdlibAndInputSeal": 0.1038,
+          "semanticAnalysis": 1.9083,
+          "canonicalIndex": 1.2614999999999998,
+          "typedModuleAndIR": 5.545999999999999,
+          "verifyReport": 0.0012499999999999998,
+          "bindFunctions": 0.03295
+        }
+      },
+      "512/warm-9/False": {
+        "nodes": 4784,
+        "wallMs": 229.1592,
+        "cycles": 784523390,
+        "phasesMs": {
+          "setup": 0.0074,
+          "copyParse": 4.4277,
+          "expandImports": 1.1448,
+          "stdlibAndInputSeal": 0.5785,
+          "semanticAnalysis": 27.5483,
+          "canonicalIndex": 21.0449,
+          "typedModuleAndIR": 133.5422,
+          "verifyReport": 0.0023,
+          "bindFunctions": 0.1819
+        }
+      },
+      "512/warm-9/True": {
+        "nodes": 4784,
+        "wallMs": 236.5709,
+        "cycles": 801735305,
+        "phasesMs": {
+          "setup": 0.0121,
+          "copyParse": 4.1054,
+          "expandImports": 0.9839,
+          "stdlibAndInputSeal": 0.529,
+          "semanticAnalysis": 26.9375,
+          "canonicalIndex": 22.845,
+          "typedModuleAndIR": 138.7036,
+          "verifyReport": 0.0023,
+          "bindFunctions": 0.1618
+        }
+      },
+      "512/widen/False": {
+        "nodes": 97840,
+        "wallMs": 482.6235,
+        "cycles": 1649910430,
+        "phasesMs": {
+          "setup": 0.0085,
+          "copyParse": 42.6232,
+          "expandImports": 9.6961,
+          "stdlibAndInputSeal": 21.9091,
+          "semanticAnalysis": 141.4556,
+          "canonicalIndex": 30.7543,
+          "typedModuleAndIR": 144.6183,
+          "verifyReport": 0.0022,
+          "bindFunctions": 8.7669
+        }
+      },
+      "512/widen/True": {
+        "nodes": 4784,
+        "wallMs": 211.9297,
+        "cycles": 720145055,
+        "phasesMs": {
+          "setup": 0.0076,
+          "copyParse": 4.0014,
+          "expandImports": 0.9866,
+          "stdlibAndInputSeal": 0.4943,
+          "semanticAnalysis": 26.0701,
+          "canonicalIndex": 23.2705,
+          "typedModuleAndIR": 135.9442,
+          "verifyReport": 0.0022,
+          "bindFunctions": 0.1289
+        }
+      },
+      "512/narrow/False": {
+        "nodes": 97840,
+        "wallMs": 468.9104,
+        "cycles": 1600184425,
+        "phasesMs": {
+          "setup": 0.0091,
+          "copyParse": 50.5578,
+          "expandImports": 13.8998,
+          "stdlibAndInputSeal": 32.1486,
+          "semanticAnalysis": 134.3593,
+          "canonicalIndex": 27.0437,
+          "typedModuleAndIR": 147.7146,
+          "verifyReport": 0.0023,
+          "bindFunctions": 10.0395
+        }
+      },
+      "512/narrow/True": {
+        "nodes": 4784,
+        "wallMs": 207.9119,
+        "cycles": 705892740,
+        "phasesMs": {
+          "setup": 0.0087,
+          "copyParse": 3.8787,
+          "expandImports": 0.9148,
+          "stdlibAndInputSeal": 0.7033,
+          "semanticAnalysis": 28.1847,
+          "canonicalIndex": 22.6958,
+          "typedModuleAndIR": 130.0048,
+          "verifyReport": 0.0019,
+          "bindFunctions": 0.1233
+        }
+      }
+    }
+  },
+  "prototypeBuilds": {
+    "current": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0158-line-relocation-20261202\\windows-line-body-prefix-eager\\build-result.json",
+      "sha256": "096dd4be373184f3664f3b2ece2404fc1b008ab89d423750b6d1b1a466da15c0",
+      "bytes": 21679
+    },
+    "offset": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0158-line-relocation-20261202\\windows-line-body-offset-exp-0159\\build-result.json",
+      "sha256": "16c007d01989e3969470ee15f0835e179189ac36b6b87ada71f9f08d75ac914b",
+      "bytes": 21826
+    },
+    "offsetAndRanges": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0158-line-relocation-20261202\\windows-line-body-offset-ranges-exp-0159\\build-result.json",
+      "sha256": "e3431ac640a8bf1ce8803d790acf9358f58f2ba4f48363404df0810cf751442d",
+      "bytes": 22040
+    },
+    "offsetAndLeaves": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0159-hot-width-20261202\\windows-offset-leaf\\build-result.json",
+      "sha256": "6c5aacac4681c1cb948b70b961acffce082792173e3e3ae4b03082b0af10c4e4",
+      "bytes": 11214
+    }
+  },
+  "prototypeComparisons": {
+    "offset-ab": {
+      "receipt": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0159-hot-width-20261202\\offset-ab\\result.json",
+        "sha256": "490928c4bc1ec5549ec597b1e90a3c82b5394c79f08186980206f25c137deb89",
+        "bytes": 63540
+      },
+      "previous": "current",
+      "candidate": "offset",
+      "requests": 168,
+      "processes": 24,
+      "sampleSummaries": {
+        "32/widen": {
+          "wallMs": {
+            "previous": 22.06575,
+            "candidate": 21.48205,
+            "candidateFaster": 5,
+            "medianDifference": -0.5800999999999981
+          },
+          "cycles": {
+            "previous": 75023777.5,
+            "candidate": 72662870.0,
+            "candidateFaster": 5,
+            "medianDifference": -2816905.0
+          },
+          "materializations": {
+            "previous": 6160.0,
+            "candidate": 6355.0,
+            "candidateFaster": 0,
+            "medianDifference": 195.0
+          },
+          "collections": {
+            "previous": 3.0,
+            "candidate": 3.0,
+            "candidateFaster": 0,
+            "medianDifference": 0.0
+          },
+          "irReused": {
+            "previous": 30.0,
+            "candidate": 30.0,
+            "candidateFaster": 0,
+            "medianDifference": 0.0
+          }
+        },
+        "32/narrow": {
+          "wallMs": {
+            "previous": 24.1304,
+            "candidate": 23.002049999999997,
+            "candidateFaster": 5,
+            "medianDifference": -0.3041999999999998
+          },
+          "cycles": {
+            "previous": 82048522.5,
+            "candidate": 78728685.0,
+            "candidateFaster": 4,
+            "medianDifference": -356230.0
+          },
+          "materializations": {
+            "previous": 6160.0,
+            "candidate": 6355.0,
+            "candidateFaster": 0,
+            "medianDifference": 195.0
+          },
+          "collections": {
+            "previous": 3.0,
+            "candidate": 3.0,
+            "candidateFaster": 0,
+            "medianDifference": 0.0
+          },
+          "irReused": {
+            "previous": 30.0,
+            "candidate": 30.0,
+            "candidateFaster": 0,
+            "medianDifference": 0.0
+          }
+        },
+        "512/widen": {
+          "wallMs": {
+            "previous": 500.45214999999996,
+            "candidate": 439.69960000000003,
+            "candidateFaster": 4,
+            "medianDifference": -46.79829999999998
+          },
+          "cycles": {
+            "previous": 1695674872.5,
+            "candidate": 1500739642.5,
+            "candidateFaster": 4,
+            "medianDifference": -142626855.0
+          },
+          "materializations": {
+            "previous": 97840.0,
+            "candidate": 101155.0,
+            "candidateFaster": 0,
+            "medianDifference": 3315.0
+          },
+          "collections": {
+            "previous": 3.0,
+            "candidate": 3.0,
+            "candidateFaster": 0,
+            "medianDifference": 0.0
+          },
+          "irReused": {
+            "previous": 510.0,
+            "candidate": 510.0,
+            "candidateFaster": 0,
+            "medianDifference": 0.0
+          }
+        },
+        "512/narrow": {
+          "wallMs": {
+            "previous": 483.70825,
+            "candidate": 489.46990000000005,
+            "candidateFaster": 1,
+            "medianDifference": 13.800799999999981
+          },
+          "cycles": {
+            "previous": 1653383620.0,
+            "candidate": 1654556242.5,
+            "candidateFaster": 1,
+            "medianDifference": 18659952.5
+          },
+          "materializations": {
+            "previous": 97840.0,
+            "candidate": 101155.0,
+            "candidateFaster": 0,
+            "medianDifference": 3315.0
+          },
+          "collections": {
+            "previous": 3.0,
+            "candidate": 3.0,
+            "candidateFaster": 0,
+            "medianDifference": 0.0
+          },
+          "irReused": {
+            "previous": 510.0,
+            "candidate": 510.0,
+            "candidateFaster": 0,
+            "medianDifference": 0.0
+          }
+        }
+      }
+    },
+    "ranges-ab": {
+      "receipt": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0159-hot-width-20261202\\ranges-ab\\result.json",
+        "sha256": "015c67e9fbbb17f35303f767ca37037092b1b58e5d8448c0faf7ee939acc547d",
+        "bytes": 63631
+      },
+      "previous": "current",
+      "candidate": "offsetAndRanges",
+      "requests": 168,
+      "processes": 24,
+      "sampleSummaries": {
+        "32/widen": {
+          "wallMs": {
+            "previous": 32.8237,
+            "candidate": 33.22365,
+            "candidateFaster": 4,
+            "medianDifference": 0.41009999999999813
+          },
+          "cycles": {
+            "previous": 107420127.5,
+            "candidate": 108624827.5,
+            "candidateFaster": 5,
+            "medianDifference": -1762425.0
+          },
+          "materializations": {
+            "previous": 6160.0,
+            "candidate": 6355.0,
+            "candidateFaster": 0,
+            "medianDifference": 195.0
+          },
+          "collections": {
+            "previous": 3.0,
+            "candidate": 3.0,
+            "candidateFaster": 0,
+            "medianDifference": 0.0
+          },
+          "irReused": {
+            "previous": 30.0,
+            "candidate": 30.0,
+            "candidateFaster": 0,
+            "medianDifference": 0.0
+          }
+        },
+        "32/narrow": {
+          "wallMs": {
+            "previous": 32.213049999999996,
+            "candidate": 33.94335,
+            "candidateFaster": 5,
+            "medianDifference": -0.9029499999999988
+          },
+          "cycles": {
+            "previous": 107289192.5,
+            "candidate": 113277447.5,
+            "candidateFaster": 5,
+            "medianDifference": -6848782.5
+          },
+          "materializations": {
+            "previous": 6160.0,
+            "candidate": 6355.0,
+            "candidateFaster": 0,
+            "medianDifference": 195.0
+          },
+          "collections": {
+            "previous": 3.0,
+            "candidate": 3.0,
+            "candidateFaster": 0,
+            "medianDifference": 0.0
+          },
+          "irReused": {
+            "previous": 30.0,
+            "candidate": 30.0,
+            "candidateFaster": 0,
+            "medianDifference": 0.0
+          }
+        },
+        "512/widen": {
+          "wallMs": {
+            "previous": 639.7869499999999,
+            "candidate": 541.50855,
+            "candidateFaster": 3,
+            "medianDifference": -133.78479999999996
+          },
+          "cycles": {
+            "previous": 2113919010.0,
+            "candidate": 1756077365.0,
+            "candidateFaster": 4,
+            "medianDifference": -368212442.5
+          },
+          "materializations": {
+            "previous": 97840.0,
+            "candidate": 101155.0,
+            "candidateFaster": 0,
+            "medianDifference": 3315.0
+          },
+          "collections": {
+            "previous": 3.0,
+            "candidate": 3.0,
+            "candidateFaster": 0,
+            "medianDifference": 0.0
+          },
+          "irReused": {
+            "previous": 510.0,
+            "candidate": 510.0,
+            "candidateFaster": 0,
+            "medianDifference": 0.0
+          }
+        },
+        "512/narrow": {
+          "wallMs": {
+            "previous": 614.7412999999999,
+            "candidate": 588.89095,
+            "candidateFaster": 2,
+            "medianDifference": -13.953849999999989
+          },
+          "cycles": {
+            "previous": 2046672267.5,
+            "candidate": 1947892205.0,
+            "candidateFaster": 3,
+            "medianDifference": -105051275.0
+          },
+          "materializations": {
+            "previous": 97840.0,
+            "candidate": 101155.0,
+            "candidateFaster": 0,
+            "medianDifference": 3315.0
+          },
+          "collections": {
+            "previous": 3.0,
+            "candidate": 3.0,
+            "candidateFaster": 0,
+            "medianDifference": 0.0
+          },
+          "irReused": {
+            "previous": 510.0,
+            "candidate": 510.0,
+            "candidateFaster": 0,
+            "medianDifference": 0.0
+          }
+        }
+      }
+    },
+    "ranges-control-ab": {
+      "receipt": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0159-hot-width-20261202\\ranges-control-ab\\result.json",
+        "sha256": "f5171cd00b5ee94749b3c8d1e099a7eea17b930635694a8e738ccc37ab18374b",
+        "bytes": 63567
+      },
+      "previous": "offset",
+      "candidate": "offsetAndRanges",
+      "requests": 168,
+      "processes": 24,
+      "sampleSummaries": {
+        "32/widen": {
+          "wallMs": {
+            "previous": 31.8795,
+            "candidate": 33.6049,
+            "candidateFaster": 6,
+            "medianDifference": -0.9933500000000013
+          },
+          "cycles": {
+            "previous": 103846365.0,
+            "candidate": 108403277.5,
+            "candidateFaster": 6,
+            "medianDifference": -2835105.0
+          },
+          "materializations": {
+            "previous": 6355.0,
+            "candidate": 6355.0,
+            "candidateFaster": 0,
+            "medianDifference": 0.0
+          },
+          "collections": {
+            "previous": 3.0,
+            "candidate": 3.0,
+            "candidateFaster": 0,
+            "medianDifference": 0.0
+          },
+          "irReused": {
+            "previous": 30.0,
+            "candidate": 30.0,
+            "candidateFaster": 0,
+            "medianDifference": 0.0
+          }
+        },
+        "32/narrow": {
+          "wallMs": {
+            "previous": 33.94385,
+            "candidate": 32.46615,
+            "candidateFaster": 4,
+            "medianDifference": 0.6807499999999997
+          },
+          "cycles": {
+            "previous": 110122250.0,
+            "candidate": 109204655.0,
+            "candidateFaster": 3,
+            "medianDifference": 5763415.0
+          },
+          "materializations": {
+            "previous": 6355.0,
+            "candidate": 6355.0,
+            "candidateFaster": 0,
+            "medianDifference": 0.0
+          },
+          "collections": {
+            "previous": 3.0,
+            "candidate": 3.0,
+            "candidateFaster": 0,
+            "medianDifference": 0.0
+          },
+          "irReused": {
+            "previous": 30.0,
+            "candidate": 30.0,
+            "candidateFaster": 0,
+            "medianDifference": 0.0
+          }
+        },
+        "512/widen": {
+          "wallMs": {
+            "previous": 529.09205,
+            "candidate": 581.6132,
+            "candidateFaster": 1,
+            "medianDifference": 59.37275000000005
+          },
+          "cycles": {
+            "previous": 1756307542.5,
+            "candidate": 1897666557.5,
+            "candidateFaster": 1,
+            "medianDifference": 141359015.0
+          },
+          "materializations": {
+            "previous": 101155.0,
+            "candidate": 101155.0,
+            "candidateFaster": 0,
+            "medianDifference": 0.0
+          },
+          "collections": {
+            "previous": 3.0,
+            "candidate": 3.0,
+            "candidateFaster": 0,
+            "medianDifference": 0.0
+          },
+          "irReused": {
+            "previous": 510.0,
+            "candidate": 510.0,
+            "candidateFaster": 0,
+            "medianDifference": 0.0
+          }
+        },
+        "512/narrow": {
+          "wallMs": {
+            "previous": 506.57625,
+            "candidate": 515.76735,
+            "candidateFaster": 1,
+            "medianDifference": 49.330899999999986
+          },
+          "cycles": {
+            "previous": 1701976622.5,
+            "candidate": 1743605377.5,
+            "candidateFaster": 1,
+            "medianDifference": 158973955.0
+          },
+          "materializations": {
+            "previous": 101155.0,
+            "candidate": 101155.0,
+            "candidateFaster": 0,
+            "medianDifference": 0.0
+          },
+          "collections": {
+            "previous": 3.0,
+            "candidate": 3.0,
+            "candidateFaster": 0,
+            "medianDifference": 0.0
+          },
+          "irReused": {
+            "previous": 510.0,
+            "candidate": 510.0,
+            "candidateFaster": 0,
+            "medianDifference": 0.0
+          }
+        }
+      }
+    },
+    "leaf-control-ab": {
+      "receipt": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0159-hot-width-20261202\\leaf-control-ab\\result.json",
+        "sha256": "364c4b369755aadae30e60070bc181c194095bcd9e66ff3dfaa66fba3c43b211",
+        "bytes": 63516
+      },
+      "previous": "offset",
+      "candidate": "offsetAndLeaves",
+      "requests": 168,
+      "processes": 24,
+      "sampleSummaries": {
+        "32/widen": {
+          "wallMs": {
+            "previous": 27.1162,
+            "candidate": 27.26565,
+            "candidateFaster": 5,
+            "medianDifference": -0.5616000000000003
+          },
+          "cycles": {
+            "previous": 91416220.0,
+            "candidate": 91911557.5,
+            "candidateFaster": 5,
+            "medianDifference": -1669815.0
+          },
+          "materializations": {
+            "previous": 6355.0,
+            "candidate": 6355.0,
+            "candidateFaster": 0,
+            "medianDifference": 0.0
+          },
+          "collections": {
+            "previous": 3.0,
+            "candidate": 3.0,
+            "candidateFaster": 0,
+            "medianDifference": 0.0
+          },
+          "irReused": {
+            "previous": 30.0,
+            "candidate": 30.0,
+            "candidateFaster": 0,
+            "medianDifference": 0.0
+          }
+        },
+        "32/narrow": {
+          "wallMs": {
+            "previous": 26.1725,
+            "candidate": 25.3537,
+            "candidateFaster": 5,
+            "medianDifference": -1.0477500000000006
+          },
+          "cycles": {
+            "previous": 88263822.5,
+            "candidate": 85901025.0,
+            "candidateFaster": 5,
+            "medianDifference": -3534212.5
+          },
+          "materializations": {
+            "previous": 6355.0,
+            "candidate": 6355.0,
+            "candidateFaster": 0,
+            "medianDifference": 0.0
+          },
+          "collections": {
+            "previous": 3.0,
+            "candidate": 3.0,
+            "candidateFaster": 0,
+            "medianDifference": 0.0
+          },
+          "irReused": {
+            "previous": 30.0,
+            "candidate": 30.0,
+            "candidateFaster": 0,
+            "medianDifference": 0.0
+          }
+        },
+        "512/widen": {
+          "wallMs": {
+            "previous": 498.5403,
+            "candidate": 499.18845,
+            "candidateFaster": 2,
+            "medianDifference": -7.89115000000001
+          },
+          "cycles": {
+            "previous": 1667955712.5,
+            "candidate": 1686986367.5,
+            "candidateFaster": 3,
+            "medianDifference": -14022837.5
+          },
+          "materializations": {
+            "previous": 101155.0,
+            "candidate": 101155.0,
+            "candidateFaster": 0,
+            "medianDifference": 0.0
+          },
+          "collections": {
+            "previous": 3.0,
+            "candidate": 3.0,
+            "candidateFaster": 0,
+            "medianDifference": 0.0
+          },
+          "irReused": {
+            "previous": 510.0,
+            "candidate": 510.0,
+            "candidateFaster": 0,
+            "medianDifference": 0.0
+          }
+        },
+        "512/narrow": {
+          "wallMs": {
+            "previous": 674.42225,
+            "candidate": 561.32565,
+            "candidateFaster": 4,
+            "medianDifference": -74.90184999999994
+          },
+          "cycles": {
+            "previous": 2071925205.0,
+            "candidate": 1836300847.5,
+            "candidateFaster": 3,
+            "medianDifference": -231435925.0
+          },
+          "materializations": {
+            "previous": 101155.0,
+            "candidate": 101155.0,
+            "candidateFaster": 0,
+            "medianDifference": 0.0
+          },
+          "collections": {
+            "previous": 3.0,
+            "candidate": 3.0,
+            "candidateFaster": 0,
+            "medianDifference": 0.0
+          },
+          "irReused": {
+            "previous": 510.0,
+            "candidate": 510.0,
+            "candidateFaster": 0,
+            "medianDifference": 0.0
+          }
+        }
+      }
+    }
+  },
+  "offsetParity": {
+    "fixture": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0159-hot-width-20261202\\width-native-test.c",
+      "sha256": "2a6c95ea0d7cfcf4d6a8dd53b2c51d2611652b8dcbc5102ee2e7e0b1ec6bb849",
+      "bytes": 2561
+    },
+    "windows": {
+      "receipt": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0158-line-relocation-20261202\\windows-line-body-offset-ranges-exp-0159\\native-width-native-test\\result.json",
+        "sha256": "8d4df0ed1c0fead23d599354c713523ba4b3c056a3b0c7148f9230d0020f7ffe",
+        "bytes": 9374
+      },
+      "checksPerImage": 136,
+      "images": 2
+    },
+    "linux": {
+      "receipt": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0159-hot-width-20261202\\linux-receipts\\offset-width-parity.json",
+        "sha256": "6f1e2d2d6571f0b2e428e678a71f34cd44ab3f39863668acc6aed287b81768e2",
+        "bytes": 7343
+      },
+      "checksPerImage": 136,
+      "images": 2
+    },
+    "linuxBuild": {
+      "originalPath": "/var/tmp/xlang-stdlib-functions.xI6iQ5zP/linux-line-body-offset-ranges-exp-0159/build-result.json",
+      "path": "E:\\codex-test-materials\\xlang-lsp-0159-hot-width-20261202\\linux-receipts\\offset-range-build.json",
+      "sha256": "c47a82fc0f52b554f1891f0d5b9f7f41c0b6be804c24252252e8ba21a2172567",
+      "bytes": 16690
+    },
+    "linuxNativeResult": {
+      "originalPath": "/var/tmp/xlang-stdlib-functions.xI6iQ5zP/linux-line-body-offset-ranges-exp-0159/native-width-native-test/result.json",
+      "path": "E:\\codex-test-materials\\xlang-lsp-0159-hot-width-20261202\\linux-receipts\\offset-width-parity.json",
+      "sha256": "6f1e2d2d6571f0b2e428e678a71f34cd44ab3f39863668acc6aed287b81768e2",
+      "bytes": 7343
+    }
+  },
+  "expandedSuite": {
+    "windows": {
+      "receipt": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0158-line-relocation-20261202\\windows-line-body-prefix-eager\\native-analysis_native_borrow_test-candidate-width-0159\\result.json",
+        "sha256": "23c30344822b8f64d3ca05a96a567983ca4387c97daa626ef69f8c4da04e9f64",
+        "bytes": 6425
+      },
+      "checksPerImage": 1225057,
+      "images": 1
+    },
+    "linux": {
+      "receipt": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0159-hot-width-20261202\\linux-receipts\\current-native-suite.json",
+        "sha256": "886f5dac5cb4457fd1f9d0e423a51397e0089af8c42af8075537d7958455bcdb",
+        "bytes": 5369
+      },
+      "checksPerImage": 1225057,
+      "images": 1
+    },
+    "linuxNativeResult": {
+      "originalPath": "/var/tmp/xlang-stdlib-functions.xI6iQ5zP/linux-line-body-prefix-eager/native-analysis_native_borrow_test-candidate-width-0159/result.json",
+      "path": "E:\\codex-test-materials\\xlang-lsp-0159-hot-width-20261202\\linux-receipts\\current-native-suite.json",
+      "sha256": "886f5dac5cb4457fd1f9d0e423a51397e0089af8c42af8075537d7958455bcdb",
+      "bytes": 5369
+    }
+  }
+}

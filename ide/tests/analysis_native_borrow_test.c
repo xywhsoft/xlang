@@ -297,8 +297,9 @@ static int offsetEdits(void)
     xls_analysis_document doc={"entry",path,NULL,1,1};
     xls_semantic_check* held=NULL;
     const XL6_AstNode* original=NULL;
-    size_t offset=0;
-    const unsigned values[]={8,9,10,11,9};
+    XL6_AstRange origin={0};
+    const unsigned values[]={8,9,10,11,9,100,9};
+    const size_t offsets[]={0,0,1,1,0,2,0};
     for(size_t i=0;i<sizeof(values)/sizeof(*values);++i){
         char* head=source(values[i],0,1);CHECK(head);
         xstrbuf text={0};
@@ -311,20 +312,24 @@ static int offsetEdits(void)
         xls_sem_native_work work=xlsSemanticCheckNativeWork(result);
         const XL6_AstNode* current=named(xlsSemanticCheckAst(result),"helper_5");
         CHECK(current && current->range.known);
-        if(i==1){held=xlsSemanticCheckRetain(result);original=current;offset=current->range.startOffset;}
-        if(i==2 || i==4){
-            CHECK(current!=original && current->range.startOffset==offset+(i==2));
+        if(!i){held=xlsSemanticCheckRetain(result);original=current;origin=current->range;}
+        CHECK(current->range.startOffset==origin.startOffset+offsets[i] &&
+              current->range.endOffset==origin.endOffset+offsets[i]);
+        CHECK(current->range.startLine==origin.startLine && current->range.endLine==origin.endLine &&
+              current->range.startColumn==origin.startColumn && current->range.endColumn==origin.endColumn);
+        if(i && offsets[i]!=offsets[i-1]){
 #if XLS_EXPERIMENTAL_NATIVE_BODY_RELOCATION
             if(!expectEager && !expectNoGeometry)CHECK(work.relocated>=60 && !work.retries);
 #else
             CHECK(!work.relocated);
 #endif
         }else CHECK(!work.relocated);
-        if(held)CHECK(original->range.startOffset==offset);
+        CHECK(original->range.startOffset==origin.startOffset && original->range.endOffset==origin.endOffset);
         xlsSemanticCheckDestroy(result);
     }
     xlsCheckSessionDestroy(session);
-    CHECK(held && original->range.startOffset==offset);
+    CHECK(xlsSemanticCheckValidate(held) && original->range.startOffset==origin.startOffset &&
+          original->range.endOffset==origin.endOffset);
     xlsSemanticCheckDestroy(held);xlsTextRelease(doc.text);xrtFree(path);return 1;
 }
 
