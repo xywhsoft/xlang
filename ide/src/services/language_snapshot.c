@@ -900,7 +900,7 @@ int xideLanguageSnapshotRun(xide_language_check* q,xvalue** output,xide_model_er
 #endif
  snapshot_lease leases[64]; for(size_t i=0;i<64;++i) leases[i]=INVALID_SNAPSHOT_LEASE;
  char cursor[32]; snprintf(cursor,sizeof(cursor),"%d",q->queryOffset);
- const char* args[2560]={"check",q->path,"--json","--source-report"}; size_t count=4; int code=0,success=0; bool okay=false; uint64_t began=xideCheckClock();
+ const char* args[2560]={"check",q->path,"--json","--source-report"}; size_t count=4; int code=0,success=0; bool okay=false; double began=xrtTimer();
  if(cancelled(q) || !capturePackage(q,e)) goto done;
  q->packagePathCaptured=1;
 #ifdef XLS_COMPILER_XRT
@@ -1225,7 +1225,7 @@ nativeValidation:
  q->guardFiles=xrtValueDeepClone(get(get(raw,"sourceReport"),"files"));
  q->guardResolution=xrtValueDeepClone(get(raw,"resolutionReport")); q->guardToolchain=stamp;
  if(!q->guardFiles || !q->guardResolution) { fail(e,"无法保留发布后的输入报告。"); goto done; }
- success=put(result,"ok",xrtValueBool(okay)) && put(result,"phase",xrtValueString(sv(phase))) && put(result,"version",xrtValueInt(q->queryPath ? q->queryVersion : q->version)) && put(result,"scope",xrtValueString(sv(q->nativeBridge ? "native-c-bridge" : q->queryPath ? "cursor-query" : "entry-with-open-overlays"))) && put(result,"guardScope",xrtValueString(sv("background-poll"))) && put(result,"durationMs",xrtValueInt((int64)(xideCheckClock()-began)));
+ success=put(result,"ok",xrtValueBool(okay)) && put(result,"phase",xrtValueString(sv(phase))) && put(result,"version",xrtValueInt(q->queryPath ? q->queryVersion : q->version)) && put(result,"scope",xrtValueString(sv(q->nativeBridge ? "native-c-bridge" : q->queryPath ? "cursor-query" : "entry-with-open-overlays"))) && put(result,"guardScope",xrtValueString(sv("background-poll"))) && put(result,"durationMs",xrtValueInt(xideCheckElapsedMs(began)));
  if(success) {
 #ifdef XLS_COMPILER_XRT
   if(okay && nativeCheck && !q->queryPath && !q->nativeBridge && !q->referenceMode && !q->declarationMode && !q->workspaceDiagnosticMode)q->tokenCheck=xlsSemanticCheckRetain(nativeCheck);

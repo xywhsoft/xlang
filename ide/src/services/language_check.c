@@ -223,7 +223,7 @@ static DWORD WINAPI worker(void* user)
 static int32 worker(void* user)
 #endif
 {
- xide_language_check* q=user; xide_model_error e={0}; xide_toolchain_stamp stamp={0}; xide_toolchain_profile profile={0}; xide_file_snapshot file={0}; char *help=NULL,*json=NULL; xvalue *raw=NULL,*result=NULL,*list=NULL; int code=0,success=0; uint64_t began=xideCheckClock();
+ xide_language_check* q=user; xide_model_error e={0}; xide_toolchain_stamp stamp={0}; xide_toolchain_profile profile={0}; xide_file_snapshot file={0}; char *help=NULL,*json=NULL; xvalue *raw=NULL,*result=NULL,*list=NULL; int code=0,success=0; double began=xrtTimer();
  int snapshotRequest=q->snapshotCount!=0;
 #ifdef XLS_COMPILER_XRT
  snapshotRequest=snapshotRequest || q->declarationMode || q->workspaceDiagnosticMode || (q->referenceMode && q->retainedSnapshots && q->configuredEntry);
@@ -237,7 +237,7 @@ static int32 worker(void* user)
  if(!raw || xrtValueType(raw)!=XVALUE_OBJECT || !xrtValueGetBool(get(raw,"ok"),&okay) || okay!=(code==0) || !phase || !*phase || strlen(phase)>64) { fail(&e,"编译器检查响应无效或退出状态不一致。"); goto done; }
  list=diagnostics(q,raw,&e); if(!list || (!okay && !xrtValueCount(list))) { if(!e.code) fail(&e,"检查失败但没有可验证的诊断。"); goto done; }
  if(!source(q,&file,1,&e) || !xideToolchainValidate(q->compiler,&stamp,&e) || cancelled(q)) goto done;
- result=xrtValueObject(); success=result && put(result,"ok",xrtValueBool(okay)) && put(result,"phase",xrtValueString(sv(phase))) && put(result,"version",xrtValueInt(q->version)) && put(result,"durationMs",xrtValueInt((int64)(xideCheckClock()-began))) && xrtValueObjectSet(result,sv("diagnostics"),list);
+ result=xrtValueObject(); success=result && put(result,"ok",xrtValueBool(okay)) && put(result,"phase",xrtValueString(sv(phase))) && put(result,"version",xrtValueInt(q->version)) && put(result,"durationMs",xrtValueInt(xideCheckElapsedMs(began))) && xrtValueObjectSet(result,sv("diagnostics"),list);
 done:
  free(help); free(json); xrtValueRelease(raw); xrtValueRelease(list); xideToolchainProfileClear(&profile);
  xideCheckLock(&q->lock); q->state=cancelled(q) ? XIDE_CHECK_CANCELLED : success ? XIDE_CHECK_READY : XIDE_CHECK_FAILED;

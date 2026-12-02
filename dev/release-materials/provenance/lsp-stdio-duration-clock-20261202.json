@@ -1,0 +1,257 @@
+{
+  "schema": 1,
+  "status": "component-verified",
+  "releaseStatus": "performance-pending",
+  "version": "0.136",
+  "scope": "XRT monotonic integer milliseconds for snapshot and saved-file diagnostics",
+  "builds": {
+    "win_x64": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0156-wire-phases-20261202\\windows-duration-clock\\build-result.json",
+      "bytes": 41140,
+      "sha256": "bcdc9fc3a64250870f1658f7543a7e9548f7653fcedb3e94ddf7fc9995faa9ab"
+    },
+    "linux_x64": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0156-wire-phases-20261202\\linux-clock-receipts\\build.json",
+      "bytes": 37006,
+      "sha256": "735d14b4396733a9962e9ba28792807dfdfef6ec07e9ef6d0675c5f7900e9a6a"
+    },
+    "linuxOriginals": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0156-wire-phases-20261202\\linux-clock-receipts\\index.json",
+      "bytes": 1698,
+      "sha256": "11eaead4f979b5880623072f757e177e5811e9abee190fa3edab171bef0641e5"
+    },
+    "winX64SameImportedDlls": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0156-wire-phases-20261202\\windows-duration-clock\\import-dlls.log",
+      "bytes": 159,
+      "sha256": "72d3c6a377e1f8cbb4caa5cf38e1fa65a31e9f039cddc63207a9f5d68ebe8b1a"
+    }
+  },
+  "timing": {
+    "inputFixtures": [
+      "32-single-literal",
+      "32-single-trailing-comment",
+      "512-imported-trailing-comment"
+    ],
+    "samples": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0156-wire-phases-20261202\\wire-duration-clock\\result.json",
+      "bytes": 582078,
+      "sha256": "551619dcf77b94ae305579560aae17324e742d40b9f75dc299c1bf76e6f82ef6"
+    },
+    "comparison": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0156-wire-phases-20261202\\wire-duration-clock\\bound-result.json",
+      "bytes": 334,
+      "sha256": "fb2369fbcd325601b5d7813343dd16a3cf1fabbd6afb5024dfd1346083ebf293"
+    },
+    "roundTripBound": {
+      "legacy": {
+        "requests": 320,
+        "aboveRoundTrip": 76,
+        "maxOverRoundTripMs": 15.3914,
+        "byPhase": {
+          "hot": 63,
+          "cold": 4,
+          "first": 4,
+          "exact": 5
+        }
+      },
+      "duration": {
+        "requests": 320,
+        "aboveRoundTrip": 0,
+        "maxOverRoundTripMs": -0.441,
+        "byPhase": {}
+      }
+    }
+  },
+  "attribution": {
+    "client": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0156-wire-phases-20261202\\wire-client-phases\\result.json",
+      "bytes": 582223,
+      "sha256": "7c0e601dfaf7f5bff5f46303fd9e4a87ec85811d1f6c86bffe3c6e176597eea8"
+    },
+    "trace": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0156-wire-phases-20261202\\wire-server-phases\\result.json",
+      "bytes": 1371519,
+      "sha256": "b3593e9d10e6c98c09510826fee84828f4902abf1d04103765812b9e415da7b2"
+    },
+    "traceBuild": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0156-wire-phases-20261202\\wire-trace-v4\\build-result.json",
+      "bytes": 19909,
+      "sha256": "c5c67e666ec3bb614c960be9de07aa906182add71b180d4e696aa2deeb5ac59c"
+    },
+    "summary": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0156-wire-phases-20261202\\wire-clock-attribution.json",
+      "bytes": 1704209,
+      "sha256": "cdc8d0592990e2dfe4bd0329f0a190d963f62a32fb18ef93d4b54d101905cfc2"
+    },
+    "legacyGateProbe": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0156-wire-phases-20261202\\legacy-duration-summary.log",
+      "bytes": 2447,
+      "sha256": "f0549b361437e77050a3515de9d889df1f0d090c834d3892728c1d764441bfe1"
+    },
+    "sampledHotClientP95Ms": {
+      "32-trailing-comment": {
+        "installed": {
+          "totalMs": 57.2712,
+          "encodeMs": 0.3488,
+          "decodeMs": 0.1011
+        },
+        "candidate": {
+          "totalMs": 19.5413,
+          "encodeMs": 0.3095,
+          "decodeMs": 0.1026
+        }
+      },
+      "512-trailing-comment": {
+        "installed": {
+          "totalMs": 1509.8652,
+          "encodeMs": 7.2522,
+          "decodeMs": 0.105
+        },
+        "candidate": {
+          "totalMs": 485.1601,
+          "encodeMs": 5.3838,
+          "decodeMs": 0.099
+        }
+      }
+    },
+    "tracedHotServerP95Ms": {
+      "32-literal": {
+        "phasesMs": {
+          "actor": 154.2157,
+          "adapt": 3.2697,
+          "validate": 0.0077,
+          "publishWait": 1.0529,
+          "serverWrite": 0.2683
+        },
+        "totalMs": 168.6324,
+        "hotChecks": 72,
+        "blockedByGuard": 0,
+        "ownerWaitOver5Ms": 1
+      },
+      "32-trailing-comment": {
+        "phasesMs": {
+          "actor": 159.3141,
+          "adapt": 3.5752,
+          "validate": 0.0073,
+          "publishWait": 1.9757,
+          "serverWrite": 0.2805
+        },
+        "totalMs": 192.6455,
+        "hotChecks": 72,
+        "blockedByGuard": 0,
+        "ownerWaitOver5Ms": 3
+      },
+      "512-trailing-comment": {
+        "phasesMs": {
+          "actor": 384.644,
+          "adapt": 52.7846,
+          "validate": 104.6227,
+          "publishWait": 103.8465,
+          "serverWrite": 94.2228
+        },
+        "totalMs": 546.0925,
+        "hotChecks": 16,
+        "blockedByGuard": 0,
+        "ownerWaitOver5Ms": 6
+      }
+    },
+    "note": "These are targeted samples from distinct runs. Phase percentiles do not add up."
+  },
+  "protocol": {
+    "groupsPerPlatform": 49,
+    "results": {
+      "win_x64": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0156-wire-phases-20261202\\windows-duration-clock-protocol-1796172760505048900\\result.json",
+        "bytes": 28338,
+        "sha256": "ef23c9af36b03880decd813aabe971e0a86b9e6ec2e21dad1d97f0f4f5851468"
+      },
+      "linux_x64": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0156-wire-phases-20261202\\linux-duration-clock-protocol\\result.json",
+        "bytes": 41207,
+        "sha256": "9e484a3427e420bd87f3ef4274d337c0e15be9599ed62173a46884c4aa7433c4"
+      }
+    }
+  },
+  "workspace": {
+    "lines": 109256,
+    "memberEdits": 8,
+    "closeCycles": 2,
+    "results": {
+      "win_x64": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0156-wire-phases-20261202\\windows-duration-clock-workspace\\result.json",
+        "bytes": 239569,
+        "sha256": "297c8b6f519efe701131779c403a4fac68fdf52ae0229e426a7f90bf45b670d4"
+      },
+      "linux_x64": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0156-wire-phases-20261202\\linux-clock-receipts\\workspace.json",
+        "bytes": 472244,
+        "sha256": "23a0dbd5ba27e2c3e3f11c6aceb4d6f24ed4b481ed8098e98e2b2032307614d7"
+      }
+    }
+  },
+  "saved": {
+    "win_x64": {
+      "result": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0156-wire-phases-20261202\\windows-duration-clock\\saved-timing\\result.json",
+        "bytes": 1775,
+        "sha256": "de0967a218b8d2b952741714407d3b77c5930cb16995832a21f734fcd82ba82d"
+      },
+      "calls": 16,
+      "medianServerMs": 6276.5
+    },
+    "linux_x64_native_filesystem": {
+      "result": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0156-wire-phases-20261202\\linux-clock-receipts\\savedNative.json",
+        "bytes": 610,
+        "sha256": "5920330da12a6565c5c44ed4d250b0fa303c55337f0995d617fd36b658401b53"
+      },
+      "calls": 4,
+      "medianServerMs": 1329.0
+    },
+    "linux_x64_windows_mount": {
+      "testTimeoutMs": 20000,
+      "initialStampMs": 8331.9,
+      "revalidationBeforeCheckMs": 10257.36,
+      "compilerHelpMs": 122.21,
+      "compilerCheckMs": 301.73,
+      "trace": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0156-wire-phases-20261202\\linux-clock-receipts\\savedMountedTrace.log",
+        "bytes": 997,
+        "sha256": "50dd89d9dd80e52517de37345a82ed0994f3008f20677ff4a8999193eb5c4bcc"
+      },
+      "candidate": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0156-wire-phases-20261202\\linux-clock-receipts\\savedMountedTranscript.json",
+        "bytes": 5139,
+        "sha256": "ccf28ce5b042ff0982ec17814f61a65c4cfe2cb2d8ac7541daef024753cc595d"
+      },
+      "previous": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0156-wire-phases-20261202\\linux-clock-receipts\\previousSavedMountedTranscript.json",
+        "bytes": 5111,
+        "sha256": "c65a5fce781cbeb57adba16745cbb49e47e1c13c21d0db70b37471a70e586b25"
+      }
+    }
+  },
+  "ide": {
+    "checks": 13,
+    "result": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0156-wire-phases-20261202\\windows-duration-clock-paired\\paired-gui-qa-1796173301527425600\\result.json",
+      "bytes": 186014,
+      "sha256": "e6877432b039c4dcd28804845b61c24206dee5ab5fe95ef12f18a6b1bbcf5b1f"
+    },
+    "initialFailure": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0156-wire-phases-20261202\\windows-duration-clock-paired\\paired-gui-qa-1796172725561500500\\result.json",
+      "bytes": 73572,
+      "sha256": "fd832f1824c20c0c01ac32c55e8c8dbc274c2793d43de3ff8dbd767cfcd62b1a"
+    },
+    "failureLog": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0156-wire-phases-20261202\\windows-duration-clock-paired\\paired-gui-qa-1796172725561500500\\completion_view_test.log",
+      "bytes": 149,
+      "sha256": "2977dd3453e44624440f9cbfa9d0f8b8e4199cb3a37f53acc2544bb240b95e68"
+    }
+  },
+  "previousReleaseQualification": {
+    "path": "D:\\GIT\\x-lang\\dev\\release-materials\\provenance\\lsp-final-receipt-release-qualification-20261202.json",
+    "bytes": 7398,
+    "sha256": "e885d2f39a17629d74c1258820be2ead1af381f4e0946830cdb358fade543ca3"
+  }
+}

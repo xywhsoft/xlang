@@ -4,6 +4,7 @@
 #include "services/semantic_definition.h"
 #include "services/semantic_symbols.h"
 #include "platform/utf8.h"
+#include <stdint.h>
 #ifdef _WIN32
 typedef HANDLE xide_check_event;
 #define xideCheckLock EnterCriticalSection
@@ -21,6 +22,13 @@ typedef xevent* xide_check_event;
 #define xideCheckNavigationEvent(q) ((q)->stopEvent)
 static inline uint64_t xideCheckClock(void) { return (uint64_t)(xrtTimer()*1000); }
 #endif
+/* Keep the protocol's integer milliseconds and measure the elapsed interval
+ * before truncating. Compiler timeout accounting uses the existing tick clock. */
+static inline int64 xideCheckElapsedMs(double began)
+{
+ double elapsedMs=(xrtTimer()-began)*1000.0;
+ return elapsedMs>=0.0 && elapsedMs<(double)INT64_MAX ? (int64)elapsedMs : 0;
+}
 struct xide_language_check {
 #ifdef _WIN32
  CRITICAL_SECTION lock; HANDLE worker; volatile LONG cancel;
