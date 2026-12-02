@@ -13,7 +13,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 import benchmark_lsp_analysis as benchmark
 import check_lsp_release_matrix as matrix
-from benchmark_lsp_analysis import (Counters, ResourceFloorError, append_checkpoint, evaluate, summarize,
+from benchmark_lsp_analysis import (CALIBRATION_POLICY, Counters, ResourceFloorError, append_checkpoint, evaluate, summarize,
                                     validate_affinity_options, wait_for_pair_headroom)
 from check_lsp_release_candidate import check_functional, check_matrix, check_workspace_coverage
 from check_lsp_release_matrix import audit_matrix, sha
@@ -205,7 +205,8 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
             self.refresh_gates()
 
     def refresh_gates(self):
-        summary, gates = evaluate(self.queries, self.plan['cases'], {32: 1.05, 512: 1.05})
+        summary, gates = evaluate(self.queries, self.plan['cases'], {32: 1.05, 512: 1.05},
+                                  repeatability='calibrationPolicy' in self.plan)
         self.result.update(summary=summary, gates=gates, failedGates=sum(not gate['passed'] for gate in gates))
 
     def audit(self, mode, code=0):
@@ -325,9 +326,59 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
         self.result['resources'][0]['availableCommit'] -= 1
         with self.assertRaisesRegex(ValueError, 'resource readings'):
             self.audit('calibration')
+        self.matrix('calibration')
+        self.result['resources'].pop()
+        with self.assertRaisesRegex(ValueError, 'resource readings'):
+            self.audit('calibration')
 
-    def candidate_evidence(self, directory, mode, wrong_runtime=False, wait=False, affinity=False):
+    def test_equal_slow_cache_only_fails_the_candidate_budget(self):
+        for mode in ('calibration', 'comparison'):
+            self.matrix(mode)
+            case = '32-single-literal'
+            if mode == 'calibration':
+                self.plan['calibrationPolicy'] = CALIBRATION_POLICY
+            for query in self.queries:
+                if query['case'] == case and query['phase'] == 'exact':
+                    query['ms'] = 14.0
+            self.refresh_gates()
+            if mode == 'calibration':
+                report = self.audit(mode)
+                self.assertEqual(report['status'], 'calibration-passed')
+                self.assertEqual(report['gateCount'], 84)
+                self.assertEqual(report['cachedP50OverBudget'], [dict(case=case, variant=v, p50=14.0)
+                                                               for v in ('baseline', 'candidate')])
+            else:
+                self.result['status'] = 'gates-failed'
+                report = self.audit(mode, 2)
+                self.assertEqual(report['gateCount'], 96)
+                self.assertEqual(report['failedGates'], [case + '/exact/absoluteP50'])
+
+    def test_repeatability_fails_in_either_label_order(self):
+        case = '512-single-declaration'
+        for slow in ('baseline', 'candidate'):
+            self.matrix('calibration')
+            self.plan['calibrationPolicy'] = CALIBRATION_POLICY
+            for query in self.queries:
+                if query['case'] == case and query['variant'] == slow and query['phase'] == 'hot':
+                    query.update(ms=8.0, cpuMs=2.0, memory=dict(private=240 << 20))
+            self.refresh_gates()
+            self.result['status'] = 'calibration-failed'
+            report = self.audit('calibration', 2)
+            self.assertEqual(report['failedGates'], [case + '/' + suffix for suffix in
+                                                     ('hot/wireP50', 'hot/wireP95', 'hot/cpuP50', 'privateExtra')])
+
+    def test_unrecognized_policy_or_calibration_on_comparison_cannot_skip_gates(self):
+        for mode, policy in (('calibration', 'unknown'), ('comparison', CALIBRATION_POLICY)):
+            self.matrix(mode)
+            self.plan['calibrationPolicy'] = policy
+            with self.assertRaisesRegex(ValueError, 'calibration policy'):
+                self.audit(mode)
+
+    def candidate_evidence(self, directory, mode, wrong_runtime=False, wait=False, affinity=False, repeatability=False):
         self.matrix(mode)
+        if repeatability:
+            self.plan['calibrationPolicy'] = CALIBRATION_POLICY
+            self.refresh_gates()
         installed = {'xlang-ls.exe': 'baseline-hash', 'xl.dll': 'engine-hash',
                      'xlc.dll': 'frontend-hash', 'xge.dll': 'xge-hash'}
         candidate = {'xlang-ls.exe': 'candidate-hash'}
@@ -378,6 +429,13 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
                 check_matrix(receipt, 'calibration', report, 'report-hash')
             with self.assertRaisesRegex(ValueError, 'different candidate'):
                 check_matrix(receipt, 'comparison', report, 'other-report-hash')
+
+    def test_candidate_reaudits_versioned_calibration(self):
+        with TemporaryDirectory() as folder:
+            receipt, _, report = self.candidate_evidence(Path(folder), 'calibration', repeatability=True)
+            verified = check_matrix(receipt, 'calibration', report, 'report-hash')
+            self.assertEqual(verified['gateCount'], 84)
+            self.assertEqual(verified['calibrationPolicy'], CALIBRATION_POLICY)
 
     def test_candidate_rejects_changed_raw_result(self):
         with TemporaryDirectory() as folder:
@@ -546,7 +604,11 @@ class FunctionalResumeTests(unittest.TestCase):
     def test_driver_recovers_checkpoint_after_the_terminal_report_is_lost(self):
         self.exercise_driver_resume(performance=True, checkpoint=True)
 
-    def exercise_driver_resume(self, performance, checkpoint=False):
+    @unittest.skipUnless(os.name == 'nt', 'isolated benchmark driver requires Windows')
+    def test_driver_resume_preserves_repeatability_policy(self):
+        self.exercise_driver_resume(performance=True, calibration=True)
+
+    def exercise_driver_resume(self, performance, checkpoint=False, calibration=False):
         images = {key: self.folder / (key + '.exe') for key in ('baseline', 'candidate')}
         if checkpoint:
             runtime = self.folder / 'release/win_x64'
@@ -554,6 +616,8 @@ class FunctionalResumeTests(unittest.TestCase):
             images = dict(baseline=runtime/'xlang-ls.exe', candidate=runtime/('.lsp-profile-'+'1'*32+'.exe'))
         for version, executable in images.items():
             executable.write_text(version, encoding='utf8')
+        if calibration:
+            images['candidate'] = images['baseline']
         if checkpoint:
             report_path = self.folder/'candidate.json'
             self.write(report_path, {'fixture': True})
@@ -604,6 +668,11 @@ class FunctionalResumeTests(unittest.TestCase):
             cmd += ['--pair-headroom-wait-seconds', '45']
         else:
             cmd += ['--functional-only', '--initial-available-gib', '3']
+        if calibration:
+            cmd.append('--calibrate')
+
+        def assert_started(versions):
+            self.assertEqual(started, ['baseline'] * len(versions) if calibration else versions)
 
         def start(folder, previous=None):
             output = self.folder / folder / 'benchmark'
@@ -632,13 +701,12 @@ class FunctionalResumeTests(unittest.TestCase):
               patch.object(benchmark.time, 'perf_counter_ns', side_effect=count(step=1000)),
               redirect_stdout(StringIO())):
             original, _, _, _, _ = start('source')
-            self.assertEqual(started, ['baseline', 'candidate', 'candidate', 'baseline'] if performance
-                             else ['baseline', 'candidate'])
+            assert_started(['baseline', 'candidate', 'candidate', 'baseline'] if performance else ['baseline', 'candidate'])
             previous = original
             if performance:
                 stop_at = (2, 'candidate')
                 previous, _, _, _, _ = start('interrupted-resume', original)
-                self.assertEqual(started, ['candidate', 'baseline', 'baseline', 'candidate'])
+                assert_started(['candidate', 'baseline', 'baseline', 'candidate'])
                 if checkpoint:
                     directory = previous.parent / 'benchmark'
                     journal = directory / 'checkpoint.jsonl'
@@ -661,7 +729,10 @@ class FunctionalResumeTests(unittest.TestCase):
                     self.assertEqual(load_prefix(previous)[0]['retainedProcesses'], 4)
             stop_at = None
             _, receipt, plan, final, command = start('resumed', previous)
-        self.assertEqual(started, ['baseline', 'candidate'] if performance else ['candidate', 'candidate', 'baseline'])
+        assert_started(['baseline', 'candidate'] if performance else ['candidate', 'candidate', 'baseline'])
+        if calibration:
+            self.assertEqual(plan['calibrationPolicy'], CALIBRATION_POLICY)
+            self.assertEqual(len(final['gates']), 7)
         self.assertEqual(len(final['queries']), 30 if performance else 20)
         self.assertEqual(len(final['processes']), 6 if performance else 4)
         first_replaced = 4 if performance else 1

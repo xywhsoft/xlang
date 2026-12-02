@@ -25,6 +25,9 @@ from check_lsp_automatic_diagnostics import AutomaticClient
 from check_lsp_module_semantics import source, initialize, checked
 from lsp_functional_resume import chain_key, fixture_root as original_fixture_root, image, load_prefix, verify_plans
 
+CALIBRATION_POLICY = 'symmetric-repeatability-v1'
+CACHED_CHECK_P50_LIMIT_MS = 10
+
 
 def sha(path):
     with Path(path).open('rb') as stream:
@@ -181,25 +184,32 @@ def summarize(rows, cases):
     return summary
 
 
-def evaluate(rows, cases, declaration_ratios, cpu_chains=None):
+def evaluate(rows, cases, declaration_ratios, cpu_chains=None, *, repeatability=False):
     summary, gates = summarize(rows, cases), []
 
     def gate(name, actual, limit, **details):
         gates.append(dict(name=name, actual=actual, limit=limit, passed=actual <= limit, **details))
+
+    def relative_gate(name, before, after, factor=1.05, tolerance=0, **details):
+        if repeatability:
+            lower, upper = sorted((before, after))
+            limit = max(lower * factor, lower + tolerance)
+            gate(name, upper, limit, baseline=before, candidate=after, **details)
+        else:
+            limit = before * factor if factor < 1 else max(before * factor, before + tolerance)
+            gate(name, after, limit, baseline=before, **details)
 
     for case, (count, _, edit) in cases.items():
         selected, data = [row for row in rows if row['case'] == case], summary[case]
         for phase in data:
             before, after = [data[phase][v]['ms'] for v in ('baseline', 'candidate')]
             ratio = declaration_ratios[count] if phase == 'hot' and edit == 'declaration' else 1.05
-            benefit = ratio < 1
-            limit = before['p50']*ratio if benefit else max(before['p50']*ratio, before['p50']+.5)
-            gate(case+'/'+phase+'/wireP50', after['p50'], limit, baseline=before['p50'], ratio=ratio)
+            relative_gate(case+'/'+phase+'/wireP50', before['p50'], after['p50'], ratio, .5, ratio=ratio)
             if phase == 'hot':
-                gate(case+'/hot/wireP95', after['p95'], max(before['p95']*1.05, before['p95']+.5), baseline=before['p95'])
+                relative_gate(case+'/hot/wireP95', before['p95'], after['p95'], tolerance=.5)
                 if cpu_chains is None:
                     a, b = [data[phase][v]['cpuMs']['p50'] for v in ('baseline', 'candidate')]
-                    gate(case+'/hot/cpuP50', b, a*1.05, baseline=a)
+                    relative_gate(case+'/hot/cpuP50', a, b)
                 else:
                     means = {}
                     for variant in ('baseline', 'candidate'):
@@ -212,7 +222,7 @@ def evaluate(rows, cases, declaration_ratios, cpu_chains=None):
                                           minimum=1000,passed=minimum>=1000))
                     a, b = [means[v]['p50'] for v in ('baseline','candidate')]
                     data[phase]['cpuInteractionChainMeanMs'] = means
-                    gate(case+'/interaction/cpuPerChangeP50',b,a*1.05,baseline=a)
+                    relative_gate(case+'/interaction/cpuPerChangeP50', a, b)
                     extended = [p for p in cpu_chains if p['case']==case and p.get('cpuExtensionChain')]
                     if extended:
                         if len(extended) != len([p for p in cpu_chains if p['case']==case]):
@@ -230,12 +240,12 @@ def evaluate(rows, cases, declaration_ratios, cpu_chains=None):
                                                       actual=minimum,minimum=1000,passed=minimum>=1000))
                             a,b = [windows[v]['p50'] for v in ('baseline','candidate')]
                             data[phase][label+'CpuPerChangeMs'] = windows
-                            gate(case+'/'+label+'/cpuPerChangeP50',b,a*1.05,baseline=a)
-            if phase == 'exact':
-                gate(case+'/exact/absoluteP50', after['p50'], 10)
+                            relative_gate(case+'/'+label+'/cpuPerChangeP50', a, b)
+            if phase == 'exact' and not repeatability:
+                gate(case+'/exact/absoluteP50', after['p50'], CACHED_CHECK_P50_LIMIT_MS)
         a, b = [max(row['memory']['private'] for row in selected if row['variant'] == v)
                 for v in ('baseline', 'candidate')]
-        gate(case+'/privateExtra', b-a, 192*1024*1024, baseline=a, candidate=b)
+        gate(case+'/privateExtra', abs(b-a) if repeatability else b-a, 192*1024*1024, baseline=a, candidate=b)
     return summary, gates
 
 
@@ -244,7 +254,7 @@ def main():
     parser.add_argument('--baseline', type=Path, required=True)
     parser.add_argument('--candidate', type=Path)
     modes = parser.add_mutually_exclusive_group()
-    modes.add_argument('--calibrate', action='store_true', help='Require identical images; failed relative gates expose variation; absolute budgets remain separate requirements.')
+    modes.add_argument('--calibrate', action='store_true', help='Require identical images and test both directions for measurement repeatability.')
     modes.add_argument('--functional-only', action='store_true', help='Check transport, results, counters and cleanup without evaluating performance gates.')
     resume = parser.add_mutually_exclusive_group()
     resume.add_argument('--resume-functional', type=Path, help='Reuse complete chains from a resource-aborted functional qualification.')
@@ -364,6 +374,10 @@ def main():
             protected[str(p)] = sha(p)
         prepared[name] = folder, entry, dep, members
     case_generations = {name: (args.small_generations if count==32 and args.small_generations else args.generations) for name,(count,_,_) in cases.items()}
+    # Older interrupted runs keep the evaluation policy bound to their plan.
+    repeatability = args.calibrate and (not resume_path or 'calibrationPolicy' in prior_plan)
+    variation_note = ('Failed A/A gates expose measurement variation between byte-identical images.' if repeatability else
+                      'Failed A/A relative gates expose variation;an absolute-budget failure can also indicate a slow baseline. Comparison alone doesnot establish causalattribution or final feature acceptance.')
     plan = dict(format='xlang-lsp-analysis-isolated-cpu-chain-1' if args.cpu_interaction_chains else 'xlang-lsp-analysis-isolated-1' if args.isolated_processes else 'xlang-lsp-analysis-pairs-1', registeredUtc=time.time(),
         mode='functional-only' if args.functional_only else 'calibration' if args.calibrate else 'comparison', cases=cases,
         pairs=args.pairs, generations=list(range(args.generations))+[args.generations-1],
@@ -389,9 +403,13 @@ def main():
                 'Shared nonexclusive host. No own build,other QA orsource/artifact hashing during requests.',
                 'All successful slow samples retained. Failed resource/protocol/input check invalidates whole run.',
                 'CPU counters may have approximately15.625ms resolution. Memory samples are after replies;OS lifetime peakworking set also reported.',
-                'Failed A/A relative gates expose variation;an absolute-budget failure can also indicate a slow baseline. Comparison alone doesnot establish causalattribution or final feature acceptance.',
+                variation_note,
                 'Functional-only mode evaluates no performance gates and supports no performance conclusion.'],
         machine=dict(platform=platform.platform(), processor=platform.processor(), logicalCpus=os.cpu_count()))
+    if repeatability:
+        plan['calibrationPolicy'] = CALIBRATION_POLICY
+        plan['gates'] = ('Symmetric 5percent P50/P95/CPU differences,0.5ms wall tolerance,192MiB private difference. '
+                         'Cached P50 is also recorded for both runs. The 10ms limit applies in comparison mode.')
     if args.pair_headroom_wait_seconds:
         plan['pairHeadroomWaitSeconds'] = args.pair_headroom_wait_seconds
     if resume_path:
@@ -659,8 +677,11 @@ def main():
             record['summary'], record['gates'] = summarize(record['queries'], cases), []
         else:
             if args.cpu_interaction_chains:
-                record['perQueryCpuDiagnostics'] = [g for g in evaluate(record['queries'],cases,ratios)[1] if g['name'].endswith('/hot/cpuP50')]
-            record['summary'], record['gates'] = evaluate(record['queries']+record['cpuQueries'], cases, ratios,record['processes'] if args.cpu_interaction_chains else None)
+                _, diagnostics = evaluate(record['queries'], cases, ratios, repeatability=repeatability)
+                record['perQueryCpuDiagnostics'] = [g for g in diagnostics if g['name'].endswith('/hot/cpuP50')]
+            record['summary'], record['gates'] = evaluate(
+                record['queries']+record['cpuQueries'], cases, ratios,
+                record['processes'] if args.cpu_interaction_chains else None, repeatability=repeatability)
         failed = sum(not row['passed'] for row in record['gates'])
         record['status'] = ('calibration-failed' if args.calibrate else 'gates-failed') if failed else 'passed'
         record['failedGates'] = failed

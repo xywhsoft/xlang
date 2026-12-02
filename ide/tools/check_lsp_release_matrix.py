@@ -12,7 +12,8 @@ import subprocess
 import sys
 from tempfile import NamedTemporaryFile
 
-from benchmark_lsp_analysis import Counters, evaluate, sha, summarize, validate_affinity_options
+from benchmark_lsp_analysis import (CALIBRATION_POLICY, CACHED_CHECK_P50_LIMIT_MS, Counters, evaluate, sha,
+                                    summarize, validate_affinity_options)
 from lsp_functional_resume import load_prefix, verify_resume
 from lsp_profile_inputs import runtime_programs
 
@@ -148,6 +149,9 @@ def audit_plan(plan, mode, pairs, images):
             plan['resourceFloorGiB'] == 3 and plan['initialHeadroomGiB'] == initial and
             plan['declarationRatios'] == {'32': 1.05, '512': 1.05},
             'Benchmark plan does not describe the requested matrix.')
+    if 'calibrationPolicy' in plan:
+        require(mode == 'calibration' and plan['calibrationPolicy'] == CALIBRATION_POLICY,
+                'Unknown or inapplicable calibration policy.')
     for path, digest in images.items():
         require(plan['protected'].get(str(path)) == digest, f'Wrong benchmark program: {path}')
     return cases, functional, initial, generations
@@ -204,13 +208,16 @@ def audit_matrix(plan, result, mode, pairs, returncode, images):
         require(facts == answers.setdefault(key, facts), 'Benchmark responses differ across equivalent requests.')
 
     gates = result['gates']
-    expected_names = set() if functional else {f'{case}/{metric}' for case in cases for metric in GATE_SUFFIXES}
+    repeatability = 'calibrationPolicy' in plan
+    expected_names = set() if functional else {f'{case}/{metric}' for case in cases for metric in GATE_SUFFIXES
+                                               if not repeatability or metric != 'exact/absoluteP50'}
     require(len(gates) == len(expected_names) and {g['name'] for g in gates} == expected_names and
             all(type(g['passed']) is bool for g in gates), 'Missing or duplicate benchmark gates.')
     if functional:
         summary, calculated = summarize(queries, cases), []
     else:
-        summary, calculated = evaluate(queries, cases, {int(count): ratio for count, ratio in plan['declarationRatios'].items()})
+        summary, calculated = evaluate(queries, cases, {int(count): ratio for count, ratio in plan['declarationRatios'].items()},
+                                       repeatability=repeatability)
     require(gates == calculated and result['summary'] == summary, 'Benchmark gates or summary differ from measured queries.')
     failures = [g['name'] for g in calculated if not g['passed']]
     failed_status = 'calibration-failed' if mode == 'calibration' else 'gates-failed'
@@ -219,11 +226,17 @@ def audit_matrix(plan, result, mode, pairs, returncode, images):
     status = ('functional-results-passed' if functional else
               failed_status if failures else 'calibration-passed' if mode == 'calibration' else
               'performance-matrix-passed')
+    diagnostics = {}
+    if repeatability:
+        diagnostics = dict(calibrationPolicy=CALIBRATION_POLICY, cachedP50OverBudget=[
+            dict(case=case, variant=variant, p50=data['exact'][variant]['ms']['p50'])
+            for case, data in summary.items() for variant in VARIANTS
+            if data['exact'][variant]['ms']['p50'] > CACHED_CHECK_P50_LIMIT_MS])
     return dict(status=status, performanceMatrixPassed=status == 'performance-matrix-passed',
                 caseCount=len(cases), queries=len(queries), processes=len(processes),
                 gateCount=len(gates), failedGates=failures,
                 minimumAvailableCommitGiB=min(row['availableCommit'] for row in
-                    itertools.chain(resources, result.get('resumeAdmission', []))) / 2**30, **headroom, **affinity)
+                    itertools.chain(resources, result.get('resumeAdmission', []))) / 2**30, **headroom, **affinity, **diagnostics)
 
 
 def capture_checkpoint(args):
