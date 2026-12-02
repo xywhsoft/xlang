@@ -1,0 +1,19 @@
+// xl run examples/learn/extlibs/xge/fonts/06_inspect_a_rasterized_glyph.xl
+// 需要 XGE 3.0.0（ABI 2）和本章配套文件。
+// 预期依次输出 11、13、143。把码点改为 86，核对 V 的位图尺寸。
+
+import xge
+from "./font_fixture.xl" import FontFixture
+
+FontFixture.withFont(20, func(xge.Font font)
+    // rasterize 在 CPU 上生成字形位图。info 给出尺寸和字节数。
+    auto bitmap = font.rasterize(c_uint(65))
+    try
+        auto info = bitmap.info()
+        println(info.iWidth)
+        println(info.iHeight)
+        println(info.iBytes)
+    finally
+        bitmap.close()
+    end
+end)

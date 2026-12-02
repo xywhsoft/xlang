@@ -1,0 +1,18 @@
+// xl run examples/learn/extlibs/xge/fonts/09_count_glyphs_after_shaping_a_ligature.xl
+// 需要 XGE 3.0.0（ABI 2）和本章配套文件。
+// 预期依次输出 3、1、2。把 ffi 改成 fi，重新核对字节、字形及内部光标数。
+
+import xge
+from "./font_fixture.xl" import FontFixture
+
+FontFixture.withFont(20, func(xge.Font font)
+    // 夹具包含 ffi 连字。成形结果记录输入字节、字形与内部光标数。
+    auto shaped = xge.shapeText(font, "ffi")
+    try
+        println(shaped.textSize)
+        println(shaped.glyphCount)
+        println(shaped.caretCount)
+    finally
+        shaped.close()
+    end
+end)

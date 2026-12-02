@@ -1,0 +1,26 @@
+// xl run examples/learn/extlibs/xge/fonts/07_restore_a_baked_font_from_memory.xl
+// 需要 XGE 3.0.0（ABI 2）和本章配套文件。
+// 预期依次输出 20、12。把原来的字号改成 40，再检查读回的字形度量。
+
+import xge
+from "./font_fixture.xl" import FontFixture
+
+FontFixture.run(func()
+    bytes encoded = b""
+    auto original = xge.loadFont(FontFixture.filename(), 20)
+    try
+        // 从码点 65 起烘焙一个字形，保存在内存中的 XRF 数据里。
+        encoded = original.encodeXRF(c_uint(65), c_uint(1))
+    finally
+        original.close()
+    end
+    assert encoded.length > 0
+
+    auto restored = xge.loadFontXRF(encoded)
+    try
+        println(int(restored.size))
+        println(int(restored.glyph(c_uint(65)).fAdvanceX))
+    finally
+        restored.close()
+    end
+end)

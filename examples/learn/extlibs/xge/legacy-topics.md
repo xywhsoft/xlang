@@ -80,3 +80,15 @@
 | `audio_clip.xl` | [在内存中解码 WAV](03_decode_pcm_wave_in_memory.xl)、[写出文件再读回](04_write_and_read_pcm_wave.xl)、[限制解码大小](05_limit_decoded_audio_size.xl) | 原版读取随发行目录提供的 `data/tone.wav` 并计算峰值，还展示样本视图的生命周期。 |
 
 原版目录还提供播放、设备回退和音频资源加载范例。查看发行目录中 XGE 的索引可了解这些范例的运行条件。
+
+## 字体与文字成形
+
+| 原版脚本 | 逐课入口 | 深入练习 |
+| --- | --- | --- |
+| `font_loading.xl` | [观察完成回调](fonts/08_observe_a_font_load_callback.xl) | 原版接管字体并关闭加载请求，随后用独立字体句柄读尺寸与前进量。 |
+| `font_faces.xl` | [从字体族选择字体面](fonts/03_resolve_a_face_from_a_family.xl)、[保留共享引用](fonts/04_keep_a_shared_font_reference.xl) | 原版串起字体面、字体族与共享字体实例的生命周期。 |
+| `font_xrf_memory.xl` | [在内存读回 XRF](fonts/07_restore_a_baked_font_from_memory.xl) | 原版输出编码长度和恢复后的字形前进量。 |
+| `glyph_outline.xl` | [关闭字体后测量轮廓](fonts/05_keep_an_outline_after_closing_a_font.xl)、[读取字形位图](fonts/06_inspect_a_rasterized_glyph.xl) | 原版把轮廓放进形状并读取宽高。 |
+| `shaped_text.xl` | [计算连字字形数](fonts/09_count_glyphs_after_shaping_a_ligature.xl)、[读内部光标](fonts/10_read_carets_inside_a_ligature.xl)、[读保留的簇记录](fonts/11_read_a_retained_glyph_cluster.xl) | 原版关闭成形句柄后，依次检查保留的两组原生序列。 |
+| `system_font.xl` | [请求系统等宽字体](fonts/14_load_a_system_monospace_font.xl) | 运行环境需要能解析等宽字体，输出不依赖固定字体名称。 |
+| `emoji_pack.xl` | [匹配最长前缀](fonts/12_find_the_longest_emoji_prefix.xl)、[把自定义 Emoji 纳入成形](fonts/13_shape_text_with_a_custom_emoji.xl) | 原版最后在窗口中绘制文本。短课用成形记录检查资源 ID。 |

@@ -1,0 +1,18 @@
+// xl run examples/learn/extlibs/xge/fonts/10_read_carets_inside_a_ligature.xl
+// 需要 XGE 3.0.0（ABI 2）和本章配套文件。
+// 预期依次输出 1、2。把 ffi 改成 fi，观察剩余的内部光标位置。
+
+import xge
+from "./font_fixture.xl" import FontFixture
+
+FontFixture.withFont(20, func(xge.Font font)
+    auto shaped = xge.shapeText(font, "ffi")
+    try
+        // 读取连字内部可定位的文字位置，偏移单位是 UTF-8 字节。
+        for caret in shaped.carets()
+            println(caret.iTextOffset)
+        end
+    finally
+        shaped.close()
+    end
+end)

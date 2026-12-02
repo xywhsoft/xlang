@@ -1,0 +1,20 @@
+// xl run examples/learn/extlibs/xge/fonts/04_keep_a_shared_font_reference.xl
+// 需要 XGE 3.0.0（ABI 2）和本章配套文件。
+// 预期依次输出 20、true。改用 24 像素字号，再查看关闭原句柄后的度量值。
+
+import xge
+from "./font_fixture.xl" import FontFixture
+
+FontFixture.run(func()
+    auto original = xge.loadFont(FontFixture.filename(), 20)
+    auto shared = original.share()
+    original.close()
+
+    // share 返回持有同一字体实例的另一份引用。
+    try
+        println(int(shared.size))
+        println(shared.measureText("AV").fX > 0)
+    finally
+        shared.close()
+    end
+end)

@@ -1,0 +1,17 @@
+// xl run examples/learn/extlibs/xge/fonts/02_scale_a_glyph_advance.xl
+// 需要 XGE 3.0.0（ABI 2）和本章配套文件。
+// 预期依次输出 12、24。把较大实例的尺寸改成 30，再核对前进量。
+
+import xge
+from "./font_fixture.xl" import FontFixture
+
+FontFixture.withFont(20, func(xge.Font font)
+    auto larger = font.sized(40)
+    try
+        // fAdvanceX 是绘完字形后笔要前移的距离。65 是 A 的码点。
+        println(int(font.glyph(c_uint(65)).fAdvanceX))
+        println(int(larger.glyph(c_uint(65)).fAdvanceX))
+    finally
+        larger.close()
+    end
+end)

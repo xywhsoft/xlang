@@ -1,0 +1,26 @@
+// xl run examples/learn/extlibs/xge/fonts/05_keep_an_outline_after_closing_a_font.xl
+// 需要 XGE 3.0.0（ABI 2）和本章配套文件。
+// 预期依次输出 10、true。把 penX 改成 15，观察轮廓的左边界。
+
+import xge
+from "./font_fixture.xl" import FontFixture
+
+FontFixture.run(func()
+    auto shape = xge.createShape()
+    try
+        auto font = xge.loadFont(FontFixture.filename(), 20)
+        try
+            auto glyph = font.glyph(c_uint(65))
+            font.appendGlyphOutline(glyph.iGlyph, shape, penX = 10, baselineY = 40)
+        finally
+            font.close()
+        end
+
+        // 轮廓已写入 Shape。字形编号用于提取轮廓，路径可独立测量。
+        auto bounds = shape.getBounds(0.25)
+        println(int(bounds.fX))
+        println(bounds.fW > 0 and bounds.fH > 0)
+    finally
+        shape.close()
+    end
+end)

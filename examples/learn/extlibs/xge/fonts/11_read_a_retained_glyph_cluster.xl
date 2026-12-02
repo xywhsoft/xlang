@@ -1,0 +1,18 @@
+// xl run examples/learn/extlibs/xge/fonts/11_read_a_retained_glyph_cluster.xl
+// 需要 XGE 3.0.0（ABI 2）和本章配套文件。
+// 预期依次输出 65、0、1。把 Aλ 换成 λA，观察第一条记录覆盖多少字节。
+
+import xge
+from "./font_fixture.xl" import FontFixture
+
+FontFixture.withFont(20, func(xge.Font font)
+    auto shaped = xge.shapeText(font, "Aλ")
+    auto positions = shaped.glyphs()
+    shaped.close()
+
+    // positions 保留原生计算结果。簇记录的起止偏移按半开区间计数。
+    auto first = positions[0]
+    println(first.iCodepoint)
+    println(first.iCluster)
+    println(first.iClusterEnd)
+end)

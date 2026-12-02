@@ -1,0 +1,34 @@
+// xl run examples/learn/extlibs/xge/fonts/03_resolve_a_face_from_a_family.xl
+// 需要 XGE 3.0.0（ABI 2）和本章配套文件。
+// 预期依次输出 18、true。改用 24 像素字号，核对度量值。
+
+import xge
+from "./font_fixture.xl" import FontFixture
+
+FontFixture.run(func()
+    auto family = xge.createFontFamily()
+    try
+        auto face = xge.loadFontFace(FontFixture.filename())
+        try
+            family.addFace(face)
+        finally
+            face.close()
+        end
+
+        // 字体族持有自己的引用，原句柄已关闭也能从中选到字体面。
+        auto chosen = family.resolve(weight = 400)
+        try
+            auto font = chosen.createFont(18)
+            try
+                println(int(font.metrics().fPixelSize))
+                println(font.glyph(c_uint(65)).fAdvanceX > 0)
+            finally
+                font.close()
+            end
+        finally
+            chosen.close()
+        end
+    finally
+        family.close()
+    end
+end)

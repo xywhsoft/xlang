@@ -1,0 +1,29 @@
+// xl run examples/learn/extlibs/xge/fonts/08_observe_a_font_load_callback.xl
+// 需要 XGE 3.0.0（ABI 2）和本章配套文件。
+// 预期依次输出 1、20。更改 start 的字号，重新核对回调次数和字体尺寸。
+
+import xge
+from "./font_fixture.xl" import FontFixture
+
+FontFixture.run(func()
+    auto request = xge.createFontLoad()
+    try
+        int completed = 0
+        // 开始前登记回调，字体加载完成时累加一次。
+        request.onComplete(func() as c_int
+            completed += 1
+            return xge.XGE_OK
+        end)
+        request.start(FontFixture.filename(), 20)
+        request.throwIfFailed()
+        auto font = request.take()
+        try
+            println(completed)
+            println(int(font.size))
+        finally
+            font.close()
+        end
+    finally
+        request.close()
+    end
+end)

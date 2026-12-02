@@ -1,0 +1,25 @@
+// xl run examples/learn/extlibs/xge/fonts/13_shape_text_with_a_custom_emoji.xl
+// 需要 XGE 3.0.0（ABI 2）和本章配套文件。
+// 预期依次输出 4、true。把 sequence 改成两个相邻的 😀，观察输入的字节数。
+
+import xge
+from "./font_fixture.xl" import FontFixture
+
+FontFixture.withFont(20, func(xge.Font font)
+    string sequence = "😀"
+    auto pack = xge.createEmojiPack()
+    try
+        auto id = pack.addSvg(sequence, b"<svg width='16' height='16'><rect width='16' height='16'/></svg>")
+        auto shaped = xge.shapeText(font, sequence, flags = c_uint(xge.XGE_TEXT_SHAPE_EMOJI), emojiPack = pack)
+        try
+            // 直接检查成形结果与资源 ID，无需绘制字形。
+            auto positions = shaped.glyphs()
+            println(shaped.textSize)
+            println(positions[0].iEmojiId == id)
+        finally
+            shaped.close()
+        end
+    finally
+        pack.close()
+    end
+end)

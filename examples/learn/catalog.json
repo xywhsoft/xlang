@@ -5799,6 +5799,200 @@
         "graphics": "desktop"
       },
       {
+        "path": "extlibs/xge/fonts/01_create_a_font_from_memory.xl",
+        "title": "用内存中的字体面创建指定像素尺寸的实例",
+        "stdout": "20\n",
+        "files": [
+          "font_fixture.xl",
+          "font_fixture.ttf"
+        ],
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/fonts/02_scale_a_glyph_advance.xl",
+        "title": "比较两种字号下的字形前进量",
+        "stdout": "12\n24\n",
+        "files": [
+          "font_fixture.xl",
+          "font_fixture.ttf"
+        ],
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/fonts/03_resolve_a_face_from_a_family.xl",
+        "title": "从持有字体面的字体族选取实例",
+        "stdout": "18\ntrue\n",
+        "files": [
+          "font_fixture.xl",
+          "font_fixture.ttf"
+        ],
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/fonts/04_keep_a_shared_font_reference.xl",
+        "title": "通过共享引用继续读取同一个字体",
+        "stdout": "20\ntrue\n",
+        "files": [
+          "font_fixture.xl",
+          "font_fixture.ttf"
+        ],
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/fonts/05_keep_an_outline_after_closing_a_font.xl",
+        "title": "在关闭字体后测量独立的字形轮廓",
+        "stdout": "10\ntrue\n",
+        "files": [
+          "font_fixture.xl",
+          "font_fixture.ttf"
+        ],
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/fonts/06_inspect_a_rasterized_glyph.xl",
+        "title": "读取字形位图的尺寸和字节数",
+        "stdout": "11\n13\n143\n",
+        "files": [
+          "font_fixture.xl",
+          "font_fixture.ttf"
+        ],
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/fonts/07_restore_a_baked_font_from_memory.xl",
+        "title": "从内存恢复 XRF 字形度量",
+        "stdout": "20\n12\n",
+        "files": [
+          "font_fixture.xl",
+          "font_fixture.ttf"
+        ],
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/fonts/08_observe_a_font_load_callback.xl",
+        "title": "观察字体加载完成的回调",
+        "stdout": "1\n20\n",
+        "files": [
+          "font_fixture.xl",
+          "font_fixture.ttf"
+        ],
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/fonts/09_count_glyphs_after_shaping_a_ligature.xl",
+        "title": "比较连字成形后的字节、字形和光标数",
+        "stdout": "3\n1\n2\n",
+        "files": [
+          "font_fixture.xl",
+          "font_fixture.ttf"
+        ],
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/fonts/10_read_carets_inside_a_ligature.xl",
+        "title": "读取连字内部光标的字节偏移",
+        "stdout": "1\n2\n",
+        "files": [
+          "font_fixture.xl",
+          "font_fixture.ttf"
+        ],
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/fonts/11_read_a_retained_glyph_cluster.xl",
+        "title": "关闭成形结果后读取保留的簇记录",
+        "stdout": "65\n0\n1\n",
+        "files": [
+          "font_fixture.xl",
+          "font_fixture.ttf"
+        ],
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/fonts/12_find_the_longest_emoji_prefix.xl",
+        "title": "匹配最长的 Emoji 前缀",
+        "stdout": "8\ntrue\n",
+        "files": [
+          "font_fixture.xl"
+        ],
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/fonts/13_shape_text_with_a_custom_emoji.xl",
+        "title": "用自定义 Emoji 资源成形文本",
+        "stdout": "4\ntrue\n",
+        "files": [
+          "font_fixture.xl",
+          "font_fixture.ttf"
+        ],
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/fonts/14_load_a_system_monospace_font.xl",
+        "title": "按等宽角色加载系统字体",
+        "stdout": "16\ntrue\n",
+        "files": [
+          "font_fixture.xl"
+        ],
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
         "path": "extlibs/xge/62_play_two_effects_from_one_definition.xl",
         "title": "用同一份定义在两个位置启动效果",
         "stdout": "10\n30\n",

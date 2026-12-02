@@ -1,0 +1,35 @@
+// 为字体短课创建手动模式的无窗口引擎。
+import xge
+
+export typedef FontLesson = func()
+export typedef SizedFontLesson = func(xge.Font)
+
+export class FontFixture
+    static func filename() as string
+        string filename = "font_fixture.ttf"
+        if not file.exists(filename) then
+            filename = "examples/learn/extlibs/xge/fonts/font_fixture.ttf"
+        end
+        return path.abs(filename)
+    end
+
+    static func run(FontLesson exercise)
+        xge.init(4, 4, "Font lesson", 0, xge.XGE_RUN_MANUAL)
+        try
+            exercise()
+        finally
+            xge.unit()
+        end
+    end
+
+    static func withFont(c_float size, SizedFontLesson exercise)
+        FontFixture.run(func()
+            auto font = xge.loadFont(FontFixture.filename(), size)
+            try
+                exercise(font)
+            finally
+                font.close()
+            end
+        end)
+    end
+end

@@ -1,0 +1,22 @@
+// xl run examples/learn/extlibs/xge/fonts/01_create_a_font_from_memory.xl
+// 需要 XGE 3.0.0（ABI 2）、font_fixture.xl 和 font_fixture.ttf。
+// 预期输出 20。调整 createFont 的像素尺寸，再核对度量值。
+
+import xge
+from "./font_fixture.xl" import FontFixture
+
+FontFixture.run(func()
+    // 字体面描述字体数据。用它创建指定像素尺寸的字体实例。
+    bytes source = file.readBytes(FontFixture.filename())
+    auto face = xge.loadFontFace(source)
+    try
+        auto font = face.createFont(20)
+        try
+            println(int(font.metrics().fPixelSize))
+        finally
+            font.close()
+        end
+    finally
+        face.close()
+    end
+end)

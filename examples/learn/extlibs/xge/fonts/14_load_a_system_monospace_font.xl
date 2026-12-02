@@ -1,0 +1,17 @@
+// xl run examples/learn/extlibs/xge/fonts/14_load_a_system_monospace_font.xl
+// 需要 XGE 3.0.0（ABI 2）、font_fixture.xl 和可用的系统等宽字体。
+// 预期依次输出 16、true。改用 24 像素字号，观察返回字体的尺寸。
+
+import xge
+from "./font_fixture.xl" import FontFixture
+
+FontFixture.run(func()
+    // 系统根据等宽角色选择字体。本例只比较请求的尺寸和有效前进量。
+    auto font = xge.loadSystemFont(xge.XGE_SYSTEM_FONT_MONOSPACE, 16)
+    try
+        println(int(font.size))
+        println(font.glyph(c_uint(65)).fAdvanceX > 0)
+    finally
+        font.close()
+    end
+end)

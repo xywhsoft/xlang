@@ -1,0 +1,23 @@
+// xl run examples/learn/extlibs/xge/fonts/12_find_the_longest_emoji_prefix.xl
+// 需要 XGE 3.0.0（ABI 2）和 font_fixture.xl。
+// 预期依次输出 8、true。把查找文本改成只含一个 😀 的前缀。
+
+import xge
+from "./font_fixture.xl" import FontFixture
+
+FontFixture.run(func()
+    auto pack = xge.createEmojiPack()
+    try
+        bytes icon = b"<svg width='16' height='16'><circle cx='8' cy='8' r='6'/></svg>"
+        pack.addSvg("😀", icon)
+        auto longId = pack.addSvg("😀😀", icon)
+
+        // 两个序列都能从第一个字节匹配，find 选择覆盖字节最多的前缀。
+        auto found, hit = pack.find("😀😀 ok")
+        assert found == 1
+        println(hit.iTextSize)
+        println(hit.iEmojiId == longId)
+    finally
+        pack.close()
+    end
+end)
