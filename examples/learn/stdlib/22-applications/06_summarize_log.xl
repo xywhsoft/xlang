@@ -1,0 +1,29 @@
+// 先进入本课目录。
+// xl run 06_summarize_log.xl -- sample-log.txt
+// 预期 INFO: 2、WARN: 1、ERROR: 1、invalid: 1。
+// 在数据副本中把 WARN 记录的级别改成 INFO，重新预测两项计数。
+
+from "./log_records.xl" import readLogLevel
+
+func main(...) as int
+    if arg.length != 2 or not file.exists(string(arg[1])) then
+        println("Usage: summarize-log <sample-log.txt>")
+        return 2
+    end
+    OrderedMap<string, int> counts = OrderedMap::<string, int>()
+    array<string> levels = ["INFO", "WARN", "ERROR", "invalid"]
+    for level in levels
+        counts.set(level, 0)
+    end
+    for line in string.split(file.readText(string(arg[1])), "\n")
+        string record = string.trim(line)
+        if record == "" then continue end
+        string level = readLogLevel(record)
+        counts.set(level, counts.get(level) + 1)
+    end
+    // 以报告顺序显示四项，即使某项为零。
+    for level in levels
+        println(f"{level}: {counts.get(level)}")
+    end
+    return 0
+end

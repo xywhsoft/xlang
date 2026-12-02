@@ -221,5 +221,6 @@
 
 - [从 JSON 数据文件汇总库存](12-inventory/README.md)
 - [汇总 JSON Lines 工单并输出占比](16-jsonl-report/README.md)
+- [从命令行、CSV 和日志走到文件备份、模板和持久化](22-applications/README.md)
 
-从 Windows 旧标准库范例过来的读者，可按[专题对照](legacy-topics.md)找到逐课入口和原有深入材料。
+从 Windows 旧范例过来的读者，可按[标准库专题对照](legacy-topics.md)和[原版综合应用对照](legacy-apps.md)找到逐课入口和原有深入材料。

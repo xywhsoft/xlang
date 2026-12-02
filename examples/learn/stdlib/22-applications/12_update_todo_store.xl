@@ -1,0 +1,47 @@
+// xl run examples/learn/stdlib/22-applications/12_update_todo_store.xl
+// 预期 Open: review docs、Completed: 1。
+// 把写在下标 0 的修改改为下标 1，重新预测保存后展示的未完成事项。
+
+class Task
+    derive value
+
+    string title
+    bool done
+end
+
+class TaskBook
+    derive value
+
+    array<Task> tasks = []
+end
+
+string work = dir.temp(prefix="xlang-todo-lesson-")
+try
+    string target = path.join(work, "todo.json")
+    TaskBook initial = TaskBook()
+    Task writing = Task()
+    writing.title = "write examples"
+    Task review = Task()
+    review.title = "review docs"
+    initial.tasks = [writing, review]
+    json.write(target, initial, pretty = true)
+
+    TaskBook edited = json.parse::<TaskBook>(file.readText(target))
+    Task item = edited.tasks[0]
+    item.done = true
+    edited.tasks[0] = item
+    // 同一路径下替换已存在的文件，再用磁盘内容生成报告。
+    assert file.writeTextAtomic(target, json.stringify(edited, pretty = true))
+    TaskBook saved = json.parse::<TaskBook>(file.readText(target))
+    int completed = 0
+    for task in saved.tasks
+        if task.done then
+            completed += 1
+        else
+            println("Open: " + task.title)
+        end
+    end
+    println(f"Completed: {completed}")
+finally
+    assert dir.delete(work)
+end

@@ -1,0 +1,37 @@
+// 这一课的 CSV 每条记录占一行。双引号包裹含逗号的字段，连续两个双引号表示一个双引号。
+export func parseCsvRow(string record) as (bool, array<string>)
+    array<string> fields = []
+    string field = ""
+    bool quoted = false
+    bool closedQuote = false
+    int i = 0
+    while i < record.length
+        string ch = string.mid(record, i, 1)
+        if quoted then
+            if ch != "\"" then
+                field += ch
+            elseif i + 1 < record.length and string.mid(record, i + 1, 1) == "\"" then
+                field += "\""
+                i += 1
+            else
+                quoted = false
+                closedQuote = true
+            end
+        elseif ch == "," then
+            fields.push(field)
+            field = ""
+            closedQuote = false
+        elseif closedQuote then
+            return false, fields
+        elseif ch == "\"" then
+            if field != "" then return false, fields end
+            quoted = true
+        else
+            field += ch
+        end
+        i += 1
+    end
+    if quoted then return false, fields end
+    fields.push(field)
+    return true, fields
+end

@@ -1,0 +1,8 @@
+// xl run examples/learn/stdlib/22-applications/05_read_log_level.xl
+// 预期 INFO、invalid。
+// 把第一条的 INFO 改成 ERROR，保留消息里的 WARN。
+
+from "./log_records.xl" import readLogLevel
+
+println(readLogLevel("2026-11-06 INFO Previous WARN was cleared"))
+println(readLogLevel("WARN missing-date-and-level"))

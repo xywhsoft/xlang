@@ -1150,6 +1150,108 @@
         ]
       },
       {
+        "path": "stdlib/22-applications/01_report_command.xl",
+        "title": "验证报告命令的选项",
+        "stdout": "report:tea:3\n",
+        "args": [
+          "report",
+          "--name",
+          "tea",
+          "--limit",
+          "3"
+        ]
+      },
+      {
+        "path": "stdlib/22-applications/02_load_settings.xl",
+        "title": "区分缺失配置与无效配置",
+        "stdout": "localhost:8080\nDebug: true\n",
+        "args": [
+          "settings.json"
+        ],
+        "files": [
+          "settings.json"
+        ]
+      },
+      {
+        "path": "stdlib/22-applications/03_decode_sales_row.xl",
+        "title": "解码带引号的 CSV 字段",
+        "stdout": "North, East\nBook \"Guide\"\n120\n",
+        "files": [
+          "sales_csv.xl"
+        ]
+      },
+      {
+        "path": "stdlib/22-applications/04_report_sales.xl",
+        "title": "从 CSV 汇总各地区销售额",
+        "stdout": "North, East: 150\nSouth: 80\nTotal: 230\n",
+        "args": [
+          "sales.csv"
+        ],
+        "files": [
+          "sales_csv.xl",
+          "sales.csv"
+        ]
+      },
+      {
+        "path": "stdlib/22-applications/05_read_log_level.xl",
+        "title": "只从日志的级别字段分类",
+        "stdout": "INFO\ninvalid\n",
+        "files": [
+          "log_records.xl"
+        ]
+      },
+      {
+        "path": "stdlib/22-applications/06_summarize_log.xl",
+        "title": "统计日志文件中的级别和无效行",
+        "stdout": "INFO: 2\nWARN: 1\nERROR: 1\ninvalid: 1\n",
+        "args": [
+          "sample-log.txt"
+        ],
+        "files": [
+          "log_records.xl",
+          "sample-log.txt"
+        ]
+      },
+      {
+        "path": "stdlib/22-applications/07_hash_asset.xl",
+        "title": "读取文件字节数和 SHA-256",
+        "stdout": "asset.bin: 3 bytes\n76fe3925c7167317f2df68454339f5ec3650e4062178b4f2be219b105a507907\n",
+        "files": [
+          "asset_info.xl"
+        ]
+      },
+      {
+        "path": "stdlib/22-applications/08_build_asset_manifest.xl",
+        "title": "为两份资源写入并读回 JSON 清单",
+        "stdout": "app.bin: 3 bytes\nstyle.css: 6 bytes\n",
+        "files": [
+          "asset_info.xl"
+        ]
+      },
+      {
+        "path": "stdlib/22-applications/09_verify_file_backup.xl",
+        "title": "逐字节验证备份再写入元数据",
+        "stdout": "Verified: app.bin.bak, 3 bytes\n",
+        "files": [
+          "asset_info.xl"
+        ]
+      },
+      {
+        "path": "stdlib/22-applications/10_build_static_page.xl",
+        "title": "从模板生成含转义文本的静态页面",
+        "stdout": "<h1>Tea &amp; cake &lt;today&gt;</h1>\n"
+      },
+      {
+        "path": "stdlib/22-applications/11_merge_notice_templates.xl",
+        "title": "用同一模板生成两份本地通知",
+        "stdout": "Lin, your pickup slot is 2.\nMina, your pickup slot is 5.\n"
+      },
+      {
+        "path": "stdlib/22-applications/12_update_todo_store.xl",
+        "title": "保存待办更新后重新打开 JSON",
+        "stdout": "Open: review docs\nCompleted: 1\n"
+      },
+      {
         "path": "extlibs/argon2/01_verify_password_record.xl",
         "title": "验证 Argon2 密码记录",
         "stdout": "true\nfalse\n",

@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'examples/learn'
 TRACKS = ('language', 'stdlib', 'extlibs')
 PLATFORMS = ('win_x64', 'linux_x64')
-DATA_SUFFIXES = ('.json', '.jsonl')
+DATA_SUFFIXES = ('.json', '.jsonl', '.csv', '.txt')
 COMPANION_SUFFIXES = ('.xl', '.c', *DATA_SUFFIXES)
 LOCAL_SERVICES = ('mongodb', 'mysql', 'postgresql', 'rabbitmq')
 GRAPHICS_PREREQUISITES = ('desktop', 'offscreen')
@@ -159,6 +159,15 @@ def update_runtime_index(runtime):
                  '该文件保留早期接口，当前 0.6.2 检查会报告符号缺失。'
                  '当前写法见[正则入门课](../learn/stdlib/01-text/04_find_number.xl)。'),
             ),
+        )
+
+    legacy_apps = root / 'apps/README.md'
+    if legacy_apps.is_file():
+        add_index_entry(
+            legacy_apps,
+            '从[综合应用课程](../learn/stdlib/22-applications/README.md)开始练习。'
+            '按[原版应用对照](../learn/stdlib/legacy-apps.md)查找对应课程。',
+            '(../learn/stdlib/legacy-apps.md)',
         )
 
     legacy_extlibs = root / 'extlibs/README.md'

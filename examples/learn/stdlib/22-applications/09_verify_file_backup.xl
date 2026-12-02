@@ -1,0 +1,32 @@
+// xl run examples/learn/stdlib/22-applications/09_verify_file_backup.xl
+// 预期 Verified: app.bin.bak, 3 bytes。
+// 在 file.copy 后把备份改写为 b"A\x00C"，检查输出 Verification failed。
+
+from "./asset_info.xl" import describeAsset
+
+func writeVerifiedMetadata(string source, string copy, string metadata) as bool
+    // 字节不一致时，调用方收到 false，元数据尚未生成。
+    if file.readBytes(source) != file.readBytes(copy) then return false end
+    json.write(metadata, describeAsset(copy), pretty = true)
+    return true
+end
+
+string work = dir.temp(prefix="xlang-backup-lesson-")
+try
+    string source = path.join(work, "app.bin")
+    string backup = path.join(work, "app.bin.bak")
+    string metadata = path.join(work, "backup.json")
+    assert file.writeBytes(source, b"A\x00B")
+    assert file.copy(source, backup)
+
+    if writeVerifiedMetadata(source, backup, metadata) then
+        var record = json.parse(file.readText(metadata))
+        println(f"Verified: {record.name}, {record.bytes} bytes")
+    else
+        assert not file.exists(metadata)
+        println("Verification failed")
+    end
+    assert file.readBytes(source) == b"A\x00B"
+finally
+    assert dir.delete(work)
+end

@@ -1,0 +1,32 @@
+// xl run examples/learn/stdlib/22-applications/11_merge_notice_templates.xl
+// 预期 Lin, your pickup slot is 2.、Mina, your pickup slot is 5.。
+// 只修改 Mina 的取货时段，确认 Lin 的通知内容保持原样。
+
+class Recipient
+    derive value
+
+    string name
+    int slot
+
+    create(string name, int slot)
+        self.name = name
+        self.slot = slot
+    end
+end
+
+string work = dir.temp(prefix="xlang-notice-lesson-")
+try
+    array<Recipient> recipients = [Recipient("Lin", 2), Recipient("Mina", 5)]
+    string pattern = "{$name}, your pickup slot is {$slot}."
+    for i in range(recipients.length)
+        Recipient recipient = recipients[i]
+        var fields = {"name": recipient.name, "slot": recipient.slot}
+        string notice = template.render(pattern, fields)
+        // 文件名取自循环编号，通知正文取自当前记录。
+        string target = path.join(work, f"notice-{i + 1}.txt")
+        assert file.writeText(target, notice)
+        println(file.readText(target))
+    end
+finally
+    assert dir.delete(work)
+end

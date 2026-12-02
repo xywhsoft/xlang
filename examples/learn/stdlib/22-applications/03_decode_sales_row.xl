@@ -1,0 +1,12 @@
+// xl run examples/learn/stdlib/22-applications/03_decode_sales_row.xl
+// 预期 North, East、Book "Guide"、120。
+// 在记录末尾追加一个逗号，用分隔符包住输出查看最后一个空字段。
+
+from "./sales_csv.xl" import parseCsvRow
+
+string record = "\"North, East\",\"Book \"\"Guide\"\"\",120"
+auto valid, fields = parseCsvRow(record)
+assert valid
+for field in fields
+    println(field)
+end

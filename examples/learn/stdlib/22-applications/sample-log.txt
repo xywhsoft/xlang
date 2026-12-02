@@ -1,0 +1,5 @@
+2026-11-06 INFO Started import
+2026-11-06 WARN Input line skipped
+2026-11-06 INFO Previous WARN was cleared
+missing fields
+2026-11-06 ERROR Import failed

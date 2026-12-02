@@ -1,0 +1,56 @@
+// 先进入本课目录。
+// xl run 01_report_command.xl -- report --name tea --limit 3
+// 预期 report:tea:3。
+// 先交换两个选项的位置，再试 --limit 3x，比较输出和退出码。
+
+func readLimit(string text) as int
+    // 最多三位，先检查字符，再做数值转换。
+    if text.length < 1 or text.length > 3 then return 0 end
+    for i in range(text.length)
+        if not string.contains("0123456789", string.mid(text, i, 1)) then return 0 end
+    end
+    return int(text)
+end
+
+func main(...) as int
+    if arg.length < 2 or arg[1] != "report" then
+        println("Usage: report --name <text> --limit <1..100>")
+        return 2
+    end
+    string name = ""
+    int limit = 0
+    int i = 2
+    while i < arg.length
+        string option = string(arg[i])
+        if option != "--name" and option != "--limit" then
+            println("Unknown option " + option)
+            return 2
+        end
+        if i + 1 >= arg.length or string.startsWith(string(arg[i + 1]), "--") then
+            println("Missing value for " + option)
+            return 2
+        end
+        string value = string(arg[i + 1])
+        if option == "--name" then
+            if name != "" or string.trim(value) == "" then
+                println("Expected one nonempty --name")
+                return 2
+            end
+            name = value
+        else
+            int parsed = readLimit(value)
+            if limit != 0 or parsed < 1 or parsed > 100 then
+                println("Expected one --limit from 1 to 100")
+                return 2
+            end
+            limit = parsed
+        end
+        i += 2
+    end
+    if name == "" or limit == 0 then
+        println("Both --name and --limit are required")
+        return 2
+    end
+    println(f"report:{name}:{limit}")
+    return 0
+end

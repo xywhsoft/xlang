@@ -1,0 +1,64 @@
+// 先进入本课目录。
+// xl run 04_report_sales.xl -- sales.csv
+// 预期 North, East: 150、South: 80、Total: 230。
+// 在数据副本中添加 South,Tea,20，再换成 South,Tea,oops 检查行号。
+
+from "./sales_csv.xl" import parseCsvRow
+
+func readAmount(string text) as int
+    // 每条金额用不超过六位的非负整数表示，避免无效转换和过大的单笔数值。
+    if text.length < 1 or text.length > 6 then return -1 end
+    for i in range(text.length)
+        if not string.contains("0123456789", string.mid(text, i, 1)) then return -1 end
+    end
+    return int(text)
+end
+
+func main(...) as int
+    if arg.length != 2 or not file.exists(string(arg[1])) then
+        println("Usage: report-sales <sales.csv>")
+        return 2
+    end
+
+    array<string> lines = string.split(file.readText(string(arg[1])), "\n")
+    OrderedMap<string, int64> byRegion = OrderedMap::<string, int64>()
+    int64 total = 0
+    for i in range(lines.length)
+        string line = lines[i]
+        if string.endsWith(line, "\r") then
+            line = string.mid(line, 0, line.length - 1)
+        end
+        if i == 0 then
+            if line != "region,product,amount" then
+                println("Expected header region,product,amount")
+                return 1
+            end
+            continue
+        end
+        if i == lines.length - 1 and line == "" then continue end
+        auto valid, fields = parseCsvRow(line)
+        if not valid or fields.length != 3 or fields[0] == "" or fields[1] == "" then
+            println(f"Row {i + 1}: expected region, product and amount")
+            return 1
+        end
+        int amount = readAmount(fields[2])
+        if amount < 0 then
+            println(f"Row {i + 1}: amount must have 1 to 6 digits")
+            return 1
+        end
+        string region = fields[0]
+        int64 previous = 0
+        if byRegion.contains(region) then
+            previous = byRegion.get(region)
+        end
+        byRegion.set(region, previous + amount)
+        total += amount
+    end
+
+    // 验证每一行后再输出，键按字典顺序排列。
+    for region in byRegion.keys()
+        println(f"{region}: {byRegion.get(region)}")
+    end
+    println(f"Total: {total}")
+    return 0
+end

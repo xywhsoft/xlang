@@ -1,0 +1,9 @@
+// 样本格式为“日期 级别 消息”。前两部分之间用一个空格，消息可含空格。
+// 这里只验证级别和字段位置，日期的格式由日志来源保证。
+export func readLogLevel(string line) as string
+    array<string> parts = string.split(line, " ")
+    if parts.length < 3 or parts[0] == "" or parts[2] == "" then return "invalid" end
+    string level = parts[1]
+    if level == "INFO" or level == "WARN" or level == "ERROR" then return level end
+    return "invalid"
+end

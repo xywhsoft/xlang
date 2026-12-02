@@ -1,0 +1,37 @@
+// xl run examples/learn/stdlib/22-applications/08_build_asset_manifest.xl
+// 预期 app.bin: 3 bytes、style.css: 6 bytes。
+// 把 style.css 的内容改为 b"body{color:teal}"，预测清单中哪条记录的长度和摘要会变化。
+
+from "./asset_info.xl" import describeAsset
+
+string work = dir.temp(prefix="xlang-manifest-lesson-")
+try
+    string source = path.join(work, "assets")
+    assert dir.createAll(source)
+    assert file.writeBytes(path.join(source, "style.css"), b"body{}")
+    assert file.writeBytes(path.join(source, "app.bin"), b"A\x00B")
+
+    // 指定文件和发布顺序，生成的清单自身位于资源目录之外。
+    array<string> names = ["app.bin", "style.css"]
+    array<var> assets = []
+    for name in names
+        assets.push(describeAsset(path.join(source, name)))
+    end
+    string target = path.join(work, "manifest.json")
+    json.write(target, {"files": assets}, pretty = true)
+
+    var saved = json.parse(file.readText(target))
+    var entries = saved.files
+    assert entries is array
+    int i = 0
+    for entry in entries
+        assert i < names.length
+        assert entry.name == names[i]
+        assert string(entry.sha256).length == 64
+        println(f"{entry.name}: {entry.bytes} bytes")
+        i += 1
+    end
+    assert i == names.length
+finally
+    assert dir.delete(work)
+end

@@ -1,0 +1,9 @@
+// 对文件的原始字节计算长度和摘要，供资源清单与备份复用。
+export func describeAsset(string filename) as var
+    bytes content = file.readBytes(filename)
+    return {
+        "name": path.nameExt(filename),
+        "bytes": content.length,
+        "sha256": codec.hexEncode(crypto.sha256(content))
+    }
+end

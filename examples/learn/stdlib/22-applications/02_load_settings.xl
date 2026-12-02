@@ -1,0 +1,55 @@
+// 先进入本课目录。
+// xl run 02_load_settings.xl -- settings.json
+// 预期 localhost:8080、Debug: true。
+// 将数据复制到另一文件，补上数值端口 9000，再换成字符串 "9000" 查询两次结果。
+
+class Settings
+    derive value
+
+    string host = "127.0.0.1"
+    int port = 8080
+    bool debug = false
+end
+
+func main(...) as int
+    if arg.length != 2 or not file.exists(string(arg[1])) then
+        println("Usage: load-settings <settings.json>")
+        return 2
+    end
+
+    var fields = json.parse(file.readText(string(arg[1])))
+    if not (fields is dict) then
+        println("Settings must be a JSON object")
+        return 1
+    end
+
+    Settings settings = Settings()
+    // 只遍历显式提供的字段。缺失字段保留初值，显式 null 会进入类型检查。
+    for key, value in fields
+        if key == "host" then
+            if not (value is string) or string.trim(string(value)) == "" then
+                println("host must be a nonempty string")
+                return 1
+            end
+            settings.host = string(value)
+        elseif key == "port" then
+            if not (value is int) or int(value) < 1 or int(value) > 65535 then
+                println("port must be an integer from 1 to 65535")
+                return 1
+            end
+            settings.port = int(value)
+        elseif key == "debug" then
+            if not (value is bool) then
+                println("debug must be a boolean")
+                return 1
+            end
+            settings.debug = bool(value)
+        else
+            println("Unknown setting " + string(key))
+            return 1
+        end
+    end
+    println(f"{settings.host}:{settings.port}")
+    println(f"Debug: {settings.debug}")
+    return 0
+end

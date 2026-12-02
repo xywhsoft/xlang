@@ -1,0 +1,16 @@
+// xl run examples/learn/stdlib/22-applications/07_hash_asset.xl
+// 预期 第一行为 asset.bin: 3 bytes，第二行为样本的 SHA-256。
+// 把 B 改为 C，检查字节数和摘要分别如何变化。
+
+from "./asset_info.xl" import describeAsset
+
+string work = dir.temp(prefix="xlang-asset-lesson-")
+try
+    string filename = path.join(work, "asset.bin")
+    assert file.writeBytes(filename, b"A\x00B")
+    var asset = describeAsset(filename)
+    println(f"{asset.name}: {asset.bytes} bytes")
+    println(asset.sha256)
+finally
+    assert dir.delete(work)
+end

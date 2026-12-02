@@ -1,0 +1,29 @@
+// xl run examples/learn/stdlib/22-applications/10_build_static_page.xl
+// 预期 <h1>Tea &amp; cake &lt;today&gt;</h1>。
+// 把标题改为 <b>Tea</b>，检查页面正文中的尖括号如何保存。
+
+string work = dir.temp(prefix="xlang-page-lesson-")
+try
+    TemplateRenderOptions options = TemplateRenderOptions()
+    options.escapeHtml = true
+    var content = {"title": "Tea & cake <today>"}
+    // 数据用于 HTML 的文本位置。模板提供页面结构和标签。
+    array<string> layout = [
+        "<!doctype html>",
+        "<html lang=\"en\">",
+        "<head><meta charset=\"utf-8\"><title>Menu</title></head>",
+        "<body>",
+        "<h1>{$title}</h1>",
+        "</body>",
+        "</html>",
+        ""
+    ]
+    string page = template.render(string.join(layout, "\n"), content, options)
+
+    string target = path.join(work, "index.html")
+    assert file.writeText(target, page)
+    array<string> lines = string.split(file.readText(target), "\n")
+    println(lines[4])
+finally
+    assert dir.delete(work)
+end
