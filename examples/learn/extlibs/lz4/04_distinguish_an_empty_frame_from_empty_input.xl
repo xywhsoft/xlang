@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/extlibs/lz4/04_distinguish_an_empty_frame_from_empty_input.xl
+// 需要 Windows 发布目录中的 LZ4 1.0.0（ABI 1）。预期依次输出 true、0 和 true。
+// 用一个字节替换空正文，查看合法帧解压后有多少字节。
+
+import lz4
+
+func main(...) as int
+    Buffer packed = lz4.compress("")
+    println(packed.len() > 0)
+    println(lz4.decompress(packed).len())
+    bool rejected = false
+    try
+        lz4.decompress(Buffer())
+    catch IOError error
+        rejected = true
+    end
+    println(rejected)
+    return 0
+end

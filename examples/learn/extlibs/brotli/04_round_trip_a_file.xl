@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/extlibs/brotli/04_round_trip_a_file.xl
+// 需要 Windows 发布目录中的 Brotli 1.0.0（ABI 1）和可写临时目录。预期输出 当日菜单。
+// 修改写入文件的文字，重新运行。输入、压缩文件和输出均会清理。
+
+import brotli
+
+func main(...) as int
+    string work = dir.temp(prefix = "xlang-brotli-lesson-")
+    try
+        string source = path.join(work, "菜单.txt")
+        string packed = path.join(work, "menu.br")
+        string restored = path.join(work, "restored.txt")
+        assert file.writeText(source, "当日菜单")
+        brotli.compressFile(source, packed, quality = 4)
+        brotli.decompressFile(packed, restored)
+        println(file.readText(restored))
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

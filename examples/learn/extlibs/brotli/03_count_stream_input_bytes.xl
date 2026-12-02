@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/extlibs/brotli/03_count_stream_input_bytes.xl
+// 需要 Windows 发布目录中的 Brotli 1.0.0（ABI 1）。预期输出 7 和 茶水?。
+// 将第二段改成两个汉字，比较编码器统计的字节数。
+
+import brotli
+
+func main(...) as int
+    auto encoder = brotli.compressor(quality = 4)
+    encoder.update("茶")
+    Buffer wire = encoder.drain()
+    encoder.update("水?")
+    encoder.finish()
+    wire.append(encoder.drain())
+    println(encoder.inputBytes)
+    println(brotli.decompressText(wire))
+    return 0
+end

@@ -8928,6 +8928,32 @@
       ]
     },
     {
+      "path": "extlibs/brotli/03_count_stream_input_bytes.xl",
+      "title": "统计 Brotli 收到的 UTF-8 字节数",
+      "stdout": "7\n茶水?\n",
+      "extension": {
+        "name": "brotli",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/brotli/04_round_trip_a_file.xl",
+      "title": "用 Brotli 往返临时文件",
+      "stdout": "当日菜单\n",
+      "extension": {
+        "name": "brotli",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
       "path": "extlibs/bson/01_encode_document.xl",
       "title": "编码并读回 BSON 文档",
       "stdout": "tea\n",
@@ -8970,6 +8996,32 @@
       "extension": {
         "name": "bz2",
         "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/bz2/03_record_file_progress.xl",
+      "title": "跟踪 Bz2 文件压缩的输入进度",
+      "stdout": "5\ntrue\n茶A!\n",
+      "extension": {
+        "name": "bz2",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/bz2/04_cancel_a_file_update_and_retry.xl",
+      "title": "取消 Bz2 文件更新后重试",
+      "stdout": "true\nprevious\nupdated\n",
+      "extension": {
+        "name": "bz2",
+        "version": "1.0.0",
+        "abiVersion": "1"
       },
       "platforms": [
         "win_x64"
@@ -9404,6 +9456,32 @@
       "extension": {
         "name": "gzip",
         "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/gzip/03_read_the_header_timestamp.xl",
+      "title": "读取 Gzip 头部时间戳",
+      "stdout": "1f8b\n04030201\ntea\n",
+      "extension": {
+        "name": "gzip",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/gzip/04_finish_an_incremental_stream.xl",
+      "title": "收齐 Gzip 增量流的剩余输出",
+      "stdout": "5\ntrue\ntea42\n",
+      "extension": {
+        "name": "gzip",
+        "version": "1.0.0",
+        "abiVersion": "1"
       },
       "platforms": [
         "win_x64"
@@ -9940,6 +10018,32 @@
       ]
     },
     {
+      "path": "extlibs/lz4/03_recover_binary_from_a_file.xl",
+      "title": "从 LZ4 文件恢复二进制数据",
+      "stdout": "0041ff00\n",
+      "extension": {
+        "name": "lz4",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/lz4/04_distinguish_an_empty_frame_from_empty_input.xl",
+      "title": "区分 LZ4 空帧和零字节输入",
+      "stdout": "true\n0\ntrue\n",
+      "extension": {
+        "name": "lz4",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
       "path": "extlibs/lzma/01_encode_buffered_xz.xl",
       "title": "暂存分段输入并生成 XZ 流",
       "stdout": "0\nfd377a585a00\ntea menu\n",
@@ -10006,6 +10110,19 @@
       "extension": {
         "name": "miniz",
         "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/miniz/03_collect_the_zlib_trailer_after_finish.xl",
+      "title": "在流结束后收齐 zlib 尾部",
+      "stdout": "true\ntrue\ntea rice\n",
+      "extension": {
+        "name": "miniz",
+        "version": "1.0.0",
+        "abiVersion": "1"
       },
       "platforms": [
         "win_x64"
@@ -10582,6 +10699,19 @@
       ]
     },
     {
+      "path": "extlibs/snappy/03_join_two_framed_streams.xl",
+      "title": "读取两条串联的 Snappy 流",
+      "stdout": "tea/rice\n2\n",
+      "extension": {
+        "name": "snappy",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
       "path": "extlibs/sqlite/01_open_memory.xl",
       "title": "打开和关闭内存数据库",
       "stdout": "opened\n",
@@ -10916,6 +11046,19 @@
       "extension": {
         "name": "tar",
         "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/tar/03_open_an_archive_by_its_compression_header.xl",
+      "title": "按文件头打开压缩的 TAR",
+      "stdout": "425a68\ntea\n",
+      "extension": {
+        "name": "tar",
+        "version": "1.0.0",
+        "abiVersion": "1"
       },
       "platforms": [
         "win_x64"
@@ -11427,12 +11570,77 @@
       ]
     },
     {
+      "path": "extlibs/zip/03_read_an_entry_comment.xl",
+      "title": "读回 ZIP 的条目注释",
+      "stdout": "menu.txt\nweekly edition\ntea\n",
+      "extension": {
+        "name": "zip",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/zip/04_preserve_an_existing_file_when_extracting.xl",
+      "title": "解包 ZIP 时保留已有文件",
+      "stdout": "true\nold\ntea\n",
+      "extension": {
+        "name": "zip",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
       "path": "extlibs/zstd/01_round_trip.xl",
       "title": "压缩一个 Buffer 并验证解压结果",
       "stdout": "tea\n",
       "extension": {
         "name": "zstd",
         "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/zstd/02_decode_two_frames_in_order.xl",
+      "title": "按顺序解码两个 Zstd 帧",
+      "stdout": "tea/rice\n2\n",
+      "extension": {
+        "name": "zstd",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/zstd/03_reject_a_truncated_final_frame.xl",
+      "title": "拒绝 Zstd 串联数据中截断的末帧",
+      "stdout": "true\n",
+      "extension": {
+        "name": "zstd",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/zstd/04_limit_restored_output.xl",
+      "title": "限制 Zstd 的解压输出",
+      "stdout": "exceeds output limit\n",
+      "extension": {
+        "name": "zstd",
+        "version": "1.0.0",
+        "abiVersion": "1"
       },
       "platforms": [
         "win_x64"

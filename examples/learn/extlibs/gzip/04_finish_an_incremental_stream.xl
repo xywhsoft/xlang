@@ -1,0 +1,22 @@
+// 运行 xl run examples/learn/extlibs/gzip/04_finish_an_incremental_stream.xl
+// 需要 Windows 发布目录中的 Gzip 1.0.0（ABI 1）。预期输出 5、true 和 tea42。
+// 换掉第二批输入。Gzip 的 finish 返回尚未取走的字节。
+
+import gzip
+
+func main(...) as int
+    auto encoder = gzip.compressor()
+    encoder.update("tea")
+    Buffer wire = encoder.drain()
+    encoder.update("42")
+    wire.append(encoder.finish())
+
+    auto decoder = gzip.decompressor()
+    decoder.update(wire)
+    Buffer restored = decoder.drain()
+    restored.append(decoder.finish())
+    println(encoder.inputBytes)
+    println(decoder.finished)
+    println(restored.text())
+    return 0
+end

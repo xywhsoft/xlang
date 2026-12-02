@@ -1,0 +1,22 @@
+// 运行 xl run examples/learn/extlibs/tar/03_open_an_archive_by_its_compression_header.xl
+// 需要 Windows 发布目录中的 TAR 1.0.0（ABI 1）、随包依赖及可写临时目录。预期输出 425a68 和 tea。
+// 把保存方式从 bz2 改为 gzip，保留 .bin 文件名，比较读出的头部和条目。
+
+import tar
+
+func main(...) as int
+    string work = dir.temp(prefix = "xlang-tar-format-")
+    try
+        string filename = path.join(work, "menu.bin")
+        auto writer = tar.create()
+        writer.add("menu/today.txt", "tea")
+        writer.save(filename, "bz2")
+        println(Buffer(file.readBytes(filename)).hex(size = 3))
+        auto reader = tar.open(filename)
+        assert reader.find("menu/today.txt")
+        println(reader.readText())
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

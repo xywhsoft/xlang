@@ -1,0 +1,22 @@
+// 运行 xl run examples/learn/extlibs/lz4/03_recover_binary_from_a_file.xl
+// 需要 Windows 发布目录中的 LZ4 1.0.0（ABI 1）和可写临时目录。预期输出 0041ff00。
+// 往源数据追加一字节，在输出中核对它。文件名和数据都在本轮临时目录内。
+
+import lz4
+
+func main(...) as int
+    string work = dir.temp(prefix = "xlang-lz4-lesson-")
+    try
+        string source = path.join(work, "输入.bin")
+        string packed = path.join(work, "data.lz4")
+        string restored = path.join(work, "输出.bin")
+        Buffer input = Buffer.fromHex("0041ff00")
+        assert file.writeBytes(source, input.toBytes())
+        lz4.compressFile(source, packed, acceleration = 4)
+        lz4.decompressFile(packed, restored)
+        println(Buffer(file.readBytes(restored)).hex())
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

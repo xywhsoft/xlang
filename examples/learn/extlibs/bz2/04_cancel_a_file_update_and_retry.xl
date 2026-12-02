@@ -1,0 +1,32 @@
+// 运行 xl run examples/learn/extlibs/bz2/04_cancel_a_file_update_and_retry.xl
+// 需要 Windows 发布目录中的 Bz2 1.0.0（ABI 1）和可写临时目录。预期输出 true、previous 和 updated。
+// 将回调的返回值改成 true，观察目标何时更新。
+
+import bz2
+
+func main(...) as int
+    string work = dir.temp(prefix = "xlang-bz2-cancel-")
+    try
+        string packed = path.join(work, "menu.bz2")
+        string target = path.join(work, "menu.txt")
+        assert file.writeBytes(packed, bz2.compress("updated").toBytes())
+        assert file.writeText(target, "previous")
+
+        bool cancelled = false
+        try
+            bz2.decompressFile(packed, target, onProgress = func(int input, int total, int output) as bool
+                return false
+            end)
+        catch CancelledError error
+            cancelled = true
+        end
+        println(cancelled)
+        println(file.readText(target))
+
+        bz2.decompressFile(packed, target)
+        println(file.readText(target))
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

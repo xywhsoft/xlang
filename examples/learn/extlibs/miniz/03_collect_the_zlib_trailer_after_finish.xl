@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/extlibs/miniz/03_collect_the_zlib_trailer_after_finish.xl
+// 需要 Windows 发布目录中的 Miniz 1.0.0（ABI 1）。预期依次输出 true、true 和 tea rice。
+// 改动第二批输入。finish 后再取一次缓冲区，收齐剩余的压缩数据和校验尾部。
+
+import miniz
+
+func main(...) as int
+    auto encoder = miniz.compressor()
+    encoder.update("tea ")
+    Buffer wire = encoder.drain()
+    encoder.update("rice")
+    wire.append(encoder.drain())
+    assert encoder.finish()
+    Buffer tail = encoder.drain()
+    wire.append(tail)
+    println(tail.len() > 0)
+    println(encoder.outputBytes == wire.len())
+    println(miniz.decompressText(wire))
+    return 0
+end

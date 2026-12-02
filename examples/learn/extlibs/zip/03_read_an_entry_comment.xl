@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/extlibs/zip/03_read_an_entry_comment.xl
+// 需要 Windows 发布目录中的 ZIP 1.0.0（ABI 1）。预期依次输出 menu.txt、weekly edition 和 tea。
+// 更改条目的注释，保持文件正文，读回两者。
+
+import zip
+
+func main(...) as int
+    auto writer = zip.create()
+    writer.add("menu.txt", "tea")
+    writer.setEntryComment("menu.txt", "weekly edition")
+    auto reader = zip.open(writer.finish())
+    try
+        println(reader.nameAt(0))
+        println(reader.info(0).comment)
+        println(reader.readText("menu.txt"))
+    finally
+        reader.close()
+    end
+    return 0
+end

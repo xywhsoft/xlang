@@ -1,0 +1,25 @@
+// 运行 xl run examples/learn/extlibs/zstd/03_reject_a_truncated_final_frame.xl
+// 需要 Windows 发布目录中的 Zstd 1.0.0（ABI 1）。预期输出 true。
+// 把 cut 改成帧的全部长度，观察解码结果。结束检查覆盖最后一帧。
+
+import zstd
+
+func main(...) as int
+    Buffer last = zstd.compress("rice")
+    int cut = last.len() - 1
+    Buffer partial = Buffer()
+    for index in range(cut)
+        partial.appendByte(last[index])
+    end
+    auto decoder = zstd.decompressor()
+    decoder.update(zstd.compress("tea"))
+    bool rejected = false
+    try
+        decoder.update(partial)
+        decoder.finish()
+    catch CompressionError error
+        rejected = true
+    end
+    println(rejected)
+    return 0
+end

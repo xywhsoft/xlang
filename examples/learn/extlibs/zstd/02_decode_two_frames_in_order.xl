@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/zstd/02_decode_two_frames_in_order.xl
+// 需要 Windows 发布目录中的 Zstd 1.0.0（ABI 1）。预期依次输出 tea/rice 和 2。
+// 再喂入一个独立帧，然后结束解码。观察文本与帧计数。
+
+import zstd
+
+func main(...) as int
+    auto decoder = zstd.decompressor()
+    decoder.update(zstd.compress("tea/"))
+    decoder.update(zstd.compress("rice"))
+    assert decoder.finish()
+    println(decoder.drain().text())
+    println(decoder.members)
+    return 0
+end

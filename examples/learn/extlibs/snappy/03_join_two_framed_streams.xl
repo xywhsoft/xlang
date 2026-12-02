@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/extlibs/snappy/03_join_two_framed_streams.xl
+// 需要 Windows 发布目录中的 Snappy 1.0.0（ABI 1）。预期依次输出 tea/rice 和 2。
+// 修改第二条流的正文。每次 compress 都会写一个独立的流标识。
+
+import snappy
+
+func main(...) as int
+    Buffer first = snappy.compress("tea/")
+    Buffer second = snappy.compress("rice")
+    auto decoder = snappy.decompressor()
+    decoder.update(first)
+    Buffer restored = decoder.drain()
+    decoder.update(second)
+    assert decoder.finish()
+    restored.append(decoder.drain())
+    println(restored.text())
+    println(decoder.members)
+    return 0
+end

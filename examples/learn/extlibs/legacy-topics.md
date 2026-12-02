@@ -181,6 +181,17 @@
 | `compression/miniz.xl` | [读取 zlib 头](miniz/01_read_zlib_header.xl)、[拒绝截断流](miniz/02_reject_short_stream.xl) | `streaming.xl` 演示压缩和解压过程的分块与累计字节数。 |
 | `compression/snappy.xl` | [读流标识](snappy/01_read_stream_identifier.xl)、[跨块解码标识](snappy/02_decode_split_input.xl) | `framed_records.xl` 演示逐字节输入、空块和多个流标识。 |
 | `compression/tar.xl` | [读归档条目](tar/01_read_named_entries.xl)、[读取压缩归档](tar/02_read_compressed_archive.xl) | `append.xl` 演示追加条目，`metadata.xl` 演示归档元数据。 |
+| `compression/brotli_basic.xl` | [字节往返](brotli/01_round_trip_bytes.xl)、[统计流式输入](brotli/03_count_stream_input_bytes.xl) | 原版组合 UTF-8、二进制、增量处理和空输入诊断。 |
+| `compression/bz2_basic.xl` | [UTF-8 往返](bz2/01_round_trip_utf8.xl)、[串联成员](bz2/02_join_compressed_members.xl) | 原版还核对增量处理的输入与输出计数。 |
+| `compression/bz2_files.xl` | [记录文件进度](bz2/03_record_file_progress.xl)、[取消后重试](bz2/04_cancel_a_file_update_and_retry.xl) | 原版同时检查 UTF-8 文件名、二进制内容和取消后的目标保留。 |
+| `compression/gzip_basic.xl` | [压缩文本](gzip/01_round_trip_text.xl)、[收齐分段输出](gzip/04_finish_an_incremental_stream.xl) | 原版还往返零字节，并检查空的压缩输入。 |
+| `compression/lz4_basic.xl` | [二进制字节](lz4/01_restore_binary_bytes.xl)、[分段压缩](lz4/02_drain_compressed_chunks.xl)、[区分两种空输入](lz4/04_distinguish_an_empty_frame_from_empty_input.xl) | 原版还用相同压缩参数对照文本与二进制。 |
+| `compression/lz4_files.xl` | [恢复二进制文件](lz4/03_recover_binary_from_a_file.xl) | 原版进一步加入进度回调和取消时的目标保留。 |
+| `compression/miniz_basic.xl` | [读取 zlib 头并解码](miniz/01_read_zlib_header.xl)、[收齐 zlib 尾部](miniz/03_collect_the_zlib_trailer_after_finish.xl) | 原版展示一次压缩与解码，短课进一步读头部与增量输出。 |
+| `compression/snappy_basic.xl` | [读取流标识](snappy/01_read_stream_identifier.xl)、[读取两条串联流](snappy/03_join_two_framed_streams.xl) | 原版展示一次文本往返。 |
+| `compression/tar_compressed.xl` | [读取 gzip 压缩归档](tar/02_read_compressed_archive.xl)、[按文件头识别格式](tar/03_open_an_archive_by_its_compression_header.xl) | 原版在内存中给同一份 TAR 套上两种外层压缩。 |
+| `compression/zip.xl` | [创建 ZIP](zip/01_in_memory_archive.xl)、[按路径查找](zip/02_find_entry.xl)、[读条目注释](zip/03_read_an_entry_comment.xl) | 原版同时写目录、文本和零字节，并为未压缩条目设置注释。 |
+| `compression/zstd.xl` | [往返 Buffer](zstd/01_round_trip.xl)、[读取串联帧](zstd/02_decode_two_frames_in_order.xl)、[拒绝截断末帧](zstd/03_reject_a_truncated_final_frame.xl)、[限制解压大小](zstd/04_limit_restored_output.xl) | 原版还展示压缩级别、内容校验和文件进度。 |
 | `algo/roaring.xl` | [保存整数编号](roaring/01_store_sparse_ids.xl)、[求编号交集](roaring/02_intersect_id_sets.xl) | 原版还演示并集、差集与极值。 |
 | `algo/bloom.xl` | [排除缺失键](bloom/01_screen_missing_keys.xl)、[核对误判](bloom/02_confirm_a_filter_hit.xl) | 原版还演示合并、序列化和计数版本。 |
 | `algo/cuckoo.xl` | [插入与查询](cuckoo/01_record_filter_entries.xl)、[删除已知键](cuckoo/02_remove_known_key.xl) | 原版还演示清空与复用。 |

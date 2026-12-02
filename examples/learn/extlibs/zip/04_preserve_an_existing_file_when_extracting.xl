@@ -1,0 +1,31 @@
+// 运行 xl run examples/learn/extlibs/zip/04_preserve_an_existing_file_when_extracting.xl
+// 需要 Windows 发布目录中的 ZIP 1.0.0（ABI 1）和可写临时目录。预期输出 true、old 和 tea。
+// 把第一个 extractAll 调用改成允许覆盖，观察第一次提取的结果。
+
+import zip
+
+func main(...) as int
+    auto writer = zip.create()
+    writer.add("menu.txt", "tea")
+    auto reader = zip.open(writer.finish())
+    string work = dir.temp(prefix = "xlang-zip-lesson-")
+    try
+        string target = path.join(work, "menu.txt")
+        assert file.writeText(target, "old")
+        bool rejected = false
+        try
+            reader.extractAll(work, overwrite = false)
+        catch ArchiveError error
+            rejected = true
+        end
+        println(rejected)
+        println(file.readText(target))
+
+        reader.extractAll(work, overwrite = true)
+        println(file.readText(target))
+    finally
+        reader.close()
+        assert dir.delete(work)
+    end
+    return 0
+end

@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/zstd/04_limit_restored_output.xl
+// 需要 Windows 发布目录中的 Zstd 1.0.0（ABI 1）。预期输出 exceeds output limit。
+// 把限制从 7 改为 8。maxOutput 是解压后字节数的上限。
+
+import zstd
+
+func main(...) as int
+    Buffer packed = zstd.compress("tea rice")
+    try
+        println(zstd.decompressText(packed, maxOutput = 7))
+    catch RangeError error
+        println("exceeds output limit")
+    end
+    return 0
+end

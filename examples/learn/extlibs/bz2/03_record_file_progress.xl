@@ -1,0 +1,33 @@
+// 运行 xl run examples/learn/extlibs/bz2/03_record_file_progress.xl
+// 需要 Windows 发布目录中的 Bz2 1.0.0（ABI 1）和可写临时目录。预期依次输出 5、true 和 茶A!。
+// 更换原文，查看回调中的输入字节数怎么变化。
+
+import bz2
+
+class Progress
+    int readBytes = 0
+    int total = 0
+end
+
+func main(...) as int
+    string work = dir.temp(prefix = "xlang-bz2-lesson-")
+    try
+        string source = path.join(work, "输入.txt")
+        string packed = path.join(work, "menu.bz2")
+        string restored = path.join(work, "输出.txt")
+        assert file.writeText(source, "茶A!")
+        Progress progress = Progress()
+        bz2.compressFile(source, packed, onProgress = func(int input, int total, int output) as bool
+            progress.readBytes = input
+            progress.total = total
+            return true
+        end)
+        bz2.decompressFile(packed, restored)
+        println(progress.readBytes)
+        println(progress.total == progress.readBytes)
+        println(file.readText(restored))
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

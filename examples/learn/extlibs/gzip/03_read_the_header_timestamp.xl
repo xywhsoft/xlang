@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/extlibs/gzip/03_read_the_header_timestamp.xl
+// 需要 Windows 发布目录中的 Gzip 1.0.0（ABI 1）。预期依次输出 1f8b、04030201 和 tea。
+// 把 mtime 改为 42，观察头部第 4 至 7 字节的顺序，偏移从 0 开始。
+
+import gzip
+
+func main(...) as int
+    Buffer packed = gzip.compress("tea", mtime = 16909060)
+    println(packed.hex(size = 2))
+    Buffer timestamp = Buffer()
+    for index in range(4, 8)
+        timestamp.appendByte(packed[index])
+    end
+    println(timestamp.hex())
+    println(gzip.decompressText(packed))
+    return 0
+end
