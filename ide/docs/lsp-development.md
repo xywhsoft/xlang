@@ -584,6 +584,8 @@ XGE 分支 `codex/xui-code-inlay` 的 `e7a64f13` 提供 `xuiCodeEditApplyInlayHi
 
 给视口联动工具加上 `--paint` 可验证支持内联提示的 SDK。它将真实语言服务的 UTF-16 坐标通过 IDE 的转换代码映射到源码偏移，再检查 CodeEdit 依次绘制了四组共 28 条标签。旧版本的请求和绘制批次均被拒绝。此验证使用模拟绘制接口，IDE 的请求调度与发布包仍需验收。[LSP 到 CodeEdit 绘制验收](../../dev/release-materials/provenance/lsp-xui-native-inlay-20261202.json)
 
+完整 Windows 和 Linux IDE SDK 用同一场景通过联动验收，分别通过七项和六项 CodeEdit 回归。相同提示重发和相邻行提示变化均复用未变化行的测量结果。Windows 模拟绘制的十万行样本，每次滚动一行并更新 54 条可见提示。两组各 400 次的提示提交 P95 为 0.049–0.054 ms，绘制准备 P95 为 0.286–0.299 ms。[跨平台 SDK 与滚动延迟验收](../../dev/release-materials/provenance/lsp-xui-inlay-sdk-matrix-20261202.json)
+
 ### 工作区关闭后的语法缓存回收
 
 堆跟踪记录显示，第二次关闭时 XRT 归还了约 94.2 MiB 的池块，模块语法缓存仍持有约 59.9 MiB。全量清空试验降低了驻留内存，同时使小工作区重开时的四次命中变为零。正式策略只在工作区无项目和文档、语法缓存曾因容量淘汰版本时，退役从未有过精确命中的快照。模块身份、已复用的快照和调用方持有的引用继续有效。

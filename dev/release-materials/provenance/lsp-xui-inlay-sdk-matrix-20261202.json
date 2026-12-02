@@ -1,0 +1,184 @@
+{
+  "status": "passed",
+  "scope": "Full IDE-profile XGE SDKs with mock painting and the actual xlang-ls over stdio",
+  "xgeCommit": "235a14c5bcaed799bc7bd15f73f9141c5abf8853",
+  "fixtureCommit": "201bd78e118b4792bb37f3af6e5761712d8a41ba",
+  "win_x64": {
+    "runtime": {
+      "path": "E:/codex-test-materials/xlang-lsp-0172-code-inlay-20261202/windows-sdk/xge.dll",
+      "sha256": "3e1004d3f077d829959d28ba24e0ecb24920cd2e57cdb840d16b1a25d89a35c3"
+    },
+    "buildReport": {
+      "path": "E:/codex-test-materials/xlang-lsp-0172-code-inlay-20261202/windows-sdk/build-report.json",
+      "sha256": "73f7560317027cdf7c8cabb72d0714e3b370cb68484376654b648b4540e785a7"
+    },
+    "buildLog": {
+      "path": "E:/codex-test-materials/xlang-lsp-0172-code-inlay-20261202/windows-sdk-build-qualified.log",
+      "sha256": "8d9a2979e6d792d1c7ff79fe1e708da885a7516c0474798edc29cec8b31d631f"
+    },
+    "nativePaint": {
+      "path": "E:/codex-test-materials/xlang-lsp-0172-code-inlay-20261202/windows-sdk-native-paint/result.json",
+      "sha256": "4b07f2a1b4cb100c111e26cef53bb0dfbe721f6ad3039d66204a00b1d05f64a9"
+    },
+    "transcript": {
+      "path": "E:/codex-test-materials/xlang-lsp-0172-code-inlay-20261202/windows-sdk-native-paint/transcript.json",
+      "sha256": "1357f92153f81f9db89c41eababc81cc35de9229857cc8aa882be65dfb7f7742"
+    },
+    "regressions": {
+      "path": "E:/codex-test-materials/xlang-lsp-0172-code-inlay-20261202/windows-sdk-regressions/result.json",
+      "sha256": "14e16bd72f7536f353237e3d755260d79b5feecb02a8aeab36d6b3fb1a271644"
+    },
+    "regressionTests": [
+      "xui_code_edit_viewport_test",
+      "xui_code_edit_test",
+      "xui_code_edit_padding_test",
+      "xui_code_edit_inlay_test",
+      "xui_code_edit_long_line_test",
+      "xui_code_edit_gutter_test",
+      "xui_style_code_edit_test"
+    ]
+  },
+  "linux_x64": {
+    "runtime": {
+      "path": "/var/tmp/xlang-xui-inlay-0172-local/ide-sdk/libxge.so",
+      "sha256": "d3850ffb06f3125ba24045ad82071eff2e318159f8ce12a84311cb77df0ff17e"
+    },
+    "buildReport": {
+      "path": "E:/codex-test-materials/xlang-lsp-0172-code-inlay-20261202/linux-sdk/build-report.json",
+      "sha256": "d8777a4ff88fc220f0175ad7dad100026d1a5b1eaba698e7cc09d8335a2343db"
+    },
+    "buildLog": {
+      "path": "E:/codex-test-materials/xlang-lsp-0172-code-inlay-20261202/linux-sdk/linux-sdk-build.log",
+      "sha256": "9a52fc426da46d1dbbaa3d13f237ff54cf470447f43f15fcb3efc374bcbfce47"
+    },
+    "nativePaint": {
+      "path": "E:/codex-test-materials/xlang-lsp-0172-code-inlay-20261202/linux-sdk/native-paint-result.json",
+      "sha256": "fc39b6749bb9587eff4c3b968d276ec64892fab850750587d371f5e2ae76daf0"
+    },
+    "transcript": {
+      "path": "E:/codex-test-materials/xlang-lsp-0172-code-inlay-20261202/linux-sdk/native-paint-transcript.json",
+      "sha256": "b3b26ee188980ecf79a20c46db9962ffbaf75b3e56cc30717ae214015f04016a"
+    },
+    "regressions": {
+      "path": "E:/codex-test-materials/xlang-lsp-0172-code-inlay-20261202/linux-sdk/regressions-result.json",
+      "sha256": "825d9fdf7c94a3bdd3cdef66a3a3f7c1dd3a2a216a7b4c42408e8b3bf52f7295"
+    },
+    "regressionTests": [
+      "xui_code_edit_viewport_test",
+      "xui_code_edit_test",
+      "xui_code_edit_padding_test",
+      "xui_code_edit_inlay_test",
+      "xui_code_edit_gutter_test",
+      "xui_style_code_edit_test"
+    ],
+    "cacheReuseFullSdk": {
+      "path": "E:/codex-test-materials/xlang-lsp-0172-code-inlay-20261202/linux-sdk/cache-test.log",
+      "sha256": "acffef1715f76a1a1ef9c90845bedef7b4932823ac73df9704e87452b41d0d61"
+    },
+    "cacheReuseSanitized": {
+      "path": "E:/codex-test-materials/xlang-lsp-0172-code-inlay-20261202/linux-headless/cache-test-result.json",
+      "sha256": "61e87f46f4724ecd61eae63cd8ab554f5e1fa70b91c1df59a7bd08cd7c8fac4a"
+    }
+  },
+  "painted": [
+    {
+      "scene": "top",
+      "version": 1,
+      "painted": 7
+    },
+    {
+      "scene": "folded",
+      "version": 1,
+      "painted": 7
+    },
+    {
+      "scene": "bottom",
+      "version": 1,
+      "painted": 7
+    },
+    {
+      "scene": "edited",
+      "version": 2,
+      "painted": 7
+    }
+  ],
+  "staleVersionError": -32602,
+  "latencyWinX64": {
+    "documentLines": 100000,
+    "visibleLinesPerTrial": 54,
+    "output": {
+      "path": "E:/codex-test-materials/xlang-lsp-0172-code-inlay-20261202/windows-inlay-latency/samples.jsonl",
+      "sha256": "85d7e47587794649268aec0fcbd4db4483a9a26e7becc3bd00a527ed11b72c79"
+    },
+    "fixture": {
+      "path": "E:/codex-test-materials/xlang-lsp-0172-code-inlay-20261202/code-inlay-latency.c",
+      "sha256": "fa5aff01d3d1a4f9f89b9121110350cfabd190ae527d47de87f12a245bc2b8d7"
+    },
+    "samples": [
+      {
+        "hints": 0,
+        "firstLine": 1000,
+        "trials": 400,
+        "visibleRows": 21600,
+        "apply": {
+          "p50Ms": 0.0007,
+          "p95Ms": 0.0009,
+          "maxMs": 0.0015
+        },
+        "render": {
+          "p50Ms": 0.3656,
+          "p95Ms": 0.5322,
+          "maxMs": 1.0301
+        }
+      },
+      {
+        "hints": 1,
+        "firstLine": 2000,
+        "trials": 400,
+        "visibleRows": 21600,
+        "apply": {
+          "p50Ms": 0.0343,
+          "p95Ms": 0.0543,
+          "maxMs": 0.1728
+        },
+        "render": {
+          "p50Ms": 0.1911,
+          "p95Ms": 0.2985,
+          "maxMs": 0.6156
+        }
+      },
+      {
+        "hints": 1,
+        "firstLine": 3000,
+        "trials": 400,
+        "visibleRows": 21600,
+        "apply": {
+          "p50Ms": 0.0362,
+          "p95Ms": 0.0493,
+          "maxMs": 0.3636
+        },
+        "render": {
+          "p50Ms": 0.205,
+          "p95Ms": 0.2864,
+          "maxMs": 0.8734
+        }
+      },
+      {
+        "hints": 0,
+        "firstLine": 4000,
+        "trials": 400,
+        "visibleRows": 21600,
+        "apply": {
+          "p50Ms": 0.0008,
+          "p95Ms": 0.001,
+          "maxMs": 0.0071
+        },
+        "render": {
+          "p50Ms": 0.3828,
+          "p95Ms": 0.5543,
+          "maxMs": 1.6053
+        }
+      }
+    ]
+  }
+}
