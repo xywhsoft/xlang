@@ -1,0 +1,67 @@
+{
+  "status": "performance-pending",
+  "installedVersion": "0.110",
+  "candidateVersion": "0.136",
+  "candidate": {
+    "path": "E:/codex-test-materials/xlang-lsp-0177-node-share-layout-20261202/candidate-report.json",
+    "sha256": "d1761fa85208bebadaa1881e013e513e7da829a8b6b4500b602c7d6c352f1f6a"
+  },
+  "readiness": {
+    "path": "E:/codex-test-materials/xlang-lsp-0177-node-share-layout-20261202/release-readiness.json",
+    "sha256": "4c918dc9c472dd9140f4549e3f6791a0a4e29d58ca3ab95ab6a214296fee5fe8"
+  },
+  "pendingCheck": "same-version calibration",
+  "comparison": {
+    "qualification": {
+      "path": "E:/codex-test-materials/xlang-lsp-0177-node-share-layout-20261202/windows-release-comparison/qualification.json",
+      "sha256": "d43070df776eded7fc78f3d3e4182f3075f1c5b504069d94339b3f71394c6a0c"
+    },
+    "result": {
+      "path": "E:/codex-test-materials/xlang-lsp-0177-node-share-layout-20261202/windows-release-comparison/benchmark/result.json",
+      "sha256": "763f4e574d0ea468669073d5c4e2e2162c192eb0e6ae1e7489b01154b939181b"
+    },
+    "plan": {
+      "path": "E:/codex-test-materials/xlang-lsp-0177-node-share-layout-20261202/windows-release-comparison/benchmark/plan.json",
+      "sha256": "7496b0d5a45c5d02d8fa621fc56a78b2788416b3c2e98f0080227be72f3ad10e"
+    },
+    "requests": 1440,
+    "processes": 96,
+    "cases": 12,
+    "gatesPassed": 96,
+    "gates": 96,
+    "minimumAvailableCommitGiB": 7.333000183105469,
+    "maximumCandidateCachedP50Ms": 1.886
+  },
+  "hotTrailingComment512Ms": {
+    "512-single-trailing-comment": {
+      "baseline": {
+        "p50": 571.7676,
+        "p95": 784.5616
+      },
+      "candidate": {
+        "p50": 100.6092,
+        "p95": 132.457
+      }
+    },
+    "512-imported-trailing-comment": {
+      "baseline": {
+        "p50": 832.9351,
+        "p95": 1063.1675
+      },
+      "candidate": {
+        "p50": 166.4457,
+        "p95": 221.6107
+      }
+    }
+  },
+  "priorIndependentCalibration": {
+    "receipt": {
+      "path": "D:/GIT/x-lang/dev/release-materials/provenance/lsp-win-calibration-eight-pairs-20261202.json",
+      "sha256": "2dddd8d6a889941f5f539969d1fbc3066da806a094a0e7b842431e5190965a0e"
+    },
+    "baselineImageSha256": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+    "gates": 84,
+    "failed": 21,
+    "pairsPerCase": 8
+  }
+}

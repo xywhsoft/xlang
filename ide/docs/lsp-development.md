@@ -10,6 +10,8 @@ Windows 与 Linux 各通过 156 次新旧候选 stdio 对照、5 组原生测试
 
 Windows 12 场景共核对 1,440 次请求和 96 个进程，96 项门槛通过 85 项。480 对字面量及声明请求的原始 IR、派生 IR 和持久 IR 工作计数一致。两平台编译确认普通 IR 结果的原尺寸及 12 个成员偏移，Windows 三个原始构建入口的指令字节一致。首版原型的 20 项超限也随原始结果保留。随包状态为 `performance-pending`。[第二版验收记录](../../dev/release-materials/provenance/lsp-exact-node-sharing-20261203.json) [首版原型记录](../../dev/release-materials/provenance/lsp-exact-node-sharing-prototype-20261202.json)
 
+配套候选与 Windows 发布版 0.110 的正式对照通过全部 96 项门槛，完成 1,440 次请求及 96 个进程。12 个场景中最慢的候选缓存请求 P50 为 1.89 ms。512 函数导入样例的尾注释热编辑 P50 从 832.94 ms 降至 166.45 ms，这是从发布版到整个候选的累计差异。随包资格仍待通过同版本校准。[发布基线对照记录](../../dev/release-materials/provenance/lsp-node-sharing-release-comparison-20261203.json)
+
 ## IR 类型前缀校验实验
 
 原型使用原字节格式逐段比较类型池，省去函数缓存命中和新片段构建后的临时编码缓冲区。Windows 新旧候选在 720 对请求中的语义结果与原始 IR 计数一致。根据复用及成功捕获计数，本轮少做 112,528 次命中前编码和 13,680 次构建后编码。单进程探针用真实 13 类型的池做对照，新建缓冲区、逐段比较和复用缓冲区每次的中位耗时分别为 3.25、1.81 和 1.80 微秒。
