@@ -27,6 +27,22 @@ PHASE_IR_DIGESTS=(PHASE_IR_SHA256,'5c7a46e13b8f774c0fd27c3d66fc9c064aafc73b20386
     pins['src/ir/xl6_ir.c'] for pins in (FINAL_PINS,CURRENT_PINS,PROJECTION_PINS,OWNERSHIP_PINS,*XGE_LAYOUTS))
 
 
+def share_async_declaration_walk(source):
+    from check_native_bridge_catalog import function
+    name='xl6IrInternAsyncInvocationTypes'
+    body=function(source,name)
+    digest=hashlib.sha256(body.encode()).hexdigest()
+    if digest!='bddc4e6fb0943efa588b316399ae20f62589dc6d64977dfb13d524972bdc1856':
+        return source,dict(enabled=False,sourceSha256=digest)
+    visit=body.replace(name,'xlsIrVisitAsyncInvocationTypes')
+    visit=visit.replace('const XL6_AstNode* source)', 'const XL6_AstNode* source, int* found)')
+    visit=visit.replace('    if (source->kind == XL6_AST_ASYNC_FUNC &&',
+                        '    if (source->kind == XL6_AST_ASYNC_FUNC) *found = 1;\n'
+                        '    if (source->kind == XL6_AST_ASYNC_FUNC &&')
+    visit=visit.replace('root, source->children[i])', 'root, source->children[i], found)')
+    return source.replace(body,visit+'\n#include "analysis/frontend_ir_async.inc"',1),dict(enabled=True,sourceSha256=digest)
+
+
 def derive(frontend:Path,output:Path,*,phases=False,ir_source=None):
     audited=index_profile(frontend)
     ast=frontend/'src/ast/xl6_ast.h'
@@ -123,6 +139,8 @@ def derive(frontend:Path,output:Path,*,phases=False,ir_source=None):
     else:
         source+='\n#include "analysis/frontend_ir_pipeline.inc"\n'
         pipeline=dict(enabled=False,reason='Complete native phase producer required')
+    async_walk=dict(enabled=False)
+    if phases:source,async_walk=share_async_declaration_walk(source)
     dependency=Path(__file__).with_name('native_ir_pipeline_overlay.py')
     audited[str(dependency)]=hashlib.sha256(dependency.read_bytes()).hexdigest()
     dependency=Path(__file__).with_name('native_ir_pipeline_nodes.py')
@@ -134,6 +152,9 @@ def derive(frontend:Path,output:Path,*,phases=False,ir_source=None):
     audited[str(dependency)]=hashlib.sha256(dependency.read_bytes()).hexdigest()
     dependency=dependency.with_name('frontend_ir_type_resource.inc')
     audited[str(dependency)]=hashlib.sha256(dependency.read_bytes()).hexdigest()
+    if async_walk['enabled']:
+        dependency=dependency.with_name('frontend_ir_async.inc')
+        audited[str(dependency)]=hashlib.sha256(dependency.read_bytes()).hexdigest()
     compiled.write_text(source,encoding='utf8',newline='\n')
     return selected,compiled,dict(source=str(selected),sourceSha256=hashlib.sha256(selected.read_bytes()).hexdigest(),
         baseFrontendSource=str(original),baseFrontendSourceSha256=audited[str(original)],
@@ -144,6 +165,7 @@ def derive(frontend:Path,output:Path,*,phases=False,ir_source=None):
         exitProduction=exit_production,
         exitRangeProduction=exit_range,
         nativePipeline=pipeline,
+        asyncInvocationTraversal=async_walk,
         parameterMasks=parameter_overlay,
         classifierAdmission=classifier_overlay,
         topologyObserver=topology_overlay,

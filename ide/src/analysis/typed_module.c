@@ -3,7 +3,9 @@
 #include <xrt.h>
 struct xls_typed_input_identity {xatomic32 references;};
 typedef struct xls_typed_forest xls_typed_forest;
-struct xls_typed_function {xatomic32 references,offsetPrefix;XL6_AstNode* root;xls_typed_forest* forest;};
+struct xls_typed_function {xatomic32 references,shape;XL6_AstNode* root;xls_typed_forest* forest;};
+#define XLS_TYPED_NO_ASYNC (UINT32_C(1)<<31)
+#define XLS_TYPED_OFFSET_PREFIX_MASK (XLS_TYPED_NO_ASYNC-1)
 /* Only teardown is serialized. Original non-atomic source references and XRT
  * pools can span sibling subtrees. This record owns no module/root/check and
  * retains no sibling payload after that sibling's last function reference. */
@@ -27,7 +29,7 @@ static xls_typed_forest* forestCreate(XL6_AstNode* root)
     xrtAtomic32Init(&forest->references,(int32)count+1);forest->slots=root->childCount;forest->bytes=bytes;
     for(size_t i=0;i<root->childCount;++i)if(function(root->children[i])){
         xls_typed_function* f=&forest->functions[i];f->root=root->children[i];f->forest=forest;xrtAtomic32Init(&f->references,1);
-        xrtAtomic32Init(&f->offsetPrefix,0);
+        xrtAtomic32Init(&f->shape,0);
     }
     return forest;
 }
@@ -47,7 +49,7 @@ void xlsTypedFunctionRelease(xls_typed_function* f)
 const XL6_AstNode* xlsTypedFunctionRoot(const xls_typed_function* f){return f ? f->root : NULL;}
 int xlsTypedFunctionOffsetPrefix(const xls_typed_function* function,size_t* bytes)
 {
-    uint32_t prefix=xrtAtomic32Load(&function->offsetPrefix,XMEMORY_RELAXED);
+    uint32_t prefix=xrtAtomic32Load(&function->shape,XMEMORY_RELAXED)&XLS_TYPED_OFFSET_PREFIX_MASK;
     if(!prefix)return 0;
     *bytes=prefix-1;
     return 1;
@@ -56,8 +58,12 @@ void xlsTypedFunctionRememberOffsetPrefix(xls_typed_function* function,size_t by
 {
     /* Concurrent verifiers of this immutable tree compute the same scalar.
      * There is no accompanying state to publish or synchronize. */
-    if(bytes<UINT32_MAX)xrtAtomic32Store(&function->offsetPrefix,(uint32_t)bytes+1,XMEMORY_RELAXED);
+    if(bytes<XLS_TYPED_OFFSET_PREFIX_MASK)xrtAtomic32FetchOr(&function->shape,(uint32_t)bytes+1,XMEMORY_RELAXED);
 }
+int xlsTypedFunctionHasNoAsyncDeclarations(const xls_typed_function* function)
+{return (xrtAtomic32Load(&function->shape,XMEMORY_RELAXED)&XLS_TYPED_NO_ASYNC)!=0;}
+void xlsTypedFunctionRememberNoAsyncDeclarations(xls_typed_function* function)
+{xrtAtomic32FetchOr(&function->shape,XLS_TYPED_NO_ASYNC,XMEMORY_RELAXED);}
 size_t xlsTypedFunctionMetadataBytes(const xls_typed_function* f){return f ? f->forest->bytes : 0;}
 const void* xlsTypedFunctionMetadataOwner(const xls_typed_function* f){return f ? f->forest : NULL;}
 size_t xlsTypedFunctionKnownBytes(const xls_typed_function* f)

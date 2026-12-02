@@ -232,6 +232,50 @@ static const XL6_AstNode* named(const XL6_AstNode* root,const char* name)
     }
     return NULL;
 }
+static int asyncInvocations(void)
+{
+    static const char declarations[]=
+        "async func addLater(int value) as int\r\n"
+        " return value+1\r\n"
+        "end\r\n"
+        "class AsyncCounter\r\n"
+        " async func read(int value) as int\r\n"
+        "  return value+2\r\n"
+        " end\r\n"
+        "end\r\n"
+        "async func total(int value) as int\r\n"
+        " AsyncCounter counter=AsyncCounter()\r\n"
+        " future<int> left=addLater(value)\r\n"
+        " future<int> right=counter.read(value)\r\n"
+        " return (await left)+(await right)\r\n"
+        "end\r\n";
+    char* path=xrtPathAbs("native-async-invocations.xl");
+    xls_check_session* session=xlsCheckSessionCreate(NULL);
+    CHECK(path && session);
+    xls_analysis_document doc={"entry",path,NULL,1,1};
+    xls_semantic_check* first=NULL;
+    for(unsigned v=0;v<4;++v){
+        xstrbuf text={0};
+        char* base=source(v,0,0);CHECK(base);
+        CHECK(xrtStrBufAppend(&text,(xstrview){base,3}) &&
+              xrtStrBufAppend(&text,xrtStrView(declarations)) &&
+              xrtStrBufAppend(&text,xrtStrView(base+3)));
+        xrtFree(base);
+        xls_semantic_check* current=update(session,&doc,1,text.Data);
+        xrtStrBufFree(&text);
+        CHECK(current && xlsSemanticCheckInfo(current).accepted && complete(current,&doc,1));
+        if(!first){
+            first=current;
+        }else{
+            CHECK(xlsSemanticCheckNativeWork(current).reused>=60 &&
+                  named(xlsSemanticCheckAst(first),"helper_5")==named(xlsSemanticCheckAst(current),"helper_5"));
+            xlsSemanticCheckDestroy(current);
+        }
+    }
+    xlsCheckSessionDestroy(session);
+    CHECK(xlsSemanticCheckValidate(first));
+    xlsSemanticCheckDestroy(first);xlsTextRelease(doc.text);xrtFree(path);return 1;
+}
 static int interop(int owned)
 {
     char* path=xrtPathAbs(owned ? "native-owned.xl" : "native-record.xl");xls_check_session* session=xlsCheckSessionCreate(NULL);CHECK(path && session);
@@ -449,7 +493,8 @@ int main(int argc,char** argv)
     if(argc>2 || (argc==2 && strcmp(argv[1],"--expect-eager") && strcmp(argv[1],"--expect-no-geometry")))return 2;
     expectEager=argc==2 && !strcmp(argv[1],"--expect-eager");expectNoGeometry=argc==2 && !strcmp(argv[1],"--expect-no-geometry");
     xrtAtomic32Init(&checks,0);if(!editing())return 1;
-    if(!expectEager && (!backing() || !budgets() || !partial() || !large() || !interop(0) || !interop(1) || !importedPrefix()))return 1;
+    if(!expectEager && (!backing() || !budgets() || !partial() || !large() ||
+       !asyncInvocations() || !interop(0) || !interop(1) || !importedPrefix()))return 1;
     if(!expectEager && (!geometryEdits(0) || !geometryEdits(1) || !geometryEdits(2)))return 1;
     if(!offsetEdits())return 1;
     printf("analysis_native_borrow_test passed:%u checks;actual ordinary native root identity,complete fresh AST/index/IR parity,region/symbol eager retries,lifetime\n",xrtAtomic32Load(&checks,XMEMORY_RELAXED));return 0;

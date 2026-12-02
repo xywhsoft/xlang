@@ -25,6 +25,9 @@ const XL6_AstNode* xlsTypedFunctionRoot(const xls_typed_function*);
  * Callers still establish source equality for each edit before sharing it. */
 int xlsTypedFunctionOffsetPrefix(const xls_typed_function*,size_t* bytes);
 void xlsTypedFunctionRememberOffsetPrefix(xls_typed_function*,size_t bytes);
+/* Set only after visiting every lexical child of this owned function. */
+int xlsTypedFunctionHasNoAsyncDeclarations(const xls_typed_function*);
+void xlsTypedFunctionRememberNoAsyncDeclarations(xls_typed_function*);
 /* Known metadata shared by siblings;conservatively charge it in FULL to a
  * retained function. Native XRT pool backing is outside this local count. */
 size_t xlsTypedFunctionMetadataBytes(const xls_typed_function*);
