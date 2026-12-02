@@ -1,0 +1,54 @@
+// 先进入 examples/learn/extlibs/xge3d/ 再运行 xl run 37_retire_model_with_an_operation_budget.xl
+// 需要启用三维的 XGE3D 3.0.0、桌面 OpenGL 和 lesson-triangle.gltf。
+// 预期依次输出 true、true。程序打开窗口并在一个帧回调后退出。
+// 首步预算改成 1，再检查是否已有操作完成。
+
+import xge
+import xge3d
+from xge3d import ModelRetirement
+
+func startRetirement() as ModelRetirement
+    // 此模型只有当前持有者，可将其资源交给分步回收器。
+    auto model = xge3d.loadModel("lesson-triangle.gltf")
+    try
+        return model.beginRetirement()
+    finally
+        model.close()
+    end
+end
+
+xge.init(160, 120, "Model retirement")
+try
+    xge.run(func() as c_int
+        assert xge.begin() == xge.XGE_OK
+        try
+            auto cursor = startRetirement()
+            try
+                auto budget = xge3d.Xge3dReleaseBudget()
+                budget.operations = c_size(0)
+                auto done = cursor.step(budget)
+                println(cursor.info().operations == 0)
+
+                budget.operations = c_size(1)
+                for turn in range(32)
+                    if done != 0 then break end
+                    auto previous = cursor.info().operations
+                    done = cursor.step(budget)
+                    // 在同一个图形线程上，每一步只回收不超过一个操作。
+                    assert cursor.info().operations <= previous + c_size(1)
+                end
+                assert done == 1
+                auto progress = cursor.info()
+                println(progress.operations == progress.total_operations and progress.completed != 0)
+            finally
+                cursor.close()
+            end
+        finally
+            assert xge.nativeEnd() == xge.XGE_OK
+        end
+        return c_int(1)
+    end)
+finally
+    xge.setFrameCallback(null)
+    xge.unit()
+end

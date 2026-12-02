@@ -1,0 +1,45 @@
+// 先进入 examples/learn/extlibs/xge3d/ 再运行 xl run 32_take_an_async_node_model.xl
+// 需要启用三维的 XGE3D 3.0.0。此课全程在 CPU 上运行。 保留配套的 lesson-nodes.gltf。
+// 预期依次输出 Marker、0。
+// 将读取的源下标改为 0，确认返回 Entry。
+
+import xge3d
+import xge
+
+auto loader = xge3d.createModelLoader()
+try
+    // 这个素材只有节点，无网格和纹理，所以无需 OpenGL 上传即可就绪。
+    auto request = loader.request("lesson-nodes.gltf")
+    bool taken = false
+    try
+        auto upload = xge3d.Xge3dUploadBudget()
+        upload.bytes = uint64(4096)
+        upload.operations = c_uint(4)
+
+        // 即使工作线程未能及时完成，程序也可以退出并释放请求。
+        for attempt in range(1000)
+            loader.pump(upload)
+            auto status = loader.status(request)
+            if status.state == xge.XGE3D_REQUEST_READY then
+                auto model = loader.take(request)
+                taken = true
+                try
+                    println(model.nodeName(c_size(1)))
+                    println(model.info().primitive_count)
+                finally
+                    model.close()
+                end
+                break
+            end
+            if status.state == xge.XGE3D_REQUEST_FAILED or status.state == xge.XGE3D_REQUEST_CANCELLED then
+                throw ValueError f"Model request ended with status {int(status.result)}"
+            end
+            time.sleep(10)
+        end
+        assert taken, "Timed out waiting for model"
+    finally
+        if not taken then loader.release(request) end
+    end
+finally
+    loader.close()
+end

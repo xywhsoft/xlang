@@ -1,0 +1,28 @@
+// xl run examples/learn/extlibs/xge3d/36_sample_scaled_terrain_height.xl
+// 需要启用三维的 XGE3D 3.0.0。此课全程在 CPU 上运行。
+// 预期依次输出 50、100。
+// 把高度缩放改为 1，确认中心和右侧高度各是多少。
+
+import xge3d
+import xge
+
+// 两行都从 0 上升到 2。U16 按小端顺序写入两个字节。
+bytes heights = b"\x00\x00\x02\x00\x00\x00\x02\x00"
+auto options = xge3d.terrainOptions()
+options.width = c_size(2)
+options.depth = c_size(2)
+options.format = xge.XGE3D_HEIGHT_U16
+options.height_scale = c_float(0.5)
+options.lod_count = c_int(1)
+
+auto terrain = xge3d.createTerrain(heights, options)
+try
+    auto middle, average, normal = terrain.sample(0, c_float(0.5), c_float(0.5))
+    auto edge, high, edgeNormal = terrain.sample(0, c_float(1), c_float(0.5))
+    assert middle == xge.XGE_OK and edge == xge.XGE_OK
+    // 用整数显示高度乘 100 的结果，保留半个高度单位。
+    println(int(average * c_float(100)))
+    println(int(high * c_float(100)))
+finally
+    terrain.close()
+end

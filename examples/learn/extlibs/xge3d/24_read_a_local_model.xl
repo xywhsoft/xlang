@@ -1,0 +1,17 @@
+// 先进入 examples/learn/extlibs/xge3d/ 再运行 xl run 24_read_a_local_model.xl
+// 需要启用三维的 XGE3D 3.0.0。此课全程在 CPU 上运行。 保留配套的 lesson-triangle.gltf。
+// 预期依次输出 3、1、Triangle。
+// 改读下标 0 的源节点名称，预测第三行。
+
+import xge3d
+
+auto model = xge3d.loadModel("lesson-triangle.gltf")
+try
+    auto info = model.info()
+    // 模型信息统计源文件。第 1 号源节点使用唯一的三角形网格。
+    println(info.node_count)
+    println(info.primitive_count)
+    println(model.nodeName(c_size(1)))
+finally
+    model.close()
+end

@@ -2,7 +2,7 @@
 
 [返回扩展库路线](../README.md#图形与界面)
 
-课程使用 Windows 或 Linux 发行目录中启用三维功能的 `xge3d` 3.0.0。粒子三课需要该包的粒子功能。所有练习在 CPU 上运行，使用源码自身创建的坐标、几何和颜色。每节开头有命令与练习。从仓库根目录运行时，用当前平台的 `release/win_x64/xl.exe` 或 `release/linux_x64/xl` 代替命令中的 `xl`。
+课程使用 Windows 或 Linux 发行目录中启用三维功能的 `xge3d` 3.0.0。粒子、异步加载与动画课需要发行包启用对应功能。每节开头有命令与练习。前六个章节在 CPU 上运行，模型回收课使用桌面 OpenGL，运行后自动关闭窗口。从仓库根目录运行时，用当前平台的 `release/win_x64/xl.exe` 或 `release/linux_x64/xl` 代替命令中的 `xl`。
 
 ## 坐标和查询
 
@@ -38,5 +38,44 @@
 3. [写入和清除节点的投影标志](19_set_node_shadow_flags.xl)
 4. [用每步节点上限分批删除子树](20_retire_subtree_with_node_budget.xl)
 5. [从另一个引用读回共享的解码配额](22_read_shared_decode_budget.xl)
+
+## 模型加载与场景实例
+
+带素材的课程从本目录读取配套 glTF。从仓库根目录进入课程目录后，可按以下方式运行第一课。
+
+```powershell
+Set-Location examples/learn/extlibs/xge3d
+../../../../release/win_x64/xl.exe run 24_read_a_local_model.xl
+```
+
+```sh
+cd examples/learn/extlibs/xge3d
+../../../../release/linux_x64/xl run 24_read_a_local_model.xl
+```
+
+从发行目录进入课程目录时，编译器在四级父目录，路径用 `../../../../xl.exe` 或 `../../../../xl`。
+
+1. [读取本地模型的节点和图元数量](24_read_a_local_model.xl)
+2. [从字节加载内嵌缓冲区的模型](25_load_model_from_bytes.xl)
+3. [通过模型的源下标寻找场景中的实例节点](26_look_up_a_selected_model_node.xl)
+4. [查看两个等效路径的缓存命中](27_reuse_a_cached_model_path.xl)
+5. [关闭缓存后使用已取得的模型](28_keep_model_after_closing_cache.xl)
+6. [按节点预算推进实例构建，完成后发布](29_publish_a_stepped_model_instance.xl)
+7. [从列数据创建父子节点](30_build_scene_from_node_columns.xl)
+8. [把场景引用的模型别名解析为已加载的模型](31_resolve_a_scene_model_alias.xl)
+9. [在异步请求就绪后取出节点模型](32_take_an_async_node_model.xl)
+
+## 动画与地形
+
+1. [读取剪辑时长和轨道数量](33_read_clip_duration_and_tracks.xl)
+2. [播放半秒，核对关节平移](34_sample_a_playing_clip.xl)
+3. [观察循环播放与停在末尾的差异](35_compare_clip_loop_and_stop.xl)
+4. [在固定高度样本之间插值](36_sample_scaled_terrain_height.xl)
+
+本目录的 `lesson-triangle.gltf` 含一个三角形和一个未选入场景的备用节点，`lesson-nodes.gltf` 只有两个节点，`lesson-motion.gltf` 含三角形、两个关节和一条一秒的平移轨道。网格和动画缓冲区内嵌在 glTF，运行时只需本目录的文件。
+
+## 图形线程上的资源回收
+
+[按操作预算分步回收模型](37_retire_model_with_an_operation_budget.xl) 使用桌面 OpenGL。课例先验证零操作预算会暂停回收，再完成回收并在一帧后关闭窗口。用验收工具运行这一课时，加入 `--with-graphics`。Linux 验收使用 Xvfb 和 Mesa 软件渲染。
 
 [原版脚本与课程对照](legacy-topics.md)

@@ -1,0 +1,42 @@
+// 先进入 examples/learn/extlibs/xge3d/ 再运行 xl run 29_publish_a_stepped_model_instance.xl
+// 需要启用三维的 XGE3D 3.0.0。此课全程在 CPU 上运行。 保留配套的 lesson-triangle.gltf。
+// 预期依次输出 true、Triangle。
+// 在发布后查找源下标 0，确认能读回 Display。
+
+import xge3d
+import xge
+from xge3d import Scene, ModelInstanceBuilder
+
+func startBuild(Scene scene) as ModelInstanceBuilder
+    auto model = xge3d.loadModel("lesson-triangle.gltf")
+    try
+        return scene.beginInstantiate(model)
+    finally
+        model.close()
+    end
+end
+
+auto scene = xge3d.createScene()
+try
+    auto builder = startBuild(scene)
+    try
+        auto work = xge3d.Xge3dWorkBudget()
+        work.nodes = c_size(1)
+        auto done = builder.step(work)
+        println(done == 0)
+        for turn in range(32)
+            if done != 0 then break end
+            done = builder.step(work)
+        end
+        // 完成状态为 1，此时 take 才会发布完整的实例。
+        assert done == 1
+        auto root = builder.take()
+        auto status, node = scene.instanceNode(root, c_size(1))
+        assert status == xge.XGE_OK
+        println(scene.name(node))
+    finally
+        builder.close()
+    end
+finally
+    scene.close()
+end

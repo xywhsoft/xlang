@@ -1,0 +1,42 @@
+// 先进入 examples/learn/extlibs/xge3d/ 再运行 xl run 31_resolve_a_scene_model_alias.xl
+// 需要启用三维的 XGE3D 3.0.0。此课全程在 CPU 上运行。 保留配套的 lesson-triangle.gltf。
+// 预期依次输出 shape、6。
+// 把场景中 Holder 的位移改成 7，预测 Triangle 的世界 X。
+
+import xge3d
+import xge
+from xge import ResourcePath
+from xge3d import Mesh3D, Material3D, SceneModelOutput
+
+auto model = xge3d.loadModel("lesson-triangle.gltf")
+try
+    auto scene = xge3d.createScene()
+    try
+        auto defaults = xge3d.sceneNodeDefaults()
+        auto placed = defaults.transform
+        placed.position.x = c_float(4)
+        array<string?> names = ["Holder"]
+        array<c_size> parents = [defaults.parent]
+        array<Mesh3D?> meshes = [null]
+        array<Material3D?> materials = [null]
+        array<c_uint> flags = [defaults.flags]
+        array<string?> modelUris = ["shape"]
+
+        auto resolve = func(ResourcePath uri, SceneModelOutput output) as c_int
+            // 解析函数只认预先约定的名字，将已加载的模型交给调用方。
+            if uri.text != "shape" then return xge.XGE_ERROR_NOT_FOUND end
+            println(uri.text)
+            output.set(model)
+            return xge.XGE_OK
+        end
+        auto root = scene.loadColumnsWithResolver(xge3d.Xge3dNode(), resolve, names, parents,
+                                                 [placed], meshes, materials, flags, modelUris)
+        auto status, triangle = scene.find(root, "Triangle")
+        assert status == xge.XGE_OK
+        println(int(scene.worldMatrix(triangle).m[12]))
+    finally
+        scene.close()
+    end
+finally
+    model.close()
+end

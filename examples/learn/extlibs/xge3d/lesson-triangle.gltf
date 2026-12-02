@@ -1,0 +1,14 @@
+{
+  "asset": {"version":"2.0"},
+  "scene": 0,
+  "scenes": [{"nodes":[0]}],
+  "nodes": [
+    {"name":"Display","children":[1]},
+    {"name":"Triangle","mesh":0,"translation":[2,0,0]},
+    {"name":"Spare"}
+  ],
+  "meshes": [{"primitives":[{"attributes":{"POSITION":0}}]}],
+  "buffers": [{"uri":"data:application/octet-stream;base64,AAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAEAAAAAA","byteLength":36}],
+  "bufferViews": [{"buffer":0,"byteLength":36,"target":34962}],
+  "accessors": [{"bufferView":0,"componentType":5126,"count":3,"type":"VEC3","min":[0,0,0],"max":[2,2,0]}]
+}

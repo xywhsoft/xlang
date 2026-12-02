@@ -1,0 +1,43 @@
+// 先进入 examples/learn/extlibs/xge3d/ 再运行 xl run 35_compare_clip_loop_and_stop.xl
+// 需要启用三维的 XGE3D 3.0.0。此课全程在 CPU 上运行。 保留配套的 lesson-motion.gltf。
+// 预期依次输出 1000、5、250、2。
+// 把步长改为 1.5 秒，看看循环分支回到哪一帧。
+
+import xge3d
+import xge
+from xge3d import Scene, Animator, AnimationClip
+
+func readAfterStep(Scene scene, Animator animator, AnimationClip clip, c_int loop)
+    auto options = xge3d.animationOptions()
+    options.loop = loop
+    animator.playConfigured(0, clip, options)
+    animator.update(c_float(1.25))
+    auto status, tip = animator.bone("Tip")
+    assert status == xge.XGE_OK
+    println(int(animator.layerTime(0) * c_float(1000)))
+    println(int(scene.worldMatrix(tip).m[12]))
+end
+
+auto model = xge3d.loadModel("lesson-motion.gltf")
+try
+    auto clip = model.clip(c_size(0))
+    try
+        auto scene = xge3d.createScene()
+        try
+            auto animator = scene.animator(scene.instantiate(model))
+            try
+                // 步长超过剪辑长度。不循环时停在末尾，循环时从头继续。
+                readAfterStep(scene, animator, clip, 0)
+                readAfterStep(scene, animator, clip, 1)
+            finally
+                animator.close()
+            end
+        finally
+            scene.close()
+        end
+    finally
+        clip.close()
+    end
+finally
+    model.close()
+end

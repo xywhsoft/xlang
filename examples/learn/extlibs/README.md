@@ -651,7 +651,7 @@ xvfb-run -a -s '-screen 0 800x600x24' env LIBGL_ALWAYS_SOFTWARE=1 python3 -X utf
 
 ### XGE3D 3.0.0
 
-从变换矩阵和射线命中开始，再按任务练习粒子与公告板、网格与材质、场景节点和工作预算。短课使用固定数据，全程在 CPU 上运行。[XGE3D 课程](xge3d/README.md) · [原版范例对照](xge3d/legacy-topics.md)
+从变换矩阵和射线命中开始，再练习网格与材质、场景节点、模型加载与动画。课程提供固定素材，模型回收课注明桌面 OpenGL 前置条件。 [XGE3D 课程](xge3d/README.md) · [原版范例对照](xge3d/legacy-topics.md)
 
 ### XUI 3.0.0
 

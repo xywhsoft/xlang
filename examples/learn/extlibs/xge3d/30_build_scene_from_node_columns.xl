@@ -1,0 +1,31 @@
+// xl run examples/learn/extlibs/xge3d/30_build_scene_from_node_columns.xl
+// 需要启用三维的 XGE3D 3.0.0。此课全程在 CPU 上运行。
+// 预期依次输出 Lamp、5。
+// 改动第二个节点的 X 位移，核对查找到的场景节点。
+
+import xge3d
+import xge
+from xge3d import Mesh3D, Material3D
+
+auto defaults = xge3d.sceneNodeDefaults()
+auto placed = defaults.transform
+placed.position.x = c_float(5)
+array<string?> names = ["Room", "Lamp"]
+// 列表中每个下标是一行。第二行的父节点是第 0 行。
+array<c_size> parents = [defaults.parent, c_size(0)]
+array<Mesh3D?> meshes = [null, null]
+array<Material3D?> materials = [null, null]
+array<c_uint> flags = [defaults.flags, defaults.flags]
+array<string?> modelUris = [null, null]
+
+auto scene = xge3d.createScene()
+try
+    auto root = scene.loadColumns(xge3d.Xge3dNode(), names, parents, [defaults.transform, placed],
+                                 meshes, materials, flags, modelUris)
+    auto status, lamp = scene.find(root, "Lamp")
+    assert status == xge.XGE_OK
+    println(scene.name(lamp))
+    println(int(scene.worldMatrix(lamp).m[12]))
+finally
+    scene.close()
+end

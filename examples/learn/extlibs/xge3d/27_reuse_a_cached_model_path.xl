@@ -1,0 +1,22 @@
+// 先进入 examples/learn/extlibs/xge3d/ 再运行 xl run 27_reuse_a_cached_model_path.xl
+// 需要启用三维的 XGE3D 3.0.0。此课全程在 CPU 上运行。 保留配套的 lesson-triangle.gltf、lesson-nodes.gltf。
+// 预期依次输出 1、0、1、1。
+// 第二次改加载 lesson-nodes.gltf，预测命中和未命中次数。
+
+import xge3d
+
+auto cache = xge3d.createModelCache(c_size(2))
+try
+    auto first = cache.load("lesson-triangle.gltf")
+    first.close()
+    println(cache.stats().misses)
+    println(cache.stats().hits)
+
+    // 这个相对路径指向同一个文件，缓存会规范化路径。
+    auto second = cache.load("./lesson-triangle.gltf")
+    second.close()
+    println(cache.stats().misses)
+    println(cache.stats().hits)
+finally
+    cache.close()
+end

@@ -1,0 +1,16 @@
+// 先进入 examples/learn/extlibs/xge3d/ 再运行 xl run 25_load_model_from_bytes.xl
+// 需要启用三维的 XGE3D 3.0.0。此课全程在 CPU 上运行。 保留配套的 lesson-triangle.gltf。
+// 预期依次输出 1、Triangle。
+// 改读下标 2 的源节点名称，确认源文件中的备用节点也可查询。
+
+import xge3d
+
+bytes source = file.readBytes("lesson-triangle.gltf")
+// 此素材的缓冲区写在文件内，加载字节时可以省略相对资源的基址。
+auto model = xge3d.loadModel(source)
+try
+    println(model.info().primitive_count)
+    println(model.nodeName(c_size(1)))
+finally
+    model.close()
+end

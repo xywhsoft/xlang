@@ -1,0 +1,36 @@
+// 先进入 examples/learn/extlibs/xge3d/ 再运行 xl run 34_sample_a_playing_clip.xl
+// 需要启用三维的 XGE3D 3.0.0。此课全程在 CPU 上运行。 保留配套的 lesson-motion.gltf。
+// 预期依次输出 500、3。
+// 把更新步长改为 0.25 秒，预测时间和 Tip 的世界 X。
+
+import xge3d
+import xge
+
+auto model = xge3d.loadModel("lesson-motion.gltf")
+try
+    auto scene = xge3d.createScene()
+    try
+        auto instance = scene.instantiate(model)
+        auto animator = scene.animator(instance)
+        try
+            auto clip = model.clip(c_size(0))
+            try
+                animator.play(0, clip, loop = 0)
+            finally
+                clip.close()
+            end
+            animator.update(c_float(0.5))
+            auto status, tip = animator.bone("Tip")
+            assert status == xge.XGE_OK
+            println(int(animator.layerTime(0) * c_float(1000)))
+            // 关键帧的 X 值为 1 和 5，线性插值得到 3。
+            println(int(scene.worldMatrix(tip).m[12]))
+        finally
+            animator.close()
+        end
+    finally
+        scene.close()
+    end
+finally
+    model.close()
+end

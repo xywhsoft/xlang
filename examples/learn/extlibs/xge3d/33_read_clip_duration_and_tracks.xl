@@ -1,0 +1,18 @@
+// 先进入 examples/learn/extlibs/xge3d/ 再运行 xl run 33_read_clip_duration_and_tracks.xl
+// 需要启用三维的 XGE3D 3.0.0。此课全程在 CPU 上运行。 保留配套的 lesson-motion.gltf。
+// 预期依次输出 Reach、1000、1、Tip。
+// 改读源节点下标 2，预测最后一行。
+
+import xge3d
+
+auto clip = xge3d.loadClip("lesson-motion.gltf")
+try
+    auto name, duration, tracks, nodes = clip.info()
+    // duration 以秒返回。用毫秒显示这份恰好一秒的剪辑。
+    println(name)
+    println(int(duration * c_float(1000)))
+    println(int(tracks))
+    println(clip.nodeName(c_size(3)))
+finally
+    clip.close()
+end

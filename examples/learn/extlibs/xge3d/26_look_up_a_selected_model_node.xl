@@ -1,0 +1,28 @@
+// 先进入 examples/learn/extlibs/xge3d/ 再运行 xl run 26_look_up_a_selected_model_node.xl
+// 需要启用三维的 XGE3D 3.0.0。此课全程在 CPU 上运行。 保留配套的 lesson-triangle.gltf。
+// 预期依次输出 Triangle、2、true。
+// 将首次查询的源下标改成 0，再查看节点名和世界 X。
+
+import xge3d
+import xge
+
+auto model = xge3d.loadModel("lesson-triangle.gltf")
+try
+    auto scene = xge3d.createScene()
+    try
+        auto root = scene.instantiate(model)
+        auto status, node = scene.instanceNode(root, c_size(1))
+        assert status == xge.XGE_OK
+        println(scene.name(node))
+        println(int(scene.worldMatrix(node).m[12]))
+
+        // 源文件还有 Spare，但选中的场景只包含 Display 和 Triangle。
+        auto missing, spare = scene.instanceNode(root, c_size(2))
+        assert missing == xge.XGE_ERROR_NOT_FOUND
+        println(spare.slot == uint64(0))
+    finally
+        scene.close()
+    end
+finally
+    model.close()
+end

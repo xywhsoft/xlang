@@ -2,7 +2,7 @@
 
 [返回 XGE3D 课程](README.md)
 
-左列从 Windows 或 Linux 发行目录中的 `examples/xge3d/` 开始。各课使用启用三维功能的 XGE3D 3.0.0，在 CPU 上核对坐标、查询、场景状态和模拟结果。
+左列从 Windows 或 Linux 发行目录中的 `examples/xge3d/` 开始。各课使用启用三维功能的 XGE3D 3.0.0。坐标、模型和动画课使用固定 CPU 数据，模型回收课需要桌面 OpenGL。
 
 | 原版脚本 | 逐课入口 | 深入练习 |
 | --- | --- | --- |
@@ -22,3 +22,11 @@
 | `billboard_batch.xl` | [共享公告板批次](21_share_billboard_batch.xl) | 原版在窗口中用不同纹理渲染两张公告板。 |
 | `decode_budget.xl` | [读取共享解码配额](22_read_shared_decode_budget.xl) | 原版在关闭初始引用后更新配额。 |
 | `skin_palette.xl` | [比较关节移动前后的矩阵](23_capture_skin_joint_translation.xl) | 原版创建窗口，并在关闭场景后读取矩阵序列。 |
+| `model.xl` | [读取本地模型](24_read_a_local_model.xl)、[从字节加载](25_load_model_from_bytes.xl)、[查询选中的实例节点](26_look_up_a_selected_model_node.xl) | 原版使用解码配额加载模型并在窗口绘制。 |
+| `model_cache.xl` | [验证路径缓存命中](27_reuse_a_cached_model_path.xl)、[关闭缓存后使用模型](28_keep_model_after_closing_cache.xl) | 原版在同一程序验证规范化路径和存续引用。 |
+| `model_instance.xl` | [分步构建并发布实例](29_publish_a_stepped_model_instance.xl) | 原版在帧回调中分步推进。 |
+| `scene_load.xl` | [从列数据创建父子节点](30_build_scene_from_node_columns.xl)、[解析模型别名](31_resolve_a_scene_model_alias.xl) | 原版给列数据配置模型解析回调。 |
+| `model_async.xl` | [取出异步加载的节点模型](32_take_an_async_node_model.xl) | 原版还在窗口中推进带网格模型的 GPU 上传。 |
+| `animation.xl` | [读取剪辑信息](33_read_clip_duration_and_tracks.xl)、[核对半秒关节平移](34_sample_a_playing_clip.xl)、[比较两种播放方式](35_compare_clip_loop_and_stop.xl) | 原版把单独文件的动作绑定到另一份骨架。 |
+| `terrain.xl` | [插值并缩放地形高度](36_sample_scaled_terrain_height.xl) | 原版还返回采样点的法线。 |
+| `model_retirement.xl` | [按预算回收模型](37_retire_model_with_an_operation_budget.xl) | 原版每帧推进一次回收。 |

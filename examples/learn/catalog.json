@@ -5766,6 +5766,185 @@
         }
       },
       {
+        "path": "extlibs/xge3d/24_read_a_local_model.xl",
+        "title": "加载配套 glTF 并读取模型信息",
+        "stdout": "3\n1\nTriangle\n",
+        "files": [
+          "lesson-triangle.gltf"
+        ],
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge3d/25_load_model_from_bytes.xl",
+        "title": "从内存字节加载自带缓冲区的模型",
+        "stdout": "1\nTriangle\n",
+        "files": [
+          "lesson-triangle.gltf"
+        ],
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge3d/26_look_up_a_selected_model_node.xl",
+        "title": "通过源下标查询实例中的节点",
+        "stdout": "Triangle\n2\ntrue\n",
+        "files": [
+          "lesson-triangle.gltf"
+        ],
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge3d/27_reuse_a_cached_model_path.xl",
+        "title": "查看等效路径是否命中模型缓存",
+        "stdout": "1\n0\n1\n1\n",
+        "files": [
+          "lesson-triangle.gltf",
+          "lesson-nodes.gltf"
+        ],
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge3d/28_keep_model_after_closing_cache.xl",
+        "title": "关闭缓存后使用已取得的模型",
+        "stdout": "1\nTriangle\n",
+        "files": [
+          "lesson-triangle.gltf",
+          "lesson-nodes.gltf"
+        ],
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge3d/29_publish_a_stepped_model_instance.xl",
+        "title": "按节点预算推进并发布模型实例",
+        "stdout": "true\nTriangle\n",
+        "files": [
+          "lesson-triangle.gltf"
+        ],
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge3d/30_build_scene_from_node_columns.xl",
+        "title": "从列数据创建有父子关系的场景",
+        "stdout": "Lamp\n5\n",
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge3d/31_resolve_a_scene_model_alias.xl",
+        "title": "为场景中的模型引用提供解析函数",
+        "stdout": "shape\n6\n",
+        "files": [
+          "lesson-triangle.gltf"
+        ],
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge3d/32_take_an_async_node_model.xl",
+        "title": "等异步请求就绪后取出模型",
+        "stdout": "Marker\n0\n",
+        "files": [
+          "lesson-nodes.gltf"
+        ],
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge3d/33_read_clip_duration_and_tracks.xl",
+        "title": "读取动画剪辑的长度与轨道数量",
+        "stdout": "Reach\n1000\n1\nTip\n",
+        "files": [
+          "lesson-motion.gltf"
+        ],
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge3d/34_sample_a_playing_clip.xl",
+        "title": "播放半秒并读取关节平移",
+        "stdout": "500\n3\n",
+        "files": [
+          "lesson-motion.gltf"
+        ],
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge3d/35_compare_clip_loop_and_stop.xl",
+        "title": "比较循环播放与停在最后一帧",
+        "stdout": "1000\n5\n250\n2\n",
+        "files": [
+          "lesson-motion.gltf"
+        ],
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge3d/36_sample_scaled_terrain_height.xl",
+        "title": "从四个高度样本插值得到地形高度",
+        "stdout": "50\n100\n",
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge3d/37_retire_model_with_an_operation_budget.xl",
+        "title": "在图形线程上按操作预算回收模型",
+        "stdout": "true\ntrue\n",
+        "files": [
+          "lesson-triangle.gltf"
+        ],
+        "graphics": "desktop",
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
         "path": "extlibs/xui/02_read_widget_world_position.xl",
         "title": "区分控件的局部坐标和视口坐标",
         "stdout": "5\n25\n18\n",

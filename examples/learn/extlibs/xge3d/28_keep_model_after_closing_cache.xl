@@ -1,0 +1,25 @@
+// 先进入 examples/learn/extlibs/xge3d/ 再运行 xl run 28_keep_model_after_closing_cache.xl
+// 需要启用三维的 XGE3D 3.0.0。此课全程在 CPU 上运行。 保留配套的 lesson-triangle.gltf、lesson-nodes.gltf。
+// 预期依次输出 1、Triangle。
+// 改用 lesson-nodes.gltf，预测图元数和节点名。
+
+import xge3d
+from xge3d import Model3D
+
+func loadOneModel() as Model3D
+    auto cache = xge3d.createModelCache(c_size(2))
+    try
+        // load 返回模型自己的引用，关闭缓存只释放缓存持有的引用。
+        return cache.load("lesson-triangle.gltf")
+    finally
+        cache.close()
+    end
+end
+
+auto model = loadOneModel()
+try
+    println(model.info().primitive_count)
+    println(model.nodeName(c_size(1)))
+finally
+    model.close()
+end
