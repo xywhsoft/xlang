@@ -1,0 +1,135 @@
+{
+  "schema": "xlang-extlib-linalg-lerp-1",
+  "date": "2026-12-02",
+  "sourceBase": "634d7e1fe57fc2841196ad41a065a5613ec062a8",
+  "package": "linalg",
+  "installedOn": [
+    "win_x64",
+    "linux_x64"
+  ],
+  "externalPublishPerformed": false,
+  "sourceOverlay": "dev/extlibs/linalg/lerp-20261202",
+  "winLinuxPackageSourceDifference": "Only CRLF/LF of four patched text files; each installed file matches its platform-tested digest",
+  "publicApiAbiChanged": false,
+  "mainlineModified": false,
+  "algorithms": "Existing interpolation/endpoints/NaN and infinity propagation retained. Large same-sign extrapolation uses slope and term scaling by 2 to avoid premature product overflow.",
+  "releaseChecks": {
+    "win_x64": {
+      "directory": "release/win_x64/extlibs/linalg",
+      "compilerSha256": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d",
+      "baselineNativeSha256": "f1ce3c7f80229f44f9a744a5cc99189e273c378e299844b7f09fdc499333e24d",
+      "installedNativeSha256": "556f5ae4a0e4a44efd776a40462a20fda39229488748fcfbc74b3660b029fb0f",
+      "untouchedInputs": 35,
+      "phases": 38,
+      "standalonePaths": 7,
+      "oldFailures": 24,
+      "newFailures": 0,
+      "cases": 1202,
+      "existingNumericCases": 177,
+      "sanitizers": null,
+      "installedExampleOutput": [
+        "forward: -1",
+        "backward: -1"
+      ],
+      "evidence": {
+        "path": "F:/xlang-validation/linalg-lerp-20261202/windows-release.json",
+        "sha256": "460cfb20e4508d9f82ad4a45f8be81ee6cccd0782d4fed9aa1a1eeb6c1c6f55c"
+      },
+      "archive": {
+        "path": "F:/xlang-validation/linalg-lerp-20261202/linalg-win_x64.zip",
+        "bytes": 30190,
+        "sha256": "d530942eae667b151c450fb6668c93587aba167716b50d025e949456af8b1d39"
+      },
+      "files": {
+        "docs/site.html": "f36d5970319de9294d5cc3ec8a9fde8cd5f2bc4f0121e121c5ccaf10f19b0bb3",
+        "examples/calibration.expected.txt": "19634d91b3181adc58588f8bc2313ad4677157e5925d74ae9f86219f1d30a131",
+        "examples/calibration.xl": "22975cf63a2a15b1c64516a5640160543f3db79301f981fbb826782d7758ef93",
+        "examples/calibration_c.c": "6d44c544f5988efdfdfa273f44f7741f1f43fe4b5eb783a9cd055d35ab100050",
+        "examples/extrapolate.expected.txt": "b8a1d20b86d17df3706d6ddc1d157d7331bcd5cd9150b5e95a28ce06618454f8",
+        "examples/extrapolate.xl": "1e23bdddb1e3166004d86fde2d2ae731524782c67a216367c77f3ed97936e38e",
+        "examples/extrapolate_c.c": "6de1bad42b37563f07c7279862a8a4021e4b1d0b0e3d4cd309ec366f6518ac17",
+        "include/linalg_native.h": "ece7d48fca7b2d64d2a48821ed66b3dad7d46f692943c28efb079b36fdd3cce8",
+        "linalg_native.c": "556f5ae4a0e4a44efd776a40462a20fda39229488748fcfbc74b3660b029fb0f",
+        "README.md": "7d95e1324dc5a39cf4bbeb6ec586474156fc07125de09238bf9867f0090be1d9",
+        "src/linalg.xl": "3424d72127adeafbd5763cfa98c6ef2371a785ab503cb232eca71445ae820f71",
+        "test/allocations.xl": "441773bd0eb3a890976f63dd739f9e7a743700743e2de85002165e503a26c2dd",
+        "test/aot_core.xl": "9746609ed82109d6496d2e55e452d8cdb4602c18523c21acee542518412f7ca8",
+        "test/boundaries.xl": "8cc8a9171f20563be2030e8a208d297a94a997894f50f0f2e432759390487001",
+        "test/check.ps1": "df349ec236694d7451ae6921caaf38cb6b73ad46112e778860e70c7a4a1439a1",
+        "test/check.sh": "565557a08fb824e5573d2cd2accc1c8ae9fe9aff1c6ab2182fa246d11aa76084",
+        "test/exact_inverse.py": "6115cc64a1aa43a4c17dfd1e98d36583ab4136d07d99763fe685e4354931097b",
+        "test/lerp_extrapolation.xl": "b5894e4ded5f7f5835c9fd036cbaa12227b9fd0e08a0ca31b7ae0e54abd29683",
+        "test/lerp_extrapolation_c.c": "d605194f1285d5214c21e8daaea80b157108f14fc114c29905f35bc4d6c48188",
+        "test/linalg.expected.txt": "f288c4519f6934346d475ce26892034502a1ff444350bd2f3128edec2eb76a6a",
+        "test/numeric_edges.xl": "b51409582a7267c52f18308ffafced8093872bbed780709ba4c5b19a0b4ae285",
+        "test/numeric_edges_c.c": "e46b054c3bb9fce5e6ea2720eac31cf322375f121079359a988d627736459e0c",
+        "test/test_linalg.c": "7409aabb5bd428b84f234435d955d565a893da879083640085cbff1d5018ce63",
+        "test/xrt_runtime.c": "31b93b81728fbde2587de1b1b60a008248a5d086f256fd50fe44ad9c7a47b2c6",
+        "xlang.package.json": "fcb532ade1da915f0e0092c190cf2d24dfa43a0a17800869f9c153dd13074f0f"
+      }
+    },
+    "linux_x64": {
+      "directory": "release/linux_x64/extlibs/linalg",
+      "compilerSha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+      "baselineNativeSha256": "f1ce3c7f80229f44f9a744a5cc99189e273c378e299844b7f09fdc499333e24d",
+      "installedNativeSha256": "bbee24c1f2c5797cd158855c3f92c60f4188dedc5daa58b34ae0141470ccea00",
+      "untouchedInputs": 35,
+      "phases": 38,
+      "standalonePaths": 7,
+      "oldFailures": 24,
+      "newFailures": 0,
+      "cases": 1202,
+      "existingNumericCases": 177,
+      "sanitizers": [
+        "address",
+        "undefined",
+        "leak detection"
+      ],
+      "installedExampleOutput": [
+        "forward: -1",
+        "backward: -1"
+      ],
+      "evidence": {
+        "path": "F:/xlang-validation/linalg-lerp-20261202/linux-release.json",
+        "sha256": "7c7e83caf605580407eb7071037f2ee3cb956a551482e9252c95ca3d2ed86324"
+      },
+      "archive": {
+        "path": "F:/xlang-validation/linalg-lerp-20261202/linalg-linux_x64.zip",
+        "bytes": 30122,
+        "sha256": "dc24e17196fae433782e9661befb31063f750868002fa41d66f1234956a0da79"
+      },
+      "files": {
+        "README.md": "c68d33d23f1d548916cb0e8394ffb41023e9314a92bb8dbde9ec4ef476c13e87",
+        "docs/site.html": "850cc084fea81c6d400486cd6f6e81206d5a6ea5761aa5696baa77efe43265b8",
+        "examples/calibration.expected.txt": "19634d91b3181adc58588f8bc2313ad4677157e5925d74ae9f86219f1d30a131",
+        "examples/calibration.xl": "22975cf63a2a15b1c64516a5640160543f3db79301f981fbb826782d7758ef93",
+        "examples/calibration_c.c": "6d44c544f5988efdfdfa273f44f7741f1f43fe4b5eb783a9cd055d35ab100050",
+        "examples/extrapolate.expected.txt": "b8a1d20b86d17df3706d6ddc1d157d7331bcd5cd9150b5e95a28ce06618454f8",
+        "examples/extrapolate.xl": "1e23bdddb1e3166004d86fde2d2ae731524782c67a216367c77f3ed97936e38e",
+        "examples/extrapolate_c.c": "6de1bad42b37563f07c7279862a8a4021e4b1d0b0e3d4cd309ec366f6518ac17",
+        "include/linalg_native.h": "ece7d48fca7b2d64d2a48821ed66b3dad7d46f692943c28efb079b36fdd3cce8",
+        "linalg_native.c": "bbee24c1f2c5797cd158855c3f92c60f4188dedc5daa58b34ae0141470ccea00",
+        "src/linalg.xl": "3424d72127adeafbd5763cfa98c6ef2371a785ab503cb232eca71445ae820f71",
+        "test/allocations.xl": "441773bd0eb3a890976f63dd739f9e7a743700743e2de85002165e503a26c2dd",
+        "test/aot_core.xl": "9746609ed82109d6496d2e55e452d8cdb4602c18523c21acee542518412f7ca8",
+        "test/boundaries.xl": "8cc8a9171f20563be2030e8a208d297a94a997894f50f0f2e432759390487001",
+        "test/check.ps1": "df349ec236694d7451ae6921caaf38cb6b73ad46112e778860e70c7a4a1439a1",
+        "test/check.sh": "565557a08fb824e5573d2cd2accc1c8ae9fe9aff1c6ab2182fa246d11aa76084",
+        "test/exact_inverse.py": "6115cc64a1aa43a4c17dfd1e98d36583ab4136d07d99763fe685e4354931097b",
+        "test/lerp_extrapolation.xl": "b5894e4ded5f7f5835c9fd036cbaa12227b9fd0e08a0ca31b7ae0e54abd29683",
+        "test/lerp_extrapolation_c.c": "d605194f1285d5214c21e8daaea80b157108f14fc114c29905f35bc4d6c48188",
+        "test/linalg.expected.txt": "f288c4519f6934346d475ce26892034502a1ff444350bd2f3128edec2eb76a6a",
+        "test/numeric_edges.xl": "b51409582a7267c52f18308ffafced8093872bbed780709ba4c5b19a0b4ae285",
+        "test/numeric_edges_c.c": "e46b054c3bb9fce5e6ea2720eac31cf322375f121079359a988d627736459e0c",
+        "test/test_linalg.c": "7409aabb5bd428b84f234435d955d565a893da879083640085cbff1d5018ce63",
+        "test/xrt_runtime.c": "31b93b81728fbde2587de1b1b60a008248a5d086f256fd50fe44ad9c7a47b2c6",
+        "xlang.package.json": "ccde6f054f3e928b8d76ba294cfd999c2714da83b80c996511082bc09497d6eb"
+      }
+    }
+  },
+  "limitations": [
+    "No claim of correctly rounded general interpolation or measured throughput",
+    "Focused 38-phase gate, not a new run of the historical full package suite",
+    "No compiler rebuild or API catalog changes"
+  ]
+}

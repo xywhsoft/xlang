@@ -1,0 +1,31 @@
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -43,4 +43,10 @@
+ 保留端点零的符号；NaN/无穷端点仍按原算术路径传播，不替换成有限值。
+ 不对任意外推承诺有限，也不宣称完整实现 `std::lerp` 的全部性质。
++同号有限端点外推时，若 `(b-a)*t` 有溢出风险，先按半幅计算再恢复
++量级，避免能抵消的项提前变成无穷大。例如 `lerp(2^1023, 2^1022, 4)`
++返回 `-2^1023`；最终结果本身越界时仍可能返回无穷大。该公式不承诺
++任意输入的正确舍入，不依赖硬件或 CRT 的融合乘加。
++`examples/extrapolate.xl` 和 `examples/extrapolate_c.c` 用同一组数据
++演示双向外推，`test/lerp_extrapolation.xl` 是可直接运行的回归用例。
+ `angle2` 在缩放后以 `atan2(|cross|, dot)` 计算 0 至 π 的无向夹角，
+ 保留近乎平行或反向向量约 `1e-8` 弧度的差异。
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -42,4 +42,5 @@ x, y = linalg.normalize2(3.0, 4.0)</code></pre>
+     <h2 id="calibration">双语校准范例</h2>
+     <p>包内 <code>examples/calibration.xl</code> 与 <code>examples/calibration_c.c</code> 用相同输入完成插值端点、极端量级求逆和双通道测量校准；均可直接 <code>xl run</code>，核对同一三行黄金输出。有限端点保留有符号零；NaN/无穷仍按原算术传播，不承诺任意外推有限或通用条件数评估。</p>
++    <p>同号大数外推时，<code>lerp</code> 会在乘积可能溢出时先按半幅计算，避免本可抵消的中间值提前变成无穷大。<code>examples/extrapolate.xl</code> 与 <code>examples/extrapolate_c.c</code> 展示正、反两个方向的外推。最终结果越界时仍可能返回无穷大。</p>
+     <p>Windows 包级门禁 <code>release/extlibs/linalg/test/check.ps1</code> 与 Linux <code>test/check.sh</code> 核对全部十三项实际生成原型、C/XLang 边界、分配失败、177 项新增数值检查、两组双语固定输出及十条独立程序；Linux 另有 C ASan/UBSan。在 Python 可用时，用标准库有理数独立对照 2161 个矩阵，两平台均为零失败；无 Python 明确标记跳过。输入指纹、超时与失败现场均可追溯，<code>-SkipAot</code> 仅作 Windows 聚焦检查。包级签收不代表全产品回归或其他架构的发布准入。</p>
+   </section>
+diff --git a/xlang.package.json b/xlang.package.json
+--- a/xlang.package.json
++++ b/xlang.package.json
+@@ -11,3 +11,3 @@
+-    "coverage": { "mode": "suite", "tests": ["test/boundaries.xl", "test/allocations.xl", "test/numeric_edges.xl"] },
++    "coverage": { "mode": "suite", "tests": ["test/boundaries.xl", "test/allocations.xl", "test/numeric_edges.xl", "test/lerp_extrapolation.xl"] },
+     "artifact": { "kind": "source", "cSources": ["linalg_native.c"], "xlSources": ["src/linalg.xl"], "xrtModules": ["XRT_MODULE_VALUE_CONTAINER", "XRT_MODULE_MATH"] }
+ }

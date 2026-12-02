@@ -1,0 +1,15 @@
+import linalg
+
+func main(...) as int
+    float high = math.ldexp(1.0, 1023)
+    float low = high * 0.5
+    assert linalg.lerp(high, low, 4.0) == -high
+    assert linalg.lerp(low, high, -3.0) == -high
+    assert linalg.lerp(-high, -low, 4.0) == high
+    assert linalg.lerp(high, low, 0.0) == high
+    assert linalg.lerp(high, low, 1.0) == low
+    assert linalg.lerp(high, low, 0.5) == high * 0.75
+    assert linalg.lerp(high, -high, 0.5) == 0.0
+    println("linalg lerp XLang: PASS")
+    return 0
+end

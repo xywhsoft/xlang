@@ -1,0 +1,17 @@
+diff --git a/linalg_native.c b/linalg_native.c
+--- a/linalg_native.c
++++ b/linalg_native.c
+@@ -272,5 +272,12 @@ double xlin_lerp(double a, double b, double t)
+     if (signbit(a) != signbit(b)) {
+         return (1.0 - t) * a + t * b;
+     }
+-    return a + (b - a) * t;
++    double delta = b - a;
++    double weight = fabs(t);
++    /* 乘积可能越界时先按半幅相加，避免抵消前得到无穷大。 */
++    if (weight > 1.0 && isfinite(weight) && isfinite(delta) &&
++        fabs(delta) >= DBL_MAX / weight) {
++        return (a * 0.5 + (delta * 0.5) * t) * 2.0;
++    }
++    return a + delta * t;
+ }

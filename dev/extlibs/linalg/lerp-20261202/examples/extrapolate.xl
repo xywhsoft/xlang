@@ -1,0 +1,14 @@
+import linalg
+
+func main(...) as int
+    // 传感器斜率按大单位表达；外推后恢复成便于比较的量级。
+    float unit = math.ldexp(1.0, 1023)
+    float start = unit
+    float stop = unit * 0.5
+    float future = linalg.lerp(start, stop, 4.0) / unit
+    float past = linalg.lerp(stop, start, -3.0) / unit
+    assert future == -1.0 and past == future
+    println("forward:", int(future))
+    println("backward:", int(past))
+    return 0
+end
