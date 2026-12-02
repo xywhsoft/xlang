@@ -1,0 +1,11 @@
+// xl run examples/learn/extlibs/clip/03_read_preprocessing_step_names.xl
+// 需要 Windows 发行目录的 clip 1.0.0。
+// 预期输出 resize；center_crop；normalize；to_tensor。
+// 试着先查询编号 2，再从其余编号核对输出顺序。
+
+import clip
+
+// 这里只查当前包的步骤名称。输入图像需要按所用模型的实际配置处理。
+for step in [0, 1, 2, 3]
+    println(clip.preprocess(step))
+end

@@ -1,0 +1,14 @@
+// xl run examples/learn/extlibs/llama/01_scale_two_logits_with_temperature.xl
+// 需要 Windows 发行目录的 llama 1.0.0。
+// 预期输出 2.00 1.00；1.00 0.50。
+// 试着把较高的温度从 2.0 改成 4.0，比较两值的差距。
+
+import llama
+
+float higherTemperature = 2.0
+// 两个模型分数都除以同一正温度。这个接口只做缩放。
+for temperature in [1.0, higherTemperature]
+    string first = float.format(llama.applyTemperature(2.0, temperature), ".2")
+    string second = float.format(llama.applyTemperature(1.0, temperature), ".2")
+    println(first + " " + second)
+end

@@ -1,0 +1,42 @@
+// xl run examples/learn/extlibs/xfeat/03_reuse_one_prepared_query.xl
+// 需要 Windows 发行目录的 xfeat 0.1.0、包内依赖和同目录的教学夹具。
+// 预期输出 2；0；2。
+// 把搜索次数改为 1，检查查询推理仍为 0、目标推理降为 1。
+
+import xfeat
+from "./feature_fixture.xl" import writeFeatureFixture
+
+func main(...) as int
+    string work = dir.temp()
+    try
+        writeFeatureFixture(work)
+        point engine = xfeat.open(path.join(work, "query.onnx"), path.join(work, "target.onnx"), 1, 1)
+        assert engine != null, xfeat.last_error()
+        try
+            string query = path.join(work, "query.pgm")
+            string target = path.join(work, "target.pgm")
+            point prepared = xfeat.prepare_query(engine, query)
+            assert prepared != null, xfeat.last_error()
+            try
+                // 只统计准备结束后发生的推理。
+                assert xfeat.reset_stats()
+                int found = 0
+                for attempt in range(2)
+                    auto located = json.parse(xfeat.locate_json(engine, prepared, target))
+                    if bool(located["found"]) then found += 1 end
+                end
+                auto stats = json.parse(xfeat.stats_json())
+                println(found)
+                println(int(stats["query"]["count"]))
+                println(int(stats["target"]["count"]))
+            finally
+                assert xfeat.release_query(prepared)
+            end
+        finally
+            assert xfeat.close(engine)
+        end
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

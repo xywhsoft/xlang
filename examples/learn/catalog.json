@@ -1228,6 +1228,45 @@
         }
       },
       {
+        "path": "extlibs/clip/01_compare_embedding_sizes_in_the_catalog.xl",
+        "title": "从包内目录读模型和向量维度",
+        "stdout": "ViT-B/32 512\nViT-L/14 768\n",
+        "extension": {
+          "name": "clip",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/clip/02_compare_integer_vector_directions.xl",
+        "title": "比较同向与正交的短向量",
+        "stdout": "1.00\n0.00\n",
+        "extension": {
+          "name": "clip",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/clip/03_read_preprocessing_step_names.xl",
+        "title": "查询图像缩放、裁切和归一化名称",
+        "stdout": "resize\ncenter_crop\nnormalize\nto_tensor\n",
+        "extension": {
+          "name": "clip",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
         "path": "extlibs/crc32/01_compare_file_and_memory.xl",
         "title": "核对文件和内存中的 CRC-32",
         "stdout": "cbf43926\ntrue\n",
@@ -1252,6 +1291,159 @@
           "version": "1.0.0",
           "abiVersion": "1"
         }
+      },
+      {
+        "path": "extlibs/dinov3/01_read_channel_means_from_a_probe_model.xl",
+        "title": "用微型模型核对图像通道和张量形状",
+        "stdout": "[1,3]\n64\n128\n192\n",
+        "extension": {
+          "name": "dinov3",
+          "version": "0.1.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            {
+              "package": "onnxruntime",
+              "path": "bin/onnxruntime.dll"
+            },
+            {
+              "package": "onnxruntime",
+              "path": "bin/onnxruntime_providers_shared.dll"
+            },
+            {
+              "package": "onnxruntime",
+              "path": "bin/onnxruntime_xlang.dll"
+            },
+            {
+              "package": "opencv",
+              "path": "bin/opencv_world4130.dll"
+            },
+            {
+              "package": "opencv",
+              "path": "bin/opencv_xlang.dll"
+            }
+          ]
+        },
+        "platforms": [
+          "win_x64"
+        ],
+        "files": [
+          "channel_fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/dinov3/02_read_embedding_json_after_releasing_output.xl",
+        "title": "释放输出后读取保存的嵌入 JSON",
+        "stdout": "true\n3\n128\n",
+        "extension": {
+          "name": "dinov3",
+          "version": "0.1.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            {
+              "package": "onnxruntime",
+              "path": "bin/onnxruntime.dll"
+            },
+            {
+              "package": "onnxruntime",
+              "path": "bin/onnxruntime_providers_shared.dll"
+            },
+            {
+              "package": "onnxruntime",
+              "path": "bin/onnxruntime_xlang.dll"
+            },
+            {
+              "package": "opencv",
+              "path": "bin/opencv_world4130.dll"
+            },
+            {
+              "package": "opencv",
+              "path": "bin/opencv_xlang.dll"
+            }
+          ]
+        },
+        "platforms": [
+          "win_x64"
+        ],
+        "files": [
+          "channel_fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/dinov3/03_recover_from_a_wrong_input_name.xl",
+        "title": "修正模型输入名称后重试",
+        "stdout": "false\ntrue\n64\n",
+        "extension": {
+          "name": "dinov3",
+          "version": "0.1.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            {
+              "package": "onnxruntime",
+              "path": "bin/onnxruntime.dll"
+            },
+            {
+              "package": "onnxruntime",
+              "path": "bin/onnxruntime_providers_shared.dll"
+            },
+            {
+              "package": "onnxruntime",
+              "path": "bin/onnxruntime_xlang.dll"
+            },
+            {
+              "package": "opencv",
+              "path": "bin/opencv_world4130.dll"
+            },
+            {
+              "package": "opencv",
+              "path": "bin/opencv_xlang.dll"
+            }
+          ]
+        },
+        "platforms": [
+          "win_x64"
+        ],
+        "files": [
+          "channel_fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/llama/01_scale_two_logits_with_temperature.xl",
+        "title": "用同一温度缩放两个固定 logit",
+        "stdout": "2.00 1.00\n1.00 0.50\n",
+        "extension": {
+          "name": "llama",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/llama/02_find_the_last_index_in_a_top_p_prefix.xl",
+        "title": "找出累积概率达到阈值的最后一个位置",
+        "stdout": "0\n1\n2\n",
+        "extension": {
+          "name": "llama",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/llama/03_turn_average_loss_into_perplexity.xl",
+        "title": "把平均负对数似然换算为困惑度",
+        "stdout": "1.00\n2.00\n",
+        "extension": {
+          "name": "llama",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
       },
       {
         "path": "extlibs/md5/01_compare_legacy_file_digest.xl",
@@ -1306,6 +1498,174 @@
         }
       },
       {
+        "path": "extlibs/rapidocr/01_recognize_two_printed_fields.xl",
+        "title": "识别图像中的两段印刷文字",
+        "stdout": "TEST\n123\n",
+        "extension": {
+          "name": "rapidocr",
+          "version": "0.1.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            "models/ch_PP-OCRv4_det_infer.onnx",
+            "models/ch_PP-OCRv4_rec_infer.onnx",
+            "models/ch_ppocr_mobile_v2.0_cls_infer.onnx",
+            "models/ppocr_keys_v1.txt",
+            {
+              "package": "onnxruntime",
+              "path": "bin/onnxruntime.dll"
+            },
+            {
+              "package": "onnxruntime",
+              "path": "bin/onnxruntime_providers_shared.dll"
+            },
+            {
+              "package": "onnxruntime",
+              "path": "bin/onnxruntime_xlang.dll"
+            },
+            {
+              "package": "opencv",
+              "path": "bin/opencv_world4130.dll"
+            },
+            {
+              "package": "opencv",
+              "path": "bin/opencv_xlang.dll"
+            }
+          ]
+        },
+        "platforms": [
+          "win_x64"
+        ],
+        "files": [
+          "ocr_fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/rapidocr/02_inspect_recognized_items_and_positions.xl",
+        "title": "读取各识别项的文字和横向位置",
+        "stdout": "2\nTEST\n123\ntrue\n",
+        "extension": {
+          "name": "rapidocr",
+          "version": "0.1.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            "models/ch_PP-OCRv4_det_infer.onnx",
+            "models/ch_PP-OCRv4_rec_infer.onnx",
+            "models/ch_ppocr_mobile_v2.0_cls_infer.onnx",
+            "models/ppocr_keys_v1.txt",
+            {
+              "package": "onnxruntime",
+              "path": "bin/onnxruntime.dll"
+            },
+            {
+              "package": "onnxruntime",
+              "path": "bin/onnxruntime_providers_shared.dll"
+            },
+            {
+              "package": "onnxruntime",
+              "path": "bin/onnxruntime_xlang.dll"
+            },
+            {
+              "package": "opencv",
+              "path": "bin/opencv_world4130.dll"
+            },
+            {
+              "package": "opencv",
+              "path": "bin/opencv_xlang.dll"
+            }
+          ]
+        },
+        "platforms": [
+          "win_x64"
+        ],
+        "files": [
+          "ocr_fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/rapidocr/03_distinguish_blank_image_from_read_failure.xl",
+        "title": "区分空白图像和文件读取失败",
+        "stdout": "true\n0\nfalse\ntrue\n",
+        "extension": {
+          "name": "rapidocr",
+          "version": "0.1.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            "models/ch_PP-OCRv4_det_infer.onnx",
+            "models/ch_PP-OCRv4_rec_infer.onnx",
+            "models/ch_ppocr_mobile_v2.0_cls_infer.onnx",
+            "models/ppocr_keys_v1.txt",
+            {
+              "package": "onnxruntime",
+              "path": "bin/onnxruntime.dll"
+            },
+            {
+              "package": "onnxruntime",
+              "path": "bin/onnxruntime_providers_shared.dll"
+            },
+            {
+              "package": "onnxruntime",
+              "path": "bin/onnxruntime_xlang.dll"
+            },
+            {
+              "package": "opencv",
+              "path": "bin/opencv_world4130.dll"
+            },
+            {
+              "package": "opencv",
+              "path": "bin/opencv_xlang.dll"
+            }
+          ]
+        },
+        "platforms": [
+          "win_x64"
+        ],
+        "files": [
+          "ocr_fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/rapidocr/04_reuse_loaded_engine_for_a_second_image.xl",
+        "title": "复用已加载权重的识别引擎",
+        "stdout": "123\n456\n",
+        "extension": {
+          "name": "rapidocr",
+          "version": "0.1.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            "models/ch_PP-OCRv4_det_infer.onnx",
+            "models/ch_PP-OCRv4_rec_infer.onnx",
+            "models/ch_ppocr_mobile_v2.0_cls_infer.onnx",
+            "models/ppocr_keys_v1.txt",
+            {
+              "package": "onnxruntime",
+              "path": "bin/onnxruntime.dll"
+            },
+            {
+              "package": "onnxruntime",
+              "path": "bin/onnxruntime_providers_shared.dll"
+            },
+            {
+              "package": "onnxruntime",
+              "path": "bin/onnxruntime_xlang.dll"
+            },
+            {
+              "package": "opencv",
+              "path": "bin/opencv_world4130.dll"
+            },
+            {
+              "package": "opencv",
+              "path": "bin/opencv_xlang.dll"
+            }
+          ]
+        },
+        "platforms": [
+          "win_x64"
+        ],
+        "files": [
+          "ocr_fixture.xl"
+        ]
+      },
+      {
         "path": "extlibs/sha3/01_choose_sha3_width.xl",
         "title": "读取不同位宽的 SHA3 摘要长度",
         "stdout": "32\n64\n",
@@ -1356,6 +1716,146 @@
           "version": "1.0.0",
           "abiVersion": "1"
         }
+      },
+      {
+        "path": "extlibs/whisper/01_format_a_segment_crossing_a_minute.xl",
+        "title": "把跨分钟的音频片段格式化为时间戳",
+        "stdout": "00:00:59.000\n00:01:01.025\n",
+        "extension": {
+          "name": "whisper",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/whisper/02_label_language_and_task_options.xl",
+        "title": "读取语音语言与任务选项名称",
+        "stdout": "zh\ntranscribe\ntranslate\n",
+        "extension": {
+          "name": "whisper",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/xfeat/01_handle_a_missing_model.xl",
+        "title": "处理模型路径错误",
+        "stdout": "false\ntrue\n",
+        "extension": {
+          "name": "xfeat",
+          "version": "0.1.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            {
+              "package": "onnxruntime",
+              "path": "bin/onnxruntime.dll"
+            },
+            {
+              "package": "onnxruntime",
+              "path": "bin/onnxruntime_providers_shared.dll"
+            },
+            {
+              "package": "onnxruntime",
+              "path": "bin/onnxruntime_xlang.dll"
+            },
+            {
+              "package": "opencv",
+              "path": "bin/opencv_world4130.dll"
+            },
+            {
+              "package": "opencv",
+              "path": "bin/opencv_xlang.dll"
+            }
+          ]
+        },
+        "platforms": [
+          "win_x64"
+        ],
+        "files": [
+          "feature_fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xfeat/02_locate_nine_points_with_known_translation.xl",
+        "title": "用九对特征点验证平移定位",
+        "stdout": "true\naffine\n9\n9\n20\n24\n",
+        "extension": {
+          "name": "xfeat",
+          "version": "0.1.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            {
+              "package": "onnxruntime",
+              "path": "bin/onnxruntime.dll"
+            },
+            {
+              "package": "onnxruntime",
+              "path": "bin/onnxruntime_providers_shared.dll"
+            },
+            {
+              "package": "onnxruntime",
+              "path": "bin/onnxruntime_xlang.dll"
+            },
+            {
+              "package": "opencv",
+              "path": "bin/opencv_world4130.dll"
+            },
+            {
+              "package": "opencv",
+              "path": "bin/opencv_xlang.dll"
+            }
+          ]
+        },
+        "platforms": [
+          "win_x64"
+        ],
+        "files": [
+          "feature_fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xfeat/03_reuse_one_prepared_query.xl",
+        "title": "重用已准备好的查询特征",
+        "stdout": "2\n0\n2\n",
+        "extension": {
+          "name": "xfeat",
+          "version": "0.1.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            {
+              "package": "onnxruntime",
+              "path": "bin/onnxruntime.dll"
+            },
+            {
+              "package": "onnxruntime",
+              "path": "bin/onnxruntime_providers_shared.dll"
+            },
+            {
+              "package": "onnxruntime",
+              "path": "bin/onnxruntime_xlang.dll"
+            },
+            {
+              "package": "opencv",
+              "path": "bin/opencv_world4130.dll"
+            },
+            {
+              "package": "opencv",
+              "path": "bin/opencv_xlang.dll"
+            }
+          ]
+        },
+        "platforms": [
+          "win_x64"
+        ],
+        "files": [
+          "feature_fixture.xl"
+        ]
       },
       {
         "path": "extlibs/xxhash/01_change_noncryptographic_seed.xl",

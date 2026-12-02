@@ -1,0 +1,12 @@
+// xl run examples/learn/extlibs/whisper/02_label_language_and_task_options.xl
+// 需要 Windows 发行目录的 whisper 1.0.0。
+// 预期输出 zh；transcribe；translate。
+// 试着把语言编号改为 2，核对新读出的语言代码。
+
+import whisper
+
+// 这些是当前包的选项名称，用于核对配置文本。
+int languageId = 1
+println(whisper.language(languageId))
+println(whisper.task(0))
+println(whisper.task(1))

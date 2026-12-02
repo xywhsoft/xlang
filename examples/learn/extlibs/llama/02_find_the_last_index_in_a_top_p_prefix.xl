@@ -1,0 +1,13 @@
+// xl run examples/learn/extlibs/llama/02_find_the_last_index_in_a_top_p_prefix.xl
+// 需要 Windows 发行目录的 llama 1.0.0。
+// 预期输出 0；1；2。
+// 试着把中间阈值改为 0.55，比较返回的位置。
+
+import llama
+
+// 输入为降序的固定小数，索引从 0 开始。实际纳入数量为索引加一。
+string ranked = "0.60,0.25,0.15"
+float middle = 0.80
+for threshold in [0.50, middle, 0.95]
+    println(llama.topPIndex(ranked, threshold))
+end

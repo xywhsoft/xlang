@@ -185,6 +185,8 @@ python -X utf8 tools/check_learning_examples.py --aot --with-local-services --le
 
 第五十五批为八个 Windows 扩展包增加十七节课。终端和布局组练习进度范围、矩形面积、透明度、像素前缀与顶点字节宽度。WebView 两课处理固定文本，剪贴板课只查询标准格式名。六节 UI Automation 课用程序自己创建的窗口核对元素、复选框和定位器范围，验收时用 `--with-graphics` 启用。原版扩展范例对照增加九个入口，并记录当前 `xge_shape_ex` 的原生依赖版本差异。
 
+第五十六批为六个 Windows 扩展包增加十八节课。CLIP、Llama 和 Whisper 从固定向量、分数、模型参数和语音时间轴入手。[图像推理、文字识别与局部特征](../examples/learn/extlibs/rapidocr/README.md)使用小型 ONNX 模型核对 DINOv3 的通道、维数和输入名，用发行包权重识别 RapidOCR 练习图，再用九对预设特征核对 XFeat 的平移和查询复用。独立程序按包的实际布局读取 ONNX Runtime、OpenCV 与识别权重。Linux 当前未安装这六个包。
+
 ## 两平台覆盖核对
 
 在两平台发行目录都就绪后，从仓库根目录运行库存工具。
@@ -199,10 +201,10 @@ python -X utf8 tools/learning_inventory.py --report build/learning-examples/cove
 
 | 本地发行目录 | 语言特性 | 标准库 | 扩展库课程 | 有课的公开包 | 旧脚本已链接 / 总数 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Windows x64 | 93 | 125 | 457 | 180 / 208 | 344 / 806 |
+| Windows x64 | 93 | 125 | 475 | 186 / 208 | 350 / 806 |
 | Linux x64 | 93 | 125 | 113 | 15 / 15 | 57 / 308 |
 
-Windows 的 13 份原版入门教程、38 份[语言速查范例](../examples/learn/language/quick-reference-topics.md)、69 份[标准库专题](../examples/learn/stdlib/legacy-topics.md)、165 份[扩展专题](../examples/learn/extlibs/legacy-topics.md)和 6 份 HTTP 应用脚本已有课程链接。旧 HTTP 应用仍保留已记录的编译失败。两平台已有 40 份 [XGE 几何、图像、渲染、输入、粒子和音频原版范例对照](../examples/learn/extlibs/xge/legacy-topics.md)，以及 7 份 [XGE3D 原版范例对照](../examples/learn/extlibs/xge3d/legacy-topics.md)。Linux 的四份旧扩展脚本已有[原版扩展范例对照](../examples/learn/extlibs/legacy-linux.md)，原版 Redis 数据操作仍需专用本机服务。两端其余旧脚本按原目录列出，例如回归套件、独立应用和图形范例。
+Windows 的 13 份原版入门教程、38 份[语言速查范例](../examples/learn/language/quick-reference-topics.md)、69 份[标准库专题](../examples/learn/stdlib/legacy-topics.md)、171 份[扩展专题](../examples/learn/extlibs/legacy-topics.md)和 6 份 HTTP 应用脚本已有课程链接。旧 HTTP 应用仍保留已记录的编译失败。两平台已有 40 份 [XGE 几何、图像、渲染、输入、粒子和音频原版范例对照](../examples/learn/extlibs/xge/legacy-topics.md)，以及 7 份 [XGE3D 原版范例对照](../examples/learn/extlibs/xge3d/legacy-topics.md)。Linux 的四份旧扩展脚本已有[原版扩展范例对照](../examples/learn/extlibs/legacy-linux.md)，原版 Redis 数据操作仍需专用本机服务。两端其余旧脚本按原目录列出，例如回归套件、独立应用和图形范例。
 
 ## 参考
 

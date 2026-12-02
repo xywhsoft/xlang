@@ -1,0 +1,32 @@
+// xl run examples/learn/extlibs/rapidocr/03_distinguish_blank_image_from_read_failure.xl
+// 需要 Windows 发行目录的 rapidocr 0.1.0、包内依赖和同目录的教学夹具。
+// 预期输出 true；0；false；true。
+// 把不存在的路径改成 blank.png，观察两次识别都成功。
+
+import rapidocr
+from "./ocr_fixture.xl" import writeOcrSamples
+
+func main(...) as int
+    string work = dir.temp()
+    try
+        writeOcrSamples(work)
+        auto engine = rapidocr.RapidOCR()
+        assert engine.valid()
+        try
+            auto blank = engine.op_call(path.join(work, "blank.png"))
+            println(blank.ok())
+            auto items = json.parse(blank.to_ocr_json())
+            println(items.length)
+
+            auto second = engine.op_call(path.join(work, "missing.png"))
+            bool success = second.ok()
+            println(success)
+            println(!success and second.error() != "")
+        finally
+            assert engine.release()
+        end
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

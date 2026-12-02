@@ -1,0 +1,32 @@
+// xl run examples/learn/extlibs/rapidocr/04_reuse_loaded_engine_for_a_second_image.xl
+// 需要 Windows 发行目录的 rapidocr 0.1.0、包内依赖和同目录的教学夹具。
+// 预期输出 123；456。
+// 把第二张图换成 test123.png，核对两次结果都为 123。
+
+import rapidocr
+from "./ocr_fixture.xl" import writeOcrSamples
+
+func main(...) as int
+    string work = dir.temp()
+    try
+        writeOcrSamples(work)
+        auto engine = rapidocr.RapidOCR()
+        assert engine.valid()
+        try
+            string first = path.join(work, "test123.png")
+            string second = path.join(work, "test456.png")
+            for image in [first, second]
+                auto result = engine.op_call(image)
+                assert result.ok(), result.error()
+                auto items = json.parse(result.to_ocr_json())
+                assert items.length == 2
+                println(string(items[1]["Text"]))
+            end
+        finally
+            assert engine.release()
+        end
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

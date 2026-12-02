@@ -1,0 +1,44 @@
+// xl run examples/learn/extlibs/dinov3/03_recover_from_a_wrong_input_name.xl
+// 需要 Windows 发行目录的 dinov3 0.1.0、包内依赖和同目录的教学夹具。
+// 预期输出 false；true；64。
+// 把第一次设置的输入名从 pixels 改成 image，核对两次推理都成功。
+
+import dinov3
+from "./channel_fixture.xl" import writeChannelFixture
+
+func inspect(string work)
+    auto model = dinov3.DinoV3(path.join(work, "channel-means.onnx"))
+    assert model.set_input_shape(2, 2)
+    assert model.set_direct_resize(true)
+    // 保留原始 RGB 数值，方便逐通道核对均值。
+    assert model.set_normalize(1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0)
+    string image = path.join(work, "pixels.png")
+    assert model.set_input_name("pixels")
+    auto first = model.op_call(image)
+    try
+        println(first.ok())
+    finally
+        if first.ok() then assert first.release() end
+    end
+
+    assert model.set_input_name("image")
+    auto second = model.op_call(image)
+    assert second.ok(), second.error()
+    try
+        println(second.ok())
+        println(int(second.at(0)))
+    finally
+        assert second.release()
+    end
+end
+
+func main(...) as int
+    string work = dir.temp()
+    try
+        writeChannelFixture(work, false)
+        inspect(work)
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

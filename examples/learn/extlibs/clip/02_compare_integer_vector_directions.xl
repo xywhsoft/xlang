@@ -1,0 +1,13 @@
+// xl run examples/learn/extlibs/clip/02_compare_integer_vector_directions.xl
+// 需要 Windows 发行目录的 clip 1.0.0。
+// 预期输出 1.00；0.00。
+// 试着把正交向量改为 1,1，比较两个方向的得分。
+
+import clip
+
+// 此版函数接受逗号分隔的非负整数。使用等长的小向量核对角度。
+string anchor = "2,0"
+string sameDirection = "3,0"
+string otherDirection = "0,3"
+println(float.format(clip.cosineSimilarity(anchor, sameDirection), ".2"))
+println(float.format(clip.cosineSimilarity(anchor, otherDirection), ".2"))

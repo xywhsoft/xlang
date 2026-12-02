@@ -246,17 +246,26 @@ def extension_inputs(runtime, root_requirement):
     return resolved
 
 
-def extension_runtime_files(runtime, requirement):
-    package = Path('extlibs') / requirement['name']
-    root = (runtime / package).resolve()
+def extension_runtime_files(requirement, packages):
+    roots = {manifest['name']: path.parent.resolve() for path, manifest in packages.items()}
     files = {}
-    for name in requirement['runtimeFiles']:
+    for entry in requirement['runtimeFiles']:
+        if isinstance(entry, str):
+            package, name = requirement['name'], entry
+        elif (isinstance(entry, dict) and entry.keys() == {'package', 'path'}
+              and isinstance(entry['package'], str) and isinstance(entry['path'], str)):
+            package, name = entry['package'], entry['path']
+        else:
+            raise ValueError(f'Invalid runtime file entry for {requirement["name"]}: {entry}')
+        if package not in roots:
+            raise ValueError(f'Runtime file package is outside the dependency graph of {requirement["name"]}: {package}')
+        root = roots[package]
         relative = Path(name)
         source = root / relative
         if (relative.anchor or '..' in relative.parts or not source.is_file()
                 or not source.resolve().is_relative_to(root)):
-            raise ValueError(f'Missing or invalid runtime file for {requirement["name"]}: {name}')
-        files[package / relative] = source
+            raise ValueError(f'Missing or invalid runtime file for {package}: {name}')
+        files[Path('extlibs') / package / relative] = source
     return files
 
 
@@ -406,7 +415,7 @@ def main():
                     row['packageManifestSha256'] = digest(next(iter(packages)))
                     row['packageInputs'] = {path.parent.name: digest(path) for path in packages}
                     if requirement.get('runtimeFiles'):
-                        runtime_files = extension_runtime_files(runtime, requirement)
+                        runtime_files = extension_runtime_files(requirement, packages)
                         row['packageRuntimeFiles'] = {path.as_posix(): digest(file)
                                                       for path, file in runtime_files.items()}
                 companions = [source.parent / name for name in lesson.get('files', ())]

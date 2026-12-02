@@ -1,0 +1,32 @@
+// ONNX 输入是 [1,3,2,2] 的 image，ReduceMean 对空间两轴取平均，输出 [1,3] 的 embedding。
+
+func channelModel() as bytes
+    array<string> chunks = [
+        "CAg6jQEKPgoFaW1hZ2USCWVtYmVkZGluZyIKUmVkdWNlTWVhbioNCgRheGVzQgICA6ABByoPCghrZWVwZGltcxgA",
+        "oAECEg1jaGFubmVsLW1lYW5zWh8KBWltYWdlEhYKFAgBEhAKAggBCgIIAwoCCAIKAggCYhsKCWVtYmVkZGluZxIO",
+        "CgwIARIICgIIAQoCCANCAhAN"
+    ]
+    return codec.base64Decode(string.join(chunks, ""))
+end
+
+func originalPixels() as bytes
+    array<string> chunks = [
+        "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEklEQVR4nGN0aDjAwMDAxAAGABGqAYSDRjw3AAAA",
+        "AElFTkSuQmCC"
+    ]
+    return codec.base64Decode(string.join(chunks, ""))
+end
+
+func alternatePixels() as bytes
+    array<string> chunks = [
+        "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEklEQVR4nGNUSFjAwMDAxAAGAA0qASTlOPBgAAAA",
+        "AElFTkSuQmCC"
+    ]
+    return codec.base64Decode(string.join(chunks, ""))
+end
+
+export func writeChannelFixture(string work, bool alternate = false)
+    assert file.writeBytes(path.join(work, "channel-means.onnx"), channelModel())
+    bytes image = alternate ? alternatePixels() : originalPixels()
+    assert file.writeBytes(path.join(work, "pixels.png"), image)
+end

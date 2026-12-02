@@ -1,0 +1,38 @@
+// xl run examples/learn/extlibs/dinov3/02_read_embedding_json_after_releasing_output.xl
+// 需要 Windows 发行目录的 dinov3 0.1.0、包内依赖和同目录的教学夹具。
+// 预期输出 true；3；128。
+// 换成备用图像，核对绿色通道的均值变成 96。
+
+import dinov3
+from "./channel_fixture.xl" import writeChannelFixture
+
+func inspect(string work)
+    auto model = dinov3.DinoV3(path.join(work, "channel-means.onnx"))
+    assert model.set_input_shape(2, 2)
+    assert model.set_direct_resize(true)
+    // 保留原始 RGB 数值，方便逐通道核对均值。
+    assert model.set_normalize(1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0)
+    string image = path.join(work, "pixels.png")
+    auto result = model.op_call(image)
+    assert result.ok(), result.error()
+    string embedding
+    try
+        embedding = result.embedding_json()
+    finally
+        println(result.release())
+    end
+    auto values = json.parse(embedding)
+    println(values.length)
+    println(int(values[1]))
+end
+
+func main(...) as int
+    string work = dir.temp()
+    try
+        writeChannelFixture(work, false)
+        inspect(work)
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

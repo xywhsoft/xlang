@@ -1,0 +1,12 @@
+// xl run examples/learn/extlibs/clip/01_compare_embedding_sizes_in_the_catalog.xl
+// 需要 Windows 发行目录的 clip 1.0.0。
+// 预期输出 ViT-B/32 512；ViT-L/14 768。
+// 试着把第二个编号改成 4，查看模型名和维度。
+
+import clip
+
+// 包内目录的不同条目可以给出不同长度的向量。
+int second = 2
+for code in [0, second]
+    println(clip.model(code) + " " + string(clip.embedDim(code)))
+end

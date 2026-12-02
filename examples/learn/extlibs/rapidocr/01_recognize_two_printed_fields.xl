@@ -1,0 +1,26 @@
+// xl run examples/learn/extlibs/rapidocr/01_recognize_two_printed_fields.xl
+// 需要 Windows 发行目录的 rapidocr 0.1.0、包内依赖和同目录的教学夹具。
+// 预期输出 TEST；123。
+// 把输入改为 test456.png，核对第二行变为 456。
+
+import rapidocr
+from "./ocr_fixture.xl" import writeOcrSamples
+
+func main(...) as int
+    string work = dir.temp()
+    try
+        writeOcrSamples(work)
+        auto engine = rapidocr.RapidOCR()
+        assert engine.valid()
+        try
+            auto result = engine.op_call(path.join(work, "test123.png"))
+            assert result.ok(), result.error()
+            println(result.text())
+        finally
+            assert engine.release()
+        end
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

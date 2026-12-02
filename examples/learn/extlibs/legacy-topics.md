@@ -50,6 +50,12 @@
 | `ai_ml/mnn.xl` | [估算卷积的运算量](mnn/01_estimate_convolution_operations.xl) | 原版还查询后端、精度和执行类型名称。 |
 | `ai_ml/openvino.xl` | [比较张量字节数](openvino/01_compare_tensor_byte_counts.xl) | 原版还查询设备和数据布局名称。 |
 | `ai_ml/onnxruntime.xl` | [查看接口](onnxruntime/01_read_model_signature.xl)、[运行小模型](onnxruntime/02_run_echo_model.xl)、[修正形状后重试](onnxruntime/03_recover_from_wrong_shape.xl) | 原版还列举会话、运行选项和输入输出绑定 API。 |
+| `system/clip.xl` | [比较嵌入维数](clip/01_compare_embedding_sizes_in_the_catalog.xl)、[比较向量方向](clip/02_compare_integer_vector_directions.xl)、[查看预处理步骤](clip/03_read_preprocessing_step_names.xl) | 原版快速查看目录中第一种模型的属性。 |
+| `ai_ml/llama.xl` | [用温度缩放分数](llama/01_scale_two_logits_with_temperature.xl)、[求 Top-p 前缀](llama/02_find_the_last_index_in_a_top_p_prefix.xl)、[由平均损失计算困惑度](llama/03_turn_average_loss_into_perplexity.xl) | 原版还查询模型类型、量化与采样器的名称。 |
+| `ai_ml/whisper.xl` | [格式化跨分钟片段](whisper/01_format_a_segment_crossing_a_minute.xl)、[读取语言与任务选项](whisper/02_label_language_and_task_options.xl) | 原版还按编号查询模型名。 |
+| `ai_ml/dinov3.xl` | [读通道均值](dinov3/01_read_channel_means_from_a_probe_model.xl)、[保存嵌入结果](dinov3/02_read_embedding_json_after_releasing_output.xl)、[纠正输入名](dinov3/03_recover_from_a_wrong_input_name.xl) | 原版用缺失资源演示错误输出与释放行为。 |
+| `ai_ml/rapidocr.xl` | [识别文字](rapidocr/01_recognize_two_printed_fields.xl)、[读取文字与位置](rapidocr/02_inspect_recognized_items_and_positions.xl)、[区分空白与失败](rapidocr/03_distinguish_blank_image_from_read_failure.xl)、[复用引擎](rapidocr/04_reuse_loaded_engine_for_a_second_image.xl) | 原版还检查缺失配置、选项与引擎的释放行为。 |
+| `ai_ml/xfeat.xl` | [处理模型路径错误](xfeat/01_handle_a_missing_model.xl)、[核对平移定位](xfeat/02_locate_nine_points_with_known_translation.xl)、[复用查询特征](xfeat/03_reuse_one_prepared_query.xl) | 原版还列出空引擎与空查询的调用结果。 |
 | `system/crontab.xl` | [验证定时规则](crontab/01_validate_schedule.xl)、[查找下一次调度时间](crontab/02_find_next_minute.xl)、[核对可达日期](crontab/03_distinguish_valid_and_reachable.xl) | 原版还用 `describe` 显示规则。 |
 | `system/daemon.xl` | [管理 PID 文件](daemon/01_manage_pid_file.xl)、[响应停止请求](daemon/02_request_cooperative_stop.xl) | 原版还用 PID 判断进程是否存活。 |
 | `system/procps.xl` | [查找当前进程](procps/01_find_current_process.xl)、[处理不可用的内存读数](procps/02_handle_unavailable_process_memory.xl) | 原版还读取父进程、进程名和进程计数。 |

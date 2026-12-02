@@ -1,0 +1,11 @@
+// xl run examples/learn/extlibs/llama/03_turn_average_loss_into_perplexity.xl
+// 需要 Windows 发行目录的 llama 1.0.0。
+// 预期输出 1.00；2.00。
+// 试着把第二个损失改成 log(3) 的近似值 1.0986122886681098。
+
+import llama
+
+// 困惑度是平均负对数似然的指数。第二个固定输入为 log(2)。
+float averageLoss = 0.6931471805599453
+println(float.format(llama.perplexity(0.0), ".2"))
+println(float.format(llama.perplexity(averageLoss), ".2"))

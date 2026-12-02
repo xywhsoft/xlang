@@ -1,0 +1,50 @@
+// 手工画出的 5×7 黑白字形放大为 538×150 PNG，排成 TEST 123 或 TEST 456，另有空白图。
+
+func test123() as bytes
+    array<string> chunks = [
+        "iVBORw0KGgoAAAANSUhEUgAAAhoAAACWCAAAAAC9P35wAAAB6klEQVR4nO3dW26DMBRAQVx1/1umG+BEuDWBtjOf",
+        "icgDHTnSFQ5j3+DIx+GjIA2KVYMgDYI0CNIgSIMgDYI0CNIgSIMgDYI0CNIgSIMgDYI0CNIgSIMgDYI0CNIgSIMg",
+        "DYI0CNIgSIMgDYI0CNIgSIMgDYI0CNIgSIPwWU9sY5u1Lzl2/hOsft81xvR7jDecoQlWDYI0CNIgSIMgDYI0CNIg",
+        "SIMgDcLYr5jwzU8C1xz7jtd77Wg+uf/Oc2rVIEiDIA2CNAjSIEiDIA2CNAjSYPraUL5j/jrVx95o16pBkAZBGgRp",
+        "EKRBkAZBGgRpEKTBTdPQ+d3fZ+eJj50iLjV/5egRO+VZyQ8KQRoEaRCkQZAGQRoEaRCkwU3T0J/MLK/bOf50Y/q7",
+        "XXCurBoEaRCkQZAGQRoEaRCkQZAGQRoEO+WfYzxrvmvVIEiDIA2CNAjSIEiDIA2CNAjS4JE75f/e/22Ol4+dvS/8",
+        "2X3v7inPHfygEKRBkAZBGgRpEKRBkAZBGiy5pzz/iFWDIA2CNAjSIEiDIA2CNAjSIEiDIA2CNAjSIEiDIA2CNAjS",
+        "IEiDIA2CNAjSIEiDIA2CNAjSIEiDIA2CNAjSIEiDIA2CNAjSIEiDIA2CNAjSIEiDIA2CNAjSIEiDIA2CNNiOfQHy",
+        "TCYwgqI83wAAAABJRU5ErkJggg=="
+    ]
+    return codec.base64Decode(string.join(chunks, ""))
+end
+
+func test456() as bytes
+    array<string> chunks = [
+        "iVBORw0KGgoAAAANSUhEUgAAAhoAAACWCAAAAAC9P35wAAAB90lEQVR4nO3cW46CQBRAQZi4/y0zG+AwtDzESdWn",
+        "RqHJSZvcCPMywZqf1VdBGhS7BkEaBGkQpEGQBkEaBGkQpEGQBkEaBGkQpEGQBkEaBGkQpEGQBkEaBGkQpEGQBkEa",
+        "BGkQpEGQBkEaBGkQpEGQBkEaBGkQpEGQBuFVb0zzNGo55bPjZ3D2cc82bx7tjmv11irtGgRpEKRBkAZBGgRpEKRB",
+        "kAZBGgxPQ7dnbnvna+NzuPFjbB/tyPcdccdk9tK12TUI0iBIgyANgjQI0iBIgyANgjQYnobyjrX55Phc9BHsGgRp",
+        "EKRBkAZBGgRpEKRBkAZBGnxoGjp+B/feKeK9//S84z+aR9brTnnu4weFIA2CNAjSIEiDIA2CNAjS4EPT0CPTwb3z",
+        "v2fORfee896z317vBdfKrkGQBkEaBGkQpEGQBkEaBGkQpEFwp/wZli+c2/7JrkGQBkEaBGkQpEGQBkEaBGkQpMEj",
+        "75SfDjxl86smixuOrPfSpwrYNQjSIEiDIA2CNAjSIEiDIA2CNAjzfxkqcja7BkEaBGkQpEGQBkEaBGkQpEGQBkEa",
+        "BGkQpEGQBkEaBGkQpEGQBkEaBGkQpEGQBkEaBGkQpEGQBkEaBGkQpEGQBkEaBGkQpEGQBkEaBGkQpEGQBkEaBGkQ",
+        "pEGQBkEaBGkwrfsF3uooL4zoNGkAAAAASUVORK5CYII="
+    ]
+    return codec.base64Decode(string.join(chunks, ""))
+end
+
+func blankImage() as bytes
+    array<string> chunks = [
+        "iVBORw0KGgoAAAANSUhEUgAAAhoAAACWCAAAAAC9P35wAAABb0lEQVR4nO3UsREAIAwDscD+O8MC+Q2k0vWfzxvY",
+        "3HUFaVC8BkEaBGkQpEGQBkEaBGkQpEGQBkEaBGkQpEGQBkEaBGkQpEGQBkEaBGkQpEGQBkEaBGkQpEGQBkEaBGkQ",
+        "pEGQBkEaBGkQpEGQBkEaBGkQpEGQBkEaBGkQpEGQBkEaBGkQpEGQBkEaBGkQpEGQBkEaBGkQpEGQBkEaBGkQpEGQ",
+        "BkEaBGkQpEGQBkEaBGkQpEGQBkEaBGkQpEGQBkEaBGkQpEGQBkEaBGkQpEGQBkEaBGkQpEGQBkEaBGkQpEGQBkEa",
+        "BGkQpEGQBkEaBGkQpEGQBkEaBGkQpEGQBkEaBGkQpEGQBkEaBGkQpEGQBkEaBGkQpEGQBkEaBGkQpEGQBkEaBGkQ",
+        "pEGQBkEaBGkQpEGQBkEaBGkQpEGQBkEaBGkQpEGQBkEaBGkQpEGQBkEaBGkQpEGQBkEaBGkQpEGQBkEaBGkQpEGQ",
+        "BkEaBGkwuw/7WQIr3IcA7gAAAABJRU5ErkJggg=="
+    ]
+    return codec.base64Decode(string.join(chunks, ""))
+end
+
+export func writeOcrSamples(string work)
+    assert file.writeBytes(path.join(work, "test123.png"), test123())
+    assert file.writeBytes(path.join(work, "test456.png"), test456())
+    assert file.writeBytes(path.join(work, "blank.png"), blankImage())
+end

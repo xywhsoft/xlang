@@ -1,0 +1,11 @@
+// xl run examples/learn/extlibs/whisper/01_format_a_segment_crossing_a_minute.xl
+// 需要 Windows 发行目录的 whisper 1.0.0。
+// 预期输出 00:00:59.000；00:01:01.025。
+// 试着把片段长度从 2025 毫秒改为 3000 毫秒，再读结束时间。
+
+import whisper
+
+int startMillis = 59000
+int durationMillis = 2025
+println(whisper.timestamp(startMillis))
+println(whisper.timestamp(startMillis + durationMillis))

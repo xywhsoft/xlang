@@ -376,6 +376,29 @@
 - OpenVINO 1.0.0：[比较两种精度的张量字节数](openvino/01_compare_tensor_byte_counts.xl)。
 - ONNX Runtime 0.1.0：[查看模型接口、执行推理并修正形状](onnxruntime/README.md)。
 
+### 图像、文字与局部特征
+
+CLIP 1.0.0 的三课依次读取模型表、比较固定向量的方向并查看预处理次序。
+
+- [从包内目录读模型和向量维度](clip/01_compare_embedding_sizes_in_the_catalog.xl)
+- [比较同向与正交的短向量](clip/02_compare_integer_vector_directions.xl)
+- [查询图像缩放、裁切和归一化名称](clip/03_read_preprocessing_step_names.xl)
+
+DINOv3、RapidOCR 和 XFeat 的课例从已知像素与坐标出发，逐步观察实际推理、识别输出、几何定位和运行状态。[图像推理、文字识别与局部特征](rapidocr/README.md)
+
+### 生成参数与语音时间轴
+
+Llama 1.0.0 用固定分数练习采样规则和评价指标。
+
+- [用同一温度缩放两个固定 logit](llama/01_scale_two_logits_with_temperature.xl)
+- [找出累积概率达到阈值的最后一个位置](llama/02_find_the_last_index_in_a_top_p_prefix.xl)
+- [把平均负对数似然换算为困惑度](llama/03_turn_average_loss_into_perplexity.xl)
+
+Whisper 1.0.0 从语音片段的显示时间以及识别任务的选项入手。
+
+- [把跨分钟的音频片段格式化为时间戳](whisper/01_format_a_segment_crossing_a_minute.xl)
+- [读取语音语言与任务选项名称](whisper/02_label_language_and_task_options.xl)
+
 ## 连接与协议
 
 ### HTTP 扩展

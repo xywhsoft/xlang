@@ -1,0 +1,27 @@
+// xl run examples/learn/extlibs/xfeat/01_handle_a_missing_model.xl
+// 需要 Windows 发行目录的 xfeat 0.1.0、包内依赖和同目录的教学夹具。
+// 预期输出 false；true。
+// 把 missing.onnx 改为 query.onnx，核对引擎打开成功并能释放。
+
+import xfeat
+from "./feature_fixture.xl" import writeFeatureFixture
+
+func main(...) as int
+    string work = dir.temp()
+    try
+        writeFeatureFixture(work)
+        string firstFile = "missing.onnx"
+        string queryModel = path.join(work, firstFile)
+        point engine = xfeat.open(queryModel, path.join(work, "target.onnx"), 1, 1)
+        println(engine != null)
+        if engine == null then
+            // 当前包遇到缺失文件时，last_error() 可能为空。直接核对路径。
+            println(!file.exists(queryModel))
+        else
+            println(xfeat.close(engine))
+        end
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

@@ -118,9 +118,9 @@ def package_input_failures(runtime, lessons):
         key = json.dumps(extension, sort_keys=True)
         if key not in checks:
             try:
-                extension_inputs(runtime, extension)
+                packages = extension_inputs(runtime, extension)
                 if extension.get('runtimeFiles'):
-                    extension_runtime_files(runtime, extension)
+                    extension_runtime_files(extension, packages)
             except (OSError, ValueError) as error:
                 checks[key] = str(error)
             else:

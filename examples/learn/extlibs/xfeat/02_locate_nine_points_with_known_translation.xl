@@ -1,0 +1,34 @@
+// xl run examples/learn/extlibs/xfeat/02_locate_nine_points_with_known_translation.xl
+// 需要 Windows 发行目录的 xfeat 0.1.0、包内依赖和同目录的教学夹具。
+// 预期输出 true；affine；9；9；20；24。
+// 把最后两次读取框的位置改为下标 2 和 3，查看框宽、高都是 16。
+
+import xfeat
+from "./feature_fixture.xl" import writeFeatureFixture
+
+func main(...) as int
+    string work = dir.temp()
+    try
+        writeFeatureFixture(work)
+        point engine = xfeat.open(path.join(work, "query.onnx"), path.join(work, "target.onnx"), 1, 1)
+        assert engine != null, xfeat.last_error()
+        try
+            string query = path.join(work, "query.pgm")
+            string target = path.join(work, "target.pgm")
+            auto located = json.parse(xfeat.locate_json(engine, query, target))
+            assert bool(located["found"])
+            println(bool(located["found"]))
+            println(string(located["method"]))
+            println(int(located["matches"]))
+            println(int(located["inliers"]))
+            auto box = located["bbox_xywh"]
+            println(int(box[0]))
+            println(int(box[1]))
+        finally
+            assert xfeat.close(engine)
+        end
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

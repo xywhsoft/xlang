@@ -1,0 +1,31 @@
+// xl run examples/learn/extlibs/rapidocr/02_inspect_recognized_items_and_positions.xl
+// 需要 Windows 发行目录的 rapidocr 0.1.0、包内依赖和同目录的教学夹具。
+// 预期输出 2；TEST；123；true。
+// 换用 test456.png，核对第二段文字变成 456，仍在 TEST 的右侧。
+
+import rapidocr
+from "./ocr_fixture.xl" import writeOcrSamples
+
+func main(...) as int
+    string work = dir.temp()
+    try
+        writeOcrSamples(work)
+        auto engine = rapidocr.RapidOCR()
+        assert engine.valid()
+        try
+            auto result = engine.op_call(path.join(work, "test123.png"))
+            assert result.ok(), result.error()
+            auto items = json.parse(result.to_ocr_json())
+            println(items.length)
+            assert items.length == 2
+            println(string(items[0]["Text"]))
+            println(string(items[1]["Text"]))
+            println(int(items[0]["x"]) < int(items[1]["x"]))
+        finally
+            assert engine.release()
+        end
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end
