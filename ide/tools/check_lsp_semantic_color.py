@@ -1,8 +1,9 @@
 """Feed actual native-service full/delta answers into the IDE's C decoder.
 
-Both executables must be owned aliases in the real release runtime. The absent
-compiler proves native analysis. Python independently computes UTF16-to-byte
-expectations; C checks every numeric word and immutable render range.
+Run the service in the real release runtime. A decoder in a separate directory
+must have its matching XGE binary there. The absent compiler proves native
+analysis. Python independently computes UTF16-to-byte expectations; C checks
+every numeric word and immutable render range.
 """
 from __future__ import annotations
 import argparse
@@ -41,16 +42,23 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--server", type=Path, required=True)
     p.add_argument("--decoder", type=Path, required=True)
+    p.add_argument("--decoder-sdk-sha256", help="Expected local XGE digest for an isolated decoder.")
     p.add_argument("--output", type=Path, required=True)
     args = p.parse_args()
     server, decoder = args.server.resolve(strict=True), args.decoder.resolve(strict=True)
-    assert server.parent == decoder.parent
+    if server.parent != decoder.parent and args.decoder_sdk_sha256 is None:
+        p.error("An isolated decoder requires its matching XGE digest.")
+    sha = lambda path: hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    sdk = decoder.parent / "xlang_ide_xge.dll"
+    if args.decoder_sdk_sha256 is not None and (not sdk.is_file() or sha(sdk) != args.decoder_sdk_sha256):
+        p.error("The isolated decoder XGE binary differs from the expected digest.")
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
-    sha = lambda path: hashlib.sha256(Path(path).read_bytes()).hexdigest()
     protected = {str(path): sha(path) for path in (server, decoder, Path(__file__),
                  Path(__file__).with_name("check_lsp_semantic_tokens.py"),
                  Path(__file__).with_name("check_language_snapshots.py"))}
+    if args.decoder_sdk_sha256 is not None:
+        protected[str(sdk)] = args.decoder_sdk_sha256
     c = AutomaticClient(server, out / "absent/xl.exe", server.parent)
     cases, summary = [], []
     report = dict(status="failed", protected=protected, cases=summary, scope=__doc__)
@@ -113,7 +121,7 @@ def main():
         batch = out / "native-decode-batch.json"
         batch.write_text(json.dumps(dict(provider=provider, cases=cases), ensure_ascii=False, indent=2) + "\n", encoding="utf8")
         cmd = [str(decoder), "--protocol", str(batch)]
-        z = subprocess.run(cmd, cwd=server.parent, capture_output=True, timeout=30)
+        z = subprocess.run(cmd, cwd=decoder.parent, capture_output=True, timeout=30)
         (out / "decoder.log").write_bytes(z.stdout + z.stderr)
         assert not z.returncode, (z.stdout, z.stderr)
         report.update(status="passed", command=cmd, batchSha256=sha(batch),

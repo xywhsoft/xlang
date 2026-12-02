@@ -10,6 +10,7 @@ import sys
 from check_lsp_release_matrix import (
     BASELINE_FILES, CANDIDATE_FILES, ROOT, audit_matrix, read_json, require, sha, verify_candidate, verify_files,
 )
+from check_lsp_paired_protocol import check_protocol_runs
 from lsp_functional_resume import verify_resume
 
 
@@ -73,6 +74,9 @@ def check_correctness(report, candidate_directory):
     require(protocol['status'] == 'passed' and protocol['serverSha256'] == candidate['xlang-ls.exe'] and
             protocol['passed'] == len(protocol['suites']), 'Protocol acceptance belongs to a different server or failed.')
     protocol_count = check_runs(protocol['suites'], 'name', report['protocolGroups'])
+    if 'inputReportSha256' in protocol:
+        check_protocol_runs(protocol, Path(protocol_ref['path']), report['matrixInput']['sha256'], baseline,
+                            candidate['xlang_ide_xge.dll'])
     require(gui_count >= 11 and protocol_count >= 46, 'Incomplete paired IDE or protocol coverage.')
 
     build = read_json(candidate_directory / 'gui-candidate-build-inputs.json')
@@ -106,6 +110,13 @@ def check_matrix(path, mode, report, report_digest, expected_digest=None):
         return dict(status='missing')
     receipt, digest = read_record(path, expected_digest)
     baseline, candidate = report['liveReleaseAfter'], report['candidate']
+    if (mode in ('calibration', 'comparison') and 'matrixInput' in report and
+            receipt['candidateReportSha256'] != report_digest):
+        matrix_input, binding = reported_record(report['matrixInput'])
+        identity = ('platform', 'installedVersion', 'candidateVersion', 'liveReleaseAfter', 'candidate')
+        require(all(matrix_input[field] == report[field] for field in identity),
+                'The original matrix input identifies a different candidate.')
+        report_digest = binding['sha256']
     require(receipt['schema'] == 1 and receipt['inputsVerified'] is True and receipt['mode'] == mode and
             receipt['candidateReportSha256'] == report_digest and receipt['installedHashes'] == baseline and
             receipt['candidateHashes'] == candidate and receipt['baselineVersion'] == report['installedVersion'] and

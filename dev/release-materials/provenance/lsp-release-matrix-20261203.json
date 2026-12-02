@@ -1,0 +1,190 @@
+{
+  "status": "performance-pending",
+  "candidateVersion": "0.136",
+  "candidate": {
+    "path": "E:/codex-test-materials/xlang-lsp-0182-release-matrix-20261203/candidate-report.json",
+    "sha256": "4cc91507479ea73fe7a47e261508e3d8779e7ae217cd865e9f633cb05da8e976"
+  },
+  "readiness": {
+    "path": "E:/codex-test-materials/xlang-lsp-0182-release-matrix-20261203/release-readiness.json",
+    "sha256": "22e03e63f5ad3f019d6661c4841db259898a50a27352ededbe42673446bca14a"
+  },
+  "profile": {
+    "windows": {
+      "imageSha256": "ef41b5ba5de01afdad32fb05131b9fc4b6c5ee2835febf9bce889b0cde68b457",
+      "protocol": {
+        "path": "E:/codex-test-materials/xlang-lsp-0182-release-matrix-20261203/windows-protocol-final/result.json",
+        "sha256": "247d622d15af764fe1ff771ca7ff89f3f4872f22e2e265e74c8fa61f7ee5fae1"
+      },
+      "protocolGroups": 51,
+      "gui": {
+        "path": "E:/codex-test-materials/xlang-lsp-0182-release-matrix-20261203/windows-gui/result.json",
+        "sha256": "0df7dbbc804ecc734d0b0a2dfc9b1f5a12a92e07d182f80c690aa33fbca4d5fe"
+      },
+      "guiChecks": 14,
+      "workspace": {
+        "path": "E:/codex-test-materials/xlang-lsp-0182-release-matrix-20261203/windows-workspace/result.json",
+        "sha256": "f5c082b64e1154e5010f333140c40b8715d301a71b260f74cc7e129e4d6ae09c"
+      },
+      "workspaceLines": 109256,
+      "functional": {
+        "path": "E:/codex-test-materials/xlang-lsp-0182-release-matrix-20261203/windows-functional/qualification.json",
+        "sha256": "bdbe344b6058d728c9eda45b47d7b8ef0b299ef183e57fe1b815f9138fcab30d"
+      },
+      "functionalChecks": 720
+    },
+    "linux": {
+      "imageSha256": "85d997c0ba9048d768c5e7c0c2f0426a533d4da7fbcb9dd26a2ba58045c40372",
+      "protocol": {
+        "path": "E:/codex-test-materials/xlang-lsp-0182-release-matrix-20261203/linux-protocol/result.json",
+        "sha256": "e165b8180dd6c00523413408d7a5b219d9fc31fc4f5b50ef74f4717db0d77fc8"
+      },
+      "protocolGroups": 50,
+      "workspace": {
+        "path": "E:/codex-test-materials/xlang-lsp-0182-release-matrix-20261203/linux-workspace-result.json",
+        "sha256": "6a68d584fb5ae608e526222718adf551646d2c3c7b6589164496e76b66d78b7f"
+      },
+      "workspaceLines": 109256
+    }
+  },
+  "comparison": {
+    "report": {
+      "path": "E:/codex-test-materials/xlang-lsp-0182-release-matrix-20261203/windows-release-comparison/qualification.json",
+      "sha256": "109f0465c83038078076e11459ec4ec150eff428f47eb182b171e3186cb33967"
+    },
+    "plan": {
+      "path": "E:/codex-test-materials/xlang-lsp-0182-release-matrix-20261203/windows-release-comparison/benchmark/plan.json",
+      "sha256": "3108cd2f6eb2f9d835a4d6a693c07683381c9a66274e0f9a77d1669dad9c96b9"
+    },
+    "result": {
+      "path": "E:/codex-test-materials/xlang-lsp-0182-release-matrix-20261203/windows-release-comparison/benchmark/result.json",
+      "sha256": "13b44185e8ec7e4fdc864afe2a4ec2d9566f504d1a98f488fe27e809895738a1"
+    },
+    "requests": 1440,
+    "processes": 96,
+    "gates": 96,
+    "exceeded": [
+      "32-imported-literal/hot/wireP95"
+    ],
+    "minimumAvailableCommitGiB": 8.950695037841797,
+    "worstCandidateCachedP50Ms": 2.0054,
+    "largeImportedTrailingHotMs": {
+      "baseline": 962.8969,
+      "candidate": 196.7168
+    },
+    "sensitivity": {
+      "path": "E:/codex-test-materials/xlang-lsp-0182-release-matrix-20261203/windows-comparison-sensitivity.json",
+      "sha256": "e469234eaae35571f7b18681ff7fe2b0dc918a3f761c9f2a39b8c5261bce8d78"
+    },
+    "tail": {
+      "path": "E:/codex-test-materials/xlang-lsp-0182-release-matrix-20261203/windows-comparison-tail.json",
+      "sha256": "ad810397060fd446baaf2fc68148cd7a252ce51cb3bf2dda210f5fad81bdd033"
+    },
+    "tailWork": {
+      "path": "E:/codex-test-materials/xlang-lsp-0182-release-matrix-20261203/windows-comparison-work.json",
+      "sha256": "2b74112a1e03d52706e8f43062a5d67cda40078967a9bcb511313070fc752822"
+    },
+    "tailGate": {
+      "baseline": 23.5694,
+      "candidate": 26.3236
+    }
+  },
+  "tailRecheck": {
+    "report": {
+      "path": "E:/codex-test-materials/xlang-lsp-0182-release-matrix-20261203/tail-recheck.json",
+      "sha256": "2930692be3440165aa5320f1ee64df8c51b58399fd108caa78d6bc38ef4a2d4f"
+    },
+    "scope": "one-case diagnostic, separate from formal release matrix",
+    "status": "completed",
+    "pairs": 24,
+    "runs": {
+      "calibration": {
+        "status": "calibration-failed",
+        "requests": 720,
+        "processes": 48,
+        "gates": 7,
+        "exceeded": [
+          {
+            "name": "32-imported-literal/cold/wireP50",
+            "actual": 77.528,
+            "limit": 75.53185500000001,
+            "passed": false,
+            "baseline": 77.528,
+            "candidate": 71.9351,
+            "ratio": 1.05
+          },
+          {
+            "name": "32-imported-literal/first/wireP50",
+            "actual": 17.9631,
+            "limit": 17.764635000000002,
+            "passed": false,
+            "baseline": 17.9631,
+            "candidate": 16.9187,
+            "ratio": 1.05
+          },
+          {
+            "name": "32-imported-literal/hot/wireP95",
+            "actual": 25.4147,
+            "limit": 23.59203,
+            "passed": false,
+            "baseline": 25.4147,
+            "candidate": 22.4686
+          }
+        ],
+        "hotP95": {
+          "name": "32-imported-literal/hot/wireP95",
+          "actual": 25.4147,
+          "limit": 23.59203,
+          "passed": false,
+          "baseline": 25.4147,
+          "candidate": 22.4686
+        }
+      },
+      "comparison": {
+        "status": "passed",
+        "requests": 720,
+        "processes": 48,
+        "gates": 8,
+        "exceeded": [],
+        "hotP95": {
+          "name": "32-imported-literal/hot/wireP95",
+          "actual": 23.5454,
+          "limit": 27.165915000000002,
+          "passed": true,
+          "baseline": 25.8723
+        }
+      }
+    },
+    "calibrationWork": {
+      "path": "E:/codex-test-materials/xlang-lsp-0182-release-matrix-20261203/tail-calibration-work.json",
+      "sha256": "38402cf8b43df0354b3b98322d66d61d3c1f247e5b4c513cb1731c515fc0ac75"
+    },
+    "matchedWorkPairs": 360
+  },
+  "validation": {
+    "controlTests": {
+      "path": "E:/codex-test-materials/xlang-lsp-0182-release-matrix-20261203/release-control-tests.log",
+      "sha256": "7048036016ef7bcdaed7e67a77e85ddbd2001c1f364c9dd9d6f5afd84b038ef0"
+    },
+    "binding": {
+      "path": "E:/codex-test-materials/xlang-lsp-0182-release-matrix-20261203/binding-verification.json",
+      "sha256": "ea4638f1b3bfe36fe3162fd1f8b29263f7d3f47ec87385e256fe0ee281d144e8"
+    },
+    "actualIsolatedDecoder": {
+      "path": "E:/codex-test-materials/xlang-lsp-0182-release-matrix-20261203/verified-isolated-color/result.json",
+      "sha256": "0a4b82142a88aaad1db1afe2b10435739ee5a9bdabfcf5a2f23ee4a61bfa6c97"
+    },
+    "initialSdkMismatch": {
+      "path": "E:/codex-test-materials/xlang-lsp-0182-release-matrix-20261203/windows-protocol/semantic_color.log",
+      "sha256": "58eafa5f6800f3b74b52d29785764be8a75cf1e27247edff76c02e02d18e53a2"
+    },
+    "initialSameDirectoryGuard": {
+      "path": "E:/codex-test-materials/xlang-lsp-0182-release-matrix-20261203/windows-protocol-matched/semantic_color.log",
+      "sha256": "75cb6f033db060a9860ae6b7e2ac1afd74691d00cea09d6abbea57e8333508d8"
+    },
+    "sdkControl": {
+      "path": "E:/codex-test-materials/xlang-lsp-0182-release-matrix-20261203/decoder-sdk-control/result.log",
+      "sha256": "9d200a03778c20b02dc5f0fd6b7618f58fa68fffda4866b448ff239981f246dd"
+    }
+  }
+}

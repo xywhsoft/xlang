@@ -15,6 +15,7 @@ import benchmark_lsp_analysis as benchmark
 import check_lsp_release_matrix as matrix
 from benchmark_lsp_analysis import (CALIBRATION_POLICY, Counters, ResourceFloorError, append_checkpoint, evaluate, summarize,
                                     validate_affinity_options, wait_for_pair_headroom)
+from check_lsp_paired_protocol import DECODER_BUILD, PROTOCOL_SUITES, check_protocol_runs
 from check_lsp_release_candidate import check_functional, check_matrix, check_workspace_coverage
 from check_lsp_release_matrix import audit_matrix, sha
 from inspect_lsp_calibration import analyze as inspect_calibration
@@ -165,6 +166,49 @@ class WorkspaceReceiptTests(unittest.TestCase):
         last.update(phase=1, work=dict(captured=17, reused=0))
         with self.assertRaisesRegex(ValueError, 'incomplete member edits'):
             check_workspace_coverage(self.result, self.expected)
+
+
+class PairedProtocolReceiptTests(unittest.TestCase):
+    def setUp(self):
+        temporary = TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.directory = Path(temporary.name)
+        decoder = self.directory / 'decoder'
+        decoder.mkdir()
+        self.sdk = decoder / 'xlang_ide_xge.dll'
+        self.sdk.write_bytes(b'matched SDK')
+        self.sdk_digest = sha(self.sdk)
+        executable = decoder / 'semantic_color_result_test.exe'
+        executable.write_bytes(b'test decoder')
+        self.baseline = {'xlang-ls.exe': 'baseline hash'}
+        self.protocol = dict(inputReportSha256='test input', liveReleaseBefore=self.baseline,
+                             liveReleaseAfter=self.baseline, decoderSha256=sha(executable),
+                             decoderSdkSha256=self.sdk_digest, suites=[])
+        for name in (DECODER_BUILD, *PROTOCOL_SUITES):
+            log = self.directory / (name + '.log')
+            log.write_text(name, encoding='utf8')
+            self.protocol['suites'].append(dict(name=name, logSha256=sha(log)))
+
+    def check(self):
+        check_protocol_runs(self.protocol, self.directory / 'result.json', 'test input', self.baseline,
+                            self.sdk_digest)
+
+    def test_paired_protocol_rejects_a_missing_suite_or_changed_log(self):
+        self.check()
+        last = self.protocol['suites'].pop()
+        with self.assertRaisesRegex(ValueError, 'incomplete or out of order'):
+            self.check()
+        self.protocol['suites'].append(last)
+        log = self.directory / (last['name'] + '.log')
+        log.write_bytes(b'different output')
+        with self.assertRaisesRegex(ValueError, 'log changed'):
+            self.check()
+
+    def test_paired_protocol_rejects_a_different_decoder_sdk(self):
+        self.sdk.write_bytes(b'previous SDK')
+        self.protocol['decoderSdkSha256'] = sha(self.sdk)
+        with self.assertRaisesRegex(ValueError, 'matched XGE binary changed'):
+            self.check()
 
 
 class ReleaseMatrixReceiptTests(unittest.TestCase):
@@ -483,6 +527,27 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
             verified = check_matrix(receipt, 'calibration', report, 'report-hash')
             self.assertEqual(verified['gateCount'], 84)
             self.assertEqual(verified['calibrationPolicy'], CALIBRATION_POLICY)
+
+    def test_performance_can_use_the_verified_matrix_input(self):
+        with TemporaryDirectory() as folder:
+            directory = Path(folder)
+            receipt, _, report = self.candidate_evidence(directory / 'comparison', 'comparison')
+            report['platform'] = 'win_x64'
+            original = directory / 'candidate-input.json'
+            original.write_text(json.dumps(report), encoding='utf8')
+            preview_digest = sha(original)
+            recorded = json.loads(receipt.read_bytes())
+            recorded['candidateReportSha256'] = preview_digest
+            receipt.write_text(json.dumps(recorded), encoding='utf8')
+            assembled = dict(report, matrixInput=dict(path=str(original), sha256=preview_digest))
+            self.assertEqual(check_matrix(receipt, 'comparison', assembled, 'assembled-hash'),
+                             check_matrix(receipt, 'comparison', report, preview_digest))
+            original.write_text(json.dumps(dict(report, candidateVersion='other')), encoding='utf8')
+            with self.assertRaisesRegex(ValueError, 'Evidence digest differs'):
+                check_matrix(receipt, 'comparison', assembled, 'assembled-hash')
+            assembled['matrixInput']['sha256'] = sha(original)
+            with self.assertRaisesRegex(ValueError, 'input identifies a different candidate'):
+                check_matrix(receipt, 'comparison', assembled, 'assembled-hash')
 
     def test_candidate_rejects_changed_raw_result(self):
         with TemporaryDirectory() as folder:
