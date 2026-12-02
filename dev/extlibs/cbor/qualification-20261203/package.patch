@@ -1,0 +1,356 @@
+diff --git a/cbor_native.c b/cbor_native.c
+--- a/cbor_native.c
++++ b/cbor_native.c
+@@ -747,0 +748,21 @@ xbuffer* xcbor_from_hex(const char* sText)
++xbuffer* xcbor_from_hex_view(xstrview Text)
++{
++    xbuffer* pResult;
++    xrtClearError();
++    if (Text.Size > 2u * XCBOR_MAX_BYTES) {
++        xcbor_error(XERR_RANGE, "CBOR hexadecimal text exceeds the safety limit");
++        return NULL;
++    }
++    if (Text.Data == NULL && Text.Size != 0u) {
++        xcbor_error(XERR_ARGUMENT, "CBOR hexadecimal text is missing");
++        return NULL;
++    }
++    pResult = xrtBufferFromHex(Text, 0u);
++    // 只在格式错误时保留语言层对 NUL 的专用诊断。
++    if (pResult == NULL && xrtErrorKind(xrtGetError()) == XERR_PROTOCOL &&
++        Text.Size != 0u && memchr(Text.Data, 0, Text.Size) != NULL) {
++        xcbor_error(XERR_VALUE, "CBOR hex input contains an embedded NUL byte");
++    }
++    return pResult;
++}
++
+@@ -774,0 +796 @@ void* xcbor_from_hex_abi(const char* text) { return xcbor_from_hex(text); }
++void* xcbor_from_hex_view_abi(xstrview text) { return xcbor_from_hex_view(text); }
+diff --git a/cbor_native.h b/cbor_native.h
+--- a/cbor_native.h
++++ b/cbor_native.h
+@@ -7,0 +8 @@ typedef struct xbuffer xbuffer;
++typedef struct xstrview xstrview;
+@@ -20,0 +22,2 @@ xbuffer* xcbor_from_hex(const char* text);
++/* 借用计长 HEX；接受空视图，不接受任何内嵌 NUL。 */
++xbuffer* xcbor_from_hex_view(xstrview text);
+@@ -32,0 +36 @@ void* xcbor_from_hex_abi(const char* text);
++void* xcbor_from_hex_view_abi(xstrview text);
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -42 +42 @@ assert cbor.decode(cbor.fromHex("f6")) == null</code></pre>
+-      <tr><td><code>toHex(Buffer) / fromHex(text)</code></td><td>用于查看或输入 CBOR 十六进制字节；含 NUL 文本拒绝，C 文本入口按 128 MiB 限界扫描。</td></tr>
++      <tr><td><code>toHex(Buffer) / fromHex(text)</code></td><td>查看或输入十六进制字节。<code>fromHex</code> 直接借用计长文本，拒绝内嵌 NUL；C 可用 <code>xcbor_from_hex_view</code> 解码无需 NUL 结尾的片段。</td></tr>
+@@ -70,2 +70,2 @@ int main(void)
+-    <pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/cbor/test/check.ps1
+-wsl bash release/extlibs/cbor/test/check.sh</code></pre>
++    <pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/cbor/test/check.ps1
++bash release/linux_x64/extlibs/cbor/test/check.sh</code></pre>
+diff --git a/examples/validate_wire_c.c b/examples/validate_wire_c.c
+--- a/examples/validate_wire_c.c
++++ b/examples/validate_wire_c.c
+@@ -24 +24 @@ int main(void) {
+-    wire = xcbor_from_hex("a2636d736762686965636f756e74182a");
++    wire = xcbor_from_hex_view(XRT_STR_LITERAL("a2636d736762686965636f756e74182a"));
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,23 @@
++## 计长 HEX 输入
++
++`cbor.fromHex(text)` 借用完整的 UTF-8 字节范围，直接交给 XRT HEX
++解码器，不转成 NUL 结尾字符串，也不先扫描正常输入。空文本返回空
++Buffer，内嵌 NUL 仍是 `ValueError`。CBOR 报文语法由 `decode` 校验。
++其他 HEX 格式错误仍按 XRT 分类，内存不足仍为 `MemoryError`。
++
++C 可调用 `xcbor_from_hex_view(xstrview)` 解析非 NUL 结尾的片段，
++或继续使用有长度上限的 `xcbor_from_hex(const char*)`。结果均用
++`xrtBufferDestroy`；成功不保存输入引用。新入口在读取前拒绝
++超过 128 MiB 的声明长度。使用 `examples/validate_wire.xl` 与
++`examples/validate_wire_c.c` 对照，两种写法产生相同的七行输出。
++
++从仓库根目录运行完整 C、XLang、JIT/AOT 和线格式对照门禁：
++
++```powershell
++powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/cbor/test/check.ps1
++```
++
++```sh
++bash release/linux_x64/extlibs/cbor/test/check.sh
++```
++
+@@ -89 +112 @@ CBOR 编解码以 XRT `xvalue` / `xbuffer` 为 C 数据模型，XLang 使用 `va
+-CBOR 文本键和字符串值都按显式字节长度处理，合法 UTF-8 中的内嵌 NUL 可以完整往返；这与 `fromHex` 的 NUL 结尾文本参数不同。包内 C 测试用固定 9 字节 CBOR 向量、XLang 测试用字典往返固定该边界。
++CBOR 文本键和字符串值都按显式字节长度处理，合法 UTF-8 中的内嵌 NUL 可以完整往返；HEX 文本不是 CBOR 字符串，`fromHex` 会拒绝 NUL。包内 C 测试用固定 9 字节 CBOR 向量、XLang 测试用字典往返固定该边界。
+diff --git a/src/cbor.xl b/src/cbor.xl
+--- a/src/cbor.xl
++++ b/src/cbor.xl
+@@ -8 +8 @@ extern "xcbor_to_hex_abi" @owned func __to_hex(point data, c_size size) as strin
+-extern "xcbor_from_hex_abi" func __from_hex(string text) as point
++extern "xcbor_from_hex_view_abi" @c_text_view(0) func __from_hex(string text) as point
+@@ -49,3 +48,0 @@ export func fromHex(string text) as Buffer
+-    if string.indexOf(text, "\0", false, string.byteLen(text), 1) >= 0 then
+-        throw ValueError "CBOR hex input contains an embedded NUL byte"
+-    end
+diff --git a/test/check_owned_codegen.py b/test/check_owned_codegen.py
+--- a/test/check_owned_codegen.py
++++ b/test/check_owned_codegen.py
+@@ -1 +1 @@
+-"""Check the actual owned result path while retaining the const-input C adapter."""
++"""Verify the actual owned output and length-aware input paths."""
+@@ -20 +20,10 @@ def check(source):
+-    print('CBOR owned codegen: direct char* adoption, no payload copy, PASS')
++    readers = re.findall(r'^static xlir_result_xvalue \w+\([^;{]*\)\n\{.*?^\}',
++                         source, flags=re.MULTILINE | re.DOTALL)
++    calls = [body for body in readers if 'xcbor_from_hex_view_abi(' in body]
++    if len(calls) != 1 or calls[0].count('xcbor_from_hex_view_abi(') != 1:
++        raise ValueError('Missing, repeated or ambiguous counted input call')
++    if 'extern void* xcbor_from_hex_view_abi(xstrview);' not in source:
++        raise ValueError('The counted input declaration does not match xstrview')
++    if re.search(r'\b(?:xcbor_from_hex_abi|xlir_string_cstr|strlen|xrtStringIndexOf)\(', calls[0]):
++        raise ValueError('NUL conversion or scan in counted input wrapper')
++    print('CBOR codegen: owned char* output and borrowed counted input, PASS')
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -4 +4 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
+@@ -14 +14 @@ $python = if ($pythonCommand) { $pythonCommand.Source } else { $interpreter }
+-$xl = Join-Path $root 'release/xl.exe'
++$xl = Join-Path $root 'release/win_x64/xl.exe'
+@@ -19,2 +19,2 @@ $hashes = [ordered]@{}
+-$environment = @{XLANG_PACKAGE_PATH = Join-Path $root 'release/extlibs'; PYTHONDONTWRITEBYTECODE='1'}
+-$flags = @('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/extlibs/cbor')
++$environment = @{XLANG_PACKAGE_PATH = Join-Path $root 'release/win_x64/extlibs'; PYTHONDONTWRITEBYTECODE='1'}
++$flags = @('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/win_x64/extlibs/cbor')
+@@ -29,4 +29,4 @@ function InputPaths {
+-    Get-ChildItem -LiteralPath (Join-Path $root 'release/extlibs/cbor') -Recurse -File | ForEach-Object FullName
+-    Get-ChildItem -LiteralPath (Join-Path $root 'release/include') -Recurse -File | ForEach-Object FullName
+-    foreach ($path in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/xl.exe','release/xl.dll','release/xlc.dll',
+-        'test/cases/extlib_cbor.xl','release/examples/extlibs/cbor.xl',
++    Get-ChildItem -LiteralPath (Join-Path $root 'release/win_x64/extlibs/cbor') -Recurse -File | ForEach-Object FullName
++    Get-ChildItem -LiteralPath (Join-Path $root 'release/win_x64/include') -Recurse -File | ForEach-Object FullName
++    foreach ($path in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/win_x64/xl.exe','release/win_x64/xl.dll','release/win_x64/xlc.dll',
++        'test/cases/extlib_cbor.xl','release/win_x64/examples/extlibs/data_format/cbor.xl',
+@@ -50,2 +50,2 @@ try {
+-    $null = Run 'public header' $gcc ($flags + @('-x','c','-fsyntax-only','release/extlibs/cbor/cbor_native.h'))
+-    $manifest = Get-Content -LiteralPath release/extlibs/cbor/xlang.package.json -Raw | ConvertFrom-Json
++    $null = Run 'public header' $gcc ($flags + @('-x','c','-fsyntax-only','release/win_x64/extlibs/cbor/cbor_native.h'))
++    $manifest = Get-Content -LiteralPath release/win_x64/extlibs/cbor/xlang.package.json -Raw | ConvertFrom-Json
+@@ -53 +53 @@ try {
+-    $null = Run 'manifest C syntax' $gcc ($flags + $modules + @('-fsyntax-only','release/extlibs/cbor/cbor_native.c'))
++    $null = Run 'manifest C syntax' $gcc ($flags + $modules + @('-fsyntax-only','release/win_x64/extlibs/cbor/cbor_native.c'))
+@@ -56,2 +56,2 @@ try {
+-    $null = Run 'selected XRT compile' $gcc ($flags + @('-c','release/extlibs/cbor/test/xrt_runtime.c','-o',$runtime))
+-    $null = Run 'native compile' $gcc ($flags + @('-c','release/extlibs/cbor/cbor_native.c','-o',$native))
++    $null = Run 'selected XRT compile' $gcc ($flags + @('-c','release/win_x64/extlibs/cbor/test/xrt_runtime.c','-o',$runtime))
++    $null = Run 'native compile' $gcc ($flags + @('-c','release/win_x64/extlibs/cbor/cbor_native.c','-o',$native))
+@@ -59 +59 @@ try {
+-        $source = "release/extlibs/cbor/test/$name.c"
++        $source = "release/win_x64/extlibs/cbor/test/$name.c"
+@@ -68,2 +68,2 @@ try {
+-    $null = Run 'Python binary16 oracle' $python @('release/extlibs/cbor/test/check_half.py',$half)
+-    $output = Run 'wire checks direct C' $xl @('run','release/extlibs/cbor/test/wellformed_c.c')
++    $null = Run 'Python binary16 oracle' $python @('release/win_x64/extlibs/cbor/test/check_half.py',$half)
++    $output = Run 'wire checks direct C' $xl @('run','release/win_x64/extlibs/cbor/test/wellformed_c.c')
+@@ -71,2 +71,2 @@ try {
+-    $sources = @('release/extlibs/cbor/test/aot_core.xl','release/extlibs/cbor/test/wellformed.xl',
+-        'release/extlibs/cbor/test/owned_text.xl')
++    $sources = @('release/win_x64/extlibs/cbor/test/aot_core.xl','release/win_x64/extlibs/cbor/test/wellformed.xl',
++        'release/win_x64/extlibs/cbor/test/owned_text.xl','release/win_x64/extlibs/cbor/test/hex_view.xl')
+@@ -75,2 +75,2 @@ try {
+-    foreach ($pair in @(@('release/extlibs/cbor/examples/cbor_c.c','',$golden),
+-        @('release/extlibs/cbor/examples/validate_wire_c.c','release/extlibs/cbor/examples/validate_wire.xl',$wireGolden))) {
++    foreach ($pair in @(@('release/win_x64/extlibs/cbor/examples/cbor_c.c','',$golden),
++        @('release/win_x64/extlibs/cbor/examples/validate_wire_c.c','release/win_x64/extlibs/cbor/examples/validate_wire.xl',$wireGolden))) {
+@@ -90,2 +90,2 @@ try {
+-    $null = Run 'complete API cgen' $xl @('cgen','release/extlibs/cbor/examples/validate_wire.xl','--emit',$probe)
+-    $null = Run 'direct owned result path' $python @('release/extlibs/cbor/test/check_owned_codegen.py',$probe)
++    $null = Run 'complete API cgen' $xl @('cgen','release/win_x64/extlibs/cbor/examples/validate_wire.xl','--emit',$probe)
++    $null = Run 'direct owned result path' $python @('release/win_x64/extlibs/cbor/test/check_owned_codegen.py',$probe)
+@@ -95 +95 @@ try {
+-        'xcbor_error_message','xcbor_failed','xcbor_from_hex_abi','xcbor_to_hex_abi')
++        'xcbor_error_message','xcbor_failed','xcbor_from_hex_view_abi','xcbor_to_hex_abi')
+@@ -102,2 +102,2 @@ try {
+-        foreach ($source in ($sources + @('release/extlibs/cbor/test/wellformed_c.c','release/extlibs/cbor/examples/cbor_c.c',
+-            'release/extlibs/cbor/examples/validate_wire.xl','release/extlibs/cbor/examples/validate_wire_c.c'))) {
++        foreach ($source in ($sources + @('release/win_x64/extlibs/cbor/test/wellformed_c.c','release/win_x64/extlibs/cbor/examples/cbor_c.c',
++            'release/win_x64/extlibs/cbor/examples/validate_wire.xl','release/win_x64/extlibs/cbor/examples/validate_wire_c.c'))) {
+@@ -113,2 +113,2 @@ try {
+-    $full = @('release/extlibs/cbor/test/boundaries.xl','release/extlibs/cbor/test/allocations.xl',
+-        'release/extlibs/cbor/examples/cbor.xl','release/examples/extlibs/cbor.xl','test/cases/extlib_cbor.xl')
++    $full = @('release/win_x64/extlibs/cbor/test/boundaries.xl','release/win_x64/extlibs/cbor/test/allocations.xl',
++        'release/win_x64/extlibs/cbor/examples/cbor.xl','release/win_x64/examples/extlibs/data_format/cbor.xl','test/cases/extlib_cbor.xl')
+@@ -117 +117 @@ try {
+-        if ($source -eq 'release/extlibs/cbor/examples/cbor.xl' -and $output -cne $golden) { throw 'Full bilingual example differs' }
++        if ($source -eq 'release/win_x64/extlibs/cbor/examples/cbor.xl' -and $output -cne $golden) { throw 'Full bilingual example differs' }
+@@ -122 +122 @@ try {
+-            if ($source -eq 'release/extlibs/cbor/examples/cbor.xl' -and $output -cne $golden) { throw 'Full AOT example differs' }
++            if ($source -eq 'release/win_x64/extlibs/cbor/examples/cbor.xl' -and $output -cne $golden) { throw 'Full AOT example differs' }
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -4 +4 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -11,3 +11,3 @@ input_paths() {
+-    find release/extlibs/cbor release/include -type f -print0
+-    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so \
+-        test/cases/extlib_cbor.xl release/examples/extlibs/cbor.xl
++    find release/linux_x64/extlibs/cbor release/linux_x64/include -type f -print0
++    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so \
++        test/cases/extlib_cbor.xl release/linux_x64/examples/extlibs/data_format/cbor.xl
+@@ -53 +53 @@ run 10 "$python" --version
+-flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/extlibs/cbor
++flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/linux_x64/extlibs/cbor
+@@ -59,2 +59,2 @@ export PYTHONDONTWRITEBYTECODE=1
+-export XLANG_PACKAGE_PATH="$root/release/extlibs"
+-compile -x c -fsyntax-only release/extlibs/cbor/cbor_native.h
++export XLANG_PACKAGE_PATH="$root/release/linux_x64/extlibs"
++compile -x c -fsyntax-only release/linux_x64/extlibs/cbor/cbor_native.h
+@@ -62,3 +62,3 @@ compile -DXRT_MODULE_BUFFER -DXRT_MODULE_BUFFER_HEX -DXRT_MODULE_CODEC_HEX -DXRT
+-    -DXRT_MODULE_TIME_TEXT -DXRT_MODULE_UNICODE -DXRT_MODULE_VALUE_CONTAINER -fsyntax-only release/extlibs/cbor/cbor_native.c
+-compile -c release/extlibs/cbor/test/xrt_runtime.c -o "$work/runtime.o"
+-compile -c release/extlibs/cbor/cbor_native.c -o "$work/native.o"
++    -DXRT_MODULE_TIME_TEXT -DXRT_MODULE_UNICODE -DXRT_MODULE_VALUE_CONTAINER -fsyntax-only release/linux_x64/extlibs/cbor/cbor_native.c
++compile -c release/linux_x64/extlibs/cbor/test/xrt_runtime.c -o "$work/runtime.o"
++compile -c release/linux_x64/extlibs/cbor/cbor_native.c -o "$work/native.o"
+@@ -66 +66 @@ for name in test_cbor test_boundaries test_allocations wellformed_c; do
+-    compile -DNDEBUG "release/extlibs/cbor/test/$name.c" "$work/native.o" "$work/runtime.o" -no-pie -lm -ldl -o "$work/$name"
++    compile -DNDEBUG "release/linux_x64/extlibs/cbor/test/$name.c" "$work/native.o" "$work/runtime.o" -no-pie -lm -ldl -o "$work/$name"
+@@ -73,2 +73,2 @@ run 90 "$work/wellformed_c" --half-records > "$work/half.tsv"
+-run 30 "$python" release/extlibs/cbor/test/check_half.py "$work/half.tsv"
+-run 120 ./release/xl run release/extlibs/cbor/test/wellformed_c.c > "$work/wire.direct"
++run 30 "$python" release/linux_x64/extlibs/cbor/test/check_half.py "$work/half.tsv"
++run 120 ./release/linux_x64/xl run release/linux_x64/extlibs/cbor/test/wellformed_c.c > "$work/wire.direct"
+@@ -76,3 +76,3 @@ diff -u "$work/checks.expected" "$work/wire.direct"
+-sources=(release/extlibs/cbor/test/aot_core.xl release/extlibs/cbor/test/wellformed.xl
+-    release/extlibs/cbor/test/owned_text.xl)
+-for source in "${sources[@]}"; do run 120 ./release/xl run "$source"; done
++sources=(release/linux_x64/extlibs/cbor/test/aot_core.xl release/linux_x64/extlibs/cbor/test/wellformed.xl
++    release/linux_x64/extlibs/cbor/test/owned_text.xl release/linux_x64/extlibs/cbor/test/hex_view.xl)
++for source in "${sources[@]}"; do run 120 ./release/linux_x64/xl run "$source"; done
+@@ -82 +82 @@ for name in old wire; do
+-        c=release/extlibs/cbor/examples/cbor_c.c; expected=release/extlibs/cbor/examples/basic.expected.txt
++        c=release/linux_x64/extlibs/cbor/examples/cbor_c.c; expected=release/linux_x64/extlibs/cbor/examples/basic.expected.txt
+@@ -84 +84 @@ for name in old wire; do
+-        c=release/extlibs/cbor/examples/validate_wire_c.c; expected=release/extlibs/cbor/examples/validate_wire.expected.txt
++        c=release/linux_x64/extlibs/cbor/examples/validate_wire_c.c; expected=release/linux_x64/extlibs/cbor/examples/validate_wire.expected.txt
+@@ -90 +90 @@ for name in old wire; do
+-    run 90 ./release/xl run "$c" > "$work/$name.direct.txt"
++    run 90 ./release/linux_x64/xl run "$c" > "$work/$name.direct.txt"
+@@ -94 +94 @@ done
+-run 90 ./release/xl run release/extlibs/cbor/examples/validate_wire.xl > "$work/wire.xl.txt"
++run 90 ./release/linux_x64/xl run release/linux_x64/extlibs/cbor/examples/validate_wire.xl > "$work/wire.xl.txt"
+@@ -96,2 +96,2 @@ diff -u "$work/wire.expected" "$work/wire.xl.txt"
+-run 90 ./release/xl cgen release/extlibs/cbor/examples/validate_wire.xl --emit "$work/probe.c"
+-run 30 "$python" release/extlibs/cbor/test/check_owned_codegen.py "$work/probe.c"
++run 90 ./release/linux_x64/xl cgen release/linux_x64/extlibs/cbor/examples/validate_wire.xl --emit "$work/probe.c"
++run 30 "$python" release/linux_x64/extlibs/cbor/test/check_owned_codegen.py "$work/probe.c"
+@@ -101 +101 @@ printf '%s\n' xcbor_decode_abi xcbor_decode_bytes_abi xcbor_encode_abi xcbor_enc
+-    xcbor_error_message xcbor_failed xcbor_from_hex_abi xcbor_to_hex_abi > "$work/abi.expected"
++    xcbor_error_message xcbor_failed xcbor_from_hex_view_abi xcbor_to_hex_abi > "$work/abi.expected"
+@@ -107,2 +107,2 @@ compile -fsyntax-only "$work/abi.c"
+-for source in "${sources[@]}" release/extlibs/cbor/test/wellformed_c.c release/extlibs/cbor/examples/cbor_c.c \
+-    release/extlibs/cbor/examples/validate_wire.xl release/extlibs/cbor/examples/validate_wire_c.c; do
++for source in "${sources[@]}" release/linux_x64/extlibs/cbor/test/wellformed_c.c release/linux_x64/extlibs/cbor/examples/cbor_c.c \
++    release/linux_x64/extlibs/cbor/examples/validate_wire.xl release/linux_x64/extlibs/cbor/examples/validate_wire_c.c; do
+@@ -110 +110 @@ for source in "${sources[@]}" release/extlibs/cbor/test/wellformed_c.c release/e
+-    run 180 ./release/xl build "$source" -o "$target"
++    run 180 ./release/linux_x64/xl build "$source" -o "$target"
+@@ -119,4 +119,4 @@ done
+-for source in release/extlibs/cbor/test/boundaries.xl release/extlibs/cbor/test/allocations.xl \
+-    release/extlibs/cbor/examples/cbor.xl release/examples/extlibs/cbor.xl test/cases/extlib_cbor.xl; do
+-    run 120 ./release/xl run "$source" > "$work/full.txt"
+-    if [[ $source == release/extlibs/cbor/examples/cbor.xl ]]; then diff -u "$work/old.expected" "$work/full.txt"; fi
++for source in release/linux_x64/extlibs/cbor/test/boundaries.xl release/linux_x64/extlibs/cbor/test/allocations.xl \
++    release/linux_x64/extlibs/cbor/examples/cbor.xl release/linux_x64/examples/extlibs/data_format/cbor.xl test/cases/extlib_cbor.xl; do
++    run 120 ./release/linux_x64/xl run "$source" > "$work/full.txt"
++    if [[ $source == release/linux_x64/extlibs/cbor/examples/cbor.xl ]]; then diff -u "$work/old.expected" "$work/full.txt"; fi
+@@ -124 +124 @@ for source in release/extlibs/cbor/test/boundaries.xl release/extlibs/cbor/test/
+-    run 180 ./release/xl build "$source" -o "$target"
++    run 180 ./release/linux_x64/xl build "$source" -o "$target"
+@@ -126 +126 @@ for source in release/extlibs/cbor/test/boundaries.xl release/extlibs/cbor/test/
+-    if [[ $source == release/extlibs/cbor/examples/cbor.xl ]]; then diff -u "$work/old.expected" "$target.out"; fi
++    if [[ $source == release/linux_x64/extlibs/cbor/examples/cbor.xl ]]; then diff -u "$work/old.expected" "$target.out"; fi
+diff --git a/test/hex_view.xl b/test/hex_view.xl
+new file mode 100644
+--- /dev/null
++++ b/test/hex_view.xl
+@@ -0,0 +1,29 @@
++import cbor
++
++func main(...) as int
++    assert cbor.fromHex("").len() == 0
++    assert cbor.toHex(cbor.fromHex(string.slice("zzFf4211", 2, 4))) == "ff42"
++
++    // 字节串的有效前缀不能掩盖后面的 NUL。
++    for text in ["\0", "f6\0", "f6\0ff", "z\0"]
++        bool rejected = false
++        try
++            cbor.fromHex(text)
++        catch ValueError error
++            rejected = string.contains(error.message, "embedded NUL byte")
++        end
++        assert rejected, "embedded NUL error"
++    end
++    for text in ["a", "gg", "ff ff", "你好"]
++        bool rejected = false
++        try
++            cbor.fromHex(text)
++        catch IOError error
++            rejected = string.contains(error.message, "HEX text")
++        end
++        assert rejected, "ordinary malformed HEX error"
++    end
++    assert cbor.toHex(cbor.fromHex("00Fe")) == "00fe", "recovery after failures"
++    println("cbor counted hex input: PASS")
++    return 0
++end
+diff --git a/test/test_allocations.c b/test/test_allocations.c
+--- a/test/test_allocations.c
++++ b/test/test_allocations.c
+@@ -19,0 +20 @@ static const unsigned char raw_bytes[] = {0xde, 0xad, 0xbe, 0xef};
++static const char raw_hex[] = {'D', 'e', 'a', 'D', 'b', 'e', 'E', 'f'};
+@@ -45 +46,3 @@ static void* operate(unsigned int operation, xvalue* source)
+-        default: return xcbor_decode_bytes(chunked_bytes_wire, sizeof(chunked_bytes_wire));
++        case 10: return xcbor_decode_bytes(chunked_bytes_wire, sizeof(chunked_bytes_wire));
++        case 11: return xcbor_from_hex_view((xstrview){raw_hex, sizeof(raw_hex)});
++        default: return xcbor_from_hex_view((xstrview){NULL, 0});
+@@ -64 +67 @@ int main(void)
+-    for (operation = 0; operation < 11u; ++operation) {
++    for (operation = 0; operation < 13u; ++operation) {
+@@ -108,0 +112,6 @@ int main(void)
++                if (operation == 11u) {
++                    xbuffer* bytes = (xbuffer*)result;
++                    CHECK(bytes->Size == sizeof(raw_bytes) &&
++                        memcmp(bytes->Data, raw_bytes, sizeof(raw_bytes)) == 0);
++                }
++                if (operation == 12u) CHECK(((xbuffer*)result)->Size == 0u);
+@@ -128,0 +138,19 @@ int main(void)
++    // 计长输入先检查上限，再解码；绝不依赖 NUL 结尾。
++    {
++        static const char embedded[] = {'f', '6', '\0', 'f', 'f'};
++        static const char odd[] = {'f'};
++        CHECK(xcbor_from_hex_view((xstrview){raw_hex, 128u * 1024u * 1024u + 1u}) == NULL);
++        CHECK(xrtErrorKind(xrtGetError()) == XERR_RANGE);
++        CHECK(xcbor_from_hex_view((xstrview){NULL, 1}) == NULL);
++        CHECK(xrtErrorKind(xrtGetError()) == XERR_ARGUMENT);
++        CHECK(xcbor_from_hex_view((xstrview){embedded, sizeof(embedded)}) == NULL);
++        CHECK(xrtErrorKind(xrtGetError()) == XERR_VALUE);
++        CHECK(xcbor_from_hex_view((xstrview){odd, sizeof(odd)}) == NULL);
++        CHECK(xrtErrorKind(xrtGetError()) == XERR_PROTOCOL);
++        {
++            xbuffer* prefix = xcbor_from_hex_view((xstrview){embedded, 2});
++            CHECK(prefix && prefix->Size == 1 && prefix->Data[0] == 0xf6);
++            CHECK(xrtGetError() == NULL);
++            xrtBufferDestroy(prefix);
++        }
++    }
+diff --git a/xlang.package.json b/xlang.package.json
+--- a/xlang.package.json
++++ b/xlang.package.json
+@@ -39 +39 @@
+-    "coverage": { "mode": "suite", "tests": ["test/boundaries.xl", "test/allocations.xl", "test/wellformed.xl", "test/owned_text.xl"] }
++    "coverage": { "mode": "suite", "tests": ["test/boundaries.xl", "test/allocations.xl", "test/wellformed.xl", "test/owned_text.xl", "test/hex_view.xl"] }

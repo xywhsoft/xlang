@@ -1,0 +1,82 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "cbor",
+  "status": "R",
+  "scope": "Native C and XLang CBOR with borrowed counted HEX input",
+  "installedOn": [
+    "win_x64",
+    "linux_x64"
+  ],
+  "mainlineModified": false,
+  "externalPublishPerformed": false,
+  "xlangPublicApiChanged": false,
+  "existingPublicCAbiChanged": false,
+  "addedCFunctions": [
+    "xcbor_from_hex_view"
+  ],
+  "remainingBlockers": [
+    "Release-wide IDE catalog compiler binding; unchanged local XLang signatures"
+  ],
+  "win": {
+    "checks": 62,
+    "aotSkipped": false,
+    "report": {
+      "path": "F:\\xlang-validation\\cbor-counted-hex-20261203\\windows\\build\\test\\cbor_guard\\run_c04ef286809b4927971bacc17a8a9ce7.json",
+      "bytes": 1748860,
+      "sha256": "a33d50f01a05838af26ff2795cf2e74971acbecdb16bc5c84a948f1e8bfd1bc7"
+    }
+  },
+  "linux": {
+    "checks": 62,
+    "asanUbsan": true,
+    "report": {
+      "path": "F:\\xlang-validation\\cbor-counted-hex-20261203\\linux-DDr6ol\\xlang-cbor-msj6q0.report.txt",
+      "bytes": 1454270,
+      "sha256": "2f8358373c6af0f4941eef21889f8822de40eb104f2e1022ce526e4ac81f4e23"
+    },
+    "inputs": {
+      "path": "F:\\xlang-validation\\cbor-counted-hex-20261203\\linux-DDr6ol\\xlang-cbor-msj6q0.inputs.sha256",
+      "bytes": 4455,
+      "sha256": "a6b19c77605a7ebff7953ea91e9d1cf5f691c00a8e5ed9fa687cc97e9f18ebdc"
+    }
+  },
+  "ide": {
+    "checkedExistingEntries": 7,
+    "catalog": {
+      "path": "release/win_x64/data/commands.json",
+      "bytes": 21440706,
+      "sha256": "c9c7399a1113d3654d4f77e1cd83598a63a83861f999624e80fffa0b65ae21ca"
+    },
+    "changedByThisDelivery": false,
+    "globalGuard": {
+      "path": "F:/xlang-validation/cbor-counted-hex-20261203/catalog-guard.json",
+      "bytes": 134,
+      "sha256": "c23c6dd394599da69c690dc7092458de7890ff9ca167f73858f27ded3b9b66d4"
+    }
+  },
+  "recovery": {
+    "packagePatch": {
+      "path": "dev\\extlibs\\cbor\\qualification-20261203\\package.patch",
+      "bytes": 24292,
+      "sha256": "56d7fab0166d424b0cbb0a17ee93e47c493ec067237fe226b29bdcbd69441e91"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/cbor-counted-hex-20261203/cbor-source-26b4642d1aa3401fac881c36eefebbb7.zip",
+      "bytes": 51554,
+      "sha256": "01869678763eeefaa233779fdd4aa848756854cafa8cea773517d1804792f2b2"
+    },
+    "replayExact": true,
+    "zipRoundTripExact": true
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/cbor-counted-hex-20261203/site-26b4642d1aa3401fac881c36eefebbb7/extlibs/cbor.html",
+    "bytes": 7929,
+    "sha256": "010fee649a90c2fbd2d6cafb54480146256d4cf200a083ce79494ce391693935"
+  },
+  "notes": [
+    "Success path borrows the counted input without a legacy terminator scan; XRT still validates and decodes HEX.",
+    "The extra NUL diagnostic scan is limited to format failures; it runs neither on valid input nor on allocation failure. No wall-clock speedup claim.",
+    "Original zero-terminated C ABI, CBOR wire implementation and XLang signature remain unchanged."
+  ]
+}
