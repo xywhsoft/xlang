@@ -1,0 +1,30 @@
+// xl run examples/learn/extlibs/xge3d/13_keep_mesh_vertex_snapshot.xl
+// 需要启用三维的 XGE3D 3.0.0。此课全程在 CPU 上运行。
+// 预期依次输出 2、5。
+// 将更新后的 X 改为 8，核对两份几何数据的差异。
+
+import xge3d
+
+auto origin = xge3d.Xge3dVertex()
+auto right = xge3d.Xge3dVertex()
+right.position.x = c_float(2)
+auto top = xge3d.Xge3dVertex()
+top.position.y = c_float(1)
+
+auto mesh = xge3d.createMesh([origin, right, top])
+try
+    auto geometry = mesh.geometry()
+    try
+        auto previous = geometry.vertices()
+        right.position.x = c_float(5)
+        mesh.update([origin, right, top])
+
+        // 快照保留更新前的 CPU 数据，直接读取网格则得到新值。
+        println(int(previous[1].position.x))
+        println(int(mesh.vertexAt(c_size(1)).position.x))
+    finally
+        geometry.close()
+    end
+finally
+    mesh.close()
+end

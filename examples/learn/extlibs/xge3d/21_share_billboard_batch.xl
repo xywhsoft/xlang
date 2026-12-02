@@ -1,0 +1,32 @@
+// xl run examples/learn/extlibs/xge3d/21_share_billboard_batch.xl
+// 需要启用三维的 XGE3D 3.0.0。此课全程在 CPU 上运行。
+// 预期依次输出 2、-3、5。
+// 把两个公告板的 X 位置互换，再核对读取顺序。
+
+import xge3d
+from xge3d import BillboardBatch
+
+func makeSharedBatch() as BillboardBatch
+    auto left = xge3d.billboardDefault()
+    left.position.x = c_float(-3)
+    auto right = xge3d.billboardDefault()
+    right.position.x = c_float(5)
+    auto batch = xge3d.createBillboardBatch([left, right])
+    try
+        // share 增加一个独立拥有的引用，关闭原句柄后仍可读取。
+        return batch.share()
+    finally
+        batch.close()
+    end
+end
+
+auto shared = makeSharedBatch()
+try
+    auto rows = shared.geometry()
+    println(rows.length)
+    for item in rows
+        println(int(item.position.x))
+    end
+finally
+    shared.close()
+end

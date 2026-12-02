@@ -1,0 +1,53 @@
+// xl run examples/learn/extlibs/xge3d/23_capture_skin_joint_translation.xl
+// 需要启用三维的 XGE3D 3.0.0。此课全程在 CPU 上运行。
+// 预期依次输出 0、2。
+// 将关节 X 位移改成 4，两次捕获分别读回多少？
+
+import xge3d
+from xge3d import SkinPalette3D, Xge3dNode
+
+func firstJointX(SkinPalette3D palette) as int
+    // 单关节的快照只有一个矩阵。列主序矩阵的 m[12] 是 X 平移。
+    auto matrices = palette.matrices()
+    assert matrices.length == 1
+    return int(matrices[0].m[12])
+end
+
+auto scene = xge3d.createScene()
+try
+    auto root = Xge3dNode()
+    auto joint = scene.createNode(root)
+    auto object = scene.createNode(root)
+    auto a = xge3d.Xge3dVertex()
+    a.weights[0] = c_float(1)
+    auto b = a
+    b.position.x = c_float(1)
+    auto c = a
+    c.position.y = c_float(1)
+    auto mesh = xge3d.createMesh([a, b, c])
+    try
+        scene.setMesh(object, mesh)
+    finally
+        mesh.close()
+    end
+    scene.bindSkin(object, [joint])
+
+    auto rest = scene.skinPalette(object)
+    try
+        auto pose = scene.transform(joint)
+        pose.position.x = c_float(2)
+        scene.setTransform(joint, pose)
+        auto moved = scene.skinPalette(object)
+        try
+            // 在更新之后读两份快照，比较各自记录的关节姿态。
+            println(firstJointX(rest))
+            println(firstJointX(moved))
+        finally
+            moved.close()
+        end
+    finally
+        rest.close()
+    end
+finally
+    scene.close()
+end

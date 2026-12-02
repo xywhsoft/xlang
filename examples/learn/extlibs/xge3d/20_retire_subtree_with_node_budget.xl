@@ -1,0 +1,31 @@
+// xl run examples/learn/extlibs/xge3d/20_retire_subtree_with_node_budget.xl
+// 需要启用三维的 XGE3D 3.0.0。此课全程在 CPU 上运行。
+// 预期依次输出 3、0。
+// 把单步预算从 1 提高到 2，确认完成所需的步数。
+
+import xge3d
+
+auto scene = xge3d.createScene()
+try
+    auto parent = scene.createNode(xge3d.Xge3dNode())
+    scene.createNode(parent)
+    scene.createNode(parent)
+
+    auto budget = xge3d.Xge3dWorkBudget()
+    budget.nodes = c_size(1)
+    int steps = 0
+    bool complete = false
+    // 返回 0 时还有清理工作。每次继续处理同一棵子树。
+    for turn in range(3)
+        steps += 1
+        if scene.destroyStep(parent, budget) == c_int(1) then
+            complete = true
+            break
+        end
+    end
+    assert complete
+    println(steps)
+    println(int(scene.nodeCount))
+finally
+    scene.close()
+end

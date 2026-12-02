@@ -1,0 +1,16 @@
+// xl run examples/learn/extlibs/xge3d/14_set_material_roughness.xl
+// 需要启用三维的 XGE3D 3.0.0。此课全程在 CPU 上运行。
+// 预期依次输出 25。
+// 把粗糙度换成 0.75，按百分比预测输出。
+
+import xge3d
+
+auto params = xge3d.materialDefault()
+params.roughness = c_float(0.25)
+auto material = xge3d.createMaterial(params)
+try
+    // 粗糙度使用 0 到 1 的值。显示为百分数便于核对。
+    println(int(material.params().roughness * c_float(100)))
+finally
+    material.close()
+end

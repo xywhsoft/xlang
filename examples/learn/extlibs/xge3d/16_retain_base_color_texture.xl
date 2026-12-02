@@ -1,0 +1,35 @@
+// xl run examples/learn/extlibs/xge3d/16_retain_base_color_texture.xl
+// 需要启用三维的 XGE3D 3.0.0。此课全程在 CPU 上运行。
+// 预期依次输出 4。
+// 改成 2×1、提供两组 RGBA 字节，预测读回的字节数。
+
+import xge
+import xge3d
+from xge3d import MaterialSnapshot3D, Texture3D
+
+func saveSnapshot() as MaterialSnapshot3D
+    auto pixel = xge3d.createTexture(c_int(1), c_int(1), b"\xFF\0\0\xFF")
+    try
+        auto material = xge3d.createMaterial(xge3d.materialSettingsDefault(), baseColor=pixel)
+        try
+            return material.snapshot()
+        finally
+            material.close()
+        end
+    finally
+        pixel.close()
+    end
+end
+
+auto snapshot = saveSnapshot()
+try
+    // 原材质和原纹理句柄已关闭，快照仍保留底色纹理。
+    Texture3D texture = snapshot.mapTexture(xge.XGE3D_MAP_BASE_COLOR) as Texture3D
+    try
+        println(texture.info().cpu_payload_bytes)
+    finally
+        texture.close()
+    end
+finally
+    snapshot.close()
+end

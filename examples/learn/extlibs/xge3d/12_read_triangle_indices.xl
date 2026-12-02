@@ -1,0 +1,31 @@
+// xl run examples/learn/extlibs/xge3d/12_read_triangle_indices.xl
+// 需要启用三维的 XGE3D 3.0.0。此课全程在 CPU 上运行。
+// 预期依次输出 16、0,3、0,0、2,0。
+// 把索引改成 0、1、2，观察同一组三个顶点的读取次序。
+
+import xge3d
+
+auto origin = xge3d.Xge3dVertex()
+auto right = xge3d.Xge3dVertex()
+right.position.x = c_float(2)
+auto top = xge3d.Xge3dVertex()
+top.position.y = c_float(3)
+array<c_ushort> order = [c_ushort(2), c_ushort(0), c_ushort(1)]
+
+auto mesh = xge3d.createMesh([origin, right, top], indices=order)
+try
+    auto geometry = mesh.geometry()
+    try
+        println(int(geometry.indexBits))
+        auto vertices = geometry.vertices()
+        // 索引序列决定三角形访问顶点的顺序。
+        for index in geometry.indices16()
+            auto point = vertices[int(index)].position
+            println(f"{int(point.x)},{int(point.y)}")
+        end
+    finally
+        geometry.close()
+    end
+finally
+    mesh.close()
+end

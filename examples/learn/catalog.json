@@ -5636,6 +5636,136 @@
         }
       },
       {
+        "path": "extlibs/xge3d/11_measure_mesh_bounds.xl",
+        "title": "从三角形网格读取顶点范围",
+        "stdout": "3\n-2\n4\n3\n",
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge3d/12_read_triangle_indices.xl",
+        "title": "用索引顺序读取三角形的顶点",
+        "stdout": "16\n0,3\n0,0\n2,0\n",
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge3d/13_keep_mesh_vertex_snapshot.xl",
+        "title": "更新网格后继续读取旧顶点快照",
+        "stdout": "2\n5\n",
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge3d/14_set_material_roughness.xl",
+        "title": "用设置改写材质粗糙度",
+        "stdout": "25\n",
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge3d/15_retain_material_settings.xl",
+        "title": "比较快照与修改后的材质",
+        "stdout": "25\n75\n",
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge3d/16_retain_base_color_texture.xl",
+        "title": "从材质快照取出底色纹理",
+        "stdout": "4\n",
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge3d/17_store_node_user_data.xl",
+        "title": "在场景节点保存一份应用数据",
+        "stdout": "entrance\nrenamed\n",
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge3d/18_clone_node_user_data.xl",
+        "title": "决定克隆节点时是否带上应用数据",
+        "stdout": "true\nentrance\n",
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge3d/19_set_node_shadow_flags.xl",
+        "title": "写入和清除节点的投影标志",
+        "stdout": "1\n0\n",
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge3d/20_retire_subtree_with_node_budget.xl",
+        "title": "为删除场景子树设置每步节点额度",
+        "stdout": "3\n0\n",
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge3d/21_share_billboard_batch.xl",
+        "title": "共享公告板批次并读回几何",
+        "stdout": "2\n-3\n5\n",
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge3d/22_read_shared_decode_budget.xl",
+        "title": "从另一个引用读回解码配额",
+        "stdout": "1048576\n2097152\n0\n",
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge3d/23_capture_skin_joint_translation.xl",
+        "title": "在关节移动前后捕获蒙皮矩阵",
+        "stdout": "0\n2\n",
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
         "path": "extlibs/xui/02_read_widget_world_position.xl",
         "title": "区分控件的局部坐标和视口坐标",
         "stdout": "5\n25\n18\n",

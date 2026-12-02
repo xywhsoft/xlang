@@ -1,0 +1,20 @@
+// xl run examples/learn/extlibs/xge3d/17_store_node_user_data.xl
+// 需要启用三维的 XGE3D 3.0.0。此课全程在 CPU 上运行。
+// 预期依次输出 entrance、renamed。
+// 修改保存前的 label，再修改局部字典，观察只影响哪一行。
+
+import xge3d
+
+auto scene = xge3d.createScene()
+try
+    auto node = scene.createNode(xge3d.Xge3dNode())
+    var metadata = {"label": "entrance"}
+    scene.setUserData(node, metadata)
+    metadata["label"] = "renamed"
+    // 节点存下设置时的数据。之后改局部字典，需要再次调用 setUserData 才会写入。
+    println(scene.userData(node)["label"])
+    scene.setUserData(node, metadata)
+    println(scene.userData(node)["label"])
+finally
+    scene.close()
+end

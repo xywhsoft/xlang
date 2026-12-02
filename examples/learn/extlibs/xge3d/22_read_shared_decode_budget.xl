@@ -1,0 +1,23 @@
+// xl run examples/learn/extlibs/xge3d/22_read_shared_decode_budget.xl
+// 需要启用三维的 XGE3D 3.0.0。此课全程在 CPU 上运行。
+// 预期依次输出 1048576、2097152、0。
+// 把新配额改为 4 MiB，确认使用量仍为零。
+
+import xge3d
+
+auto budget = xge3d.createDecodeBudget(uint64(1024 * 1024))
+try
+    auto sameBudget = budget.share()
+    try
+        println(sameBudget.info().limit)
+        budget.setLimit(uint64(2 * 1024 * 1024))
+        // 两个引用看到同一份配额。这个计数只统计使用该配额的解码分配。
+        auto info = sameBudget.info()
+        println(info.limit)
+        println(info.live_bytes)
+    finally
+        sameBudget.close()
+    end
+finally
+    budget.close()
+end

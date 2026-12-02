@@ -651,25 +651,7 @@ xvfb-run -a -s '-screen 0 800x600x24' env LIBGL_ALWAYS_SOFTWARE=1 python3 -X utf
 
 ### XGE3D 3.0.0
 
-先读变换与投影矩阵，再沿场景层级和相机射线理解坐标。最后用 CPU 查询射线命中，无需窗口或 GPU。
-
-- [把位移写入三维变换矩阵](xge3d/01_translation_matrix.xl)
-- [从正交投影矩阵读出宽度缩放](xge3d/02_orthographic_scale.xl)
-- [在大世界坐标中保留微小偏移](xge3d/03_preserve_small_world_offset.xl)
-- [从屏幕中心得到相机射线](xge3d/04_trace_ray_from_screen_center.xl)
-- [修改父节点并观察子节点的世界位置](xge3d/05_move_a_scene_parent.xl)
-- [用最大距离区分射线命中和未命中](xge3d/06_limit_ray_distance.xl)
-- [从场景碰撞查询取出最近节点](xge3d/07_pick_nearest_scene_collider.xl)
-
-#### 三维粒子
-
-- [读取容量不足时的计数](xge3d/08_count_particles_dropped_at_capacity.xl)
-- [让现有粒子到期，并暂停自动补发](xge3d/09_drain_particles_without_replenishing.xl)
-- [关闭模拟后读取公告板快照的坐标和宽度](xge3d/10_read_geometry_from_a_billboard_snapshot.xl)
-
-三节课使用启用三维粒子的 XGE3D 发行包，在 CPU 上运行，无需图形设备。最后一课取得可交给渲染器的几何数据。
-
-[XGE3D 原版范例对照](xge3d/legacy-topics.md)
+从变换矩阵和射线命中开始，再按任务练习粒子与公告板、网格与材质、场景节点和工作预算。短课使用固定数据，全程在 CPU 上运行。[XGE3D 课程](xge3d/README.md) · [原版范例对照](xge3d/legacy-topics.md)
 
 ### XUI 3.0.0
 

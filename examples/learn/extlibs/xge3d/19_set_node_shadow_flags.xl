@@ -1,0 +1,19 @@
+// xl run examples/learn/extlibs/xge3d/19_set_node_shadow_flags.xl
+// 需要启用三维的 XGE3D 3.0.0。此课全程在 CPU 上运行。
+// 预期依次输出 1、0。
+// 改用 XGE3D_SHADOW_RECEIVE，比较保存的标志值。
+
+import xge
+import xge3d
+
+auto scene = xge3d.createScene()
+try
+    auto shelf = scene.createNode(xge3d.Xge3dNode())
+    // 这里只读取场景里的标志。设置 CAST 后，渲染时该节点可投射阴影。
+    scene.setShadowFlags(shelf, c_uint(xge.XGE3D_SHADOW_CAST))
+    println(int(scene.shadowFlags(shelf)))
+    scene.setShadowFlags(shelf, c_uint(0))
+    println(int(scene.shadowFlags(shelf)))
+finally
+    scene.close()
+end

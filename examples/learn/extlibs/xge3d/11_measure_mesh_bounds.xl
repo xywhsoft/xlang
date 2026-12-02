@@ -1,0 +1,25 @@
+// xl run examples/learn/extlibs/xge3d/11_measure_mesh_bounds.xl
+// 需要启用三维的 XGE3D 3.0.0。此课全程在 CPU 上运行。
+// 预期依次输出 3、-2、4、3。
+// 把第三个顶点的 Y 改成 5，比较三个边界值。
+
+import xge3d
+
+auto left = xge3d.Xge3dVertex()
+left.position.x = c_float(-2)
+auto right = xge3d.Xge3dVertex()
+right.position.x = c_float(4)
+auto top = xge3d.Xge3dVertex()
+top.position.y = c_float(3)
+
+auto mesh = xge3d.createMesh([left, right, top])
+try
+    // 包围盒沿每条坐标轴存储顶点的最小值和最大值。
+    auto box = mesh.bounds()
+    println(int(mesh.info().vertices))
+    println(int(box.min.x))
+    println(int(box.max.x))
+    println(int(box.max.y))
+finally
+    mesh.close()
+end

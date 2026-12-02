@@ -1,0 +1,23 @@
+// xl run examples/learn/extlibs/xge3d/15_retain_material_settings.xl
+// 需要启用三维的 XGE3D 3.0.0。此课全程在 CPU 上运行。
+// 预期依次输出 25、75。
+// 把更新后的粗糙度换成 0.5，核对快照的值。
+
+import xge3d
+
+auto params = xge3d.materialDefault()
+params.roughness = c_float(0.25)
+auto material = xge3d.createMaterial(params)
+try
+    auto snapshot = material.snapshot()
+    try
+        params.roughness = c_float(0.75)
+        material.setParams(params)
+        println(int(snapshot.settings().params.roughness * c_float(100)))
+        println(int(material.params().roughness * c_float(100)))
+    finally
+        snapshot.close()
+    end
+finally
+    material.close()
+end

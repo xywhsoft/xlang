@@ -1,0 +1,22 @@
+// xl run examples/learn/extlibs/xge3d/18_clone_node_user_data.xl
+// 需要启用三维的 XGE3D 3.0.0。此课全程在 CPU 上运行。
+// 预期依次输出 true、entrance。
+// 把第一份克隆也加上 XGE3D_CLONE_USER_DATA，预测第一行。
+
+import xge
+import xge3d
+
+auto scene = xge3d.createScene()
+try
+    auto root = xge3d.Xge3dNode()
+    auto original = scene.createNode(root)
+    scene.setUserData(original, {"label": "entrance"})
+    auto plain = scene.cloneNode(original, root)
+    auto annotated = scene.cloneNode(original, root, c_uint(xge.XGE3D_CLONE_USER_DATA))
+    scene.destroyNode(original)
+
+    println(scene.userData(plain) == null)
+    println(scene.userData(annotated)["label"])
+finally
+    scene.close()
+end
