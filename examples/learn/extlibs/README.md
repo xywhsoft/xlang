@@ -857,15 +857,17 @@ xvfb-run -a -s '-screen 0 800x600x24' env LIBGL_ALWAYS_SOFTWARE=1 python3 -X utf
 - [比较同一点的粗网格和细网格](geohash/01_compare_grid_precision.xl)
 - [查找经度边界另一侧的网格](geohash/02_step_across_antimeridian.xl)
 
-### Graph 1.0.0（Windows）
+### Graph 1.0.0
 
-- [找出用边最少的路径](graph/01_find_fewest_hops.xl)
-- [按边权重求最小代价](graph/02_compare_weighted_routes.xl)
+从路径和遍历开始，再处理前置关系、环、连通分量与 JSON 边列表。Windows 与 Linux 均可运行。 [Graph 图算法](graph/README.md)
+
+## 线性代数
+
+[Linalg 向量与矩阵](linalg/README.md)在 Windows 和 Linux 上练习归一化、点积、叉积、矩阵求逆、插值和外推。
 
 ## 单位与数值计算（Windows）
 
 - Units 1.0.0：[对照 KiB 与 kB](units/01_compare_binary_and_decimal_sizes.xl)，[把混合时间单位换算成秒](units/02_parse_deadline_duration.xl)。
-- Linalg 1.0.0：[把二维向量转换为单位方向](linalg/01_normalize_direction.xl)，[验证二阶矩阵的逆](linalg/02_invert_two_by_two_matrix.xl)，[处理奇异矩阵](linalg/03_handle_singular_matrix.xl)。
 - FloatEnv 1.0.0：[恢复线程的舍入模式](floatEnv/01_restore_rounding_mode.xl)，[保存、清除并恢复浮点标志](floatEnv/02_hold_and_restore_flags.xl)。
 - DataFrame 1.0.0：[比较均值与中位数](dataframe/01_compare_mean_and_median.xl)。
 - pkg.math 1.0.0：[用完整包名调用函数并观察默认参数](pkg.math/01_call_dotted_package.xl)。

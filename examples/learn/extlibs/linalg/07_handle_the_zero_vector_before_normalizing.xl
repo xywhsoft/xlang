@@ -1,0 +1,14 @@
+// xl run examples/learn/extlibs/linalg/07_handle_the_zero_vector_before_normalizing.xl
+// 需要 Windows 或 Linux 发行目录中的 Linalg 1.0.0（ABI 1）。
+// 预期输出依次为 “zero vector”。
+// 把 inputX 改为 1，核对能否得到单位方向。
+
+import linalg
+
+float inputX = 0.0
+try
+    auto x, y = linalg.normalize2(inputX, 0.0)
+    println(math.abs(linalg.mag2(x, y) - 1.0) < 0.000001)
+catch ValueError
+    println("zero vector")
+end

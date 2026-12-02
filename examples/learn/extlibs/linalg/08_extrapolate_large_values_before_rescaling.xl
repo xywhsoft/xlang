@@ -1,0 +1,12 @@
+// xl run examples/learn/extlibs/linalg/08_extrapolate_large_values_before_rescaling.xl
+// 需要 Windows 或 Linux 发行目录中的 Linalg 1.0.0（ABI 1）。
+// 预期输出依次为 “-1”。
+// 把 progress 改成 2.0，核对外推值是否恰好为零。
+
+import linalg
+
+float unit = math.ldexp(1.0, 1023)
+float progress = 4.0
+// 端点分别是 1 和 0.5 个单位。每增加一个进度，数值减少 0.5 个单位。
+float result = linalg.lerp(unit, unit * 0.5, progress)
+println(int(result / unit))

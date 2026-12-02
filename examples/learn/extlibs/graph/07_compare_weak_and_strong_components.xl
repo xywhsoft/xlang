@@ -1,0 +1,18 @@
+// xl run examples/learn/extlibs/graph/07_compare_weak_and_strong_components.xl
+// 需要 Windows 或 Linux 发行目录中的 Graph 1.0.0（ABI 1）。
+// 预期输出依次为 “2”、“3”。
+// 把 allowReturn 改成 true，核对 a、b、c 能否从彼此到达。
+
+import graph
+
+bool allowReturn = false
+var calls = [["a", "b"], ["b", "a"], ["b", "c"], ["d"]]
+if allowReturn then
+    calls = [["a", "b"], ["b", "a"], ["b", "c"], ["c", "b"], ["d"]]
+end
+
+// 弱连通忽略方向。强连通要求同组任意两个节点可以沿有向边相互到达。
+array weak = graph.components(calls)
+array strong = graph.scc(calls)
+println(weak.length)
+println(strong.length)

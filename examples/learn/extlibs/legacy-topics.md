@@ -183,7 +183,8 @@
 | `algo/bloom.xl` | [排除缺失键](bloom/01_screen_missing_keys.xl)、[核对误判](bloom/02_confirm_a_filter_hit.xl) | 原版还演示合并、序列化和计数版本。 |
 | `algo/cuckoo.xl` | [插入与查询](cuckoo/01_record_filter_entries.xl)、[删除已知键](cuckoo/02_remove_known_key.xl) | 原版还演示清空与复用。 |
 | `algo/geohash.xl` | [比较网格精度](geohash/01_compare_grid_precision.xl)、[跨经度边界找邻格](geohash/02_step_across_antimeridian.xl) | `dateline.xl` 继续演示经度环绕、边框与极点。 |
-| `algo/graph.xl` | [找边数最少的路径](graph/01_find_fewest_hops.xl)、[求带权图的最小代价](graph/02_compare_weighted_routes.xl) | `from_json.xl` 从 JSON 读取边列表，演示拓扑排序、遍历、连通分量和环检测。 |
+| `algo/graph.xl` | [最少边数路径](graph/01_find_fewest_hops.xl)、[按权重求代价](graph/02_compare_weighted_routes.xl)、[拓扑顺序](graph/05_schedule_steps_with_topological_order.xl)、[连通分量](graph/07_compare_weak_and_strong_components.xl) | 原版将调用链、延迟计算、分组和环告警放在同一程序中。 |
+| `algo/graph_basic.xl` | [邻居和遍历](graph/04_compare_neighbors_with_reachable_nodes.xl)、[处理循环依赖](graph/06_handle_a_cycle_in_the_dependency_graph.xl)、[Graph 课程](graph/README.md) | 原版另列出所有节点、最少边数路径和最小权重。 |
 | `data_format/html5.xl` | [转义 HTML 文本](html5/01_escape_text_node.xl)、[生成空元素](html5/02_write_void_element.xl) | 原版还演示 HTML 文档类型声明和 ARIA 角色字典。 |
 | `data_format/css.xl` | [读出一项样式声明](css/01_read_declared_property.xl)、[保留引号内的注释样式文字](css/02_keep_quoted_comment_markers.xl) | `audit.xl` 对照规则计数、自定义属性、转义和媒体规则。 |
 | `data_format/sitemap.xl` | [读写站点地图](sitemap/01_round_trip_page_url.xl)、[建立地图索引](sitemap/02_index_two_sitemaps.xl)、[比较路径规则](sitemap/03_compare_robots_rules.xl) | `robots_policy.xl` 演示专属代理组、通配组和站点地图声明。 |

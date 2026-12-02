@@ -1,0 +1,15 @@
+// xl run examples/learn/extlibs/linalg/04_use_a_dot_product_to_check_perpendicular_vectors.xl
+// 需要 Windows 或 Linux 发行目录中的 Linalg 1.0.0（ABI 1）。
+// 预期输出依次为 “0”、“true”。
+// 把第二个向量的 x 分量改为 1，观察点积和垂直判断。
+
+import linalg
+
+float ax = 3.0
+float ay = 4.0
+float bx = -4.0
+float by = 3.0
+float dot = linalg.dot2(ax, ay, bx, by)
+// 对两个非零向量，点积为零表示垂直。浮点结果用容差与零比较。
+println(int(dot))
+println(math.abs(dot) < 0.000001)

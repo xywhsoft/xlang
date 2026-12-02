@@ -1,0 +1,14 @@
+// xl run examples/learn/extlibs/linalg/06_compare_linear_interpolation_and_extrapolation.xl
+// 需要 Windows 或 Linux 发行目录中的 Linalg 1.0.0（ABI 1）。
+// 预期输出依次为 “25”、“50”。
+// 把 progress 改成 0.75，核对区间内的结果。
+
+import linalg
+
+float progress = 0.25
+float start = 20.0
+float stop = 40.0
+
+// 进度 0 到 1 对应两个端点之间的位置。超过 1 会继续沿同一斜率外推。
+println(int(linalg.lerp(start, stop, progress)))
+println(int(linalg.lerp(start, stop, 1.5)))

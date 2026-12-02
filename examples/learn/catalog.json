@@ -3314,9 +3314,6 @@
         "path": "extlibs/linalg/01_normalize_direction.xl",
         "title": "把二维向量转换为单位方向",
         "stdout": "0.60\n0.80\ntrue\n",
-        "platforms": [
-          "win_x64"
-        ],
         "extension": {
           "name": "linalg",
           "version": "1.0.0",
@@ -3327,9 +3324,6 @@
         "path": "extlibs/linalg/02_invert_two_by_two_matrix.xl",
         "title": "用矩阵乘积验证二阶矩阵的逆",
         "stdout": "true\n",
-        "platforms": [
-          "win_x64"
-        ],
         "extension": {
           "name": "linalg",
           "version": "1.0.0",
@@ -3340,9 +3334,56 @@
         "path": "extlibs/linalg/03_handle_singular_matrix.xl",
         "title": "处理奇异矩阵无法求逆的情况",
         "stdout": "singular\n",
-        "platforms": [
-          "win_x64"
-        ],
+        "extension": {
+          "name": "linalg",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/linalg/04_use_a_dot_product_to_check_perpendicular_vectors.xl",
+        "title": "用点积判断两个非零方向是否垂直",
+        "stdout": "0\ntrue\n",
+        "extension": {
+          "name": "linalg",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/linalg/05_reverse_the_direction_of_a_cross_product.xl",
+        "title": "交换向量观察叉积方向",
+        "stdout": "1\n-1\n",
+        "extension": {
+          "name": "linalg",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/linalg/06_compare_linear_interpolation_and_extrapolation.xl",
+        "title": "用进度控制线性插值与外推",
+        "stdout": "25\n50\n",
+        "extension": {
+          "name": "linalg",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/linalg/07_handle_the_zero_vector_before_normalizing.xl",
+        "title": "处理无法归一化的零向量",
+        "stdout": "zero vector\n",
+        "extension": {
+          "name": "linalg",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/linalg/08_extrapolate_large_values_before_rescaling.xl",
+        "title": "先外推大数，再换算回便于比对的单位",
+        "stdout": "-1\n",
         "extension": {
           "name": "linalg",
           "version": "1.0.0",
@@ -8695,11 +8736,9 @@
       "stdout": "gate\nhall\nexit\n",
       "extension": {
         "name": "graph",
-        "version": "1.0.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
     },
     {
       "path": "extlibs/graph/02_compare_weighted_routes.xl",
@@ -8707,11 +8746,69 @@
       "stdout": "5\n7\n",
       "extension": {
         "name": "graph",
-        "version": "1.0.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/graph/03_recognize_an_unreachable_destination.xl",
+      "title": "识别有向图中已知但不可达的终点",
+      "stdout": "unreachable\n",
+      "extension": {
+        "name": "graph",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/graph/04_compare_neighbors_with_reachable_nodes.xl",
+      "title": "区分直接邻居和可达节点",
+      "stdout": "2\n4\ngate\n",
+      "extension": {
+        "name": "graph",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/graph/05_schedule_steps_with_topological_order.xl",
+      "title": "按前置关系安排步骤",
+      "stdout": "mix\nrest\nbake\n",
+      "extension": {
+        "name": "graph",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/graph/06_handle_a_cycle_in_the_dependency_graph.xl",
+      "title": "在依赖出现环时处理排序失败",
+      "stdout": "false\ntrue\n",
+      "extension": {
+        "name": "graph",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/graph/07_compare_weak_and_strong_components.xl",
+      "title": "比较弱连通分量与强连通分量",
+      "stdout": "2\n3\n",
+      "extension": {
+        "name": "graph",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/graph/08_read_a_weighted_edge_list_from_json.xl",
+      "title": "从 JSON 边列表计算路径代价",
+      "stdout": "4\n5\n",
+      "extension": {
+        "name": "graph",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
     },
     {
       "path": "extlibs/gzip/01_round_trip_text.xl",

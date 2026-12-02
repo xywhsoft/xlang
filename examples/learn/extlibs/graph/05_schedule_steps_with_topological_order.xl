@@ -1,0 +1,13 @@
+// xl run examples/learn/extlibs/graph/05_schedule_steps_with_topological_order.xl
+// 需要 Windows 或 Linux 发行目录中的 Graph 1.0.0（ABI 1）。
+// 预期输出依次为 “mix”、“rest”、“bake”。
+// 加上 bake 到 serve 的边，预测最后一个步骤。
+
+import graph
+
+// 每条边从前置步骤指向后续步骤。这条链只允许一种顺序。
+var steps = [["rest", "bake"], ["mix", "rest"]]
+array order = graph.topoSort(steps)
+for step in order
+    println(string(step))
+end

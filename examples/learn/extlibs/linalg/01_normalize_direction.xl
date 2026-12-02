@@ -1,5 +1,5 @@
 // xl run examples/learn/extlibs/linalg/01_normalize_direction.xl
-// 需要 Windows 发行目录中的 Linalg 1.0.0。预期依次输出 0.60、0.80、true。
+// 需要 Windows 或 Linux 发行目录中的 Linalg 1.0.0（ABI 1）。预期依次输出 0.60、0.80、true。
 // 练习：把输入改成 (0, 4)，观察归一化后的方向。
 
 import linalg

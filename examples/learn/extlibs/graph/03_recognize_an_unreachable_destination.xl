@@ -1,0 +1,15 @@
+// xl run examples/learn/extlibs/graph/03_recognize_an_unreachable_destination.xl
+// 需要 Windows 或 Linux 发行目录中的 Graph 1.0.0（ABI 1）。
+// 预期输出为 “unreachable”。
+// 把终点改为 hall，核对路径数组会包含几个节点。
+
+import graph
+
+// 单元素行声明一个没有边的节点。island 已声明，但从 gate 出发到不了。
+var edges = [["gate", "hall"], ["hall", "exit"], ["island"]]
+try
+    array route = graph.shortestPath(edges, "gate", "island")
+    println(route.length)
+catch ValueError
+    println("unreachable")
+end

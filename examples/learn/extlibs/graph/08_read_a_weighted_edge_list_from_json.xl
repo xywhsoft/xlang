@@ -1,0 +1,15 @@
+// xl run examples/learn/extlibs/graph/08_read_a_weighted_edge_list_from_json.xl
+// 需要 Windows 或 Linux 发行目录中的 Graph 1.0.0（ABI 1）。
+// 预期输出依次为 “4”、“5”。
+// 把 gate 到 exit 的权重从 9 改为 4，核对最小代价和节点数量。
+
+import graph
+
+var configuration = json.parse(r"""[
+    ["gate", "hall", 2], ["hall", "exit", 3],
+    ["gate", "exit", 9], ["garden"]
+]""")
+array stops = graph.nodes(configuration)
+var distances = graph.dijkstra(configuration, "gate")
+println(stops.length)
+println(int(distances["exit"]))

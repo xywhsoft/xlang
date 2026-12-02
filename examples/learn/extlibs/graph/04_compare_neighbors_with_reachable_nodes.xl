@@ -1,0 +1,16 @@
+// xl run examples/learn/extlibs/graph/04_compare_neighbors_with_reachable_nodes.xl
+// 需要 Windows 或 Linux 发行目录中的 Graph 1.0.0（ABI 1）。
+// 预期输出依次为 “2”、“4”、“gate”。
+// 把起点改为 hall，核对直接邻居和遍历结果的数量。
+
+import graph
+
+var links = [["gate", "hall"], ["hall", "exit"], ["gate", "garden"], ["shed"]]
+string start = "gate"
+array outgoing = graph.neighbors(links, start)
+array traversal = graph.bfs(links, start)
+
+// 广度优先遍历包含起点，并继续访问下一层节点。
+println(outgoing.length)
+println(traversal.length)
+println(string(traversal[0]))

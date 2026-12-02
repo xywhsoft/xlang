@@ -1,5 +1,5 @@
 // xl run examples/learn/extlibs/linalg/03_handle_singular_matrix.xl
-// 需要 Windows 发行目录中的 Linalg 1.0.0。预期输出 singular。
+// 需要 Windows 或 Linux 发行目录中的 Linalg 1.0.0（ABI 1）。预期输出 singular。
 // 练习：把右下角改为 5，观察能否求逆。
 
 import linalg

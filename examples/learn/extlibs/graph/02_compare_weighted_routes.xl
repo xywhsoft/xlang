@@ -1,5 +1,5 @@
 // 运行 xl run examples/learn/extlibs/graph/02_compare_weighted_routes.xl
-// 需要 Windows 发行目录中的 Graph 1.0.0。预期依次输出 5 和 7。
+// 需要 Windows 或 Linux 发行目录中的 Graph 1.0.0（ABI 1）。预期依次输出 5 和 7。
 // 将从 gate 直达 west 的权重从 9 降到 4，比较最短代价。
 
 import graph

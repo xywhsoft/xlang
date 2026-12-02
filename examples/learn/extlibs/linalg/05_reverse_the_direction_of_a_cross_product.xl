@@ -1,0 +1,14 @@
+// xl run examples/learn/extlibs/linalg/05_reverse_the_direction_of_a_cross_product.xl
+// 需要 Windows 或 Linux 发行目录中的 Linalg 1.0.0（ABI 1）。
+// 预期输出依次为 “1”、“-1”。
+// 把 y 轴方向改成 (0, -1, 0)，核对两个结果的符号。
+
+import linalg
+
+float yDirection = 1.0
+// 右手坐标系中，x 轴叉乘 y 轴指向正 z 轴，交换顺序会反向。
+auto x, y, z = linalg.cross3(1.0, 0.0, 0.0, 0.0, yDirection, 0.0)
+auto rx, ry, rz = linalg.cross3(0.0, yDirection, 0.0, 1.0, 0.0, 0.0)
+assert x == 0.0 and y == 0.0 and rx == 0.0 and ry == 0.0
+println(int(z))
+println(int(rz))

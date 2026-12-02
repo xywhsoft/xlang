@@ -1,5 +1,5 @@
 // 运行 xl run examples/learn/extlibs/graph/01_find_fewest_hops.xl
-// 需要 Windows 发行目录中的 Graph 1.0.0。预期依次输出 gate、hall 和 exit。
+// 需要 Windows 或 Linux 发行目录中的 Graph 1.0.0（ABI 1）。预期依次输出 gate、hall 和 exit。
 // 把终点改成 stairs，核对新的节点顺序。
 
 import graph

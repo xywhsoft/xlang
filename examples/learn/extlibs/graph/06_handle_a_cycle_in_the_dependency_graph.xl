@@ -1,0 +1,21 @@
+// xl run examples/learn/extlibs/graph/06_handle_a_cycle_in_the_dependency_graph.xl
+// 需要 Windows 或 Linux 发行目录中的 Graph 1.0.0（ABI 1）。
+// 预期输出依次为 “false”、“true”。
+// 把 closeCycle 改成 false，核对有向无环图能否排序。
+
+import graph
+
+bool closeCycle = true
+var steps = [["mix", "rest"], ["rest", "bake"]]
+if closeCycle then
+    steps = [["mix", "rest"], ["rest", "bake"], ["bake", "mix"]]
+end
+println(graph.isDag(steps))
+
+bool rejected = false
+try
+    graph.topoSort(steps)
+catch ValueError
+    rejected = true
+end
+println(rejected)
