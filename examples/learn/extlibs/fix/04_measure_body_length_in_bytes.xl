@@ -1,0 +1,15 @@
+// xl run examples/learn/extlibs/fix/04_measure_body_length_in_bytes.xl
+// 需要 Windows 或 Linux 发布目录中的 FIX 1.0.0（ABI 1）。
+// 预期依次输出 12、12、3。把茶改成 A，观察报文长度和字段字节数。
+
+import fix
+
+string text = "茶"
+string message = fix.build("FIX.4.4", [fix.field(35, "0"), fix.field(58, text)])
+var decoded = fix.parse(message)
+
+// BodyLength 从标签 9 后的第一个字节算起，包含标签 10 之前的最后一个 SOH。
+string body = "35=0\x01" + "58=" + text + "\x01"
+println(decoded["fields"][1]["value"])
+println(string.byteLen(body))
+println(string.byteLen(text))

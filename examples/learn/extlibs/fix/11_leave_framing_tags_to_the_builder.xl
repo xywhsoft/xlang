@@ -1,0 +1,14 @@
+// xl run examples/learn/extlibs/fix/11_leave_framing_tags_to_the_builder.xl
+// 需要 Windows 或 Linux 发布目录中的 FIX 1.0.0（ABI 1）。
+// 预期输出 rejected。把手写的标签 9 改为应用标签 58，再试一次。
+
+import fix
+
+// 构建器生成 8、9、10。直接提供字段字典时，构建器仍会检查标签。
+var application = [fix.field(35, "0"), {"tag": 9, "value": "42"}]
+try
+    string message = fix.build("FIX.4.4", application)
+    println(fix.validate(message))
+catch ValueError error
+    println("rejected")
+end

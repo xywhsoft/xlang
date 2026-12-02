@@ -93,7 +93,7 @@
 | `net/coap.xl` | [构造单路径段 GET](coap/01_encode_get_path.xl)、[读取确认应答头](coap/02_read_response_header.xl) | 原版还展示 PUT 与参数名称。多段路径的现行编码限制见课程入口。 |
 | `net/mqtt.xl` | [读取二进制发布帧](mqtt/01_read_binary_publish_fields.xl)、[由前缀读帧长](mqtt/02_measure_frame_from_prefix.xl) | 原版还演示连接、订阅、心跳与载荷副本。 |
 | `net/mqtt_tcp.xl` | [在回环连接确认发布](mqtt/03_acknowledge_publish_on_loopback.xl) | 原版还演示 CONNECT、CONNACK 和 DISCONNECT。 |
-| `net/fix.xl` | [构造和读取心跳字段](fix/01_build_heartbeat_fields.xl)、[验证校验和](fix/02_detect_checksum_mismatch.xl) | 原版还构造另一种应用消息并查看标签顺序。 |
+| `net/fix.xl` | [显示字段分隔符](fix/03_display_the_field_separator.xl)、[核对字段顺序](fix/06_read_duplicate_tags_in_order.xl)、[构造离线应用消息](fix/12_round_trip_an_offline_order_sample.xl) | 原版把多项订单字段组为消息，打印可见分隔符、校验结果和首个应用标签。 |
 | `net/ntp.xl` | [读取请求头](ntp/01_read_client_header_bits.xl)、[换算发送时间戳](ntp/02_convert_transmit_timestamp.xl) | 原版还将模拟时间与固定的本地参考值比较。 |
 | `net/dns.xl` | [把名称编码为标签](dns/01_encode_name_labels.xl)、[检查名称结构](dns/02_check_dotted_name.xl) | 原版还查查询类型、返回码和本机地址。 |
 | `media/libsndfile.xl` | [按扩展名查询容器](libsndfile/01_identify_format_from_extension.xl)、[拆分容器与样本格式](libsndfile/02_split_container_and_sample_format.xl) | 原版还分别比较多种容器和扩展名。 |

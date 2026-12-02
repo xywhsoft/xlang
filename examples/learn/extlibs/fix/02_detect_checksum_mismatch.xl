@@ -1,5 +1,6 @@
 // xl run examples/learn/extlibs/fix/02_detect_checksum_mismatch.xl
-// 需要 Windows 发行目录中的 FIX 1.0.0。预期输出 true 和 false。
+// 需要 Windows 或 Linux 发布目录中的 FIX 1.0.0（ABI 1）。
+// 预期依次输出 true 和 false。
 // 练习：让替换后的字段值也使用 A，再比较第二行。
 
 import fix

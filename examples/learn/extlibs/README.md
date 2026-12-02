@@ -452,7 +452,7 @@ Whisper 1.0.0 从语音片段的显示时间以及识别任务的选项入手。
 - Modbus 1.0.0：[构造只读寄存器请求](modbus/01_build_read_only_request.xl)，[读出寄存器值](modbus/02_decode_register_response.xl)，[识别异常码](modbus/03_read_exception_code.xl)。
 - CoAP 1.0.0：[构造单路径段 GET](coap/01_encode_get_path.xl)，[读取确认应答的头部](coap/02_read_response_header.xl)。
 - MQTT 1.0.0：[读回二进制发布帧的字段](mqtt/01_read_binary_publish_fields.xl)，[从前缀决定帧长度](mqtt/02_measure_frame_from_prefix.xl)，[在回环连接确认一次发布](mqtt/03_acknowledge_publish_on_loopback.xl)。
-- FIX 1.0.0：[构造和读取心跳字段](fix/01_build_heartbeat_fields.xl)，[校验被改动的消息](fix/02_detect_checksum_mismatch.xl)。
+- FIX 1.0.0：[FIX 报文编解码](fix/README.md)，从心跳、正文长度与校验和走到重复标签、错误处理和离线应用消息。
 - NTP 1.0.0：[读取请求的版本和模式](ntp/01_read_client_header_bits.xl)，[将应答时间戳换算为 Unix 秒](ntp/02_convert_transmit_timestamp.xl)。
 - DNS 1.0.0：[编码名称的标签](dns/01_encode_name_labels.xl)，[检查点分名称](dns/02_check_dotted_name.xl)。
 

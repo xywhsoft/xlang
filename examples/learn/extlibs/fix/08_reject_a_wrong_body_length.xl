@@ -1,0 +1,14 @@
+// xl run examples/learn/extlibs/fix/08_reject_a_wrong_body_length.xl
+// 需要 Windows 或 Linux 发布目录中的 FIX 1.0.0（ABI 1）。
+// 预期依次输出 true 和 false。让第二次校验也使用 complete，观察结果。
+
+import fix
+
+string header = "8=FIX.4.4\x01"
+string body = "35=0\x01"
+string complete = header + "9=5\x01" + body + "10=163\x01"
+// 二者的 CheckSum 都匹配各自的字节。第二条把五字节的正文写成四字节。
+string wrongLength = header + "9=4\x01" + body + "10=162\x01"
+
+println(fix.validate(complete))
+println(fix.validate(wrongLength))

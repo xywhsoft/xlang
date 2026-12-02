@@ -4066,9 +4066,6 @@
         "path": "extlibs/fix/01_build_heartbeat_fields.xl",
         "title": "构造和读取 FIX 心跳字段",
         "stdout": "0\ndemo-42\n",
-        "platforms": [
-          "win_x64"
-        ],
         "extension": {
           "name": "fix",
           "version": "1.0.0",
@@ -4079,9 +4076,106 @@
         "path": "extlibs/fix/02_detect_checksum_mismatch.xl",
         "title": "发现 FIX 字段被改动后的校验和错误",
         "stdout": "true\nfalse\n",
-        "platforms": [
-          "win_x64"
-        ],
+        "extension": {
+          "name": "fix",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/fix/03_display_the_field_separator.xl",
+        "title": "把 FIX 字段分隔符显示成可见字符",
+        "stdout": "8=FIX.4.4|9=5|35=0|10=163|\ntrue\nfalse\n",
+        "extension": {
+          "name": "fix",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/fix/04_measure_body_length_in_bytes.xl",
+        "title": "按原始字节核对 FIX 正文长度",
+        "stdout": "12\n12\n3\n",
+        "extension": {
+          "name": "fix",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/fix/05_compute_the_checksum_from_bytes.xl",
+        "title": "从报文字节复算 FIX 校验和",
+        "stdout": "0\n000\n",
+        "extension": {
+          "name": "fix",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/fix/06_read_duplicate_tags_in_order.xl",
+        "title": "按报文顺序读取重复标签",
+        "stdout": "58=first\n58=second\n",
+        "extension": {
+          "name": "fix",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/fix/07_keep_equals_signs_inside_a_value.xl",
+        "title": "保留 FIX 字段值中的等号",
+        "stdout": "A=B\n",
+        "extension": {
+          "name": "fix",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/fix/08_reject_a_wrong_body_length.xl",
+        "title": "发现 FIX 报文声明的正文长度有误",
+        "stdout": "true\nfalse\n",
+        "extension": {
+          "name": "fix",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/fix/09_distinguish_tag_grammar_from_value_text.xl",
+        "title": "区分 FIX 标签写法和数字字段值",
+        "stdout": "0008\n0007\nfalse\n",
+        "extension": {
+          "name": "fix",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/fix/10_handle_a_parse_error.xl",
+        "title": "处理 FIX 报文解析错误",
+        "stdout": "false\nrejected\n",
+        "extension": {
+          "name": "fix",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/fix/11_leave_framing_tags_to_the_builder.xl",
+        "title": "由构建器填写 FIX 帧字段",
+        "stdout": "rejected\n",
+        "extension": {
+          "name": "fix",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/fix/12_round_trip_an_offline_order_sample.xl",
+        "title": "构造并读回一条离线 FIX 应用消息",
+        "stdout": "D\nlesson-order\n100\n",
         "extension": {
           "name": "fix",
           "version": "1.0.0",

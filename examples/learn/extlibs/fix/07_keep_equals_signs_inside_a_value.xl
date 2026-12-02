@@ -1,0 +1,11 @@
+// xl run examples/learn/extlibs/fix/07_keep_equals_signs_inside_a_value.xl
+// 需要 Windows 或 Linux 发布目录中的 FIX 1.0.0（ABI 1）。
+// 预期输出 A=B。把值换成 A=B=C，核对解析出的完整文本。
+
+import fix
+
+var application = [fix.field(35, "0"), fix.field(58, "A=B")]
+var fields = fix.parse(fix.build("FIX.4.4", application))["fields"]
+
+// 每个字段的第一个等号划分标签和值，值里的等号照原样读回。
+println(fields[3]["value"])

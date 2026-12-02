@@ -1,0 +1,24 @@
+// xl run examples/learn/extlibs/fix/12_round_trip_an_offline_order_sample.xl
+// 需要 Windows 或 Linux 发布目录中的 FIX 1.0.0（ABI 1）。
+// 预期依次输出 D、lesson-order、100。把数量改成 250，再读回数量文本。
+
+import fix
+
+// 用固定的应用字段组成离线报文。整数数量经构建器写成十进制文本。
+var application = [
+    fix.field(35, "D"),
+    fix.field(11, "lesson-order"),
+    fix.field(55, "DEMO"),
+    fix.field(54, "1"),
+    {"tag": 38, "value": 100}
+]
+string message = fix.build("FIX.4.4", application)
+assert fix.validate(message)
+
+var fields = fix.parse(message)["fields"]
+for field in fields
+    int tag = int(field["tag"])
+    if tag == 35 or tag == 11 or tag == 38 then
+        println(field["value"])
+    end
+end

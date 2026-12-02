@@ -1,0 +1,15 @@
+// xl run examples/learn/extlibs/fix/06_read_duplicate_tags_in_order.xl
+// 需要 Windows 或 Linux 发布目录中的 FIX 1.0.0（ABI 1）。
+// 预期依次输出 58=first 和 58=second。交换两个字段，检查输出顺序。
+
+import fix
+
+var application = [fix.field(35, "0"), fix.field(58, "first"), fix.field(58, "second")]
+var fields = fix.parse(fix.build("FIX.4.4", application))["fields"]
+
+// 遍历有序字段数组，读取同一个标签的每次出现。
+for field in fields
+    if field["tag"] == 58 then
+        println(string(field["tag"]) + "=" + string(field["value"]))
+    end
+end

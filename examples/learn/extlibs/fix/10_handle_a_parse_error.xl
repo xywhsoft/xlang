@@ -1,0 +1,16 @@
+// xl run examples/learn/extlibs/fix/10_handle_a_parse_error.xl
+// 需要 Windows 或 Linux 发布目录中的 FIX 1.0.0（ABI 1）。
+// 预期依次输出 false 和 rejected。把 sample 换成用 fix.build 构造的心跳。
+
+import fix
+
+// 单独的应用字段缺少帧头与校验字段。
+string sample = "35=0\x01"
+println(fix.validate(sample))
+
+try
+    fix.parse(sample)
+    println("parsed")
+catch ValueError error
+    println("rejected")
+end

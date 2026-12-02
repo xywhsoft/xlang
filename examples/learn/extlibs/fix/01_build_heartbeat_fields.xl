@@ -1,5 +1,6 @@
 // xl run examples/learn/extlibs/fix/01_build_heartbeat_fields.xl
-// 需要 Windows 发行目录中的 FIX 1.0.0。预期输出 0 和 demo-42。
+// 需要 Windows 或 Linux 发布目录中的 FIX 1.0.0（ABI 1）。
+// 预期依次输出 0 和 demo-42。
 // 练习：改动 TestReqID，核对解析得到的值。
 
 import fix

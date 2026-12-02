@@ -1,0 +1,14 @@
+// xl run examples/learn/extlibs/fix/09_distinguish_tag_grammar_from_value_text.xl
+// 需要 Windows 或 Linux 发布目录中的 FIX 1.0.0（ABI 1）。
+// 预期依次输出 0008、0007、false。用 numericText 替换最后校验的报文，再观察。
+
+import fix
+
+string numericText = "8=FIX.4.4\x01" + "9=0008\x01" + "35=0007\x01" + "10=205\x01"
+var fields = fix.parse(numericText)["fields"]
+println(fields[1]["value"])
+println(fields[2]["value"])
+
+// 长度和校验和已按字节更新。标签号 035 的写法仍会被拒绝。
+string paddedTag = "8=FIX.4.4\x01" + "9=9\x01" + "035=0007\x01" + "10=110\x01"
+println(fix.validate(paddedTag))

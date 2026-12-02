@@ -1,0 +1,13 @@
+// xl run examples/learn/extlibs/fix/03_display_the_field_separator.xl
+// 需要 Windows 或 Linux 发布目录中的 FIX 1.0.0（ABI 1）。
+// 预期输出 8=FIX.4.4|9=5|35=0|10=163|、true、false，各占一行。
+// 把可见分隔符改成 >，再比较显示文本和校验结果。
+
+import fix
+
+string message = fix.build("FIX.4.4", [fix.field(35, "0")])
+// 在显示副本中把 SOH（0x01）换成可见字符，原始报文仍使用 SOH。
+string display = string.replace(message, "\x01", "|")
+println(display)
+println(fix.validate(message))
+println(fix.validate(display))

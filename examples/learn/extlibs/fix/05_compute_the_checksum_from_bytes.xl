@@ -1,0 +1,18 @@
+// xl run examples/learn/extlibs/fix/05_compute_the_checksum_from_bytes.xl
+// 需要 Windows 或 Linux 发布目录中的 FIX 1.0.0（ABI 1）。
+// 预期依次输出 0 和 000。把 AD 改成 AE，观察取模结果和三位文本。
+
+import fix
+
+string message = fix.build("FIX.4.4", [fix.field(35, "0"), fix.field(58, "AD")])
+Buffer wire = Buffer(message)
+int trailerLength = string.byteLen("10=000\x01")
+int sum = 0
+
+// 累加到校验和字段前为止，再对 256 取模。
+for index in range(wire.length - trailerLength)
+    sum += int(wire[index])
+end
+var fields = fix.parse(message)["fields"]
+println(sum % 256)
+println(fields[fields.length - 1]["value"])
