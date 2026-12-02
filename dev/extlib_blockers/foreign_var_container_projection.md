@@ -2,6 +2,12 @@
 
 # 当前源码的 var 容器传入原生扩展失败
 
+2026-12-02 shellwords：现行 Windows 先复现原 `join` JIT/AOT 拒绝数组。
+改由公开 `xl_value_read.h` 借用输入后，原最小源未改，当前两平台
+JIT/AOT 均输出 `one 'two words'`，原中央用例与类型化字符串数组也通过。
+不作通用投影修复结论。另见独立的[数组相等性阻断](foreign_var_array_equality.md)，
+该问题不影响参数读取和故障恢复，仍阻挡整包签收。
+
 2026-12-02 CLI 复验：原字面量 `args`/`spec` 与等价的 C 原生对照均
 直接调用 `xcli_parse`，当前 Windows/Linux x64 的 JIT 和独立程序都过。
 探针使用真实包清单选择读取 ABI；伴随 C 不替换解析器或转换输入表示。

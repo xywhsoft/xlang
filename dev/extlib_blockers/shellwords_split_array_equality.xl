@@ -1,0 +1,13 @@
+import shellwords
+
+func main(...) as int
+    var native = ["one", "two words"]
+    var foreign = shellwords.split("one 'two words'")
+    assert native == ["one", "two words"], "language array equality control"
+    assert foreign.length == 2 and foreign[0] == native[0] and foreign[1] == native[1], "the arrays have the same contents"
+    bool left = foreign == native
+    bool right = native == foreign
+    println("same contents, foreign == native:", left, "; native == foreign:", right)
+    assert left and right, "foreign array and language array must compare equally"
+    return 0
+end

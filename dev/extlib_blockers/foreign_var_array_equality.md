@@ -2,6 +2,29 @@
 
 # 原生 xvalue 数组返回后的内容相等性不一致
 
+## 2026-12-02：shellwords 字符串数组对照
+
+从仓库根运行：
+
+```powershell
+release/win_x64/xl.exe run dev/extlib_blockers/shellwords_split_array_equality.xl
+release/win_x64/xl.exe build dev/extlib_blockers/shellwords_split_array_equality.xl -o build/shellwords-equality.exe
+build/shellwords-equality.exe
+```
+
+Linux 换用 `release/linux_x64/xl` 和无 `.exe` 的输出名。两平台均可
+构建。JIT 和独立程序中，语言数组自对照成功，原生 `split` 数组的
+长度和两项字符串正确，但 `foreign == native` 和 `native == foreign`
+均为 `false`，断言退出 1。此复现不调用 `join`、不启用故障注入。
+包内分配用例在独立验证四入口都恢复后仍保留原相等性断言。
+
+建议主线联查语言数组和 foreign `XVALUE_ARRAY` 的比较分派及元素语义。
+修复后同时复验两个方向、`!=`、空数组、嵌套与不等负控，再重跑两包
+原门禁。不要让包复制返回数组以改变比较结果。双平台现场见
+`dev/release-materials/provenance/shellwords-extension-runtime-20261202.json`。
+
+## 早期记录
+
 2026-10-30 根目录布局复验：两平台默认 money 门禁均完成 51 项可运行
 前置检查（含新算术独立参照、九条生成原型、新旧双语与十条独立程序），
 第 52 项原分配正例仍在数组相等性断言退出 1。最小源从仓库根执行

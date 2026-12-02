@@ -1,0 +1,176 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-02",
+  "sourceBase": "710155d1288d5de1b3d700039b6d0e1fa587f5b3",
+  "package": "shellwords",
+  "installedOn": [
+    "win_x64",
+    "linux_x64"
+  ],
+  "externalPublishPerformed": false,
+  "mainlineModified": false,
+  "publicApiOrAbiChanged": false,
+  "productionFilesChanged": true,
+  "status": "M",
+  "closedBlocker": "M1 for shellwords join only",
+  "remainingBlocker": "M6 (foreign return array equality)",
+  "before": {
+    "nativeSource": {
+      "path": "F:/xlang-validation/shellwords-qualification-20261202/baseline/shellwords_native.c",
+      "bytes": 8167,
+      "sha256": "d27450688f0943c8e5a0a4d874e4ab4f86141aee392110b6f6becef2d8852f23"
+    },
+    "windowsJit": 1,
+    "windowsBuild": 0,
+    "windowsAot": 1,
+    "diagnostic": "shellwords join requires an array"
+  },
+  "platforms": {
+    "win_x64": {
+      "checks": 76,
+      "passed": 72,
+      "failed": 4,
+      "changedInputs": 0,
+      "fingerprintedInputs": 2104,
+      "runtime": [
+        {
+          "path": "release/win_x64/xl.exe",
+          "bytes": 72704,
+          "sha256": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d"
+        },
+        {
+          "path": "release/win_x64/xl.dll",
+          "bytes": 15567872,
+          "sha256": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341"
+        },
+        {
+          "path": "release/win_x64/xlc.dll",
+          "bytes": 21868032,
+          "sha256": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+        }
+      ],
+      "gateReport": {
+        "path": "F:/xlang-validation/shellwords-qualification-20261202/windows/run_a4a1eff542ab45c5ba2bd2c269c1df80.json",
+        "bytes": 5598984,
+        "sha256": "a8b35c4807b4d053378494de0af5dfe646e2625e3c40b1d717c014679cdcb995"
+      }
+    },
+    "linux_x64": {
+      "checks": 74,
+      "passed": 70,
+      "failed": 4,
+      "changedInputs": 0,
+      "asanUbsanLeakCheck": true,
+      "runtime": [
+        {
+          "path": "release/linux_x64/xl",
+          "bytes": 47224,
+          "sha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862"
+        },
+        {
+          "path": "release/linux_x64/libxl.so",
+          "bytes": 16784568,
+          "sha256": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c"
+        },
+        {
+          "path": "release/linux_x64/libxlc.so",
+          "bytes": 22924760,
+          "sha256": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+        }
+      ],
+      "gateReport": {
+        "path": "F:/xlang-validation/shellwords-qualification-20261202/linux-vpPi7K/xlang-shellwords-6EbP2P.report.txt",
+        "bytes": 4874967,
+        "sha256": "64fb307c5aa908b76749eca6b852ef43b6bddf1400a3219369e6db60597ee232"
+      },
+      "gateLog": {
+        "path": "F:/xlang-validation/shellwords-qualification-20261202/linux-vpPi7K/gate.log",
+        "bytes": 2081,
+        "sha256": "d84588a8eb178443c809d977bbc18e69b3ddbad638fa067524ad22fe7d7d255e"
+      },
+      "snapshot": {
+        "path": "F:/xlang-validation/shellwords-qualification-20261202/linux-vpPi7K/snapshot.sha256",
+        "bytes": 275283,
+        "sha256": "bb260ff5e9e65be907517e446f9918afb1e88515713a0727b4177cd0359b306f"
+      }
+    }
+  },
+  "allocationRecovery": {
+    "budgets": 128,
+    "actualFaultsPerPlatform": 30,
+    "successfulBudgetsPerPlatform": 98,
+    "verifiedAllFourApis": true,
+    "keptOriginalEqualityAssertions": true
+  },
+  "remainingRepro": {
+    "path": "dev/extlib_blockers/shellwords_split_array_equality.xl",
+    "bytes": 589,
+    "sha256": "3f8e7584659cbb4921e3fb06f1f29f2cc6884679ff29cdcf1817d3fdc48c1a3e"
+  },
+  "packageArchive": {
+    "path": "F:/xlang-validation/shellwords-qualification-20261202/shellwords.zip",
+    "bytes": 47275,
+    "sha256": "440e36f9252d3daea5f7985aba681247ab6a0c9585cf567f0d52d59fb3a43b8e"
+  },
+  "archiveVerified": true,
+  "windowsLinuxPackageIdentical": true,
+  "packagePatch": {
+    "path": "dev/extlibs/shellwords/qualification-20261202/package.patch",
+    "bytes": 26805,
+    "sha256": "0b4eb5f92690352922d957b1866ebc888922a8bc216b14b1b089eb6c504416ee"
+  },
+  "patchReplayVerified": true,
+  "verifiedPackageFiles": [
+    {
+      "path": "release/win_x64/extlibs/shellwords/shellwords_native.c",
+      "bytes": 9089,
+      "sha256": "ad0012632cc5d2adbc51e87b938ceac430cee2a1de4faeef09bc2d1ff918e75b"
+    },
+    {
+      "path": "release/win_x64/extlibs/shellwords/shellwords_xl.c",
+      "bytes": 156,
+      "sha256": "70d926f3e469327a288926c618bc08f9ff3b83cbf8b5856abd0150c6fcc7a278"
+    },
+    {
+      "path": "release/win_x64/extlibs/shellwords/src/shellwords.xl",
+      "bytes": 1227,
+      "sha256": "ebde9dd0016b4b2a7edbfb46d1a08e50a27305e889fb17f9681c3d9a795638e4"
+    },
+    {
+      "path": "release/win_x64/extlibs/shellwords/xlang.package.json",
+      "bytes": 756,
+      "sha256": "747fe79ce4787e983ebba50dec4d09873009dad57fca24af5fb3b7317460ee83"
+    },
+    {
+      "path": "release/win_x64/extlibs/shellwords/test/boundaries.xl",
+      "bytes": 3783,
+      "sha256": "6ba3ce2a1f0fe3dec04f77a65566e0be80e40fde51b7fe91d850d786f32b0529"
+    },
+    {
+      "path": "release/win_x64/extlibs/shellwords/test/allocations.xl",
+      "bytes": 2662,
+      "sha256": "73a0e19e58ee27e17ee8b5a89f038ad0b349e344e6ab6330e205ef34a2363bdf"
+    },
+    {
+      "path": "release/win_x64/extlibs/shellwords/test/check.ps1",
+      "bytes": 12768,
+      "sha256": "0478f7703687e3f22b6ce77e24b018bc06a05e814fb46104d77645c17432aa6a"
+    },
+    {
+      "path": "release/win_x64/extlibs/shellwords/test/check.sh",
+      "bytes": 9636,
+      "sha256": "a745ba081210543cc4b51b8c246f415b230d8c8f6f1d17b8c57f02258542df2b"
+    }
+  ],
+  "siteCandidate": {
+    "path": "F:/xlang-validation/shellwords-qualification-20261202/site/extlibs/shellwords.html",
+    "bytes": 5628,
+    "sha256": "19da321c94acb6f333fde29f7b9147e743a1a1187bd71ed031a9ee61ceffafa5"
+  },
+  "documentationOnlyAfterFullGates": true,
+  "ideCatalog": {
+    "importAndFourExistingPublicSignaturesMatch": true,
+    "updated": false,
+    "reason": "No public API change"
+  }
+}

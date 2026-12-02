@@ -1,0 +1,398 @@
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,19 @@
++## 当前状态
++
++`join` 接受 XLang 字面量、`array<string>` 和 `split` 返回的数组。
++例如 `shellwords.join(["one", "two words"])` 得到 `one 'two words'`。
++语言包借用公开读取视图，不复制数组或输入字符串，仍只创建最终输出。
++纯 C 调用方继续编译 `shellwords_native.c` 并链接 XRT；无需语言运行时。
++两者使用相同的引用和输出逻辑。原参数、返回值及错误合同不变。
++
++默认验收仍保留原生返回数组和语言字面量的 `==` 正例；当前它们内容
++一致但比较为 `false`，整包不作发布签收。故障测试单独核对分配异常、
++数组内容及重试成功，不用逐项比较替换原相等性断言。
++
++从仓库根运行 `release/win_x64/extlibs/shellwords/test/check.ps1` 或
++`bash release/linux_x64/extlibs/shellwords/test/check.sh`。需要 GCC、
++Python 3 和匹配的平台发布物。C 和 XLang 可直接运行包内 `examples`
++的 `command_plan`、`lexical_text`；只解析和编码文本，不执行命令。
++
++以下日期条目保留历史证据，不代表当前门禁状态。
++
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -52,4 +52,4 @@ println(shellwords.quoteWindows("a b\\"))</code></pre>
+-    <pre><code>xl run release/extlibs/shellwords/examples/basic.c
+-powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/shellwords/test/check.ps1
+-bash release/extlibs/shellwords/test/check.sh</code></pre>
+-    <p>C 教学范例可直接用 xl 单文件运行；Windows 保留严格 C、分配故障、真实 <code>CreateProcessW</code>/宽字符 CRT 参数往返，Linux 保留 C ASan/UBSan 与真实 <code>/bin/sh</code>。当前发布物的语言数组 <code>join(var words)</code> 仍受共享 foreign <code>var</code> 投影阻断；默认门禁必须通过该正例及完整旧边界/OOM，不将其改为预期失败。独立程序与局部功能的通过记录不能外推为整包签收，最新结果见包内 README 与仓库验收矩阵。此库不提供 <code>cmd.exe</code> 或 PowerShell 转义。</p>
++    <pre><code>release/win_x64/xl.exe run release/win_x64/extlibs/shellwords/examples/basic.c
++powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/shellwords/test/check.ps1
++bash release/linux_x64/extlibs/shellwords/test/check.sh</code></pre>
++    <p>C 教学范例可直接用 xl 单文件运行；Windows 保留严格 C、分配故障、真实 <code>CreateProcessW</code>/宽字符 CRT 参数往返，Linux 保留 C ASan/UBSan 与真实 <code>/bin/sh</code>。<code>join</code> 通过公开读取视图直接接收语言数组，纯 C 仍仅依赖 XRT。分配失败后能正确恢复，但原生返回数组与同内容语言数组的 <code>==</code> 尚不一致，默认门禁保留这项检查，不作整包发布签收。此库不提供 <code>cmd.exe</code> 或 PowerShell 转义。</p>
+diff --git a/shellwords_native.c b/shellwords_native.c
+--- a/shellwords_native.c
++++ b/shellwords_native.c
+@@ -3,0 +4,4 @@
++#ifdef XSW_NATIVE_READ_VIEW
++#include <xl_value_read.h>
++#endif
++
+@@ -249,2 +253,2 @@ str xrtShellwordsJoin(const xvalue* pWords)
+-	xbuffer* pOutput;
+-	size_t i;
++	xbuffer* pOutput = NULL;
++	size_t i, iCount;
+@@ -252,0 +257,17 @@ str xrtShellwordsJoin(const xvalue* pWords)
++
++#ifdef XSW_NATIVE_READ_VIEW
++	/* 借用原数组与正文，不构造中间 xvalue 数组。 */
++	XL_ValueReadV1 Words = {0};
++	if ( !xlValueReadBeginV1(xlValueBorrowV1(pWords), &Words) ) {
++		xerrkind Kind = xrtErrorKind(xrtGetError());
++		if ( Kind == XERR_TYPE || Kind == XERR_ARGUMENT ) {
++			__xswError("shellwords join requires an array");
++		}
++		return NULL;
++	}
++	if ( Words.kind != XVALUE_ARRAY ) {
++		__xswError("shellwords join requires an array");
++		goto cleanup;
++	}
++	iCount = Words.count;
++#else
+@@ -256,0 +278,3 @@ str xrtShellwordsJoin(const xvalue* pWords)
++	iCount = xrtValueCount(pWords);
++#endif
++
+@@ -258,2 +282,2 @@ str xrtShellwordsJoin(const xvalue* pWords)
+-	if ( pOutput == NULL ) { return NULL; }
+-	for ( i = 0u; i < xrtValueCount(pWords); ++i ) {
++	if ( pOutput == NULL ) { goto cleanup; }
++	for ( i = 0u; i < iCount; ++i ) {
+@@ -261,3 +285,8 @@ str xrtShellwordsJoin(const xvalue* pWords)
+-		xvalue* pValue = xrtValueArrayGet(pWords, i);
+-		if ( !xrtValueGetString(pValue, &Text) ||
+-			memchr(Text.Data, 0, Text.Size) != NULL ) {
++#ifdef XSW_NATIVE_READ_VIEW
++		XL_ValueBorrowV1 Word = xlValueReadAtV1(&Words, i, NULL);
++		bool bText = Word.kind == XVALUE_STRING;
++		Text = Word.data.text;
++#else
++		bool bText = xrtValueGetString(xrtValueArrayGet(pWords, i), &Text);
++#endif
++		if ( !bText || (Text.Size != 0u && memchr(Text.Data, 0, Text.Size) != NULL) ) {
+@@ -274 +303,7 @@ cleanup:
+-	xrtBufferDestroy(pOutput);
++	if ( pOutput != NULL ) { xrtBufferDestroy(pOutput); }
++#ifdef XSW_NATIVE_READ_VIEW
++	if ( !xlValueReadEndV1(&Words) ) {
++		xrtFree(sResult);
++		return NULL;
++	}
++#endif
+diff --git a/shellwords_xl.c b/shellwords_xl.c
+new file mode 100644
+--- /dev/null
++++ b/shellwords_xl.c
+@@ -0,0 +1,3 @@
++/* 语言包借用运行时容器视图；普通 C 继续单独编译 shellwords_native.c。 */
++#define XSW_NATIVE_READ_VIEW
++#include "shellwords_native.c"
+diff --git a/test/allocations.xl b/test/allocations.xl
+--- a/test/allocations.xl
++++ b/test/allocations.xl
+@@ -17 +17 @@ for operation in range(4)
+-        assert failAfter(uint64(allocation))
++        assert failAfter(uint64(allocation)), "arm the allocation fault injector"
+@@ -39 +39,4 @@ for operation in range(4)
+-        assert not wrongCaught and memoryCaught == triggered
++        if wrongCaught or memoryCaught != triggered then
++            println("shellwords allocation mismatch:", operation, allocation, memoryCaught, wrongCaught, triggered)
++        end
++        assert not wrongCaught and memoryCaught == triggered, "exception agrees with the allocation fault"
+@@ -44,6 +47,15 @@ end
+-assert failures > 0 and successes > 0
+-assert shellwords.split(line) == ["one", "two words", "three"]
+-assert shellwords.quote(word) == "'it'\\''s a long argument'"
+-assert shellwords.quoteWindows("a b\\") == "\"a b\\\\\""
+-assert shellwords.split(shellwords.join(words)) == words
+-println("shellwords allocation: PASS")
++assert failures > 0 and successes > 0, "both failed and successful allocation budgets"
++var recovered = shellwords.split(line)
++assert recovered.length == 3 and recovered[0] == "one" and recovered[1] == "two words" and recovered[2] == "three", "split recovers with the expected contents"
++assert shellwords.quote(word) == "'it'\\''s a long argument'", "quote recovers"
++assert shellwords.quoteWindows("a b\\") == "\"a b\\\\\"", "Windows quote recovers"
++var roundTrip = shellwords.split(shellwords.join(words))
++assert roundTrip.length == words.length, "join recovers with the expected count"
++for index in range(words.length)
++    assert roundTrip[index] == words[index], "join recovers with the expected contents"
++end
++println("shellwords allocation and recovery:", failures, "faults,", successes, "successful budgets")
++// 独立记录内存恢复；原跨表示相等性要求不降低。
++bool splitEqual = recovered == ["one", "two words", "three"]
++bool roundTripEqual = roundTrip == words
++assert splitEqual and roundTripEqual, "foreign array equality differs after successful recovery"
+diff --git a/test/boundaries.xl b/test/boundaries.xl
+--- a/test/boundaries.xl
++++ b/test/boundaries.xl
+@@ -29,0 +30,4 @@ func main(...) as int
++    array<string> typed = ["", "a b", "中文"]
++    assert shellwords.join(typed) == "'' 'a b' '中文'", "borrow typed string slots"
++    array<string> empty = []
++    assert shellwords.join(empty) == "", "empty typed array"
+@@ -81,0 +86,17 @@ func main(...) as int
++    typed[1] = "part\0invalid"
++    bad = false
++    try
++        shellwords.join(typed)
++    catch ValueError e
++        bad = true
++    end
++    assert bad, "typed string after a valid word still rejects NUL"
++    typed[1] = "fixed"
++    assert shellwords.join(typed) == "'' fixed '中文'", "failed join releases the borrow"
++    bad = false
++    try
++        shellwords.join({"word": "text"})
++    catch ValueError e
++        bad = true
++    end
++    assert bad, "a dict is not an array"
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -1 +1 @@
+-﻿param([switch]$SkipAot)
++param([switch]$SkipAot, [string]$WorkRoot='')
+@@ -4,3 +4,4 @@ $ErrorActionPreference='Stop'
+-$root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
+-$pkg=Join-Path $root 'release/extlibs/shellwords'
+-$workRoot=Join-Path $root 'build/test/shellwords_guard'
++$root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
++$pkg=Join-Path $root 'release/win_x64/extlibs/shellwords'
++if(!$WorkRoot){$WorkRoot=Join-Path $root 'build/test/shellwords_guard'}
++$workRoot=[IO.Path]::GetFullPath($WorkRoot)
+@@ -15 +16 @@ $python=if($command){$command.Source}else{$interpreter}
+-$xl=Join-Path $root 'release/xl.exe'
++$xl=Join-Path $root 'release/win_x64/xl.exe'
+@@ -20,2 +21,2 @@ $hashes=[ordered]@{}
+-$environment=@{XLANG_PACKAGE_PATH=Join-Path $root 'release/extlibs';PYTHONDONTWRITEBYTECODE='1'}
+-$flags=@('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/extlibs/shellwords')
++$environment=@{XLANG_PACKAGE_PATH=Join-Path $root 'release/win_x64/extlibs';PYTHONDONTWRITEBYTECODE='1';TMP=$work;TEMP=$work}
++$flags=@('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/win_x64/extlibs/shellwords')
+@@ -24,0 +26 @@ $failure=''
++$boundaryFailures=[Collections.Generic.List[string]]::new()
+@@ -27,3 +29,5 @@ function InputPaths {
+-    Get-ChildItem -LiteralPath $pkg,(Join-Path $root 'release/include') -Recurse -File|ForEach-Object FullName
+-    foreach($path in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/xl.exe','release/xl.dll','release/xlc.dll',
+-        'tools/extlib_smoke_process.ps1','test/cases/extlib_shellwords.xl','release/examples/extlibs/shellwords.xl')){Join-Path $root $path}
++    Get-ChildItem -LiteralPath $pkg,(Join-Path $root 'release/win_x64/include') -Recurse -File|ForEach-Object FullName
++    foreach($path in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/win_x64/xl.exe','release/win_x64/xl.dll','release/win_x64/xlc.dll',
++        'tools/extlib_smoke_process.ps1','tools/xlir_native_process.ps1','test/cases/extlib_shellwords.xl',
++        'dev/extlib_blockers/shellwords_join_var_array_projection.xl','dev/extlib_blockers/shellwords_split_array_equality.xl',
++        'release/win_x64/examples/extlibs/data_format/shellwords.xl')){Join-Path $root $path}
+@@ -44 +48 @@ try {
+-    $null=Run 'public header' $gcc ($flags+@('-x','c','-fsyntax-only','release/extlibs/shellwords/include/xrt_shellwords.h'))
++    $null=Run 'public header' $gcc ($flags+@('-x','c','-fsyntax-only','release/win_x64/extlibs/shellwords/include/xrt_shellwords.h'))
+@@ -47 +51 @@ try {
+-    $nativeSource='release/extlibs/shellwords/shellwords_native.c'
++    $nativeSource='release/win_x64/extlibs/shellwords/shellwords_native.c'
+@@ -51 +55 @@ try {
+-    $null=Run 'selected XRT compile' $gcc ($flags+@('-c','release/extlibs/shellwords/test/xrt_runtime.c','-o',$runtime))
++    $null=Run 'selected XRT compile' $gcc ($flags+@('-c','release/win_x64/extlibs/shellwords/test/xrt_runtime.c','-o',$runtime))
+@@ -54 +58 @@ try {
+-        $source="release/extlibs/shellwords/test/$name.c"
++        $source="release/win_x64/extlibs/shellwords/test/$name.c"
+@@ -64 +68 @@ try {
+-    $null=Run 'Windows argv compile' $gcc ($flags+@('-municode','release/extlibs/shellwords/test/windows_argv.c',$native,$runtime)+$links+@('-o',$argv))
++    $null=Run 'Windows argv compile' $gcc ($flags+@('-municode','release/win_x64/extlibs/shellwords/test/windows_argv.c',$native,$runtime)+$links+@('-o',$argv))
+@@ -69,2 +73,2 @@ try {
+-    $null=Run 'GCC independent quote oracle' $python @('release/extlibs/shellwords/test/check_quote_records.py',$recordPath)
+-    $quoteSource='release/extlibs/shellwords/test/quote_runs_c.c'
++    $null=Run 'GCC independent quote oracle' $python @('release/win_x64/extlibs/shellwords/test/check_quote_records.py',$recordPath)
++    $quoteSource='release/win_x64/extlibs/shellwords/test/quote_runs_c.c'
+@@ -77,2 +81,2 @@ try {
+-    $null=Run 'TCC independent quote oracle' $python @('release/extlibs/shellwords/test/check_quote_records.py',$directPath)
+-    $splitSource='release/extlibs/shellwords/test/split_matrix_c.c'
++    $null=Run 'TCC independent quote oracle' $python @('release/win_x64/extlibs/shellwords/test/check_quote_records.py',$directPath)
++    $splitSource='release/win_x64/extlibs/shellwords/test/split_matrix_c.c'
+@@ -84 +88 @@ try {
+-    $null=Run 'GCC independent split oracle' $python @('release/extlibs/shellwords/test/check_split_records.py',$path)
++    $null=Run 'GCC independent split oracle' $python @('release/win_x64/extlibs/shellwords/test/check_split_records.py',$path)
+@@ -89,4 +93,4 @@ try {
+-    $null=Run 'TCC independent split oracle' $python @('release/extlibs/shellwords/test/check_split_records.py',$path)
+-    $examples=@(@('release/extlibs/shellwords/examples/basic.c','release/examples/extlibs/shellwords.xl','basic'),
+-        @('release/extlibs/shellwords/examples/command_plan_c.c','release/extlibs/shellwords/examples/command_plan.xl','command_plan'),
+-        @('release/extlibs/shellwords/examples/lexical_text_c.c','release/extlibs/shellwords/examples/lexical_text.xl','lexical_text'))
++    $null=Run 'TCC independent split oracle' $python @('release/win_x64/extlibs/shellwords/test/check_split_records.py',$path)
++    $examples=@(@('release/win_x64/extlibs/shellwords/examples/basic.c','release/win_x64/examples/extlibs/data_format/shellwords.xl','basic'),
++        @('release/win_x64/extlibs/shellwords/examples/command_plan_c.c','release/win_x64/extlibs/shellwords/examples/command_plan.xl','command_plan'),
++        @('release/win_x64/extlibs/shellwords/examples/lexical_text_c.c','release/win_x64/extlibs/shellwords/examples/lexical_text.xl','lexical_text'))
+@@ -104 +108 @@ try {
+-    $texts='release/extlibs/shellwords/test/text_paths.xl'
++    $texts='release/win_x64/extlibs/shellwords/test/text_paths.xl'
+@@ -107 +111 @@ try {
+-    $null=Run 'complete API cgen' $xl @('cgen','release/extlibs/shellwords/examples/command_plan.xl','--emit',$probe)
++    $null=Run 'complete API cgen' $xl @('cgen','release/win_x64/extlibs/shellwords/examples/command_plan.xl','--emit',$probe)
+@@ -116,2 +120,2 @@ try {
+-    [IO.File]::WriteAllText($abi,"#include `"shellwords_native.c`"`n"+($decls -join "`n"),$utf8)
+-    $null=Run 'four actual prototypes' $gcc ($flags+@('-fsyntax-only',$abi))
++    [IO.File]::WriteAllText($abi,"#include `"shellwords_xl.c`"`n"+($decls -join "`n"),$utf8)
++    $null=Run 'four actual prototypes' $gcc ($flags+@('-Irelease/win_x64/include','-fsyntax-only',$abi))
+@@ -132 +136 @@ try {
+-                $null=Run 'AOT independent quote oracle' $python @('release/extlibs/shellwords/test/check_quote_records.py',$path)
++                $null=Run 'AOT independent quote oracle' $python @('release/win_x64/extlibs/shellwords/test/check_quote_records.py',$path)
+@@ -140 +144 @@ try {
+-                $null=Run 'AOT independent split oracle' $python @('release/extlibs/shellwords/test/check_split_records.py',$path)
++                $null=Run 'AOT independent split oracle' $python @('release/win_x64/extlibs/shellwords/test/check_split_records.py',$path)
+@@ -145,2 +149,4 @@ try {
+-    foreach($source in @('test/cases/extlib_shellwords.xl','release/extlibs/shellwords/test/boundaries.xl','release/extlibs/shellwords/test/allocations.xl')){
+-        $null=Run "$source complete JIT" $xl @('run',$source)
++    foreach($source in @('test/cases/extlib_shellwords.xl','release/win_x64/extlibs/shellwords/test/boundaries.xl',
++        'dev/extlib_blockers/shellwords_join_var_array_projection.xl','release/win_x64/extlibs/shellwords/test/allocations.xl',
++        'dev/extlib_blockers/shellwords_split_array_equality.xl')){
++        try {$null=Run "$source complete JIT" $xl @('run',$source)} catch {$boundaryFailures.Add($_.Exception.Message)}
+@@ -149,2 +155,4 @@ try {
+-            $null=Run "$source complete build" $xl @('build',$source,'-o',$binary)
+-            $null=Run "$source complete AOT" $binary @()
++            try {
++                $null=Run "$source complete build" $xl @('build',$source,'-o',$binary)
++                $null=Run "$source complete AOT" $binary @()
++            } catch {$boundaryFailures.Add($_.Exception.Message)}
+@@ -152,0 +161 @@ try {
++    if($boundaryFailures.Count){throw ($boundaryFailures -join "`n")}
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -4 +4 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -11,3 +11,4 @@ input_paths() {
+-    find release/extlibs/shellwords release/include -type f -print0
+-    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so \
+-        test/cases/extlib_shellwords.xl release/examples/extlibs/shellwords.xl
++    find release/linux_x64/extlibs/shellwords release/linux_x64/include -type f -print0
++    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so \
++        test/cases/extlib_shellwords.xl release/linux_x64/examples/extlibs/data_format/shellwords.xl \
++        dev/extlib_blockers/shellwords_join_var_array_projection.xl dev/extlib_blockers/shellwords_split_array_equality.xl
+@@ -53 +54 @@ run 10 "$python" --version
+-flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/extlibs/shellwords
++flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/linux_x64/extlibs/shellwords
+@@ -59,5 +60,5 @@ export PYTHONDONTWRITEBYTECODE=1
+-export XLANG_PACKAGE_PATH="$root/release/extlibs"
+-compile -x c -fsyntax-only release/extlibs/shellwords/include/xrt_shellwords.h
+-compile -DXRT_MODULE_BUFFER -DXRT_MODULE_VALUE_CONTAINER -fsyntax-only release/extlibs/shellwords/shellwords_native.c
+-compile -c release/extlibs/shellwords/test/xrt_runtime.c -o "$work/runtime.o"
+-compile -c release/extlibs/shellwords/shellwords_native.c -o "$work/native.o"
++export XLANG_PACKAGE_PATH="$root/release/linux_x64/extlibs"
++compile -x c -fsyntax-only release/linux_x64/extlibs/shellwords/include/xrt_shellwords.h
++compile -DXRT_MODULE_BUFFER -DXRT_MODULE_VALUE_CONTAINER -fsyntax-only release/linux_x64/extlibs/shellwords/shellwords_native.c
++compile -c release/linux_x64/extlibs/shellwords/test/xrt_runtime.c -o "$work/runtime.o"
++compile -c release/linux_x64/extlibs/shellwords/shellwords_native.c -o "$work/native.o"
+@@ -67 +68 @@ for name in test_shellwords quote_runs_c split_matrix_c; do
+-    compile "release/extlibs/shellwords/test/$name.c" "${objects[@]}" -no-pie -lm -ldl -o "$work/$name"
++    compile "release/linux_x64/extlibs/shellwords/test/$name.c" "${objects[@]}" -no-pie -lm -ldl -o "$work/$name"
+@@ -75,3 +76,3 @@ run 90 "$work/quote_runs_c" --records > "$work/gcc.tsv"
+-run 60 "$python" release/extlibs/shellwords/test/check_quote_records.py "$work/gcc.tsv" --shell
+-source=release/extlibs/shellwords/test/quote_runs_c.c
+-run 120 ./release/xl run "$source" > "$work/quote.direct"
++run 60 "$python" release/linux_x64/extlibs/shellwords/test/check_quote_records.py "$work/gcc.tsv" --shell
++source=release/linux_x64/extlibs/shellwords/test/quote_runs_c.c
++run 120 ./release/linux_x64/xl run "$source" > "$work/quote.direct"
+@@ -79 +80 @@ diff -u "$work/quote.expected" "$work/quote.direct"
+-run 90 ./release/xl run "$source" -- --records > "$work/tcc.tsv"
++run 90 ./release/linux_x64/xl run "$source" -- --records > "$work/tcc.tsv"
+@@ -81,3 +82,3 @@ cmp "$work/gcc.tsv" "$work/tcc.tsv"
+-run 60 "$python" release/extlibs/shellwords/test/check_quote_records.py "$work/tcc.tsv" --shell
+-split_source=release/extlibs/shellwords/test/split_matrix_c.c
+-run 120 ./release/xl run "$split_source" > "$work/split.direct"
++run 60 "$python" release/linux_x64/extlibs/shellwords/test/check_quote_records.py "$work/tcc.tsv" --shell
++split_source=release/linux_x64/extlibs/shellwords/test/split_matrix_c.c
++run 120 ./release/linux_x64/xl run "$split_source" > "$work/split.direct"
+@@ -86 +87 @@ run 90 "$work/split_matrix_c" --records > "$work/split-gcc.tsv"
+-run 90 ./release/xl run "$split_source" -- --records > "$work/split-tcc.tsv"
++run 90 ./release/linux_x64/xl run "$split_source" -- --records > "$work/split-tcc.tsv"
+@@ -88,2 +89,2 @@ cmp "$work/split-gcc.tsv" "$work/split-tcc.tsv"
+-run 60 "$python" release/extlibs/shellwords/test/check_split_records.py "$work/split-gcc.tsv"
+-run 60 "$python" release/extlibs/shellwords/test/check_split_records.py "$work/split-tcc.tsv"
++run 60 "$python" release/linux_x64/extlibs/shellwords/test/check_split_records.py "$work/split-gcc.tsv"
++run 60 "$python" release/linux_x64/extlibs/shellwords/test/check_split_records.py "$work/split-tcc.tsv"
+@@ -91 +92 @@ for name in basic command_plan lexical_text; do
+-    c=release/extlibs/shellwords/examples/basic.c; language=release/examples/extlibs/shellwords.xl
++    c=release/linux_x64/extlibs/shellwords/examples/basic.c; language=release/linux_x64/examples/extlibs/data_format/shellwords.xl
+@@ -93,2 +94,2 @@ for name in basic command_plan lexical_text; do
+-        c="release/extlibs/shellwords/examples/${name}_c.c"
+-        language="release/extlibs/shellwords/examples/$name.xl"
++        c="release/linux_x64/extlibs/shellwords/examples/${name}_c.c"
++        language="release/linux_x64/extlibs/shellwords/examples/$name.xl"
+@@ -96 +97 @@ for name in basic command_plan lexical_text; do
+-    sed 's/\r$//' "release/extlibs/shellwords/examples/$name.expected.txt" > "$work/$name.expected"
++    sed 's/\r$//' "release/linux_x64/extlibs/shellwords/examples/$name.expected.txt" > "$work/$name.expected"
+@@ -99,2 +100,2 @@ for name in basic command_plan lexical_text; do
+-    run 90 ./release/xl run "$c" > "$work/$name.direct.txt"
+-    run 90 ./release/xl run "$language" > "$work/$name.xl.txt"
++    run 90 ./release/linux_x64/xl run "$c" > "$work/$name.direct.txt"
++    run 90 ./release/linux_x64/xl run "$language" > "$work/$name.xl.txt"
+@@ -105,3 +106,3 @@ done
+-texts=release/extlibs/shellwords/test/text_paths.xl
+-run 120 ./release/xl run "$texts"
+-run 90 ./release/xl cgen release/extlibs/shellwords/examples/command_plan.xl --emit "$work/probe.c"
++texts=release/linux_x64/extlibs/shellwords/test/text_paths.xl
++run 120 ./release/linux_x64/xl run "$texts"
++run 90 ./release/linux_x64/xl cgen release/linux_x64/extlibs/shellwords/examples/command_plan.xl --emit "$work/probe.c"
+@@ -111 +112 @@ grep -oE '(xsw_[a-z_]+|xrtShellwordsSplit)[(]' "$work/abi.decls" | tr -d '(' | s
+-sed -nE 's/^extern "([A-Za-z0-9_]+)".*/\1/p' release/extlibs/shellwords/src/shellwords.xl | sort -u > "$work/abi.expected"
++sed -nE 's/^extern "([A-Za-z0-9_]+)".*/\1/p' release/linux_x64/extlibs/shellwords/src/shellwords.xl | sort -u > "$work/abi.expected"
+@@ -114 +115 @@ diff -u "$work/abi.expected" "$work/abi.actual"
+-printf '#include "shellwords_native.c"\n' > "$work/abi.c"
++printf '#include "shellwords_xl.c"\n' > "$work/abi.c"
+@@ -116,5 +117,5 @@ cat "$work/abi.decls" >> "$work/abi.c"
+-compile -fsyntax-only "$work/abi.c"
+-sources=(release/extlibs/shellwords/test/quote_runs_c.c "$texts" release/extlibs/shellwords/examples/basic.c
+-         release/examples/extlibs/shellwords.xl release/extlibs/shellwords/examples/command_plan_c.c
+-         release/extlibs/shellwords/examples/command_plan.xl "$split_source"
+-         release/extlibs/shellwords/examples/lexical_text_c.c release/extlibs/shellwords/examples/lexical_text.xl)
++compile -Irelease/linux_x64/include -fsyntax-only "$work/abi.c"
++sources=(release/linux_x64/extlibs/shellwords/test/quote_runs_c.c "$texts" release/linux_x64/extlibs/shellwords/examples/basic.c
++         release/linux_x64/examples/extlibs/data_format/shellwords.xl release/linux_x64/extlibs/shellwords/examples/command_plan_c.c
++         release/linux_x64/extlibs/shellwords/examples/command_plan.xl "$split_source"
++         release/linux_x64/extlibs/shellwords/examples/lexical_text_c.c release/linux_x64/extlibs/shellwords/examples/lexical_text.xl)
+@@ -125 +126 @@ for source in "${sources[@]}"; do
+-    run 120 ./release/xl build "$source" -o "$binary"
++    run 120 ./release/linux_x64/xl build "$source" -o "$binary"
+@@ -132 +133 @@ for source in "${sources[@]}"; do
+-            run 60 "$python" release/extlibs/shellwords/test/check_quote_records.py "$work/aot.tsv" --shell ;;
++            run 60 "$python" release/linux_x64/extlibs/shellwords/test/check_quote_records.py "$work/aot.tsv" --shell ;;
+@@ -137,2 +138,2 @@ for source in "${sources[@]}"; do
+-            run 60 "$python" release/extlibs/shellwords/test/check_split_records.py "$work/split-aot.tsv" ;;
+-        */basic.c|release/examples/extlibs/shellwords.xl) diff -u "$work/basic.expected" "$work/aot-$index.txt" ;;
++            run 60 "$python" release/linux_x64/extlibs/shellwords/test/check_split_records.py "$work/split-aot.tsv" ;;
++        */basic.c|release/linux_x64/examples/extlibs/data_format/shellwords.xl) diff -u "$work/basic.expected" "$work/aot-$index.txt" ;;
+@@ -144,4 +145,10 @@ done
+-for source in test/cases/extlib_shellwords.xl release/extlibs/shellwords/test/boundaries.xl release/extlibs/shellwords/test/allocations.xl; do
+-    run 120 ./release/xl run "$source"
+-    run 120 ./release/xl build "$source" -o "$work/complete"
+-    run 90 "$work/complete"
++failures=0
++for source in test/cases/extlib_shellwords.xl release/linux_x64/extlibs/shellwords/test/boundaries.xl \
++              dev/extlib_blockers/shellwords_join_var_array_projection.xl \
++              release/linux_x64/extlibs/shellwords/test/allocations.xl dev/extlib_blockers/shellwords_split_array_equality.xl; do
++    run 120 ./release/linux_x64/xl run "$source" || failures=$((failures+1))
++    if run 120 ./release/linux_x64/xl build "$source" -o "$work/complete"; then
++        run 90 "$work/complete" || failures=$((failures+1))
++    else
++        failures=$((failures+1))
++    fi
+@@ -148,0 +156 @@ done
++if ((failures)); then printf 'Shellwords language boundary failures: %s\n' "$failures" >&2; exit 1; fi
+diff --git a/xlang.package.json b/xlang.package.json
+--- a/xlang.package.json
++++ b/xlang.package.json
+@@ -9 +9,2 @@
+-        "cSources": ["shellwords_native.c"],
++        "cSources": ["shellwords_xl.c"],
++        "runtimeSymbols": ["xlValueBorrowV1", "xlValueReadBeginV1", "xlValueReadAtV1", "xlValueReadEndV1"],
