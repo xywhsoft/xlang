@@ -1,0 +1,162 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "sourceCommit": "5c374e0c56651bc7d6ad0d8ac8a9818dcbc20266",
+  "bundle": {
+    "file": "xlang-curriculum-original-reports.bundle",
+    "bytes": 456944,
+    "sha256": "112b47e2d555ae9547bc842dc1c573d027a716ec48d414a677f34bfaf2f740c1",
+    "ref": "refs/heads/curriculum-acceptance-materials",
+    "commit": "ca0aaa1099e054f7f51861d3cc21ec900fd4c281",
+    "url": ""
+  },
+  "catalog": {
+    "gitBlob": "8f9eec43aa299068cb39f7472e8622385e22b01f",
+    "bytes": 12122,
+    "sha256": "fdf7dcabfff8973a08a2721cc1ad1d42c3ccfc39b07f1f1526d4a99f906dd505"
+  },
+  "current": {
+    "dev/release-materials/provenance/example-curriculum-batch-100-20261203.json": {
+      "gitBlob": "5a481fce0319f43c48664fea04e3fc3dcf5db8d4",
+      "size": 1162520,
+      "sha256": "acc45a14ab52541afeb29d3763a8bca703aca880f3ca8603cabc6b77f1c9f8c4"
+    },
+    "dev/release-materials/provenance/example-curriculum-batch-101-20261203.json": {
+      "gitBlob": "d6de4c2c2bc0676db6996cc3781e4e8f2435c10c",
+      "size": 1197854,
+      "sha256": "a2a16e094db032b90131eb4a379d50293a093a2c7560343ef52ddccc3f0b0275"
+    },
+    "dev/release-materials/provenance/example-curriculum-batch-102-20261203.json": {
+      "gitBlob": "63259b15c3b7be717361a901d0295381f3160d37",
+      "size": 1204367,
+      "sha256": "0610d0240ed960f16cb377d2e626c5856f9bf52d2049ef2dd17e13744c7e88ab"
+    },
+    "dev/release-materials/provenance/example-curriculum-batch-103-20261203.json": {
+      "gitBlob": "d68a6378f37d571fa0e2b2f3a0a74122e813f420",
+      "size": 1214359,
+      "sha256": "ea369d935e6f2d795ecf8d38001c94a896b6e8a0b6eea3469468a1a424b9edd2"
+    },
+    "dev/release-materials/provenance/example-curriculum-batch-104-20261203.json": {
+      "gitBlob": "e2461d7cadaaf010c4289456b95ece2b73d1bf70",
+      "size": 1218785,
+      "sha256": "cf42818afcc24cafd59f1dc8d732587b6eec595046c4d5c64a1d5e50a65b3e2f"
+    },
+    "dev/release-materials/provenance/example-curriculum-batch-105-20261203.json": {
+      "gitBlob": "1915b883dc1903141177d462eee0f6003a1e96fe",
+      "size": 1228677,
+      "sha256": "66dbf12edfa5c62ad3ace1a3eb0499b5ad9bb35b91d85d3d1dc5495b12d8b66e"
+    },
+    "dev/release-materials/provenance/example-curriculum-batch-106-20261203.json": {
+      "gitBlob": "283896b0a20f322c7671bac863abbc50b07405b5",
+      "size": 1251439,
+      "sha256": "56bfd2ae1826fa973ef92a47ba9ae0bd2b5f5990a8eb748d1434fd7810e36a23"
+    },
+    "dev/release-materials/provenance/example-curriculum-batch-107-20261203.json": {
+      "gitBlob": "937d82f1348a708060d7f98d75e32d2f990cd5fa",
+      "size": 1262614,
+      "sha256": "ebe1adbda199e6cf4e37af45437ccc48849a4f093c91bffe161bea63be314b53"
+    },
+    "dev/release-materials/provenance/example-curriculum-batch-108-20261203.json": {
+      "gitBlob": "a326c5708ed84b1418dc3671ce0f50c8fe2e7856",
+      "size": 1269700,
+      "sha256": "6c35719d9c7a898ef7de610babfbab7befbf835c8eac10855fe4711db5ec2dc9"
+    },
+    "dev/release-materials/provenance/example-curriculum-batch-109-20261203.json": {
+      "gitBlob": "3d2fbe2336a16e62eadc599c2e1454073d374ccb",
+      "size": 1300455,
+      "sha256": "9d71c40f99a9ef3d58a69f62d8b3b437832588c9687866411eea68569b68d83f"
+    },
+    "dev/release-materials/provenance/example-curriculum-batch-110-20261203.json": {
+      "gitBlob": "7680a154e99ad029140bfc0f5265e03d58407685",
+      "size": 1332677,
+      "sha256": "66d65638ee0df232ffbc2a85288638298cd82b8b0d4cfd6bc4e1624c43432cce"
+    },
+    "dev/release-materials/provenance/example-curriculum-batch-111-20261203.json": {
+      "gitBlob": "e7a9d7ee942c46b0a42327da4c0f050d97e5c659",
+      "size": 1364556,
+      "sha256": "8d114a4dcecfc7fa7ff86b1a7df578adb44faa712d62312470fe45f7bae4af20"
+    },
+    "dev/release-materials/provenance/example-curriculum-batch-112-20261203.json": {
+      "gitBlob": "37d5a2e9575ba2ca490955fde75168436b0847e3",
+      "size": 1379084,
+      "sha256": "fa552b64e4deaa5edf2e99bac7e9ff52214ddc4cfc922909375ef7d5a7056322"
+    },
+    "dev/release-materials/provenance/example-curriculum-batch-113-20261203.json": {
+      "gitBlob": "e133aa0bf7b364dff72e4580ffa20412e8d4bbea",
+      "size": 1402974,
+      "sha256": "4aa07d306aa9b2cd1f871e76a0267479455ac3c9051c29f2877262a01ceb1277"
+    },
+    "dev/release-materials/provenance/example-curriculum-batch-114-20261203.json": {
+      "gitBlob": "6e33d5b502b2986605fa874b678ee0e705074947",
+      "size": 1405811,
+      "sha256": "a693249ff73606294cb7c8e9211fcb08ac75b24924ef26ad099d54a7c5ffd3c0"
+    },
+    "dev/release-materials/provenance/example-curriculum-batch-115-20261203.json": {
+      "gitBlob": "6dc8f9d2865109e3bc526fba43ddef6020de6508",
+      "size": 1415055,
+      "sha256": "1cc1f1ec9f79b1fa4e64a0081ac4aa5836a2e1766c9dfc01d47a989dc2d64323"
+    },
+    "dev/release-materials/provenance/example-curriculum-batch-116-20261203.json": {
+      "gitBlob": "83abee72dc5837607c3d9e4bacfdd5191f64c40a",
+      "size": 1427544,
+      "sha256": "8b6cdeef9a3f1e537b6167d5645062cabe44d54c2b6a01be3d7dfc7442885392"
+    },
+    "dev/release-materials/provenance/example-curriculum-batch-117-20261203.json": {
+      "gitBlob": "07929c1fd8f35ab7a4db1a026d69041679373374",
+      "size": 1438117,
+      "sha256": "53214ef68bb7549006d0d3ebbcf2e84fb7fce84014b6f2935bc3c69950a10bd1"
+    },
+    "dev/release-materials/provenance/example-curriculum-batch-118-20261203.json": {
+      "gitBlob": "ec8ff70705bf2b04774f990cf33fe767f1241483",
+      "size": 1453541,
+      "sha256": "5ea282c774954e6659249fdc46a75ad7c8c340b599187c27fad8385520f0e2bc"
+    },
+    "dev/release-materials/provenance/example-curriculum-batch-119-20261203.json": {
+      "gitBlob": "f12eb119eb4a47cd417f7883202badb30add3c2d",
+      "size": 1472154,
+      "sha256": "6bdc41db787b0a155344ca4fa2fc3523a72f11efca9d08f12f5bcded66e53797"
+    },
+    "dev/release-materials/provenance/example-curriculum-batch-120-20261203.json": {
+      "gitBlob": "024198e46bf7d37fbec2de7de28a148b73fdaa09",
+      "size": 1486001,
+      "sha256": "4ff222da4f960af6945a933729765fc7b9a9c06ddc98ca0c2037ce1919d8fa2d"
+    },
+    "dev/release-materials/provenance/example-curriculum-batch-121-20261203.json": {
+      "gitBlob": "fb0b3285ec235e2d7e27608156f7541fd9855e7c",
+      "size": 1502914,
+      "sha256": "751908004a32b7184d1702b5ab038486ef31fd074d1893c11ddbdd7eb8437b8c"
+    },
+    "dev/release-materials/provenance/example-curriculum-batch-122-20261203.json": {
+      "gitBlob": "0eecad90e44d4c2b8a2891c2276834e33940bc67",
+      "size": 1522108,
+      "sha256": "a1f0362995a78e6c5f49956a326ff80921ae191e7124dc762a74fba4dddb907b"
+    },
+    "dev/release-materials/provenance/example-curriculum-batch-123-20261203.json": {
+      "gitBlob": "4d7f73d0677832198b5b7bb9db83e2bb529fc2b4",
+      "size": 1535900,
+      "sha256": "4301d7d21cd54401706cfae64c100d11768f23f501c0a5db67a82f0d009cbf13"
+    },
+    "dev/release-materials/provenance/example-curriculum-batch-124-20261204.json": {
+      "gitBlob": "fd2d5f9fe77cfb1a0998891bcce7fe7e980ffaff",
+      "size": 1571503,
+      "sha256": "689d7dd7291d19087b515f44e89694837167cfe24402c85451cf36550bef2544"
+    },
+    "dev/release-materials/provenance/example-curriculum-batch-125-20261204.json": {
+      "gitBlob": "59f384bbac9547abbbbfb327a014234d84ef6894",
+      "size": 1596615,
+      "sha256": "be1462b970b8615cb7b70d0880ae622fc902012327e05371b1190288dcf30288"
+    },
+    "dev/release-materials/provenance/example-curriculum-batch-98-20261203.json": {
+      "gitBlob": "c209b136dc096d5111b0cb5304814d8453db007a",
+      "size": 1120863,
+      "sha256": "777997309c347327e26aa72d3b6ef7df322db259cf0823122ca0ff03b5c2e258"
+    },
+    "dev/release-materials/provenance/example-curriculum-batch-99-20261203.json": {
+      "gitBlob": "cd2f9ec915d97ca535d2f6dfad362133214da5e2",
+      "size": 1135665,
+      "sha256": "9db6292d22932518e271e82ed073fc9390c1434ec8add9ea1bb5e37173fe1de4"
+    }
+  },
+  "localBundlePath": "F:/xlang-validation/git-budget-cleanup-20261204/5c374e0c5665/xlang-curriculum-original-reports.bundle",
+  "restoreNote": "Use tools/dev_materials.py with this index, the local bundle and a separate --root for the original reports."
+}

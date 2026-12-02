@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/extlibs/bson/06_compare_int32_and_int64_encodings.xl
+// 需要 Windows 或 Linux x64 发布目录中的 BSON 3.0.0（ABI 1）。
+// 预期逐行输出 10、12、2147483648。把 wider 改为 2147483647，观察它的类型字节也变为 10。
+
+import bson
+
+func main(...) as int
+    int within = 2147483647
+    int wider = 2147483648
+    var smallWire = bson.encode({"x": within})
+    var wideWire = bson.encode({"x": wider})
+
+    // 长度头之后的一个字节标明字段类型。
+    println(string.slice(bson.toHex(smallWire), 8, 2))
+    println(string.slice(bson.toHex(wideWire), 8, 2))
+    println(int(bson.decode(wideWire)["x"]))
+    return 0
+end

@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/bson/11_reject_a_nul_inside_a_document_key.xl
+// 需要 Windows 或 Linux x64 发布目录中的 BSON 3.0.0（ABI 1）。
+// 预期逐行输出 invalid key。把字段名换成 ab，再观察编码后的文档长度。
+
+import bson
+
+func main(...) as int
+    try
+        var wire = bson.encode({"a\0b": 1})
+        println(bson.docLength(wire))
+    catch ValueError error
+        println("invalid key")
+    end
+    return 0
+end

@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/extlibs/bson/18_replace_an_existing_bson_file.xl
+// 需要 Windows 或 Linux x64 发布目录中的 BSON 3.0.0（ABI 1）。需要可写的临时目录。
+// 预期逐行输出 tea、yes、true。把第二次保存的状态改为 done，比较读回的内容和长度关系。
+
+import bson
+
+func main(...) as int
+    string directory = dir.temp("", "xlang-bson-replace-", "")
+    try
+        string filename = path.join(directory, "status.bson")
+        int before = bson.save(filename, {"status": "tea", "count": 5})
+        println(string(bson.load(filename)["status"]))
+
+        int after = bson.save(filename, {"status": "yes"})
+        println(string(bson.load(filename)["status"]))
+        println(after < before)
+    finally
+        assert dir.delete(directory)
+    end
+    return 0
+end

@@ -1,0 +1,78 @@
+{
+  "schema": "xlang-curriculum-acceptance-summary-1",
+  "originalSchema": 1,
+  "curriculum": "examples/learn",
+  "date": "2026-12-03",
+  "batch": 98,
+  "previousReceipt": "dev/release-materials/provenance/example-curriculum-batch-97-20261203.json",
+  "externalPublishPerformed": false,
+  "qualifiedLessonsRetainedFromPreviousReceipt": {
+    "win_x64": 1218,
+    "linux_x64": 796
+  },
+  "newLessonsRetested": {
+    "win_x64": 32,
+    "linux_x64": 32
+  },
+  "newWindowsLessons": [],
+  "newPortableLessons": [
+    "extlibs/bson/03_read_the_little_endian_document_length.xl",
+    "extlibs/bson/04_read_a_field_inside_a_nested_document.xl",
+    "extlibs/bson/05_read_an_array_and_a_null_field.xl",
+    "extlibs/bson/06_compare_int32_and_int64_encodings.xl",
+    "extlibs/bson/07_decode_a_known_double_field.xl",
+    "extlibs/bson/08_preserve_a_date_before_the_unix_epoch.xl",
+    "extlibs/bson/09_round_trip_a_binary_field_with_zero_bytes.xl",
+    "extlibs/bson/10_preserve_a_nul_inside_a_text_value.xl",
+    "extlibs/bson/11_reject_a_nul_inside_a_document_key.xl",
+    "extlibs/bson/12_check_a_document_envelope_before_decoding.xl",
+    "extlibs/bson/13_choose_between_one_document_and_a_document_stream.xl",
+    "extlibs/bson/14_read_the_seconds_from_an_object_id.xl",
+    "extlibs/bson/15_observe_the_string_projection_of_an_object_id.xl",
+    "extlibs/bson/16_save_and_load_a_bson_document.xl",
+    "extlibs/bson/17_handle_a_missing_file_then_read_the_saved_document.xl",
+    "extlibs/bson/18_replace_an_existing_bson_file.xl"
+  ],
+  "linuxRegressionLessons": [],
+  "runnerSourceSha256": "10fe8d5f61c0d8cbe2c45b47d241e865b73b94ca3014577b33c8d61970baec39",
+  "inventorySourceSha256": "e445570a7715ed09bc040509f3985fc0914fa2b39508d00da9ad1a1e39f5164b",
+  "exerciseResults": {
+    "win_x64": {
+      "exercises": 18,
+      "check": {
+        "passed": 18,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 18,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 18,
+        "failed": 0
+      }
+    },
+    "linux_x64": {
+      "exercises": 18,
+      "check": {
+        "passed": 18,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 18,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 18,
+        "failed": 0
+      }
+    }
+  },
+  "originalReport": {
+    "path": "dev/release-materials/provenance/example-curriculum-batch-98-20261203.json",
+    "gitBlob": "c209b136dc096d5111b0cb5304814d8453db007a",
+    "bytes": 1120863,
+    "sha256": "777997309c347327e26aa72d3b6ef7df322db259cf0823122ca0ff03b5c2e258",
+    "materialsIndex": "dev/release-materials/curriculum-acceptance-materials-index.json"
+  }
+}

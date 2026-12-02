@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/extlibs/bson/16_save_and_load_a_bson_document.xl
+// 需要 Windows 或 Linux x64 发布目录中的 BSON 3.0.0（ABI 1）。需要可写的临时目录。
+// 预期逐行输出 true、7。把 count 改为 12，再读回该字段。
+
+import bson
+
+func main(...) as int
+    var document = {"count": 7}
+    string directory = dir.temp("", "xlang-bson-save-", "")
+    try
+        string filename = path.join(directory, "库存.bson")
+        int written = bson.save(filename, document)
+        println(written == bson.docLength(bson.encode(document)))
+        println(int(bson.load(filename)["count"]))
+    finally
+        assert dir.delete(directory)
+    end
+    return 0
+end

@@ -146,7 +146,7 @@
 | `data_format/semver.xl` | [比较版本](semver/01_compare_versions.xl)、[检查范围](semver/02_check_range.xl) | `artifact_versions.xl` 演示构建元数据，`ranges.xl` 演示候选列表与预发布版本。 |
 | `data_format/diff.xl` | [显示行差异](diff/01_show_changes.xl)、[统计行差异](diff/02_count_changes.xl) | `review.xl` 演示不同换行符与重复行。 |
 | `data_format/tabulate.xl` | [排版表格](tabulate/01_render_table.xl)、[留空单元格](tabulate/02_fill_missing_cell.xl) | `bounded_report.xl` 演示限制输出大小与重新排版。 |
-| `data_format/bson.xl` | [编码文档](bson/01_encode_document.xl)、[连续读取文档](bson/02_decode_documents.xl) | `numeric_fields.xl` 演示更宽的数值类型及其编码往返。 |
+| `data_format/bson.xl` | [读取嵌套字段](bson/04_read_a_field_inside_a_nested_document.xl)、[比较数值类型](bson/06_compare_int32_and_int64_encodings.xl)、[读出 ObjectId 时间](bson/14_read_the_seconds_from_an_object_id.xl)、[保存并读回](bson/16_save_and_load_a_bson_document.xl) | 原版把嵌套值、ObjectId、文件和连续文档组合在同一次运行中。包内 `numeric_fields.xl` 还对照固定报文。 |
 | `data_format/cbor.xl` | [编码整数](cbor/01_encode_integer.xl)、[处理截断输入](cbor/02_reject_short_input.xl)、[读回含数组的字典](cbor/07_round_trip_a_message_with_a_list.xl)、[往返原始字节](cbor/08_round_trip_bytes_without_text_conversion.xl) | 原版往返带数组和布尔标记的配置及原始字节串。包内 `validate_wire.xl` 还演示错误编码与失败后的合法输入。 |
 | `data_format/msgpack.xl` | [编码数组](msgpack/01_encode_array.xl)、[解码字节值](msgpack/02_decode_binary.xl)、[往返含数组的通知配置](msgpack/05_read_a_nested_message_after_round_trip.xl) | 原版分别核对配置和原始字节。包内 `timestamp_frames.xl` 演示时间戳和二进制帧。 |
 | `compression/gzip.xl` | [压缩文本](gzip/01_round_trip_text.xl)、[压缩文件](gzip/02_file_round_trip.xl) | `file_transaction.xl` 演示取消、输出保护和重试。 |

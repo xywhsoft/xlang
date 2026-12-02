@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/bson/05_read_an_array_and_a_null_field.xl
+// 需要 Windows 或 Linux x64 发布目录中的 BSON 3.0.0（ABI 1）。
+// 预期逐行输出 2、fresh、true。给 tags 增加第三项，再检查数组长度。
+
+import bson
+
+func main(...) as int
+    var recipe = {"tags": ["easy", "fresh"], "expires": null}
+    var restored = bson.decode(bson.encode(recipe))
+    println(restored["tags"].length)
+    println(string(restored["tags"][1]))
+    println(restored["expires"] == null)
+    return 0
+end

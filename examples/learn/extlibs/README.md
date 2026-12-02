@@ -111,10 +111,9 @@
 
 先练习[标准库 Buffer](../stdlib/05-bytes/03_append_buffer.xl)，再看不同格式怎样表示文档、整数、数组和原始字节。
 
-### BSON 3.0.0（Windows）
+### BSON 3.0.0（Windows / Linux）
 
-- [编码并读回 BSON 文档](bson/01_encode_document.xl)
-- [连续解码两份 BSON 文档](bson/02_decode_documents.xl)
+- [BSON 文档、字段类型与文件](bson/README.md)
 
 ### CBOR 1.0.0（Windows / Linux）
 

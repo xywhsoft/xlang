@@ -9647,10 +9647,7 @@
       "extension": {
         "name": "bson",
         "version": "3.0.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+      }
     },
     {
       "path": "extlibs/bson/02_decode_documents.xl",
@@ -9659,10 +9656,183 @@
       "extension": {
         "name": "bson",
         "version": "3.0.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+      }
+    },
+    {
+      "path": "extlibs/bson/03_read_the_little_endian_document_length.xl",
+      "title": "核对 BSON 文档的小端长度",
+      "stdout": "12\n0c000000\n0c0000001078000700000000\n",
+      "stderr": "",
+      "extension": {
+        "name": "bson",
+        "version": "3.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/bson/04_read_a_field_inside_a_nested_document.xl",
+      "title": "逐层读取嵌套文档的字段",
+      "stdout": "west\ntrue\n",
+      "stderr": "",
+      "extension": {
+        "name": "bson",
+        "version": "3.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/bson/05_read_an_array_and_a_null_field.xl",
+      "title": "读回数组和显式的空值",
+      "stdout": "2\nfresh\ntrue\n",
+      "stderr": "",
+      "extension": {
+        "name": "bson",
+        "version": "3.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/bson/06_compare_int32_and_int64_encodings.xl",
+      "title": "比较有符号整数跨过 Int32 边界",
+      "stdout": "10\n12\n2147483648\n",
+      "stderr": "",
+      "extension": {
+        "name": "bson",
+        "version": "3.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/bson/07_decode_a_known_double_field.xl",
+      "title": "从固定字节读出 Double 字段",
+      "stdout": "1.5\ntrue\n",
+      "stderr": "",
+      "extension": {
+        "name": "bson",
+        "version": "3.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/bson/08_preserve_a_date_before_the_unix_epoch.xl",
+      "title": "保留纪元前日期的有符号毫秒",
+      "stdout": "09\n-500\n",
+      "stderr": "",
+      "extension": {
+        "name": "bson",
+        "version": "3.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/bson/09_round_trip_a_binary_field_with_zero_bytes.xl",
+      "title": "无损往返含零与非 UTF-8 字节的字段",
+      "stdout": "3\n00ff41\n",
+      "stderr": "",
+      "extension": {
+        "name": "bson",
+        "version": "3.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/bson/10_preserve_a_nul_inside_a_text_value.xl",
+      "title": "保留字符串值中的零字符",
+      "stdout": "3\ntrue\n",
+      "stderr": "",
+      "extension": {
+        "name": "bson",
+        "version": "3.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/bson/11_reject_a_nul_inside_a_document_key.xl",
+      "title": "拒绝字段名中的零字符",
+      "stdout": "invalid key\n",
+      "stderr": "",
+      "extension": {
+        "name": "bson",
+        "version": "3.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/bson/12_check_a_document_envelope_before_decoding.xl",
+      "title": "分别检查外层长度与文档正文",
+      "stdout": "8\nbody rejected\n",
+      "stderr": "",
+      "extension": {
+        "name": "bson",
+        "version": "3.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/bson/13_choose_between_one_document_and_a_document_stream.xl",
+      "title": "区分解码单文档和解码连续文档",
+      "stdout": "trailing document\n2\n",
+      "stderr": "",
+      "extension": {
+        "name": "bson",
+        "version": "3.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/bson/14_read_the_seconds_from_an_object_id.xl",
+      "title": "从 ObjectId 读出创建秒数",
+      "stdout": "100\n",
+      "stderr": "",
+      "extension": {
+        "name": "bson",
+        "version": "3.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/bson/15_observe_the_string_projection_of_an_object_id.xl",
+      "title": "观察 ObjectId 解码成十六进制字符串",
+      "stdout": "000000640102030405060708\n02\n",
+      "stderr": "",
+      "extension": {
+        "name": "bson",
+        "version": "3.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/bson/16_save_and_load_a_bson_document.xl",
+      "title": "保存 BSON 后从非 ASCII 路径读回",
+      "stdout": "true\n7\n",
+      "stderr": "",
+      "extension": {
+        "name": "bson",
+        "version": "3.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/bson/17_handle_a_missing_file_then_read_the_saved_document.xl",
+      "title": "处理文件缺失后保存并读回",
+      "stdout": "missing file\ntea\n",
+      "stderr": "",
+      "extension": {
+        "name": "bson",
+        "version": "3.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/bson/18_replace_an_existing_bson_file.xl",
+      "title": "保存新文档替换原文件",
+      "stdout": "tea\nyes\ntrue\n",
+      "stderr": "",
+      "extension": {
+        "name": "bson",
+        "version": "3.0.0",
+        "abiVersion": "1"
+      }
     },
     {
       "path": "extlibs/bz2/01_round_trip_utf8.xl",

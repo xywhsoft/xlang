@@ -1,5 +1,5 @@
 // 运行 xl run examples/learn/extlibs/bson/01_encode_document.xl
-// 需要 Windows 发行目录中的 BSON 3.0.0。预期输出 tea。
+// 需要 Windows 或 Linux x64 发布目录中的 BSON 3.0.0（ABI 1）。预期输出 tea。
 // 试着改动文档中的 item，观察解码后取出的值。
 
 import bson

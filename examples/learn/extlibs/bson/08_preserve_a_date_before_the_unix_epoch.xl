@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/bson/08_preserve_a_date_before_the_unix_epoch.xl
+// 需要 Windows 或 Linux x64 发布目录中的 BSON 3.0.0（ABI 1）。
+// 预期逐行输出 09、-500。把原值改为 125 毫秒，核对日期类型和读回的毫秒数。
+
+import bson
+
+func main(...) as int
+    time beforeEpoch = time.fromUnixMs(-500)
+    var wire = bson.encode({"when": beforeEpoch})
+    println(string.slice(bson.toHex(wire), 8, 2))
+
+    var restored = bson.decode(wire)
+    println(time.toUnixMs(time(restored["when"])))
+    return 0
+end

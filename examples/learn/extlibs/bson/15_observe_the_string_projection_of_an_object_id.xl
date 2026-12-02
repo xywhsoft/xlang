@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/extlibs/bson/15_observe_the_string_projection_of_an_object_id.xl
+// 需要 Windows 或 Linux x64 发布目录中的 BSON 3.0.0（ABI 1）。
+// 预期逐行输出 000000640102030405060708、02。将原始 ObjectId 的最后一字节改成 09，再读取字符串。
+
+import bson
+
+func main(...) as int
+    // 07 是 ObjectId 的字段类型。
+    bytes wire = Buffer.fromHex("150000000769640000000064010203040506070800").toBytes()
+    var restored = bson.decode(wire)
+    println(string(restored["id"]))
+
+    // 当前包将这个值投影为 string，重新编码得到 02 类型。
+    println(string.slice(bson.toHex(bson.encode(restored)), 8, 2))
+    return 0
+end

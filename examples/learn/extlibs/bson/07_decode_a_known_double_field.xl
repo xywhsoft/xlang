@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/bson/07_decode_a_known_double_field.xl
+// 需要 Windows 或 Linux x64 发布目录中的 BSON 3.0.0（ABI 1）。
+// 预期逐行输出 1.5、true。把 Double 载荷末两字节 f83f 改成 0040，观察读回的值。
+
+import bson
+
+func main(...) as int
+    // 01 是 Double，之后的 78 00 是字段名 x。
+    bytes wire = Buffer.fromHex("10000000017800000000000000f83f00").toBytes()
+    var restored = bson.decode(wire)
+    println(float(restored["x"]))
+    println(bson.toHex(bson.encode(restored)) == bson.toHex(wire))
+    return 0
+end

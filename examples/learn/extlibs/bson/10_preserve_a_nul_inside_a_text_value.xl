@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/bson/10_preserve_a_nul_inside_a_text_value.xl
+// 需要 Windows 或 Linux x64 发布目录中的 BSON 3.0.0（ABI 1）。
+// 预期逐行输出 3、true。在末尾加 c，看看读回的字节数是否增加。
+
+import bson
+
+func main(...) as int
+    string label = "a\0b"
+    var restored = bson.decode(bson.encode({"label": label}))
+    string text = string(restored["label"])
+    println(string.byteLen(text))
+    println(text == label)
+    return 0
+end

@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/bson/04_read_a_field_inside_a_nested_document.xl
+// 需要 Windows 或 Linux x64 发布目录中的 BSON 3.0.0（ABI 1）。
+// 预期逐行输出 west、true。把站点名改成 east，再读取同一个字段。
+
+import bson
+
+func main(...) as int
+    var report = {"station": {"id": "west", "active": true}}
+    var restored = bson.decode(bson.encode(report))
+    println(string(restored["station"]["id"]))
+    println(bool(restored["station"]["active"]))
+    return 0
+end

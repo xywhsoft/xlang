@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/extlibs/bson/13_choose_between_one_document_and_a_document_stream.xl
+// 需要 Windows 或 Linux x64 发布目录中的 BSON 3.0.0（ABI 1）。
+// 预期逐行输出 trailing document、2。让 wire 只包含 first，比较两种读取方式的结果。
+
+import bson
+
+func main(...) as int
+    var first = bson.encode({"id": 1})
+    var second = bson.encode({"id": 2})
+    var wire = bson.concat(first, second)
+    try
+        bson.decode(wire)
+        println("one document")
+    catch ValueError error
+        println("trailing document")
+    end
+    println(bson.decodeAll(wire).length)
+    return 0
+end

@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/extlibs/bson/12_check_a_document_envelope_before_decoding.xl
+// 需要 Windows 或 Linux x64 发布目录中的 BSON 3.0.0（ABI 1）。
+// 预期逐行输出 8、body rejected。把字段类型 13 改为 0a，观察同样长度的 Null 文档能否读出。
+
+import bson
+
+func main(...) as int
+    // 长度和结束字节正确，字段类型是当前包不支持的 Decimal128。
+    bytes wire = Buffer.fromHex("0800000013610000").toBytes()
+    println(bson.docLength(wire))
+    try
+        bson.decode(wire)
+        println("decoded")
+    catch ValueError error
+        println("body rejected")
+    end
+    return 0
+end

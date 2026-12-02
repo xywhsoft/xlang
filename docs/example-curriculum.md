@@ -269,6 +269,8 @@ python -X utf8 tools/check_learning_examples.py --aot --with-local-services --le
 
 第九十七批在两平台加入两节错误处理课。先用单参数 `catch` 读取任意异常的种类和消息，再用分类分支处理已知错误，把其余异常交给最后的通用分支。另对二十四节标准库和扩展库课逐一测出实际异常类别，再改用对应的分类捕获。 [错误处理课程](../examples/learn/language/README.md#错误处理)
 
+第九十八批将两节 BSON 基础课纳入 Linux，并在两端新增十六节短课。先核对文档头和嵌套字段，再读取整数、浮点数、日期和字节。随后比较单文档与连续文档的读取，观察 ObjectId 的字符串投影，最后练习保存、加载和替换文件。 [BSON 课程](../examples/learn/extlibs/bson/README.md)
+
 ## 两平台覆盖核对
 
 在两平台发行目录都就绪后，从仓库根目录运行库存工具。
@@ -283,8 +285,8 @@ python -X utf8 tools/learning_inventory.py --report build/learning-examples/cove
 
 | 本地发行目录 | 语言特性 | 标准库 | 扩展库课程 | 有课的公开包 | 旧脚本已链接 / 总数 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Windows x64 | 110 | 175 | 949 | 204 / 208 | 588 / 806 |
-| Linux x64 | 110 | 175 | 525 | 32 / 33 | 217 / 328 |
+| Windows x64 | 110 | 175 | 965 | 204 / 208 | 588 / 806 |
+| Linux x64 | 110 | 175 | 543 | 33 / 33 | 218 / 328 |
 
 Shellwords 课逐项读取原生返回的参数数组。动态数组的整体相等比较仍有独立的已知问题。 [Shellwords 包验收记录](../dev/release-materials/provenance/shellwords-extension-runtime-20261202.json)
 
@@ -318,9 +320,11 @@ CBOR 课程使用两端实际发行的 1.0.0（ABI 1）包。区分错误类别�
 
 MessagePack 课程使用两端发行的 1.0.0（ABI 1）包。外部时间戳若含亚毫秒分量，当前包报告 `ValueError`。分段读取课用一个长度字节显式划分记录，解码器每次只接收一条完整记录。同期更新的 CBOR 包也在两端重验了十四节课程及其练习。 [MessagePack 与 CBOR 验收记录](../dev/release-materials/provenance/example-curriculum-batch-96-20261203.json)
 
-错误类别验收发现，无效 XGE 粒子定义报告 `IOError`，MIME 原文超过字节限额报告 `RangeError`。修订后的短课显式捕获这些类别，并验证原有输出。同期 Linux 发行目录新增 BSON 包与原版脚本，BSON 短课目前为 Windows 课程。 [错误处理与发行覆盖验收记录](../dev/release-materials/provenance/example-curriculum-batch-97-20261203.json)
+错误类别验收发现，无效 XGE 粒子定义报告 `IOError`，MIME 原文超过字节限额报告 `RangeError`。修订后的短课显式捕获这些类别，并验证原有输出。该批盘点记录了 Linux 发行目录新增的 BSON 包与原版脚本。 [错误处理与发行覆盖验收记录](../dev/release-materials/provenance/example-curriculum-batch-97-20261203.json)
 
-Windows 的 13 份原版入门教程、38 份[语言速查范例](../examples/learn/language/quick-reference-topics.md)、69 份[标准库专题](../examples/learn/stdlib/legacy-topics.md)、210 份[扩展专题](../examples/learn/extlibs/legacy-topics.md)、9 份[综合应用](../examples/learn/stdlib/legacy-apps.md)和 6 份 HTTP 应用脚本已有课程链接。旧 HTTP 应用仍保留已记录的编译失败。两平台已有 52 份 [XGE 几何、图像、渲染、输入、粒子、音频和字体原版范例对照](../examples/learn/extlibs/xge/legacy-topics.md)，以及 28 份 [XGE3D 原版范例对照](../examples/learn/extlibs/xge3d/legacy-topics.md)。两平台各有 110 份 [XUI 原版范例对照](../examples/learn/extlibs/xui/legacy-topics.md)，涵盖控件、代码编辑、文档模型、图片资源和终端。Windows 另有 27 份[图册对照](../examples/learn/extlibs/xui/control-states/legacy-windows-gallery.md)和 1 份[无窗口文档范例对照](../examples/learn/extlibs/xui/document-view/legacy-windows-headless.md)。Linux 的 23 份旧扩展脚本已有[原版扩展范例对照](../examples/learn/extlibs/legacy-linux.md)，原版 Redis 数据操作仍需专用本机服务。两端其余旧脚本按原目录列出，例如回归套件和图形范例。
+BSON 短课使用各平台实际安装的 3.0.0（ABI 1）包。文件课验收包括成功保存和替换，以及从缺失文件错误中恢复。Windows 的共享拒绝发布叠加内存分配故障仍可能留下临时文件。同期更新的 JSON Patch 包也在两端重验了十四节课。 [BSON 与 JSON Patch 验收记录](../dev/release-materials/provenance/example-curriculum-batch-98-20261203.json) · [Windows 原子保存限制](../dev/extlib_blockers/bson_atomic_save_cleanup.md)
+
+Windows 的 13 份原版入门教程、38 份[语言速查范例](../examples/learn/language/quick-reference-topics.md)、69 份[标准库专题](../examples/learn/stdlib/legacy-topics.md)、210 份[扩展专题](../examples/learn/extlibs/legacy-topics.md)、9 份[综合应用](../examples/learn/stdlib/legacy-apps.md)和 6 份 HTTP 应用脚本已有课程链接。旧 HTTP 应用仍保留已记录的编译失败。两平台已有 52 份 [XGE 几何、图像、渲染、输入、粒子、音频和字体原版范例对照](../examples/learn/extlibs/xge/legacy-topics.md)，以及 28 份 [XGE3D 原版范例对照](../examples/learn/extlibs/xge3d/legacy-topics.md)。两平台各有 110 份 [XUI 原版范例对照](../examples/learn/extlibs/xui/legacy-topics.md)，涵盖控件、代码编辑、文档模型、图片资源和终端。Windows 另有 27 份[图册对照](../examples/learn/extlibs/xui/control-states/legacy-windows-gallery.md)和 1 份[无窗口文档范例对照](../examples/learn/extlibs/xui/document-view/legacy-windows-headless.md)。Linux 的 24 份旧扩展脚本已有[原版扩展范例对照](../examples/learn/extlibs/legacy-linux.md)，原版 Redis 数据操作仍需专用本机服务。两端其余旧脚本按原目录列出，例如回归套件和图形范例。
 
 Windows 当前还有四个公开扩展包无法导入。使用单独的 import 和一行输出复核，`xl check` 与 `xl run` 均失败。三个网络包的接口诊断与现行课程见 [HTTP 扩展的发行包导入状态](../examples/learn/extlibs/xhttp/README.md#发行包导入状态)。
 

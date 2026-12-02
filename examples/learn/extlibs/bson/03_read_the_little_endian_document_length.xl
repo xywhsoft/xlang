@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/bson/03_read_the_little_endian_document_length.xl
+// 需要 Windows 或 Linux x64 发布目录中的 BSON 3.0.0（ABI 1）。
+// 预期逐行输出 12、0c000000、0c0000001078000700000000。把字段 x 改成 xx，比较总字节数与开头四字节。
+
+import bson
+
+func main(...) as int
+    var wire = bson.encode({"x": 7})
+    string hex = bson.toHex(wire)
+    println(bson.docLength(wire))
+    println(string.slice(hex, 0, 8))
+    println(hex)
+    return 0
+end

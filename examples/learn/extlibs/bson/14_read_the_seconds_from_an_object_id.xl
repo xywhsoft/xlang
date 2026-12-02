@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/bson/14_read_the_seconds_from_an_object_id.xl
+// 需要 Windows 或 Linux x64 发布目录中的 BSON 3.0.0（ABI 1）。
+// 预期逐行输出 100。将十六进制前缀 00000064 改成 00000065，检查秒数。
+
+import bson
+
+func main(...) as int
+    // ObjectId 开头四字节以大端表示 Unix 秒。
+    string id = "000000640102030405060708"
+    time created = bson.oidTime(id)
+    println(time.toUnixMs(created) / 1000)
+    return 0
+end

@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/bson/09_round_trip_a_binary_field_with_zero_bytes.xl
+// 需要 Windows 或 Linux x64 发布目录中的 BSON 3.0.0（ABI 1）。
+// 预期逐行输出 3、00ff41。将二进制字段改为 00fe，检查读回长度与字节。
+
+import bson
+
+func main(...) as int
+    bytes payload = Buffer.fromHex("00ff41").toBytes()
+    var restored = bson.decode(bson.encode({"payload": payload}))
+    bytes result = bytes(restored["payload"])
+    println(result.length)
+    println(bson.toHex(result))
+    return 0
+end

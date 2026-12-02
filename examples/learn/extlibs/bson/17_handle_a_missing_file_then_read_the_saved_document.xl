@@ -1,0 +1,23 @@
+// 运行 xl run examples/learn/extlibs/bson/17_handle_a_missing_file_then_read_the_saved_document.xl
+// 需要 Windows 或 Linux x64 发布目录中的 BSON 3.0.0（ABI 1）。需要可写的临时目录。
+// 预期逐行输出 missing file、tea。保存时把 item 改成 rice，再读回该字段。
+
+import bson
+
+func main(...) as int
+    string directory = dir.temp("", "xlang-bson-missing-", "")
+    try
+        string filename = path.join(directory, "inventory.bson")
+        try
+            bson.load(filename)
+        catch FileError error
+            println("missing file")
+        end
+
+        assert bson.save(filename, {"item": "tea"}) > 0
+        println(string(bson.load(filename)["item"]))
+    finally
+        assert dir.delete(directory)
+    end
+    return 0
+end
