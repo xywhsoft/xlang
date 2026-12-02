@@ -1,0 +1,21 @@
+// 模板回调根据字段生成计划，调用方决定文件的写入位置。
+export func validateTemplate(var context) as var
+    if string(context["fields"]["custom.greeting"]) == "" then
+        return {"custom.greeting": "Please enter a greeting."}
+    end
+    return null
+end
+
+export func welcomeSource(string greeting) as string
+    string literal = json.stringify(greeting)
+    return "func main(...) as int\n    println(" + literal + ")\n    return 0\nend\n"
+end
+
+export func createPlan(var context) as var
+    string greeting = string(context["fields"]["custom.greeting"])
+    var files = [{"path": "main.xl", "kind": "xlang", "content": welcomeSource(greeting)}]
+    if bool(context["fields"]["custom.readme"]) then
+        files.append({"path": "README.md", "kind": "text", "content": "# " + string(context["project"]["name"]) + "\n"})
+    end
+    return {"entry": "main.xl", "kind": "exe", "files": files}
+end

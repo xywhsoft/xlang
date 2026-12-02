@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/26-project-templates/06_run_the_generated_welcome_program_in_memory.xl
+// 需要 Windows 或 Linux x64 的 xlang 0.6.2 和同目录的 greeting_plan.xl。
+// 预期输出 Hello "shelf"! 和 true。改成自己的欢迎语，再运行。
+
+import xlang
+from "./greeting_plan.xl" import createPlan
+
+var context = {"fields": {"custom.greeting": "Hello \"shelf\"!", "custom.readme": false},
+               "project": {"name": "Sample"}}
+var plan = createPlan(context)
+string source = string(plan["files"][0]["content"])
+auto engine = xlang.Context()
+println(engine.run(source))

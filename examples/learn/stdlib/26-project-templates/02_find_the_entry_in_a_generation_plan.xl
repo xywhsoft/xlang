@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/stdlib/26-project-templates/02_find_the_entry_in_a_generation_plan.xl
+// 需要 Windows 或 Linux x64 的 xlang 0.6.2 和同目录的 greeting_plan.xl。
+// 预期依次输出 main.xl、exe、xlang。读取入口对应的 content。
+
+from "./greeting_plan.xl" import createPlan
+
+var context = {"fields": {"custom.greeting": "Welcome", "custom.readme": false},
+               "project": {"name": "Sample"}}
+var plan = createPlan(context)
+println(string(plan["entry"]))
+println(string(plan["kind"]))
+
+for file in plan["files"]
+    if file["path"] == plan["entry"] then
+        println(string(file["kind"]))
+    end
+end

@@ -236,6 +236,15 @@ def update_runtime_index(runtime):
             '(../learn/stdlib/25-compiled-packages/legacy-windows.md)',
         )
 
+    legacy_template = root / 'templates/hello/README.md'
+    if legacy_template.is_file():
+        add_index_entry(
+            legacy_template,
+            '从[项目模板课程](../../learn/stdlib/26-project-templates/README.md)分步练习。'
+            '按[原版模板对照](../../learn/stdlib/26-project-templates/legacy-windows.md)查找相应课例。',
+            '(../../learn/stdlib/26-project-templates/legacy-windows.md)',
+        )
+
     if (root / 'extlibs/redis_live.xl').is_file() and (root / 'extlibs/cli.xl').is_file():
         add_index_entry(
             index,

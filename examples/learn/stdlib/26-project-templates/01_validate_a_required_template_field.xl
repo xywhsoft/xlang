@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/26-project-templates/01_validate_a_required_template_field.xl
+// 需要 Windows 或 Linux x64 的 xlang 0.6.2 和同目录的 greeting_plan.xl。
+// 预期输出字段错误和 true。修改填入的欢迎语，再验证。
+
+from "./greeting_plan.xl" import validateTemplate
+
+var context = {"fields": {"custom.greeting": ""}}
+var errors = validateTemplate(context)
+println(string(errors["custom.greeting"]))
+
+context["fields"]["custom.greeting"] = "Welcome"
+println(validateTemplate(context) == null)

@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/stdlib/26-project-templates/03_add_an_optional_file_to_a_generation_plan.xl
+// 需要 Windows 或 Linux x64 的 xlang 0.6.2 和同目录的 greeting_plan.xl。
+// 预期输出 1、2、README.md。关闭第二次生成的 README 选项，再比较文件数量。
+
+from "./greeting_plan.xl" import createPlan
+
+var context = {"fields": {"custom.greeting": "Welcome", "custom.readme": false},
+               "project": {"name": "Sample"}}
+var minimal = createPlan(context)
+println(minimal["files"].length)
+
+context["fields"]["custom.readme"] = true
+var documented = createPlan(context)
+println(documented["files"].length)
+if documented["files"].length > 1 then
+    println(string(documented["files"][1]["path"]))
+end

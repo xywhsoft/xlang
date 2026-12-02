@@ -216,6 +216,10 @@
 - [在模板里重复输出多条记录](13-templates/02_repeat_rows.xl)
 - [在 HTML 段落中转义标题](13-templates/03_escape_html_text.xl)
 
+## 项目模板
+
+[项目模板与生成计划](26-project-templates/README.md)从表单校验走到可选文件、源码转义和运行生成结果。
+
 ## 日志
 
 - [按最低级别筛选控制台日志](14-logging/01_filter_by_level.xl)

@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/26-project-templates/05_escape_a_quoted_greeting_in_generated_source.xl
+// 需要 Windows 或 Linux x64 的 xlang 0.6.2 和同目录的 greeting_plan.xl。
+// 预期输出两行 true。试试在欢迎语中加入换行。
+
+from "./greeting_plan.xl" import welcomeSource
+
+string greeting = "Read \"results\" under C:\\shelf"
+string literal = json.stringify(greeting)
+string source = welcomeSource(greeting)
+
+println(json.parse(literal) == greeting)
+println(source.contains(literal))

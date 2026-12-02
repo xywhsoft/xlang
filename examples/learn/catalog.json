@@ -1552,6 +1552,60 @@
         }
       },
       {
+        "path": "stdlib/26-project-templates/01_validate_a_required_template_field.xl",
+        "title": "按字段编号报告模板校验错误",
+        "stdout": "Please enter a greeting.\ntrue\n",
+        "stderr": "",
+        "files": [
+          "greeting_plan.xl"
+        ]
+      },
+      {
+        "path": "stdlib/26-project-templates/02_find_the_entry_in_a_generation_plan.xl",
+        "title": "从生成计划查找程序入口",
+        "stdout": "main.xl\nexe\nxlang\n",
+        "stderr": "",
+        "files": [
+          "greeting_plan.xl"
+        ]
+      },
+      {
+        "path": "stdlib/26-project-templates/03_add_an_optional_file_to_a_generation_plan.xl",
+        "title": "按表单选项加入可选文件",
+        "stdout": "1\n2\nREADME.md\n",
+        "stderr": "",
+        "files": [
+          "greeting_plan.xl"
+        ]
+      },
+      {
+        "path": "stdlib/26-project-templates/04_read_the_project_name_in_generated_text.xl",
+        "title": "把项目名称写入计划里的 README",
+        "stdout": "text\n# Sample shelf\n",
+        "stderr": "",
+        "files": [
+          "greeting_plan.xl"
+        ]
+      },
+      {
+        "path": "stdlib/26-project-templates/05_escape_a_quoted_greeting_in_generated_source.xl",
+        "title": "编码带引号和反斜杠的欢迎语",
+        "stdout": "true\ntrue\n",
+        "stderr": "",
+        "files": [
+          "greeting_plan.xl"
+        ]
+      },
+      {
+        "path": "stdlib/26-project-templates/06_run_the_generated_welcome_program_in_memory.xl",
+        "title": "在内存中运行生成计划的程序",
+        "stdout": "Hello \"shelf\"!\ntrue\n",
+        "stderr": "",
+        "files": [
+          "greeting_plan.xl"
+        ]
+      },
+      {
         "path": "extlibs/argon2/01_verify_password_record.xl",
         "title": "验证 Argon2 密码记录",
         "stdout": "true\nfalse\n",

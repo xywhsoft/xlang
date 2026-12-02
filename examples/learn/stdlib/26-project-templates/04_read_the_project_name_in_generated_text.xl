@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/stdlib/26-project-templates/04_read_the_project_name_in_generated_text.xl
+// 需要 Windows 或 Linux x64 的 xlang 0.6.2 和同目录的 greeting_plan.xl。
+// 预期输出 text 和 # Sample shelf。换一个项目名。
+
+from "./greeting_plan.xl" import createPlan
+
+var context = {"fields": {"custom.greeting": "Welcome", "custom.readme": true},
+               "project": {"name": "Sample shelf"}}
+var plan = createPlan(context)
+for file in plan["files"]
+    if file["path"] == "README.md" then
+        println(string(file["kind"]))
+        // 计划里的文本已经以换行结束。
+        print(string(file["content"]))
+    end
+end
