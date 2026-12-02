@@ -2,6 +2,11 @@
 
 # 当前源码的 var 容器传入原生扩展失败
 
+2026-12-02 sitemap：原数组最小源、中央用例和完整双语范例在当前
+两平台的 JIT/AOT 均通过。两个 XML 生成入口和 robots 决策改用公开
+借用视图，不复制输入树。XML SAX/Expat 依赖未改；仅关闭本包，见
+`dev/release-materials/provenance/sitemap-extension-runtime-20261202.json`。
+
 2026-12-02 srt：原数组构建最小源和中央用例在当前两平台的 JIT/AOT
 均通过；旧包的快照路径在 Windows 也能构建。新实现借用公开视图，
 直接查找 cue 字典中的字段，嵌套异常后可以修正同一输入并重试。

@@ -1,0 +1,836 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -21 +21 @@
+-    <p>XML 结构解析复用 XRT XML SAX / Expat；C 与 XLang 共享值模型。完整语言/AOT 发布验收仍受共享 foreign var 容器投影问题阻断。</p>
++    <p>XML 结构解析复用 XML SAX / Expat。生成器可直接读取 XLang 数组字面量或 C 的 XRT 值；构建 XML 与匹配 robots 规则都不复制整棵输入。</p>
+@@ -32,0 +33,2 @@ func main(...) as int
++    var entries = [{"loc": "https://example.test/docs"}]
++    assert sitemap.parse(sitemap.build(entries)).length == 1
+@@ -41,2 +43,2 @@ end</code></pre>
+-    <p>robots 按 <a href="https://www.rfc-editor.org/rfc/rfc9309.html#section-2.2">RFC 9309 §2.2</a> 识别 CR、LF、CRLF 与混合行尾，也读取无最后行尾的文件。2026-10-30 修复原先 CR 导致规则丢失的错误，新增40次分组/决策和162个真实OOM，双平台C/XLang JIT/AOT、双语四行黄金与独立XML检查通过。包内 <code>examples/robots_policy.xl</code> 与 <code>examples/robots_policy_c.c</code> 同输入同输出；完整门禁仍在M1失败，不用只读例代替生成验收。</p>
+-    <p>C 的零结尾 XML 解析入口只探测 50 MiB 上限外一个字节，超限返回范围错误；非零结尾缓冲区使用显式长度的 <code>_n</code> 入口。既有 Windows 包级门禁覆盖严格 GCC、C/XLang 边界和协议规模、robots 解析分配故障及恢复、双语输出对照与独立 XML 解析；Linux 门禁额外覆盖 C ASan/UBSan 和原始输出字节比较。当前发布版的最小对照中，<code>parse</code> 返回的原生数组可重新构建 XML，等价的语言数组传给 <code>build</code> 则抛 <code>ValueError</code>。完整语言与 AOT 门禁待共享 foreign <code>var</code> 容器投影修复后重跑；旧版 <code>xl6ValueDataSnapshotV1</code> 缺符号不是当前阻断。验证命令与所有权约定见包内 README。</p>
++    <p>robots 识别 CR、LF、CRLF 与混合行尾，也读取无最后行尾的文件。包内 <code>examples/robots_policy.xl</code> 与 <code>examples/robots_policy_c.c</code> 输入和输出相同，均不访问网站。</p>
++    <p>2026-12-02：Windows/Linux x64 完整门禁已通过，包括原数组字面量、协议规模、C/XLang 双语结果、独立 XML 校验、内存故障恢复和独立编译运行。Linux C 额外启用 ASan/UBSan 和泄漏检查。C 接口与结果所有权不变；具体命令见包内 README。</p>
+diff --git a/examples/README.md b/examples/README.md
+--- a/examples/README.md
++++ b/examples/README.md
+@@ -3,2 +3,2 @@
+-命令从仓库根目录执行；Windows 用 `release/xl.exe`，Linux 用
+-`release/xl`。包依赖 XML SAX/Expat，多源 C 例通过包级工具或门禁编译，
++命令从仓库根目录执行；Windows 用 `release/win_x64/xl.exe`，Linux 用
++`release/linux_x64/xl` 并选同平台的包。多源 C 例通过包级工具或门禁编译，
+@@ -17,3 +17,3 @@
+-release/xl.exe run release/extlibs/sitemap/examples/robots_policy.xl
+-powershell -NoProfile -ExecutionPolicy Bypass -File tools/run_extlib_c.ps1 -Package sitemap -Source release/extlibs/sitemap/examples/robots_policy_c.c
+-release/xl.exe build release/extlibs/sitemap/examples/robots_policy.xl -o build/test/sitemap_policy.exe
++release/win_x64/xl.exe run release/win_x64/extlibs/sitemap/examples/robots_policy.xl
++powershell -NoProfile -ExecutionPolicy Bypass -File tools/run_extlib_c.ps1 -Package sitemap -Source release/win_x64/extlibs/sitemap/examples/robots_policy_c.c
++release/win_x64/xl.exe build release/win_x64/extlibs/sitemap/examples/robots_policy.xl -o build/test/sitemap_policy.exe
+@@ -37 +37 @@ specific: true
+-`sitemap_c.c` 与中央 `release/examples/extlibs/sitemap_pair.xl` 原有目标
++`sitemap_c.c` 与中央 `release/<平台>/examples/extlibs/data_format/sitemap_pair.xl` 的目标
+@@ -41,4 +41,2 @@ specific: true
+-当前原生 C 生成/读取与范例通过，语言字面量数组传入生成入口仍受
+-共享 M1 投影问题阻断。不能拿只读 robots 范例的成功替代这条生成路径，
+-也不应在包里识别编译器私有容器句柄绕过。完整门禁维持失败预期为
+-“应成功而实际失败”，修复主线后原样重跑。
++两平台均通过语言字面量生成、原生解析和独立程序验证。XML 字符串
++由构建函数返回，两份范例都不访问网站，也不写入文件。
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,15 @@
++## 当前验证（2026-12-02）
++
++`build`、`buildIndex` 和 `robotsAllows` 直接借用传入的数组、字典和
++字符串，不再生成整棵快照。可直接传语言字面量，也可传解析结果。
++公开 API/ABI、允许字段和匹配算法不变；XML 输出与长规则匹配仍可
++按需分配内存。Windows/Linux 的完整门禁各通过 74 个阶段及 15 个
++独立程序，包含原最小源、双语范例、协议规模、嵌套失败重试，以及
++Linux 的 ASan/UBSan/泄漏检查。下文旧失败只代表当时的发布物。
++
++同一 Windows 发布工具下，以 64 条输入做分配注入，三入口分别由
++371/370/1368 降到 12/11/2；新值在两平台的 JIT/AOT 一致。这不是
++吞吐量基准。
++
++## 早期验证
++
+@@ -41,0 +57,4 @@ robots 分行按 [RFC 9309 §2.2](https://www.rfc-editor.org/rfc/rfc9309.html#se
++纯 C 应用可选 `sitemap_wire.c` 替代 `sitemap_xml.c` 与
++`sitemap_robots.c` 两个编译单元；仍链接一份 XRT 和同一组 SAX/Expat
++源，不需要链接 xlang DLL。具体编译、链接参数见包的门禁脚本。
++
+@@ -44,5 +63,3 @@ robots 分行按 [RFC 9309 §2.2](https://www.rfc-editor.org/rfc/rfc9309.html#se
+-- XLang 综合范例：`release/examples/extlibs/sitemap.xl`（运行时不写文件）
+-- C/XLang 同输出范例：`release/extlibs/sitemap/examples/sitemap_c.c`、`release/examples/extlibs/sitemap_pair.xl`；成对展示 URL 集合与索引的生成/解析往返，以及 robots 决策，覆盖六个公开入口。独立 XML 解析器同时核对两份生成结果。
+-- C 边界：`release/extlibs/sitemap/test/test_sitemap.c`
+-- XLang 边界：`release/extlibs/sitemap/test/boundaries.xl`、`test/cases/extlib_sitemap.xl`
+-- 协议规模边界：`release/extlibs/sitemap/test/protocol_limits.xl` 与 C 边界用例
++- XLang 综合范例：`release/<平台>/examples/extlibs/data_format/sitemap.xl`（运行时不写文件）。
++- C/XLang 对照：包内 `examples/sitemap_c.c` 和中央 `sitemap_pair.xl`；覆盖六个入口，独立 XML 解析器核对结果。
++- 包内 `test/test_sitemap.c`、`test/boundaries.xl`、`test/protocol_limits.xl` 覆盖 C/XLang 边界和协议规模；`test/borrowed_inputs.xl`、`test/borrowed_costs.xl` 覆盖原位修正重试及分配回归。
+@@ -50 +67 @@ robots 分行按 [RFC 9309 §2.2](https://www.rfc-editor.org/rfc/rfc9309.html#se
+-在仓库根目录执行 `powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/sitemap/test/check.ps1`，以严格 GCC、C/XLang 边界和协议规模用例、双语同输出范例及 Python 标准库 XML 解析器完成 Windows 包级验证。该脚本将两端输出归一为 LF/UTF-8 后比较，避免控制台换行差异影响 XML 语义校验。Linux 上执行 `bash release/extlibs/sitemap/test/check.sh`，额外使用 ASan/UBSan 检查 C 边界及范例，并对原始 C/XLang 输出作字节比较。两个脚本都需要 Python；C 范例也可单独执行 `powershell -NoProfile -ExecutionPolicy Bypass -File tools/run_extlib_c.ps1 -Package sitemap -Source release/extlibs/sitemap/examples/sitemap_c.c`。边界测试覆盖超过旧 64 KiB 缓冲的输出、XML 结构/实体/DTD、规则组、通配符、锚点、内嵌 NUL、独立结果和分配失败错误分类。
++在仓库根执行 `powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/sitemap/test/check.ps1`；Linux 执行 `bash release/linux_x64/extlibs/sitemap/test/check.sh`。两端均需要 GCC 和 Python 3；具体范例命令见 [双语范例说明](examples/README.md)。
+@@ -61,2 +78 @@ robots 分行按 [RFC 9309 §2.2](https://www.rfc-editor.org/rfc/rfc9309.html#se
+-以下为对应日期的现场，不是当前发布物的通过保证。旧共享缺符号不是
+-本版当前阻断，当前状态以文首与本轮审查报告的M1为准。
++以下为对应日期的现场；当前状态以文首为准。
+diff --git a/sitemap_robots.c b/sitemap_robots.c
+--- a/sitemap_robots.c
++++ b/sitemap_robots.c
+@@ -15,0 +16,6 @@
++#include "sitemap_native.h"
++#ifdef XL_VALUE_READ_WIRE_ONLY
++#include "../_common/xl_value_read_wire.h"
++#else
++#include <xl_value_read.h>
++#endif
+@@ -43,13 +48,0 @@ static int xsm_iequal(XsmSpan span, const char *text) {
+-static xvalue *xsm_get(xvalue *object, const char *name) {
+-    int64 i, count;
+-    size_t size = strlen(name);
+-    if (object == NULL || xrtValueType(object) != XVALUE_OBJECT) return NULL;
+-    count = xrtValueCount(object);
+-    for (i = 0; i < count; ++i) {
+-        xstrview key;
+-        xvalue *value = xrtValueObjectAt(object, i, &key);
+-        if (key.Size == size && memcmp(key.Data, name, size) == 0) return value;
+-    }
+-    return NULL;
+-}
+-
+@@ -100,2 +93,2 @@ static xvalue *xsm_parse_robots(const char *text, size_t size) {
+-    groups = xsm_get(result, "groups");
+-    sitemaps = xsm_get(result, "sitemaps");
++    groups = xrtValueObjectGet(result, XRT_STR_LITERAL("groups"));
++    sitemaps = xrtValueObjectGet(result, XRT_STR_LITERAL("sitemaps"));
+@@ -129 +122 @@ static xvalue *xsm_parse_robots(const char *text, size_t size) {
+-            if (!xsm_add(xsm_get(current, "agents"), value)) goto fail;
++            if (!xsm_add(xrtValueObjectGet(current, XRT_STR_LITERAL("agents")), value)) goto fail;
+@@ -134 +127,2 @@ static xvalue *xsm_parse_robots(const char *text, size_t size) {
+-            xvalue *rules = xsm_get(current, xsm_iequal(field, "allow") ? "allow" : "disallow");
++            xvalue *rules = xrtValueObjectGet(current, xsm_iequal(field, "allow") ?
++                XRT_STR_LITERAL("allow") : XRT_STR_LITERAL("disallow"));
+@@ -170,9 +164,3 @@ static int xsm_matches_agent(XsmSpan agent, XsmSpan token) {
+-static int xsm_valid_rule_text(xvalue *item, xstrview *view) {
+-    if (item == NULL || xrtValueType(item) != XVALUE_STRING ||
+-        !xrtValueGetString(item, view) || !view->Size ||
+-        memchr(view->Data, 0, view->Size) != NULL ||
+-        !xrtUtf8Valid(*view, NULL)) {
+-        xsm_robots_error("invalid robots decision group");
+-        return 0;
+-    }
+-    return 1;
++static int xsm_valid_rule_text(XL_ValueBorrowV1 item) {
++    return !xrtGetError() && item.kind == XVALUE_STRING && item.data.text.Size &&
++           !memchr(item.data.text.Data, 0, item.data.text.Size) && xrtUtf8Valid(item.data.text, NULL);
+@@ -181,22 +169,8 @@ static int xsm_valid_rule_text(xvalue *item, xstrview *view) {
+-static int xsm_valid_group_shape(xvalue *group) {
+-    xvalue *agents = xsm_get(group, "agents");
+-    xvalue *allow = xsm_get(group, "allow");
+-    xvalue *disallow = xsm_get(group, "disallow");
+-    if (agents == NULL || xrtValueType(agents) != XVALUE_ARRAY ||
+-        xrtValueCount(agents) == 0 ||
+-        allow == NULL || xrtValueType(allow) != XVALUE_ARRAY ||
+-        disallow == NULL || xrtValueType(disallow) != XVALUE_ARRAY) {
+-        xsm_robots_error("invalid robots decision group");
+-        return 0;
+-    }
+-    return 1;
+-}
+-
+-static int64 xsm_agent_score(xvalue *group, XsmSpan agent) {
+-    xvalue *agents = xsm_get(group, "agents");
+-    int64 best = -1, i, count;
+-    count = xrtValueCount(agents);
+-    for (i = 0; i < count; ++i) {
+-        xvalue *item = xrtValueArrayAt(agents, i);
+-        xstrview view;
+-        if (!xsm_valid_rule_text(item, &view)) return -2;
++static int64 xsm_agent_score(XL_ValueBorrowV1 agents, XsmSpan agent) {
++    XL_ValueReadV1 viewList = {0};
++    int64 best = -1;
++    if (!xlValueReadBeginV1(agents, &viewList) || viewList.kind != XVALUE_ARRAY || !viewList.count) goto invalid;
++    for (size_t i = 0; i < viewList.count; ++i) {
++        XL_ValueBorrowV1 item = xlValueReadAtV1(&viewList, i, NULL);
++        if (!xsm_valid_rule_text(item)) goto invalid;
++        xstrview view = item.data.text;
+@@ -208 +182,5 @@ static int64 xsm_agent_score(xvalue *group, XsmSpan agent) {
+-    return best;
++    goto finish;
++invalid:
++    best = -2;
++finish:
++    return xlValueReadEndV1(&viewList) ? best : -2;
+@@ -294,8 +272,7 @@ static size_t xsm_specificity(XsmSpan rule) {
+-static int xsm_score_rules(xvalue *group, const char *name, XsmSpan path,
+-                           size_t *best) {
+-    xvalue *list = xsm_get(group, name);
+-    int64 i, count;
+-    count = xrtValueCount(list);
+-    for (i = 0; i < count; ++i) {
+-        xvalue *item = xrtValueArrayAt(list, i);
+-        xstrview view;
++/* best 为空时只校验数组形状，不执行未选中的规则。 */
++static int xsm_score_rules(XL_ValueBorrowV1 rules, XsmSpan path, size_t *best) {
++    XL_ValueReadV1 list = {0};
++    int ok = 0;
++    if (!xlValueReadBeginV1(rules, &list) || list.kind != XVALUE_ARRAY) goto finish;
++    for (size_t i = 0; best && i < list.count; ++i) {
++        XL_ValueBorrowV1 item = xlValueReadAtV1(&list, i, NULL);
+@@ -304,2 +281,2 @@ static int xsm_score_rules(xvalue *group, const char *name, XsmSpan path,
+-        if (!xsm_valid_rule_text(item, &view)) return -1;
+-        rule = (XsmSpan){view.Data, view.Size};
++        if (!xsm_valid_rule_text(item)) goto finish;
++        rule = (XsmSpan){item.data.text.Data, item.data.text.Size};
+@@ -309 +286 @@ static int xsm_score_rules(xvalue *group, const char *name, XsmSpan path,
+-            if (match < 0) return -1;
++            if (match < 0) goto finish;
+@@ -313 +290,3 @@ static int xsm_score_rules(xvalue *group, const char *name, XsmSpan path,
+-    return 0;
++    ok = 1;
++finish:
++    return xlValueReadEndV1(&list) && ok;
+@@ -318,2 +297,2 @@ long long xsm_robots_allows_n(xvalue *robots, const char *userAgent,
+-    xvalue *groups;
+-    int64 i, count, bestAgent = -1;
++    XL_ValueReadV1 root = {0}, groups = {0}, group = {0};
++    int64 bestAgent = -1;
+@@ -321 +300,2 @@ long long xsm_robots_allows_n(xvalue *robots, const char *userAgent,
+-    XsmSpan agent, request;
++    XsmSpan agent = {userAgent, agentSize}, request = {path, pathSize};
++    long long result = -1;
+@@ -323,3 +303,2 @@ long long xsm_robots_allows_n(xvalue *robots, const char *userAgent,
+-    groups = xsm_get(robots, "groups");
+-    if (groups == NULL || xrtValueType(groups) != XVALUE_ARRAY ||
+-        userAgent == NULL || path == NULL || memchr(userAgent, 0, agentSize) ||
++    if (userAgent == NULL || path == NULL || agentSize == SIZE_MAX || pathSize == SIZE_MAX ||
++        memchr(userAgent, 0, agentSize) ||
+@@ -328 +307,4 @@ long long xsm_robots_allows_n(xvalue *robots, const char *userAgent,
+-        !xrtUtf8Valid((xstrview){path, pathSize}, NULL)) {
++        !xrtUtf8Valid((xstrview){path, pathSize}, NULL) ||
++        !xlValueReadBeginV1(xlValueBorrowV1(robots), &root) || root.kind != XVALUE_OBJECT ||
++        !xlValueReadBeginV1(xlValueReadFindV1(&root, XRT_STR_LITERAL("groups")), &groups) ||
++        groups.kind != XVALUE_ARRAY) {
+@@ -330 +312 @@ long long xsm_robots_allows_n(xvalue *robots, const char *userAgent,
+-        return -1;
++        goto cleanup;
+@@ -332,18 +314,15 @@ long long xsm_robots_allows_n(xvalue *robots, const char *userAgent,
+-    agent = (XsmSpan){userAgent, agentSize};
+-    request = (XsmSpan){path, pathSize};
+-    count = xrtValueCount(groups);
+-    for (i = 0; i < count; ++i) {
+-        xvalue *group = xrtValueArrayAt(groups, i);
+-        int64 score;
+-        if (!xsm_valid_group_shape(group)) return -1;
+-        score = xsm_agent_score(group, agent);
+-        if (score == -2) return -1;
+-        if (score > bestAgent) bestAgent = score;
+-    }
+-    if (bestAgent < 0) return 1;
+-    for (i = 0; i < count; ++i) {
+-        xvalue *group = xrtValueArrayAt(groups, i);
+-        if (xsm_agent_score(group, agent) != bestAgent) continue;
+-        if (xsm_score_rules(group, "allow", request, &bestAllow) < 0 ||
+-            xsm_score_rules(group, "disallow", request, &bestDisallow) < 0)
+-            return -1;
++    /* 第一遍校验各组形状，第二遍仅匹配得分最高的组。 */
++    for (int pass = 0; pass < 2; ++pass) {
++        if (pass && bestAgent < 0) break;
++        for (size_t i = 0; i < groups.count; ++i) {
++            XL_ValueBorrowV1 value = xlValueReadAtV1(&groups, i, NULL);
++            if (xrtGetError() || !xlValueReadBeginV1(value, &group) || group.kind != XVALUE_OBJECT) goto invalid;
++            int64 score = xsm_agent_score(xlValueReadFindV1(&group, XRT_STR_LITERAL("agents")), agent);
++            if (score == -2) goto invalid;
++            if (!pass || score == bestAgent) {
++                if (!xsm_score_rules(xlValueReadFindV1(&group, XRT_STR_LITERAL("allow")), request, pass ? &bestAllow : NULL) ||
++                    !xsm_score_rules(xlValueReadFindV1(&group, XRT_STR_LITERAL("disallow")), request, pass ? &bestDisallow : NULL)) goto invalid;
++            }
++            if (!xlValueReadEndV1(&group)) goto cleanup;
++            if (!pass && score > bestAgent) bestAgent = score;
++        }
+@@ -351 +330 @@ long long xsm_robots_allows_n(xvalue *robots, const char *userAgent,
+-    return bestDisallow != SIZE_MAX &&
++    result = bestDisallow != SIZE_MAX &&
+@@ -352,0 +332,13 @@ long long xsm_robots_allows_n(xvalue *robots, const char *userAgent,
++    goto cleanup;
++invalid:
++    if (xrtGetError() == NULL || xrtErrorKind(xrtGetError()) == XERR_TYPE || xrtErrorKind(xrtGetError()) == XERR_ARGUMENT)
++        xsm_robots_error("invalid robots decision group");
++cleanup:
++    {
++        xerror *failure = xrtTakeError();
++        if (!xlValueReadEndV1(&group)) result = -1;
++        if (!xlValueReadEndV1(&groups)) result = -1;
++        if (!xlValueReadEndV1(&root)) result = -1;
++        if (failure) { xrtClearError(); xrtSetErrorTake(failure); }
++    }
++    return result;
+diff --git a/sitemap_wire.c b/sitemap_wire.c
+new file mode 100644
+--- /dev/null
++++ b/sitemap_wire.c
+@@ -0,0 +1,5 @@
++/* 纯 C 构建选此文件，两个实现共用一份只处理 XRT 值的读取器。 */
++#define XL_VALUE_READ_WIRE_ONLY
++#define XL_VALUE_READ_WIRE_IMPLEMENTATION
++#include "sitemap_xml.c"
++#include "sitemap_robots.c"
+diff --git a/sitemap_xml.c b/sitemap_xml.c
+--- a/sitemap_xml.c
++++ b/sitemap_xml.c
+@@ -17,0 +18,6 @@
++#include "sitemap_native.h"
++#ifdef XL_VALUE_READ_WIRE_ONLY
++#include "../_common/xl_value_read_wire.h"
++#else
++#include <xl_value_read.h>
++#endif
+@@ -28,13 +33,0 @@ static void xsm_xml_error(const char *message) {
+-static xvalue *xsm_field(xvalue *object, const char *name) {
+-    int64 i, count;
+-    size_t size = strlen(name);
+-    if (object == NULL || xrtValueType(object) != XVALUE_OBJECT) return NULL;
+-    count = xrtValueCount(object);
+-    for (i = 0; i < count; ++i) {
+-        xstrview key;
+-        xvalue *item = xrtValueObjectAt(object, i, &key);
+-        if (key.Size == size && memcmp(key.Data, name, size) == 0) return item;
+-    }
+-    return NULL;
+-}
+-
+@@ -111,3 +104,3 @@ static int xsm_escape(xbuffer *buffer, xstrview value) {
+-static int xsm_write_field(xbuffer *buffer, xvalue *entry,
+-                           const char *name, int required) {
+-    xvalue *field = xsm_field(entry, name);
++static int xsm_write_field(xbuffer *buffer, const XL_ValueReadV1 *entry,
++                           xstrview name, int required) {
++    XL_ValueBorrowV1 field = xlValueReadFindV1(entry, name);
+@@ -115,4 +108,5 @@ static int xsm_write_field(xbuffer *buffer, xvalue *entry,
+-    if (field == NULL) return !required;
+-    if (xrtValueType(field) != XVALUE_STRING || !xrtValueGetString(field, &value) ||
+-        (required && value.Size == 0)) return 0;
+-    if (strcmp(name, "loc") == 0 && !xsm_loc_valid(value)) return 0;
++    if (xrtGetError() != NULL) return 0;
++    if (field.kind == XVALUE_NULL && field.ref == NULL) return !required;
++    if (field.kind != XVALUE_STRING) return 0;
++    value = field.data.text;
++    if (required && !xsm_loc_valid(value)) return 0;
+@@ -120 +114 @@ static int xsm_write_field(xbuffer *buffer, xvalue *entry,
+-    return xsm_literal(buffer, "    <") && xsm_literal(buffer, name) &&
++    return xsm_literal(buffer, "    <") && xsm_append(buffer, name.Data, name.Size) &&
+@@ -122 +116 @@ static int xsm_write_field(xbuffer *buffer, xvalue *entry,
+-           xsm_literal(buffer, "</") && xsm_literal(buffer, name) &&
++           xsm_literal(buffer, "</") && xsm_append(buffer, name.Data, name.Size) &&
+@@ -125,0 +120,5 @@ static int xsm_write_field(xbuffer *buffer, xvalue *entry,
++static const xstrview xsm_fields[] = {
++    {"loc", sizeof("loc") - 1}, {"lastmod", sizeof("lastmod") - 1},
++    {"changefreq", sizeof("changefreq") - 1}, {"priority", sizeof("priority") - 1}
++};
++
+@@ -127,5 +126,6 @@ static int xsm_write_field(xbuffer *buffer, xvalue *entry,
+-static int xsm_entry_fields_valid(xvalue *entry, int index) {
+-    static const char *const fields[] = {"loc", "lastmod", "changefreq", "priority"};
+-    int64 i, count = xrtValueCount(entry);
+-    int fieldCount = index ? 2 : 4;
+-    for (i = 0; i < count; ++i) {
++static int xsm_entry_fields_valid(const XL_ValueReadV1 *entry, size_t fieldCount) {
++    if (entry->count > fieldCount) {
++        xsm_xml_error("unsupported sitemap entry field");
++        return 0;
++    }
++    for (size_t i = 0; i < entry->count; ++i) {
+@@ -133,2 +133,3 @@ static int xsm_entry_fields_valid(xvalue *entry, int index) {
+-        int field;
+-        if (xrtValueObjectAt(entry, i, &key) == NULL) return 0;
++        size_t field;
++        (void)xlValueReadAtV1(entry, i, &key);
++        if (xrtGetError() != NULL) return 0;
+@@ -136,2 +137 @@ static int xsm_entry_fields_valid(xvalue *entry, int index) {
+-            size_t size = strlen(fields[field]);
+-            if (key.Size == size && memcmp(key.Data, fields[field], size) == 0) break;
++            if (key.Size == xsm_fields[field].Size && memcmp(key.Data, xsm_fields[field].Data, key.Size) == 0) break;
+@@ -148,2 +148,4 @@ static void *xsm_build_xml(xvalue *entries, int index) {
+-    xbuffer output;
+-    int64 count, i;
++    xbuffer output = {0};
++    XL_ValueReadV1 rows = {0}, item = {0};
++    void *result = NULL;
++    size_t fieldCount = index ? 2 : 4;
+@@ -153,3 +155,5 @@ static void *xsm_build_xml(xvalue *entries, int index) {
+-    if (entries == NULL || xrtValueType(entries) != XVALUE_ARRAY) goto invalid;
+-    count = xrtValueCount(entries);
+-    if (count > XSM_MAX_ENTRIES) {
++    if (!xlValueReadBeginV1(xlValueBorrowV1(entries), &rows) || rows.kind != XVALUE_ARRAY) {
++        xsm_xml_error("sitemap entries must be an array");
++        goto cleanup;
++    }
++    if (rows.count > XSM_MAX_ENTRIES) {
+@@ -158 +162 @@ static void *xsm_build_xml(xvalue *entries, int index) {
+-        return NULL;
++        goto cleanup;
+@@ -160 +163,0 @@ static void *xsm_build_xml(xvalue *entries, int index) {
+-    if (!xrtBufferInit(&output)) return NULL;
+@@ -163,5 +166,5 @@ static void *xsm_build_xml(xvalue *entries, int index) {
+-        !xsm_literal(&output, " xmlns=\"" XSM_NS "\">\n")) goto fail;
+-    for (i = 0; i < count; ++i) {
+-        xvalue *item = xrtValueArrayAt(entries, i);
+-        if (item == NULL || xrtValueType(item) != XVALUE_OBJECT ||
+-            !xsm_entry_fields_valid(item, index)) goto invalid_output;
++        !xsm_literal(&output, " xmlns=\"" XSM_NS "\">\n")) goto cleanup;
++    for (size_t i = 0; i < rows.count; ++i) {
++        XL_ValueBorrowV1 value = xlValueReadAtV1(&rows, i, NULL);
++        if (xrtGetError() || !xlValueReadBeginV1(value, &item) || item.kind != XVALUE_OBJECT ||
++            !xsm_entry_fields_valid(&item, fieldCount)) goto invalid_output;
+@@ -169,5 +172,4 @@ static void *xsm_build_xml(xvalue *entries, int index) {
+-            !xsm_literal(&output, ">\n")) goto fail;
+-        if (!xsm_write_field(&output, item, "loc", 1) ||
+-            !xsm_write_field(&output, item, "lastmod", 0) ||
+-            (!index && (!xsm_write_field(&output, item, "changefreq", 0) ||
+-                        !xsm_write_field(&output, item, "priority", 0)))) goto invalid_output;
++            !xsm_literal(&output, ">\n")) goto cleanup;
++        for (size_t field = 0; field < fieldCount; ++field)
++            if (!xsm_write_field(&output, &item, xsm_fields[field], field == 0)) goto invalid_output;
++        if (!xlValueReadEndV1(&item)) goto cleanup;
+@@ -175 +177 @@ static void *xsm_build_xml(xvalue *entries, int index) {
+-            !xsm_literal(&output, ">\n")) goto fail;
++            !xsm_literal(&output, ">\n")) goto cleanup;
+@@ -177,3 +179,4 @@ static void *xsm_build_xml(xvalue *entries, int index) {
+-    if (!xsm_literal(&output, "</") || !xsm_literal(&output, root) ||
+-        !xsm_literal(&output, ">\n") || !xrtBufferAppendByte(&output, 0)) goto fail;
+-    return xrtBufferTake(&output, NULL, NULL);
++    if (xsm_literal(&output, "</") && xsm_literal(&output, root) &&
++        xsm_literal(&output, ">\n") && xrtBufferAppendByte(&output, 0))
++        result = xrtBufferTake(&output, NULL, NULL);
++    goto cleanup;
+@@ -181,7 +184,13 @@ invalid_output:
+-    if (xrtGetError() == NULL) xsm_xml_error("invalid sitemap entry or XML text");
+-fail:
+-    xrtBufferUnit(&output);
+-    return NULL;
+-invalid:
+-    xsm_xml_error("sitemap entries must be an array");
+-    return NULL;
++    if (xrtGetError() == NULL || xrtErrorKind(xrtGetError()) == XERR_TYPE || xrtErrorKind(xrtGetError()) == XERR_ARGUMENT)
++        xsm_xml_error("invalid sitemap entry or XML text");
++cleanup:
++    {
++        /* 先结束子视图再结束根视图，不让清理覆盖首个错误。 */
++        xerror *failure = xrtTakeError();
++        bool ended = xlValueReadEndV1(&item);
++        if (!xlValueReadEndV1(&rows)) ended = false;
++        xrtBufferUnit(&output);
++        if (!ended) { xrtFree(result); result = NULL; }
++        if (failure) { xrtClearError(); xrtSetErrorTake(failure); }
++    }
++    return result;
+@@ -265 +274 @@ static bool xsm_xml_event(ptr context, const xrtxmlevent *event) {
+-            if (xsm_field(parser->entry, parser->fieldName) != NULL) return false;
++            if (xrtValueObjectGet(parser->entry, (xstrview){parser->fieldName, strlen(parser->fieldName)}) != NULL) return false;
+diff --git a/src/sitemap.xl b/src/sitemap.xl
+--- a/src/sitemap.xl
++++ b/src/sitemap.xl
+@@ -1,2 +0,0 @@
+-// Explicit language-data to XRT wire-data boundary; one owned projection per native call.
+-extern "xl6ForeignDataSnapshotV1" func __sitemap_wire_data(var value) as var
+@@ -15 +13 @@ export func build(var urls) as string
+-    point result = __sm_build(__sitemap_wire_data(urls))
++    point result = __sm_build(urls)
+@@ -22 +20 @@ export func buildIndex(var sitemaps) as string
+-    point result = __sm_build_index(__sitemap_wire_data(sitemaps))
++    point result = __sm_build_index(sitemaps)
+@@ -56 +54 @@ export func robotsAllows(var robots, string productToken, string path) as bool
+-    c_longlong result = __sm_robots_allows(__sitemap_wire_data(robots), productToken,
++    c_longlong result = __sm_robots_allows(robots, productToken,
+diff --git a/test/borrowed_costs.xl b/test/borrowed_costs.xl
+new file mode 100644
+--- /dev/null
++++ b/test/borrowed_costs.xl
+@@ -0,0 +1,48 @@
++import sitemap
++
++extern "xrtMemDebugFailAfter" func failAfter(uint64 count) as c_bool
++extern "xrtMemDebugFailTriggered" func failTriggered() as c_bool
++extern "xrtMemDebugFailClear" func failClear()
++
++// 固定输入；不把准备数据的分配算进公开调用。
++var urls = []
++var groups = []
++for i in range(64)
++    urls.append({"loc": "https://example.test/", "lastmod": "2026-12-02"})
++    groups.append({"agents": ["sample"], "allow": [], "disallow": ["/private"]})
++end
++var robots = {"groups": groups}
++string expected = sitemap.build(urls)
++string expectedIndex = sitemap.buildIndex(urls)
++assert not sitemap.robotsAllows(robots, "sample", "/private")
++
++for operation in range(3)
++    int threshold = -1
++    for budget in range(4096)
++        bool caught = false
++        assert failAfter(uint64(budget))
++        try
++            if operation == 0 then
++                sitemap.build(urls)
++            elseif operation == 1 then
++                sitemap.buildIndex(urls)
++            else
++                sitemap.robotsAllows(robots, "sample", "/private")
++            end
++        catch MemoryError e
++            caught = true
++        end
++        bool hit = failTriggered()
++        failClear()
++        assert hit == caught, "memory errors must propagate"
++        if not hit then
++            threshold = budget
++            break
++        end
++    end
++    assert threshold >= 0
++    println("sitemap allocation threshold ", operation, ": ", threshold)
++end
++assert sitemap.build(urls) == expected
++assert sitemap.buildIndex(urls) == expectedIndex
++assert not sitemap.robotsAllows(robots, "sample", "/private")
+diff --git a/test/borrowed_inputs.xl b/test/borrowed_inputs.xl
+new file mode 100644
+--- /dev/null
++++ b/test/borrowed_inputs.xl
+@@ -0,0 +1,43 @@
++import sitemap
++
++// 原生解析结果与语言类型化字典可以在同一数组中使用。
++dict<string> row = {"loc": "https://example.test/?a=1&b=2", "lastmod": "2026-12-02"}
++var urls = [row, {"loc": "https://example.test/path"}]
++string xml = sitemap.build(urls)
++string indexXml = sitemap.buildIndex(urls)
++assert xml.contains("a=1&amp;b=2")
++assert sitemap.build(sitemap.parse(xml)) == xml
++assert sitemap.buildIndex(sitemap.parseIndex(indexXml)) == indexXml
++
++urls[1] = {"loc": "https://example.test/path", "unknown": "must not be dropped"}
++bool rejected = false
++try
++    sitemap.build(urls)
++catch ValueError e
++    rejected = true
++end
++assert rejected
++urls[1] = {"loc": "https://example.test/path"}
++assert sitemap.build(urls) == xml
++
++array<string> agents = ["MyBot"]
++array<string> permit = ["/private/open$"]
++array<string> deny = ["/private"]
++var robots = {"groups": [
++    {"agents": ["*"], "allow": ["/private"], "disallow": []},
++    {"agents": agents, "allow": permit, "disallow": deny}
++]}
++assert not sitemap.robotsAllows(robots, "mybot", "/private/closed")
++assert sitemap.robotsAllows(robots, "mybot", "/private/open")
++assert sitemap.robotsAllows(robots, "another", "/private/closed")
++robots["groups"][1]["allow"] = ["/private/open$", "bad\0rule"]
++rejected = false
++try
++    sitemap.robotsAllows(robots, "mybot", "/private/open")
++catch ValueError e
++    rejected = true
++end
++assert rejected
++robots["groups"][1]["allow"] = permit
++assert sitemap.robotsAllows(robots, "mybot", "/private/open")
++println("sitemap borrowed inputs: PASS")
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -1 +1 @@
+-﻿param([switch]$SkipAot)
++﻿param([switch]$SkipAot,[string]$WorkRoot='')
+@@ -5,2 +5,3 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
+-$safeRoot = [IO.Path]::GetFullPath((Join-Path $root 'build/test'))
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
++if (!$WorkRoot) {$WorkRoot = Join-Path $root 'build/test'}
++$safeRoot = [IO.Path]::GetFullPath($WorkRoot)
+@@ -8 +9 @@ $work = Join-Path $safeRoot ('sitemap_guard_' + [guid]::NewGuid().ToString('N'))
+-$xl = Join-Path $root 'release/xl.exe'
++$xl = Join-Path $root 'release/win_x64/xl.exe'
+@@ -10,2 +11,2 @@ $runner = Join-Path $root 'tools/run_extlib_c.ps1'
+-$gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+-$python = (Get-Command python -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
++$gcc = (Get-Command $(if ($env:CC) {$env:CC} else {'gcc'}) -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
++$python = (Get-Command $(if ($env:PYTHON) {$env:PYTHON} else {'python'}) -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+@@ -17 +18 @@ $inputs = @('sitemap','xml.sax','_expat') | ForEach-Object {
+-    Get-ChildItem (Join-Path $root "release/extlibs/$_") -Recurse -File | ForEach-Object FullName
++    Get-ChildItem (Join-Path $root "release/win_x64/extlibs/$_") -Recurse -File | ForEach-Object FullName
+@@ -19,2 +20,2 @@ $inputs = @('sitemap','xml.sax','_expat') | ForEach-Object {
+-$inputs += @(Get-ChildItem (Join-Path $root 'release/include') -Recurse -File | ForEach-Object FullName)
+-$inputs += @('release/xl.exe','release/xl.dll','release/xlc.dll','lib/xrt/xrt.h',
++$inputs += @(Get-ChildItem (Join-Path $root 'release/win_x64/include') -Recurse -File | ForEach-Object FullName)
++$inputs += @('release/win_x64/xl.exe','release/win_x64/xl.dll','release/win_x64/xlc.dll','lib/xrt/xrt.h',
+@@ -22,2 +23,3 @@ $inputs += @('release/xl.exe','release/xl.dll','release/xlc.dll','lib/xrt/xrt.h'
+-    'tools/xlir_native_process.ps1','test/cases/extlib_sitemap.xl',
+-    'release/examples/extlibs/sitemap_pair.xl','release/examples/extlibs/sitemap.xl') |
++    'tools/xlir_native_process.ps1','test/cases/extlib_sitemap.xl','dev/extlib_blockers/sitemap_build_var_array_projection.xl',
++    'release/win_x64/extlibs/_common/xl_value_read_wire.h',
++    'release/win_x64/examples/extlibs/data_format/sitemap_pair.xl','release/win_x64/examples/extlibs/data_format/sitemap.xl') |
+@@ -27,3 +29,3 @@ foreach ($path in @($inputs) + @($gcc,$python,$shell)) {$hashes[$path] = (Get-Fi
+-$flags = @('-std=c11','-O1','-Wall','-Wextra','-Ilib/xrt',
+-    '-Irelease/extlibs/sitemap/include','-Irelease/extlibs/xml.sax',
+-    '-Irelease/extlibs/_expat/vendor/expat/lib','-Irelease/extlibs/_expat/vendor/expat')
++$flags = @('-std=c11','-O1','-Wall','-Wextra','-Ilib/xrt','-Irelease/win_x64/include',
++    '-Irelease/win_x64/extlibs/sitemap/include','-Irelease/win_x64/extlibs/xml.sax',
++    '-Irelease/win_x64/extlibs/_expat/vendor/expat/lib','-Irelease/win_x64/extlibs/_expat/vendor/expat')
+@@ -31,5 +33,5 @@ $links = @('-lWs2_32','-lAdvapi32','-lIphlpapi','-lm')
+-$sources = @('release/extlibs/_expat/vendor/expat/lib/xmlparse.c',
+-    'release/extlibs/_expat/vendor/expat/lib/xmlrole.c','release/extlibs/_expat/vendor/expat/lib/xmltok.c',
+-    'release/extlibs/_expat/expat_random.c','release/extlibs/xml.sax/xrt_xml_common.c',
+-    'release/extlibs/xml.sax/xrt_xml_sax.c','release/extlibs/xml.sax/xml_sax_native.c',
+-    'release/extlibs/sitemap/sitemap_xml.c','release/extlibs/sitemap/sitemap_robots.c')
++$sources = @('release/win_x64/extlibs/_expat/vendor/expat/lib/xmlparse.c',
++    'release/win_x64/extlibs/_expat/vendor/expat/lib/xmlrole.c','release/win_x64/extlibs/_expat/vendor/expat/lib/xmltok.c',
++    'release/win_x64/extlibs/_expat/expat_random.c','release/win_x64/extlibs/xml.sax/xrt_xml_common.c',
++    'release/win_x64/extlibs/xml.sax/xrt_xml_sax.c','release/win_x64/extlibs/xml.sax/xml_sax_native.c',
++    'release/win_x64/extlibs/sitemap/sitemap_wire.c')
+@@ -37,2 +39,2 @@ $cArgs = @($sources)
+-foreach ($dir in @('lib/xrt','release/extlibs/sitemap/include','release/extlibs/xml.sax',
+-    'release/extlibs/_expat/vendor/expat/lib','release/extlibs/_expat/vendor/expat')) {$cArgs += @('--inc-path',$dir)}
++foreach ($dir in @('lib/xrt','release/win_x64/extlibs/sitemap/include','release/win_x64/extlibs/xml.sax',
++    'release/win_x64/extlibs/_expat/vendor/expat/lib','release/win_x64/extlibs/_expat/vendor/expat')) {$cArgs += @('--inc-path',$dir)}
+@@ -46 +48 @@ function Run([string]$name, [string]$program, [string[]]$arguments, [int]$expect
+-    $result = Invoke-ExtlibSmokeProcess $program $arguments $root 180 @{LC_ALL='C'}
++    $result = Invoke-ExtlibSmokeProcess $program $arguments $root 180 @{LC_ALL='C';TMP=$work;TEMP=$work}
+@@ -75 +77 @@ try {
+-        'release/extlibs/sitemap/sitemap_xml.c','release/extlibs/sitemap/sitemap_robots.c'))
++        'release/win_x64/extlibs/sitemap/sitemap_xml.c','release/win_x64/extlibs/sitemap/sitemap_robots.c'))
+@@ -77,2 +79,2 @@ try {
+-        'release/extlibs/sitemap/test/test_sitemap.c','release/extlibs/sitemap/test/test_robots_newlines.c',
+-        'release/extlibs/sitemap/examples/sitemap_c.c','release/extlibs/sitemap/examples/robots_policy_c.c'))
++        'release/win_x64/extlibs/sitemap/test/test_sitemap.c','release/win_x64/extlibs/sitemap/test/test_robots_newlines.c',
++        'release/win_x64/extlibs/sitemap/examples/sitemap_c.c','release/win_x64/extlibs/sitemap/examples/robots_policy_c.c'))
+@@ -80 +82 @@ try {
+-    $allSources = @('release/extlibs/sitemap/test/xrt_runtime.c') + $sources
++    $allSources = @('release/win_x64/extlibs/sitemap/test/xrt_runtime.c') + $sources
+@@ -88 +90 @@ try {
+-        $null = Run "GCC $name build" $gcc ($flags + @('-Werror',"release/extlibs/sitemap/test/$name.c") + $objects + $links + @('-o',$target))
++        $null = Run "GCC $name build" $gcc ($flags + @('-Werror',"release/win_x64/extlibs/sitemap/test/$name.c") + $objects + $links + @('-o',$target))
+@@ -90 +92 @@ try {
+-        $null = Run "TCC $name JIT" $runner @('-Package','sitemap','-Source',"release/extlibs/sitemap/test/$name.c")
++        $null = Run "TCC $name JIT" $runner @('-Package','sitemap','-Source',"release/win_x64/extlibs/sitemap/test/$name.c")
+@@ -92 +94 @@ try {
+-    $null = Run 'XLang robots newlines JIT' $xl @('run','release/extlibs/sitemap/test/robots_newlines.xl')
++    $null = Run 'XLang robots newlines JIT' $xl @('run','release/win_x64/extlibs/sitemap/test/robots_newlines.xl')
+@@ -95 +97,3 @@ try {
+-    $prototypes = [regex]::Matches([IO.File]::ReadAllText($generated),'(?m)^extern [^\r\n;]*\bxsm_(?:build|build_index|parse_n|parse_index_n|robots_parse_n|robots_allows_n)\([^;\r\n]*\);')
++    $body = [IO.File]::ReadAllText($generated)
++    if ($body.Contains('xl6ForeignDataSnapshotV1(')) {throw 'Unexpected input snapshot'}
++    $prototypes = [regex]::Matches($body,'(?m)^extern [^\r\n;]*\bxsm_(?:build|build_index|parse_n|parse_index_n|robots_parse_n|robots_allows_n)\([^;\r\n]*\);')
+@@ -107 +111 @@ try {
+-    $golden = [IO.File]::ReadAllText((Join-Path $root 'release/extlibs/sitemap/examples/robots_policy.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
++    $golden = [IO.File]::ReadAllText((Join-Path $root 'release/win_x64/extlibs/sitemap/examples/robots_policy.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
+@@ -109 +113 @@ try {
+-        $source = "release/extlibs/sitemap/examples/${example}_c.c"
++        $source = "release/win_x64/extlibs/sitemap/examples/${example}_c.c"
+@@ -119 +123 @@ try {
+-            $null = Run 'GCC/JIT independent XML oracle' $python @('-I','release/extlibs/sitemap/test/check_external.py',$cFile,$cFile)
++            $null = Run 'GCC/JIT independent XML oracle' $python @('-I','release/win_x64/extlibs/sitemap/test/check_external.py',$cFile,$cFile)
+@@ -125 +129 @@ try {
+-            $null = Run 'corrupt XML golden rejected' $python @('-I','release/extlibs/sitemap/test/check_external.py',$bad,$bad) 1
++            $null = Run 'corrupt XML golden rejected' $python @('-I','release/win_x64/extlibs/sitemap/test/check_external.py',$bad,$bad) 1
+@@ -128 +132 @@ try {
+-            $output = Run 'XLang policy JIT' $xl @('run','release/extlibs/sitemap/examples/robots_policy.xl')
++            $output = Run 'XLang policy JIT' $xl @('run','release/win_x64/extlibs/sitemap/examples/robots_policy.xl')
+@@ -138 +142 @@ try {
+-                $null = Run 'XLang policy AOT build' $xl @('build','release/extlibs/sitemap/examples/robots_policy.xl','-o',$target)
++                $null = Run 'XLang policy AOT build' $xl @('build','release/win_x64/extlibs/sitemap/examples/robots_policy.xl','-o',$target)
+@@ -146 +150 @@ try {
+-        $null = Run 'C newlines AOT build' $xl (@('build','release/extlibs/sitemap/test/test_robots_newlines.c') + $cArgs + @('-o',$target))
++        $null = Run 'C newlines AOT build' $xl (@('build','release/win_x64/extlibs/sitemap/test/test_robots_newlines.c') + $cArgs + @('-o',$target))
+@@ -149 +153 @@ try {
+-        $null = Run 'XLang newlines AOT build' $xl @('build','release/extlibs/sitemap/test/robots_newlines.xl','-o',$target)
++        $null = Run 'XLang newlines AOT build' $xl @('build','release/win_x64/extlibs/sitemap/test/robots_newlines.xl','-o',$target)
+@@ -154,3 +158,16 @@ try {
+-    foreach ($source in @('test/cases/extlib_sitemap.xl','release/extlibs/sitemap/test/boundaries.xl',
+-        'release/extlibs/sitemap/test/allocations.xl','release/extlibs/sitemap/test/protocol_limits.xl')) {
+-        $null = Run $source $xl @('run',$source)
++    foreach ($source in @('test/cases/extlib_sitemap.xl','dev/extlib_blockers/sitemap_build_var_array_projection.xl',
++        'release/win_x64/extlibs/sitemap/test/boundaries.xl','release/win_x64/extlibs/sitemap/test/allocations.xl',
++        'release/win_x64/extlibs/sitemap/test/protocol_limits.xl','release/win_x64/extlibs/sitemap/test/borrowed_inputs.xl',
++        'release/win_x64/extlibs/sitemap/test/borrowed_costs.xl','release/win_x64/examples/extlibs/data_format/sitemap.xl')) {
++        $jit = Run "$source JIT" $xl @('run',$source)
++        if ($source.EndsWith('/borrowed_costs.xl')) {
++            $costs=[regex]::Matches($jit,'(?m)^sitemap allocation threshold +(\d+) +: +(\d+)$')
++            if($costs.Count -ne 3){throw 'Missing measured budgets'}
++            $ceilings=@(24,24,4)
++            for($i=0;$i -lt 3;++$i){if([int]$costs[$i].Groups[1].Value -ne $i -or [int]$costs[$i].Groups[2].Value -gt $ceilings[$i]){throw 'Borrowed input allocation limit exceeded'}}
++        }
++        if (!$SkipAot) {
++            $target=Join-Path $work 'focused.exe'
++            $null=Run "$source AOT build" $xl @('build',$source,'-o',$target)
++            if ((Run "$source AOT" $target @()) -cne $jit) {throw "JIT/AOT output differs: $source"}
++        }
+@@ -158 +175 @@ try {
+-    $output = Run 'original XLang XML example' $xl @('run','release/examples/extlibs/sitemap_pair.xl')
++    $output = Run 'original XLang XML example' $xl @('run','release/win_x64/examples/extlibs/data_format/sitemap_pair.xl')
+@@ -161 +178 @@ try {
+-    $null = Run 'C/XLang XML oracle' $python @('-I','release/extlibs/sitemap/test/check_external.py',(Join-Path $work 'sitemap_gcc.txt'),$xlFile)
++    $null = Run 'C/XLang XML oracle' $python @('-I','release/win_x64/extlibs/sitemap/test/check_external.py',(Join-Path $work 'sitemap_gcc.txt'),$xlFile)
+@@ -164 +181 @@ try {
+-        $null = Run 'original core AOT build' $xl @('build','release/extlibs/sitemap/test/core_aot.xl','-o',$target)
++        $null = Run 'original core AOT build' $xl @('build','release/win_x64/extlibs/sitemap/test/core_aot.xl','-o',$target)
+@@ -168 +185 @@ try {
+-        $null = Run 'original XLang XML AOT build' $xl @('build','release/examples/extlibs/sitemap_pair.xl','-o',$target)
++        $null = Run 'original XLang XML AOT build' $xl @('build','release/win_x64/examples/extlibs/data_format/sitemap_pair.xl','-o',$target)
+@@ -171 +188 @@ try {
+-        $null = Run 'C/XLang AOT XML oracle' $python @('-I','release/extlibs/sitemap/test/check_external.py',(Join-Path $work 'sitemap_gcc.txt'),$xlFile)
++        $null = Run 'C/XLang AOT XML oracle' $python @('-I','release/win_x64/extlibs/sitemap/test/check_external.py',(Join-Path $work 'sitemap_gcc.txt'),$xlFile)
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -4 +4 @@ set -Eeuo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -18,0 +19,5 @@ cleanup() {
++    if [[ -f "$work/commands.log" ]]; then
++        printf 'exit=%s\nphases=%s\n' "$code" "$(wc -l < "$work/commands.log")" > "$work.report.txt"
++        cat "$work/commands.log" >> "$work.report.txt"
++    fi
++    if [[ -f "$work/inputs.before.sha256" ]]; then cp "$work/inputs.before.sha256" "$work.inputs.sha256"; fi
+@@ -34,4 +39,5 @@ run() {
+-mapfile -d '' inputs < <(find release/extlibs/sitemap release/extlibs/xml.sax \
+-    release/extlibs/_expat release/include -type f -print0)
+-inputs+=(lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so
+-    test/cases/extlib_sitemap.xl release/examples/extlibs/sitemap_pair.xl release/examples/extlibs/sitemap.xl)
++mapfile -d '' inputs < <(find release/linux_x64/extlibs/sitemap release/linux_x64/extlibs/xml.sax \
++    release/linux_x64/extlibs/_expat release/linux_x64/include -type f -print0)
++inputs+=(lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so
++    release/linux_x64/extlibs/_common/xl_value_read_wire.h dev/extlib_blockers/sitemap_build_var_array_projection.xl
++    test/cases/extlib_sitemap.xl release/linux_x64/examples/extlibs/data_format/sitemap_pair.xl release/linux_x64/examples/extlibs/data_format/sitemap.xl)
+@@ -43,3 +49,3 @@ sha256sum "$(command -v "$cc")" "$cc1" "$(command -v "$python")" >> "$work/input
+-flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror
+-    -Ilib/xrt -Irelease/extlibs/sitemap/include -Irelease/extlibs/xml.sax
+-    -Irelease/extlibs/_expat/vendor/expat/lib -Irelease/extlibs/_expat/vendor/expat
++flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Irelease/linux_x64/include
++    -Ilib/xrt -Irelease/linux_x64/extlibs/sitemap/include -Irelease/linux_x64/extlibs/xml.sax
++    -Irelease/linux_x64/extlibs/_expat/vendor/expat/lib -Irelease/linux_x64/extlibs/_expat/vendor/expat
+@@ -49,5 +55,5 @@ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+-sources=(release/extlibs/_expat/vendor/expat/lib/xmlparse.c
+-    release/extlibs/_expat/vendor/expat/lib/xmlrole.c release/extlibs/_expat/vendor/expat/lib/xmltok.c
+-    release/extlibs/_expat/expat_random.c release/extlibs/xml.sax/xrt_xml_common.c
+-    release/extlibs/xml.sax/xrt_xml_sax.c release/extlibs/xml.sax/xml_sax_native.c
+-    release/extlibs/sitemap/sitemap_xml.c release/extlibs/sitemap/sitemap_robots.c)
++sources=(release/linux_x64/extlibs/_expat/vendor/expat/lib/xmlparse.c
++    release/linux_x64/extlibs/_expat/vendor/expat/lib/xmlrole.c release/linux_x64/extlibs/_expat/vendor/expat/lib/xmltok.c
++    release/linux_x64/extlibs/_expat/expat_random.c release/linux_x64/extlibs/xml.sax/xrt_xml_common.c
++    release/linux_x64/extlibs/xml.sax/xrt_xml_sax.c release/linux_x64/extlibs/xml.sax/xml_sax_native.c
++    release/linux_x64/extlibs/sitemap/sitemap_wire.c)
+@@ -55,2 +61,2 @@ cargs=("${sources[@]}")
+-for dir in lib/xrt release/extlibs/sitemap/include release/extlibs/xml.sax \
+-    release/extlibs/_expat/vendor/expat/lib release/extlibs/_expat/vendor/expat; do
++for dir in lib/xrt release/linux_x64/extlibs/sitemap/include release/linux_x64/extlibs/xml.sax \
++    release/linux_x64/extlibs/_expat/vendor/expat/lib release/linux_x64/extlibs/_expat/vendor/expat; do
+@@ -61,4 +67,4 @@ run "$cc" "${flags[@]}" -fsyntax-only -include sitemap_native.h -DXRT_MODULE_IO
+-    release/extlibs/sitemap/sitemap_xml.c release/extlibs/sitemap/sitemap_robots.c
+-run "$cc" "${flags[@]}" -fsyntax-only release/extlibs/sitemap/test/test_sitemap.c \
+-    release/extlibs/sitemap/test/test_robots_newlines.c release/extlibs/sitemap/examples/sitemap_c.c \
+-    release/extlibs/sitemap/examples/robots_policy_c.c
++    release/linux_x64/extlibs/sitemap/sitemap_xml.c release/linux_x64/extlibs/sitemap/sitemap_robots.c
++run "$cc" "${flags[@]}" -fsyntax-only release/linux_x64/extlibs/sitemap/test/test_sitemap.c \
++    release/linux_x64/extlibs/sitemap/test/test_robots_newlines.c release/linux_x64/extlibs/sitemap/examples/sitemap_c.c \
++    release/linux_x64/extlibs/sitemap/examples/robots_policy_c.c
+@@ -66 +72 @@ objects=()
+-all_sources=(release/extlibs/sitemap/test/xrt_runtime.c "${sources[@]}")
++all_sources=(release/linux_x64/extlibs/sitemap/test/xrt_runtime.c "${sources[@]}")
+@@ -73 +79 @@ for name in test_sitemap test_robots_newlines; do
+-    run "$cc" "${flags[@]}" "release/extlibs/sitemap/test/$name.c" "${objects[@]}" -lm -ldl -o "$work/$name"
++    run "$cc" "${flags[@]}" "release/linux_x64/extlibs/sitemap/test/$name.c" "${objects[@]}" -lm -ldl -o "$work/$name"
+@@ -75 +81 @@ for name in test_sitemap test_robots_newlines; do
+-    run ./release/xl run "release/extlibs/sitemap/test/$name.c" "${cargs[@]}"
++    run ./release/linux_x64/xl run "release/linux_x64/extlibs/sitemap/test/$name.c" "${cargs[@]}"
+@@ -77,2 +83,3 @@ done
+-run ./release/xl run release/extlibs/sitemap/test/robots_newlines.xl
+-run ./release/xl cgen test/cases/extlib_sitemap.xl --emit "$work/generated.c"
++run ./release/linux_x64/xl run release/linux_x64/extlibs/sitemap/test/robots_newlines.xl
++run ./release/linux_x64/xl cgen test/cases/extlib_sitemap.xl --emit "$work/generated.c"
++if grep -q 'xl6ForeignDataSnapshotV1(' "$work/generated.c"; then printf 'Unexpected input snapshot\n' >&2; exit 1; fi
+@@ -91 +98 @@ for name in sitemap robots_policy; do
+-    source="release/extlibs/sitemap/examples/${name}_c.c"
++    source="release/linux_x64/extlibs/sitemap/examples/${name}_c.c"
+@@ -94 +101 @@ for name in sitemap robots_policy; do
+-    run ./release/xl run "$source" "${cargs[@]}" > "$work/$name.cjit.txt"
++    run ./release/linux_x64/xl run "$source" "${cargs[@]}" > "$work/$name.cjit.txt"
+@@ -96 +103 @@ for name in sitemap robots_policy; do
+-    run ./release/xl build "$source" "${cargs[@]}" -o "$work/${name}_caot"
++    run ./release/linux_x64/xl build "$source" "${cargs[@]}" -o "$work/${name}_caot"
+@@ -100 +107 @@ for name in sitemap robots_policy; do
+-        run "$python" -I release/extlibs/sitemap/test/check_external.py "$work/$name.gcc.txt" "$work/$name.cjit.txt"
++        run "$python" -I release/linux_x64/extlibs/sitemap/test/check_external.py "$work/$name.gcc.txt" "$work/$name.cjit.txt"
+@@ -102 +109 @@ for name in sitemap robots_policy; do
+-        if run "$python" -I release/extlibs/sitemap/test/check_external.py "$work/bad.txt" "$work/bad.txt" > "$work/bad.log" 2>&1; then
++        if run "$python" -I release/linux_x64/extlibs/sitemap/test/check_external.py "$work/bad.txt" "$work/bad.txt" > "$work/bad.log" 2>&1; then
+@@ -107 +114 @@ for name in sitemap robots_policy; do
+-        golden=release/extlibs/sitemap/examples/robots_policy.expected.txt
++        golden=release/linux_x64/extlibs/sitemap/examples/robots_policy.expected.txt
+@@ -109 +116 @@ for name in sitemap robots_policy; do
+-        run ./release/xl run release/extlibs/sitemap/examples/robots_policy.xl > "$work/policy.xljit.txt"
++        run ./release/linux_x64/xl run release/linux_x64/extlibs/sitemap/examples/robots_policy.xl > "$work/policy.xljit.txt"
+@@ -111 +118 @@ for name in sitemap robots_policy; do
+-        run ./release/xl build release/extlibs/sitemap/examples/robots_policy.xl -o "$work/policy_xlaot"
++        run ./release/linux_x64/xl build release/linux_x64/extlibs/sitemap/examples/robots_policy.xl -o "$work/policy_xlaot"
+@@ -116 +123 @@ done
+-run ./release/xl build release/extlibs/sitemap/test/test_robots_newlines.c "${cargs[@]}" -o "$work/newlines_c"
++run ./release/linux_x64/xl build release/linux_x64/extlibs/sitemap/test/test_robots_newlines.c "${cargs[@]}" -o "$work/newlines_c"
+@@ -118 +125 @@ run "$work/newlines_c"
+-run ./release/xl build release/extlibs/sitemap/test/robots_newlines.xl -o "$work/newlines_xl"
++run ./release/linux_x64/xl build release/linux_x64/extlibs/sitemap/test/robots_newlines.xl -o "$work/newlines_xl"
+@@ -124,7 +131,15 @@ printf 'sitemap focused C/XLang/AOT checks: PASS; full gate continues\n'
+-run ./release/xl run test/cases/extlib_sitemap.xl
+-run ./release/xl run release/extlibs/sitemap/test/boundaries.xl
+-run ./release/xl run release/extlibs/sitemap/test/allocations.xl
+-run ./release/xl run release/extlibs/sitemap/test/protocol_limits.xl
+-run ./release/xl run release/examples/extlibs/sitemap_pair.xl > "$work/original.xljit.txt"
+-run "$python" -I release/extlibs/sitemap/test/check_external.py "$work/sitemap.gcc.txt" "$work/original.xljit.txt"
+-run ./release/xl build release/extlibs/sitemap/test/core_aot.xl -o "$work/core"
++for file in test/cases/extlib_sitemap.xl dev/extlib_blockers/sitemap_build_var_array_projection.xl \
++    release/linux_x64/extlibs/sitemap/test/{boundaries,allocations,protocol_limits,borrowed_inputs,borrowed_costs}.xl \
++    release/linux_x64/examples/extlibs/data_format/sitemap.xl; do
++    run ./release/linux_x64/xl run "$file" > "$work/focused.jit.txt"
++    if [[ $file == */borrowed_costs.xl ]]; then
++        cat "$work/focused.jit.txt"
++        awk '/^sitemap allocation threshold +[0-2] +: +[0-9]+$/ && $4 == count && $6 <= ($4 == 2 ? 4 : 24) { count++ } END { exit count != 3 }' "$work/focused.jit.txt"
++    fi
++    run ./release/linux_x64/xl build "$file" -o "$work/focused"
++    run "$work/focused" > "$work/focused.aot.txt"
++    cmp "$work/focused.jit.txt" "$work/focused.aot.txt"
++done
++run ./release/linux_x64/xl run release/linux_x64/examples/extlibs/data_format/sitemap_pair.xl > "$work/original.xljit.txt"
++run "$python" -I release/linux_x64/extlibs/sitemap/test/check_external.py "$work/sitemap.gcc.txt" "$work/original.xljit.txt"
++run ./release/linux_x64/xl build release/linux_x64/extlibs/sitemap/test/core_aot.xl -o "$work/core"
+@@ -133 +148 @@ run "$work/core" > "$work/core.txt"
+-run ./release/xl build release/examples/extlibs/sitemap_pair.xl -o "$work/original_xlaot"
++run ./release/linux_x64/xl build release/linux_x64/examples/extlibs/data_format/sitemap_pair.xl -o "$work/original_xlaot"
+@@ -135 +150 @@ run "$work/original_xlaot" > "$work/original.xlaot.txt"
+-run "$python" -I release/extlibs/sitemap/test/check_external.py "$work/sitemap.gcc.txt" "$work/original.xlaot.txt"
++run "$python" -I release/linux_x64/extlibs/sitemap/test/check_external.py "$work/sitemap.gcc.txt" "$work/original.xlaot.txt"
+diff --git a/test/test_sitemap.c b/test/test_sitemap.c
+--- a/test/test_sitemap.c
++++ b/test/test_sitemap.c
+@@ -528,0 +529,4 @@ int main(void) {
++    CHECK(xsm_robots_allows_n(robots, "Bot", SIZE_MAX, "/private", 8) == -1 &&
++          xrtErrorKind(xrtGetError()) == XERR_VALUE);
++    CHECK(xsm_robots_allows_n(robots, "Bot", 3, "/private", SIZE_MAX) == -1 &&
++          xrtErrorKind(xrtGetError()) == XERR_VALUE);
+diff --git a/xlang.package.json b/xlang.package.json
+--- a/xlang.package.json
++++ b/xlang.package.json
+@@ -9,0 +10 @@
++        "runtimeSymbols": ["xlValueBorrowV1", "xlValueReadBeginV1", "xlValueReadEndV1", "xlValueReadAtV1", "xlValueReadFindV1"],
+@@ -17 +18 @@
+-    "coverage": { "mode": "suite", "tests": ["test/boundaries.xl", "test/allocations.xl", "test/robots_newlines.xl"] },
++    "coverage": { "mode": "suite", "tests": ["test/boundaries.xl", "test/allocations.xl", "test/robots_newlines.xl", "test/protocol_limits.xl", "test/borrowed_inputs.xl", "test/borrowed_costs.xl"] },
