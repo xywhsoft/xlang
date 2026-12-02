@@ -1,0 +1,247 @@
+{
+  "status": "optimization-rejected",
+  "version": "0.136",
+  "scope": "Use a just-classified cast ABI or implicit conversion operation to derive the same error classification.",
+  "conclusion": "Keep the corruption regression. The paired data show no consistent native benefit across platforms and three short end-to-end timing limits were exceeded. The tested optimization was not adopted.",
+  "sources": {
+    "implementation": {
+      "path": "E:/codex-test-materials/xlang-lsp-0184-reuse-conversion-abi-20261203/native_ir_abi_overlay.proposed.py",
+      "sha256": "c9a88e3f9e012955d9e5d84e83086b19ef3fcda3c80afeea2cbd68f9f81e80be"
+    },
+    "integration": {
+      "path": "E:/codex-test-materials/xlang-lsp-0184-reuse-conversion-abi-20261203/native_current_ir_overlay.proposed.py",
+      "sha256": "ac272bdc487d3aa1f3bf663bee8ce6570477663052d05e96fe407319b8fa75f5"
+    },
+    "productionOverlayCheck": {
+      "path": "E:/codex-test-materials/xlang-lsp-0184-reuse-conversion-abi-20261203/verify-overlay.py",
+      "sha256": "26eaec44633144cede975a2dc1fc4eacd01f62e0fbdb2c227baf2cb21e2eed76"
+    }
+  },
+  "correctness": {
+    "windows": {
+      "build": {
+        "path": "E:/codex-test-materials/xlang-lsp-0184-reuse-conversion-abi-20261203/windows-component-v2/build-result.json",
+        "sha256": "1317b3eeb36874b9bd070d02e77fcf442f76af48d5daf35629cf0d7cf144191a"
+      },
+      "serverSha256": "d5e9fd438b6f183e54fd4280f8189f352917879a57e830cc1494e6f4fa154c5f",
+      "native": {
+        "path": "E:/codex-test-materials/xlang-lsp-0184-reuse-conversion-abi-20261203/windows-native/result.json",
+        "sha256": "457f821b1a9a6a99eb5d3bad2b9cfa71687bfd5981f736ba2852b2ea969b035d"
+      },
+      "checksPerNativeVariant": 1629,
+      "protocol": {
+        "path": "E:/codex-test-materials/xlang-lsp-0184-reuse-conversion-abi-20261203/windows-protocol/result.json",
+        "sha256": "6f83e8742af8746b6f4d5061f9ee41ef03ec917a5561ac7d147344beab9ef5b7"
+      },
+      "protocolGroups": 51,
+      "gui": {
+        "path": "E:/codex-test-materials/xlang-lsp-0184-reuse-conversion-abi-20261203/windows-gui-full/result.json",
+        "sha256": "b1cdbefc893eca05bfc22ba36372c7bdf400a555ed679524e40469ac314857f6"
+      },
+      "guiChecks": 14,
+      "workspace": {
+        "path": "E:/codex-test-materials/xlang-lsp-0184-reuse-conversion-abi-20261203/windows-workspace/result.json",
+        "sha256": "054a7d33cddd640f5dc58d9e5e79a40a3ec6560e4cc7f3c7912aa7f9c915d1fc"
+      }
+    },
+    "linux": {
+      "build": {
+        "path": "E:/codex-test-materials/xlang-lsp-0184-reuse-conversion-abi-20261203/linux-build-result.json",
+        "sha256": "22c1cec424369c9114449b175512a86c8c4198a3382be97a00cb4f0857903980"
+      },
+      "serverSha256": "0e6a1a9eec98382593bb2dd28fdfedca2ea469e9b6a7a740a47ef96cc9eef5df",
+      "native": {
+        "path": "E:/codex-test-materials/xlang-lsp-0184-reuse-conversion-abi-20261203/linux-topology-result.json",
+        "sha256": "86d29afed1b1c24b51fe385f06cae6160ca76317a4df0953eeab46eb84d367e6"
+      },
+      "checksPerNativeVariant": 1609,
+      "protocol": {
+        "path": "E:/codex-test-materials/xlang-lsp-0184-reuse-conversion-abi-20261203/linux-protocol/result.json",
+        "sha256": "580bf45b1a94116ad4662753e910dab0fd6b91f79755368f37c4801cd1149d72"
+      },
+      "protocolGroups": 50,
+      "workspace": {
+        "path": "E:/codex-test-materials/xlang-lsp-0184-reuse-conversion-abi-20261203/linux-workspace/result.json",
+        "sha256": "6568588293cdf8f7be499829f1a61d490c4da748453a6bf21f8b8a27ebedb55e"
+      }
+    },
+    "workspaceLines": 109256,
+    "workspaceCloseCycles": 2
+  },
+  "nativeTiming": {
+    "windows": {
+      "evidence": {
+        "path": "E:/codex-test-materials/xlang-lsp-0184-reuse-conversion-abi-20261203/windows-native-timing/result.json",
+        "sha256": "5bf512b38375561a00c1bc8c65831b71ab52c3892032cdfe48ff019df7ea9ddd"
+      },
+      "samples": {
+        "short-literal": {
+          "metric": "cycles",
+          "nodeCount": 6155,
+          "castCount": 0,
+          "conversionCount": 0,
+          "medianPairedRatio": 1.0025703898971987,
+          "pairsFaster": 5,
+          "mediansPerVerification": {
+            "ms": {
+              "original": 2.9501984375,
+              "candidate": 2.9672621875000003
+            },
+            "cpuMs": {
+              "original": 0.0,
+              "candidate": 0.0
+            },
+            "cycles": {
+              "original": 9432181.828125,
+              "candidate": 9367661.953125
+            }
+          }
+        },
+        "short-conversions": {
+          "metric": "cycles",
+          "nodeCount": 897,
+          "castCount": 32,
+          "conversionCount": 32,
+          "medianPairedRatio": 0.9794483272711556,
+          "pairsFaster": 7,
+          "mediansPerVerification": {
+            "ms": {
+              "original": 0.45725843750000006,
+              "candidate": 0.4462328125
+            },
+            "cpuMs": {
+              "original": 0.0,
+              "candidate": 0.0
+            },
+            "cycles": {
+              "original": 1446954.359375,
+              "candidate": 1420571.46875
+            }
+          }
+        }
+      }
+    },
+    "linux": {
+      "evidence": {
+        "path": "E:/codex-test-materials/xlang-lsp-0184-reuse-conversion-abi-20261203/linux-native-timing-result.json",
+        "sha256": "6eb5797a02b270e120386c4fb567c0aff18b7bbdb20450fa05c0a5f6415e4203"
+      },
+      "samples": {
+        "short-literal": {
+          "metric": "cpuMs",
+          "nodeCount": 6155,
+          "castCount": 0,
+          "conversionCount": 0,
+          "medianPairedRatio": 1.0037164503854885,
+          "pairsFaster": 6,
+          "mediansPerVerification": {
+            "ms": {
+              "original": 2.52222,
+              "candidate": 2.632105625
+            },
+            "cpuMs": {
+              "original": 2.5218375,
+              "candidate": 2.631784375
+            },
+            "cycles": {
+              "original": 0.0,
+              "candidate": 0.0
+            }
+          }
+        },
+        "short-conversions": {
+          "metric": "cpuMs",
+          "nodeCount": 897,
+          "castCount": 32,
+          "conversionCount": 32,
+          "medianPairedRatio": 1.0079323715365844,
+          "pairsFaster": 5,
+          "mediansPerVerification": {
+            "ms": {
+              "original": 0.34030218749999996,
+              "candidate": 0.34952218749999997
+            },
+            "cpuMs": {
+              "original": 0.33985,
+              "candidate": 0.34953125
+            },
+            "cycles": {
+              "original": 0.0,
+              "candidate": 0.0
+            }
+          }
+        }
+      }
+    }
+  },
+  "shortEndToEnd": {
+    "evidence": {
+      "path": "E:/codex-test-materials/xlang-lsp-0184-reuse-conversion-abi-20261203/short-wire-summary.json",
+      "sha256": "eda35b8db214c75f649c24c6bbeff6964fe815385ff35d9e1a92ee631d34069f"
+    },
+    "result": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0184-reuse-conversion-abi-20261203\\windows-short-wire\\result.json",
+      "sha256": "f1b8da539df1a03eae57eed4f56171ab4a4248d69ba22425057de8d03cab076f"
+    },
+    "requests": 960,
+    "processes": 64,
+    "identicalWorkCounterPairs": 480,
+    "gateCount": 16,
+    "exceeded": [
+      {
+        "name": "32-single-literal/cold/wireP50",
+        "actual": 71.8946,
+        "limit": 71.501535,
+        "passed": false,
+        "baseline": 68.0967,
+        "ratio": 1.05
+      },
+      {
+        "name": "32-single-literal/first/wireP50",
+        "actual": 14.1173,
+        "limit": 13.887300000000002,
+        "passed": false,
+        "baseline": 13.226,
+        "ratio": 1.05
+      },
+      {
+        "name": "32-imported-literal/first/wireP50",
+        "actual": 21.2944,
+        "limit": 20.148135,
+        "passed": false,
+        "baseline": 19.1887,
+        "ratio": 1.05
+      }
+    ],
+    "hot": {
+      "32-single-literal": {
+        "baseline": {
+          "samples": 192,
+          "p50": 13.8229,
+          "p95": 19.4745,
+          "maximum": 34.4733
+        },
+        "candidate": {
+          "samples": 192,
+          "p50": 14.1008,
+          "p95": 18.1781,
+          "maximum": 25.8348
+        }
+      },
+      "32-imported-literal": {
+        "baseline": {
+          "samples": 192,
+          "p50": 19.8864,
+          "p95": 32.9559,
+          "maximum": 50.7209
+        },
+        "candidate": {
+          "samples": 192,
+          "p50": 20.3818,
+          "p95": 32.3133,
+          "maximum": 51.4931
+        }
+      }
+    }
+  }
+}

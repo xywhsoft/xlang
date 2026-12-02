@@ -121,6 +121,62 @@ static int guardedStorage(void)
 #endif
     CHECK(verifyPair(NULL,0,0,0,0));XL6_IrModule empty={0};CHECK(verifyPair(&empty,0,0,0,0));return 1;
 }
+static int rejectsConversionAbi(const XL6_IrModule* module,const char* message)
+{
+    XL6_DiagList diags;
+    xl6DiagInit(&diags);
+    int accepted=xl6IrVerifyModule(module,&diags);
+    int expected=!accepted && diags.count==1 && !strcmp(diags.items[0].message,message);
+    xl6DiagFree(&diags);
+    CHECK(expected);
+    return 1;
+}
+static int conversionAbis(void)
+{
+    const char* source=
+        "func convert(var boxed, array raw) as int\n"
+        " array<int> values = [0]\n"
+        " values = raw\n"
+        " return (boxed as int) + values[0]\n"
+        "end\n";
+    XL6_ParseResult parsed;
+    XL6_IrModule module;
+    xl6ParseResultInit(&parsed);
+    xl6IrModuleInit(&module);
+    int okay=xl6ParseSource(source,"conversion-unit.xl",&parsed) &&
+        xl6StdlibExpandModule(parsed.root,&parsed.diags) &&
+        xl6SemCheckModuleWithIndex(parsed.root,&parsed.diags,"conversion",1) &&
+        xl6IrBuildModuleFromAst(&module,parsed.root,&parsed.diags);
+    if(!okay)xl6DiagPrintText(&parsed.diags,"conversion-unit.xl");
+    CHECK(okay && !parsed.diags.count);
+    XL6_IrNode* cast=NULL;
+    XL6_IrNode* assignment=NULL;
+    for(size_t i=0;i<module.nodeCount;++i){
+        XL6_IrNode* node=&module.nodes[i];
+        if(node->castAbi==XL6_IR_CAST_XVALUE_TO_I64_CHECKED)cast=node;
+        if(node->implicitConversionRuntimeOp==XL6_IR_RUNTIME_ARRAY_IMPORT_CHAIN)assignment=node;
+    }
+    CHECK(cast && cast->castErrorAbi==XL6_IR_ERROR_ABI_MAY_RAISE);
+    CHECK(assignment && assignment->implicitConversionErrorAbi==XL6_IR_ERROR_ABI_MAY_RAISE);
+    const char* castMessage="typed XLIR cast has no canonical runtime identity and failure ABI";
+    const char* assignmentMessage="typed XLIR contextual conversion has no canonical runtime identity and failure effect ABI";
+    cast->castErrorAbi=XL6_IR_ERROR_ABI_NO_RAISE;
+    CHECK(rejectsConversionAbi(&module,castMessage));
+    cast->castAbi=XL6_IR_CAST_IDENTITY;
+    CHECK(rejectsConversionAbi(&module,castMessage));
+    cast->castAbi=XL6_IR_CAST_XVALUE_TO_I64_CHECKED;
+    cast->castErrorAbi=XL6_IR_ERROR_ABI_MAY_RAISE;
+    assignment->implicitConversionErrorAbi=XL6_IR_ERROR_ABI_NO_RAISE;
+    CHECK(rejectsConversionAbi(&module,assignmentMessage));
+    assignment->implicitConversionRuntimeOp=XL6_IR_RUNTIME_NONE;
+    CHECK(rejectsConversionAbi(&module,assignmentMessage));
+    assignment->implicitConversionRuntimeOp=XL6_IR_RUNTIME_ARRAY_IMPORT_CHAIN;
+    assignment->implicitConversionErrorAbi=XL6_IR_ERROR_ABI_MAY_RAISE;
+    CHECK(verifyPair(&module,1,1,0,1));
+    xl6IrModuleFree(&module);
+    xl6ParseResultFree(&parsed);
+    return 1;
+}
 static int run(void)
 {
     const char* sources[]={
@@ -129,6 +185,7 @@ static int run(void)
       "func guarded() as int\n string outer=\"outer\"\n try\n string inner=\"inner\"\n return 7\n catch e\n string message=e.message\n return 8\n finally\n string final=\"final\"\n end\nend\n"
     };
     for(size_t i=0;i<sizeof(sources)/sizeof(*sources);++i)CHECK(corpus(sources[i]));
+    CHECK(conversionAbis());
     CHECK(guardedStorage());return 1;
 }
 #endif
@@ -136,7 +193,7 @@ int main(void)
 {
 #ifdef XLS_NATIVE_IR_TOPOLOGY_OBSERVER
     if(!run())return 1;
-    printf("analysis_ir_topology_test passed:%u checks;%u modules,%u comparisons,%u guarded paths;single native topology validation,full diagnostic parity,allocation rejection,all node/child corruptions,unready/stage/cancellation guards and observer scope admission\n",checks,modules,comparisons,guarded);return 0;
+    printf("analysis_ir_topology_test passed:%u checks;%u modules,%u comparisons,%u guarded paths;single native topology validation,full diagnostic parity,allocation rejection,node/child and conversion ABI corruptions,unready/stage/cancellation guards and observer scope admission\n",checks,modules,comparisons,guarded);return 0;
 #else
     puts("analysis_ir_topology_test passed:observer unavailable in legacy native cohort");return 0;
 #endif
