@@ -1498,6 +1498,97 @@
         }
       },
       {
+        "path": "extlibs/passkey/01_read_cose_algorithm_and_key_type.xl",
+        "title": "读出 COSE 算法和密钥类型名称",
+        "stdout": "ES256\nEC2\nUnknown\n",
+        "extension": {
+          "name": "passkey",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/passkey/02_compare_presence_and_verification_flags.xl",
+        "title": "比较用户在场和用户验证两个标志",
+        "stdout": "U\nUV\n",
+        "extension": {
+          "name": "passkey",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/passkey/03_read_user_verification_preference.xl",
+        "title": "读取用户验证偏好的名称",
+        "stdout": "preferred\nrequired\n",
+        "extension": {
+          "name": "passkey",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/pkcs/01_encode_a_der_integer.xl",
+        "title": "观察 DER 整数在 127 和 128 的编码边界",
+        "stdout": "02017f\n02020080\n128\n",
+        "extension": {
+          "name": "pkcs",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/pkcs/02_read_an_algorithm_oid.xl",
+        "title": "用 OID 标识算法",
+        "stdout": "06092a864886f70d010101\n1.2.840.113549.1.1.1\n9\n",
+        "extension": {
+          "name": "pkcs",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/pkcs/03_walk_two_der_children.xl",
+        "title": "按字节偏移遍历两个 DER 子项",
+        "stdout": "SEQUENCE\n5\n3\n5\n",
+        "extension": {
+          "name": "pkcs",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/pkcs/04_keep_der_set_children_in_order.xl",
+        "title": "识别 DER SET OF 子项顺序错误",
+        "stdout": "3106020101020102\nrejected\n",
+        "extension": {
+          "name": "pkcs",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
         "path": "extlibs/rapidocr/01_recognize_two_printed_fields.xl",
         "title": "识别图像中的两段印刷文字",
         "stdout": "TEST\n123\n",
@@ -1718,6 +1809,84 @@
         }
       },
       {
+        "path": "extlibs/totp/01_check_a_public_totp_test_vector.xl",
+        "title": "用公开测试向量核对八位验证码",
+        "stdout": "94287082\n8\ntrue\n",
+        "extension": {
+          "name": "totp",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/totp/02_compare_codes_across_a_step_boundary.xl",
+        "title": "观察验证码跨过时间步边界",
+        "stdout": "755224\n287082\ntrue\n",
+        "extension": {
+          "name": "totp",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/totp/03_compare_strict_and_one_step_verification.xl",
+        "title": "比较严格验证和允许一步偏差",
+        "stdout": "false\ntrue\nfalse\n",
+        "extension": {
+          "name": "totp",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/vault/01_compare_kv_version_read_paths.xl",
+        "title": "比较 Vault KV v1 和 v2 的读取路径",
+        "stdout": "/v1/workshop/inventory/reader\n/v1/workshop/data/inventory/reader\n",
+        "extension": {
+          "name": "vault",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/vault/02_choose_a_kv2_data_or_metadata_path.xl",
+        "title": "为数据和版本元数据选择不同路径",
+        "stdout": "/v1/workshop/data/inventory/reader\n/v1/workshop/metadata/inventory/reader\ntrue\n",
+        "extension": {
+          "name": "vault",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/vault/03_wrap_encoded_fields_for_a_kv2_write.xl",
+        "title": "把已编码的字段放进 KV v2 写入正文",
+        "stdout": "reader\nsample \"quoted\"\n",
+        "extension": {
+          "name": "vault",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
         "path": "extlibs/whisper/01_format_a_segment_crossing_a_minute.xl",
         "title": "把跨分钟的音频片段格式化为时间戳",
         "stdout": "00:00:59.000\n00:01:01.025\n",
@@ -1736,6 +1905,45 @@
         "stdout": "zh\ntranscribe\ntranslate\n",
         "extension": {
           "name": "whisper",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/xacme/01_keep_account_records_per_ca_directory.xl",
+        "title": "按 CA 目录地址分开存放账号记录",
+        "stdout": "true\n4\n",
+        "extension": {
+          "name": "xacme",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/xacme/02_handle_a_missing_account_record.xl",
+        "title": "处理本地账号记录尚未保存的情形",
+        "stdout": "missing\n",
+        "extension": {
+          "name": "xacme",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/xacme/03_publish_and_remove_a_mock_dns_record.xl",
+        "title": "在内存提供方中添加和移除 DNS TXT 记录",
+        "stdout": "true\nlesson-value\ntrue\ntrue\n",
+        "extension": {
+          "name": "xacme",
           "version": "1.0.0",
           "abiVersion": "1"
         },

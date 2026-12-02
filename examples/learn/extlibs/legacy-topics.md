@@ -115,6 +115,10 @@
 | `crypto/sha3_basic.xl` | [固定摘要位宽](sha3/01_choose_sha3_width.xl)、[选择 SHAKE128 输出长度](sha3/02_choose_shake_output_length.xl) | 原版还比较其他 SHA3 位宽、SHAKE256 和二进制输入。 |
 | `crypto/sha3.xl` | [限制文件散列的输入大小](sha3/03_bound_file_hash_input.xl) | 原版还比较进度通知、取消与回调抛错。 |
 | `crypto/md5.xl`、`crypto/md5_basic.xl` | [核对旧清单记录](md5/01_compare_legacy_file_digest.xl) | 原版还检查空输入、分段读入和文件进度。 |
+| `crypto/pkcs.xl` | [读 DER 整数](pkcs/01_encode_a_der_integer.xl)、[读 OID](pkcs/02_read_an_algorithm_oid.xl)、[遍历子项](pkcs/03_walk_two_der_children.xl)、[核对 SET OF 次序](pkcs/04_keep_der_set_children_in_order.xl) | 原版继续组合 AlgorithmIdentifier，演示 OCTET STRING 和 BIT STRING。 |
+| `crypto/totp.xl` | [核对公开向量](totp/01_check_a_public_totp_test_vector.xl)、[跨过时间步](totp/02_compare_codes_across_a_step_boundary.xl)、[比较验证窗口](totp/03_compare_strict_and_one_step_verification.xl) | 原版还使用当前时钟生成验证码并立即验证。 |
+| `crypto/passkey.xl` | [查 COSE 名称](passkey/01_read_cose_algorithm_and_key_type.xl)、[读认证器标志](passkey/02_compare_presence_and_verification_flags.xl)、[读用户验证偏好](passkey/03_read_user_verification_preference.xl) | 原版还查看证明格式与传输方式。原版的固定种子用于复现测试输出。 |
+| `crypto/vault.xl` | [比较两版读取路径](vault/01_compare_kv_version_read_paths.xl)、[选择元数据路径](vault/02_choose_a_kv2_data_or_metadata_path.xl)、[构造写入正文](vault/03_wrap_encoded_fields_for_a_kv2_write.xl) | 原版还查询健康检查路径与认证方式名。 |
 | `crypto/siphash128.xl` | [分块计算含零字节的散列](siphash128/01_hash_binary_in_chunks.xl) | 原版还输出大写十六进制表示。 |
 | `crypto/argon2.xl`、`crypto/argon2_basic.xl` | [验证密码记录](argon2/01_verify_password_record.xl)、[检查参数是否需要更新](argon2/02_check_record_parameters.xl) | 原版还比较算法变体，以及指定附加数据时如何验证。 |
 | `data_format/dotenv.xl` | [读引号值](dotenv/01_read_value.xl)、[覆盖已有进程值](dotenv/02_apply_precedence.xl) | `literal_values.xl` 演示注释和字面值，`reload.xl` 演示重新加载。 |

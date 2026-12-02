@@ -1,0 +1,15 @@
+// xl run examples/learn/extlibs/vault/02_choose_a_kv2_data_or_metadata_path.xl
+// 需要 Windows 发行目录的 vault 1.0.0。
+// 预期输出 /v1/workshop/data/inventory/reader；/v1/workshop/metadata/inventory/reader；true。
+// 把条目改成 inventory/writer，比较路径最后一段。
+
+import vault
+
+string mount = "workshop"
+string item = "inventory/reader"
+
+// 数据的读写路径相同，HTTP 方法决定操作。版本元数据有自己的路径。
+string readPath = vault.kv2ReadPath(mount, item)
+println(readPath)
+println(vault.kv2MetadataPath(mount, item))
+println(readPath == vault.kv2WritePath(mount, item))

@@ -1,0 +1,14 @@
+// xl run examples/learn/extlibs/vault/01_compare_kv_version_read_paths.xl
+// 需要 Windows 发行目录的 vault 1.0.0。
+// 预期输出 /v1/workshop/inventory/reader；/v1/workshop/data/inventory/reader。
+// 把挂载路径改成 team/workshop，核对插入的 data 段位置。
+
+import vault
+
+string mount = "workshop"
+string item = "inventory/reader"
+assert vault.validMount(mount)
+
+// 两个版本使用同一个挂载名和记录名，v2 的数据路径多出 data 段。
+println(vault.kv1ReadPath(mount, item))
+println(vault.kv2ReadPath(mount, item))

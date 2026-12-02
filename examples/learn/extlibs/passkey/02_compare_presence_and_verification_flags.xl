@@ -1,0 +1,12 @@
+// xl run examples/learn/extlibs/passkey/02_compare_presence_and_verification_flags.xl
+// 需要 Windows 发行目录的 passkey 1.0.0。
+// 预期输出 U；UV。
+// 把第二组标志改成 0x45，观察输出中多出凭据数据标志 A。
+
+import passkey
+
+// 输入是教学用的标志字节。U 对应 UP，V 对应 UV。
+int present = 0x01
+int presentAndVerified = 0x05
+println(passkey.flagsStr(present))
+println(passkey.flagsStr(presentAndVerified))

@@ -785,6 +785,10 @@ xvfb-run -a -s '-screen 0 800x600x24' env LIBGL_ALWAYS_SOFTWARE=1 python3 -X utf
 - SipHash128 1.0.0：[分块计算含零字节的带密钥散列](siphash128/01_hash_binary_in_chunks.xl)。
 - Argon2 2.0.0：[验证密码记录](argon2/01_verify_password_record.xl)，[检查旧记录的参数是否需要更新](argon2/02_check_record_parameters.xl)。
 
+### 凭据字段与本地存储
+
+从 PKCS 的 DER 编码和 Passkey 的字段入手，再用 RFC 测试向量核对 TOTP。Vault 课准备离线请求，XACME 课在临时目录和内存里练习账号记录与 DNS 回调。[DER 编码、认证数据与账号存储](xacme/README.md)
+
 ## 查找、缓存与统计
 
 先按键或区域查找数据，再学习缓存淘汰、分片路由和统计汇总。

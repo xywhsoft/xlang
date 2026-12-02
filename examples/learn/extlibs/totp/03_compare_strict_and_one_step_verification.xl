@@ -1,0 +1,15 @@
+// xl run examples/learn/extlibs/totp/03_compare_strict_and_one_step_verification.xl
+// 需要 Windows 发行目录的 totp 1.0.0。
+// 预期输出 false；true；false。
+// 把最后一次验证的时间改成 89，看它仍落在相邻窗口内。
+
+import totp
+
+string testSecret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"
+string code = totp.generateAt(testSecret, 59)
+int later = 90
+
+// 60 秒已进入下一步。窗口设为 1 时会检查相邻的时间步。
+println(totp.verifyAt(testSecret, code, 60, 30, 6, 0))
+println(totp.verifyAt(testSecret, code, 60, 30, 6, 1))
+println(totp.verifyAt(testSecret, code, later, 30, 6, 1))

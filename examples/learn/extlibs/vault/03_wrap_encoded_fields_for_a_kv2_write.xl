@@ -1,0 +1,15 @@
+// xl run examples/learn/extlibs/vault/03_wrap_encoded_fields_for_a_kv2_write.xl
+// 需要 Windows 发行目录的 vault 1.0.0。
+// 预期输出 reader；sample "quoted"。
+// 把备注中的 quoted 换成 draft，核对 JSON 往返仍保留引号。
+
+import vault
+
+string note = "sample \"quoted\""
+dict<string> sample = dict{"role": "reader", "note": note}
+string body = vault.kv2WriteBody(json.stringify(sample))
+
+// 包把调用方已编码的 JSON 对象放到 data 下。
+auto parsed = json.parse(body)
+println(string(parsed["data"]["role"]))
+println(string(parsed["data"]["note"]))

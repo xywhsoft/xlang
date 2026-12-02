@@ -1,0 +1,28 @@
+// xl run examples/learn/extlibs/xacme/02_handle_a_missing_account_record.xl
+// 需要 Windows 发行目录的 xacme 1.0.0。
+// 预期输出 missing。
+// 把 hasExistingRecord 改成 true，观察已有记录走 available 分支。
+
+import xacme
+
+func main(...) as int
+    string root = dir.temp()
+    try
+        string directoryUrl = "https://class-ca.example.test/directory"
+        bool hasExistingRecord = false
+        if hasExistingRecord then
+            assert xacme.Store.SaveAccount(root, directoryUrl, "sample marker")
+        end
+
+        try
+            string stored = xacme.Store.LoadAccount(root, directoryUrl)
+            assert string.byteLen(stored) > 0
+            println("available")
+        catch LookupError
+            println("missing")
+        end
+    finally
+        assert dir.delete(root)
+    end
+    return 0
+end

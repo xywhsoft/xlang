@@ -1,0 +1,34 @@
+// xl run examples/learn/extlibs/xacme/03_publish_and_remove_a_mock_dns_record.xl
+// 需要 Windows 发行目录的 xacme 1.0.0。
+// 预期输出 true；lesson-value；true；true。
+// 把 value 改成 another-lesson，观察添加后回调记录的新值。
+
+import xacme
+
+func main(...) as int
+    string name = "_acme-challenge.example.test"
+    string value = "lesson-value"
+    string published = ""
+    auto add = func(string fqdn, string text) as bool
+        if fqdn != name then return false end
+        published = text
+        return true
+    end
+    auto remove = func(string fqdn, string text) as bool
+        if fqdn != name or text != published then return false end
+        published = ""
+        return true
+    end
+
+    // 回调只更新内存中的一条记录，无需 DNS 服务。
+    auto provider = xacme.DnsProvider.Custom("classroom", add, remove)
+    try
+        println(provider.Add(name, value))
+        println(published)
+        println(provider.Remove(name, value))
+        println(published == "")
+    finally
+        assert provider.Unit()
+    end
+    return 0
+end

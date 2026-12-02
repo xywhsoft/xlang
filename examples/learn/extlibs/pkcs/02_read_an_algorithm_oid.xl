@@ -1,0 +1,13 @@
+// xl run examples/learn/extlibs/pkcs/02_read_an_algorithm_oid.xl
+// 需要 Windows 发行目录的 pkcs 1.0.0。
+// 预期输出 06092a864886f70d010101；1.2.840.113549.1.1.1；9。
+// 把最后一个编号 1 改成 11，检查 DER 末尾变成 0b。
+
+import pkcs
+
+// 点分编号是算法的标识。DER 的长度字段以字节为单位。
+string rsaEncryption = "1.2.840.113549.1.1.1"
+string encoded = pkcs.encodeOid(rsaEncryption)
+println(encoded)
+println(pkcs.decodeOid(encoded))
+println(pkcs.getLength(encoded))

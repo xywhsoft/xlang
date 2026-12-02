@@ -1,0 +1,17 @@
+// xl run examples/learn/extlibs/totp/02_compare_codes_across_a_step_boundary.xl
+// 需要 Windows 发行目录的 totp 1.0.0。
+// 预期输出 755224；287082；true。
+// 把边界前的时间改成 30，观察两个时刻用了同一个计数器。
+
+import totp
+
+// 从 Unix 时间 0 起，每 30 秒递增一次计数器。
+string testSecret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"
+int firstSecond = 29
+int nextSecond = 30
+string first = totp.generateAt(testSecret, firstSecond)
+string nextCode = totp.generateAt(testSecret, nextSecond)
+
+println(first)
+println(nextCode)
+println(nextCode == totp.hotp(testSecret, 1))

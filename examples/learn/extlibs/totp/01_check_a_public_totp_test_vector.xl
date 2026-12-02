@@ -1,0 +1,15 @@
+// xl run examples/learn/extlibs/totp/01_check_a_public_totp_test_vector.xl
+// 需要 Windows 发行目录的 totp 1.0.0。
+// 预期输出 94287082；8；true。
+// 把 Unix 时间改成 1111111109，核对结果保留开头的 0。
+
+import totp
+
+// RFC 6238 附录 B 的公开测试密钥，以 Base32 表示。
+string testSecret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"
+int unixSeconds = 59
+string code = totp.generateAt(testSecret, unixSeconds, 30, 8)
+
+println(code)
+println(string.byteLen(code))
+println(totp.verifyAt(testSecret, code, unixSeconds, 30, 8, 0))

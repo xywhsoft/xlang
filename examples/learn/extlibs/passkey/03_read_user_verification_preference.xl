@@ -1,0 +1,12 @@
+// xl run examples/learn/extlibs/passkey/03_read_user_verification_preference.xl
+// 需要 Windows 发行目录的 passkey 1.0.0。
+// 预期输出 preferred；required。
+// 把登录偏好编号从 2 改成 0，比较两端显示的策略名。
+
+import passkey
+
+// 这些编号由当前包定义。WebAuthn 选项的值是输出中的文本。
+int registrationPreference = 1
+int signInPreference = 2
+println(passkey.uvName(registrationPreference))
+println(passkey.uvName(signInPreference))

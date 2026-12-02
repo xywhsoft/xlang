@@ -1,0 +1,13 @@
+// xl run examples/learn/extlibs/pkcs/01_encode_a_der_integer.xl
+// 需要 Windows 发行目录的 pkcs 1.0.0。
+// 预期输出 02017f；02020080；128。
+// 把第二个整数改成 255，观察正号字节仍然存在。
+
+import pkcs
+
+int value = 128
+println(pkcs.encodeInt(127))
+// 内容的首位表示符号。80 的最高位为 1，正数要先写 00。
+string encoded = pkcs.encodeInt(value)
+println(encoded)
+println(pkcs.decodeInt(encoded))

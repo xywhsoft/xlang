@@ -1,0 +1,19 @@
+// xl run examples/learn/extlibs/pkcs/04_keep_der_set_children_in_order.xl
+// 需要 Windows 发行目录的 pkcs 1.0.0。
+// 预期输出 3106020101020102；rejected。
+// 把第二组整数也按升序写，核对两组都能包装成 SET。
+
+import pkcs
+
+func showSet(int first, int second)
+    string children = pkcs.concat(pkcs.encodeInt(first), pkcs.encodeInt(second))
+    try
+        // 用同类型整数做 SET OF，接口会按每项的 DER 字节核对次序。
+        println(pkcs.wrapSet(children))
+    catch ValueError
+        println("rejected")
+    end
+end
+
+showSet(1, 2)
+showSet(2, 1)

@@ -1,0 +1,19 @@
+// xl run examples/learn/extlibs/pkcs/03_walk_two_der_children.xl
+// 需要 Windows 发行目录的 pkcs 1.0.0。
+// 预期输出 SEQUENCE；5；3；5。
+// 将第一个整数改成 128，核对内容变为 6 字节，第二项从偏移 4 开始。
+
+import pkcs
+
+int serial = 42
+string children = pkcs.concat(pkcs.encodeInt(serial), pkcs.encodeNull())
+string sequence = pkcs.wrapSequence(children)
+string content = pkcs.getContent(sequence)
+
+println(pkcs.tagName(sequence))
+println(pkcs.getLength(sequence))
+
+// 两个十六进制字符表示一个字节。nextOffset() 返回字节偏移。
+int second = pkcs.nextOffset(content, 0)
+println(second)
+println(pkcs.nextOffset(content, second))

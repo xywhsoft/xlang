@@ -1,0 +1,28 @@
+// xl run examples/learn/extlibs/xacme/01_keep_account_records_per_ca_directory.xl
+// 需要 Windows 发行目录的 xacme 1.0.0。
+// 预期输出 true；4。
+// 把 selected 从 firstDirectory 换成 secondDirectory，并把 expected 改成 second，核对长度是 12。
+
+import xacme
+
+func main(...) as int
+    string root = dir.temp()
+    try
+        string firstDirectory = "https://ca-first.example.test/directory"
+        string secondDirectory = "https://ca-second.example.test/directory"
+        // 用公开的占位文本观察存储。调用方提供真实账户时，只记录元数据。
+        string first = "demo"
+        string second = "demo-account"
+        assert xacme.Store.SaveAccount(root, firstDirectory, first)
+        assert xacme.Store.SaveAccount(root, secondDirectory, second)
+
+        string selected = firstDirectory
+        string expected = first
+        string stored = xacme.Store.LoadAccount(root, selected)
+        println(stored == expected)
+        println(string.byteLen(stored))
+    finally
+        assert dir.delete(root)
+    end
+    return 0
+end

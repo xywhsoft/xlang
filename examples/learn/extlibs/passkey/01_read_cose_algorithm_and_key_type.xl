@@ -1,0 +1,14 @@
+// xl run examples/learn/extlibs/passkey/01_read_cose_algorithm_and_key_type.xl
+// 需要 Windows 发行目录的 passkey 1.0.0。
+// 预期输出 ES256；EC2；Unknown。
+// 把第三次查询的编号换成 -257，查看对应的算法名称。
+
+import passkey
+
+// 日志可以同时保留原始编号和用于展示的名称。
+int algorithmId = -7
+int keyType = 2
+int unrecognized = 0
+println(passkey.coseAlgo(algorithmId))
+println(passkey.coseKty(keyType))
+println(passkey.coseAlgo(unrecognized))
