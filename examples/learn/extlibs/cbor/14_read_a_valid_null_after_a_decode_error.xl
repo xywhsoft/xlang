@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/extlibs/cbor/14_read_a_valid_null_after_a_decode_error.xl
+// 需要 Windows 或 Linux x64 发布目录中的 CBOR 1.0.0（ABI 1）。
+// 预期逐行输出 truncated、true。把第二份输入换成 f4，再观察结果是否等于 null。
+
+import cbor
+
+func main(...) as int
+    try
+        cbor.decode(cbor.fromHex("19"))
+    catch ValueError error
+        println("truncated")
+    end
+
+    var empty = cbor.decode(cbor.fromHex("f6"))
+    println(empty == null)
+    return 0
+end

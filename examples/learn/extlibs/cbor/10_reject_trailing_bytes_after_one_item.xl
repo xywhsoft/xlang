@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/cbor/10_reject_trailing_bytes_after_one_item.xl
+// 需要 Windows 或 Linux x64 发布目录中的 CBOR 1.0.0（ABI 1）。
+// 预期逐行输出 42、trailing bytes。删掉第二份输入末尾的 00，再验证它也返回 42。
+
+import cbor
+
+func main(...) as int
+    println(int(cbor.decode(cbor.fromHex("182a"))))
+    try
+        println(int(cbor.decode(cbor.fromHex("182a00"))))
+    catch ValueError error
+        println("trailing bytes")
+    end
+    return 0
+end

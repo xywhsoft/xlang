@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/extlibs/cbor/12_reject_a_repeated_map_key.xl
+// 需要 Windows 或 Linux x64 发布目录中的 CBOR 1.0.0（ABI 1）。
+// 预期逐行输出 duplicate key、2。把第一份报文第二个键改成 y，把代码从 6178 改为 6179，再读出 x。
+
+import cbor
+
+func main(...) as int
+    // 两个键都是文本 x，其值分别为 1 和 2。
+    try
+        var values = cbor.decode(cbor.fromHex("a2617801617802"))
+        println(int(values["x"]))
+    catch ValueError error
+        println("duplicate key")
+    end
+
+    var single = cbor.decode(cbor.fromHex("a1617802"))
+    println(int(single["x"]))
+    return 0
+end

@@ -9709,10 +9709,7 @@
       "extension": {
         "name": "cbor",
         "version": "1.0.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+      }
     },
     {
       "path": "extlibs/cbor/02_reject_short_input.xl",
@@ -9721,10 +9718,139 @@
       "extension": {
         "name": "cbor",
         "version": "1.0.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+      }
+    },
+    {
+      "path": "extlibs/cbor/03_compare_the_encoding_of_23_and_24.xl",
+      "title": "观察整数跨过单字节边界",
+      "stdout": "17\n1818\n",
+      "stderr": "",
+      "extension": {
+        "name": "cbor",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/cbor/04_encode_two_negative_integers.xl",
+      "title": "比较负整数的编码",
+      "stdout": "20\n3818\n-25\n",
+      "stderr": "",
+      "extension": {
+        "name": "cbor",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/cbor/05_preserve_the_maximum_unsigned_integer.xl",
+      "title": "无损往返最大的 uint64",
+      "stdout": "1bffffffffffffffff\ntrue\n",
+      "stderr": "",
+      "extension": {
+        "name": "cbor",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/cbor/06_relate_text_length_to_utf8_bytes.xl",
+      "title": "查看 UTF-8 文本的字节长度",
+      "stdout": "63e78cab\n猫\n",
+      "stderr": "",
+      "extension": {
+        "name": "cbor",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/cbor/07_round_trip_a_message_with_a_list.xl",
+      "title": "读回含数组的消息字典",
+      "stdout": "probe\nwarm\ntrue\n",
+      "stderr": "",
+      "extension": {
+        "name": "cbor",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/cbor/08_round_trip_bytes_without_text_conversion.xl",
+      "title": "无损往返零字节和非文本字节",
+      "stdout": "4300ff41\n00ff41\n",
+      "stderr": "",
+      "extension": {
+        "name": "cbor",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/cbor/09_distinguish_hex_input_from_cbor_input.xl",
+      "title": "单独识别十六进制文本错误",
+      "stdout": "invalid hex\n42\n",
+      "stderr": "",
+      "extension": {
+        "name": "cbor",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/cbor/10_reject_trailing_bytes_after_one_item.xl",
+      "title": "拒绝单项解码后的多余字节",
+      "stdout": "42\ntrailing bytes\n",
+      "stderr": "",
+      "extension": {
+        "name": "cbor",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/cbor/11_decode_an_indefinite_length_array.xl",
+      "title": "读取以结束标记收尾的数组",
+      "stdout": "1\n24\n82011818\n",
+      "stderr": "",
+      "extension": {
+        "name": "cbor",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/cbor/12_reject_a_repeated_map_key.xl",
+      "title": "拒绝重复的映射键",
+      "stdout": "duplicate key\n2\n",
+      "stderr": "",
+      "extension": {
+        "name": "cbor",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/cbor/13_compare_malformed_and_unsupported_items.xl",
+      "title": "区分错误编码和未建模的值",
+      "stdout": "malformed\nunsupported\n",
+      "stderr": "",
+      "extension": {
+        "name": "cbor",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/cbor/14_read_a_valid_null_after_a_decode_error.xl",
+      "title": "解码失败后读回合法的空值",
+      "stdout": "truncated\ntrue\n",
+      "stderr": "",
+      "extension": {
+        "name": "cbor",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
     },
     {
       "path": "extlibs/chardet/01_detect_text_encoding.xl",

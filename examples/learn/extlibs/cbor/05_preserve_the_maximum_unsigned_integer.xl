@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/cbor/05_preserve_the_maximum_unsigned_integer.xl
+// 需要 Windows 或 Linux x64 发布目录中的 CBOR 1.0.0（ABI 1）。
+// 预期逐行输出 1bffffffffffffffff、true。将 maximum 改为 9223372036854775808，核对最高位。
+
+import cbor
+
+func main(...) as int
+    uint64 maximum = uint64(18446744073709551615)
+    Buffer wire = cbor.encode(maximum)
+    println(cbor.toHex(wire))
+    println(cbor.decode(wire) == maximum)
+    return 0
+end

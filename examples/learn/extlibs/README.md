@@ -116,10 +116,9 @@
 - [编码并读回 BSON 文档](bson/01_encode_document.xl)
 - [连续解码两份 BSON 文档](bson/02_decode_documents.xl)
 
-### CBOR 1.0.0（Windows）
+### CBOR 1.0.0（Windows / Linux）
 
-- [比较整数值与 CBOR 编码字节](cbor/01_encode_integer.xl)
-- [在 CBOR 解码时处理截断输入](cbor/02_reject_short_input.xl)
+- [CBOR 数值、二进制和报文校验](cbor/README.md)
 
 ### MessagePack 1.0.0（Windows）
 

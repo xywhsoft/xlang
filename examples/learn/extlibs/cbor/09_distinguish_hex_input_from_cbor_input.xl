@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/extlibs/cbor/09_distinguish_hex_input_from_cbor_input.xl
+// 需要 Windows 或 Linux x64 发布目录中的 CBOR 1.0.0（ABI 1）。
+// 预期逐行输出 invalid hex、42。把输入 18 2a 改为 182a，验证整行十六进制文本可转换成缓冲区。
+
+import cbor
+
+func main(...) as int
+    try
+        Buffer wire = cbor.fromHex("18 2a")
+        println(cbor.toHex(wire))
+    catch IOError error
+        println("invalid hex")
+    end
+    Buffer valid = cbor.fromHex("182A")
+    println(int(cbor.decode(valid)))
+    return 0
+end

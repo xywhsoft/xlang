@@ -7,7 +7,7 @@ import toml
 bool rejected = false
 try
     toml.localDate(2025, 2, 29)
-catch ValueError
+catch ValueError error
     rejected = true
 end
 println(rejected)

@@ -7,7 +7,7 @@ import csv
 bool rejected = false
 try
     csv.parse("\"unfinished")
-catch CsvError
+catch CsvError error
     rejected = true
 end
 

@@ -8,7 +8,7 @@ auto writer = csv.create(maxField = 2)
 bool writeFailed = false
 try
     writer.write(["abc"])
-catch RangeError
+catch RangeError error
     writeFailed = true
 end
 println(writeFailed)
@@ -16,7 +16,7 @@ println(writeFailed)
 bool closeFailed = false
 try
     writer.close()
-catch RangeError
+catch RangeError error
     closeFailed = true
 end
 println(closeFailed)

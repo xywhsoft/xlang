@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/cbor/11_decode_an_indefinite_length_array.xl
+// 需要 Windows 或 Linux x64 发布目录中的 CBOR 1.0.0（ABI 1）。
+// 预期逐行输出 1、24、82011818。把报文里的 1818 改为 02，观察重新编码后的定长数组。
+
+import cbor
+
+func main(...) as int
+    // 9f 开始不定长数组，ff 结束数组。
+    var values = cbor.decode(cbor.fromHex("9f011818ff"))
+    println(int(values[0]))
+    println(int(values[1]))
+    println(cbor.toHex(cbor.encode(values)))
+    return 0
+end

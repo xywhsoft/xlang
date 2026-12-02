@@ -14,7 +14,7 @@ func main(...) as int
         bool rejected = false
         try
             toml.save(target, config, maxOutput = 5)
-        catch RangeError
+        catch RangeError error
             rejected = true
         end
 

@@ -8,7 +8,7 @@ var config = toml.parse("name = \"worker\"\n")
 bool rejected = false
 try
     toml.stringify(config, maxOutput = 5)
-catch RangeError
+catch RangeError error
     rejected = true
 end
 println(rejected)

@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/cbor/08_round_trip_bytes_without_text_conversion.xl
+// 需要 Windows 或 Linux x64 发布目录中的 CBOR 1.0.0（ABI 1）。
+// 预期逐行输出 4300ff41、00ff41。把有效载荷改为 0001，核对字节串长度和前导零。
+
+import cbor
+
+func main(...) as int
+    Buffer payload = cbor.fromHex("00ff41")
+    Buffer wire = cbor.encodeBytes(payload)
+    println(cbor.toHex(wire))
+
+    Buffer restored = cbor.decodeBytes(wire)
+    println(cbor.toHex(restored))
+    return 0
+end

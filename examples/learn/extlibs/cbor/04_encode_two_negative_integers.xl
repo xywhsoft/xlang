@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/cbor/04_encode_two_negative_integers.xl
+// 需要 Windows 或 Linux x64 发布目录中的 CBOR 1.0.0（ABI 1）。
+// 预期逐行输出 20、3818、-25。把 -25 改为 -24，观察编码缩短为单字节。
+
+import cbor
+
+func main(...) as int
+    println(cbor.toHex(cbor.encode(-1)))
+    Buffer wire = cbor.encode(-25)
+    println(cbor.toHex(wire))
+    println(int(cbor.decode(wire)))
+    return 0
+end

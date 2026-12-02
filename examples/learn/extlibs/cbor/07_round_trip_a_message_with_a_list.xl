@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/extlibs/cbor/07_round_trip_a_message_with_a_list.xl
+// 需要 Windows 或 Linux x64 发布目录中的 CBOR 1.0.0（ABI 1）。
+// 预期逐行输出 probe、warm、true。修改第二个状态文字并读回，也可以把下标改为 0 读取第一项。
+
+import cbor
+
+func main(...) as int
+    var message = {"id": "probe", "states": ["cold", "warm"], "ready": true}
+    Buffer wire = cbor.encode(message)
+
+    var restored = cbor.decode(wire)
+    println(string(restored["id"]))
+    println(string(restored["states"][1]))
+    println(bool(restored["ready"]))
+    return 0
+end

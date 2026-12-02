@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/cbor/06_relate_text_length_to_utf8_bytes.xl
+// 需要 Windows 或 Linux x64 发布目录中的 CBOR 1.0.0（ABI 1）。
+// 预期逐行输出 63e78cab、猫。把文本换成 é，观察首字节中的长度由 3 变成 2。
+
+import cbor
+
+func main(...) as int
+    Buffer wire = cbor.encode("猫")
+    println(cbor.toHex(wire))
+    println(string(cbor.decode(wire)))
+    return 0
+end

@@ -6,6 +6,7 @@
 
 | 原版脚本 | 逐课入口 | 原版中的深入内容 |
 | --- | --- | --- |
+| `data_format/cbor.xl` | [读回含数组的消息字典](cbor/07_round_trip_a_message_with_a_list.xl)、[往返零字节和非文本数据](cbor/08_round_trip_bytes_without_text_conversion.xl) | 原版往返带数组和布尔标记的配置，再编码并读回原始字节串。 |
 | `data_format/json_patch.xl` | [查找嵌套字段](json-patch/01_nested_pointer.xl)、[数组追加](json-patch/06_append_an_item_to_a_json_array.xl)、[合并删除](json-patch/12_remove_a_field_with_a_merge_patch.xl) | 原版组合多步补丁，打印修改结果，再核对输入文档。 |
 | `cli.xl` | [读取选项与默认值](cli/01_named_option.xl)、[识别未知选项](cli/02_reject_option.xl) | 原版还演示短选项、终端格式、位置参数与 `--` 分隔符。 |
 | `vcard.xl` | [读名片上的显示名](vcard/01_read_name.xl)、[展开折行](vcard/02_unfold_name.xl) | 原版生成带两个邮箱的联系人，并可用参数指定输出文件。 |

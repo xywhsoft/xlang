@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/extlibs/cbor/03_compare_the_encoding_of_23_and_24.xl
+// 需要 Windows 或 Linux x64 发布目录中的 CBOR 1.0.0（ABI 1）。
+// 预期逐行输出 17、1818。把两个整数分别改为 22 和 25，再比较编码的字节数。
+
+import cbor
+
+func main(...) as int
+    println(cbor.toHex(cbor.encode(23)))
+    println(cbor.toHex(cbor.encode(24)))
+    return 0
+end

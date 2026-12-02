@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/extlibs/cbor/13_compare_malformed_and_unsupported_items.xl
+// 需要 Windows 或 Linux x64 发布目录中的 CBOR 1.0.0（ABI 1）。
+// 预期逐行输出 malformed、unsupported。将第二个输入改为 f4，观察已支持的布尔值。
+
+import cbor
+
+func main(...) as int
+    // f8 16 是保留的编码，f8 20 表示本包未建模的简单值。
+    for hex in ["f816", "f820"]
+        try
+            println(cbor.decode(cbor.fromHex(hex)))
+        catch ValueError error
+            println("malformed")
+        catch NotImplementedError error
+            println("unsupported")
+        end
+    end
+    return 0
+end

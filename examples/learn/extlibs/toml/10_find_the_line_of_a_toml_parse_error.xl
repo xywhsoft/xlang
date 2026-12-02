@@ -7,7 +7,7 @@ import toml
 string text = "workers = 4\nname =\n"
 try
     toml.parse(text)
-catch TomlError
+catch ValueError error
     println(toml.errorLine())
     println(toml.errorColumn())
 end
