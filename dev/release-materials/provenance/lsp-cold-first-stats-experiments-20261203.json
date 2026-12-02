@@ -1,0 +1,390 @@
+{
+  "status": "performance-pending",
+  "version": "0.136",
+  "baseServerSha256": "9debf1a82cf8b5ec7bbca36db8f91de0bf735f7e187fb62ad00f5552467f6a9a",
+  "retainedRegression": {
+    "path": "ide/tests/analysis_ir_topology_test.c",
+    "sha256": "fa588eb15ae5adc40e88ec4b67dec22d2ee5c8a22974492dfefff6662eabb290",
+    "coverage": "Original verifier rejects modifications to all nine module statistics fields."
+  },
+  "profiles": {
+    "analysis": {
+      "result": {
+        "path": "E:/codex-test-materials/xlang-lsp-0186-cold-first-phases-20261203/windows-phase-results/result.json",
+        "sha256": "36fbb71cff32e4bd2d244bca6f1927f707d52ae0efc2f7b45f1ec6185b05666a"
+      },
+      "build": {
+        "path": "E:/codex-test-materials/xlang-lsp-0186-cold-first-phases-20261203/windows-phase-probe/build-result.json",
+        "sha256": "312730ca44bf0de8d5bd414fae1e704a09ade82e9d7e0a1547b84c88224ac246"
+      },
+      "driver": {
+        "path": "E:/codex-test-materials/xlang-lsp-0186-cold-first-phases-20261203/run-phases.py",
+        "sha256": "91b317eedfac4a490a82dee1c3531cfafe3aec2d5d5fd7c00794c37d3e9a8ed8"
+      },
+      "processes": 48,
+      "requests": 96
+    },
+    "typedIR": {
+      "result": {
+        "path": "E:/codex-test-materials/xlang-lsp-0186-cold-first-phases-20261203/windows-ir-pass-results/result.json",
+        "sha256": "e573600b6a52699ad15bbdabea607b17ee7e6d5b725b6b0d76b4beb73c5586ce"
+      },
+      "build": {
+        "path": "E:/codex-test-materials/xlang-lsp-0186-cold-first-phases-20261203/windows-ir-pass-probe/build-result.json",
+        "sha256": "e2880e73421df8a8079d35b0c9c9666a4576507fc0a1aa18690d39bf2cee2fb5"
+      },
+      "driver": {
+        "path": "E:/codex-test-materials/xlang-lsp-0186-cold-first-phases-20261203/run-ir-passes.py",
+        "sha256": "8a3ad9acee4766c4af6f097aadd69921604ea05e2dbac1e20ee39597e8252e7e"
+      },
+      "processes": 40,
+      "requests": 80
+    },
+    "semanticMemo": {
+      "result": {
+        "path": "E:/codex-test-materials/xlang-lsp-0186-cold-first-phases-20261203/windows-semantic-results/result.json",
+        "sha256": "1116d1c6117a923fe2fef78aa8050eaf925bb57114a45fab4d24019d00450abe"
+      },
+      "build": {
+        "path": "E:/codex-test-materials/xlang-lsp-0186-cold-first-phases-20261203/windows-semantic-probe-v2/build-result.json",
+        "sha256": "18fa8eddf66207e7d49b217b8f3f9c19ad847d038f8ad17ae2805af00f7a8166"
+      },
+      "driver": {
+        "path": "E:/codex-test-materials/xlang-lsp-0186-cold-first-phases-20261203/run-semantic.py",
+        "sha256": "1b64b64aeeb22472914f53f748fd3a09aace0cfe5a43d093b26c28bac12c427a"
+      },
+      "processes": 40,
+      "requests": 80
+    },
+    "nativeFunctionBodies": {
+      "result": {
+        "path": "E:/codex-test-materials/xlang-lsp-0186-cold-first-phases-20261203/windows-semantic-native-results/result.json",
+        "sha256": "7cc4a76f56105033c3af14ab68b33a15ae34d6660941cf134381f811a9f74cfc"
+      },
+      "build": {
+        "path": "E:/codex-test-materials/xlang-lsp-0186-cold-first-phases-20261203/windows-semantic-native-probe/build-result.json",
+        "sha256": "f1bccb07024eb0e6eaf9f684b3f0eefb0766e8146b4327a4042350a235c34935"
+      },
+      "driver": {
+        "path": "E:/codex-test-materials/xlang-lsp-0186-cold-first-phases-20261203/run-semantic-body.py",
+        "sha256": "66c6b19d270ca3009b006c30a981818cb4020a34e5849245d06f681178af80b4"
+      },
+      "processes": 20,
+      "requests": 20
+    }
+  },
+  "findings": {
+    "coldSmallImport": {
+      "coarseMedianMs": {
+        "semantics": 33.325900000000004,
+        "buildIR": 15.080449999999999,
+        "imports": 11.3167
+      },
+      "semanticDetailMedianMs": {
+        "nativeFunctionBodies": 29.8558,
+        "bodyBlock": 29.680300000000003,
+        "assign": 28.270699999999998,
+        "rhsMatch": 14.18875,
+        "rhsCheck": 12.76115
+      },
+      "assignmentCount": [
+        768
+      ]
+    },
+    "largeFirstEdit": {
+      "typedIRMedianMs": 165.8087,
+      "reusedIRFunctions": [
+        511
+      ],
+      "nativeIRMedianMs": {
+        "derivedPasses": 59.85785,
+        "verify": 54.9881,
+        "rawNodesAndCloseTypes": 22.9191,
+        "statistics": 4.153449999999999
+      }
+    }
+  },
+  "statisticsExperiments": {
+    "explicitOutputParameter": {
+      "disposition": "rejected for release qualification",
+      "sources": {
+        "frontend_ir.inc": {
+          "path": "E:/codex-test-materials/xlang-lsp-0187-verified-ir-stats-20261203/explicit-parameter-sources/frontend_ir.inc",
+          "sha256": "44e8f0797ae43daf4af930f75557664406c6d3424abf0206bea564d6eeb38856"
+        },
+        "native_current_ir_overlay.py": {
+          "path": "E:/codex-test-materials/xlang-lsp-0187-verified-ir-stats-20261203/explicit-parameter-sources/native_current_ir_overlay.py",
+          "sha256": "629a3d504bb09e7c323789f4122e5b2fcab3fad787e10efd5277cd32b956cfae"
+        },
+        "native_ir_stats_overlay.py": {
+          "path": "E:/codex-test-materials/xlang-lsp-0187-verified-ir-stats-20261203/explicit-parameter-sources/native_ir_stats_overlay.py",
+          "sha256": "0e8c4b2f8e7b1a7f0073797007c19e4ba6f30481c80448d0e18085e6280df4e3"
+        }
+      },
+      "builds": {
+        "windows": {
+          "path": "E:/codex-test-materials/xlang-lsp-0187-verified-ir-stats-20261203/windows-component-v2/build-result.json",
+          "sha256": "0e37c32d982f6a169a9cf8328d52e5a09d2c8d700d1742d0015a71584877be4b"
+        },
+        "linux": {
+          "path": "E:/codex-test-materials/xlang-lsp-0187-verified-ir-stats-20261203/linux-build-result.json",
+          "sha256": "a269d1fb5d9467c3f5fcbe8e3f164c6b3eb64f5db8d8384c5cfc8ad72231eefa"
+        }
+      },
+      "tests": {
+        "windows": {
+          "path": "E:/codex-test-materials/xlang-lsp-0187-verified-ir-stats-20261203/windows-native/result.json",
+          "sha256": "ce4676f2faff8c87712836e1c104e1ce558974c49eb5c0ccd4c6af29f964776a"
+        },
+        "linux": {
+          "path": "E:/codex-test-materials/xlang-lsp-0187-verified-ir-stats-20261203/linux-topology-result.json",
+          "sha256": "6507474a6ad8903c773e22b2d2337d9016e8f9ae3e01c5734452f7b809b4f71d"
+        }
+      },
+      "nativeTiming": {
+        "windows": {
+          "path": "E:/codex-test-materials/xlang-lsp-0187-verified-ir-stats-20261203/windows-native-timing/result.json",
+          "sha256": "1dee8ba77ebbc67b40e4fa003327e1d8f7540ea1dc8cdc8d397db3d0a1056502"
+        },
+        "linux": {
+          "path": "E:/codex-test-materials/xlang-lsp-0187-verified-ir-stats-20261203/linux-timing-result.json",
+          "sha256": "ac1a61eec438a878c34cee1c82309893946d57960264ca89bbfae7875671e569"
+        }
+      },
+      "nativeMedianPairedRatios": {
+        "windows": {
+          "short-literal": 1.032722177791145,
+          "short-conversions": 0.9370561759432567
+        },
+        "linux": {
+          "short-literal": 1.0264124832677899,
+          "short-conversions": 0.9746967098751342
+        }
+      },
+      "stdio": {
+        "path": "E:/codex-test-materials/xlang-lsp-0187-verified-ir-stats-20261203/cold-first-wire.json",
+        "sha256": "86e861fbe3084142eb9799ec5a278254768e8d42d9a74261616e1d3f77d0742b"
+      },
+      "cases": {
+        "32-imported-literal": {
+          "raw": {
+            "path": "E:/codex-test-materials/xlang-lsp-0187-verified-ir-stats-20261203/32-imported-literal/result.json",
+            "sha256": "1008d1b12c8a484f8c2dc61ef18175d0f4d5f0424ddd5c73586c51393eaeb90c"
+          },
+          "requests": 144,
+          "pairedIdenticalCounters": 72,
+          "gateCount": 8,
+          "failed": [
+            {
+              "name": "32-imported-literal/first/wireP50",
+              "actual": 15.9178,
+              "limit": 15.284115000000002,
+              "passed": false,
+              "baseline": 14.5563,
+              "ratio": 1.05
+            },
+            {
+              "name": "32-imported-literal/hot/wireP50",
+              "actual": 16.1042,
+              "limit": 15.165675,
+              "passed": false,
+              "baseline": 14.4435,
+              "ratio": 1.05
+            },
+            {
+              "name": "32-imported-literal/hot/wireP95",
+              "actual": 20.771,
+              "limit": 19.850145,
+              "passed": false,
+              "baseline": 18.9049
+            }
+          ],
+          "p50": {
+            "cold": {
+              "baseline": 68.1874,
+              "candidate": 68.7157
+            },
+            "first": {
+              "baseline": 14.5563,
+              "candidate": 15.9178
+            },
+            "hot": {
+              "baseline": 14.4435,
+              "candidate": 16.1042
+            }
+          }
+        },
+        "512-single-literal": {
+          "raw": {
+            "path": "E:/codex-test-materials/xlang-lsp-0187-verified-ir-stats-20261203/512-single-literal/result.json",
+            "sha256": "1bb6b12fd68c835e8f1db57d7a86859e71e9b106292bf6186c2cd86787e2bb9f"
+          },
+          "requests": 144,
+          "pairedIdenticalCounters": 72,
+          "gateCount": 8,
+          "failed": [],
+          "p50": {
+            "cold": {
+              "baseline": 1263.7467,
+              "candidate": 1308.0817
+            },
+            "first": {
+              "baseline": 283.6083,
+              "candidate": 243.3762
+            },
+            "hot": {
+              "baseline": 278.5788,
+              "candidate": 266.2085
+            }
+          }
+        }
+      }
+    },
+    "verificationScope": {
+      "disposition": "rejected for release qualification",
+      "sources": {
+        "frontend_ir.inc": {
+          "path": "E:/codex-test-materials/xlang-lsp-0188-scoped-ir-stats-20261203/scoped-sources/frontend_ir.inc",
+          "sha256": "d453680b3cda3493ad2c1a5e738abdd3f820554d29c8527fef2cfec599163ed9"
+        },
+        "native_current_ir_overlay.py": {
+          "path": "E:/codex-test-materials/xlang-lsp-0188-scoped-ir-stats-20261203/scoped-sources/native_current_ir_overlay.py",
+          "sha256": "629a3d504bb09e7c323789f4122e5b2fcab3fad787e10efd5277cd32b956cfae"
+        },
+        "native_ir_stats_overlay.py": {
+          "path": "E:/codex-test-materials/xlang-lsp-0188-scoped-ir-stats-20261203/scoped-sources/native_ir_stats_overlay.py",
+          "sha256": "8b1e7baf219e23e121a376ae38a3fba57424a6ba8ec91857c3e4c655104edd13"
+        }
+      },
+      "builds": {
+        "windows": {
+          "path": "E:/codex-test-materials/xlang-lsp-0188-scoped-ir-stats-20261203/windows-component-v2/build-result.json",
+          "sha256": "603e62814cc9d821d4f27d39504cc22fd57034889cdbe37073576151048338a6"
+        },
+        "linux": {
+          "path": "E:/codex-test-materials/xlang-lsp-0188-scoped-ir-stats-20261203/linux-build-result.json",
+          "sha256": "5857d1a787b08306f5a804f1b76655a11b4b8dce264bd55099a9ca9ff2c49c10"
+        }
+      },
+      "tests": {
+        "windows": {
+          "path": "E:/codex-test-materials/xlang-lsp-0188-scoped-ir-stats-20261203/windows-native/result.json",
+          "sha256": "4b7921d30577f5a14f60e3c3bb4807dd2fbb27f87fb2aa115f7e725283ec71bb"
+        },
+        "linux": {
+          "path": "E:/codex-test-materials/xlang-lsp-0188-scoped-ir-stats-20261203/linux-topology-result.json",
+          "sha256": "4907f30bf4327c3d15feecee7f7b21c9595446fa489d181767ac3840649cfef2"
+        }
+      },
+      "nativeTiming": {
+        "windows": {
+          "path": "E:/codex-test-materials/xlang-lsp-0188-scoped-ir-stats-20261203/windows-native-timing/result.json",
+          "sha256": "97adc84e8a6493b883618ede4d438286135530270368b808f2931e0984831c52"
+        },
+        "linux": {
+          "path": "E:/codex-test-materials/xlang-lsp-0188-scoped-ir-stats-20261203/linux-timing-result.json",
+          "sha256": "3eede1fdeb01a81466178dc1813c3ad72dd18f9e83edc0dff2a1b3755be96bb0"
+        }
+      },
+      "nativeMedianPairedRatios": {
+        "windows": {
+          "short-literal": 0.995184156762497,
+          "short-conversions": 1.0003985726733031
+        },
+        "linux": {
+          "short-literal": 0.8647698389200624,
+          "short-conversions": 0.976595655974144
+        }
+      },
+      "stdio": {
+        "path": "E:/codex-test-materials/xlang-lsp-0188-scoped-ir-stats-20261203/cold-first-wire.json",
+        "sha256": "bc952318ff7daa857f06cbaac33139908aba058d86c64472360dad504d3fbe37"
+      },
+      "cases": {
+        "32-imported-literal": {
+          "raw": {
+            "path": "E:/codex-test-materials/xlang-lsp-0188-scoped-ir-stats-20261203/32-imported-literal/result.json",
+            "sha256": "43a4a814faabc878571c5b229ac96332ca68282b61debadd78c47570d4ca873f"
+          },
+          "requests": 144,
+          "pairedIdenticalCounters": 72,
+          "gateCount": 8,
+          "failed": [
+            {
+              "name": "32-imported-literal/cold/wireP50",
+              "actual": 80.8437,
+              "limit": 78.464505,
+              "passed": false,
+              "baseline": 74.7281,
+              "ratio": 1.05
+            },
+            {
+              "name": "32-imported-literal/first/wireP50",
+              "actual": 16.8192,
+              "limit": 16.662555,
+              "passed": false,
+              "baseline": 15.8691,
+              "ratio": 1.05
+            },
+            {
+              "name": "32-imported-literal/hot/wireP50",
+              "actual": 16.8785,
+              "limit": 16.33191,
+              "passed": false,
+              "baseline": 15.5542,
+              "ratio": 1.05
+            }
+          ],
+          "p50": {
+            "cold": {
+              "baseline": 74.7281,
+              "candidate": 80.8437
+            },
+            "first": {
+              "baseline": 15.8691,
+              "candidate": 16.8192
+            },
+            "hot": {
+              "baseline": 15.5542,
+              "candidate": 16.8785
+            }
+          }
+        },
+        "512-single-literal": {
+          "raw": {
+            "path": "E:/codex-test-materials/xlang-lsp-0188-scoped-ir-stats-20261203/512-single-literal/result.json",
+            "sha256": "df1be95378128ef0a1f702f8e9b9cb6775ddf5e4efabb1bb5e6e64e9c079af1c"
+          },
+          "requests": 144,
+          "pairedIdenticalCounters": 72,
+          "gateCount": 8,
+          "failed": [
+            {
+              "name": "512-single-literal/cold/wireP50",
+              "actual": 1295.9959,
+              "limit": 1214.5634550000002,
+              "passed": false,
+              "baseline": 1156.7271,
+              "ratio": 1.05
+            }
+          ],
+          "p50": {
+            "cold": {
+              "baseline": 1156.7271,
+              "candidate": 1295.9959
+            },
+            "first": {
+              "baseline": 243.6304,
+              "candidate": 239.3767
+            },
+            "hot": {
+              "baseline": 237.5475,
+              "candidate": 237.9485
+            }
+          }
+        }
+      }
+    }
+  },
+  "evidenceNote": "Pass timings are inclusive within each separately run diagnostic probe."
+}

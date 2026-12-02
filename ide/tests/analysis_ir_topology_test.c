@@ -92,6 +92,16 @@ static int corpus(const char* source)
     }
     for(size_t i=0;i<module.childCount;++i){XL6_IrNodeId saved=module.children[i];module.children[i]=UINT32_MAX;
         CHECK(verifyPair(&module,0,1,0,0));module.children[i]=saved;}
+    size_t* stats[]={
+        &module.stats.nodeCount,&module.stats.typeCount,&module.stats.typedValueNodeCount,
+        &module.stats.resolvedCallCount,&module.stats.ownershipPlanCount,&module.stats.exitPlanCount,
+        &module.stats.blockCount,&module.stats.instructionCount,&module.stats.functionCount
+    };
+    for(size_t i=0;i<sizeof(stats)/sizeof(*stats);++i){
+        ++*stats[i];
+        CHECK(verifyPair(&module,0,1,0,1));
+        --*stats[i];
+    }
     char* after=moduleJson(&module);CHECK(after && !strcmp(before,after));xrtFree(before);xrtFree(after);
     ++modules;xl6IrModuleFree(&module);xl6ParseResultFree(&parsed);return 1;
 }
@@ -231,7 +241,7 @@ int main(void)
 {
 #ifdef XLS_NATIVE_IR_TOPOLOGY_OBSERVER
     if(!run())return 1;
-    printf("analysis_ir_topology_test passed:%u checks;%u modules,%u comparisons,%u guarded paths;single native topology validation,full diagnostic parity,allocation rejection,node/child and conversion ABI corruptions,unready/stage/cancellation guards and observer scope admission\n",checks,modules,comparisons,guarded);return 0;
+    printf("analysis_ir_topology_test passed:%u checks;%u modules,%u comparisons,%u guarded paths;single native topology validation,full diagnostic parity,allocation rejection,node/child and conversion ABI corruptions,statistics corruption rejection,unready/stage/cancellation guards and observer scope admission\n",checks,modules,comparisons,guarded);return 0;
 #else
     puts("analysis_ir_topology_test passed:observer unavailable in legacy native cohort");return 0;
 #endif
