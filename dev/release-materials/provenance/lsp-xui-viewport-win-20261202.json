@@ -1,0 +1,257 @@
+{
+  "stage": "xui-visible-source-ranges",
+  "platform": "win_x64",
+  "status": "passed",
+  "xge": {
+    "commit": "95e6d292fbfbad6413cec3df04c111b4fe99756a",
+    "branch": "codex/xui-inlay-viewport",
+    "sdk": {
+      "path": "E:/codex-test-materials/xlang-lsp-0171-code-viewport-20261202/windows-sdk/xge.dll",
+      "sha256": "4e317a895e59eb1a54dfd07a51a29f3b3d9a05261cba32684d9668b317a77111"
+    },
+    "build": {
+      "path": "E:/codex-test-materials/xlang-lsp-0171-code-viewport-20261202/windows-sdk/build-report.json",
+      "sha256": "8c78a46e4a9c9c8888d6e916a75b2800703d4974bf524874d9a58eb77e285387"
+    }
+  },
+  "xlangServer": {
+    "path": "E:/codex-test-materials/xlang-lsp-0170-inlay-verified-extents-20261202/windows-component/xlang-ls.exe",
+    "sha256": "77301b6fae9ab8108237a468e138b1f1807f085bdfcaf18c0f6e0dc0392d7744"
+  },
+  "guiControlTests": [
+    "xui_code_edit_viewport_test",
+    "xui_code_edit_test",
+    "xui_code_edit_padding_test",
+    "xui_code_edit_long_line_test",
+    "xui_code_edit_gutter_test",
+    "xui_style_code_edit_test"
+  ],
+  "tests": {
+    "path": "E:/codex-test-materials/xlang-lsp-0171-code-viewport-20261202/windows-viewport-verification-v3/result.json",
+    "sha256": "9b3ef9727b5e744c7c2166297134fef776fed53e17ed13e24fabecca31073807"
+  },
+  "beforeWrapRetention": {
+    "path": "E:/codex-test-materials/xlang-lsp-0171-code-viewport-20261202/windows-viewport-verification-v2/result.json",
+    "sha256": "e4958b53054a679acbdf38c0197726ca41fde75f8e4c5d427fe4543ad6002809"
+  },
+  "nativeCapture": {
+    "path": "E:/codex-test-materials/xlang-lsp-0171-code-viewport-20261202/windows-viewport-verification-v3/viewport-captures.log",
+    "sha256": "3613bb2dff400acd4687a49a656d745d20505a304a8e974eb572af29ed3ccc0f"
+  },
+  "protocolTranscript": {
+    "path": "E:/codex-test-materials/xlang-lsp-0171-code-viewport-20261202/windows-viewport-verification-v3/inlay-transcript.json",
+    "sha256": "4ab6e613bae961fecfa8585b7079208d229d73421010c5c7d0d90a1c67d407a0"
+  },
+  "viewports": [
+    {
+      "scene": "top",
+      "version": 1,
+      "ranges": [
+        [
+          0,
+          7
+        ]
+      ],
+      "hints": [
+        {
+          "position": {
+            "line": 0,
+            "character": 8
+          },
+          "label": ": int",
+          "kind": 1
+        },
+        {
+          "position": {
+            "line": 1,
+            "character": 8
+          },
+          "label": ": int",
+          "kind": 1
+        },
+        {
+          "position": {
+            "line": 2,
+            "character": 8
+          },
+          "label": ": int",
+          "kind": 1
+        },
+        {
+          "position": {
+            "line": 3,
+            "character": 8
+          },
+          "label": ": int",
+          "kind": 1
+        },
+        {
+          "position": {
+            "line": 4,
+            "character": 8
+          },
+          "label": ": int",
+          "kind": 1
+        },
+        {
+          "position": {
+            "line": 5,
+            "character": 8
+          },
+          "label": ": int",
+          "kind": 1
+        },
+        {
+          "position": {
+            "line": 6,
+            "character": 8
+          },
+          "label": ": int",
+          "kind": 1
+        }
+      ]
+    },
+    {
+      "scene": "folded",
+      "version": 1,
+      "ranges": [
+        [
+          0,
+          2
+        ],
+        [
+          11,
+          16
+        ]
+      ],
+      "hints": [
+        {
+          "position": {
+            "line": 0,
+            "character": 8
+          },
+          "label": ": int",
+          "kind": 1
+        },
+        {
+          "position": {
+            "line": 1,
+            "character": 8
+          },
+          "label": ": int",
+          "kind": 1
+        },
+        {
+          "position": {
+            "line": 11,
+            "character": 8
+          },
+          "label": ": int",
+          "kind": 1
+        },
+        {
+          "position": {
+            "line": 12,
+            "character": 8
+          },
+          "label": ": int",
+          "kind": 1
+        },
+        {
+          "position": {
+            "line": 13,
+            "character": 8
+          },
+          "label": ": int",
+          "kind": 1
+        },
+        {
+          "position": {
+            "line": 14,
+            "character": 8
+          },
+          "label": ": int",
+          "kind": 1
+        },
+        {
+          "position": {
+            "line": 15,
+            "character": 8
+          },
+          "label": ": int",
+          "kind": 1
+        }
+      ]
+    },
+    {
+      "scene": "bottom",
+      "version": 1,
+      "ranges": [
+        [
+          19,
+          27
+        ]
+      ],
+      "hints": [
+        {
+          "position": {
+            "line": 19,
+            "character": 8
+          },
+          "label": ": int",
+          "kind": 1
+        },
+        {
+          "position": {
+            "line": 20,
+            "character": 8
+          },
+          "label": ": int",
+          "kind": 1
+        },
+        {
+          "position": {
+            "line": 21,
+            "character": 8
+          },
+          "label": ": int",
+          "kind": 1
+        },
+        {
+          "position": {
+            "line": 22,
+            "character": 8
+          },
+          "label": ": int",
+          "kind": 1
+        },
+        {
+          "position": {
+            "line": 23,
+            "character": 8
+          },
+          "label": ": int",
+          "kind": 1
+        },
+        {
+          "position": {
+            "line": 24,
+            "character": 8
+          },
+          "label": ": int",
+          "kind": 1
+        },
+        {
+          "position": {
+            "line": 25,
+            "character": 8
+          },
+          "label": ": int",
+          "kind": 1
+        }
+      ]
+    }
+  ],
+  "inlineIdeRendering": "pending",
+  "matchedDistribution": "pending"
+}
