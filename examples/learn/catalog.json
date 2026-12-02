@@ -2847,6 +2847,176 @@
         }
       },
       {
+        "path": "extlibs/xui/code-editor/18_read_only_the_rows_in_the_viewport.xl",
+        "title": "读取视口里的行与各行字节范围",
+        "stdout": "0\n0\n3\n1\n4\n7\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/code-editor/19_compute_a_caret_position_after_scrolling.xl",
+        "title": "计算行列对应的光标位置并观察滚动",
+        "stdout": "16\n18\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/code-editor/20_turn_viewport_coordinates_into_a_text_offset.xl",
+        "title": "把视口坐标换算为行列与字节偏移",
+        "stdout": "1\n1\n5\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/code-editor/21_read_layout_after_closing_its_document.xl",
+        "title": "关闭文档后读回布局快照",
+        "stdout": "0\n3\n1\n8\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/code-editor/22_measure_two_gutters_and_the_text_area.xl",
+        "title": "用两条页边栏计算正文区域",
+        "stdout": "2\n60\n580\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/code-editor/23_hide_a_gutter_and_recover_the_width.xl",
+        "title": "隐藏页边栏并核对让出的宽度",
+        "stdout": "60\n44\n2\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/code-editor/24_track_an_inserted_line_and_clear_its_marker.xl",
+        "title": "查看新增行并清除行变更标记",
+        "stdout": "true\nfalse\ntrue\nnew line\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/code-editor/25_apply_a_foreground_to_keyword_tokens.xl",
+        "title": "通过主题修改关键字标记的前景色",
+        "stdout": "true\n4281558681\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/code-editor/26_match_a_shortcut_with_its_exact_modifiers.xl",
+        "title": "按按键和完整修饰键集合查找命令",
+        "stdout": "true\nfalse\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/code-editor/27_execute_select_all_on_standalone_models.xl",
+        "title": "在独立文档和选区模型中执行全选",
+        "stdout": "true\n0\n8\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/code-editor/28_pass_a_text_value_to_a_local_editor_command.xl",
+        "title": "把文本参数传给自定义编辑器命令",
+        "stdout": "true\nlesson note\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/code-editor/29_resolve_a_file_suffix_to_a_language.xl",
+        "title": "从文件后缀找到已注册的语言",
+        "stdout": "project-c\nProject C\n//\ntrue\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/code-editor/30_emit_one_token_from_a_lexer_callback.xl",
+        "title": "在词法回调中产生一个标记",
+        "stdout": "1\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/code-editor/31_compute_a_fold_range_from_the_document.xl",
+        "title": "让折叠回调使用文档的真实行数",
+        "stdout": "0\n2\n1\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/code-editor/32_pair_regex_tokenization_with_a_fold_provider.xl",
+        "title": "给同一种语言注册正则词法和折叠回调",
+      "stdout": "3\n1\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/code-editor/33_filter_local_completions_by_prefix.xl",
+        "title": "按输入前缀返回本地补全候选",
+        "stdout": "2\nprint\nprint()\nprintln\nprintln()\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/code-editor/34_read_hover_details_after_closing_the_editor.xl",
+        "title": "关闭编辑器后读取保留的悬停说明",
+        "stdout": "0\n5\nprint displays a value\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
         "path": "extlibs/xxhash/01_change_noncryptographic_seed.xl",
         "title": "用不同种子计算 XXH64",
         "stdout": "true\nfalse\n",

@@ -1,0 +1,35 @@
+// xl run examples/learn/extlibs/xui/code-editor/28_pass_a_text_value_to_a_local_editor_command.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出按行依次为 "true"、"lesson note"。
+// 把消息改成 review note，核对回调收到新的值。
+
+import xui
+
+func main(...) as int
+    auto proxy = xui.createProxy()
+    try
+        auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+        try
+            auto editor = ui.codeEditNative()
+            auto providers = editor.providers()
+            c_int command = xui.XUI_CODE_COMMAND_USER_BASE
+            string received = ""
+            providers.setValueCommandProvider(func(xui.CallbackWidget widget, c_int id,
+                xui.CallbackCodeCommandInput input, xui.CallbackInt handled) as c_int
+                if id != command then return xui.XUI_ERROR_UNSUPPORTED end
+                received = input.value() as string
+                handled.value = 1
+                return xui.XUI_OK
+            end)
+
+            string message = "lesson note"
+            println(providers.executeCommandWithValue(editor, command, message) == 1)
+            println(received)
+        finally
+            ui.close()
+        end
+    finally
+        proxy.close()
+    end
+    return 0
+end

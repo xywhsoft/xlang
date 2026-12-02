@@ -1,0 +1,30 @@
+// xl run examples/learn/extlibs/xui/code-editor/26_match_a_shortcut_with_its_exact_modifiers.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出按行依次为 "true"、"false"。
+// 把 lookupModifiers 改为 control，核对第二次查询也命中。
+
+import xui
+
+func findsSearch(xui.CodeCommandMap keys, c_uint modifiers) as bool
+    try
+        return keys.find(xui.XUI_KEY_F2, modifiers) == xui.XUI_CODE_COMMAND_OPEN_FIND
+    catch error
+        // 当前发行包把没有匹配的按键组合报告为 UNSUPPORTED。
+        assert error.code == xui.XUI_ERROR_UNSUPPORTED
+        return false
+    end
+end
+
+func main(...) as int
+    auto keys = xui.createCodeCommandMap()
+    try
+        c_uint control = c_uint(xui.XUI_MOD_CTRL)
+        keys.bind(xui.XUI_KEY_F2, control, xui.XUI_CODE_COMMAND_OPEN_FIND)
+        c_uint lookupModifiers = 0
+        println(findsSearch(keys, control))
+        println(findsSearch(keys, lookupModifiers))
+    finally
+        keys.close()
+    end
+    return 0
+end

@@ -1,0 +1,34 @@
+// xl run examples/learn/extlibs/xui/code-editor/21_read_layout_after_closing_its_document.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出按行依次为 "0"、"3"、"1"、"8"。
+// 把第二行文字改成 beans，核对保留在快照里的末尾偏移变成 9。
+
+import xui
+from xui import CodeLayoutSnapshot
+
+func capture() as CodeLayoutSnapshot
+    auto document = xui.createCodeDocument()
+    try
+        document.setText("tea\nrice")
+        xui.Rect viewport
+        viewport.fW = 80
+        viewport.fH = 36
+        return xui.captureCodeLayout(document, viewport, lineHeight = 18, charWidth = 8)
+    finally
+        document.close()
+    end
+end
+
+func main(...) as int
+    // 快照独立保存布局数据，原文档已经关闭。
+    auto saved = capture()
+    try
+        for row in saved.lines()
+            println(int(row.iLine))
+            println(int(row.iEndOffset))
+        end
+    finally
+        saved.close()
+    end
+    return 0
+end

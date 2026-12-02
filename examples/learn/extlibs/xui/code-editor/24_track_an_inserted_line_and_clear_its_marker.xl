@@ -1,0 +1,31 @@
+// xl run examples/learn/extlibs/xui/code-editor/24_track_an_inserted_line_and_clear_its_marker.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出按行依次为 "true"、"false"、"true"、"new line"。
+// 把追加到文档开头的文字改成 draft line，核对标记状态相同。
+
+import xui
+
+func main(...) as int
+    auto proxy = xui.createProxy()
+    try
+        auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+        try
+            auto editor = ui.codeEditNative()
+            auto document = editor.document()
+            document.setText("first line\nsecond line")
+            document.insert(0, "new line\n")
+            println(editor.getLineChange(0) == xui.XUI_CODE_LINE_CHANGE_ADDED)
+
+            // 清除编辑器的行标记后，文档仍处于已修改状态。
+            editor.clearLineChanges()
+            println(editor.getLineChange(0) == xui.XUI_CODE_LINE_CHANGE_ADDED)
+            println(document.getDirty() != 0)
+            println(string.split(document.getText(), "\n")[0])
+        finally
+            ui.close()
+        end
+    finally
+        proxy.close()
+    end
+    return 0
+end

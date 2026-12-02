@@ -1,0 +1,30 @@
+// xl run examples/learn/extlibs/xui/code-editor/18_read_only_the_rows_in_the_viewport.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出按行依次为 "0"、"0"、"3"、"1"、"4"、"7"。
+// 把视口高度加到 54，核对第三行的字节范围是 8 到 13。
+
+import xui
+
+func main(...) as int
+    auto document = xui.createCodeDocument()
+    try
+        document.setText("one\ntwo\nthree")
+        xui.Rect viewport
+        viewport.fW = 320
+        viewport.fH = 36
+        // 固定行高为 18，先给两行的高度。
+        auto layout = xui.captureCodeLayout(document, viewport, lineHeight = 18, charWidth = 8)
+        try
+            for row in layout.lines()
+                println(int(row.iLine))
+                println(int(row.iStartOffset))
+                println(int(row.iEndOffset))
+            end
+        finally
+            layout.close()
+        end
+    finally
+        document.close()
+    end
+    return 0
+end

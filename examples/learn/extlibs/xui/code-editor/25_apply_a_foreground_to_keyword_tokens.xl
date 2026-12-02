@@ -1,0 +1,24 @@
+// xl run examples/learn/extlibs/xui/code-editor/25_apply_a_foreground_to_keyword_tokens.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出按行依次为 "true"、"4281558681"。
+// 把颜色改为 0xFF224466，核对关键字读取到新的颜色值。
+
+import xui
+
+func main(...) as int
+    auto theme = xui.createCodeTheme()
+    try
+        auto style = theme.getStyle(xui.XUI_CODE_STYLE_KEYWORD)
+        c_uint foreground = c_uint(0xFF336699)
+        style.iForeground = foreground
+        theme.setStyle(xui.XUI_CODE_STYLE_KEYWORD, style)
+
+        // 词法种类仍是 KEYWORD，主题决定它使用的前景色。
+        auto keyword = theme.getTokenStyle(xui.XUI_CODE_TOKEN_KEYWORD)
+        println(keyword.iForeground == foreground)
+        println(int(keyword.iForeground))
+    finally
+        theme.close()
+    end
+    return 0
+end

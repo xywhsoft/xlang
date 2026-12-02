@@ -1,0 +1,23 @@
+// xl run examples/learn/extlibs/xui/code-editor/29_resolve_a_file_suffix_to_a_language.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出按行依次为 "project-c"、"Project C"、"//"、"true"。
+// 把注册名改成 Workshop C，核对仍通过相同后缀找到它。
+
+import xui
+
+func main(...) as int
+    auto languages = xui.createCodeLanguageRegistry()
+    try
+        languages.registerPlain("project-c", "Project C", xui.XUI_CODE_LEXER_BUILTIN_C,
+            ["projc"], lineComment = "//")
+        // 注册的名称、注释约定和词法器可通过后缀一起取回。
+        auto id, name, comment, _, _, lexer, _, _ = languages.findByExtension("projc")
+        println(id)
+        println(name)
+        println(comment ?? "")
+        println(lexer == xui.XUI_CODE_LEXER_BUILTIN_C)
+    finally
+        languages.close()
+    end
+    return 0
+end

@@ -1,0 +1,26 @@
+// xl run examples/learn/extlibs/xui/code-editor/20_turn_viewport_coordinates_into_a_text_offset.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出按行依次为 "1"、"1"、"5"。
+// 把 x 改为 17，核对列和字节偏移各加 1。
+
+import xui
+
+func main(...) as int
+    auto document = xui.createCodeDocument()
+    try
+        document.setText("one\ntwo\nthree")
+        xui.Rect viewport
+        viewport.fW = 80
+        viewport.fH = 54
+        int x = 9
+
+        // 固定字宽和行高后，点 (9,20) 对应第二行的第二个字符。
+        auto hit = xui.codeLayoutHitTest(c_float(x), 20, document, viewport, lineHeight = 18, charWidth = 8)
+        println(int(hit.iLine))
+        println(int(hit.iColumn))
+        println(int(hit.iOffset))
+    finally
+        document.close()
+    end
+    return 0
+end

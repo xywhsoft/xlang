@@ -1,0 +1,33 @@
+// xl run examples/learn/extlibs/xui/code-editor/32_pair_regex_tokenization_with_a_fold_provider.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出按行依次为 "3"、"1"。
+// 在第二行加入数字 2，核对词法区段从 3 增至 5，折叠仍有一组。
+
+import xui
+
+func foldWholeChapter(xui.CallbackCodeDocument document, xui.CallbackCodeFoldOutput output) as c_int
+    auto chapter = xui.CodeFoldRange()
+    chapter.iStartLine = 0
+    chapter.iEndLine = document.getLineCount() - 1
+    output.append(chapter)
+    return xui.XUI_OK
+end
+
+func main(...) as int
+    auto languages = xui.createCodeLanguageRegistry()
+    auto document = xui.createCodeDocument()
+    try
+        document.setText("Chapter 1\nFirst paragraph\nSecond paragraph")
+        // 数字各占一个区段，数字前后剩余的文字使用普通样式。
+        // 折叠回调单独按行计算范围。
+        languages.registerRegexWithCallbacks("notes", "Notes", ["note"], -1,
+            ruleNames = ["number"], patterns = ["[0-9]+"], kinds = [xui.XUI_CODE_TOKEN_NUMBER],
+            styles = [xui.XUI_CODE_STYLE_NUMBER], flags = [c_uint(0)], folder = foldWholeChapter)
+        println(int(languages.lex("notes", document)))
+        println(int(languages.fold("notes", document)))
+    finally
+        document.close()
+        languages.close()
+    end
+    return 0
+end

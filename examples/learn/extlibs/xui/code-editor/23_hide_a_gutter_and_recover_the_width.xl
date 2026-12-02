@@ -1,0 +1,24 @@
+// xl run examples/learn/extlibs/xui/code-editor/23_hide_a_gutter_and_recover_the_width.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出按行依次为 "60"、"44"、"2"。
+// 把 visible 改为 1，核对两条栏仍占用 60 个像素。
+
+import xui
+
+func main(...) as int
+    auto margins = xui.createCodeMargin()
+    try
+        margins.add(1, xui.XUI_CODE_MARGIN_LINE_NUMBER, 44)
+        margins.add(2, xui.XUI_CODE_MARGIN_CUSTOM, 16)
+        println(int(margins.getTotalWidth()))
+
+        int visible = 0
+        margins.setVisible(2, c_int(visible))
+        println(int(margins.getTotalWidth()))
+        // 隐藏只影响排版宽度。栏仍保留在模型中。
+        println(int(margins.getCount()))
+    finally
+        margins.close()
+    end
+    return 0
+end

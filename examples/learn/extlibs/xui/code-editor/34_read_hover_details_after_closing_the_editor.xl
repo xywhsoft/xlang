@@ -1,0 +1,41 @@
+// xl run examples/learn/extlibs/xui/code-editor/34_read_hover_details_after_closing_the_editor.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出按行依次为 "0"、"5"、"print displays a value"。
+// 把回调返回的说明改成 print displays text，核对快照保留新文本。
+
+import xui
+
+func main(...) as int
+    auto proxy = xui.createProxy()
+    try
+        auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+        try
+            auto editor = ui.codeEditNative()
+            assert editor.setText("print") == xui.XUI_OK
+            editor.setHoverProvider(func(xui.CallbackWidget widget, c_int offset,
+                xui.CodeHoverReply reply) as c_int
+                auto word = xui.CodeRange()
+                word.iStart = 0
+                word.iEnd = 5
+                reply.set(word, "print displays a value")
+                return xui.XUI_OK
+            end)
+
+            auto saved = editor.providers().captureHover(editor, 1)
+            try
+                editor.close()
+                auto word, description, _, _ = saved.info()
+                println(int(word.iStart))
+                println(int(word.iEnd))
+                println(description)
+            finally
+                saved.close()
+            end
+        finally
+            ui.close()
+        end
+    finally
+        proxy.close()
+    end
+    return 0
+end

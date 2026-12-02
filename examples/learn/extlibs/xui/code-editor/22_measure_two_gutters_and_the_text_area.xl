@@ -1,0 +1,30 @@
+// xl run examples/learn/extlibs/xui/code-editor/22_measure_two_gutters_and_the_text_area.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出按行依次为 "2"、"60"、"580"。
+// 把自定义栏宽改为 24，核对正文向右移到 68，宽度减到 572。
+
+import xui
+
+func main(...) as int
+    auto margins = xui.createCodeMargin()
+    try
+        margins.add(1, xui.XUI_CODE_MARGIN_LINE_NUMBER, 44)
+        int customWidth = 16
+        margins.add(2, xui.XUI_CODE_MARGIN_CUSTOM, c_float(customWidth))
+        xui.Rect viewport
+        viewport.fW = 640
+        viewport.fH = 480
+        auto layout = margins.captureLayout(viewport)
+        try
+            auto count, text = layout.getState()
+            println(int(count))
+            println(int(text.fX))
+            println(int(text.fW))
+        finally
+            layout.close()
+        end
+    finally
+        margins.close()
+    end
+    return 0
+end

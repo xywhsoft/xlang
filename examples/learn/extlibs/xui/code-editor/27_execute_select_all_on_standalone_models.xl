@@ -1,0 +1,28 @@
+// xl run examples/learn/extlibs/xui/code-editor/27_execute_select_all_on_standalone_models.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出按行依次为 "true"、"0"、"8"。
+// 把正文改为 tea beans，核对全选终点更新为 9。
+
+import xui
+
+func main(...) as int
+    auto document = xui.createCodeDocument()
+    try
+        document.setText("tea rice")
+        auto selection = xui.createCodeSelection()
+        try
+            // 把一个现成编辑器命令交给文档和选区，无需产生按键事件。
+            int handled = int(xui.executeCodeCommand(xui.XUI_CODE_COMMAND_SELECT_ALL,
+                document = document, selection = selection))
+            auto start, finish = selection.getRange()
+            println(handled == 1)
+            println(int(start))
+            println(int(finish))
+        finally
+            selection.close()
+        end
+    finally
+        document.close()
+    end
+    return 0
+end

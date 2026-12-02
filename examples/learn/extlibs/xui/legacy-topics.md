@@ -24,3 +24,15 @@
 | `code_tokens.xl`、`code_editor_tokens.xl` | [发布新版本后读取旧快照](code-editor/15_keep_a_token_snapshot_after_republishing.xl) | 窗口版复用编辑器持有的标记缓冲并读取其中的标记。 |
 | `code_annotations.xl`、`code_editor_annotations.xl` | [定位搜索高亮](code-editor/16_capture_a_search_highlight_at_an_offset.xl)、[读回诊断](code-editor/17_attach_one_diagnostic_to_a_byte_range.xl) | 窗口版还在边栏保存书签。 |
 | `code_diagnostics.xl` | [为字节范围附上诊断](code-editor/17_attach_one_diagnostic_to_a_byte_range.xl) | 原版按编辑器版本发布诊断，通过悬停查看详细消息。 |
+| `code_layout.xl` | [视口中的行](code-editor/18_read_only_the_rows_in_the_viewport.xl)、[光标坐标](code-editor/19_compute_a_caret_position_after_scrolling.xl)、[从坐标反查](code-editor/20_turn_viewport_coordinates_into_a_text_offset.xl)、[关闭文档后读取布局](code-editor/21_read_layout_after_closing_its_document.xl) | 原版把可见行和光标坐标放在同一个例子中。 |
+| `code_margin.xl`、`code_edit_margin.xl` | [计算正文区域](code-editor/22_measure_two_gutters_and_the_text_area.xl)、[隐藏一条栏](code-editor/23_hide_a_gutter_and_recover_the_width.xl) | 窗口版还在自定义栏处理点击并重绘。 |
+| `code_edit_line_margin.xl` | [读出并清除新增行标记](code-editor/24_track_an_inserted_line_and_clear_its_marker.xl) | 原版还设置行号的对齐方式。 |
+| `code_editor_theme.xl` | [从标记种类读回主题样式](code-editor/25_apply_a_foreground_to_keyword_tokens.xl) | 原版在窗口里展示修改后的着色。 |
+| `code_commands.xl` | [匹配完整的快捷键组合](code-editor/26_match_a_shortcut_with_its_exact_modifiers.xl)、[执行全选命令](code-editor/27_execute_select_all_on_standalone_models.xl) | 原版还重载默认快捷键并读取第一条绑定。 |
+| `code_command_value.xl`、`code_editor_commands.xl` | [把文本值传给命令](code-editor/28_pass_a_text_value_to_a_local_editor_command.xl)、[查找绑定](code-editor/26_match_a_shortcut_with_its_exact_modifiers.xl) | 窗口版用真实按键调用回调，并将文字插入文档。 |
+| `code_language_tools.xl` | [按后缀读回语言登记](code-editor/29_resolve_a_file_suffix_to_a_language.xl) | 原版继续用已登记的 C 词法器统计标记和折叠范围。 |
+| `code_language_callbacks.xl` | [用词法回调生成标记](code-editor/30_emit_one_token_from_a_lexer_callback.xl) | 原版展示前三个字节的标记。 |
+| `code_fold_provider.xl` | [从文档行数计算折叠范围](code-editor/31_compute_a_fold_range_from_the_document.xl) | 原版折叠其报告的整章内容。 |
+| `code_language_regex_folding.xl`、`code_editor_language.xl` | [组合正则词法与折叠回调](code-editor/32_pair_regex_tokenization_with_a_fold_provider.xl) | 窗口版把注册的正则规则交给具体编辑器，用于高亮标题。 |
+| `code_provider_set.xl`、`code_providers.xl` | [按前缀返回补全](code-editor/33_filter_local_completions_by_prefix.xl) | 窗口版从当前选区位置打开补全列表。 |
+| `code_edit_provider_snapshot.xl`、`code_pointer_hover.xl` | [关闭编辑器后读回悬停快照](code-editor/34_read_hover_details_after_closing_the_editor.xl) | 窗口版使用实际指针位置请求说明。 |

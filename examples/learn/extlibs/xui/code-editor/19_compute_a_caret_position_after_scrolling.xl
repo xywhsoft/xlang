@@ -1,0 +1,26 @@
+// xl run examples/learn/extlibs/xui/code-editor/19_compute_a_caret_position_after_scrolling.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出按行依次为 "16"、"18"。
+// 把 scrollY 改为 18，核对第二行的光标 Y 坐标变成 0。
+
+import xui
+
+func main(...) as int
+    auto document = xui.createCodeDocument()
+    try
+        document.setText("one\ntwo\nthree")
+        xui.Rect viewport
+        viewport.fW = 80
+        viewport.fH = 54
+        int scrollY = 0
+
+        // 行列从 0 开始。固定字符宽 8、行高 18，得到可手算的坐标。
+        auto caret = xui.codeLayoutCaretRect(1, 2, document, viewport,
+            scrollY = c_float(scrollY), lineHeight = 18, charWidth = 8)
+        println(int(caret.fX))
+        println(int(caret.fY))
+    finally
+        document.close()
+    end
+    return 0
+end

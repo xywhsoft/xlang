@@ -1,0 +1,33 @@
+// xl run examples/learn/extlibs/xui/code-editor/30_emit_one_token_from_a_lexer_callback.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出按行依次为 "1"。
+// 把正文改成 sa，核对不足三字节时回调返回零个标记。
+
+import xui
+
+func main(...) as int
+    auto languages = xui.createCodeLanguageRegistry()
+    auto document = xui.createCodeDocument()
+    try
+        languages.registerCallbacks("sample", "Sample", ["sample"],
+            lexer = func(xui.CallbackCodeDocument text, c_int first, c_int last,
+                xui.CallbackCodeTokenOutput output) as c_int
+                // 这个小规则给输入开头的三个字节标上关键字种类。
+                if first == 0 and text.getLength() >= 3 then
+                    auto token = xui.CodeToken()
+                    token.iStartOffset = 0
+                    token.iEndOffset = 3
+                    token.iKind = xui.XUI_CODE_TOKEN_KEYWORD
+                    token.iStyle = xui.XUI_CODE_STYLE_KEYWORD
+                    output.append(token)
+                end
+                return xui.XUI_OK
+            end)
+        document.setText("say hello")
+        println(int(languages.lex("sample", document)))
+    finally
+        document.close()
+        languages.close()
+    end
+    return 0
+end

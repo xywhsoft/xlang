@@ -39,6 +39,43 @@
 - [从指定字节位置读取搜索高亮范围](16_capture_a_search_highlight_at_an_offset.xl)
 - [为一个字节范围附上诊断并读回](17_attach_one_diagnostic_to_a_byte_range.xl)
 
+## 视口、光标与页边栏
+
+固定行高和字宽，让每个坐标都可以手算。先读可见行，再把行列换成光标坐标，或者从视口坐标反查文本位置。最后读布局快照、计算页边栏的宽度并查看行变更标记。
+
+- [读取视口里的行与各行字节范围](18_read_only_the_rows_in_the_viewport.xl)
+- [计算行列对应的光标位置并观察滚动](19_compute_a_caret_position_after_scrolling.xl)
+- [把视口坐标换算为行列与字节偏移](20_turn_viewport_coordinates_into_a_text_offset.xl)
+- [关闭文档后读回布局快照](21_read_layout_after_closing_its_document.xl)
+- [用两条页边栏计算正文区域](22_measure_two_gutters_and_the_text_area.xl)
+- [隐藏页边栏并核对让出的宽度](23_hide_a_gutter_and_recover_the_width.xl)
+- [查看新增行并清除行变更标记](24_track_an_inserted_line_and_clear_its_marker.xl)
+
+## 主题与编辑器命令
+
+从标记种类找到主题样式，再比较带修饰键和不带修饰键的绑定。随后直接对文档执行全选，并把一段文本作为值交给自定义命令。
+
+- [通过主题修改关键字标记的前景色](25_apply_a_foreground_to_keyword_tokens.xl)
+- [按按键和完整修饰键集合查找命令](26_match_a_shortcut_with_its_exact_modifiers.xl)
+- [在独立文档和选区模型中执行全选](27_execute_select_all_on_standalone_models.xl)
+- [把文本参数传给自定义编辑器命令](28_pass_a_text_value_to_a_local_editor_command.xl)
+
+## 语言注册、词法与折叠回调
+
+通过文件后缀读回语言登记。接着分别用词法回调输出标记、用折叠回调计算行范围，再把正则词法规则与折叠回调注册给同一种语言。
+
+- [从文件后缀找到已注册的语言](29_resolve_a_file_suffix_to_a_language.xl)
+- [在词法回调中产生一个标记](30_emit_one_token_from_a_lexer_callback.xl)
+- [让折叠回调使用文档的真实行数](31_compute_a_fold_range_from_the_document.xl)
+- [给同一种语言注册正则词法和折叠回调](32_pair_regex_tokenization_with_a_fold_provider.xl)
+
+## 补全与悬停
+
+用本地规则生成补全候选。悬停课在编辑器关闭后从已保存的快照读取字节范围和说明。
+
+- [按输入前缀返回本地补全候选](33_filter_local_completions_by_prefix.xl)
+- [关闭编辑器后读取保留的悬停说明](34_read_hover_details_after_closing_the_editor.xl)
+
 从 Windows 发行目录运行第一课。
 
 ```powershell

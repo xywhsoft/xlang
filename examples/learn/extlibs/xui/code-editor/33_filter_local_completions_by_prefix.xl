@@ -1,0 +1,47 @@
+// xl run examples/learn/extlibs/xui/code-editor/33_filter_local_completions_by_prefix.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出按行依次为 "2"、"print"、"print()"、"println"、"println()"。
+// 把 prefix 改为 ex，核对本课规则返回零个候选。
+
+import xui
+
+func main(...) as int
+    auto proxy = xui.createProxy()
+    try
+        auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+        try
+            auto editor = ui.codeEditNative()
+            auto providers = xui.createCodeProviderSet()
+            try
+                providers.setCompletionProvider(func(xui.CallbackWidget widget, c_int offset,
+                    xui.CodeCompletionReply reply) as c_int
+                    if reply.prefix() == "pr" then
+                        reply.add("print", insertText = "print()")
+                        reply.add("println", insertText = "println()")
+                    end
+                    return xui.XUI_OK
+                end)
+
+                string prefix = "pr"
+                auto saved = providers.requestCompletion(editor, c_int(string.byteLen(prefix)), prefix, 8)
+                try
+                    println(int(saved.count()))
+                    for index in range(int(saved.count()))
+                        auto label, insertion, _, _, _, _, _, _, _, _, _ = saved.item(c_int(index))
+                        println(label)
+                        println(insertion ?? "")
+                    end
+                finally
+                    saved.close()
+                end
+            finally
+                providers.close()
+            end
+        finally
+            ui.close()
+        end
+    finally
+        proxy.close()
+    end
+    return 0
+end

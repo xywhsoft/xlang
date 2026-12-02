@@ -1,0 +1,32 @@
+// xl run examples/learn/extlibs/xui/code-editor/31_compute_a_fold_range_from_the_document.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出按行依次为 "0"、"2"、"1"。
+// 去掉最后一行，核对回调返回的终点从 2 变为 1。
+
+import xui
+
+func main(...) as int
+    auto document = xui.createCodeDocument()
+    auto folds = xui.createCodeFoldState()
+    try
+        document.setText("Chapter 1\nFirst paragraph\nSecond paragraph")
+        folds.buildFromProvider(document,
+            func(xui.CallbackCodeDocument text, xui.CallbackCodeFoldOutput output) as c_int
+                auto block = xui.CodeFoldRange()
+                block.iStartLine = 0
+                block.iEndLine = text.getLineCount() - 1
+                output.append(block)
+                return xui.XUI_OK
+            end)
+
+        auto block = folds.getRange(0)
+        println(int(block.iStartLine))
+        println(int(block.iEndLine))
+        folds.foldAll()
+        println(int(folds.visibleLineCount(document.getLineCount())))
+    finally
+        folds.close()
+        document.close()
+    end
+    return 0
+end
