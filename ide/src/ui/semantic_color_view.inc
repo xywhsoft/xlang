@@ -134,6 +134,7 @@ static int takeColors(xide_language_view* v,xvalue* message)
 }
 void xideLanguageViewDocumentChanged(xide_app* app,xide_document* d)
 {
+ inlaysDocumentChanged(app?app->languageView:NULL,d);
  if(app&&app->languageView&&d)xideEditRequestInvalidate(app->languageView->editRequest,XIDE_EDIT_REQUEST_DOCUMENT);
  if(app && d && callsBusy(app->languageView) && !callsCurrent(app->languageView))
   callDiscard(app->languageView,"源码已变化，请重新查询调用层级。");

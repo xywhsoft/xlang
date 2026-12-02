@@ -34,6 +34,12 @@ $flags = @('-std=c11','-Wall','-Wextra','-Werror','-Wno-unused-parameter','-DXGE
 $sdkManifest = Get-Content -LiteralPath (Join-Path $sdkRoot 'sdk_manifest.json') -Raw | ConvertFrom-Json
 if ($sdkManifest.xrtDirectory) { $flags += '-I' + (Join-Path $sdkRoot $sdkManifest.xrtDirectory) }
 if ($sdkManifest.configurationHeader) { $flags += @('-include', (Join-Path $sdkRoot $sdkManifest.configurationHeader)) }
+$xuiHeader = Get-Content -LiteralPath (Join-Path $sdkRoot 'xui.h') -Raw
+$xuiInlays = $xuiHeader -match '\bxuiCodeEditGetVisibleLineRanges\s*\(' -and
+    $xuiHeader -match '\bxuiCodeEditApplyInlayHints\s*\('
+if ($xuiInlays) {
+    $flags += '-DXIDE_ENABLE_XUI_INLAYS=1'
+}
 $flags += ('-DXIDE_ENABLE_C_LSP='+[int][bool]$EnableCLsp)
 $flags += '-I'+$objectRoot
 if ($Configuration -eq 'Release') { $flags += '-O2' } else { $flags += @('-O0','-g') }
@@ -331,5 +337,9 @@ if ($Tests) {
     $formattingObjects = $objects | Where-Object { $_ -notmatch 'src_ui_language_view\.c\.o$' }
     & $compiler @flags (Join-Path $ideRoot 'tests\formatting_view_test.c') @formattingObjects @libraries -o (Join-Path $releaseRoot 'formatting_view_test.exe')
     if ($LASTEXITCODE -ne 0) { throw 'IDE formatting fixture link failed.' }
+    if ($xuiInlays) {
+        & $compiler @flags (Join-Path $ideRoot 'tests\inlay_view_test.c') @formattingObjects @libraries -o (Join-Path $releaseRoot 'inlay_view_test.exe')
+        if ($LASTEXITCODE -ne 0) { throw 'IDE inlay hint fixture link failed.' }
+    }
 }
 Write-Output "Built: $(Join-Path $releaseRoot 'xlang_ide.exe') ($Configuration)"

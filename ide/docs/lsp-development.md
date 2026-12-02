@@ -562,7 +562,7 @@ Windows 完整 IDE 联调复验通过 13 项检查，功能矩阵通过 720 次�
 
 ### 标准插入提示
 
-原生语言服务支持 `textDocument/inlayHint`。对已检查的简单 `auto` 变量声明，它在名称末尾返回当前文档指定 UTF-16 范围内的推断类型。请求使用已有的可取消语义工作队列，复用检查快照中的类型和源码坐标。编辑版本或工作区上下文变化时，旧请求沿用原有失效规则。IDE 的内联显示仍待接入。
+原生语言服务支持 `textDocument/inlayHint`。对已检查的简单 `auto` 变量声明，它在名称末尾返回当前文档指定 UTF-16 范围内的推断类型。请求使用已有的可取消语义工作队列，复用检查快照中的类型和源码坐标。编辑版本或工作区上下文变化时，旧请求沿用原有失效规则。
 
 Windows x64 和 Linux x64 的候选各通过 50 组协议回归。插入提示的七个定向用例覆盖未保存文本、范围边界、BOM、CRLF、中文与补充平面字符、无效文档版本、语法错误和导入来源。Windows 配套 IDE 另通过 13 项联调。[插入提示验收](../../dev/release-materials/provenance/lsp-inlay-hint-types-20261202.json)
 
@@ -582,9 +582,13 @@ Linux x64 完整构建的 IDE SDK 同样通过这组联动测试。使用模拟�
 
 XGE 分支 `codex/xui-code-inlay` 的 `e7a64f13` 提供 `xuiCodeEditApplyInlayHints`。标签占用行布局宽度，光标和点击仍使用源码偏移。未改变提示的行继续复用布局，文档一旦编辑便清理旧标签。Linux 无窗口的 ASan 和 UBSan 测试覆盖同位置多标签、Unicode、软折行、横向滚动、折叠、撤销及补全共存。
 
-给视口联动工具加上 `--paint` 可验证支持内联提示的 SDK。它将真实语言服务的 UTF-16 坐标通过 IDE 的转换代码映射到源码偏移，再检查 CodeEdit 依次绘制了四组共 28 条标签。旧版本的请求和绘制批次均被拒绝。此验证使用模拟绘制接口，IDE 的请求调度与发布包仍需验收。[LSP 到 CodeEdit 绘制验收](../../dev/release-materials/provenance/lsp-xui-native-inlay-20261202.json)
+给视口联动工具加上 `--paint` 可验证支持内联提示的 SDK。它将真实语言服务的 UTF-16 坐标通过 IDE 的转换代码映射到源码偏移，再检查 CodeEdit 依次绘制了四组共 28 条标签。模拟绘制测试同时核对旧版本请求和绘制批次的拒绝结果。[LSP 到 CodeEdit 绘制验收](../../dev/release-materials/provenance/lsp-xui-native-inlay-20261202.json)
 
 完整 Windows 和 Linux IDE SDK 用同一场景通过联动验收，分别通过七项和六项 CodeEdit 回归。相同提示重发和相邻行提示变化均复用未变化行的测量结果。Windows 模拟绘制的十万行样本，每次滚动一行并更新 54 条可见提示。两组各 400 次的提示提交 P95 为 0.049–0.054 ms，绘制准备 P95 为 0.286–0.299 ms。[跨平台 SDK 与滚动延迟验收](../../dev/release-materials/provenance/lsp-xui-inlay-sdk-matrix-20261202.json)
+
+IDE 在窗口和语言服务均支持内联提示时，为活动的 xlang 文档请求可见行段，视口稳定 65 ms 后才发出请求。已取得结果的可见范围继续复用，折叠后的各段按批提交。XRT 工作线程以已同步文本完成 JSON 请求准备、UTF-16 坐标转换和结果排序。界面发布前核对文档身份、修订、连接和视口，编辑、IME、关闭文件和依赖失效时会撤销旧提示。
+
+Windows 配套 IDE 候选以真实语言服务验证首屏、滚动、折叠、文末无换行、未保存编辑、迟到响应、撤销、IME 和切换到 C 文件后的编辑。候选 GUI 也通过六个真实窗口启动场景。[IDE 内联提示验收](../../dev/release-materials/provenance/lsp-ide-inlay-view-20261202.json)
 
 ### 工作区关闭后的语法缓存回收
 

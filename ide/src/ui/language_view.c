@@ -101,6 +101,7 @@ struct xide_language_view {
  uint64_t syncToken,syncSerial,syncSession,syncDeadline,syncWatchRevision;int syncMode,syncSubmitted;
  xide_automatic_diagnostics* autoView;int autoEnabled,autoProbed,autoManual,analysisRequired;
  struct xide_color_view* colors;
+ struct xide_inlay_view* inlays;
  char message[768];
 };
 static void sourceChanged(xide_language_view* v,int resetClient)
@@ -192,6 +193,14 @@ static int colorsAdvertise(xide_language_view* v,xvalue* textDocument);
 static void colorsCapabilities(xide_language_view* v,const xvalue* capabilities);
 static int takeColors(xide_language_view* v,xvalue* message);
 static void pollColors(xide_app* app);
+static int inlaysAdvertise(xvalue* textDocument);
+static void inlaysCapabilities(xide_language_view* v,const xvalue* capabilities);
+static void inlaysInvalidate(xide_language_view* v);
+static void inlaysReset(xide_language_view* v);
+static void inlaysDestroy(xide_language_view* v);
+static void inlaysDocumentChanged(xide_language_view* v,xide_document* d);
+static int inlaysReceive(xide_language_view* v,xvalue** message,int id,size_t wireBytes);
+static void pollInlays(xide_language_view* v);
 static void clearSemantic(xide_app* app);
 static void clearHighlights(xide_language_view* v);
 static void suppressHighlights(xide_language_view* v);
@@ -261,7 +270,7 @@ static int automaticJump(xide_app* app,size_t token);
 static void clearDiagnostics(xide_app* app)
 {
  cancelSyncPlan(app->languageView);
- xide_language_view* v=app->languageView; clearSemantic(app); if(!v->autoEnabled && v->document && v->document->id==v->documentId && v->document->editor) xuiCodeAnnotationClearDiagnostics(xuiCodeEditGetAnnotations(v->document->editor));
+ xide_language_view* v=app->languageView; inlaysInvalidate(v); clearSemantic(app); if(!v->autoEnabled && v->document && v->document->id==v->documentId && v->document->editor) xuiCodeAnnotationClearDiagnostics(xuiCodeEditGetAnnotations(v->document->editor));
  for(size_t i=0;!v->autoEnabled && i<v->annotationCount;++i) if(v->annotations[i].document->id==v->annotations[i].id && v->annotations[i].document->editor) xuiCodeAnnotationClearDiagnostics(xuiCodeEditGetAnnotations(v->annotations[i].document->editor));
  v->annotationCount=0; xrtValueRelease(v->snapshotResult); v->snapshotResult=NULL;
  cancelQuery(v,v->definitionRequest); v->definitionRequest=v->definitionPending=0;
@@ -286,6 +295,7 @@ static void reset(xide_app* app)
  resetEditController(app->languageView);app->languageView->renameSupported=app->languageView->prepareSupported=0;xideRenamePrepareCancel(app->languageView->renamePrepare);
  ++app->languageView->highlightSession;
  colorsReset(app->languageView);
+ inlaysReset(app->languageView);
  xide_language_view* v=app->languageView;resetWorkspaceSearch(v);resetReferences(v);resetCalls(v);automaticReset(v); clearDiagnostics(app); xideLanguageClientStop(v->client); v->client=NULL;xrtValueRelease(v->analysisCatalog);v->analysisCatalog=NULL; free(v->compiler); free(v->directory); free(v->uri); free(v->path);
  v->format=(document_edit_intent){0};v->formatDocumentSupported=v->formatSelectionSupported=0;
  v->quickFix=(quick_fix_intent){0};v->quickFixSupported=0;
@@ -409,7 +419,7 @@ static int connectClientPath(xide_app* app,const char* path)
   int symbolReady=td && symbols && put(symbols,"hierarchicalDocumentSymbolSupport",xrtValueBool(true));
   if(symbolReady){symbolReady=put(td,"documentSymbol",symbols);symbols=NULL;}
   if(symbolReady && v->renamePrepare){xvalue* rename=xrtValueObject();symbolReady=rename && put(rename,"prepareSupport",xrtValueBool(true));if(symbolReady){symbolReady=put(td,"rename",rename);rename=NULL;}xrtValueRelease(rename);}
-  if(!symbolReady || !colorsAdvertise(v,td) || !quickFixAdvertise(capabilities,td) || !put(td,"callHierarchy",xrtValueObject())){xrtValueRelease(td);xrtValueRelease(symbols);xrtValueRelease(p);xrtValueRelease(options);xrtValueRelease(capabilities);xrtValueRelease(experimental);reset(app);free(directory);return 0;}
+  if(!symbolReady || !colorsAdvertise(v,td) || !inlaysAdvertise(td) || !quickFixAdvertise(capabilities,td) || !put(td,"callHierarchy",xrtValueObject())){xrtValueRelease(td);xrtValueRelease(symbols);xrtValueRelease(p);xrtValueRelease(options);xrtValueRelease(capabilities);xrtValueRelease(experimental);reset(app);free(directory);return 0;}
   if(v->autoView && !app->disableAutomaticDiagnostics) {
    xvalue* diagnostics=xrtValueObject();put(diagnostics,"versionSupport",xrtValueBool(true));put(td,"publishDiagnostics",diagnostics);
    put(experimental,"diagnosticInputProof",xrtValueBool(true));put(experimental,"diagnosticDependencyProof",xrtValueBool(true));put(experimental,"diagnosticOverlayProof",xrtValueBool(true));
@@ -557,7 +567,7 @@ void xideLanguageViewSettingsChanged(xide_app* app)
 {if(app && app->languageView){reset(app);automaticResume(app->languageView);xgeRenderRequest();}}
 void xideLanguageViewStop(xide_app* app) { if(app->languageView) {if(app->languageView->sourceToken || app->languageView->sourceDrain){app->languageView->sourceStop=1;sourceChanged(app->languageView,1);return;}automaticPause(app->languageView); suppressHighlights(app->languageView); reset(app); colorsStop(app->languageView); } }
 void xideLanguageViewDestroy(xide_app* app)
-{ xide_language_view* v=app->languageView; if(v) { if(xideLanguageEditApplyShutdown(app)!=XUI_OK)return;xideEditRequestInvalidate(v->editRequest,XIDE_EDIT_REQUEST_CONNECTION|XIDE_EDIT_REQUEST_ENDED);xideEditRequestRelease(v->editRequest);v->editRequest=NULL;xideLanguageClientStop(v->client);xideSourceJobUnlink(&v->editJob);xideEditControllerDestroy(v->editController);destroySymbolRename(v);xideRenamePrepareDestroy(v->renamePrepare);destroyWorkspaceSearch(v);colorsDestroy(v);automaticDestroy(v); xideSyncPlannerDestroy(v->syncPlanner);xideSyncResultRelease(v->syncReady);destroyReferences(v);destroyCalls(v);xideHighlightDecoderDestroy(v->highlightDecoder); xrtValueRelease(v->deferredMessage); xideHighlightResultRelease(v->highlightResult); xlsSyncDestroy(v->sync); free(v->compiler); free(v->directory); free(v->uri); free(v->path); free(v->packagePath); xrtValueRelease(v->diagnostics); xrtValueRelease(v->snapshotResult);xrtValueRelease(v->analysisCatalog); freeInputs(v); while(v->bindings) { semantic_editor_binding* next=v->bindings->next; free(v->bindings); v->bindings=next; } free(v); app->languageView=NULL; } }
+{ xide_language_view* v=app->languageView; if(v) { if(xideLanguageEditApplyShutdown(app)!=XUI_OK)return;xideEditRequestInvalidate(v->editRequest,XIDE_EDIT_REQUEST_CONNECTION|XIDE_EDIT_REQUEST_ENDED);xideEditRequestRelease(v->editRequest);v->editRequest=NULL;xideLanguageClientStop(v->client);xideSourceJobUnlink(&v->editJob);xideEditControllerDestroy(v->editController);destroySymbolRename(v);xideRenamePrepareDestroy(v->renamePrepare);destroyWorkspaceSearch(v);inlaysDestroy(v);colorsDestroy(v);automaticDestroy(v); xideSyncPlannerDestroy(v->syncPlanner);xideSyncResultRelease(v->syncReady);destroyReferences(v);destroyCalls(v);xideHighlightDecoderDestroy(v->highlightDecoder); xrtValueRelease(v->deferredMessage); xideHighlightResultRelease(v->highlightResult); xlsSyncDestroy(v->sync); free(v->compiler); free(v->directory); free(v->uri); free(v->path); free(v->packagePath); xrtValueRelease(v->diagnostics); xrtValueRelease(v->snapshotResult);xrtValueRelease(v->analysisCatalog); freeInputs(v); while(v->bindings) { semantic_editor_binding* next=v->bindings->next; free(v->bindings); v->bindings=next; } free(v); app->languageView=NULL; } }
 int xideLanguageViewCanCheck(xide_app* app) { return app && app->languageView && !app->languageView->sourceToken && !app->languageView->sourceDrain && !app->languageView->busy && eligible(app->activeDocument) && xideTaskViewCompiler(app); }
 int xideLanguageViewCanCheckCurrent(xide_app* app) {
 #if XIDE_ENABLE_C_LSP
@@ -891,13 +901,14 @@ void xideLanguageViewPoll(xide_app* app)
   const char *rpc=boundedString(get(m,"jsonrpc"),16),*method=boundedString(get(m,"method"),128); int id=0;
   if(v->autoEnabled && method && (!strcmp(method,"xlang/diagnosticDependencies") || !strcmp(method,"textDocument/publishDiagnostics"))) {automaticReceive(v,m,wireBytes);m=NULL;}
   else if(!rpc || strcmp(rpc,"2.0")) { snprintf(v->message,sizeof(v->message),"语言服务返回了无效 JSON-RPC 响应。"); reset(app); }
-  else if(method && !strcmp(method,"xlang/diagnosticsInvalidated")) {colorsInvalidate(v);if(v->autoEnabled) automaticGuard(v,get(m,"params"));else publishedInvalidation(app,get(m,"params"));}
+  else if(method && !strcmp(method,"xlang/diagnosticsInvalidated")) {colorsInvalidate(v);inlaysInvalidate(v);if(v->autoEnabled) automaticGuard(v,get(m,"params"));else publishedInvalidation(app,get(m,"params"));}
   else if(method && !strcmp(method,"textDocument/publishDiagnostics")) { if(!v->snapshotMode && !apply(app,get(m,"params"))) { snprintf(v->message,sizeof(v->message),"语言服务诊断范围无效；已撤销本次结果。"); reset(app); } }
   else if(v->autoEnabled && method && !strcmp(method,"window/logMessage")) {
    const char* message=boundedString(get(get(m,"params"),"message"),4096);
    if(message) {snprintf(v->message,sizeof(v->message),"xlang 后台分析：%.650s",message);if(app->activeDocument && !strcmp(app->activeDocument->language,"xlang")) xuiStatusBarSetItemText(app->statusBar,0,v->message);}
   }
   else if(takeColors(v,m)) {m=NULL;}
+  else if(!method && number(get(m,"id"),&id) && inlaysReceive(v,&m,id,wireBytes)) {}
   else if(number(get(m,"id"),&id)) {
    const xvalue* result=get(m,"result"),*error=get(m,"error"); const char* reason=boundedString(get(error,"message"),4096);
    if(id==1 && !v->initialized) {
@@ -926,6 +937,7 @@ void xideLanguageViewPoll(xide_app* app)
       int renameSchema=0;v->renameSupported=v->nativeBackend&&number(get(get(cap,"experimental"),"renameCandidate"),&renameSchema)&&renameSchema==1;
       bool prepare=false;const xvalue* rename=get(cap,"renameProvider");v->prepareSupported=v->renamePrepare&&v->nativeBackend&&xrtValueType(rename)==XVALUE_OBJECT&&xideMetaBool(get(rename,"prepareProvider"),&prepare)&&prepare;
       colorsCapabilities(v,cap);
+      inlaysCapabilities(v,cap);
       bool definition=false; v->definitionSupported=xideMetaBool(get(get(cap,"experimental"),"snapshotDefinition"),&definition) && definition;
       bool typeDefinition=false;v->typeDefinitionSupported=xideMetaBool(get(cap,"typeDefinitionProvider"),&typeDefinition) && typeDefinition;
       bool definitionProof=false; v->definitionProofSupported=xideMetaBool(get(get(cap,"experimental"),"definitionInputProof"),&definitionProof) && definitionProof;
@@ -991,6 +1003,7 @@ void xideLanguageViewPoll(xide_app* app)
  if(v->snapshotMode && v->automatic && v->recheckAt && !v->busy && GetTickCount64()>=v->recheckAt && v->document && v->document->open && v->document->id==v->documentId && canSnapshot(app,v->document)) checkMode(app,1,v->document);
  if(v->onDemandMode && v->semanticRefreshAt && !v->busy && GetTickCount64()>=v->semanticRefreshAt && canSnapshot(app,app->activeDocument)) { v->semanticRefreshAt=0; prepareSymbols(app); }
  pollSyncPlan(app);automaticPoll(app);pollDefinition(app); pollSemantic(app); pollHighlights(app);pollReferences(app);pollCalls(app);pollWorkspaceSearch(app);pollColors(app);
+ pollInlays(v);
  pollFormat(v);pollQuickFix(v);
  if(*v->message && (v->busy || app->activeDocument==v->document)) xuiStatusBarSetItemText(app->statusBar,0,v->message);
  if(v->busy || v->recheckAt || (v->semanticRefreshAt && canSnapshot(app,app->activeDocument))) xgeRenderRequest();
@@ -1125,7 +1138,7 @@ static int hoverEvent(xui_widget widget,const xui_event_t* event,void* user)
  semantic_editor_binding* b=user; xide_language_view* v=b->app->languageView; int index=-1;
  for(int i=0;i<8;++i) if(semanticEvents[i]==event->iType) index=i;
  if(event->iType==XUI_EVENT_IME_COMPOSITION) b->composing=event->bCompositionActive;
- if(event->iType==XUI_EVENT_IME_COMPOSITION) colorsInvalidate(v);
+ if(event->iType==XUI_EVENT_IME_COMPOSITION) {colorsInvalidate(v);inlaysInvalidate(v);}
  if(event->iType==XUI_EVENT_BLUR) b->composing=0;
  if(event->iType==XUI_EVENT_KEY_DOWN && event->iKey==XUI_KEY_ESCAPE) suppressHighlights(v);
  else if(event->iType==XUI_EVENT_KEY_DOWN || event->iType==XUI_EVENT_TEXT || event->iType==XUI_EVENT_POINTER_DOWN || event->iType==XUI_EVENT_BLUR || event->iType==XUI_EVENT_IME_COMPOSITION) clearHighlights(v);
@@ -1364,6 +1377,7 @@ static void pollHighlights(xide_app* app)
 #include "language_calls.inc"
 #include "workspace_search_view.inc"
 #include "semantic_color_view.inc"
+#include "inlay_hint_view.inc"
 #include "language_source_lease.inc"
 #include "edit_request_view.inc"
 #include "edit_controller_view.inc"

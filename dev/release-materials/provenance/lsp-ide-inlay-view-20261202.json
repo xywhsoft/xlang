@@ -1,0 +1,114 @@
+{
+  "status": "passed",
+  "scope": "Windows x64 private GUI candidate with matched IDE SDK and actual xlang-ls stdio connection",
+  "baseXlangCommit": "710155d1288d5de1b3d700039b6d0e1fa587f5b3",
+  "xgeCommit": "235a14c5bcaed799bc7bd15f73f9141c5abf8853",
+  "build": {
+    "path": "E:/codex-test-materials/xlang-lsp-0173-ide-inlays-20261202/candidate/ide/build/Release/gui-candidate-build-inputs.json",
+    "sha256": "f7b16211249828a734478723d60a8e5cceed9b8f2487c7e77b7c8e7af49c8617"
+  },
+  "sdk": {
+    "path": "E:/codex-test-materials/xlang-lsp-0173-ide-inlays-20261202/matched-rev/sdk/sdk_manifest.json",
+    "sha256": "f10fdb263f7a81dd1bead5b8e4b8ae7027ae96c76ab4a94e52412573aa7f93e8"
+  },
+  "sources": [
+    {
+      "path": "D:/GIT/x-lang/ide/src/ui/language_view.c",
+      "sha256": "eff1adb9773ad49d2f9acbfe975e74f0bbfc6c12974c1f0b714fab0ff9c63594"
+    },
+    {
+      "path": "D:/GIT/x-lang/ide/src/ui/semantic_color_view.inc",
+      "sha256": "690b817a8b01aa480fb140126aeda238d2c40cb2b80ddbbaa2e1a0d851f68daf"
+    },
+    {
+      "path": "D:/GIT/x-lang/ide/src/ui/inlay_hint_view.inc",
+      "sha256": "2a737299888af218f42975e840b78d875801ecddcdddb9d41300e4910f58a65a"
+    },
+    {
+      "path": "D:/GIT/x-lang/ide/tests/inlay_view_test.c",
+      "sha256": "e774eeae0cb68138763e1b3e0b799b7078f05dc319aeaabe053dbb95fce1996d"
+    }
+  ],
+  "runtime": {
+    "ide": {
+      "path": "E:/codex-test-materials/xlang-lsp-0173-ide-inlays-20261202/runtime/xlang_ide.exe",
+      "sha256": "420756f151aa1fd7d7c200c4314ea0d0612f4e9e1b769c86e599bf44dbd02762"
+    },
+    "server": {
+      "path": "E:/codex-test-materials/xlang-lsp-0173-ide-inlays-20261202/runtime/xlang-ls.exe",
+      "sha256": "77301b6fae9ab8108237a468e138b1f1807f085bdfcaf18c0f6e0dc0392d7744"
+    },
+    "xge": {
+      "path": "E:/codex-test-materials/xlang-lsp-0173-ide-inlays-20261202/runtime/xlang_ide_xge.dll",
+      "sha256": "3e1004d3f077d829959d28ba24e0ecb24920cd2e57cdb840d16b1a25d89a35c3"
+    },
+    "engine": [
+      {
+        "path": "D:/GIT/x-lang/release/win_x64/xl.exe",
+        "sha256": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d"
+      },
+      {
+        "path": "D:/GIT/x-lang/release/win_x64/xl.dll",
+        "sha256": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341"
+      },
+      {
+        "path": "D:/GIT/x-lang/release/win_x64/xlc.dll",
+        "sha256": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+      }
+    ]
+  },
+  "gui": {
+    "startup": {
+      "path": "E:/codex-test-materials/xlang-lsp-0173-ide-inlays-20261202/gui-startup/results.json",
+      "sha256": "3d29a3dc3ab04f40d8a4748d3dd23998641a25bc4f941d79e880ddc4785d8eda"
+    },
+    "startupCases": 6,
+    "nativeInlays": {
+      "path": "E:/codex-test-materials/xlang-lsp-0173-ide-inlays-20261202/inlay-test-run-v2.log",
+      "sha256": "c024dfb011fd01a8d48a5151f5f9b45860fba2d25e2d834b1add69aa812b9db5"
+    },
+    "nativeChecks": 234,
+    "publications": 8,
+    "fixtureExecutable": {
+      "path": "E:/codex-test-materials/xlang-lsp-0173-ide-inlays-20261202/runtime/inlay_view_test.exe",
+      "sha256": "3796a46c16680fe688d0756567e5df9040f3d57a0e4e098718acf5e6fa919487"
+    },
+    "screenshots": {
+      "inlay-top.png": {
+        "path": "E:/codex-test-materials/xlang-lsp-0173-ide-inlays-20261202/gui-inlay-test-v2/inlay-top.png",
+        "sha256": "d211aac120971f7892dfd122b76d89510994cce9087a3c2962eb745ad30fd6e4"
+      },
+      "inlay-edited.png": {
+        "path": "E:/codex-test-materials/xlang-lsp-0173-ide-inlays-20261202/gui-inlay-test-v2/inlay-edited.png",
+        "sha256": "360994bf96698825ad90783e9beabe238377e39a9e9087b39a482e625ad72309"
+      }
+    },
+    "coverage": [
+      "visible spans",
+      "folding",
+      "scroll",
+      "last line without newline",
+      "xlang typing",
+      "late response",
+      "undo",
+      "IME",
+      "C click-to-focus, Unicode input, backspace and undo"
+    ]
+  },
+  "stdio": {
+    "inlayHints": {
+      "path": "E:/codex-test-materials/xlang-lsp-0173-ide-inlays-20261202/stdio-inlay_hints/result.json",
+      "sha256": "21ddf9e6d54d7d27f597623db5cf36d7539ddc49282ac86b1f231228ecd12ee7"
+    },
+    "inlayHintCases": 9,
+    "completion": {
+      "path": "E:/codex-test-materials/xlang-lsp-0173-ide-inlays-20261202/stdio-native_completion/result.json",
+      "sha256": "90c5865864507d0f274ada21b16362f85d139d1d78113f4ec22790752a6e256a"
+    },
+    "completionCases": 18
+  },
+  "installedServerCapabilityProbe": {
+    "path": "E:/codex-test-materials/xlang-lsp-0173-ide-inlays-20261202/live-server-capabilities/result.json",
+    "sha256": "a733d80110a5ff0d28ec11db942efb20e86918aa4bc308a6cdd2d3aac1c6b205"
+  }
+}

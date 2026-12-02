@@ -122,6 +122,12 @@ if ($LASTEXITCODE -ne 0) { throw 'Startup cache ownership and actual interrupted
 $highlightCompiler=if ($CompilerPath) { $CompilerPath } else { Join-Path $releaseRoot 'absent-executor\xl.exe' }
 & python -X utf8 -B (Join-Path $PSScriptRoot 'check_highlight_view.py') --fixture (Join-Path $releaseRoot 'highlight_view_test.exe') --compiler $highlightCompiler --output (Join-Path $testRoot ('document-highlights-'+[Guid]::NewGuid().ToString('N')))
 if ($LASTEXITCODE -ne 0) { throw 'IDE semantic document highlight requests, guards, capacity and pixel gate failed.' }
+$guiInputs = Join-Path $ideRoot ('build\'+$Configuration+'\gui-build-inputs.json')
+if ((Test-Path -LiteralPath $guiInputs) -and
+    '-DXIDE_ENABLE_XUI_INLAYS=1' -in (Get-Content -Raw -LiteralPath $guiInputs | ConvertFrom-Json).flags) {
+    & (Join-Path $releaseRoot 'inlay_view_test.exe') (Join-Path $testRoot ('inlay-view-'+[Guid]::NewGuid().ToString('N'))) $highlightCompiler
+    if ($LASTEXITCODE -ne 0) { throw 'IDE visible inlay requests and stale response gate failed.' }
+}
 & (Join-Path $releaseRoot 'completion_frame_test.exe') (Join-Path $testRoot 'completion-frames') $highlightCompiler
 if ($LASTEXITCODE -ne 0) { throw 'Actual application-frame completion input/render gate failed.' }
 & (Join-Path $releaseRoot 'automatic_diagnostics_view_test.exe') (Join-Path $testRoot 'automatic-diagnostics-ui') (Join-Path $releaseRoot 'absent-executor\xl.exe')
