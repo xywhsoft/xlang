@@ -1,5 +1,5 @@
 // 运行 xl run examples/learn/extlibs/statistics/02_read_percentiles.xl
-// 需要 Windows 发行目录中的 Statistics 1.0.0。预期依次输出 30.0 和 40.0。
+// 需要发行目录中的 Statistics 1.0.0（ABI 1）。预期依次输出 30.0 和 40.0。
 // 分位点参数用 0 到 100 的数值。试着把第二个分位点从 75 改成 25。
 
 import statistics

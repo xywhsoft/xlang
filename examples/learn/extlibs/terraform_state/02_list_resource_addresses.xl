@@ -1,5 +1,5 @@
 // 在本目录运行 xl run 02_list_resource_addresses.xl -- sample-state.json
-// 需要 Windows 的 terraform_state 1.0.0。预期输出两个资源地址。
+// 需要发行目录中的 terraform_state 1.0.0（ABI 1）。预期输出两个资源地址。
 // 练习：修改第二个资源的 name，观察地址的最后一段。
 
 import terraform_state

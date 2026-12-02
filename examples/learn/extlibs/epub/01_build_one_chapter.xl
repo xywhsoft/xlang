@@ -1,5 +1,5 @@
 // 运行 xl run examples/learn/extlibs/epub/01_build_one_chapter.xl
-// 需要 Windows 发行目录中的 EPUB 1.0.0。预期依次输出 application/epub+zip 和 true。
+// 需要发行目录中的 EPUB 1.0.0（ABI 1）。预期依次输出 application/epub+zip 和 true。
 // 把书名改成 Recipe Notes，观察元数据检查。临时电子书会在结束时删除。
 
 import epub

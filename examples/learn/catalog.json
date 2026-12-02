@@ -5053,9 +5053,6 @@
         "path": "extlibs/terraform_state/01_read_state_header.xl",
         "title": "从状态文件读取版本和序列号",
         "stdout": "4\n17\nclassroom-state\n",
-        "platforms": [
-          "win_x64"
-        ],
         "files": [
           "sample-state.json"
         ],
@@ -5072,9 +5069,6 @@
         "path": "extlibs/terraform_state/02_list_resource_addresses.xl",
         "title": "列出根资源与模块内数据源的地址",
         "stdout": "terraform_data.inventory\nmodule.report.data.local_file.summary\n",
-        "platforms": [
-          "win_x64"
-        ],
         "files": [
           "sample-state.json"
         ],
@@ -5091,9 +5085,6 @@
         "path": "extlibs/terraform_state/03_select_instance_attributes.xl",
         "title": "按资源地址和位置读取实例属性",
         "stdout": "2\nsouth\ntrue\n",
-        "platforms": [
-          "win_x64"
-        ],
         "files": [
           "sample-state.json"
         ],
@@ -5110,9 +5101,6 @@
         "path": "extlibs/terraform_state/04_handle_missing_output.xl",
         "title": "读取输出记录并处理不存在的名称",
         "stdout": "inventory\nmissing\n",
-        "platforms": [
-          "win_x64"
-        ],
         "files": [
           "sample-state.json"
         ],
@@ -9576,10 +9564,7 @@
       "extension": {
         "name": "epub",
         "version": "1.0.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+      }
     },
     {
       "path": "extlibs/epub/02_check_navigation_and_chapters.xl",
@@ -9588,10 +9573,7 @@
       "extension": {
         "name": "epub",
         "version": "1.0.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+      }
     },
     {
       "path": "extlibs/fuzzy/01_compare_edit_distance.xl",
@@ -11298,10 +11280,7 @@
       "extension": {
         "name": "statistics",
         "version": "1.0.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+      }
     },
     {
       "path": "extlibs/statistics/02_read_percentiles.xl",
@@ -11310,10 +11289,7 @@
       "extension": {
         "name": "statistics",
         "version": "1.0.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+      }
     },
     {
       "path": "extlibs/stb-image-resize2/01_resize_grayscale.xl",

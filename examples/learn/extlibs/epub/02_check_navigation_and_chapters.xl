@@ -1,5 +1,5 @@
 // 运行 xl run examples/learn/extlibs/epub/02_check_navigation_and_chapters.xl
-// 需要 Windows 发行目录中的 EPUB 1.0.0。预期三行均为 true。
+// 需要发行目录中的 EPUB 1.0.0（ABI 1）。预期三行均为 true。
 // 把第二章正文的标题改成 Soup，比较第二行输出。临时电子书会在结束时删除。
 
 import epub

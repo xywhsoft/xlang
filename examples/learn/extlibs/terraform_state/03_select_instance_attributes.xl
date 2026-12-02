@@ -1,5 +1,5 @@
 // 在本目录运行 xl run 03_select_instance_attributes.xl -- sample-state.json
-// 需要 Windows 的 terraform_state 1.0.0。预期输出 2、south、true。
+// 需要发行目录中的 terraform_state 1.0.0（ABI 1）。预期输出 2、south、true。
 // 练习：读取位置 0 的实例，核对返回的 input 字段。
 
 import terraform_state

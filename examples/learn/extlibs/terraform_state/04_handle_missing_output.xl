@@ -1,5 +1,5 @@
 // 在本目录运行 xl run 04_handle_missing_output.xl -- sample-state.json
-// 需要 Windows 的 terraform_state 1.0.0。预期输出 inventory 和 missing。
+// 需要发行目录中的 terraform_state 1.0.0（ABI 1）。预期输出 inventory 和 missing。
 // 练习：把第二个查询改为 service_port，核对记录中的值。
 
 import terraform_state

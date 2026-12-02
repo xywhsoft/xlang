@@ -1,5 +1,5 @@
 // 在本目录运行 xl run 01_read_state_header.xl -- sample-state.json
-// 需要 Windows 的 terraform_state 1.0.0。预期输出 4、17、classroom-state。
+// 需要发行目录中的 terraform_state 1.0.0（ABI 1）。预期输出 4、17、classroom-state。
 // 练习：将配套 JSON 的 serial 改为 18，再读取一次。
 
 import terraform_state

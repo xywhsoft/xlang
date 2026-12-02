@@ -22,5 +22,9 @@
 | `data_format/ical.xl` | [生成 UTC 事件](ical/02_build_event.xl)、[保留重复规则](ical/08_preserve_a_recurrence_rule.xl)、[保存日历文件](ical/16_save_and_reload_a_calendar_file.xl) | 原版往返中文日程和重复规则，支持传入输出文件路径。 |
 | `data_format/rss.xl` | [生成 RSS](rss/02_build_feed.xl)、[生成 Atom](rss/07_build_an_atom_feed.xl)、[生成一份筛选后的订阅源](rss/10_build_a_feed_from_selected_xml_records.xl) | 原版先生成多条 RSS 条目，再以同一批记录构建 Atom。 |
 | `data_format/rss_pair.xl` | [生成 RSS](rss/02_build_feed.xl)、[识别并读取格式](rss/03_detect_rss_and_atom.xl) | 原版生成一条订阅记录并检查识别结果、条目数和标题。 |
+| `data_format/epub.xl` | [生成单章 EPUB](epub/01_build_one_chapter.xl)、[检查两章导航与正文](epub/02_check_navigation_and_chapters.xl) | 原版生成含中文标题的电子书，支持指定输出文件。 |
+| `net/terraform_state.xl` | [读取状态文件](terraform_state/README.md) | 原版在同一个程序里解析内联 JSON，再读取头字段、资源实例与输出。 |
+| `algo/statistics.xl` | [比较均值和中位数](statistics/01_mean_and_median.xl)、[读取分位值](statistics/02_read_percentiles.xl) | 原版加入样本标准差、直方图、相关系数和线性拟合。 |
+| `system/serial.xl` | [回环收发文本](serial/01_loopback_text.xl)、[保留零字节](serial/02_loopback_bytes.xl) | 原版还验证 UTF-8 的字节数、部分读取以及队列满时的写入结果。 |
 
 Redis 原版脚本可从仓库根目录用 `python tools/run_redis_live_example.py --help` 查阅运行条件。
