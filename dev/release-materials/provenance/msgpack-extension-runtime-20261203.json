@@ -1,0 +1,107 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "msgpack",
+  "status": "R",
+  "scope": "Native C and XLang MessagePack with linear map encoding and borrowed counted HEX input",
+  "installedOn": [
+    "win_x64",
+    "linux_x64"
+  ],
+  "mainlineModified": false,
+  "externalPublishPerformed": false,
+  "xlangPublicApiChanged": false,
+  "existingPublicCAbiChanged": false,
+  "addedCFunctions": [
+    "xmsgpack_from_hex_view"
+  ],
+  "remainingBlockers": [
+    "Release-wide IDE catalog compiler binding; unchanged local XLang signatures"
+  ],
+  "win": {
+    "checks": 70,
+    "aotSkipped": false,
+    "report": {
+      "path": "F:\\xlang-validation\\msgpack-linear-map-20261203\\windows\\build\\test\\msgpack_guard\\run_e50a18764f304a6384bc686ddb94695b.json",
+      "bytes": 647886,
+      "sha256": "a42c4508bad0e396f202a2af7cc1dd6ff61f147cdbfa89c55b6544a6bb669274"
+    }
+  },
+  "linux": {
+    "checks": 70,
+    "asanUbsan": true,
+    "report": {
+      "path": "F:\\xlang-validation\\msgpack-linear-map-20261203\\linux-jZ74vy\\xlang-msgpack-lZ61zm.report.txt",
+      "bytes": 572142,
+      "sha256": "0cf86b475b8d15fcab2e0afa88d94828ad2f5c7ec697332366bd6115e7fce9f9"
+    },
+    "inputs": {
+      "path": "F:\\xlang-validation\\msgpack-linear-map-20261203\\linux-jZ74vy\\xlang-msgpack-lZ61zm.inputs.sha256",
+      "bytes": 4711,
+      "sha256": "a23613d71a1d701d6d1fd04c767808319214bd67441743dada13b47f1aaeabba"
+    }
+  },
+  "ide": {
+    "checkedExistingEntries": 7,
+    "catalog": {
+      "path": "release/win_x64/data/commands.json",
+      "bytes": 21440706,
+      "sha256": "c9c7399a1113d3654d4f77e1cd83598a63a83861f999624e80fffa0b65ae21ca"
+    },
+    "changedByThisDelivery": false,
+    "globalGuard": {
+      "path": "F:/xlang-validation/msgpack-linear-map-20261203/catalog-guard.json",
+      "bytes": 134,
+      "sha256": "5670e3f5b3e45c9f0a6164e7697b6cab3b11062935b2b054c5a928c7067ca317"
+    }
+  },
+  "map": {
+    "entries": 4096,
+    "legacyStepperCount": 8390656,
+    "newStepperCount": 4096,
+    "outputsChecked": true,
+    "baseline": {
+      "path": "F:/xlang-validation/msgpack-linear-map-20261203/old-steps.txt",
+      "bytes": 98,
+      "sha256": "6d010ae98afdc1dc7fc9f35033b9c1d2182eaba83acde791091430d97a95302b"
+    },
+    "candidate": {
+      "path": "F:/xlang-validation/msgpack-linear-map-20261203/new-steps.txt",
+      "bytes": 123,
+      "sha256": "5d369298b1cb7a3cffa85bbc0c75026d7379799c54dec2c4eaa929f9defbdc0d"
+    }
+  },
+  "externalInterop": {
+    "platform": "win_x64",
+    "implementation": "msgpack==1.2.3",
+    "output": {
+      "path": "F:/xlang-validation/msgpack-linear-map-20261203/windows-interop.txt",
+      "bytes": 181,
+      "sha256": "c2c4526ef42423fe4b2f1e0601666e1a552e66ddd7e4ba78f688a6014e900cde"
+    }
+  },
+  "recovery": {
+    "packagePatch": {
+      "path": "dev\\extlibs\\msgpack\\qualification-20261203\\package.patch",
+      "bytes": 31234,
+      "sha256": "bf43f4b91ad3cd6b252f509371a27464bc2061e6ebf54b393bcf315b8a027e4a"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/msgpack-linear-map-20261203/msgpack-source-762e6be02e5a40709358c335e48b6e45.zip",
+      "bytes": 56327,
+      "sha256": "a499ce35994654610595d7b6a0bb0dd7522dade6c9dbc54ae75b5fa6dc965502"
+    },
+    "replayExact": true,
+    "zipRoundTripExact": true
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/msgpack-linear-map-20261203/site-762e6be02e5a40709358c335e48b6e45/extlibs/msgpack.html",
+    "bytes": 9376,
+    "sha256": "a0eac59e700135d7105a00e380b9f9e03fba8cba04f308695056b90d131239bc"
+  },
+  "notes": [
+    "The native encoder retains the map backing once and iterates in stable insertion order; no extra map copy, original language value projection remains.",
+    "The HEX success path borrows input without a NUL guard scan; XRT still validates and decodes HEX. Format failures alone run the additional diagnostic scan.",
+    "No wall-clock speedup claim. Existing C ABI, timestamp representation and XLang signatures remain unchanged."
+  ]
+}

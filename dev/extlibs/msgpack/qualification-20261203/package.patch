@@ -1,0 +1,571 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -51 +51 @@ assert msgpack.toHex(msgpack.encode(epoch)) == "d6ff00000000"</code></pre>
+-      <tr><td><code>encode(value) / decode(Buffer)</code></td><td>在 var 与 MessagePack 二进制之间转换。</td></tr>
++      <tr><td><code>encode(value) / decode(Buffer)</code></td><td>在 var 与 MessagePack 二进制之间转换；字典按插入顺序写出，使用一次线性遍历。</td></tr>
+@@ -53 +53 @@ assert msgpack.toHex(msgpack.encode(epoch)) == "d6ff00000000"</code></pre>
+-      <tr><td><code>toHex(Buffer) / fromHex(text)</code></td><td>诊断或固定测试向量；HEX 文本拒绝内嵌 NUL，C 文本入口按 128 MiB 限界扫描。</td></tr>
++      <tr><td><code>toHex(Buffer) / fromHex(text)</code></td><td>诊断或固定测试向量。输入借用计长文本，拒绝内嵌 NUL；C 可用 <code>xmsgpack_from_hex_view</code> 处理无终止符的片段。</td></tr>
+@@ -79,2 +79,2 @@ int main(void)
+-    <pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/msgpack/test/check.ps1
+-bash release/extlibs/msgpack/test/check.sh</code></pre>
++    <pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/msgpack/test/check.ps1
++bash release/linux_x64/extlibs/msgpack/test/check.sh</code></pre>
+diff --git a/examples/timestamp_frames_c.c b/examples/timestamp_frames_c.c
+--- a/examples/timestamp_frames_c.c
++++ b/examples/timestamp_frames_c.c
+@@ -34 +34 @@ int main(void)
+-    xbuffer* raw = xmsgpack_from_hex("00ff41");
++    xbuffer* raw = xmsgpack_from_hex_view(XRT_STR_LITERAL("00ff41"));
+diff --git a/msgpack_native.c b/msgpack_native.c
+--- a/msgpack_native.c
++++ b/msgpack_native.c
+@@ -139 +139 @@ static bool xmsgpack_object(xbuffer* pOutput, const xvalue* pValue, size_t iDept
+-    size_t i;
++    xvalueiter Iterator;
+@@ -146,4 +146,13 @@ static bool xmsgpack_object(xbuffer* pOutput, const xvalue* pValue, size_t iDept
+-    for (i = 0u; i < iCount; ++i) {
+-        xstrview Key;
+-        xvalue* pItem = xrtValueObjectAt(pValue, i, &Key);
+-        if (pItem == NULL || !xrtUtf8Valid(Key, NULL)) {
++    if (iCount == 0u) return true;
++    if (!xrtValueIterBegin(pValue, &Iterator)) return false;
++
++    // 保持插入顺序，避免每个索引重新遍历前缀。
++    for (size_t i = 0u; i < iCount; ++i) {
++        xvaluekey Key;
++        xvalue* pItem = xrtValueIterNext(&Iterator, &Key);
++        if (pItem == NULL) {
++            if (xrtGetError() == NULL)
++                xmsgpack_error(XERR_STATE, "MessagePack map changed during encoding");
++            goto fail;
++        }
++        if (!xrtUtf8Valid(Key.String, NULL)) {
+@@ -151 +160 @@ static bool xmsgpack_object(xbuffer* pOutput, const xvalue* pValue, size_t iDept
+-            return false;
++            goto fail;
+@@ -153,2 +162,3 @@ static bool xmsgpack_object(xbuffer* pOutput, const xvalue* pValue, size_t iDept
+-        if (!xmsgpack_length(pOutput, 0xa0u, 31u, 0xd9u, 0xdau, 0xdbu, Key.Size) ||
+-            !xmsgpack_append(pOutput, Key.Data, Key.Size) || !xmsgpack_value(pOutput, pItem, iDepth + 1u, pItems)) { return false; }
++        if (!xmsgpack_length(pOutput, 0xa0u, 31u, 0xd9u, 0xdau, 0xdbu, Key.String.Size) ||
++            !xmsgpack_append(pOutput, Key.String.Data, Key.String.Size) ||
++            !xmsgpack_value(pOutput, pItem, iDepth + 1u, pItems)) goto fail;
+@@ -155,0 +166 @@ static bool xmsgpack_object(xbuffer* pOutput, const xvalue* pValue, size_t iDept
++    xrtValueIterEnd(&Iterator);
+@@ -156,0 +168,7 @@ static bool xmsgpack_object(xbuffer* pOutput, const xvalue* pValue, size_t iDept
++
++fail: {
++    xerror* pFirst = xrtTakeError();
++    xrtValueIterEnd(&Iterator);
++    xrtSetErrorTake(pFirst);
++    return false;
++}
+@@ -512,0 +531,21 @@ xbuffer* xmsgpack_from_hex(cstr sText)
++xbuffer* xmsgpack_from_hex_view(xstrview Text)
++{
++    xbuffer* pResult;
++    xrtClearError();
++    if (Text.Size > 2u * XMSGPACK_MAX_BYTES) {
++        xmsgpack_error(XERR_RANGE, "MessagePack hex text exceeds the 128 MiB safety limit");
++        return NULL;
++    }
++    if (Text.Data == NULL && Text.Size != 0u) {
++        xmsgpack_error(XERR_ARGUMENT, "MessagePack hex text is missing");
++        return NULL;
++    }
++    pResult = xrtBufferFromHex(Text, 0u);
++    // 只在格式错误时检查 NUL，保留既有的语言诊断。
++    if (pResult == NULL && xrtErrorKind(xrtGetError()) == XERR_PROTOCOL &&
++        Text.Size != 0u && memchr(Text.Data, 0, Text.Size) != NULL) {
++        xmsgpack_error(XERR_VALUE, "MessagePack hex input contains an embedded NUL byte");
++    }
++    return pResult;
++}
++
+@@ -535,0 +575 @@ void* xmsgpack_from_hex_abi(cstr text) { return xmsgpack_from_hex(text); }
++void* xmsgpack_from_hex_view_abi(xstrview text) { return xmsgpack_from_hex_view(text); }
+diff --git a/msgpack_native.h b/msgpack_native.h
+--- a/msgpack_native.h
++++ b/msgpack_native.h
+@@ -13,0 +14,2 @@ xbuffer* xmsgpack_from_hex(cstr text);
++/* 同步借用计长文本；结果用 xrtBufferDestroy，文本无需 NUL 结尾。 */
++xbuffer* xmsgpack_from_hex_view(xstrview text);
+@@ -23,0 +26 @@ void* xmsgpack_from_hex_abi(cstr text);
++void* xmsgpack_from_hex_view_abi(xstrview text);
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,24 @@
++## 顺序字典编码与计长 HEX
++
++字典编码按插入顺序使用同一 XRT 迭代器，借用键和值，不再逐项从
++头扫描。编码字节、内嵌 NUL、配额和错误分类不变。迭代器只持有
++现有 XRT backing，成功和失败都会结束；语言层现有的 wire 投影没有
++变化。固定 4,096 项测试中，旧索引路径按实现会推进 8,390,656 次，
++新迭代器推进 4,096 次；这是遍历次数，不是耗时比。
++
++`msgpack.fromHex` 将计长文本直接交给 XRT 解码，不转换为 C
++字符串。成功路径不加 NUL 预扫，内嵌 NUL 仍报告 `ValueError`。
++C 的 `xmsgpack_from_hex_view(xstrview)` 接受非 NUL 结尾的片段，
++返回缓冲由 `xrtBufferDestroy` 释放；原零终止入口不变。
++双语 `examples/timestamp_frames` 范例的五行输出不变。
++
++从仓库根目录运行默认完整门禁：
++
++```powershell
++powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/msgpack/test/check.ps1
++```
++
++```sh
++bash release/linux_x64/extlibs/msgpack/test/check.sh
++```
++
+diff --git a/src/msgpack.xl b/src/msgpack.xl
+--- a/src/msgpack.xl
++++ b/src/msgpack.xl
+@@ -8 +8 @@ extern "xmsgpack_to_hex_abi" @owned func __to_hex(point data, c_size size) as st
+-extern "xmsgpack_from_hex_abi" func __from_hex(string text) as point
++extern "xmsgpack_from_hex_view_abi" @c_text_view(0) func __from_hex(string text) as point
+@@ -49,3 +48,0 @@ export func fromHex(string text) as Buffer
+-    if string.indexOf(text, "\0", false, string.byteLen(text), 1) >= 0 then
+-        throw ValueError "MessagePack hex input contains an embedded NUL byte"
+-    end
+diff --git a/test/bridge_paths.xl b/test/bridge_paths.xl
+new file mode 100644
+--- /dev/null
++++ b/test/bridge_paths.xl
+@@ -0,0 +1,32 @@
++import msgpack
++
++func main(...) as int
++    assert msgpack.fromHex("").len() == 0
++    assert msgpack.toHex(msgpack.fromHex(string.slice("zzFf4211", 2, 4))) == "ff42"
++    for text in ["\0", "c0\0", "c0\0ff", "z\0"]
++        bool rejected = false
++        try
++            msgpack.fromHex(text)
++        catch ValueError error
++            rejected = string.contains(error.message, "embedded NUL byte")
++        end
++        assert rejected, "embedded NUL error"
++    end
++    for text in ["a", "gg", "ff ff", "你好"]
++        bool rejected = false
++        try
++            msgpack.fromHex(text)
++        catch IOError error
++            rejected = string.contains(error.message, "HEX text")
++        end
++        assert rejected, "ordinary malformed HEX error"
++    end
++
++    // 键的插入顺序和内嵌 NUL 都必须原样写出。
++    var doc = {"b\0": [1, null], "a": true}
++    Buffer wire = msgpack.encode(doc)
++    assert msgpack.toHex(wire) == "82a262009201c0a161c3"
++    assert msgpack.decode(wire)["b\0"][1] == null
++    println("msgpack counted HEX and map order: PASS")
++    return 0
++end
+diff --git a/test/check_owned_codegen.py b/test/check_owned_codegen.py
+--- a/test/check_owned_codegen.py
++++ b/test/check_owned_codegen.py
+@@ -1 +1 @@
+-"""检查真实字符串返回函数的所有权路径，不只搜索跳板名称。"""
++"""检查真实文本输入长度与返回所有权。"""
+@@ -20 +20,10 @@ def check(source):
+-    print('MessagePack owned codegen: direct char* adoption, no payload copy, PASS')
++    readers = re.findall(r'^static xlir_result_xvalue \w+\([^;{]*\)\n\{.*?^\}',
++                         source, flags=re.MULTILINE | re.DOTALL)
++    calls = [body for body in readers if 'xmsgpack_from_hex_view_abi(' in body]
++    if len(calls) != 1 or calls[0].count('xmsgpack_from_hex_view_abi(') != 1:
++        raise ValueError('Missing, repeated or ambiguous counted input call')
++    if 'extern void* xmsgpack_from_hex_view_abi(xstrview);' not in source:
++        raise ValueError('Counted input must use xstrview')
++    if re.search(r'\b(?:xmsgpack_from_hex_abi|xlir_string_cstr|strlen|xrtStringIndexOf)\(', calls[0]):
++        raise ValueError('Unexpected NUL conversion or scan in counted input wrapper')
++    print('MessagePack codegen: owned char* output and borrowed counted input, PASS')
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -4,2 +4,2 @@ $ErrorActionPreference='Stop'
+-$root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
+-$pkg=Join-Path $root 'release/extlibs/msgpack'
++$root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
++$pkg=Join-Path $root 'release/win_x64/extlibs/msgpack'
+@@ -15 +15 @@ $python=if($command){$command.Source}else{$interpreter}
+-$xl=Join-Path $root 'release/xl.exe'
++$xl=Join-Path $root 'release/win_x64/xl.exe'
+@@ -20,2 +20,2 @@ $hashes=[ordered]@{}
+-$environment=@{XLANG_PACKAGE_PATH=Join-Path $root 'release/extlibs';PYTHONDONTWRITEBYTECODE='1'}
+-$flags=@('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/extlibs/msgpack')
++$environment=@{XLANG_PACKAGE_PATH=Join-Path $root 'release/win_x64/extlibs';PYTHONDONTWRITEBYTECODE='1'}
++$flags=@('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/win_x64/extlibs/msgpack')
+@@ -27,2 +27,2 @@ function InputPaths {
+-    Get-ChildItem -LiteralPath $pkg,(Join-Path $root 'release/include') -Recurse -File|ForEach-Object FullName
+-    foreach($path in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/xl.exe','release/xl.dll','release/xlc.dll',
++    Get-ChildItem -LiteralPath $pkg,(Join-Path $root 'release/win_x64/include') -Recurse -File|ForEach-Object FullName
++    foreach($path in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/win_x64/xl.exe','release/win_x64/xl.dll','release/win_x64/xlc.dll',
+@@ -30 +30 @@ function InputPaths {
+-        'test/cases/extlib_msgpack.xl','release/examples/extlibs/msgpack.xl')){Join-Path $root $path}
++        'test/cases/extlib_msgpack.xl','release/win_x64/examples/extlibs/data_format/msgpack.xl')){Join-Path $root $path}
+@@ -49,2 +49,2 @@ try {
+-    $nativeSource='release/extlibs/msgpack/msgpack_native.c'
+-    $null=Run 'public header' $gcc ($flags+$modules+@('-x','c','-fsyntax-only','release/extlibs/msgpack/msgpack_native.h'))
++    $nativeSource='release/win_x64/extlibs/msgpack/msgpack_native.c'
++    $null=Run 'public header' $gcc ($flags+$modules+@('-x','c','-fsyntax-only','release/win_x64/extlibs/msgpack/msgpack_native.h'))
+@@ -54 +54 @@ try {
+-    $null=Run 'selected XRT compile' $gcc ($flags+@('-c','release/extlibs/msgpack/test/xrt_runtime.c','-o',$runtime))
++    $null=Run 'selected XRT compile' $gcc ($flags+@('-c','release/win_x64/extlibs/msgpack/test/xrt_runtime.c','-o',$runtime))
+@@ -57,2 +57,2 @@ try {
+-    foreach($name in @('test_msgpack','test_boundaries','test_allocations','extensions_c')){
+-        $source="release/extlibs/msgpack/test/$name.c"
++    foreach($name in @('test_msgpack','test_boundaries','test_allocations','extensions_c','linear_map_c')){
++        $source="release/win_x64/extlibs/msgpack/test/$name.c"
+@@ -61 +61 @@ try {
+-        if($name -ne 'extensions_c'){$objects+=$native}
++        if($name -notin @('extensions_c','linear_map_c')){$objects+=$native}
+@@ -69,2 +69,2 @@ try {
+-    $null=Run 'GCC independent timestamp oracle' $python @('release/extlibs/msgpack/test/check_timestamps.py',$recordPath)
+-    $extensionSource='release/extlibs/msgpack/test/extensions_c.c'
++    $null=Run 'GCC independent timestamp oracle' $python @('release/win_x64/extlibs/msgpack/test/check_timestamps.py',$recordPath)
++    $extensionSource='release/win_x64/extlibs/msgpack/test/extensions_c.c'
+@@ -77 +77 @@ try {
+-    $null=Run 'TCC independent timestamp oracle' $python @('release/extlibs/msgpack/test/check_timestamps.py',$directPath)
++    $null=Run 'TCC independent timestamp oracle' $python @('release/win_x64/extlibs/msgpack/test/check_timestamps.py',$directPath)
+@@ -81 +81 @@ try {
+-        $source='release/extlibs/msgpack/examples/'+$pair[0]
++        $source='release/win_x64/extlibs/msgpack/examples/'+$pair[0]
+@@ -93,2 +93,2 @@ try {
+-    $language='release/extlibs/msgpack/examples/timestamp_frames.xl'
+-    $goldens[$language]=$goldens['release/extlibs/msgpack/examples/timestamp_frames_c.c']
++    $language='release/win_x64/extlibs/msgpack/examples/timestamp_frames.xl'
++    $goldens[$language]=$goldens['release/win_x64/extlibs/msgpack/examples/timestamp_frames_c.c']
+@@ -97 +97 @@ try {
+-    $paths='release/extlibs/msgpack/test/extensions.xl'
++    $paths='release/win_x64/extlibs/msgpack/test/extensions.xl'
+@@ -99 +99 @@ try {
+-    $owned='release/extlibs/msgpack/test/owned_text.xl'
++    $owned='release/win_x64/extlibs/msgpack/test/owned_text.xl'
+@@ -100,0 +101,2 @@ try {
++    $bridge='release/win_x64/extlibs/msgpack/test/bridge_paths.xl'
++    $null=Run 'XLang counted input and map bytes' $xl @('run',$bridge)
+@@ -104 +106 @@ try {
+-    $null=Run 'direct owned result path' $python @('release/extlibs/msgpack/test/check_owned_codegen.py',$probe)
++    $null=Run 'direct owned result path' $python @('release/win_x64/extlibs/msgpack/test/check_owned_codegen.py',$probe)
+@@ -115,2 +117,2 @@ try {
+-        $sources=@($extensionSource,$paths,$language,$owned)
+-        foreach($pair in $examples){$sources+='release/extlibs/msgpack/examples/'+$pair[0]}
++        $sources=@($extensionSource,$paths,$language,$owned,$bridge)
++        foreach($pair in $examples){$sources+='release/win_x64/extlibs/msgpack/examples/'+$pair[0]}
+@@ -128 +130 @@ try {
+-                $null=Run 'AOT independent timestamp oracle' $python @('release/extlibs/msgpack/test/check_timestamps.py',$path)
++                $null=Run 'AOT independent timestamp oracle' $python @('release/win_x64/extlibs/msgpack/test/check_timestamps.py',$path)
+@@ -133,3 +135,3 @@ try {
+-    foreach($source in @('test/cases/extlib_msgpack.xl','release/extlibs/msgpack/test/aot_core.xl',
+-        'release/extlibs/msgpack/test/boundaries.xl','release/extlibs/msgpack/test/allocations.xl',
+-        'release/extlibs/msgpack/examples/msgpack.xl','release/examples/extlibs/msgpack.xl')){
++    foreach($source in @('test/cases/extlib_msgpack.xl','release/win_x64/extlibs/msgpack/test/aot_core.xl',
++        'release/win_x64/extlibs/msgpack/test/boundaries.xl','release/win_x64/extlibs/msgpack/test/allocations.xl',
++        'release/win_x64/extlibs/msgpack/examples/msgpack.xl','release/win_x64/examples/extlibs/data_format/msgpack.xl')){
+@@ -137,2 +139,2 @@ try {
+-        if($source -eq 'release/extlibs/msgpack/examples/msgpack.xl' -and
+-            $output -cne $goldens['release/extlibs/msgpack/examples/msgpack_c.c']){throw 'Complete bilingual output differs'}
++        if($source -eq 'release/win_x64/extlibs/msgpack/examples/msgpack.xl' -and
++            $output -cne $goldens['release/win_x64/extlibs/msgpack/examples/msgpack_c.c']){throw 'Complete bilingual output differs'}
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -4 +4 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -11,3 +11,3 @@ input_paths() {
+-    find release/extlibs/msgpack release/include -type f -print0
+-    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so \
+-        test/cases/extlib_msgpack.xl release/examples/extlibs/msgpack.xl
++    find release/linux_x64/extlibs/msgpack release/linux_x64/include -type f -print0
++    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so \
++        test/cases/extlib_msgpack.xl release/linux_x64/examples/extlibs/data_format/msgpack.xl
+@@ -53 +53 @@ run 10 "$python" --version
+-flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/extlibs/msgpack
++flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/linux_x64/extlibs/msgpack
+@@ -59 +59 @@ export PYTHONDONTWRITEBYTECODE=1
+-export XLANG_PACKAGE_PATH="$root/release/extlibs"
++export XLANG_PACKAGE_PATH="$root/release/linux_x64/extlibs"
+@@ -62,5 +62,5 @@ modules=(-DXRT_MODULE_BUFFER -DXRT_MODULE_BUFFER_HEX -DXRT_MODULE_CODEC_HEX
+-compile "${modules[@]}" -x c -fsyntax-only release/extlibs/msgpack/msgpack_native.h
+-compile "${modules[@]}" -fsyntax-only release/extlibs/msgpack/msgpack_native.c
+-compile -c release/extlibs/msgpack/test/xrt_runtime.c -o "$work/runtime.o"
+-compile -c release/extlibs/msgpack/msgpack_native.c -o "$work/native.o"
+-for name in test_msgpack test_boundaries test_allocations extensions_c; do
++compile "${modules[@]}" -x c -fsyntax-only release/linux_x64/extlibs/msgpack/msgpack_native.h
++compile "${modules[@]}" -fsyntax-only release/linux_x64/extlibs/msgpack/msgpack_native.c
++compile -c release/linux_x64/extlibs/msgpack/test/xrt_runtime.c -o "$work/runtime.o"
++compile -c release/linux_x64/extlibs/msgpack/msgpack_native.c -o "$work/native.o"
++for name in test_msgpack test_boundaries test_allocations extensions_c linear_map_c; do
+@@ -68,2 +68,2 @@ for name in test_msgpack test_boundaries test_allocations extensions_c; do
+-    if [[ $name != extensions_c ]]; then objects+=("$work/native.o"); fi
+-    compile "release/extlibs/msgpack/test/$name.c" "${objects[@]}" -no-pie -lm -ldl -o "$work/$name"
++    if [[ $name != extensions_c && $name != linear_map_c ]]; then objects+=("$work/native.o"); fi
++    compile "release/linux_x64/extlibs/msgpack/test/$name.c" "${objects[@]}" -no-pie -lm -ldl -o "$work/$name"
+@@ -76,3 +76,3 @@ run 90 "$work/extensions_c" --records > "$work/gcc.tsv"
+-run 60 "$python" release/extlibs/msgpack/test/check_timestamps.py "$work/gcc.tsv"
+-source=release/extlibs/msgpack/test/extensions_c.c
+-run 120 ./release/xl run "$source" > "$work/extensions.direct"
++run 60 "$python" release/linux_x64/extlibs/msgpack/test/check_timestamps.py "$work/gcc.tsv"
++source=release/linux_x64/extlibs/msgpack/test/extensions_c.c
++run 120 ./release/linux_x64/xl run "$source" > "$work/extensions.direct"
+@@ -80 +80 @@ diff -u "$work/extensions.expected" "$work/extensions.direct"
+-run 90 ./release/xl run "$source" -- --records > "$work/tcc.tsv"
++run 90 ./release/linux_x64/xl run "$source" -- --records > "$work/tcc.tsv"
+@@ -82 +82 @@ cmp "$work/gcc.tsv" "$work/tcc.tsv"
+-run 60 "$python" release/extlibs/msgpack/test/check_timestamps.py "$work/tcc.tsv"
++run 60 "$python" release/linux_x64/extlibs/msgpack/test/check_timestamps.py "$work/tcc.tsv"
+@@ -86,2 +86,2 @@ for name in msgpack timestamp_frames; do
+-    sed 's/\r$//' "release/extlibs/msgpack/examples/$golden.expected.txt" > "$work/$name.expected"
+-    source="release/extlibs/msgpack/examples/${name}_c.c"
++    sed 's/\r$//' "release/linux_x64/extlibs/msgpack/examples/$golden.expected.txt" > "$work/$name.expected"
++    source="release/linux_x64/extlibs/msgpack/examples/${name}_c.c"
+@@ -90 +90 @@ for name in msgpack timestamp_frames; do
+-    run 90 ./release/xl run "$source" > "$work/$name.direct.txt"
++    run 90 ./release/linux_x64/xl run "$source" > "$work/$name.direct.txt"
+@@ -96,2 +96,2 @@ if run 30 "$work/msgpack" "$work/missing/output.bin"; then exit 1; else test "$?
+-language=release/extlibs/msgpack/examples/timestamp_frames.xl
+-run 90 ./release/xl run "$language" > "$work/timestamp_frames.xl.txt"
++language=release/linux_x64/extlibs/msgpack/examples/timestamp_frames.xl
++run 90 ./release/linux_x64/xl run "$language" > "$work/timestamp_frames.xl.txt"
+@@ -99,6 +99,8 @@ diff -u "$work/timestamp_frames.expected" "$work/timestamp_frames.xl.txt"
+-paths=release/extlibs/msgpack/test/extensions.xl
+-run 120 ./release/xl run "$paths"
+-owned=release/extlibs/msgpack/test/owned_text.xl
+-run 120 ./release/xl run "$owned"
+-run 90 ./release/xl cgen "$language" --emit "$work/probe.c"
+-run 30 "$python" release/extlibs/msgpack/test/check_owned_codegen.py "$work/probe.c"
++paths=release/linux_x64/extlibs/msgpack/test/extensions.xl
++run 120 ./release/linux_x64/xl run "$paths"
++owned=release/linux_x64/extlibs/msgpack/test/owned_text.xl
++run 120 ./release/linux_x64/xl run "$owned"
++bridge=release/linux_x64/extlibs/msgpack/test/bridge_paths.xl
++run 120 ./release/linux_x64/xl run "$bridge"
++run 90 ./release/linux_x64/xl cgen "$language" --emit "$work/probe.c"
++run 30 "$python" release/linux_x64/extlibs/msgpack/test/check_owned_codegen.py "$work/probe.c"
+@@ -107 +109 @@ grep -oE 'xmsgpack_[a-z_]+[(]' "$work/abi.decls" | tr -d '(' | sort -u > "$work/
+-sed -nE 's/^extern "(xmsgpack_[A-Za-z0-9_]+)".*/\1/p' release/extlibs/msgpack/src/msgpack.xl | sort -u > "$work/abi.expected"
++sed -nE 's/^extern "(xmsgpack_[A-Za-z0-9_]+)".*/\1/p' release/linux_x64/extlibs/msgpack/src/msgpack.xl | sort -u > "$work/abi.expected"
+@@ -113,2 +115,2 @@ compile -fsyntax-only "$work/abi.c"
+-sources=(release/extlibs/msgpack/test/extensions_c.c "$paths" "$language" "$owned"
+-         release/extlibs/msgpack/examples/msgpack_c.c release/extlibs/msgpack/examples/timestamp_frames_c.c)
++sources=(release/linux_x64/extlibs/msgpack/test/extensions_c.c "$paths" "$language" "$owned" "$bridge"
++         release/linux_x64/extlibs/msgpack/examples/msgpack_c.c release/linux_x64/extlibs/msgpack/examples/timestamp_frames_c.c)
+@@ -119 +121 @@ for source in "${sources[@]}"; do
+-    run 120 ./release/xl build "$source" -o "$binary"
++    run 120 ./release/linux_x64/xl build "$source" -o "$binary"
+@@ -126 +128 @@ for source in "${sources[@]}"; do
+-            run 60 "$python" release/extlibs/msgpack/test/check_timestamps.py "$work/aot.tsv" ;;
++            run 60 "$python" release/linux_x64/extlibs/msgpack/test/check_timestamps.py "$work/aot.tsv" ;;
+@@ -132,5 +134,5 @@ done
+-for source in test/cases/extlib_msgpack.xl release/extlibs/msgpack/test/aot_core.xl \
+-    release/extlibs/msgpack/test/boundaries.xl release/extlibs/msgpack/test/allocations.xl \
+-    release/extlibs/msgpack/examples/msgpack.xl release/examples/extlibs/msgpack.xl; do
+-    run 120 ./release/xl run "$source" > "$work/complete.txt"
+-    if [[ $source == release/extlibs/msgpack/examples/msgpack.xl ]]; then
++for source in test/cases/extlib_msgpack.xl release/linux_x64/extlibs/msgpack/test/aot_core.xl \
++    release/linux_x64/extlibs/msgpack/test/boundaries.xl release/linux_x64/extlibs/msgpack/test/allocations.xl \
++    release/linux_x64/extlibs/msgpack/examples/msgpack.xl release/linux_x64/examples/extlibs/data_format/msgpack.xl; do
++    run 120 ./release/linux_x64/xl run "$source" > "$work/complete.txt"
++    if [[ $source == release/linux_x64/extlibs/msgpack/examples/msgpack.xl ]]; then
+@@ -139 +141 @@ for source in test/cases/extlib_msgpack.xl release/extlibs/msgpack/test/aot_core
+-    run 120 ./release/xl build "$source" -o "$work/complete"
++    run 120 ./release/linux_x64/xl build "$source" -o "$work/complete"
+diff --git a/test/linear_map_c.c b/test/linear_map_c.c
+new file mode 100644
+--- /dev/null
++++ b/test/linear_map_c.c
+@@ -0,0 +1,142 @@
++/* 同一夹具观察旧逐项查找、新顺序遍历、输出字节与故障后的释放。 */
++#define XRT_MODULE_MEMORY_DEBUG
++#define XRT_MODULE_VALUE_CONTAINER
++#define XRT_MODULE_BUFFER
++#define XRT_MODULE_BUFFER_HEX
++#define XRT_MODULE_CODEC_HEX
++#define XRT_MODULE_STRING
++#define XRT_MODULE_UNICODE
++#define XRT_MODULE_TIME
++#include "xrt.h"
++#include <stdio.h>
++#include <string.h>
++
++#define CHECK(expr) do { if (!(expr)) { \
++    fprintf(stderr, "MessagePack map: line %d: %s\n", __LINE__, #expr); \
++    return 1; \
++} } while (0)
++
++static size_t indexedSteps, beginCount, nextCount, endCount;
++
++xvalue* observedObjectAt(const xvalue* value, size_t index, xstrview* key)
++{
++    // XRT 的 ObjectAt 从索引 0 推进到 index。
++    indexedSteps += index + 1;
++    return xrtValueObjectAt(value, index, key);
++}
++
++bool observedIterBegin(const xvalue* value, xvalueiter* iterator)
++{
++    if (!xrtValueIterBegin(value, iterator)) return false;
++    ++beginCount;
++    return true;
++}
++
++xvalue* observedIterNext(xvalueiter* iterator, xvaluekey* key)
++{
++    ++nextCount;
++    return xrtValueIterNext(iterator, key);
++}
++
++void observedIterEnd(xvalueiter* iterator)
++{
++    ++endCount;
++    xrtValueIterEnd(iterator);
++}
++
++#define xrtValueObjectAt observedObjectAt
++#define xrtValueIterBegin observedIterBegin
++#define xrtValueIterNext observedIterNext
++#define xrtValueIterEnd observedIterEnd
++#include "../msgpack_native.c"
++#undef xrtValueObjectAt
++#undef xrtValueIterBegin
++#undef xrtValueIterNext
++#undef xrtValueIterEnd
++
++static void key_text(char key[5], unsigned number)
++{
++    static const char digits[] = "0123456789abcdef";
++    for (unsigned i = 0; i < 4; ++i)
++        key[i] = digits[(number >> ((3u - i) * 4u)) & 15u];
++    key[4] = '\0';
++}
++
++static xvalue* make_map(unsigned count)
++{
++    xvalue* map = xrtValueObject();
++    for (unsigned i = count; map && i > 0; --i) {
++        char key[5];
++        key_text(key, i - 1);
++        if (!xrtValueObjectSet(map, (xstrview){key, sizeof(key)}, xrtValueNull())) {
++            xrtValueRelease(map);
++            return NULL;
++        }
++    }
++    return map;
++}
++
++static bool exact_bytes(const xbuffer* wire, unsigned count)
++{
++    if (!wire || wire->Size != 3u + 7u * count ||
++        wire->Data[0] != 0xde || wire->Data[1] != (count >> 8u) ||
++        wire->Data[2] != (count & 255u)) return false;
++    for (unsigned i = 0; i < count; ++i) {
++        char key[5];
++        const uint8* item = wire->Data + 3u + 7u * i;
++        key_text(key, count - i - 1u);
++        if (item[0] != 0xa5 || memcmp(item + 1, key, sizeof(key)) || item[6] != 0xc0)
++            return false;
++    }
++    return true;
++}
++
++int main(int argc, char** argv)
++{
++    const bool observe = argc == 2 && strcmp(argv[1], "--observe") == 0;
++    const unsigned sizes[] = {64, 512, 4096};
++    for (size_t i = 0; i < sizeof(sizes) / sizeof(sizes[0]); ++i) {
++        unsigned size = sizes[i];
++        xvalue* map = make_map(size);
++        CHECK(map);
++        indexedSteps = beginCount = nextCount = endCount = 0;
++        xbuffer* frame = xmsgpack_encode(map);
++        CHECK(exact_bytes(frame, size) && xrtValueCount(map) == size);
++        xrtBufferDestroy(frame);
++        xrtValueRelease(map);
++        printf("map %u: indexed=%zu, next=%zu\n", size, indexedSteps, nextCount);
++        CHECK(observe || (!indexedSteps && beginCount == 1 && endCount == 1 && nextCount == size));
++    }
++    if (observe) return 0;
++
++    xvalue* map = make_map(512);
++    CHECK(map);
++    unsigned failures = 0;
++    bool recovered = false;
++    for (unsigned budget = 0; budget < 64; ++budget) {
++        xmemdebugsnapshot before, after;
++        beginCount = endCount = 0;
++        xrtMemDebugSnapshot(&before);
++        CHECK(xrtMemDebugFailAfter(budget));
++        xbuffer* frame = xmsgpack_encode(map);
++        bool hit = xrtMemDebugFailTriggered();
++        xrtMemDebugFailClear();
++        CHECK(beginCount == endCount && xrtValueCount(map) == 512);
++        if (hit) {
++            CHECK(!frame && xrtErrorKind(xrtGetError()) == XERR_MEMORY);
++            ++failures;
++        } else {
++            CHECK(exact_bytes(frame, 512));
++            recovered = true;
++        }
++        xrtBufferDestroy(frame);
++        xrtClearError();
++        xrtMemDebugSnapshot(&after);
++        CHECK(before.LiveCount == after.LiveCount && before.LiveBytes == after.LiveBytes);
++        if (recovered) break;
++    }
++    CHECK(failures > 1 && recovered);
++    xrtValueRelease(map);
++    puts("msgpack map order and OOM: PASS");
++    return 0;
++}
+diff --git a/test/test_allocations.c b/test/test_allocations.c
+--- a/test/test_allocations.c
++++ b/test/test_allocations.c
+@@ -6,0 +7 @@
++#include <string.h>
+@@ -19,0 +21 @@ static const unsigned char raw_bytes[] = {0xde, 0xad, 0xbe, 0xef};
++static const char raw_hex[] = {'D', 'e', 'a', 'D', 'b', 'e', 'E', 'f'};
+@@ -32 +34,3 @@ static void* operate(unsigned int operation, xvalue* source)
+-        default: return xmsgpack_from_hex("c404deadbeef");
++        case 5: return xmsgpack_from_hex("c404deadbeef");
++        case 6: return xmsgpack_from_hex_view((xstrview){raw_hex, sizeof(raw_hex)});
++        default: return xmsgpack_from_hex_view((xstrview){NULL, 0});
+@@ -51 +55 @@ int main(void)
+-    for (operation = 0; operation < 6u; ++operation) {
++    for (operation = 0; operation < 8u; ++operation) {
+@@ -71,0 +76,6 @@ int main(void)
++                if (operation == 6u) {
++                    xbuffer* bytes = (xbuffer*)result;
++                    CHECK(bytes->Size == sizeof(raw_bytes) &&
++                        memcmp(bytes->Data, raw_bytes, sizeof(raw_bytes)) == 0);
++                }
++                if (operation == 7u) CHECK(((xbuffer*)result)->Size == 0u);
+@@ -91,0 +102,15 @@ int main(void)
++    {
++        static const char embedded[] = {'c', '0', '\0', 'f', 'f'};
++        CHECK(xmsgpack_from_hex_view((xstrview){raw_hex, 128u * 1024u * 1024u + 1u}) == NULL);
++        CHECK(xrtErrorKind(xrtGetError()) == XERR_RANGE);
++        CHECK(xmsgpack_from_hex_view((xstrview){NULL, 1}) == NULL);
++        CHECK(xrtErrorKind(xrtGetError()) == XERR_ARGUMENT);
++        CHECK(xmsgpack_from_hex_view((xstrview){embedded, sizeof(embedded)}) == NULL);
++        CHECK(xrtErrorKind(xrtGetError()) == XERR_VALUE);
++        CHECK(xmsgpack_from_hex_view((xstrview){embedded, 1}) == NULL);
++        CHECK(xrtErrorKind(xrtGetError()) == XERR_PROTOCOL);
++        xbuffer* prefix = xmsgpack_from_hex_view((xstrview){embedded, 2});
++        CHECK(prefix && prefix->Size == 1 && prefix->Data[0] == 0xc0);
++        CHECK(xrtGetError() == NULL);
++        xrtBufferDestroy(prefix);
++    }
+diff --git a/xlang.package.json b/xlang.package.json
+--- a/xlang.package.json
++++ b/xlang.package.json
+@@ -39 +39 @@
+-    "coverage": { "mode": "suite", "tests": ["test/boundaries.xl", "test/allocations.xl", "test/extensions.xl", "test/owned_text.xl"] }
++    "coverage": { "mode": "suite", "tests": ["test/boundaries.xl", "test/allocations.xl", "test/extensions.xl", "test/owned_text.xl", "test/bridge_paths.xl"] }
