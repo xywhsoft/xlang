@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/color/04_read_the_alpha_of_a_short_hex_color.xl
+// 需要 Windows 发行目录中的 Color 1.0.0，无需窗口或外部文件。
+// 预期逐行输出 #3366CC、136、255。把末位 8 改成 4，再比较 alpha 与 RGB。
+
+import color
+
+func main(...) as int
+    string input = "#36c8"
+    // normalize 输出 RGB。需要透明度时，从输入另读 alpha。
+    println(color.normalize(input))
+    println(color.alpha(input))
+    println(color.alpha("#36c"))
+    return 0
+end

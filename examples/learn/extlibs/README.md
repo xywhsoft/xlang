@@ -448,8 +448,7 @@ CoAP 课例使用单段路径。当前发行包对多段路径不断增加选项
 
 ### Color 1.0.0（Windows）
 
-- [展开短写颜色并读取蓝色分量](color/01_normalize_hex.xl)
-- [比较两种文字颜色的对比度](color/02_choose_text_color.xl)
+[颜色处理](color/README.md)从读取色值开始，涵盖命名色和透明度、HSV 与 HSL、RGB 混合与前景合成，以及不同背景状态下的文字对比度。
 
 ### stb_image 0.1.0（Windows）
 

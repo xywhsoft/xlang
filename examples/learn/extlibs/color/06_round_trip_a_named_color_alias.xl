@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/color/06_round_trip_a_named_color_alias.xl
+// 需要 Windows 发行目录中的 Color 1.0.0，无需窗口或外部文件。
+// 预期逐行输出 #00FFFF、aqua、true。把 CYAN 换成 GREY，核对反查出的名称。
+
+import color
+
+func main(...) as int
+    string rgb = color.fromName("CYAN")
+    println(rgb)
+    println(color.toName(rgb))
+    println(color.fromName("unknown") == "")
+    return 0
+end

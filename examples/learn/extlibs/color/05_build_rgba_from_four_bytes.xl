@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/color/05_build_rgba_from_four_bytes.xl
+// 需要 Windows 发行目录中的 Color 1.0.0，无需窗口或外部文件。
+// 预期逐行输出 #3366CC80、true。把 alpha 改成 256，观察构造失败时的输出。
+
+import color
+
+func main(...) as int
+    string rgba = color.hexA(51, 102, 204, 128)
+    println(rgba == "" ? "invalid RGBA" : rgba)
+    println(color.hex(256, 102, 204) == "")
+    return 0
+end

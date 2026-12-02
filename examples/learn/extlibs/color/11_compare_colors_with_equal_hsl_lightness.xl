@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/extlibs/color/11_compare_colors_with_equal_hsl_lightness.xl
+// 需要 Windows 发行目录中的 Color 1.0.0，无需窗口或外部文件。
+// 预期逐行输出 true、0.2126、0.7152、true、true。把绿色换成纯蓝，观察相对亮度和最后一项判断。
+
+import color
+
+func main(...) as int
+    string red = "#FF0000"
+    string other = "#00FF00"
+    println(color.lightness(red) == color.lightness(other))
+    println(float.format(color.luminance(red), ".4"))
+    println(float.format(color.luminance(other), ".4"))
+    println(color.isDark(red))
+    println(color.isLight(other))
+    return 0
+end

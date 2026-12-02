@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/color/12_check_the_contrast_threshold_before_rounding.xl
+// 需要 Windows 发行目录中的 Color 1.0.0，无需窗口或外部文件。
+// 预期逐行输出 4.5、true、4.5、false。把第二个灰色换成 #757575，核对是否通过。
+
+import color
+
+func main(...) as int
+    string background = "#FFFFFF"
+    for foreground in ["#767676", "#777777"]
+        float ratio = color.contrast(foreground, background)
+        println(float.format(ratio, ".1"))
+        println(ratio >= 4.5)
+    end
+    return 0
+end

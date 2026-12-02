@@ -1,0 +1,27 @@
+// 运行 xl run examples/learn/extlibs/color/13_check_text_color_for_both_theme_states.xl
+// 需要 Windows 发行目录中的 Color 1.0.0，无需窗口或外部文件。
+// 预期逐行输出 .checkout { --background: #3366CC; --hover: #4372D0; --foreground: #FFFFFF; }。把悬停色的混合比例改为 0.18，观察共同文字色的判断。
+
+import color
+
+func sharedForeground(string background, string hover) as string
+    for foreground in ["#000000", "#FFFFFF"]
+        // 同一文字色需要同时满足默认和悬停两种状态。
+        if color.contrast(foreground, background) >= 4.5 and color.contrast(foreground, hover) >= 4.5 then
+            return foreground
+        end
+    end
+    return ""
+end
+
+func main(...) as int
+    string background = color.normalize("#36c")
+    string hover = color.mix(background, "#FFFFFF", 0.08)
+    string foreground = sharedForeground(background, hover)
+    if foreground == "" then
+        println("no common text color")
+    else
+        println(f".checkout {{ --background: {background}; --hover: {hover}; --foreground: {foreground}; }}")
+    end
+    return 0
+end

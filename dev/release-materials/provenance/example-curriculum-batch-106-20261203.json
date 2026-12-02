@@ -1,0 +1,58 @@
+{
+  "schema": "xlang-curriculum-acceptance-summary-1",
+  "originalSchema": 1,
+  "curriculum": "examples/learn",
+  "date": "2026-12-03",
+  "batch": 106,
+  "previousReceipt": "dev/release-materials/provenance/example-curriculum-batch-105-20261203.json",
+  "externalPublishPerformed": false,
+  "qualifiedLessonsRetainedFromPreviousReceipt": {
+    "win_x64": 1350,
+    "linux_x64": 903
+  },
+  "newLessonsRetested": {
+    "win_x64": 13,
+    "linux_x64": 0
+  },
+  "newWindowsLessons": [
+    "extlibs/color/03_validate_hex_before_choosing_a_fallback.xl",
+    "extlibs/color/04_read_the_alpha_of_a_short_hex_color.xl",
+    "extlibs/color/05_build_rgba_from_four_bytes.xl",
+    "extlibs/color/06_round_trip_a_named_color_alias.xl",
+    "extlibs/color/07_read_hsv_and_round_trip_an_rgb_color.xl",
+    "extlibs/color/08_compare_hsl_lightness_with_hsv_value.xl",
+    "extlibs/color/09_mix_encoded_color_channels.xl",
+    "extlibs/color/10_composite_a_translucent_color_over_a_background.xl",
+    "extlibs/color/11_compare_colors_with_equal_hsl_lightness.xl",
+    "extlibs/color/12_check_the_contrast_threshold_before_rounding.xl",
+    "extlibs/color/13_check_text_color_for_both_theme_states.xl"
+  ],
+  "newPortableLessons": [],
+  "linuxRegressionLessons": [],
+  "runnerSourceSha256": "10fe8d5f61c0d8cbe2c45b47d241e865b73b94ca3014577b33c8d61970baec39",
+  "inventorySourceSha256": "e445570a7715ed09bc040509f3985fc0914fa2b39508d00da9ad1a1e39f5164b",
+  "exerciseResults": {
+    "win_x64": {
+      "exercises": 13,
+      "check": {
+        "passed": 13,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 13,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 13,
+        "failed": 0
+      }
+    }
+  },
+  "originalReport": {
+    "path": "dev/release-materials/provenance/example-curriculum-batch-106-20261203.json",
+    "gitBlob": "283896b0a20f322c7671bac863abbc50b07405b5",
+    "bytes": 1251439,
+    "sha256": "56bfd2ae1826fa973ef92a47ba9ae0bd2b5f5990a8eb748d1434fd7810e36a23",
+    "materialsIndex": "dev/release-materials/curriculum-acceptance-materials-index.json"
+  }
+}

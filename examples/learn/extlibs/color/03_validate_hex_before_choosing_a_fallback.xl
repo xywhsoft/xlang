@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/color/03_validate_hex_before_choosing_a_fallback.xl
+// 需要 Windows 发行目录中的 Color 1.0.0，无需窗口或外部文件。
+// 预期逐行输出 false、#000000。把输入改成 #abc，核对判断和规范化结果。
+
+import color
+
+func main(...) as int
+    string input = "#12xz34"
+    bool valid = color.valid(input)
+    println(valid)
+    println(valid ? color.normalize(input) : "#000000")
+    return 0
+end

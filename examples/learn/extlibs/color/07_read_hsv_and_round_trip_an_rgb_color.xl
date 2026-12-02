@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/extlibs/color/07_read_hsv_and_round_trip_an_rgb_color.xl
+// 需要 Windows 发行目录中的 Color 1.0.0，无需窗口或外部文件。
+// 预期逐行输出 220.00、0.75、0.80、#3366CC。把输入改成 #00ff00，再核对三个分量和还原值。
+
+import color
+
+func main(...) as int
+    string input = "#3366CC"
+    float hue = color.hue(input)
+    float saturation = color.saturation(input)
+    float value = color.value(input)
+    println(float.format(hue, ".2"))
+    println(float.format(saturation, ".2"))
+    println(float.format(value, ".2"))
+    println(color.fromHsv(hue, saturation, value))
+    return 0
+end

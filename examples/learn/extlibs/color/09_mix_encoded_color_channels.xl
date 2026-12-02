@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/color/09_mix_encoded_color_channels.xl
+// 需要 Windows 发行目录中的 Color 1.0.0，无需窗口或外部文件。
+// 预期逐行输出 #404040、#800080。把灰色的混合比例从 0.25 改成 0.75，观察灰阶变化。
+
+import color
+
+func main(...) as int
+    println(color.mix("#000", "#fff", 0.25))
+    // mix 使用两端的 RGB 字节。RGBA 输入的 alpha 另行处理。
+    println(color.mix("#f000", "#00ff", 0.5))
+    return 0
+end

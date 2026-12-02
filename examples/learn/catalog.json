@@ -10933,6 +10933,149 @@
       ]
     },
     {
+      "path": "extlibs/color/03_validate_hex_before_choosing_a_fallback.xl",
+      "title": "校验十六进制输入并选择备用色",
+      "stdout": "false\n#000000\n",
+      "extension": {
+        "name": "color",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/color/04_read_the_alpha_of_a_short_hex_color.xl",
+      "title": "从短写 RGBA 读出末尾的 alpha",
+      "stdout": "#3366CC\n136\n255\n",
+      "extension": {
+        "name": "color",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/color/05_build_rgba_from_four_bytes.xl",
+      "title": "从四个字节构造 RGBA 并识别分量越界",
+      "stdout": "#3366CC80\ntrue\n",
+      "extension": {
+        "name": "color",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/color/06_round_trip_a_named_color_alias.xl",
+      "title": "把命名色转换为 RGB 并读回一个标准名称",
+      "stdout": "#00FFFF\naqua\ntrue\n",
+      "extension": {
+        "name": "color",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/color/07_read_hsv_and_round_trip_an_rgb_color.xl",
+      "title": "读取 HSV 分量并还原 RGB",
+      "stdout": "220.00\n0.75\n0.80\n#3366CC\n",
+      "extension": {
+        "name": "color",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/color/08_compare_hsl_lightness_with_hsv_value.xl",
+      "title": "用同一组数值比较 HSL 和 HSV 的输出",
+      "stdout": "#008000\n#00FF00\n0.50\n1.00\n",
+      "extension": {
+        "name": "color",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/color/09_mix_encoded_color_channels.xl",
+      "title": "按比例插值 RGB 字节",
+      "stdout": "#404040\n#800080\n",
+      "extension": {
+        "name": "color",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/color/10_composite_a_translucent_color_over_a_background.xl",
+      "title": "把半透明颜色合成到不透明背景",
+      "stdout": "128\n#FF7F7F\n",
+      "extension": {
+        "name": "color",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/color/11_compare_colors_with_equal_hsl_lightness.xl",
+      "title": "比较 HSL 亮度相同的颜色的相对亮度",
+      "stdout": "true\n0.2126\n0.7152\ntrue\ntrue\n",
+      "extension": {
+        "name": "color",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/color/12_check_the_contrast_threshold_before_rounding.xl",
+      "title": "用未舍入的对比度判断普通文字阈值",
+      "stdout": "4.5\ntrue\n4.5\nfalse\n",
+      "extension": {
+        "name": "color",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/color/13_check_text_color_for_both_theme_states.xl",
+      "title": "给默认和悬停背景选择同一种文字色",
+      "stdout": ".checkout { --background: #3366CC; --hover: #4372D0; --foreground: #FFFFFF; }\n",
+      "extension": {
+        "name": "color",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
       "path": "extlibs/consistent-hash/01_route_key.xl",
       "title": "为同一个键查找负责节点",
       "stdout": "east\neast\n",

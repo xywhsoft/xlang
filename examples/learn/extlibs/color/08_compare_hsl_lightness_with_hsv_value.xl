@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/extlibs/color/08_compare_hsl_lightness_with_hsv_value.xl
+// 需要 Windows 发行目录中的 Color 1.0.0，无需窗口或外部文件。
+// 预期逐行输出 #008000、#00FF00、0.50、1.00。把色相从 120 改成 240，比较两种蓝色。
+
+import color
+
+func main(...) as int
+    float hue = 120
+    string hsv = color.fromHsv(hue, 1, 0.5)
+    string hsl = color.fromHsl(hue, 1, 0.5)
+    println(hsv)
+    println(hsl)
+    println(float.format(color.lightness(hsl), ".2"))
+    println(float.format(color.value(hsl), ".2"))
+    return 0
+end

@@ -1,0 +1,23 @@
+// 运行 xl run examples/learn/extlibs/color/10_composite_a_translucent_color_over_a_background.xl
+// 需要 Windows 发行目录中的 Color 1.0.0，无需窗口或外部文件。
+// 预期逐行输出 128、#FF7F7F。把前景 alpha 的十六进制两位改为 00，再读回背景颜色。
+
+import color
+
+// 每个 RGB 字节按覆盖率加权。加 127 后取整得到最接近的字节值。
+func over(int front, int background, int alpha) as int
+    return int((front * alpha + background * (255 - alpha) + 127) / 255)
+end
+
+func main(...) as int
+    string front = "#FF000080"
+    string background = "#FFFFFF"
+    int alpha = color.alpha(front)
+    println(alpha)
+
+    int red = over(color.red(front), color.red(background), alpha)
+    int green = over(color.green(front), color.green(background), alpha)
+    int blue = over(color.blue(front), color.blue(background), alpha)
+    println(color.hex(red, green, blue))
+    return 0
+end
