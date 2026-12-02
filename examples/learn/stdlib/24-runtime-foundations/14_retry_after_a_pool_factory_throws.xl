@@ -1,0 +1,36 @@
+// 运行 xl run examples/learn/stdlib/24-runtime-foundations/14_retry_after_a_pool_factory_throws.xl
+// 需要 Windows 或 Linux x64 的 xlang 0.6.2 发布目录。
+// 预期依次输出 empty label、0、retry、1。让第一次工厂成功，比较两次创建后的引用数。
+
+import memory
+
+class Job
+    string label = ""
+    create(string label)
+        if label == "" then throw ValueError "empty label" end
+        self.label = label
+    end
+end
+
+func main(...) as int
+    auto pool = ObjectPool::<Job>()
+    try
+        try
+            pool.make(func() as Job
+                return Job("")
+            end)
+        catch ValueError error
+            println(error.message)
+        end
+        println(pool.length)
+
+        auto job = pool.make(func() as Job
+            return Job("retry")
+        end)
+        println(job.label)
+        println(pool.length)
+    finally
+        pool.close()
+    end
+    return 0
+end

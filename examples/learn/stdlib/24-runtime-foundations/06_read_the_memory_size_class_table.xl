@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/24-runtime-foundations/06_read_the_memory_size_class_table.xl
+// 需要 Windows 或 Linux x64 的 xlang 0.6.2 发布目录。
+// 预期依次输出 16、64、1024。用步长和类数计算表覆盖的最大字节数。
+
+import memory
+
+MemoryStats snapshot = memory.stats()
+println(snapshot.classStep)
+println(snapshot.classCount)
+println(snapshot.classCutoff)

@@ -1,0 +1,24 @@
+// 运行 xl run examples/learn/stdlib/24-runtime-foundations/05_compare_two_memory_statistics_snapshots.xl
+// 需要 Windows 或 Linux x64 的 xlang 0.6.2 发布目录。
+// 预期输出两行 true。把缓冲区容量从 128 改为 256，再核对比较结果。
+
+import memory
+
+func main(...) as int
+    bool original = memory.statsEnabled()
+    memory.enableStats(true)
+    try
+        MemoryStats before = memory.stats()
+        uint64 firstCount = before.blockAllocCalls
+        auto buffer = Buffer(128)
+        assert buffer.append("receipt")
+        MemoryStats after = memory.stats()
+
+        println(after.blockAllocCalls > firstCount)
+        // 新分配不会改写已取得的快照。
+        println(before.blockAllocCalls == firstCount)
+    finally
+        memory.enableStats(original)
+    end
+    return 0
+end

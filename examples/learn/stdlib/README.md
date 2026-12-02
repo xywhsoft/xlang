@@ -135,6 +135,10 @@
 - [查询信号支持与名称](07-process/09_read_signal_name.xl)
 - [显式分派一次性信号回调](07-process/10_dispatch_one_signal_callback.xl)
 
+## 运行环境、内存统计和对象池
+
+[运行环境、内存诊断和对象池](24-runtime-foundations/README.md)从平台、进程 ABI 和在线逻辑处理器数开始，再练习采样内存统计和管理对象组持有的引用。
+
 ## 并发
 
 ### 线程和共享状态

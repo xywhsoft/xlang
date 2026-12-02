@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/24-runtime-foundations/07_handle_an_invalid_memory_size_class_index.xl
+// 需要 Windows 或 Linux x64 的 xlang 0.6.2 发布目录。
+// 预期输出 outside size classes。改用 0 作为下标，读取第一个大小类的计数。
+
+import memory
+
+MemoryStats snapshot = memory.stats()
+int index = int(snapshot.classCount)
+try
+    // 最后一个下标等于类数减一。
+    println(snapshot.classCalls(index))
+catch RangeError
+    println("outside size classes")
+end

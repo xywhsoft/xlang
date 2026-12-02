@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/24-runtime-foundations/09_read_a_memory_report_with_a_byte_limit.xl
+// 需要 Windows 或 Linux x64 的 xlang 0.6.2 发布目录。
+// 预期输出 true 和 report exceeds limit。给第二次查询同样的上限，验证它也能生成报告。
+
+import memory
+
+string report = memory.reportJson(1048576)
+println(json.parse(report) != null)
+try
+    string limited = memory.reportJson(1)
+    println(limited.length > 0)
+catch RangeError
+    println("report exceeds limit")
+end

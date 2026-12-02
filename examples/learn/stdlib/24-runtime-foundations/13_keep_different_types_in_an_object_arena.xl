@@ -1,0 +1,29 @@
+// 运行 xl run examples/learn/stdlib/24-runtime-foundations/13_keep_different_types_in_an_object_arena.xl
+// 需要 Windows 或 Linux x64 的 xlang 0.6.2 发布目录。
+// 预期依次输出 2、3、badge。再加入一个 Badge，观察对象组的引用数。
+
+import memory
+
+class Score
+    int points = 3
+end
+
+class Badge
+    string caption = "badge"
+end
+
+func main(...) as int
+    auto arena = ObjectArena()
+    try
+        auto score = arena.make(func() as Score
+            return Score()
+        end)
+        auto badge = arena.keep(Badge())
+        println(arena.length)
+        println(score.points)
+        println(badge.caption)
+    finally
+        arena.close()
+    end
+    return 0
+end

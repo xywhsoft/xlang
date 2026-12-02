@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/24-runtime-foundations/02_read_pointer_width_and_byte_order.xl
+// 需要 Windows 或 Linux x64 的 xlang 0.6.2 发布目录。
+// 预期依次输出 x86_64、64、little。把指针位数换算为字节数。
+
+// 查询描述当前进程的 ABI。用整除将位数换算为字节数。
+println(os.architecture())
+println(os.pointerBits())
+if os.littleEndian() then
+    println("little")
+else
+    println("big")
+end

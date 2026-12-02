@@ -1,0 +1,30 @@
+// 运行 xl run examples/learn/stdlib/24-runtime-foundations/12_release_the_last_reference_after_clearing_a_pool.xl
+// 需要 Windows 或 Linux x64 的 xlang 0.6.2 发布目录。
+// 预期依次输出 1、kept、0、1。将外部引用提前置空，比较清空前后的析构次数。
+
+import memory
+
+int destroyed = 0
+class Entry
+    string name = "kept"
+    destroy()
+        destroyed += 1
+    end
+end
+
+func main(...) as int
+    auto pool = ObjectPool::<Entry>()
+    Entry? entry = pool.make(func() as Entry
+        return Entry()
+    end)
+    try
+        println(pool.clear())
+        if entry != null then println(entry.name) end
+        println(destroyed)
+        entry = null
+        println(destroyed)
+    finally
+        pool.close()
+    end
+    return 0
+end

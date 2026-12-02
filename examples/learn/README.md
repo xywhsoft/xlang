@@ -25,4 +25,6 @@
 
 ## 原版范例
 
+Windows 发布目录的三个 `foundation` 脚本可按平台查询、内存诊断和对象生命周期三条路线预习。 [运行基础原版范例对照](stdlib/24-runtime-foundations/legacy-windows.md)
+
 Linux 发布目录 `examples/` 顶层的三个脚本可以按短课顺序预习，再回到原版了解完整用法。 [Linux 根级原版范例](legacy-linux-root.md)

@@ -19,6 +19,7 @@ CROSSWALKS = {
         'stdlib': 'stdlib/legacy-topics.md',
         'apps': 'stdlib/legacy-apps.md',
         'embedding': 'stdlib/23-embedding/legacy-windows.md',
+        'foundation': 'stdlib/24-runtime-foundations/legacy-windows.md',
         'feature_suite': 'language/regression-topics.md',
         'extlibs': 'extlibs/legacy-topics.md',
         'http_apps': 'extlibs/xhttp/README.md',

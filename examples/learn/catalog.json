@@ -1381,6 +1381,96 @@
         "stderr": ""
       },
       {
+        "path": "stdlib/24-runtime-foundations/01_identify_the_running_platform.xl",
+        "title": "识别正在运行程序的平台",
+        "stdout": "true\n",
+        "stderr": ""
+      },
+      {
+        "path": "stdlib/24-runtime-foundations/02_read_pointer_width_and_byte_order.xl",
+        "title": "读取进程指针宽度和字节序",
+        "stdout": "x86_64\n64\nlittle\n",
+        "stderr": ""
+      },
+      {
+        "path": "stdlib/24-runtime-foundations/03_read_online_logical_processor_count.xl",
+        "title": "查询系统在线逻辑处理器数",
+        "stdout": "true\n",
+        "stderr": ""
+      },
+      {
+        "path": "stdlib/24-runtime-foundations/04_restore_the_memory_statistics_switch.xl",
+        "title": "在结束时恢复进程的内存统计开关",
+        "stdout": "true\ntrue\n",
+        "stderr": ""
+      },
+      {
+        "path": "stdlib/24-runtime-foundations/05_compare_two_memory_statistics_snapshots.xl",
+        "title": "为同一进程取得两份独立统计快照",
+        "stdout": "true\ntrue\n",
+        "stderr": ""
+      },
+      {
+        "path": "stdlib/24-runtime-foundations/06_read_the_memory_size_class_table.xl",
+        "title": "读取大小类步长和上限",
+        "stdout": "16\n64\n1024\n",
+        "stderr": ""
+      },
+      {
+        "path": "stdlib/24-runtime-foundations/07_handle_an_invalid_memory_size_class_index.xl",
+        "title": "处理大小类下标越界",
+        "stdout": "outside size classes\n",
+        "stderr": ""
+      },
+      {
+        "path": "stdlib/24-runtime-foundations/08_read_the_memory_debug_configuration.xl",
+        "title": "观察宿主配置的内存调试状态",
+        "stdout": "true\n",
+        "stderr": ""
+      },
+      {
+        "path": "stdlib/24-runtime-foundations/09_read_a_memory_report_with_a_byte_limit.xl",
+        "title": "读取 JSON 内存报告并处理长度上限",
+        "stdout": "true\nreport exceeds limit\n",
+        "stderr": ""
+      },
+      {
+        "path": "stdlib/24-runtime-foundations/10_construct_one_object_in_a_typed_pool.xl",
+        "title": "用工厂在固定类型对象池创建对象",
+        "stdout": "player\n1\n",
+        "stderr": ""
+      },
+      {
+        "path": "stdlib/24-runtime-foundations/11_count_repeated_references_in_a_pool.xl",
+        "title": "区分池中的引用数和对象数",
+        "stdout": "2\n2\n0\n",
+        "stderr": ""
+      },
+      {
+        "path": "stdlib/24-runtime-foundations/12_release_the_last_reference_after_clearing_a_pool.xl",
+        "title": "清空池后继续使用外部引用",
+        "stdout": "1\nkept\n0\n1\n",
+        "stderr": ""
+      },
+      {
+        "path": "stdlib/24-runtime-foundations/13_keep_different_types_in_an_object_arena.xl",
+        "title": "让同一个对象组持有不同类",
+        "stdout": "2\n3\nbadge\n",
+        "stderr": ""
+      },
+      {
+        "path": "stdlib/24-runtime-foundations/14_retry_after_a_pool_factory_throws.xl",
+        "title": "处理工厂失败并复用对象池",
+        "stdout": "empty label\n0\nretry\n1\n",
+        "stderr": ""
+      },
+      {
+        "path": "stdlib/24-runtime-foundations/15_reject_new_objects_after_closing_a_pool.xl",
+        "title": "识别对象池关闭后的准入错误",
+        "stdout": "true\n0\npool is closed\n",
+        "stderr": ""
+      },
+      {
         "path": "extlibs/argon2/01_verify_password_record.xl",
         "title": "验证 Argon2 密码记录",
         "stdout": "true\nfalse\n",

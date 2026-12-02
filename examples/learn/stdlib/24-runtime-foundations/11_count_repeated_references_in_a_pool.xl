@@ -1,0 +1,24 @@
+// 运行 xl run examples/learn/stdlib/24-runtime-foundations/11_count_repeated_references_in_a_pool.xl
+// 需要 Windows 或 Linux x64 的 xlang 0.6.2 发布目录。
+// 预期依次输出 2、2、0。只保留一次 keep，再比较计数与清理结果。
+
+import memory
+
+class Item
+    int quantity = 4
+end
+
+func main(...) as int
+    auto pool = ObjectPool::<Item>()
+    auto item = Item()
+    try
+        pool.keep(item)
+        pool.keep(item)
+        println(pool.length)
+        println(pool.clear())
+        println(pool.length)
+    finally
+        pool.close()
+    end
+    return 0
+end

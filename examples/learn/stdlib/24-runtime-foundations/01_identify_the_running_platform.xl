@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/24-runtime-foundations/01_identify_the_running_platform.xl
+// 需要 Windows 或 Linux x64 的 xlang 0.6.2 发布目录。
+// 预期输出 true。把条件缩小到只接受 linux，再比较两端输出。
+
+string platform = os.platform()
+println(platform == "windows" or platform == "linux")

@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/24-runtime-foundations/08_read_the_memory_debug_configuration.xl
+// 需要 Windows 或 Linux x64 的 xlang 0.6.2 发布目录。
+// 预期输出 true。改成输出 snapshot.enabled，观察当前发布运行时的配置。
+
+import memory
+
+MemoryDebugSnapshot snapshot = memory.debugSnapshot()
+println(snapshot.enabled == memory.debugEnabled())

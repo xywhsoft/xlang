@@ -1,0 +1,26 @@
+// 运行 xl run examples/learn/stdlib/24-runtime-foundations/10_construct_one_object_in_a_typed_pool.xl
+// 需要 Windows 或 Linux x64 的 xlang 0.6.2 发布目录。
+// 预期输出 player 和 1。修改工厂返回的名称，再读回对象。
+
+import memory
+
+class Actor
+    string name = ""
+    create(string name)
+        self.name = name
+    end
+end
+
+func main(...) as int
+    auto pool = ObjectPool::<Actor>()
+    try
+        auto actor = pool.make(func() as Actor
+            return Actor("player")
+        end)
+        println(actor.name)
+        println(pool.length)
+    finally
+        pool.close()
+    end
+    return 0
+end

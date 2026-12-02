@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/24-runtime-foundations/04_restore_the_memory_statistics_switch.xl
+// 需要 Windows 或 Linux x64 的 xlang 0.6.2 发布目录。
+// 预期输出两行 true。把临时值设为原值，观察第一行。
+
+import memory
+
+bool original = memory.statsEnabled()
+memory.enableStats(not original)
+try
+    println(memory.statsEnabled() != original)
+finally
+    memory.enableStats(original)
+end
+println(memory.statsEnabled() == original)

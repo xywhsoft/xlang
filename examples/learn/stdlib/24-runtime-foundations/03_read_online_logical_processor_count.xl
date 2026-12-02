@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/24-runtime-foundations/03_read_online_logical_processor_count.xl
+// 需要 Windows 或 Linux x64 的 xlang 0.6.2 发布目录。
+// 预期输出 true。打印原始数量，观察不同机器的配置。
+
+// 这是系统报告的在线逻辑处理器数。应用可用的 CPU 配额由运行环境另行决定。
+int processors = os.logicalProcessorCount()
+println(processors > 0)

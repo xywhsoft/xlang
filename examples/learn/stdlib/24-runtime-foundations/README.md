@@ -1,0 +1,37 @@
+# 运行环境、内存诊断和对象池
+
+使用 Windows 或 Linux x64 的 xlang 0.6.2。从对应的发布目录用 `./xl.exe run` 或 `./xl run` 加上课首路径。 [启动命令](../../README.md#开始运行)
+
+## 运行环境
+
+1. [识别正在运行程序的平台](01_identify_the_running_platform.xl)
+1. [读取进程指针宽度和字节序](02_read_pointer_width_and_byte_order.xl)
+1. [查询系统在线逻辑处理器数](03_read_online_logical_processor_count.xl)
+
+`os.architecture()`、`os.pointerBits()` 和 `os.littleEndian()` 描述实际执行代码的进程。在线逻辑处理器数由系统报告。进程可用的 CPU 还取决于亲和性和容器配额。
+
+## 内存统计和诊断
+
+1. [在结束时恢复进程的内存统计开关](04_restore_the_memory_statistics_switch.xl)
+1. [为同一进程取得两份独立统计快照](05_compare_two_memory_statistics_snapshots.xl)
+1. [读取大小类步长和上限](06_read_the_memory_size_class_table.xl)
+1. [处理大小类下标越界](07_handle_an_invalid_memory_size_class_index.xl)
+1. [观察宿主配置的内存调试状态](08_read_the_memory_debug_configuration.xl)
+1. [读取 JSON 内存报告并处理长度上限](09_read_a_memory_report_with_a_byte_limit.xl)
+
+`memory.enableStats()` 会影响同一进程中的内存统计。修改开关前保存原值，并在 `finally` 恢复。`memory.stats()` 返回读取时刻的只读快照，差值反映采样间隔内的进程活动。大小类下标从零开始。
+
+内存调试由宿主配置。`debugSnapshot()` 可以读取当前状态，`reportJson(limit)` 用字节数限制报告文本。报告可能包含进程诊断信息，课例只校验结构。
+
+## 批量管理对象引用
+
+1. [用工厂在固定类型对象池创建对象](10_construct_one_object_in_a_typed_pool.xl)
+1. [区分池中的引用数和对象数](11_count_repeated_references_in_a_pool.xl)
+1. [清空池后继续使用外部引用](12_release_the_last_reference_after_clearing_a_pool.xl)
+1. [让同一个对象组持有不同类](13_keep_different_types_in_an_object_arena.xl)
+1. [处理工厂失败并复用对象池](14_retry_after_a_pool_factory_throws.xl)
+1. [识别对象池关闭后的准入错误](15_reject_new_objects_after_closing_a_pool.xl)
+
+`ObjectPool<T>` 持有同一个类的对象，`ObjectArena` 可以持有不同类。`keep` 每调一次增加一条持有的引用。`clear` 释放组内的引用并返回释放数量，外部引用继续有效。`close` 使池拒绝新的对象，可重复调用。应在创建线程操作池。
+
+接着可复习[对象的构造和析构](../../language/06-objects/README.md)，或打开 [Windows 原版范例对照](legacy-windows.md)。

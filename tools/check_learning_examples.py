@@ -188,6 +188,15 @@ def update_runtime_index(runtime):
             '(../learn/extlibs/README.md)',
         )
 
+    legacy_foundation = root / 'foundation/README.md'
+    if legacy_foundation.is_file():
+        add_index_entry(
+            legacy_foundation,
+            '从[运行基础课程](../learn/stdlib/24-runtime-foundations/README.md)分步练习。'
+            '按[原版范例对照](../learn/stdlib/24-runtime-foundations/legacy-windows.md)查找对应短课。',
+            '(../learn/stdlib/24-runtime-foundations/legacy-windows.md)',
+        )
+
     if (root / 'extlibs/redis_live.xl').is_file() and (root / 'extlibs/cli.xl').is_file():
         add_index_entry(
             index,

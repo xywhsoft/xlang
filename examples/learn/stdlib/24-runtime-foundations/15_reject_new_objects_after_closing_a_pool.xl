@@ -1,0 +1,27 @@
+// 运行 xl run examples/learn/stdlib/24-runtime-foundations/15_reject_new_objects_after_closing_a_pool.xl
+// 需要 Windows 或 Linux x64 的 xlang 0.6.2 发布目录。
+// 预期依次输出 true、0、pool is closed。把 close 改成 clear，再观察池能否接收对象。
+
+import memory
+
+class Widget
+    string name = "item"
+end
+
+func main(...) as int
+    auto pool = ObjectPool::<Widget>()
+    pool.keep(Widget())
+    pool.close()
+    try
+        println(pool.closed)
+        println(pool.length)
+        try
+            println(pool.keep(Widget()).name)
+        catch RuntimeError
+            println("pool is closed")
+        end
+    finally
+        pool.close()
+    end
+    return 0
+end
