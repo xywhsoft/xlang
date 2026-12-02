@@ -1,0 +1,82 @@
+{
+  "status": "passed",
+  "scope": "Linux x64 IDE-profile shared SDK, mock XUI painter, actual language server over stdio",
+  "xgeCommit": "95e6d292fbfbad6413cec3df04c111b4fe99756a",
+  "xlangFixtureCommit": "134812d86",
+  "sdk": {
+    "runtime": {
+      "path": "/var/tmp/xlang-xui-viewport-0171-gnu/libxge.so",
+      "sha256": "ae4a7b121c02cc40409181be1dd82a2a60152e87a3caa1e42979ce8b934b65ac",
+      "bytes": 13477584
+    },
+    "defines": [
+      "_GNU_SOURCE=1"
+    ],
+    "compiledObjects": 4,
+    "reusedObjects": 347,
+    "buildReport": {
+      "path": "E:/codex-test-materials/xlang-lsp-0171-code-viewport-20261202/linux-sdk-verification/sdk-build-report.json",
+      "sha256": "1295b9f1190a18297097f02f22a7c022c82f5f762887f50f559f82e7f0b9d6f1"
+    },
+    "resumedBuildLog": {
+      "path": "E:/codex-test-materials/xlang-lsp-0171-code-viewport-20261202/linux-build-gnu-resume.log",
+      "sha256": "3e4e67d2fca1d4f866d7495d1238e987ca738edb04ba29b42cf8cf73acc4a716"
+    }
+  },
+  "server": {
+    "path": "/var/tmp/xlang-lsp-offset-production-0161.pGcJZgSs/linux-inlay-0170/xlang-ls",
+    "sha256": "b4cc2c145864ba7f7096b7775e8fbde93841fcf944037b018e3ccc5bcd3f1cf3"
+  },
+  "codeEditRegression": {
+    "driver": {
+      "path": "E:/codex-test-materials/xlang-lsp-0171-code-viewport-20261202/validate-viewport-portable.py",
+      "sha256": "b7920127f461239d080d1e37799fb4e69eb16b191b36d0d8a6abec8f0d90ea88"
+    },
+    "report": {
+      "path": "E:/codex-test-materials/xlang-lsp-0171-code-viewport-20261202/linux-sdk-portable-verification/result.json",
+      "sha256": "887ca79b4f4eeff53082dd0b1d5e54d55f69e367bda7988d22dda9474266a040"
+    },
+    "transcript": {
+      "path": "E:/codex-test-materials/xlang-lsp-0171-code-viewport-20261202/linux-sdk-portable-verification/inlay-transcript.json",
+      "sha256": "2101aaf454081c108c0caf31ca431bfdfef6ebfadce59e8f65d371139fc2e9d6"
+    },
+    "passed": [
+      "xui_code_edit_viewport_test",
+      "xui_code_edit_test",
+      "xui_code_edit_padding_test",
+      "xui_code_edit_gutter_test",
+      "xui_style_code_edit_test"
+    ],
+    "windowsOnly": {
+      "test": "xui_code_edit_long_line_test",
+      "reason": "The original fixture uses windows.h and QueryPerformanceCounter.",
+      "buildLog": {
+        "path": "E:/codex-test-materials/xlang-lsp-0171-code-viewport-20261202/linux-sdk-verification/xui_code_edit_long_line_test-build.log",
+        "sha256": "b8f83966b470207aab0a2350e49a73cbad05783bb7edf28a6ae7896c9dd1cb6f"
+      }
+    }
+  },
+  "viewportReplay": {
+    "report": {
+      "path": "E:/codex-test-materials/xlang-lsp-0171-code-viewport-20261202/linux-sdk-native-viewport-replay/result.json",
+      "sha256": "4a4f0fb7e6a892ff2a3ce414f870c1ba8a71354b0fbade10a660128c58416f39"
+    },
+    "transcript": {
+      "path": "E:/codex-test-materials/xlang-lsp-0171-code-viewport-20261202/linux-sdk-native-viewport-replay/transcript.json",
+      "sha256": "a462b43fa58f016085fb097db9a41d1427f50ed7046b505a64df1d6011f58fd2"
+    },
+    "nativeCaptures": {
+      "path": "E:/codex-test-materials/xlang-lsp-0171-code-viewport-20261202/linux-sdk-native-viewport-replay/viewport-captures.log",
+      "sha256": "16037d491b62b316b52a87d02a4d6f81715f7e2bdc4897353575e65048a3acf5"
+    },
+    "scenes": [
+      "top",
+      "folded",
+      "bottom",
+      "edited"
+    ],
+    "hints": 28,
+    "staleVersionError": -32602,
+    "matchesWindowsAndLinuxHeadless": true
+  }
+}
