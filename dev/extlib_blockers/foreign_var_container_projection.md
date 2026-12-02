@@ -2,6 +2,15 @@
 
 # 当前源码的 var 容器传入原生扩展失败
 
+2026-12-03 rss：原数组最小源、中央用例、三组双语范例及边界用例
+在当前两平台 JIT/AOT 均通过。RSS/Atom 构建改用公开只读视图，保留
+C 对象可同时是头部和条目的行为。仅关闭本包；证据见
+`dev/release-materials/provenance/rss-extension-runtime-20261203.json`。
+
+2026-12-03 netrc：当前 Windows 已定位到 `stringify()` 的 XRT 写出
+边界，构造和 getter 先通过。详见[更窄的复现](netrc_language_document_write.md)，
+保留原创建与写出合并复现，状态不变。
+
 2026-12-02 ical：原字典最小源和中央创建用例在当前两平台 JIT/AOT
 均通过。新构建器借用日历、组件及重复属性，不复制树；保留 UTF-8
 折行、错误恢复和 C/XLang 日历字节对照。只关闭本包，见

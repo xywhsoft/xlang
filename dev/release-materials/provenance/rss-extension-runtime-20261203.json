@@ -1,0 +1,156 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "rss",
+  "status": "G",
+  "installedOn": [
+    "win_x64",
+    "linux_x64"
+  ],
+  "externalPublishPerformed": false,
+  "mainlineModified": false,
+  "publicApiOrAbiChanged": false,
+  "closedBlocker": "M1 for RSS only; original language dictionary and array succeed in JIT and AOT on both platforms",
+  "removedFullInputSnapshots": [
+    "buildRSS",
+    "buildAtom"
+  ],
+  "standaloneCBuildUnit": "rss_build_wire.c",
+  "dependenciesUnchanged": [
+    "xml.dom",
+    "xml.sax",
+    "_expat"
+  ],
+  "platforms": {
+    "win_x64": {
+      "checks": 85,
+      "aotRuns": 18,
+      "expectedRejections": 1,
+      "fingerprintedInputs": 2186,
+      "runtime": [
+        {
+          "path": "release/win_x64/xl.exe",
+          "size": 72704,
+          "sha256": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d"
+        },
+        {
+          "path": "release/win_x64/xl.dll",
+          "size": 15567872,
+          "sha256": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341"
+        },
+        {
+          "path": "release/win_x64/xlc.dll",
+          "size": 21868032,
+          "sha256": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+        }
+      ],
+      "gateReport": {
+        "path": "F:/xlang-validation/rss-qualification-20261202/windows/rss_guard_82234c5537b74711a013bbf7febfd98f.report.json",
+        "size": 422487,
+        "sha256": "89a83ac4a656c667efa5e5d90d4be9abe7f7c009912ff595a48348292742eb05"
+      }
+    },
+    "linux_x64": {
+      "checks": 85,
+      "aotRuns": 18,
+      "expectedRejections": 1,
+      "asanUbsanLeakCheck": true,
+      "installedInputViewCheckExit": 0,
+      "runtime": [
+        {
+          "path": "release/linux_x64/xl",
+          "size": 47224,
+          "sha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862"
+        },
+        {
+          "path": "release/linux_x64/libxl.so",
+          "size": 16784568,
+          "sha256": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c"
+        },
+        {
+          "path": "release/linux_x64/libxlc.so",
+          "size": 22924760,
+          "sha256": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+        }
+      ],
+      "snapshot": {
+        "path": "F:/xlang-validation/rss-qualification-20261202/linux-Ov1V7H/snapshot.sha256",
+        "size": 284994,
+        "sha256": "f58df1d634c3d720b23689493bcd3bea3fdc822a2b055016118466880e6e0b95"
+      },
+      "gateReport": {
+        "path": "F:/xlang-validation/rss-qualification-20261202/linux-Ov1V7H/xlang-rss-mN75kW.report.txt",
+        "size": 30801,
+        "sha256": "2a060b154245f63eac0151ef0c636fc1e940e2c9397c94e98b63a21a18e02cdb"
+      },
+      "gateOutput": {
+        "path": "F:/xlang-validation/rss-qualification-20261202/linux-Ov1V7H/gate.log",
+        "size": 387,
+        "sha256": "91f1620b1852164befa73b1d243be3148a6c97dd821a55e2a925f722c4cc991e"
+      }
+    }
+  },
+  "allocationBudget": {
+    "scope": "XRT logical allocation failure injection, not throughput",
+    "items": 64,
+    "order": [
+      "buildRSS",
+      "buildAtom"
+    ],
+    "windowsBefore": [
+      829,
+      830
+    ],
+    "windowsAfter": [
+      11,
+      12
+    ],
+    "linuxAfter": [
+      11,
+      12
+    ],
+    "beforeResult": {
+      "path": "F:/xlang-validation/rss-qualification-20261202/baseline-costs.txt",
+      "size": 72,
+      "sha256": "48413bc016439b7e825b4f0d6c4e951ac15e1e4ba5cc9c235a4777b4c5dc4061"
+    }
+  },
+  "packagePatch": {
+    "path": "dev/extlibs/rss/qualification-20261203/package.patch",
+    "size": 53709,
+    "sha256": "e09f1ab3bfba692fd42bda2f2594beb0f681b034a2fe34007603d4e2e01bb6bf"
+  },
+  "patchReplayVerified": true,
+  "releaseArchive": {
+    "path": "F:/xlang-validation/rss-qualification-20261202/rss.zip",
+    "size": 289150,
+    "sha256": "8cb2d9ae1b0b8eb726118cccf17bbe16b980acc0e7dab6ac9b3457e94bedb77a"
+  },
+  "archiveVerified": true,
+  "windowsLinuxSourceIdentical": true,
+  "archiveIncludes": [
+    "extlibs/rss",
+    "extlibs/xml.dom",
+    "extlibs/xml.sax",
+    "extlibs/_expat",
+    "extlibs/_common/xl_value_read_wire.h",
+    "examples/extlibs/data_format/rss.xl",
+    "examples/extlibs/data_format/rss_pair.xl",
+    "examples/extlibs/data_format/rss_c.c"
+  ],
+  "documentationOnlyAfterFullGates": [
+    "README.md",
+    "docs/site.html",
+    "examples/README.md"
+  ],
+  "siteCandidate": {
+    "path": "F:/xlang-validation/rss-qualification-20261202/site/extlibs/rss.html",
+    "size": 3600,
+    "sha256": "7f73043643be19693ddad0cbd29391b75caeb8de6e8217ab4389262bf2a934e1"
+  },
+  "siteExampleExit": 0,
+  "ideCatalog": {
+    "importAndSixPublicSignaturesMatchBoth": true,
+    "updated": false
+  }
+}

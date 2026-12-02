@@ -1,0 +1,792 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -21,0 +22 @@
++    <p>生成器直接借用 XLang 字面量或 C 的 XRT 值，不复制整棵输入。Windows/Linux x64 完整包级验收通过，包含三组 C/XLang 范例、独立编译和 Linux C sanitizer。</p>
+@@ -32,11 +33,7 @@
+-func main(...) as int
+-    string xml = ("&lt;feed xmlns='http://www.w3.org/2005/Atom'&gt;" +
+-        "&lt;link rel='self' href='https://example.test/feed'/&gt;" +
+-        "&lt;link rel='http://www.iana.org/assignments/relation/alternate' href='https://example.test/'/&gt;&lt;/feed&gt;")
+-    var feed = rss.parseAtom(xml)
+-    assert feed["link"] == "https://example.test/"
+-    println(feed["link"])
+-    return 0
+-end</code></pre>
+-    <p><code>detect</code> 对无效格式或超限输入返回空字符串，内存不足则报错；C 调用方可检查 XRT 错误。解析输入恰好 8 MiB 可读取，超一字节时 C 报 <code>XERR_RANGE</code>、XLang 抛 <code>RangeError</code>。RSS 根节点必须写 <code>version="2.0"</code>，缺失或旧版本不作为 RSS 2.0 解析。生成 RSS 时 channel 需有 title/link/description；生成 Atom 时 feed 需有 id/title/updated，entry 需有 id/title/updated、作者与 content 或 link，作者可继承 feed。解析后 entry.author 是有效作者，优先级为 entry、entry.source、feed；扁平结果不保留作者来源。解析器仍宽容读取字段不完整的文档。生成器校验 XML 1.0 字符范围，拒绝 U+FFFE/U+FFFF；元素文本的 CR 和 Atom link 属性的 Tab/LF/CR 使用字符引用，回读不会因 XML 空白规范化变值；本包不校验链接 IRI。XML 正文恰好 16 MiB 可输出，超一字节时 C 接口报告 <code>XERR_RANGE</code>，不会截断；末尾 NUL 不计入正文限额。Atom 作者继承有独立的 <code>examples/atom_author.xl</code> 与 <code>examples/atom_author_c.c</code>，分别执行 XLang 和 C 后再对照输出。Windows 包内 <code>test/check.ps1</code> 默认覆盖严格 C、C/XLang 边界、双语对照、核心 AOT 及带输出范例 AOT；Linux <code>test/check.sh</code> 同次覆盖 C ASan/UBSan、XLang 用例及双语对照。当前发布版的最小 <code>rss.buildRSS(channel, [])</code> 用例因语言字典和数组未投影为原生对象与数组而抛 <code>ValueError</code>；历史 C/双语测试记录不能代替本版验收。完整语言与 AOT 门禁待共享容器投影修复后重跑，旧版 <code>xl6ValueDataSnapshotV1</code> 缺符号不是当前阻断。输入限制、所有权及复现见包内 README。</p>
+-    <p>Atom 的 <code>link</code> 未设置 <code>rel</code> 时按 <code>alternate</code> 处理；短名称与完整 <code>http://www.iana.org/assignments/relation/alternate</code> 等价。feed 和 entry 都优先选择第一个 alternate 链接，没有时才回退到第一个 <code>href</code>；只匹配 Atom 直接子元素，不做任意 IRI 归一化。依据 <a href="https://www.rfc-editor.org/rfc/rfc4287#section-4.2.7.2">RFC 4287</a>。2026-10-30 双平台新增 80 场景、668 个真实 OOM、C/XLang JIT/AOT 与固定黄金输出通过；默认完整门禁仍因 M1 失败，不签收整包。包内 <code>examples/atom_links.xl</code> 与 <code>examples/atom_links_c.c</code> 展示同一能力。</p>
++var channel = {"title": "News", "link": "https://example.test/", "description": "Updates"}
++string xml = rss.buildRSS(channel, [{"title": "First", "guid": "1"}])
++var feed = rss.parseRSS(xml)
++println(feed["items"][0]["title"])</code></pre>
++    <p><code>detect</code> 对无效格式或超限输入返回空字符串，内存不足则报错；C 调用方可检查 XRT 错误。解析输入最多 8 MiB，生成 XML 正文最多 16 MiB（不计末尾 NUL），超限抛 <code>RangeError</code>，不截断。RSS 根节点要求 <code>version="2.0"</code>。生成器校验 XML 字符，并使用字符引用保留元素内的 CR 和 Atom 链接属性内的 Tab/LF/CR。</p>
++    <p>生成 RSS 时频道需有 title/link/description；生成 Atom 时 feed 需有 id/title/updated，entry 需有 id/title/updated、content 或 link，并提供或从 feed 继承作者。解析 Atom 的有效作者优先级为 entry、entry.source、feed。<code>examples/atom_author.xl</code> 和 <code>examples/atom_author_c.c</code> 演示这一行为。</p>
++    <p>Atom 链接优先选择第一个 <code>alternate</code>，否则取第一个 <code>href</code>；缺省 <code>rel</code> 和完整注册 IRI 均可表示 <code>alternate</code>。不做任意 IRI 归一化。包内 <code>examples/atom_links.xl</code> 与 <code>examples/atom_links_c.c</code> 使用等价输入。格式范围、C 所有权与门禁命令见包内 README。</p>
+diff --git a/examples/README.md b/examples/README.md
+--- a/examples/README.md
++++ b/examples/README.md
+@@ -3 +3,2 @@
+-从仓库根目录运行，Windows 使用 `release/xl.exe`，Linux 使用 `release/xl`。
++从仓库根目录运行，Windows 使用 `release/win_x64/xl.exe`，Linux 使用
++`release/linux_x64/xl` 并选择同平台的范例路径。
+@@ -16,3 +17,3 @@ Windows：
+-release/xl.exe run release/extlibs/rss/examples/atom_links.xl
+-powershell -NoProfile -ExecutionPolicy Bypass -File tools/run_extlib_c.ps1 -Package rss -Source release/extlibs/rss/examples/atom_links_c.c
+-release/xl.exe build release/extlibs/rss/examples/atom_links.xl -o build/test/rss_atom_links.exe
++./release/win_x64/xl.exe run release/win_x64/extlibs/rss/examples/atom_links.xl
++powershell -NoProfile -ExecutionPolicy Bypass -File tools/run_extlib_c.ps1 -Package rss -Source release/win_x64/extlibs/rss/examples/atom_links_c.c
++./release/win_x64/xl.exe build release/win_x64/extlibs/rss/examples/atom_links.xl -o build/test/rss_atom_links.exe
+@@ -40 +41 @@ C 的 GCC、TCC JIT/AOT 和 XLang JIT/AOT 均由包级门禁执行，不要求
+-## 边界与当前阻断
++## 生成与回读
+@@ -42,4 +43,3 @@ C 的 GCC、TCC JIT/AOT 和 XLang JIT/AOT 均由包级门禁执行，不要求
+-这些只读解析范例不使用语言字典生成 feed，不能替代生成 API 验收。
+-中央 `release/examples/extlibs/rss_c.c`、`rss_pair.xl`、`rss.xl` 仍保留
+-原生成目标；当前语言字典/数组的 foreign 投影 M1 导致原 XLang 构造
+-路径失败，包级默认门禁会按失败报告，不隐藏、不改为预期错误。
++中央 `release/<平台>/examples/extlibs/data_format` 下的 `rss_c.c`、
++`rss_pair.xl` 从字面量或 C 值直接生成同一个 RSS，并断言回读结果。
++`rss.xl` 还展示多条目和 Atom 生成；三份源都不访问网络。
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,14 @@
++## 当前验证（2026-12-03）
++
++`buildRSS`、`buildAtom` 直接借用头部、条目和分类等输入，不复制整棵树。
++可使用语言字面量、类型化文本和 C 的 XRT 值；输出文本仍独立持有。
++生成、解析、字段校验、作者继承和公开接口不变。
++
++相同的 64 条输入，Windows 的分配预算从 829/830 降到 11/12，新值在
++两平台的 JIT/AOT 一致。这个数字是分配故障注入计数，不是吞吐量。
++Windows/Linux 各通过 85 个阶段和 18 个独立程序，原语言构建复现、
++别名及失败后修正、三组双语范例、Linux sanitizer 都通过。下文早期
++记录中的阻断不代表当前发布物。
++
++## 早期验证
++
+@@ -50,0 +65,3 @@ RSS 保留 `title/link/description/updated` 与 item 的 `title/link/description
++纯 C 分离构建用 `rss_build_wire.c` 替代 `rss_build.c`，仍链接同一份
++XRT 和 XML DOM/SAX/Expat，不需要语言 DLL。不要同时链接两份生成器。
++
+@@ -56,11 +73,3 @@ RSS 保留 `title/link/description/updated` 与 item 的 `title/link/description
+-powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/rss/test/check.ps1
+-.\release\xl.exe run test\cases\extlib_rss.xl
+-powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Package rss -Source release\extlibs\rss\test\test_rss.c
+-powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Package rss -Source release\examples\extlibs\rss_c.c
+-.\release\xl.exe run release\examples\extlibs\rss_pair.xl
+-.\release\xl.exe run release\examples\extlibs\rss.xl
+-.\release\xl.exe run release\extlibs\rss\test\author_inheritance.xl
+-powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Package rss -Source release\extlibs\rss\examples\atom_author_c.c
+-.\release\xl.exe run release\extlibs\rss\examples\atom_author.xl
+-.\release\xl.exe build release\extlibs\rss\test\aot_core.xl -o build\test\rss_aot_core.exe
+-.\build\test\rss_aot_core.exe
++powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/rss/test/check.ps1
++powershell -NoProfile -ExecutionPolicy Bypass -File tools/run_extlib_c.ps1 -Package rss -Source release/win_x64/examples/extlibs/data_format/rss_c.c
++./release/win_x64/xl.exe run release/win_x64/examples/extlibs/data_format/rss_pair.xl
+@@ -69,8 +78,5 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Pack
+-Linux 上可从仓库根目录运行 `bash release/extlibs/rss/test/check.sh`；它在临时目录编译 XRT、Expat、XML DOM 与 RSS C 测试并以 ASan/UBSan 执行，还运行中央与包内 XLang 用例，对照两组成对范例，不留下发布目录产物。
+-Windows 的 `test/check.ps1` 是同范围单入口，使用有界子进程，保存真实
+-退出码、stdout/stderr、命令和输入/工具指纹；失败保留隔离现场及 JSON
+-报告，成功仅清理本次目录。Linux 同样保留失败现场，并启用 ASan/UBSan。
+-当前先验证原生边界、新链接关系、三组 C 范例、两组只读 XLang 范例、
+-六条实际生成原型和七份独立程序，再运行原有语言生成正例。
+-`-SkipAot` 仅跳过 AOT，用于聚焦开发；默认仍在 M1 foreign 容器投影处
+-准确失败，下面带日期的共享缺符号记录是历史现场，不是本版当前诊断。
++Linux 在仓库根运行 `bash release/linux_x64/extlibs/rss/test/check.sh`；
++执行 XLang 范例时同样选 `release/linux_x64/xl` 及同平台路径。门禁
++需要 GCC，执行原生边界、三组双语范例、实际头文件原型和语言容器构建；
++Linux C 另启用 ASan/UBSan/泄漏检查。失败保留独立现场和输入指纹。
++`-SkipAot` 仅供 Windows 聚焦开发，不作为完整验收。
+@@ -80 +86 @@ Windows 的 `test/check.ps1` 是同范围单入口，使用有界子进程，保
+-只读解析通过不代表语言字典生成已经通过。
++中央范例另行验证语言字典生成，并与 C 范例对照。
+@@ -88,2 +94 @@ Windows 的 `test/check.ps1` 是同范围单入口，使用有界子进程，保
+-以下保留对应日期的现场，不是对当前发布物的通过承诺；旧共享缺符号
+-诊断不再作为本版阻断。当前证据与 M1 以文首和本轮审查报告为准。
++以下保留对应日期的现场；当前状态以文首为准。
+diff --git a/rss_build_wire.c b/rss_build_wire.c
+new file mode 100644
+--- /dev/null
++++ b/rss_build_wire.c
+@@ -0,0 +1,4 @@
++/* 纯 C 构建以此文件替代 rss_build.c，不需要链接语言运行库。 */
++#define XL_VALUE_READ_WIRE_ONLY
++#define XL_VALUE_READ_WIRE_IMPLEMENTATION
++#include "rss_build.c"
+diff --git a/rss_build.c b/rss_build.c
+--- a/rss_build.c
++++ b/rss_build.c
+@@ -13,0 +14,5 @@
++#ifdef XL_VALUE_READ_WIRE_ONLY
++#include "../_common/xl_value_read_wire.h"
++#else
++#include <xl_value_read.h>
++#endif
+@@ -82,7 +87,7 @@ static int rss_escaped(xbuffer *out, xstrview text, int attribute) {
+-static int rss_field(const xvalue *object, const char *key, xstrview *text) {
+-    xvalue *value;
+-    text->Data = "";
+-    text->Size = 0;
+-    if (object == NULL || xrtValueType(object) != XVALUE_OBJECT) return 0;
+-    value = xrtValueObjectGet(object, (xstrview){key, strlen(key)});
+-    return value == NULL ? 1 : xrtValueGetString(value, text);
++static int rss_field(const XL_ValueReadV1 *object, const char *key, xstrview *text) {
++    XL_ValueBorrowV1 value = xlValueReadFindV1(object, (xstrview){key, strlen(key)});
++    if (xrtGetError()) return 0;
++    if (value.kind == XVALUE_STRING) { *text = value.data.text; return 1; }
++    if (value.kind != XVALUE_NULL || value.ref != NULL) return 0;
++    *text = (xstrview){"", 0};
++    return 1;
+@@ -91 +96 @@ static int rss_field(const xvalue *object, const char *key, xstrview *text) {
+-static int rss_has_text(const xvalue *object, const char *key) {
++static int rss_has_text(const XL_ValueReadV1 *object, const char *key) {
+@@ -96 +101 @@ static int rss_has_text(const xvalue *object, const char *key) {
+-static int rss_element(xbuffer *out, const xvalue *object,
++static int rss_element(xbuffer *out, const XL_ValueReadV1 *object,
+@@ -107 +112 @@ static int rss_element(xbuffer *out, const xvalue *object,
+-static int rss_link(xbuffer *out, const xvalue *object, const char *indent) {
++static int rss_link(xbuffer *out, const XL_ValueReadV1 *object, const char *indent) {
+@@ -115 +120 @@ static int rss_link(xbuffer *out, const xvalue *object, const char *indent) {
+-static int rss_author(xbuffer *out, const xvalue *object, const char *indent) {
++static int rss_author(xbuffer *out, const XL_ValueReadV1 *object, const char *indent) {
+@@ -123,9 +128,12 @@ static int rss_author(xbuffer *out, const xvalue *object, const char *indent) {
+-static void *rss_finish(xbuffer *out, int ok) {
+-    if (!ok || out->Size > RSS_OUTPUT_LIMIT) {
+-        if (out->Size > RSS_OUTPUT_LIMIT && xrtGetError() == NULL)
+-            xrtSetErrorInfo(XERR_RANGE, "xlang.extlib.rss", 0,
+-                "generated feed exceeds 16 MiB");
+-        xrtBufferUnit(out);
+-        if (xrtGetError() == NULL)
+-            rss_build_error("invalid feed field or generated feed exceeds 16 MiB");
+-        return NULL;
++static int rss_categories(xbuffer *out, const XL_ValueReadV1 *item) {
++    XL_ValueBorrowV1 categories = xlValueReadFindV1(item, XRT_STR_LITERAL("categories"));
++    XL_ValueReadV1 list = {0};
++    int ok = 0;
++    if (xrtGetError()) return 0;
++    if (categories.kind == XVALUE_NULL && categories.ref == NULL) return 1;
++    if (!xlValueReadBeginV1(categories, &list) || list.kind != XVALUE_ARRAY) goto finish;
++    for (size_t i = 0; i < list.count; ++i) {
++        XL_ValueBorrowV1 category = xlValueReadAtV1(&list, i, NULL);
++        if (xrtGetError() || category.kind != XVALUE_STRING ||
++            !rss_literal(out, "    <category>") || !rss_escaped(out, category.data.text, 0) ||
++            !rss_literal(out, "</category>\n")) goto finish;
+@@ -133,4 +141,31 @@ static void *rss_finish(xbuffer *out, int ok) {
+-    if (!xrtBufferAppendByte(out, 0)) {
+-        xrtBufferUnit(out);
+-        rss_memory_error();
+-        return NULL;
++    ok = 1;
++finish:
++    return xlValueReadEndV1(&list) && ok;
++}
++
++static void *rss_finish(xbuffer *out, XL_ValueReadV1 *head, XL_ValueReadV1 *rows,
++                        XL_ValueReadV1 *entry, int ok) {
++    void *result = NULL;
++    if (!ok) {
++        if (xrtGetError() == NULL || xrtErrorKind(xrtGetError()) == XERR_TYPE ||
++            xrtErrorKind(xrtGetError()) == XERR_ARGUMENT)
++            rss_build_error("invalid feed field or generated feed exceeds 16 MiB");
++    } else if (!xrtBufferAppendByte(out, 0)) rss_memory_error();
++    else result = xrtBufferTake(out, NULL, NULL);
++    /* 借用按嵌套顺序结束，不让退场清理替换格式或分配错误。 */
++    xerror *failure = xrtTakeError();
++    bool ended = xlValueReadEndV1(entry);
++    if (!xlValueReadEndV1(rows)) ended = false;
++    if (!xlValueReadEndV1(head)) ended = false;
++    xrtBufferUnit(out);
++    if (!ended) { xrtFree(result); result = NULL; }
++    if (failure) { xrtClearError(); xrtSetErrorTake(failure); }
++    return result;
++}
++
++static int rss_open_inputs(xvalue *object, xvalue *array, XL_ValueReadV1 *head,
++                           XL_ValueReadV1 *rows, const char *message) {
++    if (!xlValueReadBeginV1(xlValueBorrowV1(object), head) || head->kind != XVALUE_OBJECT ||
++        !xlValueReadBeginV1(xlValueBorrowV1(array), rows) || rows->kind != XVALUE_ARRAY) {
++        rss_build_error(message);
++        return 0;
+@@ -138 +173 @@ static void *rss_finish(xbuffer *out, int ok) {
+-    return xrtBufferTake(out, NULL, NULL);
++    return 1;
+@@ -142,3 +177,3 @@ void *xrss_build_rss(xvalue *channel, xvalue *items) {
+-    xbuffer out;
+-    int64 i, count;
+-    int ok;
++    xbuffer out = {0};
++    XL_ValueReadV1 head = {0}, rows = {0}, item = {0};
++    int ok = 0;
+@@ -146,8 +181,3 @@ void *xrss_build_rss(xvalue *channel, xvalue *items) {
+-    if (channel == NULL || items == NULL ||
+-        xrtValueType(channel) != XVALUE_OBJECT ||
+-        xrtValueType(items) != XVALUE_ARRAY) {
+-        rss_build_error("buildRSS expects a channel object and items array");
+-        return NULL;
+-    }
+-    if (!rss_has_text(channel, "title") || !rss_has_text(channel, "link") ||
+-        !rss_has_text(channel, "description")) {
++    if (!rss_open_inputs(channel, items, &head, &rows, "buildRSS expects a channel object and items array")) goto finish;
++    if (!rss_has_text(&head, "title") || !rss_has_text(&head, "link") ||
++        !rss_has_text(&head, "description")) {
+@@ -155,5 +185 @@ void *xrss_build_rss(xvalue *channel, xvalue *items) {
+-        return NULL;
+-    }
+-    if (!xrtBufferInit(&out)) {
+-        rss_memory_error();
+-        return NULL;
++        goto finish;
+@@ -163,11 +189,9 @@ void *xrss_build_rss(xvalue *channel, xvalue *items) {
+-        rss_element(&out, channel, "title", "title", "  ", 0) &&
+-        rss_element(&out, channel, "link", "link", "  ", 0) &&
+-        rss_element(&out, channel, "description", "description", "  ", 0) &&
+-        rss_element(&out, channel, "updated", "lastBuildDate", "  ", 1);
+-    count = xrtValueCount(items);
+-    for (i = 0; ok && i < count; ++i) {
+-        xvalue *item = xrtValueArrayAt(items, i);
+-        xvalue *categories;
+-        int64 j, categoryCount;
+-        if (item == NULL || xrtValueType(item) != XVALUE_OBJECT) { ok = 0; break; }
+-        if (!rss_has_text(item, "title") && !rss_has_text(item, "description")) {
++        rss_element(&out, &head, "title", "title", "  ", 0) &&
++        rss_element(&out, &head, "link", "link", "  ", 0) &&
++        rss_element(&out, &head, "description", "description", "  ", 0) &&
++        rss_element(&out, &head, "updated", "lastBuildDate", "  ", 1) &&
++        xlValueReadEndV1(&head);
++    for (size_t i = 0; ok && i < rows.count; ++i) {
++        XL_ValueBorrowV1 value = xlValueReadAtV1(&rows, i, NULL);
++        if (xrtGetError() || !xlValueReadBeginV1(value, &item) || item.kind != XVALUE_OBJECT) { ok = 0; break; }
++        if (!rss_has_text(&item, "title") && !rss_has_text(&item, "description")) {
+@@ -179,17 +203,8 @@ void *xrss_build_rss(xvalue *channel, xvalue *items) {
+-            rss_element(&out, item, "title", "title", "    ", 1) &&
+-            rss_element(&out, item, "link", "link", "    ", 1) &&
+-            rss_element(&out, item, "description", "description", "    ", 1) &&
+-            rss_element(&out, item, "pubDate", "pubDate", "    ", 1) &&
+-            rss_element(&out, item, "guid", "guid", "    ", 1) &&
+-            rss_element(&out, item, "author", "author", "    ", 1);
+-        categories = xrtValueObjectGet(item, (xstrview){"categories", 10});
+-        if (categories != NULL && xrtValueType(categories) != XVALUE_ARRAY) ok = 0;
+-        categoryCount = categories != NULL ? xrtValueCount(categories) : 0;
+-        for (j = 0; ok && j < categoryCount; ++j) {
+-            xvalue *category = xrtValueArrayAt(categories, j);
+-            xstrview text;
+-            ok = category != NULL && xrtValueGetString(category, &text) &&
+-                rss_literal(&out, "    <category>") && rss_escaped(&out, text, 0) &&
+-                rss_literal(&out, "</category>\n");
+-        }
+-        if (ok) ok = rss_literal(&out, "  </item>\n");
++            rss_element(&out, &item, "title", "title", "    ", 1) &&
++            rss_element(&out, &item, "link", "link", "    ", 1) &&
++            rss_element(&out, &item, "description", "description", "    ", 1) &&
++            rss_element(&out, &item, "pubDate", "pubDate", "    ", 1) &&
++            rss_element(&out, &item, "guid", "guid", "    ", 1) &&
++            rss_element(&out, &item, "author", "author", "    ", 1) &&
++            rss_categories(&out, &item) && xlValueReadEndV1(&item) &&
++            rss_literal(&out, "  </item>\n");
+@@ -198 +213,2 @@ void *xrss_build_rss(xvalue *channel, xvalue *items) {
+-    return rss_finish(&out, ok);
++finish:
++    return rss_finish(&out, &head, &rows, &item, ok);
+@@ -202,3 +218,4 @@ void *xrss_build_atom(xvalue *feed, xvalue *entries) {
+-    xbuffer out;
+-    int64 i, count;
+-    int ok;
++    xbuffer out = {0};
++    XL_ValueReadV1 head = {0}, rows = {0}, entry = {0};
++    int ok = 0;
++    int feedAuthor;
+@@ -206,8 +223,3 @@ void *xrss_build_atom(xvalue *feed, xvalue *entries) {
+-    if (feed == NULL || entries == NULL ||
+-        xrtValueType(feed) != XVALUE_OBJECT ||
+-        xrtValueType(entries) != XVALUE_ARRAY) {
+-        rss_build_error("buildAtom expects a feed object and entries array");
+-        return NULL;
+-    }
+-    if (!rss_has_text(feed, "id") || !rss_has_text(feed, "title") ||
+-        !rss_has_text(feed, "updated")) {
++    if (!rss_open_inputs(feed, entries, &head, &rows, "buildAtom expects a feed object and entries array")) goto finish;
++    if (!rss_has_text(&head, "id") || !rss_has_text(&head, "title") ||
++        !rss_has_text(&head, "updated")) {
+@@ -215,5 +227 @@ void *xrss_build_atom(xvalue *feed, xvalue *entries) {
+-        return NULL;
+-    }
+-    if (!xrtBufferInit(&out)) {
+-        rss_memory_error();
+-        return NULL;
++        goto finish;
+@@ -220,0 +229 @@ void *xrss_build_atom(xvalue *feed, xvalue *entries) {
++    feedAuthor = rss_has_text(&head, "author");
+@@ -223,14 +232,13 @@ void *xrss_build_atom(xvalue *feed, xvalue *entries) {
+-        rss_element(&out, feed, "title", "title", "  ", 0) &&
+-        rss_element(&out, feed, "subtitle", "subtitle", "  ", 1) &&
+-        rss_link(&out, feed, "  ") &&
+-        rss_element(&out, feed, "updated", "updated", "  ", 1) &&
+-        rss_element(&out, feed, "id", "id", "  ", 1) &&
+-        rss_author(&out, feed, "  ");
+-    count = xrtValueCount(entries);
+-    for (i = 0; ok && i < count; ++i) {
+-        xvalue *entry = xrtValueArrayAt(entries, i);
+-        if (entry == NULL || xrtValueType(entry) != XVALUE_OBJECT) { ok = 0; break; }
+-        if (!rss_has_text(entry, "id") || !rss_has_text(entry, "title") ||
+-            !rss_has_text(entry, "updated") ||
+-            (!rss_has_text(entry, "author") && !rss_has_text(feed, "author")) ||
+-            (!rss_has_text(entry, "content") && !rss_has_text(entry, "link"))) {
++        rss_element(&out, &head, "title", "title", "  ", 0) &&
++        rss_element(&out, &head, "subtitle", "subtitle", "  ", 1) &&
++        rss_link(&out, &head, "  ") &&
++        rss_element(&out, &head, "updated", "updated", "  ", 1) &&
++        rss_element(&out, &head, "id", "id", "  ", 1) &&
++        rss_author(&out, &head, "  ") && xlValueReadEndV1(&head);
++    for (size_t i = 0; ok && i < rows.count; ++i) {
++        XL_ValueBorrowV1 value = xlValueReadAtV1(&rows, i, NULL);
++        if (xrtGetError() || !xlValueReadBeginV1(value, &entry) || entry.kind != XVALUE_OBJECT) { ok = 0; break; }
++        if (!rss_has_text(&entry, "id") || !rss_has_text(&entry, "title") ||
++            !rss_has_text(&entry, "updated") ||
++            (!rss_has_text(&entry, "author") && !feedAuthor) ||
++            (!rss_has_text(&entry, "content") && !rss_has_text(&entry, "link"))) {
+@@ -242,8 +250,8 @@ void *xrss_build_atom(xvalue *feed, xvalue *entries) {
+-            rss_element(&out, entry, "title", "title", "    ", 0) &&
+-            rss_link(&out, entry, "    ") &&
+-            rss_element(&out, entry, "id", "id", "    ", 1) &&
+-            rss_element(&out, entry, "updated", "updated", "    ", 1) &&
+-            rss_element(&out, entry, "summary", "summary", "    ", 1) &&
+-            rss_element(&out, entry, "content", "content", "    ", 1) &&
+-            rss_author(&out, entry, "    ");
+-        if (ok) ok = rss_literal(&out, "  </entry>\n");
++            rss_element(&out, &entry, "title", "title", "    ", 0) &&
++            rss_link(&out, &entry, "    ") &&
++            rss_element(&out, &entry, "id", "id", "    ", 1) &&
++            rss_element(&out, &entry, "updated", "updated", "    ", 1) &&
++            rss_element(&out, &entry, "summary", "summary", "    ", 1) &&
++            rss_element(&out, &entry, "content", "content", "    ", 1) &&
++            rss_author(&out, &entry, "    ") && xlValueReadEndV1(&entry) &&
++            rss_literal(&out, "  </entry>\n");
+@@ -252 +260,2 @@ void *xrss_build_atom(xvalue *feed, xvalue *entries) {
+-    return rss_finish(&out, ok);
++finish:
++    return rss_finish(&out, &head, &rows, &entry, ok);
+diff --git a/src/rss.xl b/src/rss.xl
+--- a/src/rss.xl
++++ b/src/rss.xl
+@@ -1,2 +0,0 @@
+-// Explicit language-data to XRT wire-data boundary; one owned projection per native call.
+-extern "xl6ForeignDataSnapshotV1" func __rss_wire_data(var value) as var
+@@ -53 +51 @@ export func buildRSS(var channel, var items) as string
+-    point result = __rss_build_rss(__rss_wire_data(channel), __rss_wire_data(items))
++    point result = __rss_build_rss(channel, items)
+@@ -62 +60 @@ export func buildAtom(var feed, var entries) as string
+-    point result = __rss_build_atom(__rss_wire_data(feed), __rss_wire_data(entries))
++    point result = __rss_build_atom(feed, entries)
+diff --git a/test/borrowed_costs.xl b/test/borrowed_costs.xl
+new file mode 100644
+--- /dev/null
++++ b/test/borrowed_costs.xl
+@@ -0,0 +1,42 @@
++import rss
++
++extern "xrtMemDebugFailAfter" func failAfter(uint64 count) as c_bool
++extern "xrtMemDebugFailTriggered" func failTriggered() as c_bool
++extern "xrtMemDebugFailClear" func failClear()
++
++// 测量整条构建调用，不计输入树的准备成本。
++var head = {"title": "News", "link": "https://example.test/", "description": "Feed",
++    "updated": "2026-12-02T00:00:00Z", "author": "Editor", "id": "urn:news"}
++var items = []
++for i in range(64)
++    items.append({"title": "Item", "id": "urn:item:" + i.toString(),
++        "updated": "2026-12-02T00:00:00Z", "content": "Article", "categories": ["A", "B"]})
++end
++string rssText = rss.buildRSS(head, items)
++string atomText = rss.buildAtom(head, items)
++assert rss.parseRSS(rssText)["items"].length == 64
++assert rss.parseAtom(atomText)["items"].length == 64
++
++for mode in range(2)
++    int threshold = -1
++    for budget in range(4096)
++        bool memory = false
++        assert failAfter(uint64(budget))
++        try
++            if mode == 0 then rss.buildRSS(head, items) else rss.buildAtom(head, items) end
++        catch MemoryError e
++            memory = true
++        end
++        bool triggered = failTriggered()
++        failClear()
++        assert memory == triggered
++        if not triggered then
++            threshold = budget
++            break
++        end
++    end
++    assert threshold >= 0
++    println("rss allocation threshold ", mode, ": ", threshold)
++end
++assert rss.buildRSS(head, items) == rssText
++assert rss.buildAtom(head, items) == atomText
+diff --git a/test/borrowed_inputs.xl b/test/borrowed_inputs.xl
+new file mode 100644
+--- /dev/null
++++ b/test/borrowed_inputs.xl
+@@ -0,0 +1,29 @@
++import rss
++
++// 频道可以兼作条目；分类可以来自类型化字符串数组。
++dict<string> channel = {"title": "News", "link": "https://example.test/", "description": "Updates"}
++array<string> categories = ["中文", "A & B"]
++var entries = [channel, {"title": "Second", "categories": categories}]
++string expected = rss.buildRSS(channel, entries)
++assert expected.contains("<category>A &amp; B</category>")
++assert rss.parseRSS(expected)["items"].length == 2
++
++entries[1]["categories"] = ["valid", "bad\0text"]
++bool rejected = false
++try
++    rss.buildRSS(channel, entries)
++catch ValueError e
++    rejected = true
++end
++assert rejected
++entries[1]["categories"] = categories
++assert rss.buildRSS(channel, entries) == expected
++
++var feed = {"title": "News", "id": "urn:news", "updated": "2026-12-02T00:00:00Z",
++    "author": "Editor", "link": "https://example.test/"}
++var atomEntries = [feed, {"title": "Story", "id": "urn:story", "updated": "2026-12-02T00:00:00Z",
++    "content": "News & views"}]
++string atom = rss.buildAtom(feed, atomEntries)
++assert atom.contains("News &amp; views")
++assert rss.parseAtom(atom)["items"][1]["author"] == "Editor"
++println("rss borrowed inputs: PASS")
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -1 +1 @@
+-﻿param([switch]$SkipAot)
++﻿param([switch]$SkipAot,[string]$WorkRoot='')
+@@ -5,2 +5,3 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
+-$safeRoot = [IO.Path]::GetFullPath((Join-Path $root 'build/test'))
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
++if (!$WorkRoot) {$WorkRoot = Join-Path $root 'build/test'}
++$safeRoot = [IO.Path]::GetFullPath($WorkRoot)
+@@ -8 +9 @@ $work = Join-Path $safeRoot ('rss_guard_' + [guid]::NewGuid().ToString('N'))
+-$xl = Join-Path $root 'release/xl.exe'
++$xl = Join-Path $root 'release/win_x64/xl.exe'
+@@ -10 +11 @@ $runner = Join-Path $root 'tools/run_extlib_c.ps1'
+-$gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
++$gcc = (Get-Command $(if ($env:CC) {$env:CC} else {'gcc'}) -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+@@ -16 +17 @@ $inputs = @('rss','xml.dom','xml.sax','_expat') | ForEach-Object {
+-    Get-ChildItem (Join-Path $root "release/extlibs/$_") -Recurse -File | ForEach-Object FullName
++    Get-ChildItem (Join-Path $root "release/win_x64/extlibs/$_") -Recurse -File | ForEach-Object FullName
+@@ -18,2 +19,2 @@ $inputs = @('rss','xml.dom','xml.sax','_expat') | ForEach-Object {
+-$inputs += @(Get-ChildItem (Join-Path $root 'release/include') -Recurse -File | ForEach-Object FullName)
+-$inputs += @('release/xl.exe','release/xl.dll','release/xlc.dll','lib/xrt/xrt.h',
++$inputs += @(Get-ChildItem (Join-Path $root 'release/win_x64/include') -Recurse -File | ForEach-Object FullName)
++$inputs += @('release/win_x64/xl.exe','release/win_x64/xl.dll','release/win_x64/xlc.dll','lib/xrt/xrt.h',
+@@ -22,2 +23,3 @@ $inputs += @('release/xl.exe','release/xl.dll','release/xlc.dll','lib/xrt/xrt.h'
+-    'release/examples/extlibs/rss_c.c','release/examples/extlibs/rss_pair.xl',
+-    'release/examples/extlibs/rss.xl') | ForEach-Object {Join-Path $root $_}
++    'dev/extlib_blockers/rss_build_var_object_projection.xl','release/win_x64/extlibs/_common/xl_value_read_wire.h',
++    'release/win_x64/examples/extlibs/data_format/rss_c.c','release/win_x64/examples/extlibs/data_format/rss_pair.xl',
++    'release/win_x64/examples/extlibs/data_format/rss.xl') | ForEach-Object {Join-Path $root $_}
+@@ -26,3 +28,3 @@ foreach ($path in @($inputs) + @($gcc,$shell)) {$hashes[$path] = (Get-FileHash -
+-$flags = @('-std=c11','-O2','-Wall','-Wextra','-Ilib/xrt',
+-    '-Irelease/extlibs/rss/include','-Irelease/extlibs/xml.dom','-Irelease/extlibs/xml.sax',
+-    '-Irelease/extlibs/_expat/vendor/expat/lib','-Irelease/extlibs/_expat/vendor/expat')
++$flags = @('-std=c11','-O2','-Wall','-Wextra','-Ilib/xrt','-Irelease/win_x64/include',
++    '-Irelease/win_x64/extlibs/rss/include','-Irelease/win_x64/extlibs/xml.dom','-Irelease/win_x64/extlibs/xml.sax',
++    '-Irelease/win_x64/extlibs/_expat/vendor/expat/lib','-Irelease/win_x64/extlibs/_expat/vendor/expat')
+@@ -30,7 +32,7 @@ $links = @('-lWs2_32','-lAdvapi32','-lIphlpapi','-lm')
+-$sources = @('release/extlibs/_expat/vendor/expat/lib/xmlparse.c',
+-    'release/extlibs/_expat/vendor/expat/lib/xmlrole.c','release/extlibs/_expat/vendor/expat/lib/xmltok.c',
+-    'release/extlibs/_expat/expat_random.c','release/extlibs/xml.sax/xrt_xml_common.c',
+-    'release/extlibs/xml.sax/xrt_xml_sax.c','release/extlibs/xml.sax/xml_sax_native.c',
+-    'release/extlibs/xml.dom/xrt_xml_dom_tree.c','release/extlibs/xml.dom/xrt_xml_dom_parser.c',
+-    'release/extlibs/xml.dom/xrt_xml_dom_writer.c','release/extlibs/xml.dom/xml_dom_native.c',
+-    'release/extlibs/rss/rss_parse.c','release/extlibs/rss/rss_build.c')
++$sources = @('release/win_x64/extlibs/_expat/vendor/expat/lib/xmlparse.c',
++    'release/win_x64/extlibs/_expat/vendor/expat/lib/xmlrole.c','release/win_x64/extlibs/_expat/vendor/expat/lib/xmltok.c',
++    'release/win_x64/extlibs/_expat/expat_random.c','release/win_x64/extlibs/xml.sax/xrt_xml_common.c',
++    'release/win_x64/extlibs/xml.sax/xrt_xml_sax.c','release/win_x64/extlibs/xml.sax/xml_sax_native.c',
++    'release/win_x64/extlibs/xml.dom/xrt_xml_dom_tree.c','release/win_x64/extlibs/xml.dom/xrt_xml_dom_parser.c',
++    'release/win_x64/extlibs/xml.dom/xrt_xml_dom_writer.c','release/win_x64/extlibs/xml.dom/xml_dom_native.c',
++    'release/win_x64/extlibs/rss/rss_parse.c','release/win_x64/extlibs/rss/rss_build_wire.c')
+@@ -38,2 +40,2 @@ $cArgs = @($sources)
+-foreach ($include in @('lib/xrt','release/extlibs/rss/include','release/extlibs/xml.dom',
+-    'release/extlibs/xml.sax','release/extlibs/_expat/vendor/expat/lib','release/extlibs/_expat/vendor/expat')) {
++foreach ($include in @('lib/xrt','release/win_x64/extlibs/rss/include','release/win_x64/extlibs/xml.dom',
++    'release/win_x64/extlibs/xml.sax','release/win_x64/extlibs/_expat/vendor/expat/lib','release/win_x64/extlibs/_expat/vendor/expat')) {
+@@ -49 +51 @@ function Run([string]$name, [string]$program, [string[]]$arguments, [int]$expect
+-    $result = Invoke-ExtlibSmokeProcess $program $arguments $root 180 @{LC_ALL='C'}
++    $result = Invoke-ExtlibSmokeProcess $program $arguments $root 180 @{LC_ALL='C';TMP=$work;TEMP=$work}
+@@ -75 +77 @@ try {
+-        'release/extlibs/rss/rss_parse.c','release/extlibs/rss/rss_build.c'))
++        'release/win_x64/extlibs/rss/rss_parse.c','release/win_x64/extlibs/rss/rss_build.c'))
+@@ -77,3 +79,3 @@ try {
+-        'release/extlibs/rss/test/test_rss.c','release/extlibs/rss/test/test_link_relations.c',
+-        'release/examples/extlibs/rss_c.c','release/extlibs/rss/examples/atom_author_c.c',
+-        'release/extlibs/rss/examples/atom_links_c.c'))
++        'release/win_x64/extlibs/rss/test/test_rss.c','release/win_x64/extlibs/rss/test/test_link_relations.c',
++        'release/win_x64/examples/extlibs/data_format/rss_c.c','release/win_x64/extlibs/rss/examples/atom_author_c.c',
++        'release/win_x64/extlibs/rss/examples/atom_links_c.c'))
+@@ -81 +83 @@ try {
+-    $allSources = @('release/extlibs/rss/test/runtime.c') + $sources
++    $allSources = @('release/win_x64/extlibs/rss/test/runtime.c') + $sources
+@@ -89 +91 @@ try {
+-        $null = Run "GCC $name build" $gcc ($flags + @('-Werror',"release/extlibs/rss/test/$name.c") + $objects + $links + @('-o',$target))
++        $null = Run "GCC $name build" $gcc ($flags + @('-Werror',"release/win_x64/extlibs/rss/test/$name.c") + $objects + $links + @('-o',$target))
+@@ -91 +93 @@ try {
+-        $null = Run "TCC $name JIT" $runner @('-Package','rss','-Source',"release/extlibs/rss/test/$name.c")
++        $null = Run "TCC $name JIT" $runner @('-Package','rss','-Source',"release/win_x64/extlibs/rss/test/$name.c")
+@@ -93,3 +95 @@ try {
+-    $null = Run 'XLang relations JIT' $xl @('run','release/extlibs/rss/test/link_relations.xl')
+-    $null = Run 'XLang implicit alternate JIT' $xl @('run','release/extlibs/rss/test/implicit_alternate.xl')
+-    $null = Run 'XLang input limit JIT' $xl @('run','release/extlibs/rss/test/input_limit.xl')
++    $null = Run 'XLang relations JIT' $xl @('run','release/win_x64/extlibs/rss/test/link_relations.xl')
+@@ -99 +99,3 @@ try {
+-    $prototypes = [regex]::Matches([IO.File]::ReadAllText($generated),'(?m)^extern [^\r\n;]*\bxrss_(?:detect|parse|parse_rss|parse_atom|build_rss|build_atom)\([^;\r\n]*\);')
++    $code = [IO.File]::ReadAllText($generated)
++    if ($code.Contains('xl6ForeignDataSnapshotV1(')) {throw 'Unexpected feed input snapshot'}
++    $prototypes = [regex]::Matches($code,'(?m)^extern [^\r\n;]*\bxrss_(?:detect|parse|parse_rss|parse_atom|build_rss|build_atom)\([^;\r\n]*\);')
+@@ -111,4 +113,4 @@ try {
+-    $exampleSources = @('release/examples/extlibs/rss_c.c','release/extlibs/rss/examples/atom_author_c.c',
+-        'release/extlibs/rss/examples/atom_links_c.c')
+-    $exampleXl = @('release/examples/extlibs/rss_pair.xl','release/extlibs/rss/examples/atom_author.xl',
+-        'release/extlibs/rss/examples/atom_links.xl')
++    $exampleSources = @('release/win_x64/examples/extlibs/data_format/rss_c.c','release/win_x64/extlibs/rss/examples/atom_author_c.c',
++        'release/win_x64/extlibs/rss/examples/atom_links_c.c')
++    $exampleXl = @('release/win_x64/examples/extlibs/data_format/rss_pair.xl','release/win_x64/extlibs/rss/examples/atom_author.xl',
++        'release/win_x64/extlibs/rss/examples/atom_links.xl')
+@@ -116 +118 @@ try {
+-        [IO.File]::ReadAllText((Join-Path $root 'release/extlibs/rss/examples/atom_links.expected.txt')).Replace("`r`n","`n").TrimEnd("`n"))
++        [IO.File]::ReadAllText((Join-Path $root 'release/win_x64/extlibs/rss/examples/atom_links.expected.txt')).Replace("`r`n","`n").TrimEnd("`n"))
+@@ -124,5 +126,2 @@ try {
+-        # 第一组语言字典构造仍须在完整门禁通过；解析范例先独立验证。
+-        if ($i -gt 0) {
+-            $output = Run "XLang example $i JIT" $xl @('run',$exampleXl[$i])
+-            if ($output -cne $goldens[$i]) {throw "XLang example $i JIT golden mismatch"}
+-        }
++        $output = Run "XLang example $i JIT" $xl @('run',$exampleXl[$i])
++        if ($output -cne $goldens[$i]) {throw "XLang example $i JIT golden mismatch"}
+@@ -134,6 +133,4 @@ try {
+-            if ($i -gt 0) {
+-                $target = Join-Path $work ("example_xl_aot_$i.exe")
+-                $null = Run "XLang example $i AOT build" $xl @('build',$exampleXl[$i],'-o',$target)
+-                $output = Run "XLang example $i AOT" $target @()
+-                if ($output -cne $goldens[$i]) {throw "XLang example $i AOT golden mismatch"}
+-            }
++            $target = Join-Path $work ("example_xl_aot_$i.exe")
++            $null = Run "XLang example $i AOT build" $xl @('build',$exampleXl[$i],'-o',$target)
++            $output = Run "XLang example $i AOT" $target @()
++            if ($output -cne $goldens[$i]) {throw "XLang example $i AOT golden mismatch"}
+@@ -142,0 +140,3 @@ try {
++        $target = Join-Path $work 'rss_c_suite.exe'
++        $null = Run 'C boundaries AOT build' $xl (@('build','release/win_x64/extlibs/rss/test/test_rss.c') + $cArgs + @('-o',$target))
++        $null = Run 'C boundaries AOT' $target @()
+@@ -144 +144 @@ try {
+-        $null = Run 'C relations AOT build' $xl (@('build','release/extlibs/rss/test/test_link_relations.c') + $cArgs + @('-o',$target))
++        $null = Run 'C relations AOT build' $xl (@('build','release/win_x64/extlibs/rss/test/test_link_relations.c') + $cArgs + @('-o',$target))
+@@ -147 +147 @@ try {
+-        $null = Run 'XLang relations AOT build' $xl @('build','release/extlibs/rss/test/link_relations.xl','-o',$target)
++        $null = Run 'XLang relations AOT build' $xl @('build','release/win_x64/extlibs/rss/test/link_relations.xl','-o',$target)
+@@ -151,11 +151,17 @@ try {
+-    # 原正例必须保持成功预期；共享 M1 不得改为预期失败。
+-    foreach ($source in @('test/cases/extlib_rss.xl','release/extlibs/rss/test/author_inheritance.xl')) {
+-        $null = Run $source $xl @('run',$source)
+-    }
+-    $output = Run 'RSS XLang example' $xl @('run',$exampleXl[0])
+-    if ($output -cne $goldens[0]) {throw 'RSS XLang golden mismatch'}
+-    $null = Run 'extended XLang example' $xl @('run','release/examples/extlibs/rss.xl')
+-    if (!$SkipAot) {
+-        $target = Join-Path $work 'core.exe'
+-        $null = Run 'original core AOT build' $xl @('build','release/extlibs/rss/test/aot_core.xl','-o',$target)
+-        $null = Run 'original core AOT' $target @()
++    # 原字典正例和借用边界在两种执行形态中都必须通过。
++    foreach ($source in @('test/cases/extlib_rss.xl','dev/extlib_blockers/rss_build_var_object_projection.xl',
++        'release/win_x64/extlibs/rss/test/author_inheritance.xl','release/win_x64/extlibs/rss/test/input_limit.xl',
++        'release/win_x64/extlibs/rss/test/implicit_alternate.xl','release/win_x64/extlibs/rss/test/borrowed_inputs.xl',
++        'release/win_x64/extlibs/rss/test/borrowed_costs.xl','release/win_x64/extlibs/rss/test/aot_core.xl',
++        'release/win_x64/examples/extlibs/data_format/rss.xl')) {
++        $jit = Run "$source JIT" $xl @('run',$source)
++        if($source.EndsWith('/borrowed_costs.xl')) {
++            $rows = [regex]::Matches($jit,'(?m)^rss allocation threshold +(\d+) +: +(\d+)$')
++            if($rows.Count -ne 2) {throw 'Both allocation rows required'}
++            for($i=0;$i -lt 2;++$i){if([int]$rows[$i].Groups[1].Value -ne $i -or [int]$rows[$i].Groups[2].Value -gt 24){throw 'Feed allocation budget exceeded'}}
++        }
++        if (!$SkipAot) {
++            $target = Join-Path $work 'focused.exe'
++            $null = Run "$source AOT build" $xl @('build',$source,'-o',$target)
++            if ((Run "$source AOT" $target @()) -cne $jit) {throw "JIT/AOT output differs: $source"}
++        }
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -4 +4 @@ set -Eeuo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -17,0 +18,5 @@ cleanup() {
++        cp "$work/inputs.before.sha256" "$work.inputs.sha256"
++    fi
++    if [[ -f "$work/commands.log" ]]; then
++        printf 'exit=%s\nphases=%s\n' "$code" "$(wc -l < "$work/commands.log")" > "$work.report.txt"
++        cat "$work/commands.log" >> "$work.report.txt"
+@@ -33,5 +38,6 @@ run() {
+-mapfile -d '' inputs < <(find release/extlibs/rss release/extlibs/xml.dom \
+-    release/extlibs/xml.sax release/extlibs/_expat release/include -type f -print0)
+-inputs+=(lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so
+-    test/cases/extlib_rss.xl release/examples/extlibs/rss_c.c
+-    release/examples/extlibs/rss_pair.xl release/examples/extlibs/rss.xl)
++mapfile -d '' inputs < <(find release/linux_x64/extlibs/rss release/linux_x64/extlibs/xml.dom \
++    release/linux_x64/extlibs/xml.sax release/linux_x64/extlibs/_expat release/linux_x64/include -type f -print0)
++inputs+=(lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so
++    release/linux_x64/extlibs/_common/xl_value_read_wire.h dev/extlib_blockers/rss_build_var_object_projection.xl
++    test/cases/extlib_rss.xl release/linux_x64/examples/extlibs/data_format/rss_c.c
++    release/linux_x64/examples/extlibs/data_format/rss_pair.xl release/linux_x64/examples/extlibs/data_format/rss.xl)
+@@ -42,3 +48,3 @@ sha256sum "$(command -v "$cc")" "$cc1" "$(command -v bash)" >> "$work/inputs.bef
+-includes=(-Ilib/xrt -Irelease/extlibs/rss/include -Irelease/extlibs/xml.dom
+-    -Irelease/extlibs/xml.sax -Irelease/extlibs/_expat/vendor/expat/lib
+-    -Irelease/extlibs/_expat/vendor/expat)
++includes=(-Ilib/xrt -Irelease/linux_x64/include -Irelease/linux_x64/extlibs/rss/include -Irelease/linux_x64/extlibs/xml.dom
++    -Irelease/linux_x64/extlibs/xml.sax -Irelease/linux_x64/extlibs/_expat/vendor/expat/lib
++    -Irelease/linux_x64/extlibs/_expat/vendor/expat)
+@@ -50,7 +56,7 @@ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+-sources=(release/extlibs/_expat/vendor/expat/lib/xmlparse.c
+-    release/extlibs/_expat/vendor/expat/lib/xmlrole.c release/extlibs/_expat/vendor/expat/lib/xmltok.c
+-    release/extlibs/_expat/expat_random.c release/extlibs/xml.sax/xrt_xml_common.c
+-    release/extlibs/xml.sax/xrt_xml_sax.c release/extlibs/xml.sax/xml_sax_native.c
+-    release/extlibs/xml.dom/xrt_xml_dom_tree.c release/extlibs/xml.dom/xrt_xml_dom_parser.c
+-    release/extlibs/xml.dom/xrt_xml_dom_writer.c release/extlibs/xml.dom/xml_dom_native.c
+-    release/extlibs/rss/rss_parse.c release/extlibs/rss/rss_build.c)
++sources=(release/linux_x64/extlibs/_expat/vendor/expat/lib/xmlparse.c
++    release/linux_x64/extlibs/_expat/vendor/expat/lib/xmlrole.c release/linux_x64/extlibs/_expat/vendor/expat/lib/xmltok.c
++    release/linux_x64/extlibs/_expat/expat_random.c release/linux_x64/extlibs/xml.sax/xrt_xml_common.c
++    release/linux_x64/extlibs/xml.sax/xrt_xml_sax.c release/linux_x64/extlibs/xml.sax/xml_sax_native.c
++    release/linux_x64/extlibs/xml.dom/xrt_xml_dom_tree.c release/linux_x64/extlibs/xml.dom/xrt_xml_dom_parser.c
++    release/linux_x64/extlibs/xml.dom/xrt_xml_dom_writer.c release/linux_x64/extlibs/xml.dom/xml_dom_native.c
++    release/linux_x64/extlibs/rss/rss_parse.c release/linux_x64/extlibs/rss/rss_build_wire.c)
+@@ -58,2 +64,2 @@ cargs=("${sources[@]}")
+-for dir in lib/xrt release/extlibs/rss/include release/extlibs/xml.dom release/extlibs/xml.sax \
+-    release/extlibs/_expat/vendor/expat/lib release/extlibs/_expat/vendor/expat; do
++for dir in lib/xrt release/linux_x64/extlibs/rss/include release/linux_x64/extlibs/xml.dom release/linux_x64/extlibs/xml.sax \
++    release/linux_x64/extlibs/_expat/vendor/expat/lib release/linux_x64/extlibs/_expat/vendor/expat; do
+@@ -64,4 +70,4 @@ run "$cc" "${flags[@]}" -Werror -fsyntax-only -DXRT_MODULE_BUFFER \
+-    release/extlibs/rss/rss_parse.c release/extlibs/rss/rss_build.c
+-run "$cc" "${flags[@]}" -Werror -fsyntax-only release/extlibs/rss/test/test_rss.c \
+-    release/extlibs/rss/test/test_link_relations.c release/examples/extlibs/rss_c.c \
+-    release/extlibs/rss/examples/atom_author_c.c release/extlibs/rss/examples/atom_links_c.c
++    release/linux_x64/extlibs/rss/rss_parse.c release/linux_x64/extlibs/rss/rss_build.c
++run "$cc" "${flags[@]}" -Werror -fsyntax-only release/linux_x64/extlibs/rss/test/test_rss.c \
++    release/linux_x64/extlibs/rss/test/test_link_relations.c release/linux_x64/examples/extlibs/data_format/rss_c.c \
++    release/linux_x64/extlibs/rss/examples/atom_author_c.c release/linux_x64/extlibs/rss/examples/atom_links_c.c
+@@ -69 +75 @@ objects=()
+-all_sources=(release/extlibs/rss/test/runtime.c "${sources[@]}")
++all_sources=(release/linux_x64/extlibs/rss/test/runtime.c "${sources[@]}")
+@@ -76 +82 @@ for name in test_rss test_link_relations; do
+-    run "$cc" "${flags[@]}" -Werror "release/extlibs/rss/test/$name.c" "${objects[@]}" -lm -ldl -o "$work/$name"
++    run "$cc" "${flags[@]}" -Werror "release/linux_x64/extlibs/rss/test/$name.c" "${objects[@]}" -lm -ldl -o "$work/$name"
+@@ -78,4 +84 @@ for name in test_rss test_link_relations; do
+-    run ./release/xl run "release/extlibs/rss/test/$name.c" "${cargs[@]}"
+-done
+-for name in link_relations implicit_alternate input_limit; do
+-    run ./release/xl run "release/extlibs/rss/test/$name.xl"
++    run ./release/linux_x64/xl run "release/linux_x64/extlibs/rss/test/$name.c" "${cargs[@]}"
+@@ -82,0 +86 @@ done
++run ./release/linux_x64/xl run release/linux_x64/extlibs/rss/test/link_relations.xl
+@@ -84 +88,2 @@ done
+-run ./release/xl cgen test/cases/extlib_rss.xl --emit "$work/generated.c"
++run ./release/linux_x64/xl cgen test/cases/extlib_rss.xl --emit "$work/generated.c"
++if grep -q 'xl6ForeignDataSnapshotV1(' "$work/generated.c"; then printf 'Unexpected feed snapshot\n' >&2; exit 1; fi
+@@ -96,4 +101,4 @@ grep -q 'conflicting types' "$work/wrong.log"
+-examples=(release/examples/extlibs/rss_c.c release/extlibs/rss/examples/atom_author_c.c
+-    release/extlibs/rss/examples/atom_links_c.c)
+-xl_examples=(release/examples/extlibs/rss_pair.xl release/extlibs/rss/examples/atom_author.xl
+-    release/extlibs/rss/examples/atom_links.xl)
++examples=(release/linux_x64/examples/extlibs/data_format/rss_c.c release/linux_x64/extlibs/rss/examples/atom_author_c.c
++    release/linux_x64/extlibs/rss/examples/atom_links_c.c)
++xl_examples=(release/linux_x64/examples/extlibs/data_format/rss_pair.xl release/linux_x64/extlibs/rss/examples/atom_author.xl
++    release/linux_x64/extlibs/rss/examples/atom_links.xl)
+@@ -102 +107 @@ printf 'Editor\nSource\n' > "$work/expected_1.txt"
+-cp release/extlibs/rss/examples/atom_links.expected.txt "$work/expected_2.txt"
++cp release/linux_x64/extlibs/rss/examples/atom_links.expected.txt "$work/expected_2.txt"
+@@ -107 +112 @@ for i in 0 1 2; do
+-    run ./release/xl run "${examples[$i]}" "${cargs[@]}" > "$work/example_$i.cjit.txt"
++    run ./release/linux_x64/xl run "${examples[$i]}" "${cargs[@]}" > "$work/example_$i.cjit.txt"
+@@ -109 +114 @@ for i in 0 1 2; do
+-    run ./release/xl build "${examples[$i]}" "${cargs[@]}" -o "$work/example_$i.caot"
++    run ./release/linux_x64/xl build "${examples[$i]}" "${cargs[@]}" -o "$work/example_$i.caot"
+@@ -112,7 +117,5 @@ for i in 0 1 2; do
+-    if ((i > 0)); then
+-        run ./release/xl run "${xl_examples[$i]}" > "$work/example_$i.xljit.txt"
+-        diff -u "$work/expected_$i.txt" "$work/example_$i.xljit.txt"
+-        run ./release/xl build "${xl_examples[$i]}" -o "$work/example_$i.xlaot"
+-        run "$work/example_$i.xlaot" > "$work/example_$i.xlaot.txt"
+-        diff -u "$work/expected_$i.txt" "$work/example_$i.xlaot.txt"
+-    fi
++    run ./release/linux_x64/xl run "${xl_examples[$i]}" > "$work/example_$i.xljit.txt"
++    diff -u "$work/expected_$i.txt" "$work/example_$i.xljit.txt"
++    run ./release/linux_x64/xl build "${xl_examples[$i]}" -o "$work/example_$i.xlaot"
++    run "$work/example_$i.xlaot" > "$work/example_$i.xlaot.txt"
++    diff -u "$work/expected_$i.txt" "$work/example_$i.xlaot.txt"
+@@ -120 +123,3 @@ done
+-run ./release/xl build release/extlibs/rss/test/test_link_relations.c "${cargs[@]}" -o "$work/relations_c"
++run ./release/linux_x64/xl build release/linux_x64/extlibs/rss/test/test_rss.c "${cargs[@]}" -o "$work/rss_c_suite"
++run "$work/rss_c_suite"
++run ./release/linux_x64/xl build release/linux_x64/extlibs/rss/test/test_link_relations.c "${cargs[@]}" -o "$work/relations_c"
+@@ -122 +127 @@ run "$work/relations_c"
+-run ./release/xl build release/extlibs/rss/test/link_relations.xl -o "$work/relations_xl"
++run ./release/linux_x64/xl build release/linux_x64/extlibs/rss/test/link_relations.xl -o "$work/relations_xl"
+@@ -128,7 +133,12 @@ printf 'rss focused C/XLang/AOT checks: PASS; full gate continues\n'
+-run ./release/xl run test/cases/extlib_rss.xl
+-run ./release/xl run release/extlibs/rss/test/author_inheritance.xl
+-run ./release/xl run "${xl_examples[0]}" > "$work/rss_xl.txt"
+-diff -u "$work/expected_0.txt" "$work/rss_xl.txt"
+-run ./release/xl run release/examples/extlibs/rss.xl
+-run ./release/xl build release/extlibs/rss/test/aot_core.xl -o "$work/core"
+-run "$work/core"
++for source in test/cases/extlib_rss.xl dev/extlib_blockers/rss_build_var_object_projection.xl \
++    release/linux_x64/extlibs/rss/test/{author_inheritance,input_limit,implicit_alternate,borrowed_inputs,borrowed_costs,aot_core}.xl \
++    release/linux_x64/examples/extlibs/data_format/rss.xl; do
++    run ./release/linux_x64/xl run "$source" > "$work/focused.jit.txt"
++    if [[ $source == */borrowed_costs.xl ]]; then
++        cat "$work/focused.jit.txt"
++        awk '/^rss allocation threshold +[0-1] +: +[0-9]+$/ && $4 == count && $6 <= 24 { count++ } END { exit count != 2 }' "$work/focused.jit.txt"
++    fi
++    run ./release/linux_x64/xl build "$source" -o "$work/focused"
++    run "$work/focused" > "$work/focused.aot.txt"
++    cmp "$work/focused.jit.txt" "$work/focused.aot.txt"
++done
+diff --git a/test/test_rss.c b/test/test_rss.c
+--- a/test/test_rss.c
++++ b/test/test_rss.c
+@@ -533,0 +534,19 @@ static int test_allocation_errors(void) {
++static int test_aliased_header(void) {
++    xvalue *head = xrtValueObject(), *items = xrtValueArray();
++    char *xml;
++    CHECK(head && items);
++    CHECK(set_text(head, "title", "Same object") && set_text(head, "description", "RSS"));
++    CHECK(set_text(head, "link", "https://example.test/") && set_text(head, "id", "urn:head"));
++    CHECK(set_text(head, "author", "Editor") && set_text(head, "updated", "2026-12-02T00:00:00Z"));
++    CHECK(xrtValueArrayAppendNew(items, xrtValueRetain(head)) && xrtValueArrayAt(items, 0) == head);
++    xml = xrss_build_rss(head, items);
++    CHECK(xml && strstr(xml, "<item>\n    <title>Same object</title>") && !xrtGetError());
++    xrtFree(xml);
++    xml = xrss_build_atom(head, items);
++    CHECK(xml && strstr(xml, "<entry>\n    <title>Same object</title>") && !xrtGetError());
++    xrtFree(xml);
++    xrtValueRelease(items);
++    xrtValueRelease(head);
++    return 0;
++}
++
+@@ -535,0 +555 @@ int main(void) {
++    CHECK(test_aliased_header() == 0);
+diff --git a/xlang.package.json b/xlang.package.json
+--- a/xlang.package.json
++++ b/xlang.package.json
+@@ -9,0 +10 @@
++        "runtimeSymbols": ["xlValueBorrowV1", "xlValueReadBeginV1", "xlValueReadEndV1", "xlValueReadAtV1", "xlValueReadFindV1"],
+@@ -16 +17 @@
+-    "coverage": { "mode": "suite", "tests": ["test/author_inheritance.xl", "test/input_limit.xl", "test/implicit_alternate.xl", "test/link_relations.xl"] },
++    "coverage": { "mode": "suite", "tests": ["test/author_inheritance.xl", "test/input_limit.xl", "test/implicit_alternate.xl", "test/link_relations.xl", "test/borrowed_inputs.xl", "test/borrowed_costs.xl"] },
