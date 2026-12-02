@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/hcl/04_preserve_an_explicit_false_instead_of_using_a_fallback.xl
+// 需要 Windows 或 Linux x64 发行目录中的 HCL 1.0.0（ABI 1）。
+// 预期逐行输出 false、true。在配置中增加 audit = false，再观察第二行。
+
+import hcl
+
+func main(...) as int
+    string config = "enabled = false\n"
+    bool enabled = hcl.has(config, "enabled") ? hcl.getBool(config, "enabled") : true
+    bool audit = hcl.has(config, "audit") ? hcl.getBool(config, "audit") : true
+    println(enabled)
+    println(audit)
+    return 0
+end

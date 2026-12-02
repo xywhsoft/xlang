@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/extlibs/hcl/05_read_empty_text_and_reject_it_as_a_number.xl
+// 需要 Windows 或 Linux x64 发行目录中的 HCL 1.0.0（ABI 1）。
+// 预期逐行输出 true、0、invalid integer。把空值改成引号中的 12，再比较文本长度和整数结果。
+
+import hcl
+
+func main(...) as int
+    string config = `label = ""`
+    println(hcl.has(config, "label"))
+    println(string.byteLen(hcl.get(config, "label")))
+    try
+        println(hcl.getInt(config, "label"))
+    catch ValueError error
+        println("invalid integer")
+    end
+    return 0
+end

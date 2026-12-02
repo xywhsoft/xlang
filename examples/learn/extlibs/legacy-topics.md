@@ -126,7 +126,7 @@
 | `data_format/xregex_basic.xl` | [逐处读取捕获组](xregex/01_read_repeated_captures.xl)、[匹配模式集合](xregex/03_classify_with_pattern_set.xl) | 原版还展示替换模板与分隔。 |
 | `data_format/xregex.xl` | [按匹配结果替换](xregex/02_replace_with_match_callback.xl)、[匹配模式集合](xregex/03_classify_with_pattern_set.xl) | 原版还用完整匹配从路由提取编号。 |
 | `data_format/shellwords.xl` | [保留引号内空格与空参数](shellwords/01_preserve_quoted_arguments.xl)、[参数文本往返](shellwords/02_round_trip_argument_text.xl)、[Windows CRT 参数](shellwords/08_quote_a_windows_crt_path.xl) | 原版同一轮输出展示拆分、引用 POSIX 赋值词、逐项拼接以及 Windows CRT 编码。 |
-| `data_format/hcl.xl` | [缺失整数使用默认值](hcl/01_read_integer_or_default.xl)、[区分表达式文本和原始属性值](hcl/02_compare_expression_and_source.xl) | 原版还查询块标签、布尔项和 Unicode 转义。 |
+| `data_format/hcl.xl` | [缺失整数使用默认值](hcl/01_read_integer_or_default.xl)、[查带注释的原文](hcl/08_query_an_attribute_with_inline_comments.xl)、[解码 Unicode 转义](hcl/06_decode_unicode_escapes_in_a_single_quoted_value.xl)、[读块的多个标签](hcl/11_read_each_label_of_a_resource_block.xl) | 原版在同一份配置里联用字符串、数字、布尔值、表达式和块标签查询。 |
 | `data_format/units.xl` | [对照两种字节单位](units/01_compare_binary_and_decimal_sizes.xl)、[换算混合时间单位](units/02_parse_deadline_duration.xl) | 原版还演示格式化时的舍入和数量缩写。 |
 | `ai_ml/linalg.xl` | [归一化方向](linalg/01_normalize_direction.xl)、[验证逆矩阵](linalg/02_invert_two_by_two_matrix.xl)、[处理奇异矩阵](linalg/03_handle_singular_matrix.xl) | 原版还演示点积、叉积、角度与线性插值。 |
 | `system/floatEnv.xl` | [恢复舍入模式](floatEnv/01_restore_rounding_mode.xl)、[保存和恢复异常标志](floatEnv/02_hold_and_restore_flags.xl) | 原版还直接输出舍入模式和标志的数值。 |

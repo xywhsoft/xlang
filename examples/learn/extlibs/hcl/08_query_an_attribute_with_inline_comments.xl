@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/hcl/08_query_an_attribute_with_inline_comments.xl
+// 需要 Windows 或 Linux x64 发行目录中的 HCL 1.0.0（ABI 1）。
+// 预期逐行输出 8080、8080/* default */。把端口改为 9000，再对照整数和原文。
+
+import hcl
+
+func main(...) as int
+    string config = `port/* service */ = 8080/* default */`
+    println(hcl.getInt(config, "port"))
+    println(hcl.getRaw(config, "port"))
+    return 0
+end

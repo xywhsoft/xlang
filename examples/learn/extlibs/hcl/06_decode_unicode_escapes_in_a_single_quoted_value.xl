@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/hcl/06_decode_unicode_escapes_in_a_single_quoted_value.xl
+// 需要 Windows 或 Linux x64 发行目录中的 HCL 1.0.0（ABI 1）。
+// 预期逐行输出 你🙂、true。把短转义码改为 U+597D，核对解码值和仍含反斜杠的原文。
+
+import hcl
+
+func main(...) as int
+    string config = `title = "\u4F60\U0001F642"`
+    println(hcl.get(config, "title"))
+    println(string.contains(hcl.getRaw(config, "title"), "\\U0001F642"))
+    return 0
+end

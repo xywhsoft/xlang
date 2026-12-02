@@ -1,5 +1,5 @@
 // xl run examples/learn/extlibs/hcl/01_read_integer_or_default.xl
-// 需要 Windows 发行目录中的 HCL 1.0.0。预期输出 8080 和 30。
+// 需要 Windows 或 Linux x64 发行目录中的 HCL 1.0.0（ABI 1）。预期输出 8080 和 30。
 // 练习：在配置中增加 timeout = 45，再观察第二行。
 
 import hcl

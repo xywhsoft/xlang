@@ -95,7 +95,7 @@
 ## 参数文本与配置查询（Windows）
 
 - Shellwords 1.0.0：[命令行参数文本课程](shellwords/README.md)，从参数边界和引号规则走到 POSIX 参数往返与 Windows CRT 编码。
-- HCL 1.0.0：[读取整数并为缺失项提供默认值](hcl/01_read_integer_or_default.xl)，[对照表达式文本和原始属性值](hcl/02_compare_expression_and_source.xl)。
+- [HCL 1.0.0 属性、块标签和原文查询](hcl/README.md)
 
 ## 文本比较与排版
 

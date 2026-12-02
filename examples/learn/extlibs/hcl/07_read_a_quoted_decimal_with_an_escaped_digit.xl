@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/hcl/07_read_a_quoted_decimal_with_an_escaped_digit.xl
+// 需要 Windows 或 Linux x64 发行目录中的 HCL 1.0.0（ABI 1）。
+// 预期逐行输出 1.25、true。把引号值最后的 5 改成 6，并把裸值改成同样的小数。
+
+import hcl
+
+func main(...) as int
+    string quoted = `ratio = "1.\u00325"`
+    string bare = "ratio = 1.25"
+    println(hcl.getFloat(quoted, "ratio"))
+    println(hcl.getFloat(quoted, "ratio") == hcl.getFloat(bare, "ratio"))
+    return 0
+end

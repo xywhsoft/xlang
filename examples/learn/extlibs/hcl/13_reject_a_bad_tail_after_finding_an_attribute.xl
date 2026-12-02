@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/extlibs/hcl/13_reject_a_bad_tail_after_finding_an_attribute.xl
+// 需要 Windows 或 Linux x64 发行目录中的 HCL 1.0.0（ABI 1）。
+// 预期逐行输出 rejected、ready。为最后的引号补上闭合符，再读取前面的 name。
+
+import hcl
+
+func main(...) as int
+    string first = "name = \"ready\"\n"
+    string source = first + "note = \"unfinished"
+    try
+        println(hcl.get(source, "name"))
+    catch ValueError error
+        println("rejected")
+    end
+    println(hcl.get(first, "name"))
+    return 0
+end

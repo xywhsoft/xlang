@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/hcl/14_validate_the_nesting_order_of_expression_delimiters.xl
+// 需要 Windows 或 Linux x64 发行目录中的 HCL 1.0.0（ABI 1）。
+// 预期逐行输出 true、crossed delimiters。把坏表达式也改成 [(1)]，再检查结果。
+
+import hcl
+
+func main(...) as int
+    println(hcl.validate("values = [(1)]"))
+    try
+        println(hcl.validate("values = [(1])"))
+    catch ValueError error
+        println("crossed delimiters")
+    end
+    return 0
+end

@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/hcl/11_read_each_label_of_a_resource_block.xl
+// 需要 Windows 或 Linux x64 发行目录中的 HCL 1.0.0（ABI 1）。
+// 预期逐行输出 2、service、worker。把第二个标签改成 web，再按索引读取。
+
+import hcl
+
+func main(...) as int
+    string config = `resource "service" "worker" {}`
+    println(hcl.blockLabelCount(config, "resource", 0))
+    println(hcl.blockLabel(config, "resource", 0))
+    println(hcl.blockLabelAt(config, "resource", 0, 1))
+    return 0
+end

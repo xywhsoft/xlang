@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/hcl/10_count_blocks_by_their_type.xl
+// 需要 Windows 或 Linux x64 发行目录中的 HCL 1.0.0（ABI 1）。
+// 预期逐行输出 2、1、0。把第二个 resource 改为 variable，再比较计数。
+
+import hcl
+
+func main(...) as int
+    string config = "resource \"web\" {}\nresource \"worker\" {}\nvariable \"name\" {}\n"
+    println(hcl.countBlocks(config, "resource"))
+    println(hcl.countBlocks(config, "variable"))
+    println(hcl.countBlocks(config, "output"))
+    return 0
+end

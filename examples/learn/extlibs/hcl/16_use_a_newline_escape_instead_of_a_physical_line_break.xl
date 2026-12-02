@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/extlibs/hcl/16_use_a_newline_escape_instead_of_a_physical_line_break.xl
+// 需要 Windows 或 Linux x64 发行目录中的 HCL 1.0.0（ABI 1）。
+// 预期逐行输出 true、physical newline rejected。把坏样本的实际换行换成两个字符的转义，再验证。
+
+import hcl
+
+func main(...) as int
+    string escaped = `notice = "up\ndown"`
+    println(hcl.get(escaped, "notice") == "up\ndown")
+    string broken = "notice = \"up\ndown\""
+    try
+        println(hcl.validate(broken))
+    catch ValueError error
+        println("physical newline rejected")
+    end
+    return 0
+end

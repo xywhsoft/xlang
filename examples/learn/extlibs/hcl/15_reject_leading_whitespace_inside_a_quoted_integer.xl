@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/hcl/15_reject_leading_whitespace_inside_a_quoted_integer.xl
+// 需要 Windows 或 Linux x64 发行目录中的 HCL 1.0.0（ABI 1）。
+// 预期逐行输出 invalid integer、42。删除引号中的前导空格，再观察第一行。
+
+import hcl
+
+func main(...) as int
+    try
+        println(hcl.getInt(`count = " 42"`, "count"))
+    catch ValueError error
+        println("invalid integer")
+    end
+    println(hcl.getInt("count = 42", "count"))
+    return 0
+end

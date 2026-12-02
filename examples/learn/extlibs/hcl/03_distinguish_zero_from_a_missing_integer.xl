@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/hcl/03_distinguish_zero_from_a_missing_integer.xl
+// 需要 Windows 或 Linux x64 发行目录中的 HCL 1.0.0（ABI 1）。
+// 预期逐行输出 true、0、false、0。加入 retries = 2，再观察属性存在性和读取结果。
+
+import hcl
+
+func main(...) as int
+    string config = "limit = 0\n"
+    println(hcl.has(config, "limit"))
+    println(hcl.getInt(config, "limit"))
+    println(hcl.has(config, "retries"))
+    println(hcl.getInt(config, "retries"))
+    return 0
+end

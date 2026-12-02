@@ -1,0 +1,76 @@
+{
+  "schema": "xlang-curriculum-acceptance-summary-1",
+  "originalSchema": 1,
+  "curriculum": "examples/learn",
+  "date": "2026-12-03",
+  "batch": 102,
+  "previousReceipt": "dev/release-materials/provenance/example-curriculum-batch-101-20261203.json",
+  "externalPublishPerformed": false,
+  "qualifiedLessonsRetainedFromPreviousReceipt": {
+    "win_x64": 1304,
+    "linux_x64": 857
+  },
+  "newLessonsRetested": {
+    "win_x64": 18,
+    "linux_x64": 16
+  },
+  "newWindowsLessons": [],
+  "newPortableLessons": [
+    "extlibs/hcl/03_distinguish_zero_from_a_missing_integer.xl",
+    "extlibs/hcl/04_preserve_an_explicit_false_instead_of_using_a_fallback.xl",
+    "extlibs/hcl/05_read_empty_text_and_reject_it_as_a_number.xl",
+    "extlibs/hcl/06_decode_unicode_escapes_in_a_single_quoted_value.xl",
+    "extlibs/hcl/07_read_a_quoted_decimal_with_an_escaped_digit.xl",
+    "extlibs/hcl/08_query_an_attribute_with_inline_comments.xl",
+    "extlibs/hcl/09_keep_a_comment_inside_a_list_expression.xl",
+    "extlibs/hcl/10_count_blocks_by_their_type.xl",
+    "extlibs/hcl/11_read_each_label_of_a_resource_block.xl",
+    "extlibs/hcl/12_count_attributes_inside_nested_blocks.xl",
+    "extlibs/hcl/13_reject_a_bad_tail_after_finding_an_attribute.xl",
+    "extlibs/hcl/14_validate_the_nesting_order_of_expression_delimiters.xl",
+    "extlibs/hcl/15_reject_leading_whitespace_inside_a_quoted_integer.xl",
+    "extlibs/hcl/16_use_a_newline_escape_instead_of_a_physical_line_break.xl"
+  ],
+  "linuxRegressionLessons": [],
+  "runnerSourceSha256": "10fe8d5f61c0d8cbe2c45b47d241e865b73b94ca3014577b33c8d61970baec39",
+  "inventorySourceSha256": "e445570a7715ed09bc040509f3985fc0914fa2b39508d00da9ad1a1e39f5164b",
+  "exerciseResults": {
+    "win_x64": {
+      "exercises": 16,
+      "check": {
+        "passed": 16,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 16,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 16,
+        "failed": 0
+      }
+    },
+    "linux_x64": {
+      "exercises": 16,
+      "check": {
+        "passed": 16,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 16,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 16,
+        "failed": 0
+      }
+    }
+  },
+  "originalReport": {
+    "path": "dev/release-materials/provenance/example-curriculum-batch-102-20261203.json",
+    "gitBlob": "63259b15c3b7be717361a901d0295381f3160d37",
+    "bytes": 1204367,
+    "sha256": "0610d0240ed960f16cb377d2e626c5856f9bf52d2049ef2dd17e13744c7e88ab",
+    "materialsIndex": "dev/release-materials/curriculum-acceptance-materials-index.json"
+  }
+}

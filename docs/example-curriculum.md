@@ -277,6 +277,8 @@ python -X utf8 tools/check_learning_examples.py --aot --with-local-services --le
 
 第一百零一批在两端新增二十节 CLI 和串口课。命令行路线从短旗标、默认值和分隔符走到错误结果、用法生成与实际传参。串口路线从端口属性和 UTF-8 字节数走到短写重试、分段解码和缓冲区生命周期。Windows 的两份原版补上逐课入口，Linux 的三份相关原版补上深入短课。 [CLI 课程](../examples/learn/extlibs/cli/README.md) · [串口课程](../examples/learn/extlibs/serial/README.md)
 
+第一百零二批将两节 HCL 基础课纳入 Linux，并在两端新增十四节短课。路线从缺省值、显式零值和空字符串推进到块标签、注释原文、括号配对与整份输入校验。Linux 原版新增短课入口，Windows 对照也补齐了块标签与转义课。 [HCL 课程](../examples/learn/extlibs/hcl/README.md)
+
 ## 两平台覆盖核对
 
 在两平台发行目录都就绪后，从仓库根目录运行库存工具。
@@ -291,8 +293,8 @@ python -X utf8 tools/learning_inventory.py --report build/learning-examples/cove
 
 | 本地发行目录 | 语言特性 | 标准库 | 扩展库课程 | 有课的公开包 | 旧脚本已链接 / 总数 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Windows x64 | 110 | 175 | 1023 | 204 / 208 | 596 / 806 |
-| Linux x64 | 110 | 175 | 572 | 33 / 34 | 218 / 329 |
+| Windows x64 | 110 | 175 | 1037 | 204 / 208 | 596 / 806 |
+| Linux x64 | 110 | 175 | 588 | 34 / 34 | 219 / 329 |
 
 Shellwords 课逐项读取原生返回的参数数组。动态数组的整体相等比较仍有独立的已知问题。 [Shellwords 包验收记录](../dev/release-materials/provenance/shellwords-extension-runtime-20261202.json)
 
@@ -334,9 +336,11 @@ ANSI 课程以纯文本和布尔值核对列宽及控制序列，可直接读取
 
 Aho-Corasick 和 Bloom 新课在 `main` 内持有自动机、扫描器和过滤器。Windows 的 Aho-Corasick 基础原版可用 JIT 运行，其独立程序在输出完成后报 `RuntimeError`。Linux 发行目录尚无两包。在隔离 WSL 中复制 Windows 发行的源码包后，十二节 Bloom 课程通过验收，Aho-Corasick 则在编译 `xac_create` 声明时报告类型不匹配。 [算法课程验收记录](../dev/release-materials/provenance/example-curriculum-batch-100-20261203.json)
 
-CLI 原版在 JIT 和独立程序中读到各自宿主的参数，脚本传参课在两个执行模式下读到同样的选项和含空格路径。串口短课使用内存回环。Linux 设备原版在伪终端上另行验证了 `PING` 和 `PONG`。同期 Linux 发行目录新增 HCL 包及原版脚本，两节现有 HCL 课仍标为 Windows。 [CLI 与串口验收记录](../dev/release-materials/provenance/example-curriculum-batch-101-20261203.json)
+CLI 原版在 JIT 和独立程序中读到各自宿主的参数，脚本传参课在两个执行模式下读到同样的选项和含空格路径。串口短课使用内存回环。Linux 设备原版在伪终端上另行验证了 `PING` 和 `PONG`。该批盘点记录了 Linux 新增的 HCL 包和原版脚本。 [CLI 与串口验收记录](../dev/release-materials/provenance/example-curriculum-batch-101-20261203.json)
 
-Windows 的 13 份原版入门教程、38 份[语言速查范例](../examples/learn/language/quick-reference-topics.md)、69 份[标准库专题](../examples/learn/stdlib/legacy-topics.md)、218 份[扩展专题](../examples/learn/extlibs/legacy-topics.md)、9 份[综合应用](../examples/learn/stdlib/legacy-apps.md)和 6 份 HTTP 应用脚本已有课程链接。旧 HTTP 应用仍保留已记录的编译失败。两平台已有 52 份 [XGE 几何、图像、渲染、输入、粒子、音频和字体原版范例对照](../examples/learn/extlibs/xge/legacy-topics.md)，以及 28 份 [XGE3D 原版范例对照](../examples/learn/extlibs/xge3d/legacy-topics.md)。两平台各有 110 份 [XUI 原版范例对照](../examples/learn/extlibs/xui/legacy-topics.md)，涵盖控件、代码编辑、文档模型、图片资源和终端。Windows 另有 27 份[图册对照](../examples/learn/extlibs/xui/control-states/legacy-windows-gallery.md)和 1 份[无窗口文档范例对照](../examples/learn/extlibs/xui/document-view/legacy-windows-headless.md)。Linux 的 24 份旧扩展脚本已有[原版扩展范例对照](../examples/learn/extlibs/legacy-linux.md)，原版 Redis 数据操作仍需专用本机服务。两端其余旧脚本按原目录列出，例如回归套件和图形范例。
+HCL 课使用两端实际安装的 1.0.0（ABI 1）包。标量读取和语法校验通过固定输入核对，复合表达式作为文本保留，留给使用该配置的应用求值。更新后的 Windows dotenv 包也重验了两节现有课程。 [HCL 验收记录](../dev/release-materials/provenance/example-curriculum-batch-102-20261203.json)
+
+Windows 的 13 份原版入门教程、38 份[语言速查范例](../examples/learn/language/quick-reference-topics.md)、69 份[标准库专题](../examples/learn/stdlib/legacy-topics.md)、218 份[扩展专题](../examples/learn/extlibs/legacy-topics.md)、9 份[综合应用](../examples/learn/stdlib/legacy-apps.md)和 6 份 HTTP 应用脚本已有课程链接。旧 HTTP 应用仍保留已记录的编译失败。两平台已有 52 份 [XGE 几何、图像、渲染、输入、粒子、音频和字体原版范例对照](../examples/learn/extlibs/xge/legacy-topics.md)，以及 28 份 [XGE3D 原版范例对照](../examples/learn/extlibs/xge3d/legacy-topics.md)。两平台各有 110 份 [XUI 原版范例对照](../examples/learn/extlibs/xui/legacy-topics.md)，涵盖控件、代码编辑、文档模型、图片资源和终端。Windows 另有 27 份[图册对照](../examples/learn/extlibs/xui/control-states/legacy-windows-gallery.md)和 1 份[无窗口文档范例对照](../examples/learn/extlibs/xui/document-view/legacy-windows-headless.md)。Linux 的 25 份旧扩展脚本已有[原版扩展范例对照](../examples/learn/extlibs/legacy-linux.md)，原版 Redis 数据操作仍需专用本机服务。两端其余旧脚本按原目录列出，例如回归套件和图形范例。
 
 Windows 当前还有四个公开扩展包无法导入。使用单独的 import 和一行输出复核，`xl check` 与 `xl run` 均失败。三个网络包的接口诊断与现行课程见 [HTTP 扩展的发行包导入状态](../examples/learn/extlibs/xhttp/README.md#发行包导入状态)。
 

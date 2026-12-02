@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/hcl/09_keep_a_comment_inside_a_list_expression.xl
+// 需要 Windows 或 Linux x64 发行目录中的 HCL 1.0.0（ABI 1）。
+// 预期逐行输出 true、true。把行注释换成以 # 开头的注释，再比较两次查询。
+
+import hcl
+
+func main(...) as int
+    string expression = "[\n  \"api.example\", // note: \"retired\n  \"admin.example\"\n]"
+    string config = "hosts = " + expression + " /* tail */\n"
+    println(hcl.get(config, "hosts") == expression)
+    println(hcl.getRaw(config, "hosts") == expression + " /* tail */")
+    return 0
+end

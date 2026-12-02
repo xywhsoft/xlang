@@ -3553,9 +3553,6 @@
         "path": "extlibs/hcl/01_read_integer_or_default.xl",
         "title": "读取整数并为缺失的设置提供默认值",
         "stdout": "8080\n30\n",
-        "platforms": [
-          "win_x64"
-        ],
         "extension": {
           "name": "hcl",
           "version": "1.0.0",
@@ -3566,9 +3563,160 @@
         "path": "extlibs/hcl/02_compare_expression_and_source.xl",
         "title": "对照 HCL 的表达式文本和原始属性值",
         "stdout": "\"prod\" == \"dev\"\n\"prod\" == \"dev\" /* deploy rule */\n",
-        "platforms": [
-          "win_x64"
-        ],
+        "extension": {
+          "name": "hcl",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/hcl/03_distinguish_zero_from_a_missing_integer.xl",
+        "title": "区别整数零与属性缺失",
+        "stdout": "true\n0\nfalse\n0\n",
+        "stderr": "",
+        "extension": {
+          "name": "hcl",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/hcl/04_preserve_an_explicit_false_instead_of_using_a_fallback.xl",
+        "title": "为缺失布尔项提供默认值并保留显式 false",
+        "stdout": "false\ntrue\n",
+        "stderr": "",
+        "extension": {
+          "name": "hcl",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/hcl/05_read_empty_text_and_reject_it_as_a_number.xl",
+        "title": "读取空字符串并处理数字转换错误",
+        "stdout": "true\n0\ninvalid integer\n",
+        "stderr": "",
+        "extension": {
+          "name": "hcl",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/hcl/06_decode_unicode_escapes_in_a_single_quoted_value.xl",
+        "title": "解码单个双引号值中的 Unicode 转义",
+        "stdout": "你🙂\ntrue\n",
+        "stderr": "",
+        "extension": {
+          "name": "hcl",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/hcl/07_read_a_quoted_decimal_with_an_escaped_digit.xl",
+        "title": "读取含转义数字的引号小数",
+        "stdout": "1.25\ntrue\n",
+        "stderr": "",
+        "extension": {
+          "name": "hcl",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/hcl/08_query_an_attribute_with_inline_comments.xl",
+        "title": "查询等号两侧带行内注释的属性",
+        "stdout": "8080\n8080/* default */\n",
+        "stderr": "",
+        "extension": {
+          "name": "hcl",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/hcl/09_keep_a_comment_inside_a_list_expression.xl",
+        "title": "保留列表表达式内部的行注释",
+        "stdout": "true\ntrue\n",
+        "stderr": "",
+        "extension": {
+          "name": "hcl",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/hcl/10_count_blocks_by_their_type.xl",
+        "title": "按块类型统计出现次数",
+        "stdout": "2\n1\n0\n",
+        "stderr": "",
+        "extension": {
+          "name": "hcl",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/hcl/11_read_each_label_of_a_resource_block.xl",
+        "title": "读取同一个资源块的多个标签",
+        "stdout": "2\nservice\nworker\n",
+        "stderr": "",
+        "extension": {
+          "name": "hcl",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/hcl/12_count_attributes_inside_nested_blocks.xl",
+        "title": "统计顶层和嵌套块中的属性",
+        "stdout": "3\ntrue\n",
+        "stderr": "",
+        "extension": {
+          "name": "hcl",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/hcl/13_reject_a_bad_tail_after_finding_an_attribute.xl",
+        "title": "查询属性时也检查后续语法",
+        "stdout": "rejected\nready\n",
+        "stderr": "",
+        "extension": {
+          "name": "hcl",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/hcl/14_validate_the_nesting_order_of_expression_delimiters.xl",
+        "title": "检查表达式括号是否按嵌套顺序闭合",
+        "stdout": "true\ncrossed delimiters\n",
+        "stderr": "",
+        "extension": {
+          "name": "hcl",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/hcl/15_reject_leading_whitespace_inside_a_quoted_integer.xl",
+        "title": "识别引号数字中的前导空白",
+        "stdout": "invalid integer\n42\n",
+        "stderr": "",
+        "extension": {
+          "name": "hcl",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/hcl/16_use_a_newline_escape_instead_of_a_physical_line_break.xl",
+        "title": "比较字符串换行转义与实际换行",
+        "stdout": "true\nphysical newline rejected\n",
+        "stderr": "",
         "extension": {
           "name": "hcl",
           "version": "1.0.0",
