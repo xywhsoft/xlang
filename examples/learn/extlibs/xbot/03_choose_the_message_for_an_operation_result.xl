@@ -1,0 +1,18 @@
+// xl run examples/learn/extlibs/xbot/03_choose_the_message_for_an_operation_result.xl
+// 需要 Windows 发行目录的 xbot 0.1.0。
+// 预期输出 ready、missing sample。
+// 把第二个错误消息改为 invalid input，核对失败分支显示新消息。
+
+from xbot import OpResult
+
+func show(OpResult result)
+    if result.ok() then
+        println(result.reply)
+    else
+        println(result.error)
+    end
+end
+
+// 两个结果都是本课构造的。调用方先判断状态，再读消息。
+show(OpResult(true, "ready", ""))
+show(OpResult(false, "", "missing sample"))

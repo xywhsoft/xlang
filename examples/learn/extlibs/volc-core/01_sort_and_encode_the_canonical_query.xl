@@ -1,0 +1,12 @@
+// xl run examples/learn/extlibs/volc-core/01_sort_and_encode_the_canonical_query.xl
+// 需要 Windows 发行目录的 volc.core 0.1.0。
+// 预期输出 Action=ListApps&Limit=10&Name=tea%20blend&Version=2020-01-01。
+// 把名称改成 rice+salt，观察加号被编码为 %2B。
+
+import volc.core
+
+// 输入刻意先列 Name。包加入 Action 和 Version，再对所有参数排序。
+string name = "tea blend"
+string parameters = "Name=" + name + "\nLimit=10"
+string query = volc.core.canonical_query("ListApps", "2020-01-01", parameters)
+println(query)

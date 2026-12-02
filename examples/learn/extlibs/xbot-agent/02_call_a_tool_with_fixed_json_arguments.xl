@@ -1,0 +1,26 @@
+// xl run examples/learn/extlibs/xbot-agent/02_call_a_tool_with_fixed_json_arguments.xl
+// 需要 Windows 发行目录的 xbot.agent 0.1.0。
+// 预期输出 true、18、false、quantity must be nonnegative。
+// 把第一个数量改成 4，核对总数变成 24。
+
+from xbot.agent import AgentWorkspace, AgentPolicy, AgentToolkit, ToolCall, ToolResult, DefineTool
+
+func priceTotal(string arguments) as ToolResult
+    var values = json.parse(arguments)
+    int quantity = int(values["quantity"])
+    if quantity < 0 then
+        return ToolResult(false, "", "quantity must be nonnegative")
+    end
+    return ToolResult(true, string(quantity * 6), "")
+end
+
+auto toolkit = AgentToolkit(AgentWorkspace(".", "lesson", false), AgentPolicy(), null)
+toolkit.Register(DefineTool("price_total", "Calculate a price", "{\"type\":\"object\"}", priceTotal, "read"))
+auto good = toolkit.Execute(ToolCall("price_total", "{\"quantity\":3}", "call-one"))
+println(good.success)
+println(good.content)
+
+auto bad = toolkit.Execute(ToolCall("price_total", "{\"quantity\":-1}", "call-two"))
+println(bad.success)
+println(bad.error)
+toolkit.Close()

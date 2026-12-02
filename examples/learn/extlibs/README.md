@@ -399,11 +399,19 @@ Whisper 1.0.0 从语音片段的显示时间以及识别任务的选项入手。
 - [把跨分钟的音频片段格式化为时间戳](whisper/01_format_a_segment_crossing_a_minute.xl)
 - [读取语音语言与任务选项名称](whisper/02_label_language_and_task_options.xl)
 
+### 坐标、结果与本地工具（Windows）
+
+[坐标、结果与本地工具](xbot/README.md)从 XBot 的数据对象和 OP 的本机状态入手，再用 XBot Agent 练习调用参数、返回消息和执行记录。
+
 ## 连接与协议
 
 ### HTTP 扩展
 
 [跟着 HTTP 扩展路线](xhttp/README.md)学习 URL、查询参数、正文与表单，最后在本机收发一次 HTTP 请求。
+
+### 云 API 的离线处理（Windows）
+
+[云 API 查询、签名预览与响应](volc-core/README.md)从查询编码推进到云手机响应和 STS 临时凭证字段。课例使用固定占位值与响应样本。
 
 ### xmail 1.0.0（Windows）
 

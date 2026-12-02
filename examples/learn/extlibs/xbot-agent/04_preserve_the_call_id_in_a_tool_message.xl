@@ -1,0 +1,21 @@
+// xl run examples/learn/extlibs/xbot-agent/04_preserve_the_call_id_in_a_tool_message.xl
+// 需要 Windows 发行目录的 xbot.agent 0.1.0。
+// 预期输出 tool、invoice-3、true、subtotal、18。
+// 把调用编号改成 invoice-4，核对消息保留新的编号。
+
+from xbot.agent import AgentWorkspace, AgentPolicy, AgentToolkit, ToolCall, ToolResult
+
+auto toolkit = AgentToolkit(AgentWorkspace(".", "lesson", false), AgentPolicy(), null)
+auto call = ToolCall("price_total", "{}", "invoice-3")
+auto result = ToolResult(true, "subtotal", "")
+result.data = dict{"total": 18}
+
+// 外层是工具消息。content 本身是一段结果 JSON 字符串。
+var message = json.parse(toolkit.ToMessage(call, result))
+println(string(message["role"]))
+println(string(message["tool_call_id"]))
+var content = json.parse(string(message["content"]))
+println(bool(content["success"]))
+println(string(content["content"]))
+println(int(content["data"]["total"]))
+toolkit.Close()

@@ -1,0 +1,20 @@
+// xl run examples/learn/extlibs/volc-phone/02_distinguish_success_and_service_error_responses.xl
+// 需要 Windows 发行目录的 volc.phone 0.1.0。
+// 预期输出 true、req-a、workshop-pod、false、req-b、NotFound。
+// 把固定错误中的 NotFound 改成 InvalidParameter，观察错误分支显示对应的服务代码。
+
+import volc.phone
+
+string successJson = `{"ResponseMetadata":{"RequestId":"req-a"},"Result":{"PodId":"workshop-pod"}}`
+string failureJson = `{"ResponseMetadata":{"RequestId":"req-b","Error":{"Code":"NotFound","Message":"no sample"}}}`
+
+// 两个 HTTP 状态都为 200。服务错误由 ResponseMetadata.Error 表达。
+auto success = volc.phone.parse_response("DetailPod", successJson, 200)
+println(success.ok())
+println(success.request_id())
+println(string(json.parse(success.result_json())["PodId"]))
+
+auto failure = volc.phone.parse_response("DetailPod", failureJson, 200)
+println(failure.ok())
+println(failure.request_id())
+println(failure.code())

@@ -1,0 +1,11 @@
+// xl run examples/learn/extlibs/volc-sts/02_read_expiry_from_a_fixture_response.xl
+// 需要 Windows 发行目录的 volc.sts 0.1.0。
+// 预期输出 2030-01-01T00:00:00Z、true。
+// 把样本的到期日改成 2031-01-01，核对读取的新文本。
+
+import volc.sts
+
+string response = `{"Result":{"Credentials":{"AccessKeyId":"sample-id","SecretAccessKey":"sample-key","SessionToken":"sample-token","ExpiredTime":"2030-01-01T00:00:00Z"}}}`
+// 记录到期字段。令牌本身只检查是否存在。
+println(volc.sts.expired_time(response))
+println(volc.sts.session_token(response) != "")

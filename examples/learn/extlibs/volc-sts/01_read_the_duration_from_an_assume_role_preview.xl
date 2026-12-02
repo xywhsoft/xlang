@@ -1,0 +1,17 @@
+// xl run examples/learn/extlibs/volc-sts/01_read_the_duration_from_an_assume_role_preview.xl
+// 需要 Windows 发行目录的 volc.sts 0.1.0。
+// 预期输出 Action=AssumeRole、DurationSeconds=900、20240102T030405Z。
+// 把时长改成 1800 秒，核对预览中的 DurationSeconds 字段。
+
+import volc.sts
+
+int duration = 900
+string timestamp = "20240102T030405Z"
+// 构造本地签名预览，示例身份与密钥都是占位文本。
+string preview = volc.sts.preview_assume_role("DEMO-ID", "DEMO-KEY", "123456789",
+    "demo", "lesson-session", duration, timestamp)
+var result = json.parse(preview)
+array<string> fields = string.split(string(result["query"]), "&")
+println(fields[0])
+println(fields[1])
+println(string(result["x_date"]))

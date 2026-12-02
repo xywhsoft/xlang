@@ -1,0 +1,19 @@
+// xl run examples/learn/extlibs/volc-core/03_handle_an_invalid_signing_date.xl
+// 需要 Windows 发行目录的 volc.core 0.1.0。
+// 预期输出 false、invalid x_date。
+// 把日期改成 20240229T030405Z，核对闰年的合法日期可生成预览。
+
+import volc.core
+
+string timestamp = "20240230T030405Z"
+string preview = volc.core.sign_preview_acep("ListApps", "2020-01-01",
+    "DEMO-ID", "DEMO-KEY", "", "{}", timestamp)
+
+// 预览失败返回空文本。读取本次调用留下的诊断。
+bool valid = preview != ""
+println(valid)
+if valid then
+    println(string(json.parse(preview)["x_date"]))
+else
+    println(volc.core.last_error())
+end

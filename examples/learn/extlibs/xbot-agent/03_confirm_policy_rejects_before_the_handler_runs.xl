@@ -1,0 +1,26 @@
+// xl run examples/learn/extlibs/xbot-agent/03_confirm_policy_rejects_before_the_handler_runs.xl
+// 需要 Windows 发行目录的 xbot.agent 0.1.0。
+// 预期输出 false、0。
+// 把同一模拟工具的权限从 destructive 改为 read，观察回调次数变成 1。
+
+from xbot.agent import AgentWorkspace, AgentPolicy, AgentToolkit, ToolCall, ToolResult, DefineTool
+
+func main(...) as int
+    auto policy = AgentPolicy()
+    policy.allow_destructive = false
+    auto toolkit = AgentToolkit(AgentWorkspace(".", "lesson", false), policy, null)
+
+    int calls = 0
+    // 这个模拟工具的回调只给内存计数加一。
+    auto callback = func(string arguments) as ToolResult
+        calls += 1
+        return ToolResult(true, "recorded", "")
+    end
+    string permission = "destructive"
+    toolkit.Register(DefineTool("sample_write", "Count a call", "{\"type\":\"object\"}", callback, permission))
+    auto result = toolkit.Execute(ToolCall("sample_write", "{}", "call-policy"))
+    println(result.success)
+    println(calls)
+    toolkit.Close()
+    return 0
+end

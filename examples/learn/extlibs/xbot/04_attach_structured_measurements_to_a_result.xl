@@ -1,0 +1,16 @@
+// xl run examples/learn/extlibs/xbot/04_attach_structured_measurements_to_a_result.xl
+// 需要 Windows 发行目录的 xbot 0.1.0。
+// 预期输出 true、128、32。
+// 把 width 改成 64，核对读取到的新宽度。
+
+from xbot import OpResult
+
+auto measured = OpResult(true, "measured rectangle", "")
+println(measured.data == null)
+
+// data 保存供程序使用的字段，reply 保留给人阅读的简短说明。
+measured.data = dict{"width": 128, "height": 32}
+if measured.ok() then
+    println(int(measured.data["width"]))
+    println(int(measured.data["height"]))
+end

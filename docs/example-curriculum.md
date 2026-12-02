@@ -191,6 +191,8 @@ python -X utf8 tools/check_learning_examples.py --aot --with-local-services --le
 
 第五十八批为七个 Windows 扩展包增加二十四节课。[模拟设备](../examples/learn/extlibs/gpio/README.md)练习 GPIO 电平和 USB 控制报文。[协议路线](../examples/learn/extlibs/pcap/README.md)从 PCAP 首部、FTP 应答和 RTMP 事件，推进到 SOCKS5 的本机报文交换和 XSSH 增量解析。旧扩展范例对照补上七个入口。Linux 当前未安装这七个包。
 
+第五十九批为六个 Windows 扩展包增加二十三节课。XBot 和 OP 从坐标、结果对象和本机状态入门，XBot Agent 练习本地函数、JSON 参数、策略与执行日志。火山引擎三个包用固定数据练习查询编码、签名预览、云手机响应和 STS 凭证字段。旧扩展范例对照补上七个入口。Linux 当前未安装这六个包。[坐标、结果与本地工具](../examples/learn/extlibs/xbot/README.md) · [云 API 查询、签名预览与响应](../examples/learn/extlibs/volc-core/README.md)
+
 ## 两平台覆盖核对
 
 在两平台发行目录都就绪后，从仓库根目录运行库存工具。
@@ -205,10 +207,19 @@ python -X utf8 tools/learning_inventory.py --report build/learning-examples/cove
 
 | 本地发行目录 | 语言特性 | 标准库 | 扩展库课程 | 有课的公开包 | 旧脚本已链接 / 总数 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Windows x64 | 93 | 125 | 515 | 198 / 208 | 361 / 806 |
+| Windows x64 | 93 | 125 | 538 | 204 / 208 | 368 / 806 |
 | Linux x64 | 93 | 125 | 113 | 15 / 15 | 57 / 308 |
 
-Windows 的 13 份原版入门教程、38 份[语言速查范例](../examples/learn/language/quick-reference-topics.md)、69 份[标准库专题](../examples/learn/stdlib/legacy-topics.md)、182 份[扩展专题](../examples/learn/extlibs/legacy-topics.md)和 6 份 HTTP 应用脚本已有课程链接。旧 HTTP 应用仍保留已记录的编译失败。两平台已有 40 份 [XGE 几何、图像、渲染、输入、粒子和音频原版范例对照](../examples/learn/extlibs/xge/legacy-topics.md)，以及 7 份 [XGE3D 原版范例对照](../examples/learn/extlibs/xge3d/legacy-topics.md)。Linux 的四份旧扩展脚本已有[原版扩展范例对照](../examples/learn/extlibs/legacy-linux.md)，原版 Redis 数据操作仍需专用本机服务。两端其余旧脚本按原目录列出，例如回归套件、独立应用和图形范例。
+Windows 的 13 份原版入门教程、38 份[语言速查范例](../examples/learn/language/quick-reference-topics.md)、69 份[标准库专题](../examples/learn/stdlib/legacy-topics.md)、189 份[扩展专题](../examples/learn/extlibs/legacy-topics.md)和 6 份 HTTP 应用脚本已有课程链接。旧 HTTP 应用仍保留已记录的编译失败。两平台已有 40 份 [XGE 几何、图像、渲染、输入、粒子和音频原版范例对照](../examples/learn/extlibs/xge/legacy-topics.md)，以及 7 份 [XGE3D 原版范例对照](../examples/learn/extlibs/xge3d/legacy-topics.md)。Linux 的四份旧扩展脚本已有[原版扩展范例对照](../examples/learn/extlibs/legacy-linux.md)，原版 Redis 数据操作仍需专用本机服务。两端其余旧脚本按原目录列出，例如回归套件、独立应用和图形范例。
+
+Windows 当前还有四个公开扩展包无法导入。使用单独的 import 和一行输出复核，`xl check` 与 `xl run` 均失败。三个网络包的接口诊断与现行课程见 [HTTP 扩展的发行包导入状态](../examples/learn/extlibs/xhttp/README.md#发行包导入状态)。
+
+| 扩展包 | 当前发行目录中的阻断 |
+| --- | --- |
+| `xge_shape_ex` | 2.0.0 要求 `_xge_native` 2.0.0 ABI 1，已安装的是 3.0.0 ABI 2。当前 `xge` 有已验收的形状和 SVG 短课。 |
+| `xhttp.body_file` | `AsyncFile.detach` 调用无法解析。 |
+| `xhttp.client` | 传输构造、`NetEngine.nativeHandle` 和 `TlsConfig` 与当前类型接口不匹配。 |
+| `xws` | `WsUpgrade.protocol`、`WsUpgrade.extensions` 和传输的原生句柄无法匹配。 |
 
 ## 参考
 

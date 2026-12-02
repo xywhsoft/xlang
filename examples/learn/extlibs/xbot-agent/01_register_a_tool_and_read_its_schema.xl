@@ -1,0 +1,22 @@
+// xl run examples/learn/extlibs/xbot-agent/01_register_a_tool_and_read_its_schema.xl
+// 需要 Windows 发行目录的 xbot.agent 0.1.0。
+// 预期输出 1、price_total、integer。
+// 把 quantity 的类型改成 number，对照注册信息里显示的类型。
+
+from xbot.agent import AgentWorkspace, AgentPolicy, AgentToolkit, ToolResult, DefineTool
+
+func describe(string arguments) as ToolResult
+    return ToolResult(true, "ready", "")
+end
+
+auto toolkit = AgentToolkit(AgentWorkspace(".", "lesson", false), AgentPolicy(), null)
+string parameters = "{\"type\":\"object\",\"properties\":{\"quantity\":{\"type\":\"integer\"}}}"
+toolkit.Register(DefineTool("price_total", "Calculate a price", parameters, describe, "read"))
+println(toolkit.ToolNames().length)
+
+// 查出注册时声明的参数类型。此处只读取工具描述。
+var specification = json.parse(toolkit.ToolSchemas())
+var entry = specification[0]["function"]
+println(string(entry["name"]))
+println(string(entry["parameters"]["properties"]["quantity"]["type"]))
+toolkit.Close()

@@ -1,0 +1,15 @@
+// xl run examples/learn/extlibs/volc-phone/03_compare_running_and_finished_task_states.xl
+// 需要 Windows 发行目录的 volc.phone 0.1.0。
+// 预期输出 running、success、failed。
+// 把第一条任务的 TaskResult 改为 100，观察它也被读成 success。
+
+import volc.phone
+
+// 三份快照分别描述处理中、成功和返回服务错误的情况。
+string running = `{"ResponseMetadata":{},"Result":{"TaskResult":10}}`
+string completed = `{"ResponseMetadata":{},"Result":{"TaskResult":100}}`
+string failed = `{"ResponseMetadata":{"Error":{"Code":"Failed","Message":"sample error"}}}`
+
+println(volc.phone.task_state(running))
+println(volc.phone.task_state(completed))
+println(volc.phone.task_state(failed))

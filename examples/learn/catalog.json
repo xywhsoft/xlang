@@ -1615,6 +1615,58 @@
         }
       },
       {
+        "path": "extlibs/op/01_read_an_unbound_context_state.xl",
+        "title": "读取新建操作上下文的绑定状态",
+        "stdout": "true\n0\n",
+        "extension": {
+          "name": "op",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/op/02_read_a_display_extent_as_dimensions.xl",
+        "title": "把显示尺寸拆成宽高字段",
+        "stdout": "2\ntrue\n",
+        "extension": {
+          "name": "op",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/op/03_sample_an_inclusive_integer_interval.xl",
+        "title": "验证闭区间里的随机整数",
+        "stdout": "true\n7\n",
+        "extension": {
+          "name": "op",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/op/04_handle_a_reversed_random_interval.xl",
+        "title": "处理随机整数区间的上下界顺序错误",
+        "stdout": "rejected\n4\n",
+        "extension": {
+          "name": "op",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
         "path": "extlibs/passkey/01_read_cose_algorithm_and_key_type.xl",
         "title": "读出 COSE 算法和密钥类型名称",
         "stdout": "ES256\nEC2\nUnknown\n",
@@ -2147,6 +2199,123 @@
         ]
       },
       {
+        "path": "extlibs/volc-core/01_sort_and_encode_the_canonical_query.xl",
+        "title": "排序并编码规范查询字符串",
+        "stdout": "Action=ListApps&Limit=10&Name=tea%20blend&Version=2020-01-01\n",
+        "extension": {
+          "name": "volc.core",
+          "version": "0.1.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/volc-core/02_inspect_a_signature_previews_body_digest.xl",
+        "title": "在签名预览中核对请求正文的摘要",
+        "stdout": "20240102T030405Z\n8e30b9228ea2225c404836a28facf22fc09e12de42416dbd81bb88b499997df7\ntrue\n",
+        "extension": {
+          "name": "volc.core",
+          "version": "0.1.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/volc-core/03_handle_an_invalid_signing_date.xl",
+        "title": "处理无效的签名日期",
+        "stdout": "false\ninvalid x_date\n",
+        "extension": {
+          "name": "volc.core",
+          "version": "0.1.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/volc-phone/01_build_a_request_body_for_a_named_instance.xl",
+        "title": "构造按业务和实例查询的正文",
+        "stdout": "training-product\nworkshop-pod\n",
+        "extension": {
+          "name": "volc.phone",
+          "version": "0.1.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/volc-phone/02_distinguish_success_and_service_error_responses.xl",
+        "title": "从服务应答分别读取结果和错误",
+        "stdout": "true\nreq-a\nworkshop-pod\nfalse\nreq-b\nNotFound\n",
+        "extension": {
+          "name": "volc.phone",
+          "version": "0.1.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/volc-phone/03_compare_running_and_finished_task_states.xl",
+        "title": "把任务响应读成处理中或已完成",
+        "stdout": "running\nsuccess\nfailed\n",
+        "extension": {
+          "name": "volc.phone",
+          "version": "0.1.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/volc-sts/01_read_the_duration_from_an_assume_role_preview.xl",
+        "title": "从 AssumeRole 预览读取会话时长",
+        "stdout": "Action=AssumeRole\nDurationSeconds=900\n20240102T030405Z\n",
+        "extension": {
+          "name": "volc.sts",
+          "version": "0.1.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/volc-sts/02_read_expiry_from_a_fixture_response.xl",
+        "title": "读取样本凭证的到期时间",
+        "stdout": "2030-01-01T00:00:00Z\ntrue\n",
+        "extension": {
+          "name": "volc.sts",
+          "version": "0.1.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/volc-sts/03_reject_a_missing_session_token.xl",
+        "title": "处理临时凭证缺少会话令牌的情形",
+        "stdout": "accepted\nmissing field\n",
+        "extension": {
+          "name": "volc.sts",
+          "version": "0.1.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
         "path": "extlibs/whisper/01_format_a_segment_crossing_a_minute.xl",
         "title": "把跨分钟的音频片段格式化为时间戳",
         "stdout": "00:00:59.000\n00:01:01.025\n",
@@ -2205,6 +2374,136 @@
         "extension": {
           "name": "xacme",
           "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/xbot-agent/01_register_a_tool_and_read_its_schema.xl",
+        "title": "注册一个工具并查看参数声明",
+        "stdout": "1\nprice_total\ninteger\n",
+        "extension": {
+          "name": "xbot.agent",
+          "version": "0.1.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/xbot-agent/02_call_a_tool_with_fixed_json_arguments.xl",
+        "title": "用固定 JSON 参数调用本地计算工具",
+        "stdout": "true\n18\nfalse\nquantity must be nonnegative\n",
+        "extension": {
+          "name": "xbot.agent",
+          "version": "0.1.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/xbot-agent/03_confirm_policy_rejects_before_the_handler_runs.xl",
+        "title": "确认策略拒绝发生在工具回调之前",
+        "stdout": "false\n0\n",
+        "extension": {
+          "name": "xbot.agent",
+          "version": "0.1.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/xbot-agent/04_preserve_the_call_id_in_a_tool_message.xl",
+        "title": "在工具消息中保留原调用编号",
+        "stdout": "tool\ninvoice-3\ntrue\nsubtotal\n18\n",
+        "extension": {
+          "name": "xbot.agent",
+          "version": "0.1.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/xbot-agent/05_read_metadata_for_a_local_fixture.xl",
+        "title": "用内置工具读取本地样本的元数据",
+        "stdout": "true\nfile\n3\n",
+        "extension": {
+          "name": "xbot.agent",
+          "version": "0.1.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/xbot-agent/06_read_the_trace_of_a_local_tool_call.xl",
+        "title": "按顺序读取本地工具的运行记录",
+        "stdout": "before_execute\ntool_call\ntoolkit_closed\nfalse\n",
+        "extension": {
+          "name": "xbot.agent",
+          "version": "0.1.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/xbot/01_read_dimensions_and_pixel_coordinates.xl",
+        "title": "分别读取矩形尺寸与像素坐标",
+        "stdout": "640\n480\n12.5\n24.5\n",
+        "extension": {
+          "name": "xbot",
+          "version": "0.1.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/xbot/02_project_a_ratio_into_a_rectangle.xl",
+        "title": "把相对位置换算成矩形中的坐标",
+        "stdout": "480\n120\n",
+        "extension": {
+          "name": "xbot",
+          "version": "0.1.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/xbot/03_choose_the_message_for_an_operation_result.xl",
+        "title": "按操作结果选择普通消息或错误信息",
+        "stdout": "ready\nmissing sample\n",
+        "extension": {
+          "name": "xbot",
+          "version": "0.1.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/xbot/04_attach_structured_measurements_to_a_result.xl",
+        "title": "把结构化测量值放入操作结果",
+        "stdout": "true\n128\n32\n",
+        "extension": {
+          "name": "xbot",
+          "version": "0.1.0",
           "abiVersion": "1"
         },
         "platforms": [

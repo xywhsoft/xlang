@@ -1,0 +1,26 @@
+// xl run examples/learn/extlibs/xbot-agent/05_read_metadata_for_a_local_fixture.xl
+// 需要 Windows 发行目录的 xbot.agent 0.1.0。
+// 预期输出 true、file、3。
+// 把文件内容改成 soup，核对返回的文件大小变为 4。
+
+from xbot.agent import AgentWorkspace, AgentPolicy, AgentToolkit, RegisterBuiltinTools, ToolCall
+
+func main(...) as int
+    string root = dir.temp()
+    try
+        assert file.writeText(path.join(root, "sample.txt"), "tea")
+        auto toolkit = AgentToolkit(AgentWorkspace(root, "lesson", false), AgentPolicy(), null)
+        RegisterBuiltinTools(toolkit, ["fs_stat"])
+        // 只读取本课在自己的临时目录写入的文件。
+        auto result = toolkit.Execute(ToolCall("fs_stat", "{\"path\":\"sample.txt\"}", "call-stat"))
+        toolkit.Close()
+        println(result.success)
+        assert result.success
+        var info = json.parse(result.content)
+        println(string(info["type"]))
+        println(int(info["size"]))
+    finally
+        assert dir.delete(root)
+    end
+    return 0
+end

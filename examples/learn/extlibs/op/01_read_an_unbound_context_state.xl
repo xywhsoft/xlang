@@ -1,0 +1,14 @@
+// xl run examples/learn/extlibs/op/01_read_an_unbound_context_state.xl
+// 需要 Windows 发行目录的 op 1.0.0。
+// 预期输出 true、0。
+// 把最后一行改成打印窗口句柄与 0 的比较，核对结果为 true。
+
+import op
+
+func main(...) as int
+    auto context = op.create()
+    // 新上下文的绑定状态和绑定窗口句柄分别由两个接口返回。
+    println(context.isBind() == 0)
+    println(context.getBindWindow())
+    return 0
+end

@@ -1,0 +1,17 @@
+// xl run examples/learn/extlibs/volc-core/02_inspect_a_signature_previews_body_digest.xl
+// 需要 Windows 发行目录的 volc.core 0.1.0。
+// 预期输出 20240102T030405Z、8e30b9228ea2225c404836a28facf22fc09e12de42416dbd81bb88b499997df7、true。
+// 把正文中的 tea 改成 rice，观察摘要变化并继续与正文核对一致。
+
+import volc.core
+
+// 固定签名时间，使用不可用作真实访问凭据的课堂占位值。
+string timestamp = "20240102T030405Z"
+string body = `{"name":"tea"}`
+string preview = volc.core.sign_preview_acep("ListApps", "2020-01-01",
+    "DEMO-ID", "DEMO-KEY", "", body, timestamp)
+var result = json.parse(preview)
+string digest = string(result["x_content_sha256"])
+println(string(result["x_date"]))
+println(digest)
+println(digest == volc.core.sha256_hex(body))

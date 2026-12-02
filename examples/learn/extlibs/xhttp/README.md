@@ -61,3 +61,5 @@
 | `xws` | `WsUpgrade.protocol` 和 `WsUpgrade.extensions` 签名不匹配，传输的 `nativeHandle` 不可用 | [标准库的 WebSocket 回环课程](../../stdlib/11-websocket/05_loopback_echo.xl) |
 
 当前 Linux 发行目录未安装这组扩展包。两平台都可运行标准库 HTTP 和 WebSocket 课。
+
+同一 Windows 发行目录中的 `volc.core`、`volc.phone`、`volc.sts` 可导入并运行离线接口，课程见 [云 API 签名预览与响应](../volc-core/README.md)。在线调用另有独立验收条件。

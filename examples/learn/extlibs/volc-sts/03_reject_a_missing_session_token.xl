@@ -1,0 +1,22 @@
+// xl run examples/learn/extlibs/volc-sts/03_reject_a_missing_session_token.xl
+// 需要 Windows 发行目录的 volc.sts 0.1.0。
+// 预期输出 accepted、missing field。
+// 给第二份样本补上 SessionToken，核对两份都可读入。
+
+import volc.sts
+
+func showStatus(string reply)
+    try
+        // credentials_json 读取并检查三个必需字段，把结果留在程序内。
+        string fields = volc.sts.credentials_json(reply)
+        assert fields != ""
+        println("accepted")
+    catch ValueError
+        println("missing field")
+    end
+end
+
+string complete = `{"Result":{"Credentials":{"AccessKeyId":"sample-id","SecretAccessKey":"sample-key","SessionToken":"sample-token"}}}`
+string incomplete = `{"Result":{"Credentials":{"AccessKeyId":"sample-id","SecretAccessKey":"sample-key"}}}`
+showStatus(complete)
+showStatus(incomplete)

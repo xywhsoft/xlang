@@ -1,0 +1,17 @@
+// xl run examples/learn/extlibs/op/04_handle_a_reversed_random_interval.xl
+// 需要 Windows 发行目录的 op 1.0.0。
+// 预期输出 rejected、4。
+// 把第一次的下界改成 3，核对合法调用走 accepted 分支。
+
+import op
+
+int lower = 4
+try
+    op.randomInt(lower, 3)
+    println("accepted")
+catch ValueError
+    println("rejected")
+end
+
+// 失败后可以再次使用合法输入。
+println(op.randomInt(4, 4))

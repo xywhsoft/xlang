@@ -1,0 +1,13 @@
+// xl run examples/learn/extlibs/xbot/02_project_a_ratio_into_a_rectangle.xl
+// 需要 Windows 发行目录的 xbot 0.1.0。
+// 预期输出 480、120。
+// 把相对位置改为 (0.5, 0.5)，核对得到矩形中心 (320, 240)。
+
+from xbot import Size, Pixel, Ratio
+
+auto bounds = Size(640, 480)
+auto position = Ratio(0.75, 0.25)
+// 这里的相对位置从矩形左上角算起，x 和 y 分别乘宽和高。
+auto pointInRectangle = Pixel(position.x * float(bounds.width), position.y * float(bounds.height))
+println(int(pointInRectangle.x))
+println(int(pointInRectangle.y))

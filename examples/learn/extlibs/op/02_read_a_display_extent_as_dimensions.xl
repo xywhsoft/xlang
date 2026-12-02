@@ -1,0 +1,15 @@
+// xl run examples/learn/extlibs/op/02_read_a_display_extent_as_dimensions.xl
+// 需要 Windows 发行目录的 op 1.0.0。
+// 预期输出 2、true。
+// 把宽度下限设为当前宽度，观察严格大于条件变成 false。
+
+import op
+
+// 返回值是宽、高之间用 x 分隔的文本。打印判断结果，避免依赖显示器型号。
+array<string> dimensions = string.split(op.getScreenSize(), "x")
+assert dimensions.length == 2
+int width = int(dimensions[0])
+int height = int(dimensions[1])
+int minimumWidth = 0
+println(dimensions.length)
+println(width > minimumWidth and height > 0)

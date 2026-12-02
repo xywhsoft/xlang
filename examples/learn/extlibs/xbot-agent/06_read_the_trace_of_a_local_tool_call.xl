@@ -1,0 +1,40 @@
+// xl run examples/learn/extlibs/xbot-agent/06_read_the_trace_of_a_local_tool_call.xl
+// 需要 Windows 发行目录的 xbot.agent 0.1.0。
+// 预期输出 before_execute、tool_call、toolkit_closed、false。
+// 把 traceEnabled 改为 false，核对程序不生成记录文件。
+
+from xbot.agent import AgentWorkspace, AgentPolicy, AgentToolkit, ToolCall, ToolResult, DefineTool
+
+func acknowledge(string arguments) as ToolResult
+    return ToolResult(true, "ready", "")
+end
+
+func main(...) as int
+    string root = dir.temp()
+    try
+        bool traceEnabled = true
+        auto workspace = AgentWorkspace(root, "lesson", traceEnabled)
+        auto toolkit = AgentToolkit(workspace, AgentPolicy(), null)
+        toolkit.Register(DefineTool("ack", "Acknowledge a sample", "{\"type\":\"object\"}", acknowledge, "read"))
+        auto call = ToolCall("ack", "{}", "call-trace")
+        assert toolkit.Execute(call).success
+        toolkit.Close()
+
+        string traceFile = path.join(workspace.trace_dir, "trace.jsonl")
+        if file.exists(traceFile) then
+            // 时间取决于运行环境，只读取每行的事件名。
+            for line in string.split(file.readText(traceFile), "\n")
+                if line != "" then
+                    var row = json.parse(line)
+                    println(string(row["event"]))
+                end
+            end
+        else
+            println("no trace")
+        end
+        println(toolkit.Execute(call).success)
+    finally
+        assert dir.delete(root)
+    end
+    return 0
+end

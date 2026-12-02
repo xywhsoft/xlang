@@ -1,0 +1,13 @@
+// xl run examples/learn/extlibs/op/03_sample_an_inclusive_integer_interval.xl
+// 需要 Windows 发行目录的 op 1.0.0。
+// 预期输出 true、7。
+// 把 lower 改成 8，核对退化成单点的区间每次都返回 8。
+
+import op
+
+int lower = 7
+int upper = 9
+int chosen = op.randomInt(lower, upper)
+println(chosen >= lower and chosen <= upper)
+// 区间两端相等时，唯一的可能结果是这个端点。
+println(op.randomInt(lower, lower))

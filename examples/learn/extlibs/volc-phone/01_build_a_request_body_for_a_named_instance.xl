@@ -1,0 +1,15 @@
+// xl run examples/learn/extlibs/volc-phone/01_build_a_request_body_for_a_named_instance.xl
+// 需要 Windows 发行目录的 volc.phone 0.1.0。
+// 预期输出 training-product、workshop-pod。
+// 把实例编号改成 demo-pod，核对编码后的 PodId 字段。
+
+import volc.phone
+
+string productId = "training-product"
+string podId = "workshop-pod"
+string body = volc.phone.pod_body(productId, podId)
+
+// 通过 JSON 读取，直接核对字段和值。
+var decoded = json.parse(body)
+println(string(decoded["ProductId"]))
+println(string(decoded["PodId"]))
