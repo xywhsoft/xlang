@@ -1,0 +1,29 @@
+extern "fixtureWireArray" func wire(c_int shape) as var
+extern "fixtureWireControls" func nativeControls() as c_bool
+
+func same(string label, var a, var b) as bool
+    bool left = a == b
+    bool right = b == a
+    bool notLeft = a != b
+    bool notRight = b != a
+    println(label, ": == ", left, "/", right, ", != ", notLeft, "/", notRight)
+    assert left != notLeft and right != notRight
+    return left and right
+end
+
+func main(...) as int
+    assert nativeControls(), "pure XRT C equality control"
+    var localText = ["a\0b", "汉字"]
+    var rawText = wire(c_int(1))
+    assert rawText.length == 2 and rawText[0] == localText[0] and rawText[1] == localText[1]
+    assert same("plain / plain", localText, ["a\0b", "汉字"])
+    assert same("C / C", rawText, wire(c_int(1)))
+    assert not same("different C / plain", wire(c_int(2)), localText)
+
+    var empty = []
+    bool flat = same("C / plain", rawText, localText)
+    bool zero = same("C / empty", wire(c_int(0)), empty)
+    bool nesting = same("C / nested", wire(c_int(3)), [["a\0b", "汉字"]])
+    assert flat and zero and nesting, "mixed backing arrays must compare by contents"
+    return 0
+end

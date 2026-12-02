@@ -2,6 +2,34 @@
 
 # 原生 xvalue 数组返回后的内容相等性不一致
 
+## 2026-12-03：不依赖扩展库的隔离复现
+
+[XLang 入口](native_array_equality.xl)与 [C 生产者](native_array_equality_c.c)
+只用公开 XRT API，不导入 shellwords/money 或第三方库。在仓库根运行：
+
+```powershell
+release/win_x64/xl.exe run dev/extlib_blockers/native_array_equality.xl dev/extlib_blockers/native_array_equality_c.c
+```
+
+Windows 与 Linux 的 check/build 均为 0，JIT 和独立程序均为 1。
+纯 C 直接调用 `xrtValueEqual`、经 XLang 比较两个独立 C 数组、两个
+语言数组的控制组均通过。混合来源数组的元素正确（含 NUL、UTF-8），
+但双向 `==` 为 false、`!=` 为 true；空数组和嵌套数组同样失败，
+不同内容的混合数组仍判不等。两包原复现也分别重跑了两种执行方式，
+仍失败；Linux money 用现行包源码的隔离副本，未安装。
+
+修复目标是公共比较对各后端读取同一内容语义，而不是替某个包复制
+返回值。共享路径需同时核对纯 C 数组、语言数组、混合来源的两种
+顺序、嵌套、空值和不等负例；上述文件保留为真正的红色正例。
+
+外部证据根：`F:/xlang-validation/native-array-equality-20261203`。
+
+| 证据 | SHA-256 |
+| --- | --- |
+| `windows-ce0c7ec133624b8ba83b4106650ee52c/results.json` | `cb001362f3b0b4c1939b272655c6434617d3efaf2dde35205802a8c951e79720` |
+| `linux-b7dj2P/checks.txt` | `9b3bbe1113aca08fb74d70d96aa15d401caec7a32f65c918dd34898c728170b3` |
+| `linux-b7dj2P/inputs.sha256` | `3cc2461da46e341f35402d91a402416e8f3f6d65154391b99d685f49cff43f05` |
+
 ## 2026-12-02：shellwords 字符串数组对照
 
 从仓库根运行：
