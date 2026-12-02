@@ -1,0 +1,22 @@
+// xl run examples/learn/extlibs/xui/document-view/09_activate_one_of_a_views_find_results.xl
+// 需要 XUI 3.0.0（ABI 2）和 view_fixture.xl，无需窗口。
+// 预期输出依次为 “2”、“tea”。
+// 把激活的索引改为 0，核对选区中是否保留原文的大小写。
+
+import xui
+from "./view_fixture.xl" import ViewFixture
+
+ViewFixture.run("Tea and tea.\n", func(xui.Proxy proxy, xui.Context ui, xui.Document document)
+    auto view = xui.createDocumentView(ui, document)
+    ViewFixture.attach(ui, view)
+    view.setFindQueryEx("tea", c_uint(xui.XUI_DOC_FIND_IGNORE_CASE))
+    println(view.findResultCount())
+    view.activateFindResult(uint64(1))
+
+    auto snapshot = document.snapshot()
+    try
+        println(snapshot.range(view.selection()))
+    finally
+        snapshot.close()
+    end
+end)

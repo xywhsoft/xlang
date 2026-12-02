@@ -1,0 +1,33 @@
+// xl run examples/learn/extlibs/xui/document-view/02_switch_the_document_without_invalidating_an_old_handle.xl
+// 需要 XUI 3.0.0（ABI 2）和 view_fixture.xl，无需窗口。
+// 预期输出依次为 “First”、“Second”、“true”。
+// 将第二份文档的文字改为 Third，核对切换以后两个句柄分别读到什么。
+
+import xui
+from xui import Document
+from "./view_fixture.xl" import ViewFixture
+
+ViewFixture.run("First\n", func(xui.Proxy proxy, xui.Context ui, xui.Document first)
+    auto view = xui.createDocumentView(ui, first)
+    ViewFixture.attach(ui, view)
+    auto retained = view.document() as Document
+    try
+        auto second = xui.createDocument(profile=c_uint(xui.XUI_DOCUMENT_MARKDOWN))
+        try
+            second.loadMarkdown("Second\n")
+            view.setDocument(second)
+            auto current = view.document() as Document
+            try
+                println(ViewFixture.readPlain(retained))
+                println(ViewFixture.readPlain(current))
+                println(retained.identity() != current.identity())
+            finally
+                current.close()
+            end
+        finally
+            second.close()
+        end
+    finally
+        retained.close()
+    end
+end)

@@ -1,0 +1,18 @@
+// xl run examples/learn/extlibs/xui/document-view/05_select_one_utf8_character_in_source_mode.xl
+// 需要 XUI 3.0.0（ABI 2）、view_fixture.xl 和 font_fixture.ttf，无需窗口。
+// 预期输出依次为 “1”、“4”。
+// 把结束偏移量改为 5，核对选区是否还包括最后的 b。
+
+import xui
+from "./view_fixture.xl" import ViewFixture
+
+ViewFixture.withFont("a中b\n", func(xui.Context ui, xui.Document document, xui.Font font)
+    auto editor = xui.createDocumentEditor(ui, document, mode=xui.XUI_DOC_SOURCE_TEXT)
+    ViewFixture.attach(ui, editor)
+
+    // a 占一个字节，中占三个字节。选区 [1, 4) 只覆盖中。
+    assert editor.editSetSelection(1, 4) == xui.XUI_OK
+    auto first, last = editor.editGetSelection()
+    println(first)
+    println(last)
+end)

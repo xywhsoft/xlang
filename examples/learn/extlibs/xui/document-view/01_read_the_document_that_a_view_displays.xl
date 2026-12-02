@@ -1,0 +1,22 @@
+// xl run examples/learn/extlibs/xui/document-view/01_read_the_document_that_a_view_displays.xl
+// 需要 XUI 3.0.0（ABI 2）和 view_fixture.xl，无需窗口。
+// 预期输出依次为 “true”、“Tea”。
+// 将初始的 Tea 改为 Coffee，核对读回的文字和文档标识。
+
+import xui
+from xui import Document
+from "./view_fixture.xl" import ViewFixture
+
+ViewFixture.run("# Tea\n", func(xui.Proxy proxy, xui.Context ui, xui.Document document)
+    auto view = xui.createDocumentView(ui, document)
+    ViewFixture.attach(ui, view)
+
+    // document() 新取得一个持有引用的句柄，读完由调用方关闭。
+    auto retained = view.document() as Document
+    try
+        println(retained.identity() == document.identity())
+        println(ViewFixture.readPlain(retained))
+    finally
+        retained.close()
+    end
+end)

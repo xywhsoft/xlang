@@ -1,0 +1,17 @@
+// xl run examples/learn/extlibs/xui/document-view/04_read_source_text_or_display_text_by_editor_mode.xl
+// 需要 XUI 3.0.0（ABI 2）、view_fixture.xl 和 font_fixture.ttf，无需窗口。
+// 预期输出依次为 “Tea”、“# Tea”。
+// 把输入改为粗体 Markdown **Tea**，比较切换模式前后是否保留星号。
+
+import xui
+from "./view_fixture.xl" import ViewFixture
+
+ViewFixture.withFont("# Tea\n", func(xui.Context ui, xui.Document document, xui.Font font)
+    auto editor = xui.createDocumentEditor(ui, document)
+    ViewFixture.attach(ui, editor)
+    println(string.trim(editor.editGetText() as string))
+
+    // 源码模式访问原始标记。切换模式不用建立第二份文档。
+    editor.setMode(xui.XUI_DOC_SOURCE_TEXT)
+    println(string.trim(editor.editGetText() as string))
+end)

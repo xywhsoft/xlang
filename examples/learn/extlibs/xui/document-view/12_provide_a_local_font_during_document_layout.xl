@@ -1,0 +1,37 @@
+// xl run examples/learn/extlibs/xui/document-view/12_provide_a_local_font_during_document_layout.xl
+// 需要 XUI 3.0.0（ABI 2）、view_fixture.xl 和 font_fixture.ttf，无需窗口。
+// 预期输出依次为 “true”、“true”。
+// 把 provideFont 改为 false，观察请求是否仍然到达回调，以及应用是否提供了字体。
+
+import xui
+from "./view_fixture.xl" import ViewFixture
+
+ViewFixture.withFont("**AV**\n", func(xui.Context ui, xui.Document document, xui.Font font)
+    auto snapshot = document.snapshot()
+    try
+        auto renderer = xui.createDocumentRenderer(ui)
+        try
+            bool requested = false
+            bool provided = false
+            bool provideFont = true
+            renderer.setFontResolver(func(xui.CallbackDocumentRenderer sender, xui.CString family,
+                c_uint marks, c_float size, xui.CallbackDocumentFontOutput output) as c_int
+                requested = true
+                if provideFont then
+                    output.setFont(font)
+                    provided = true
+                    return c_int(1)
+                end
+                return c_int(0)
+            end)
+            renderer.setSnapshot(snapshot, null)
+            renderer.layout(240, 0, 160)
+            println(requested)
+            println(provided)
+        finally
+            renderer.close()
+        end
+    finally
+        snapshot.close()
+    end
+end)

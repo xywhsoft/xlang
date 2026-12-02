@@ -1,0 +1,19 @@
+// xl run examples/learn/extlibs/xui/document-view/07_replace_the_selected_source_text.xl
+// 需要 XUI 3.0.0（ABI 2）、view_fixture.xl 和 font_fixture.ttf，无需窗口。
+// 预期输出依次为 “Tea time”、“Coffee time”。
+// 把要插入的 Coffee 改为 Lunch，核对同一文档快照里哪些字变化。
+
+import xui
+from "./view_fixture.xl" import ViewFixture
+
+ViewFixture.withFont("Tea time\n", func(xui.Context ui, xui.Document document, xui.Font font)
+    auto editor = xui.createDocumentEditor(ui, document, mode=xui.XUI_DOC_SOURCE_TEXT)
+    ViewFixture.attach(ui, editor)
+    println(ViewFixture.readPlain(document))
+
+    // 有选区时，insertText 用新文字替换当前范围。
+    assert editor.editSetSelection(0, 3) == xui.XUI_OK
+    editor.insertText("Coffee")
+    editor.flush()
+    println(ViewFixture.readPlain(document))
+end)

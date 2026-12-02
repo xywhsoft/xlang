@@ -6897,6 +6897,170 @@
         }
       },
       {
+        "path": "extlibs/xui/document-view/01_read_the_document_that_a_view_displays.xl",
+        "title": "从视图取得它正在显示的文档",
+        "stdout": "true\nTea\n",
+        "files": [
+          "view_fixture.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-view/02_switch_the_document_without_invalidating_an_old_handle.xl",
+        "title": "切换视图文档后继续读取旧句柄",
+        "stdout": "First\nSecond\ntrue\n",
+        "files": [
+          "view_fixture.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-view/03_ask_whether_an_editor_is_also_a_view.xl",
+        "title": "在控件类型表中查询编辑器的继承关系",
+        "stdout": "true\ntrue\n",
+        "files": [
+          "view_fixture.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-view/04_read_source_text_or_display_text_by_editor_mode.xl",
+        "title": "在同一个编辑器中比较显示文本和 Markdown 源码",
+        "stdout": "Tea\n# Tea\n",
+        "files": [
+          "view_fixture.xl",
+          "font_fixture.ttf"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-view/05_select_one_utf8_character_in_source_mode.xl",
+        "title": "在源码模式中按 UTF-8 字节选择一个字",
+        "stdout": "1\n4\n",
+        "files": [
+          "view_fixture.xl",
+          "font_fixture.ttf"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-view/06_query_edit_commands_in_read_only_mode.xl",
+        "title": "只读时查询删除和全选命令",
+        "stdout": "true\nfalse\ntrue\n",
+        "files": [
+          "view_fixture.xl",
+          "font_fixture.ttf"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-view/07_replace_the_selected_source_text.xl",
+        "title": "通过编辑器替换选中的源码文字",
+        "stdout": "Tea time\nCoffee time\n",
+        "files": [
+          "view_fixture.xl",
+          "font_fixture.ttf"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-view/08_read_changed_byte_count_without_capturing_text.xl",
+        "title": "用编辑事件读取字节数而不捕获正文",
+        "stdout": "5\ntrue\n",
+        "files": [
+          "view_fixture.xl",
+          "font_fixture.ttf"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-view/09_activate_one_of_a_views_find_results.xl",
+        "title": "从视图查询结果中激活一处匹配",
+        "stdout": "2\ntea\n",
+        "files": [
+          "view_fixture.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-view/10_collect_rectangles_for_a_text_selection.xl",
+        "title": "为跨段选区计算矩形",
+        "stdout": "2\ntrue\n",
+        "files": [
+          "view_fixture.xl",
+          "font_fixture.ttf"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-view/11_map_a_caret_rectangle_back_to_a_text_node.xl",
+        "title": "从光标矩形坐标反查文本节点",
+        "stdout": "true\ntrue\n",
+        "files": [
+          "view_fixture.xl",
+          "font_fixture.ttf"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-view/12_provide_a_local_font_during_document_layout.xl",
+        "title": "布局时用字体解析回调提供本地字体",
+        "stdout": "true\ntrue\n",
+        "files": [
+          "view_fixture.xl",
+          "font_fixture.ttf"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
         "path": "extlibs/sharedmem/01_read_named_mapping.xl",
         "title": "用两个句柄读取同一命名映射",
         "stdout": "32\n绿茶\n",

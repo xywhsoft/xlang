@@ -1,0 +1,35 @@
+// xl run examples/learn/extlibs/xui/document-view/10_collect_rectangles_for_a_text_selection.xl
+// 需要 XUI 3.0.0（ABI 2）、view_fixture.xl 和 font_fixture.ttf，无需窗口。
+// 预期输出依次为 “2”、“true”。
+// 把终点改到第一段的文字中，核对选区覆盖的矩形数量。
+
+import xui
+from "./view_fixture.xl" import ViewFixture
+
+ViewFixture.withFont("AV\n\nfi\n", func(xui.Context ui, xui.Document document, xui.Font font)
+    auto snapshot = document.snapshot()
+    try
+        auto renderer = xui.createDocumentRenderer(ui)
+        try
+            renderer.setSnapshot(snapshot, null)
+            renderer.layout(240, 0, 160)
+            auto begin, firstQuality = snapshot.sourceToPosition(uint64(0))
+            auto endPosition, lastQuality = snapshot.sourceToPosition(uint64(5))
+            xui.DocumentRange selected
+            selected.tAnchor = begin
+            selected.tCaret = endPosition
+            auto geometry = renderer.collectRangeRects(selected)
+            try
+                auto rectangles = geometry.entries()
+                println(rectangles.length)
+                println(rectangles[0].width > 0 and rectangles[0].height > 0)
+            finally
+                geometry.close()
+            end
+        finally
+            renderer.close()
+        end
+    finally
+        snapshot.close()
+    end
+end)

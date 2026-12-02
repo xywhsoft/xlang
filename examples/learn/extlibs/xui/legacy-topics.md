@@ -79,3 +79,12 @@
 | `document_source_index.xl` | [取消源码索引构建并从同一快照重试](document-model/10_retry_a_cancelled_source_index.xl) | 原版在取消后重试构建，读取源码字节数和标记计数。 |
 | `document_source_patches.xl` | [用候选源码的字节位置连续改两处](document-model/11_prepare_two_source_patches_before_publishing.xl) | 原版在同一候选源码上执行两次替换，再一起发布。 |
 | `document_streaming.xl` | [将两段 Markdown 输入合并发布](document-model/12_publish_a_markdown_stream_as_one_document.xl) | 原版分块传入 Markdown 并延后发布。 |
+
+## 文档视图与编辑器
+
+| 原版脚本 | 逐课入口 | 原版重点 |
+| --- | --- | --- |
+| `document_ui_headless.xl` | [从视图取得它正在显示的文档](document-view/01_read_the_document_that_a_view_displays.xl)、[切换视图文档后继续读取旧句柄](document-view/02_switch_the_document_without_invalidating_an_old_handle.xl)、[在控件类型表中查询编辑器的继承关系](document-view/03_ask_whether_an_editor_is_also_a_view.xl)、[只读时查询删除和全选命令](document-view/06_query_edit_commands_in_read_only_mode.xl) | 原版在同一上下文中比较视图与编辑器的控件类型、文档标识和只读状态。 |
+| `documenteditor.xl` | [在同一个编辑器中比较显示文本和 Markdown 源码](document-view/04_read_source_text_or_display_text_by_editor_mode.xl)、[在源码模式中按 UTF-8 字节选择一个字](document-view/05_select_one_utf8_character_in_source_mode.xl)、[通过编辑器替换选中的源码文字](document-view/07_replace_the_selected_source_text.xl)、[用编辑事件读取字节数而不捕获正文](document-view/08_read_changed_byte_count_without_capturing_text.xl)、[从视图查询结果中激活一处匹配](document-view/09_activate_one_of_a_views_find_results.xl) | 原版有交互窗口。输入文本后在状态栏显示 UTF-8 字节数。 |
+| `document_selection_geometry.xl` | [为跨段选区计算矩形](document-view/10_collect_rectangles_for_a_text_selection.xl)、[从光标矩形坐标反查文本节点](document-view/11_map_a_caret_rectangle_back_to_a_text_node.xl) | 原版使用系统字体计算语义选区的矩形，换行位置随字体而变。 |
+| `document_font_resolver.xl` | [布局时用字体解析回调提供本地字体](document-view/12_provide_a_local_font_during_document_layout.xl) | 原版读取 XUI_RENDERER_FONT 指向的 TTF，交给字体解析回调。 |

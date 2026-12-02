@@ -1,0 +1,22 @@
+// xl run examples/learn/extlibs/xui/document-view/03_ask_whether_an_editor_is_also_a_view.xl
+// 需要 XUI 3.0.0（ABI 2）和 view_fixture.xl，无需窗口。
+// 预期输出依次为 “true”、“true”。
+// 把第二次查询改成 viewType，核对普通视图能否通过该类型检查。
+
+import xui
+from xui import WidgetType
+from "./view_fixture.xl" import ViewFixture
+
+ViewFixture.run("Tea\n", func(xui.Proxy proxy, xui.Context ui, xui.Document document)
+    auto editor = xui.createDocumentEditor(ui, document)
+    ViewFixture.attach(ui, editor)
+    auto view = xui.createDocumentView(ui, document)
+    try
+        auto viewType = xui.documentViewType(ui) as WidgetType
+        auto editorType = xui.documentEditorType(ui) as WidgetType
+        println(editor.isType(viewType) != 0)
+        println(view.isType(editorType) == 0)
+    finally
+        view.close()
+    end
+end)

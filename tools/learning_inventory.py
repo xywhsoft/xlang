@@ -25,6 +25,7 @@ CROSSWALKS = {
         'xge3d': 'extlibs/xge3d/legacy-topics.md',
         'xui': 'extlibs/xui/legacy-topics.md',
         'xui/widgets': 'extlibs/xui/control-states/legacy-windows-gallery.md',
+        'xui/headless': 'extlibs/xui/document-view/legacy-windows-headless.md',
     },
     'linux_x64': {
         'feature_suite': 'language/regression-linux.md',
