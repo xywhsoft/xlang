@@ -1,0 +1,24 @@
+// 运行 xl run examples/learn/extlibs/postgresql/08_read_the_command_tag_and_affected_row_count.xl
+// 需要 postgresql 2.0.0 和独立的本机测试实例。需创建会话临时表的权限。连接条件见同目录 README.md。
+// 预期逐行输出 true、INSERT 0 2、2。增加第三行数据，观察命令标签和受影响行数。
+
+import postgresql
+
+func main(...) as int
+    string options = env.get("XLANG_PG_CONNINFO") ?? ""
+    if options == "" then throw ValueError "Set XLANG_PG_CONNINFO" end
+    auto db = postgresql.connect(options)
+    try
+        auto created = db.query("CREATE TEMP TABLE lesson_item (name text)")
+        assert created.ok(), created.errorMessage
+
+        auto inserted = db.query("INSERT INTO lesson_item VALUES ('tea'), ('rice')")
+        assert inserted.ok(), inserted.errorMessage
+        println(inserted.status == postgresql.COMMAND_OK)
+        println(inserted.commandTag)
+        println(inserted.affectedRows)
+    finally
+        db.close()
+    end
+    return 0
+end

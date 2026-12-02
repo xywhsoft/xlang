@@ -12147,6 +12147,50 @@
       "localService": "mongodb"
     },
     {
+      "path": "extlibs/mongodb/03_read_a_command_reply_after_closing_the_client.xl",
+      "title": "关闭连接后读取命令回包",
+      "stdout": "true\ntrue\n",
+      "stderr": "",
+      "extension": {
+        "name": "mongodb",
+        "version": "2.0.0"
+      },
+      "localService": "mongodb"
+    },
+    {
+      "path": "extlibs/mongodb/04_distinguish_a_missing_document_from_a_failed_query.xl",
+      "title": "区分成功查询无文档与查询失败",
+      "stdout": "true\ntrue\n",
+      "stderr": "",
+      "extension": {
+        "name": "mongodb",
+        "version": "2.0.0"
+      },
+      "localService": "mongodb"
+    },
+    {
+      "path": "extlibs/mongodb/05_build_a_filter_for_an_id_containing_quotes.xl",
+      "title": "用 JSON 生成含引号的查询值",
+      "stdout": "Lin's tea\ntrue\n",
+      "stderr": "",
+      "extension": {
+        "name": "mongodb",
+        "version": "2.0.0"
+      },
+      "localService": "mongodb"
+    },
+    {
+      "path": "extlibs/mongodb/06_report_a_duplicate_key_and_read_the_original_document.xl",
+      "title": "处理重复键并读回原文档",
+      "stdout": "11000\ntea\n",
+      "stderr": "",
+      "extension": {
+        "name": "mongodb",
+        "version": "2.0.0"
+      },
+      "localService": "mongodb"
+    },
+    {
       "path": "extlibs/msgpack/01_encode_array.xl",
       "title": "编码并读回 MessagePack 数组",
       "stdout": "2\nrice\n",
@@ -12339,6 +12383,50 @@
       "localService": "mysql"
     },
     {
+      "path": "extlibs/mysql/03_distinguish_sql_null_from_an_empty_byte_value.xl",
+      "title": "区分 SQL NULL 和零长度的 MySQL 返回值",
+      "stdout": "true\ntrue\n0\n",
+      "stderr": "",
+      "extension": {
+        "name": "mysql",
+        "version": "2.0.0"
+      },
+      "localService": "mysql"
+    },
+    {
+      "path": "extlibs/mysql/04_keep_mysql_rows_after_closing_the_connection.xl",
+      "title": "关闭 MySQL 连接后读取结果快照",
+      "stdout": "item\n茶\n",
+      "stderr": "",
+      "extension": {
+        "name": "mysql",
+        "version": "2.0.0"
+      },
+      "localService": "mysql"
+    },
+    {
+      "path": "extlibs/mysql/05_bind_an_sql_null_in_a_prepared_insert.xl",
+      "title": "预处理插入时绑定 SQL NULL",
+      "stdout": "1\ntrue\n",
+      "stderr": "",
+      "extension": {
+        "name": "mysql",
+        "version": "2.0.0"
+      },
+      "localService": "mysql"
+    },
+    {
+      "path": "extlibs/mysql/06_read_sqlstate_and_retry_with_a_valid_query.xl",
+      "title": "读取 MySQL 错误状态后继续查询",
+      "stdout": "42S22\n42\n",
+      "stderr": "",
+      "extension": {
+        "name": "mysql",
+        "version": "2.0.0"
+      },
+      "localService": "mysql"
+    },
+    {
       "path": "extlibs/opencv/01_grayscale_channels.xl",
       "title": "转为灰度并比较通道数",
       "stdout": "3\n1\n",
@@ -12452,6 +12540,50 @@
       "path": "extlibs/postgresql/04_read_sqlstate.xl",
       "title": "读取 SQLSTATE 并继续查询",
       "stdout": "22012\n42\n",
+      "extension": {
+        "name": "postgresql",
+        "version": "2.0.0"
+      },
+      "localService": "postgresql"
+    },
+    {
+      "path": "extlibs/postgresql/05_distinguish_sql_null_from_an_empty_string.xl",
+      "title": "区分 PostgreSQL 的 SQL NULL 与空字符串",
+      "stdout": "true\ntrue\n0\n",
+      "stderr": "",
+      "extension": {
+        "name": "postgresql",
+        "version": "2.0.0"
+      },
+      "localService": "postgresql"
+    },
+    {
+      "path": "extlibs/postgresql/06_keep_query_results_after_closing_postgresql.xl",
+      "title": "关闭 PostgreSQL 连接后读列名与值",
+      "stdout": "item\nLin's tea\n",
+      "stderr": "",
+      "extension": {
+        "name": "postgresql",
+        "version": "2.0.0"
+      },
+      "localService": "postgresql"
+    },
+    {
+      "path": "extlibs/postgresql/07_recover_from_an_error_inside_a_transaction.xl",
+      "title": "回滚失败事务后继续查询",
+      "stdout": "22012\n25P02\n42\n",
+      "stderr": "",
+      "extension": {
+        "name": "postgresql",
+        "version": "2.0.0"
+      },
+      "localService": "postgresql"
+    },
+    {
+      "path": "extlibs/postgresql/08_read_the_command_tag_and_affected_row_count.xl",
+      "title": "读取插入命令的标签和受影响行数",
+      "stdout": "true\nINSERT 0 2\n2\n",
+      "stderr": "",
       "extension": {
         "name": "postgresql",
         "version": "2.0.0"

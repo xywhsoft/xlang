@@ -1,0 +1,25 @@
+// 运行 xl run examples/learn/extlibs/mongodb/03_read_a_command_reply_after_closing_the_client.xl
+// 需要 mongodb 2.0.0 和独立的本机测试实例。连接条件见同目录 README.md。
+// 预期逐行输出 true、true。把最后的比较改为 "2.0"，再核对解析结果。
+
+import mongodb
+
+func requestPing() as mongodb.Reply
+    string uri = env.get("XLANG_MONGODB_URI") ?? "mongodb://127.0.0.1:27017/?serverSelectionTimeoutMS=2000"
+    auto db = mongodb.connect(uri)
+    try
+        return db.command("admin", `{"ping":1}`)
+    finally
+        db.close()
+    end
+end
+
+func main(...) as int
+    auto result = requestPing()
+    println(result.ok())
+    var document = json.parse(result.document ?? "{}")
+    // 驱动返回规范扩展 JSON，$numberDouble 保存 BSON 双精度数的十进制文本。
+    string status = string(document["ok"]["$numberDouble"])
+    println(status == "1.0")
+    return 0
+end

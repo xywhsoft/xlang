@@ -312,26 +312,15 @@
 
 ### MySQL 2.0.0
 
-准备独立的本机实例和测试账号。第二课还需要创建临时表的权限。[连接与运行说明](mysql/README.md)
-
-- [执行 SELECT 并从结果读取一列](mysql/01_select_value.xl)
-- [用预处理参数插入带引号的文本](mysql/02_bind_text.xl)
+- [本机 MySQL 查询、参数绑定和结果快照](mysql/README.md)
 
 ### MongoDB 2.0.0
 
-准备独立的本机实例。第二课在可写测试数据库中创建并清理一个集合。[连接与运行说明](mongodb/README.md)
-
-- [发出 ping 命令并检查应答](mongodb/01_ping.xl)
-- [插入文档并按 ID 查询](mongodb/02_find_document.xl)
+- [本机 MongoDB 命令、文档查询和重复键](mongodb/README.md)
 
 ### PostgreSQL 2.0.0
 
-从读取结果开始，接着练习可空参数、事务回滚和 SQLSTATE。运行条件见[本机 PostgreSQL 练习](postgresql/README.md)。
-
-- [读取查询结果的列名和单元格](postgresql/01_read_cell.xl)
-- [绑定文本和 SQL NULL](postgresql/02_bind_nullable_values.xl)
-- [回滚事务并比较前后行数](postgresql/03_rollback.xl)
-- [读取 SQLSTATE 并继续查询](postgresql/04_read_sqlstate.xl)
+- [本机 PostgreSQL 参数、查询结果和事务](postgresql/README.md)
 
 ## 文本输入、向量评分与模型推理（Windows）
 

@@ -1,0 +1,74 @@
+{
+  "schema": "xlang-curriculum-acceptance-summary-1",
+  "originalSchema": 1,
+  "curriculum": "examples/learn",
+  "date": "2026-12-03",
+  "batch": 103,
+  "previousReceipt": "dev/release-materials/provenance/example-curriculum-batch-102-20261203.json",
+  "externalPublishPerformed": false,
+  "qualifiedLessonsRetainedFromPreviousReceipt": {
+    "win_x64": 1314,
+    "linux_x64": 865
+  },
+  "newLessonsRetested": {
+    "win_x64": 20,
+    "linux_x64": 20
+  },
+  "newWindowsLessons": [],
+  "newPortableLessons": [
+    "extlibs/mongodb/03_read_a_command_reply_after_closing_the_client.xl",
+    "extlibs/mongodb/04_distinguish_a_missing_document_from_a_failed_query.xl",
+    "extlibs/mongodb/05_build_a_filter_for_an_id_containing_quotes.xl",
+    "extlibs/mongodb/06_report_a_duplicate_key_and_read_the_original_document.xl",
+    "extlibs/mysql/03_distinguish_sql_null_from_an_empty_byte_value.xl",
+    "extlibs/mysql/04_keep_mysql_rows_after_closing_the_connection.xl",
+    "extlibs/mysql/05_bind_an_sql_null_in_a_prepared_insert.xl",
+    "extlibs/mysql/06_read_sqlstate_and_retry_with_a_valid_query.xl",
+    "extlibs/postgresql/05_distinguish_sql_null_from_an_empty_string.xl",
+    "extlibs/postgresql/06_keep_query_results_after_closing_postgresql.xl",
+    "extlibs/postgresql/07_recover_from_an_error_inside_a_transaction.xl",
+    "extlibs/postgresql/08_read_the_command_tag_and_affected_row_count.xl"
+  ],
+  "linuxRegressionLessons": [],
+  "runnerSourceSha256": "10fe8d5f61c0d8cbe2c45b47d241e865b73b94ca3014577b33c8d61970baec39",
+  "inventorySourceSha256": "e445570a7715ed09bc040509f3985fc0914fa2b39508d00da9ad1a1e39f5164b",
+  "exerciseResults": {
+    "win_x64": {
+      "exercises": 12,
+      "check": {
+        "passed": 12,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 12,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 12,
+        "failed": 0
+      }
+    },
+    "linux_x64": {
+      "exercises": 12,
+      "check": {
+        "passed": 12,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 12,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 12,
+        "failed": 0
+      }
+    }
+  },
+  "originalReport": {
+    "path": "dev/release-materials/provenance/example-curriculum-batch-103-20261203.json",
+    "gitBlob": "d68a6378f37d571fa0e2b2f3a0a74122e813f420",
+    "bytes": 1214359,
+    "sha256": "ea369d935e6f2d795ecf8d38001c94a896b6e8a0b6eea3469468a1a424b9edd2",
+    "materialsIndex": "dev/release-materials/curriculum-acceptance-materials-index.json"
+  }
+}

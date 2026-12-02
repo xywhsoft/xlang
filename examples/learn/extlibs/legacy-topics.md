@@ -6,6 +6,9 @@
 
 | 原版脚本 | 逐课入口 | 深入练习 |
 | --- | --- | --- |
+| `database/mongodb.xl` | [发出 ping 并检查应答](mongodb/01_ping.xl)、[关闭连接后读取回包](mongodb/03_read_a_command_reply_after_closing_the_client.xl) | 原版连接指定的本机实例，在 `admin` 数据库发出 `ping`。 |
+| `database/mysql.xl` | [执行 SELECT 并读取一列](mysql/01_select_value.xl)、[关闭连接后读取结果](mysql/04_keep_mysql_rows_after_closing_the_connection.xl) | 原版对本机 MySQL 执行固定查询，关闭连接后读取返回字节。 |
+| `database/postgresql.xl` | [绑定可空参数](postgresql/02_bind_nullable_values.xl)、[关闭连接后读取快照](postgresql/06_keep_query_results_after_closing_postgresql.xl) | 原版向本机 PostgreSQL 单独绑定含单引号的字符串，关闭连接后验证列名和结果。 |
 | `system/cli.xl` | [处理短选项附带值](cli/04_read_a_value_attached_to_a_short_option.xl)、[保留分隔符后的参数](cli/07_keep_dashed_arguments_after_the_option_separator.xl)、[比较脚本和宿主的参数入口](cli/README.md#脚本与宿主参数) | 原版按同一声明解析多组参数，附带终端样式和宿主查询。 |
 | `system/serial.xl` | [核对文本写入字节数](serial/04_count_the_utf8_bytes_written_to_the_port.xl)、[读取队列剩余内容](serial/05_read_part_of_the_queue_then_read_the_rest.xl)、[短写后重试未写部分](serial/07_retry_the_remainder_after_a_short_write.xl)、[清空并收发下一条消息](serial/09_flush_unread_bytes_before_a_new_message.xl) | 原版用内存回环核对端口属性、文本和二进制、队列满与刷新。 |
 | `data_format/ansi.xl` | [对照调色板和 RGB](ansi/04_compare_palette_and_rgb_controls.xl)、[按列对齐宽字符标签](ansi/06_align_a_styled_wide_label.xl)、[提取纯文本](ansi/01_strip_style.xl) | 原版将多种样式和终端对齐放在同一份脚本里，并输出可保存的明文。 |

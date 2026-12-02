@@ -1,0 +1,36 @@
+// 运行 xl run examples/learn/extlibs/mongodb/05_build_a_filter_for_an_id_containing_quotes.xl
+// 需要 mongodb 2.0.0 和独立的本机测试实例。需创建并删除临时集合的权限。连接条件见同目录 README.md。
+// 预期逐行输出 Lin's tea、true。把带单引号的标识改成带双引号的文本，并用同一个变量查询。
+
+import mongodb
+
+func main(...) as int
+    string uri = env.get("XLANG_MONGODB_URI") ?? "mongodb://127.0.0.1:27017/?serverSelectionTimeoutMS=2000"
+    string database = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    if database == "" then throw ValueError "Set XLANG_MONGODB_TEST_DB" end
+    string collection = "lesson_inventory_" + id.make().toString()
+    auto db = mongodb.connect(uri)
+    try
+        auto created = db.command(database, json.stringify({"create": collection}))
+        assert created.ok(), created.errorMessage
+        try
+            string itemId = "Lin's tea"
+            var record = {"_id": itemId, "available": true}
+            auto inserted = db.insertOne(database, collection, json.stringify(record))
+            assert inserted.ok(), inserted.errorMessage
+
+            string filter = json.stringify({"_id": itemId})
+            auto found = db.findOne(database, collection, filter)
+            assert found.ok() and found.document != null
+            var result = json.parse(found.document ?? "{}")
+            println(string(result["_id"]))
+            println(bool(result["available"]))
+        finally
+            auto dropped = db.command(database, json.stringify({"drop": collection}))
+            assert dropped.ok(), dropped.errorMessage
+        end
+    finally
+        db.close()
+    end
+    return 0
+end

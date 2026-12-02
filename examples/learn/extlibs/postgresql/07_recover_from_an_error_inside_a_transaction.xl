@@ -1,0 +1,32 @@
+// 运行 xl run examples/learn/extlibs/postgresql/07_recover_from_an_error_inside_a_transaction.xl
+// 需要 postgresql 2.0.0 和独立的本机测试实例。连接条件见同目录 README.md。
+// 预期逐行输出 22012、25P02、42。把事务内的除数改为 1，观察第一条和后续查询是否仍报告错误。
+
+import postgresql
+
+func main(...) as int
+    string options = env.get("XLANG_PG_CONNINFO") ?? ""
+    if options == "" then throw ValueError "Set XLANG_PG_CONNINFO" end
+    auto db = postgresql.connect(options)
+    try
+        auto started = db.query("BEGIN")
+        assert started.ok(), started.errorMessage
+        try
+            auto first = db.query("SELECT 1 / 0")
+            println(first.ok() ? (first.cell(0, 0) ?? "") : first.sqlState)
+
+            auto next = db.query("SELECT 9")
+            println(next.ok() ? (next.cell(0, 0) ?? "") : next.sqlState)
+        finally
+            auto rolledBack = db.query("ROLLBACK")
+            assert rolledBack.ok(), rolledBack.errorMessage
+        end
+
+        auto repaired = db.query("SELECT 42")
+        assert repaired.ok(), repaired.errorMessage
+        println(repaired.cell(0, 0) ?? "")
+    finally
+        db.close()
+    end
+    return 0
+end

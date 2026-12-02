@@ -1,0 +1,33 @@
+// 运行 xl run examples/learn/extlibs/mysql/05_bind_an_sql_null_in_a_prepared_insert.xl
+// 需要 mysql 2.0.0 和独立的本机测试实例。需创建会话临时表的权限。连接条件见同目录 README.md。
+// 预期逐行输出 1、true。把参数中的 null 改为空字符串，比较数据库返回的值。
+
+import mysql
+
+func main(...) as int
+    string socketPath = env.get("XLANG_MYSQL_SOCKET") ?? ""
+    string host = "127.0.0.1"
+    if socketPath != "" then host = "localhost" end
+    string user = env.get("XLANG_MYSQL_USER") ?? ""
+    if user == "" then throw ValueError "Set XLANG_MYSQL_USER" end
+    string database = env.get("XLANG_MYSQL_TEST_DB") ?? ""
+    if database == "" then throw ValueError "Set XLANG_MYSQL_TEST_DB" end
+    auto db = mysql.connect(host, int(env.get("XLANG_MYSQL_PORT") ?? "3306"),
+        user, env.get("XLANG_MYSQL_PASSWORD") ?? "", database=database, socketPath=socketPath)
+    try
+        auto created = db.query("CREATE TEMPORARY TABLE lesson_note (note VARCHAR(40))")
+        assert created.ok(), created.errorMessage
+
+        array<string?> values = [null]
+        auto inserted = db.executePrepared("INSERT INTO lesson_note(note) VALUES (?)", values)
+        assert inserted.ok(), inserted.errorMessage
+        println(inserted.affectedRows)
+
+        auto result = db.query("SELECT note FROM lesson_note")
+        assert result.ok(), result.errorMessage
+        println(result.cell(0, 0) == null)
+    finally
+        db.close()
+    end
+    return 0
+end

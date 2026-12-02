@@ -1,0 +1,23 @@
+// 运行 xl run examples/learn/extlibs/postgresql/05_distinguish_sql_null_from_an_empty_string.xl
+// 需要 postgresql 2.0.0 和独立的本机测试实例。连接条件见同目录 README.md。
+// 预期逐行输出 true、true、0。把空字符列改成 tea，再查看它的字节长度。
+
+import postgresql
+
+func main(...) as int
+    string options = env.get("XLANG_PG_CONNINFO") ?? ""
+    if options == "" then throw ValueError "Set XLANG_PG_CONNINFO" end
+    auto db = postgresql.connect(options)
+    try
+        auto result = db.query("SELECT NULL::text AS missing, ''::text AS blank_value")
+        assert result.ok(), result.errorMessage
+        auto missing = result.cell(0, 0)
+        auto blank = result.cell(0, 1)
+        println(missing == null)
+        println(blank != null)
+        println(string.byteLen(blank ?? ""))
+    finally
+        db.close()
+    end
+    return 0
+end

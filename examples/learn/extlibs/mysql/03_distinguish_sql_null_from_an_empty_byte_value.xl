@@ -1,0 +1,27 @@
+// 运行 xl run examples/learn/extlibs/mysql/03_distinguish_sql_null_from_an_empty_byte_value.xl
+// 需要 mysql 2.0.0 和独立的本机测试实例。连接条件见同目录 README.md。
+// 预期逐行输出 true、true、0。把空字符列改成 tea，核对返回的字节长度。
+
+import mysql
+
+func main(...) as int
+    string socketPath = env.get("XLANG_MYSQL_SOCKET") ?? ""
+    string host = "127.0.0.1"
+    if socketPath != "" then host = "localhost" end
+    string user = env.get("XLANG_MYSQL_USER") ?? ""
+    if user == "" then throw ValueError "Set XLANG_MYSQL_USER" end
+    auto db = mysql.connect(host, int(env.get("XLANG_MYSQL_PORT") ?? "3306"),
+        user, env.get("XLANG_MYSQL_PASSWORD") ?? "", socketPath=socketPath)
+    try
+        auto result = db.query("SELECT NULL AS missing, '' AS blank_value")
+        assert result.ok(), result.errorMessage
+        auto missing = result.cell(0, 0)
+        auto blank = result.cell(0, 1)
+        println(missing == null)
+        println(blank != null)
+        println((blank ?? string.bytes("")).length)
+    finally
+        db.close()
+    end
+    return 0
+end

@@ -1,0 +1,25 @@
+// 运行 xl run examples/learn/extlibs/postgresql/06_keep_query_results_after_closing_postgresql.xl
+// 需要 postgresql 2.0.0 和独立的本机测试实例。连接条件见同目录 README.md。
+// 预期逐行输出 item、Lin's tea。改动绑定的文本，核对关闭连接后读回的值。
+
+import postgresql
+
+func querySample() as postgresql.Result
+    string options = env.get("XLANG_PG_CONNINFO") ?? ""
+    if options == "" then throw ValueError "Set XLANG_PG_CONNINFO" end
+    auto db = postgresql.connect(options)
+    try
+        array<string?> values = ["Lin's tea"]
+        return db.query("SELECT $1::text AS item", values)
+    finally
+        db.close()
+    end
+end
+
+func main(...) as int
+    auto result = querySample()
+    assert result.ok(), result.errorMessage
+    println(result.columnNames[0])
+    println(result.cell(0, 0) ?? "SQL NULL")
+    return 0
+end

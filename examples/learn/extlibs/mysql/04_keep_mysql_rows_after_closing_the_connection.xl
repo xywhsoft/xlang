@@ -1,0 +1,28 @@
+// 运行 xl run examples/learn/extlibs/mysql/04_keep_mysql_rows_after_closing_the_connection.xl
+// 需要 mysql 2.0.0 和独立的本机测试实例。连接条件见同目录 README.md。
+// 预期逐行输出 item、茶。改动查询里的文本，核对关闭连接后仍能读回 UTF-8 内容。
+
+import mysql
+
+func querySample() as mysql.Result
+    string socketPath = env.get("XLANG_MYSQL_SOCKET") ?? ""
+    string host = "127.0.0.1"
+    if socketPath != "" then host = "localhost" end
+    string user = env.get("XLANG_MYSQL_USER") ?? ""
+    if user == "" then throw ValueError "Set XLANG_MYSQL_USER" end
+    auto db = mysql.connect(host, int(env.get("XLANG_MYSQL_PORT") ?? "3306"),
+        user, env.get("XLANG_MYSQL_PASSWORD") ?? "", socketPath=socketPath)
+    try
+        return db.query("SELECT '茶' AS item")
+    finally
+        db.close()
+    end
+end
+
+func main(...) as int
+    auto result = querySample()
+    assert result.ok(), result.errorMessage
+    println(result.columnNames[0])
+    println(encoding.decodeUtf8(result.cell(0, 0) ?? string.bytes("")))
+    return 0
+end

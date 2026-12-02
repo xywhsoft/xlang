@@ -1,0 +1,34 @@
+// 运行 xl run examples/learn/extlibs/mongodb/06_report_a_duplicate_key_and_read_the_original_document.xl
+// 需要 mongodb 2.0.0 和独立的本机测试实例。需创建并删除临时集合的权限。连接条件见同目录 README.md。
+// 预期逐行输出 11000、tea。改用不同的 _id 执行第二次插入，观察是否仍有重复键错误。
+
+import mongodb
+
+func main(...) as int
+    string uri = env.get("XLANG_MONGODB_URI") ?? "mongodb://127.0.0.1:27017/?serverSelectionTimeoutMS=2000"
+    string database = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    if database == "" then throw ValueError "Set XLANG_MONGODB_TEST_DB" end
+    string collection = "lesson_inventory_" + id.make().toString()
+    auto db = mongodb.connect(uri)
+    try
+        auto created = db.command(database, json.stringify({"create": collection}))
+        assert created.ok(), created.errorMessage
+        try
+            auto inserted = db.insertOne(database, collection, `{"_id":"item","label":"tea"}`)
+            assert inserted.ok(), inserted.errorMessage
+
+            auto duplicate = db.insertOne(database, collection, `{"_id":"item","label":"rice"}`)
+            println(duplicate.errorCode)
+
+            auto found = db.findOne(database, collection, `{"_id":"item"}`)
+            assert found.ok() and found.document != null
+            println(string(json.parse(found.document ?? "{}")["label"]))
+        finally
+            auto dropped = db.command(database, json.stringify({"drop": collection}))
+            assert dropped.ok(), dropped.errorMessage
+        end
+    finally
+        db.close()
+    end
+    return 0
+end

@@ -1,0 +1,30 @@
+// 运行 xl run examples/learn/extlibs/mysql/06_read_sqlstate_and_retry_with_a_valid_query.xl
+// 需要 mysql 2.0.0 和独立的本机测试实例。连接条件见同目录 README.md。
+// 预期逐行输出 42S22、42。把第一条查询改成 SELECT 7，让成功分支读出 7。
+
+import mysql
+
+func main(...) as int
+    string socketPath = env.get("XLANG_MYSQL_SOCKET") ?? ""
+    string host = "127.0.0.1"
+    if socketPath != "" then host = "localhost" end
+    string user = env.get("XLANG_MYSQL_USER") ?? ""
+    if user == "" then throw ValueError "Set XLANG_MYSQL_USER" end
+    auto db = mysql.connect(host, int(env.get("XLANG_MYSQL_PORT") ?? "3306"),
+        user, env.get("XLANG_MYSQL_PASSWORD") ?? "", socketPath=socketPath)
+    try
+        auto first = db.query("SELECT missing_lesson_column")
+        if first.ok() then
+            println(encoding.decodeUtf8(first.cell(0, 0) ?? string.bytes("")))
+        else
+            println(first.sqlState)
+        end
+
+        auto result = db.query("SELECT 42")
+        assert result.ok(), result.errorMessage
+        println(encoding.decodeUtf8(result.cell(0, 0) ?? string.bytes("")))
+    finally
+        db.close()
+    end
+    return 0
+end
