@@ -545,18 +545,35 @@ static int xlsIrMemoDecodeNode(xls_ir_reader* r,XL6_IrNode* out,int borrow,const
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
     out->compiledPackageLink=NULL;
 #endif
-    uint64_t symbolMask;if(!xlsIrMemoReadNumber(r,&symbolMask) || symbolMask>(((1u<<(XLS_IR_SYMBOL_FIELDS*2))-1u)|XLS_IR_PACKAGE_MASK) ||
-        (symbolMask&(symbolMask>>XLS_IR_SYMBOL_FIELDS)&((1u<<XLS_IR_SYMBOL_FIELDS)-1u)))return 0;
-    XL6_SymbolId* fields[]={&out->symbol,&out->targetSymbol,&out->compoundOperatorSymbol
+    uint64_t symbolMask;
+    if(!xlsIrMemoReadNumber(r,&symbolMask) || symbolMask>(((1u<<(XLS_IR_SYMBOL_FIELDS*2))-1u)|XLS_IR_PACKAGE_MASK))return 0;
+    const uint64_t fieldMask=(UINT64_C(1)<<XLS_IR_SYMBOL_FIELDS)-1;
+    const uint64_t locals=symbolMask&fieldMask,globals=(symbolMask>>XLS_IR_SYMBOL_FIELDS)&fieldMask;
+    if(locals&globals)return 0;
+    /* Untagged slots already contain their final native IDs. Only slots with
+     * a lexical or external binding need to consult the current tables. */
+    if(locals|globals){
+        XL6_SymbolId* fields[]={&out->symbol,&out->targetSymbol,&out->compoundOperatorSymbol
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
-        ,&out->constructorReceiverSymbol
+            ,&out->constructorReceiverSymbol
 #endif
 #ifdef XLS_NATIVE_IR_FOREIGN_FIELDS
-        ,&out->foreignCall.rollbackSymbol
+            ,&out->foreignCall.rollbackSymbol
 #endif
-    };
-    _Static_assert(sizeof(fields)/sizeof(*fields)==XLS_IR_SYMBOL_FIELDS,"audit decoded symbol slots");
-    for(unsigned i=0;i<XLS_IR_SYMBOL_FIELDS;++i)if(!xlsIrMemoResolve(unit,entities,symbols,*fields[i],(symbolMask&(1u<<(i+XLS_IR_SYMBOL_FIELDS))) ? 2 : (int)((symbolMask>>i)&1u),fields[i]))return 0;
+        };
+        _Static_assert(sizeof(fields)/sizeof(*fields)==XLS_IR_SYMBOL_FIELDS,"audit decoded symbol slots");
+#ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
+        for(uint64_t tagged=locals|globals;tagged;tagged&=tagged-1){
+            unsigned i=xlsIrMemoWordBit(tagged);
+            if(!xlsIrMemoResolve(unit,entities,symbols,*fields[i],(globals&(UINT64_C(1)<<i)) ? 2 : 1,fields[i]))return 0;
+        }
+#else
+        for(unsigned i=0;i<XLS_IR_SYMBOL_FIELDS;++i){
+            uint64_t bit=UINT64_C(1)<<i;
+            if(((locals|globals)&bit) && !xlsIrMemoResolve(unit,entities,symbols,*fields[i],(globals&bit) ? 2 : 1,fields[i]))return 0;
+        }
+#endif
+    }
     if(!xlsIrMemoReadText(r,&out->text,borrow) || !xlsIrMemoReadNumber(r,&present) || present>1)return 0;
     if(present){
         if(out->literalSize>=SIZE_MAX || out->literalSize>=r->size-r->at || r->data[r->at+out->literalSize])return 0;

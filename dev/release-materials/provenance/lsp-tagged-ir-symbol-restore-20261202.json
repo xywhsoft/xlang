@@ -1,0 +1,764 @@
+{
+  "schema": 1,
+  "status": "performance-pending",
+  "scope": "Restore only lexically or externally tagged raw IR symbol fields through current bindings. Exact native symbol IDs are already available after sparse decode.",
+  "artifactSha256": {
+    "win_x64": "b1c6651e6219eb75c28f128e0bb61c20eb713d493784f9512950c70282d89918",
+    "linux_x64": "376f2db03ec6be8a8ebb6a1879ce3a5f6cc8fd25b3763fc195fce089c266c01a"
+  },
+  "correctness": {
+    "win_x64": {
+      "nativeFixtures": 7,
+      "sparseDecodeAssertions": 133019,
+      "rawFragmentAssertions": 941,
+      "derivedAssertions": 5290,
+      "borrowAssertions": 1225136,
+      "protocolGroups": 49,
+      "workspaceLines": 109256,
+      "wireVersions": 7,
+      "wireMethods": 9
+    },
+    "linux_x64": {
+      "nativeFixtures": 7,
+      "sparseDecodeAssertions": 133019,
+      "rawFragmentAssertions": 941,
+      "derivedAssertions": 5290,
+      "borrowAssertions": 1225136,
+      "protocolGroups": 49,
+      "workspaceLines": 109256,
+      "wireVersions": 7,
+      "wireMethods": 9
+    }
+  },
+  "windowsGuiChecks": 13,
+  "windowsFunctionalQueries": 720,
+  "windowsTargetedTiming": {
+    "processes": 48,
+    "requests": 512,
+    "summary": {
+      "32-single-declaration": {
+        "normal": {
+          "cold": {
+            "ms": {
+              "count": 8,
+              "p50": 83.76955000000001,
+              "p95": 102.0225
+            },
+            "durationMs": {
+              "count": 8,
+              "p50": 82.0,
+              "p95": 100
+            },
+            "cpuMs": {
+              "count": 8,
+              "p50": 85.9375,
+              "p95": 109.375
+            },
+            "cycles": {
+              "count": 8,
+              "p50": 280185797.5,
+              "p95": 318154935
+            }
+          },
+          "first": {
+            "ms": {
+              "count": 8,
+              "p50": 38.748850000000004,
+              "p95": 51.7258
+            },
+            "durationMs": {
+              "count": 8,
+              "p50": 36.5,
+              "p95": 45
+            },
+            "cpuMs": {
+              "count": 8,
+              "p50": 31.25,
+              "p95": 46.875
+            },
+            "cycles": {
+              "count": 8,
+              "p50": 128396257.5,
+              "p95": 151788070
+            }
+          },
+          "hot": {
+            "ms": {
+              "count": 16,
+              "p50": 20.812150000000003,
+              "p95": 30.4577
+            },
+            "durationMs": {
+              "count": 16,
+              "p50": 18.5,
+              "p95": 26
+            },
+            "cpuMs": {
+              "count": 16,
+              "p50": 15.625,
+              "p95": 31.25
+            },
+            "cycles": {
+              "count": 16,
+              "p50": 69391665.0,
+              "p95": 86629480
+            }
+          }
+        },
+        "candidate": {
+          "cold": {
+            "ms": {
+              "count": 8,
+              "p50": 91.8397,
+              "p95": 96.6683
+            },
+            "durationMs": {
+              "count": 8,
+              "p50": 90.0,
+              "p95": 95
+            },
+            "cpuMs": {
+              "count": 8,
+              "p50": 78.125,
+              "p95": 93.75
+            },
+            "cycles": {
+              "count": 8,
+              "p50": 302351192.5,
+              "p95": 320408480
+            }
+          },
+          "first": {
+            "ms": {
+              "count": 8,
+              "p50": 42.33795,
+              "p95": 58.0901
+            },
+            "durationMs": {
+              "count": 8,
+              "p50": 40.0,
+              "p95": 47
+            },
+            "cpuMs": {
+              "count": 8,
+              "p50": 46.875,
+              "p95": 46.875
+            },
+            "cycles": {
+              "count": 8,
+              "p50": 139625237.5,
+              "p95": 162688610
+            }
+          },
+          "hot": {
+            "ms": {
+              "count": 16,
+              "p50": 20.57885,
+              "p95": 26.7567
+            },
+            "durationMs": {
+              "count": 16,
+              "p50": 19.0,
+              "p95": 25
+            },
+            "cpuMs": {
+              "count": 16,
+              "p50": 15.625,
+              "p95": 31.25
+            },
+            "cycles": {
+              "count": 16,
+              "p50": 66765807.5,
+              "p95": 79630950
+            }
+          }
+        }
+      },
+      "512-imported-declaration": {
+        "normal": {
+          "cold": {
+            "ms": {
+              "count": 8,
+              "p50": 1604.4256,
+              "p95": 1777.7407
+            },
+            "durationMs": {
+              "count": 8,
+              "p50": 1594.0,
+              "p95": 1751
+            },
+            "cpuMs": {
+              "count": 8,
+              "p50": 1523.4375,
+              "p95": 1609.375
+            },
+            "cycles": {
+              "count": 8,
+              "p50": 5221327265.0,
+              "p95": 5671792035
+            }
+          },
+          "first": {
+            "ms": {
+              "count": 8,
+              "p50": 729.73125,
+              "p95": 873.0263
+            },
+            "durationMs": {
+              "count": 8,
+              "p50": 722.0,
+              "p95": 863
+            },
+            "cpuMs": {
+              "count": 8,
+              "p50": 656.25,
+              "p95": 781.25
+            },
+            "cycles": {
+              "count": 8,
+              "p50": 2327860902.5,
+              "p95": 2655379090
+            }
+          },
+          "hot": {
+            "ms": {
+              "count": 96,
+              "p50": 362.87685,
+              "p95": 580.1008
+            },
+            "durationMs": {
+              "count": 96,
+              "p50": 353.5,
+              "p95": 570
+            },
+            "cpuMs": {
+              "count": 96,
+              "p50": 343.75,
+              "p95": 562.5
+            },
+            "cycles": {
+              "count": 96,
+              "p50": 1187354822.5,
+              "p95": 1913197440
+            }
+          }
+        },
+        "candidate": {
+          "cold": {
+            "ms": {
+              "count": 8,
+              "p50": 1524.8568500000001,
+              "p95": 1658.0453
+            },
+            "durationMs": {
+              "count": 8,
+              "p50": 1516.5,
+              "p95": 1648
+            },
+            "cpuMs": {
+              "count": 8,
+              "p50": 1460.9375,
+              "p95": 1578.125
+            },
+            "cycles": {
+              "count": 8,
+              "p50": 5030542755.0,
+              "p95": 5437405330
+            }
+          },
+          "first": {
+            "ms": {
+              "count": 8,
+              "p50": 705.84095,
+              "p95": 808.4048
+            },
+            "durationMs": {
+              "count": 8,
+              "p50": 697.5,
+              "p95": 799
+            },
+            "cpuMs": {
+              "count": 8,
+              "p50": 695.3125,
+              "p95": 765.625
+            },
+            "cycles": {
+              "count": 8,
+              "p50": 2320596337.5,
+              "p95": 2496939130
+            }
+          },
+          "hot": {
+            "ms": {
+              "count": 96,
+              "p50": 354.29165,
+              "p95": 547.135
+            },
+            "durationMs": {
+              "count": 96,
+              "p50": 344.5,
+              "p95": 539
+            },
+            "cpuMs": {
+              "count": 96,
+              "p50": 328.125,
+              "p95": 531.25
+            },
+            "cycles": {
+              "count": 96,
+              "p50": 1155763507.5,
+              "p95": 1831893560
+            }
+          }
+        }
+      },
+      "512-imported-literal": {
+        "normal": {
+          "cold": {
+            "ms": {
+              "count": 8,
+              "p50": 1726.07965,
+              "p95": 2156.9898
+            },
+            "durationMs": {
+              "count": 8,
+              "p50": 1717.0,
+              "p95": 2147
+            },
+            "cpuMs": {
+              "count": 8,
+              "p50": 1632.8125,
+              "p95": 1890.625
+            },
+            "cycles": {
+              "count": 8,
+              "p50": 5626668390.0,
+              "p95": 6191676015
+            }
+          },
+          "first": {
+            "ms": {
+              "count": 8,
+              "p50": 406.19525,
+              "p95": 603.7613
+            },
+            "durationMs": {
+              "count": 8,
+              "p50": 395.0,
+              "p95": 595
+            },
+            "cpuMs": {
+              "count": 8,
+              "p50": 382.8125,
+              "p95": 484.375
+            },
+            "cycles": {
+              "count": 8,
+              "p50": 1329396040.0,
+              "p95": 1539478535
+            }
+          },
+          "hot": {
+            "ms": {
+              "count": 96,
+              "p50": 453.3476,
+              "p95": 649.8862
+            },
+            "durationMs": {
+              "count": 96,
+              "p50": 443.5,
+              "p95": 639
+            },
+            "cpuMs": {
+              "count": 96,
+              "p50": 398.4375,
+              "p95": 500.0
+            },
+            "cycles": {
+              "count": 96,
+              "p50": 1361238497.5,
+              "p95": 1722222600
+            }
+          }
+        },
+        "candidate": {
+          "cold": {
+            "ms": {
+              "count": 8,
+              "p50": 1802.1842000000001,
+              "p95": 2053.6068
+            },
+            "durationMs": {
+              "count": 8,
+              "p50": 1792.0,
+              "p95": 2044
+            },
+            "cpuMs": {
+              "count": 8,
+              "p50": 1632.8125,
+              "p95": 1812.5
+            },
+            "cycles": {
+              "count": 8,
+              "p50": 5714204037.5,
+              "p95": 6097890820
+            }
+          },
+          "first": {
+            "ms": {
+              "count": 8,
+              "p50": 403.68075,
+              "p95": 501.035
+            },
+            "durationMs": {
+              "count": 8,
+              "p50": 393.5,
+              "p95": 492
+            },
+            "cpuMs": {
+              "count": 8,
+              "p50": 390.625,
+              "p95": 437.5
+            },
+            "cycles": {
+              "count": 8,
+              "p50": 1319532217.5,
+              "p95": 1563603405
+            }
+          },
+          "hot": {
+            "ms": {
+              "count": 96,
+              "p50": 425.53535,
+              "p95": 523.9886
+            },
+            "durationMs": {
+              "count": 96,
+              "p50": 413.5,
+              "p95": 514
+            },
+            "cpuMs": {
+              "count": 96,
+              "p50": 390.625,
+              "p95": 453.125
+            },
+            "cycles": {
+              "count": 96,
+              "p50": 1361080350.0,
+              "p95": 1597904700
+            }
+          }
+        }
+      }
+    },
+    "pairedHotMedians": {
+      "32-single-declaration": {
+        "ms": {
+          "lowerPairs": 5,
+          "pairs": 8,
+          "medianPairDelta": -0.6850749999999977
+        },
+        "cycles": {
+          "lowerPairs": 5,
+          "pairs": 8,
+          "medianPairDelta": -3711898.75
+        }
+      },
+      "512-imported-declaration": {
+        "ms": {
+          "lowerPairs": 4,
+          "pairs": 8,
+          "medianPairDelta": 0.946425000000005
+        },
+        "cycles": {
+          "lowerPairs": 4,
+          "pairs": 8,
+          "medianPairDelta": 11838583.75
+        }
+      },
+      "512-imported-literal": {
+        "ms": {
+          "lowerPairs": 6,
+          "pairs": 8,
+          "medianPairDelta": -16.264700000000033
+        },
+        "cycles": {
+          "lowerPairs": 4,
+          "pairs": 8,
+          "medianPairDelta": 15095727.5
+        }
+      }
+    }
+  },
+  "windowsSymbolProbe": {
+    "requests": 96,
+    "generation": 2,
+    "equalCountsInAllThreeProcesses": {
+      "32-single-declaration": {
+        "decoded": 5730,
+        "local": 3120,
+        "external": 1140,
+        "oldLookups": 28650,
+        "newLookups": 4260
+      },
+      "512-imported-declaration": {
+        "decoded": 97410,
+        "local": 53040,
+        "external": 19380,
+        "oldLookups": 487050,
+        "newLookups": 72420
+      },
+      "512-imported-literal": {
+        "decoded": 97553,
+        "local": 53144,
+        "external": 19382,
+        "oldLookups": 487765,
+        "newLookups": 72526
+      }
+    }
+  },
+  "windowsFormal": {
+    "comparison": {
+      "status": "performance-matrix-passed",
+      "gateCount": 96,
+      "failedGates": [],
+      "queries": 1440,
+      "processes": 96,
+      "minimumAvailableCommitGiB": 10.656951904296875,
+      "cpuAffinity": {
+        "serverMask": 240,
+        "clientMask": 768,
+        "systemMask": 4095
+      },
+      "largeImportedHotP95": [
+        {
+          "name": "512-imported-literal/hot/wireP95",
+          "actual": 474.0025,
+          "limit": 486.522225,
+          "passed": true,
+          "baseline": 463.3545
+        },
+        {
+          "name": "512-imported-declaration/hot/wireP95",
+          "actual": 627.4676,
+          "limit": 780.992835,
+          "passed": true,
+          "baseline": 743.8027
+        }
+      ]
+    },
+    "calibration": {
+      "status": "calibration-failed",
+      "gateCount": 84,
+      "failedGates": [
+        "32-single-literal/cold/wireP50",
+        "32-single-literal/hot/wireP50",
+        "32-single-literal/hot/wireP95",
+        "32-single-declaration/cold/wireP50",
+        "32-single-declaration/first/wireP50",
+        "32-single-trailing-comment/cold/wireP50",
+        "32-single-trailing-comment/first/wireP50",
+        "32-single-trailing-comment/hot/wireP50",
+        "32-imported-literal/cold/wireP50",
+        "32-imported-literal/first/wireP50",
+        "32-imported-literal/hot/wireP50",
+        "32-imported-declaration/cold/wireP50",
+        "32-imported-declaration/hot/wireP95",
+        "32-imported-trailing-comment/hot/wireP95",
+        "512-single-declaration/first/wireP50",
+        "512-single-declaration/hot/wireP50",
+        "512-single-declaration/hot/wireP95",
+        "512-single-declaration/hot/cpuP50",
+        "512-single-trailing-comment/cold/wireP50",
+        "512-single-trailing-comment/first/wireP50",
+        "512-single-trailing-comment/hot/wireP95",
+        "512-single-trailing-comment/exact/wireP50",
+        "512-imported-literal/cold/wireP50",
+        "512-imported-literal/first/wireP50",
+        "512-imported-literal/hot/wireP50",
+        "512-imported-literal/hot/wireP95",
+        "512-imported-literal/exact/wireP50",
+        "512-imported-declaration/exact/wireP50",
+        "512-imported-trailing-comment/first/wireP50",
+        "512-imported-trailing-comment/hot/wireP50",
+        "512-imported-trailing-comment/hot/wireP95",
+        "512-imported-trailing-comment/exact/wireP50"
+      ],
+      "queries": 1440,
+      "processes": 96,
+      "minimumAvailableCommitGiB": 6.044822692871094,
+      "cpuAffinity": {
+        "serverMask": 240,
+        "clientMask": 768,
+        "systemMask": 4095
+      },
+      "largeImportedHotP95": [
+        {
+          "name": "512-imported-literal/hot/wireP95",
+          "actual": 810.6888,
+          "limit": 736.8226950000001,
+          "passed": false,
+          "baseline": 701.7359,
+          "candidate": 810.6888
+        },
+        {
+          "name": "512-imported-declaration/hot/wireP95",
+          "actual": 849.3828,
+          "limit": 874.3864500000001,
+          "passed": true,
+          "baseline": 832.749,
+          "candidate": 849.3828
+        }
+      ],
+      "matchingWorkCounterPairs": 720,
+      "unavailableServiceDurationSamples": 310
+    }
+  },
+  "windowsManualCallHierarchyRechecks": 8,
+  "evidence": {
+    "win_x64": {
+      "build": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0165-tagged-ir-restore-20261202\\windows-component\\build-result.json",
+        "bytes": 11844,
+        "sha256": "fb8b17385efe2806020758b93ea9e6c5d187e197c8db95550c9cec2a02b991c7"
+      },
+      "native": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0165-tagged-ir-restore-20261202\\windows-native-v2\\result.json",
+        "bytes": 31964,
+        "sha256": "91320addcbc6702bac5da2649636150285342c1f6bd50b69071eadd9b93a2a80"
+      },
+      "nativeDerived": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0165-tagged-ir-restore-20261202\\windows-native-derived\\result.json",
+        "bytes": 8085,
+        "sha256": "c78bfb2b1996089e9b6299a86fa28454328347f4507327d85de87fed77122ad6"
+      },
+      "nativeFirstAttempt": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0165-tagged-ir-restore-20261202\\windows-native\\result.json",
+        "bytes": 27979,
+        "sha256": "228630585505f2236c7ead913ed5261b37c16191054524c9f0b0dabd34240013"
+      },
+      "protocol": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0165-tagged-ir-restore-20261202\\windows-protocol\\result.json",
+        "bytes": 26897,
+        "sha256": "5c4d584ee942e8371de4f952cb4cc0c794d2bae0cf645c634f28e5140a896621"
+      },
+      "workspace": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0165-tagged-ir-restore-20261202\\windows-workspace\\result.json",
+        "bytes": 878200,
+        "sha256": "6286ff13aef7aa24de1116e049a5d0eac3c046b262a0df384d911e5ad38f5d00"
+      },
+      "wire": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0165-tagged-ir-restore-20261202\\windows-wire\\result.json",
+        "bytes": 3532143,
+        "sha256": "daf2ff6a76b761b59d3d1f92f1a65ee36881a6c745028ea72f707e6e70703da0"
+      },
+      "timing": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0165-tagged-ir-restore-20261202\\windows-tagged-ab\\result.json",
+        "bytes": 169302,
+        "sha256": "7b03b2dfe28c62140ddd96dccaedef6e6e9878c35c57708f542fa128927ddf7f"
+      },
+      "probe": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0165-tagged-ir-restore-20261202\\windows-tagged-probe-results\\result.json",
+        "bytes": 54747,
+        "sha256": "73a074b08425d4b1178897d10e55b586e7f057bbc437757c1e4ce1da37570077"
+      },
+      "probeBuild": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0165-tagged-ir-restore-20261202\\windows-tagged-probe\\build-result.json",
+        "bytes": 11877,
+        "sha256": "31d3d75485ffdef2dc0bf8f5504966614a7f00befc44e6c5b651bd30f5d80742"
+      },
+      "functional": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0165-tagged-ir-restore-20261202\\windows-shared-offset-functional\\qualification.json",
+        "bytes": 3151,
+        "sha256": "69f98b8cd2fd44f1993ad9a779b4d3b4d6732b05ff2eb1664bc26ee3c90a448f"
+      },
+      "comparison": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0165-tagged-ir-restore-20261202\\windows-fixed-comparison\\qualification.json",
+        "bytes": 3350,
+        "sha256": "42d5fdd381ae6dbe25cbeff0052b8c369eaf93e610b8719d9b72716d670ac38f"
+      },
+      "calibration": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0165-tagged-ir-restore-20261202\\windows-fixed-calibration\\qualification.json",
+        "bytes": 5205,
+        "sha256": "ccc3eb248161bede3f486ff9aac578d3f315f303a9f8091bf596fcf5f96fe30c"
+      },
+      "readiness": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0165-tagged-ir-restore-20261202\\windows-fixed-readiness.json",
+        "bytes": 6271,
+        "sha256": "e3cf08a5ce06a163252b5424abfcb26d1804bfe6936662bcf5bb2dfe3f598c14"
+      },
+      "manualCallsRecheck": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0165-tagged-ir-restore-20261202\\manual-calls-recheck\\result.json",
+        "bytes": 2796,
+        "sha256": "391d718e4d5562234837c5fb1675b3ca85c7dd1125f1ba6363cc8a38921c8c7b"
+      },
+      "gui": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0165-tagged-ir-restore-20261202\\windows-shared-offset-paired\\paired-gui-qa-1796192837185195200\\result.json",
+        "bytes": 186739,
+        "sha256": "b5c094c9eea88c09e23b24fa3a5d1b33ac6075d80a1cfd2867c6343feaf2905a"
+      },
+      "initialGui": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0165-tagged-ir-restore-20261202\\windows-shared-offset-paired\\paired-gui-qa-1796192593854071600\\result.json",
+        "bytes": 185656,
+        "sha256": "8570bfeab01c9360ad2523a166a885136b8080a498940a46b05f4aa80bc4a633"
+      },
+      "calibrationInspection": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0165-tagged-ir-restore-20261202\\windows-calibration-inspection.json",
+        "bytes": 25865,
+        "sha256": "d0bf86d1804dc07ac4bf436c3ea332a664d133c3c652497bcf1a5fbbb026f77f"
+      }
+    },
+    "linux_x64": {
+      "build": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0165-tagged-ir-restore-20261202\\linux-receipts\\build.json",
+        "bytes": 10668,
+        "sha256": "c45bc21bba87b376cd4f6f9ac57e3577af5e54647ec5486eaa06a650c65f3368",
+        "originalPath": "/var/tmp/xlang-lsp-offset-production-0161.pGcJZgSs/linux-tagged-restore-0165/build-result.json"
+      },
+      "native": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0165-tagged-ir-restore-20261202\\linux-receipts\\native.json",
+        "bytes": 31104,
+        "sha256": "2ffa2dbeb6774e2cb143157df480705f57013cb19839a5aedfbc061f2473086d",
+        "originalPath": "/var/tmp/xlang-lsp-offset-production-0161.pGcJZgSs/linux-tagged-native-v2-0165/result.json"
+      },
+      "nativeDerived": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0165-tagged-ir-restore-20261202\\linux-receipts\\nativeDerived.json",
+        "bytes": 7527,
+        "sha256": "1128baf0a220dc2715703ef07d170df22542155b840582a998e4fefd83c0a06d",
+        "originalPath": "/var/tmp/xlang-lsp-offset-production-0161.pGcJZgSs/linux-tagged-native-derived-0165/result.json"
+      },
+      "nativeFirstAttempt": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0165-tagged-ir-restore-20261202\\linux-receipts\\nativeFirstAttempt.json",
+        "bytes": 24665,
+        "sha256": "a58dce4269522917900e3f248bd4768e71144647bcb868c420ea1f2772484527",
+        "originalPath": "/var/tmp/xlang-lsp-offset-production-0161.pGcJZgSs/linux-tagged-native-0165/result.json"
+      },
+      "protocol": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0165-tagged-ir-restore-20261202\\linux-receipts\\protocol.json",
+        "bytes": 38184,
+        "sha256": "08d4fdf7ab789cb01fa2bf8889221de19b98705aac755b99bd00df09722d36df",
+        "originalPath": "/var/tmp/xlang-lsp-offset-production-0161.pGcJZgSs/linux-tagged-protocol-0165/result.json"
+      },
+      "workspace": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0165-tagged-ir-restore-20261202\\linux-receipts\\workspace.json",
+        "bytes": 358455,
+        "sha256": "ad231de50dec4e44ecf84d405ade6f3b100e8e5e4c52a98f54863f8a2744b845",
+        "originalPath": "/var/tmp/xlang-lsp-offset-production-0161.pGcJZgSs/linux-tagged-workspace-0165/result.json"
+      },
+      "wire": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0165-tagged-ir-restore-20261202\\linux-receipts\\wire.json",
+        "bytes": 3340909,
+        "sha256": "65b7af023ca10064bd961b36a6ac221edb042ef885967604c1b565b061b09194",
+        "originalPath": "/var/tmp/xlang-lsp-offset-production-0161.pGcJZgSs/linux-tagged-wire-0165/result.json"
+      }
+    }
+  },
+  "notes": [
+    "Both candidate executables are component relinks against previously verified objects and retain server version 0.136.",
+    "Only the normal binaries supply formal or targeted latency. Old mapping call counts are decoded nodes multiplied by the old five-slot loop; tagged counts are measured.",
+    "Raw timing and cold/first regressions are retained. The non-exclusive host produced different absolute latency from the previous stage.",
+    "Initial fixture invocations lacked the generated IR warning settings and link wrapping for some tests. All logs are retained. Existing allocation-fault wrappers were restored and the previously affected cases were rerun with the same binaries/objects.",
+    "The first paired GUI run rejected one manual call hierarchy query as stale. Four alternating runs for each executable and the full paired recheck all passed. The initial result is retained.",
+    "Installed runtime hashes were checked by the paired and formal runs."
+  ]
+}

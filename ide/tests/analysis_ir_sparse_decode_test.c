@@ -361,15 +361,29 @@ static int foreignBindings(void)
  uint32_t old=rollbackDeclaration(before),current=rollbackDeclaration(after);CHECK(old && current && old!=current);
  const xls_entity_view *oldView=xlsSemanticIndexEntities(xlsSemanticCheckTypedIndex(before)),*currentView=xlsSemanticIndexEntities(xlsSemanticCheckTypedIndex(after));
  CHECK(oldView && currentView && xlsEntityViewSymbol(oldView,old) && xlsEntityViewSymbol(oldView,old)==xlsEntityViewSymbol(currentView,current));
- xls_ir_unit unit={0};xls_ir_capture capture={.unit=&unit,.entities=oldView};
+ xls_lexical_symbols oldLocals={.ready=1},newLocals={.ready=1};
+ xls_lexical_symbol oldLocal={.symbol=UINT32_MAX-1,.slot=1},newLocal={.symbol=UINT32_MAX-2,.slot=1};
+ CHECK(xrtArrayInit(&oldLocals.sorted,sizeof(oldLocal)) && xrtArrayPush(&oldLocals.sorted,&oldLocal));
+ CHECK(xrtArrayInit(&newLocals.order,sizeof(newLocal)) && xrtArrayPush(&newLocals.order,&newLocal));
+ xls_ir_unit unit={0};xls_ir_capture capture={.unit=&unit,.entities=oldView,.symbols=&oldLocals};
  CHECK(xrtArrayInit(&unit.globals,sizeof(xls_ir_global)) && xrtMapInit(&capture.globals,sizeof(uint32_t)));
- XL6_IrNode input={.kind=XL6_IR_NODE_VALUE_DECL,.unionField=SIZE_MAX,.constructorReceiverSymbol=old};input.foreignCall.rollbackSymbol=old;
+ XL6_IrNode input={.kind=XL6_IR_NODE_VALUE_DECL,.unionField=SIZE_MAX,.symbol=UINT32_MAX,
+  .targetSymbol=oldLocal.symbol,.constructorReceiverSymbol=old};input.foreignCall.rollbackSymbol=old;
  xstrbuf bytes={0};CHECK(xlsIrMemoEncodeNode(&bytes,&input,1024u*1024u,&capture));CHECK(unit.globals.Count==1);
  for(int borrow=0;borrow<2;++borrow){
   xls_ir_reader reader={(const unsigned char*)bytes.Data,0,bytes.Size};XL6_IrNode result={0};
-  CHECK(xlsIrMemoDecodeNode(&reader,&result,borrow,NULL,&unit,currentView) && reader.at==bytes.Size);
+  CHECK(xlsIrMemoDecodeNode(&reader,&result,borrow,&newLocals,&unit,currentView) && reader.at==bytes.Size);
+  CHECK(result.symbol==input.symbol && result.targetSymbol==newLocal.symbol);
   CHECK(result.foreignCall.rollbackSymbol==current && result.constructorReceiverSymbol==current && !result.compiledPackageLink);
  }
+ uint64_t words;memcpy(&words,bytes.Data,sizeof(words));size_t tag=sizeof(words);
+ for(;words;words&=words-1)tag+=sizeof(words);
+ CHECK(tag<bytes.Size && !(bytes.Data[tag]&(1u<<3)));
+ bytes.Data[tag]|=1u<<3; /* A lexical tag on the already external receiver slot. */
+ xls_ir_reader bad={(const unsigned char*)bytes.Data,0,bytes.Size};XL6_IrNode rejected={0};
+ CHECK(!xlsIrMemoDecodeNode(&bad,&rejected,1,&newLocals,&unit,currentView));
+ CHECK(!rejected.text && !rejected.literalData && !rejected.compiledPackageLink);
+ xrtArrayUnit(&oldLocals.sorted);xrtArrayUnit(&newLocals.order);
  xrtStrBufFree(&bytes);xrtMapUnit(&capture.globals);xrtArrayUnit(&unit.globals);
  xlsSemanticCheckDestroy(before);xlsSemanticCheckDestroy(after);xlsCheckSessionDestroy(session);xlsTextRelease(a);xlsTextRelease(b);
  xlsModuleScopeEnd(&scope);xlsModuleStoreRelease(store);xlsContextRelease(context);
