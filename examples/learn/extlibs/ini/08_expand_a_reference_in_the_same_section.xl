@@ -1,0 +1,16 @@
+// xl run examples/learn/extlibs/ini/08_expand_a_reference_in_the_same_section.xl
+// 需要 Windows 或 Linux 发布目录中的 INI 1.0.0（ABI 1）。
+// 预期依次输出 ${host}:8080 和 local:8080。修改 host，比较两行。
+
+import ini
+
+func main(...) as int
+    string source = "[server]\nhost=local\nendpoint=${host}:8080\n"
+    auto literal = ini.parse(source)
+    auto resolved = ini.parse(source, interpolation = true)
+
+    // 插值默认关闭。启用后，读取 endpoint 时在同一节查找 host。
+    println(literal.get("server", "endpoint"))
+    println(resolved.get("server", "endpoint"))
+    return 0
+end

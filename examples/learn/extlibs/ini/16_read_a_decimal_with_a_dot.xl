@@ -1,0 +1,16 @@
+// xl run examples/learn/extlibs/ini/16_read_a_decimal_with_a_dot.xl
+// 需要 Windows 或 Linux 发布目录中的 INI 1.0.0（ABI 1）。
+// 预期输出 1.25。把小数点改为逗号，查看错误分支。
+
+import ini
+
+func main(...) as int
+    auto config = ini.parse("ratio=1.25\n")
+    // getFloat 使用小数点读取配置值，结果不依赖系统的小数分隔符。
+    try
+        println(config.getFloat("ratio"))
+    catch ConfigError error
+        println("invalid decimal")
+    end
+    return 0
+end

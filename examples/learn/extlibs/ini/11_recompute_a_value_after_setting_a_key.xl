@@ -1,0 +1,15 @@
+// xl run examples/learn/extlibs/ini/11_recompute_a_value_after_setting_a_key.xl
+// 需要 Windows 或 Linux 发布目录中的 INI 1.0.0（ABI 1）。
+// 预期依次输出 local:8080 和 local:9090。修改 set 里的端口，再观察第二行。
+
+import ini
+
+func main(...) as int
+    auto config = ini.parse("[server]\nport=8080\naddress=local:${port}\n", interpolation = true)
+    println(config.get("server", "address"))
+
+    // get 在读取时重新展开引用，所以能看到 set 写入的端口。
+    config.set("server", "port", "9090")
+    println(config.get("server", "address"))
+    return 0
+end

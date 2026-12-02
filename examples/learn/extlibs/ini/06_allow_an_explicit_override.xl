@@ -1,0 +1,19 @@
+// xl run examples/learn/extlibs/ini/06_allow_an_explicit_override.xl
+// 需要 Windows 或 Linux 发布目录中的 INI 1.0.0（ABI 1）。
+// 预期依次输出 rejected 和 current。修改第二次设置的值，核对覆盖结果。
+
+import ini
+
+func main(...) as int
+    string source = "[server]\nmode=previous\nmode=current\n"
+    try
+        ini.parse(source)
+    catch ConfigError error
+        println("rejected")
+    end
+
+    // 重复键默认无效。允许覆盖后，最后一次赋值生效。
+    auto config = ini.parse(source, strictDuplicates = false)
+    println(config.get("server", "mode"))
+    return 0
+end

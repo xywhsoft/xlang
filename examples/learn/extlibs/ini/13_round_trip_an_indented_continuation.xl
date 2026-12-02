@@ -1,0 +1,15 @@
+// xl run examples/learn/extlibs/ini/13_round_trip_an_indented_continuation.xl
+// 需要 Windows 或 Linux 发布目录中的 INI 1.0.0（ABI 1）。
+// 预期依次输出 true、hello、world。修改缩进的续行，观察重新读出的文本。
+
+import ini
+
+func main(...) as int
+    // 缩进续行成为前一个值的下一行。stringify 生成可重新解析的配置文本。
+    auto original = ini.parse("[ui]\nwelcome=hello\n    world\n")
+    auto restored = ini.parse(original.stringify())
+    string value = restored.get("ui", "welcome")
+    println(value == original.get("ui", "welcome"))
+    println(value)
+    return 0
+end

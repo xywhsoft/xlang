@@ -1,0 +1,21 @@
+// xl run examples/learn/extlibs/ini/12_preserve_a_value_after_a_bounded_update.xl
+// 需要 Windows 或 Linux 发布目录中的 INI 1.0.0（ABI 1）。
+// 预期依次输出 true 和 茶。把 maxItem 改成 6，核对更新后的值。
+
+import ini
+
+func main(...) as int
+    auto config = ini.create(maxItem = 4)
+    config.set("web", "name", "茶")
+
+    // 配置项限额按 UTF-8 字节计数。超限赋值会保留已有的值。
+    bool rejected = false
+    try
+        config.set("web", "name", "茶叶")
+    catch ConfigError error
+        rejected = true
+    end
+    println(rejected)
+    println(config.get("web", "name"))
+    return 0
+end

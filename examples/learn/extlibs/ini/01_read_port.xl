@@ -1,6 +1,6 @@
 // 运行 xl run examples/learn/extlibs/ini/01_read_port.xl
-// 需要 Windows 发行目录中的 INI 1.0.0。预期输出 8080。
-// 试一试：把数字改成文字，观察 getInt 的类型错误。
+// 需要 Windows 或 Linux 发布目录中的 INI 1.0.0（ABI 1）。
+// 预期输出 8080。把端口改成 9090，核对读出的整数。
 
 import ini
 

@@ -23,10 +23,9 @@
 - [读取 TOML 中的数字键值](toml/01_read_integer.xl)
 - [读取 TOML 表中的子字段](toml/02_read_table.xl)
 
-### INI 1.0.0（Windows）
+### INI 1.0.0
 
-- [从 INI 节读取端口](ini/01_read_port.xl)
-- [在 INI 键缺失时使用默认值](ini/02_default_value.xl)
+- [读取和更新 INI 配置](ini/README.md)。从节内读取和默认值走到引用展开、更新限额与文件写回。
 
 ### dotenv 1.0.0（Windows）
 

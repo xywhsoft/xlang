@@ -1,0 +1,18 @@
+// xl run examples/learn/extlibs/ini/07_read_a_boolean_and_handle_invalid_text.xl
+// 需要 Windows 或 Linux 发布目录中的 INI 1.0.0（ABI 1）。
+// 预期依次输出 true 和 invalid boolean。把 yes 改成 no，观察第一行。
+
+import ini
+
+func main(...) as int
+    auto config = ini.parse("active=yes\nfallback=sometimes\n")
+    println(config.getBool("active"))
+
+    // getBool 需要可识别的布尔文本，遇到其他值会报告 ConfigError。
+    try
+        println(config.getBool("fallback"))
+    catch ConfigError error
+        println("invalid boolean")
+    end
+    return 0
+end

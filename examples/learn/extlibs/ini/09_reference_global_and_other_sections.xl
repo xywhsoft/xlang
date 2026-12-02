@@ -1,0 +1,13 @@
+// xl run examples/learn/extlibs/ini/09_reference_global_and_other_sections.xl
+// 需要 Windows 或 Linux 发布目录中的 INI 1.0.0（ABI 1）。
+// 预期输出 http://local/ready。把全局 scheme 改成 https，核对结果。
+
+import ini
+
+func main(...) as int
+    // ${.scheme} 引用全局键。${base.host} 从 base 节取值。
+    string source = "scheme=http\n[base]\nhost=local\n[web]\nurl=${.scheme}://${base.host}/ready\n"
+    auto config = ini.parse(source, interpolation = true)
+    println(config.get("web", "url"))
+    return 0
+end

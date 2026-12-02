@@ -110,6 +110,7 @@
 | `graphics/pdfium.xl` | [按 DPI 估算像素宽度](pdfium/01_estimate_page_pixel_width.xl) | 原版还查询页面对象类别。 |
 | `graphics/pptx.xl` | [把形状位置换算成毫米和厘米](pptx/01_convert_shape_position.xl) | 原版还查询版式、页面切换和图表名称。 |
 | `data_format/icu.xl` | [读取码点的 UTF-8 编码宽度](icu/01_read_utf8_scalar_width.xl) | 原版还查阅文字体系和规范化形式的名称。 |
+| `data_format/ini.xl` | [读取端口](ini/01_read_port.xl)、[更新引用结果](ini/11_recompute_a_value_after_setting_a_key.xl)、[保存并重新加载](ini/14_save_and_reload_a_configuration_file.xl) | 原版更新端口后重新读取 URL，并在临时目录中保存和加载配置。 |
 | `data_format/jieba.xl` | [比较码点数与字节数](jieba/01_count_code_points_in_utf8.xl) | 原版还查询模式和词性标签的名称。 |
 | `data_format/xregex_basic.xl` | [逐处读取捕获组](xregex/01_read_repeated_captures.xl)、[匹配模式集合](xregex/03_classify_with_pattern_set.xl) | 原版还展示替换模板与分隔。 |
 | `data_format/xregex.xl` | [按匹配结果替换](xregex/02_replace_with_match_callback.xl)、[匹配模式集合](xregex/03_classify_with_pattern_set.xl) | 原版还用完整匹配从路由提取编号。 |

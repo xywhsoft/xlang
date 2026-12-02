@@ -14,5 +14,6 @@
 | `algo/graph_basic.xl` | [邻居和遍历](graph/04_compare_neighbors_with_reachable_nodes.xl)、[处理循环依赖](graph/06_handle_a_cycle_in_the_dependency_graph.xl)、[Graph 课程](graph/README.md) | 原版另列出所有节点、最少边数路径和最小权重。 |
 | `data_format/shellwords.xl` | [保留引号内空格与空参数](shellwords/01_preserve_quoted_arguments.xl)、[参数文本往返](shellwords/02_round_trip_argument_text.xl)、[Windows CRT 参数](shellwords/08_quote_a_windows_crt_path.xl) | 原版同一轮输出展示拆分、引用 POSIX 赋值词、逐项拼接以及 Windows CRT 编码。 |
 | `net/fix.xl` | [显示字段分隔符](fix/03_display_the_field_separator.xl)、[核对字段顺序](fix/06_read_duplicate_tags_in_order.xl)、[构造离线应用消息](fix/12_round_trip_an_offline_order_sample.xl) | 原版把多项订单字段组为消息，打印可见分隔符、校验结果和首个应用标签。 |
+| `data_format/ini.xl` | [读取端口](ini/01_read_port.xl)、[更新引用结果](ini/11_recompute_a_value_after_setting_a_key.xl)、[保存并重新加载](ini/14_save_and_reload_a_configuration_file.xl) | 原版更新端口后重新读取 URL，并在临时目录中保存和加载配置。 |
 
 Redis 原版脚本可从仓库根目录用 `python tools/run_redis_live_example.py --help` 查阅运行条件。

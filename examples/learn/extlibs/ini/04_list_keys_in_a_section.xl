@@ -1,0 +1,14 @@
+// xl run examples/learn/extlibs/ini/04_list_keys_in_a_section.xl
+// 需要 Windows 或 Linux 发布目录中的 INI 1.0.0（ABI 1）。
+// 预期依次输出 host=local 和 port=8080。交换输入里的两行键值，核对列出顺序。
+
+import ini
+
+func main(...) as int
+    auto config = ini.parse("[server]\nhost=local\nport=8080\n")
+    // keys 返回所选节的键名。用每个键名取回相应的值。
+    for key in config.keys("server")
+        println(key + "=" + config.get("server", key))
+    end
+    return 0
+end

@@ -9317,11 +9317,9 @@
       "stdout": "8080\n",
       "extension": {
         "name": "ini",
-        "version": "1.0.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
     },
     {
       "path": "extlibs/ini/02_default_value.xl",
@@ -9329,11 +9327,149 @@
       "stdout": "production\ninfo\n",
       "extension": {
         "name": "ini",
-        "version": "1.0.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/ini/03_read_global_and_section_values.xl",
+      "title": "读取全局键和节内同名键",
+      "stdout": "base\nbatch\n",
+      "extension": {
+        "name": "ini",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/ini/04_list_keys_in_a_section.xl",
+      "title": "依次列出一个节中的键和值",
+      "stdout": "host=local\nport=8080\n",
+      "extension": {
+        "name": "ini",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/ini/05_choose_case_sensitive_lookup.xl",
+      "title": "选择是否区分键和节的大小写",
+      "stdout": "false\n8080\n",
+      "extension": {
+        "name": "ini",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/ini/06_allow_an_explicit_override.xl",
+      "title": "显式允许后出现的设置覆盖旧值",
+      "stdout": "rejected\ncurrent\n",
+      "extension": {
+        "name": "ini",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/ini/07_read_a_boolean_and_handle_invalid_text.xl",
+      "title": "读取布尔值并处理无效文本",
+      "stdout": "true\ninvalid boolean\n",
+      "extension": {
+        "name": "ini",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/ini/08_expand_a_reference_in_the_same_section.xl",
+      "title": "在读取时展开同节的键引用",
+      "stdout": "${host}:8080\nlocal:8080\n",
+      "extension": {
+        "name": "ini",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/ini/09_reference_global_and_other_sections.xl",
+      "title": "引用全局键和其他节中的键",
+      "stdout": "http://local/ready\n",
+      "extension": {
+        "name": "ini",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/ini/10_recover_from_an_interpolation_cycle.xl",
+      "title": "解除循环引用并重新读取配置",
+      "stdout": "cycle\nready\n",
+      "extension": {
+        "name": "ini",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/ini/11_recompute_a_value_after_setting_a_key.xl",
+      "title": "更新键后重新读取插值结果",
+      "stdout": "local:8080\nlocal:9090\n",
+      "extension": {
+        "name": "ini",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/ini/12_preserve_a_value_after_a_bounded_update.xl",
+      "title": "在更新超出字节限额时保留原值",
+      "stdout": "true\n茶\n",
+      "extension": {
+        "name": "ini",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/ini/13_round_trip_an_indented_continuation.xl",
+      "title": "写出并读回带缩进续行的值",
+      "stdout": "true\nhello\nworld\n",
+      "extension": {
+        "name": "ini",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/ini/14_save_and_reload_a_configuration_file.xl",
+      "title": "在临时目录保存并加载 INI 文件",
+      "stdout": "from-file\n",
+      "extension": {
+        "name": "ini",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/ini/15_remove_a_key_and_use_a_default.xl",
+      "title": "删除设置后回到默认值",
+      "stdout": "true\ninfo\n",
+      "extension": {
+        "name": "ini",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/ini/16_read_a_decimal_with_a_dot.xl",
+      "title": "读取使用小数点的配置数字",
+      "stdout": "1.25\n",
+      "extension": {
+        "name": "ini",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
     },
     {
       "path": "extlibs/json-patch/01_nested_pointer.xl",

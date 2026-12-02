@@ -1,0 +1,13 @@
+// xl run examples/learn/extlibs/ini/03_read_global_and_section_values.xl
+// 需要 Windows 或 Linux 发布目录中的 INI 1.0.0（ABI 1）。
+// 预期依次输出 base 和 batch。修改 [worker] 的 mode，观察哪一行变化。
+
+import ini
+
+func main(...) as int
+    auto config = ini.parse("mode=base\n[worker]\nmode=batch\n")
+    // 单参数 get 读取全局键。两参数 get 指定节和键。
+    println(config.get("mode"))
+    println(config.get("worker", "mode"))
+    return 0
+end

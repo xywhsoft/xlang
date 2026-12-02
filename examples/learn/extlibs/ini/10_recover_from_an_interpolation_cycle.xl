@@ -1,0 +1,19 @@
+// xl run examples/learn/extlibs/ini/10_recover_from_an_interpolation_cycle.xl
+// 需要 Windows 或 Linux 发布目录中的 INI 1.0.0（ABI 1）。
+// 预期依次输出 cycle 和 ready。把输入中的 b 改成 standby，观察第一次读取。
+
+import ini
+
+func main(...) as int
+    auto config = ini.parse("[web]\na=${b}\nb=${a}\n", interpolation = true)
+    try
+        println(config.get("web", "a"))
+    catch ConfigError error
+        println("cycle")
+    end
+
+    // 将 b 改成普通文本，解除循环。再次读取 a 得到当前值。
+    config.set("web", "b", "ready")
+    println(config.get("web", "a"))
+    return 0
+end

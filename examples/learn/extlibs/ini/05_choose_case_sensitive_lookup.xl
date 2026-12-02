@@ -1,0 +1,16 @@
+// xl run examples/learn/extlibs/ini/05_choose_case_sensitive_lookup.xl
+// 需要 Windows 或 Linux 发布目录中的 INI 1.0.0（ABI 1）。
+// 预期依次输出 false 和 8080。第一次查询改用 Server 和 Port，核对结果。
+
+import ini
+
+func main(...) as int
+    string source = "[Server]\nPort=8080\n"
+    auto strict = ini.parse(source)
+    println(strict.has("server", "port"))
+
+    // 对这份配置启用 ASCII 大小写无关查找。
+    auto folded = ini.parse(source, caseSensitive = false)
+    println(folded.getInt("server", "port"))
+    return 0
+end

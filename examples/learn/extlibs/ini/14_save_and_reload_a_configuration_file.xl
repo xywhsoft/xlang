@@ -1,0 +1,21 @@
+// xl run examples/learn/extlibs/ini/14_save_and_reload_a_configuration_file.xl
+// 需要 Windows 或 Linux 发布目录中的 INI 1.0.0（ABI 1）与可写临时目录。
+// 预期输出 from-file。修改 set 的值，核对从文件加载的结果。
+
+import ini
+
+func main(...) as int
+    string work = dir.temp(prefix = "xlang-ini-lesson-")
+    string filename = path.join(work, "配方.ini")
+    try
+        auto created = ini.create()
+        created.set("server", "name", "from-file")
+        created.save(filename)
+        auto loaded = ini.load(filename)
+        println(loaded.get("server", "name"))
+    finally
+        if file.exists(filename) then file.delete(filename) end
+        dir.remove(work)
+    end
+    return 0
+end

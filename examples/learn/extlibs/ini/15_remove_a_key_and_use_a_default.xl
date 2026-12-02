@@ -1,0 +1,13 @@
+// xl run examples/learn/extlibs/ini/15_remove_a_key_and_use_a_default.xl
+// 需要 Windows 或 Linux 发布目录中的 INI 1.0.0（ABI 1）。
+// 预期依次输出 true 和 info。改为删除不存在的 mode，再看原设置是否保留。
+
+import ini
+
+func main(...) as int
+    auto config = ini.parse("[web]\nlevel=debug\n")
+    // remove 报告是否删除了键。读不到 level 时使用 info。
+    println(config.remove("web", "level"))
+    println(config.getOr("web", "level", "info"))
+    return 0
+end
