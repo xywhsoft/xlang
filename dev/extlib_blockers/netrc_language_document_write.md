@@ -29,6 +29,14 @@
 的字典序号读取来替换当前线性遍历，须先核实是否有公开单次游标。
 改后保留原构造复现，并新增非空语言字典的文件往返。
 
+12-03 接口核查：`docs/native-container-read-views.md` 明确 `Object/Dict`
+的 `At` 会扫描到指定序号；对整个 `hosts` / `macros` 循环使用会退化。
+`xl6DictValueIteratorCreateCheckedV1` 的原生路径调用
+`xl6DictIteratorSnapshotErasedV1`，创建游标时走 `clonePinned`，推进时
+生成拥有型当前项（`xl6DictIteratorAdvanceViewV1` 只是不复制键）。
+这不是同一个只读借用范围内的线性游标。本轮不接入这两种替代实现，
+保留阻断与原回归。
+
 Windows `xl.exe` SHA-256：
 `ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d`；
 `xl.dll`：`40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341`；
