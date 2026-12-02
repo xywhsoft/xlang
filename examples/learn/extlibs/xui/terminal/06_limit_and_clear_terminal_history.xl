@@ -1,0 +1,20 @@
+// xl run examples/learn/extlibs/xui/terminal/06_limit_and_clear_terminal_history.xl
+// 需要 XUI 3.0.0（ABI 2）和同目录的 terminal_fixture.xl。
+// 预期输出依次为 “2”、“0”。
+// 把历史上限改为 1，核对清空之前保留的历史行。
+
+import xui
+from "./terminal_fixture.xl" import TerminalFixture
+
+TerminalFixture.run(12, 2, func(xui.Terminal terminal)
+    terminal.setScrollbackLimit(2)
+    for line in range(6)
+        assert terminal.writeText("log " + string(line) + "\r\n") == xui.XUI_OK
+    end
+    assert terminal.flush() == xui.XUI_OK
+
+    // 历史行计数不含当前网格中的可见行。
+    println(terminal.getStats().iHistoryLogicalLines)
+    terminal.clearScrollback()
+    println(terminal.getStats().iHistoryLogicalLines)
+end)

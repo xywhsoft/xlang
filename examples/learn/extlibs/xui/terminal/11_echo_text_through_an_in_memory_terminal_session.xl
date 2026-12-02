@@ -1,0 +1,21 @@
+// xl run examples/learn/extlibs/xui/terminal/11_echo_text_through_an_in_memory_terminal_session.xl
+// 需要 XUI 3.0.0（ABI 2）和同目录的 terminal_fixture.xl。
+// 预期输出依次为 “62”、“104”。
+// 把会话收到的 hi 改成 go，核对紧跟提示符的第一个字。
+
+import xui
+from "./terminal_fixture.xl" import TerminalFixture
+
+TerminalFixture.run(12, 3, func(xui.Terminal terminal)
+    // 会话在进程内回显固定文字。终端从上面的网格读取回显。
+    auto session = xui.createFakeTerminalSession("> ")
+    try
+        terminal.attachSession(session)
+        session.write("hi")
+        println(int(terminal.getCell(0, 0).iCodepoint))
+        println(int(terminal.getCell(2, 0).iCodepoint))
+    finally
+        terminal.detachSession()
+        session.close()
+    end
+end)

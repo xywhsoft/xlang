@@ -1,0 +1,20 @@
+// xl run examples/learn/extlibs/xui/terminal/10_observe_the_position_and_payload_of_a_sixel_callback.xl
+// 需要 XUI 3.0.0（ABI 2）和同目录的 terminal_fixture.xl。
+// 预期输出依次为 “true”、“3”、“1”、“true”。
+// 把定位序列中的行号 2 改成 3，核对回调报告的零基行号。
+
+import xui
+from xui import CallbackWidget, CallbackConstTerminalImage
+from "./terminal_fixture.xl" import TerminalFixture
+
+TerminalFixture.run(12, 4, func(xui.Terminal terminal)
+    terminal.setImageCallback(func(CallbackWidget sender, CallbackConstTerminalImage image)
+        println(image.protocol == xui.XUI_TERMINAL_IMAGE_SIXEL)
+        println(image.column)
+        println(image.row)
+        println(image.payloadSize > 0)
+    end)
+    // 先定位光标，再送入一个固定 Sixel 序列。回调中读取解析结果。
+    assert terminal.writeText("\x1b[2;4H\x1bPq#0;2;100;0;0~\x1b\\") == xui.XUI_OK
+    assert terminal.flush() == xui.XUI_OK
+end)

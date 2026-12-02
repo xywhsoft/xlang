@@ -1,0 +1,18 @@
+// xl run examples/learn/extlibs/xui/terminal/09_change_case_sensitivity_when_searching_terminal_output.xl
+// 需要 XUI 3.0.0（ABI 2）和同目录的 terminal_fixture.xl。
+// 预期输出依次为 “false”、“true”。
+// 把查询词改为 OK，核对两种查找都能找到输出中的文字。
+
+import xui
+from "./terminal_fixture.xl" import TerminalFixture
+
+TerminalFixture.run(12, 3, func(xui.Terminal terminal)
+    assert terminal.writeText("Status OK") == xui.XUI_OK
+    assert terminal.flush() == xui.XUI_OK
+    string needle = "ok"
+    auto strictMatch, strictRow, strictColumn = terminal.findText(needle,
+        c_uint(xui.XUI_TERMINAL_SEARCH_CASE_SENSITIVE))
+    auto foldedMatch, foldedRow, foldedColumn = terminal.findText(needle)
+    println(strictMatch == 1)
+    println(foldedMatch == 1)
+end)

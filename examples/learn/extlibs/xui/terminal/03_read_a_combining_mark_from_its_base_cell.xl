@@ -1,0 +1,19 @@
+// xl run examples/learn/extlibs/xui/terminal/03_read_a_combining_mark_from_its_base_cell.xl
+// 需要 XUI 3.0.0（ABI 2）和同目录的 terminal_fixture.xl。
+// 预期输出依次为 “65”、“1”、“769”、“33”。
+// 把 U+0301 换成 U+0300，核对组合码点变化及感叹号的位置。
+
+import xui
+from "./terminal_fixture.xl" import TerminalFixture
+
+TerminalFixture.run(8, 3, func(xui.Terminal terminal)
+    assert terminal.writeText("A\u0301!") == xui.XUI_OK
+    assert terminal.flush() == xui.XUI_OK
+    auto combined = terminal.getCell(0, 0)
+
+    // 组合符号和基字符共享一个格子，下一个格子是感叹号。
+    println(int(combined.iCodepoint))
+    println(int(combined.iCombiningCount))
+    println(int(combined.arrCombining[0]))
+    println(int(terminal.getCell(1, 0).iCodepoint))
+end)

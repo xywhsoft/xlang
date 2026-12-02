@@ -1,0 +1,19 @@
+// xl run examples/learn/extlibs/xui/terminal/04_distinguish_a_wide_cell_from_its_continuation.xl
+// 需要 XUI 3.0.0（ABI 2）和同目录的 terminal_fixture.xl。
+// 预期输出依次为 “20013”、“2”、“true”、“65”。
+// 把中改成 x，核对宽度、续格标志和后一个字符。
+
+import xui
+from "./terminal_fixture.xl" import TerminalFixture
+
+TerminalFixture.run(8, 3, func(xui.Terminal terminal)
+    assert terminal.writeText("中A") == xui.XUI_OK
+    assert terminal.flush() == xui.XUI_OK
+    auto first = terminal.getCell(0, 0)
+    auto second = terminal.getCell(1, 0)
+    c_int nextColumn = c_int(first.iWidth)
+    println(int(first.iCodepoint))
+    println(int(first.iWidth))
+    println((second.iFlags & c_uint(xui.XUI_TERMINAL_CELL_WIDE_CONT)) != 0)
+    println(int(terminal.getCell(nextColumn, 0).iCodepoint))
+end)

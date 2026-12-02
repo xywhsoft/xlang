@@ -1,0 +1,18 @@
+// xl run examples/learn/extlibs/xui/terminal/01_read_cells_from_a_fixed_terminal_grid.xl
+// 需要 XUI 3.0.0（ABI 2）和同目录的 terminal_fixture.xl。
+// 预期输出依次为 “8”、“3”、“65”、“67”。
+// 把第二行改成 DE，核对第二行第一个单元格的码点。
+
+import xui
+from "./terminal_fixture.xl" import TerminalFixture
+
+TerminalFixture.run(8, 3, func(xui.Terminal terminal)
+    assert terminal.writeText("AB\r\nCD") == xui.XUI_OK
+    assert terminal.flush() == xui.XUI_OK
+
+    // 这里用从零开始的列号和行号读取单元格。
+    println(terminal.getColumns())
+    println(terminal.getRows())
+    println(int(terminal.getCell(0, 0).iCodepoint))
+    println(int(terminal.getCell(0, 1).iCodepoint))
+end)

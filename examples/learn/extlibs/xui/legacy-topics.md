@@ -110,3 +110,14 @@
 | `document_web_formula.xl` | [把公式作为带标记的转义文字导出](document-objects/05_preserve_formula_operators_in_html_export.xl)、[在无浏览器布局中读取公式占位矩形](document-objects/06_measure_a_formula_placeholder_without_a_browser.xl)、[移除测量回调并重新计算占位尺寸](document-objects/08_invalidate_layout_after_removing_a_measure_callback.xl)、[检测文档 WebProvider 并保留普通布局](document-objects/09_handle_an_unavailable_document_web_provider.xl) | 原版把 WebProvider 接入 DocumentRenderer，再绘制本地公式。 |
 
 原版窗口示范需要启用 WebView2 的 Windows XUI 构建和匹配的运行时。三个公式示范还要求 `XUI_DOCUMENT_WEB_ASSETS` 指向对应构建附带的 `xui/resources/document_web`，其中包含本地渲染资产。当前默认发布包上的原版验收范围为语法检查。 [默认包的浏览器能力实测](document-objects/README.md#浏览器能力探测)
+
+## 终端
+
+| 原版脚本 | 逐课入口 | 原版重点 |
+| --- | --- | --- |
+| `terminal.xl` | [将文本写入固定终端网格并读回单元格](terminal/01_read_cells_from_a_fixed_terminal_grid.xl)、[用回车将写入位置移回行首](terminal/02_overwrite_the_first_cell_with_carriage_return.xl)、[应用 ANSI 前景色并恢复默认色](terminal/05_apply_an_ansi_palette_color_and_reset_it.xl) | 原版在窗口中显示固定 ANSI 文本和颜色。 |
+| `terminal_cells.xl` | [从基字符所在的格子读组合符号](terminal/03_read_a_combining_mark_from_its_base_cell.xl)、[区分宽字符和它的续格](terminal/04_distinguish_a_wide_cell_from_its_continuation.xl) | 原版在窗口中显示组合符与宽字符，并在标签里读出第一个格子的码点。 |
+| `terminal_history.xl` | [限制滚动历史并清空已保留的记录](terminal/06_limit_and_clear_terminal_history.xl)、[在最早与最新的终端历史之间滚动](terminal/13_scroll_between_the_start_and_end_of_history.xl) | 原版用两个按钮滚动到最早和最新的区域。 |
+| `terminal_search.xl` | [把终端选区读入调用方的缓冲区](terminal/07_read_terminal_selection_into_a_buffer.xl)、[沿终端格子定位并继续查找匹配](terminal/08_find_the_next_match_by_terminal_cell_column.xl)、[切换终端查找的大小写匹配选项](terminal/09_change_case_sensitivity_when_searching_terminal_output.xl) | 原版先建立 XGE 离屏上下文，再查找中英文文本。课程用固定终端网格执行查找。 |
+| `terminal_image_callback.xl` | [从 Sixel 回调读出协议、位置与载荷](terminal/10_observe_the_position_and_payload_of_a_sixel_callback.xl) | 原版输出 Sixel 回调接收到的坐标和载荷。 |
+| `terminal_session.xl` | [用内存会话把提示符和回显送入终端](terminal/11_echo_text_through_an_in_memory_terminal_session.xl)、[在输入回调中查看带边界的粘贴字节](terminal/12_inspect_the_bytes_sent_by_bracketed_paste.xl) | 原版在窗口中用进程内会话回显输入。 |

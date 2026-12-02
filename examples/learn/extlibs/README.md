@@ -676,6 +676,8 @@ xvfb-run -a -s '-screen 0 800x600x24' env LIBGL_ALWAYS_SOFTWARE=1 python3 -X utf
 
 [XUI 文档中的公式、图示和 HTML](xui/document-objects/README.md)从对象源码和转义导出走到占位布局、测量回调与浏览器能力探测。
 
+[XUI 终端课程](xui/terminal/README.md)从固定网格、组合符和 ANSI 样式开始，练习滚动历史、搜索、协议回调、进程内会话与粘贴。
+
 [XUI 原版范例对照](xui/legacy-topics.md)
 
 ### 布局与宿主数据（Windows）

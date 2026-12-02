@@ -1,0 +1,28 @@
+// 在固定网格上练习终端输入与读取，无需窗口或字体。
+import xui
+
+export typedef TerminalExercise = func(xui.Terminal)
+
+export class TerminalFixture
+    static func run(c_int columns, c_int rows, TerminalExercise exercise)
+        auto proxy = xui.createProxy()
+        try
+            auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+            try
+                auto terminal = ui.terminalNative()
+                terminal.setMetrics(8, 16, 0)
+                xui.Rect bounds
+                bounds.fW = c_int(columns * 8)
+                bounds.fH = c_int(rows * 16)
+                assert terminal.setRect(bounds) == xui.XUI_OK
+                assert ui.setRootWidget(terminal) == xui.XUI_OK
+                terminal.resize(columns, rows)
+                exercise(terminal)
+            finally
+                ui.close()
+            end
+        finally
+            proxy.close()
+        end
+    end
+end

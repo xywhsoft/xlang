@@ -1,0 +1,19 @@
+// xl run examples/learn/extlibs/xui/terminal/12_inspect_the_bytes_sent_by_bracketed_paste.xl
+// 需要 XUI 3.0.0（ABI 2）和同目录的 terminal_fixture.xl。
+// 预期输出依次为 “1b5b3230307e7465611b5b3230317e”。
+// 关闭括号粘贴模式，核对回调是否只收到 tea 的三个字节。
+
+import xui
+from xui import Widget, ByteSlice
+from "./terminal_fixture.xl" import TerminalFixture
+
+TerminalFixture.run(12, 3, func(xui.Terminal terminal)
+    auto received = Buffer()
+    terminal.setInputCallback(func(Widget sender, ByteSlice data)
+        received.append(data.bytes)
+    end)
+    terminal.setBracketedPaste(1)
+    assert terminal.pasteText("tea") == xui.XUI_OK
+    // 直接给控件一段本地文本，观察发送到会话一侧的字节。
+    println(codec.hexEncode(received.toBytes()))
+end)

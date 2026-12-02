@@ -1,0 +1,19 @@
+// xl run examples/learn/extlibs/xui/terminal/08_find_the_next_match_by_terminal_cell_column.xl
+// 需要 XUI 3.0.0（ABI 2）和同目录的 terminal_fixture.xl。
+// 预期输出依次为 “3”、“11”。
+// 把 needle 改为 gap，核对唯一一处结果在继续查找时的列号。
+
+import xui
+from "./terminal_fixture.xl" import TerminalFixture
+
+TerminalFixture.run(36, 3, func(xui.Terminal terminal)
+    assert terminal.writeText("中 foo gap foo\r\nplain") == xui.XUI_OK
+    assert terminal.flush() == xui.XUI_OK
+    string needle = "foo"
+    auto first, row, column = terminal.findText(needle)
+    auto next, nextRow, nextColumn = terminal.findNext(needle)
+    assert first == 1 and next == 1
+    // 中占两个格子。列号以终端格子计。
+    println(column)
+    println(nextColumn)
+end)

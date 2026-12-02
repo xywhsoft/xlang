@@ -22,3 +22,7 @@
 2. [标准库](stdlib/README.md)从处理文字、JSON 和文件走到时间、字节编码与命令行工具。
 3. [扩展库](extlibs/README.md)按任务选择配置、数据格式、本地化、图像或网络等主题。按课上的平台和版本说明安装对应包。
 4. 综合练习把命令行、文件和文本处理用在同一个小工具里。可以[汇总库存](stdlib/12-inventory/README.md)、[统计开放工单](stdlib/16-jsonl-report/README.md)，再走进[综合应用路线](stdlib/22-applications/README.md)，从验证选项到保存待办状态。
+
+## 原版范例
+
+Linux 发布目录 `examples/` 顶层的三个脚本可以按短课顺序预习，再回到原版了解完整用法。 [Linux 根级原版范例](legacy-linux-root.md)

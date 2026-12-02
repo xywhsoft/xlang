@@ -7393,6 +7393,175 @@
         }
       },
       {
+        "path": "extlibs/xui/terminal/01_read_cells_from_a_fixed_terminal_grid.xl",
+        "title": "将文本写入固定终端网格并读回单元格",
+        "stdout": "8\n3\n65\n67\n",
+        "files": [
+          "terminal_fixture.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/terminal/02_overwrite_the_first_cell_with_carriage_return.xl",
+        "title": "用回车将写入位置移回行首",
+        "stdout": "88\n66\n1\n0\n",
+        "files": [
+          "terminal_fixture.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/terminal/03_read_a_combining_mark_from_its_base_cell.xl",
+        "title": "从基字符所在的格子读组合符号",
+        "stdout": "65\n1\n769\n33\n",
+        "files": [
+          "terminal_fixture.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/terminal/04_distinguish_a_wide_cell_from_its_continuation.xl",
+        "title": "区分宽字符和它的续格",
+        "stdout": "20013\n2\ntrue\n65\n",
+        "files": [
+          "terminal_fixture.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/terminal/05_apply_an_ansi_palette_color_and_reset_it.xl",
+        "title": "应用 ANSI 前景色并恢复默认色",
+        "stdout": "true\ntrue\n",
+        "files": [
+          "terminal_fixture.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/terminal/06_limit_and_clear_terminal_history.xl",
+        "title": "限制滚动历史并清空已保留的记录",
+        "stdout": "2\n0\n",
+        "files": [
+          "terminal_fixture.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/terminal/07_read_terminal_selection_into_a_buffer.xl",
+        "title": "把终端选区读入调用方的缓冲区",
+        "stdout": "3\ntea\n",
+        "files": [
+          "terminal_fixture.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/terminal/08_find_the_next_match_by_terminal_cell_column.xl",
+        "title": "沿终端格子定位并继续查找匹配",
+        "stdout": "3\n11\n",
+        "files": [
+          "terminal_fixture.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/terminal/09_change_case_sensitivity_when_searching_terminal_output.xl",
+        "title": "切换终端查找的大小写匹配选项",
+        "stdout": "false\ntrue\n",
+        "files": [
+          "terminal_fixture.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/terminal/10_observe_the_position_and_payload_of_a_sixel_callback.xl",
+        "title": "从 Sixel 回调读出协议、位置与载荷",
+        "stdout": "true\n3\n1\ntrue\n",
+        "files": [
+          "terminal_fixture.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/terminal/11_echo_text_through_an_in_memory_terminal_session.xl",
+        "title": "用内存会话把提示符和回显送入终端",
+        "stdout": "62\n104\n",
+        "files": [
+          "terminal_fixture.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/terminal/12_inspect_the_bytes_sent_by_bracketed_paste.xl",
+        "title": "在输入回调中查看带边界的粘贴字节",
+        "stdout": "1b5b3230307e7465611b5b3230317e\n",
+        "files": [
+          "terminal_fixture.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/terminal/13_scroll_between_the_start_and_end_of_history.xl",
+        "title": "在最早与最新的终端历史之间滚动",
+        "stdout": "true\ntrue\ntrue\n",
+        "files": [
+          "terminal_fixture.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
         "path": "extlibs/sharedmem/01_read_named_mapping.xl",
         "title": "用两个句柄读取同一命名映射",
         "stdout": "32\n绿茶\n",

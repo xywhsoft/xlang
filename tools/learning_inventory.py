@@ -28,6 +28,7 @@ CROSSWALKS = {
         'xui/headless': 'extlibs/xui/document-view/legacy-windows-headless.md',
     },
     'linux_x64': {
+        '': 'legacy-linux-root.md',
         'feature_suite': 'language/regression-linux.md',
         'extlibs': 'extlibs/legacy-linux.md',
         'xge': 'extlibs/xge/legacy-topics.md',
@@ -64,6 +65,7 @@ def read_crosswalks(lessons, crosswalks):
     invalid = []
     for group, index in crosswalks.items():
         document = SOURCE / index
+        prefix = f'examples/{group}' if group else 'examples'
         for line in document.read_text(encoding='utf-8').splitlines():
             if not line.startswith('| `'):
                 continue
@@ -92,7 +94,7 @@ def read_crosswalks(lessons, crosswalks):
             if not targets and '](' not in new_cell:
                 invalid.append({'crosswalk': index, 'legacy': originals, 'target': None})
             for original in originals:
-                name = f'examples/{group}/{original}'
+                name = f'{prefix}/{original}'
                 if name in mapped:
                     raise ValueError(f'Duplicate legacy link in {index}: {original}')
                 mapped[name] = {'crosswalk': index, 'targets': targets, 'catalogLessons': sorted(runnable)}

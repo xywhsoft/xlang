@@ -1,0 +1,18 @@
+// xl run examples/learn/extlibs/xui/terminal/02_overwrite_the_first_cell_with_carriage_return.xl
+// 需要 XUI 3.0.0（ABI 2）和同目录的 terminal_fixture.xl。
+// 预期输出依次为 “88”、“66”、“1”、“0”。
+// 把回车后写入的 X 改为 Y，核对被覆盖的格子与光标位置。
+
+import xui
+from "./terminal_fixture.xl" import TerminalFixture
+
+TerminalFixture.run(8, 3, func(xui.Terminal terminal)
+    // 单独的回车把光标移回本行起点，下一字节会覆盖原来的 A。
+    assert terminal.writeText("AB\rX") == xui.XUI_OK
+    assert terminal.flush() == xui.XUI_OK
+    auto column, row = terminal.getCursor()
+    println(int(terminal.getCell(0, 0).iCodepoint))
+    println(int(terminal.getCell(1, 0).iCodepoint))
+    println(column)
+    println(row)
+end)

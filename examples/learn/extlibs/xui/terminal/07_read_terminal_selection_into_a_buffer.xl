@@ -1,0 +1,18 @@
+// xl run examples/learn/extlibs/xui/terminal/07_read_terminal_selection_into_a_buffer.xl
+// 需要 XUI 3.0.0（ABI 2）和同目录的 terminal_fixture.xl。
+// 预期输出依次为 “3”、“tea”。
+// 把选区改成第 4 列到第 8 列，核对读取的词和字节数。
+
+import xui
+from "./terminal_fixture.xl" import TerminalFixture
+
+TerminalFixture.run(12, 3, func(xui.Terminal terminal)
+    assert terminal.writeText("tea cake") == xui.XUI_OK
+    assert terminal.flush() == xui.XUI_OK
+    terminal.setSelectionRange(0, 0, 0, 3)
+    auto text = Buffer()
+    assert text.resize(16)
+    auto size = terminal.getSelectionText(text)
+    println(size)
+    println(text.text(int(size)))
+end)

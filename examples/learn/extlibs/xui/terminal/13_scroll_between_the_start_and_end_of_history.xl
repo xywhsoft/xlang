@@ -1,0 +1,24 @@
+// xl run examples/learn/extlibs/xui/terminal/13_scroll_between_the_start_and_end_of_history.xl
+// 需要 XUI 3.0.0（ABI 2）和同目录的 terminal_fixture.xl。
+// 预期输出依次为 “true”、“true”、“true”。
+// 把写入的行数改为 1，核对滚动上限和当前位置。
+
+import xui
+from "./terminal_fixture.xl" import TerminalFixture
+
+TerminalFixture.run(12, 2, func(xui.Terminal terminal)
+    for line in range(6)
+        assert terminal.writeText("log " + string(line) + "\r\n") == xui.XUI_OK
+    end
+    assert terminal.flush() == xui.XUI_OK
+    auto maxX, maxY = xui.scrollModelGetMaxOffset(terminal.scrollSnapshot())
+
+    // 0 对应最早可见的位置，最大纵向偏移对应最新输出。
+    terminal.setScrollOffset(0)
+    auto firstX, firstY = xui.scrollModelGetOffset(terminal.scrollSnapshot())
+    terminal.setScrollOffset(maxY)
+    auto lastX, lastY = xui.scrollModelGetOffset(terminal.scrollSnapshot())
+    println(maxY > 0)
+    println(firstY == 0)
+    println(lastY == maxY)
+end)

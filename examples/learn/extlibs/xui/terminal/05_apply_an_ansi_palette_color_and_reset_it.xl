@@ -1,0 +1,19 @@
+// xl run examples/learn/extlibs/xui/terminal/05_apply_an_ansi_palette_color_and_reset_it.xl
+// 需要 XUI 3.0.0（ABI 2）和同目录的 terminal_fixture.xl。
+// 预期输出依次为 “true”、“true”。
+// 把 ANSI 32 改成 31，检查中间单元格是否还使用自定义的绿色。
+
+import xui
+from "./terminal_fixture.xl" import TerminalFixture
+
+TerminalFixture.run(8, 3, func(xui.Terminal terminal)
+    c_uint green = 0x48BC69FF
+    terminal.setPalette(2, green)
+    assert terminal.writeText("N\x1b[32mG\x1b[0mN") == xui.XUI_OK
+    assert terminal.flush() == xui.XUI_OK
+    auto normal = terminal.getCell(0, 0)
+    auto colored = terminal.getCell(1, 0)
+    auto reset = terminal.getCell(2, 0)
+    println(colored.iFgColor == green)
+    println(reset.iFgColor == normal.iFgColor)
+end)
