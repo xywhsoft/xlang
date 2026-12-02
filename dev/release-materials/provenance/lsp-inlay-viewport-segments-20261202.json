@@ -1,0 +1,175 @@
+{
+  "status": "protocol-and-ide-regression-passed",
+  "releaseQualification": "pending",
+  "inlineIdeRendering": "pending",
+  "source": {
+    "path": "D:/GIT/x-lang/ide/src/services/inlay_hint_result.inc",
+    "sha256": "214055e883c4f3bebe168b07201c478c1a4adee996bd40f68ce401248c2f9421"
+  },
+  "baseline": {
+    "path": "E:/codex-test-materials/xlang-lsp-0168-inlay-hints-20261202/windows-component/xlang-ls.exe",
+    "sha256": "441a06d70a9d6f794decf0b4a7842a6dc567fa7c2d41d9ff4143c59e73eb314e"
+  },
+  "cases": [
+    "native types with BOM, CRLF, CJK, and a same-line supplementary character",
+    "range boundaries and empty viewport",
+    "malformed or stale requests are rejected",
+    "unsaved edits replace inferred types and repeated queries agree",
+    "rejected analysis never returns prior hints",
+    "recovery and close/reopen bind the current snapshot",
+    "a range never leaks hints from imported sources",
+    "viewport boundaries in distinct functions before and after a BOM-preserving byte shift",
+    "a module without function segments uses the same hint projection"
+  ],
+  "windows": {
+    "image": {
+      "path": "E:/codex-test-materials/xlang-lsp-0170-inlay-verified-extents-20261202/windows-component/xlang-ls.exe",
+      "sha256": "77301b6fae9ab8108237a468e138b1f1807f085bdfcaf18c0f6e0dc0392d7744"
+    },
+    "build": {
+      "path": "E:/codex-test-materials/xlang-lsp-0170-inlay-verified-extents-20261202/windows-component/build-result.json",
+      "sha256": "b76fbeaac7f079437967ba3d30e312ba25e97638c41e6bbb211e41e6ed26e3a5"
+    },
+    "protocol": {
+      "path": "E:/codex-test-materials/xlang-lsp-0170-inlay-verified-extents-20261202/windows-protocol/result.json",
+      "sha256": "7eadc7669267c594bb5821cbb7def4f52399d98ed0ba9e5ed5c465487af18a97"
+    },
+    "protocolSuites": 50,
+    "inlay": {
+      "path": "E:/codex-test-materials/xlang-lsp-0170-inlay-verified-extents-20261202/windows-protocol/inlay_hints/result.json",
+      "sha256": "a66938a0db3876ea113baa1c5d3d6c0c2ef4cbca0e58d2808dd6e8985c8c38d0"
+    },
+    "gui": {
+      "build": {
+        "path": "E:/codex-test-materials/xlang-lsp-0170-inlay-verified-extents-20261202/paired-gui/build-result.json",
+        "sha256": "ffc10ca43c591bb157e7c0d32ee1a7a710717fb3db5cdd1fb2db8ce2fe14a0e5"
+      },
+      "checks": {
+        "path": "E:/codex-test-materials/xlang-lsp-0170-inlay-verified-extents-20261202/paired-gui/paired-gui-qa-1796198707683687700/result.json",
+        "sha256": "5594aa6ee9654f300830c44844cd3c0a52a4c43cc218722392a11d7ea453314c"
+      },
+      "tests": [
+        "render-c",
+        "render-xl",
+        "references_view_test",
+        "references_view_test-implementations",
+        "catalog_view_test",
+        "completion_view_test",
+        "definition_view_test-type-facts",
+        "input_test",
+        "automatic_diagnostics_view_test",
+        "formatting_view_test",
+        "formatting_view_test-manual",
+        "call_hierarchy_view_test",
+        "call_hierarchy_view_test-manual"
+      ]
+    }
+  },
+  "linux": {
+    "image": {
+      "path": "/var/tmp/xlang-lsp-offset-production-0161.pGcJZgSs/linux-inlay-0170/xlang-ls",
+      "sha256": "b4cc2c145864ba7f7096b7775e8fbde93841fcf944037b018e3ccc5bcd3f1cf3"
+    },
+    "protocol": {
+      "path": "E:/codex-test-materials/xlang-lsp-0170-inlay-verified-extents-20261202/linux-protocol/result.json",
+      "sha256": "f8ea304edd63f291697f169909f1bc29183dc68675f00eeae1f7ec108a0de285"
+    },
+    "protocolSuites": 50,
+    "inlay": {
+      "path": "E:/codex-test-materials/xlang-lsp-0170-inlay-verified-extents-20261202/linux-protocol/inlay_hints-result.json",
+      "sha256": "df51fb5e5c204fe108250dc547a900b76eb0ebfba5e1f97ae3af64ed5e7f9209"
+    }
+  },
+  "rangeRows": {
+    "measurement": {
+      "path": "E:/codex-test-materials/xlang-lsp-0170-inlay-verified-extents-20261202/row-counts-verified/result.json",
+      "sha256": "a977920138d63b43d1e7c403d38be4a54901e74ecfc808f6039a19d58a98beac"
+    },
+    "summary": {
+      "32": {
+        "base": {
+          "indexRows": 3278,
+          "inspected": {
+            "0": 3277,
+            "16": 3277,
+            "31": 3277,
+            "empty": 3277
+          }
+        },
+        "candidate": {
+          "indexRows": 3278,
+          "inspected": {
+            "0": 103,
+            "16": 103,
+            "31": 103,
+            "empty": 103
+          }
+        }
+      },
+      "512": {
+        "base": {
+          "indexRows": 52238,
+          "inspected": {
+            "0": 52237,
+            "256": 52237,
+            "511": 52237,
+            "empty": 52237
+          }
+        },
+        "candidate": {
+          "indexRows": 52238,
+          "inspected": {
+            "0": 103,
+            "256": 103,
+            "511": 103,
+            "empty": 103
+          }
+        }
+      }
+    },
+    "scope": "per-row hint projection excludes segment-directory lookups and root-range reads",
+    "rejectedRelyingOnRetainedSource": {
+      "path": "E:/codex-test-materials/xlang-lsp-0169-inlay-range-segments-20261202/row-counts-verified/result.json",
+      "sha256": "cb5a25c19001dc73b58dae8129a20f3816afc0bf75c5100ca118f337f2e0e1e0"
+    }
+  },
+  "hotStdio": {
+    "measurement": {
+      "path": "E:/codex-test-materials/xlang-lsp-0170-inlay-verified-extents-20261202/viewport-benchmark/result.json",
+      "sha256": "98da18f164f57ea9e05f037bb93415f1b42c5573c27fc123f432ba3acb52dd2d"
+    },
+    "driver": {
+      "path": "E:/codex-test-materials/xlang-lsp-0170-inlay-verified-extents-20261202/measure-viewport-verified.py",
+      "sha256": "b4371756d67d466f0be7b7c9ef6ba22163ecd4911fe81c211d8e5a0ff04118d9"
+    },
+    "processes": 8,
+    "requests": 512,
+    "scope": "four narrow viewports before further edits, compiler warm, ABBA per workload",
+    "milliseconds": {
+      "32": {
+        "base": {
+          "requests": 128,
+          "p50": 0.7112,
+          "p95": 2.3526
+        },
+        "candidate": {
+          "requests": 128,
+          "p50": 0.4297,
+          "p95": 3.2452
+        }
+      },
+      "512": {
+        "base": {
+          "requests": 128,
+          "p50": 10.3127,
+          "p95": 15.6328
+        },
+        "candidate": {
+          "requests": 128,
+          "p50": 1.437,
+          "p95": 2.1203
+        }
+      }
+    }
+  }
+}

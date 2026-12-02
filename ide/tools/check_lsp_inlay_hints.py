@@ -103,6 +103,25 @@ def main():
         client.change(path, imported, 2)
         assert (actual := check(imported)) == [hint(imported, '总量', 'int'), hint(imported, '局部', 'int')], actual
         cases.append('a range never leaks hints from imported sources')
+
+        segmented = '\ufeff// prefix\r\n' + ''.join(
+            f'func helper{i}() as int\r\n auto 名称{i:02} = {i}\r\n return 名称{i:02}\r\nend\r\n'
+            for i in range(24)
+        )
+        for version, text in enumerate((segmented, segmented.replace('// prefix', '// prefix 😀')), 3):
+            client.change(path, text, version)
+            expected = [hint(text, f'名称{i:02}', 'int') for i in range(24)]
+            assert check(text) == expected
+            for index in (0, 11, 23):
+                anchor = text.index(f'名称{index:02}') + len('名称00')
+                assert check(text, anchor, anchor + 1) == [expected[index]]
+            assert check(text, 0, text.index('\r\n')) == []
+        cases.append('viewport boundaries in distinct functions before and after a BOM-preserving byte shift')
+
+        top_level = 'auto 顶层 = 8\r\n'
+        client.change(path, top_level, 5)
+        assert check(top_level) == [hint(top_level, '顶层', 'int')]
+        cases.append('a module without function segments uses the same hint projection')
         assert path.read_bytes() == b'// disk differs from the editor overlay\n'
         status = 'passed'
     finally:
