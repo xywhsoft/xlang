@@ -685,3 +685,15 @@ Linux 最终原生快照 `/var/tmp/xlang-zip-commit-audit-vTSMUrPs` 同样复现
 Windows 最终默认门禁报告为
 `build/test/zip_guard_77b92a54f8194de68a03e070756de133.report.json`；
 Linux 对应 `tmp/xlang-zip-LWdcv7`，两平台没有修改原文以避开顶层退役。
+
+## 2026-12-03 Windows 原样复验
+
+使用 `release/win_x64/xl.exe`（SHA-256 `ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d`）分别 `run` 和 `build` 下列原源，
+再执行生成的 EXE：
+
+- `release/win_x64/extlibs/dotenv/test/top_level.xl`：JIT 0、build 0，EXE 打印 `dotenv top-level: PASS` 后退出 1。
+- `dev/extlib_blockers/global_native_class_aot_fini.xl`：JIT 0、build 0，EXE 打印 `ready` 后退出 1。
+
+两个独立程序均报 `operation is not valid in the current state`。继续由主线检查
+全局对象正常退出时的析构、模块与错误作用域退役顺序；不将对象迁入函数或在包中提前清空。
+此处只补 Windows 现行发布物证据，不改变 M2 涉及包数或此前 Linux 结论。
