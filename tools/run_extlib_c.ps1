@@ -11,9 +11,10 @@ param(
 $ErrorActionPreference = "Stop"
 
 $root = Split-Path -Parent $PSScriptRoot
-if (!$RuntimeDirectory) { $RuntimeDirectory = Join-Path $root 'release' }
-$xl = Join-Path (Resolve-Path -LiteralPath $RuntimeDirectory).Path 'xl.exe'
-$packagesRoot = Join-Path $root "release\win_x64\extlibs"
+if (!$RuntimeDirectory) { $RuntimeDirectory = Join-Path $root 'release/win_x64' }
+$RuntimeDirectory = (Resolve-Path -LiteralPath $RuntimeDirectory).Path
+$xl = Join-Path $RuntimeDirectory 'xl.exe'
+$packagesRoot = Join-Path $RuntimeDirectory 'extlibs'
 $visited = @{}
 $sources = [System.Collections.Generic.List[string]]::new()
 $links = [System.Collections.Generic.List[string]]::new()

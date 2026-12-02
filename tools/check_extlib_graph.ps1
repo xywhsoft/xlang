@@ -2,11 +2,14 @@
 $ErrorActionPreference = 'Stop'
 if (!$Root) { $Root = Split-Path -Parent $PSScriptRoot }
 $Root = (Resolve-Path $Root).Path
-if (!$RuntimeDirectory) { $RuntimeDirectory = Join-Path $Root 'release' }
+if (!$RuntimeDirectory) { $RuntimeDirectory = Join-Path $Root 'release/win_x64' }
 $RuntimeDirectory = (Resolve-Path $RuntimeDirectory).Path
 $workRoot = Join-Path $Root 'build/test'
 $ownWork = !$WorkDirectory
-$work = if ($WorkDirectory) {[IO.Path]::GetFullPath((Join-Path $Root $WorkDirectory))} else {
+$work = if ($WorkDirectory) {
+    if ([IO.Path]::IsPathRooted($WorkDirectory)) { [IO.Path]::GetFullPath($WorkDirectory) }
+    else { [IO.Path]::GetFullPath((Join-Path $Root $WorkDirectory)) }
+} else {
     Join-Path $workRoot ('graph_guard_' + [guid]::NewGuid().ToString('N'))
 }
 [void][IO.Directory]::CreateDirectory($work)
@@ -18,8 +21,10 @@ foreach($name in @('gcc','python')){
     $command=Get-Command (Get-Variable $name -ValueOnly) -CommandType Application -ErrorAction SilentlyContinue|Select-Object -First 1
     if($command){Set-Variable $name $command.Source}
 }
-$pkg = 'release/win_x64/extlibs/graph'
-$manifest = Get-Content (Join-Path $Root "$pkg/xlang.package.json") -Raw | ConvertFrom-Json
+$packages = Join-Path $RuntimeDirectory 'extlibs'
+$pkg = (Join-Path $packages 'graph').Replace('\','/')
+$examples = (Join-Path $RuntimeDirectory 'examples/extlibs/algo').Replace('\','/')
+$manifest = Get-Content "$pkg/xlang.package.json" -Raw | ConvertFrom-Json
 $sources = @($manifest.artifact.cSources | ForEach-Object {"$pkg/$_"})
 $flags = @('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt',"-I$pkg/include")
 $checks = [Collections.Generic.List[object]]::new()
@@ -30,19 +35,19 @@ function InputPaths {
     @($xl,(Join-Path $RuntimeDirectory 'xl.dll'),(Join-Path $RuntimeDirectory 'xlc.dll'),$PSCommandPath)
     foreach($tool in @($gcc,$python)){if(Test-Path -LiteralPath $tool -PathType Leaf){$tool}}
     foreach ($relative in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','test/support/extlib_graph_runtime.c',
-        'test/cases/extlib_graph.xl','test/support/extlib_runtime_host.c','release/win_x64/examples/extlibs/algo/graph.xl','release/win_x64/examples/extlibs/algo/graph_basic.xl',
-        'release/win_x64/examples/extlibs/algo/graph_basic.expected.txt','tools/check_extlib_graph.sh','tools/extlib_smoke_process.ps1',
-        'tools/xlir_native_process.ps1','tools/run_extlib_c.ps1',
+        'test/cases/extlib_graph.xl','test/support/extlib_runtime_host.c','dev/extlib_blockers/graph_var_array_projection.xl',
+        'tools/check_extlib_graph.sh','tools/extlib_smoke_process.ps1','tools/xlir_native_process.ps1','tools/run_extlib_c.ps1',
         'test/fixtures/extlib_boundary_pending/string_byte_len_nul.xl',
         'test/fixtures/extlib_boundary_pending/graph_nul_name.xl',
         'test/fixtures/extlib_boundary_pending/string_join_symbol.xl')) { Join-Path $Root $relative }
-    Get-ChildItem (Join-Path $Root $pkg) -Recurse -File | ForEach-Object FullName
+    @("$examples/graph.xl","$examples/graph_basic.xl","$examples/graph_basic.expected.txt")
+    Get-ChildItem $pkg -Recurse -File | ForEach-Object FullName
     Get-ChildItem (Join-Path $RuntimeDirectory 'include') -Recurse -File | ForEach-Object FullName
 }
 foreach ($path in @(InputPaths | Sort-Object -Unique)) { $inputs[$path]=(Get-FileHash -LiteralPath $path).Hash }
 function Check([string]$name,[string]$program,[string[]]$arguments) {
     if($null -eq $arguments){$arguments=@()}
-    $r = Invoke-ExtlibSmokeProcess $program $arguments $Root 120 @{XLANG_PACKAGE_PATH=(Join-Path $Root 'release/win_x64/extlibs');PYTHONDONTWRITEBYTECODE='1';TEMP=$work;TMP=$work}
+    $r = Invoke-ExtlibSmokeProcess $program $arguments $Root 120 @{XLANG_PACKAGE_PATH=$packages;PYTHONDONTWRITEBYTECODE='1';TEMP=$work;TMP=$work}
     $checks.Add([ordered]@{name=$name;program=$program;arguments=$arguments;result=$r})
     Write-Host "[graph] ${name}: $($r.status)"
     if ($r.status -ne 'pass') {throw "$name failed: $($r.stderr)`n$($r.stdout)"}
@@ -90,13 +95,13 @@ try {
     [IO.File]::WriteAllText($orderedPath,$orderedRecords+"`n",$utf8)
     $null=Check 'ordered-oracle' $python @("$pkg/test/check_ordered_records.py",$orderedPath)
     if((Check 'ordered-direct-C' $xl @('run',"$pkg/test/ordered_records_c.c",'--','--records')) -cne $orderedRecords){throw 'GCC/TCC ordered records differ'}
-    $golden=(Get-Content (Join-Path $Root 'release/win_x64/examples/extlibs/algo/graph_basic.expected.txt') -Raw).Replace("`r`n","`n").TrimEnd("`n")
+    $golden=(Get-Content "$examples/graph_basic.expected.txt" -Raw).Replace("`r`n","`n").TrimEnd("`n")
     $language="$pkg/examples/from_json.xl"
     if((Check 'from-json-jit' $xl @('run',$language)) -cne $golden){throw 'JSON input golden differs'}
     $module=Join-Path $work 'from-json.c'
     $null=Check 'from-json-cgen' $xl @('cgen',$language,'--emit',$module)
     $decls=@(Get-Content $module | Where-Object {$_ -match '^extern .*\bxg_\w+\('}|Sort-Object -Unique)
-    $names=@([regex]::Matches((Get-Content (Join-Path $Root "$pkg/src/graph.xl") -Raw),'extern "(xg_\w+)"')|ForEach-Object{$_.Groups[1].Value}|Sort-Object -Unique)
+    $names=@([regex]::Matches((Get-Content "$pkg/src/graph.xl" -Raw),'extern "(xg_\w+)"')|ForEach-Object{$_.Groups[1].Value}|Sort-Object -Unique)
     $actual=@([regex]::Matches(($decls -join "`n"),'\bxg_\w+(?=\()')|ForEach-Object Value|Sort-Object -Unique)
     if($decls.Count -ne 9 -or @(Compare-Object $names $actual).Count){throw 'Incomplete initial graph ABI'}
     $abi=Join-Path $work 'initial-abi.c'
@@ -137,12 +142,13 @@ try {
         $null=Check "$dll-host-build" $gcc @('-std=c11','-O2','-Wall','-Wextra','-Werror',
             '-I',(Join-Path $RuntimeDirectory 'include'),'test/support/extlib_runtime_host.c',$library,'-o',$hostExe)
         $hostExes[$dll]=$hostExe
-        $output=Check "$dll-json-context-reuse" $hostExe @($Root,(Join-Path $Root $language))
+        $output=Check "$dll-json-context-reuse" $hostExe @($Root,$language)
         if($output -cne (($golden+"`n")*3).TrimEnd("`n")){throw 'Sequential DLL golden differs'}
     }
     # 原字面量输入仍为必过，正常 JSON 输入不能替代共享投影验收。
     foreach($case in @('test/cases/extlib_graph.xl',"$pkg/test/boundaries.xl", "$pkg/test/allocations.xl",
-        'release/win_x64/examples/extlibs/algo/graph.xl','release/win_x64/examples/extlibs/algo/graph_basic.xl')) {
+        'dev/extlib_blockers/graph_var_array_projection.xl','test/fixtures/extlib_boundary_pending/graph_nul_name.xl',
+        "$examples/graph.xl","$examples/graph_basic.xl")) {
         $name=[IO.Path]::GetFileNameWithoutExtension($case)
         $jit=Check "$name-jit" $xl @('run',$case)
         if(-not $SkipAot) {
@@ -151,13 +157,13 @@ try {
             $aot=Check "$name-aot" $exe @()
             if($jit -cne $aot) {throw "$name JIT/AOT output differs"}
         }
-        if($name -eq 'graph_basic') {$xlOutput=$jit}
+        if($name -eq 'graph_basic' -and $jit -cne $golden) {throw 'Literal graph example differs from C golden output'}
         $module=Join-Path $work "$name.c"
         $null=Check "$name-cgen" $xl @('cgen',$case,'--emit',$module)
         $decls += @(Get-Content $module | Where-Object {$_ -match '^extern .*\bxg_\w+\('})
     }
     $decls=@($decls | Sort-Object -Unique)
-    $binding=Get-Content (Join-Path $Root "$pkg/src/graph.xl") -Raw
+    $binding=Get-Content "$pkg/src/graph.xl" -Raw
     $expected=@([regex]::Matches($binding,'extern "(xg_\w+)"') | ForEach-Object {$_.Groups[1].Value} | Sort-Object -Unique)
     $actual=@([regex]::Matches(($decls -join "`n"),'\bxg_\w+(?=\()') | ForEach-Object Value | Sort-Object -Unique)
     if(@(Compare-Object $expected $actual).Count -or $decls.Count -ne 9) {throw 'Incomplete graph ABI coverage'}
@@ -166,15 +172,13 @@ try {
     [IO.File]::WriteAllText($abi,"#include `"graph.h`"`n#include `"declarations.inc`"`n",$utf8)
     $null=Check 'generated-prototypes' $gcc ($flags+@('-fsyntax-only',$abi))
     $helper=Check 'c-example-runner' (Get-Process -Id $PID).Path @('-NoProfile','-File','tools/run_extlib_c.ps1','-Package','graph','-Source',$example,'-RuntimeDirectory',$RuntimeDirectory)
+    if($helper -cne $golden) {throw 'C example helper differs from golden output'}
     foreach($dll in @('xl','xlc')) {
-        $null=Check "$dll-host-reuse" $hostExes[$dll] @($Root,(Join-Path $Root "$pkg/test/boundaries.xl"))
+        $null=Check "$dll-host-reuse" $hostExes[$dll] @($Root,"$pkg/test/boundaries.xl")
     }
-    $golden=(Get-Content (Join-Path $Root 'release/win_x64/examples/extlibs/algo/graph_basic.expected.txt') -Raw).Replace("`r`n","`n").TrimEnd("`n")
-    $outputs=@($xlOutput,$cOutput,$cJit,$helper)
-    foreach($output in $outputs) {if($output -cne $golden) {throw 'Paired example output differs from golden'}}
     # Keep shared language failures separate from graph algorithm checks.
-    foreach($name in @('string_byte_len_nul','graph_nul_name','string_join_symbol')) {
-        $result=Invoke-ExtlibSmokeProcess $xl @('run',"test/fixtures/extlib_boundary_pending/$name.xl") $Root 45 @{XLANG_PACKAGE_PATH=(Join-Path $Root 'release/win_x64/extlibs')}
+    foreach($name in @('string_byte_len_nul','string_join_symbol')) {
+        $result=Invoke-ExtlibSmokeProcess $xl @('run',"test/fixtures/extlib_boundary_pending/$name.xl") $Root 45 @{XLANG_PACKAGE_PATH=$packages;TEMP=$work;TMP=$work}
         $pending.Add([ordered]@{name=$name;result=$result})
         Write-Host "[shared-boundary] ${name}: $($result.status)"
     }

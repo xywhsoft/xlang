@@ -1,0 +1,106 @@
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -1,3 +1,10 @@
+ # graph
+-
+-## 当前更新（2026-11-02）
++
++## 2026-12-02 双平台发布物验收
++
++当前 Windows/Linux x64 的严格 C、JIT/AOT、九条真实原型、完整顺序与寿命、
++C/XLang 黄金输出及 DLL/SO 上下文复用门禁均通过。原数组投影最小源和带
++内嵌 NUL 的语言名称均是必过项，不用 JSON 替代。范例和重跑入口见
++`examples/README.md`；以下旧发布物阻断为历史记录。
++
++## 历史更新（2026-11-02）
+@@ -33 +41 @@
+-## 当前验证（2026-10-30）
++## 历史验证（2026-10-30）
+@@ -174,4 +182,4 @@
+ `examples/basic.c` 作C对照，共同输出仍为中央
+-`release/examples/extlibs/graph_basic.expected.txt`，不复制另一份C范例。
++`examples/extlibs/algo/graph_basic.expected.txt`（相对于发版目录）。
+ 两边覆盖全部九项API、有环失败、孤立节点、最少边数与最小权重的区别。
+-新正常JSON工作流和仍失败的语言字面量必须分开报告。
++两种 XLang 输入路径分别运行，不将 JSON 成功视作语言字面量通过。
+@@ -187,3 +195,3 @@
+ Windows完整入口为根目录 `tools/check_extlib_graph.ps1`，Linux为
+-`release/extlibs/graph/test/check.sh`（直接委托唯一的
+-`tools/check_extlib_graph.sh`，不重复维护算法门禁）。需要GCC和Python3，
++`tools/check_extlib_graph.sh`（包内 `test/check.sh` 直接委托，
++不重复维护算法门禁）。需要 GCC 和 Python3，
+@@ -196 +204 @@
+-以下是对应日期的历史记录，不覆盖当前M1及最终报告：
++以下是对应日期的历史记录，不替代当前编译器的验收报告：
+@@ -201,3 +209,3 @@
+-发布目录内：`xl run examples/extlibs/graph_basic.xl`。
++发布目录内：`xl run examples/extlibs/algo/graph_basic.xl`。
+ 完整九项 API 的 C 对照为 `extlibs/graph/examples/basic.c`，共同预期为
+-`examples/extlibs/graph_basic.expected.txt`。
++`examples/extlibs/algo/graph_basic.expected.txt`。
+@@ -207,5 +215,5 @@
+-./release/xl.exe run release/examples/extlibs/graph_basic.xl
+-./release/xl.exe run release/extlibs/graph/examples/from_json.xl
+-./release/xl.exe run release/extlibs/graph/examples/basic.c
+-./tools/run_extlib_c.ps1 -Package graph -Source release/extlibs/graph/examples/basic.c
+-./release/extlibs/graph/test/check_c.ps1
++./release/win_x64/xl.exe run release/win_x64/examples/extlibs/algo/graph_basic.xl
++./release/win_x64/xl.exe run release/win_x64/extlibs/graph/examples/from_json.xl
++./release/win_x64/xl.exe run release/win_x64/extlibs/graph/examples/basic.c
++./tools/run_extlib_c.ps1 -Package graph -Source release/win_x64/extlibs/graph/examples/basic.c
++./release/win_x64/extlibs/graph/test/check_c.ps1
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -35,1 +35,1 @@
+-    <p>当前发布版中，合法的 XLang <code>var</code> 边数组传给原生图函数仍可能被误判为非数组；已登记最小复现并等待共享容器投影修复。C 原生算法测试通过不代表语言入口已签收发布级。</p>
++    <p>2026-12-02：当前 Windows/Linux x64 完整包门禁通过，原 <code>var</code> 数组投影失败和内嵌 NUL 名称均已在原输入下通过 JIT/AOT；不需要 JSON 绕行。旧版结果见带日期的记录。</p>
+@@ -91,2 +91,2 @@
+-    <p>当前Windows预验包括三模块独立运行库、九条实际生成原型、原C/Floyd/OOM/四线程及三条独立程序；xl.dll/xlc.dll各以同一上下文顺序运行新例三轮，30行黄金输出一致，不外推跨线程上下文。最终双平台证据见仓库验收矩阵；默认门禁仍在最后原字面量入口M1处失败，整包不签收。</p>
+-    <p>从仓库根运行 <code>powershell -NoProfile -ExecutionPolicy Bypass -File tools/check_extlib_graph.ps1</code> 或 <code>bash release/extlibs/graph/test/check.sh</code>。需要GCC/Python3，可用CC/PYTHON指定。逐进程限时、输入前后指纹、失败日志保留；不需要第三方Python包。详情页源已更新，外部官网未部署。</p>
++    <p>两平台分别核对九条生成 ABI、11 条独立程序、218 个故障点和两类宿主上下文复用，并比对 C 与 XLang 两种输入范例的十行输出。Linux 用 ASan/UBSan 及泄漏检查；不外推跨线程上下文。</p>
++    <p>从仓库根运行 <code>powershell -NoProfile -ExecutionPolicy Bypass -File tools/check_extlib_graph.ps1</code> 或 <code>bash tools/check_extlib_graph.sh</code>。需要 GCC/Python3，可用 CC/PYTHON 指定。逐进程限时，输入有前后指纹，失败保留日志。不需要第三方 Python 包。</p>
+@@ -102,3 +102,3 @@
+-    <p>发行目录运行 <code>xl run examples/extlibs/graph_basic.xl</code>。
++    <p>进入平台发行目录后运行 <code>xl run examples/extlibs/algo/graph_basic.xl</code>。
+     C 对照为 <code>extlibs/graph/examples/basic.c</code>，已显式包含四个原生源文件，可直接使用
+-    <code>xl run release/extlibs/graph/examples/basic.c</code>；正式扩展包仍分别编译。
++    <code>xl run extlibs/graph/examples/basic.c</code>；正式扩展包仍分别编译。
+@@ -110,3 +110,1 @@
+-    工具为 tools/check_extlib_graph.ps1 与 release/extlibs/graph/test/check.sh；构建或源码变化后须复验。
+-    当前旧版 <code>xl.dll</code> 宿主运行集合结果的 <code>.length</code> 路径时缺少内置头文件，
+-    <code>xlc.dll</code> 对照通过；Windows 完整门禁仍待发布 DLL 重建后复验。</p>
++    工具为 <code>tools/check_extlib_graph.ps1</code> 与 <code>tools/check_extlib_graph.sh</code>；构建或源码变化后须复验。</p>
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -2,3 +2,3 @@
+ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+ exec bash "$root/tools/check_extlib_graph.sh"
+diff --git a/test/check_c.ps1 b/test/check_c.ps1
+--- a/test/check_c.ps1
++++ b/test/check_c.ps1
+@@ -1,3 +1,4 @@
+ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
++$pkg = Split-Path -Parent $PSScriptRoot
+ $gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+@@ -8,3 +9,3 @@
+ $flags = @('-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
+-    '-Ilib/xrt', '-Irelease/extlibs/graph/include')
++    '-Ilib/xrt', "-I$pkg/include")
+ $links = @('-lWs2_32', '-lAdvapi32', '-lm')
+@@ -31,2 +32,2 @@
+-    $manifest = Get-Content 'release/extlibs/graph/xlang.package.json' -Raw |
++    $manifest = Get-Content "$pkg/xlang.package.json" -Raw |
+         ConvertFrom-Json
+@@ -37,1 +38,1 @@
+-            "release/extlibs/graph/$source", '-o', $object))
++            "$pkg/$source", '-o', $object))
+@@ -44,1 +45,1 @@
+-            "release/extlibs/graph/test/$name.c") + $objects +
++            "$pkg/test/$name.c") + $objects +

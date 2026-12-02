@@ -1,0 +1,464 @@
+{
+  "schema": "xlang-extlib-graph-qualification-1",
+  "date": "2026-12-02",
+  "sourceBase": "8ae47c7dc3804751db89a4622b0e540e136719ab",
+  "package": "graph",
+  "installedOn": [
+    "win_x64",
+    "linux_x64"
+  ],
+  "externalPublishPerformed": false,
+  "mainlineModified": false,
+  "productionFilesChanged": false,
+  "publicApiOrAbiChanged": false,
+  "closedBlocker": "M1, graph only, qualified Windows/Linux x64 release tools",
+  "platforms": {
+    "win_x64": {
+      "runtime": "release/win_x64",
+      "compiler": {
+        "path": "release/win_x64/xl.exe",
+        "bytes": 72704,
+        "sha256": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d"
+      },
+      "phases": 80,
+      "ordinaryAotPrograms": 11,
+      "archives": [
+        {
+          "path": "F:/xlang-validation/graph-qualification-20261202/graph-win_x64.zip",
+          "bytes": 48626,
+          "sha256": "740a8a1401b932a158a225fd4ee03a923ba8032c5e8e97b6cc33b1d76f6e5a06"
+        },
+        {
+          "path": "F:/xlang-validation/graph-qualification-20261202/graph-public-examples.zip",
+          "bytes": 1807,
+          "sha256": "a4108d73a9758d24956606c1800fbd79cbff7c3fd05293d52e5d628cd2ce20be"
+        }
+      ],
+      "files": [
+        {
+          "path": "release/win_x64/extlibs/graph/graph_components.c",
+          "bytes": 3423,
+          "sha256": "bd5d0813ba6b5c3882684026f449e263863ea0b0c0dba0a98fc7aa2c413e9113"
+        },
+        {
+          "path": "release/win_x64/extlibs/graph/test/test_graph_threads.c",
+          "bytes": 2059,
+          "sha256": "a558c5e47163ac3e06f745145737aacbb37907d7d8aa184433675e4fd1c92919"
+        },
+        {
+          "path": "release/win_x64/extlibs/graph/test/test_graph_alloc.c",
+          "bytes": 1800,
+          "sha256": "16cf24e25af3fc04f22f42e231d26850c8d08e1c5364ee9a541cf44b662fd30d"
+        },
+        {
+          "path": "release/win_x64/extlibs/graph/test/ordered_records_c.c",
+          "bytes": 7548,
+          "sha256": "e8ce1ccd03643a0f82a16bd78f646f23924238e76ad389e9747c0f2a2e32c142"
+        },
+        {
+          "path": "release/win_x64/extlibs/graph/test/manifest_probe.c",
+          "bytes": 859,
+          "sha256": "1746e09f352f02b55fd3f8ed6ecc255b42fe72d4eafeadcc716d87dcb00dcd58"
+        },
+        {
+          "path": "release/win_x64/extlibs/graph/test/graph_test.h",
+          "bytes": 1963,
+          "sha256": "eb749d965f014d77563cff2f725481c1f158ca6ed86c6e721be2c6c399be5146"
+        },
+        {
+          "path": "release/win_x64/extlibs/graph/test/check.sh",
+          "bytes": 156,
+          "sha256": "44952028467d0c6f2224cd40f648f82a0a8727b7cbe70b566d0fe9a052f7151e"
+        },
+        {
+          "path": "release/win_x64/extlibs/graph/test/check_weighted_records.py",
+          "bytes": 3368,
+          "sha256": "18ecedbf8f20e82c26de018576d3732546f9e532622c4e87d2cc169cc0ba5704"
+        },
+        {
+          "path": "release/win_x64/extlibs/graph/test/check_ordered_records.py",
+          "bytes": 6702,
+          "sha256": "43e6edd08fed79280a0f353e0e2d05f8f3949ad63acb9305f5170a7615b57fce"
+        },
+        {
+          "path": "release/win_x64/extlibs/graph/test/check_c.ps1",
+          "bytes": 2322,
+          "sha256": "c967bc02a8ba1ad5b770f58da4e753a7bd66346a7e41af880214ec63ab702d07"
+        },
+        {
+          "path": "release/win_x64/extlibs/graph/test/boundaries.xl",
+          "bytes": 4582,
+          "sha256": "906e6514dd15be42ecd66d00cca3db103faec24cb9521c6bad32f73236c3eac1"
+        },
+        {
+          "path": "release/win_x64/extlibs/graph/test/allocations.xl",
+          "bytes": 2543,
+          "sha256": "0106cfc3c1cb13794ddfed595c379d24a5264046f260e5a0d5f0fdbc1656b6bd"
+        },
+        {
+          "path": "release/win_x64/extlibs/graph/test/test_graph.c",
+          "bytes": 11948,
+          "sha256": "652065a79848f470f6da7d65607c44aef634c157ee1779294b7df75244ef1ffd"
+        },
+        {
+          "path": "release/win_x64/extlibs/graph/src/graph.xl",
+          "bytes": 2122,
+          "sha256": "b96b228ef62e044dc071f587ffe0994ded4df37ba96c256a4e62ce381cc80acd"
+        },
+        {
+          "path": "release/win_x64/extlibs/graph/examples/README.md",
+          "bytes": 1394,
+          "sha256": "cafc0f0ea692ab5bc0e22c71c98a87b92a0d3040fc63b0fec23acb7273ba0761"
+        },
+        {
+          "path": "release/win_x64/extlibs/graph/examples/from_json.xl",
+          "bytes": 1321,
+          "sha256": "ab8721bf1bf67a171dc9f05221f7d205e0ac57d059e98ae1db914bf92388f1d9"
+        },
+        {
+          "path": "release/win_x64/extlibs/graph/examples/basic.c",
+          "bytes": 4254,
+          "sha256": "cd65ff5929f5a4f036b3189dd5e84be02c71f24f2f93184cbf38ce023a6c4f9f"
+        },
+        {
+          "path": "release/win_x64/extlibs/graph/docs/site.html",
+          "bytes": 10319,
+          "sha256": "95cdf5f2b38148eace253d3cd56177dcbe34ea2a4653e0cdd401145e17347ce0"
+        },
+        {
+          "path": "release/win_x64/extlibs/graph/xlang.package.json",
+          "bytes": 675,
+          "sha256": "2fed2cc02c52774a3aedd1ca9c284d8a1db95691ecbf7c63d64c65b020705c97"
+        },
+        {
+          "path": "release/win_x64/extlibs/graph/README.md",
+          "bytes": 18241,
+          "sha256": "074f2c4016e988b41ee1ff5bd1874ac806a8035ecf9d4cad71aa1a8a36db8740"
+        },
+        {
+          "path": "release/win_x64/extlibs/graph/ORDER_AUDIT_2026-11-02.md",
+          "bytes": 4589,
+          "sha256": "33ef44d46ce7eda88ef60435f90d68f6f1dd0f4c3f0d5ca4d08d5220d30a1d1b"
+        },
+        {
+          "path": "release/win_x64/extlibs/graph/graph_traversal.c",
+          "bytes": 3480,
+          "sha256": "e397a5b4ccb1e7354fdaca0bea6bf4962bbf3c5970a82b2e02b2d79879726a8a"
+        },
+        {
+          "path": "release/win_x64/extlibs/graph/graph_native.c",
+          "bytes": 7313,
+          "sha256": "244f2732fd9e691b8774f01c1d7d6d1d97d987f66681766603549b51a7fc0cac"
+        },
+        {
+          "path": "release/win_x64/extlibs/graph/graph_internal.h",
+          "bytes": 939,
+          "sha256": "f3431c8ac1f383ffe8e662e6942e70e0a245d58026a0c112ae55d71314ab8d1d"
+        },
+        {
+          "path": "release/win_x64/extlibs/graph/graph_distance.c",
+          "bytes": 3795,
+          "sha256": "2d5979eedb56108708e789b176d43bd5c94ce0cd202511f580d79c5426710e7f"
+        },
+        {
+          "path": "release/win_x64/extlibs/graph/include/graph.h",
+          "bytes": 1547,
+          "sha256": "1f02abe5bb00304c42c646613cc812026d330a4f112af77e6c493c3d0c733aaa"
+        },
+        {
+          "path": "release/win_x64/extlibs/graph/test/weighted_records_c.c",
+          "bytes": 5407,
+          "sha256": "150096c748ffe6fc803ffdd7259022359987917a1c71d317c4c90b00453de365"
+        }
+      ],
+      "publicExamples": [
+        {
+          "path": "release/win_x64/examples/extlibs/algo/graph_basic.expected.txt",
+          "bytes": 193,
+          "sha256": "4023d2f9d9376f8d06cd56f244ba68f1cf21c67e25f4d38f0c35ce79014d86b1"
+        },
+        {
+          "path": "release/win_x64/examples/extlibs/algo/graph_basic.xl",
+          "bytes": 1373,
+          "sha256": "90ef15c3cb1cc705b25ea30abeeb85c8ab4c711f95507a8d6b416d5be76fdbf6"
+        },
+        {
+          "path": "release/win_x64/examples/extlibs/algo/graph.xl",
+          "bytes": 1404,
+          "sha256": "8c6e6ce646d3190311bf20dfcd3383eb2e22454e4649d840b3296b13fbe6d538"
+        }
+      ]
+    },
+    "linux_x64": {
+      "runtime": "release/linux_x64",
+      "compiler": {
+        "path": "release/linux_x64/xl",
+        "bytes": 47224,
+        "sha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862"
+      },
+      "phases": 71,
+      "ordinaryAotPrograms": 11,
+      "archives": [
+        {
+          "path": "F:/xlang-validation/graph-qualification-20261202/graph-linux_x64.zip",
+          "bytes": 48626,
+          "sha256": "740a8a1401b932a158a225fd4ee03a923ba8032c5e8e97b6cc33b1d76f6e5a06"
+        },
+        {
+          "path": "F:/xlang-validation/graph-qualification-20261202/graph-public-examples.zip",
+          "bytes": 1807,
+          "sha256": "a4108d73a9758d24956606c1800fbd79cbff7c3fd05293d52e5d628cd2ce20be"
+        }
+      ],
+      "files": [
+        {
+          "path": "release/linux_x64/extlibs/graph/graph_components.c",
+          "bytes": 3423,
+          "sha256": "bd5d0813ba6b5c3882684026f449e263863ea0b0c0dba0a98fc7aa2c413e9113"
+        },
+        {
+          "path": "release/linux_x64/extlibs/graph/test/test_graph_threads.c",
+          "bytes": 2059,
+          "sha256": "a558c5e47163ac3e06f745145737aacbb37907d7d8aa184433675e4fd1c92919"
+        },
+        {
+          "path": "release/linux_x64/extlibs/graph/test/test_graph_alloc.c",
+          "bytes": 1800,
+          "sha256": "16cf24e25af3fc04f22f42e231d26850c8d08e1c5364ee9a541cf44b662fd30d"
+        },
+        {
+          "path": "release/linux_x64/extlibs/graph/test/ordered_records_c.c",
+          "bytes": 7548,
+          "sha256": "e8ce1ccd03643a0f82a16bd78f646f23924238e76ad389e9747c0f2a2e32c142"
+        },
+        {
+          "path": "release/linux_x64/extlibs/graph/test/manifest_probe.c",
+          "bytes": 859,
+          "sha256": "1746e09f352f02b55fd3f8ed6ecc255b42fe72d4eafeadcc716d87dcb00dcd58"
+        },
+        {
+          "path": "release/linux_x64/extlibs/graph/test/graph_test.h",
+          "bytes": 1963,
+          "sha256": "eb749d965f014d77563cff2f725481c1f158ca6ed86c6e721be2c6c399be5146"
+        },
+        {
+          "path": "release/linux_x64/extlibs/graph/test/check.sh",
+          "bytes": 156,
+          "sha256": "44952028467d0c6f2224cd40f648f82a0a8727b7cbe70b566d0fe9a052f7151e"
+        },
+        {
+          "path": "release/linux_x64/extlibs/graph/test/check_weighted_records.py",
+          "bytes": 3368,
+          "sha256": "18ecedbf8f20e82c26de018576d3732546f9e532622c4e87d2cc169cc0ba5704"
+        },
+        {
+          "path": "release/linux_x64/extlibs/graph/test/check_ordered_records.py",
+          "bytes": 6702,
+          "sha256": "43e6edd08fed79280a0f353e0e2d05f8f3949ad63acb9305f5170a7615b57fce"
+        },
+        {
+          "path": "release/linux_x64/extlibs/graph/test/check_c.ps1",
+          "bytes": 2322,
+          "sha256": "c967bc02a8ba1ad5b770f58da4e753a7bd66346a7e41af880214ec63ab702d07"
+        },
+        {
+          "path": "release/linux_x64/extlibs/graph/test/boundaries.xl",
+          "bytes": 4582,
+          "sha256": "906e6514dd15be42ecd66d00cca3db103faec24cb9521c6bad32f73236c3eac1"
+        },
+        {
+          "path": "release/linux_x64/extlibs/graph/test/allocations.xl",
+          "bytes": 2543,
+          "sha256": "0106cfc3c1cb13794ddfed595c379d24a5264046f260e5a0d5f0fdbc1656b6bd"
+        },
+        {
+          "path": "release/linux_x64/extlibs/graph/test/test_graph.c",
+          "bytes": 11948,
+          "sha256": "652065a79848f470f6da7d65607c44aef634c157ee1779294b7df75244ef1ffd"
+        },
+        {
+          "path": "release/linux_x64/extlibs/graph/src/graph.xl",
+          "bytes": 2122,
+          "sha256": "b96b228ef62e044dc071f587ffe0994ded4df37ba96c256a4e62ce381cc80acd"
+        },
+        {
+          "path": "release/linux_x64/extlibs/graph/examples/README.md",
+          "bytes": 1394,
+          "sha256": "cafc0f0ea692ab5bc0e22c71c98a87b92a0d3040fc63b0fec23acb7273ba0761"
+        },
+        {
+          "path": "release/linux_x64/extlibs/graph/examples/from_json.xl",
+          "bytes": 1321,
+          "sha256": "ab8721bf1bf67a171dc9f05221f7d205e0ac57d059e98ae1db914bf92388f1d9"
+        },
+        {
+          "path": "release/linux_x64/extlibs/graph/examples/basic.c",
+          "bytes": 4254,
+          "sha256": "cd65ff5929f5a4f036b3189dd5e84be02c71f24f2f93184cbf38ce023a6c4f9f"
+        },
+        {
+          "path": "release/linux_x64/extlibs/graph/docs/site.html",
+          "bytes": 10319,
+          "sha256": "95cdf5f2b38148eace253d3cd56177dcbe34ea2a4653e0cdd401145e17347ce0"
+        },
+        {
+          "path": "release/linux_x64/extlibs/graph/xlang.package.json",
+          "bytes": 675,
+          "sha256": "2fed2cc02c52774a3aedd1ca9c284d8a1db95691ecbf7c63d64c65b020705c97"
+        },
+        {
+          "path": "release/linux_x64/extlibs/graph/README.md",
+          "bytes": 18241,
+          "sha256": "074f2c4016e988b41ee1ff5bd1874ac806a8035ecf9d4cad71aa1a8a36db8740"
+        },
+        {
+          "path": "release/linux_x64/extlibs/graph/ORDER_AUDIT_2026-11-02.md",
+          "bytes": 4589,
+          "sha256": "33ef44d46ce7eda88ef60435f90d68f6f1dd0f4c3f0d5ca4d08d5220d30a1d1b"
+        },
+        {
+          "path": "release/linux_x64/extlibs/graph/graph_traversal.c",
+          "bytes": 3480,
+          "sha256": "e397a5b4ccb1e7354fdaca0bea6bf4962bbf3c5970a82b2e02b2d79879726a8a"
+        },
+        {
+          "path": "release/linux_x64/extlibs/graph/graph_native.c",
+          "bytes": 7313,
+          "sha256": "244f2732fd9e691b8774f01c1d7d6d1d97d987f66681766603549b51a7fc0cac"
+        },
+        {
+          "path": "release/linux_x64/extlibs/graph/graph_internal.h",
+          "bytes": 939,
+          "sha256": "f3431c8ac1f383ffe8e662e6942e70e0a245d58026a0c112ae55d71314ab8d1d"
+        },
+        {
+          "path": "release/linux_x64/extlibs/graph/graph_distance.c",
+          "bytes": 3795,
+          "sha256": "2d5979eedb56108708e789b176d43bd5c94ce0cd202511f580d79c5426710e7f"
+        },
+        {
+          "path": "release/linux_x64/extlibs/graph/include/graph.h",
+          "bytes": 1547,
+          "sha256": "1f02abe5bb00304c42c646613cc812026d330a4f112af77e6c493c3d0c733aaa"
+        },
+        {
+          "path": "release/linux_x64/extlibs/graph/test/weighted_records_c.c",
+          "bytes": 5407,
+          "sha256": "150096c748ffe6fc803ffdd7259022359987917a1c71d317c4c90b00453de365"
+        }
+      ],
+      "publicExamples": [
+        {
+          "path": "release/linux_x64/examples/extlibs/algo/graph_basic.expected.txt",
+          "bytes": 193,
+          "sha256": "4023d2f9d9376f8d06cd56f244ba68f1cf21c67e25f4d38f0c35ce79014d86b1"
+        },
+        {
+          "path": "release/linux_x64/examples/extlibs/algo/graph_basic.xl",
+          "bytes": 1373,
+          "sha256": "90ef15c3cb1cc705b25ea30abeeb85c8ab4c711f95507a8d6b416d5be76fdbf6"
+        },
+        {
+          "path": "release/linux_x64/examples/extlibs/algo/graph.xl",
+          "bytes": 1404,
+          "sha256": "8c6e6ce646d3190311bf20dfcd3383eb2e22454e4649d840b3296b13fbe6d538"
+        }
+      ]
+    }
+  },
+  "coverage": {
+    "nativeEntryPoints": 9,
+    "realGeneratedPrototypes": 9,
+    "generatedOrderGraphCases": 1152,
+    "orderedResults": 27776,
+    "orderNegativeControls": 4,
+    "weightedDistanceResults": 3072,
+    "expectedRangeErrors": 123,
+    "floydGraphCases": 128,
+    "allocationFailures": 218,
+    "threadWorkers": 4,
+    "roundsPerWorker": 1000,
+    "sharedContextRounds": 3,
+    "goldenLines": 10,
+    "asanUbsanLeakCheckLinux": true
+  },
+  "evidence": [
+    {
+      "path": "F:/xlang-validation/graph-qualification-20261202/windows/results.json",
+      "bytes": 4210024,
+      "sha256": "c8de823995eec94b20fe8e3698b64e50c9a87fbfa9c9fa3dd7bd2101b002c99c"
+    },
+    {
+      "path": "F:/xlang-validation/graph-qualification-20261202/linux-NBWA7E/work.report.txt",
+      "bytes": 3227664,
+      "sha256": "756ecfad42fb37b032203abb1a16a8e36d8cef4eb0989d205f9cfbe6cad033be"
+    },
+    {
+      "path": "F:/xlang-validation/graph-qualification-20261202/linux-NBWA7E/work.inputs.sha256",
+      "bytes": 336395,
+      "sha256": "46b51eaa07ae01897667049826a51f012bd025053246370f272ecf1c57851b17"
+    },
+    {
+      "path": "F:/xlang-validation/graph-qualification-20261202/linux-NBWA7E/snapshot.sha256",
+      "bytes": 275371,
+      "sha256": "3a8b190e2b46558e927ada05a1b167ad9fb739a0e18814d4915dc49ac658a988"
+    },
+    {
+      "path": "F:/xlang-validation/graph-qualification-20261202/linux-NBWA7E/snapshot-after.log",
+      "bytes": 144985,
+      "sha256": "9cc63fd146a4e2af2806f7f88b3d34b8ea7f916c7e2be0fc940c633541ad409b"
+    },
+    {
+      "path": "F:/xlang-validation/graph-qualification-20261202/installed-linux-xl.txt",
+      "bytes": 193,
+      "sha256": "4023d2f9d9376f8d06cd56f244ba68f1cf21c67e25f4d38f0c35ce79014d86b1"
+    },
+    {
+      "path": "F:/xlang-validation/graph-qualification-20261202/installed-linux-c.txt",
+      "bytes": 193,
+      "sha256": "4023d2f9d9376f8d06cd56f244ba68f1cf21c67e25f4d38f0c35ce79014d86b1"
+    }
+  ],
+  "installedSmoke": {
+    "winPackageCOnlyChecks": 11,
+    "linuxInstalledGoldenPassed": true,
+    "initialMountedInputTimeoutSeconds": 60,
+    "initialExitCode": 124,
+    "retryPerProgramTimeoutSeconds": 90,
+    "observedWait": "p9_client_rpc, open graph source and xrt.h on 9p /mnt/d",
+    "nativeFullGatePassed": true
+  },
+  "documents": {
+    "overlay": "dev/extlibs/graph/qualification-20261202",
+    "website": {
+      "path": "F:/xlang-validation/graph-qualification-20261202/site/extlibs/graph.html",
+      "bytes": 10319,
+      "sha256": "95cdf5f2b38148eace253d3cd56177dcbe34ea2a4653e0cdd401145e17347ce0"
+    }
+  },
+  "ide": {
+    "graphExistingIdsPerPlatform": 10,
+    "graphApiAddedRemoved": [
+      0,
+      0
+    ],
+    "candidateGenerated": true,
+    "candidateInstalled": false,
+    "candidateBindingError": "Catalog compiler changed: xl.exe",
+    "candidateOtherAddedEntries": 94,
+    "candidateOtherRemovedEntries": 63,
+    "candidate": {
+      "path": "F:/xlang-validation/graph-qualification-20261202/catalog-candidate/generation-report.json",
+      "bytes": 654,
+      "sha256": "bdea5b4bcfaee9c607537e02b4088f3a5486805e3923d0931847e67a6e0938cf"
+    }
+  },
+  "remaining": {
+    "G": 31,
+    "R": 10,
+    "M": 55,
+    "X": 4,
+    "total": 100
+  },
+  "scope": "Published source-only graph package contract, not native performance certification, all arm/32-bit or whole product release. Acceptance archive is local."
+}
