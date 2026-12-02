@@ -6328,6 +6328,201 @@
         }
       },
       {
+        "path": "extlibs/xui/control-states/15_select_a_list_row.xl",
+        "title": "按零起始下标选中列表行",
+        "stdout": "3\n1\nPear\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/16_restore_list_selection_after_removal.xl",
+        "title": "删除列表数据后按业务编号找回原条目",
+        "stdout": "2\n1\nPlum\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/17_read_list_multi_selection_from_a_buffer.xl",
+        "title": "用共享缓冲区读取多选结果",
+        "stdout": "1,0,1\n0,0,0\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/18_read_an_item_from_a_virtual_list.xl",
+        "title": "从虚拟列表按需读取行文本",
+        "stdout": "1000000\nRow 1\nRow 1000000\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/19_clear_selection_when_a_list_row_is_disabled.xl",
+        "title": "禁用已选列表行后核对选择",
+        "stdout": "1\n0\n-1\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/20_map_visible_tree_rows_to_node_ids.xl",
+        "title": "展开后按可见行查询节点编号",
+        "stdout": "2\n3\n20\n1\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/21_read_tree_path_data_by_node_id.xl",
+        "title": "为树节点分别保存显示名和文件路径",
+        "stdout": "main.xl\nsrc/main.xl\n10\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/22_restore_tree_selection_after_removing_a_branch.xl",
+        "title": "移除树分支后按编号检查选中节点",
+        "stdout": "3\n2\nfalse\nBackup\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/23_read_a_tables_resolved_column_width.xl",
+        "title": "核对表格列的宽度限制和业务标识",
+        "stdout": "price\nPrice\n128\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/24_read_a_selected_table_cell.xl",
+        "title": "从表格的单元格选择读回行列",
+        "stdout": "2\n2\n1,0\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/25_read_a_table_cell_through_an_adapter.xl",
+        "title": "按行列从数据适配器取得单元格文字",
+        "stdout": "2\n85\nBo\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/26_refresh_a_table_after_adding_a_row.xl",
+        "title": "添加业务行后刷新表格适配器",
+        "stdout": "1\n2\nBo\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/27_format_a_table_column_for_readers.xl",
+        "title": "在表格的可访问名称中核对列格式化结果",
+        "stdout": "85 pts\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/28_publish_a_table_column_with_its_formatter.xl",
+        "title": "在更新列时一并提供该列的格式化器",
+        "stdout": "stock\nIn stock\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/29_commit_a_boolean_table_cell.xl",
+        "title": "通过表格适配器提交布尔单元格的新值",
+        "stdout": "true\n1\n0\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
         "path": "extlibs/sharedmem/01_read_named_mapping.xl",
         "title": "用两个句柄读取同一命名映射",
         "stdout": "32\n绿茶\n",

@@ -1,0 +1,24 @@
+// xl run examples/learn/extlibs/xui/control-states/27_format_a_table_column_for_readers.xl
+// 需要 XUI 3.0.0 和同目录的 headless_controls.xl，无需窗口或系统字体。
+// 预期输出 85 pts。
+// 改动分数或单位，使读出的单元格名称有所变化。
+
+import xui
+from xui import CallbackWidget, CallbackTableViewCell, CallbackTableViewFormatOutput
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto table = ui.tableViewNative()
+    table.setColumns(["Score"], [100])
+    xui.TableViewRow row
+    row.fHeight = 24
+    assert table.setRows([row]) == xui.XUI_OK
+    int score = 85
+    table.setColumnFormatter(0, func(CallbackWidget sender, c_int r, c_int c, CallbackTableViewCell cell, CallbackTableViewFormatOutput output) as c_int
+        output.setText(string(score) + " pts")
+        return xui.XUI_OK
+    end)
+
+    auto id, parent, role, state, name, value, description, bounds, start, finish, level, r, c, rows, columns, actions, rangeInfo = table.getAccessibleNode(1)
+    println(name ?? "")
+end)

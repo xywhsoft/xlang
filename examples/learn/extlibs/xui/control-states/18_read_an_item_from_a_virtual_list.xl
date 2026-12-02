@@ -1,0 +1,19 @@
+// xl run examples/learn/extlibs/xui/control-states/18_read_an_item_from_a_virtual_list.xl
+// 需要 XUI 3.0.0 和同目录的 headless_controls.xl，无需窗口或系统字体。
+// 预期输出 1000000、Row 1、Row 1000000。
+// 改读下标 499999，预测最后一行。
+
+import xui
+from xui import CallbackWidget
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto list = ui.listViewNative()
+    list.setVirtualItems(1000000, func(CallbackWidget sender, c_int index) as string
+        // 业务显示编号从 1 开始，回调的下标从 0 开始。
+        return "Row " + string(int(index) + 1)
+    end)
+    println(int(list.getItemCount()))
+    println(list.readItemText(0))
+    println(list.readItemText(999999))
+end)

@@ -1,0 +1,29 @@
+// xl run examples/learn/extlibs/xui/control-states/22_restore_tree_selection_after_removing_a_branch.xl
+// 需要 XUI 3.0.0 和同目录的 headless_controls.xl，无需窗口或系统字体。
+// 预期输出 3、2、false、Backup。
+// 改为先选中 Backup，观察重建后是否仍找到原节点。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto tree = ui.treeViewNative()
+    assert tree.addNode(10, -1, "Work") == xui.XUI_OK
+    assert tree.addNode(20, 10, "Draft") == xui.XUI_OK
+    assert tree.addNode(30, -1, "Backup") == xui.XUI_OK
+    assert tree.setNodeExpanded(10, 1) == xui.XUI_OK
+    tree.setSelected(20)
+    auto previous = tree.getSelected()
+    println(int(tree.getNodeCount()))
+
+    // 从当前业务数据重建树。Draft 已删去，保留下来的节点编号沿用。
+    tree.clear()
+    assert tree.addNode(10, -1, "Work") == xui.XUI_OK
+    assert tree.addNode(30, -1, "Backup") == xui.XUI_OK
+    println(int(tree.getNodeCount()))
+    bool survived = tree.findNode(previous) >= 0
+    println(survived)
+    tree.setSelected(survived ? previous : c_int(30))
+    auto node, text = tree.getNodeById(tree.getSelected())
+    println(text)
+end)

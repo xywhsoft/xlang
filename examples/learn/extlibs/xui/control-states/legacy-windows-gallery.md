@@ -1,6 +1,6 @@
 # Windows 控件图册对照
 
-[返回选择与数值控件课程](README.md)
+[返回控件课程](README.md)
 
 左列来自 Windows 发行目录 `examples/xui/widgets/`。这里列出本章对应的图册示例，可在图册窗口中查看交互，在课程中核对状态和事件结果。
 
@@ -16,3 +16,7 @@
 | `rangeslider.xl` | [读取范围端点](11_read_both_range_slider_endpoints.xl) | 原版用两个手柄调节区间。 |
 | `numericinput.xl` | [设置数字步长](12_step_a_numeric_input_at_its_limit.xl)、[格式化显示](13_format_a_numeric_input_value.xl) | 原版提供输入和增减按钮。 |
 | `progress.xl` | [读取进度文字](14_show_the_current_progress_value.xl) | 原版由另一个按钮推动进度。 |
+| `listview.xl` | [选中列表行](15_select_a_list_row.xl)、[删除后恢复选择](16_restore_list_selection_after_removal.xl) | 原版在窗口中点击和滚动列表。 |
+| `treeview.xl` | [用可见行找到节点](20_map_visible_tree_rows_to_node_ids.xl)、[删除分支后检查选中节点](22_restore_tree_selection_after_removing_a_branch.xl) | 原版在窗口中逐层展开并选择文件。 |
+| `tableview.xl` | [读取单元格的选中坐标](24_read_a_selected_table_cell.xl)、[从表格数据适配器读取文字](25_read_a_table_cell_through_an_adapter.xl)、[增加业务行再刷新适配器](26_refresh_a_table_after_adding_a_row.xl) | 原版还绘制表头装饰、单元格色条并显示内容坐标。 |
+| `tablegrid.xl` | [编辑布尔单元格并写回](29_commit_a_boolean_table_cell.xl) | 原版在窗口里双击编辑，提交时写回数据。 |

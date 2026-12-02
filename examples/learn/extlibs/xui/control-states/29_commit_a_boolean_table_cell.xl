@@ -1,0 +1,31 @@
+// xl run examples/learn/extlibs/xui/control-states/29_commit_a_boolean_table_cell.xl
+// 需要 XUI 3.0.0 和同目录的 headless_controls.xl，无需窗口或系统字体。
+// 预期输出 true、1、0。
+// 改为编辑第二行，观察选中行的布尔值如何改变。
+
+import xui
+from xui import CallbackTableViewCellOutput, CString
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto grid = ui.tableGridNative()
+    grid.setColumns(["Ready"], [100])
+    array<bool> rows = [false, true]
+    int target = 0
+    grid.setAdapter(func(xui.Widget sender) as c_int
+        return c_int(rows.length)
+    end, func(xui.Widget sender, c_int row, c_int column, CallbackTableViewCellOutput cell) as c_int
+        cell.iType = xui.XUI_TABLE_CELL_TYPE_BOOL
+        cell.setValue(rows[int(row)])
+        return xui.XUI_OK
+    end, func(xui.Widget sender, c_int row, c_int column, CString value, c_int type)
+        // 写回回调把本次提交的文本转为业务模型中的布尔值。
+        rows[int(row)] = value.copy() == "true"
+    end)
+    ControlLesson.place(ui, grid)
+    // 布尔列的编辑直接提交反转后的值。
+    assert grid.beginEdit(c_int(target), 0) != 0
+    println(rows[target])
+    println(int(grid.getCommitCount()))
+    println(int(grid.isEditing()))
+end)

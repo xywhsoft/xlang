@@ -1,0 +1,22 @@
+// xl run examples/learn/extlibs/xui/control-states/24_read_a_selected_table_cell.xl
+// 需要 XUI 3.0.0 和同目录的 headless_controls.xl，无需窗口或系统字体。
+// 预期输出 2、2、1,0。
+// 将选择改到第一行第二列，核对返回的零起始坐标。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto table = ui.tableViewNative()
+    table.setColumns(["Name", "Score"], [60, 40])
+    xui.TableViewRow row
+    row.fHeight = 20
+    assert table.setRows([row, row]) == xui.XUI_OK
+
+    table.setSelectionMode(xui.XUI_TABLE_VIEW_SELECTION_CELL)
+    table.setSelectedCell(1, 0)
+    auto r, c = table.getSelectedCell()
+    println(int(table.getRowCount()))
+    println(int(table.getColumnCount()))
+    println(f"{int(r)},{int(c)}")
+end)

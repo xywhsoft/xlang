@@ -1,0 +1,26 @@
+// xl run examples/learn/extlibs/xui/control-states/23_read_a_tables_resolved_column_width.xl
+// 需要 XUI 3.0.0 和同目录的 headless_controls.xl，无需窗口或系统字体。
+// 预期输出 price、Price、128。
+// 把请求宽度改成 96，重新读取实际列宽。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto table = ui.tableViewNative()
+    xui.TableColumnSettings price
+    price.iId = 1
+    price.iType = xui.XUI_TABLE_CELL_TYPE_INT
+    price.fWidth = 160
+    price.fMinWidth = 64
+    price.fMaxWidth = 128
+    array<string?> ids = ["price"]
+    array<string?> titles = ["Price"]
+    table.setColumnsDetailed([price], ids, titles)
+
+    // 配置宽度要经过列的最小值与最大值限制。
+    auto settings, key, title, area = table.getColumn(0)
+    println(key)
+    println(title)
+    println(int(settings.fWidth))
+end)

@@ -1,0 +1,31 @@
+// xl run examples/learn/extlibs/xui/control-states/28_publish_a_table_column_with_its_formatter.xl
+// 需要 XUI 3.0.0 和同目录的 headless_controls.xl，无需窗口或系统字体。
+// 预期输出 stock、In stock。
+// 修改列标识和格式化文字，核对一起发布的结果。
+
+import xui
+from xui import CallbackTableColumnSetup, CallbackWidget, CallbackTableViewCell, CallbackTableViewFormatOutput
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto table = ui.tableViewNative()
+    xui.TableColumnSettings stock
+    stock.iId = 1
+    stock.fWidth = 100
+    array<string?> ids = ["stock"]
+    array<string?> titles = ["Stock"]
+    table.setColumnsWithCallbacks([stock], ids, titles, configure=func(CallbackTableColumnSetup setup) as c_int
+        setup.setFormatter(0, func(CallbackWidget sender, c_int r, c_int c, CallbackTableViewCell cell, CallbackTableViewFormatOutput output) as c_int
+            output.setText("In stock")
+            return xui.XUI_OK
+        end)
+        return xui.XUI_OK
+    end)
+    xui.TableViewRow row
+    row.fHeight = 24
+    assert table.setRows([row]) == xui.XUI_OK
+    auto settings, key, title, area = table.getColumn(0)
+    println(key)
+    auto id, parent, role, state, name, value, description, bounds, start, finish, level, r, c, rows, columns, actions, rangeInfo = table.getAccessibleNode(1)
+    println(name ?? "")
+end)

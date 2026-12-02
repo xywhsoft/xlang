@@ -1,0 +1,17 @@
+// xl run examples/learn/extlibs/xui/control-states/15_select_a_list_row.xl
+// 需要 XUI 3.0.0 和同目录的 headless_controls.xl，无需窗口或系统字体。
+// 预期输出 3、1、Pear。
+// 选中下标 2，检查读回的条目。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto list = ui.listViewNative()
+    list.setItems(["Apple", "Pear", "Plum"])
+    list.setSelected(1)
+    auto index = list.getSelected()
+    println(int(list.getItemCount()))
+    println(int(index))
+    println(list.getItemText(index))
+end)

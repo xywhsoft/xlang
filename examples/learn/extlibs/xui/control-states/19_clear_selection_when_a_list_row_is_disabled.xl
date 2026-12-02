@@ -1,0 +1,19 @@
+// xl run examples/learn/extlibs/xui/control-states/19_clear_selection_when_a_list_row_is_disabled.xl
+// 需要 XUI 3.0.0 和同目录的 headless_controls.xl，无需窗口或系统字体。
+// 预期输出 1、0、-1。
+// 改为禁用第一行，比较第二行的启用和选中状态。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto list = ui.listViewNative()
+    list.setItems(["Ready", "Hold"])
+    assert list.setSelected(1) == xui.XUI_OK
+    println(int(list.getSelected()))
+
+    // 已被禁用的条目会从选择中移除，-1 表示没有选中的行。
+    list.setEnabledItems([c_int(1), c_int(0)])
+    println(int(list.isItemEnabled(1)))
+    println(int(list.getSelected()))
+end)

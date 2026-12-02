@@ -1,0 +1,26 @@
+// xl run examples/learn/extlibs/xui/control-states/17_read_list_multi_selection_from_a_buffer.xl
+// 需要 XUI 3.0.0 和同目录的 headless_controls.xl，无需窗口或系统字体。
+// 预期输出 1,0,1、0,0,0。
+// 把第二次选中改为下标 1，预测清空前的三项状态。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+auto shared = xui.createListSelectionBuffer(3)
+try
+    ControlLesson.run(func(xui.Context ui)
+        auto list = ui.listViewNative()
+        list.setItems(["Read", "Write", "Share"])
+        list.setSelectionMode(xui.XUI_SELECTION_MULTI)
+        list.setSelectionBuffer(shared)
+
+        list.setItemSelected(0, 1)
+        list.setItemSelected(2, 1)
+        println(f"{int(shared.get(0))},{int(shared.get(1))},{int(shared.get(2))}")
+        list.clearSelection()
+        println(f"{int(shared.get(0))},{int(shared.get(1))},{int(shared.get(2))}")
+    end)
+finally
+    // Context 关闭后再释放本课持有的选择缓冲区。
+    shared.close()
+end

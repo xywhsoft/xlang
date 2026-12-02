@@ -1,0 +1,36 @@
+// xl run examples/learn/extlibs/xui/control-states/16_restore_list_selection_after_removal.xl
+// 需要 XUI 3.0.0 和同目录的 headless_controls.xl，无需窗口或系统字体。
+// 预期输出 2、1、Plum。
+// 改成删除选中的 Plum，观察找不到编号时的输出。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto list = ui.listViewNative()
+    array<int> ids = [10, 20, 30]
+    list.setItems(["Apple", "Pear", "Plum"])
+    list.setSelected(2)
+    int before = int(list.getSelected())
+    int selectedId = ids[before]
+    println(before)
+
+    // 更新数据时，旧下标可能指向别的行，业务编号仍可用于匹配。
+    ids = [10, 30]
+    list.setItems(["Apple", "Plum"])
+    int replacement = -1
+    for i in range(ids.length)
+        if ids[i] == selectedId then
+            replacement = i
+            break
+        end
+    end
+    println(replacement)
+    if replacement >= 0 then
+        list.setSelected(c_int(replacement))
+        println(list.getItemText(c_int(replacement)))
+    else
+        list.clearSelection()
+        println("unselected")
+    end
+end)

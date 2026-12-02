@@ -1,0 +1,27 @@
+// xl run examples/learn/extlibs/xui/control-states/21_read_tree_path_data_by_node_id.xl
+// 需要 XUI 3.0.0 和同目录的 headless_controls.xl，无需窗口或系统字体。
+// 预期输出 main.xl、src/main.xl、10。
+// 修改路径字段，核对显示名称是否独立。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto tree = ui.treeViewNative()
+    xui.TreeNodeState folder
+    folder.iId = 10
+    folder.iParent = -1
+    folder.bEnabled = 1
+    xui.TreeNodeState file
+    file.iId = 20
+    file.iParent = 10
+    file.bEnabled = 1
+
+    array<string?> labels = ["Code", "main.xl"]
+    array<var> model = [null, {"path": "src/main.xl"}]
+    tree.setNodesWithData([folder, file], labels, values=model)
+    auto state, title = tree.getNodeById(20)
+    println(title)
+    println(tree.getNodeData(state.iId)["path"])
+    println(int(state.iParent))
+end)

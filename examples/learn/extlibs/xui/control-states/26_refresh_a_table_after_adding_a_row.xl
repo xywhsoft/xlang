@@ -1,0 +1,33 @@
+// xl run examples/learn/extlibs/xui/control-states/26_refresh_a_table_after_adding_a_row.xl
+// 需要 XUI 3.0.0 和同目录的 headless_controls.xl，无需窗口或系统字体。
+// 预期输出 1、2、Bo。
+// 把新增的条目改为 Mei，核对刷新后的结果。
+
+import xui
+from xui import CallbackTableViewCellOutput
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto table = ui.tableViewNative()
+    table.setColumns(["Name"], [100])
+    array<string> names = ["An"]
+    table.setAdapter(func(xui.Widget sender) as c_int
+        return c_int(names.length)
+    end, func(xui.Widget sender, c_int row, c_int column, CallbackTableViewCellOutput cell) as c_int
+        cell.setText(names[int(row)])
+        return xui.XUI_OK
+    end)
+    println(int(table.getRowCount()))
+
+    // 业务数据现在公开第二行，通知控件重新读取模型。
+    names.push("Bo")
+    assert table.refreshAdapter() == xui.XUI_OK
+    println(int(table.getRowCount()))
+    auto cell = xui.createTableCell()
+    try
+        table.getCell(1, 0, cell)
+        println(cell.text())
+    finally
+        cell.close()
+    end
+end)

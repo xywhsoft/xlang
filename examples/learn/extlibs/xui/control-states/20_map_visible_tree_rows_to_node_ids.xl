@@ -1,0 +1,20 @@
+// xl run examples/learn/extlibs/xui/control-states/20_map_visible_tree_rows_to_node_ids.xl
+// 需要 XUI 3.0.0 和同目录的 headless_controls.xl，无需窗口或系统字体。
+// 预期输出 2、3、20、1。
+// 增加另一个根节点，预测展开前后的可见行数量。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto tree = ui.treeViewNative()
+    assert tree.addNode(10, -1, "Project") == xui.XUI_OK
+    assert tree.addNode(20, 10, "Notes") == xui.XUI_OK
+    assert tree.addNode(30, -1, "Archive") == xui.XUI_OK
+
+    println(int(tree.getVisibleCount()))
+    assert tree.setNodeExpanded(10, 1) == xui.XUI_OK
+    println(int(tree.getVisibleCount()))
+    println(int(tree.getVisibleNodeId(1)))
+    println(int(tree.getVisibleIndexOfId(20)))
+end)

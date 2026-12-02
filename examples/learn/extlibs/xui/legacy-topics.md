@@ -47,3 +47,14 @@
 | `rangeslider.xl` | [读取范围端点](control-states/11_read_both_range_slider_endpoints.xl) | 原版用两个手柄调节区间。 |
 | `numericinput.xl` | [设置数字步长](control-states/12_step_a_numeric_input_at_its_limit.xl)、[格式化显示](control-states/13_format_a_numeric_input_value.xl) | 原版提供输入和增减按钮。 |
 | `progress.xl` | [读取进度文字](control-states/14_show_the_current_progress_value.xl) | 原版由另一个按钮推动进度。 |
+| `listview.xl` | [选中列表行](control-states/15_select_a_list_row.xl)、[删除后恢复选择](control-states/16_restore_list_selection_after_removal.xl) | 原版在窗口中点击和滚动列表。 |
+| `list_selection_buffer.xl` | [读共享的多选结果](control-states/17_read_list_multi_selection_from_a_buffer.xl) | 原版只读取多选结果，课程还会清空选择。 |
+| `list_virtual_rows.xl` | [按需取得虚拟行文字](control-states/18_read_an_item_from_a_virtual_list.xl) | 原版滚动到虚拟列表的最后一行。 |
+| `list_row_events.xl` | [禁用已选中的行](control-states/19_clear_selection_when_a_list_row_is_disabled.xl) | 原版还用实际指针和按键派发点击与激活回调。 |
+| `treeview.xl` | [用可见行找到节点](control-states/20_map_visible_tree_rows_to_node_ids.xl)、[删除分支后检查选中节点](control-states/22_restore_tree_selection_after_removing_a_branch.xl) | 原版在窗口中逐层展开并选择文件。 |
+| `tree_nodes.xl` | [从节点编号读取业务数据](control-states/21_read_tree_path_data_by_node_id.xl) | 原版在同一次更新中传入名称与文件路径。 |
+| `table_columns.xl` | [读回列宽与列标识](control-states/23_read_a_tables_resolved_column_width.xl) | 原版先建立离屏图形环境再读取列。 |
+| `tableview.xl` | [读取单元格的选中坐标](control-states/24_read_a_selected_table_cell.xl)、[从表格数据适配器读取文字](control-states/25_read_a_table_cell_through_an_adapter.xl)、[增加业务行再刷新适配器](control-states/26_refresh_a_table_after_adding_a_row.xl) | 原版还绘制表头装饰、单元格色条并显示内容坐标。 |
+| `table_column_format.xl` | [核对列的格式化名称](control-states/27_format_a_table_column_for_readers.xl) | 原版还为个别行设置不同的高度和底色。 |
+| `table_column_callbacks.xl` | [列与格式化回调一起发布](control-states/28_publish_a_table_column_with_its_formatter.xl) | 原版在可访问节点中观察回调设置的值。 |
+| `tablegrid.xl` | [编辑布尔单元格并写回](control-states/29_commit_a_boolean_table_cell.xl) | 原版在窗口里双击编辑，提交时写回数据。 |

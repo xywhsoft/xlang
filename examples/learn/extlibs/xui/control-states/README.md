@@ -1,4 +1,4 @@
-# XUI 选择与数值控件
+# XUI 选择、数值和数据视图
 
 [返回 XUI 学习路线](../../README.md#xui-300)
 
@@ -40,5 +40,31 @@
 4. [修改数字输入的步长并观察边界](12_step_a_numeric_input_at_its_limit.xl)
 5. [用格式化回调显示数字](13_format_a_numeric_input_value.xl)
 6. [把进度比例和模板文字一起读回](14_show_the_current_progress_value.xl)
+
+## 列表与多选
+
+1. [按下标选中列表行](15_select_a_list_row.xl)
+2. [删除一行后按业务编号恢复选择](16_restore_list_selection_after_removal.xl)
+3. [通过共享缓冲区核对多选结果](17_read_list_multi_selection_from_a_buffer.xl)
+4. [从虚拟列表按需读取行文字](18_read_an_item_from_a_virtual_list.xl)
+5. [禁用已选中的行并核对选择](19_clear_selection_when_a_list_row_is_disabled.xl)
+
+## 树和节点数据
+
+1. [从可见行查到树节点编号](20_map_visible_tree_rows_to_node_ids.xl)
+2. [按编号读取节点的显示名称与文件路径](21_read_tree_path_data_by_node_id.xl)
+3. [移除分支后查找原来选中的节点](22_restore_tree_selection_after_removing_a_branch.xl)
+
+树节点编号来自应用数据。可见行会随展开、折叠和数据更新重新排列。
+
+## 表格与数据适配器
+
+1. [读回列名、业务标识和限制后的宽度](23_read_a_tables_resolved_column_width.xl)
+2. [选中单元格并读回行列](24_read_a_selected_table_cell.xl)
+3. [让适配器按行列提供文字](25_read_a_table_cell_through_an_adapter.xl)
+4. [添加业务行后刷新适配器](26_refresh_a_table_after_adding_a_row.xl)
+5. [从可访问名称核对格式化结果](27_format_a_table_column_for_readers.xl)
+6. [在更新列时安装对应的格式化器](28_publish_a_table_column_with_its_formatter.xl)
+7. [编辑布尔单元格并观察适配器写回](29_commit_a_boolean_table_cell.xl)
 
 [原版 XUI 范例对照](../legacy-topics.md) · [Windows 控件图册对照](legacy-windows-gallery.md)

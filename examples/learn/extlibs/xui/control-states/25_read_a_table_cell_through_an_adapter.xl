@@ -1,0 +1,32 @@
+// xl run examples/learn/extlibs/xui/control-states/25_read_a_table_cell_through_an_adapter.xl
+// 需要 XUI 3.0.0 和同目录的 headless_controls.xl，无需窗口或系统字体。
+// 预期输出 2、85、Bo。
+// 把第一次读取换成第 1 行第 1 列，预测成绩。
+
+import xui
+from xui import CallbackTableViewCellOutput
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto table = ui.tableViewNative()
+    table.setColumns(["Name", "Score"], [60, 40])
+    array<array<string>> rows = [["An", "85"], ["Bo", "72"]]
+    table.setAdapter(func(xui.Widget sender) as c_int
+        return c_int(rows.length)
+    end, func(xui.Widget sender, c_int row, c_int column, CallbackTableViewCellOutput cell) as c_int
+        cell.setText(rows[int(row)][int(column)])
+        return xui.XUI_OK
+    end)
+    println(int(table.getRowCount()))
+
+    auto cell = xui.createTableCell()
+    try
+        // 同一个输出对象可以分次接收不同单元格。
+        table.getCell(0, 1, cell)
+        println(cell.text())
+        table.getCell(1, 0, cell)
+        println(cell.text())
+    finally
+        cell.close()
+    end
+end)
