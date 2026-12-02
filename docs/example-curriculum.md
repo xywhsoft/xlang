@@ -227,6 +227,8 @@ python -X utf8 tools/check_learning_examples.py --aot --with-local-services --le
 
 第七十六批将两节 Shellwords 基础课纳入 Linux，并在两平台新增七节。读参数时依次观察片段拼接、转义、续行和错误恢复，再把数组写成 POSIX 参数文本和为 Windows CRT 编码单个路径。两平台原版脚本补上 CRT 独立短课入口，包内两篇进阶范例列在章节末尾。 [Shellwords 命令行参数文本](../examples/learn/extlibs/shellwords/README.md)
 
+第七十七批在两平台新增九节标准库嵌入课。先运行固定的 xlang 源码，再传参数、定位相对脚本和读取编译诊断。C 子程序的路线从读取返回值走到设置宏、传递 `argv`、挂载内存源码以及构建独立程序。Windows 的五份原版嵌入脚本补上逐课入口。 [嵌入 xlang 和 C](../examples/learn/stdlib/23-embedding/README.md) · [Windows 原版范例](../examples/learn/stdlib/23-embedding/legacy-windows.md)
+
 ## 两平台覆盖核对
 
 在两平台发行目录都就绪后，从仓库根目录运行库存工具。
@@ -241,10 +243,12 @@ python -X utf8 tools/learning_inventory.py --report build/learning-examples/cove
 
 | 本地发行目录 | 语言特性 | 标准库 | 扩展库课程 | 有课的公开包 | 旧脚本已链接 / 总数 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Windows x64 | 108 | 137 | 733 | 204 / 208 | 523 / 806 |
-| Linux x64 | 108 | 137 | 315 | 18 / 18 | 175 / 311 |
+| Windows x64 | 108 | 146 | 733 | 204 / 208 | 528 / 806 |
+| Linux x64 | 108 | 146 | 315 | 18 / 19 | 175 / 312 |
 
 Shellwords 课逐项读取原生返回的参数数组。动态数组的整体相等比较仍有独立的已知问题。 [Shellwords 包验收记录](../dev/release-materials/provenance/shellwords-extension-runtime-20261202.json)
+
+Linux 发布目录新增 FIX 1.0.0 和一份原版脚本。Windows 上依赖更新包的两节课程已复验，Linux 的逐课验证待完成。
 
 Windows 的 13 份原版入门教程、38 份[语言速查范例](../examples/learn/language/quick-reference-topics.md)、69 份[标准库专题](../examples/learn/stdlib/legacy-topics.md)、190 份[扩展专题](../examples/learn/extlibs/legacy-topics.md)、9 份[综合应用](../examples/learn/stdlib/legacy-apps.md)和 6 份 HTTP 应用脚本已有课程链接。旧 HTTP 应用仍保留已记录的编译失败。两平台已有 40 份 [XGE 几何、图像、渲染、输入、粒子和音频原版范例对照](../examples/learn/extlibs/xge/legacy-topics.md)，以及 28 份 [XGE3D 原版范例对照](../examples/learn/extlibs/xge3d/legacy-topics.md)。两平台各有 96 份 [XUI 原版范例对照](../examples/learn/extlibs/xui/legacy-topics.md)，涵盖控件、代码编辑、文档模型、图片资源和终端。Windows 另有 20 份[图册对照](../examples/learn/extlibs/xui/control-states/legacy-windows-gallery.md)和 1 份[无窗口文档范例对照](../examples/learn/extlibs/xui/document-view/legacy-windows-headless.md)。Linux 的七份旧扩展脚本已有[原版扩展范例对照](../examples/learn/extlibs/legacy-linux.md)，原版 Redis 数据操作仍需专用本机服务。两端其余旧脚本按原目录列出，例如回归套件和图形范例。
 

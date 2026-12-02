@@ -1,0 +1,16 @@
+// xl run examples/learn/stdlib/23-embedding/07_pass_arguments_to_embedded_c.xl
+// 需要 Windows 或 Linux 的 xlang 0.6.2 发布目录。
+// 预期输出 3。把第二个元素改成 green tea，观察 C 主函数返回的字符数。
+
+import tcc
+
+auto compiler = tcc.Context()
+string source = ("int main(int argc, char **argv) {\n"
+    + "    if (argc != 2) return -1;\n"
+    + "    int count = 0;\n"
+    + "    while (argv[1][count]) ++count;\n"
+    + "    return count;\n}\n")
+
+assert compiler.compileString(source) == 0
+// 元素 0 是 argv[0]。本例在 argv[1] 传入一个三字符参数。
+println(compiler.run(["nested-c", "a b"]))

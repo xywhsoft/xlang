@@ -1,0 +1,15 @@
+// xl run examples/learn/stdlib/23-embedding/08_compile_c_from_a_virtual_file.xl
+// 需要 Windows 或 Linux 的 xlang 0.6.2 发布目录。
+// 预期输出 9。改掉 C 文本的返回值，再运行一次。
+
+import tcc
+
+string name = "__xlvfs__/xlang_lesson_embedded.c"
+assert tcc.vfsMount(name, "int main(void) { return 9; }\n")
+
+try
+    // runFile 使用刚挂载的内存文件名。
+    println(tcc.runFile(name))
+finally
+    tcc.vfsClear()
+end

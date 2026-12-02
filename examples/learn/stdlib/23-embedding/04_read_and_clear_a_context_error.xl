@@ -1,0 +1,13 @@
+// xl run examples/learn/stdlib/23-embedding/04_read_and_clear_a_context_error.xl
+// 需要 Windows 或 Linux 的 xlang 0.6.2 发布目录。
+// 预期依次输出 false、true、true。去掉清除错误的调用，再观察第三行。
+
+import xlang
+
+auto engine = xlang.Context()
+
+// 故意留下没有初始化表达式的声明，读取当前 Context 的编译诊断。
+println(engine.run("int number =\n"))
+println(engine.lastError.length > 0)
+engine.clearLastError()
+println(engine.lastError == "")

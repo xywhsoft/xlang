@@ -1327,6 +1327,60 @@
         "stdout": "Open: review docs\nCompleted: 1\n"
       },
       {
+        "path": "stdlib/23-embedding/01_run_xlang_source_text.xl",
+        "title": "运行一段 xlang 源码并检查成功标志",
+        "stdout": "child: 42\ntrue\n",
+        "stderr": ""
+      },
+      {
+        "path": "stdlib/23-embedding/02_pass_arguments_to_nested_xlang.xl",
+        "title": "把参数数组传给内嵌的 xlang 程序",
+        "stdout": "2\nred tea\ntrue\n",
+        "stderr": ""
+      },
+      {
+        "path": "stdlib/23-embedding/03_run_a_file_relative_to_the_context.xl",
+        "title": "按 Context 的工作目录运行相对路径",
+        "stdout": "from a file\n",
+        "stderr": ""
+      },
+      {
+        "path": "stdlib/23-embedding/04_read_and_clear_a_context_error.xl",
+        "title": "读取并清除 Context 的编译错误",
+        "stdout": "false\ntrue\ntrue\n",
+        "stderr": ""
+      },
+      {
+        "path": "stdlib/23-embedding/05_read_the_status_from_embedded_c.xl",
+        "title": "获取内嵌 C 主函数的返回值",
+        "stdout": "7\n",
+        "stderr": ""
+      },
+      {
+        "path": "stdlib/23-embedding/06_define_a_macro_before_compiling_c.xl",
+        "title": "在编译 C 之前设置一个宏",
+        "stdout": "0\n12\n",
+        "stderr": ""
+      },
+      {
+        "path": "stdlib/23-embedding/07_pass_arguments_to_embedded_c.xl",
+        "title": "把参数传到内嵌 C 的 argv",
+        "stdout": "3\n",
+        "stderr": ""
+      },
+      {
+        "path": "stdlib/23-embedding/08_compile_c_from_a_virtual_file.xl",
+        "title": "从挂载在内存的文件编译并运行 C",
+        "stdout": "9\n",
+        "stderr": ""
+      },
+      {
+        "path": "stdlib/23-embedding/09_build_and_run_a_c_program.xl",
+        "title": "编译并启动一个独立的 C 程序",
+        "stdout": "0\n23\n",
+        "stderr": ""
+      },
+      {
         "path": "extlibs/argon2/01_verify_password_record.xl",
         "title": "验证 Argon2 密码记录",
         "stdout": "true\nfalse\n",

@@ -1,0 +1,11 @@
+// xl run examples/learn/stdlib/23-embedding/02_pass_arguments_to_nested_xlang.xl
+// 需要 Windows 或 Linux 的 xlang 0.6.2 发布目录。
+// 预期依次输出 2、red tea、true。把参数改成 blue tea，观察子程序收到的字符串。
+
+import xlang
+
+auto engine = xlang.Context()
+string source = "func main(...) as int\n    println(arg.length)\n    println(arg[0])\n    println(arg[1] == \"\")\n    return 0\nend\n"
+
+// 这个入口把数组的第一个元素放在 arg[0]，数组中的空参数也会保留。
+assert engine.run(source, ["red tea", ""])

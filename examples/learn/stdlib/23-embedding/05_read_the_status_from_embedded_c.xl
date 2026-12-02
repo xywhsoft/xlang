@@ -1,0 +1,9 @@
+// xl run examples/learn/stdlib/23-embedding/05_read_the_status_from_embedded_c.xl
+// 需要 Windows 或 Linux 的 xlang 0.6.2 发布目录。
+// 预期输出 7。修改 C 主函数的返回值，再观察第二次运行。
+
+import tcc
+
+// 编译 C 文本并在当前进程调用 main，取得其整数返回值。
+string source = "int main(void) { return 7; }\n"
+println(tcc.run(source))

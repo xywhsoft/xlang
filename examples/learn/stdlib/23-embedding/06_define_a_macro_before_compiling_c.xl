@@ -1,0 +1,14 @@
+// xl run examples/learn/stdlib/23-embedding/06_define_a_macro_before_compiling_c.xl
+// 需要 Windows 或 Linux 的 xlang 0.6.2 发布目录。
+// 预期依次输出 0、12。把乘数宏的值改成 5，核对编译和运行各自的返回值。
+
+import tcc
+
+auto compiler = tcc.Context()
+compiler.defineSymbol("FACTOR", "4")
+
+// compileString 的返回值先报告编译结果。run 再返回 C main 的值。
+int compiled = int(compiler.compileString("int main(void) { return 3 * FACTOR; }\n"))
+println(compiled)
+assert compiled == 0
+println(compiler.run())

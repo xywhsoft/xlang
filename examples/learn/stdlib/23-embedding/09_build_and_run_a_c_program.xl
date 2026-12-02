@@ -1,0 +1,21 @@
+// xl run examples/learn/stdlib/23-embedding/09_build_and_run_a_c_program.xl
+// 需要 xlang 0.6.2 和可写临时目录。
+// 预期依次输出 0、23。修改 C 主函数的返回值，核对第二行。
+
+import tcc
+
+string work = dir.temp(prefix = "xlang-c-program-")
+string target = path.join(work, "child.exe")
+
+try
+    // tcc.EXE 把 C 源码写成可以单独启动的程序。
+    int compiled = tcc.compile("int main(void) { return 23; }\n", target, tcc.EXE)
+    println(compiled)
+    assert compiled == 0
+    auto child = process.cmd(target).run(ProcessRunOptions(5000, 1024, 1024))
+    assert not child.timedOut
+    println(child.exitCode)
+finally
+    if file.exists(target) then file.delete(target) end
+    dir.remove(work)
+end

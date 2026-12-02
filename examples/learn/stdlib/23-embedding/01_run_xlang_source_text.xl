@@ -1,0 +1,10 @@
+// xl run examples/learn/stdlib/23-embedding/01_run_xlang_source_text.xl
+// 需要 Windows 或 Linux 的 xlang 0.6.2 发布目录。
+// 预期依次输出 child: 42、true。把子源码中的 6 改成 8，核对计算结果。
+
+import xlang
+
+// 把一段固定的 xlang 源码交给当前进程中的脚本运行时。
+string source = "println(\"child: \" + string(6 * 7))\n"
+bool ran = xlang.run(source)
+println(ran)

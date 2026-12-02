@@ -1,0 +1,19 @@
+// xl run examples/learn/stdlib/23-embedding/03_run_a_file_relative_to_the_context.xl
+// 需要 xlang 0.6.2 和可写临时目录。
+// 预期输出 from a file。修改保存的脚本，让它打印另一条消息。
+
+import xlang
+
+string work = dir.temp(prefix = "xlang-child-file-")
+string child = path.join(work, "child.xl")
+
+try
+    assert file.writeText(child, "println(\"from a file\")\n")
+    auto engine = xlang.Context()
+    assert engine.setWorkDir(work)
+    // 相对路径以此 Context 的工作目录为基准。
+    assert engine.runFile("child.xl"), engine.lastError
+finally
+    if file.exists(child) then file.delete(child) end
+    dir.remove(work)
+end

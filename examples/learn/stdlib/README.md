@@ -217,6 +217,10 @@
 - [按最低级别筛选控制台日志](14-logging/01_filter_by_level.xl)
 - [把一条带字段的日志转成 JSON](14-logging/02_json_record.xl)
 
+## 嵌入脚本
+
+[在运行中执行 xlang 和 C](23-embedding/README.md)。从运行一段源码、转交参数和读取错误，走到设置 C 宏、挂载内存源码和构建独立程序。
+
 ## 综合练习
 
 - [从 JSON 数据文件汇总库存](12-inventory/README.md)
