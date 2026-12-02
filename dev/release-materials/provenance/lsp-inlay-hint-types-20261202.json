@@ -1,0 +1,75 @@
+{
+  "status": "protocol-and-ide-regression-passed",
+  "scope": "inferred type hints for simple auto variables",
+  "inlineIdeRendering": "pending",
+  "releaseQualification": "pending",
+  "tests": [
+    "native types with BOM, CRLF, CJK, and a same-line supplementary character",
+    "range boundaries and empty viewport",
+    "malformed or stale requests are rejected",
+    "unsaved edits replace inferred types and repeated queries agree",
+    "rejected analysis never returns prior hints",
+    "recovery and close/reopen bind the current snapshot",
+    "a range never leaks hints from imported sources"
+  ],
+  "win_x64": {
+    "image": {
+      "path": "E:/codex-test-materials/xlang-lsp-0168-inlay-hints-20261202/windows-component/xlang-ls.exe",
+      "sha256": "441a06d70a9d6f794decf0b4a7842a6dc567fa7c2d41d9ff4143c59e73eb314e"
+    },
+    "build": {
+      "path": "E:/codex-test-materials/xlang-lsp-0168-inlay-hints-20261202/windows-component/build-result.json",
+      "sha256": "3c9962cbf5c595fa6cff6fe9cbb5f08ac720041c0562029d8a80cf6d7f652b1c"
+    },
+    "protocol": {
+      "path": "E:/codex-test-materials/xlang-lsp-0168-inlay-hints-20261202/windows-protocol/result.json",
+      "sha256": "c62cca982ddfb41f2653081722c4aba5fec4a72a0732743b213136bcdc85a951"
+    },
+    "protocolSuites": 50,
+    "inlayHint": {
+      "path": "E:/codex-test-materials/xlang-lsp-0168-inlay-hints-20261202/windows-protocol/inlay_hints/result.json",
+      "sha256": "ade8376aa596d5c5c05ecd0aa23c563343b0ced009b3c09cb119e05b1c7b138d"
+    },
+    "match": {
+      "build": {
+        "path": "E:/codex-test-materials/xlang-lsp-0168-inlay-hints-20261202/paired-gui/build-result.json",
+        "sha256": "7eb8e93247e0ab225700be0991e08f7da2ee4a01034baa03d4081f0250d60c85"
+      },
+      "gui": {
+        "path": "E:/codex-test-materials/xlang-lsp-0168-inlay-hints-20261202/paired-gui/paired-gui-qa-1796197078321628200/result.json",
+        "sha256": "352c2c158f39bff0a6ef4678dd016abf9378a81a228ae0ba6889598a0d7d5c36"
+      },
+      "guiTests": [
+        "render-c",
+        "render-xl",
+        "references_view_test",
+        "references_view_test-implementations",
+        "catalog_view_test",
+        "completion_view_test",
+        "definition_view_test-type-facts",
+        "input_test",
+        "automatic_diagnostics_view_test",
+        "formatting_view_test",
+        "formatting_view_test-manual",
+        "call_hierarchy_view_test",
+        "call_hierarchy_view_test-manual"
+      ],
+      "liveReleaseUnmodified": true
+    }
+  },
+  "linux_x64": {
+    "image": {
+      "path": "/var/tmp/xlang-lsp-offset-production-0161.pGcJZgSs/linux-inlay-0168/xlang-ls",
+      "sha256": "d79f726ed57472a63f4f9d927c5b37bcf77b3da3fa0e4dcc788d04b25837b676"
+    },
+    "protocol": {
+      "path": "E:/codex-test-materials/xlang-lsp-0168-inlay-hints-20261202/linux-protocol/result.json",
+      "sha256": "9bb876d6055ef070931a07ad8aedd009ba439a8eb7d9063155a995b0ae867f81"
+    },
+    "protocolSuites": 50,
+    "inlayHint": {
+      "path": "E:/codex-test-materials/xlang-lsp-0168-inlay-hints-20261202/linux-protocol/inlay_hints-result.json",
+      "sha256": "5de605fdbb60b326ff721a3f324f61ca9ec7a8004979cca807ab7cb6cd889f17"
+    }
+  }
+}

@@ -41,7 +41,8 @@ static xvalue* tokenResult(server* s,semantic_request* request)
   if(state==XIDE_TOKEN_RUNNING){request->waitingNavigation=1;return NULL;}
   if(state==XIDE_TOKEN_READY){
    xvalue* result=xideSemanticTokenJobResult(request->tokenJob);
-   if(result && request->token.mode!=XIDE_TOKENS_RANGE)rememberTokenData(s,request->document,xideSemanticTokenJobData(request->tokenJob));
+   if(result && (request->token.mode==XIDE_TOKENS_FULL || request->token.mode==XIDE_TOKENS_DELTA))
+    rememberTokenData(s,request->document,xideSemanticTokenJobData(request->tokenJob));
    if(!result)request->navigationFailed=1;
    return result;
   }
@@ -50,9 +51,11 @@ static xvalue* tokenResult(server* s,semantic_request* request)
  size_t slot=TOKEN_JOB_LIMIT;
  for(size_t i=0;i<TOKEN_JOB_LIMIT;++i)if(!s->tokenJobs[i]){slot=i;break;}
  if(slot==TOKEN_JOB_LIMIT){request->waitingNavigation=1;return NULL;}
- if(s->tokenSerial==ULLONG_MAX){request->navigationFailed=1;return NULL;}
  document* d=&s->docs[request->document];
- snprintf(request->token.resultId,sizeof(request->token.resultId),"%llu.%llu",d->identity,++s->tokenSerial);
+ if(request->token.mode!=XIDE_INLAY_TYPES){
+  if(s->tokenSerial==ULLONG_MAX){request->navigationFailed=1;return NULL;}
+  snprintf(request->token.resultId,sizeof(request->token.resultId),"%llu.%llu",d->identity,++s->tokenSerial);
+ }
  int current=0;xide_model_error error={0};
  xide_semantic_token_job* job=xideLanguageCheckStartTokens(s->guard,d->path,request->version,&s->tokenLegend,&request->token,request->tokenPrevious,&current,&error);
  if(!job){if(error.code)request->navigationFailed=1;return current && !error.code?xrtValueNull():NULL;}
@@ -60,8 +63,8 @@ static xvalue* tokenResult(server* s,semantic_request* request)
 }
 static int tokenOptions(server* s,int document,int kind,const xvalue* params,xide_token_request* options)
 {
- options->mode=kind-4;
- if(options->mode==XIDE_TOKENS_RANGE){
+ options->mode=kind==SEMANTIC_INLAY_TYPES ? XIDE_INLAY_TYPES : kind-4;
+ if(options->mode==XIDE_TOKENS_RANGE || options->mode==XIDE_INLAY_TYPES){
   const xvalue *range=get(params,"range"),*start=get(range,"start"),*end=get(range,"end");xide_token_range* r=&options->range;r->enabled=1;
   if(!integer(get(start,"line"),&r->startLine) || !integer(get(start,"character"),&r->startCharacter) || !integer(get(end,"line"),&r->endLine) || !integer(get(end,"character"),&r->endCharacter) || !validPosition(&s->docs[document],r->startLine,r->startCharacter) || !validPosition(&s->docs[document],r->endLine,r->endCharacter) || r->startLine>r->endLine || (r->startLine==r->endLine && r->startCharacter>r->endCharacter))return 0;
  }

@@ -8,6 +8,7 @@ struct xide_semantic_token_job {
  xide_token_position_work work;void (*wake)(void*);void* user;
 };
 static int cancelled(void* user){xide_semantic_token_job* job=user;return xrtAtomic32Load(&job->cancel,XMEMORY_ACQUIRE)!=0;}
+#include "services/inlay_hint_result.inc"
 static int32 run(void* user)
 {
  xide_semantic_token_job* job=user;enum xide_token_job_state state=XIDE_TOKEN_FAILED;
@@ -18,14 +19,18 @@ static int32 run(void* user)
  size_t source=SIZE_MAX;
  for(size_t i=0;i<inputs.sources;++i){xls_input_source row;if(!xlsSemanticCheckSource(job->check,i,&row)){state=XIDE_TOKEN_STALE;goto done;}if((row.kind&1) && xidePathLexicalEqual(row.path,job->path)){if(source!=SIZE_MAX)goto done;source=i;}}
  if(source==SIZE_MAX)goto done;
- enum xls_semantic_tokens_error error;
- positions=xideTokenPositionsCreate(job->check,source,job->prefix,0,cancelled,job,&error);
- if(!positions)goto done;
- job->work=xideTokenPositionsWork(positions);
- data=xideTokenDataEncode(positions,&job->legend,job->request.mode==XIDE_TOKENS_RANGE?&job->request.range:NULL,
-  job->request.mode==XIDE_TOKENS_RANGE?NULL:job->request.resultId,cancelled,job);
- if(!data)goto done;
- result=xideTokenWireResult(data,job->previous,job->request.mode==XIDE_TOKENS_DELTA,cancelled,job);if(!result)goto done;
+ if(job->request.mode==XIDE_INLAY_TYPES)result=typeHints(job,source);
+ else {
+  enum xls_semantic_tokens_error error;
+  positions=xideTokenPositionsCreate(job->check,source,job->prefix,0,cancelled,job,&error);
+  if(!positions)goto done;
+  job->work=xideTokenPositionsWork(positions);
+  data=xideTokenDataEncode(positions,&job->legend,job->request.mode==XIDE_TOKENS_RANGE?&job->request.range:NULL,
+   job->request.mode==XIDE_TOKENS_RANGE?NULL:job->request.resultId,cancelled,job);
+  if(!data)goto done;
+  result=xideTokenWireResult(data,job->previous,job->request.mode==XIDE_TOKENS_DELTA,cancelled,job);
+ }
+ if(!result)goto done;
  if(!xlsSemanticCheckValidate(job->check)){state=XIDE_TOKEN_STALE;goto done;}
  state=XIDE_TOKEN_READY;
 done:
@@ -42,7 +47,13 @@ xide_semantic_token_job* xideSemanticTokenJobStart(xls_semantic_check* check,con
  void (*wake)(void*),void* user,char* error,size_t capacity)
 {
  if(error && capacity)*error=0;
- if(!check || !path || !*path || strlen(path)>65535 || prefix<0 || prefix>1 || !legend || !legend->enabled || !request || request->mode<XIDE_TOKENS_FULL || request->mode>XIDE_TOKENS_DELTA || !memchr(request->resultId,0,sizeof(request->resultId))){if(error && capacity)snprintf(error,capacity,"Invalid semantic token request.");return NULL;}
+ if(!check || !path || !*path || strlen(path)>65535 || prefix<0 || prefix>1 || !legend || !request ||
+    request->mode<XIDE_TOKENS_FULL || request->mode>XIDE_INLAY_TYPES ||
+    (request->mode==XIDE_INLAY_TYPES ? !request->range.enabled : !legend->enabled) ||
+    !memchr(request->resultId,0,sizeof(request->resultId))){
+  if(error && capacity)snprintf(error,capacity,"Invalid semantic range request.");
+  return NULL;
+ }
  xide_semantic_token_job* job=xrtCalloc(1,sizeof(*job));if(!job)goto failed;
  xrtAtomic32Init(&job->cancel,0);xrtAtomic32Init(&job->state,XIDE_TOKEN_RUNNING);
  job->path=xrtStrDup(path);job->check=xlsSemanticCheckRetain(check);job->prefix=prefix;job->legend=*legend;job->request=*request;

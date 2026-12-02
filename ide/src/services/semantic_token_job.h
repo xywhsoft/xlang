@@ -4,7 +4,7 @@
 typedef struct xide_semantic_token_job xide_semantic_token_job;
 enum xide_token_job_state {XIDE_TOKEN_RUNNING,XIDE_TOKEN_READY,XIDE_TOKEN_FAILED,XIDE_TOKEN_STALE,XIDE_TOKEN_CANCELLED};
 typedef struct xide_token_request {int mode;xide_token_range range;char resultId[64];} xide_token_request;
-enum {XIDE_TOKENS_FULL,XIDE_TOKENS_RANGE,XIDE_TOKENS_DELTA};
+enum {XIDE_TOKENS_FULL,XIDE_TOKENS_RANGE,XIDE_TOKENS_DELTA,XIDE_INLAY_TYPES};
 /* Captures one native owner and small immutable request metadata. Text lookup,
  * native validation, classification, batch coordinates, relative encoding and
  * full/delta JSON preparation run on an XRT thread. Borrowed callback data must
