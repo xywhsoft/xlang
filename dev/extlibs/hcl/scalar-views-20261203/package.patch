@@ -1,0 +1,545 @@
+diff --git a/examples/extlibs/data_format/hcl_c.c b/examples/extlibs/data_format/hcl_c.c
+--- a/examples/extlibs/data_format/hcl_c.c
++++ b/examples/extlibs/data_format/hcl_c.c
+@@ -3 +3 @@
+-#include "../../extlibs/hcl/include/hcl_native.h"
++#include "../../../extlibs/hcl/include/hcl_native.h"
+@@ -61 +61 @@ int main(void)
+-#include "../../extlibs/hcl/hcl_native.c"
++#include "../../../extlibs/hcl/hcl_native.c"
+diff --git a/extlibs/hcl/docs/site.html b/extlibs/hcl/docs/site.html
+--- a/extlibs/hcl/docs/site.html
++++ b/extlibs/hcl/docs/site.html
+@@ -28 +28 @@
+-  <p>2026-11-02：标量查询区分缺失和空值：<code>getInt/getFloat/getBool</code> 对缺失属性沿用 <code>0/false</code>，已存在的 <code>value = ""</code> 则报 <code>ValueError</code>（C 为 <code>XERR_VALUE</code>），不会静默采用默认值；真正的 <code>0/false</code> 和 <code>get</code> 的空文本仍合法。用 <code>has</code> 区分缺失与真实零值。整数/浮点解析的内存故障保持 <code>MemoryError/XERR_MEMORY</code>。包内 <code>examples/scalar_defaults.xl</code> 与 <code>scalar_defaults_c.c</code> 以同一六行输出演示这套合同。新 C 回归 188 次检查、40 个分配故障点通过；Windows 默认完整门禁和 Linux 原生 78 阶段含 sanitizer、四线程及各 13 份独立程序通过，历史偶发退出风险仍保留。</p>
++  <p><code>getInt/getFloat/getBool</code> 在校验全文后直接读裸值和无转义引号值，只有带转义的引号值需要临时解码。缺失属性沿用 <code>0/false</code>，已存在的 <code>value = ""</code> 则报 <code>ValueError</code>（C 为 <code>XERR_VALUE</code>）。用 <code>has</code> 区分缺失与真实零值；<code>get</code> 仍可返回空文本。解码或数值解析的内存错误保留为 <code>MemoryError/XERR_MEMORY</code>。包内 <code>examples/scalar_defaults.xl</code> 与 <code>scalar_defaults_c.c</code> 以同一六行输出演示普通值、引号和转义。</p>
+@@ -44,3 +44,3 @@ assert hcl.getInt(config, "port") == 8080</code></pre>
+-    <p>包含 <code>include/hcl_native.h</code>。文本结果由调用方持有，必须使用 <code>xrtFree</code>；失败时返回 NULL 并保留 XRT 错误。C 范例可直接运行 <code>xl run examples/extlibs/hcl_c.c</code>。</p>
+-    <p>2026-10-19：C 回归对固定文档逐字节截断和替换，核对 <code>validate</code> 与属性、原文、块标签和块计数查询的结果及错误状态一致；非法 UTF-8 必须拒绝。Windows 包级 C/XLang 与 Linux C ASan/UBSan、双语对照通过。该矩阵不证明完整 HCL 规范支持。Linux 入口为 <code>bash release/extlibs/hcl/test/check.sh</code>。</p>
+-    <p>Linux 失败现场目录由 <code>[hcl] FAIL ... artifacts=...</code> 报告，成功后自动清理。输入指纹包括包文件、XRT 头、双语范例及 <code>xl/libxlc.so</code>；结束时确认输入未变。可单独运行 <code>bash release/extlibs/hcl/test/check_gate_diagnostics.sh</code> 验证无输出退出 37 和命令不存在退出 127 的留档；该自测不代替库功能验收。</p>
++    <p>包含 <code>include/hcl_native.h</code>。文本结果由调用方持有，必须使用 <code>xrtFree</code>；失败时返回 NULL 并保留 XRT 错误。C 范例可直接运行 <code>xl run examples/extlibs/data_format/hcl_c.c</code>。</p>
++    <p>2026-10-19：C 回归对固定文档逐字节截断和替换，核对 <code>validate</code> 与属性、原文、块标签和块计数查询的结果及错误状态一致；非法 UTF-8 必须拒绝。Windows 包级 C/XLang 与 Linux C ASan/UBSan、双语对照通过。该矩阵不证明完整 HCL 规范支持。Linux 入口为 <code>bash release/linux_x64/extlibs/hcl/test/check.sh</code>。</p>
++    <p>Linux 失败现场目录由 <code>[hcl] FAIL ... artifacts=...</code> 报告，成功后自动清理。输入指纹包括包文件、XRT 头、双语范例及 <code>xl/libxlc.so</code>；结束时确认输入未变。可单独运行 <code>bash release/linux_x64/extlibs/hcl/test/check_gate_diagnostics.sh</code> 验证无输出退出 37 和命令不存在退出 127 的留档；该自测不代替库功能验收。</p>
+diff --git a/extlibs/hcl/examples/scalar_defaults_c.c b/extlibs/hcl/examples/scalar_defaults_c.c
+--- a/extlibs/hcl/examples/scalar_defaults_c.c
++++ b/extlibs/hcl/examples/scalar_defaults_c.c
+@@ -12,0 +13,3 @@ int main(void)
++    /* 与裸标量取得相同的读值，并同时核对错误状态。 */
++    ok = xhcl_get_int("port = \"0\"", "port") == 0 && xrtGetError() == NULL && ok;
++    ok = xhcl_get_float("ratio = \"1.\\u0032\\u0035\"", "ratio") == 1.25 && xrtGetError() == NULL && ok;
+diff --git a/extlibs/hcl/examples/scalar_defaults.xl b/extlibs/hcl/examples/scalar_defaults.xl
+--- a/extlibs/hcl/examples/scalar_defaults.xl
++++ b/extlibs/hcl/examples/scalar_defaults.xl
+@@ -11,0 +12,3 @@ func main(...) as int
++    // 引号和 Unicode 转义不改变有效标量的读取结果。
++    assert hcl.getInt("port = \"0\"", "port") == hcl.getInt(config, "port")
++    assert hcl.getFloat("ratio = \"1.\\u0032\\u0035\"", "ratio") == hcl.getFloat(config, "ratio")
+diff --git a/extlibs/hcl/hcl_native.c b/extlibs/hcl/hcl_native.c
+--- a/extlibs/hcl/hcl_native.c
++++ b/extlibs/hcl/hcl_native.c
+@@ -539 +539 @@ static char* xhcl_empty(void)
+-static char* xhcl_store(xhclinput Input, xhclspan Span, bool bDecodeString)
++static char* xhcl_copy_value(xhclinput Input, xhclspan Span, bool bString, size_t* pSize)
+@@ -543,2 +543 @@ static char* xhcl_store(xhclinput Input, xhclspan Span, bool bDecodeString)
+-    size_t i;
+-    bool bString = false;
++    size_t i, iSize;
+@@ -547,5 +545,0 @@ static char* xhcl_store(xhclinput Input, xhclspan Span, bool bDecodeString)
+-    Span = xhcl_trim(Input, Span);
+-    if (bDecodeString && !xhcl_trim_value(Input, &Span, &bString)) {
+-        xrtBufferUnit(&Output);
+-        return NULL;
+-    }
+@@ -582,2 +576,5 @@ static char* xhcl_store(xhclinput Input, xhclspan Span, bool bDecodeString)
+-    pResult = (char*)xrtBufferTake(&Output, NULL, NULL);
+-    if (pResult != NULL) return pResult;
++    pResult = (char*)xrtBufferTake(&Output, &iSize, NULL);
++    if (pResult != NULL) {
++        if (pSize != NULL) *pSize = iSize - 1u;
++        return pResult;
++    }
+@@ -590,0 +588,7 @@ Memory:
++static char* xhcl_store(xhclinput Input, xhclspan Span, bool bDecodeString)
++{
++    bool bString = false;
++    Span = xhcl_trim(Input, Span);
++    if (bDecodeString && !xhcl_trim_value(Input, &Span, &bString)) return NULL;
++    return xhcl_copy_value(Input, Span, bString, NULL);
++}
+@@ -660,2 +664,2 @@ static void xhcl_count_attribute_visit(xhclinput Input, xhclspan Name,
+-/* 同一次整文档遍历携带存在性，空字符串不能充当缺失标记。 */
+-static char* xhcl_get_value(cstr sHcl, cstr sKey, bool* pFound)
++/* 整文档始终校验；找到首个属性后仍不跳过后续语法。 */
++static bool xhcl_find_value(xhclinput Input, cstr sKey, xhclattributecontext* pContext)
+@@ -663,4 +666,0 @@ static char* xhcl_get_value(cstr sHcl, cstr sKey, bool* pFound)
+-    xhclinput Input = xhcl_input(sHcl);
+-    xhclattributecontext Context;
+-
+-    if (pFound != NULL) *pFound = false;
+@@ -669 +669 @@ static char* xhcl_get_value(cstr sHcl, cstr sKey, bool* pFound)
+-        return NULL;
++        return false;
+@@ -671,2 +671 @@ static char* xhcl_get_value(cstr sHcl, cstr sKey, bool* pFound)
+-    memset(&Context, 0, sizeof(Context));
+-    Context.Name = sKey;
++    *pContext = (xhclattributecontext){ .Name = sKey };
+@@ -674,5 +673 @@ static char* xhcl_get_value(cstr sHcl, cstr sKey, bool* pFound)
+-            &Context, true)) return NULL;
+-    if (!Context.Found) {
+-        xrtClearError();
+-        return xhcl_empty();
+-    }
++            pContext, true)) return false;
+@@ -680,2 +675 @@ static char* xhcl_get_value(cstr sHcl, cstr sKey, bool* pFound)
+-    if (pFound != NULL) *pFound = true;
+-    return xhcl_store(Input, Context.Value, true);
++    return true;
+@@ -684 +678 @@ static char* xhcl_get_value(cstr sHcl, cstr sKey, bool* pFound)
+-char* xhcl_get(cstr sHcl, cstr sKey)
++static char* xhcl_get_value(cstr sHcl, cstr sKey, bool bDecodeString)
+@@ -686 +680,4 @@ char* xhcl_get(cstr sHcl, cstr sKey)
+-    return xhcl_get_value(sHcl, sKey, NULL);
++    xhclinput Input = xhcl_input(sHcl);
++    xhclattributecontext Context;
++    if (!xhcl_find_value(Input, sKey, &Context)) return NULL;
++    return Context.Found ? xhcl_store(Input, Context.Value, bDecodeString) : xhcl_empty();
+@@ -688,0 +686,4 @@ char* xhcl_get(cstr sHcl, cstr sKey)
++char* xhcl_get(cstr sHcl, cstr sKey)
++{
++    return xhcl_get_value(sHcl, sKey, true);
++}
+@@ -690,0 +692,6 @@ char* xhcl_get_raw(cstr sHcl, cstr sKey)
++{
++    return xhcl_get_value(sHcl, sKey, false);
++}
++
++/* 未找到时没有 Data；已有空串保留非空地址和零长度。 */
++static bool xhcl_scalar_view(cstr sHcl, cstr sKey, xstrview* pValue, char** pOwned)
+@@ -694,12 +701,19 @@ char* xhcl_get_raw(cstr sHcl, cstr sKey)
+-
+-    if (sKey == NULL || sKey[0] == 0) {
+-        xhcl_error(XERR_ARGUMENT, "HCL attribute name is required");
+-        return NULL;
+-    }
+-    memset(&Context, 0, sizeof(Context));
+-    Context.Name = sKey;
+-    if (!xhcl_walk_scope(Input, 0u, Input.Size, xhcl_find_attribute_visit, NULL,
+-            &Context, true)) return NULL;
+-    if (!Context.Found) {
+-        xrtClearError();
+-        return xhcl_empty();
++    bool bString;
++
++    *pOwned = NULL;
++    *pValue = (xstrview){0};
++    if (!xhcl_find_value(Input, sKey, &Context)) return false;
++    if (!Context.Found) return true;
++    xhclspan Span = Context.Value;
++    if (!xhcl_trim_value(Input, &Span, &bString)) return false;
++    if (bString) {
++        // 仅含转义的单字符串需物化；普通引号不改变内部字节。
++        if (memchr(Input.Data + Span.Begin + 1u, '\\', Span.End - Span.Begin - 2u) != NULL) {
++            size_t iSize;
++            *pOwned = xhcl_copy_value(Input, Span, true, &iSize);
++            if (*pOwned == NULL) return false;
++            *pValue = (xstrview){ *pOwned, iSize };
++            return true;
++        }
++        ++Span.Begin;
++        --Span.End;
+@@ -707,2 +721,2 @@ char* xhcl_get_raw(cstr sHcl, cstr sKey)
+-    xrtClearError();
+-    return xhcl_store(Input, Context.Value, false);
++    *pValue = (xstrview){ Input.Data + Span.Begin, Span.End - Span.Begin };
++    return true;
+@@ -715,2 +729,2 @@ int64_t xhcl_get_int(cstr sHcl, cstr sKey)
+-    bool bFound;
+-    cstr sValue = xhcl_get_value(sHcl, sKey, &bFound);
++    xstrview Value;
++    char* sOwned;
+@@ -718,10 +732,4 @@ int64_t xhcl_get_int(cstr sHcl, cstr sKey)
+-    bool bInvalid;
+-
+-    if (sValue == NULL || xrtGetError() != NULL || !bFound) {
+-        xrtFree((ptr)sValue);
+-        return 0;
+-    }
+-    bInvalid = !xrtIntParse((xstrview){sValue, strlen(sValue)},
+-        10u, 0u, &iValue);
+-    xrtFree((ptr)sValue);
+-    if (bInvalid) {
++    if (!xhcl_scalar_view(sHcl, sKey, &Value, &sOwned) || Value.Data == NULL) return 0;
++    bool bParsed = xrtIntParse(Value, 10u, 0u, &iValue);
++    xrtFree(sOwned);
++    if (!bParsed) {
+@@ -740,2 +748,2 @@ double xhcl_get_float(cstr sHcl, cstr sKey)
+-    bool bFound;
+-    cstr sValue = xhcl_get_value(sHcl, sKey, &bFound);
++    xstrview Value;
++    char* sOwned;
+@@ -743,9 +751,4 @@ double xhcl_get_float(cstr sHcl, cstr sKey)
+-    bool bInvalid;
+-
+-    if (sValue == NULL || xrtGetError() != NULL || !bFound) {
+-        xrtFree((ptr)sValue);
+-        return 0.0;
+-    }
+-    bInvalid = !xrtNumParse((xstrview){sValue, strlen(sValue)}, 0, &fValue);
+-    xrtFree((ptr)sValue);
+-    if (bInvalid) {
++    if (!xhcl_scalar_view(sHcl, sKey, &Value, &sOwned) || Value.Data == NULL) return 0.0;
++    bool bParsed = xrtNumParse(Value, 0, &fValue);
++    xrtFree(sOwned);
++    if (!bParsed) {
+@@ -763,16 +766,8 @@ bool xhcl_get_bool(cstr sHcl, cstr sKey)
+-    bool bFound;
+-    cstr sValue = xhcl_get_value(sHcl, sKey, &bFound);
+-    bool bValue;
+-
+-    if (sValue == NULL || xrtGetError() != NULL || !bFound) {
+-        xrtFree((ptr)sValue);
+-        return false;
+-    }
+-    bValue = strcmp(sValue, "true") == 0;
+-    if (bValue || strcmp(sValue, "false") == 0) {
+-        xrtFree((ptr)sValue);
+-        return bValue;
+-    }
+-    xrtFree((ptr)sValue);
+-    xhcl_error(XERR_VALUE, "HCL attribute is not a bool");
+-    return false;
++    xstrview Value;
++    char* sOwned;
++    if (!xhcl_scalar_view(sHcl, sKey, &Value, &sOwned) || Value.Data == NULL) return false;
++    bool bTrue = Value.Size == 4u && memcmp(Value.Data, "true", 4u) == 0;
++    bool bFalse = Value.Size == 5u && memcmp(Value.Data, "false", 5u) == 0;
++    xrtFree(sOwned);
++    if (!bTrue && !bFalse) xhcl_error(XERR_VALUE, "HCL attribute is not a bool");
++    return bTrue;
+@@ -787,13 +782 @@ bool xhcl_has(cstr sHcl, cstr sKey)
+-
+-    if (sKey == NULL || sKey[0] == 0) {
+-        xhcl_error(XERR_ARGUMENT, "HCL attribute name is required");
+-        return false;
+-    }
+-    memset(&Context, 0, sizeof(Context));
+-    Context.Name = sKey;
+-    if (!xhcl_walk_scope(Input, 0u, Input.Size, xhcl_find_attribute_visit, NULL,
+-            &Context, true)) {
+-        return false;
+-    }
+-    xrtClearError();
+-    return Context.Found;
++    return xhcl_find_value(Input, sKey, &Context) && Context.Found;
+diff --git a/extlibs/hcl/README.md b/extlibs/hcl/README.md
+--- a/extlibs/hcl/README.md
++++ b/extlibs/hcl/README.md
+@@ -2,0 +3,6 @@
++2026-12-03：`getInt`、`getFloat`、`getBool` 在整文档校验后借用裸值和
++无转义引号值的原文区间；缺失属性直接返回默认值。只有含转义的引号值
++需要先解码到临时缓冲区。相同 C 夹具对照旧实现和本次实现，缺失、裸值、
++无转义引号值共 9 个常见读取由 0/9 提升到 9/9 不分配；解码失败仍保留
++内存首错。该对照不代表所有浮点输入或 XLang 调用链都不分配。
++
+@@ -14,2 +20,2 @@
+-例如从仓库根目录执行 `release/xl.exe run release/extlibs/hcl/examples/scalar_defaults.xl`；
+-换为 `scalar_defaults_c.c` 可运行 C 版本，Linux 使用 `release/xl`。
++例如从 Windows 发布目录执行 `.\xl.exe run extlibs/hcl/examples/scalar_defaults.xl`；
++换为 `scalar_defaults_c.c` 可运行 C 版本，从 Linux 发布目录执行则使用 `./xl`。
+@@ -140 +146 @@ assert hcl.getInt(config, "port") == 8080
+-在仓库根目录执行 `release/xl.exe run release/extlibs/hcl/examples/query_comments.xl`，
++在发布目录执行 `xl run extlibs/hcl/examples/query_comments.xl`，
+@@ -182 +188 @@ C 接口见 `include/hcl_native.h`。文本结果是**独立拥有型**内存，
+-  -File release/extlibs/hcl/test/check.ps1`，同次检查严格 GCC 语法、
++  -File release/win_x64/extlibs/hcl/test/check.ps1`，同次检查严格 GCC 语法、
+@@ -187,2 +193,2 @@ C 接口见 `include/hcl_native.h`。文本结果是**独立拥有型**内存，
+-- `xl run examples/extlibs/hcl.xl` 与 C 范例
+-  `examples/extlibs/hcl_c.c` 逐行内容一致，均展示 Unicode 转义解码；
++- `xl run examples/extlibs/data_format/hcl.xl` 与 C 范例
++  `examples/extlibs/data_format/hcl_c.c` 逐行内容一致，均展示 Unicode 转义解码；
+@@ -192 +198 @@ C 接口见 `include/hcl_native.h`。文本结果是**独立拥有型**内存，
+-  可直接执行 `xl run examples/extlibs/hcl_c.c`；包级运行器会避免重复链接。
++  可直接执行 `xl run examples/extlibs/data_format/hcl_c.c`；包级运行器会避免重复链接。
+@@ -207 +213 @@ C 接口见 `include/hcl_native.h`。文本结果是**独立拥有型**内存，
+-- Linux C/XL 门禁可复跑：`bash release/extlibs/hcl/test/check.sh`；包含
++- Linux C/XL 门禁可复跑：`bash release/linux_x64/extlibs/hcl/test/check.sh`；包含
+@@ -217 +223 @@ C 接口见 `include/hcl_native.h`。文本结果是**独立拥有型**内存，
+-  `bash release/extlibs/hcl/test/check_gate_diagnostics.sh`，检查无输出失败、
++  `bash release/linux_x64/extlibs/hcl/test/check_gate_diagnostics.sh`，检查无输出失败、
+diff --git a/extlibs/hcl/test/check_gate_diagnostics.sh b/extlibs/hcl/test/check_gate_diagnostics.sh
+--- a/extlibs/hcl/test/check_gate_diagnostics.sh
++++ b/extlibs/hcl/test/check_gate_diagnostics.sh
+@@ -4 +4 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -24 +24 @@ expect_failure() {
+-    TMPDIR="$work" CC="$compiler" bash release/extlibs/hcl/test/check.sh \
++    TMPDIR="$work" CC="$compiler" bash release/linux_x64/extlibs/hcl/test/check.sh \
+@@ -35 +35 @@ expect_failure() {
+-    grep -Fq '  release/libxlc.so' "$artifact/fingerprint.stdout"
++    grep -Fq '  release/linux_x64/libxlc.so' "$artifact/fingerprint.stdout"
+diff --git a/extlibs/hcl/test/check.ps1 b/extlibs/hcl/test/check.ps1
+--- a/extlibs/hcl/test/check.ps1
++++ b/extlibs/hcl/test/check.ps1
+@@ -1 +1 @@
+-﻿param([switch]$SkipAot)
++param([switch]$SkipAot)
+@@ -5,2 +5,2 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
+-$xl = Join-Path $root 'release/xl.exe'
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
++$xl = Join-Path $root 'release/win_x64/xl.exe'
+@@ -11 +11 @@ $work = Join-Path $workRoot ('hcl_guard_' + [guid]::NewGuid().ToString('N'))
+-$inputs = @('release/xl.exe', 'release/xl.dll', 'release/xlc.dll',
++$inputs = @('release/win_x64/xl.exe', 'release/win_x64/xl.dll', 'release/win_x64/xlc.dll',
+@@ -13,5 +13,6 @@ $inputs = @('release/xl.exe', 'release/xl.dll', 'release/xlc.dll',
+-    'release/include/xrt_decl.h', 'release/include/xruntime_decl.h',
+-    'release/include/xl_extlib_abi.h',
+-    'test/cases/extlib_hcl.xl', 'release/examples/extlibs/hcl.xl',
+-    'release/examples/extlibs/hcl_c.c') | ForEach-Object { Join-Path $root $_ }
+-$inputs += @(Get-ChildItem (Join-Path $root 'release/extlibs/hcl') -Recurse -File |
++    'release/win_x64/include/xrt_decl.h', 'release/win_x64/include/xruntime_decl.h',
++    'release/win_x64/include/xl_extlib_abi.h',
++    'test/cases/extlib_hcl.xl', 'release/win_x64/examples/extlibs/data_format/hcl.xl',
++    'release/win_x64/examples/extlibs/data_format/hcl_c.c',
++    'tools/run_extlib_c.ps1') | ForEach-Object { Join-Path $root $_ }
++$inputs += @(Get-ChildItem (Join-Path $root 'release/win_x64/extlibs/hcl') -Recurse -File |
+@@ -21,0 +23,2 @@ $passed = $false
++$previousPackages = $env:XLANG_PACKAGE_PATH
++$env:XLANG_PACKAGE_PATH = Join-Path $root 'release/win_x64/extlibs'
+@@ -27,7 +30,7 @@ try {
+-        'release/extlibs/hcl/hcl_native.c',
+-        'release/extlibs/hcl/test/test_hcl.c',
+-        'release/extlibs/hcl/test/test_hcl_threads.c',
+-        'release/extlibs/hcl/test/test_expression_strings.c',
+-        'release/extlibs/hcl/test/test_scalar_values.c',
+-        'release/extlibs/hcl/examples/scalar_defaults_c.c',
+-        'release/examples/extlibs/hcl_c.c'
++        'release/win_x64/extlibs/hcl/hcl_native.c',
++        'release/win_x64/extlibs/hcl/test/test_hcl.c',
++        'release/win_x64/extlibs/hcl/test/test_hcl_threads.c',
++        'release/win_x64/extlibs/hcl/test/test_expression_strings.c',
++        'release/win_x64/extlibs/hcl/test/test_scalar_values.c',
++        'release/win_x64/extlibs/hcl/examples/scalar_defaults_c.c',
++        'release/win_x64/examples/extlibs/data_format/hcl_c.c'
+@@ -36 +39 @@ try {
+-            -Ilib/xrt -Irelease/extlibs/hcl/include $source
++            -Ilib/xrt -Irelease/win_x64/extlibs/hcl/include $source
+@@ -43 +46 @@ try {
+-        release/extlibs/hcl/test/test_expression_strings.c -o $expressionsC `
++        release/win_x64/extlibs/hcl/test/test_expression_strings.c -o $expressionsC `
+@@ -50 +53 @@ try {
+-        release/extlibs/hcl/examples/query_comments_c.c -o $queryExe `
++        release/win_x64/extlibs/hcl/examples/query_comments_c.c -o $queryExe `
+@@ -60 +63 @@ try {
+-        $queryOutput = & $xl run "release/extlibs/hcl/examples/$source"
++        $queryOutput = & $xl run "release/win_x64/extlibs/hcl/examples/$source"
+@@ -65 +68 @@ try {
+-    & $xl run release/extlibs/hcl/test/test_expression_strings.c
++    & $xl run release/win_x64/extlibs/hcl/test/test_expression_strings.c
+@@ -68 +71 @@ try {
+-    $scalarGolden = [IO.File]::ReadAllText((Join-Path $root 'release/extlibs/hcl/examples/scalar_defaults.expected.txt')).Replace("`r`n", "`n").TrimEnd("`n")
++    $scalarGolden = [IO.File]::ReadAllText((Join-Path $root 'release/win_x64/extlibs/hcl/examples/scalar_defaults.expected.txt')).Replace("`r`n", "`n").TrimEnd("`n")
+@@ -72 +75 @@ try {
+-            "release/extlibs/hcl/$source" -o $target -lws2_32 -lbcrypt -lshlwapi -liphlpapi
++            "release/win_x64/extlibs/hcl/$source" -o $target -lws2_32 -lbcrypt -lshlwapi -liphlpapi
+@@ -81 +84 @@ try {
+-    & $xl run release/extlibs/hcl/test/test_scalar_values.c
++    & $xl run release/win_x64/extlibs/hcl/test/test_scalar_values.c
+@@ -84 +87 @@ try {
+-        $output = & $xl run "release/extlibs/hcl/examples/$source"
++        $output = & $xl run "release/win_x64/extlibs/hcl/examples/$source"
+@@ -91,2 +94,2 @@ try {
+-        'release/extlibs/hcl/test/test_hcl.c',
+-        'release/extlibs/hcl/test/test_hcl_threads.c'
++        'release/win_x64/extlibs/hcl/test/test_hcl.c',
++        'release/win_x64/extlibs/hcl/test/test_hcl_threads.c'
+@@ -99,4 +102,4 @@ try {
+-        'release/extlibs/hcl/test/boundaries.xl',
+-        'release/extlibs/hcl/test/allocations.xl',
+-        'release/extlibs/hcl/test/expression_strings.xl',
+-        'release/extlibs/hcl/test/scalar_values.xl'
++        'release/win_x64/extlibs/hcl/test/boundaries.xl',
++        'release/win_x64/extlibs/hcl/test/allocations.xl',
++        'release/win_x64/extlibs/hcl/test/expression_strings.xl',
++        'release/win_x64/extlibs/hcl/test/scalar_values.xl'
+@@ -109 +112 @@ try {
+-    & $xl cgen release/extlibs/hcl/test/boundaries.xl --emit $generated
++    & $xl cgen release/win_x64/extlibs/hcl/test/boundaries.xl --emit $generated
+@@ -119 +122 @@ try {
+-    & gcc -std=c11 -Wall -Wextra -Werror -fsyntax-only -Irelease/extlibs/hcl/include $abi
++    & gcc -std=c11 -Wall -Wextra -Werror -fsyntax-only -Irelease/win_x64/extlibs/hcl/include $abi
+@@ -133 +136 @@ try {
+-    $cOutput = & $runner -Package hcl -Source release/examples/extlibs/hcl_c.c
++    $cOutput = & $runner -Package hcl -Source release/win_x64/examples/extlibs/data_format/hcl_c.c
+@@ -135 +138 @@ try {
+-    $directCOutput = & $xl run release/examples/extlibs/hcl_c.c
++    $directCOutput = & $xl run release/win_x64/examples/extlibs/data_format/hcl_c.c
+@@ -139 +142 @@ try {
+-    $xlOutput = & $xl run release/examples/extlibs/hcl.xl
++    $xlOutput = & $xl run release/win_x64/examples/extlibs/data_format/hcl.xl
+@@ -147 +150 @@ try {
+-        & $xl build release/extlibs/hcl/test/aot_core.xl -o $core
++        & $xl build release/win_x64/extlibs/hcl/test/aot_core.xl -o $core
+@@ -154 +157 @@ try {
+-        & $xl build release/extlibs/hcl/test/boundaries.xl -o $boundaries
++        & $xl build release/win_x64/extlibs/hcl/test/boundaries.xl -o $boundaries
+@@ -163 +166 @@ try {
+-        & $xl build release/extlibs/hcl/test/allocations.xl -o $allocations
++        & $xl build release/win_x64/extlibs/hcl/test/allocations.xl -o $allocations
+@@ -173 +176 @@ try {
+-            & $xl build "release/extlibs/hcl/test/$source" -o $expressions
++            & $xl build "release/win_x64/extlibs/hcl/test/$source" -o $expressions
+@@ -184 +187 @@ try {
+-        & $xl build release/examples/extlibs/hcl.xl -o $example
++        & $xl build release/win_x64/examples/extlibs/data_format/hcl.xl -o $example
+@@ -192 +195 @@ try {
+-        & $xl build release/examples/extlibs/hcl_c.c -o $cExample
++        & $xl build release/win_x64/examples/extlibs/data_format/hcl_c.c -o $cExample
+@@ -201 +204 @@ try {
+-            & $xl build "release/extlibs/hcl/examples/$source" -o $target
++            & $xl build "release/win_x64/extlibs/hcl/examples/$source" -o $target
+@@ -211 +214 @@ try {
+-            & $xl build "release/extlibs/hcl/$source" -o $target
++            & $xl build "release/win_x64/extlibs/hcl/$source" -o $target
+@@ -231,0 +235 @@ try {
++    $env:XLANG_PACKAGE_PATH = $previousPackages
+diff --git a/extlibs/hcl/test/check.sh b/extlibs/hcl/test/check.sh
+--- a/extlibs/hcl/test/check.sh
++++ b/extlibs/hcl/test/check.sh
+@@ -4 +4 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -39 +39 @@ cc=${CC:-gcc}
+-pkg=release/extlibs/hcl
++pkg=release/linux_x64/extlibs/hcl
+@@ -43,0 +44,2 @@ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
++export XLANG_PACKAGE_PATH="$root/release/linux_x64/extlibs"
++sed 's/\r$//' "$pkg/examples/scalar_defaults.expected.txt" > "$work/scalar.golden"
+@@ -47,4 +49,4 @@ mapfile -d '' inputs < <(
+-      printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl \
+-          release/libxl.so release/libxlc.so release/include/xrt_decl.h \
+-          release/include/xruntime_decl.h release/include/xl_extlib_abi.h test/cases/extlib_hcl.xl \
+-          release/examples/extlibs/hcl.xl release/examples/extlibs/hcl_c.c
++      printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl \
++          release/linux_x64/libxl.so release/linux_x64/libxlc.so release/linux_x64/include/xrt_decl.h \
++          release/linux_x64/include/xruntime_decl.h release/linux_x64/include/xl_extlib_abi.h test/cases/extlib_hcl.xl \
++          release/linux_x64/examples/extlibs/data_format/hcl.xl release/linux_x64/examples/extlibs/data_format/hcl_c.c
+@@ -55 +57 @@ run compiler-info "$cc" --version > "$work/compiler.txt"
+-run abi "$cc" "${flags[@]}" -fsyntax-only release/extlibs/hcl/test/abi_contract.c
++run abi "$cc" "${flags[@]}" -fsyntax-only release/linux_x64/extlibs/hcl/test/abi_contract.c
+@@ -57,2 +59,2 @@ run c-test-compile "$cc" "${flags[@]}" -DXRT_IMPLEMENTATION -c \
+-    release/extlibs/hcl/test/test_hcl.c -o "$work/test_hcl.o"
+-run c-native-compile "$cc" "${flags[@]}" -c release/extlibs/hcl/hcl_native.c \
++    release/linux_x64/extlibs/hcl/test/test_hcl.c -o "$work/test_hcl.o"
++run c-native-compile "$cc" "${flags[@]}" -c release/linux_x64/extlibs/hcl/hcl_native.c \
+@@ -74 +76 @@ run c-scalar-example-run timeout 90s "$work/hcl_scalar_example" > "$work/scalar.
+-run parity-scalar-gcc diff -u "$pkg/examples/scalar_defaults.expected.txt" "$work/scalar.c.txt"
++run parity-scalar-gcc diff -u "$work/scalar.golden" "$work/scalar.c.txt"
+@@ -91 +93 @@ run c-example-compile "$cc" "${flags[@]}" -DXRT_IMPLEMENTATION -c \
+-    release/examples/extlibs/hcl_c.c -o "$work/hcl_example.o"
++    release/linux_x64/examples/extlibs/data_format/hcl_c.c -o "$work/hcl_example.o"
+@@ -96 +98 @@ run c-example-run timeout 90s "$work/hcl_example" > "$work/hcl_c.txt"
+-xl=release/xl
++xl=release/linux_x64/xl
+@@ -98 +100 @@ if [[ ! -x "$xl" ]]; then
+-    printf 'hcl Linux gate: release/xl is required\n' >&2
++    printf 'hcl Linux gate: release/linux_x64/xl is required\n' >&2
+@@ -102,2 +104,2 @@ run jit-central timeout 90s "$xl" run test/cases/extlib_hcl.xl
+-run jit-boundaries timeout 90s "$xl" run release/extlibs/hcl/test/boundaries.xl
+-run jit-allocations timeout 90s "$xl" run release/extlibs/hcl/test/allocations.xl
++run jit-boundaries timeout 90s "$xl" run release/linux_x64/extlibs/hcl/test/boundaries.xl
++run jit-allocations timeout 90s "$xl" run release/linux_x64/extlibs/hcl/test/allocations.xl
+@@ -122 +124 @@ for source in scalar_defaults.xl scalar_defaults_c.c; do
+-    run "parity-jit-$source" diff -u "$pkg/examples/scalar_defaults.expected.txt" "$work/$source.jit.txt"
++    run "parity-jit-$source" diff -u "$work/scalar.golden" "$work/$source.jit.txt"
+@@ -124,2 +126,2 @@ done
+-run jit-example timeout 90s "$xl" run release/examples/extlibs/hcl.xl > "$work/hcl_xl.txt"
+-run jit-c-example timeout 90s "$xl" run release/examples/extlibs/hcl_c.c > "$work/hcl_direct_c.txt"
++run jit-example timeout 90s "$xl" run release/linux_x64/examples/extlibs/data_format/hcl.xl > "$work/hcl_xl.txt"
++run jit-c-example timeout 90s "$xl" run release/linux_x64/examples/extlibs/data_format/hcl_c.c > "$work/hcl_direct_c.txt"
+@@ -129 +131 @@ for name in aot_core boundaries allocations expression_strings; do
+-    run "aot-$name-build" timeout 120s "$xl" build "release/extlibs/hcl/test/$name.xl" \
++    run "aot-$name-build" timeout 120s "$xl" build "release/linux_x64/extlibs/hcl/test/$name.xl" \
+@@ -136 +138 @@ run aot-c-expressions-run timeout 90s "$work/hcl_c_expressions"
+-run aot-example-build timeout 120s "$xl" build release/examples/extlibs/hcl.xl \
++run aot-example-build timeout 120s "$xl" build release/linux_x64/examples/extlibs/data_format/hcl.xl \
+@@ -140 +142 @@ run parity-aot-xl diff -u "$work/hcl_c.txt" "$work/hcl_aot.txt"
+-run aot-c-example-build timeout 120s "$xl" build release/examples/extlibs/hcl_c.c \
++run aot-c-example-build timeout 120s "$xl" build release/linux_x64/examples/extlibs/data_format/hcl_c.c \
+@@ -154 +156 @@ for source in test/scalar_values.xl test/test_scalar_values.c examples/scalar_de
+-        run "parity-aot-$name" diff -u "$pkg/examples/scalar_defaults.expected.txt" "$work/$name.aot.txt"
++        run "parity-aot-$name" diff -u "$work/scalar.golden" "$work/$name.aot.txt"
+@@ -159 +161 @@ run inputs-unchanged diff -u "$work/fingerprint.stdout" "$work/fingerprint-after
+-printf 'hcl Linux C ASan/UBSan, XLang JIT/AOT and parity gate: PASS\n'
++printf 'hcl Linux C ASan/UBSan, XLang JIT/AOT and parity gate: PASS (%s stages)\n' "$(wc -l < "$work/phases.tsv")"
+diff --git a/extlibs/hcl/test/scalar_values.xl b/extlibs/hcl/test/scalar_values.xl
+--- a/extlibs/hcl/test/scalar_values.xl
++++ b/extlibs/hcl/test/scalar_values.xl
+@@ -43,0 +44,3 @@ func main(...) as int
++    assert hcl.getInt("value = \"42\" /* tail */", "value") == 42
++    assert hcl.getFloat("value = \"1.\\u0032\\u0035\"", "value") == 1.25
++    assert hcl.getBool("value = \"tr\\u0075e\"", "value")
+@@ -45,2 +48,2 @@ func main(...) as int
+-    // 保留原生内存首错，不能把分配失败伪装成无效值或成功的零值。
+-    for source in ["value = \"\"", "value = \" \""]
++    // 转义值需解码，分配失败不能伪装成无效值或成功的零值。
++    for source in ["value = \"\\u0020\"", "value = \"\\n\\t\""]
+diff --git a/extlibs/hcl/test/test_scalar_values.c b/extlibs/hcl/test/test_scalar_values.c
+--- a/extlibs/hcl/test/test_scalar_values.c
++++ b/extlibs/hcl/test/test_scalar_values.c
+@@ -20 +20 @@ typedef struct scalar_case {
+-static unsigned failures, checks, faults;
++static unsigned failures, checks, faults, borrowed;
+@@ -78,2 +78,2 @@ static void check_case(const scalar_case* test)
+-/* 有效、空值和缺失三条路径逐分配点失败，且每次失败后立即原样重试。 */
+-static void allocation_sweep(const scalar_case* test)
++/* 逐分配点失败，并立即重试；指定的常见读取必须以零分配完成。 */
++static void allocation_sweep(const scalar_case* test, unsigned borrowMask)
+@@ -114 +114,10 @@ static void allocation_sweep(const scalar_case* test)
+-            if (!triggered) { done = budget > 0u; break; }
++            if (!triggered) {
++                if (borrowMask & (1u << operation)) {
++                    if (budget == 0u) ++borrowed;
++#ifndef XHCL_COMPARE_BASELINE
++                    else { ++failures; fprintf(stderr, "HCL scalar unexpectedly allocated: op=%u source=%s\n", operation, test->Source); }
++#endif
++                }
++                done = true;
++                break;
++            }
+@@ -132,0 +142,3 @@ int main(void)
++        {"value = \"\\u0034\\u0032\"", "value", 42, 42, false, {XERR_NONE, XERR_NONE, XERR_VALUE}},
++        {"value = \"tr\\u0075e\"", "value", 0, 0, true, {XERR_VALUE, XERR_VALUE, XERR_NONE}},
++        {"value = \"true\\u0000ignored\"", "value", 0, 0, false, {XERR_VALUE, XERR_VALUE, XERR_VALUE}},
+@@ -150,7 +162,19 @@ int main(void)
+-    allocation_sweep(&cases[0]);
+-    allocation_sweep(&cases[3]);
+-    allocation_sweep(&cases[7]);
+-    allocation_sweep(&cases[10]);
+-    allocation_sweep(&cases[13]);
+-    allocation_sweep(&cases[16]);
+-    allocation_sweep(&cases[17]);
++    static const scalar_case plain[] = {
++        {"other = 1", "value", 0, 0, false, {XERR_NONE, XERR_NONE, XERR_NONE}},
++        {"value = 42 /* tail */", "value", 42, 42, false, {XERR_NONE, XERR_NONE, XERR_VALUE}},
++        {"value = \"42\"\nother = 999", "value", 42, 42, false, {XERR_NONE, XERR_NONE, XERR_VALUE}},
++        {"value = true", "value", 0, 0, true, {XERR_VALUE, XERR_VALUE, XERR_NONE}},
++        {"value = \"false\" /* tail */", "value", 0, 0, false, {XERR_VALUE, XERR_VALUE, XERR_NONE}}
++    };
++    allocation_sweep(&plain[0], 7u);
++    allocation_sweep(&plain[1], 3u);
++    allocation_sweep(&plain[2], 3u);
++    allocation_sweep(&plain[3], 4u);
++    allocation_sweep(&plain[4], 4u);
++    allocation_sweep(&cases[3], 0u);
++    allocation_sweep(&cases[7], 0u);
++    unsigned before = faults;
++    allocation_sweep(&cases[9], 0u);
++    allocation_sweep(&cases[10], 0u);
++    allocation_sweep(&cases[11], 0u);
++    if (faults == before) ++failures;
+@@ -165 +189,2 @@ int main(void)
+-    printf("HCL scalar values: %u checks, %u allocation faults, %u failures\n", checks, faults, failures);
++    printf("HCL scalar values: %u checks, %u allocation faults, %u/9 allocation-free reads, %u failures\n",
++        checks, faults, borrowed, failures);

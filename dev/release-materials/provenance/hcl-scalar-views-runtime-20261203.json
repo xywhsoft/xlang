@@ -1,0 +1,123 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "hcl",
+  "status": "R",
+  "scope": "Borrow HCL scalar values and update package gates/central examples for split release directories",
+  "installedOn": [
+    "win_x64",
+    "linux_x64"
+  ],
+  "mainlineModified": false,
+  "externalPublishPerformed": false,
+  "xlangPublicApiChanged": false,
+  "existingPublicCAbiChanged": false,
+  "windows": {
+    "aotSkipped": false,
+    "fullGate": {
+      "path": "F:/xlang-validation/hcl-scalar-views-20261203/windows.gate.log",
+      "bytes": 1100,
+      "sha256": "1d46e8c979dde31e9a758ec0238dd922ce746997b12510765119a22ccd335fa1"
+    },
+    "sampleOutputMatches": true,
+    "unicodePaths": {
+      "path": "F:/xlang-validation/hcl-scalar-views-20261203/windows.unicode.log",
+      "bytes": 198,
+      "sha256": "0b9ea485b076c7a86842c3ec5901b8d1e37478f2d94d2df5a5b37cac95350f76"
+    },
+    "xl": {
+      "path": "release/win_x64/xl.exe",
+      "bytes": 72704,
+      "sha256": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d"
+    },
+    "xlc": {
+      "path": "release/win_x64/xlc.dll",
+      "bytes": 21868032,
+      "sha256": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+    }
+  },
+  "linux": {
+    "stages": 78,
+    "asanUbsan": true,
+    "fullGate": {
+      "path": "F:/xlang-validation/hcl-scalar-views-20261203/linux.gate.log",
+      "bytes": 2661,
+      "sha256": "c19df181d362f8b7fc9f244d162eb76f1055665c8e94c1c200ecccdc5e790ef9"
+    },
+    "diagnostics": {
+      "path": "F:/xlang-validation/hcl-scalar-views-20261203/linux.diagnostics.log",
+      "bytes": 27,
+      "sha256": "0362a3ed850bf75bf93feb8c09819281b4361fa8cd03a9b12e37e15f51aa7cb0"
+    },
+    "finalJitAot": {
+      "path": "F:/xlang-validation/hcl-scalar-views-20261203/linux.focused.log",
+      "bytes": 53,
+      "sha256": "2e5e0962e394a49cf45f90099618c7cc42040d64e656a7f97d80ea81d43c241c"
+    },
+    "stagedInputs": {
+      "path": "F:/xlang-validation/hcl-scalar-views-20261203/linux.staged.sha256",
+      "bytes": 2818,
+      "sha256": "95b28f2121602f9cb865ca01766e03d493213070807f30e0a9a982bb9716937a"
+    },
+    "sampleOutputMatches": true,
+    "xl": {
+      "path": "release/linux_x64/xl",
+      "bytes": 47224,
+      "sha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862"
+    },
+    "xlc": {
+      "path": "release/linux_x64/libxlc.so",
+      "bytes": 22924760,
+      "sha256": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+    }
+  },
+  "scalar": {
+    "sampledReads": 9,
+    "oldAllocationFree": 0,
+    "newAllocationFree": 9,
+    "checked": 213,
+    "injectedFaults": 39,
+    "oldProbe": {
+      "path": "F:/xlang-validation/hcl-scalar-views-20261203/baseline.probe.txt",
+      "bytes": 92,
+      "sha256": "4d747d6381876d2eba693096a12f2a6b47baa865a29a10925a75ced19e1de53b"
+    },
+    "newProbe": {
+      "path": "F:/xlang-validation/hcl-scalar-views-20261203/candidate.probe.txt",
+      "bytes": 92,
+      "sha256": "434c135b3097e6c9e57f97a1a8f0023dfec767e1b7088d35011678f8b11178f4"
+    }
+  },
+  "ide": {
+    "checkedExistingEntries": 13,
+    "catalog": {
+      "path": "release/win_x64/data/commands.json",
+      "bytes": 21440706,
+      "sha256": "c9c7399a1113d3654d4f77e1cd83598a63a83861f999624e80fffa0b65ae21ca"
+    },
+    "changedByThisDelivery": false
+  },
+  "recovery": {
+    "packagePatch": {
+      "path": "dev\\extlibs\\hcl\\scalar-views-20261203\\package.patch",
+      "bytes": 33517,
+      "sha256": "e7f4d354144cfe7ab534ae2da2ab35f7c07b40402d61214a944a717c6216a8c3"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/hcl-scalar-views-20261203/hcl-source-455539a980e8454c813c8b4420e11514.zip",
+      "bytes": 50283,
+      "sha256": "da6e6827b60eb1f2b9790b9131ad8335b4d38d90e4c516cea009e2cc22b30e73"
+    },
+    "replayExact": true,
+    "zipRoundTripExact": true
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/hcl-scalar-views-20261203/site-455539a980e8454c813c8b4420e11514/extlibs/hcl.html",
+    "bytes": 7567,
+    "sha256": "b3fb549f0543a600a755be590074dbf8d0de0f5a878adb97b720b8f5a534338d"
+  },
+  "notes": [
+    "No general zero-allocation claim for large numeric input or XLang ABI marshalling.",
+    "Prior silent Linux exit has not been reproduced or root-caused. Diagnostics self-test verifies exit 37/127 preservation, not that historical root cause."
+  ]
+}
