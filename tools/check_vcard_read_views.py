@@ -16,7 +16,8 @@ from runtime_layout import runtime_directory, runtime_example
 
 def example_cases(root, runtime):
     package = runtime / 'extlibs/vcard'
-    sources = [('literal', root/'test/cases/extlib_vcard.xl'),
+    sources = [('legacy-projection', root/'dev/extlib_blockers/vcard_var_object_projection.xl'),
+               ('literal', root/'test/cases/extlib_vcard.xl'),
                ('boundaries', root/'test/cases/extlib_vcard_boundaries.xl'),
                ('read-cost', root/'test/cases/extlib_vcard_read_views.xl'),
                ('read-views', package/'test/read_views.xl')]
@@ -52,6 +53,7 @@ def main():
     cc = shutil.which('gcc')
     assert cc and cli.is_file() and package.is_dir()
     env = dict(os.environ, XLANG_PACKAGE_PATH=str(runtime / 'extlibs'))
+    env.update(TEMP=str(out), TMP=str(out), TMPDIR=str(out), PYTHONDONTWRITEBYTECODE='1')
     if not windows:
         env['LD_LIBRARY_PATH'] = str(runtime) + ':' + env.get('LD_LIBRARY_PATH', '')
     if args.sanitize:
@@ -60,10 +62,14 @@ def main():
                    UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1')
     sha = lambda path: hashlib.sha256(Path(path).read_bytes()).hexdigest()
     protected = [p for p in package.rglob('*') if p.is_file()]
+    protected += [p for p in (root/'test/fixtures/vcard_read_views').iterdir() if p.is_file()]
+    protected += [source for _, source in sources]
     protected += [cli, runtime / ('xl.dll' if windows else 'libxl.so'),
                   runtime / ('xlc.dll' if windows else 'libxlc.so'),
                   runtime / 'include/xl_value_read.h',
-                  runtime / 'extlibs/_common/xl_value_read_wire.h', root / 'lib/xrt/xrt.h']
+                  runtime / 'extlibs/_common/xl_value_read_wire.h', root / 'lib/xrt/xrt.h',
+                  root / 'lib/xruntime/xruntime.h', Path(__file__), root / 'tools/runtime_layout.py',
+                  Path(cc), Path(sys.executable)]
     report = dict(passed=False, runtime=str(runtime), sanitize=args.sanitize,
                   inputs={str(p): sha(p) for p in protected}, rows=[])
 
@@ -85,6 +91,13 @@ def main():
         assert row['passed'], (name, out / (name + '.log'))
 
     def executable(name): return out / (name + ('.exe' if windows else ''))
+
+    def golden(name, expected):
+        path = out / (name + '.log')
+        assert path.read_bytes().replace(b'\r\n', b'\n') == expected, path
+
+    folded_stdout = (package/'examples/folded_contact.expected.txt').read_bytes().replace(b'\r\n', b'\n')
+    projection_stdout = b'parsed object: PASS\nlanguage dict: PASS\n'
     try:
         check('gcc-version', [cc, '--version'])
         flags = ['-std=c11', '-Wall', '-Wextra', '-Werror', '-O2',
@@ -111,11 +124,13 @@ def main():
                 [out/(name+'.vcf')] if name in ('c-original','c-folded') else [])
             check(name, [binary, *argv])
         check('c-canonical', [sys.executable, package/'test/check_folded.py', out/'c-folded.vcf'])
+        golden('c-folded', folded_stdout)
         check('c-failed-write', [executable('c-original'), out], expected=1)
         assert (out/'c-failed-write.log').read_bytes() == b''
         generated = out/'generated.c'
         check('actual-c-abi', [cli,'cgen',package/'examples/folded_contact.xl','--emit',generated])
-        prototypes = re.findall(r'^extern [^\r\n;]*\bxv_(?:parse|build)\([^;\r\n]*\);', generated.read_text(), re.M)
+        prototypes = re.findall(r'^extern [^\r\n;]*\bxv_(?:parse|build)\([^;\r\n]*\);',
+                                generated.read_text(encoding='utf-8'), re.M)
         assert len(prototypes) == 2
         abi = out/'abi.c'
         abi.write_text('#include "vcard_native.h"\n'+'\n'.join(prototypes)+'\n')
@@ -125,27 +140,30 @@ def main():
         check('native-header-rejects-wrong-abi', [cc,*flags,'-fsyntax-only',wrong], expected=1)
 
         for name, source in sources:
-            assert source.is_file(), source
-            report['inputs'][str(source)] = sha(source)
             jit_args = [out/(name+'-jit.vcf')] if name in ('original','original-c','folded','folded-c') else []
             check(name+'-jit', [cli, 'run', source, *(['--', *jit_args] if jit_args else [])])
+            if name == 'legacy-projection': golden(name+'-jit', projection_stdout)
             if name in ('original','original-c'): assert jit_args[0].read_bytes() == (out/'c-original.vcf').read_bytes()
             if name == 'original-c':
                 check('c-jit-failed-write', [cli,'run',source,'--',out], expected=1)
                 assert (out/'c-jit-failed-write.log').read_bytes() == b''
             if name in ('folded','folded-c'):
+                golden(name+'-jit', folded_stdout)
                 check(name+'-jit-canonical', [sys.executable, package/'test/check_folded.py', *jit_args])
             if not args.skip_aot:
                 binary = executable(name)
                 check(name+'-build', [cli, 'build', source, '-o', binary])
                 argv = [out/(name+'-aot.vcf')] if jit_args else []
                 check(name+'-aot', [binary, *argv])
+                if name == 'legacy-projection': golden(name+'-aot', projection_stdout)
                 if name in ('original','original-c'): assert argv[0].read_bytes() == (out/'c-original.vcf').read_bytes()
                 if name in ('folded','folded-c'):
+                    golden(name+'-aot', folded_stdout)
                     check(name+'-aot-canonical', [sys.executable, package/'test/check_folded.py', *argv])
         report['passed'] = True
     finally:
-        report['inputsUnchanged'] = all(sha(path) == digest for path, digest in report['inputs'].items())
+        report['inputsUnchanged'] = all(Path(path).is_file() and sha(path) == digest
+                                        for path, digest in report['inputs'].items())
         report['passed'] = report['passed'] and report['inputsUnchanged']
         (out/'results.json').write_text(json.dumps(report, indent=2)+'\n', encoding='utf-8')
     assert report['passed'], out

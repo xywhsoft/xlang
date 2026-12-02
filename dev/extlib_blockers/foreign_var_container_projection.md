@@ -2,6 +2,12 @@
 
 # 当前源码的 var 容器传入原生扩展失败
 
+2026-12-02 vcard：生产包原有公开借用视图不改。原最小源
+`dev/extlib_blockers/vcard_var_object_projection.xl` 与完整的语言字典
+创建范例在 Windows/Linux x64 的 JIT、独立程序均通过；保留嵌套、
+类型化字段、借用寿命和错误后的恢复检查。不用原生对象写回替换字典正例。
+只关闭本包，证据见 `dev/release-materials/provenance/vcard-extension-runtime-20261202.json`。
+
 2026-12-02 shellwords：现行 Windows 先复现原 `join` JIT/AOT 拒绝数组。
 改由公开 `xl_value_read.h` 借用输入后，原最小源未改，当前两平台
 JIT/AOT 均输出 `one 'two words'`，原中央用例与类型化字符串数组也通过。

@@ -1,0 +1,197 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-02",
+  "sourceBase": "e4179bad683780c74d25dfa4b8cecbf0673f4202",
+  "package": "vcard",
+  "installedOn": [
+    "win_x64",
+    "linux_x64"
+  ],
+  "externalPublishPerformed": false,
+  "mainlineModified": false,
+  "publicApiOrAbiChanged": false,
+  "productionFilesChanged": false,
+  "status": "G",
+  "closedBlocker": "M1, vcard only, qualified Windows/Linux x64 release tools",
+  "platforms": {
+    "win_x64": {
+      "checks": 74,
+      "aotRuns": 17,
+      "fingerprintedInputs": 50,
+      "changedInputs": 0,
+      "runtime": [
+        {
+          "path": "release/win_x64/xl.exe",
+          "bytes": 72704,
+          "sha256": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d"
+        },
+        {
+          "path": "release/win_x64/xl.dll",
+          "bytes": 15567872,
+          "sha256": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341"
+        },
+        {
+          "path": "release/win_x64/xlc.dll",
+          "bytes": 21868032,
+          "sha256": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+        }
+      ],
+      "gateReport": {
+        "path": "F:/xlang-validation/vcard-qualification-20261202/windows-trim/results.json",
+        "bytes": 45380,
+        "sha256": "26d89625e7763a17b94561bad349be02ee016d1dfea25b9c1b8ae95213ff46a1"
+      }
+    },
+    "linux_x64": {
+      "checks": 74,
+      "aotRuns": 17,
+      "fingerprintedInputs": 50,
+      "changedInputs": 0,
+      "asanUbsanLeakCheck": true,
+      "runtime": [
+        {
+          "path": "release/linux_x64/xl",
+          "bytes": 47224,
+          "sha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862"
+        },
+        {
+          "path": "release/linux_x64/libxl.so",
+          "bytes": 16784568,
+          "sha256": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c"
+        },
+        {
+          "path": "release/linux_x64/libxlc.so",
+          "bytes": 22924760,
+          "sha256": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+        }
+      ],
+      "gateReport": {
+        "path": "F:/xlang-validation/vcard-qualification-20261202/linux-FijHYU/results.json",
+        "bytes": 44150,
+        "sha256": "17cbd0d6191ed8f5ceedbb25abe47fac23044f5ab8f42e84bbe0f64770bd4e4e"
+      },
+      "snapshot": {
+        "path": "F:/xlang-validation/vcard-qualification-20261202/linux-FijHYU/snapshot.sha256",
+        "bytes": 276009,
+        "sha256": "a8916148032c78fe607bba69846283767cfeadeca9905e99c3efceb9176c6d32"
+      }
+    }
+  },
+  "negativeControls": [
+    "c-failed-write",
+    "c-jit-failed-write",
+    "native-header-rejects-wrong-abi"
+  ],
+  "originalConsoleAndFoldedConsoleMatchBothLanguages": true,
+  "allocation": {
+    "fixedBuildAllocations": 2,
+    "fixedBuildReallocations": 1,
+    "representations": [
+      "wire",
+      "native",
+      "mixed"
+    ],
+    "readRepeatedBorrowCount": 2000,
+    "readAllocations": 0
+  },
+  "utf8Folding": {
+    "valid": 336,
+    "invalid": 352,
+    "injectedFaults": 224
+  },
+  "optionalVobjectNotRepeated": true,
+  "earlierFullRuntimeFixture": {
+    "windowsCompileSeconds": 131.469,
+    "linuxCompileTimedOutAtSeconds": 180,
+    "linuxLog": {
+      "path": "F:/xlang-validation/vcard-qualification-20261202/linux-IhaOxW/gate.log",
+      "bytes": 2974,
+      "sha256": "4c9009abedda2bd559bfcbf2c7d17629770f08a426b2db3866edf2628e213618"
+    }
+  },
+  "selectedRuntimeFixture": {
+    "windowsCompileSeconds": 13.031,
+    "linuxCompileSeconds": 12.463,
+    "sanitizerOptionsChanged": false
+  },
+  "packageArchive": {
+    "path": "F:/xlang-validation/vcard-qualification-20261202/vcard.zip",
+    "bytes": 38996,
+    "sha256": "46cfa6aa1394f8f3a482d2d2ddee986ef90708d7344fbb6c650e90f7b6912797"
+  },
+  "archiveVerified": true,
+  "windowsLinuxPackageIdentical": true,
+  "packagePatch": {
+    "path": "dev/extlibs/vcard/qualification-20261202/package.patch",
+    "bytes": 11970,
+    "sha256": "b8e32a29a54556c5996ed69fd7550f54a162cd4ce2d4bb8f4c555f5331f844c0"
+  },
+  "patchReplayVerified": true,
+  "packageFiles": [
+    {
+      "path": "release/win_x64/extlibs/vcard/vcard_native.c",
+      "bytes": 2524,
+      "sha256": "7921af643a44ea4961c6722343270e8ad1f5b72523abb769fde8a7cdee7db277"
+    },
+    {
+      "path": "release/win_x64/extlibs/vcard/vcard_parse.c",
+      "bytes": 8561,
+      "sha256": "f5307cb644fbef561d8a0b27395efcf4ad53d7ff8d61da89ba1c91347a2981f1"
+    },
+    {
+      "path": "release/win_x64/extlibs/vcard/vcard_build.c",
+      "bytes": 5488,
+      "sha256": "8bd3fafb89116058f406b0e87fb3eb7199dd17e475d03db4b3843255eed7cf59"
+    },
+    {
+      "path": "release/win_x64/extlibs/vcard/vcard_internal.h",
+      "bytes": 997,
+      "sha256": "7c1bdac52a86cf741d23f9b2208b0bf781751e59a886c840edb95a782b6436de"
+    },
+    {
+      "path": "release/win_x64/extlibs/vcard/src/vcard.xl",
+      "bytes": 871,
+      "sha256": "d9700b33e79704cb3d3c990b363293d53c1c2f346232b5ea87484b7a244595b9"
+    },
+    {
+      "path": "release/win_x64/extlibs/vcard/xlang.package.json",
+      "bytes": 895,
+      "sha256": "464a5a1e6ab13eb3b91173c8075b2b703aa8e48048af1508588ac6db36c1831a"
+    },
+    {
+      "path": "release/win_x64/extlibs/vcard/test/xrt_runtime.c",
+      "bytes": 399,
+      "sha256": "126c653fd5ad07fed25d4ee5d921564cb5797fd842df0ba4f5242d89bfed5538"
+    },
+    {
+      "path": "release/win_x64/extlibs/vcard/test/test_utf8_folding.c",
+      "bytes": 8543,
+      "sha256": "a6d9a42beb124a0f84d9c789e8b6417a38564e3409d47a4627d44a1495d85bb8"
+    },
+    {
+      "path": "release/win_x64/extlibs/vcard/README.md",
+      "bytes": 12845,
+      "sha256": "1e54c714da6d7eeb439cb007db413a3782e2ea79b911d722139b5e58a0a21678"
+    },
+    {
+      "path": "release/win_x64/extlibs/vcard/examples/README.md",
+      "bytes": 1354,
+      "sha256": "630a15a7f667dfc240e7647eda847dbb0efddb1e1e4787177886f1fc908060f8"
+    },
+    {
+      "path": "release/win_x64/extlibs/vcard/docs/site.html",
+      "bytes": 4497,
+      "sha256": "b405564b8eaf8a141372c0edcfe2db4cf492b11f223e9c3873b0ddefd4eaf2a0"
+    }
+  ],
+  "siteCandidate": {
+    "path": "F:/xlang-validation/vcard-qualification-20261202/site/extlibs/vcard.html",
+    "bytes": 4497,
+    "sha256": "b405564b8eaf8a141372c0edcfe2db4cf492b11f223e9c3873b0ddefd4eaf2a0"
+  },
+  "ideCatalog": {
+    "importAndTwoPublicSignaturesMatchBoth": true,
+    "updated": false,
+    "reason": "No public API change"
+  }
+}
