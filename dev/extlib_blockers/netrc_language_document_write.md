@@ -9,6 +9,36 @@
 退出 0，JIT 与独立 EXE 均退出 1。原中央测试的解析来源路径通过。
 当前轮次未以 Linux 重验此包。
 
+## 同日双平台补验
+
+新增 [非空文件复现](netrc_language_document_save.xl)，仅使用合成
+主机和宏及临时目录。两平台均为 check/build 0，JIT/独立程序 1；
+`stringify` 的旧复现同样如此。由 `netrc.parse` 生成的对照可保存、
+重新加载并读取主机和宏；同样结构的语言字典在 `save` 被拒绝，
+诊断是 `netrc document must be a dict`。原目标字节不变，临时目录在
+退出时清理。Linux 使用发布宿主和同一包源码的隔离副本，未安装新包。
+
+```powershell
+./release/win_x64/xl.exe run dev/extlib_blockers/netrc_language_document_save.xl
+```
+
+另需区分内部的 `xl6DictErasedVisitKeysV1`：它只遍历键，只针对原生
+字典，不是公开 `xl_value_read.h` 的 C/XLang 通用键值借用合同。
+不应在包里再维护一条私有调用路线。建议主线给现有 read scope
+补一个顺序键值访问入口，预先验证策略与生命周期、线性推进、在同一
+作用域消费借用项，支持及早停止并保留首因。随后用同一写出器验收原字典
+复现、非空文件回读、输出顺序、深层/大字典与失败时旧文件保留。
+
+双平台记录位于 `F:/xlang-validation/netrc-write-qualification-20261203`：
+
+| 证据 | SHA-256 |
+| --- | --- |
+| `windows-d79bff6751784700bb1ad500b19c2f63/results.json` | `3a6fe537f493563fffd32032e1bd14245647876dbe5e9dd6dfbe0826bbde230d` |
+| `linux-9ESvsD/status.txt` | `80b0294b20bf99a93dbbd543e21cad33b7da7dab4631423ca1a453116dbb1363` |
+| `linux-9ESvsD/inputs.sha256` | `f27b8309487e8613d72fc2dea7fe72f7f2a0125cf95fe5b3a96c144423897247` |
+
+## 首次复现与定位
+
 ```powershell
 ./release/win_x64/xl.exe check dev/extlib_blockers/netrc_language_document_write.xl
 ./release/win_x64/xl.exe run dev/extlib_blockers/netrc_language_document_write.xl

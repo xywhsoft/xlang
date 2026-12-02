@@ -1,0 +1,34 @@
+import netrc
+
+func main(...) as int
+    // 仅使用临时目录和合成数据，不读取真实凭据文件。
+    string root = dir.temp("", "netrc-language-save-", "")
+    try
+        string target = path.join(root, "sample.netrc")
+        auto parsed = netrc.parse("machine unit.example login synthetic\n\nmacdef prepare\n echo OK\n\n")
+        parsed.save(target)
+        string before = file.readText(target)
+        assert netrc.load(target).authenticators("unit.example")["login"] == "synthetic"
+        assert netrc.load(target).macros["prepare"][0] == " echo OK"
+        println("parsed document saved: PASS")
+
+        auto literal = netrc.Netrc({
+            "hosts": {"unit.example": {"login": "synthetic"}},
+            "macros": {"prepare": [" echo OK"]}
+        })
+        assert literal.hostNames().length == 1 and literal.macroNames().length == 1
+        try
+            literal.save(target)
+        catch ConfigError error
+            assert error.message == "netrc document must be a dict"
+            assert file.readText(target) == before
+            println("literal save rejected; previous file preserved")
+            return 1
+        end
+        assert file.readText(target) == before
+        println("literal document saved: PASS")
+        return 0
+    finally
+        assert dir.delete(root)
+    end
+end
