@@ -1,0 +1,15 @@
+// xl run examples/learn/extlibs/crontab/03_distinguish_valid_and_reachable.xl
+// 需要 Windows 的 crontab 1.0.0。预期输出 true、-1、true。
+// 练习：把 2 月 31 日改为 2 月 28 日，观察第二行如何变化。
+
+import crontab
+
+int start = 1700000000
+string dateOnly = "0 0 31 2 *"
+println(crontab.isValid(dateOnly))
+println(crontab.next(dateOnly, start))
+
+// 日和星期都受限时满足一项即可，2 月的星期一能命中。
+string dateOrMonday = "0 0 31 2 1"
+int upcoming = crontab.next(dateOrMonday, start)
+println(upcoming > start and crontab.matches(dateOrMonday, upcoming))

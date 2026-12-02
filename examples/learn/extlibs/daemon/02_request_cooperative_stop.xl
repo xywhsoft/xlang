@@ -1,0 +1,22 @@
+// xl run examples/learn/extlibs/daemon/02_request_cooperative_stop.xl
+// 需要 Windows 的 daemon 1.0.0。预期输出 batch 1、batch 2、stopped。
+// 练习：让第二批结束前发出的请求改在第三批发出，观察已完成的批次。
+
+import daemon
+
+func main(...) as int
+    auto worker = daemon.create("worker")
+    assert worker.valid
+    for index in range(1, 5)
+        if worker.stopRequested then
+            println("stopped")
+            break
+        end
+        println(f"batch {index}")
+        if index == 2 then
+            // 停止请求改变对象的状态，由循环自行结束。
+            worker.requestStop()
+        end
+    end
+    return 0
+end

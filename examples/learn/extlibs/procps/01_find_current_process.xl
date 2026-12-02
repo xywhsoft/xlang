@@ -1,0 +1,12 @@
+// xl run examples/learn/extlibs/procps/01_find_current_process.xl
+// 需要 Windows 的 procps 1.0.0。预期输出两个 true。
+// 练习：增加一行，核对当前进程的名称是否有内容。
+
+import procps
+
+int current = procps.pid()
+array<int> snapshot = procps.pids()
+
+// 选择在查询期间仍存活的本进程，输出稳定的判断结果。
+println(current in snapshot)
+println(procps.exists(current))

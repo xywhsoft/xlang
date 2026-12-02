@@ -1,0 +1,48 @@
+// xl run examples/learn/extlibs/singleinstance/02_retry_after_other_process_releases.xl
+// 需要 Windows 的 singleinstance 1.0.0。预期输出 busy 和 acquired。
+// 练习：在释放锁之前另用一个不同名称运行子进程，核对它能否取得锁。
+
+import singleinstance
+
+func probeLock(string name) as int
+    if singleinstance.acquire(name) then
+        try
+            println("acquired")
+        finally
+            singleinstance.release()
+        end
+    else
+        println("busy")
+    end
+    return 0
+end
+
+func runProbe(array args, string name) as string
+    array<string> child = ["probe-lock", name]
+    // JIT 模式重新运行同一个脚本。独立程序直接启动自身。
+    if args.length >= 3 and string(args[1]) == "run" then
+        child = ["run", string(args[2]), "--", "probe-lock", name]
+    end
+    auto command = process.cmd(path.executable(), child)
+    auto result = process.run(command, ProcessRunOptions(10000, 1024, 1024))
+    assert result.success and not result.timedOut, result.stderrText()
+    return string.trim(result.stdoutText())
+end
+
+func main(...) as int
+    array args = os.args()
+    int count = args.length
+    if count >= 3 and string(args[count - 2]) == "probe-lock" then
+        return probeLock(string(args[count - 1]))
+    end
+
+    string name = "xlang-lesson-" + crypto.randomString(20)
+    assert singleinstance.acquire(name)
+    try
+        println(runProbe(args, name))
+    finally
+        singleinstance.release()
+    end
+    println(runProbe(args, name))
+    return 0
+end

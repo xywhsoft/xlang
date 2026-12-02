@@ -1,0 +1,24 @@
+// xl run examples/learn/extlibs/watch/01_poll_created_file.xl
+// 需要 Windows 的 watch 1.0.0。预期连续输出四行 true。
+// 练习：去掉删除文件的一行，再看最后是否还会接收到删除事件。
+
+import watch
+
+func main(...) as int
+    string work = dir.temp(prefix="xlang-watch-file-")
+    string target = path.join(work, "queue.txt")
+    try
+        auto watcher = watch.create()
+        int index = watcher.add(target)
+        println(watcher.poll() == "")
+        assert file.writeText(target, "ready")
+        println(watcher.poll() == "CREATED:" + target)
+        println(watcher.poll() == "")
+        assert file.delete(target)
+        println(watcher.poll() == "DELETED:" + target)
+        assert watcher.remove(index)
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

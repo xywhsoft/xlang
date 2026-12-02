@@ -1,0 +1,9 @@
+// xl run examples/learn/extlibs/crontab/01_validate_schedule.xl
+// 需要 Windows 的 crontab 1.0.0。预期输出 true、false。
+// 练习：把第二条规则的分钟改成 59，再验证一次。
+
+import crontab
+
+// 五列依次是分钟、小时、日、月、星期。每小时第 15 分钟是有效时间。
+println(crontab.isValid("15 * * * *"))
+println(crontab.isValid("60 * * * *"))

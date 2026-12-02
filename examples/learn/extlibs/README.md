@@ -179,6 +179,45 @@
 - [从终端样式文本提取纯文本](ansi/01_strip_style.xl)
 - [计算有颜色的文字占几列](ansi/02_display_width.xl)
 
+### Progress 1.0.0（Windows）
+
+- [按完成的条目推进进度](progress/01_advance_work_items.xl)
+- [设置宽度并渲染单行进度](progress/02_render_progress_line.xl)
+
+## 调度、文件变化与前台服务（Windows）
+
+各课使用固定时间、临时文件或本进程，实例锁课可自行启动一个短时子进程。
+
+### crontab 1.0.0
+
+时间戳按本地日历解释。前两课使用分钟字段，第三课用日期和星期组合观察匹配与不可达的情况。
+
+- [辨认有效的定时规则](crontab/01_validate_schedule.xl)
+- [从时间戳查找下一次调度时间](crontab/02_find_next_minute.xl)
+- [区分语法有效的规则和可达日期](crontab/03_distinguish_valid_and_reachable.xl)
+
+### Watch 1.0.0
+
+- [轮询文件的创建和删除](watch/01_poll_created_file.xl)
+- [从目录事件观察同长度的文件改动](watch/02_detect_directory_change.xl)
+
+### daemon 1.0.0
+
+- [写入和释放前台服务的 PID 文件](daemon/01_manage_pid_file.xl)
+- [在批次边界响应停止请求](daemon/02_request_cooperative_stop.xl)
+
+### singleinstance 1.0.0
+
+- [按名称获取并释放实例锁](singleinstance/01_hold_and_release_lock.xl)
+- [让子进程观察锁冲突，再重试](singleinstance/02_retry_after_other_process_releases.xl)
+
+## 本机状态与遥测数据（Windows）
+
+- Procps 1.0.0：[在快照中查找当前进程](procps/01_find_current_process.xl)，[区分 RSS 读数和不可用状态](procps/02_handle_unavailable_process_memory.xl)。
+- Sysinfo 1.0.0：[按字节读取系统内存容量](sysinfo/01_measure_memory_capacity.xl)。
+- Prometheus 1.0.0：[格式化有标签和无标签的指标样本](prometheus/01_format_metric_samples.xl)。课例输出指标文本，可直接核对标签和数值。
+- OpenTelemetry 1.0.0：[区分信号、跨度角色与状态](opentelemetry/01_describe_server_span.xl)，[生成固定种子的跟踪 ID 夹具](opentelemetry/02_make_trace_id_fixture.xl)。课例用本地数据演示包中用于表示遥测数据的辅助函数。
+
 ## 数据库
 
 ### SQLite 0.1.0（Windows）

@@ -1,0 +1,11 @@
+// xl run examples/learn/extlibs/opentelemetry/02_make_trace_id_fixture.xl
+// 需要 Windows 的 opentelemetry 1.0.0。预期输出 32、true、true。
+// 练习：把比较时用的第二个种子也改成 42，观察最后一行。
+
+import opentelemetry
+
+// 固定种子用于可复现的测试数据。
+string traceId = opentelemetry.genTraceId(42)
+println(string.byteLen(traceId))
+println(traceId == opentelemetry.genTraceId(42))
+println(traceId != opentelemetry.genTraceId(43))

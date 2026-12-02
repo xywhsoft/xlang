@@ -1,0 +1,11 @@
+// xl run examples/learn/extlibs/prometheus/01_format_metric_samples.xl
+// 需要 Windows 的 prometheus 1.0.0。预期输出 up 1 和带 queue 标签的一行样本。
+// 练习：把队列改为 rice，把处理数量改为 9，观察第二行。
+
+import prometheus
+
+println(prometheus.formatMetric("up", "", 1.0))
+
+// 标签参数是已格式化的内容。此处使用固定标签，不拼接外部输入。
+string labels = "queue=\"tea\""
+println(prometheus.formatMetric("processed_items_total", labels, 7.0))

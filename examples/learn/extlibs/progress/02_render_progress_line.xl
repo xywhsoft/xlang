@@ -1,0 +1,16 @@
+// xl run examples/learn/extlibs/progress/02_render_progress_line.xl
+// 需要 Windows 的 progress 1.0.0。预期输出 导入 [=====>    ]  50% (4/8)。
+// 练习：把显示宽度增加到 12，观察填充字符的变化。
+
+import progress
+
+func main(...) as int
+    auto bar = progress.create(8)
+    bar.setPrefix("导入")
+    bar.setWidth(10)
+    bar.set(4)
+
+    // render 返回字符串，由调用方决定是否以及如何输出。
+    println(bar.render())
+    return 0
+end

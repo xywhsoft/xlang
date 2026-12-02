@@ -1,0 +1,16 @@
+// xl run examples/learn/extlibs/procps/02_handle_unavailable_process_memory.xl
+// 需要 Windows 的 procps 1.0.0。预期输出 true 和 unavailable。
+// 练习：把 -1 改成当前 PID，验证可以读到自身的常驻内存。
+
+import procps
+
+int rssKiB = procps.memKb(procps.pid())
+println(rssKiB > 0)
+
+// API 用 -1 表示无法读取。这里给一个无效 PID 验证分支。
+int targetRssKiB = procps.memKb(-1)
+if targetRssKiB == -1 then
+    println("unavailable")
+else
+    println(targetRssKiB > 0)
+end

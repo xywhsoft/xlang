@@ -1,0 +1,20 @@
+// xl run examples/learn/extlibs/singleinstance/01_hold_and_release_lock.xl
+// 需要 Windows 的 singleinstance 1.0.0。预期输出 true、true、false。
+// 练习：在释放后用同一名称再获取一次，并在退出前释放。
+
+import singleinstance
+
+func main(...) as int
+    string lockName = "xlang-lesson-" + crypto.randomString(20)
+    bool acquired = singleinstance.acquire(lockName)
+    println(acquired)
+    if acquired then
+        try
+            println(singleinstance.isAcquired())
+        finally
+            singleinstance.release()
+        end
+    end
+    println(singleinstance.isAcquired())
+    return 0
+end

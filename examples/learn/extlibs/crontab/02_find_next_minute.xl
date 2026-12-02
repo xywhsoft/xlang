@@ -1,0 +1,15 @@
+// xl run examples/learn/extlibs/crontab/02_find_next_minute.xl
+// 需要 Windows 的 crontab 1.0.0。预期输出 true、10、true。
+// 练习：把起点加 5 秒，再计算距离下一整分钟还有多久。
+
+import crontab
+
+// 从数值时间计算调度点，不启动命令。
+string schedule = "* * * * *"
+int start = 1700000030
+int upcoming = crontab.next(schedule, start)
+assert upcoming > start
+// matches 只按分钟及以上的字段判断，next 返回下一次触发的整分钟。
+println(crontab.matches(schedule, start))
+println(upcoming - start)
+println(crontab.matches(schedule, upcoming))

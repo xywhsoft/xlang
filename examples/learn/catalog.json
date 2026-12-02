@@ -2198,6 +2198,227 @@
         }
       },
       {
+        "path": "extlibs/crontab/01_validate_schedule.xl",
+        "title": "辨认有效的定时规则",
+        "stdout": "true\nfalse\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "crontab",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/crontab/02_find_next_minute.xl",
+        "title": "从时间戳查找下一次调度时间",
+        "stdout": "true\n10\ntrue\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "crontab",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/crontab/03_distinguish_valid_and_reachable.xl",
+        "title": "区分语法有效的规则和可达日期",
+        "stdout": "true\n-1\ntrue\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "crontab",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/daemon/01_manage_pid_file.xl",
+        "title": "写入和释放前台服务的 PID 文件",
+        "stdout": "true\ntrue\nfalse\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "daemon",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/daemon/02_request_cooperative_stop.xl",
+        "title": "让前台任务在批次边界响应停止请求",
+        "stdout": "batch 1\nbatch 2\nstopped\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "daemon",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/procps/01_find_current_process.xl",
+        "title": "在进程快照中查找当前程序",
+        "stdout": "true\ntrue\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "procps",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/procps/02_handle_unavailable_process_memory.xl",
+        "title": "区分 RSS 读数和不可用状态",
+        "stdout": "true\nunavailable\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "procps",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/progress/01_advance_work_items.xl",
+        "title": "按完成的条目推进进度",
+        "stdout": "2\n50\nfalse\n4\ntrue\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "progress",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/progress/02_render_progress_line.xl",
+        "title": "把进度渲染成一行文本",
+        "stdout": "导入 [=====>    ]  50% (4/8)\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "progress",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/prometheus/01_format_metric_samples.xl",
+        "title": "格式化有标签和无标签的指标样本",
+        "stdout": "up 1\nprocessed_items_total{queue=\"tea\"} 7\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "prometheus",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/sysinfo/01_measure_memory_capacity.xl",
+        "title": "按字节读取系统内存容量",
+        "stdout": "true\ntrue\ntrue\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "sysinfo",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/watch/01_poll_created_file.xl",
+        "title": "轮询文件的创建和删除",
+        "stdout": "true\ntrue\ntrue\ntrue\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "watch",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/watch/02_detect_directory_change.xl",
+        "title": "通过目录轮询观察同长度的文件改动",
+        "stdout": "true\ntrue\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "watch",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/singleinstance/01_hold_and_release_lock.xl",
+        "title": "持有并释放应用实例锁",
+        "stdout": "true\ntrue\nfalse\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "singleinstance",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/singleinstance/02_retry_after_other_process_releases.xl",
+        "title": "验证跨进程锁冲突与释放后重试",
+        "stdout": "busy\nacquired\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "singleinstance",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/opentelemetry/01_describe_server_span.xl",
+        "title": "区分信号、跨度角色与状态",
+        "stdout": "traces\nserver\nerror\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "opentelemetry",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/opentelemetry/02_make_trace_id_fixture.xl",
+        "title": "生成固定种子的跟踪 ID 夹具",
+        "stdout": "32\ntrue\ntrue\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "opentelemetry",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
         "path": "extlibs/etcd/01_round_trip_key_hex.xl",
         "title": "将键转成十六进制再还原",
         "stdout": "2f73686f702fe88cb6\n/shop/茶\n",

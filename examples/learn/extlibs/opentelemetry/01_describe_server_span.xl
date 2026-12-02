@@ -1,0 +1,13 @@
+// xl run examples/learn/extlibs/opentelemetry/01_describe_server_span.xl
+// 需要 Windows 的 opentelemetry 1.0.0。预期输出 traces、server、error。
+// 练习：把状态编号改成 1，表示请求成功。
+
+import opentelemetry
+
+// 用包提供的名称为一次请求构造本地记录。
+string signal = opentelemetry.signalType(0)
+string role = opentelemetry.spanKind(1)
+string status = opentelemetry.spanStatus(2)
+println(signal)
+println(role)
+println(status)

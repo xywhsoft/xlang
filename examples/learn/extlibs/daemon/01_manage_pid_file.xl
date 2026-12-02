@@ -1,0 +1,25 @@
+// xl run examples/learn/extlibs/daemon/01_manage_pid_file.xl
+// 需要 Windows 的 daemon 1.0.0。预期输出 true、true、false。
+// 练习：用另一个前台服务对象尝试持有同一个 PID 文件，观察返回值。
+
+import daemon
+
+func main(...) as int
+    string work = dir.temp(prefix="xlang-daemon-pid-")
+    string filename = path.join(work, "worker.pid")
+    auto worker = daemon.create("worker")
+    assert worker.valid
+    try
+        assert worker.writePidFile(filename)
+        println(daemon.readPidFile(filename) == worker.pid)
+        println(worker.holdsPidFile)
+        assert worker.releasePidFile()
+        println(worker.holdsPidFile)
+    finally
+        if worker.holdsPidFile then
+            assert worker.releasePidFile()
+        end
+        assert dir.delete(work)
+    end
+    return 0
+end

@@ -6,6 +6,15 @@
 
 | 原版脚本 | 逐课入口 | 深入练习 |
 | --- | --- | --- |
+| `system/crontab.xl` | [验证定时规则](crontab/01_validate_schedule.xl)、[查找下一次调度时间](crontab/02_find_next_minute.xl)、[核对可达日期](crontab/03_distinguish_valid_and_reachable.xl) | 原版还用 `describe` 显示规则。 |
+| `system/daemon.xl` | [管理 PID 文件](daemon/01_manage_pid_file.xl)、[响应停止请求](daemon/02_request_cooperative_stop.xl) | 原版还用 PID 判断进程是否存活。 |
+| `system/procps.xl` | [查找当前进程](procps/01_find_current_process.xl)、[处理不可用的内存读数](procps/02_handle_unavailable_process_memory.xl) | 原版还读取父进程、进程名和进程计数。 |
+| `system/progress.xl` | [推进计数](progress/01_advance_work_items.xl)、[渲染一行进度](progress/02_render_progress_line.xl) | 原版在循环中逐次渲染进度条，并将完成状态重置。 |
+| `system/singleinstance.xl` | [获取实例锁](singleinstance/01_hold_and_release_lock.xl)、[观察跨进程竞争](singleinstance/02_retry_after_other_process_releases.xl) | 原版演示在获取名为 `my_app` 的锁失败时退出。 |
+| `system/sysinfo.xl` | [读取内存容量](sysinfo/01_measure_memory_capacity.xl) | 原版还列出 CPU、页大小和运行时长。 |
+| `system/watch.xl` | [轮询文件的创建和删除](watch/01_poll_created_file.xl)、[观察目录事件](watch/02_detect_directory_change.xl) | 原版以扩展包源文件为目标，从 Windows 发行目录运行可找到该文件。 |
+| `net/prometheus.xl` | [格式化指标样本](prometheus/01_format_metric_samples.xl) | 原版还查询指标类型和函数名称。 |
+| `net/opentelemetry.xl` | [辨认跨度的角色与状态](opentelemetry/01_describe_server_span.xl)、[生成 ID 夹具](opentelemetry/02_make_trace_id_fixture.xl) | 原版还查询导出器名称。 |
 | `database/leveldb.xl` | [写入并读取](leveldb/01_put_get.xl)、[区分二进制键](leveldb/03_keep_binary_keys_distinct.xl) | 原版需要将 `XLANG_KV_PATH` 指向尚未创建的数据库目录，再用同步写入和重开验证持久化。 |
 | `database/rocksdb.xl` | [重开数据库](rocksdb/01_reopen.xl)、[关闭后使用读取结果](rocksdb/03_keep_value_after_close.xl) | 原版需要将 `XLANG_KV_PATH` 指向尚未创建的数据库目录，再对含零字节的键值验证持久化。 |
 | `database/sqlite.xl` | [提交后重新打开](sqlite/04_commit_and_reopen.xl)、[写入失败后回滚](sqlite/06_rollback_after_duplicate_key.xl) | 原版还演示多种值类型与错误诊断。 |

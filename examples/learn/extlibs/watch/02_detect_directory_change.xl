@@ -1,0 +1,28 @@
+// xl run examples/learn/extlibs/watch/02_detect_directory_change.xl
+// 需要 Windows 的 watch 1.0.0。预期输出两个 true。
+// 练习：将第二次写入改为更长的文字，比较两个检查的结果。
+
+import watch
+
+func main(...) as int
+    string work = dir.temp(prefix="xlang-watch-dir-")
+    string report = path.join(work, "report.txt")
+    try
+        assert file.writeText(report, "old!")
+        auto original = file.stat(report)
+        // 先调早旧修改时间，再添加监听，无需等待文件系统时钟推进。
+        assert file.setTimes(report, modified = original.modified - 2000000)
+        auto watcher = watch.create()
+        int index = watcher.add(work)
+        assert watcher.poll() == ""
+
+        assert file.writeText(report, "new!")
+        println(file.stat(report).size == original.size)
+        // 目录事件返回目录路径。
+        println(watcher.poll() == "MODIFIED:" + work)
+        assert watcher.remove(index)
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

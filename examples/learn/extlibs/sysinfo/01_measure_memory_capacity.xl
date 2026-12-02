@@ -1,0 +1,14 @@
+// xl run examples/learn/extlibs/sysinfo/01_measure_memory_capacity.xl
+// 需要 Windows 的 sysinfo 1.0.0。预期连续输出三行 true。
+// 练习：另输出 totalBytes / 1048576，观察本机物理内存的 MiB 数。
+
+import sysinfo
+
+int totalBytes = sysinfo.memTotal()
+int availableBytes = sysinfo.memAvailable()
+int usedPercent = sysinfo.memUsagePct()
+
+// 系统读数会变化，练习用范围验证字节与百分比的单位。
+println(totalBytes > 0)
+println(availableBytes >= 0 and availableBytes <= totalBytes)
+println(usedPercent >= 0 and usedPercent <= 100)

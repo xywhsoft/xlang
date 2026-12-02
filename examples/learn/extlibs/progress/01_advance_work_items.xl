@@ -1,0 +1,19 @@
+// xl run examples/learn/extlibs/progress/01_advance_work_items.xl
+// 需要 Windows 的 progress 1.0.0。预期输出 2、50、false、4、true。
+// 练习：把第二次推进的数量改成 1，观察最终状态。
+
+import progress
+
+func main(...) as int
+    auto bar = progress.create(4)
+    bar.advance(2)
+    println(bar.current)
+    println(bar.percent)
+    println(bar.done)
+
+    // 推进超过剩余工作量时，计数停在总量上。
+    bar.advance(10)
+    println(bar.current)
+    println(bar.done)
+    return 0
+end
