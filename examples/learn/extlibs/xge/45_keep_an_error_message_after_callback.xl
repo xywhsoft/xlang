@@ -1,0 +1,22 @@
+// xl run examples/learn/extlibs/xge/45_keep_an_error_message_after_callback.xl
+// 需要 XGE 3.0.0，无需窗口或实际输入设备。
+// 预期输出 true；Missing card。
+// 试着把诊断消息改成 Missing icon，核对回调结束后读到的文本。
+
+import xge
+
+bool recoverable = false
+string message = ""
+xge.setErrorCallback(func(xge.ErrorInfo info)
+    recoverable = info.recoverable != 0
+    // 回调记录只在回调期间有效。读出的消息是一份独立字符串。
+    message = info.message ?? ""
+end)
+try
+    xge.reportError(xge.XGE_ERROR_INVALID_ARGUMENT, 1, "demo", "load", "Missing card")
+finally
+    xge.setErrorCallback(null)
+end
+
+println(recoverable)
+println(message)

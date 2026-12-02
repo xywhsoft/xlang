@@ -1,0 +1,30 @@
+// xl run examples/learn/extlibs/xge/37_ignore_small_analog_motion.xl
+// 需要 XGE 3.0.0，无需窗口或实际输入设备。
+// 预期输出 true；true。
+// 试着把死区从 0.5 降为 0.125，检查微小输入是否还能通过。
+
+import xge
+
+auto actions = xge.createActions(1, 1)
+try
+    xge.ActionBinding horizontal
+    horizontal.type = xge.XGE_ACTION_GAMEPAD_AXIS
+    horizontal.device = c_int(0)
+    horizontal.code = c_uint(0)
+    horizontal.scale = c_float(1)
+    actions.bind(0, horizontal)
+    actions.setDeadzone(0, c_float(0.5))
+
+    // 用固定采样测试动作映射，无需连接实际摇杆。
+    actions.update(func(xge.InputBinding binding) as c_float
+        return c_float(0.25)
+    end)
+    println(actions.state(0).value == c_float(0))
+
+    actions.update(func(xge.InputBinding binding) as c_float
+        return c_float(0.75)
+    end)
+    println(actions.state(0).value > c_float(0))
+finally
+    actions.close()
+end

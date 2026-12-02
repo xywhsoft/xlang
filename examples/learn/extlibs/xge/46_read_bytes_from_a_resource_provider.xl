@@ -1,0 +1,23 @@
+// xl run examples/learn/extlibs/xge/46_read_bytes_from_a_resource_provider.xl
+// 需要 XGE 3.0.0，无需窗口或实际输入设备。
+// 预期输出 3；410042。
+// 试着把字节 B 改成 C，核对末尾字节和保留的零字节。
+
+import xge
+
+xge.addResourceProvider("lesson", func(xge.ResourcePath request, xge.ResourceOutput output) as c_int
+    // 用显式长度的字节串保存中间的零字节。
+    output.set(b"A\x00B")
+    return xge.XGE_OK
+end)
+try
+    auto resource = xge.loadResource("lesson://card")
+    try
+        println(int(resource.size))
+        println(codec.hexEncode(resource.bytes))
+    finally
+        resource.close()
+    end
+finally
+    xge.resourceProviderClear()
+end

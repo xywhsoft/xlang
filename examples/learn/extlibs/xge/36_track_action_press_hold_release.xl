@@ -1,0 +1,27 @@
+// xl run examples/learn/extlibs/xge/36_track_action_press_hold_release.xl
+// 需要 XGE 3.0.0，无需窗口或实际输入设备。
+// 预期输出 true true false；true false false；false false true。
+// 试着把第二次采样改为立即松开，观察释放标记出现在哪一行。
+
+import xge
+
+auto actions = xge.createActions(1, 1)
+try
+    xge.ActionBinding jump
+    jump.type = xge.XGE_ACTION_KEY
+    jump.code = c_uint(xge.XGE_KEY_SPACE)
+    jump.scale = c_float(1)
+    actions.bind(0, jump)
+
+    // 每个值代表一帧的按键采样。pressed 和 released 只在变化的一帧出现。
+    for value in [1, 1, 0]
+        actions.update(func(xge.InputBinding binding) as c_float
+            assert binding.code == c_uint(xge.XGE_KEY_SPACE)
+            return c_float(value)
+        end)
+        auto state = actions.state(0)
+        println(string(state.down != 0) + " " + string(state.pressed != 0) + " " + string(state.released != 0))
+    end
+finally
+    actions.close()
+end

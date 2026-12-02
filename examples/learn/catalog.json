@@ -2988,6 +2988,166 @@
         "graphics": "desktop"
       },
       {
+        "path": "extlibs/xge/33_read_key_events_in_order.xl",
+        "title": "按顺序读取键盘事件",
+        "stdout": "down 65\nup 65\ntrue\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/34_retry_an_ime_read_with_more_space.xl",
+        "title": "按需扩大缓冲区再读取输入法文本",
+        "stdout": "true\n6\n输入\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/35_step_through_utf8_byte_offsets.xl",
+        "title": "沿 UTF-8 字节偏移读取码点",
+        "stdout": "65 1\n33590 4\n66 5\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/36_track_action_press_hold_release.xl",
+        "title": "区分动作的按下、持续按住与释放",
+        "stdout": "true true false\ntrue false false\nfalse false true\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/37_ignore_small_analog_motion.xl",
+        "title": "使用死区忽略微小的摇杆输入",
+        "stdout": "true\ntrue\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/38_copy_a_touch_record.xl",
+        "title": "复制触点记录后独立修改副本",
+        "stdout": "12\n24\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/39_scale_host_touch_coordinates.xl",
+        "title": "把宿主触点换算为帧缓冲像素",
+        "stdout": "30\n18\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/40_follow_a_touch_by_id.xl",
+        "title": "触点顺序改变后仍按 ID 查找",
+        "stdout": "20\n25\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/41_accept_dragged_plain_text.xl",
+        "title": "根据拖放数据的媒体类型决定是否复制",
+        "stdout": "true\nfalse\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/42_honor_allowed_drag_effects.xl",
+        "title": "只选择拖放源允许的操作",
+        "stdout": "true\nfalse\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/43_read_simulated_gamepad_state.xl",
+        "title": "设置模拟手柄状态并读取快照",
+        "stdout": "true\ntrue\n0.50\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/44_pause_a_scene_while_menu_is_open.xl",
+        "title": "弹出菜单场景时暂停原场景",
+        "stdout": "enter\npause\nresume\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/45_keep_an_error_message_after_callback.xl",
+        "title": "在回调结束后使用已复制的诊断文本",
+        "stdout": "true\nMissing card\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/46_read_bytes_from_a_resource_provider.xl",
+        "title": "从内存资源提供者读回原始字节",
+        "stdout": "3\n410042\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/47_request_a_frame_from_a_host.xl",
+        "title": "向宿主请求一帧并读取请求计数",
+        "stdout": "2\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/48_resize_a_host_canvas.xl",
+        "title": "按设备像素比更新宿主画布",
+        "stdout": "80x60\n160x120\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
         "path": "extlibs/xge3d/03_preserve_small_world_offset.xl",
         "title": "在大世界坐标中保留微小偏移",
         "stdout": "0.25\n-0.50\n",

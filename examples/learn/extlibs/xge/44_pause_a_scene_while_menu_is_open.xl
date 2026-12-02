@@ -1,0 +1,39 @@
+// xl run examples/learn/extlibs/xge/44_pause_a_scene_while_menu_is_open.xl
+// 需要 XGE 3.0.0，无需窗口或实际输入设备。
+// 预期输出 enter；pause；resume。
+// 试着把 pause 回调的输出改成 menu open，核对它出现的位置。
+
+import xge
+
+xge.init(64, 64, "Scene lifecycle", 0, xge.XGE_RUN_MANUAL)
+try
+    auto game = xge.createScene()
+    try
+        auto menu = xge.createScene()
+        try
+            game.onEnter(func() as c_int
+                println("enter")
+                return c_int(0)
+            end)
+            game.onPause(func() as c_int
+                println("pause")
+                return c_int(0)
+            end)
+            game.onResume(func() as c_int
+                println("resume")
+                return c_int(0)
+            end)
+            game.activate()
+            // 压栈保留原场景。弹出菜单后，原场景继续运行。
+            menu.push()
+            xge.popScene()
+        finally
+            xge.clearScenes()
+            menu.close()
+        end
+    finally
+        game.close()
+    end
+finally
+    xge.unit()
+end

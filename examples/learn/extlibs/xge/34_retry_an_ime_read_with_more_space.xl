@@ -1,0 +1,29 @@
+// xl run examples/learn/extlibs/xge/34_retry_an_ime_read_with_more_space.xl
+// 需要 XGE 3.0.0，无需窗口或实际输入设备。
+// 预期输出 true；6；输入。
+// 试着把组合文本改成 茶，核对重试所需的字节数。
+
+import xge
+
+xge.init(32, 32, "Composition text", c_int(xge.XGE_INIT_OFFSCREEN), xge.XGE_RUN_MANUAL)
+try
+    string composition = "输入"
+    xge.InputEventInfo event
+    event.iType = xge.XGE_EVENT_IME_UPDATE
+    event.iCursor = c_int(string.byteLen(composition))
+    xge.postInputEvent(event, composition)
+
+    auto text = Buffer()
+    auto first, pending = xge.readInputEvent(text)
+    assert first == xge.XGE_INPUT_READ_NEED_BUFFER
+    println(first == xge.XGE_INPUT_READ_NEED_BUFFER)
+    println(int(pending.iTextSize))
+
+    // 第一次读取保留待处理事件。准备足够的空间之后再读同一项。
+    assert text.resize(pending.iTextSize)
+    auto second, ready = xge.readInputEvent(text)
+    assert second == xge.XGE_INPUT_READ_READY and ready.iType == xge.XGE_EVENT_IME_UPDATE
+    println(encoding.decodeUtf8(text.toBytes()))
+finally
+    xge.unit()
+end

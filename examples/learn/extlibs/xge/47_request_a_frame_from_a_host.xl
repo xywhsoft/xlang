@@ -1,0 +1,22 @@
+// xl run examples/learn/extlibs/xge/47_request_a_frame_from_a_host.xl
+// 需要 XGE 3.0.0，无需窗口或实际输入设备。
+// 预期输出 2。
+// 试着把请求次数从 2 改为 3，核对宿主回调收到的请求数。
+
+import xge
+
+int requests = 0
+xge.setMiniProgramBridge(requestFrame=func() as c_int
+    requests += 1
+    return xge.XGE_OK
+end)
+try
+    xge.miniProgramInit()
+    // 每次请求由宿主回调接收，示例用计数验证转发。
+    for step in range(2)
+        assert xge.miniProgramRequestFrame() == xge.XGE_OK
+    end
+    println(requests)
+finally
+    xge.miniProgramUnitChecked()
+end

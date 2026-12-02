@@ -546,6 +546,35 @@ python -X utf8 tools/check_learning_examples.py --runtime release/win_x64 --aot 
 xvfb-run -a -s '-screen 0 800x600x24' env LIBGL_ALWAYS_SOFTWARE=1 python3 -X utf8 tools/check_learning_examples.py --runtime release/linux_x64 --aot --with-graphics --lesson extlibs/xge/30_read_clear_color_from_a_target.xl
 ```
 
+#### 输入队列与动作
+
+这些课程在进程内提供固定事件或采样值，无需窗口、系统输入法或实际手柄。
+
+- [按顺序读取按键和松键事件](xge/33_read_key_events_in_order.xl)
+- [扩大缓冲区后重读输入法组合文本](xge/34_retry_an_ime_read_with_more_space.xl)
+- [沿 UTF-8 字节偏移读取码点](xge/35_step_through_utf8_byte_offsets.xl)
+- [区分动作的按下、持续按住与释放](xge/36_track_action_press_hold_release.xl)
+- [为模拟摇杆输入设置死区](xge/37_ignore_small_analog_motion.xl)
+- [读回模拟手柄的按键和轴](xge/43_read_simulated_gamepad_state.xl)
+
+输入法课按 UTF-8 字节数分配缓冲区。一个 Unicode 码点可以占多个字节，偏移也随编码长度变化。[Unicode UTF-8 说明](https://www.unicode.org/faq/utf_bom.html)
+
+#### 触点与拖放
+
+- [复制触点记录后独立修改副本](xge/38_copy_a_touch_record.xl)
+- [把宿主触点换算为帧缓冲像素](xge/39_scale_host_touch_coordinates.xl)
+- [触点顺序改变后继续按 ID 查找](xge/40_follow_a_touch_by_id.xl)
+- [按拖放数据的媒体类型决定是否接受](xge/41_accept_dragged_plain_text.xl)
+- [只选择拖放源允许的操作](xge/42_honor_allowed_drag_effects.xl)
+
+#### 场景、诊断与宿主回调
+
+- [打开菜单时暂停原场景，关闭后继续](xge/44_pause_a_scene_while_menu_is_open.xl)
+- [在回调结束后读取已复制的诊断](xge/45_keep_an_error_message_after_callback.xl)
+- [从内存资源提供者读取含零字节的数据](xge/46_read_bytes_from_a_resource_provider.xl)
+- [检查帧请求是否交给宿主回调](xge/47_request_a_frame_from_a_host.xl)
+- [改变设备像素比并读回帧缓冲尺寸](xge/48_resize_a_host_canvas.xl)
+
 [XGE 原版范例对照](xge/legacy-topics.md)
 
 ### XGE3D 3.0.0

@@ -1,0 +1,18 @@
+// xl run examples/learn/extlibs/xge/38_copy_a_touch_record.xl
+// 需要 XGE 3.0.0，无需窗口或实际输入设备。
+// 预期输出 12；24。
+// 试着把 copied 的 X 坐标改成 30，核对原记录。
+
+import xge
+
+xge.TouchEvent original
+original.iCount = 1
+original.arrPoints[0].iId = uint64(7)
+original.arrPoints[0].fX = c_float(12)
+original.arrPoints[0].fY = c_float(8)
+
+// 触点记录及其固定数组按值复制。
+auto copied = original
+copied.arrPoints[0].fX = c_float(24)
+println(int(original.arrPoints[0].fX))
+println(int(copied.arrPoints[0].fX))

@@ -1,0 +1,21 @@
+// xl run examples/learn/extlibs/xge/43_read_simulated_gamepad_state.xl
+// 需要 XGE 3.0.0，无需窗口或实际输入设备。
+// 预期输出 true；true；0.50。
+// 试着把第一个轴设为 -0.5，观察读回的方向。
+
+import xge
+
+xge.GamepadState input
+input.bConnected = c_int(1)
+input.iButtons = c_uint(1)
+input.arrAxes[0] = c_float(0.5)
+try
+    // 给编号 0 的手柄提供一份本地状态，随后用同一编号读取。
+    xge.gamepadSetState(0, input)
+    auto state = xge.gamepadGetState(0)
+    println(state.bConnected != 0)
+    println((uint32(state.iButtons) & uint32(1)) != 0)
+    println(float.format(float(state.arrAxes[0]), ".2"))
+finally
+    assert xge.gamepadSetConnected(0, 0) == 0
+end

@@ -48,6 +48,22 @@
 | `egl_context.xl` | [先核对包中编译的 EGL 能力](25_query_render_backend_capabilities.xl) | 原版需要具备 EGL 能力的包和系统驱动。当前两套发行包运行时给出缺少 EGL 的提示。 |
 | `textured_quad.xl` | [把小纹理画进离屏目标](32_draw_a_texture_into_a_target.xl) | 原版为三角形带传入四个顶点，可以分别修改每点的坐标与纹理坐标。 |
 
+## 输入、场景与宿主
+
+| 原版脚本 | 逐课入口 | 深入练习 |
+| --- | --- | --- |
+| `input_events.xl` | [读取按键队列](33_read_key_events_in_order.xl)、[按需扩大文本缓冲区](34_retry_an_ime_read_with_more_space.xl) | 原版在同一个队列中读取组合文本和键盘事件。 |
+| `read_utf8.xl` | [按 UTF-8 字节偏移读取码点](35_step_through_utf8_byte_offsets.xl) | 原版还读取含零字节和四字节码点的字符串。 |
+| `input_actions.xl` | [追踪动作的按下、持续和释放](36_track_action_press_hold_release.xl)、[设置动作死区](37_ignore_small_analog_motion.xl) | 原版从一次采样和一个动作的当前值开始。 |
+| `touch_value.xl` | [复制触点记录](38_copy_a_touch_record.xl) | 原版还断言原触点在副本移动后仍保留旧坐标。 |
+| `miniprogram_touch.xl` | [把宿主坐标换算为像素](39_scale_host_touch_coordinates.xl)、[按 ID 跟踪触点](40_follow_a_touch_by_id.xl) | 原版一次提交两个触点，并查找其中一个。 |
+| `drag_event.xl` | [检查媒体类型](41_accept_dragged_plain_text.xl)、[核对源允许的操作](42_honor_allowed_drag_effects.xl) | 原版注册文本处理回调，模拟一次拖动进入。 |
+| `gamepad_state.xl` | [设置和读取模拟手柄状态](43_read_simulated_gamepad_state.xl) | 原版逐项断言连接状态、按钮和轴。 |
+| `scene_stack.xl` | [通过菜单压栈体验暂停和继续](44_pause_a_scene_while_menu_is_open.xl) | 原版还手动处理一帧，并观察栈顶菜单的绘制回调。 |
+| `error_callback.xl` | [回调结束后读取诊断文本](45_keep_an_error_message_after_callback.xl) | 原版捕获一次诊断并检查独立保存的消息。 |
+| `resource_provider.xl` | [从内存资源读回原始字节](46_read_bytes_from_a_resource_provider.xl) | 原版查询一个资源 URI，并将资源正文解码成文本。 |
+| `miniprogram_bridge.xl` | [转发帧请求](47_request_a_frame_from_a_host.xl)、[改变宿主画布的像素尺寸](48_resize_a_host_canvas.xl) | 原版还把资源读取和音频命令交给宿主回调。 |
+
 ## 音频
 
 | 原版脚本 | 逐课入口 | 深入练习 |

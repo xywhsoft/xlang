@@ -1,0 +1,20 @@
+// xl run examples/learn/extlibs/xge/48_resize_a_host_canvas.xl
+// 需要 XGE 3.0.0，无需窗口或实际输入设备。
+// 预期输出 80x60；160x120。
+// 试着把更新后的设备像素比从 2 改成 3，核对第二行的像素尺寸。
+
+import xge
+
+func printFramebufferSize()
+    println(string(int(xge.getWidth())) + "x" + string(int(xge.getHeight())))
+end
+
+assert xge.miniProgramInitSimple(80, 60, c_float(1)) == xge.XGE_OK
+try
+    printFramebufferSize()
+    // 宿主逻辑尺寸保持一致。设备像素比决定帧缓冲像素数。
+    assert xge.miniProgramResize(80, 60, c_float(2)) == xge.XGE_OK
+    printFramebufferSize()
+finally
+    xge.miniProgramUnit()
+end

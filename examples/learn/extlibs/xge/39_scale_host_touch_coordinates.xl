@@ -1,0 +1,32 @@
+// xl run examples/learn/extlibs/xge/39_scale_host_touch_coordinates.xl
+// 需要 XGE 3.0.0，无需窗口或实际输入设备。
+// 预期输出 30；18。
+// 试着把设备像素比从 2 改成 3，核对两轴坐标。
+
+import xge
+
+xge.init(160, 120, "Touch coordinates", 0, xge.XGE_RUN_MANUAL)
+try
+    assert xge.miniProgramInitSimple(160, 120, c_float(2)) == xge.XGE_OK
+    try
+        xge.MiniprogramTouch touch
+        touch.iId = uint64(21)
+        touch.fX = c_float(15)
+        touch.fY = c_float(9)
+        array<xge.MiniprogramTouch> touches = [touch]
+        assert xge.miniProgramTouch(xge.XGE_TOUCH_BEGIN, touches) == xge.XGE_OK
+        try
+            auto status, point = xge.touchFind(touch.iId)
+            assert status == xge.XGE_OK
+            // XGE 把宿主坐标乘以设备像素比。
+            println(int(point.fX))
+            println(int(point.fY))
+        finally
+            assert xge.miniProgramTouch(xge.XGE_TOUCH_END, touches) == xge.XGE_OK
+        end
+    finally
+        xge.miniProgramUnit()
+    end
+finally
+    xge.unit()
+end

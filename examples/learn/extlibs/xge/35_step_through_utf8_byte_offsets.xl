@@ -1,0 +1,18 @@
+// xl run examples/learn/extlibs/xge/35_step_through_utf8_byte_offsets.xl
+// 需要 XGE 3.0.0，无需窗口或实际输入设备。
+// 预期输出 65 1；33590 4；66 5。
+// 试着把 茶 改成 🙂，核对码点和后续字节偏移。
+
+import xge
+
+string text = "A茶B"
+c_size offset = 0
+// nextOffset 指向下一个码点的首字节，读到结尾时偏移不再前进。
+while true
+    auto codepoint, nextOffset = xge.readUtf8(text, offset)
+    if nextOffset == offset then
+        break
+    end
+    println(string(uint32(codepoint)) + " " + string(uint64(nextOffset)))
+    offset = nextOffset
+end

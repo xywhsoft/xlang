@@ -1,0 +1,38 @@
+// xl run examples/learn/extlibs/xge/40_follow_a_touch_by_id.xl
+// 需要 XGE 3.0.0，无需窗口或实际输入设备。
+// 预期输出 20；25。
+// 试着把右触点移动后的 X 改为 30，核对 ID 22 对应的位置。
+
+import xge
+
+xge.init(160, 120, "Track a touch", 0, xge.XGE_RUN_MANUAL)
+try
+    assert xge.miniProgramInitSimple(160, 120, c_float(1)) == xge.XGE_OK
+    try
+        xge.MiniprogramTouch left
+        left.iId = uint64(21)
+        left.fX = c_float(10)
+        xge.MiniprogramTouch right
+        right.iId = uint64(22)
+        right.fX = c_float(20)
+        assert xge.miniProgramTouch(xge.XGE_TOUCH_BEGIN, [left, right]) == xge.XGE_OK
+        try
+            auto started, before = xge.touchFind(right.iId)
+            assert started == xge.XGE_OK
+            println(int(before.fX))
+
+            right.fX = c_float(25)
+            // 下一批触点顺序变了。ID 仍然标识同一根手指。
+            assert xge.miniProgramTouch(xge.XGE_TOUCH_MOVE, [right, left]) == xge.XGE_OK
+            auto moved, after = xge.touchFind(right.iId)
+            assert moved == xge.XGE_OK
+            println(int(after.fX))
+        finally
+            assert xge.miniProgramTouch(xge.XGE_TOUCH_END, [right, left]) == xge.XGE_OK
+        end
+    finally
+        xge.miniProgramUnit()
+    end
+finally
+    xge.unit()
+end

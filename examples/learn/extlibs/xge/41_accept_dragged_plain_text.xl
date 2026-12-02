@@ -1,0 +1,34 @@
+// xl run examples/learn/extlibs/xge/41_accept_dragged_plain_text.xl
+// 需要 XGE 3.0.0，无需窗口或实际输入设备。
+// 预期输出 true；false。
+// 试着把第二个数据项也改成 text/plain，观察它是否被接受。
+
+import xge
+from xge import CallbackDataObject as DragData
+
+func acceptPlainText(xge.DragEvent event) as c_uint
+    if event.data != null then
+        auto data = event.data as DragData
+        if data.has("text/plain") != 0 then
+            return c_uint(xge.XGE_DRAG_EFFECT_COPY)
+        end
+    end
+    return c_uint(xge.XGE_DRAG_EFFECT_NONE)
+end
+
+xge.setDragCallback(acceptPlainText)
+try
+    c_uint copy = c_uint(xge.XGE_DRAG_EFFECT_COPY)
+    for format in ["text/plain", "text/html"]
+        auto payload = xge.createDataObject()
+        try
+            payload.set(format, "tea")
+            auto effect = xge.dispatchDragEvent(xge.XGE_DRAG_EVENT_ENTER, payload, allowedEffects=copy)
+            println(effect == copy)
+        finally
+            payload.close()
+        end
+    end
+finally
+    xge.setDragCallback(null)
+end

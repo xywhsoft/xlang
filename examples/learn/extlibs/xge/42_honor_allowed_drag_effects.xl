@@ -1,0 +1,31 @@
+// xl run examples/learn/extlibs/xge/42_honor_allowed_drag_effects.xl
+// 需要 XGE 3.0.0，无需窗口或实际输入设备。
+// 预期输出 true；false。
+// 试着让第二次派发同时允许复制与移动，再比较两次的选择。
+
+import xge
+
+func chooseCopy(xge.DragEvent event) as c_uint
+    uint32 copy = uint32(xge.XGE_DRAG_EFFECT_COPY)
+    // allowedEffects 是位掩码。目标只选择源已允许的操作。
+    if (uint32(event.allowedEffects) & copy) != 0 then
+        return c_uint(copy)
+    end
+    return c_uint(xge.XGE_DRAG_EFFECT_NONE)
+end
+
+auto payload = xge.createDataObject()
+try
+    payload.set("text/plain", "tea")
+    c_uint copy = c_uint(xge.XGE_DRAG_EFFECT_COPY)
+    c_uint move = c_uint(xge.XGE_DRAG_EFFECT_MOVE)
+    xge.setDragCallback(chooseCopy)
+    try
+        println(xge.dispatchDragEvent(xge.XGE_DRAG_EVENT_ENTER, payload, allowedEffects=copy) == copy)
+        println(xge.dispatchDragEvent(xge.XGE_DRAG_EVENT_ENTER, payload, allowedEffects=move) == copy)
+    finally
+        xge.setDragCallback(null)
+    end
+finally
+    payload.close()
+end

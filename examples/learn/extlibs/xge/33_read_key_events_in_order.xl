@@ -1,0 +1,32 @@
+// xl run examples/learn/extlibs/xge/33_read_key_events_in_order.xl
+// 需要 XGE 3.0.0，无需窗口或实际输入设备。
+// 预期输出 down 65；up 65；true。
+// 试着把 keyCode 改为 66，核对队列中的两个事件。
+
+import xge
+
+xge.init(32, 32, "Input queue", c_int(xge.XGE_INIT_OFFSCREEN), xge.XGE_RUN_MANUAL)
+try
+    c_int keyCode = 65
+    xge.InputEventInfo event
+    event.iKey = keyCode
+    event.iType = xge.XGE_EVENT_KEY_DOWN
+    xge.postInputEvent(event)
+    event.iType = xge.XGE_EVENT_KEY_UP
+    xge.postInputEvent(event)
+
+    // 键盘事件没有附带文本，可以使用空缓冲区。
+    auto buffer = Buffer()
+    auto readyDown, down = xge.readInputEvent(buffer)
+    assert readyDown == xge.XGE_INPUT_READ_READY and down.iType == xge.XGE_EVENT_KEY_DOWN
+    println("down " + string(int(down.iKey)))
+
+    auto readyUp, up = xge.readInputEvent(buffer)
+    assert readyUp == xge.XGE_INPUT_READ_READY and up.iType == xge.XGE_EVENT_KEY_UP
+    println("up " + string(int(up.iKey)))
+
+    auto status, unused = xge.readInputEvent(buffer)
+    println(status == xge.XGE_INPUT_READ_EMPTY)
+finally
+    xge.unit()
+end
