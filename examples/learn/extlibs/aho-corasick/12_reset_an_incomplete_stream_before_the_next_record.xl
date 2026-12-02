@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/extlibs/aho-corasick/12_reset_an_incomplete_stream_before_the_next_record.xl
+// 需要 Windows x64 发行目录中的 aho_corasick 1.0.0（ABI 1）。
+// 预期逐行输出 4、0、2。在第一块开头再加一个 x，观察重置后的匹配位置。
+
+import aho_corasick
+
+from aho_corasick import Match
+
+func main(...) as int
+    auto words = aho_corasick.create(["tea"])
+    auto stream = words.scanner()
+    assert stream.feed("xxte", func(Match item) as bool => true)
+    println(stream.offset)
+    stream.reset()
+    println(stream.offset)
+    assert stream.feed("a tea", func(Match item) as bool
+        println(item.start)
+        return true
+    end)
+    return 0
+end

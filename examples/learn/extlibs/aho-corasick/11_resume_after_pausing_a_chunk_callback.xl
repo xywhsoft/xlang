@@ -1,0 +1,26 @@
+// 运行 xl run examples/learn/extlibs/aho-corasick/11_resume_after_pausing_a_chunk_callback.xl
+// 需要 Windows x64 发行目录中的 aho_corasick 1.0.0（ABI 1）。
+// 预期逐行输出 0、false、true、3、true、false。在两个 go 之间多放一个空格，核对恢复后报告的位置。
+
+import aho_corasick
+
+from aho_corasick import Match
+
+func main(...) as int
+    auto words = aho_corasick.create(["go"])
+    auto stream = words.scanner()
+    bool complete = stream.feed("go go", func(Match item) as bool
+        println(item.start)
+        return false
+    end)
+    println(complete)
+    println(stream.pending)
+
+    bool resumed = stream.resume(func(Match item) as bool
+        println(item.start)
+        return true
+    end)
+    println(resumed)
+    println(stream.pending)
+    return 0
+end

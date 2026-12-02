@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/extlibs/bloom/05_clear_a_clone_without_changing_the_original.xl
+// 需要 Windows x64 发行目录中的 Bloom 1.0.0（ABI 1）。
+// 预期逐行输出 false、true、0、1。清空后把 tea 加回副本，观察两份结果。
+
+import bloom
+
+func main(...) as int
+    auto original = bloom.create(128)
+    original.add("tea")
+    auto copy = original.clone()
+    copy.clear()
+    println(copy.contains("tea"))
+    println(original.contains("tea"))
+    println(copy.count)
+    println(original.count)
+    return 0
+end

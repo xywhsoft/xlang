@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/extlibs/bloom/12_compare_fill_based_estimates_after_a_duplicate.xl
+// 需要 Windows x64 发行目录中的 Bloom 1.0.0（ABI 1）。
+// 预期逐行输出 true、true、2。第二次插入时换成 rice，比较基数与误判率估计。
+
+import bloom
+
+func main(...) as int
+    auto filter = bloom.create(128)
+    filter.add("tea")
+    int estimated = filter.estimatedCount()
+    float probability = filter.estimatedFpp()
+
+    filter.add("tea")
+    println(filter.estimatedCount() == estimated)
+    println(filter.estimatedFpp() == probability)
+    println(filter.count)
+    return 0
+end

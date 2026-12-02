@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/extlibs/bloom/10_remove_two_recorded_insertions_one_at_a_time.xl
+// 需要 Windows x64 发行目录中的 Bloom 1.0.0（ABI 1）。
+// 预期逐行输出 true、false。把最后一次 remove 改成 add，观察筛查结果。
+
+import bloom
+
+func main(...) as int
+    auto filter = bloom.createCounting(128)
+    filter.add("entry")
+    filter.add("entry")
+
+    // 应用记录了这两次插入，因此可以分别删除。
+    filter.remove("entry")
+    println(filter.contains("entry"))
+    filter.remove("entry")
+    println(filter.contains("entry"))
+    return 0
+end

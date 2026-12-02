@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/extlibs/aho-corasick/04_build_a_matcher_from_added_patterns.xl
+// 需要 Windows x64 发行目录中的 aho_corasick 1.0.0（ABI 1）。
+// 预期逐行输出 false、true、2、true。把第二个模式改成 notice，再查找包含 warn 的文本。
+
+import aho_corasick
+
+func main(...) as int
+    auto words = aho_corasick.create()
+    words.addPattern("warn")
+    words.addPattern("error")
+    println(words.built)
+    words.build()
+    println(words.built)
+    println(words.patternCount)
+    println(words.contains("warn: disk"))
+    return 0
+end

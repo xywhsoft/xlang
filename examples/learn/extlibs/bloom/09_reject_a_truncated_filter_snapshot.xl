@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/extlibs/bloom/09_reject_a_truncated_filter_snapshot.xl
+// 需要 Windows x64 发行目录中的 Bloom 1.0.0（ABI 1）。
+// 预期逐行输出 invalid state、true。把 shortState 改为完整 state，比较两次恢复。
+
+import bloom
+
+func main(...) as int
+    auto filter = bloom.create(128)
+    filter.add("tea")
+    string state = filter.serialize()
+    string shortState = string.slice(state, 0, string.byteLen(state) - 2)
+    try
+        auto restored = bloom.deserialize(shortState)
+        println(restored.contains("tea"))
+    catch ValueError error
+        println("invalid state")
+    end
+    println(bloom.deserialize(state).contains("tea"))
+    return 0
+end

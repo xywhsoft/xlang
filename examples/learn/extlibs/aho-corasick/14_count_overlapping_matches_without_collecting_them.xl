@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/aho-corasick/14_count_overlapping_matches_without_collecting_them.xl
+// 需要 Windows x64 发行目录中的 aho_corasick 1.0.0（ABI 1）。
+// 预期逐行输出 5、true。把文本换成 aa，比较新的总命中数。
+
+import aho_corasick
+
+func main(...) as int
+    auto words = aho_corasick.create(["a", "aa"])
+    println(words.count("aaa"))
+    println(words.contains("aaa"))
+    return 0
+end

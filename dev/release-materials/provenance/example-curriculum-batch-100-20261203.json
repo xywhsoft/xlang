@@ -1,0 +1,69 @@
+{
+  "schema": "xlang-curriculum-acceptance-summary-1",
+  "originalSchema": 1,
+  "curriculum": "examples/learn",
+  "date": "2026-12-03",
+  "batch": 100,
+  "previousReceipt": "dev/release-materials/provenance/example-curriculum-batch-99-20261203.json",
+  "externalPublishPerformed": false,
+  "qualifiedLessonsRetainedFromPreviousReceipt": {
+    "win_x64": 1262,
+    "linux_x64": 837
+  },
+  "newLessonsRetested": {
+    "win_x64": 26,
+    "linux_x64": 0
+  },
+  "newWindowsLessons": [
+    "extlibs/aho-corasick/03_compare_search_order_with_scan_order.xl",
+    "extlibs/aho-corasick/04_build_a_matcher_from_added_patterns.xl",
+    "extlibs/aho-corasick/05_handle_a_missing_first_match.xl",
+    "extlibs/aho-corasick/06_observe_the_ascii_case_folding_boundary.xl",
+    "extlibs/aho-corasick/07_replace_overlapping_and_adjacent_matches.xl",
+    "extlibs/aho-corasick/08_highlight_one_overlapping_span.xl",
+    "extlibs/aho-corasick/09_mask_unicode_matches_by_character_count.xl",
+    "extlibs/aho-corasick/10_replace_the_longest_match_at_each_leftmost_position.xl",
+    "extlibs/aho-corasick/11_resume_after_pausing_a_chunk_callback.xl",
+    "extlibs/aho-corasick/12_reset_an_incomplete_stream_before_the_next_record.xl",
+    "extlibs/aho-corasick/13_retry_a_chunk_within_the_input_budget.xl",
+    "extlibs/aho-corasick/14_count_overlapping_matches_without_collecting_them.xl",
+    "extlibs/bloom/03_observe_that_count_tracks_insert_calls.xl",
+    "extlibs/bloom/04_compare_all_and_any_queries.xl",
+    "extlibs/bloom/05_clear_a_clone_without_changing_the_original.xl",
+    "extlibs/bloom/06_restore_a_filter_from_its_serialized_state.xl",
+    "extlibs/bloom/07_merge_compatible_filters_without_adding_counts.xl",
+    "extlibs/bloom/08_keep_the_left_filter_when_dimensions_differ.xl",
+    "extlibs/bloom/09_reject_a_truncated_filter_snapshot.xl",
+    "extlibs/bloom/10_remove_two_recorded_insertions_one_at_a_time.xl",
+    "extlibs/bloom/11_restore_counting_state_before_removing_an_entry.xl",
+    "extlibs/bloom/12_compare_fill_based_estimates_after_a_duplicate.xl"
+  ],
+  "newPortableLessons": [],
+  "linuxRegressionLessons": [],
+  "runnerSourceSha256": "10fe8d5f61c0d8cbe2c45b47d241e865b73b94ca3014577b33c8d61970baec39",
+  "inventorySourceSha256": "e445570a7715ed09bc040509f3985fc0914fa2b39508d00da9ad1a1e39f5164b",
+  "exerciseResults": {
+    "win_x64": {
+      "exercises": 26,
+      "check": {
+        "passed": 26,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 26,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 26,
+        "failed": 0
+      }
+    }
+  },
+  "originalReport": {
+    "path": "dev/release-materials/provenance/example-curriculum-batch-100-20261203.json",
+    "gitBlob": "5a481fce0319f43c48664fea04e3fc3dcf5db8d4",
+    "bytes": 1162520,
+    "sha256": "acc45a14ab52541afeb29d3763a8bca703aca880f3ca8603cabc6b77f1c9f8c4",
+    "materialsIndex": "dev/release-materials/curriculum-acceptance-materials-index.json"
+  }
+}

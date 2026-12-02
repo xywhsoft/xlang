@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/aho-corasick/07_replace_overlapping_and_adjacent_matches.xl
+// 需要 Windows x64 发行目录中的 aho_corasick 1.0.0（ABI 1）。
+// 预期逐行输出 z**q。把替换文本换成 _，观察仍会生成两处替换。
+
+import aho_corasick
+
+func main(...) as int
+    auto words = aho_corasick.create(["ab", "bc", "de"])
+    // ab 和 bc 重叠。合并后的 abc 与 de 相邻。
+    println(words.replace("zabcdeq", "*"))
+    return 0
+end

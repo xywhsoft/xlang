@@ -9549,6 +9549,174 @@
       ]
     },
     {
+      "path": "extlibs/aho-corasick/03_compare_search_order_with_scan_order.xl",
+      "title": "比较排序结果与即时回调的顺序",
+      "stdout": "search=abc\nsearch=b\nscan=b\nscan=abc\n",
+      "stderr": "",
+      "extension": {
+        "name": "aho_corasick",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/aho-corasick/04_build_a_matcher_from_added_patterns.xl",
+      "title": "逐项添加模式并显式构建",
+      "stdout": "false\ntrue\n2\ntrue\n",
+      "stderr": "",
+      "extension": {
+        "name": "aho_corasick",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/aho-corasick/05_handle_a_missing_first_match.xl",
+      "title": "处理首个匹配返回的空值",
+      "stdout": "tea\nno match\n",
+      "stderr": "",
+      "extension": {
+        "name": "aho_corasick",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/aho-corasick/06_observe_the_ascii_case_folding_boundary.xl",
+      "title": "核对大小写忽略的 ASCII 边界",
+      "stdout": "true\nfalse\n",
+      "stderr": "",
+      "extension": {
+        "name": "aho_corasick",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/aho-corasick/07_replace_overlapping_and_adjacent_matches.xl",
+      "title": "替换重叠与相邻的命中区间",
+      "stdout": "z**q\n",
+      "stderr": "",
+      "extension": {
+        "name": "aho_corasick",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/aho-corasick/08_highlight_one_overlapping_span.xl",
+      "title": "用一对标记包围重叠区间",
+      "stdout": "z<abc>q\n",
+      "stderr": "",
+      "extension": {
+        "name": "aho_corasick",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/aho-corasick/09_mask_unicode_matches_by_character_count.xl",
+      "title": "按 Unicode 标量数遮盖命中文本",
+      "stdout": "甲###界\n",
+      "stderr": "",
+      "extension": {
+        "name": "aho_corasick",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/aho-corasick/10_replace_the_longest_match_at_each_leftmost_position.xl",
+      "title": "在左侧起点选择最长匹配再执行替换",
+      "stdout": "z[abc] [a]\n",
+      "stderr": "",
+      "extension": {
+        "name": "aho_corasick",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/aho-corasick/11_resume_after_pausing_a_chunk_callback.xl",
+      "title": "暂停后继续交付同一块里的命中",
+      "stdout": "0\nfalse\ntrue\n3\ntrue\nfalse\n",
+      "stderr": "",
+      "extension": {
+        "name": "aho_corasick",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/aho-corasick/12_reset_an_incomplete_stream_before_the_next_record.xl",
+      "title": "重置扫描器后从新记录起点计数",
+      "stdout": "4\n0\n2\n",
+      "stderr": "",
+      "extension": {
+        "name": "aho_corasick",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/aho-corasick/13_retry_a_chunk_within_the_input_budget.xl",
+      "title": "分块超出字节预算后缩短输入再试",
+      "stdout": "input limit\n1\nab\n",
+      "stderr": "",
+      "extension": {
+        "name": "aho_corasick",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/aho-corasick/14_count_overlapping_matches_without_collecting_them.xl",
+      "title": "统计重叠命中而不构造结果数组",
+      "stdout": "5\ntrue\n",
+      "stderr": "",
+      "extension": {
+        "name": "aho_corasick",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
       "path": "extlibs/ansi/01_strip_style.xl",
       "title": "从终端样式文本提取纯文本",
       "stdout": "ready\n",
@@ -9655,6 +9823,146 @@
       "extension": {
         "name": "bloom",
         "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/bloom/03_observe_that_count_tracks_insert_calls.xl",
+      "title": "观察重复插入也增加本地计数",
+      "stdout": "2\ntrue\n",
+      "stderr": "",
+      "extension": {
+        "name": "bloom",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/bloom/04_compare_all_and_any_queries.xl",
+      "title": "比较全部可能存在与至少一项可能存在",
+      "stdout": "false\ntrue\n",
+      "stderr": "",
+      "extension": {
+        "name": "bloom",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/bloom/05_clear_a_clone_without_changing_the_original.xl",
+      "title": "清空独立副本并核对原过滤器",
+      "stdout": "false\ntrue\n0\n1\n",
+      "stderr": "",
+      "extension": {
+        "name": "bloom",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/bloom/06_restore_a_filter_from_its_serialized_state.xl",
+      "title": "从序列化状态恢复成员筛查",
+      "stdout": "true\ntrue\n2\n",
+      "stderr": "",
+      "extension": {
+        "name": "bloom",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/bloom/07_merge_compatible_filters_without_adding_counts.xl",
+      "title": "合并兼容过滤器并检查本地计数",
+      "stdout": "true\ntrue\ntrue\n1\n",
+      "stderr": "",
+      "extension": {
+        "name": "bloom",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/bloom/08_keep_the_left_filter_when_dimensions_differ.xl",
+      "title": "拒绝维度不同的过滤器合并",
+      "stdout": "false\ntrue\n",
+      "stderr": "",
+      "extension": {
+        "name": "bloom",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/bloom/09_reject_a_truncated_filter_snapshot.xl",
+      "title": "拒绝截断状态并恢复完整快照",
+      "stdout": "invalid state\ntrue\n",
+      "stderr": "",
+      "extension": {
+        "name": "bloom",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/bloom/10_remove_two_recorded_insertions_one_at_a_time.xl",
+      "title": "逐次移除已知插入的计数项",
+      "stdout": "true\nfalse\n",
+      "stderr": "",
+      "extension": {
+        "name": "bloom",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/bloom/11_restore_counting_state_before_removing_an_entry.xl",
+      "title": "恢复计数状态后删除一份已知插入",
+      "stdout": "true\nfalse\n",
+      "stderr": "",
+      "extension": {
+        "name": "bloom",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/bloom/12_compare_fill_based_estimates_after_a_duplicate.xl",
+      "title": "观察重复插入与填充估计的关系",
+      "stdout": "true\ntrue\n2\n",
+      "stderr": "",
+      "extension": {
+        "name": "bloom",
+        "version": "1.0.0",
+        "abiVersion": "1"
       },
       "platforms": [
         "win_x64"

@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/aho-corasick/09_mask_unicode_matches_by_character_count.xl
+// 需要 Windows x64 发行目录中的 aho_corasick 1.0.0（ABI 1）。
+// 预期逐行输出 甲###界。把遮盖符改成 *，核对仍输出三个遮盖符。
+
+import aho_corasick
+
+func main(...) as int
+    auto words = aho_corasick.create(["你好", "好世"])
+    // 重叠命中覆盖三个 Unicode 标量。
+    println(words.mask("甲你好世界", "#"))
+    return 0
+end

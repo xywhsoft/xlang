@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/extlibs/bloom/11_restore_counting_state_before_removing_an_entry.xl
+// 需要 Windows x64 发行目录中的 Bloom 1.0.0（ABI 1）。
+// 预期逐行输出 true、false。在保存前多增加一次插入，观察两次删除之后的结果。
+
+import bloom
+
+func main(...) as int
+    auto original = bloom.createCounting(128)
+    original.add("entry")
+    original.add("entry")
+
+    auto restored = bloom.deserializeCounting(original.serialize())
+    restored.remove("entry")
+    println(restored.contains("entry"))
+    restored.remove("entry")
+    println(restored.contains("entry"))
+    return 0
+end

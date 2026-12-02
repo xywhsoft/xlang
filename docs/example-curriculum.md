@@ -273,6 +273,8 @@ python -X utf8 tools/check_learning_examples.py --aot --with-local-services --le
 
 第九十九批新增十六节文本处理课。ANSI 从样式复位和颜色参数走到组合符列宽、对齐和提取明文。Chardet 从字节顺序和空输入走到校验 UTF-8 及读取带 BOM 的文件。vCard 和 YAML 各增加一节，分别生成多个邮箱字段、保留 YAML 引号值中的井号。Windows 的四份原版脚本补上短课入口。 [ANSI 课程](../examples/learn/extlibs/ansi/README.md) · [Chardet 课程](../examples/learn/extlibs/chardet/README.md)
 
+第一百批在 Windows 新增二十二节算法课。Aho-Corasick 从排序结果、即时回调和字节偏移推进到重叠替换、按标量遮盖、暂停恢复和分块字节预算。Bloom 从核对候选命中推进到独立副本、状态恢复、兼容合并和计数版逐次删除。两个基础原版新增逐课入口，两个完整原版补上对应的深入短课。 [Aho-Corasick 课程](../examples/learn/extlibs/aho-corasick/README.md) · [Bloom 课程](../examples/learn/extlibs/bloom/README.md)
+
 ## 两平台覆盖核对
 
 在两平台发行目录都就绪后，从仓库根目录运行库存工具。
@@ -287,7 +289,7 @@ python -X utf8 tools/learning_inventory.py --report build/learning-examples/cove
 
 | 本地发行目录 | 语言特性 | 标准库 | 扩展库课程 | 有课的公开包 | 旧脚本已链接 / 总数 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Windows x64 | 110 | 175 | 981 | 204 / 208 | 592 / 806 |
+| Windows x64 | 110 | 175 | 1003 | 204 / 208 | 594 / 806 |
 | Linux x64 | 110 | 175 | 552 | 33 / 33 | 218 / 328 |
 
 Shellwords 课逐项读取原生返回的参数数组。动态数组的整体相等比较仍有独立的已知问题。 [Shellwords 包验收记录](../dev/release-materials/provenance/shellwords-extension-runtime-20261202.json)
@@ -328,7 +330,9 @@ BSON 短课使用各平台实际安装的 3.0.0（ABI 1）包。文件课验收�
 
 ANSI 课程以纯文本和布尔值核对列宽及控制序列，可直接读取日志中的预期输出。Chardet 只在当前 Windows 发行目录提供，课程用 `Buffer` 校验包含零字节的输入，文件课验证 BOM 识别和正文解码。vCard 原版验收还核对了保存结果的 CRLF。 [文本处理验收记录](../dev/release-materials/provenance/example-curriculum-batch-99-20261203.json)
 
-Windows 的 13 份原版入门教程、38 份[语言速查范例](../examples/learn/language/quick-reference-topics.md)、69 份[标准库专题](../examples/learn/stdlib/legacy-topics.md)、214 份[扩展专题](../examples/learn/extlibs/legacy-topics.md)、9 份[综合应用](../examples/learn/stdlib/legacy-apps.md)和 6 份 HTTP 应用脚本已有课程链接。旧 HTTP 应用仍保留已记录的编译失败。两平台已有 52 份 [XGE 几何、图像、渲染、输入、粒子、音频和字体原版范例对照](../examples/learn/extlibs/xge/legacy-topics.md)，以及 28 份 [XGE3D 原版范例对照](../examples/learn/extlibs/xge3d/legacy-topics.md)。两平台各有 110 份 [XUI 原版范例对照](../examples/learn/extlibs/xui/legacy-topics.md)，涵盖控件、代码编辑、文档模型、图片资源和终端。Windows 另有 27 份[图册对照](../examples/learn/extlibs/xui/control-states/legacy-windows-gallery.md)和 1 份[无窗口文档范例对照](../examples/learn/extlibs/xui/document-view/legacy-windows-headless.md)。Linux 的 24 份旧扩展脚本已有[原版扩展范例对照](../examples/learn/extlibs/legacy-linux.md)，原版 Redis 数据操作仍需专用本机服务。两端其余旧脚本按原目录列出，例如回归套件和图形范例。
+Aho-Corasick 和 Bloom 新课在 `main` 内持有自动机、扫描器和过滤器。Windows 的 Aho-Corasick 基础原版可用 JIT 运行，其独立程序在输出完成后报 `RuntimeError`。Linux 发行目录尚无两包。在隔离 WSL 中复制 Windows 发行的源码包后，十二节 Bloom 课程通过验收，Aho-Corasick 则在编译 `xac_create` 声明时报告类型不匹配。 [算法课程验收记录](../dev/release-materials/provenance/example-curriculum-batch-100-20261203.json)
+
+Windows 的 13 份原版入门教程、38 份[语言速查范例](../examples/learn/language/quick-reference-topics.md)、69 份[标准库专题](../examples/learn/stdlib/legacy-topics.md)、216 份[扩展专题](../examples/learn/extlibs/legacy-topics.md)、9 份[综合应用](../examples/learn/stdlib/legacy-apps.md)和 6 份 HTTP 应用脚本已有课程链接。旧 HTTP 应用仍保留已记录的编译失败。两平台已有 52 份 [XGE 几何、图像、渲染、输入、粒子、音频和字体原版范例对照](../examples/learn/extlibs/xge/legacy-topics.md)，以及 28 份 [XGE3D 原版范例对照](../examples/learn/extlibs/xge3d/legacy-topics.md)。两平台各有 110 份 [XUI 原版范例对照](../examples/learn/extlibs/xui/legacy-topics.md)，涵盖控件、代码编辑、文档模型、图片资源和终端。Windows 另有 27 份[图册对照](../examples/learn/extlibs/xui/control-states/legacy-windows-gallery.md)和 1 份[无窗口文档范例对照](../examples/learn/extlibs/xui/document-view/legacy-windows-headless.md)。Linux 的 24 份旧扩展脚本已有[原版扩展范例对照](../examples/learn/extlibs/legacy-linux.md)，原版 Redis 数据操作仍需专用本机服务。两端其余旧脚本按原目录列出，例如回归套件和图形范例。
 
 Windows 当前还有四个公开扩展包无法导入。使用单独的 import 和一行输出复核，`xl check` 与 `xl run` 均失败。三个网络包的接口诊断与现行课程见 [HTTP 扩展的发行包导入状态](../examples/learn/extlibs/xhttp/README.md#发行包导入状态)。
 

@@ -789,8 +789,7 @@ xvfb-run -a -s '-screen 0 800x600x24' env LIBGL_ALWAYS_SOFTWARE=1 python3 -X utf
 
 ### Bloom 1.0.0（Windows）
 
-- [用过滤器排除不在集合中的键](bloom/01_screen_missing_keys.xl)
-- [用精确记录核对一次误判](bloom/02_confirm_a_filter_hit.xl)
+- [Bloom 过滤器查询、状态和删除](bloom/README.md)
 
 ### Cuckoo 1.0.0（Windows）
 
@@ -867,8 +866,7 @@ xvfb-run -a -s '-screen 0 800x600x24' env LIBGL_ALWAYS_SOFTWARE=1 python3 -X utf
 
 ### aho_corasick 1.0.0（Windows）
 
-- [定位多个关键词的字节区间](aho-corasick/01_find_keyword_offsets.xl)
-- [在跨分块的文本中继续匹配](aho-corasick/02_scan_across_chunks.xl)
+- [Aho-Corasick 多模式匹配](aho-corasick/README.md)
 
 ### Fuzzy 1.0.0（Windows）
 

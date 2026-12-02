@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/bloom/04_compare_all_and_any_queries.xl
+// 需要 Windows x64 发行目录中的 Bloom 1.0.0（ABI 1）。
+// 预期逐行输出 false、true。把未加入的 soup 换成 rice，观察两种查询。
+
+import bloom
+
+func main(...) as int
+    auto filter = bloom.create(128)
+    filter.addAll(["tea", "rice"])
+    array<string> keys = ["tea", "soup"]
+    println(filter.containsAll(keys))
+    println(filter.containsAny(keys))
+    return 0
+end

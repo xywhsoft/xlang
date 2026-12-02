@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/extlibs/bloom/08_keep_the_left_filter_when_dimensions_differ.xl
+// 需要 Windows x64 发行目录中的 Bloom 1.0.0（ABI 1）。
+// 预期逐行输出 false、true。把右侧的容量改为 128，再查看合并结果和快照。
+
+import bloom
+
+func main(...) as int
+    auto left = bloom.create(128)
+    left.add("tea")
+    auto right = bloom.create(32)
+    right.add("rice")
+    string before = left.serialize()
+    println(left.merge(right))
+    println(left.serialize() == before)
+    return 0
+end

@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/extlibs/bloom/07_merge_compatible_filters_without_adding_counts.xl
+// 需要 Windows x64 发行目录中的 Bloom 1.0.0（ABI 1）。
+// 预期逐行输出 true、true、true、1。在右边过滤器多加一项，观察左侧本地计数。
+
+import bloom
+
+func main(...) as int
+    auto left = bloom.create(128)
+    auto right = bloom.create(128)
+    left.add("tea")
+    right.add("rice")
+    println(left.merge(right))
+    println(left.containsAll(["tea", "rice"]))
+    println(right.contains("rice"))
+    println(left.count)
+    return 0
+end

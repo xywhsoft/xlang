@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/aho-corasick/06_observe_the_ascii_case_folding_boundary.xl
+// 需要 Windows x64 发行目录中的 aho_corasick 1.0.0（ABI 1）。
+// 预期逐行输出 true、false。把第二份输入换成原模式 É，再比较输出。
+
+import aho_corasick
+
+func main(...) as int
+    auto words = aho_corasick.create(["API", "É"], ignoreCase=true)
+    println(words.contains("api"))
+    println(words.contains("é"))
+    return 0
+end

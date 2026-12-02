@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/extlibs/aho-corasick/05_handle_a_missing_first_match.xl
+// 需要 Windows x64 发行目录中的 aho_corasick 1.0.0（ABI 1）。
+// 预期逐行输出 tea、no match。把第二份文本换成 rice，观察首个匹配。
+
+import aho_corasick
+
+func main(...) as int
+    auto words = aho_corasick.create(["tea", "rice"])
+    for text in ["green tea", "water"]
+        auto result = words.searchFirst(text)
+        if result != null then
+            println(result.pattern)
+        else
+            println("no match")
+        end
+    end
+    return 0
+end

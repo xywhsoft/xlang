@@ -1,0 +1,28 @@
+// 运行 xl run examples/learn/extlibs/aho-corasick/13_retry_a_chunk_within_the_input_budget.xl
+// 需要 Windows x64 发行目录中的 aho_corasick 1.0.0（ABI 1）。
+// 预期逐行输出 input limit、1、ab。把第一次提交的 bb 改成 b，观察回调与已消费的字节数。
+
+import aho_corasick
+
+from aho_corasick import Match
+
+func show(Match item) as bool
+    println(item.pattern)
+    return true
+end
+
+func main(...) as int
+    auto words = aho_corasick.create(["ab"], maxInputBytes=2)
+    auto stream = words.scanner()
+    assert stream.feed("a", show)
+    try
+        assert stream.feed("bb", show)
+    catch RangeError error
+        println("input limit")
+    end
+    println(stream.offset)
+    if stream.offset == 1 then
+        assert stream.feed("b", show)
+    end
+    return 0
+end

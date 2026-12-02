@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/aho-corasick/10_replace_the_longest_match_at_each_leftmost_position.xl
+// 需要 Windows x64 发行目录中的 aho_corasick 1.0.0（ABI 1）。
+// 预期逐行输出 z[abc] [a]。把模式 abc 缩短成 ab，观察回调收到的模式。
+
+import aho_corasick
+
+from aho_corasick import Match
+
+func main(...) as int
+    auto words = aho_corasick.create(["a", "abc", "bc"])
+    println(words.replaceWith("zabc a", func(Match item) as string
+        return "[" + item.pattern + "]"
+    end))
+    return 0
+end

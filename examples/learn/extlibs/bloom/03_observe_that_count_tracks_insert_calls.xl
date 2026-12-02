@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/bloom/03_observe_that_count_tracks_insert_calls.xl
+// 需要 Windows x64 发行目录中的 Bloom 1.0.0（ABI 1）。
+// 预期逐行输出 2、true。删掉第二次 add，再比较计数和成员筛查结果。
+
+import bloom
+
+func main(...) as int
+    auto filter = bloom.create(128)
+    filter.add("tea")
+    filter.add("tea")
+    println(filter.count)
+    println(filter.contains("tea"))
+    return 0
+end

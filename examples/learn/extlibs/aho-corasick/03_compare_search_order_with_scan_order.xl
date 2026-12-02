@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/extlibs/aho-corasick/03_compare_search_order_with_scan_order.xl
+// 需要 Windows x64 发行目录中的 aho_corasick 1.0.0（ABI 1）。
+// 预期逐行输出 search=abc、search=b、scan=b、scan=abc。把第二个模式换成 c，比较两种顺序。
+
+import aho_corasick
+
+from aho_corasick import Match
+
+func main(...) as int
+    auto words = aho_corasick.create(["abc", "b"])
+    for item in words.search("abc")
+        println("search=" + item.pattern)
+    end
+    assert words.scan("abc", func(Match item) as bool
+        println("scan=" + item.pattern)
+        return true
+    end)
+    return 0
+end

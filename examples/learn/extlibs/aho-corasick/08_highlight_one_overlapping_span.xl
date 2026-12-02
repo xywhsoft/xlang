@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/extlibs/aho-corasick/08_highlight_one_overlapping_span.xl
+// 需要 Windows x64 发行目录中的 aho_corasick 1.0.0（ABI 1）。
+// 预期逐行输出 z<abc>q。把尖括号改成方括号，核对被包围的范围。
+
+import aho_corasick
+
+func main(...) as int
+    auto words = aho_corasick.create(["ab", "bc"])
+    println(words.highlight("zabcq", "<", ">"))
+    return 0
+end

@@ -181,7 +181,8 @@
 | `data_format/srt.xl` | [读取多行字幕](srt/03_read_multiple_caption_lines.xl)、[延后整条字幕轨](srt/15_delay_a_track_and_export_webvtt.xl) | 原版生成三条双语字幕，平移后导出 WebVTT 并读回。 |
 | `data_format/srt_pair.xl` | [读出标识与设置](srt/09_read_webvtt_id_and_settings.xl)、[规范化短时间戳](srt/10_normalize_a_short_webvtt_timestamp.xl)、[两种格式往返](srt/12_round_trip_text_between_srt_and_webvtt.xl) | 原版输出 SRT 和 WebVTT 文档，并验证短时间与长时间格式。 |
 | `data_format/trie.xl` | [查整词与前缀](trie/01_check_word_and_prefix.xl)、[更新前缀计数](trie/02_update_prefix_count.xl) | 原版还会比较前缀词数与整棵树的词数。 |
-| `algo/aho_corasick.xl` | [找关键词区间](aho-corasick/01_find_keyword_offsets.xl)、[跨块匹配](aho-corasick/02_scan_across_chunks.xl) | 原版还演示重叠匹配、标记文本、暂停和恢复扫描。 |
+| `algo/aho_corasick.xl` | [找关键词区间](aho-corasick/01_find_keyword_offsets.xl)、[比较搜索和回调顺序](aho-corasick/03_compare_search_order_with_scan_order.xl)、[按最长模式替换](aho-corasick/10_replace_the_longest_match_at_each_leftmost_position.xl)、[暂停后恢复扫描](aho-corasick/11_resume_after_pausing_a_chunk_callback.xl) | 原版将构建、重叠匹配、替换、标记和跨块扫描连在同一份脚本中。 |
+| `algo/aho_corasick_basic.xl` | [比较搜索和回调顺序](aho-corasick/03_compare_search_order_with_scan_order.xl)、[按 Unicode 标量数遮盖](aho-corasick/09_mask_unicode_matches_by_character_count.xl)、[暂停后恢复扫描](aho-corasick/11_resume_after_pausing_a_chunk_callback.xl) | 原版用 JIT 对照排序结果和流式命中。当前 Windows 发行版的原版独立程序在输出完成后报 `RuntimeError`。 |
 | `data_format/fuzzy.xl` | [比较编辑距离](fuzzy/01_compare_edit_distance.xl)、[从候选中选最接近的项](fuzzy/02_rank_candidate_labels.xl) | 原版还有相似比率、子序列评分和布尔匹配。 |
 | `data_format/slugify.xl` | [生成可读标签](slugify/01_make_readable_label.xl)、[处理同名标签](slugify/02_keep_distinct_record_keys.xl) | 原版展示全角字符、重音字母及 ASCII 判断。 |
 | `data_format/chardet.xl` | [猜测编码](chardet/01_detect_text_encoding.xl)、[检查 BOM 与正文](chardet/02_check_bom_and_content.xl) | 原版用字符串对照编码和置信等级，字节缓冲的范例见中列。 |
@@ -203,7 +204,8 @@
 | `compression/zip.xl` | [创建 ZIP](zip/01_in_memory_archive.xl)、[按路径查找](zip/02_find_entry.xl)、[读条目注释](zip/03_read_an_entry_comment.xl) | 原版同时写目录、文本和零字节，并为未压缩条目设置注释。 |
 | `compression/zstd.xl` | [往返 Buffer](zstd/01_round_trip.xl)、[读取串联帧](zstd/02_decode_two_frames_in_order.xl)、[拒绝截断末帧](zstd/03_reject_a_truncated_final_frame.xl)、[限制解压大小](zstd/04_limit_restored_output.xl) | 原版还展示压缩级别、内容校验和文件进度。 |
 | `algo/roaring.xl` | [保存整数编号](roaring/01_store_sparse_ids.xl)、[求编号交集](roaring/02_intersect_id_sets.xl) | 原版还演示并集、差集与极值。 |
-| `algo/bloom.xl` | [排除缺失键](bloom/01_screen_missing_keys.xl)、[核对误判](bloom/02_confirm_a_filter_hit.xl) | 原版还演示合并、序列化和计数版本。 |
+| `algo/bloom.xl` | [核对误判](bloom/02_confirm_a_filter_hit.xl)、[恢复序列化状态](bloom/06_restore_a_filter_from_its_serialized_state.xl)、[合并兼容过滤器](bloom/07_merge_compatible_filters_without_adding_counts.xl)、[逐次删除计数项](bloom/10_remove_two_recorded_insertions_one_at_a_time.xl) | 原版同时处理批量查询、填充率估计、普通版恢复与计数版操作。 |
+| `algo/bloom_basic.xl` | [清空独立副本](bloom/05_clear_a_clone_without_changing_the_original.xl)、[恢复筛查状态](bloom/06_restore_a_filter_from_its_serialized_state.xl)、[逐次删除计数项](bloom/10_remove_two_recorded_insertions_one_at_a_time.xl) | 原版用四行结果核对序列化、独立副本和重复插入后的成员筛查。 |
 | `algo/cuckoo.xl` | [插入与查询](cuckoo/01_record_filter_entries.xl)、[删除已知键](cuckoo/02_remove_known_key.xl) | 原版还演示清空与复用。 |
 | `algo/geohash.xl` | [比较网格精度](geohash/01_compare_grid_precision.xl)、[跨经度边界找邻格](geohash/02_step_across_antimeridian.xl) | `dateline.xl` 继续演示经度环绕、边框与极点。 |
 | `algo/graph.xl` | [最少边数路径](graph/01_find_fewest_hops.xl)、[按权重求代价](graph/02_compare_weighted_routes.xl)、[拓扑顺序](graph/05_schedule_steps_with_topological_order.xl)、[连通分量](graph/07_compare_weak_and_strong_components.xl) | 原版将调用链、延迟计算、分组和环告警放在同一程序中。 |
