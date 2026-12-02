@@ -1,0 +1,689 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -27,0 +28,2 @@
++      <tr><td><code>reader.extractWhere(destination, selector, overwrite=false)</code></td><td>同步 <code>func(string, string, int) as bool</code> 回调，参数为名称、类型和大小。返回 false 跳过当前条目。</td></tr>
++      <tr><td><code>reader.extractWithProgress(destination, progress, overwrite=false)</code></td><td>同步 <code>func(string, int, int) as bool</code> 回调，参数为名称、一基序号和累计输出字节。返回 false 正常取消，已完成的条目保留。</td></tr>
+@@ -54 +56 @@ println(entry.name, reader.readText())</code></pre>
+-    <p>2026-10-21：包内综合回调测试已去掉固定 <code>build/tmp/tar_xlang_test</code> 的递归删除，改用独占临时目录和 finally 清理；但仍在执行前受函数值入 var 的主线语义错误阻断。Windows/Linux 聚焦门禁通过不能代替该综合测试，路径改动与回调路径均待主线修复后验收。</p>
++    <p>选择与进度回调直接接收 typed func，不使用 var 装箱。回调异常保留原类型和消息；回调期间不可重入同一 Reader，其他 Reader 可用。双语范例 <code>examples/callback.xl</code> / <code>callback_c.c</code> 分别演示选择和首条目后正常取消，结束时清理独占临时目录。</p>
+diff --git a/examples/callback_c.c b/examples/callback_c.c
+new file mode 100644
+--- /dev/null
++++ b/examples/callback_c.c
+@@ -0,0 +1,97 @@
++/* 调用公开的 C TAR 接口；回调和 userdata 都不离开本次调用。 */
++#define XRT_MODULE_FILE_ROOT
++#define XRT_MODULE_FILE_TEMP
++#define XRT_MODULE_FILE_TREE
++#define XRT_MODULE_DIR_TEMP
++#define XRT_MODULE_IO_FILE
++#define XRT_MODULE_IO_BUFFER
++#define XRT_MODULE_SET
++#define XRT_MODULE_HASH64
++#define XRT_MODULE_PATH_SAFE
++#define XRT_MODULE_STRING_FORMAT
++#define XRT_MODULE_NUMBER_INTEGER
++#include "../include/xrt_tar.h"
++#include "../xrt_tar_common.c"
++#include "../xrt_tar_reader.c"
++#include "../xrt_tar_writer.c"
++#include "../xrt_tar_extract.c"
++
++#include <stdio.h>
++#include <string.h>
++
++static bool addText(xrttarwriter* writer, cstr name, cstr data)
++{
++    xrttarentry entry;
++    xrtTarEntryInit(&entry);
++    entry.iType = XRT_TAR_ENTRY_FILE;
++    entry.sName = name;
++    entry.iMode = 0644u;
++    return xrtTarWriterAdd(writer, &entry, data, strlen(data));
++}
++
++static xrttarselect selectEntry(const xrttarentry* entry, ptr user)
++{
++    (void)user;
++    return entry->iType == XRT_TAR_ENTRY_FILE && entry->iSizeBytes == 4u &&
++        strcmp(entry->sName, "keep.txt") == 0 ? XRT_TAR_SELECT_EXTRACT : XRT_TAR_SELECT_SKIP;
++}
++
++static bool stopAfterFirst(const xrttarentry* entry, const xrtprogress* progress, ptr user)
++{
++    bool* checked = (bool*)user;
++    *checked = entry != NULL && entry->iIndex == 0u && progress->iOutputBytes == 4u &&
++        strcmp(entry->sName, "keep.txt") == 0;
++    return false;
++}
++
++static bool checkOutput(cstr directory)
++{
++    str keep = xrtPathJoin(directory, "keep.txt");
++    str skip = xrtPathJoin(directory, "skip.txt");
++    size_t size = 0;
++    bytes data = keep ? xrtFileReadAll(keep, &size) : NULL;
++    bool ok = data != NULL && size == 4u && memcmp(data, "keep", 4u) == 0 &&
++        skip != NULL && !xrtFileExists(skip);
++    xrtFree(data);
++    xrtFree(keep);
++    xrtFree(skip);
++    return ok;
++}
++
++int main(void)
++{
++    str root = xrtDirTemp(NULL, "tar-callback-example-", "");
++    str selected = root ? xrtPathJoin(root, "selected") : NULL;
++    str partial = root ? xrtPathJoin(root, "partial") : NULL;
++    xrttarwriter* writer = xrtTarWriterCreateMemory(NULL);
++    xrttarreader* reader = NULL;
++    xbuffer* archive = NULL;
++    bool checked = false, ok = false;
++
++    if (!selected || !partial || !writer || !addText(writer, "keep.txt", "keep") ||
++        !addText(writer, "skip.txt", "skip") || !xrtTarWriterClose(writer)) goto done;
++    archive = xrtTarWriterTakeBuffer(writer);
++    if (!archive) goto done;
++    reader = xrtTarReaderOpenMemory(archive->Data, archive->Size, NULL);
++    if (!reader || !xrtTarReaderExtractWhere(reader, selected, false, selectEntry, NULL, NULL, NULL) ||
++        !checkOutput(selected)) goto done;
++    puts("selected keep.txt");
++
++    xrtTarReaderDestroy(reader);
++    reader = xrtTarReaderOpenMemory(archive->Data, archive->Size, NULL);
++    // C 通过取消状态码观察正常取消；XLang 的布尔回调不额外抛错。
++    ok = reader && !xrtTarReaderExtract(reader, partial, false, stopAfterFirst, &checked) &&
++        checked && xrtTarReaderError(reader)->iCode == XRT_TAR_ERROR_CANCELLED &&
++        checkOutput(partial);
++
++done:
++    xrtTarReaderDestroy(reader);
++    xrtBufferDestroy(archive);
++    xrtTarWriterDestroy(writer);
++    xrtFree(selected);
++    xrtFree(partial);
++    if (root && !xrtDirRemoveAll(root)) ok = false;
++    xrtFree(root);
++    if (ok) puts("cancelled after keep.txt");
++    return ok ? 0 : 1;
++}
+diff --git a/examples/callback.xl b/examples/callback.xl
+new file mode 100644
+--- /dev/null
++++ b/examples/callback.xl
+@@ -0,0 +1,37 @@
++import tar
++
++func main(...) as int
++    string root = dir.temp("", "tar-callback-example-", "")
++    try
++        auto writer = tar.create()
++        writer.add("keep.txt", "keep")
++        writer.add("skip.txt", "skip")
++        Buffer archive = writer.finish()
++
++        string selected = path.join(root, "selected")
++        auto reader = tar.open(archive)
++        reader.extractWhere(selected, func(string name, string kind, int size) as bool
++            return kind == "file" and name == "keep.txt" and size == 4
++        end)
++        assert file.readText(path.join(selected, "keep.txt")) == "keep"
++        assert not file.exists(path.join(selected, "skip.txt"))
++        println("selected keep.txt")
++
++        string partial = path.join(root, "partial")
++        reader = tar.open(archive)
++        string first
++        reader.extractWithProgress(partial, func(string name, int index, int bytesDone) as bool
++            assert index == 1 and bytesDone == 4
++            first = name
++            return false
++        end)
++        // 回调结束后，复制到变量中的字符串仍可使用。
++        assert first == "keep.txt"
++        assert file.readText(path.join(partial, first)) == "keep"
++        assert not file.exists(path.join(partial, "skip.txt"))
++        println("cancelled after keep.txt")
++        return 0
++    finally
++        assert dir.delete(root)
++    end
++end
+diff --git a/examples/README.md b/examples/README.md
+--- a/examples/README.md
++++ b/examples/README.md
+@@ -15,0 +16,10 @@ xl run extlibs/tar/examples/select_c.c
++```text
++xl run extlibs/tar/examples/callback.xl
++xl run extlibs/tar/examples/callback_c.c
++```
++
++回调范例先筛选一个条目，再用另一个 Reader 在首个条目写完后取消；
++两份输出均是 `selected keep.txt` 和 `cancelled after keep.txt`。
++XLang 直接传带类型的闭包；C 使用公开回调和 userdata。两份程序
++都确认未写入后续条目、临时目录已清理。
++
+diff --git a/include/tar_bridge.h b/include/tar_bridge.h
+--- a/include/tar_bridge.h
++++ b/include/tar_bridge.h
+@@ -17,0 +18,15 @@ XTAR_EXPORT bool xtar_reader_extract_name_views(void* handle,
++/* 两个数值槽分别携带类型/大小，或零基条目序号/累计输出字节数。 */
++typedef struct {
++    const char* Name;
++    size_t NameSize;
++    uint64_t First;
++    uint64_t Second;
++} xtar_callback_entry;
++
++/* 同步借用；-1 失败，0 跳过/取消，1 选择/继续。不得保存回调或视图。 */
++typedef int (*xtar_callback_proc)(const xtar_callback_entry*, void*);
++XTAR_EXPORT bool xtar_reader_extract_where(void* handle,
++    const char* destination, bool overwrite, xtar_callback_proc callback, void* user);
++XTAR_EXPORT bool xtar_reader_extract_progress(void* handle,
++    const char* destination, bool overwrite, xtar_callback_proc callback, void* user);
++
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,24 @@
++## 选择和进度回调
++
++```xlang
++reader.extractWhere(destination, func(string name, string kind, int size) as bool
++    return kind == "file" and name == "keep.txt"
++end)
++```
++
++- `extractWhere(destination, selector, overwrite = false)` 需要
++  `func(string, string, int) as bool`。返回 false 跳过当前条目。
++- `extractWithProgress(destination, progress, overwrite = false)` 需要
++  `func(string, int, int) as bool`。参数是名称、一基条目序号和累计输出
++  字节。返回 false 正常取消；已完成的条目保留。XLang 不发额外的完成事件。
++- 回调同步执行，可捕获变量；异常以原有类型和消息传播，不改成取消。
++  同一个 Reader 不能在回调中推进、读取、跳过或再次提取；其他 Reader
++  不受影响。Reader 仍不是并发共享对象。
++- 不再接收任意 `var` 或要求调用者先用 `xcall` 装箱。C 的
++  `xrtTarReaderExtractWhere`、`xrtTarReaderExtract` 签名和取消状态不变。
++  名称传给 XLang 用户回调时复制为可保存字符串；条目类型用固定文本，
++  数值不装箱。内部视图不延长归档条目的生命周期。
++
++参见 [双语范例](examples/README.md)。覆盖或文件回滚失败仍不具备
++单条目失败原子性；回调验收不关闭该风险。
++
+@@ -260,4 +284 @@ Windows GCC `-Wall -Wextra -Werror` 语法检查同时覆盖独立源码与 mani
+-**回调尚未发布签收。** 当前两个回调接口仍收 `var`，普通函数值需显式
+-`xcall(callback)`。现行 Windows 的选择回调正例通过；原
+-`test/test_tar.xl` 使用隐式装箱，按函数设计被拒绝。完整取消、异常传播
+-和 AOT 回调门禁待补，不将选择提取专题结果外推到回调。
++旧 `var` 回调的装箱与异常差异是历史记录。现行接口和用法见文首。
+diff --git a/src/tar.xl b/src/tar.xl
+--- a/src/tar.xl
++++ b/src/tar.xl
+@@ -13,0 +14,12 @@ extern "xtar_reader_extract_name_views" @header("tar_bridge.h") @no_raise @c_res
++extern "const xtar_callback_entry*" class TarCallbackEntry @header("tar_bridge.h") @lifetime("callback")
++    native point handle
++    extern "Name" @c_field @c_length("NameSize","size_t") @c_result("text_view") get name() as string
++    extern "First" @c_field get first() as uint64
++    extern "Second" @c_field get second() as uint64
++end
++
++extern "xtar_reader_extract_where" @header("tar_bridge.h") @no_raise @c_sync_callback(3,-1,-1) @c_result("bool_status") func __tar_extract_where(point handle,
++    string destination, c_bool overwrite, func(TarCallbackEntry) as c_int selector)
++extern "xtar_reader_extract_progress" @header("tar_bridge.h") @no_raise @c_sync_callback(3,-1,-1) @c_result("bool_status") func __tar_extract_progress(point handle,
++    string destination, c_bool overwrite, func(TarCallbackEntry) as c_int progress)
++
+@@ -134,3 +145,0 @@ class TarReader
+-    private extern "xtar_reader_extract_progress" func extractProgressNative(string destination, c_bool overwrite, var callback) as bool
+-    private extern "xtar_reader_extract_where" func extractWhereNative(string destination, c_bool overwrite, var callback) as bool
+-
+@@ -208,3 +217,2 @@ class TarReader
+-    // Extract with progress callback: func(string name, int entryIndex, int bytesDone) as bool
+-    // Return false from callback to cancel extraction.
+-    func extractWithProgress(string destination, var progress, bool overwrite = false)
++    // 每个写完的条目通知一次；返回 false 正常取消，已写条目保留。
++    func extractWithProgress(string destination, func(string, int, int) as bool progress, bool overwrite = false)
+@@ -212,3 +220,7 @@ class TarReader
+-        if not self.extractProgressNative(destination, c_bool(overwrite), progress) then
+-            throw ArchiveError __tar_error()
+-        end
++        __tar_extract_progress(self.handle, destination, c_bool(overwrite), func(TarCallbackEntry entry) as c_int
++            if entry.first >= 9223372036854775807 or entry.second > 9223372036854775807 then
++                throw RangeError "TAR progress exceeds int range"
++            end
++            if progress(entry.name, int(entry.first) + 1, int(entry.second)) then return c_int(1) end
++            return c_int(0)
++        end)
+@@ -251,2 +263,2 @@ class TarReader
+-    // Selector: func(string name, string kind, int size) as bool
+-    func extractWhere(string destination, var selector, bool overwrite = false)
++    // 选择器返回 false 只跳过当前条目，不取消整个提取。
++    func extractWhere(string destination, func(string, string, int) as bool selector, bool overwrite = false)
+@@ -254,3 +266,7 @@ class TarReader
+-        if not self.extractWhereNative(destination, c_bool(overwrite), selector) then
+-            throw ArchiveError __tar_error()
+-        end
++        __tar_extract_where(self.handle, destination, c_bool(overwrite), func(TarCallbackEntry entry) as c_int
++            if entry.second > 9223372036854775807 then
++                throw RangeError "TAR entry size exceeds int range"
++            end
++            if selector(entry.name, __tar_kind(int(entry.first)), int(entry.second)) then return c_int(1) end
++            return c_int(0)
++        end)
+diff --git a/tar_native.c b/tar_native.c
+--- a/tar_native.c
++++ b/tar_native.c
+@@ -16,8 +15,0 @@
+-#ifndef XRT_MODULE_VALUE_CONTAINER
+-#define XRT_MODULE_VALUE_CONTAINER
+-#endif
+-#ifndef XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE
+-#define XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE
+-#endif
+-
+-#include "xruntime.h"
+@@ -35,0 +28 @@ typedef struct {
++	bool Extracting;
+@@ -38,9 +31,11 @@ typedef struct {
+-
+-
+-typedef struct {
+-	xvalue* Callback;
+-	xerror* InvokeError;
+-	xerrkind InvokeKind;
+-	cstr InvokeMessage;
+-	bool InvokeFailed;
+-} xtar_callback_context;
++/* 回调期间禁止移动同一个 Reader；条目的名称仍由它持有。 */
++static xtar_reader_handle* xtar_reader_idle(void* pValue)
++{
++	xtar_reader_handle* pHandle = (xtar_reader_handle*)pValue;
++	if ( pHandle != NULL && pHandle->Extracting ) {
++		xrtSetErrorInfo(XERR_STATE, "xlang.extlib.tar", XRT_TAR_ERROR_STATE,
++			"cannot move a TAR reader inside its extraction callback");
++		return NULL;
++	}
++	return pHandle;
++}
+@@ -311 +306 @@ XTAR_EXPORT bool xtar_reader_next(void* pValue)
+-	xtar_reader_handle* pHandle = (xtar_reader_handle*)pValue;
++	xtar_reader_handle* pHandle = xtar_reader_idle(pValue);
+@@ -465 +460 @@ XTAR_EXPORT void* xtar_reader_read(void* pValue)
+-	xtar_reader_handle* pHandle = (xtar_reader_handle*)pValue;
++	xtar_reader_handle* pHandle = xtar_reader_idle(pValue);
+@@ -483 +478 @@ XTAR_EXPORT bool xtar_reader_skip(void* pValue)
+-	xtar_reader_handle* pHandle = (xtar_reader_handle*)pValue;
++	xtar_reader_handle* pHandle = xtar_reader_idle(pValue);
+@@ -500 +495 @@ XTAR_EXPORT bool xtar_reader_extract_all(void* pValue,
+-	xtar_reader_handle* pHandle = (xtar_reader_handle*)pValue;
++	xtar_reader_handle* pHandle = xtar_reader_idle(pValue);
+@@ -520 +515 @@ XTAR_EXPORT bool xtar_reader_extract_name_views(void* pValue,
+-	xtar_reader_handle* pHandle = (xtar_reader_handle*)pValue;
++	xtar_reader_handle* pHandle = xtar_reader_idle(pValue);
+@@ -545,3 +540,8 @@ XTAR_EXPORT bool xtar_reader_extract_name_views(void* pValue,
+-/* 持久保存进度回调失败，避免后续清理覆盖原始错误。 */
+-static void xtar_callback_fail(xtar_callback_context* pContext,
+-	xerrkind Kind, cstr sMessage)
++typedef struct {
++	xtar_callback_proc Callback;
++	void* User;
++} xtar_callback_context;
++
++/* 栈视图只借用当前条目；闭包回到 C 后不得再访问视图。 */
++static int xtar_invoke_entry(const xrttarentry* pEntry, uint64_t iFirst,
++	uint64_t iSecond, xtar_callback_context* pContext)
+@@ -549,4 +549,3 @@ static void xtar_callback_fail(xtar_callback_context* pContext,
+-	pContext->InvokeFailed = true;
+-	pContext->InvokeKind = Kind;
+-	pContext->InvokeMessage = sMessage;
+-	pContext->InvokeError = xrtTakeError();
++	cstr sName = pEntry->sName != NULL ? pEntry->sName : "";
++	const xtar_callback_entry Event = { sName, strlen(sName), iFirst, iSecond };
++	return pContext->Callback(&Event, pContext->User);
+@@ -555,6 +554 @@ static void xtar_callback_fail(xtar_callback_context* pContext,
+-
+-
+-
+-
+-/* 返回稳定的条目类型名称，供 XLang 选择回调直接使用。 */
+-static cstr xtar_entry_kind(int iType)
++static xrttarselect xtar_select(const xrttarentry* pEntry, ptr pUser)
+@@ -562,10 +556,4 @@ static cstr xtar_entry_kind(int iType)
+-	switch ( iType ) {
+-		case XRT_TAR_ENTRY_FILE: return "file";
+-		case XRT_TAR_ENTRY_DIRECTORY: return "directory";
+-		case XRT_TAR_ENTRY_SYMLINK: return "symlink";
+-		case XRT_TAR_ENTRY_HARDLINK: return "hardlink";
+-		case XRT_TAR_ENTRY_FIFO: return "fifo";
+-		case XRT_TAR_ENTRY_CHARACTER: return "character";
+-		case XRT_TAR_ENTRY_BLOCK: return "block";
+-		default: return "other";
+-	}
++	int iResult = xtar_invoke_entry(pEntry, (uint64_t)pEntry->iType,
++		pEntry->iSizeBytes, (xtar_callback_context*)pUser);
++	return iResult == 1 ? XRT_TAR_SELECT_EXTRACT :
++		iResult == 0 ? XRT_TAR_SELECT_SKIP : XRT_TAR_SELECT_ERROR;
+@@ -574,4 +562,2 @@ static cstr xtar_entry_kind(int iType)
+-
+-
+-/* 把一个 TAR 条目转为 XLang callable(name, kind, size)。 */
+-static xrttarselect xtar_select(const xrttarentry* pEntry, ptr pUserData)
++static bool xtar_progress(const xrttarentry* pEntry,
++	const xrtprogress* pProgress, ptr pUser)
+@@ -579,43 +565,2 @@ static xrttarselect xtar_select(const xrttarentry* pEntry, ptr pUserData)
+-	xtar_callback_context* pContext = (xtar_callback_context*)pUserData;
+-	xrtcallframe Frame;
+-	xrtcallresult Result;
+-	xvalue* arrArguments[3] = { NULL, NULL, NULL };
+-	xvalue* pReturn;
+-	bool bExtract = false;
+-
+-	arrArguments[0] = xrtValueString(xrtStrView(
+-		pEntry->sName != NULL ? pEntry->sName : ""));
+-	arrArguments[1] = xrtValueString(xrtStrView(
+-		xtar_entry_kind(pEntry->iType)));
+-	arrArguments[2] = xrtValueInt((int64)pEntry->iSizeBytes);
+-	if ( (arrArguments[0] == NULL) ||
+-		(arrArguments[1] == NULL) || (arrArguments[2] == NULL) ) {
+-		xtar_callback_fail(pContext, XERR_MEMORY,
+-			"cannot allocate TAR selector arguments");
+-		goto cleanup;
+-	}
+-	memset(&Frame, 0, sizeof(Frame));
+-	Frame.ArgumentCount = 3u;
+-	Frame.Arguments = arrArguments;
+-	xrtCallResultInit(&Result);
+-	if ( !xrtValueInvoke(pContext->Callback, &Frame, &Result) ) {
+-		xtar_callback_fail(pContext, XERR_STATE,
+-			"cannot invoke TAR selector callback");
+-	} else if ( xrtCallResultCount(&Result) == 0u ) {
+-		xtar_callback_fail(pContext, XERR_TYPE,
+-			"TAR selector callback must return bool");
+-	} else {
+-		pReturn = xrtCallResultGet(&Result, 0u);
+-		if ( !xrtValueGetBool(pReturn, &bExtract) ) {
+-			xtar_callback_fail(pContext, XERR_TYPE,
+-				"TAR selector callback must return bool");
+-		}
+-	}
+-	xrtCallResultUnit(&Result);
+-
+-cleanup:
+-	xrtValueRelease(arrArguments[0]);
+-	xrtValueRelease(arrArguments[1]);
+-	xrtValueRelease(arrArguments[2]);
+-	if ( pContext->InvokeFailed ) { return XRT_TAR_SELECT_ERROR; }
+-	return bExtract ? XRT_TAR_SELECT_EXTRACT : XRT_TAR_SELECT_SKIP;
++	return pEntry == NULL || xtar_invoke_entry(pEntry, pEntry->iIndex,
++		pProgress->iOutputBytes, (xtar_callback_context*)pUser) == 1;
+@@ -624,5 +569,2 @@ cleanup:
+-
+-
+-/* 使用核心选择器提取，并原样恢复 XLang 回调抛出的错误。 */
+-XTAR_EXPORT bool xtar_reader_extract_where(void* pValue,
+-	cstr sDestination, bool bOverwrite, xvalue* pCallback)
++XTAR_EXPORT bool xtar_reader_extract_where(void* pValue, cstr sDestination,
++	bool bOverwrite, xtar_callback_proc pCallback, void* pUser)
+@@ -630,13 +572,4 @@ XTAR_EXPORT bool xtar_reader_extract_where(void* pValue,
+-	xtar_reader_handle* pHandle = (xtar_reader_handle*)pValue;
+-	xtar_callback_context Context;
+-	bool bResult;
+-
+-	if ( pHandle == NULL || pCallback == NULL ) {
+-		xrtSetErrorInfo(XERR_ARGUMENT, "xlang.extlib.tar",
+-			XRT_TAR_ERROR_ARGUMENT, "TAR selector callback is required");
+-		return false;
+-	}
+-	memset(&Context, 0, sizeof(Context));
+-	Context.Callback = pCallback;
+-	bResult = xrtTarReaderExtractWhere(pHandle->Reader, sDestination,
+-		bOverwrite, xtar_select, &Context, NULL, NULL);
++	xtar_reader_handle* pHandle = xtar_reader_idle(pValue);
++	if ( pHandle == NULL || pCallback == NULL ) { return false; }
++	xtar_callback_context Context = { pCallback, pUser };
++	pHandle->Extracting = true;
+@@ -644,10 +577,3 @@ XTAR_EXPORT bool xtar_reader_extract_where(void* pValue,
+-	if ( Context.InvokeFailed ) {
+-		if ( Context.InvokeError != NULL ) {
+-			xrtSetError(Context.InvokeError);
+-			xrtErrorFree(Context.InvokeError);
+-		} else {
+-			xrtSetErrorInfo(Context.InvokeKind, "xlang.extlib.tar",
+-				XRT_TAR_ERROR_CALLBACK, Context.InvokeMessage);
+-		}
+-		return false;
+-	}
++	bool bResult = xrtTarReaderExtractWhere(pHandle->Reader, sDestination,
++		bOverwrite, xtar_select, &Context, NULL, NULL);
++	pHandle->Extracting = false;
+@@ -658,57 +584,2 @@ XTAR_EXPORT bool xtar_reader_extract_where(void* pValue,
+-
+-
+-
+-/* 把一个 TAR 进度事件转为 XLang callable(name, index, bytes)。 */
+-static bool xtar_progress(const xrttarentry* pEntry,
+-	const xrtprogress* pProgress, ptr pUserData)
+-{
+-	xtar_callback_context* pContext = (xtar_callback_context*)pUserData;
+-	xrtcallframe Frame;
+-	xrtcallresult Result;
+-	xvalue* arrArguments[3] = { NULL, NULL, NULL };
+-	xvalue* pReturn;
+-	bool bContinue = false;
+-
+-	if ( pEntry == NULL ) { return true; }
+-	arrArguments[0] = xrtValueString(xrtStrView(
+-		pEntry->sName != NULL ? pEntry->sName : ""));
+-	arrArguments[1] = xrtValueInt((int64)(pEntry->iIndex + 1u));
+-	arrArguments[2] = xrtValueInt((int64)pProgress->iOutputBytes);
+-	if ( (arrArguments[0] == NULL) ||
+-		(arrArguments[1] == NULL) || (arrArguments[2] == NULL) ) {
+-		xtar_callback_fail(pContext, XERR_MEMORY,
+-			"cannot allocate TAR progress arguments");
+-		goto cleanup;
+-	}
+-	memset(&Frame, 0, sizeof(Frame));
+-	Frame.ArgumentCount = 3u;
+-	Frame.Arguments = arrArguments;
+-	xrtCallResultInit(&Result);
+-	if ( !xrtValueInvoke(pContext->Callback, &Frame, &Result) ) {
+-		xtar_callback_fail(pContext, XERR_STATE,
+-			"cannot invoke TAR progress callback");
+-	} else if ( xrtCallResultCount(&Result) == 0u ) {
+-		xtar_callback_fail(pContext, XERR_TYPE,
+-			"TAR progress callback must return bool");
+-	} else {
+-		pReturn = xrtCallResultGet(&Result, 0u);
+-		if ( !xrtValueGetBool(pReturn, &bContinue) ) {
+-			xtar_callback_fail(pContext, XERR_TYPE,
+-				"TAR progress callback must return bool");
+-			bContinue = false;
+-		}
+-	}
+-	xrtCallResultUnit(&Result);
+-
+-cleanup:
+-	xrtValueRelease(arrArguments[0]);
+-	xrtValueRelease(arrArguments[1]);
+-	xrtValueRelease(arrArguments[2]);
+-	return bContinue;
+-}
+-
+-
+-
+-/* 使用同一核心提取器转发进度；用户取消不是异常。 */
+-XTAR_EXPORT bool xtar_reader_extract_progress(void* pValue,
+-	cstr sDestination, bool bOverwrite, xvalue* pCallback)
++XTAR_EXPORT bool xtar_reader_extract_progress(void* pValue, cstr sDestination,
++	bool bOverwrite, xtar_callback_proc pCallback, void* pUser)
+@@ -716,10 +587,4 @@ XTAR_EXPORT bool xtar_reader_extract_progress(void* pValue,
+-	xtar_reader_handle* pHandle = (xtar_reader_handle*)pValue;
+-	xtar_callback_context Context;
+-	const xrttarerror* pError;
+-	bool bResult;
+-
+-	if ( pHandle == NULL ) { return false; }
+-	memset(&Context, 0, sizeof(Context));
+-	Context.Callback = pCallback;
+-	bResult = xrtTarReaderExtract(pHandle->Reader, sDestination,
+-		bOverwrite, pCallback != NULL ? xtar_progress : NULL, &Context);
++	xtar_reader_handle* pHandle = xtar_reader_idle(pValue);
++	if ( pHandle == NULL || pCallback == NULL ) { return false; }
++	xtar_callback_context Context = { pCallback, pUser };
++	pHandle->Extracting = true;
+@@ -727,10 +592,3 @@ XTAR_EXPORT bool xtar_reader_extract_progress(void* pValue,
+-	if ( Context.InvokeFailed ) {
+-		if ( Context.InvokeError != NULL ) {
+-			xrtSetError(Context.InvokeError);
+-			xrtErrorFree(Context.InvokeError);
+-		} else {
+-			xrtSetErrorInfo(Context.InvokeKind, "xlang.extlib.tar",
+-				XRT_TAR_ERROR_STATE, Context.InvokeMessage);
+-		}
+-		return false;
+-	}
++	bool bResult = xrtTarReaderExtract(pHandle->Reader, sDestination,
++		bOverwrite, xtar_progress, &Context);
++	pHandle->Extracting = false;
+@@ -738 +596,2 @@ XTAR_EXPORT bool xtar_reader_extract_progress(void* pValue,
+-	pError = xrtTarReaderError(pHandle->Reader);
++	const xrttarerror* pError = xrtTarReaderError(pHandle->Reader);
++	/* 用户取消不抛错；若闭包失败，checked thunk 仍负责传播原始异常。 */
+@@ -752 +611 @@ XTAR_EXPORT bool xtar_reader_extract_to(void* pValue, cstr sDestination)
+-	xtar_reader_handle* pHandle = (xtar_reader_handle*)pValue;
++	xtar_reader_handle* pHandle = xtar_reader_idle(pValue);
+diff --git a/test/callback_cost.xl b/test/callback_cost.xl
+new file mode 100644
+--- /dev/null
++++ b/test/callback_cost.xl
+@@ -0,0 +1,30 @@
++import tar
++
++extern "xtar_test_alloc_count" @no_raise func allocCount() as uint64
++
++func main(...) as int
++    string output = dir.temp("", "tar-callback-cost-", "")
++    try
++        auto writer = tar.create()
++        for i in range(32)
++            writer.add(f"entry_{i}.txt", "data")
++        end
++        Buffer archive = writer.finish()
++        int calls = 0
++        func(string, string, int) as bool select = func(string name, string kind, int size) as bool
++            assert kind == "file" and size == 4 and string.byteLen(name) > 0
++            calls += 1
++            return false
++        end
++        tar.open(archive).extractWhere(output, select)
++        auto reader = tar.open(archive)
++        uint64 before = allocCount()
++        reader.extractWhere(output, select)
++        uint64 used = allocCount() - before
++        assert calls == 64 and reader.eof
++        println(f"32 selector calls: {used} XRT allocations")
++        return 0
++    finally
++        assert dir.delete(output)
++    end
++end
+diff --git a/test/callback_dynamic_invalid.xl b/test/callback_dynamic_invalid.xl
+new file mode 100644
+--- /dev/null
++++ b/test/callback_dynamic_invalid.xl
+@@ -0,0 +1,30 @@
++import tar
++
++func main(...) as int
++    string root = dir.temp("", "tar-callback-invalid-", "")
++    try
++        string output = path.join(root, "untouched")
++        auto writer = tar.create()
++        writer.add("data.txt", "data")
++        auto reader = tar.open(writer.finish())
++        var notCallable = "not a callback"
++        var wrongSignature = xcall(func(int size) as bool => size == 4)
++        int rejected = 0
++        try
++            reader.extractWhere(output, notCallable)
++        catch TypeError e
++            rejected += 1
++        end
++        try
++            reader.extractWhere(output, wrongSignature)
++        catch TypeError e
++            rejected += 1
++        end
++        assert rejected == 2 and not dir.exists(output)
++        assert reader.next() and reader.info().name == "data.txt"
++        println("dynamic callback mismatch checked before extraction")
++        return 0
++    finally
++        assert dir.delete(root)
++    end
++end
+diff --git a/test/callback_wrong_signature.xl b/test/callback_wrong_signature.xl
+new file mode 100644
+--- /dev/null
++++ b/test/callback_wrong_signature.xl
+@@ -0,0 +1,6 @@
++import tar
++
++func invalid(func(string, int) as bool selector, Buffer archive)
++    // 只做静态检查：错误的参数个数不会进入原生回调。
++    tar.open(archive).extractWhere(".", selector)
++end
+diff --git a/test/test_tar.xl b/test/test_tar.xl
+--- a/test/test_tar.xl
++++ b/test/test_tar.xl
+@@ -80,2 +80,2 @@ func checkTar(string root)
+-    catch ArchiveError e
+-        selectorError = string.contains(e.message, "tar selector boom")
++    catch RuntimeError e
++        selectorError = e.message == "tar selector boom"
+@@ -89,0 +90 @@ func checkTar(string root)
++            assert name == "one.txt" and index == 1 and bytesDone == 1
+@@ -92,0 +94,2 @@ func checkTar(string root)
++    assert file.readText(cancelOutput + "/one.txt") == "1"
++    assert not file.exists(cancelOutput + "/two.txt")
+@@ -102,2 +105,2 @@ func checkTar(string root)
+-    catch ArchiveError e
+-        callbackError = string.contains(e.message, "tar callback boom")
++    catch RuntimeError e
++        callbackError = e.message == "tar callback boom"
+@@ -106,0 +110,23 @@ func checkTar(string root)
++    // 回调期间可以读取另一个 Reader，但不能移动正在借用条目的 Reader。
++    auto active = tar.open(packed)
++    auto other = tar.open(packed)
++    int rejected = 0
++    active.extractWhere(path.join(root, "nested"),
++        func(string name, string kind, int size) as bool
++            assert other.next() and other.info().name == name
++            try
++                active.next()
++            catch RuntimeError e
++                assert e.domain == "xlang.extlib.tar" and e.code == 8
++                rejected += 1
++            end
++            try
++                active.extractSelected(path.join(root, "reentrant"), [name])
++            catch RuntimeError e
++                assert e.domain == "xlang.extlib.tar" and e.code == 8
++                rejected += 1
++            end
++            return false
++        end)
++    assert active.eof and rejected == 4
++    assert not dir.exists(path.join(root, "reentrant"))
+diff --git a/xlang.package.json b/xlang.package.json
+--- a/xlang.package.json
++++ b/xlang.package.json
+@@ -28,3 +28 @@
+-            "XRT_MODULE_NUMBER_INTEGER",
+-            "XRT_MODULE_VALUE_CONTAINER",
+-            "XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE"
++            "XRT_MODULE_NUMBER_INTEGER"
+@@ -43 +41 @@
+-    "coverage": { "mode": "suite", "tests": ["test/boundaries.xl", "test/named_type.xl", "test/numeric_ids.xl", "test/text_metadata.xl"] },
++    "coverage": { "mode": "suite", "tests": ["test/boundaries.xl", "test/named_type.xl", "test/numeric_ids.xl", "test/text_metadata.xl", "test/test_tar.xl"] },

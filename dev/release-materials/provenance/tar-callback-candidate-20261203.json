@@ -1,0 +1,95 @@
+{
+  "schema": "xlang-extlib-candidate-1",
+  "date": "2026-12-03",
+  "package": "tar",
+  "matrixStatus": "R",
+  "scope": "Typed synchronous selector, progress callbacks and original error propagation",
+  "installed": false,
+  "mainlineModified": false,
+  "externalPublishPerformed": false,
+  "existingPublicCAbiChanged": false,
+  "win": {
+    "checks": 24,
+    "xrtAllocations": {
+      "old": 389,
+      "typed": 296
+    },
+    "gate": {
+      "path": "F:/xlang-validation/tar-callback-qualification-20261203/windows-final/results.json",
+      "bytes": 82160,
+      "sha256": "1c75e1a1940b2b8686b9f7b744133dc623a0367147500791c90b67296152f921"
+    }
+  },
+  "linux": {
+    "checks": 24,
+    "xrtAllocations": {
+      "old": 387,
+      "typed": 294
+    },
+    "asanUbsan": true,
+    "gate": {
+      "path": "F:\\xlang-validation\\tar-callback-qualification-20261203\\linux-kjYX6H\\results.json",
+      "bytes": 74024,
+      "sha256": "6795045a9dedc64de23b8c53badebd67aac177de5bf24de4f452ac01009c06d9"
+    }
+  },
+  "ide": {
+    "generatedTypedEntries": [
+      {
+        "id": "extension:tar.TarReader.extractWithProgress:065b6542331c4c95",
+        "signature": "tar.TarReader.extractWithProgress(string destination, func(string, int, int) as bool progress, bool overwrite = false)"
+      },
+      {
+        "id": "extension:tar.TarReader.extractWhere:7c9fe7ea75937a61",
+        "signature": "tar.TarReader.extractWhere(string destination, func(string, string, int) as bool selector, bool overwrite = false)"
+      }
+    ],
+    "renderedCandidateEntries": 2,
+    "candidateFreshnessPassed": true,
+    "catalog": {
+      "path": "F:/xlang-validation/tar-callback-qualification-20261203/catalog-candidate/commands.json",
+      "bytes": 21470115,
+      "sha256": "73c51a38484df9ba7feb0386107368f28facbee4af22c64a4349680c38c8df57"
+    },
+    "matchingSources": {
+      "path": "F:/xlang-validation/tar-callback-qualification-20261203/catalog-candidate/catalog-sources/index.json",
+      "bytes": 123678,
+      "sha256": "c6ce297bbf40a7668d29b9aaa9ac049aab5d63287559cc2df57870ec36d48f0c"
+    },
+    "expectedCompiler": "45cabcb2f9931fe29f5c8ecd57cddaf25df8a2043e41e1bb053adbb38804c43e",
+    "actualCompiler": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d",
+    "releaseBindingCheck": {
+      "path": "F:/xlang-validation/tar-callback-qualification-20261203/full-catalog-guard.json",
+      "bytes": 135,
+      "sha256": "cb45bc05fbc3b13153e12d91410527e1170a2e7c5bb4a422089b4ea62ef65f70"
+    },
+    "render": {
+      "path": "F:/xlang-validation/tar-callback-qualification-20261203/ide-candidate-render.json",
+      "bytes": 774,
+      "sha256": "e19cd11e4848a4645912d9e5499a50a4b5ef08a74458bf982bf7162e3fc0daa4"
+    }
+  },
+  "recovery": {
+    "packagePatch": {
+      "path": "dev\\extlibs\\tar\\callback-qualification-20261203\\package.patch",
+      "bytes": 29966,
+      "sha256": "eaa9d22abede8d3bc1a89a7f92e19c369d65b2cdb389243e83a3f2395bd61f53"
+    },
+    "candidateWithCatalog": {
+      "path": "F:/xlang-validation/tar-callback-qualification-20261203/tar-callback-candidate-532c90ec356d40eb8681bac2ddb0d867.zip",
+      "bytes": 4351622,
+      "sha256": "a6518924db118727c40870e4f5844dc2c6c0fb8ba22d4b0f1ab4b5206b4f8f25"
+    },
+    "replayExact": true,
+    "zipRoundTripExact": true
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/tar-callback-qualification-20261203/site-532c90ec356d40eb8681bac2ddb0d867/extlibs/tar.html",
+    "bytes": 10691,
+    "sha256": "c46ce2b46c72f3648deee681ccdfbcbe35c52ff177da0b1e65eba3fe46900e71"
+  },
+  "notClosed": [
+    "Compiler/IDE catalog binding mismatch predates this change",
+    "TAR overwrite and closed-transaction rollback RFS"
+  ]
+}
