@@ -36,6 +36,33 @@ static XL6_AstNode* node(XL6_AstKind kind,const char* text)
 {
  XL6_AstNode* n=xl6AstNew(kind,NULL);if(n && text){n->text=xrtStrDup(text);if(!n->text){xl6AstFree(n);return NULL;}}return n;
 }
+static int pathKeys(void)
+{
+ char first[]="entry.xl", alias[]="entry.xl", empty[]="";
+ const char* names[]={NULL,first,alias,empty,"entry","import.xl","types.xl","generated.xl",alias,empty,NULL};
+ const size_t ids[]={0,1,1,2,3,4,5,6,1,2,0};
+ const int added[]={0,1,0,1,1,1,1,1,0,0,0};
+ xls_sem_key_paths ordinary={0}, eager={0};
+ xls_ir_key_paths ir={0};
+ xstrbuf ordinaryKey={0}, eagerKey={0};
+ CHECK(first!=&alias[0] && xlsKeyPathMapInit(&eager.paths));
+ for(size_t i=0;i<sizeof(names)/sizeof(*names);++i){
+  size_t id,bytes;int isNew;
+  CHECK(xlsIrKeyPath(&ir,names[i],&id,&bytes,&isNew));
+  CHECK(id==ids[i] && isNew==added[i] && bytes==(isNew ? strlen(names[i]) : 0));
+  CHECK(xlsSemKeySource(&ordinaryKey,names[i],&ordinary));
+  CHECK(xlsSemKeySource(&eagerKey,names[i],&eager));
+  CHECK(ordinaryKey.Size==eagerKey.Size && !memcmp(ordinaryKey.Data,eagerKey.Data,ordinaryKey.Size));
+  CHECK(ir.paths.mapReady==(i>=3) && ordinary.paths.mapReady==(i>=3));
+ }
+ CHECK(ir.paths.count==6 && ordinary.paths.count==6 && eager.paths.count==6);
+ xlsKeyPathMapRelease(&ir.paths);
+ xlsKeyPathMapRelease(&ordinary.paths);
+ xlsKeyPathMapRelease(&eager.paths);
+ xrtStrBufFree(&ordinaryKey);
+ xrtStrBufFree(&eagerKey);
+ return 1;
+}
 static int lexicalShape(void)
 {
  XL6_AstNode* root=node(XL6_AST_MODULE,"root");CHECK(root);
@@ -291,7 +318,7 @@ static int scratchRetention(void)
 int main(void)
 {
  fixture warm;int readOnly=0;if(!init(&warm))return 1;xls_sem_ir_receipt* r=xlsSemIrReceipt(warm.function,warm.unit,NULL,1024u*1024u,&readOnly);if(!r)return 1;xlsSemIrReceiptRelease(r);drop(&warm);
- if(!lexicalShape() || !fields() || !boundaries() || !faults() || !differentUnits() || !cancellation() || !owners() || !observations() || !scratchRetention())return 1;
+ if(!pathKeys() || !lexicalShape() || !fields() || !boundaries() || !faults() || !differentUnits() || !cancellation() || !owners() || !observations() || !scratchRetention())return 1;
  if(tracked || overflow){fputs("final input fixture leaked tracked component storage\n",stderr);return 1;}
  printf("analysis_semantic_final_input_test passed: %u checks; final typed deltas,all18scalar fields/package links,nested type trees,late alias effects,COW/no hot allocations,bounds,real allocation failures,independent owner binding\n",checks);return 0;
 }

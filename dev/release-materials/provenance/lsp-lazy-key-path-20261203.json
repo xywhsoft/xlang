@@ -1,0 +1,294 @@
+{
+  "status": "validated-source-stage",
+  "releaseStatus": "performance-pending",
+  "sourceSha256": "792a6a3634f5f1725269da73895f3b37ba461de067ac527938d0b5e2a752be0d",
+  "fixtureSha256": "53b73dc1b0d7f6ed9ed53cbb37f06f53c632015f6d92028a1aab4268a54c92ac",
+  "platforms": {
+    "windows": {
+      "imageSha256": "94c572633c5b10a33866b8c7eed0e0e1c9f50fe825c7cfa56440fbcf1e940ad6",
+      "build": {
+        "path": "E:/codex-test-materials/xlang-lsp-0180-lazy-key-path-20261203/windows-component-v2/build-result.json",
+        "sha256": "03186279ef0ed39887eddedb8eb728c9c2bf0ba75e442862e72b0fd7f41fe2e8"
+      },
+      "native": {
+        "path": "E:/codex-test-materials/xlang-lsp-0180-lazy-key-path-20261203/windows-native/result.json",
+        "sha256": "a020259f848d0cea3026baa984e58ec964d399e73b7057723bab1a50a91fb47e"
+      },
+      "protocol": {
+        "path": "E:/codex-test-materials/xlang-lsp-0180-lazy-key-path-20261203/windows-protocol/result.json",
+        "sha256": "2d3aa87f896c237c814801fa504ffe03896a5c994ba3c58b48e9a8240b2ce2ec"
+      },
+      "workspace": {
+        "path": "E:/codex-test-materials/xlang-lsp-0180-lazy-key-path-20261203/windows-workspace-serial/result.json",
+        "sha256": "abf85a36e694d87d9d02312112702e8ad6fe3d94ad00f4f40a879185b1b6cea6"
+      },
+      "coldProbe": {
+        "path": "E:/codex-test-materials/xlang-lsp-0180-lazy-key-path-20261203/windows-cold-counts/result.json",
+        "sha256": "2007e9fd915979de29f112bfac4883e9bbe8b1b3ef861a757d2f61b6ca7264a7"
+      },
+      "nativeGroups": 5,
+      "protocolGroups": 50,
+      "workspaceLines": 109256,
+      "workspaceRoots": 17,
+      "gui": {
+        "initial": {
+          "path": "E:/codex-test-materials/xlang-lsp-0180-lazy-key-path-20261203/windows-gui-final/result.json",
+          "sha256": "ad79418c399f2b2872c8e46c643c9a7059725f68d8c027939442b5764200b815"
+        },
+        "continuation": {
+          "path": "E:/codex-test-materials/xlang-lsp-0180-lazy-key-path-20261203/windows-gui-continuation/result.json",
+          "sha256": "3f6de81b7d46312f7347870321ae72e63a0646fbc4c36f5e0c7a7098add67aef"
+        },
+        "completionControl": {
+          "path": "E:/codex-test-materials/xlang-lsp-0180-lazy-key-path-20261203/gui-control/result.json",
+          "sha256": "249ed475af3abb636da7fb49ffdd9334ea2aa1137f3ca514728ab25f84e45505"
+        },
+        "completionAssertions": 277,
+        "validatedChecks": 14,
+        "expectedChecks": 14,
+        "failed": [],
+        "status": "passed"
+      },
+      "literalLatency": {
+        "status": "resource-preflight",
+        "beforeRun": {
+          "path": "E:/codex-test-materials/xlang-lsp-0180-lazy-key-path-20261203/windows-timing-preflight-final.json",
+          "sha256": "942377eb2021098b9ffe57bdc370e12524ba7448185e61569955434c0633f050"
+        },
+        "result": {
+          "path": "E:/codex-test-materials/xlang-lsp-0180-lazy-key-path-20261203/windows-literal-ab/result.json",
+          "sha256": "d03c77b64b013b26ce3d87c70b8c4057bde5bfcfd4642284bdb1e6e98a8d3d96"
+        },
+        "requiredGiB": 5,
+        "availableCommitGiB": 2.9351463317871094,
+        "requests": 0
+      }
+    },
+    "linux": {
+      "imageSha256": "b3aa66ac3c4f5c62cccbb948459c42cb1c8246f6585c6c97e22ea900ac57e322",
+      "build": {
+        "path": "E:/codex-test-materials/xlang-lsp-0180-lazy-key-path-20261203/linux-build-result.json",
+        "sha256": "a9fdf98fe48d59eaf1648ca57e6c764e8a3aac13cebedc1708d72e35bfc6be93"
+      },
+      "native": {
+        "path": "E:/codex-test-materials/xlang-lsp-0180-lazy-key-path-20261203/linux-native-result.json",
+        "sha256": "d77b88f88b8f89e838ae7f075761872be1d40475f91ca607da19b1d887d98a12"
+      },
+      "protocol": {
+        "path": "E:/codex-test-materials/xlang-lsp-0180-lazy-key-path-20261203/linux-protocol/result.json",
+        "sha256": "1d9d779cfb44eefa752b2e479f97f8fc7f90b2f946218982487cf18317dc3534"
+      },
+      "workspace": {
+        "path": "E:/codex-test-materials/xlang-lsp-0180-lazy-key-path-20261203/linux-workspace-result.json",
+        "sha256": "fc7752d8a5e961bdfbf6e294257f5350062cba77f0ccb5642623dab76f966e91"
+      },
+      "coldProbe": {
+        "path": "E:/codex-test-materials/xlang-lsp-0180-lazy-key-path-20261203/linux-cold-counts-result.json",
+        "sha256": "4da9aac13b212c39d28e5b93f6d9d1af72cc504321ba32956b94d825d224ef19"
+      },
+      "nativeGroups": 5,
+      "protocolGroups": 50,
+      "workspaceLines": 109256,
+      "workspaceRoots": 17,
+      "literalLatency": {
+        "result": {
+          "path": "E:/codex-test-materials/xlang-lsp-0180-lazy-key-path-20261203/linux-literal-ab-result.json",
+          "sha256": "584dcfb0dca69b790b61fd68faee2ff5388d7f584f43fc5da643f44af103ac71"
+        },
+        "requests": 720,
+        "processes": 48,
+        "matchingAnalysisPairs": 360,
+        "observations": 24,
+        "failed": [
+          {
+            "case": "32-single-literal",
+            "phase": "hot",
+            "metric": "p95",
+            "before": 32.2654,
+            "after": 34.4653,
+            "limit": 33.87867,
+            "passed": false
+          },
+          {
+            "case": "32-imported-literal",
+            "phase": "hot",
+            "metric": "p95",
+            "before": 40.6272,
+            "after": 45.3948,
+            "limit": 42.65856,
+            "passed": false
+          },
+          {
+            "case": "512-imported-literal",
+            "phase": "hot",
+            "metric": "p95",
+            "before": 1548.433773,
+            "after": 1720.30119,
+            "limit": 1625.85546165,
+            "passed": false
+          }
+        ],
+        "selected": {
+          "32-single-literal/cold/p50": {
+            "baseline": 116.4662,
+            "candidate": 122.0002
+          },
+          "32-single-literal/first/p50": {
+            "baseline": 27.0193,
+            "candidate": 27.5088
+          },
+          "512-imported-literal/cold/p50": {
+            "baseline": 3606.620202,
+            "candidate": 3636.251926
+          },
+          "512-imported-literal/first/p50": {
+            "baseline": 1235.18611,
+            "candidate": 942.081607
+          },
+          "512-imported-literal/hot/p95": {
+            "baseline": 1548.433773,
+            "candidate": 1720.30119
+          }
+        }
+      }
+    }
+  },
+  "irKeys": {
+    "no-path": {
+      "encodedBytes": 73,
+      "keySha256": "5202d358987a6ad1e6846a54a4729a9ba9e39733c7bc308afdc87351fe053c86",
+      "old": [
+        1,
+        0
+      ],
+      "new": [
+        0,
+        0
+      ]
+    },
+    "one-path": {
+      "encodedBytes": 139,
+      "keySha256": "4a25c6904506542c3885763d927c66f4d06f5f2b8c180727dfc759b43494f288",
+      "old": [
+        1,
+        1
+      ],
+      "new": [
+        0,
+        0
+      ]
+    },
+    "equal-bytes": {
+      "encodedBytes": 139,
+      "keySha256": "4a25c6904506542c3885763d927c66f4d06f5f2b8c180727dfc759b43494f288",
+      "old": [
+        1,
+        1
+      ],
+      "new": [
+        0,
+        0
+      ]
+    },
+    "empty-path": {
+      "encodedBytes": 115,
+      "keySha256": "b89b85c3071ee440069bc788ed69aafe10ff0fc21e7972073292689c72dca80e",
+      "old": [
+        1,
+        1
+      ],
+      "new": [
+        0,
+        0
+      ]
+    },
+    "many-paths": {
+      "encodedBytes": 348,
+      "keySha256": "f268bb4f510be120fc10fa3f0366ffcab849cd43a333178c3e8954a01a75bfbc",
+      "old": [
+        1,
+        6
+      ],
+      "new": [
+        1,
+        6
+      ]
+    }
+  },
+  "coldWork": {
+    "32-single": {
+      "baseline": {
+        "mapInits": 757,
+        "mapSets": 1859,
+        "sizeTSourcePathSets": 198
+      },
+      "candidate": {
+        "mapInits": 322,
+        "mapSets": 1698,
+        "sizeTSourcePathSets": 37
+      }
+    },
+    "32-imported": {
+      "baseline": {
+        "mapInits": 733,
+        "mapSets": 1947,
+        "sizeTSourcePathSets": 206
+      },
+      "candidate": {
+        "mapInits": 297,
+        "mapSets": 1785,
+        "sizeTSourcePathSets": 44
+      }
+    },
+    "512-single": {
+      "baseline": {
+        "mapInits": 9880,
+        "mapSets": 29092,
+        "sizeTSourcePathSets": 2838
+      },
+      "candidate": {
+        "mapInits": 4405,
+        "mapSets": 26771,
+        "sizeTSourcePathSets": 517
+      }
+    },
+    "512-imported": {
+      "baseline": {
+        "mapInits": 9376,
+        "mapSets": 30370,
+        "sizeTSourcePathSets": 2846
+      },
+      "candidate": {
+        "mapInits": 3900,
+        "mapSets": 28048,
+        "sizeTSourcePathSets": 524
+      }
+    }
+  },
+  "coldProbeSource": {
+    "path": "E:/codex-test-materials/xlang-lsp-0180-lazy-key-path-20261203/cold-path-probe.c",
+    "sha256": "22c0b38d1c0fde839d4b0d523dad23a36c4609e05f114ec4ea893762174c4ab5"
+  },
+  "earlierWindowsAttempts": {
+    "extraReclamationThreshold": {
+      "path": "E:/codex-test-materials/xlang-lsp-0180-lazy-key-path-20261203/windows-workspace/result.json",
+      "sha256": "4a470cdb91822280791995cff74ab8e992d50018bf48eb265ee01dc4dd6775f8"
+    },
+    "resourceInterruption": {
+      "path": "E:/codex-test-materials/xlang-lsp-0180-lazy-key-path-20261203/windows-workspace-matched/result.json",
+      "sha256": "ca7b21cb059c5ba59e371cf6627c11d7cb0a7263dceb864f52e35f948f9bbfcf"
+    },
+    "catalogInitialization": {
+      "path": "E:/codex-test-materials/xlang-lsp-0180-lazy-key-path-20261203/windows-gui/result.json",
+      "sha256": "7214991521df13b7b2e2f8a3f7a09b1e14fc406a2895fd3baa0c628cadbf7cce"
+    },
+    "legacyCatalogInitialization": {
+      "path": "E:/codex-test-materials/xlang-lsp-0180-lazy-key-path-20261203/windows-gui-serial/result.json",
+      "sha256": "207bd834ad0528c93e30cf694d2ea4264c56844952ab5f8f5130229c997ff916"
+    },
+    "catalogStagingMemoryError": {
+      "path": "E:/codex-test-materials/xlang-lsp-0180-lazy-key-path-20261203/windows-gui-remaining/catalog-publish-build.log",
+      "sha256": "4abbb328a746159dba09682cf18b93f04a4bb4740e91f30ba226679b4906a363"
+    }
+  }
+}

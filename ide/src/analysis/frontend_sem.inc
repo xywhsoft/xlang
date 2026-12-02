@@ -359,7 +359,56 @@ static inline void xlsSemKeyScalars(const XL6_AstNode* node,uint64_t* fields)
     _Static_assert(sizeof(values)/sizeof(*values)==XLS_SEM_KEY_FIELDS,"audit complete AST scalar identity");
     memcpy(fields,values,sizeof(values));
 }
-typedef struct xls_sem_key_paths { xmap paths; size_t next,lastId; const char* last;xarray* raw;
+typedef struct xls_key_path_dictionary {
+    xmap map;
+    xbytesview first;
+    size_t count;
+    int mapReady;
+} xls_key_path_dictionary;
+
+static int xlsKeyPathMapInit(xls_key_path_dictionary* paths)
+{
+    paths->mapReady=xrtMapInit(&paths->map,sizeof(size_t));
+    return paths->mapReady;
+}
+
+static void xlsKeyPathMapRelease(xls_key_path_dictionary* paths)
+{
+    if(paths->mapReady)xrtMapUnit(&paths->map);
+}
+
+static int xlsKeyPathIntern(xls_key_path_dictionary* paths,xbytesview path,size_t* id,int* added)
+{
+    *added=0;
+    if(!paths->mapReady){
+        /* Most function keys have one source. Its immutable bytes already
+         * live for the duration of this synchronous walk. */
+        if(!paths->first.Data){
+            paths->first=path;
+            *id=paths->count=1;
+            *added=1;
+            return 1;
+        }
+        if(path.Size==paths->first.Size && !memcmp(path.Data,paths->first.Data,path.Size)){
+            *id=1;
+            return 1;
+        }
+        size_t firstId=1;
+        if(!xlsKeyPathMapInit(paths) || !xrtMapSet(&paths->map,paths->first,&firstId))return 0;
+    }
+    size_t* known=xrtMapGet(&paths->map,path);
+    if(known){
+        *id=*known;
+        return 1;
+    }
+    *id=paths->count+1;
+    if(!xrtMapSet(&paths->map,path,id))return 0;
+    paths->count=*id;
+    *added=1;
+    return 1;
+}
+
+typedef struct xls_sem_key_paths { xls_key_path_dictionary paths; size_t lastId; const char* last;xarray* raw;
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
     xls_sem_geometry_capture* geometry;
 #endif
@@ -369,11 +418,12 @@ static int xlsSemKeySource(xstrbuf* key,const char* path,xls_sem_key_paths* path
 {
     if(!path) return xlsSemKeyNumber(key,0) && xlsSemKeyNumber(key,0);
     if(path==paths->last) return xlsSemKeyNumber(key,0) && xlsSemKeyNumber(key,paths->lastId);
-    xbytesview name={(const unsigned char*)path,strlen(path)}; size_t* old=xrtMapGet(&paths->paths,name);
-    if(old) { paths->last=path; paths->lastId=*old; return xlsSemKeyNumber(key,0) && xlsSemKeyNumber(key,*old); }
-    size_t id=++paths->next;
+    xbytesview name={(const unsigned char*)path,strlen(path)};
+    size_t id;int added;
+    if(!xlsKeyPathIntern(&paths->paths,name,&id,&added))return 0;
     paths->last=path; paths->lastId=id;
-    if(!xrtMapSet(&paths->paths,name,&id) || !xlsSemKeyNumber(key,1) || !xlsSemKeyNumber(key,id) || !xlsSemKeyText(key,path))return 0;
+    if(!added)return xlsSemKeyNumber(key,0) && xlsSemKeyNumber(key,id);
+    if(!xlsSemKeyNumber(key,1) || !xlsSemKeyNumber(key,id) || !xlsSemKeyText(key,path))return 0;
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
     if(paths->geometry)xlsSemGeometryPath(paths->geometry,path,id);
 #endif
@@ -427,8 +477,10 @@ static int xlsSemKeyNodePaths(xstrbuf* key,const XL6_AstNode* node,size_t depth,
 }
 static int xlsSemKeyNode(xstrbuf* key,const XL6_AstNode* node,size_t depth,int module)
 {
-    xls_sem_key_paths paths={0}; if(!xrtMapInit(&paths.paths,sizeof(size_t))) return 0;
-    int okay=xlsSemKeyNodePaths(key,node,depth,module,&paths,1); xrtMapUnit(&paths.paths); return okay;
+    xls_sem_key_paths paths={0};
+    int okay=xlsSemKeyNodePaths(key,node,depth,module,&paths,1);
+    xlsKeyPathMapRelease(&paths.paths);
+    return okay;
 }
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
 static int xlsSemKeyGeometry(xls_sem_memo* memo,const XL6_AstNode* root,const xls_sem_memo* previous,int enabled)
@@ -437,11 +489,11 @@ static int xlsSemKeyGeometry(xls_sem_memo* memo,const XL6_AstNode* root,const xl
     if(limit<sizeof(xls_sem_geometry))return xlsSemKeyNode(&memo->context,root,0,1);
     xls_sem_geometry_capture capture={.previous=previous ? previous->geometry : NULL,.limit=limit,.pathsSame=1};
     xls_sem_key_paths paths={.geometry=&capture};
-    if(!xrtMapInit(&paths.paths,sizeof(size_t)))return 0;
+    if(!xlsKeyPathMapInit(&paths.paths))return 0;
     int okay=xlsSemKeyNodePaths(&memo->context,root,0,1,&paths,1);
-    if(okay)memo->geometry=xlsSemGeometryFinish(&capture,&paths.paths,paths.next);
+    if(okay)memo->geometry=xlsSemGeometryFinish(&capture,&paths.paths.map,paths.paths.count);
     else xlsSemGeometryRelease(capture.fresh);
-    xrtMapUnit(&paths.paths);
+    xlsKeyPathMapRelease(&paths.paths);
     if(memo->geometry){memo->geometryWork.bytes=memo->geometry->bytes;
         if(previous && memo->geometry==previous->geometry)++memo->geometryWork.reused;else ++memo->geometryWork.captured;
     }else ++memo->geometryWork.declined;
@@ -450,8 +502,10 @@ static int xlsSemKeyGeometry(xls_sem_memo* memo,const XL6_AstNode* root,const xl
 #endif
 static int xlsSemKeyNodeRaw(xstrbuf* key,const XL6_AstNode* node,xarray* raw)
 {
-    xls_sem_key_paths paths={.raw=raw};if(!xrtMapInit(&paths.paths,sizeof(size_t)))return 0;
-    int okay=xlsSemKeyNodePaths(key,node,0,0,&paths,1);xrtMapUnit(&paths.paths);return okay;
+    xls_sem_key_paths paths={.raw=raw};
+    int okay=xlsSemKeyNodePaths(key,node,0,0,&paths,1);
+    xlsKeyPathMapRelease(&paths.paths);
+    return okay;
 }
 /* IR keys retain the same complete non-coordinate facts,but pack each
  * node envelope once. Missing type trees are in the envelope;no repeated
@@ -465,7 +519,7 @@ typedef struct xls_ir_key_observer_scope {
 static _Thread_local xls_ir_key_observer_scope* xlsActiveIrKeyObserver;
 #endif
 typedef struct xls_ir_key_paths {
-    xmap paths;size_t next,recent,visited;xls_ir_path_slot slots[4];
+    xls_key_path_dictionary paths;size_t recent,visited;xls_ir_path_slot slots[4];
     xls_ir_key_mode mode;uint32_t regionBase;
     const xls_lexical_symbols* symbols;
     const xls_entity_view* entities;
@@ -487,9 +541,9 @@ static int xlsIrKeyPath(xls_ir_key_paths* paths,const char* path,size_t* id,size
     /* Addresses accelerate only this synchronous read of immutable strings.
      * Full path bytes still define the canonical dictionary identity. */
     for(size_t i=0;i<4;++i)if(paths->slots[i].path==path){*id=paths->slots[i].id;return 1;}
-    xbytesview key={(const unsigned char*)path,strlen(path)};size_t* found=xrtMapGet(&paths->paths,key);
-    if(found)*id=*found;
-    else{*id=++paths->next;*bytes=key.Size;*added=1;if(!xrtMapSet(&paths->paths,key,id))return 0;}
+    xbytesview key={(const unsigned char*)path,strlen(path)};
+    if(!xlsKeyPathIntern(&paths->paths,key,id,added))return 0;
+    if(*added)*bytes=key.Size;
     paths->slots[paths->recent++%4]=(xls_ir_path_slot){path,*id};return 1;
 }
 static int xlsIrKeyNode(xstrbuf* key,const XL6_AstNode* node,size_t depth,int lexical,xls_ir_key_paths* paths)
@@ -578,8 +632,9 @@ static int xlsIrAstKey(xstrbuf* key,const XL6_AstNode* node,xls_ir_key_mode mode
         paths.observe=xlsActiveIrKeyObserver->observe;paths.observerUser=xlsActiveIrKeyObserver->user;
     }
 #endif
-    if(!xrtMapInit(&paths.paths,sizeof(size_t)))return 0;
-    int okay=xlsSemKeyNumber(key,mode) && xlsIrKeyNode(key,node,0,1,&paths);xrtMapUnit(&paths.paths);return okay;
+    int okay=xlsSemKeyNumber(key,mode) && xlsIrKeyNode(key,node,0,1,&paths);
+    xlsKeyPathMapRelease(&paths.paths);
+    return okay;
 }
 int xlsFrontendIrAstKeySymbols(xstrbuf* key,const XL6_AstNode* node,const xls_lexical_symbols* symbols)
 {
