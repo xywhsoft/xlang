@@ -63,6 +63,43 @@ static int pathKeys(void)
  xrtStrBufFree(&eagerKey);
  return 1;
 }
+static int scalarKeys(void)
+{
+ const unsigned char widest[]={255,255,255,255,255,255,255,255,255,1};
+ xstrbuf encoded={0};
+ CHECK(xlsSemKeyNumber(&encoded,UINT64_MAX) && encoded.Size==sizeof(widest));
+ CHECK(!memcmp(encoded.Data,widest,sizeof(widest)));
+ xrtStrBufFree(&encoded);
+
+ const XL6_AstNode nodes[]={
+  {0},
+  {.kind=XL6_AST_FUNC,.flags=128,.literalSize=127,.literalScalar=UINT64_MAX,
+   .semanticTypeAbiId=UINT64_C(0x8000000000000000),.semanticSymbolId=129,
+   .semanticRegionId=16383,.semanticTargetRegionId=16384,.childCount=7,
+   .semanticReceiverSymbolId=2,.compiledPackageError=1,.compiledPackageRoot=3},
+ };
+ for(size_t n=0;n<sizeof(nodes)/sizeof(*nodes);++n){
+  uint64_t fields[XLS_SEM_KEY_FIELDS], mask=0;
+  xstrbuf separate={0}, batched={0};
+  xlsSemKeyScalars(&nodes[n],fields);
+  for(size_t i=0;i<XLS_SEM_KEY_FIELDS;++i)if(fields[i])mask|=UINT64_C(1)<<i;
+  CHECK(xlsSemKeyNumber(&separate,1) && xlsSemKeyNumber(&separate,mask));
+  for(size_t i=0;i<XLS_SEM_KEY_FIELDS;++i)if(fields[i])CHECK(xlsSemKeyNumber(&separate,fields[i]));
+  CHECK(xlsSemKeyNodeScalars(&batched,&nodes[n]));
+  CHECK(separate.Size==batched.Size && !memcmp(separate.Data,batched.Data,batched.Size));
+  xrtStrBufFree(&separate);
+  xrtStrBufFree(&batched);
+ }
+ xstrbuf limited={.Size=XLS_SEM_KEY_BYTES};
+ CHECK(!xlsSemKeyNodeScalars(&limited,&nodes[1]) && limited.Size==XLS_SEM_KEY_BYTES);
+ xstrbuf failed={0};
+ faultActive=1;faultAt=1;faultSeen=faultDenied=0;
+ int okay=xlsSemKeyNodeScalars(&failed,&nodes[1]);
+ faultActive=0;
+ CHECK(!okay && faultDenied==1 && failed.Size==0);
+ xrtStrBufFree(&failed);
+ return 1;
+}
 static int lexicalShape(void)
 {
  XL6_AstNode* root=node(XL6_AST_MODULE,"root");CHECK(root);
@@ -318,7 +355,7 @@ static int scratchRetention(void)
 int main(void)
 {
  fixture warm;int readOnly=0;if(!init(&warm))return 1;xls_sem_ir_receipt* r=xlsSemIrReceipt(warm.function,warm.unit,NULL,1024u*1024u,&readOnly);if(!r)return 1;xlsSemIrReceiptRelease(r);drop(&warm);
- if(!pathKeys() || !lexicalShape() || !fields() || !boundaries() || !faults() || !differentUnits() || !cancellation() || !owners() || !observations() || !scratchRetention())return 1;
+ if(!pathKeys() || !scalarKeys() || !lexicalShape() || !fields() || !boundaries() || !faults() || !differentUnits() || !cancellation() || !owners() || !observations() || !scratchRetention())return 1;
  if(tracked || overflow){fputs("final input fixture leaked tracked component storage\n",stderr);return 1;}
  printf("analysis_semantic_final_input_test passed: %u checks; final typed deltas,all18scalar fields/package links,nested type trees,late alias effects,COW/no hot allocations,bounds,real allocation failures,independent owner binding\n",checks);return 0;
 }

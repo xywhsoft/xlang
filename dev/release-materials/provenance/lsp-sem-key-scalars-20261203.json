@@ -1,0 +1,226 @@
+{
+  "status": "validated-source-stage",
+  "releaseStatus": "performance-pending",
+  "sourceSha256": "1adbe5b7573d82b5ab2bd3a38ee8de637fe06aaeb9ac6256c9f7acd3a1f93ffc",
+  "testsSha256": "6983121321d62a00ec6db5d08ba5b67fa3c34370e5345827314d1953b29ba4d2",
+  "platforms": {
+    "windows": {
+      "build": {
+        "path": "E:/codex-test-materials/xlang-lsp-0181-sem-key-scalars-20261203/windows-component-v2/build-result.json",
+        "sha256": "930f98a2db2b8dd9a8418f7da662bba61acb5a31f744a74c609576eb1477ed68"
+      },
+      "imageSha256": "ef41b5ba5de01afdad32fb05131b9fc4b6c5ee2835febf9bce889b0cde68b457",
+      "native": {
+        "path": "E:/codex-test-materials/xlang-lsp-0181-sem-key-scalars-20261203/windows-v2-native/result.json",
+        "sha256": "1ec7ad767b91de4649152d99289a8f5a6a6c01c5f0c5dc736644d26454e3cc66"
+      },
+      "protocol": {
+        "path": "E:/codex-test-materials/xlang-lsp-0181-sem-key-scalars-20261203/windows-protocol/result.json",
+        "sha256": "566e5f6c946e0572e80878bd20b4af416cd936ccb91a0cbb9f2fddcefb4aa85a"
+      },
+      "protocolGroups": 10,
+      "earlierPrototype": {
+        "path": "E:/codex-test-materials/xlang-lsp-0181-sem-key-scalars-20261203/windows-native/result.json",
+        "sha256": "995f63d7b5f9ec63a74a26a991340f193312dda192e47e421354af3d3ac09bda"
+      },
+      "prefixCases": {
+        "32": {
+          "nodes": 6155,
+          "keyBytes": 27758,
+          "keySha256": "39ff3060480790182dc40172921ee5dbf4f65bc205762e404792c200f6d2eed3",
+          "median": {
+            "baseline": 0.6063672225,
+            "candidate": 0.25695611100000004
+          },
+          "pairedRatioMedian": 0.41796757234589144
+        },
+        "512": {
+          "nodes": 97835,
+          "keyBytes": 441039,
+          "keySha256": "9e554f457064b44c535905f6f8a2e002afb6bc2c0f5355155c5e033728f17eec",
+          "median": {
+            "baseline": 18.959559374999998,
+            "candidate": 14.536271875
+          },
+          "pairedRatioMedian": 0.901806290442307
+        }
+      },
+      "gui": {
+        "result": {
+          "path": "E:/codex-test-materials/xlang-lsp-0181-sem-key-scalars-20261203/windows-gui/result.json",
+          "sha256": "3356ec708e2c83b061c6ebe02489d1a4aefae010b43eb0440e2d7b5462e310bd"
+        },
+        "relink": {
+          "path": "E:/codex-test-materials/xlang-lsp-0181-sem-key-scalars-20261203/paired-link.json",
+          "sha256": "e968a40e9640b86f2f3800360a5d1056b9fa60f24bb017e6d65025da72daa828"
+        },
+        "checks": [
+          "input_test",
+          "automatic_diagnostics_view_test",
+          "inlay_view_test"
+        ]
+      },
+      "stdioTiming": {
+        "result": {
+          "path": "E:/codex-test-materials/xlang-lsp-0181-sem-key-scalars-20261203/windows-literal-ab/result.json",
+          "sha256": "10e77692f29736d57744064ddc75c939cc05f22e09a62f5ba271c2354c9fcb13"
+        },
+        "plan": {
+          "path": "E:/codex-test-materials/xlang-lsp-0181-sem-key-scalars-20261203/windows-literal-ab/plan.json",
+          "sha256": "3bf9a5745bc73aadfb12a409ca981e5df13a94fb9e0078e6ac6b719fa759ca0e"
+        },
+        "summary": {
+          "path": "E:/codex-test-materials/xlang-lsp-0181-sem-key-scalars-20261203/windows-literal-ab.json",
+          "sha256": "d6e0a57548c09b3aed3568781398d3872ef679aae383ec89994cf73799310c67"
+        },
+        "samples": 480,
+        "matchedPairs": 240,
+        "processes": 32,
+        "gates": 32,
+        "exceeded": [
+          {
+            "name": "32-imported-literal/first/wireP50",
+            "actual": 16.5099,
+            "limit": 16.08432,
+            "passed": false,
+            "baseline": 15.3184,
+            "ratio": 1.05
+          },
+          {
+            "name": "512-single-literal/hot/wireP95",
+            "actual": 269.4257,
+            "limit": 254.390745,
+            "passed": false,
+            "baseline": 242.2769
+          }
+        ],
+        "coldP50": {
+          "32-single-literal": {
+            "baseline": 59.5054,
+            "candidate": 54.6198
+          },
+          "32-imported-literal": {
+            "baseline": 66.0743,
+            "candidate": 68.2926
+          },
+          "512-single-literal": {
+            "baseline": 1084.9939,
+            "candidate": 1017.4211
+          },
+          "512-imported-literal": {
+            "baseline": 1165.2877,
+            "candidate": 1143.1778
+          }
+        }
+      }
+    },
+    "linux": {
+      "build": {
+        "path": "E:/codex-test-materials/xlang-lsp-0181-sem-key-scalars-20261203/linux-build-v2-result.json",
+        "sha256": "41f84b2c7ac8cbaa60424ffa36de1a4f07ac2d40ee3256563100701bea63f451"
+      },
+      "imageSha256": "85d997c0ba9048d768c5e7c0c2f0426a533d4da7fbcb9dd26a2ba58045c40372",
+      "native": {
+        "path": "E:/codex-test-materials/xlang-lsp-0181-sem-key-scalars-20261203/linux-v2-native-result.json",
+        "sha256": "78c2a6422b58c10b70997eb73623235dee9a2a705ef380d7d4e040247f88cc1a"
+      },
+      "protocol": {
+        "path": "E:/codex-test-materials/xlang-lsp-0181-sem-key-scalars-20261203/linux-protocol-result.json",
+        "sha256": "15d002e8d3041ef1070c2a743f6e8421af1113856f1f737c4ed4a2786105449a"
+      },
+      "protocolGroups": 10,
+      "earlierPrototype": {
+        "path": "E:/codex-test-materials/xlang-lsp-0181-sem-key-scalars-20261203/linux-native-result.json",
+        "sha256": "082b407cc36a26664a0878a12faa4c1c058c4d95706d14c49c8f4d8211ccfba2"
+      },
+      "prefixCases": {
+        "32": {
+          "nodes": 6155,
+          "keyBytes": 27758,
+          "keySha256": "39ff3060480790182dc40172921ee5dbf4f65bc205762e404792c200f6d2eed3",
+          "median": {
+            "baseline": 0.7461416275,
+            "candidate": 0.35916831699999996
+          },
+          "pairedRatioMedian": 0.5004363143742002
+        },
+        "512": {
+          "nodes": 97835,
+          "keyBytes": 441039,
+          "keySha256": "9e554f457064b44c535905f6f8a2e002afb6bc2c0f5355155c5e033728f17eec",
+          "median": {
+            "baseline": 17.192286187500002,
+            "candidate": 17.0048397185
+          },
+          "pairedRatioMedian": 0.7979963286257168
+        }
+      },
+      "stdioTiming": {
+        "result": {
+          "path": "E:/codex-test-materials/xlang-lsp-0181-sem-key-scalars-20261203/linux-literal-ab-v2-result.json",
+          "sha256": "7466b1097e19c0842f44e2390e49e0f1c7b8b242c85800446e74c1bf9b4dbc99"
+        },
+        "inspection": {
+          "path": "E:/codex-test-materials/xlang-lsp-0181-sem-key-scalars-20261203/linux-wire-inspection.json",
+          "sha256": "37fdd346a0bbbb06b3088b3b60522168fdbb3fcd61270c4670be9c8892347244"
+        },
+        "samples": 360,
+        "matchedPairs": 180,
+        "processes": 24,
+        "wireObservations": 12,
+        "exceeded": [
+          {
+            "case": "512-imported-literal",
+            "phase": "hot",
+            "metric": "p95",
+            "before": 439.394525,
+            "after": 511.647864,
+            "limit": 461.36425125,
+            "passed": false
+          }
+        ],
+        "coldAndFirstP50": {
+          "32-single-literal": {
+            "cold": {
+              "baseline": 88.648043,
+              "candidate": 87.502343
+            },
+            "first": {
+              "baseline": 17.864108,
+              "candidate": 17.925901
+            }
+          },
+          "512-imported-literal": {
+            "cold": {
+              "baseline": 1528.763138,
+              "candidate": 1378.678247
+            },
+            "first": {
+              "baseline": 330.518508,
+              "candidate": 311.787411
+            }
+          }
+        },
+        "tailSamples": {
+          "baseline": {
+            "pair": 0,
+            "generation": 7,
+            "wireMs": 439.394525,
+            "processCpuMs": 440.0,
+            "reportedCheckMs": 430,
+            "outsideReportedCheckMs": 9.394524999999987
+          },
+          "candidate": {
+            "pair": 3,
+            "generation": 5,
+            "wireMs": 511.647864,
+            "processCpuMs": 510.0,
+            "reportedCheckMs": 503,
+            "outsideReportedCheckMs": 8.647864000000027
+          }
+        }
+      }
+    }
+  },
+  "resultScope": "same-process scalar prefix replay, WSL targeted stdio A/B, native fault checks and selected protocol/GUI suites"
+}

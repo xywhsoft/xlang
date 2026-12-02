@@ -278,11 +278,16 @@ static int xlsSemKeyBytes(xstrbuf* key,const void* data,size_t size)
     if(end>key->Capacity && !xrtStrBufReserve(key,end))return 0;
     memcpy(key->Data+key->Size,data,size);key->Size=end;key->Data[end]=0;return 1;
 }
+enum { XLS_SEM_KEY_NUMBER_BYTES=10 };
+static inline unsigned char* xlsSemEncodeNumber(unsigned char* out,uint64_t value)
+{
+    do { unsigned char byte=(unsigned char)(value&127u); value>>=7; *out++=(unsigned char)(byte|(value ? 128u : 0u)); } while(value);
+    return out;
+}
 static int xlsSemKeyNumber(xstrbuf* key,uint64_t value)
 {
-    unsigned char bytes[10]; size_t count=0;
-    do { unsigned char byte=(unsigned char)(value&127u); value>>=7; bytes[count++]=(unsigned char)(byte|(value ? 128u : 0u)); } while(value);
-    return xlsSemKeyBytes(key,bytes,count);
+    unsigned char bytes[XLS_SEM_KEY_NUMBER_BYTES];
+    return xlsSemKeyBytes(key,bytes,(size_t)(xlsSemEncodeNumber(bytes,value)-bytes));
 }
 static int xlsSemKeyText(xstrbuf* key,const char* value)
 {
@@ -359,6 +364,27 @@ static inline void xlsSemKeyScalars(const XL6_AstNode* node,uint64_t* fields)
     _Static_assert(sizeof(values)/sizeof(*values)==XLS_SEM_KEY_FIELDS,"audit complete AST scalar identity");
     memcpy(fields,values,sizeof(values));
 }
+static int xlsSemKeyNodeScalars(xstrbuf* key,const XL6_AstNode* node)
+{
+    enum { maskBytes=(XLS_SEM_KEY_FIELDS+6)/7 };
+    unsigned char bytes[1+maskBytes+XLS_SEM_KEY_FIELDS*XLS_SEM_KEY_NUMBER_BYTES];
+    unsigned char* values=bytes+1+maskBytes;
+    unsigned char* end=values;
+    uint64_t fields[XLS_SEM_KEY_FIELDS],present=0;
+    xlsSemKeyScalars(node,fields);
+    for(size_t i=0;i<XLS_SEM_KEY_FIELDS;++i)if(fields[i]){
+        present|=UINT64_C(1)<<i;
+        end=xlsSemEncodeNumber(end,fields[i]);
+    }
+
+    /* Fill the prefix after encoding the values so each scalar is read once. */
+    unsigned char mask[maskBytes];
+    size_t maskSize=(size_t)(xlsSemEncodeNumber(mask,present)-mask);
+    unsigned char* prefix=values-maskSize-1;
+    *prefix=1;
+    memcpy(prefix+1,mask,maskSize);
+    return xlsSemKeyBytes(key,prefix,(size_t)(end-prefix));
+}
 typedef struct xls_key_path_dictionary {
     xmap map;
     xbytesview first;
@@ -431,19 +457,15 @@ static int xlsSemKeySource(xstrbuf* key,const char* path,xls_sem_key_paths* path
 }
 static int xlsSemKeyNodePaths(xstrbuf* key,const XL6_AstNode* node,size_t depth,int module,xls_sem_key_paths* paths,int lexical)
 {
-    if(depth>512 || !xlsSemKeyNumber(key,node!=NULL)) return 0;
-    if(!node) return 1;
+    if(depth>512)return 0;
+    if(!node)return xlsSemKeyNumber(key,0);
+    if(!xlsSemKeyNodeScalars(key,node))return 0;
     xls_sem_raw* raw=NULL;
     if(paths->raw && lexical){
         xls_sem_raw value={(XL6_AstNode*)node,node->kind,node->text,node->children,node->childCount,0,0};
         if(!xrtArrayPush(paths->raw,&value))return 0;
         raw=xrtArrayGet(paths->raw,paths->raw->Count-1);
     }
-    uint64_t fields[XLS_SEM_KEY_FIELDS];xlsSemKeyScalars(node,fields);
-    uint64_t present=0;
-    for(size_t i=0;i<sizeof(fields)/sizeof(*fields);++i) if(fields[i]) present|=(uint64_t)1<<i;
-    if(!xlsSemKeyNumber(key,present)) return 0;
-    for(size_t i=0;i<sizeof(fields)/sizeof(*fields);++i) if(fields[i] && !xlsSemKeyNumber(key,fields[i])) return 0;
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
     if(!xlsSemKeyText(key,node->compiledPackageLink))return 0;
 #endif
