@@ -1,0 +1,93 @@
+{
+  "status": "performance-pending",
+  "candidateVersion": "0.136",
+  "change": "Share a freshly allocated source-free builtin type between the expression owner and the read-only matcher. Existing owning callers retain independent allocations.",
+  "candidate": {
+    "win_x64": {
+      "serverSha256": "ae420a3812fac71cf54e70e23b9be3f83f543f56924346ce2b34439b6fb8887c",
+      "build": {
+        "path": "E:/codex-test-materials/xlang-lsp-0190-fresh-type-owner-20261203/windows-component-v2/build-result.json",
+        "sha256": "d84fa6694e776ea12718015101bf0954d9f725ba48f5f68ce25eb0c868231c50"
+      }
+    },
+    "linux_x64": {
+      "serverSha256": "bbc61885b4d6f87d36e0d21cc81efac3a821c143fa64506d949e068b39452019",
+      "build": {
+        "path": "E:/codex-test-materials/xlang-lsp-0190-fresh-type-owner-20261203/linux-component-build.json",
+        "sha256": "107276d2752f20973430f92ccb00a71f890213c764832d147d6470382eba1063"
+      }
+    }
+  },
+  "experiment": {
+    "path": "E:/codex-test-materials/xlang-lsp-0190-fresh-type-owner-20261203/native_sem_type_read_overlay.py",
+    "sha256": "a4dd895725429facce65194070e77e14cf6424ef04712811c52ae5ea6e0fd2d2"
+  },
+  "normalSourceAssembly": {
+    "path": "E:/codex-test-materials/xlang-lsp-0190-fresh-type-owner-20261203/normal-source-assembly/result.json",
+    "sha256": "8e041962fcee65939615ee45b5f3db18b5d8b6c08c956fa047e67401c3b12575"
+  },
+  "nativeSemanticParity": {
+    "win_x64": {
+      "path": "E:/codex-test-materials/xlang-lsp-0190-fresh-type-owner-20261203/windows-native-parity/result.json",
+      "sha256": "a00921903ed6d2cde7f2a03b41bd7a4df0440445258f8f79bcb8367ef4798ccc"
+    },
+    "linux_x64": {
+      "path": "E:/codex-test-materials/xlang-lsp-0190-fresh-type-owner-20261203/linux-native-parity-result.json",
+      "sha256": "5d9279a2ac473582b46e614cef226a3a3507678f415172cc0e6c50a3fa9927ee"
+    }
+  },
+  "correctness": {
+    "windowsProtocolGroups": 51,
+    "linuxProtocolGroups": 50,
+    "windowsGuiChecks": 14,
+    "workspaceSourceLines": 109256,
+    "windowsFunctionalQueries": 720,
+    "windows": {
+      "path": "E:/codex-test-materials/xlang-lsp-0190-fresh-type-owner-20261203/release-readiness-first.json",
+      "sha256": "6611813042a68396e746e61bd1354ad472dd9da93094f000af37efc9cc4b9947"
+    },
+    "linuxProtocol": {
+      "path": "E:/codex-test-materials/xlang-lsp-0190-fresh-type-owner-20261203/linux-protocol-result.json",
+      "sha256": "f363f0d8a66fc05e87a9a94700b2eda3d7c9285db912aae5ac0aff92a0cd7e03"
+    },
+    "linuxWorkspace": {
+      "path": "E:/codex-test-materials/xlang-lsp-0190-fresh-type-owner-20261203/linux-workspace-result.json",
+      "sha256": "d3fa6e134220d3ac366f56c543984719f8b40108d0a2cf24d42069b1eb6c5d71"
+    }
+  },
+  "focusedPreviousCandidateComparison": {
+    "path": "E:/codex-test-materials/xlang-lsp-0190-fresh-type-owner-20261203/cold-first-wire.json",
+    "sha256": "1ec4bb3338fd532a5bd2cb6271ac50237590ffb4fcd7ea0f48c8e30779337f12"
+  },
+  "comparison": {
+    "receipt": {
+      "path": "E:/codex-test-materials/xlang-lsp-0190-fresh-type-owner-20261203/windows-release-comparison/qualification.json",
+      "sha256": "f50e258e3d307b3b21b81c4498ed7d0c627a594d9732926f8eb6c52dafa6037d"
+    },
+    "environment": {
+      "path": "E:/codex-test-materials/xlang-lsp-0190-fresh-type-owner-20261203/release-comparison-environment.json",
+      "sha256": "cd0d78ea756bd796d048f7e32c0db3c777dfd2b750640b0320df353463f98152"
+    },
+    "baselineVersion": "0.110",
+    "queries": 1440,
+    "processes": 96,
+    "gatesPassed": 95,
+    "gatesTotal": 96,
+    "failedGates": [
+      "32-imported-declaration/cold/wireP50"
+    ],
+    "minimumAvailableCommitGiB": 4.5076141357421875
+  },
+  "targetedAffinityComparison": {
+    "receipt": {
+      "path": "E:/codex-test-materials/xlang-lsp-0190-fresh-type-owner-20261203/declaration-cold-affinity/result.json",
+      "sha256": "7ff166981e8b1dd4103d0a2693a12c52f3ac80096db0fdf73819eeda04e52e9a"
+    },
+    "serverMask": "0x3c0",
+    "clientMask": "0xc00",
+    "pairs": 12,
+    "queries": 144,
+    "gatesPassed": 8
+  },
+  "installedReleaseSha256": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d"
+}
