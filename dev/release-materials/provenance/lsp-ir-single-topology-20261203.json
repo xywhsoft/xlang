@@ -1,0 +1,183 @@
+{
+  "status": "performance-pending",
+  "feature": "single IR tree topology check",
+  "version": "0.136",
+  "description": "The original topology admission proves the immutable parent-child tree and supplies the proof to the later node ABI verification.",
+  "productionSource": {
+    "generator": "ide/tools/native_ir_topology_overlay.py",
+    "generatorSha256": "2b742d2358d9933c342b55b7fc5e4539033e7360731809a710bf3c95ef5449a4",
+    "generatedVerifierSha256": "de298cfa691ea3e28e9bfda9d8194b13f73c906256c0d0bfe05affc773fe100b",
+    "verificationScript": {
+      "path": "E:/codex-test-materials/xlang-lsp-0185-single-ir-topology-20261203/verify-overlay.py",
+      "sha256": "e6f8bd7b6737abfc4603211d35ff5309f594cf2d5e96f7f11c906f3fa13b710f"
+    }
+  },
+  "builds": {
+    "windows": {
+      "report": {
+        "path": "E:/codex-test-materials/xlang-lsp-0185-single-ir-topology-20261203/windows-component-v2/build-result.json",
+        "sha256": "9810368f933501954cc7b5efe9bf5a058f189b8ef72c425d7c6c913dff29d1cc"
+      },
+      "imageSha256": "9debf1a82cf8b5ec7bbca36db8f91de0bf735f7e187fb62ad00f5552467f6a9a"
+    },
+    "linux": {
+      "report": {
+        "path": "E:/codex-test-materials/xlang-lsp-0185-single-ir-topology-20261203/linux-build-result.json",
+        "sha256": "add3c2a98477ccb2f99727e0ca3e1f0e324a404b66b0e5611e86376bf52c7d5b"
+      },
+      "imageSha256": "53b6162c91039a2534594264a8200c7d5035e9277e007be2fa78f5b939880cca"
+    }
+  },
+  "native": {
+    "windows": {
+      "test": {
+        "path": "E:/codex-test-materials/xlang-lsp-0185-single-ir-topology-20261203/windows-native/result.json",
+        "sha256": "25caebcd608b011e9a2e5f077b30c2b944161a170031cf3d40421ab645edb2df"
+      },
+      "checksPerVariant": 1650,
+      "timing": {
+        "path": "E:/codex-test-materials/xlang-lsp-0185-single-ir-topology-20261203/windows-native-timing/result.json",
+        "sha256": "7ad06f2ee1e4038921e9594ad1a59c21d49124122b0d0e5d8f9b525e057120c1"
+      },
+      "timingSummary": {
+        "short-literal": {
+          "metric": "cycles",
+          "irDumpSha256": "50ba5a753fb22f5373e3b37593989618ad476bde8b36d0abace3f38b33e12a39",
+          "mediansPerVerification": {
+            "ms": {
+              "original": 3.3649009375,
+              "candidate": 3.0006284374999996
+            },
+            "cpuMs": {
+              "original": 0.0,
+              "candidate": 0.0
+            },
+            "cycles": {
+              "original": 9817643.390625,
+              "candidate": 9401800.515625
+            }
+          },
+          "medianPairedRatio": 0.9604067044413467,
+          "pairsFaster": 9
+        },
+        "short-conversions": {
+          "metric": "cycles",
+          "irDumpSha256": "0150a0605d3d4f5218fb38674f5177e5d9c9222bcf52c9ea277831bd51ce8208",
+          "mediansPerVerification": {
+            "ms": {
+              "original": 0.45142875,
+              "candidate": 0.4335784375
+            },
+            "cpuMs": {
+              "original": 0.0,
+              "candidate": 0.0
+            },
+            "cycles": {
+              "original": 1463049.4375,
+              "candidate": 1450794.84375
+            }
+          },
+          "medianPairedRatio": 0.9738439468937248,
+          "pairsFaster": 8
+        }
+      }
+    },
+    "linux": {
+      "test": {
+        "path": "E:/codex-test-materials/xlang-lsp-0185-single-ir-topology-20261203/linux-topology-result.json",
+        "sha256": "6c81278da34602f9047508e86e0022b31d1886ba86bfa5880c4f8ccc31c050b4"
+      },
+      "checksPerVariant": 1630,
+      "timing": {
+        "path": "E:/codex-test-materials/xlang-lsp-0185-single-ir-topology-20261203/linux-native-timing-result.json",
+        "sha256": "62131b314dab9ab544b9bbe39468231feb6085216a9a0e7cd97115c5a80e4e05"
+      },
+      "timingSummary": {
+        "short-literal": {
+          "metric": "cpuMs",
+          "irDumpSha256": "50ba5a753fb22f5373e3b37593989618ad476bde8b36d0abace3f38b33e12a39",
+          "mediansPerVerification": {
+            "ms": {
+              "original": 3.08367125,
+              "candidate": 2.8326865625
+            },
+            "cpuMs": {
+              "original": 3.083565625,
+              "candidate": 2.8325531249999996
+            },
+            "cycles": {
+              "original": 0.0,
+              "candidate": 0.0
+            }
+          },
+          "medianPairedRatio": 0.9565175735150959,
+          "pairsFaster": 7
+        },
+        "short-conversions": {
+          "metric": "cpuMs",
+          "irDumpSha256": "0150a0605d3d4f5218fb38674f5177e5d9c9222bcf52c9ea277831bd51ce8208",
+          "mediansPerVerification": {
+            "ms": {
+              "original": 0.4176703125,
+              "candidate": 0.42163625000000005
+            },
+            "cpuMs": {
+              "original": 0.41759375,
+              "candidate": 0.421640625
+            },
+            "cycles": {
+              "original": 0.0,
+              "candidate": 0.0
+            }
+          },
+          "medianPairedRatio": 0.9997597669731415,
+          "pairsFaster": 6
+        }
+      }
+    }
+  },
+  "shortEndToEnd": {
+    "report": {
+      "path": "E:/codex-test-materials/xlang-lsp-0185-single-ir-topology-20261203/short-wire-summary.json",
+      "sha256": "eb52ccf323ec2edbe36c42bd32c26544b8ee43569747efa65a298791b9f26894"
+    },
+    "raw": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0185-single-ir-topology-20261203\\windows-short-wire\\result.json",
+      "sha256": "0ae5923aff108f7d9374af53c3cabb05151f722ead3a56d60c7bbf5941f616f7"
+    },
+    "gates": 16,
+    "requests": 960,
+    "processes": 64,
+    "identicalCounterPairs": 480,
+    "hot": {
+      "32-single-literal": {
+        "baseline": {
+          "samples": 192,
+          "p50": 16.1982,
+          "p95": 25.7789,
+          "maximum": 38.4363
+        },
+        "candidate": {
+          "samples": 192,
+          "p50": 15.9139,
+          "p95": 23.6128,
+          "maximum": 35.5266
+        }
+      },
+      "32-imported-literal": {
+        "baseline": {
+          "samples": 192,
+          "p50": 21.3878,
+          "p95": 31.6297,
+          "maximum": 42.0833
+        },
+        "candidate": {
+          "samples": 192,
+          "p50": 21.3095,
+          "p95": 31.5303,
+          "maximum": 43.5846
+        }
+      }
+    }
+  }
+}

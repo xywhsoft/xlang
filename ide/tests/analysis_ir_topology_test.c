@@ -177,6 +177,43 @@ static int conversionAbis(void)
     xl6ParseResultFree(&parsed);
     return 1;
 }
+static int malformedTreeCases(void)
+{
+    XL6_IrNode nodes[3]={0};
+    XL6_IrNodeId children[]={2,2};
+    XL6_IrModule module={0};
+    module.root=1;
+    module.nodes=nodes;
+    module.nodeCount=module.nodeCapacity=2;
+    module.children=children;
+    module.childCount=module.childCapacity=2;
+    module.ready=1;
+    module.stage=XL6_IR_STAGE_TYPED;
+
+    /* Duplicate edges agree with the child's recorded parent. */
+    nodes[0].childCount=2;
+    nodes[1].parent=1;
+    CHECK(verifyPair(&module,0,1,0,0));
+
+    /* The claimed parent does not contain an edge to the node. */
+    nodes[0].childCount=0;
+    CHECK(verifyPair(&module,0,1,0,0));
+
+    /* Both edges agree with their parents in a disconnected cycle. */
+    module.nodeCount=module.nodeCapacity=3;
+    nodes[1].firstChild=0; nodes[1].childCount=1; nodes[1].parent=3;
+    nodes[2].firstChild=1; nodes[2].childCount=1; nodes[2].parent=2;
+    children[0]=3;
+    CHECK(verifyPair(&module,0,1,0,0));
+
+    /* A child edge cannot point to the root. */
+    module.nodeCount=module.nodeCapacity=1;
+    nodes[0].childCount=1;
+    children[0]=1;
+    CHECK(verifyPair(&module,0,1,0,0));
+    return 1;
+}
+
 static int run(void)
 {
     const char* sources[]={
@@ -186,6 +223,7 @@ static int run(void)
     };
     for(size_t i=0;i<sizeof(sources)/sizeof(*sources);++i)CHECK(corpus(sources[i]));
     CHECK(conversionAbis());
+    CHECK(malformedTreeCases());
     CHECK(guardedStorage());return 1;
 }
 #endif

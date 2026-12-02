@@ -1,9 +1,6 @@
-"""Start optional IR indexes after the original native topology admission.
-
-The original initialization,cancellation,topology call and failure diagnostics
-remain in their original order. No validation result is cached or bypassed.
-"""
+"""Use native topology admission for optional indexes and verifier traversal."""
 import hashlib
+import re
 from check_native_bridge_catalog import function
 from native_ir_derived_overlay import current_pair,current_contract
 from native_c_interop_profile import pins_for
@@ -13,7 +10,50 @@ BODY_SHA256='c989f2e46adbdb57d629193e0be8d35e813a1d602c467af97bcb237e069b5d98'
 OWNERSHIP_BODY_SHA256='0c7898bb5630f124ff6bc0082d3ff0b22ea20c5acbfcf8c4860c65888e9fdb6d'
 XGE_BODY_SHA256='4a6546bc84afa01e030be53a8f3f168226090570a954075323c5beda273d7fcd'
 CURRENCY_BODY_SHA256 = '9fbb5035bccf4cb4bff01a8f32ca5151ac5d7999414e25c42cd5f4a66ace34de'
+CURRENCY_TOPOLOGY_SHA256 = 'e7437307cb54fb2791e90bef3eadbda247086a82e065060ff3bf5e0ea0f92ec2'
 FEATURE='XLS_NATIVE_IR_TOPOLOGY_OBSERVER'
+
+
+def replace_once(text, old, new):
+    if text.count(old) != 1:
+        raise ValueError('Native IR topology accounting seam changed: ' + old)
+    return text.replace(old, new, 1)
+
+
+def reuse_tree_proof(source, verifier):
+    topology = function(source, 'xl6IrVerifyNodeTopology')
+    if hashlib.sha256(topology.encode('utf8')).hexdigest() != CURRENCY_TOPOLOGY_SHA256:
+        raise ValueError('Native IR tree proof changed')
+    admission = '    if (!xl6IrVerifyNodeTopology(module, diags)) return 0;'
+    allocation = (
+        '    incoming = (uint32*)xrtCalloc(module->nodeCount, sizeof(*incoming));\n'
+        '    if ( incoming == NULL ) {\n'
+        '        return xl6IrDiag(diags, NULL, "cannot verify XLIR module");\n'
+        '    }\n'
+    )
+    children = ('        for ( j = 0; j < node->childCount; ++j ) {\n'
+                '            XL6_IrNodeId child')
+    release = '    xrtFree(incoming);\n'
+    next_validation = release + '    for ( i = 0; i < module->nodeCount; ++i ) {'
+    anchors = (admission, allocation, children, next_validation)
+    if any(verifier.count(anchor) != 1 for anchor in anchors):
+        raise ValueError('Native IR topology accounting boundaries changed')
+    start, alloc, count_children, end = (verifier.index(anchor) for anchor in anchors)
+    if not start < alloc < count_children < end:
+        raise ValueError('Native IR topology accounting precedes admission')
+
+    # The admitted tree already has reciprocal parents, unique incoming
+    # edges, a parentless root, and no orphans or cycles. Preserve the outer
+    # node ABI loop and use the preflight proof for its immutable topology.
+    body = verifier[:count_children] + '    }\n' + verifier[end + len(release):]
+    body = replace_once(body, '    uint32* incoming;\n', '')
+    body = replace_once(body, allocation, '')
+    body, frees = re.subn(r'(?m)^ +xrtFree\(incoming\);\n', '', body)
+    body = replace_once(body, '{xrtFree(incoming);return 0;}', '{return 0;}')
+    body = replace_once(body, 'xrtFree(incoming);return xl6IrDiag', 'return xl6IrDiag')
+    if frees != 23 or re.search(r'\bincoming\b', body):
+        raise ValueError('Native IR topology accounting ownership changed')
+    return body
 
 
 def derive(source,frontend,source_digest,header_digest):
@@ -35,6 +75,14 @@ def derive(source,frontend,source_digest,header_digest):
     include='#include "analysis/frontend_ir.inc"'
     if body.count(point)!=1 or source.count(include)!=1:
         raise ValueError('Native IR topology observer seam changed')
-    source=source.replace(body,body.replace(point,point+'\n    xlsIrScanVerifyTopologyReady(module);',1),1)
+    reuse = pins is CURRENCY_PINS
+    observed = body.replace(point,point+'\n    xlsIrScanVerifyTopologyReady(module);',1)
+    if reuse:
+        observed = reuse_tree_proof(source, observed)
+    source=source.replace(body,observed,1)
     source=source.replace(include,'#define '+FEATURE+' 1\n'+include,1)
-    return source,dict(enabled=True,originalBodySha256=expected,scope='Original guard/topology call retained;observer starts optional scan only after success. Complete current owned-output and integer checks remain original. No result cache,new TLS object or skipped validation. Exit-plan producer keeps its preflight.')
+    details = dict(enabled=True, originalBodySha256=expected, reusedTreeProof=reuse,
+                   scope='Native topology admission, optional indexes, and all ABI rules.')
+    if reuse:
+        details['topologyBodySha256'] = CURRENCY_TOPOLOGY_SHA256
+    return source, details
