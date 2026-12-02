@@ -1,0 +1,85 @@
+{
+  "platform": "win_x64",
+  "candidateVersion": "0.136",
+  "installedVersion": "0.110",
+  "status": "performance-pending",
+  "candidateReport": {
+    "path": "E:/codex-test-materials/xlang-lsp-0166-call-rebind-20261202/windows-candidate-report.json",
+    "sha256": "b40a6d803491c309ec34bcc5389d9ac4067d8d5fad96c2b23b1e65a687262f83"
+  },
+  "candidateHashes": {
+    "gui-candidate-build-inputs.json": "8f02c24f18400e3b0defe6a533c20b1681f70069910f52494e355a6133e0ae32",
+    "xlang-ls.exe": "b1c6651e6219eb75c28f128e0bb61c20eb713d493784f9512950c70282d89918",
+    "xlang_ide.exe": "bdba37e426114a1271d7ee1b943b4e6e657f49f4c7c1b256c473508e013dfa80",
+    "xlang_ide_xge.dll": "d7c698217f6820944f74ea0646d8084145e4c19b188b9474300276b4ccfd5158"
+  },
+  "installedHashes": {
+    "xl.exe": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d",
+    "xl.dll": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341",
+    "xlc.dll": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide.exe": "1230bab2e0bed4f695fc0d7a3df89fbd161669e36b65f8744ab4d6caf2bd8ca8",
+    "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+    "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2"
+  },
+  "baselineCpuMask": {
+    "server": "0xf0",
+    "client": "0x300"
+  },
+  "comparison": {
+    "qualification": {
+      "path": "E:/codex-test-materials/xlang-lsp-0167-call-pair-qualification-20261202/comparison/qualification.json",
+      "sha256": "ad956706070d9b56e507f54e86e212a99e630386d88233e8ad76a1eabfcce17a"
+    },
+    "benchmark": {
+      "path": "E:/codex-test-materials/xlang-lsp-0167-call-pair-qualification-20261202/comparison/benchmark/result.json",
+      "sha256": "86a2401800a66a7830a708724624d0146808a333a4442ced67173feb95a64084"
+    },
+    "passed": 94,
+    "total": 96,
+    "processes": 96,
+    "requests": 1440,
+    "failedGates": [
+      {
+        "name": "32-imported-literal/cold/wireP50",
+        "actual": 72.4237,
+        "limit": 69.45624,
+        "passed": false,
+        "baseline": 66.1488,
+        "ratio": 1.05
+      },
+      {
+        "name": "32-imported-literal/first/wireP50",
+        "actual": 16.3563,
+        "limit": 14.77077,
+        "passed": false,
+        "baseline": 14.0674,
+        "ratio": 1.05
+      }
+    ]
+  },
+  "calibration": {
+    "qualification": {
+      "path": "E:/codex-test-materials/xlang-lsp-0167-call-pair-qualification-20261202/calibration/qualification.json",
+      "sha256": "6921e1e754200a803dd66133f7c16309f6ec848d67dfbf3b62ea714795e7f196"
+    },
+    "benchmark": {
+      "path": "E:/codex-test-materials/xlang-lsp-0167-call-pair-qualification-20261202/calibration/benchmark/result.json",
+      "sha256": "d82def78768d9dbbcede8c98d01e046c34128c749da2b83574c09a03a0c9ce87"
+    },
+    "checkpoint": {
+      "path": "E:/codex-test-materials/xlang-lsp-0167-call-pair-qualification-20261202/calibration/benchmark/checkpoint.jsonl",
+      "sha256": "f2b924c7f3d9901a4ad505b61ebf4a2c60d6ce8b0a42690ba49f3de7273c893f"
+    },
+    "status": "interrupted",
+    "resumableProcesses": 90,
+    "resumableRequests": 1350,
+    "requiredPairCommitGiB": 5,
+    "availableCommitBytes": 4566355968,
+    "interruption": "system commit floor at pair admission"
+  },
+  "readiness": {
+    "path": "E:/codex-test-materials/xlang-lsp-0167-call-pair-qualification-20261202/readiness-interrupted.json",
+    "sha256": "fd0188676ae9058eb9512a9446d847f2f22ee3c9c0b4cb050b497484f1317b89"
+  }
+}
