@@ -8,6 +8,8 @@ Windows 配套 IDE 通过 14 项检查，覆盖 C 和 xlang 编辑器启动、�
 
 该候选的 Windows 正式对照通过全部 96 项门槛，12 个场景的缓存请求 P50 最慢为 2.08 ms。512 函数导入场景的字面量热编辑 P95 从 307.59 ms 降至 286.40 ms。同版本校准的 84 项检查有 26 项超限，即使 720 对分析工作计数完全一致。两套矩阵各完成 1,440 次请求和 96 个进程，运行中可用提交额度分别至少为 9.74 和 9.07 GiB。随包候选状态为 `performance-pending`，Windows 发布目录仍使用 0.110。[正式性能记录](../../dev/release-materials/provenance/lsp-inlay-release-performance-20261202.json)
 
+Linux 在 WSL 使用随包引擎，按发布版、候选、候选、发布版的顺序测试两组补全样例。两套 0.136 二进制各通过 184 次请求及复用计数校验。512 函数单文件编辑后的 stdio 补全 P50 从 12.94 ms 降至 10.43 ms，P95 从 20.42 ms 降至 13.57 ms。每个版本在该场景测了 30 次编辑补全，结果只覆盖这组请求。[Linux 补全记录](../../dev/release-materials/provenance/lsp-inlay-release-performance-20261202.json)
+
 ## Windows x64 发布性能复验
 
 0.110 同图像的定向复验使用两种单文件字面值编辑样例。以整段真实编辑累计的 CPU 时间计算每次改动成本，最短采样段累计 CPU 1,437.5 ms，四项 CPU 比较均在原 5% 容差内。冷请求中位延迟与两项热请求 P95 仍超限。此次结果确认逐请求计时的量化可以通过延长采样段来减轻，正式同版本校准继续适用。[累计 CPU 复验](../../dev/release-materials/provenance/lsp-win-cpu-chain-20261130.json)

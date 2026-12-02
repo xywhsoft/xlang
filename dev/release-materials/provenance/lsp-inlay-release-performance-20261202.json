@@ -196,5 +196,180 @@
         }
       }
     }
+  },
+  "linuxCompletion": {
+    "scope": "stdio completion only, local 32 and 512 function fixtures in WSL",
+    "checker": "ide/tools/benchmark_lsp.py",
+    "requests": {
+      "baseline": 184,
+      "candidate": 184
+    },
+    "processes": 8,
+    "order": [
+      {
+        "order": "baseline-1",
+        "image": {
+          "path": "/mnt/d/GIT/x-lang/release/linux_x64/xlang-ls",
+          "sha256": "0727d9f884577a4a32ebb97591d209bd92c271a34f9153e75a376413e3241acf",
+          "version": "0.136"
+        },
+        "receipt": {
+          "path": "E:/codex-test-materials/xlang-lsp-0174-release-inlays-20261202/linux-completion-baseline-1.json",
+          "sha256": "eca9b12cf1f4c19383f2e5bf5b8f774dc4d77dace774c074b21b3e1ef7b3d9d6"
+        }
+      },
+      {
+        "order": "candidate-1",
+        "image": {
+          "path": "/var/tmp/xlang-lsp-offset-production-0161.pGcJZgSs/linux-inlay-0170/xlang-ls",
+          "sha256": "b4cc2c145864ba7f7096b7775e8fbde93841fcf944037b018e3ccc5bcd3f1cf3",
+          "version": "0.136"
+        },
+        "receipt": {
+          "path": "E:/codex-test-materials/xlang-lsp-0174-release-inlays-20261202/linux-completion-candidate-1.json",
+          "sha256": "95d1237b84d51becf35d31ad838e4eb9af54dae38f15f730ba9d655e5e597434"
+        }
+      },
+      {
+        "order": "candidate-2",
+        "image": {
+          "path": "/var/tmp/xlang-lsp-offset-production-0161.pGcJZgSs/linux-inlay-0170/xlang-ls",
+          "sha256": "b4cc2c145864ba7f7096b7775e8fbde93841fcf944037b018e3ccc5bcd3f1cf3",
+          "version": "0.136"
+        },
+        "receipt": {
+          "path": "E:/codex-test-materials/xlang-lsp-0174-release-inlays-20261202/linux-completion-candidate-2.json",
+          "sha256": "a7bd1d77dedcc8940ff43d90cd927f29bb6b2bd6d0e4f1fb889a6b40fef1a431"
+        }
+      },
+      {
+        "order": "baseline-2",
+        "image": {
+          "path": "/mnt/d/GIT/x-lang/release/linux_x64/xlang-ls",
+          "sha256": "0727d9f884577a4a32ebb97591d209bd92c271a34f9153e75a376413e3241acf",
+          "version": "0.136"
+        },
+        "receipt": {
+          "path": "E:/codex-test-materials/xlang-lsp-0174-release-inlays-20261202/linux-completion-baseline-2.json",
+          "sha256": "2b7dd3dfdd3f851d7b212d092fb2332466d2f42a1b1d3f0eb4848ee402473706"
+        }
+      }
+    ],
+    "compiler": [
+      {
+        "path": "/mnt/d/GIT/x-lang/release/linux_x64/xl",
+        "sha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862"
+      },
+      {
+        "path": "/mnt/d/GIT/x-lang/release/linux_x64/libxlc.so",
+        "sha256": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+      },
+      {
+        "path": "/mnt/d/GIT/x-lang/release/linux_x64/libxl.so",
+        "sha256": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c"
+      }
+    ],
+    "measurements": {
+      "32": {
+        "first": {
+          "baseline": {
+            "requests": 2,
+            "p50Ms": 10.9685,
+            "p95Ms": 13.5382
+          },
+          "candidate": {
+            "requests": 2,
+            "p50Ms": 2.5159,
+            "p95Ms": 2.5948
+          }
+        },
+        "repeat": {
+          "baseline": {
+            "requests": 30,
+            "p50Ms": 0.7017,
+            "p95Ms": 1.4053
+          },
+          "candidate": {
+            "requests": 30,
+            "p50Ms": 0.6397,
+            "p95Ms": 0.7351
+          }
+        },
+        "sameBodyVersion": {
+          "baseline": {
+            "requests": 30,
+            "p50Ms": 0.7324,
+            "p95Ms": 0.8116
+          },
+          "candidate": {
+            "requests": 30,
+            "p50Ms": 0.6755,
+            "p95Ms": 0.862
+          }
+        },
+        "edit": {
+          "baseline": {
+            "requests": 30,
+            "p50Ms": 1.4031,
+            "p95Ms": 1.906
+          },
+          "candidate": {
+            "requests": 30,
+            "p50Ms": 1.4079,
+            "p95Ms": 1.72
+          }
+        }
+      },
+      "512": {
+        "first": {
+          "baseline": {
+            "requests": 2,
+            "p50Ms": 25.324,
+            "p95Ms": 39.0064
+          },
+          "candidate": {
+            "requests": 2,
+            "p50Ms": 17.1214,
+            "p95Ms": 17.2913
+          }
+        },
+        "repeat": {
+          "baseline": {
+            "requests": 30,
+            "p50Ms": 0.7269,
+            "p95Ms": 1.1862
+          },
+          "candidate": {
+            "requests": 30,
+            "p50Ms": 0.5674,
+            "p95Ms": 0.7659
+          }
+        },
+        "sameBodyVersion": {
+          "baseline": {
+            "requests": 30,
+            "p50Ms": 1.0263,
+            "p95Ms": 1.2691
+          },
+          "candidate": {
+            "requests": 30,
+            "p50Ms": 0.8551,
+            "p95Ms": 1.2325
+          }
+        },
+        "edit": {
+          "baseline": {
+            "requests": 30,
+            "p50Ms": 12.9384,
+            "p95Ms": 20.4167
+          },
+          "candidate": {
+            "requests": 30,
+            "p50Ms": 10.4348,
+            "p95Ms": 13.5747
+          }
+        }
+      }
+    }
   }
 }
