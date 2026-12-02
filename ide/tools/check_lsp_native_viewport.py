@@ -77,12 +77,32 @@ def check_server(server, out, document, text, edited, scenes, proof):
         assert client.process.returncode == 0, stderr
 
 
+def check_paint(executable, out, document, env, proof):
+    batches = out / 'inlay-batches.tsv'
+    records = []
+    expected = []
+    for view in proof['viewports']:
+        records.append(f"{view['version']} {len(view['hints'])}")
+        expected.append(dict(scene=view['scene'], version=view['version'], painted=len(view['hints'])))
+        for hint in view['hints']:
+            position = hint['position']
+            label = hint['label']
+            assert label and not any(ch in label for ch in '\t\r\n')
+            records.append(f"{position['line']} {position['character']}\t{label}")
+    batches.write_bytes(('\n'.join(records) + '\n').encode('utf-8'))
+    output = run([str(executable), str(document), str(batches)], out, env, out / 'inlay-paint.log')
+    actual = [json.loads(line) for line in output.splitlines()]
+    assert actual == expected, actual
+    proof['painted'] = actual
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--xge-source', type=Path, required=True)
     parser.add_argument('--sdk', type=Path, required=True)
     parser.add_argument('--server', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--paint', action='store_true', help='apply the server replies with an SDK supporting inline hints')
     args = parser.parse_args()
     xge = args.xge_source.resolve(strict=True)
     sdk = args.sdk.resolve(strict=True)
@@ -97,7 +117,12 @@ def main():
     proxy = xge / 'tests/xui/xui_test_proxy.c'
     image = sdk / ('xge.dll' if windows else 'libxge.so')
     library = sdk / 'xge.lib' if windows else image
-    inputs = (fixture, proxy, proxy.with_suffix('.h'), include_recipe, xge / 'include/xui.h', image, library, server)
+    ide_source = ROOT / 'ide/src'
+    xrt_config = xge / 'extlibs/xrt/xrt_config.h'
+    paint_sources = (ide_source / 'editor/lsp_coordinates.c', ide_source / 'platform/text_utf.c') if args.paint else ()
+    paint_headers = (*[path.with_suffix('.h') for path in paint_sources], xrt_config) if args.paint else ()
+    inputs = (fixture, proxy, proxy.with_suffix('.h'), include_recipe, xge / 'include/xui.h',
+              image, library, server, *paint_sources, *paint_headers)
     protected = {str(path): digest(path) for path in inputs}
     out.mkdir()
     tmp = out / 'tmp'
@@ -108,10 +133,12 @@ def main():
     libraries = (['-lws2_32', '-liphlpapi', '-lgdi32', '-luser32', '-lshell32', '-lopengl32',
                   '-lole32', '-loleaut32', '-lwinmm', '-lavrt'] if windows else ['-lpthread', '-ldl'])
     executable = out / ('native-viewport.exe' if windows else 'native-viewport')
+    paint_flags = ['-DXIDE_TEST_NATIVE_INLAY=1', '-I' + str(ide_source), '-include', str(xrt_config)] if args.paint else []
     command = [compiler, '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-Wno-unused-parameter',
                '-Wno-unused-function', '-Wno-cast-function-type', '-DXGE_DLL', '-DXUI_DLL', '-DXGE_DEBUGMODE=0',
                *([] if windows else ['-D_GNU_SOURCE=1']), *shlex.split(include_recipe.read_text(encoding='utf-8')),
-               '-I' + str(proxy.parent), str(fixture), str(proxy), str(library), '-lm', *libraries, '-o', str(executable)]
+               *paint_flags, '-I' + str(proxy.parent), str(fixture), str(proxy), *map(str, paint_sources),
+               str(library), '-lm', *libraries, '-o', str(executable)]
     proof = dict(status='failed', protected=protected, compile=command, viewports=[])
     try:
         run(command, xge, env, out / 'compile.log')
@@ -142,12 +169,15 @@ def main():
         runtime = ROOT / 'release/win_x64' if windows else None
         with runtime_programs({'server': dict(path=server, sha256=protected[str(server)])}, runtime) as selected:
             check_server(Path(selected['server']['path']), out, document, text, edited, scenes, proof)
+        if args.paint:
+            check_paint(executable, out, document, env, proof)
         assert document.read_bytes() == text.encode('utf-8')
         assert all(digest(path) == hexdigest for path, hexdigest in protected.items())
         proof['status'] = 'passed'
     finally:
         (out / 'result.json').write_text(json.dumps(proof, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    print('PASS native viewport and stdio hints: top, folded, bottom, edited, stale version', flush=True)
+    coverage = 'native viewport, stdio hints and native painting' if args.paint else 'native viewport and stdio hints'
+    print(f'PASS {coverage}: top, folded, bottom, edited, stale version', flush=True)
 
 
 if __name__ == '__main__':

@@ -580,6 +580,10 @@ Linux 无窗口的 CodeEdit 测试通过 ASan 和 UBSan。相同三种视口取�
 
 Linux x64 完整构建的 IDE SDK 同样通过这组联动测试。使用模拟绘制接口取得的视口、28 条提示及旧版本错误与 Windows SDK 和 Linux 无窗口测试一致。Linux SDK 另外通过五项 CodeEdit 回归，依赖 Windows 计时 API 的超长行基准保留在 Windows 验收中。[Linux IDE SDK 验收](../../dev/release-materials/provenance/lsp-xui-viewport-linux-sdk-20261202.json)
 
+XGE 分支 `codex/xui-code-inlay` 的 `e7a64f13` 提供 `xuiCodeEditApplyInlayHints`。标签占用行布局宽度，光标和点击仍使用源码偏移。未改变提示的行继续复用布局，文档一旦编辑便清理旧标签。Linux 无窗口的 ASan 和 UBSan 测试覆盖同位置多标签、Unicode、软折行、横向滚动、折叠、撤销及补全共存。
+
+给视口联动工具加上 `--paint` 可验证支持内联提示的 SDK。它将真实语言服务的 UTF-16 坐标通过 IDE 的转换代码映射到源码偏移，再检查 CodeEdit 依次绘制了四组共 28 条标签。旧版本的请求和绘制批次均被拒绝。此验证使用模拟绘制接口，IDE 的请求调度与发布包仍需验收。[LSP 到 CodeEdit 绘制验收](../../dev/release-materials/provenance/lsp-xui-native-inlay-20261202.json)
+
 ### 工作区关闭后的语法缓存回收
 
 堆跟踪记录显示，第二次关闭时 XRT 归还了约 94.2 MiB 的池块，模块语法缓存仍持有约 59.9 MiB。全量清空试验降低了驻留内存，同时使小工作区重开时的四次命中变为零。正式策略只在工作区无项目和文档、语法缓存曾因容量淘汰版本时，退役从未有过精确命中的快照。模块身份、已复用的快照和调用方持有的引用继续有效。

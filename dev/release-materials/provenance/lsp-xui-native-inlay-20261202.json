@@ -1,0 +1,66 @@
+{
+  "status": "passed",
+  "xgeCommit": "e7a64f13c9f43b755860b49dfd0ed3d5e44c69d7",
+  "scope": "CodeEdit hint layout and painting with mock painter, xlang language server over stdio",
+  "linuxHeadless": {
+    "sdk": {
+      "path": "E:/codex-test-materials/xlang-lsp-0172-code-inlay-20261202/linux-headless/xui-sdk-result.json",
+      "sha256": "87bc0993cc890d90be7c1ea0320631f267cb1d4333e68d7c461fadd5e02c2c85"
+    },
+    "geometryTests": {
+      "path": "E:/codex-test-materials/xlang-lsp-0172-code-inlay-20261202/linux-headless/xui_code_edit_inlay_test.log",
+      "sha256": "fd771c62c3e219ab0a6634f9a390aa249f89a8549395407f9518a190b35e50db"
+    },
+    "viewportRegression": {
+      "path": "E:/codex-test-materials/xlang-lsp-0172-code-inlay-20261202/linux-headless/xui_code_edit_viewport_test.log",
+      "sha256": "c1e1d3c3aa6ff571aee1d91b109e828766852483f25c55fbc94a394f8a63c0c2"
+    },
+    "stdioAndPaint": {
+      "path": "E:/codex-test-materials/xlang-lsp-0172-code-inlay-20261202/linux-headless/lsp-paint-result.json",
+      "sha256": "77117e84122c833461c24521f65f16cbb4612c1156e5438efb5c39a93ea64463"
+    },
+    "transcript": {
+      "path": "E:/codex-test-materials/xlang-lsp-0172-code-inlay-20261202/linux-headless/lsp-paint-transcript.json",
+      "sha256": "869875da63339ada8221fcaa4d14a17d3920c0852d31cfcb15dd6985c729d57f"
+    },
+    "paintLog": {
+      "path": "E:/codex-test-materials/xlang-lsp-0172-code-inlay-20261202/linux-headless/lsp-inlay-paint.log",
+      "sha256": "f3319636d146c5180e5475fcecb193dae0b61c171fe92e1e556bc4bd439f934f"
+    },
+    "server": {
+      "path": "/var/tmp/xlang-lsp-offset-production-0161.pGcJZgSs/linux-inlay-0170/xlang-ls",
+      "sha256": "b4cc2c145864ba7f7096b7775e8fbde93841fcf944037b018e3ccc5bcd3f1cf3"
+    },
+    "painted": [
+      {
+        "scene": "top",
+        "version": 1,
+        "painted": 7
+      },
+      {
+        "scene": "folded",
+        "version": 1,
+        "painted": 7
+      },
+      {
+        "scene": "bottom",
+        "version": 1,
+        "painted": 7
+      },
+      {
+        "scene": "edited",
+        "version": 2,
+        "painted": 7
+      }
+    ],
+    "serverStaleVersionError": -32602,
+    "nativeStaleVersionRejected": true
+  },
+  "windowsPreviousSdk": {
+    "viewportAndStdioRegression": {
+      "path": "E:/codex-test-materials/xlang-lsp-0172-code-inlay-20261202/windows-viewport-regression/result.json",
+      "sha256": "643a8d29b49cd4b2b321edc5729525d15133ae9c9d34805e330ec037958702ae"
+    },
+    "includesNativeInlayPainting": false
+  }
+}
