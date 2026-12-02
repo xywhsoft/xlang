@@ -1,0 +1,70 @@
+{
+  "status": "functionally-qualified-performance-pending",
+  "candidateVersion": "0.136",
+  "sourceCommit": "a526478633359746be089ee71926a81d4c2ba8dd",
+  "candidate": {
+    "path": "E:/codex-test-materials/xlang-lsp-0192-completion-catalog-recheck-20261203/candidate-report.json",
+    "sha256": "fa5968149ededf8d04dfae8a41ed940e5509ba5b7c5cde07e6f2fad5e328892d"
+  },
+  "windowsGui": {
+    "receipt": {
+      "path": "E:/codex-test-materials/xlang-lsp-0192-completion-catalog-recheck-20261203/windows-paired-gui/result.json",
+      "sha256": "86e7e58377f90e536f291eacaa790bcbd4e0878a2035fea25bfa81c38789857f"
+    },
+    "checks": 14,
+    "originalFailure": {
+      "path": "E:/codex-test-materials/xlang-lsp-0191-retain-derived-through-trivia-20261203/windows-gui/result.json",
+      "sha256": "cc53575851c867e277fab3373c7b012c7f03e0650b6a38b1cc6ba66e53299c8c"
+    },
+    "exactReplay": {
+      "path": "E:/codex-test-materials/xlang-lsp-0192-completion-catalog-recheck-20261203/exact-replay/replay.json",
+      "sha256": "c41a44fc101a7ff8be4c49c1af4f35ae194e9d125ec3de1545b9ba30e6494f30"
+    },
+    "completionAssertionsPerVariant": 284,
+    "diagnosticReplayWithDifferentCwd": {
+      "path": "E:/codex-test-materials/xlang-lsp-0192-completion-catalog-recheck-20261203/replay.json",
+      "sha256": "22ef57e4a1df2c27ed180dd24ad3948ecaf291cff7d9488cf8ca1272d4b35691"
+    }
+  },
+  "workspaces": {
+    "windows": {
+      "path": "E:/codex-test-materials/xlang-lsp-0192-completion-catalog-recheck-20261203/windows-workspace-retry/result.json",
+      "sha256": "445374cb08a0bd8aa20e5d99081bae608a2dcb750a9d9b83ecf1826040d1fb37"
+    },
+    "linux": {
+      "path": "E:/codex-test-materials/xlang-lsp-0192-completion-catalog-recheck-20261203/linux-workspace-result.json",
+      "sha256": "bdde0549d5ad2cdf2a60d83051086572597fd9ef8b78ccb1ef787f8e7e8a0346"
+    },
+    "linesEach": 109256
+  },
+  "windowsFunctional": {
+    "receipt": {
+      "path": "E:/codex-test-materials/xlang-lsp-0192-completion-catalog-recheck-20261203/windows-functional-resume/qualification.json",
+      "sha256": "be90b62df22ba813b56b716fd3823a89c4d7e24c4ee009f88d453c9ef1f4fdcc"
+    },
+    "queries": 720,
+    "processes": 48,
+    "retainedQueries": 225
+  },
+  "discardedCatalogExperiment": {
+    "receipt": {
+      "path": "E:/codex-test-materials/xlang-lsp-0192-completion-catalog-recheck-20261203/compact-model-results/result.json",
+      "sha256": "3199abb9c98e249fa4e7f172b323e3592e5d9e936fcab7d7c101cd0011f4d82c"
+    },
+    "entries": 23482,
+    "privateAndPeakUnit": "MiB",
+    "full": {
+      "loadedPrivate": 193.223,
+      "peakPagefile": 193.223,
+      "loadMs": 836.891
+    },
+    "view": {
+      "loadedPrivate": 193.193,
+      "peakPagefile": 193.193,
+      "loadMs": 945.511
+    },
+    "sameDecodedCatalog": true,
+    "additionalFailedTest": "catalog_source_view_test",
+    "outcome": "Archived the implementation and used the original catalog loader for the passing GUI result."
+  }
+}
