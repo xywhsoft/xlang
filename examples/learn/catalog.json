@@ -7228,6 +7228,130 @@
         }
       },
       {
+        "path": "extlibs/xui/document-objects/01_save_the_exact_source_of_a_formula_block.xl",
+        "title": "写入公式块并从快照读回原始文字",
+        "stdout": "x^2 + y^2 = r^2\n",
+        "files": [
+          "object_fixture.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-objects/02_compare_math_in_two_markdown_dialects.xl",
+        "title": "比较两种 Markdown 方言识别公式的结果",
+        "stdout": "false\ntrue\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-objects/03_recognize_a_diagram_fence_in_extended_markdown.xl",
+        "title": "读取扩展 Markdown 的 Mermaid 对象标记",
+        "stdout": "true\ntrue\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-objects/04_export_an_html_node_as_escaped_source.xl",
+        "title": "从本地 HTML 节点读回源码并核对转义导出",
+        "stdout": "<h1>Notes</h1>\ntrue\ntrue\n",
+        "files": [
+          "object_fixture.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-objects/05_preserve_formula_operators_in_html_export.xl",
+        "title": "把公式作为带标记的转义文字导出",
+        "stdout": "true\ntrue\n",
+        "files": [
+          "object_fixture.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-objects/06_measure_a_formula_placeholder_without_a_browser.xl",
+        "title": "在无浏览器布局中读取公式占位矩形",
+        "stdout": "360\ntrue\n",
+        "files": [
+          "object_fixture.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-objects/07_supply_dimensions_for_a_formula_in_a_layout_callback.xl",
+        "title": "在布局回调中为指定公式提供尺寸",
+        "stdout": "true\n30\n",
+        "files": [
+          "object_fixture.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-objects/08_invalidate_layout_after_removing_a_measure_callback.xl",
+        "title": "移除测量回调并重新计算占位尺寸",
+        "stdout": "30\n40\n",
+        "files": [
+          "object_fixture.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-objects/09_handle_an_unavailable_document_web_provider.xl",
+        "title": "检测文档 WebProvider 并保留普通布局",
+        "stdout": "unsupported\ntrue\n360\n",
+        "files": [
+          "object_fixture.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-objects/10_probe_html_interaction_and_keep_the_source.xl",
+        "title": "探测 HTML 交互面板并保留原始内容",
+        "stdout": "true\ntrue\n<p>Notes</p>\n",
+        "files": [
+          "object_fixture.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
         "path": "extlibs/sharedmem/01_read_named_mapping.xl",
         "title": "用两个句柄读取同一命名映射",
         "stdout": "32\n绿茶\n",

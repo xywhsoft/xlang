@@ -1,0 +1,26 @@
+// xl run examples/learn/extlibs/xui/document-objects/02_compare_math_in_two_markdown_dialects.xl
+// 需要 XUI 3.0.0（ABI 2），可在无窗口环境中运行。
+// 预期输出依次为 “false”、“true”。
+// 把输入改为普通一行文字，核对两种方言是否仍生成公式对象。
+
+import xui
+
+auto hasFormula = func(string details, c_uint dialect) as bool
+    auto document = xui.createDocument(profile=c_uint(xui.XUI_DOCUMENT_MARKDOWN), markdownDialect=dialect)
+    try
+        document.loadMarkdown(details)
+        auto snapshot = document.snapshot()
+        try
+            // 导出的对象标记区分公式节点和普通文本。
+            return string.contains(snapshot.exportHtml(), "data-xui-object=\"math\"")
+        finally
+            snapshot.close()
+        end
+    finally
+        document.close()
+    end
+end
+
+string input = "$$\nx^2+1\n$$\n"
+println(hasFormula(input, c_uint(xui.XUI_MD_COMMONMARK)))
+println(hasFormula(input, c_uint(xui.XUI_MD_EXTENDED)))

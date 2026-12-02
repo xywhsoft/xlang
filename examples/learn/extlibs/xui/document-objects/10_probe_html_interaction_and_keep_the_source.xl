@@ -1,0 +1,41 @@
+// xl run examples/learn/extlibs/xui/document-objects/10_probe_html_interaction_and_keep_the_source.xl
+// 需要默认发布包里的 XUI 3.0.0（ABI 2）和 object_fixture.xl，无需窗口。
+// 预期输出依次为 “true”、“true”、“<p>Notes</p>”。
+// 把 Notes 改为 Tasks，核对初始化失败后是否仍能读回原始内容。
+
+import xui
+from "./object_fixture.xl" import ObjectFixture
+
+ObjectFixture.block(c_uint(xui.XUI_DOC_HTML), "<p>Notes</p>", func(xui.Document document, uint64 node)
+    ObjectFixture.headless(func(xui.Context ui, xui.Widget root)
+        auto browser = ui.webView()
+        try
+            auto status = browser.initializeAsync()
+            assert status == xui.XUI_ERROR_UNSUPPORTED or status == xui.XUI_OK
+            println(status == xui.XUI_ERROR_UNSUPPORTED)
+        finally
+            browser.close()
+        end
+
+        xui.Rect bounds
+        bounds.fW = 160
+        bounds.fH = 100
+        bool unavailable = false
+        try
+            auto panel = xui.createDocumentHtmlInteraction(ui, document, node, bounds)
+            panel.close()
+        catch Error failure
+            unavailable = failure.code == int(xui.XUI_ERROR_UNSUPPORTED) or failure.code == int(xui.XUI_ERROR_NOT_INITIALIZED)
+            assert unavailable, failure.message
+        end
+        println(unavailable)
+
+        // 即便无法创建交互面板，调用方仍可从模型读回 HTML 源码。
+        auto snapshot = document.snapshot()
+        try
+            println(ObjectFixture.source(snapshot, node))
+        finally
+            snapshot.close()
+        end
+    end)
+end)

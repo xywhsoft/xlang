@@ -1,0 +1,41 @@
+// xl run examples/learn/extlibs/xui/document-objects/08_invalidate_layout_after_removing_a_measure_callback.xl
+// 需要 XUI 3.0.0（ABI 2），可在无窗口环境中运行。 保留同目录的 object_fixture.xl。
+// 预期输出依次为 “30”、“40”。
+// 把 removeMeasure 改成 false，核对重新布局后是否继续使用自定义高度。
+
+import xui
+from "./object_fixture.xl" import ObjectFixture
+
+ObjectFixture.block(c_uint(xui.XUI_DOC_MATH), "x^2+1", func(xui.Document document, uint64 node)
+    auto snapshot = document.snapshot()
+    try
+        ObjectFixture.headless(func(xui.Context ui, xui.Widget root)
+            auto renderer = xui.createDocumentRenderer(ui)
+            try
+                renderer.setObjectMeasure(func(xui.CallbackDocumentRenderer sender,
+                    xui.CallbackDocumentSnapshot frozen, uint64 objectId, c_float width, c_float zoom,
+                    xui.CallbackVec2 size, xui.CallbackDocumentFloat baseline) as c_int
+                    assert objectId == node
+                    size.fX = 64
+                    size.fY = 22
+                    baseline.value = 17
+                    return xui.XUI_OK
+                end)
+                renderer.setSnapshot(snapshot, null)
+                renderer.layout(360, 0, 200)
+                println(int(renderer.nodeRect(node).height))
+
+                bool removeMeasure = true
+                if removeMeasure then renderer.setObjectMeasure(null) end
+                // 回调变化后显式丢弃旧的对象布局，再从同一快照计算。
+                renderer.invalidateObjects()
+                renderer.layout(360, 0, 200)
+                println(int(renderer.nodeRect(node).height))
+            finally
+                renderer.close()
+            end
+        end)
+    finally
+        snapshot.close()
+    end
+end)

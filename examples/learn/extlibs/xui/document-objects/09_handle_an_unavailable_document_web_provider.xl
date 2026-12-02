@@ -1,0 +1,36 @@
+// xl run examples/learn/extlibs/xui/document-objects/09_handle_an_unavailable_document_web_provider.xl
+// 需要 XUI 3.0.0（ABI 2），可在无窗口环境中运行。 保留同目录的 object_fixture.xl。
+// 预期输出依次为 “unsupported”、“true”、“360”。
+// 将降级布局的宽度改为 240，核对后端状态与公式块宽度。
+
+import xui
+from "./object_fixture.xl" import ObjectFixture
+
+ObjectFixture.block(c_uint(xui.XUI_DOC_MATH), "x^2+1", func(xui.Document document, uint64 node)
+    auto snapshot = document.snapshot()
+    try
+        ObjectFixture.headless(func(xui.Context ui, xui.Widget root)
+            c_int children = root.getChildCount()
+            try
+                // "." 是本地目录。此课和清单的输出对应仓库默认发布包。
+                auto provider = xui.createDocumentWebProvider(ui, root, path.abs("."))
+                provider.close()
+                println("created")
+            catch Error failure
+                assert failure.code == int(xui.XUI_ERROR_UNSUPPORTED), failure.message
+                println("unsupported")
+            end
+            println(root.getChildCount() == children)
+            auto renderer = xui.createDocumentRenderer(ui)
+            try
+                renderer.setSnapshot(snapshot, null)
+                renderer.layout(360, 0, 200)
+                println(int(renderer.nodeRect(node).width))
+            finally
+                renderer.close()
+            end
+        end)
+    finally
+        snapshot.close()
+    end
+end)

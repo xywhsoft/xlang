@@ -99,3 +99,14 @@
 | `resource_reservation.xl` | [观察临时保留如何改变资源引用计数](document-images/06_observe_a_scoped_resource_reservation.xl) | 原版展示显式引用和回调作用域中的临时保留。 |
 | `image.xl` | [把表面交给图片控件再关闭调用方引用](document-images/07_give_an_image_widget_its_own_surface_reference.xl) | 原版把生成的表面交给窗口中的图片控件。 |
 | `document_image_async.xl` | [按像素数量检查图片加载上限](document-images/08_enforce_a_pixel_limit_before_registering_an_image.xl)、[轮询异步图片并读取发布的表面](document-images/09_publish_an_async_file_decode_and_take_its_surface.xl)、[发布前取消图片请求并检查登记表](document-images/10_cancel_an_async_image_before_publication.xl)、[资源名被重用后从旧请求查询结果](document-images/11_look_up_an_async_result_after_the_name_is_reused.xl)、[区分异步解码失败与已登记的结果](document-images/12_recognize_an_async_png_decode_failure.xl) | 原版每帧查询本地文件解码状态，再更新图片控件。 |
+
+## 文档浏览器对象
+
+| 原版脚本 | 逐课入口 | 原版重点 |
+| --- | --- | --- |
+| `document_html_interaction.xl` | [从本地 HTML 节点读回源码并核对转义导出](document-objects/04_export_an_html_node_as_escaped_source.xl)、[探测 HTML 交互面板并保留原始内容](document-objects/10_probe_html_interaction_and_keep_the_source.xl) | 原版用桌面窗口打开文档节点内的本地 HTML。见下列运行条件。 |
+| `document_web_view.xl` | [比较两种 Markdown 方言识别公式的结果](document-objects/02_compare_math_in_two_markdown_dialects.xl)、[读取扩展 Markdown 的 Mermaid 对象标记](document-objects/03_recognize_a_diagram_fence_in_extended_markdown.xl)、[在无浏览器布局中读取公式占位矩形](document-objects/06_measure_a_formula_placeholder_without_a_browser.xl)、[检测文档 WebProvider 并保留普通布局](document-objects/09_handle_an_unavailable_document_web_provider.xl) | 原版将 WebProvider 安装到 DocumentView，更新后由视图绘制本地对象。 |
+| `document_web_object.xl` | [写入公式块并从快照读回原始文字](document-objects/01_save_the_exact_source_of_a_formula_block.xl)、[在布局回调中为指定公式提供尺寸](document-objects/07_supply_dimensions_for_a_formula_in_a_layout_callback.xl)、[检测文档 WebProvider 并保留普通布局](document-objects/09_handle_an_unavailable_document_web_provider.xl) | 原版等待公式测量完成，并把结果画到独立表面。 |
+| `document_web_formula.xl` | [把公式作为带标记的转义文字导出](document-objects/05_preserve_formula_operators_in_html_export.xl)、[在无浏览器布局中读取公式占位矩形](document-objects/06_measure_a_formula_placeholder_without_a_browser.xl)、[移除测量回调并重新计算占位尺寸](document-objects/08_invalidate_layout_after_removing_a_measure_callback.xl)、[检测文档 WebProvider 并保留普通布局](document-objects/09_handle_an_unavailable_document_web_provider.xl) | 原版把 WebProvider 接入 DocumentRenderer，再绘制本地公式。 |
+
+原版窗口示范需要启用 WebView2 的 Windows XUI 构建和匹配的运行时。三个公式示范还要求 `XUI_DOCUMENT_WEB_ASSETS` 指向对应构建附带的 `xui/resources/document_web`，其中包含本地渲染资产。当前默认发布包上的原版验收范围为语法检查。 [默认包的浏览器能力实测](document-objects/README.md#浏览器能力探测)

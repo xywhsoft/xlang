@@ -674,6 +674,8 @@ xvfb-run -a -s '-screen 0 800x600x24' env LIBGL_ALWAYS_SOFTWARE=1 python3 -X utf
 
 [XUI 文档图片课程](xui/document-images/README.md)从像素和本地 PNG 开始，练习命名资源、表面引用、加载上限、异步轮询与取消。
 
+[XUI 文档中的公式、图示和 HTML](xui/document-objects/README.md)从对象源码和转义导出走到占位布局、测量回调与浏览器能力探测。
+
 [XUI 原版范例对照](xui/legacy-topics.md)
 
 ### 布局与宿主数据（Windows）

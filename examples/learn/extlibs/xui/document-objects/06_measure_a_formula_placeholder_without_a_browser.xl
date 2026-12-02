@@ -1,0 +1,28 @@
+// xl run examples/learn/extlibs/xui/document-objects/06_measure_a_formula_placeholder_without_a_browser.xl
+// 需要 XUI 3.0.0（ABI 2），可在无窗口环境中运行。 保留同目录的 object_fixture.xl。
+// 预期输出依次为 “360”、“true”。
+// 把布局宽度改成 240，核对公式块的矩形宽度怎样变化。
+
+import xui
+from "./object_fixture.xl" import ObjectFixture
+
+ObjectFixture.block(c_uint(xui.XUI_DOC_MATH), "x^2+1", func(xui.Document document, uint64 node)
+    auto snapshot = document.snapshot()
+    try
+        ObjectFixture.headless(func(xui.Context ui, xui.Widget root)
+            auto renderer = xui.createDocumentRenderer(ui)
+            try
+                renderer.setSnapshot(snapshot, null)
+                renderer.layout(360, 0, 200)
+                auto placeholder = renderer.nodeRect(node)
+                // 块在文本流中保留空间。这里只读取布局矩形。
+                println(int(placeholder.width))
+                println(placeholder.height > 0)
+            finally
+                renderer.close()
+            end
+        end)
+    finally
+        snapshot.close()
+    end
+end)

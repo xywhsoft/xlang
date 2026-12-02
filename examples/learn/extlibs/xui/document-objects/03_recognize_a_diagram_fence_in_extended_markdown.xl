@@ -1,0 +1,22 @@
+// xl run examples/learn/extlibs/xui/document-objects/03_recognize_a_diagram_fence_in_extended_markdown.xl
+// 需要 XUI 3.0.0（ABI 2），可在无窗口环境中运行。
+// 预期输出依次为 “true”、“true”。
+// 把代码围栏的语言名从 mermaid 改为 text，核对对象标记和保留的文字。
+
+import xui
+
+auto document = xui.createDocument(profile=c_uint(xui.XUI_DOCUMENT_MARKDOWN),
+    markdownDialect=c_uint(xui.XUI_MD_EXTENDED))
+try
+    document.loadMarkdown("```mermaid\nflowchart LR\n  A --> B\n```\n")
+    auto snapshot = document.snapshot()
+    try
+        string html = snapshot.exportHtml()
+        println(string.contains(html, "data-xui-object=\"diagram\""))
+        println(string.contains(html, "flowchart LR"))
+    finally
+        snapshot.close()
+    end
+finally
+    document.close()
+end

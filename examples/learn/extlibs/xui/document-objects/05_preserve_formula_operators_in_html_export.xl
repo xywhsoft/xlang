@@ -1,0 +1,19 @@
+// xl run examples/learn/extlibs/xui/document-objects/05_preserve_formula_operators_in_html_export.xl
+// 需要 XUI 3.0.0（ABI 2），可在无窗口环境中运行。 保留同目录的 object_fixture.xl。
+// 预期输出依次为 “true”、“true”。
+// 将公式中的小于号替换为等号，检查是否仍出现小于号的 HTML 实体。
+
+import xui
+from "./object_fixture.xl" import ObjectFixture
+
+ObjectFixture.block(c_uint(xui.XUI_DOC_MATH), "x < 5", func(xui.Document document, uint64 node)
+    auto snapshot = document.snapshot()
+    try
+        string html = snapshot.exportHtml()
+        println(string.contains(html, "data-xui-object=\"math\""))
+        // &lt; 表示文字里的小于号。导出格式仍保留这个运算符。
+        println(string.contains(html, "&lt;"))
+    finally
+        snapshot.close()
+    end
+end)

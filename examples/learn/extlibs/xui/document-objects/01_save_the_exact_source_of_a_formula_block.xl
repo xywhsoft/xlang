@@ -1,0 +1,17 @@
+// xl run examples/learn/extlibs/xui/document-objects/01_save_the_exact_source_of_a_formula_block.xl
+// 需要 XUI 3.0.0（ABI 2），可在无窗口环境中运行。 保留同目录的 object_fixture.xl。
+// 预期输出依次为 “x^2 + y^2 = r^2”。
+// 将 r^2 改为 25，核对读取的是本次保存的公式源码。
+
+import xui
+from "./object_fixture.xl" import ObjectFixture
+
+ObjectFixture.block(c_uint(xui.XUI_DOC_MATH), "x^2 + y^2 = r^2", func(xui.Document document, uint64 node)
+    auto snapshot = document.snapshot()
+    try
+        // 公式节点保存输入的文字。读取时用节点编号指定范围。
+        println(ObjectFixture.source(snapshot, node))
+    finally
+        snapshot.close()
+    end
+end)
