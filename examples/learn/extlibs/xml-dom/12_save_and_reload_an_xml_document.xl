@@ -1,0 +1,26 @@
+// 运行 xl run examples/learn/extlibs/xml-dom/12_save_and_reload_an_xml_document.xl
+// 需要当前平台发布目录中的 XML DOM 1.0.0（ABI 1）、随包依赖及可写临时目录。预期输出 true、menu 和 today。
+// 将格式化缩进从 2 改成 4。打开文件时仍会读回状态属性。
+
+import xml.dom
+
+func main(...) as int
+    string work = dir.temp(prefix = "xlang-dom-save-")
+    try
+        string filename = path.join(work, "menu.xml")
+        auto document = xml.dom.parse("<menu><item state='today'>tea</item></menu>")
+        document.save(filename, pretty = true, indent = 2, declaration = true)
+        println(file.readText(filename).contains("\n  <item"))
+        auto loaded = xml.dom.load(filename)
+        auto menu = loaded.documentElement
+        println(menu.name)
+        for child in menu.children()
+            if child.typeName == "element" then
+                println(child.getAttribute("state"))
+            end
+        end
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

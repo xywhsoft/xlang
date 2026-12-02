@@ -133,10 +133,9 @@
 
 先读写 XML 节点，再按事件遍历文档。订阅源、日历和属性列表使用各自的字段。最后把 Markdown 转成 HTML。
 
-### XML DOM 1.0.0（Windows）
+### XML DOM 1.0.0
 
-- [从 XML 节点读取属性和文字](xml-dom/01_read_node.xl)
-- [更新一个属性并输出 XML](xml-dom/02_update_attribute.xl)
+- [XML DOM 文档树](xml-dom/README.md)，读取节点与属性，练习移动、写出和诊断。
 
 ### xml.etree 1.0.0（Windows）
 
@@ -147,10 +146,9 @@
 
 - [XML SAX 流式读取](xml-sax/README.md)，从开始事件走到命名空间、回调及诊断。
 
-### RSS 1.0.0（Windows）
+### RSS 1.0.0
 
-- [读取订阅源名称和条目标题](rss/01_read_titles.xl)
-- [生成 RSS 并读回含特殊字符的标题](rss/02_build_feed.xl)
+- [RSS 2.0 与 Atom](rss/README.md)，读取订阅源、核对常用字段，再从 XML 记录生成 RSS。
 
 ### iCalendar 1.0.0
 

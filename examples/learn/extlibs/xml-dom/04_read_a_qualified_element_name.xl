@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/xml-dom/04_read_a_qualified_element_name.xl
+// 需要当前平台发布目录中的 XML DOM 1.0.0（ABI 1）和随包依赖。预期输出 m:item、item、m 和 urn:menu。
+// 用另一个前缀替换两处 m，核对本地名称与命名空间 URI。
+
+import xml.dom
+
+func main(...) as int
+    auto document = xml.dom.parse("<menu xmlns:m='urn:menu'><m:item/></menu>")
+    auto item = document.documentElement.child(0)
+    println(item.name)
+    println(item.localName)
+    println(item.prefix)
+    println(item.namespaceUri)
+    return 0
+end

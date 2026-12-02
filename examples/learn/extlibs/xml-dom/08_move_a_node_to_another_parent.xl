@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/extlibs/xml-dom/08_move_a_node_to_another_parent.xl
+// 需要当前平台发布目录中的 XML DOM 1.0.0（ABI 1）和随包依赖。预期依次输出 0、1 和 archive。
+// 在 active 中追加一个 item。移动第一个后，核对两个父节点各有几个孩子。
+
+import xml.dom
+
+func main(...) as int
+    auto document = xml.dom.parse("<menu><active><item>tea</item></active><archive/></menu>")
+    auto menu = document.documentElement
+    auto active = menu.child(0)
+    auto archive = menu.child(1)
+    auto item = active.child(0)
+    archive.appendChild(item)
+    println(active.childCount)
+    println(archive.childCount)
+    println(item.parent.name)
+    return 0
+end

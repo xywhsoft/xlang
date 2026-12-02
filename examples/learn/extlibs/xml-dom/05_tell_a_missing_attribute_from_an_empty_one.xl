@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/xml-dom/05_tell_a_missing_attribute_from_an_empty_one.xl
+// 需要当前平台发布目录中的 XML DOM 1.0.0（ABI 1）和随包依赖。预期输出 0 和 unset。
+// 给空属性填入文字，比较它的长度。默认值只在属性缺失时使用。
+
+import xml.dom
+
+func main(...) as int
+    auto document = xml.dom.parse("<item note=''/>")
+    auto item = document.documentElement
+    println(string.byteLen(item.getAttribute("note", "unset")))
+    println(item.getAttribute("status", "unset"))
+    return 0
+end

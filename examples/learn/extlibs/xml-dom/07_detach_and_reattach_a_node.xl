@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/extlibs/xml-dom/07_detach_and_reattach_a_node.xl
+// 需要当前平台发布目录中的 XML DOM 1.0.0（ABI 1）和随包依赖。预期依次输出 0、false、menu 和 tea。
+// 修改节点里的文字。保留 removeChild 的返回值后，可以在同一文档中重新挂接。
+
+import xml.dom
+
+func main(...) as int
+    auto document = xml.dom.parse("<menu><item>tea</item></menu>")
+    auto menu = document.documentElement
+    auto entry = menu.removeChild(menu.child(0))
+    println(menu.childCount)
+    println(entry.parent.valid)
+    menu.appendChild(entry)
+    println(entry.parent.name)
+    println(entry.textContent)
+    return 0
+end

@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/extlibs/rss/04_keep_separate_category_values.xl
+// 需要当前平台发布目录中的 RSS 1.0.0（ABI 1）和随包依赖。预期依次输出 Drinks 和 Tea & Coffee。
+// 追加一个分类。每个数组元素会单独写成一个 category。
+
+import rss
+
+func main(...) as int
+    var channel = {"title": "Menu", "link": "https://example.test/menu", "description": "Daily menu"}
+    var entry = {"title": "Tea", "categories": ["Drinks", "Tea & Coffee"]}
+    string xml = rss.buildRSS(channel, [entry])
+    var restored = rss.parseRSS(xml)["items"][0]
+    for category in restored["categories"]
+        println(string(category))
+    end
+    return 0
+end

@@ -20,5 +20,7 @@
 | `data_format/sitemap.xl` | [读写可选元数据](sitemap/04_round_trip_optional_page_metadata.xl)、[建立地图索引](sitemap/02_index_two_sitemaps.xl)、[比较路径规则](sitemap/03_compare_robots_rules.xl) | 原版为博客生成页面地图和索引，并对多条路径进行规则判定。 |
 | `data_format/sitemap_pair.xl` | [往返含查询参数的 URL](sitemap/01_round_trip_page_url.xl)、[建立地图索引](sitemap/02_index_two_sitemaps.xl)、[比较路径规则](sitemap/03_compare_robots_rules.xl) | 原版将生成的地图和索引读回，并检查一条本地 robots 路径。 |
 | `data_format/ical.xl` | [生成 UTC 事件](ical/02_build_event.xl)、[保留重复规则](ical/08_preserve_a_recurrence_rule.xl)、[保存日历文件](ical/16_save_and_reload_a_calendar_file.xl) | 原版往返中文日程和重复规则，支持传入输出文件路径。 |
+| `data_format/rss.xl` | [生成 RSS](rss/02_build_feed.xl)、[生成 Atom](rss/07_build_an_atom_feed.xl)、[生成一份筛选后的订阅源](rss/10_build_a_feed_from_selected_xml_records.xl) | 原版先生成多条 RSS 条目，再以同一批记录构建 Atom。 |
+| `data_format/rss_pair.xl` | [生成 RSS](rss/02_build_feed.xl)、[识别并读取格式](rss/03_detect_rss_and_atom.xl) | 原版生成一条订阅记录并检查识别结果、条目数和标题。 |
 
 Redis 原版脚本可从仓库根目录用 `python tools/run_redis_live_example.py --help` 查阅运行条件。

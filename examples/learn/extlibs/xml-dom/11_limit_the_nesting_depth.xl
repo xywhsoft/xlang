@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/extlibs/xml-dom/11_limit_the_nesting_depth.xl
+// 需要当前平台发布目录中的 XML DOM 1.0.0（ABI 1）和随包依赖。预期依次输出 true 和 item。
+// 将第一个上限提高到 3，观察同一份三层文档能否解析。
+
+import xml.dom
+
+func main(...) as int
+    string source = "<menu><group><item/></group></menu>"
+    bool rejected = false
+    try
+        xml.dom.parse(source, maxDepth = 2)
+    catch ValueError error
+        rejected = true
+    end
+    println(rejected)
+    auto document = xml.dom.parse(source, maxDepth = 3)
+    println(document.documentElement.child(0).child(0).name)
+    return 0
+end

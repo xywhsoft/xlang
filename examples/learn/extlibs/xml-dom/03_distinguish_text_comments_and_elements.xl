@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/xml-dom/03_distinguish_text_comments_and_elements.xl
+// 需要当前平台发布目录中的 XML DOM 1.0.0（ABI 1）和随包依赖。预期依次输出 text、comment、element、tearice。
+// 删除注释，比较子节点类型和汇总后的文字。
+
+import xml.dom
+
+func main(...) as int
+    auto document = xml.dom.parse("<menu>tea<!-- today --><item>rice</item></menu>")
+    auto menu = document.documentElement
+    for child in menu.children()
+        println(child.typeName)
+    end
+    println(menu.textContent)
+    return 0
+end

@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/extlibs/xml-dom/06_escape_text_when_building_a_document.xl
+// 需要当前平台发布目录中的 XML DOM 1.0.0（ABI 1）和随包依赖。预期输出两行 <item>Tea &amp; rice</item> 和 Tea & rice。
+// 改用 2 < 3，比较序列化后的实体和读回的原文。
+
+import xml.dom
+
+func main(...) as int
+    auto document = xml.dom.createDocument()
+    auto item = document.createElement("item")
+    document.appendChild(item)
+    item.appendChild(document.createText("Tea & rice"))
+    string encoded = document.stringify()
+    println(encoded)
+    auto restored = xml.dom.parse(encoded)
+    println(restored.documentElement.textContent)
+    return 0
+end

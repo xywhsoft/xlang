@@ -1,5 +1,5 @@
 // 运行 xl run examples/learn/extlibs/rss/01_read_titles.xl
-// 需要 Windows 发行目录中的 RSS 1.0.0。预期依次输出 Menu notes 和 Tea today。
+// 需要当前平台发布目录中的 RSS 1.0.0（ABI 1）和随包依赖。预期依次输出 Menu notes 和 Tea today。
 // 数据来自内存中的订阅源文本。试着增加一条 item。
 
 import rss

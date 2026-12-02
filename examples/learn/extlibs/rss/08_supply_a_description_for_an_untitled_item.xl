@@ -1,0 +1,22 @@
+// 运行 xl run examples/learn/extlibs/rss/08_supply_a_description_for_an_untitled_item.xl
+// 需要当前平台发布目录中的 RSS 1.0.0（ABI 1）和随包依赖。预期依次输出 true 和 Tea is available。
+// 给初始条目加上 title，再比较首次生成的结果。
+
+import rss
+
+func main(...) as int
+    var channel = {"title": "Menu", "link": "https://example.test/menu", "description": "Daily menu"}
+    var item = {"guid": "menu-tea"}
+    bool rejected = false
+    try
+        rss.buildRSS(channel, [item])
+    catch ValueError error
+        rejected = true
+    end
+    println(rejected)
+
+    item["description"] = "Tea is available"
+    var feed = rss.parseRSS(rss.buildRSS(channel, [item]))
+    println(string(feed["items"][0]["description"]))
+    return 0
+end

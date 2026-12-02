@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/extlibs/rss/03_detect_rss_and_atom.xl
+// 需要当前平台发布目录中的 RSS 1.0.0（ABI 1）和随包依赖。预期依次输出 rss、atom 和 true。
+// 把 legacy 的版本改为 2.0，观察格式识别结果。
+
+import rss
+
+func main(...) as int
+    string news = ("<rss version='2.0'><channel><title>News</title>" +
+        "<link>https://example.test/</link><description>Updates</description></channel></rss>")
+    string atom = ("<feed xmlns='http://www.w3.org/2005/Atom'><title>News</title>" +
+        "<id>urn:example:feed</id><updated>2026-02-02T09:00:00Z</updated>" +
+        "<author><name>Editor</name></author></feed>")
+    string legacy = "<rss version='0.91'><channel><title>Archive</title></channel></rss>"
+    println(rss.detect(news))
+    println(string(rss.parse(atom)["type"]))
+    println(rss.detect(legacy) == "")
+    return 0
+end

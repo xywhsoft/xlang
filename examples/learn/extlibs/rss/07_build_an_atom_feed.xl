@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/extlibs/rss/07_build_an_atom_feed.xl
+// 需要当前平台发布目录中的 RSS 1.0.0（ABI 1）和随包依赖。预期依次输出 atom、urn:example:tea 和 Editor。
+// 为条目添加自己的 author。读回的条目作者会改用该值。
+
+import rss
+
+func main(...) as int
+    string updated = "2026-02-02T09:00:00Z"
+    var feed = {"title": "Menu", "id": "urn:example:menu", "updated": updated, "author": "Editor"}
+    var entry = {"title": "Tea", "id": "urn:example:tea", "updated": updated, "content": "Today: tea"}
+    string xml = rss.buildAtom(feed, [entry])
+    var parsed = rss.parse(xml)
+    println(string(parsed["type"]))
+    println(string(parsed["items"][0]["id"]))
+    println(string(parsed["items"][0]["author"]))
+    return 0
+end

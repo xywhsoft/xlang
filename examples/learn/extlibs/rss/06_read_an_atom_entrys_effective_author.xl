@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/extlibs/rss/06_read_an_atom_entrys_effective_author.xl
+// 需要当前平台发布目录中的 RSS 1.0.0（ABI 1）和随包依赖。预期依次输出 Writer、Source editor 和 Feed editor。
+// 删除第一条的 author，观察它采用哪一级的作者。
+
+import rss
+
+func main(...) as int
+    string updated = "<updated>2026-02-02T09:00:00Z</updated>"
+    string xml = ("<feed xmlns='http://www.w3.org/2005/Atom'><id>urn:example:menu</id><title>Menu</title>" +
+        updated + "<author><name>Feed editor</name></author>" +
+        "<entry><id>urn:example:tea</id><title>Tea</title>" + updated + "<content>Green tea</content>" +
+        "<author><name>Writer</name></author><source><author><name>Other</name></author></source></entry>" +
+        "<entry><id>urn:example:rice</id><title>Rice</title>" + updated + "<content>Brown rice</content>" +
+        "<source><author><name>Source editor</name></author></source></entry>" +
+        "<entry><id>urn:example:cake</id><title>Cake</title>" + updated + "<content>Plain cake</content></entry></feed>")
+    var feed = rss.parseAtom(xml)
+    for entry in feed["items"]
+        println(string(entry["author"]))
+    end
+    return 0
+end

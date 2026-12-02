@@ -1,0 +1,27 @@
+// 运行 xl run examples/learn/extlibs/xml-dom/09_check_ownership_before_attaching_a_node.xl
+// 需要当前平台发布目录中的 XML DOM 1.0.0（ABI 1）和随包依赖。预期依次输出 true、1、1 和 tea。
+// 修改第一份文档的正文。跨文档挂接失败后，可以用正文在第二份文档中创建新节点。
+
+import xml.dom
+
+func main(...) as int
+    auto source = xml.dom.parse("<menu><item>tea</item></menu>")
+    auto target = xml.dom.parse("<archive/>")
+    auto original = source.documentElement.child(0)
+    auto archive = target.documentElement
+    bool rejected = false
+    try
+        archive.appendChild(original)
+    catch XmlError error
+        rejected = true
+    end
+    println(rejected)
+    println(source.documentElement.childCount)
+
+    auto item = target.createElement("item")
+    item.appendChild(target.createText(original.textContent))
+    archive.appendChild(item)
+    println(archive.childCount)
+    println(item.textContent)
+    return 0
+end

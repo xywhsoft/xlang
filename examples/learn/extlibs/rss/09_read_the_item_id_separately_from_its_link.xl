@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/extlibs/rss/09_read_the_item_id_separately_from_its_link.xl
+// 需要当前平台发布目录中的 RSS 1.0.0（ABI 1）和随包依赖。预期依次输出 menu-tea 和 https://example.test/tea/today。
+// 改动页面路径，比较读回的标识和地址。该条目的 guid 由发布方提供。
+
+import rss
+
+func main(...) as int
+    string xml = ("<rss version='2.0'><channel><title>Menu</title>" +
+        "<link>https://example.test/menu</link><description>Daily menu</description>" +
+        "<item><title>Tea</title><guid isPermaLink='false'>menu-tea</guid>" +
+        "<link>https://example.test/tea/today</link></item></channel></rss>")
+    var entry = rss.parseRSS(xml)["items"][0]
+    println(string(entry["guid"]))
+    println(string(entry["link"]))
+    return 0
+end

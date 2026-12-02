@@ -10422,11 +10422,9 @@
       "stdout": "Menu notes\nTea today\n",
       "extension": {
         "name": "rss",
-        "version": "1.0.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
     },
     {
       "path": "extlibs/rss/02_build_feed.xl",
@@ -10434,11 +10432,89 @@
       "stdout": "true\nTea & rice\n",
       "extension": {
         "name": "rss",
-        "version": "1.0.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/rss/03_detect_rss_and_atom.xl",
+      "title": "识别 RSS 2.0 和 Atom",
+      "stdout": "rss\natom\ntrue\n",
+      "extension": {
+        "name": "rss",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/rss/04_keep_separate_category_values.xl",
+      "title": "保留分开的 RSS 分类值",
+      "stdout": "Drinks\nTea & Coffee\n",
+      "extension": {
+        "name": "rss",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/rss/05_pick_the_atom_page_link.xl",
+      "title": "读出 Atom 的页面链接",
+      "stdout": "https://example.test/menu\n",
+      "extension": {
+        "name": "rss",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/rss/06_read_an_atom_entrys_effective_author.xl",
+      "title": "读出 Atom 条目的有效作者",
+      "stdout": "Writer\nSource editor\nFeed editor\n",
+      "extension": {
+        "name": "rss",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/rss/07_build_an_atom_feed.xl",
+      "title": "生成 Atom 并读回继承的作者",
+      "stdout": "atom\nurn:example:tea\nEditor\n",
+      "extension": {
+        "name": "rss",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/rss/08_supply_a_description_for_an_untitled_item.xl",
+      "title": "给无标题的 RSS 条目补说明",
+      "stdout": "true\nTea is available\n",
+      "extension": {
+        "name": "rss",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/rss/09_read_the_item_id_separately_from_its_link.xl",
+      "title": "区分 RSS 条目的标识与链接",
+      "stdout": "menu-tea\nhttps://example.test/tea/today\n",
+      "extension": {
+        "name": "rss",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/rss/10_build_a_feed_from_selected_xml_records.xl",
+      "title": "从选中的 XML 记录生成 RSS",
+      "stdout": "1\nTea and rice\n",
+      "extension": {
+        "name": "rss",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
     },
     {
       "path": "extlibs/rtree/01_search_area.xl",
@@ -11349,11 +11425,9 @@
       "stdout": "A1\ntea\n",
       "extension": {
         "name": "xml.dom",
-        "version": "1.0.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
     },
     {
       "path": "extlibs/xml-dom/02_update_attribute.xl",
@@ -11361,11 +11435,109 @@
       "stdout": "<order status=\"ready\">tea</order>\n",
       "extension": {
         "name": "xml.dom",
-        "version": "1.0.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/xml-dom/03_distinguish_text_comments_and_elements.xl",
+      "title": "区分文本、注释和元素节点",
+      "stdout": "text\ncomment\nelement\ntearice\n",
+      "extension": {
+        "name": "xml.dom",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/xml-dom/04_read_a_qualified_element_name.xl",
+      "title": "读取 XML 节点的前缀、本地名称和 URI",
+      "stdout": "m:item\nitem\nm\nurn:menu\n",
+      "extension": {
+        "name": "xml.dom",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/xml-dom/05_tell_a_missing_attribute_from_an_empty_one.xl",
+      "title": "区分缺失的属性和空属性",
+      "stdout": "0\nunset\n",
+      "extension": {
+        "name": "xml.dom",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/xml-dom/06_escape_text_when_building_a_document.xl",
+      "title": "生成 XML 并读回含特殊字符的正文",
+      "stdout": "<item>Tea &amp; rice</item>\nTea & rice\n",
+      "extension": {
+        "name": "xml.dom",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/xml-dom/07_detach_and_reattach_a_node.xl",
+      "title": "取下节点后在原文档重新挂接",
+      "stdout": "0\nfalse\nmenu\ntea\n",
+      "extension": {
+        "name": "xml.dom",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/xml-dom/08_move_a_node_to_another_parent.xl",
+      "title": "在同一文档中移动节点",
+      "stdout": "0\n1\narchive\n",
+      "extension": {
+        "name": "xml.dom",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/xml-dom/09_check_ownership_before_attaching_a_node.xl",
+      "title": "在目标文档中重建节点",
+      "stdout": "true\n1\n1\ntea\n",
+      "extension": {
+        "name": "xml.dom",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/xml-dom/10_read_the_location_of_a_parse_error.xl",
+      "title": "读取 XML 格式错误的行列",
+      "stdout": "2\n8\n",
+      "extension": {
+        "name": "xml.dom",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/xml-dom/11_limit_the_nesting_depth.xl",
+      "title": "限制 XML 的嵌套深度",
+      "stdout": "true\nitem\n",
+      "extension": {
+        "name": "xml.dom",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/xml-dom/12_save_and_reload_an_xml_document.xl",
+      "title": "保存并重新加载 XML 文档",
+      "stdout": "true\nmenu\ntoday\n",
+      "extension": {
+        "name": "xml.dom",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
     },
     {
       "path": "extlibs/xml-etree/01_find_descendants.xl",

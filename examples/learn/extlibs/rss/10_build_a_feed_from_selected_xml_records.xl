@@ -1,0 +1,25 @@
+// 运行 xl run examples/learn/extlibs/rss/10_build_a_feed_from_selected_xml_records.xl
+// 需要当前平台发布目录中的 RSS 1.0.0、XML DOM 1.0.0（均为 ABI 1）和随包依赖。预期依次输出 1、Tea and rice。
+// 把第二条记录改成公开，核对生成的条目数和标题。
+
+import rss
+import xml.dom
+
+func main(...) as int
+    auto document = xml.dom.parse("<menu><record id='tea' public='yes'>Tea and rice</record>" +
+        "<record id='draft' public='no'>Draft</record></menu>")
+    var entries = []
+    for record in document.documentElement.children()
+        if record.getAttribute("public") == "yes" then
+            entries.append({"guid": record.getAttribute("id"), "title": record.textContent})
+        end
+    end
+
+    var channel = {"title": "Menu", "link": "https://example.test/menu", "description": "Daily menu"}
+    var feed = rss.parseRSS(rss.buildRSS(channel, entries))
+    println(feed["items"].length)
+    for entry in feed["items"]
+        println(string(entry["title"]))
+    end
+    return 0
+end

@@ -1,5 +1,5 @@
 // 运行 xl run examples/learn/extlibs/xml-dom/01_read_node.xl
-// 需要 Windows 发行目录中的 xml.dom 1.0.0。预期依次输出 A1 和 tea。
+// 需要当前平台发布目录中的 xml.dom 1.0.0（ABI 1）和随包依赖。预期依次输出 A1 和 tea。
 // 试着修改第一条记录的属性或文字，再看看哪一行输出变化。
 
 import xml.dom

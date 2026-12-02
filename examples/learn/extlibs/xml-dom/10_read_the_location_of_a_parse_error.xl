@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/xml-dom/10_read_the_location_of_a_parse_error.xl
+// 需要当前平台发布目录中的 XML DOM 1.0.0（ABI 1）和随包依赖。预期依次输出 2 和 8。
+// 在错误行前加一个换行。在下一次解析前读出错误的位置。
+
+import xml.dom
+
+func main(...) as int
+    try
+        xml.dom.parse("<menu>\n<item></menu>")
+    catch ValueError error
+        println(xml.dom.errorLine())
+        println(xml.dom.errorColumn())
+    end
+    return 0
+end

@@ -1,5 +1,5 @@
 // 运行 xl run examples/learn/extlibs/rss/02_build_feed.xl
-// 需要 Windows 发行目录中的 RSS 1.0.0。预期依次输出 true 和 Tea & rice。
+// 需要当前平台发布目录中的 RSS 1.0.0（ABI 1）和随包依赖。预期依次输出 true 和 Tea & rice。
 // 把标题改成包含 < 的文字，再把检查的实体改为 &lt;。读回的标题应保留 <。
 
 import rss

@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/rss/05_pick_the_atom_page_link.xl
+// 需要当前平台发布目录中的 RSS 1.0.0（ABI 1）和随包依赖。预期输出 https://example.test/menu。
+// 在第二个 link 上加 rel='related'。两个链接都没有 alternate 关系时，本包取第一个。
+
+import rss
+
+func main(...) as int
+    string xml = ("<feed xmlns='http://www.w3.org/2005/Atom'><title>Menu</title>" +
+        "<id>urn:example:menu</id><updated>2026-02-02T09:00:00Z</updated>" +
+        "<author><name>Editor</name></author>" +
+        "<link rel='self' href='https://example.test/menu.atom'/>" +
+        "<link href='https://example.test/menu'/></feed>")
+    println(string(rss.parseAtom(xml)["link"]))
+    return 0
+end
