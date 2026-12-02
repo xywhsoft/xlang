@@ -1,0 +1,20 @@
+// xl run examples/learn/extlibs/xui/control-states/07_select_a_combo_item_by_business_value.xl
+// 需要 XUI 3.0.0。课例使用固定数据，无需窗口或系统字体。
+// 预期输出 0,20、1,20、Office。
+// 将业务编号改用 40，同时更新两个选项表，比较结果。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto choices = ui.comboBoxNative()
+    choices.setItemData(["Office", "Home"], [20, 10], [1, 1], [0, 0], [0, 0])
+    assert choices.setSelectedValue(20) == xui.XUI_OK
+    println(f"{int(choices.getSelected())},{int(choices.getSelectedValue())}")
+
+    // 重建数据后按不变的业务值恢复选择。下标只表示当前的顺序。
+    choices.setItemData(["Home", "Office"], [10, 20], [1, 1], [0, 0], [0, 0])
+    assert choices.setSelectedValue(20) == xui.XUI_OK
+    println(f"{int(choices.getSelected())},{int(choices.getSelectedValue())}")
+    println(choices.getItemText(choices.getSelected()))
+end)

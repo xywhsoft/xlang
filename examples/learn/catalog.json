@@ -6146,6 +6146,188 @@
         }
       },
       {
+        "path": "extlibs/xui/control-states/01_set_a_checkbox_state.xl",
+        "title": "用三态枚举记录部分选中",
+        "stdout": "2\n1\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/02_cycle_a_three_state_checkbox.xl",
+        "title": "派发三次点击遍历复选框状态",
+        "stdout": "1\n2\n0\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/03_observe_a_check_card_change.xl",
+        "title": "比较程序初值和点击后的卡片变化次数",
+        "stdout": "1\n0\n0\n1\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/04_choose_toggle_text_from_a_click.xl",
+        "title": "在开关回调中按状态选择提示文字",
+        "stdout": "enabled\npaused\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/05_keep_radios_mutually_exclusive.xl",
+        "title": "让分组中的两个单选按钮互斥",
+        "stdout": "1,0\n0,1\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/06_select_a_radio_option_by_widget.xl",
+        "title": "在单选组中按控件引用选择选项",
+        "stdout": "1\nDark\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/07_select_a_combo_item_by_business_value.xl",
+        "title": "重排下拉选项后按业务编号找回同一条目",
+        "stdout": "0,20\n1,20\nOffice\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/08_inspect_disabled_and_separator_combo_items.xl",
+        "title": "识别下拉数据中的禁用项和分隔项",
+        "stdout": "true\ntrue\n1\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/09_clamp_and_normalize_a_slider.xl",
+        "title": "从滑块读取钳制后的值与比例",
+        "stdout": "30\n25\n60\n100\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/10_fill_only_a_fraction_of_a_slider_track.xl",
+        "title": "从滑块的填充区域核对相对进度",
+        "stdout": "true\ntrue\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/11_read_both_range_slider_endpoints.xl",
+        "title": "读取范围滑块的两个端点和各自比例",
+        "stdout": "25,75\n25,75\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/12_step_a_numeric_input_at_its_limit.xl",
+        "title": "给数字输入框设置步长并观察上限",
+        "stdout": "6\n9\n10\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/13_format_a_numeric_input_value.xl",
+        "title": "用回调格式化数字输入框的显示值",
+        "stdout": "12.50\n12.5\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/14_show_the_current_progress_value.xl",
+        "title": "用模板把进度值变成可读文字",
+        "stdout": "25\n1 of 4\n100\n4 of 4\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
         "path": "extlibs/sharedmem/01_read_named_mapping.xl",
         "title": "用两个句柄读取同一命名映射",
         "stdout": "32\n绿茶\n",

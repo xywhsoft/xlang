@@ -1,0 +1,20 @@
+// xl run examples/learn/extlibs/xui/control-states/06_select_a_radio_option_by_widget.xl
+// 需要 XUI 3.0.0。课例使用固定数据，无需窗口或系统字体。
+// 预期输出 1、Dark。
+// 把传给 setSelectedWidget 的引用换为 light，预测下标与标签。
+
+import xui
+from xui import Radio
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto theme = ui.radioGroup()
+    auto light = theme.addOption("Light")
+    auto dark = theme.addOption("Dark")
+    theme.setSelectedWidget(dark)
+    // 控件引用用于选择。再用组返回的下标找到对应的文字。
+    array<Radio> options = [light, dark]
+    int selected = int(theme.getSelectedIndex())
+    println(selected)
+    println(options[selected].getText())
+end)

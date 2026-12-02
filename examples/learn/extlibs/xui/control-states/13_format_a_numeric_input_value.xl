@@ -1,0 +1,19 @@
+// xl run examples/learn/extlibs/xui/control-states/13_format_a_numeric_input_value.xl
+// 需要 XUI 3.0.0。课例使用固定数据，无需窗口或系统字体。
+// 预期输出 12.50、12.5。
+// 把格式改为三位小数，看看哪一行改变。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto input = ui.numericInputNative()
+    input.setRange(0, 20)
+    input.setFormatter(func(c_float value) as string
+        return float.format(float(value), ".2f")
+    end)
+    input.setValue(12.5)
+    // 读回文本和数值。格式化规则只用于显示。
+    println(input.getText())
+    println(float(input.getValue()))
+end)

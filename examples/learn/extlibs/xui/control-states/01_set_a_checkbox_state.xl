@@ -1,0 +1,16 @@
+// xl run examples/learn/extlibs/xui/control-states/01_set_a_checkbox_state.xl
+// 需要 XUI 3.0.0。课例使用固定数据，无需窗口或系统字体。
+// 预期输出 2、1。
+// 把第一个状态改成 UNCHECKED，比较两个读回的状态。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto box = ui.checkBoxNative()
+    // MIXED 表示一组子项中只有一部分被选中。
+    box.setCheckState(xui.XUI_CHECKBOX_CHECK_STATE_MIXED)
+    println(int(box.getCheckState()))
+    box.setChecked(1)
+    println(int(box.getCheckState()))
+end)

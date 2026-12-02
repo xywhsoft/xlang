@@ -1,0 +1,22 @@
+// xl run examples/learn/extlibs/xui/control-states/05_keep_radios_mutually_exclusive.xl
+// 需要 XUI 3.0.0。课例使用固定数据，无需窗口或系统字体。
+// 预期输出 1,0、0,1。
+// 再次选择下标 0，核对两个按钮仍旧互斥。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto theme = ui.radioGroup()
+    auto light = ui.radioNative()
+    light.setText("Light")
+    auto dark = ui.radioNative()
+    dark.setText("Dark")
+    theme.addRadio(light)
+    theme.addRadio(dark)
+
+    theme.setSelectedIndex(0)
+    println(f"{int(light.getChecked())},{int(dark.getChecked())}")
+    theme.setSelectedIndex(1)
+    println(f"{int(light.getChecked())},{int(dark.getChecked())}")
+end)

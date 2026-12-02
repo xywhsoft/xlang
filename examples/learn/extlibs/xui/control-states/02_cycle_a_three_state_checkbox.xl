@@ -1,0 +1,18 @@
+// xl run examples/learn/extlibs/xui/control-states/02_cycle_a_three_state_checkbox.xl
+// 需要 XUI 3.0.0。课例使用固定数据，无需窗口或系统字体。
+// 预期输出 1、2、0。
+// 把 autoThreeState 改为 0，再观察三次点击的结果。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto box = ui.checkBoxNative()
+    box.setAutoThreeState(1)
+    ControlLesson.place(ui, box)
+
+    for turn in range(3)
+        ControlLesson.click(ui, 20, 20)
+        println(int(box.getCheckState()))
+    end
+end)

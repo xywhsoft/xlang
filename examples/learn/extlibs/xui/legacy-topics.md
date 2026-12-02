@@ -2,7 +2,7 @@
 
 [返回图形与界面路线](../README.md#图形与界面)
 
-左列从 Windows 或 Linux 发行目录中的 `examples/xui/` 开始。短课使用无窗口控件树，带窗口的原版范例需要可用的图形显示环境和同目录的 `_window.xl`。
+左列从 Windows 或 Linux 发行目录中的 `examples/xui/` 开始。短课使用无窗口控件树，带窗口的原版范例需要可用的图形显示环境和同目录的 `_window.xl`。Windows 的图册副本也有[控件图册对照](control-states/legacy-windows-gallery.md)。
 
 | 原版脚本 | 逐课入口 | 深入练习 |
 | --- | --- | --- |
@@ -36,3 +36,14 @@
 | `code_language_regex_folding.xl`、`code_editor_language.xl` | [组合正则词法与折叠回调](code-editor/32_pair_regex_tokenization_with_a_fold_provider.xl) | 窗口版把注册的正则规则交给具体编辑器，用于高亮标题。 |
 | `code_provider_set.xl`、`code_providers.xl` | [按前缀返回补全](code-editor/33_filter_local_completions_by_prefix.xl) | 窗口版从当前选区位置打开补全列表。 |
 | `code_edit_provider_snapshot.xl`、`code_pointer_hover.xl` | [关闭编辑器后读回悬停快照](code-editor/34_read_hover_details_after_closing_the_editor.xl) | 窗口版使用实际指针位置请求说明。 |
+| `checkbox.xl` | [设置三态](control-states/01_set_a_checkbox_state.xl)、[派发点击](control-states/02_cycle_a_three_state_checkbox.xl) | 原版在实际窗口中切换三个选中状态。 |
+| `checkcard.xl` | [观察卡片变化](control-states/03_observe_a_check_card_change.xl) | 原版在卡片内部添加文字子控件。 |
+| `toggle.xl` | [按开关状态显示提示](control-states/04_choose_toggle_text_from_a_click.xl) | 原版用实际点击切换启用状态。 |
+| `radio.xl` | [建立互斥的单选项](control-states/05_keep_radios_mutually_exclusive.xl) | 原版分别创建两个单选按钮并放进一组。 |
+| `radiogroup.xl` | [按控件引用进行单选](control-states/06_select_a_radio_option_by_widget.xl) | 原版还设置组的方向和间距。 |
+| `combobox.xl` | [按编号选中条目](control-states/07_select_a_combo_item_by_business_value.xl) | 原版把选项放到窗口中供操作。 |
+| `combobox_items.xl` | [读取条目状态](control-states/08_inspect_disabled_and_separator_combo_items.xl) | 原版批量设置普通、禁用和分隔条目。 |
+| `slider.xl` | [读取钳制后的值](control-states/09_clamp_and_normalize_a_slider.xl)、[读取填充宽度](control-states/10_fill_only_a_fraction_of_a_slider_track.xl) | 原版在实际拖动后更新另一个标签。 |
+| `rangeslider.xl` | [读取范围端点](control-states/11_read_both_range_slider_endpoints.xl) | 原版用两个手柄调节区间。 |
+| `numericinput.xl` | [设置数字步长](control-states/12_step_a_numeric_input_at_its_limit.xl)、[格式化显示](control-states/13_format_a_numeric_input_value.xl) | 原版提供输入和增减按钮。 |
+| `progress.xl` | [读取进度文字](control-states/14_show_the_current_progress_value.xl) | 原版由另一个按钮推动进度。 |

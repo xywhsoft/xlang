@@ -1,0 +1,20 @@
+// xl run examples/learn/extlibs/xui/control-states/09_clamp_and_normalize_a_slider.xl
+// 需要 XUI 3.0.0。课例使用固定数据，无需窗口或系统字体。
+// 预期输出 30、25、60、100。
+// 把第一次写入改为 40，核对归一化比例。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto slider = ui.slider()
+    slider.setRange(20, 60)
+    // 30 位于 [20, 60] 的四分之一处，比例是在当前区间内计算的。
+    slider.setValue(30)
+    println(int(slider.getValue()))
+    println(int(slider.getRate() * c_float(100)))
+
+    slider.setValue(100)
+    println(int(slider.getValue()))
+    println(int(slider.getRate() * c_float(100)))
+end)

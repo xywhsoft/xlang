@@ -1,0 +1,20 @@
+// xl run examples/learn/extlibs/xui/control-states/08_inspect_disabled_and_separator_combo_items.xl
+// 需要 XUI 3.0.0。课例使用固定数据，无需窗口或系统字体。
+// 预期输出 true、true、1。
+// 启用 Warehouse 并用业务编号 30 选中它，比较禁用标志。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto choices = ui.comboBoxNative()
+    choices.setItemData(["Office", "Warehouse", null], [20, 30, 0], [1, 0, 0], [0, 0, 1], [0, 0, 0])
+
+    // 同一下标的字段共同描述一条数据。分隔项可用分隔标志识别。
+    auto label, id, enabled, split, icon = choices.getItem(1)
+    auto blank, ignored, separatorEnabled, separator, separatorIcon = choices.getItem(2)
+    println(enabled == 0)
+    println(separator != 0)
+    assert choices.setSelectedValue(20) == xui.XUI_OK
+    println(int(choices.isItemEnabled(choices.getSelected())))
+end)

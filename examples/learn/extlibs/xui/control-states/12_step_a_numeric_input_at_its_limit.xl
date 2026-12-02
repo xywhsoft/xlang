@@ -1,0 +1,18 @@
+// xl run examples/learn/extlibs/xui/control-states/12_step_a_numeric_input_at_its_limit.xl
+// 需要 XUI 3.0.0。课例使用固定数据，无需窗口或系统字体。
+// 预期输出 6、9、10。
+// 把步长改成 2，预测连续三步的结果。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto input = ui.numericInputNative()
+    input.setRange(0, 10)
+    input.setStep(3)
+    input.setValue(3)
+    for turn in range(3)
+        input.step(1)
+        println(int(input.getValue()))
+    end
+end)

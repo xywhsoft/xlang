@@ -1,0 +1,20 @@
+// xl run examples/learn/extlibs/xui/control-states/04_choose_toggle_text_from_a_click.xl
+// 需要 XUI 3.0.0。课例使用固定数据，无需窗口或系统字体。
+// 预期输出 enabled、paused。
+// 把初始状态改为已选中，预测提示文字的顺序。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto toggle = ui.toggleNative()
+    toggle.setInnerText("paused", "enabled")
+    ControlLesson.place(ui, toggle)
+    toggle.setChange(func(xui.Widget sender, c_int checked)
+        // 回调参数记录这次改动的选中状态。
+        println(checked == 0 ? toggle.getUncheckedText() : toggle.getCheckedText())
+    end)
+
+    ControlLesson.click(ui, 20, 20)
+    ControlLesson.click(ui, 20, 20)
+end)

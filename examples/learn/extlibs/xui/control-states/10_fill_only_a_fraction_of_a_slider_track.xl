@@ -1,0 +1,22 @@
+// xl run examples/learn/extlibs/xui/control-states/10_fill_only_a_fraction_of_a_slider_track.xl
+// 需要 XUI 3.0.0。课例使用固定数据，无需窗口或系统字体。
+// 预期输出 true、true。
+// 把第二次写入改为最大值，比较填充宽度与轨道的宽度。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto slider = ui.slider()
+    slider.setRange(0, 100)
+    ControlLesson.place(ui, slider)
+
+    slider.setValue(25)
+    auto first = slider.getFillRect()
+    slider.setValue(75)
+    auto second = slider.getFillRect()
+    auto track = slider.getTrackRect()
+    // 位置和边距由控件计算，按相对宽度比较。
+    println(first.fW < second.fW)
+    println(second.fW < track.fW)
+end)

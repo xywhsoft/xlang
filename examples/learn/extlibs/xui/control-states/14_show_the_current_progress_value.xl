@@ -1,0 +1,20 @@
+// xl run examples/learn/extlibs/xui/control-states/14_show_the_current_progress_value.xl
+// 需要 XUI 3.0.0。课例使用固定数据，无需窗口或系统字体。
+// 预期输出 25、1 of 4、100、4 of 4。
+// 把第一次进度改成 2，预测比例和文字。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto progress = ui.progressNative()
+    progress.setRange(0, 4)
+    progress.setTextTemplate("{value} of 4")
+    progress.setValue(1)
+    println(int(progress.getRate() * c_float(100)))
+    println(progress.getDisplayText())
+
+    progress.setValue(9)
+    println(int(progress.getRate() * c_float(100)))
+    println(progress.getDisplayText())
+end)

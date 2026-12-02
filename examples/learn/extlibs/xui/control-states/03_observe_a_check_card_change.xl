@@ -1,0 +1,19 @@
+// xl run examples/learn/extlibs/xui/control-states/03_observe_a_check_card_change.xl
+// 需要 XUI 3.0.0。课例使用固定数据，无需窗口或系统字体。
+// 预期输出 1、0、0、1。
+// 把点击移到卡片外，再读回选中状态和变化次数。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto card = ui.checkCardNative()
+    card.setChecked(1)
+    println(int(card.getChecked()))
+    // 程序设置了初值。点击一次，再比较控件记录的用户变化次数。
+    println(int(card.getChangeCount()))
+    ControlLesson.place(ui, card)
+    ControlLesson.click(ui, 20, 20)
+    println(int(card.getChecked()))
+    println(int(card.getChangeCount()))
+end)

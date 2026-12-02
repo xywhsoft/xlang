@@ -1,0 +1,49 @@
+// 建立无窗口上下文。Context 关闭后再释放它依赖的 Proxy。
+import xui
+from xui import Context, Widget
+
+export typedef ControlExercise = func(Context)
+
+export class ControlLesson
+    static func run(ControlExercise exercise)
+        auto proxy = xui.createProxy()
+        try
+            auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+            try
+                exercise(ui)
+            finally
+                ui.close()
+            end
+        finally
+            proxy.close()
+        end
+    end
+
+    static func place(Context ui, Widget widget)
+        auto root = ui.widget()
+        xui.Rect bounds
+        bounds.fW = 200
+        bounds.fH = 100
+        assert root.setRect(bounds) == xui.XUI_OK
+        assert ui.setRootWidget(root) == xui.XUI_OK
+
+        bounds.fX = 10
+        bounds.fY = 10
+        bounds.fW = 120
+        bounds.fH = 36
+        assert widget.setRect(bounds) == xui.XUI_OK
+        // 指针练习用固定矩形。无需依赖宿主提供键盘焦点。
+        assert widget.setFocusable(0) == xui.XUI_OK
+        assert root.addChild(widget) == xui.XUI_OK
+        ui.inputViewport(200, 100)
+        assert ui.layout() == xui.XUI_OK
+    end
+
+    static func click(Context ui, c_int x, c_int y)
+        c_int left = xui.XUI_POINTER_BUTTON_LEFT
+        assert ui.inputPointerMove(x, y, c_uint(0)) == xui.XUI_OK
+        assert ui.inputPointerDown(x, y, left, c_uint(left)) == xui.XUI_OK
+        assert ui.inputPointerUp(x, y, left, c_uint(0)) == xui.XUI_OK
+        assert ui.dispatchPendingEvents() == xui.XUI_OK
+    end
+end

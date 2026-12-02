@@ -1,0 +1,16 @@
+// xl run examples/learn/extlibs/xui/control-states/11_read_both_range_slider_endpoints.xl
+// 需要 XUI 3.0.0。课例使用固定数据，无需窗口或系统字体。
+// 预期输出 25,75、25,75。
+// 交换 setValues 的实参顺序，确认读回端点按什么顺序排列。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto slider = ui.rangeSlider()
+    slider.setRange(0, 100)
+    slider.setValues(25, 75)
+    auto lower, upper = slider.getValues()
+    println(f"{int(lower)},{int(upper)}")
+    println(f"{int(slider.getStartRate() * c_float(100))},{int(slider.getEndRate() * c_float(100))}")
+end)
