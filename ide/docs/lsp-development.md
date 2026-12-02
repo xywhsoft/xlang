@@ -6,6 +6,8 @@ Windows 配套 IDE 通过 14 项检查，覆盖 C 和 xlang 编辑器启动、�
 
 在仓库根目录用 `check_lsp_paired_gui.py` 对配套 GUI 重跑验收。`--candidate-report` 指向矩阵输入，`--source-root` 指向构建收据中的冻结源码根目录，`--catalog` 指向与已安装引擎匹配的命令目录文件，`--output` 指向 `release/` 外的新目录。脚本按构建输入重链测试夹具，使用候选 IDE、XGE、语言服务和已安装引擎的副本。候选构建启用原生内联提示时，汇总验收会同时校验协议 `inlay_hints`、GUI `inlay_view_test` 及其实际输出。性能发布资格由单独的同版本校准与候选对照决策。
 
+该候选的 Windows 正式对照通过全部 96 项门槛，12 个场景的缓存请求 P50 最慢为 2.08 ms。512 函数导入场景的字面量热编辑 P95 从 307.59 ms 降至 286.40 ms。同版本校准的 84 项检查有 26 项超限，即使 720 对分析工作计数完全一致。两套矩阵各完成 1,440 次请求和 96 个进程，运行中可用提交额度分别至少为 9.74 和 9.07 GiB。随包候选状态为 `performance-pending`，Windows 发布目录仍使用 0.110。[正式性能记录](../../dev/release-materials/provenance/lsp-inlay-release-performance-20261202.json)
+
 ## Windows x64 发布性能复验
 
 0.110 同图像的定向复验使用两种单文件字面值编辑样例。以整段真实编辑累计的 CPU 时间计算每次改动成本，最短采样段累计 CPU 1,437.5 ms，四项 CPU 比较均在原 5% 容差内。冷请求中位延迟与两项热请求 P95 仍超限。此次结果确认逐请求计时的量化可以通过延长采样段来减轻，正式同版本校准继续适用。[累计 CPU 复验](../../dev/release-materials/provenance/lsp-win-cpu-chain-20261130.json)
