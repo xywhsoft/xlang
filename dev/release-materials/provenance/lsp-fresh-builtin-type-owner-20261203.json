@@ -89,5 +89,35 @@
     "queries": 144,
     "gatesPassed": 8
   },
-  "installedReleaseSha256": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d"
+  "installedReleaseSha256": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+  "sameImageCalibration": {
+    "status": "repeatability-failed",
+    "serverSha256": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+    "serverMask": "0x3c0",
+    "clientMask": "0xc00",
+    "full": {
+      "receipt": {
+        "path": "E:/codex-test-materials/xlang-lsp-0190-fresh-type-owner-20261203/windows-calibration-affinity/qualification.json",
+        "sha256": "a105d01e1ee1af2c40664142acc56db7f7d95ca2a7c8fdfc1e6cd772d0cdf0da"
+      },
+      "queries": 1440,
+      "processes": 96,
+      "gatesTotal": 84,
+      "gatesFailed": 38,
+      "minimumAvailableCommitGiB": 4.67852783203125
+    },
+    "afterSystemDriveCleanup": {
+      "receipt": {
+        "path": "E:/codex-test-materials/xlang-lsp-0190-fresh-type-owner-20261203/after-cleanup-calibration-32/result.json",
+        "sha256": "e139fb31b81b384b61216672a2cbe2f5ae120c8d3603eec1da2c7a93df9392ec"
+      },
+      "functionsPerCase": 32,
+      "pairs": 8,
+      "queries": 1440,
+      "processes": 96,
+      "gatesTotal": 42,
+      "gatesFailed": 15
+    },
+    "releaseDecision": "Retain the installed language server and archive the candidate and generator until performance qualification is repeatable."
+  }
 }
