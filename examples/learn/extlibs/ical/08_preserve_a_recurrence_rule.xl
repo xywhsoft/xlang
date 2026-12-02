@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/ical/08_preserve_a_recurrence_rule.xl
+// 需要当前平台发布目录中的 iCalendar 1.0.0（ABI 1）。预期输出 1 和 FREQ=WEEKLY;COUNT=3。
+// 把次数改成 4。解析结果仍有一条事件，rrule 保存规则文本。
+
+import ical
+
+func main(...) as int
+    var event = {"uid": "weekly@example.test", "dtstamp": "20260201T000000Z",
+        "dtstart": "20260202T090000Z", "rrule": "FREQ=WEEKLY;COUNT=3"}
+    var calendar = ical.parse(ical.build({"events": [event]}))
+    println(calendar["events"].length)
+    println(string(calendar["events"][0]["rrule"]))
+    return 0
+end

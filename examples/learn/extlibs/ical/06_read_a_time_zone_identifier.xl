@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/extlibs/ical/06_read_a_time_zone_identifier.xl
+// 需要当前平台发布目录中的 iCalendar 1.0.0（ABI 1）。预期依次输出 20260202T090000 和 Demo/Beijing。
+// 修改 DTSTART 的本地钟面时间，观察时区标识的输出。
+
+import ical
+
+func main(...) as int
+    string document = ("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//xlang//lesson//EN\r\n" +
+        "BEGIN:VTIMEZONE\r\nTZID:Demo/Beijing\r\nBEGIN:STANDARD\r\n" +
+        "DTSTART:19700101T000000\r\nTZOFFSETFROM:+0800\r\nTZOFFSETTO:+0800\r\n" +
+        "END:STANDARD\r\nEND:VTIMEZONE\r\nBEGIN:VEVENT\r\n" +
+        "UID:tea@example.test\r\nDTSTAMP:20260201T000000Z\r\n" +
+        "DTSTART;TZID=Demo/Beijing:20260202T090000\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n")
+    var event = ical.parse(document)["events"][0]
+    println(string(event["dtstart"]))
+    println(string(event["dtstartTzid"]))
+    return 0
+end

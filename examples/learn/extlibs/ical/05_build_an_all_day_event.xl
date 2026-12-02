@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/extlibs/ical/05_build_an_all_day_event.xl
+// 需要当前平台发布目录中的 iCalendar 1.0.0（ABI 1）。预期输出 20260202、20260203、DATE。
+// 全天事件的结束日期是上界。把上界改为 20260204，使事件覆盖两天。
+
+import ical
+
+func main(...) as int
+    var event = {"uid": "fair@example.test", "dtstamp": "20260201T000000Z",
+        "dtstart": "20260202", "dtstartValue": "DATE", "dtend": "20260203", "dtendValue": "DATE"}
+    string document = ical.build({"events": [event]})
+    var restored = ical.parse(document)["events"][0]
+    println(string(restored["dtstart"]))
+    println(string(restored["dtend"]))
+    println(string(restored["dtendValue"]))
+    return 0
+end

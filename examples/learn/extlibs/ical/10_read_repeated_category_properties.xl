@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/extlibs/ical/10_read_repeated_category_properties.xl
+// 需要当前平台发布目录中的 iCalendar 1.0.0（ABI 1）。预期依次输出 2、Kitchen,Pantry、Tea。
+// 在数组中追加第三条属性。每条 CATEGORIES 的原值会作为一个数组元素读回。
+
+import ical
+
+func main(...) as int
+    var event = {"uid": "stock@example.test", "dtstamp": "20260201T000000Z",
+        "dtstart": "20260202T090000Z", "categories": ["Kitchen,Pantry", "Tea"]}
+    var restored = ical.parse(ical.build({"events": [event]}))["events"][0]
+    var properties = restored["categories"]
+    println(properties.length)
+    for property in properties
+        println(string(property))
+    end
+    return 0
+end

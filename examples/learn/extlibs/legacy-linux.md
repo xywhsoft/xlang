@@ -19,5 +19,6 @@
 | `data_format/srt_pair.xl` | [读出标识与设置](srt/09_read_webvtt_id_and_settings.xl)、[规范化短时间戳](srt/10_normalize_a_short_webvtt_timestamp.xl)、[两种格式往返](srt/12_round_trip_text_between_srt_and_webvtt.xl) | 原版输出 SRT 和 WebVTT 文档，并验证短时间与长时间格式。 |
 | `data_format/sitemap.xl` | [读写可选元数据](sitemap/04_round_trip_optional_page_metadata.xl)、[建立地图索引](sitemap/02_index_two_sitemaps.xl)、[比较路径规则](sitemap/03_compare_robots_rules.xl) | 原版为博客生成页面地图和索引，并对多条路径进行规则判定。 |
 | `data_format/sitemap_pair.xl` | [往返含查询参数的 URL](sitemap/01_round_trip_page_url.xl)、[建立地图索引](sitemap/02_index_two_sitemaps.xl)、[比较路径规则](sitemap/03_compare_robots_rules.xl) | 原版将生成的地图和索引读回，并检查一条本地 robots 路径。 |
+| `data_format/ical.xl` | [生成 UTC 事件](ical/02_build_event.xl)、[保留重复规则](ical/08_preserve_a_recurrence_rule.xl)、[保存日历文件](ical/16_save_and_reload_a_calendar_file.xl) | 原版往返中文日程和重复规则，支持传入输出文件路径。 |
 
 Redis 原版脚本可从仓库根目录用 `python tools/run_redis_live_example.py --help` 查阅运行条件。

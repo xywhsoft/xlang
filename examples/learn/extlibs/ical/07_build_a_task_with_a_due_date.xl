@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/ical/07_build_a_task_with_a_due_date.xl
+// 需要当前平台发布目录中的 iCalendar 1.0.0（ABI 1）。预期依次输出 0、Pick up tea、20260203T103000Z。
+// 改动待办的截止时间。todos 中的对象会写成 VTODO。
+
+import ical
+
+func main(...) as int
+    var task = {"uid": "pickup@example.test", "dtstamp": "20260201T000000Z",
+        "due": "20260203T103000Z", "summary": "Pick up tea"}
+    var calendar = ical.parse(ical.build({"todos": [task]}))
+    println(calendar["events"].length)
+    println(string(calendar["todos"][0]["summary"]))
+    println(string(calendar["todos"][0]["due"]))
+    return 0
+end

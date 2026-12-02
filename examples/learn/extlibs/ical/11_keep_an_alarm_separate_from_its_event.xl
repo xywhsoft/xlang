@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/extlibs/ical/11_keep_an_alarm_separate_from_its_event.xl
+// 需要当前平台发布目录中的 iCalendar 1.0.0（ABI 1）。预期输出 Prepare water 和 false。
+// 改动父事件的 DESCRIPTION，观察取值。VALARM 内的同名属性属于提醒。
+
+import ical
+
+func main(...) as int
+    string document = ("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//xlang//lesson//EN\r\n" +
+        "BEGIN:VEVENT\r\nUID:tea@example.test\r\nDTSTAMP:20260201T000000Z\r\n" +
+        "DTSTART:20260202T090000Z\r\nDESCRIPTION:Prepare water\r\n" +
+        "BEGIN:VALARM\r\nACTION:DISPLAY\r\nTRIGGER:-PT10M\r\nDESCRIPTION:Start now\r\n" +
+        "END:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n")
+    var calendar = ical.parse(document)
+    println(string(calendar["events"][0]["description"]))
+    println(ical.build(calendar).contains("BEGIN:VALARM"))
+    return 0
+end

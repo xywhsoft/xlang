@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/extlibs/ical/03_round_trip_text_escapes.xl
+// 需要当前平台发布目录中的 iCalendar 1.0.0（ABI 1）。预期输出两行 true。
+// 把地点中的逗号改成分号，观察线格式检查，再把检查改成对应的转义。
+
+import ical
+
+func main(...) as int
+    string location = "一楼,东厅"
+    string description = "带水\n带杯"
+    var event = {"uid": "tea@example.test", "dtstamp": "20260201T000000Z",
+        "dtstart": "20260202T090000Z", "location": location, "description": description}
+    string document = ical.build({"events": [event]})
+    println(document.contains("LOCATION:一楼\\,东厅\r\n") and
+        document.contains("DESCRIPTION:带水\\n带杯\r\n"))
+
+    var restored = ical.parse(document)["events"][0]
+    println(restored["location"] == location and restored["description"] == description)
+    return 0
+end

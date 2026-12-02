@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/extlibs/ical/12_detect_a_mismatched_component_end.xl
+// 需要当前平台发布目录中的 iCalendar 1.0.0（ABI 1）。预期依次输出 true 和 1。
+// 把错误的 END:VTODO 改为 END:VEVENT。关闭行应与打开的组件一致。
+
+import ical
+
+func main(...) as int
+    string start = ("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//xlang//lesson//EN\r\n" +
+        "BEGIN:VEVENT\r\nUID:tea@example.test\r\nDTSTAMP:20260201T000000Z\r\n" +
+        "DTSTART:20260202T090000Z\r\n")
+    bool rejected = false
+    try
+        ical.parse(start + "END:VTODO\r\nEND:VCALENDAR\r\n")
+    catch ValueError error
+        rejected = true
+    end
+    println(rejected)
+    println(ical.parse(start + "END:VEVENT\r\nEND:VCALENDAR\r\n")["events"].length)
+    return 0
+end

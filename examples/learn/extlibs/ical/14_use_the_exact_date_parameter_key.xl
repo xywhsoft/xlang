@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/extlibs/ical/14_use_the_exact_date_parameter_key.xl
+// 需要当前平台发布目录中的 iCalendar 1.0.0（ABI 1）。预期依次输出 true 和 true。
+// 将 dtstartVALUE 改为 dtstartValue。映射到 VALUE 的键区分大小写。
+
+import ical
+
+func main(...) as int
+    var event = {"uid": "fair@example.test", "dtstamp": "20260201T000000Z", "dtstart": "20260202"}
+    bool rejected = false
+    try
+        var wrong = {"uid": "fair@example.test", "dtstamp": "20260201T000000Z",
+            "dtstart": "20260202", "dtstartVALUE": "DATE"}
+        ical.build({"events": [wrong]})
+    catch ValueError error
+        rejected = true
+    end
+    println(rejected)
+    event["dtstartValue"] = "DATE"
+    println(ical.build({"events": [event]}).contains("DTSTART;VALUE=DATE:20260202\r\n"))
+    return 0
+end

@@ -1,5 +1,6 @@
 // 运行 xl run examples/learn/extlibs/ical/02_build_event.xl
-// 需要 Windows 发行目录中的 iCalendar 1.0.0。预期依次输出 Tea tasting 和 20260202T090000Z。
+// 需要 Windows 或 Linux 发布目录中的 iCalendar 1.0.0（ABI 1）。
+// 预期依次输出 Tea tasting 和 20260202T090000Z。
 // 时间末尾的 Z 表示 UTC。试着调整开始时刻，再观察解析出的值。
 
 import ical

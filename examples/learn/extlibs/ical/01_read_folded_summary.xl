@@ -1,5 +1,5 @@
 // 运行 xl run examples/learn/extlibs/ical/01_read_folded_summary.xl
-// 需要 Windows 发行目录中的 iCalendar 1.0.0。预期输出 周例会。
+// 需要 Windows 或 Linux 发布目录中的 iCalendar 1.0.0（ABI 1）。预期输出 周例会。
 // SUMMARY 的下一行以空格开头，解析时与上一行接起来。试着换一个折行标题。
 
 import ical

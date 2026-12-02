@@ -9463,11 +9463,9 @@
       "stdout": "周例会\n",
       "extension": {
         "name": "ical",
-        "version": "1.0.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
     },
     {
       "path": "extlibs/ical/02_build_event.xl",
@@ -9475,11 +9473,149 @@
       "stdout": "Tea tasting\n20260202T090000Z\n",
       "extension": {
         "name": "ical",
-        "version": "1.0.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/ical/03_round_trip_text_escapes.xl",
+      "title": "往返含逗号和换行的 TEXT 值",
+      "stdout": "true\ntrue\n",
+      "extension": {
+        "name": "ical",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/ical/04_check_utf8_line_folding.xl",
+      "title": "检查 UTF-8 标题的物理折行",
+      "stdout": "2\ntrue\ntrue\n",
+      "extension": {
+        "name": "ical",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/ical/05_build_an_all_day_event.xl",
+      "title": "生成全天事件并读回结束日期",
+      "stdout": "20260202\n20260203\nDATE\n",
+      "extension": {
+        "name": "ical",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/ical/06_read_a_time_zone_identifier.xl",
+      "title": "读取本地钟面时间和时区标识",
+      "stdout": "20260202T090000\nDemo/Beijing\n",
+      "extension": {
+        "name": "ical",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/ical/07_build_a_task_with_a_due_date.xl",
+      "title": "生成带截止时间的待办",
+      "stdout": "0\nPick up tea\n20260203T103000Z\n",
+      "extension": {
+        "name": "ical",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/ical/08_preserve_a_recurrence_rule.xl",
+      "title": "保留一条重复规则",
+      "stdout": "1\nFREQ=WEEKLY;COUNT=3\n",
+      "extension": {
+        "name": "ical",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/ical/09_read_categories_as_text.xl",
+      "title": "读取一条分类属性的原文",
+      "stdout": "Kitchen,Tea\\, coffee\n",
+      "extension": {
+        "name": "ical",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/ical/10_read_repeated_category_properties.xl",
+      "title": "按出现顺序读取多条分类属性",
+      "stdout": "2\nKitchen,Pantry\nTea\n",
+      "extension": {
+        "name": "ical",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/ical/11_keep_an_alarm_separate_from_its_event.xl",
+      "title": "区分事件说明与提醒说明",
+      "stdout": "Prepare water\nfalse\n",
+      "extension": {
+        "name": "ical",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/ical/12_detect_a_mismatched_component_end.xl",
+      "title": "发现组件关闭行不匹配",
+      "stdout": "true\n1\n",
+      "extension": {
+        "name": "ical",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/ical/13_supply_a_missing_start_before_export.xl",
+      "title": "补齐开始时间再生成日历",
+      "stdout": "Tea workshop\ntrue\n20260202T090000Z\n",
+      "extension": {
+        "name": "ical",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/ical/14_use_the_exact_date_parameter_key.xl",
+      "title": "按精确拼写设置日期参数",
+      "stdout": "true\ntrue\n",
+      "extension": {
+        "name": "ical",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/ical/15_list_events_starting_on_a_day.xl",
+      "title": "列出指定日期开始的事件",
+      "stdout": "Tea fair\nTasting\n",
+      "extension": {
+        "name": "ical",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/ical/16_save_and_reload_a_calendar_file.xl",
+      "title": "保存并重新读取日历文件",
+      "stdout": "Tea class\ntrue\n",
+      "extension": {
+        "name": "ical",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
     },
     {
       "path": "extlibs/imagehash/01_hash_generated_image.xl",

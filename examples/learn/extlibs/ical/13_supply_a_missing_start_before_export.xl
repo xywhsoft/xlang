@@ -1,0 +1,25 @@
+// 运行 xl run examples/learn/extlibs/ical/13_supply_a_missing_start_before_export.xl
+// 需要当前平台发布目录中的 iCalendar 1.0.0（ABI 1）。预期输出 Tea workshop、true、20260202T090000Z。
+// 给原文添加 DTSTART，比较补值前的生成结果。
+
+import ical
+
+func main(...) as int
+    string document = ("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//xlang//lesson//EN\r\n" +
+        "BEGIN:VEVENT\r\nUID:tea@example.test\r\nDTSTAMP:20260201T000000Z\r\n" +
+        "SUMMARY:Tea workshop\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n")
+    var calendar = ical.parse(document)
+    println(string(calendar["events"][0]["summary"]))
+    bool rejected = false
+    try
+        ical.build(calendar)
+    catch ValueError error
+        rejected = true
+    end
+    println(rejected)
+
+    calendar["events"][0]["dtstart"] = "20260202T090000Z"
+    var restored = ical.parse(ical.build(calendar))
+    println(string(restored["events"][0]["dtstart"]))
+    return 0
+end

@@ -152,10 +152,9 @@
 - [读取订阅源名称和条目标题](rss/01_read_titles.xl)
 - [生成 RSS 并读回含特殊字符的标题](rss/02_build_feed.xl)
 
-### iCalendar 1.0.0（Windows）
+### iCalendar 1.0.0
 
-- [读出折行的事件标题](ical/01_read_folded_summary.xl)
-- [生成事件并读回开始时间](ical/02_build_event.xl)
+- [iCalendar 日历与待办](ical/README.md)，从折行和文本转义走到全天事件、时区标识、待办及日历文件。
 
 ### Plist 1.0.0（Windows）
 

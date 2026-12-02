@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/ical/09_read_categories_as_text.xl
+// 需要当前平台发布目录中的 iCalendar 1.0.0（ABI 1）。预期输出 Kitchen,Tea\, coffee。
+// 追加一项 Books。逗号分隔类别，带反斜杠的逗号属于类别名。
+
+import ical
+
+func main(...) as int
+    var event = {"uid": "shops@example.test", "dtstamp": "20260201T000000Z",
+        "dtstart": "20260202T090000Z", "categories": "Kitchen,Tea\\, coffee"}
+    var restored = ical.parse(ical.build({"events": [event]}))["events"][0]
+    println(string(restored["categories"]))
+    return 0
+end

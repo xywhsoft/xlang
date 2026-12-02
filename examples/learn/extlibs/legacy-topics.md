@@ -155,7 +155,7 @@
 | `data_format/xml_dom.xl` | [读节点](xml-dom/01_read_node.xl)、[更新属性](xml-dom/02_update_attribute.xl) | `move_nodes.xl` 演示移动与重新挂接节点。 |
 | `data_format/xml_sax.xl` | [读开始事件](xml-sax/01_read_start_events.xl)、[拼合正文](xml-sax/07_collect_text_with_an_event_callback.xl)、[提前关闭](xml-sax/08_stop_reading_before_the_last_event.xl) | 原版打印目录的元素名和书名，随后验证提前关闭结束读取。 |
 | `data_format/rss.xl` | [读取标题](rss/01_read_titles.xl)、[生成订阅源](rss/02_build_feed.xl) | `atom_links.xl` 演示 Atom 的链接字段和往返。 |
-| `data_format/ical.xl` | [处理折行](ical/01_read_folded_summary.xl)、[生成事件](ical/02_build_event.xl) | `folded_calendar.xl` 演示说明文字的换行与重新输出。 |
+| `data_format/ical.xl` | [生成 UTC 事件](ical/02_build_event.xl)、[保留重复规则](ical/08_preserve_a_recurrence_rule.xl)、[保存日历文件](ical/16_save_and_reload_a_calendar_file.xl) | 原版往返中文日程和重复规则，支持传入输出文件路径。包内的 `folded_calendar.xl` 另展示说明文字的换行。 |
 | `data_format/plist.xl` | [XML 属性列表](plist/01_read_xml_config.xl)、[二进制 UID](plist/02_read_binary_uid.xl) | `portable_state.xl` 演示类型与条目数限制。 |
 | `data_format/md4c.xl` | [渲染 Markdown](md4c/01_render_markdown.xl)、[把原生标签作为文字](md4c/02_render_raw_tag_as_text.xl) | `article.xl` 演示从文件生成含表格的 HTML。 |
 | `graphics/color.xl` | [展开颜色](color/01_normalize_hex.xl)、[比较对比度](color/02_choose_text_color.xl) | `theme.xl` 组合背景色、文字色与悬停色。 |

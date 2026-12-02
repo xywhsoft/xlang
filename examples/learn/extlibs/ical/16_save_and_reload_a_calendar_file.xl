@@ -1,0 +1,22 @@
+// 运行 xl run examples/learn/extlibs/ical/16_save_and_reload_a_calendar_file.xl
+// 需要当前平台发布目录中的 iCalendar 1.0.0（ABI 1）和可写临时目录。预期输出 Tea class 和 true。
+// 改动事件的标题，再运行。finally 会删除这一轮生成的临时目录。
+
+import ical
+
+func main(...) as int
+    var event = {"uid": "class@example.test", "dtstamp": "20260201T000000Z",
+        "dtstart": "20260202T090000Z", "summary": "Tea class"}
+    string document = ical.build({"events": [event]})
+    string work = dir.temp(prefix="xlang-ical-lesson-")
+    try
+        string filename = path.join(work, "lessons.ics")
+        assert file.writeText(filename, document)
+        string saved = file.readText(filename)
+        println(string(ical.parse(saved)["events"][0]["summary"]))
+        println(saved == document)
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

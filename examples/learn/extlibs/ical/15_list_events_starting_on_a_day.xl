@@ -1,0 +1,23 @@
+// 运行 xl run examples/learn/extlibs/ical/15_list_events_starting_on_a_day.xl
+// 需要当前平台发布目录中的 iCalendar 1.0.0（ABI 1）。预期输出 Tea fair 和 Tasting。
+// 把 day 改为 20260203，查看这天开始的条目。样本使用全天日期和 UTC 时间。
+
+import ical
+
+func main(...) as int
+    var fair = {"uid": "fair@example.test", "dtstamp": "20260201T000000Z",
+        "dtstart": "20260202", "dtstartValue": "DATE", "summary": "Tea fair"}
+    var tasting = {"uid": "tasting@example.test", "dtstamp": "20260201T000000Z",
+        "dtstart": "20260202T090000Z", "summary": "Tasting"}
+    var cleanup = {"uid": "cleanup@example.test", "dtstamp": "20260201T000000Z",
+        "dtstart": "20260203T080000Z", "summary": "Cleanup"}
+
+    string day = "20260202"
+    var calendar = ical.parse(ical.build({"events": [fair, tasting, cleanup]}))
+    for event in calendar["events"]
+        if string.startsWith(string(event["dtstart"]), day) then
+            println(string(event["summary"]))
+        end
+    end
+    return 0
+end

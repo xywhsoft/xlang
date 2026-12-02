@@ -1,0 +1,25 @@
+// 运行 xl run examples/learn/extlibs/ical/04_check_utf8_line_folding.xl
+// 需要当前平台发布目录中的 iCalendar 1.0.0（ABI 1）。预期依次输出 2、true、true。
+// 把标题缩短到 10 个字，观察续行数量。
+
+import ical
+
+func main(...) as int
+    string summary = string.repeat("茶", 50)
+    var event = {"uid": "long@example.test", "dtstamp": "20260201T000000Z",
+        "dtstart": "20260202T090000Z", "summary": summary}
+    string document = ical.build({"events": [event]})
+
+    int continuations = 0
+    bool withinLimit = true
+    for line in string.split(document, "\r\n")
+        if string.startsWith(line, " ") then
+            continuations += 1
+        end
+        withinLimit = withinLimit and string.byteLen(line) <= 75
+    end
+    println(continuations)
+    println(withinLimit)
+    println(ical.parse(document)["events"][0]["summary"] == summary)
+    return 0
+end
