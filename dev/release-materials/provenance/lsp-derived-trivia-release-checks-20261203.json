@@ -1,0 +1,59 @@
+{
+  "status": "qualification-incomplete",
+  "sourceCommit": "a526478633359746be089ee71926a81d4c2ba8dd",
+  "candidateVersion": "0.136",
+  "pairedImages": {
+    "xlang_ide.exe": "420756f151aa1fd7d7c200c4314ea0d0612f4e9e1b769c86e599bf44dbd02762",
+    "xlang_ide_xge.dll": "3e1004d3f077d829959d28ba24e0ecb24920cd2e57cdb840d16b1a25d89a35c3",
+    "xlang-ls.exe": "caaeb15e5a7bf5f8af2127986ea301df6fd9085fb6f0370ea3934e1f2a8999ba",
+    "gui-candidate-build-inputs.json": "610201506c216ce59a1a44f2dc3faf33a6e914d6340f72719c8f9743ec1f9331"
+  },
+  "windowsProtocol": {
+    "groups": 51,
+    "receipt": {
+      "path": "E:/codex-test-materials/xlang-lsp-0191-retain-derived-through-trivia-20261203/windows-protocol/result.json",
+      "sha256": "74f5637337f5ea8aa6ea27c59ac40dbaab8485cc3a7f5818b621a801d99b12a8"
+    }
+  },
+  "linuxProtocol": {
+    "groups": 50,
+    "receipt": {
+      "path": "E:/codex-test-materials/xlang-lsp-0191-retain-derived-through-trivia-20261203/linux-protocol-result.json",
+      "sha256": "d4c5e2fecc2a8fc1eea1ceb3a80edcb1a3f4832f6d6658653d989a32582aaeac"
+    }
+  },
+  "windowsGui": {
+    "receipt": {
+      "path": "E:/codex-test-materials/xlang-lsp-0191-retain-derived-through-trivia-20261203/windows-gui/result.json",
+      "sha256": "cc53575851c867e277fab3373c7b012c7f03e0650b6a38b1cc6ba66e53299c8c"
+    },
+    "log": {
+      "path": "E:/codex-test-materials/xlang-lsp-0191-retain-derived-through-trivia-20261203/windows-gui/completion_view_test.log",
+      "sha256": "2977dd3453e44624440f9cbfa9d0f8b8e4199cb3a37f53acc2544bb240b95e68"
+    },
+    "failedFixture": "completion_view_test",
+    "phase": "command catalog readiness after switching to the legacy compiler fixture"
+  },
+  "windowsWorkspace": {
+    "receipt": {
+      "path": "E:/codex-test-materials/xlang-lsp-0191-retain-derived-through-trivia-20261203/windows-workspace/result.json",
+      "sha256": "16c81c938df6055dc7033365583d2085b2f35e38fe47c4fd31177bb27a7e6d4a"
+    },
+    "sourceLines": 109256,
+    "stoppedAt": "rebuilt",
+    "resourceFloorGiB": 3
+  },
+  "windowsFunctionalMatrix": {
+    "receipt": {
+      "path": "E:/codex-test-materials/xlang-lsp-0191-retain-derived-through-trivia-20261203/windows-functional/qualification.json",
+      "sha256": "6d5471878dc17587a9000f98a9fa2f131ea63edf4b8a019cf205f3b883a23d57"
+    },
+    "completedRequests": 225,
+    "resumableProcesses": 15,
+    "resourceFloorGiB": 3
+  },
+  "release": {
+    "version": "0.110",
+    "serverSha256": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d"
+  }
+}
