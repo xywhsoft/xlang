@@ -8,7 +8,7 @@ from pathlib import Path, PureWindowsPath
 import sys
 
 from check_lsp_release_matrix import (
-    BASELINE_FILES, CANDIDATE_FILES, ROOT, audit_matrix, require, sha, verify_candidate, verify_files,
+    BASELINE_FILES, CANDIDATE_FILES, ROOT, audit_matrix, read_json, require, sha, verify_candidate, verify_files,
 )
 from lsp_functional_resume import verify_resume
 
@@ -58,7 +58,7 @@ def check_workspace_coverage(workspace, expected):
             'Workspace acceptance has incomplete member edits.')
 
 
-def check_correctness(report):
+def check_correctness(report, candidate_directory):
     candidate = report['candidate']
     baseline = report['liveReleaseAfter']
     installed_pair = {**baseline, **{name: candidate[name] for name in baseline.keys() & candidate.keys()}}
@@ -74,6 +74,19 @@ def check_correctness(report):
             protocol['passed'] == len(protocol['suites']), 'Protocol acceptance belongs to a different server or failed.')
     protocol_count = check_runs(protocol['suites'], 'name', report['protocolGroups'])
     require(gui_count >= 11 and protocol_count >= 46, 'Incomplete paired IDE or protocol coverage.')
+
+    build = read_json(candidate_directory / 'gui-candidate-build-inputs.json')
+    if '-DXIDE_ENABLE_XUI_INLAYS=1' in build.get('flags', ()):
+        inlay_run = next((row for row in gui['runs'] if row['label'] == 'inlay_view_test'), None)
+        require(inlay_run is not None and
+                any(row['label'] == 'inlay_view_test-build' for row in gui['runs']) and
+                any(row['name'] == 'inlay_hints' for row in protocol['suites']),
+                'The inlay-enabled candidate requires native IDE and LSP inlay tests.')
+        require(gui.get('inputReportSha256') == report['matrixInput']['sha256'],
+                'The inlay GUI run belongs to a different input report.')
+        log = Path(gui_ref['path']).parent / 'inlay_view_test.log'
+        require(sha(log) == inlay_run.get('logSha256') and b'inlay_view_test passed:' in log.read_bytes(),
+                'The inlay GUI run did not reach native acceptance.')
 
     workspace_entry = report['largeWorkspace']
     workspace, workspace_ref = reported_record(workspace_entry['result'])
@@ -151,7 +164,7 @@ def run(args):
     runtime = (ROOT / 'release/win_x64').resolve(strict=True)
     path = args.candidate_report.resolve(strict=True)
     report, digest, candidate = verify_candidate(path, runtime, args.candidate_dir)
-    checks = check_correctness(report)
+    checks = check_correctness(report, candidate)
     checks['functionalMatrix'] = check_functional(report)
     for mode in ('calibration', 'comparison'):
         receipt = getattr(args, mode)

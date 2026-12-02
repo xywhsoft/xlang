@@ -1,0 +1,116 @@
+{
+  "status": "candidate-correctness-passed",
+  "installedWindowsServerVersion": "0.110",
+  "candidateVersion": "0.136",
+  "candidateWindowsImages": {
+    "xlang_ide.exe": "420756f151aa1fd7d7c200c4314ea0d0612f4e9e1b769c86e599bf44dbd02762",
+    "xlang_ide_xge.dll": "3e1004d3f077d829959d28ba24e0ecb24920cd2e57cdb840d16b1a25d89a35c3",
+    "xlang-ls.exe": "77301b6fae9ab8108237a468e138b1f1807f085bdfcaf18c0f6e0dc0392d7744",
+    "gui-candidate-build-inputs.json": "f7b16211249828a734478723d60a8e5cceed9b8f2487c7e77b7c8e7af49c8617"
+  },
+  "protectedWindowsRelease": {
+    "xl.exe": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d",
+    "xl.dll": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341",
+    "xlc.dll": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide_xge.dll": "4d4aa16176f54fa3770ff1f7e09372391a70a324e2c53750d62c7d4646b985f2",
+    "xlang_ide.exe": "1230bab2e0bed4f695fc0d7a3df89fbd161669e36b65f8744ab4d6caf2bd8ca8",
+    "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d"
+  },
+  "candidateReport": {
+    "path": "E:/codex-test-materials/xlang-lsp-0174-release-inlays-20261202/candidate-report.json",
+    "sha256": "2f5675961a9a21a92813c9b4292a7d27174e233e098d40357137b83f14b747d3"
+  },
+  "gui": {
+    "receipt": {
+      "path": "E:/codex-test-materials/xlang-lsp-0174-release-inlays-20261202/windows-gui/result.json",
+      "sha256": "fb11087d60b29b4ed97dd1dc1f7a79181d7ebd834db653d5784efda076fa57c5"
+    },
+    "checks": 14,
+    "inlay": {
+      "receipt": {
+        "path": "E:/codex-test-materials/xlang-lsp-0174-release-inlays-20261202/windows-gui/inlay_view_test.log",
+        "sha256": "c024dfb011fd01a8d48a5151f5f9b45860fba2d25e2d834b1add69aa812b9db5"
+      },
+      "nativeChecks": 234,
+      "publications": 8
+    }
+  },
+  "protocol": {
+    "windows": {
+      "receipt": {
+        "path": "E:/codex-test-materials/xlang-lsp-0170-inlay-verified-extents-20261202/windows-protocol/result.json",
+        "sha256": "7eadc7669267c594bb5821cbb7def4f52399d98ed0ba9e5ed5c465487af18a97"
+      },
+      "suites": 50,
+      "image": {
+        "path": "E:/codex-test-materials/xlang-lsp-0170-inlay-verified-extents-20261202/windows-component/xlang-ls.exe",
+        "sha256": "77301b6fae9ab8108237a468e138b1f1807f085bdfcaf18c0f6e0dc0392d7744"
+      }
+    },
+    "linux": {
+      "receipt": {
+        "path": "E:/codex-test-materials/xlang-lsp-0170-inlay-verified-extents-20261202/linux-protocol/result.json",
+        "sha256": "f8ea304edd63f291697f169909f1bc29183dc68675f00eeae1f7ec108a0de285"
+      },
+      "suites": 50,
+      "image": {
+        "path": "/var/tmp/xlang-lsp-offset-production-0161.pGcJZgSs/linux-inlay-0170/xlang-ls",
+        "sha256": "b4cc2c145864ba7f7096b7775e8fbde93841fcf944037b018e3ccc5bcd3f1cf3"
+      }
+    }
+  },
+  "workspace": {
+    "windows": {
+      "receipt": {
+        "path": "E:/codex-test-materials/xlang-lsp-0174-release-inlays-20261202/windows-workspace/result.json",
+        "sha256": "12ecca45e70d77ab04998c4b626ec9a9f24cde5da77974d4f5cd5c28089dbedf"
+      },
+      "lines": 109256,
+      "roots": 17,
+      "memberEdits": 8,
+      "closeReopenCycles": 2,
+      "reclaimedBytes": 241135616,
+      "memoryField": "private"
+    },
+    "linux": {
+      "receipt": {
+        "path": "E:/codex-test-materials/xlang-lsp-0174-release-inlays-20261202/linux-workspace-result.json",
+        "sha256": "6623b70be3ab0710b57ab8c85cf294567ac0a6284c377cf0d3bff906e20df0b2"
+      },
+      "lines": 109256,
+      "roots": 17,
+      "memberEdits": 8,
+      "closeReopenCycles": 2,
+      "reclaimedBytes": 295636992,
+      "memoryField": "privateResident"
+    }
+  },
+  "windowsFunctionalMatrix": {
+    "receipt": {
+      "path": "E:/codex-test-materials/xlang-lsp-0174-release-inlays-20261202/windows-functional/qualification.json",
+      "sha256": "04079898f24a27628a2234d9b56a3a08aac00385891bc8a8e732343112ed111a"
+    },
+    "queries": 720,
+    "processes": 48
+  },
+  "windowsBuildAndRun": {
+    "receipt": {
+      "path": "E:/codex-test-materials/xlang-lsp-0174-release-inlays-20261202/build-targets/result.json",
+      "sha256": "1ffc575039d1088967f4dfba6ae4e2bfe42199ce91626603351bf3838d331bcc"
+    },
+    "cases": [
+      "c",
+      "xlang",
+      "project",
+      "workspace",
+      "explicit-file",
+      "seed-workspace-session",
+      "file-overrides-last-workspace"
+    ]
+  },
+  "guardCases": {
+    "path": "E:/codex-test-materials/xlang-lsp-0174-release-inlays-20261202/evidence-guard-result.json",
+    "sha256": "50d5126d0b8c9ff7d8206948cd0720a23c90d5bb58c81129bc7eb968eb8a466d"
+  }
+}

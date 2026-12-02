@@ -37,7 +37,7 @@ def assemble(args):
                                       edits=8, closeCycles=2),
                   functionalMatrix=dict(result=reference(functional, functional_digest),
                                         queries=functional_data['queries'], processes=functional_data['processes']))
-    check_correctness(report)
+    check_correctness(report, candidate)
     check_functional(report)
     verify_files(runtime, report['liveReleaseAfter'], BASELINE_FILES)
     verify_files(candidate, report['candidate'], CANDIDATE_FILES)
