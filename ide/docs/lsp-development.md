@@ -574,6 +574,8 @@ XUI 在独立分支 `codex/xui-inlay-viewport` 的 `95e6d292` 提供 `xuiCodeEdi
 
 Windows IDE 配置的 SDK 通过 6 组 CodeEdit 测试。用该 SDK 获取顶部、折叠和文末三个视口，真实语言服务对其四个源码行段返回 21 条提示，折叠区的变量未进入结果。该链路覆盖视口到 LSP 的范围查询，编辑器内联绘制和配套 SDK 安装仍待完成。[Windows 视口与 LSP 联动验收](../../dev/release-materials/provenance/lsp-xui-viewport-win-20261202.json)
 
+Linux 无窗口的 CodeEdit 测试通过 ASan 和 UBSan。相同三种视口取得的源码范围、文档版本和 stdio 提示与 Windows 一致。Windows 的 1 万与 10 万行样本各在 1,000 次滚动后读取可见范围，单次读取及其内部刷新 P95 分别为 0.126 和 0.118 ms。[跨平台与范围读取验收](../../dev/release-materials/provenance/lsp-xui-viewport-portability-20261202.json)
+
 ### 工作区关闭后的语法缓存回收
 
 堆跟踪记录显示，第二次关闭时 XRT 归还了约 94.2 MiB 的池块，模块语法缓存仍持有约 59.9 MiB。全量清空试验降低了驻留内存，同时使小工作区重开时的四次命中变为零。正式策略只在工作区无项目和文档、语法缓存曾因容量淘汰版本时，退役从未有过精确命中的快照。模块身份、已复用的快照和调用方持有的引用继续有效。

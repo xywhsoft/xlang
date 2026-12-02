@@ -1,0 +1,62 @@
+{
+  "status": "passed",
+  "xgeCommit": "95e6d292fbfbad6413cec3df04c111b4fe99756a",
+  "linux": {
+    "scope": "headless mock proxy with ASan/UBSan and actual stdio server",
+    "build": {
+      "path": "E:/codex-test-materials/xlang-lsp-0171-code-viewport-20261202/linux-headless-bridge/asan-build-result.json",
+      "sha256": "f31a9d2fcbf9a0b4553d8de40230dfb96d5c93af71051fdadd3a38a687b246f8"
+    },
+    "native": {
+      "path": "E:/codex-test-materials/xlang-lsp-0171-code-viewport-20261202/linux-headless-bridge/asan-run.log",
+      "sha256": "c1e1d3c3aa6ff571aee1d91b109e828766852483f25c55fbc94a394f8a63c0c2"
+    },
+    "bridge": {
+      "path": "E:/codex-test-materials/xlang-lsp-0171-code-viewport-20261202/linux-headless-bridge/result.json",
+      "sha256": "8a7578c94a70231f4b1df68ba2abafe54c7e6c85e17b3c15b02fc424c5623c17"
+    },
+    "protocolTranscript": {
+      "path": "E:/codex-test-materials/xlang-lsp-0171-code-viewport-20261202/linux-headless-bridge/inlay-transcript.json",
+      "sha256": "66e22201711b90a3dc3089402ef1f7aab0fc1c09553bcc6fc6f49de2811e2882"
+    },
+    "matchesWindows": {
+      "path": "E:/codex-test-materials/xlang-lsp-0171-code-viewport-20261202/windows-viewport-verification-v3/result.json",
+      "sha256": "9b3ef9727b5e744c7c2166297134fef776fed53e17ed13e24fabecca31073807"
+    }
+  },
+  "windowsScale": {
+    "scope": "only visible range capture under native test proxy, after each scroll",
+    "source": {
+      "path": "E:/codex-test-materials/xlang-lsp-0171-code-viewport-20261202/viewport-scale.c",
+      "sha256": "a16f749fedb64975e41dc99e0a9a1310ee657c8f7203bc866d7e4d25e5cccd4f"
+    },
+    "samples": {
+      "path": "E:/codex-test-materials/xlang-lsp-0171-code-viewport-20261202/viewport-scale.log",
+      "sha256": "975f30c6697c3b7f165fc72eae849ac07bfeea965f6ce9ad6a6e59d583e1f01d"
+    },
+    "binary": {
+      "path": "E:/codex-test-materials/xlang-lsp-0171-code-viewport-20261202/viewport-scale.exe",
+      "sha256": "baa3f6efb594493c76fb666a592d135fa2e00703c4fb622190620ed7946344da"
+    },
+    "sdk": {
+      "path": "E:/codex-test-materials/xlang-lsp-0171-code-viewport-20261202/windows-sdk/xge.dll",
+      "sha256": "4e317a895e59eb1a54dfd07a51a29f3b3d9a05261cba32684d9668b317a77111"
+    },
+    "result": [
+      {
+        "lines": 10000,
+        "samples": 1000,
+        "p50Ms": 0.0912,
+        "p95Ms": 0.1258,
+        "maxMs": 0.2445
+      },
+      {
+        "lines": 100000,
+        "samples": 1000,
+        "p50Ms": 0.0891,
+        "p95Ms": 0.1181,
+        "maxMs": 0.3449
+      }
+    ]
+  }
+}
