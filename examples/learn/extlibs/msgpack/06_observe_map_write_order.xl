@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/extlibs/msgpack/06_observe_map_write_order.xl
+// 需要 Windows 或 Linux x64 发布目录中的 MessagePack 1.0.0（ABI 1）。
+// 预期逐行输出 82a17a01a16102、1、2。把字典中的 a 项移到 z 前面，比较编码和按键查找的结果。
+
+import msgpack
+
+func main(...) as int
+    var settings = {"z": 1, "a": 2}
+    Buffer packet = msgpack.encode(settings)
+    println(msgpack.toHex(packet))
+
+    var restored = msgpack.decode(packet)
+    println(int(restored["z"]))
+    println(int(restored["a"]))
+    return 0
+end

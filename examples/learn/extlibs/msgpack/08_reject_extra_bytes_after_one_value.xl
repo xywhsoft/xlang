@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/extlibs/msgpack/08_reject_extra_bytes_after_one_value.xl
+// 需要 Windows 或 Linux x64 发布目录中的 MessagePack 1.0.0（ABI 1）。
+// 预期逐行输出 7、trailing bytes。删去第二份输入末尾的 08，再观察结果。
+
+import msgpack
+
+func main(...) as int
+    println(int(msgpack.decode(msgpack.fromHex("07"))))
+
+    try
+        println(int(msgpack.decode(msgpack.fromHex("0708"))))
+    catch ValueError error
+        println("trailing bytes")
+    end
+    return 0
+end

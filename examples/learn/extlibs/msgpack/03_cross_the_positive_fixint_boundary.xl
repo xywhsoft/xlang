@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/extlibs/msgpack/03_cross_the_positive_fixint_boundary.xl
+// 需要 Windows 或 Linux x64 发布目录中的 MessagePack 1.0.0（ABI 1）。
+// 预期逐行输出 7f、cc80。把 127 改成 126、128 改成 255，观察两个宽度是否变化。
+
+import msgpack
+
+func main(...) as int
+    println(msgpack.toHex(msgpack.encode(127)))
+    println(msgpack.toHex(msgpack.encode(128)))
+    return 0
+end

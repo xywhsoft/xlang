@@ -120,10 +120,9 @@
 
 - [CBOR 数值、二进制和报文校验](cbor/README.md)
 
-### MessagePack 1.0.0（Windows）
+### MessagePack 1.0.0（Windows / Linux）
 
-- [编码并读回 MessagePack 数组](msgpack/01_encode_array.xl)
-- [解码含零字节的二进制值](msgpack/02_decode_binary.xl)
+- [MessagePack 值、时间戳与消息边界](msgpack/README.md)
 
 ## XML、订阅源与文档
 

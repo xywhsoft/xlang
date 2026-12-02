@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/msgpack/04_distinguish_utf8_text_from_binary.xl
+// 需要 Windows 或 Linux x64 发布目录中的 MessagePack 1.0.0（ABI 1）。
+// 预期逐行输出 a2c3a9、c402c3a9。把字面量换成 ñ，同时把字节改为 c3b1。
+
+import msgpack
+
+func main(...) as int
+    Buffer text = msgpack.encode("é")
+    Buffer binary = msgpack.encodeBytes(msgpack.fromHex("c3a9"))
+    println(msgpack.toHex(text))
+    println(msgpack.toHex(binary))
+    return 0
+end

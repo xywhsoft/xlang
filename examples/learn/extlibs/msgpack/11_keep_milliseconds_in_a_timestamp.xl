@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/msgpack/11_keep_milliseconds_in_a_timestamp.xl
+// 需要 Windows 或 Linux x64 发布目录中的 MessagePack 1.0.0（ABI 1）。
+// 预期逐行输出 d7ff003d090000000000、true。把时间改为 2 毫秒，检查编码仍然能精确往返。
+
+import msgpack
+
+func main(...) as int
+    time stamp = time.fromUnixMs(1)
+    Buffer packet = msgpack.encode(stamp)
+    println(msgpack.toHex(packet))
+    println(msgpack.decode(packet) == stamp)
+    return 0
+end

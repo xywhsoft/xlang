@@ -1,0 +1,22 @@
+// 运行 xl run examples/learn/extlibs/msgpack/07_handle_bad_hex_before_decoding.xl
+// 需要 Windows 或 Linux x64 发布目录中的 MessagePack 1.0.0（ABI 1）。
+// 预期逐行输出 hex format、embedded NUL、true。将第一份输入改成 C0，再判断第二份输入是否仍被拒绝。
+
+import msgpack
+
+func main(...) as int
+    try
+        println(msgpack.toHex(msgpack.fromHex("c 0")))
+    catch IOError error
+        println("hex format")
+    end
+
+    try
+        msgpack.fromHex("c0\0")
+    catch ValueError error
+        println("embedded NUL")
+    end
+
+    println(msgpack.decode(msgpack.fromHex("c0")) == null)
+    return 0
+end

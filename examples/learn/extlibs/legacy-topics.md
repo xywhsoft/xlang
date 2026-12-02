@@ -148,7 +148,7 @@
 | `data_format/tabulate.xl` | [排版表格](tabulate/01_render_table.xl)、[留空单元格](tabulate/02_fill_missing_cell.xl) | `bounded_report.xl` 演示限制输出大小与重新排版。 |
 | `data_format/bson.xl` | [编码文档](bson/01_encode_document.xl)、[连续读取文档](bson/02_decode_documents.xl) | `numeric_fields.xl` 演示更宽的数值类型及其编码往返。 |
 | `data_format/cbor.xl` | [编码整数](cbor/01_encode_integer.xl)、[处理截断输入](cbor/02_reject_short_input.xl)、[读回含数组的字典](cbor/07_round_trip_a_message_with_a_list.xl)、[往返原始字节](cbor/08_round_trip_bytes_without_text_conversion.xl) | 原版往返带数组和布尔标记的配置及原始字节串。包内 `validate_wire.xl` 还演示错误编码与失败后的合法输入。 |
-| `data_format/msgpack.xl` | [编码数组](msgpack/01_encode_array.xl)、[解码字节值](msgpack/02_decode_binary.xl) | `timestamp_frames.xl` 演示时间戳和二进制帧。 |
+| `data_format/msgpack.xl` | [编码数组](msgpack/01_encode_array.xl)、[解码字节值](msgpack/02_decode_binary.xl)、[往返含数组的通知配置](msgpack/05_read_a_nested_message_after_round_trip.xl) | 原版分别核对配置和原始字节。包内 `timestamp_frames.xl` 演示时间戳和二进制帧。 |
 | `compression/gzip.xl` | [压缩文本](gzip/01_round_trip_text.xl)、[压缩文件](gzip/02_file_round_trip.xl) | `file_transaction.xl` 演示取消、输出保护和重试。 |
 | `compression/brotli.xl` | [字节往返](brotli/01_round_trip_bytes.xl)、[限制解压大小](brotli/02_limit_output.xl) | `files.xl` 演示文件压缩和解压。 |
 | `algo/lru.xl` | [读取缓存](lru/01_read_cached_value.xl)、[保留最近访问项](lru/02_keep_recent_entry.xl) | `snapshots.xl` 演示保留已读结果、处理空值与对照 LFU。 |

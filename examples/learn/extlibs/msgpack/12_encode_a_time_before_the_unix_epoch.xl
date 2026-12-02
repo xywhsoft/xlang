@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/msgpack/12_encode_a_time_before_the_unix_epoch.xl
+// 需要 Windows 或 Linux x64 发布目录中的 MessagePack 1.0.0（ABI 1）。
+// 预期逐行输出 c70cff1dcd6500ffffffffffffffff、true。把时间改为 -250 毫秒，观察纳秒分量变化。
+
+import msgpack
+
+func main(...) as int
+    time stamp = time.fromUnixMs(-500)
+    Buffer packet = msgpack.encode(stamp)
+    println(msgpack.toHex(packet))
+    println(msgpack.decode(packet) == stamp)
+    return 0
+end

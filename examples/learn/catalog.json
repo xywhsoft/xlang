@@ -11240,10 +11240,7 @@
       "extension": {
         "name": "msgpack",
         "version": "1.0.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+      }
     },
     {
       "path": "extlibs/msgpack/02_decode_binary.xl",
@@ -11252,10 +11249,161 @@
       "extension": {
         "name": "msgpack",
         "version": "1.0.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+      }
+    },
+    {
+      "path": "extlibs/msgpack/03_cross_the_positive_fixint_boundary.xl",
+      "title": "比较 127 和 128 的编码长度",
+      "stdout": "7f\ncc80\n",
+      "stderr": "",
+      "extension": {
+        "name": "msgpack",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/msgpack/04_distinguish_utf8_text_from_binary.xl",
+      "title": "对照相同字节的文本和二进制类型",
+      "stdout": "a2c3a9\nc402c3a9\n",
+      "stderr": "",
+      "extension": {
+        "name": "msgpack",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/msgpack/05_read_a_nested_message_after_round_trip.xl",
+      "title": "往返含数组的通知配置",
+      "stdout": "station\nready\ntrue\n",
+      "stderr": "",
+      "extension": {
+        "name": "msgpack",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/msgpack/06_observe_map_write_order.xl",
+      "title": "观察文字键的写出顺序",
+      "stdout": "82a17a01a16102\n1\n2\n",
+      "stderr": "",
+      "extension": {
+        "name": "msgpack",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/msgpack/07_handle_bad_hex_before_decoding.xl",
+      "title": "区分十六进制文本的两类输入错误",
+      "stdout": "hex format\nembedded NUL\ntrue\n",
+      "stderr": "",
+      "extension": {
+        "name": "msgpack",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/msgpack/08_reject_extra_bytes_after_one_value.xl",
+      "title": "拒绝值后的多余字节",
+      "stdout": "7\ntrailing bytes\n",
+      "stderr": "",
+      "extension": {
+        "name": "msgpack",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/msgpack/09_distinguish_truncated_and_unknown_extensions.xl",
+      "title": "区分截断的扩展与未知扩展类型",
+      "stdout": "truncated\nunsupported\n",
+      "stderr": "",
+      "extension": {
+        "name": "msgpack",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/msgpack/10_encode_a_whole_second_timestamp.xl",
+      "title": "写出 32 位整秒时间戳",
+      "stdout": "d6ff00000002\ntrue\n",
+      "stderr": "",
+      "extension": {
+        "name": "msgpack",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/msgpack/11_keep_milliseconds_in_a_timestamp.xl",
+      "title": "用 64 位时间戳保留毫秒分量",
+      "stdout": "d7ff003d090000000000\ntrue\n",
+      "stderr": "",
+      "extension": {
+        "name": "msgpack",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/msgpack/12_encode_a_time_before_the_unix_epoch.xl",
+      "title": "用 96 位时间戳记录纪元前时刻",
+      "stdout": "c70cff1dcd6500ffffffffffffffff\ntrue\n",
+      "stderr": "",
+      "extension": {
+        "name": "msgpack",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/msgpack/13_reject_sub_millisecond_timestamp_precision.xl",
+      "title": "识别不能精确表示的亚毫秒时间戳",
+      "stdout": "sub-millisecond\ntrue\n",
+      "stderr": "",
+      "extension": {
+        "name": "msgpack",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/msgpack/14_read_a_timestamp_with_a_longer_extension_header.xl",
+      "title": "读取长扩展头并重新编码时间戳",
+      "stdout": "true\nd6ff00000000\n",
+      "stderr": "",
+      "extension": {
+        "name": "msgpack",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/msgpack/15_decode_two_length_prefixed_records.xl",
+      "title": "按长度分开解码两个记录",
+      "stdout": "3\ntea\n",
+      "stderr": "",
+      "extension": {
+        "name": "msgpack",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/msgpack/16_wait_for_a_complete_record_before_decoding.xl",
+      "title": "等记录齐全后再交给解码器",
+      "stdout": "need more bytes\ntea\n",
+      "stderr": "",
+      "extension": {
+        "name": "msgpack",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
     },
     {
       "path": "extlibs/mysql/01_select_value.xl",

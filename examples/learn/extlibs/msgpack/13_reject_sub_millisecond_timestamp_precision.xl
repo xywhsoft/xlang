@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/extlibs/msgpack/13_reject_sub_millisecond_timestamp_precision.xl
+// 需要 Windows 或 Linux x64 发布目录中的 MessagePack 1.0.0（ABI 1）。
+// 预期逐行输出 sub-millisecond、true。把第一帧的纳秒分量改为 1 毫秒，再试一次。
+
+import msgpack
+
+func main(...) as int
+    // 该时间戳含 1000 纳秒。XLang 的 time 精度为整毫秒。
+    try
+        var value = msgpack.decode(msgpack.fromHex("d7ff00000fa000000000"))
+        println(value == time.fromUnixMs(1))
+    catch ValueError error
+        println("sub-millisecond")
+    end
+
+    var precise = msgpack.decode(msgpack.fromHex("d7ff003d090000000000"))
+    println(precise == time.fromUnixMs(1))
+    return 0
+end

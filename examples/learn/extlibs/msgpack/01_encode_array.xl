@@ -1,5 +1,5 @@
 // 运行 xl run examples/learn/extlibs/msgpack/01_encode_array.xl
-// 需要 Windows 发行目录中的 MessagePack 1.0.0。预期依次输出 2 和 rice。
+// 需要 Windows 或 Linux x64 发布目录中的 MessagePack 1.0.0（ABI 1）。预期依次输出 2 和 rice。
 // 试着在数组末尾再加一种食物，比较长度和第二项。
 
 import msgpack

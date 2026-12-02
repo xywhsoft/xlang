@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/extlibs/msgpack/05_read_a_nested_message_after_round_trip.xl
+// 需要 Windows 或 Linux x64 发布目录中的 MessagePack 1.0.0（ABI 1）。
+// 预期逐行输出 station、ready、true。把 states 的第二项换成 busy，检查读回的字段。
+
+import msgpack
+
+func main(...) as int
+    var settings = {"service": "station", "states": ["idle", "ready"], "enabled": true}
+    Buffer packet = msgpack.encode(settings)
+
+    var restored = msgpack.decode(packet)
+    println(string(restored["service"]))
+    println(string(restored["states"][1]))
+    println(bool(restored["enabled"]))
+    return 0
+end

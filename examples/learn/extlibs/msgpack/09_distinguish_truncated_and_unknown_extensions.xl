@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/extlibs/msgpack/09_distinguish_truncated_and_unknown_extensions.xl
+// 需要 Windows 或 Linux x64 发布目录中的 MessagePack 1.0.0（ABI 1）。
+// 预期逐行输出 truncated、unsupported。给第一份输入补齐一个字节，再观察错误类别。
+
+import msgpack
+
+func main(...) as int
+    // d4 声明一个字节的扩展载荷，类型 0 在当前包中没有对应值。
+    for hex in ["d400", "d40000"]
+        try
+            msgpack.decode(msgpack.fromHex(hex))
+        catch ValueError error
+            println("truncated")
+        catch NotImplementedError error
+            println("unsupported")
+        end
+    end
+    return 0
+end

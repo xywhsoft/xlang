@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/msgpack/14_read_a_timestamp_with_a_longer_extension_header.xl
+// 需要 Windows 或 Linux x64 发布目录中的 MessagePack 1.0.0（ABI 1）。
+// 预期逐行输出 true、d6ff00000000。把输入的 c80004 换成 c900000004，比较读回时间和重新编码结果。
+
+import msgpack
+
+func main(...) as int
+    // ext16 写出长度 4 和类型 ff，载荷是从纪元起的秒数。
+    Buffer input = msgpack.fromHex("c80004ff00000000")
+    var stamp = msgpack.decode(input)
+    println(stamp == time.fromUnixMs(0))
+    println(msgpack.toHex(msgpack.encode(stamp)))
+    return 0
+end

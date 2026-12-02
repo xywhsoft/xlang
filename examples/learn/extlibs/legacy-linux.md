@@ -6,6 +6,7 @@
 
 | 原版脚本 | 逐课入口 | 原版中的深入内容 |
 | --- | --- | --- |
+| `data_format/msgpack.xl` | [往返含数组的通知配置](msgpack/05_read_a_nested_message_after_round_trip.xl)、[读回含零字节的二进制值](msgpack/02_decode_binary.xl) | 原版将配置字段与原始字节分别编码，再读回核对。 |
 | `data_format/cbor.xl` | [读回含数组的消息字典](cbor/07_round_trip_a_message_with_a_list.xl)、[往返零字节和非文本数据](cbor/08_round_trip_bytes_without_text_conversion.xl) | 原版往返带数组和布尔标记的配置，再编码并读回原始字节串。 |
 | `data_format/json_patch.xl` | [查找嵌套字段](json-patch/01_nested_pointer.xl)、[数组追加](json-patch/06_append_an_item_to_a_json_array.xl)、[合并删除](json-patch/12_remove_a_field_with_a_merge_patch.xl) | 原版组合多步补丁，打印修改结果，再核对输入文档。 |
 | `cli.xl` | [读取选项与默认值](cli/01_named_option.xl)、[识别未知选项](cli/02_reject_option.xl) | 原版还演示短选项、终端格式、位置参数与 `--` 分隔符。 |

@@ -1,5 +1,5 @@
 // 运行 xl run examples/learn/extlibs/msgpack/02_decode_binary.xl
-// 需要 Windows 发行目录中的 MessagePack 1.0.0。预期输出 410042。
+// 需要 Windows 或 Linux x64 发布目录中的 MessagePack 1.0.0（ABI 1）。预期输出 410042。
 // c4 是二进制类型标记，03 是长度。改动最后一个数据字节，再读十六进制结果。
 
 import msgpack

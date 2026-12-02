@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/msgpack/10_encode_a_whole_second_timestamp.xl
+// 需要 Windows 或 Linux x64 发布目录中的 MessagePack 1.0.0（ABI 1）。
+// 预期逐行输出 d6ff00000002、true。把时间从 2000 改为 3000 毫秒，观察编码末尾的秒数。
+
+import msgpack
+
+func main(...) as int
+    time stamp = time.fromUnixMs(2000)
+    Buffer packet = msgpack.encode(stamp)
+    println(msgpack.toHex(packet))
+    println(msgpack.decode(packet) == stamp)
+    return 0
+end

@@ -1,0 +1,25 @@
+// 运行 xl run examples/learn/extlibs/msgpack/16_wait_for_a_complete_record_before_decoding.xl
+// 需要 Windows 或 Linux x64 发布目录中的 MessagePack 1.0.0（ABI 1）。
+// 预期逐行输出 need more bytes、tea。把收到的后半段改成 6172，观察新记录内容。
+
+import msgpack
+
+func main(...) as int
+    Buffer input = msgpack.fromHex("04a374")
+    int bodyLength = int(input.byteAt(0))
+    if input.len() - 1 < bodyLength then
+        println("need more bytes")
+    end
+
+    // 下一次读取补齐记录。先核对长度，再将正文交给解码器。
+    for byte in msgpack.fromHex("6561").toBytes()
+        input.appendByte(byte)
+    end
+    assert input.len() - 1 == bodyLength
+    Buffer record = Buffer()
+    for offset in range(bodyLength)
+        record.appendByte(input.byteAt(offset + 1))
+    end
+    println(string(msgpack.decode(record)))
+    return 0
+end

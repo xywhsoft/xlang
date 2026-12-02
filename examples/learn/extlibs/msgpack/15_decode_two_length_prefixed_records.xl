@@ -1,0 +1,24 @@
+// 运行 xl run examples/learn/extlibs/msgpack/15_decode_two_length_prefixed_records.xl
+// 需要 Windows 或 Linux x64 发布目录中的 MessagePack 1.0.0（ABI 1）。
+// 预期逐行输出 3、tea。把第二条记录改成 02a178，再读出字符 x。
+
+import msgpack
+
+func main(...) as int
+    // 练习协议用一个字节标记后续 MessagePack 记录的长度。
+    Buffer stream = msgpack.fromHex("010304a3746561")
+    int cursor = 0
+    while cursor < stream.len()
+        int length = int(stream.byteAt(cursor))
+        cursor += 1
+        assert length > 0 and length <= stream.len() - cursor, "incomplete record"
+
+        Buffer record = Buffer()
+        for offset in range(length)
+            record.appendByte(stream.byteAt(cursor + offset))
+        end
+        println(msgpack.decode(record))
+        cursor += length
+    end
+    return 0
+end
