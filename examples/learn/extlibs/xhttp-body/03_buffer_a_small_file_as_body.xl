@@ -1,0 +1,19 @@
+// xl run examples/learn/extlibs/xhttp-body/03_buffer_a_small_file_as_body.xl
+// 需要 Windows 发行目录的 xhttp.body 1.0.0。
+// 预期输出 4；410042ff。
+// 试着把文件数据的第二个字母 B 改成 C，核对最终字节。
+
+from xhttp.body import Body
+
+string work = dir.temp(prefix="xlang-http-body-")
+try
+    string filename = path.join(work, "report.bin")
+    assert file.writeBytes(filename, b"A\x00B\xff")
+    // 小文件先完整读入内存，适合有明确大小上限的内容。
+    auto body = Body.fromBuffer(Buffer(file.readBytes(filename)))
+    assert body.lengthKnown
+    println(body.length)
+    println(body.readAll(16).hex())
+finally
+    assert dir.delete(work)
+end

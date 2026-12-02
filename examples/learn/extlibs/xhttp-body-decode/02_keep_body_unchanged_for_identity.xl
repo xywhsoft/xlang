@@ -1,0 +1,17 @@
+// xl run examples/learn/extlibs/xhttp-body-decode/02_keep_body_unchanged_for_identity.xl
+// 需要 Windows 发行目录的 xhttp.body_decode 1.0.0。
+// 预期输出 true；false；tea。
+// 试着把原始正文改成 rice，核对透传结果。
+
+from xhttp.body import Body
+from xhttp.body_decode import decode
+
+func main(...) as int
+    auto input = Body.fromText("tea")
+    auto result = decode(input, "identity")
+    // identity 表明无需解压。正文仍可按原样读取。
+    println(result.unchanged)
+    println(result.applied)
+    println(result.body.text(16))
+    return 0
+end

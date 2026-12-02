@@ -2439,6 +2439,210 @@
         }
       },
       {
+        "path": "extlibs/xhttp-body/03_buffer_a_small_file_as_body.xl",
+        "title": "将小文件的二进制内容装入 HTTP 正文",
+        "stdout": "4\n410042ff\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "xhttp.body",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/xhttp-body/04_open_two_independent_readers.xl",
+        "title": "从同一份固定正文打开两条读取游标",
+        "stdout": "tea\npot\nteapot\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "xhttp.body",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/xhttp-body-stream/02_drain_queued_bytes_after_close.xl",
+        "title": "关闭生产端后继续读完已入队正文",
+        "stdout": "true\n0\ntea\n3\ntrue\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "xhttp.body_stream",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/xhttp-body-stream/03_distinguish_stream_failure_from_eof.xl",
+        "title": "区分生产端失败与正常正文结束",
+        "stdout": "true\nfalse\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "xhttp.body_stream",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/xhttp-body-decode/02_keep_body_unchanged_for_identity.xl",
+        "title": "按 Content-Encoding 保留未编码的正文",
+        "stdout": "true\nfalse\ntea\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "xhttp.body_decode",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/xhttp-form-data/03_preserve_a_binary_file_part.xl",
+        "title": "往返 multipart 后保留文件名、类型与字节",
+        "stdout": "reading.bin\napplication/octet-stream\n410042\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "xhttp.form_data",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/xhttp-protocol/03_replace_all_values_of_a_header.xl",
+        "title": "用设置操作替换头字段的所有旧值",
+        "stdout": "2\n1\nready\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "xhttp.protocol",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/xmail/01_validate_the_sender_address.xl",
+        "title": "生成邮件前检查发件人字段",
+        "stdout": "true\nfalse\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "xmail",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/xmail/02_compose_and_read_a_message.xl",
+        "title": "构造邮件并读回自定义头和正文",
+        "stdout": "true\nplain\ntrue\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "xmail",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/xmail/03_decode_mime_base64_as_bytes.xl",
+        "title": "把 MIME Base64 正文读成原始字节",
+        "stdout": "true\n0001ff\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "xmail",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/xmail/04_round_trip_a_binary_attachment.xl",
+        "title": "往返邮件后找回二进制附件",
+        "stdout": "reading.bin\ntrue\n410042\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "xmail",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/xmail/05_set_a_mime_source_size_limit.xl",
+        "title": "限制 MIME 解析器接收的原文长度",
+        "stdout": "true\n1\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "xmail",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/xmail/06_submit_dot_prefixed_text_over_smtp.xl",
+        "title": "通过本机 SMTP 发送以点开头的正文",
+        "stdout": "250\ntrue\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "xmail",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "files": [
+          "loopback_fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xmail/07_distinguish_pop3_empty_line_from_end.xl",
+        "title": "区分 POP3 邮件中的空行与响应结束",
+        "stdout": "true\n.tea\ntrue\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "xmail",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "files": [
+          "loopback_fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xmail/08_read_an_imap_literal_in_two_chunks.xl",
+        "title": "按声明的字节数分块读取 IMAP literal",
+        "stdout": "6\ntea\npot\ntrue\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "xmail",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "files": [
+          "loopback_fixture.xl"
+        ]
+      },
+      {
         "path": "extlibs/git/01_compute_sha1_blob_id.xl",
         "title": "按 Git 的字节格式计算 SHA-1 blob ID",
         "stdout": "798baa07c28b83fd093e18266c8ab154d2227f7c\n",

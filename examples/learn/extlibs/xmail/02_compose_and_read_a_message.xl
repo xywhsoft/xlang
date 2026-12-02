@@ -1,0 +1,22 @@
+// xl run examples/learn/extlibs/xmail/02_compose_and_read_a_message.xl
+// 需要 Windows 发行目录的 xmail 1.0.0。
+// 预期输出 true；plain；true。
+// 试着把自定义头的值由 draft 改为 ready，再检查解析得到的头。
+
+import xmail
+
+string stage = "draft"
+var fields = {
+    "from": xmail.address("sender@example.test"),
+    "to": [xmail.address("reader@example.test")],
+    "subject": "Inventory",
+    "text": "tea",
+    "headers": [{"name": "X-Report-Stage", "value": stage}]
+}
+string wire = xmail.compose(fields)
+var root = xmail.parse(wire)["root"]
+
+// headers 是头字段文本，mediaSubtype 和 body 来自解析结果。
+println(string.contains(string(root["headers"]), "X-Report-Stage: " + stage))
+println(string(root["mediaSubtype"]))
+println(string.contains(string(root["body"]), "tea"))

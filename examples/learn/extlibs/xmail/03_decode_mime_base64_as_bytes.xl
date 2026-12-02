@@ -1,0 +1,13 @@
+// xl run examples/learn/extlibs/xmail/03_decode_mime_base64_as_bytes.xl
+// 需要 Windows 发行目录的 xmail 1.0.0。
+// 预期输出 true；0001ff。
+// 试着把 Base64 文本改成 AAEC，比较解码后的十六进制。
+
+import xmail
+
+string source = "Content-Type: application/octet-stream\r\nContent-Transfer-Encoding: base64\r\n\r\nAAH/\r\n"
+var part = xmail.parse(source)["root"]
+
+// data 是解码后的字节，可包含零字节和非 UTF-8 数据。
+println(bool(part["decoded"]))
+println(codec.hexEncode(bytes(part["data"])))

@@ -1,0 +1,66 @@
+// xl run examples/learn/extlibs/xmail/08_read_an_imap_literal_in_two_chunks.xl
+// 需要 Windows 发行目录的 xmail 1.0.0 和同目录的回环夹具。只使用本机临时端口。
+// 预期输出 6；tea；pot；true。
+// 试着先读 2 字节，检查剩余的一块。
+
+import xmail
+from "./loopback_fixture.xl" import startMailEngine, openMailListener, readMailRequest, closeMailListener, stopMailEngine
+
+async func serve(TcpServer listener)
+    auto peer = await listener.acceptAsync()
+    try
+        assert peer.send("* PREAUTH classroom ready\r\n") == NetStatus.ok
+        assert readMailRequest(peer) == "A00000001 CAPABILITY\r\n"
+        assert peer.send("* CAPABILITY IMAP4rev1\r\nA00000001 OK capabilities\r\n") == NetStatus.ok
+        assert readMailRequest(peer) == "A00000002 SELECT \"INBOX\"\r\n"
+        assert peer.send("* 1 EXISTS\r\nA00000002 OK [READ-WRITE] selected\r\n") == NetStatus.ok
+        assert readMailRequest(peer) == "A00000003 FETCH 1 BODY[]\r\n"
+        assert peer.send("* 1 FETCH (BODY[] {6}\r\nteapot)\r\nA00000003 OK sent\r\n") == NetStatus.ok
+        assert readMailRequest(peer) == "A00000004 LOGOUT\r\n"
+        assert peer.send("* BYE goodbye\r\nA00000004 OK closed\r\n") == NetStatus.ok
+    finally
+        peer.close()
+    end
+end
+
+async func run()
+    auto serverEngine = startMailEngine()
+    try
+        auto listener = openMailListener(serverEngine)
+        try
+            auto serving = serve(listener)
+            auto clientEngine = startMailEngine()
+            try
+                auto config = xmail.ImapConfig("127.0.0.1", listener.localAddress().port, xmail.SECURITY_PLAIN, 5000)
+                auto client = xmail.ImapClient.open(clientEngine, config)
+                try
+                    assert client.valid and client.select("INBOX").exists == 1
+                    assert client.begin("FETCH", "1 BODY[]")
+                    auto event = client.next()
+                    assert event.hasLiteral
+                    println(event.literalSize)
+                    // 先取完 literal 字节，再读取后续协议事件。
+                    println(client.readLiteral(3).text())
+                    println(client.readLiteral().text())
+                    assert client.literalRemaining == 0
+                    assert client.next().eventKind == xmail.IMAP_EVENT_FRAGMENT
+                    println(client.next().nextState == xmail.IMAP_NEXT_END)
+                    assert client.logout()
+                finally
+                    if client.valid and client.state != xmail.IMAP_CLOSED then
+                        client.abort()
+                    end
+                end
+                await serving
+            finally
+                stopMailEngine(clientEngine)
+            end
+        finally
+            closeMailListener(listener)
+        end
+    finally
+        stopMailEngine(serverEngine)
+    end
+end
+
+await run()

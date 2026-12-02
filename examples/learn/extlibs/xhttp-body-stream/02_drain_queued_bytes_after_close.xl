@@ -1,0 +1,33 @@
+// xl run examples/learn/extlibs/xhttp-body-stream/02_drain_queued_bytes_after_close.xl
+// 需要 Windows 发行目录的 xhttp.body_stream 1.0.0。
+// 预期输出 true；0；tea；3；true。
+// 试着把入队正文改成 rice，并把读缓冲上限设为 4。
+
+from xhttp.body import BODY_EOF
+from xhttp.body_async import AsyncBodyReader
+from xhttp.body_stream import BodyStream, STREAM_OK
+
+func takeText(AsyncBodyReader reader, int limit) as string
+    auto chunk = reader.next(limit)
+    if chunk == null then
+        throw RuntimeError "missing queued bytes"
+    end
+    return chunk.text()
+end
+
+func main(...) as int
+    auto stream = BodyStream.open(8, 2)
+    auto reader = stream.reader()
+    assert stream.writeText("tea") == STREAM_OK
+    assert stream.close()
+    auto before = stream.info()
+    println(before.inputClosed)
+    println(before.readBytes)
+
+    // 生产端已关闭。取出最后一块并释放它占用的容量后，读取才返回 EOF。
+    println(takeText(reader, 3))
+    println(stream.info().readBytes)
+    assert reader.next(8) == null
+    println(reader.lastStatus == BODY_EOF)
+    return 0
+end

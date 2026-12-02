@@ -6,6 +6,7 @@
 
 | 原版脚本 | 逐课入口 | 深入练习 |
 | --- | --- | --- |
+| `net/xmail.xl` | [构造邮件并读回头和正文](xmail/02_compose_and_read_a_message.xl)、[读回附件](xmail/04_round_trip_a_binary_attachment.xl)、[本机邮件会话](xmail/README.md#本机邮件会话) | 原版构造一封文本邮件，然后检查主题和 MIME 部分数量。 |
 | `database/clickhouse.xl` | [跨过 Varint 单字节边界](clickhouse/01_cross_varint_byte_boundary.xl)、[按方向解释包编号](clickhouse/02_distinguish_directional_packet_ids.xl) | 原版还查询数据类型和表引擎的名称。 |
 | `database/influxdb.xl` | [构造带类型的字段](influxdb/01_build_line_with_typed_fields.xl)、[转义名称和标签值](influxdb/02_escape_measurement_and_tag.xl) | 原版还查询默认 HTTP 端口。 |
 | `database/tdengine.xl` | [构造超级表及子表](tdengine/01_build_a_tagged_table.xl)、[构造相邻时间窗口](tdengine/02_build_half_open_time_range.xl) | 原版还构造插入和按时间间隔聚合的语句。 |

@@ -1,0 +1,24 @@
+// xl run examples/learn/extlibs/xhttp-body-stream/03_distinguish_stream_failure_from_eof.xl
+// 需要 Windows 发行目录的 xhttp.body_stream 1.0.0。
+// 预期输出 true；false。
+// 试着用正常 close 代替 fail，观察失败标记与 EOF 状态。
+
+from xhttp.body import BODY_EOF
+from xhttp.body_stream import BodyStream
+
+func main(...) as int
+    auto stream = BodyStream.open(8, 2)
+    auto reader = stream.reader()
+    assert stream.fail("classroom source stopped")
+
+    // 正常结束返回空结果。生产端失败时，读取抛出 IOError。
+    bool failed = false
+    try
+        assert reader.next(4) == null
+    catch IOError
+        failed = true
+    end
+    println(failed)
+    println(reader.lastStatus == BODY_EOF)
+    return 0
+end

@@ -1,0 +1,40 @@
+// 回环邮件课共用的本地对端。仅接受短小、按请求应答的课堂报文。
+export func startMailEngine() as NetEngine
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    return engine
+end
+
+export func openMailListener(NetEngine engine) as TcpServer
+    return TcpServer(engine, TcpServerOptions(TcpListenOptions(NetAddress.loopback(4, 0))))
+end
+
+export func readMailRequest(TcpStream stream, string marker = "\r\n") as string
+    auto input = Buffer()
+    while input.len() < 4096
+        bytes next = stream.recv(4096 - input.len(), 5000)
+        assert next.length > 0 and input.append(next)
+        // 教学对端的请求和结束标记都是 ASCII。
+        string received = input.text()
+        if string.contains(received, marker) then
+            return received
+        end
+    end
+    throw RuntimeError "mail fixture request exceeds 4096 bytes"
+end
+
+export func closeMailListener(TcpServer listener)
+    listener.close()
+    for attempt in range(500)
+        if listener.state == TcpServerState.closed then
+            return
+        end
+        time.sleep(1)
+    end
+    throw RuntimeError "mail fixture listener did not close"
+end
+
+export func stopMailEngine(NetEngine engine)
+    engine.close()
+    assert engine.wait(5000)
+end

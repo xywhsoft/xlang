@@ -1,0 +1,21 @@
+// xl run examples/learn/extlibs/xmail/05_set_a_mime_source_size_limit.xl
+// 需要 Windows 发行目录的 xmail 1.0.0。
+// 预期输出 true；1。
+// 试着把第一项检查的上限改成 size，看等于上限的邮件能否解析。
+
+import xmail
+
+string source = "Subject: note\r\n\r\ntea"
+int size = string.byteLen(source)
+int firstLimit = size - 1
+bool rejected = false
+try
+    xmail.parseLimits(source, 0, 0, firstLimit, 0)
+catch ValueError
+    rejected = true
+end
+println(rejected)
+
+// 原文字节上限包含头与正文。其余预算传 0 使用包的默认值。
+var parsed = xmail.parseLimits(source, 0, 0, size, 0)
+println(int(parsed["partCount"]))

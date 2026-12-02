@@ -1,0 +1,67 @@
+// xl run examples/learn/extlibs/xmail/07_distinguish_pop3_empty_line_from_end.xl
+// 需要 Windows 发行目录的 xmail 1.0.0 和同目录的回环夹具。只使用本机临时端口。
+// 预期输出 true；.tea；true。
+// 试着把对端返回的 ..tea 改成 ..rice，核对读到的正文行。
+
+import xmail
+from "./loopback_fixture.xl" import startMailEngine, openMailListener, readMailRequest, closeMailListener, stopMailEngine
+
+async func serve(TcpServer listener)
+    auto peer = await listener.acceptAsync()
+    try
+        assert peer.send("+OK classroom ready\r\n") == NetStatus.ok
+        assert readMailRequest(peer) == "CAPA\r\n"
+        assert peer.send("+OK capabilities\r\nUSER\r\n.\r\n") == NetStatus.ok
+        assert readMailRequest(peer) == "USER lesson\r\n"
+        assert peer.send("+OK continue\r\n") == NetStatus.ok
+        assert readMailRequest(peer) == "PASS sample-only\r\n"
+        assert peer.send("+OK mailbox ready\r\n") == NetStatus.ok
+        assert readMailRequest(peer) == "RETR 1\r\n"
+        assert peer.send("+OK message follows\r\nSubject: Inventory\r\n\r\n..tea\r\n.\r\n") == NetStatus.ok
+        assert readMailRequest(peer) == "QUIT\r\n"
+        assert peer.send("+OK goodbye\r\n") == NetStatus.ok
+    finally
+        peer.close()
+    end
+end
+
+async func run()
+    auto serverEngine = startMailEngine()
+    try
+        auto listener = openMailListener(serverEngine)
+        try
+            auto serving = serve(listener)
+            auto clientEngine = startMailEngine()
+            try
+                auto config = xmail.Pop3Config("127.0.0.1", listener.localAddress().port, xmail.SECURITY_PLAIN, true, 5000)
+                auto client = xmail.Pop3Client.open(clientEngine, config)
+                try
+                    assert client.valid
+                    auto auth = xmail.Pop3Auth("lesson", "sample-only", xmail.POP3_AUTH_USER_PASS, "", true, true)
+                    assert client.auth(auth)
+                    assert client.retrieve(1)
+                    assert client.next().line == "Subject: Inventory"
+                    auto separator = client.next()
+                    println(separator.state == xmail.POP3_NEXT_ITEM and separator.line == "")
+                    println(client.next().line)
+                    // 响应结束通过状态报告。合法空行仍属于邮件数据。
+                    println(client.next().state == xmail.POP3_NEXT_END)
+                    assert client.quit()
+                finally
+                    if client.valid and client.state != xmail.POP3_CLOSED then
+                        client.abort()
+                    end
+                end
+                await serving
+            finally
+                stopMailEngine(clientEngine)
+            end
+        finally
+            closeMailListener(listener)
+        end
+    finally
+        stopMailEngine(serverEngine)
+    end
+end
+
+await run()

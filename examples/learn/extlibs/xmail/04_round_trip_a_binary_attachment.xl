@@ -1,0 +1,21 @@
+// xl run examples/learn/extlibs/xmail/04_round_trip_a_binary_attachment.xl
+// 需要 Windows 发行目录的 xmail 1.0.0。
+// 预期输出 reading.bin；true；410042。
+// 试着把附件内容中的 B 改成 C，确认解析后的最后一个字节。
+
+import xmail
+
+var attachment = xmail.attachment("reading.bin", "application/octet-stream", b"A\x00B")
+var fields = {
+    "from": xmail.address("sender@example.test"),
+    "to": [xmail.address("reader@example.test")],
+    "subject": "Sensor output",
+    "text": "One reading",
+    "attachments": [attachment]
+}
+var parts = xmail.parse(xmail.compose(fields))["root"]["children"]
+// 第一个部分是正文，第二个部分是此例唯一的附件。
+var received = parts[1]
+println(string(received["fileName"]))
+println(bool(received["attachment"]))
+println(codec.hexEncode(bytes(received["data"])))

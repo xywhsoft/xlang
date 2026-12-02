@@ -1,0 +1,25 @@
+// xl run examples/learn/extlibs/xhttp-form-data/03_preserve_a_binary_file_part.xl
+// 需要 Windows 发行目录的 xhttp.form_data 1.0.0。
+// 预期输出 reading.bin；application/octet-stream；410042。
+// 试着把文件部分的最后一个字节从 42 改为 43。
+
+from xhttp.form_data import FormData
+from xhttp.multipart import MultipartBoundary
+
+func main(...) as int
+    auto form = FormData()
+    form.append("label", "sensor")
+    form.append("upload", Buffer.fromHex("410042"), "reading.bin", "application/octet-stream")
+    auto wire = form.encode(MultipartBoundary.parse("lesson-files"))
+    auto received = FormData.parse(wire.body.readAll(1024), wire.contentType)
+    // 用字段名定位文件，再分别读元数据和原始字节。
+    auto item = received.get("upload")
+    if item == null then
+        throw RuntimeError "missing upload part"
+    end
+    assert item.hasFilename
+    println(item.filename ?? "")
+    println(item.contentType ?? "")
+    println(item.bytes(16).hex())
+    return 0
+end

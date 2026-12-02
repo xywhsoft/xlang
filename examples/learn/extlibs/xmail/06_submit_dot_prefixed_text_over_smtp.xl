@@ -1,0 +1,67 @@
+// xl run examples/learn/extlibs/xmail/06_submit_dot_prefixed_text_over_smtp.xl
+// 需要 Windows 发行目录的 xmail 1.0.0 和同目录的回环夹具。只使用本机临时端口。
+// 预期输出 250；true。
+// 试着把客户端的 .tea 改成 tea，观察线路上不再出现两点。
+
+import xmail
+from "./loopback_fixture.xl" import startMailEngine, openMailListener, readMailRequest, closeMailListener, stopMailEngine
+
+async func serve(TcpServer listener) as bool
+    auto peer = await listener.acceptAsync()
+    try
+        assert peer.send("220 classroom ready\r\n") == NetStatus.ok
+        assert readMailRequest(peer) == "EHLO lesson.test\r\n"
+        assert peer.send("250 classroom\r\n") == NetStatus.ok
+        assert readMailRequest(peer) == "MAIL FROM:<sender@example.test>\r\n"
+        assert peer.send("250 sender accepted\r\n") == NetStatus.ok
+        assert readMailRequest(peer) == "RCPT TO:<reader@example.test>\r\n"
+        assert peer.send("250 reader accepted\r\n") == NetStatus.ok
+        assert readMailRequest(peer) == "DATA\r\n"
+        assert peer.send("354 send message\r\n") == NetStatus.ok
+        string wire = readMailRequest(peer, "\r\n.\r\n")
+        // SMTP 正文行首的点在线路上会再加一个点。
+        bool escaped = string.contains(wire, "\r\n..tea\r\n")
+        assert peer.send("250 saved\r\n") == NetStatus.ok
+        assert readMailRequest(peer) == "QUIT\r\n"
+        assert peer.send("221 goodbye\r\n") == NetStatus.ok
+        return escaped
+    finally
+        peer.close()
+    end
+end
+
+async func run()
+    auto serverEngine = startMailEngine()
+    try
+        auto listener = openMailListener(serverEngine)
+        try
+            future<bool> serving = serve(listener)
+            auto clientEngine = startMailEngine()
+            try
+                auto config = xmail.SmtpConfig("127.0.0.1", listener.localAddress().port, xmail.SECURITY_PLAIN, "lesson.test", 5000)
+                auto client = xmail.SmtpClient.open(clientEngine, config)
+                try
+                    assert client.valid
+                    assert client.mailFrom("sender@example.test")
+                    assert client.recipient("reader@example.test")
+                    assert client.data("Subject: Inventory\r\n\r\n.tea\r\n")
+                    println(client.lastReply().code)
+                    assert client.quit()
+                finally
+                    if client.valid and client.state != xmail.SMTP_CLOSED then
+                        client.abort()
+                    end
+                end
+                println(await serving)
+            finally
+                stopMailEngine(clientEngine)
+            end
+        finally
+            closeMailListener(listener)
+        end
+    finally
+        stopMailEngine(serverEngine)
+    end
+end
+
+await run()
