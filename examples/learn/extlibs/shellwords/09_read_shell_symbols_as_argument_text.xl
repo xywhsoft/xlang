@@ -1,0 +1,13 @@
+// xl run examples/learn/extlibs/shellwords/09_read_shell_symbols_as_argument_text.xl
+// 需要 Windows 或 Linux 发布目录中的 Shellwords 1.0.0（ABI 1）。
+// 预期依次输出 5、$HOME、|、#note。
+// 把 $HOME 与 | 放进同一对引号，观察参数个数和两个下标的内容。
+
+import shellwords
+
+// split 只读取参数文本。变量、管道符和井号在这里都是参数字符。
+var words = shellwords.split(`tool $HOME | report #note`)
+println(words.length)
+println(words[1])
+println(words[2])
+println(words[words.length - 1])

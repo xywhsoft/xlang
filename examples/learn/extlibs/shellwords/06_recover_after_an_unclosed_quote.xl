@@ -1,0 +1,18 @@
+// xl run examples/learn/extlibs/shellwords/06_recover_after_an_unclosed_quote.xl
+// 需要 Windows 或 Linux 发布目录中的 Shellwords 1.0.0（ABI 1）。
+// 预期依次输出 true、red tea。
+// 给第一次输入补上单引号，观察表示是否收到错误的第一行。
+
+import shellwords
+
+bool rejected = false
+try
+    shellwords.split("tool 'red tea")
+catch ValueError error
+    rejected = true
+end
+
+// 处理这次输入的错误后，可重新解析修正的文本。
+var words = shellwords.split("tool 'red tea'")
+println(rejected)
+println(words[1])

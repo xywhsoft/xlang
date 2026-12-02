@@ -1,0 +1,10 @@
+// xl run examples/learn/extlibs/shellwords/08_quote_a_windows_crt_path.xl
+// 需要 Windows 或 Linux 发布目录中的 Shellwords 1.0.0（ABI 1）。
+// 预期输出 "C:\saved files\\"，结束引号前有两个反斜杠。
+// 把路径中的空格改成连字符，观察外层引号和末尾反斜杠。
+
+import shellwords
+
+// CRT 用成对的反斜杠把一个末尾反斜杠带入 argv，并保留结束引号的边界。
+string path = `C:\saved files\`
+println(shellwords.quoteWindows(path))

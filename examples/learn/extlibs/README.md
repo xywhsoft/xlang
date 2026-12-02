@@ -96,7 +96,7 @@
 
 ## 参数文本与配置查询（Windows）
 
-- Shellwords 1.0.0：[在拆分时保留引号里的空格与空参数](shellwords/01_preserve_quoted_arguments.xl)，[把参数写成文本再读回](shellwords/02_round_trip_argument_text.xl)。
+- Shellwords 1.0.0：[命令行参数文本课程](shellwords/README.md)，从参数边界和引号规则走到 POSIX 参数往返与 Windows CRT 编码。
 - HCL 1.0.0：[读取整数并为缺失项提供默认值](hcl/01_read_integer_or_default.xl)，[对照表达式文本和原始属性值](hcl/02_compare_expression_and_source.xl)。
 
 ## 文本比较与排版

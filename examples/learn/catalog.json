@@ -3407,9 +3407,6 @@
         "path": "extlibs/shellwords/01_preserve_quoted_arguments.xl",
         "title": "拆分参数文本并保留引号内的空格",
         "stdout": "3\n红 茶\ntrue\n",
-        "platforms": [
-          "win_x64"
-        ],
         "extension": {
           "name": "shellwords",
           "version": "1.0.0",
@@ -3419,10 +3416,77 @@
       {
         "path": "extlibs/shellwords/02_round_trip_argument_text.xl",
         "title": "把参数写成文本再读回",
-        "stdout": "3\ntrue\ntrue\n",
-        "platforms": [
-          "win_x64"
-        ],
+        "stdout": "3\ntea stock\ntrue\n",
+        "extension": {
+          "name": "shellwords",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/shellwords/03_merge_adjacent_quoted_fragments.xl",
+        "title": "将相邻的引号片段读成一个参数",
+        "stdout": "3\npre two parts\nend\n",
+        "extension": {
+          "name": "shellwords",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/shellwords/04_read_backslashes_in_double_quotes.xl",
+        "title": "观察双引号内哪些反斜杠参与转义",
+        "stdout": "4\na b\na\\qb\na\"b\n",
+        "extension": {
+          "name": "shellwords",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/shellwords/05_fold_a_backslash_newline.xl",
+        "title": "用反斜杠与换行折叠续行",
+        "stdout": "teaandcake\nteaandcake\ntrue\n",
+        "extension": {
+          "name": "shellwords",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/shellwords/06_recover_after_an_unclosed_quote.xl",
+        "title": "处理未闭合的引号并继续拆分",
+        "stdout": "true\nred tea\n",
+        "extension": {
+          "name": "shellwords",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/shellwords/07_encode_each_argument_from_an_array.xl",
+        "title": "把参数数组写成一行 POSIX 参数文本",
+        "stdout": "'MODE=tea' 'red tea' ''\n3\nMODE=tea\nred tea\ntrue\n",
+        "extension": {
+          "name": "shellwords",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/shellwords/08_quote_a_windows_crt_path.xl",
+        "title": "给带末尾反斜杠的 Windows CRT 参数加引号",
+        "stdout": "\"C:\\saved files\\\\\"\n",
+        "extension": {
+          "name": "shellwords",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/shellwords/09_read_shell_symbols_as_argument_text.xl",
+        "title": "把变量、管道符和井号当作参数文本读取",
+        "stdout": "5\n$HOME\n|\n#note\n",
         "extension": {
           "name": "shellwords",
           "version": "1.0.0",

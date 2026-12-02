@@ -1,0 +1,13 @@
+// xl run examples/learn/extlibs/shellwords/05_fold_a_backslash_newline.xl
+// 需要 Windows 或 Linux 发布目录中的 Shellwords 1.0.0（ABI 1）。
+// 预期依次输出 teaandcake、teaandcake、true。
+// 把第三个参数外的单引号改成双引号，观察最后一行。
+
+import shellwords
+
+// 同一段文本含反斜杠和换行，分别放在无引号、双引号和单引号中。
+string continued = "tea\\\nandcake"
+var words = shellwords.split(continued + " \"" + continued + "\" '" + continued + "'")
+println(words[0])
+println(words[1])
+println(words[2] == continued)

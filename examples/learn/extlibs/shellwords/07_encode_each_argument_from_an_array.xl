@@ -1,0 +1,15 @@
+// xl run examples/learn/extlibs/shellwords/07_encode_each_argument_from_an_array.xl
+// 需要 Windows 或 Linux 发布目录中的 Shellwords 1.0.0（ABI 1）。
+// 预期第一行是 'MODE=tea' 'red tea' ''，之后依次是 3、MODE=tea、red tea、true。
+// 将第一项改为 --mode=tea，对照生成文本和拆回的第一个参数。
+
+import shellwords
+
+// 从已有的参数数组拼接文本，再逐项验证参数边界。
+string line = shellwords.join(["MODE=tea", "red tea", ""])
+var decoded = shellwords.split(line)
+println(line)
+println(decoded.length)
+println(decoded[0])
+println(decoded[1])
+println(decoded[2] == "")

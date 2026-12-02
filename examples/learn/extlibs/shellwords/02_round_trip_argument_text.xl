@@ -1,6 +1,7 @@
 // xl run examples/learn/extlibs/shellwords/02_round_trip_argument_text.xl
-// 需要 Windows 发行目录中的 Shellwords 1.0.0。
-// 预期输出 3、true、true。练习：把第一项改为含单引号和空格的短语。
+// 需要 Windows 或 Linux 发布目录中的 Shellwords 1.0.0（ABI 1）。
+// 预期依次输出 3、tea stock、true。
+// 把 label 改成含单引号和空格的短语，观察拆回的第一个参数。
 
 import shellwords
 
@@ -10,7 +11,7 @@ func main(...) as int
     string line = shellwords.join(arguments)
     var decoded = shellwords.split(line)
     println(decoded.length)
-    println(decoded[0] == arguments[0])
+    println(decoded[0])
     println(decoded[1] == "" and decoded[2] == arguments[2])
     return 0
 end

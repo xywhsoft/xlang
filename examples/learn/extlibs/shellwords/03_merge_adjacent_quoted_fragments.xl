@@ -1,0 +1,12 @@
+// xl run examples/learn/extlibs/shellwords/03_merge_adjacent_quoted_fragments.xl
+// 需要 Windows 或 Linux 发布目录中的 Shellwords 1.0.0（ABI 1）。
+// 预期依次输出 3、pre two parts、end。
+// 在 pre 与单引号之间加一个空格，核对参数个数和下标 1、2 的内容。
+
+import shellwords
+
+// 引号的切换发生在同一个参数内，未加引号的空格才分隔参数。
+var words = shellwords.split(`tool pre' two'" parts" end`)
+println(words.length)
+println(words[1])
+println(words[2])

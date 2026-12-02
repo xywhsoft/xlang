@@ -12,5 +12,6 @@
 | `redis_live.xl` | [编码 Redis 请求](redis/01_encode_ping.xl)、[解析整数响应](redis/02_decode_integer.xl)、[区分空正文和空值](redis/03_distinguish_empty_and_null_bulk.xl)、[通过回环收发二进制](redis/04_echo_binary_bytes_on_loopback.xl) | 短课从协议字节推进到本机回环，原版的数据读写使用仓库的专用 Redis 实例运行入口。 |
 | `algo/graph.xl` | [最少边数路径](graph/01_find_fewest_hops.xl)、[按权重求代价](graph/02_compare_weighted_routes.xl)、[拓扑顺序](graph/05_schedule_steps_with_topological_order.xl)、[连通分量](graph/07_compare_weak_and_strong_components.xl) | 原版将调用链、延迟计算、分组和环告警放在同一程序中。 |
 | `algo/graph_basic.xl` | [邻居和遍历](graph/04_compare_neighbors_with_reachable_nodes.xl)、[处理循环依赖](graph/06_handle_a_cycle_in_the_dependency_graph.xl)、[Graph 课程](graph/README.md) | 原版另列出所有节点、最少边数路径和最小权重。 |
+| `data_format/shellwords.xl` | [保留引号内空格与空参数](shellwords/01_preserve_quoted_arguments.xl)、[参数文本往返](shellwords/02_round_trip_argument_text.xl)、[Windows CRT 参数](shellwords/08_quote_a_windows_crt_path.xl) | 原版同一轮输出展示拆分、引用 POSIX 赋值词、逐项拼接以及 Windows CRT 编码。 |
 
 Redis 原版脚本可从仓库根目录用 `python tools/run_redis_live_example.py --help` 查阅运行条件。

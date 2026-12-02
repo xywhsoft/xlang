@@ -1,0 +1,13 @@
+// xl run examples/learn/extlibs/shellwords/04_read_backslashes_in_double_quotes.xl
+// 需要 Windows 或 Linux 发布目录中的 Shellwords 1.0.0（ABI 1）。
+// 预期依次输出 4、a b、a\qb、a"b。
+// 把 \q 中的 q 改成 $，观察双引号内的反斜杠是否保留。
+
+import shellwords
+
+// xlang 的反引号字符串将这些反斜杠直接交给 split。
+var words = shellwords.split(`tool a\ b "a\qb" "a\"b"`)
+println(words.length)
+println(words[1])
+println(words[2])
+println(words[3])

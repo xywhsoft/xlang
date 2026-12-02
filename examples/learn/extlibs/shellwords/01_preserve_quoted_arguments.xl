@@ -1,5 +1,5 @@
 // xl run examples/learn/extlibs/shellwords/01_preserve_quoted_arguments.xl
-// 需要 Windows 发行目录中的 Shellwords 1.0.0。
+// 需要 Windows 或 Linux 发布目录中的 Shellwords 1.0.0（ABI 1）。
 // 预期依次输出 3、红 茶、true。练习：去掉“红 茶”外的引号，比较参数个数。
 
 import shellwords
