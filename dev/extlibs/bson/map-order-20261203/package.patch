@@ -1,0 +1,567 @@
+diff --git a/bson_native.c b/bson_native.c
+--- a/bson_native.c
++++ b/bson_native.c
+@@ -618,0 +619,36 @@ static void bson_encode_value(struct bson *b, const char *key, int klen,
++/* 根文档和成员文档共用一次顺序遍历，长度在写完后原位回填。 */
++static void bson_encode_document(struct bson *b, xvalue *val, int depth) {
++    int off = w_reserve_length(b);
++    if (off < 0) return;
++
++    size_t count = xrtValueCount(val);
++    if (count != 0) {
++        xvalueiter iterator;
++        if (!xrtValueIterBegin(val, &iterator)) {
++            b->failed = true;
++            return;
++        }
++        for (size_t i = 0; i < count && !b->failed; ++i) {
++            xvaluekey key;
++            xvalue* item = xrtValueIterNext(&iterator, &key);
++            if (item == NULL) {
++                b->failed = true;
++                if (xrtGetError() == NULL) bson_error("bson: missing document field");
++            } else if (key.String.Size > MAX_BSON_BYTES) {
++                b->failed = true;
++                bson_range_error("bson: document key is too large");
++            } else {
++                bson_encode_value(b, key.String.Data, (int)key.String.Size, item, depth);
++            }
++        }
++        xerror *first = b->failed ? xrtTakeError() : NULL;
++        xrtValueIterEnd(&iterator);
++        if (b->failed) {
++            xrtSetErrorTake(first);
++            return;
++        }
++    }
++    w_byte(b, 0);
++    w_length_at(b, b->size - off, off);
++}
++
+@@ -701,2 +736,0 @@ static void bson_encode_value(struct bson *b, const char *key, int klen,
+-        int off;
+-        size_t i;
+@@ -704,17 +738 @@ static void bson_encode_value(struct bson *b, const char *key, int klen,
+-        off = w_reserve_length(b);
+-        for (i = 0; i < xrtValueCount(val) && !b->failed; ++i) {
+-            xstrview itemKey;
+-            xvalue* item = xrtValueObjectAt(val, i, &itemKey);
+-            if (item != NULL) {
+-                if (itemKey.Size > MAX_BSON_BYTES) {
+-                    b->failed = true;
+-                    bson_range_error("bson: document key is too large");
+-                    break;
+-                }
+-                bson_encode_value(b, itemKey.Data, (int)itemKey.Size,
+-                    item, depth + 1);
+-                /* ObjectAt returns a borrowed value. */
+-            }
+-        }
+-        w_byte(b, 0);
+-        w_length_at(b, b->size - off, off);
++        bson_encode_document(b, val, depth + 1);
+@@ -891 +908,0 @@ xvalue* xbson_encode(xvalue* val) {
+-    int off;
+@@ -901,19 +918 @@ xvalue* xbson_encode(xvalue* val) {
+-    off = w_reserve_length(&b);
+-    {
+-        size_t i;
+-        for (i = 0; i < xrtValueCount(val) && !b.failed; ++i) {
+-            xstrview itemKey;
+-            xvalue* item = xrtValueObjectAt(val, i, &itemKey);
+-            if (item != NULL) {
+-                if (itemKey.Size > MAX_BSON_BYTES) {
+-                    b.failed = true;
+-                    bson_range_error("bson: document key is too large");
+-                    break;
+-                }
+-                bson_encode_value(&b, itemKey.Data, (int)itemKey.Size,
+-                    item, 0);
+-                /* ObjectAt returns a borrowed value. */
+-            }
+-        }
+-    }
+-    w_byte(&b, 0);
++    bson_encode_document(&b, val, 0);
+@@ -925 +923,0 @@ xvalue* xbson_encode(xvalue* val) {
+-    w_length_at(&b, total, off);
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -35 +35 @@ println(bson.docLength(wire))</code></pre>
+-    <p>根值必须是字典。原始 BSON 使用 <code>bytes</code>，不使用字符串承载二进制；解码入口只接受 <code>bytes</code>。</p>
++    <p>根值必须是字典。根和嵌套文档按插入顺序线性写出，完成后回填小端长度。原始 BSON 使用 <code>bytes</code>，不使用字符串承载二进制；解码入口只接受 <code>bytes</code>。</p>
+@@ -73 +73 @@ int main(void)
+-    <p><code>examples/numeric_fields.xl</code> 与 <code>numeric_fields_c.c</code> 读取同一份固定标准字节，展示 Int32、Int64、Double 与负毫秒 Date；五行固定输出由门禁对照。不借助本库编码器构造该输入，也不删除语言字典编码的必过正例。</p>
++    <p><code>examples/numeric_fields.xl</code> 与 <code>numeric_fields_c.c</code> 读取同一份固定标准字节，展示 Int32、Int64、Double 与负毫秒 Date，并检查重编码后的完整字节；五行固定输出由门禁对照。</p>
+@@ -77,2 +77,2 @@ int main(void)
+-    <pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/bson/test/check.ps1
+-bash release/extlibs/bson/test/check.sh</code></pre>
++    <pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/bson/test/check.ps1
++bash release/linux_x64/extlibs/bson/test/check.sh</code></pre>
+diff --git a/examples/numeric_fields_c.c b/examples/numeric_fields_c.c
+--- a/examples/numeric_fields_c.c
++++ b/examples/numeric_fields_c.c
+@@ -22 +22,5 @@ int main(void)
+-    ok = ok && hex != NULL && strlen(hex) == 120 && length == 60;
++    xvalue* encoded = ok ? xbson_encode(document) : NULL;
++    xbytesview repeat;
++    ok = ok && hex != NULL && strlen(hex) == 120 && length == 60 &&
++        xrtValueGetBytes(encoded, &repeat) && repeat.Size == sizeof(wire) &&
++        memcmp(repeat.Data, wire, sizeof(wire)) == 0;
+@@ -25,0 +30 @@ int main(void)
++    xrtValueRelease(encoded);
+diff --git a/examples/numeric_fields.xl b/examples/numeric_fields.xl
+--- a/examples/numeric_fields.xl
++++ b/examples/numeric_fields.xl
+@@ -9,0 +10,2 @@ func main(...) as int
++    // 重编码保留同一文档的字段顺序与小端长度。
++    assert bson.toHex(bson.encode(document)) == bson.toHex(wire)
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,24 @@
++## 顺序文档编码
++
++根和嵌套文档共用一个编码入口。每个文档仅打开一次 XRT 顺序迭代器，
++借用原键和值，写完正文后回填小端长度；不修改数组或稀疏 list 规则，
++也不改变 XLang 到原生值的投影。键保持插入顺序，内嵌 NUL 依然拒绝。
++失败时关闭游标并保留首个错误；输出采用原来的存储与所有权规则。
++
++双语 `examples/numeric_fields` 范例对照同一标准报文，解码后重编码
++必须字节相同，五行输出不变。C 夹具另核对 64、512、4,096 项以及
++共享子文档的报文字节和逐点内存故障。
++
++从仓库根目录执行包级门禁：
++
++```powershell
++powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/bson/test/check.ps1
++```
++
++```sh
++bash release/linux_x64/extlibs/bson/test/check.sh
++```
++
++Windows 门禁保留真实拒绝覆盖再叠加 OOM 的回滚正例，不以编码结果
++代替共享文件事务签收。
++
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -4,2 +4,2 @@ $ErrorActionPreference='Stop'
+-$root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
+-$pkg=Join-Path $root 'release/extlibs/bson'
++$root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
++$pkg=Join-Path $root 'release/win_x64/extlibs/bson'
+@@ -15 +15 @@ $python=if($command){$command.Source}else{$interpreter}
+-$xl=Join-Path $root 'release/xl.exe'
++$xl=Join-Path $root 'release/win_x64/xl.exe'
+@@ -20,2 +20,2 @@ $hashes=[ordered]@{}
+-$environment=@{XLANG_PACKAGE_PATH=Join-Path $root 'release/extlibs'}
+-$flags=@('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/extlibs/bson')
++$environment=@{XLANG_PACKAGE_PATH=Join-Path $root 'release/win_x64/extlibs'}
++$flags=@('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/win_x64/extlibs/bson')
+@@ -27,2 +27,2 @@ function InputPaths {
+-    Get-ChildItem -LiteralPath $pkg,(Join-Path $root 'release/include') -Recurse -File|ForEach-Object FullName
+-    foreach($path in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/xl.exe','release/xl.dll','release/xlc.dll',
++    Get-ChildItem -LiteralPath $pkg,(Join-Path $root 'release/win_x64/include') -Recurse -File|ForEach-Object FullName
++    foreach($path in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/win_x64/xl.exe','release/win_x64/xl.dll','release/win_x64/xlc.dll',
+@@ -30 +30 @@ function InputPaths {
+-        'test/cases/extlib_bson.xl','release/examples/extlibs/bson.xl')){Join-Path $root $path}
++        'test/cases/extlib_bson.xl','release/win_x64/examples/extlibs/data_format/bson.xl')){Join-Path $root $path}
+@@ -46,2 +46,2 @@ try {
+-    $null=Run 'C integer ABI' $gcc ($flags+@('-fsyntax-only','release/extlibs/bson/test/abi_contract.c'))
+-    $null=Run 'public header' $gcc ($flags+@('-x','c','-fsyntax-only','release/extlibs/bson/bson_native.h'))
++    $null=Run 'C integer ABI' $gcc ($flags+@('-fsyntax-only','release/win_x64/extlibs/bson/test/abi_contract.c'))
++    $null=Run 'public header' $gcc ($flags+@('-x','c','-fsyntax-only','release/win_x64/extlibs/bson/bson_native.h'))
+@@ -50 +50 @@ try {
+-    $nativeSource='release/extlibs/bson/bson_native.c'
++    $nativeSource='release/win_x64/extlibs/bson/bson_native.c'
+@@ -54 +54 @@ try {
+-    $null=Run 'selected XRT compile' $gcc ($flags+@('-c','release/extlibs/bson/test/xrt_runtime.c','-o',$runtime))
++    $null=Run 'selected XRT compile' $gcc ($flags+@('-c','release/win_x64/extlibs/bson/test/xrt_runtime.c','-o',$runtime))
+@@ -57,2 +57,2 @@ try {
+-    foreach($name in @('test_bson_smoke','test_boundaries','numeric_reads_c','date_epochs_c')){
+-        $source="release/extlibs/bson/test/$name.c"
++    foreach($name in @('test_bson_smoke','test_boundaries','numeric_reads_c','date_epochs_c','map_order_c')){
++        $source="release/win_x64/extlibs/bson/test/$name.c"
+@@ -61 +61 @@ try {
+-        if($name -notin @('numeric_reads_c','date_epochs_c')){$objects+=$native}
++        if($name -notin @('numeric_reads_c','date_epochs_c','map_order_c')){$objects+=$native}
+@@ -69 +69 @@ try {
+-            $null=Run 'independent Date oracle' $python @('release/extlibs/bson/test/check_date_epochs.py',$records)
++            $null=Run 'independent Date oracle' $python @('release/win_x64/extlibs/bson/test/check_date_epochs.py',$records)
+@@ -72 +72 @@ try {
+-    $numeric='release/extlibs/bson/test/numeric_reads_c.c'
++    $numeric='release/win_x64/extlibs/bson/test/numeric_reads_c.c'
+@@ -75 +75 @@ try {
+-    $dateSource='release/extlibs/bson/test/date_epochs_c.c'
++    $dateSource='release/win_x64/extlibs/bson/test/date_epochs_c.c'
+@@ -78 +78 @@ try {
+-    $null=Run 'direct Date oracle' $python @('release/extlibs/bson/test/check_date_epochs.py',(Join-Path $work 'tcc-dates.tsv'))
++    $null=Run 'direct Date oracle' $python @('release/win_x64/extlibs/bson/test/check_date_epochs.py',(Join-Path $work 'tcc-dates.tsv'))
+@@ -82 +82 @@ try {
+-        $source='release/extlibs/bson/examples/'+$pair[0]
++        $source='release/win_x64/extlibs/bson/examples/'+$pair[0]
+@@ -96 +96 @@ try {
+-    if($output -cne ($goldens['release/extlibs/bson/examples/bson_c.c']+"`nfile=ok") -or !(Test-Path -LiteralPath $cFile)){
++    if($output -cne ($goldens['release/win_x64/extlibs/bson/examples/bson_c.c']+"`nfile=ok") -or !(Test-Path -LiteralPath $cFile)){
+@@ -99,2 +99,2 @@ try {
+-    $language='release/extlibs/bson/examples/numeric_fields.xl'
+-    $goldens[$language]=$goldens['release/extlibs/bson/examples/numeric_fields_c.c']
++    $language='release/win_x64/extlibs/bson/examples/numeric_fields.xl'
++    $goldens[$language]=$goldens['release/win_x64/extlibs/bson/examples/numeric_fields_c.c']
+@@ -103 +103 @@ try {
+-    $paths='release/extlibs/bson/test/numeric_reads.xl'
++    $paths='release/win_x64/extlibs/bson/test/numeric_reads.xl'
+@@ -108 +108 @@ try {
+-    $null=Run 'three direct owned result paths' $python @('release/extlibs/bson/test/check_owned_codegen.py',$probe)
++    $null=Run 'three direct owned result paths' $python @('release/win_x64/extlibs/bson/test/check_owned_codegen.py',$probe)
+@@ -119 +119 @@ try {
+-        foreach($pair in $examples){$sources+='release/extlibs/bson/examples/'+$pair[0]}
++        foreach($pair in $examples){$sources+='release/win_x64/extlibs/bson/examples/'+$pair[0]}
+@@ -130,4 +130,4 @@ try {
+-    foreach($source in @('test/cases/extlib_bson.xl','release/extlibs/bson/test/aot_core.xl',
+-        'release/extlibs/bson/test/boundaries.xl','release/extlibs/bson/test/bson_test.xl',
+-        'release/extlibs/bson/test/allocations.xl','release/extlibs/bson/test/owned_text.xl',
+-        'release/extlibs/bson/test/date_epochs.xl','release/extlibs/bson/examples/bson.xl','release/examples/extlibs/bson.xl')){
++    foreach($source in @('test/cases/extlib_bson.xl','release/win_x64/extlibs/bson/test/aot_core.xl',
++        'release/win_x64/extlibs/bson/test/boundaries.xl','release/win_x64/extlibs/bson/test/bson_test.xl',
++        'release/win_x64/extlibs/bson/test/allocations.xl','release/win_x64/extlibs/bson/test/owned_text.xl',
++        'release/win_x64/extlibs/bson/test/date_epochs.xl','release/win_x64/extlibs/bson/test/map_order.xl','release/win_x64/extlibs/bson/examples/bson.xl','release/win_x64/examples/extlibs/data_format/bson.xl')){
+@@ -135 +135 @@ try {
+-        if($source -eq 'release/extlibs/bson/examples/bson.xl' -and $output -cne $goldens['release/extlibs/bson/examples/bson_c.c']){
++        if($source -eq 'release/win_x64/extlibs/bson/examples/bson.xl' -and $output -cne $goldens['release/win_x64/extlibs/bson/examples/bson_c.c']){
+@@ -145,2 +145,2 @@ try {
+-    $output=Run 'XLang save/load example' $xl @('run','release/extlibs/bson/examples/bson.xl','--',$xlFile)
+-    if($output -cne ($goldens['release/extlibs/bson/examples/bson_c.c']+"`nfile=ok") -or
++    $output=Run 'XLang save/load example' $xl @('run','release/win_x64/extlibs/bson/examples/bson.xl','--',$xlFile)
++    if($output -cne ($goldens['release/win_x64/extlibs/bson/examples/bson_c.c']+"`nfile=ok") -or
+@@ -150 +150 @@ try {
+-    $output=Run 'comprehensive example in empty cwd' $xl @('run',(Join-Path $root 'release/examples/extlibs/bson.xl')) 120 0 $empty
++    $output=Run 'comprehensive example in empty cwd' $xl @('run',(Join-Path $root 'release/win_x64/examples/extlibs/data_format/bson.xl')) 120 0 $empty
+@@ -156 +156 @@ try {
+-    $null=Run 'save cleanup C compile' $gcc ($flags+@('release/extlibs/bson/test/save_cleanup_c.c',$runtime)+$links+@('-o',$cleanup))
++    $null=Run 'save cleanup C compile' $gcc ($flags+@('release/win_x64/extlibs/bson/test/save_cleanup_c.c',$runtime)+$links+@('-o',$cleanup))
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -4 +4 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -13,3 +13,3 @@ input_paths() {
+-    find release/extlibs/bson release/include -type f -print0
+-    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so \
+-        test/cases/extlib_bson.xl release/examples/extlibs/bson.xl
++    find release/linux_x64/extlibs/bson release/linux_x64/include -type f -print0
++    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so \
++        test/cases/extlib_bson.xl release/linux_x64/examples/extlibs/data_format/bson.xl
+@@ -54 +54 @@ run 10 "$cc" --version > "$work/compiler.txt"
+-flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/extlibs/bson
++flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/linux_x64/extlibs/bson
+@@ -59,3 +59,3 @@ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+-export XLANG_PACKAGE_PATH="$root/release/extlibs"
+-compile -fsyntax-only release/extlibs/bson/test/abi_contract.c
+-compile -x c -fsyntax-only release/extlibs/bson/bson_native.h
++export XLANG_PACKAGE_PATH="$root/release/linux_x64/extlibs"
++compile -fsyntax-only release/linux_x64/extlibs/bson/test/abi_contract.c
++compile -x c -fsyntax-only release/linux_x64/extlibs/bson/bson_native.h
+@@ -63,4 +63,4 @@ compile -DXRT_MODULE_VALUE_CONTAINER -DXRT_MODULE_FILE_WHOLE -DXRT_MODULE_TIME -
+-    -DXRT_MODULE_RANDOM_SECURE -fsyntax-only release/extlibs/bson/bson_native.c
+-compile -c release/extlibs/bson/test/xrt_runtime.c -o "$work/runtime.o"
+-compile -c release/extlibs/bson/bson_native.c -o "$work/native.o"
+-for name in test_bson_smoke test_boundaries numeric_reads_c date_epochs_c; do
++    -DXRT_MODULE_RANDOM_SECURE -fsyntax-only release/linux_x64/extlibs/bson/bson_native.c
++compile -c release/linux_x64/extlibs/bson/test/xrt_runtime.c -o "$work/runtime.o"
++compile -c release/linux_x64/extlibs/bson/bson_native.c -o "$work/native.o"
++for name in test_bson_smoke test_boundaries numeric_reads_c date_epochs_c map_order_c; do
+@@ -68 +68 @@ for name in test_bson_smoke test_boundaries numeric_reads_c date_epochs_c; do
+-    if [[ $name != numeric_reads_c && $name != date_epochs_c ]]; then objects+=("$work/native.o"); fi
++    if [[ $name != numeric_reads_c && $name != date_epochs_c && $name != map_order_c ]]; then objects+=("$work/native.o"); fi
+@@ -70 +70 @@ for name in test_bson_smoke test_boundaries numeric_reads_c date_epochs_c; do
+-    compile "release/extlibs/bson/test/$name.c" "${objects[@]}" "${links[@]}" -no-pie -lm -ldl -o "$work/$name"
++    compile "release/linux_x64/extlibs/bson/test/$name.c" "${objects[@]}" "${links[@]}" -no-pie -lm -ldl -o "$work/$name"
+@@ -76,4 +76,4 @@ diff -u "$work/numeric.expected" "$work/numeric_reads_c.txt"
+-run 30 "$python" release/extlibs/bson/test/check_date_epochs.py "$work/date_epochs_c.txt"
+-date_source=release/extlibs/bson/test/date_epochs_c.c
+-run 120 ./release/xl run "$date_source" > "$work/dates.direct"
+-run 30 "$python" release/extlibs/bson/test/check_date_epochs.py "$work/dates.direct"
++run 30 "$python" release/linux_x64/extlibs/bson/test/check_date_epochs.py "$work/date_epochs_c.txt"
++date_source=release/linux_x64/extlibs/bson/test/date_epochs_c.c
++run 120 ./release/linux_x64/xl run "$date_source" > "$work/dates.direct"
++run 30 "$python" release/linux_x64/extlibs/bson/test/check_date_epochs.py "$work/dates.direct"
+@@ -81,2 +81,2 @@ diff -u "$work/date_epochs_c.txt" "$work/dates.direct"
+-numeric=release/extlibs/bson/test/numeric_reads_c.c
+-run 120 ./release/xl run "$numeric" > "$work/numeric.direct"
++numeric=release/linux_x64/extlibs/bson/test/numeric_reads_c.c
++run 120 ./release/linux_x64/xl run "$numeric" > "$work/numeric.direct"
+@@ -87,2 +87,2 @@ for name in bson numeric_fields; do
+-    sed 's/\r$//' "release/extlibs/bson/examples/$golden.expected.txt" > "$work/$name.expected"
+-    source="release/extlibs/bson/examples/${name}_c.c"
++    sed 's/\r$//' "release/linux_x64/extlibs/bson/examples/$golden.expected.txt" > "$work/$name.expected"
++    source="release/linux_x64/extlibs/bson/examples/${name}_c.c"
+@@ -91 +91 @@ for name in bson numeric_fields; do
+-    run 90 ./release/xl run "$source" > "$work/$name.direct.txt"
++    run 90 ./release/linux_x64/xl run "$source" > "$work/$name.direct.txt"
+@@ -100,2 +100,2 @@ diff -u "$work/file.expected" "$work/c-file.txt"
+-language=release/extlibs/bson/examples/numeric_fields.xl
+-run 90 ./release/xl run "$language" > "$work/numeric_fields.xl.txt"
++language=release/linux_x64/extlibs/bson/examples/numeric_fields.xl
++run 90 ./release/linux_x64/xl run "$language" > "$work/numeric_fields.xl.txt"
+@@ -103,4 +103,4 @@ diff -u "$work/numeric_fields.expected" "$work/numeric_fields.xl.txt"
+-paths=release/extlibs/bson/test/numeric_reads.xl
+-run 120 ./release/xl run "$paths"
+-run 90 ./release/xl cgen "$language" --emit "$work/probe.c"
+-run 30 "$python" release/extlibs/bson/test/check_owned_codegen.py "$work/probe.c"
++paths=release/linux_x64/extlibs/bson/test/numeric_reads.xl
++run 120 ./release/linux_x64/xl run "$paths"
++run 90 ./release/linux_x64/xl cgen "$language" --emit "$work/probe.c"
++run 30 "$python" release/linux_x64/extlibs/bson/test/check_owned_codegen.py "$work/probe.c"
+@@ -109 +109 @@ grep -oE 'xbson_[a-z_]+[(]' "$work/abi.decls" | tr -d '(' | sort -u > "$work/abi
+-sed -nE 's/^extern "(xbson_[A-Za-z0-9_]+)".*/\1/p' release/extlibs/bson/src/bson.xl | sort -u > "$work/abi.expected"
++sed -nE 's/^extern "(xbson_[A-Za-z0-9_]+)".*/\1/p' release/linux_x64/extlibs/bson/src/bson.xl | sort -u > "$work/abi.expected"
+@@ -115 +115 @@ compile -fsyntax-only "$work/abi.c"
+-sources=("$numeric" "$date_source" "$paths" "$language" release/extlibs/bson/examples/bson_c.c release/extlibs/bson/examples/numeric_fields_c.c)
++sources=("$numeric" "$date_source" "$paths" "$language" release/linux_x64/extlibs/bson/examples/bson_c.c release/linux_x64/extlibs/bson/examples/numeric_fields_c.c)
+@@ -120 +120 @@ for source in "${sources[@]}"; do
+-    run 120 ./release/xl build "$source" -o "$binary"
++    run 120 ./release/linux_x64/xl build "$source" -o "$binary"
+@@ -130,7 +130,7 @@ done
+-for source in test/cases/extlib_bson.xl release/extlibs/bson/test/aot_core.xl \
+-    release/extlibs/bson/test/boundaries.xl release/extlibs/bson/test/bson_test.xl \
+-    release/extlibs/bson/test/allocations.xl release/extlibs/bson/test/owned_text.xl \
+-    release/extlibs/bson/test/date_epochs.xl release/extlibs/bson/examples/bson.xl release/examples/extlibs/bson.xl; do
+-    run 120 ./release/xl run "$source" > "$work/complete.txt"
+-    if [[ $source == release/extlibs/bson/examples/bson.xl ]]; then diff -u "$work/bson.expected" "$work/complete.txt"; fi
+-    run 120 ./release/xl build "$source" -o "$work/complete"
++for source in test/cases/extlib_bson.xl release/linux_x64/extlibs/bson/test/aot_core.xl \
++    release/linux_x64/extlibs/bson/test/boundaries.xl release/linux_x64/extlibs/bson/test/bson_test.xl \
++    release/linux_x64/extlibs/bson/test/allocations.xl release/linux_x64/extlibs/bson/test/owned_text.xl \
++    release/linux_x64/extlibs/bson/test/date_epochs.xl release/linux_x64/extlibs/bson/test/map_order.xl release/linux_x64/extlibs/bson/examples/bson.xl release/linux_x64/examples/extlibs/data_format/bson.xl; do
++    run 120 ./release/linux_x64/xl run "$source" > "$work/complete.txt"
++    if [[ $source == release/linux_x64/extlibs/bson/examples/bson.xl ]]; then diff -u "$work/bson.expected" "$work/complete.txt"; fi
++    run 120 ./release/linux_x64/xl build "$source" -o "$work/complete"
+@@ -139 +139 @@ done
+-run 120 ./release/xl run release/extlibs/bson/examples/bson.xl -- "$work/xlang.bson" > "$work/xl-file.txt"
++run 120 ./release/linux_x64/xl run release/linux_x64/extlibs/bson/examples/bson.xl -- "$work/xlang.bson" > "$work/xl-file.txt"
+@@ -144 +144 @@ run 90 bash -c 'cd -- "$1" || exit 125; exec "$2" run "$3"' _ \
+-    "$work/empty-cwd" "$root/release/xl" "$root/release/examples/extlibs/bson.xl" > "$work/empty-cwd.txt"
++    "$work/empty-cwd" "$root/release/linux_x64/xl" "$root/release/linux_x64/examples/extlibs/data_format/bson.xl" > "$work/empty-cwd.txt"
+@@ -147 +147 @@ test -z "$(find "$work/empty-cwd" -mindepth 1 -print -quit)"
+-compile release/extlibs/bson/test/save_cleanup_c.c "$work/runtime.o" -no-pie -lm -ldl -o "$work/save-cleanup"
++compile release/linux_x64/extlibs/bson/test/save_cleanup_c.c "$work/runtime.o" -no-pie -lm -ldl -o "$work/save-cleanup"
+diff --git a/test/map_order_c.c b/test/map_order_c.c
+new file mode 100644
+--- /dev/null
++++ b/test/map_order_c.c
+@@ -0,0 +1,173 @@
++/* 观察游标推进次数，并用原始字节检查顺序、NUL 键和故障恢复。 */
++#define XRT_MODULE_MEMORY_DEBUG
++#define XRT_MODULE_VALUE_CONTAINER
++#define XRT_MODULE_FILE_WHOLE
++#define XRT_MODULE_RANDOM_SECURE
++#define XRT_MODULE_TIME
++#define XRT_MODULE_UNICODE
++#include "xrt.h"
++#include <stdio.h>
++#include <string.h>
++
++#define CHECK(expr) do { if (!(expr)) { \
++    fprintf(stderr, "BSON map at line %d: %s\n", __LINE__, #expr); \
++    return 1; \
++} } while (0)
++
++static size_t indexedSteps, begins, advances, ends;
++
++xvalue* observeAt(const xvalue* value, size_t index, xstrview* key)
++{
++    indexedSteps += index + 1; // 旧 ObjectAt 总是从索引 0 开始。
++    return xrtValueObjectAt(value, index, key);
++}
++
++bool observeBegin(const xvalue* value, xvalueiter* iterator)
++{
++    if (!xrtValueIterBegin(value, iterator)) return false;
++    ++begins;
++    return true;
++}
++
++xvalue* observeNext(xvalueiter* iterator, xvaluekey* key)
++{
++    ++advances;
++    return xrtValueIterNext(iterator, key);
++}
++
++void observeEnd(xvalueiter* iterator)
++{
++    ++ends;
++    xrtValueIterEnd(iterator);
++}
++
++#define xrtValueObjectAt observeAt
++#define xrtValueIterBegin observeBegin
++#define xrtValueIterNext observeNext
++#define xrtValueIterEnd observeEnd
++#include "../bson_native.c"
++#undef xrtValueObjectAt
++#undef xrtValueIterBegin
++#undef xrtValueIterNext
++#undef xrtValueIterEnd
++
++static void key_text(char key[4], unsigned number)
++{
++    static const char digits[] = "0123456789abcdef";
++    key[0] = 'k';
++    key[1] = digits[(number >> 8) & 15u];
++    key[2] = digits[(number >> 4) & 15u];
++    key[3] = digits[number & 15u];
++}
++
++static xvalue* make_map(unsigned count)
++{
++    xvalue* map = xrtValueObject();
++    for (unsigned i = count; map && i > 0; --i) {
++        char key[4];
++        key_text(key, i - 1);
++        if (!xrtValueObjectSet(map, (xstrview){key, sizeof(key)}, xrtValueNull())) {
++            xrtValueRelease(map);
++            return NULL;
++        }
++    }
++    return map;
++}
++
++static uint32_t little32(const uint8* wire)
++{
++    return (uint32_t)wire[0] | ((uint32_t)wire[1] << 8) |
++        ((uint32_t)wire[2] << 16) | ((uint32_t)wire[3] << 24);
++}
++
++static bool exact_map(const uint8* wire, size_t size, unsigned count)
++{
++    if (size != 5u + 6u * count || little32(wire) != size || wire[size - 1] != 0) return false;
++    for (unsigned i = 0; i < count; ++i) {
++        char key[4];
++        const uint8* item = wire + 4u + 6u * i;
++        key_text(key, count - i - 1u);
++        if (item[0] != 0x0a || memcmp(item + 1, key, sizeof(key)) || item[5] != 0)
++            return false;
++    }
++    return true;
++}
++
++static bool exact_alias(xvalue* value)
++{
++    xbytesview bytes;
++    const size_t size = 5u + 6u * 512u;
++    if (!xrtValueGetBytes(value, &bytes) || bytes.Size != 11u + 2u * size) return false;
++    const uint8* wire = bytes.Data;
++    return little32(wire) == bytes.Size && wire[4] == 3 && wire[5] == 'y' && wire[6] == 0 &&
++        exact_map(wire + 7, size, 512) &&
++        wire[7 + size] == 3 && wire[8 + size] == 'x' && wire[9 + size] == 0 &&
++        exact_map(wire + 10 + size, size, 512) && wire[bytes.Size - 1] == 0;
++}
++
++int main(int argc, char** argv)
++{
++    bool baseline = argc == 2 && !strcmp(argv[1], "--observe");
++    const unsigned sizes[] = {64, 512, 4096};
++    for (size_t i = 0; i < sizeof(sizes) / sizeof(sizes[0]); ++i) {
++        unsigned size = sizes[i];
++        xvalue* root = make_map(size);
++        CHECK(root);
++        indexedSteps = begins = advances = ends = 0;
++        xvalue* wire = xbson_encode(root);
++        xbytesview bytes;
++        CHECK(xrtValueGetBytes(wire, &bytes) && exact_map(bytes.Data, bytes.Size, size) &&
++            xrtValueCount(root) == size);
++        xrtValueRelease(wire);
++        xrtValueRelease(root);
++        printf("map %u: indexed=%zu, next=%zu\n", size, indexedSteps, advances);
++        CHECK(baseline || (indexedSteps == 0 && begins == 1 && ends == 1 && advances == size));
++    }
++
++    // 两个字段借用同一子字典。失败时内外两层游标必须按顺序结束。
++    xvalue* root = xrtValueObject();
++    xvalue* child = make_map(512);
++    CHECK(root && child);
++    CHECK(xrtValueObjectSet(root, XRT_STR_LITERAL("y"), child));
++    CHECK(xrtValueObjectSet(root, XRT_STR_LITERAL("x"), child));
++    bool recovered = false;
++    unsigned failures = 0;
++    for (unsigned budget = 0; budget < 64; ++budget) {
++        xmemdebugsnapshot before, after;
++        begins = ends = 0;
++        xrtMemDebugSnapshot(&before);
++        CHECK(xrtMemDebugFailAfter(budget));
++        xvalue* wire = xbson_encode(root);
++        bool hit = xrtMemDebugFailTriggered();
++        xrtMemDebugFailClear();
++        CHECK(begins == ends && xrtValueCount(root) == 2 && xrtValueCount(child) == 512);
++        if (hit) {
++            CHECK(xvoIsNull(wire) && xrtErrorKind(xrtGetError()) == XERR_MEMORY);
++            ++failures;
++        } else {
++            CHECK(exact_alias(wire));
++            CHECK(baseline || begins == 3);
++            recovered = true;
++        }
++        xrtValueRelease(wire);
++        xrtClearError();
++        xrtMemDebugSnapshot(&after);
++        CHECK(after.LiveCount == before.LiveCount && after.LiveBytes == before.LiveBytes);
++        if (recovered) break;
++    }
++    CHECK(recovered && failures > 1);
++    printf("aliased map: %u allocation faults, PASS\n", failures);
++    // BSON 的键使用零终止格式，故不能接受内嵌 NUL。
++    const char invalid[] = {'a', 0, 'b'};
++    CHECK(xrtValueObjectSet(child, (xstrview){invalid, sizeof(invalid)}, xrtValueNull()));
++    begins = ends = 0;
++    xvalue* rejected = xbson_encode(root);
++    CHECK(xvoIsNull(rejected) && xrtErrorKind(xrtGetError()) == XERR_VALUE &&
++        strstr(xrtErrorMessage(xrtGetError()), "without NUL") != NULL);
++    CHECK(begins == ends && xrtValueCount(child) == 513);
++    xrtValueRelease(rejected);
++    xrtValueRelease(child);
++    xrtValueRelease(root);
++    xrtClearError();
++    return 0;
++}
+diff --git a/test/map_order.xl b/test/map_order.xl
+new file mode 100644
+--- /dev/null
++++ b/test/map_order.xl
+@@ -0,0 +1,26 @@
++import bson
++
++func main(...) as int
++    // 共享子文档仍在两个字段中分别写出；保留插入顺序和小端长度。
++    var child = {"z": null, "a": true}
++    var root = {"y": child, "x": child}
++    string one = "0c0000000a7a000861000100"
++    var wire = bson.encode(root)
++    assert bson.toHex(wire) == "23000000037900" + one + "037800" + one + "00"
++    assert bson.docLength(wire) == 35
++    var decoded = bson.decode(wire)
++    assert decoded["y"]["z"] == null and decoded["x"]["a"] == true
++    assert bson.toHex(bson.encode({})) == "0500000000"
++
++    bool rejected = false
++    try
++        var invalid = {"nul\0key": 1}
++        bson.encode({"outer": invalid})
++    catch ValueError error
++        rejected = string.contains(error.message, "without NUL")
++    end
++    assert rejected, "BSON keys cannot contain NUL"
++    assert bson.toHex(bson.encode(root)) == bson.toHex(wire)
++    println("bson map order: PASS")
++    return 0
++end
+diff --git a/xlang.package.json b/xlang.package.json
+--- a/xlang.package.json
++++ b/xlang.package.json
+@@ -27 +27 @@
+-    "coverage": { "mode": "suite", "tests": ["test/boundaries.xl", "test/bson_test.xl", "test/allocations.xl", "test/numeric_reads.xl", "test/owned_text.xl", "test/date_epochs.xl"] },
++    "coverage": { "mode": "suite", "tests": ["test/boundaries.xl", "test/bson_test.xl", "test/allocations.xl", "test/numeric_reads.xl", "test/owned_text.xl", "test/date_epochs.xl", "test/map_order.xl"] },

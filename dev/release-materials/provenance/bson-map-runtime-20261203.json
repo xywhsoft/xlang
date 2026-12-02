@@ -1,0 +1,119 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "bson",
+  "status": "R",
+  "scope": "Native C and XLang BSON with linear insertion-ordered map encoding",
+  "installedOn": [
+    "linux_x64"
+  ],
+  "windowsPackageUnchanged": true,
+  "mainlineModified": false,
+  "externalPublishPerformed": false,
+  "xlangPublicApiChanged": false,
+  "existingPublicCAbiChanged": false,
+  "addedCFunctions": [],
+  "remainingBlockers": [
+    "Windows RFS: locked atomic publish plus OOM leaves temporary file",
+    "Release-wide IDE catalog compiler binding; unchanged local XLang signatures"
+  ],
+  "win": {
+    "checks": 81,
+    "passedBeforeRfs": 80,
+    "knownFailure": "locked publish allocation cleanup",
+    "report": {
+      "path": "F:\\xlang-validation\\bson-linear-map-20261203\\windows\\build\\test\\bson_guard\\run_fdf3cd3fc4c64cbfa80b9244fe68e016.json",
+      "bytes": 83141,
+      "sha256": "bfa843cf15981cba7b56949c7454201ed843efd4d3a8fd49818a857da80b182c"
+    },
+    "actualInstalled": {
+      "path": "F:/xlang-validation/bson-linear-map-20261203/windows-rfs-baseline.json",
+      "bytes": 1273,
+      "sha256": "6df782f690986d29641c9a31ad06aa4c61b465895ab1c038e56a9e61f44fa4de"
+    },
+    "pureXrt": {
+      "path": "F:/xlang-validation/bson-linear-map-20261203/windows-rfs-xrt-only.json",
+      "bytes": 1128,
+      "sha256": "423b2432b7aecb13d5faed455f29c8bb23d84fa0eaf79d660112644eb6acf9ae"
+    }
+  },
+  "linux": {
+    "checks": 80,
+    "asanUbsan": true,
+    "report": {
+      "path": "F:\\xlang-validation\\bson-linear-map-20261203\\linux-fLgFSl\\xlang-bson-MIjN3r.report.txt",
+      "bytes": 29003,
+      "sha256": "c3ed6c6aae475c62ee06dc36465529acd03b1704c304baa647c5e1d4ef831a2b"
+    },
+    "inputs": {
+      "path": "F:\\xlang-validation\\bson-linear-map-20261203\\linux-fLgFSl\\xlang-bson-MIjN3r.inputs.sha256",
+      "bytes": 5173,
+      "sha256": "4f213630ceb73c669aef18b9391bd383c82676ca71e5112fb4d35bd0370ebf19"
+    }
+  },
+  "ide": {
+    "checkedExistingEntries": 16,
+    "catalog": {
+      "path": "release/win_x64/data/commands.json",
+      "bytes": 21440706,
+      "sha256": "c9c7399a1113d3654d4f77e1cd83598a63a83861f999624e80fffa0b65ae21ca"
+    },
+    "changedByThisDelivery": false,
+    "globalGuard": {
+      "path": "F:/xlang-validation/bson-linear-map-20261203/catalog-guard.json",
+      "bytes": 135,
+      "sha256": "b0a35e1cdb0e6389c8be3b6a57ab5ed7815cb43b75e4b42f1a3a7e2dc9d9775f"
+    }
+  },
+  "map": {
+    "entries": 4096,
+    "legacyStepperCount": 8390656,
+    "newStepperCount": 4096,
+    "outputsChecked": true,
+    "nestedAliasAllocationFaults": 6,
+    "baseline": {
+      "path": "F:/xlang-validation/bson-linear-map-20261203/old-steps.txt",
+      "bytes": 138,
+      "sha256": "d3cb7c5949a0fd431ba2ae2411f540b2e5569a18cdbf5121d253e7992a1dbcc4"
+    },
+    "candidate": {
+      "path": "F:/xlang-validation/bson-linear-map-20261203/new-steps.txt",
+      "bytes": 130,
+      "sha256": "20bf5fade14248e96aa4465f8635122f52e7451f44944bf922b8bc187731abcc"
+    }
+  },
+  "externalInterop": {
+    "platform": "win_x64",
+    "implementation": "pymongo==4.10.1",
+    "output": {
+      "path": "F:/xlang-validation/bson-linear-map-20261203/windows-interop.txt",
+      "bytes": 138,
+      "sha256": "8cb016a6cd54036c9479b653c4614bb7d5f9cb96d6748c059538b796004acc4f"
+    }
+  },
+  "recovery": {
+    "packagePatch": {
+      "path": "dev\\extlibs\\bson\\map-order-20261203\\package.patch",
+      "bytes": 31051,
+      "sha256": "12f3fe6a739ee083c055f8ef19bc1f629321ef9dcbdcc3903dd27c9c0180ed57"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/bson-linear-map-20261203/bson-source-1e3cd6a55d994ebd9e4358c4d751f310.zip",
+      "bytes": 67719,
+      "sha256": "bcd0936489788a94094d7ba2ab1776ae5e5ddfa2aeddb00c789029ffa15c51b1"
+    },
+    "replayExact": true,
+    "zipRoundTripExact": true
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/bson-linear-map-20261203/site-1e3cd6a55d994ebd9e4358c4d751f310/extlibs/bson.html",
+    "bytes": 9613,
+    "sha256": "02430417740ff601fec788e14093d5e2a6466e860cd831a3215783210683e721"
+  },
+  "notes": [
+    "The native encoder retains the map backing once and iterates in stable insertion order; no extra map copy, original language value projection remains.",
+    "Nested aliases keep independent serialized occurrences; iterative read scopes are paired under allocation failures.",
+    "Windows retained the original package because the mandatory original RFS gate remains red.",
+    "No wall-clock speedup claim. Existing C ABI, BSON wire contract and XLang signatures remain unchanged."
+  ]
+}
