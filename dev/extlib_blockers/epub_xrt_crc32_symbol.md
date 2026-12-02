@@ -1,5 +1,11 @@
 # EPUB 复用 XRT CRC32 时的运行宿主符号阻断
 
+2026-12-03 关闭：原最小 C 源在当前 Windows JIT/AOT 和 Linux JIT 均退出 0。
+EPUB 改用 `xrtCrc32`，两平台整个包的 C/XLang JIT、独立构建和 GCC 路径均通过，
+生成物也通过 Python ZIP CRC 校验。见 [EPUB 验收](../extlibs/epub/qualification-20261203/README.md)。
+
+## 历史复现
+
 - 验证时间：2026-10-17；使用当前 `release/xl.exe` 和同工作树 `lib/xrt/xrt.h`。
 - 最小复现：从 `demo6` 运行 `release/xl.exe run dev/extlib_blockers/epub_xrt_crc32_symbol.c --inc-path lib/xrt`。
 - 期望：XRT 公开的 `xrtCrc32("123456789", 9)` 返回 `0xcbf43926`，进程退出 0。

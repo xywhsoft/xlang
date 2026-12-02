@@ -1,0 +1,137 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "epub",
+  "status": "G",
+  "installedOn": [
+    "win_x64",
+    "linux_x64"
+  ],
+  "externalPublishPerformed": false,
+  "mainlineModified": false,
+  "publicApiOrAbiChanged": false,
+  "closedBlockers": [
+    "M1 for EPUB: original central language metadata/chapters repro passed with direct public borrow path",
+    "CRC32 runtime symbol: original C probe Windows JIT/AOT and Linux JIT passed, package GCC/JIT/AOT passed on both platforms"
+  ],
+  "removedOwnedInputSnapshotsPerBuild": 2,
+  "xmlEmission": "append contiguous unchanged spans rather than individual bytes",
+  "timingClaimed": false,
+  "windows": {
+    "checks": 31,
+    "aotRuns": 7,
+    "buildAllocationFaultPoints": 27,
+    "fingerprintedInputs": 30,
+    "runtime": [
+      {
+        "path": "release/win_x64/xl.exe",
+        "size": 72704,
+        "sha256": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d"
+      },
+      {
+        "path": "release/win_x64/xl.dll",
+        "size": 15567872,
+        "sha256": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341"
+      },
+      {
+        "path": "release/win_x64/xlc.dll",
+        "size": 21868032,
+        "sha256": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+      }
+    ],
+    "gateReport": {
+      "path": "F:/xlang-validation/epub-qualification-20261203/windows-0d402bb95f0b4fbe960e16997924977d/gate.json",
+      "size": 6440,
+      "sha256": "280b71bbd8749cf416b71a66c492196b54fc7d002d9f09acee5e4d4f8a297a86"
+    },
+    "inputInventory": {
+      "path": "F:/xlang-validation/epub-qualification-20261203/windows-0d402bb95f0b4fbe960e16997924977d/inputs.json",
+      "size": 5063,
+      "sha256": "c33ee4569d5d40ea223da184f1c09ac665da43aa4c0bad5ec697fac63ca691d5"
+    }
+  },
+  "linux": {
+    "aotRuns": 7,
+    "buildAllocationFaultPoints": 24,
+    "asanUbsan": true,
+    "clockFaultInjection": true,
+    "fingerprintedInputs": 2091,
+    "runtime": [
+      {
+        "path": "release/linux_x64/xl",
+        "size": 47224,
+        "sha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862"
+      },
+      {
+        "path": "release/linux_x64/libxl.so",
+        "size": 16784568,
+        "sha256": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c"
+      },
+      {
+        "path": "release/linux_x64/libxlc.so",
+        "size": 22924760,
+        "sha256": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+      }
+    ],
+    "gateReport": {
+      "path": "F:/xlang-validation/epub-qualification-20261203/linux-iiz71E/gate.log",
+      "size": 12391,
+      "sha256": "4b157376b6b28d292aa9d5eff1a9b4c8dd8e9e216d2a2aa43bd830da7ef3f675"
+    },
+    "inputInventory": {
+      "path": "F:/xlang-validation/epub-qualification-20261203/linux-iiz71E/snapshot.sha256",
+      "size": 273946,
+      "sha256": "723ffcdfc05673a89e2d295bb7206cc8e52d6e68bfedbe48fd8442e748f85632"
+    },
+    "afterInventory": {
+      "path": "F:/xlang-validation/epub-qualification-20261203/linux-iiz71E/snapshot-after.log",
+      "size": 144304,
+      "sha256": "e54850dcba85ff75e1d9a41dd06fe2b9733728b3075578d8765173df225a5dcb"
+    }
+  },
+  "baselineAndCandidateExample": [
+    {
+      "path": "F:/xlang-validation/epub-qualification-20261203/baseline-c.epub",
+      "size": 2449,
+      "sha256": "327d58adf5ce7df78a2b8ab90a46815c7bad7ae31e9f347873a6eac4f70a2cf8"
+    },
+    {
+      "path": "F:/xlang-validation/epub-qualification-20261203/direct-c.epub",
+      "size": 2449,
+      "sha256": "327d58adf5ce7df78a2b8ab90a46815c7bad7ae31e9f347873a6eac4f70a2cf8"
+    }
+  ],
+  "ideCatalog": {
+    "publicRows": 3,
+    "unchanged": {
+      "path": "release/win_x64/data/commands.json",
+      "size": 21440706,
+      "sha256": "c9c7399a1113d3654d4f77e1cd83598a63a83861f999624e80fffa0b65ae21ca"
+    }
+  },
+  "packagePatch": {
+    "path": "dev/extlibs/epub/qualification-20261203/package.patch",
+    "size": 32988,
+    "sha256": "398207ff8f491bd4e4f06decb316792f796a9a098484254ddcd2e3e069843041"
+  },
+  "patchReplayVerified": true,
+  "releaseArchive": {
+    "path": "F:/xlang-validation/epub-qualification-20261203/epub.zip",
+    "size": 31640,
+    "sha256": "57e9435457533d34615d3bc01bedbd01155236f4631f236a3c12042dcf6e9c4c"
+  },
+  "archiveVerified": true,
+  "archiveIncludes": [
+    "extlibs/epub",
+    "extlibs/_common/xl_value_read_wire.h",
+    "examples/extlibs/data_format/epub.xl"
+  ],
+  "siteCandidate": {
+    "path": "F:/xlang-validation/epub-qualification-20261203/site/extlibs/epub.html",
+    "size": 2883,
+    "sha256": "b4064ccdde1156c5b5a85f98812db35a6ea9baff6af023f5c69a845abc659754"
+  },
+  "documentationOnlyAfterGate": [
+    "docs/site.html"
+  ]
+}

@@ -1,0 +1,538 @@
+diff --git a/xlang.package.json b/xlang.package.json
+index 4c9ed6fa700418fc0f1714f2396115a89569f33d..974b15e0c406cb78d35d9b7e15b3fcb99c6c8c9d 100644
+GIT binary patch
+delta 153
+zcmeBVTf@FVi>bb-G_NExH#N92Hz_}-SjkEuTB#x@EHS4v)hWNID8D?+P)SDtCKQyK
+znBtV0o|%Us>YA5=A?8?uA>@_`Ru`+o%cTGYlhv7gS)GHNjg2PPG099WVVVj6sd_O3
+
+delta 15
+WcmZ3(-pRH>i)r#2Ca=lj%u@j<{sim*
+
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -34 +34,2 @@ epub.build("book.epub", meta, chapters)</code></pre>
+-    <p>适合纯文本手册；不解析完整 Markdown，也不打包图片、CSS 或字体。缺省修改时间需要有效系统时钟；时钟失败时构建报错且不写目标文件。显式修改时间按真实日历校验，非法日期不会覆盖已有文件；C/XLang 回归包含闰日正例和 2 月 30 日负例。生成和读取上限均为 8 MiB；生成单段内容或累积 ZIP 超限、读取超限均报范围错误，生成失败不覆盖已有文件。元数据与章节文本按 XML 1.0 字符范围校验，元数据、章节标题及语言属性中的 Tab/LF/CR 使用字符引用保留原值，章节正文仍按分段规则处理；路径和条目名中的内嵌 NUL 会被拒绝。C 构建结果使用与 XLang <code>int</code> 一致的 <code>int64_t</code>。C 教学范例可直接使用 <code>xl run release/extlibs/epub/examples/basic.c</code>；Linux 门禁核对它与 GCC 分离编译生成的 EPUB 字节一致。Windows/Linux 门禁均检查 C/XLang 边界、双语同字节 EPUB，并用 Python 标准库验证 ZIP CRC、容器、manifest、spine 和 XHTML；Linux 另有时钟故障注入及 C ASan/UBSan。固定范例检查不替代全面 EPUBCheck 认证；完整 AOT 仍待主线缺符号修复。C 接口及验收范围见包内 README。</p>
++    <p>适合纯文本手册；不解析完整 Markdown，也不打包图片、CSS 或字体。显式修改时间按真实日历校验；省略时依赖系统时钟。生成和读取上限均为 8 MiB；生成失败不覆盖已有文件。路径和条目名拒绝内嵌 NUL，元数据及章节文本按 XML 1.0 字符范围校验。元数据与章节直接从只读容器视图读取，归档 CRC32 复用 XRT。</p>
++    <p>发布目录内可用 <code>xl run extlibs/epub/examples/basic.c</code> 运行同内容的 C 范例。包门禁核对 GCC、JIT 和独立程序的双语输出，并由 Python 验证 ZIP CRC、目录、元数据及 XHTML 字节。Linux 另有时钟故障注入及 C ASan/UBSan；固定纯文本范例不替代对任意 EPUB 的验证。详见包内 README。</p>
+diff --git a/epub_internal.h b/epub_internal.h
+--- a/epub_internal.h
++++ b/epub_internal.h
+@@ -6,0 +7,3 @@
++#ifndef XRT_MODULE_CRC32
++#define XRT_MODULE_CRC32
++#endif
+diff --git a/epub_native.c b/epub_native.c
+--- a/epub_native.c
++++ b/epub_native.c
+@@ -3,0 +4,5 @@
++#ifdef XL_VALUE_READ_WIRE_ONLY
++#include "../_common/xl_value_read_wire.h"
++#else
++#include <xl_value_read.h>
++#endif
+@@ -27 +32 @@ static int xep_xml_text_valid(xstrview text) {
+-static int xep_field(const xvalue *object, const char *key, int required,
++static int xep_field(const XL_ValueReadV1 *object, xstrview key, int required,
+@@ -29,2 +34,2 @@ static int xep_field(const xvalue *object, const char *key, int required,
+-    xvalue *value = xrtValueObjectGet(object, (xstrview){key, strlen(key)});
+-    if (value == NULL) {
++    XL_ValueBorrowV1 value = xlValueReadFindV1(object, key);
++    if (value.kind == XVALUE_NULL && value.ref == NULL) {
+@@ -32 +37 @@ static int xep_field(const xvalue *object, const char *key, int required,
+-        return !required;
++        return !required && xrtGetError() == NULL;
+@@ -34,3 +39,12 @@ static int xep_field(const xvalue *object, const char *key, int required,
+-    if (!xrtValueGetString(value, out) || (required && out->Size == 0) ||
+-        !xep_xml_text_valid(*out)) return 0;
+-    return 1;
++    if (value.kind != XVALUE_STRING) return 0;
++    *out = value.data.text;
++    return (!required || out->Size != 0) && xep_xml_text_valid(*out);
++}
++
++static int xep_open(XL_ValueBorrowV1 input, xvaluetype kind, XL_ValueReadV1 *view) {
++    /* 容器的公开类型由视图确认；投影值本身可能是句柄。 */
++    if (input.kind == XVALUE_ARRAY || input.kind == XVALUE_OBJECT || input.kind == XVALUE_HANDLE) {
++        if (xlValueReadBeginV1(input, view) && view->kind == kind) return 1;
++    }
++    xep_error("invalid EPUB metadata or chapter");
++    return 0;
+@@ -40 +54 @@ static int xep_xml(xbuffer *out, xstrview text) {
+-    size_t i;
++    size_t i, start = 0;
+@@ -55,0 +70 @@ static int xep_xml(xbuffer *out, xstrview text) {
++            if (i > start && !xep_append(out, text.Data + start, i - start)) return 0;
+@@ -57 +72,2 @@ static int xep_xml(xbuffer *out, xstrview text) {
+-        } else if (!xep_append(out, text.Data + i, 1)) return 0;
++            start = i + 1;
++        }
+@@ -59 +75 @@ static int xep_xml(xbuffer *out, xstrview text) {
+-    return 1;
++    return start == text.Size || xep_append(out, text.Data + start, text.Size - start);
+@@ -169,0 +186 @@ int64_t xep_build(const char *path, xvalue *meta, xvalue *chapters) {
++    XL_ValueReadV1 metadata = {0}, sequence = {0}, chapter = {0};
+@@ -172 +189 @@ int64_t xep_build(const char *path, xvalue *meta, xvalue *chapters) {
+-    int64_t count, i;
++    size_t count, i;
+@@ -175,9 +192,9 @@ int64_t xep_build(const char *path, xvalue *meta, xvalue *chapters) {
+-    if (path == NULL || path[0] == 0 || meta == NULL ||
+-        xrtValueType(meta) != XVALUE_OBJECT || chapters == NULL ||
+-        xrtValueType(chapters) != XVALUE_ARRAY ||
+-        (count = xrtValueCount(chapters)) < 1 || count > 100 ||
+-        !xep_field(meta, "title", 1, &title) ||
+-        !xep_field(meta, "identifier", 1, &identifier) ||
+-        !xep_field(meta, "language", 1, &language) ||
+-        !xep_field(meta, "author", 0, &author) ||
+-        !xep_field(meta, "modified", 0, &modified)) goto invalid;
++    if (path == NULL || path[0] == 0 ||
++        !xep_open(xlValueBorrowV1(meta), XVALUE_OBJECT, &metadata) ||
++        !xep_open(xlValueBorrowV1(chapters), XVALUE_ARRAY, &sequence) ||
++        (count = sequence.count) < 1 || count > 100 ||
++        !xep_field(&metadata, XRT_STR_LITERAL("title"), 1, &title) ||
++        !xep_field(&metadata, XRT_STR_LITERAL("identifier"), 1, &identifier) ||
++        !xep_field(&metadata, XRT_STR_LITERAL("language"), 1, &language) ||
++        !xep_field(&metadata, XRT_STR_LITERAL("author"), 0, &author) ||
++        !xep_field(&metadata, XRT_STR_LITERAL("modified"), 0, &modified)) goto invalid;
+@@ -203 +220 @@ int64_t xep_build(const char *path, xvalue *meta, xvalue *chapters) {
+-        xvalue *chapter = xrtValueArrayAt(chapters, i);
++        XL_ValueBorrowV1 item_value = xlValueReadAtV1(&sequence, i, NULL);
+@@ -207,3 +224,3 @@ int64_t xep_build(const char *path, xvalue *meta, xvalue *chapters) {
+-        if (chapter == NULL || xrtValueType(chapter) != XVALUE_OBJECT ||
+-            !xep_field(chapter, "title", 1, &chapter_title) ||
+-            !xep_field(chapter, "text", 0, &chapter_text) ||
++        if (!xep_open(item_value, XVALUE_OBJECT, &chapter) ||
++            !xep_field(&chapter, XRT_STR_LITERAL("title"), 1, &chapter_title) ||
++            !xep_field(&chapter, XRT_STR_LITERAL("text"), 0, &chapter_text) ||
+@@ -222,0 +240 @@ int64_t xep_build(const char *path, xvalue *meta, xvalue *chapters) {
++        if (!xlValueReadEndV1(&chapter)) goto invalid;
+@@ -240,0 +259,2 @@ int64_t xep_build(const char *path, xvalue *meta, xvalue *chapters) {
++    /* 目录/章节已写完；落盘不需要继续持有调用方的数据。 */
++    if (!xlValueReadEndV1(&sequence) || !xlValueReadEndV1(&metadata)) goto invalid;
+@@ -247,0 +268,3 @@ done:
++    (void)xlValueReadEndV1(&chapter);
++    (void)xlValueReadEndV1(&sequence);
++    (void)xlValueReadEndV1(&metadata);
+diff --git a/epub_zip.c b/epub_zip.c
+--- a/epub_zip.c
++++ b/epub_zip.c
+@@ -40,14 +39,0 @@ static uint32 xep_get32(const unsigned char *data) {
+-/* 每个归档最多 8 MiB；按字节计算避免初始化全局可变 CRC 表。 */
+-static uint32 xep_crc(const unsigned char *data, size_t size) {
+-    uint32 value = 0xffffffffu;
+-    size_t i;
+-    for (i = 0; i < size; ++i) {
+-        unsigned j;
+-        value ^= data[i];
+-        for (j = 0; j < 8; ++j) {
+-            value = (value >> 1) ^ ((value & 1u) ? 0xedb88320u : 0);
+-        }
+-    }
+-    return ~value;
+-}
+-
+@@ -70 +56 @@ int xep_archive_add(XepArchive *archive, const char *name,
+-    entry->crc = xep_crc((const unsigned char *)data, size);
++    entry->crc = xrtCrc32(data, size);
+@@ -164 +150 @@ void *xep_read_entry(const char *path, const char *name) {
+-                xep_crc(zip + data_start, len) != crc) goto invalid;
++                xrtCrc32(zip + data_start, len) != crc) goto invalid;
+diff --git a/examples/basic.c b/examples/basic.c
+--- a/examples/basic.c
++++ b/examples/basic.c
+@@ -2,0 +3,2 @@
++#define XL_VALUE_READ_WIRE_ONLY
++#define XL_VALUE_READ_WIRE_IMPLEMENTATION
+diff --git a/examples/README.md b/examples/README.md
+new file mode 100644
+--- /dev/null
++++ b/examples/README.md
+@@ -0,0 +1,18 @@
++# EPUB 双语范例
++
++两个示例用固定的 UTF-8 标题、章节与修改时间生成同一份 EPUB。
++从仓库根目录运行：
++
++```powershell
++./release/win_x64/xl.exe run release/win_x64/extlibs/epub/examples/basic.c
++./release/win_x64/xl.exe run release/win_x64/examples/extlibs/data_format/epub.xl
++```
++
++Linux 将 `win_x64/xl.exe` 换为 `linux_x64/xl`，源路径的 `win_x64` 换为 `linux_x64`。
++两次输出都与 [固定结果](basic.expected.txt) 一致。不传参数时各自清理临时文件；
++加 `-- <输出文件.epub>` 可保留电子书，便于用阅读器或 EPUBCheck 检查。
++
++C 范例用 `xrtValueRelease` 释放输入，`xep_read_entry` 的结果由 `xrtFree` 释放。
++`xl run` 或 `xl build` 编译单个 C 文件时包含包内实现；GCC 分离编译时给包源码
++定义 `XL_VALUE_READ_WIRE_ONLY`，在一个 XRT 实现单元内提供 `_common/xl_value_read_wire.h`
++的实现。包门禁展示了该构建方式，并校验 C/XLang 生成物逐字节相同。
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -3,16 +2,0 @@
+-2026-10-26：Windows/Linux 默认门禁现将公开 C 范例的独立 EXE
+-构建、运行和 Python `zipfile`/XML 检查放在 XLang 用例之前。
+-两平台的严格 C 边界、C 直跑与 C AOT 均通过；生成 EPUB
+-逐字节一致，外部检查覆盖 mimetype、目录、元数据、spine、
+-导航及章节。随后首个 XLang 用例仍因语言创建的 `var` 字典和
+-章节数组无法投影到原生 `xvalue` 而失败。此改动只补 C 发布路径
+-的验收，不解除完整双语/AOT 阻断。
+-
+-**当前发布门禁未通过。** 2026-10-24 从当前源码重建 Windows 发布版后，
+-默认 `test/check.ps1` 的严格 C 边界通过，但首个 XLang 用例
+-`test/cases/extlib_epub.xl` 在把合法的语言字典和章节数组传给
+-`epub.build` 时报告 `ValueError: invalid EPUB metadata or chapter`。
+-原生 `xep_build` 要求 XRT object/array，公开签名却接收两个 `var`；
+-这与已登记的 foreign 容器投影故障同形，尚未证明内部根因完全相同。
+-完整 XLang/AOT 门禁未签收；修复共享边界后须重跑默认门禁。
+-
+@@ -53 +37,4 @@ C 构建结果使用 `int64_t`，与 XLang `int` 的 ABI 一致；公开头可
+-从仓库根目录运行：
++`build` 通过公开只读视图直接读取输入字典和章节数组，包括类型化容器。
++不为此创建整棵快照；归档本身仍使用缓冲区并由 XRT 原子写出。ZIP CRC32
++使用 XRT；XML 转义按连续片段写入。参见 [C/XLang 对照范例](examples/README.md)。
++从仓库根目录运行完整门禁（需要 GCC 和 Python 3）：
+@@ -56,11 +43,5 @@ C 构建结果使用 `int64_t`，与 XLang `int` 的 ABI 一致；公开头可
+-.\release\extlibs\epub\test\check.ps1 -SkipAot
+-.\release\xl.exe run release\extlibs\epub\examples\basic.c
+-.\release\xl.exe run test\cases\extlib_epub.xl
+-.\release\xl.exe run test\cases\extlib_epub_boundaries.xl
+-.\release\xl.exe run release\extlibs\epub\test\ffi_boundaries.xl
+-powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Package epub -Source release\extlibs\epub\test\test_epub.c
+-bash release/extlibs/epub/test/check.sh
+-.\release\xl.exe build release\extlibs\epub\test\aot_core.xl -o build\test\epub_aot_core.exe
+-.\build\test\epub_aot_core.exe
+-.\release\xl.exe run release\examples\extlibs\epub.xl
+-powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Package epub -Source release\extlibs\epub\examples\basic.c
++powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/epub/test/check.ps1
++```
++
++```sh
++bash release/linux_x64/extlibs/epub/test/check.sh
+@@ -69,3 +50,5 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Pack
+-C 教学范例在 TCC 单文件运行时包含包内两份实现；正式包清单和 GCC
+-构建仍分别编译这些源文件。Linux 包级门禁将两种 C 构建生成的 EPUB
+-逐字节比较，并与 XLang 范例的输出和生成物对照。
++门禁核对 XLang 和 C（GCC 分离编译、`xl run`、独立编译结果）的输出和
++归档字节，再由 Python 分别解析 ZIP、CRC、目录、元数据和 XHTML。故障注入
++逐点检查旧文件保持和借用释放；Linux 另有时钟注入与 ASan/UBSan。
++
++## 历史验证
+@@ -73 +56 @@ C 教学范例在 TCC 单文件运行时包含包内两份实现；正式包清
+-历史包级验证还包括 Python 标准库的独立 ZIP CRC/XML 解析、100/101 章边界、4 KiB 长行、损坏中央目录、分配失败与旧文件保持、Windows 严格 GCC 及 Linux ASan/UBSan。此前 C/xlang 范例输出一致。旧发布物的完整边界 AOT 曾因主线 `xl6ValueDataSnapshotV1` 缺符号无法链接，见 `dev/extlib_blockers/text_snapshot_link.md`；当前默认门禁先在上述容器输入处失败，不能据旧结论签收。
++以下记录只描述各自日期的宿主；其中旧快照符号缺失不再适用于本包。
+@@ -105,14 +88 @@ EPUBCheck 认证；完整 AOT 仍受主线共享缺符号阻断。
+-独立格式验证可使用 [EPUBCheck 5.4.0](https://github.com/w3c/epubcheck/releases/tag/v5.4.0)。从仓库根目录运行以下命令，将 `<epubcheck.jar>` 换为本机解压后的路径，并保持发行包的 `lib` 目录与 jar 同级：
+-
+-```powershell
+-.\release\xl.exe build release\extlibs\epub\examples\basic.c release\extlibs\epub\epub_native.c release\extlibs\epub\epub_zip.c --inc-path lib\xrt --inc-path release\extlibs\epub\include -o build\test\epub_basic.exe
+-.\build\test\epub_basic.exe build\test\epub_c.epub
+-.\release\xl.exe build release\extlibs\epub\test\test_epub.c release\extlibs\epub\epub_native.c release\extlibs\epub\epub_zip.c --inc-path lib\xrt --inc-path release\extlibs\epub\include -o build\test\epub_test.exe
+-.\build\test\epub_test.exe build\test\epub_100.epub
+-.\release\xl.exe run release\examples\extlibs\epub.xl -- build\test\epub_xl.epub
+-java -jar <epubcheck.jar> build\test\epub_c.epub
+-java -jar <epubcheck.jar> build\test\epub_100.epub
+-java -jar <epubcheck.jar> build\test\epub_xl.epub
+-```
+-
+-范例在提供输出路径时保留文件；不传路径时仍删除临时文件。验证产物放在 `build/test`，不随包发布。
++独立格式验证可使用 [EPUBCheck 5.4.0](https://github.com/w3c/epubcheck/releases/tag/v5.4.0)。见范例目录的保留输出用法；该验证不作为默认门禁的外部依赖。
+diff --git a/src/epub.xl b/src/epub.xl
+--- a/src/epub.xl
++++ b/src/epub.xl
+@@ -1,2 +0,0 @@
+-// Explicit language-data to XRT wire-data boundary; one owned projection per native call.
+-extern "xl6ForeignDataSnapshotV1" func __epub_wire_data(var value) as var
+@@ -19 +17 @@ export func build(string path, var meta, var chapters) as int
+-    int size = __epub_build(path, __epub_wire_data(meta), __epub_wire_data(chapters))
++    int size = __epub_build(path, meta, chapters)
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -1 +1 @@
+-param([switch]$SkipAot)
++param([switch]$SkipAot, [string]$WorkRoot, [string]$Report)
+@@ -5,3 +5,4 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
+-$xl = Join-Path $root 'release/xl.exe'
+-$runner = Join-Path $root 'tools/run_extlib_c.ps1'
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
++$release = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../..')).Path
++$pkg = Join-Path $release 'extlibs/epub'
++$xl = Join-Path $release 'xl.exe'
+@@ -10 +11 @@ $python = (Get-Command python -CommandType Application -ErrorAction Stop | Selec
+-$manifest = Get-Content -LiteralPath (Join-Path $root 'release/extlibs/epub/xlang.package.json') -Raw | ConvertFrom-Json
++$manifest = Get-Content -LiteralPath "$pkg/xlang.package.json" -Raw | ConvertFrom-Json
+@@ -12 +13,5 @@ $moduleFlags = @($manifest.artifact.xrtModules | ForEach-Object { "-D$_" })
+-$work = Join-Path ([IO.Path]::GetTempPath()) ('xlang-epub-' + [guid]::NewGuid().ToString('N'))
++if (!$WorkRoot) { $WorkRoot = [IO.Path]::GetTempPath() }
++[void][IO.Directory]::CreateDirectory($WorkRoot)
++$WorkRoot = (Resolve-Path -LiteralPath $WorkRoot).Path
++$work = Join-Path $WorkRoot ('xlang-epub-' + [guid]::NewGuid().ToString('N'))
++[void][IO.Directory]::CreateDirectory($work)
+@@ -15 +20 @@ $xlBook = Join-Path $work 'xlang.epub'
+-$expected = (Get-Content -LiteralPath (Join-Path $root 'release/extlibs/epub/examples/basic.expected.txt') `
++$expected = (Get-Content -LiteralPath "$pkg/examples/basic.expected.txt" `
+@@ -16,0 +22,2 @@ $expected = (Get-Content -LiteralPath (Join-Path $root 'release/extlibs/epub/exa
++$results = [System.Collections.Generic.List[object]]::new()
++. (Join-Path $root 'tools/extlib_smoke_process.ps1')
+@@ -18,2 +25,2 @@ $expected = (Get-Content -LiteralPath (Join-Path $root 'release/extlibs/epub/exa
+-function Confirm-Output([string] $name, [string[]] $lines) {
+-    if ([string]::Join("`n", $lines) -cne $expected) {
++function Confirm-Output([string] $name, [string] $text) {
++    if ($text -cne $expected) {
+@@ -23,0 +31,8 @@ function Confirm-Output([string] $name, [string[]] $lines) {
++function Run([string]$name, [string]$program, [string[]]$arguments, [string]$directory = $root) {
++    $result = Invoke-ExtlibSmokeProcess $program $arguments $directory 180 @{ TMP=$work; TEMP=$work }
++    $results.Add([pscustomobject]@{name=$name; result=$result})
++    if ($result.status -ne 'pass') { throw "${name}: $($result.status), exit $($result.exitCode)`n$($result.stdout)`n$($result.stderr)" }
++    Write-Host "[epub] ${name}: PASS"
++    return $result.stdout.Replace("`r`n", "`n").TrimEnd("`n")
++}
++
+@@ -26,13 +41,16 @@ try {
+-    & $gcc -std=c11 -Wall -Wextra -Werror -fsyntax-only '-Ilib/xrt' `
+-        '-Irelease/extlibs/epub/include' @moduleFlags `
+-        release/extlibs/epub/epub_native.c release/extlibs/epub/epub_zip.c
+-    if ($LASTEXITCODE -ne 0) { throw 'epub manifest macro compile failed' }
+-    & $gcc -std=c11 -Wall -Wextra -Werror -fsyntax-only '-Ilib/xrt' `
+-        '-Irelease/extlibs/epub/include' release/extlibs/epub/test/abi_contract.c
+-    if ($LASTEXITCODE -ne 0) { throw 'epub C ABI contract failed' }
+-
+-    & $runner -Package epub -Source release/extlibs/epub/test/test_epub.c
+-    if ($LASTEXITCODE -ne 0) { throw 'epub C boundaries failed' }
+-    [void][IO.Directory]::CreateDirectory($work)
+-    $cLines = @(& $xl run release/extlibs/epub/examples/basic.c -- $cBook)
+-    if ($LASTEXITCODE -ne 0) { throw 'epub direct C example failed' }
++    $flags = @('-std=gnu11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt',"-I$pkg/include","-I$release/include")
++    $native = @("$pkg/epub_native.c", "$pkg/epub_zip.c")
++    $links = @('-lws2_32','-ladvapi32','-liphlpapi','-lm')
++    $null = Run 'C manifest macros' $gcc ($flags + @('-fsyntax-only') + $moduleFlags + $native)
++    $null = Run 'C ABI contract' $gcc ($flags + @('-fsyntax-only', "$pkg/test/abi_contract.c"))
++    $runtime = Join-Path $work 'runtime.o'
++    $null = Run 'C XRT runtime compile' $gcc ($flags + @('-c', "$pkg/test/xrt_runtime.c", '-o', $runtime))
++    $tests = Join-Path $work 'test.exe'
++    $wireFlags = $flags + @('-DXL_VALUE_READ_WIRE_ONLY') + $native
++    $null = Run 'C boundaries compile' $gcc ($wireFlags + @("$pkg/test/test_epub.c", $runtime, '-o', $tests) + $links)
++    $null = Run 'C boundaries' $tests @((Join-Path $work 'boundary.epub'))
++    $gccExample = Join-Path $work 'c_example.exe'
++    $gccBook = Join-Path $work 'gcc.epub'
++    $null = Run 'C GCC example compile' $gcc ($wireFlags + @("$pkg/examples/basic.c", $runtime, '-o', $gccExample) + $links)
++    Confirm-Output 'C GCC example' (Run 'C GCC example' $gccExample @($gccBook))
++    $cLines = Run 'C direct example' $xl @('run', "$pkg/examples/basic.c", '--', $cBook)
+@@ -43,4 +61,2 @@ try {
+-        & $xl build release/extlibs/epub/examples/basic.c -o $cAot
+-        if ($LASTEXITCODE -ne 0) { throw 'epub C example AOT build failed' }
+-        $cAotLines = @(& $cAot $cAotBook)
+-        if ($LASTEXITCODE -ne 0) { throw 'epub C example AOT run failed' }
++        $null = Run 'C example AOT build' $xl @('build', "$pkg/examples/basic.c", '-o', $cAot)
++        $cAotLines = Run 'C example AOT' $cAot @($cAotBook)
+@@ -48,2 +64 @@ try {
+-        & $python -I release/extlibs/epub/test/check_external.py $cBook $cAotBook
+-        if ($LASTEXITCODE -ne 0) { throw 'epub C AOT ZIP/XML check failed' }
++        $null = Run 'C AOT ZIP/XML check' $python @('-I', "$pkg/test/check_external.py", $cBook, $cAotBook)
+@@ -50,0 +66 @@ try {
++    [void][IO.Directory]::CreateDirectory((Join-Path $work 'build/test'))
+@@ -52,4 +68,4 @@ try {
+-        'test/cases/extlib_epub.xl',
+-        'test/cases/extlib_epub_boundaries.xl',
+-        'release/extlibs/epub/test/ffi_boundaries.xl',
+-        'release/extlibs/epub/test/output_limit.xl'
++        "$root/test/cases/extlib_epub.xl",
++        "$root/test/cases/extlib_epub_boundaries.xl",
++        "$pkg/test/ffi_boundaries.xl",
++        "$pkg/test/output_limit.xl"
+@@ -57,2 +73,7 @@ try {
+-        & $xl run $source
+-        if ($LASTEXITCODE -ne 0) { throw "epub XLang test failed: $source" }
++        $name = [IO.Path]::GetFileNameWithoutExtension($source)
++        $jit = Run "XLang JIT $name" $xl @('run', $source) $work
++        if (!$SkipAot) {
++            $exe = Join-Path $work "$name.exe"
++            $null = Run "XLang AOT build $name" $xl @('build', $source, '-o', $exe)
++            if ((Run "XLang AOT $name" $exe @() $work) -cne $jit) { throw "$name AOT output differs" }
++        }
+@@ -61,2 +82,2 @@ try {
+-    $xlLines = @(& $xl run release/examples/extlibs/epub.xl -- $xlBook)
+-    if ($LASTEXITCODE -ne 0) { throw 'epub XLang example failed' }
++    $exampleSource = Join-Path $release 'examples/extlibs/data_format/epub.xl'
++    $xlLines = Run 'XLang example' $xl @('run', $exampleSource, '--', $xlBook)
+@@ -65,2 +86,2 @@ try {
+-    & $python -I release/extlibs/epub/test/check_external.py $cBook $xlBook
+-    if ($LASTEXITCODE -ne 0) { throw 'epub independent ZIP/XML check failed' }
++    $null = Run 'C GCC and direct C ZIP/XML check' $python @('-I', "$pkg/test/check_external.py", $gccBook, $cBook)
++    $null = Run 'C and XLang ZIP/XML check' $python @('-I', "$pkg/test/check_external.py", $cBook, $xlBook)
+@@ -70,5 +91,2 @@ try {
+-        & $xl build release/extlibs/epub/test/aot_core.xl -o $core
+-        if ($LASTEXITCODE -ne 0) { throw 'epub core AOT build failed' }
+-        & $core
+-        if ($LASTEXITCODE -ne 0) { throw 'epub core AOT run failed' }
+-        Write-Output 'epub core AOT: PASS'
++        $null = Run 'XLang core AOT build' $xl @('build', "$pkg/test/aot_core.xl", '-o', $core)
++        $null = Run 'XLang core AOT' $core @()
+@@ -78,4 +96,2 @@ try {
+-        & $xl build release/examples/extlibs/epub.xl -o $example
+-        if ($LASTEXITCODE -ne 0) { throw 'epub example AOT build failed' }
+-        $aotLines = @(& $example $aotBook)
+-        if ($LASTEXITCODE -ne 0) { throw 'epub example AOT run failed' }
++        $null = Run 'XLang example AOT build' $xl @('build', $exampleSource, '-o', $example)
++        $aotLines = Run 'XLang example AOT' $example @($aotBook)
+@@ -83,3 +99 @@ try {
+-        & $python -I release/extlibs/epub/test/check_external.py $cBook $aotBook
+-        if ($LASTEXITCODE -ne 0) { throw 'epub AOT EPUB differs from C example' }
+-        Write-Output 'epub AOT/C example parity: PASS'
++        $null = Run 'AOT and C ZIP/XML check' $python @('-I', "$pkg/test/check_external.py", $cBook, $aotBook)
+@@ -90,2 +104,3 @@ try {
+-    $resolvedTemp = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\') + '\'
+-    $resolvedWork = [IO.Path]::GetFullPath($work)
++    if ($Report) { [IO.File]::WriteAllText([IO.Path]::GetFullPath($Report), (ConvertTo-Json -Depth 8 -InputObject @($results.ToArray()))) }
++    $resolvedTemp = $WorkRoot.TrimEnd('\') + '\'
++    $resolvedWork = (Resolve-Path -LiteralPath $work).Path
+@@ -93 +108,2 @@ try {
+-        -not [IO.Path]::GetFileName($resolvedWork).StartsWith('xlang-epub-')) {
++        -not [IO.Path]::GetFileName($resolvedWork).StartsWith('xlang-epub-') -or
++        ((Get-Item -LiteralPath $resolvedWork).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -4 +4,2 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++runtime=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd)
++root=$(cd -- "$runtime/../.." && pwd)
+@@ -5,0 +7,3 @@ cd "$root"
++pkg="$runtime/extlibs/epub"
++xl="$runtime/xl"
++example="$runtime/examples/extlibs/data_format/epub.xl"
+@@ -10 +14 @@ flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror
+-       -Ilib/xrt -Irelease/extlibs/epub/include
++       -Ilib/xrt -I"$pkg/include" -I"$runtime/include" -DXL_VALUE_READ_WIRE_ONLY
+@@ -16 +20 @@ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+-"$cc" "${flags[@]}" -fsyntax-only -DXRT_MODULE_BUFFER \
++"$cc" "${flags[@]}" -fsyntax-only -DXRT_MODULE_BUFFER -DXRT_MODULE_CRC32 \
+@@ -19,3 +23,3 @@ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+-    release/extlibs/epub/epub_native.c release/extlibs/epub/epub_zip.c
+-"$cc" "${flags[@]}" -fsyntax-only release/extlibs/epub/test/abi_contract.c
+-"$cc" "${flags[@]}" -c release/extlibs/epub/test/xrt_runtime.c \
++    "$pkg/epub_native.c" "$pkg/epub_zip.c"
++"$cc" "${flags[@]}" -fsyntax-only "$pkg/test/abi_contract.c"
++"$cc" "${flags[@]}" -c "$pkg/test/xrt_runtime.c" \
+@@ -23,2 +27,2 @@ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+-"$cc" "${flags[@]}" release/extlibs/epub/test/test_epub.c \
+-    release/extlibs/epub/epub_native.c release/extlibs/epub/epub_zip.c \
++"$cc" "${flags[@]}" "$pkg/test/test_epub.c" \
++    "$pkg/epub_native.c" "$pkg/epub_zip.c" \
+@@ -27,2 +31,2 @@ timeout 90s "$work/test_epub" "$work/book.epub"
+-"$cc" "${flags[@]}" release/extlibs/epub/examples/basic.c \
+-    release/extlibs/epub/epub_native.c release/extlibs/epub/epub_zip.c \
++"$cc" "${flags[@]}" "$pkg/examples/basic.c" \
++    "$pkg/epub_native.c" "$pkg/epub_zip.c" \
+@@ -32,2 +36,2 @@ timeout 30s "$work/epub_example" "$work/c.epub" > "$work/example_c.txt"
+-if [[ ! -x release/xl ]]; then
+-    printf 'missing Linux release/xl for EPUB XLang gate\n' >&2
++if [[ ! -x $xl ]]; then
++    printf 'missing Linux xl for EPUB XLang gate\n' >&2
+@@ -36 +40 @@ fi
+-timeout 30s release/xl run release/extlibs/epub/examples/basic.c -- \
++timeout 30s "$xl" run "$pkg/examples/basic.c" -- \
+@@ -40 +44 @@ cmp "$work/c.epub" "$work/c_direct.epub"
+-timeout 180s release/xl build release/extlibs/epub/examples/basic.c -o "$work/c_aot"
++timeout 180s "$xl" build "$pkg/examples/basic.c" -o "$work/c_aot"
+@@ -47,6 +51,12 @@ fi
+-python3 -I release/extlibs/epub/test/check_external.py "$work/c.epub" "$work/c_aot.epub"
+-timeout 90s release/xl run test/cases/extlib_epub.xl
+-timeout 90s release/xl run test/cases/extlib_epub_boundaries.xl
+-timeout 90s release/xl run release/extlibs/epub/test/ffi_boundaries.xl
+-timeout 90s release/xl run release/extlibs/epub/test/output_limit.xl
+-timeout 90s release/xl run release/examples/extlibs/epub.xl -- "$work/xlang.epub" > "$work/example_xl.txt"
++python3 -I "$pkg/test/check_external.py" "$work/c.epub" "$work/c_aot.epub"
++mkdir -p "$work/build/test"
++for source in "$root/test/cases/extlib_epub.xl" "$root/test/cases/extlib_epub_boundaries.xl" \
++    "$pkg/test/ffi_boundaries.xl" "$pkg/test/output_limit.xl" "$pkg/test/aot_core.xl"; do
++    name=$(basename "$source" .xl)
++    (cd "$work" && timeout 90s "$xl" run "$source") > "$work/$name.jit.txt"
++    timeout 180s "$xl" build "$source" -o "$work/$name"
++    (cd "$work" && timeout 90s "$work/$name") > "$work/$name.aot.txt"
++    diff -u "$work/$name.jit.txt" "$work/$name.aot.txt"
++    printf 'epub %s JIT/AOT: PASS\n' "$name"
++done
++timeout 90s "$xl" run "$example" -- "$work/xlang.epub" > "$work/example_xl.txt"
+@@ -54,2 +64,5 @@ diff -u "$work/example_c.txt" "$work/example_xl.txt"
+-
+-python3 -I release/extlibs/epub/test/check_external.py "$work/c.epub" "$work/xlang.epub"
++timeout 180s "$xl" build "$example" -o "$work/xlang_aot"
++timeout 90s "$work/xlang_aot" "$work/xlang_aot.epub" > "$work/example_xl_aot.txt"
++diff -u "$work/example_c.txt" "$work/example_xl_aot.txt"
++python3 -I "$pkg/test/check_external.py" "$work/c.epub" "$work/xlang.epub"
++python3 -I "$pkg/test/check_external.py" "$work/c.epub" "$work/xlang_aot.epub"
+diff --git a/test/ffi_boundaries.xl b/test/ffi_boundaries.xl
+--- a/test/ffi_boundaries.xl
++++ b/test/ffi_boundaries.xl
+@@ -34,0 +35,24 @@ func checkBoundaries(string outputPath)
++
++    // 静态字符串槽、嵌套字典和同一字典的多次出现都直接读取。
++    dict<string> typedMeta = {"title": "借用 & 字段", "language": "zh-CN",
++        "identifier": "urn:xlang:test:epub-typed", "modified": "2026-08-01T00:00:00Z"}
++    dict<string> typedChapter = {"title": "共享章", "text": "a<b & c>\t😀"}
++    array<dict<string>> typedChapters = [typedChapter, typedChapter]
++    assert epub.build(outputPath, typedMeta, typedChapters) > 0
++    string book = epub.readEntry(outputPath, "OEBPS/ch1.xhtml")
++    assert book == epub.readEntry(outputPath, "OEBPS/ch2.xhtml")
++    assert book.contains("a&lt;b &amp; c&gt;&#x9;😀")
++
++    // 第二章失败时要关闭已借用的第一章及所有父容器，且不发布归档。
++    var badChapters = [typedChapter, {"title": "bad", "text": "bad\0tail"}]
++    bool badChapter = false
++    try
++        epub.build(outputPath, typedMeta, badChapters)
++    catch ValueError error
++        badChapter = true
++    end
++    assert badChapter and epub.readEntry(outputPath, "OEBPS/ch1.xhtml") == book
++    typedMeta["title"] = "更新后"
++    typedChapter["text"] = "恢复"
++    assert epub.build(outputPath, typedMeta, [typedChapter]) > 0
++    assert epub.readEntry(outputPath, "OEBPS/ch1.xhtml").contains("恢复")
+diff --git a/test/test_epub.c b/test/test_epub.c
+--- a/test/test_epub.c
++++ b/test/test_epub.c
+@@ -186,0 +187 @@ int main(int argc, char **argv) {
++        put(meta, "author", "") &&
+@@ -201,7 +202,22 @@ int main(int argc, char **argv) {
+-    CHECK(xrtMemDebugFailAfter(0u));
+-    CHECK(xep_build(path, meta, chapters) == 0);
+-    xrtMemDebugFailClear();
+-    xrtClearError();
+-    entry = xep_read_entry(path, "mimetype");
+-    CHECK(entry != NULL && strcmp(entry, "application/epub+zip") == 0);
+-    xrtFree(entry);
++    /* 逐点注入构建分配故障，核对旧文件字节、借用释放和重试。 */
++    bytes = xrtFileReadAll(path, &size);
++    CHECK(bytes != NULL);
++    for (uint64 step = 0; ; ++step) {
++        size_t observed_size;
++        CHECK(step < 128u && xrtMemDebugFailAfter(step));
++        written = xep_build(path, meta, chapters);
++        bool triggered = xrtMemDebugFailTriggered();
++        xrtMemDebugFailClear();
++        if (!triggered) {
++            CHECK(written == (int64_t)size);
++            printf("epub build fault points: %llu\n", (unsigned long long)step);
++            break;
++        }
++        CHECK(written == 0 && xrtGetError() != NULL);
++        xrtClearError();
++        unsigned char *observed = xrtFileReadAll(path, &observed_size);
++        CHECK(observed != NULL && observed_size == size && memcmp(observed, bytes, size) == 0);
++        xrtFree(observed);
++        CHECK(put(meta, "language", "zh-CN") && put(chapter, "text", long_line));
++    }
++    xrtFree(bytes);
+diff --git a/test/xrt_runtime.c b/test/xrt_runtime.c
+--- a/test/xrt_runtime.c
++++ b/test/xrt_runtime.c
+@@ -2,0 +3 @@
++#define XRT_MODULE_CRC32
+@@ -10,0 +12,3 @@
++
++#define XL_VALUE_READ_WIRE_IMPLEMENTATION
++#include "../../_common/xl_value_read_wire.h"
