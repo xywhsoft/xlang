@@ -155,11 +155,7 @@ typedef struct xls_sem_entry {
     unsigned finalPlanValid,finalCandidate,finalReplayed;
     xls_typed_function* native;
     XL6_AstNode* nativeStub;
-    int nativePlaced,nativeModelLease,nativeReadOnly;
-#if XLS_EXPERIMENTAL_NATIVE_BODY_RELOCATION
-    XL6_AstNode* relocated;
-    int relocateNative;
-#endif
+    int nativePlaced,nativeModelLease,nativeReadOnly,offsetView;
 #endif
 } xls_sem_entry;
 
@@ -194,6 +190,7 @@ struct xls_sem_memo {
     xls_sem_native_work nativeWork;
     xls_sem_geometry* geometry;
     xls_sem_geometry_work geometryWork;
+    size_t offsetViews;
 #endif
 };
 typedef struct xls_sem_move {
@@ -805,6 +802,12 @@ static void xlsSemUnitRelease(xls_sem_unit* unit)
 int xlsFrontendSemMemoIndexEquivalent(const xls_sem_memo* memo,const XL6_AstNode* root,
     const xls_sem_memo* previous,const XL6_AstNode* previousRoot,size_t slot,size_t* count)
 {(void)memo;(void)root;(void)previous;(void)previousRoot;(void)slot;if(count)*count=0;return 0;}
+int xlsFrontendSemMemoHasOffsetViews(const xls_sem_memo* memo)
+{(void)memo;return 0;}
+int64_t xlsFrontendSemMemoByteOffset(const xls_sem_memo* memo,const XL6_AstNode* root,size_t slot)
+{(void)memo;(void)root;(void)slot;return 0;}
+XL6_AstNode* xlsFrontendSemMemoAbsoluteAst(const xls_sem_memo* memo,const XL6_AstNode* root)
+{(void)memo;(void)root;return NULL;}
 #endif
 #include "analysis/frontend_sem_view.inc"
 typedef struct xls_sem_type_copy {
@@ -1356,9 +1359,6 @@ void xlsFrontendSemMemoDestroy(xls_sem_memo* memo)
     for(size_t i=0;i<memo->entries.Count;++i) { xls_sem_entry* e=xrtArrayGet(&memo->entries,i); xrtStrBufFree(&e->key); xlsSemEntryFactsClear(e);
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
         xl6AstFree(e->nativeStub);xlsTypedFunctionRelease(e->native);
-#if XLS_EXPERIMENTAL_NATIVE_BODY_RELOCATION
-        xl6AstFree(e->relocated);
-#endif
 #endif
     }
     xlsSemEffectsFree(memo);

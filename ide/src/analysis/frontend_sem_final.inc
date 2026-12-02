@@ -85,7 +85,6 @@ static int xlsSemNativeFailure(xls_sem_build* build)
     if(build)build->bodyFailure=1;
     xls_raw_scope* raw=xlsRawBodyScopeCurrent();if(raw)raw->failed=1;return 0;
 }
-#if XLS_EXPERIMENTAL_NATIVE_BODY_RELOCATION
 #include "analysis/ast_materialize.h"
 typedef struct xls_sem_relocation {
     const char* path;
@@ -106,26 +105,52 @@ static void xlsSemRelocateRange(XL6_AstRange* range,int64_t delta)
 static int xlsSemRelocateNativeNode(const XL6_AstNode* input,XL6_AstNode* output,void* user)
 {
     xls_sem_relocation* relocation=user;
-    if(((++relocation->visited&63u)==0 && xlsFrontendCancelPoll()) ||
-       !xlsRawLocalCoordinates(input,relocation->path,relocation->lexical))return 0;
+    if((++relocation->visited&63u)==0 && xlsFrontendCancelPoll())return 0;
+    if(!xlsRawLocalCoordinates(input,relocation->path,relocation->lexical))
+        return xlsRawEarlierType(input,relocation->path,relocation->lexical,NULL);
     xlsSemRelocateRange(&output->range,relocation->delta);
     xlsSemRelocateRange(&output->tokenRange,relocation->delta);
     return 1;
 }
 
-static XL6_AstNode* xlsSemRelocateNative(xls_sem_build* build,const xls_sem_entry* old,const xls_sem_entry* entry)
+static XL6_AstNode* xlsSemRelocateNative(const XL6_AstNode* input,XL6_AstRange current)
 {
-    const XL6_AstNode* input=xlsTypedFunctionRoot(entry->native);
-    xls_sem_relocation relocation={.path=build->moves.only.path,.lexical=old->lexicalRange,
-        .delta=(int64_t)entry->lexicalRange.startOffset-(int64_t)old->lexicalRange.startOffset};
+    xls_sem_relocation relocation={.path=xl6AstSourcePath(input),.lexical=input->range,
+        .delta=(int64_t)current.startOffset-(int64_t)input->range.startOffset};
     xls_ast_clone_options options={.transform=xlsSemRelocateNativeNode,.user=&relocation,.bytes=XLS_SEM_MEMO_BYTES};
-    /* This is a mutable current-result copy. The original sources and AST
-     * remain independently owned even when a later slot declines. */
+    /* Only full AST consumers need this copy. The checked module and index
+     * continue to share the original function. */
     XL6_AstNode* copy=xlsAstMaterializeFinalizedFunction(input,&options,NULL);
-    if(copy && !xlsRawRangeEqual(copy->range,entry->lexicalRange)){xl6AstFree(copy);return NULL;}
+    if(copy && !xlsRawRangeEqual(copy->range,current)){xl6AstFree(copy);return NULL;}
     return copy;
 }
-#endif
+int xlsFrontendSemMemoHasOffsetViews(const xls_sem_memo* memo){return memo && memo->offsetViews;}
+int64_t xlsFrontendSemMemoByteOffset(const xls_sem_memo* memo,const XL6_AstNode* root,size_t i)
+{
+    if(!memo || !memo->offsetViews || !root || memo->finalizedRoot!=root ||
+       i>=memo->entries.Count || i>=root->childCount || !root->children[i])return 0;
+    const xls_sem_entry* entry=xrtArrayConstGet(&memo->entries,i);
+    if(!entry->offsetView)return 0;
+    return (int64_t)entry->lexicalRange.startOffset-(int64_t)root->children[i]->range.startOffset;
+}
+XL6_AstNode* xlsFrontendSemMemoAbsoluteAst(const xls_sem_memo* memo,const XL6_AstNode* root)
+{
+    if(!memo || !root || memo->finalizedRoot!=root || root->childCount!=memo->entries.Count)return NULL;
+    XL6_AstNode header=*root;
+    header.childCount=header.childCapacity=0;header.children=NULL;
+    XL6_AstNode* copy=xlsAstClone(&header,NULL,NULL);if(!copy)return NULL;
+    copy->children=xrtCalloc(root->childCount,sizeof(*copy->children));
+    if(!copy->children){xl6AstFree(copy);return NULL;}
+    copy->childCapacity=root->childCount;
+    for(size_t i=0;i<root->childCount;++i){
+        const xls_sem_entry* entry=xrtArrayConstGet(&memo->entries,i);
+        XL6_AstNode* node=entry->offsetView ? xlsSemRelocateNative(root->children[i],entry->lexicalRange) :
+            xlsAstCloneFinalizedFunction(root->children[i],NULL,NULL,0,NULL);
+        if(!node){xl6AstFree(copy);return NULL;}
+        copy->children[copy->childCount++]=node;
+    }
+    return copy;
+}
 /* After its original private-header walk;the original C-owned validator runs
  * again over the COMPLETE composed tree on success. Detached headers must stay
  * alive until the original context/registry has retired;global declarations
@@ -152,23 +177,15 @@ static int xlsSemPrepareNative(XL6_SemContext* ctx,XL6_AstNode* root)
         if(!entry->finalCandidate || !old || !sourceMatch || entry->unit!=old->unit ||
            entry->finalPredictedStart!=old->finalRegionStart || entry->finalPredictedEnd!=old->finalRegionEnd ||
            !old->finalInput || !old->finalPlanValid || xlsFrontendCancelPoll())return xlsSemNativeFailure(build);
-#if XLS_EXPERIMENTAL_NATIVE_BODY_RELOCATION
-        if(entry->relocateNative && !(entry->relocated=xlsSemRelocateNative(build,old,entry)))return xlsSemNativeFailure(build);
-#endif
         ++count;
     }
     if(count!=raw->deferred)return xlsSemNativeFailure(build);
     for(size_t i=0;i<memo->entries.Count;++i){xls_sem_entry* entry=xrtArrayGet(&memo->entries,i);
         if(!entry->native)continue;
         entry->nativeStub=root->children[i];
-#if XLS_EXPERIMENTAL_NATIVE_BODY_RELOCATION
-        if(entry->relocated){
-            root->children[i]=entry->relocated;entry->relocated=NULL;
-            xlsTypedFunctionRelease(entry->native);entry->native=NULL;entry->nativeModelLease=0;
-            entry->finalReplayed=1;++memo->nativeWork.relocated;
-            continue;
-        }
-#endif
+        const xls_sem_entry* old=xrtArrayConstGet(&build->baseline->entries,i);
+        if(entry->offsetView)++memo->offsetViews;
+        if(!xlsRawRangeEqual(entry->lexicalRange,old->lexicalRange))++memo->nativeWork.relocated;
         root->children[i]=(XL6_AstNode*)xlsTypedFunctionRoot(entry->native);
         entry->nativePlaced=entry->finalReplayed=1;++memo->nativeWork.reused;
     }
@@ -253,9 +270,7 @@ static int xlsSemFinalTypeApply(XL6_SemContext* ctx,size_t slot)
     if(!memo || !memo->finalPrepared || !memo->finalContext || !build->baseline || slot>=memo->entries.Count)return 0;
     xls_sem_entry* entry=xrtArrayGet(&memo->entries,slot);const xls_sem_entry* old=xrtArrayConstGet(&build->baseline->entries,slot);
     XL6_AstNode* node=ctx->root->children[slot];
-#if XLS_EXPERIMENTAL_NATIVE_BODY_RELOCATION
-    if(entry->relocateNative && entry->finalReplayed){++memo->finalWork.typeReused;return 1;}
-#endif
+    if(entry->offsetView && entry->finalReplayed){++memo->finalWork.typeReused;return 1;}
     if(entry->nativePlaced){++memo->finalWork.typeReused;return 1;}
     if(!entry->finalCandidate || !xlsSemFunction(node) || !entry->unit || entry->unit!=old->unit ||
        !old->finalInput || !old->finalPlanValid || old->finalRegionEnd<=old->finalRegionStart ||
@@ -284,9 +299,7 @@ static int xlsSemFinalPlanBefore(XL6_SemContext* ctx,size_t slot,const XL6_SemPl
     if(!memo || slot>=memo->entries.Count)return 0;
     xls_sem_entry* entry=xrtArrayGet(&memo->entries,slot);
     if((entry->nativePlaced
-#if XLS_EXPERIMENTAL_NATIVE_BODY_RELOCATION
-        || entry->relocateNative
-#endif
+        || entry->offsetView
        ) && (!memo->finalPrepared || !xlsSemFinalRootState(state) ||
        entry->finalPredictedStart!=*state->nextRegion || entry->finalPredictedEnd<entry->finalPredictedStart)){
         xlsSemNativeFailure(build);return 1; /* protect immutable input even in a rejected attempt */

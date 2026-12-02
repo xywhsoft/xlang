@@ -7,6 +7,9 @@ typedef struct xls_model_source_control {
     const void* memo;
     size_t prefixEnd;
     int prefixActive, limitNative;
+    /* Borrowed BOM-free source bytes during entry projection only. */
+    const char *previousText,*currentText;
+    size_t prefixLimit,prefixVerified;
 } xls_model_source_control;
 size_t xlsRawBodyModelPrefix(const xls_raw_scope*,const xls_syntax*,int* limitNative,int* eagerEntry);
 size_t xlsRawBodySyntaxUnitCount(const xls_syntax*);

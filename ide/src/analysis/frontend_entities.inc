@@ -42,10 +42,10 @@ static int xlsEntityBytes(xstrbuf* out,const void* bytes,size_t size)
 static int xlsEntityNumber(xstrbuf* out,uint64_t number){return xlsEntityBytes(out,&number,sizeof(number));}
 static unsigned xlsEntitySource(const XL6_IndexBuild* b,const XL6_AstNode* n)
 {if(n && n->source)for(size_t i=0;i<b->sourceCount;++i)if(b->sources[i].source==n->source)return b->sources[i].id;return 0;}
-static int xlsEntityToken(xstrbuf* key,const XL6_IndexBuild* b,const XL6_AstNode* n)
+static int xlsEntityToken(xstrbuf* key,const XL6_IndexBuild* b,const XL6_AstNode* n,int64_t delta)
 {
  if(!n->text)return xlsEntityNumber(key,0);
- unsigned source=xlsEntitySource(b,n);const XL6_AstRange* r=&n->tokenRange;
+ unsigned source=xlsEntitySource(b,n);XL6_AstRange placed=xlsIndexPlaceRange(n->tokenRange,delta);const XL6_AstRange* r=&placed;
  if(!source || source>b->report->count || !r->known || r->endOffset<=r->startOffset)return 0;
  const XL6_SourceReportItem* row=&b->report->items[source-1];size_t skip=row->size>=3 && !memcmp(row->text,"\xef\xbb\xbf",3) ? 3 : 0;
  if(!(row->kind&XL6_SOURCE_REPORT_SOURCE) || r->endOffset>row->size-skip)return 0;
@@ -57,9 +57,11 @@ static int xlsEntityOriginalHeader(xstrbuf* key,const XL6_IndexBuild* b,const XL
  const XL6_AstNode* n=f->node;size_t end=n->range.endOffset,bodyEnd=0;
  if(!n->range.known || !f->source || f->source>b->report->count)return 0;
  if(n->kind==XL6_AST_FUNC || n->kind==XL6_AST_ASYNC_FUNC || n->kind==XL6_AST_EXPORT_FUNC){if(!xlsSyntaxFunctionHeader(n,&end,&bodyEnd))return 0;}
+ XL6_AstRange shifted=xlsIndexPlaceRange(n->range,f->byteOffset);
+ end=(size_t)((int64_t)end+f->byteOffset);
  const XL6_SourceReportItem* row=&b->report->items[f->source-1];size_t skip=row->size>=3 && !memcmp(row->text,"\xef\xbb\xbf",3) ? 3 : 0;
- if(!(row->kind&XL6_SOURCE_REPORT_SOURCE) || end<n->range.startOffset || end>row->size-skip)return 0;
- size_t size=end-n->range.startOffset;const char* text=row->text+skip+n->range.startOffset;
+ if(!(row->kind&XL6_SOURCE_REPORT_SOURCE) || end<shifted.startOffset || end>row->size-skip)return 0;
+ size_t size=end-shifted.startOffset;const char* text=row->text+skip+shifted.startOffset;
  return size && size<=XLS_ENTITY_KEY_BYTES && xrtUtf8Valid((xstrview){text,size},NULL) && xlsEntityNumber(key,(uint64_t)n->kind+1) && xlsEntityNumber(key,n->flags) && xlsEntityNumber(key,size) && xlsEntityBytes(key,text,size);
 }
 static int xlsEntityCallable(const XL6_AstNode* n)
@@ -72,14 +74,14 @@ static int xlsEntityContainer(const XL6_AstNode* n)
  );}
 static int xlsEntityMember(const XL6_AstNode* n)
 {return n && (xlsEntityCallable(n) || xlsEntityContainer(n) || n->kind==XL6_AST_FIELD || n->kind==XL6_AST_ENUM_VARIANT || n->kind==XL6_AST_VAR_DECL || n->kind==XL6_AST_CONST_DECL || n->kind==XL6_AST_EXPORT_VAR || n->kind==XL6_AST_EXTERN_VAR || n->kind==XL6_AST_EXPORT_CONST || n->kind==XL6_AST_TYPE_ALIAS || n->kind==XL6_AST_EXTERN_TYPE_ALIAS || n->kind==XL6_AST_GET || n->kind==XL6_AST_LET || n->kind==XL6_AST_CREATE);}
-static int xlsEntityHeader(xstrbuf* key,const XL6_IndexBuild* b,const XL6_AstNode* n,size_t depth)
+static int xlsEntityHeader(xstrbuf* key,const XL6_IndexBuild* b,const XL6_AstNode* n,size_t depth,int64_t delta)
 {
  if(!n)return xlsEntityNumber(key,0);
  if(depth>128 || (n->childCount && !n->children))return 0;
- if(!xlsEntityNumber(key,(uint64_t)n->kind+1) || !xlsEntityNumber(key,n->flags) || !xlsEntityToken(key,b,n) || !xlsEntityNumber(key,n->literalDecoded) || !xlsEntityNumber(key,n->literalScalar) || !xlsEntityNumber(key,n->literalSize) || (n->literalSize && (!n->literalData || !xlsEntityBytes(key,n->literalData,n->literalSize))))return 0;
+ if(!xlsEntityNumber(key,(uint64_t)n->kind+1) || !xlsEntityNumber(key,n->flags) || !xlsEntityToken(key,b,n,delta) || !xlsEntityNumber(key,n->literalDecoded) || !xlsEntityNumber(key,n->literalScalar) || !xlsEntityNumber(key,n->literalSize) || (n->literalSize && (!n->literalData || !xlsEntityBytes(key,n->literalData,n->literalSize))))return 0;
  size_t count=0;for(size_t i=0;i<n->childCount;++i){const XL6_AstNode* child=n->children[i];if(child && (child->kind==XL6_AST_BLOCK || (xlsEntityContainer(n) && xlsEntityMember(child))))continue;++count;}
  if(!xlsEntityNumber(key,count))return 0;
- for(size_t i=0;i<n->childCount;++i){const XL6_AstNode* child=n->children[i];if(child && (child->kind==XL6_AST_BLOCK || (xlsEntityContainer(n) && xlsEntityMember(child))))continue;if(!xlsEntityHeader(key,b,child,depth+1))return 0;}
+ for(size_t i=0;i<n->childCount;++i){const XL6_AstNode* child=n->children[i];if(child && (child->kind==XL6_AST_BLOCK || (xlsEntityContainer(n) && xlsEntityMember(child))))continue;if(!xlsEntityHeader(key,b,child,depth+1,delta))return 0;}
  return 1;
 }
 static uint64_t xlsEntityDeclaration(xls_entity_view* view,const XL6_IndexBuild* b,const XL6_IndexFact* f,uint64_t owner,unsigned domain,int group)
@@ -88,7 +90,7 @@ static uint64_t xlsEntityDeclaration(xls_entity_view* view,const XL6_IndexBuild*
  if(!f->selection || !f->source || f->selectionSource!=f->source || !f->selection->tokenRange.known || f->selection->tokenRange.endOffset<=f->selection->tokenRange.startOffset)return 0;
  uint64_t module=xlsModuleGraphSource(view->modules,f->selectionSource);if(!module)return 0;
  xstrbuf key={0};int okay=xlsEntityNumber(&key,1) && xlsEntityNumber(&key,domain) && xlsEntityNumber(&key,owner) && xlsEntityNumber(&key,group);
- if(okay)okay=group ? xlsEntityToken(&key,b,n) : xlsEntityCallable(n) || n->kind==XL6_AST_PARAM ? xlsEntityOriginalHeader(&key,b,f) : xlsEntityHeader(&key,b,n,0);
+ if(okay)okay=group ? xlsEntityToken(&key,b,n,f->byteOffset) : xlsEntityCallable(n) || n->kind==XL6_AST_PARAM ? xlsEntityOriginalHeader(&key,b,f) : xlsEntityHeader(&key,b,n,0,f->byteOffset);
  if(okay && !group){size_t bytes=f->canonical ? strlen(f->canonical) : 0;okay=xlsEntityNumber(&key,f->canonical!=NULL) && xlsEntityNumber(&key,bytes) && xlsEntityBytes(&key,f->canonical,bytes);}
  uint64_t result=okay ? xlsEntityStoreIntern(view->store,view->domain,module,key.Data,key.Size) : 0;xrtStrBufFree(&key);return result;
 }

@@ -297,7 +297,7 @@ static int offsetEdits(void)
     xls_analysis_document doc={"entry",path,NULL,1,1};
     xls_semantic_check* held=NULL;
     xls_function_unit* captured=NULL;
-    const XL6_AstNode* original=NULL;
+    const XL6_AstNode *original=NULL,*originalPhysical=NULL;
     XL6_AstRange origin={0};
     const unsigned values[]={8,9,10,11,9,100,9};
     const size_t offsets[]={0,0,1,1,0,2,0};
@@ -312,18 +312,19 @@ static int offsetEdits(void)
         CHECK(result && xlsSemanticCheckInfo(result).accepted && complete(result,&doc,1));
         xls_sem_native_work work=xlsSemanticCheckNativeWork(result);
         const XL6_AstNode* current=named(xlsSemanticCheckAst(result),"helper_5");
-        CHECK(current && current->range.known);
-        if(!i){held=xlsSemanticCheckRetain(result);original=current;origin=current->range;}
+        const XL6_AstNode* physical=named(xlsTypedModuleRoot(xlsFrontendCheckFunctionModule(result)),"helper_5");
+        CHECK(current && current->range.known && physical);
+        if(!i){held=xlsSemanticCheckRetain(result);original=current;originalPhysical=physical;origin=current->range;}
         CHECK(current->range.startOffset==origin.startOffset+offsets[i] &&
               current->range.endOffset==origin.endOffset+offsets[i]);
         CHECK(current->range.startLine==origin.startLine && current->range.endLine==origin.endLine &&
               current->range.startColumn==origin.startColumn && current->range.endColumn==origin.endColumn);
         if(i && offsets[i]!=offsets[i-1]){
-#if XLS_EXPERIMENTAL_NATIVE_BODY_RELOCATION
-            if(!expectEager && !expectNoGeometry)CHECK(work.relocated>=60 && !work.retries);
-#else
-            CHECK(!work.relocated);
-#endif
+            if(!expectEager && !expectNoGeometry){
+                CHECK(work.relocated>=60 && !work.retries && physical==originalPhysical);
+                CHECK(physical->range.startOffset==origin.startOffset && physical->range.endOffset==origin.endOffset);
+            }
+            else CHECK(!work.relocated);
         }else CHECK(!work.relocated);
         if(i==2){
             char error[256];

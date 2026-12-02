@@ -67,17 +67,18 @@ int xlsFrontendIndexBindFunctions(xls_semantic_index* index,const xls_typed_modu
         asset->pointReusable=asset->facts[0].parent==1;
 
         for(size_t i=0;i<asset->count;++i){XL6_IndexFact* f=&asset->facts[i];const XL6_AstNode* n=f->node;
-            f->validRanges=(xlsFrontendRange(b->report,f->source,&n->range).known ? 1u : 0u) |
-                (xlsFrontendRange(b->report,f->source,&n->tokenRange).known ? 2u : 0u) |
-                (xlsFrontendRange(b->report,f->selectionSource,f->selection ? &f->selection->tokenRange : NULL).known ? 4u : 0u);
+            f->validRanges=(xlsFrontendRange(b->report,f->source,&n->range,f->byteOffset).known ? 1u : 0u) |
+                (xlsFrontendRange(b->report,f->source,&n->tokenRange,f->byteOffset).known ? 2u : 0u) |
+                (xlsFrontendRange(b->report,f->selectionSource,f->selection ? &f->selection->tokenRange : NULL,f->byteOffset).known ? 4u : 0u);
             const XL6_AstRange* ranges[3]={&n->range,&n->tokenRange,f->selection ? &f->selection->tokenRange : NULL};
             unsigned sources[3]={f->source,f->source,f->selectionSource};
             for(unsigned at=0;at<3;++at)if(ranges[at] && ranges[at]->known){
                 if(!(f->validRanges&(1u<<at)) || !sources[at] || sources[at]>count || !(b->report->items[sources[at]-1].kind&1))asset->pointReusable=0;
                 if(asset->pointSource && asset->pointSource!=sources[at])asset->pointReusable=0;
                 asset->pointSource=sources[at];
-                if(ranges[at]->startOffset<asset->pointFirst)asset->pointFirst=ranges[at]->startOffset;
-                if(ranges[at]->endOffset>asset->pointEnd)asset->pointEnd=ranges[at]->endOffset;
+                XL6_AstRange placed=xlsIndexPlaceRange(*ranges[at],f->byteOffset);
+                if(placed.startOffset<asset->pointFirst)asset->pointFirst=placed.startOffset;
+                if(placed.endOffset>asset->pointEnd)asset->pointEnd=placed.endOffset;
             }
             if(f->canonical){size_t length=strlen(f->canonical);canonical+=length+1;if(!length || length>8192)asset->pointReusable=0;}
             if(!!f->canonical!=!!f->type)asset->pointReusable=0;
@@ -108,9 +109,9 @@ int xlsFunctionIndexAssetFact(const xls_function_index_asset* asset,size_t at,xl
     if(!asset || !asset->function || !out || at>=asset->count)return 0;
     const XL6_IndexFact* f=&asset->facts[at];const XL6_AstNode* node=f->node;
     xlsFrontendFactValues(f,(unsigned)(asset->first+at+1),out);
-    if(f->validRanges&1u)out->range=xlsFunctionIndexRange(node->range);
-    if(f->validRanges&2u)out->tokenRange=xlsFunctionIndexRange(node->tokenRange);
-    if(f->validRanges&4u)out->selectionRange=xlsFunctionIndexRange(f->selection->tokenRange);
+    if(f->validRanges&1u)out->range=xlsFunctionIndexRange(xlsIndexPlaceRange(node->range,f->byteOffset));
+    if(f->validRanges&2u)out->tokenRange=xlsFunctionIndexRange(xlsIndexPlaceRange(node->tokenRange,f->byteOffset));
+    if(f->validRanges&4u)out->selectionRange=xlsFunctionIndexRange(xlsIndexPlaceRange(f->selection->tokenRange,f->byteOffset));
     return 1;
 }
 int xlsFunctionIndexAssetPointFact(const xls_function_index_asset* asset,size_t at,xls_index_point_fact* out)

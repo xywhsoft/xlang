@@ -105,7 +105,7 @@ void xlsFunctionUnitRelease(xls_function_unit* u)
     if(u->ownedFunction)xlsTypedFunctionRelease(u->ownedFunction);else xl6AstFree(u->root);
     xlsFunctionOriginRelease(u->origin);xrtFree(u);
 }
-static xls_function_unit* capture(const XL6_AstNode* root,xls_typed_function* owned,const xls_semantic_index* index,
+static xls_function_unit* capture(const XL6_AstNode* root,const XL6_AstNode* indexNode,xls_typed_function* owned,const xls_semantic_index* index,
     xls_function_origin* origin,size_t bytes,int (*cancelled)(void*),void* user)
 {
     if(!xlsFrontendFunctionDefinition(root) || !origin)return NULL;
@@ -125,7 +125,7 @@ static xls_function_unit* capture(const XL6_AstNode* root,xls_typed_function* ow
     if(!u->root || !xrtArrayInit(&u->nodes,sizeof(function_row)) || !xrtArrayInit(&u->children,sizeof(uint32_t)) || !xrtArrayInit(&u->facts,sizeof(xls_index_fact)))goto failed;
     uint32_t id;if(!rows(u,u->root,0,0,&id,&stop) || id!=1)goto failed;
     size_t first=0,count=0;
-    if(index && !u->indexAsset && (!xlsFrontendIndexFunctionSpan(index,root,&first,&count) ||
+    if(index && !u->indexAsset && (!xlsFrontendIndexFunctionSpan(index,indexNode,&first,&count) ||
        !xrtArrayResize(&u->facts,count) || !unitBytes(u)))goto failed;
     for(size_t i=0;i<count;++i){
         if(stopped(&stop))goto failed;
@@ -139,10 +139,10 @@ failed:xlsFunctionUnitRelease(u);return NULL;
 }
 xls_function_unit* xlsFrontendFunctionUnitCapture(const XL6_AstNode* root,const xls_semantic_index* index,
     xls_function_origin* origin,size_t bytes,int (*cancelled)(void*),void* user)
-{return capture(root,NULL,index,origin,bytes,cancelled,user);}
+{return capture(root,root,NULL,index,origin,bytes,cancelled,user);}
 xls_function_unit* xlsFrontendFunctionUnitCaptureOwned(xls_typed_function* owned,const xls_semantic_index* index,
     xls_function_origin* origin,size_t bytes,int (*cancelled)(void*),void* user)
-{return owned ? capture(xlsTypedFunctionRoot(owned),owned,index,origin,bytes,cancelled,user) : NULL;}
+{return owned ? capture(xlsTypedFunctionRoot(owned),xlsTypedFunctionRoot(owned),owned,index,origin,bytes,cancelled,user) : NULL;}
 static xls_index_range range(XL6_AstRange r)
 {return (xls_index_range){r.startOffset,r.endOffset,r.startLine,r.startColumn,r.endLine,r.endColumn,r.known};}
 int xlsFunctionUnitNode(const xls_function_unit* u,uint32_t id,xls_function_node* out)
@@ -238,15 +238,18 @@ static int setBytes(xls_function_set* set)
        !charge(&total,set->limit,set->units.Capacity*sizeof(void*)))return 0;
     set->bytes=total;return 1;
 }
-static int collectFunctions(xls_function_set* set,const XL6_AstNode* node,size_t depth,function_stop* stop)
+static int collectFunctions(xls_function_set* set,const XL6_AstNode* node,const XL6_AstNode* indexed,
+    xarray* indexNodes,size_t depth,function_stop* stop)
 {
-    if(!node)return 1;
-    if(depth>512 || stopped(stop) || (node->childCount && !node->children))return 0;
+    if(!node)return indexed==NULL;
+    if(!indexed || node->kind!=indexed->kind || node->childCount!=indexed->childCount ||
+       depth>512 || stopped(stop) || (node->childCount && (!node->children || !indexed->children)))return 0;
     if(xlsFrontendFunctionDefinition(node)){
         const void* borrowed=node;
-        if(set->units.Count>=FUNCTION_NODES || !xrtArrayPush(&set->units,&borrowed) || !setBytes(set))return 0;
+        if(set->units.Count>=FUNCTION_NODES || !xrtArrayPush(&set->units,&borrowed) || !setBytes(set) ||
+           (indexNodes && !xrtArrayPush(indexNodes,&indexed)))return 0;
     }
-    for(size_t i=0;i<node->childCount;++i)if(!collectFunctions(set,node->children[i],depth+1,stop))return 0;
+    for(size_t i=0;i<node->childCount;++i)if(!collectFunctions(set,node->children[i],indexed->children[i],indexNodes,depth+1,stop))return 0;
     return 1;
 }
 xls_function_set* xlsFunctionSetRetain(xls_function_set* set)
@@ -259,16 +262,18 @@ void xlsFunctionSetRelease(xls_function_set* set)
     for(size_t i=0;i<set->built;++i)xlsFunctionUnitRelease((xls_function_unit*)*(const void* const*)xrtArrayConstGet(&set->units,i));
     xrtArrayUnit(&set->units);xlsFunctionOriginRelease(set->origin);xrtFree(set);
 }
-xls_function_set* xlsFrontendFunctionSetCaptureOwned(const xls_typed_module* module,const XL6_AstNode* root,const xls_semantic_index* index,
+static xls_function_set* captureSet(const xls_typed_module* module,const XL6_AstNode* root,
+    const XL6_AstNode* indexRoot,const xls_semantic_index* index,
     xls_function_origin* origin,size_t bytes,int (*cancelled)(void*),void* user)
 {
     if(bytes>FUNCTION_SET_BYTES)bytes=FUNCTION_SET_BYTES;
     if(!root || !origin || bytes<=sizeof(xls_function_set) || origin->bytes>bytes-sizeof(xls_function_set))return NULL;
     function_stop stop={cancelled,user};if(stopped(&stop))return NULL;
-    xls_function_set* set=xrtCalloc(1,sizeof(*set));if(!set)return NULL;xmap owned={0},charged={0};
+    xls_function_set* set=xrtCalloc(1,sizeof(*set));if(!set)return NULL;xmap owned={0},charged={0};xarray indexNodes={0};
     xrtAtomic32Init(&set->references,1);set->origin=originRetain(origin);set->limit=bytes;
     if(!xrtArrayInit(&set->units,sizeof(void*)) || !xrtMapInit(&charged,sizeof(unsigned char)) ||
-       !setBytes(set) || !collectFunctions(set,root,0,&stop))goto failed;
+       (indexRoot!=root && !xrtArrayInit(&indexNodes,sizeof(const XL6_AstNode*))) ||
+       !setBytes(set) || !collectFunctions(set,root,indexRoot,indexRoot!=root ? &indexNodes : NULL,0,&stop))goto failed;
     /* Build a demand-only address lookup once. Normal checking constructs no
      * map and performs no body walk. Its entries borrow the retained module;
      * successful units independently retain their native function owners. */
@@ -298,7 +303,8 @@ xls_function_set* xlsFrontendFunctionSetCaptureOwned(const xls_typed_module* mod
             available+=credit;
         }
         xls_function_unit* unit=found ? xlsFrontendFunctionUnitCaptureOwned(*found,index,origin,available,cancelled,user) :
-            xlsFrontendFunctionUnitCapture(node,index,origin,available,cancelled,user);
+            capture(node,indexRoot==root ? node : *(const XL6_AstNode* const*)xrtArrayConstGet(&indexNodes,i),
+                NULL,index,origin,available,cancelled,user);
         if(!unit)goto failed;
         *(const void**)xrtArrayGet(&set->units,i)=unit;++set->built;
         if(credit>unit->ownerBytes || unit->bytes-credit>SIZE_MAX-set->unitBytes || !rememberGroups(&charged,groups,count))goto failed;
@@ -306,9 +312,12 @@ xls_function_set* xlsFrontendFunctionSetCaptureOwned(const xls_typed_module* mod
         if(!setBytes(set))goto failed;
     }
     if(stopped(&stop))goto failed;
-    xrtMapUnit(&charged);xrtMapUnit(&owned);return set;
-failed:xrtMapUnit(&charged);xrtMapUnit(&owned);xlsFunctionSetRelease(set);return NULL;
+    xrtArrayUnit(&indexNodes);xrtMapUnit(&charged);xrtMapUnit(&owned);return set;
+failed:xrtArrayUnit(&indexNodes);xrtMapUnit(&charged);xrtMapUnit(&owned);xlsFunctionSetRelease(set);return NULL;
 }
+xls_function_set* xlsFrontendFunctionSetCaptureOwned(const xls_typed_module* module,const XL6_AstNode* root,const xls_semantic_index* index,
+    xls_function_origin* origin,size_t bytes,int (*cancelled)(void*),void* user)
+{return captureSet(module,root,root,index,origin,bytes,cancelled,user);}
 xls_function_set* xlsFrontendFunctionSetCapture(const XL6_AstNode* root,const xls_semantic_index* index,
     xls_function_origin* origin,size_t bytes,int (*cancelled)(void*),void* user)
 {return xlsFrontendFunctionSetCaptureOwned(NULL,root,index,origin,bytes,cancelled,user);}
@@ -341,7 +350,8 @@ int xlsSemanticCheckFunctionCount(const xls_semantic_check* check,size_t* count)
     if(count)*count=0;
     if(!check || !count || !xlsSemanticCheckInfo(check).accepted)return 0;
     function_stop stop={0};size_t total=0;
-    const XL6_AstNode* root=xlsSemanticCheckAst(check);
+    const XL6_AstNode* root=xlsTypedModuleRoot(xlsFrontendCheckFunctionModule(check));
+    if(!root)root=xlsSemanticCheckAst(check);
     if(!root || !scanFunctions(root,0,&total,NULL,0,&stop) || !xlsSemanticCheckInfo(check).accepted)return 0;
     *count=total;return 1;
 }
@@ -361,15 +371,22 @@ xls_function_unit* xlsSemanticCheckFunctionCapture(xls_semantic_check* check,siz
     function_stop stop={cancelled,user};
     if(!check || bytes<=sizeof(xls_function_unit)+sizeof(XL6_AstNode)){captureError(error,capacity);return NULL;}
     xlsSemanticCheckRetain(check);xls_function_unit* unit=NULL;xls_function_origin* origin=NULL;const XL6_AstNode* selected=NULL;size_t count=0;
-    if(stopped(&stop) || !xlsSemanticCheckValidate(check) || !xlsSemanticCheckInfo(check).accepted ||
-       !scanFunctions(xlsSemanticCheckAst(check),ordinal,&count,&selected,0,&stop) || !selected)goto done;
+    if(stopped(&stop) || !xlsSemanticCheckValidate(check) || !xlsSemanticCheckInfo(check).accepted)goto done;
+    const XL6_AstNode* absolute=xlsSemanticCheckAst(check);
+    if(!scanFunctions(absolute,ordinal,&count,&selected,0,&stop) || !selected)goto done;
     origin=checkOrigin(check,&stop);
     if(origin){
         const xls_typed_module* module=xlsFrontendCheckFunctionModule(check);xls_typed_function* owned=NULL;
         const XL6_AstNode* root=module ? xlsTypedModuleRoot(module) : NULL;
         for(size_t i=0;root && i<root->childCount;++i)if(root->children[i]==selected){owned=xlsTypedModuleFunction(module,i);break;}
+        const XL6_AstNode* indexNode=selected;
+        if(root && absolute!=root){
+            size_t indexedCount=0;indexNode=NULL;
+            if(!scanFunctions(root,ordinal,&indexedCount,&indexNode,0,&stop) || !indexNode ||
+               indexNode->kind!=selected->kind)goto done;
+        }
         unit=owned ? xlsFrontendFunctionUnitCaptureOwned(owned,xlsSemanticCheckTypedIndex(check),origin,bytes,cancelled,user) :
-            xlsFrontendFunctionUnitCapture(selected,xlsSemanticCheckTypedIndex(check),origin,bytes,cancelled,user);
+            capture(selected,indexNode,NULL,xlsSemanticCheckTypedIndex(check),origin,bytes,cancelled,user);
         xlsTypedFunctionRelease(owned);
     }
     if(unit && (stopped(&stop) || !xlsSemanticCheckValidate(check))){xlsFunctionUnitRelease(unit);unit=NULL;}
@@ -387,7 +404,12 @@ xls_function_set* xlsSemanticCheckFunctionsCapture(xls_semantic_check* check,siz
     xlsSemanticCheckRetain(check);xls_function_set* set=NULL;xls_function_origin* origin=NULL;
     if(stopped(&stop) || !xlsSemanticCheckValidate(check) || !xlsSemanticCheckInfo(check).accepted)goto done;
     origin=checkOrigin(check,&stop);
-    if(origin)set=xlsFrontendFunctionSetCaptureOwned(xlsFrontendCheckFunctionModule(check),xlsSemanticCheckAst(check),xlsSemanticCheckTypedIndex(check),origin,bytes,cancelled,user);
+    if(origin){
+        const xls_typed_module* module=xlsFrontendCheckFunctionModule(check);
+        const XL6_AstNode* physical=xlsTypedModuleRoot(module);
+        const XL6_AstNode* absolute=xlsSemanticCheckAst(check);
+        set=captureSet(module,absolute,physical ? physical : absolute,xlsSemanticCheckTypedIndex(check),origin,bytes,cancelled,user);
+    }
     if(set && (stopped(&stop) || !xlsSemanticCheckValidate(check))){xlsFunctionSetRelease(set);set=NULL;}
 done:
     xlsFunctionOriginRelease(origin);xlsSemanticCheckDestroy(check);

@@ -520,6 +520,8 @@ Windows 定向对照中，32 函数样例变宽时物化节点从 6,160 降为 4
 
 正式候选对照完成 1,440 次请求，通过 93/96 项。此前超限的 32 函数单文件声明热编辑通过，P95 从 36.12 降至 26.37 ms。该场景的首次声明编辑 P50 超限 0.05 ms，512 函数单文件和导入场景的字面量热编辑 P95 分别超限 2.77 和 22.54 ms。实验代码位于独立构建，随包状态为 `performance-pending`。[函数偏移原型验收](../../dev/release-materials/provenance/lsp-checked-function-offset-view-20261202.json)
 
+已把函数偏移复用接入常规原生构建。类型声明的前置源码证明由当前检查持有。同一宽度的后续编辑继续使用原树，恢复原偏移时也可沿用。索引和独立函数快照均返回当前坐标，完整 AST 在请求时生成。如果索引或 IR 无法安全使用偏移，检查会重新走完整输入。两平台的 Release 构建分别通过 49 组协议、109,256 行工作区和 7 个版本的 9 种响应对照。Windows 通过 13 项 IDE 配对及 720 次功能对照。[正式源码正确性验收](../../dev/release-materials/provenance/lsp-native-function-byte-offsets-20261202.json)
+
 两平台的随包版本和候选各完成 24 轮编辑、关闭和重开。每组核对 288 次请求和 96 次光标查询失效通知，每轮关闭后的诊断根均归零。第 17 至 24 轮关闭时，Windows 私有提交内存的中位数从 790.47 降至 404.34 MiB，Linux 私有驻留内存的中位数从 582.51 降至 568.44 MiB。[正式性能与编辑会话复验](../../dev/release-materials/provenance/lsp-entry-declaration-release-qualification-20261202.json)
 
 ### 工作区关闭后的语法缓存回收

@@ -14,7 +14,7 @@ struct xls_function_index_asset {
     xatomic32 references;xls_index_storage* storage;XL6_IndexFact* facts;
     size_t first,count,capacity,canonicalBytes;xls_typed_function* function;
     xls_index_canonical* canonical;size_t canonicalCount;int canonicalChecked;
-    size_t pointFirst,pointEnd;unsigned pointSource;int pointReusable;
+    size_t pointFirst,pointEnd;unsigned pointSource;int pointReusable;int64_t byteOffset;
 };
 struct xls_index_storage {
     xatomic32 references;size_t slots,active,metadataBytes,sourceBytes,sourceCount;
@@ -31,6 +31,15 @@ static _Thread_local XL6_IndexBuild* xlsTypedIndexBuild;
 static int xl6IndexBudget(XL6_IndexBuild*,size_t);
 static void xlsIndexStorageParentRelease(xls_index_storage*);
 #include "analysis/frontend_index_canonical.inc"
+/* The admission proof preserves lines and scalar columns across each body. */
+static inline XL6_AstRange xlsIndexPlaceRange(XL6_AstRange range,int64_t delta)
+{
+    if(range.known && delta){
+        range.startOffset=(size_t)((int64_t)range.startOffset+delta);
+        range.endOffset=(size_t)((int64_t)range.endOffset+delta);
+    }
+    return range;
+}
 static XL6_IndexFact* xlsIndexFactAt(const XL6_IndexBuild* build,size_t at)
 {return build->storage ? build->storage->rows[at] : &build->facts[at];}
 static xls_index_storage* xlsIndexStorageCreate(XL6_IndexBuild* build)
@@ -103,7 +112,7 @@ static XL6_IndexFact* xlsIndexAppendFact(XL6_IndexBuild* build)
         chunk->storage=storage;chunk->first=build->count;xrtAtomic32Init(&chunk->references,1);
         xrtAtomic32FetchAdd(&storage->references,1,XMEMORY_RELAXED);
     }
-    XL6_IndexFact* result=&chunk->facts[chunk->count++];storage->rows[build->count++]=result;return result;
+    XL6_IndexFact* result=&chunk->facts[chunk->count++];result->byteOffset=chunk->byteOffset;storage->rows[build->count++]=result;return result;
 }
 static int xlsIndexReserveSource(XL6_IndexBuild* build)
 {

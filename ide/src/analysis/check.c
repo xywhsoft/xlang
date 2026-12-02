@@ -44,6 +44,7 @@ struct xls_semantic_check {
     XL6_IrModule ir;
     xls_ir_result* cachedIr;
     xls_typed_module* typedModule;
+    XL6_AstNode* absoluteAst;
     uint64_t irPrepared;
     char *path,*index;
     xls_semantic_index* typedIndex;
@@ -77,6 +78,7 @@ void xlsSemanticCheckDestroy(xls_semantic_check* r)
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
     if(!r->typedModule)xlsFrontendSemMemoDetachNative(r->memo,r->parse.root);
 #endif
+    xl6AstFree(r->absoluteAst);
     xrtFree(r->index); xlsFrontendIndexDestroy(r->typedIndex); xlsFrontendSemMemoDestroy(r->memo);
     xlsInputTopologyDestroy(r->topology);
     xlsModuleGraphRelease(r->modules);
@@ -186,8 +188,22 @@ static xls_semantic_check* createBody(xls_context* context,const char* entry,
         if(text && xlsTextSize(text)>=3 && !memcmp(xlsTextData(text),"\xef\xbb\xbf",3)) skip=3;
         if(!item || !text || strcmp(item->path,xlsSyntaxPath(syntax)) ||
            item->size!=xlsTextSize(text)-skip || memcmp(item->text,xlsTextData(text)+skip,item->size)) goto invalid;
-        if(!xl6SourceReportText(&r->report,item->path,item->text,item->size,"overlay") ||
-           !xlsRawBodyCopyParse(syntax,&r->parse)) {
+#ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
+        xls_model_source_control* control=raw && raw->baseline ? raw->modelSource : NULL;
+        const XL6_SourceOverlayItem* before=NULL;
+        if(control && xlsFrontendOverlayLookup(&previous->overlay,r->path,&before)==1){
+            control->previousText=before->text;
+            control->currentText=item->text;
+            control->prefixLimit=before->size<item->size ? before->size : item->size;
+            control->prefixVerified=0;
+        }
+#endif
+        int copied=xl6SourceReportText(&r->report,item->path,item->text,item->size,"overlay") &&
+            xlsRawBodyCopyParse(syntax,&r->parse);
+#ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
+        if(control){control->previousText=control->currentText=NULL;control->prefixLimit=control->prefixVerified=0;}
+#endif
+        if(!copied) {
             fail(error,capacity,"cannot own parsed entry or source report"); xlsSemanticCheckDestroy(r); return NULL;
         }
         okay=xlsSyntaxAccepted(syntax);
@@ -250,6 +266,7 @@ static xls_semantic_check* createBody(xls_context* context,const char* entry,
     char indexError[256]={0};
     if(okay && captureIndex)r->typedIndex=xlsFrontendIndexCreateCached(r->parse.root,&r->report,r->memo,
         indexBaseline ? indexBaseline->typedIndex : NULL,indexBaseline ? indexBaseline->memo : NULL,indexError,sizeof(indexError));
+    if(okay && captureIndex && !r->typedIndex && xlsFrontendSemMemoHasOffsetViews(r->memo))goto nativeRetry;
     r->modules=xlsModuleGraphEnd(moduleScope,&r->report);
     xlsFrontendIndexAttachModules(r->typedIndex,r->modules);
     if(stopped(cancelled,user)) goto cancel;
@@ -288,8 +305,12 @@ static xls_semantic_check* createBody(xls_context* context,const char* entry,
             okay=r->cachedIr && !attempted.count;
             if(!okay){xlsFrontendIrResultDestroy(r->cachedIr);r->cachedIr=NULL;}
             xl6DiagFree(&attempted);
+            if(!okay && xlsFrontendSemMemoHasOffsetViews(r->memo))goto nativeRetry;
             if(!okay && !stopped(cancelled,user))okay=xl6IrBuildModuleFromAst(&r->ir,r->parse.root,&r->parse.diags);
-        }else okay=xl6IrBuildModuleFromAst(&r->ir,r->parse.root,&r->parse.diags);
+        }else{
+            if(xlsFrontendSemMemoHasOffsetViews(r->memo))goto nativeRetry;
+            okay=xl6IrBuildModuleFromAst(&r->ir,r->parse.root,&r->parse.diags);
+        }
     }
     if(stopped(cancelled,user)) goto cancel;
     r->accepted=okay && !r->parse.diags.count;
@@ -552,8 +573,22 @@ int xlsSemanticCheckIrDependency(const xls_semantic_check* r,uint64_t function,s
     if(!out || !r || invalid(r) || !r->accepted || !xlsFrontendIrResultDependency(r->cachedIr,function,at,&row))return 0;
     *out=(xls_check_ir_dependency){row.declaration,row.version};return 1;
 }
+static const XL6_AstNode* absoluteLocked(xls_semantic_check* r)
+{
+    if(!xlsFrontendSemMemoHasOffsetViews(r->memo))return r->parse.root;
+    if(!r->absoluteAst)r->absoluteAst=xlsFrontendSemMemoAbsoluteAst(r->memo,r->parse.root);
+    return r->absoluteAst;
+}
 const XL6_AstNode* xlsSemanticCheckAst(const xls_semantic_check* r)
-{ return r && !invalid(r) ? r->parse.root : NULL; }
+{
+    if(!r || invalid(r))return NULL;
+    if(!xlsFrontendSemMemoHasOffsetViews(r->memo))return r->parse.root;
+    xls_semantic_check* writable=(xls_semantic_check*)r;
+    if(!xrtMutexLock(&writable->lock))return NULL;
+    const XL6_AstNode* out=invalid(r) ? NULL : absoluteLocked(writable);
+    xrtMutexUnlock(&writable->lock);
+    return out;
+}
 xls_check_info xlsSemanticCheckInfo(const xls_semantic_check* r)
 {
     if(!r) return (xls_check_info){0};
@@ -604,7 +639,10 @@ const xls_semantic_index* xlsSemanticCheckTypedIndex(const xls_semantic_check* r
 static const char* indexLocked(xls_semantic_check* r)
 {
     if(!xlsSemanticCheckTypedIndex(r)) return NULL;
-    if(!r->index) r->index=xl6SemIndexJson(r->parse.root,&r->report,NULL,0);
+    if(!r->index){
+        const XL6_AstNode* root=absoluteLocked(r);
+        if(root)r->index=xl6SemIndexJson(root,&r->report,NULL,0);
+    }
     return r->index;
 }
 const char* xlsSemanticCheckIndex(xls_semantic_check* r)

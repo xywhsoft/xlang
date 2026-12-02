@@ -1,0 +1,144 @@
+{
+  "schema": 1,
+  "status": "correctness-passed",
+  "releaseAdmission": "performance-pending",
+  "feature": "Reuse immutable checked function bodies for byte-only shifts in the normal native build.",
+  "serverVersion": "0.136",
+  "antecedent": "lsp-checked-function-offset-view-20261202.json",
+  "platformEvidence": {
+    "win_x64": {
+      "coreSha256": "e089be696356d5e79c88256aa33d0ec520d5f37a910bc55244ac8e0e1f679555",
+      "serverSha256": "a70954f4e06c14df49b4cf39eb0c2f102b610046f73aa351c8f47c8de3a8332c",
+      "nativeAssertions": {
+        "analysis_native_borrow_test": 1225064,
+        "offset-view-test": 64351,
+        "prefix-anchor-test": 86391,
+        "offset-capture-preserve": 624
+      },
+      "protocolGroups": 49,
+      "workspace": {
+        "lines": 109256,
+        "roots": 17,
+        "edits": 8,
+        "closeCycles": 2
+      },
+      "wireVersions": 7,
+      "wireMethods": 9,
+      "reports": {
+        "build": {
+          "path": "E:\\codex-test-materials\\xlang-lsp-0161-offset-production-20261202\\windows-full\\build-result.json",
+          "sha256": "6eb2cf6ee0ad7828ac34c0dfbd65240f98c9820ae014fd60594cc61df54b0340",
+          "bytes": 2745620
+        },
+        "native": {
+          "path": "E:\\codex-test-materials\\xlang-lsp-0161-offset-production-20261202\\windows-native\\result.json",
+          "sha256": "10efb8c80583969e19d701e010615728215e4f66fcf9d49ced39cd2e9a488fb1",
+          "bytes": 16418
+        },
+        "capture": {
+          "path": "E:\\codex-test-materials\\xlang-lsp-0161-offset-production-20261202\\windows-native-capture\\result.json",
+          "sha256": "ff456ed345960b7a16cdb29f54889534eb2587fc77135f1104da4aa70bd83eb1",
+          "bytes": 3908
+        },
+        "protocol": {
+          "path": "E:\\codex-test-materials\\xlang-lsp-0161-offset-production-20261202\\windows-protocol\\result.json",
+          "sha256": "a52a63d1be41a338688f0013f61a041ae8ac0f38dd0266446f6d62fd653439c9",
+          "bytes": 26897
+        },
+        "workspace": {
+          "path": "E:\\codex-test-materials\\xlang-lsp-0161-offset-production-20261202\\windows-workspace\\result.json",
+          "sha256": "3bce7f09a21d1f6997e0c690e7d44fbd0b8d1c528c7222783a5df7e797828dfa",
+          "bytes": 849404
+        },
+        "wire": {
+          "path": "E:\\codex-test-materials\\xlang-lsp-0161-offset-production-20261202\\windows-wire\\result.json",
+          "sha256": "405b049d66548e36e4e2f74e15f8c79ce9f20142dc4411291b833388d89432ec",
+          "bytes": 3532157
+        },
+        "candidate": {
+          "path": "E:\\codex-test-materials\\xlang-lsp-0161-offset-production-20261202\\windows-candidate-report.json",
+          "sha256": "205904ef573785db0af3fc316a61777216c022ccea1f2f47099921f8c460bd71",
+          "bytes": 2773
+        },
+        "functional": {
+          "path": "E:\\codex-test-materials\\xlang-lsp-0161-offset-production-20261202\\windows-shared-offset-functional\\qualification.json",
+          "sha256": "febe78afe8f33c1dd489f96f3a4e1b4d1d4ec4707a7bdfa219bd236a3c4a05ea",
+          "bytes": 3149
+        },
+        "readinessAtCorrectness": {
+          "path": "E:\\codex-test-materials\\xlang-lsp-0161-offset-production-20261202\\windows-correctness-readiness.json",
+          "sha256": "c37092ed04ede222b7af169aabbeb72e40bcef83aef8e9f18332f65cf24bf818",
+          "bytes": 2964
+        },
+        "gui": {
+          "path": "E:\\codex-test-materials\\xlang-lsp-0161-offset-production-20261202\\windows-shared-offset-paired\\paired-gui-qa-1796184813725000900\\result.json",
+          "sha256": "2e167d977459d3d91577d47b740f2077dc081b9f429dcd825ff5b4144021486e",
+          "bytes": 186459
+        }
+      }
+    },
+    "linux_x64": {
+      "coreSha256": "eb9a9e481ebcd8dfb2d5c44007a81917d098fa62c8b2bc244ec81b834f539a31",
+      "serverSha256": "f19730602aec85f36c6bf252e3c91a71b380e3338b44c0625e30990c5fd812bc",
+      "nativeAssertions": {
+        "analysis_native_borrow_test": 1225064,
+        "offset-view-test": 64351,
+        "prefix-anchor-test": 86391,
+        "offset-capture-preserve": 624
+      },
+      "protocolGroups": 49,
+      "workspace": {
+        "lines": 109256,
+        "roots": 17,
+        "edits": 8,
+        "closeCycles": 2
+      },
+      "wireVersions": 7,
+      "wireMethods": 9,
+      "reports": {
+        "build": {
+          "path": "E:\\codex-test-materials\\xlang-lsp-0161-offset-production-20261202\\linux-receipts\\build.json",
+          "sha256": "f6eb7122d69934b20a3c6880e5c051e0ad8bd661789ce47eb446dbe08324b5db",
+          "bytes": 2437664,
+          "originalPath": "/var/tmp/xlang-lsp-offset-production-0161.pGcJZgSs/linux-full-verified/build-result.json"
+        },
+        "native": {
+          "path": "E:\\codex-test-materials\\xlang-lsp-0161-offset-production-20261202\\linux-receipts\\native.json",
+          "sha256": "7e3cff137773b9d840d21d37006d6217f9bbba037d855f7b19104c043b7c4306",
+          "bytes": 15103,
+          "originalPath": "/var/tmp/xlang-lsp-offset-production-0161.pGcJZgSs/linux-native-verified/result.json"
+        },
+        "protocol": {
+          "path": "E:\\codex-test-materials\\xlang-lsp-0161-offset-production-20261202\\linux-receipts\\protocol.json",
+          "sha256": "153bb69da2d2054812efb01fe203221c5674a86e6b3dbd9c86370748c30fa305",
+          "bytes": 40187,
+          "originalPath": "/var/tmp/xlang-lsp-offset-production-0161.pGcJZgSs/linux-protocol-verified/result.json"
+        },
+        "workspace": {
+          "path": "E:\\codex-test-materials\\xlang-lsp-0161-offset-production-20261202\\linux-receipts\\workspace.json",
+          "sha256": "cf18a29c56f764eec72203450242704acd62d816d79842975a15f6637a963d72",
+          "bytes": 205945,
+          "originalPath": "/var/tmp/xlang-lsp-offset-production-0161.pGcJZgSs/linux-workspace/result.json"
+        },
+        "wire": {
+          "path": "E:\\codex-test-materials\\xlang-lsp-0161-offset-production-20261202\\linux-receipts\\wire.json",
+          "sha256": "57cd2bba0ccd35255fc6bf2b4a8500a42e06093a9a72a73f936594e8f9aa6141",
+          "bytes": 3333847,
+          "originalPath": "/var/tmp/xlang-lsp-offset-production-0161.pGcJZgSs/linux-wire/result.json"
+        }
+      }
+    }
+  },
+  "windowsPairedChecks": 13,
+  "windowsFunctionalQueries": 720,
+  "windowsFunctionalProcesses": 48,
+  "installedServerSha256": {
+    "win_x64": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+    "linux_x64": "0727d9f884577a4a32ebb97591d209bd92c271a34f9153e75a376413e3241acf"
+  },
+  "buildNotes": [
+    "Fresh Release builds used the current repository code and the native current-currency-20261202 frontend input receipts.",
+    "Windows retained the first independent capture fixture compile warning in windows-native and reran that fixture against the same native archive with -Wno-unused-function.",
+    "Initial WSL /linux-full compile timed out at 180 seconds in runtime.c. The successful build used a local WSL source snapshot and a 600-second compile allowance."
+  ]
+}
