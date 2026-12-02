@@ -1,0 +1,298 @@
+{
+  "schema": 1,
+  "status": "performance-pending",
+  "implementationCommit": "cca38509272250df636809f245da12899ed6db4e",
+  "candidate": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0158-line-relocation-20261202\\windows-prefix-candidate-report.json",
+    "bytes": 2799,
+    "sha256": "154f1394aedf3ca85df64f2f9a8cd2cac22f79c72e4f708dbb0618a63e710965"
+  },
+  "readiness": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0158-line-relocation-20261202\\windows-prefix-readiness-after-formal.json",
+    "bytes": 5588,
+    "sha256": "24823dcaa9d45ac0125462b36c9c4df083ccb1b81d8b83221e8acbd105b679ac"
+  },
+  "windowsMatrices": {
+    "calibration": {
+      "status": "calibration-failed",
+      "requests": 1440,
+      "processes": 96,
+      "passedGates": 56,
+      "gateCount": 84,
+      "failedMetrics": {
+        "wireP50": 18,
+        "wireP95": 8,
+        "cpuP50": 2
+      },
+      "latestFailedGateDetails": [
+        {
+          "name": "32-single-declaration/hot/wireP95",
+          "actual": 38.896,
+          "limit": 31.405395000000002,
+          "passed": false,
+          "baseline": 38.896,
+          "candidate": 29.9099
+        },
+        {
+          "name": "32-imported-literal/hot/wireP95",
+          "actual": 25.3388,
+          "limit": 24.533775000000002,
+          "passed": false,
+          "baseline": 25.3388,
+          "candidate": 23.3655
+        }
+      ],
+      "minimumAvailableCommitGiB": 12.246341705322266,
+      "qualification": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0158-line-relocation-20261202\\windows-prefix-formal-calibration\\qualification.json",
+        "bytes": 4509,
+        "sha256": "2cb81961f540711a40fd126b4eacff2845603cfc73d0bffc120087c6f0772a45"
+      },
+      "plan": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0158-line-relocation-20261202\\windows-prefix-formal-calibration\\benchmark\\plan.json",
+        "bytes": 11453,
+        "sha256": "99dfafb6fba58c4e5bfa3627efa691dabdd2d9d7ec1765ca3d20916cbe3370c8"
+      },
+      "result": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0158-line-relocation-20261202\\windows-prefix-formal-calibration\\benchmark\\result.json",
+        "bytes": 10148318,
+        "sha256": "a5c91bcefb2f17d1fea5e0c5be2cffeb15cdcccdc1b40059fafcca72d6a6073b"
+      }
+    },
+    "comparison": {
+      "status": "gates-failed",
+      "requests": 1440,
+      "processes": 96,
+      "passedGates": 94,
+      "gateCount": 96,
+      "failedMetrics": {
+        "wireP95": 2
+      },
+      "latestFailedGateDetails": [
+        {
+          "name": "32-single-declaration/hot/wireP95",
+          "actual": 25.486,
+          "limit": 24.112515000000002,
+          "passed": false,
+          "baseline": 22.9643
+        },
+        {
+          "name": "32-imported-literal/hot/wireP95",
+          "actual": 33.1312,
+          "limit": 20.50188,
+          "passed": false,
+          "baseline": 19.5256
+        }
+      ],
+      "minimumAvailableCommitGiB": 14.81793212890625,
+      "qualification": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0158-line-relocation-20261202\\windows-prefix-formal-comparison\\qualification.json",
+        "bytes": 3262,
+        "sha256": "10a38cd57d8a726be9dab7329ab48f04fd97631d72868e6e4040cc6b412abf22"
+      },
+      "plan": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0158-line-relocation-20261202\\windows-prefix-formal-comparison\\benchmark\\plan.json",
+        "bytes": 11676,
+        "sha256": "ec11329c962551e1487af48fdc3cf1d92dd1ca73e6decfaa7b131e85baaa39a6"
+      },
+      "result": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0158-line-relocation-20261202\\windows-prefix-formal-comparison\\benchmark\\result.json",
+        "bytes": 10143489,
+        "sha256": "77b9f010849a5c20ec96ed557d84e1c1555d2b1fdff4c32db4177b1bce06fe9e"
+      }
+    }
+  },
+  "sharedFailedGates": [
+    "32-imported-literal/hot/wireP95",
+    "32-single-declaration/hot/wireP95"
+  ],
+  "windowsHotProfiles": {
+    "32-imported-literal": {
+      "generation": 13,
+      "baseline": {
+        "samples": 8,
+        "wireP50Ms": 7.83015,
+        "cyclesP50": 26363505.0,
+        "worstWireMs": 19.1302,
+        "worstSampleCycles": 65117955,
+        "worstSampleNodes": 327
+      },
+      "candidate": {
+        "samples": 8,
+        "wireP50Ms": 8.61285,
+        "cyclesP50": 28460530.0,
+        "worstWireMs": 70.6526,
+        "worstSampleCycles": 68082000,
+        "worstSampleNodes": 334
+      }
+    },
+    "32-single-declaration": {
+      "generation": 10,
+      "baseline": {
+        "samples": 4,
+        "wireP50Ms": 26.309150000000002,
+        "cyclesP50": 90030972.5,
+        "worstWireMs": 31.9509,
+        "worstSampleCycles": 108652145,
+        "worstSampleNodes": 6160
+      },
+      "candidate": {
+        "samples": 4,
+        "wireP50Ms": 25.81785,
+        "cyclesP50": 86667315.0,
+        "worstWireMs": 28.4613,
+        "worstSampleCycles": 96963615,
+        "worstSampleNodes": 6160
+      }
+    }
+  },
+  "fixedAffinityDiagnostic": {
+    "serverMask": 240,
+    "clientMask": 768,
+    "calibration": {
+      "status": "calibration-failed",
+      "requests": 960,
+      "processes": 64,
+      "gateCount": 28,
+      "passedGates": 24,
+      "failedGates": [
+        "32-single-literal/first/wireP50",
+        "32-single-literal/hot/wireP50",
+        "32-single-literal/hot/wireP95",
+        "32-imported-literal/cold/wireP50"
+      ],
+      "watchedGates": [
+        {
+          "name": "32-single-declaration/hot/wireP95",
+          "actual": 21.471,
+          "limit": 22.05987,
+          "passed": true,
+          "baseline": 21.0094,
+          "candidate": 21.471
+        },
+        {
+          "name": "32-imported-literal/hot/wireP95",
+          "actual": 19.1069,
+          "limit": 19.96029,
+          "passed": true,
+          "baseline": 19.0098,
+          "candidate": 19.1069
+        }
+      ],
+      "plan": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0158-line-relocation-20261202\\windows-prefix-hot-tail\\calibration\\plan.json",
+        "bytes": 6536,
+        "sha256": "fede8c56c0d315ec64c0f7b5664cdf3a973d1f992c3831b248fd532e5072b647"
+      },
+      "result": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0158-line-relocation-20261202\\windows-prefix-hot-tail\\calibration\\result.json",
+        "bytes": 6670588,
+        "sha256": "7fe8c2afafb9eae69eb8c3ba4a17151497ab224b49b6c8399f40f64ec7c2dd6e"
+      }
+    },
+    "comparison": {
+      "status": "gates-failed",
+      "requests": 960,
+      "processes": 64,
+      "gateCount": 32,
+      "passedGates": 31,
+      "failedGates": [
+        "32-single-declaration/hot/wireP95"
+      ],
+      "watchedGates": [
+        {
+          "name": "32-single-declaration/hot/wireP95",
+          "actual": 23.2093,
+          "limit": 23.050020000000004,
+          "passed": false,
+          "baseline": 21.9524
+        },
+        {
+          "name": "32-imported-literal/hot/wireP95",
+          "actual": 15.1371,
+          "limit": 17.498985,
+          "passed": true,
+          "baseline": 16.6657
+        }
+      ],
+      "plan": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0158-line-relocation-20261202\\windows-prefix-hot-tail\\comparison\\plan.json",
+        "bytes": 6770,
+        "sha256": "81c1e27005347928de66ebd042a257cd4ff1b04eedb00401953ed4f194cdb27b"
+      },
+      "result": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0158-line-relocation-20261202\\windows-prefix-hot-tail\\comparison\\result.json",
+        "bytes": 6665708,
+        "sha256": "4426315d6910f3c139c3a8d4318194006968abb5fadbba062a17c4f07aba5f1f"
+      }
+    }
+  },
+  "editorSoaks": {
+    "win_x64": {
+      "installed": {
+        "result": {
+          "path": "E:\\codex-test-materials\\xlang-lsp-0158-line-relocation-20261202\\windows-installed-soak\\result.json",
+          "bytes": 263173,
+          "sha256": "050bd4ac798e9d45afe8ba919ce8f9f3fba8f5916ce73573a11b097136f6d8c6"
+        },
+        "version": "0.110",
+        "serverSha256": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+        "memoryField": "private",
+        "epochs": 24,
+        "timedQueries": 288,
+        "cursorInvalidations": 96,
+        "closedRoots": 0,
+        "lateCloseMedianMiB": 790.47
+      },
+      "candidate": {
+        "result": {
+          "path": "E:\\codex-test-materials\\xlang-lsp-0158-line-relocation-20261202\\windows-prefix-soak\\result.json",
+          "bytes": 263013,
+          "sha256": "9c40ad0e847191a865036e7950db215ae26924b86615e69e8203dd1979d15b30"
+        },
+        "version": "0.136",
+        "serverSha256": "b05ef622b8a4bcc38f0e7ccd1f8983958560124c767a7c451f03e43516278d87",
+        "memoryField": "private",
+        "epochs": 24,
+        "timedQueries": 288,
+        "cursorInvalidations": 96,
+        "closedRoots": 0,
+        "lateCloseMedianMiB": 404.34
+      }
+    },
+    "linux_x64": {
+      "installed": {
+        "result": {
+          "path": "E:\\codex-test-materials\\xlang-lsp-0158-line-relocation-20261202\\linux-receipts\\installed-editor-soak.json",
+          "bytes": 231877,
+          "sha256": "5cbe47c6ee3883c0fe4f7d74992075356a8c80c9de19c897b8a7e7dbef2b5b83"
+        },
+        "version": "0.136",
+        "serverSha256": "0727d9f884577a4a32ebb97591d209bd92c271a34f9153e75a376413e3241acf",
+        "memoryField": "privateResident",
+        "epochs": 24,
+        "timedQueries": 288,
+        "cursorInvalidations": 96,
+        "closedRoots": 0,
+        "lateCloseMedianMiB": 582.51,
+        "originalResult": "/var/tmp/xlang-stdlib-functions.xI6iQ5zP/linux-installed-editor-soak/result.json"
+      },
+      "candidate": {
+        "result": {
+          "path": "E:\\codex-test-materials\\xlang-lsp-0158-line-relocation-20261202\\linux-receipts\\eager-editor-soak.json",
+          "bytes": 233193,
+          "sha256": "1021c01b6f3c5971df34bea11c43d5dbdf8d97d95db31972b582cf4ae36ef2f5"
+        },
+        "version": "0.136",
+        "serverSha256": "34e515aa01dbb56b0650a94263878165c6a0c8115d3392380e780802c66b07dc",
+        "memoryField": "privateResident",
+        "epochs": 24,
+        "timedQueries": 288,
+        "cursorInvalidations": 96,
+        "closedRoots": 0,
+        "lateCloseMedianMiB": 568.44,
+        "originalResult": "/var/tmp/xlang-stdlib-functions.xI6iQ5zP/linux-line-body-prefix-eager/editor-soak/result.json"
+      }
+    }
+  }
+}
