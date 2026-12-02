@@ -1,0 +1,152 @@
+{
+  "status": "performance-pending",
+  "candidateVersion": "0.136",
+  "readiness": {
+    "path": "E:/codex-test-materials/xlang-lsp-0179-resource-recheck-20261203/readiness.json",
+    "sha256": "19df7e20ca635a719fc39bb7f049a77dc945a58512f9db4ef6fad2d432491e70"
+  },
+  "windows": {
+    "calibration": {
+      "path": "E:/codex-test-materials/xlang-lsp-0179-resource-recheck-20261203/windows-calibration/qualification.json",
+      "sha256": "cbfafff78f27abcb00ceb3ecc88a9cbc8e916fa33ef0f6aa972a0246843851db"
+    },
+    "plan": {
+      "path": "E:/codex-test-materials/xlang-lsp-0179-resource-recheck-20261203/windows-calibration/benchmark/plan.json",
+      "sha256": "44816522f195336b18bad44ddf083672d143b34dafd9660db42812202d47d1a9"
+    },
+    "result": {
+      "path": "E:/codex-test-materials/xlang-lsp-0179-resource-recheck-20261203/windows-calibration/benchmark/result.json",
+      "sha256": "a317d40fceb11bd55b23b8a4b8c1bb9e7f1a324678a312867a92e893c9955ec0"
+    },
+    "work": {
+      "path": "E:/codex-test-materials/xlang-lsp-0179-resource-recheck-20261203/windows-calibration-work.json",
+      "sha256": "99affd048a5bbe241415449788222265108358f817d8060ef7d6a43e20004c22"
+    },
+    "installedVersion": "0.110",
+    "cases": 12,
+    "requests": 2880,
+    "processes": 192,
+    "matchedAnalysisPairs": 1440,
+    "gates": 84,
+    "failedGates": [
+      "32-single-literal/first/wireP50",
+      "32-single-trailing-comment/first/wireP50",
+      "32-imported-literal/cold/wireP50",
+      "32-imported-literal/first/wireP50",
+      "32-imported-declaration/first/wireP50",
+      "32-imported-declaration/hot/wireP50",
+      "32-imported-declaration/hot/wireP95",
+      "32-imported-trailing-comment/hot/wireP95",
+      "512-single-literal/hot/wireP95",
+      "512-single-declaration/cold/wireP50",
+      "512-single-declaration/first/wireP50",
+      "512-single-declaration/hot/wireP95",
+      "512-single-declaration/hot/cpuP50",
+      "512-imported-literal/cold/wireP50",
+      "512-imported-literal/first/wireP50",
+      "512-imported-declaration/cold/wireP50",
+      "512-imported-declaration/first/wireP50",
+      "512-imported-trailing-comment/cold/wireP50",
+      "512-imported-trailing-comment/first/wireP50"
+    ],
+    "failedMetrics": {
+      "wireP50": 14,
+      "wireP95": 4,
+      "cpuP50": 1
+    },
+    "minimumAvailableCommitGiB": 6.383113861083984,
+    "candidateComparison": {
+      "gates": 96,
+      "failedGates": []
+    }
+  },
+  "linux": {
+    "platform": "Linux x64 under WSL2",
+    "result": {
+      "path": "E:/codex-test-materials/xlang-lsp-0179-resource-recheck-20261203/linux-installed-comparison-v2-result.json",
+      "sha256": "7a48e19b11913dd4fbbd7bf70ac86a76369cb4f1117b6220da132a7c473e8368"
+    },
+    "harness": {
+      "path": "E:/codex-test-materials/xlang-lsp-0179-resource-recheck-20261203/linux-installed-comparison-v2.py",
+      "sha256": "c7dd175b57c50e8a266b7b15ab00a0d7686ee9ee604fa21f5e181697a8334d76"
+    },
+    "preflight": {
+      "path": "E:/codex-test-materials/xlang-lsp-0179-resource-recheck-20261203/linux-preflight-v2.log",
+      "sha256": "4b4802e4897723d4d73da7bd95af6c63b243695407f1d01963a464387879b601"
+    },
+    "hostPreflight": {
+      "path": "E:/codex-test-materials/xlang-lsp-0179-resource-recheck-20261203/wsl-host-preflight-v2.json",
+      "sha256": "7e35f677e900dc8ea75aee2caca411593f1a52d1e6b4791b24f7d5a53e359617"
+    },
+    "installedVersion": "0.136",
+    "candidateVersion": "0.136",
+    "imageDigests": {
+      "baseline": "0727d9f884577a4a32ebb97591d209bd92c271a34f9153e75a376413e3241acf",
+      "candidate": "09dcaeee85aa9083f8630f90e2ac0106ba1e47b348fd80892a7ce028016ce8a9"
+    },
+    "cases": 12,
+    "requests": 1440,
+    "processes": 96,
+    "responsePairs": 720,
+    "observationCount": 72,
+    "slower": [
+      {
+        "case": "32-single-literal",
+        "phase": "hot",
+        "metric": "p95",
+        "before": 15.173401,
+        "after": 17.730301,
+        "limit": 15.932071050000001,
+        "passed": false
+      },
+      {
+        "case": "512-single-literal",
+        "phase": "first",
+        "metric": "p50",
+        "before": 266.142402,
+        "after": 291.553502,
+        "limit": 279.4495221,
+        "passed": false
+      },
+      {
+        "case": "512-imported-literal",
+        "phase": "cold",
+        "metric": "p50",
+        "before": 1243.760091,
+        "after": 1370.850108,
+        "limit": 1305.94809555,
+        "passed": false
+      },
+      {
+        "case": "512-imported-literal",
+        "phase": "hot",
+        "metric": "p95",
+        "before": 338.868802,
+        "after": 372.354798,
+        "limit": 355.81224210000005,
+        "passed": false
+      }
+    ],
+    "minimumAvailableGiB": 13.99472427368164,
+    "worstCandidateExactMedianMs": 1.1104,
+    "noCopyTrailingCommentEdits": 208,
+    "maximumPeakRssBytes": {
+      "baseline": 482963456,
+      "candidate": 479510528
+    },
+    "hot512ImportedTrailingCommentMs": {
+      "baseline": {
+        "samples": 48,
+        "p50": 194.616701,
+        "p95": 249.276475,
+        "maximum": 263.436879
+      },
+      "candidate": {
+        "samples": 48,
+        "p50": 155.9778,
+        "p95": 210.421002,
+        "maximum": 249.279502
+      }
+    }
+  }
+}
