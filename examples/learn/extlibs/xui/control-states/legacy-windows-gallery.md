@@ -22,3 +22,9 @@
 | `tablegrid.xl` | [编辑布尔单元格并写回](29_commit_a_boolean_table_cell.xl) | 原版在窗口里双击编辑，提交时写回数据。 |
 | `inventorygrid.xl` | [区分当前槽和多选状态](31_distinguish_current_slot_from_multi_selection.xl)、[控制选择通知](32_notify_a_slot_selection_change.xl) | 原版通过窗口点击和方向键切换当前槽位。 |
 | `propertygrid.xl` | [查找分组和属性](40_find_property_rows_by_stable_names.xl)、[比较折叠与展开](41_keep_property_identity_when_sections_collapse.xl)、[读取有备用值的整数](42_read_a_typed_property_with_a_fallback.xl)、[校验布尔编辑](43_validate_a_boolean_property_edit.xl)、[观察属性提交](44_observe_a_property_edit_writeback.xl) | 原版在窗口中编辑文本，选择枚举并调整数字。 |
+
+## 文档模型
+
+| 原版脚本 | 逐课入口 | 原版重点 |
+| --- | --- | --- |
+| `document_model.xl` | [从 Markdown 文档读取纯文本](../document-model/01_read_words_from_markdown.xl)、[提交一段包含文字节点的文档](../document-model/02_commit_a_paragraph_and_text_node.xl)、[中止草稿并读回正式文档](../document-model/03_abort_a_draft_without_changing_the_document.xl)、[用快照保留文档的旧版本](../document-model/04_retain_a_snapshot_of_an_earlier_revision.xl)、[撤销并重做一次源码事务](../document-model/13_undo_and_redo_one_source_edit.xl) | 这份图册脚本直接在命令行读取快照。 |

@@ -1,0 +1,27 @@
+// xl run examples/learn/extlibs/xui/document-model/12_publish_a_markdown_stream_as_one_document.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口、字体或网络。
+// 同目录需要 document_fixture.xl。
+// 预期输出依次为 “Notes”、“Notes”、“Tea time”。
+// 把后半段 time 改为 break，核对块边界是否额外插入换行。
+
+import xui
+from "./document_fixture.xl" import DocumentFixture
+
+DocumentFixture.markdown("# Notes\n\n", func(xui.Document document)
+    auto first = document.prepareStreamSource(null, utf8="Tea", finalChunk=0)
+    try
+        // 最后一块补全同一行。块的边界由调用方决定。
+        auto ready = document.continueStreamSource(first, " time\n")
+        try
+            ready.run()
+            println(DocumentFixture.readPlain(document))
+            auto change = document.preparePublish(ready)
+            change.close()
+            println(DocumentFixture.readPlain(document))
+        finally
+            ready.close()
+        end
+    finally
+        first.close()
+    end
+end)

@@ -66,3 +66,16 @@
 | `inventory_snapshot.xl` | [关闭网格后读取旧快照](control-states/38_read_an_inventory_snapshot_after_closing.xl) | 原版关闭上下文后读取保存的槽位数量。 |
 | `inventory_paint.xl` | [读回槽位动画的样式参数](control-states/39_read_back_inventory_animation_style.xl) | 原版在图形环境调用自绘和动画渲染器。 |
 | `propertygrid.xl` | [查找分组和属性](control-states/40_find_property_rows_by_stable_names.xl)、[比较折叠与展开](control-states/41_keep_property_identity_when_sections_collapse.xl)、[读取有备用值的整数](control-states/42_read_a_typed_property_with_a_fallback.xl)、[校验布尔编辑](control-states/43_validate_a_boolean_property_edit.xl)、[观察属性提交](control-states/44_observe_a_property_edit_writeback.xl) | 原版在窗口中编辑文本，选择枚举并调整数字。 |
+
+## 文档模型
+
+| 原版脚本 | 逐课入口 | 原版重点 |
+| --- | --- | --- |
+| `document_model.xl` | [从 Markdown 文档读取纯文本](document-model/01_read_words_from_markdown.xl)、[提交一段包含文字节点的文档](document-model/02_commit_a_paragraph_and_text_node.xl)、[中止草稿并读回正式文档](document-model/03_abort_a_draft_without_changing_the_document.xl)、[用快照保留文档的旧版本](document-model/04_retain_a_snapshot_of_an_earlier_revision.xl)、[撤销并重做一次源码事务](document-model/13_undo_and_redo_one_source_edit.xl) | 原版创建段落及文字节点并从快照复制文本。事务中止、版本和撤销各有一节独立练习。 |
+| `document_metadata.xl` | [用源码位置读取链接地址与标题](document-model/06_read_a_markdown_links_address_and_title.xl) | 原版同时读取链接与节点的文本字段。链接地址仅作为数据读取。 |
+| `document_node_attributes.xl` | [写入并读回文字节点的字号和语言](document-model/07_round_trip_text_node_attributes.xl) | 原版在同一节点中保存字体、字号和语言。 |
+| `document_queries.xl` | [找到匹配范围并从快照取出文字](document-model/05_find_words_and_read_the_matching_ranges.xl)、[转换 CommonMark 前检查格式是否会丢失](document-model/14_check_formatting_before_commonmark_export.xl) | 原版在同一模型中查找语义文字并检查 CommonMark 转换损失。 |
+| `document_exports.xl` | [比较纯文本与 HTML 两种导出](document-model/08_compare_plain_text_and_html_exports.xl)、[序列化快照并恢复为独立文档](document-model/09_serialize_a_snapshot_and_restore_a_new_document.xl) | 原版一次检查纯文本、HTML 和可恢复的序列化字节。 |
+| `document_source_index.xl` | [取消源码索引构建并从同一快照重试](document-model/10_retry_a_cancelled_source_index.xl) | 原版在取消后重试构建，读取源码字节数和标记计数。 |
+| `document_source_patches.xl` | [用候选源码的字节位置连续改两处](document-model/11_prepare_two_source_patches_before_publishing.xl) | 原版在同一候选源码上执行两次替换，再一起发布。 |
+| `document_streaming.xl` | [将两段 Markdown 输入合并发布](document-model/12_publish_a_markdown_stream_as_one_document.xl) | 原版分块传入 Markdown 并延后发布。 |

@@ -1,0 +1,35 @@
+// xl run examples/learn/extlibs/xui/document-model/10_retry_a_cancelled_source_index.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口、字体或网络。
+// 同目录需要 document_fixture.xl。
+// 预期输出依次为 “true”、“true”。
+// 把 cancelFirst 改为 false，观察是否进入取消分支以及能否再次构建。
+
+import xui
+from "./document_fixture.xl" import DocumentFixture
+
+DocumentFixture.markdown("# Notes\n\nA paragraph with **tea**.\n", func(xui.Document document)
+    auto snapshot = document.snapshot()
+    try
+        bool cancelFirst = true
+        bool cancelled = false
+        try
+            auto first = snapshot.createSourceIndex(shouldCancel=func() as c_int
+                return c_int(cancelFirst ? 1 : 0)
+            end)
+            first.close()
+        catch error
+            assert error.code == int(xui.XUI_DOC_ERROR_CANCELLED), error.message
+            cancelled = true
+        end
+        println(cancelled)
+
+        auto retried = snapshot.createSourceIndex()
+        try
+            println(retried.info().iTokenCount > 0)
+        finally
+            retried.close()
+        end
+    finally
+        snapshot.close()
+    end
+end)

@@ -1,0 +1,35 @@
+// 管理文档的创建与关闭。课程自行释放额外取得的事务、快照和查询结果。
+import xui
+from xui import Document
+
+export typedef DocumentExercise = func(Document)
+
+export class DocumentFixture
+    static func rich(DocumentExercise exercise)
+        auto document = xui.createDocument()
+        try
+            exercise(document)
+        finally
+            document.close()
+        end
+    end
+
+    static func markdown(string source, DocumentExercise exercise)
+        auto document = xui.createDocument(profile=c_uint(xui.XUI_DOCUMENT_MARKDOWN))
+        try
+            document.loadMarkdown(source)
+            exercise(document)
+        finally
+            document.close()
+        end
+    end
+
+    static func readPlain(Document document) as string
+        auto snapshot = document.snapshot()
+        try
+            return string.trim(snapshot.plainText())
+        finally
+            snapshot.close()
+        end
+    end
+end

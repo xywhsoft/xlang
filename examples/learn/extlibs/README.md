@@ -668,6 +668,8 @@ xvfb-run -a -s '-screen 0 800x600x24' env LIBGL_ALWAYS_SOFTWARE=1 python3 -X utf
 
 [XUI 代码编辑器课程](xui/code-editor/README.md)从 UTF-8 字节范围与选区开始，逐步练习撤销、查找、批处理和诊断，再处理视口、样式、命令、词法与补全。
 
+[XUI 文档模型课程](xui/document-model/README.md)从读取 Markdown、提交事务和保留快照开始，再练习查询、导出、源码索引及分块发布。
+
 [XUI 原版范例对照](xui/legacy-topics.md)
 
 ### 布局与宿主数据（Windows）

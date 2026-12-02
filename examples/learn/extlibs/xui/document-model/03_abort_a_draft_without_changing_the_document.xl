@@ -1,0 +1,28 @@
+// xl run examples/learn/extlibs/xui/document-model/03_abort_a_draft_without_changing_the_document.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口、字体或网络。
+// 同目录需要 document_fixture.xl。
+// 预期输出依次为 “Stable”、“true”。
+// 将 applyEdit 改为 true，比较文字与版本是否改变。
+
+import xui
+from "./document_fixture.xl" import DocumentFixture
+
+DocumentFixture.markdown("Stable\n", func(xui.Document document)
+    uint64 before = document.revision()
+    bool applyEdit = false
+    auto edit = document.beginTransaction(domain=c_uint(xui.XUI_DOC_SOURCE))
+    try
+        edit.replaceSource(uint64(0), uint64(6), "Draft")
+        if applyEdit then
+            auto change = edit.commit()
+            change.close()
+        else
+            edit.abort()
+        end
+    finally
+        edit.close()
+    end
+
+    println(DocumentFixture.readPlain(document))
+    println(document.revision() == before)
+end)

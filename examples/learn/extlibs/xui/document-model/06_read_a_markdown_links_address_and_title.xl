@@ -1,0 +1,25 @@
+// xl run examples/learn/extlibs/xui/document-model/06_read_a_markdown_links_address_and_title.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口、字体或网络。
+// 同目录需要 document_fixture.xl。
+// 预期输出依次为 “true”、“https://example.test/tea”、“Tea notes”。
+// 把源码偏移改到 Plain 一词内，核对这个位置能否找到链接。
+
+import xui
+from "./document_fixture.xl" import DocumentFixture
+
+DocumentFixture.markdown("[Tea](https://example.test/tea \"Tea notes\") Plain\n", func(xui.Document document)
+    auto snapshot = document.snapshot()
+    try
+        // 偏移量从零开始，以源码的 UTF-8 字节计。2 落在链接文字中。
+        auto position, quality = snapshot.sourceToPosition(uint64(2))
+        xui.DocumentRange point
+        point.tAnchor = position
+        point.tCaret = position
+        auto linked, mixed, address, title = snapshot.linkInfo(point)
+        println(linked != 0 and mixed == 0)
+        println(address ?? "-")
+        println(title ?? "-")
+    finally
+        snapshot.close()
+    end
+end)

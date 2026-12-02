@@ -1,0 +1,21 @@
+// xl run examples/learn/extlibs/xui/document-model/08_compare_plain_text_and_html_exports.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口、字体或网络。
+// 同目录需要 document_fixture.xl。
+// 预期输出依次为 “Tea”、“true”、“true”。
+// 删除 Markdown 的两对星号，核对 HTML 中的粗体标记。
+
+import xui
+from "./document_fixture.xl" import DocumentFixture
+
+DocumentFixture.markdown("**Tea**\n", func(xui.Document document)
+    auto snapshot = document.snapshot()
+    try
+        string html = snapshot.exportHtml()
+        println(string.trim(snapshot.plainText()))
+        println(string.contains(html, "<strong>Tea</strong>"))
+        // 需要字节的调用方可以取同一种导出格式的 UTF-8 数据。
+        println(html == encoding.decodeUtf8(snapshot.exportHtmlBytes()))
+    finally
+        snapshot.close()
+    end
+end)

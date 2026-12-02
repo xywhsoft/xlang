@@ -1,0 +1,20 @@
+// xl run examples/learn/extlibs/xui/document-model/01_read_words_from_markdown.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口、字体或网络。
+// 预期输出依次为 “Tea”。
+// 把标题 Tea 改为 Coffee，比较加载的源码和显示文字。
+
+import xui
+
+auto document = xui.createDocument(profile=c_uint(xui.XUI_DOCUMENT_MARKDOWN))
+try
+    document.loadMarkdown("# Tea\n")
+    auto snapshot = document.snapshot()
+    try
+        // 读取的是标题的文字。井号和空格是 Markdown 标记。
+        println(string.trim(snapshot.plainText()))
+    finally
+        snapshot.close()
+    end
+finally
+    document.close()
+end

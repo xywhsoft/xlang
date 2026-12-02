@@ -1,0 +1,28 @@
+// xl run examples/learn/extlibs/xui/document-model/09_serialize_a_snapshot_and_restore_a_new_document.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口、字体或网络。
+// 同目录需要 document_fixture.xl。
+// 预期输出依次为 “true”、“Tea”、“Coffee”。
+// 改变恢复副本中 Coffee 的值，核对原文档是否跟着改动。
+
+import xui
+from "./document_fixture.xl" import DocumentFixture
+
+DocumentFixture.markdown("Tea\n", func(xui.Document document)
+    auto snapshot = document.snapshot()
+    try
+        // 序列化的字节用于重新创建模型。显示文本只是模型的一种导出。
+        bytes saved = snapshot.serialize()
+        auto restored = xui.deserializeDocument(saved)
+        try
+            println(restored.identity() != document.identity())
+            assert DocumentFixture.readPlain(restored) == DocumentFixture.readPlain(document)
+            restored.loadMarkdown("Coffee\n")
+            println(DocumentFixture.readPlain(document))
+            println(DocumentFixture.readPlain(restored))
+        finally
+            restored.close()
+        end
+    finally
+        snapshot.close()
+    end
+end)

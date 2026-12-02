@@ -6718,6 +6718,185 @@
         }
       },
       {
+        "path": "extlibs/xui/document-model/01_read_words_from_markdown.xl",
+        "title": "从 Markdown 文档读取纯文本",
+        "stdout": "Tea\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-model/02_commit_a_paragraph_and_text_node.xl",
+        "title": "提交一段包含文字节点的文档",
+        "stdout": "First note\n",
+        "files": [
+          "document_fixture.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-model/03_abort_a_draft_without_changing_the_document.xl",
+        "title": "中止草稿并读回正式文档",
+        "stdout": "Stable\ntrue\n",
+        "files": [
+          "document_fixture.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-model/04_retain_a_snapshot_of_an_earlier_revision.xl",
+        "title": "用快照保留文档的旧版本",
+        "stdout": "First\nSecond\ntrue\n",
+        "files": [
+          "document_fixture.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-model/05_find_words_and_read_the_matching_ranges.xl",
+        "title": "找到匹配范围并从快照取出文字",
+        "stdout": "2\nTea\ntea\n",
+        "files": [
+          "document_fixture.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-model/06_read_a_markdown_links_address_and_title.xl",
+        "title": "用源码位置读取链接地址与标题",
+        "stdout": "true\nhttps://example.test/tea\nTea notes\n",
+        "files": [
+          "document_fixture.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-model/07_round_trip_text_node_attributes.xl",
+        "title": "写入并读回文字节点的字号和语言",
+        "stdout": "18\ntrue\nDemo Serif\nen\n",
+        "files": [
+          "document_fixture.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-model/08_compare_plain_text_and_html_exports.xl",
+        "title": "比较纯文本与 HTML 两种导出",
+        "stdout": "Tea\ntrue\ntrue\n",
+        "files": [
+          "document_fixture.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-model/09_serialize_a_snapshot_and_restore_a_new_document.xl",
+        "title": "序列化快照并恢复为独立文档",
+        "stdout": "true\nTea\nCoffee\n",
+        "files": [
+          "document_fixture.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-model/10_retry_a_cancelled_source_index.xl",
+        "title": "取消源码索引构建并从同一快照重试",
+        "stdout": "true\ntrue\n",
+        "files": [
+          "document_fixture.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-model/11_prepare_two_source_patches_before_publishing.xl",
+        "title": "用候选源码的字节位置连续改两处",
+        "stdout": "Tea by the lake\n茶茶 by the pond\n",
+        "files": [
+          "document_fixture.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-model/12_publish_a_markdown_stream_as_one_document.xl",
+        "title": "将两段 Markdown 输入合并发布",
+        "stdout": "Notes\nNotes\nTea time\n",
+        "files": [
+          "document_fixture.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-model/13_undo_and_redo_one_source_edit.xl",
+        "title": "撤销并重做一次源码事务",
+        "stdout": "Green Tea\nTea\nGreen Tea\n",
+        "files": [
+          "document_fixture.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-model/14_check_formatting_before_commonmark_export.xl",
+        "title": "转换 CommonMark 前检查格式是否会丢失",
+        "stdout": "true\n",
+        "files": [
+          "document_fixture.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
         "path": "extlibs/sharedmem/01_read_named_mapping.xl",
         "title": "用两个句柄读取同一命名映射",
         "stdout": "32\n绿茶\n",
