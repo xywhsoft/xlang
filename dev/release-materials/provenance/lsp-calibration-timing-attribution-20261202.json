@@ -1,0 +1,322 @@
+{
+  "schema": 1,
+  "status": "performance-pending",
+  "comparisonStatus": "performance-matrix-passed",
+  "installedCalibration": {
+    "requests": 1440,
+    "processes": 96,
+    "matchedRequests": 720,
+    "matchingWorkCounterPairs": 720,
+    "unavailableCheckTimeSamples": 382,
+    "failedGates": 26,
+    "input": {
+      "plan": "E:\\codex-test-materials\\xlang-lsp-0163-literal-tail-20261202\\windows-fixed-calibration\\benchmark\\plan.json",
+      "planSha256": "d82e9a2cc5e168f682e47bceaccdce3eb66f1276f5e60848b37e21b45c6c7048",
+      "result": "E:\\codex-test-materials\\xlang-lsp-0163-literal-tail-20261202\\windows-fixed-calibration\\benchmark\\result.json",
+      "resultSha256": "eb4ecb5355e0778d49c02030ccc3ed174242ca1bc22c06cc06baa3d76fe2ace8"
+    }
+  },
+  "focusedCandidateCalibration": {
+    "requests": 1440,
+    "processes": 96,
+    "matchedRequests": 720,
+    "matchingWorkCounterPairs": 720,
+    "unavailableCheckTimeSamples": 0,
+    "failedGates": [
+      {
+        "name": "512-imported-literal/cold/wireP50",
+        "actual": 1129.1229,
+        "limit": 1088.307045,
+        "passed": false,
+        "baseline": 1129.1229,
+        "candidate": 1036.4829,
+        "ratio": 1.05
+      },
+      {
+        "name": "512-imported-literal/first/wireP50",
+        "actual": 265.7286,
+        "limit": 244.3287,
+        "passed": false,
+        "baseline": 232.694,
+        "candidate": 265.7286,
+        "ratio": 1.05
+      },
+      {
+        "name": "512-imported-literal/hot/wireP95",
+        "actual": 343.0938,
+        "limit": 325.90761,
+        "passed": false,
+        "baseline": 343.0938,
+        "candidate": 310.3882
+      },
+      {
+        "name": "512-imported-declaration/hot/wireP50",
+        "actual": 220.3577,
+        "limit": 219.31833,
+        "passed": false,
+        "baseline": 208.8746,
+        "candidate": 220.3577,
+        "ratio": 1.05
+      },
+      {
+        "name": "512-imported-declaration/hot/cpuP50",
+        "actual": 218.75,
+        "limit": 213.28125,
+        "passed": false,
+        "baseline": 203.125,
+        "candidate": 218.75
+      }
+    ],
+    "input": {
+      "plan": "E:\\codex-test-materials\\xlang-lsp-0164-calibration-attribution-20261202\\same-candidate\\plan.json",
+      "planSha256": "bcd80755b65a8335aa68a3eaa457b57cc0da5cfa9e1dd2862e4c8d2feba78ac7",
+      "result": "E:\\codex-test-materials\\xlang-lsp-0164-calibration-attribution-20261202\\same-candidate\\result.json",
+      "resultSha256": "a294ba70413f4b59e3c00a1a318de655d82a9422ec8ca40dc8140241898ed1e0"
+    },
+    "wireGateSamples": [
+      {
+        "gate": {
+          "name": "512-imported-literal/cold/wireP50",
+          "actual": 1129.1229,
+          "limit": 1088.307045,
+          "passed": false,
+          "baseline": 1129.1229,
+          "candidate": 1036.4829,
+          "ratio": 1.05
+        },
+        "samples": {
+          "baseline": {
+            "pair": 9,
+            "generation": 0,
+            "wireMs": 1129.1229,
+            "reportedCheckMs": 1122,
+            "outsideReportedCheckMs": 7.122900000000072,
+            "processCpuMs": 1109.375,
+            "processCycles": 3855591040
+          },
+          "candidate": {
+            "pair": 1,
+            "generation": 0,
+            "wireMs": 1036.4829,
+            "reportedCheckMs": 1031,
+            "outsideReportedCheckMs": 5.482899999999972,
+            "processCpuMs": 1000.0,
+            "processCycles": 3513072360
+          }
+        }
+      },
+      {
+        "gate": {
+          "name": "512-imported-literal/first/wireP50",
+          "actual": 265.7286,
+          "limit": 244.3287,
+          "passed": false,
+          "baseline": 232.694,
+          "candidate": 265.7286,
+          "ratio": 1.05
+        },
+        "samples": {
+          "baseline": {
+            "pair": 4,
+            "generation": 1,
+            "wireMs": 232.694,
+            "reportedCheckMs": 227,
+            "outsideReportedCheckMs": 5.693999999999988,
+            "processCpuMs": 218.75,
+            "processCycles": 785964865
+          },
+          "candidate": {
+            "pair": 8,
+            "generation": 1,
+            "wireMs": 265.7286,
+            "reportedCheckMs": 258,
+            "outsideReportedCheckMs": 7.728599999999972,
+            "processCpuMs": 234.375,
+            "processCycles": 893677855
+          }
+        }
+      },
+      {
+        "gate": {
+          "name": "512-imported-literal/hot/wireP95",
+          "actual": 343.0938,
+          "limit": 325.90761,
+          "passed": false,
+          "baseline": 343.0938,
+          "candidate": 310.3882
+        },
+        "samples": {
+          "baseline": {
+            "pair": 5,
+            "generation": 10,
+            "wireMs": 343.0938,
+            "reportedCheckMs": 335,
+            "outsideReportedCheckMs": 8.093799999999987,
+            "processCpuMs": 312.5,
+            "processCycles": 1121737225
+          },
+          "candidate": {
+            "pair": 7,
+            "generation": 4,
+            "wireMs": 310.3882,
+            "reportedCheckMs": 302,
+            "outsideReportedCheckMs": 8.388199999999983,
+            "processCpuMs": 312.5,
+            "processCycles": 1029133700
+          }
+        }
+      },
+      {
+        "gate": {
+          "name": "512-imported-declaration/hot/wireP50",
+          "actual": 220.3577,
+          "limit": 219.31833,
+          "passed": false,
+          "baseline": 208.8746,
+          "candidate": 220.3577,
+          "ratio": 1.05
+        },
+        "samples": {
+          "baseline": {
+            "pair": 6,
+            "generation": 11,
+            "wireMs": 208.8746,
+            "reportedCheckMs": 203,
+            "outsideReportedCheckMs": 5.874599999999987,
+            "processCpuMs": 203.125,
+            "processCycles": 716323510
+          },
+          "candidate": {
+            "pair": 0,
+            "generation": 7,
+            "wireMs": 220.3577,
+            "reportedCheckMs": 215,
+            "outsideReportedCheckMs": 5.357699999999994,
+            "processCpuMs": 218.75,
+            "processCycles": 751741585
+          }
+        }
+      }
+    ],
+    "minimumCommitGiB": 13.961807250976562,
+    "candidateSha256": "cd5e6c6bf7d033a90ea064b9e85488327cae790348e68138ed7dcab8a6c537b4"
+  },
+  "phaseProbe": {
+    "processes": 24,
+    "requests": 336,
+    "matchedWorkPairs": 168,
+    "analysisRetries": 0,
+    "scenarios": {
+      "512-imported-literal": {
+        "hotRows": 72,
+        "slowestRows": 9,
+        "durationsMs": {
+          "semantics": {
+            "rest": 13.6206,
+            "slowest": 14.7641
+          },
+          "typedIndex": {
+            "rest": 31.8511,
+            "slowest": 36.9206
+          },
+          "buildIR": {
+            "rest": 122.5897,
+            "slowest": 161.7883
+          }
+        },
+        "irWorkerCycles": {
+          "rest": 419823040,
+          "slowest": 552702710
+        },
+        "roundTripMs": {
+          "rest": 213.6915,
+          "slowest": 271.867
+        }
+      },
+      "512-imported-declaration": {
+        "hotRows": 72,
+        "slowestRows": 9,
+        "durationsMs": {
+          "semantics": {
+            "rest": 36.7047,
+            "slowest": 61.5042
+          },
+          "typedIndex": {
+            "rest": 33.0155,
+            "slowest": 47.188
+          },
+          "buildIR": {
+            "rest": 194.0245,
+            "slowest": 290.463
+          }
+        },
+        "irWorkerCycles": {
+          "rest": 632455320,
+          "slowest": 859609415
+        },
+        "roundTripMs": {
+          "rest": 334.5931,
+          "slowest": 579.3615
+        }
+      }
+    }
+  },
+  "evidence": {
+    "installedReplay": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0164-calibration-attribution-20261202\\verified-release.json",
+      "bytes": 19240,
+      "sha256": "2421623d34b2b1a5dfc5f02e729cc239c476778811106be266206f73b1c1e809"
+    },
+    "candidateReplay": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0164-calibration-attribution-20261202\\verified-candidate.json",
+      "bytes": 3903,
+      "sha256": "4a382c6763528e871f6109a290d022b6e18268ead3abf06f8c8c3bdd1fd9ff50"
+    },
+    "candidateBenchmarkLog": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0164-calibration-attribution-20261202\\same-candidate.log",
+      "bytes": 2563,
+      "sha256": "3dd8c0bcb24f930c6240bc701a9bf3d2c34e6fbf83396cdc1838b5ae3e4302d4"
+    },
+    "candidateMeasurementDriver": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0164-calibration-attribution-20261202\\measure.py",
+      "bytes": 1421,
+      "sha256": "cefbf2814ad97377348dad05646a9b309e258feef05b0578aec0c86a7b0974b6"
+    },
+    "phaseProbeBuild": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0164-calibration-attribution-20261202\\windows-phase-probe\\build-result.json",
+      "bytes": 10601,
+      "sha256": "6741fcc6c1e8cfd74d4fe8d22f2c810c7a5b416074d8ec20b4c1e827a3c4405f"
+    },
+    "phaseProbeResults": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0164-calibration-attribution-20261202\\windows-phase-results\\result.json",
+      "bytes": 271141,
+      "sha256": "d0ef82eba9867c2b82379cbb18ab6a216f15d7aba691dadf6aa9138b5fdd1913"
+    },
+    "phaseProbeBuilder": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0164-calibration-attribution-20261202\\build-phases.py",
+      "bytes": 5311,
+      "sha256": "8335cb637d9e8d11bb4cff6ce9a7401c80ab32058622b68056f10ac9a44925cd"
+    },
+    "phaseProbeDriver": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0164-calibration-attribution-20261202\\run-phases.py",
+      "bytes": 7624,
+      "sha256": "2190c87345114c33d4704faf62550bfa568cd25c286f9c19d95fdbb315c7e92d"
+    },
+    "controls": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0164-calibration-attribution-20261202\\verified-controls.log",
+      "bytes": 155,
+      "sha256": "2cc80b96dbdf20770a28776028e80958eb0ab013a73df4fcb860c884e2c07626"
+    },
+    "inspector": {
+      "path": "D:\\GIT\\x-lang\\ide\\tools\\inspect_lsp_calibration.py",
+      "bytes": 6017,
+      "sha256": "cbc90fe37540d64a2675d82a29790b1ded670c4c556a5febe231be117ce67eec"
+    }
+  },
+  "notes": [
+    "The installed and candidate calibration use different images, case coverage, and independent process-pair counts. The observed gate counts are not directly comparable.",
+    "A missing or out-of-bounds service duration cannot partition a request. The residual is elapsed time outside the duration reported in that response; it includes several client and server operations.",
+    "Worker-cycle samples are diagnostic and do not measure retired instructions. The phase probe relinks only the check object. Gates still use uninstrumented binaries and original policies.",
+    "The formal release decision and the delivered runtime were preserved."
+  ]
+}

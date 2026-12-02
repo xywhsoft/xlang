@@ -17,6 +17,7 @@ from benchmark_lsp_analysis import (CALIBRATION_POLICY, Counters, ResourceFloorE
                                     validate_affinity_options, wait_for_pair_headroom)
 from check_lsp_release_candidate import check_functional, check_matrix, check_workspace_coverage
 from check_lsp_release_matrix import audit_matrix, sha
+from inspect_lsp_calibration import analyze as inspect_calibration
 from lsp_functional_resume import load_prefix, verify_resume
 
 
@@ -218,6 +219,52 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
                          availablePhysical=8 << 30, availableCommit=6 << 30)
                     for case, pair in product(self.plan['cases'], range(2))]
         self.result['pairHeadroom'] = [dict(readings[0], availableCommit=4 << 30), *readings]
+
+    def prepare_calibration_inspection(self):
+        self.matrix('calibration')
+        self.plan.update(calibrationPolicy=CALIBRATION_POLICY, cpuInteractionChains=False,
+                         caseGenerations={case: self.plan['generations'] for case in self.plan['cases']})
+        for row in self.queries:
+            row['result']['durationMs'] = 1
+        self.refresh_gates()
+
+    def test_calibration_inspection_uses_samples_at_the_failed_wire_ranks(self):
+        self.prepare_calibration_inspection()
+        selected = [q for q in self.queries if q['case'] == '512-imported-declaration' and q['phase'] == 'cold']
+        for row in selected:
+            if row['variant'] == 'candidate':
+                row['ms'] = (32, 100)[row['pair']]
+                row['result']['analysis']['workerThreadId'] = 3
+                row['result']['durationMs'] = (20, 101)[row['pair']]
+        self.refresh_gates()
+        self.result['status'] = 'calibration-failed'
+        report = inspect_calibration(self.plan, self.result)
+        self.assertEqual(report['matchingWorkCounterPairs'], report['matchedRequests'])
+        self.assertEqual(report['unavailableCheckTimeSamples'], 1)
+        failure, = report['failedWireGates']
+        self.assertEqual(failure['gate']['name'], '512-imported-declaration/cold/wireP50')
+        self.assertEqual(failure['samples']['candidate']['pair'], 0)
+        self.assertEqual(failure['samples']['candidate']['outsideReportedCheckMs'], 12)
+
+    def test_calibration_inspection_rejects_incomplete_or_changed_evidence(self):
+        self.prepare_calibration_inspection()
+        self.queries.append(self.queries[0])
+        with self.assertRaisesRegex(ValueError, 'duplicate request'):
+            inspect_calibration(self.plan, self.result)
+        self.queries.pop()
+        row = self.queries.pop()
+        with self.assertRaisesRegex(ValueError, 'missing matched'):
+            inspect_calibration(self.plan, self.result)
+        self.queries.append(row)
+        self.result['failedGates'] = 1
+        with self.assertRaisesRegex(ValueError, 'summaries disagree'):
+            inspect_calibration(self.plan, self.result)
+
+    def test_calibration_inspection_reports_work_counter_disagreement(self):
+        self.prepare_calibration_inspection()
+        self.queries[0]['result']['analysis']['entryFullParses'] = 1
+        report = inspect_calibration(self.plan, self.result)
+        self.assertEqual(report['matchingWorkCounterPairs'], report['matchedRequests'] - 1)
 
     def add_affinity(self):
         self.plan['cpuAffinity'] = dict(serverMask=0x30, clientMask=0x4)
