@@ -1,0 +1,1243 @@
+{
+  "schema": 1,
+  "status": "prototype-not-selected",
+  "buildUnderTest": "0.136",
+  "installed": {
+    "path": "D:\\GIT\\x-lang\\release\\win_x64\\xlang-ls.exe",
+    "bytes": 11548278,
+    "sha256": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d"
+  },
+  "currentReleaseAssessment": {
+    "path": "D:\\GIT\\x-lang\\dev\\release-materials\\provenance\\lsp-stdio-duration-release-qualification-20261202.json",
+    "bytes": 11181,
+    "sha256": "6cb8477bb800db306ac07631449819095f59afc625082a8dc467384a12be49ba"
+  },
+  "verifierSections": {
+    "result": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0157-ir-verifier-20261202\\check-sections-v2-drained\\result.json",
+      "bytes": 117497,
+      "sha256": "3ac120f94769d08f82bb9cc2c99e2375e89488661707bbc0b58ffca0c14bebf2"
+    },
+    "images": {
+      "current": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0156-wire-phases-20261202\\windows-duration-clock\\xlang-ls.exe",
+        "sha256": "8644488ca8194cfad0e3ad7bf669540e18199b6ba4444bb94512cc84f4e05a61"
+      },
+      "test": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0157-ir-verifier-20261202\\windows-verify-sections-v2\\xlang-ls.exe",
+        "sha256": "a4e34fa4718a727b1cc808c1846b957f450dcc6b7b71ddcfb0a9582ca5d0aabb"
+      }
+    },
+    "queries": 96,
+    "processes": 24,
+    "uniqueCaseVersions": 16,
+    "summary": {
+      "512-single-declaration": {
+        "firstEdit": [
+          [
+            "line4061",
+            16.2116
+          ],
+          [
+            "line4569",
+            5.0056
+          ],
+          [
+            "line69",
+            4.567
+          ],
+          [
+            "line36",
+            4.4527
+          ],
+          [
+            "line140",
+            4.1763
+          ],
+          [
+            "line3849",
+            3.3016
+          ],
+          [
+            "start",
+            2.8369
+          ],
+          [
+            "line3934",
+            1.1306
+          ]
+        ]
+      },
+      "512-imported-literal": {
+        "firstEdit": [
+          [
+            "line4061",
+            16.7393
+          ],
+          [
+            "line4569",
+            6.3791
+          ],
+          [
+            "line69",
+            5.7922
+          ],
+          [
+            "line36",
+            5.6886
+          ],
+          [
+            "line3849",
+            3.5808
+          ],
+          [
+            "line140",
+            3.199
+          ],
+          [
+            "start",
+            2.5567
+          ],
+          [
+            "line3934",
+            1.6588
+          ]
+        ]
+      },
+      "512-single-literal": {
+        "firstEdit": [
+          [
+            "line4061",
+            22.7451
+          ],
+          [
+            "line36",
+            6.0453
+          ],
+          [
+            "line69",
+            5.1201
+          ],
+          [
+            "line140",
+            5.0343
+          ],
+          [
+            "line4569",
+            4.6684
+          ],
+          [
+            "line3849",
+            3.2246
+          ],
+          [
+            "start",
+            2.9011
+          ],
+          [
+            "line3934",
+            1.5176
+          ]
+        ]
+      },
+      "32-single-literal": {
+        "firstEdit": [
+          [
+            "line4061",
+            1.3663
+          ],
+          [
+            "line4569",
+            0.4165
+          ],
+          [
+            "line36",
+            0.282
+          ],
+          [
+            "line69",
+            0.2778
+          ],
+          [
+            "line3849",
+            0.1407
+          ],
+          [
+            "line140",
+            0.0988
+          ],
+          [
+            "line3934",
+            0.0872
+          ],
+          [
+            "start",
+            0.0794
+          ]
+        ]
+      }
+    },
+    "build": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0157-ir-verifier-20261202\\windows-verify-sections-v2\\build-result.json",
+      "bytes": 12345,
+      "sha256": "5e8543a8b290c8e7e2909c2da626e2c013e26880157c168547be24943ca3913d"
+    },
+    "sections": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0157-ir-verifier-20261202\\windows-verify-sections-v2\\sections.json",
+      "bytes": 3101,
+      "sha256": "3d237511c36d018e6b5c3b83a84376ba045bcbbb5f723419f171d27e29529af4"
+    }
+  },
+  "verifierNodeSample": {
+    "result": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0157-ir-verifier-20261202\\check-details\\result.json",
+      "bytes": 130904,
+      "sha256": "bb018136811f0de84579f96e49235468deb992411ceef416c5adac9a441ad7f6"
+    },
+    "images": {
+      "current": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0156-wire-phases-20261202\\windows-duration-clock\\xlang-ls.exe",
+        "sha256": "8644488ca8194cfad0e3ad7bf669540e18199b6ba4444bb94512cc84f4e05a61"
+      },
+      "test": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0157-ir-verifier-20261202\\windows-verify-details\\xlang-ls.exe",
+        "sha256": "5303e38b32d0d6e68b0a8cb2400d04f149d8497a5571c3c88bd4db0d51edd15d"
+      }
+    },
+    "queries": 96,
+    "processes": 24,
+    "uniqueCaseVersions": 16,
+    "summary": {
+      "512-single-declaration": {
+        "firstEdit": [
+          [
+            "line4061",
+            17.4329
+          ],
+          [
+            "line4569",
+            7.3879
+          ],
+          [
+            "effects",
+            7.2576
+          ],
+          [
+            "classifyNames",
+            7.0784
+          ],
+          [
+            "classifyEffects",
+            6.6432
+          ],
+          [
+            "line36",
+            6.3225
+          ],
+          [
+            "children",
+            5.3888
+          ],
+          [
+            "line69",
+            5.3082
+          ]
+        ]
+      },
+      "512-imported-literal": {
+        "firstEdit": [
+          [
+            "line4061",
+            21.0349
+          ],
+          [
+            "classifyNames",
+            8.192
+          ],
+          [
+            "effects",
+            7.6416
+          ],
+          [
+            "classifyEffects",
+            7.4496
+          ],
+          [
+            "line4569",
+            6.5756
+          ],
+          [
+            "line69",
+            6.5561
+          ],
+          [
+            "line36",
+            6.5186
+          ],
+          [
+            "children",
+            6.464
+          ]
+        ]
+      },
+      "512-single-literal": {
+        "firstEdit": [
+          [
+            "line4061",
+            17.7996
+          ],
+          [
+            "classifyNames",
+            7.0528
+          ],
+          [
+            "effects",
+            6.912
+          ],
+          [
+            "classifyEffects",
+            6.4768
+          ],
+          [
+            "line36",
+            6.443
+          ],
+          [
+            "line4569",
+            5.844
+          ],
+          [
+            "line69",
+            5.5478
+          ],
+          [
+            "children",
+            5.0176
+          ]
+        ]
+      },
+      "32-single-literal": {
+        "firstEdit": [
+          [
+            "line4061",
+            1.1045
+          ],
+          [
+            "classifyNames",
+            0.4992
+          ],
+          [
+            "effects",
+            0.4864
+          ],
+          [
+            "classifyEffects",
+            0.4224
+          ],
+          [
+            "structure",
+            0.3328
+          ],
+          [
+            "line4569",
+            0.3237
+          ],
+          [
+            "abiChecks",
+            0.2944
+          ],
+          [
+            "foreign",
+            0.256
+          ]
+        ]
+      }
+    },
+    "build": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0157-ir-verifier-20261202\\windows-verify-details\\build-result.json",
+      "bytes": 12301,
+      "sha256": "c28917bcc4d875ec23eae039b25b056b7b9d6acdde6a591b116312b4d0798960"
+    },
+    "sections": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0157-ir-verifier-20261202\\windows-verify-details\\sections.json",
+      "bytes": 3101,
+      "sha256": "3d237511c36d018e6b5c3b83a84376ba045bcbbb5f723419f171d27e29529af4"
+    },
+    "sampling": "Every 128th physical IR node. Values include timer-call costs. Sampling estimates are not summed with full-loop measurements."
+  },
+  "endToEnd": {
+    "result": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0157-ir-verifier-20261202\\check-production-classification-v2\\result.json",
+      "bytes": 151920,
+      "sha256": "bb8900de9b14840f068b7c75429b90f1eddba04f7429e307ec8d7da22f401124"
+    },
+    "images": {
+      "current": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0156-wire-phases-20261202\\windows-duration-clock\\xlang-ls.exe",
+        "sha256": "8644488ca8194cfad0e3ad7bf669540e18199b6ba4444bb94512cc84f4e05a61"
+      },
+      "test": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0157-ir-verifier-20261202\\windows-verify-production-classification-v2\\xlang-ls.exe",
+        "sha256": "e02162c30551b0a38c48741955c4546bbefc36e0104fa6a46ab3ba4e385d3c65"
+      }
+    },
+    "queries": 384,
+    "processes": 64,
+    "uniqueCaseVersions": 24,
+    "summary": {
+      "512-single-declaration": {
+        "cold": {
+          "wireMs": {
+            "current": 1054.7456000000002,
+            "test": 1130.8588,
+            "testLowerInPairs": 3
+          },
+          "serverMs": {
+            "current": 1047.5,
+            "test": 1122.0,
+            "testLowerInPairs": 3
+          },
+          "cpuMs": {
+            "current": 1039.0625,
+            "test": 1085.9375,
+            "testLowerInPairs": 3
+          },
+          "cycles": {
+            "current": 3615420200.0,
+            "test": 3753888320.0,
+            "testLowerInPairs": 3
+          }
+        },
+        "first": {
+          "wireMs": {
+            "current": 502.22294999999997,
+            "test": 551.69375,
+            "testLowerInPairs": 3
+          },
+          "serverMs": {
+            "current": 495.5,
+            "test": 543.0,
+            "testLowerInPairs": 3
+          },
+          "cpuMs": {
+            "current": 492.1875,
+            "test": 546.875,
+            "testLowerInPairs": 1
+          },
+          "cycles": {
+            "current": 1709743980.0,
+            "test": 1875265210.0,
+            "testLowerInPairs": 2
+          }
+        },
+        "hot": {
+          "wireMs": {
+            "current": 254.02704999999997,
+            "test": 263.94475,
+            "testLowerInPairs": 3
+          },
+          "serverMs": {
+            "current": 247.0,
+            "test": 258.0,
+            "testLowerInPairs": 3
+          },
+          "cpuMs": {
+            "current": 257.8125,
+            "test": 257.8125,
+            "testLowerInPairs": 3
+          },
+          "cycles": {
+            "current": 864337495.0,
+            "test": 895571320.0,
+            "testLowerInPairs": 3
+          }
+        }
+      },
+      "512-imported-literal": {
+        "cold": {
+          "wireMs": {
+            "current": 1180.6563,
+            "test": 1130.86345,
+            "testLowerInPairs": 5
+          },
+          "serverMs": {
+            "current": 1171.5,
+            "test": 1123.5,
+            "testLowerInPairs": 5
+          },
+          "cpuMs": {
+            "current": 1164.0625,
+            "test": 1109.375,
+            "testLowerInPairs": 6
+          },
+          "cycles": {
+            "current": 4037099291.0,
+            "test": 3885313162.5,
+            "testLowerInPairs": 6
+          }
+        },
+        "first": {
+          "wireMs": {
+            "current": 249.07799999999997,
+            "test": 246.65355,
+            "testLowerInPairs": 5
+          },
+          "serverMs": {
+            "current": 243.0,
+            "test": 240.5,
+            "testLowerInPairs": 5
+          },
+          "cpuMs": {
+            "current": 250.0,
+            "test": 242.1875,
+            "testLowerInPairs": 4
+          },
+          "cycles": {
+            "current": 852073932.5,
+            "test": 843591332.5,
+            "testLowerInPairs": 5
+          }
+        },
+        "hot": {
+          "wireMs": {
+            "current": 257.56215,
+            "test": 245.15890000000002,
+            "testLowerInPairs": 4
+          },
+          "serverMs": {
+            "current": 250.0,
+            "test": 237.5,
+            "testLowerInPairs": 4
+          },
+          "cpuMs": {
+            "current": 250.0,
+            "test": 250.0,
+            "testLowerInPairs": 4
+          },
+          "cycles": {
+            "current": 877698027.5,
+            "test": 834067745.0,
+            "testLowerInPairs": 4
+          }
+        }
+      },
+      "512-single-literal": {
+        "cold": {
+          "wireMs": {
+            "current": 1038.9753500000002,
+            "test": 1075.28255,
+            "testLowerInPairs": 2
+          },
+          "serverMs": {
+            "current": 1031.5,
+            "test": 1068.0,
+            "testLowerInPairs": 2
+          },
+          "cpuMs": {
+            "current": 1031.25,
+            "test": 1062.5,
+            "testLowerInPairs": 4
+          },
+          "cycles": {
+            "current": 3537926560.0,
+            "test": 3667825297.5,
+            "testLowerInPairs": 2
+          }
+        },
+        "first": {
+          "wireMs": {
+            "current": 214.9806,
+            "test": 211.4378,
+            "testLowerInPairs": 4
+          },
+          "serverMs": {
+            "current": 208.0,
+            "test": 204.5,
+            "testLowerInPairs": 4
+          },
+          "cpuMs": {
+            "current": 210.9375,
+            "test": 210.9375,
+            "testLowerInPairs": 3
+          },
+          "cycles": {
+            "current": 732018997.5,
+            "test": 720269165.0,
+            "testLowerInPairs": 4
+          }
+        },
+        "hot": {
+          "wireMs": {
+            "current": 213.43685,
+            "test": 206.6506,
+            "testLowerInPairs": 5
+          },
+          "serverMs": {
+            "current": 206.5,
+            "test": 200.0,
+            "testLowerInPairs": 5
+          },
+          "cpuMs": {
+            "current": 210.9375,
+            "test": 203.125,
+            "testLowerInPairs": 4
+          },
+          "cycles": {
+            "current": 720940097.5,
+            "test": 702350775.0,
+            "testLowerInPairs": 5
+          }
+        }
+      },
+      "32-single-literal": {
+        "cold": {
+          "wireMs": {
+            "current": 55.5947,
+            "test": 54.39255,
+            "testLowerInPairs": 6
+          },
+          "serverMs": {
+            "current": 54.5,
+            "test": 53.0,
+            "testLowerInPairs": 6
+          },
+          "cpuMs": {
+            "current": 62.5,
+            "test": 62.5,
+            "testLowerInPairs": 2
+          },
+          "cycles": {
+            "current": 190416065.0,
+            "test": 186439085.0,
+            "testLowerInPairs": 6
+          }
+        },
+        "first": {
+          "wireMs": {
+            "current": 10.0046,
+            "test": 10.604600000000001,
+            "testLowerInPairs": 2
+          },
+          "serverMs": {
+            "current": 9.0,
+            "test": 9.0,
+            "testLowerInPairs": 2
+          },
+          "cpuMs": {
+            "current": 0.0,
+            "test": 7.8125,
+            "testLowerInPairs": 2
+          },
+          "cycles": {
+            "current": 33628875.0,
+            "test": 35492782.5,
+            "testLowerInPairs": 2
+          }
+        },
+        "hot": {
+          "wireMs": {
+            "current": 10.765,
+            "test": 10.856100000000001,
+            "testLowerInPairs": 5
+          },
+          "serverMs": {
+            "current": 9.0,
+            "test": 9.0,
+            "testLowerInPairs": 5
+          },
+          "cpuMs": {
+            "current": 15.625,
+            "test": 15.625,
+            "testLowerInPairs": 3
+          },
+          "cycles": {
+            "current": 35933065.0,
+            "test": 36015787.5,
+            "testLowerInPairs": 5
+          }
+        }
+      }
+    },
+    "build": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0157-ir-verifier-20261202\\windows-verify-production-classification-v2\\build-result.json",
+      "bytes": 12836,
+      "sha256": "08b5eee40843d27b25ebef54f7e87e9c2bbb55dfdfefa7ff6819f7694d0449aa"
+    }
+  },
+  "native": {
+    "result": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0157-ir-verifier-20261202\\verify-only\\result.json",
+      "bytes": 62807,
+      "sha256": "882d3631358fe85c99e5cc61cb0e9dbabb222634e8334d10d82129b8ef4269db"
+    },
+    "fixture": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0157-ir-verifier-20261202\\verify-only.c",
+      "bytes": 2583,
+      "sha256": "3843552c72b7b615b2bdf66a64a97ea46bd1ab95cdaa5ef5746c1f2f5df7acc7"
+    },
+    "samples": 600,
+    "rejectedCorruptions": 72,
+    "processes": 24,
+    "summary": {
+      "main32.xl": {
+        "proof": [
+          "nodes,6210,plans,638",
+          "rejected,not-loop,0,0,typed XLIR loop has no exact canonical loop ABI",
+          "rejected,real-loop,1008,2,typed XLIR loop has no exact canonical loop ABI",
+          "rejected,generator-close,1015,2,XLIR generator close point disagrees with its lexical cleanup boundary"
+        ],
+        "wallMs": {
+          "before": 1.95435,
+          "trial": 1.8644500000000002,
+          "trialLower": 4
+        },
+        "threadCycles": {
+          "before": 6827800.0,
+          "trial": 6446072.5,
+          "trialLower": 5
+        }
+      },
+      "main512.xl": {
+        "proof": [
+          "nodes,97890,plans,9758",
+          "rejected,not-loop,0,0,typed XLIR loop has no exact canonical loop ABI",
+          "rejected,real-loop,15888,2,typed XLIR loop has no exact canonical loop ABI",
+          "rejected,generator-close,15895,2,XLIR generator close point disagrees with its lexical cleanup boundary"
+        ],
+        "wallMs": {
+          "before": 44.5521,
+          "trial": 46.02235,
+          "trialLower": 3
+        },
+        "threadCycles": {
+          "before": 153966050.0,
+          "trial": 157924148.0,
+          "trialLower": 3
+        }
+      }
+    }
+  },
+  "frontendPhases": {
+    "result": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0157-ir-verifier-20261202\\check-phases\\result.json",
+      "bytes": 60315,
+      "sha256": "5ebae1a12d53d6048713bbfe987cdb42fd5890d2e54f6c56bc49b77d62cfef64"
+    },
+    "images": {
+      "current": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0156-wire-phases-20261202\\windows-duration-clock\\xlang-ls.exe",
+        "sha256": "8644488ca8194cfad0e3ad7bf669540e18199b6ba4444bb94512cc84f4e05a61"
+      },
+      "test": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0157-ir-verifier-20261202\\windows-verify-phases\\xlang-ls.exe",
+        "sha256": "1fb3e09dae6db6794f6e644a8e3934a86f2b11aee0c1e96f7e5455dc189f872d"
+      }
+    },
+    "queries": 96,
+    "processes": 24,
+    "uniqueCaseVersions": 16,
+    "summary": {
+      "512-single-declaration": {
+        "firstEdit": [
+          [
+            "ir",
+            185.9689
+          ],
+          [
+            "semantic",
+            110.5537
+          ],
+          [
+            "parse",
+            55.4055
+          ],
+          [
+            "index",
+            41.8247
+          ],
+          [
+            "stdlib",
+            14.3847
+          ],
+          [
+            "imports",
+            8.7073
+          ],
+          [
+            "finish",
+            6.3598
+          ],
+          [
+            "setup",
+            0.0127
+          ],
+          [
+            "validate",
+            0.0022
+          ]
+        ]
+      },
+      "512-imported-literal": {
+        "firstEdit": [
+          [
+            "ir",
+            160.8317
+          ],
+          [
+            "index",
+            40.6819
+          ],
+          [
+            "semantic",
+            15.7648
+          ],
+          [
+            "imports",
+            5.2464
+          ],
+          [
+            "stdlib",
+            0.5217
+          ],
+          [
+            "validate",
+            0.2382
+          ],
+          [
+            "setup",
+            0.1446
+          ],
+          [
+            "finish",
+            0.1202
+          ],
+          [
+            "parse",
+            0.0288
+          ]
+        ]
+      },
+      "512-single-literal": {
+        "firstEdit": [
+          [
+            "ir",
+            131.7029
+          ],
+          [
+            "index",
+            22.8618
+          ],
+          [
+            "semantic",
+            11.7695
+          ],
+          [
+            "parse",
+            2.1695
+          ],
+          [
+            "imports",
+            0.8721
+          ],
+          [
+            "stdlib",
+            0.4694
+          ],
+          [
+            "finish",
+            0.0915
+          ],
+          [
+            "setup",
+            0.0081
+          ],
+          [
+            "validate",
+            0.0018
+          ]
+        ]
+      },
+      "32-single-literal": {
+        "firstEdit": [
+          [
+            "ir",
+            5.4433
+          ],
+          [
+            "index",
+            1.5472
+          ],
+          [
+            "semantic",
+            1.2039
+          ],
+          [
+            "parse",
+            0.2472
+          ],
+          [
+            "imports",
+            0.1404
+          ],
+          [
+            "stdlib",
+            0.0867
+          ],
+          [
+            "finish",
+            0.0153
+          ],
+          [
+            "setup",
+            0.007
+          ],
+          [
+            "validate",
+            0.002
+          ]
+        ]
+      }
+    },
+    "build": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0157-ir-verifier-20261202\\windows-verify-phases\\build-result.json",
+      "bytes": 10697,
+      "sha256": "bef9561ab8b67798c654a50e86854f3861befeecc2dd9dcd3e90516d27c6280b"
+    }
+  },
+  "fallbackProbe": {
+    "result": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0157-ir-verifier-20261202\\check-phases-retry-v3\\result.json",
+      "bytes": 60324,
+      "sha256": "e048288b01e6cc0a0a75a9f1ec8c4c523d814fafa34ae6606371e6f835c9d357"
+    },
+    "images": {
+      "current": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0156-wire-phases-20261202\\windows-duration-clock\\xlang-ls.exe",
+        "sha256": "8644488ca8194cfad0e3ad7bf669540e18199b6ba4444bb94512cc84f4e05a61"
+      },
+      "test": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0157-ir-verifier-20261202\\windows-verify-phases-retry-v3\\xlang-ls.exe",
+        "sha256": "a4510447b76ac2c963811902165fa61482143f8c16877a7f55857c2510fe9116"
+      }
+    },
+    "queries": 96,
+    "processes": 24,
+    "uniqueCaseVersions": 16,
+    "summary": {
+      "512-single-declaration": {
+        "firstEdit": [
+          [
+            "ir",
+            160.5735
+          ],
+          [
+            "semantic",
+            95.6494
+          ],
+          [
+            "parse",
+            40.0644
+          ],
+          [
+            "index",
+            31.9276
+          ],
+          [
+            "stdlib",
+            9.1615
+          ],
+          [
+            "imports",
+            7.0127
+          ],
+          [
+            "finish",
+            5.6404
+          ],
+          [
+            "setup",
+            0.011
+          ],
+          [
+            "validate",
+            0.002
+          ]
+        ]
+      },
+      "512-imported-literal": {
+        "firstEdit": [
+          [
+            "ir",
+            138.4286
+          ],
+          [
+            "index",
+            33.5521
+          ],
+          [
+            "semantic",
+            13.8138
+          ],
+          [
+            "imports",
+            5.8042
+          ],
+          [
+            "stdlib",
+            0.4934
+          ],
+          [
+            "validate",
+            0.1867
+          ],
+          [
+            "finish",
+            0.1419
+          ],
+          [
+            "setup",
+            0.1177
+          ],
+          [
+            "parse",
+            0.0253
+          ]
+        ]
+      },
+      "512-single-literal": {
+        "firstEdit": [
+          [
+            "ir",
+            149.2164
+          ],
+          [
+            "index",
+            25.6608
+          ],
+          [
+            "semantic",
+            11.0262
+          ],
+          [
+            "parse",
+            2.7641
+          ],
+          [
+            "imports",
+            0.9938
+          ],
+          [
+            "stdlib",
+            0.5108
+          ],
+          [
+            "finish",
+            0.1174
+          ],
+          [
+            "setup",
+            0.0086
+          ],
+          [
+            "validate",
+            0.0021
+          ]
+        ]
+      },
+      "32-single-literal": {
+        "firstEdit": [
+          [
+            "ir",
+            6.0625
+          ],
+          [
+            "index",
+            1.2488
+          ],
+          [
+            "semantic",
+            0.7335
+          ],
+          [
+            "parse",
+            0.2462
+          ],
+          [
+            "imports",
+            0.1149
+          ],
+          [
+            "stdlib",
+            0.0992
+          ],
+          [
+            "finish",
+            0.0153
+          ],
+          [
+            "setup",
+            0.0082
+          ],
+          [
+            "validate",
+            0.0011
+          ]
+        ]
+      }
+    },
+    "build": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0157-ir-verifier-20261202\\windows-verify-phases-retry-v3\\build-result.json",
+      "bytes": 10787,
+      "sha256": "72bf681cb5a7663c6fd4b0db323f767823426448483577f654307fb91de4e49c"
+    },
+    "specializedFallbacks": 0,
+    "traceLogs": [
+      {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0157-ir-verifier-20261202\\check-phases-retry-v3\\32-single-literal-0-test\\stderr.log",
+        "bytes": 330,
+        "sha256": "018fface090891ed2f50697bdb69482772b0b39d5196b79504728887b03c1951"
+      },
+      {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0157-ir-verifier-20261202\\check-phases-retry-v3\\32-single-literal-1-test\\stderr.log",
+        "bytes": 330,
+        "sha256": "33e7af01ec6210a1f14b8c215524cd1d01ab9139185da24ac35bc48e87b75b53"
+      },
+      {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0157-ir-verifier-20261202\\check-phases-retry-v3\\32-single-literal-2-test\\stderr.log",
+        "bytes": 330,
+        "sha256": "1afee7edca15a9a6e67b41194d3ffa17e9df62cf1886de00df1985e7e8f9e990"
+      },
+      {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0157-ir-verifier-20261202\\check-phases-retry-v3\\512-imported-literal-0-test\\stderr.log",
+        "bytes": 349,
+        "sha256": "8e718e10f84a34ea83ea7b97ef41d7b58bb9eb678d4dd2d841d2d525f183ab15"
+      },
+      {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0157-ir-verifier-20261202\\check-phases-retry-v3\\512-imported-literal-1-test\\stderr.log",
+        "bytes": 349,
+        "sha256": "6ff9e1fd7468aeb099702b31ad48e06353054e32104849c85d83cdd3d504feb1"
+      },
+      {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0157-ir-verifier-20261202\\check-phases-retry-v3\\512-imported-literal-2-test\\stderr.log",
+        "bytes": 349,
+        "sha256": "8210143fc70a4dd731489354b670f06f320c17373345043aa021559fcea10705"
+      },
+      {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0157-ir-verifier-20261202\\check-phases-retry-v3\\512-single-declaration-0-test\\stderr.log",
+        "bytes": 348,
+        "sha256": "febcc61901c7daa3067850d77b650e60fc76670a80d852e7d0aa1e905e87b5d9"
+      },
+      {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0157-ir-verifier-20261202\\check-phases-retry-v3\\512-single-declaration-1-test\\stderr.log",
+        "bytes": 349,
+        "sha256": "59f341ddc377deb905f1e0d284106fcba5a5d6f71810777e20ed05ee05982e48"
+      },
+      {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0157-ir-verifier-20261202\\check-phases-retry-v3\\512-single-declaration-2-test\\stderr.log",
+        "bytes": 348,
+        "sha256": "804df4e4f4354965ae9104313099a184fcfda401f1151bea53b460d585764be0"
+      },
+      {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0157-ir-verifier-20261202\\check-phases-retry-v3\\512-single-literal-0-test\\stderr.log",
+        "bytes": 347,
+        "sha256": "6e8c560493cfeed2bda4e9e0a6381f6c3b333f70d9273cf947abca982c14d504"
+      },
+      {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0157-ir-verifier-20261202\\check-phases-retry-v3\\512-single-literal-1-test\\stderr.log",
+        "bytes": 347,
+        "sha256": "189fa719fc915cfd643602382c3de3ded075d25baf30c0e0d2076c740b2fc2d6"
+      },
+      {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0157-ir-verifier-20261202\\check-phases-retry-v3\\512-single-literal-2-test\\stderr.log",
+        "bytes": 347,
+        "sha256": "7a3f407e8feec21aacbf5fe4e5dc166cc860f38a47641de17b10e86551b9bc50"
+      }
+    ]
+  },
+  "formalAnalysis": {
+    "matrix": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0156-wire-phases-20261202\\windows-duration-clock-comparison-1\\benchmark\\result.json",
+      "bytes": 10137404,
+      "sha256": "4c8b1a88031f8220f332ef495c1a54fd9af8296076ff277692530ba80fbae3b5"
+    },
+    "medians": {
+      "512-single-declaration": {
+        "first": {
+          "requests": 4,
+          "materializedNodes": 97840.0,
+          "canonicalCollections": 514.0,
+          "canonicalCollectionsReused": 0.0,
+          "irFunctionsReused": 510.0
+        },
+        "hot": {
+          "requests": 48,
+          "materializedNodes": 4784.0,
+          "canonicalCollections": 2.0,
+          "canonicalCollectionsReused": 512.0,
+          "irFunctionsReused": 510.0
+        }
+      },
+      "512-imported-literal": {
+        "first": {
+          "requests": 4,
+          "materializedNodes": 4654.0,
+          "canonicalCollections": 1.0,
+          "canonicalCollectionsReused": 513.0,
+          "irFunctionsReused": 511.0
+        },
+        "hot": {
+          "requests": 48,
+          "materializedNodes": 4654.0,
+          "canonicalCollections": 1.0,
+          "canonicalCollectionsReused": 513.0,
+          "irFunctionsReused": 511.0
+        }
+      }
+    }
+  },
+  "interpretation": "Inserting an in-function comment line increases AST materialization even when all canonical index groups are reused. Inserting a local declaration causes both broad materialization and loss of canonical index reuse. The native fallback probe observed no second complete analysis attempt. Keep the two costs separate when certifying unchanged functions at their latest placement.",
+  "change": "Windows-only experiment retained externally. The runtime and validation rules in the repository are unchanged.",
+  "positionOnlyComparison": {
+    "result": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0157-ir-verifier-20261202\\same-ast-shift\\result.json",
+      "bytes": 18821,
+      "sha256": "97bb300b8638f94a31d1943383591643ead5cfdc0b845dcd65470df43a54e1b4"
+    },
+    "processes": 16,
+    "firstEdits": 16,
+    "summary": {
+      "literal": {
+        "wireMs": 220.63625000000002,
+        "serverMs": 214.0,
+        "materializedNodes": 4645.0,
+        "canonicalCollections": 1.0,
+        "canonicalCollectionsReused": 513.0,
+        "irFunctionsReused": 511.0
+      },
+      "insert-local": {
+        "wireMs": 513.2564,
+        "serverMs": 507.5,
+        "materializedNodes": 97840.0,
+        "canonicalCollections": 514.0,
+        "canonicalCollectionsReused": 0.0,
+        "irFunctionsReused": 510.0
+      },
+      "insert-comment-line": {
+        "wireMs": 434.7435,
+        "serverMs": 426.5,
+        "materializedNodes": 97835.0,
+        "canonicalCollections": 0.0,
+        "canonicalCollectionsReused": 514.0,
+        "irFunctionsReused": 0.0
+      },
+      "append-comment-line": {
+        "wireMs": 200.0835,
+        "serverMs": 193.5,
+        "materializedNodes": 4645.0,
+        "canonicalCollections": 0.0,
+        "canonicalCollectionsReused": 514.0,
+        "irFunctionsReused": 0.0
+      }
+    }
+  }
+}
