@@ -1,0 +1,21 @@
+// xl run examples/learn/extlibs/xge/26_replace_one_texture_pixel.xl
+// 需要 XGE 3.0.0，无需窗口。
+// 预期输出 ff0000ff；0000ffff。
+// 练习：把更新的位置从 x=1 改成 x=0，观察被替换的像素。
+
+import xge
+
+auto texture = xge.createTexture(2, 1, Buffer.fromHex("ff0000ff00ff00ff"))
+try
+    // 更新从 (1, 0) 开始的 1×1 区域，其余像素保留。
+    texture.updateRGBA(1, 0, 1, 1, Buffer.fromHex("0000ffff"))
+    auto pixels = Buffer()
+    assert pixels.resize(8)
+    texture.readPixels(pixels)
+    string rgba = pixels.hex()
+    println(string.slice(rgba, 0, 8))
+    println(string.slice(rgba, 8, 8))
+finally
+    texture.close()
+    xge.unit()
+end

@@ -248,6 +248,7 @@ def main():
         report['courseAvailability'] = {
             'otherPlatforms': sorted({item['path'] for item in lessons} - selected),
             'localServices': {item['path']: item['localService'] for item in eligible if 'localService' in item},
+            'graphics': {item['path']: item['graphics'] for item in eligible if 'graphics' in item},
             'packageInputFailures': package_failures,
         }
         report['legacyCrosswalk'] = legacy_coverage(report['legacyExamples'], mappings, selected - package_failures.keys())

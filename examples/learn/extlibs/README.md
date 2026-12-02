@@ -481,7 +481,7 @@ CoAP 课例使用单段路径。当前发行包对多段路径不断增加选项
 
 ### XGE 3.0.0
 
-以下课例只使用 CPU，无需窗口、GPU 或外部资源。可以从路径开始，按顺序练习坐标、场景、快照，再处理 SVG 文档和像素。
+先用 CPU 练习路径、场景、SVG 文档和像素，再过渡到帧回调和真正的绘制。前四组无需窗口、GPU 或外部资源。
 
 #### 路径、坐标和边界
 
@@ -514,6 +514,37 @@ CoAP 课例使用单段路径。当前发行包对多段路径不断增加选项
 - [读取内存中 PNG 的尺寸](xge/18_read_png_dimensions_in_memory.xl)
 - [关闭图像后读取像素副本](xge/19_keep_decoded_pixels_after_close.xl)
 - [预乘半透明像素的颜色分量](xge/20_premultiply_pixel_channels.xl)
+
+#### 帧回调、窗口状态与纹理
+
+- [手动派发两次帧回调](xge/22_dispatch_two_frames_by_hand.xl)
+- [替换当前的帧回调](xge/23_replace_a_frame_callback.xl)
+- [修改标题并比较两次读回的字符串](xge/24_keep_a_title_snapshot.xl)
+- [在初始化前读取后端与 EGL 编译能力](xge/25_query_render_backend_capabilities.xl)
+- [只更新纹理中的一个像素](xge/26_replace_one_texture_pixel.xl)
+- [关闭原引用后读取共享纹理](xge/27_keep_a_shared_texture.xl)
+
+这六课无需打开窗口。后端课的输出取自本地发行包。EGL 的编译能力与机器上的驱动支持是两项独立的条件。[Khronos EGL 资料](https://www.khronos.org/egl)
+
+#### 桌面绘制与离屏目标
+
+- [绘制一帧并退出窗口](xge/29_draw_one_desktop_frame.xl)
+- [清除离屏目标后读回像素](xge/30_read_clear_color_from_a_target.xl)
+- [在两像素目标里只画左侧像素](xge/31_draw_into_one_target_pixel.xl)
+- [把小纹理画进离屏目标](xge/32_draw_a_texture_into_a_target.xl)
+- [使用隐藏上下文清除离屏目标](xge/28_clear_without_a_visible_window.xl)（Windows，需支持 OpenGL 3.3 核心上下文）
+
+前四课需要可用的桌面图形后端，窗口会自动退出。Linux 的 XGE 发行包可通过桌面窗口创建渲染环境，再绘制到离屏目标。Linux 发行包当前未启用 EGL；在无桌面环境下使用带 GLX、Mesa 的 Xvfb 可验收桌面课程。[Mesa 软件渲染环境变量](https://docs.mesa3d.org/envvars.html)
+
+从仓库根目录启用渲染课验收。用 `--lesson` 选择一课，可重复指定。
+
+```powershell
+python -X utf8 tools/check_learning_examples.py --runtime release/win_x64 --aot --with-graphics --lesson extlibs/xge/28_clear_without_a_visible_window.xl
+```
+
+```sh
+xvfb-run -a -s '-screen 0 800x600x24' env LIBGL_ALWAYS_SOFTWARE=1 python3 -X utf8 tools/check_learning_examples.py --runtime release/linux_x64 --aot --with-graphics --lesson extlibs/xge/30_read_clear_color_from_a_target.xl
+```
 
 [XGE 原版范例对照](xge/legacy-topics.md)
 

@@ -1,0 +1,24 @@
+// xl run examples/learn/extlibs/xge/23_replace_a_frame_callback.xl
+// 需要 XGE 3.0.0，无需窗口。
+// 预期输出 update；pause。
+// 练习：把第二个回调输出的 pause 改为 inspect，再观察两次派发。
+
+import xge
+
+try
+    xge.setFrameCallback(func() as c_int
+        println("update")
+        return c_int(0)
+    end)
+    assert xge.dispatchFrame() == c_int(0)
+
+    // setFrameCallback 替换已经安装的回调。下一次派发只运行新的回调。
+    xge.setFrameCallback(func() as c_int
+        println("pause")
+        return c_int(0)
+    end)
+    assert xge.dispatchFrame() == c_int(0)
+finally
+    xge.setFrameCallback(null)
+    xge.unit()
+end

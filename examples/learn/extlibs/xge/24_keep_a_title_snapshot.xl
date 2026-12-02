@@ -1,0 +1,17 @@
+// xl run examples/learn/extlibs/xge/24_keep_a_title_snapshot.xl
+// 需要 XGE 3.0.0，无需窗口。
+// 预期输出 Draft；Preview。
+// 练习：把新标题改成 Ready，核对两行输出。
+
+import xge
+
+// 手动模式下只设置引擎状态。这个例子不启动窗口。
+xge.init(160, 120, "Draft", 0, xge.XGE_RUN_MANUAL)
+try
+    string oldTitle = xge.getTitle() ?? ""
+    xge.setTitle("Preview")
+    println(oldTitle)
+    println(xge.getTitle() ?? "")
+finally
+    xge.unit()
+end

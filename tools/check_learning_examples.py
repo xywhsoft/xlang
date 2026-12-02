@@ -20,6 +20,7 @@ PLATFORMS = ('win_x64', 'linux_x64')
 DATA_SUFFIXES = ('.json', '.jsonl')
 COMPANION_SUFFIXES = ('.xl', '.c', *DATA_SUFFIXES)
 LOCAL_SERVICES = ('mongodb', 'mysql', 'postgresql', 'rabbitmq')
+GRAPHICS_PREREQUISITES = ('desktop', 'offscreen')
 
 
 def digest(path):
@@ -46,6 +47,8 @@ def load_catalog():
             raise ValueError(f'Invalid lesson platforms for {path}: {platforms}')
         if 'localService' in lesson and lesson['localService'] not in LOCAL_SERVICES:
             raise ValueError(f'Unknown local service for {path}: {lesson["localService"]}')
+        if 'graphics' in lesson and lesson['graphics'] not in GRAPHICS_PREREQUISITES:
+            raise ValueError(f'Unknown graphics prerequisite for {path}: {lesson["graphics"]}')
         if not lesson['stdout'].endswith('\n'):
             raise ValueError(f'Expected output must end with a newline: {path}')
         stderr = lesson.get('stderr', '')
@@ -344,6 +347,8 @@ def main():
     parser.add_argument('--aot', action='store_true', help='Also build and execute each xlang entry as a standalone program')
     parser.add_argument('--with-local-services', action='store_true',
                         help='Include lessons that require a running local service (see the lesson prerequisites)')
+    parser.add_argument('--with-graphics', action='store_true',
+                        help='Include lessons that need a desktop or offscreen graphics backend')
     parser.add_argument('--cc', default='gcc', help='C compiler for independent host lessons (default: gcc)')
     parser.add_argument('--report', type=Path)
     args = parser.parse_args()
@@ -381,6 +386,11 @@ def main():
             if service and not args.with_local_services:
                 report['skipped'].append({'path': lesson['path'], 'localService': service})
                 print(f'SKIP {lesson["path"]}: requires local {service} and --with-local-services', flush=True)
+                continue
+            graphics = lesson.get('graphics')
+            if graphics and not args.with_graphics:
+                report['skipped'].append({'path': lesson['path'], 'graphics': graphics})
+                print(f'SKIP {lesson["path"]}: requires {graphics} graphics and --with-graphics', flush=True)
                 continue
             source = source_root / relative
             work = Path(directory) / relative.with_suffix('')
@@ -447,9 +457,10 @@ def main():
         args.report.parent.mkdir(parents=True, exist_ok=True)
         args.report.write_text(json.dumps(report, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
     platform_skips = sum('platforms' in row for row in report['skipped'])
-    service_skips = len(report['skipped']) - platform_skips
+    service_skips = sum('localService' in row for row in report['skipped'])
+    graphics_skips = sum('graphics' in row for row in report['skipped'])
     print(f'{passed}/{len(rows)} lessons passed, {platform_skips} for other platforms, '
-          f'{service_skips} require local services')
+          f'{service_skips} require local services, {graphics_skips} require graphics')
     return 0 if report['passed'] else 1
 
 

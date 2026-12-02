@@ -1,0 +1,31 @@
+// xl run examples/learn/extlibs/xge/27_keep_a_shared_texture.xl
+// 需要 XGE 3.0.0，无需窗口。
+// 预期输出 2c1207ff。
+// 练习：把创建纹理时的红色分量 2c 改成 7f，再使用共享引用读取。
+
+import xge
+from xge import Texture
+
+func createSharedTexture() as Texture
+    auto original = xge.createTexture(1, 1, Buffer.fromHex("2c1207ff"))
+    try
+        // 两份引用都指向同一张纹理。关闭其中一份后，另一份仍可用。
+        return original.share()
+    finally
+        original.close()
+    end
+end
+
+try
+    auto shared = createSharedTexture()
+    try
+        auto pixels = Buffer()
+        assert pixels.resize(4)
+        shared.readPixels(pixels)
+        println(pixels.hex())
+    finally
+        shared.close()
+    end
+finally
+    xge.unit()
+end

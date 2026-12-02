@@ -2870,6 +2870,124 @@
         }
       },
       {
+        "path": "extlibs/xge/22_dispatch_two_frames_by_hand.xl",
+        "title": "手动派发两次帧回调",
+        "stdout": "1\n2\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/23_replace_a_frame_callback.xl",
+        "title": "替换当前帧回调",
+        "stdout": "update\npause\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/24_keep_a_title_snapshot.xl",
+        "title": "改窗口标题后读回原字符串",
+        "stdout": "Draft\nPreview\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/25_query_render_backend_capabilities.xl",
+        "title": "初始化前查询后端和 EGL 编译能力",
+        "stdout": "sokol\nfalse\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/26_replace_one_texture_pixel.xl",
+        "title": "只替换纹理中的一个像素",
+        "stdout": "ff0000ff\n0000ffff\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/27_keep_a_shared_texture.xl",
+        "title": "关闭原引用后读取共享纹理",
+        "stdout": "2c1207ff\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/28_clear_without_a_visible_window.xl",
+        "title": "使用隐藏上下文清除离屏目标",
+        "stdout": "4\n4\n0a141eff\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "graphics": "offscreen",
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/xge/29_draw_one_desktop_frame.xl",
+        "title": "绘制一帧后正常退出窗口",
+        "stdout": "frame 1\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/xge/30_read_clear_color_from_a_target.xl",
+        "title": "读回离屏目标的每个清除色像素",
+        "stdout": "8\n0a141eff0a141eff\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/xge/31_draw_into_one_target_pixel.xl",
+        "title": "在两像素目标中只画一个像素",
+        "stdout": "ff0000ff\n000000ff\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/xge/32_draw_a_texture_into_a_target.xl",
+        "title": "把小纹理画进离屏目标",
+        "stdout": "4080ffff\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "graphics": "desktop"
+      },
+      {
         "path": "extlibs/xge3d/03_preserve_small_world_offset.xl",
         "title": "在大世界坐标中保留微小偏移",
         "stdout": "0.25\n-0.50\n",

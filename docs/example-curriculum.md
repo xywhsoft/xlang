@@ -175,6 +175,8 @@ python -X utf8 tools/check_learning_examples.py --aot --with-local-services --le
 
 第五十批在两平台增加十四节 XGE 无窗口短课。从读取矩形边界和验证三角形命中开始，再练习嵌套场景坐标、形状引用和路径快照。SVG 课依次测量画布与内容、改变副本尺寸和移动命名元素。图像课从读取内存中 PNG 的尺寸推进到像素副本与透明度预乘。两平台的 XGE 对照表各补上十二份原版范例的课程入口。
 
+第五十一批增加十一节 XGE 短课。先手动派发帧回调，再练习窗口标题、后端能力和局部纹理更新。桌面课程从一帧自动退出开始，逐步清除离屏目标、只画一个像素并读回纹理绘制的结果。Windows 另有一课使用隐藏的 OpenGL 上下文。Linux 发行包目前不含 EGL，桌面课程使用 Xvfb 和 Mesa 软件渲染验收。默认验收会记录需要图形后端的课程，按[渲染路线](../examples/learn/extlibs/README.md#桌面绘制与离屏目标)准备环境后，可以用 `--with-graphics` 加入这些课程。
+
 ## 两平台覆盖核对
 
 在两平台发行目录都就绪后，从仓库根目录运行库存工具。
@@ -183,16 +185,16 @@ python -X utf8 tools/check_learning_examples.py --aot --with-local-services --le
 python -X utf8 tools/learning_inventory.py --report build/learning-examples/coverage.json
 ```
 
-报告列出三条路线的课程数、各包的版本和课程、缺失的前置文件，以及每份旧脚本的逐课链接。它遍历各平台 `examples/` 的旧目录与根级脚本，并检查对照表中的课程路径。`legacyCrosswalk.unmapped` 按目录列出仍无课程链接的脚本，`courseAvailability` 列出其他平台的课程、本机服务和包输入问题，`recordedLegacyCheckFailures` 保留已有的编译失败证据。
+报告列出三条路线的课程数、各包的版本和课程、缺失的前置文件，以及每份旧脚本的逐课链接。它遍历各平台 `examples/` 的旧目录与根级脚本，并检查对照表中的课程路径。`legacyCrosswalk.unmapped` 按目录列出仍无课程链接的脚本，`courseAvailability` 列出其他平台的课程、本机服务、图形后端和包输入问题，`recordedLegacyCheckFailures` 保留已有的编译失败证据。
 
 工具按 SHA-256 核对交付索引、课程文件和记录的运行时输入。`qualificationEvidence` 给出已有验收次数和变化的文件，重新运行课例使用 `check_learning_examples.py`。旧脚本链接指向可先学习的能力，仍可在专题对照中继续查阅原版的深入内容和特定运行条件。
 
 | 本地发行目录 | 语言特性 | 标准库 | 扩展库课程 | 有课的公开包 | 旧脚本已链接 / 总数 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Windows x64 | 93 | 125 | 381 | 171 / 208 | 308 / 806 |
-| Linux x64 | 93 | 125 | 70 | 15 / 15 | 31 / 308 |
+| Windows x64 | 93 | 125 | 392 | 171 / 208 | 318 / 806 |
+| Linux x64 | 93 | 125 | 80 | 15 / 15 | 41 / 308 |
 
-Windows 的 13 份原版入门教程、38 份[语言速查范例](../examples/learn/language/quick-reference-topics.md)、69 份[标准库专题](../examples/learn/stdlib/legacy-topics.md)、155 份[扩展专题](../examples/learn/extlibs/legacy-topics.md)和 6 份 HTTP 应用脚本已有课程链接。旧 HTTP 应用仍保留已记录的编译失败。两平台已有 15 份 [XGE 几何、图像和音频原版范例对照](../examples/learn/extlibs/xge/legacy-topics.md)。Linux 的四份旧扩展脚本已有[原版扩展范例对照](../examples/learn/extlibs/legacy-linux.md)，原版 Redis 数据操作仍需专用本机服务。两端其余旧脚本按原目录列出，例如回归套件、独立应用和图形范例。
+Windows 的 13 份原版入门教程、38 份[语言速查范例](../examples/learn/language/quick-reference-topics.md)、69 份[标准库专题](../examples/learn/stdlib/legacy-topics.md)、155 份[扩展专题](../examples/learn/extlibs/legacy-topics.md)和 6 份 HTTP 应用脚本已有课程链接。旧 HTTP 应用仍保留已记录的编译失败。两平台已有 25 份 [XGE 几何、图像、渲染和音频原版范例对照](../examples/learn/extlibs/xge/legacy-topics.md)。Linux 的四份旧扩展脚本已有[原版扩展范例对照](../examples/learn/extlibs/legacy-linux.md)，原版 Redis 数据操作仍需专用本机服务。两端其余旧脚本按原目录列出，例如回归套件、独立应用和图形范例。
 
 ## 参考
 

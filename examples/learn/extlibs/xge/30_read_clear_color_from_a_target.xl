@@ -1,0 +1,32 @@
+// xl run examples/learn/extlibs/xge/30_read_clear_color_from_a_target.xl
+// 需要 XGE 3.0.0。需要可用的桌面图形后端，程序会打开并自动关闭窗口。
+// 预期输出 8；0a141eff0a141eff。
+// 练习：把目标宽度从 2 改成 3，观察多出的四个字节。
+
+import xge
+
+xge.init(160, 120, "Read a target")
+try
+    xge.run(func() as c_int
+        auto target = xge.createRenderTarget(2, 1)
+        try
+            auto pass = xge.createPass(target, c_uint(xge.XGE_PASS_CLEAR_COLOR), xge.colorRGBA(10, 20, 30, 255))
+            try
+                pass.begin()
+                pass.finish()
+                // 渲染目标读回的是自己的一行 RGBA 像素，和窗口尺寸无关。
+                bytes pixels = target.readPixels()
+                println(pixels.length)
+                println(codec.hexEncode(pixels))
+            finally
+                pass.close()
+            end
+        finally
+            target.close()
+        end
+        return c_int(1)
+    end)
+finally
+    xge.setFrameCallback(null)
+    xge.unit()
+end

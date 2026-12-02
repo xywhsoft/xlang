@@ -1,0 +1,36 @@
+// xl run examples/learn/extlibs/xge/28_clear_without_a_visible_window.xl
+// 需要 XGE 3.0.0。仅限 Windows，需要可创建隐藏上下文的 OpenGL 3.3 核心驱动。
+// 预期输出 4；4；0a141eff。
+// 练习：把清除色的红色分量从 10 改成 40，观察第三行。
+
+import xge
+
+xge.init(4, 4, "Hidden target", 0, xge.XGE_RUN_MANUAL)
+try
+    auto context = xge.createOffscreenContext(4, 4)
+    try
+        auto info = context.info()
+        assert info.current and info.graphicsReady
+        println(int(info.width))
+        println(int(info.height))
+
+        // 上下文提供渲染环境，目标的大小可以另设为 1×1。
+        auto target = xge.createRenderTarget(1, 1)
+        try
+            auto pass = xge.createPass(target, c_uint(xge.XGE_PASS_CLEAR_COLOR), xge.colorRGBA(10, 20, 30, 255))
+            try
+                pass.begin()
+                pass.finish()
+                println(codec.hexEncode(target.readPixels()))
+            finally
+                pass.close()
+            end
+        finally
+            target.close()
+        end
+    finally
+        context.close()
+    end
+finally
+    xge.unit()
+end

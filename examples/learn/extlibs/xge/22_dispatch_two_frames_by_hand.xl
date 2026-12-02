@@ -1,0 +1,26 @@
+// xl run examples/learn/extlibs/xge/22_dispatch_two_frames_by_hand.xl
+// 需要 XGE 3.0.0，无需窗口。
+// 预期输出 1；2。
+// 练习：把 dispatchFrame 调用次数从 2 改为 3，观察同一计数器。
+
+import xge
+
+class Counter
+    int calls = 0
+end
+
+Counter state = Counter()
+try
+    xge.setFrameCallback(func() as c_int
+        state.calls += 1
+        return c_int(0)
+    end)
+    // 这里只派发回调，可以脱离窗口测试每帧的逻辑。
+    for step in range(2)
+        assert xge.dispatchFrame() == c_int(0)
+        println(state.calls)
+    end
+finally
+    xge.setFrameCallback(null)
+    xge.unit()
+end

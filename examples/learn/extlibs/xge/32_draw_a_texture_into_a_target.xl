@@ -1,0 +1,39 @@
+// xl run examples/learn/extlibs/xge/32_draw_a_texture_into_a_target.xl
+// 需要 XGE 3.0.0。需要可用的桌面图形后端，程序会打开并自动关闭窗口。
+// 预期输出 4080ffff。
+// 练习：修改纹理初始颜色的红色字节，比较目标的读回结果。
+
+import xge
+
+xge.init(160, 120, "Draw a texture")
+try
+    xge.run(func() as c_int
+        auto texture = xge.createTexture(1, 1, Buffer.fromHex("4080ffff"))
+        try
+            auto target = xge.createRenderTarget(1, 1)
+            try
+                auto pass = xge.createPass(target)
+                try
+                    pass.begin()
+                    try
+                        // 坐标相对于当前目标，纹理从左上角开始绘制。
+                        texture.drawPx(0, 0)
+                    finally
+                        pass.finish()
+                    end
+                    println(codec.hexEncode(target.readPixels()))
+                finally
+                    pass.close()
+                end
+            finally
+                target.close()
+            end
+        finally
+            texture.close()
+        end
+        return c_int(1)
+    end)
+finally
+    xge.setFrameCallback(null)
+    xge.unit()
+end

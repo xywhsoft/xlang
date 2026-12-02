@@ -1,0 +1,12 @@
+// xl run examples/learn/extlibs/xge/25_query_render_backend_capabilities.xl
+// 需要 XGE 3.0.0，无需窗口。
+// 预期输出 sokol；false。
+// 练习：把第二个查询字段改成 bSurfaceless，查看当前包是否编译了 surfaceless 支持。
+
+import xge
+
+auto kind, name, callbacks = xge.defaultPlatformBackendInfo()
+println(name ?? "unknown")
+// 编译能力可以先查。实际创建上下文还要有匹配的系统驱动。
+auto egl = xge.eglCapsGet()
+println(egl.bCompiled != c_int(0))

@@ -1,0 +1,41 @@
+// xl run examples/learn/extlibs/xge/31_draw_into_one_target_pixel.xl
+// 需要 XGE 3.0.0。需要可用的桌面图形后端，程序会打开并自动关闭窗口。
+// 预期输出 ff0000ff；000000ff。
+// 练习：把矩形左边缘从 x=0 改成 x=1，观察红色像素换到右侧。
+
+import xge
+
+xge.init(160, 120, "Draw into a target")
+try
+    xge.run(func() as c_int
+        auto target = xge.createRenderTarget(2, 1)
+        try
+            auto pass = xge.createPass(target, c_uint(xge.XGE_PASS_CLEAR_COLOR), xge.colorRGBA(0, 0, 0, 255))
+            try
+                xge.Rect tile
+                tile.fX = c_float(0)
+                tile.fY = c_float(0)
+                tile.fW = c_float(1)
+                tile.fH = c_float(1)
+                pass.begin()
+                try
+                    xge.shapeRectFillPx(tile, xge.colorRGBA(255, 0, 0, 255))
+                finally
+                    pass.finish()
+                end
+                // 前四个字节是左侧像素，后四个字节是右侧像素。
+                string rgba = codec.hexEncode(target.readPixels())
+                println(string.slice(rgba, 0, 8))
+                println(string.slice(rgba, 8, 8))
+            finally
+                pass.close()
+            end
+        finally
+            target.close()
+        end
+        return c_int(1)
+    end)
+finally
+    xge.setFrameCallback(null)
+    xge.unit()
+end

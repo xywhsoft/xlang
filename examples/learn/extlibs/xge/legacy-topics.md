@@ -2,7 +2,7 @@
 
 [返回扩展库路线](../README.md#图形与界面)
 
-左列从 Windows 或 Linux 发行目录中的 `examples/xge/` 开始。逐课练习使用同版 XGE 3.0.0，在 CPU 上运行。
+左列从 Windows 或 Linux 发行目录中的 `examples/xge/` 开始。逐课练习使用同版 XGE 3.0.0。桌面和隐藏上下文课程的运行条件见[渲染路线](../README.md#桌面绘制与离屏目标)。
 
 ## 几何
 
@@ -32,6 +32,21 @@
 | `image_io.xl` | [在内存中读取 PNG 尺寸](18_read_png_dimensions_in_memory.xl)、[解码后取得像素副本](19_keep_decoded_pixels_after_close.xl) | 原版将 PNG 写到当前目录后读回，请从可写目录运行。 |
 | `image_pixels.xl` | [关闭图像后读取像素副本](19_keep_decoded_pixels_after_close.xl) | 原版还演示回调内的像素视图和可复用的缓冲区。 |
 | `image_alpha.xl` | [预乘半透明像素的颜色分量](20_premultiply_pixel_channels.xl) | 原版还检查图像的预乘标志。 |
+
+## 帧、纹理与渲染
+
+| 原版脚本 | 逐课入口 | 深入练习 |
+| --- | --- | --- |
+| `headless_frame.xl` | [手动派发帧回调](22_dispatch_two_frames_by_hand.xl)、[替换回调](23_replace_a_frame_callback.xl) | 原版让回调直接返回计数值，并断言派发取得该值。 |
+| `window_title.xl` | [比较原窗口标题与修改后的标题](24_keep_a_title_snapshot.xl) | 原版还断言两次读取的标题内容。 |
+| `backend_capabilities.xl` | [读取后端和 EGL 能力](25_query_render_backend_capabilities.xl) | 原版还打印默认平台回调标志和各类 EGL 表面的编译支持。 |
+| `texture_pixels.xl` | [更新指定位置的像素](26_replace_one_texture_pixel.xl) | 原版对比整行 RGBA 字节。 |
+| `share_texture.xl` | [用共享引用读取像素](27_keep_a_shared_texture.xl) | 原版从两份纹理引用演示资源所有权。 |
+| `gui_shapes.xl` | [画一帧就退出](29_draw_one_desktop_frame.xl)、[向目标画一块矩形](31_draw_into_one_target_pixel.xl) | 原版持续绘制矩形和圆，需要手动关闭窗口。 |
+| `offscreen_pass.xl` | [逐像素读回清除色](30_read_clear_color_from_a_target.xl)、[只改变一格像素](31_draw_into_one_target_pixel.xl) | 原版在离屏 Pass 内同时读取宿主窗口的帧缓冲尺寸。 |
+| `offscreen_context.xl` | [隐藏上下文绘制](28_clear_without_a_visible_window.xl)（Windows）、[通过桌面后端读回离屏目标](30_read_clear_color_from_a_target.xl) | 原版在 Windows 使用隐藏 OpenGL 窗口，在 Linux 需要编译启用 EGL 的包。 |
+| `egl_context.xl` | [先核对包中编译的 EGL 能力](25_query_render_backend_capabilities.xl) | 原版需要具备 EGL 能力的包和系统驱动。当前两套发行包运行时给出缺少 EGL 的提示。 |
+| `textured_quad.xl` | [把小纹理画进离屏目标](32_draw_a_texture_into_a_target.xl) | 原版为三角形带传入四个顶点，可以分别修改每点的坐标与纹理坐标。 |
 
 ## 音频
 

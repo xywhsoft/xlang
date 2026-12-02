@@ -1,0 +1,27 @@
+// xl run examples/learn/extlibs/xge/29_draw_one_desktop_frame.xl
+// 需要 XGE 3.0.0。需要可用的桌面图形后端，程序会打开并自动关闭窗口。
+// 预期输出 frame 1。
+// 练习：把最后的继续条件改成 frame < 3，观察输出三帧。
+
+import xge
+
+class FrameState
+    int frame = 0
+end
+
+xge.init(160, 120, "One frame")
+try
+    FrameState state = FrameState()
+    xge.run(func() as c_int
+        assert xge.begin() == 0
+        xge.clear(xge.colorRGBA(20, 25, 34, 255))
+        assert xge.nativeEnd() == 0
+        state.frame += 1
+        println("frame " + string(state.frame))
+        // 返回 0 可以继续，返回正数正常退出。
+        return c_int(state.frame < 1 ? 0 : 1)
+    end)
+finally
+    xge.setFrameCallback(null)
+    xge.unit()
+end
