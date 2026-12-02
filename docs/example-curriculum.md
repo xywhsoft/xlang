@@ -193,6 +193,8 @@ python -X utf8 tools/check_learning_examples.py --aot --with-local-services --le
 
 第五十九批为六个 Windows 扩展包增加二十三节课。XBot 和 OP 从坐标、结果对象和本机状态入门，XBot Agent 练习本地函数、JSON 参数、策略与执行日志。火山引擎三个包用固定数据练习查询编码、签名预览、云手机响应和 STS 凭证字段。旧扩展范例对照补上七个入口。Linux 当前未安装这六个包。[坐标、结果与本地工具](../examples/learn/extlibs/xbot/README.md) · [云 API 查询、签名预览与响应](../examples/learn/extlibs/volc-core/README.md)
 
+第六十批在 Windows 和 Linux 增加十七节 XUI 编辑器短课。从 UTF-8 字节、行列和选区起步，逐步练习编辑组、查找、两文档提交、过期版本与后台准备。之后核对折叠、词法标记快照、搜索高亮和诊断范围。课例无需窗口或字体，两平台各补上十五个原版入口。[XUI 代码编辑器的文档、选区与批处理](../examples/learn/extlibs/xui/code-editor/README.md)
+
 ## 两平台覆盖核对
 
 在两平台发行目录都就绪后，从仓库根目录运行库存工具。
@@ -207,10 +209,10 @@ python -X utf8 tools/learning_inventory.py --report build/learning-examples/cove
 
 | 本地发行目录 | 语言特性 | 标准库 | 扩展库课程 | 有课的公开包 | 旧脚本已链接 / 总数 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Windows x64 | 93 | 125 | 538 | 204 / 208 | 368 / 806 |
-| Linux x64 | 93 | 125 | 113 | 15 / 15 | 57 / 308 |
+| Windows x64 | 93 | 125 | 555 | 204 / 208 | 383 / 806 |
+| Linux x64 | 93 | 125 | 130 | 15 / 15 | 72 / 308 |
 
-Windows 的 13 份原版入门教程、38 份[语言速查范例](../examples/learn/language/quick-reference-topics.md)、69 份[标准库专题](../examples/learn/stdlib/legacy-topics.md)、189 份[扩展专题](../examples/learn/extlibs/legacy-topics.md)和 6 份 HTTP 应用脚本已有课程链接。旧 HTTP 应用仍保留已记录的编译失败。两平台已有 40 份 [XGE 几何、图像、渲染、输入、粒子和音频原版范例对照](../examples/learn/extlibs/xge/legacy-topics.md)，以及 7 份 [XGE3D 原版范例对照](../examples/learn/extlibs/xge3d/legacy-topics.md)。Linux 的四份旧扩展脚本已有[原版扩展范例对照](../examples/learn/extlibs/legacy-linux.md)，原版 Redis 数据操作仍需专用本机服务。两端其余旧脚本按原目录列出，例如回归套件、独立应用和图形范例。
+Windows 的 13 份原版入门教程、38 份[语言速查范例](../examples/learn/language/quick-reference-topics.md)、69 份[标准库专题](../examples/learn/stdlib/legacy-topics.md)、189 份[扩展专题](../examples/learn/extlibs/legacy-topics.md)和 6 份 HTTP 应用脚本已有课程链接。旧 HTTP 应用仍保留已记录的编译失败。两平台已有 40 份 [XGE 几何、图像、渲染、输入、粒子和音频原版范例对照](../examples/learn/extlibs/xge/legacy-topics.md)，以及 7 份 [XGE3D 原版范例对照](../examples/learn/extlibs/xge3d/legacy-topics.md)。两平台各有 21 份 [XUI 原版范例对照](../examples/learn/extlibs/xui/legacy-topics.md)，涵盖控件和代码编辑。Linux 的四份旧扩展脚本已有[原版扩展范例对照](../examples/learn/extlibs/legacy-linux.md)，原版 Redis 数据操作仍需专用本机服务。两端其余旧脚本按原目录列出，例如回归套件、独立应用和图形范例。
 
 Windows 当前还有四个公开扩展包无法导入。使用单独的 import 和一行输出复核，`xl check` 与 `xl run` 均失败。三个网络包的接口诊断与现行课程见 [HTTP 扩展的发行包导入状态](../examples/learn/extlibs/xhttp/README.md#发行包导入状态)。
 

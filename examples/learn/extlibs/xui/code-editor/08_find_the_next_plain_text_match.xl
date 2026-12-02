@@ -1,0 +1,23 @@
+// xl run examples/learn/extlibs/xui/code-editor/08_find_the_next_plain_text_match.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出按行依次为 "5"、"14"。
+// 把前缀改为 茶茶，核对两处字节偏移都加 3。
+
+import xui
+
+func main(...) as int
+    auto document = xui.createCodeDocument()
+    try
+        string prefix = "茶"
+        document.setText(prefix + ": item 12, item 34")
+        auto foundFirst, first = document.findPlain("item")
+        assert foundFirst == 1
+        auto foundNext, nextRange = document.findPlain("item", start = first.iEnd)
+        assert foundNext == 1
+        println(int(first.iStart))
+        println(int(nextRange.iStart))
+    finally
+        document.close()
+    end
+    return 0
+end

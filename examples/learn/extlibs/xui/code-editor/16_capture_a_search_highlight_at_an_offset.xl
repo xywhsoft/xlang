@@ -1,0 +1,30 @@
+// xl run examples/learn/extlibs/xui/code-editor/16_capture_a_search_highlight_at_an_offset.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出按行依次为 "2"、"1"、"0"、"4"。
+// 把 cursor 改为 11，核对读取到第二处匹配的 10 到 14。
+
+import xui
+
+func main(...) as int
+    auto document = xui.createCodeDocument()
+    auto annotations = xui.createCodeAnnotationStore()
+    try
+        document.setText("todo then todo")
+        println(int(document.markAllPlain(annotations, "todo")))
+        int cursor = 1
+        auto captured = annotations.captureIndicatorsAt(c_int(cursor))
+        try
+            println(int(captured.getCount()))
+            assert captured.getCount() == 1
+            auto highlight = captured.getIndicator(0)
+            println(int(highlight.tRange.iStart))
+            println(int(highlight.tRange.iEnd))
+        finally
+            captured.close()
+        end
+    finally
+        annotations.close()
+        document.close()
+    end
+    return 0
+end

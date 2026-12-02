@@ -1,0 +1,26 @@
+// xl run examples/learn/extlibs/xui/code-editor/02_translate_utf8_offsets_to_line_and_column.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出按行依次为 "4"、"8"、"0"、"1"、"3"。
+// 把 offset 改为 4，核对它位于第 1 行、第 0 列。
+
+import xui
+
+func main(...) as int
+    auto document = xui.createCodeDocument()
+    try
+        document.setText("茶\nrice\n豆")
+        auto start, endOffset = document.getLineRange(1)
+        println(int(start))
+        println(int(endOffset))
+
+        // 行列都从零开始。偏移 3 位于一个汉字之后，对应第 1 列。
+        int offset = 3
+        auto line, column = document.offsetToLineColumn(c_int(offset))
+        println(int(line))
+        println(int(column))
+        println(int(document.lineColumnToOffset(line, column)))
+    finally
+        document.close()
+    end
+    return 0
+end

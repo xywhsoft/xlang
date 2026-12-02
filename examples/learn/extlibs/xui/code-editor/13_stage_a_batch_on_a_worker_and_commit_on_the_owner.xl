@@ -1,0 +1,50 @@
+// xl run examples/learn/extlibs/xui/code-editor/13_stage_a_batch_on_a_worker_and_commit_on_the_owner.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出按行依次为 "draft"、"true"、"ready"。
+// 把线程准备的目标文本改成 reviewed，核对提交前仍为 draft。
+
+import xui
+from xui import CodeDocumentBatchPayload
+
+func main(...) as int
+    auto document = xui.createCodeDocument()
+    try
+        document.setText("draft")
+        array<string> before = [document.getText()]
+        array<string> after = ["ready"]
+        auto batch = xui.captureCodeDocumentBatch([document], [document.getChangeVersion()])
+        try
+            auto snapshot = batch.describe()
+            auto mailbox = channel::<CodeDocumentBatchPayload>(1)
+            try
+                // 工作线程用快照和文本计算载荷，文档留在原线程。
+                auto worker = thread(func() as int
+                    auto staged = snapshot.stage(before, after)
+                    if mailbox.send(staged) then return 0 end
+                    staged.close()
+                    return 1
+                end)
+                assert worker.wait() and worker.exitCode() == 0
+                auto status, received = mailbox.tryRecv()
+                assert status == channelStatus.ok and received != null
+                auto payload = received as CodeDocumentBatchPayload
+                try
+                    println(document.getText())
+                    batch.accept(payload)
+                    println(batch.commit())
+                    println(document.getText())
+                finally
+                    payload.close()
+                end
+            finally
+                mailbox.close()
+                snapshot.close()
+            end
+        finally
+            batch.close()
+        end
+    finally
+        document.close()
+    end
+    return 0
+end

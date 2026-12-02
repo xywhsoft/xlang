@@ -1,0 +1,31 @@
+// xl run examples/learn/extlibs/xui/code-editor/07_observe_a_committed_text_change.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出按行依次为 "1"、"tea + rice"、"tea + rice!"。
+// 把第一次追加的词改成 soup，分别查看回调保存的文字和最终正文。
+
+import xui
+
+func main(...) as int
+    auto document = xui.createCodeDocument()
+    try
+        document.setText("tea")
+        int events = 0
+        string observed = ""
+        document.setChangeCallback(func(xui.CallbackCodeDocument changed, xui.CodeRange area, c_uint version)
+            events += 1
+            observed = changed.getText()
+        end)
+        try
+            document.insert(document.getLength(), " + rice")
+        finally
+            document.setChangeCallback(null)
+        end
+        document.insert(document.getLength(), "!")
+        println(events)
+        println(observed)
+        println(document.getText())
+    finally
+        document.close()
+    end
+    return 0
+end

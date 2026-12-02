@@ -1,0 +1,41 @@
+// xl run examples/learn/extlibs/xui/code-editor/12_preserve_both_documents_when_a_batch_is_stale.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出按行依次为 "false"、"false"、"left draft"、"right draft!"。
+// 把 interveningEdit 改成 false，核对版本未改变时两份新文本都能提交。
+
+import xui
+
+func main(...) as int
+    auto left = xui.createCodeDocument()
+    auto right = xui.createCodeDocument()
+    try
+        left.setText("left draft")
+        right.setText("right draft")
+        auto batch = xui.prepareCodeDocumentBatch(
+            [left, right], [left.getChangeVersion(), right.getChangeVersion()],
+            [left.getText(), right.getText()], ["left ready", "right ready"])
+        try
+            bool interveningEdit = true
+            if interveningEdit then
+                right.insert(right.getLength(), "!")
+            end
+
+            bool committed = false
+            try
+                committed = batch.commit()
+            catch error
+                assert error.code == xui.XUI_ERROR_INVALID_STATE
+            end
+            println(committed)
+            println(batch.wasCommitted())
+            println(left.getText())
+            println(right.getText())
+        finally
+            batch.close()
+        end
+    finally
+        right.close()
+        left.close()
+    end
+    return 0
+end

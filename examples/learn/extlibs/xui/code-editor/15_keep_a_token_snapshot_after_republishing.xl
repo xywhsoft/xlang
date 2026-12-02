@@ -1,0 +1,34 @@
+// xl run examples/learn/extlibs/xui/code-editor/15_keep_a_token_snapshot_after_republishing.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出按行依次为 "10"、"4"、"11"、"6"。
+// 把第二次发布的终点改成 8，核对旧快照的终点仍是 4。
+
+import xui
+
+func main(...) as int
+    auto cache = xui.createCodeTokenBuffer()
+    try
+        auto token = xui.CodeToken()
+        token.iStartOffset = 0
+        token.iEndOffset = 4
+        token.iKind = c_int(xui.XUI_CODE_TOKEN_KEYWORD)
+        cache.setRange([token], 1, 10, 0, 4)
+        auto saved = cache.capture(10)
+        try
+            int newEnd = 6
+            token.iEndOffset = c_int(newEnd)
+            cache.setRange([token], 1, 11, 0, c_int(newEnd))
+            auto oldVersion, oldStart, oldEnd = saved.getRange()
+            auto currentVersion, currentStart, currentEnd = cache.getRange()
+            println(int(oldVersion))
+            println(int(oldEnd))
+            println(int(currentVersion))
+            println(int(currentEnd))
+        finally
+            saved.close()
+        end
+    finally
+        cache.close()
+    end
+    return 0
+end

@@ -37,7 +37,7 @@ def load_catalog():
     support = set()
     for lesson in lessons:
         path = Path(lesson['path'])
-        if (path.is_absolute() or len(path.parts) != 3 or path.parts[0] not in TRACKS
+        if (path.is_absolute() or len(path.parts) < 3 or path.parts[0] not in TRACKS
                 or '..' in path.parts or path.suffix != '.xl' or path in paths):
             raise ValueError(f'Invalid or duplicate lesson path: {path}')
         if (path.parts[0] == 'extlibs') != ('extension' in lesson):

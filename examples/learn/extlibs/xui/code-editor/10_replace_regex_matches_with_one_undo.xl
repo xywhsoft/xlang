@@ -1,0 +1,22 @@
+// xl run examples/learn/extlibs/xui/code-editor/10_replace_regex_matches_with_one_undo.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出按行依次为 "2"、"#12, #34"、"item 12, item 34"。
+// 把替换模板改为 [$1]，核对两处替换都保留原数字。
+
+import xui
+
+func main(...) as int
+    auto document = xui.createCodeDocument()
+    try
+        document.setText("item 12, item 34")
+        // $1 取自每次匹配的第一个捕获组。
+        int changed = int(document.replaceAllRegex("item ([0-9]+)", "#$1"))
+        println(changed)
+        println(document.getText())
+        document.undo()
+        println(document.getText())
+    finally
+        document.close()
+    end
+    return 0
+end

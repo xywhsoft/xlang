@@ -1,0 +1,28 @@
+// xl run examples/learn/extlibs/xui/code-editor/04_select_one_word_and_replace_it.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出按行依次为 "4"、"8"、"tea soup"。
+// 把替换词改成 beans，核对文档变成 tea beans。
+
+import xui
+
+func main(...) as int
+    auto document = xui.createCodeDocument()
+    try
+        document.setText("tea rice")
+        auto selection = xui.createCodeSelection()
+        try
+            // 字节 5 在 rice 中间。selectWord 扩展到词的两个边界。
+            selection.selectWord(document, 5)
+            auto start, finish = selection.getRange()
+            println(int(start))
+            println(int(finish))
+            document.insertSelectedText(selection, "soup")
+            println(document.getText())
+        finally
+            selection.close()
+        end
+    finally
+        document.close()
+    end
+    return 0
+end

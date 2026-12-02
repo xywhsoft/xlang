@@ -1,0 +1,29 @@
+// xl run examples/learn/extlibs/xui/code-editor/14_map_visible_rows_after_folding.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出按行依次为 "true"、"false"、"3"、"5"、"6"。
+// 把折叠终点改为 3，核对可见行增至 4，索引 2 映射到原行 4。
+
+import xui
+
+func main(...) as int
+    auto folds = xui.createCodeFoldState()
+    try
+        int foldEnd = 4
+        auto block = xui.CodeFoldRange()
+        block.iStartLine = 1
+        block.iEndLine = c_int(foldEnd)
+        folds.setRanges([block])
+        folds.toggleLine(1)
+
+        // 折叠保留行 1 的标题，隐藏其后的行直到折叠终点。
+        println(folds.isLineVisible(1) == 1)
+        println(folds.isLineVisible(2) == 1)
+        println(int(folds.visibleLineCount(6)))
+        println(int(folds.visibleRowToLine(6, 2)))
+        folds.unfoldAll()
+        println(int(folds.visibleLineCount(6)))
+    finally
+        folds.close()
+    end
+    return 0
+end

@@ -1,0 +1,29 @@
+// xl run examples/learn/extlibs/xui/code-editor/06_undo_and_redo_a_group_of_edits.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出按行依次为 "tea + rice"、"sample"、"tea + rice"。
+// 把加入的第二个词改成 beans，核对重做时也恢复 beans。
+
+import xui
+
+func main(...) as int
+    auto document = xui.createCodeDocument()
+    try
+        document.setText("sample")
+        document.beginEdit()
+        try
+            document.replace(0, document.getLength(), "tea")
+            document.insert(document.getLength(), " + rice")
+        finally
+            document.endEdit()
+        end
+
+        println(document.getText())
+        document.undo()
+        println(document.getText())
+        document.redo()
+        println(document.getText())
+    finally
+        document.close()
+    end
+    return 0
+end

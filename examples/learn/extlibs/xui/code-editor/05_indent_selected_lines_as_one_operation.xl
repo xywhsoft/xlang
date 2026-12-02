@@ -1,0 +1,26 @@
+// xl run examples/learn/extlibs/xui/code-editor/05_indent_selected_lines_as_one_operation.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出按行依次为 "  tea"、"  rice"、"tea"、"rice"。
+// 把缩进字符串换成四个空格，核对两行都增加四个空格。
+
+import xui
+
+func main(...) as int
+    auto document = xui.createCodeDocument()
+    try
+        document.setText("tea\nrice")
+        auto selection = xui.createCodeSelection()
+        try
+            selection.selectAll(document)
+            document.indent(selection, "  ")
+            println(document.getText())
+            document.undo()
+            println(document.getText())
+        finally
+            selection.close()
+        end
+    finally
+        document.close()
+    end
+    return 0
+end

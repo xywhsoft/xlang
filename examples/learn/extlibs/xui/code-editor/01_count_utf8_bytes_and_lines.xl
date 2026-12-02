@@ -1,0 +1,21 @@
+// xl run examples/learn/extlibs/xui/code-editor/01_count_utf8_bytes_and_lines.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出按行依次为 "3"、"5"、"2"。
+// 把 茶 换成 t，核对字节数从 5 变成 3。
+
+import xui
+
+func main(...) as int
+    auto document = xui.createCodeDocument()
+    try
+        string text = "茶\na"
+        document.setText(text)
+        // 同一段文本的字符数和 UTF-8 字节数可以不同。
+        println(string.len(text))
+        println(int(document.getLength()))
+        println(int(document.getLineCount()))
+    finally
+        document.close()
+    end
+    return 0
+end

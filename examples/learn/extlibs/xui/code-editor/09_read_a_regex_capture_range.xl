@@ -1,0 +1,24 @@
+// xl run examples/learn/extlibs/xui/code-editor/09_read_a_regex_capture_range.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出按行依次为 "5"、"7"、"2"。
+// 把查找起点改为 8，让正则从第二个 item 开始匹配。
+
+import xui
+
+func main(...) as int
+    auto document = xui.createCodeDocument()
+    try
+        document.setText("item 12, item 34")
+        int startByte = 0
+        auto found, result = document.findRegex("item ([0-9]+)", start = c_int(startByte))
+        assert found == 1 and result.iCaptureCount >= 2
+        // 第 0 组是整段匹配，第 1 组只包含数字。
+        auto number = result.arrCaptures[1]
+        println(int(number.iStart))
+        println(int(number.iEnd))
+        println(int(number.iEnd - number.iStart))
+    finally
+        document.close()
+    end
+    return 0
+end

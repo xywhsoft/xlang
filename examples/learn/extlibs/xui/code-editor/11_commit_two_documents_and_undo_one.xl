@@ -1,0 +1,36 @@
+// xl run examples/learn/extlibs/xui/code-editor/11_commit_two_documents_and_undo_one.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出按行依次为 "true"、"tea ready"、"rice ready"、"tea draft"、"rice ready"。
+// 把右侧目标文字改为 soup ready，核对撤销左侧时右侧仍保留新文本。
+
+import xui
+
+func main(...) as int
+    auto left = xui.createCodeDocument()
+    auto right = xui.createCodeDocument()
+    try
+        left.setText("tea draft")
+        right.setText("rice draft")
+        array<xui.CodeDocument> documents = [left, right]
+        array<c_uint> versions = [left.getChangeVersion(), right.getChangeVersion()]
+        array<string> before = [left.getText(), right.getText()]
+        array<string> after = ["tea ready", "rice ready"]
+        auto batch = xui.prepareCodeDocumentBatch(documents, versions, before, after)
+        try
+            println(batch.commit())
+            println(left.getText())
+            println(right.getText())
+        finally
+            batch.close()
+        end
+
+        // 提交同时发布两份结果。之后撤销仍属于各自的文档。
+        left.undo()
+        println(left.getText())
+        println(right.getText())
+    finally
+        right.close()
+        left.close()
+    end
+    return 0
+end

@@ -1,0 +1,28 @@
+// xl run examples/learn/extlibs/xui/code-editor/03_select_a_utf8_range_by_byte_offsets.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出按行依次为 "0"、"6"、"6"。
+// 把字节终点改成 3，核对范围只含第一个汉字。
+
+import xui
+
+func main(...) as int
+    auto document = xui.createCodeDocument()
+    try
+        document.setText("你好，xlang")
+        auto selection = xui.createCodeSelection()
+        try
+            // 两个汉字共六个字节。选区包含起点，止于终点之前。
+            int endByte = 6
+            selection.setRange(document, 0, c_int(endByte))
+            auto start, finish = selection.getRange()
+            println(int(start))
+            println(int(finish))
+            println(int(finish - start))
+        finally
+            selection.close()
+        end
+    finally
+        document.close()
+    end
+    return 0
+end
