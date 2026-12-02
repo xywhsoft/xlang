@@ -1,0 +1,256 @@
+{
+  "status": "targeted-verification-passed",
+  "candidateVersion": "0.136",
+  "change": "Retain immutable derived IR caches through exact final-IR reuse and charge their existing logical byte cost to the new raw memo.",
+  "newBuildAdmission": "The next build independently checks the raw unit, current type and layout context, row bounds and projected inputs.",
+  "verification": {
+    "win_x64": {
+      "build": {
+        "path": "E:/codex-test-materials/xlang-lsp-0191-retain-derived-through-trivia-20261203/windows-component/build-result.json",
+        "sha256": "5719a69d3c4df7a1191fb3320409efc2678e823913585bc5f8d31e52de728f3e"
+      },
+      "serverSha256": "caaeb15e5a7bf5f8af2127986ea301df6fd9085fb6f0370ea3934e1f2a8999ba",
+      "native": {
+        "path": "E:/codex-test-materials/xlang-lsp-0191-retain-derived-through-trivia-20261203/windows-native-derived-v4/result.json",
+        "sha256": "2bd97f2a47dfef92c844e49509aac182dca438c004efc5ee3eeccbf7081dd31a"
+      },
+      "nativeChecks": 5354,
+      "pairedProtocol": {
+        "path": "E:/codex-test-materials/xlang-lsp-0191-retain-derived-through-trivia-20261203/windows-verified-derived/result.json",
+        "sha256": "47fcade00385be2b9867a1ddfd57942d9e0d893ec78d3315a328b27b7ff912c5"
+      },
+      "requests": 72,
+      "cleanProcessExits": 8,
+      "mixedEdits": {
+        "32-single": {
+          "literal": {
+            "baseline": {
+              "checked": 64,
+              "reused": 0,
+              "nodesSkipped": 0
+            },
+            "candidate": {
+              "checked": 2,
+              "reused": 62,
+              "nodesSkipped": 17619
+            }
+          },
+          "declaration": {
+            "baseline": {
+              "checked": 64,
+              "reused": 0,
+              "nodesSkipped": 0
+            },
+            "candidate": {
+              "checked": 2,
+              "reused": 62,
+              "nodesSkipped": 17238
+            }
+          }
+        },
+        "32-imported": {
+          "literal": {
+            "baseline": {
+              "checked": 64,
+              "reused": 0,
+              "nodesSkipped": 0
+            },
+            "candidate": {
+              "checked": 2,
+              "reused": 62,
+              "nodesSkipped": 17619
+            }
+          },
+          "declaration": {
+            "baseline": {
+              "checked": 64,
+              "reused": 0,
+              "nodesSkipped": 0
+            },
+            "candidate": {
+              "checked": 2,
+              "reused": 62,
+              "nodesSkipped": 17238
+            }
+          }
+        },
+        "512-single": {
+          "literal": {
+            "baseline": {
+              "checked": 1024,
+              "reused": 0,
+              "nodesSkipped": 0
+            },
+            "candidate": {
+              "checked": 2,
+              "reused": 1022,
+              "nodesSkipped": 292659
+            }
+          },
+          "declaration": {
+            "baseline": {
+              "checked": 1024,
+              "reused": 0,
+              "nodesSkipped": 0
+            },
+            "candidate": {
+              "checked": 2,
+              "reused": 1022,
+              "nodesSkipped": 292278
+            }
+          }
+        },
+        "512-imported": {
+          "literal": {
+            "baseline": {
+              "checked": 1024,
+              "reused": 0,
+              "nodesSkipped": 0
+            },
+            "candidate": {
+              "checked": 2,
+              "reused": 1022,
+              "nodesSkipped": 292659
+            }
+          },
+          "declaration": {
+            "baseline": {
+              "checked": 1024,
+              "reused": 0,
+              "nodesSkipped": 0
+            },
+            "candidate": {
+              "checked": 2,
+              "reused": 1022,
+              "nodesSkipped": 292278
+            }
+          }
+        }
+      }
+    },
+    "linux_x64": {
+      "build": {
+        "path": "E:/codex-test-materials/xlang-lsp-0191-retain-derived-through-trivia-20261203/linux-component-result.json",
+        "sha256": "86e076077cb4cb1723f0d3183b4f48f4de71491a64d249d953db606c4b72e4bc"
+      },
+      "serverSha256": "17d2fc7a8509a33175e2a4bd7ca4a373ca78643bd4c519c7c3714ea624853700",
+      "native": {
+        "path": "E:/codex-test-materials/xlang-lsp-0191-retain-derived-through-trivia-20261203/linux-native-derived-result.json",
+        "sha256": "7c08ced438aba862e5703cce981ee52ab9b8c09f14e431c2f5a71d69b7bd5665"
+      },
+      "nativeChecks": 5354,
+      "pairedProtocol": {
+        "path": "E:/codex-test-materials/xlang-lsp-0191-retain-derived-through-trivia-20261203/linux-verified-derived-result.json",
+        "sha256": "cafbc02854613d818f36c808ee5d3bb6548ee9d02d73a4c0c732df158f4102d6"
+      },
+      "requests": 72,
+      "cleanProcessExits": 8,
+      "mixedEdits": {
+        "32-single": {
+          "literal": {
+            "baseline": {
+              "checked": 64,
+              "reused": 0,
+              "nodesSkipped": 0
+            },
+            "candidate": {
+              "checked": 2,
+              "reused": 62,
+              "nodesSkipped": 17619
+            }
+          },
+          "declaration": {
+            "baseline": {
+              "checked": 64,
+              "reused": 0,
+              "nodesSkipped": 0
+            },
+            "candidate": {
+              "checked": 2,
+              "reused": 62,
+              "nodesSkipped": 17238
+            }
+          }
+        },
+        "32-imported": {
+          "literal": {
+            "baseline": {
+              "checked": 64,
+              "reused": 0,
+              "nodesSkipped": 0
+            },
+            "candidate": {
+              "checked": 2,
+              "reused": 62,
+              "nodesSkipped": 17619
+            }
+          },
+          "declaration": {
+            "baseline": {
+              "checked": 64,
+              "reused": 0,
+              "nodesSkipped": 0
+            },
+            "candidate": {
+              "checked": 2,
+              "reused": 62,
+              "nodesSkipped": 17238
+            }
+          }
+        },
+        "512-single": {
+          "literal": {
+            "baseline": {
+              "checked": 1024,
+              "reused": 0,
+              "nodesSkipped": 0
+            },
+            "candidate": {
+              "checked": 2,
+              "reused": 1022,
+              "nodesSkipped": 292659
+            }
+          },
+          "declaration": {
+            "baseline": {
+              "checked": 1024,
+              "reused": 0,
+              "nodesSkipped": 0
+            },
+            "candidate": {
+              "checked": 2,
+              "reused": 1022,
+              "nodesSkipped": 292278
+            }
+          }
+        },
+        "512-imported": {
+          "literal": {
+            "baseline": {
+              "checked": 1024,
+              "reused": 0,
+              "nodesSkipped": 0
+            },
+            "candidate": {
+              "checked": 2,
+              "reused": 1022,
+              "nodesSkipped": 292659
+            }
+          },
+          "declaration": {
+            "baseline": {
+              "checked": 1024,
+              "reused": 0,
+              "nodesSkipped": 0
+            },
+            "candidate": {
+              "checked": 2,
+              "reused": 1022,
+              "nodesSkipped": 292278
+            }
+          }
+        }
+      }
+    }
+  }
+}

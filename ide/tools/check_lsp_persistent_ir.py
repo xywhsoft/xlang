@@ -7,6 +7,7 @@ def main():
     parser.add_argument('--server',type=Path,required=True)
     parser.add_argument('--baseline',type=Path)
     parser.add_argument('--expect-coordinate-certificate',action='store_true')
+    parser.add_argument('--expect-derived-after-trivia',action='store_true')
     parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--tools-root',type=Path,default=Path(__file__).resolve().parent)
     args=parser.parse_args();sys.path.insert(0,str(args.tools_root.resolve(strict=True)))
@@ -17,7 +18,8 @@ def main():
     variants={'baseline':args.baseline.resolve(strict=True)} if args.baseline else {}
     variants['candidate']=args.server.resolve(strict=True)
     protected={str(p):sha(p) for p in [*variants.values(),Path(__file__),*[args.tools_root/n for n in ['check_lsp_automatic_diagnostics.py','check_lsp_module_semantics.py','check_language_snapshots.py']]]}
-    report=dict(status='running',scope=__doc__,protected=protected,queries=[],processes=[]);answers={}
+    report=dict(status='running',scope=__doc__,expectDerivedAfterTrivia=args.expect_derived_after_trivia,
+                protected=protected,queries=[],processes=[]);answers={}
     def publish():(O/'result.json').write_bytes((json.dumps(report,ensure_ascii=False,indent=2)+'\n').encode())
     try:
         for count in [32,512]:
@@ -59,6 +61,14 @@ def main():
                                     assert work['prepared']==int(step in [1,4,6]),work
                                 else:assert work['built']==1 and not any(work[k] for k in ['reused','captured','prepared','keyBytes','metadataBytes']),work
                                 previousWork=work
+                                if args.expect_derived_after_trivia:
+                                    derived=result['analysis']['irDerived']
+                                    if kind in ['whitespace','comment']:
+                                        assert derived['bytes']>0 and not any(derived[k] for k in (
+                                            'contexts','checked','reused','captured','nodesSkipped','rowsApplied')),derived
+                                    elif kind in ['literal','declaration']:
+                                        assert derived['checked']>0 and derived['reused']>=2*(count-2),derived
+                                        assert derived['nodesSkipped']>count*150,derived
                             report['queries'].append(dict(case=case,variant=variant,step=step,kind=kind,result=result));publish()
                     finally:
                         stderr=client.stop();sp=folder/(variant+'-stderr.log');sp.write_bytes(stderr.encode('utf-8'));tp=folder/(variant+'-transcript.json');tp.write_bytes((json.dumps(client.transcript,ensure_ascii=False,indent=2)+'\n').encode())

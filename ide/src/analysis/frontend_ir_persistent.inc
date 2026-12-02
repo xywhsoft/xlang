@@ -195,6 +195,15 @@ static xls_ir_memo* xlsIrPersistentMemo(const xls_ir_memo* previous,const XL6_As
         if(unit){if(unit->bytes>bytes-memo->bytes)goto failed;memo->bytes+=unit->bytes;}
         *(xls_ir_unit**)xrtArrayGet(&memo->entries,i)=xlsIrUnitRetain(unit);
     }
+#ifdef XLS_NATIVE_IR_DERIVED_PHASES
+    /* The retained raw slots are identical. The next native build will
+     * still check the retained contexts, raw units and input projections. */
+    if(previous->derived && previous->derivedWork.bytes<=bytes-memo->bytes){
+        memo->derived=xlsIrDerivedRetain(previous->derived);
+        memo->derivedWork.bytes=previous->derivedWork.bytes;
+        memo->bytes+=memo->derivedWork.bytes;
+    }
+#endif
 #if XLS_EXPERIMENTAL_IR_EXIT_REUSE
     xlsExitCloneMemo(memo,previous,root);
 #endif

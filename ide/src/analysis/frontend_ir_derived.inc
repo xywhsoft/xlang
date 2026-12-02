@@ -22,6 +22,7 @@ typedef struct xls_ir_derived_range {size_t start,nodes,previous,inputBegin,inpu
 struct xls_ir_derived_cache {
     xarray ranges,inputs,phases[XLS_IR_DERIVED_PHASES];size_t inputBytes,inputCursor;
     xls_ir_derived_context* contexts[XLS_IR_DERIVED_PHASES];
+    xatomic32 references;
 };
 typedef struct xls_ir_derived_scope {
     struct xls_ir_derived_scope* previous;
@@ -42,9 +43,14 @@ static void xlsIrDerivedUnitRelease(xls_ir_derived_unit* unit)
     if(!unit || xrtAtomic32FetchSub(&unit->references,1,XMEMORY_ACQ_REL)!=1)return;
     xlsIrUnitRelease(unit->raw);xlsIrDerivedContextRelease(unit->context);xrtArrayUnit(&unit->rows);xrtArrayUnit(&unit->inputs);xrtFree(unit);
 }
-static void xlsIrDerivedDestroy(xls_ir_derived_cache* cache)
+static xls_ir_derived_cache* xlsIrDerivedRetain(xls_ir_derived_cache* cache)
 {
-    if(!cache)return;
+    xrtAtomic32FetchAdd(&cache->references,1,XMEMORY_RELAXED);
+    return cache;
+}
+static void xlsIrDerivedRelease(xls_ir_derived_cache* cache)
+{
+    if(!cache || xrtAtomic32FetchSub(&cache->references,1,XMEMORY_ACQ_REL)!=1)return;
     for(unsigned phase=0;phase<XLS_IR_DERIVED_PHASES;++phase){
         for(size_t i=0;i<cache->phases[phase].Count;++i)xlsIrDerivedUnitRelease(*(xls_ir_derived_unit**)xrtArrayGet(&cache->phases[phase],i));
         xrtArrayUnit(&cache->phases[phase]);xlsIrDerivedContextRelease(cache->contexts[phase]);
@@ -57,6 +63,7 @@ static void xlsIrDerivedInit(xls_ir_memo_build* build)
     if(!count)return;
     if(bytes<sizeof(xls_ir_derived_cache) || count>(bytes-sizeof(xls_ir_derived_cache))/(sizeof(xls_ir_derived_range)+2*sizeof(void*))){++build->memo->derivedWork.declined;return;}
     xls_ir_derived_cache* cache=xrtCalloc(1,sizeof(*cache));if(!cache){++build->memo->derivedWork.declined;return;}
+    xrtAtomic32Init(&cache->references,1);
     size_t charged=sizeof(*cache);
     if(!xrtArrayInit(&cache->inputs,sizeof(xls_ir_derived_input)) ||
        !xrtArrayInit(&cache->ranges,sizeof(xls_ir_derived_range)) || !xrtArrayResize(&cache->ranges,count) ||
@@ -68,7 +75,7 @@ static void xlsIrDerivedInit(xls_ir_memo_build* build)
         charged+=cache->phases[phase].Capacity*sizeof(xls_ir_derived_unit*);
     }
     build->memo->derived=cache;build->memo->bytes+=charged;build->memo->derivedWork.bytes+=charged;return;
-failed:xlsIrDerivedDestroy(cache);++build->memo->derivedWork.declined;
+failed:xlsIrDerivedRelease(cache);++build->memo->derivedWork.declined;
 }
 static int xlsIrDerivedRawClean(const XL6_IrNode* node)
 {

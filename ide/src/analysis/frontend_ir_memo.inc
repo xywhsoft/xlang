@@ -286,7 +286,7 @@ void xlsFrontendIrMemoDestroy(xls_ir_memo* memo)
     for(size_t i=0;i<memo->entries.Count;++i)xlsIrUnitRelease(*(xls_ir_unit**)xrtArrayGet(&memo->entries,i));
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
 #ifdef XLS_NATIVE_IR_DERIVED_PHASES
-    xlsIrDerivedDestroy(memo->derived);
+    xlsIrDerivedRelease(memo->derived);
 #endif
     for(size_t i=0;i<memo->inputs.Count;++i)xlsIrInputProofRelease(*(xls_ir_input_proof**)xrtArrayGet(&memo->inputs,i));
     xrtArrayUnit(&memo->inputs);

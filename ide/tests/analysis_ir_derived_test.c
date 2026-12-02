@@ -70,7 +70,7 @@ static int allocationFailures(void)
             xlsIrDerivedInit(&build);faultEnabled=faultInit=0;
             if(!at)visits=faultVisits;
             CHECK(at && at<=visits ? faultDenied==1 && !memo.derived && !memo.bytes : !faultDenied && memo.derived && memo.bytes);
-            xlsIrDerivedDestroy(memo.derived);CHECK(derivedLive()==live);
+            xlsIrDerivedRelease(memo.derived);CHECK(derivedLive()==live);
         }
     }
     const char* source="func first(int value) as int\n return value+1\nend\nfunc second(int value) as int\n return value+2\nend\nfunc edited(int value) as int\n return value+3\nend\n";
@@ -171,7 +171,7 @@ static int namedWrites(const xls_ir_result* result)
             xlsIrDerivedEnd(&scope,0);xlsActiveIrMemo=previous;
             CHECK(mismatches>=1);
         }
-        xlsIrDerivedDestroy(memo.derived);xrtFree(current.nodes);xrtFree(reference.nodes);
+        xlsIrDerivedRelease(memo.derived);xrtFree(current.nodes);xrtFree(reference.nodes);
     }
     return 1;
 }
@@ -224,6 +224,56 @@ static int sequence(unsigned scenario)
     }
     xlsFrontendIrResultDestroy(previous);xrtFree(path);return 1;
 }
+
+static int retainedAcrossTrivia(void)
+{
+    const size_t budget=32u*1024u*1024u;
+    char* path=xrtPathAbs("derived-through-trivia.xl");
+    CHECK(path);
+    xls_ir_result* previous=NULL;
+    for(unsigned generation=0;generation<4;++generation){
+        xstrbuf source={0};
+        if(generation)CHECK(xrtStrBufAppend(&source,xrtStrView("// shifted coordinates 中文\n")));
+        CHECK(xrtStrBufAppendFormat(&source,
+            "func first(int value) as int\n return value+1\nend\n"
+            "func second(int value) as int\n return value+2\nend\n"
+            "func edited(int value) as int\n return value+%u\nend\n",generation==3 ? 4u : 3u));
+        if(generation>=2)CHECK(xrtStrBufAppend(&source,xrtStrView("// trailing comment\n")));
+
+        XL6_ParseResult parsed;xl6ParseResultInit(&parsed);
+        CHECK(xl6ParseSource(source.Data,path,&parsed) && xl6SemCheckModuleWithIndex(parsed.root,&parsed.diags,"derived",1));
+        XL6_DiagList diags;xl6DiagInit(&diags);
+        xls_ir_result* result=xlsFrontendIrResultBuildEntitiesPersistent(parsed.root,&diags,previous,budget,NULL,budget);
+        CHECK(result && !diags.count && result->memo && result->memo->derived);
+        xls_ir_persistent_work persistent=xlsFrontendIrResultPersistentWork(result);
+        xls_ir_derived_work derived=xlsFrontendIrResultDerivedWork(result);
+        CHECK(derived.bytes && derived.bytes<=result->memo->bytes && result->memo->bytes<=budget);
+        if(generation==1 || generation==2){
+            CHECK(persistent.reused==1 && result->memo->derived==previous->memo->derived);
+            CHECK(xrtAtomic32Load(&result->memo->derived->references,XMEMORY_RELAXED)==2);
+            CHECK(!derived.contexts && !derived.checked && !derived.reused && !derived.captured);
+            size_t rawOnly=result->memo->bytes-derived.bytes;
+            xls_ir_memo* limited=xlsIrPersistentMemo(previous->memo,parsed.root,rawOnly);
+            CHECK(limited && !limited->derived && !limited->derivedWork.bytes && limited->bytes==rawOnly);
+            xlsFrontendIrMemoDestroy(limited);
+        }else if(generation==3){
+            CHECK(persistent.built==1 && derived.checked);
+        }else CHECK(persistent.built==1 && derived.captured>=4);
+        xlsFrontendIrResultDestroy(previous);
+        previous=result;
+        CHECK(xrtAtomic32Load(&result->memo->derived->references,XMEMORY_RELAXED)==1);
+
+        xls_ir_result* control=xlsFrontendIrResultBuild(parsed.root,&diags,NULL,0);
+        CHECK(control && !diags.count && originalPasses(&result->module));
+        char* actual=derivedDump(&result->module);
+        char* expected=derivedDump(&control->module);
+        CHECK(actual && expected && !strcmp(actual,expected));
+        xrtFree(actual);xrtFree(expected);xlsFrontendIrResultDestroy(control);
+        xl6ParseResultFree(&parsed);xl6DiagFree(&diags);xrtStrBufFree(&source);
+    }
+    xlsFrontendIrResultDestroy(previous);xrtFree(path);
+    return 1;
+}
 #endif
 #endif
 int main(void)
@@ -231,7 +281,7 @@ int main(void)
 #ifdef XLS_NATIVE_IR_DERIVED_PHASES
     xrtMemStatsEnable(true);
     for(unsigned scenario=0;scenario<5;++scenario)if(!sequence(scenario))return 1;
-    if(!allocationFailures())return 1;
+    if(!retainedAcrossTrivia() || !allocationFailures())return 1;
     printf("analysis_ir_derived_test passed: %u checks; actual native passes,whole uncached module,edits and independent ownership\n",derivedChecks);
 #else
     puts("analysis_ir_derived_test passed: original native cohort retained");
