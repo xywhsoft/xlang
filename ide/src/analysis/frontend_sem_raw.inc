@@ -135,6 +135,17 @@ static int xlsRawLocalTree(const XL6_AstNode* node,const char* path,XL6_AstRange
         if(!xlsRawLocalTree(node->children[i],path,lexical,depth+1,visited,prefix,type))return 0;
     return 1;
 }
+static int xlsRawOffsetPrefix(xls_typed_function* function,const XL6_AstNode* root,const char* path,size_t* bytes)
+{
+    const char* source=xl6AstSourcePath(root);
+    if(!source || strcmp(source,path))return 0;
+    if(xlsTypedFunctionOffsetPrefix(function,bytes))return 1;
+    size_t visited=0,extent=0;
+    if(!xlsRawLocalTree(root,path,root->range,0,&visited,&extent,0))return 0;
+    xlsTypedFunctionRememberOffsetPrefix(function,extent);
+    *bytes=extent;
+    return 1;
+}
 #endif
 int xlsRawBodyMemoSize(const void* opaque,xls_raw_unit* unit,const char* path,size_t* bytes)
 {
@@ -334,8 +345,8 @@ int xlsRawBodyMemoAdmit(const void* opaque,xls_raw_unit* unit,const char* path,c
         if(accepted && (!xlsRawRangeEqual(*range,stored->range) || old->offsetView)){
             /* Nonlocal inferred type locations can be held at their original
              * offsets only when their entire preceding byte prefix is proved. */
-            size_t visited=0,extent=0;
-            accepted=xlsRawLocalTree(stored,path,stored->range,0,&visited,&extent,0) &&
+            size_t extent=0;
+            accepted=xlsRawOffsetPrefix(function,stored,path,&extent) &&
                 (!extent || (memo->path && !strcmp(path,memo->path) && xlsRawUnchangedPrefix(control,extent)));
         }
         xlsTypedFunctionRelease(function);if(!accepted)return 0;

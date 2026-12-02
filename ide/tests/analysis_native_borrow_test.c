@@ -312,7 +312,9 @@ static int offsetEdits(void)
         CHECK(result && xlsSemanticCheckInfo(result).accepted && complete(result,&doc,1));
         xls_sem_native_work work=xlsSemanticCheckNativeWork(result);
         const XL6_AstNode* current=named(xlsSemanticCheckAst(result),"helper_5");
-        const XL6_AstNode* physical=named(xlsTypedModuleRoot(xlsFrontendCheckFunctionModule(result)),"helper_5");
+        const xls_typed_module* module=xlsFrontendCheckFunctionModule(result);
+        const XL6_AstNode* root=xlsTypedModuleRoot(module);
+        const XL6_AstNode* physical=named(root,"helper_5");
         CHECK(current && current->range.known && physical);
         if(!i){held=xlsSemanticCheckRetain(result);original=current;originalPhysical=physical;origin=current->range;}
         CHECK(current->range.startOffset==origin.startOffset+offsets[i] &&
@@ -326,6 +328,16 @@ static int offsetEdits(void)
             }
             else CHECK(!work.relocated);
         }else CHECK(!work.relocated);
+        if(!expectEager && !expectNoGeometry){
+            size_t slot=0;
+            while(slot<root->childCount && root->children[slot]!=physical)++slot;
+            xls_typed_function* function=xlsTypedModuleFunction(module,slot);
+            size_t prefix=SIZE_MAX;
+            CHECK(function && xlsTypedFunctionRoot(function)==originalPhysical);
+            CHECK(xlsTypedFunctionOffsetPrefix(function,&prefix)==(i>=2));
+            if(i>=2)CHECK(prefix<=origin.startOffset);
+            xlsTypedFunctionRelease(function);
+        }
         if(i==2){
             char error[256];
             xls_function_unit* single=xlsSemanticCheckFunctionCapture(result,6,64u*1024u*1024u,NULL,NULL,error,sizeof(error));

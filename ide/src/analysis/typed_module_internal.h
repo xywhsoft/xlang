@@ -21,6 +21,10 @@ xls_typed_function* xlsTypedModuleFunction(const xls_typed_module*,size_t rootSl
 /* True when this slot keeps a function from an earlier forest. */
 int xlsTypedModuleBorrowsFunction(const xls_typed_module*,size_t rootSlot);
 const XL6_AstNode* xlsTypedFunctionRoot(const xls_typed_function*);
+/* The immutable root's location proof gives the maximum earlier type extent.
+ * Callers still establish source equality for each edit before sharing it. */
+int xlsTypedFunctionOffsetPrefix(const xls_typed_function*,size_t* bytes);
+void xlsTypedFunctionRememberOffsetPrefix(xls_typed_function*,size_t bytes);
 /* Known metadata shared by siblings;conservatively charge it in FULL to a
  * retained function. Native XRT pool backing is outside this local count. */
 size_t xlsTypedFunctionMetadataBytes(const xls_typed_function*);
