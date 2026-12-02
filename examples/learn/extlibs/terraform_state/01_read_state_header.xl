@@ -1,0 +1,16 @@
+// 在本目录运行 xl run 01_read_state_header.xl -- sample-state.json
+// 需要 Windows 的 terraform_state 1.0.0。预期输出 4、17、classroom-state。
+// 练习：将配套 JSON 的 serial 改为 18，再读取一次。
+
+import terraform_state
+
+func main(...) as int
+    assert arg.length == 2, "Usage: pass the path to sample-state.json after --"
+    string text = file.readText(string(arg[1]))
+    var state = terraform_state.parse(text)
+    // 文件格式版本、快照序列和状态沿袭是三个独立字段。
+    println(terraform_state.version(state))
+    println(terraform_state.serial(state))
+    println(terraform_state.lineage(state))
+    return 0
+end

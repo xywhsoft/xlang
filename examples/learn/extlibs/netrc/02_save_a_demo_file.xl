@@ -1,0 +1,22 @@
+// xl run examples/learn/extlibs/netrc/02_save_a_demo_file.xl
+// 需要 Windows 的 netrc 1.0.0。预期输出两行 true。
+// 练习：把教学占位值换成另一段含空格的文本，保留转义并更新比较值。
+
+import netrc
+
+func main(...) as int
+    string work = dir.temp(prefix="xlang-netrc-")
+    try
+        // 此文件的值是教学占位文本，程序只输出比较结果。
+        auto example = netrc.parse("machine records.example login demo password demo\\ token\n")
+        string filename = path.join(work, "lesson.netrc")
+        example.save(filename)
+        auto restored = netrc.load(filename, maxInput = 128)
+        var entry = restored.authenticators("records.example")
+        println(entry["login"] == "demo")
+        println(entry["password"] == "demo token")
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

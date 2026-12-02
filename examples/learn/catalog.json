@@ -2198,6 +2198,277 @@
         }
       },
       {
+        "path": "extlibs/git/01_compute_sha1_blob_id.xl",
+        "title": "按 Git 的字节格式计算 SHA-1 blob ID",
+        "stdout": "798baa07c28b83fd093e18266c8ab154d2227f7c\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "git",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/git/02_compare_demonstration_hash.xl",
+        "title": "对照扩展演示指纹与 Git 对象 ID",
+        "stdout": "6\n40\nfalse\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "git",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/treesitter/01_count_bracket_nesting.xl",
+        "title": "比较两个表达式的括号嵌套深度",
+        "stdout": "1\n3\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "treesitter",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/treesitter/02_observe_quoted_bracket_counting.xl",
+        "title": "观察深度统计如何处理引号中的括号",
+        "stdout": "1\n2\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "treesitter",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/cString/01_read_utf8_byte_length.xl",
+        "title": "对照 UTF-8 字节数与 Unicode 码点数",
+        "stdout": "2\n6\n6\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "cString",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/cString/02_stop_at_first_nul.xl",
+        "title": "观察 C 字符串在第一个零字节结束",
+        "stdout": "3\n1\n410042\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "cString",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/cString/03_format_c_size_in_reports.xl",
+        "title": "显式转换原生长度后生成报告",
+        "stdout": "tea: bytes=3, c=3\nrecord: bytes=9, c=3\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "cString",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/terraform_state/01_read_state_header.xl",
+        "title": "从状态文件读取版本和序列号",
+        "stdout": "4\n17\nclassroom-state\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "files": [
+          "sample-state.json"
+        ],
+        "args": [
+          "sample-state.json"
+        ],
+        "extension": {
+          "name": "terraform_state",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/terraform_state/02_list_resource_addresses.xl",
+        "title": "列出根资源与模块内数据源的地址",
+        "stdout": "terraform_data.inventory\nmodule.report.data.local_file.summary\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "files": [
+          "sample-state.json"
+        ],
+        "args": [
+          "sample-state.json"
+        ],
+        "extension": {
+          "name": "terraform_state",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/terraform_state/03_select_instance_attributes.xl",
+        "title": "按资源地址和位置读取实例属性",
+        "stdout": "2\nsouth\ntrue\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "files": [
+          "sample-state.json"
+        ],
+        "args": [
+          "sample-state.json"
+        ],
+        "extension": {
+          "name": "terraform_state",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/terraform_state/04_handle_missing_output.xl",
+        "title": "读取输出记录并处理不存在的名称",
+        "stdout": "inventory\nmissing\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "files": [
+          "sample-state.json"
+        ],
+        "args": [
+          "sample-state.json"
+        ],
+        "extension": {
+          "name": "terraform_state",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/netrc/01_choose_machine_or_default.xl",
+        "title": "为指定主机选择配置并回退到默认项",
+        "stdout": "demo\nguest\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "netrc",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/netrc/02_save_a_demo_file.xl",
+        "title": "在临时目录保存并验证转义值的往返",
+        "stdout": "true\ntrue\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "netrc",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/netrc/03_locate_invalid_directive.xl",
+        "title": "捕获配置错误并报告行号",
+        "stdout": "2\ntrue\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "netrc",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/com/01_write_and_read_a_dictionary.xl",
+        "title": "调用 COM 字典方法并读取 Count 属性",
+        "stdout": "2\n3\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "com",
+          "version": "0.1.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/com/02_choose_dictionary_comparison.xl",
+        "title": "在插入前为 COM 字典选择文本比较",
+        "stdout": "true\nfalse\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "com",
+          "version": "0.1.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/docker/01_read_container_side_port.xl",
+        "title": "读取简单端口映射中的容器侧端口",
+        "stdout": "80\n443\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "docker",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/kubernetes/01_sum_cpu_in_millicores.xl",
+        "title": "统一 CPU 单位后汇总容器请求",
+        "stdout": "250\n1000\n1250\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "kubernetes",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/kubernetes/02_read_phase_and_readiness.xl",
+        "title": "分别读取 Pod 阶段与就绪条件",
+        "stdout": "Running\nReady\nfalse\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "kubernetes",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
         "path": "extlibs/xge/06_scale_then_translate.xl",
         "title": "先缩放再平移二维坐标",
         "stdout": "18\n35\n4\n5\n",

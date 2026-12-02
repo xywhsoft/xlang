@@ -1,0 +1,22 @@
+// xl run examples/learn/extlibs/kubernetes/02_read_phase_and_readiness.xl
+// 需要 Windows 的 kubernetes 1.0.0。预期输出 Running、Ready、false。
+// 练习：把固定记录中 Ready 条件的 status 改为 "True"，观察最后一行。
+
+import kubernetes
+
+// 课程记录固定在本地。是否就绪取自对应条件。
+var status = {"phase": kubernetes.podPhase(1), "conditions": [
+    {"type": "PodScheduled", "status": "True"},
+    {"type": "Ready", "status": "False"}
+]}
+string readyType = kubernetes.conditionType(0)
+bool ready = false
+for condition in status["conditions"]
+    if condition["type"] == readyType then
+        ready = condition["status"] == "True"
+        break
+    end
+end
+println(status["phase"])
+println(readyType)
+println(ready)

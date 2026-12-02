@@ -1,0 +1,12 @@
+// xl run examples/learn/extlibs/netrc/01_choose_machine_or_default.xl
+// 需要 Windows 的 netrc 1.0.0。预期输出 demo 和 guest。
+// 练习：把第二次查找改为 records.example，再观察返回的登录名。
+
+import netrc
+
+string source = "machine records.example login demo password demo-only\n"
+source += "default login guest password guest-only\n"
+auto records = netrc.parse(source)
+println(records.authenticators("records.example")["login"])
+// 缺少同名 machine 时，解析对象返回 default 项。
+println(records.authenticators("unknown.example")["login"])

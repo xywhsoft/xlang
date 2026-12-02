@@ -1,0 +1,16 @@
+// xl run examples/learn/extlibs/git/02_compare_demonstration_hash.xl
+// 需要 Windows 的 git 扩展 1.0.0。预期输出 6、40、false。
+// 练习：把正文换成单个汉字，再核对字节数和比较结果。
+
+import git
+
+string text = "绿茶"
+bytes body = encoding.encodeUtf8(text)
+bytes header = encoding.encodeUtf8(git.objectType(2) + " " + string(body.length)) + b"\x00"
+string blobId = codec.hexEncode(cryptoLegacy.sha1(header + body))
+string fingerprint = git.hashObject(text)
+
+// 当前扩展的 hashObject 是演示指纹。长度相同仍需核对算法和输入格式。
+println(body.length)
+println(string.byteLen(fingerprint))
+println(fingerprint == blobId)

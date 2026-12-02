@@ -63,6 +63,37 @@
 - [比较两个版本并选出较新的版本](semver/01_compare_versions.xl)
 - [检查稳定版和预发布版是否符合版本范围](semver/02_check_range.xl)
 
+## 开发工具与本地状态（Windows）
+
+### Git 1.0.0
+
+- [按 Git 的对象格式计算 SHA-1 blob ID](git/01_compute_sha1_blob_id.xl)
+- [对照扩展的演示指纹与 Git 对象 ID](git/02_compare_demonstration_hash.xl)
+
+`hashObject` 提供演示指纹。课例计算 SHA-1 仓库的对象 ID 时使用对象头和原始正文，并用 `git hash-object --stdin` 验证结果。[Git 对象格式](https://git-scm.com/book/en/v2/Git-Internals-Git-Objects#_object_storage)
+
+### 括号与 C 字符串
+
+- [统计括号嵌套](treesitter/01_count_bracket_nesting.xl)，[观察引号中括号的影响](treesitter/02_observe_quoted_bracket_counting.xl)。当前 treesitter 1.0.0 的 `maxDepth` 按字符统计。
+- [核对 UTF-8 的字节长度](cString/01_read_utf8_byte_length.xl)，[观察 `strlen` 的零字节边界](cString/02_stop_at_first_nul.xl)，[显式转换 `c_size` 后完成格式化](cString/03_format_c_size_in_reports.xl)。需要 cString 1.0.0。包内 `examples/records.xl` 直接插值 `c_size` 时，当前运行时会在生成代码时报告转换错误。
+
+### Terraform State 1.0.0
+
+读入随课分发的固定 JSON，再查找头字段、地址、实例属性与输出。[状态文件课程](terraform_state/README.md)
+
+### 本地配置与容器参数
+
+- netrc 1.0.0 练习[选择主机配置](netrc/01_choose_machine_or_default.xl)、[在临时目录保存教学数据](netrc/02_save_a_demo_file.xl)和[读取错误行号](netrc/03_locate_invalid_directive.xl)。
+- Docker 1.0.0 练习[读取简单映射的容器端口](docker/01_read_container_side_port.xl)，使用固定的 `主机端口:容器端口` 文本。
+- Kubernetes 1.0.0 练习[把 CPU 请求换算为毫核](kubernetes/01_sum_cpu_in_millicores.xl)和[分别读取 Pod 阶段与就绪条件](kubernetes/02_read_phase_and_readiness.xl)，输入均为本地样本。[CPU 单位](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/) · [Pod 条件](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-conditions)
+
+### COM 0.1.0
+
+需要系统已注册 `Scripting.Dictionary`。课例调用字典方法、读取属性并显式释放对象。设置键的比较模式时，先配置再插入键。[比较模式](https://learn.microsoft.com/en-us/office/vba/language/reference/user-interface-help/comparemode-property)
+
+- [调用字典方法并读取 Count 属性](com/01_write_and_read_a_dictionary.xl)
+- [为字典设置区分大小写的比较方式](com/02_choose_dictionary_comparison.xl)
+
 ## 参数文本与配置查询（Windows）
 
 - Shellwords 1.0.0：[在拆分时保留引号里的空格与空参数](shellwords/01_preserve_quoted_arguments.xl)，[把参数写成文本再读回](shellwords/02_round_trip_argument_text.xl)。

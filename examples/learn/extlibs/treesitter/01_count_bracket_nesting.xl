@@ -1,0 +1,9 @@
+// xl run examples/learn/extlibs/treesitter/01_count_bracket_nesting.xl
+// 需要 Windows 的 treesitter 1.0.0。预期输出 1 和 3。
+// 练习：去掉第二个表达式的方括号，重新核对深度。
+
+import treesitter
+
+// 当前辅助函数按字符统计圆、方、花括号的最大同时嵌套数。
+println(treesitter.maxDepth("f(x)"))
+println(treesitter.maxDepth("f([{x}])"))

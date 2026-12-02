@@ -1,0 +1,21 @@
+// 在本目录运行 xl run 04_handle_missing_output.xl -- sample-state.json
+// 需要 Windows 的 terraform_state 1.0.0。预期输出 inventory 和 missing。
+// 练习：把第二个查询改为 service_port，核对记录中的值。
+
+import terraform_state
+
+func main(...) as int
+    assert arg.length == 2, "Usage: pass the path to sample-state.json after --"
+    var state = terraform_state.parse(file.readText(string(arg[1])))
+    var display = terraform_state.output(state, "display_name")
+    assert display != null
+    println(display["value"])
+
+    var optional = terraform_state.output(state, "missing")
+    if optional == null then
+        println("missing")
+    else
+        println(optional["value"])
+    end
+    return 0
+end

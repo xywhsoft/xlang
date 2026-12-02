@@ -6,6 +6,13 @@
 
 | 原版脚本 | 逐课入口 | 深入练习 |
 | --- | --- | --- |
+| `system/git.xl` | [计算 SHA-1 blob ID](git/01_compute_sha1_blob_id.xl)、[区分演示指纹](git/02_compare_demonstration_hash.xl) | 原版还查询对象类型和合并策略名称。原版的 `hashObject` 输出来自包内的演示算法。 |
+| `data_format/treesitter.xl` | [计算括号深度](treesitter/01_count_bracket_nesting.xl)、[观察引号和括号](treesitter/02_observe_quoted_bracket_counting.xl) | 原版还查询语言和节点类型名称。 |
+| `net/terraform_state.xl` | [读取状态文件](terraform_state/README.md) | 原版将状态写成内联 JSON，再同时读取头字段、地址、属性和输出。 |
+| `data_format/netrc.xl` | [选择配置项](netrc/01_choose_machine_or_default.xl)、[保存再加载](netrc/02_save_a_demo_file.xl)、[定位错误](netrc/03_locate_invalid_directive.xl) | 原版还读取宏文本和诊断列号，并可显式指定另存路径。 |
+| `system/com.xl` | [调用字典方法](com/01_write_and_read_a_dictionary.xl)、[设置比较模式](com/02_choose_dictionary_comparison.xl) | 原版使用包内测试对象演示可选参数、命名参数和输出参数。 |
+| `net/docker.xl` | [读取容器端口](docker/01_read_container_side_port.xl) | 原版还查询容器状态和网络模式名称。 |
+| `net/kubernetes.xl` | [统一 CPU 单位](kubernetes/01_sum_cpu_in_millicores.xl)、[读取阶段与条件](kubernetes/02_read_phase_and_readiness.xl) | 原版还查询资源类型名称。 |
 | `system/sharedmem.xl` | [按名读取映射](sharedmem/01_read_named_mapping.xl)、[保留读取快照](sharedmem/02_keep_read_snapshot.xl)、[父子进程交接数据](sharedmem/03_read_and_write_across_processes.xl) | 原版依次使用文本、整数、二进制缓冲区三种访问方式。 |
 | `net/nanomsg.xl` | [请求与应答的类型和正文](nanomsg/01_read_request_and_reply_fields.xl)、[构造两种地址](nanomsg/02_compare_transport_addresses.xl) | 原版还构造发布消息并取出正文。 |
 | `net/zeromq.xl` | [读取短帧字节数](zeromq/01_read_short_frame_size.xl)、[拆分两帧](zeromq/02_split_two_short_frames.xl) | 原版还查询套接字名称与通信模式。 |

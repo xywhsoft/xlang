@@ -1,0 +1,15 @@
+// 在本目录运行 xl run 02_list_resource_addresses.xl -- sample-state.json
+// 需要 Windows 的 terraform_state 1.0.0。预期输出两个资源地址。
+// 练习：修改第二个资源的 name，观察地址的最后一段。
+
+import terraform_state
+
+func main(...) as int
+    assert arg.length == 2, "Usage: pass the path to sample-state.json after --"
+    var state = terraform_state.parse(file.readText(string(arg[1])))
+    // 包将模块路径、资源模式、类型和名称组合成地址。
+    for address in terraform_state.addresses(state)
+        println(address)
+    end
+    return 0
+end

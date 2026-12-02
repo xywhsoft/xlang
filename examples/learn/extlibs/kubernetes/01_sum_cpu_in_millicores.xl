@@ -1,0 +1,12 @@
+// xl run examples/learn/extlibs/kubernetes/01_sum_cpu_in_millicores.xl
+// 需要 Windows 的 kubernetes 1.0.0。预期输出 250、1000、1250。
+// 练习：将第一个容器的请求改为 500m，核对合计。
+
+import kubernetes
+
+// 当前辅助函数接受整核数，或带 m 后缀的整数毫核数。
+int worker = kubernetes.parseCpuMilli("250m")
+int sidecar = kubernetes.parseCpuMilli("1")
+println(worker)
+println(sidecar)
+println(worker + sidecar)

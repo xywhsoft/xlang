@@ -1,0 +1,11 @@
+// xl run examples/learn/extlibs/docker/01_read_container_side_port.xl
+// 需要 Windows 的 docker 1.0.0。预期输出 80 和 443。
+// 练习：把第一项的容器端口改为 81，再读回它。
+
+import docker
+
+// 当前辅助函数处理两个数字端口的简单写法。冒号前是主机端口，后面是容器端口。
+array<string> mappings = ["8080:80", "8443:443"]
+for mapping in mappings
+    println(docker.parsePort(mapping))
+end

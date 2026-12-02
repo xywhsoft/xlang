@@ -1,0 +1,11 @@
+// xl run examples/learn/extlibs/cString/02_stop_at_first_nul.xl
+// 需要 Windows 的 cString 1.0.0。预期输出 3、1、410042。
+// 练习：在零字节前再放一个 ASCII 字符，核对 C 字符串长度和原始字节。
+
+import cString
+
+string text = "A\0B"
+// length 映射到 strlen。原始 xlang 字符串仍保存零字节之后的内容。
+println(string.byteLen(text))
+println(int(cString.length(text)))
+println(codec.hexEncode(string.bytes(text)))

@@ -1,0 +1,15 @@
+// xl run examples/learn/extlibs/cString/03_format_c_size_in_reports.xl
+// 需要 Windows 的 cString 1.0.0。预期输出 tea: bytes=3, c=3 和 record: bytes=9, c=3。
+// 练习：把 record 中零字节之前的 tea 改为 rice，再比较报告中的长度。
+
+import cString
+
+func reportLength(string label, string text)
+    int byteCount = string.byteLen(text)
+    // cString.length 返回原生 c_size。先转换，再在插值表达式中输出。
+    int prefix = int(cString.length(text))
+    println(f"{label}: bytes={byteCount}, c={prefix}")
+end
+
+reportLength("tea", "tea")
+reportLength("record", "tea\0green")

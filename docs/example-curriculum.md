@@ -169,6 +169,8 @@ python -X utf8 tools/check_learning_examples.py --aot --with-local-services --le
 
 第四十七批在两平台增加十二个图形短课。XGE 练习组合二维变换和往返 SVG 路径。XGE3D 从大世界坐标和屏幕射线推进到父子节点与碰撞查询。XUI 用无窗口控件树执行列布局和指针派发，再读取受约束的内容大小并复用测量回调。两平台的图形原版索引均可进入对应短课，共补上十四份原版脚本的课程入口。
 
+第四十八批增加十九个 Windows 课例，覆盖八个扩展包。从读取 UTF-8 长度、C 字符串边界和括号深度开始，再核对 Git blob ID。文件路线通过随课分发的 JSON 逐步读取 Terraform 状态，并在临时目录练习 netrc 转义和错误诊断。Docker 与 Kubernetes 课使用固定参数和状态记录，COM 课调用已注册的本机字典对象。旧扩展范例对照新增七份入口。cString 的报告课还演示如何显式转换原生 `c_size` 后再格式化，以适应当前运行时。
+
 ## 两平台覆盖核对
 
 在两平台发行目录都就绪后，从仓库根目录运行库存工具。
@@ -183,10 +185,10 @@ python -X utf8 tools/learning_inventory.py --report build/learning-examples/cove
 
 | 本地发行目录 | 语言特性 | 标准库 | 扩展库课程 | 有课的公开包 | 旧脚本已链接 / 总数 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Windows x64 | 93 | 125 | 329 | 156 / 208 | 282 / 806 |
+| Windows x64 | 93 | 125 | 348 | 164 / 208 | 289 / 806 |
 | Linux x64 | 93 | 125 | 54 | 15 / 15 | 19 / 308 |
 
-Windows 的 13 份原版入门教程、38 份[语言速查范例](../examples/learn/language/quick-reference-topics.md)、69 份[标准库专题](../examples/learn/stdlib/legacy-topics.md)、141 份[扩展专题](../examples/learn/extlibs/legacy-topics.md)和 6 份 HTTP 应用脚本已有课程链接。旧 HTTP 应用仍保留已记录的编译失败。两平台的 [XGE 原版音频解码范例](../examples/learn/extlibs/xge/legacy-topics.md)也已建立对照。Linux 的四份旧扩展脚本已有[原版扩展范例对照](../examples/learn/extlibs/legacy-linux.md)，原版 Redis 数据操作仍需专用本机服务。两端其余旧脚本按原目录列出，例如回归套件、独立应用和图形范例。
+Windows 的 13 份原版入门教程、38 份[语言速查范例](../examples/learn/language/quick-reference-topics.md)、69 份[标准库专题](../examples/learn/stdlib/legacy-topics.md)、148 份[扩展专题](../examples/learn/extlibs/legacy-topics.md)和 6 份 HTTP 应用脚本已有课程链接。旧 HTTP 应用仍保留已记录的编译失败。两平台的 [XGE 原版几何和音频范例](../examples/learn/extlibs/xge/legacy-topics.md)也已建立对照。Linux 的四份旧扩展脚本已有[原版扩展范例对照](../examples/learn/extlibs/legacy-linux.md)，原版 Redis 数据操作仍需专用本机服务。两端其余旧脚本按原目录列出，例如回归套件、独立应用和图形范例。
 
 ## 参考
 

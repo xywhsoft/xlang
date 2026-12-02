@@ -1,0 +1,9 @@
+// xl run examples/learn/extlibs/treesitter/02_observe_quoted_bracket_counting.xl
+// 需要 Windows 的 treesitter 1.0.0。预期输出 1 和 2。
+// 练习：把引号中的括号换成一个普通字符，比较两行输出。
+
+import treesitter
+
+println(treesitter.maxDepth(`print("a")`))
+// 当前 maxDepth 逐字符扫描，引号内部的括号也会改变计数。
+println(treesitter.maxDepth(`print("(")`))

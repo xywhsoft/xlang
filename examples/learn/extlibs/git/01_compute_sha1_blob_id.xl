@@ -1,0 +1,11 @@
+// xl run examples/learn/extlibs/git/01_compute_sha1_blob_id.xl
+// 需要 Windows 的 git 扩展 1.0.0。预期输出 798baa07c28b83fd093e18266c8ab154d2227f7c。
+// 练习：将正文换成 "rice"，用 git hash-object --stdin 对照同一串字节。
+
+import git
+
+bytes content = b"tea"
+string kind = git.objectType(2)
+// SHA-1 仓库的 blob ID 对类型、空格、十进制字节数、NUL 和正文一起计算。
+bytes header = encoding.encodeUtf8(kind + " " + string(content.length)) + b"\x00"
+println(codec.hexEncode(cryptoLegacy.sha1(header + content)))

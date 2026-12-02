@@ -1,0 +1,20 @@
+// xl run examples/learn/extlibs/com/02_choose_dictionary_comparison.xl
+// 需要 Windows 的 com 0.1.0，以及已注册的 Scripting.Dictionary。
+// 预期输出 true 和 false。练习：把 CompareMode 改为 0，核对大小写不同的键。
+
+import com
+
+func main(...) as int
+    auto entries = com.ComObject("Scripting.Dictionary")
+    assert entries.valid(), entries.last_error()
+    try
+        // 1 是文本比较，0 是二进制比较。应在字典存有键之前设置。
+        assert entries.set("CompareMode", 1)
+        entries.invoke("Add", array["Tea", 3])
+        println(bool(entries.invoke("Exists", array["tea"])))
+        println(bool(entries.invoke("Exists", array["rice"])))
+    finally
+        assert entries.close()
+    end
+    return 0
+end

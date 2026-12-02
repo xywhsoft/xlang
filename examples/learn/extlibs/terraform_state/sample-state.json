@@ -1,0 +1,57 @@
+{
+  "version": 4,
+  "terraform_version": "1.10.0",
+  "serial": 17,
+  "lineage": "classroom-state",
+  "outputs": {
+    "display_name": {
+      "value": "inventory",
+      "type": "string",
+      "sensitive": false
+    },
+    "service_port": {
+      "value": 8443,
+      "type": "number",
+      "sensitive": false
+    }
+  },
+  "resources": [
+    {
+      "mode": "managed",
+      "type": "terraform_data",
+      "name": "inventory",
+      "provider": "provider[\"terraform.io/builtin/terraform\"]",
+      "instances": [
+        {
+          "index_key": 0,
+          "attributes": {
+            "id": "00000000-0000-4000-8000-000000000001",
+            "input": "north"
+          }
+        },
+        {
+          "index_key": 1,
+          "attributes": {
+            "id": "00000000-0000-4000-8000-000000000002",
+            "input": "south"
+          }
+        }
+      ]
+    },
+    {
+      "module": "module.report",
+      "mode": "data",
+      "type": "local_file",
+      "name": "summary",
+      "provider": "provider[\"registry.terraform.io/hashicorp/local\"]",
+      "instances": [
+        {
+          "attributes": {
+            "filename": "summary.txt",
+            "content": "Inventory lesson"
+          }
+        }
+      ]
+    }
+  ]
+}

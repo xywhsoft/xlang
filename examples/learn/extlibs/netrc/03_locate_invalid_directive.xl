@@ -1,0 +1,15 @@
+// xl run examples/learn/extlibs/netrc/03_locate_invalid_directive.xl
+// 需要 Windows 的 netrc 1.0.0。预期输出 2 和 true。
+// 练习：在错误行之前再插入一行注释，观察诊断行号。
+
+import netrc
+
+string source = "# teaching input\nmachine records.example unknown value\n"
+try
+    netrc.parse(source)
+    assert false, "the directive must be rejected"
+catch ConfigError error
+    // 失败后立即读取本次解析的行号和错误码。
+    println(netrc.errorLine())
+    println(netrc.errorCode() != 0)
+end

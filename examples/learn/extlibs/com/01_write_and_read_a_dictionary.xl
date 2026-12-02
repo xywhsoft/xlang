@@ -1,0 +1,20 @@
+// xl run examples/learn/extlibs/com/01_write_and_read_a_dictionary.xl
+// 需要 Windows 的 com 0.1.0，以及已注册的 Scripting.Dictionary。
+// 预期输出 2 和 3。练习：改动 tea 的值，再读取一次。
+
+import com
+
+func main(...) as int
+    auto entries = com.ComObject("Scripting.Dictionary")
+    assert entries.valid(), entries.last_error()
+    try
+        // invoke 的数组按位置传入 COM 方法。Count 通过属性接口读取。
+        entries.invoke("Add", array["tea", 3])
+        entries.invoke("Add", array["rice", 5])
+        println(entries.int("Count"))
+        println(entries.invoke("Item", array["tea"]))
+    finally
+        assert entries.close()
+    end
+    return 0
+end

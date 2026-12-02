@@ -1,0 +1,17 @@
+// 在本目录运行 xl run 03_select_instance_attributes.xl -- sample-state.json
+// 需要 Windows 的 terraform_state 1.0.0。预期输出 2、south、true。
+// 练习：读取位置 0 的实例，核对返回的 input 字段。
+
+import terraform_state
+
+func main(...) as int
+    assert arg.length == 2, "Usage: pass the path to sample-state.json after --"
+    var state = terraform_state.parse(file.readText(string(arg[1])))
+    string address = "terraform_data.inventory"
+    var instances = terraform_state.instances(state, address)
+    println(instances.length)
+    // 位置按状态文件实例数组的顺序，从零开始。
+    println(terraform_state.attributes(state, address, 1)["input"])
+    println(terraform_state.find(state, "terraform_data.missing") == null)
+    return 0
+end

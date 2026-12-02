@@ -1,0 +1,10 @@
+// xl run examples/learn/extlibs/cString/01_read_utf8_byte_length.xl
+// 需要 Windows 的 cString 1.0.0。预期输出 2、6、6。
+// 练习：将两个汉字改为两个 ASCII 字母，核对两种长度。
+
+import cString
+
+string text = "绿茶"
+println(string.len(text))
+println(string.byteLen(text))
+println(int(cString.length(text)))
