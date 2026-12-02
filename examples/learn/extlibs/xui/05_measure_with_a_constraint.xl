@@ -1,0 +1,32 @@
+// xl run examples/learn/extlibs/xui/05_measure_with_a_constraint.xl
+// 需要 XUI 3.0.0。预期输出 40、24，无需窗口。
+// 练习：把可用宽度改为 120，核对返回的首选宽度。
+
+import xui
+
+func main(...) as int
+    auto proxy = xui.createProxy()
+    try
+        auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+        try
+            auto tile = ui.widget()
+            tile.setContentMeasureCallback(func(xui.Widget widget, xui.Vec2 limit, xui.CallbackVec2 result) as c_int
+                // 期望宽 80、高 24。可用宽度不足时按约束缩小。
+                result.fX = limit.fX < c_float(80) ? limit.fX : c_float(80)
+                result.fY = c_float(24)
+                return xui.XUI_OK
+            end)
+            xui.Vec2 available
+            available.fX = c_float(40)
+            available.fY = c_float(100)
+            auto measured = tile.measureContent(available)
+            println(int(measured.fX))
+            println(int(measured.fY))
+        finally
+            ui.close()
+        end
+    finally
+        proxy.close()
+    end
+    return 0
+end

@@ -1,0 +1,19 @@
+// xl run examples/learn/extlibs/xge3d/04_trace_ray_from_screen_center.xl
+// 需要启用三维的 XGE3D 3.0.0，无需窗口。预期输出 0、0、-1。
+// 练习：把相机移到目标的正 X 侧，核对中心射线的方向。
+
+import xge3d
+
+auto eye = xge3d.Xge3dVec3()
+eye.z = c_float(3)
+auto target = xge3d.Xge3dVec3()
+auto up = xge3d.Xge3dVec3()
+up.y = c_float(1)
+auto camera = xge3d.perspectiveCamera(c_float(1), c_float(1.5), c_float(0.1), c_float(100))
+camera.view = xge3d.viewLookAt(eye, target, up)
+
+// 视口宽 600、高 400，中心像素产生一条沿相机朝向的射线。
+auto ray = xge3d.screenRay(camera, c_float(300), c_float(200), c_float(600), c_float(400))
+println(int(ray.direction.x))
+println(int(ray.direction.y))
+println(int(ray.direction.z))

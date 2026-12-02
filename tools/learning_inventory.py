@@ -20,10 +20,14 @@ CROSSWALKS = {
         'extlibs': 'extlibs/legacy-topics.md',
         'http_apps': 'extlibs/xhttp/README.md',
         'xge': 'extlibs/xge/legacy-topics.md',
+        'xge3d': 'extlibs/xge3d/legacy-topics.md',
+        'xui': 'extlibs/xui/legacy-topics.md',
     },
     'linux_x64': {
         'extlibs': 'extlibs/legacy-linux.md',
         'xge': 'extlibs/xge/legacy-topics.md',
+        'xge3d': 'extlibs/xge3d/legacy-topics.md',
+        'xui': 'extlibs/xui/legacy-topics.md',
     },
 }
 PROVENANCE = ROOT / 'dev/release-materials/provenance'

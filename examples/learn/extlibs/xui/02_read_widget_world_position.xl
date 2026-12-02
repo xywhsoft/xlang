@@ -1,0 +1,46 @@
+// xl run examples/learn/extlibs/xui/02_read_widget_world_position.xl
+// 需要 XUI 3.0.0。预期输出 5、25、18，无需窗口。
+// 练习：把面板的 X 坐标改为 30，核对子控件的视口位置。
+
+import xui
+
+func bounds(c_int x, c_int y, c_int w, c_int h) as xui.Rect
+    xui.Rect box
+    box.fX = x
+    box.fY = y
+    box.fW = w
+    box.fH = h
+    return box
+end
+
+func main(...) as int
+    auto proxy = xui.createProxy()
+    try
+        auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+        try
+            auto root = ui.widget()
+            assert root.setRect(bounds(0, 0, 200, 120)) == xui.XUI_OK
+            assert ui.setRootWidget(root) == xui.XUI_OK
+
+            auto panel = ui.widget()
+            assert panel.setRect(bounds(20, 12, 100, 80)) == xui.XUI_OK
+            assert root.addChild(panel) == xui.XUI_OK
+            auto child = ui.widget()
+            assert child.setRect(bounds(5, 6, 40, 20)) == xui.XUI_OK
+            assert panel.addChild(child) == xui.XUI_OK
+
+            ui.inputViewport(200, 120)
+            assert ui.layout() == xui.XUI_OK
+            // getRect 相对父控件，getWorldRect 汇总各层偏移。
+            println(int(child.getRect().fX))
+            auto world = child.getWorldRect()
+            println(int(world.fX))
+            println(int(world.fY))
+        finally
+            ui.close()
+        end
+    finally
+        proxy.close()
+    end
+    return 0
+end

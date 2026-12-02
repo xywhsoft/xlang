@@ -1,8 +1,17 @@
-# XGE 原版音频范例对照
+# XGE 原版几何与音频范例对照
 
-[返回扩展库路线](../README.md#音频数据与格式)
+[返回扩展库路线](../README.md#图形与界面)
 
-左列从 Windows 或 Linux 发行目录中的 `examples/xge/` 开始。顺序练习从自行生成的音频开始，只需能够运行同版 XGE 3.0.0。
+左列从 Windows 或 Linux 发行目录中的 `examples/xge/` 开始。逐课练习使用同版 XGE 3.0.0，在 CPU 上运行。
+
+## 几何
+
+| 原版脚本 | 逐课入口 | 深入练习 |
+| --- | --- | --- |
+| `shape_matrix.xl` | [先缩放再平移](06_scale_then_translate.xl) | 观察原版用容差验证二维逆变换的结果。 |
+| `shape_svg_path.xl` | [导出并重新导入路径](07_round_trip_svg_path.xl) | 原版将二次贝塞尔路径嵌进 SVG 文档，再读取它的边界。 |
+
+## 音频
 
 | 原版脚本 | 逐课入口 | 深入练习 |
 | --- | --- | --- |

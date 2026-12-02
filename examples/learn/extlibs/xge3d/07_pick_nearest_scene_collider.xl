@@ -1,0 +1,34 @@
+// xl run examples/learn/extlibs/xge3d/07_pick_nearest_scene_collider.xl
+// 需要启用三维的 XGE3D 3.0.0，无需窗口。预期输出 near、2.00。
+// 练习：把 near 的球心移到 Z=-5，观察另一个球是否更近。
+
+import xge
+import xge3d
+
+func addMarker(xge3d.Scene scene, string name, c_float z)
+    auto node = scene.createNode(xge3d.Xge3dNode())
+    scene.setName(node, name)
+    auto sphere = xge3d.shapeSettings(xge.XGE3D_SHAPE_SPHERE)
+    sphere.center.z = z
+    sphere.radius = c_float(1)
+    scene.setCollider(node, sphere)
+end
+
+func main(...) as int
+    auto scene = xge3d.createScene()
+    try
+        // 先加入远球，查询应按距离选择结果。
+        addMarker(scene, "far", c_float(-3))
+        addMarker(scene, "near", c_float(0))
+        auto ray = xge3d.Xge3dRay()
+        ray.origin.z = c_float(3)
+        ray.direction.z = c_float(-1)
+        auto status, hit = scene.collisionRaycast(ray, c_float(10), xge3d.collisionFilter())
+        assert status == xge.XGE_OK
+        println(scene.name(hit.node) ?? "")
+        println(float.format(float(hit.distance), ".2"))
+    finally
+        scene.close()
+    end
+    return 0
+end

@@ -1,0 +1,56 @@
+// xl run examples/learn/extlibs/xui/04_route_button_click.xl
+// 需要 XUI 3.0.0。预期输出 0、42、1，无需窗口。
+// 练习：将按钮上的条目编号改成 7，核对回调读到的编号。
+
+import xui
+
+func click(xui.Context ui, c_int x, c_int y)
+    c_int left = xui.XUI_POINTER_BUTTON_LEFT
+    assert ui.inputPointerMove(x, y, c_uint(0)) == xui.XUI_OK
+    assert ui.inputPointerDown(x, y, left, c_uint(left)) == xui.XUI_OK
+    assert ui.inputPointerUp(x, y, left, c_uint(0)) == xui.XUI_OK
+    assert ui.dispatchPendingEvents() == xui.XUI_OK
+end
+
+func main(...) as int
+    auto proxy = xui.createProxy()
+    try
+        auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+        try
+            auto root = ui.widget()
+            xui.Rect box
+            box.fW = 200
+            box.fH = 100
+            assert root.setRect(box) == xui.XUI_OK
+            assert ui.setRootWidget(root) == xui.XUI_OK
+
+            auto button = ui.buttonNative()
+            // 本课只练指针分发，键盘焦点由带窗口的宿主提供。
+            assert button.setFocusable(0) == xui.XUI_OK
+            button.setUserData({"itemId": 42})
+            box.fX = 10
+            box.fY = 10
+            box.fW = 60
+            box.fH = 30
+            assert button.setRect(box) == xui.XUI_OK
+            assert root.addChild(button) == xui.XUI_OK
+            int hits = 0
+            button.setClick(func(xui.Widget sender)
+                hits += 1
+                println(sender.getUserData()["itemId"])
+            end)
+
+            ui.inputViewport(200, 100)
+            assert ui.layout() == xui.XUI_OK
+            click(ui, 140, 60)
+            println(hits)
+            click(ui, 20, 20)
+            println(hits)
+        finally
+            ui.close()
+        end
+    finally
+        proxy.close()
+    end
+    return 0
+end

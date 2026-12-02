@@ -431,23 +431,41 @@ CoAP 课例使用单段路径。当前发行包对多段路径不断增加选项
 
 ### XGE 3.0.0
 
-使用 CPU 几何操作练习资源生命周期。
+用 CPU 几何操作练习形状生命周期、二维坐标变换和 SVG 路径往返。
 
 - [创建二维路径并释放形状](xge/01_create_shape.xl)
 - [复制形状后单独修改副本](xge/02_clone_shape.xl)
+- [先缩放再平移二维坐标，并用逆矩阵还原](xge/06_scale_then_translate.xl)
+- [导出 SVG 路径并用几何边界验证往返](xge/07_round_trip_svg_path.xl)
+
+[XGE 原版几何与音频范例对照](xge/legacy-topics.md)
 
 ### XGE3D 3.0.0
 
-先读变换与投影矩阵。这两课均在 CPU 上完成。
+先读变换与投影矩阵，再沿场景层级和相机射线理解坐标。最后用 CPU 查询射线命中，无需窗口或 GPU。
 
 - [把位移写入三维变换矩阵](xge3d/01_translation_matrix.xl)
 - [从正交投影矩阵读出宽度缩放](xge3d/02_orthographic_scale.xl)
+- [在大世界坐标中保留微小偏移](xge3d/03_preserve_small_world_offset.xl)
+- [从屏幕中心得到相机射线](xge3d/04_trace_ray_from_screen_center.xl)
+- [修改父节点并观察子节点的世界位置](xge3d/05_move_a_scene_parent.xl)
+- [用最大距离区分射线命中和未命中](xge3d/06_limit_ray_distance.xl)
+- [从场景碰撞查询取出最近节点](xge3d/07_pick_nearest_scene_collider.xl)
+
+[XGE3D 原版范例对照](xge3d/legacy-topics.md)
 
 ### XUI 3.0.0
 
-先在无窗口环境操作图形路径，练习显式释放资源。冷启动需要编译绑定，本地验收中耗时数分钟。
+先在无窗口环境操作图形路径，再建立控件树、执行布局并派发指针事件。最后练习测量回调与回调快照。课例禁用系统字体，无需显示设备。首次运行需要编译绑定，本地验收中耗时数分钟。
 
 - [在无窗口的 XUI 中构建路径](xui/01_headless_path.xl)
+- [读取控件的局部坐标和视口坐标](xui/02_read_widget_world_position.xl)
+- [按固定高度和间距排列一列控件](xui/03_lay_out_a_column.xl)
+- [把指针事件派发给按钮并读取条目编号](xui/04_route_button_click.xl)
+- [用测量回调计算受宽度约束的内容大小](xui/05_measure_with_a_constraint.xl)
+- [关闭原控件后为目标控件安装回调快照](xui/06_reuse_measurement_callback.xl)
+
+[XUI 原版范例对照](xui/legacy-topics.md)
 
 ## 音频数据与格式
 
@@ -459,7 +477,7 @@ CoAP 课例使用单段路径。当前发行包对多段路径不断增加选项
 - [写出 WAV，再从磁盘读回来解码](xge/04_write_and_read_pcm_wave.xl)
 - [以解码后的字节数限制资源开销](xge/05_limit_decoded_audio_size.xl)
 
-[XGE 原版音频范例对照](xge/legacy-topics.md)
+[XGE 原版音频范例对照](xge/legacy-topics.md#音频)
 
 ### 音频参数与元数据（Windows）
 

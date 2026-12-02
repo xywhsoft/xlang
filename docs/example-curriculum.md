@@ -167,6 +167,8 @@ python -X utf8 tools/check_learning_examples.py --aot --with-local-services --le
 
 第四十六批增加十八个课例。两平台的 Redis 课程分别解码空正文与空值，并通过回环用真实客户端收发含零字节的 ECHO 数据。Windows 的 Memcached 课通过回环核对空值和缺键，共享内存课从打开映射推进到快照和父子进程交接。其余 Windows 课程使用包内辅助函数读取消息边界、校验名称和解析固定的发现报文。旧扩展范例对照新增九份原版入口，并补全 Memcached 和 Linux Redis 的对应短课。
 
+第四十七批在两平台增加十二个图形短课。XGE 练习组合二维变换和往返 SVG 路径。XGE3D 从大世界坐标和屏幕射线推进到父子节点与碰撞查询。XUI 用无窗口控件树执行列布局和指针派发，再读取受约束的内容大小并复用测量回调。两平台的图形原版索引均可进入对应短课，共补上十四份原版脚本的课程入口。
+
 ## 两平台覆盖核对
 
 在两平台发行目录都就绪后，从仓库根目录运行库存工具。
@@ -181,8 +183,8 @@ python -X utf8 tools/learning_inventory.py --report build/learning-examples/cove
 
 | 本地发行目录 | 语言特性 | 标准库 | 扩展库课程 | 有课的公开包 | 旧脚本已链接 / 总数 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Windows x64 | 93 | 125 | 317 | 156 / 208 | 268 / 806 |
-| Linux x64 | 93 | 125 | 42 | 15 / 15 | 5 / 308 |
+| Windows x64 | 93 | 125 | 329 | 156 / 208 | 282 / 806 |
+| Linux x64 | 93 | 125 | 54 | 15 / 15 | 19 / 308 |
 
 Windows 的 13 份原版入门教程、38 份[语言速查范例](../examples/learn/language/quick-reference-topics.md)、69 份[标准库专题](../examples/learn/stdlib/legacy-topics.md)、141 份[扩展专题](../examples/learn/extlibs/legacy-topics.md)和 6 份 HTTP 应用脚本已有课程链接。旧 HTTP 应用仍保留已记录的编译失败。两平台的 [XGE 原版音频解码范例](../examples/learn/extlibs/xge/legacy-topics.md)也已建立对照。Linux 的四份旧扩展脚本已有[原版扩展范例对照](../examples/learn/extlibs/legacy-linux.md)，原版 Redis 数据操作仍需专用本机服务。两端其余旧脚本按原目录列出，例如回归套件、独立应用和图形范例。
 

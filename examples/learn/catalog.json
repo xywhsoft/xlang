@@ -2198,6 +2198,126 @@
         }
       },
       {
+        "path": "extlibs/xge/06_scale_then_translate.xl",
+        "title": "先缩放再平移二维坐标",
+        "stdout": "18\n35\n4\n5\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/07_round_trip_svg_path.xl",
+        "title": "导出 SVG 路径并核对几何边界",
+        "stdout": "true\n6\n4\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge3d/03_preserve_small_world_offset.xl",
+        "title": "在大世界坐标中保留微小偏移",
+        "stdout": "0.25\n-0.50\n",
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge3d/04_trace_ray_from_screen_center.xl",
+        "title": "从屏幕中心得到相机射线",
+        "stdout": "0\n0\n-1\n",
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge3d/05_move_a_scene_parent.xl",
+        "title": "区分子节点的局部和世界位置",
+        "stdout": "2\n12\n17\n",
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge3d/06_limit_ray_distance.xl",
+        "title": "用最大距离区分射线命中和未命中",
+        "stdout": "2\ntrue\n",
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge3d/07_pick_nearest_scene_collider.xl",
+        "title": "从场景射线查询取出最近节点",
+        "stdout": "near\n2.00\n",
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/02_read_widget_world_position.xl",
+        "title": "区分控件的局部坐标和视口坐标",
+        "stdout": "5\n25\n18\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/03_lay_out_a_column.xl",
+        "title": "按高度与间距排列一列控件",
+        "stdout": "0\n28\n20\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/04_route_button_click.xl",
+        "title": "把指针事件派发给目标按钮",
+        "stdout": "0\n42\n1\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/05_measure_with_a_constraint.xl",
+        "title": "用测量回调响应宽度约束",
+        "stdout": "40\n24\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/06_reuse_measurement_callback.xl",
+        "title": "保留测量回调并安装到另一个控件",
+        "stdout": "64\n20\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
         "path": "extlibs/sharedmem/01_read_named_mapping.xl",
         "title": "用两个句柄读取同一命名映射",
         "stdout": "32\n绿茶\n",

@@ -1,0 +1,21 @@
+// xl run examples/learn/extlibs/xge/06_scale_then_translate.xl
+// 需要 XGE 3.0.0，无需窗口。预期输出 18、35、4、5。
+// 练习：把 X 方向缩放改为 3，再检查世界坐标和逆变换。
+
+import xge
+
+auto scale = xge.shapeExMatrixScale(c_float(2), c_float(3))
+auto move = xge.shapeExMatrixTranslate(c_float(10), c_float(20))
+// 右侧矩阵先作用于点，左侧矩阵再执行平移。
+auto transform = xge.shapeExMatrixMultiply(move, scale)
+xge.Vec2 local
+local.fX = c_float(4)
+local.fY = c_float(5)
+auto world = xge.shapeExMatrixPoint(transform, local)
+println(int(world.fX))
+println(int(world.fY))
+
+auto inverse = xge.shapeExMatrixInvert(transform)
+auto recovered = xge.shapeExMatrixPoint(inverse, world)
+println(float.format(float(recovered.fX), ".0"))
+println(float.format(float(recovered.fY), ".0"))

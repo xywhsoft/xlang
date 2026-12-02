@@ -1,0 +1,20 @@
+// xl run examples/learn/extlibs/xge3d/06_limit_ray_distance.xl
+// 需要启用三维的 XGE3D 3.0.0，无需窗口。预期输出 2、true。
+// 练习：把短射线的距离改成 3，重新判断是否未命中。
+
+import xge
+import xge3d
+
+auto ray = xge3d.Xge3dRay()
+ray.origin.z = c_float(3)
+ray.direction.z = c_float(-1)
+auto sphere = xge3d.Xge3dSphere()
+sphere.radius = c_float(1)
+
+// 射线从 Z=3 发出，遇到球面的最短距离为 2。
+auto status, distance = xge3d.raySphere(ray, sphere, c_float(10))
+assert status == xge.XGE_OK
+println(int(distance))
+
+auto shortStatus, _ = xge3d.raySphere(ray, sphere, c_float(1))
+println(shortStatus == xge.XGE_ERROR_NOT_FOUND)

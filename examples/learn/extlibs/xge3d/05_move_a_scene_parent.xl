@@ -1,0 +1,33 @@
+// xl run examples/learn/extlibs/xge3d/05_move_a_scene_parent.xl
+// 需要启用三维的 XGE3D 3.0.0，无需窗口。预期输出 2、12、17。
+// 练习：把父节点的新坐标改为 20，观察子节点的世界坐标。
+
+import xge3d
+
+func main(...) as int
+    auto scene = xge3d.createScene()
+    try
+        auto parent = scene.createNode(xge3d.Xge3dNode())
+        auto child = scene.createNode(parent)
+        auto translation = xge3d.Xge3dTransform()
+        translation.rotation.w = c_float(1)
+        translation.scale.x = c_float(1)
+        translation.scale.y = c_float(1)
+        translation.scale.z = c_float(1)
+        translation.position.x = c_float(10)
+        scene.setTransform(parent, translation)
+        translation.position.x = c_float(2)
+        scene.setTransform(child, translation)
+
+        println(int(scene.transform(child).position.x))
+        println(int(scene.worldMatrix(child).m[12]))
+
+        // 更新父节点即可移动子节点，保留子节点的局部位移。
+        translation.position.x = c_float(15)
+        scene.setTransform(parent, translation)
+        println(int(scene.worldMatrix(child).m[12]))
+    finally
+        scene.close()
+    end
+    return 0
+end

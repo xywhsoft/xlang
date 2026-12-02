@@ -1,0 +1,17 @@
+// xl run examples/learn/extlibs/xge3d/03_preserve_small_world_offset.xl
+// 需要启用三维的 XGE3D 3.0.0，无需窗口。预期输出 0.25、-0.50。
+// 练习：把 X 方向的偏移改为 0.75，再检查渲染用的相对坐标。
+
+import xge3d
+
+auto origin = xge3d.Xge3dDvec3()
+origin.x = c_double(1e12)
+origin.y = c_double(1e12)
+auto position = origin
+position.x += c_double(0.25)
+position.y -= c_double(0.50)
+
+// 先按双精度减去场景原点，再得到单精度的局部坐标。
+auto relative = xge3d.relativePosition(origin, position)
+println(float.format(float(relative.x), ".2"))
+println(float.format(float(relative.y), ".2"))

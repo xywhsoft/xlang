@@ -1,0 +1,46 @@
+// xl run examples/learn/extlibs/xui/03_lay_out_a_column.xl
+// 需要 XUI 3.0.0。预期输出 0、28、20，无需窗口。
+// 练习：把纵向间距改为 12，核对第二个控件的 Y 坐标。
+
+import xui
+
+func attachRow(xui.Context ui, xui.Widget parent, c_float height) as xui.Widget
+    auto row = ui.widget()
+    row.setSizeMode(xui.XUI_SIZE_FILL, xui.XUI_SIZE_FIXED)
+    xui.Vec2 preferred
+    preferred.fY = height
+    row.setPreferredSize(preferred)
+    assert parent.addChild(row) == xui.XUI_OK
+    return row
+end
+
+func main(...) as int
+    auto proxy = xui.createProxy()
+    try
+        auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+        try
+            auto root = ui.widget()
+            xui.Rect viewport
+            viewport.fW = 160
+            viewport.fH = 100
+            assert root.setRect(viewport) == xui.XUI_OK
+            assert ui.setRootWidget(root) == xui.XUI_OK
+            root.setLayoutType(xui.XUI_LAYOUT_COLUMN)
+            root.setGap(c_float(8))
+
+            auto first = attachRow(ui, root, c_float(20))
+            auto second = attachRow(ui, root, c_float(20))
+            ui.inputViewport(160, 100)
+            assert ui.layout() == xui.XUI_OK
+            // 子控件提供高度，父控件按列为它们计算位置。
+            println(int(first.getRect().fY))
+            println(int(second.getRect().fY))
+            println(int(second.getRect().fH))
+        finally
+            ui.close()
+        end
+    finally
+        proxy.close()
+    end
+    return 0
+end

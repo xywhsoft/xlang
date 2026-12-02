@@ -1,0 +1,31 @@
+// xl run examples/learn/extlibs/xge/07_round_trip_svg_path.xl
+// 需要 XGE 3.0.0，无需窗口。预期输出 true、6、4。
+// 练习：把右边两个顶点的 X 坐标改为 10，核对宽度。
+
+import xge
+
+func extractPath() as string
+    auto shape = xge.createShape()
+    try
+        shape.appendSvgPath("M 2 1 L 8 1 L 8 5 L 2 5 Z")
+        return shape.exportSvgPath()
+    finally
+        shape.close()
+    end
+end
+
+func main(...) as int
+    // 导出文本离开形状的生命周期后仍可读。重新导入并核对矩形的大小。
+    string pathData = extractPath()
+    auto restored = xge.createShape()
+    try
+        restored.appendSvgPath(pathData)
+        auto bounds = restored.getBounds(c_float(0.25))
+        println(pathData != "")
+        println(int(bounds.fW))
+        println(int(bounds.fH))
+    finally
+        restored.close()
+    end
+    return 0
+end

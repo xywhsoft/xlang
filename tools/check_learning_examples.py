@@ -176,10 +176,29 @@ def update_runtime_index(runtime):
 
     legacy_xge = root / 'xge/README.md'
     if legacy_xge.is_file():
+        previous_entry = 'The [XGE audio example crosswalk](../learn/extlibs/xge/legacy-topics.md) leads to the first audio lessons.'
+        current_entry = 'The [XGE example crosswalk](../learn/extlibs/xge/legacy-topics.md) links to geometry and audio lessons.'
         add_index_entry(
             legacy_xge,
-            'The [XGE audio example crosswalk](../learn/extlibs/xge/legacy-topics.md) leads to the first audio lessons.',
+            current_entry,
             '(../learn/extlibs/xge/legacy-topics.md)',
+            ((previous_entry, current_entry),),
+        )
+
+    legacy_xge3d = root / 'xge3d/README.md'
+    if legacy_xge3d.is_file():
+        add_index_entry(
+            legacy_xge3d,
+            'The [XGE3D example crosswalk](../learn/extlibs/xge3d/legacy-topics.md) links to camera, scene and collision lessons.',
+            '(../learn/extlibs/xge3d/legacy-topics.md)',
+        )
+
+    legacy_xui = root / 'xui/README.md'
+    if legacy_xui.is_file():
+        add_index_entry(
+            legacy_xui,
+            '从[原版范例对照](../learn/extlibs/xui/legacy-topics.md)进入控件布局、指针事件和测量短课。',
+            '(../learn/extlibs/xui/legacy-topics.md)',
         )
 
     legacy_http = root / 'http_apps/README.md'
@@ -236,7 +255,7 @@ def extension_runtime_files(runtime, requirement):
     return files
 
 
-def run_command(command, work, env, *, expected_stderr=None):
+def run_command(command, work, env, *, expected_stderr=None, timeout=180):
     result = subprocess.run(
         [str(part) for part in command],
         cwd=work,
@@ -245,7 +264,7 @@ def run_command(command, work, env, *, expected_stderr=None):
         text=True,
         encoding='utf-8',
         errors='replace',
-        timeout=180,
+        timeout=timeout,
     )
     if result.returncode:
         raise ValueError(f'{subprocess.list2cmdline([str(part) for part in command])} exited {result.returncode}\n{result.stdout}{result.stderr}')
@@ -284,7 +303,8 @@ def run_aot(compiler, source, linked_sources, data_files, arguments, work, env, 
             shutil.copyfile(library, destination)
 
     executable = standalone / ('lesson.exe' if os.name == 'nt' else 'lesson')
-    run_command([compiler, 'build', source, *linked_sources, '-o', executable], work, env)
+    # Building and linking the generated bindings can take several minutes for XUI.
+    run_command([compiler, 'build', source, *linked_sources, '-o', executable], work, env, timeout=480)
     standalone_env = env.copy()
     standalone_env.pop('XLANG_PACKAGE_PATH', None)
     if os.name != 'nt':
@@ -397,7 +417,10 @@ def main():
                     command = [compiler, 'run', source, *linked_sources]
                     if arguments:
                         command += ['--', *arguments]
-                    check_output(run_command(command, work, env, expected_stderr=stderr), lesson['stdout'])
+                    # JIT also generates and compiles XUI's bindings before executing the lesson.
+                    jit_timeout = 480 if lesson.get('extension', {}).get('name') == 'xui' else 180
+                    check_output(run_command(command, work, env, expected_stderr=stderr, timeout=jit_timeout),
+                                 lesson['stdout'])
                     row['jit'] = True
                     if args.aot:
                         output = run_aot(compiler, source, linked_sources, data_files, arguments, work, env,
