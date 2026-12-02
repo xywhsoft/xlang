@@ -1,0 +1,13 @@
+diff --git a/ini_c.c b/ini_c.c
+--- a/ini_c.c
++++ b/ini_c.c
+@@ -3 +3 @@
+-#include "../../extlibs/ini/include/xrt_ini.h"
++#include "../../../extlibs/ini/include/xrt_ini.h"
+@@ -68,3 +68,3 @@ int main(void)
+-#include "../../extlibs/ini/xrt_ini_model.c"
+-#include "../../extlibs/ini/xrt_ini_parser.c"
+-#include "../../extlibs/ini/xrt_ini_writer.c"
++#include "../../../extlibs/ini/xrt_ini_model.c"
++#include "../../../extlibs/ini/xrt_ini_parser.c"
++#include "../../../extlibs/ini/xrt_ini_writer.c"

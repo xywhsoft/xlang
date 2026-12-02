@@ -5,6 +5,13 @@
 状态：R（工具链/环境风险，原因未闭环），不是已确认的 XLang 主线 BUG。
 普通扩展库任务不修改 GCC、XLang 或 XRT 快照，不换优化级别来掩盖失败。
 
+2026-12-02：当前 Windows 严格 GCC `-O2` 和 Linux 原生完整门禁均通过。
+保留实际工具指纹、Linux boot 读数和输入前后哈希。当前共享测试对象
+只用必要 XRT 模块，并未在原全模块预处理输入上定位 GCC 错误。Windows
+首轮因运行期另一平台测试脚本更新而被输入指纹拒绝，功能子进程均符合
+预期；冻结输入后重新通过，不是 ICE。历史 R 保留，见
+`dev/release-materials/provenance/ini-extension-runtime-20261202.json`。
+
 ## Windows 原始失败
 
 2026-10-28 的第二阶段输出限额修复完成后，默认 `ini/test/check.ps1`

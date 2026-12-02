@@ -1,0 +1,200 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-02",
+  "sourceBase": "69d0f5fdf6cde17e33acf956e6d38b7a1e6cb4dc",
+  "package": "ini",
+  "installedOn": [
+    "win_x64",
+    "linux_x64"
+  ],
+  "externalPublishPerformed": false,
+  "mainlineModified": false,
+  "publicApiOrAbiChanged": false,
+  "productionFilesChanged": true,
+  "status": "R",
+  "remainingRisks": [
+    "Historical GCC internal error and WSL interruption not attributable",
+    "Existing generic owned string boxing copies remain"
+  ],
+  "platforms": {
+    "win_x64": {
+      "checks": 109,
+      "expectedRejections": 2,
+      "aotRuns": 23,
+      "changedInputs": 0,
+      "fingerprintedInputs": 60,
+      "runtime": [
+        {
+          "path": "release/win_x64/xl.exe",
+          "bytes": 72704,
+          "sha256": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d"
+        },
+        {
+          "path": "release/win_x64/xl.dll",
+          "bytes": 15567872,
+          "sha256": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341"
+        },
+        {
+          "path": "release/win_x64/xlc.dll",
+          "bytes": 21868032,
+          "sha256": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+        }
+      ],
+      "gateReport": {
+        "path": "F:/xlang-validation/ini-qualification-20261202/windows-final/ini_guard_dd77d93bdecd48eb8ee6c80734950e0f.report.json",
+        "bytes": 74510,
+        "sha256": "c77ca5af505bad08d3cc7bcafe42ff0e988834d205b441a945edbf1045d2ee69"
+      },
+      "rejectedEarlierRun": {
+        "path": "F:/xlang-validation/ini-qualification-20261202/windows/ini_guard_93148d1b54c846ff97e1d8b4b8d03822.report.json",
+        "bytes": 74064,
+        "sha256": "4a3afff7b339626f2fa4bc4ac46f16828e26e7194b17b740152d859d366f4985"
+      }
+    },
+    "linux_x64": {
+      "aotRuns": 23,
+      "changedInputs": 0,
+      "asanUbsanLeakCheck": true,
+      "bootIdentity": "76a7ce32-a2b9-4c6a-a04a-f62734babf89",
+      "runtime": [
+        {
+          "path": "release/linux_x64/xl",
+          "bytes": 47224,
+          "sha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862"
+        },
+        {
+          "path": "release/linux_x64/libxl.so",
+          "bytes": 16784568,
+          "sha256": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c"
+        },
+        {
+          "path": "release/linux_x64/libxlc.so",
+          "bytes": 22924760,
+          "sha256": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+        }
+      ],
+      "gateLog": {
+        "path": "F:/xlang-validation/ini-qualification-20261202/linux-UO9OGs/gate.log",
+        "bytes": 2196,
+        "sha256": "d9d5423b1fe7479d15421574880a2ff5a30a2935f93cb7b66224ae06fcef2f2c"
+      },
+      "snapshot": {
+        "path": "F:/xlang-validation/ini-qualification-20261202/linux-UO9OGs/snapshot.sha256",
+        "bytes": 276601,
+        "sha256": "c5777fef0a119d8410ced5fcc8f9f06273e081a7b32f5af1c6ffd1f4664ebeaa"
+      },
+      "installedExampleMatchesGolden": true
+    }
+  },
+  "allocationComparison": {
+    "referenceFanout": [
+      1,
+      64
+    ],
+    "oldAllocations": [
+      6,
+      132
+    ],
+    "newAllocations": [
+      3,
+      3
+    ],
+    "reallocations": [
+      0,
+      0
+    ],
+    "sameEmptyOutput": true,
+    "windows": {
+      "path": "F:/xlang-validation/ini-qualification-20261202/model-comparison.json",
+      "bytes": 1017,
+      "sha256": "91fd02305c4bb9f03dee5f540c970cafcfcf0af4b1c1584dcbd9d86fb5f3ad84"
+    },
+    "linuxOld": {
+      "path": "F:/xlang-validation/ini-qualification-20261202/linux-UO9OGs/prior-refs.log",
+      "bytes": 125,
+      "sha256": "7f947e23f6b32a657248e36814593cbd39cb3bf238b3f4f27880899f0d0eb1b4"
+    }
+  },
+  "frames": {
+    "smallStackBytes": 262144,
+    "verifiedDepth": 8192,
+    "oldFrameBytesX64": 32,
+    "newFrameBytesX64": 24
+  },
+  "genericBoxingGeneratedC": {
+    "path": "F:/xlang-validation/ini-qualification-20261202/boxing-current.c",
+    "bytes": 61294,
+    "sha256": "1b434495b799544ccbaff7c0cc00ba350b52e4a3d662d7db19a323ad778a5e35"
+  },
+  "packageArchive": {
+    "path": "F:/xlang-validation/ini-qualification-20261202/ini.zip",
+    "bytes": 93452,
+    "sha256": "ee7ef515922c3ffab199120d99f42d270e2f49d369d1a791b8fc9f7d7b55941a"
+  },
+  "examplesArchive": {
+    "path": "F:/xlang-validation/ini-qualification-20261202/ini-examples.zip",
+    "bytes": 1815,
+    "sha256": "39387f3285ede0a79815d0f4f570b7577d2367698ca94910327311ceda51b0a2"
+  },
+  "archivesVerified": true,
+  "windowsLinuxPackageIdentical": true,
+  "packagePatch": {
+    "path": "dev/extlibs/ini/qualification-20261202/package.patch",
+    "bytes": 34155,
+    "sha256": "1f1625fa6b729895ec6d9116ad1549384a101203ca3f10380ea1a6e868460e03"
+  },
+  "examplePatch": {
+    "path": "dev/extlibs/ini/qualification-20261202/example.patch",
+    "bytes": 492,
+    "sha256": "97f7ef5eed36ceb9897f566296d432bd2b405a388d9ecfdd3b5207e458377838"
+  },
+  "patchReplayVerified": true,
+  "keyPackageFiles": [
+    {
+      "path": "release/win_x64/extlibs/ini/xrt_ini_model.c",
+      "bytes": 23445,
+      "sha256": "b678aa5e405f2c07abb21d6f3887ce7df9ccc8f2322d48b155a2106bc217900b"
+    },
+    {
+      "path": "release/win_x64/extlibs/ini/test/test_interpolation_refs.c",
+      "bytes": 8274,
+      "sha256": "f0a0f1633324f775526b4ef6b0fa4149da9f6eb026569d842435f79503f43a40"
+    },
+    {
+      "path": "release/win_x64/extlibs/ini/test/check.ps1",
+      "bytes": 17435,
+      "sha256": "e6c153083fe48a3d4fcc33e017be8005b8050cf21d658fe77221274b59ee2f4c"
+    },
+    {
+      "path": "release/win_x64/extlibs/ini/test/check.sh",
+      "bytes": 10547,
+      "sha256": "8fc88b38eb08ed708a24d2c16f79b464de077b48a888ed579960a0a3d2a7b775"
+    },
+    {
+      "path": "release/win_x64/extlibs/ini/test/check_gate_diagnostics.ps1",
+      "bytes": 5175,
+      "sha256": "3c6e0caa6bd581ab08df4720dced547893671268bbb31998a5153f96323a372c"
+    },
+    {
+      "path": "release/win_x64/extlibs/ini/README.md",
+      "bytes": 34503,
+      "sha256": "1c0664320741a09072905d6e79743bd18cb902e6f3e662e2e090b049b7fb5219"
+    },
+    {
+      "path": "release/win_x64/extlibs/ini/docs/site.html",
+      "bytes": 14160,
+      "sha256": "1bfc83a8e3f9589d4e103ffbacdf3ef898d28ebfe49f38fb510a8cdb53df6692"
+    }
+  ],
+  "siteCandidate": {
+    "path": "F:/xlang-validation/ini-qualification-20261202/site/extlibs/ini.html",
+    "bytes": 14160,
+    "sha256": "1bfc83a8e3f9589d4e103ffbacdf3ef898d28ebfe49f38fb510a8cdb53df6692"
+  },
+  "documentationOnlyAfterFullGates": true,
+  "ideCatalog": {
+    "importAndThreeFactoriesPresent": true,
+    "updated": false,
+    "reason": "No public API change"
+  }
+}

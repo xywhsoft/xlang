@@ -1,0 +1,560 @@
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -3 +3,17 @@
+-## 2026-11-02 插值显式堆帧
++## 当前插值实现
++
++引用名直接借用配置原文的范围，不再为每条引用分配字符串。相对引用
++复用当前节，循环检查比较已经解析到的条目。大小写规则、首个点分隔、
++深度与输出限额不变。输出仍为精确大小的独立文本，不保留临时缓冲容量。
++
++`test/test_interpolation_refs.c` 用相同输出比较 1 次与 64 次引用：
++旧模型 6/132 次分配，新模型均为 3 次。该结果只覆盖固定输入，不是
++整体运行时间保证。Windows 和 Linux 完整复验均通过；历史 GCC ICE、
++WSL 中断根因以及通用字符串列表装箱开销不因本次改动关闭。
++
++从仓库根运行 `release/win_x64/extlibs/ini/test/check.ps1` 或
++`bash release/linux_x64/extlibs/ini/test/check.sh`。在发布目录可用
++`xl run extlibs/ini/examples/interpolation_chain.xl`，换成
++`interpolation_chain_c.c` 可核对相同输出；两者都不写文件。
++
++## 历史记录：2026-11-02 插值显式堆帧
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -30 +30 @@
+-    <p>新增 interpolation_chain 双语范例按同一四行输出展示URL延迟展开、修改依赖、循环拒绝和恢复。历史工具链风险仍开放，不将本次局部改进称为整包正式发布。</p>
++    <p>interpolation_chain 双语范例按同一四行输出展示 URL 延迟展开、修改依赖、循环拒绝和恢复。当前插值直接借用原文的引用名，按已解析条目检查循环；固定 1/64 引用的两个构造从 6/132 次分配降到 3/3。返回文本仍独立持有。历史工具链风险仍开放。</p>
+@@ -67,2 +67,2 @@ println(config.stringify())</code></pre>
+-    <pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/ini/test/check.ps1
+-bash release/extlibs/ini/test/check.sh</code></pre>
++    <pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/ini/test/check.ps1
++bash release/linux_x64/extlibs/ini/test/check.sh</code></pre>
+diff --git a/xrt_ini_model.c b/xrt_ini_model.c
+--- a/xrt_ini_model.c
++++ b/xrt_ini_model.c
+@@ -82 +82,10 @@ bool __xrtIniNameEqual(const xrtiniconfig* pConfig, const char* sLeft, const cha
+-xrt_ini_section* __xrtIniFindSection(const xrtiniconfig* pConfig, const char* sName)
++static bool __xrtIniNameMatches(const xrtiniconfig* pConfig, const char* sName,
++	xstrview Name)
++{
++	xstrview Stored = xrtStrView(sName);
++	return pConfig->Options.bCaseSensitive ? xrtStrEqual(Stored, Name) :
++		xrtStrCaseEqual(Stored, Name);
++}
++
++static xrt_ini_section* __xrtIniFindSectionView(const xrtiniconfig* pConfig,
++	xstrview Name)
+@@ -85 +94 @@ xrt_ini_section* __xrtIniFindSection(const xrtiniconfig* pConfig, const char* sN
+-	if ( pConfig == NULL || sName == NULL ) { return NULL; }
++	if ( pConfig == NULL || Name.Data == NULL ) { return NULL; }
+@@ -87 +96 @@ xrt_ini_section* __xrtIniFindSection(const xrtiniconfig* pConfig, const char* sN
+-		if ( __xrtIniNameEqual(pConfig, (const char*)pConfig->Sections[i].Name, sName) ) {
++		if ( __xrtIniNameMatches(pConfig, (const char*)pConfig->Sections[i].Name, Name) ) {
+@@ -94,2 +103,7 @@ xrt_ini_section* __xrtIniFindSection(const xrtiniconfig* pConfig, const char* sN
+-xrt_ini_entry* __xrtIniFindEntry(const xrtiniconfig* pConfig,
+-	const xrt_ini_section* pSection, const char* sKey)
++xrt_ini_section* __xrtIniFindSection(const xrtiniconfig* pConfig, const char* sName)
++{
++	return __xrtIniFindSectionView(pConfig, xrtStrView(sName));
++}
++
++static xrt_ini_entry* __xrtIniFindEntryView(const xrtiniconfig* pConfig,
++	const xrt_ini_section* pSection, xstrview Key)
+@@ -98 +112 @@ xrt_ini_entry* __xrtIniFindEntry(const xrtiniconfig* pConfig,
+-	if ( pConfig == NULL || pSection == NULL || sKey == NULL ) { return NULL; }
++	if ( pConfig == NULL || pSection == NULL || Key.Data == NULL ) { return NULL; }
+@@ -100 +114 @@ xrt_ini_entry* __xrtIniFindEntry(const xrtiniconfig* pConfig,
+-		if ( __xrtIniNameEqual(pConfig, (const char*)pSection->Entries[i].Key, sKey) ) {
++		if ( __xrtIniNameMatches(pConfig, (const char*)pSection->Entries[i].Key, Key) ) {
+@@ -106,0 +121,6 @@ xrt_ini_entry* __xrtIniFindEntry(const xrtiniconfig* pConfig,
++xrt_ini_entry* __xrtIniFindEntry(const xrtiniconfig* pConfig,
++	const xrt_ini_section* pSection, const char* sKey)
++{
++	return __xrtIniFindEntryView(pConfig, pSection, xrtStrView(sKey));
++}
++
+@@ -363,2 +383,2 @@ typedef struct {
+-	const char* Section;
+-	const char* Key;
++	const xrt_ini_section* Section;
++	const xrt_ini_entry* Entry;
+@@ -366 +385,0 @@ typedef struct {
+-	str Reference;
+@@ -369,4 +388,2 @@ typedef struct {
+-/* 帧内只拥有引用表达式的副本；值和相对节名借用配置或仍存活的父帧。 */
+-static bool __xrtIniPushReference(xrtiniconfig* pConfig,
+-	xrt_ini_reference* pStack, uint32* pDepth, uint32 iMaxDepth,
+-	const char* sSection, const char* sKey, str sReference)
++static void __xrtIniReferenceError(xrtiniconfig* pConfig, int iCode,
++	const char* sMessage, xstrview Section, xstrview Key)
+@@ -374,24 +391,5 @@ static bool __xrtIniPushReference(xrtiniconfig* pConfig,
+-	const char* sValue;
+-	uint32 i;
+-	if ( *pDepth >= iMaxDepth ) {
+-		__xrtIniSetError(pConfig, XRT_INI_ERROR_INTERPOLATION, 0u, 0u, 0u,
+-			"INI interpolation exceeds the configured depth");
+-		return false;
+-	}
+-	for ( i = 0u; i < *pDepth; ++i ) {
+-		if ( __xrtIniNameEqual(pConfig, pStack[i].Section, sSection) &&
+-			__xrtIniNameEqual(pConfig, pStack[i].Key, sKey) ) {
+-			__xrtIniSetError(pConfig, XRT_INI_ERROR_INTERPOLATION, 0u, 0u, 0u,
+-				"INI interpolation cycle at %s.%s", sSection, sKey);
+-			return false;
+-		}
+-	}
+-	sValue = xrtIniGetRaw(pConfig, (str)sSection, (str)sKey);
+-	if ( sValue == NULL ) {
+-		__xrtIniSetError(pConfig, XRT_INI_ERROR_NOT_FOUND, 0u, 0u, 0u,
+-			"INI key does not exist: %s.%s", sSection, sKey);
+-		return false;
+-	}
+-	pStack[*pDepth] = (xrt_ini_reference){sSection, sKey, sValue, sReference};
+-	*pDepth += 1u;
+-	return true;
++	/* 诊断本身有固定容量；不能让大输入截断为负精度或读过引用边界。 */
++	size_t iLimit = sizeof(pConfig->Error.sMessage);
++	__xrtIniSetError(pConfig, iCode, 0u, 0u, 0u, "%s %.*s.%.*s", sMessage,
++		(int)(Section.Size < iLimit ? Section.Size : iLimit), Section.Data,
++		(int)(Key.Size < iLimit ? Key.Size : iLimit), Key.Data);
+@@ -402,2 +400,2 @@ static bool __xrtIniAppendResolved(xrtiniconfig* pConfig, xbuffer* pOutput,
+-	const char* sSection, const char* sKey, xrt_ini_reference* pStack,
+-	uint32 iMaxDepth)
++	const xrt_ini_section* pSection, const xrt_ini_entry* pEntry,
++	xrt_ini_reference* pStack, uint32 iMaxDepth)
+@@ -405,4 +403,2 @@ static bool __xrtIniAppendResolved(xrtiniconfig* pConfig, xbuffer* pOutput,
+-	uint32 iDepth = 0u;
+-	bool bResult = false;
+-	if ( !__xrtIniPushReference(pConfig, pStack, &iDepth,
+-		iMaxDepth, sSection, sKey, NULL) ) { return false; }
++	uint32 iDepth = 1u;
++	pStack[0] = (xrt_ini_reference){ pSection, pEntry, (const char*)pEntry->Value };
+@@ -415,5 +411 @@ static bool __xrtIniAppendResolved(xrtiniconfig* pConfig, xbuffer* pOutput,
+-			const char* pDot;
+-			str sReference;
+-			const char* sRefSection;
+-			const char* sRefKey;
+-			pDot = pClose != NULL ? memchr(p + 2, '.', (size_t)(pClose - (p + 2))) : NULL;
++			const char* pDot = pClose != NULL ? memchr(p + 2, '.', (size_t)(pClose - (p + 2))) : NULL;
+@@ -424 +416 @@ static bool __xrtIniAppendResolved(xrtiniconfig* pConfig, xbuffer* pOutput,
+-				break;
++				return false;
+@@ -428 +420 @@ static bool __xrtIniAppendResolved(xrtiniconfig* pConfig, xbuffer* pOutput,
+-				break;
++				return false;
+@@ -430,6 +422,4 @@ static bool __xrtIniAppendResolved(xrtiniconfig* pConfig, xbuffer* pOutput,
+-			/* 一次复制完整引用，首个点原地分隔，不复制相对引用的节名。 */
+-			sReference = xrtStrDupN(p + 2, (size_t)(pClose - (p + 2)));
+-			if ( sReference == NULL ) {
+-				__xrtIniSetError(pConfig, XRT_INI_ERROR_MEMORY, 0u, 0u, 0u,
+-					"cannot resolve INI interpolation");
+-				break;
++			if ( iDepth >= iMaxDepth ) {
++				__xrtIniSetError(pConfig, XRT_INI_ERROR_INTERPOLATION, 0u, 0u, 0u,
++					"INI interpolation exceeds the configured depth");
++				return false;
+@@ -437,7 +427,12 @@ static bool __xrtIniAppendResolved(xrtiniconfig* pConfig, xbuffer* pOutput,
+-			if ( pDot != NULL ) {
+-				sReference[pDot - (p + 2)] = 0;
+-				sRefSection = sReference;
+-				sRefKey = sReference + (pDot - (p + 2)) + 1;
+-			} else {
+-				sRefSection = pFrame->Section;
+-				sRefKey = sReference;
++			/* 引用名借用原文本；相对引用不必重查当前节。 */
++			const char* pKey = pDot != NULL ? pDot + 1 : p + 2;
++			xstrview Key = { pKey, (size_t)(pClose - pKey) };
++			xstrview Section = pDot != NULL ? (xstrview){ p + 2, (size_t)(pDot - (p + 2)) } :
++				xrtStrView((const char*)pFrame->Section->Name);
++			const xrt_ini_section* pRefSection = pDot != NULL ?
++				__xrtIniFindSectionView(pConfig, Section) : pFrame->Section;
++			const xrt_ini_entry* pRefEntry = __xrtIniFindEntryView(pConfig, pRefSection, Key);
++			if ( pRefEntry == NULL ) {
++				__xrtIniReferenceError(pConfig, XRT_INI_ERROR_NOT_FOUND,
++					"INI key does not exist:", Section, Key);
++				return false;
+@@ -445,5 +440,7 @@ static bool __xrtIniAppendResolved(xrtiniconfig* pConfig, xbuffer* pOutput,
+-			pFrame->Position = pClose + 1;
+-			if ( !__xrtIniPushReference(pConfig, pStack, &iDepth,
+-				iMaxDepth, sRefSection, sRefKey, sReference) ) {
+-				xrtFree(sReference);
+-				break;
++			/* 同一条目可以有多种大小写拼法，只比较已解析身份。 */
++			for ( uint32 i = 0u; i < iDepth; ++i ) {
++				if ( pStack[i].Entry == pRefEntry ) {
++					__xrtIniReferenceError(pConfig, XRT_INI_ERROR_INTERPOLATION,
++						"INI interpolation cycle at", Section, Key);
++					return false;
++				}
+@@ -450,0 +448,2 @@ static bool __xrtIniAppendResolved(xrtiniconfig* pConfig, xbuffer* pOutput,
++			pFrame->Position = pClose + 1;
++			pStack[iDepth++] = (xrt_ini_reference){ pRefSection, pRefEntry, (const char*)pRefEntry->Value };
+@@ -453,3 +452 @@ static bool __xrtIniAppendResolved(xrtiniconfig* pConfig, xbuffer* pOutput,
+-		if ( !__xrtIniAppendResolvedText(pConfig, pOutput,
+-			pStart, strlen(pStart)) ) { break; }
+-		xrtFree(pFrame->Reference);
++		if ( !__xrtIniAppendResolvedText(pConfig, pOutput, pStart, strlen(pStart)) ) { return false; }
+@@ -458,3 +455 @@ static bool __xrtIniAppendResolved(xrtiniconfig* pConfig, xbuffer* pOutput,
+-	bResult = iDepth == 0u;
+-	while ( iDepth != 0u ) { xrtFree(pStack[--iDepth].Reference); }
+-	return bResult;
++	return true;
+@@ -467 +462,3 @@ XRT_API str xrtIniGet(const xrtiniconfig* pConst, str sSection, str sKey)
+-	xbuffer* pOutput;
++	const xrt_ini_section* pSection;
++	const xrt_ini_entry* pEntry;
++	xbuffer Output = {0};
+@@ -474 +471,3 @@ XRT_API str xrtIniGet(const xrtiniconfig* pConst, str sSection, str sKey)
+-	sRaw = xrtIniGetRaw(pConfig, sSection, sKey);
++	pSection = __xrtIniFindSection(pConfig, (const char*)sSection);
++	pEntry = __xrtIniFindEntry(pConfig, pSection, (const char*)sKey);
++	sRaw = pEntry != NULL ? (const char*)pEntry->Value : NULL;
+@@ -499,2 +498 @@ XRT_API str xrtIniGet(const xrtiniconfig* pConst, str sSection, str sKey)
+-	pOutput = xrtBufferCreate();
+-	if ( pStack == NULL || pOutput == NULL || !xrtBufferReserve(pOutput, 256u) ) {
++	if ( pStack == NULL || !xrtBufferReserve(&Output, 256u) ) {
+@@ -502 +500 @@ XRT_API str xrtIniGet(const xrtiniconfig* pConst, str sSection, str sKey)
+-		xrtBufferDestroy(pOutput);
++		xrtBufferUnit(&Output);
+@@ -507,5 +505,8 @@ XRT_API str xrtIniGet(const xrtiniconfig* pConst, str sSection, str sKey)
+-	if ( !__xrtIniAppendResolved(pConfig, pOutput, (const char*)sSection,
+-		(const char*)sKey, pStack, iMaxDepth) ) {
+-		xrtFree(pStack);
+-		xrtBufferDestroy(pOutput);
+-		return NULL;
++	sResult = NULL;
++	if ( __xrtIniAppendResolved(pConfig, &Output, pSection, pEntry, pStack, iMaxDepth) ) {
++		/* 返回精确大小的独立文本，不把缓冲的预留容量交给调用方。 */
++		sResult = xrtStrDupN((cstr)Output.Data, Output.Size);
++		if ( sResult == NULL ) {
++			__xrtIniSetError(pConfig, XRT_INI_ERROR_MEMORY, 0u, 0u, 0u,
++				"cannot copy resolved INI value");
++		}
+@@ -513,2 +513,0 @@ XRT_API str xrtIniGet(const xrtiniconfig* pConst, str sSection, str sKey)
+-	sResult = pOutput->Size != 0u ?
+-		xrtStrDupN((cstr)pOutput->Data, pOutput->Size) : xrtStrDup("");
+@@ -516,5 +515 @@ XRT_API str xrtIniGet(const xrtiniconfig* pConst, str sSection, str sKey)
+-	xrtBufferDestroy(pOutput);
+-	if ( sResult == NULL ) {
+-		__xrtIniSetError(pConfig, XRT_INI_ERROR_MEMORY, 0u, 0u, 0u,
+-			"cannot copy resolved INI value");
+-	}
++	xrtBufferUnit(&Output);
+diff --git a/test/test_interpolation_refs.c b/test/test_interpolation_refs.c
+--- a/test/test_interpolation_refs.c
++++ b/test/test_interpolation_refs.c
+@@ -13,0 +14,53 @@ static int check(bool condition, const char* message)
++static int testBorrowedReferences(void)
++{
++    xrtinioptions options;
++    xrtIniOptionsInit(&options);
++    options.bInterpolation = true;
++    options.bCaseSensitive = false;
++    xrtiniconfig* config = xrtIniCreate(&options);
++    int ok = check(config && xrtIniSet(config, (str)"Source", (str)"Value", (str)"") &&
++        xrtIniSet(config, (str)"Other", (str)"Value", (str)"${SOURCE.vALUE}"), "prepare case-folded references");
++    if (!config) return 0;
++
++    uint64 allocations[2], growths[2];
++    str saved = NULL;
++    /* 用相同输出隔离 1 与 64 个引用的成本，不能让输出扩容影响结果。 */
++    static const char token[] = "${OTHER.Value}";
++    char many[sizeof(token) * 64];
++    for (size_t i = 0; i < 64; ++i) memcpy(many + i * (sizeof(token) - 1), token, sizeof(token));
++    for (size_t i = 0; i < 2; ++i) {
++        ok &= check(xrtIniSet(config, (str)"source", (str)"Test", i == 0 ? (str)token : many), "set reference fanout");
++        xmemdebugsnapshot before, after;
++        xrtMemDebugSnapshot(&before);
++        str text = xrtIniGet(config, (str)"SOURCE", (str)"test");
++        xrtMemDebugSnapshot(&after);
++        allocations[i] = after.AllocCount - before.AllocCount;
++        growths[i] = after.ReallocCount - before.ReallocCount;
++        ok &= check(text && *text == 0 && !xrtGetError(), "empty output still owns a terminated result");
++        if (i == 0) xrtFree(text); else saved = text;
++    }
++    printf("INI reference fanout costs: %llu/%llu allocations, %llu/%llu reallocations\n",
++        (unsigned long long)allocations[0], (unsigned long long)allocations[1],
++        (unsigned long long)growths[0], (unsigned long long)growths[1]);
++    ok &= check(allocations[0] > 0 && allocations[0] == allocations[1] && growths[0] == growths[1],
++        "repeated references must not allocate names");
++
++    ok &= check(xrtIniSet(config, (str)"Source", (str)"Cycle", (str)"${SOURCE.cYCLE}tail"), "set case-folded cycle");
++    str text = xrtIniGet(config, (str)"source", (str)"cycle");
++    ok &= check(!text && xrtIniError(config)->iCode == XRT_INI_ERROR_INTERPOLATION &&
++        strcmp(xrtIniError(config)->sMessage, "INI interpolation cycle at SOURCE.cYCLE") == 0,
++        "cycle uses the resolved entry and bounds the diagnostic");
++    xrtFree(text);
++    ok &= check(xrtIniSet(config, (str)"Source", (str)"Cycle", (str)"${NoSuch.Key.Name}tail"), "replace cycle with missing reference");
++    text = xrtIniGet(config, (str)"Source", (str)"Cycle");
++    ok &= check(!text && xrtIniError(config)->iCode == XRT_INI_ERROR_NOT_FOUND &&
++        strcmp(xrtIniError(config)->sMessage, "INI key does not exist: NoSuch.Key.Name") == 0,
++        "missing diagnosis uses only the referenced bytes");
++    xrtFree(text);
++    xrtIniDestroy(config);
++    ok &= check(saved && *saved == 0, "returned result survives config destruction");
++    xrtFree(saved);
++    xrtClearError();
++    return ok;
++}
++
+@@ -28,0 +82 @@ int main(void)
++    if (!(xrtMemDebugEnabled() || xrtMemDebugEnable(true))) return 1;
+@@ -97,0 +152 @@ int main(void)
++    ok &= testBorrowedReferences();
+@@ -102 +157,4 @@ int main(void)
+-#include "../xrt_ini_model.c"
++#ifndef XINI_TEST_MODEL
++#define XINI_TEST_MODEL "../xrt_ini_model.c"
++#endif
++#include XINI_TEST_MODEL
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -1 +1 @@
+-﻿param([switch]$SkipAot)
++﻿param([switch]$SkipAot, [string]$WorkRoot = '')
+@@ -5,3 +5,4 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path (Join-Path $PSScriptRoot '../../../..')).Path
+-$release = Join-Path $root 'release'
+-$workRoot = Join-Path $root 'build/test'
++$root = (Resolve-Path (Join-Path $PSScriptRoot '../../../../..')).Path
++$release = Join-Path $root 'release/win_x64'
++if (!$WorkRoot) { $WorkRoot = Join-Path $root 'build/test' }
++$workRoot = [IO.Path]::GetFullPath($WorkRoot)
+@@ -16 +17 @@ $flags = @('-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
+-    '-Ilib/xrt', '-Irelease/extlibs/ini')
++    '-Ilib/xrt', '-Irelease/win_x64/extlibs/ini')
+@@ -22,6 +23,6 @@ $failure = ''
+-$inputs = @('release/xl.exe', 'release/xl.dll', 'release/xlc.dll',
+-    'lib/xrt/xrt.h', 'lib/xruntime/xruntime.h', 'release/include/xrt_decl.h',
+-    'release/include/xruntime_decl.h', 'release/include/xl_extlib_abi.h',
+-    'test/cases/extlib_ini.xl', 'release/examples/extlibs/ini.xl',
+-    'release/examples/extlibs/ini_c.c') | ForEach-Object { Join-Path $root $_ }
+-$inputs += @(Get-ChildItem (Join-Path $root 'release/extlibs/ini') -Recurse -File |
++$inputs = @('release/win_x64/xl.exe', 'release/win_x64/xl.dll', 'release/win_x64/xlc.dll',
++    'lib/xrt/xrt.h', 'lib/xruntime/xruntime.h', 'release/win_x64/include/xrt_decl.h',
++    'release/win_x64/include/xruntime_decl.h', 'release/win_x64/include/xl_extlib_abi.h',
++    'test/cases/extlib_ini.xl', 'release/win_x64/examples/extlibs/data_format/ini.xl',
++    'release/win_x64/examples/extlibs/data_format/ini_c.c') | ForEach-Object { Join-Path $root $_ }
++$inputs += @(Get-ChildItem (Join-Path $root 'release/win_x64/extlibs/ini') -Recurse -File |
+@@ -39 +40 @@ function Run([string]$label, [string]$program, [string[]]$arguments,
+-    $result = Invoke-ExtlibSmokeProcess $program $arguments $directory $timeoutSeconds
++    $result = Invoke-ExtlibSmokeProcess $program $arguments $directory $timeoutSeconds @{TMP=$work; TEMP=$work}
+@@ -65,2 +66,2 @@ try {
+-        '-fsyntax-only', '-Ilib/xrt', '-Irelease/extlibs/ini',
+-        'release/extlibs/ini/test/test_ini.c', 'release/extlibs/ini/ini_native.c')
++        '-fsyntax-only', '-Ilib/xrt', '-Irelease/win_x64/extlibs/ini',
++        'release/win_x64/extlibs/ini/test/test_ini.c', 'release/win_x64/extlibs/ini/ini_native.c')
+@@ -69 +70 @@ try {
+-        'release/extlibs/ini/test/xrt_runtime.c', '-o', $runtime))
++        'release/win_x64/extlibs/ini/test/xrt_runtime.c', '-o', $runtime))
+@@ -73 +74 @@ try {
+-            "release/extlibs/ini/test/$name.c", $runtime, '-o', $target) + $links)
++            "release/win_x64/extlibs/ini/test/$name.c", $runtime, '-o', $target) + $links)
+@@ -77 +78 @@ try {
+-    $null = Run 'GCC 256KiB stack build' $gcc ($flags + @('release/extlibs/ini/test/test_interpolation_depth.c',
++    $null = Run 'GCC 256KiB stack build' $gcc ($flags + @('release/win_x64/extlibs/ini/test/test_interpolation_depth.c',
+@@ -81 +82 @@ try {
+-    $null = Run 'GCC interpolation chain build' $gcc ($flags + @('release/extlibs/ini/examples/interpolation_chain_c.c',
++    $null = Run 'GCC interpolation chain build' $gcc ($flags + @('release/win_x64/extlibs/ini/examples/interpolation_chain_c.c',
+@@ -83 +84 @@ try {
+-    $chainGolden = [IO.File]::ReadAllText((Join-Path $root 'release/extlibs/ini/examples/interpolation_chain.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
++    $chainGolden = [IO.File]::ReadAllText((Join-Path $root 'release/win_x64/extlibs/ini/examples/interpolation_chain.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
+@@ -88 +89 @@ try {
+-        'release/examples/extlibs/ini_c.c', $runtime, '-o', $cExampleExe) + $links)
++        'release/win_x64/examples/extlibs/data_format/ini_c.c', $runtime, '-o', $cExampleExe) + $links)
+@@ -92 +93 @@ try {
+-        'release/extlibs/ini/examples/profiles_c.c', $runtime, '-o', $profilesExe) + $links)
++        'release/win_x64/extlibs/ini/examples/profiles_c.c', $runtime, '-o', $profilesExe) + $links)
+@@ -96 +97 @@ try {
+-        'release/extlibs/ini/examples/bounded_updates_c.c', $runtime, '-o', $boundedExe) + $links)
++        'release/win_x64/extlibs/ini/examples/bounded_updates_c.c', $runtime, '-o', $boundedExe) + $links)
+@@ -103 +104 @@ try {
+-        'release/extlibs/ini/test/interop.c', $runtime, '-o', $interopExe) + $links)
++        'release/win_x64/extlibs/ini/test/interop.c', $runtime, '-o', $interopExe) + $links)
+@@ -105 +106 @@ try {
+-        'release/extlibs/ini/test/interop.py', $interopExe)
++        'release/win_x64/extlibs/ini/test/interop.py', $interopExe)
+@@ -109 +110 @@ try {
+-            '--inc-path', '../lib/xrt')
++            '--inc-path', '../../lib/xrt')
+@@ -177,3 +178,3 @@ try {
+-        $null = Run 'shared suite' $xl @('run', '../test/cases/extlib_ini.xl')
+-        $cOutput = Run 'C example' $xl @('run', 'examples/extlibs/ini_c.c')
+-        $xlOutput = Run 'XLang example' $xl @('run', 'examples/extlibs/ini.xl')
++        $null = Run 'shared suite' $xl @('run', '../../test/cases/extlib_ini.xl')
++        $cOutput = Run 'C example' $xl @('run', 'examples/extlibs/data_format/ini_c.c')
++        $xlOutput = Run 'XLang example' $xl @('run', 'examples/extlibs/data_format/ini.xl')
+@@ -194 +195 @@ try {
+-                '../test/cases/extlib_ini.xl', '-o', $sharedExe)
++                '../../test/cases/extlib_ini.xl', '-o', $sharedExe)
+@@ -198 +199 @@ try {
+-                'examples/extlibs/ini.xl', '-o', $exampleExe)
++                'examples/extlibs/data_format/ini.xl', '-o', $exampleExe)
+@@ -205 +206 @@ try {
+-                'examples/extlibs/ini_c.c', '-o', $cExampleAot)
++                'examples/extlibs/data_format/ini_c.c', '-o', $cExampleAot)
+@@ -216 +217 @@ try {
+-            foreach ($name in @('test_owned_text', 'test_stream_errors', 'test_set_limits', 'test_interpolation_depth')) {
++            foreach ($name in @('test_owned_text', 'test_stream_errors', 'test_set_limits', 'test_interpolation_depth', 'test_interpolation_refs')) {
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -4 +4 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -12 +12,5 @@ cleanup() {
+-        rm -rf -- "$work" || result=$?
++        if [[ ${INI_KEEP_LOGS:-0} == 1 ]]; then
++            printf '[ini] retained artifacts: %s\n' "$work"
++        else
++            rm -rf -- "$work" || result=$?
++        fi
+@@ -25,0 +30,5 @@ cc=${CC:-gcc}
++python=${PYTHON:-python3}
++cc_path=$(command -v "$cc")
++python_path=$(command -v "$python")
++cc1=$("$cc" -print-prog-name=cc1)
++boot_id=$(< /proc/sys/kernel/random/boot_id)
+@@ -27 +36 @@ flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror
+-       -Ilib/xrt -Irelease/extlibs/ini -fsanitize=address,undefined
++       -Ilib/xrt -Irelease/linux_x64/extlibs/ini -fsanitize=address,undefined
+@@ -30,0 +40,2 @@ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
++export XLANG_PACKAGE_PATH="$root/release/linux_x64/extlibs"
++compile() { timeout 180s "$cc" "${flags[@]}" "$@"; }
+@@ -33,5 +44,6 @@ mapfile -d '' inputs < <(
+-    { find release/extlibs/ini -type f -print0
+-      printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so \
+-          release/libxlc.so release/include/xrt_decl.h release/include/xruntime_decl.h \
+-          release/include/xl_extlib_abi.h test/cases/extlib_ini.xl \
+-          release/examples/extlibs/ini.xl release/examples/extlibs/ini_c.c
++    { find release/linux_x64/extlibs/ini -type f -print0
++      printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so \
++          release/linux_x64/libxlc.so release/linux_x64/include/xrt_decl.h release/linux_x64/include/xruntime_decl.h \
++          release/linux_x64/include/xl_extlib_abi.h test/cases/extlib_ini.xl \
++          release/linux_x64/examples/extlibs/data_format/ini.xl release/linux_x64/examples/extlibs/data_format/ini_c.c \
++          "$cc_path" "$cc1" "$python_path"
+@@ -43 +55 @@ printf '[ini] C sanitizer gate\n'
+-"$cc" "${flags[@]}" -c release/extlibs/ini/test/xrt_runtime.c -o "$work/xrt.o"
++compile -c release/linux_x64/extlibs/ini/test/xrt_runtime.c -o "$work/xrt.o"
+@@ -45 +57 @@ for name in test_ini test_updates test_output_limits test_interpolation_refs tes
+-    "$cc" "${flags[@]}" "release/extlibs/ini/test/$name.c" \
++    compile "release/linux_x64/extlibs/ini/test/$name.c" \
+@@ -50 +62 @@ done
+-"$cc" "${flags[@]}" release/extlibs/ini/examples/interpolation_chain_c.c \
++compile release/linux_x64/extlibs/ini/examples/interpolation_chain_c.c \
+@@ -52 +64 @@ done
+-sed 's/\r$//' release/extlibs/ini/examples/interpolation_chain.expected.txt > "$work/chain_golden.txt"
++sed 's/\r$//' release/linux_x64/extlibs/ini/examples/interpolation_chain.expected.txt > "$work/chain_golden.txt"
+@@ -55 +67 @@ diff -u "$work/chain_golden.txt" "$work/chain_gcc.txt"
+-"$cc" "${flags[@]}" release/examples/extlibs/ini_c.c \
++compile release/linux_x64/examples/extlibs/data_format/ini_c.c \
+@@ -58 +70 @@ timeout 90s "$work/ini_c" > "$work/gcc_example.txt"
+-"$cc" "${flags[@]}" release/extlibs/ini/examples/profiles_c.c \
++compile release/linux_x64/extlibs/ini/examples/profiles_c.c \
+@@ -61 +73 @@ timeout 90s "$work/profiles_c" > "$work/profiles_gcc.txt"
+-"$cc" "${flags[@]}" release/extlibs/ini/examples/bounded_updates_c.c \
++compile release/linux_x64/extlibs/ini/examples/bounded_updates_c.c \
+@@ -67 +79 @@ printf '[ini] C/Python interoperability gate\n'
+-"$cc" "${flags[@]}" release/extlibs/ini/test/interop.c \
++compile release/linux_x64/extlibs/ini/test/interop.c \
+@@ -69 +81 @@ printf '[ini] C/Python interoperability gate\n'
+-timeout 90s python3 release/extlibs/ini/test/interop.py "$work/ini_interop"
++timeout 90s "$python" release/linux_x64/extlibs/ini/test/interop.py "$work/ini_interop"
+@@ -71,18 +83,18 @@ printf '[ini] XLang JIT gate\n'
+-timeout 90s ./release/xl run release/extlibs/ini/test/test_ini.c
+-timeout 90s ./release/xl run release/extlibs/ini/test/test_updates.c
+-timeout 90s ./release/xl run release/extlibs/ini/test/test_output_limits.c
+-timeout 90s ./release/xl run release/extlibs/ini/test/test_interpolation_refs.c
+-timeout 90s ./release/xl run release/extlibs/ini/test/test_interpolation_depth.c
+-timeout 90s ./release/xl run release/extlibs/ini/test/test_owned_text.c
+-timeout 90s ./release/xl run release/extlibs/ini/test/test_stream_errors.c
+-timeout 90s ./release/xl run release/extlibs/ini/test/test_set_limits.c
+-timeout 90s ./release/xl run test/cases/extlib_ini.xl
+-timeout 90s ./release/xl run release/extlibs/ini/test/boundaries.xl
+-timeout 90s ./release/xl run release/extlibs/ini/test/updates.xl
+-timeout 90s ./release/xl run release/extlibs/ini/test/output_limits.xl
+-timeout 90s ./release/xl run release/extlibs/ini/test/set_limits.xl
+-timeout 90s ./release/xl run release/extlibs/ini/test/interpolation_refs.xl
+-timeout 90s ./release/xl run release/extlibs/ini/test/interpolation_depth.xl
+-timeout 90s ./release/xl run release/extlibs/ini/test/owned_results.xl
+-timeout 90s ./release/xl run release/extlibs/ini/test/owned_probe.xl
+-timeout 90s ./release/xl cgen release/extlibs/ini/test/owned_probe.xl --emit "$work/owned_probe.c"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/ini/test/test_ini.c
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/ini/test/test_updates.c
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/ini/test/test_output_limits.c
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/ini/test/test_interpolation_refs.c
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/ini/test/test_interpolation_depth.c
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/ini/test/test_owned_text.c
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/ini/test/test_stream_errors.c
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/ini/test/test_set_limits.c
++timeout 90s ./release/linux_x64/xl run test/cases/extlib_ini.xl
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/ini/test/boundaries.xl
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/ini/test/updates.xl
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/ini/test/output_limits.xl
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/ini/test/set_limits.xl
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/ini/test/interpolation_refs.xl
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/ini/test/interpolation_depth.xl
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/ini/test/owned_results.xl
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/ini/test/owned_probe.xl
++timeout 90s ./release/linux_x64/xl cgen release/linux_x64/extlibs/ini/test/owned_probe.xl --emit "$work/owned_probe.c"
+@@ -101,2 +113,2 @@ fi
+-timeout 90s ./release/xl run release/extlibs/ini/examples/profiles_c.c > "$work/profiles_direct_c.txt"
+-timeout 90s ./release/xl run release/extlibs/ini/examples/profiles.xl > "$work/profiles_xl.txt"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/ini/examples/profiles_c.c > "$work/profiles_direct_c.txt"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/ini/examples/profiles.xl > "$work/profiles_xl.txt"
+@@ -106 +118 @@ for source in bounded_updates_c.c bounded_updates.xl; do
+-    timeout 90s ./release/xl run "release/extlibs/ini/examples/$source" > "$work/$source.direct.txt"
++    timeout 90s ./release/linux_x64/xl run "release/linux_x64/extlibs/ini/examples/$source" > "$work/$source.direct.txt"
+@@ -110 +122 @@ for source in interpolation_chain_c.c interpolation_chain.xl; do
+-    timeout 90s ./release/xl run "release/extlibs/ini/examples/$source" > "$work/$source.direct.txt"
++    timeout 90s ./release/linux_x64/xl run "release/linux_x64/extlibs/ini/examples/$source" > "$work/$source.direct.txt"
+@@ -113 +125 @@ done
+-if timeout 90s ./release/xl check release/extlibs/ini/test/private_native.xl > "$work/private_native.txt" 2>&1; then
++if timeout 90s ./release/linux_x64/xl check release/linux_x64/extlibs/ini/test/private_native.xl > "$work/private_native.txt" 2>&1; then
+@@ -123 +135 @@ fi
+-if timeout 90s ./release/xl check release/extlibs/ini/test/private_config_constructor.xl > "$work/private_config_constructor.txt" 2>&1; then
++if timeout 90s ./release/linux_x64/xl check release/linux_x64/extlibs/ini/test/private_config_constructor.xl > "$work/private_config_constructor.txt" 2>&1; then
+@@ -132 +144 @@ fi
+-timeout 90s ./release/xl run release/examples/extlibs/ini_c.c \
++timeout 90s ./release/linux_x64/xl run release/linux_x64/examples/extlibs/data_format/ini_c.c \
+@@ -134 +146 @@ timeout 90s ./release/xl run release/examples/extlibs/ini_c.c \
+-timeout 90s ./release/xl run release/examples/extlibs/ini.xl \
++timeout 90s ./release/linux_x64/xl run release/linux_x64/examples/extlibs/data_format/ini.xl \
+@@ -140 +152 @@ for name in aot_float_core boundaries updates output_limits interpolation_refs i
+-    timeout 180s ./release/xl build "release/extlibs/ini/test/$name.xl" \
++    timeout 180s ./release/linux_x64/xl build "release/linux_x64/extlibs/ini/test/$name.xl" \
+@@ -144,2 +156,2 @@ done
+-for name in test_owned_text test_stream_errors test_set_limits test_interpolation_depth; do
+-    timeout 180s ./release/xl build "release/extlibs/ini/test/$name.c" -o "$work/$name.c.aot"
++for name in test_owned_text test_stream_errors test_set_limits test_interpolation_depth test_interpolation_refs; do
++    timeout 180s ./release/linux_x64/xl build "release/linux_x64/extlibs/ini/test/$name.c" -o "$work/$name.c.aot"
+@@ -148 +160 @@ done
+-timeout 180s ./release/xl build release/examples/extlibs/ini.xl \
++timeout 180s ./release/linux_x64/xl build release/linux_x64/examples/extlibs/data_format/ini.xl \
+@@ -152 +164 @@ diff -u "$work/gcc_example.txt" "$work/aot_example.txt"
+-timeout 180s ./release/xl build test/cases/extlib_ini.xl \
++timeout 180s ./release/linux_x64/xl build test/cases/extlib_ini.xl \
+@@ -155 +167 @@ timeout 90s "$work/ini_shared"
+-timeout 180s ./release/xl build release/examples/extlibs/ini_c.c \
++timeout 180s ./release/linux_x64/xl build release/linux_x64/examples/extlibs/data_format/ini_c.c \
+@@ -161 +173 @@ for source in profiles.xl profiles_c.c; do
+-    timeout 180s ./release/xl build "release/extlibs/ini/examples/$source" -o "$target"
++    timeout 180s ./release/linux_x64/xl build "release/linux_x64/extlibs/ini/examples/$source" -o "$target"
+@@ -167 +179 @@ for source in bounded_updates.xl bounded_updates_c.c; do
+-    timeout 180s ./release/xl build "release/extlibs/ini/examples/$source" -o "$target"
++    timeout 180s ./release/linux_x64/xl build "release/linux_x64/extlibs/ini/examples/$source" -o "$target"
+@@ -173 +185 @@ for source in interpolation_chain.xl interpolation_chain_c.c; do
+-    timeout 180s ./release/xl build "release/extlibs/ini/examples/$source" -o "$target"
++    timeout 180s ./release/linux_x64/xl build "release/linux_x64/extlibs/ini/examples/$source" -o "$target"
+@@ -177,0 +190,2 @@ sha256sum -c "$work/inputs.before.sha256" > "$work/inputs.checked.txt"
++test "$boot_id" = "$(< /proc/sys/kernel/random/boot_id)"
++printf 'Linux boot identity unchanged: %s\n' "$boot_id"
+diff --git a/test/check_gate_diagnostics.ps1 b/test/check_gate_diagnostics.ps1
+--- a/test/check_gate_diagnostics.ps1
++++ b/test/check_gate_diagnostics.ps1
+@@ -5 +5 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
