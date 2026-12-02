@@ -2,6 +2,29 @@
 
 # 顶层 native-backed class 在独立 EXE 退出时失败
 
+## 2026-12-03 已部署编译器复验
+
+复验原 `blake2/test/global_lifecycle.xl`、`progress/test/top_level.xl`
+和 `watch/test/top_level.xl`，分别用原 Blake2、Progress 局部控制对照。
+Windows 使用实际发布物；Linux 使用同一批包源码和已部署 ELF，在
+WSL 原生目录中隔离运行。两端各 15 个阶段，结果一致：
+
+| 用例 | JIT | 独立构建 | 独立程序 |
+| --- | ---: | ---: | ---: |
+| Blake2 顶层 | 0 | 0 | 1 |
+| Blake2 局部 | 0 | 0 | 0 |
+| Progress 顶层 | 0 | 0 | 1 |
+| Progress 局部 | 0 | 0 | 0 |
+| Watch 顶层 | 0 | 0 | 1 |
+
+三个顶层例输出与 JIT 相同，随后都报
+`RuntimeError: operation is not valid in the current state`。
+日志含编译器和输入 SHA-256：
+`F:/xlang-validation/native-retirement-recheck-20261203/windows.json`、
+`F:/xlang-validation/native-retirement-recheck-20261203/linux.log`。
+复验不扩大到其他包，不把已知失败改成包的预期成功；
+这仍是主线退役检查，未修改包或运行时。
+
 ## 2026-11-02 Watch 多路径模型后复验
 
 本轮未改监视器生产实现。64组/8192步独立模型、真实三文件轮转
