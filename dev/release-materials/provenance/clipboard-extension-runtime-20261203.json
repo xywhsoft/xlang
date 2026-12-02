@@ -1,0 +1,102 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "clipboard",
+  "status": "G",
+  "installedOn": [
+    "win_x64"
+  ],
+  "unsupportedPlatforms": [
+    "linux",
+    "macOS"
+  ],
+  "externalPublishPerformed": false,
+  "mainlineModified": false,
+  "publicApiOrAbiChanged": false,
+  "closedBlocker": "M1 for Windows-only clipboard; the pre-change release also passes its isolated JIT/AOT file-list reproduction",
+  "windows": {
+    "checks": 54,
+    "aotRuns": 11,
+    "generatedPrototypes": 26,
+    "fingerprintedInputs": 41,
+    "desktopIsolation": "private window station for all clipboard read and write tests",
+    "fls": [
+      4065,
+      4065,
+      4065
+    ],
+    "contextRunsPerGroup": 30,
+    "runtime": [
+      {
+        "path": "release/win_x64/xl.exe",
+        "size": 72704,
+        "sha256": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d"
+      },
+      {
+        "path": "release/win_x64/xl.dll",
+        "size": 15567872,
+        "sha256": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341"
+      },
+      {
+        "path": "release/win_x64/xlc.dll",
+        "size": 21868032,
+        "sha256": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+      }
+    ],
+    "gateReport": {
+      "path": "F:/xlang-validation/clipboard-qualification-20261203/windows/clipboard_guard_0a882c9e767342929b7ca9219daf5b70.report.json",
+      "size": 43050,
+      "sha256": "68cb924ed6d6373eeae9fa141c1ee8428042fb2bfb45270f494e5f06a721ee8e"
+    },
+    "earlierHarnessCrlfFailure": {
+      "path": "F:/xlang-validation/clipboard-qualification-20261203/windows/clipboard_guard_0793fc59a67e41ce9cc63e0b58b8a9e1.report.json",
+      "size": 29402,
+      "sha256": "578041ad3dc3040f39f9674a793fc11787efab55a8e91aa3be93ac0fb4a4355c"
+    }
+  },
+  "stagingAllocationCount": {
+    "paths": 64,
+    "before": 65,
+    "after": 0,
+    "systemPayloadAllocations": 1,
+    "scope": "Measured XRT logical allocations in warmed C set_files; not elapsed time or OS allocations",
+    "baselineOutput": {
+      "path": "F:/xlang-validation/clipboard-qualification-20261203/baseline-cost.txt",
+      "size": 31,
+      "sha256": "8557778544a189819ecd835647cd4a26ee4d7f8cfb321d3a27120c435e65700f"
+    }
+  },
+  "packagePatch": {
+    "path": "dev/extlibs/clipboard/qualification-20261203/package.patch",
+    "size": 37168,
+    "sha256": "1fdbe8d8f90e87f95afd1ea108c82976d674c44e4442f4f01b1d2f2d63e12bbc"
+  },
+  "patchReplayVerified": true,
+  "releaseArchive": {
+    "path": "F:/xlang-validation/clipboard-qualification-20261203/clipboard.zip",
+    "size": 46100,
+    "sha256": "c16784ff8e54fd31fafbb9c98bdd1d0d100f478b00aea7f35e32d8638a53ac17"
+  },
+  "archiveVerified": true,
+  "archiveIncludes": [
+    "extlibs/clipboard",
+    "extlibs/_common/xl_value_read_wire.h",
+    "examples/extlibs/system/clipboard.xl"
+  ],
+  "documentationOnlyAfterGate": [
+    "README.md",
+    "docs/site.html",
+    "examples/README.md"
+  ],
+  "siteCandidate": {
+    "path": "F:/xlang-validation/clipboard-qualification-20261203/site/extlibs/clipboard.html",
+    "size": 4239,
+    "sha256": "f47f0b93d54d4ce76ecbbf5d4fcf0a8ed9fc9fd6f75bdce1b11ff8eb94963bc7"
+  },
+  "siteExampleRestoredPrivateClipboard": true,
+  "ideCatalog": {
+    "existingEntries": 39,
+    "verifiedFileWriteSignatures": true,
+    "updated": false
+  }
+}

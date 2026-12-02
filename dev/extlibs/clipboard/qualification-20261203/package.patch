@@ -1,0 +1,671 @@
+diff --git a/clipboard_native.c b/clipboard_native.c
+--- a/clipboard_native.c
++++ b/clipboard_native.c
+@@ -413,40 +412,0 @@ static wchar_t* xclip_utf8_to_wide_alloc(const char* src)
+-static wchar_t* xclip_borrow_text_to_wide_alloc(XL_ValueBorrowV1 value)
+-{
+-	xstrview Text;
+-	wchar_t* out;
+-	int n;
+-	int size;
+-	Text = value.data.text;
+-	if ( value.kind != XVALUE_STRING ||
+-		(Text.Size > (size_t)INT_MAX) ||
+-		(Text.Size != 0u && memchr(Text.Data, '\0', Text.Size) != NULL) ) {
+-		xclip_set_error("invalid file path item");
+-		return NULL;
+-	}
+-	if ( Text.Size == 0u ) {
+-		out = (wchar_t*)xrtCalloc(1u, sizeof(wchar_t));
+-		if ( out == NULL ) {
+-			xclip_set_error("out of memory");
+-		}
+-		return out;
+-	}
+-	size = (int)Text.Size;
+-	n = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, Text.Data, size, NULL, 0);
+-	if ( n <= 0 ) {
+-		xclip_set_win_error("MultiByteToWideChar");
+-		return NULL;
+-	}
+-	out = (wchar_t*)xrtCalloc((size_t)n + 1u, sizeof(wchar_t));
+-	if ( out == NULL ) {
+-		xclip_set_error("out of memory");
+-		return NULL;
+-	}
+-	if ( MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, Text.Data, size, out, n) <= 0 ) {
+-		xrtFree(out);
+-		xclip_set_win_error("MultiByteToWideChar");
+-		return NULL;
+-	}
+-	out[n] = L'\0';
+-	return out;
+-}
+-
+@@ -1451 +1411 @@ XL_EXPORT xvalue* x_clipboard_get_file(void)
+-static int xclip_set_files_wide(wchar_t** paths, size_t count)
++static xstrview xclip_file_path(const XL_ValueReadV1* view, xstrview single, size_t index)
+@@ -1453,12 +1413,14 @@ static int xclip_set_files_wide(wchar_t** paths, size_t count)
+-	SIZE_T total_chars = 1u;
+-	const SIZE_T limit_chars = (XCLIP_MAX_SNAPSHOT_BYTES - sizeof(XClipDropFiles)) /
+-		sizeof(wchar_t);
+-	SIZE_T bytes;
+-	HGLOBAL hglobal;
+-	void* memory;
+-	XClipDropFiles* drop;
+-	wchar_t* dst;
+-	size_t i;
+-	if ( paths == NULL || count == 0u ) {
+-		xclip_set_error("file list is empty");
+-		return 0;
++	if ( view == NULL ) { return single; }
++	XL_ValueBorrowV1 value = xlValueReadAtV1(view, index, NULL);
++	return value.kind == XVALUE_STRING ? value.data.text : (xstrview){0};
++}
++
++/* 先校验并计量，再直接转码到 Windows 接管的 UTF-16 块。 */
++static HGLOBAL xclip_pack_files(const XL_ValueReadV1* view, xstrview single)
++{
++	const size_t limit = (XCLIP_MAX_SNAPSHOT_BYTES - sizeof(XClipDropFiles)) / sizeof(wchar_t);
++	const size_t count = view ? view->count : 1u;
++	size_t units = 1u;
++	if ( count == 0u ) {
++		xclip_set_error("invalid file list");
++		return NULL;
+@@ -1466,3 +1428,8 @@ static int xclip_set_files_wide(wchar_t** paths, size_t count)
+-	for ( i = 0u; i < count; ++i ) {
+-		SIZE_T length;
+-		if ( paths[i] == NULL || paths[i][0] == L'\0' ) {
++	if ( count > (limit - 1u) / 2u ) {
++		xclip_set_error("file list size limit exceeded");
++		return NULL;
++	}
++	for ( size_t i = 0u; i < count; ++i ) {
++		xstrview path = xclip_file_path(view, single, i);
++		if ( !path.Data || !path.Size || path.Size > (size_t)INT_MAX ||
++			memchr(path.Data, '\0', path.Size) ) {
+@@ -1470 +1437 @@ static int xclip_set_files_wide(wchar_t** paths, size_t count)
+-			return 0;
++			return NULL;
+@@ -1472,2 +1439,8 @@ static int xclip_set_files_wide(wchar_t** paths, size_t count)
+-		length = (SIZE_T)lstrlenW(paths[i]);
+-		if ( total_chars >= limit_chars || length >= limit_chars - total_chars ) {
++		int length = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS,
++			path.Data, (int)path.Size, NULL, 0);
++		if ( length <= 0 ) {
++			if ( GetLastError() == ERROR_NO_UNICODE_TRANSLATION ) xclip_set_error("invalid UTF-8 file path");
++			else xclip_set_win_error("MultiByteToWideChar");
++			return NULL;
++		}
++		if ( (size_t)length >= limit - units ) {
+@@ -1475 +1448 @@ static int xclip_set_files_wide(wchar_t** paths, size_t count)
+-			return 0;
++			return NULL;
+@@ -1477 +1450 @@ static int xclip_set_files_wide(wchar_t** paths, size_t count)
+-		total_chars += length + 1u;
++		units += (size_t)length + 1u;
+@@ -1479,2 +1452,2 @@ static int xclip_set_files_wide(wchar_t** paths, size_t count)
+-	bytes = sizeof(XClipDropFiles) + total_chars * sizeof(wchar_t);
+-	hglobal = GlobalAlloc(GMEM_MOVEABLE | GMEM_ZEROINIT, bytes);
++	HGLOBAL hglobal = GlobalAlloc(GMEM_MOVEABLE | GMEM_ZEROINIT,
++		sizeof(XClipDropFiles) + units * sizeof(wchar_t));
+@@ -1483 +1456 @@ static int xclip_set_files_wide(wchar_t** paths, size_t count)
+-		return 0;
++		return NULL;
+@@ -1485,3 +1458,2 @@ static int xclip_set_files_wide(wchar_t** paths, size_t count)
+-	memory = GlobalLock(hglobal);
+-	if ( memory == NULL ) {
+-		GlobalFree(hglobal);
++	XClipDropFiles* drop = (XClipDropFiles*)GlobalLock(hglobal);
++	if ( drop == NULL ) {
+@@ -1489 +1461,2 @@ static int xclip_set_files_wide(wchar_t** paths, size_t count)
+-		return 0;
++		GlobalFree(hglobal);
++		return NULL;
+@@ -1491 +1463,0 @@ static int xclip_set_files_wide(wchar_t** paths, size_t count)
+-	drop = (XClipDropFiles*)memory;
+@@ -1494,5 +1466,14 @@ static int xclip_set_files_wide(wchar_t** paths, size_t count)
+-	dst = (wchar_t*)((unsigned char*)memory + sizeof(XClipDropFiles));
+-	for ( i = 0u; i < count; ++i ) {
+-		int len = lstrlenW(paths[i]);
+-		memcpy(dst, paths[i], ((size_t)len + 1u) * sizeof(wchar_t));
+-		dst += len + 1;
++	wchar_t* dst = (wchar_t*)(drop + 1);
++	for ( size_t i = 0u; i < count; ++i ) {
++		xstrview path = xclip_file_path(view, single, i);
++		int length = units > 2u && path.Data && path.Size && path.Size <= (size_t)INT_MAX
++			? MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path.Data, (int)path.Size,
++				dst, (int)(units - 2u)) : 0;
++		if ( length <= 0 ) {
++			xclip_set_error("invalid file list during conversion");
++			GlobalUnlock(hglobal);
++			GlobalFree(hglobal);
++			return NULL;
++		}
++		dst += (size_t)length + 1u; /* 保留该路径的 NUL；整个块已清零。 */
++		units -= (size_t)length + 1u;
+@@ -1500 +1480,0 @@ static int xclip_set_files_wide(wchar_t** paths, size_t count)
+-	*dst = L'\0';
+@@ -1501,0 +1482,6 @@ static int xclip_set_files_wide(wchar_t** paths, size_t count)
++	return hglobal;
++}
++
++static int xclip_publish_files(HGLOBAL hglobal)
++{
++	if ( hglobal == NULL ) { return 0; }
+@@ -1506,0 +1493 @@ static int xclip_set_files_wide(wchar_t** paths, size_t count)
++		xclip_set_win_error("SetClipboardData");
+@@ -1509 +1495,0 @@ static int xclip_set_files_wide(wchar_t** paths, size_t count)
+-		xclip_set_win_error("SetClipboardData");
+@@ -1519,4 +1504,0 @@ XL_EXPORT int64_t x_clipboard_set_files(xvalue* paths_value)
+-	size_t count;
+-	wchar_t** paths;
+-	size_t i;
+-	int ok;
+@@ -1523,0 +1506 @@ XL_EXPORT int64_t x_clipboard_set_files(xvalue* paths_value)
++	HGLOBAL block = NULL;
+@@ -1526,40 +1509,11 @@ XL_EXPORT int64_t x_clipboard_set_files(xvalue* paths_value)
+-		(void)xlValueReadEndV1(&view);
+-		return 0;
+-	}
+-	count = view.count;
+-	if ( count == 0u ) {
+-		xclip_set_error("invalid file list");
+-		(void)xlValueReadEndV1(&view);
+-		return 0;
+-	}
+-	if ( count > SIZE_MAX / sizeof(*paths) ) {
+-		xclip_set_error("file list size limit exceeded");
+-		(void)xlValueReadEndV1(&view);
+-		return 0;
+-	}
+-	paths = (wchar_t**)xrtCalloc((size_t)count, sizeof(wchar_t*));
+-	if ( paths == NULL ) {
+-		xclip_set_error("out of memory");
+-		(void)xlValueReadEndV1(&view);
+-		return 0;
+-	}
+-	for ( i = 0u; i < count; ++i ) {
+-		paths[i] = xclip_borrow_text_to_wide_alloc(
+-			xlValueReadAtV1(&view, i, NULL));
+-		if ( paths[i] == NULL ) {
+-			size_t j;
+-			for ( j = 0u; j < count; ++j ) {
+-				xrtFree(paths[j]);
+-			}
+-			xrtFree(paths);
+-			(void)xlValueReadEndV1(&view);
+-		return 0;
+-		}
+-	}
+-	ok = xclip_set_files_wide(paths, count);
+-	for ( i = 0u; i < count; ++i ) {
+-		xrtFree(paths[i]);
+-	}
+-	xrtFree(paths);
+-	(void)xlValueReadEndV1(&view);
+-	return ok;
++	} else block = xclip_pack_files(&view, (xstrview){0});
++	if ( !xlValueReadEndV1(&view) ) {
++		if ( block ) GlobalFree(block);
++		block = NULL;
++		xclip_set_error("invalid file list read scope");
++	}
++	/* 该接口的错误只通过 false + last_error 返回，不向语言抛异常。 */
++	int saved = errno;
++	xrtClearError();
++	errno = saved;
++	return xclip_publish_files(block);
+@@ -1570,10 +1524 @@ XL_EXPORT int64_t x_clipboard_set_file(const char* path)
+-	wchar_t* wide = xclip_utf8_to_wide_alloc(path);
+-	wchar_t* paths[1];
+-	int ok;
+-	if ( wide == NULL ) {
+-		return 0;
+-	}
+-	paths[0] = wide;
+-	ok = xclip_set_files_wide(paths, 1u);
+-	xrtFree(wide);
+-	return ok;
++	return xclip_publish_files(xclip_pack_files(NULL, path ? xrtStrView(path) : (xstrview){0}));
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -32,3 +32,7 @@ assert saved.valid()
+-assert clipboard.set_text("临时内容")
+-assert saved.restore()
+-saved.release()</code></pre>
++try
++    assert clipboard.set_text("临时内容")
++finally
++    bool restored = saved.restore()
++    saved.release()
++    assert restored
++end</code></pre>
+@@ -51,3 +55,3 @@ saved.release()</code></pre>
+-    <pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File extlibs/clipboard/test/check.ps1 -SkipAot</code></pre>
+-    <p>2026-10-26 当前 Windows 默认门禁先通过严格 C、隔离图形快照、C 范例直跑和独立 EXE，以及只读语言用例；随后合法语言字符串数组传入 <code>set_files</code> 返回 false，原生 C 的同形数组可成功写入。默认门禁保留这条隔离正例并报红，完整语言/AOT 尚未验收，不签收发布级。120 字符中文注册格式名与 GDI 快照、NUL 拒绝、FLS 生命周期的历史专项证据仍见包内 README；快照限制为 256 个格式、256 MiB，恢复并非跨格式事务。</p>
+-    <p>2026-10-21：公开综合范例改用独占临时文件，仅在快照有效后写入剪贴板，退出时恢复并释放；独立 window station 门禁确认原文本不变。不存在的 BMP 输入在 XLang 层抛 <code>FileError</code>，而非返回 false。完整 AOT 仍受主线缺符号阻断。</p>
++    <pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/clipboard/test/check.ps1</code></pre>
++    <p>Windows x64 完整门禁在独立窗口站运行，覆盖 C/XLang JIT 与独立程序、Unicode 路径、所有权和生命周期。<code>set_files</code> 接受语言数组，预先校验所有路径，再写入 Windows 接管的文件列表；不为每条路径创建中间 UTF-16 字符串。空路径、NUL 或非法 UTF-8 会被拒绝，不覆盖已有内容。</p>
++    <p>快照限制为 256 个格式、256 MiB，不保证所有第三方格式可复制；恢复不是跨格式事务。不存在的 BMP 输入在 XLang 层抛 <code>FileError</code>。包内 README 提供支持范围及 C/XLang 范例。</p>
+diff --git a/examples/README.md b/examples/README.md
+new file mode 100644
+--- /dev/null
++++ b/examples/README.md
+@@ -0,0 +1,21 @@
++# Clipboard 双语范例
++
++基础范例只查询可用性和已知格式，不修改剪贴板。从仓库根运行：
++
++```powershell
++./release/win_x64/xl.exe run release/win_x64/extlibs/clipboard/examples/basic.xl
++./release/win_x64/xl.exe run release/win_x64/extlibs/clipboard/examples/basic_c.c
++```
++
++两端均输出：
++
++```text
++available=true
++format=CF_UNICODETEXT
++```
++
++`snapshot.xl` / `snapshot_c.c` 需要预置文本 `before`，保存快照，写入
++临时文本，再恢复并验证；成功输出 `clipboard snapshot ok`。两者在
++测试末尾写入 `after` 作为检查标记，不要直接在交互桌面上运行。
++运行 `test/check.ps1` 会创建独立窗口站、验证初始值和末尾标记并退出；
++也会对照 GCC、C/XLang JIT 与独立程序。两组范例不需要输入文件。
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -3 +3,15 @@
+-2026-10-26 当前 Windows 默认门禁暂不签收发布级。严格 C、隔离
++## 当前验证（2026-12-03）
++
++Windows x64 完整门禁通过 54 个阶段及 11 个独立程序。原语言数组
++文件列表回归、类型化数组、C/XLang 双语范例、图像/快照、26 条
++生成原型和隔离上下文生命周期均通过。不提供 Linux/macOS 后端。
++
++`set_file` 与 `set_files` 预先校验路径，再直接写入 Windows 接管的
++UTF-16 `CF_HDROP` 数据块。64 条路径的 C 调用由 65 次 XRT 临时分配
++降为 0；仍有两遍 UTF-8 处理和一次系统内存分配。坏项（含空值、
++内嵌 NUL、非法 UTF-8）不会写入或覆盖已有剪贴板；写入过程中系统
++错误仍按已有约定报告，不承诺平台写入具备事务性。
++
++## 早期验证
++
++2026-10-26 的 Windows 默认门禁当时未签收发布级。严格 C、隔离
+@@ -50 +64 @@ C 对应入口是 `x_clipboard_snapshot()`、`x_clipboard_restore(handle)`、`x_
+-powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/clipboard/test/check.ps1
++powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/clipboard/test/check.ps1
+@@ -53 +67 @@ powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/clipboard/te
+-门禁用独立 Windows window station 运行写入测试，不修改交互桌面的剪贴板。历史构建的 `-SkipAot` 曾通过严格 GCC、UTF-8/中文路径、文本和文件列表、NUL 截断拒绝及原值保持、120 字符中文格式名在 C 单项/列表/JSON 与 XLang 单项路径往返、注册格式原始字节快照往返、`CF_BITMAP`/`CF_ENHMETAFILE`/合成 `CF_METAFILEPICT` 快照与重复恢复、64 轮快照释放后 GDI 句柄数稳定、不支持格式失败、BMP 往返及畸形尺寸、XLang JIT 写入、26 个生成 C 原型与公开头一致性、C/XLang 基础与快照范例对照。测试专用 XRT 内存调试模块还逐点注入快照捕获故障，验证失败后原内容不变及恢复前分配失败不会清空剪贴板；发布清单不包含该模块。范例在 `examples/basic.*` 与 `examples/snapshot.*`。当前发布物的完整门禁状态见下方最新复核，不沿用旧 AOT 缺符号结论。
++门禁在独立 Windows window station 中运行剪贴板用例，不读写交互桌面的剪贴板。它覆盖严格 GCC、UTF-8/中文路径、文本和文件列表、120 字符中文格式名、真实 `CF_HDROP` 结构、`CF_BITMAP`/`CF_ENHMETAFILE`/`CF_METAFILEPICT` 快照与重复恢复、GDI 句柄与 FLS 槽、BMP 往返、26 个生成 C 原型以及双语 JIT/AOT。测试故障注入不随包进入生产配置。失败保留报告，`-SkipAot` 只用于聚焦开发。范例路径和预期输出见 [双语范例说明](examples/README.md)。
+@@ -61 +75,3 @@ powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/clipboard/te
+-当前是包内开发进度，不是发布级签收。`test/check_lifecycle.ps1` 曾稳定复现 30 次导入上下文损失 30 个 FLS 槽；改为拥有型 `xvalue*` 文本/JSON 并移除模块级 FLS 后，同一宿主 30 次普通和 30 次导入上下文循环均保持可用槽数 4070 不变。尝试把错误槽迁入 XRT 错误对象会触发 xlang 自动异常检查，因此目前使用不分配额外槽位的线程局部 `errno` 类别；精细错误诊断仍可改进。另需在真实桌面验证更多第三方剪贴板格式，并在主线链接问题解决后完成 AOT 门禁。
++`test/check_lifecycle.ps1` 曾复现 30 次导入损失 30 个 FLS 槽；改用拥有型结果并移除模块级 FLS 后，普通和导入上下文各 30 次均不再损失槽位。当前实际槽数见验收报告，不把机器的可用数量当成固定合同。第三方剪贴板格式仍按上文支持范围处理，不承诺任意格式都能恢复。
++
++## 历史记录
+diff --git a/test/check_lifecycle.ps1 b/test/check_lifecycle.ps1
+--- a/test/check_lifecycle.ps1
++++ b/test/check_lifecycle.ps1
+@@ -0,0 +1,2 @@
++﻿param([string]$WorkRoot='')
++
+@@ -2,3 +4,4 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path (Join-Path $PSScriptRoot '../../../..')).Path
+-$release = Join-Path $root 'release'
+-$testRoot = [IO.Path]::GetFullPath((Join-Path $root 'build/test'))
++$root = (Resolve-Path (Join-Path $PSScriptRoot '../../../../..')).Path
++$release = Join-Path $root 'release/win_x64'
++if (!$WorkRoot) {$WorkRoot=Join-Path $root 'build/test'}
++$testRoot = [IO.Path]::GetFullPath($WorkRoot)
+@@ -6,0 +10,3 @@ $hostExe = Join-Path $work 'context_lifecycle.exe'
++$gcc = (Get-Command $(if ($env:CC) {$env:CC} else {'gcc'}) -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
++. (Join-Path $root 'tools/extlib_smoke_process.ps1')
++$passed = $false
+@@ -11,17 +17,11 @@ try {
+-    & gcc -std=c11 -O2 -Wall -Wextra -Werror -Irelease/include `
+-        release/extlibs/clipboard/test/context_lifecycle.c -Lrelease -lxl -o $hostExe
+-    if ($LASTEXITCODE -ne 0) { throw 'clipboard lifecycle host build failed' }
+-    $priorPath = $env:PATH
+-    $priorPackagePath = $env:XLANG_PACKAGE_PATH
+-    try {
+-        $env:PATH = "$release;$priorPath"
+-        $env:XLANG_PACKAGE_PATH = Join-Path $release 'extlibs'
+-        & $hostExe $release `
+-            (Join-Path $release 'extlibs/clipboard/test/context_plain.xl') `
+-            (Join-Path $release 'extlibs/clipboard/test/context_clipboard.xl')
+-        $result = $LASTEXITCODE
+-    } finally {
+-        $env:PATH = $priorPath
+-        $env:XLANG_PACKAGE_PATH = $priorPackagePath
+-    }
+-    if ($result -ne 0) { throw "clipboard lifecycle host failed: exit $result" }
++    $compile = Invoke-ExtlibSmokeProcess $gcc @('-std=c11','-O2','-Wall','-Wextra','-Werror',
++        '-Irelease/win_x64/include','release/win_x64/extlibs/clipboard/test/context_lifecycle.c',
++        '-Lrelease/win_x64','-lxl','-luser32','-o',$hostExe) $root 60 @{TMP=$work;TEMP=$work}
++    if ($compile.status -ne 'pass') {throw "clipboard lifecycle host build: $($compile.stderr)"}
++    $environment = @{PATH="$release;$env:PATH";XLANG_PACKAGE_PATH=(Join-Path $release 'extlibs');TMP=$work;TEMP=$work}
++    $run = Invoke-ExtlibSmokeProcess $hostExe @($release,
++        (Join-Path $release 'extlibs/clipboard/test/context_plain.xl'),
++        (Join-Path $release 'extlibs/clipboard/test/context_clipboard.xl')) $root 120 $environment
++    if ($run.status -ne 'pass') {throw "clipboard lifecycle host: $($run.status) $($run.stderr) $($run.stdout)"}
++    Write-Output $run.stdout.Trim()
++    $passed = $true
+@@ -35 +35 @@ try {
+-    if (Test-Path -LiteralPath $safeWork) {
++    if ($passed -and (Test-Path -LiteralPath $safeWork)) {
+@@ -37 +37 @@ try {
+-    }
++    } elseif (!$passed) { Write-Warning "clipboard lifecycle evidence: $safeWork" }
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -1 +1 @@
+-param([switch]$SkipAot)
++﻿param([switch]$SkipAot,[string]$WorkRoot='')
+@@ -4,5 +4,6 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path (Join-Path $PSScriptRoot '../../../..')).Path
+-$testRoot = [IO.Path]::GetFullPath((Join-Path $root 'build/test'))
+-$relativeWork = 'build/test/clipboard_guard_' + [guid]::NewGuid().ToString('N')
+-$work = Join-Path $root $relativeWork
+-$release = Join-Path $root 'release'
++[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
++$root = (Resolve-Path (Join-Path $PSScriptRoot '../../../../..')).Path
++if (!$WorkRoot) {$WorkRoot=Join-Path $root 'build/test'}
++$testRoot = [IO.Path]::GetFullPath($WorkRoot)
++$work = Join-Path $testRoot ('clipboard_guard_' + [guid]::NewGuid().ToString('N'))
++$release = Join-Path $root 'release/win_x64'
+@@ -10 +11,14 @@ $xl = Join-Path $release 'xl.exe'
+-$gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
++$gcc = (Get-Command $(if ($env:CC) {$env:CC} else {'gcc'}) -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
++$shell = (Get-Process -Id $PID).Path
++. (Join-Path $root 'tools/extlib_smoke_process.ps1')
++$checks = [Collections.Generic.List[object]]::new()
++$hashes = @{}
++$passed = $false
++
++function Inputs {
++    Get-ChildItem -LiteralPath (Join-Path $release 'extlibs/clipboard') -Recurse -File | ForEach-Object FullName
++    foreach($path in @('xl.exe','xl.dll','xlc.dll','include/xl.h','include/xl_value_read.h','include/xrt_decl.h',
++        'extlibs/_common/xl_value_read_wire.h','examples/extlibs/system/clipboard.xl')) { Join-Path $release $path }
++    foreach($path in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','tools/extlib_smoke_process.ps1','tools/xlir_native_process.ps1')) { Join-Path $root $path }
++    $gcc; $shell
++}
+@@ -13,9 +27,4 @@ function Run([string]$label, [string]$program, [string[]]$arguments) {
+-    $prior = $ErrorActionPreference
+-    $ErrorActionPreference = 'Continue'
+-    try {
+-        $output = @(& $program @arguments 2>&1 | ForEach-Object { $_.ToString() })
+-        $code = $LASTEXITCODE
+-    } finally {
+-        $ErrorActionPreference = $prior
+-    }
+-    if ($code -ne 0) { throw "${label}: exit $code`n$($output -join "`n")" }
++    if (!$arguments) {$arguments=@()}
++    $result = Invoke-ExtlibSmokeProcess $program $arguments (Get-Location).Path 180 @{TMP=$work;TEMP=$work}
++    $checks.Add([ordered]@{name=$label;program=$program;arguments=$arguments;result=$result})
++    if ($result.status -ne 'pass') {throw "${label}: $($result.status) exit=$($result.exitCode)`n$($result.stdout)`n$($result.stderr)"}
+@@ -23 +32 @@ function Run([string]$label, [string]$program, [string[]]$arguments) {
+-    return ($output -join "`n").Replace("`r", '').TrimEnd("`n")
++    return $result.stdout.Replace("`r`n", "`n").TrimEnd("`n")
+@@ -26 +35 @@ function Run([string]$label, [string]$program, [string[]]$arguments) {
+-$flags = @('-std=c11', '-O2', '-DXL_VALUE_READ_WIRE_ONLY', '-Irelease/include', '-Wall', '-Wextra', '-Werror',
++$flags = @('-std=c11', '-O2', '-DXL_VALUE_READ_WIRE_ONLY', '-Irelease/win_x64/include', '-Wall', '-Wextra', '-Werror',
+@@ -30 +39 @@ $flags = @('-std=c11', '-O2', '-DXL_VALUE_READ_WIRE_ONLY', '-Irelease/include',
+-    '-Ilib/xrt', '-Irelease/extlibs/clipboard/include')
++    '-Ilib/xrt', '-Irelease/win_x64/extlibs/clipboard/include')
+@@ -35,0 +45,4 @@ try {
++    foreach($path in @(Inputs | Sort-Object -Unique)){$hashes[$path]=(Get-FileHash -LiteralPath $path).Hash}
++    $null=Run 'GCC version' $gcc @('--version')
++    $cc1=Run 'GCC cc1 path' $gcc @('-print-prog-name=cc1')
++    $hashes[$cc1]=(Get-FileHash -LiteralPath $cc1).Hash
+@@ -38 +51 @@ try {
+-        'release/extlibs/clipboard/include/clipboard.h')
++        'release/win_x64/extlibs/clipboard/include/clipboard.h')
+@@ -41 +54 @@ try {
+-        '-Ilib/xrt', 'release/extlibs/clipboard/include/clipboard.h')
++        '-Ilib/xrt', 'release/win_x64/extlibs/clipboard/include/clipboard.h')
+@@ -44,2 +57,2 @@ try {
+-    $null = Run 'runtime build' $gcc ($flags + @('-c', 'release/extlibs/clipboard/test/runtime.c', '-o', $runtime))
+-    $null = Run 'native build' $gcc ($flags + @('-c', 'release/extlibs/clipboard/clipboard_native.c', '-o', $native))
++    $null = Run 'runtime build' $gcc ($flags + @('-c', 'release/win_x64/extlibs/clipboard/test/runtime.c', '-o', $runtime))
++    $null = Run 'native build' $gcc ($flags + @('-c', 'release/win_x64/extlibs/clipboard/clipboard_native.c', '-o', $native))
+@@ -47,2 +60,5 @@ try {
+-    $null = Run 'C test build' $gcc ($flags + @('release/extlibs/clipboard/test/test_clipboard.c', $native, $runtime) + $links + @('-o', $cTest))
+-    $null = Run 'isolated C test' $cTest @($relativeWork)
++    $null = Run 'C test build' $gcc ($flags + @('release/win_x64/extlibs/clipboard/test/test_clipboard.c', $native, $runtime) + $links + @('-o', $cTest))
++    $null = Run 'isolated C test' $cTest @($work)
++    $pack = Join-Path $work 'file_pack.exe'
++    $null = Run 'file payload build' $gcc ($flags + @('release/win_x64/extlibs/clipboard/test/file_pack.c',$native,$runtime) + $links + @('-o',$pack))
++    if((Run 'isolated file payload and allocation count' $pack @()) -cne "file-list XRT allocations: 0`nclipboard payload isolation: PASS") {throw 'Direct CF_HDROP payload did not qualify'}
+@@ -51 +67 @@ try {
+-        @('release/extlibs/clipboard/test/test_graphic_snapshot.c', $native, $runtime) +
++        @('release/win_x64/extlibs/clipboard/test/test_graphic_snapshot.c', $native, $runtime) +
+@@ -55,2 +71,2 @@ try {
+-    $null = Run 'isolation runner build' $gcc @('-std=c11', '-O2', '-DXL_VALUE_READ_WIRE_ONLY', '-Irelease/include', '-Wall', '-Wextra', '-Werror',
+-        'release/extlibs/clipboard/test/isolated_runner.c', '-luser32', '-o', $runner)
++    $null = Run 'isolation runner build' $gcc @('-std=c11', '-O2', '-DXL_VALUE_READ_WIRE_ONLY', '-Irelease/win_x64/include', '-Wall', '-Wextra', '-Werror',
++        'release/win_x64/extlibs/clipboard/test/isolated_runner.c', '-luser32', '-o', $runner)
+@@ -58 +74 @@ try {
+-    $null = Run 'C snapshot example build' $gcc ($flags + @('release/extlibs/clipboard/examples/snapshot_c.c', $native, $runtime) + $links + @('-o', $snapshotC))
++    $null = Run 'C snapshot example build' $gcc ($flags + @('release/win_x64/extlibs/clipboard/examples/snapshot_c.c', $native, $runtime) + $links + @('-o', $snapshotC))
+@@ -60,3 +76,3 @@ try {
+-    $null = Run 'C example build' $gcc ($flags + @('release/extlibs/clipboard/examples/basic_c.c', $native, $runtime) + $links + @('-o', $cExample))
+-    $cOutput = Run 'C example' $cExample @()
+-    $directBasic = Run 'C example direct xl run' $xl @('run', 'release/extlibs/clipboard/examples/basic_c.c')
++    $null = Run 'C example build' $gcc ($flags + @('release/win_x64/extlibs/clipboard/examples/basic_c.c', $native, $runtime) + $links + @('-o', $cExample))
++    $cOutput = Run 'C example' $runner @($cExample,'-',$release,'--binary','--restored','--stdout')
++    $directBasic = Run 'C example direct xl run' $runner @($xl,'extlibs/clipboard/examples/basic_c.c',$release,'--restored','--stdout')
+@@ -65,2 +81,2 @@ try {
+-        'release/extlibs/clipboard/examples/basic_c.c', '-o', $directBasicExe)
+-    $directBasicBuilt = Run 'C example direct xl executable' $directBasicExe @()
++        'release/win_x64/extlibs/clipboard/examples/basic_c.c', '-o', $directBasicExe)
++    $directBasicBuilt = Run 'C example direct xl executable' $runner @($directBasicExe,'-',$release,'--binary','--restored','--stdout')
+@@ -69 +85 @@ try {
+-        'release/extlibs/clipboard/examples/snapshot_c.c', '-o', $directSnapshotExe)
++        'release/win_x64/extlibs/clipboard/examples/snapshot_c.c', '-o', $directSnapshotExe)
+@@ -73,3 +89,3 @@ try {
+-        $null = Run 'XLang readonly' $xl @('run', 'extlibs/clipboard/test/readonly.xl')
+-        $null = Run 'XLang invalid file list' $xl @('run', 'extlibs/clipboard/test/invalid_files.xl')
+-        $null = Run 'XLang thread state' $xl @('run', 'extlibs/clipboard/test/state_smoke.xl')
++        $null = Run 'XLang readonly' $runner @($xl,'extlibs/clipboard/test/readonly.xl',$release,'--restored')
++        $null = Run 'XLang invalid file list' $runner @($xl,'extlibs/clipboard/test/invalid_files.xl',$release,'--restored')
++        $null = Run 'XLang thread state' $runner @($xl,'extlibs/clipboard/test/state_smoke.xl',$release,'--restored')
+@@ -88,3 +104,4 @@ try {
+-            'examples/extlibs/clipboard.xl', $release, '--restored')
+-        $xlOutput = Run 'XLang example' $xl @('run', 'extlibs/clipboard/examples/basic.xl')
+-        if ($cOutput -cne $xlOutput -or $directBasic -cne $cOutput -or
++            'examples/extlibs/system/clipboard.xl', $release, '--restored')
++        $xlOutput = Run 'XLang example' $runner @($xl,'extlibs/clipboard/examples/basic.xl',$release,'--restored','--stdout')
++        if ($cOutput -cne "available=true`nformat=CF_UNICODETEXT`nclipboard isolated XLang: PASS" -or
++            $cOutput -cne $xlOutput -or $directBasic -cne $cOutput -or
+@@ -104 +121 @@ try {
+-            $null = Run 'XLang AOT' $binary @()
++            $null = Run 'XLang AOT' $runner @($binary,'-',$release,'--binary','--restored')
+@@ -107,0 +125,16 @@ try {
++            foreach($case in @(
++                @('extlibs/clipboard/test/file_list_projection.xl',$false),
++                @('extlibs/clipboard/test/invalid_files.xl',$true),
++                @('extlibs/clipboard/test/state_smoke.xl',$true),
++                @('extlibs/clipboard/examples/snapshot.xl',$false),
++                @('examples/extlibs/system/clipboard.xl',$true)
++            )) {
++                $target=Join-Path $work 'focused.exe'
++                $null=Run "$($case[0]) AOT build" $xl @('build',$case[0],'-o',$target)
++                $arguments=@($target,'-',$release,'--binary')
++                if($case[1]){$arguments+='--restored'}
++                $null=Run "$($case[0]) AOT" $runner $arguments
++            }
++            $target=Join-Path $work 'basic_xl_aot.exe'
++            $null=Run 'XLang basic AOT build' $xl @('build','extlibs/clipboard/examples/basic.xl','-o',$target)
++            if((Run 'XLang basic AOT' $runner @($target,'-',$release,'--binary','--restored','--stdout')) -cne $cOutput){throw 'XLang basic AOT output differs'}
+@@ -117,0 +151,8 @@ try {
++    $result=Run 'isolated repeated XL_Context lifecycle' $shell @('-NoProfile','-ExecutionPolicy','Bypass','-File',
++        'release/win_x64/extlibs/clipboard/test/check_lifecycle.ps1','-WorkRoot',$testRoot)
++    if($result -notmatch '^clipboard FLS slots: warm=(\d+) plain=\1 imported=\1\nclipboard repeated XL_Context lifecycle: PASS$'){throw 'Missing lifecycle evidence'}
++    foreach($path in $hashes.Keys){if((Get-FileHash -LiteralPath $path).Hash -ne $hashes[$path]){throw "Input changed: $path"}}
++    $passed = $true
++} catch {
++    [IO.File]::WriteAllText((Join-Path $work 'failure.txt'),$_.Exception.Message,[Text.UTF8Encoding]::new($false))
++    throw
+@@ -122 +163 @@ try {
+-        [StringComparison]::OrdinalIgnoreCase)) {
++        [StringComparison]::OrdinalIgnoreCase) -or !([IO.Path]::GetFileName($safeWork)).StartsWith('clipboard_guard_')) {
+@@ -125 +166,4 @@ try {
+-    if (Test-Path -LiteralPath $safeWork) {
++    $report = $work + '.report.json'
++    [IO.File]::WriteAllText($report,([ordered]@{passed=$passed;skipAot=[bool]$SkipAot;inputs=$hashes;checks=$checks} | ConvertTo-Json -Depth 10),[Text.UTF8Encoding]::new($false))
++    Write-Host "[clipboard] report: $report"
++    if ($passed -and (Test-Path -LiteralPath $safeWork)) {
+@@ -127 +171 @@ try {
+-    }
++    } elseif (!$passed) {Write-Warning "clipboard failure evidence: $safeWork"}
+diff --git a/test/context_lifecycle.c b/test/context_lifecycle.c
+--- a/test/context_lifecycle.c
++++ b/test/context_lifecycle.c
+@@ -40,0 +41,4 @@ int main(int argc, char **argv)
++    HWINSTA station = CreateWindowStationW(NULL, 0, WINSTA_ALL_ACCESS, NULL);
++    if (!station || !SetProcessWindowStation(station)) return 3;
++    HDESK desktop = CreateDesktopW(L"clipboard-lifecycle", NULL, NULL, 0, GENERIC_ALL, NULL);
++    if (!desktop || !SetThreadDesktop(desktop)) return 3;
+diff --git a/test/file_list_projection.xl b/test/file_list_projection.xl
+--- a/test/file_list_projection.xl
++++ b/test/file_list_projection.xl
+@@ -10,0 +11,6 @@ func main(...) as int
++    array<string> typed = ["C:\\测试\\🧪.txt", "C:\\测试\\two.txt"]
++    assert clipboard.set_files(typed), "typed array file list write"
++    assert clipboard.get_files()[0] == typed[0] and clipboard.get_files()[1] == typed[1]
++    assert not clipboard.set_files(["C:\\valid.txt", "C:\\test\0hidden"])
++    assert clipboard.last_error() == "clipboard: invalid input or data"
++    assert clipboard.get_files()[0] == typed[0] and clipboard.get_files()[1] == typed[1]
+diff --git a/test/file_pack.c b/test/file_pack.c
+new file mode 100644
+--- /dev/null
++++ b/test/file_pack.c
+@@ -0,0 +1,84 @@
++/* 在隔离剪贴板验证尺寸、顺序、双 NUL 和 XRT 临时分配数。 */
++#include "clipboard.h"
++#include <windows.h>
++#include <shellapi.h>
++#include <shlobj.h>
++#include <stdio.h>
++#include <string.h>
++#include <wchar.h>
++
++#define CHECK(cond) do { if (!(cond)) { fprintf(stderr, "file_pack:%d: %s\n", __LINE__, #cond); return 1; } } while (0)
++
++static const char* const names[] = {"C:\\test\\first.txt", "C:\\测试\\🧪.txt"};
++static const wchar_t* const wide_names[] = {L"C:\\test\\first.txt", L"C:\\\x6d4b\x8bd5\\\xd83e\xddea.txt"};
++
++static int check_payload(unsigned count)
++{
++    if (!OpenClipboard(NULL)) return 0;
++    HDROP drop = (HDROP)GetClipboardData(CF_HDROP);
++    int ok = drop && DragQueryFileW(drop, 0xffffffffu, NULL, 0) == count;
++    for (unsigned i = 0; ok && i < count; ++i) {
++        wchar_t name[64];
++        ok = DragQueryFileW(drop, i, name, 64) == wcslen(wide_names[i % 2u]) &&
++            wcscmp(name, wide_names[i % 2u]) == 0;
++    }
++    const DROPFILES* header = drop ? (const DROPFILES*)GlobalLock((HGLOBAL)drop) : NULL;
++    if (!header || !header->fWide || header->pFiles != sizeof(DROPFILES)) ok = 0;
++    if (ok) {
++        size_t units = 1;
++        for (unsigned i = 0; i < count; ++i) units += wcslen(wide_names[i % 2u]) + 1u;
++        if (GlobalSize((HGLOBAL)drop) < sizeof(DROPFILES) + units * sizeof(wchar_t)) ok = 0;
++        else {
++            const wchar_t* paths = (const wchar_t*)(header + 1);
++            ok = paths[units - 2u] == L'\0' && paths[units - 1u] == L'\0';
++        }
++    }
++    if (header) GlobalUnlock((HGLOBAL)drop);
++    CloseClipboard();
++    return ok;
++}
++
++int main(int argc, char** argv)
++{
++    HWINSTA station = CreateWindowStationW(NULL, 0, WINSTA_ALL_ACCESS, NULL);
++    CHECK(station && SetProcessWindowStation(station));
++    HDESK desktop = CreateDesktopW(L"clipboard-pack", NULL, NULL, 0, GENERIC_ALL, NULL);
++    CHECK(desktop && SetThreadDesktop(desktop));
++    CHECK(xrtMemDebugEnable(true));
++
++    xvalue* paths = xrtValueArray();
++    CHECK(paths);
++    for (unsigned i = 0; i < 64; ++i)
++        CHECK(xrtValueArrayAppendNew(paths, xrtValueString(xrtStrView(names[i % 2u]))));
++    CHECK(x_clipboard_set_files(paths)); /* 预热剪贴板和读取视图。 */
++    xmemdebugsnapshot before, after;
++    xrtMemDebugSnapshot(&before);
++    CHECK(x_clipboard_set_files(paths));
++    xrtMemDebugSnapshot(&after);
++    unsigned long long allocations = (unsigned long long)(after.AllocCount - before.AllocCount);
++    printf("file-list XRT allocations: %llu\n", allocations);
++    CHECK(check_payload(64));
++    if (argc == 2 && strcmp(argv[1], "--measure") == 0) { xrtValueRelease(paths); return 0; }
++    CHECK(allocations == 0 && after.LiveCount == before.LiveCount);
++
++    CHECK(xrtMemDebugFailAfter(0u));
++    int64_t written = x_clipboard_set_files(paths);
++    bool triggered = xrtMemDebugFailTriggered();
++    xrtMemDebugFailClear();
++    CHECK(written && !triggered && check_payload(64));
++    xrtValueRelease(paths);
++
++    const xstrview invalid[] = {{"", 0}, {"C:\\a\0b", 6}, {"\xc0\xaf", 2}};
++    for (size_t i = 0; i < sizeof(invalid) / sizeof(invalid[0]); ++i) {
++        paths = xrtValueArray();
++        CHECK(paths && xrtValueArrayAppendNew(paths, xrtValueString(xrtStrView(names[0]))));
++        CHECK(xrtValueArrayAppendNew(paths, xrtValueString(invalid[i])));
++        CHECK(!x_clipboard_set_files(paths) && !xrtGetError());
++        CHECK(strcmp(x_clipboard_last_error(), "clipboard: invalid input or data") == 0);
++        CHECK(check_payload(64));
++        xrtValueRelease(paths);
++    }
++    CHECK(x_clipboard_set_file(names[0]) && check_payload(1));
++    puts("clipboard payload isolation: PASS");
++    return 0;
++}
+diff --git a/test/isolated_runner.c b/test/isolated_runner.c
+--- a/test/isolated_runner.c
++++ b/test/isolated_runner.c
+@@ -1,0 +2,2 @@
++#include <fcntl.h>
++#include <io.h>
+@@ -41,2 +43,2 @@ int main(int argc, char** argv)
+-    if (argc < 4 || argc > 6) return 2;
+-    int binary = 0, restored = 0;
++    if (argc < 4 || argc > 7) return 2;
++    int binary = 0, restored = 0, forward = 0;
+@@ -45,0 +48 @@ int main(int argc, char** argv)
++        else if (!strcmp(argv[i], "--stdout") && !forward) forward = 1;
+@@ -71 +74 @@ int main(int argc, char** argv)
+-        : swprintf(command, 1024, L"\"%ls\" run %ls", exe, script);
++        : swprintf(command, 1024, L"\"%ls\" run \"%ls\"", exe, script);
+@@ -104,2 +107,9 @@ int main(int argc, char** argv)
+-    if (waited != WAIT_OBJECT_0 || exit_code != 0 ||
+-        !is_text(restored ? L"before" : L"after")) {
++    int failed = waited != WAIT_OBJECT_0 || exit_code != 0 ||
++        !is_text(restored ? L"before" : L"after");
++    if (failed || forward) {
++        /* 子进程已自行决定行尾，转发时不再次翻译换行。 */
++        FILE* stream = failed ? stderr : stdout;
++        if (_setmode(_fileno(stream), _O_BINARY) == -1) {
++            CloseHandle(output_read);
++            return 5;
++        }
+@@ -111 +121 @@ int main(int argc, char** argv)
+-            fwrite(output, 1, count, stderr);
++            fwrite(output, 1, count, stream);
+@@ -112,0 +123,2 @@ int main(int argc, char** argv)
++    }
++    if (failed) {
+diff --git a/xlang.package.json b/xlang.package.json
+--- a/xlang.package.json
++++ b/xlang.package.json
+@@ -30 +30 @@
+-    "coverage": {"mode": "suite", "tests": ["test/readonly.xl", "test/mutate.xl", "test/implicit_snapshot_cleanup.xl", "test/file_list_projection.xl"]},
++    "coverage": {"mode": "suite", "tests": ["test/readonly.xl", "test/mutate.xl", "test/implicit_snapshot_cleanup.xl", "test/file_list_projection.xl", "test/invalid_files.xl", "test/state_smoke.xl"]},

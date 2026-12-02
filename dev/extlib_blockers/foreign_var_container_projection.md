@@ -2,6 +2,12 @@
 
 # 当前源码的 var 容器传入原生扩展失败
 
+2026-12-03 clipboard：原 `file_list_projection.xl` 在当前 Windows
+隔离窗口站 JIT/AOT 已通过；旧包的公开数组借用同样可运行原例。
+新打包直接写 CF_HDROP，补类型化数组、非法项不覆盖与 C UTF-16 布局。
+仅关闭 Windows 专用的 clipboard；见
+`dev/release-materials/provenance/clipboard-extension-runtime-20261203.json`。
+
 2026-12-03 rss：原数组最小源、中央用例、三组双语范例及边界用例
 在当前两平台 JIT/AOT 均通过。RSS/Atom 构建改用公开只读视图，保留
 C 对象可同时是头部和条目的行为。仅关闭本包；证据见
