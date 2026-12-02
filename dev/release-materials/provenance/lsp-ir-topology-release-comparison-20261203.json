@@ -1,0 +1,208 @@
+{
+  "status": "performance-pending",
+  "version": "0.136",
+  "installedVersion": "0.110",
+  "sourceTip": "2a044fa97b9ffea759da5a026e281141bfd2120e",
+  "candidate": {
+    "path": "E:/codex-test-materials/xlang-lsp-0185-single-ir-topology-20261203/candidate-report.json",
+    "sha256": "91e3fb9526bc649984f5233be3ada3c72402f09e8216f0eb15c22163cf84ec98"
+  },
+  "readiness": {
+    "path": "E:/codex-test-materials/xlang-lsp-0185-single-ir-topology-20261203/release-readiness.json",
+    "sha256": "a2dd7897c28a39fea2c9b3efeabe3eee344da17eb5a73833c59d926851e5e396"
+  },
+  "verification": {
+    "windows": {
+      "protocol": {
+        "path": "E:/codex-test-materials/xlang-lsp-0185-single-ir-topology-20261203/windows-protocol/result.json",
+        "sha256": "836cc403f92d9a470dd9527fbd3cd77cbec1a1f31b1e2345b98c4a03943ce2b9"
+      },
+      "groups": 51,
+      "gui": {
+        "path": "E:/codex-test-materials/xlang-lsp-0185-single-ir-topology-20261203/windows-gui/result.json",
+        "sha256": "ae35c0a0d05327031dc128f3188bcf2dbc58d2367f3e364768efe1c3a839497e"
+      },
+      "guiChecks": 14,
+      "functional": {
+        "path": "E:/codex-test-materials/xlang-lsp-0185-single-ir-topology-20261203/windows-functional/qualification.json",
+        "sha256": "081b7a8bb2d3e51e099c28e2080595b7365997b259529f896dfe2ddbef894414"
+      },
+      "functionalRequests": 720,
+      "workspace": {
+        "path": "E:/codex-test-materials/xlang-lsp-0185-single-ir-topology-20261203/windows-workspace/result.json",
+        "sha256": "16b41fe3074d5ecf7f39c92686fd5829dc9ccf0c669676817083e2ef7db225a4"
+      },
+      "workspaceLines": 109256
+    },
+    "linux": {
+      "protocol": {
+        "path": "E:/codex-test-materials/xlang-lsp-0185-single-ir-topology-20261203/linux-protocol/result.json",
+        "sha256": "502aea1ec60e6169b8e1ae970a023212fecb08570b56344ec6b86b333994e5f7"
+      },
+      "groups": 50,
+      "serverSha256": "53b6162c91039a2534594264a8200c7d5035e9277e007be2fa78f5b939880cca",
+      "workspace": {
+        "path": "E:/codex-test-materials/xlang-lsp-0185-single-ir-topology-20261203/linux-workspace/result.json",
+        "sha256": "0f5faf58faf968d9ac7aee4cae4e26929b0e57a0b51c1f1f2be454d2bc9641b4"
+      },
+      "workspaceLines": 109256
+    }
+  },
+  "windowsComparison": {
+    "qualification": {
+      "path": "E:/codex-test-materials/xlang-lsp-0185-single-ir-topology-20261203/windows-release-comparison/qualification.json",
+      "sha256": "39c6d68efbc7ba028f039b8d6eb6a3ef25037fe889bfdf1e61faebafcfcaea67"
+    },
+    "raw": {
+      "path": "E:/codex-test-materials/xlang-lsp-0185-single-ir-topology-20261203/windows-release-comparison/benchmark/result.json",
+      "sha256": "c53510f53a33f89751565c88124f3a9cb321101ed18516a243bec8f041ce8420"
+    },
+    "gates": 96,
+    "passedGates": 94,
+    "requests": 1440,
+    "cleanProcessExits": 96,
+    "failed": [
+      {
+        "name": "32-imported-literal/cold/wireP50",
+        "actual": 87.5617,
+        "limit": 85.69680000000001,
+        "passed": false,
+        "baseline": 81.616,
+        "ratio": 1.05
+      },
+      {
+        "name": "512-single-literal/first/wireP50",
+        "actual": 305.0573,
+        "limit": 300.06280499999997,
+        "passed": false,
+        "baseline": 285.7741,
+        "ratio": 1.05
+      }
+    ],
+    "failedPhaseData": {
+      "32-imported-literal/cold": {
+        "pairs": [
+          {
+            "baseline": {
+              "ms": 85.8954,
+              "cpuMs": 93.75,
+              "cycles": 289029230
+            },
+            "candidate": {
+              "ms": 87.6592,
+              "cpuMs": 93.75,
+              "cycles": 288233925
+            }
+          },
+          {
+            "candidate": {
+              "ms": 87.5617,
+              "cpuMs": 78.125,
+              "cycles": 294489125
+            },
+            "baseline": {
+              "ms": 92.4227,
+              "cpuMs": 93.75,
+              "cycles": 313599475
+            }
+          },
+          {
+            "baseline": {
+              "ms": 81.616,
+              "cpuMs": 78.125,
+              "cycles": 279156465
+            },
+            "candidate": {
+              "ms": 98.9014,
+              "cpuMs": 78.125,
+              "cycles": 321007890
+            }
+          },
+          {
+            "candidate": {
+              "ms": 71.3018,
+              "cpuMs": 78.125,
+              "cycles": 245576415
+            },
+            "baseline": {
+              "ms": 78.3969,
+              "cpuMs": 62.5,
+              "cycles": 269474310
+            }
+          }
+        ],
+        "candidateFaster": 2
+      },
+      "512-single-literal/first": {
+        "pairs": [
+          {
+            "baseline": {
+              "ms": 285.7741,
+              "cpuMs": 281.25,
+              "cycles": 959807730
+            },
+            "candidate": {
+              "ms": 305.0573,
+              "cpuMs": 296.875,
+              "cycles": 1025266410
+            }
+          },
+          {
+            "candidate": {
+              "ms": 255.354,
+              "cpuMs": 250.0,
+              "cycles": 834847510
+            },
+            "baseline": {
+              "ms": 272.2205,
+              "cpuMs": 265.625,
+              "cycles": 921525290
+            }
+          },
+          {
+            "baseline": {
+              "ms": 367.0279,
+              "cpuMs": 375.0,
+              "cycles": 1183664580
+            },
+            "candidate": {
+              "ms": 315.4583,
+              "cpuMs": 281.25,
+              "cycles": 995811390
+            }
+          },
+          {
+            "candidate": {
+              "ms": 390.5924,
+              "cpuMs": 390.625,
+              "cycles": 1232000945
+            },
+            "baseline": {
+              "ms": 335.1311,
+              "cpuMs": 312.5,
+              "cycles": 1073164750
+            }
+          }
+        ],
+        "candidateFaster": 2
+      }
+    },
+    "minimumAvailableCommitGiB": 7.878528594970703,
+    "candidateShortImportedHotP95": 25.5811,
+    "largestCacheHitP50": 1.8419,
+    "largeImportedTrailingHot": {
+      "baseline": {
+        "samples": 48,
+        "p50": 1027.98,
+        "p95": 1333.8854,
+        "maximum": 1494.1858
+      },
+      "candidate": {
+        "samples": 48,
+        "p50": 191.0096,
+        "p95": 283.8042,
+        "maximum": 317.6981
+      }
+    }
+  }
+}

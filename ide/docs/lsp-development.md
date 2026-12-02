@@ -1,5 +1,11 @@
 # xlang LSP 长期实施计划
 
+## 复用原生 IR 拓扑预检
+
+拓扑预检已确认父子关系、入边唯一性和从根的可达性。后续逐节点 ABI 校验复用这份证明，省去第二次子节点计数和入度核对。Windows 和 Linux 的原版与候选均通过畸形树、转换 ABI 篡改和已有保护路径的对照。短文件原生校验的配对中位成本分别下降约 4.0% 和 4.3%。Windows 定向 stdio 对照完成 960 次请求，通过全部 16 项门槛。[拓扑复用验收](../../dev/release-materials/provenance/lsp-ir-single-topology-20261203.json)
+
+新候选通过 Windows 的 51 组协议、14 项 IDE 检查和 720 次功能对照，以及 Linux 的 50 组协议检查。两平台通过 109,256 行工作区检查。Windows 正式对照通过 94/96 项。短文件导入场景热编辑 P95 从 26.62 ms 降至 25.58 ms。该场景冷检查 P50 为 87.56 ms，门槛为 85.70 ms。512 函数单文件首次编辑 P50 为 305.06 ms，门槛为 300.06 ms。候选仍处于 `performance-pending`。[正式对照记录](../../dev/release-materials/provenance/lsp-ir-topology-release-comparison-20261203.json)
+
 ## 0.136 候选的完整验收和延迟复测
 
 Windows 通过 51 组 stdio 协议检查、14 项配套 IDE 检查和 720 次功能对照。WSL2 通过 50 组协议检查。两平台均通过 109,256 行、17 个分析根、8 次成员修改和两轮关闭重开的工作区检查。语义着色解码器从配套 IDE 的冻结源码与对象重链，使用与候选 IDE 匹配的 XGE，并核对其文件摘要。
