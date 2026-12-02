@@ -1,0 +1,164 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-02",
+  "sourceBase": "8f5857bc6873260edf2c96732af493476b9cb1ef",
+  "package": "fix",
+  "installedOn": [
+    "win_x64",
+    "linux_x64"
+  ],
+  "externalPublishPerformed": false,
+  "mainlineModified": false,
+  "publicApiOrAbiChanged": false,
+  "productionFilesChanged": true,
+  "status": "G",
+  "closedBlocker": "M1, FIX only, qualified Windows/Linux x64 release tools",
+  "platforms": {
+    "win_x64": {
+      "checks": 80,
+      "aotRuns": 17,
+      "changedInputs": 0,
+      "fingerprintedInputs": 2105,
+      "runtime": [
+        {
+          "path": "release/win_x64/xl.exe",
+          "bytes": 72704,
+          "sha256": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d"
+        },
+        {
+          "path": "release/win_x64/xl.dll",
+          "bytes": 15567872,
+          "sha256": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341"
+        },
+        {
+          "path": "release/win_x64/xlc.dll",
+          "bytes": 21868032,
+          "sha256": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+        }
+      ],
+      "gateReport": {
+        "path": "F:/xlang-validation/fix-qualification-20261202/windows/run_94c5510fbeac4ae7b48301933745120b.json",
+        "bytes": 512242,
+        "sha256": "9014c40d63bc3f76a7a2073644d519be0d299924ff0e07a6aa3f0dfac74c8144"
+      }
+    },
+    "linux_x64": {
+      "checks": 84,
+      "aotRuns": 17,
+      "changedInputs": 0,
+      "asanUbsanLeakCheck": true,
+      "runtime": [
+        {
+          "path": "release/linux_x64/xl",
+          "bytes": 47224,
+          "sha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862"
+        },
+        {
+          "path": "release/linux_x64/libxl.so",
+          "bytes": 16784568,
+          "sha256": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c"
+        },
+        {
+          "path": "release/linux_x64/libxlc.so",
+          "bytes": 22924760,
+          "sha256": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+        }
+      ],
+      "gateReport": {
+        "path": "F:/xlang-validation/fix-qualification-20261202/linux-zqUdRg/xlang-fix-gD0K6r.report.txt",
+        "bytes": 138702,
+        "sha256": "9a512d3be1d6e543b69405efbe6e143ae0aae416b98cd5a5212a2126d5a8e738"
+      },
+      "snapshot": {
+        "path": "F:/xlang-validation/fix-qualification-20261202/linux-zqUdRg/snapshot.sha256",
+        "bytes": 274971,
+        "sha256": "7e390099a032f96714a2f2de5b9aad58a9520b300a1ecb15c77a94e1e4ec5093"
+      },
+      "installedBudgetCheckExit": 0
+    }
+  },
+  "buildBudget": {
+    "fields": 64,
+    "priorMinimumAtLeast": 128,
+    "newSuccessfulBudget": 19,
+    "scope": "same workload, XRT logical allocation fault injection; not production throughput",
+    "priorEvidence": {
+      "path": "F:/xlang-validation/fix-qualification-20261202/prior-budget.json",
+      "bytes": 901,
+      "sha256": "f5e160f2a43661a6254e6b192f138658ced2f9508c1cdb9458e4317ceb8c94b6"
+    }
+  },
+  "removedFullInputSnapshot": true,
+  "sharedPureCWireProvider": true,
+  "sharedHeader": {
+    "path": "release/win_x64/extlibs/_common/xl_value_read_wire.h",
+    "bytes": 3022,
+    "sha256": "00105239b9a8c1abc536c4d201a4e67413b825430c38160e5abcbbb375072b1c"
+  },
+  "originalExample": {
+    "path": "release/win_x64/examples/extlibs/net/fix.xl",
+    "bytes": 719,
+    "sha256": "b88cc83c05162e0aa329f7af47751860f90f5809a69af26691cea5c06cdff1a9"
+  },
+  "packageArchive": {
+    "path": "F:/xlang-validation/fix-qualification-20261202/fix.zip",
+    "bytes": 45420,
+    "sha256": "5854b918dd5ac6d5b6383bfdecc2607452ee2eb738c41b4f4f7ddbe7545aaa80"
+  },
+  "archiveVerified": true,
+  "windowsLinuxPackageIdentical": true,
+  "packagePatch": {
+    "path": "dev/extlibs/fix/qualification-20261202/package.patch",
+    "bytes": 42412,
+    "sha256": "ff777e8889d449b25e3be15808a27055389ca5b8c48032ee2547ac27c78720bd"
+  },
+  "patchReplayVerified": true,
+  "keyPackageFiles": [
+    {
+      "path": "release/win_x64/extlibs/fix/fix_native.c",
+      "bytes": 14716,
+      "sha256": "293007721d04ba4502659ec375b5fb725a0a8d9097d433644875ee190dab1084"
+    },
+    {
+      "path": "release/win_x64/extlibs/fix/fix_wire.c",
+      "bytes": 230,
+      "sha256": "1318e1c9ccfaa73028215cfff72addb0b757cc40f35f7cd3e36dfb32b39741ff"
+    },
+    {
+      "path": "release/win_x64/extlibs/fix/src/fix.xl",
+      "bytes": 2070,
+      "sha256": "c2a45ff5e0a2fb61ba41a3080d8aeedb8f13d4a7baa968d4916da4cc1a42a3f4"
+    },
+    {
+      "path": "release/win_x64/extlibs/fix/xlang.package.json",
+      "bytes": 826,
+      "sha256": "4a692c2f178f1892fd874ecb0add188be6d87c121acea97243f408c318cfcbf7"
+    },
+    {
+      "path": "release/win_x64/extlibs/fix/test/build_views.xl",
+      "bytes": 2191,
+      "sha256": "cdbd10c7f571df08798b645fa29ff46276269412c1d4a2416c6a7c59ef216e28"
+    },
+    {
+      "path": "release/win_x64/extlibs/fix/README.md",
+      "bytes": 16225,
+      "sha256": "f607ce6a51e555c38f1b4ae2f8ba5a778c1cbf03d2a3e7e5d884d23aab81e764"
+    },
+    {
+      "path": "release/win_x64/extlibs/fix/docs/site.html",
+      "bytes": 7611,
+      "sha256": "5e8cb2c9d21e7258e208782aa664b4464bcbf65e2bf1661f29a708e0a007983d"
+    }
+  ],
+  "siteCandidate": {
+    "path": "F:/xlang-validation/fix-qualification-20261202/site/extlibs/fix.html",
+    "bytes": 7611,
+    "sha256": "5e8cb2c9d21e7258e208782aa664b4464bcbf65e2bf1661f29a708e0a007983d"
+  },
+  "documentationOnlyAfterFullGates": true,
+  "ideCatalog": {
+    "importAndFourPublicSignaturesMatchBoth": true,
+    "updated": false,
+    "reason": "No public API change"
+  }
+}

@@ -2,6 +2,17 @@
 
 # FIX 语言数组进入原生 `xvalue*` 后不再是数组
 
+## 2026-12-02 当前结果
+
+原最小源不改，在当前 Windows/Linux x64 的 JIT 与独立程序均通过。
+Windows 旧包已有快照桥接，最小源也通过；本轮用正式读取 ABI 直接借用
+真实语言字段，并核对生成代码没有全量快照调用、64 字段预算、错误后的
+输入寿命和退出码。C 仍只用 XRT 的 wire 值；无需修改主线或猜测私有类型。
+普通包门禁全过，关闭 FIX 的 M1；不代表其他原生容器边界已经修复。
+见 `dev/release-materials/provenance/fix-extension-runtime-20261202.json`。
+
+## 早期记录
+
 2026-11-02校验路径优化后复验：Windows57阶段前56、Linux原生61
 前60通过，原中央build(var fields)仍在第一条数组调用失败。默认
 仍退出1，后续旧语言路径未运行。最小源两平台check/build0、JIT/

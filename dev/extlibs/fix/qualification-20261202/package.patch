@@ -1,0 +1,579 @@
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -3 +3,8 @@
+-## validate不物化字段（2026-11-02）
++## 构帧输入
++
++`build` 直接借用语言数组及其字段字典，也可混合使用 `field` 返回的
++XRT 对象。不复制输入树或输入正文，输出仍独立持有并保持原顺序、
++重复标签和数值格式。测试包含类型化整数字典、混合字段、空字符串、
++失败后修改输入和重试。借用范围有校验与解除成本，构帧仍需要输出缓冲。
++
++## 历史记录：validate 不物化字段（2026-11-02）
+@@ -30 +37 @@
+-近期完整默认门禁与成本结果见根目录
++当时默认门禁与成本结果见根目录
+@@ -73 +80 @@ Windows 预验中的原 C、独立三模块构建、八条实际 cgen 原型、
+-2026-10-25 当前 Windows 发布物复验：C 原生测试通过，XLang 的单字段
++2026-10-25 Windows 发布物复验：C 原生测试通过，XLang 的单字段
+@@ -77,2 +84 @@ Windows 预验中的原 C、独立三模块构建、八条实际 cgen 原型、
+-`../../../dev/extlib_blockers/fix_var_array_projection.md`。以下较早的
+-语言/AOT 通过记录不代表当前发布物已通过完整包级门禁。
++`dev/extlib_blockers/fix_var_array_projection.md`。本节仅保留历史结果。
+@@ -89 +95,2 @@ import fix
+-var fields = [fix.field(35, "D"), fix.field(49, "SENDER"), fix.field(56, "TARGET")]
++var fields = [{"tag": 35, "value": "D"}, fix.field(49, "SENDER"),
++    {"tag": 56, "value": "TARGET"}]
+@@ -134,2 +141,4 @@ C 调用方用 `xrtFree` 释放；`xfix_field`/`xfix_parse` 返回的 `xvalue*`
+-范例为单文件运行显式包含 `fix_native.c`；正式扩展库仍通过包清单将
+-`fix_native.c` 作为独立 C 源文件编译，不应在同一构建中重复加入它。
++单文件 C 范例通过 `fix_wire.c` 使用共享 XRT wire 读取实现。纯 C
++链接可直接编译 `fix_wire.c`；如果程序已提供 wire 读取实现，则以
++`-DXL_VALUE_READ_WIRE_ONLY` 编译 `fix_native.c`，不重复编译 provider。
++该路径只用 XRT 值，不链接语言 DLL。正式语言包按清单选择常驻读取 ABI。
+@@ -137 +146 @@ C 调用方用 `xrtFree` 释放；`xfix_field`/`xfix_parse` 返回的 `xvalue*`
+-在仓库根目录运行默认门禁（不带原 `` 前缀）：
++在仓库根目录运行默认门禁：
+@@ -140,2 +149,2 @@ C 调用方用 `xrtFree` 释放；`xfix_field`/`xfix_parse` 返回的 `xvalue*`
+-powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/fix/test/check.ps1
+-bash release/extlibs/fix/test/check.sh
++powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/fix/test/check.ps1
++bash release/linux_x64/extlibs/fix/test/check.sh
+@@ -146,3 +155,3 @@ bash release/extlibs/fix/test/check.sh
+-门禁先运行原 C、三模块独立构建、新标签矩阵、内存故障、实际原型、
+-五个独立程序，再强制原中央/包内语言数组构帧、分配故障与双语范例。
+-当前会在原中央正例的 M1 处停止，后续未执行项不记通过。
++门禁运行三模块 C 构建、独立标签语料、内存故障、实际原型、JIT 与
++独立程序，保留原数组最小复现和完整双语帧。构帧预算测试从真实语言
++字典数组构建 64 个字段，并在每次故障后用同一输入重试。
+@@ -167 +176 @@ Linux 增加 ASan/UBSan/泄漏检查，独占构建目录与逐阶段日志失
+-以下是原双语构帧门禁与对应日期的历史结果，不能覆盖当前 M1：
++以下是原双语构帧门禁和早期实现记录：
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -23 +23 @@
+-    <p>2026-11-02：parse与validate共用扫描逻辑，只有parse创建结果树。合法报文的原生谓词不再分配字段对象或复制字段值，仍完整检查长度/顺序/标签/校验和；诊断OOM不静默当坏帧。新双语接收校验范例和分配/恢复测试保留原构帧正例，M1数组桥接仍须独立通过，未作整包发布签收。</p>
++    <p>合法报文的原生 <code>validate</code> 不物化字段，仍完整检查长度、顺序、标签和校验和。<code>build</code> 直接借用语言数组与字段字典，不创建输入快照。诊断分配失败仍报告内存错误。</p>
+@@ -72 +72 @@ int main(void)
+-    <p>C 的报文缓冲用 <code>xrtFree</code>，字段与解析结果用 <code>xrtValueRelease</code>。完整 C/XLang 对照范例位于 <code>release/extlibs/fix/examples/</code> 和 <code>release/examples/extlibs/fix.xl</code>。C 范例可从发布目录直接运行 <code>./xl run extlibs/fix/examples/fix_c.c</code>；单文件范例包含原生实现，正式包构建仍将其作为独立源码编译。</p>
++    <p>C 的报文缓冲用 <code>xrtFree</code>，字段与解析结果用 <code>xrtValueRelease</code>。从平台发布目录直接运行 <code>./xl run extlibs/fix/examples/fix_c.c</code>，XLang 对照位于 <code>examples/extlibs/net/fix.xl</code>。纯 C 通过共享 wire 读取实现，不依赖语言 DLL。</p>
+@@ -76 +76 @@ int main(void)
+-    <p>2026-11-02：Windows57阶段前56通过、Linux原生61阶段前60通过，均保留八实际原型、374独立记录、C上限/故障与各九份普通AOT；新五行双语例和完整语言预算过。90场景成本夹具旧56条不物化质量断言未满足、新0，旧新语义记录相同；0/1/64/512/4096字段的合法原生谓词XRT分配由29/36/520/4112/32792变为0，parse分配保持。诊断预算仍有OOM且保留正确错误分类，Linux含ASan/UBSan/泄漏。原中央M1及两平台最小JIT/AOT仍失败，默认门禁1，后续旧语言路径不冒称已执行。</p>
++    <p>门禁保留八个实际 C 原型、374 条独立语法记录、90 个校验成本用例、原语言数组复现及公开双语构帧。测试核对 64 字段构帧分配预算、输入在失败后可重用；原生合法谓词仍有独立零分配测试。</p>
+@@ -78,2 +78,2 @@ int main(void)
+-    <pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/fix/test/check.ps1
+-bash release/extlibs/fix/test/check.sh</code></pre>
++    <pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/fix/test/check.ps1
++bash release/linux_x64/extlibs/fix/test/check.sh</code></pre>
+@@ -81,2 +81 @@ bash release/extlibs/fix/test/check.sh</code></pre>
+-    <p>命令从仓库根目录执行，不带旧 demo6 前缀；需 GCC 与 Python3.10+，可用 CC/PYTHON 指定路径。先验真实三模块独立构建、原 C 边界、新标签边界与双语、八条实际生成原型、五个独立程序，再强制原语言数组构帧正例。Linux 增加 ASan/UBSan/泄漏检查；日志、输入指纹与失败现场保留。当前 Windows 预验最后仍在原中央数组构帧的 M1 处失败，不能把新解析范例或构建成功当作整包验收；最终双平台证据见仓库验收矩阵，本页更新不代表外部官网已部署。</p>
+-    <p>此前 Windows 严格 GCC、C 范例单文件 <code>xl run</code>、C/XLang 边界与双语同输出已通过；Linux 同次覆盖 C ASan/UBSan、C 范例单文件运行、中央及包内 XLang 边界、分配失败，以及 C/XLang 范例逐字节对照。两平台还用独立检查器按报文字节重算 <code>9=BodyLength</code> 与 <code>10=CheckSum</code> 并核对字段顺序，不只依赖本包的 <code>validate</code>；包门禁需要 Python 3。最大应用字段数、逗号小数点区域设置，以及四个公开入口的首次分配失败与恢复已有回归。C 的 <code>validate</code> 在内存不足时保留 XRT 内存错误，其他格式错误仍按谓词返回；XLang 的四个入口将分配失败报告为 <code>MemoryError</code>。当前发布版的最小 XLang 用例在将语言数组传给 <code>fix.build</code> 时抛 <code>ValueError</code>：原生入口未收到预期数组类型；独立 EXE 与完整包级门禁仍待共享 foreign <code>var</code> 容器投影修复后复验。旧版 <code>xl6ValueDataSnapshotV1</code> 缺符号不是当前阻断，历史双语通过记录不能签收本版。详情见包内 README 和阻断复现。</p>
++    <p>命令从仓库根执行，需要 GCC 与 Python 3.10+，Linux 启用 ASan、UBSan 和泄漏检查。独立检查器按报文字节重算 <code>9=BodyLength</code> 和 <code>10=CheckSum</code> 并核对字段顺序，不调用本包的 <code>validate</code>。详见包内 README。</p>
+diff --git a/fix_native.c b/fix_native.c
+--- a/fix_native.c
++++ b/fix_native.c
+@@ -16,0 +17,5 @@
++#ifdef XL_VALUE_READ_WIRE_ONLY
++#include "../_common/xl_value_read_wire.h"
++#else
++#include <xl_value_read.h>
++#endif
+@@ -73 +78 @@ static bool xfix_field_text(xbuffer* pOutput, int64 iTag, xstrview Value)
+-static bool xfix_value_text(const xvalue* pValue, char* aScratch, size_t iCapacity, xstrview* pText)
++static bool xfix_value_text(const XL_ValueBorrowV1* pValue, char* aScratch, size_t iCapacity, xstrview* pText)
+@@ -75,7 +80 @@ static bool xfix_value_text(const xvalue* pValue, char* aScratch, size_t iCapaci
+-    int64 iInt;
+-    uint64 iUInt;
+-    double fFloat;
+-    bool bBool;
+-    if (pValue == NULL) { return false; }
+-    /* XRT Get 是精确读取；不要用失败调用探测类型并留下错误状态。 */
+-    switch (xrtValueType(pValue)) {
++    switch (pValue->kind) {
+@@ -83 +82,2 @@ static bool xfix_value_text(const xvalue* pValue, char* aScratch, size_t iCapaci
+-            return xrtValueGetString(pValue, pText);
++            *pText = pValue->data.text;
++            return true;
+@@ -85,3 +85 @@ static bool xfix_value_text(const xvalue* pValue, char* aScratch, size_t iCapaci
+-            int iLength;
+-            if (!xrtValueGetInt(pValue, &iInt)) return false;
+-            iLength = snprintf(aScratch, iCapacity, "%lld", (long long)iInt);
++            int iLength = snprintf(aScratch, iCapacity, "%lld", (long long)pValue->data.integer);
+@@ -93,3 +91 @@ static bool xfix_value_text(const xvalue* pValue, char* aScratch, size_t iCapaci
+-            int iLength;
+-            if (!xrtValueGetUInt(pValue, &iUInt)) return false;
+-            iLength = snprintf(aScratch, iCapacity, "%llu", (unsigned long long)iUInt);
++            int iLength = snprintf(aScratch, iCapacity, "%llu", (unsigned long long)pValue->data.unsignedInteger);
+@@ -102,2 +98 @@ static bool xfix_value_text(const xvalue* pValue, char* aScratch, size_t iCapaci
+-            if (!xrtValueGetFloat(pValue, &fFloat)) return false;
+-            if (!xrtNumWrite(fFloat, aScratch, iCapacity, &iLength,
++            if (!xrtNumWrite(pValue->data.number, aScratch, iCapacity, &iLength,
+@@ -109,2 +104 @@ static bool xfix_value_text(const xvalue* pValue, char* aScratch, size_t iCapaci
+-            if (!xrtValueGetBool(pValue, &bBool)) return false;
+-            *pText = bBool ? XRT_STR_LITERAL("Y") : XRT_STR_LITERAL("N");
++            *pText = pValue->data.boolean ? XRT_STR_LITERAL("Y") : XRT_STR_LITERAL("N");
+@@ -129,2 +123,3 @@ void* xfix_build(cstr sBeginString, xvalue* pFields)
+-    xbuffer* pBody;
+-    xbuffer* pOutput;
++    XL_ValueReadV1 Fields = {0}, Field = {0};
++    xbuffer* pBody = NULL;
++    xbuffer* pOutput = NULL;
+@@ -132 +126,0 @@ void* xfix_build(cstr sBeginString, xvalue* pFields)
+-    size_t iCount;
+@@ -137 +131 @@ void* xfix_build(cstr sBeginString, xvalue* pFields)
+-    bytes pResult;
++    bytes pResult = NULL;
+@@ -141,2 +135 @@ void* xfix_build(cstr sBeginString, xvalue* pFields)
+-    if (sBeginString == NULL || sBeginString[0] == '\0' || pFields == NULL ||
+-        xrtValueType(pFields) != XVALUE_ARRAY) {
++    if (sBeginString == NULL || sBeginString[0] == '\0' || pFields == NULL) {
+@@ -146,3 +139,9 @@ void* xfix_build(cstr sBeginString, xvalue* pFields)
+-    if (!xfix_text_size(sBeginString, false, &iBeginLength)) return NULL;
+-    iCount = xrtValueCount(pFields);
+-    if (iCount > XFIX_MAX_FIELDS) { xfix_error(XERR_RANGE, "FIX has too many fields"); return NULL; }
++    /* 只借用字段及其字符串槽位，不创建中间数组、字典或字符串。 */
++    if (!xlValueReadBeginV1(xlValueBorrowV1(pFields), &Fields) || Fields.kind != XVALUE_ARRAY) {
++        xerrkind kind = xrtErrorKind(xrtGetError());
++        if (kind == XERR_NONE || kind == XERR_TYPE || kind == XERR_ARGUMENT)
++            xfix_error(XERR_ARGUMENT, "FIX build needs a BeginString and an array of field objects");
++        goto cleanup;
++    }
++    if (!xfix_text_size(sBeginString, false, &iBeginLength)) goto cleanup;
++    if (Fields.count > XFIX_MAX_FIELDS) { xfix_error(XERR_RANGE, "FIX has too many fields"); goto cleanup; }
+@@ -149,0 +149 @@ void* xfix_build(cstr sBeginString, xvalue* pFields)
++    if (pBody == NULL) goto cleanup;
+@@ -151,6 +151,4 @@ void* xfix_build(cstr sBeginString, xvalue* pFields)
+-    if (pBody == NULL || pOutput == NULL) { xrtBufferDestroy(pBody); xrtBufferDestroy(pOutput); return NULL; }
+-    for (i = 0u; i < iCount; ++i) {
+-        xvalue* pField = xrtValueArrayGet(pFields, i);
+-        xvalue* pTag;
+-        xvalue* pValue;
+-        int64 iTag;
++    if (pOutput == NULL) goto cleanup;
++    for (i = 0u; i < Fields.count; ++i) {
++        XL_ValueBorrowV1 Item = xlValueReadAtV1(&Fields, i, NULL);
++        XL_ValueBorrowV1 Tag, Scalar;
+@@ -159,8 +157,10 @@ void* xfix_build(cstr sBeginString, xvalue* pFields)
+-        if (pField == NULL || xrtValueType(pField) != XVALUE_OBJECT ||
+-            (pTag = xrtValueObjectGet(pField, XRT_STR_LITERAL("tag"))) == NULL ||
+-            (pValue = xrtValueObjectGet(pField, XRT_STR_LITERAL("value"))) == NULL ||
+-            !xrtValueGetInt(pTag, &iTag) || iTag == 8 || iTag == 9 || iTag == 10 ||
+-            !xfix_value_text(pValue, aValue, sizeof(aValue), &Value) || !xfix_field_text(pBody, iTag, Value)) {
+-            if (xrtGetError() == NULL) { xfix_error(XERR_VALUE, "FIX body fields need tag and value; tags 8, 9, 10 are generated"); }
+-            xrtBufferDestroy(pBody); xrtBufferDestroy(pOutput); return NULL;
+-        }
++        if (xrtGetError() || !xlValueReadBeginV1(Item, &Field) || Field.kind != XVALUE_OBJECT) goto invalid_field;
++        Tag = xlValueReadFindV1(&Field, XRT_STR_LITERAL("tag"));
++        if (xrtGetError()) goto invalid_field;
++        Scalar = xlValueReadFindV1(&Field, XRT_STR_LITERAL("value"));
++        if (xrtGetError() || (Tag.kind == XVALUE_NULL && Tag.ref == NULL) ||
++            (Scalar.kind == XVALUE_NULL && Scalar.ref == NULL)) goto invalid_field;
++        if (Tag.kind != XVALUE_INT) { xrtSetErrorKind(XERR_TYPE); goto cleanup; }
++        if (Tag.data.integer == 8 || Tag.data.integer == 9 || Tag.data.integer == 10) goto invalid_field;
++        if (!xfix_value_text(&Scalar, aValue, sizeof(aValue), &Value) ||
++            !xfix_field_text(pBody, Tag.data.integer, Value) || !xlValueReadEndV1(&Field)) goto invalid_field;
+@@ -167,0 +168 @@ void* xfix_build(cstr sBeginString, xvalue* pFields)
++    if (!xlValueReadEndV1(&Fields)) goto cleanup;
+@@ -174 +175 @@ void* xfix_build(cstr sBeginString, xvalue* pFields)
+-        xrtBufferDestroy(pBody); xrtBufferDestroy(pOutput); return NULL;
++        goto cleanup;
+@@ -178 +179 @@ void* xfix_build(cstr sBeginString, xvalue* pFields)
+-        xrtBufferDestroy(pBody); xrtBufferDestroy(pOutput); return NULL;
++        goto cleanup;
+@@ -181 +182 @@ void* xfix_build(cstr sBeginString, xvalue* pFields)
+-        xrtBufferDestroy(pBody); xrtBufferDestroy(pOutput); return NULL;
++        goto cleanup;
+@@ -184,2 +185,18 @@ void* xfix_build(cstr sBeginString, xvalue* pFields)
+-    xrtBufferDestroy(pBody);
+-    xrtBufferDestroy(pOutput);
++    goto cleanup;
++invalid_field:
++    {
++        xerrkind kind = xrtErrorKind(xrtGetError());
++        if (kind == XERR_NONE || kind == XERR_TYPE || kind == XERR_ARGUMENT)
++            xfix_error(XERR_VALUE, "FIX body fields need tag and value; tags 8, 9, 10 are generated");
++    }
++cleanup:
++    {
++        /* 清理借用作用域和缓冲区时保留最先发生的错误。 */
++        xerror* failure = xrtTakeError();
++        bool ended = xlValueReadEndV1(&Field);
++        if (!xlValueReadEndV1(&Fields)) ended = false;
++        xrtBufferDestroy(pBody);
++        xrtBufferDestroy(pOutput);
++        if (!ended) { xrtFree(pResult); pResult = NULL; }
++        if (failure) { xrtClearError(); xrtSetErrorTake(failure); }
++    }
+diff --git a/fix_wire.c b/fix_wire.c
+new file mode 100644
+--- /dev/null
++++ b/fix_wire.c
+@@ -0,0 +1,6 @@
++/* 独立 C 范例只使用 XRT 值；同一链接中只提供一份共享 wire 实现。 */
++#ifndef XL_VALUE_READ_WIRE_ONLY
++#define XL_VALUE_READ_WIRE_ONLY
++#define XL_VALUE_READ_WIRE_IMPLEMENTATION
++#endif
++#include "fix_native.c"
+diff --git a/src/fix.xl b/src/fix.xl
+--- a/src/fix.xl
++++ b/src/fix.xl
+@@ -1,2 +0,0 @@
+-// Explicit language-data to XRT wire-data boundary; one owned projection per native call.
+-extern "xl6ForeignDataSnapshotV1" func __fix_wire_data(var value) as var
+@@ -43 +41 @@ export func build(string beginString, var fields) as string
+-    string result = __xl_runtime.takeCstr(__build(beginString, __fix_wire_data(fields)))
++    string result = __xl_runtime.takeCstr(__build(beginString, fields))
+diff --git a/xlang.package.json b/xlang.package.json
+--- a/xlang.package.json
++++ b/xlang.package.json
+@@ -8 +8 @@
+-    "coverage": { "mode": "suite", "tests": ["test/boundaries.xl", "test/limits.xl", "test/allocations.xl", "test/tag_grammar.xl", "test/validate_budget.xl", "examples/validation.xl"] },
++    "coverage": { "mode": "suite", "tests": ["test/boundaries.xl", "test/limits.xl", "test/allocations.xl", "test/tag_grammar.xl", "test/validate_budget.xl", "test/build_views.xl", "examples/validation.xl"] },
+@@ -13,0 +14 @@
++        "runtimeSymbols": ["xlValueBorrowV1", "xlValueReadBeginV1", "xlValueReadEndV1", "xlValueReadAtV1", "xlValueReadFindV1"],
+diff --git a/examples/fix_c.c b/examples/fix_c.c
+--- a/examples/fix_c.c
++++ b/examples/fix_c.c
+@@ -6 +6 @@
+-#include "../fix_native.c"
++#include "../fix_wire.c"
+diff --git a/examples/tag_gate_c.c b/examples/tag_gate_c.c
+--- a/examples/tag_gate_c.c
++++ b/examples/tag_gate_c.c
+@@ -33 +33 @@ int main(void)
+-#include "../fix_native.c"
++#include "../fix_wire.c"
+diff --git a/examples/validation_c.c b/examples/validation_c.c
+--- a/examples/validation_c.c
++++ b/examples/validation_c.c
+@@ -38 +38 @@ int main(void)
+-#include "../fix_native.c"
++#include "../fix_wire.c"
+diff --git a/test/allocations.xl b/test/allocations.xl
+--- a/test/allocations.xl
++++ b/test/allocations.xl
+@@ -38 +38 @@ for which in range(4)
+-        assert fix.validate(frame), "FIX call must recover after allocation failure"
++        assert fix.build("FIX.4.4", fields) == frame and fix.validate(frame), "FIX calls must recover after allocation failure"
+diff --git a/test/build_views.xl b/test/build_views.xl
+new file mode 100644
+--- /dev/null
++++ b/test/build_views.xl
+@@ -0,0 +1,59 @@
++import fix
++
++extern "xrtMemDebugFailAfter" func failAfter(uint64 count) as c_bool
++extern "xrtMemDebugFailTriggered" func failTriggered() as c_bool
++extern "xrtMemDebugFailClear" func failClear()
++
++func main(...) as int
++    dict<int> numeric = {"tag": 38, "value": 100}
++    array<dict<int>> typed = [numeric]
++    assert fix.build("FIX.4.4", typed).contains("38=100\x01"), "typed int slots"
++    var wireField = fix.field(35, "D")
++    var mixed = [wireField, numeric, {"tag": 44, "value": 12.5},
++        {"tag": 43, "value": true}, {"tag": 58, "value": ""}]
++    string frame = fix.build("FIX.4.4", mixed)
++    assert fix.validate(frame) and frame.contains("35=D\x0138=100\x0144=12.5\x0143=Y\x0158=\x01")
++
++    // 第二个字段失败后，两个借用作用域都必须解除。
++    var invalid = {"tag": 58, "value": "bad\0value"}
++    var fields = [wireField, invalid]
++    bool rejected = false
++    try
++        fix.build("FIX.4.4", fields)
++    catch ValueError error
++        rejected = true
++    end
++    assert rejected, "embedded NUL cannot reach the wire"
++    invalid["value"] = "recovered"
++    fields[1] = invalid
++    assert fix.build("FIX.4.4", fields).contains("58=recovered\x01")
++
++    // 先创建并预热真实语言数组，只测 build，不计输入构造。
++    var bulk = []
++    for index in range(64)
++        bulk.append({"tag": 58, "value": "field"})
++    end
++    string expected = fix.build("FIX.4.4", bulk)
++    assert fix.validate(expected)
++    for budget in range(128)
++        string actual = ""
++        bool failed = false
++        assert failAfter(uint64(budget))
++        try
++            actual = fix.build("FIX.4.4", bulk)
++        catch MemoryError error
++            failed = true
++        end
++        bool triggered = failTriggered()
++        failClear()
++        assert failed == triggered
++        assert fix.build("FIX.4.4", bulk) == expected, "recover and retain the same input"
++        if not failed then
++            assert actual == expected and budget < 32, "no per-field allocation"
++            println("fix build view budget:", budget)
++            return 0
++        end
++    end
++    assert false, "64 native fields must build within 128 allocation attempts"
++    return 1
++end
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -1 +1 @@
+-﻿param([switch]$SkipAot)
++param([switch]$SkipAot, [string]$WorkRoot='')
+@@ -3,3 +3,4 @@ $ErrorActionPreference='Stop'
+-$root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
+-$pkg=Join-Path $root 'release/extlibs/fix'
+-$workRoot=Join-Path $root 'build/test/fix_guard'
++$root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
++$pkg=Join-Path $root 'release/win_x64/extlibs/fix'
++if(!$WorkRoot){$WorkRoot=Join-Path $root 'build/test/fix_guard'}
++$workRoot=[IO.Path]::GetFullPath($WorkRoot)
+@@ -17 +18 @@ $cc1=(& $compiler -print-prog-name=cc1).Trim()
+-$xl=Join-Path $root 'release/xl.exe'
++$xl=Join-Path $root 'release/win_x64/xl.exe'
+@@ -21,2 +22,3 @@ $hashes=[ordered]@{}
+-$environment=@{PYTHONDONTWRITEBYTECODE='1';XLANG_PACKAGE_PATH=Join-Path $root 'release/extlibs'}
+-$flags=@('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/extlibs/fix')
++$environment=@{PYTHONDONTWRITEBYTECODE='1';XLANG_PACKAGE_PATH=Join-Path $root 'release/win_x64/extlibs';TMP=$work;TEMP=$work}
++$flags=@('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/win_x64/extlibs/fix','-Irelease/win_x64/include')
++$wireFlags=$flags+@('-DXL_VALUE_READ_WIRE_ONLY')
+@@ -26,3 +28,5 @@ function InputPaths {
+-    Get-ChildItem -LiteralPath $pkg,(Join-Path $root 'release/include') -Recurse -File|ForEach-Object FullName
+-    foreach($p in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/xl.exe','release/xl.dll','release/xlc.dll',
+-        'tools/extlib_smoke_process.ps1','tools/xlir_native_process.ps1','test/cases/extlib_fix.xl','release/examples/extlibs/fix.xl')){Join-Path $root $p}
++    Get-ChildItem -LiteralPath $pkg,(Join-Path $root 'release/win_x64/include') -Recurse -File|ForEach-Object FullName
++    foreach($p in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/win_x64/xl.exe','release/win_x64/xl.dll','release/win_x64/xlc.dll',
++        'tools/extlib_smoke_process.ps1','tools/xlir_native_process.ps1','test/cases/extlib_fix.xl',
++        'dev/extlib_blockers/fix_var_array_projection.xl','release/win_x64/extlibs/_common/xl_value_read_wire.h',
++        'release/win_x64/examples/extlibs/net/fix.xl')){Join-Path $root $p}
+@@ -45 +49 @@ function Records([string]$name,[string]$program,[string[]]$arguments){
+-    $null=Run "$name independent grammar" $python @('release/extlibs/fix/test/check_tag_records.py',$path)
++    $null=Run "$name independent grammar" $python @('release/win_x64/extlibs/fix/test/check_tag_records.py',$path)
+@@ -63,2 +67,2 @@ try {
+-    $null=Run 'public header' $compiler ($flags+@('-x','c','-fsyntax-only','release/extlibs/fix/fix_native.h'))
+-    $null=Run 'manifest syntax' $compiler ($flags+$modules+@('-fsyntax-only','release/extlibs/fix/fix_native.c'))
++    $null=Run 'public header' $compiler ($flags+@('-x','c','-fsyntax-only','release/win_x64/extlibs/fix/fix_native.h'))
++    $null=Run 'manifest syntax' $compiler ($flags+$modules+@('-fsyntax-only','release/win_x64/extlibs/fix/fix_native.c'))
+@@ -66 +70 @@ try {
+-    $null=Run 'three-module independent build' $compiler ($flags+@('-DXRT_IMPLEMENTATION','release/extlibs/fix/examples/fix_c.c')+$links+@('-o',$minimal))
++    $null=Run 'three-module independent build' $compiler ($flags+@('-DXRT_IMPLEMENTATION','release/win_x64/extlibs/fix/examples/fix_c.c')+$links+@('-o',$minimal))
+@@ -68 +72 @@ try {
+-    $null=Run 'independent frame' $python @('release/extlibs/fix/test/check_frame.py',$golden)
++    $null=Run 'independent frame' $python @('release/win_x64/extlibs/fix/test/check_frame.py',$golden)
+@@ -70 +74 @@ try {
+-    $null=Run 'selected XRT compile' $compiler ($flags+@('-c','release/extlibs/fix/test/xrt_runtime.c','-o',$runtime))
++    $null=Run 'selected XRT compile' $compiler ($flags+@('-c','release/win_x64/extlibs/fix/test/xrt_runtime.c','-o',$runtime))
+@@ -72 +76 @@ try {
+-    $null=Run 'legacy C compile' $compiler ($flags+@('release/extlibs/fix/test/test_fix.c','release/extlibs/fix/fix_native.c',$runtime)+$links+@('-o',$legacy))
++    $null=Run 'legacy C compile' $compiler ($wireFlags+@('release/win_x64/extlibs/fix/test/test_fix.c','release/win_x64/extlibs/fix/fix_native.c',$runtime)+$links+@('-o',$legacy))
+@@ -74,2 +78,2 @@ try {
+-    $source='release/extlibs/fix/test/tag_grammar_c.c';$binary=Join-Path $work 'grammar.exe'
+-    $null=Run 'tag grammar compile' $compiler ($flags+@($source,$runtime)+$links+@('-o',$binary))
++    $source='release/win_x64/extlibs/fix/test/tag_grammar_c.c';$binary=Join-Path $work 'grammar.exe'
++    $null=Run 'tag grammar compile' $compiler ($wireFlags+@($source,$runtime)+$links+@('-o',$binary))
+@@ -81 +85 @@ try {
+-    $direct=Run 'legacy direct C example' $xl @('run','release/extlibs/fix/examples/fix_c.c')
++    $direct=Run 'legacy direct C example' $xl @('run','release/win_x64/extlibs/fix/examples/fix_c.c')
+@@ -83 +87 @@ try {
+-    $cExample='release/extlibs/fix/examples/tag_gate_c.c'
++    $cExample='release/win_x64/extlibs/fix/examples/tag_gate_c.c'
+@@ -85 +89 @@ try {
+-    $null=Run 'tag C example compile' $compiler ($flags+@($cExample,$runtime)+$links+@('-o',$example))
++    $null=Run 'tag C example compile' $compiler ($wireFlags+@($cExample,$runtime)+$links+@('-o',$example))
+@@ -89 +93 @@ try {
+-    $language='release/extlibs/fix/examples/tag_gate.xl'
++    $language='release/win_x64/extlibs/fix/examples/tag_gate.xl'
+@@ -91 +95 @@ try {
+-    $boundaries='release/extlibs/fix/test/tag_grammar.xl'
++    $boundaries='release/win_x64/extlibs/fix/test/tag_grammar.xl'
+@@ -93 +97 @@ try {
+-    $costSource='release/extlibs/fix/test/validate_cost_c.c'
++    $costSource='release/win_x64/extlibs/fix/test/validate_cost_c.c'
+@@ -95 +99 @@ try {
+-    $null=Run 'validation cost compile' $compiler ($flags+@($costSource,'release/extlibs/fix/fix_native.c',$runtime)+$links+@('-o',$costBinary))
++    $null=Run 'validation cost compile' $compiler ($wireFlags+@($costSource,'release/win_x64/extlibs/fix/fix_native.c',$runtime)+$links+@('-o',$costBinary))
+@@ -102 +106 @@ try {
+-    $budget='release/extlibs/fix/test/validate_budget.xl'
++    $budget='release/win_x64/extlibs/fix/test/validate_budget.xl'
+@@ -104 +108 @@ try {
+-    $validationC='release/extlibs/fix/examples/validation_c.c';$validationXL='release/extlibs/fix/examples/validation.xl'
++    $validationC='release/win_x64/extlibs/fix/examples/validation_c.c';$validationXL='release/win_x64/extlibs/fix/examples/validation.xl'
+@@ -107 +111 @@ try {
+-    $null=Run 'validation example compile' $compiler ($flags+@($validationC,$runtime)+$links+@('-o',$validationBinary))
++    $null=Run 'validation example compile' $compiler ($wireFlags+@($validationC,$runtime)+$links+@('-o',$validationBinary))
+@@ -113,0 +118 @@ try {
++    if($text -cmatch 'xl6ForeignDataSnapshotV1\('){throw 'FIX build still calls the full snapshot'}
+@@ -123 +128 @@ try {
+-        foreach($input in @($source,$boundaries,$language,$cExample,'release/extlibs/fix/examples/fix_c.c',$costSource,$budget,$validationC,$validationXL)){
++        foreach($input in @($source,$boundaries,$language,$cExample,'release/win_x64/extlibs/fix/examples/fix_c.c',$costSource,$budget,$validationC,$validationXL)){
+@@ -137,2 +142,4 @@ try {
+-    foreach($input in @('test/cases/extlib_fix.xl','release/extlibs/fix/test/boundaries.xl',
+-        'release/extlibs/fix/test/limits.xl','release/extlibs/fix/test/allocations.xl','release/extlibs/fix/test/aot_core.xl','release/examples/extlibs/fix.xl')){
++    foreach($input in @('dev/extlib_blockers/fix_var_array_projection.xl','test/cases/extlib_fix.xl',
++        'release/win_x64/extlibs/fix/test/boundaries.xl','release/win_x64/extlibs/fix/test/limits.xl',
++        'release/win_x64/extlibs/fix/test/allocations.xl','release/win_x64/extlibs/fix/test/build_views.xl',
++        'release/win_x64/extlibs/fix/test/aot_core.xl','release/win_x64/examples/extlibs/net/fix.xl')){
+@@ -140,2 +147,6 @@ try {
+-        if($input -eq 'release/examples/extlibs/fix.xl' -and $output -cne $golden){throw 'Complete bilingual example differs'}
+-        if(!$SkipAot){$target=Join-Path $work 'complete.exe';$null=Run "$input complete build" $xl @('build',$input,'-o',$target);$null=Run "$input complete AOT" $target @()}
++        if($input -eq 'release/win_x64/examples/extlibs/net/fix.xl' -and $output -cne $golden){throw 'Complete bilingual example differs'}
++        if(!$SkipAot){
++            $target=Join-Path $work 'complete.exe'
++            $null=Run "$input complete build" $xl @('build',$input,'-o',$target)
++            if((Run "$input complete AOT" $target @()) -cne $output){throw "JIT/AOT output differs: $input"}
++        }
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -3 +3 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -10,2 +10,4 @@ input_paths() {
+-    find release/extlibs/fix release/include -type f -print0
+-    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so test/cases/extlib_fix.xl release/examples/extlibs/fix.xl
++    find release/linux_x64/extlibs/fix release/linux_x64/include -type f -print0
++    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so \
++        test/cases/extlib_fix.xl release/linux_x64/examples/extlibs/net/fix.xl \
++        dev/extlib_blockers/fix_var_array_projection.xl release/linux_x64/extlibs/_common/xl_value_read_wire.h
+@@ -44,2 +46,2 @@ export ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1
+-export XLANG_PACKAGE_PATH="$root/release/extlibs"
+-flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/extlibs/fix -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -pthread)
++export XLANG_PACKAGE_PATH="$root/release/linux_x64/extlibs"
++flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/linux_x64/extlibs/fix -Irelease/linux_x64/include -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -pthread)
+@@ -47,4 +49,5 @@ compile() { run 180 "$cc" "${flags[@]}" "$@"; }
+-run 10 "$python" -c 'import json,pathlib,re; p=pathlib.Path("release/extlibs/fix"); a=json.loads((p/"xlang.package.json").read_text())["artifact"]["xrtModules"]; b=re.findall(r"^#define (XRT_MODULE_[A-Z_]+)\s*$",(p/"examples/fix_c.c").read_text(),re.M); assert len(a)==3 and sorted(a)==sorted(b)'
+-compile -x c -fsyntax-only release/extlibs/fix/fix_native.h
+-compile -fsyntax-only release/extlibs/fix/fix_native.c
+-compile -DXRT_IMPLEMENTATION release/extlibs/fix/examples/fix_c.c -no-pie -lm -ldl -o "$work/minimal"
++compile_wire() { compile -DXL_VALUE_READ_WIRE_ONLY "$@"; }
++run 10 "$python" -c 'import json,pathlib,re; p=pathlib.Path("release/linux_x64/extlibs/fix"); a=json.loads((p/"xlang.package.json").read_text())["artifact"]["xrtModules"]; b=re.findall(r"^#define (XRT_MODULE_[A-Z_]+)\s*$",(p/"examples/fix_c.c").read_text(),re.M); assert len(a)==3 and sorted(a)==sorted(b)'
++compile -x c -fsyntax-only release/linux_x64/extlibs/fix/fix_native.h
++compile -fsyntax-only release/linux_x64/extlibs/fix/fix_native.c
++compile -DXRT_IMPLEMENTATION release/linux_x64/extlibs/fix/examples/fix_c.c -no-pie -lm -ldl -o "$work/minimal"
+@@ -52,3 +55,3 @@ run 120 "$work/minimal" > "$work/basic.txt"
+-run 30 "$python" release/extlibs/fix/test/check_frame.py "$(cat "$work/basic.txt")"
+-compile -c release/extlibs/fix/test/xrt_runtime.c -o "$work/runtime.o"
+-compile release/extlibs/fix/test/test_fix.c release/extlibs/fix/fix_native.c "$work/runtime.o" -no-pie -lm -ldl -o "$work/legacy"
++run 30 "$python" release/linux_x64/extlibs/fix/test/check_frame.py "$(cat "$work/basic.txt")"
++compile -c release/linux_x64/extlibs/fix/test/xrt_runtime.c -o "$work/runtime.o"
++compile_wire release/linux_x64/extlibs/fix/test/test_fix.c release/linux_x64/extlibs/fix/fix_native.c "$work/runtime.o" -no-pie -lm -ldl -o "$work/legacy"
+@@ -56,2 +59,2 @@ run 120 "$work/legacy"
+-source=release/extlibs/fix/test/tag_grammar_c.c
+-compile "$source" "$work/runtime.o" -no-pie -lm -ldl -o "$work/grammar"
++source=release/linux_x64/extlibs/fix/test/tag_grammar_c.c
++compile_wire "$source" "$work/runtime.o" -no-pie -lm -ldl -o "$work/grammar"
+@@ -62,8 +65,8 @@ run 90 "$work/grammar" --records > "$work/gcc.tsv"
+-run 60 "$python" release/extlibs/fix/test/check_tag_records.py "$work/gcc.tsv"
+-run 120 ./release/xl run "$source" > "$work/direct.txt"; diff -u "$work/grammar.expected" "$work/direct.txt"
+-run 90 ./release/xl run "$source" -- --records > "$work/tcc.tsv"; cmp "$work/gcc.tsv" "$work/tcc.tsv"
+-run 60 "$python" release/extlibs/fix/test/check_tag_records.py "$work/tcc.tsv"
+-run 120 ./release/xl run release/extlibs/fix/examples/fix_c.c > "$work/basic.direct.txt"; diff -u "$work/basic.txt" "$work/basic.direct.txt"
+-c_example=release/extlibs/fix/examples/tag_gate_c.c
+-compile "$c_example" "$work/runtime.o" -no-pie -lm -ldl -o "$work/tag-example"
+-sed 's/\r$//' release/extlibs/fix/examples/tag_gate.expected.txt > "$work/tag.expected"
++run 60 "$python" release/linux_x64/extlibs/fix/test/check_tag_records.py "$work/gcc.tsv"
++run 120 ./release/linux_x64/xl run "$source" > "$work/direct.txt"; diff -u "$work/grammar.expected" "$work/direct.txt"
++run 90 ./release/linux_x64/xl run "$source" -- --records > "$work/tcc.tsv"; cmp "$work/gcc.tsv" "$work/tcc.tsv"
++run 60 "$python" release/linux_x64/extlibs/fix/test/check_tag_records.py "$work/tcc.tsv"
++run 120 ./release/linux_x64/xl run release/linux_x64/extlibs/fix/examples/fix_c.c > "$work/basic.direct.txt"; diff -u "$work/basic.txt" "$work/basic.direct.txt"
++c_example=release/linux_x64/extlibs/fix/examples/tag_gate_c.c
++compile_wire "$c_example" "$work/runtime.o" -no-pie -lm -ldl -o "$work/tag-example"
++sed 's/\r$//' release/linux_x64/extlibs/fix/examples/tag_gate.expected.txt > "$work/tag.expected"
+@@ -71,6 +74,6 @@ run 90 "$work/tag-example" > "$work/tag.c.txt"; diff -u "$work/tag.expected" "$w
+-run 90 ./release/xl run "$c_example" > "$work/tag.direct.txt"; diff -u "$work/tag.expected" "$work/tag.direct.txt"
+-language=release/extlibs/fix/examples/tag_gate.xl; boundaries=release/extlibs/fix/test/tag_grammar.xl
+-run 90 ./release/xl run "$language" > "$work/tag.xl.txt"; diff -u "$work/tag.expected" "$work/tag.xl.txt"
+-run 90 ./release/xl run "$boundaries"
+-cost_source=release/extlibs/fix/test/validate_cost_c.c
+-compile "$cost_source" release/extlibs/fix/fix_native.c "$work/runtime.o" -no-pie -lm -ldl -o "$work/validate-cost"
++run 90 ./release/linux_x64/xl run "$c_example" > "$work/tag.direct.txt"; diff -u "$work/tag.expected" "$work/tag.direct.txt"
++language=release/linux_x64/extlibs/fix/examples/tag_gate.xl; boundaries=release/linux_x64/extlibs/fix/test/tag_grammar.xl
++run 90 ./release/linux_x64/xl run "$language" > "$work/tag.xl.txt"; diff -u "$work/tag.expected" "$work/tag.xl.txt"
++run 90 ./release/linux_x64/xl run "$boundaries"
++cost_source=release/linux_x64/extlibs/fix/test/validate_cost_c.c
++compile_wire "$cost_source" release/linux_x64/extlibs/fix/fix_native.c "$work/runtime.o" -no-pie -lm -ldl -o "$work/validate-cost"
+@@ -79 +82 @@ grep -Eq '^fix validation: 90 cases, [1-9][0-9]* diagnostic OOM, 0 failures$' "$
+-run 120 ./release/xl run "$cost_source" > "$work/cost-direct.txt"
++run 120 ./release/linux_x64/xl run "$cost_source" > "$work/cost-direct.txt"
+@@ -87,3 +90,3 @@ cost_records "$work/cost-gcc.tsv" "$work/validate-cost" --measure
+-cost_records "$work/cost-tcc.tsv" ./release/xl run "$cost_source" -- --measure
+-budget=release/extlibs/fix/test/validate_budget.xl
+-run 90 ./release/xl run "$budget" > "$work/budget.txt"
++cost_records "$work/cost-tcc.tsv" ./release/linux_x64/xl run "$cost_source" -- --measure
++budget=release/linux_x64/extlibs/fix/test/validate_budget.xl
++run 90 ./release/linux_x64/xl run "$budget" > "$work/budget.txt"
+@@ -92,4 +95,4 @@ diff -u "$work/budget.expected" "$work/budget.txt"
+-validation_c=release/extlibs/fix/examples/validation_c.c
+-validation_xl=release/extlibs/fix/examples/validation.xl
+-compile "$validation_c" "$work/runtime.o" -no-pie -lm -ldl -o "$work/validation-example"
+-sed 's/\r$//' release/extlibs/fix/examples/validation.expected.txt > "$work/validation.expected"
++validation_c=release/linux_x64/extlibs/fix/examples/validation_c.c
++validation_xl=release/linux_x64/extlibs/fix/examples/validation.xl
++compile_wire "$validation_c" "$work/runtime.o" -no-pie -lm -ldl -o "$work/validation-example"
++sed 's/\r$//' release/linux_x64/extlibs/fix/examples/validation.expected.txt > "$work/validation.expected"
+@@ -97,3 +100,3 @@ run 90 "$work/validation-example" > "$work/validation-gcc.txt"; diff -u "$work/v
+-run 90 ./release/xl run "$validation_c" > "$work/validation-tcc.txt"; diff -u "$work/validation.expected" "$work/validation-tcc.txt"
+-run 90 ./release/xl run "$validation_xl" > "$work/validation-xl.txt"; diff -u "$work/validation.expected" "$work/validation-xl.txt"
+-run 90 ./release/xl cgen "$language" --emit "$work/probe.c"
++run 90 ./release/linux_x64/xl run "$validation_c" > "$work/validation-tcc.txt"; diff -u "$work/validation.expected" "$work/validation-tcc.txt"
++run 90 ./release/linux_x64/xl run "$validation_xl" > "$work/validation-xl.txt"; diff -u "$work/validation.expected" "$work/validation-xl.txt"
++run 90 ./release/linux_x64/xl cgen "$language" --emit "$work/probe.c"
+@@ -100,0 +104,4 @@ grep -q 'xl6_xrt_take_cstr(' "$work/probe.c"
++if grep -q 'xl6ForeignDataSnapshotV1(' "$work/probe.c"; then
++    printf 'FIX build still calls the full snapshot\n' >&2
++    exit 1
++fi
+@@ -103 +110 @@ grep -oE 'xfix_[a-z_]+[(]' "$work/abi.decls" | tr -d '(' | sort -u > "$work/abi.
+-sed -nE 's/^extern "(xfix_[a-z_]+)".*/\1/p' release/extlibs/fix/src/fix.xl | sort -u > "$work/abi.expected"
++sed -nE 's/^extern "(xfix_[a-z_]+)".*/\1/p' release/linux_x64/extlibs/fix/src/fix.xl | sort -u > "$work/abi.expected"
+@@ -108 +115 @@ index=0
+-for input in "$source" "$boundaries" "$language" "$c_example" release/extlibs/fix/examples/fix_c.c "$cost_source" "$budget" "$validation_c" "$validation_xl"; do
++for input in "$source" "$boundaries" "$language" "$c_example" release/linux_x64/extlibs/fix/examples/fix_c.c "$cost_source" "$budget" "$validation_c" "$validation_xl"; do
+@@ -110 +117 @@ for input in "$source" "$boundaries" "$language" "$c_example" release/extlibs/fi
+-    run 120 ./release/xl build "$input" -o "$binary"; run 90 "$binary" > "$work/aot-$index.txt"
++    run 120 ./release/linux_x64/xl build "$input" -o "$binary"; run 90 "$binary" > "$work/aot-$index.txt"
+@@ -112 +119 @@ for input in "$source" "$boundaries" "$language" "$c_example" release/extlibs/fi
+-        */tag_grammar_c.c) diff -u "$work/grammar.expected" "$work/aot-$index.txt"; run 90 "$binary" --records > "$work/aot.tsv"; cmp "$work/gcc.tsv" "$work/aot.tsv"; run 60 "$python" release/extlibs/fix/test/check_tag_records.py "$work/aot.tsv" ;;
++        */tag_grammar_c.c) diff -u "$work/grammar.expected" "$work/aot-$index.txt"; run 90 "$binary" --records > "$work/aot.tsv"; cmp "$work/gcc.tsv" "$work/aot.tsv"; run 60 "$python" release/linux_x64/extlibs/fix/test/check_tag_records.py "$work/aot.tsv" ;;
+@@ -121,5 +128,9 @@ done
+-for input in test/cases/extlib_fix.xl release/extlibs/fix/test/boundaries.xl release/extlibs/fix/test/limits.xl \
+-    release/extlibs/fix/test/allocations.xl release/extlibs/fix/test/aot_core.xl release/examples/extlibs/fix.xl; do
+-    run 120 ./release/xl run "$input" > "$work/complete.txt"
+-    if [[ $input == release/examples/extlibs/fix.xl ]]; then diff -u "$work/basic.txt" "$work/complete.txt"; fi
+-    run 120 ./release/xl build "$input" -o "$work/complete"; run 90 "$work/complete"
++for input in dev/extlib_blockers/fix_var_array_projection.xl test/cases/extlib_fix.xl \
++    release/linux_x64/extlibs/fix/test/boundaries.xl release/linux_x64/extlibs/fix/test/limits.xl \
++    release/linux_x64/extlibs/fix/test/allocations.xl release/linux_x64/extlibs/fix/test/build_views.xl \
++    release/linux_x64/extlibs/fix/test/aot_core.xl release/linux_x64/examples/extlibs/net/fix.xl; do
++    run 120 ./release/linux_x64/xl run "$input" > "$work/complete.txt"
++    if [[ $input == release/linux_x64/examples/extlibs/net/fix.xl ]]; then diff -u "$work/basic.txt" "$work/complete.txt"; fi
++    run 120 ./release/linux_x64/xl build "$input" -o "$work/complete"
++    run 90 "$work/complete" > "$work/complete.aot.txt"
++    diff -u "$work/complete.txt" "$work/complete.aot.txt"
+diff --git a/test/tag_grammar_c.c b/test/tag_grammar_c.c
+--- a/test/tag_grammar_c.c
++++ b/test/tag_grammar_c.c
+@@ -138 +138 @@ int main(int argc, char** argv)
+-#include "../fix_native.c"
++#include "../fix_wire.c"
+diff --git a/test/validate_cost_c.c b/test/validate_cost_c.c
+--- a/test/validate_cost_c.c
++++ b/test/validate_cost_c.c
+@@ -156 +156 @@ int main(int argc, char** argv)
+-#include "../fix_native.c"
++#include "../fix_wire.c"
+diff --git a/test/xrt_runtime.c b/test/xrt_runtime.c
+--- a/test/xrt_runtime.c
++++ b/test/xrt_runtime.c
+@@ -7,0 +8,3 @@
++
++#define XL_VALUE_READ_WIRE_IMPLEMENTATION
++#include "../../_common/xl_value_read_wire.h"

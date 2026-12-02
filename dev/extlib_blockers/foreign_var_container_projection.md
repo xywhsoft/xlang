@@ -2,6 +2,11 @@
 
 # 当前源码的 var 容器传入原生扩展失败
 
+2026-12-02 fix：原 M1 构帧最小源和中央用例在当前 Windows/Linux x64
+的 JIT、独立程序通过，旧包中的快照路径在 Windows 也能构帧。
+此次改为公开借用视图，直接读取真实字段数组，不做整树投影或扫描私有类型。
+只关闭本包，见 `dev/release-materials/provenance/fix-extension-runtime-20261202.json`。
+
 2026-12-02 vcard：生产包原有公开借用视图不改。原最小源
 `dev/extlib_blockers/vcard_var_object_projection.xl` 与完整的语言字典
 创建范例在 Windows/Linux x64 的 JIT、独立程序均通过；保留嵌套、
