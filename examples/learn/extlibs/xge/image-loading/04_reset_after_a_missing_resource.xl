@@ -1,0 +1,35 @@
+// 运行 xl run examples/learn/extlibs/xge/image-loading/04_reset_after_a_missing_resource.xl
+// 需要 XGE 3.0.0（ABI 2）和同版原生依赖。预期依次输出 true、true、true、true。
+// 先请求存在的资源。比较等待状态、失败标记和 reset 后的初始状态。
+
+import xge
+
+func main(...) as int
+    bytes png = xge.encodeImagePng(1, 1, b"\xca\x80\x40\xff")
+    xge.addResourceProvider("lesson", func(xge.ResourcePath path, xge.ResourceOutput output) as c_int
+        if path.text != "lesson://pixel" then
+            return xge.XGE_ERROR_FILE_NOT_FOUND
+        end
+        output.set(png)
+        return xge.XGE_OK
+    end)
+    try
+        auto request = xge.createImageLoad()
+        try
+            request.start("lesson://missing")
+            println(request.poll() == xge.XGE_ASYNC_FAILED)
+            println(request.info().result == xge.XGE_ERROR_FILE_NOT_FOUND)
+            request.reset()
+            println(request.poll() == xge.XGE_ASYNC_PENDING)
+            request.start("lesson://pixel")
+            request.throwIfFailed()
+            println(request.poll() == xge.XGE_ASYNC_READY)
+        finally
+            request.close()
+        end
+    finally
+        xge.resourceProviderClear()
+        xge.unit()
+    end
+    return 0
+end

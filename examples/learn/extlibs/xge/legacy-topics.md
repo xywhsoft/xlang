@@ -32,6 +32,7 @@
 | `image_io.xl` | [在内存中读取 PNG 尺寸](18_read_png_dimensions_in_memory.xl)、[解码后取得像素副本](19_keep_decoded_pixels_after_close.xl) | 原版将 PNG 写到当前目录后读回，请从可写目录运行。 |
 | `image_pixels.xl` | [关闭图像后读取像素副本](19_keep_decoded_pixels_after_close.xl) | 原版还演示回调内的像素视图和可复用的缓冲区。 |
 | `image_alpha.xl` | [预乘半透明像素的颜色分量](20_premultiply_pixel_channels.xl) | 原版还检查图像的预乘标志。 |
+| `async_image.xl` | [查看就绪状态](image-loading/01_observe_a_ready_image_request.xl)、[登记回调](image-loading/02_register_completion_before_start.xl)、[轮询文件](image-loading/03_poll_an_image_file_with_a_bound.xl) | 原版通过内存资源提供一个 TGA 像素，并打印回调和图像尺寸。 |
 
 ## 帧、纹理与渲染
 
@@ -47,6 +48,10 @@
 | `offscreen_context.xl` | [隐藏上下文绘制](28_clear_without_a_visible_window.xl)（Windows）、[通过桌面后端读回离屏目标](30_read_clear_color_from_a_target.xl) | 原版在 Windows 使用隐藏 OpenGL 窗口，在 Linux 需要编译启用 EGL 的包。 |
 | `egl_context.xl` | [先核对包中编译的 EGL 能力](25_query_render_backend_capabilities.xl) | 原版需要具备 EGL 能力的包和系统驱动。当前两套发行包运行时给出缺少 EGL 的提示。 |
 | `textured_quad.xl` | [把小纹理画进离屏目标](32_draw_a_texture_into_a_target.xl) | 原版为三角形带传入四个顶点，可以分别修改每点的坐标与纹理坐标。 |
+| `async_texture.xl` | [查看上传前的纹理](image-loading/06_inspect_a_texture_before_gpu_upload.xl)、[在帧中上传](image-loading/07_flush_a_queued_texture_in_a_frame.xl)、[读回绘制的像素](image-loading/08_read_an_uploaded_pixel_from_a_target.xl) | 原版在一个桌面帧中刷新并绘制纹理。 |
+| `nine_patch.xl` | [比较拉伸与平铺](image-loading/09_compare_stretching_and_tiling_a_panel.xl) | 原版并排绘制两块面板，在有限帧数后自动退出。 |
+| `shader_preamble.xl` | [按顺序拼接 UV 辅助函数](image-loading/10_place_uv_helpers_after_the_shader_version.xl) | 原版打印完整的片元着色器源码。 |
+| `zeroed_gpu_buffer.xl` | [核对索引缓冲区的字节范围](image-loading/11_bound_an_update_to_the_size_of_an_index_buffer.xl) | 原版以字节容量创建缓冲区，再写入三个 16 位索引。 |
 
 ## 输入、场景与宿主
 

@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/xge/image-loading/10_place_uv_helpers_after_the_shader_version.xl
+// 需要 XGE 3.0.0（ABI 2）和同版原生依赖。预期输出 true 和 true。
+// 将采样坐标换成 xgeMaterialUV1，核对 main 中哪一个辅助函数被调用。本课只组装源码。
+
+import xge
+
+func main(...) as int
+    string preamble = "#version 330 core\n" + xge.XGE_GLSL_MATERIAL_UV
+    string body = ("in vec2 uv;\nuniform sampler2D overlay;\nout vec4 color;\n" +
+        "void main(){color=texture(overlay,xgeMaterialUV2(uv));}\n")
+    string source = preamble + body
+    println(string.startsWith(source, "#version 330 core\nuniform vec4"))
+    println(source.contains("texture(overlay,xgeMaterialUV2(uv))"))
+    return 0
+end

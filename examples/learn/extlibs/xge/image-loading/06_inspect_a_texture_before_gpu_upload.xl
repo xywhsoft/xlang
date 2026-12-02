@@ -1,0 +1,39 @@
+// 运行 xl run examples/learn/extlibs/xge/image-loading/06_inspect_a_texture_before_gpu_upload.xl
+// 需要 XGE 3.0.0（ABI 2）和同版原生依赖。预期依次输出 true、0、4、ff8040ff。
+// 更换 PNG 颜色。本课在 CPU 上读取已解码的纹理，并查看驻留状态。
+
+import xge
+
+func main(...) as int
+    bytes png = xge.encodeImagePng(1, 1, b"\xff\x80\x40\xff")
+    xge.addResourceProvider("lesson", func(xge.ResourcePath path, xge.ResourceOutput output) as c_int
+        output.set(png)
+        return xge.XGE_OK
+    end)
+    try
+        auto request = xge.createTextureLoad()
+        try
+            request.start("lesson://pixel")
+            request.throwIfFailed()
+            println(request.poll() == xge.XGE_ASYNC_READY)
+            auto texture = request.take()
+            try
+                auto storage = texture.storageInfo()
+                println(int(storage.bResident))
+                println(int(storage.iCpuBytes))
+                auto pixels = Buffer()
+                assert pixels.resize(4)
+                texture.readPixels(pixels)
+                println(pixels.hex())
+            finally
+                texture.close()
+            end
+        finally
+            request.close()
+        end
+    finally
+        xge.resourceProviderClear()
+        xge.unit()
+    end
+    return 0
+end

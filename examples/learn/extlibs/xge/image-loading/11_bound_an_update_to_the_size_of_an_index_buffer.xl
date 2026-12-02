@@ -1,0 +1,24 @@
+// 运行 xl run examples/learn/extlibs/xge/image-loading/11_bound_an_update_to_the_size_of_an_index_buffer.xl
+// 需要 XGE 3.0.0（ABI 2）和同版原生依赖。预期输出 6 和 true。
+// 把第二次写入的偏移改为 4。三个 16 位索引占六个字节，update 按字节定位。
+
+import xge
+
+func main(...) as int
+    auto indices = xge.createGpuBuffer(xge.XGE_BUFFER_INDEX, xge.XGE_BUFFER_DYNAMIC, c_int(6))
+    try
+        indices.update(4, Buffer.fromHex("0200"))
+        println(int(indices.size))
+        bool rejected = false
+        try
+            indices.update(6, Buffer.fromHex("0300"))
+        catch Error
+            rejected = true
+        end
+        println(rejected)
+    finally
+        indices.close()
+        xge.unit()
+    end
+    return 0
+end

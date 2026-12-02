@@ -1,0 +1,40 @@
+// 运行 xl run examples/learn/extlibs/xge/image-loading/03_poll_an_image_file_with_a_bound.xl
+// 需要 XGE 3.0.0（ABI 2）、同版原生依赖和可写临时目录。预期输出 a06030ff。
+// 修改 PNG 中一个像素。读文件时轮询请求，超过等待次数就报错并清理。
+
+import xge
+
+func main(...) as int
+    string work = dir.temp(prefix = "xlang-xge-image-")
+    auto previous = xge.asyncThreadingGet()
+    try
+        string filename = path.join(work, "card.png")
+        assert file.writeBytes(filename, xge.encodeImagePng(1, 1, b"\xa0\x60\x30\xff"))
+        xge.asyncThreadingSet(c_int(1))
+        auto request = xge.createImageLoad()
+        try
+            request.start(filename)
+            for attempt in range(2000)
+                if request.poll() != xge.XGE_ASYNC_LOADING then
+                    break
+                end
+                xge.sleep(c_uint(1))
+            end
+            request.throwIfFailed()
+            assert request.poll() == xge.XGE_ASYNC_READY, "image load did not finish within the polling limit"
+            auto image = request.take()
+            try
+                println(codec.hexEncode(image.pixels()))
+            finally
+                image.close()
+            end
+        finally
+            request.close()
+        end
+    finally
+        xge.asyncThreadingSet(previous)
+        xge.unit()
+        assert dir.delete(work)
+    end
+    return 0
+end

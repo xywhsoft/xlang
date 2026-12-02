@@ -1,0 +1,34 @@
+// 运行 xl run examples/learn/extlibs/xge/image-loading/02_register_completion_before_start.xl
+// 需要 XGE 3.0.0（ABI 2）和同版原生依赖。预期依次输出 before callback after 和 true。
+// 更换回调追加的文字。这个内存提供器在 start 返回前就交出结果。
+
+import xge
+
+func main(...) as int
+    bytes png = xge.encodeImagePng(1, 1, b"\xff\x80\x40\xff")
+    xge.addResourceProvider("lesson", func(xge.ResourcePath path, xge.ResourceOutput output) as c_int
+        output.set(png)
+        return xge.XGE_OK
+    end)
+    try
+        auto request = xge.createImageLoad()
+        try
+            string order = "before"
+            request.onComplete(func() as c_int
+                order += " callback"
+                return xge.XGE_OK
+            end)
+            request.start("lesson://pixel")
+            order += " after"
+            request.throwIfFailed()
+            println(order)
+            println(request.info().hasResult)
+        finally
+            request.close()
+        end
+    finally
+        xge.resourceProviderClear()
+        xge.unit()
+    end
+    return 0
+end

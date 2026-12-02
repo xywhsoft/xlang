@@ -1,0 +1,66 @@
+// 运行 xl run examples/learn/extlibs/xge/image-loading/09_compare_stretching_and_tiling_a_panel.xl
+// 需要 XGE 3.0.0（ABI 2）和桌面图形后端。窗口在一帧后退出。预期输出 true 和 false。
+// 把第二次绘制的平铺模式改为拉伸。比较边缘与中间区域的像素。
+
+import xge
+
+func drawRows(xge.Texture texture) as bytes
+    auto target = xge.createRenderTarget(8, 2)
+    try
+        auto pass = xge.createPass(target)
+        try
+            auto style = xge.ninePatchStyleDefault()
+            style.fX1 = c_float(0.25)
+            style.fX2 = c_float(0.75)
+            style.fY1 = c_float(0)
+            style.fY2 = c_float(1)
+            xge.Rect row
+            row.fX = c_float(0)
+            row.fY = c_float(0)
+            row.fW = c_float(8)
+            row.fH = c_float(1)
+            pass.begin()
+            try
+                texture.drawNinePatch(style, row)
+                style.iMode = xge.XGE_NINE_PATCH_TILE
+                row.fY = c_float(1)
+                texture.drawNinePatch(style, row)
+            finally
+                pass.finish()
+            end
+            return target.readPixels()
+        finally
+            pass.close()
+        end
+    finally
+        target.close()
+    end
+end
+
+func main(...) as int
+    xge.init(160, 120, "Stretch and tile")
+    try
+        xge.run(func() as c_int
+            auto texture = xge.createTexture(4, 1, Buffer.fromHex("ffff00ffff0000ff0000ffff00ff00ff"))
+            try
+                auto sampler = texture.sampler
+                sampler.iMinFilter = xge.XGE_FILTER_NEAREST
+                sampler.iMagFilter = xge.XGE_FILTER_NEAREST
+                texture.setSampler(sampler)
+                string pixels = codec.hexEncode(drawRows(texture))
+                string stretchRow = string.slice(pixels, 0, 64)
+                string tileRow = string.slice(pixels, 64, 64)
+                println(string.startsWith(stretchRow, "ffff00ff") and string.startsWith(tileRow, "ffff00ff") and
+                    string.endsWith(stretchRow, "00ff00ff") and string.endsWith(tileRow, "00ff00ff"))
+                println(stretchRow == tileRow)
+            finally
+                texture.close()
+            end
+            return c_int(1)
+        end)
+    finally
+        xge.setFrameCallback(null)
+        xge.unit()
+    end
+    return 0
+end

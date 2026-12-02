@@ -1,0 +1,34 @@
+// 运行 xl run examples/learn/extlibs/xge/image-loading/01_observe_a_ready_image_request.xl
+// 需要 XGE 3.0.0（ABI 2）和同版原生依赖。预期输出 true、true、ff8040ff。
+// 改动像素的绿色通道，比较解码结果。样本从内存提供，不创建窗口。
+
+import xge
+
+func main(...) as int
+    bytes png = xge.encodeImagePng(1, 1, b"\xff\x80\x40\xff")
+    xge.addResourceProvider("lesson", func(xge.ResourcePath path, xge.ResourceOutput output) as c_int
+        output.set(png)
+        return xge.XGE_OK
+    end)
+    try
+        auto request = xge.createImageLoad()
+        try
+            request.start("lesson://pixel")
+            request.throwIfFailed()
+            println(request.poll() == xge.XGE_ASYNC_READY)
+            println(request.info().hasResult)
+            auto image = request.take()
+            try
+                println(codec.hexEncode(image.pixels()))
+            finally
+                image.close()
+            end
+        finally
+            request.close()
+        end
+    finally
+        xge.resourceProviderClear()
+        xge.unit()
+    end
+    return 0
+end

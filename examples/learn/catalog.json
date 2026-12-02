@@ -5799,6 +5799,119 @@
         "graphics": "desktop"
       },
       {
+        "path": "extlibs/xge/image-loading/01_observe_a_ready_image_request.xl",
+        "title": "查看内存图像请求的就绪状态",
+        "stdout": "true\ntrue\nff8040ff\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/image-loading/02_register_completion_before_start.xl",
+        "title": "在开始加载前登记完成回调",
+        "stdout": "before callback after\ntrue\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/image-loading/03_poll_an_image_file_with_a_bound.xl",
+        "title": "以有限次数轮询文件图像请求",
+        "stdout": "a06030ff\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/image-loading/04_reset_after_a_missing_resource.xl",
+        "title": "在请求的资源缺失后重置并重试",
+        "stdout": "true\ntrue\ntrue\ntrue\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/image-loading/05_keep_the_image_after_closing_the_request.xl",
+        "title": "关闭请求后继续读取已经取走的图像",
+        "stdout": "false\nda8240ff\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/image-loading/06_inspect_a_texture_before_gpu_upload.xl",
+        "title": "在 GPU 上传前读取纹理的驻留状态和像素",
+        "stdout": "true\n0\n4\nff8040ff\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/image-loading/07_flush_a_queued_texture_in_a_frame.xl",
+        "title": "在帧回调中完成排队的纹理上传",
+        "stdout": "0\n1\n1\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/xge/image-loading/08_read_an_uploaded_pixel_from_a_target.xl",
+        "title": "读回上传后绘制到离屏目标的像素",
+        "stdout": "ffe040ff\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/xge/image-loading/09_compare_stretching_and_tiling_a_panel.xl",
+        "title": "比较九宫格面板的拉伸和平铺",
+        "stdout": "true\nfalse\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/xge/image-loading/10_place_uv_helpers_after_the_shader_version.xl",
+        "title": "在 GLSL 版本声明后添加 UV 辅助函数",
+        "stdout": "true\ntrue\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/image-loading/11_bound_an_update_to_the_size_of_an_index_buffer.xl",
+        "title": "核对索引缓冲区的字节更新边界",
+        "stdout": "6\ntrue\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
         "path": "extlibs/xge/fonts/01_create_a_font_from_memory.xl",
         "title": "用内存中的字体面创建指定像素尺寸的实例",
         "stdout": "20\n",

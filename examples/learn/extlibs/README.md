@@ -579,6 +579,8 @@ CoAP 课例使用单段路径。当前发行包对多段路径不断增加选项
 - [把小纹理画进离屏目标](xge/32_draw_a_texture_into_a_target.xl)
 - [使用隐藏上下文清除离屏目标](xge/28_clear_without_a_visible_window.xl)（Windows，需支持 OpenGL 3.3 核心上下文）
 
+[XGE 图像、纹理与绘制](xge/image-loading/README.md)从请求就绪、回调与所有权开始，逐步练习上传、读回和九宫格。
+
 前四课需要可用的桌面图形后端，窗口会自动退出。Linux 的 XGE 发行包可通过桌面窗口创建渲染环境，再绘制到离屏目标。Linux 发行包当前未启用 EGL；在无桌面环境下使用带 GLX、Mesa 的 Xvfb 可验收桌面课程。[Mesa 软件渲染环境变量](https://docs.mesa3d.org/envvars.html)
 
 从仓库根目录启用渲染课验收。用 `--lesson` 选择一课，可重复指定。
