@@ -556,6 +556,8 @@ Windows 完整 IDE 联调复验通过 13 项检查，功能矩阵通过 720 次�
 
 同一配套候选的 Windows 正式对照完成 1,440 次请求，通过 94/96 项。32 函数导入样例的冷检查和首次编辑的往返中位数分别为 72.42 和 16.36 ms，对应门槛为 69.46 和 14.77 ms。同版本校准在系统可用提交额度降到 4.25 GiB 后中断，90 个进程的 1,350 次请求已通过续跑记录校验。随包状态为 `performance-pending`。[调用层级配套性能验收](../../dev/release-materials/provenance/lsp-call-pair-performance-20261202.json)
 
+同版本校准续跑后完成 96 个进程、1,440 次请求，720 对分析工作计数一致。84 项指标中有 42 项通过，41 项往返时延和 1 项 CPU 指标超过门槛。对同一 32 函数导入样例各做 120 次定向复测，候选对照通过 8/8 项，同版本通过 2/7 项。正式矩阵和定向复测分别留存，随包状态仍为 `performance-pending`。[校准续跑与小型导入复测](../../dev/release-materials/provenance/lsp-call-pair-calibration-resume-20261202.json)
+
 两平台的随包版本和候选各完成 24 轮编辑、关闭和重开。每组核对 288 次请求和 96 次光标查询失效通知，每轮关闭后的诊断根均归零。第 17 至 24 轮关闭时，Windows 私有提交内存的中位数从 790.47 降至 404.34 MiB，Linux 私有驻留内存的中位数从 582.51 降至 568.44 MiB。[正式性能与编辑会话复验](../../dev/release-materials/provenance/lsp-entry-declaration-release-qualification-20261202.json)
 
 ### 标准插入提示
