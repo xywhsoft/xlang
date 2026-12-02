@@ -1,6 +1,40 @@
 # XLang 容器到 C var 的投影阻断
 
-## 当前主工作区复验（2026-11-02）
+## 2026-12-03：普通字典可投影，日期身份不能
+
+Windows 当前发布包使用原样写出器。最小字典源和中央用例均
+`check/build` 退出 0、JIT/AOT 退出 1，报根值不是 dict。
+隔离副本只让 `stringify/save` 调用公共数据投影
+`xl6ForeignDataSnapshotV1`：最小源 JIT/AOT 均通过，原中央用例
+继续运行到 `TOML date constructor` 断言才失败。生成 C 确认实际
+调用了该桥。该副本未安装。
+
+[独立复现](toml_datetime_wire_snapshot.xl)直接导入未修改的包，
+不依赖隔离副本。构造器和解析返回的日期在投影前都可识别；
+投影后普通字段仍在，但独立日期与嵌套日期均失去其 XRT 类型身份。
+Windows 和 Linux x64 均 `check/build` 退出 0、JIT/AOT 退出 1：
+
+```text
+direct date tag:  false
+nested date tag:  false
+AssertionError: snapshot cannot preserve TOML date identity
+```
+
+在隔离副本的 Windows JIT/AOT 下，原生日期
+`created = 2026-07-16` 因此会写成 `[created]` 与多个字段。
+这是候选修法改变了 TOML 数据合同，不是它已经改善发布版。普通数据
+快照没有承诺保留特定扩展的类型身份，不能据此要求所有快照保留元数据。
+本次 Windows 基线与候选、Linux 独立复现日志位于
+`F:/xlang-validation/toml-current-baseline-20261203`。
+
+后续优先让 C/XLang 共用同一写出器，通过公开、线性只读游标遍历
+对象结构，并向写出器保留日期叶子的原生身份；同一能力还可用于 netrc。
+现有 native dict 的 `At(index)` 每次从头迭代，不能用它做全表遍历。
+不要识别私有容器指针、把同名普通字段当作日期标签，或绕过配额做
+全树复制。验收需覆盖普通同形表、四种日期类别、嵌套表和表数组、
+写出失败不替换旧文件、各类限额及逐点 OOM。M1 仍开，未改主线。
+
+## 历史复验（2026-11-02）
 
 Windows 默认门 72 阶段、Linux 默认门 73 阶段，除最后原中央
 `test/cases/extlib_toml.xl` 外均通过；均在语言字典传入写出器时

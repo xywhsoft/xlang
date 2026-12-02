@@ -1,0 +1,16 @@
+import toml
+
+extern "xl6ForeignDataSnapshotV1" func wireData(var value) as var
+
+func main(...) as int
+    var date = toml.localDate(2026, 7, 16)
+    var parsed = toml.parse("created = 2026-07-16\n")
+    assert toml.isLocalDate(date) and toml.isLocalDate(parsed["created"]), "date controls"
+    var doc = {"created": date}
+    var projected = wireData(doc)
+    assert projected["created"]["year"] == 2026, "snapshot retains fields"
+    println("direct date tag: ", toml.isLocalDate(wireData(date)))
+    println("nested date tag: ", toml.isLocalDate(projected["created"]))
+    assert toml.isLocalDate(projected["created"]), "snapshot cannot preserve TOML date identity"
+    return 0
+end
