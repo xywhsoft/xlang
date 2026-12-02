@@ -1,0 +1,25 @@
+// 运行 xl run examples/learn/extlibs/rabbitmq/04_distinguish_empty_body_from_no_delivery.xl
+// 需要 RabbitMQ 扩展 2.0.0 和独立的本机消息代理，连接条件见同目录 README.md。
+// 预期逐行输出 0、true。把发送的正文改成 b"x"，核对长度和下一次查询。
+
+import rabbitmq
+
+func main(...) as int
+    int port = int(env.get("XLANG_RABBIT_PORT") ?? "5672")
+    string queue = env.get("XLANG_RABBIT_QUEUE") ?? ("xlang-lesson-" + id.make().toString())
+    auto connection = rabbitmq.connect("127.0.0.1", port,
+        env.get("XLANG_RABBIT_USER") ?? "guest", env.get("XLANG_RABBIT_PASSWORD") ?? "guest")
+    try
+        connection.declareExclusiveQueue(queue)
+        connection.publish(queue, b"")
+        auto received = connection.get(queue)
+        if received == null then throw RuntimeError "Expected a message with an empty body" end
+        println(int(received.body.length))
+        connection.ack(received.tag)
+
+        println(connection.get(queue) == null)
+    finally
+        connection.close()
+    end
+    return 0
+end

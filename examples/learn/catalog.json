@@ -12712,6 +12712,94 @@
       "localService": "rabbitmq"
     },
     {
+      "path": "extlibs/rabbitmq/03_keep_a_zero_byte_in_a_message.xl",
+      "title": "传递含零字节的正文",
+      "stdout": "3\n410042\n",
+      "extension": {
+        "name": "rabbitmq",
+        "version": "2.0.0",
+        "abiVersion": "1"
+      },
+      "localService": "rabbitmq"
+    },
+    {
+      "path": "extlibs/rabbitmq/04_distinguish_empty_body_from_no_delivery.xl",
+      "title": "区分零字节消息与没有交付",
+      "stdout": "0\ntrue\n",
+      "extension": {
+        "name": "rabbitmq",
+        "version": "2.0.0",
+        "abiVersion": "1"
+      },
+      "localService": "rabbitmq"
+    },
+    {
+      "path": "extlibs/rabbitmq/05_read_messages_in_publish_order.xl",
+      "title": "按发布顺序读取同一队列",
+      "stdout": "tea\nrice\ntrue\n",
+      "extension": {
+        "name": "rabbitmq",
+        "version": "2.0.0",
+        "abiVersion": "1"
+      },
+      "localService": "rabbitmq"
+    },
+    {
+      "path": "extlibs/rabbitmq/06_keep_a_message_body_after_closing.xl",
+      "title": "关闭连接后读取已取得的正文",
+      "stdout": "tea\n",
+      "extension": {
+        "name": "rabbitmq",
+        "version": "2.0.0",
+        "abiVersion": "1"
+      },
+      "localService": "rabbitmq"
+    },
+    {
+      "path": "extlibs/rabbitmq/07_use_an_exclusive_queue_from_its_owner.xl",
+      "title": "从两个连接核对独占队列的归属",
+      "stdout": "true\ntea\n",
+      "extension": {
+        "name": "rabbitmq",
+        "version": "2.0.0",
+        "abiVersion": "1"
+      },
+      "localService": "rabbitmq"
+    },
+    {
+      "path": "extlibs/rabbitmq/08_redeclare_an_exclusive_queue_after_close.xl",
+      "title": "关闭所有者后重新声明并核对队列内容",
+      "stdout": "true\n",
+      "extension": {
+        "name": "rabbitmq",
+        "version": "2.0.0",
+        "abiVersion": "1"
+      },
+      "localService": "rabbitmq"
+    },
+    {
+      "path": "extlibs/rabbitmq/09_recover_from_invalid_queue_name.xl",
+      "title": "拒绝无效队列名并继续使用当前连接",
+      "stdout": "RabbitMQ queue must have a name of 1 to 255 bytes\ntrue\n",
+      "extension": {
+        "name": "rabbitmq",
+        "version": "2.0.0",
+        "abiVersion": "1"
+      },
+      "localService": "rabbitmq"
+    },
+    {
+      "path": "extlibs/rabbitmq/10_ack_equal_delivery_tags_on_their_own_channels.xl",
+      "title": "在各自的通道确认数值相同的交付标签",
+      "stdout": "true\ntrue\ntrue\n",
+      "extension": {
+        "name": "rabbitmq",
+        "version": "2.0.0",
+        "abiVersion": "1"
+      },
+      "localService": "rabbitmq"
+    },
+    {
       "path": "extlibs/redis/01_encode_ping.xl",
       "title": "把 Redis 的 PING 命令编码成 RESP",
       "stdout": "PING encoded\n",

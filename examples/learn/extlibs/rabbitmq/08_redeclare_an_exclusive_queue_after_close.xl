@@ -1,0 +1,54 @@
+// 运行 xl run examples/learn/extlibs/rabbitmq/08_redeclare_an_exclusive_queue_after_close.xl
+// 需要 RabbitMQ 扩展 2.0.0 和独立的本机消息代理，连接条件见同目录 README.md。
+// 预期逐行输出 true。在第二个连接声明后发一条消息，再判断队列是否为空。
+
+import rabbitmq
+
+func connectLocal(int port) as rabbitmq.Connection
+    return rabbitmq.connect("127.0.0.1", port,
+        env.get("XLANG_RABBIT_USER") ?? "guest", env.get("XLANG_RABBIT_PASSWORD") ?? "guest")
+end
+
+func newQueueIsEmpty(int port, string queue) as bool
+    // 代理收到连接断开后才会删除旧队列。若仍被占用，就用新连接重试。
+    for attempt in range(50)
+        auto connection = connectLocal(port)
+        try
+            bool declared = false
+            try
+                connection.declareExclusiveQueue(queue)
+                declared = true
+            catch RuntimeError error
+                if not string.startsWith(error.message, "AMQP channel error 405:") then throw RuntimeError error.message end
+            end
+            if declared then
+                auto received = connection.get(queue)
+                if received == null then return true end
+                connection.ack(received.tag)
+                return false
+            end
+        finally
+            connection.close()
+        end
+        time.sleep(20)
+    end
+    throw RuntimeError "The original RabbitMQ queue still belongs to another connection"
+end
+
+func main(...) as int
+    int port = int(env.get("XLANG_RABBIT_PORT") ?? "5672")
+    string queue = env.get("XLANG_RABBIT_QUEUE") ?? ("xlang-lesson-" + id.make().toString())
+    auto first = connectLocal(port)
+    try
+        first.declareExclusiveQueue(queue)
+        first.publish(queue, b"old message")
+        // 留下一条已经交付且待确认的消息，再关闭其独占队列的所有者。
+        auto received = first.get(queue)
+        if received == null then throw RuntimeError "Expected an old message" end
+    finally
+        first.close()
+    end
+
+    println(newQueueIsEmpty(port, queue))
+    return 0
+end

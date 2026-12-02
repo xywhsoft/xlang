@@ -1,0 +1,70 @@
+{
+  "schema": "xlang-curriculum-acceptance-summary-1",
+  "originalSchema": 1,
+  "curriculum": "examples/learn",
+  "date": "2026-12-03",
+  "batch": 103,
+  "previousReceipt": "dev/release-materials/provenance/example-curriculum-batch-104-20261203.json",
+  "externalPublishPerformed": false,
+  "qualifiedLessonsRetainedFromPreviousReceipt": {
+    "win_x64": 1342,
+    "linux_x64": 893
+  },
+  "newLessonsRetested": {
+    "win_x64": 10,
+    "linux_x64": 10
+  },
+  "newWindowsLessons": [],
+  "newPortableLessons": [
+    "extlibs/rabbitmq/03_keep_a_zero_byte_in_a_message.xl",
+    "extlibs/rabbitmq/04_distinguish_empty_body_from_no_delivery.xl",
+    "extlibs/rabbitmq/05_read_messages_in_publish_order.xl",
+    "extlibs/rabbitmq/06_keep_a_message_body_after_closing.xl",
+    "extlibs/rabbitmq/07_use_an_exclusive_queue_from_its_owner.xl",
+    "extlibs/rabbitmq/08_redeclare_an_exclusive_queue_after_close.xl",
+    "extlibs/rabbitmq/09_recover_from_invalid_queue_name.xl",
+    "extlibs/rabbitmq/10_ack_equal_delivery_tags_on_their_own_channels.xl"
+  ],
+  "linuxRegressionLessons": [],
+  "runnerSourceSha256": "10fe8d5f61c0d8cbe2c45b47d241e865b73b94ca3014577b33c8d61970baec39",
+  "inventorySourceSha256": "e445570a7715ed09bc040509f3985fc0914fa2b39508d00da9ad1a1e39f5164b",
+  "exerciseResults": {
+    "win_x64": {
+      "exercises": 8,
+      "check": {
+        "passed": 8,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 8,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 8,
+        "failed": 0
+      }
+    },
+    "linux_x64": {
+      "exercises": 8,
+      "check": {
+        "passed": 8,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 8,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 8,
+        "failed": 0
+      }
+    }
+  },
+  "originalReport": {
+    "path": "dev/release-materials/provenance/example-curriculum-batch-105-20261203.json",
+    "gitBlob": "1915b883dc1903141177d462eee0f6003a1e96fe",
+    "bytes": 1228677,
+    "sha256": "66dbf12edfa5c62ad3ace1a3eb0499b5ad9bb35b91d85d3d1dc5495b12d8b66e",
+    "materialsIndex": "dev/release-materials/curriculum-acceptance-materials-index.json"
+  }
+}

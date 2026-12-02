@@ -1,0 +1,42 @@
+// 运行 xl run examples/learn/extlibs/rabbitmq/07_use_an_exclusive_queue_from_its_owner.xl
+// 需要 RabbitMQ 扩展 2.0.0 和独立的本机消息代理，连接条件见同目录 README.md。
+// 预期逐行输出 true、tea。把访客声明的队列名改为 queue + "-visitor"，观察第一行。
+
+import rabbitmq
+
+func connectLocal(int port) as rabbitmq.Connection
+    return rabbitmq.connect("127.0.0.1", port,
+        env.get("XLANG_RABBIT_USER") ?? "guest", env.get("XLANG_RABBIT_PASSWORD") ?? "guest")
+end
+
+func main(...) as int
+    int port = int(env.get("XLANG_RABBIT_PORT") ?? "5672")
+    string queue = env.get("XLANG_RABBIT_QUEUE") ?? ("xlang-lesson-" + id.make().toString())
+    auto owner = connectLocal(port)
+    try
+        owner.declareExclusiveQueue(queue)
+        owner.publish(queue, b"tea")
+
+        auto visitor = connectLocal(port)
+        try
+            bool locked = false
+            try
+                visitor.declareExclusiveQueue(queue)
+            catch RuntimeError error
+                if not string.startsWith(error.message, "AMQP channel error 405:") then throw RuntimeError error.message end
+                locked = true
+            end
+            println(locked)
+        finally
+            visitor.close()
+        end
+
+        auto received = owner.get(queue)
+        if received == null then throw RuntimeError "Expected the owner's message" end
+        println(encoding.decodeUtf8(received.body))
+        owner.ack(received.tag)
+    finally
+        owner.close()
+    end
+    return 0
+end

@@ -1,0 +1,46 @@
+// 运行 xl run examples/learn/extlibs/rabbitmq/10_ack_equal_delivery_tags_on_their_own_channels.xl
+// 需要 RabbitMQ 扩展 2.0.0 和独立的本机消息代理，连接条件见同目录 README.md。
+// 预期逐行输出 true、true、true。让第一个连接先收发并确认一条额外消息，再比较交付标签。
+
+import rabbitmq
+
+func connectLocal(int port) as rabbitmq.Connection
+    return rabbitmq.connect("127.0.0.1", port,
+        env.get("XLANG_RABBIT_USER") ?? "guest", env.get("XLANG_RABBIT_PASSWORD") ?? "guest")
+end
+
+func fetch(rabbitmq.Connection connection, string queue, bytes payload) as rabbitmq.Delivery
+    connection.publish(queue, payload)
+    auto received = connection.get(queue)
+    if received == null then throw RuntimeError "Expected a queued message" end
+    return received
+end
+
+func main(...) as int
+    int port = int(env.get("XLANG_RABBIT_PORT") ?? "5672")
+    string queue = env.get("XLANG_RABBIT_QUEUE") ?? ("xlang-lesson-" + id.make().toString())
+    auto left = connectLocal(port)
+    try
+        auto right = connectLocal(port)
+        try
+            string otherQueue = queue + "-right"
+            left.declareExclusiveQueue(queue)
+            right.declareExclusiveQueue(otherQueue)
+
+            auto first = fetch(left, queue, b"tea")
+            auto second = fetch(right, otherQueue, b"rice")
+            println(first.tag == second.tag)
+
+            // 每个连接各有一个通道。确认时同时用对通道和标签。
+            right.ack(second.tag)
+            left.ack(first.tag)
+            println(left.get(queue) == null)
+            println(right.get(otherQueue) == null)
+        finally
+            right.close()
+        end
+    finally
+        left.close()
+    end
+    return 0
+end

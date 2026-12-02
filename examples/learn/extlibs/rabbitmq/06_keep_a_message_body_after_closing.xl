@@ -1,0 +1,28 @@
+// 运行 xl run examples/learn/extlibs/rabbitmq/06_keep_a_message_body_after_closing.xl
+// 需要 RabbitMQ 扩展 2.0.0 和独立的本机消息代理，连接条件见同目录 README.md。
+// 预期逐行输出 tea。改动发布内容，观察连接关闭后读到的值。
+
+import rabbitmq
+
+func download(int port, string queue) as rabbitmq.Delivery
+    auto connection = rabbitmq.connect("127.0.0.1", port,
+        env.get("XLANG_RABBIT_USER") ?? "guest", env.get("XLANG_RABBIT_PASSWORD") ?? "guest")
+    try
+        connection.declareExclusiveQueue(queue)
+        connection.publish(queue, b"tea")
+        auto received = connection.get(queue)
+        if received == null then throw RuntimeError "Expected one message" end
+        connection.ack(received.tag)
+        return received
+    finally
+        connection.close()
+    end
+end
+
+func main(...) as int
+    int port = int(env.get("XLANG_RABBIT_PORT") ?? "5672")
+    string queue = env.get("XLANG_RABBIT_QUEUE") ?? ("xlang-lesson-" + id.make().toString())
+    auto received = download(port, queue)
+    println(encoding.decodeUtf8(received.body))
+    return 0
+end

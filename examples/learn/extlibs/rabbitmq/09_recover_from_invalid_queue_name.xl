@@ -1,0 +1,24 @@
+// 运行 xl run examples/learn/extlibs/rabbitmq/09_recover_from_invalid_queue_name.xl
+// 需要 RabbitMQ 扩展 2.0.0 和独立的本机消息代理，连接条件见同目录 README.md。
+// 预期逐行输出 RabbitMQ queue must have a name of 1 to 255 bytes、true。把空名称换成含零字节的 "bad\0name"，核对诊断。
+
+import rabbitmq
+
+func main(...) as int
+    int port = int(env.get("XLANG_RABBIT_PORT") ?? "5672")
+    string queue = env.get("XLANG_RABBIT_QUEUE") ?? ("xlang-lesson-" + id.make().toString())
+    auto connection = rabbitmq.connect("127.0.0.1", port,
+        env.get("XLANG_RABBIT_USER") ?? "guest", env.get("XLANG_RABBIT_PASSWORD") ?? "guest")
+    try
+        try
+            connection.declareExclusiveQueue("")
+        catch ValueError error
+            println(error.message)
+        end
+        connection.declareExclusiveQueue(queue)
+        println(connection.get(queue) == null)
+    finally
+        connection.close()
+    end
+    return 0
+end

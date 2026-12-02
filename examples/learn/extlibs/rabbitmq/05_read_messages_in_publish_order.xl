@@ -1,0 +1,28 @@
+// 运行 xl run examples/learn/extlibs/rabbitmq/05_read_messages_in_publish_order.xl
+// 需要 RabbitMQ 扩展 2.0.0 和独立的本机消息代理，连接条件见同目录 README.md。
+// 预期逐行输出 tea、rice、true。交换两次发布的先后，核对读取顺序。
+
+import rabbitmq
+
+func main(...) as int
+    int port = int(env.get("XLANG_RABBIT_PORT") ?? "5672")
+    string queue = env.get("XLANG_RABBIT_QUEUE") ?? ("xlang-lesson-" + id.make().toString())
+    auto connection = rabbitmq.connect("127.0.0.1", port,
+        env.get("XLANG_RABBIT_USER") ?? "guest", env.get("XLANG_RABBIT_PASSWORD") ?? "guest")
+    try
+        connection.declareExclusiveQueue(queue)
+        connection.publish(queue, b"tea")
+        connection.publish(queue, b"rice")
+
+        for i in range(2)
+            auto received = connection.get(queue)
+            if received == null then throw RuntimeError "Expected two queued messages" end
+            println(encoding.decodeUtf8(received.body))
+            connection.ack(received.tag)
+        end
+        println(connection.get(queue) == null)
+    finally
+        connection.close()
+    end
+    return 0
+end

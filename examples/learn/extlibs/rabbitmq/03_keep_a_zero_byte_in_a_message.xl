@@ -1,0 +1,26 @@
+// 运行 xl run examples/learn/extlibs/rabbitmq/03_keep_a_zero_byte_in_a_message.xl
+// 需要 RabbitMQ 扩展 2.0.0 和独立的本机消息代理，连接条件见同目录 README.md。
+// 预期逐行输出 3、410042。在零字节后追加字母 C，再比较字节数和十六进制。
+
+import rabbitmq
+
+func main(...) as int
+    int port = int(env.get("XLANG_RABBIT_PORT") ?? "5672")
+    string queue = env.get("XLANG_RABBIT_QUEUE") ?? ("xlang-lesson-" + id.make().toString())
+    auto connection = rabbitmq.connect("127.0.0.1", port,
+        env.get("XLANG_RABBIT_USER") ?? "guest", env.get("XLANG_RABBIT_PASSWORD") ?? "guest")
+    try
+        connection.declareExclusiveQueue(queue)
+        bytes payload = b"A\0B"
+        connection.publish(queue, payload)
+
+        auto received = connection.get(queue)
+        if received == null then throw RuntimeError "Expected a binary message" end
+        println(int(received.body.length))
+        println(codec.hexEncode(received.body))
+        connection.ack(received.tag)
+    finally
+        connection.close()
+    end
+    return 0
+end
