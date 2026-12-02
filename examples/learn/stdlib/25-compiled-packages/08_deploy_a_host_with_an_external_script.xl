@@ -1,0 +1,14 @@
+// 构建 xl build examples/learn/stdlib/25-compiled-packages/08_deploy_a_host_with_an_external_script.xl
+// 需要 Windows 或 Linux x64 的 xlang 0.6.2，构建时从本章 packages 查找源码包。
+// 用本章 README 的独立程序命令运行。
+// 预期输出 cells=42。改动配套脚本中的列数，再从同一目录启动宿主。
+
+import xlang
+import lesson_shelf
+
+func main(...) as int
+    auto engine = xlang.Context()
+    assert engine.importPackage(xlang.compiledPackage("lesson_shelf")), engine.lastError
+    assert engine.runFile("read_shelf.xl"), engine.lastError
+    return 0
+end

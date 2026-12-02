@@ -1,0 +1,19 @@
+// 构建 xl build examples/learn/stdlib/25-compiled-packages/05_register_a_package_in_each_context.xl
+// 需要 Windows 或 Linux x64 的 xlang 0.6.2，构建时从本章 packages 查找源码包。
+// 用本章 README 的独立程序命令运行。
+// 预期输出 true、false。在第二个 Context 注册同一个包，再比较。
+
+import xlang
+import lesson_shelf
+
+func main(...) as int
+    auto first = xlang.Context()
+    auto second = xlang.Context()
+    auto package = xlang.compiledPackage("lesson_shelf")
+    assert first.importPackage(package), first.lastError
+
+    string script = "import lesson_shelf\nassert lesson_shelf.cells(uint64(2), uint64(3)) == uint64(6)\n"
+    println(first.run(script))
+    println(second.run(script))
+    return 0
+end

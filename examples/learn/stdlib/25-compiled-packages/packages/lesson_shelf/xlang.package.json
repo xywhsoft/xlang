@@ -1,0 +1,19 @@
+{
+  "format": "xlang-package-1",
+  "name": "lesson_shelf",
+  "version": "1.0.0",
+  "abiVersion": "1",
+  "artifact": {
+    "kind": "source",
+    "xlSources": [
+      "shelf.xl"
+    ],
+    "cSources": [
+      "shelf.c"
+    ],
+    "xrtModules": []
+  },
+  "dependencies": [],
+  "links": [],
+  "loadlibs": []
+}

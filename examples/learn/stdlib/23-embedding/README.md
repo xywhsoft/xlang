@@ -24,3 +24,5 @@
 `compileString` 的 `0` 表示编译成功。`run` 返回 C 程序自己的结果。内存文件课在结束时清除动态 VFS 挂载。独立程序课用 `tcc.EXE` 生成文件，通过 `process.cmd` 启动并核对它的退出码。
 
 [Windows 原版嵌入与 C 互操作范例](legacy-windows.md)
+
+需要让子脚本调用宿主已经编译的包时，继续学习[预编译包](../25-compiled-packages/README.md)。

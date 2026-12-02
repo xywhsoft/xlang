@@ -1,0 +1,17 @@
+// 构建 xl build examples/learn/stdlib/25-compiled-packages/07_import_the_registered_package_in_the_script.xl
+// 需要 Windows 或 Linux x64 的 xlang 0.6.2，构建时从本章 packages 查找源码包。
+// 用本章 README 的独立程序命令运行。
+// 预期输出 false、true。在第一个片段补上 import 后重试。
+
+import xlang
+import lesson_shelf
+
+func main(...) as int
+    auto engine = xlang.Context()
+    assert engine.importPackage(xlang.compiledPackage("lesson_shelf")), engine.lastError
+
+    string check = "assert lesson_shelf.cells(uint64(2), uint64(4)) == uint64(8)\n"
+    println(engine.run(check))
+    println(engine.run("import lesson_shelf\n" + check))
+    return 0
+end

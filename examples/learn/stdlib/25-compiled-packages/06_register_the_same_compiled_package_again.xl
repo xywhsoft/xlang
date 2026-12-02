@@ -1,0 +1,19 @@
+// 构建 xl build examples/learn/stdlib/25-compiled-packages/06_register_the_same_compiled_package_again.xl
+// 需要 Windows 或 Linux x64 的 xlang 0.6.2，构建时从本章 packages 查找源码包。
+// 用本章 README 的独立程序命令运行。
+// 预期输出 1、2。省略第二次注册，再比较状态是否连续。
+
+import xlang
+import lesson_shelf
+
+func main(...) as int
+    auto engine = xlang.Context()
+    auto package = xlang.compiledPackage("lesson_shelf")
+    string script = "import lesson_shelf\nprintln(lesson_shelf.next())\n"
+
+    assert engine.importPackage(package), engine.lastError
+    assert engine.run(script), engine.lastError
+    assert engine.importPackage(package), engine.lastError
+    assert engine.run(script), engine.lastError
+    return 0
+end

@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/25-compiled-packages/02_call_a_c_function_from_a_source_package.xl
+// 需要 Windows 或 Linux x64 的 xlang 0.6.2，构建时从本章 packages 查找源码包。
+
+// 预期输出 42。把货架改成 4 行 5 列，再计算格子数。
+
+import lesson_shelf
+
+// 签名使用 uint64，对应包内 C 实现的 uint64_t。
+println(lesson_shelf.cells(uint64(6), uint64(7)))

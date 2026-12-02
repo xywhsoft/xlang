@@ -19,6 +19,7 @@ CROSSWALKS = {
         'stdlib': 'stdlib/legacy-topics.md',
         'apps': 'stdlib/legacy-apps.md',
         'embedding': 'stdlib/23-embedding/legacy-windows.md',
+        'embedded_package': 'stdlib/25-compiled-packages/legacy-windows.md',
         'foundation': 'stdlib/24-runtime-foundations/legacy-windows.md',
         'feature_suite': 'language/regression-topics.md',
         'extlibs': 'extlibs/legacy-topics.md',
@@ -258,6 +259,7 @@ def main():
             'otherPlatforms': sorted({item['path'] for item in lessons} - selected),
             'localServices': {item['path']: item['localService'] for item in eligible if 'localService' in item},
             'graphics': {item['path']: item['graphics'] for item in eligible if 'graphics' in item},
+            'aotOnly': sorted(item['path'] for item in eligible if item.get('examplePackage', {}).get('aotOnly')),
             'packageInputFailures': package_failures,
         }
         report['legacyCrosswalk'] = legacy_coverage(report['legacyExamples'], mappings, selected - package_failures.keys())

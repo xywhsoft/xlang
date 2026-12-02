@@ -1471,6 +1471,87 @@
         "stderr": ""
       },
       {
+        "path": "stdlib/25-compiled-packages/01_call_an_exported_source_package_function.xl",
+        "title": "从源码包调用导出的 xlang 函数",
+        "stdout": "1\n2\n",
+        "stderr": "",
+        "examplePackage": {
+          "name": "lesson_shelf"
+        }
+      },
+      {
+        "path": "stdlib/25-compiled-packages/02_call_a_c_function_from_a_source_package.xl",
+        "title": "从源码包调用 C 实现",
+        "stdout": "42\n",
+        "stderr": "",
+        "examplePackage": {
+          "name": "lesson_shelf"
+        }
+      },
+      {
+        "path": "stdlib/25-compiled-packages/03_register_a_compiled_package_with_a_context.xl",
+        "title": "注册预编译包并在脚本中导入",
+        "stdout": "42\n",
+        "stderr": "",
+        "examplePackage": {
+          "name": "lesson_shelf",
+          "aotOnly": true
+        }
+      },
+      {
+        "path": "stdlib/25-compiled-packages/04_share_package_state_between_host_and_script.xl",
+        "title": "观察宿主和脚本共享包状态",
+        "stdout": "1\n2\n3\n",
+        "stderr": "",
+        "examplePackage": {
+          "name": "lesson_shelf",
+          "aotOnly": true
+        }
+      },
+      {
+        "path": "stdlib/25-compiled-packages/05_register_a_package_in_each_context.xl",
+        "title": "在不同 Context 中分别注册包",
+        "stdout": "true\nfalse\n",
+        "stderr": "",
+        "examplePackage": {
+          "name": "lesson_shelf",
+          "aotOnly": true
+        }
+      },
+      {
+        "path": "stdlib/25-compiled-packages/06_register_the_same_compiled_package_again.xl",
+        "title": "重复注册同一个预编译包",
+        "stdout": "1\n2\n",
+        "stderr": "",
+        "examplePackage": {
+          "name": "lesson_shelf",
+          "aotOnly": true
+        }
+      },
+      {
+        "path": "stdlib/25-compiled-packages/07_import_the_registered_package_in_the_script.xl",
+        "title": "在脚本中显式导入已注册包",
+        "stdout": "false\ntrue\n",
+        "stderr": "",
+        "examplePackage": {
+          "name": "lesson_shelf",
+          "aotOnly": true
+        }
+      },
+      {
+        "path": "stdlib/25-compiled-packages/08_deploy_a_host_with_an_external_script.xl",
+        "title": "只部署宿主程序和外部脚本",
+        "stdout": "cells=42\n",
+        "stderr": "",
+        "examplePackage": {
+          "name": "lesson_shelf",
+          "aotOnly": true,
+          "scripts": [
+            "read_shelf.xl"
+          ]
+        }
+      },
+      {
         "path": "extlibs/argon2/01_verify_password_record.xl",
         "title": "验证 Argon2 密码记录",
         "stdout": "true\nfalse\n",

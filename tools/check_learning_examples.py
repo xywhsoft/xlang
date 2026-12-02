@@ -27,6 +27,24 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def example_package_files(chapter, name):
+    package = chapter / 'packages' / name
+    manifest = package / 'xlang.package.json'
+    metadata = json.loads(manifest.read_text(encoding='utf-8'))
+    artifact = metadata.get('artifact', {})
+    if metadata.get('name') != name or artifact.get('kind') != 'source':
+        raise ValueError(f'Invalid source package fixture: {manifest}')
+    files = [manifest]
+    for key, suffix in (('xlSources', '.xl'), ('cSources', '.c')):
+        for relative in artifact.get(key, ()):
+            path = Path(relative)
+            source = package / path
+            if path.name != relative or path.suffix != suffix or not source.resolve().is_relative_to(package.resolve()):
+                raise ValueError(f'Invalid {key} entry in {manifest}: {relative}')
+            files.append(source)
+    return files
+
+
 def load_catalog():
     catalog = json.loads((SOURCE / 'catalog.json').read_text(encoding='utf-8'))
     if catalog['schema'] != 1:
@@ -49,6 +67,18 @@ def load_catalog():
             raise ValueError(f'Unknown local service for {path}: {lesson["localService"]}')
         if 'graphics' in lesson and lesson['graphics'] not in GRAPHICS_PREREQUISITES:
             raise ValueError(f'Unknown graphics prerequisite for {path}: {lesson["graphics"]}')
+        if 'examplePackage' in lesson:
+            package = lesson['examplePackage']
+            if (not isinstance(package, dict) or package.keys() - {'name', 'aotOnly', 'scripts'}
+                    or not isinstance(package.get('name'), str) or not re.fullmatch(r'[a-z][a-z0-9_]*', package['name'])
+                    or not isinstance(package.get('aotOnly', False), bool) or 'extension' in lesson or 'host' in lesson):
+                raise ValueError(f'Invalid examplePackage for {path}: {package}')
+            support.update(file.relative_to(SOURCE) for file in example_package_files(SOURCE / path.parent, package['name']))
+            scripts = package.get('scripts', [])
+            if not isinstance(scripts, list) or any(not isinstance(name, str) or Path(name).name != name
+                                                   or Path(name).suffix != '.xl' for name in scripts):
+                raise ValueError(f'Invalid examplePackage scripts for {path}: {scripts}')
+            support.update(path.parent / name for name in scripts)
         if not lesson['stdout'].endswith('\n'):
             raise ValueError(f'Expected output must end with a newline: {path}')
         stderr = lesson.get('stderr', '')
@@ -195,6 +225,15 @@ def update_runtime_index(runtime):
             '从[运行基础课程](../learn/stdlib/24-runtime-foundations/README.md)分步练习。'
             '按[原版范例对照](../learn/stdlib/24-runtime-foundations/legacy-windows.md)查找对应短课。',
             '(../learn/stdlib/24-runtime-foundations/legacy-windows.md)',
+        )
+
+    legacy_packages = root / 'embedded_package/README.md'
+    if legacy_packages.is_file():
+        add_index_entry(
+            legacy_packages,
+            '从[编译包课程](../learn/stdlib/25-compiled-packages/README.md)分步练习。'
+            '按[原版范例对照](../learn/stdlib/25-compiled-packages/legacy-windows.md)查找对应短课。',
+            '(../learn/stdlib/25-compiled-packages/legacy-windows.md)',
         )
 
     if (root / 'extlibs/redis_live.xl').is_file() and (root / 'extlibs/cli.xl').is_file():
@@ -428,6 +467,12 @@ def main():
                 report['skipped'].append({'path': lesson['path'], 'graphics': graphics})
                 print(f'SKIP {lesson["path"]}: requires {graphics} graphics and --with-graphics', flush=True)
                 continue
+            fixture = lesson.get('examplePackage', {})
+            aot_only = fixture.get('aotOnly', False)
+            if aot_only and not args.aot:
+                report['skipped'].append({'path': lesson['path'], 'aotOnly': True})
+                print(f'SKIP {lesson["path"]}: requires --aot for an executable provider', flush=True)
+                continue
             source = source_root / relative
             work = Path(directory) / relative.with_suffix('')
             work.mkdir(parents=True)
@@ -436,6 +481,15 @@ def main():
             try:
                 packages = {}
                 runtime_files = {}
+                lesson_env = env
+                scripts = [source.parent / name for name in fixture.get('scripts', ())]
+                if fixture:
+                    lesson_env = dict(env, XLANG_PACKAGE_PATH=str(source.parent / 'packages'))
+                    package_files = example_package_files(source.parent, fixture['name'])
+                    row['examplePackageFiles'] = {file.relative_to(source.parent).as_posix(): digest(file)
+                                                  for file in package_files}
+                if scripts:
+                    row['deploymentFiles'] = {file.name: digest(file) for file in scripts}
                 if 'extension' in lesson:
                     requirement = lesson['extension']
                     packages = extension_inputs(runtime, requirement)
@@ -448,30 +502,31 @@ def main():
                 companions = [source.parent / name for name in lesson.get('files', ())]
                 if companions:
                     row['files'] = {file.name: digest(file) for file in companions}
-                run_command([compiler, 'check', source], work, env)
+                run_command([compiler, 'check', source], work, lesson_env)
                 row['check'] = True
                 stderr = lesson.get('stderr')
                 if 'host' in lesson:
-                    output = run_c_host(compiler, args.cc, source, source.parent / lesson['host'], work, env,
+                    output = run_c_host(compiler, args.cc, source, source.parent / lesson['host'], work, lesson_env,
                                         expected_stderr=stderr)
                     check_output(output, lesson['stdout'])
                     row['host'] = True
                 else:
                     linked_sources = [file for file in companions if file.suffix == '.c']
-                    data_files = [file for file in companions if file.suffix in DATA_SUFFIXES]
+                    data_files = [file for file in companions if file.suffix in DATA_SUFFIXES] + scripts
                     for data_file in data_files:
                         shutil.copyfile(data_file, work / data_file.name)
                     arguments = lesson.get('args', [])
                     command = [compiler, 'run', source, *linked_sources]
                     if arguments:
                         command += ['--', *arguments]
-                    # JIT also generates and compiles XUI's bindings before executing the lesson.
-                    jit_timeout = 480 if lesson.get('extension', {}).get('name') == 'xui' else 180
-                    check_output(run_command(command, work, env, expected_stderr=stderr, timeout=jit_timeout),
-                                 lesson['stdout'])
-                    row['jit'] = True
+                    if not aot_only:
+                        # JIT also generates and compiles XUI's bindings before executing the lesson.
+                        jit_timeout = 480 if lesson.get('extension', {}).get('name') == 'xui' else 180
+                        check_output(run_command(command, work, lesson_env, expected_stderr=stderr, timeout=jit_timeout),
+                                     lesson['stdout'])
+                        row['jit'] = True
                     if args.aot:
-                        output = run_aot(compiler, source, linked_sources, data_files, arguments, work, env,
+                        output = run_aot(compiler, source, linked_sources, data_files, arguments, work, lesson_env,
                                          packages, runtime_files, expected_stderr=stderr)
                         check_output(output, lesson['stdout'])
                         row['aot'] = True
@@ -495,8 +550,9 @@ def main():
     platform_skips = sum('platforms' in row for row in report['skipped'])
     service_skips = sum('localService' in row for row in report['skipped'])
     graphics_skips = sum('graphics' in row for row in report['skipped'])
+    aot_skips = sum('aotOnly' in row for row in report['skipped'])
     print(f'{passed}/{len(rows)} lessons passed, {platform_skips} for other platforms, '
-          f'{service_skips} require local services, {graphics_skips} require graphics')
+          f'{service_skips} require local services, {graphics_skips} require graphics, {aot_skips} require --aot')
     return 0 if report['passed'] else 1
 
 

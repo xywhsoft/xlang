@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/25-compiled-packages/01_call_an_exported_source_package_function.xl
+// 需要 Windows 或 Linux x64 的 xlang 0.6.2，构建时从本章 packages 查找源码包。
+
+// 预期输出 1、2。再调用一次，观察包内计数。
+
+import lesson_shelf
+
+println(lesson_shelf.next())
+println(lesson_shelf.next())

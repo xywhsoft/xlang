@@ -1,0 +1,5 @@
+// 由第八课的宿主程序加载。
+import lesson_shelf
+
+uint64 cells = lesson_shelf.cells(uint64(6), uint64(7))
+println("cells=" + string(cells))

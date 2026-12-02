@@ -225,6 +225,8 @@
 
 [在运行中执行 xlang 和 C](23-embedding/README.md)。从运行一段源码、转交参数和读取错误，走到设置 C 宏、挂载内存源码和构建独立程序。
 
+[源码包、预编译包和独立部署](25-compiled-packages/README.md)。先导入源码包，再把编译后的包注册到脚本上下文，最后部署宿主和外部脚本。
+
 ## 综合练习
 
 - [从 JSON 数据文件汇总库存](12-inventory/README.md)

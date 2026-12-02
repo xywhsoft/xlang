@@ -1,0 +1,15 @@
+// 构建 xl build examples/learn/stdlib/25-compiled-packages/03_register_a_compiled_package_with_a_context.xl
+// 需要 Windows 或 Linux x64 的 xlang 0.6.2，构建时从本章 packages 查找源码包。
+// 用本章 README 的独立程序命令运行。
+// 预期输出 42。把脚本里的行数改成 5，再读回结果。
+
+import xlang
+import lesson_shelf
+
+func main(...) as int
+    auto engine = xlang.Context()
+    assert engine.importPackage(xlang.compiledPackage("lesson_shelf")), engine.lastError
+    string script = "import lesson_shelf\nprintln(lesson_shelf.cells(uint64(6), uint64(7)))\n"
+    assert engine.run(script), engine.lastError
+    return 0
+end

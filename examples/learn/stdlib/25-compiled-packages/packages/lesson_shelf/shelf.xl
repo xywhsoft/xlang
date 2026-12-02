@@ -1,0 +1,8 @@
+int count = 0
+
+export func next() as int
+    count += 1
+    return count
+end
+
+export extern "lesson_shelf_cells" @no_raise func cells(uint64 rows, uint64 columns) as uint64
