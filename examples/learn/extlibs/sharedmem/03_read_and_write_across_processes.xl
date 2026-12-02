@@ -1,0 +1,37 @@
+// xl run examples/learn/extlibs/sharedmem/03_read_and_write_across_processes.xl
+// 需要 Windows 的 sharedmem 1.0.0。预期输出 21 和 42。
+// 练习：把父进程写入的数改为 6，核对父子两端的输出。
+
+import sharedmem
+
+func respond(string name) as int
+    auto memory = sharedmem.open(name)
+    int request = memory.readInt(0)
+    memory.writeInt(8, request * 2)
+    println(request)
+    return 0
+end
+
+func main(...) as int
+    array args = os.args()
+    int count = args.length
+    if count >= 3 and string(args[count - 2]) == "shared-reader" then
+        return respond(string(args[count - 1]))
+    end
+
+    string name = "xlang-lesson-" + crypto.randomString(20)
+    auto memory = sharedmem.create(name, 16)
+    // 偏移 0 存请求，偏移 8 存结果。启动和等待子进程将读写分成两段。
+    memory.writeInt(0, 21)
+    array<string> commandArgs = ["shared-reader", name]
+    if count >= 3 and string(args[1]) == "run" then
+        // JIT 由 xl 重开同一个脚本，AOT 直接重启独立程序。
+        commandArgs = ["run", string(args[2]), "--", "shared-reader", name]
+    end
+    auto options = ProcessRunOptions(10000, 1024, 1024)
+    auto result = process.run(process.cmd(path.executable(), commandArgs), options)
+    assert result.success and not result.timedOut, result.stderrText()
+    println(string.trim(result.stdoutText()))
+    println(memory.readInt(8))
+    return 0
+end

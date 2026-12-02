@@ -1,0 +1,9 @@
+// xl run examples/learn/extlibs/nanomsg/02_compare_transport_addresses.xl
+// 需要 Windows 的 nanomsg 1.0.0。预期输出进程内地址和本机 TCP 地址。
+// 练习：把 TCP 端口改成 5560，观察第二行。
+
+import nanomsg
+
+// 进程内地址用名称，TCP 地址带主机和端口。这里只构造地址文本。
+println(nanomsg.address(0, "stock", 0))
+println(nanomsg.address(2, "127.0.0.1", 5555))

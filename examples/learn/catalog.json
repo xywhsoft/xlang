@@ -2198,6 +2198,234 @@
         }
       },
       {
+        "path": "extlibs/sharedmem/01_read_named_mapping.xl",
+        "title": "用两个句柄读取同一命名映射",
+        "stdout": "32\n绿茶\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "sharedmem",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/sharedmem/02_keep_read_snapshot.xl",
+        "title": "在清零后核对已读快照",
+        "stdout": "0807060504030201\n0000000000000000\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "sharedmem",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/sharedmem/03_read_and_write_across_processes.xl",
+        "title": "在父子进程之间交接共享数据",
+        "stdout": "21\n42\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "sharedmem",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/nanomsg/01_read_request_and_reply_fields.xl",
+        "title": "往返读取请求和应答的类型与正文",
+        "stdout": "REQ\nstock\nREP\nready\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "nanomsg",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/nanomsg/02_compare_transport_addresses.xl",
+        "title": "构造进程内与 TCP 地址",
+        "stdout": "inproc://stock\ntcp://127.0.0.1:5555\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "nanomsg",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/zeromq/01_read_short_frame_size.xl",
+        "title": "读取短帧的字节长度",
+        "stdout": "0003e88cb6\n3\n茶\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "zeromq",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/zeromq/02_split_two_short_frames.xl",
+        "title": "根据长度和 MORE 标志拆分两帧",
+        "stdout": "1\nstock\n0\ntea\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "zeromq",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/enet/01_read_header_words.xl",
+        "title": "按大端序查看 ENet 头中的两个字段",
+        "stdout": "12345678\n4660\n22136\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "enet",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/enet/02_compare_send_commands.xl",
+        "title": "区分可靠和不可靠发送命令",
+        "stdout": "SEND_RELIABLE\nSEND_UNRELIABLE\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "enet",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/nsq/01_validate_topic_and_channel.xl",
+        "title": "在发送前检查主题与订阅通道名称",
+        "stdout": "true\ntrue\nfalse\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "nsq",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/nsq/02_check_message_identifier.xl",
+        "title": "检查包内消息标识符格式",
+        "stdout": "true\nfalse\nfalse\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "nsq",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/mdns/01_round_trip_service_labels.xl",
+        "title": "把服务名拆成带长度的标签",
+        "stdout": "055f68747470045f746370056c6f63616c\n_http._tcp.local\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "mdns",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/mdns/02_estimate_ptr_question_size.xl",
+        "title": "核对 PTR 查询的包长度",
+        "stdout": "12\n34\ntrue\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "mdns",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/upnp/01_read_ssdp_search_target.xl",
+        "title": "从 SSDP 搜索文本读取目标类型",
+        "stdout": "M-SEARCH * HTTP/1.1\nupnp:rootdevice\ntrue\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "upnp",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/upnp/02_read_simulated_discovery_reply.xl",
+        "title": "从模拟发现应答中读取设备位置",
+        "stdout": "true\nhttp://127.0.0.1/device.xml\nuuid:lesson-device\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "upnp",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/redis/03_distinguish_empty_and_null_bulk.xl",
+        "title": "区分空正文和空值 RESP 应答",
+        "stdout": "true\ntrue\n",
+        "extension": {
+          "name": "redis",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/redis/04_echo_binary_bytes_on_loopback.xl",
+        "title": "通过 TCP 回环收发含零字节的 RESP 数据",
+        "stdout": "4100ff\n",
+        "extension": {
+          "name": "redis",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/memcached/04_distinguish_empty_value_on_loopback.xl",
+        "title": "用真实客户端区分空值和缺键",
+        "stdout": "non-null\ntrue\ntrue\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "memcached",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
         "path": "extlibs/tokenizers/01_compare_text_counts.xl",
         "title": "区分 UTF-8 字节、字符与空白分段",
         "stdout": "13\n13\n5\n2\n",

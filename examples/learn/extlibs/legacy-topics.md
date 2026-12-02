@@ -6,6 +6,15 @@
 
 | 原版脚本 | 逐课入口 | 深入练习 |
 | --- | --- | --- |
+| `system/sharedmem.xl` | [按名读取映射](sharedmem/01_read_named_mapping.xl)、[保留读取快照](sharedmem/02_keep_read_snapshot.xl)、[父子进程交接数据](sharedmem/03_read_and_write_across_processes.xl) | 原版依次使用文本、整数、二进制缓冲区三种访问方式。 |
+| `net/nanomsg.xl` | [请求与应答的类型和正文](nanomsg/01_read_request_and_reply_fields.xl)、[构造两种地址](nanomsg/02_compare_transport_addresses.xl) | 原版还构造发布消息并取出正文。 |
+| `net/zeromq.xl` | [读取短帧字节数](zeromq/01_read_short_frame_size.xl)、[拆分两帧](zeromq/02_split_two_short_frames.xl) | 原版还查询套接字名称与通信模式。 |
+| `net/enet.xl` | [查看头字段](enet/01_read_header_words.xl)、[区分发送命令](enet/02_compare_send_commands.xl) | 原版还构造连接、断开和 PING 命令。 |
+| `net/nsq.xl` | [验证主题和订阅通道](nsq/01_validate_topic_and_channel.xl)、[检查标识符](nsq/02_check_message_identifier.xl) | 原版还查询命令名、帧类型和协议标记。 |
+| `net/mdns.xl` | [读取服务名标签](mdns/01_round_trip_service_labels.xl)、[核对查询长度](mdns/02_estimate_ptr_question_size.xl) | 原版还列出组播地址、端口和服务名校验结果。 |
+| `net/upnp.xl` | [查看搜索目标](upnp/01_read_ssdp_search_target.xl)、[读取设备位置](upnp/02_read_simulated_discovery_reply.xl) | 原版还查询 SSDP 地址、端口与网关设备类型。 |
+| `database/redis.xl` | [编码 PING](redis/01_encode_ping.xl)、[区分空正文和空值](redis/03_distinguish_empty_and_null_bulk.xl) | 原版还解码数组、检查部分应答和读取带零字节的值。 |
+| `database/redis_live.xl` | [通过回环收发二进制](redis/04_echo_binary_bytes_on_loopback.xl) | 原版用 `tools/run_redis_live_example.py` 启动专用 Redis，再练习读写与删除键。 |
 | `ai_ml/tokenizers.xl` | [比较三种文本计数](tokenizers/01_compare_text_counts.xl) | 原版还查询归一化器和特殊 token 的名称。 |
 | `ai_ml/sentencepiece.xl` | [用短文本查看空格边界](sentencepiece/01_mark_piece_boundaries.xl) | 原版还查询模型类型名称。 |
 | `ai_ml/embeddings.xl` | [归一化向量](embeddings/01_normalize_vector.xl)、[读取包内模型表](embeddings/02_read_model_input_limits.xl) | 将原版的模型查询和向量计算分开练习。 |
@@ -33,7 +42,7 @@
 | `database/lmdb.xl` | [短文本记录往返](lmdb/01_round_trip_key_value_record.xl)、[估算页数](lmdb/02_estimate_pages_for_payload.xl) | 原版还比较键并估算多条记录的空间。 |
 | `data_format/flatbuffers.xl` | [计算标量对齐](flatbuffers/01_align_scalar_offset.xl)、[计算虚表的字段槽](flatbuffers/02_find_vtable_slot.xl) | 原版还查询类型和构造器状态的名称。 |
 | `database/etcd.xl` | [显示与还原键](etcd/01_round_trip_key_hex.xl)、[生成端点文本](etcd/02_format_endpoint_address.xl) | 原版还查询方法、排序和事件的名称。 |
-| `database/memcached.xl` | [构造多键命令](memcached/01_build_multi_key_get.xl)、[读回二进制值](memcached/02_read_binary_reply_value.xl)、[等到完整响应](memcached/03_wait_for_complete_reply.xl) | 原版还读取模拟的未命中和统计响应。 |
+| `database/memcached.xl` | [构造多键命令](memcached/01_build_multi_key_get.xl)、[读回二进制值](memcached/02_read_binary_reply_value.xl)、[等到完整响应](memcached/03_wait_for_complete_reply.xl)、[通过回环区分空值和缺键](memcached/04_distinguish_empty_value_on_loopback.xl) | 原版还读取模拟的未命中和统计响应。 |
 | `ai_ml/hnswlib.xl` | [比较两个候选的平方距离](hnswlib/01_compare_squared_distances.xl) | 原版还调用参数和大小估算辅助函数。 |
 | `net/canbus.xl` | [标准标识符和载荷往返](canbus/01_round_trip_standard_fields.xl)、[比较扩展表示](canbus/02_compare_identifier_widths.xl) | 原版还展示 8 字节载荷。 |
 | `net/modbus.xl` | [构造只读请求](modbus/01_build_read_only_request.xl)、[读回寄存器](modbus/02_decode_register_response.xl)、[检查异常码](modbus/03_read_exception_code.xl) | 原版还列出其他功能码的报文。 |

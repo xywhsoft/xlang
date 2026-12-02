@@ -1,0 +1,64 @@
+// xl run examples/learn/extlibs/memcached/04_distinguish_empty_value_on_loopback.xl
+// 需要 Windows 的 Memcached 1.0.0 和本机 IPv4 回环。预期输出 non-null、true、true。
+// 练习：让 tea 的应答带四字节正文 rice，把相应的长度字段改为 4。
+
+import memcached
+
+func readRequest(TcpStream server, string expected)
+    int size = string.byteLen(expected)
+    Buffer request = Buffer()
+    while request.len() < size
+        bytes part = server.recv(size - request.len(), 5000)
+        assert part.length > 0
+        assert request.append(part)
+    end
+    assert request.text() == expected
+end
+
+func serveReplies(TcpStream server) as int
+    // 对空值返回带 VALUE 行的帧，对缺失的键只返回 END。
+    readRequest(server, "get tea\r\n")
+    assert server.send("VALUE tea 0 0\r\n\r\nEND\r\n") == NetStatus.ok
+    assert server.wait(TcpWait.drain, 5000) == NetStatus.ok
+    readRequest(server, "get missing\r\n")
+    assert server.send("END\r\n") == NetStatus.ok
+    assert server.wait(TcpWait.drain, 5000) == NetStatus.ok
+    return 0
+end
+
+func exchange(NetEngine engine, TcpListener listener)
+    auto client = TcpStream(engine, listener.localAddress())
+    try
+        assert client.wait(TcpWait.open, 5000) == NetStatus.ok
+        auto server = listener.accept(5000)
+        try
+            auto job = task.spawn(serveReplies, server)
+            var found = memcached.get(client, "tea", 5000)
+            println(found == null ? "null" : "non-null")
+            println(found == "")
+            println(memcached.get(client, "missing", 5000) == null)
+            assert job.wait()
+        finally
+            server.close()
+        end
+    finally
+        client.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            exchange(engine, listener)
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

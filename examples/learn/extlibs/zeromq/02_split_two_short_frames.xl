@@ -1,0 +1,16 @@
+// xl run examples/learn/extlibs/zeromq/02_split_two_short_frames.xl
+// 需要 Windows 的 zeromq 1.0.0。预期输出 1、stock、0、tea。
+// 练习：把第一段主题改长，核对第二帧仍能正确取出。
+
+import zeromq
+
+string message = zeromq.multipart("stock", "tea")
+bytes packet = codec.hexDecode(message)
+// 这里的两段都是短帧。把第一帧的字节数换算成第二帧的十六进制偏移。
+int nextFrame = 2 * (2 + int(packet[1]))
+string last = string.slice(message, nextFrame, string.byteLen(message) - nextFrame)
+
+println(zeromq.hasMore(message))
+println(zeromq.frameBody(message))
+println(zeromq.hasMore(last))
+println(zeromq.frameBody(last))

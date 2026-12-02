@@ -1,0 +1,11 @@
+// xl run examples/learn/extlibs/nsq/01_validate_topic_and_channel.xl
+// 需要 Windows 的 nsq 1.0.0。预期输出 true、true、false。
+// 练习：把错误的通道名中的空格换成连字符，重新检查。
+
+import nsq
+
+string topic = "warehouse.orders"
+string channel = "stock-check"
+println(nsq.validTopic(topic) == 1)
+println(nsq.validChannel(channel) == 1)
+println(nsq.validChannel("stock check") == 1)

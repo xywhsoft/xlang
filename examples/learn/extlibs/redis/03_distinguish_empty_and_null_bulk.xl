@@ -1,0 +1,11 @@
+// xl run examples/learn/extlibs/redis/03_distinguish_empty_and_null_bulk.xl
+// 需要 Redis 1.0.0。预期输出两行 true。
+// 练习：把第一条应答的长度和正文改成 3 字节的 tea，再验证读回的值。
+
+import redis
+
+// RESP 的 $0 后有空正文和终止符，$-1 表示空值。
+var empty = redis.decode("$0\r\n\r\n")["value"]["value"]
+var missing = redis.decode("$-1\r\n")["value"]["value"]
+println(empty == "")
+println(missing == null)

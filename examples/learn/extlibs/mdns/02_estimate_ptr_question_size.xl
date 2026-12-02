@@ -1,0 +1,14 @@
+// xl run examples/learn/extlibs/mdns/02_estimate_ptr_question_size.xl
+// 需要 Windows 的 mdns 1.0.0。预期输出 12、34、true。
+// 练习：把服务改为 mdns.serviceSsh()，核对查询长度如何变化。
+
+import mdns
+
+string service = mdns.serviceHttp()
+assert mdns.validName(service)
+// 发行包的 buildQuery 返回字节数。问题段由名称、类型和类组成。
+int expected = 12 + string.byteLen(mdns.encodeName(service)) + 1 + 2 + 2
+int actual = mdns.buildQuery(service, mdns.typePtr())
+println(mdns.typePtr())
+println(actual)
+println(actual == expected)

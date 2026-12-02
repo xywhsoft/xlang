@@ -1,0 +1,11 @@
+// xl run examples/learn/extlibs/enet/02_compare_send_commands.xl
+// 需要 Windows 的 enet 1.0.0。预期输出 SEND_RELIABLE 和 SEND_UNRELIABLE。
+// 练习：将第二个命令也改成可靠发送，核对命令名。
+
+import enet
+
+// 用相同频道和小段文本，观察两种发送命令的类型标记。
+string inventory = enet.sendReliable(0, "stock")
+string update = enet.sendUnreliable(0, "stock")
+println(enet.commandName(enet.getCommand(inventory)))
+println(enet.commandName(enet.getCommand(update)))

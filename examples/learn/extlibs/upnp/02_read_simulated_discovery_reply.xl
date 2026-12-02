@@ -1,0 +1,13 @@
+// xl run examples/learn/extlibs/upnp/02_read_simulated_discovery_reply.xl
+// 需要 Windows 的 upnp 1.0.0。预期输出 true、设备描述地址和设备标识。
+// 练习：换一条 LOCATION 值，核对读回的地址。
+
+import upnp
+
+// 这里使用预先写好的应答文本，保留当前包使用的大写字段名。
+string response = "HTTP/1.1 200 OK\r\n"
+response += "LOCATION: http://127.0.0.1/device.xml\r\n"
+response += "ST: upnp:rootdevice\r\nUSN: uuid:lesson-device\r\n\r\n"
+println(upnp.validResponse(response))
+println(upnp.getLocation(response))
+println(upnp.getUsn(response))

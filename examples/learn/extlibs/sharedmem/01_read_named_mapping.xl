@@ -1,0 +1,18 @@
+// xl run examples/learn/extlibs/sharedmem/01_read_named_mapping.xl
+// 需要 Windows 的 sharedmem 1.0.0。预期输出 32 和 绿茶。
+// 练习：把文本改成 "tea"，观察映射容量与正文长度各自如何变化。
+
+import sharedmem
+
+func main(...) as int
+    string name = "xlang-lesson-" + crypto.randomString(20)
+    auto owner = sharedmem.create(name, 32)
+    string text = "绿茶"
+    owner.writeText(0, text)
+
+    // 按事先约定的偏移和 UTF-8 字节数读取。
+    auto reader = sharedmem.open(name)
+    println(reader.size)
+    println(reader.readText(0, string.byteLen(text)))
+    return 0
+end

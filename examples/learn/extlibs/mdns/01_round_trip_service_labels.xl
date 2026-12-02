@@ -1,0 +1,12 @@
+// xl run examples/learn/extlibs/mdns/01_round_trip_service_labels.xl
+// 需要 Windows 的 mdns 1.0.0。预期输出名称标签的十六进制和 _http._tcp.local。
+// 练习：换成 SSH 服务，核对第一个标签的实际长度。
+
+import mdns
+
+string name = mdns.serviceHttp()
+assert mdns.validName(name)
+string labels = mdns.encodeName(name)
+// 当前接口以 C 字符串边界返回标签，最后的根标签零字节未包含在返回文本。
+println(codec.hexEncode(string.bytes(labels)))
+println(mdns.decodeName(labels))

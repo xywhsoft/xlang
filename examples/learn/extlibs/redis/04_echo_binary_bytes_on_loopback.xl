@@ -1,0 +1,58 @@
+// xl run examples/learn/extlibs/redis/04_echo_binary_bytes_on_loopback.xl
+// 需要 Redis 1.0.0 和本机 IPv4 回环。预期输出 4100ff。
+// 练习：把 A 改为 B，再核对收回的三个字节。
+
+import redis
+
+func echoReply(TcpStream server, bytes expected) as int
+    // 课程对端仅处理这个固定的三字节 ECHO 请求。
+    bytes request = b"*2\r\n$4\r\nECHO\r\n$3\r\n" + expected + b"\r\n"
+    Buffer received = Buffer()
+    while received.len() < request.length
+        bytes part = server.recv(request.length - received.len(), 5000)
+        assert part.length > 0
+        assert received.append(part)
+    end
+    assert received.toBytes() == request
+    bytes response = b"$3\r\n" + expected + b"\r\n"
+    assert server.send(Buffer(response)) == NetStatus.ok
+    assert server.wait(TcpWait.drain, 5000) == NetStatus.ok
+    return 0
+end
+
+func exchange(NetEngine engine, TcpListener listener)
+    auto client = TcpStream(engine, listener.localAddress())
+    try
+        assert client.wait(TcpWait.open, 5000) == NetStatus.ok
+        auto server = listener.accept(5000)
+        try
+            bytes payload = b"A\x00\xff"
+            auto job = task.spawn(echoReply, server, payload)
+            var reply = redis.command(client, ["ECHO", payload], 5000, 64)
+            assert reply == payload
+            assert job.wait()
+            println(codec.hexEncode(reply as bytes))
+        finally
+            server.close()
+        end
+    finally
+        client.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            exchange(engine, listener)
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

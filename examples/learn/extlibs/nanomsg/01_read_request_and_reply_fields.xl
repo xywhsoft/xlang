@@ -1,0 +1,13 @@
+// xl run examples/learn/extlibs/nanomsg/01_read_request_and_reply_fields.xl
+// 需要 Windows 的 nanomsg 1.0.0。预期输出 REQ、stock、REP、ready。
+// 练习：换一段应答文本，核对类型和正文。
+
+import nanomsg
+
+// 用发行包的消息辅助函数构造两条独立的小型文本报文。
+string request = nanomsg.message(0x0030, "stock")
+string reply = nanomsg.message(0x0031, "ready")
+println(nanomsg.protoName(nanomsg.getProto(request)))
+println(nanomsg.getBody(request))
+println(nanomsg.protoName(nanomsg.getProto(reply)))
+println(nanomsg.getBody(reply))

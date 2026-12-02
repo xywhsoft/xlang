@@ -1,0 +1,13 @@
+// xl run examples/learn/extlibs/upnp/01_read_ssdp_search_target.xl
+// 需要 Windows 的 upnp 1.0.0。预期输出请求起始行、设备类型和 true。
+// 练习：把搜索目标改为 ssdp:all，核对 ST 字段。
+
+import upnp
+
+string request = upnp.buildMSearch(upnp.typeRoot())
+// 观察在本地构造的请求行、搜索目标和结束空行。
+println(string.splitLines(request)[0])
+// 当前辅助函数查找子串。带上换行以定位 ST 行的开头。
+println(upnp.parseHeader(request, "\r\nST:"))
+int size = string.byteLen(request)
+println(string.slice(request, size - 4, 4) == "\r\n\r\n")

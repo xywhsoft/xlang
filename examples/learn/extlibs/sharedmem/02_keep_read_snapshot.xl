@@ -1,0 +1,18 @@
+// xl run examples/learn/extlibs/sharedmem/02_keep_read_snapshot.xl
+// 需要 Windows 的 sharedmem 1.0.0。预期输出两行十六进制。
+// 练习：换一个整数，先手算其小端字节序，再核对第一行。
+
+import sharedmem
+
+func main(...) as int
+    auto memory = sharedmem.create("xlang-lesson-" + crypto.randomString(20), 32)
+    // 以字节偏移 1 写入一个固定小端序的 64 位整数。
+    memory.writeInt(1, 0x0102030405060708)
+    Buffer snapshot = memory.read(1, 8)
+
+    // read 返回独立副本，之后清零映射只改变重新读取的内容。
+    memory.zero()
+    println(snapshot.hex())
+    println(memory.read(1, 8).hex())
+    return 0
+end

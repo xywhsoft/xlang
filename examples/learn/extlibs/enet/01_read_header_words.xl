@@ -1,0 +1,12 @@
+// xl run examples/learn/extlibs/enet/01_read_header_words.xl
+// 需要 Windows 的 enet 1.0.0。预期输出 12345678、4660、22136。
+// 练习：把时间字段改为 0x002a，核对读回的第二个数值。
+
+import enet
+
+string header = enet.header(0x1234, 0x5678)
+bytes packet = codec.hexDecode(header)
+// 包内头部帮助函数按大端序分别写入两个 16 位字段。
+println(header)
+println((int(packet[0]) << 8) | int(packet[1]))
+println((int(packet[2]) << 8) | int(packet[3]))

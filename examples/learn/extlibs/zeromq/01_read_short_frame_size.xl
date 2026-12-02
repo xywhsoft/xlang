@@ -1,0 +1,12 @@
+// xl run examples/learn/extlibs/zeromq/01_read_short_frame_size.xl
+// 需要 Windows 的 zeromq 1.0.0。预期输出 0003e88cb6、3、茶。
+// 练习：把一个汉字换成两个，比较长度字段和正文。
+
+import zeromq
+
+// 辅助函数返回十六进制。短帧的第一个字节是标志，第二个字节是正文长度。
+string frame = zeromq.frame("茶", 0)
+bytes packet = codec.hexDecode(frame)
+println(frame)
+println(int(packet[1]))
+println(zeromq.frameBody(frame))

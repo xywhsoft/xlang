@@ -211,6 +211,14 @@
 - [按名称获取并释放实例锁](singleinstance/01_hold_and_release_lock.xl)
 - [让子进程观察锁冲突，再重试](singleinstance/02_retry_after_other_process_releases.xl)
 
+### Sharedmem 1.0.0
+
+先用两个句柄读写同一个映射，再观察读取快照。最后用随机名称在父子进程间交接数据，以子进程启动和退出安排读写顺序。
+
+- [按名称打开映射并读取文本](sharedmem/01_read_named_mapping.xl)
+- [清零映射后核对读出的快照](sharedmem/02_keep_read_snapshot.xl)
+- [让子进程读取请求并写回结果](sharedmem/03_read_and_write_across_processes.xl)
+
 ## 本机状态与遥测数据（Windows）
 
 - Procps 1.0.0：[在快照中查找当前进程](procps/01_find_current_process.xl)，[区分 RSS 读数和不可用状态](procps/02_handle_unavailable_process_memory.xl)。
@@ -255,11 +263,12 @@
 
 ### Memcached 1.0.0（Windows）
 
-直接读写本地内存中的文本协议报文。
+直接读写内存中的协议报文，再让客户端通过本机回环与课程对端交换应答。
 
 - [生成读取多个键的命令](memcached/01_build_multi_key_get.xl)
 - [从响应读出含零字节和非 UTF-8 字节的值](memcached/02_read_binary_reply_value.xl)
 - [等到 END 行后解析完整响应](memcached/03_wait_for_complete_reply.xl)
+- [通过回环区分空值和缺键](memcached/04_distinguish_empty_value_on_loopback.xl)
 
 ### MySQL 2.0.0
 
@@ -318,10 +327,12 @@
 
 ### Redis 1.0.0
 
-在启动服务器之前，先认识请求和应答的字节格式。
+从请求和应答的字节格式开始。最后一课用本机回环和课程内的对端收发二进制数据。
 
 - [把 Redis 的 PING 命令编码成 RESP](redis/01_encode_ping.xl)
 - [从 RESP 应答读取一个整数](redis/02_decode_integer.xl)
+- [区分空正文和空值应答](redis/03_distinguish_empty_and_null_bulk.xl)
+- [通过回环收发含零字节的 RESP 数据](redis/04_echo_binary_bytes_on_loopback.xl)
 
 ### RabbitMQ 2.0.0
 
@@ -350,6 +361,17 @@
 - DNS 1.0.0：[编码名称的标签](dns/01_encode_name_labels.xl)，[检查点分名称](dns/02_check_dotted_name.xl)。
 
 CoAP 课例使用单段路径。当前发行包对多段路径不断增加选项编号，规范要求后续 Uri-Path 仍用同一编号。[RFC 7252 §3.1](https://www.rfc-editor.org/rfc/rfc7252.html#section-3.1)
+
+### 消息分帧与服务发现
+
+用固定文本练习包内的消息和发现报文辅助接口。各课在内存中构造或读取数据。
+
+- Nanomsg 1.0.0：[读回请求与应答的类型和正文](nanomsg/01_read_request_and_reply_fields.xl)，[构造进程内与 TCP 地址](nanomsg/02_compare_transport_addresses.xl)。
+- ZeroMQ 1.0.0：[读取短帧的字节长度](zeromq/01_read_short_frame_size.xl)，[用长度和 MORE 标志拆分两帧](zeromq/02_split_two_short_frames.xl)。
+- ENet 1.0.0：[按大端序读取头字段](enet/01_read_header_words.xl)，[区分两种发送命令](enet/02_compare_send_commands.xl)。
+- NSQ 1.0.0：[验证主题和订阅通道名](nsq/01_validate_topic_and_channel.xl)，[检查当前包的消息标识符格式](nsq/02_check_message_identifier.xl)。
+- mDNS 1.0.0：[往返读取服务名标签](mdns/01_round_trip_service_labels.xl)，[核对 PTR 查询的长度](mdns/02_estimate_ptr_question_size.xl)。`buildQuery` 返回字节数。
+- UPnP 1.0.0：[查看 SSDP 请求的搜索目标](upnp/01_read_ssdp_search_target.xl)，[从固定应答读取设备位置](upnp/02_read_simulated_discovery_reply.xl)。
 
 ## 颜色与图像
 
