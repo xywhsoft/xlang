@@ -1,0 +1,27 @@
+{
+  "schema": "xlang-ide-local-font-verification-1",
+  "date": "2026-12-02",
+  "runtime": "release/win_x64",
+  "ideSha256": "1230bab2e0bed4f695fc0d7a3df89fbd161669e36b65f8744ab4d6caf2bd8ca8",
+  "defaultSourceCommit": "deed73f7d",
+  "defaultFont": {
+    "path": "data/fonts/Consolas-with-Yahei_Nerd_Font.ttf",
+    "sha256": "35a7074585fe4af3763db2aaa7635aabffb8995b6f52e61cd46c0a53e560b16b",
+    "redistributionReviewed": false
+  },
+  "restoredFallback": {
+    "path": "data/fonts/NotoSansMonoCJKsc-Regular.otf",
+    "sha256": "ec04cc376b34887cedbdf84074e2e226ed2761eeabdcb9173fc1dd7bfd153ef7"
+  },
+  "verification": {
+    "fontInventory": "ide/tools/font_resources.py: source and runtime match",
+    "localPreferences": "Both font paths resolve to the default TTF; no settings were overwritten.",
+    "renderWithIsolatedPreferences": {
+      "editorSettingsFrames": 80,
+      "uiSettingsFrames": 94,
+      "bothShowDefaultFontAt16Dip": true,
+      "screenshots": "F:/xlang-validation/ide-font-smoke-9045cd2cfa90487ca7e07f24e6fa9309/"
+    }
+  },
+  "published": false
+}
