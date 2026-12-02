@@ -1,0 +1,22 @@
+// xl run examples/learn/extlibs/xge/20_premultiply_pixel_channels.xl
+// 需要 XGE 3.0.0，无需窗口。预期输出 200；100；128；true。
+// 练习：把红色字节从 c8 改成 64，观察半透明时转换前后的红色分量。
+
+import xge
+
+bytes rgba = b"\xc8\x64\x32\x80"
+bytes png = xge.encodeImagePng(1, 1, rgba)
+auto image = xge.loadImage(png, c_uint(xge.XGE_IMAGE_STRAIGHT_ALPHA))
+try
+    bytes straight = image.pixels()
+    image.premultiply()
+    bytes converted = image.pixels()
+    // 颜色分量乘以不透明度，原来的不透明度字节保留。
+    println(int(straight[0]))
+    println(int(converted[0]))
+    println(int(converted[3]))
+    image.premultiply()
+    println(image.pixels() == converted)
+finally
+    image.close()
+end

@@ -1,0 +1,29 @@
+// xl run examples/learn/extlibs/xge/11_pick_using_scene_coordinates.xl
+// 需要 XGE 3.0.0，无需窗口。预期输出 false；true。
+// 练习：把平移量从 20 改为 0，比较两个坐标的命中结果。
+
+import xge
+
+auto parent = xge.createShapeScene()
+try
+    auto child = xge.createShapeScene()
+    try
+        auto tile = xge.createShape()
+        try
+            tile.appendRect(0, 0, 10, 10, 0, 0, 1)
+            tile.fillColor(0xffffffff)
+            child.add(tile)
+            child.transformTranslate(20, 0)
+            parent.addScene(child)
+            // tile 的局部坐标 (5, 5) 在父场景中变成 (25, 5)。
+            println(parent.containsPoint(5, 5, 0.25) == 1)
+            println(parent.containsPoint(25, 5, 0.25) == 1)
+        finally
+            tile.close()
+        end
+    finally
+        child.close()
+    end
+finally
+    parent.close()
+end

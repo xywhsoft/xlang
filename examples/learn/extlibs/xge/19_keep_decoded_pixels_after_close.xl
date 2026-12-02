@@ -1,0 +1,21 @@
+// xl run examples/learn/extlibs/xge/19_keep_decoded_pixels_after_close.xl
+// 需要 XGE 3.0.0，无需窗口。预期输出 8；255；255。
+// 练习：把第二个像素的绿色字节从 ff 改成 80，检查最后一行。
+
+import xge
+
+func decodePixels(bytes png) as bytes
+    auto image = xge.loadImage(png, c_uint(xge.XGE_IMAGE_STRAIGHT_ALPHA))
+    try
+        // pixels() 返回独立的 bytes，调用方可以在关闭图像后读取。
+        return image.pixels()
+    finally
+        image.close()
+    end
+end
+
+bytes rgba = b"\xff\x00\x00\xff\x00\xff\x00\xff"
+bytes decoded = decodePixels(xge.encodeImagePng(2, 1, rgba))
+println(decoded.length)
+println(int(decoded[0]))
+println(int(decoded[5]))

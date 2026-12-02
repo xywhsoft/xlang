@@ -1,0 +1,25 @@
+// xl run examples/learn/extlibs/xge/14_read_dash_snapshot_after_edit.xl
+// 需要 XGE 3.0.0，无需窗口。预期输出 2；4；2。
+// 练习：把捕获前的虚线段长由 4 改为 6，检查旧快照的结果。
+
+import xge
+
+auto shape = xge.createShape()
+try
+    shape.moveTo(0, 0)
+    shape.lineTo(24, 0)
+    shape.strokeDash([c_float(4), c_float(2)])
+    auto snapshot = shape.captureStrokeDash()
+    try
+        // 修改形状之后，快照仍保存捕获时的段长和间隔。
+        shape.strokeDash([c_float(8), c_float(1)])
+        auto pattern = snapshot.pattern()
+        println(pattern.length)
+        println(int(pattern[0]))
+        println(int(pattern[1]))
+    finally
+        snapshot.close()
+    end
+finally
+    shape.close()
+end

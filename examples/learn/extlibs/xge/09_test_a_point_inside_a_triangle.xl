@@ -1,0 +1,23 @@
+// xl run examples/learn/extlibs/xge/09_test_a_point_inside_a_triangle.xl
+// 需要 XGE 3.0.0，无需窗口。预期输出 true；true；false。
+// 练习：把 probeY 改成 2，测试同一列较靠上的点。
+
+import xge
+
+auto shape = xge.createShape()
+try
+    shape.appendSvgPath("M 0 0 L 10 0 L 0 10 Z")
+    shape.fillColor(0xffffffff)
+    int probeX = 7
+    int probeY = 7
+    auto bounds = shape.getBounds(c_float(0.25))
+    // 点 (7, 7) 仍在外接矩形里，已经越过三角形的斜边。
+    int left = int(bounds.fX)
+    int top = int(bounds.fY)
+    println(probeX >= left and probeX < left + int(bounds.fW) and
+            probeY >= top and probeY < top + int(bounds.fH))
+    println(shape.containsPoint(2, 2, 0.25) == 1)
+    println(shape.containsPoint(c_float(probeX), c_float(probeY), 0.25) == 1)
+finally
+    shape.close()
+end

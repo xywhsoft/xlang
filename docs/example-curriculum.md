@@ -173,6 +173,8 @@ python -X utf8 tools/check_learning_examples.py --aot --with-local-services --le
 
 第四十九批增加十九个数据存储和服务协议课例。两平台用临时数据库练习 LevelDB 的独占创建和 RocksDB 中 JSON 记录的持久化。Windows 的 SQLite 路线加入库存汇总、左连接和分页参数。ClickHouse、InfluxDB、TDengine、Neo4j、MinIO、LDAP 和 SNMP 各有两节离线课，使用发行包构造短报文、查询文本或地址，或读取样本的字段。旧扩展范例对照补上这七个包的原版入口。
 
+第五十批在两平台增加十四节 XGE 无窗口短课。从读取矩形边界和验证三角形命中开始，再练习嵌套场景坐标、形状引用和路径快照。SVG 课依次测量画布与内容、改变副本尺寸和移动命名元素。图像课从读取内存中 PNG 的尺寸推进到像素副本与透明度预乘。两平台的 XGE 对照表各补上十二份原版范例的课程入口。
+
 ## 两平台覆盖核对
 
 在两平台发行目录都就绪后，从仓库根目录运行库存工具。
@@ -187,10 +189,10 @@ python -X utf8 tools/learning_inventory.py --report build/learning-examples/cove
 
 | 本地发行目录 | 语言特性 | 标准库 | 扩展库课程 | 有课的公开包 | 旧脚本已链接 / 总数 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Windows x64 | 93 | 125 | 367 | 171 / 208 | 296 / 806 |
-| Linux x64 | 93 | 125 | 56 | 15 / 15 | 19 / 308 |
+| Windows x64 | 93 | 125 | 381 | 171 / 208 | 308 / 806 |
+| Linux x64 | 93 | 125 | 70 | 15 / 15 | 31 / 308 |
 
-Windows 的 13 份原版入门教程、38 份[语言速查范例](../examples/learn/language/quick-reference-topics.md)、69 份[标准库专题](../examples/learn/stdlib/legacy-topics.md)、155 份[扩展专题](../examples/learn/extlibs/legacy-topics.md)和 6 份 HTTP 应用脚本已有课程链接。旧 HTTP 应用仍保留已记录的编译失败。两平台的 [XGE 原版几何和音频范例](../examples/learn/extlibs/xge/legacy-topics.md)也已建立对照。Linux 的四份旧扩展脚本已有[原版扩展范例对照](../examples/learn/extlibs/legacy-linux.md)，原版 Redis 数据操作仍需专用本机服务。两端其余旧脚本按原目录列出，例如回归套件、独立应用和图形范例。
+Windows 的 13 份原版入门教程、38 份[语言速查范例](../examples/learn/language/quick-reference-topics.md)、69 份[标准库专题](../examples/learn/stdlib/legacy-topics.md)、155 份[扩展专题](../examples/learn/extlibs/legacy-topics.md)和 6 份 HTTP 应用脚本已有课程链接。旧 HTTP 应用仍保留已记录的编译失败。两平台已有 15 份 [XGE 几何、图像和音频原版范例对照](../examples/learn/extlibs/xge/legacy-topics.md)。Linux 的四份旧扩展脚本已有[原版扩展范例对照](../examples/learn/extlibs/legacy-linux.md)，原版 Redis 数据操作仍需专用本机服务。两端其余旧脚本按原目录列出，例如回归套件、独立应用和图形范例。
 
 ## 参考
 

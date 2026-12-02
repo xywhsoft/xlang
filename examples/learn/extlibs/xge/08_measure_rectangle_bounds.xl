@@ -1,0 +1,18 @@
+// xl run examples/learn/extlibs/xge/08_measure_rectangle_bounds.xl
+// 需要 XGE 3.0.0，无需窗口。预期输出 -3；2；8；4。
+// 练习：把矩形的宽度从 8 改成 12，比较原点和大小。
+
+import xge
+
+auto shape = xge.createShape()
+try
+    shape.appendRect(-3, 2, 8, 4, 0, 0, 1)
+    // 前两个字段是左上角坐标，后两个字段是宽度和高度。
+    auto bounds = shape.getBounds(c_float(0.25))
+    println(int(bounds.fX))
+    println(int(bounds.fY))
+    println(int(bounds.fW))
+    println(int(bounds.fH))
+finally
+    shape.close()
+end

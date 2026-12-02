@@ -1,0 +1,37 @@
+// xl run examples/learn/extlibs/xge/12_visit_shapes_in_nested_scenes.xl
+// 需要 XGE 3.0.0，无需窗口。预期输出 11；22。
+// 练习：把 first 的 ID 改成 33，确认子场景中的形状仍先被访问。
+
+import xge
+from xge import Shape
+
+auto parent = xge.createShapeScene()
+try
+    auto child = xge.createShapeScene()
+    auto first = xge.createShape()
+    auto second = xge.createShape()
+    try
+        first.id(11)
+        second.id(22)
+        child.add(first)
+        parent.addScene(child)
+        parent.add(second)
+        parent.visit(func(xge.ShapeVisit node) as c_int
+            if node.kind == xge.XGE_SHAPE_EX_SCENE_CHILD_SHAPE then
+                auto shape = node.shape as Shape
+                try
+                    println(int(shape.idGet()))
+                finally
+                    shape.close()
+                end
+            end
+            return c_int(1)
+        end)
+    finally
+        second.close()
+        first.close()
+        child.close()
+    end
+finally
+    parent.close()
+end

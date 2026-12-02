@@ -2730,6 +2730,146 @@
         }
       },
       {
+        "path": "extlibs/xge/08_measure_rectangle_bounds.xl",
+        "title": "从边界读出矩形的原点与尺寸",
+        "stdout": "-3\n2\n8\n4\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/09_test_a_point_inside_a_triangle.xl",
+        "title": "区分落在边界框内与落在三角形内",
+        "stdout": "true\ntrue\nfalse\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/10_keep_hit_after_closing_scene.xl",
+        "title": "关闭场景后读取命中的形状",
+        "stdout": "7\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/11_pick_using_scene_coordinates.xl",
+        "title": "用父场景坐标选择平移后的形状",
+        "stdout": "false\ntrue\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/12_visit_shapes_in_nested_scenes.xl",
+        "title": "按深度优先顺序访问嵌套场景",
+        "stdout": "11\n22\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/13_read_path_points_from_snapshot.xl",
+        "title": "从路径快照读取顶点",
+        "stdout": "3\n8\n5\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/14_read_dash_snapshot_after_edit.xl",
+        "title": "形状编辑后读取原先的虚线样式",
+        "stdout": "2\n4\n2\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/15_compare_svg_canvas_and_content.xl",
+        "title": "分别读取 SVG 画布和内容边界",
+        "stdout": "48\n32\n20\n12\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/16_resize_an_svg_copy.xl",
+        "title": "缩放 SVG 副本的画布尺寸",
+        "stdout": "48\n96\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/17_move_one_named_svg_element.xl",
+        "title": "按名称移动单个 SVG 元素",
+        "stdout": "tile\n4\n12\n20\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/18_read_png_dimensions_in_memory.xl",
+        "title": "从内存中的 PNG 读取尺寸",
+        "stdout": "2\n1\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/19_keep_decoded_pixels_after_close.xl",
+        "title": "关闭图像后读取像素副本",
+        "stdout": "8\n255\n255\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/20_premultiply_pixel_channels.xl",
+        "title": "预乘一个半透明像素的颜色分量",
+        "stdout": "200\n100\n128\ntrue\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/21_count_prepared_rectangles_as_triangles.xl",
+        "title": "观察矩形加入批次后生成的三角形",
+        "stdout": "0\n2\n4\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
         "path": "extlibs/xge3d/03_preserve_small_world_offset.xl",
         "title": "在大世界坐标中保留微小偏移",
         "stdout": "0.25\n-0.50\n",

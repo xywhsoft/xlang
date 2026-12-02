@@ -481,14 +481,41 @@ CoAP 课例使用单段路径。当前发行包对多段路径不断增加选项
 
 ### XGE 3.0.0
 
-用 CPU 几何操作练习形状生命周期、二维坐标变换和 SVG 路径往返。
+以下课例只使用 CPU，无需窗口、GPU 或外部资源。可以从路径开始，按顺序练习坐标、场景、快照，再处理 SVG 文档和像素。
+
+#### 路径、坐标和边界
 
 - [创建二维路径并释放形状](xge/01_create_shape.xl)
 - [复制形状后单独修改副本](xge/02_clone_shape.xl)
 - [先缩放再平移二维坐标，并用逆矩阵还原](xge/06_scale_then_translate.xl)
 - [导出 SVG 路径并用几何边界验证往返](xge/07_round_trip_svg_path.xl)
+- [从边界读出矩形原点与大小](xge/08_measure_rectangle_bounds.xl)
+- [比较外接矩形和实际三角形的命中](xge/09_test_a_point_inside_a_triangle.xl)
 
-[XGE 原版几何与音频范例对照](xge/legacy-topics.md)
+#### 场景、快照与批次
+
+- [关闭场景后读取命中的形状](xge/10_keep_hit_after_closing_scene.xl)
+- [用父场景坐标查询平移后的形状](xge/11_pick_using_scene_coordinates.xl)
+- [按深度优先顺序访问嵌套场景](xge/12_visit_shapes_in_nested_scenes.xl)
+- [从路径快照读取顶点](xge/13_read_path_points_from_snapshot.xl)
+- [形状编辑后读取原先的虚线样式](xge/14_read_dash_snapshot_after_edit.xl)
+- [观察批次中每个矩形生成的三角形](xge/21_count_prepared_rectangles_as_triangles.xl)
+
+#### SVG 文档
+
+- [分别读取画布与内容边界](xge/15_compare_svg_canvas_and_content.xl)
+- [修改 SVG 副本的画布尺寸](xge/16_resize_an_svg_copy.xl)
+- [按名称移动单个 SVG 元素](xge/17_move_one_named_svg_element.xl)
+
+画布定义图形可以展示的区域，内容边界描述已绘制元素占据的范围。关系还会受 SVG 的坐标系统和 `viewBox` 影响。[W3C SVG 坐标系统与边界框](https://www.w3.org/TR/SVG/coords.html)
+
+#### PNG 与像素
+
+- [读取内存中 PNG 的尺寸](xge/18_read_png_dimensions_in_memory.xl)
+- [关闭图像后读取像素副本](xge/19_keep_decoded_pixels_after_close.xl)
+- [预乘半透明像素的颜色分量](xge/20_premultiply_pixel_channels.xl)
+
+[XGE 原版范例对照](xge/legacy-topics.md)
 
 ### XGE3D 3.0.0
 

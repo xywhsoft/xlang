@@ -1,0 +1,34 @@
+// xl run examples/learn/extlibs/xge/10_keep_hit_after_closing_scene.xl
+// 需要 XGE 3.0.0，无需窗口。预期输出 7。
+// 练习：把形状 ID 从 7 改成 9，观察关闭场景后读到的值。
+
+import xge
+from xge import Shape
+
+func pickShape() as Shape?
+    auto scene = xge.createShapeScene()
+    try
+        auto rectangle = xge.createShape()
+        try
+            rectangle.id(7)
+            rectangle.appendRect(0, 0, 20, 10, 0, 0, 1)
+            rectangle.fillColor(0xffffffff)
+            scene.add(rectangle)
+            // 命中结果持有一份独立的引用，调用方负责关闭。
+            return scene.hitTest(5, 5)
+        finally
+            rectangle.close()
+        end
+    finally
+        scene.close()
+    end
+end
+
+auto hit = pickShape()
+assert hit != null
+auto selected = hit as Shape
+try
+    println(int(selected.idGet()))
+finally
+    selected.close()
+end

@@ -1,0 +1,12 @@
+// xl run examples/learn/extlibs/xge/18_read_png_dimensions_in_memory.xl
+// 需要 XGE 3.0.0，无需窗口。预期输出 2；1。
+// 练习：把尺寸从 2×1 改为 1×2，保持像素数据不变。
+
+import xge
+
+// 每个像素依次写入红、绿、蓝、不透明度四个字节。
+bytes rgba = b"\xff\x00\x00\xff\x00\xff\x00\xff"
+bytes png = xge.encodeImagePng(2, 1, rgba)
+auto width, height = xge.imageInfo(png)
+println(int(width))
+println(int(height))

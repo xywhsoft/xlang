@@ -1,0 +1,24 @@
+// xl run examples/learn/extlibs/xge/13_read_path_points_from_snapshot.xl
+// 需要 XGE 3.0.0，无需窗口。预期输出 3；8；5。
+// 练习：把路径终点的 X 坐标改成 10，核对最后一个顶点。
+
+import xge
+
+auto shape = xge.createShape()
+try
+    shape.moveTo(2, 1)
+    shape.lineTo(8, 1)
+    shape.lineTo(8, 5)
+    auto snapshot = shape.capturePath()
+    try
+        auto points = snapshot.points()
+        println(points.length)
+        auto last = points[points.length - 1]
+        println(int(last.fX))
+        println(int(last.fY))
+    finally
+        snapshot.close()
+    end
+finally
+    shape.close()
+end

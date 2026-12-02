@@ -1,0 +1,23 @@
+// xl run examples/learn/extlibs/xge/21_count_prepared_rectangles_as_triangles.xl
+// 需要 XGE 3.0.0，无需窗口。预期输出 0；2；4。
+// 练习：再添加一次矩形，输出新的三角形总数。
+
+import xge
+
+auto batch = xge.createShapeBatch(c_uint(0xffffffff), 6, c_uint(xge.XGE_DRAW_SCREEN_SPACE))
+try
+    auto tile = xge.Rect()
+    tile.fX = c_float(0)
+    tile.fY = c_float(0)
+    tile.fW = c_float(10)
+    tile.fH = c_float(6)
+    // 每次添加一个矩形，就在 CPU 上准备两个三角形。
+    println(int(batch.count))
+    batch.rect(tile)
+    println(int(batch.count))
+    tile.fX = c_float(12)
+    batch.rect(tile)
+    println(int(batch.count))
+finally
+    batch.close()
+end

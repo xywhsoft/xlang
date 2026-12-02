@@ -1,0 +1,24 @@
+// xl run examples/learn/extlibs/xge/17_move_one_named_svg_element.xl
+// 需要 XGE 3.0.0，无需窗口。预期输出 tile；4；12；20。
+// 练习：把 X 方向移动的距离从 8 改成 10，核对移动后的 X 坐标。
+
+import xge
+
+auto document = xge.createSvg()
+try
+    document.loadMemory("<svg width='40' height='24'><rect id='tile' x='4' y='6' width='20' height='12'/></svg>")
+    auto tile = document.getPaintByName("tile")
+    try
+        auto before = tile.getBounds()
+        tile.translate(8, 0)
+        auto after = tile.getBounds()
+        println(tile.getName())
+        println(int(before.fX))
+        println(int(after.fX))
+        println(int(after.fW))
+    finally
+        tile.close()
+    end
+finally
+    document.close()
+end

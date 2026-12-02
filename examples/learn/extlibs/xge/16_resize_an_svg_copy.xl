@@ -1,0 +1,22 @@
+// xl run examples/learn/extlibs/xge/16_resize_an_svg_copy.xl
+// 需要 XGE 3.0.0，无需窗口。预期输出 48；96。
+// 练习：把副本画布宽度改成 120，再核对原文档宽度。
+
+import xge
+
+auto document = xge.createSvg()
+try
+    document.loadMemory("<svg width='48' height='32'><rect width='20' height='12'/></svg>")
+    auto copy = document.clone()
+    try
+        copy.setSize(c_float(96), c_float(64))
+        auto originalWidth, originalHeight = document.getSize()
+        auto copyWidth, copyHeight = copy.getSize()
+        println(int(originalWidth))
+        println(int(copyWidth))
+    finally
+        copy.close()
+    end
+finally
+    document.close()
+end

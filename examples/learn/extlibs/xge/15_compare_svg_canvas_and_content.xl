@@ -1,0 +1,19 @@
+// xl run examples/learn/extlibs/xge/15_compare_svg_canvas_and_content.xl
+// 需要 XGE 3.0.0，无需窗口。预期输出 48；32；20；12。
+// 练习：把画布宽度从 48 改成 60，查看内容宽度。
+
+import xge
+
+auto document = xge.createSvg()
+try
+    document.loadMemory("<svg width='48' height='32'><rect x='4' y='6' width='20' height='12'/></svg>")
+    auto width, height = document.getSize()
+    auto bounds = document.getBounds(c_float(0.25))
+    // SVG 声明画布大小，图形元素只占画布内的一部分。
+    println(int(width))
+    println(int(height))
+    println(int(bounds.fW))
+    println(int(bounds.fH))
+finally
+    document.close()
+end

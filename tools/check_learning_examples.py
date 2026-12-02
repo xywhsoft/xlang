@@ -176,13 +176,15 @@ def update_runtime_index(runtime):
 
     legacy_xge = root / 'xge/README.md'
     if legacy_xge.is_file():
-        previous_entry = 'The [XGE audio example crosswalk](../learn/extlibs/xge/legacy-topics.md) leads to the first audio lessons.'
-        current_entry = 'The [XGE example crosswalk](../learn/extlibs/xge/legacy-topics.md) links to geometry and audio lessons.'
+        crosswalk = '[XGE example crosswalk](../learn/extlibs/xge/legacy-topics.md)'
+        audio_entry = 'The [XGE audio example crosswalk](../learn/extlibs/xge/legacy-topics.md) leads to the first audio lessons.'
+        geometry_entry = f'The {crosswalk} links to geometry and audio lessons.'
+        current_entry = f'The {crosswalk} links to short lessons.'
         add_index_entry(
             legacy_xge,
             current_entry,
             '(../learn/extlibs/xge/legacy-topics.md)',
-            ((previous_entry, current_entry),),
+            ((audio_entry, current_entry), (geometry_entry, current_entry)),
         )
 
     legacy_xge3d = root / 'xge3d/README.md'
