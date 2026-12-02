@@ -1,0 +1,300 @@
+diff --git a/cbor_native.c b/cbor_native.c
+--- a/cbor_native.c
++++ b/cbor_native.c
+@@ -142 +141,0 @@ static bool xcbor_object(xbuffer* pOutput, const xvalue* pValue, size_t iDepth,
+-    size_t i;
+@@ -143,0 +143 @@ static bool xcbor_object(xbuffer* pOutput, const xvalue* pValue, size_t iDepth,
++    xvalueiter Iterator;
+@@ -151,6 +151,9 @@ static bool xcbor_object(xbuffer* pOutput, const xvalue* pValue, size_t iDepth,
+-    for (i = 0u; i < iCount; ++i) {
+-        xstrview Key;
+-        xvalue* pItem = xrtValueObjectAt(pValue, i, &Key);
+-        if (pItem == NULL || !xcbor_text(pOutput, Key) ||
+-            !xcbor_value(pOutput, pItem, iDepth + 1u, pItems)) {
+-            if (pItem == NULL) {
++    if (iCount == 0u) return true;
++    if (!xrtValueIterBegin(pValue, &Iterator)) return false;
++
++    // 从同一迭代器借用键和值，保持插入顺序，不重复扫描前缀。
++    for (size_t i = 0u; i < iCount; ++i) {
++        xvaluekey Key;
++        xvalue* pItem = xrtValueIterNext(&Iterator, &Key);
++        if (pItem == NULL) {
++            if (xrtGetError() == NULL)
+@@ -158,2 +161 @@ static bool xcbor_object(xbuffer* pOutput, const xvalue* pValue, size_t iDepth,
+-            }
+-            return false;
++            goto fail;
+@@ -160,0 +163,2 @@ static bool xcbor_object(xbuffer* pOutput, const xvalue* pValue, size_t iDepth,
++        if (!xcbor_text(pOutput, Key.String) ||
++            !xcbor_value(pOutput, pItem, iDepth + 1u, pItems)) goto fail;
+@@ -161,0 +166 @@ static bool xcbor_object(xbuffer* pOutput, const xvalue* pValue, size_t iDepth,
++    xrtValueIterEnd(&Iterator);
+@@ -162,0 +168,8 @@ static bool xcbor_object(xbuffer* pOutput, const xvalue* pValue, size_t iDepth,
++
++fail:
++    {
++        xerror* pFirst = xrtTakeError();
++        xrtValueIterEnd(&Iterator);
++        xrtSetErrorTake(pFirst);
++        return false;
++    }
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -44 +44 @@ assert cbor.decode(cbor.fromHex("f6")) == null</code></pre>
+-    <p>支持 null、布尔、有符号 int64 与无符号 uint64 整数、float64、UTF-8 文本、字节串、数组、文本键字典及时间标签 0/1。正整数支持到 2^64-1；解码不超过 INT64_MAX 的值沿用 int，超过时用 uint64，线格式不保留较小正整数原本的有符号类型。文本键和字符串值均按真实字节长度处理，可完整往返内嵌 NUL；这不同于上表中拒绝 NUL 的十六进制文本入口。解码还接受半精度/单精度浮点和不定长容器。超出 int64 的负整数、非文本映射键、未知标签和未建模简单值不受支持；重复键、坏 UTF-8、截断及尾随数据报错。二进制数据上限 64 MiB，调试用 HEX 文本上限 128 MiB；C 入口将缺失输入报为参数错误、资源超限报为范围错误，XLang 中畸形数据抛 ValueError，深度超限可捕获 RangeError，分配故障抛 MemoryError。整份文档累计 100 万数组元素/字典条目和 64 层嵌套，时间 tag 0 的载荷额外占一层；解码不定长字符串分块也计入总预算。编解码使用同一累计上限，定长头部的极大长度报范围错误，不会误当作不定长。编码不承诺确定性形式，不应直接用输出字节做跨实现签名。</p>
++    <p>支持 null、布尔、有符号 int64 与无符号 uint64 整数、float64、UTF-8 文本、字节串、数组、文本键字典及时间标签 0/1。正整数支持到 2^64-1；解码不超过 INT64_MAX 的值沿用 int，超过时用 uint64，线格式不保留较小正整数原本的有符号类型。文本键和字符串值均按真实字节长度处理，可完整往返内嵌 NUL；这不同于上表中拒绝 NUL 的十六进制文本入口。解码还接受半精度/单精度浮点和不定长容器。超出 int64 的负整数、非文本映射键、未知标签和未建模简单值不受支持；重复键、坏 UTF-8、截断及尾随数据报错。二进制数据上限 64 MiB，调试用 HEX 文本上限 128 MiB；C 入口将缺失输入报为参数错误、资源超限报为范围错误，XLang 中畸形数据抛 ValueError，深度超限可捕获 RangeError，分配故障抛 MemoryError。整份文档累计 100 万数组元素/字典条目和 64 层嵌套，时间 tag 0 的载荷额外占一层；解码不定长字符串分块也计入总预算。编解码使用同一累计上限，定长头部的极大长度报范围错误，不会误当作不定长。字典按插入顺序线性遍历，但不采用规范排序，不应直接用输出字节做跨实现签名。</p>
+diff --git a/examples/validate_wire_c.c b/examples/validate_wire_c.c
+--- a/examples/validate_wire_c.c
++++ b/examples/validate_wire_c.c
+@@ -15 +15 @@ int main(void) {
+-    xbuffer *wire = NULL, *raw = NULL, *encoded = NULL, *restored = NULL;
++    xbuffer *wire = NULL, *repeat = NULL, *raw = NULL, *encoded = NULL, *restored = NULL;
+@@ -28,0 +29,5 @@ int main(void) {
++    /* 与 XLang 范例核对相同报文，保持字段插入顺序。 */
++    repeat = xcbor_encode(message);
++    if (!repeat || repeat->Size != wire->Size ||
++        memcmp(repeat->Data, wire->Data, wire->Size) != 0) goto done;
++    xrtBufferDestroy(repeat); repeat = NULL;
+@@ -53 +58 @@ done:
+-    xrtBufferDestroy(wire); xrtBufferDestroy(raw);
++    xrtBufferDestroy(wire); xrtBufferDestroy(repeat); xrtBufferDestroy(raw);
+diff --git a/examples/validate_wire.xl b/examples/validate_wire.xl
+--- a/examples/validate_wire.xl
++++ b/examples/validate_wire.xl
+@@ -6 +6,2 @@ func main(...) as int
+-    var message = cbor.decode(cbor.fromHex("a2636d736762686965636f756e74182a"))
++    string messageHex = "a2636d736762686965636f756e74182a"
++    var message = cbor.decode(cbor.fromHex(messageHex))
+@@ -7,0 +9,2 @@ func main(...) as int
++    // 字典保存插入顺序；此样本不是要求一般编码采用规范排序。
++    assert cbor.toHex(cbor.encode(message)) == messageHex
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,11 @@
++## 字典编码
++
++按插入顺序使用一个 XRT 迭代器借用键和值，不逐索引重扫；仍不承诺
++规范排序。相同 4,096 项夹具的旧路径对应 8,390,656 次底层推进，
++新版只推进 4,096 次，输出字节完全相同。这是遍历次数，不是耗时比。
++失败时关闭迭代器、保留首个错误，原字典不变。同一嵌套字典被多个
++字段引用时，仍各写出一次；不改变 XLang 到 XRT 的现有数据投影。
++
++`examples/validate_wire.xl` 与 `validate_wire_c.c` 以同一输入报文
++校验字段顺序，重新编码后字节不变，保留同样的七行输出。
++
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -64,0 +65,3 @@ try {
++    $map = Join-Path $work 'map_order_c.exe'
++    $null = Run 'C map order compile' $gcc ($flags + @('release/win_x64/extlibs/cbor/test/map_order_c.c',$runtime) + $links + @('-o',$map))
++    $null = Run 'C map steps and aliased OOM' $map @()
+@@ -72 +75,2 @@ try {
+-        'release/win_x64/extlibs/cbor/test/owned_text.xl','release/win_x64/extlibs/cbor/test/hex_view.xl')
++        'release/win_x64/extlibs/cbor/test/owned_text.xl','release/win_x64/extlibs/cbor/test/hex_view.xl',
++        'release/win_x64/extlibs/cbor/test/map_order.xl')
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -69,0 +70,2 @@ done
++compile release/linux_x64/extlibs/cbor/test/map_order_c.c "$work/runtime.o" -no-pie -lm -ldl -o "$work/map_order_c"
++run 120 "$work/map_order_c"
+@@ -77 +79,2 @@ sources=(release/linux_x64/extlibs/cbor/test/aot_core.xl release/linux_x64/extli
+-    release/linux_x64/extlibs/cbor/test/owned_text.xl release/linux_x64/extlibs/cbor/test/hex_view.xl)
++    release/linux_x64/extlibs/cbor/test/owned_text.xl release/linux_x64/extlibs/cbor/test/hex_view.xl
++    release/linux_x64/extlibs/cbor/test/map_order.xl)
+diff --git a/test/map_order_c.c b/test/map_order_c.c
+new file mode 100644
+--- /dev/null
++++ b/test/map_order_c.c
+@@ -0,0 +1,160 @@
++/* 观察游标推进次数，并用原始字节检查顺序、NUL 键和故障恢复。 */
++#define XRT_MODULE_MEMORY_DEBUG
++#define XRT_MODULE_VALUE_CONTAINER
++#define XRT_MODULE_BUFFER
++#define XRT_MODULE_BUFFER_HEX
++#define XRT_MODULE_CODEC_HEX
++#define XRT_MODULE_STRING
++#define XRT_MODULE_TIME_TEXT
++#define XRT_MODULE_UNICODE
++#include "xrt.h"
++#include <stdio.h>
++#include <string.h>
++
++#define CHECK(expr) do { if (!(expr)) { \
++    fprintf(stderr, "CBOR map at line %d: %s\n", __LINE__, #expr); \
++    return 1; \
++} } while (0)
++
++static size_t indexedSteps, begins, advances, ends;
++
++xvalue* observeAt(const xvalue* value, size_t index, xstrview* key)
++{
++    indexedSteps += index + 1; // 旧 ObjectAt 总是从索引 0 开始。
++    return xrtValueObjectAt(value, index, key);
++}
++
++bool observeBegin(const xvalue* value, xvalueiter* iterator)
++{
++    if (!xrtValueIterBegin(value, iterator)) return false;
++    ++begins;
++    return true;
++}
++
++xvalue* observeNext(xvalueiter* iterator, xvaluekey* key)
++{
++    ++advances;
++    return xrtValueIterNext(iterator, key);
++}
++
++void observeEnd(xvalueiter* iterator)
++{
++    ++ends;
++    xrtValueIterEnd(iterator);
++}
++
++#define xrtValueObjectAt observeAt
++#define xrtValueIterBegin observeBegin
++#define xrtValueIterNext observeNext
++#define xrtValueIterEnd observeEnd
++#include "../cbor_native.c"
++#undef xrtValueObjectAt
++#undef xrtValueIterBegin
++#undef xrtValueIterNext
++#undef xrtValueIterEnd
++
++static void key_text(char key[4], unsigned number)
++{
++    static const char digits[] = "0123456789abcdef";
++    key[0] = digits[(number >> 8) & 15u];
++    key[1] = digits[(number >> 4) & 15u];
++    key[2] = digits[number & 15u];
++    key[3] = '\0';
++}
++
++static xvalue* make_map(unsigned count)
++{
++    xvalue* map = xrtValueObject();
++    for (unsigned i = count; map && i > 0; --i) {
++        char key[4];
++        key_text(key, i - 1);
++        if (!xrtValueObjectSet(map, (xstrview){key, sizeof(key)}, xrtValueNull())) {
++            xrtValueRelease(map);
++            return NULL;
++        }
++    }
++    return map;
++}
++
++static bool exact_map(const uint8* wire, size_t size, unsigned count)
++{
++    const size_t head = count <= 255u ? 2u : 3u;
++    if (size != head + 6u * count) return false;
++    if (head == 2u) {
++        if (wire[0] != 0xb8 || wire[1] != count) return false;
++    } else if (wire[0] != 0xb9 || wire[1] != (count >> 8) ||
++               wire[2] != (count & 255u)) return false;
++    for (unsigned i = 0; i < count; ++i) {
++        char key[4];
++        const uint8* item = wire + head + 6u * i;
++        key_text(key, count - i - 1u);
++        if (item[0] != 0x64 || memcmp(item + 1, key, sizeof(key)) ||
++            item[5] != 0xf6) return false;
++    }
++    return true;
++}
++
++static bool exact_alias(const xbuffer* wire)
++{
++    const size_t size = 3u + 6u * 512u;
++    return wire && wire->Size == 5u + 2u * size && wire->Data[0] == 0xa2 &&
++        wire->Data[1] == 0x61 && wire->Data[2] == 'y' &&
++        exact_map(wire->Data + 3, size, 512) &&
++        wire->Data[3 + size] == 0x61 && wire->Data[4 + size] == 'x' &&
++        exact_map(wire->Data + 5 + size, size, 512);
++}
++
++int main(int argc, char** argv)
++{
++    bool baseline = argc == 2 && !strcmp(argv[1], "--observe");
++    const unsigned sizes[] = {64, 512, 4096};
++    for (size_t i = 0; i < sizeof(sizes) / sizeof(sizes[0]); ++i) {
++        unsigned size = sizes[i];
++        xvalue* root = make_map(size);
++        CHECK(root);
++        indexedSteps = begins = advances = ends = 0;
++        xbuffer* wire = xcbor_encode(root);
++        CHECK(wire && exact_map(wire->Data, wire->Size, size) && xrtValueCount(root) == size);
++        xrtBufferDestroy(wire);
++        xrtValueRelease(root);
++        printf("map %u: indexed=%zu, next=%zu\n", size, indexedSteps, advances);
++        CHECK(baseline || (indexedSteps == 0 && begins == 1 && ends == 1 && advances == size));
++    }
++
++    // 两个字段借用同一子字典。失败时内外两层游标必须按顺序结束。
++    xvalue* root = xrtValueObject();
++    xvalue* child = make_map(512);
++    CHECK(root && child);
++    CHECK(xrtValueObjectSet(root, XRT_STR_LITERAL("y"), child));
++    CHECK(xrtValueObjectSet(root, XRT_STR_LITERAL("x"), child));
++    bool recovered = false;
++    unsigned failures = 0;
++    for (unsigned budget = 0; budget < 64; ++budget) {
++        xmemdebugsnapshot before, after;
++        begins = ends = 0;
++        xrtMemDebugSnapshot(&before);
++        CHECK(xrtMemDebugFailAfter(budget));
++        xbuffer* wire = xcbor_encode(root);
++        bool hit = xrtMemDebugFailTriggered();
++        xrtMemDebugFailClear();
++        CHECK(begins == ends && xrtValueCount(root) == 2 && xrtValueCount(child) == 512);
++        if (hit) {
++            CHECK(wire == NULL && xrtErrorKind(xrtGetError()) == XERR_MEMORY);
++            ++failures;
++        } else {
++            CHECK(exact_alias(wire));
++            CHECK(baseline || begins == 3);
++            recovered = true;
++        }
++        xrtBufferDestroy(wire);
++        xrtClearError();
++        xrtMemDebugSnapshot(&after);
++        CHECK(after.LiveCount == before.LiveCount && after.LiveBytes == before.LiveBytes);
++        if (recovered) break;
++    }
++    CHECK(recovered && failures > 1);
++    printf("aliased map: %u allocation faults, PASS\n", failures);
++    xrtValueRelease(child);
++    xrtValueRelease(root);
++    return 0;
++}
+diff --git a/test/map_order.xl b/test/map_order.xl
+new file mode 100644
+--- /dev/null
++++ b/test/map_order.xl
+@@ -0,0 +1,16 @@
++import cbor
++
++func main(...) as int
++    // 包含 NUL 的第一个键仍必须是第一个字段；同一子字典可出现两次。
++    var child = {"z\0": [1, null], "a": true}
++    var root = {"y": child, "x": child}
++    string one = "a2627a008201f66161f5"
++    Buffer wire = cbor.encode(root)
++    assert cbor.toHex(wire) == "a26179" + one + "6178" + one
++    var decoded = cbor.decode(wire)
++    assert decoded["y"]["z\0"][1] == null
++    assert decoded["x"]["a"] == true
++    assert cbor.toHex(cbor.encode({})) == "a0"
++    println("cbor map order: PASS")
++    return 0
++end
+diff --git a/xlang.package.json b/xlang.package.json
+--- a/xlang.package.json
++++ b/xlang.package.json
+@@ -39 +39 @@
+-    "coverage": { "mode": "suite", "tests": ["test/boundaries.xl", "test/allocations.xl", "test/wellformed.xl", "test/owned_text.xl", "test/hex_view.xl"] }
++    "coverage": { "mode": "suite", "tests": ["test/boundaries.xl", "test/allocations.xl", "test/wellformed.xl", "test/owned_text.xl", "test/hex_view.xl", "test/map_order.xl"] }

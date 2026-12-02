@@ -1,0 +1,106 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "cbor",
+  "status": "R",
+  "scope": "Native C and XLang CBOR with linear insertion-ordered map encoding",
+  "installedOn": [
+    "win_x64",
+    "linux_x64"
+  ],
+  "mainlineModified": false,
+  "externalPublishPerformed": false,
+  "xlangPublicApiChanged": false,
+  "existingPublicCAbiChanged": false,
+  "addedCFunctions": [],
+  "remainingBlockers": [
+    "Release-wide IDE catalog compiler binding; unchanged local XLang signatures"
+  ],
+  "win": {
+    "checks": 67,
+    "aotSkipped": false,
+    "report": {
+      "path": "F:\\xlang-validation\\cbor-linear-map-20261203\\windows\\build\\test\\cbor_guard\\run_6c5c95715b4a4370947c676f92de0a49.json",
+      "bytes": 1752047,
+      "sha256": "00b85f68021c849127dd1455823adeef6b78fee09a8180efe66ac6a789623afd"
+    }
+  },
+  "linux": {
+    "checks": 67,
+    "asanUbsan": true,
+    "report": {
+      "path": "F:\\xlang-validation\\cbor-linear-map-20261203\\linux-zJf8fZ\\xlang-cbor-UcfZhU.report.txt",
+      "bytes": 1455205,
+      "sha256": "b0cf77f3a09f88b1d06b062ef78c39a3b093dfda7d26ccb8a3988c945f034c2c"
+    },
+    "inputs": {
+      "path": "F:\\xlang-validation\\cbor-linear-map-20261203\\linux-zJf8fZ\\xlang-cbor-UcfZhU.inputs.sha256",
+      "bytes": 4686,
+      "sha256": "8e14dca3d13913b8895f8fb8f15066c3d78e5f010fdaa5f49acc2df11dfec59d"
+    }
+  },
+  "ide": {
+    "checkedExistingEntries": 7,
+    "catalog": {
+      "path": "release/win_x64/data/commands.json",
+      "bytes": 21440706,
+      "sha256": "c9c7399a1113d3654d4f77e1cd83598a63a83861f999624e80fffa0b65ae21ca"
+    },
+    "changedByThisDelivery": false,
+    "globalGuard": {
+      "path": "F:/xlang-validation/cbor-linear-map-20261203/catalog-guard.json",
+      "bytes": 134,
+      "sha256": "7b969dbe5e564c5c4e1a9dd1ca85b631fcc4c1dccc641e01e0fa343785e9c1d1"
+    }
+  },
+  "map": {
+    "entries": 4096,
+    "legacyStepperCount": 8390656,
+    "newStepperCount": 4096,
+    "outputsChecked": true,
+    "nestedAliasAllocationFaults": 16,
+    "baseline": {
+      "path": "F:/xlang-validation/cbor-linear-map-20261203/old-steps.txt",
+      "bytes": 139,
+      "sha256": "f329442409345ca0a2e660ad01e006e28278176afa14a813c07a93c4b0bde65e"
+    },
+    "candidate": {
+      "path": "F:/xlang-validation/cbor-linear-map-20261203/new-steps.txt",
+      "bytes": 131,
+      "sha256": "cf11078f9e76b6a478eb96094e76acf192bdfed365be0e6ba22010e5d1be94b9"
+    }
+  },
+  "externalInterop": {
+    "platform": "win_x64",
+    "implementation": "cbor2==6.1.5",
+    "output": {
+      "path": "F:/xlang-validation/cbor-linear-map-20261203/windows-interop.txt",
+      "bytes": 84,
+      "sha256": "601826eaac6ecd9ce4afd4b6befb0c62767815db8286b7b56d4b6caf4a5aa4af"
+    }
+  },
+  "recovery": {
+    "packagePatch": {
+      "path": "dev\\extlibs\\cbor\\map-order-20261203\\package.patch",
+      "bytes": 14673,
+      "sha256": "05a2692fe8b7d8edf345b5c746055f95be9c903cc16864304722333e69784c0a"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/cbor-linear-map-20261203/cbor-source-31fdf77781974028960a941a3c109d66.zip",
+      "bytes": 55081,
+      "sha256": "19c9991cc81b1817df3da49481e65a01c1d38f8f9b75758a4a5074926bc98a96"
+    },
+    "replayExact": true,
+    "zipRoundTripExact": true
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/cbor-linear-map-20261203/site-31fdf77781974028960a941a3c109d66/extlibs/cbor.html",
+    "bytes": 7959,
+    "sha256": "1e6b442c22d31cb7bbed4a6f1087d24612a8f90fb886638b2fae133621741ba8"
+  },
+  "notes": [
+    "The native encoder retains the map backing once and iterates in stable insertion order; no extra map copy, original language value projection remains.",
+    "Nested aliases keep independent serialized occurrences; iterative read scopes are paired under allocation failures.",
+    "No wall-clock speedup claim. Existing C ABI, CBOR wire contract and XLang signatures remain unchanged."
+  ]
+}
