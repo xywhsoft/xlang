@@ -1,0 +1,47 @@
+{
+  "status": "passed",
+  "fixture": {
+    "path": "D:/GIT/x-lang/ide/tests/lsp_native_viewport.c",
+    "sha256": "a5fa949aedc4a55c2b025a90ca30e799cf472674f9f2f934dca2e13ed5fcc307"
+  },
+  "driver": {
+    "path": "D:/GIT/x-lang/ide/tools/check_lsp_native_viewport.py",
+    "sha256": "e979d395944c566235ba9c2ab211129c4caa8a0094349af0afd1362b40ec0e83"
+  },
+  "xgeCommit": "95e6d292fbfbad6413cec3df04c111b4fe99756a",
+  "win_x64": {
+    "mode": "IDE SDK runtime with mock XUI painter",
+    "proof": {
+      "path": "E:/codex-test-materials/xlang-lsp-0171-code-viewport-20261202/windows-native-viewport-replay/result.json",
+      "sha256": "c42651a960d486ee2bc891de7fa642f229cdac1b45d0830be6896f602834eeab"
+    },
+    "transcript": {
+      "path": "E:/codex-test-materials/xlang-lsp-0171-code-viewport-20261202/windows-native-viewport-replay/transcript.json",
+      "sha256": "158b9aee7ce4be3b32708152cf00982ef0b46d44e6a0510bc7c64dae29bc944c"
+    }
+  },
+  "linux_x64": {
+    "mode": "headless ASan/UBSan XUI with actual stdio server",
+    "proof": {
+      "path": "E:/codex-test-materials/xlang-lsp-0171-code-viewport-20261202/linux-headless-native-viewport-replay/result.json",
+      "sha256": "12afc9c97a99544d76ea5c2bfb3d5423f81aab1151480b826d12b8ffae32f272"
+    },
+    "transcript": {
+      "path": "E:/codex-test-materials/xlang-lsp-0171-code-viewport-20261202/linux-headless-native-viewport-replay/transcript.json",
+      "sha256": "ad3873ea314aa3130db8ded1bb53002d58049fb2c77d5e225cf1c24e5fbf8207"
+    },
+    "fixtureObjects": {
+      "path": "E:/codex-test-materials/xlang-lsp-0171-code-viewport-20261202/linux-headless-bridge/asan-build-result.json",
+      "sha256": "f31a9d2fcbf9a0b4553d8de40230dfb96d5c93af71051fdadd3a38a687b246f8"
+    }
+  },
+  "requests": {
+    "inlayRequests": 6,
+    "successfulHints": 28,
+    "rejectedVersionCode": -32602
+  },
+  "nativeVersions": {
+    "initial": 1,
+    "edited": 2
+  }
+}

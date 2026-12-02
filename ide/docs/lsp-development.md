@@ -576,6 +576,8 @@ Windows IDE 配置的 SDK 通过 6 组 CodeEdit 测试。用该 SDK 获取顶部
 
 Linux 无窗口的 CodeEdit 测试通过 ASan 和 UBSan。相同三种视口取得的源码范围、文档版本和 stdio 提示与 Windows 一致。Windows 的 1 万与 10 万行样本各在 1,000 次滚动后读取可见范围，单次读取及其内部刷新 P95 分别为 0.126 和 0.118 ms。[跨平台与范围读取验收](../../dev/release-materials/provenance/lsp-xui-viewport-portability-20261202.json)
 
+仓库内的 `ide/tools/check_lsp_native_viewport.py` 可重跑联动测试。用 `--xge-source` 和 `--sdk` 指定配套的 XGE 源码与构建目录，再用 `--server` 指定语言服务、`--output` 指定新的验收目录。夹具通过 CodeEdit 取得顶部、折叠和文末范围，并执行一次把首行变量初始值从整数改为字符串的编辑。服务必须拒绝旧文档版本的请求，并为新版本返回更新后的类型。输出目录包含输入摘要、编译命令、原生范围和 stdio 记录。[编辑后视口联动验收](../../dev/release-materials/provenance/lsp-native-viewport-replay-20261202.json)
+
 ### 工作区关闭后的语法缓存回收
 
 堆跟踪记录显示，第二次关闭时 XRT 归还了约 94.2 MiB 的池块，模块语法缓存仍持有约 59.9 MiB。全量清空试验降低了驻留内存，同时使小工作区重开时的四次命中变为零。正式策略只在工作区无项目和文档、语法缓存曾因容量淘汰版本时，退役从未有过精确命中的快照。模块身份、已复用的快照和调用方持有的引用继续有效。
