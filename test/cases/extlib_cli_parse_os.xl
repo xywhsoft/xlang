@@ -1,0 +1,21 @@
+import cli
+
+func main(...) as int
+    // 直接验证宿主参数，而不是用 parse(os.args(), ...) 作同源对照。
+    var result = cli.parseOs({"flags": ["verbose"], "options": {"output": "o"}})
+    assert result["ok"], "parseOs accepts the host argument vector"
+    var rest = result["rest"]
+    int count = rest.length
+    assert count >= 2 and rest[count - 1] == "input file.txt", "preserve a spaced argument"
+    // JIT 的 -- 属于宿主参数；它之后的 --output 是普通字面量。
+    if result["flags"]["verbose"] then
+        assert count == 2, "AOT preserves argv[0] and the input path"
+        assert result["options"]["output"] == "report.csv", "AOT reads the named option"
+    else
+        assert count == 6 and rest[1] == "run", "JIT preserves host argv rather than script arg"
+        assert rest[3] == "--verbose" and rest[4] == "--output=report.csv", "respect host separator"
+        assert result["options"]["output"] == "", "separator skips option parsing"
+    end
+    println("cli parseOs: PASS")
+    return 0
+end

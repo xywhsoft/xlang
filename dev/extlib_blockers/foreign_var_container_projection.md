@@ -2,6 +2,14 @@
 
 # 当前源码的 var 容器传入原生扩展失败
 
+2026-12-02 CLI 复验：原字面量 `args`/`spec` 与等价的 C 原生对照均
+直接调用 `xcli_parse`，当前 Windows/Linux x64 的 JIT 和独立程序都过。
+探针使用真实包清单选择读取 ABI；伴随 C 不替换解析器或转换输入表示。
+在仓库根运行 `release/win_x64/xl.exe run dev/extlib_blockers/cli_args_projection.xl --inc-path release/win_x64/extlibs/cli`；
+Linux 使用 `release/linux_x64/xl` 和对应 include 路径。原无包 `os.args`
+保持通过。只关闭 CLI 的 M1，不外推其他包。证据见
+`dev/release-materials/provenance/cli-extension-runtime-20261202.json`。
+
 2026-11-02 Shellwords直接词法压实：Windows62/Linux60项默认门禁完成
 新增19851词法/九OOM、全部旧编码/真实argv或shell、四生成原型、各九
 普通独立程序后，仍在原`test/cases/extlib_shellwords.xl`的语言数组

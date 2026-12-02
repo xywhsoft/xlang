@@ -1,5 +1,5 @@
-/* 仅隔离 CLI 的值投影边界，不导入带 parseOs 的语言模块，不作为用户替代实现。 */
-#include "../../release/extlibs/cli/cli_native.c"
+/* 通过真实包链接解析器；本伴随源只提供独立的原生输入对照。 */
+#include "include/cli_native.h"
 
 bool xcli_projection_native_control(void);
 

@@ -1,0 +1,173 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-02",
+  "sourceBase": "201bd78e118b4792bb37f3af6e5761712d8a41ba",
+  "package": "cli",
+  "installedOn": [
+    "win_x64",
+    "linux_x64"
+  ],
+  "externalPublishPerformed": false,
+  "mainlineModified": false,
+  "publicApiOrAbiChanged": false,
+  "productionFilesChanged": false,
+  "closedBlocker": "M1, CLI only, qualified Windows/Linux x64 release tools",
+  "platforms": {
+    "win_x64": {
+      "phases": 67,
+      "aotRuns": 11,
+      "changedInputs": 0,
+      "inputs": 2099,
+      "runtime": [
+        {
+          "path": "release/win_x64/xl.exe",
+          "bytes": 72704,
+          "sha256": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d"
+        },
+        {
+          "path": "release/win_x64/xl.dll",
+          "bytes": 15567872,
+          "sha256": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341"
+        },
+        {
+          "path": "release/win_x64/xlc.dll",
+          "bytes": 21868032,
+          "sha256": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+        }
+      ],
+      "gateReport": {
+        "path": "F:/xlang-validation/cli-qualification-20261202/windows/run_9b4b899cf0aa437fbf63be83c3162439.json",
+        "bytes": 373496,
+        "sha256": "57ac35e3843b503f57d67adb5285594c63363b1be320860aa0d6ed1642a3a20d"
+      }
+    },
+    "linux_x64": {
+      "phases": 66,
+      "aotRuns": 11,
+      "changedInputs": 0,
+      "asanUbsanLeakCheck": true,
+      "runtime": [
+        {
+          "path": "release/linux_x64/xl",
+          "bytes": 47224,
+          "sha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862"
+        },
+        {
+          "path": "release/linux_x64/libxl.so",
+          "bytes": 16784568,
+          "sha256": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c"
+        },
+        {
+          "path": "release/linux_x64/libxlc.so",
+          "bytes": 22924760,
+          "sha256": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+        }
+      ],
+      "gateLog": {
+        "path": "F:/xlang-validation/cli-qualification-20261202/linux-tbSV2T/gate.log",
+        "bytes": 4671,
+        "sha256": "6bfecf8396d6f0ff37eba6fc46b1f35fa8d26fe67f5dea17132676fc8ff412d6"
+      },
+      "exits": {
+        "path": "F:/xlang-validation/cli-qualification-20261202/linux-tbSV2T/phases.tsv",
+        "bytes": 1204,
+        "sha256": "d8a40df06594ab505039d7dfda03360fbf4ae487b2081662441d64cbb78423ad"
+      },
+      "snapshot": {
+        "path": "F:/xlang-validation/cli-qualification-20261202/linux-tbSV2T/snapshot.sha256",
+        "bytes": 274390,
+        "sha256": "3b58cc3394b5a0ce71a1839a42aa9436006a922b44cfe700eb7652317aab0325"
+      },
+      "detailedEvidence": "F:/xlang-validation/cli-qualification-20261202/linux-tbSV2T"
+    }
+  },
+  "packageArchive": {
+    "path": "F:/xlang-validation/cli-qualification-20261202/cli.zip",
+    "bytes": 42669,
+    "sha256": "83b62841b894162eb2eb59af787b895b6a0276aa4bb28be46a2671fdb41485b4"
+  },
+  "archiveVerified": true,
+  "windowsLinuxPackageIdentical": true,
+  "packagePatch": {
+    "path": "dev/extlibs/cli/qualification-20261202/package.patch",
+    "bytes": 18681,
+    "sha256": "c6a123247eeef96b6cf2701fe0605d71464ccba3d6cd75a40e6336a9af79dd7d"
+  },
+  "patchReplayVerified": true,
+  "keyPackageFiles": [
+    {
+      "path": "release/win_x64/extlibs/cli/cli_native.c",
+      "bytes": 21818,
+      "sha256": "fd448cf1b9ad15bf1de93cc0352e6fd38796e46b1021e5adb169c597eeefa5fa"
+    },
+    {
+      "path": "release/win_x64/extlibs/cli/src/cli.xl",
+      "bytes": 1702,
+      "sha256": "0d1e9d6aa07e7b7efd8ca1fed0bc19358b558d28a786598a8b59297f0354c861"
+    },
+    {
+      "path": "release/win_x64/extlibs/cli/xlang.package.json",
+      "bytes": 735,
+      "sha256": "025b48cd5aee2811b7f47cec8828feb43101c223c3f77d640bb766849134f5fe"
+    },
+    {
+      "path": "release/win_x64/extlibs/cli/test/check_c.ps1",
+      "bytes": 8783,
+      "sha256": "6791daa5f0d3fe7be0cba063f3cfd74485aa82d8b15da1b4373b5657f3cbe966"
+    },
+    {
+      "path": "release/win_x64/extlibs/cli/test/check_c.sh",
+      "bytes": 7244,
+      "sha256": "fc36b4e096802253e213446b46a7618f88c8d39981ec60448c4ac55e7c26793a"
+    },
+    {
+      "path": "release/win_x64/extlibs/cli/examples/basic.xl",
+      "bytes": 448,
+      "sha256": "338a832befabc7a1e2bfa57987ec4c755fe14063ea54ad7adb20941fd69a1979"
+    },
+    {
+      "path": "release/win_x64/extlibs/cli/README.md",
+      "bytes": 18944,
+      "sha256": "904ef455cdf4817a98a3b1104f930f96cb4f5fd7b1b6b904c076f6b98676652c"
+    },
+    {
+      "path": "release/win_x64/extlibs/cli/docs/site.html",
+      "bytes": 6671,
+      "sha256": "3b94435667f49a55e178c9be9f0c8c63dab9e8d456f0da9a4a4806afa939a630"
+    }
+  ],
+  "currentSiteCandidate": {
+    "path": "F:/xlang-validation/cli-qualification-20261202/site/extlibs/cli.html",
+    "bytes": 6671,
+    "sha256": "3b94435667f49a55e178c9be9f0c8c63dab9e8d456f0da9a4a4806afa939a630"
+  },
+  "siteOnlyChangeAfterFullGates": true,
+  "ideCatalog": {
+    "packageImportAndAllThreeSignaturesMatchBothInstalledCatalogs": true,
+    "installedCandidate": false,
+    "reason": "Existing catalog binding differs from deployed compiler; global candidate has unrelated changes",
+    "added": 10602,
+    "removed": 4707,
+    "candidate": {
+      "path": "F:/xlang-validation/cli-qualification-20261202/catalog-candidate/generation-report.json",
+      "bytes": 659,
+      "sha256": "5790d7342b8bf466389755c30d6791c2742a7a6a00129b6fb4aa70f019702c16"
+    }
+  },
+  "firstRun": {
+    "windows": {
+      "path": "F:/xlang-validation/cli-qualification-20261202/windows/run_e88230d845934e41b202196a8325c6ca.json",
+      "bytes": 373422,
+      "sha256": "d0b6a86d71cc1d48a847dea0ca91d77209ea95203f2e3c3e0c9e57200a525a4b"
+    },
+    "linux": {
+      "path": "F:/xlang-validation/cli-qualification-20261202/linux-PZ57Ca/gate.log",
+      "bytes": 3796,
+      "sha256": "1aec94155910256799dfa368a1dbae3b882961c7c760330bea232c113ae8aeef"
+    },
+    "findings": [
+      "Basic example whitespace differed from C golden",
+      "Unmanifested AOT probe did not declare resident native C dependencies; actual CLI manifest links the expected component"
+    ]
+  }
+}

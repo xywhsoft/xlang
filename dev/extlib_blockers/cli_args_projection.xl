@@ -1,7 +1,9 @@
+import cli
+
 extern "xcli_parse" func parse(var args, var spec) as var
 extern "xcli_projection_native_control" func nativeControl() as c_bool
 
-// 同名 C 伴随源提供真实解析器，避开 os.args 缺符号以单独检验原生容器投影。
+// 使用正式包清单链接同一原生解析器和读取 ABI；直接调用 C 入口，不经过 parseOs。
 func main(...) as int
     assert nativeControl()
     println("cli native control: PASS")
