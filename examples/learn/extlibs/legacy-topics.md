@@ -6,6 +6,7 @@
 
 | 原版脚本 | 逐课入口 | 深入练习 |
 | --- | --- | --- |
+| `data_format/json_patch.xl` | [查找嵌套字段](json-patch/01_nested_pointer.xl)、[数组追加](json-patch/06_append_an_item_to_a_json_array.xl)、[合并删除](json-patch/12_remove_a_field_with_a_merge_patch.xl) | 原版组合多步补丁，打印修改结果，再核对输入文档。 |
 | `ui/ratatui.xl` | [限制进度范围](ratatui/01_compute_a_bounded_progress_percentage.xl)、[显示总数未知](ratatui/02_label_progress_when_total_is_unknown.xl) | 原版还查询控件、样式和边框名称。 |
 | `ui/imgui.xl` | [比较两种拖动方向](imgui/01_compare_forward_and_reverse_drag_area.xl)、[限制透明度](imgui/02_clamp_an_opacity_setting.xl) | 原版还查询控件和布局名称。 |
 | `ui/sciter.xl` | [读取像素文本的整数前缀](sciter/01_read_only_the_leading_integer.xl)、[构造显示声明](sciter/02_build_two_display_declarations.xl) | 原版还查询元素与事件名称。 |

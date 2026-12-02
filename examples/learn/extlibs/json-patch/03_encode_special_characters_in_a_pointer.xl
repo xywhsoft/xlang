@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/json-patch/03_encode_special_characters_in_a_pointer.xl
+// 需要 Windows 或 Linux x64 发布目录中的 json.patch 1.0.0（ABI 1）。
+// 预期输出 /a~1b~0 和 42。换一个带斜线的键，再编码和读取。
+
+import json.patch
+
+string key = "a/b~"
+var document = {"a/b~": 42}
+string pointer = json.patch.encodePointer(key)
+
+println(pointer)
+println(int(json.patch.get(document, pointer)))

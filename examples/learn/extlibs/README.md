@@ -37,10 +37,9 @@
 - [读取带注释和尾逗号的配置](json5/01_read_config.xl)
 - [按点号路径读取嵌套数字](json5/02_get_nested_value.xl)
 
-### JSON Patch 1.0.0（Windows）
+### JSON Patch 1.0.0
 
-- [用 JSON 指针读取嵌套字段](json-patch/01_nested_pointer.xl)
-- [把自定义设置合并到默认配置](json-patch/02_merge_defaults.xl)
+[JSON 指针、补丁和合并](json-patch/README.md)从定位字段走到数组操作、修订号校验和合并删除。
 
 ### CSV 1.0.0（Windows）
 

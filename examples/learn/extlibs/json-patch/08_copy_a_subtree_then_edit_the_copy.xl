@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/json-patch/08_copy_a_subtree_then_edit_the_copy.xl
+// 需要 Windows 或 Linux x64 发布目录中的 json.patch 1.0.0（ABI 1）。
+// 预期输出 Draft 和 Edited。修改副本的标题，再核对源标题。
+
+import json.patch
+
+var original = {"draft": {"title": "Draft"}}
+var operations = [
+    {"op": "copy", "from": "/draft", "path": "/backup"},
+    {"op": "replace", "path": "/backup/title", "value": "Edited"}
+]
+var updated = json.patch.apply(original, operations)
+
+println(string(json.patch.get(updated, "/draft/title")))
+println(string(json.patch.get(updated, "/backup/title")))

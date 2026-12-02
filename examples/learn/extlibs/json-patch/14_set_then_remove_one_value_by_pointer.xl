@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/json-patch/14_set_then_remove_one_value_by_pointer.xl
+// 需要 Windows 或 Linux x64 发布目录中的 json.patch 1.0.0（ABI 1）。
+// 预期输出 fast、false、true。换一个要写入的模式名称。
+
+import json.patch
+
+var original = {"settings": {"enabled": true}}
+var configured = json.patch.set(original, "/settings/mode", "fast")
+var cleaned = json.patch.remove(configured, "/settings/mode")
+
+println(string(json.patch.get(configured, "/settings/mode")))
+println(json.patch.has(cleaned, "/settings/mode"))
+println(bool(json.patch.get(cleaned, "/settings/enabled")))

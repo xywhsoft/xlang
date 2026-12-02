@@ -10555,10 +10555,7 @@
       "extension": {
         "name": "json.patch",
         "version": "1.0.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+      }
     },
     {
       "path": "extlibs/json-patch/02_merge_defaults.xl",
@@ -10567,10 +10564,139 @@
       "extension": {
         "name": "json.patch",
         "version": "1.0.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+      }
+    },
+    {
+      "path": "extlibs/json-patch/03_encode_special_characters_in_a_pointer.xl",
+      "title": "为含斜线和波浪号的键编码指针",
+      "stdout": "/a~1b~0\n42\n",
+      "stderr": "",
+      "extension": {
+        "name": "json.patch",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/json-patch/04_distinguish_the_root_from_an_empty_key.xl",
+      "title": "区分根指针与空字符串字段",
+      "stdout": "root\nempty key\n",
+      "stderr": "",
+      "extension": {
+        "name": "json.patch",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/json-patch/05_tell_a_null_value_from_a_missing_field.xl",
+      "title": "区分空值和缺失字段",
+      "stdout": "true\ntrue\nfalse\n",
+      "stderr": "",
+      "extension": {
+        "name": "json.patch",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/json-patch/06_append_an_item_to_a_json_array.xl",
+      "title": "用 add 在数组末尾添加元素",
+      "stdout": "rice\n3\n2\n",
+      "stderr": "",
+      "extension": {
+        "name": "json.patch",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/json-patch/07_remove_an_item_and_observe_shifted_indexes.xl",
+      "title": "删除数组元素后读取左移的下标",
+      "stdout": "rice\n2\n",
+      "stderr": "",
+      "extension": {
+        "name": "json.patch",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/json-patch/08_copy_a_subtree_then_edit_the_copy.xl",
+      "title": "复制子树后单独改动副本",
+      "stdout": "Draft\nEdited\n",
+      "stderr": "",
+      "extension": {
+        "name": "json.patch",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/json-patch/09_move_an_array_item_to_a_new_index.xl",
+      "title": "移动数组元素后读取两个位置",
+      "stdout": "rice\ntea\ntea\n",
+      "stderr": "",
+      "extension": {
+        "name": "json.patch",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/json-patch/10_apply_an_update_only_after_a_revision_test.xl",
+      "title": "核对修订号后再修改文档",
+      "stdout": "2\nready\n1\n",
+      "stderr": "",
+      "extension": {
+        "name": "json.patch",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/json-patch/11_keep_the_input_when_a_later_test_fails.xl",
+      "title": "在后续校验失败后读取原文档",
+      "stdout": "true\ndraft\n7\n",
+      "stderr": "",
+      "extension": {
+        "name": "json.patch",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/json-patch/12_remove_a_field_with_a_merge_patch.xl",
+      "title": "用合并补丁中的 null 移除字段",
+      "stdout": "false\ntrue\n8080\n",
+      "stderr": "",
+      "extension": {
+        "name": "json.patch",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/json-patch/13_replace_an_array_with_a_merge_patch.xl",
+      "title": "通过合并补丁替换整个数组",
+      "stdout": "rice\n1\n2\n",
+      "stderr": "",
+      "extension": {
+        "name": "json.patch",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/json-patch/14_set_then_remove_one_value_by_pointer.xl",
+      "title": "沿指针设置和移除一个字段",
+      "stdout": "fast\nfalse\ntrue\n",
+      "stderr": "",
+      "extension": {
+        "name": "json.patch",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
     },
     {
       "path": "extlibs/json5/01_read_config.xl",

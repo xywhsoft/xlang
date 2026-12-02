@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/json-patch/07_remove_an_item_and_observe_shifted_indexes.xl
+// 需要 Windows 或 Linux x64 发布目录中的 json.patch 1.0.0（ABI 1）。
+// 预期输出 rice 和 2。删除中间的元素，比较新的首项。
+
+import json.patch
+
+var document = {"items": ["tea", "rice", "salt"]}
+var operations = [{"op": "remove", "path": "/items/0"}]
+var updated = json.patch.apply(document, operations)
+
+println(string(json.patch.get(updated, "/items/0")))
+println(json.patch.get(updated, "/items").length)

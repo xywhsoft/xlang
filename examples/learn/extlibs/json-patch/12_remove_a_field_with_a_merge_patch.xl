@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/json-patch/12_remove_a_field_with_a_merge_patch.xl
+// 需要 Windows 或 Linux x64 发布目录中的 json.patch 1.0.0（ABI 1）。
+// 预期输出 false、true、8080。把 null 改为新文本，查看字段是否还在。
+
+import json.patch
+
+var original = {"note": "draft", "port": 8080}
+var merged = json.patch.merge(original, {"note": null})
+
+println(json.patch.has(merged, "/note"))
+println(json.patch.has(original, "/note"))
+println(int(json.patch.get(merged, "/port")))

@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/extlibs/json-patch/04_distinguish_the_root_from_an_empty_key.xl
+// 需要 Windows 或 Linux x64 发布目录中的 json.patch 1.0.0（ABI 1）。
+// 预期输出 root 和 empty key。更改空字符串字段的值，再查阅 /。
+
+import json.patch
+
+var document = {"title": "root", "": "empty key"}
+var root = json.patch.get(document, "")
+
+println(string(root["title"]))
+println(string(json.patch.get(document, "/")))

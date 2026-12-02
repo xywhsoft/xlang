@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/extlibs/json-patch/10_apply_an_update_only_after_a_revision_test.xl
+// 需要 Windows 或 Linux x64 发布目录中的 json.patch 1.0.0（ABI 1）。
+// 预期输出 2、ready、1。换一个新状态，保留修订号校验。
+
+import json.patch
+
+var original = {"revision": 1, "state": "draft"}
+var operations = [
+    {"op": "test", "path": "/revision", "value": 1},
+    {"op": "replace", "path": "/revision", "value": 2},
+    {"op": "replace", "path": "/state", "value": "ready"}
+]
+var updated = json.patch.apply(original, operations)
+
+println(int(json.patch.get(updated, "/revision")))
+println(string(json.patch.get(updated, "/state")))
+println(int(json.patch.get(original, "/revision")))

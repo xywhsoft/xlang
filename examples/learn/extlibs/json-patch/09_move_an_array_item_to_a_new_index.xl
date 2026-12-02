@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/json-patch/09_move_an_array_item_to_a_new_index.xl
+// 需要 Windows 或 Linux x64 发布目录中的 json.patch 1.0.0（ABI 1）。
+// 预期输出 rice、tea、tea。将第一项移到最后，再读取首项和第二项。
+
+import json.patch
+
+var original = {"items": ["tea", "rice", "salt"]}
+var operations = [{"op": "move", "from": "/items/0", "path": "/items/1"}]
+var updated = json.patch.apply(original, operations)
+
+// 先移除原元素，再按缩短后的数组下标插入。
+println(string(json.patch.get(updated, "/items/0")))
+println(string(json.patch.get(updated, "/items/1")))
+println(string(json.patch.get(original, "/items/0")))
