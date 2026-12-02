@@ -22,9 +22,12 @@ static int callsCurrent(xide_language_view* v)
 {
  struct xide_call_view* r=v->calls;
  xide_app* app=v->app;
+ /* Opening a tab can rebind file subscriptions before the first send.
+    The document and configuration guards still cover queued preparation. */
+ int awaitingPrepare=r->kind==XIDE_CALL_PREPARE && !r->request;
  return !v->sourceToken && !v->sourceDrain && !xideDocumentsSourcesHeld(&app->documents) &&
         r->session==v->highlightSession && r->epoch==xideDocumentsSourceEpoch(&app->documents) &&
-        r->watch==xideFileSyncRevision(app) && navigationInputsCurrent(app,r->inputs,r->count);
+        (awaitingPrepare || r->watch==xideFileSyncRevision(app)) && navigationInputsCurrent(app,r->inputs,r->count);
 }
 
 static xide_call_result* callList(const struct xide_call_view* r)
@@ -133,7 +136,7 @@ static int requestCalls(xide_app* app)
   navigationInputsFree(r->inputs,&r->count);callMessage(v,"无法准备调用层级查询。");return 0;
  }
  r->source=source;r->caret=selection.iCaretOffset;r->session=v->highlightSession;
- r->epoch=xideDocumentsSourceEpoch(&app->documents);r->watch=xideFileSyncRevision(app);
+ r->epoch=xideDocumentsSourceEpoch(&app->documents);
  r->direction=XIDE_CALL_INCOMING;
  callBegin(v,XIDE_CALL_PREPARE);
  return 1;
@@ -154,6 +157,7 @@ static int callSend(xide_language_view* v)
  const char* method=prepare?"textDocument/prepareCallHierarchy":r->kind==XIDE_CALL_INCOMING?"callHierarchy/incomingCalls":"callHierarchy/outgoingCalls";
  r->request=++v->nextId;
  if(!xideReferenceDecoderArmKind(r->decoder,r->token,r->request,r->kind)){xrtValueRelease(params);return 0;}
+ if(prepare)r->watch=xideFileSyncRevision(v->app);
  return sendMessage(v,method,params,r->request);
 }
 

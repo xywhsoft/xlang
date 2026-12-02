@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "status": "functional-results-passed",
+  "releaseStatus": "performance-pending",
+  "changed": "Capture the file-watch revision when prepareCallHierarchy is first sent. Queued preparation still enforces document, source-transaction and connection identity checks.",
+  "priorReproductions": {
+    "automatic": 1,
+    "onDemand": 1
+  },
+  "repeatedCases": [
+    {
+      "service": "previously-qualified-candidate",
+      "mode": "automatic",
+      "passed": 4
+    },
+    {
+      "service": "installed-service",
+      "mode": "automatic",
+      "passed": 4
+    },
+    {
+      "service": "previously-qualified-candidate",
+      "mode": "manual",
+      "passed": 4
+    },
+    {
+      "service": "installed-service",
+      "mode": "manual",
+      "passed": 4
+    }
+  ],
+  "windowsGuiChecks": 13,
+  "windowsFunctionalRequests": 720,
+  "serverHashes": {
+    "previously-qualified-candidate": "b1c6651e6219eb75c28f128e0bb61c20eb713d493784f9512950c70282d89918",
+    "installed-service": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d"
+  },
+  "ideSha256": "bdba37e426114a1271d7ee1b943b4e6e657f49f4c7c1b256c473508e013dfa80",
+  "evidence": {
+    "reproduction": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0166-call-rebind-20261202\\reproduce\\result.json",
+      "sha256": "9894f95c4edc9356972e3ff4c0ad3a07acebeaa06b88cbb582624bbe27c27a11",
+      "bytes": 21875
+    },
+    "build": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0166-call-rebind-20261202\\candidate\\build-result.json",
+      "sha256": "9cddb4598aa24d325db82d77dabc64e222ca3743b002beda4dae189daf0dd468",
+      "bytes": 284945
+    },
+    "pairedGui": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0166-call-rebind-20261202\\candidate\\paired-gui-qa-1796194490218813000\\result.json",
+      "sha256": "17eda3f5708b7f0be119ff12f0e0ee9614378ba9b3c75431ca2892d979e49919",
+      "bytes": 184819
+    },
+    "repeatedCalls": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0166-call-rebind-20261202\\repeat\\result.json",
+      "sha256": "6245e10ae8e2c9b3baf918fbc2a66b18e30d65a92959049e09725bf38c7093cb",
+      "bytes": 12579
+    },
+    "functional": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0166-call-rebind-20261202\\windows-functional\\qualification.json",
+      "sha256": "400fa6fc03cda1676f071b7bc00203610ebddc8a19e32566390022727b84f1d3",
+      "bytes": 3112
+    },
+    "candidate": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0166-call-rebind-20261202\\windows-candidate-report.json",
+      "sha256": "b40a6d803491c309ec34bcc5389d9ac4067d8d5fad96c2b23b1e65a687262f83",
+      "bytes": 2684
+    },
+    "readiness": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0166-call-rebind-20261202\\windows-candidate-readiness.json",
+      "sha256": "9e6d8c9f04c737c9197fecca33234b9d8a6404e0e220560c1f7505a18b309b13",
+      "bytes": 2889
+    },
+    "priorServerProduct": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0165-tagged-ir-restore-20261202\\windows-component\\build-result.json",
+      "sha256": "fb8b17385efe2806020758b93ea9e6c5d187e197c8db95550c9cec2a02b991c7",
+      "bytes": 11844
+    },
+    "archiveCompression": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0166-call-rebind-20261202\\archive-compression.json",
+      "sha256": "cf58a0dd9cefd8636273e00f7909e3c8e435871044cd0478a4036eaacce226b4",
+      "bytes": 454
+    }
+  },
+  "notes": [
+    "Rebuilt the affected language-view object and GUI with the previously matched compiler, XGE SDK, and remaining object files. Other in-progress IDE work is outside this snapshot.",
+    "The protocol and workspace receipts are bound to the same language server bytes. The completed functional matrix binds the new GUI candidate. This candidate has no new formal performance matrices.",
+    "The external copy of the compressed archive matches every logical byte at the original path."
+  ]
+}

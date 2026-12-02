@@ -120,7 +120,14 @@ static int showCalls(void* user)
  CHECK(xuiCodeSelectionGetState(xuiCodeEditGetSelection(app.activeDocument->editor),&caret)==XUI_OK &&
        abs(caret.iCaretOffset-caret.iAnchorOffset)==4);
 
- CHECK(startCalls(&app,mainDoc) && waitCalls(&app) && callList(r));
+ /* Adding a watched editor can advance the subscription revision before
+    the first request goes out, even with the source documents unchanged. */
+ CHECK(xideEditorOpen(&app,c,&error) && gotoSymbol(&app,mainDoc,"compute(7)"));
+ uint64_t subscription=xideFileSyncRevision(&app);
+ CHECK(xideActionExecute(&app,XIDE_ACTION_CALL_HIERARCHY)==XIDE_ACTION_DISPATCHED &&
+       r->kind==XIDE_CALL_PREPARE && !r->request);
+ CHECK(xideFileSyncRebind(&app,&error) && xideFileSyncRevision(&app)>subscription);
+ CHECK(waitCalls(&app) && callList(r));
  CHECK(xideWorkspaceViewSelectConfiguration(&app,"release",&error) && !r->depth && !callList(r));
  CHECK(startCalls(&app,mainDoc) && waitCalls(&app) && callList(r));
  CHECK(xideActionExecute(&app,XIDE_ACTION_THEME_GRAPHITE)==XIDE_ACTION_DISPATCHED && capture(&app,dark));
