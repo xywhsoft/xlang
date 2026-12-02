@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/extlibs/xui/control-states/57_read_a_buttons_accessible_name_and_role.xl
+// 需要 XUI 3.0.0（ABI 2）和同目录的 headless_controls.xl，无需窗口。
+// 预期输出 true、Apply、Save settings。修改可访问名称，再读回节点。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto button = ui.buttonNative()
+    button.setText("OK")
+    assert button.setAccessibleName("Apply") == xui.XUI_OK
+    assert button.setAccessibleDescription("Save settings") == xui.XUI_OK
+    auto id, parent, role, state, name, value, description, bounds, start, finish, level, r, c, rows, columns, actions, rangeInfo = button.getAccessibleNode()
+    println(role == xui.XUI_ACCESSIBLE_ROLE_BUTTON)
+    println(name ?? "")
+    println(description ?? "")
+end)

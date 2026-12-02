@@ -1,4 +1,4 @@
-# XUI 选择、数值和数据视图
+# XUI 控件状态、导航与可访问性
 
 [返回 XUI 学习路线](../../README.md#xui-300)
 
@@ -89,5 +89,30 @@
 3. [从属性文本取整数或备用值](42_read_a_typed_property_with_a_fallback.xl)
 4. [先拒绝再允许提交布尔属性](43_validate_a_boolean_property_edit.xl)
 5. [读回提交回调中的属性编号和新值](44_observe_a_property_edit_writeback.xl)
+
+## 导航和页容器
+
+1. [选择标签并读取对应的页面内容](45_select_a_tab_and_read_its_page.xl)
+2. [删除标签后查找仍选中的页面](46_find_the_selected_tab_after_removing_a_page.xl)
+3. [分开保存面包屑的显示名称和业务编号](47_keep_breadcrumb_values_separate_from_labels.xl)
+4. [从记录总数计算页数](48_compute_page_count_from_items.xl)
+5. [选择程序翻页时是否通知回调](49_choose_whether_to_notify_on_paging.xl)
+6. [从步骤下标读取标题](50_read_the_title_of_the_current_step.xl)
+7. [比较手风琴的单展开和多展开](51_compare_single_and_multiple_accordion_expansion.xl)
+8. [折叠分区后检查原有控件](52_keep_a_child_when_its_section_collapses.xl)
+9. [控制轮播到达末页时是否回绕](53_wrap_a_carousel_only_when_looping.xl)
+10. [把内容挂到指定的轮播页](54_attach_content_to_one_carousel_page.xl)
+11. [从级联选择读回业务编号](55_read_a_cascader_path_as_business_values.xl)
+12. [发现试图跨越分支的级联路径](56_reject_a_path_through_a_different_branch.xl)
+
+分页控件的页码从 1 开始，标签、轮播和步骤使用从 0 开始的下标。级联选择的父项引用选项表的下标，选中路径使用业务编号。关于标签页与折叠区域的交互结构，可参考 W3C 的设计示例。 [标签页](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/) · [手风琴](https://www.w3.org/WAI/ARIA/apg/patterns/accordion/)
+
+## 可访问名称、动作和通知
+
+1. [读取按钮的可访问名称和角色](57_read_a_buttons_accessible_name_and_role.xl)
+2. [发布自定义节点并派发激活动作](58_expose_and_activate_a_custom_accessible_node.xl)
+3. [观察状态通知中的修订号](59_observe_accessible_state_notification_revisions.xl)
+
+这些练习在无窗口的 XUI 上下文中查询节点并调用动作。真实屏幕阅读器如何呈现这些信息，需要在对应桌面环境中另行核对。原版窗口脚本依赖图形后端和本地字体。
 
 [原版 XUI 范例对照](../legacy-topics.md) · [Windows 控件图册对照](legacy-windows-gallery.md)

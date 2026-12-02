@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/extlibs/xui/control-states/53_wrap_a_carousel_only_when_looping.xl
+// 需要 XUI 3.0.0（ABI 2）和同目录的 headless_controls.xl，无需窗口。
+// 预期输出 2 和 0。把起点改成第 0 页，比较两次向后翻页的位置。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto slides = ui.carouselNative()
+    slides.setPageCount(3)
+    slides.setCurrent(2, 0)
+
+    slides.setLoop(0)
+    slides.next(0)
+    println(int(slides.getCurrent()))
+
+    slides.setLoop(1)
+    slides.next(0)
+    println(int(slides.getCurrent()))
+end)

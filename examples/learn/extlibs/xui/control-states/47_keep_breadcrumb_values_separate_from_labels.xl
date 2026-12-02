@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/extlibs/xui/control-states/47_keep_breadcrumb_values_separate_from_labels.xl
+// 需要 XUI 3.0.0（ABI 2）和同目录的 headless_controls.xl，无需窗口。
+// 预期输出 Workspace、20、false。改一个显示名，保留它的业务编号。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto trail = ui.breadcrumbNative()
+    trail.addItem("Home", 1, 10)
+    trail.addItem("Projects", 1, 20)
+    trail.addItem("Today", 0, 30)
+    trail.setItem(1, "Workspace", 1, 20)
+    println(trail.getItemText(1) ?? "")
+    println(int(trail.getItemValue(1)))
+    println(trail.getItemClickable(2) != 0)
+end)

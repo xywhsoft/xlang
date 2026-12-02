@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/extlibs/xui/control-states/55_read_a_cascader_path_as_business_values.xl
+// 需要 XUI 3.0.0（ABI 2）和同目录的 headless_controls.xl，无需窗口。
+// 预期输出 2、10、11。将选中路径改成 20、21，核对两级编号。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto choices = ui.cascaderNative()
+    array<c_int> values = [10, 20, 11, 21]
+    // 父项引用当前选项表的下标。选中路径保存每一项的业务值。
+    array<c_int> parents = [-1, -1, 0, 1]
+    c_uint leaf = c_uint(xui.XUI_CASCADER_ITEM_LEAF)
+    choices.setItems(["Office", "Home", "Desk", "Lamp"], values, parents, [0, 0, leaf, leaf])
+    choices.setSelectedPath([10, 11])
+    auto selection = choices.selectedPath()
+    println(int(selection.iDepth))
+    for i in range(int(selection.iDepth))
+        println(int(selection.arrValues[i]))
+    end
+end)

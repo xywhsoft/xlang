@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/extlibs/xui/control-states/54_attach_content_to_one_carousel_page.xl
+// 需要 XUI 3.0.0（ABI 2）和同目录的 headless_controls.xl，无需窗口。
+// 预期输出 0、1、1。把内容挂到第 0 页，再比较两页的子控件数。
+
+import xui
+from xui import Widget
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto slides = ui.carouselNative()
+    slides.setPageCount(2)
+    auto caption = ui.labelNative()
+    caption.setText("Progress this week")
+    assert slides.addPageChild(1, caption) == xui.XUI_OK
+    auto first = slides.getPageWidget(0) as Widget
+    auto second = slides.getPageWidget(1) as Widget
+    println(int(first.getChildCount()))
+    println(int(second.getChildCount()))
+    slides.setCurrent(1, 0)
+    println(int(slides.getCurrent()))
+end)

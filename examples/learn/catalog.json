@@ -7278,6 +7278,201 @@
         }
       },
       {
+        "path": "extlibs/xui/control-states/45_select_a_tab_and_read_its_page.xl",
+        "title": "选择标签并核对页面内容",
+        "stdout": "Detail\n1\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/46_find_the_selected_tab_after_removing_a_page.xl",
+        "title": "删除一页后查找当前选择",
+        "stdout": "1\n0\nDetail\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/47_keep_breadcrumb_values_separate_from_labels.xl",
+        "title": "分别保存面包屑显示名和业务编号",
+        "stdout": "Workspace\n20\nfalse\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/48_compute_page_count_from_items.xl",
+        "title": "从条目数和页大小计算页数",
+        "stdout": "5\n1\n5\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/49_choose_whether_to_notify_on_paging.xl",
+        "title": "控制程序翻页时是否发出通知",
+        "stdout": "3\n4\n1\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/50_read_the_title_of_the_current_step.xl",
+        "title": "由当前步骤下标读取标题",
+        "stdout": "3\n1\nBuild\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/51_compare_single_and_multiple_accordion_expansion.xl",
+        "title": "比较手风琴的单展开和多展开",
+        "stdout": "0,1\n1,1\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/52_keep_a_child_when_its_section_collapses.xl",
+        "title": "折叠分区后检查内容与编号",
+        "stdout": "0\n20\n1\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/53_wrap_a_carousel_only_when_looping.xl",
+        "title": "在轮播末页比较是否回绕",
+        "stdout": "2\n0\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/54_attach_content_to_one_carousel_page.xl",
+        "title": "把内容挂进指定的轮播页",
+        "stdout": "0\n1\n1\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/55_read_a_cascader_path_as_business_values.xl",
+        "title": "将级联路径读成业务值",
+        "stdout": "2\n10\n11\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/56_reject_a_path_through_a_different_branch.xl",
+        "title": "拒绝跨越父分支的级联路径",
+        "stdout": "true\n10\n11\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/57_read_a_buttons_accessible_name_and_role.xl",
+        "title": "读取按钮的可访问名称和角色",
+        "stdout": "true\nApply\nSave settings\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/58_expose_and_activate_a_custom_accessible_node.xl",
+        "title": "发布自定义可访问节点并激活",
+        "stdout": "1\nOpen record\n1\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/control-states/59_observe_accessible_state_notification_revisions.xl",
+        "title": "核对可访问状态通知的修订号",
+        "stdout": "2\ntrue\n",
+        "files": [
+          "headless_controls.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
         "path": "extlibs/xui/document-model/01_read_words_from_markdown.xl",
         "title": "从 Markdown 文档读取纯文本",
         "stdout": "Tea\n",

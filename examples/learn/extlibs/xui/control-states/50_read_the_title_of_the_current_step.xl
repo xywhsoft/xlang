@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/extlibs/xui/control-states/50_read_the_title_of_the_current_step.xl
+// 需要 XUI 3.0.0（ABI 2）和同目录的 headless_controls.xl，无需窗口。
+// 预期输出 3、1、Build。将步骤下标改成 2，核对对应的标题。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto steps = ui.stepBarNative()
+    steps.setSteps(["Prepare", "Build", "Review"])
+    steps.setCurrent(1)
+    auto current = steps.getCurrent()
+    println(int(steps.getStepCount()))
+    println(int(current))
+    println(steps.getTitle(current) ?? "")
+end)

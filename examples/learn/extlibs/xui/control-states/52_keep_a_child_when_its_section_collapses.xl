@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/extlibs/xui/control-states/52_keep_a_child_when_its_section_collapses.xl
+// 需要 XUI 3.0.0（ABI 2）和同目录的 headless_controls.xl，无需窗口。
+// 预期输出 0、20、1。改用另一业务编号，核对折叠后保留的内容数。
+
+import xui
+from xui import Widget
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto sections = ui.accordionNative()
+    sections.addSection("Settings", 20, 1)
+    auto body = sections.getClientWidget(0) as Widget
+    auto summary = ui.labelNative()
+    summary.setText("Settings apply to this project")
+    assert body.addChild(summary) == xui.XUI_OK
+
+    sections.setExpanded(0, 0)
+    println(int(sections.isExpanded(0)))
+    println(int(sections.getSectionId(0)))
+    println(int(body.getChildCount()))
+end)

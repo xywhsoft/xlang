@@ -1,0 +1,28 @@
+// 运行 xl run examples/learn/extlibs/xui/control-states/59_observe_accessible_state_notification_revisions.xl
+// 需要 XUI 3.0.0（ABI 2）和同目录的 headless_controls.xl，无需窗口。
+// 预期输出 2 和 true。把通知次数改为 3，观察修订号是否持续递增。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto button = ui.buttonNative()
+    int count = 0
+    int previous = 0
+    bool increasing = true
+    ui.setAccessibilityEventCallback(func(xui.CallbackContext current, xui.CallbackWidget sender, xui.CallbackConstAccessibilityEvent event)
+        if event.eventType == xui.XUI_ACCESSIBLE_EVENT_STATE_CHANGED then
+            int revision = int(event.revision)
+            increasing = increasing and revision > previous
+            previous = revision
+            count += 1
+        end
+    end)
+
+    for i in range(2)
+        // 节点 0 指向控件自身。回调只保存取出的数字。
+        button.notifyAccessibility(xui.XUI_ACCESSIBLE_EVENT_STATE_CHANGED, uint64(0))
+    end
+    println(count)
+    println(increasing)
+end)

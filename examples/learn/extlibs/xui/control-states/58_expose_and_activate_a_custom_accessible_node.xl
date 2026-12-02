@@ -1,0 +1,37 @@
+// 运行 xl run examples/learn/extlibs/xui/control-states/58_expose_and_activate_a_custom_accessible_node.xl
+// 需要 XUI 3.0.0（ABI 2）和同目录的 headless_controls.xl，无需窗口。
+// 预期输出 1、Open record、1。修改供辅助技术读取的节点名称。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto button = ui.buttonNative()
+    int activations = 0
+    button.setAccessibilityProvider(
+        func(xui.CallbackWidget sender) as c_int
+            return c_int(1)
+        end,
+        func(xui.CallbackWidget sender, c_int index, xui.AccessibleNodeOutput reply) as c_int
+            auto node = xui.AccessibleNodeValues()
+            node.iId = uint64(7)
+            node.iRole = xui.XUI_ACCESSIBLE_ROLE_BUTTON
+            node.iActions = c_uint(2)
+            node.tBounds = sender.rect()
+            reply.set(node, "Open record")
+            return xui.XUI_OK
+        end,
+        func(xui.CallbackWidget sender, uint64 id, c_int action, xui.AccessibleActionData data) as c_int
+            if id != uint64(7) or action != xui.XUI_ACCESSIBLE_ACTION_ACTIVATE then
+                return xui.XUI_ERROR_UNSUPPORTED
+            end
+            activations += 1
+            return xui.XUI_OK
+        end)
+
+    println(int(button.getAccessibleNodeCount()))
+    auto id, parent, role, state, name, value, description, bounds, start, finish, level, r, c, rows, columns, actions, rangeInfo = button.getAccessibleNode(0)
+    println(name ?? "")
+    button.performAccessibleAction(id, xui.XUI_ACCESSIBLE_ACTION_ACTIVATE)
+    println(activations)
+end)

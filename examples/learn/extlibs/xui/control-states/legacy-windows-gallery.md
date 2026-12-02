@@ -22,6 +22,13 @@
 | `tablegrid.xl` | [编辑布尔单元格并写回](29_commit_a_boolean_table_cell.xl) | 原版在窗口里双击编辑，提交时写回数据。 |
 | `inventorygrid.xl` | [区分当前槽和多选状态](31_distinguish_current_slot_from_multi_selection.xl)、[控制选择通知](32_notify_a_slot_selection_change.xl) | 原版通过窗口点击和方向键切换当前槽位。 |
 | `propertygrid.xl` | [查找分组和属性](40_find_property_rows_by_stable_names.xl)、[比较折叠与展开](41_keep_property_identity_when_sections_collapse.xl)、[读取有备用值的整数](42_read_a_typed_property_with_a_fallback.xl)、[校验布尔编辑](43_validate_a_boolean_property_edit.xl)、[观察属性提交](44_observe_a_property_edit_writeback.xl) | 原版在窗口中编辑文本，选择枚举并调整数字。 |
+| `tabs.xl` | [选择标签并读取页面](45_select_a_tab_and_read_its_page.xl)、[移除页面后查找选择](46_find_the_selected_tab_after_removing_a_page.xl) | 图册展示滚动和关闭标签。 |
+| `breadcrumb.xl` | [用业务编号表示路径](47_keep_breadcrumb_values_separate_from_labels.xl) | 图册显示三个级别。 |
+| `page.xl` | [计算页数](48_compute_page_count_from_items.xl)、[控制翻页通知](49_choose_whether_to_notify_on_paging.xl) | 图册可以点击页码和本地化导航按钮。 |
+| `stepbar.xl` | [读出当前步骤的标题](50_read_the_title_of_the_current_step.xl) | 图册标示流程中的当前步骤。 |
+| `accordion.xl` | [对照单展开与多展开](51_compare_single_and_multiple_accordion_expansion.xl)、[折叠后核对内容](52_keep_a_child_when_its_section_collapses.xl) | 图册可以点击标题展开两块内容。 |
+| `carousel.xl` | [控制循环翻页](53_wrap_a_carousel_only_when_looping.xl)、[把内容放到指定页](54_attach_content_to_one_carousel_page.xl) | 图册提供左右导航箭头。 |
+| `cascader.xl` | [读取路径的业务编号](55_read_a_cascader_path_as_business_values.xl)、[发现无效路径](56_reject_a_path_through_a_different_branch.xl) | 图册可以浏览中文类别及其子项。 |
 
 ## 文档模型
 

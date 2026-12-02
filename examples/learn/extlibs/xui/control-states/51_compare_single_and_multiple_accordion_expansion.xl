@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/extlibs/xui/control-states/51_compare_single_and_multiple_accordion_expansion.xl
+// 需要 XUI 3.0.0（ABI 2）和同目录的 headless_controls.xl，无需窗口。
+// 预期输出 0,1 和 1,1。将初始模式改为可同时展开，比较第一行。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto sections = ui.accordionNative()
+    sections.setMode(xui.XUI_ACCORDION_MODE_SINGLE)
+    sections.addSection("Project", 10, 1)
+    sections.addSection("Settings", 20, 0)
+    sections.setExpanded(1, 1)
+    println(f"{int(sections.isExpanded(0))},{int(sections.isExpanded(1))}")
+
+    sections.setMode(xui.XUI_ACCORDION_MODE_MULTIPLE)
+    sections.setExpanded(0, 1)
+    println(f"{int(sections.isExpanded(0))},{int(sections.isExpanded(1))}")
+end)

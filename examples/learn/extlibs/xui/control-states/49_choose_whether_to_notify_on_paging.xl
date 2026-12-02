@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/extlibs/xui/control-states/49_choose_whether_to_notify_on_paging.xl
+// 需要 XUI 3.0.0（ABI 2）和同目录的 headless_controls.xl，无需窗口。
+// 预期输出 3、4、1。把最后一次设置改为静默，查看通知次数。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto pages = ui.pageNative()
+    pages.setPageCount(5)
+    int observed = 0
+    pages.setChange(func(xui.Widget sender, c_int previous, c_int current)
+        observed += 1
+        println(int(current))
+    end)
+
+    pages.setCurrent(3, 0)
+    println(int(pages.getCurrent()))
+    pages.setCurrent(4, 1)
+    println(observed)
+end)

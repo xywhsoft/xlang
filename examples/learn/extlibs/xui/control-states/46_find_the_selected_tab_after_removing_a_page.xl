@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/extlibs/xui/control-states/46_find_the_selected_tab_after_removing_a_page.xl
+// 需要 XUI 3.0.0（ABI 2）和同目录的 headless_controls.xl，无需窗口。
+// 预期输出 1、0、Detail。改为移除最后一页，比较选中页的下标。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto tabs = ui.tabsNative()
+    for title in ["List", "Detail", "Settings"]
+        tabs.addPage(title)
+    end
+    tabs.setSelected(1)
+    println(int(tabs.getSelected()))
+
+    tabs.removePage(0)
+    auto selected = tabs.getSelected()
+    println(int(selected))
+    println(tabs.getItemText(selected) ?? "")
+end)

@@ -1,0 +1,23 @@
+// 运行 xl run examples/learn/extlibs/xui/control-states/45_select_a_tab_and_read_its_page.xl
+// 需要 XUI 3.0.0（ABI 2）和同目录的 headless_controls.xl，无需窗口。
+// 预期输出 Detail 和 1。改选第 0 页，再核对标题和内容数。
+
+import xui
+from xui import Widget
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto tabs = ui.tabsNative()
+    tabs.addPage("List")
+    tabs.addPage("Detail")
+    auto details = tabs.getPageWidget(1) as Widget
+    auto label = ui.labelNative()
+    label.setText("Selected record")
+    assert details.addChild(label) == xui.XUI_OK
+
+    tabs.setSelected(1)
+    auto selected = tabs.getSelected()
+    println(tabs.getItemText(selected) ?? "")
+    auto page = tabs.getPageWidget(selected) as Widget
+    println(int(page.getChildCount()))
+end)

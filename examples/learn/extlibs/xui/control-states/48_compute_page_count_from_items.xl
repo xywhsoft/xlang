@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/extlibs/xui/control-states/48_compute_page_count_from_items.xl
+// 需要 XUI 3.0.0（ABI 2）和同目录的 headless_controls.xl，无需窗口。
+// 预期输出 5、1、5。将条目数从 43 改为 40，比较最后一页。
+
+import xui
+from "./headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto pages = ui.pageNative()
+    pages.setTotal(43, 10)
+    println(int(pages.getPageCount()))
+
+    // 页码从 1 开始，设置到范围之外会对齐到边界。
+    pages.setCurrent(0, 0)
+    println(int(pages.getCurrent()))
+    pages.setCurrent(20, 0)
+    println(int(pages.getCurrent()))
+end)

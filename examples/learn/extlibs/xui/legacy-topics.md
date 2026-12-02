@@ -12,6 +12,15 @@
 | `widget_user_data.xl` | [在回调中读取触发按钮的条目编号](04_route_button_click.xl) | 原版将取出的条目编号用于更新窗口文字。 |
 | `widget_measure.xl` | [计算受宽度约束的内容大小](05_measure_with_a_constraint.xl) | 原版在窗口中测量带字体的标签，再据结果定位它。 |
 | `widget_callback_snapshot.xl` | [将测量回调迁移到另一个控件](06_reuse_measurement_callback.xl) | 原版独立演示回调快照，与窗口和字体无关。 |
+| `tabs.xl` | [选择标签并读取页面](control-states/45_select_a_tab_and_read_its_page.xl)、[移除页面后查找选择](control-states/46_find_the_selected_tab_after_removing_a_page.xl) | 原版展示可滚动标签、关闭按钮和隐藏项列表。 |
+| `breadcrumb.xl` | [用业务编号表示路径](control-states/47_keep_breadcrumb_values_separate_from_labels.xl) | 原版显示三级路径和不可点击的末级。 |
+| `page.xl` | [计算页数](control-states/48_compute_page_count_from_items.xl)、[控制翻页通知](control-states/49_choose_whether_to_notify_on_paging.xl) | 原版还设置和读回本地化的翻页文字。 |
+| `stepbar.xl` | [读出当前步骤的标题](control-states/50_read_the_title_of_the_current_step.xl) | 原版在窗口中显示四个流程步骤。 |
+| `accordion.xl` | [对照单展开与多展开](control-states/51_compare_single_and_multiple_accordion_expansion.xl)、[折叠后核对内容](control-states/52_keep_a_child_when_its_section_collapses.xl) | 原版在分区中分别放入按钮和标签供交互。 |
+| `carousel.xl` | [控制循环翻页](control-states/53_wrap_a_carousel_only_when_looping.xl)、[把内容放到指定页](control-states/54_attach_content_to_one_carousel_page.xl) | 原版用左右箭头切换三张页面。 |
+| `cascader.xl` | [读取路径的业务编号](control-states/55_read_a_cascader_path_as_business_values.xl)、[发现无效路径](control-states/56_reject_a_path_through_a_different_branch.xl) | 原版设置中文分类和初始选中路径。 |
+| `accessibility_provider.xl` | [读取按钮的角色和名称](control-states/57_read_a_buttons_accessible_name_and_role.xl)、[发布并激活自定义节点](control-states/58_expose_and_activate_a_custom_accessible_node.xl) | 原版点击按钮后派发激活动作并改变显示文字。 |
+| `accessibility_events.xl` | [核对通知的修订号](control-states/59_observe_accessible_state_notification_revisions.xl) | 原版点击按钮后显示通知次数和最新修订号。 |
 | `code_document.xl` | [字符、字节和行数](code-editor/01_count_utf8_bytes_and_lines.xl)、[字节与行列换算](code-editor/02_translate_utf8_offsets_to_line_and_column.xl)、[编辑组](code-editor/06_undo_and_redo_a_group_of_edits.xl)、[变更回调](code-editor/07_observe_a_committed_text_change.xl) | 原版在同一文档中展示编辑组回调、撤销和重做。 |
 | `code_models.xl` | [用字节范围选中文本](code-editor/03_select_a_utf8_range_by_byte_offsets.xl)、[选词并替换](code-editor/04_select_one_word_and_replace_it.xl) | 原版还为关键字设置主题颜色。 |
 | `code_edit_models.xl` | [选择多字节文字](code-editor/03_select_a_utf8_range_by_byte_offsets.xl) | 原版使用窗口里编辑器持有的文档和选区。 |
