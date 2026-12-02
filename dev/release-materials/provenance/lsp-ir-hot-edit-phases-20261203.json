@@ -1,0 +1,230 @@
+{
+  "status": "performance-pending",
+  "serverVersion": "0.136",
+  "serverSha256": "ef41b5ba5de01afdad32fb05131b9fc4b6c5ee2835febf9bce889b0cde68b457",
+  "profiles": {
+    "analysis": {
+      "result": {
+        "path": "E:/codex-test-materials/xlang-lsp-0183-small-import-phases-20261203/windows-phase-results/result.json",
+        "sha256": "adf17a59242acf3dd5923ec43a11ddc88bf5b3aba32e5b94b0b5b12185091db2"
+      },
+      "build": {
+        "path": "E:/codex-test-materials/xlang-lsp-0183-small-import-phases-20261203/windows-phase-probe/build-result.json",
+        "sha256": "f493c3457456399df28093dda7d578d22293fffef31b2589ea98d3a6d6e81a59"
+      },
+      "runner": {
+        "path": "E:/codex-test-materials/xlang-lsp-0183-small-import-phases-20261203/run-phases.py",
+        "sha256": "7ee0d7dce01f72c07d8e15be84300ab59f4b52cc2c2954701aa61785ad1cdbd0"
+      },
+      "builder": {
+        "path": "E:/codex-test-materials/xlang-lsp-0183-small-import-phases-20261203/build-phases.py",
+        "sha256": "784dc1ede2d95925393e38e4c28ad0a04b908be11cfb143da4d1da1e2d83dc80"
+      },
+      "processes": 48,
+      "requests": 672,
+      "minAvailableCommitGiB": 10.3384,
+      "cases": {
+        "32-imported-literal": {
+          "profiledHotRequests": 144,
+          "slowestEighthRequests": 18,
+          "hotMedianMs": {
+            "buildIR": 8.2607,
+            "typedIndex": 2.5254,
+            "semantics": 1.64145,
+            "imports": 1.05875,
+            "moduleAndIndexBinding": 0.60155
+          },
+          "slowestEighthMedianMs": {
+            "buildIR": 15.5617,
+            "typedIndex": 3.821,
+            "semantics": 1.71525,
+            "imports": 1.1293,
+            "moduleAndIndexBinding": 0.91585
+          },
+          "wireMs": {
+            "hotMedianWire": 22.4129,
+            "slowMedianWire": 40.74235,
+            "otherMedianWire": 21.27845
+          }
+        },
+        "32-single-literal": {
+          "profiledHotRequests": 144,
+          "slowestEighthRequests": 18,
+          "hotMedianMs": {
+            "buildIR": 7.5897,
+            "typedIndex": 1.6906,
+            "semantics": 1.1566,
+            "imports": 0.16635,
+            "moduleAndIndexBinding": 0.2509
+          },
+          "slowestEighthMedianMs": {
+            "buildIR": 13.4952,
+            "typedIndex": 2.1814,
+            "semantics": 1.35075,
+            "imports": 0.1551,
+            "moduleAndIndexBinding": 0.44965
+          },
+          "wireMs": {
+            "hotMedianWire": 16.3633,
+            "slowMedianWire": 26.12235,
+            "otherMedianWire": 16.0181
+          }
+        }
+      }
+    },
+    "irPasses": {
+      "result": {
+        "path": "E:/codex-test-materials/xlang-lsp-0183-small-import-phases-20261203/windows-ir-pass-results/result.json",
+        "sha256": "b136914e3b79f3bf6bb228325880e81a2ae810226b5d5214369db79b26f4597b"
+      },
+      "build": {
+        "path": "E:/codex-test-materials/xlang-lsp-0183-small-import-phases-20261203/windows-ir-pass-probe/build-result.json",
+        "sha256": "415f85e6c76140c07c8be3f4b210948b89bffd2ff9bba96aed8a78cdd717a8c5"
+      },
+      "runner": {
+        "path": "E:/codex-test-materials/xlang-lsp-0183-small-import-phases-20261203/run-ir-passes.py",
+        "sha256": "785acd7eb575964bb2e4f881dd01337f34b2a2ee9d02049657bc0e47253fe473"
+      },
+      "builder": {
+        "path": "E:/codex-test-materials/xlang-lsp-0183-small-import-phases-20261203/build-ir-passes.py",
+        "sha256": "ea0242dd8799d17bd0f445d75dc3fc7ff8406aad27600d46ba5f49d8b0539ebb"
+      },
+      "processes": 40,
+      "requests": 560,
+      "minAvailableCommitGiB": 12.0,
+      "cases": {
+        "32-imported-literal": {
+          "profiledHotRequests": 120,
+          "slowestEighthRequests": 15,
+          "hotMedianMs": {
+            "rawNodesAndCloseTypes": 1.97475,
+            "derivedPasses": 2.069,
+            "verify": 2.70265,
+            "xl6IrRefreshExitPlans": 0.55625
+          },
+          "slowestEighthMedianMs": {
+            "rawNodesAndCloseTypes": 2.3879,
+            "derivedPasses": 2.4425,
+            "verify": 2.9742,
+            "xl6IrRefreshExitPlans": 0.5743
+          }
+        },
+        "32-single-literal": {
+          "profiledHotRequests": 120,
+          "slowestEighthRequests": 15,
+          "hotMedianMs": {
+            "rawNodesAndCloseTypes": 1.5789,
+            "derivedPasses": 1.8471,
+            "verify": 2.2611,
+            "xl6IrRefreshExitPlans": 0.4653
+          },
+          "slowestEighthMedianMs": {
+            "rawNodesAndCloseTypes": 2.2691,
+            "derivedPasses": 2.7576,
+            "verify": 2.9316,
+            "xl6IrRefreshExitPlans": 0.6079
+          }
+        }
+      }
+    },
+    "nativeVerifier": {
+      "result": {
+        "path": "E:/codex-test-materials/xlang-lsp-0183-small-import-phases-20261203/windows-verify-trace-results-v3/result.json",
+        "sha256": "95466d29936016f523da3fe30c02cfa62e9adef09ef6770b545b1bdbc4741419"
+      },
+      "build": {
+        "path": "E:/codex-test-materials/xlang-lsp-0183-small-import-phases-20261203/windows-verify-trace-probe-v2/build-result.json",
+        "sha256": "955fe882d60ab08799ceea2041468dadf47a1ed702e6ec6e27d71fdd2a73d7fa"
+      },
+      "runner": {
+        "path": "E:/codex-test-materials/xlang-lsp-0183-small-import-phases-20261203/run-verify-trace-v3.py",
+        "sha256": "64b0b47413355622bfd1c09ce9f58b01c3b63676be0ed29236ca5da0c13b3a36"
+      },
+      "builder": {
+        "path": "E:/codex-test-materials/xlang-lsp-0183-small-import-phases-20261203/build-verify-trace.py",
+        "sha256": "97175269fbcb53511f82ee6d0247bd2dd4004616d63c243bb9f2d34db0563188"
+      },
+      "processes": 32,
+      "requests": 448,
+      "minAvailableCommitGiB": 6.4783,
+      "cases": {
+        "32-imported-literal": {
+          "profiledHotRequests": 96,
+          "slowestEighthRequests": 12,
+          "hotMedianMs": {
+            "topology": 0.0793,
+            "nativeContracts": 0.27315,
+            "typeAndNominal": 0.3536,
+            "nodeAbi": 1.49195,
+            "exitCoverage": 0.4736
+          },
+          "slowestEighthMedianMs": {
+            "topology": 0.08595,
+            "nativeContracts": 0.27635,
+            "typeAndNominal": 0.35445,
+            "nodeAbi": 1.6712,
+            "exitCoverage": 0.46845
+          }
+        },
+        "32-single-literal": {
+          "profiledHotRequests": 96,
+          "slowestEighthRequests": 12,
+          "hotMedianMs": {
+            "topology": 0.07925,
+            "nativeContracts": 0.27465,
+            "typeAndNominal": 0.34355,
+            "nodeAbi": 1.49545,
+            "exitCoverage": 0.446
+          },
+          "slowestEighthMedianMs": {
+            "topology": 0.08355,
+            "nativeContracts": 0.30235,
+            "typeAndNominal": 0.3707,
+            "nodeAbi": 1.74735,
+            "exitCoverage": 0.50485
+          }
+        }
+      },
+      "isolationReason": "D drive short of space for the two executable aliases; statically linked diagnostic binaries run from E drive."
+    }
+  },
+  "sameVersionCalibration": {
+    "qualification": {
+      "path": "E:/codex-test-materials/xlang-lsp-0183-small-import-phases-20261203/windows-release-calibration/qualification.json",
+      "sha256": "1073eab3a7a78c42dbd0885f95907e190a6ab52b3002f8e8e9b33f6ae36f44b7"
+    },
+    "raw": {
+      "path": "E:/codex-test-materials/xlang-lsp-0183-small-import-phases-20261203/windows-release-calibration/benchmark/result.json",
+      "sha256": "60c9f05516b508c7a41bdbb0137cab1274d0aaefca714569cf646d5129cf140b"
+    },
+    "candidateReport": {
+      "path": "E:/codex-test-materials/xlang-lsp-0182-release-matrix-20261203/candidate-report.json",
+      "sha256": "4cc91507479ea73fe7a47e261508e3d8779e7ae217cd865e9f633cb05da8e976"
+    },
+    "status": "benchmark-failed",
+    "installedVersion": "0.110",
+    "installedImageSha256": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+    "processes": 78,
+    "requests": 1170,
+    "matchedCounterPairs": 585,
+    "equalCounterPairs": 585,
+    "resourceInterruption": "ResourceFloorError('system memory/commit floor: {\"time\": 1796243462.263099, \"requiredGiB\": 5, \"phase\": \"pair-admission\", \"case\": \"512-imported-literal\", \"pair\": 3, \"length\": 64, \"load\": 69, \"totalPhysical\": 34303627264, \"availablePhysical\": 10450604032, \"totalCommit\": 38598594560, \"availableCommit\": 3586822144, \"totalVirtual\": 140737488224256, \"availableVirtual\": 140733026197504, \"availableExtended\": 0}')",
+    "requestPlan": {
+      "path": "E:/codex-test-materials/xlang-lsp-0183-small-import-phases-20261203/windows-release-calibration/benchmark/plan.json",
+      "sha256": "ff72161318ec9fdd65120b0cfe75c41f732b188469544c5fba611404a2fe8a96"
+    },
+    "complete": false,
+    "resumePreflight": {
+      "path": "E:/codex-test-materials/xlang-lsp-0183-small-import-phases-20261203/windows-release-calibration-resumed/qualification.json",
+      "sha256": "ffbb4b39041493ae07c95f331a2cdb7f4359a0642380ea58d64cfe26a04d2d80",
+      "status": "resource-preflight",
+      "error": "ResourceFloorError('system memory/commit floor: {\"time\": 1796243730.4012265, \"requiredGiB\": 5, \"phase\": \"initial\", \"length\": 64, \"load\": 66, \"totalPhysical\": 34303627264, \"availablePhysical\": 11516461056, \"totalCommit\": 38598594560, \"availableCommit\": 5212205056, \"totalVirtual\": 140737488224256, \"availableVirtual\": 140733044445184, \"availableExtended\": 0}')"
+    }
+  },
+  "observations": [
+    "Windowed profiler timings are paired diagnostic runs and do not qualify a release.",
+    "Unchanged and traced images gave identical diagnostic semantics, and the protected release binaries retained their hashes.",
+    "The largest measured verifier partition calculates and validates node ABI classifications; exit-plan coverage is a separate partition.",
+    "Profile medians in the slowest wire-time eighth describe an association, not the source of all excess latency."
+  ]
+}
