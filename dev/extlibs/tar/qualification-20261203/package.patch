@@ -1,0 +1,392 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -21,2 +21,2 @@
+-    <p>当前 Windows 发布版的 C/TCC 归档主路径及双语入门范例通过；完整门禁在 <code>extractSelected</code> 的语言名称数组投影处失败，后续 AOT 未签收。覆盖提取另有独立的旧文件失败非原子性风险。</p>
+-    <p>提供条目元数据、追加、选择性提取与显式资源限额。硬链接仅能指向本次提取写出的文件，不借用目标目录原有文件。XLang <code>tar.open(Buffer)</code> 持有输入副本，支持内联临时 Buffer；XRT 原始 C 内存 Reader 仍借用输入。C Reader 的输入限额从当前读取位置起算，进度总量不包含归档前缀；无法取得当前位置时由流式读取执行限额，并将进度总量标为未知。Linux 联合门禁曾通过 C sanitizer、LP64 桥接、XLang 边界与双语范例逐字对照；不能替代当前 Windows 发布物的完整验收。</p>
++    <p><code>extractSelected</code> 通过带长度的数组投影借用原始名称字节，不构造 <code>xvalue</code> 快照。Windows 和 Linux 的选择提取专题验收独立于整包：覆盖提取和已关闭事务回滚仍存在文件失败原子性风险。</p>
++    <p>提供条目元数据、追加、选择性提取与显式资源限额。硬链接仅能指向本次提取写出的文件，不借用目标目录原有文件。XLang <code>tar.open(Buffer)</code> 持有输入副本，支持内联临时 Buffer；XRT 原始 C 内存 Reader 仍借用输入。C Reader 的输入限额从当前读取位置起算，进度总量不包含归档前缀；无法取得当前位置时由流式读取执行限额，并将进度总量标为未知。</p>
+@@ -47,4 +47,5 @@ println(entry.name, reader.readText())</code></pre>
+-    <p>2026-11-02：普通头的名称、USTAR前缀、链接及用户/组名保留末尾空格；GNU L/K只移除尾部NUL，换行仍属于原始名称，不会改写后再提取。旧测试把GNU换行误当终止符的判据已修正。88组矩阵旧34组元数据错误→0，816个分配故障点恢复通过；Windows14阶段、Linux原生17阶段含ASan/UBSan与泄漏检查通过。独立42份归档/43条记录在GCC C、C/XLang内存运行及双语独立程序间一致。<code>examples/metadata_hex.xl</code> / <code>metadata_hex_c.c</code> 为只读审计工具，接收归档路径，以十六进制输出四项文本字段，支持空归档和多条目。专题门禁为<code>test/check_text.ps1</code> / <code>test/check_text.sh</code>，不代替M1及RFS整包风险的验收。</p>
+-    <p>2026-10-29 Writer：构造、流式添加/复制、来源文件、事务创建/追加/提交的内存故障保留 MemoryError；开放事务先用 XRT 原生句柄删除再关闭，避免异常展开时再次分配路径。十组 C 分配矩阵、活动快照、大正文/PAX、原文件保留、零分配析构及八类语言 JIT/AOT、临时文件检查在 Windows/Linux 通过，Linux 另有 ASan/UBSan；这不是持续 OOM 或所有 OS 故障的完整证明。<code>test/check_writer.ps1</code> / <code>test/check_writer.sh</code> 还强制运行已关闭事务回滚探针：Windows 在提交改名失败后、Destroy 路径删除再遇 OOM 时遗留临时文件，原目标不变，门禁保持红色；Linux 同探针通过。该风险需要 XRT 层预备提交/回滚能力，不在包内复制系统实现。名称数组投影、覆盖提取失败原子性与整包签收仍未关闭。</p>
+-    <p>2026-10-29：Reader 路径/元数据分配失败不再被误报为格式/参数错误或返回成功；便利构造器中间层失败会释放内部输入并保留首因。PAX local/global、GNU L/K 扩展头之后只有实际文件条目才能使 next 返回 true，EOF/截断不会生成虚假条目。无前缀名称直接移交给条目，少一次分配和复制。<code>test/check_reader.ps1</code> / <code>test/check_reader.sh</code> 在 Windows/Linux 通过 C 逐分配点故障、活动分配快照、格式/旧 OOM 隔离、正文分配失败重读及 XLang JIT/AOT 的构造/next/readText/info 低内存矩阵；Linux 另有 ASan/UBSan。原 C/TAR 套件与数值专题再次通过。低层 Create 返回 NULL 时不接管调用方输入，Open* 自行清理内部输入；原始 C 内存 Reader 仍借用数据。整包仍有名称数组投影和覆盖失败原子性阻断，不据专题通过签收提取与完整回调。</p>
+-    <p>2026-10-28：修复 GNU 二进制负时间戳下溢、mode 截断及桥接有符号窄化，完整 uint64 ID 的双语往返通过。Windows/Linux 数值专题门禁检查 C18组边界、Python 独立生成的40组归档在 C/JIT/AOT 间逐行一致、负 ID 编译拒绝与同输出范例；Linux C 使用 ASan/UBSan。可直接运行 <code>examples/metadata.xl</code> 与 <code>examples/metadata_c.c</code>，两端均输出 <code>mtime=-1;uid=18446744073709551615;gid=9223372036854775808</code>。专题门禁为 <code>test/check_numeric.ps1</code> / <code>test/check_numeric.sh</code>，需要 Python 3。原有 C/TAR 套件亦通过，但两平台整包门禁仍在名称数组投影处失败；根内原子提交、完整回调与整包发布签收未完成，不以数值专题的 AOT 通过替代。</p>
++    <p>2026-12-03 选择提取：新增 <code>examples/select.xl</code> 和 <code>examples/select_c.c</code>。两份范例使用临时归档和目录，核对非 ASCII 名称、重复名字及未选条目；结束时清理所有输出。选择名单只分配计长描述符，不复制名称正文；含 NUL 的名称和描述符分配失败都在消费 Reader 之前被拒绝。</p>
++    <p>2026-11-02：普通头的名称、USTAR前缀、链接及用户/组名保留末尾空格；GNU L/K只移除尾部NUL，换行仍属于原始名称，不会改写后再提取。旧测试把GNU换行误当终止符的判据已修正。88组矩阵旧34组元数据错误→0，816个分配故障点恢复通过；Windows14阶段、Linux原生17阶段含ASan/UBSan与泄漏检查通过。独立42份归档/43条记录在 GCC C、C/XLang 内存运行及双语独立程序间一致。<code>examples/metadata_hex.xl</code> / <code>metadata_hex_c.c</code> 为只读审计工具，接收归档路径，以十六进制输出四项文本字段，支持空归档和多条目。</p>
++    <p>Writer：构造、流式添加或复制、事务创建、追加和提交中的内存故障保留 MemoryError；开放事务优先用 XRT 原生句柄删除。十组 C 分配矩阵和八类语言 JIT/AOT 在历史双平台门禁通过。Windows 本轮仍复现已关闭事务回滚的临时文件残留；该问题和覆盖提取失败非原子性均未关闭。</p>
++    <p>Reader：路径及元数据分配故障保留首因；PAX/GNU 扩展头之后只有实际文件条目才使 next 返回 true。无前缀名称直接移交给条目，少一次分配和复制。<code>test/check_reader.ps1</code> / <code>test/check_reader.sh</code> 曾在 Windows/Linux 通过低内存和分配失败恢复，Linux 另有 ASan/UBSan。底层 Create 返回 NULL 时不接管调用方输入，原始 C 内存 Reader 借用数据。</p>
++    <p>数值边界：Windows/Linux 历史门禁检查 C18组边界、Python 独立生成的40组归档在 C/JIT/AOT 间逐行一致，以及负 ID 编译拒绝。<code>examples/metadata.xl</code> 与 <code>examples/metadata_c.c</code> 均输出 <code>mtime=-1;uid=18446744073709551615;gid=9223372036854775808</code>。数值门禁需要 Python 3。</p>
+@@ -52 +53 @@ println(entry.name, reader.readText())</code></pre>
+-    <p>PAX 记录按声明长度拒绝内嵌 NUL，包括数字、路径和未知扩展键；<code>size/uid/gid/mtime</code> 数字使用严格解析，也不接受无符号字段的正号。<code>mtime</code> 允许有数字的小数部分，但当前整数元数据只保存向零截取的整秒。读写器现在拒绝内嵌资源限制的未知版本或截断结构，返回参数错误。Linux 权限恢复以最后一个同名条目为准，<code>dir</code> 与 <code>dir/</code> 等价；旧文件改为链接后不会把旧 mode 施加到链接目标。Windows 可用 <code>test/check.ps1 -SkipAot</code> 单独复验包内 C/XLang 路径，Linux 可用 <code>test/check.sh</code> 运行 ASan/UBSan 与双语对照；当前 Windows 默认门禁先在语言数组投影处停止，完整 AOT 未执行。</p>
++    <p>PAX 记录按声明长度拒绝内嵌 NUL，严格解析数字。<code>mtime</code> 的小数部分向零截成整秒。读写器拒绝资源限制的未知版本和截断结构。Linux 权限恢复以最后一个同名条目为准，<code>dir</code> 与 <code>dir/</code> 等价；旧文件改为链接后不会把旧 mode 施加到链接目标。</p>
+diff --git a/examples/README.md b/examples/README.md
+new file mode 100644
+--- /dev/null
++++ b/examples/README.md
+@@ -0,0 +1,18 @@
++# TAR 双语范例
++
++在包含 `xl` 和 `extlibs/tar` 的平台发行目录运行。Linux 使用
++`./xl`（或将其加入 PATH），Windows 使用 `xl.exe`。
++
++```text
++xl run extlibs/tar/examples/select.xl
++xl run extlibs/tar/examples/select_c.c
++```
++
++两份范例均输出 `selected alpha.txt and 样例.txt`。它们构造同一份内存
++归档，用带重复项和不存在名称的名单选择两个文件，验证内容并删除临时
++目录。C 范例调用公开 `xrtTarReaderExtractNames`，不依赖 XLang 数据结构。
++两个源文件都可独立 `xl build`。不需要真实归档或网络访问。
++
++- `basic.xl` / `basic_c.c`：内存归档写入、读取，输出 `hello`。
++- `append.xl` / `append_c.c`：追加文件归档，输出 `first`、`second`。
++- `metadata_hex.xl` / `metadata_hex_c.c`：只读审计归档名称和元数据。
+diff --git a/examples/select_c.c b/examples/select_c.c
+new file mode 100644
+--- /dev/null
++++ b/examples/select_c.c
+@@ -0,0 +1,80 @@
++/* 独立 C 直接调用同一核心，借用名称视图，不创建 xvalue 数组。 */
++#define XRT_MODULE_FILE_ROOT
++#define XRT_MODULE_FILE_TEMP
++#define XRT_MODULE_FILE_TREE
++#define XRT_MODULE_DIR_TEMP
++#define XRT_MODULE_IO_FILE
++#define XRT_MODULE_IO_BUFFER
++#define XRT_MODULE_SET
++#define XRT_MODULE_HASH64
++#define XRT_MODULE_PATH
++#define XRT_MODULE_PATH_SAFE
++#define XRT_MODULE_STRING_FORMAT
++#define XRT_MODULE_NUMBER_INTEGER
++#include "../include/xrt_tar.h"
++#include "../xrt_tar_common.c"
++#include "../xrt_tar_reader.c"
++#include "../xrt_tar_writer.c"
++#include "../xrt_tar_extract.c"
++
++#include <stdio.h>
++#include <string.h>
++
++static bool addText(xrttarwriter* writer, cstr name, xstrview text)
++{
++    xrttarentry entry;
++    xrtTarEntryInit(&entry);
++    entry.iType = XRT_TAR_ENTRY_FILE;
++    entry.sName = name;
++    entry.iMode = 0644u;
++    return xrtTarWriterAdd(writer, &entry, text.Data, text.Size);
++}
++
++static bool fileEquals(cstr path, xstrview expected)
++{
++    size_t size = 0;
++    bytes data = xrtFileReadAll(path, &size);
++    bool ok = data != NULL && size == expected.Size && memcmp(data, expected.Data, size) == 0;
++    xrtFree(data);
++    return ok;
++}
++
++int main(void)
++{
++    static const xstrview names[] = {
++        XRT_STR_INIT("missing.txt"), XRT_STR_INIT("样例.txt"),
++        XRT_STR_INIT("alpha.txt"), XRT_STR_INIT("样例.txt")
++    };
++    str root = xrtDirTemp(NULL, "tar-select-example-", "");
++    str alpha = root ? xrtPathJoin(root, "alpha.txt") : NULL;
++    str sample = root ? xrtPathJoin(root, "样例.txt") : NULL;
++    str skipped = root ? xrtPathJoin(root, "skip.txt") : NULL;
++    xrttarwriter* writer = xrtTarWriterCreateMemory(NULL);
++    xrttarreader* reader = NULL;
++    xbuffer* archive = NULL;
++    bool ok = false;
++
++    if (!alpha || !sample || !skipped || !writer ||
++        !addText(writer, "alpha.txt", XRT_STR_LITERAL("alpha")) ||
++        !addText(writer, "skip.txt", XRT_STR_LITERAL("skip")) ||
++        !addText(writer, "样例.txt", XRT_STR_LITERAL("selected")) ||
++        !xrtTarWriterClose(writer)) goto done;
++    archive = xrtTarWriterTakeBuffer(writer);
++    if (!archive) goto done;
++    reader = xrtTarReaderOpenMemory(archive->Data, archive->Size, NULL);
++    ok = reader && xrtTarReaderExtractNames(reader, root, false, names, sizeof(names) / sizeof(names[0])) &&
++        xrtTarReaderEOF(reader) && fileEquals(alpha, XRT_STR_LITERAL("alpha")) &&
++        fileEquals(sample, XRT_STR_LITERAL("selected")) && !xrtFileExists(skipped);
++
++done:
++    xrtTarReaderDestroy(reader);
++    xrtBufferDestroy(archive);
++    xrtTarWriterDestroy(writer);
++    xrtFree(alpha);
++    xrtFree(sample);
++    xrtFree(skipped);
++    if (root && !xrtDirRemoveAll(root)) ok = false;
++    xrtFree(root);
++    if (ok) puts("selected alpha.txt and 样例.txt");
++    return ok ? 0 : 1;
++}
+diff --git a/examples/select.xl b/examples/select.xl
+new file mode 100644
+--- /dev/null
++++ b/examples/select.xl
+@@ -0,0 +1,22 @@
++import tar
++
++func main(...) as int
++    // 只在本次临时目录内写入；选择不受列表顺序和重复名称影响。
++    string root = dir.temp("", "tar-select-example-", "")
++    try
++        auto writer = tar.create()
++        writer.add("alpha.txt", "alpha")
++        writer.add("skip.txt", "skip")
++        writer.add("样例.txt", "selected")
++        auto reader = tar.open(writer.finish())
++        reader.extractSelected(root, ["missing.txt", "样例.txt", "alpha.txt", "样例.txt"])
++        assert reader.eof
++        assert file.readText(path.join(root, "alpha.txt")) == "alpha"
++        assert file.readText(path.join(root, "样例.txt")) == "selected"
++        assert not file.exists(path.join(root, "skip.txt"))
++        println("selected alpha.txt and 样例.txt")
++        return 0
++    finally
++        assert dir.delete(root)
++    end
++end
+diff --git a/include/tar_bridge.h b/include/tar_bridge.h
+new file mode 100644
+--- /dev/null
++++ b/include/tar_bridge.h
+@@ -0,0 +1,20 @@
++#ifndef XTAR_BRIDGE_H
++#define XTAR_BRIDGE_H
++
++#include "xrt.h"
++
++#if defined(_WIN32)
++# define XTAR_EXPORT __declspec(dllexport)
++#else
++# define XTAR_EXPORT
++#endif
++
++XRT_EXTERN_C_BEGIN
++
++/* 仅用于 XLang Reader 句柄。名称数组和字节均借用至返回。 */
++XTAR_EXPORT bool xtar_reader_extract_name_views(void* handle,
++    const char* destination, bool overwrite, const xstrview* names, size_t count);
++
++XRT_EXTERN_C_END
++
++#endif
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,16 @@
++## 现行选择提取
++
++`TarReader.extractSelected(destination, array<string> names, overwrite)`
++直接把名单投影为 C 的 `const xstrview*` 和 `size_t`。非空名单只准备一份
++计长描述符数组，借用名称正文，不构造或复制 `xvalue` 快照。全部名称先
++检查内嵌 NUL，再读取归档条目。空名单消费归档但不输出条目；重复名字
++不会重复提取同一个条目，输出仍按归档顺序。C 的
++`xrtTarReaderExtractNames` 直接接受相同描述符，公开签名不变。
++
++运行 [双语范例](examples/README.md) 可核对非 ASCII 名称、未选条目、重复
++和不存在的名字。包级聚焦门禁 `tools/check_extlib_tar_selection.py`
++另检查原复现、生成 ABI、空名单及故障注入。选择提取通过不改变
++下文的单条目覆盖和已关闭事务回滚风险。
++
++## 历史专项
++
+@@ -24 +40 @@ GNU、GNU 长名称/链接和 PAX 的归档，另含空归档及多条目连续
+-这不是对名称数组 M1 或覆盖/已关闭事务回滚 RFS 的签收。
++这不是对覆盖/已关闭事务回滚 RFS 的签收。
+@@ -51 +67 @@ Python独立42份归档/43条记录在GCC C、C内存运行、XLang内存运行
+-下述 M1 与覆盖提取 RFS 仍未关闭；完整包门禁现会先遇到 Writer 风险。
++完整包级签收仍须覆盖提取和 Writer 回滚风险都解决。
+@@ -80,2 +96,2 @@ Windows/Linux 数值专题完整门禁通过：C18组内存归档边界，Python
+-整包门禁仍因 M1 名称数组投影失败，根内原子提交缺口也未关闭；
+-不以数值专题通过代替选择提取、完整回调或整包发布签收。
++当时整包门禁仍因名称数组投影失败；2026-12-03 已单独验收选择提取。
++不以数值专题通过代替完整回调或整包发布签收。
+@@ -83 +99 @@ Windows/Linux 数值专题完整门禁通过：C18组内存归档边界，Python
+-2026-10-24 当前 Windows 发布版复验：严格 C/TAR 主用例、默认读取限额、
++2026-10-24 历史 Windows 发布版复验：严格 C/TAR 主用例、默认读取限额、
+@@ -244 +260,4 @@ Windows GCC `-Wall -Wextra -Werror` 语法检查同时覆盖独立源码与 mani
+-**尚未发布签收。** `test/test_tar.xl` 的 `extractWhere`/`extractWithProgress` 回调在当前主线被函数值进入 `var` 的语义限制拦截；最小复现见 `dev/extlib_blockers/function_into_var.xl`。本包不改主线，不把回调用例失败解释成普通归档读写失败；主线修复后须重跑完整 XLang 测试和 AOT。
++**回调尚未发布签收。** 当前两个回调接口仍收 `var`，普通函数值需显式
++`xcall(callback)`。现行 Windows 的选择回调正例通过；原
++`test/test_tar.xl` 使用隐式装箱，按函数设计被拒绝。完整取消、异常传播
++和 AOT 回调门禁待补，不将选择提取专题结果外推到回调。
+@@ -309 +328 @@ Windows 严格 GCC、TCC 直接运行、独立 `xl build`、包运行器与 XLan
+-该测试直接运行仍在第 62 行 `extractWhere` 的函数值入 `var` 主线语义处
++该历史测试仍在第 62 行 `extractWhere` 的隐式函数值装箱处
+diff --git a/src/tar.xl b/src/tar.xl
+--- a/src/tar.xl
++++ b/src/tar.xl
+@@ -1,2 +0,0 @@
+-// Explicit language-data to XRT wire-data boundary; one owned projection per native call.
+-extern "xl6ForeignDataSnapshotV1" func __tar_wire_data(var value) as var
+@@ -12,2 +10,3 @@ extern "xtar_write_file" func __tar_write_file(string path, point data, c_ulongl
+-extern "xtar_reader_extract_names" func __tar_extract_names(point handle,
+-    string destination, c_bool overwrite, var names) as bool
++// 投影只准备 xstrview 描述符，名称正文留在原数组中。
++extern "xtar_reader_extract_name_views" @header("tar_bridge.h") @no_raise @c_result("bool_status") @c_array_group(3,3,1,"size_t",4) @c_array_record(3,"xstrview") @c_array_span_field(3,"Data","Size",0,"const char*","size_t") func __tar_extract_names(point handle,
++    string destination, c_bool overwrite, array<string> names, int size = -1)
+@@ -249,4 +248 @@ class TarReader
+-        if not __tar_extract_names(self.handle, destination,
+-            c_bool(overwrite), __tar_wire_data(names)) then
+-            throw ArchiveError __tar_error()
+-        end
++        __tar_extract_names(self.handle, destination, c_bool(overwrite), names)
+diff --git a/tar_native.c b/tar_native.c
+--- a/tar_native.c
++++ b/tar_native.c
+@@ -23,0 +24 @@
++#include "include/tar_bridge.h"
+@@ -30,8 +30,0 @@
+-#if defined(_WIN32) || defined(_WIN64)
+-	#define XTAR_EXPORT __declspec(dllexport)
+-#else
+-	#define XTAR_EXPORT
+-#endif
+-
+-
+-
+@@ -523,3 +516,3 @@ XTAR_EXPORT bool xtar_reader_extract_all(void* pValue,
+-/* 把 XLang 字符串数组借用为核心精确名称白名单。 */
+-XTAR_EXPORT bool xtar_reader_extract_names(void* pValue,
+-	cstr sDestination, bool bOverwrite, xvalue* pNames)
++/* 先验证全部名称，再让核心消费 Reader；不要把含 NUL 的名字当成其前缀。 */
++XTAR_EXPORT bool xtar_reader_extract_name_views(void* pValue,
++	cstr sDestination, bool bOverwrite, const xstrview* pNames, size_t iCount)
+@@ -528,3 +520,0 @@ XTAR_EXPORT bool xtar_reader_extract_names(void* pValue,
+-	xstrview* pViews = NULL;
+-	size_t iCount;
+-	size_t i;
+@@ -534,28 +524,9 @@ XTAR_EXPORT bool xtar_reader_extract_names(void* pValue,
+-	if ( pNames == NULL || xrtValueType(pNames) != XVALUE_ARRAY ) {
+-		xrtSetErrorInfo(XERR_TYPE, "xlang.extlib.tar",
+-			XRT_TAR_ERROR_ARGUMENT,
+-			"TAR extraction names must be an array<string>");
+-		return false;
+-	}
+-	iCount = xrtValueCount(pNames);
+-	if ( iCount != 0u ) {
+-		pViews = (xstrview*)xrtCalloc(iCount, sizeof(*pViews));
+-		if ( pViews == NULL ) { return false; }
+-	}
+-	for ( i = 0u; i < iCount; ++i ) {
+-		xvalue* pName = xrtValueArrayGet(pNames, i);
+-
+-		if ( !xrtValueGetString(pName, &pViews[i]) ) {
+-			xrtFree(pViews);
+-			xrtSetErrorInfo(XERR_TYPE, "xlang.extlib.tar",
+-				XRT_TAR_ERROR_ARGUMENT,
+-				"TAR extraction names must contain strings");
+-			return false;
+-		}
+-		if ( pViews[i].Size != 0u &&
+-			memchr(pViews[i].Data, 0, pViews[i].Size) != NULL ) {
+-			xrtFree(pViews);
+-			xrtSetErrorInfo(XERR_VALUE, "xlang.extlib.tar",
+-				XRT_TAR_ERROR_ARGUMENT,
+-				"TAR extraction name contains an embedded NUL");
+-			return false;
++	if ( pNames != NULL ) {
++		for ( size_t i = 0u; i < iCount; ++i ) {
++			if ( pNames[i].Data != NULL && pNames[i].Size != 0u &&
++				memchr(pNames[i].Data, 0, pNames[i].Size) != NULL ) {
++				xrtSetErrorInfo(XERR_VALUE, "xlang.extlib.tar",
++					XRT_TAR_ERROR_ARGUMENT,
++					"TAR extraction name contains an embedded NUL");
++				return false;
++			}
+@@ -565 +536 @@ XTAR_EXPORT bool xtar_reader_extract_names(void* pValue,
+-		bOverwrite, pViews, iCount);
++		bOverwrite, pNames, iCount);
+@@ -567 +537,0 @@ XTAR_EXPORT bool xtar_reader_extract_names(void* pValue,
+-	xrtFree(pViews);
+diff --git a/test/selection_heap.c b/test/selection_heap.c
+new file mode 100644
+--- /dev/null
++++ b/test/selection_heap.c
+@@ -0,0 +1,10 @@
++#define XRT_MODULE_MEMORY_DEBUG
++#include "xrt.h"
++#include <stdint.h>
++
++uint64_t xtar_test_alloc_count(void)
++{
++    xmemdebugsnapshot snapshot;
++    xrtMemDebugSnapshot(&snapshot);
++    return snapshot.AllocCount;
++}
+diff --git a/test/selection.xl b/test/selection.xl
+new file mode 100644
+--- /dev/null
++++ b/test/selection.xl
+@@ -0,0 +1,57 @@
++import tar
++
++extern "xrtMemDebugFailAfter" func failAfter(uint64 count) as c_bool
++extern "xrtMemDebugFailTriggered" func failTriggered() as c_bool
++extern "xrtMemDebugFailClear" func failClear()
++extern "xtar_test_alloc_count" @no_raise func allocCount() as uint64
++
++func checkSelection()
++    auto writer = tar.create()
++    writer.add("match.txt", "data")
++    Buffer input = writer.finish()
++    string root = dir.temp("", "tar-selection-probe-", "")
++    try
++        array<string> names = ["match.txt"]
++        auto reader = tar.open(input)
++        // 非空投影首先要分配描述符。故障后，当前条目和传入数组仍可用。
++        assert reader.next() and reader.info().name == "match.txt"
++        bool rejected = false
++        bool triggered = false
++        assert failAfter(0)
++        try
++            reader.extractSelected(root, names)
++        catch MemoryError error
++            rejected = true
++        finally
++            triggered = failTriggered()
++            failClear()
++        end
++        assert rejected and triggered and names[0] == "match.txt"
++        assert reader.readText() == "data"
++        assert not file.exists(path.join(root, "match.txt"))
++
++        // 保持相同归档、路径和读操作，只替换预构建的名单，量化桥接分配。
++        array<string> many = []
++        for i in range(64)
++            many.append(f"not_selected_{i}.txt")
++        end
++        auto warm = tar.open(input)
++        warm.extractSelected(root, many)
++        assert warm.eof
++        reader = tar.open(input)
++        uint64 before = allocCount()
++        reader.extractSelected(root, many)
++        uint64 used = allocCount() - before
++        assert reader.eof and many.length == 64
++        assert not file.exists(path.join(root, "match.txt"))
++        println(f"select 64 names XRT allocations: {used}")
++        println("TAR projection allocation failure: PASS")
++    finally
++        assert dir.delete(root)
++    end
++end
++
++func main(...) as int
++    checkSelection()
++    return 0
++end
+diff --git a/xlang.package.json b/xlang.package.json
+--- a/xlang.package.json
++++ b/xlang.package.json
+@@ -8,0 +9 @@
++        "includeDirs": ["include"],

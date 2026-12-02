@@ -29,6 +29,12 @@ gcc -std=c11 -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/extlibs/tar releas
 
 ## 修复边界
 
+2026-12-03 复验：Windows 现行 XRT 单头和包本体仍复现旧文件被改写。
+现行单头已经声明 `xrtRootFileRename`；不再以「不存在」作为阻断。
+后续须先核对可在同一锚点内安全创建/持有临时文件并清理失败首因的
+合同，再接入原子改名。选择提取已单独修复，不提供覆盖安全保证。
+[本轮报告](../release-materials/provenance/tar-selection-runtime-20261203.json)。
+
 保持 `overwrite=true` 的公开能力，不用提前拒绝覆盖或读完整归档到内存来
 伪造通过。应先把单条目写入同一父目录下、由同一 `xroot` 锚定的独占临时文件；
 只有完整读取、刷新和关闭成功后，才以根内、末级不跟随链接的原子改名提交，
@@ -36,7 +42,6 @@ gcc -std=c11 -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/extlibs/tar releas
 目标仍不存在。后续再单独定义目录、链接条目和整份归档的事务语义；
 **逐文件原子提交不等于整份归档全有或全无**。
 
-独立 XRT 仓库已有根内改名 API，但 DEMO6 的 `lib/xrt/xrt.h` 当前没有
-`xrtRootFileRename`。须由 XRT 单头文件同步及相应根内临时文件能力先到位，
-再改 TAR 包并增加“损坏正文/写入失败/并发替换”的红绿回归。
+最初复验的 DEMO6 单头没有根内改名 API；同步已到位后仍需接入根内
+临时文件合同，并增加损坏正文、写入失败和并发替换的红绿回归。
 本任务不修改 xlang 主线，也不在 TAR 复制 Windows/POSIX 文件实现。

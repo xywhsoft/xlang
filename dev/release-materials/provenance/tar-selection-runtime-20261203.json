@@ -1,0 +1,93 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "tar",
+  "status": "R",
+  "scope": "TAR typed name selection; not full package acceptance",
+  "installedOn": [
+    "win_x64"
+  ],
+  "isolatedOnly": [
+    "linux_x64"
+  ],
+  "externalPublishPerformed": false,
+  "mainlineModified": false,
+  "publicXlangApiChanged": false,
+  "existingPublicCAbiChanged": false,
+  "closedBlockers": [
+    "M1 TAR name selection"
+  ],
+  "remainingRisks": [
+    "Failed overwrite changes old file",
+    "Windows closed transaction rollback OOM leaves temp file",
+    "Historical integration uses implicit callable-to-var; explicit XCall selector positive, full callback requalification pending"
+  ],
+  "win": {
+    "checks": 20,
+    "xrtAllocations": {
+      "candidate": 11,
+      "baseline": 78
+    },
+    "report": {
+      "path": "F:/xlang-validation/tar-names-qualification-20261203/windows-gate/results.json",
+      "bytes": 77343,
+      "sha256": "54587f02481c64102b20dff966cdcb142ae4d6f75ff46169c0b0e84e4423016a"
+    }
+  },
+  "linux": {
+    "checks": 20,
+    "xrtAllocations": {
+      "candidate": 9,
+      "baseline": 76
+    },
+    "asanUbsan": true,
+    "report": {
+      "path": "F:/xlang-validation/tar-names-qualification-20261203/linux-Uwm1qp/results.json",
+      "bytes": 70460,
+      "sha256": "e9c308be8cf9a18e192333ca787cc5a95ae99147c3f953222bfad9cd3e934b0c"
+    }
+  },
+  "originalWindowsProbe": {
+    "path": "F:/xlang-validation/tar-names-qualification-20261203/baseline.json",
+    "bytes": 444,
+    "sha256": "012a0a1944a3c3eb680b12de42e3b9eeafdb7c056af3b36de39c72aca6a8dbdf"
+  },
+  "windowsFileRisks": {
+    "path": "F:/xlang-validation/tar-names-qualification-20261203/rfs-recheck/results.json",
+    "bytes": 688,
+    "sha256": "b25f0f0953275e0e3e6b552c40df82bb48e62bd97f4da9f3ef9859dee8cf43df"
+  },
+  "windowsCallbackPreview": {
+    "path": "F:/xlang-validation/tar-names-qualification-20261203/callback-preview.json",
+    "bytes": 382,
+    "sha256": "85b4a5fcd11a44b2e0f8aaea793e029c44deafd96f3f68682b0f85b1269dcea2"
+  },
+  "ide": {
+    "checkedExistingEntries": 60,
+    "catalog": {
+      "path": "release/win_x64/data/commands.json",
+      "bytes": 21440706,
+      "sha256": "c9c7399a1113d3654d4f77e1cd83598a63a83861f999624e80fffa0b65ae21ca"
+    },
+    "changed": false
+  },
+  "recovery": {
+    "packagePatch": {
+      "path": "dev\\extlibs\\tar\\qualification-20261203\\package.patch",
+      "bytes": 24059,
+      "sha256": "76b41e68c3ebe965153c27a2b56877e81acc601567c822f0d10cc44ecc42a368"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/tar-names-qualification-20261203/tar-source-with-dependencies-e194986261b141ceb38cd667d072af9c.zip",
+      "bytes": 477128,
+      "sha256": "8d53d2220a8d3e647d08b877ecf469bfd6971158359c2a58a1a81c28bf066c68"
+    },
+    "replayExact": true,
+    "zipRoundTripExact": true
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/tar-names-qualification-20261203/site-e194986261b141ceb38cd667d072af9c/extlibs/tar.html",
+    "bytes": 10180,
+    "sha256": "d3b4a2437509535e6556cbee48386385b666eab9e50f1f3f8287afb30402b394"
+  }
+}

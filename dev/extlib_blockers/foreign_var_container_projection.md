@@ -422,6 +422,12 @@ C、真实 Windows `argv` 往返、两种语言的公开范例，在中央 XLang
 未通过包门禁。此问题与 TAR 覆盖旧文件的非原子风险分别处理，
 主线投影修复后复跑最小 JIT/EXE 与完整包门禁。
 
+2026-12-03 TAR 补验：现行 Windows 已能用旧快照完成原 JIT/AOT 正例；
+包内改用精确 `@c_array_span_field` 借用，生成的 C 不再引用快照。
+Windows 与 Linux 的原例、选择边界和双语独立程序均通过，本包 M1
+解除；文件回滚和回调验收独立记录。
+[测试与恢复证据](../release-materials/provenance/tar-selection-runtime-20261203.json)。
+
 同日 `graph` 的当前 Windows 发布版复现数组侧：
 `./release/xl.exe run dev/extlib_blockers/graph_var_array_projection.xl`
 用一条合法有向边调用 `graph.isDag(var edges)` 即报
