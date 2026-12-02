@@ -1,0 +1,540 @@
+{
+  "schema": 1,
+  "status": "isolated-prototype",
+  "releaseStatus": "performance-pending",
+  "installedWindows": {
+    "path": "D:\\GIT\\x-lang\\release\\win_x64\\xlang-ls.exe",
+    "bytes": 11548278,
+    "sha256": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d"
+  },
+  "scripts": {
+    "make-offset-view.py": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\make-offset-view.py",
+      "bytes": 12645,
+      "sha256": "d55af1032ac6e3f1d5e76c2368a7e302c5302074969fb0a310a6a8541887be6b"
+    },
+    "make-prefix-views.py": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\make-prefix-views.py",
+      "bytes": 6780,
+      "sha256": "2ae19ad4908095667ce6fe857075e7149789987022f4aa10c493e147db9d04a5"
+    },
+    "make-capture-pair.py": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\make-capture-pair.py",
+      "bytes": 6857,
+      "sha256": "0951b9fd134b869f8b1a15546529dcf3ac2da6ddf6213e9719ba1f8fca94f123"
+    },
+    "link-offset-view-v4.py": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\link-offset-view-v4.py",
+      "bytes": 5040,
+      "sha256": "67525828be1e9f6785ccc9aef44f5285b89ef515ae78755d21bb36bebf00dfac"
+    }
+  },
+  "retainedSources": {
+    "view-v4\\include\\analysis\\check.c": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\view-v4\\include\\analysis\\check.c",
+      "bytes": 42101,
+      "sha256": "9e0f79e8dd6880c96784a2f6326e00b626f98a359133d51adbeb871521f4fa4f"
+    },
+    "view-v4\\include\\analysis\\frontend_declarations.inc": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\view-v4\\include\\analysis\\frontend_declarations.inc",
+      "bytes": 2996,
+      "sha256": "4e081534c99da90e42d707b6f2fd8eb843b4dc092a7b941c8f1e06a82be19a58"
+    },
+    "view-v4\\include\\analysis\\frontend_entities.inc": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\view-v4\\include\\analysis\\frontend_entities.inc",
+      "bytes": 14891,
+      "sha256": "8019c6a1ca59fb8da5dce57df939717ae7210736baab8eca16730f5307befe55"
+    },
+    "view-v4\\include\\analysis\\frontend_function_index.inc": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\view-v4\\include\\analysis\\frontend_function_index.inc",
+      "bytes": 9009,
+      "sha256": "708800f8333508e690c04fbae2d03aae9aac17655a6fb86ad62224e48e52b3bc"
+    },
+    "view-v4\\include\\analysis\\frontend_index.inc": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\view-v4\\include\\analysis\\frontend_index.inc",
+      "bytes": 10409,
+      "sha256": "f713533d6612dfefaba8785da414e1cd2c670551c877e3c70e85d7cf5d9ffbf7"
+    },
+    "view-v4\\include\\analysis\\frontend_index_budget.inc": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\view-v4\\include\\analysis\\frontend_index_budget.inc",
+      "bytes": 7251,
+      "sha256": "a9523831bd64ade9443628a42dd3143549d1fc817efba46bc1427e4e3fc809af"
+    },
+    "view-v4\\include\\analysis\\frontend_model_source.h": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\view-v4\\include\\analysis\\frontend_model_source.h",
+      "bytes": 637,
+      "sha256": "19dd737e53c5f159a28636c0d9b52e96ce724a3705408a47fd9e4a1561366458"
+    },
+    "view-v4\\include\\analysis\\frontend_sem.inc": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\view-v4\\include\\analysis\\frontend_sem.inc",
+      "bytes": 89048,
+      "sha256": "2afffb6f257548f61032d6f678d7450f44615084a30f9f0387d84cc587477b70"
+    },
+    "view-v4\\include\\analysis\\frontend_sem_final.inc": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\view-v4\\include\\analysis\\frontend_sem_final.inc",
+      "bytes": 19431,
+      "sha256": "4c3d87a06107584842f4ab0b4bb3371ff1f59b8c68685d7dfbed9ccfd9b33053"
+    },
+    "view-v4\\include\\analysis\\frontend_sem_raw.inc": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\view-v4\\include\\analysis\\frontend_sem_raw.inc",
+      "bytes": 35229,
+      "sha256": "45f35cf087566406f2583866ab98d04dab089fd1c68a23e9a9b6994b526c7258"
+    },
+    "view-v4\\include\\analysis\\function_unit.c": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\view-v4\\include\\analysis\\function_unit.c",
+      "bytes": 27263,
+      "sha256": "45079fca051b21955779cc340c692a6eccf5b9f070e80dc1114f6ecfe355f8a5"
+    },
+    "view-v4\\include\\analysis\\offset_view_trial.h": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\view-v4\\include\\analysis\\offset_view_trial.h",
+      "bytes": 645,
+      "sha256": "88944f9cd837d4de336100a41e8bddbb15c49a0a979e82d935e997f9b8619ab5"
+    },
+    "view-v4\\include\\analysis\\syntax_raw_body.inc": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\view-v4\\include\\analysis\\syntax_raw_body.inc",
+      "bytes": 15654,
+      "sha256": "1a2624bc410b9d4bcc4147b0d509a387b53e549d20fbad97b11717697c25e283"
+    }
+  },
+  "windows": {
+    "serverSha256": "7b2d1cb1c4b6c6de5179dcf48371abbb11e1533d7dec279994d0864c92d6fedd",
+    "libraryBuild": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\windows-offset-view-v4\\build-result.json",
+      "bytes": 26104,
+      "sha256": "badb1c7e77d842817ea7bbd34e3e5bc0f6e2b85cbd8aa863e52beef7b937f48a"
+    },
+    "wire": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\windows-view-wire-v3c-verified\\result.json",
+      "bytes": 3539218,
+      "sha256": "3c6a6834231bf04a25a955458575d0af158c8261acddf6005138fff0111bdb47"
+    },
+    "protocol": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\windows-offset-view-v3c-protocol-1796182336193301200\\result.json",
+      "bytes": 28371,
+      "sha256": "abf381f83aa541cd2a05064cacc5518e29ad629050fa9b3ec471cd884d515b80"
+    },
+    "protocolGroups": 49,
+    "workspace": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\windows-offset-view-v4-workspace\\result.json",
+      "bytes": 650910,
+      "sha256": "72a9a498bee368302eb372d12499f6f20351959f56e2833ccb32595832c93228"
+    },
+    "native": {
+      "width": {
+        "receipt": {
+          "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\windows-offset-view-v3c\\offset-native\\result.json",
+          "bytes": 8888,
+          "sha256": "838904202d3e651d22c55804cc703bf0613f17a1e25e19917c7b00c76b74f58e"
+        },
+        "checksPerImage": 64351
+      },
+      "prefix": {
+        "receipt": {
+          "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\windows-offset-view-v3c\\prefix-native\\result.json",
+          "bytes": 8882,
+          "sha256": "12cb0ed7a12ac4d3ccd1740d4a57e0762413904d0c886df13faaa1c20c6267c7"
+        },
+        "checksPerImage": 86391
+      },
+      "functionCapture": {
+        "receipt": {
+          "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\windows-offset-view-v4\\capture-preserve\\result.json",
+          "bytes": 8581,
+          "sha256": "0db3d28a9591f4f176d796689f87d51a21c6a6283a911757dbe138a413841af0"
+        },
+        "checksPerImage": 624
+      }
+    },
+    "pairedGui": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\windows-view-paired\\paired-gui-qa-1796182768372153200\\result.json",
+      "bytes": 185334,
+      "sha256": "97fde69471fe6ec52229b0ca180f9882c4bf988294d57521ac426fdc08599935"
+    },
+    "guiChecks": 13,
+    "functionalComparison": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\windows-view-functional\\qualification.json",
+      "bytes": 3120,
+      "sha256": "baafd32b14362a0259b71d45dba69e848e430e6472a7b7daabf262c02f8f532d"
+    },
+    "functionalRequests": 720,
+    "candidateReport": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\windows-view-candidate-report.json",
+      "bytes": 2752,
+      "sha256": "657bbb8ec0cbb8d31133f29fc833e8d4cf03287f18bef17f4980bb574ce48ceb"
+    }
+  },
+  "linux": {
+    "serverSha256": "dd1ab4da084389aab464fb1e70513b08470ed945b5af454be04a9a1bed83be48",
+    "libraryBuild": {
+      "originalPath": "/var/tmp/xlang-stdlib-functions.xI6iQ5zP/linux-offset-view-v4-0160/build-result.json",
+      "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\linux-receipts\\v4-build.json",
+      "bytes": 20349,
+      "sha256": "f7dcd830d164555e6718ca787316253ddc41d9aa3eaceb203d58d94ca200acf1"
+    },
+    "previousLink": {
+      "originalPath": "/var/tmp/xlang-stdlib-functions.xI6iQ5zP/linux-offset-view-v3c-0160/build-result.json",
+      "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\linux-receipts\\v3-build.json",
+      "bytes": 15415,
+      "sha256": "cbeb00460253d0fa332a2a040aee3b182cc1e20fb8cd292c2ba47577641c3d81"
+    },
+    "wire": {
+      "originalPath": "/var/tmp/xlang-stdlib-functions.xI6iQ5zP/linux-view-wire-v3c-verified-0160/result.json",
+      "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\linux-receipts\\wire.json",
+      "bytes": 3341488,
+      "sha256": "d62435445647cdf92284a561b634df5b61e766c4eadfee5ba6edf01c8b47f4a0"
+    },
+    "protocol": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\linux-view-protocol-v3c\\result.json",
+      "bytes": 38224,
+      "sha256": "5688d740b6f14398241f8f986c4cfc04dea65059b205b492411dead7faccaa4e"
+    },
+    "protocolGroups": 49,
+    "workspace": {
+      "originalPath": "/var/tmp/xlang-stdlib-functions.xI6iQ5zP/linux-offset-view-v4-0160/workspace/result.json",
+      "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\linux-receipts\\workspace.json",
+      "bytes": 228977,
+      "sha256": "97be44d33e82e4a30fcc8eff7911cf007187835ac83c5b07ce835bb3fc08af57"
+    },
+    "native": {
+      "width": {
+        "original": {
+          "originalPath": "/var/tmp/xlang-stdlib-functions.xI6iQ5zP/linux-offset-view-v3c-0160/offset-native/result.json",
+          "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\linux-receipts\\width.json",
+          "bytes": 6984,
+          "sha256": "6ebec48cb854807ef69f37b4bf3ba6e5c0a5852390e48c0cbab0d90ec48891bc"
+        },
+        "checksPerImage": 64351
+      },
+      "prefix": {
+        "original": {
+          "originalPath": "/var/tmp/xlang-stdlib-functions.xI6iQ5zP/linux-offset-view-v3c-0160/prefix-native/result.json",
+          "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\linux-receipts\\prefix.json",
+          "bytes": 7010,
+          "sha256": "5160fbe3796d03f4d7cde75c5fbef3b791db746a8c3dd26d097ee16f0f65e936"
+        },
+        "checksPerImage": 86391
+      },
+      "functionCapture": {
+        "original": {
+          "originalPath": "/var/tmp/xlang-stdlib-functions.xI6iQ5zP/linux-offset-view-v4-0160/capture-preserve/result.json",
+          "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\linux-receipts\\functionCapture.json",
+          "bytes": 6709,
+          "sha256": "7e0d55c41b6ca7b3a0e6c292b2136408e361a515a245a4b94c4cbb9fcf0eba56"
+        },
+        "checksPerImage": 624
+      }
+    }
+  },
+  "commonWorkspace": {
+    "sourceLines": 109256,
+    "roots": 17,
+    "memberEdits": 8,
+    "closeReopenCycles": 2
+  },
+  "defaultNative": {
+    "test": {
+      "path": "D:\\GIT\\x-lang\\ide\\tests\\analysis_native_borrow_test.c",
+      "bytes": 30854,
+      "sha256": "a50c5f9524f5ea0b0b592c21731da7194f0364c53ffb4847722aa3d1b4f78f61"
+    },
+    "windows": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0158-line-relocation-20261202\\windows-line-body-prefix-eager\\native-analysis_native_borrow_test-candidate-view-0160\\result.json",
+      "bytes": 6422,
+      "sha256": "eb8692d2c6fbdc4b5fbaa1e1ebcb529b1702bf894f34b2800fb0c4fc4fb911ee"
+    },
+    "linux": {
+      "originalPath": "/var/tmp/xlang-stdlib-functions.xI6iQ5zP/linux-line-body-prefix-eager/native-analysis_native_borrow_test-candidate-view-0160/result.json",
+      "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\linux-receipts\\default-native.json",
+      "bytes": 5366,
+      "sha256": "25dff329c5a48cc072bffb81b1d1b16b7cf3ebab7b8bbdbcab059db5f54c99bf"
+    },
+    "checksPerPlatform": 1225060
+  },
+  "wireParity": {
+    "versionsPerPlatform": 7,
+    "methodsPerVersion": 9
+  },
+  "capturedFunctionGap": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\windows-offset-view-v3c\\capture-gap\\result.json",
+    "bytes": 8300,
+    "sha256": "fc46a1525ab9ec36c770b666560e7649dd21166aa7e4d783b6b6eeff5c5bba7d"
+  },
+  "anchorAudit": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\shape-audit\\result.txt",
+    "bytes": 3299,
+    "sha256": "621f95c0d732b5b345679f94d497dc8c68e228b7385d09d658410095ef945585"
+  },
+  "comparisons": {
+    "windows-view-comparison": {
+      "result": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\windows-view-comparison\\result.json",
+        "bytes": 63481,
+        "sha256": "f3dbe4dfd1fc5f89ebab870a5580f695573768541850857581f090b75d38a7cf"
+      },
+      "processes": 24,
+      "requests": 168,
+      "caseVersions": 14,
+      "cases": {
+        "32/widen": {
+          "wallMs": {
+            "previous": 23.80105,
+            "candidate": 20.640050000000002,
+            "candidateFaster": 7,
+            "medianDifference": -2.8211499999999994
+          },
+          "cycles": {
+            "previous": 80668035.0,
+            "candidate": 69943930.0,
+            "candidateFaster": 7,
+            "medianDifference": -9797480.0
+          },
+          "materializations": {
+            "previous": 6160.0,
+            "candidate": 4150.0,
+            "candidateFaster": 8,
+            "medianDifference": -2010.0
+          }
+        },
+        "32/narrow": {
+          "wallMs": {
+            "previous": 23.15345,
+            "candidate": 21.74635,
+            "candidateFaster": 6,
+            "medianDifference": -2.7079499999999985
+          },
+          "cycles": {
+            "previous": 79250255.0,
+            "candidate": 73610372.5,
+            "candidateFaster": 6,
+            "medianDifference": -9994967.5
+          },
+          "materializations": {
+            "previous": 6160.0,
+            "candidate": 4150.0,
+            "candidateFaster": 8,
+            "medianDifference": -2010.0
+          }
+        },
+        "512/widen": {
+          "wallMs": {
+            "previous": 443.93785,
+            "candidate": 399.4328,
+            "candidateFaster": 3,
+            "medianDifference": -45.87005000000002
+          },
+          "cycles": {
+            "previous": 1516142075.0,
+            "candidate": 1361690365.0,
+            "candidateFaster": 3,
+            "medianDifference": -169206397.5
+          },
+          "materializations": {
+            "previous": 97840.0,
+            "candidate": 63670.0,
+            "candidateFaster": 4,
+            "medianDifference": -34170.0
+          }
+        },
+        "512/narrow": {
+          "wallMs": {
+            "previous": 434.55895,
+            "candidate": 409.206,
+            "candidateFaster": 3,
+            "medianDifference": -46.25765000000001
+          },
+          "cycles": {
+            "previous": 1492425935.0,
+            "candidate": 1403984172.5,
+            "candidateFaster": 3,
+            "medianDifference": -159638605.0
+          },
+          "materializations": {
+            "previous": 97840.0,
+            "candidate": 63670.0,
+            "candidateFaster": 4,
+            "medianDifference": -34170.0
+          }
+        }
+      }
+    },
+    "windows-prefix-view-comparison": {
+      "result": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\windows-prefix-view-comparison\\result.json",
+        "bytes": 63522,
+        "sha256": "10f148ceb1dd7f649216dd3811abb5fc994a7af1484470c756aa0b04fc770164"
+      },
+      "processes": 24,
+      "requests": 168,
+      "caseVersions": 14,
+      "cases": {
+        "32/widen": {
+          "wallMs": {
+            "previous": 26.08535,
+            "candidate": 16.15565,
+            "candidateFaster": 8,
+            "medianDifference": -9.7516
+          },
+          "cycles": {
+            "previous": 88541950.0,
+            "candidate": 53772442.5,
+            "candidateFaster": 8,
+            "medianDifference": -34271177.5
+          },
+          "materializations": {
+            "previous": 6160.0,
+            "candidate": 470.0,
+            "candidateFaster": 8,
+            "medianDifference": -5690.0
+          }
+        },
+        "32/narrow": {
+          "wallMs": {
+            "previous": 25.40085,
+            "candidate": 15.4466,
+            "candidateFaster": 8,
+            "medianDifference": -10.837900000000001
+          },
+          "cycles": {
+            "previous": 86603510.0,
+            "candidate": 52209605.0,
+            "candidateFaster": 8,
+            "medianDifference": -37622532.5
+          },
+          "materializations": {
+            "previous": 6160.0,
+            "candidate": 470.0,
+            "candidateFaster": 8,
+            "medianDifference": -5690.0
+          }
+        },
+        "512/widen": {
+          "wallMs": {
+            "previous": 670.2254,
+            "candidate": 354.25284999999997,
+            "candidateFaster": 4,
+            "medianDifference": -342.7541
+          },
+          "cycles": {
+            "previous": 2178134157.5,
+            "candidate": 1185883125.0,
+            "candidateFaster": 4,
+            "medianDifference": -948141740.0
+          },
+          "materializations": {
+            "previous": 97840.0,
+            "candidate": 4790.0,
+            "candidateFaster": 4,
+            "medianDifference": -93050.0
+          }
+        },
+        "512/narrow": {
+          "wallMs": {
+            "previous": 679.1049,
+            "candidate": 335.2998,
+            "candidateFaster": 4,
+            "medianDifference": -313.3142
+          },
+          "cycles": {
+            "previous": 2182784397.5,
+            "candidate": 1124311037.5,
+            "candidateFaster": 4,
+            "medianDifference": -994100957.5
+          },
+          "materializations": {
+            "previous": 97840.0,
+            "candidate": 4790.0,
+            "candidateFaster": 4,
+            "medianDifference": -93050.0
+          }
+        }
+      }
+    }
+  },
+  "windowsFormalComparison": {
+    "result": "performance-pending",
+    "previousVersion": "0.110",
+    "candidateVersion": "0.136",
+    "receipt": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\windows-view-formal\\qualification.json",
+      "bytes": 3280,
+      "sha256": "26df1965bef68dbaf47e7f2e22fc8dcbda1377dd90e9c97ee7005ce31350cdc2"
+    },
+    "plan": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\windows-view-formal\\benchmark\\plan.json",
+      "bytes": 11370,
+      "sha256": "50d382aec5d1905e898112049cae9200ec8f31668102fe806f875b3d312443ed"
+    },
+    "benchmark": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\windows-view-formal\\benchmark\\result.json",
+      "bytes": 10030454,
+      "sha256": "f18a085ff314e212db328011b60f24079a0ac2fe3cf039e6a2c1d559caefa02e"
+    },
+    "readiness": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0160-offset-view-20261202\\windows-view-readiness.json",
+      "bytes": 3606,
+      "sha256": "61655af33d2258a1431c54fd0c131f30a660dc3ff5dbe888172e4e78ebd772da"
+    },
+    "requests": 1440,
+    "processes": 96,
+    "passedGates": 93,
+    "gateCount": 96,
+    "minimumAvailableCommitGiB": 8.67184829711914,
+    "failed": [
+      {
+        "name": "32-single-declaration/first/wireP50",
+        "actual": 38.8578,
+        "limit": 38.80926,
+        "passed": false,
+        "baseline": 36.9612,
+        "ratio": 1.05
+      },
+      {
+        "name": "512-single-literal/hot/wireP95",
+        "actual": 452.6922,
+        "limit": 449.92300500000005,
+        "passed": false,
+        "baseline": 428.4981
+      },
+      {
+        "name": "512-imported-literal/hot/wireP95",
+        "actual": 520.997,
+        "limit": 498.45285,
+        "passed": false,
+        "baseline": 474.717
+      }
+    ],
+    "previousHotDeclarationGate": {
+      "name": "32-single-declaration/hot/wireP95",
+      "actual": 26.3684,
+      "limit": 37.929359999999996,
+      "passed": true,
+      "baseline": 36.1232
+    },
+    "firstWidening": {
+      "32-single-declaration": {
+        "baseline": {
+          "materializedNodes": 6160,
+          "wallP50Ms": 37.92659999999999,
+          "cyclesP50": 121789937.5
+        },
+        "candidate": {
+          "materializedNodes": 470,
+          "wallP50Ms": 19.673450000000003,
+          "cyclesP50": 66430612.5
+        }
+      },
+      "512-single-declaration": {
+        "baseline": {
+          "materializedNodes": 97840,
+          "wallP50Ms": 747.7081000000001,
+          "cyclesP50": 2404868252.5
+        },
+        "candidate": {
+          "materializedNodes": 4790,
+          "wallP50Ms": 412.87325,
+          "cyclesP50": 1324179185.0
+        }
+      }
+    }
+  }
+}

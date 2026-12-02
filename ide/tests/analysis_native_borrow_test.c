@@ -296,6 +296,7 @@ static int offsetEdits(void)
     CHECK(path && session);
     xls_analysis_document doc={"entry",path,NULL,1,1};
     xls_semantic_check* held=NULL;
+    xls_function_unit* captured=NULL;
     const XL6_AstNode* original=NULL;
     XL6_AstRange origin={0};
     const unsigned values[]={8,9,10,11,9,100,9};
@@ -324,12 +325,29 @@ static int offsetEdits(void)
             CHECK(!work.relocated);
 #endif
         }else CHECK(!work.relocated);
+        if(i==2){
+            char error[256];
+            xls_function_unit* single=xlsSemanticCheckFunctionCapture(result,6,64u*1024u*1024u,NULL,NULL,error,sizeof(error));
+            xls_function_set* set=xlsSemanticCheckFunctionsCapture(result,64u*1024u*1024u,NULL,NULL,error,sizeof(error));
+            CHECK(single && set && (captured=xlsFunctionSetUnit(set,6))!=NULL);
+            xls_function_info info=xlsFunctionUnitInfo(single);
+            xls_function_node node;
+            CHECK(info.name && !strcmp(info.name,"helper_5") && xlsFunctionUnitNode(single,1,&node) &&
+                  node.range.known && node.range.startOffset==current->range.startOffset);
+            xlsFunctionSetRelease(set);xlsFunctionUnitRelease(single);
+        }
         CHECK(original->range.startOffset==origin.startOffset && original->range.endOffset==origin.endOffset);
         xlsSemanticCheckDestroy(result);
     }
     xlsCheckSessionDestroy(session);
     CHECK(xlsSemanticCheckValidate(held) && original->range.startOffset==origin.startOffset &&
           original->range.endOffset==origin.endOffset);
+    xls_function_node node;
+    xls_index_fact fact;
+    CHECK(xlsFunctionUnitNode(captured,1,&node) && xlsFunctionUnitFact(captured,0,&fact) &&
+          node.range.known && fact.range.known && node.range.startOffset==origin.startOffset+1 &&
+          fact.range.startOffset==node.range.startOffset && fact.range.endOffset==node.range.endOffset);
+    xlsFunctionUnitRelease(captured);
     xlsSemanticCheckDestroy(held);xlsTextRelease(doc.text);xrtFree(path);return 1;
 }
 
