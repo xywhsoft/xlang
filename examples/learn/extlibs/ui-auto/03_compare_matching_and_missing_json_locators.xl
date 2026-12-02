@@ -1,0 +1,31 @@
+// xl run examples/learn/extlibs/ui-auto/03_compare_matching_and_missing_json_locators.xl
+// 需要 Windows 发行目录中的 ui.auto 0.1.0 和可用的桌面会话。程序创建并关闭自己的测试窗口。
+// 预期输出 true；false。
+// 试着把第一个定位器的类名改成 Button，保留 Edit 的类型编号，比较结果。
+
+import ui.auto as uiauto
+
+func findEdit(point handle, string className) as bool
+    string encoded = json.stringify({
+        "strategy": "classNameName",
+        "className": className,
+        "controlType": 50004
+    })
+    auto edit = uiauto.within(uiauto.locator_from_json(encoded), handle)
+    uiauto.with_timeout(edit, 200)
+    return uiauto.wait_exists(edit)
+end
+
+func main(...) as int
+    auto window = uiauto.test_window()
+    try
+        assert window.valid()
+        // 组合条件要求类名与控件类型同时匹配。
+        println(findEdit(window.hwnd(), "Edit"))
+        println(findEdit(window.hwnd(), "MissingControl"))
+    finally
+        assert window.release()
+        assert uiauto.shutdown()
+    end
+    return 0
+end

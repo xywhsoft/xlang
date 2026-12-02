@@ -1,0 +1,35 @@
+// xl run examples/learn/extlibs/ui-auto/02_distinguish_identical_controls_in_two_windows.xl
+// 需要 Windows 发行目录中的 ui.auto 0.1.0 和可用的桌面会话。程序创建并关闭自己的测试窗口。
+// 预期输出 North；South。
+// 试着把写到第二个窗口的文本改成 East，观察第一个窗口。
+
+import ui.auto as uiauto
+
+func editIn(point handle) as uiauto.Locator
+    auto target = uiauto.within(uiauto.by_class_name("Edit", "", 50004), handle)
+    return uiauto.with_timeout(target, 1000)
+end
+
+func main(...) as int
+    auto first = uiauto.test_window()
+    try
+        assert first.valid()
+        auto second = uiauto.test_window()
+        try
+            assert second.valid()
+            // 两个控件使用相同的筛选条件，窗口句柄决定操作范围。
+            auto north = editIn(first.hwnd())
+            auto south = editIn(second.hwnd())
+            assert uiauto.type_text(north, "North")
+            assert uiauto.type_text(south, "South")
+            println(uiauto.read(north))
+            println(uiauto.read(south))
+        finally
+            assert second.release()
+        end
+    finally
+        assert first.release()
+        assert uiauto.shutdown()
+    end
+    return 0
+end

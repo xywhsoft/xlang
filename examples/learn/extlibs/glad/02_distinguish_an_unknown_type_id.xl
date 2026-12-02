@@ -1,0 +1,12 @@
+// xl run examples/learn/extlibs/glad/02_distinguish_an_unknown_type_id.xl
+// 需要 Windows 发行目录中的 glad 1.0.0。
+// 预期输出 GL_FLOAT 4；Unknown 0。
+// 试着把 unknown 改为 4，核对名称与字节宽度。
+
+import glad
+
+int unknown = 99
+for id in [0, unknown]
+    // typeSize 返回 0 表示当前表中没有该类型。
+    println(glad.glType(id) + " " + string(glad.typeSize(id)))
+end

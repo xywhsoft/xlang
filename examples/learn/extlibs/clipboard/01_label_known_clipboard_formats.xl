@@ -1,0 +1,12 @@
+// xl run examples/learn/extlibs/clipboard/01_label_known_clipboard_formats.xl
+// 需要 Windows 发行目录中的 clipboard 0.1.0。
+// 预期输出 CF_TEXT；CF_UNICODETEXT；CF_HDROP。
+// 试着把最后一个编号改成 8，看看位图格式名。
+
+import clipboard
+
+// 查询标准编号的名称无需打开剪贴板或读取其中的数据。
+int fileDropFormat = 15
+for id in [1, 13, fileDropFormat]
+    println(clipboard.format_name(id))
+end

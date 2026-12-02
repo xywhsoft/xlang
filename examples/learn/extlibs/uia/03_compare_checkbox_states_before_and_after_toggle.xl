@@ -1,0 +1,29 @@
+// xl run examples/learn/extlibs/uia/03_compare_checkbox_states_before_and_after_toggle.xl
+// 需要 Windows 发行目录中的 uia 0.1.0 和可用的桌面会话。程序创建并关闭自己的测试窗口。
+// 预期输出 0；1。
+// 试着切换两次，检查复选框是否回到初始状态。
+
+import uia
+
+func main(...) as int
+    auto window = uia.test_window()
+    try
+        assert window.valid()
+        auto box = uia.from_hwnd(window.checkbox_hwnd())
+        try
+            assert box.valid()
+            println(box.toggle_state())
+            int toggles = 1
+            for step in range(toggles)
+                assert box.toggle()
+            end
+            println(box.toggle_state())
+        finally
+            assert box.release()
+        end
+    finally
+        assert window.release()
+        assert uia.shutdown()
+    end
+    return 0
+end

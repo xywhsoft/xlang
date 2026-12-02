@@ -1,0 +1,12 @@
+// xl run examples/learn/extlibs/imgui/01_compare_forward_and_reverse_drag_area.xl
+// 需要 Windows 发行目录中的 imgui 1.0.0。
+// 预期输出 18；18。
+// 试着把起点的 X 从 7 改成 9，比较两个方向。
+
+import imgui
+
+float x = 7.0
+float y = 4.0
+// rectArea 接受矩形的两个对角点，并使用坐标差的绝对值。
+println(int(imgui.rectArea(x, y, 1.0, 1.0)))
+println(int(imgui.rectArea(1.0, 1.0, x, y)))

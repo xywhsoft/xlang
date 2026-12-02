@@ -1,0 +1,22 @@
+// xl run examples/learn/extlibs/ui-auto/01_read_text_by_window_scoped_locator.xl
+// 需要 Windows 发行目录中的 ui.auto 0.1.0 和可用的桌面会话。程序创建并关闭自己的测试窗口。
+// 预期输出 true；库存草稿。
+// 试着把写入的文本改成 库存已确认，核对读回文本。
+
+import ui.auto as uiauto
+
+func main(...) as int
+    auto window = uiauto.test_window()
+    try
+        assert window.valid()
+        auto edit = uiauto.within(uiauto.by_class_name("Edit", "", 50004), window.hwnd())
+        uiauto.with_timeout(edit, 1000)
+        println(uiauto.wait_exists(edit))
+        assert uiauto.type_text(edit, "库存草稿")
+        println(uiauto.read(edit))
+    finally
+        assert window.release()
+        assert uiauto.shutdown()
+    end
+    return 0
+end

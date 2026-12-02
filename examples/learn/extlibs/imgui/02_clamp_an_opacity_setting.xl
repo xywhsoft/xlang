@@ -1,0 +1,11 @@
+// xl run examples/learn/extlibs/imgui/02_clamp_an_opacity_setting.xl
+// 需要 Windows 发行目录中的 imgui 1.0.0。
+// 预期输出 0.00；0.60；1.00。
+// 试着把中间值改为 0.4，观察区间内的数值。
+
+import imgui
+
+for opacity in [-0.25, 0.6, 1.4]
+    float bounded = imgui.clamp(opacity, 0.0, 1.0)
+    println(float.format(bounded, ".2"))
+end

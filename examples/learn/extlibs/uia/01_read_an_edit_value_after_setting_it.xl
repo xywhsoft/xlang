@@ -1,0 +1,27 @@
+// xl run examples/learn/extlibs/uia/01_read_an_edit_value_after_setting_it.xl
+// 需要 Windows 发行目录中的 uia 0.1.0 和可用的桌面会话。程序创建并关闭自己的测试窗口。
+// 预期输出 Edit；Inventory draft。
+// 试着把写入的文本改为 Inventory ready，核对读回值。
+
+import uia
+
+func main(...) as int
+    auto window = uia.test_window()
+    try
+        assert window.valid()
+        // 直接从本例创建的输入框句柄取得元素。
+        auto edit = uia.from_hwnd(window.edit_hwnd())
+        try
+            assert edit.valid()
+            assert edit.set_value("Inventory draft")
+            println(edit.class_name())
+            println(edit.value())
+        finally
+            assert edit.release()
+        end
+    finally
+        assert window.release()
+        assert uia.shutdown()
+    end
+    return 0
+end

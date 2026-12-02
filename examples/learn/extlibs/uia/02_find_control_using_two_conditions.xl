@@ -1,0 +1,42 @@
+// xl run examples/learn/extlibs/uia/02_find_control_using_two_conditions.xl
+// 需要 Windows 发行目录中的 uia 0.1.0 和可用的桌面会话。程序创建并关闭自己的测试窗口。
+// 预期输出 Edit；50004。
+// 试着把类和类型一起改成 Button 与 50000，再比较找到的控件。
+
+import uia
+
+func reportMatch(point handle)
+    auto root = uia.from_hwnd(handle)
+    assert root.valid()
+    auto classFilter = uia.by_class_name("Edit")
+    auto typeFilter = uia.by_control_type(50004)
+    auto combined = uia.all_of(classFilter, typeFilter)
+    try
+        // 作用域 4 表示当前窗口的后代。两个条件必须同时满足。
+        auto found = root.find_first_scope(combined, 4, 1000)
+        try
+            assert found.valid()
+            println(found.class_name())
+            println(found.control_type())
+        finally
+            assert found.release()
+        end
+    finally
+        assert combined.release()
+        assert typeFilter.release()
+        assert classFilter.release()
+        assert root.release()
+    end
+end
+
+func main(...) as int
+    auto window = uia.test_window()
+    try
+        assert window.valid()
+        reportMatch(window.hwnd())
+    finally
+        assert window.release()
+        assert uia.shutdown()
+    end
+    return 0
+end

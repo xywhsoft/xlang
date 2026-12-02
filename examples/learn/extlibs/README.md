@@ -215,6 +215,13 @@
 - [按完成的条目推进进度](progress/01_advance_work_items.xl)
 - [设置宽度并渲染单行进度](progress/02_render_progress_line.xl)
 
+### Ratatui 1.0.0（Windows）
+
+两课使用包内百分比计算接口，结果输出为普通文本。
+
+- [把完成比例限制到显示范围](ratatui/01_compute_a_bounded_progress_percentage.xl)
+- [总数未知时显示等待状态](ratatui/02_label_progress_when_total_is_unknown.xl)
+
 ## 调度、文件变化与前台服务（Windows）
 
 各课使用固定时间、临时文件或本进程，实例锁课可自行启动一个短时子进程。
@@ -637,6 +644,24 @@ xvfb-run -a -s '-screen 0 800x600x24' env LIBGL_ALWAYS_SOFTWARE=1 python3 -X utf
 - [关闭原控件后为目标控件安装回调快照](xui/06_reuse_measurement_callback.xl)
 
 [XUI 原版范例对照](xui/legacy-topics.md)
+
+### 布局与宿主数据（Windows）
+
+这些课程练习当前发行包对布局、属性和宿主文本提供的辅助函数。运行结果可直接从终端核对。
+
+- ImGui 1.0.0。[比较两种拖动方向的矩形面积](imgui/01_compare_forward_and_reverse_drag_area.xl)，[限制透明度数值](imgui/02_clamp_an_opacity_setting.xl)。
+- Sciter 1.0.0。[观察像素辅助函数读取的整数前缀](sciter/01_read_only_the_leading_integer.xl)，[组成两条显示声明](sciter/02_build_two_display_declarations.xl)。
+- WebView 1.0.0。[观察 URL 前缀检查](webview/01_compare_url_prefix_checks.xl)，[构造脚本文本](webview/02_build_a_script_reference_as_text.xl)。两课读取辅助函数结果，无需加载页面。
+- GLAD 1.0.0。[计算交错顶点的字节宽度](glad/01_calculate_interleaved_vertex_stride.xl)，[辨认类型表缺失编号](glad/02_distinguish_an_unknown_type_id.xl)。[OpenGL 顶点属性规范](https://registry.khronos.org/OpenGL/specs/gl/glspec46.core.pdf)
+- clipboard 0.1.0。[按编号查询标准剪贴板格式名](clipboard/01_label_known_clipboard_formats.xl)。程序只用固定编号查表。[Windows 标准剪贴板格式](https://learn.microsoft.com/en-us/windows/win32/dataxchg/standard-clipboard-formats)
+
+### Windows UI Automation
+
+[Windows 测试窗口与控件定位](uia/README.md)依次介绍元素值、组合条件、复选框，以及带窗口范围的 `ui.auto` 定位器。课程各自创建、查找并关闭自己的测试窗口。默认验收会列出桌面前置条件，用 `--with-graphics` 启用。
+
+### XGE 旧扩展包导入状态（Windows）
+
+随发行版提供的 `xge_shape_ex` 2.0.0 依赖 `_xge_native` 2.0.0 ABI 1，当前安装的是 `_xge_native` 3.0.0 ABI 2。导入旧扩展时，编译器报告包依赖版本不匹配。同一发行目录已验收的形状和 SVG 课可以从 [XGE 3.0.0 课程](#xge-300)进入。
 
 ## 音频数据与格式
 

@@ -1,0 +1,17 @@
+// xl run examples/learn/extlibs/glad/01_calculate_interleaved_vertex_stride.xl
+// 需要 Windows 发行目录中的 glad 1.0.0。
+// 预期输出 GL_FLOAT；GL_UNSIGNED_BYTE；16；48。
+// 试着把顶点数从 3 改为 4，检查总字节数。
+
+import glad
+
+// 这里的 0 和 2 是包内类型表编号。每个顶点保存 XYZ 与四个颜色分量。
+int positionType = 0
+int colorType = 2
+int vertexCount = 3
+int stride = 3 * glad.typeSize(positionType) + 4 * glad.typeSize(colorType)
+
+println(glad.glType(positionType))
+println(glad.glType(colorType))
+println(stride)
+println(stride * vertexCount)

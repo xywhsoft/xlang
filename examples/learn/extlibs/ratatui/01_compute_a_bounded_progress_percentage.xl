@@ -1,0 +1,13 @@
+// xl run examples/learn/extlibs/ratatui/01_compute_a_bounded_progress_percentage.xl
+// 需要 Windows 发行目录中的 ratatui 1.0.0。
+// 预期输出 0%；25%；100%。
+// 试着把进行中的任务数从 3 改成 6，比较第二行。
+
+import ratatui
+
+int total = 12
+for finished in [-1, 3, 18]
+    // 进度计算把低于 0 和超过总数的读数限制在显示范围内。
+    float percentage = ratatui.gaugePct(float(finished), float(total))
+    println(string(int(percentage)) + "%")
+end

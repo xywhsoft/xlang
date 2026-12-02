@@ -6,6 +6,15 @@
 
 | 原版脚本 | 逐课入口 | 深入练习 |
 | --- | --- | --- |
+| `ui/ratatui.xl` | [限制进度范围](ratatui/01_compute_a_bounded_progress_percentage.xl)、[显示总数未知](ratatui/02_label_progress_when_total_is_unknown.xl) | 原版还查询控件、样式和边框名称。 |
+| `ui/imgui.xl` | [比较两种拖动方向](imgui/01_compare_forward_and_reverse_drag_area.xl)、[限制透明度](imgui/02_clamp_an_opacity_setting.xl) | 原版还查询控件和布局名称。 |
+| `ui/sciter.xl` | [读取像素文本的整数前缀](sciter/01_read_only_the_leading_integer.xl)、[构造显示声明](sciter/02_build_two_display_declarations.xl) | 原版还查询元素与事件名称。 |
+| `ui/webview.xl` | [观察 URL 前缀判断](webview/01_compare_url_prefix_checks.xl)、[组成脚本文本](webview/02_build_a_script_reference_as_text.xl) | 原版还查询宿主引擎、事件和导航动作名称。 |
+| `graphics/glad.xl` | [计算顶点字节宽度](glad/01_calculate_interleaved_vertex_stride.xl)、[辨认缺失类型](glad/02_distinguish_an_unknown_type_id.xl) | 原版还查询图元并格式化 OpenGL 版本。 |
+| `system/clipboard.xl` | [查询标准格式名](clipboard/01_label_known_clipboard_formats.xl) | 原版会改写系统剪贴板并尝试恢复快照，宜在专用测试会话运行。 |
+| `ui/uia.xl` | [组合条件](uia/02_find_control_using_two_conditions.xl)、[读取复选框状态](uia/03_compare_checkbox_states_before_and_after_toggle.xl) | 原版还创建进程、订阅焦点与属性事件。 |
+| `ui/uia_quick.xl` | [写入并读回测试输入框](uia/01_read_an_edit_value_after_setting_it.xl) | 原版从输入框句柄读取文本并打印包版本。 |
+| `ui/ui_auto.xl` | [按窗口定位](ui-auto/01_read_text_by_window_scoped_locator.xl)、[对照两个同类控件](ui-auto/02_distinguish_identical_controls_in_two_windows.xl)、[检查 JSON 定位器](ui-auto/03_compare_matching_and_missing_json_locators.xl) | 原版还使用生成的控件类路径，并在同一个测试窗口中按下按钮。 |
 | `net/xmail.xl` | [构造邮件并读回头和正文](xmail/02_compose_and_read_a_message.xl)、[读回附件](xmail/04_round_trip_a_binary_attachment.xl)、[本机邮件会话](xmail/README.md#本机邮件会话) | 原版构造一封文本邮件，然后检查主题和 MIME 部分数量。 |
 | `database/clickhouse.xl` | [跨过 Varint 单字节边界](clickhouse/01_cross_varint_byte_boundary.xl)、[按方向解释包编号](clickhouse/02_distinguish_directional_packet_ids.xl) | 原版还查询数据类型和表引擎的名称。 |
 | `database/influxdb.xl` | [构造带类型的字段](influxdb/01_build_line_with_typed_fields.xl)、[转义名称和标签值](influxdb/02_escape_measurement_and_tag.xl) | 原版还查询默认 HTTP 端口。 |

@@ -2643,6 +2643,233 @@
         ]
       },
       {
+        "path": "extlibs/ratatui/01_compute_a_bounded_progress_percentage.xl",
+        "title": "将进度放在零到百分之百之间",
+        "stdout": "0%\n25%\n100%\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "ratatui",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/ratatui/02_label_progress_when_total_is_unknown.xl",
+        "title": "进度未知时保留等待状态",
+        "stdout": "waiting\n30%\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "ratatui",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/imgui/01_compare_forward_and_reverse_drag_area.xl",
+        "title": "用两种拖动方向得到同一矩形面积",
+        "stdout": "18\n18\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "imgui",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/imgui/02_clamp_an_opacity_setting.xl",
+        "title": "将透明度限制到合法范围",
+        "stdout": "0.00\n0.60\n1.00\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "imgui",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/sciter/01_read_only_the_leading_integer.xl",
+        "title": "观察像素辅助函数读取的整数前缀",
+        "stdout": "24\n12\n0\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "sciter",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/sciter/02_build_two_display_declarations.xl",
+        "title": "用属性名和值组成显示声明",
+        "stdout": "display: flex\ndisplay: grid\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "sciter",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/webview/01_compare_url_prefix_checks.xl",
+        "title": "观察 URL 辅助函数的前缀判断",
+        "stdout": "true\ntrue\nfalse\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "webview",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/webview/02_build_a_script_reference_as_text.xl",
+        "title": "把固定表达式构造成脚本文本",
+        "stdout": "javascript:1 + 2\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "webview",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/glad/01_calculate_interleaved_vertex_stride.xl",
+        "title": "计算交错顶点记录的字节宽度",
+        "stdout": "GL_FLOAT\nGL_UNSIGNED_BYTE\n16\n48\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "glad",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/glad/02_distinguish_an_unknown_type_id.xl",
+        "title": "用字节宽度识别类型表中的缺失编号",
+        "stdout": "GL_FLOAT 4\nUnknown 0\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "glad",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/clipboard/01_label_known_clipboard_formats.xl",
+        "title": "通过编号查询标准剪贴板格式名",
+        "stdout": "CF_TEXT\nCF_UNICODETEXT\nCF_HDROP\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "clipboard",
+          "version": "0.1.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/uia/01_read_an_edit_value_after_setting_it.xl",
+        "title": "设置测试输入框的值并读回",
+        "stdout": "Edit\nInventory draft\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "uia",
+          "version": "0.1.0",
+          "abiVersion": "1"
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/uia/02_find_control_using_two_conditions.xl",
+        "title": "在窗口内同时按控件类和类型搜索",
+        "stdout": "Edit\n50004\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "uia",
+          "version": "0.1.0",
+          "abiVersion": "1"
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/uia/03_compare_checkbox_states_before_and_after_toggle.xl",
+        "title": "切换测试复选框并比较状态",
+        "stdout": "0\n1\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "uia",
+          "version": "0.1.0",
+          "abiVersion": "1"
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/ui-auto/01_read_text_by_window_scoped_locator.xl",
+        "title": "在本例的窗口内定位并读写输入框",
+        "stdout": "true\n库存草稿\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "ui.auto",
+          "version": "0.1.0",
+          "abiVersion": "1"
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/ui-auto/02_distinguish_identical_controls_in_two_windows.xl",
+        "title": "区分两个测试窗口里的同类控件",
+        "stdout": "North\nSouth\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "ui.auto",
+          "version": "0.1.0",
+          "abiVersion": "1"
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/ui-auto/03_compare_matching_and_missing_json_locators.xl",
+        "title": "用 JSON 定位器区分匹配与未找到",
+        "stdout": "true\nfalse\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "ui.auto",
+          "version": "0.1.0",
+          "abiVersion": "1"
+        },
+        "graphics": "desktop"
+      },
+      {
         "path": "extlibs/git/01_compute_sha1_blob_id.xl",
         "title": "按 Git 的字节格式计算 SHA-1 blob ID",
         "stdout": "798baa07c28b83fd093e18266c8ab154d2227f7c\n",

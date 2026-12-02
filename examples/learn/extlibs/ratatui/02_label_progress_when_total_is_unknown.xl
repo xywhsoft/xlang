@@ -1,0 +1,17 @@
+// xl run examples/learn/extlibs/ratatui/02_label_progress_when_total_is_unknown.xl
+// 需要 Windows 发行目录中的 ratatui 1.0.0。
+// 预期输出 waiting；30%。
+// 试着把任务总数从 10 改成 6，核对第二行。
+
+import ratatui
+
+func progressLabel(int completed, int total) as string
+    // 总数还没得到时保留等待状态，避免把未知显示为 0%。
+    if total <= 0 then
+        return "waiting"
+    end
+    return string(int(ratatui.gaugePct(float(completed), float(total)))) + "%"
+end
+
+println(progressLabel(0, 0))
+println(progressLabel(3, 10))
