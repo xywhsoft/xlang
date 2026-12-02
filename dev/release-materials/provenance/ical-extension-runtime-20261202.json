@@ -1,0 +1,130 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-02",
+  "package": "ical",
+  "status": "G",
+  "installedOn": [
+    "win_x64",
+    "linux_x64"
+  ],
+  "externalPublishPerformed": false,
+  "mainlineModified": false,
+  "publicApiOrAbiChanged": false,
+  "closedBlocker": "M1 for ical only; original language-created dictionaries pass in JIT and AOT on both tested platforms",
+  "removedFullInputSnapshot": true,
+  "standaloneCBuildUnit": "ical_build_wire.c",
+  "platforms": {
+    "win_x64": {
+      "checks": 81,
+      "aotRuns": 19,
+      "expectedRejections": 1,
+      "fingerprintedInputs": 2114,
+      "runtime": [
+        {
+          "path": "release/win_x64/xl.exe",
+          "size": 72704,
+          "sha256": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d"
+        },
+        {
+          "path": "release/win_x64/xl.dll",
+          "size": 15567872,
+          "sha256": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341"
+        },
+        {
+          "path": "release/win_x64/xlc.dll",
+          "size": 21868032,
+          "sha256": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+        }
+      ],
+      "gateReport": {
+        "path": "F:/xlang-validation/ical-qualification-20261202/windows/ical_guard_e3a0555fa62e4748adf13b56a1b4e213.report.json",
+        "size": 387579,
+        "sha256": "19d6af6983293596027d3c8e0f40edc7d9d4eeb66d246278190208cc133c5c8d"
+      }
+    },
+    "linux_x64": {
+      "checks": 78,
+      "aotRuns": 19,
+      "expectedRejections": 1,
+      "asanUbsanLeakCheck": true,
+      "installedInputViewCheckExit": 0,
+      "runtime": [
+        {
+          "path": "release/linux_x64/xl",
+          "size": 47224,
+          "sha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862"
+        },
+        {
+          "path": "release/linux_x64/libxl.so",
+          "size": 16784568,
+          "sha256": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c"
+        },
+        {
+          "path": "release/linux_x64/libxlc.so",
+          "size": 22924760,
+          "sha256": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+        }
+      ],
+      "snapshot": {
+        "path": "F:/xlang-validation/ical-qualification-20261202/linux-Gz7hhv/snapshot.sha256",
+        "size": 275981,
+        "sha256": "2594f58d05ce3f3d83907e1377e408ed8b42793cdadac6f537447aeff1d89bf6"
+      },
+      "gateReport": {
+        "path": "F:/xlang-validation/ical-qualification-20261202/linux-Gz7hhv/xlang-ical-KMyn5X.report.txt",
+        "size": 12143,
+        "sha256": "d2c07ef5bcd596fe6c2e43d83841f8c9ba1b4e694a8b1bddcbc4e9053754abd6"
+      },
+      "gateOutput": {
+        "path": "F:/xlang-validation/ical-qualification-20261202/linux-Gz7hhv/gate.log",
+        "size": 661,
+        "sha256": "61a65705b81d22f8e3bb8997a18196244023098aeb90c925958f788992a657fc"
+      }
+    }
+  },
+  "allocationBudget": {
+    "scope": "XRT logical allocation failure injection for the complete public build call; not throughput",
+    "events": 64,
+    "windowsBefore": 866,
+    "windowsAfter": 14,
+    "linuxAfter": 14,
+    "beforeResult": {
+      "path": "F:/xlang-validation/ical-qualification-20261202/baseline-costs.txt",
+      "size": 33,
+      "sha256": "e1afa81e62eb44db2a5a1f1a9e956a4db70badf58ea8ae7168c1b7dcf70ab4a5"
+    }
+  },
+  "packagePatch": {
+    "path": "dev/extlibs/ical/qualification-20261202/package.patch",
+    "size": 48213,
+    "sha256": "da892dd23f593be2588411800ad4d138243673a7e05bd4ecbc33376fadbe3f3f"
+  },
+  "patchReplayVerified": true,
+  "releaseArchive": {
+    "path": "F:/xlang-validation/ical-qualification-20261202/ical.zip",
+    "size": 54145,
+    "sha256": "71369169cb64be08367b73ead07e56e13dd57002f058daf2ecd64e0acc13cd43"
+  },
+  "archiveVerified": true,
+  "windowsLinuxSourceIdentical": true,
+  "archiveIncludes": [
+    "extlibs/ical",
+    "extlibs/_common/xl_value_read_wire.h",
+    "examples/extlibs/data_format/ical.xl"
+  ],
+  "documentationOnlyAfterFullGates": [
+    "README.md",
+    "docs/site.html",
+    "examples/README.md"
+  ],
+  "siteCandidate": {
+    "path": "F:/xlang-validation/ical-qualification-20261202/site/extlibs/ical.html",
+    "size": 4985,
+    "sha256": "a45cde7825eec17e454941c2791811d7651c1a45fbb6e671976fb31e1aa2b84f"
+  },
+  "siteExampleExit": 0,
+  "ideCatalog": {
+    "importAndTwoPublicSignaturesMatchBoth": true,
+    "updated": false
+  }
+}

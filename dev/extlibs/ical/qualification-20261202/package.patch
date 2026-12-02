@@ -1,0 +1,743 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -22,2 +22,2 @@
+-    <p>当前发布版的 XLang 字典不能正确投影到原生 <code>build</code> 参数；完整语言门禁未签收。下方仅展示原生解析对象，不能替代字典构造验收。</p>
+-    <p>2026-10-30：修复在展开折行之前检查 UTF-8 导致的误拒绝，未知属性/参数和嵌套组件也检查展开后的逻辑字符。147 合法/140 非法/236 OOM、失败内存平衡和双平台 C/XLang JIT/AOT 通过，同一回归旧解析器各 91 条断言失败归零；API、ABI、XRT 和主线未改。Windows 默认 43 项前 42 项符合要求，原 allocations 的字典创建仍失败；Linux 同样保留 M1，不能据五份正常 AOT 通过签收整包。</p>
++    <p>可从 XLang 字典或 C 的 XRT 值直接创建日历。构建器只借用输入，返回可独立持有的文本。</p>
++    <p>2026-12-02：Windows/Linux x64 完整包级验收通过，包含字典创建、嵌套失败重试、折行、内存故障恢复及 C/XLang 范例逐字节对照。公开 API 和 ABI 不变。</p>
+@@ -32,3 +32,4 @@
+-string text = "BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:demo\nEND:VCALENDAR\n"
+-var calendar = ical.parse(text)
+-println(calendar["prodid"])</code></pre>
++var entry = {"uid": "meet@example.test", "dtstamp": "20261202T080000Z",
++    "dtstart": "20261202T090000Z", "summary": "团队例会"}
++string text = ical.build({"events": [entry]})
++println(ical.parse(text)["events"][0]["summary"])</code></pre>
+@@ -38 +39 @@ println(calendar["prodid"])</code></pre>
+-    <p>C 教学范例可单文件 <code>xl run</code>；正式包仍分别编译实现单元。Windows 默认门禁覆盖严格 C、双语范例、线格式、无索引核心 AOT，并要求完整范例 AOT 生成的日历与 C 字节一致且通过独立线格式检查；当前发布版在语言字典投影处失败，后续完整范例 AOT 阶段未执行。<code>-SkipAot</code> 仅供 C/JIT 聚焦验证。Linux 门禁包含 C ASan/UBSan、XLang 边界和线格式对照；外部 <code>icalendar</code> 解析仍是可选互通验收。</p>
++    <p>C 教学范例可单文件 <code>xl run</code>；正式包仍分别编译实现单元。两平台的完整范例 AOT 与 C 的 <code>.ics</code> 输出逐字节一致，并经过独立线格式检查。Linux C 门禁启用 ASan、UBSan 和泄漏检查。</p>
+diff --git a/examples/folded_calendar_c.c b/examples/folded_calendar_c.c
+--- a/examples/folded_calendar_c.c
++++ b/examples/folded_calendar_c.c
+@@ -7,0 +8 @@
++#include "../include/ical_wire_profile.h"
+diff --git a/examples/ical.c b/examples/ical.c
+--- a/examples/ical.c
++++ b/examples/ical.c
+@@ -6,0 +7 @@
++#include "../include/ical_wire_profile.h"
+diff --git a/examples/README.md b/examples/README.md
+--- a/examples/README.md
++++ b/examples/README.md
+@@ -6,2 +6,2 @@
+-release\xl.exe run release\extlibs\ical\examples\folded_calendar.xl
+-release\xl.exe run release\extlibs\ical\examples\folded_calendar_c.c
++./release/win_x64/xl.exe run release/win_x64/extlibs/ical/examples/folded_calendar.xl
++./release/win_x64/xl.exe run release/win_x64/extlibs/ical/examples/folded_calendar_c.c
+@@ -21,4 +21,3 @@ UTF-8，因此这种字节级互操作由 `test/utf8_folding.c/.xl` 的 C 输入
+-本例只展示 `parse` 返回的原生对象再写回，不能替代从 XLang 字典创建
+-日历的验收。后者仍被主线 M1 阻断，原中央例和完整门禁保留该红项；
+-不通过 JSON 或私有句柄改写来掩盖。`ical.c` 与中央
+-`release/examples/extlibs/ical.xl` 是原有创建日历的对照范例。
++Linux 使用 `release/linux_x64/xl` 和同平台的示例路径。
++`ical.c` 与中央 `release/<平台>/examples/extlibs/data_format/ical.xl`
++演示直接创建日历；在两平台已核对 JIT/AOT 控制台输出及 `.ics` 字节。
+diff --git a/ical_build_wire.c b/ical_build_wire.c
+new file mode 100644
+--- /dev/null
++++ b/ical_build_wire.c
+@@ -0,0 +1,3 @@
++/* 只使用 XRT 值的 C 应用选这个编译单元，不需要语言运行库。 */
++#include "include/ical_wire_profile.h"
++#include "ical_build.c"
+diff --git a/ical_build.c b/ical_build.c
+--- a/ical_build.c
++++ b/ical_build.c
+@@ -3,0 +4,5 @@
++#ifdef XL_VALUE_READ_WIRE_ONLY
++#include "../_common/xl_value_read_wire.h"
++#else
++#include <xl_value_read.h>
++#endif
+@@ -7,2 +12,2 @@
+-static xvalue *xi_get(const xvalue *object, const char *key) {
+-    return xrtValueObjectGet(object, (xstrview){key, strlen(key)});
++static XL_ValueBorrowV1 xi_get(const XL_ValueReadV1 *object, const char *key) {
++    return xlValueReadFindV1(object, (xstrview){key, strlen(key)});
+@@ -11,5 +16,8 @@ static xvalue *xi_get(const xvalue *object, const char *key) {
+-static int xi_text(const xvalue *object, const char *key, xstrview *out) {
+-    xvalue *value = xi_get(object, key);
+-    out->Data = "";
+-    out->Size = 0;
+-    return value == NULL || xrtValueGetString(value, out);
++static int xi_present(XL_ValueBorrowV1 value) {
++    return value.ref != NULL || value.kind != XVALUE_NULL;
++}
++
++static int xi_text(XL_ValueBorrowV1 value, xstrview *out) {
++    if (xrtGetError() || (xi_present(value) && value.kind != XVALUE_STRING)) return 0;
++    *out = value.kind == XVALUE_STRING ? value.data.text : (xstrview){"", 0};
++    return 1;
+@@ -55,4 +63,2 @@ static int xi_emit(xbuffer *out, const XiProperty *property,
+-    const xvalue *item, xstrview value) {
+-    xstrview tzid = {"", 0}, value_type = {"", 0};
+-    char key[48];
+-    size_t base = strlen(property->key), column, i;
++    xstrview value, xstrview tzid, xstrview value_type) {
++    size_t column, i;
+@@ -60,10 +66 @@ static int xi_emit(xbuffer *out, const XiProperty *property,
+-        !xi_wire_chars(value, property->is_text) ||
+-        base + 5 >= sizeof(key)) return 0;
+-    memcpy(key, property->key, base);
+-    strcpy(key + base, "Tzid");
+-    if (!xi_text(item, key, &tzid)) return 0;
+-    if (xi_get(item, key) != NULL && tzid.Size == 0) return 0;
+-    strcpy(key + base, "Value");
+-    if (!xi_text(item, key, &value_type)) return 0;
+-    if (xi_get(item, key) != NULL && value_type.Size == 0) return 0;
+-    if ((tzid.Size || value_type.Size) && !xi_is_time_property(property)) return 0;
++        !xi_wire_chars(value, property->is_text)) return 0;
+@@ -115,3 +112,3 @@ static int xi_allowed_key(xstrview key) {
+-static int xi_required(const xvalue *item, const char *key) {
+-    xstrview value;
+-    return xi_get(item, key) != NULL && xi_text(item, key, &value) && value.Size != 0;
++static int xi_required(const XL_ValueReadV1 *item, const char *key) {
++    XL_ValueBorrowV1 value = xi_get(item, key);
++    return !xrtGetError() && value.kind == XVALUE_STRING && value.data.text.Size != 0;
+@@ -120,6 +117,40 @@ static int xi_required(const xvalue *item, const char *key) {
+-static int xi_component(xbuffer *out, const char *kind, const xvalue *item) {
+-    size_t i;
+-    if (item == NULL || xrtValueType(item) != XVALUE_OBJECT ||
+-        !xi_required(item, "uid") || !xi_required(item, "dtstamp") ||
+-        (strcmp(kind, "VEVENT") == 0 && !xi_required(item, "dtstart"))) return 0;
+-    for (i = 0; i < (size_t)xrtValueCount(item); ++i) {
++static int xi_emit_property(xbuffer *out, const XL_ValueReadV1 *item, const XiProperty *property) {
++    XL_ValueBorrowV1 value = xi_get(item, property->key);
++    xstrview tzid = {"", 0}, value_type = {"", 0};
++    if (xrtGetError()) return 0;
++    if (xi_is_time_property(property)) {
++        char key[48];
++        size_t base = strlen(property->key);
++        if (base + 5 >= sizeof(key)) return 0;
++        memcpy(key, property->key, base);
++        memcpy(key + base, "Tzid", sizeof("Tzid"));
++        XL_ValueBorrowV1 tz = xi_get(item, key);
++        if (!xi_text(tz, &tzid) || (xi_present(tz) && !tzid.Size)) return 0;
++        memcpy(key + base, "Value", sizeof("Value"));
++        XL_ValueBorrowV1 type = xi_get(item, key);
++        if (!xi_text(type, &value_type) || (xi_present(type) && !value_type.Size)) return 0;
++    }
++    if (!xi_present(value)) return !tzid.Size && !value_type.Size;
++    if (value.kind == XVALUE_STRING) return xi_emit(out, property, value.data.text, tzid, value_type);
++    if (xi_is_single_property(property)) return 0;
++
++    XL_ValueReadV1 list = {0};
++    int ok = 0;
++    if (!xlValueReadBeginV1(value, &list) || list.kind != XVALUE_ARRAY || !list.count) goto finish;
++    for (size_t i = 0; i < list.count; ++i) {
++        XL_ValueBorrowV1 part = xlValueReadAtV1(&list, i, NULL);
++        if (xrtGetError() || part.kind != XVALUE_STRING ||
++            !xi_emit(out, property, part.data.text, tzid, value_type)) goto finish;
++    }
++    ok = 1;
++finish:
++    return xlValueReadEndV1(&list) && ok;
++}
++
++static int xi_component(xbuffer *out, const char *kind, XL_ValueBorrowV1 value, int event) {
++    XL_ValueReadV1 item = {0};
++    int ok = 0;
++    if (!xlValueReadBeginV1(value, &item) || item.kind != XVALUE_OBJECT ||
++        !xi_required(&item, "uid") || !xi_required(&item, "dtstamp") ||
++        (event && !xi_required(&item, "dtstart"))) goto finish;
++    for (size_t i = 0; i < item.count; ++i) {
+@@ -127,2 +158,2 @@ static int xi_component(xbuffer *out, const char *kind, const xvalue *item) {
+-        xrtValueObjectAt(item, i, &key);
+-        if (!xi_allowed_key(key)) return 0;
++        (void)xlValueReadAtV1(&item, i, &key);
++        if (xrtGetError() || !xi_allowed_key(key)) goto finish;
+@@ -130,30 +161,18 @@ static int xi_component(xbuffer *out, const char *kind, const xvalue *item) {
+-    if (!xi_literal(out, "BEGIN:") || !xi_literal(out, kind) ||
+-        !xi_literal(out, "\r\n")) return 0;
+-    for (i = 0; i < xi_property_count; ++i) {
+-        const XiProperty *property = xi_properties + i;
+-        xvalue *value = xi_get(item, property->key);
+-        if (value == NULL) {
+-            char companion[48];
+-            size_t base = strlen(property->key);
+-            if (xi_is_time_property(property)) {
+-                memcpy(companion, property->key, base);
+-                strcpy(companion + base, "Tzid");
+-                if (xi_get(item, companion) != NULL) return 0;
+-                strcpy(companion + base, "Value");
+-                if (xi_get(item, companion) != NULL) return 0;
+-            }
+-            continue;
+-        }
+-        if (xrtValueType(value) == XVALUE_ARRAY) {
+-            int64_t j, count = xrtValueCount(value);
+-            if (count == 0 || xi_is_single_property(property)) return 0;
+-            for (j = 0; j < count; ++j) {
+-                xstrview text;
+-                if (!xrtValueGetString(xrtValueArrayAt(value, j), &text) ||
+-                    !xi_emit(out, property, item, text)) return 0;
+-            }
+-        } else {
+-            xstrview text;
+-            if (!xrtValueGetString(value, &text) ||
+-                !xi_emit(out, property, item, text)) return 0;
+-        }
++    if (!xi_literal(out, "BEGIN:") || !xi_literal(out, kind) || !xi_literal(out, "\r\n")) goto finish;
++    for (size_t i = 0; i < xi_property_count; ++i)
++        if (!xi_emit_property(out, &item, xi_properties + i)) goto finish;
++    ok = xi_literal(out, "END:") && xi_literal(out, kind) && xi_literal(out, "\r\n");
++finish:
++    return xlValueReadEndV1(&item) && ok;
++}
++
++/* 每次只打开一个列表，同一数组可在两个字段中复用。 */
++static int xi_components(xbuffer *out, XL_ValueBorrowV1 value, int event) {
++    XL_ValueReadV1 list = {0};
++    int ok = 0;
++    if (xrtGetError()) return 0;
++    if (!xi_present(value)) return 1;
++    if (!xlValueReadBeginV1(value, &list) || list.kind != XVALUE_ARRAY) goto finish;
++    for (size_t i = 0; i < list.count; ++i) {
++        XL_ValueBorrowV1 item = xlValueReadAtV1(&list, i, NULL);
++        if (xrtGetError() || !xi_component(out, event ? "VEVENT" : "VTODO", item, event)) goto finish;
+@@ -161,2 +180,3 @@ static int xi_component(xbuffer *out, const char *kind, const xvalue *item) {
+-    return xi_literal(out, "END:") && xi_literal(out, kind) &&
+-        xi_literal(out, "\r\n");
++    ok = 1;
++finish:
++    return xlValueReadEndV1(&list) && ok;
+@@ -166,2 +186,3 @@ void *xi_build(xvalue *calendar) {
+-    xbuffer out;
+-    xvalue *events, *todos;
++    xbuffer out = {0};
++    XL_ValueReadV1 root = {0};
++    void *result = NULL;
+@@ -169 +189,0 @@ void *xi_build(xvalue *calendar) {
+-    size_t i;
+@@ -171,2 +191,3 @@ void *xi_build(xvalue *calendar) {
+-    if (calendar == NULL || xrtValueType(calendar) != XVALUE_OBJECT) goto invalid;
+-    for (i = 0; i < (size_t)xrtValueCount(calendar); ++i) {
++    if (!xlValueReadBeginV1(xlValueBorrowV1(calendar), &root) || root.kind != XVALUE_OBJECT) goto invalid;
++    if (root.count > 4) goto invalid;
++    for (size_t i = 0; i < root.count; ++i) {
+@@ -174 +195,2 @@ void *xi_build(xvalue *calendar) {
+-        xrtValueObjectAt(calendar, (int64_t)i, &key);
++        (void)xlValueReadAtV1(&root, i, &key);
++        if (xrtGetError()) goto invalid;
+@@ -180 +202,3 @@ void *xi_build(xvalue *calendar) {
+-    if (xi_get(calendar, "version") != NULL) {
++    XL_ValueBorrowV1 versionField = xi_get(&root, "version");
++    if (xrtGetError()) goto invalid;
++    if (xi_present(versionField)) {
+@@ -182 +206 @@ void *xi_build(xvalue *calendar) {
+-        if (!xi_text(calendar, "version", &version) || version.Size != 3 ||
++        if (!xi_text(versionField, &version) || version.Size != 3 ||
+@@ -185 +209 @@ void *xi_build(xvalue *calendar) {
+-    if (!xi_text(calendar, "prodid", &prodid)) goto invalid;
++    if (!xi_text(xi_get(&root, "prodid"), &prodid)) goto invalid;
+@@ -190,5 +213,0 @@ void *xi_build(xvalue *calendar) {
+-    events = xi_get(calendar, "events");
+-    todos = xi_get(calendar, "todos");
+-    if ((events != NULL && xrtValueType(events) != XVALUE_ARRAY) ||
+-        (todos != NULL && xrtValueType(todos) != XVALUE_ARRAY)) goto invalid;
+-    if (!xrtBufferInit(&out)) return NULL;
+@@ -197,12 +216,6 @@ void *xi_build(xvalue *calendar) {
+-        !xi_prodid(&out, prodid)) goto failed;
+-    for (i = 0; events != NULL && i < xrtValueCount(events); ++i) {
+-        if (!xi_component(&out, "VEVENT", xrtValueArrayAt(events, (int64_t)i))) goto failed;
+-    }
+-    for (i = 0; todos != NULL && i < xrtValueCount(todos); ++i) {
+-        if (!xi_component(&out, "VTODO", xrtValueArrayAt(todos, (int64_t)i))) goto failed;
+-    }
+-    if (!xi_literal(&out, "END:VCALENDAR\r\n")) goto failed;
+-    if (!xrtBufferAppendByte(&out, 0)) goto failed;
+-    return xrtBufferTake(&out, NULL, NULL);
+-failed:
+-    xrtBufferUnit(&out);
++        !xi_prodid(&out, prodid) ||
++        !xi_components(&out, xi_get(&root, "events"), 1) ||
++        !xi_components(&out, xi_get(&root, "todos"), 0) ||
++        !xi_literal(&out, "END:VCALENDAR\r\n") || !xrtBufferAppendByte(&out, 0)) goto invalid;
++    result = xrtBufferTake(&out, NULL, NULL);
++    goto cleanup;
+@@ -210,2 +223,11 @@ invalid:
+-    if (xrtGetError() == NULL) xi_error("invalid calendar fields or output exceeds 8 MiB");
+-    return NULL;
++    if (xrtGetError() == NULL || xrtErrorKind(xrtGetError()) == XERR_TYPE || xrtErrorKind(xrtGetError()) == XERR_ARGUMENT)
++        xi_error("invalid calendar fields or output exceeds 8 MiB");
++cleanup:
++    {
++        /* 空视图可安全关闭；先记录构建错误，清理不替换首因。 */
++        xerror *failure = xrtTakeError();
++        if (!xlValueReadEndV1(&root)) { xrtFree(result); result = NULL; }
++        xrtBufferUnit(&out);
++        if (failure) { xrtClearError(); xrtSetErrorTake(failure); }
++    }
++    return result;
+diff --git a/include/ical_wire_profile.h b/include/ical_wire_profile.h
+new file mode 100644
+--- /dev/null
++++ b/include/ical_wire_profile.h
+@@ -0,0 +1,5 @@
++/* 单文件 C 范例使用共享 wire 读取器；分离链接由测试运行对象提供。 */
++#ifndef XL_VALUE_READ_WIRE_ONLY
++#define XL_VALUE_READ_WIRE_ONLY
++#define XL_VALUE_READ_WIRE_IMPLEMENTATION
++#endif
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,14 @@
++## 当前验证（2026-12-02）
++
++`build` 通过公开只读视图消费日历、事件/待办和重复值，不再复制整棵
++输入。解析、折行、格式约束、输出所有权和 C ABI 不变；保持输出缓冲
++和 UTF-8 检查，不声称零成本。原字典最小源和完整范例在两端 JIT/AOT
++通过。本包的 Windows 门禁 81 个阶段，Linux 78 个阶段，各 19 个独立
++程序；Linux C 还启用 ASan、UBSan 和泄漏检查。
++
++同一批 64 个事件，Windows 首个成功分配预算从 866 降到 14；新预算
++在两平台 JIT/AOT 一致。这是分配故障注入，不是运行时间。下文带早期
++日期的阻断记录仅描述当时构建，不代表当前发布物。
++
++## 早期验证
++
+@@ -11 +25 @@
+-**当前仍未签收整包发布级**：Windows 默认 43 项前 42 项符合要求，原
++当时未签收整包发布级：Windows 默认 43 项前 42 项符合要求，原
+@@ -43,2 +57,2 @@ assert back["events"][0]["summary"] == "团队例会"
+-上面的字典创建是目标 API，目前受 M1 阻断；可运行的原生解析与规范写回
+-范例见 `examples/folded_calendar.xl` 和 `folded_calendar_c.c`。
++语言字典可以直接创建日历。读取与规范写回的双语范例见
++`examples/folded_calendar.xl` 和 `examples/folded_calendar_c.c`。
+@@ -71,0 +86,4 @@ assert back["events"][0]["summary"] == "团队例会"
++纯 C 应用链接 `ical_native.c`、`ical_parse.c` 和 `ical_build_wire.c`；
++后者替代 `ical_build.c`，调用同一个生成器，不依赖语言运行库，只需
++同一份 XRT。语言包按清单编译，不将两种构建单元同时链接。
++
+@@ -77,12 +95,3 @@ assert back["events"][0]["summary"] == "团队例会"
+-powershell -NoProfile -ExecutionPolicy Bypass -File release\extlibs\ical\test\check.ps1
+-.\release\xl.exe run test\cases\extlib_ical.xl
+-.\release\xl.exe run test\cases\extlib_ical_boundaries.xl
+-.\release\xl.exe run release\extlibs\ical\test\control_characters.xl
+-.\release\xl.exe run release\extlibs\ical\test\allocations.xl
+-.\release\xl.exe run release\extlibs\ical\test\text_identifiers.xl
+-powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Package ical -Source release\extlibs\ical\test\test_ical.c
+-.\release\xl.exe build release\extlibs\ical\test\aot_no_index.xl -o build\test\ical_guard\aot_no_index.exe
+-.\build\test\ical_guard\aot_no_index.exe
+-.\release\xl.exe run release\examples\extlibs\ical.xl
+-powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Package ical -Source release\extlibs\ical\examples\ical.c
+-.\release\xl.exe run release\extlibs\ical\examples\ical.c
++powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/ical/test/check.ps1
++./release/win_x64/xl.exe run release/win_x64/examples/extlibs/data_format/ical.xl
++./release/win_x64/xl.exe run release/win_x64/extlibs/ical/examples/ical.c
+@@ -91,6 +100,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Pack
+-在 Linux/WSL 的 仓库根目录另运行 `bash release/extlibs/ical/test/check.sh`。脚本从自身位置定位包和 XRT，在临时目录复用编译对象，运行 C ASan/UBSan、三条 XLang 用例及 C/XLang 同输出范例；生成的日历文件逐字节比较，并用 Python 标准库独立检查 UTF-8、CRLF、75 字节折行、字段与长中文描述。
+-
+-当前 Windows 默认门禁在新折行/双语/五份正常 AOT 前置检查之后，仍在原
+-`allocations.xl` 的语言字典 build 处失败，后续旧完整范例及其 AOT/线格式
+-阶段未执行。旧共享符号缺失属于历史构建结果；`-SkipAot` 仅跳过 AOT，
+-既不能解决 M1，也不能替代发布验收。
++Linux 用 `release/linux_x64/xl` 和同平台的范例；完整门禁是
++`bash release/linux_x64/extlibs/ical/test/check.sh`。两端需要 GCC 和
++Python 3，普通使用不依赖 Python。门禁对生成的日历逐字节比较，并
++以 Python 标准库独立检查 UTF-8、CRLF、折行、字段和长中文描述。
+@@ -98 +105,2 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Pack
+-历史 C/XL 测试覆盖事件/待办、RRULE、TZID/VALUE、嵌套提醒隔离、重复分类、长中文字段、折行、异常输入、控制字符拒绝、内存故障与独立所有权；过去的严格 C、双语与核心 AOT 记录不代替当前验收。旧主线 `xl6ValueIndexReadCopyV1`、`xl6ValueDataSnapshotV1` 缺符号只描述当时构建，当前实测边界为顶部的 M1。此次原 C 边界/新折行矩阵与两中央原生往返用例通过，不扩大为尚未执行的全部语言用例。
++C/XL 测试覆盖事件/待办、RRULE、TZID/VALUE、嵌套提醒隔离、重复字段、
++折行、控制字符、8 MiB 限额、故障恢复与独立输出。
+@@ -101,11 +109,3 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Pack
+-Windows 包级脚本在本次专属构建目录运行严格 GCC 的三个独立实现单元、
+-C 边界、中央及包内 XLang 用例、双语范例、Python 标准库线格式检查和
+-无索引核心 AOT，并继续构建运行完整范例 AOT、比较控制台输出与 `.ics`
+-字节及线格式；`-SkipAot` 仅供局部开发。C 教学范例显式包含三个
+-实现单元，可不带额外参数直接 `xl run`；正式包与 C 边界测试仍分别
+-编译实现文件，避免让范例的单文件写法改变发布构建结构。
+-当前门禁在原用例之前先验证新的 C/XL 折行、双语黄金字节、实际 C 原型
+-和五份正常 AOT；原用例仍按成功要求执行，不能用 `-SkipAot` 绕过 M1。
+-开发门禁需要 GCC 和 Python 3，普通使用不依赖 Python。Windows 外部
+-`.report.json` 分别记录 stdout/stderr、状态、预期与原始码；两平台
+-失败均保留独占目录、指纹与日志，不再删除关键失败现场。
++`-SkipAot` 仅供局部开发，完整门禁还运行独立程序。两端在独占临时
++目录运行，输出命令和输入指纹；失败保留现场。可单文件 `xl run` 的
++C 范例不改变正式包的独立编译结构。
+@@ -115 +115 @@ C 边界、中央及包内 XLang 用例、双语范例、Python 标准库线格
+-历史上另以独立的 [Python icalendar](https://pypi.org/project/icalendar/) 7.3.0 解析 C/xlang 范例和 3000 个中文字符的折行样例，两种语言文件一致、长字段完整读回。本轮未重跑这项第三方互通，不作为当前字典创建通过证据。`icalendar` 仅是可选测试依赖，不进入扩展库或发布物。恢复 M1 后可从仓库根目录运行：
++历史上另以 Python `icalendar` 7.3.0 核对双语范例与 3000 个中文字符的折行样例。本轮未重跑第三方互通；它是可选测试依赖，不进入发布包。可从仓库根目录运行：
+@@ -120 +120 @@ python -m venv build\test\ical\venv
+-.\release\xl.exe build release\extlibs\ical\examples\ical.c -o build\test\ical_example.exe
++./release/win_x64/xl.exe build release/win_x64/extlibs/ical/examples/ical.c -o build/test/ical_example.exe
+@@ -122,2 +122,2 @@ python -m venv build\test\ical\venv
+-.\release\xl.exe run release\examples\extlibs\ical.xl -- build\test\ical_example_xl.ics
+-.\release\xl.exe build release\extlibs\ical\test\test_ical.c release\extlibs\ical\ical_native.c release\extlibs\ical\ical_parse.c release\extlibs\ical\ical_build.c --inc-path lib\xrt --inc-path release\extlibs\ical\include -o build\test\ical_test.exe
++./release/win_x64/xl.exe run release/win_x64/examples/extlibs/data_format/ical.xl -- build/test/ical_example_xl.ics
++./release/win_x64/xl.exe build release/win_x64/extlibs/ical/test/test_ical.c release/win_x64/extlibs/ical/ical_native.c release/win_x64/extlibs/ical/ical_parse.c release/win_x64/extlibs/ical/ical_build_wire.c --inc-path lib/xrt --inc-path release/win_x64/extlibs/ical/include -o build/test/ical_test.exe
+@@ -125 +125 @@ python -m venv build\test\ical\venv
+-.\build\test\ical\venv\Scripts\python.exe release\extlibs\ical\test\check_external.py build\test\ical_example_c.ics build\test\ical_example_xl.ics build\test\ical_long.ics
++.\build\test\ical\venv\Scripts\python.exe release/win_x64/extlibs/ical/test/check_external.py build/test/ical_example_c.ics build/test/ical_example_xl.ics build/test/ical_long.ics
+diff --git a/src/ical.xl b/src/ical.xl
+--- a/src/ical.xl
++++ b/src/ical.xl
+@@ -1,2 +0,0 @@
+-// Explicit language-data to XRT wire-data boundary; one owned projection per native call.
+-extern "xl6ForeignDataSnapshotV1" func __ical_wire_data(var value) as var
+@@ -19 +17 @@ export func build(var calendar) as string
+-    point result = __i_build(__ical_wire_data(calendar))
++    point result = __i_build(calendar)
+diff --git a/test/borrowed_costs.xl b/test/borrowed_costs.xl
+new file mode 100644
+--- /dev/null
++++ b/test/borrowed_costs.xl
+@@ -0,0 +1,36 @@
++import ical
++
++extern "xrtMemDebugFailAfter" func failAfter(uint64 count) as c_bool
++extern "xrtMemDebugFailTriggered" func failTriggered() as c_bool
++extern "xrtMemDebugFailClear" func failClear()
++
++// 对固定日历测量整条构建调用的分配阈值，不计构造输入。
++var events = []
++for i in range(64)
++    events.append({"uid": i.toString() + "@example.test", "dtstamp": "20261202T120000Z",
++        "dtstart": "20261202T120000Z", "description": ["one", "two"]})
++end
++var calendar = {"events": events}
++string expected = ical.build(calendar)
++assert ical.parse(expected)["events"].length == 64
++
++int threshold = -1
++for budget in range(4096)
++    bool caught = false
++    assert failAfter(uint64(budget))
++    try
++        ical.build(calendar)
++    catch MemoryError e
++        caught = true
++    end
++    bool triggered = failTriggered()
++    failClear()
++    assert caught == triggered, "must retain the allocation error"
++    if not triggered then
++        threshold = budget
++        break
++    end
++end
++assert threshold >= 0
++assert ical.build(calendar) == expected, "reuse original calendar after allocation failures"
++println("ical allocation threshold: ", threshold)
+diff --git a/test/borrowed_inputs.xl b/test/borrowed_inputs.xl
+new file mode 100644
+--- /dev/null
++++ b/test/borrowed_inputs.xl
+@@ -0,0 +1,29 @@
++import ical
++
++// 混合类型化字典、重复文本和解析值；失败后修改原输入再重试。
++dict<string> first = {"uid": "first", "dtstamp": "20261202T120000Z", "dtstart": "20261202", "dtstartValue": "DATE"}
++array<string> descriptions = ["你好,世界", "next\nline"]
++var second = {"uid": "second", "dtstamp": "20261202T120000Z", "dtstart": "20261202T120000Z", "description": descriptions}
++var events = [first, second]
++var calendar = {"events": events, "todos": events}
++string expected = ical.build(calendar)
++assert expected.contains("DTSTART;VALUE=DATE:20261202")
++assert expected.contains("DESCRIPTION:你好\\,世界")
++assert expected.contains("DESCRIPTION:next\\nline")
++var parsed = ical.parse(expected)
++assert parsed["events"].length == 2 and parsed["todos"].length == 2
++assert ical.build(parsed) == expected
++
++for bad in ["bad\rline", "bad\0text"]
++    calendar["events"][1]["description"] = ["valid", bad]
++    bool rejected = false
++    try
++        ical.build(calendar)
++    catch ValueError e
++        rejected = true
++    end
++    assert rejected, "invalid later repeated TEXT field"
++    calendar["events"][1]["description"] = descriptions
++    assert ical.build(calendar) == expected, "retry after failed nested borrow"
++end
++println("ical borrowed inputs: PASS")
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -1 +1 @@
+-param([switch]$SkipAot)
++﻿param([switch]$SkipAot,[string]$WorkRoot='')
+@@ -5,2 +5,3 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
+-$safeRoot = [IO.Path]::GetFullPath((Join-Path $root 'build/test'))
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
++if (!$WorkRoot) {$WorkRoot = Join-Path $root 'build/test'}
++$safeRoot = [IO.Path]::GetFullPath($WorkRoot)
+@@ -8,2 +9,2 @@ $work = Join-Path $safeRoot ('ical_guard_' + [guid]::NewGuid().ToString('N'))
+-$gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+-$python = (Get-Command python -CommandType Application -ErrorAction Stop |
++$gcc = (Get-Command $(if ($env:CC) {$env:CC} else {'gcc'}) -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
++$python = (Get-Command $(if ($env:PYTHON) {$env:PYTHON} else {'python'}) -CommandType Application -ErrorAction Stop |
+@@ -11 +12 @@ $python = (Get-Command python -CommandType Application -ErrorAction Stop |
+-$xl = Join-Path $root 'release/xl.exe'
++$xl = Join-Path $root 'release/win_x64/xl.exe'
+@@ -16,3 +17,3 @@ $passed = $false
+-$inputs = @(Get-ChildItem (Join-Path $root 'release/extlibs/ical') -Recurse -File | ForEach-Object FullName)
+-$inputs += @(Get-ChildItem (Join-Path $root 'release/include') -Recurse -File | ForEach-Object FullName)
+-$inputs += @('release/xl.exe','release/xl.dll','release/xlc.dll','lib/xrt/xrt.h',
++$inputs = @(Get-ChildItem (Join-Path $root 'release/win_x64/extlibs/ical') -Recurse -File | ForEach-Object FullName)
++$inputs += @(Get-ChildItem (Join-Path $root 'release/win_x64/include') -Recurse -File | ForEach-Object FullName)
++$inputs += @('release/win_x64/xl.exe','release/win_x64/xl.dll','release/win_x64/xlc.dll','lib/xrt/xrt.h',
+@@ -21 +22,2 @@ $inputs += @('release/xl.exe','release/xl.dll','release/xlc.dll','lib/xrt/xrt.h'
+-    'release/examples/extlibs/ical.xl') | ForEach-Object {Join-Path $root $_}
++    'dev/extlib_blockers/ical_build_var_object_projection.xl','release/win_x64/extlibs/_common/xl_value_read_wire.h',
++    'release/win_x64/examples/extlibs/data_format/ical.xl') | ForEach-Object {Join-Path $root $_}
+@@ -25 +27 @@ $flags = @('-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
+-    '-Ilib/xrt', '-Irelease/extlibs/ical/include')
++    '-Ilib/xrt', '-Irelease/win_x64/include', '-Irelease/win_x64/extlibs/ical/include')
+@@ -30 +32 @@ function Run([string]$name, [string]$program, [string[]]$arguments, [int]$expect
+-    $result = Invoke-ExtlibSmokeProcess $program $arguments $root 180
++    $result = Invoke-ExtlibSmokeProcess $program $arguments $root 180 @{TMP=$work;TEMP=$work}
+@@ -55 +57 @@ try {
+-        @($units | ForEach-Object { "release/extlibs/ical/$_.c" }))
++        @($units | ForEach-Object { "release/win_x64/extlibs/ical/$_.c" }))
+@@ -58,2 +60,2 @@ try {
+-        'release/extlibs/ical/test/xrt_runtime.c', '-o', $runtime))
+-    foreach ($unit in $units) {
++        'release/win_x64/extlibs/ical/test/xrt_runtime.c', '-o', $runtime))
++    foreach ($unit in @('ical_native','ical_parse','ical_build_wire')) {
+@@ -62 +64 @@ try {
+-            "release/extlibs/ical/$unit.c", '-o', $object))
++            "release/win_x64/extlibs/ical/$unit.c", '-o', $object))
+@@ -67 +69 @@ try {
+-        'release/extlibs/ical/test/test_ical.c', $runtime) +
++        'release/win_x64/extlibs/ical/test/test_ical.c', $runtime) +
+@@ -72 +74 @@ try {
+-        'release/extlibs/ical/examples/ical.c', $runtime) +
++        'release/win_x64/extlibs/ical/examples/ical.c', $runtime) +
+@@ -78 +80 @@ try {
+-        'release/extlibs/ical/examples/ical.c')
++        'release/win_x64/extlibs/ical/examples/ical.c')
+@@ -82 +84 @@ try {
+-        'release/extlibs/ical/test/test_utf8_folding.c',$runtime) + $objects + $links + @('-o',$fold))
++        'release/win_x64/extlibs/ical/test/test_utf8_folding.c',$runtime) + $objects + $links + @('-o',$fold))
+@@ -84,2 +86,2 @@ try {
+-    $null = Run 'C folding JIT' $xl @('run','release/extlibs/ical/test/test_utf8_folding.c')
+-    $null = Run 'XLang folding JIT' $xl @('run','release/extlibs/ical/test/utf8_folding.xl')
++    $null = Run 'C folding JIT' $xl @('run','release/win_x64/extlibs/ical/test/test_utf8_folding.c')
++    $null = Run 'XLang folding JIT' $xl @('run','release/win_x64/extlibs/ical/test/utf8_folding.xl')
+@@ -88,2 +90,4 @@ try {
+-    $null = Run 'actual ABI cgen' $xl @('cgen','release/extlibs/ical/test/utf8_folding.xl','--emit',$generated)
+-    $prototypes = [regex]::Matches([IO.File]::ReadAllText($generated),'(?m)^extern [^\r\n;]*\bxi_(?:parse|build)\([^;\r\n]*\);')
++    $null = Run 'actual ABI cgen' $xl @('cgen','release/win_x64/extlibs/ical/test/utf8_folding.xl','--emit',$generated)
++    $code = [IO.File]::ReadAllText($generated)
++    if ($code.Contains('xl6ForeignDataSnapshotV1(')) {throw 'Unexpected calendar input snapshot'}
++    $prototypes = [regex]::Matches($code,'(?m)^extern [^\r\n;]*\bxi_(?:parse|build)\([^;\r\n]*\);')
+@@ -98,0 +103 @@ try {
++    if ($checks[-1].result.stderr -notmatch 'conflicting types') {throw 'Wrong ABI failed for an unrelated reason'}
+@@ -100 +105 @@ try {
+-    $expectedFold = [IO.File]::ReadAllText((Join-Path $root 'release/extlibs/ical/examples/folded_calendar.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
++    $expectedFold = [IO.File]::ReadAllText((Join-Path $root 'release/win_x64/extlibs/ical/examples/folded_calendar.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
+@@ -102 +107 @@ try {
+-        $source = if ($language -eq 'C') {'release/extlibs/ical/examples/folded_calendar_c.c'} else {'release/extlibs/ical/examples/folded_calendar.xl'}
++        $source = if ($language -eq 'C') {'release/win_x64/extlibs/ical/examples/folded_calendar_c.c'} else {'release/win_x64/extlibs/ical/examples/folded_calendar.xl'}
+@@ -112 +117 @@ try {
+-            $null = Run "$language $engine independent canonical bytes" $python @('-I','release/extlibs/ical/test/check_folded.py',$outputFile)
++            $null = Run "$language $engine independent canonical bytes" $python @('-I','release/win_x64/extlibs/ical/test/check_folded.py',$outputFile)
+@@ -116 +121,7 @@ try {
+-        foreach ($source in @('release/extlibs/ical/test/test_utf8_folding.c','release/extlibs/ical/test/utf8_folding.xl','release/extlibs/ical/examples/ical.c')) {
++        $pure = Join-Path $work 'test_ical_native.exe'
++        $cArgs = @('release/win_x64/extlibs/ical/test/test_ical.c','release/win_x64/extlibs/ical/ical_native.c',
++            'release/win_x64/extlibs/ical/ical_parse.c','release/win_x64/extlibs/ical/ical_build_wire.c',
++            '--inc-path','lib/xrt','--inc-path','release/win_x64/extlibs/ical/include')
++        $null = Run 'C separated AOT build' $xl (@('build')+$cArgs+@('-o',$pure))
++        if ((Run 'C separated AOT' $pure @()) -cne 'ical C test: PASS') {throw 'Separated C test output differs'}
++        foreach ($source in @('release/win_x64/extlibs/ical/test/test_utf8_folding.c','release/win_x64/extlibs/ical/test/utf8_folding.xl','release/win_x64/extlibs/ical/examples/ical.c')) {
+@@ -125 +136 @@ try {
+-    # 原有语言字典创建必须继续作为正例执行；M1 失败不能改成预期成功。
++    # 保留原字典创建正例，新用例也必须在 JIT 和独立程序中一致。
+@@ -127,6 +138,14 @@ try {
+-        'test/cases/extlib_ical_boundaries.xl',
+-        'release/extlibs/ical/test/control_characters.xl',
+-        'release/extlibs/ical/test/allocations.xl',
+-        'release/extlibs/ical/test/text_identifiers.xl',
+-        'release/extlibs/ical/test/nested_calendar.xl')) {
+-        $null = Run $case $xl @('run', $case)
++        'test/cases/extlib_ical_boundaries.xl','dev/extlib_blockers/ical_build_var_object_projection.xl',
++        'release/win_x64/extlibs/ical/test/control_characters.xl',
++        'release/win_x64/extlibs/ical/test/allocations.xl',
++        'release/win_x64/extlibs/ical/test/text_identifiers.xl',
++        'release/win_x64/extlibs/ical/test/nested_calendar.xl','release/win_x64/extlibs/ical/test/limits.xl',
++        'release/win_x64/extlibs/ical/test/borrowed_inputs.xl','release/win_x64/extlibs/ical/test/borrowed_costs.xl',
++        'release/win_x64/extlibs/ical/test/aot_core.xl')) {
++        $jit = Run "$case JIT" $xl @('run', $case)
++        if($case.EndsWith('/borrowed_costs.xl') -and ($jit -notmatch '^ical allocation threshold: +(\d+)$' -or [int]$Matches[1] -gt 25)){throw 'Calendar construction allocation budget exceeded'}
++        if(!$SkipAot){
++            $target=Join-Path $work 'focused.exe'
++            $null=Run "$case AOT build" $xl @('build',$case,'-o',$target)
++            if((Run "$case AOT" $target @()) -cne $jit){throw "JIT/AOT output differs: $case"}
++        }
+@@ -134 +152,0 @@ try {
+-    $null = Run 'XLang limits' $xl @('run', 'release/extlibs/ical/test/limits.xl')
+@@ -136 +154 @@ try {
+-        'release/examples/extlibs/ical.xl', '--', $xlFile)
++        'release/win_x64/examples/extlibs/data_format/ical.xl', '--', $xlFile)
+@@ -139 +157 @@ try {
+-        'release/extlibs/ical/test/check_wire.py', $cFile, $xlFile,
++        'release/win_x64/extlibs/ical/test/check_wire.py', $cFile, $xlFile,
+@@ -144 +162 @@ try {
+-            'release/extlibs/ical/test/aot_no_index.xl', '-o', $target)
++            'release/win_x64/extlibs/ical/test/aot_no_index.xl', '-o', $target)
+@@ -148 +166 @@ try {
+-            'release/examples/extlibs/ical.xl', '-o', $target)
++            'release/win_x64/examples/extlibs/data_format/ical.xl', '-o', $target)
+@@ -153 +171 @@ try {
+-            'release/extlibs/ical/test/check_wire.py', $cFile, $aotFile,
++            'release/win_x64/extlibs/ical/test/check_wire.py', $cFile, $aotFile,
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -4 +4 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -9,0 +10,8 @@ cleanup() {
++    if [[ -f $work/inputs.before.sha256 ]]; then
++        if ! sha256sum --quiet -c "$work/inputs.before.sha256"; then result=1; fi
++        cp "$work/inputs.before.sha256" "$work.inputs.sha256"
++    fi
++    if [[ -f $work/commands.log ]]; then
++        printf 'exit=%s\nphases=%s\n' "$result" "$(wc -l < "$work/commands.log")" > "$work.report.txt"
++        cat "$work/commands.log" >> "$work.report.txt"
++    fi
+@@ -21,0 +30 @@ run() {
++    cat "$work/last-command.txt" >> "$work/commands.log"
+@@ -24,3 +33,4 @@ run() {
+-mapfile -d '' inputs < <(find release/extlibs/ical release/include -type f -print0)
+-inputs+=(lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so
+-    test/cases/extlib_ical.xl test/cases/extlib_ical_boundaries.xl release/examples/extlibs/ical.xl)
++mapfile -d '' inputs < <(find release/linux_x64/extlibs/ical release/linux_x64/include -type f -print0)
++inputs+=(lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so
++    release/linux_x64/extlibs/_common/xl_value_read_wire.h dev/extlib_blockers/ical_build_var_object_projection.xl
++    test/cases/extlib_ical.xl test/cases/extlib_ical_boundaries.xl release/linux_x64/examples/extlibs/data_format/ical.xl)
+@@ -32 +42 @@ flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror
+-       -Ilib/xrt -Irelease/extlibs/ical/include
++       -Ilib/xrt -Irelease/linux_x64/include -Irelease/linux_x64/extlibs/ical/include
+@@ -40,3 +50,3 @@ run "$cc" "${flags[@]}" -fsyntax-only -DXRT_MODULE_BUFFER \
+-    release/extlibs/ical/ical_native.c release/extlibs/ical/ical_parse.c \
+-    release/extlibs/ical/ical_build.c
+-run "$cc" "${flags[@]}" -c release/extlibs/ical/test/xrt_runtime.c \
++    release/linux_x64/extlibs/ical/ical_native.c release/linux_x64/extlibs/ical/ical_parse.c \
++    release/linux_x64/extlibs/ical/ical_build.c
++run "$cc" "${flags[@]}" -c release/linux_x64/extlibs/ical/test/xrt_runtime.c \
+@@ -44,2 +54,2 @@ run "$cc" "${flags[@]}" -c release/extlibs/ical/test/xrt_runtime.c \
+-for unit in ical_native ical_parse ical_build; do
+-    run "$cc" "${flags[@]}" -c "release/extlibs/ical/$unit.c" -o "$work/$unit.o"
++for unit in ical_native ical_parse ical_build_wire; do
++    run "$cc" "${flags[@]}" -c "release/linux_x64/extlibs/ical/$unit.c" -o "$work/$unit.o"
+@@ -47,2 +57,2 @@ done
+-objects=("$work/xrt_runtime.o" "$work/ical_native.o" "$work/ical_parse.o" "$work/ical_build.o")
+-run "$cc" "${flags[@]}" release/extlibs/ical/test/test_ical.c \
++objects=("$work/xrt_runtime.o" "$work/ical_native.o" "$work/ical_parse.o" "$work/ical_build_wire.o")
++run "$cc" "${flags[@]}" release/linux_x64/extlibs/ical/test/test_ical.c \
+@@ -50 +60 @@ run "$cc" "${flags[@]}" release/extlibs/ical/test/test_ical.c \
+-run "$cc" "${flags[@]}" release/extlibs/ical/examples/ical.c \
++run "$cc" "${flags[@]}" release/linux_x64/extlibs/ical/examples/ical.c \
+@@ -54 +64 @@ run "$work/example_ical" "$work/c.ics" > "$work/c.txt"
+-run ./release/xl run release/extlibs/ical/examples/ical.c \
++run ./release/linux_x64/xl run release/linux_x64/extlibs/ical/examples/ical.c \
+@@ -58 +68 @@ diff -u "$work/c.txt" "$work/c_direct.txt"
+-run "$cc" "${flags[@]}" release/extlibs/ical/test/test_utf8_folding.c "${objects[@]}" -lm -ldl -o "$work/folding"
++run "$cc" "${flags[@]}" release/linux_x64/extlibs/ical/test/test_utf8_folding.c "${objects[@]}" -lm -ldl -o "$work/folding"
+@@ -60,3 +70,4 @@ run "$work/folding"
+-run ./release/xl run release/extlibs/ical/test/test_utf8_folding.c
+-run ./release/xl run release/extlibs/ical/test/utf8_folding.xl
+-run ./release/xl cgen release/extlibs/ical/test/utf8_folding.xl --emit "$work/generated.c"
++run ./release/linux_x64/xl run release/linux_x64/extlibs/ical/test/test_utf8_folding.c
++run ./release/linux_x64/xl run release/linux_x64/extlibs/ical/test/utf8_folding.xl
++run ./release/linux_x64/xl cgen release/linux_x64/extlibs/ical/test/utf8_folding.xl --emit "$work/generated.c"
++if grep -q 'xl6ForeignDataSnapshotV1(' "$work/generated.c"; then printf 'Unexpected input snapshot\n' >&2; exit 1; fi
+@@ -71,0 +83 @@ else [[ $? == 1 ]]; fi
++grep -q 'conflicting types' "$work/wrong.log"
+@@ -73 +85 @@ else [[ $? == 1 ]]; fi
+-run "$cc" "${flags[@]}" release/extlibs/ical/examples/folded_calendar_c.c "${objects[@]}" -lm -ldl -o "$work/folded_gcc"
++run "$cc" "${flags[@]}" release/linux_x64/extlibs/ical/examples/folded_calendar_c.c "${objects[@]}" -lm -ldl -o "$work/folded_gcc"
+@@ -75,3 +87,3 @@ run "$work/folded_gcc" "$work/folded_gcc.ics" > "$work/folded_gcc.out"
+-diff -u release/extlibs/ical/examples/folded_calendar.expected.txt "$work/folded_gcc.out"
+-run "$python" -I release/extlibs/ical/test/check_folded.py "$work/folded_gcc.ics"
+-for source in release/extlibs/ical/examples/folded_calendar_c.c release/extlibs/ical/examples/folded_calendar.xl; do
++diff -u release/linux_x64/extlibs/ical/examples/folded_calendar.expected.txt "$work/folded_gcc.out"
++run "$python" -I release/linux_x64/extlibs/ical/test/check_folded.py "$work/folded_gcc.ics"
++for source in release/linux_x64/extlibs/ical/examples/folded_calendar_c.c release/linux_x64/extlibs/ical/examples/folded_calendar.xl; do
+@@ -79,3 +91,3 @@ for source in release/extlibs/ical/examples/folded_calendar_c.c release/extlibs/
+-    run ./release/xl run "$source" -- "$work/$name.jit.ics" > "$work/$name.jit.out"
+-    diff -u release/extlibs/ical/examples/folded_calendar.expected.txt "$work/$name.jit.out"
+-    run ./release/xl build "$source" -o "$work/$name.exe"
++    run ./release/linux_x64/xl run "$source" -- "$work/$name.jit.ics" > "$work/$name.jit.out"
++    diff -u release/linux_x64/extlibs/ical/examples/folded_calendar.expected.txt "$work/$name.jit.out"
++    run ./release/linux_x64/xl build "$source" -o "$work/$name.exe"
+@@ -83,2 +95,2 @@ for source in release/extlibs/ical/examples/folded_calendar_c.c release/extlibs/
+-    diff -u release/extlibs/ical/examples/folded_calendar.expected.txt "$work/$name.aot.out"
+-    run "$python" -I release/extlibs/ical/test/check_folded.py "$work/$name.jit.ics" "$work/$name.aot.ics"
++    diff -u release/linux_x64/extlibs/ical/examples/folded_calendar.expected.txt "$work/$name.aot.out"
++    run "$python" -I release/linux_x64/extlibs/ical/test/check_folded.py "$work/$name.jit.ics" "$work/$name.aot.ics"
+@@ -86 +98 @@ done
+-for source in release/extlibs/ical/test/test_utf8_folding.c release/extlibs/ical/test/utf8_folding.xl release/extlibs/ical/examples/ical.c; do
++for source in release/linux_x64/extlibs/ical/test/test_utf8_folding.c release/linux_x64/extlibs/ical/test/utf8_folding.xl release/linux_x64/extlibs/ical/examples/ical.c; do
+@@ -88 +100 @@ for source in release/extlibs/ical/test/test_utf8_folding.c release/extlibs/ical
+-    run ./release/xl build "$source" -o "$work/$name.exe"
++    run ./release/linux_x64/xl build "$source" -o "$work/$name.exe"
+@@ -90,0 +103,5 @@ done
++run ./release/linux_x64/xl build release/linux_x64/extlibs/ical/test/test_ical.c \
++    release/linux_x64/extlibs/ical/{ical_native,ical_parse,ical_build_wire}.c \
++    --inc-path lib/xrt --inc-path release/linux_x64/extlibs/ical/include -o "$work/separated"
++run "$work/separated" > "$work/separated.txt"
++printf 'ical C test: PASS\n' | diff -u - "$work/separated.txt"
+@@ -94,9 +111,13 @@ printf 'ical focused UTF8/C/XLang/AOT checks: PASS; full gate continues\n'
+-# 原有语言容器仍是必须通过的正例；不得把 M1 误当作本包已签收。
+-run ./release/xl run test/cases/extlib_ical.xl
+-run ./release/xl run test/cases/extlib_ical_boundaries.xl
+-run ./release/xl run release/extlibs/ical/test/control_characters.xl
+-run ./release/xl run release/extlibs/ical/test/allocations.xl
+-run ./release/xl run release/extlibs/ical/test/text_identifiers.xl
+-run ./release/xl run release/extlibs/ical/test/nested_calendar.xl
+-run ./release/xl run release/extlibs/ical/test/limits.xl
+-run ./release/xl run release/examples/extlibs/ical.xl -- "$work/xl.ics" > "$work/xl.txt"
++# 原语言字典与嵌套借用正例均在 JIT/AOT 运行。
++for source in test/cases/extlib_ical.xl test/cases/extlib_ical_boundaries.xl \
++    dev/extlib_blockers/ical_build_var_object_projection.xl release/linux_x64/extlibs/ical/test/{control_characters,allocations,text_identifiers,nested_calendar,limits,borrowed_inputs,borrowed_costs,aot_core}.xl; do
++    run ./release/linux_x64/xl run "$source" > "$work/focused.jit.txt"
++    if [[ $source == */borrowed_costs.xl ]]; then
++        cat "$work/focused.jit.txt"
++        awk '/^ical allocation threshold: +[0-9]+$/ && $NF <= 25 { ok=1 } END { exit !ok }' "$work/focused.jit.txt"
++    fi
++    run ./release/linux_x64/xl build "$source" -o "$work/focused"
++    run "$work/focused" > "$work/focused.aot.txt"
++    cmp "$work/focused.jit.txt" "$work/focused.aot.txt"
++done
++run ./release/linux_x64/xl run release/linux_x64/examples/extlibs/data_format/ical.xl -- "$work/xl.ics" > "$work/xl.txt"
+@@ -104 +125,7 @@ diff -u "$work/c.txt" "$work/xl.txt"
+-run "$python" release/extlibs/ical/test/check_wire.py "$work/c.ics" "$work/xl.ics" "$work/long.ics"
++run "$python" release/linux_x64/extlibs/ical/test/check_wire.py "$work/c.ics" "$work/xl.ics" "$work/long.ics"
++run ./release/linux_x64/xl build release/linux_x64/extlibs/ical/test/aot_no_index.xl -o "$work/core"
++run "$work/core"
++run ./release/linux_x64/xl build release/linux_x64/examples/extlibs/data_format/ical.xl -o "$work/example"
++run "$work/example" "$work/aot.ics" > "$work/aot.txt"
++diff -u "$work/c.txt" "$work/aot.txt"
++run "$python" release/linux_x64/extlibs/ical/test/check_wire.py "$work/c.ics" "$work/aot.ics" "$work/long.ics"
+diff --git a/test/test_utf8_folding.c b/test/test_utf8_folding.c
+--- a/test/test_utf8_folding.c
++++ b/test/test_utf8_folding.c
+@@ -9,0 +10 @@
++#include "../include/ical_wire_profile.h"
+diff --git a/xlang.package.json b/xlang.package.json
+--- a/xlang.package.json
++++ b/xlang.package.json
+@@ -10,0 +11 @@
++        "runtimeSymbols": ["xlValueBorrowV1", "xlValueReadBeginV1", "xlValueReadEndV1", "xlValueReadAtV1", "xlValueReadFindV1"],
+@@ -21 +22 @@
+-    "coverage": { "mode": "suite", "tests": ["test/control_characters.xl", "test/allocations.xl", "test/text_identifiers.xl", "test/nested_calendar.xl", "test/limits.xl", "test/utf8_folding.xl"] },
++    "coverage": { "mode": "suite", "tests": ["test/control_characters.xl", "test/allocations.xl", "test/text_identifiers.xl", "test/nested_calendar.xl", "test/limits.xl", "test/utf8_folding.xl", "test/borrowed_inputs.xl", "test/borrowed_costs.xl"] },

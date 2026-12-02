@@ -2,6 +2,11 @@
 
 # 当前源码的 var 容器传入原生扩展失败
 
+2026-12-02 ical：原字典最小源和中央创建用例在当前两平台 JIT/AOT
+均通过。新构建器借用日历、组件及重复属性，不复制树；保留 UTF-8
+折行、错误恢复和 C/XLang 日历字节对照。只关闭本包，见
+`dev/release-materials/provenance/ical-extension-runtime-20261202.json`。
+
 2026-12-02 sitemap：原数组最小源、中央用例和完整双语范例在当前
 两平台的 JIT/AOT 均通过。两个 XML 生成入口和 robots 决策改用公开
 借用视图，不复制输入树。XML SAX/Expat 依赖未改；仅关闭本包，见
