@@ -1,0 +1,24 @@
+// 运行 xl run examples/learn/extlibs/xui/flow-workflow/04_remove_a_flow_edge_and_keep_its_nodes.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出 1、0、2。改为删除目标节点，观察附着在节点上的连线。
+
+import xui
+
+func main(...) as int
+    auto graph = xui.createFlowGraph()
+    try
+        auto source = graph.addNode("source")
+        auto target = graph.addNode("target")
+        graph.addPort(source, "out", null, "text", xui.XUI_FLOW_PORT_OUTPUT, xui.XUI_FLOW_PORT_DATA)
+        graph.addPort(target, "in", null, "text", xui.XUI_FLOW_PORT_INPUT, xui.XUI_FLOW_PORT_DATA)
+        graph.addEdge("transfer", xui.XUI_FLOW_PORT_DATA, "source", "out", "target", "in")
+
+        println(int(graph.edgeCount))
+        graph.removeEdge("transfer")
+        println(int(graph.edgeCount))
+        println(int(graph.nodeCount))
+    finally
+        graph.close()
+    end
+    return 0
+end

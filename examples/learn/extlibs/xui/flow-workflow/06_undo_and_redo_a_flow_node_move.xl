@@ -1,0 +1,30 @@
+// 运行 xl run examples/learn/extlibs/xui/flow-workflow/06_undo_and_redo_a_flow_node_move.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出 false、70、20、70。修改移动的目标横坐标，再重做。
+
+import xui
+from xui import FlowGraph
+
+func horizontalPosition(FlowGraph graph) as int
+    auto id, typeName, title, summary, x, y, width, height, state, preview = graph.getNode(0)
+    return int(x)
+end
+
+func main(...) as int
+    auto graph = xui.createFlowGraph()
+    try
+        graph.addNode("item", x=10, y=20)
+        graph.setNodePosition("item", 20, 20)
+        println(graph.canUndo != 0)
+
+        graph.commandMoveNode("item", 70, 20)
+        println(horizontalPosition(graph))
+        graph.undo()
+        println(horizontalPosition(graph))
+        graph.redo()
+        println(horizontalPosition(graph))
+    finally
+        graph.close()
+    end
+    return 0
+end

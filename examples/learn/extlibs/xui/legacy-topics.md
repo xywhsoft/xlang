@@ -21,6 +21,11 @@
 | `cascader.xl` | [读取路径的业务编号](control-states/55_read_a_cascader_path_as_business_values.xl)、[发现无效路径](control-states/56_reject_a_path_through_a_different_branch.xl) | 原版设置中文分类和初始选中路径。 |
 | `accessibility_provider.xl` | [读取按钮的角色和名称](control-states/57_read_a_buttons_accessible_name_and_role.xl)、[发布并激活自定义节点](control-states/58_expose_and_activate_a_custom_accessible_node.xl) | 原版点击按钮后派发激活动作并改变显示文字。 |
 | `accessibility_events.xl` | [核对通知的修订号](control-states/59_observe_accessible_state_notification_revisions.xl) | 原版点击按钮后显示通知次数和最新修订号。 |
+| `flow_model.xl` | [连线](flow-workflow/03_connect_an_output_to_an_input.xl)、[配置副本](flow-workflow/05_change_a_copy_of_a_flow_node_configuration.xl)、[撤销移动](flow-workflow/06_undo_and_redo_a_flow_node_move.xl)、[保留模型](flow-workflow/07_keep_a_flow_graph_through_a_shared_reference.xl) | 原版把连线、配置副本和历史合在一个无窗口程序中。 |
+| `flow_canvas.xl` | [点击节点和空白处](flow-workflow/09_select_a_node_then_clear_selection_on_a_blank_area.xl) | 原版在窗口中通过右键切换选中状态。 |
+| `workflow_model.xl` | [设置节点默认值](flow-workflow/10_set_a_workflow_schema_default_and_an_instance_override.xl)、[读取变量快照](flow-workflow/11_read_back_a_workflow_variable_snapshot.xl) | 原版还从节点类型生成固定控制端口，并在关闭工作流后读取一份保留的图模型。 |
+| `workflow_callbacks.xl` | [更新动态端口](flow-workflow/12_rebuild_dynamic_workflow_ports_after_configuration_changes.xl)、[发布与清除诊断](flow-workflow/13_publish_and_clear_a_workflow_diagnostic.xl) | 原版用同一个配置同时控制端口和诊断。 |
+| `workflow_canvas.xl` | [读出控件保留的工作流](flow-workflow/14_access_the_model_retained_by_a_workflow_widget.xl) | 原版创建带内部画布的工作流控件，在窗口中显示右键坐标。 |
 | `code_document.xl` | [字符、字节和行数](code-editor/01_count_utf8_bytes_and_lines.xl)、[字节与行列换算](code-editor/02_translate_utf8_offsets_to_line_and_column.xl)、[编辑组](code-editor/06_undo_and_redo_a_group_of_edits.xl)、[变更回调](code-editor/07_observe_a_committed_text_change.xl) | 原版在同一文档中展示编辑组回调、撤销和重做。 |
 | `code_models.xl` | [用字节范围选中文本](code-editor/03_select_a_utf8_range_by_byte_offsets.xl)、[选词并替换](code-editor/04_select_one_word_and_replace_it.xl) | 原版还为关键字设置主题颜色。 |
 | `code_edit_models.xl` | [选择多字节文字](code-editor/03_select_a_utf8_range_by_byte_offsets.xl) | 原版使用窗口里编辑器持有的文档和选区。 |

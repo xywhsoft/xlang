@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/extlibs/xui/flow-workflow/01_add_and_find_flow_nodes.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出 0、1、2。交换添加顺序后，再比较两个节点的下标。
+
+import xui
+
+func main(...) as int
+    auto graph = xui.createFlowGraph()
+    try
+        graph.addNode("input", title="Input")
+        graph.addNode("output", title="Output")
+        println(int(graph.findNode("input")))
+        println(int(graph.findNode("output")))
+        println(int(graph.nodeCount))
+    finally
+        graph.close()
+    end
+    return 0
+end

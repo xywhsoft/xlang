@@ -1,0 +1,45 @@
+// 运行 xl run examples/learn/extlibs/xui/flow-workflow/13_publish_and_clear_a_workflow_diagnostic.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出 1、DISABLED、0。编辑诊断编号，再从模型中读回。
+
+import xui
+
+func validateNode(xui.WorkflowCallbackNode node, xui.WorkflowDiagnosticOutput diagnostics) as c_int
+    if node.config()["enabled"] == false then
+        diagnostics.append(xui.XUI_CODE_DIAGNOSTIC_WARNING, "DISABLED", "The viewer is disabled.")
+    end
+    return 0
+end
+
+func main(...) as int
+    auto workflow = xui.createWorkflow()
+    try
+        var schema = xui.createWorkflowSchema()
+        xui.addWorkflowSchemaField(schema, "enabled", "Enabled", xui.XUI_WORKFLOW_CONFIG_FIELD_BOOL,
+                                   hasDefault=1, defaultValue=false)
+        array<string> ids = []
+        array<string?> labels = []
+        array<c_int> flags = []
+        assert workflow.registerNodeTypeWithCallbacks("viewer", 1, "Viewer", null, null, null,
+            ids, labels, labels, flags, flags, flags, flags, flags, 0,
+            ids, labels, labels, flags, flags, flags, flags, flags, 0,
+            schema, null, validateNode) == 0
+        assert workflow.addNode("viewer", "viewer-1") == 0
+        auto graph = workflow.graph()
+        try
+            workflow.validateGraph()
+            println(int(graph.getNodeDiagnosticCount("viewer-1")))
+            auto severity, code, message, node, edge, path = graph.getDiagnostic(0)
+            println(code ?? "")
+
+            workflow.setNodeConfig("viewer-1", {"enabled": true})
+            workflow.validateGraph()
+            println(int(graph.getNodeDiagnosticCount("viewer-1")))
+        finally
+            graph.close()
+        end
+    finally
+        workflow.close()
+    end
+    return 0
+end

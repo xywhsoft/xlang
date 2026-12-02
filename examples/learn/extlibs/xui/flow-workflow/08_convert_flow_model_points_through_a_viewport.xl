@@ -1,0 +1,23 @@
+// 运行 xl run examples/learn/extlibs/xui/flow-workflow/08_convert_flow_model_points_through_a_viewport.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出 60、40、20、15。把缩放改成 3，再比较两次坐标结果。
+
+import xui
+
+func main(...) as int
+    auto graph = xui.createFlowGraph()
+    try
+        graph.setViewport(panX=10, panY=5, zoom=2, width=200, height=120)
+        // 模型点先加上平移量，再乘缩放倍数。
+        auto x, y = graph.worldToScreen(20, 15)
+        println(int(x))
+        println(int(y))
+
+        auto modelX, modelY = graph.screenToWorld(x, y)
+        println(int(modelX))
+        println(int(modelY))
+    finally
+        graph.close()
+    end
+    return 0
+end

@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/extlibs/xui/flow-workflow/05_change_a_copy_of_a_flow_node_configuration.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出 draft.txt、final.txt。把本地文件名改为 review.txt，再比较。
+
+import xui
+
+func main(...) as int
+    auto graph = xui.createFlowGraph()
+    try
+        graph.addNode("input")
+        graph.setNodeConfig("input", {"file": "draft.txt"})
+        var copy = graph.getNodeConfig("input")
+        copy["file"] = "final.txt"
+
+        println(string(graph.getNodeConfig("input")["file"]))
+        println(string(copy["file"]))
+    finally
+        graph.close()
+    end
+    return 0
+end

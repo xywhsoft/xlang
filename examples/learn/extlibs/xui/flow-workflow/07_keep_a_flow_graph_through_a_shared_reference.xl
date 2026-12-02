@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/extlibs/xui/flow-workflow/07_keep_a_flow_graph_through_a_shared_reference.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出 1、0。先添加第二个节点，再核对另一份引用看到的节点数量。
+
+import xui
+
+func main(...) as int
+    auto graph = xui.createFlowGraph()
+    graph.addNode("input")
+    auto reader = graph.share()
+    graph.close()
+    try
+        println(int(reader.nodeCount))
+        println(int(reader.findNode("input")))
+    finally
+        reader.close()
+    end
+    return 0
+end

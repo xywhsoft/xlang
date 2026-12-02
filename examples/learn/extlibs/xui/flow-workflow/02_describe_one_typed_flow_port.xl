@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/extlibs/xui/flow-workflow/02_describe_one_typed_flow_port.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出 out、text、true。改成 bytes 数据类型，再读回。
+
+import xui
+
+func main(...) as int
+    auto graph = xui.createFlowGraph()
+    try
+        auto node = graph.addNode("source")
+        graph.addPort(node, "out", "Result", "text", xui.XUI_FLOW_PORT_OUTPUT, xui.XUI_FLOW_PORT_DATA)
+        auto id, title, dataType, direction, kind, required, multiple, dynamicPort = graph.getPort(node, 0)
+        println(id)
+        println(dataType ?? "")
+        println(direction == xui.XUI_FLOW_PORT_OUTPUT)
+    finally
+        graph.close()
+    end
+    return 0
+end

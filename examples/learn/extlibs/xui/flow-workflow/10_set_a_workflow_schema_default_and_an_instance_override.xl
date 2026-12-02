@@ -1,0 +1,30 @@
+// 运行 xl run examples/learn/extlibs/xui/flow-workflow/10_set_a_workflow_schema_default_and_an_instance_override.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出 2、5、2。把类型的默认值改为 3，再比较。
+
+import xui
+
+func main(...) as int
+    auto workflow = xui.createWorkflow()
+    try
+        var schema = xui.createWorkflowSchema()
+        xui.addWorkflowSchemaField(schema, "count", "Count", xui.XUI_WORKFLOW_CONFIG_FIELD_INT,
+                                   required=1, hasDefault=1, defaultValue=2)
+        array<string> ids = []
+        array<string?> labels = []
+        array<c_int> flags = []
+        assert workflow.registerNodeType("counter", 1, "Counter", null, null, null,
+            ids, labels, labels, flags, flags, flags, flags, flags, 0,
+            ids, labels, labels, flags, flags, flags, flags, flags, 0,
+            schema) == 0
+        assert workflow.addNode("counter", "counter-1") == 0
+
+        println(int(workflow.defaultConfig("counter")["count"]))
+        workflow.setNodeConfig("counter-1", {"count": 5})
+        println(int(workflow.getNodeConfig("counter-1")["count"]))
+        println(int(workflow.defaultConfig("counter")["count"]))
+    finally
+        workflow.close()
+    end
+    return 0
+end

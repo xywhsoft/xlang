@@ -1,0 +1,23 @@
+// 运行 xl run examples/learn/extlibs/xui/flow-workflow/03_connect_an_output_to_an_input.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出 0、1。换一个连线编号，并用新编号查回。
+
+import xui
+
+func main(...) as int
+    auto graph = xui.createFlowGraph()
+    try
+        auto source = graph.addNode("source")
+        auto target = graph.addNode("target")
+        graph.addPort(source, "out", null, "text", xui.XUI_FLOW_PORT_OUTPUT, xui.XUI_FLOW_PORT_DATA)
+        graph.addPort(target, "in", null, "text", xui.XUI_FLOW_PORT_INPUT, xui.XUI_FLOW_PORT_DATA)
+
+        // 添加端口时使用节点下标，连线时使用节点和端口的字符串编号。
+        graph.addEdge("transfer", xui.XUI_FLOW_PORT_DATA, "source", "out", "target", "in")
+        println(int(graph.findEdge("transfer")))
+        println(int(graph.edgeCount))
+    finally
+        graph.close()
+    end
+    return 0
+end

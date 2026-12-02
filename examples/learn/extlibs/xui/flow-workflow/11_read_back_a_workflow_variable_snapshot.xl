@@ -1,0 +1,24 @@
+// 运行 xl run examples/learn/extlibs/xui/flow-workflow/11_read_back_a_workflow_variable_snapshot.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出 state、Ready、Ready。改写第一次读取的副本，再核对第二次读取。
+
+import xui
+
+func main(...) as int
+    auto workflow = xui.createWorkflow()
+    try
+        var initial = {"label": "Ready"}
+        assert workflow.addVariable("state", type="object", defaultValue=initial) == 0
+        initial["label"] = "Changed locally"
+
+        auto id, title, kind, scope, value = workflow.getVariable(0)
+        println(id)
+        println(string(value["label"]))
+        value["label"] = "Changed copy"
+        auto savedId, savedTitle, savedKind, savedScope, saved = workflow.getVariable(0)
+        println(string(saved["label"]))
+    finally
+        workflow.close()
+    end
+    return 0
+end

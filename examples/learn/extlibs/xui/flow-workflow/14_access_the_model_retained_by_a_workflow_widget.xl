@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/extlibs/xui/flow-workflow/14_access_the_model_retained_by_a_workflow_widget.xl
+// 需要 XUI 3.0.0（ABI 2）和 control-states/headless_controls.xl，无需窗口。
+// 预期输出 true、1。添加第二个工作流变量，再检查取得的模型。
+
+import xui
+from "../control-states/headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto workflow = xui.createWorkflow()
+    assert workflow.addVariable("enabled", type="bool", defaultValue=true) == 0
+    auto widget = ui.workflowWidget(model=workflow)
+    workflow.close()
+
+    auto model = widget.getWorkflow()
+    try
+        println(widget.getCanvas() != null)
+        println(int(model.variableCount))
+    finally
+        model.close()
+    end
+end)

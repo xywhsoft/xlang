@@ -1,0 +1,42 @@
+// 运行 xl run examples/learn/extlibs/xui/flow-workflow/12_rebuild_dynamic_workflow_ports_after_configuration_changes.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期输出 0、1、preview。把回调里追加的端口编号改成 result，再读回。
+
+import xui
+
+func writePorts(xui.WorkflowCallbackNode node, xui.WorkflowPortOutput ports) as c_int
+    if node.config()["enabled"] == true then
+        ports.append("preview", xui.XUI_FLOW_PORT_OUTPUT, xui.XUI_FLOW_PORT_DATA, "Preview", "text")
+    end
+    return 0
+end
+
+func main(...) as int
+    auto workflow = xui.createWorkflow()
+    try
+        var schema = xui.createWorkflowSchema()
+        xui.addWorkflowSchemaField(schema, "enabled", "Enabled", xui.XUI_WORKFLOW_CONFIG_FIELD_BOOL,
+                                   hasDefault=1, defaultValue=false)
+        array<string> ids = []
+        array<string?> labels = []
+        array<c_int> flags = []
+        assert workflow.registerNodeTypeWithCallbacks("viewer", 1, "Viewer", null, null, null,
+            ids, labels, labels, flags, flags, flags, flags, flags, 0,
+            ids, labels, labels, flags, flags, flags, flags, flags, 0,
+            schema, writePorts) == 0
+        auto node = workflow.addNode("viewer", "viewer-1")
+        auto graph = workflow.graph()
+        try
+            println(int(graph.getNodePortCount(node)))
+            workflow.setNodeConfig("viewer-1", {"enabled": true})
+            println(int(graph.getNodePortCount(node)))
+            auto id, title, typeName, direction, kind, required, multiple, dynamicPort = graph.getPort(node, 0)
+            println(id)
+        finally
+            graph.close()
+        end
+    finally
+        workflow.close()
+    end
+    return 0
+end

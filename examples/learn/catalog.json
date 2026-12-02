@@ -7632,6 +7632,160 @@
         }
       },
       {
+        "path": "extlibs/xui/flow-workflow/01_add_and_find_flow_nodes.xl",
+        "title": "按业务编号查找流程节点",
+        "stdout": "0\n1\n2\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/flow-workflow/02_describe_one_typed_flow_port.xl",
+        "title": "读取一个输出端口的数据类型",
+        "stdout": "out\ntext\ntrue\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/flow-workflow/03_connect_an_output_to_an_input.xl",
+        "title": "连接两个匹配的数据端口",
+        "stdout": "0\n1\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/flow-workflow/04_remove_a_flow_edge_and_keep_its_nodes.xl",
+        "title": "删除连线后保留两端节点",
+        "stdout": "1\n0\n2\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/flow-workflow/05_change_a_copy_of_a_flow_node_configuration.xl",
+        "title": "修改读取的配置副本",
+        "stdout": "draft.txt\nfinal.txt\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/flow-workflow/06_undo_and_redo_a_flow_node_move.xl",
+        "title": "撤销和重做一次节点移动",
+        "stdout": "false\n70\n20\n70\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/flow-workflow/07_keep_a_flow_graph_through_a_shared_reference.xl",
+        "title": "关闭原引用后继续读取流程图",
+        "stdout": "1\n0\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/flow-workflow/08_convert_flow_model_points_through_a_viewport.xl",
+        "title": "在画布坐标与模型坐标之间换算",
+        "stdout": "60\n40\n20\n15\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/flow-workflow/09_select_a_node_then_clear_selection_on_a_blank_area.xl",
+        "title": "在流程画布选择节点，再点空白处清除",
+        "stdout": "true\n1\ntrue\n0\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/flow-workflow/10_set_a_workflow_schema_default_and_an_instance_override.xl",
+        "title": "区分节点类型的默认值与实例配置",
+        "stdout": "2\n5\n2\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/flow-workflow/11_read_back_a_workflow_variable_snapshot.xl",
+        "title": "读取工作流变量的独立快照",
+        "stdout": "state\nReady\nReady\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/flow-workflow/12_rebuild_dynamic_workflow_ports_after_configuration_changes.xl",
+        "title": "按节点配置重建动态输出端口",
+        "stdout": "0\n1\npreview\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/flow-workflow/13_publish_and_clear_a_workflow_diagnostic.xl",
+        "title": "发布节点诊断并在修正后清除",
+        "stdout": "1\nDISABLED\n0\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/flow-workflow/14_access_the_model_retained_by_a_workflow_widget.xl",
+        "title": "通过工作流控件取得保留的模型",
+        "stdout": "true\n1\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
         "path": "extlibs/xui/document-model/01_read_words_from_markdown.xl",
         "title": "从 Markdown 文档读取纯文本",
         "stdout": "Tea\n",
