@@ -1,0 +1,130 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "statistics",
+  "status": "G",
+  "installedOn": [
+    "win_x64",
+    "linux_x64"
+  ],
+  "externalPublishPerformed": false,
+  "mainlineModified": false,
+  "publicApiOrAbiChanged": false,
+  "closedBlockers": [
+    "M1 original array projection positive runs pass",
+    "M13 original C/math conflict example passes with both prior and new package on current host"
+  ],
+  "baselineProbe": {
+    "path": "F:/xlang-validation/statistics-qualification-20261203/baseline-borrow.txt",
+    "size": 117,
+    "sha256": "f7a39419c9096dac61b2a50c298ce332ef9a42eebc2480fc56943fa7bf5607c6"
+  },
+  "candidateProbe": "count with prebuilt typed var succeeds at XRT fail-after-zero, without triggering an allocation",
+  "fullModuleZeroAllocationClaimed": false,
+  "numericEvidence": {
+    "checkedGeneratedPrototypes": 23,
+    "bilingualGoldenPairs": 5,
+    "translationChecks": 160,
+    "oracleTranslationCases": 1024,
+    "harmonicChecks": 14217,
+    "oracleHarmonicRecords": 3043
+  },
+  "windows": {
+    "checks": 96,
+    "aotRuns": 20,
+    "runtime": [
+      {
+        "path": "release/win_x64/xl.exe",
+        "size": 72704,
+        "sha256": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d"
+      },
+      {
+        "path": "release/win_x64/xl.dll",
+        "size": 15567872,
+        "sha256": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341"
+      },
+      {
+        "path": "release/win_x64/xlc.dll",
+        "size": 21868032,
+        "sha256": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+      }
+    ],
+    "gateReport": {
+      "path": "F:/xlang-validation/statistics-qualification-20261203/windows/run_667c5e87891e40fca3b409b705aa5839.json",
+      "size": 1875681,
+      "sha256": "a9ef7e132f58e7704f470f2cc31d40a64a92068e6990517f0eda335d9d96889c"
+    }
+  },
+  "linux": {
+    "checks": 96,
+    "aotRuns": 20,
+    "asanUbsan": true,
+    "runtime": [
+      {
+        "path": "release/linux_x64/xl",
+        "size": 47224,
+        "sha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862"
+      },
+      {
+        "path": "release/linux_x64/libxl.so",
+        "size": 16784568,
+        "sha256": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c"
+      },
+      {
+        "path": "release/linux_x64/libxlc.so",
+        "size": 22924760,
+        "sha256": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+      }
+    ],
+    "gateReport": {
+      "path": "F:/xlang-validation/statistics-qualification-20261203/linux-9QH7vR/xlang-statistics-Gwice0.report.txt",
+      "size": 1757160,
+      "sha256": "5f520d9409b2e7cdf0b09fff891a0fb2dcbe8dbb3012267f35decd024dcbfa7b"
+    },
+    "inputInventory": {
+      "path": "F:/xlang-validation/statistics-qualification-20261203/linux-9QH7vR/snapshot.sha256",
+      "size": 5910,
+      "sha256": "05c19a8f3fcfe48a3818fb78cdf7406a6245c530c4b937daee8532e20de2945d"
+    },
+    "afterInventory": {
+      "path": "F:/xlang-validation/statistics-qualification-20261203/linux-9QH7vR/snapshot-after.log",
+      "size": 2872,
+      "sha256": "f241f11a8e4779cee3b7d034997497621d8ce965bcb696e50e9ee87d5b6cb0c4"
+    }
+  },
+  "ideCatalog": {
+    "publicRows": 24,
+    "unchanged": {
+      "path": "release/win_x64/data/commands.json",
+      "size": 21440706,
+      "sha256": "c9c7399a1113d3654d4f77e1cd83598a63a83861f999624e80fffa0b65ae21ca"
+    }
+  },
+  "packagePatch": {
+    "path": "dev/extlibs/statistics/qualification-20261203/package.patch",
+    "size": 47345,
+    "sha256": "234a08169be05046aa3914c3047d637e78a36a206cbc43207a378986198dc4c2"
+  },
+  "patchReplayVerified": true,
+  "releaseArchive": {
+    "path": "F:/xlang-validation/statistics-qualification-20261203/statistics.zip",
+    "size": 60858,
+    "sha256": "2df304c31a4298785195dcf343e3f837bf2a118af5a4418173ed780347c42471"
+  },
+  "archiveVerified": true,
+  "archiveIncludes": [
+    "extlibs/statistics",
+    "extlibs/_common/xl_value_read_wire.h",
+    "examples/extlibs/algo/statistics.xl"
+  ],
+  "siteCandidate": {
+    "path": "F:/xlang-validation/statistics-qualification-20261203/site/extlibs/statistics.html",
+    "size": 7537,
+    "sha256": "0437b97d699dbc7f9e8e2c1ffd5618f127a4201b034b372e1fd39c68b6a202af"
+  },
+  "documentationOnlyAfterGate": [
+    "README.md",
+    "docs/site.html",
+    "examples/README.md"
+  ]
+}

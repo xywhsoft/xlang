@@ -491,6 +491,11 @@ JIT/AOT 1），再迁移到公开只读接口。普通字典、类型化槽、�
 不表示所有普通 `xrtValueObjectGet` 调用已能处理语言字典。见
 [Terraform state 验收](../extlibs/terraform_state/qualification-20261203/README.md)。
 
+同日 `statistics` 已在 Windows/Linux 的 JIT 与独立程序中通过原数组用例。
+统计包通过公开只读视图读取普通与类型化数组，不使用 `xl6ForeignDataSnapshotV1`，
+也不识别私有句柄。计数、双输入别名、故障恢复及独立数值参照通过。
+仅解除 `statistics` 的 M1，见 [Statistics 验收](../extlibs/statistics/qualification-20261203/README.md)。
+
 同日 `epub` 复现对象和数组输入边界：从 `demo6` 运行
 `powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/epub/test/check.ps1`，
 严格 C 测试通过，随后 `test/cases/extlib_epub.xl` 的合法
