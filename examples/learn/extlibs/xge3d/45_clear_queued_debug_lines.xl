@@ -1,0 +1,48 @@
+// xl run examples/learn/extlibs/xge3d/45_clear_queued_debug_lines.xl
+// 需要启用三维的 XGE3D 3.0.0 和桌面 OpenGL。程序运行一个帧回调后退出。
+// 预期输出 0。
+// 暂时去掉 clearDebug，再读回同一个绿色通道的最大值。
+
+import xge3d
+from "./desktop_frame.xl" import drawDesktopFrame, readTargetRgba
+
+drawDesktopFrame("Clear debug queue", func()
+    auto scene = xge3d.createScene()
+    try
+        auto renderer = xge3d.createRenderer()
+        try
+            auto target = xge3d.createRenderTarget(9, 7)
+            try
+                auto left = xge3d.Xge3dVec3()
+                left.x = c_float(-1)
+                left.z = c_float(-2)
+                auto right = left
+                right.x = c_float(1)
+                c_float[4] line
+                line[1] = c_float(1)
+                line[3] = c_float(1)
+                renderer.debugLine(left, right, line, depthTest=0)
+                // 清空提交的线条，然后再开始实际的绘制。
+                renderer.clearDebug()
+
+                auto camera = xge3d.orthographicCamera(3, 2, 0.1, 10)
+                c_float[4] clear
+                clear[3] = c_float(1)
+                renderer.renderTo(scene, camera, target, clear)
+                auto pixels = readTargetRgba(target)
+                int green = 0
+                for pixel in range(9 * 7)
+                int channel = pixels.byteAt(pixel * 4 + 1)
+                if channel > green then green = channel end
+                end
+                println(green)
+            finally
+                target.close()
+            end
+        finally
+            renderer.close()
+        end
+    finally
+        scene.close()
+    end
+end)

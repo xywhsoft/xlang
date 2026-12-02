@@ -1,0 +1,56 @@
+// xl run examples/learn/extlibs/xge3d/41_sample_a_render_target_as_a_texture.xl
+// 需要启用三维的 XGE3D 3.0.0 和桌面 OpenGL。程序运行一个帧回调后退出。
+// 预期输出 2、255、0。
+// 把第一幅图的红色改成绿色，预测中央像素的红绿通道。
+
+import xge3d
+from "./desktop_frame.xl" import drawDesktopFrame, readTargetRgba
+
+drawDesktopFrame("Use 3D target as texture", func()
+    auto scene = xge3d.createScene()
+    try
+        auto renderer = xge3d.createRenderer()
+        try
+            auto first = xge3d.createRenderTarget(2, 2)
+            try
+                auto camera = xge3d.orthographicCamera(2, 2, 0.1, 10)
+                c_float[4] sourceColor
+                sourceColor[0] = c_float(1)
+                sourceColor[3] = c_float(1)
+                renderer.renderTo(scene, camera, first, sourceColor)
+
+                // 读取第一次绘制的颜色附件，在另一个目标上用它绘制公告板。
+                auto image = first.texture()
+                try
+                    auto second = xge3d.createRenderTarget(5, 5)
+                    try
+                        auto card = xge3d.billboardDefault()
+                        card.position.z = c_float(-2)
+                        card.width = c_float(1)
+                        card.height = c_float(1)
+                        renderer.setBillboards([card], texture=image)
+
+                        c_float[4] black
+                        black[3] = c_float(1)
+                        auto stats = renderer.renderTo(scene, camera, second, black)
+                        auto pixels = readTargetRgba(second)
+                        int center = (2 * 5 + 2) * 4
+                        println(stats.triangles)
+                        println(pixels.byteAt(center))
+                        println(pixels.byteAt(center + 1))
+                    finally
+                        second.close()
+                    end
+                finally
+                    image.close()
+                end
+            finally
+                first.close()
+            end
+        finally
+            renderer.close()
+        end
+    finally
+        scene.close()
+    end
+end)

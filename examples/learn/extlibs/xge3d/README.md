@@ -2,7 +2,7 @@
 
 [返回扩展库路线](../README.md#图形与界面)
 
-课程使用 Windows 或 Linux 发行目录中启用三维功能的 `xge3d` 3.0.0。粒子、异步加载与动画课需要发行包启用对应功能。每节开头有命令与练习。前六个章节在 CPU 上运行，模型回收课使用桌面 OpenGL，运行后自动关闭窗口。从仓库根目录运行时，用当前平台的 `release/win_x64/xl.exe` 或 `release/linux_x64/xl` 代替命令中的 `xl`。
+课程使用 Windows 或 Linux 发行目录中启用三维功能的 `xge3d` 3.0.0。粒子、异步加载与动画课需要发行包启用对应功能。每节开头有命令与练习。前六个章节在 CPU 上运行，最后一章使用桌面 OpenGL，运行后自动关闭窗口。从仓库根目录运行时，用当前平台的 `release/win_x64/xl.exe` 或 `release/linux_x64/xl` 代替命令中的 `xl`。
 
 ## 坐标和查询
 
@@ -74,8 +74,23 @@ cd examples/learn/extlibs/xge3d
 
 本目录的 `lesson-triangle.gltf` 含一个三角形和一个未选入场景的备用节点，`lesson-nodes.gltf` 只有两个节点，`lesson-motion.gltf` 含三角形、两个关节和一条一秒的平移轨道。网格和动画缓冲区内嵌在 glTF，运行时只需本目录的文件。
 
-## 图形线程上的资源回收
+## 桌面渲染与资源回收
 
-[按操作预算分步回收模型](37_retire_model_with_an_operation_budget.xl) 使用桌面 OpenGL。课例先验证零操作预算会暂停回收，再完成回收并在一帧后关闭窗口。用验收工具运行这一课时，加入 `--with-graphics`。Linux 验收使用 Xvfb 和 Mesa 软件渲染。
+离屏目标也在桌面 OpenGL 上下文中绘制。这组课程各运行一个帧回调，通过图元计数和 RGBA 缓冲区核对结果。用验收工具运行这些课时，加入 `--with-graphics`。Linux 验收使用 Xvfb 和 Mesa 软件渲染。
+
+1. [运行一个三维帧，然后关闭窗口](38_draw_an_empty_3d_frame.xl)
+2. [读回离屏目标的一行 RGBA](39_read_rgba_from_a_3d_target.xl)
+3. [调整目标大小并按新尺寸读回](40_resize_a_3d_target.xl)
+4. [把离屏颜色附件用作下一次绘制的纹理](41_sample_a_render_target_as_a_texture.xl)
+5. [替换已提交的公告板几何](42_replace_a_billboard_submission.xl)
+6. [在同一批次为不同公告板指定纹理](48_use_per_billboard_textures.xl)
+7. [把现有粒子提交为公告板](43_draw_particles_as_billboards.xl)
+8. [绘制调试线并在读回图像中查找它](44_draw_a_debug_line.xl)
+9. [在绘制前清空调试命令](45_clear_queued_debug_lines.xl)
+10. [比较普通清屏和天空环境的像素](46_use_an_environment_as_the_sky.xl)
+11. [转动相机并识别天空立方体的两个面](47_look_toward_two_cubemap_faces.xl)
+12. [在图形线程上按操作预算回收模型](37_retire_model_with_an_operation_budget.xl)
+
+第一课展开窗口、帧和清理的全过程。后续课的 `desktop_frame.xl` 复用同样的帧管理，在各自的回调中创建和释放图形资源。
 
 [原版脚本与课程对照](legacy-topics.md)

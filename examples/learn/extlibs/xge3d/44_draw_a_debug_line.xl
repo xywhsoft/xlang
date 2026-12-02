@@ -1,0 +1,50 @@
+// xl run examples/learn/extlibs/xge3d/44_draw_a_debug_line.xl
+// 需要启用三维的 XGE3D 3.0.0 和桌面 OpenGL。程序运行一个帧回调后退出。
+// 预期输出 true。
+// 把调试线由绿色改成红色，观察绿色检查输出。
+
+import xge3d
+from "./desktop_frame.xl" import drawDesktopFrame, readTargetRgba
+
+drawDesktopFrame("Green debug line", func()
+    auto scene = xge3d.createScene()
+    try
+        auto renderer = xge3d.createRenderer()
+        try
+            auto target = xge3d.createRenderTarget(9, 7)
+            try
+                auto left = xge3d.Xge3dVec3()
+                left.x = c_float(-1)
+                left.z = c_float(-2)
+                auto right = left
+                right.x = c_float(1)
+                c_float[4] line
+                line[1] = c_float(1)
+                line[3] = c_float(1)
+                renderer.debugLine(left, right, line, depthTest=0)
+
+                auto camera = xge3d.orthographicCamera(3, 2, 0.1, 10)
+                c_float[4] clear
+                clear[3] = c_float(1)
+                renderer.renderTo(scene, camera, target, clear)
+                auto pixels = readTargetRgba(target)
+
+                // 查找绿通道有值的像素。渲染器可以按后端的光栅规则选择像素。
+                bool drewGreen = false
+                for pixel in range(9 * 7)
+                    if pixels.byteAt(pixel * 4 + 1) > 0 then
+                        drewGreen = true
+                        break
+                    end
+                end
+                println(drewGreen)
+            finally
+                target.close()
+            end
+        finally
+            renderer.close()
+        end
+    finally
+        scene.close()
+    end
+end)

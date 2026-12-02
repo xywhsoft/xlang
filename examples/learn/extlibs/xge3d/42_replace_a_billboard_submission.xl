@@ -1,0 +1,34 @@
+// xl run examples/learn/extlibs/xge3d/42_replace_a_billboard_submission.xl
+// 需要启用三维的 XGE3D 3.0.0 和桌面 OpenGL。程序运行一个帧回调后退出。
+// 预期输出 4、2。
+// 把第二次提交改成空数组，观察清空后的三角形数量。
+
+import xge3d
+from "./desktop_frame.xl" import drawDesktopFrame
+
+drawDesktopFrame("Billboard submission", func()
+    auto scene = xge3d.createScene()
+    try
+        auto renderer = xge3d.createRenderer()
+        try
+            auto camera = xge3d.orthographicCamera(4, 3, 0.1, 10)
+            auto left = xge3d.billboardDefault()
+            left.position.x = c_float(-1)
+            left.position.z = c_float(-2)
+            auto right = left
+            right.position.x = c_float(1)
+            c_float[4] black
+            black[3] = c_float(1)
+
+            renderer.setBillboards([left, right])
+            println(renderer.render(scene, camera, black).triangles)
+            // 新的提交覆盖之前的几何，每张可见公告板使用两个三角形。
+            renderer.setBillboards([right])
+            println(renderer.render(scene, camera, black).triangles)
+        finally
+            renderer.close()
+        end
+    finally
+        scene.close()
+    end
+end)

@@ -1,0 +1,55 @@
+// xl run examples/learn/extlibs/xge3d/48_use_per_billboard_textures.xl
+// 需要启用三维的 XGE3D 3.0.0 和桌面 OpenGL。程序运行一个帧回调后退出。
+// 预期输出 255,0 和 255,255，分别是左、右像素的红绿通道。
+// 把 textures 中的 red 和 null 交换，观察两行颜色如何交换。
+
+import xge3d
+from xge3d import Texture3D
+from "./desktop_frame.xl" import drawDesktopFrame, readTargetRgba
+
+drawDesktopFrame("Per-billboard textures", func()
+    auto scene = xge3d.createScene()
+    try
+        auto renderer = xge3d.createRenderer()
+        try
+            auto target = xge3d.createRenderTarget(9, 5)
+            try
+                auto left = xge3d.billboardDefault()
+                left.position.x = c_float(-1)
+                left.position.z = c_float(-2)
+                auto right = left
+                right.position.x = c_float(1)
+
+                auto batch = xge3d.createBillboardBatch([left, right])
+                try
+                    auto red = xge3d.createTexture(1, 1, b"\xFF\0\0\xFF")
+                    try
+                        // 同一下标对应同一张公告板。null 让渲染器使用白色。
+                        array<Texture3D?> textures = [red, null]
+                        renderer.setBillboards(batch, textures)
+                    finally
+                        red.close()
+                    end
+                finally
+                    batch.close()
+                end
+
+                auto camera = xge3d.orthographicCamera(4, 2, 0.1, 10)
+                c_float[4] clear
+                clear[3] = c_float(1)
+                renderer.renderTo(scene, camera, target, clear)
+                auto pixels = readTargetRgba(target)
+                for column in [2, 6]
+                    int offset = (2 * 9 + column) * 4
+                    println(f"{pixels.byteAt(offset)},{pixels.byteAt(offset + 1)}")
+                end
+            finally
+                target.close()
+            end
+        finally
+            renderer.close()
+        end
+    finally
+        scene.close()
+    end
+end)

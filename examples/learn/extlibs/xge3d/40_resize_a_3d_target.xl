@@ -1,0 +1,35 @@
+// xl run examples/learn/extlibs/xge3d/40_resize_a_3d_target.xl
+// 需要启用三维的 XGE3D 3.0.0 和桌面 OpenGL。程序运行一个帧回调后退出。
+// 预期输出 3x2、24。
+// 把新的高度设为 3，预测读回的缓冲区长度。
+
+import xge3d
+from "./desktop_frame.xl" import drawDesktopFrame, readTargetRgba
+
+drawDesktopFrame("Resize 3D target", func()
+    auto scene = xge3d.createScene()
+    try
+        auto renderer = xge3d.createRenderer()
+        try
+            auto target = xge3d.createRenderTarget(1, 1)
+            try
+                target.resize(3, 2)
+                auto width, height = target.size()
+                auto camera = xge3d.orthographicCamera(c_float(width), c_float(height), 0.1, 10)
+                c_float[4] clear
+                clear[3] = c_float(1)
+                renderer.renderTo(scene, camera, target, clear)
+                // 按目标返回的当前尺寸分配读回存储。
+                auto pixels = readTargetRgba(target)
+                println(f"{int(width)}x{int(height)}")
+                println(pixels.toBytes().length)
+            finally
+                target.close()
+            end
+        finally
+            renderer.close()
+        end
+    finally
+        scene.close()
+    end
+end)

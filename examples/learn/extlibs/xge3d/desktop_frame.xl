@@ -1,0 +1,30 @@
+// 公共的窗口与帧生命周期。每个课例只在自己的回调中创建和释放图形资源。
+import xge
+from xge3d import RenderTarget3D
+
+export func drawDesktopFrame(string title, func() draw)
+    xge.init(160, 120, title)
+    try
+        xge.run(func() as c_int
+            assert xge.begin() == xge.XGE_OK
+            try
+                draw()
+            finally
+                assert xge.nativeEnd() == xge.XGE_OK
+            end
+            // 正数让运行循环正常结束。
+            return c_int(1)
+        end)
+    finally
+        xge.setFrameCallback(null)
+        xge.unit()
+    end
+end
+
+export func readTargetRgba(RenderTarget3D target) as Buffer
+    auto width, height = target.size()
+    auto pixels = Buffer()
+    assert pixels.resize(int(width) * int(height) * 4)
+    target.readPixels(pixels)
+    return pixels
+end

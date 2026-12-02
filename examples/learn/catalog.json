@@ -5945,6 +5945,157 @@
         }
       },
       {
+        "path": "extlibs/xge3d/38_draw_an_empty_3d_frame.xl",
+        "title": "运行一次完整的三维帧回调",
+        "stdout": "0\n",
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/xge3d/39_read_rgba_from_a_3d_target.xl",
+        "title": "读回离屏目标的一行 RGBA",
+        "stdout": "8\n0000ffff0000ffff\n",
+        "files": [
+          "desktop_frame.xl"
+        ],
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/xge3d/40_resize_a_3d_target.xl",
+        "title": "调整离屏目标后按新尺寸读回图像",
+        "stdout": "3x2\n24\n",
+        "files": [
+          "desktop_frame.xl"
+        ],
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/xge3d/41_sample_a_render_target_as_a_texture.xl",
+        "title": "把一次离屏绘制的颜色用作后续纹理",
+        "stdout": "2\n255\n0\n",
+        "files": [
+          "desktop_frame.xl"
+        ],
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/xge3d/42_replace_a_billboard_submission.xl",
+        "title": "用新的公告板提交覆盖旧的提交",
+        "stdout": "4\n2\n",
+        "files": [
+          "desktop_frame.xl"
+        ],
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/xge3d/43_draw_particles_as_billboards.xl",
+        "title": "把粒子模拟直接提交为公告板",
+        "stdout": "6\n",
+        "files": [
+          "desktop_frame.xl"
+        ],
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/xge3d/44_draw_a_debug_line.xl",
+        "title": "通过读回像素确认调试线已绘制",
+        "stdout": "true\n",
+        "files": [
+          "desktop_frame.xl"
+        ],
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/xge3d/45_clear_queued_debug_lines.xl",
+        "title": "在渲染前清空调试绘制队列",
+        "stdout": "0\n",
+        "files": [
+          "desktop_frame.xl"
+        ],
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/xge3d/46_use_an_environment_as_the_sky.xl",
+        "title": "比较清屏颜色与天空环境像素",
+        "stdout": "255,0\n0,255\n",
+        "files": [
+          "desktop_frame.xl"
+        ],
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/xge3d/47_look_toward_two_cubemap_faces.xl",
+        "title": "转动相机并核对天空立方体的两个面",
+        "stdout": "255,0\n0,255\n",
+        "files": [
+          "desktop_frame.xl"
+        ],
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/xge3d/48_use_per_billboard_textures.xl",
+        "title": "分别为一批公告板指定纹理",
+        "stdout": "255,0\n255,255\n",
+        "files": [
+          "desktop_frame.xl"
+        ],
+        "extension": {
+          "name": "xge3d",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "graphics": "desktop"
+      },
+      {
         "path": "extlibs/xui/02_read_widget_world_position.xl",
         "title": "区分控件的局部坐标和视口坐标",
         "stdout": "5\n25\n18\n",

@@ -2,7 +2,7 @@
 
 [返回 XGE3D 课程](README.md)
 
-左列从 Windows 或 Linux 发行目录中的 `examples/xge3d/` 开始。各课使用启用三维功能的 XGE3D 3.0.0。坐标、模型和动画课使用固定 CPU 数据，模型回收课需要桌面 OpenGL。
+左列从 Windows 或 Linux 发行目录中的 `examples/xge3d/` 开始。各课使用启用三维功能的 XGE3D 3.0.0。坐标、模型和动画课使用固定 CPU 数据，渲染与模型回收课需要桌面 OpenGL。
 
 | 原版脚本 | 逐课入口 | 深入练习 |
 | --- | --- | --- |
@@ -19,7 +19,7 @@
 | `material_snapshot.xl` | [保留材质设定](15_retain_material_settings.xl)、[取回底色纹理](16_retain_base_color_texture.xl) | 原版在同一程序中读回材质设定和纹理。 |
 | `node_user_data.xl` | [保存节点应用数据](17_store_node_user_data.xl)、[选择是否克隆应用数据](18_clone_node_user_data.xl) | 原版还在关闭场景后使用取出的标签。 |
 | `scene_controls.xl` | [设置投影标志](19_set_node_shadow_flags.xl)、[分步删除子树](20_retire_subtree_with_node_budget.xl) | 原版还配置灯光和节点颜色。 |
-| `billboard_batch.xl` | [共享公告板批次](21_share_billboard_batch.xl) | 原版在窗口中用不同纹理渲染两张公告板。 |
+| `billboard_batch.xl` | [共享公告板批次](21_share_billboard_batch.xl)、[按公告板选择纹理](48_use_per_billboard_textures.xl) | 原版在窗口中以三角形统计核对整个批次。 |
 | `decode_budget.xl` | [读取共享解码配额](22_read_shared_decode_budget.xl) | 原版在关闭初始引用后更新配额。 |
 | `skin_palette.xl` | [比较关节移动前后的矩阵](23_capture_skin_joint_translation.xl) | 原版创建窗口，并在关闭场景后读取矩阵序列。 |
 | `model.xl` | [读取本地模型](24_read_a_local_model.xl)、[从字节加载](25_load_model_from_bytes.xl)、[查询选中的实例节点](26_look_up_a_selected_model_node.xl) | 原版使用解码配额加载模型并在窗口绘制。 |
@@ -30,3 +30,7 @@
 | `animation.xl` | [读取剪辑信息](33_read_clip_duration_and_tracks.xl)、[核对半秒关节平移](34_sample_a_playing_clip.xl)、[比较两种播放方式](35_compare_clip_loop_and_stop.xl) | 原版把单独文件的动作绑定到另一份骨架。 |
 | `terrain.xl` | [插值并缩放地形高度](36_sample_scaled_terrain_height.xl) | 原版还返回采样点的法线。 |
 | `model_retirement.xl` | [按预算回收模型](37_retire_model_with_an_operation_budget.xl) | 原版每帧推进一次回收。 |
+| `offscreen.xl` | [运行一帧](38_draw_an_empty_3d_frame.xl)、[读回 RGBA](39_read_rgba_from_a_3d_target.xl)、[调整目标尺寸](40_resize_a_3d_target.xl)、[把颜色附件用作纹理](41_sample_a_render_target_as_a_texture.xl) | 原版将离屏颜色附件直接用于窗口里的公告板。 |
+| `billboards.xl` | [替换公告板提交](42_replace_a_billboard_submission.xl)、[直接提交粒子](43_draw_particles_as_billboards.xl) | 原版将模拟更新和一次粒子绘制放在一起。 |
+| `debug_draw.xl` | [验证调试线](44_draw_a_debug_line.xl)、[清空调试命令](45_clear_queued_debug_lines.xl) | 原版也读取渲染器的 CPU 耗时。 |
+| `environment.xl` | [比较清屏和天空像素](46_use_an_environment_as_the_sky.xl)、[辨认立方体的面顺序](47_look_toward_two_cubemap_faces.xl) | 原版用六个同色面组成天空立方体。 |

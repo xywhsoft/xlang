@@ -1,0 +1,51 @@
+// xl run examples/learn/extlibs/xge3d/47_look_toward_two_cubemap_faces.xl
+// 需要启用三维的 XGE3D 3.0.0 和桌面 OpenGL。程序运行一个帧回调后退出。
+// 预期输出 255,0、0,255。
+// 交换两个面的红蓝通道，再核对各个朝向读回的结果。
+
+import xge3d
+from "./desktop_frame.xl" import drawDesktopFrame, readTargetRgba
+
+drawDesktopFrame("Sky face order", func()
+    // 前两组像素分别是 +X 和 -X。其余四个面都为黑色。
+    auto faces = Buffer()
+    faces.append(b"\xFF\0\0\xFF")
+    faces.append(b"\0\0\xFF\xFF")
+    for face in range(4)
+        faces.append(b"\0\0\0\xFF")
+    end
+    auto environment = xge3d.createEnvironment(1, faces)
+    try
+        auto scene = xge3d.createScene()
+        try
+            auto renderer = xge3d.createRenderer()
+            try
+                auto target = xge3d.createRenderTarget(5, 5)
+                try
+                    auto options = xge3d.frameOptionsDefault()
+                    auto camera = xge3d.perspectiveCamera(1, 1, 0.1, 10)
+                    auto eye = xge3d.Xge3dVec3()
+                    auto up = xge3d.Xge3dVec3()
+                    up.y = c_float(1)
+                    for direction in [1, -1]
+                        auto look = xge3d.Xge3dVec3()
+                        look.x = c_float(direction)
+                        camera.view = xge3d.viewLookAt(eye, look, up)
+                        renderer.renderFrame(scene, camera, options, target, environment)
+                        auto pixels = readTargetRgba(target)
+                        int center = (2 * 5 + 2) * 4
+                        println(f"{pixels.byteAt(center)},{pixels.byteAt(center + 2)}")
+                    end
+                finally
+                    target.close()
+                end
+            finally
+                renderer.close()
+            end
+        finally
+            scene.close()
+        end
+    finally
+        environment.close()
+    end
+end)

@@ -1,0 +1,47 @@
+// xl run examples/learn/extlibs/xge3d/46_use_an_environment_as_the_sky.xl
+// 需要启用三维的 XGE3D 3.0.0 和桌面 OpenGL。程序运行一个帧回调后退出。
+// 预期输出 255,0、0,255。
+// 把环境的六个面改为青色，验证蓝色通道保持 255，再输出绿色通道。
+
+import xge3d
+from "./desktop_frame.xl" import drawDesktopFrame, readTargetRgba
+
+drawDesktopFrame("Solid sky", func()
+    auto faces = Buffer()
+    for face in range(6)
+        faces.append(b"\0\0\xFF\xFF")
+    end
+
+    auto environment = xge3d.createEnvironment(1, faces)
+    try
+        auto scene = xge3d.createScene()
+        try
+            auto renderer = xge3d.createRenderer()
+            try
+                auto target = xge3d.createRenderTarget(5, 5)
+                try
+                    auto camera = xge3d.perspectiveCamera(1, 1, 0.1, 10)
+                    auto options = xge3d.frameOptionsDefault()
+                    options.clear_color[0] = c_float(1)
+                    options.clear_color[3] = c_float(1)
+                    renderer.renderFrame(scene, camera, options, target)
+                    auto clear = readTargetRgba(target)
+                    println(f"{clear.byteAt(0)},{clear.byteAt(2)}")
+
+                    // 第二次使用同一个目标。空场景的像素改为由天空环境填充。
+                    renderer.renderFrame(scene, camera, options, target, environment)
+                    auto sky = readTargetRgba(target)
+                    println(f"{sky.byteAt(0)},{sky.byteAt(2)}")
+                finally
+                    target.close()
+                end
+            finally
+                renderer.close()
+            end
+        finally
+            scene.close()
+        end
+    finally
+        environment.close()
+    end
+end)
