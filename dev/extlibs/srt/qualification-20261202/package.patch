@@ -1,0 +1,500 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -21 +21 @@
+-    <p>支持 SRT 与常用 WebVTT cue、ID 和设置文本；C 与 XLang 共享 XRT 值模型。完整 AOT 发布验收仍受共享链接问题阻断。</p>
++    <p>支持 SRT 与常用 WebVTT cue、ID 和设置文本；可直接从 XLang 的数组字面量或 C 的 XRT 值构建字幕，无需先解析一份文本。</p>
+@@ -25 +25 @@
+-    <p>2026-10-30：build/buildVtt/formatTime 改为拥有型字符串直接返回，C 头明确 char*；机器 ABI、算法和所有权不变。旧 takeCstr 已直接接管，因此不声称减少复制或分配。新增 C/XL 各 22 组固定预算、六条实际生成声明及 normalize 双语黄金例；默认门禁保留原语言数组正例，整包仍受 M1 投影阻断。当前范围与证据见 README 和根目录台账。</p>
++    <p>2026-12-02：构建器直接借用 cue 和文本行，不再复制整棵输入。返回字符串仍由调用方独立持有。Windows 和 Linux x64 均通过完整包级测试，包括原语言数组正例、C/XLang 双语对照及独立编译运行。API 和 C ABI 不变。</p>
+@@ -35 +35 @@
+-var cues = srt.parse("1\n00:00:01,000 --&gt; 00:00:02,000\n你好\n\n")
++var cues = [{"startMs": 1000, "endMs": 2000, "lines": ["你好"]}]
+@@ -37 +37 @@ print(srt.buildVtt(cues))</code></pre>
+-    <p>WebVTT 的 NOTE（含空格或 tab 注释）、STYLE 和 REGION 块会跳过，但其中含有 <code>--&gt;</code> 时拒绝输入；STYLE 和 REGION 只能位于首个 cue 之前，NOTE 可位于 cue 后。解析与生成均要求有效 UTF-8 和 LF/CRLF 换行；孤立回车会被拒绝。WebVTT cue 正文与设置中的额外 <code>--&gt;</code> 被拒绝，生成器还拒绝与控制块冲突或含 <code>--&gt;</code> 的 cue ID。cue 起点不得倒退（允许相等），非空 ID 必须唯一；解析和生成均验证。普通 SRT 不受这些 WebVTT 限制。C 时间参数与结果使用 <code>int64_t</code>。Windows C/XLang 包级门禁和 Linux C sanitizer、XLang 边界及双语范例逐字节对照已通过；完整 AOT 仍受主线缺符号阻断。样式和 cue 标记不作解释；详见包内 README 的支持范围、C 所有权与测试记录。</p>
++    <p>WebVTT 的 NOTE（含空格或 tab 注释）、STYLE 和 REGION 块会跳过，但其中含有 <code>--&gt;</code> 时拒绝输入；STYLE 和 REGION 只能位于首个 cue 之前，NOTE 可位于 cue 后。解析与生成均要求有效 UTF-8；解析接受 LF/CRLF，拒绝孤立回车。WebVTT cue 正文与设置中的额外 <code>--&gt;</code> 被拒绝，生成器还拒绝与控制块冲突或含 <code>--&gt;</code> 的 cue ID。cue 起点不得倒退（允许相等），非空 ID 必须唯一；解析和生成均验证。普通 SRT 不受这些 WebVTT 限制。C 时间参数与结果使用 <code>int64_t</code>。样式和 cue 标记不作解释；详见包内 README 的支持范围、C 所有权与测试记录。</p>
+diff --git a/examples/normalize_c.c b/examples/normalize_c.c
+--- a/examples/normalize_c.c
++++ b/examples/normalize_c.c
+@@ -3,0 +4 @@
++#include "../include/srt_wire_profile.h"
+diff --git a/include/srt_wire_profile.h b/include/srt_wire_profile.h
+new file mode 100644
+--- /dev/null
++++ b/include/srt_wire_profile.h
+@@ -0,0 +1,5 @@
++/* 单文件 C 消费者提供共享读取实现；分离链接由测试运行对象提供。 */
++#ifndef XL_VALUE_READ_WIRE_ONLY
++#define XL_VALUE_READ_WIRE_ONLY
++#define XL_VALUE_READ_WIRE_IMPLEMENTATION
++#endif
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -3 +3,33 @@
+-## 当前验证（2026-10-30）
++## 当前验证（2026-12-02）
++
++`build` 和 `buildVtt` 直接读取调用方的 cue 数组、字典和文本行，
++接受语言字面量、类型化文本数组及解析出来的 XRT 值。读取期间只借用
++这些数据，不生成整棵输入快照。返回文本仍独立分配；WebVTT ID 去重
++仍需维护键集合。公开 API、C ABI 和错误分类不变。
++
++```xlang
++import srt
++var cues = [{"startMs": 0, "endMs": 1000, "lines": ["你好"]}]
++print(srt.buildVtt(cues))
++```
++
++同一批 64 条 cue，Windows 的构建调用由预算 694 降至 13；新预算 13
++在两平台 JIT/独立程序中一致。这是故障注入计数，不是耗时。原语言
++数组最小源、六生成原型、原 C 边界、双语输出及新借用失败后重试均
++通过。Windows 63、Linux 65 个阶段各含 15 个独立程序；Linux C 还
++启用 ASan/UBSan/泄漏检查。下文旧阻断及命令来自历史记录。
++
++从仓库根运行：
++
++```powershell
++./release/win_x64/xl.exe run release/win_x64/extlibs/srt/examples/normalize.xl
++./release/win_x64/xl.exe run release/win_x64/extlibs/srt/examples/normalize_c.c
++powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/srt/test/check.ps1
++```
++
++Linux 使用 `release/linux_x64/xl` 和同平台示例目录；完整门禁用
++`bash release/linux_x64/extlibs/srt/test/check.sh`，需要 GCC、Python 3。
++纯 C 独立编译参照 `examples/normalize_c.c` 与门禁中的实际链接命令，
++共用公开读取接口的 C 实现，不需要链接语言 DLL。
++
++## 历史验证（2026-10-30）
+@@ -126 +158 @@ XLang 与双语对照通过。完整 AOT 仍受共享缺符号阻断，不据此
+-- XLang：`release/examples/extlibs/srt.xl`；与 C 同输出：`release/examples/extlibs/srt_pair.xl` 和 `release/examples/extlibs/srt_c.c`
++- XLang：`release/<平台>/examples/extlibs/data_format/srt.xl`；同目录的 `srt_pair.xl` 和 `srt_c.c` 是固定输出的 C/XLang 对照。
+@@ -130,3 +162,3 @@ XLang 与双语对照通过。完整 AOT 仍受共享缺符号阻断，不据此
+-- C 边界：`release/extlibs/srt/test/test_srt.c`
+-- XLang 边界：`release/extlibs/srt/test/boundaries.xl`、`test/cases/extlib_srt.xl`
+-- 分配失败：`release/extlibs/srt/test/allocations.xl`；逐个注入前 32 个分配点，核对四条公开解析/生成路径的 `MemoryError` 分类、成功恢复和语义往返。
++- C 边界：包内 `test/test_srt.c`。
++- XLang 边界：包内 `test/boundaries.xl`、`test/build_views.xl` 和中央 `test/cases/extlib_srt.xl`。
++- 分配失败：包内 `test/allocations.xl` 逐个注入前 32 个分配点，核对四条公开解析/生成路径的 `MemoryError` 分类、成功恢复和语义往返。`test/build_costs.xl` 单独扫固定批量构建调用直到首个成功。
+@@ -134 +166 @@ XLang 与双语对照通过。完整 AOT 仍受共享缺符号阻断，不据此
+-在 `release` 执行 `xl run extlibs/srt/test/boundaries.xl`；在仓库根目录执行 `powershell -NoProfile -ExecutionPolicy Bypass -File tools/run_extlib_c.ps1 -Package srt -Source release/extlibs/srt/test/test_srt.c`。验证覆盖严格时间戳、CRLF、WebVTT ID/设置往返、异常、超过旧固定缓冲长度的文本及独立结果。
++在对应平台发布目录执行 `xl run extlibs/srt/test/boundaries.xl`；Windows 仓库根运行 `powershell -NoProfile -ExecutionPolicy Bypass -File tools/run_extlib_c.ps1 -Package srt -Source release/win_x64/extlibs/srt/test/test_srt.c` 可只复验 C 边界。验证覆盖严格时间戳、CRLF、WebVTT ID/设置往返、异常、超过旧固定缓冲长度的文本及独立结果。
+diff --git a/src/srt.xl b/src/srt.xl
+--- a/src/srt.xl
++++ b/src/srt.xl
+@@ -1,2 +0,0 @@
+-// Explicit language-data to XRT wire-data boundary; one owned projection per native call.
+-extern "xl6ForeignDataSnapshotV1" func __srt_wire_data(var value) as var
+@@ -32 +30 @@ export func build(var cues) as string
+-    return __srt_build(__srt_wire_data(cues))
++    return __srt_build(cues)
+@@ -37 +35 @@ export func buildVtt(var cues) as string
+-    return __srt_build_vtt(__srt_wire_data(cues))
++    return __srt_build_vtt(cues)
+diff --git a/srt_native.c b/srt_native.c
+--- a/srt_native.c
++++ b/srt_native.c
+@@ -16,0 +17,5 @@
++#ifdef XL_VALUE_READ_WIRE_ONLY
++#include "../_common/xl_value_read_wire.h"
++#else
++#include <xl_value_read.h>
++#endif
+@@ -296,11 +301,2 @@ xvalue *xsrt_parse_vtt_n(const char *text, size_t size) {
+-static xvalue *xsrt_field(xvalue *object, const char *name) {
+-    int64 i, count;
+-    size_t size = strlen(name);
+-    if (object == NULL || xrtValueType(object) != XVALUE_OBJECT) return NULL;
+-    count = xrtValueCount(object);
+-    for (i = 0; i < count; ++i) {
+-        xstrview key;
+-        xvalue *value = xrtValueObjectAt(object, i, &key);
+-        if (key.Size == size && memcmp(key.Data, name, size) == 0) return value;
+-    }
+-    return NULL;
++static int xsrt_present(XL_ValueBorrowV1 value) {
++    return value.ref != NULL || value.kind != XVALUE_NULL;
+@@ -309,4 +305,5 @@ static xvalue *xsrt_field(xvalue *object, const char *name) {
+-static int xsrt_integer(xvalue *cue, const char *name, int64_t *out) {
+-    xvalue *value = xsrt_field(cue, name);
+-    return value != NULL && xrtValueType(value) == XVALUE_INT &&
+-           xrtValueGetInt(value, out) && *out >= 0;
++static int xsrt_integer(const XL_ValueReadV1 *cue, xstrview name, int64_t *out) {
++    XL_ValueBorrowV1 value = xlValueReadFindV1(cue, name);
++    if (value.kind != XVALUE_INT || value.data.integer < 0 || xrtGetError()) return 0;
++    *out = value.data.integer;
++    return 1;
+@@ -333,2 +330 @@ static int xsrt_format(xbuffer *buffer, int64_t ms, char separator) {
+-static int xsrt_optional(xbuffer *buffer, xvalue *cue, const char *name, const char *suffix) {
+-    xvalue *value = xsrt_field(cue, name);
++static int xsrt_optional(xbuffer *buffer, XL_ValueBorrowV1 value, int isId) {
+@@ -337,2 +333,2 @@ static int xsrt_optional(xbuffer *buffer, xvalue *cue, const char *name, const c
+-    if (value == NULL) return 1;
+-    if (xrtValueType(value) != XVALUE_STRING || !xrtValueGetString(value, &view)) return 0;
++    if (value.kind != XVALUE_STRING) return 0;
++    view = value.data.text;
+@@ -340 +336 @@ static int xsrt_optional(xbuffer *buffer, xvalue *cue, const char *name, const c
+-    if (strcmp(name, "id") == 0 && xsrt_vtt_control((XsrtLine){view.Data, view.Size})) return 0;
++    if (isId && xsrt_vtt_control((XsrtLine){view.Data, view.Size})) return 0;
+@@ -344 +340,2 @@ static int xsrt_optional(xbuffer *buffer, xvalue *cue, const char *name, const c
+-    return xsrt_append(buffer, view.Data, view.Size) && xsrt_literal(buffer, suffix);
++    return (isId || xsrt_literal(buffer, " ")) && xsrt_append(buffer, view.Data, view.Size) &&
++           (!isId || xsrt_literal(buffer, "\n"));
+@@ -349 +346,2 @@ static char *xsrt_build_cues(xvalue *cues, int vtt) {
+-    xbuffer buffer;
++    xbuffer buffer = {0};
++    XL_ValueReadV1 rows = {0}, cue = {0}, lines = {0};
+@@ -350,0 +349 @@ static char *xsrt_build_cues(xvalue *cues, int vtt) {
++    char *result = NULL;
+@@ -352 +350,0 @@ static char *xsrt_build_cues(xvalue *cues, int vtt) {
+-    int64 count, i;
+@@ -354,7 +352,7 @@ static char *xsrt_build_cues(xvalue *cues, int vtt) {
+-    if (cues == NULL || xrtValueType(cues) != XVALUE_ARRAY) goto invalid;
+-    if (!xrtBufferInit(&buffer)) return NULL;
+-    if (vtt && !xsrt_literal(&buffer, "WEBVTT\n\n")) goto fail;
+-    count = xrtValueCount(cues);
+-    for (i = 0; i < count; ++i) {
+-        xvalue *cue = xrtValueArrayAt(cues, i);
+-        xvalue *lines = xsrt_field(cue, "lines");
++    if (!xlValueReadBeginV1(xlValueBorrowV1(cues), &rows) || rows.kind != XVALUE_ARRAY) {
++        if (xrtErrorKind(xrtGetError()) != XERR_MEMORY) xsrt_error("cues must be an array");
++        goto cleanup;
++    }
++    if (vtt && !xsrt_literal(&buffer, "WEBVTT\n\n")) goto cleanup;
++    for (size_t i = 0; i < rows.count; ++i) {
++        XL_ValueBorrowV1 item = xlValueReadAtV1(&rows, i, NULL);
+@@ -362 +359,0 @@ static char *xsrt_build_cues(xvalue *cues, int vtt) {
+-        int64 j, lineCount;
+@@ -365,3 +362,3 @@ static char *xsrt_build_cues(xvalue *cues, int vtt) {
+-        if (lines == NULL || xrtValueType(lines) != XVALUE_ARRAY ||
+-            !xsrt_integer(cue, "startMs", &start) ||
+-            !xsrt_integer(cue, "endMs", &end) ||
++        if (xrtGetError() || !xlValueReadBeginV1(item, &cue) || cue.kind != XVALUE_OBJECT ||
++            !xsrt_integer(&cue, XRT_STR_LITERAL("startMs"), &start) ||
++            !xsrt_integer(&cue, XRT_STR_LITERAL("endMs"), &end) ||
+@@ -368,0 +366,2 @@ static char *xsrt_build_cues(xvalue *cues, int vtt) {
++        XL_ValueBorrowV1 body = xlValueReadFindV1(&cue, XRT_STR_LITERAL("lines"));
++        if (xrtGetError() || !xlValueReadBeginV1(body, &lines) || lines.kind != XVALUE_ARRAY) goto bad_buffer;
+@@ -371,6 +370,5 @@ static char *xsrt_build_cues(xvalue *cues, int vtt) {
+-            xvalue *idValue;
+-            if (!xsrt_optional(&buffer, cue, "id", "\n")) goto bad_buffer;
+-            idValue = xsrt_field(cue, "id");
+-            if (idValue != NULL) {
+-                xstrview key;
+-                if (!xrtValueGetString(idValue, &key)) goto bad_buffer;
++            XL_ValueBorrowV1 id = xlValueReadFindV1(&cue, XRT_STR_LITERAL("id"));
++            if (xrtGetError()) goto bad_buffer;
++            if (xsrt_present(id)) {
++                if (!xsrt_optional(&buffer, id, 1)) goto bad_buffer;
++                xstrview key = id.data.text;
+@@ -379 +377 @@ static char *xsrt_build_cues(xvalue *cues, int vtt) {
+-                    if (seenIds == NULL) goto fail;
++                    if (seenIds == NULL) goto cleanup;
+@@ -382 +380 @@ static char *xsrt_build_cues(xvalue *cues, int vtt) {
+-                if (!xrtValueObjectSetNew(seenIds, key, xrtValueBool(true))) goto fail;
++                if (!xrtValueObjectSetNew(seenIds, key, xrtValueBool(true))) goto cleanup;
+@@ -385,2 +383,2 @@ static char *xsrt_build_cues(xvalue *cues, int vtt) {
+-            n = snprintf(index, sizeof(index), "%lld\n", (long long)(i + 1));
+-            if (n <= 0 || !xsrt_append(&buffer, index, (size_t)n)) goto fail;
++            n = snprintf(index, sizeof(index), "%llu\n", (unsigned long long)(i + 1));
++            if (n <= 0 || (size_t)n >= sizeof(index) || !xsrt_append(&buffer, index, (size_t)n)) goto cleanup;
+@@ -390,4 +388,4 @@ static char *xsrt_build_cues(xvalue *cues, int vtt) {
+-            !xsrt_format(&buffer, end, vtt ? '.' : ',')) goto fail;
+-        if (vtt && xsrt_field(cue, "settings")) {
+-            if (!xsrt_literal(&buffer, " ") ||
+-                !xsrt_optional(&buffer, cue, "settings", "")) goto bad_buffer;
++            !xsrt_format(&buffer, end, vtt ? '.' : ',')) goto cleanup;
++        if (vtt) {
++            XL_ValueBorrowV1 settings = xlValueReadFindV1(&cue, XRT_STR_LITERAL("settings"));
++            if (xrtGetError() || (xsrt_present(settings) && !xsrt_optional(&buffer, settings, 0))) goto bad_buffer;
+@@ -395,4 +393,3 @@ static char *xsrt_build_cues(xvalue *cues, int vtt) {
+-        if (!xsrt_literal(&buffer, "\n")) goto fail;
+-        lineCount = xrtValueCount(lines);
+-        for (j = 0; j < lineCount; ++j) {
+-            xvalue *item = xrtValueArrayAt(lines, j);
++        if (!xsrt_literal(&buffer, "\n")) goto cleanup;
++        for (size_t j = 0; j < lines.count; ++j) {
++            XL_ValueBorrowV1 line = xlValueReadAtV1(&lines, j, NULL);
+@@ -401,2 +398,2 @@ static char *xsrt_build_cues(xvalue *cues, int vtt) {
+-            if (item == NULL || xrtValueType(item) != XVALUE_STRING ||
+-                !xrtValueGetString(item, &view)) goto bad_buffer;
++            if (xrtGetError() || line.kind != XVALUE_STRING) goto bad_buffer;
++            view = line.data.text;
+@@ -409 +406 @@ static char *xsrt_build_cues(xvalue *cues, int vtt) {
+-                !xsrt_literal(&buffer, "\n")) goto fail;
++                !xsrt_literal(&buffer, "\n")) goto cleanup;
+@@ -411 +408,3 @@ static char *xsrt_build_cues(xvalue *cues, int vtt) {
+-        if (!xsrt_literal(&buffer, "\n")) goto fail;
++        /* 文本只在借用期间读取；同一行数组可被后续 cue 重用。 */
++        if (!xlValueReadEndV1(&lines) || !xlValueReadEndV1(&cue) ||
++            !xsrt_literal(&buffer, "\n")) goto cleanup;
+@@ -414,3 +413,2 @@ static char *xsrt_build_cues(xvalue *cues, int vtt) {
+-    if (!xrtBufferAppendByte(&buffer, 0)) goto fail;
+-    xrtValueRelease(seenIds);
+-    return (char *)xrtBufferTake(&buffer, NULL, NULL);
++    if (xrtBufferAppendByte(&buffer, 0)) result = (char *)xrtBufferTake(&buffer, NULL, NULL);
++    goto cleanup;
+@@ -421,7 +419,13 @@ bad_buffer:
+-fail:
+-    xrtValueRelease(seenIds);
+-    xrtBufferUnit(&buffer);
+-    return NULL;
+-invalid:
+-    xsrt_error("cues must be an array");
+-    return NULL;
++cleanup:
++    {
++        /* 从内到外解除借用，清理不能覆盖原始格式或分配错误。 */
++        xerror *failure = xrtTakeError();
++        bool ended = xlValueReadEndV1(&lines);
++        if (!xlValueReadEndV1(&cue)) ended = false;
++        if (!xlValueReadEndV1(&rows)) ended = false;
++        xrtValueRelease(seenIds);
++        xrtBufferUnit(&buffer);
++        if (!ended) { xrtFree(result); result = NULL; }
++        if (failure) { xrtClearError(); xrtSetErrorTake(failure); }
++    }
++    return result;
+diff --git a/test/build_costs.xl b/test/build_costs.xl
+new file mode 100644
+--- /dev/null
++++ b/test/build_costs.xl
+@@ -0,0 +1,34 @@
++import srt
++
++extern "xrtMemDebugFailAfter" func failAfter(uint64 count) as c_bool
++extern "xrtMemDebugFailTriggered" func failTriggered() as c_bool
++extern "xrtMemDebugFailClear" func failClear()
++
++// 对同一份 cue 树测量整条公开调用路径，不计构造输入的分配。
++var cues = []
++for i in range(64)
++    cues.append({"startMs": i * 1000, "endMs": (i + 1) * 1000, "lines": ["Hello"]})
++end
++string expected = srt.build(cues)
++assert srt.parse(expected).length == 64
++
++int firstSuccess = -1
++for budget in range(4096)
++    bool caught = false
++    assert failAfter(uint64(budget))
++    try
++        srt.build(cues)
++    catch MemoryError e
++        caught = true
++    end
++    bool triggered = failTriggered()
++    failClear()
++    assert caught == triggered, "allocation failure must propagate"
++    if not triggered then
++        firstSuccess = budget
++        break
++    end
++end
++assert firstSuccess >= 0, "expected a successful allocation budget"
++assert srt.build(cues) == expected, "borrow scopes must close on allocation failure"
++println("srt build allocation threshold: ", firstSuccess)
+diff --git a/test/build_views.xl b/test/build_views.xl
+new file mode 100644
+--- /dev/null
++++ b/test/build_views.xl
+@@ -0,0 +1,29 @@
++import srt
++
++// 复用同一份类型化文本；读取失败后仍能修正嵌套数据并重试。
++array<string> lines = ["Hello", "你好"]
++var cues = [
++    {"id": "first", "startMs": 0, "endMs": 1000, "lines": lines},
++    {"id": "second", "startMs": 1000, "endMs": 2000, "lines": lines}
++]
++string initial = srt.buildVtt(cues)
++assert initial.contains("Hello\n你好\n\nsecond\n")
++assert srt.buildVtt(srt.parseVtt(initial)) == initial
++
++for body in ["bad --> line", "bad\rline", "bad\0line"]
++    cues[1]["lines"] = ["Hello", body]
++    bool rejected = false
++    try
++        srt.buildVtt(cues)
++    catch ValueError e
++        rejected = true
++    end
++    assert rejected, "invalid second cue"
++    cues[1]["lines"] = lines
++    assert srt.buildVtt(cues) == initial, "recover with the same cue tree"
++end
++
++assert srt.build([]) == ""
++assert srt.buildVtt([]) == "WEBVTT\n\n"
++assert srt.build([{"startMs": 0, "endMs": 1000, "lines": []}]) == "1\n00:00:00,000 --> 00:00:01,000\n\n"
++println("srt borrowed cue views: PASS")
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -1 +1 @@
+-﻿param([switch]$SkipAot)
++param([switch]$SkipAot,[string]$WorkRoot='')
+@@ -4,3 +4,4 @@ $ErrorActionPreference='Stop'
+-$root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
+-$pkg='release/extlibs/srt'
+-$workRoot=Join-Path $root 'build/test'
++$root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
++$pkg='release/win_x64/extlibs/srt'
++if(!$WorkRoot){$WorkRoot=Join-Path $root 'build/test'}
++$workRoot=[IO.Path]::GetFullPath($WorkRoot)
+@@ -13 +14 @@ if($cmd){$cc=$cmd.Source}
+-$xl=Join-Path $root 'release/xl.exe'
++$xl=Join-Path $root 'release/win_x64/xl.exe'
+@@ -17,2 +18,3 @@ $inputs=[ordered]@{}
+-$environment=@{XLANG_PACKAGE_PATH=Join-Path $root 'release/extlibs'}
+-$flags=@('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt',"-I$pkg/include")
++$environment=@{XLANG_PACKAGE_PATH=Join-Path $root 'release/win_x64/extlibs';TMP=$work;TEMP=$work}
++$flags=@('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/win_x64/include',"-I$pkg/include")
++$wireFlags=$flags+@('-DXL_VALUE_READ_WIRE_ONLY')
+@@ -23 +25,3 @@ function Paths {
+-    foreach($p in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/xl.exe','release/xlc.dll',
++    foreach($p in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/win_x64/xl.exe','release/win_x64/xl.dll','release/win_x64/xlc.dll',
++        'release/win_x64/include/xl_value_read.h','release/win_x64/extlibs/_common/xl_value_read_wire.h',
++        'dev/extlib_blockers/srt_build_var_array_projection.xl',
+@@ -25,2 +29,2 @@ function Paths {
+-        'test/cases/extlib_srt.xl','release/examples/extlibs/srt.xl','release/examples/extlibs/srt_pair.xl',
+-        'release/examples/extlibs/srt_c.c')){Join-Path $root $p}
++        'test/cases/extlib_srt.xl','release/win_x64/examples/extlibs/data_format/srt.xl','release/win_x64/examples/extlibs/data_format/srt_pair.xl',
++        'release/win_x64/examples/extlibs/data_format/srt_c.c')){Join-Path $root $p}
+@@ -54 +58 @@ try {
+-    $null=Run 'native build' $cc ($flags+@('-c',"$pkg/srt_native.c",'-o',$native))
++    $null=Run 'native build' $cc ($wireFlags+@('-c',"$pkg/srt_native.c",'-o',$native))
+@@ -62 +66 @@ try {
+-    $null=Run 'C budget build' $cc ($flags+@('-DNDEBUG',$budgetSource,$runtime)+$links+@('-o',$budget))
++    $null=Run 'C budget build' $cc ($wireFlags+@('-DNDEBUG',$budgetSource,$runtime)+$links+@('-o',$budget))
+@@ -76,0 +81 @@ try {
++    if($generated.Contains('xl6ForeignDataSnapshotV1(')){throw 'Subtitle construction must not snapshot the cue tree'}
+@@ -86 +91 @@ try {
+-    $legacyC='release/examples/extlibs/srt_c.c'
++    $legacyC='release/win_x64/examples/extlibs/data_format/srt_c.c'
+@@ -89 +94 @@ try {
+-    if((Run 'legacy bilingual JIT' $xl @('run','release/examples/extlibs/srt_pair.xl')) -cne $legacy){throw 'Legacy bilingual differs'}
++    if((Run 'legacy bilingual JIT' $xl @('run','release/win_x64/examples/extlibs/data_format/srt_pair.xl')) -cne $legacy){throw 'Legacy bilingual differs'}
+@@ -92 +97 @@ try {
+-    $null=Run 'normalize C build' $cc ($flags+@('-DNDEBUG',$example,$runtime)+$links+@('-o',$cExample))
++    $null=Run 'normalize C build' $cc ($wireFlags+@('-DNDEBUG',$example,$runtime)+$links+@('-o',$cExample))
+@@ -101 +106 @@ try {
+-        foreach($input in @($budgetSource,$owned,$probe,$language,$example,$legacyC,'release/examples/extlibs/srt_pair.xl')){
++        foreach($input in @($budgetSource,$owned,$probe,$language,$example,$legacyC,'release/win_x64/examples/extlibs/data_format/srt_pair.xl')){
+@@ -108 +113 @@ try {
+-            elseif(($input -eq $legacyC -or $input -eq 'release/examples/extlibs/srt_pair.xl') -and $text -cne $legacy){throw 'Legacy AOT differs'}
++            elseif(($input -eq $legacyC -or $input -eq 'release/win_x64/examples/extlibs/data_format/srt_pair.xl') -and $text -cne $legacy){throw 'Legacy AOT differs'}
+@@ -113,3 +118,9 @@ try {
+-    foreach($input in @('test/cases/extlib_srt.xl',"$pkg/test/boundaries.xl","$pkg/test/allocations.xl",$core,'release/examples/extlibs/srt.xl')){
+-        $null=Run "$input complete JIT" $xl @('run',$input)
+-        if(!$SkipAot){$target=Join-Path $work 'complete.exe';$null=Run "$input complete build" $xl @('build',$input,'-o',$target);$null=Run "$input complete AOT" $target @()}
++    foreach($input in @('test/cases/extlib_srt.xl','dev/extlib_blockers/srt_build_var_array_projection.xl',
++        "$pkg/test/boundaries.xl","$pkg/test/allocations.xl","$pkg/test/build_views.xl","$pkg/test/build_costs.xl",
++        $core,'release/win_x64/examples/extlibs/data_format/srt.xl')){
++        $jit=Run "$input complete JIT" $xl @('run',$input)
++        if($input.EndsWith('/build_costs.xl') -and ($jit -notmatch '^srt build allocation threshold: +(\d+)$' -or [int]$Matches[1] -gt 24)){throw 'Cue construction allocated too many buffers'}
++        if(!$SkipAot){
++            $target=Join-Path $work 'complete.exe';$null=Run "$input complete build" $xl @('build',$input,'-o',$target)
++            if((Run "$input complete AOT" $target @()) -cne $jit){throw "JIT/AOT output differs: $input"}
++        }
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -3 +3 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -6 +6 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/xlang-srt-XXXXXX")
+-pkg=release/extlibs/srt
++pkg=release/linux_x64/extlibs/srt
+@@ -11,2 +11,4 @@ paths() {
+-    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxlc.so test/cases/extlib_srt.xl \
+-        release/examples/extlibs/srt.xl release/examples/extlibs/srt_pair.xl release/examples/extlibs/srt_c.c
++    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so \
++        release/linux_x64/include/xl_value_read.h release/linux_x64/extlibs/_common/xl_value_read_wire.h \
++        test/cases/extlib_srt.xl dev/extlib_blockers/srt_build_var_array_projection.xl \
++        release/linux_x64/examples/extlibs/data_format/srt.xl release/linux_x64/examples/extlibs/data_format/srt_pair.xl release/linux_x64/examples/extlibs/data_format/srt_c.c
+@@ -41 +43 @@ run() {
+-export PYTHONDONTWRITEBYTECODE=1 XLANG_PACKAGE_PATH="$root/release/extlibs"
++export PYTHONDONTWRITEBYTECODE=1 XLANG_PACKAGE_PATH="$root/release/linux_x64/extlibs"
+@@ -43,2 +45,2 @@ run 10 "$cc" --version
+-run 10 "$python" -c 'import json,sys; assert sorted(json.load(open("release/extlibs/srt/xlang.package.json"))["artifact"]["xrtModules"])==["XRT_MODULE_BUFFER","XRT_MODULE_UNICODE","XRT_MODULE_VALUE_CONTAINER"]; print(sys.version)'
+-flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -I"$pkg/include"
++run 10 "$python" -c 'import json,sys; assert sorted(json.load(open("release/linux_x64/extlibs/srt/xlang.package.json"))["artifact"]["xrtModules"])==["XRT_MODULE_BUFFER","XRT_MODULE_UNICODE","XRT_MODULE_VALUE_CONTAINER"]; print(sys.version)'
++flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/linux_x64/include -I"$pkg/include"
+@@ -46,0 +49 @@ compile() { run 180 "$cc" "${flags[@]}" "$@"; }
++compile_wire() { compile -DXL_VALUE_READ_WIRE_ONLY "$@"; }
+@@ -52 +55 @@ compile -c "$pkg/test/xrt_runtime.c" -o "$work/runtime.o"
+-compile -c "$pkg/srt_native.c" -o "$work/native.o"
++compile_wire -c "$pkg/srt_native.c" -o "$work/native.o"
+@@ -57 +60 @@ budget="$pkg/test/owned_results_c.c"
+-compile -DNDEBUG "$budget" "$work/runtime.o" -no-pie -lm -ldl -o "$work/budgets"
++compile_wire -DNDEBUG "$budget" "$work/runtime.o" -no-pie -lm -ldl -o "$work/budgets"
+@@ -61,2 +64,3 @@ run 120 "$work/budgets" --costs > "$work/gcc-costs.txt"; diff -u "$work/costs.ex
+-run 120 ./release/xl run "$budget" -- --costs > "$work/direct-costs.txt"; cmp "$work/gcc-costs.txt" "$work/direct-costs.txt"
+-run 120 ./release/xl cgen "$pkg/test/owned_probe.xl" --emit "$work/owned.c"
++run 120 ./release/linux_x64/xl run "$budget" -- --costs > "$work/direct-costs.txt"; cmp "$work/gcc-costs.txt" "$work/direct-costs.txt"
++run 120 ./release/linux_x64/xl cgen "$pkg/test/owned_probe.xl" --emit "$work/owned.c"
++if grep -q 'xl6ForeignDataSnapshotV1(' "$work/owned.c"; then echo 'Unexpected cue tree snapshot' >&2; exit 1; fi
+@@ -70,2 +74,2 @@ compile -fsyntax-only "$work/abi.c"
+-legacy=release/examples/extlibs/srt_c.c
+-compile -DNDEBUG "$legacy" "$work/runtime.o" -no-pie -lm -ldl -o "$work/legacy-example"
++legacy=release/linux_x64/examples/extlibs/data_format/srt_c.c
++compile_wire -DNDEBUG "$legacy" "$work/runtime.o" -no-pie -lm -ldl -o "$work/legacy-example"
+@@ -73,2 +77,2 @@ run 120 "$work/legacy-example" > "$work/legacy.expected"
+-run 120 ./release/xl run "$legacy" > "$work/legacy-direct.txt"; diff -u "$work/legacy.expected" "$work/legacy-direct.txt"
+-run 120 ./release/xl run release/examples/extlibs/srt_pair.xl > "$work/legacy-xl.txt"; diff -u "$work/legacy.expected" "$work/legacy-xl.txt"
++run 120 ./release/linux_x64/xl run "$legacy" > "$work/legacy-direct.txt"; diff -u "$work/legacy.expected" "$work/legacy-direct.txt"
++run 120 ./release/linux_x64/xl run release/linux_x64/examples/extlibs/data_format/srt_pair.xl > "$work/legacy-xl.txt"; diff -u "$work/legacy.expected" "$work/legacy-xl.txt"
+@@ -76 +80 @@ example="$pkg/examples/normalize_c.c"; language="$pkg/examples/normalize.xl"; ow
+-compile -DNDEBUG "$example" "$work/runtime.o" -no-pie -lm -ldl -o "$work/normalize"
++compile_wire -DNDEBUG "$example" "$work/runtime.o" -no-pie -lm -ldl -o "$work/normalize"
+@@ -78,6 +82,6 @@ run 120 "$work/normalize" > "$work/normalize.txt"; diff -u "$work/normalize.expe
+-run 120 ./release/xl run "$example" > "$work/normalize-direct.txt"; diff -u "$work/normalize.expected" "$work/normalize-direct.txt"
+-run 120 ./release/xl run "$owned" > "$work/owned.txt"; printf 'srt owned results: 22 budgets, PASS\n' | diff -u - "$work/owned.txt"
+-run 120 ./release/xl run "$probe" > "$work/probe.txt"; test ! -s "$work/probe.txt"
+-run 120 ./release/xl run "$language" > "$work/normalize-xl.txt"; diff -u "$work/normalize.expected" "$work/normalize-xl.txt"
+-for file in "$budget" "$owned" "$probe" "$language" "$example" "$legacy" release/examples/extlibs/srt_pair.xl; do
+-    run 120 ./release/xl build "$file" -o "$work/aot"; run 120 "$work/aot" > "$work/aot.txt"
++run 120 ./release/linux_x64/xl run "$example" > "$work/normalize-direct.txt"; diff -u "$work/normalize.expected" "$work/normalize-direct.txt"
++run 120 ./release/linux_x64/xl run "$owned" > "$work/owned.txt"; printf 'srt owned results: 22 budgets, PASS\n' | diff -u - "$work/owned.txt"
++run 120 ./release/linux_x64/xl run "$probe" > "$work/probe.txt"; test ! -s "$work/probe.txt"
++run 120 ./release/linux_x64/xl run "$language" > "$work/normalize-xl.txt"; diff -u "$work/normalize.expected" "$work/normalize-xl.txt"
++for file in "$budget" "$owned" "$probe" "$language" "$example" "$legacy" release/linux_x64/examples/extlibs/data_format/srt_pair.xl; do
++    run 120 ./release/linux_x64/xl build "$file" -o "$work/aot"; run 120 "$work/aot" > "$work/aot.txt"
+@@ -88 +92 @@ for file in "$budget" "$owned" "$probe" "$language" "$example" "$legacy" release
+-        "$legacy"|release/examples/extlibs/srt_pair.xl) diff -u "$work/legacy.expected" "$work/aot.txt" ;;
++        "$legacy"|release/linux_x64/examples/extlibs/data_format/srt_pair.xl) diff -u "$work/legacy.expected" "$work/aot.txt" ;;
+@@ -93,3 +97,10 @@ done
+-for file in test/cases/extlib_srt.xl "$pkg/test/boundaries.xl" "$pkg/test/allocations.xl" "$core" release/examples/extlibs/srt.xl; do
+-    run 120 ./release/xl run "$file"
+-    run 120 ./release/xl build "$file" -o "$work/complete"; run 120 "$work/complete"
++for file in test/cases/extlib_srt.xl dev/extlib_blockers/srt_build_var_array_projection.xl \
++    "$pkg/test/boundaries.xl" "$pkg/test/allocations.xl" "$pkg/test/build_views.xl" "$pkg/test/build_costs.xl" \
++    "$core" release/linux_x64/examples/extlibs/data_format/srt.xl; do
++    run 120 ./release/linux_x64/xl run "$file" > "$work/complete.jit.txt"
++    if [[ $file == */build_costs.xl ]]; then
++        awk '/^srt build allocation threshold: [0-9 ]+[0-9]$/ && $NF <= 24 { ok=1 } END { exit !ok }' "$work/complete.jit.txt"
++    fi
++    run 120 ./release/linux_x64/xl build "$file" -o "$work/complete"
++    run 120 "$work/complete" > "$work/complete.aot.txt"
++    cmp "$work/complete.jit.txt" "$work/complete.aot.txt"
+diff --git a/test/owned_results_c.c b/test/owned_results_c.c
+--- a/test/owned_results_c.c
++++ b/test/owned_results_c.c
+@@ -82,0 +83 @@ int main(int argc, char** argv)
++#include "../include/srt_wire_profile.h"
+diff --git a/test/xrt_runtime.c b/test/xrt_runtime.c
+--- a/test/xrt_runtime.c
++++ b/test/xrt_runtime.c
+@@ -7,0 +8,3 @@
++
++#define XL_VALUE_READ_WIRE_IMPLEMENTATION
++#include "../../_common/xl_value_read_wire.h"
+diff --git a/xlang.package.json b/xlang.package.json
+--- a/xlang.package.json
++++ b/xlang.package.json
+@@ -8,0 +9 @@
++        "runtimeSymbols": ["xlValueBorrowV1", "xlValueReadBeginV1", "xlValueReadEndV1", "xlValueReadAtV1", "xlValueReadFindV1"],
+@@ -17 +18 @@
+-    "coverage": { "mode": "suite", "tests": ["test/boundaries.xl", "test/allocations.xl", "test/owned_results.xl"] },
++    "coverage": { "mode": "suite", "tests": ["test/boundaries.xl", "test/allocations.xl", "test/owned_results.xl", "test/build_views.xl", "test/build_costs.xl"] },

@@ -1,0 +1,133 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-02",
+  "package": "srt",
+  "status": "G",
+  "installedOn": [
+    "win_x64",
+    "linux_x64"
+  ],
+  "externalPublishPerformed": false,
+  "mainlineModified": false,
+  "publicApiOrAbiChanged": false,
+  "closedBlocker": "M1 for SRT only, original smallest and central language-array tests pass on both tested release runtimes",
+  "platforms": {
+    "win_x64": {
+      "checks": 63,
+      "aotRuns": 15,
+      "changedInputs": 0,
+      "fingerprintedInputs": 40,
+      "runtime": [
+        {
+          "path": "release/win_x64/xl.exe",
+          "bytes": 72704,
+          "sha256": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d"
+        },
+        {
+          "path": "release/win_x64/xl.dll",
+          "bytes": 15567872,
+          "sha256": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341"
+        },
+        {
+          "path": "release/win_x64/xlc.dll",
+          "bytes": 21868032,
+          "sha256": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+        }
+      ],
+      "gateReport": {
+        "path": "F:/xlang-validation/srt-qualification-20261202/windows/srt_guard_e81dd42f42dc4a10a7a3a53e79dc0c86.json",
+        "bytes": 40244,
+        "sha256": "9810234548dd53ca596afee93d6ec3433675ffbfb9e9e19e72bae4af0a8aa711"
+      }
+    },
+    "linux_x64": {
+      "checks": 65,
+      "aotRuns": 15,
+      "changedInputs": 0,
+      "asanUbsanLeakCheck": true,
+      "runtime": [
+        {
+          "path": "release/linux_x64/xl",
+          "bytes": 47224,
+          "sha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862"
+        },
+        {
+          "path": "release/linux_x64/libxl.so",
+          "bytes": 16784568,
+          "sha256": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c"
+        },
+        {
+          "path": "release/linux_x64/libxlc.so",
+          "bytes": 22924760,
+          "sha256": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+        }
+      ],
+      "gateReport": {
+        "path": "F:/xlang-validation/srt-qualification-20261202/linux-StjrVA/xlang-srt-vXePgf.report.txt",
+        "bytes": 13211,
+        "sha256": "1b89d47c7dc494e213d5825266b548631d1c6a89779245f577db0d62fe70c1f5"
+      },
+      "snapshot": {
+        "path": "F:/xlang-validation/srt-qualification-20261202/linux-StjrVA/snapshot.sha256",
+        "bytes": 274665,
+        "sha256": "f5d17f013de4b4c24420b0c0226ab910ac9cc6697d401512dbdb601e13b68c65"
+      },
+      "installedBuildViewsCheckExit": 0
+    }
+  },
+  "allocationBudget": {
+    "cues": 64,
+    "windowsPrior": 694,
+    "windowsNew": 13,
+    "linuxNew": 13,
+    "scope": "Same full public call, XRT logical allocation injection, not throughput",
+    "priorResult": {
+      "path": "F:/xlang-validation/srt-qualification-20261202/baseline-costs.txt",
+      "bytes": 38,
+      "sha256": "a1d4b629046f3b71c22aeb7117d41977b7bbc13ead99397a0ec4eefe1375b33d"
+    },
+    "priorPackageSource": {
+      "path": "F:/xlang-validation/srt-qualification-20261202/baseline/srt_native.c",
+      "bytes": 17918,
+      "sha256": "d01cd3a6c3f970785e26cf72b7a930c2a81d77d7b1ce720c4cbdebfb56ed37d1"
+    }
+  },
+  "removedFullInputSnapshot": true,
+  "sharedPureCWireProvider": {
+    "path": "release/win_x64/extlibs/_common/xl_value_read_wire.h",
+    "bytes": 3022,
+    "sha256": "00105239b9a8c1abc536c4d201a4e67413b825430c38160e5abcbbb375072b1c"
+  },
+  "packageArchive": {
+    "path": "F:/xlang-validation/srt-qualification-20261202/srt.zip",
+    "bytes": 42249,
+    "sha256": "6712f71ac9697b461809c411fe1c37a405e48d9908622501bebce187f91f7eb9"
+  },
+  "archiveVerified": true,
+  "windowsLinuxPackageIdentical": true,
+  "packagePatch": {
+    "path": "dev/extlibs/srt/qualification-20261202/package.patch",
+    "bytes": 32967,
+    "sha256": "c617d7b7eea080bf09e54eb2e3b43d7e72bc1c767fc88ecba432ef27ada1953e"
+  },
+  "examplePatch": {
+    "path": "dev/extlibs/srt/qualification-20261202/example.patch",
+    "bytes": 329,
+    "sha256": "0da5df522be16c2fab18e48851a46a2dbe271d767fae2982b1c39b2a5c1a4156"
+  },
+  "patchReplayVerified": true,
+  "documentationOnlyAfterFullGates": [
+    "README.md",
+    "docs/site.html"
+  ],
+  "siteCandidate": {
+    "path": "F:/xlang-validation/srt-qualification-20261202/site/extlibs/srt.html",
+    "bytes": 3445,
+    "sha256": "53bfaf6330ba3d2f7b6c28a51d9b58727e7136f66ab06e85557aa401e19c86b6"
+  },
+  "ideCatalog": {
+    "bothReleaseCatalogsMatchImportAndSixPublicSignatures": true,
+    "updated": false,
+    "reason": "No public API change"
+  }
+}

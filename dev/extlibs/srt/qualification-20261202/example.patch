@@ -1,0 +1,9 @@
+diff --git a/srt_c.c b/srt_c.c
+--- a/srt_c.c
++++ b/srt_c.c
+@@ -3,2 +3,3 @@
+-#include "../../extlibs/srt/include/srt_native.h"
+-#include "../../extlibs/srt/srt_native.c"
++#include "../../../extlibs/srt/include/srt_native.h"
++#include "../../../extlibs/srt/include/srt_wire_profile.h"
++#include "../../../extlibs/srt/srt_native.c"
