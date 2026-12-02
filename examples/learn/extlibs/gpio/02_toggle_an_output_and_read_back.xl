@@ -1,0 +1,26 @@
+// xl run examples/learn/extlibs/gpio/02_toggle_an_output_and_read_back.xl
+// 需要 Windows 发行目录的 gpio 1.0.0。
+// 预期输出 0；1；0。
+// 把 changes 改成 1，核对翻转一次后保持在高电平。
+
+import gpio
+
+func main(...) as int
+    auto controller = gpio.init()
+    assert controller.valid
+    int pin = 17
+    int changes = 2
+    assert controller.exportPin(pin)
+    try
+        assert controller.setOutput(pin)
+        // 初始电平为低，每翻转一次就读回当前值。
+        println(controller.read(pin))
+        for change in range(changes)
+            controller.toggle(pin)
+            println(controller.read(pin))
+        end
+    finally
+        assert controller.unexportPin(pin)
+    end
+    return 0
+end

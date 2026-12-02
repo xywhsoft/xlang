@@ -1,0 +1,11 @@
+// xl run examples/learn/extlibs/socks/02_compare_domain_and_ipv4_connect_frames.xl
+// 需要 Windows 发行目录的 socks 1.0.0。
+// 预期输出 050100030b6c61622e6578616d706c6501bb；05010001c000020a01bb。
+// 把端口改成 80，核对两帧最后的 01bb 都改成 0050。
+
+import socks
+
+// 域名前有字节数。IPv4 地址固定为四个字节。端口采用网络字节序。
+int port = 443
+println(socks.connectDomain("lab.example", port))
+println(socks.connectIpv4("192.0.2.10", port))

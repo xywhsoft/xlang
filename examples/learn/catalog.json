@@ -1407,6 +1407,123 @@
         ]
       },
       {
+        "path": "extlibs/ftp/01_distinguish_start_and_completion_replies.xl",
+        "title": "区分 FTP 传输开始与完成的应答",
+        "stdout": "Positive Preliminary\nPositive Completion\n",
+        "extension": {
+          "name": "ftp",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/ftp/02_decode_a_passive_address_and_port.xl",
+        "title": "从 PASV 应答读取地址和端口",
+        "stdout": "192.0.2.10:5125\n5125\n",
+        "extension": {
+          "name": "ftp",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/ftp/03_check_whether_the_login_step_completed.xl",
+        "title": "区分登录完成和等待下一步",
+        "stdout": "true\nfalse\ntrue\ntrue\n",
+        "extension": {
+          "name": "ftp",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/gpio/01_export_and_release_a_simulated_pin.xl",
+        "title": "观察模拟引脚的导出和释放",
+        "stdout": "-1\n0\n0\n-1\n",
+        "extension": {
+          "name": "gpio",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/gpio/02_toggle_an_output_and_read_back.xl",
+        "title": "翻转模拟输出并读回电平",
+        "stdout": "0\n1\n0\n",
+        "extension": {
+          "name": "gpio",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/gpio/03_compare_input_pull_settings.xl",
+        "title": "比较输入引脚的上下拉",
+        "stdout": "0\n1\n0\n",
+        "extension": {
+          "name": "gpio",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/libusb/01_read_one_simulated_device_record.xl",
+        "title": "读取一个模拟 USB 设备的标识和位置",
+        "stdout": "046d:c52b\n1\n2\n",
+        "extension": {
+          "name": "libusb",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/libusb/02_handle_a_device_lookup_miss.xl",
+        "title": "处理 USB 设备查找未命中",
+        "stdout": "0781:5567\nmissing\n",
+        "extension": {
+          "name": "libusb",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/libusb/03_encode_a_device_descriptor_request.xl",
+        "title": "编码 USB 设备描述符请求",
+        "stdout": "Device\n8006000100001200\n8\n",
+        "extension": {
+          "name": "libusb",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
         "path": "extlibs/llama/01_scale_two_logits_with_temperature.xl",
         "title": "用同一温度缩放两个固定 logit",
         "stdout": "2.00 1.00\n1.00 0.50\n",
@@ -1529,6 +1646,58 @@
         "stdout": "preferred\nrequired\n",
         "extension": {
           "name": "passkey",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/pcap/01_identify_the_pcap_timestamp_format.xl",
+        "title": "从 PCAP 起始字节判断字节序和时间精度",
+        "stdout": "little-endian microseconds\nlittle-endian nanoseconds\n",
+        "extension": {
+          "name": "pcap",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/pcap/02_read_mac_addresses_and_ethertype.xl",
+        "title": "读出以太网的源、目的地址与类型",
+        "stdout": "02:00:00:00:00:01\n02:00:00:00:00:02\nIPv4\n",
+        "extension": {
+          "name": "pcap",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/pcap/03_read_ipv4_addresses_and_protocol.xl",
+        "title": "从 IPv4 首部读取地址、协议与 TTL",
+        "stdout": "192.0.2.10\n198.51.100.20\nTCP\n64\n",
+        "extension": {
+          "name": "pcap",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/pcap/04_read_tcp_ports_and_flags.xl",
+        "title": "记录 TCP 首部的端口和标志位",
+        "stdout": "49152\n443\nHTTPS\nS\n",
+        "extension": {
+          "name": "pcap",
           "version": "1.0.0",
           "abiVersion": "1"
         },
@@ -1757,6 +1926,45 @@
         ]
       },
       {
+        "path": "extlibs/rtmp/01_read_control_audio_and_video_message_types.xl",
+        "title": "区分 RTMP 控制、音频和视频消息类型",
+        "stdout": "User Control Message\nAudio Message\nVideo Message\n",
+        "extension": {
+          "name": "rtmp",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/rtmp/02_choose_the_codec_table_by_media_kind.xl",
+        "title": "按媒体类型查对应的编解码器名称",
+        "stdout": "G.711 A-law\nAVC (H.264)\n",
+        "extension": {
+          "name": "rtmp",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/rtmp/03_read_a_user_control_event_field.xl",
+        "title": "从用户控制消息前缀读取事件号",
+        "stdout": "6\nPing Request\n",
+        "extension": {
+          "name": "rtmp",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
         "path": "extlibs/sha3/01_choose_sha3_width.xl",
         "title": "读取不同位宽的 SHA3 摘要长度",
         "stdout": "32\n64\n",
@@ -1807,6 +2015,58 @@
           "version": "1.0.0",
           "abiVersion": "1"
         }
+      },
+      {
+        "path": "extlibs/socks/01_encode_offered_methods_and_read_the_choice.xl",
+        "title": "编码协商方法列表并读取对端选择",
+        "stdout": "05020002\n2\n",
+        "extension": {
+          "name": "socks",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/socks/02_compare_domain_and_ipv4_connect_frames.xl",
+        "title": "比较域名和 IPv4 的 CONNECT 地址字段",
+        "stdout": "050100030b6c61622e6578616d706c6501bb\n05010001c000020a01bb\n",
+        "extension": {
+          "name": "socks",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/socks/03_check_reply_status_before_using_bound_address.xl",
+        "title": "先检查应答状态，再使用绑定地址",
+        "stdout": "0\n127.0.0.1\n4567\n5\ndeclined\n",
+        "extension": {
+          "name": "socks",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/socks/04_exchange_fixed_frames_on_loopback.xl",
+        "title": "用本机回环交换两阶段 SOCKS5 报文",
+        "stdout": "0\n0\n127.0.0.1\n4567\n",
+        "extension": {
+          "name": "socks",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
       },
       {
         "path": "extlibs/totp/01_check_a_public_totp_test_vector.xl",
@@ -2063,6 +2323,58 @@
         ],
         "files": [
           "feature_fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xssh/01_write_and_read_a_length_prefixed_string.xl",
+        "title": "写入并读回 SSH 的定长前缀字符串",
+        "stdout": "00000003746561\ntea\n0\n",
+        "extension": {
+          "name": "xssh",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/xssh/02_keep_reader_position_on_incomplete_input.xl",
+        "title": "确认输入不完整时读取游标停在原处",
+        "stdout": "true\n6\n6\n",
+        "extension": {
+          "name": "xssh",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/xssh/03_distinguish_partial_and_complete_identification.xl",
+        "title": "区分不完整和完整的 SSH 标识行",
+        "stdout": "true\ntrue\nSSH-2.0-xlang_workshop\n",
+        "extension": {
+          "name": "xssh",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
+        ]
+      },
+      {
+        "path": "extlibs/xssh/04_select_the_first_common_algorithm.xl",
+        "title": "按首选方的顺序选择共同算法",
+        "stdout": "ssh-ed25519\nrsa-sha2-256\n",
+        "extension": {
+          "name": "xssh",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        },
+        "platforms": [
+          "win_x64"
         ]
       },
       {

@@ -1,0 +1,20 @@
+// xl run examples/learn/extlibs/xssh/01_write_and_read_a_length_prefixed_string.xl
+// 需要 Windows 发行目录的 xssh 1.0.0。
+// 预期输出 00000003746561；tea；0。
+// 把文本换成 rice，核对开头四字节表示长度 4。
+
+import xssh
+from xssh import WireWriter
+
+func main(...) as int
+    auto writer = WireWriter()
+    string text = "tea"
+    writer.writeString(text)
+    auto packet = writer.bytes
+    // SSH string 先写四字节大端长度，再写正文。
+    println(codec.hexEncode(packet.toBytes()))
+    auto reader = xssh.reader(packet)
+    println(reader.readText())
+    println(reader.remaining)
+    return 0
+end

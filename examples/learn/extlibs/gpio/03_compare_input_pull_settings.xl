@@ -1,0 +1,24 @@
+// xl run examples/learn/extlibs/gpio/03_compare_input_pull_settings.xl
+// 需要 Windows 发行目录的 gpio 1.0.0。
+// 预期输出 0；1；0。
+// 把最后一次的下拉改成上拉，核对两次读数都为 1。
+
+import gpio
+
+func main(...) as int
+    auto controller = gpio.init()
+    assert controller.valid
+    int pin = 22
+    assert controller.exportPin(pin)
+    try
+        assert controller.setInput(pin)
+        println(controller.read(pin))
+        assert controller.setPullUp(pin)
+        println(controller.read(pin))
+        assert controller.setPullDown(pin)
+        println(controller.read(pin))
+    finally
+        assert controller.unexportPin(pin)
+    end
+    return 0
+end

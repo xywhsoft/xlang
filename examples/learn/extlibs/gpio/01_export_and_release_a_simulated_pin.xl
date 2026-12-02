@@ -1,0 +1,23 @@
+// xl run examples/learn/extlibs/gpio/01_export_and_release_a_simulated_pin.xl
+// 需要 Windows 发行目录的 gpio 1.0.0。
+// 预期输出 -1；0；0；-1。
+// 把 pin 改为 63，核对另一根有效引脚也能导出、读取和释放。
+
+import gpio
+
+func main(...) as int
+    auto controller = gpio.init()
+    assert controller.valid
+    int pin = 17
+    println(controller.direction(pin))
+    assert controller.exportPin(pin)
+    try
+        // 刚导出的引脚是输入模式，方向编号为 0。
+        println(controller.direction(pin))
+        println(controller.read(pin))
+    finally
+        assert controller.unexportPin(pin)
+    end
+    println(controller.direction(pin))
+    return 0
+end

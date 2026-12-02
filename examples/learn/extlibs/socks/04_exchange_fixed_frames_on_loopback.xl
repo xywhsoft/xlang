@@ -1,0 +1,75 @@
+// xl run examples/learn/extlibs/socks/04_exchange_fixed_frames_on_loopback.xl
+// 需要 Windows 发行目录的 socks 1.0.0 和本机 IPv4 回环。
+// 预期输出 0；0；127.0.0.1；4567。
+// 把 peerDeclines 改成 true，观察测试对端回报拒绝。
+
+import socks
+
+func readExact(TcpStream stream, int size) as bytes
+    auto result = Buffer()
+    while result.len() < size
+        bytes part = stream.recv(size - result.len(), 5000)
+        assert part.length > 0
+        assert result.append(part)
+    end
+    return result.toBytes()
+end
+
+func sendFrame(TcpStream stream, string hex)
+    assert stream.send(Buffer(codec.hexDecode(hex))) == NetStatus.ok
+    assert stream.wait(TcpWait.drain, 5000) == NetStatus.ok
+end
+
+func exchange(NetEngine engine, TcpListener listener)
+    auto client = TcpStream(engine, listener.localAddress())
+    try
+        assert client.wait(TcpWait.open, 5000) == NetStatus.ok
+        auto peer = listener.accept(5000)
+        try
+            // 测试对端只收发两组固定报文，整个交换在本机完成。
+            sendFrame(client, socks.greeting(b"\x00"))
+            assert readExact(peer, 3) == b"\x05\x01\x00"
+            sendFrame(peer, "0500")
+            var choice = socks.parseChoice(codec.hexEncode(readExact(client, 2)))
+            int method = int(choice["method"])
+            println(method)
+            assert method == 0
+
+            sendFrame(client, socks.connectIpv4("192.0.2.10", 443))
+            assert readExact(peer, 10) == b"\x05\x01\x00\x01\xc0\x00\x02\x0a\x01\xbb"
+            bool peerDeclines = false
+            string response = peerDeclines ? "05050001000000000000" : "050000017f00000111d7"
+            sendFrame(peer, response)
+            var reply = socks.parseReply(codec.hexEncode(readExact(client, 10)))
+            int status = int(reply["status"])
+            println(status)
+            if status == 0 then
+                println(string(reply["bindAddress"]))
+                println(int(reply["bindPort"]))
+            else
+                println("declined")
+            end
+        finally
+            peer.close()
+        end
+    finally
+        client.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            exchange(engine, listener)
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

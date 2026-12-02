@@ -1,0 +1,11 @@
+// xl run examples/learn/extlibs/rtmp/01_read_control_audio_and_video_message_types.xl
+// 需要 Windows 发行目录的 rtmp 1.0.0。
+// 预期输出 User Control Message；Audio Message；Video Message。
+// 把控制消息编号从 4 改成 1，查看设置分块大小的名称。
+
+import rtmp
+
+int controlType = 4
+for messageType in [controlType, 8, 9]
+    println(rtmp.msgType(messageType))
+end

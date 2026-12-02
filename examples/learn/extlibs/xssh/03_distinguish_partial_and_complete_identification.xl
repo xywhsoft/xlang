@@ -1,0 +1,16 @@
+// xl run examples/learn/extlibs/xssh/03_distinguish_partial_and_complete_identification.xl
+// 需要 Windows 发行目录的 xssh 1.0.0。
+// 预期输出 true；true；SSH-2.0-xlang_workshop。
+// 给第一次解析的输入也加上 CRLF，核对第一行改成 false。
+
+import xssh
+
+func main(...) as int
+    string identification = "SSH-2.0-xlang_workshop"
+    auto partial = xssh.banner(identification)
+    auto complete = xssh.banner(identification + "\r\n")
+    println(partial.needMore)
+    println(complete.complete)
+    println(complete.text)
+    return 0
+end

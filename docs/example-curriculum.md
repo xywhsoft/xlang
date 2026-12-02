@@ -189,6 +189,8 @@ python -X utf8 tools/check_learning_examples.py --aot --with-local-services --le
 
 第五十七批为五个 Windows 扩展包增加十六节课。PKCS 练习 DER 整数、OID、序列偏移与 SET OF 排列。TOTP 使用公开测试向量核对时间步、前导零和验证窗口。Passkey 从 COSE 编号推进到认证器标志和验证选项。Vault 按版本构造路径和正文，XACME 核对按 CA 区分的本地账号记录与内存 DNS 回调。Linux 当前未安装这五个包。[DER 编码、认证数据与账号存储](../examples/learn/extlibs/xacme/README.md)
 
+第五十八批为七个 Windows 扩展包增加二十四节课。[模拟设备](../examples/learn/extlibs/gpio/README.md)练习 GPIO 电平和 USB 控制报文。[协议路线](../examples/learn/extlibs/pcap/README.md)从 PCAP 首部、FTP 应答和 RTMP 事件，推进到 SOCKS5 的本机报文交换和 XSSH 增量解析。旧扩展范例对照补上七个入口。Linux 当前未安装这七个包。
+
 ## 两平台覆盖核对
 
 在两平台发行目录都就绪后，从仓库根目录运行库存工具。
@@ -203,10 +205,10 @@ python -X utf8 tools/learning_inventory.py --report build/learning-examples/cove
 
 | 本地发行目录 | 语言特性 | 标准库 | 扩展库课程 | 有课的公开包 | 旧脚本已链接 / 总数 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Windows x64 | 93 | 125 | 491 | 191 / 208 | 354 / 806 |
+| Windows x64 | 93 | 125 | 515 | 198 / 208 | 361 / 806 |
 | Linux x64 | 93 | 125 | 113 | 15 / 15 | 57 / 308 |
 
-Windows 的 13 份原版入门教程、38 份[语言速查范例](../examples/learn/language/quick-reference-topics.md)、69 份[标准库专题](../examples/learn/stdlib/legacy-topics.md)、175 份[扩展专题](../examples/learn/extlibs/legacy-topics.md)和 6 份 HTTP 应用脚本已有课程链接。旧 HTTP 应用仍保留已记录的编译失败。两平台已有 40 份 [XGE 几何、图像、渲染、输入、粒子和音频原版范例对照](../examples/learn/extlibs/xge/legacy-topics.md)，以及 7 份 [XGE3D 原版范例对照](../examples/learn/extlibs/xge3d/legacy-topics.md)。Linux 的四份旧扩展脚本已有[原版扩展范例对照](../examples/learn/extlibs/legacy-linux.md)，原版 Redis 数据操作仍需专用本机服务。两端其余旧脚本按原目录列出，例如回归套件、独立应用和图形范例。
+Windows 的 13 份原版入门教程、38 份[语言速查范例](../examples/learn/language/quick-reference-topics.md)、69 份[标准库专题](../examples/learn/stdlib/legacy-topics.md)、182 份[扩展专题](../examples/learn/extlibs/legacy-topics.md)和 6 份 HTTP 应用脚本已有课程链接。旧 HTTP 应用仍保留已记录的编译失败。两平台已有 40 份 [XGE 几何、图像、渲染、输入、粒子和音频原版范例对照](../examples/learn/extlibs/xge/legacy-topics.md)，以及 7 份 [XGE3D 原版范例对照](../examples/learn/extlibs/xge3d/legacy-topics.md)。Linux 的四份旧扩展脚本已有[原版扩展范例对照](../examples/learn/extlibs/legacy-linux.md)，原版 Redis 数据操作仍需专用本机服务。两端其余旧脚本按原目录列出，例如回归套件、独立应用和图形范例。
 
 ## 参考
 

@@ -39,6 +39,13 @@
 | `net/upnp.xl` | [查看搜索目标](upnp/01_read_ssdp_search_target.xl)、[读取设备位置](upnp/02_read_simulated_discovery_reply.xl) | 原版还查询 SSDP 地址、端口与网关设备类型。 |
 | `database/redis.xl` | [编码 PING](redis/01_encode_ping.xl)、[区分空正文和空值](redis/03_distinguish_empty_and_null_bulk.xl) | 原版还解码数组、检查部分应答和读取带零字节的值。 |
 | `database/redis_live.xl` | [通过回环收发二进制](redis/04_echo_binary_bytes_on_loopback.xl) | 原版用 `tools/run_redis_live_example.py` 启动专用 Redis，再练习读写与删除键。 |
+| `system/gpio.xl` | [导出与释放](gpio/01_export_and_release_a_simulated_pin.xl)、[翻转并读回](gpio/02_toggle_an_output_and_read_back.xl)、[比较上下拉](gpio/03_compare_input_pull_settings.xl) | 原版在同一个控制器中依次使用输出和输入引脚。 |
+| `system/libusb.xl` | [读设备记录](libusb/01_read_one_simulated_device_record.xl)、[处理查找未命中](libusb/02_handle_a_device_lookup_miss.xl)、[编码设置报文](libusb/03_encode_a_device_descriptor_request.xl) | 原版列举模拟清单中的设备及其产品名。 |
+| `net/pcap.xl` | [判断时间精度](pcap/01_identify_the_pcap_timestamp_format.xl)、[读以太网地址](pcap/02_read_mac_addresses_and_ethertype.xl)、[读 IPv4 首部](pcap/03_read_ipv4_addresses_and_protocol.xl)、[读 TCP 端口和标志](pcap/04_read_tcp_ports_and_flags.xl) | 原版还从数字查询链路层类型、协议名和端口名。 |
+| `net/ftp.xl` | [区分开始和完成](ftp/01_distinguish_start_and_completion_replies.xl)、[读 PASV 应答](ftp/02_decode_a_passive_address_and_port.xl)、[判断登录步骤](ftp/03_check_whether_the_login_step_completed.xl) | 原版还查看 RETR、STOR 和若干回复的说明。 |
+| `net/rtmp.xl` | [区分消息类型](rtmp/01_read_control_audio_and_video_message_types.xl)、[选择编解码器表](rtmp/02_choose_the_codec_table_by_media_kind.xl)、[读事件字段](rtmp/03_read_a_user_control_event_field.xl) | 原版还查看 AMF 命令名称。 |
+| `net/socks.xl` | [读协商方法](socks/01_encode_offered_methods_and_read_the_choice.xl)、[比较地址格式](socks/02_compare_domain_and_ipv4_connect_frames.xl)、[核对回复状态](socks/03_check_reply_status_before_using_bound_address.xl)、[交换固定报文](socks/04_exchange_fixed_frames_on_loopback.xl) | 原版的握手伪代码对应本机对端课。 |
+| `net/xssh.xl` | [读写 SSH 字符串](xssh/01_write_and_read_a_length_prefixed_string.xl)、[保留读取游标](xssh/02_keep_reader_position_on_incomplete_input.xl)、[解析标识行](xssh/03_distinguish_partial_and_complete_identification.xl)、[选择共同算法](xssh/04_select_the_first_common_algorithm.xl) | 原版还演示 SHA-256 指纹的显示形式。 |
 | `ai_ml/tokenizers.xl` | [比较三种文本计数](tokenizers/01_compare_text_counts.xl) | 原版还查询归一化器和特殊 token 的名称。 |
 | `ai_ml/sentencepiece.xl` | [用短文本查看空格边界](sentencepiece/01_mark_piece_boundaries.xl) | 原版还查询模型类型名称。 |
 | `ai_ml/embeddings.xl` | [归一化向量](embeddings/01_normalize_vector.xl)、[读取包内模型表](embeddings/02_read_model_input_limits.xl) | 将原版的模型查询和向量计算分开练习。 |

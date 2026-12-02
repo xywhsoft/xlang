@@ -1,0 +1,15 @@
+// xl run examples/learn/extlibs/pcap/03_read_ipv4_addresses_and_protocol.xl
+// 需要 Windows 发行目录的 pcap 1.0.0。
+// 预期输出 192.0.2.10；198.51.100.20；TCP；64。
+// 把最后一行读取的字段从 ipTtl 改成 ipLen，核对 IPv4 总长度为 40。
+
+import pcap
+
+// 固定的 20 字节 IPv4 首部，源和目的地址均为文档保留地址。
+string header = "450000280001000040068e7dc000020ac6336414"
+int protocol = pcap.ipv4Proto(header)
+assert protocol > 0
+println(pcap.ipStr(pcap.ipSrc()))
+println(pcap.ipStr(pcap.ipDst()))
+println(pcap.protoName(protocol))
+println(pcap.ipTtl())

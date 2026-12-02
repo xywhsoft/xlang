@@ -1,0 +1,15 @@
+// xl run examples/learn/extlibs/pcap/02_read_mac_addresses_and_ethertype.xl
+// 需要 Windows 发行目录的 pcap 1.0.0。
+// 预期输出 02:00:00:00:00:01；02:00:00:00:00:02；IPv4。
+// 把最后两个字节改成 86dd，核对类型变为 IPv6。
+
+import pcap
+
+// 这 14 字节依次是目的 MAC、源 MAC 和 EtherType。
+string header = "0200000000020200000000010800"
+int ethertype = pcap.ethType(header)
+assert ethertype > 0
+// 地址访问器读取最近一次以太网解析留下的字段。
+println(pcap.macStr(pcap.ethSrcHi(), pcap.ethSrcLo()))
+println(pcap.macStr(pcap.ethDstHi(), pcap.ethDstLo()))
+println(pcap.ethertypeName(ethertype))

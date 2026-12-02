@@ -1,0 +1,15 @@
+// xl run examples/learn/extlibs/pcap/04_read_tcp_ports_and_flags.xl
+// 需要 Windows 发行目录的 pcap 1.0.0。
+// 预期输出 49152；443；HTTPS；S。
+// 把标志字节从 02 改成 12，观察 S 与 A 同时出现。
+
+import pcap
+
+// 仅提取固定的 20 字节示例首部里的字段。
+string header = "c00001bb00000001000000005002200000000000"
+int destinationPort = pcap.tcpDstPort(header)
+assert destinationPort > 0
+println(pcap.tcpSrcPort())
+println(destinationPort)
+println(pcap.portName(destinationPort))
+println(pcap.tcpFlagsStr(pcap.tcpFlags()))

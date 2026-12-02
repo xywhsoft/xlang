@@ -1,0 +1,16 @@
+// xl run examples/learn/extlibs/ftp/03_check_whether_the_login_step_completed.xl
+// 需要 Windows 发行目录的 ftp 1.0.0。
+// 预期输出 true；false；true；true。
+// 把最后的应答号改成 530，核对未登录的应答既非正向也非完成。
+
+import ftp
+
+func show(int code)
+    println(ftp.isPositive(code) == 1)
+    println(ftp.replyCategory(code) == "Positive Completion")
+end
+
+// 331 请求下一步信息，230 表示登录步骤已经完成。
+int lastReply = 230
+show(331)
+show(lastReply)

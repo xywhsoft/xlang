@@ -1,0 +1,20 @@
+// xl run examples/learn/extlibs/pcap/01_identify_the_pcap_timestamp_format.xl
+// 需要 Windows 发行目录的 pcap 1.0.0。
+// 预期输出 little-endian microseconds；little-endian nanoseconds。
+// 把第二个开头改为 a1b23c4d，观察改为大端序纳秒。
+
+import pcap
+
+func showMagic(bytes prefix)
+    assert prefix.length == 4
+    // 先把文件中出现的四个字节按原顺序组成一个整数，再交给包识别。
+    int magic = 0
+    for index in range(4)
+        magic = magic * 256 + int(prefix[index])
+    end
+    array<string> formats = ["unknown", "big-endian microseconds", "little-endian microseconds", "big-endian nanoseconds", "little-endian nanoseconds"]
+    println(formats[pcap.magicType(magic)])
+end
+
+showMagic(b"\xd4\xc3\xb2\xa1")
+showMagic(b"\x4d\x3c\xb2\xa1")

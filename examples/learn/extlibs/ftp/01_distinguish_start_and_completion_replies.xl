@@ -1,0 +1,11 @@
+// xl run examples/learn/extlibs/ftp/01_distinguish_start_and_completion_replies.xl
+// 需要 Windows 发行目录的 ftp 1.0.0。
+// 预期输出 Positive Preliminary；Positive Completion。
+// 把 226 改成 426，观察连接中断应答的分类。
+
+import ftp
+
+// 150 表示传输即将开始。第二条应答才说明传输最终怎样结束。
+int lastReply = 226
+println(ftp.replyCategory(150))
+println(ftp.replyCategory(lastReply))

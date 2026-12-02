@@ -432,6 +432,10 @@ Whisper 1.0.0 从语音片段的显示时间以及识别任务的选项入手。
 - [通过串口回环收发文本](serial/01_loopback_text.xl)
 - [在串口数据中保留零字节](serial/02_loopback_bytes.xl)
 
+### 设备状态与描述符（Windows）
+
+[GPIO 与 USB 的模拟设备](gpio/README.md)从引脚生命周期和电平，推进到设备标识、查找和 USB 描述符请求。
+
 ## 报文构造与解析（Windows）
 
 先在内存里往返验证报文。MQTT 的最后一课在本机随机端口交换发布和确认帧，使用自建的两个 TCP 端点。
@@ -445,6 +449,10 @@ Whisper 1.0.0 从语音片段的显示时间以及识别任务的选项入手。
 - DNS 1.0.0：[编码名称的标签](dns/01_encode_name_labels.xl)，[检查点分名称](dns/02_check_dotted_name.xl)。
 
 CoAP 课例使用单段路径。当前发行包对多段路径不断增加选项编号，规范要求后续 Uri-Path 仍用同一编号。[RFC 7252 §3.1](https://www.rfc-editor.org/rfc/rfc7252.html#section-3.1)
+
+### 固定首部与本机协议交换
+
+[从固定首部到本机协议交换](pcap/README.md)从 PCAP 的标记、以太网、IPv4 和 TCP 首部开始，逐步读 FTP 应答和 RTMP 事件，再练习 SOCKS5 回环报文与 XSSH 增量解析。
 
 ### 消息分帧与服务发现
 

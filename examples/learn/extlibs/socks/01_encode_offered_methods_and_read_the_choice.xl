@@ -1,0 +1,13 @@
+// xl run examples/learn/extlibs/socks/01_encode_offered_methods_and_read_the_choice.xl
+// 需要 Windows 发行目录的 socks 1.0.0。
+// 预期输出 05020002；2。
+// 把固定应答从 0502 改成 0500，观察对端选择了无认证方法。
+
+import socks
+
+// 00 表示无认证，02 表示用户名和密码。这里仅观察方法选择。
+bytes methods = b"\x00\x02"
+println(socks.greeting(methods))
+string choice = "0502"
+var selected = socks.parseChoice(choice)
+println(int(selected["method"]))

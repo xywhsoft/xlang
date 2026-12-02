@@ -1,0 +1,22 @@
+// xl run examples/learn/extlibs/socks/03_check_reply_status_before_using_bound_address.xl
+// 需要 Windows 发行目录的 socks 1.0.0。
+// 预期输出 0；127.0.0.1；4567；5；declined。
+// 把第二条回复的状态字节从 05 改成 04，观察状态变化而失败分支相同。
+
+import socks
+
+func show(string frame)
+    var reply = socks.parseReply(frame)
+    int status = int(reply["status"])
+    println(status)
+    if status == 0 then
+        println(string(reply["bindAddress"]))
+        println(int(reply["bindPort"]))
+    else
+        println("declined")
+    end
+end
+
+// 成功时才把 BND.ADDR 和 BND.PORT 当作对端给出的绑定地址。
+show("050000017f00000111d7")
+show("05050001000000000000")

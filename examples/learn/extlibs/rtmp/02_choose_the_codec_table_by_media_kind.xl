@@ -1,0 +1,11 @@
+// xl run examples/learn/extlibs/rtmp/02_choose_the_codec_table_by_media_kind.xl
+// 需要 Windows 发行目录的 rtmp 1.0.0。
+// 预期输出 G.711 A-law；AVC (H.264)。
+// 把编号改成 2，核对两张表分别返回 MP3 和 Sorenson H.263。
+
+import rtmp
+
+// 音频与视频拥有各自的编号表。同一个数值可表示不同的编解码器。
+int codecId = 7
+println(rtmp.audioCodec(codecId))
+println(rtmp.videoCodec(codecId))

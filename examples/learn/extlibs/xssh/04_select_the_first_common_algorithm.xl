@@ -1,0 +1,12 @@
+// xl run examples/learn/extlibs/xssh/04_select_the_first_common_algorithm.xl
+// 需要 Windows 发行目录的 xssh 1.0.0。
+// 预期输出 ssh-ed25519；rsa-sha2-256。
+// 把第一份列表的顺序反转，观察两次选择都变为 rsa-sha2-256。
+
+import xssh
+
+// 保留两份列表的原始顺序。结果取首选列表中第一个也被对方列出的项。
+string preferred = "ssh-ed25519,rsa-sha2-256"
+string offered = "rsa-sha2-256,ssh-ed25519"
+println(xssh.nameListFirstMatch(preferred, offered))
+println(xssh.nameListFirstMatch(offered, preferred))

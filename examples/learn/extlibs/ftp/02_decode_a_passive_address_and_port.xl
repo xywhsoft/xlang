@@ -1,0 +1,13 @@
+// xl run examples/learn/extlibs/ftp/02_decode_a_passive_address_and_port.xl
+// 需要 Windows 发行目录的 ftp 1.0.0。
+// 预期输出 192.0.2.10:5125；5125。
+// 把低位字节从 5 改成 7，核对端口变成 5127。
+
+import ftp
+
+int high = 20
+int low = 5
+// 用文档保留地址构造一条固定的 227 应答。
+string reply = "227 Entering Passive Mode (192,0,2,10," + string(high) + "," + string(low) + ")"
+println(ftp.parsePasv(reply))
+println(high * 256 + low)
