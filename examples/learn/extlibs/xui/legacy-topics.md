@@ -26,6 +26,10 @@
 | `workflow_model.xl` | [设置节点默认值](flow-workflow/10_set_a_workflow_schema_default_and_an_instance_override.xl)、[读取变量快照](flow-workflow/11_read_back_a_workflow_variable_snapshot.xl) | 原版还从节点类型生成固定控制端口，并在关闭工作流后读取一份保留的图模型。 |
 | `workflow_callbacks.xl` | [更新动态端口](flow-workflow/12_rebuild_dynamic_workflow_ports_after_configuration_changes.xl)、[发布与清除诊断](flow-workflow/13_publish_and_clear_a_workflow_diagnostic.xl) | 原版用同一个配置同时控制端口和诊断。 |
 | `workflow_canvas.xl` | [读出控件保留的工作流](flow-workflow/14_access_the_model_retained_by_a_workflow_widget.xl) | 原版创建带内部画布的工作流控件，在窗口中显示右键坐标。 |
+| `timeline.xl` | [设置播放头](timeline/01_keep_the_playhead_separate_from_frame_count.xl)、[修改区间](timeline/04_edit_an_existing_span_by_id.xl) | 原版在窗口中用一条图层和一个区间展示初始播放头。 |
+| `timeline_queries.xl` | [比较滚动前后的命中](timeline/07_hit_a_span_after_scrolling_the_timeline.xl) | 原版在无窗口布局里读取帧号、区间命中和滚动偏移。 |
+| `timeline_state.xl` | [清除关键帧](timeline/03_clear_a_keyframe_without_clearing_its_neighbor.xl)、[读取区间元数据副本](timeline/05_save_metadata_on_a_span_and_read_a_snapshot.xl) | 原版同时给图层、帧和区间附加项目数据。 |
+| `timeline_renderers.xl` | [为一个区间提供自绘](timeline/10_draw_one_span_with_a_custom_renderer.xl) | 原版在窗口中高亮其中一段，另一段使用默认样式。 |
 | `code_document.xl` | [字符、字节和行数](code-editor/01_count_utf8_bytes_and_lines.xl)、[字节与行列换算](code-editor/02_translate_utf8_offsets_to_line_and_column.xl)、[编辑组](code-editor/06_undo_and_redo_a_group_of_edits.xl)、[变更回调](code-editor/07_observe_a_committed_text_change.xl) | 原版在同一文档中展示编辑组回调、撤销和重做。 |
 | `code_models.xl` | [用字节范围选中文本](code-editor/03_select_a_utf8_range_by_byte_offsets.xl)、[选词并替换](code-editor/04_select_one_word_and_replace_it.xl) | 原版还为关键字设置主题颜色。 |
 | `code_edit_models.xl` | [选择多字节文字](code-editor/03_select_a_utf8_range_by_byte_offsets.xl) | 原版使用窗口里编辑器持有的文档和选区。 |

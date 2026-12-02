@@ -1,0 +1,24 @@
+// 运行 xl run examples/learn/extlibs/xui/timeline/09_allow_or_veto_a_playhead_change.xl
+// 需要 XUI 3.0.0（ABI 2） 和同一发行目录中的 control-states/headless_controls.xl，无需窗口。
+// 预期逐行输出 请求 5、完成 5、请求 9、5。把允许的最大帧从 8 改成 10，观察通知。
+
+import xui
+from "../control-states/headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto timeline = ui.timeLineViewNative()
+    assert timeline.setFrameCount(16) == xui.XUI_OK
+    timeline.setCurrentFrameCallbacks(
+        func(xui.Widget sender, c_int oldFrame, c_int requestedFrame) as c_int
+            println("请求 " + string(int(requestedFrame)))
+            // 返回 0 拒绝变更，返回 1 允许变更。
+            if requestedFrame > 8 then return c_int(0) end
+            return c_int(1)
+        end,
+        func(xui.Widget sender, c_int oldFrame, c_int newFrame)
+            println("完成 " + string(int(newFrame)))
+        end)
+    timeline.setCurrentFrame(5)
+    timeline.setCurrentFrame(9)
+    println(int(timeline.getCurrentFrame()))
+end)

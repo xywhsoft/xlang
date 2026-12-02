@@ -1,0 +1,22 @@
+// 运行 xl run examples/learn/extlibs/xui/timeline/03_clear_a_keyframe_without_clearing_its_neighbor.xl
+// 需要 XUI 3.0.0（ABI 2） 和同一发行目录中的 control-states/headless_controls.xl，无需窗口。
+// 预期逐行输出 true、true、true。把相邻帧改为普通帧，并观察最后一行。
+
+import xui
+from "../control-states/headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto timeline = ui.timeLineViewNative()
+    assert timeline.setFrameCount(24) == xui.XUI_OK
+    auto layer = timeline.addLayer("字幕")
+    timeline.setFrame(layer, 4, xui.XUI_TIMELINE_FRAME_KEY)
+    timeline.setFrame(layer, 5, xui.XUI_TIMELINE_FRAME_BLANK_KEY)
+
+    auto _, _, before = timeline.getFrame(layer, 4)
+    timeline.clearFrame(layer, 4)
+    auto _, _, after = timeline.getFrame(layer, 4)
+    auto _, _, neighbor = timeline.getFrame(layer, 5)
+    println(before == xui.XUI_TIMELINE_FRAME_KEY)
+    println(after == xui.XUI_TIMELINE_FRAME_EMPTY)
+    println(neighbor == xui.XUI_TIMELINE_FRAME_BLANK_KEY)
+end)

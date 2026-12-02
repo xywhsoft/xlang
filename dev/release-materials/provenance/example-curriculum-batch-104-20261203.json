@@ -1,0 +1,48 @@
+{
+  "schema": "xlang-curriculum-acceptance-summary-1",
+  "originalSchema": 1,
+  "curriculum": "examples/learn",
+  "date": "2026-12-03",
+  "batch": 104,
+  "previousReceipt": "dev/release-materials/provenance/example-curriculum-batch-103-20261203.json",
+  "externalPublishPerformed": false,
+  "qualifiedLessonsRetainedFromPreviousReceipt": {
+    "win_x64": 1334,
+    "linux_x64": 885
+  },
+  "newLessonsRetested": {
+    "win_x64": 10,
+    "linux_x64": 10
+  },
+  "newWindowsLessons": [],
+  "newPortableLessons": [
+    "extlibs/xui/timeline/01_keep_the_playhead_separate_from_frame_count.xl",
+    "extlibs/xui/timeline/02_read_visibility_and_lock_for_one_layer.xl",
+    "extlibs/xui/timeline/03_clear_a_keyframe_without_clearing_its_neighbor.xl",
+    "extlibs/xui/timeline/04_edit_an_existing_span_by_id.xl",
+    "extlibs/xui/timeline/05_save_metadata_on_a_span_and_read_a_snapshot.xl",
+    "extlibs/xui/timeline/06_select_a_range_and_remove_one_frame.xl",
+    "extlibs/xui/timeline/07_hit_a_span_after_scrolling_the_timeline.xl",
+    "extlibs/xui/timeline/08_limit_frame_width_when_zooming.xl",
+    "extlibs/xui/timeline/09_allow_or_veto_a_playhead_change.xl",
+    "extlibs/xui/timeline/10_draw_one_span_with_a_custom_renderer.xl"
+  ],
+  "linuxRegressionLessons": [],
+  "runnerSourceSha256": "10fe8d5f61c0d8cbe2c45b47d241e865b73b94ca3014577b33c8d61970baec39",
+  "inventorySourceSha256": "e445570a7715ed09bc040509f3985fc0914fa2b39508d00da9ad1a1e39f5164b",
+  "exerciseResults": {
+    "win_x64": {
+      "exercises": 10
+    },
+    "linux_x64": {
+      "exercises": 10
+    }
+  },
+  "originalReport": {
+    "path": "dev/release-materials/provenance/example-curriculum-batch-104-20261203.json",
+    "gitBlob": "e2461d7cadaaf010c4289456b95ece2b73d1bf70",
+    "bytes": 1218785,
+    "sha256": "cf42818afcc24cafd59f1dc8d732587b6eec595046c4d5c64a1d5e50a65b3e2f",
+    "materialsIndex": "dev/release-materials/curriculum-acceptance-materials-index.json"
+  }
+}

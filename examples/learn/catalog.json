@@ -7079,6 +7079,107 @@
         }
       },
       {
+        "path": "extlibs/xui/timeline/01_keep_the_playhead_separate_from_frame_count.xl",
+        "title": "区分总帧数、帧率与播放头",
+        "stdout": "48\n24\n12\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/timeline/02_read_visibility_and_lock_for_one_layer.xl",
+        "title": "分别读取图层的可见和锁定状态",
+        "stdout": "2\n音效\nfalse\ntrue\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/timeline/03_clear_a_keyframe_without_clearing_its_neighbor.xl",
+        "title": "清除关键帧并检查相邻空白关键帧",
+        "stdout": "true\ntrue\ntrue\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/timeline/04_edit_an_existing_span_by_id.xl",
+        "title": "按区间编号修改范围与文字",
+        "stdout": "淡出\n8\n16\ntrue\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/timeline/05_save_metadata_on_a_span_and_read_a_snapshot.xl",
+        "title": "给区间附加元数据并读取副本",
+        "stdout": "linear\nbezier\nlinear\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/timeline/06_select_a_range_and_remove_one_frame.xl",
+        "title": "选择含端点的帧范围，再取消其中一帧",
+        "stdout": "3\n2\ntrue\nfalse\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/timeline/07_hit_a_span_after_scrolling_the_timeline.xl",
+        "title": "用同一个像素点核对滚动前后的命中",
+        "stdout": "4\nfalse\n10\ntrue\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/timeline/08_limit_frame_width_when_zooming.xl",
+        "title": "缩放帧宽时核对上下限",
+        "stdout": "6\n14\n10\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/timeline/09_allow_or_veto_a_playhead_change.xl",
+        "title": "区分播放头变更请求与已完成的变更",
+        "stdout": "请求 5\n完成 5\n请求 9\n5\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/timeline/10_draw_one_span_with_a_custom_renderer.xl",
+        "title": "让一个区间自绘，其余区间继续用默认绘制",
+        "stdout": "4b5563ff\n3b82f6ff\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "graphics": "desktop"
+      },
+      {
         "path": "extlibs/xui/control-states/01_set_a_checkbox_state.xl",
         "title": "用三态枚举记录部分选中",
         "stdout": "2\n1\n",

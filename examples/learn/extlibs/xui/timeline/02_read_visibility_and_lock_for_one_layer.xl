@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/extlibs/xui/timeline/02_read_visibility_and_lock_for_one_layer.xl
+// 需要 XUI 3.0.0（ABI 2） 和同一发行目录中的 control-states/headless_controls.xl，无需窗口。
+// 预期逐行输出 2、音效、false、true。把音效图层设为可见，再读两项状态。
+
+import xui
+from "../control-states/headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto timeline = ui.timeLineViewNative()
+    timeline.addLayer("画面")
+    auto sound = timeline.addLayer("音效")
+    timeline.setLayerVisible(sound, 0)
+    timeline.setLayerLocked(sound, 1)
+
+    println(int(timeline.getLayerCount()))
+    println(timeline.getLayerName(sound) ?? "")
+    println(timeline.getLayerVisible(sound) != 0)
+    println(timeline.getLayerLocked(sound) != 0)
+end)

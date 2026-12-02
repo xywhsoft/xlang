@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/extlibs/xui/timeline/04_edit_an_existing_span_by_id.xl
+// 需要 XUI 3.0.0（ABI 2） 和同一发行目录中的 control-states/headless_controls.xl，无需窗口。
+// 预期逐行输出 淡出、8、16、true。把末帧延长到第 20 帧，再读回描述。
+
+import xui
+from "../control-states/headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto timeline = ui.timeLineViewNative()
+    assert timeline.setFrameCount(32) == xui.XUI_OK
+    auto layer = timeline.addLayer("字幕")
+    auto span = timeline.addSpan(layer, 6, 12, xui.XUI_TIMELINE_SPAN_MOTION, "淡入")
+    timeline.setSpan(span, 8, 16, xui.XUI_TIMELINE_SPAN_MOTION, "淡出")
+
+    auto _, savedId, first, last, _, _, label, _ = timeline.getSpan(span)
+    println(label)
+    println(int(first))
+    println(int(last))
+    println(savedId == span)
+end)

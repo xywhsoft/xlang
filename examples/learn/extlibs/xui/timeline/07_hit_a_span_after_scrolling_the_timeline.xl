@@ -1,0 +1,31 @@
+// 运行 xl run examples/learn/extlibs/xui/timeline/07_hit_a_span_after_scrolling_the_timeline.xl
+// 需要 XUI 3.0.0（ABI 2） 和同一发行目录中的 control-states/headless_controls.xl，无需窗口。
+// 预期逐行输出 4、false、10、true。把横向偏移从 60 改成 20，比较滚动后的命中。
+
+import xui
+from "../control-states/headless_controls.xl" import ControlLesson
+
+ControlLesson.run(func(xui.Context ui)
+    auto timeline = ui.timeLineViewNative()
+    xui.Rect bounds
+    bounds.fW = 240
+    bounds.fH = 100
+    assert timeline.setRect(bounds) == xui.XUI_OK
+    timeline.setMetrics(40, 10, 20, 20)
+    assert timeline.setFrameCount(100) == xui.XUI_OK
+    auto layer = timeline.addLayer("画面")
+    timeline.addSpan(layer, 8, 12, xui.XUI_TIMELINE_SPAN_MOTION, "移动")
+    ui.inputViewport(240, 100)
+    assert ui.setRootWidget(timeline) == xui.XUI_OK
+    assert ui.layout() == xui.XUI_OK
+
+    // 左侧标题占 40 像素，每帧宽 10 像素。
+    auto before = timeline.hitTest(81, 21)
+    println(int(before.iFrame))
+    println(before.iType == xui.XUI_TIMELINE_HIT_SPAN)
+
+    assert timeline.setOffset(60, 0) == xui.XUI_OK
+    auto after = timeline.hitTest(81, 21)
+    println(int(after.iFrame))
+    println(after.iType == xui.XUI_TIMELINE_HIT_SPAN)
+end)

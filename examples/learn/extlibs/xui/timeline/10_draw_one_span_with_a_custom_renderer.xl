@@ -1,0 +1,79 @@
+// 运行 xl run examples/learn/extlibs/xui/timeline/10_draw_one_span_with_a_custom_renderer.xl
+// 需要 XUI 和 XGE 3.0.0（ABI 2）及桌面图形后端。程序打开窗口，绘制一帧后自动退出。
+// 预期两个区间的像素依次为 4b5563ff、3b82f6ff。把要高亮的区间改为第一个，核对颜色是否交换。
+
+import xge
+import xui
+
+func renderSpans()
+    auto proxy = xui.createProxy()
+    try
+        auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+        try
+            auto timeline = ui.timeLineViewNative()
+            xui.Rect bounds
+            bounds.fW = 240
+            bounds.fH = 100
+            assert timeline.setRect(bounds) == xui.XUI_OK
+            timeline.setMetrics(40, 12, 24, 20)
+            assert timeline.setFrameCount(30) == xui.XUI_OK
+            auto layer = timeline.addLayer("画面")
+            auto first = timeline.addSpan(layer, 2, 5, xui.XUI_TIMELINE_SPAN_MOTION, "准备")
+            auto second = timeline.addSpan(layer, 8, 12, xui.XUI_TIMELINE_SPAN_MOTION, "移动")
+
+            // 默认绘制器使用每段指定的颜色。回调只接管高亮段。
+            timeline.setSpanColor(first, c_uint(0x4B5563FF))
+            timeline.setSpanColor(second, c_uint(0x4B5563FF))
+            c_int highlighted = second
+            timeline.setRenderers(span=func(xui.CallbackWidget sender, c_int layerIndex, c_int id,
+                    xui.CallbackTimelineSpan span, xui.CallbackDrawContext draw, xui.Rect rectangle,
+                    c_int state) as c_int
+                if id != highlighted then return c_int(0) end
+                proxy.fillRect(draw, rectangle, c_uint(0x3B82F6FF))
+                return c_int(1)
+            end)
+
+            assert ui.setRootWidget(timeline) == xui.XUI_OK
+            ui.setViewportSize(240, 100)
+            assert ui.layout() == xui.XUI_OK
+            auto surface = proxy.createSurfaceRGBA(240, 100, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+            try
+                proxy.clearSurface(surface, c_uint(0xFFFFFFFF))
+                ui.render(surface)
+                assert xge.flush() == xge.XGE_OK
+                auto pixels = Buffer()
+                assert pixels.resize(240 * 100 * 4)
+                proxy.readSurfaceRGBA(surface, pixels)
+                string rgba = codec.hexEncode(pixels.toBytes())
+                // 每像素四字节。取两个区间内部同一行的像素。
+                println(string.slice(rgba, (32 * 240 + 80) * 8, 8))
+                println(string.slice(rgba, (32 * 240 + 160) * 8, 8))
+            finally
+                surface.close()
+            end
+        finally
+            ui.close()
+        end
+    finally
+        proxy.close()
+    end
+end
+
+func main(...) as int
+    xge.init(240, 100, "Timeline span colors")
+    try
+        xge.run(func() as c_int
+            assert xge.begin() == xge.XGE_OK
+            try
+                renderSpans()
+            finally
+                assert xge.nativeEnd() == xge.XGE_OK
+            end
+            return c_int(1)
+        end)
+    finally
+        xge.setFrameCallback(null)
+        xge.unit()
+    end
+    return 0
+end

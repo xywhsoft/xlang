@@ -48,3 +48,9 @@
 | 原版脚本 | 逐课入口 | 原版重点 |
 | --- | --- | --- |
 | `terminal.xl` | [将文本写入固定终端网格并读回单元格](../terminal/01_read_cells_from_a_fixed_terminal_grid.xl)、[用回车将写入位置移回行首](../terminal/02_overwrite_the_first_cell_with_carriage_return.xl)、[应用 ANSI 前景色并恢复默认色](../terminal/05_apply_an_ansi_palette_color_and_reset_it.xl) | 图册中的窗口用固定 ANSI 文本展示终端。 |
+
+## 时间线
+
+| 图册脚本 | 逐课入口 | 原版重点 |
+| --- | --- | --- |
+| `timeline.xl` | [移动播放头](../timeline/01_keep_the_playhead_separate_from_frame_count.xl)、[修改区间](../timeline/04_edit_an_existing_span_by_id.xl) | 图册副本与上一层目录的时间线窗口相同。 |
