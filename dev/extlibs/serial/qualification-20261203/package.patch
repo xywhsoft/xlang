@@ -1,0 +1,460 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -47 +47 @@
+-  <p class="serial-note"><strong>验收边界：</strong>Windows / Linux 回环、并发和分配失败已验证；Linux 另通过真实内核 PTY 的双向 I/O、超时、断线、配置及 C/xlang 对照。USB/物理串口、热拔插和驱动差异仍未验收，不能把 PTY 结果等同硬件发布认证。当前完整 AOT 门禁受编译器缺符号阻断。</p>
++  <p class="serial-note"><strong>验收边界：</strong>Windows / Linux 回环、并发、分配失败和完整 JIT/AOT 门禁已通过；Linux 另通过真实内核 PTY 的双向 I/O、超时、断线、配置及 C/xlang 对照。物理串口、热拔插和驱动差异未验收。</p>
+@@ -82 +82 @@ end</code></pre></div></div>
+-      <tr><td><code>read(int maxLen = 1024)</code></td><td>string；将本次读取转成文本，maxLen 是字节数。</td></tr>
++      <tr><td><code>read(int maxLen = 1024)</code></td><td>string；接管本次读取的计长文本，maxLen 是字节数；0 不消费数据，保留内嵌 NUL。</td></tr>
+@@ -97 +97 @@ end</code></pre></div></div>
+-      <li>读取结果不会被下一次读取、flush 或端口析构影响。C 调用方独立销毁结果缓冲。</li>
++      <li>读取结果不会被下一次读取、flush 或端口析构影响。文本直接接管计长缓冲，仍验证 UTF-8，不生成临时 Buffer 或二次复制；失败分配不消费数据。</li>
+@@ -118,0 +119 @@ end</code></pre></div></div>
++      <tr><td><code>xserial_read_text(handle, int64_t maxBytes, char** text, size_t* size)</code></td><td>成功为 0，空读为 NULL/0；非空结果末尾附 NUL，以 size 为准，不验证 UTF-8，用 xrtFree 释放。失败为 -1，输出清零。</td></tr>
+@@ -131,2 +132,2 @@ end</code></pre></div></div>
+-    <div class="code-block"><div class="code-body"><pre><code>xl run examples/extlibs/serial.xl
+-xl run examples/extlibs/serial_c.c</code></pre></div></div>
++    <div class="code-block"><div class="code-body"><pre><code>xl run examples/extlibs/system/serial.xl
++xl run examples/extlibs/system/serial_c.c</code></pre></div></div>
+@@ -135,2 +136 @@ xl run examples/extlibs/serial_c.c</code></pre></div></div>
+-    <div class="code-block"><div class="code-body"><pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File tools/check_extlib_serial.ps1 -SkipAot
+-powershell -NoProfile -ExecutionPolicy Bypass -File tools/check_extlib_serial.ps1
++    <div class="code-block"><div class="code-body"><pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File tools/check_extlib_serial.ps1
+@@ -139 +139 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/run_platform_extlibs.p
+-      <li>Windows 严格 GCC 与生成 C 原型核对、C/xlang 内存运行；完整 AOT 仍待编译器缺符号修复。</li>
++      <li>Windows 严格 GCC 与生成 C 原型核对、C/xlang JIT/AOT、两个析构回归及双语对照。</li>
+@@ -146 +146 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/run_platform_extlibs.p
+-      <li>Linux 用 <code>sh release/extlibs/serial/test/check.sh</code> 运行 ASan/UBSan 回环、故障注入及 PTY 设备测试；独立 GCC、直接 <code>xl build</code>、直接 <code>xl run</code> 与 xlang 的设备范例分别发送 PING 并接收 PONG。</li>
++      <li>Linux 用 <code>sh release/linux_x64/extlibs/serial/test/check.sh</code> 运行 ASan/UBSan 回环、故障注入及 PTY 设备测试；C 的 GCC/JIT/AOT 与 xlang 的 JIT/AOT 设备范例分别发送 PING 并接收 PONG。</li>
+diff --git a/examples/README.md b/examples/README.md
+new file mode 100644
+--- /dev/null
++++ b/examples/README.md
+@@ -0,0 +1,21 @@
++# 串口双语范例
++
++在平台发行目录运行。Windows 直接使用 `xl.exe`，Linux 使用 `./xl`（或将其加入 PATH）。
++
++```text
++xl run examples/extlibs/system/serial.xl
++xl run examples/extlibs/system/serial_c.c
++```
++
++回环不需要硬件，两条命令都应输出相同的 13 行，最后为 `serial example: PASS`。
++范例检查文本和二进制、满队列短写、零写入以及队列清空。退出时释放端口与读缓冲。
++
++```text
++xl run extlibs/serial/examples/device.xl -- /dev/ttyUSB0
++xl run extlibs/serial/examples/device_c.c -- /dev/ttyUSB0
++```
++
++设备范例需要有权限的空闲串口及已准备好的对端。Windows 替换路径为
++`COM3` 等实际端口。对端应收到四字节 `PING`，并返回四字节 `PONG`，
++程序输出 `serial device: PASS`。两份范例应分别运行，避免争用同一个设备。
++Linux 包级门禁可用独立 PTY 模拟对端，不需要实体串口。
+diff --git a/include/serial.h b/include/serial.h
+--- a/include/serial.h
++++ b/include/serial.h
+@@ -44,0 +45,4 @@ void* xserial_read(void* handle, int64_t maxBytes);
++
++/* 0 成功，-1 失败。仅 NUL 终止，不校验设备字节的 UTF-8；长度不含末尾 NUL。
++ * 空结果可为 NULL/0。所有非空指针均由调用方 xrtFree。 */
++int xserial_read_text(void* handle, int64_t maxBytes, char** text, size_t* size);
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -3,11 +2,0 @@
+-> 2026-10-24 发布版复验：严格 GCC、回环与分配故障 C 测试、Windows
+-> 超时配置、生成 C 原型和 C JIT 均通过；XLang JIT 在销毁 `Serial`
+-> 时抛 `RuntimeError: operation is not valid in the current state`。
+-> `test/teardown_repro.xl` 在 JIT 与 AOT 均复现，
+-> `test/class_teardown_control.xl` 表明纯 XLang class 的 `destroy()`
+-> 写入 `self` 字段同样失败。生成 C 在析构中调用
+-> `xrtValueObjectSetNewPostCommit`，但 XRT 此时已给接收对象标记
+-> `FINALIZING`，字段写入会被拒绝。应在 class/XRT 生命周期边界
+-> 设计受控的析构期字段清理，不应全局放宽 `FINALIZING` 禁令。
+-> 包内不引入兼容绕行；主线修复后需重跑完整默认门禁。
+-
+@@ -17,4 +6,2 @@
+-> 2026-10-13 复验当前 `release/xl.exe`：严格 GCC、回环 C 测试、故障注入、
+-> C/XLang JIT 通过；首个 XLang AOT 构建因共享运行时缺少
+-> `xl6ValueDataSnapshotV1` 而停止。下文的旧快照 AOT 结果不代表当前发布物
+-> 已通过；主线修复后需重跑完整门禁。
++> 2026-12-03：Windows 与 Linux（WSL）完整门禁通过，包括两个旧析构复现、
++> 独立程序与双语范例。真实串口硬件与驱动差异仍需在目标设备上验证。
+@@ -65 +52 @@ end
+-| `read(int maxLen = 1024) as string` | 将本次读取转为文本；maxLen 按字节计数 |
++| `read(int maxLen = 1024) as string` | 接管本次读取的计长文本；maxLen 按字节计数，0 不消费数据，保留内嵌 NUL |
+@@ -80,0 +68 @@ end
++- `read` 直接接管 XRT 分配的结果，非空回环读只分配一次，不创建临时 Buffer、不按 NUL 扫描长度、不再复制有效载荷；接管时仍验证 UTF-8。分配失败发生在读取之前，不消耗队列。
+@@ -108,0 +97 @@ C 侧负责恰好一次 `xserial_close`，并在关闭前结束所有使用该
++| `xserial_read_text(handle, int64_t maxBytes, char** text, size_t* size)` | 0，空结果为 NULL/0，非空为带终止 NUL 的拥有型 XRT 缓冲 | -1；两个输出必须有效，失败清零。以 size 为准，不验证 UTF-8；用 `xrtFree` 释放 |
+@@ -123,2 +112,2 @@ C 侧负责恰好一次 `xserial_close`，并在关闭前结束所有使用该
+-xl run examples/extlibs/serial.xl
+-xl run examples/extlibs/serial_c.c
++xl run examples/extlibs/system/serial.xl
++xl run examples/extlibs/system/serial_c.c
+@@ -127 +116 @@ xl run examples/extlibs/serial_c.c
+-包内 `examples/device_c.c` 也可直接用 `xl build` 构建；运行时需传入真实串口路径。
++包内 [设备范例](examples/README.md) 给出 C/XLang 的直接运行方式。运行时需传入串口路径。
+@@ -143,2 +132 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/run_platform_extlibs.p
+-共享 AOT 链接符号尚未修复时，可用 `tools/check_extlib_serial.ps1 -SkipAot`
+-完整执行包内 C/JIT、ABI 与双语范例门禁；这不等于发布级验收。
++仅开发 C 或 JIT 时可以用 `-SkipAot` 缩短验证；正式门禁不跳过 AOT。
+@@ -150,0 +139 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/run_platform_extlibs.p
++- `test/test_serial_text.c`、`test/read_text.xl`：计长文本分配预算、内嵌 NUL、结果独立寿命；C 另测失败不消费队列。
+@@ -159,3 +148 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/run_platform_extlibs.p
+-Windows `check_extlib_serial.ps1 -SkipAot` 的严格 GCC、生成原型、
+-C/XLang JIT 与双语范例，以及 Linux C ASan/UBSan、PTY 真设备路径和
+-C/XLang PTY 对照全部通过；完整 AOT 与物理串口验收仍未完成。
++Windows 和 Linux 门禁都验证这两条只编译负例。
+@@ -166 +153 @@ Linux/WSL 聚焦门禁：
+-sh release/extlibs/serial/test/check.sh
++sh release/linux_x64/extlibs/serial/test/check.sh
+@@ -169,3 +156 @@ sh release/extlibs/serial/test/check.sh
+-该脚本对回环、故障注入和 PTY 设备路径在 `-DNDEBUG` 下运行严格 GCC 与 ASan/UBSan；三个 C 测试单元会保持断言生效，使断言中的读写操作不会被发布构建删除。可用 `release/xl` 和 Python 时，还将 C/XLang 回环范例对照，并把独立 GCC、直接 `xl build`、直接 `xl run` 和 XLang 的 `examples/device.*` 分别接到独立 PTY，核对 `PING`/`PONG` 与相同输出。PTY 是真实内核 TTY/FD 路径，但不等于 USB/物理串口、拔线和驱动兼容性验收。完整 AOT 仍由共享缺符号问题阻断。
+-
+-2026-10-22：新增 C/XLang 共用的 `setTimeouts(readMs, writeMs)`，保留原 50/1000 毫秒默认值；仅接受 0..60000 毫秒，失败不改变原配置。Windows 严格 GCC、生成 C 原型、C/XLang 回环及双语范例门禁通过；Linux C ASan/UBSan、PTY 实测 150 毫秒读取等待、零等待写入背压及双语 PTY 范例通过。物理串口驱动差异尚未测试；默认 Windows AOT 门禁仍缺共享 `xl6ValueDataSnapshotV1`，不签收整包发布级。
++该脚本需要 GCC、Python 3 和 Linux 发布版。在 `-DNDEBUG` 下运行严格 GCC 与 ASan/UBSan，检查回环、故障注入和 PTY。C 与 XLang 回环范例逐字对照；C 的 GCC/JIT/AOT 及 XLang 的 JIT/AOT 设备范例分别使用独立 PTY，核对 `PING`/`PONG` 与相同输出。PTY 是真实内核 TTY/FD 路径，不等同于物理设备。
+@@ -173 +158 @@ sh release/extlibs/serial/test/check.sh
+-同日补正 Windows 写入零超时：`COMMTIMEOUTS` 的两个写入字段为 0 会禁用超时，而非立即返回；现在映射为 1ms，并由不依赖设备的 Windows C 用例核对实际配置。Windows 聚焦门禁通过；Linux 仍使用零等待 `poll`。1ms 是驱动超时配置，不保证所有串口硬件严格在 1ms 内返回。
++Linux PTY 实测 150 毫秒读取等待、零等待写背压及断连。Windows 的超时配置测试不依赖实体设备，也不承诺所有驱动严格遵守 1ms 写入超时。
+@@ -175 +160 @@ sh release/extlibs/serial/test/check.sh
+-同日修复 C 错误槽残留：`read` 失败后 `available` 成功、`write` 失败后 `read` 成功、文本写入失败后 `flush` 成功、无效 `open` 后正常 `open` 均应清掉前次错误。新增 C 回归先复现，再由两平台包门禁验证；保留 `close` 与纯查询对待处理诊断的非破坏性行为。
++错误槽回归覆盖失败后再次读写、查询可用量、清空队列和打开设备；`close` 与纯查询保留待处理诊断。
+diff --git a/serial_native.c b/serial_native.c
+--- a/serial_native.c
++++ b/serial_native.c
+@@ -466,2 +466,2 @@ int64_t xserial_write_bytes(void* handle, void* data, size_t size)
+-/* 返回独立拥有的 xbuffer；先完成分配，失败时不消费接收队列。 */
+-void* xserial_read(void* handle, int64_t maxBytes)
++/* 成功后由调用者持锁，直到分配完成并执行一次读。 */
++static bool serial_prepare_read(xserial_port* port, int64_t maxBytes, size_t* count)
+@@ -469,4 +468,0 @@ void* xserial_read(void* handle, int64_t maxBytes)
+-    xserial_port* port = (xserial_port*)handle;
+-    xbuffer* result;
+-    size_t count;
+-    bool ok = true;
+@@ -475 +471 @@ void* xserial_read(void* handle, int64_t maxBytes)
+-        return NULL;
++        return false;
+@@ -477,2 +473,2 @@ void* xserial_read(void* handle, int64_t maxBytes)
+-    if (!serial_lock(port)) return NULL;
+-    count = (uint64_t)maxBytes < XSERIAL_IO_CHUNK
++    if (!serial_lock(port)) return false;
++    *count = (uint64_t)maxBytes < XSERIAL_IO_CHUNK
+@@ -480,7 +476,7 @@ void* xserial_read(void* handle, int64_t maxBytes)
+-    if (port->Loopback && count > port->Queue.Size) count = port->Queue.Size;
+-    result = xrtBufferCreate();
+-    if (result == NULL || !xrtBufferReserve(result, count)) {
+-        xrtBufferDestroy(result);
+-        (void)xrtMutexUnlock(port->Mutex);
+-        return NULL;
+-    }
++    if (port->Loopback && *count > port->Queue.Size) *count = port->Queue.Size;
++    return true;
++}
++
++static bool serial_read_locked(xserial_port* port, void* data, size_t* count)
++{
++    if (*count == 0) return true;
+@@ -488,5 +484,3 @@ void* xserial_read(void* handle, int64_t maxBytes)
+-        if (count != 0) {
+-            memcpy(result->Data, port->Queue.Data, count);
+-            ok = xrtBufferRemove(&port->Queue, 0, count);
+-        }
+-    } else if (count != 0) {
++        memcpy(data, port->Queue.Data, *count);
++        return xrtBufferRemove(&port->Queue, 0, *count);
++    }
+@@ -494 +488 @@ void* xserial_read(void* handle, int64_t maxBytes)
+-        ok = xrtRead(port->File, result->Data, count, &count);
++    return xrtRead(port->File, data, *count, count);
+@@ -496,10 +490,7 @@ void* xserial_read(void* handle, int64_t maxBytes)
+-        int ready = serial_posix_wait(port->Fd, POLLIN, port->ReadTimeoutMs);
+-        if (ready > 0) {
+-            ssize_t received;
+-            do { received = read(port->Fd, result->Data, count); } while (received < 0 && errno == EINTR);
+-            if (received >= 0) count = (size_t)received;
+-            else if (errno == EAGAIN || errno == EWOULDBLOCK) count = 0;
+-            else ok = serial_posix_error("read");
+-        } else {
+-            count = 0;
+-            ok = ready == 0;
++    int ready = serial_posix_wait(port->Fd, POLLIN, port->ReadTimeoutMs);
++    if (ready > 0) {
++        ssize_t received;
++        do { received = read(port->Fd, data, *count); } while (received < 0 && errno == EINTR);
++        if (received >= 0) {
++            *count = (size_t)received;
++            return true;
+@@ -507 +498 @@ void* xserial_read(void* handle, int64_t maxBytes)
+-#endif
++        if (errno != EAGAIN && errno != EWOULDBLOCK) return serial_posix_error("read");
+@@ -509 +500,14 @@ void* xserial_read(void* handle, int64_t maxBytes)
+-    result->Size = ok ? count : 0;
++    *count = 0;
++    return ready >= 0;
++#endif
++}
++
++/* 先分配，再消费设备数据；Buffer 和计长文本共用同一读路径。 */
++void* xserial_read(void* handle, int64_t maxBytes)
++{
++    xserial_port* port = (xserial_port*)handle;
++    size_t count;
++    if (!serial_prepare_read(port, maxBytes, &count)) return NULL;
++    xbuffer* result = xrtBufferCreate();
++    bool ok = result != NULL && xrtBufferReserve(result, count) &&
++        serial_read_locked(port, result->Data, &count);
+@@ -514,0 +519 @@ void* xserial_read(void* handle, int64_t maxBytes)
++    result->Size = count;
+@@ -517,0 +523,25 @@ void* xserial_read(void* handle, int64_t maxBytes)
++int xserial_read_text(void* handle, int64_t maxBytes, char** text, size_t* size)
++{
++    if (text != NULL) *text = NULL;
++    if (size != NULL) *size = 0;
++    if (text == NULL || size == NULL) {
++        serial_error(XERR_ARGUMENT, "serial: text and length outputs are required");
++        return -1;
++    }
++
++    xserial_port* port = (xserial_port*)handle;
++    size_t count;
++    if (!serial_prepare_read(port, maxBytes, &count)) return -1;
++    char* data = count != 0 ? (char*)xrtMalloc(count + 1u) : NULL;
++    bool ok = count == 0 || (data != NULL && serial_read_locked(port, data, &count));
++    (void)xrtMutexUnlock(port->Mutex);
++    if (!ok || count == 0) {
++        xrtFree(data);
++        return ok ? 0 : -1;
++    }
++    data[count] = 0;
++    *text = data;
++    *size = count;
++    return 0;
++}
++
+diff --git a/src/serial.xl b/src/serial.xl
+--- a/src/serial.xl
++++ b/src/serial.xl
+@@ -4,0 +5 @@ extern "xserial_close" func __serial_close(point handle)
++extern "xserial_read_text" @header("serial.h") @no_raise @c_output_text(2,3,"char*","size_t","xrt",0) func __serial_read_text(point handle, int maxLen) as string
+@@ -102,2 +103,12 @@ export class Serial
+-        Buffer result = self.readBytes(maxLen)
+-        return result.text()
++        if self.handle == null then
++            throw RuntimeError "serial: port is closed"
++        end
++        if maxLen < 0 then
++            throw ValueError "serial: maxLen must be nonnegative"
++        end
++        try
++            return __serial_read_text(self.handle, maxLen)
++        catch EncodingError error
++            // 保持 read() 的公开错误类型；已读取的字节不回队列。
++            throw ValueError error.message
++        end
+diff --git a/test/check_pty.py b/test/check_pty.py
+--- a/test/check_pty.py
++++ b/test/check_pty.py
+@@ -45,0 +46,2 @@ if __name__ == "__main__":
++    if len(sys.argv) > 4:
++        check([sys.argv[4]], release)
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -4 +4,4 @@ set -eu
+-root=$(CDPATH= cd -- "$(dirname -- "$0")/../../../.." && pwd)
++release=$(CDPATH= cd -- "$(dirname -- "$0")/../../.." && pwd)
++root=$(CDPATH= cd -- "$release/../.." && pwd)
++pkg="$release/extlibs/serial"
++xl="$release/xl"
+@@ -9,2 +12,5 @@ cd "$root"
+-flags='-std=c11 -D_DEFAULT_SOURCE -DNDEBUG -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -pthread -Ilib/xrt'
+-links='-fsanitize=address,undefined -pthread -ldl -lm -lutil'
++flags='-std=c11 -D_DEFAULT_SOURCE -DNDEBUG -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -pthread -Ilib/xrt'
++links='-fsanitize=address,undefined -no-pie -pthread -ldl -lm -lutil'
++export ASAN_OPTIONS=detect_leaks=1:halt_on_error=1
++export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
++run() { timeout 180s "$@"; }
+@@ -13,5 +19,5 @@ links='-fsanitize=address,undefined -pthread -ldl -lm -lutil'
+-gcc $flags -c release/extlibs/serial/test/serial_runtime.c -o "$work/runtime.o"
+-gcc $flags -c release/extlibs/serial/serial_native.c -o "$work/native.o"
+-for test in test_serial test_serial_alloc test_serial_pty; do
+-    gcc $flags "release/extlibs/serial/test/$test.c" "$work/native.o" "$work/runtime.o" $links -o "$work/$test"
+-    "$work/$test"
++run gcc $flags -c "$pkg/test/serial_runtime.c" -o "$work/runtime.o"
++run gcc $flags -c "$pkg/serial_native.c" -o "$work/native.o"
++for test in test_serial test_serial_alloc test_serial_pty test_serial_text; do
++    run gcc $flags "$pkg/test/$test.c" "$work/native.o" "$work/runtime.o" $links -o "$work/$test"
++    run "$work/$test"
+@@ -20,32 +26,41 @@ done
+-gcc $flags release/extlibs/serial/examples/device_c.c "$work/native.o" "$work/runtime.o" $links -o "$work/device_c"
+-gcc $flags -DNDEBUG release/examples/extlibs/serial_c.c "$work/runtime.o" $links -o "$work/loopback_c"
+-"$work/loopback_c" > "$work/loopback_c.txt"
+-if [ -x release/xl ] && command -v python3 >/dev/null 2>&1; then
+-    ./release/xl build release/extlibs/serial/examples/device_c.c -o "$work/device_direct"
+-    (cd release && ./xl run examples/extlibs/serial.xl) > "$work/loopback_xl.txt"
+-    diff -u "$work/loopback_c.txt" "$work/loopback_xl.txt"
+-    (cd release && ./xl run ../test/cases/extlib_serial.xl)
+-    (cd release && ./xl run extlibs/serial/test/nul_port.xl)
+-    for method in text bytes; do
+-        case="private_${method}_negative"
+-        if (cd release && ./xl check "extlibs/serial/test/$case.xl") \
+-            > "$work/$case.txt" 2>&1; then
+-            printf 'serial: %s must be rejected\n' "$case" >&2
+-            exit 1
+-        fi
+-        expected=writeNative
+-        if [ "$method" = bytes ]; then expected=writeBytesNative; fi
+-        if ! grep -Fq "$expected" "$work/$case.txt" ||
+-           ! grep -Fq 'access' "$work/$case.txt"; then
+-            cat "$work/$case.txt" >&2
+-            printf 'serial: expected private-access diagnostic\n' >&2
+-            exit 1
+-        fi
+-    done
+-    error_output=$(cd release && ./xl run extlibs/serial/test/posix_error_probe.xl)
+-    if [ "$error_output" != "$(printf 'FileError\nxrt.file\nopen')" ]; then
+-        printf 'serial POSIX open error contract changed: %s\n' "$error_output" >&2
+-        exit 1
+-    fi
+-    python3 release/extlibs/serial/test/check_pty.py "$root/release" "$work/device_c" "$work/device_direct"
+-fi
++test -x "$xl"
++command -v python3 >/dev/null
++run gcc $flags "$pkg/examples/device_c.c" "$work/native.o" "$work/runtime.o" $links -o "$work/device_c"
++run gcc $flags "$release/examples/extlibs/system/serial_c.c" "$work/runtime.o" $links -o "$work/loopback_c"
++run "$work/loopback_c" > "$work/loopback_c.txt"
++run "$xl" run "$release/examples/extlibs/system/serial_c.c" > "$work/loopback_c_jit.txt"
++run "$xl" build "$release/examples/extlibs/system/serial_c.c" -o "$work/loopback_c_aot"
++run "$work/loopback_c_aot" > "$work/loopback_c_aot.txt"
++diff -u "$work/loopback_c.txt" "$work/loopback_c_jit.txt"
++diff -u "$work/loopback_c.txt" "$work/loopback_c_aot.txt"
++
++for source in "$root/test/cases/extlib_serial.xl" "$release/examples/extlibs/system/serial.xl" \
++    "$pkg/test/nul_port.xl" "$pkg/test/read_text.xl" "$pkg/test/teardown_repro.xl" \
++    "$pkg/test/class_teardown_control.xl" "$pkg/test/posix_error_probe.xl"; do
++    name=$(basename "$source" .xl)
++    run "$xl" run "$source" > "$work/$name.jit"
++    run "$xl" build "$source" -o "$work/$name.aot.exe"
++    run "$work/$name.aot.exe" > "$work/$name.aot"
++    diff -u "$work/$name.jit" "$work/$name.aot"
++    printf 'serial %s JIT/AOT: PASS\n' "$name"
++done
++diff -u "$work/loopback_c.txt" "$work/serial.jit"
++grep -Fx 'serial XLang owned text: PASS' "$work/read_text.jit"
++printf 'FileError\nxrt.file\nopen\n' > "$work/expected-error.txt"
++diff -u "$work/expected-error.txt" "$work/posix_error_probe.jit"
++
++for method in text bytes; do
++    name="private_${method}_negative"
++    status=0
++    run "$xl" check "$pkg/test/$name.xl" > "$work/$name.txt" 2>&1 || status=$?
++    test "$status" = 1
++    expected=writeNative
++    if [ "$method" = bytes ]; then expected=writeBytesNative; fi
++    grep -Fq "$expected" "$work/$name.txt"
++    grep -Fq 'access' "$work/$name.txt"
++done
++
++run "$xl" build "$pkg/examples/device_c.c" -o "$work/device_direct"
++run "$xl" build "$pkg/examples/device.xl" -o "$work/device_aot"
++run python3 -I "$pkg/test/check_pty.py" "$release" "$work/device_c" "$work/device_direct" "$work/device_aot"
++printf 'serial Linux C ASan/UBSan, XLang and PTY gate: PASS\n'
+diff --git a/test/read_text.xl b/test/read_text.xl
+new file mode 100644
+--- /dev/null
++++ b/test/read_text.xl
+@@ -0,0 +1,29 @@
++import serial
++
++extern "xrtMemDebugFailAfter" func failAfter(uint64 budget) as c_bool
++extern "xrtMemDebugFailTriggered" func failTriggered() as c_bool
++extern "xrtMemDebugFailClear" func failClear()
++
++func readFromLoopback() as string
++    auto port = serial.openLoopback()
++    assert port.write("a\0你好") == 8
++    assert port.read(0) == "" and port.available == 8
++    string result
++    bool allocatedAgain = false
++    assert failAfter(1)
++    try
++        result = port.read(32)
++        allocatedAgain = failTriggered()
++    finally
++        failClear()
++    end
++    assert not allocatedAgain and port.available == 0
++    return result
++end
++
++func main(...) as int
++    string text = readFromLoopback()
++    assert string.byteLen(text) == 8 and text == "a\0你好"
++    println("serial XLang owned text: PASS")
++    return 0
++end
+diff --git a/test/test_serial_text.c b/test/test_serial_text.c
+new file mode 100644
+--- /dev/null
++++ b/test/test_serial_text.c
+@@ -0,0 +1,49 @@
++#define XRT_MODULE_MEMORY_DEBUG
++#include "../include/serial.h"
++#include <stdio.h>
++#include <string.h>
++
++#define CHECK(test) do { if (!(test)) { fprintf(stderr, "serial text: %s\n", #test); goto done; } } while (0)
++
++int main(void)
++{
++    static const char bytes[] = {'a', 0, (char)0xe4, (char)0xbd, (char)0xa0};
++    void* port = xserial_open("LOOPBACK", 9600, 8, 1, 0);
++    char* text = NULL;
++    size_t size = 7;
++    int status, failed = 1;
++    bool triggered;
++    CHECK(port && xserial_write(port, bytes, sizeof(bytes)) == (int64_t)sizeof(bytes));
++
++    CHECK(xrtMemDebugFailAfter(0));
++    status = xserial_read_text(port, 0, &text, &size);
++    triggered = xrtMemDebugFailTriggered();
++    xrtMemDebugFailClear();
++    CHECK(status == 0 && !triggered && !text && size == 0);
++    CHECK(xserial_available(port) == (int64_t)sizeof(bytes));
++
++    CHECK(xrtMemDebugFailAfter(0));
++    status = xserial_read_text(port, 20, &text, &size);
++    triggered = xrtMemDebugFailTriggered();
++    xrtMemDebugFailClear();
++    CHECK(status == -1 && triggered && !text && size == 0);
++    CHECK(xrtGetError() && xrtErrorKind(xrtGetError()) == XERR_MEMORY);
++    CHECK(xserial_available(port) == (int64_t)sizeof(bytes));
++
++    CHECK(xrtMemDebugFailAfter(1));
++    status = xserial_read_text(port, 20, &text, &size);
++    triggered = xrtMemDebugFailTriggered();
++    xrtMemDebugFailClear();
++    CHECK(status == 0 && !triggered && text && size == sizeof(bytes));
++    CHECK(xserial_available(port) == 0);
++    xserial_close(port);
++    port = NULL;
++    CHECK(memcmp(text, bytes, size) == 0 && text[size] == 0);
++    failed = 0;
++done:
++    xrtMemDebugFailClear();
++    xrtFree(text);
++    xserial_close(port);
++    if (!failed) puts("serial C owned text: PASS");
++    return failed;
++}
+diff --git a/xlang.package.json b/xlang.package.json
+--- a/xlang.package.json
++++ b/xlang.package.json
+@@ -17 +17 @@
+-    "coverage": { "mode": "suite", "tests": ["test/nul_port.xl"] },
++    "coverage": { "mode": "suite", "tests": ["test/nul_port.xl", "test/read_text.xl", "test/teardown_repro.xl", "test/class_teardown_control.xl"] },

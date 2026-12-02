@@ -1,0 +1,9 @@
+diff --git a/serial_c.c b/serial_c.c
+--- a/serial_c.c
++++ b/serial_c.c
+@@ -1 +1 @@
+-#include "../../extlibs/serial/include/serial.h"
++#include "../../../extlibs/serial/include/serial.h"
+@@ -89 +89 @@ fail:
+-#include "../../extlibs/serial/serial_native.c"
++#include "../../../extlibs/serial/serial_native.c"

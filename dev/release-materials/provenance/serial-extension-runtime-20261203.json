@@ -1,0 +1,124 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "serial",
+  "status": "G",
+  "installedOn": [
+    "win_x64",
+    "linux_x64"
+  ],
+  "externalPublishPerformed": false,
+  "mainlineModified": false,
+  "xlangPublicApiChanged": false,
+  "existingCAbiChanged": false,
+  "addedCFunctions": [
+    "xserial_read_text"
+  ],
+  "closedBlockers": [
+    "M4 original standalone class and native-backed serial teardown pass on both platforms"
+  ],
+  "limitation": "No physical serial devices, hotplug, driver matrix, macOS or BSD qualified",
+  "baselineProbe": {
+    "path": "F:\\xlang-validation\\serial-qualification-20261203\\baseline-borrow.txt",
+    "size": 117,
+    "sha256": "f7a39419c9096dac61b2a50c298ce332ef9a42eebc2480fc56943fa7bf5607c6"
+  },
+  "candidateProbe": "Nonempty loopback read succeeds with XRT allocation budget 1; C verifies budget zero fails without consuming bytes, and empty read does not allocate",
+  "windows": {
+    "checks": 37,
+    "aotRuns": 6,
+    "runtime": [
+      {
+        "path": "release/win_x64/xl.exe",
+        "size": 72704,
+        "sha256": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d"
+      },
+      {
+        "path": "release/win_x64/xl.dll",
+        "size": 15567872,
+        "sha256": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341"
+      },
+      {
+        "path": "release/win_x64/xlc.dll",
+        "size": 21868032,
+        "sha256": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+      }
+    ],
+    "gateReport": {
+      "path": "F:\\xlang-validation\\serial-qualification-20261203\\windows\\run_b328c7930304417c869cd1853be95127\\results.json",
+      "size": 9668,
+      "sha256": "4f8e784ef153de0e221fe51d069dc01c5bb28527bfc41192b9630e98793a04da"
+    }
+  },
+  "linux": {
+    "launcherChecks": 42,
+    "aotRuns": 10,
+    "posixPtyExampleRuns": 5,
+    "asanUbsan": true,
+    "runtime": [
+      {
+        "path": "release/linux_x64/xl",
+        "size": 47224,
+        "sha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862"
+      },
+      {
+        "path": "release/linux_x64/libxl.so",
+        "size": 16784568,
+        "sha256": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c"
+      },
+      {
+        "path": "release/linux_x64/libxlc.so",
+        "size": 22924760,
+        "sha256": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+      }
+    ],
+    "gateReport": {
+      "path": "F:\\xlang-validation\\serial-qualification-20261203\\linux-pQwFWg\\gate.log",
+      "size": 24751,
+      "sha256": "e9d835aab35ebb1973d118bb6b438533dbe265d0612e1ef6e0cc59c4c45d38d3"
+    },
+    "inputInventory": {
+      "path": "F:\\xlang-validation\\serial-qualification-20261203\\linux-pQwFWg\\snapshot.sha256",
+      "size": 3442,
+      "sha256": "6671bcc44fc23f8e8c84e1b9bf421959e2b3c3c1f9c8cb6e4c512aeae39eb291"
+    },
+    "afterInventory": {
+      "path": "F:\\xlang-validation\\serial-qualification-20261203\\linux-pQwFWg\\snapshot-after.log",
+      "size": 1582,
+      "sha256": "b3407f29a506b9c729cc4b504cd916e5916ba276d4d254ec5b6dd055309e14d5"
+    }
+  },
+  "ide": {
+    "checkedExistingEntries": 16,
+    "catalog": {
+      "path": "release/win_x64/data/commands.json",
+      "size": 21440706,
+      "sha256": "c9c7399a1113d3654d4f77e1cd83598a63a83861f999624e80fffa0b65ae21ca"
+    },
+    "changed": false
+  },
+  "recovery": {
+    "verifiedPatchReplay": true,
+    "verifiedZipRoundTrip": true,
+    "packagePatch": {
+      "path": "dev\\extlibs\\serial\\qualification-20261203\\package.patch",
+      "size": 26409,
+      "sha256": "457ef916f4dd20f3cd5e9a4cf8bc892f42abedc34dd855e2bd4b2f364813c63f"
+    },
+    "examplesPatch": {
+      "path": "dev\\extlibs\\serial\\qualification-20261203\\examples.patch",
+      "size": 307,
+      "sha256": "c89acb601c0958bd307d6f0ae2731a3ecc74b5fea618c15ba48e5547fbcc1ba3"
+    },
+    "archive": {
+      "path": "F:\\xlang-validation\\serial-qualification-20261203\\serial-5b71642e163f4633a1e842102769e70e.zip",
+      "size": 36565,
+      "sha256": "f0fd710f3bef2c2884344b113153f8e3b5ee14045fd31f9c686c88610e78e842"
+    }
+  },
+  "offlineSite": {
+    "path": "F:\\xlang-validation\\serial-qualification-20261203\\site-5b71642e163f4633a1e842102769e70e/extlibs/serial.html",
+    "size": 13439,
+    "sha256": "10e32de645db3ff854265ed4388076526243578a3b66db85dba602aeec92622f"
+  }
+}

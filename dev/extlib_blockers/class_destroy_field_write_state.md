@@ -1,5 +1,12 @@
 # 普通 class 析构体写字段触发运行时状态错误
 
+2026-12-03：现行 Win/Linux 发布物上，原纯 class 和原 Serial 复现均在
+JIT、独立 AOT 通过，不删析构写字段作为绕行。完整包级门禁通过，M4 关闭。
+这是局部对象析构修复的验证，不关闭顶层原生对象退役的 M2。
+[指纹和证据](../release-materials/provenance/serial-extension-runtime-20261203.json)。
+
+## 历史复现
+
 2026-10-26 使用当前 `release/xl.exe`（SHA-256
 `CCF98FF05BAAA71C1827EAA0C8B7A011A9A17EAB1AECD593CD89848D227C5A2B`）
 从 `demo6` 目录复现；该发布物的 `xlc.dll` SHA-256 为
