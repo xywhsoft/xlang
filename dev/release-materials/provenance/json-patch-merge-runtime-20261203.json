@@ -1,0 +1,96 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "json.patch",
+  "status": "G",
+  "scope": "Native C and XLang JSON Merge Patch with linear traversal and atomic failed deletion",
+  "installedOn": [
+    "win_x64",
+    "linux_x64"
+  ],
+  "mainlineModified": false,
+  "externalPublishPerformed": false,
+  "xlangPublicApiChanged": false,
+  "existingPublicCAbiChanged": false,
+  "addedCFunctions": [],
+  "releaseWideNote": "Existing IDE signatures verified; no global catalog republish in this package change",
+  "win": {
+    "checks": 96,
+    "aotSkipped": false,
+    "report": {
+      "path": "F:\\xlang-validation\\json-patch-linear-merge-20261203\\windows\\build\\test\\json_patch_guard\\run_3a5a82898ca740ef8c1fd2b44681b2b4.json",
+      "bytes": 67929,
+      "sha256": "0d18d82833742d5867c9f43dd926811629665cb27d370097be21760fe0bd392a"
+    }
+  },
+  "linux": {
+    "checks": 96,
+    "asanUbsan": true,
+    "report": {
+      "path": "F:\\xlang-validation\\json-patch-linear-merge-20261203\\linux-1xhcUi\\xlang-json-patch-eH46wO.report.txt",
+      "bytes": 19515,
+      "sha256": "04ba918d10e7918eda19dca46ef6c8a64bd5778e65012064a95840beba5a65ee"
+    },
+    "inputs": {
+      "path": "F:\\xlang-validation\\json-patch-linear-merge-20261203\\linux-1xhcUi\\xlang-json-patch-eH46wO.inputs.sha256",
+      "bytes": 5675,
+      "sha256": "2fbcd2c03a2981b7cf417ebb86ad1e734a425dc27a716fd9ff1dcef07ba57a2c"
+    }
+  },
+  "ide": {
+    "checkedExistingEntries": 8,
+    "catalog": {
+      "path": "release/win_x64/data/commands.json",
+      "bytes": 21440706,
+      "sha256": "c9c7399a1113d3654d4f77e1cd83598a63a83861f999624e80fffa0b65ae21ca"
+    },
+    "changedByThisDelivery": false,
+    "globalGuard": {
+      "path": "F:/xlang-validation/json-patch-linear-merge-20261203/catalog-guard.json",
+      "bytes": 134,
+      "sha256": "5e4a4f91b1303c38b63de019a532deb46d2a52301b0184df953883396447c9f6"
+    }
+  },
+  "map": {
+    "entries": 4096,
+    "legacyStepperCount": 8390656,
+    "newStepperCount": 4096,
+    "outputsChecked": true,
+    "oldReturnedPartialOnDeleteOOM": true,
+    "candidateReturnsFailure": true,
+    "baseline": {
+      "path": "F:/xlang-validation/json-patch-linear-merge-20261203/old-steps.txt",
+      "bytes": 183,
+      "sha256": "2cab9041935ab7d6c360ba23de642e524032ecd5251a74239efdfb8dd4ef479a"
+    },
+    "candidate": {
+      "path": "F:/xlang-validation/json-patch-linear-merge-20261203/new-steps.txt",
+      "bytes": 174,
+      "sha256": "bef8a237210019abf4b541f1087b8d4b6b9ac80860b69f93a628affd5db4f174"
+    }
+  },
+  "recovery": {
+    "packagePatch": {
+      "path": "dev\\extlibs\\json.patch\\merge-cursor-20261203\\package.patch",
+      "bytes": 14301,
+      "sha256": "85cdbf09abaa4a49a67346f53992af01b3ba377120c42170cab10a56e888b848"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/json-patch-linear-merge-20261203/json.patch-source-f8af7042776a48bc8f25b33e1566836c.zip",
+      "bytes": 62657,
+      "sha256": "64c2d93ee279ed186feba8457e1bf8d57fda4061da9da27b57eb308b94308923"
+    },
+    "replayExact": true,
+    "zipRoundTripExact": true
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/json-patch-linear-merge-20261203/site-f8af7042776a48bc8f25b33e1566836c/extlibs/json_patch.html",
+    "bytes": 6272,
+    "sha256": "ff893b7175b2a19ed2f5e4aaceb26ba13af0b624732c4369bfaae2a619cf5bcc"
+  },
+  "notes": [
+    "The native merge cursor borrows patch keys and values while the existing independent-result strategy stays unchanged.",
+    "Missing key deletion is successful as a no-op; an injected real XRT remove OOM aborts the entire merge before returning any object.",
+    "No wall-clock speedup claim. Existing C ABI and XLang signatures stay unchanged."
+  ]
+}

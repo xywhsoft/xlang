@@ -1,0 +1,309 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -27 +27 @@
+-      <tr><td><code>json.patch.merge(document, patch)</code></td><td>递归应用 JSON Merge Patch</td></tr>
++      <tr><td><code>json.patch.merge(document, patch)</code></td><td>顺序遍历补丁对象并递归合并。null 删除已有键，缺失键不报错，真实失败不返回部分结果。</td></tr>
+diff --git a/examples/guarded_update_c.c b/examples/guarded_update_c.c
+--- a/examples/guarded_update_c.c
++++ b/examples/guarded_update_c.c
+@@ -37 +37 @@ int main(void)
+-    xvalue* patch=parse("{\"limits\":{\"count\":null,\"burst\":4}}");
++    xvalue* patch=parse("{\"limits\":{\"count\":null,\"missing\":null,\"burst\":4}}");
+@@ -51 +51,2 @@ int main(void)
+-        !xjsonpatch_has(updated,"/limits/count") || !integer(merged,"/limits/burst",4) || !boolean(updated,"/active",true)) goto done;
++        xjsonpatch_has(merged,"/limits/missing") || !xjsonpatch_has(updated,"/limits/count") ||
++        !integer(merged,"/limits/burst",4) || !boolean(updated,"/active",true)) goto done;
+diff --git a/examples/guarded_update.xl b/examples/guarded_update.xl
+--- a/examples/guarded_update.xl
++++ b/examples/guarded_update.xl
+@@ -35 +35,2 @@ func main(...) as int
+-    var merged = json.patch.merge(updated, json.parse(r"""{"limits":{"count":null,"burst":4}}"""))
++    // 缺失字段的 null 是空操作，不影响同时删除已有字段。
++    var merged = json.patch.merge(updated, json.parse(r"""{"limits":{"count":null,"missing":null,"burst":4}}"""))
+@@ -36,0 +38 @@ func main(...) as int
++    assert not json.patch.has(merged, "/limits/missing")
+diff --git a/json_patch_native.c b/json_patch_native.c
+--- a/json_patch_native.c
++++ b/json_patch_native.c
+@@ -12 +12 @@
+- * uses borrowed references returned by ArrayAt/ObjectAt.
++ * uses borrowed references returned by getters and iterators.
+@@ -479 +478,0 @@ static int xjp_merge_into(xvalue *result, xvalue *patch, size_t depth) {
+-    int64 i, n;
+@@ -484,5 +483,14 @@ static int xjp_merge_into(xvalue *result, xvalue *patch, size_t depth) {
+-    n = xrtValueCount(patch);
+-    for (i = 0; i < n; ++i) {
+-        xstrview key;
+-        xvalue *item = xrtValueObjectAt(patch, i, &key);
+-        if (item == NULL) continue;
++    size_t count = xrtValueCount(patch);
++    if (count == 0u) return 1;
++    xvalueiter iterator;
++    if (!xrtValueIterBegin(patch, &iterator)) return 0;
++
++    // 借用补丁的键和字段，只修改独立的目标副本。
++    for (size_t i = 0u; i < count; ++i) {
++        xvaluekey entry;
++        xvalue *item = xrtValueIterNext(&iterator, &entry);
++        if (item == NULL) {
++            xjp_error("merge patch field could not be read");
++            goto fail;
++        }
++        xstrview key = entry.String;
+@@ -490 +498,2 @@ static int xjp_merge_into(xvalue *result, xvalue *patch, size_t depth) {
+-            xrtValueObjectRemove(result, key);
++            // 缺失键返回 false 但不设错误；真实删除失败必须取消整个补丁。
++            if (!xrtValueObjectRemove(result, key) && xrtGetError() != NULL) goto fail;
+@@ -493,0 +503 @@ static int xjp_merge_into(xvalue *result, xvalue *patch, size_t depth) {
++                if (child == NULL && xrtGetError() != NULL) goto fail;
+@@ -496 +506 @@ static int xjp_merge_into(xvalue *result, xvalue *patch, size_t depth) {
+-                    return 0;
++                    goto fail;
+@@ -498 +508 @@ static int xjp_merge_into(xvalue *result, xvalue *patch, size_t depth) {
+-            if (!xjp_merge_into(child, item, depth + 1u)) return 0;
++            if (!xjp_merge_into(child, item, depth + 1u)) goto fail;
+@@ -502 +512 @@ static int xjp_merge_into(xvalue *result, xvalue *patch, size_t depth) {
+-                return 0;
++                goto fail;
+@@ -504,0 +515 @@ static int xjp_merge_into(xvalue *result, xvalue *patch, size_t depth) {
++    xrtValueIterEnd(&iterator);
+@@ -505,0 +517,8 @@ static int xjp_merge_into(xvalue *result, xvalue *patch, size_t depth) {
++
++fail:
++    {
++        xerror *first = xrtTakeError();
++        xrtValueIterEnd(&iterator);
++        xrtSetErrorTake(first);
++        return 0;
++    }
+@@ -514,0 +534 @@ static xvalue *xjp_merge_value(xvalue *target, xvalue *patch) {
++        xerror *first = xrtTakeError();
+@@ -515,0 +536 @@ static xvalue *xjp_merge_value(xvalue *target, xvalue *patch) {
++        xrtSetErrorTake(first);
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,12 @@
++## 顺序 Merge Patch
++
++补丁对象按插入顺序遍历一次，借用键和值；仍只修改独立的目标副本。
++`null` 删除已有键，对缺失键不产生错误。删除如果真的失败（例如
++XRT 在写时复制时内存不足），返回失败并保留首个错误，不把部分结果
++交给 C 调用方。原文档与补丁不变，内嵌 NUL 的键按字节长度处理。
++
++C 夹具在同一 4,096 项场景统计旧索引路径的 8,390,656 次底层推进
++与新游标的 4,096 次推进；两版正常结果相同，不把次数比当作速度比。
++`guarded_update.xl` 和 `guarded_update_c.c` 同时示范已有字段删除
++和缺失字段忽略，六行预期输出不变。
++
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -57,0 +58,3 @@ try {
++    $mergeCursor=Join-Path $work 'merge_cursor_c.exe'
++    $null=Run 'merge cursor C compile' $compiler ($flags+@("$release/extlibs/json.patch/test/merge_cursor_c.c",$runtime)+$links+@('-o',$mergeCursor))
++    $null=Run 'merge cursor steps and delete OOM' $mergeCursor @()
+@@ -136 +139,2 @@ try {
+-        "$release/extlibs/json.patch/test/owned_pointer.xl","$release/extlibs/json.patch/test/var_bridge_repro.xl",
++        "$release/extlibs/json.patch/test/owned_pointer.xl","$release/extlibs/json.patch/test/merge_cursor.xl",
++        "$release/extlibs/json.patch/test/var_bridge_repro.xl",
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -54,0 +55,2 @@ grep -Fx 'json.patch C owned pointer: PASS' "$work/owned-pointer.txt"
++compile $release/extlibs/json.patch/test/merge_cursor_c.c "$work/runtime.o" -no-pie -lm -ldl -o "$work/merge-cursor"
++run 120 "$work/merge-cursor"
+@@ -118 +120,2 @@ for input in test/cases/extlib_json_patch.xl $release/extlibs/json.patch/test/bo
+-    $release/extlibs/json.patch/test/aot_core.xl $release/extlibs/json.patch/test/owned_pointer.xl $release/extlibs/json.patch/test/var_bridge_repro.xl \
++    $release/extlibs/json.patch/test/aot_core.xl $release/extlibs/json.patch/test/owned_pointer.xl $release/extlibs/json.patch/test/merge_cursor.xl \
++    $release/extlibs/json.patch/test/var_bridge_repro.xl \
+diff --git a/test/merge_cursor_c.c b/test/merge_cursor_c.c
+new file mode 100644
+--- /dev/null
++++ b/test/merge_cursor_c.c
+@@ -0,0 +1,156 @@
++/* 只在测试中观测包调用；分配失败由真实的 XRT 删除路径触发。 */
++#define XRT_MODULE_MEMORY_DEBUG
++#define XRT_MODULE_VALUE_GRAPH
++#define XRT_MODULE_UNICODE
++#include "../include/json_patch.h"
++#include <stdio.h>
++#include <string.h>
++
++#define CHECK(expr) do { if (!(expr)) { \
++    fprintf(stderr, "merge cursor at line %d: %s\n", __LINE__, #expr); \
++    return 1; \
++} } while (0)
++
++static size_t indexedSteps, begins, advances, ends;
++static bool forceRemoveOOM, removeFailed, hitOOM;
++
++xvalue* observeAt(const xvalue* value, size_t index, xstrview* key)
++{
++    indexedSteps += index + 1;
++    return xrtValueObjectAt(value, index, key);
++}
++
++bool observeBegin(const xvalue* value, xvalueiter* iterator)
++{
++    if (!xrtValueIterBegin(value, iterator)) return false;
++    ++begins;
++    return true;
++}
++
++xvalue* observeNext(xvalueiter* iterator, xvaluekey* key)
++{
++    ++advances;
++    return xrtValueIterNext(iterator, key);
++}
++
++void observeEnd(xvalueiter* iterator)
++{
++    ++ends;
++    xrtValueIterEnd(iterator);
++}
++
++bool removeWithPossibleOOM(xvalue* value, xstrview key)
++{
++    if (!forceRemoveOOM) return xrtValueObjectRemove(value, key);
++
++    // 在测试中持有当前 backing，实际删除必须先执行写时复制。
++    xvalueiter pin;
++    if (!xrtValueIterBegin(value, &pin)) return false;
++    if (!xrtMemDebugFailAfter(0)) {
++        xrtValueIterEnd(&pin);
++        return false;
++    }
++    bool ok = xrtValueObjectRemove(value, key);
++    hitOOM = xrtMemDebugFailTriggered();
++    xrtMemDebugFailClear();
++    xerror* saved = xrtTakeError();
++    xrtValueIterEnd(&pin);
++    xrtSetErrorTake(saved);
++    removeFailed = !ok;
++    return ok;
++}
++
++#define xrtValueObjectAt observeAt
++#define xrtValueIterBegin observeBegin
++#define xrtValueIterNext observeNext
++#define xrtValueIterEnd observeEnd
++#define xrtValueObjectRemove removeWithPossibleOOM
++#include "../json_patch_native.c"
++#undef xrtValueObjectAt
++#undef xrtValueIterBegin
++#undef xrtValueIterNext
++#undef xrtValueIterEnd
++#undef xrtValueObjectRemove
++
++static xstrview key_text(char key[4], unsigned number)
++{
++    static const char digits[] = "0123456789abcdef";
++    key[0] = digits[(number >> 8) & 15u];
++    key[1] = digits[(number >> 4) & 15u];
++    key[2] = digits[number & 15u];
++    key[3] = '\0';
++    return (xstrview){key, 4};
++}
++
++int main(int argc, char** argv)
++{
++    const bool baseline = argc == 2 && !strcmp(argv[1], "--observe");
++    const unsigned sizes[] = {64, 512, 4096};
++    for (size_t i = 0; i < sizeof(sizes) / sizeof(sizes[0]); ++i) {
++        unsigned size = sizes[i];
++        xvalue* document = xrtValueObject();
++        xvalue* patch = xrtValueObject();
++        CHECK(document && patch && xrtValueObjectSet(document, XRT_STR_LITERAL("keep"), xrtValueBool(true)));
++        for (unsigned n = size; n != 0; --n) {
++            char storage[4];
++            xstrview key = key_text(storage, n - 1u);
++            CHECK(xrtValueObjectSet(patch, key, xrtValueNull()));
++            if (n % 2u == 0) CHECK(xrtValueObjectSet(document, key, xrtValueBool(false)));
++        }
++
++        indexedSteps = begins = advances = ends = 0;
++        xvalue* result = xjsonpatch_merge(document, patch);
++        CHECK(result && !xjsonpatch_has_error() && xrtValueCount(result) == 1);
++        CHECK(xrtValueObjectGet(result, XRT_STR_LITERAL("keep")) == xrtValueBool(true));
++        CHECK(xrtValueCount(document) == size / 2u + 1u && xrtValueCount(patch) == size);
++        printf("map %u: indexed=%zu, next=%zu\n", size, indexedSteps, advances);
++        CHECK(baseline || (!indexedSteps && begins == 1 && advances == size && ends == 1));
++        xrtValueRelease(result);
++        xrtValueRelease(patch);
++        xrtValueRelease(document);
++    }
++
++    xvalue* document = xrtValueObject();
++    xvalue* patch = xrtValueObject();
++    xvalue* child = xrtValueObject();
++    xvalue* changes = xrtValueObject();
++    CHECK(document && patch && child && changes);
++    CHECK(xrtValueObjectSet(child, XRT_STR_LITERAL("gone"), xrtValueBool(true)) &&
++          xrtValueObjectSet(document, XRT_STR_LITERAL("nested"), child));
++    CHECK(xrtValueObjectSet(changes, XRT_STR_LITERAL("before"), xrtValueBool(false)) &&
++          xrtValueObjectSet(changes, XRT_STR_LITERAL("gone"), xrtValueNull()) &&
++          xrtValueObjectSet(patch, XRT_STR_LITERAL("nested"), changes));
++
++    xmemdebugsnapshot before, after;
++    xrtMemDebugSnapshot(&before);
++    begins = ends = 0;
++    forceRemoveOOM = true;
++    xvalue* result = xjsonpatch_merge(document, patch);
++    forceRemoveOOM = false;
++    CHECK(result && removeFailed && hitOOM && xrtErrorKind(xrtGetError()) == XERR_MEMORY);
++    CHECK(xrtValueCount(child) == 1 && xrtValueCount(changes) == 2);
++    if (baseline) {
++        xvalue* nested = xrtValueObjectGet(result, XRT_STR_LITERAL("nested"));
++        CHECK(nested && xrtValueObjectHas(nested, XRT_STR_LITERAL("before")));
++    }
++    bool partial = xrtValueType(result) == XVALUE_OBJECT;
++    printf("remove OOM: partial result=%s; first error=memory\n", partial ? "yes" : "no");
++    CHECK(baseline ? partial : (!partial && xrtValueType(result) == XVALUE_NULL && begins == 2 && ends == begins));
++    xrtValueRelease(result);
++    xrtClearError();
++    xrtMemDebugSnapshot(&after);
++    CHECK(after.LiveCount == before.LiveCount && after.LiveBytes == before.LiveBytes);
++
++    result = xjsonpatch_merge(document, patch);
++    CHECK(result && !xjsonpatch_has_error());
++    xvalue* nested = xrtValueObjectGet(result, XRT_STR_LITERAL("nested"));
++    CHECK(nested && xrtValueCount(nested) == 1 && xrtValueObjectHas(nested, XRT_STR_LITERAL("before")));
++    CHECK(!xrtValueObjectHas(nested, XRT_STR_LITERAL("gone")) && xrtValueCount(child) == 1);
++    xrtValueRelease(result);
++    xrtValueRelease(changes);
++    xrtValueRelease(child);
++    xrtValueRelease(patch);
++    xrtValueRelease(document);
++    puts("merge cursor and recovery: PASS");
++    return 0;
++}
+diff --git a/test/merge_cursor.xl b/test/merge_cursor.xl
+new file mode 100644
+--- /dev/null
++++ b/test/merge_cursor.xl
+@@ -0,0 +1,17 @@
++import json.patch
++
++func main(...) as int
++    var original = {"a\0b": 1, "keep": 3, "nested": {"remove": 4}}
++    var patch = {"a\0b": null, "missing": null,
++        "nested": {"missing": null, "remove": null, "add": 5}}
++    var result = json.patch.merge(original, patch)
++    assert not json.patch.has(result, "/a\0b")
++    assert not json.patch.has(result, "/missing") and not json.patch.has(result, "/nested/missing")
++    assert not json.patch.has(result, "/nested/remove")
++    assert json.patch.get(result, "/keep") == 3 and json.patch.get(result, "/nested/add") == 5
++    assert json.patch.get(original, "/a\0b") == 1 and json.patch.get(original, "/nested/remove") == 4
++    assert json.patch.has(patch, "/a\0b") and json.patch.get(patch, "/a\0b") == null
++    assert json.patch.get(json.patch.merge(original, {}), "/keep") == 3
++    println("json.patch cursor: PASS")
++    return 0
++end
+diff --git a/xlang.package.json b/xlang.package.json
+--- a/xlang.package.json
++++ b/xlang.package.json
+@@ -17 +17 @@
+-    "coverage": { "mode": "suite", "tests": ["test/boundaries.xl", "test/allocations.xl", "examples/guarded_update.xl"] },
++    "coverage": { "mode": "suite", "tests": ["test/boundaries.xl", "test/allocations.xl", "test/merge_cursor.xl", "examples/guarded_update.xl"] },
