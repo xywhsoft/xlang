@@ -1,0 +1,33 @@
+// xl run examples/learn/extlibs/xui/document-images/04_resolve_a_markdown_image_name_in_the_context.xl
+// 需要 XUI 3.0.0（ABI 2）和 image_fixture.xl，无需窗口。 保留同目录的 badge.png。
+// 预期输出依次为 “lesson-badge”、“true”。
+// 将 Markdown 中的资源名改为 missing，核对文档中的名字与查询结果。
+
+import xui
+from xui import Resource
+from "./image_fixture.xl" import ImageFixture
+
+ImageFixture.run(func(xui.Proxy proxy, xui.Context ui)
+    auto badge = xui.loadDocumentImageFileResource(ui, "lesson-badge", ImageFixture.badgePath()) as Resource
+    try
+        auto document = xui.createDocument(profile=c_uint(xui.XUI_DOCUMENT_MARKDOWN))
+        try
+            document.loadMarkdown("![Badge](lesson-badge)\n")
+            auto snapshot = document.snapshot()
+            try
+                auto paragraph = snapshot.child(xui.XUI_DOCUMENT_ROOT, uint64(0))
+                auto image = snapshot.child(paragraph, uint64(0))
+                auto name, description, title, link, linkTitle = snapshot.nodeTextInfo(image)
+                string resourceName = name ?? ""
+                println(resourceName)
+                println(ui.findResource(resourceName) != null)
+            finally
+                snapshot.close()
+            end
+        finally
+            document.close()
+        end
+    finally
+        badge.remove()
+    end
+end)

@@ -1,0 +1,23 @@
+// xl run examples/learn/extlibs/xui/document-images/03_look_up_a_document_image_loaded_from_disk.xl
+// 需要 XUI 3.0.0（ABI 2）和 image_fixture.xl，无需窗口。 保留同目录的 badge.png。
+// 预期输出依次为 “true”、“badge”、“true”。
+// 把查询名改为 missing，核对文件仍会按原名登记。
+
+import xui
+from xui import Resource
+from "./image_fixture.xl" import ImageFixture
+
+ImageFixture.run(func(xui.Proxy proxy, xui.Context ui)
+    string asset = ImageFixture.badgePath()
+    // 传入由调用方选定的本地路径。后续查询使用资源名。
+    xui.loadDocumentImageFile(ui, "badge", asset)
+    auto found = ui.findResource("badge")
+    println(found != null)
+    if found != null then
+        auto entry = found as Resource
+        println(entry.name)
+        println(entry.kind == xui.XUI_RESOURCE_SURFACE)
+    end
+    auto registered = ui.findResource("badge") as Resource
+    registered.remove()
+end)

@@ -88,3 +88,14 @@
 | `documenteditor.xl` | [在同一个编辑器中比较显示文本和 Markdown 源码](document-view/04_read_source_text_or_display_text_by_editor_mode.xl)、[在源码模式中按 UTF-8 字节选择一个字](document-view/05_select_one_utf8_character_in_source_mode.xl)、[通过编辑器替换选中的源码文字](document-view/07_replace_the_selected_source_text.xl)、[用编辑事件读取字节数而不捕获正文](document-view/08_read_changed_byte_count_without_capturing_text.xl)、[从视图查询结果中激活一处匹配](document-view/09_activate_one_of_a_views_find_results.xl) | 原版有交互窗口。输入文本后在状态栏显示 UTF-8 字节数。 |
 | `document_selection_geometry.xl` | [为跨段选区计算矩形](document-view/10_collect_rectangles_for_a_text_selection.xl)、[从光标矩形坐标反查文本节点](document-view/11_map_a_caret_rectangle_back_to_a_text_node.xl) | 原版使用系统字体计算语义选区的矩形，换行位置随字体而变。 |
 | `document_font_resolver.xl` | [布局时用字体解析回调提供本地字体](document-view/12_provide_a_local_font_during_document_layout.xl) | 原版读取 XUI_RENDERER_FONT 指向的 TTF，交给字体解析回调。 |
+
+## 文档图片与资源
+
+| 原版脚本 | 逐课入口 | 原版重点 |
+| --- | --- | --- |
+| `custom_proxy_rgba.xl` | [创建一个 RGBA 像素并读回四个通道](document-images/01_round_trip_one_pixel_in_memory.xl) | 原版用一个像素解释内存后端的 RGBA 读写回调。 |
+| `document_image_resource.xl` | [从 PNG 字节建立一个有名称的表面资源](document-images/02_decode_png_bytes_into_a_surface_resource.xl)、[加载本地图片，再通过名称查询登记表](document-images/03_look_up_a_document_image_loaded_from_disk.xl)、[从 Markdown 图片节点读取资源名并在上下文中查询](document-images/04_resolve_a_markdown_image_name_in_the_context.xl) | 原版把本地文件登记为命名图片，再由 Markdown 引用。 |
+| `named_resources.xl` | [加载本地图片，再通过名称查询登记表](document-images/03_look_up_a_document_image_loaded_from_disk.xl)、[登记同名新图片时保留原来的表面引用](document-images/05_keep_the_old_surface_when_a_resource_is_replaced.xl) | 原版用登记表中的表面为图标选择器提供图片。 |
+| `resource_reservation.xl` | [观察临时保留如何改变资源引用计数](document-images/06_observe_a_scoped_resource_reservation.xl) | 原版展示显式引用和回调作用域中的临时保留。 |
+| `image.xl` | [把表面交给图片控件再关闭调用方引用](document-images/07_give_an_image_widget_its_own_surface_reference.xl) | 原版把生成的表面交给窗口中的图片控件。 |
+| `document_image_async.xl` | [按像素数量检查图片加载上限](document-images/08_enforce_a_pixel_limit_before_registering_an_image.xl)、[轮询异步图片并读取发布的表面](document-images/09_publish_an_async_file_decode_and_take_its_surface.xl)、[发布前取消图片请求并检查登记表](document-images/10_cancel_an_async_image_before_publication.xl)、[资源名被重用后从旧请求查询结果](document-images/11_look_up_an_async_result_after_the_name_is_reused.xl)、[区分异步解码失败与已登记的结果](document-images/12_recognize_an_async_png_decode_failure.xl) | 原版每帧查询本地文件解码状态，再更新图片控件。 |

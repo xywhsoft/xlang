@@ -1,0 +1,27 @@
+// xl run examples/learn/extlibs/xui/document-images/12_recognize_an_async_png_decode_failure.xl
+// 需要 XUI 3.0.0（ABI 2）和 image_fixture.xl，无需窗口。 保留同目录的 badge.png。
+// 预期输出依次为 “true”、“true”、“false”。
+// 把坏数据换成 file.readBytes(ImageFixture.badgePath())，观察三行状态怎样翻转。
+
+import xui
+from "./image_fixture.xl" import ImageFixture
+
+ImageFixture.run(func(xui.Proxy proxy, xui.Context ui)
+    bytes encoded = b"invalid image"
+    auto request = xui.loadDocumentImageMemoryAsync(ui, "badge", encoded)
+    try
+        bool formatFailed = ImageFixture.complete(request) == xui.XUI_DOC_ERROR_FORMAT
+        println(formatFailed)
+        bool reported = false
+        try
+            request.pollResource()
+        catch Error failure
+            assert failure.code == int(xui.XUI_DOC_ERROR_FORMAT), failure.message
+            reported = true
+        end
+        println(reported)
+        println(ui.findResource("badge") != null)
+    finally
+        request.close()
+    end
+end)

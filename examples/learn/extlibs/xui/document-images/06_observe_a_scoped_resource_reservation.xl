@@ -1,0 +1,28 @@
+// xl run examples/learn/extlibs/xui/document-images/06_observe_a_scoped_resource_reservation.xl
+// 需要 XUI 3.0.0（ABI 2）和 image_fixture.xl，无需窗口。 保留同目录的 badge.png。
+// 预期输出依次为 “true”、“true”。
+// 将 reserve 改成 false，核对回调是否仍会得到一次额外保留。
+
+import xui
+from xui import Resource
+from "./image_fixture.xl" import ImageFixture
+
+ImageFixture.run(func(xui.Proxy proxy, xui.Context ui)
+    auto entry = xui.loadDocumentImageFileResource(ui, "badge", ImageFixture.badgePath()) as Resource
+    try
+        c_int before = entry.nativeReferenceCount
+        bool reserve = true
+        auto inspect = func() as c_int
+            println(entry.nativeReferenceCount == before + 1)
+            return xui.XUI_OK
+        end
+        if reserve then
+            entry.withReservation(inspect)
+        else
+            inspect()
+        end
+        println(entry.nativeReferenceCount == before)
+    finally
+        entry.remove()
+    end
+end)

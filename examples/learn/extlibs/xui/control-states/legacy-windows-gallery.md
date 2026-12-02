@@ -29,3 +29,9 @@
 | --- | --- | --- |
 | `document_model.xl` | [从 Markdown 文档读取纯文本](../document-model/01_read_words_from_markdown.xl)、[提交一段包含文字节点的文档](../document-model/02_commit_a_paragraph_and_text_node.xl)、[中止草稿并读回正式文档](../document-model/03_abort_a_draft_without_changing_the_document.xl)、[用快照保留文档的旧版本](../document-model/04_retain_a_snapshot_of_an_earlier_revision.xl)、[撤销并重做一次源码事务](../document-model/13_undo_and_redo_one_source_edit.xl) | 这份图册脚本直接在命令行读取快照。 |
 | `documenteditor.xl` | [在同一个编辑器中比较显示文本和 Markdown 源码](../document-view/04_read_source_text_or_display_text_by_editor_mode.xl)、[在源码模式中按 UTF-8 字节选择一个字](../document-view/05_select_one_utf8_character_in_source_mode.xl)、[通过编辑器替换选中的源码文字](../document-view/07_replace_the_selected_source_text.xl)、[用编辑事件读取字节数而不捕获正文](../document-view/08_read_changed_byte_count_without_capturing_text.xl)、[从视图查询结果中激活一处匹配](../document-view/09_activate_one_of_a_views_find_results.xl) | 原版可在图册窗口中输入文档内容并观察编辑事件。 |
+
+## 文档图片
+
+| 原版脚本 | 逐课入口 | 原版重点 |
+| --- | --- | --- |
+| `image.xl` | [把表面交给图片控件再关闭调用方引用](../document-images/07_give_an_image_widget_its_own_surface_reference.xl) | 原版把生成的像素表面显示在窗口中。 |

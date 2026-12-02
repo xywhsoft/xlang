@@ -1,5 +1,7 @@
 *.sh text eol=lf
 /examples/learn/** text eol=lf
+/examples/learn/**/*.png binary
+/examples/learn/**/*.ttf binary
 /release/data/** -text
 /dev/release-materials/provenance/*.json -text whitespace=cr-at-eol
 /release/data/catalog-sources/*.source -whitespace

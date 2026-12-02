@@ -1,0 +1,35 @@
+// xl run examples/learn/extlibs/xui/document-images/07_give_an_image_widget_its_own_surface_reference.xl
+// 需要 XUI 3.0.0（ABI 2）和 image_fixture.xl，无需窗口。 保留同目录的 badge.png。
+// 预期输出依次为 “true”、“2”。
+// 把 detach 改成 true，先清空控件图片，再核对是否还能取回表面。
+
+import xui
+from xui import Resource, Surface
+from "./image_fixture.xl" import ImageFixture
+
+ImageFixture.run(func(xui.Proxy proxy, xui.Context ui)
+    auto entry = xui.loadDocumentImageFileResource(ui, "badge", ImageFixture.badgePath()) as Resource
+    auto surface = entry.surface() as Surface
+    auto image = ui.imageNative()
+    assert ui.setRootWidget(image) == xui.XUI_OK
+    try
+        image.setSurface(surface)
+    finally
+        surface.close()
+        entry.remove()
+    end
+
+    // 控件保留自己的表面引用。读取时调用方又获得一个独立引用。
+    bool detach = false
+    if detach then image.setSurface(null) end
+    auto retained = image.getSurface()
+    println(retained != null)
+    if retained != null then
+        auto current = retained as Surface
+        try
+            println(proxy.surfaceDesc(current).iWidth)
+        finally
+            current.close()
+        end
+    end
+end)

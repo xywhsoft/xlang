@@ -7061,6 +7061,173 @@
         }
       },
       {
+        "path": "extlibs/xui/document-images/01_round_trip_one_pixel_in_memory.xl",
+        "title": "创建一个 RGBA 像素并读回四个通道",
+        "stdout": "ff8000ff\n",
+        "files": [
+          "image_fixture.xl"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-images/02_decode_png_bytes_into_a_surface_resource.xl",
+        "title": "从 PNG 字节建立一个有名称的表面资源",
+        "stdout": "badge\ntrue\n2\n3\n",
+        "files": [
+          "image_fixture.xl",
+          "badge.png"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-images/03_look_up_a_document_image_loaded_from_disk.xl",
+        "title": "加载本地图片，再通过名称查询登记表",
+        "stdout": "true\nbadge\ntrue\n",
+        "files": [
+          "image_fixture.xl",
+          "badge.png"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-images/04_resolve_a_markdown_image_name_in_the_context.xl",
+        "title": "从 Markdown 图片节点读取资源名并在上下文中查询",
+        "stdout": "lesson-badge\ntrue\n",
+        "files": [
+          "image_fixture.xl",
+          "badge.png"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-images/05_keep_the_old_surface_when_a_resource_is_replaced.xl",
+        "title": "登记同名新图片时保留原来的表面引用",
+        "stdout": "true\n2\n1\n",
+        "files": [
+          "image_fixture.xl",
+          "badge.png"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-images/06_observe_a_scoped_resource_reservation.xl",
+        "title": "观察临时保留如何改变资源引用计数",
+        "stdout": "true\ntrue\n",
+        "files": [
+          "image_fixture.xl",
+          "badge.png"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-images/07_give_an_image_widget_its_own_surface_reference.xl",
+        "title": "把表面交给图片控件再关闭调用方引用",
+        "stdout": "true\n2\n",
+        "files": [
+          "image_fixture.xl",
+          "badge.png"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-images/08_enforce_a_pixel_limit_before_registering_an_image.xl",
+        "title": "按像素数量检查图片加载上限",
+        "stdout": "true\nfalse\n",
+        "files": [
+          "image_fixture.xl",
+          "badge.png"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-images/09_publish_an_async_file_decode_and_take_its_surface.xl",
+        "title": "轮询异步图片并读取发布的表面",
+        "stdout": "true\nbadge\n3\n",
+        "files": [
+          "image_fixture.xl",
+          "badge.png"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-images/10_cancel_an_async_image_before_publication.xl",
+        "title": "发布前取消图片请求并检查登记表",
+        "stdout": "true\nfalse\n",
+        "files": [
+          "image_fixture.xl",
+          "badge.png"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-images/11_look_up_an_async_result_after_the_name_is_reused.xl",
+        "title": "资源名被重用后从旧请求查询结果",
+        "stdout": "true\ntrue\ntrue\n",
+        "files": [
+          "image_fixture.xl",
+          "badge.png"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/document-images/12_recognize_an_async_png_decode_failure.xl",
+        "title": "区分异步解码失败与已登记的结果",
+        "stdout": "true\ntrue\nfalse\n",
+        "files": [
+          "image_fixture.xl",
+          "badge.png"
+        ],
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
         "path": "extlibs/sharedmem/01_read_named_mapping.xl",
         "title": "用两个句柄读取同一命名映射",
         "stdout": "32\n绿茶\n",

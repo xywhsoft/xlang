@@ -1,0 +1,26 @@
+// xl run examples/learn/extlibs/xui/document-images/11_look_up_an_async_result_after_the_name_is_reused.xl
+// 需要 XUI 3.0.0（ABI 2）和 image_fixture.xl，无需窗口。 保留同目录的 badge.png。
+// 预期输出依次为 “true”、“true”、“true”。
+// 将 replaceEntry 改成 false，核对旧请求能否继续返回自己发布的条目。
+
+import xui
+from "./image_fixture.xl" import ImageFixture
+
+ImageFixture.run(func(xui.Proxy proxy, xui.Context ui)
+    bytes encoded = file.readBytes(ImageFixture.badgePath())
+    auto request = xui.loadDocumentImageMemoryAsync(ui, "badge", encoded)
+    try
+        assert ImageFixture.complete(request) == xui.XUI_OK
+        println(request.pollResource() != null)
+
+        bool replaceEntry = true
+        if replaceEntry then
+            xui.loadDocumentImageMemory(ui, "badge", encoded)
+        end
+        // 请求状态仍是成功。取出的资源只对应该请求原先发布的代数。
+        println(request.pollResource() == null)
+        println(ui.findResource("badge") != null)
+    finally
+        request.close()
+    end
+end)

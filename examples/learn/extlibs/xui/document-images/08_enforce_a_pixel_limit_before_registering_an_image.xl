@@ -1,0 +1,21 @@
+// xl run examples/learn/extlibs/xui/document-images/08_enforce_a_pixel_limit_before_registering_an_image.xl
+// 需要 XUI 3.0.0（ABI 2）和 image_fixture.xl，无需窗口。 保留同目录的 badge.png。
+// 预期输出依次为 “true”、“false”。
+// 把 maxPixels 从 5 调到 6，核对恰好达到上限时能否登记。
+
+import xui
+from "./image_fixture.xl" import ImageFixture
+
+ImageFixture.run(func(xui.Proxy proxy, xui.Context ui)
+    bytes encoded = file.readBytes(ImageFixture.badgePath())
+    bool limited = false
+    try
+        // 夹具宽 2、高 3，解码后恰好需要 6 个像素。
+        xui.loadDocumentImageMemory(ui, "badge", encoded, maxPixels=5)
+    catch Error failure
+        assert failure.code == int(xui.XUI_DOC_ERROR_LIMIT), failure.message
+        limited = true
+    end
+    println(limited)
+    println(ui.findResource("badge") != null)
+end)

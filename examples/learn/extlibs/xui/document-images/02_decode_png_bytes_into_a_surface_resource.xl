@@ -1,0 +1,26 @@
+// xl run examples/learn/extlibs/xui/document-images/02_decode_png_bytes_into_a_surface_resource.xl
+// 需要 XUI 3.0.0（ABI 2）和 image_fixture.xl，无需窗口。 保留同目录的 badge.png。
+// 预期输出依次为 “badge”、“true”、“2”、“3”。
+// 把登记名称改为 thumbnail，核对尺寸是否和资源名称无关。
+
+import xui
+from xui import Resource, Surface
+from "./image_fixture.xl" import ImageFixture
+
+ImageFixture.run(func(xui.Proxy proxy, xui.Context ui)
+    bytes encoded = file.readBytes(ImageFixture.badgePath())
+    auto entry = xui.loadDocumentImageMemoryResource(ui, "badge", encoded) as Resource
+    println(entry.name)
+    println(entry.kind == xui.XUI_RESOURCE_SURFACE)
+
+    // PNG 解码器读出尺寸。调用方持有 surface() 返回的引用。
+    auto surface = entry.surface() as Surface
+    try
+        auto dimensions = proxy.surfaceDesc(surface)
+        println(dimensions.iWidth)
+        println(dimensions.iHeight)
+    finally
+        surface.close()
+        entry.remove()
+    end
+end)

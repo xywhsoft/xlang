@@ -1,0 +1,39 @@
+// xl run examples/learn/extlibs/xui/document-images/05_keep_the_old_surface_when_a_resource_is_replaced.xl
+// 需要 XUI 3.0.0（ABI 2）和 image_fixture.xl，无需窗口。 保留同目录的 badge.png。
+// 预期输出依次为 “true”、“2”、“1”。
+// 把新表面的宽度改为 2，核对登记代数仍然变化。
+
+import xui
+from xui import Resource, Surface
+from "./image_fixture.xl" import ImageFixture
+
+ImageFixture.run(func(xui.Proxy proxy, xui.Context ui)
+    auto first = xui.loadDocumentImageFileResource(ui, "badge", ImageFixture.badgePath()) as Resource
+    c_uint generation = first.generation
+    auto oldSurface = first.surface() as Surface
+    try
+        int replacementWidth = 1
+        auto pixels = Buffer()
+        for column in range(replacementWidth)
+            pixels.append(b"\xff\x80\0\xff")
+        end
+        auto replacement = proxy.createSurfaceRGBA(c_int(replacementWidth), 1, pixels)
+        try
+            ui.setSurfaceResource("badge", replacement)
+        finally
+            replacement.close()
+        end
+        auto current = ui.findResource("badge") as Resource
+        auto active = current.surface() as Surface
+        try
+            println(current.generation != generation)
+            println(proxy.surfaceDesc(oldSurface).iWidth)
+            println(proxy.surfaceDesc(active).iWidth)
+        finally
+            active.close()
+            current.remove()
+        end
+    finally
+        oldSurface.close()
+    end
+end)

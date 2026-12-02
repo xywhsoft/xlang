@@ -1,0 +1,41 @@
+// 在上下文所属线程运行文档图片课，并按依赖顺序关闭上下文和代理。
+import xui
+from xui import DocumentImageRequest
+
+export typedef ImageExercise = func(xui.Proxy,xui.Context)
+
+export class ImageFixture
+    static func run(ImageExercise exercise)
+        auto proxy = xui.createProxy()
+        try
+            auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+            try
+                exercise(proxy, ui)
+            finally
+                ui.close()
+            end
+        finally
+            proxy.close()
+        end
+    end
+
+    static func badgePath() as string
+        string source = "badge.png"
+        if not file.exists(source) then
+            source = "examples/learn/extlibs/xui/document-images/badge.png"
+        end
+        return path.abs(source)
+    end
+
+    static func complete(DocumentImageRequest request) as c_int
+        // 在上下文所属线程轮询。短暂停顿让解码线程有机会执行。
+        for attempt in range(5000)
+            auto status = request.poll()
+            if status != xui.XUI_DOC_ERROR_BUSY then
+                return status
+            end
+            time.sleep(1)
+        end
+        throw RuntimeError "image decode timed out"
+    end
+end
