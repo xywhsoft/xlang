@@ -3,6 +3,7 @@ $ErrorActionPreference = 'Stop'
 if (!$Root) { $Root = Split-Path -Parent $PSScriptRoot }
 $Root = (Resolve-Path -LiteralPath $Root).Path
 . (Join-Path $PSScriptRoot 'extlib_smoke_process.ps1')
+. (Join-Path $PSScriptRoot 'sqlite_pe_artifact.ps1')
 $xl = Join-Path $Root 'release/win_x64/xl.exe'
 $gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
 $gccHash = (Get-FileHash -LiteralPath $gcc).Hash
@@ -13,6 +14,8 @@ $reportPath = Join-Path $workParent ("results_$runId.json")
 [IO.Directory]::CreateDirectory($work) | Out-Null
 $utf8 = [Text.UTF8Encoding]::new($false)
 $checks = [Collections.Generic.List[object]]::new()
+$peArtifacts = [Collections.Generic.List[object]]::new()
+$peNegativeControls = @()
 $hashes = [ordered]@{}
 $pkg = 'release/win_x64/extlibs/sqlite'
 $sources = @("$pkg/sqlite_native.c", "$pkg/third_party/sqlite3.c")
@@ -22,6 +25,7 @@ function InputPaths {
     @('release/win_x64/xl.exe','release/win_x64/xl.dll','release/win_x64/xlc.dll','lib/xrt/xrt.h','lib/xruntime/xruntime.h',
       'release/win_x64/include/xrt_decl.h','release/win_x64/include/xruntime_decl.h','release/win_x64/include/xl_extlib_abi.h',
       'test/support/extlib_sqlite_runtime.c','tools/check_extlib_sqlite.ps1','tools/check_extlib_sqlite.sh',
+      'tools/sqlite_pe_artifact.ps1',
       'tools/extlib_smoke_process.ps1','tools/xlir_native_process.ps1','tools/run_extlib_c.ps1',
       'test/phase1_extlibs.json','test/suites/12_phase1_extlibs.bat','test/cases/extlib_sqlite.xl',
       'release/win_x64/examples/extlibs/database/sqlite.xl','release/win_x64/examples/extlibs/database/sqlite_basic.xl',
@@ -35,6 +39,13 @@ function Check([string]$Name, [string]$Program, [string[]]$Arguments, [int]$Seco
     $r = Invoke-ExtlibSmokeProcess $Program $Arguments $Root $Seconds
     $checks.Add([ordered]@{name=$Name;program=$Program;arguments=$Arguments;status=$r.status;exitCode=$r.exitCode;elapsedMs=$r.elapsedMs;stdout=$r.stdout;stderr=$r.stderr})
     if ($r.status -ne 'pass') { throw "$Name failed: status=$($r.status), exit=$($r.exitCode)`n$($r.stderr)`n$($r.stdout)" }
+    if ($Program -eq $xl -and $Arguments[0] -eq 'build') {
+        $output = [Array]::IndexOf($Arguments,'-o')
+        if ($output -lt 0 -or $output + 1 -ge $Arguments.Count) { throw "Missing SQLite build output: $Name" }
+        $artifact = Get-SqlitePeArtifact $Arguments[$output + 1]
+        $peArtifacts.Add($artifact)
+        if (!$artifact.complete) { throw "$Name reported success but its PE is incomplete: $($artifact.error)" }
+    }
     Write-Host "[sqlite] ${Name}: PASS"
     return $r.stdout.Replace("`r`n","`n").TrimEnd("`n")
 }
@@ -67,6 +78,9 @@ try {
         $binary = Join-Path $work "$name.exe"
         $null = Check "$name-jit" $xl @('run',$case)
         $null = Check "$name-build" $xl @('build',$case,'-o',$binary)
+        if ($name -eq 'file') {
+            $peNegativeControls = @(Test-SqlitePeGuard $peArtifacts[$peArtifacts.Count-1] $work)
+        }
         $null = Check "$name-aot" $binary @()
         $module = Join-Path $work "$name.c"
         $null = Check "$name-cgen" $xl @('cgen',$case,'--emit',$module)
@@ -85,7 +99,7 @@ try {
     [IO.File]::WriteAllText($abi,"#include `"sqlite_native.h`"`n#include `"sqlite3.h`"`n" + (($decls + $constants) -join "`n"),$utf8)
     $null = Check 'generated-prototypes-and-constants' $gcc ($flags + @("-I$pkg/include","-I$pkg/third_party",'-fsyntax-only',$abi))
     foreach ($name in @('sqlite','sqlite_basic')) {
-        $case = "release/win_x64/examples/extlibs/$name.xl"
+        $case = "release/win_x64/examples/extlibs/database/$name.xl"
         $jit = Check "$name-example-jit" $xl @('run',$case)
         $binary = Join-Path $work "$name-example.exe"
         $null = Check "$name-example-build" $xl @('build',$case,'-o',$binary)
@@ -143,7 +157,7 @@ try {
     $changed += @(InputPaths | Where-Object { !$hashes.Contains($_) })
     $compilerChanged = !(Test-Path -LiteralPath $gcc) -or (Get-FileHash -LiteralPath $gcc).Hash -ne $gccHash
     if ($changed.Count -or $compilerChanged) { $outcome = 'changed-inputs' }
-    $report = [ordered]@{date=(Get-Date).ToString('o');outcome=$outcome;failure=$failure;scope='SQLite wrapper ABI/constants, C/state/allocator/thread tests, xlang JIT/AOT/file locks and paired examples';generatedPrototypes=$decls.Count;constants=$constants.Count;inputs=$hashes;changedInputs=$changed;compiler=[ordered]@{path=$gcc;sha256=$gccHash;changed=$compilerChanged};checks=@($checks.ToArray())}
+    $report = [ordered]@{date=(Get-Date).ToString('o');outcome=$outcome;failure=$failure;scope='SQLite wrapper ABI/constants, C/state/allocator/thread tests, xlang JIT/AOT/file locks and paired examples';generatedPrototypes=$decls.Count;constants=$constants.Count;inputs=$hashes;changedInputs=$changed;compiler=[ordered]@{path=$gcc;sha256=$gccHash;changed=$compilerChanged};checks=@($checks.ToArray());peArtifacts=@($peArtifacts.ToArray());peNegativeControls=$peNegativeControls}
     [IO.File]::WriteAllText($reportPath,($report | ConvertTo-Json -Depth 8),$utf8)
     $parentPath = [IO.Path]::GetFullPath($workParent).TrimEnd('\', '/') + '\'
     $workPath = [IO.Path]::GetFullPath($work)

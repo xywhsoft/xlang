@@ -2,6 +2,38 @@
 
 # SQLite Windows AOT 产物被截断（待定位）
 
+## 2026-12-03：确认当前 PE 写出失败可被吞掉
+
+用已部署的 `release/win_x64/xlc.dll` 直接调用公开的 `tcc_output_file`，
+不需 SQLite、不修改 DLL、不填充磁盘。用同一份含 2 MiB 初始化数据的
+最小 C 源分别输出到普通文件和仅允许本机连接的命名管道。普通文件为
+2,098,688 字节且 PE 区段完整；管道接收 512 字节 PE 前缀后断开，
+TCC 仍返回 0，诊断回调未触发。该实验确认**当前写出链路存在误报成功**，
+不证明 10-30 的磁盘文件当时为何发生短写，也不解释 Linux 的旧退出。
+
+从仓库根目录运行（`$work` 为可写的独占输出目录）：
+
+```powershell
+gcc -std=c11 -O2 -Wall -Wextra -Werror -Irelease/win_x64/include test/support/tcc_pe_short_write_probe.c -o "$work/probe.exe"
+& "$work/probe.exe" (Resolve-Path release/win_x64/xlc.dll).Path (Resolve-Path lib/tcc/include).Path "$work/normal.exe"
+```
+
+探针退出 1 表示收到了真实 PE 前缀，却把中断写入报为成功；退出 0
+表示库拒绝了中断输出；其它退出码表示探针或普通文件对照没有成立。
+探针只解析普通产物的大小、核对管道前缀，不执行生成的控制程序。
+
+当前 `lib/tcc/tccpe.c` 的 `pe_fwrite` 已能返回短写失败，但
+`pe_write` 未读取其返回值，填充的写入、校验和回写的 seek 以及
+最终 close 也未验错；`pe_output_file` 没有传播 `pe_write` 的失败返回。
+主线应保留首个 IO 错误，将写入、seek、flush/close 失败传播到
+`tcc_output_file` 和 `xl build`，并清理失败半成品、避免覆盖已存在的
+目标。回归需包括普通输出、可控短写以及末次 flush/close 失败。
+
+包侧仅更新验收：SQLite Windows 门禁对每个成功构建检查实际 PE64
+文件的头和原始区段边界，记录长度、SHA-256、区段范围，拒绝后不启动
+产物并保留现场。三种截断负例验证识别机制；不会修补产物或自动重试。
+详见[本轮实测记录](../release-materials/provenance/sqlite-pe-output-20261203.json)。
+
 ## 范围与现场
 
 2026-10-30，根目录布局的 codex/extlibs-release-sync 工作树，编译器源码

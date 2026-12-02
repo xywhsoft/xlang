@@ -1,0 +1,92 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "sqlite",
+  "status": "R",
+  "scope": "SQLite AOT disk-artifact verification and independent PE short-write reproduction",
+  "windowsPackageChanged": false,
+  "linuxPackageInstalled": false,
+  "mainlineModified": false,
+  "externalPublishPerformed": false,
+  "windows": {
+    "checks": 82,
+    "peVerified": 16,
+    "truncatedControls": 3,
+    "prototypes": 44,
+    "constants": 45,
+    "report": {
+      "path": "F:\\xlang-validation\\sqlite-pe-output-20261203\\windows\\build\\test\\sqlite_guard\\results_2188ae028416431aa56e1365f0cbf8aa.json",
+      "bytes": 68231,
+      "sha256": "171bc2d49197c1e2e22d23857fd982c17ad521799d753e532a486959932a527a"
+    },
+    "compiler": {
+      "path": "release/win_x64/xl.exe",
+      "bytes": 72704,
+      "sha256": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d"
+    },
+    "xlc": {
+      "path": "release/win_x64/xlc.dll",
+      "bytes": 21868032,
+      "sha256": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+    }
+  },
+  "linux": {
+    "checks": 81,
+    "asanUbsan": true,
+    "report": {
+      "path": "F:/xlang-validation/sqlite-pe-output-20261203/linux.gate.report.txt",
+      "bytes": 277463,
+      "sha256": "f7d087c2aaff7c6017744119800f23698b2afb2653a04e0a6d35eeace720af35"
+    },
+    "compiler": {
+      "path": "release/linux_x64/xl",
+      "bytes": 47224,
+      "sha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862"
+    }
+  },
+  "reproduction": {
+    "file": {
+      "path": "test/support/tcc_pe_short_write_probe.c",
+      "bytes": 4781,
+      "sha256": "c7c22b3e88fa41d7a5678145f0bfc52f26e05d1681a4310c959b7ad9d4f8a58b"
+    },
+    "log": {
+      "path": "F:/xlang-validation/sqlite-pe-output-20261203/short-write-release.json",
+      "bytes": 189,
+      "sha256": "0fcb1530caf8e2341d665c33febf1e185dadf197a5f09e5434f49031ec28ee25"
+    },
+    "normalArtifact": {
+      "path": "F:/xlang-validation/sqlite-pe-output-20261203/normal-write.exe",
+      "bytes": 2098688,
+      "sha256": "245fabb5f6e493d8143f32a60dc31653f744d65b5c2ba607f35bafde3463e54e"
+    },
+    "normalPeSections": [
+      {
+        "name": ".text",
+        "offset": 512,
+        "size": 512
+      },
+      {
+        "name": ".data",
+        "offset": 1024,
+        "size": 2097152
+      },
+      {
+        "name": ".pdata",
+        "offset": 2098176,
+        "size": 512
+      }
+    ],
+    "outputStatus": 0,
+    "bytesReceivedBeforeDisconnect": 512,
+    "diagnosticCount": 0,
+    "historicalCauseProven": false,
+    "tccPredefs": {
+      "path": "lib/tcc/include/tccdefs.h",
+      "bytes": 12023,
+      "sha256": "03fe4c1dc456a37fcec4ff59af5a0ccbe80a8975bb22835eb343e474856b24ed"
+    }
+  },
+  "blocker": "dev/extlib_blockers/sqlite_windows_aot_truncated_20261030.md",
+  "knownLimit": "The live PE writer defect is reproduced independently; the historical truncation trigger and unrelated silent Linux gate exit remain unproven."
+}
