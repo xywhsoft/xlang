@@ -1,0 +1,422 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -36 +36 @@ dictionary.close()</code></pre>
+-    <p>范例需要系统提供对应 ProgID。句柄只能在创建它的线程调用和释放；ProgID 与成员名拒绝内嵌 NUL，值字符串可保留 NUL。隐式析构和显式关闭的确定性夹具已通过 JIT/AOT。当前完整门禁仍在 XLang 数组传入原生 COM 调用时失败；调用链尚未签收，详见包内 README。</p>
++    <p>范例需要系统提供对应 ProgID。句柄只能在创建它的线程调用和释放；ProgID 与成员名拒绝内嵌 NUL，值字符串可保留 NUL。普通及类型化数组、输出参数和对象清理已在 Windows 上通过 JIT/AOT 验证。方法抛出的异常不会触发重试；结果组装失败不会交付部分输出，但不会回滚 COM 服务已经执行的操作。</p>
+diff --git a/examples/README.md b/examples/README.md
+new file mode 100644
+--- /dev/null
++++ b/examples/README.md
+@@ -0,0 +1,26 @@
++# COM 双语范例
++
++仅支持 Windows。例子使用进程内测试对象，不用安装 Office，也不改注册表。
++确认 `release/win_x64` 中已有构建好的 XLang，且 `gcc` 已加入 `PATH`。
++
++从仓库根目录运行：
++
++```powershell
++Push-Location release/win_x64
++./xl.exe run extlibs/com/examples/basic.xl
++Pop-Location
++```
++
++包内门禁同时编译、运行 `basic_c.c`，对照 XLang JIT 和独立 EXE：
++
++```powershell
++powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/com/test/check.ps1
++```
++
++两个程序分别输出 `5`（调用 `Sub` 的结果）、`6006`（UTF-8 字节数）。
++C 用 `xrtValueRelease` 释放实参与返回值；`x_com_get_text` 的借用文本不单独释放。
++两个例子都在创建句柄的线程释放句柄，门禁会清理自己的临时程序。
++
++用 `-RealServer` 可以一并运行 `test/real_server_c.c`、`test/real_server.xl`
++和 `test/real_server_object.xl`。它们只操作自己的 `Scripting.Dictionary`，
++需系统提供该 ProgID，不会写入用户文件。
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -3,8 +2,0 @@
+-2026-10-26 当前 Windows 发布物的默认包门禁通过公开头、C 边界、
+-C 范例和隐式对象清理的 JIT/AOT，随后在 XLang 边界调用
+-`com.invoke(..., array[])` 时报告 `ValueError: arguments must be an array`。
+-最小 JIT/独立 EXE 复现见
+-`../../../dev/extlib_blockers/com_foreign_array_projection.xl`，
+-需同编 `test/boundaries.c` 提供确定性 COM 夹具。此处与共享 foreign
+-容器投影问题同形；完整双语范例和 COM 边界 AOT 尚未签收。
+-
+@@ -21,2 +13 @@ The deterministic test fixture lives only under `test/`; it is not part of the
+-package artifact. See [XLang example](examples/basic.xl) and
+-[C example](examples/basic_c.c).
++production artifact. See [bilingual quickstart](examples/README.md).
+@@ -29 +20,4 @@ successful `x_com_invoke_*` result is an XRT `xvalue*` owned by the caller and
+-must be released with `xrtValueRelease`. `x_com_get_text` returns borrowed
++must be released with `xrtValueRelease`. A returned `IDispatch*` (including one
++inside an output array) carries one COM reference per occurrence: transfer it
++to `attach` on success or release it in C. Freeing the `xvalue` does not release
++that interface. `x_com_get_text` returns borrowed
+@@ -61,7 +55,4 @@ XLang object. An explicit `close()` still clears the handle and makes later
+-2026-10-24: The deterministic `test/implicit_object_cleanup.xl` fixture
+-reproduced exit code 3 after an otherwise successful `ComObject` use. With the
+-destructor fix, both JIT and a standalone EXE print `com implicit cleanup: PASS`
+-and exit 0; explicit `close()` remains covered in the same fixture. The
+-package gate now runs this case before broader call tests. The embedded TCC
+-declarations for `CLSIDFromProgID` and `CoInitializeEx` are explicit, so this
+-translation unit no longer relies on implicit function declarations.
++The original foreign-array regression passes in Windows JIT and AOT using
++the public read API. The gate also checks typed array arguments, by-reference
++output, malformed arguments, UTF-8 including embedded NUL, SAFEARRAY bounds,
++thread affinity, and implicit and explicit release.
+@@ -69,6 +60,6 @@ translation unit no longer relies on implicit function declarations.
+-The **full package gate still fails** at `test/boundaries.xl`: an XLang array
+-passed to `x_com_invoke_array(xvalue*)` is rejected as `arguments must be an
+-array`. C tests pass, but XLang invocation and C/XLang example parity are
+-not currently signed off. This is the shared foreign-container ABI issue
+-recorded in `dev/extlib_blockers/foreign_var_container_projection.md`; do not
+-work around it by interpreting compiler-private handles inside this package.
++Dispatch retries with method-only flags only after `DISP_E_MEMBERNOTFOUND`,
++not after an exception from executed code. Result conversion is atomic:
++`invoke_out` does not return partial output on an allocation/conversion failure,
++and releases undelivered interface references. This does not roll back side
++effects already performed by the server. C allocation errors are available
++through the XRT error channel; `x_com_last_error` is COM-domain only.
+@@ -79 +70 @@ From the repository root, run:
+-powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/com/test/check.ps1 -SkipAot
++powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/com/test/check.ps1 -RealServer
+@@ -87,8 +78,5 @@ adds Memory Debug solely to check allocation failure and retry without
+-changing the published dependency set. The real-server call-through test
+-uses the same package code. Each gate run builds its own XRT and C objects in
+-an isolated directory and removes only that run's artifacts on exit.
+-The no-output `test/aot_core.xl` builds and runs as a 608,768-byte Windows
+-executable. Full AOT is separately blocked by the shared DEMO6
+-`xl6ValueDataSnapshotV1` link issue. SAFEARRAY
+-empty, nonzero-lower-bound, mixed-value, and multidimensional paths are covered
+-by the package's deterministic C/XLang boundary test.
++changing the published dependency set. The real-server test uses the same
++package code. Each gate run builds its own XRT and C objects in an isolated
++directory and removes only that run's artifacts on exit. `-WorkRoot` overrides
++the build scratch directory; `-Report` preserves per-process output and status.
++Use `-SkipAot` only for a quick local pass, not for release qualification.
+diff --git a/test/boundaries.xl b/test/boundaries.xl
+--- a/test/boundaries.xl
++++ b/test/boundaries.xl
+@@ -45,0 +46,5 @@ func main(...) as int
++    array<int> typed = [9, 4]
++    assert int(com.invoke(handle, "Sub", typed)) == 5, "typed array projection"
++    var out = com.invoke_out(handle, "Bump", array[41], array[true])
++    assert int(out[0]) == 42 and int(out[1]) == 42, "byref result"
++    assert int(com.invoke(handle, "MethodOnly", array[])) == 23, "method-only dispatch"
+@@ -71,0 +77,7 @@ func main(...) as int
++    assert com.get_int(handle, "FailedCalls") == 1, "failed method must not be retried"
++    try
++        com.get_int(handle, "Fail")
++        assert false, "COM getter exception should fail"
++    catch ValueError error
++    end
++    assert com.get_int(handle, "FailedCalls") == 2, "failed getter must not be retried"
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -1 +1 @@
+-param([switch]$SkipAot, [switch]$RealServer)
++param([switch]$SkipAot, [switch]$RealServer, [string]$WorkRoot, [string]$Report)
+@@ -4,2 +4,6 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
+-$workRoot = Join-Path $root 'build/test'
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
++$release = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../..')).Path
++$pkg = Join-Path $release 'extlibs/com'
++if (!$WorkRoot) { $WorkRoot = Join-Path $root 'build/test' }
++[void][IO.Directory]::CreateDirectory($WorkRoot)
++$workRoot = (Resolve-Path -LiteralPath $WorkRoot).Path
+@@ -9,3 +13,3 @@ $gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Obje
+-$xl = Join-Path $root 'release/xl.exe'
+-$flags = @('-std=gnu11', '-O2', '-DXL_VALUE_READ_WIRE_ONLY', '-Irelease/include', '-Wall', '-Wextra', '-Werror',
+-    '-Ilib/xrt', '-Irelease/extlibs/com/include')
++$xl = Join-Path $release 'xl.exe'
++$flags = @('-std=gnu11', '-O2', '-DXL_VALUE_READ_WIRE_ONLY', "-I$release/include", '-Wall', '-Wextra', '-Werror',
++    '-Ilib/xrt', "-I$pkg/include")
+@@ -12,0 +17,2 @@ $links = @('-lole32', '-loleaut32', '-lws2_32', '-ladvapi32', '-liphlpapi', '-lm
++$results = [System.Collections.Generic.List[object]]::new()
++. (Join-Path $root 'tools/extlib_smoke_process.ps1')
+@@ -15,10 +21,4 @@ function Run([string]$name, [string]$program, [string[]]$arguments) {
+-    $previous = $ErrorActionPreference
+-    $ErrorActionPreference = 'Continue'
+-    try {
+-        $output = & $program @arguments 2>&1
+-        $code = $LASTEXITCODE
+-    } finally {
+-        $ErrorActionPreference = $previous
+-    }
+-    if ($code -ne 0) {
+-        throw "${name}: exit $code`n$($output -join "`n")"
++    $result = Invoke-ExtlibSmokeProcess $program $arguments (Get-Location).Path 120 @{TMP=$work; TEMP=$work}
++    $results.Add([pscustomobject]@{name=$name; result=$result})
++    if ($result.status -ne 'pass') {
++        throw "${name}: $($result.status), exit $($result.exitCode)`n$($result.stdout)`n$($result.stderr)"
+@@ -27 +27 @@ function Run([string]$name, [string]$program, [string[]]$arguments) {
+-    return ($output -join "`n").Replace("`r`n", "`n").TrimEnd("`n")
++    return $result.stdout.Replace("`r`n", "`n").TrimEnd("`n")
+@@ -33 +33 @@ try {
+-        'release/extlibs/com/include/com.h'))
++        "$pkg/include/com.h"))
+@@ -36 +36 @@ try {
+-        'release/extlibs/com/include/com.h'))
++        "$pkg/include/com.h"))
+@@ -38 +38 @@ try {
+-    $runtimeSource = 'release/extlibs/com/test/xrt_runtime.c'
++    $runtimeSource = "$pkg/test/xrt_runtime.c"
+@@ -41,2 +41,2 @@ try {
+-    $null = Run 'C test compile' $gcc ($flags + @('release/extlibs/com/x_com_artifact.c',
+-        'release/extlibs/com/test/test_com.c', $runtime) + $links + @('-o', $test))
++    $null = Run 'C test compile' $gcc ($flags + @("$pkg/x_com_artifact.c",
++        "$pkg/test/test_com.c", $runtime) + $links + @('-o', $test))
+@@ -45,2 +45,2 @@ try {
+-    $null = Run 'C example compile' $gcc ($flags + @('release/extlibs/com/x_com_artifact.c',
+-        'release/extlibs/com/test/com_test_fixture.c', 'release/extlibs/com/examples/basic_c.c',
++    $null = Run 'C example compile' $gcc ($flags + @("$pkg/x_com_artifact.c",
++        "$pkg/test/com_test_fixture.c", "$pkg/examples/basic_c.c",
+@@ -52,2 +52,2 @@ try {
+-        $null = Run 'Real server C compile' $gcc ($flags + @('release/extlibs/com/x_com_artifact.c',
+-            'release/extlibs/com/test/real_server_c.c', $runtime) + $links + @('-o', $real))
++        $null = Run 'Real server C compile' $gcc ($flags + @("$pkg/x_com_artifact.c",
++            "$pkg/test/real_server_c.c", $runtime) + $links + @('-o', $real))
+@@ -57 +57 @@ try {
+-    Push-Location (Join-Path $root 'release')
++    Push-Location $release
+@@ -72 +72,2 @@ try {
+-        $null = Run 'XLang boundaries' $xl @('run', 'extlibs/com/test/boundaries.xl')
++        $boundaries = Run 'XLang boundaries' $xl @('run', 'extlibs/com/test/boundaries.xl')
++        if ($boundaries -cne 'com boundaries ok') { throw "Unexpected boundaries output: $boundaries" }
+@@ -78 +79,9 @@ try {
+-        $null = Run 'Public example' $xl @('run', 'examples/extlibs/com.xl')
++        $publicExample = 'examples/extlibs/system/com.xl'
++        if ((Run 'Public example' $xl @('run', $publicExample)) -cne 'com extlib ok') {
++            throw 'Public example output differs'
++        }
++        $projection = Join-Path $root 'dev/extlib_blockers/com_foreign_array_projection.xl'
++        $projectionArgs = @($projection, 'extlibs/com/test/boundaries.c')
++        if ((Run 'Original projection JIT' $xl (@('run') + $projectionArgs)) -cne 'com argument projection: PASS') {
++            throw 'Original projection output differs'
++        }
+@@ -85 +94,3 @@ try {
+-            $null = Run 'Real server object XLang' $xl @('run', 'extlibs/com/test/real_server_object.xl')
++            if ((Run 'Real server object XLang' $xl @('run', 'extlibs/com/test/real_server_object.xl')) -cne 'com object real server: PASS') {
++                throw 'Real server object output differs'
++            }
+@@ -93 +104,21 @@ try {
+-            $null = Run 'XLang AOT' $target @()
++            if ((Run 'XLang AOT' $target @()) -cne $boundaries) { throw 'Boundaries differ in AOT' }
++            $target = Join-Path $work 'projection.exe'
++            $null = Run 'Original projection AOT build' $xl (@('build') + $projectionArgs + @('-o', $target))
++            if ((Run 'Original projection AOT' $target @()) -cne 'com argument projection: PASS') {
++                throw 'Original projection AOT output differs'
++            }
++            $examples = @(
++                @{name='Bilingual example'; source='extlibs/com/examples/basic.xl'; expected=$cOutput}
++                @{name='Public example'; source=$publicExample; expected='com extlib ok'}
++            )
++            if ($RealServer) {
++                $examples += @{name='Real server'; source='extlibs/com/test/real_server.xl'; expected=$realC}
++                $examples += @{name='Real server object'; source='extlibs/com/test/real_server_object.xl'; expected='com object real server: PASS'}
++            }
++            foreach ($example in $examples) {
++                $target = Join-Path $work ($example.name.Replace(' ', '_') + '.exe')
++                $null = Run ($example.name + ' AOT build') $xl @('build', $example.source, '-o', $target)
++                if ((Run ($example.name + ' AOT') $target @()) -cne $example.expected) {
++                    throw "$($example.name) differs in AOT"
++                }
++            }
+@@ -100,7 +131,9 @@ try {
+-    $resolvedRoot = [IO.Path]::GetFullPath($workRoot).TrimEnd('\') + '\'
+-    $resolvedWork = [IO.Path]::GetFullPath($work)
+-    if (-not $resolvedWork.StartsWith($resolvedRoot, [StringComparison]::OrdinalIgnoreCase) -or
+-        -not [IO.Path]::GetFileName($resolvedWork).StartsWith('com_guard_')) {
+-        throw "COM test directory escapes build/test: $resolvedWork"
+-    }
+-    if (Test-Path -LiteralPath $resolvedWork -PathType Container) {
++    if ($Report) { [IO.File]::WriteAllText([IO.Path]::GetFullPath($Report), (ConvertTo-Json -Depth 8 -InputObject @($results.ToArray()))) }
++    if (Test-Path -LiteralPath $work -PathType Container) {
++        $resolvedRoot = $workRoot.TrimEnd('\') + '\'
++        $resolvedWork = (Resolve-Path -LiteralPath $work).Path
++        if (-not $resolvedWork.StartsWith($resolvedRoot, [StringComparison]::OrdinalIgnoreCase) -or
++            -not [IO.Path]::GetFileName($resolvedWork).StartsWith('com_guard_') -or
++            ((Get-Item -LiteralPath $resolvedWork).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
++            throw "COM test directory escapes WorkRoot: $resolvedWork"
++        }
+diff --git a/test/com_test_fixture.c b/test/com_test_fixture.c
+--- a/test/com_test_fixture.c
++++ b/test/com_test_fixture.c
+@@ -19,0 +20 @@ typedef struct XComTestDispatch {
++	int failed_calls;
+@@ -52,0 +54,4 @@ static IDispatchVtbl g_x_com_test_vtbl = {
++#define X_COM_TEST_DISP_FAILED_CALLS 14
++#define X_COM_TEST_DISP_METHOD_ONLY 15
++#define X_COM_TEST_DISP_SELF 16
++#define X_COM_TEST_DISP_REFS 17
+@@ -121,0 +127,16 @@ static int x_com_test_name_to_dispid(const wchar_t* name, DISPID* dispid)
++	if ( x_com_wide_equals_ci(name, L"FailedCalls") ) {
++		*dispid = X_COM_TEST_DISP_FAILED_CALLS;
++		return 1;
++	}
++	if ( x_com_wide_equals_ci(name, L"MethodOnly") ) {
++		*dispid = X_COM_TEST_DISP_METHOD_ONLY;
++		return 1;
++	}
++	if ( x_com_wide_equals_ci(name, L"Self") ) {
++		*dispid = X_COM_TEST_DISP_SELF;
++		return 1;
++	}
++	if ( x_com_wide_equals_ci(name, L"Refs") ) {
++		*dispid = X_COM_TEST_DISP_REFS;
++		return 1;
++	}
+@@ -432,0 +454 @@ static HRESULT STDMETHODCALLTYPE x_com_test_Invoke(IDispatch* self, DISPID dispI
++		++object->failed_calls;
+@@ -436,0 +459,19 @@ static HRESULT STDMETHODCALLTYPE x_com_test_Invoke(IDispatch* self, DISPID dispI
++	case X_COM_TEST_DISP_FAILED_CALLS:
++	case X_COM_TEST_DISP_METHOD_ONLY:
++	case X_COM_TEST_DISP_REFS:
++		if ( dispIdMember == X_COM_TEST_DISP_METHOD_ONLY && wFlags != DISPATCH_METHOD ) {
++			return DISP_E_MEMBERNOTFOUND;
++		}
++		if ( pVarResult != NULL ) {
++			pVarResult->vt = VT_I4;
++			pVarResult->lVal = dispIdMember == X_COM_TEST_DISP_REFS ? object->refs :
++				(dispIdMember == X_COM_TEST_DISP_FAILED_CALLS ? object->failed_calls : 23);
++		}
++		return S_OK;
++	case X_COM_TEST_DISP_SELF:
++		if ( pVarResult != NULL ) {
++			x_com_test_AddRef(self);
++			pVarResult->vt = VT_DISPATCH;
++			pVarResult->pdispVal = self;
++		}
++		return S_OK;
+diff --git a/test/test_com.c b/test/test_com.c
+--- a/test/test_com.c
++++ b/test/test_com.c
+@@ -156,2 +155,0 @@ int main(void)
+-    xrtValueRelease(pArgs);
+-    xrtValueRelease(pByRefs);
+@@ -165,0 +164,24 @@ int main(void)
++    /* 每个分配点都失败一次：不得交付部分输出，错误之后仍能正常调用。 */
++    for (uint64 step = 0; ; ++step) {
++        ptr result_dispatch = NULL;
++        if (step == 32u || !xrtMemDebugFailAfter(step)) return fail("output fault setup");
++        pOut = x_com_invoke_out(pObject, "Self", pArgs, pByRefs);
++        bool triggered = xrtMemDebugFailTriggered();
++        xrtMemDebugFailClear();
++        if (triggered ? xrtGetError() == NULL || xrtValueType(pOut) != XVALUE_NULL
++                      : xrtGetError() != NULL || xrtValueCount(pOut) != 2u ||
++                        !xrtValueGetPointer(xrtValueArrayGet(pOut, 0u), &result_dispatch) ||
++                        result_dispatch != dispatch) {
++            return fail("output conversion must be atomic under allocation failure");
++        }
++        if (result_dispatch != NULL) {
++            IDispatch* returned = result_dispatch;
++            returned->lpVtbl->Release(returned);
++        }
++        xrtValueRelease(pOut);
++        xrtClearError();
++        if (x_com_get_int(pObject, "Refs") != 1) return fail("undelivered dispatch reference leaked");
++        if (!triggered) break;
++    }
++    xrtValueRelease(pArgs);
++    xrtValueRelease(pByRefs);
+@@ -291,0 +314,5 @@ int main(void)
++    if (x_com_get_int(pObject, "FailedCalls") != 1 ||
++        x_com_get_int(pObject, "MethodOnly") != 23) {
++        return fail("retry only for a member unavailable under the original dispatch flags");
++    }
++
+diff --git a/x_com_artifact.c b/x_com_artifact.c
+--- a/x_com_artifact.c
++++ b/x_com_artifact.c
+@@ -122,0 +123,2 @@ static char* x_com_utf8_from_wide(const wchar_t* src, size_t length, size_t* out
++		} else {
++			x_com_set_error("out of memory");
+@@ -267 +269,2 @@ static int x_com_invoke0_variant(IDispatch* dispatch, const char* name, WORD fla
+-	if ( FAILED(hr) && (flags & DISPATCH_PROPERTYGET) != 0 ) {
++	/* 执行失败不代表调用方式不匹配，不能重放已产生副作用的调用。 */
++	if ( hr == DISP_E_MEMBERNOTFOUND && (flags & DISPATCH_PROPERTYGET) != 0 ) {
+@@ -657,0 +661,31 @@ static int x_com_safearray_get_variant(SAFEARRAY* array, VARTYPE item_vt, LONG*
++/* 仅用于未交付的结果；xvalue 的裸指针不负责释放 COM 引用。 */
++static void x_com_release_result_refs(const xvalue* value)
++{
++	if ( xrtValueType(value) == XVALUE_POINTER ) {
++		ptr raw;
++		if ( xrtValueGetPointer(value, &raw) && raw != NULL ) {
++			IDispatch* dispatch = raw;
++			dispatch->lpVtbl->Release(dispatch);
++		}
++	} else if ( xrtValueType(value) == XVALUE_ARRAY ) {
++		size_t count = xrtValueCount(value);
++		for ( size_t i = 0u; i < count; ++i ) {
++			x_com_release_result_refs(xrtValueArrayGet(value, i));
++		}
++	}
++}
++
++static int x_com_append_result(xvalue* array, xvalue* item)
++{
++	if ( item != NULL && xrtGetError() == NULL && xrtValueArrayAppendTake(array, &item) ) {
++		return 1;
++	}
++	xerror* error = xrtTakeError();
++	x_com_release_result_refs(item);
++	xrtValueRelease(item);
++	x_com_release_result_refs(array);
++	xrtValueRelease(array);
++	xrtSetErrorTake(error);
++	return 0;
++}
++
+@@ -688,2 +722 @@ static xvalue* x_com_safearray_to_xvalue_rec(
+-				xrtValueRelease(pResult);
+-				return xrtValueNull();
++				pItem = NULL;
+@@ -692,7 +725 @@ static xvalue* x_com_safearray_to_xvalue_rec(
+-		if ( xrtGetError() != NULL ) {
+-			xrtValueRelease(pItem);
+-			xrtValueRelease(pResult);
+-			return xrtValueNull();
+-		}
+-		if ( !xrtValueArrayAppendNew(pResult, pItem) ) {
+-			xrtValueRelease(pResult);
++		if ( !x_com_append_result(pResult, pItem) ) {
+@@ -822,2 +849,3 @@ static xvalue* x_com_variant_to_xvalue(VARIANT* value)
+-	case VT_DISPATCH:
+-		if ( value->pdispVal != NULL ) {
++	case VT_DISPATCH: {
++		xvalue* result = xrtValuePointer((ptr)value->pdispVal);
++		if ( result != NULL && value->pdispVal != NULL ) {
+@@ -826 +854,2 @@ static xvalue* x_com_variant_to_xvalue(VARIANT* value)
+-		return xrtValuePointer((ptr)value->pdispVal);
++		return result;
++	}
+@@ -832 +861,3 @@ static xvalue* x_com_variant_to_xvalue(VARIANT* value)
+-			return xrtValuePointer((ptr)dispatch);
++			xvalue* result = xrtValuePointer((ptr)dispatch);
++			if ( result == NULL ) dispatch->lpVtbl->Release(dispatch);
++			return result;
+@@ -1222 +1253 @@ static xvalue* x_com_invoke_array_internal(
+-	if ( FAILED(hr) && (flags & DISPATCH_PROPERTYGET) != 0 ) {
++	if ( hr == DISP_E_MEMBERNOTFOUND && (flags & DISPATCH_PROPERTYGET) != 0 ) {
+@@ -1235,6 +1266,6 @@ static xvalue* x_com_invoke_array_internal(
+-		if ( pOutput == NULL ) {
+-			pOutput = xrtValueNull();
+-		} else {
+-			xrtValueArrayAppendNew(pOutput, x_com_variant_to_xvalue(&result));
+-			for ( i = 0u; i < iCount; ++i ) {
+-				xrtValueArrayAppendNew(pOutput, x_com_variant_to_xvalue(&holders[i]));
++		if ( pOutput != NULL && !x_com_append_result(pOutput, x_com_variant_to_xvalue(&result)) ) {
++			pOutput = NULL;
++		}
++		for ( i = 0u; pOutput != NULL && i < iCount; ++i ) {
++			if ( !x_com_append_result(pOutput, x_com_variant_to_xvalue(&holders[i])) ) {
++				pOutput = NULL;
+@@ -1242,0 +1274 @@ static xvalue* x_com_invoke_array_internal(
++		if ( pOutput == NULL ) pOutput = xrtValueNull();

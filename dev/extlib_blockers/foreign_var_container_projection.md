@@ -386,6 +386,11 @@ JSON Patch 的 JIT/独立 EXE 公开范例。本普通包任务不改主线。
 故该 COM 调用阻断不能与对象析构问题混作一个故障。修复共享边界后应
 重跑 `release/extlibs/com/test/check.ps1` 的完整 JIT/AOT 和双语对照。
 
+2026-12-03 更新：原 COM 最小复现在当前 Windows 发布宿主的 JIT 和独立 EXE
+均通过。`com` 使用公开只读访问，未绕开编译器边界；完整门禁也覆盖了类型化数组、
+`invoke_out`、两个语言的实际 `Scripting.Dictionary` 调用和对象释放。仅解除
+`com` 的 M1；其他包仍按各自的证据判断。见 [COM 验收](../extlibs/com/qualification-20261203/README.md)。
+
 同日 `shellwords` 的当前 Windows 发布版复现数组侧：
 `./release/xl.exe run dev/extlib_blockers/shellwords_var_array_projection.xl`
 退出 1，报 `ValueError: shellwords join requires an array`。最小源只调用

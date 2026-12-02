@@ -1,0 +1,90 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "com",
+  "status": "G",
+  "installedOn": [
+    "win_x64"
+  ],
+  "unsupportedPlatforms": [
+    "linux",
+    "macOS"
+  ],
+  "externalPublishPerformed": false,
+  "mainlineModified": false,
+  "publicApiOrAbiChanged": false,
+  "closedBlocker": "COM M1, isolated original array argument projection passed before package fixes in both JIT and standalone EXE",
+  "negativeControls": [
+    "Old C implementation: exit 1, output conversion must be atomic under allocation failure",
+    "Old XLang implementation: exit 1, failed method must not be retried"
+  ],
+  "windows": {
+    "checks": 32,
+    "aotRuns": 8,
+    "fingerprintedInputs": 33,
+    "realServer": "Scripting.Dictionary within test process",
+    "runtime": [
+      {
+        "path": "release/win_x64/xl.exe",
+        "size": 72704,
+        "sha256": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d"
+      },
+      {
+        "path": "release/win_x64/xl.dll",
+        "size": 15567872,
+        "sha256": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341"
+      },
+      {
+        "path": "release/win_x64/xlc.dll",
+        "size": 21868032,
+        "sha256": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+      }
+    ],
+    "gateReport": {
+      "path": "F:/xlang-validation/com-qualification-20261203/windows.json",
+      "size": 6200,
+      "sha256": "b5314e50080381201538809e648c144d4a50691dc85a7e955a8c8abf18a7a1b5"
+    },
+    "inputInventory": {
+      "path": "F:/xlang-validation/com-qualification-20261203/gate-inputs.json",
+      "size": 5655,
+      "sha256": "42a2e6bbd21d26ff6dbdb46a27e27c867583d1f7c998ecfd1f51a835a0dac3b8"
+    }
+  },
+  "ideCatalog": {
+    "publicRows": 30,
+    "unchanged": {
+      "path": "release/win_x64/data/commands.json",
+      "size": 21440706,
+      "sha256": "c9c7399a1113d3654d4f77e1cd83598a63a83861f999624e80fffa0b65ae21ca"
+    }
+  },
+  "packagePatch": {
+    "path": "dev/extlibs/com/qualification-20261203/package.patch",
+    "size": 22524,
+    "sha256": "e8b720c9fc23c5de87499ff8dc5c66c07a6f69902cc2bdf6b12031b3ec2542ca"
+  },
+  "patchReplayVerified": true,
+  "releaseArchive": {
+    "path": "F:/xlang-validation/com-qualification-20261203/com.zip",
+    "size": 35556,
+    "sha256": "efa355f7de9b11b67519de74e02f0dc7fee6ef12bc4c9858423a87340969f190"
+  },
+  "archiveVerified": true,
+  "archiveIncludes": [
+    "extlibs/com",
+    "extlibs/_common/xl_value_read_wire.h",
+    "examples/extlibs/system/com.c",
+    "examples/extlibs/system/com.xl"
+  ],
+  "siteCandidate": {
+    "path": "F:/xlang-validation/com-qualification-20261203/site/extlibs/com.html",
+    "size": 2674,
+    "sha256": "6995f4fe59dfa44a1d12e599c13a986e11e0089957f7420144b3874d93453cf9"
+  },
+  "documentationOnlyAfterGate": [
+    "README.md",
+    "docs/site.html",
+    "examples/README.md"
+  ]
+}
