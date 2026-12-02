@@ -89,7 +89,14 @@ try {
             throw 'SDK consumers must import, not implement, the shared XRT runtime.'
         }
         $upstream = Get-Content -LiteralPath (Join-Path $resolvedRoot ($xrtDirectory + '/upstream.json')) -Raw | ConvertFrom-Json
-        $declarationRecord = Join-Path $resolvedRoot 'provenance/xrt-declarations.json'
+        $declarationPath = if ($manifest.xrtDeclarationRecord) { [string]$manifest.xrtDeclarationRecord } else { 'provenance/xrt-declarations.json' }
+        if ([IO.Path]::IsPathRooted($declarationPath) -or $declarationPath -match '(^|[\\/])\.\.([\\/]|$)') {
+            throw 'Invalid SDK XRT declaration record path.'
+        }
+        if ($manifest.xrtDeclarationRecord -and $declarationPath -notin @($manifest.files.path)) {
+            throw 'The SDK XRT declaration record is not covered by the file manifest.'
+        }
+        $declarationRecord = Join-Path $resolvedRoot $declarationPath
         $expectedDeclaration = [string]$upstream.declaration_header_sha256
         $declarationMode = [string]$manifest.xrtDeclarationMode
         if ($declarationMode -and $declarationMode -ne 'upstream') {

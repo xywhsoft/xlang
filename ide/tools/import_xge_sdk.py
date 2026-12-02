@@ -236,6 +236,7 @@ def stage(args):
     manifest = dict(schemaVersion=2, profile='xlang-ide-xge3-matched-set', version=version,
                     policy=baseline['policy'], buildDefines=['XGE_XRT_PROFILE_IDE'],
                     xrtDirectory='extlibs/xrt', configurationHeader='xge_build_config.h',
+                    xrtDeclarationRecord=evidence_root + '/xrt-declarations.json',
                     requiredXrtModules=baseline['requiredXrtModules'],
                     requiredExports=required_exports,
                     privateCandidate=True, formalRelease=False,
