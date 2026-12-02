@@ -1,0 +1,151 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "terraform_state",
+  "status": "G",
+  "installedOn": [
+    "win_x64",
+    "linux_x64"
+  ],
+  "externalPublishPerformed": false,
+  "mainlineModified": false,
+  "publicApiOrAbiChanged": false,
+  "closedBlocker": "M1 for terraform_state; prior Windows literal case built but failed at runtime in JIT and AOT, native parse control succeeded",
+  "windows": {
+    "checks": 28,
+    "aotRuns": 7,
+    "fingerprintedInputs": 27,
+    "runtime": [
+      {
+        "path": "release/win_x64/xl.exe",
+        "size": 72704,
+        "sha256": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d"
+      },
+      {
+        "path": "release/win_x64/xl.dll",
+        "size": 15567872,
+        "sha256": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341"
+      },
+      {
+        "path": "release/win_x64/xlc.dll",
+        "size": 21868032,
+        "sha256": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+      }
+    ],
+    "gateReport": {
+      "path": "F:/xlang-validation/terraform-state-qualification-20261203/windows-6fe3913dc29f47a6a7888ad3ddd504d6/gate.json",
+      "size": 6372,
+      "sha256": "b4f3fd52b38a81cf7abc43d82040ac47f832df437a6c2c773dd7476b4d198a65"
+    },
+    "inputInventory": {
+      "path": "F:/xlang-validation/terraform-state-qualification-20261203/windows-6fe3913dc29f47a6a7888ad3ddd504d6/inputs.json",
+      "size": 4768,
+      "sha256": "bd58f3219ba15ffe8821228240f54ce2a08aebe0dbc35f3e21cf68c3cc213d75"
+    },
+    "strengthenedLifetime": {
+      "path": "F:/xlang-validation/terraform-state-qualification-20261203/windows-lifetime.txt",
+      "size": 181,
+      "sha256": "19dcbd29d29fbbed8a491d518025ae8eef6a3a773717d2b6464e0451ec19c690"
+    }
+  },
+  "linux": {
+    "aotRuns": 7,
+    "asanUbsan": true,
+    "fingerprintedInputs": 26,
+    "runtime": [
+      {
+        "path": "release/linux_x64/xl",
+        "size": 47224,
+        "sha256": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862"
+      },
+      {
+        "path": "release/linux_x64/libxl.so",
+        "size": 16784568,
+        "sha256": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c"
+      },
+      {
+        "path": "release/linux_x64/libxlc.so",
+        "size": 22924760,
+        "sha256": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+      }
+    ],
+    "gateReport": {
+      "path": "F:/xlang-validation/terraform-state-qualification-20261203/linux-L43KVp/gate.log",
+      "size": 14469,
+      "sha256": "e2a83a6699a97a4fb21467f0215eff91ce672aba59b6079cb1479d6a54f103a3"
+    },
+    "inputInventory": {
+      "path": "F:/xlang-validation/terraform-state-qualification-20261203/linux-L43KVp/snapshot.sha256",
+      "size": 3085,
+      "sha256": "b43bf88baa3de6529bb32939d9ce7cb047687df39243c7bab45c70ac5c55bbab"
+    },
+    "afterInventory": {
+      "path": "F:/xlang-validation/terraform-state-qualification-20261203/linux-L43KVp/snapshot-after.log",
+      "size": 1473,
+      "sha256": "ac92c9e7f80bda49549b61ffd9178c80aad3fe07bd586133ee22d46b460d4a9d"
+    },
+    "firstInterruptedRun": {
+      "path": "F:/xlang-validation/terraform-state-qualification-20261203/linux-L43KVp/interrupted.log",
+      "size": 3911,
+      "sha256": "9852f27c3c7aeec0a6f6852b4fb3972403ce70e1014379aa76a4da4365641da9"
+    }
+  },
+  "lookupAllocationCount": {
+    "scope": "same C fixture, host memory fault point count, no wall-time claim",
+    "fixture": {
+      "path": "F:/xlang-validation/terraform-state-qualification-20261203/find-cost.c",
+      "size": 948,
+      "sha256": "10c5ddd93371ee5cd0e68119f1a9fbcb1233e3dc9b43e8e7380d4c9c8f312dd5"
+    },
+    "baseline": {
+      "path": "F:/xlang-validation/terraform-state-qualification-20261203/baseline-find-count.txt",
+      "size": 33,
+      "sha256": "38010a3268953d039dfb0b6f68d37bfb46af54cca181bb47f839cdc9a12c376c"
+    },
+    "candidate": {
+      "path": "F:/xlang-validation/terraform-state-qualification-20261203/candidate-find-count.txt",
+      "size": 33,
+      "sha256": "efa7b65c7928ff970436fe54d368678f54786da6976f75eefbeba1da16f27cb0"
+    },
+    "hitBefore": 1,
+    "hitAfter": 0,
+    "missBefore": 1,
+    "missAfter": 0,
+    "addressListFaultPoints": 5
+  },
+  "ideCatalog": {
+    "publicRows": 13,
+    "unchanged": {
+      "path": "release/win_x64/data/commands.json",
+      "size": 21440706,
+      "sha256": "c9c7399a1113d3654d4f77e1cd83598a63a83861f999624e80fffa0b65ae21ca"
+    }
+  },
+  "packagePatch": {
+    "path": "dev/extlibs/terraform_state/qualification-20261203/package.patch",
+    "size": 58272,
+    "sha256": "b5383df0587d4d6350db2192640fdad275142dd094ab0e79f66bbe11c0dae45a"
+  },
+  "patchReplayVerified": true,
+  "releaseArchive": {
+    "path": "F:/xlang-validation/terraform-state-qualification-20261203/terraform_state.zip",
+    "size": 26840,
+    "sha256": "4e08dde43d350c9ccebcd9810fe7eda1bb2c0872af84fa2b52cf5bf389781781"
+  },
+  "archiveVerified": true,
+  "archiveIncludes": [
+    "extlibs/terraform_state",
+    "extlibs/_common/xl_value_read_wire.h",
+    "examples/extlibs/net/terraform_state.xl"
+  ],
+  "siteCandidate": {
+    "path": "F:/xlang-validation/terraform-state-qualification-20261203/site/extlibs/terraform_state.html",
+    "size": 2955,
+    "sha256": "f53fb9b406f644b9ab4b663eddda2933659b019488056906c590fbdee0a06e05"
+  },
+  "documentationOnlyAfterLinuxSnapshot": [
+    "README.md",
+    "docs/site.html",
+    "examples/README.md"
+  ]
+}

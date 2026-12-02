@@ -485,6 +485,12 @@ JSON object`。原生 `xtf_state` 要求 XRT object；公开签名只声明
 复跑最小用例及完整 `release/extlibs/terraform_state/test/check.ps1`；
 不要在包侧识别编译器私有句柄。
 
+2026-12-03 更新：`terraform_state` 先在当前 Windows 宿主复现（构建 0、
+JIT/AOT 1），再迁移到公开只读接口。普通字典、类型化槽、嵌套容器、独立持有
+结果和分配故障用例在 Windows/Linux 的完整双语门禁通过。仅解除该包的 M1，
+不表示所有普通 `xrtValueObjectGet` 调用已能处理语言字典。见
+[Terraform state 验收](../extlibs/terraform_state/qualification-20261203/README.md)。
+
 同日 `epub` 复现对象和数组输入边界：从 `demo6` 运行
 `powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/epub/test/check.ps1`，
 严格 C 测试通过，随后 `test/cases/extlib_epub.xl` 的合法

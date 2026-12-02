@@ -1,0 +1,1148 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -35 +35,2 @@ assert terraform_state.version(state) == 4</code></pre>
+-    <p>成对范例用虚构数据展示 <code>module.site.data.aws_ami.ubuntu</code> 的地址和属性查询。真实 state 可能包含明文凭据，请保护文件权限，勿把属性或输出直接写入日志。顶层 <code>lineage</code> 解码后不能含 NUL；资源详情按查询懒校验，输入上限 64 MiB。资源地址重复时，地址列表和对应查找会报错，不会静默选中第一项；<code>valid</code> 仍仅校验顶层形状。XLang 查询地址和输出名称含 NUL 时抛 <code>ValueError</code>。C 结果所有权与多实例地址规则见包内 README。2026-10-24 原有 C、双语及 AOT 路径通过，但合法 XLang 字典传给公开 <code>var state</code> 参数仍因共享 foreign 容器 ABI 失败；包级门禁现固定该阻断，暂不签收完整发布级。</p>
++    <p>双语范例用虚构数据展示 <code>module.site.data.aws_ami.ubuntu</code> 的地址及属性查询。真实 state 可能包含明文凭据，请保护文件权限，不要把属性或输出直接写入日志。输入上限为 64 MiB，<code>valid</code> 只校验顶层形状；资源详情按查询校验。地址重复会报错，查询键和 lineage 中的内嵌 NUL 会被拒绝。</p>
++    <p>可以直接查询解析结果或 XLang 构造的字典，无需转成 JSON。按地址查找逐段比较，不为每条资源拼接临时地址。返回的查询结果可以在源状态释放后继续使用。C 所有权和多实例地址规则见包内 README。</p>
+diff --git a/examples/basic_c.c b/examples/basic_c.c
+--- a/examples/basic_c.c
++++ b/examples/basic_c.c
+@@ -60,0 +61,2 @@ int main(void)
++#define XL_VALUE_READ_WIRE_ONLY
++#define XL_VALUE_READ_WIRE_IMPLEMENTATION
+diff --git a/examples/README.md b/examples/README.md
+new file mode 100644
+--- /dev/null
++++ b/examples/README.md
+@@ -0,0 +1,16 @@
++# Terraform state 双语范例
++
++两份范例在内存中查询同一个合成的原始 `.tfstate` v4 文档，不读取本机部署状态，
++也不连接 Terraform 或云 API。例子包含普通资源、模块中的数据源和公开输出。
++
++在仓库根目录执行：
++
++```powershell
++./release/win_x64/xl.exe run release/win_x64/extlibs/terraform_state/examples/basic_c.c
++./release/win_x64/xl.exe run release/win_x64/extlibs/terraform_state/examples/basic.xl
++```
++
++Linux 将 `win_x64/xl.exe` 换为 `linux_x64/xl`，源路径中的 `win_x64` 换为 `linux_x64`。
++七行结果与 [固定输出](../test/basic.expected.txt) 一致，不产生文件。
++C 使用 `xrtValueRelease` 释放状态与查询结果，并用 `xrtFree` 释放拥有型 lineage 文本。
++普通 GCC 编译使用包门禁里的 wire-only 构建方式，不需要链接 XLang 编译器。
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -3,9 +2,0 @@
+-2026-10-24 当前 Windows 发布版：原有 C、XLang 解析查询、双语范例和
+-完整 AOT 门禁通过，但新增合法语言字典传入 `version(var)` 的用例
+-报 `TypeError: Terraform state must be a JSON object`；同结构的
+-`parse()` 结果可正常查询。包级门禁现固定这条失败路径，不能仅凭
+-解析产物的成功宣称公开 `var state` 参数完整可用。复现和主线修复
+-方向见 `test/literal_state.xl` 及
+-`dev/extlib_blockers/foreign_var_container_projection.md`；包内不
+-读取编译器私有 handle。默认门禁须待共享 ABI 修复后重新验收。
+-
+@@ -30 +21 @@ println(attrs["id"])
+-包内的 [XLang 范例](examples/basic.xl) 与 [C 对照范例](examples/basic_c.c)
++包内的 [双语范例](examples/README.md)
+@@ -68 +59,2 @@ NUL 结尾字符串约定。
+-而不是把顺序索引当作 Terraform 的持久地址。查询返回的 `var` 保留 XRT 引用，
++而不是把顺序索引当作 Terraform 的持久地址。查询统一读取解析所得的 XRT 对象及
++XLang 字典（含嵌套类型化容器），不为此创建文档快照。返回值只取得所需的结果，
+@@ -82 +74,2 @@ NUL 结尾字符串约定。
+-`xtf_lineage_borrowed` 只在源 state 存活且未修改时有效。
++XLang 接管这次独立分配，不额外复制文本正文。
++`xtf_lineage_borrowed` 是 C 的原生 XRT 对象接口，只在源对象存活且未修改时有效。
+@@ -94 +87,5 @@ state 文件可能含明文敏感数据。此包不记录完整输入、属性
+-powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/terraform_state/test/check.ps1 -SkipAot
++powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/terraform_state/test/check.ps1
++```
++
++```sh
++bash release/linux_x64/extlibs/terraform_state/test/check.sh
+@@ -97,15 +94,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/terraform_st
+-当前该门禁覆盖严格 GCC、C 边界、XLang JIT 与内存故障注入、C/XLang 范例逐行对照及
+-无输出边界 AOT。两平台门禁还将 C 范例与 `test/basic.expected.txt` 的七项固定结果比较，避免 C/XLang 同时输出错误值却因互相一致而通过。范例同时查询普通资源与 `module.site.data.aws_ami.ubuntu` 的属性。去掉 `-SkipAot` 可检查带输出范例的完整 AOT；当前
+-`xl build` 在共享运行时符号 `xl6ValueDataSnapshotV1` 上失败，见
+-`dev/extlib_blockers/text_snapshot_link.md`。另有独立主线问题：
+-`var` 字符串 `as string` 会得到错误结果，见
+-`dev/extlib_blockers/var_string_cast.md`；本包不靠该转换实现文本桥接。
+-因此当前只能记为**包级 C/JIT 可用、完整发布验收未签收**。
+-
+-`test/boundaries.xl` 和 `test/allocations.xl` 已登记到包级 smoke，可从
+-仓库根目录直接运行；故障注入用例在每次探针后清除注入状态。
+-
+-Linux/WSL 从仓库根目录运行 `bash release/extlibs/terraform_state/test/check.sh`：
+-它以严格 GCC 和 ASan/UBSan 运行 C 边界，使用正式 `release/xl` 运行
+-中央、包内边界和分配故障用例，并逐字节对照 C/XLang 合成 state 范例输出。
+-该脚本不读取真实凭据，也不覆盖完整 AOT。
++门禁覆盖 GCC C、宿主内 C 与 XLang、JIT/AOT、逐点分配故障以及两种语言
++输出对照。Linux 另跑 ASan/UBSan。固定样本比较 `test/basic.expected.txt`，
++同时查询普通资源与 `module.site.data.aws_ami.ubuntu`。`-SkipAot` 仅供快速预检。
++
++## 历史验证
++
++以下记录只描述各自日期的宿主，不作为当前门禁状态。
+diff --git a/src/terraform_state.xl b/src/terraform_state.xl
+--- a/src/terraform_state.xl
++++ b/src/terraform_state.xl
+@@ -6 +6 @@ extern "xtf_serial" func __serial(var state) as int
+-extern "xtf_lineage_borrowed" func __lineage(var state) as string
++extern "xtf_lineage" @owned func __lineage(var state) as string
+diff --git a/terraform_state_native.c b/terraform_state_native.c
+--- a/terraform_state_native.c
++++ b/terraform_state_native.c
+@@ -1,2 +1 @@
+-/* Terraform 原始 state 的只读查询；值和文本的所有权由 API 明确区分。 */
+-#include <limits.h>
++/* 只读查询 Terraform 原始 state；返回值所有权由公开头声明。 */
+@@ -14,0 +14,5 @@
++#ifdef XL_VALUE_READ_WIRE_ONLY
++#include "../_common/xl_value_read_wire.h"
++#else
++#include <xl_value_read.h>
++#endif
+@@ -19,2 +22,0 @@
+-
+-
+@@ -26,3 +28 @@ static void xtf_error(xerrkind Kind, cstr sMessage)
+-
+-
+-static xstrview xtf_view(cstr sText)
++static bool xtf_has_nul(xstrview Text)
+@@ -30 +30 @@ static xstrview xtf_view(cstr sText)
+-    return (xstrview){ sText != NULL ? sText : "", sText != NULL ? strlen(sText) : 0u };
++    return Text.Size != 0u && memchr(Text.Data, 0, Text.Size) != NULL;
+@@ -33,3 +33 @@ static xstrview xtf_view(cstr sText)
+-
+-
+-static bool xtf_view_equal(xstrview Left, xstrview Right)
++static bool xtf_missing(XL_ValueBorrowV1 Value)
+@@ -37,2 +35 @@ static bool xtf_view_equal(xstrview Left, xstrview Right)
+-    return Left.Size == Right.Size &&
+-        (Left.Size == 0u || memcmp(Left.Data, Right.Data, Left.Size) == 0);
++    return Value.kind == XVALUE_NULL && Value.ref == NULL;
+@@ -41,3 +38,2 @@ static bool xtf_view_equal(xstrview Left, xstrview Right)
+-
+-
+-static bool xtf_state(const xvalue* pState)
++static bool xtf_open(XL_ValueBorrowV1 Value, XL_ValueReadV1* pView,
++    xvaluetype Type, xerrkind Error, cstr sMessage)
+@@ -45,5 +41,3 @@ static bool xtf_state(const xvalue* pState)
+-    if (pState == NULL || xrtValueType(pState) != XVALUE_OBJECT) {
+-        xtf_error(XERR_TYPE, "Terraform state must be a JSON object");
+-        return false;
+-    }
+-    return true;
++    if (Value.ref && xlValueReadBeginV1(Value, pView) && pView->kind == Type) return true;
++    xtf_error(Error, sMessage);
++    return false;
+@@ -52,3 +46 @@ static bool xtf_state(const xvalue* pState)
+-
+-
+-static xvalue* xtf_member(const xvalue* pObject, cstr sName)
++static bool xtf_state(const xvalue* pState, XL_ValueReadV1* pView)
+@@ -56 +48,2 @@ static xvalue* xtf_member(const xvalue* pObject, cstr sName)
+-    return xrtValueObjectGet(pObject, xtf_view(sName));
++    return xtf_open(xlValueBorrowV1(pState), pView, XVALUE_OBJECT, XERR_TYPE,
++        "Terraform state must be a JSON object");
+@@ -58,0 +52,4 @@ static xvalue* xtf_member(const xvalue* pObject, cstr sName)
++/* 所有借用按子到父关闭，包括已打开但类型不匹配的视图。 */
++typedef struct {
++    XL_ValueReadV1 State, Rows;
++} XtfResources;
+@@ -60,2 +57 @@ static xvalue* xtf_member(const xvalue* pObject, cstr sName)
+-
+-static bool xtf_string_member(const xvalue* pObject, cstr sName, xstrview* pText)
++static bool xtf_resources(const xvalue* pState, XtfResources* pView)
+@@ -63,4 +59,4 @@ static bool xtf_string_member(const xvalue* pObject, cstr sName, xstrview* pText
+-    xvalue* pValue = xtf_member(pObject, sName);
+-
+-    if (pValue == NULL || !xrtValueGetString(pValue, pText)) {
+-        xtf_error(XERR_VALUE, "Terraform resource has a missing or invalid string field");
++    if (!xtf_state(pState, &pView->State)) return false;
++    XL_ValueBorrowV1 Rows = xlValueReadFindV1(&pView->State, XRT_STR_LITERAL("resources"));
++    if (xtf_missing(Rows)) {
++        xtf_error(XERR_VALUE, "Terraform state field 'resources' is required");
+@@ -69 +65,2 @@ static bool xtf_string_member(const xvalue* pObject, cstr sName, xstrview* pText
+-    return true;
++    return xtf_open(Rows, &pView->Rows, XVALUE_ARRAY, XERR_TYPE,
++        "Terraform state field 'resources' must be an array");
+@@ -72,3 +69 @@ static bool xtf_string_member(const xvalue* pObject, cstr sName, xstrview* pText
+-
+-
+-static xvalue* xtf_resources(const xvalue* pState)
++static void xtf_resources_end(XtfResources* pView)
+@@ -76,13 +71,2 @@ static xvalue* xtf_resources(const xvalue* pState)
+-    xvalue* pResources;
+-
+-    if (!xtf_state(pState)) return NULL;
+-    pResources = xtf_member(pState, "resources");
+-    if (pResources == NULL) {
+-        xtf_error(XERR_VALUE, "Terraform state field 'resources' is required");
+-        return NULL;
+-    }
+-    if (xrtValueType(pResources) != XVALUE_ARRAY) {
+-        xtf_error(XERR_TYPE, "Terraform state field 'resources' must be an array");
+-        return NULL;
+-    }
+-    return pResources;
++    (void)xlValueReadEndV1(&pView->Rows);
++    (void)xlValueReadEndV1(&pView->State);
+@@ -91,3 +75,2 @@ static xvalue* xtf_resources(const xvalue* pState)
+-
+-
+-static bool xtf_resource_address(xbuffer* pOutput, const xvalue* pResource)
++/* 列表与查找共用验证和片段顺序，带点字段仍按最终地址判重。 */
++static size_t xtf_address_parts(const XL_ValueReadV1* pResource, xstrview Parts[6])
+@@ -95,14 +78,9 @@ static bool xtf_resource_address(xbuffer* pOutput, const xvalue* pResource)
+-    xstrview Module;
+-    xstrview Mode;
+-    xstrview Type;
+-    xstrview Name;
+-    xvalue* pModule;
+-    xvalue* pMode;
+-
+-    if (pOutput == NULL || pResource == NULL || xrtValueType(pResource) != XVALUE_OBJECT) {
+-        xtf_error(XERR_TYPE, "Terraform resources must be objects");
+-        return false;
+-    }
+-    if (!xtf_string_member(pResource, "type", &Type) ||
+-        !xtf_string_member(pResource, "name", &Name)) {
+-        return false;
++    XL_ValueBorrowV1 Type = xlValueReadFindV1(pResource, XRT_STR_LITERAL("type"));
++    XL_ValueBorrowV1 Name = xlValueReadFindV1(pResource, XRT_STR_LITERAL("name"));
++    XL_ValueBorrowV1 Module = xlValueReadFindV1(pResource, XRT_STR_LITERAL("module"));
++    XL_ValueBorrowV1 Mode = xlValueReadFindV1(pResource, XRT_STR_LITERAL("mode"));
++    size_t Count = 0u;
++
++    if (Type.kind != XVALUE_STRING || Name.kind != XVALUE_STRING) {
++        xtf_error(XERR_VALUE, "Terraform resource has a missing or invalid string field");
++        return 0u;
+@@ -110,3 +88,2 @@ static bool xtf_resource_address(xbuffer* pOutput, const xvalue* pResource)
+-    if (Type.Size == 0u || Name.Size == 0u ||
+-        memchr(Type.Data, 0, Type.Size) != NULL ||
+-        memchr(Name.Data, 0, Name.Size) != NULL) {
++    if (!Type.data.text.Size || !Name.data.text.Size ||
++        xtf_has_nul(Type.data.text) || xtf_has_nul(Name.data.text)) {
+@@ -114 +91 @@ static bool xtf_resource_address(xbuffer* pOutput, const xvalue* pResource)
+-        return false;
++        return 0u;
+@@ -116,14 +93,13 @@ static bool xtf_resource_address(xbuffer* pOutput, const xvalue* pResource)
+-    pModule = xtf_member(pResource, "module");
+-    if (pModule != NULL && !xrtValueGetString(pModule, &Module)) {
+-        xtf_error(XERR_TYPE, "Terraform resource field 'module' must be a string");
+-        return false;
+-    }
+-    if (pModule == NULL) Module = XRT_STR_LITERAL("");
+-    if (memchr(Module.Data, 0, Module.Size) != NULL) {
+-        xtf_error(XERR_VALUE, "Terraform module address cannot contain NUL");
+-        return false;
+-    }
+-    pMode = xtf_member(pResource, "mode");
+-    if (pMode != NULL && !xrtValueGetString(pMode, &Mode)) {
+-        xtf_error(XERR_TYPE, "Terraform resource field 'mode' must be a string");
+-        return false;
++    if (!xtf_missing(Module)) {
++        if (Module.kind != XVALUE_STRING) {
++            xtf_error(XERR_TYPE, "Terraform resource field 'module' must be a string");
++            return 0u;
++        }
++        if (xtf_has_nul(Module.data.text)) {
++            xtf_error(XERR_VALUE, "Terraform module address cannot contain NUL");
++            return 0u;
++        }
++        if (Module.data.text.Size != 0u) {
++            Parts[Count++] = Module.data.text;
++            Parts[Count++] = XRT_STR_LITERAL(".");
++        }
+@@ -131,5 +107,12 @@ static bool xtf_resource_address(xbuffer* pOutput, const xvalue* pResource)
+-    if (pMode == NULL) Mode = XRT_STR_LITERAL("managed");
+-    if (!xtf_view_equal(Mode, XRT_STR_LITERAL("managed")) &&
+-        !xtf_view_equal(Mode, XRT_STR_LITERAL("data"))) {
+-        xtf_error(XERR_VALUE, "Terraform resource mode must be managed or data");
+-        return false;
++    if (!xtf_missing(Mode)) {
++        if (Mode.kind != XVALUE_STRING) {
++            xtf_error(XERR_TYPE, "Terraform resource field 'mode' must be a string");
++            return 0u;
++        }
++        xstrview Text = Mode.data.text;
++        if (Text.Size == 4u && memcmp(Text.Data, "data", 4u) == 0) {
++            Parts[Count++] = XRT_STR_LITERAL("data.");
++        } else if (Text.Size != 7u || memcmp(Text.Data, "managed", 7u) != 0) {
++            xtf_error(XERR_VALUE, "Terraform resource mode must be managed or data");
++            return 0u;
++        }
+@@ -136,0 +120,5 @@ static bool xtf_resource_address(xbuffer* pOutput, const xvalue* pResource)
++    Parts[Count++] = Type.data.text;
++    Parts[Count++] = XRT_STR_LITERAL(".");
++    Parts[Count++] = Name.data.text;
++    return Count;
++}
+@@ -138,11 +126,7 @@ static bool xtf_resource_address(xbuffer* pOutput, const xvalue* pResource)
+-    xrtBufferClear(pOutput);
+-    if ((Module.Size != 0u &&
+-            (!xrtBufferAppend(pOutput, (xbytesview){ (cbytes)Module.Data, Module.Size }) ||
+-             !xrtBufferAppendByte(pOutput, '.'))) ||
+-        (xtf_view_equal(Mode, XRT_STR_LITERAL("data")) &&
+-            !xrtBufferAppend(pOutput, (xbytesview){ (cbytes)"data.", 5u })) ||
+-        !xrtBufferAppend(pOutput, (xbytesview){ (cbytes)Type.Data, Type.Size }) ||
+-        !xrtBufferAppendByte(pOutput, '.') ||
+-        !xrtBufferAppend(pOutput, (xbytesview){ (cbytes)Name.Data, Name.Size })) {
+-        xtf_error(XERR_MEMORY, "could not build Terraform resource address");
+-        return false;
++static bool xtf_match_address(xstrview Target, const xstrview* pParts, size_t Count)
++{
++    for (size_t i = 0u; i < Count; ++i) {
++        size_t Size = pParts[i].Size;
++        if (Size > Target.Size || memcmp(Target.Data, pParts[i].Data, Size) != 0) return false;
++        Target.Data += Size;
++        Target.Size -= Size;
+@@ -150 +134 @@ static bool xtf_resource_address(xbuffer* pOutput, const xvalue* pResource)
+-    return true;
++    return Target.Size == 0u;
+@@ -153,3 +137,3 @@ static bool xtf_resource_address(xbuffer* pOutput, const xvalue* pResource)
+-
+-
+-static xvalue* xtf_find_resource(const xvalue* pState, cstr sAddress)
++/* 父视图保持打开，直到调用者取出结果；归一化地址不落入临时缓冲。 */
++static bool xtf_find_resource(const xvalue* pState, cstr sAddress,
++    XtfResources* pView, XL_ValueBorrowV1* pFound)
+@@ -157,6 +140,0 @@ static xvalue* xtf_find_resource(const xvalue* pState, cstr sAddress)
+-    xvalue* pResources;
+-    xvalue* pFound = NULL;
+-    xbuffer Address = { 0 };
+-    xstrview Target;
+-    size_t i;
+-
+@@ -166 +144 @@ static xvalue* xtf_find_resource(const xvalue* pState, cstr sAddress)
+-        return NULL;
++        return false;
+@@ -168,13 +146,13 @@ static xvalue* xtf_find_resource(const xvalue* pState, cstr sAddress)
+-    pResources = xtf_resources(pState);
+-    if (pResources == NULL) return NULL;
+-    Target = xtf_view(sAddress);
+-    for (i = 0u; i < xrtValueCount(pResources); ++i) {
+-        xvalue* pResource = xrtValueArrayGet(pResources, i);
+-
+-        if (!xtf_resource_address(&Address, pResource)) {
+-            xrtBufferUnit(&Address);
+-            return NULL;
+-        }
+-        if (xtf_view_equal((xstrview){ (cstr)Address.Data, Address.Size }, Target)) {
+-            if (pFound != NULL) {
+-                xrtBufferUnit(&Address);
++    if (!xtf_resources(pState, pView)) return false;
++    xstrview Target = {sAddress, strlen(sAddress)};
++    for (size_t i = 0u; i < pView->Rows.count; ++i) {
++        XL_ValueBorrowV1 Item = xlValueReadAtV1(&pView->Rows, i, NULL);
++        XL_ValueReadV1 Resource = {0};
++        xstrview Parts[6];
++        size_t Count = xtf_open(Item, &Resource, XVALUE_OBJECT, XERR_TYPE,
++            "Terraform resources must be objects") ? xtf_address_parts(&Resource, Parts) : 0u;
++        bool Matches = Count != 0u && xtf_match_address(Target, Parts, Count);
++        (void)xlValueReadEndV1(&Resource);
++        if (!Count) return false;
++        if (Matches) {
++            if (pFound->ref != NULL) {
+@@ -182 +160 @@ static xvalue* xtf_find_resource(const xvalue* pState, cstr sAddress)
+-                return NULL;
++                return false;
+@@ -184 +162 @@ static xvalue* xtf_find_resource(const xvalue* pState, cstr sAddress)
+-            pFound = pResource;
++            *pFound = Item;
+@@ -187,3 +165 @@ static xvalue* xtf_find_resource(const xvalue* pState, cstr sAddress)
+-    xrtBufferUnit(&Address);
+-    xrtClearError();
+-    return xrtValueRetain(pFound != NULL ? pFound : xrtValueNull());
++    return true;
+@@ -192,2 +167,0 @@ static xvalue* xtf_find_resource(const xvalue* pState, cstr sAddress)
+-
+-
+@@ -196,10 +169,0 @@ static xvalue* xtf_parse_view(xstrview Text)
+-    xvalue* pState;
+-    xvalue* pVersion;
+-    xvalue* pSerial;
+-    xvalue* pLineage;
+-    xvalue* pResources;
+-    xvalue* pOutputs;
+-    int64 version;
+-    int64 serial;
+-    xstrview lineage;
+-
+@@ -211 +175 @@ static xvalue* xtf_parse_view(xstrview Text)
+-    pState = xrtJsonParse(Text);
++    xvalue* pState = xrtJsonParse(Text);
+@@ -213,17 +177,18 @@ static xvalue* xtf_parse_view(xstrview Text)
+-    if (!xtf_state(pState)) {
+-        xrtValueRelease(pState);
+-        return NULL;
+-    }
+-    pVersion = xtf_member(pState, "version");
+-    pSerial = xtf_member(pState, "serial");
+-    pLineage = xtf_member(pState, "lineage");
+-    pResources = xtf_member(pState, "resources");
+-    pOutputs = xtf_member(pState, "outputs");
+-    if (pVersion == NULL || !xrtValueGetInt(pVersion, &version) || version != 4 ||
+-        pSerial == NULL || !xrtValueGetInt(pSerial, &serial) || serial < 0 ||
+-        pLineage == NULL || !xrtValueGetString(pLineage, &lineage) ||
+-        pResources == NULL || xrtValueType(pResources) != XVALUE_ARRAY ||
+-        pOutputs == NULL || xrtValueType(pOutputs) != XVALUE_OBJECT) {
+-        xrtValueRelease(pState);
+-        xtf_error(XERR_VALUE, "expected raw Terraform state v4 with serial, lineage, resources and outputs");
+-        return NULL;
++    XL_ValueReadV1 State = {0};
++    bool Valid = xtf_state(pState, &State);
++    if (Valid) {
++        XL_ValueBorrowV1 Version = xlValueReadFindV1(&State, XRT_STR_LITERAL("version"));
++        XL_ValueBorrowV1 Serial = xlValueReadFindV1(&State, XRT_STR_LITERAL("serial"));
++        XL_ValueBorrowV1 Lineage = xlValueReadFindV1(&State, XRT_STR_LITERAL("lineage"));
++        /* JSON 解析产物仅有 XRT 值，不含语言投影句柄。 */
++        Valid = Version.kind == XVALUE_INT && Version.data.integer == 4 &&
++            Serial.kind == XVALUE_INT && Serial.data.integer >= 0 &&
++            Lineage.kind == XVALUE_STRING &&
++            xlValueReadFindV1(&State, XRT_STR_LITERAL("resources")).kind == XVALUE_ARRAY &&
++            xlValueReadFindV1(&State, XRT_STR_LITERAL("outputs")).kind == XVALUE_OBJECT;
++        if (!Valid) {
++            xtf_error(XERR_VALUE, "expected raw Terraform state v4 with serial, lineage, resources and outputs");
++        } else if (xtf_has_nul(Lineage.data.text)) {
++            xtf_error(XERR_VALUE, "Terraform lineage cannot contain NUL");
++            Valid = false;
++        }
+@@ -231 +196,2 @@ static xvalue* xtf_parse_view(xstrview Text)
+-    if (lineage.Size != 0u && memchr(lineage.Data, 0, lineage.Size) != NULL) {
++    (void)xlValueReadEndV1(&State);
++    if (!Valid) {
+@@ -233 +198,0 @@ static xvalue* xtf_parse_view(xstrview Text)
+-        xtf_error(XERR_VALUE, "Terraform lineage cannot contain NUL");
+@@ -236 +200,0 @@ static xvalue* xtf_parse_view(xstrview Text)
+-    xrtClearError();
+@@ -240,3 +203,0 @@ static xvalue* xtf_parse_view(xstrview Text)
+-
+-
+-/* XL 的 var 保留字符串长度，避免 C 字符串在内嵌 NUL 处被截断。 */
+@@ -254,20 +215 @@ xvalue* xtf_parse_value(xvalue* pText)
+-
+-
+-/* Synchronous span entry: retain the caller's exact byte length without boxing. */
+-xvalue* xtf_parse_span(xstrview Text)
+-{
+-    return xtf_parse_view(Text);
+-}
+-
+-bool xtf_valid_span(xstrview Text)
+-{
+-    xvalue* pState = xtf_parse_view(Text);
+-    if (pState == NULL) {
+-        if (xrtGetError() == NULL || xrtErrorKind(xrtGetError()) != XERR_MEMORY)
+-            xrtClearError();
+-        return false;
+-    }
+-    xrtValueRelease(pState);
+-    xrtClearError();
+-    return true;
+-}
++xvalue* xtf_parse_span(xstrview Text) { return xtf_parse_view(Text); }
+@@ -277 +219 @@ xvalue* xtf_parse_len(cstr sText, size_t iLength)
+-    return xtf_parse_view((xstrview){ sText, iLength });
++    return xtf_parse_view((xstrview){sText, iLength});
+@@ -280,2 +221,0 @@ xvalue* xtf_parse_len(cstr sText, size_t iLength)
+-
+-
+@@ -291,3 +231 @@ xvalue* xtf_parse(cstr sText)
+-
+-
+-bool xtf_valid(cstr sText)
++static bool xtf_valid_result(xvalue* pState)
+@@ -295,2 +232,0 @@ bool xtf_valid(cstr sText)
+-    xvalue* pState = xtf_parse(sText);
+-
+@@ -298,2 +234 @@ bool xtf_valid(cstr sText)
+-        if (xrtGetError() == NULL || xrtErrorKind(xrtGetError()) != XERR_MEMORY)
+-            xrtClearError();
++        if (xrtGetError() == NULL || xrtErrorKind(xrtGetError()) != XERR_MEMORY) xrtClearError();
+@@ -306,0 +242,3 @@ bool xtf_valid(cstr sText)
++bool xtf_valid_span(xstrview Text) { return xtf_valid_result(xtf_parse_view(Text)); }
++bool xtf_valid(cstr sText) { return xtf_valid_result(xtf_parse(sText)); }
++bool xtf_valid_value(xvalue* pText) { return xtf_valid_result(xtf_parse_value(pText)); }
+@@ -308,2 +246 @@ bool xtf_valid(cstr sText)
+-
+-bool xtf_valid_value(xvalue* pText)
++static int64_t xtf_integer(xvalue* pState, xstrview Key, cstr sMessage)
+@@ -311,7 +248,2 @@ bool xtf_valid_value(xvalue* pText)
+-    xvalue* pState = xtf_parse_value(pText);
+-    if (pState == NULL) {
+-        if (xrtGetError() == NULL || xrtErrorKind(xrtGetError()) != XERR_MEMORY)
+-            xrtClearError();
+-        return false;
+-    }
+-    xrtValueRelease(pState);
++    XL_ValueReadV1 State = {0};
++    int64_t Result = -1;
+@@ -319 +251,7 @@ bool xtf_valid_value(xvalue* pText)
+-    return true;
++    if (xtf_state(pState, &State)) {
++        XL_ValueBorrowV1 Number = xlValueReadFindV1(&State, Key);
++        if (Number.kind == XVALUE_INT) Result = Number.data.integer;
++        else xtf_error(XERR_VALUE, sMessage);
++    }
++    (void)xlValueReadEndV1(&State);
++    return Result;
+@@ -322,2 +259,0 @@ bool xtf_valid_value(xvalue* pText)
+-
+-
+@@ -326,11 +262 @@ int64_t xtf_version(xvalue* pState)
+-    int64 iValue;
+-    xvalue* pValue;
+-
+-    if (!xtf_state(pState)) return -1;
+-    pValue = xtf_member(pState, "version");
+-    if (pValue == NULL || !xrtValueGetInt(pValue, &iValue)) {
+-        xtf_error(XERR_VALUE, "Terraform state field 'version' must be an integer");
+-        return -1;
+-    }
+-    xrtClearError();
+-    return iValue;
++    return xtf_integer(pState, XRT_STR_LITERAL("version"), "Terraform state field 'version' must be an integer");
+@@ -339,2 +264,0 @@ int64_t xtf_version(xvalue* pState)
+-
+-
+@@ -343,11 +267 @@ int64_t xtf_serial(xvalue* pState)
+-    int64 iValue;
+-    xvalue* pValue;
+-
+-    if (!xtf_state(pState)) return -1;
+-    pValue = xtf_member(pState, "serial");
+-    if (pValue == NULL || !xrtValueGetInt(pValue, &iValue)) {
+-        xtf_error(XERR_VALUE, "Terraform state field 'serial' must be an integer");
+-        return -1;
+-    }
+-    xrtClearError();
+-    return iValue;
++    return xtf_integer(pState, XRT_STR_LITERAL("serial"), "Terraform state field 'serial' must be an integer");
+@@ -356 +270,6 @@ int64_t xtf_serial(xvalue* pState)
+-
++static bool xtf_check_lineage(xstrview Text)
++{
++    if (!xtf_has_nul(Text)) return true;
++    xtf_error(XERR_VALUE, "Terraform lineage cannot contain NUL");
++    return false;
++}
+@@ -360,2 +279,2 @@ char* xtf_lineage(xvalue* pState)
+-    xstrview Text;
+-
++    XL_ValueReadV1 State = {0};
++    char* pResult = NULL;
+@@ -363,4 +282,4 @@ char* xtf_lineage(xvalue* pState)
+-    if (!xtf_state(pState) || !xtf_string_member(pState, "lineage", &Text)) return NULL;
+-    if (memchr(Text.Data, 0, Text.Size) != NULL) {
+-        xtf_error(XERR_VALUE, "Terraform lineage cannot contain NUL");
+-        return NULL;
++    if (xtf_state(pState, &State)) {
++        XL_ValueBorrowV1 Text = xlValueReadFindV1(&State, XRT_STR_LITERAL("lineage"));
++        if (Text.kind != XVALUE_STRING) xtf_error(XERR_VALUE, "Terraform lineage must be a string");
++        else if (xtf_check_lineage(Text.data.text)) pResult = xrtStrDupView(Text.data.text);
+@@ -368,2 +287,2 @@ char* xtf_lineage(xvalue* pState)
+-    xrtClearError();
+-    return xrtStrDupView(Text);
++    (void)xlValueReadEndV1(&State);
++    return pResult;
+@@ -372,2 +291 @@ char* xtf_lineage(xvalue* pState)
+-
+-
++/* C 借用接口仍限原生对象，返回值不能从语言只读视图逃逸。 */
+@@ -378,3 +296,2 @@ const char* xtf_lineage_borrowed(xvalue* pState)
+-    if (!xtf_state(pState) || !xtf_string_member(pState, "lineage", &Text)) return NULL;
+-    if (memchr(Text.Data, 0, Text.Size) != NULL) {
+-        xtf_error(XERR_VALUE, "Terraform lineage cannot contain NUL");
++    if (pState == NULL || xrtValueType(pState) != XVALUE_OBJECT) {
++        xtf_error(XERR_TYPE, "Terraform state must be a JSON object");
+@@ -383 +300,5 @@ const char* xtf_lineage_borrowed(xvalue* pState)
+-    return Text.Data;
++    if (!xrtValueGetString(xrtValueObjectGet(pState, XRT_STR_LITERAL("lineage")), &Text)) {
++        xtf_error(XERR_VALUE, "Terraform lineage must be a string");
++        return NULL;
++    }
++    return xtf_check_lineage(Text) ? Text.Data : NULL;
+@@ -386,2 +306,0 @@ const char* xtf_lineage_borrowed(xvalue* pState)
+-
+-
+@@ -390,5 +309,6 @@ xvalue* xtf_addresses(xvalue* pState)
+-    xvalue* pResources;
+-    xvalue* pResult;
+-    xvalue* pSeen;
+-    xbuffer Address = { 0 };
+-    size_t i;
++    XtfResources View = {0};
++    XL_ValueReadV1 Resource = {0};
++    xvalue* pResult = NULL;
++    xvalue* pSeen = NULL;
++    xbuffer Address = {0};
++    bool Completed = false;
+@@ -397,2 +317 @@ xvalue* xtf_addresses(xvalue* pState)
+-    pResources = xtf_resources(pState);
+-    if (pResources == NULL) return NULL;
++    if (!xtf_resources(pState, &View)) goto done;
+@@ -400,13 +319,14 @@ xvalue* xtf_addresses(xvalue* pState)
+-    if (pResult == NULL) return NULL;
+-    pSeen = xrtValueObject();
+-    if (pSeen == NULL) {
+-        xrtValueRelease(pResult);
+-        xtf_error(XERR_MEMORY, "could not track Terraform resource addresses");
+-        return NULL;
+-    }
+-    for (i = 0u; i < xrtValueCount(pResources); ++i) {
+-        xvalue* pAddress;
+-        xstrview Key;
+-
+-        if (!xtf_resource_address(&Address, xrtValueArrayGet(pResources, i))) {
+-            goto fail;
++    if (pResult == NULL) goto done;
++    if (View.Rows.count > 1u) {
++        pSeen = xrtValueObject();
++        if (pSeen == NULL) goto done;
++    }
++    for (size_t i = 0u; i < View.Rows.count; ++i) {
++        xstrview Parts[6];
++        if (!xtf_open(xlValueReadAtV1(&View.Rows, i, NULL), &Resource, XVALUE_OBJECT, XERR_TYPE,
++                "Terraform resources must be objects")) goto done;
++        size_t Count = xtf_address_parts(&Resource, Parts);
++        if (!Count) goto done;
++        xrtBufferClear(&Address);
++        for (size_t j = 0u; j < Count; ++j) {
++            if (!xrtBufferAppend(&Address, (xbytesview){(cbytes)Parts[j].Data, Parts[j].Size})) goto done;
+@@ -414,13 +334,8 @@ xvalue* xtf_addresses(xvalue* pState)
+-        Key = (xstrview){ (cstr)Address.Data, Address.Size };
+-        if (xrtValueObjectGet(pSeen, Key) != NULL) {
+-            xtf_error(XERR_VALUE, "duplicate Terraform resource address");
+-            goto fail;
+-        }
+-        if (!xrtValueObjectSetNew(pSeen, Key, xrtValueBool(true))) {
+-            xtf_error(XERR_MEMORY, "could not track Terraform resource addresses");
+-            goto fail;
+-        }
+-        pAddress = xrtValueString(Key);
+-        if (pAddress == NULL || !xrtValueArrayAppendNew(pResult, pAddress)) {
+-            xtf_error(XERR_MEMORY, "could not build Terraform address list");
+-            goto fail;
++        (void)xlValueReadEndV1(&Resource);
++        xstrview Key = {(cstr)Address.Data, Address.Size};
++        if (pSeen != NULL) {
++            if (xrtValueObjectGet(pSeen, Key) != NULL) {
++                xtf_error(XERR_VALUE, "duplicate Terraform resource address");
++                goto done;
++            }
++            if (!xrtValueObjectSetNew(pSeen, Key, xrtValueBool(true))) goto done;
+@@ -427,0 +343 @@ xvalue* xtf_addresses(xvalue* pState)
++        if (!xrtValueArrayAppendNew(pResult, xrtValueString(Key))) goto done;
+@@ -428,0 +345,4 @@ xvalue* xtf_addresses(xvalue* pState)
++    Completed = true;
++done:
++    (void)xlValueReadEndV1(&Resource);
++    xtf_resources_end(&View);
+@@ -431 +351,4 @@ xvalue* xtf_addresses(xvalue* pState)
+-    xrtClearError();
++    if (!Completed) {
++        xrtValueRelease(pResult);
++        return NULL;
++    }
+@@ -433,5 +355,0 @@ xvalue* xtf_addresses(xvalue* pState)
+-fail:
+-    xrtBufferUnit(&Address);
+-    xrtValueRelease(pSeen);
+-    xrtValueRelease(pResult);
+-    return NULL;
+@@ -440,2 +357,0 @@ fail:
+-
+-
+@@ -444 +360,5 @@ xvalue* xtf_find(xvalue* pState, cstr sAddress)
+-    return xtf_find_resource(pState, sAddress);
++    XtfResources View = {0};
++    XL_ValueBorrowV1 Found = {0};
++    xvalue* pResult = xtf_find_resource(pState, sAddress, &View, &Found) ? xlValueBorrowCopyV1(Found) : NULL;
++    xtf_resources_end(&View);
++    return pResult;
+@@ -447 +367,7 @@ xvalue* xtf_find(xvalue* pState, cstr sAddress)
+-
++static bool xtf_instance_rows(XL_ValueBorrowV1 Found,
++    XL_ValueReadV1* pResource, XL_ValueReadV1* pRows, XL_ValueBorrowV1* pInstances)
++{
++    if (!xtf_open(Found, pResource, XVALUE_OBJECT, XERR_TYPE, "Terraform resources must be objects")) return false;
++    *pInstances = xlValueReadFindV1(pResource, XRT_STR_LITERAL("instances"));
++    return xtf_open(*pInstances, pRows, XVALUE_ARRAY, XERR_VALUE, "Terraform resource field 'instances' must be an array");
++}
+@@ -451,14 +377,13 @@ xvalue* xtf_instances(xvalue* pState, cstr sAddress)
+-    xvalue* pResource = xtf_find_resource(pState, sAddress);
+-    xvalue* pInstances;
+-
+-    if (pResource == NULL || xrtValueType(pResource) == XVALUE_NULL) return pResource;
+-    pInstances = xtf_member(pResource, "instances");
+-    if (pInstances == NULL || xrtValueType(pInstances) != XVALUE_ARRAY) {
+-        xrtValueRelease(pResource);
+-        xtf_error(XERR_VALUE, "Terraform resource field 'instances' must be an array");
+-        return NULL;
+-    }
+-    pInstances = xrtValueRetain(pInstances);
+-    xrtValueRelease(pResource);
+-    xrtClearError();
+-    return pInstances;
++    XtfResources View = {0};
++    XL_ValueReadV1 Resource = {0}, Rows = {0};
++    XL_ValueBorrowV1 Found = {0}, Instances = {0};
++    xvalue* pResult = NULL;
++    if (xtf_find_resource(pState, sAddress, &View, &Found) &&
++        (xtf_missing(Found) || xtf_instance_rows(Found, &Resource, &Rows, &Instances))) {
++        (void)xlValueReadEndV1(&Rows);
++        pResult = xlValueBorrowCopyV1(Instances);
++    }
++    (void)xlValueReadEndV1(&Rows);
++    (void)xlValueReadEndV1(&Resource);
++    xtf_resources_end(&View);
++    return pResult;
+@@ -467,2 +391,0 @@ xvalue* xtf_instances(xvalue* pState, cstr sAddress)
+-
+-
+@@ -471,7 +394,11 @@ xvalue* xtf_attributes(xvalue* pState, cstr sAddress, int64_t iIndex)
+-    xvalue* pInstances = xtf_instances(pState, sAddress);
+-    xvalue* pInstance;
+-    xvalue* pAttributes;
+-
+-    if (pInstances == NULL || xrtValueType(pInstances) == XVALUE_NULL) return pInstances;
+-    if (iIndex < 0 || (uint64)iIndex >= xrtValueCount(pInstances)) {
+-        xrtValueRelease(pInstances);
++    XtfResources View = {0};
++    XL_ValueReadV1 Resource = {0}, Rows = {0}, Instance = {0}, Fields = {0};
++    XL_ValueBorrowV1 Found = {0}, Instances = {0};
++    xvalue* pResult = NULL;
++    if (!xtf_find_resource(pState, sAddress, &View, &Found)) goto done;
++    if (xtf_missing(Found)) {
++        pResult = xlValueBorrowCopyV1(Found);
++        goto done;
++    }
++    if (!xtf_instance_rows(Found, &Resource, &Rows, &Instances)) goto done;
++    if (iIndex < 0 || (uint64)iIndex >= Rows.count) {
+@@ -479,18 +406,16 @@ xvalue* xtf_attributes(xvalue* pState, cstr sAddress, int64_t iIndex)
+-        return NULL;
+-    }
+-    pInstance = xrtValueArrayGet(pInstances, (size_t)iIndex);
+-    if (pInstance == NULL || xrtValueType(pInstance) != XVALUE_OBJECT) {
+-        xrtValueRelease(pInstances);
+-        xtf_error(XERR_TYPE, "Terraform resource instances must be objects");
+-        return NULL;
+-    }
+-    pAttributes = xtf_member(pInstance, "attributes");
+-    if (pAttributes == NULL || xrtValueType(pAttributes) != XVALUE_OBJECT) {
+-        xrtValueRelease(pInstances);
+-        xtf_error(XERR_VALUE, "Terraform instance field 'attributes' must be an object");
+-        return NULL;
+-    }
+-    pAttributes = xrtValueRetain(pAttributes);
+-    xrtValueRelease(pInstances);
+-    xrtClearError();
+-    return pAttributes;
++        goto done;
++    }
++    if (!xtf_open(xlValueReadAtV1(&Rows, (size_t)iIndex, NULL), &Instance, XVALUE_OBJECT,
++            XERR_TYPE, "Terraform resource instances must be objects")) goto done;
++    XL_ValueBorrowV1 Attributes = xlValueReadFindV1(&Instance, XRT_STR_LITERAL("attributes"));
++    if (xtf_open(Attributes, &Fields, XVALUE_OBJECT, XERR_VALUE, "Terraform instance field 'attributes' must be an object")) {
++        (void)xlValueReadEndV1(&Fields);
++        pResult = xlValueBorrowCopyV1(Attributes);
++    }
++done:
++    (void)xlValueReadEndV1(&Fields);
++    (void)xlValueReadEndV1(&Instance);
++    (void)xlValueReadEndV1(&Rows);
++    (void)xlValueReadEndV1(&Resource);
++    xtf_resources_end(&View);
++    return pResult;
+@@ -499,3 +424,2 @@ xvalue* xtf_attributes(xvalue* pState, cstr sAddress, int64_t iIndex)
+-
+-
+-xvalue* xtf_outputs(xvalue* pState)
++static bool xtf_open_outputs(xvalue* pState, XL_ValueReadV1* pStateView,
++    XL_ValueReadV1* pOutputs, XL_ValueBorrowV1* pFields)
+@@ -503,2 +426,0 @@ xvalue* xtf_outputs(xvalue* pState)
+-    xvalue* pOutputs;
+-
+@@ -506,3 +428,3 @@ xvalue* xtf_outputs(xvalue* pState)
+-    if (!xtf_state(pState)) return NULL;
+-    pOutputs = xtf_member(pState, "outputs");
+-    if (pOutputs == NULL) {
++    if (!xtf_state(pState, pStateView)) return false;
++    *pFields = xlValueReadFindV1(pStateView, XRT_STR_LITERAL("outputs"));
++    if (xtf_missing(*pFields)) {
+@@ -510,5 +432 @@ xvalue* xtf_outputs(xvalue* pState)
+-        return NULL;
+-    }
+-    if (xrtValueType(pOutputs) != XVALUE_OBJECT) {
+-        xtf_error(XERR_TYPE, "Terraform state field 'outputs' must be an object");
+-        return NULL;
++        return false;
+@@ -516,2 +434 @@ xvalue* xtf_outputs(xvalue* pState)
+-    xrtClearError();
+-    return xrtValueRetain(pOutputs);
++    return xtf_open(*pFields, pOutputs, XVALUE_OBJECT, XERR_TYPE, "Terraform state field 'outputs' must be an object");
+@@ -520 +437,10 @@ xvalue* xtf_outputs(xvalue* pState)
+-
++xvalue* xtf_outputs(xvalue* pState)
++{
++    XL_ValueReadV1 State = {0}, Outputs = {0};
++    XL_ValueBorrowV1 Fields = {0};
++    bool Ready = xtf_open_outputs(pState, &State, &Outputs, &Fields);
++    (void)xlValueReadEndV1(&Outputs);
++    xvalue* pResult = Ready ? xlValueBorrowCopyV1(Fields) : NULL;
++    (void)xlValueReadEndV1(&State);
++    return pResult;
++}
+@@ -524,14 +450,9 @@ xvalue* xtf_output(xvalue* pState, cstr sName)
+-    xvalue* pOutputs = xtf_outputs(pState);
+-    xvalue* pValue;
+-
+-    if (pOutputs == NULL || xrtValueType(pOutputs) == XVALUE_NULL) return pOutputs;
+-    if (sName == NULL || sName[0] == 0) {
+-        xrtValueRelease(pOutputs);
+-        xtf_error(XERR_ARGUMENT, "Terraform output name is required");
+-        return NULL;
+-    }
+-    pValue = xtf_member(pOutputs, sName);
+-    if (pValue == NULL) {
+-        xrtValueRelease(pOutputs);
+-        xrtClearError();
+-        return xrtValueRetain(xrtValueNull());
++    XL_ValueReadV1 State = {0}, Outputs = {0};
++    XL_ValueBorrowV1 Fields = {0};
++    xvalue* pResult = NULL;
++    if (xtf_open_outputs(pState, &State, &Outputs, &Fields)) {
++        if (sName == NULL || sName[0] == 0) xtf_error(XERR_ARGUMENT, "Terraform output name is required");
++        else {
++            XL_ValueBorrowV1 Value = xlValueReadFindV1(&Outputs, (xstrview){sName, strlen(sName)});
++            if (xrtGetError() == NULL) pResult = xlValueBorrowCopyV1(Value);
++        }
+@@ -539,4 +460,3 @@ xvalue* xtf_output(xvalue* pState, cstr sName)
+-    pValue = xrtValueRetain(pValue);
+-    xrtValueRelease(pOutputs);
+-    xrtClearError();
+-    return pValue;
++    (void)xlValueReadEndV1(&Outputs);
++    (void)xlValueReadEndV1(&State);
++    return pResult;
+@@ -545,4 +465 @@ xvalue* xtf_output(xvalue* pState, cstr sName)
+-cstr xtf_last_error(void)
+-{
+-    return xrtErrorMessage(xrtGetError());
+-}
++cstr xtf_last_error(void) { return xrtErrorMessage(xrtGetError()); }
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -1 +1 @@
+-param([switch]$SkipAot)
++param([switch]$SkipAot, [string]$WorkRoot, [string]$Report)
+@@ -4,5 +4,4 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
+-$xl = Join-Path $root 'release/xl.exe'
+-$runner = Join-Path $root 'tools/run_extlib_c.ps1'
+-$workParent = Join-Path $root 'build/test/terraform_state_guard'
+-$work = Join-Path $workParent ('run_' + [guid]::NewGuid().ToString('N'))
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
++$release = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../..')).Path
++$pkg = Join-Path $release 'extlibs/terraform_state'
++$xl = Join-Path $release 'xl.exe'
+@@ -10 +9,7 @@ $gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Obje
+-[IO.Directory]::CreateDirectory($work) | Out-Null
++if (!$WorkRoot) { $WorkRoot = [IO.Path]::GetTempPath() }
++[void][IO.Directory]::CreateDirectory($WorkRoot)
++$WorkRoot = (Resolve-Path -LiteralPath $WorkRoot).Path
++$work = Join-Path $WorkRoot ('xlang-terraform-state-' + [guid]::NewGuid().ToString('N'))
++[void][IO.Directory]::CreateDirectory($work)
++$results = [System.Collections.Generic.List[object]]::new()
++. (Join-Path $root 'tools/extlib_smoke_process.ps1')
+@@ -13,7 +18,6 @@ function Run([string]$name, [string]$program, [string[]]$arguments) {
+-    $ErrorActionPreference = 'Continue'
+-    $output = & $program @arguments 2>&1
+-    if ($LASTEXITCODE -ne 0) {
+-        throw "${name}: exit $LASTEXITCODE`n$($output -join "`n")"
+-    }
+-    Write-Host "[terraform_state] ${name}: PASS"
+-    return ($output -join "`n").Replace("`r`n", "`n").TrimEnd("`n")
++    $result = Invoke-ExtlibSmokeProcess $program $arguments $root 180 @{ TMP=$work; TEMP=$work }
++    $results.Add([pscustomobject]@{name=$name; result=$result})
++    if ($result.status -ne 'pass') { throw "$($name): $($result.status), exit $($result.exitCode) [stdout] $($result.stdout) [stderr] $($result.stderr)" }
++    Write-Host "[terraform_state] $($name): PASS"
++    $lf = [string][char]10
++    return $result.stdout.Replace(([string][char]13 + $lf), $lf).TrimEnd([char]10)
+@@ -22 +25,0 @@ function Run([string]$name, [string]$program, [string[]]$arguments) {
+-Push-Location $root
+@@ -24,7 +27,6 @@ try {
+-    $flags = @('-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
+-        '-Ilib/xrt', '-Irelease/extlibs/terraform_state/include', '-fsyntax-only')
+-    $null = Run 'strict GCC' $gcc ($flags + @(
+-        'release/extlibs/terraform_state/terraform_state_native.c',
+-        'release/extlibs/terraform_state/test/test_terraform_state.c',
+-        'release/extlibs/terraform_state/examples/basic_c.c',
+-        'release/extlibs/terraform_state/test/abi_contract.c'))
++    $flags = @('-std=gnu11', '-O2', '-Wall', '-Wextra', '-Werror', '-Ilib/xrt', "-I$release/include",
++        "-I$pkg/include", '-DXL_VALUE_READ_WIRE_ONLY')
++    $source = "$pkg/terraform_state_native.c"
++    $ctestSource = "$pkg/test/test_terraform_state.c"
++    $cexample = "$pkg/examples/basic_c.c"
++    $null = Run 'strict GCC' $gcc ($flags + @('-fsyntax-only', $source, $ctestSource, $cexample, "$pkg/test/abi_contract.c"))
+@@ -32,45 +34,28 @@ try {
+-    $null = Run 'XRT GCC compile' $gcc @('-std=c11', '-O2', '-Ilib/xrt', '-c',
+-        'release/extlibs/terraform_state/test/xrt_runtime.c', '-o', $runtime)
+-    $linkFlags = @('-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
+-        '-Ilib/xrt', '-Irelease/extlibs/terraform_state/include',
+-        'release/extlibs/terraform_state/terraform_state_native.c', $runtime,
+-        '-lWs2_32', '-lAdvapi32', '-lIphlpapi', '-lm')
+-    $cTest = Join-Path $work 'c_boundaries.exe'
+-    $null = Run 'C GCC boundaries build' $gcc ($linkFlags + @(
+-        'release/extlibs/terraform_state/test/test_terraform_state.c', '-o', $cTest))
+-    $null = Run 'C GCC boundaries' $cTest @()
+-    $cExample = Join-Path $work 'c_example.exe'
+-    $null = Run 'C GCC example build' $gcc ($linkFlags + @(
+-        'release/extlibs/terraform_state/examples/basic_c.c', '-o', $cExample))
+-    $gccOutput = Run 'C GCC example' $cExample @()
+-    $null = Run 'C boundaries' (Get-Process -Id $PID).Path @('-NoProfile',
+-        '-ExecutionPolicy', 'Bypass', '-File', $runner, '-Package', 'terraform_state',
+-        '-Source', 'release/extlibs/terraform_state/test/test_terraform_state.c')
+-    $cOutput = Run 'C example' (Get-Process -Id $PID).Path @('-NoProfile',
+-        '-ExecutionPolicy', 'Bypass', '-File', $runner, '-Package', 'terraform_state',
+-        '-Source', 'release/extlibs/terraform_state/examples/basic_c.c')
+-    $expected = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'basic.expected.txt') -Raw -Encoding UTF8).Replace("`r", '').TrimEnd("`n")
+-    if ($gccOutput -cne $expected) { throw 'C example differs from fixed expected output' }
+-    if ($cOutput -cne $gccOutput) { throw 'GCC/TCC C example output differs' }
+-    $directOutput = Run 'direct C example' $xl @('run',
+-        'release/extlibs/terraform_state/examples/basic_c.c')
+-    if ($directOutput -cne $gccOutput) { throw 'direct C example output differs' }
+-    Push-Location (Join-Path $root 'release')
+-    try {
+-        $null = Run 'XLang boundaries JIT' $xl @('run', 'extlibs/terraform_state/test/boundaries.xl')
+-        $null = Run 'XLang literal state' $xl @('run', 'extlibs/terraform_state/test/literal_state.xl')
+-        $null = Run 'XLang allocation failures JIT' $xl @('run', 'extlibs/terraform_state/test/allocations.xl')
+-        $null = Run 'XLang existing case' $xl @('run', '../test/cases/extlib_terraform_state.xl')
+-        $xlOutput = Run 'XLang example JIT' $xl @('run', 'extlibs/terraform_state/examples/basic.xl')
+-        if ($cOutput -cne $xlOutput) { throw 'C/XLang example output differs' }
+-        Write-Host '[terraform_state] C/XLang parity: PASS'
+-        $core = Join-Path $work 'boundaries.exe'
+-        $null = Run 'XLang boundaries build' $xl @('build',
+-            'extlibs/terraform_state/test/boundaries.xl', '-o', $core)
+-        $null = Run 'XLang boundaries AOT' $core @()
+-        if (-not $SkipAot) {
+-            $example = Join-Path $work 'basic.exe'
+-            $null = Run 'XLang example build' $xl @('build',
+-                'extlibs/terraform_state/examples/basic.xl', '-o', $example)
+-            $aotOutput = Run 'XLang example AOT' $example @()
+-            if ($aotOutput -cne $cOutput) { throw 'C/XLang AOT example output differs' }
++    $null = Run 'XRT GCC compile' $gcc ($flags + @('-c', "$pkg/test/xrt_runtime.c", '-o', $runtime))
++    $link = $flags + @($source, $runtime, '-lws2_32', '-ladvapi32', '-liphlpapi', '-lm')
++    $ctest = Join-Path $work 'c_boundaries.exe'
++    $null = Run 'C GCC boundaries build' $gcc ($link + @($ctestSource, '-o', $ctest))
++    $null = Run 'C GCC boundaries' $ctest @()
++    $cExe = Join-Path $work 'c_example.exe'
++    $null = Run 'C GCC example build' $gcc ($link + @($cexample, '-o', $cExe))
++    $expected = Get-Content -LiteralPath "$pkg/test/basic.expected.txt" -Raw -Encoding UTF8
++    $expected = $expected.Replace([string][char]13, '').TrimEnd([char]10)
++    if ((Run 'C GCC example' $cExe @()) -cne $expected) { throw 'C GCC example differs from expected output' }
++
++    $null = Run 'C resident boundaries' $xl @('run', $ctestSource, $source, '--inc-path', "$release/include", '--inc-path', "$pkg/include")
++    if ((Run 'C direct example' $xl @('run', $cexample)) -cne $expected) { throw 'C direct example differs from expected output' }
++    if (!$SkipAot) {
++        $null = Run 'C example AOT build' $xl @('build', $cexample, '-o', $cExe)
++        if ((Run 'C example AOT' $cExe @()) -cne $expected) { throw 'C independent EXE differs from expected output' }
++    }
++
++    foreach ($file in @("$root/test/cases/extlib_terraform_state.xl", "$pkg/test/boundaries.xl",
++        "$pkg/test/literal_state.xl", "$pkg/test/allocations.xl", "$pkg/examples/basic.xl",
++        "$release/examples/extlibs/net/terraform_state.xl")) {
++        $name = [IO.Path]::GetFileNameWithoutExtension($file)
++        $jit = Run "$name JIT" $xl @('run', $file)
++        if ($file -eq "$pkg/examples/basic.xl" -and $jit -cne $expected) { throw 'C/XLang example output differs' }
++        if (!$SkipAot) {
++            $exe = Join-Path $work "$name.exe"
++            $null = Run "$name AOT build" $xl @('build', $file, '-o', $exe)
++            if ((Run "$name AOT" $exe @()) -cne $jit) { throw "$name JIT/AOT output differs" }
+@@ -78,2 +62,0 @@ try {
+-    } finally {
+-        Pop-Location
+@@ -80,0 +64 @@ try {
++    Write-Output 'terraform_state Windows C/XLang parity: PASS'
+@@ -82,6 +66,6 @@ try {
+-    Pop-Location
+-    $parentPath = [IO.Path]::GetFullPath($workParent).TrimEnd('\') + '\'
+-    $workPath = [IO.Path]::GetFullPath($work)
+-    if (-not $workPath.StartsWith($parentPath,
+-        [StringComparison]::OrdinalIgnoreCase)) {
+-        throw "terraform_state temporary work path escaped build/test: $workPath"
++    if ($Report) { [IO.File]::WriteAllText([IO.Path]::GetFullPath($Report), (ConvertTo-Json -Depth 8 -InputObject @($results.ToArray()))) }
++    $target = (Resolve-Path -LiteralPath $work).Path
++    if (!$target.StartsWith($WorkRoot.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase) -or
++        ![IO.Path]::GetFileName($target).StartsWith('xlang-terraform-state-') -or
++        ((Get-Item -LiteralPath $target).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
++        throw "Invalid Terraform test work directory: $target"
+@@ -89 +73 @@ try {
+-    Remove-Item -LiteralPath $workPath -Recurse -Force
++    Remove-Item -LiteralPath $target -Recurse -Force
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -4 +4,2 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++runtime=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd)
++root=$(cd -- "$runtime/../.." && pwd)
+@@ -5,0 +7,2 @@ cd "$root"
++pkg="$runtime/extlibs/terraform_state"
++xl="$runtime/xl"
+@@ -10 +13 @@ flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror
+-       -Ilib/xrt -Irelease/extlibs/terraform_state/include
++       -Ilib/xrt -I"$pkg/include" -I"$runtime/include" -DXL_VALUE_READ_WIRE_ONLY
+@@ -16,9 +19,10 @@ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+-"$cc" "${flags[@]}" -fsyntax-only \
+-    release/extlibs/terraform_state/test/abi_contract.c
+-"$cc" "${flags[@]}" -c release/extlibs/terraform_state/test/xrt_runtime.c \
+-    -o "$work/xrt_runtime.o"
+-"$cc" "${flags[@]}" \
+-    release/extlibs/terraform_state/terraform_state_native.c \
+-    release/extlibs/terraform_state/test/test_terraform_state.c \
+-    "$work/xrt_runtime.o" -lm -ldl -o "$work/test_terraform_state"
+-timeout 90s "$work/test_terraform_state"
++"$cc" "${flags[@]}" -fsyntax-only "$pkg/test/abi_contract.c"
++"$cc" "${flags[@]}" -c "$pkg/test/xrt_runtime.c" -o "$work/xrt_runtime.o"
++native="$pkg/terraform_state_native.c"
++"$cc" "${flags[@]}" "$native" "$pkg/test/test_terraform_state.c" \
++    "$work/xrt_runtime.o" -lm -ldl -o "$work/c_test"
++timeout 90s "$work/c_test"
++cexample="$pkg/examples/basic_c.c"
++"$cc" "${flags[@]}" "$native" "$cexample" "$work/xrt_runtime.o" -lm -ldl -o "$work/c_gcc"
++timeout 90s "$work/c_gcc" > "$work/c.out"
++diff -u "$pkg/test/basic.expected.txt" "$work/c.out"
+@@ -26,18 +30,3 @@ timeout 90s "$work/test_terraform_state"
+-xl=./release/xl
+-if [[ ! -x "$xl" ]]; then
+-    printf 'missing Linux xlang runner: %s\n' "$xl" >&2
+-    exit 1
+-fi
+-timeout 90s "$xl" run test/cases/extlib_terraform_state.xl
+-timeout 90s "$xl" run release/extlibs/terraform_state/test/boundaries.xl
+-timeout 90s "$xl" run release/extlibs/terraform_state/test/allocations.xl
+-
+-"$cc" "${flags[@]}" \
+-    release/extlibs/terraform_state/terraform_state_native.c \
+-    release/extlibs/terraform_state/examples/basic_c.c \
+-    "$work/xrt_runtime.o" -lm -ldl -o "$work/example"
+-timeout 90s "$work/example" > "$work/c.out"
+-diff -u release/extlibs/terraform_state/test/basic.expected.txt "$work/c.out"
+-timeout 90s "$xl" run release/extlibs/terraform_state/examples/basic_c.c > "$work/direct_c.out"
+-timeout 90s "$xl" run release/extlibs/terraform_state/examples/basic.xl \
+-    > "$work/xlang.out"
++timeout 90s "$xl" run "$pkg/test/test_terraform_state.c" "$native" \
++    --inc-path "$runtime/include" --inc-path "$pkg/include"
++timeout 90s "$xl" run "$cexample" > "$work/direct_c.out"
+@@ -45,2 +34,16 @@ diff -u "$work/c.out" "$work/direct_c.out"
+-diff -u "$work/c.out" "$work/xlang.out"
+-printf 'terraform_state Linux C ASan/UBSan, XLang JIT and bilingual gate: PASS\n'
++timeout 180s "$xl" build "$cexample" -o "$work/c_aot"
++timeout 90s "$work/c_aot" > "$work/c_aot.out"
++diff -u "$work/c.out" "$work/c_aot.out"
++
++for file in test/cases/extlib_terraform_state.xl "$pkg/test/boundaries.xl" \
++    "$pkg/test/literal_state.xl" "$pkg/test/allocations.xl" "$pkg/examples/basic.xl" \
++    "$runtime/examples/extlibs/net/terraform_state.xl"; do
++    name=$(basename "$file" .xl)
++    timeout 90s "$xl" run "$file" > "$work/$name.jit"
++    timeout 180s "$xl" build "$file" -o "$work/$name"
++    timeout 90s "$work/$name" > "$work/$name.aot"
++    diff -u "$work/$name.jit" "$work/$name.aot"
++    if [[ $file == "$pkg/examples/basic.xl" ]]; then diff -u "$work/c.out" "$work/$name.jit"; fi
++    printf 'terraform_state %s JIT/AOT: PASS\n' "$file"
++done
++printf 'terraform_state Linux C ASan/UBSan, XLang and bilingual gate: PASS\n'
+diff --git a/test/literal_state.xl b/test/literal_state.xl
+--- a/test/literal_state.xl
++++ b/test/literal_state.xl
+@@ -2,0 +3,12 @@ import terraform_state
++func makeLiteral() as var
++    dict<string> attributes = {"id": "ami-你好"}
++    dict<var> row = {"attributes": attributes}
++    array<dict<var>> instances = [row]
++    dict<var> resource = {"type": "aws_ami", "name": "ubuntu", "mode": "data",
++        "module": "module.site", "instances": instances}
++    array<dict<var>> resources = [resource]
++    dict<int> outputs = {"answer": 42}
++    return {"version": 4, "serial": 11, "lineage": "probe",
++        "resources": resources, "outputs": outputs}
++end
++
+@@ -8,2 +20,3 @@ func main(...) as int
+-    var literal = {"version": 4, "serial": 0, "lineage": "probe",
+-        "resources": [], "outputs": {}}
++    dict<int> numbers = {"version": 4, "serial": 11}
++    assert terraform_state.version(numbers) == 4 and terraform_state.serial(numbers) == 11
++    var literal = makeLiteral()
+@@ -11 +24,28 @@ func main(...) as int
+-    assert terraform_state.lineage(literal) == "probe"
++    string lineage = terraform_state.lineage(literal)
++    assert lineage == "probe" and terraform_state.serial(literal) == 11
++
++    string address = "module.site.data.aws_ami.ubuntu"
++    var listed = terraform_state.addresses(literal)
++    assert listed.length == 1 and listed[0] == address
++    var found = terraform_state.find(literal, address)
++    var returnedInstances = terraform_state.instances(literal, address)
++    var returnedAttributes = terraform_state.attributes(literal, address)
++    var returnedOutputs = terraform_state.outputs(literal)
++    assert terraform_state.output(literal, "answer") == 42, "inline int output"
++    assert terraform_state.find(literal, address + ".extra") == null
++    assert terraform_state.output(literal, "missing") == null
++
++    // 释放源引用后，查询返回值必须仍可访问。
++    literal = null
++    assert found["name"] == "ubuntu" and returnedInstances.length == 1
++    assert returnedAttributes["id"] == "ami-你好" and returnedOutputs["answer"] == 42
++
++    var invalid = {"resources": [{"type": "a", "name": "b", "instances": [{"attributes": []}]}]}
++    bool rejected = false
++    try
++        terraform_state.attributes(invalid, "a.b")
++    catch ValueError
++        rejected = true
++    end
++    assert rejected and terraform_state.addresses(invalid)[0] == "a.b"
++    println("terraform_state literal and typed inputs: PASS")
+diff --git a/test/test_terraform_state.c b/test/test_terraform_state.c
+--- a/test/test_terraform_state.c
++++ b/test/test_terraform_state.c
+@@ -148 +148,2 @@ static int check_query_memory(cstr sState)
+-        if (rejected == 0u || succeeded == 0u) {
++        /* 查找借用地址各段并 retain 结果，不应走 XRT 分配路径。 */
++        if ((api == 0 ? rejected == 0u : rejected != 0u) || succeeded == 0u) {
+@@ -151,0 +153 @@ static int check_query_memory(cstr sState)
++        printf("terraform_state %s fault points: %u\n", api == 0 ? "addresses" : "find", rejected);
+diff --git a/test/xrt_runtime.c b/test/xrt_runtime.c
+--- a/test/xrt_runtime.c
++++ b/test/xrt_runtime.c
+@@ -1 +1,4 @@
+-#define XRT_MODULE_ALL
++#define XRT_MODULE_BUFFER
++#define XRT_MODULE_JSON
++#define XRT_MODULE_VALUE_CONTAINER
++#define XRT_MODULE_MEMORY_DEBUG
+@@ -3,0 +7,3 @@
++
++#define XL_VALUE_READ_WIRE_IMPLEMENTATION
++#include "../../_common/xl_value_read_wire.h"
+diff --git a/xlang.package.json b/xlang.package.json
+--- a/xlang.package.json
++++ b/xlang.package.json
+@@ -12 +12,6 @@
+-    "artifact": { "kind": "source", "cSources": ["terraform_state_native.c"], "xlSources": ["src/terraform_state.xl"], "includeDirs": ["include"], "xrtModules": ["XRT_MODULE_VALUE_CONTAINER", "XRT_MODULE_JSON", "XRT_MODULE_BUFFER"] }
++    "artifact": {
++        "kind": "source", "cSources": ["terraform_state_native.c"],
++        "xlSources": ["src/terraform_state.xl"], "includeDirs": ["include"],
++        "xrtModules": ["XRT_MODULE_VALUE_CONTAINER", "XRT_MODULE_JSON", "XRT_MODULE_BUFFER"],
++        "runtimeSymbols": ["xlValueBorrowV1", "xlValueReadBeginV1", "xlValueReadEndV1", "xlValueReadAtV1", "xlValueReadFindV1", "xlValueBorrowCopyV1"]
++    }
