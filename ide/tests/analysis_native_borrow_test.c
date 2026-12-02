@@ -64,7 +64,8 @@ static int editing(void)
         CHECK(!unexpectedPlacement);
         if(!v)CHECK((expectEager || work.retained>=60) && !work.reused && !work.retries);
         if(v>=1 && v<=3){CHECK(expectEager ? !work.reused : work.reused>=60 && !work.retries);CHECK(equalFunctions(xlsSemanticCheckAst(previous),xlsSemanticCheckAst(result))==work.reused);}
-        if(v==4 || v==5)CHECK((expectEager || work.retries==1) && !work.reused);
+        if(v==4)CHECK((expectEager || work.retries==1) && !work.reused);
+        if(v==5)CHECK(!work.retries && !work.reused);
         if(v==6)CHECK(!work.reused && !work.retries);
         xlsSemanticCheckDestroy(previous);previous=result;xrtFree(text);
     }

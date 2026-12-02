@@ -8,7 +8,7 @@ typedef struct xls_model_source_control {
     size_t prefixEnd;
     int prefixActive, limitNative;
 } xls_model_source_control;
-size_t xlsRawBodyModelPrefix(const xls_raw_scope*,const xls_syntax*,int* limitNative);
+size_t xlsRawBodyModelPrefix(const xls_raw_scope*,const xls_syntax*,int* limitNative,int* eagerEntry);
 size_t xlsRawBodySyntaxUnitCount(const xls_syntax*);
 xls_raw_unit* xlsRawBodySyntaxUnitAt(const xls_syntax*,size_t);
 #endif

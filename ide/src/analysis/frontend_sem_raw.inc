@@ -158,15 +158,20 @@ static size_t xlsRawDirectDeclarationCount(const XL6_AstNode* function)
     return count;
 }
 
+static const XL6_AstNode* xlsRawPredecessorNode(const xls_raw_memo* memo,size_t slot)
+{
+    const xls_raw_fact* fact=*(xls_raw_fact* const*)xrtArrayConstGet(&memo->entries,slot);
+    xls_raw_unit* unit=slot<memo->prefixUnits.Count ? *(xls_raw_unit* const*)xrtArrayConstGet(&memo->prefixUnits,slot) : NULL;
+    if(!unit && fact)unit=fact->unit;
+    return xlsRawUnitNode(unit);
+}
+
 /* A changed predecessor can shift IDs in subsequent functions. Use the
  * parsed declaration count only to keep those bodies eager, never to prove
  * that two allocation intervals or semantic results are interchangeable. */
 static int xlsRawPredecessorDeclarationsChanged(const xls_raw_scope* scope,const xls_raw_memo* memo,size_t slot)
 {
-    const xls_raw_fact* fact=*(xls_raw_fact* const*)xrtArrayConstGet(&memo->entries,slot);
-    xls_raw_unit* unit=slot<memo->prefixUnits.Count ? *(xls_raw_unit* const*)xrtArrayConstGet(&memo->prefixUnits,slot) : NULL;
-    if(!unit && fact)unit=fact->unit;
-    const XL6_AstNode* before=xlsRawUnitNode(unit);
+    const XL6_AstNode* before=xlsRawPredecessorNode(memo,slot);
     if(!before)return 0;
     const char* name=xl6SemFuncName(before);
     const char* path=xl6AstSourcePath(before);
@@ -187,13 +192,37 @@ static int xlsRawPredecessorDeclarationsChanged(const xls_raw_scope* scope,const
     return 0;
 }
 
+/* The entry projection has syntax units but no registered bindings for its
+ * own changed functions yet. Look up the first changed predecessor in that
+ * source. Ambiguous overloads keep the original deferred admission. */
+static int xlsRawEntryDeclarationsChanged(const xls_raw_memo* memo,size_t slot,const xls_syntax* syntax)
+{
+    const XL6_AstNode* before=xlsRawPredecessorNode(memo,slot);
+    const char* name=before ? xl6SemFuncName(before) : NULL;
+    size_t original=xlsRawDirectDeclarationCount(before);
+    if(!name || original==SIZE_MAX)return 0;
+    const XL6_AstNode* match=NULL;
+    for(size_t i=0;i<xlsRawBodySyntaxUnitCount(syntax);++i){
+        if((i&63u)==0 && xlsFrontendCancelPoll())return 0;
+        const XL6_AstNode* node=xlsRawUnitNode(xlsRawBodySyntaxUnitAt(syntax,i));
+        if(!node || node->kind!=before->kind)continue;
+        const char* candidate=xl6SemFuncName(node);
+        if(!candidate || strcmp(name,candidate))continue;
+        if(match)return 0;
+        match=node;
+    }
+    size_t current=xlsRawDirectDeclarationCount(match);
+    return current!=SIZE_MAX && current!=original;
+}
+
 /* Avoid omitting a newly leased body before earlier inputs are available.
  * Such a function may allocate symbols/types and force the original whole
  * attempt to retry. This is a conservative work preflight,not freshness or
  * semantic admission. All original IDs/environment/final checks still run. */
-size_t xlsRawBodyModelPrefix(const xls_raw_scope* scope,const xls_syntax* syntax,int* limitNative)
+size_t xlsRawBodyModelPrefix(const xls_raw_scope* scope,const xls_syntax* syntax,int* limitNative,int* eagerEntry)
 {
     if(limitNative)*limitNative=0;
+    if(eagerEntry)*eagerEntry=0;
     const xls_model_source_control* control=scope ? scope->modelSource : NULL;
     const xls_sem_memo* memo=control ? control->memo : NULL;
     const XL6_AstNode* root=scope && scope->nativeSource ? xlsTypedModuleRoot(scope->nativeSource) : NULL;
@@ -217,18 +246,30 @@ size_t xlsRawBodyModelPrefix(const xls_raw_scope* scope,const xls_syntax* syntax
      * existing semantic/ID/coordinate guards and original retry path. This
      * preflight is deliberately not a claim about allocation equivalence. */
     const char* currentPath=xlsSyntaxPath(syntax);
+    int checkEntry=currentPath && memo->path && !strcmp(currentPath,memo->path);
+    int earlierEntryFunction=0;
     for(;end<count;++end){
         const XL6_AstNode* node=root->children[end];const char* path=xl6AstSourcePath(node);
-        if(xlsSemFunction(node) && !seen[end] && (!currentPath || !path || strcmp(path,currentPath))){
+        if(!xlsSemFunction(node))continue;
+        if(seen[end]){
+            if(checkEntry && path && !strcmp(path,currentPath))earlierEntryFunction=1;
+            continue;
+        }
+        if(!currentPath || !path || strcmp(path,currentPath)){
             if(limitNative)*limitNative=xlsRawPredecessorDeclarationsChanged(scope,memo->raw,end);
             break;
         }
+        if(checkEntry && xlsRawEntryDeclarationsChanged(memo->raw,end,syntax)){
+            if(eagerEntry)*eagerEntry=!earlierEntryFunction;
+            break;
+        }
+        checkEntry=0;
     }
 done:xrtFree(seen);return end;
 }
 #else
-size_t xlsRawBodyModelPrefix(const xls_raw_scope* scope,const xls_syntax* syntax,int* limitNative)
-{(void)scope;(void)syntax;if(limitNative)*limitNative=0;return 0;}
+size_t xlsRawBodyModelPrefix(const xls_raw_scope* scope,const xls_syntax* syntax,int* limitNative,int* eagerEntry)
+{(void)scope;(void)syntax;if(limitNative)*limitNative=0;if(eagerEntry)*eagerEntry=0;return 0;}
 #endif
 int xlsRawBodyMemoAdmit(const void* opaque,xls_raw_unit* unit,const char* path,const XL6_AstRange* range,size_t* bytes)
 {

@@ -1,0 +1,274 @@
+{
+  "schema": 1,
+  "status": "performance-pending",
+  "candidateVersion": "0.136",
+  "installedVersion": "0.110",
+  "installed": {
+    "path": "D:\\GIT\\x-lang\\release\\win_x64\\xlang-ls.exe",
+    "bytes": 11548278,
+    "sha256": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d"
+  },
+  "sourceSha256": {
+    "ide/src/analysis/frontend_model_source.h": "19dd737e53c5f159a28636c0d9b52e96ce724a3705408a47fd9e4a1561366458",
+    "ide/src/analysis/frontend_sem_raw.inc": "98c6e18a0fb615e188d1fcbb755d7eeb1e422cd519704d7301e2b9ddc5aad30a",
+    "ide/src/analysis/syntax_raw_body.inc": "1a2624bc410b9d4bcc4147b0d509a387b53e549d20fbad97b11717697c25e283"
+  },
+  "testSource": {
+    "path": "D:\\GIT\\x-lang\\ide\\tests\\analysis_native_borrow_test.c",
+    "bytes": 29199,
+    "sha256": "7908bd15d32526b94d7b14e88f0784461eb6543c8a6e2f59997e238ed0b316fd"
+  },
+  "platforms": {
+    "win_x64": {
+      "build": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0158-line-relocation-20261202\\windows-line-body-prefix-eager\\build-result.json",
+        "bytes": 21679,
+        "sha256": "096dd4be373184f3664f3b2ece2404fc1b008ab89d423750b6d1b1a466da15c0"
+      },
+      "serverSha256": "b05ef622b8a4bcc38f0e7ccd1f8983958560124c767a7c451f03e43516278d87",
+      "nativeRegression": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0158-line-relocation-20261202\\windows-line-body-prefix-eager\\native-analysis_native_borrow_test-candidate\\result.json",
+        "bytes": 6392,
+        "sha256": "d924a3692dd52c1169eb660c83237bcfff7f81a742403cff0253ab7b7689b92b"
+      },
+      "nativeRegressionChecks": 1225012,
+      "entryAdmission": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0158-line-relocation-20261202\\windows-line-body-prefix-eager\\native-entry-admission-test-candidate\\result.json",
+        "bytes": 4612,
+        "sha256": "2cb5482ff1962efd4434abc16211374e7179306e1fe05c907626074441156600"
+      },
+      "entryAdmissionChecks": 60,
+      "protocol": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0158-line-relocation-20261202\\windows-line-body-prefix-eager-protocol-1796177308325651100\\result.json",
+        "bytes": 28935,
+        "sha256": "8ae919e5ab5812aad055f41c2264b4f4e1c6c628a0b2baefcc540749dbed11de"
+      },
+      "protocolGroups": 49,
+      "workspace": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0158-line-relocation-20261202\\windows-line-body-prefix-eager-workspace\\result.json",
+        "bytes": 817602,
+        "sha256": "37b587701b496f5c2b4a851f679d5302fd741ddd6f66341fe7f495d76adcef57"
+      },
+      "workspaceSourceLines": 109256,
+      "workspaceRoots": 17,
+      "workspaceMemberEdits": 8,
+      "workspaceCloseCycles": 2
+    },
+    "linux_x64": {
+      "build": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0158-line-relocation-20261202\\linux-receipts\\eager-build.json",
+        "bytes": 16334,
+        "sha256": "56eda8b6ca130784bc264e871c6e306974dae7aa7d694fa002eafb3912f6c997"
+      },
+      "serverSha256": "34e515aa01dbb56b0650a94263878165c6a0c8115d3392380e780802c66b07dc",
+      "nativeRegression": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0158-line-relocation-20261202\\linux-receipts\\eager-native.json",
+        "bytes": 5336,
+        "sha256": "880f2314a20d5ae0bc0b971474ddd957ca5e6408d413f7e22a9e5487517e95f6"
+      },
+      "nativeRegressionChecks": 1225012,
+      "entryAdmission": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0158-line-relocation-20261202\\linux-receipts\\eager-entry.json",
+        "bytes": 3603,
+        "sha256": "8466175776a75fd3689f530fcff709c077a7ba7dd86a8e8686fc405e628cd562"
+      },
+      "entryAdmissionChecks": 60,
+      "protocol": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0158-line-relocation-20261202\\linux-eager-protocol\\result.json",
+        "bytes": 41754,
+        "sha256": "eb7e611b2f04ea686dfaed032390791c98284197a9d2ab7bf85d5248afeff592"
+      },
+      "protocolGroups": 49,
+      "workspace": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0158-line-relocation-20261202\\linux-receipts\\workspace.json",
+        "bytes": 314190,
+        "sha256": "32fd940ee18da1c8a128c7e8f91dae74f002b7ca72198915e6d806afe60cfcc4"
+      },
+      "workspaceSourceLines": 109256,
+      "workspaceRoots": 17,
+      "workspaceMemberEdits": 8,
+      "workspaceCloseCycles": 2
+    }
+  },
+  "linuxReceiptMirror": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0158-line-relocation-20261202\\linux-receipts\\index.json",
+    "bytes": 2244,
+    "sha256": "6fad033093e0cd3acd9681132342f6a126151818f14ea4d8a04519b3c17310b0"
+  },
+  "windowsCandidate": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0158-line-relocation-20261202\\windows-prefix-candidate-report.json",
+    "bytes": 2799,
+    "sha256": "154f1394aedf3ca85df64f2f9a8cd2cac22f79c72e4f708dbb0618a63e710965"
+  },
+  "windowsPairedGuiChecks": 13,
+  "windowsFunctionalComparison": {
+    "result": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0158-line-relocation-20261202\\windows-prefix-functional\\qualification.json",
+      "bytes": 3133,
+      "sha256": "d00fdaa532c58ee9a8df408a757b8d640dade045654d561604383c4a541fa2db"
+    },
+    "requests": 720,
+    "processes": 48
+  },
+  "selectedEntryAdmission": {
+    "result": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0158-line-relocation-20261202\\wire-line-body-prefix-eager\\result.json",
+      "bytes": 135342,
+      "sha256": "8503ec2d99028b66d0ed32299b0fe4a946f0222195215f992e4ed9a2f04a5a23"
+    },
+    "processes": 80,
+    "editedReplies": 240,
+    "semanticCaseVersions": 15,
+    "firstEdit": {
+      "512-fixed-position": {
+        "pairs": 8,
+        "medianWireDifferenceMs": -20.0981,
+        "wireMs": {
+          "previous": 610.8843999999999,
+          "candidate": 623.2162000000001,
+          "candidateLowerInPairs": 5
+        },
+        "cycles": {
+          "previous": 2048642785.0,
+          "candidate": 2069646845.0,
+          "candidateLowerInPairs": 5
+        },
+        "materializedNodes": {
+          "previous": 102620.0,
+          "candidate": 97838.0,
+          "candidateLowerInPairs": 8
+        }
+      },
+      "512-declaration": {
+        "pairs": 8,
+        "medianWireDifferenceMs": -22.6685,
+        "wireMs": {
+          "previous": 598.2066500000001,
+          "candidate": 562.5663,
+          "candidateLowerInPairs": 6
+        },
+        "cycles": {
+          "previous": 2007604550.0,
+          "candidate": 1912196877.5,
+          "candidateLowerInPairs": 5
+        },
+        "materializedNodes": {
+          "previous": 97840.0,
+          "candidate": 97840.0,
+          "candidateLowerInPairs": 0
+        }
+      },
+      "512-literal": {
+        "pairs": 8,
+        "medianWireDifferenceMs": 0.2437,
+        "wireMs": {
+          "previous": 213.86374999999998,
+          "candidate": 224.36165,
+          "candidateLowerInPairs": 4
+        },
+        "cycles": {
+          "previous": 729372682.5,
+          "candidate": 760590162.5,
+          "candidateLowerInPairs": 4
+        },
+        "materializedNodes": {
+          "previous": 4645.0,
+          "candidate": 4645.0,
+          "candidateLowerInPairs": 0
+        }
+      }
+    }
+  },
+  "earlierEntryAdmission": {
+    "result": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0158-line-relocation-20261202\\wire-line-body-prefix-v2\\result.json",
+      "bytes": 105927,
+      "sha256": "eeed4addac090bc3b97eac56da31144897e4f034efa232761de7f3c6086d0da4"
+    },
+    "processes": 60,
+    "editedReplies": 180,
+    "semanticCaseVersions": 15,
+    "firstEdit": {
+      "512-fixed-position": {
+        "pairs": 6,
+        "medianWireDifferenceMs": 14.7443,
+        "wireMs": {
+          "previous": 445.81539999999995,
+          "candidate": 473.29920000000004,
+          "candidateLowerInPairs": 2
+        },
+        "cycles": {
+          "previous": 1532571933.0,
+          "candidate": 1612977047.5,
+          "candidateLowerInPairs": 1
+        },
+        "materializedNodes": {
+          "previous": 102620.0,
+          "candidate": 97838.0,
+          "candidateLowerInPairs": 6
+        }
+      }
+    }
+  },
+  "lineRelocationTrial": {
+    "selected": false,
+    "windowsNative": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0158-line-relocation-20261202\\windows-line-body\\native-line-relocation-test-v2\\result.json",
+      "bytes": 9304,
+      "sha256": "c7c36225b81a4d22156f41830a9a769ee650e1ac625b83d575b77459de2fa12d"
+    },
+    "linuxNative": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0158-line-relocation-20261202\\linux-receipts\\trial-native.json",
+      "bytes": 7273,
+      "sha256": "c895cf42b231cf08a79f7923bd6e8cc54bf0458d26a428282a78fd2cac916f07"
+    },
+    "result": {
+      "path": "E:\\codex-test-materials\\xlang-lsp-0158-line-relocation-20261202\\wire-line-body\\result.json",
+      "bytes": 76502,
+      "sha256": "d4b04787a61a0cc3b8efc38e8cef35233cd93cb20e272449c2d64210d3d053d8"
+    },
+    "processes": 40,
+    "editedReplies": 120,
+    "semanticCaseVersions": 15,
+    "firstEdit": {
+      "512-comment": {
+        "pairs": 4,
+        "medianWireDifferenceMs": -0.0045,
+        "wireMs": {
+          "previous": 594.1596999999999,
+          "candidate": 589.8907999999999,
+          "candidateLowerInPairs": 2
+        },
+        "cycles": {
+          "previous": 1915390400.0,
+          "candidate": 1866509330.0,
+          "candidateLowerInPairs": 3
+        },
+        "materializedNodes": {
+          "previous": 97835.0,
+          "candidate": 126905.0,
+          "candidateLowerInPairs": 0
+        }
+      },
+      "512-declaration": {
+        "pairs": 4,
+        "medianWireDifferenceMs": 72.7711,
+        "wireMs": {
+          "previous": 651.82825,
+          "candidate": 775.0873999999999,
+          "candidateLowerInPairs": 1
+        },
+        "cycles": {
+          "previous": 2180353700.0,
+          "candidate": 2615059527.5,
+          "candidateLowerInPairs": 0
+        },
+        "materializedNodes": {
+          "previous": 97840.0,
+          "candidate": 161510.0,
+          "candidateLowerInPairs": 0
+        }
+      }
+    }
+  }
+}
