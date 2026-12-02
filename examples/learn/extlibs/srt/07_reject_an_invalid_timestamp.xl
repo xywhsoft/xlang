@@ -1,0 +1,15 @@
+// xl run examples/learn/extlibs/srt/07_reject_an_invalid_timestamp.xl
+// 需要发布目录中的 SRT 1.0.0（ABI 1）。
+// 预期输出 invalid timestamp。把分钟改成 59，观察读出的毫秒值。
+
+import srt
+
+func main(...) as int
+    // 分钟超出范围时，parseTime 抛出 ValueError。
+    try
+        println(srt.parseTime("00:70:00,000"))
+    catch ValueError error
+        println("invalid timestamp")
+    end
+    return 0
+end

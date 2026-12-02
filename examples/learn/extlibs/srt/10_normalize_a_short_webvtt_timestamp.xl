@@ -1,0 +1,13 @@
+// xl run examples/learn/extlibs/srt/10_normalize_a_short_webvtt_timestamp.xl
+// 需要发布目录中的 SRT 1.0.0（ABI 1）。
+// 预期写出 WEBVTT、标识 intro、时间 00:00:00.500 --> 00:00:01.000 align:start 和 Hello。
+// 把短时间 00:00.500 改成 00:00.750，观察写出时补齐的小时部分。
+
+import srt
+
+func main(...) as int
+    string source = "WEBVTT\n\nintro\n00:00.500 --> 00:01.000 align:start\nHello\n\n"
+    // buildVtt 写出完整的小时、分钟和秒，并保留标识与设置。
+    print(srt.buildVtt(srt.parseVtt(source)))
+    return 0
+end

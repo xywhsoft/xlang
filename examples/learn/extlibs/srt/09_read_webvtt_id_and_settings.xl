@@ -1,0 +1,15 @@
+// xl run examples/learn/extlibs/srt/09_read_webvtt_id_and_settings.xl
+// 需要发布目录中的 SRT 1.0.0（ABI 1）。
+// 预期依次输出 intro、line:80% align:start、Hello。修改 align 设置，再读出 settings。
+
+import srt
+
+func main(...) as int
+    string source = "WEBVTT\n\nintro\n00:00.500 --> 00:01.000 line:80% align:start\nHello\n\n"
+    var cue = srt.parseVtt(source)[0]
+    // WebVTT 标识和时间轴末尾的设置分别保存在 id 与 settings。
+    println(cue["id"])
+    println(cue["settings"])
+    println(cue["lines"][0])
+    return 0
+end

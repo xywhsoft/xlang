@@ -1,5 +1,5 @@
 // 运行 xl run examples/learn/extlibs/srt/02_delay_timestamps.xl
-// 需要 Windows 发行目录中的 SRT 1.0.0。预期输出 00:00:01,250 --> 00:00:02,500。
+// 需要发布目录中的 SRT 1.0.0（ABI 1）。预期输出 00:00:01,250 --> 00:00:02,500。
 // 将延迟改为 1250 毫秒，观察起止时间一起移动。
 
 import srt

@@ -1,0 +1,26 @@
+// xl run examples/learn/extlibs/srt/15_delay_a_track_and_export_webvtt.xl
+// 需要发布目录中的 SRT 1.0.0（ABI 1）。
+// 预期依次输出 1500=Alpha 和 2700=Beta。修改 delayMs，核对两条字幕一起移动。
+
+import srt
+
+func main(...) as int
+    string source = ("1\n00:00:01,000 --> 00:00:02,000\nAlpha\n\n"
+        + "2\n00:00:02,200 --> 00:00:03,000\nBeta\n\n")
+    int delayMs = 500
+    var shifted = []
+    for cue in srt.parse(source)
+        var moved = {
+            "startMs": int(cue["startMs"]) + delayMs,
+            "endMs": int(cue["endMs"]) + delayMs,
+            "lines": cue["lines"]
+        }
+        shifted.append(moved)
+    end
+
+    // 再读回导出的 WebVTT，核对变更后的时间与原正文。
+    for cue in srt.parseVtt(srt.buildVtt(shifted))
+        println(string(cue["startMs"]) + "=" + string(cue["lines"][0]))
+    end
+    return 0
+end

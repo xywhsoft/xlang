@@ -1,0 +1,19 @@
+// xl run examples/learn/extlibs/srt/04_renumber_cues_when_writing_srt.xl
+// 需要发布目录中的 SRT 1.0.0（ABI 1）。
+// 预期依次输出 7、12、1、2。修改输入中第二条的序号，对照写回后的序号。
+
+import srt
+
+func main(...) as int
+    string source = ("7\n00:00:00,500 --> 00:00:01,750\nFirst\n\n"
+        + "12\n00:00:02,000 --> 00:00:03,000\nSecond\n\n")
+    var parsed = srt.parse(source)
+    println(parsed[0]["index"])
+    println(parsed[1]["index"])
+
+    // build 按数组顺序从 1 编号。重新读回生成的文本可看到新序号。
+    var written = srt.parse(srt.build(parsed))
+    println(written[0]["index"])
+    println(written[1]["index"])
+    return 0
+end

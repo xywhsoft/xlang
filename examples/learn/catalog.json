@@ -10209,11 +10209,9 @@
       "stdout": "500\n1750\nHello\n",
       "extension": {
         "name": "srt",
-        "version": "1.0.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
     },
     {
       "path": "extlibs/srt/02_delay_timestamps.xl",
@@ -10221,11 +10219,149 @@
       "stdout": "00:00:01,250 --> 00:00:02,500\n",
       "extension": {
         "name": "srt",
-        "version": "1.0.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/srt/03_read_multiple_caption_lines.xl",
+      "title": "读取多行字幕并保留行内空格",
+      "stdout": "2\n[  字幕甲  ]\nSubtitle A\n",
+      "extension": {
+        "name": "srt",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/srt/04_renumber_cues_when_writing_srt.xl",
+      "title": "写出 SRT 时重新编号",
+      "stdout": "7\n12\n1\n2\n",
+      "extension": {
+        "name": "srt",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/srt/05_build_a_cue_from_milliseconds.xl",
+      "title": "用起止毫秒值生成一条 SRT 字幕",
+      "stdout": "1\n00:00:00,250 --> 00:00:01,000\nCaption\n\n",
+      "extension": {
+        "name": "srt",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/srt/06_format_a_shift_across_an_hour.xl",
+      "title": "把跨小时的毫秒值格式化为时间戳",
+      "stdout": "3600250\n01:00:00,250\n",
+      "extension": {
+        "name": "srt",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/srt/07_reject_an_invalid_timestamp.xl",
+      "title": "处理分钟超出范围的时间戳",
+      "stdout": "invalid timestamp\n",
+      "extension": {
+        "name": "srt",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/srt/08_reject_a_reversed_srt_cue.xl",
+      "title": "识别结束时间早于起点的 SRT 字幕",
+      "stdout": "invalid cue\n",
+      "extension": {
+        "name": "srt",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/srt/09_read_webvtt_id_and_settings.xl",
+      "title": "读取 WebVTT 标识和时间轴设置",
+      "stdout": "intro\nline:80% align:start\nHello\n",
+      "extension": {
+        "name": "srt",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/srt/10_normalize_a_short_webvtt_timestamp.xl",
+      "title": "写回 WebVTT 时补齐小时",
+      "stdout": "WEBVTT\n\nintro\n00:00:00.500 --> 00:00:01.000 align:start\nHello\n\n",
+      "extension": {
+        "name": "srt",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/srt/11_skip_a_webvtt_note_block.xl",
+      "title": "从含 NOTE 注释的 WebVTT 读取字幕",
+      "stdout": "1\nVisible\n",
+      "extension": {
+        "name": "srt",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/srt/12_round_trip_text_between_srt_and_webvtt.xl",
+      "title": "在 SRT 与 WebVTT 之间往返时间与正文",
+      "stdout": "true\nCaption\n",
+      "extension": {
+        "name": "srt",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/srt/13_check_webvtt_arrow_spacing.xl",
+      "title": "检查 WebVTT 时间箭头两侧的空白",
+      "stdout": "invalid timeline\n",
+      "extension": {
+        "name": "srt",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/srt/14_reject_an_embedded_zero_byte.xl",
+      "title": "识别字幕输入中内嵌的零字节",
+      "stdout": "invalid text\n",
+      "extension": {
+        "name": "srt",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/srt/15_delay_a_track_and_export_webvtt.xl",
+      "title": "延后整条字幕轨并写出 WebVTT",
+      "stdout": "1500=Alpha\n2700=Beta\n",
+      "extension": {
+        "name": "srt",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/srt/16_find_the_caption_at_a_time.xl",
+      "title": "查找指定毫秒正在显示的字幕",
+      "stdout": "First\nSecond\nsilent\n",
+      "extension": {
+        "name": "srt",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
     },
     {
       "path": "extlibs/statistics/01_mean_and_median.xl",

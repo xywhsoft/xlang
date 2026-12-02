@@ -1,5 +1,5 @@
 // 运行 xl run examples/learn/extlibs/srt/01_read_cue.xl
-// 需要 Windows 发行目录中的 SRT 1.0.0。预期依次输出 500、1750 和 Hello。
+// 需要发布目录中的 SRT 1.0.0（ABI 1）。预期依次输出 500、1750 和 Hello。
 // 把字幕起点改成 00:00:00,750，看看第一个毫秒值。
 
 import srt

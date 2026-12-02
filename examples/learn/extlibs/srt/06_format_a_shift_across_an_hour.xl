@@ -1,0 +1,12 @@
+// xl run examples/learn/extlibs/srt/06_format_a_shift_across_an_hour.xl
+// 需要发布目录中的 SRT 1.0.0（ABI 1）。
+// 预期依次输出 3600250 和 01:00:00,250。把平移量改成 300 毫秒，再核对小时进位。
+
+import srt
+
+func main(...) as int
+    int adjusted = srt.parseTime("00:59:59,750") + 500
+    println(adjusted)
+    println(srt.formatTime(adjusted))
+    return 0
+end

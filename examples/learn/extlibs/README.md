@@ -902,10 +902,9 @@ xvfb-run -a -s '-screen 0 800x600x24' env LIBGL_ALWAYS_SOFTWARE=1 python3 -X utf
 - [按币种显示最小单位金额](money/01_format_minor_units.xl)
 - [用整数比例计算折扣金额](money/02_scale_minor_units.xl)
 
-### SRT 1.0.0（Windows）
+### SRT 1.0.0
 
-- [读取字幕的起止时间和正文](srt/01_read_cue.xl)
-- [把字幕的起止时间一起延后](srt/02_delay_timestamps.xl)
+- [SRT 与 WebVTT 字幕](srt/README.md)。从读写单条字幕走到时间校验、整轨平移和格式转换。
 
 ## 文本检索与整理
 

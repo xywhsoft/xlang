@@ -1,0 +1,25 @@
+// xl run examples/learn/extlibs/srt/16_find_the_caption_at_a_time.xl
+// 需要发布目录中的 SRT 1.0.0（ABI 1）。
+// 预期依次输出 First、Second 和 silent。把最后一次查询改为 1999 毫秒。
+
+import srt
+
+func captionAt(var cues, int timeMs) as string
+    // 本例把显示区间定义为含起点、不含终点，供相邻字幕交接。
+    for cue in cues
+        if int(cue["startMs"]) <= timeMs and timeMs < int(cue["endMs"]) then
+            return string(cue["lines"][0])
+        end
+    end
+    return "silent"
+end
+
+func main(...) as int
+    string source = ("1\n00:00:00,000 --> 00:00:01,000\nFirst\n\n"
+        + "2\n00:00:01,000 --> 00:00:02,000\nSecond\n\n")
+    var cues = srt.parse(source)
+    println(captionAt(cues, 999))
+    println(captionAt(cues, 1000))
+    println(captionAt(cues, 2000))
+    return 0
+end

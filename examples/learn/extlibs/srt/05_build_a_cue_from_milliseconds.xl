@@ -1,0 +1,13 @@
+// xl run examples/learn/extlibs/srt/05_build_a_cue_from_milliseconds.xl
+// 需要发布目录中的 SRT 1.0.0（ABI 1）。
+// 预期生成序号 1、时间 00:00:00,250 --> 00:00:01,000、正文 Caption，末尾有空行。
+// 修改 endMs，核对生成的结束时间。
+
+import srt
+
+func main(...) as int
+    // 用起止毫秒值和正文行组成一条字幕，交给 build 生成整段文本。
+    var cues = [{"startMs": 250, "endMs": 1000, "lines": ["Caption"]}]
+    print(srt.build(cues))
+    return 0
+end

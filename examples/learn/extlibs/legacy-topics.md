@@ -168,7 +168,8 @@
 | `data_format/langdetect.xl` | [推断语言](langdetect/01_identify_message.xl)、[复核未知语言](langdetect/02_review_unknown_language.xl) | `review_queue.xl` 演示如何在应用中使用启发式分数。 |
 | `data_format/gettext.xl` | [查询及回退](gettext/01_translate_or_fall_back.xl)、[按上下文查询](gettext/02_translate_by_context.xl) | `gettext.xl` 演示复数与待审核译文，`layout.xl` 对照从文件读取 PO 与 MO。 |
 | `algo/money.xl` | [显示金额](money/01_format_minor_units.xl)、[应用整数折扣](money/02_scale_minor_units.xl) | `settlement.xl` 演示整数金额加减、换算与溢出报错。 |
-| `data_format/srt.xl` | [读出一条字幕](srt/01_read_cue.xl)、[延后显示时间](srt/02_delay_timestamps.xl) | `normalize.xl` 演示规范化 SRT 及与 WebVTT 往返。 |
+| `data_format/srt.xl` | [读取多行字幕](srt/03_read_multiple_caption_lines.xl)、[延后整条字幕轨](srt/15_delay_a_track_and_export_webvtt.xl) | 原版生成三条双语字幕，平移后导出 WebVTT 并读回。 |
+| `data_format/srt_pair.xl` | [读出标识与设置](srt/09_read_webvtt_id_and_settings.xl)、[规范化短时间戳](srt/10_normalize_a_short_webvtt_timestamp.xl)、[两种格式往返](srt/12_round_trip_text_between_srt_and_webvtt.xl) | 原版输出 SRT 和 WebVTT 文档，并验证短时间与长时间格式。 |
 | `data_format/trie.xl` | [查整词与前缀](trie/01_check_word_and_prefix.xl)、[更新前缀计数](trie/02_update_prefix_count.xl) | 原版还会比较前缀词数与整棵树的词数。 |
 | `algo/aho_corasick.xl` | [找关键词区间](aho-corasick/01_find_keyword_offsets.xl)、[跨块匹配](aho-corasick/02_scan_across_chunks.xl) | 原版还演示重叠匹配、标记文本、暂停和恢复扫描。 |
 | `data_format/fuzzy.xl` | [比较编辑距离](fuzzy/01_compare_edit_distance.xl)、[从候选中选最接近的项](fuzzy/02_rank_candidate_labels.xl) | 原版还有相似比率、子序列评分和布尔匹配。 |

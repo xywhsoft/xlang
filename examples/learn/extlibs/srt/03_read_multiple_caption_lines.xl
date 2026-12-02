@@ -1,0 +1,15 @@
+// xl run examples/learn/extlibs/srt/03_read_multiple_caption_lines.xl
+// 需要发布目录中的 SRT 1.0.0（ABI 1）。
+// 预期依次输出 2、[  字幕甲  ] 和 Subtitle A。修改第二行正文，核对输出。
+
+import srt
+
+func main(...) as int
+    // UTF-8 BOM 和 CRLF 属于输入格式。正文的行内空格保留在 lines 里。
+    string source = "\uFEFF" + "7\r\n00:00:00,500 --> 00:00:01,750\r\n  字幕甲  \r\nSubtitle A\r\n\r\n"
+    var lines = srt.parse(source)[0]["lines"]
+    println(lines.length)
+    println("[" + string(lines[0]) + "]")
+    println(lines[1])
+    return 0
+end
