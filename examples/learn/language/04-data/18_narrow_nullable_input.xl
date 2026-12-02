@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/language/04-data/18_narrow_nullable_input.xl
+// 预期依次输出 Shelf A、Unassigned。
+// 把第二次传入的 null 改为 "B"，观察输出。
+
+func shelfLabel(string code) as string
+    return "Shelf " + code
+end
+
+func display(string? maybeCode) as string
+    if maybeCode != null then
+        // 这一分支的条件保证 maybeCode 可用于要求 string 的参数。
+        return shelfLabel(maybeCode)
+    end
+    return "Unassigned"
+end
+
+println(display("A"))
+println(display(null))

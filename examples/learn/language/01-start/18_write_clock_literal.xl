@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/language/01-start/18_write_clock_literal.xl
+// 预期依次输出 08:05:09。
+// 将分钟改为 16，确认 %T 仍用两位显示秒。
+
+time opening = #08:05:09#
+// 时:分:秒前后的井号将它标记为 time 字面量。
+println(time.format(opening, "%T"))

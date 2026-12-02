@@ -1,0 +1,27 @@
+// 运行 xl run examples/learn/language/06-objects/23_assign_through_exhaustive_match.xl
+// 预期依次输出 0、7、-2。
+// 暂时删去 denied 分支，用 xl check 查看诊断。
+
+enum Pickup
+    waiting
+    ready(int slot)
+    denied(int reason)
+end
+
+func pickupCode(Pickup state) as int
+    int code
+    // 每个枚举分支都给 code 赋值，匹配之后即可使用该值。
+    match state
+    case waiting
+        code = 0
+    case ready(slot)
+        code = slot
+    case denied(reason)
+        code = -reason
+    end
+    return code
+end
+
+println(pickupCode(Pickup.waiting()))
+println(pickupCode(Pickup.ready(7)))
+println(pickupCode(Pickup.denied(2)))

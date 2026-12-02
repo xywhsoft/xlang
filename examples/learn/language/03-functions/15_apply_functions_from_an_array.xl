@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/language/03-functions/15_apply_functions_from_an_array.xl
+// 预期依次输出 12。
+// 交换两个函数在数组中的位置，预测新的结果。
+
+func plusOne(int number) as int
+    return number + 1
+end
+
+func timesTwo(int number) as int
+    return number * 2
+end
+
+// 每一项都接收一个 int 并返回一个 int，可以把结果交给下一项。
+array<func(int) as int> steps = array[plusOne, timesTwo]
+int number = 5
+for step in steps
+    number = step(number)
+end
+println(number)

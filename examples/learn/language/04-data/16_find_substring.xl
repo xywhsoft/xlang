@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/language/04-data/16_find_substring.xl
+// 预期依次输出 true、false。
+// 把 Lang 改成 lang，比较两个布尔结果。
+
+string label = "xlang tools"
+// 左边是要查找的连续文本，大小写参与比较。
+println("lang" in label)
+println("Lang" in label)

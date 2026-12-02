@@ -75,6 +75,31 @@
       "stdout": "loaded\nrunning\n"
     },
     {
+      "path": "language/01-start/15_separate_statements.xl",
+      "title": "用换行或分号分隔独立语句",
+      "stdout": "5\n"
+    },
+    {
+      "path": "language/01-start/16_nest_block_comments.xl",
+      "title": "在块注释中保留另一段注释",
+      "stdout": "main sample\n"
+    },
+    {
+      "path": "language/01-start/17_write_date_literal.xl",
+      "title": "用日期字面量表示固定日历日期",
+      "stdout": "2024-02-29\n"
+    },
+    {
+      "path": "language/01-start/18_write_clock_literal.xl",
+      "title": "用时刻字面量表示钟面时间",
+      "stdout": "08:05:09\n"
+    },
+    {
+      "path": "language/01-start/19_write_datetime_literal.xl",
+      "title": "把日期与时刻写在同一个字面量",
+      "stdout": "2024-02-29 21:15:00\ntrue\n"
+    },
+    {
       "path": "language/02-control/01_if_else.xl",
       "title": "按条件选择分支",
       "stdout": "free shipping\n"
@@ -128,6 +153,16 @@
       "path": "language/02-control/11_break_two_loops.xl",
       "title": "找到坐标后结束两层循环",
       "stdout": "found 1,2\nrows visited 2\n"
+    },
+    {
+      "path": "language/02-control/12_continue_outer_loop.xl",
+      "title": "从内层循环继续下一行",
+      "stdout": "0,0\n1,0\n2,0\n"
+    },
+    {
+      "path": "language/02-control/13_toggle_one_bit.xl",
+      "title": "用位移定位要切换的开关",
+      "stdout": "0\n7\n5\n"
     },
     {
       "path": "language/03-functions/01_return_value.xl",
@@ -198,6 +233,16 @@
       "path": "language/03-functions/14_compare_constrained_types.xl",
       "title": "用可比较约束选择较大的值",
       "stdout": "7\npear\n"
+    },
+    {
+      "path": "language/03-functions/15_apply_functions_from_an_array.xl",
+      "title": "从同签名数组中依次取出函数",
+      "stdout": "12\n"
+    },
+    {
+      "path": "language/03-functions/16_select_concrete_over_generic.xl",
+      "title": "比较具体重载和泛型重载的选择",
+      "stdout": "integer\nother\nother\n"
     },
     {
       "path": "language/04-data/01_array_index.xl",
@@ -273,6 +318,21 @@
       "path": "language/04-data/15_edit_array_contents.xl",
       "title": "插入数组元素并取走末尾元素",
       "stdout": "4\n2\n3\n"
+    },
+    {
+      "path": "language/04-data/16_find_substring.xl",
+      "title": "用 in 检查字符串是否包含连续子串",
+      "stdout": "true\nfalse\n"
+    },
+    {
+      "path": "language/04-data/17_box_typed_array.xl",
+      "title": "把有类型的数组放入动态值",
+      "stdout": "true\n9\n"
+    },
+    {
+      "path": "language/04-data/18_narrow_nullable_input.xl",
+      "title": "判空后把可空值传给非空参数",
+      "stdout": "Shelf A\nUnassigned\n"
     },
     {
       "path": "language/05-errors/01_catch_value_error.xl",
@@ -400,6 +460,16 @@
         "stdout": "true\ntrue\ntea\ntea\n"
       },
     {
+      "path": "language/06-objects/23_assign_through_exhaustive_match.xl",
+      "title": "在穷尽的 match 中确定返回值",
+      "stdout": "0\n7\n-2\n"
+    },
+    {
+      "path": "language/06-objects/24_release_base_and_derived.xl",
+      "title": "观察子类和基类的析构顺序",
+      "stdout": "using session\nclose session\nclose connection\n"
+    },
+    {
       "path": "language/07-modules/01_import_function.xl",
       "title": "从同目录的模块导入函数",
       "stdout": "12\n",
@@ -411,6 +481,11 @@
       "path": "language/07-modules/02_document_function.xl",
       "title": "用文档块说明函数、参数和返回值",
       "stdout": "Welcome, Lin!\n"
+    },
+    {
+      "path": "language/07-modules/03_document_a_call.xl",
+      "title": "在文档块中写一个可运行的调用",
+      "stdout": "section-3\n"
     },
     {
       "path": "language/08-interop/01_call_c.xl",

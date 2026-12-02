@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/language/03-functions/16_select_concrete_over_generic.xl
+// 预期依次输出 integer、other、other。
+// 把第一个 5 换为字符串，确认它选择泛型重载。
+
+func describe<T>(T value) as string
+    return "other"
+end
+
+func describe(int value) as string
+    return "integer"
+end
+
+// 同一个 int 实参优先匹配具体重载，写明类型参数则调用泛型。
+println(describe(5))
+println(describe("five"))
+println(describe::<int>(5))

@@ -1,0 +1,23 @@
+// 运行 xl run examples/learn/language/06-objects/24_release_base_and_derived.xl
+// 预期依次输出 using session、close session、close connection。
+// 在 useSession 里只构造 Connection，观察剩下哪条关闭消息。
+
+class Connection
+    destroy()
+        println("close connection")
+    end
+end
+
+class Session extends Connection
+    destroy()
+        println("close session")
+    end
+end
+
+func useSession()
+    Session session = Session()
+    println("using session")
+    // 最后一个引用离开作用域时，先析构子类，再析构基类。
+end
+
+useSession()

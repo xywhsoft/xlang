@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/language/01-start/15_separate_statements.xl
+// 预期依次输出 5。
+// 把分号换成换行，保持两条语句的顺序。
+
+int total = 2
+// 同一行可以用分号结束上一条语句。
+total += 3; println(total)

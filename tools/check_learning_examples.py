@@ -135,6 +135,15 @@ def update_runtime_index(runtime):
             '(../learn/language/legacy-topics.md)',
         )
 
+    regression_suite = root / 'feature_suite/README.md'
+    if regression_suite.is_file() and (regression_suite.parent / '00_language_basics.xl').is_file():
+        add_index_entry(
+            regression_suite,
+            '从[语言课程](../learn/language/README.md)逐课学习。'
+            '按[功能套件对照](../learn/language/regression-topics.md)查找同一主题。',
+            '(../learn/language/regression-topics.md)',
+        )
+
     legacy_language = root / 'language/README.md'
     if legacy_language.is_file():
         add_index_entry(

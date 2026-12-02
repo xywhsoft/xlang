@@ -18,6 +18,7 @@ CROSSWALKS = {
         'language': 'language/quick-reference-topics.md',
         'stdlib': 'stdlib/legacy-topics.md',
         'apps': 'stdlib/legacy-apps.md',
+        'feature_suite': 'language/regression-topics.md',
         'extlibs': 'extlibs/legacy-topics.md',
         'http_apps': 'extlibs/xhttp/README.md',
         'xge': 'extlibs/xge/legacy-topics.md',
@@ -25,6 +26,7 @@ CROSSWALKS = {
         'xui': 'extlibs/xui/legacy-topics.md',
     },
     'linux_x64': {
+        'feature_suite': 'language/regression-linux.md',
         'extlibs': 'extlibs/legacy-linux.md',
         'xge': 'extlibs/xge/legacy-topics.md',
         'xge3d': 'extlibs/xge3d/legacy-topics.md',

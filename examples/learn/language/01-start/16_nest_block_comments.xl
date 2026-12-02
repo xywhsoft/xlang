@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/language/01-start/16_nest_block_comments.xl
+// 预期依次输出 main sample。
+// 去掉最外层的开始和结束标记，观察哪一行进入程序。
+
+/*
+    说明草稿。保留原来的注释和试验语句供以后参考。
+    /* 这行本来用于说明下面的输出。 */
+    println("draft sample")
+*/
+println("main sample")

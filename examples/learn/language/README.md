@@ -2,13 +2,15 @@
 
 [返回学习入口](../README.md)
 
-从 Windows 原版材料过来时，可用[原版教程对照](legacy-topics.md)或[语言速查范例对照](quick-reference-topics.md)找到对应的短课。
+从 Windows 原版材料过来时，可用[原版教程对照](legacy-topics.md)或[语言速查范例对照](quick-reference-topics.md)找到对应的短课。按功能查找旧回归脚本时，见[Windows 功能套件对照](regression-topics.md)和 [Linux 功能套件对照](regression-linux.md)。
 
 ## 开始写程序
 
 先打印一行，再理解变量、字面量和程序输入。
 
 - [打印第一行](01-start/01_hello.xl)
+- [用换行或分号分隔语句](01-start/15_separate_statements.xl)
+- [嵌套两层块注释](01-start/16_nest_block_comments.xl)
 - [观察顶层语句先于 main 执行](01-start/14_top_level_before_main.xl)
 - [声明和更新变量](01-start/02_variables.xl)
 - [用 typedef 给类型起别名](01-start/11_type_alias.xl)
@@ -19,6 +21,9 @@
 - [用不同进制写同一个整数](01-start/08_number_bases.xl)
 - [保留字符串里的反斜杠](01-start/09_raw_string.xl)
 - [在字符串里保留源码中的换行](01-start/13_multiline_string.xl)
+- [写固定日期](01-start/17_write_date_literal.xl)
+- [写时分秒](01-start/18_write_clock_literal.xl)
+- [把日期和时分秒写在一起](01-start/19_write_datetime_literal.xl)
 - [显式把整数文本转换成整数](01-start/05_convert_text.xl)
 - [用 var 保存不同类型的值](01-start/10_dynamic_value.xl)
 - [从命令行读取一个参数](01-start/06_command_line.xl)
@@ -32,12 +37,14 @@
 - [用条件表达式选择一个值](02-control/10_select_value.xl)
 - [用短路条件避免除零](02-control/08_short_circuit.xl)
 - [用位运算读取和清除标志](02-control/09_bit_flags.xl)
+- [用位移和异或切换一个标志](02-control/13_toggle_one_bit.xl)
 - [用 range 重复累加](02-control/02_for_range.xl)
 - [在条件成立时重复](02-control/03_while.xl)
 - [先执行循环体再判断条件](02-control/07_post_test_loop.xl)
 - [跳过不需要处理的循环项](02-control/05_continue.xl)
 - [在找到目标时结束循环](02-control/06_break.xl)
 - [找到坐标后结束两层循环](02-control/11_break_two_loops.xl)
+- [从内层循环继续下一行](02-control/12_continue_outer_loop.xl)
 
 ## 函数
 
@@ -53,9 +60,11 @@
 - [把函数当作参数传递](03-functions/09_function_value.xl)
 - [让函数读取外层局部变量](03-functions/05_closure.xl)
 - [在匿名函数里写完整分支](03-functions/11_block_function.xl)
+- [按顺序调用数组里同签名的函数](03-functions/15_apply_functions_from_an_array.xl)
 - [给函数传入类型参数](03-functions/06_generic_function.xl)
 - [从两个实参分别推断类型](03-functions/12_two_type_parameters.xl)
 - [用可比较约束选择较大的值](03-functions/14_compare_constrained_types.xl)
+- [比较具体重载和泛型重载](03-functions/16_select_concrete_over_generic.xl)
 - [将函数保存在动态值中并调用](03-functions/13_dynamic_callable.xl)
 
 ## 容器
@@ -65,18 +74,21 @@
 - [按下标读取数组](04-data/01_array_index.xl)
 - [遍历数组的值](04-data/04_iterate_array.xl)
 - [判断数组中是否含有指定值](04-data/11_find_array_value.xl)
+- [判断字符串中是否含有连续子串](04-data/16_find_substring.xl)
 - [插入数组元素并取走末尾元素](04-data/15_edit_array_contents.xl)
 - [用键查找字典中的值](04-data/05_dict_keys.xl)
 - [遍历字典条目的键和值](04-data/08_iterate_dict.xl)
 - [用集合判断成员是否存在](04-data/06_set_membership.xl)
 - [取两个集合的交集](04-data/12_intersect_sets.xl)
 - [保留列表中不连续的索引](04-data/07_sparse_list.xl)
+- [把有类型的数组放入动态值](04-data/17_box_typed_array.xl)
 
 ## 类型、可空值与精确金额
 
 根据单个值的语义选择类型。
 
 - [为可空值提供默认值](04-data/02_nullable_default.xl)
+- [判空后把值传给非空参数](04-data/18_narrow_nullable_input.xl)
 - [只给 null 值赋一个默认值](04-data/09_fill_null.xl)
 - [用安全索引为缺失元素提供默认值](04-data/10_safe_index.xl)
 - [用 currency 精确累加金额](04-data/03_currency.xl)
@@ -107,12 +119,14 @@
 - [用加法协议返回新对象](06-objects/17_add_to_stock_value.xl)
 - [按下标类型选择索引方法](06-objects/18_overload_index_by_type.xl)
 - [匹配枚举并读取携带的值](06-objects/04_match_enum.xl)
+- [在穷尽的匹配中为每条路径赋值](06-objects/23_assign_through_exhaustive_match.xl)
 - [用同一个类定义保存不同类型的值](06-objects/07_generic_class.xl)
 - [让 for 遍历泛型对象](06-objects/19_iterate_generic_pair.xl)
 - [从两个变量修改同一个对象](06-objects/14_share_object_reference.xl)
 - [对照浅复制和深复制的嵌套值](06-objects/15_copy_and_clone_nested_values.xl)
 - [在对象可能为空时读取字段](06-objects/09_safe_member.xl)
 - [在最后一个引用离开作用域时析构](06-objects/08_destroy_scope.xl)
+- [观察子类和基类的析构顺序](06-objects/24_release_base_and_derived.xl)
 - [观察弱引用的对象是否还在](06-objects/06_weak_reference.xl)
 
 ## 对象持久化
@@ -129,6 +143,7 @@
 
 - [从同目录的模块导入函数](07-modules/01_import_function.xl)
 - [用文档块说明函数、参数和返回值](07-modules/02_document_function.xl)
+- [在文档块中写一个可运行的调用](07-modules/03_document_a_call.xl)
 
 ## 与 C 混编
 

@@ -1,0 +1,22 @@
+// 运行 xl run examples/learn/language/07-modules/03_document_a_call.xl
+// 预期依次输出 section-3。
+// 把文档内的调用和下面实际执行的调用都改成 5。
+
+#doc
+desc:
+    生成章节标识。
+param number:
+    章节编号。
+return value:
+    带前缀的章节标识。
+example:
+    ```xlang
+    println(sectionId(3))
+    ```
+#end
+func sectionId(int number) as string
+    return f"section-{number}"
+end
+
+// 文档块用于说明，这里实际运行上面的示例调用。
+println(sectionId(3))

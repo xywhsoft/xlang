@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/language/02-control/13_toggle_one_bit.xl
+// 预期依次输出 0、7、5。
+// 把 bit 改为 0，先预测原值和两次切换后的结果。
+
+int flags = 0b0101
+int bit = 1
+// 右移将目标位移到最低位，再取最低位。
+println((flags >> bit) & 1)
+int mask = 1 << bit
+// 异或只切换掩码中为 1 的位置。相同掩码再用一次会恢复原样。
+flags = flags ^ mask
+println(flags)
+println(flags ^ mask)

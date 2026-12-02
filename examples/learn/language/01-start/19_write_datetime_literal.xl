@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/language/01-start/19_write_datetime_literal.xl
+// 预期依次输出 2024-02-29 21:15:00、true。
+// 把 21:15 改成 20:30，再比较两次排序结果。
+
+time lastPickup = #2024-02-29 21:15:00#
+time firstPickup = #2024-02-29 21:00:00#
+// 日期与时刻之间留一个空格，可以直接比较两个 time 值。
+println(time.format(lastPickup, "%F %T"))
+println(lastPickup > firstPickup)

@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/language/01-start/17_write_date_literal.xl
+// 预期依次输出 2024-02-29。
+// 把日期改成 #2024-03-01#，预测输出。
+
+time leapDay = #2024-02-29#
+// 字面量直接写成 年-月-日。%F 以相同的顺序显示各部分。
+println(time.format(leapDay, "%F"))

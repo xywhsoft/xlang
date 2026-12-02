@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/language/02-control/12_continue_outer_loop.xl
+// 预期依次输出 0,0、1,0、2,0。
+// 改成 continue，观察每行还会访问哪一列。
+
+for row in range(3)
+    for column in range(3)
+        if column == 1 then
+            // 从内层开始数两层，直接进入下一行。
+            continue 2
+        end
+        println(f"{row},{column}")
+    end
+end

@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/language/04-data/17_box_typed_array.xl
+// 预期依次输出 true、9。
+// 把第二项换成 7，再比较运行时类型和读出的值。
+
+array<int> quantities = [4, 9]
+var payload = quantities
+// 放进 var 后仍可检查值自身的容器类型。
+println(type(payload) == type(quantities))
+array<int> restored = payload as array<int>
+println(restored[1])
