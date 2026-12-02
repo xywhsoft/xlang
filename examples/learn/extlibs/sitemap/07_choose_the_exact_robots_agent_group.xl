@@ -1,0 +1,14 @@
+// xl run examples/learn/extlibs/sitemap/07_choose_the_exact_robots_agent_group.xl
+// 需要 Windows 或 Linux 发布目录中的 Sitemap 1.0.0（ABI 1）。
+// 预期依次输出 true、false。把 DemoBotPlus 改成 DEMOBOT，比较结果。
+
+import sitemap
+
+func main(...) as int
+    string source = "User-agent: DemoBot\nDisallow: /staging\n\nUser-agent: *\nDisallow: /private\n"
+    var rules = sitemap.robotsParse(source)
+    // 专属代理组按完整产品标识匹配，忽略大小写。没有专属组时使用 *。
+    println(sitemap.robotsAllows(rules, "demobot", "/private"))
+    println(sitemap.robotsAllows(rules, "DemoBotPlus", "/private"))
+    return 0
+end

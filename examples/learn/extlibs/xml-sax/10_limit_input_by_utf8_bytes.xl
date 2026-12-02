@@ -1,0 +1,22 @@
+// xl run examples/learn/extlibs/xml-sax/10_limit_input_by_utf8_bytes.xl
+// 需要 Windows 或 Linux 发布目录中的 XML SAX 1.0.0（ABI 1）。
+// 预期依次输出 10、input limit。把 maxInput 改成 10，观察能否读取根元素。
+
+import xml.sax
+
+func main(...) as int
+    string source = "<r>茶</r>"
+    println(string.byteLen(source))
+    // maxInput 限制 UTF-8 字节数。长度已知的文本在创建读取器时就检查。
+    try
+        auto events = xml.sax.reader(source, maxInput = 9)
+        try
+            println(events.next()["name"])
+        finally
+            events.close()
+        end
+    catch ValueError error
+        println("input limit")
+    end
+    return 0
+end

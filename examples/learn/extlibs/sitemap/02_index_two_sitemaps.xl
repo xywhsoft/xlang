@@ -1,5 +1,5 @@
 // 运行 xl run examples/learn/extlibs/sitemap/02_index_two_sitemaps.xl
-// 需要 Windows 发行目录中的 Sitemap 1.0.0。预期依次输出 2 和 https://menu.example.test/pages.xml。
+// 需要 Windows 或 Linux 发布目录中的 Sitemap 1.0.0（ABI 1）。预期依次输出 2 和 https://menu.example.test/pages.xml。
 // 改第二个地图的文件名，观察索引读回的地址。
 
 import sitemap

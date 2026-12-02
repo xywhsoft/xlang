@@ -1,0 +1,16 @@
+// xl run examples/learn/extlibs/sitemap/11_require_an_address_when_building.xl
+// 需要 Windows 或 Linux 发布目录中的 Sitemap 1.0.0（ABI 1）。
+// 预期输出 missing loc。给 entry 加上 loc，核对解析后的记录数。
+
+import sitemap
+
+func main(...) as int
+    var entry = {"lastmod": "2026-01-02"}
+    // 生成一条页面记录时，loc 为必填项。
+    try
+        println(sitemap.parse(sitemap.build([entry])).length)
+    catch ValueError error
+        println("missing loc")
+    end
+    return 0
+end

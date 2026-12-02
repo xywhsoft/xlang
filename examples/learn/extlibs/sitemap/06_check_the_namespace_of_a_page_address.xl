@@ -1,0 +1,18 @@
+// xl run examples/learn/extlibs/sitemap/06_check_the_namespace_of_a_page_address.xl
+// 需要 Windows 或 Linux 发布目录中的 Sitemap 1.0.0（ABI 1）。
+// 预期输出 wrong namespace。把字段名改成 loc，使它采用默认命名空间。
+
+import sitemap
+
+func main(...) as int
+    string field = "ext:loc"
+    string source = ("<urlset xmlns='http://www.sitemaps.org/schemas/sitemap/0.9' xmlns:ext='urn:menu'>"
+        + "<url><" + field + ">https://menu.example.test/tea</" + field + "></url></urlset>")
+    // URI 不同的字段属于另一个命名空间，即使它的局部名称也是 loc。
+    try
+        println(sitemap.parse(source)[0]["loc"])
+    catch ValueError error
+        println("wrong namespace")
+    end
+    return 0
+end

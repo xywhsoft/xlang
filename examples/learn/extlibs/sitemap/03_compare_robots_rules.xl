@@ -1,5 +1,5 @@
 // 运行 xl run examples/learn/extlibs/sitemap/03_compare_robots_rules.xl
-// 需要 Windows 发行目录中的 Sitemap 1.0.0。预期依次输出 false 和 true。
+// 需要 Windows 或 Linux 发布目录中的 Sitemap 1.0.0（ABI 1）。预期依次输出 false 和 true。
 // 把第二个路径改成 /draft/notes，再比较规则结果。
 
 import sitemap

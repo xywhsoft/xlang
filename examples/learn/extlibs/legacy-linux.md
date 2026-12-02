@@ -17,5 +17,7 @@
 | `data_format/ini.xl` | [读取端口](ini/01_read_port.xl)、[更新引用结果](ini/11_recompute_a_value_after_setting_a_key.xl)、[保存并重新加载](ini/14_save_and_reload_a_configuration_file.xl) | 原版更新端口后重新读取 URL，并在临时目录中保存和加载配置。 |
 | `data_format/srt.xl` | [读取多行字幕](srt/03_read_multiple_caption_lines.xl)、[延后整条字幕轨](srt/15_delay_a_track_and_export_webvtt.xl) | 原版生成三条双语字幕，平移后导出 WebVTT 并读回。 |
 | `data_format/srt_pair.xl` | [读出标识与设置](srt/09_read_webvtt_id_and_settings.xl)、[规范化短时间戳](srt/10_normalize_a_short_webvtt_timestamp.xl)、[两种格式往返](srt/12_round_trip_text_between_srt_and_webvtt.xl) | 原版输出 SRT 和 WebVTT 文档，并验证短时间与长时间格式。 |
+| `data_format/sitemap.xl` | [读写可选元数据](sitemap/04_round_trip_optional_page_metadata.xl)、[建立地图索引](sitemap/02_index_two_sitemaps.xl)、[比较路径规则](sitemap/03_compare_robots_rules.xl) | 原版为博客生成页面地图和索引，并对多条路径进行规则判定。 |
+| `data_format/sitemap_pair.xl` | [往返含查询参数的 URL](sitemap/01_round_trip_page_url.xl)、[建立地图索引](sitemap/02_index_two_sitemaps.xl)、[比较路径规则](sitemap/03_compare_robots_rules.xl) | 原版将生成的地图和索引读回，并检查一条本地 robots 路径。 |
 
 Redis 原版脚本可从仓库根目录用 `python tools/run_redis_live_example.py --help` 查阅运行条件。

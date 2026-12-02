@@ -1,0 +1,13 @@
+// xl run examples/learn/extlibs/sitemap/08_anchor_a_robots_rule_at_the_end.xl
+// 需要 Windows 或 Linux 发布目录中的 Sitemap 1.0.0（ABI 1）。
+// 预期依次输出 false、true。删掉规则末尾的 $，再核对第二条路径。
+
+import sitemap
+
+func main(...) as int
+    var rules = sitemap.robotsParse("User-agent: *\nDisallow: /reports/*.pdf$\n")
+    // * 匹配一段路径，末尾的 $ 要求匹配恰好在路径结束处停下。
+    println(sitemap.robotsAllows(rules, "DemoBot", "/reports/yearly.pdf"))
+    println(sitemap.robotsAllows(rules, "DemoBot", "/reports/yearly.pdf/preview"))
+    return 0
+end

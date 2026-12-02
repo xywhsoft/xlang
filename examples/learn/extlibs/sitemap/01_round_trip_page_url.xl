@@ -1,5 +1,5 @@
 // 运行 xl run examples/learn/extlibs/sitemap/01_round_trip_page_url.xl
-// 需要 Windows 发行目录中的 Sitemap 1.0.0。
+// 需要 Windows 或 Linux 发布目录中的 Sitemap 1.0.0（ABI 1）。
 // 预期依次输出 true 和 https://menu.example.test/items?kind=tea&page=2。
 // 删掉第二个查询参数，再检查 XML 是否含有 &amp;。
 

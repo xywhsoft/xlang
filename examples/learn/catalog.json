@@ -10259,11 +10259,9 @@
       "stdout": "true\nhttps://menu.example.test/items?kind=tea&page=2\n",
       "extension": {
         "name": "sitemap",
-        "version": "1.0.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
     },
     {
       "path": "extlibs/sitemap/02_index_two_sitemaps.xl",
@@ -10271,11 +10269,9 @@
       "stdout": "2\nhttps://menu.example.test/pages.xml\n",
       "extension": {
         "name": "sitemap",
-        "version": "1.0.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
     },
     {
       "path": "extlibs/sitemap/03_compare_robots_rules.xl",
@@ -10283,11 +10279,99 @@
       "stdout": "false\ntrue\n",
       "extension": {
         "name": "sitemap",
-        "version": "1.0.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/sitemap/04_round_trip_optional_page_metadata.xl",
+      "title": "读回页面的可选元数据",
+      "stdout": "2026-01-02\nweekly\n0.6\n",
+      "extension": {
+        "name": "sitemap",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/sitemap/05_select_the_parser_for_the_document_root.xl",
+      "title": "按站点地图根元素选择解析器",
+      "stdout": "expected urlset\n",
+      "extension": {
+        "name": "sitemap",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/sitemap/06_check_the_namespace_of_a_page_address.xl",
+      "title": "核对页面地址字段的命名空间",
+      "stdout": "wrong namespace\n",
+      "extension": {
+        "name": "sitemap",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/sitemap/07_choose_the_exact_robots_agent_group.xl",
+      "title": "按完整产品标识查找 robots 规则组",
+      "stdout": "true\nfalse\n",
+      "extension": {
+        "name": "sitemap",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/sitemap/08_anchor_a_robots_rule_at_the_end.xl",
+      "title": "用末尾锚点约束 robots 路径匹配",
+      "stdout": "false\ntrue\n",
+      "extension": {
+        "name": "sitemap",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/sitemap/09_allow_a_robots_path_when_rules_tie.xl",
+      "title": "在规则长度相同时采用允许结果",
+      "stdout": "true\n",
+      "extension": {
+        "name": "sitemap",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/sitemap/10_read_sitemap_declarations_from_robots.xl",
+      "title": "提取 robots 中的站点地图声明",
+      "stdout": "2\nhttps://menu.example.test/news.xml\n",
+      "extension": {
+        "name": "sitemap",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/sitemap/11_require_an_address_when_building.xl",
+      "title": "在生成站点地图时要求页面地址",
+      "stdout": "missing loc\n",
+      "extension": {
+        "name": "sitemap",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/sitemap/12_build_a_sitemap_from_xml_events.xl",
+      "title": "从 XML 事件构建站点地图",
+      "stdout": "2\nhttps://menu.example.test/tea\nhttps://menu.example.test/rice\n",
+      "extension": {
+        "name": "sitemap",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
     },
     {
       "path": "extlibs/skiplist/01_ordered_keys.xl",
@@ -11034,11 +11118,9 @@
       "stdout": "menu\nitem\n",
       "extension": {
         "name": "xml.sax",
-        "version": "1.0.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
     },
     {
       "path": "extlibs/xml-sax/02_count_file_elements.xl",
@@ -11046,11 +11128,89 @@
       "stdout": "2\n",
       "extension": {
         "name": "xml.sax",
-        "version": "1.0.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/xml-sax/03_pull_events_until_end_of_input.xl",
+      "title": "逐一个读取开始、正文和结束事件",
+      "stdout": "start\ntext\nend\ntrue\n",
+      "extension": {
+        "name": "xml.sax",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/xml-sax/04_read_attributes_from_an_opening_tag.xl",
+      "title": "从开始事件读取属性值",
+      "stdout": "tea\n2\n",
+      "extension": {
+        "name": "xml.sax",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/xml-sax/05_read_namespace_uri_and_prefixed_name.xl",
+      "title": "分别读取命名空间 URI 和原始带前缀名称",
+      "stdout": "urn:menu\nm:entry\n",
+      "extension": {
+        "name": "xml.sax",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/xml-sax/06_choose_whether_comments_are_reported.xl",
+      "title": "选择是否报告 XML 注释",
+      "stdout": "1\n0\n",
+      "extension": {
+        "name": "xml.sax",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/xml-sax/07_collect_text_with_an_event_callback.xl",
+      "title": "通过事件回调拼合正文",
+      "stdout": "tea & rice\n",
+      "extension": {
+        "name": "xml.sax",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/xml-sax/08_stop_reading_before_the_last_event.xl",
+      "title": "提前关闭 XML 读取器",
+      "stdout": "menu\ntrue\n",
+      "extension": {
+        "name": "xml.sax",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/xml-sax/09_report_the_line_of_a_format_error.xl",
+      "title": "取得 XML 格式错误的行号",
+      "stdout": "invalid XML\n2\n",
+      "extension": {
+        "name": "xml.sax",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/xml-sax/10_limit_input_by_utf8_bytes.xl",
+      "title": "按 UTF-8 字节数限制 XML 输入",
+      "stdout": "10\ninput limit\n",
+      "extension": {
+        "name": "xml.sax",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
     },
     {
       "path": "extlibs/xui/01_headless_path.xl",

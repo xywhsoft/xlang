@@ -1,0 +1,21 @@
+// xl run examples/learn/extlibs/xml-sax/03_pull_events_until_end_of_input.xl
+// 需要 Windows 或 Linux 发布目录中的 XML SAX 1.0.0（ABI 1）。
+// 预期依次输出 start、text、end、true。把输入换成 <leaf/>，观察消失的事件。
+
+import xml.sax
+
+func main(...) as int
+    auto events = xml.sax.reader("<leaf>A</leaf>")
+    try
+        // next 一次取一个事件。到达文档末尾时返回 null。
+        var event = events.next()
+        while event != null
+            println(event["type"])
+            event = events.next()
+        end
+        println(events.next() == null)
+    finally
+        events.close()
+    end
+    return 0
+end

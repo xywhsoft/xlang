@@ -1,0 +1,20 @@
+// xl run examples/learn/extlibs/xml-sax/09_report_the_line_of_a_format_error.xl
+// 需要 Windows 或 Linux 发布目录中的 XML SAX 1.0.0（ABI 1）。
+// 预期依次输出 invalid XML、2。在第 2 行前再插入一个换行，观察诊断行号。
+
+import xml.sax
+
+func main(...) as int
+    try
+        // parse 持有读取器，并在解析失败时报告错误。
+        xml.sax.parse("<menu>\n<item></menu>", func(var event)
+        end)
+        println("complete")
+    catch ValueError error
+        // 在开始下一次解析前读取当前错误的位置。
+        int line = xml.sax.errorLine()
+        println("invalid XML")
+        println(line)
+    end
+    return 0
+end

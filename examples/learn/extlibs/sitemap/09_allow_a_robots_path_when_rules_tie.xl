@@ -1,0 +1,12 @@
+// xl run examples/learn/extlibs/sitemap/09_allow_a_robots_path_when_rules_tie.xl
+// 需要 Windows 或 Linux 发布目录中的 Sitemap 1.0.0（ABI 1）。
+// 预期输出 true。把 Allow 的路径改成 /help，再判定 /status。
+
+import sitemap
+
+func main(...) as int
+    var rules = sitemap.robotsParse("User-agent: *\nDisallow: /status\nAllow: /status\n")
+    // 两条匹配规则的字面路径长度相同时，Allow 优先。
+    println(sitemap.robotsAllows(rules, "DemoBot", "/status"))
+    return 0
+end

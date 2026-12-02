@@ -153,7 +153,7 @@
 | `algo/hyperloglog.xl` | [估计去重数](hyperloglog/01_estimate_unique.xl)、[合并计数](hyperloglog/02_merge_estimates.xl) | `shard_union.xl` 演示重叠分片和重复合并。 |
 | `algo/statistics.xl` | [均值与中位数](statistics/01_mean_and_median.xl)、[分位值](statistics/02_read_percentiles.xl) | `distribution.xl` 演示方差、四分位距与协方差等统计量。 |
 | `data_format/xml_dom.xl` | [读节点](xml-dom/01_read_node.xl)、[更新属性](xml-dom/02_update_attribute.xl) | `move_nodes.xl` 演示移动与重新挂接节点。 |
-| `data_format/xml_sax.xl` | [读开始事件](xml-sax/01_read_start_events.xl)、[统计文件元素](xml-sax/02_count_file_elements.xl) | `catalog_stream.xl` 演示遍历、输入限制和恢复。 |
+| `data_format/xml_sax.xl` | [读开始事件](xml-sax/01_read_start_events.xl)、[拼合正文](xml-sax/07_collect_text_with_an_event_callback.xl)、[提前关闭](xml-sax/08_stop_reading_before_the_last_event.xl) | 原版打印目录的元素名和书名，随后验证提前关闭结束读取。 |
 | `data_format/rss.xl` | [读取标题](rss/01_read_titles.xl)、[生成订阅源](rss/02_build_feed.xl) | `atom_links.xl` 演示 Atom 的链接字段和往返。 |
 | `data_format/ical.xl` | [处理折行](ical/01_read_folded_summary.xl)、[生成事件](ical/02_build_event.xl) | `folded_calendar.xl` 演示说明文字的换行与重新输出。 |
 | `data_format/plist.xl` | [XML 属性列表](plist/01_read_xml_config.xl)、[二进制 UID](plist/02_read_binary_uid.xl) | `portable_state.xl` 演示类型与条目数限制。 |
@@ -189,6 +189,7 @@
 | `algo/graph_basic.xl` | [邻居和遍历](graph/04_compare_neighbors_with_reachable_nodes.xl)、[处理循环依赖](graph/06_handle_a_cycle_in_the_dependency_graph.xl)、[Graph 课程](graph/README.md) | 原版另列出所有节点、最少边数路径和最小权重。 |
 | `data_format/html5.xl` | [转义 HTML 文本](html5/01_escape_text_node.xl)、[生成空元素](html5/02_write_void_element.xl) | 原版还演示 HTML 文档类型声明和 ARIA 角色字典。 |
 | `data_format/css.xl` | [读出一项样式声明](css/01_read_declared_property.xl)、[保留引号内的注释样式文字](css/02_keep_quoted_comment_markers.xl) | `audit.xl` 对照规则计数、自定义属性、转义和媒体规则。 |
-| `data_format/sitemap.xl` | [读写站点地图](sitemap/01_round_trip_page_url.xl)、[建立地图索引](sitemap/02_index_two_sitemaps.xl)、[比较路径规则](sitemap/03_compare_robots_rules.xl) | `robots_policy.xl` 演示专属代理组、通配组和站点地图声明。 |
+| `data_format/sitemap.xl` | [读写可选元数据](sitemap/04_round_trip_optional_page_metadata.xl)、[建立地图索引](sitemap/02_index_two_sitemaps.xl)、[比较路径规则](sitemap/03_compare_robots_rules.xl) | 原版为博客生成页面地图和索引，并对多条路径进行规则判定。 |
+| `data_format/sitemap_pair.xl` | [往返含查询参数的 URL](sitemap/01_round_trip_page_url.xl)、[建立地图索引](sitemap/02_index_two_sitemaps.xl)、[比较路径规则](sitemap/03_compare_robots_rules.xl) | 原版将生成的地图和索引读回，并检查一条本地 robots 路径。 |
 | `data_format/xml_etree.xl` | [查找后代](xml-etree/01_find_descendants.xl)、[生成并读回 XML 树](xml-etree/02_build_tree_and_read_text.xl) | 原版演示缩进、XML 声明和带属性的多个条目。 |
 | `data_format/epub.xl` | [生成单章电子书](epub/01_build_one_chapter.xl)、[检验两章导航](epub/02_check_navigation_and_chapters.xl) | 原版可用命令行指定电子书的输出位置。 |

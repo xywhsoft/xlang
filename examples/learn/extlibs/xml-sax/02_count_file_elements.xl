@@ -1,5 +1,5 @@
 // 运行 xl run examples/learn/extlibs/xml-sax/02_count_file_elements.xl
-// 需要 Windows 发行目录中的 xml.sax 1.0.0。预期输出 2。
+// 需要 Windows 或 Linux 发布目录中的 XML SAX 1.0.0（ABI 1）和可写临时目录。预期输出 2。
 // 在写入的 XML 里再加一个 item，运行后仍会清理临时目录。
 
 import xml.sax

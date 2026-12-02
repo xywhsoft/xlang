@@ -1,0 +1,22 @@
+// xl run examples/learn/extlibs/xml-sax/04_read_attributes_from_an_opening_tag.xl
+// 需要 Windows 或 Linux 发布目录中的 XML SAX 1.0.0（ABI 1）。
+// 预期依次输出 tea、2。修改 price 属性，核对开始事件带回的值。
+
+import xml.sax
+
+func main(...) as int
+    auto events = xml.sax.reader("<menu><item code='tea' price='2'/></menu>")
+    try
+        for event in events
+            if event["type"] == "start" and event["name"] == "item" then
+                // 属性随开始事件提供。解析器保留属性的文本值。
+                var attributes = event["attributes"]
+                println(attributes["code"])
+                println(attributes["price"])
+            end
+        end
+    finally
+        events.close()
+    end
+    return 0
+end

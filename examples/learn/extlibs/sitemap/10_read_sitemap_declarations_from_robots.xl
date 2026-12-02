@@ -1,0 +1,15 @@
+// xl run examples/learn/extlibs/sitemap/10_read_sitemap_declarations_from_robots.xl
+// 需要 Windows 或 Linux 发布目录中的 Sitemap 1.0.0（ABI 1）。
+// 预期依次输出 2 和 https://menu.example.test/news.xml。改动第二条声明再读回。
+
+import sitemap
+
+func main(...) as int
+    string source = ("User-agent: *\nDisallow: /draft\n"
+        + "Sitemap: https://menu.example.test/pages.xml\nSitemap: https://menu.example.test/news.xml\n")
+    // robotsParse 保留声明中的地址，读取 sitemaps 字段即可提取。
+    var locations = sitemap.robotsParse(source)["sitemaps"]
+    println(locations.length)
+    println(locations[1])
+    return 0
+end

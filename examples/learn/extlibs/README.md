@@ -143,10 +143,9 @@
 - [查询多层嵌套的 XML 后代元素](xml-etree/01_find_descendants.xl)
 - [构建 XML 树并读回含特殊字符的文本](xml-etree/02_build_tree_and_read_text.xl)
 
-### XML SAX 1.0.0（Windows）
+### XML SAX 1.0.0
 
-- [按顺序读取元素开始事件](xml-sax/01_read_start_events.xl)
-- [从临时文件统计指定元素](xml-sax/02_count_file_elements.xl)
+- [XML SAX 流式读取](xml-sax/README.md)，从开始事件走到命名空间、回调及诊断。
 
 ### RSS 1.0.0（Windows）
 
@@ -182,11 +181,9 @@
 - [按选择器读取声明中的属性](css/01_read_declared_property.xl)
 - [移除 CSS 注释时保留引号内的文字](css/02_keep_quoted_comment_markers.xl)
 
-### Sitemap 1.0.0（Windows）
+### Sitemap 1.0.0
 
-- [生成站点地图并读回 URL](sitemap/01_round_trip_page_url.xl)
-- [用索引列出两份站点地图](sitemap/02_index_two_sitemaps.xl)
-- [对照 robots.txt 的重叠路径规则](sitemap/03_compare_robots_rules.xl)
+- [站点地图与 robots.txt](sitemap/README.md)，从读写地图和索引走到本地规则判定及 XML 事件驱动的生成。
 
 ### EPUB 1.0.0（Windows）
 

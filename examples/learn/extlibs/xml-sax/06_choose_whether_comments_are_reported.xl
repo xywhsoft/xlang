@@ -1,0 +1,27 @@
+// xl run examples/learn/extlibs/xml-sax/06_choose_whether_comments_are_reported.xl
+// 需要 Windows 或 Linux 发布目录中的 XML SAX 1.0.0（ABI 1）。
+// 预期依次输出 1、0。在文档内加入第二条注释，再统计。
+
+import xml.sax
+
+func countComments(string source, bool preserve) as int
+    auto events = xml.sax.reader(source, preserveComments = preserve)
+    try
+        int total = 0
+        for event in events
+            if event["type"] == "comment" then
+                total += 1
+            end
+        end
+        return total
+    finally
+        events.close()
+    end
+end
+
+func main(...) as int
+    string source = "<menu><!-- printed edition --><item/></menu>"
+    println(countComments(source, true))
+    println(countComments(source, false))
+    return 0
+end

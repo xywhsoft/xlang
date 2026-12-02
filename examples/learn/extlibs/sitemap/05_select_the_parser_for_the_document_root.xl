@@ -1,0 +1,16 @@
+// xl run examples/learn/extlibs/sitemap/05_select_the_parser_for_the_document_root.xl
+// 需要 Windows 或 Linux 发布目录中的 Sitemap 1.0.0（ABI 1）。
+// 预期输出 expected urlset。把 buildIndex 改成 build，再观察页面数。
+
+import sitemap
+
+func main(...) as int
+    string document = sitemap.buildIndex([{"loc": "https://menu.example.test/pages.xml"}])
+    // parse 读取 urlset。索引根元素 sitemapindex 对应 parseIndex。
+    try
+        println(sitemap.parse(document).length)
+    catch ValueError error
+        println("expected urlset")
+    end
+    return 0
+end

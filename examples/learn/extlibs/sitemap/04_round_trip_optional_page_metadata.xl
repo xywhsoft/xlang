@@ -1,0 +1,20 @@
+// xl run examples/learn/extlibs/sitemap/04_round_trip_optional_page_metadata.xl
+// 需要 Windows 或 Linux 发布目录中的 Sitemap 1.0.0（ABI 1）。
+// 预期依次输出 2026-01-02、weekly、0.6。改动 lastmod，读回更新日期。
+
+import sitemap
+
+func main(...) as int
+    // loc 是页面地址。其余三个字段是可选元数据。
+    var entry = {
+        "loc": "https://menu.example.test/tea",
+        "lastmod": "2026-01-02",
+        "changefreq": "weekly",
+        "priority": "0.6"
+    }
+    var page = sitemap.parse(sitemap.build([entry]))[0]
+    println(page["lastmod"])
+    println(page["changefreq"])
+    println(page["priority"])
+    return 0
+end

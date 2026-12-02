@@ -1,0 +1,24 @@
+// xl run examples/learn/extlibs/xml-sax/05_read_namespace_uri_and_prefixed_name.xl
+// 需要 Windows 或 Linux 发布目录中的 XML SAX 1.0.0（ABI 1）。
+// 预期依次输出 urn:menu、m:entry。更新命名空间 URI，再读出两项信息。
+
+import xml.sax
+
+func main(...) as int
+    string source = "<m:entry xmlns:m='urn:menu'/>"
+    auto resolved = xml.sax.reader(source)
+    try
+        println(resolved.next()["namespaceUri"])
+    finally
+        resolved.close()
+    end
+
+    // 关闭命名空间处理时，name 保留输入中的带前缀名称。
+    auto literal = xml.sax.reader(source, namespaceAware = false)
+    try
+        println(literal.next()["name"])
+    finally
+        literal.close()
+    end
+    return 0
+end
