@@ -1,0 +1,81 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "json.patch",
+  "status": "G",
+  "scope": "Native C and XLang JSON Patch with counted pointer output",
+  "installedOn": [
+    "win_x64",
+    "linux_x64"
+  ],
+  "mainlineModified": false,
+  "externalPublishPerformed": false,
+  "xlangPublicApiChanged": false,
+  "existingPublicCAbiChanged": false,
+  "addedCFunctions": [
+    "xjsonpatch_encode_pointer_text"
+  ],
+  "closedBlockers": [
+    "M1 JSON Patch language dictionaries and patch arrays"
+  ],
+  "oldBudgetOne": {
+    "path": "F:/xlang-validation/json-patch-qualification-20261203/old-budget-one.json",
+    "bytes": 207,
+    "sha256": "a8468fbd84c2954ce7c3d3311df8ab7aca334a5cbfe93098e313da9cf829472c"
+  },
+  "win": {
+    "checks": 91,
+    "aotSkipped": false,
+    "report": {
+      "path": "F:\\xlang-validation\\json-patch-qualification-20261203\\windows-current\\build\\test\\json_patch_guard\\run_30ad75c5652c45cdb9ddb169fdfce4e5.json",
+      "bytes": 65848,
+      "sha256": "3001d8c59668e651912bd799a3099d4c0e25b41335c9f26d8bd71b7c3a46c840"
+    }
+  },
+  "linux": {
+    "checks": 91,
+    "asanUbsan": true,
+    "report": {
+      "path": "F:\\xlang-validation\\json-patch-qualification-20261203\\linux-iZndjs\\xlang-json-patch-63oEdH.report.txt",
+      "bytes": 18790,
+      "sha256": "d8fbeb449dfeebccc61e74e1acdde0a439e1ff9ee4a85492052f5d3ac81a4ebb"
+    },
+    "inputs": {
+      "path": "F:\\xlang-validation\\json-patch-qualification-20261203\\linux-iZndjs\\xlang-json-patch-63oEdH.inputs.sha256",
+      "bytes": 5426,
+      "sha256": "bb849e3e42b2cee55fbedc6a6a95bd9066b36f401bb3bc64b0e308774b10afc2"
+    }
+  },
+  "ide": {
+    "checkedExistingEntries": 8,
+    "catalog": {
+      "path": "release/win_x64/data/commands.json",
+      "bytes": 21440706,
+      "sha256": "c9c7399a1113d3654d4f77e1cd83598a63a83861f999624e80fffa0b65ae21ca"
+    },
+    "changedByThisDelivery": false
+  },
+  "recovery": {
+    "packagePatch": {
+      "path": "dev\\extlibs\\json.patch\\qualification-20261203\\package.patch",
+      "bytes": 38342,
+      "sha256": "860de86166350bb1506c12056edaa45120d0977bda767a21c30e820cfa21e0a6"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/json-patch-qualification-20261203/json-patch-source-8e78cb8ed5ce46fc93f8f64126d436d2.zip",
+      "bytes": 59292,
+      "sha256": "43ea6ee7141906726db62c84f2090e4b604ef93fb7d39064d37dec93be69b95b"
+    },
+    "replayExact": true,
+    "zipRoundTripExact": true
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/json-patch-qualification-20261203/site-8e78cb8ed5ce46fc93f8f64126d436d2/extlibs/json_patch.html",
+    "bytes": 6179,
+    "sha256": "30610ff3fcdc2061fc0151f12e2a14541baa9ff87132fc4fd0793d4763dd047e"
+  },
+  "notes": [
+    "Only encodePointer has a single result allocation; has retains the established snapshot path",
+    "Existing JSON Patch algorithm and snapshot boundary for mutations are unchanged"
+  ]
+}

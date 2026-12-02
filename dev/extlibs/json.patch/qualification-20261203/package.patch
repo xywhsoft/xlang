@@ -1,0 +1,541 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -22,3 +22 @@
+-    <p>2026-11-02：补独立语义参照，生产实现、语言绑定和公开 API/ABI 未变。两平台各 52 阶段前 51 满足要求，八条前置独立程序通过；最后原语言字典 M1 仍失败，默认退出 1，包保持 M，不签收整包。</p>
+-    <p>2026-10-26 Windows/Linux 发布版的 C 边界已通过，但 XLang 字典传给原生 <code>xvalue*</code> 后，<code>has</code> 与 <code>get</code> 不能正确读取已有键。下方 XLang 示例是目标 API，两平台完整语言与 AOT 门禁尚未签收。</p>
+-    <p>2026-10-30：内部 move 不再重复图复制待移动值，先完整复制文档，再在副本内移交引用；copy 仍独立复制。原实现结果正确，本轮是成本优化，不是结果 BUG 修复。输入不变、失败原子性、公开 API/ABI 与错误分类不变。</p>
++    <p>内部 move 在独立文档副本内移交值，copy 仍复制子树。操作失败时，原文档与补丁保持不变。</p>
+@@ -31 +29 @@
+-      <tr><td><code>encodePointer(key)</code></td><td>编码单个键段并加前导斜杠</td></tr>
++      <tr><td><code>encodePointer(key)</code></td><td>编码单个键段，加前导斜杠，保留内嵌 NUL；XLang 直接接管计长返回值。新增 C <code>xjsonpatch_encode_pointer_text</code> 同样按字节长度返回。</td></tr>
+@@ -40 +38,2 @@ assert json.patch.get(changed, "/values/1") == 9</code></pre>
+-    <p>新增 <code>examples/relocate.xl</code> / <code>relocate_c.c</code> 从标准 JSON 文本读取同一配置，复制备份、移动发布项并独立改标题，再验证失败原子性，五行共同黄金输出。json.parse 返回的原生值可用，不代表语言字面量投影已通过；旧正例仍为必过项，不新增私有工厂绕行。</p>
++    <p><code>examples/pointer_text.xl</code> 和 <code>pointer_text_c.c</code> 用同一键展示斜杠与波浪号转义，并通过实际字节长度读出含 NUL 的键。两条输出完全一致。</p>
++    <p><code>examples/relocate.xl</code> 和 <code>relocate_c.c</code> 从标准 JSON 文本读取同一配置，复制备份、移动发布项并独立改标题，再验证失败原子性；两份范例的五行输出相同。</p>
+@@ -42,2 +41,2 @@ assert json.patch.get(changed, "/values/1") == 9</code></pre>
+-    <p><code>examples/basic_c.c</code> 和 <code>examples/workflow_c.c</code> 可直接使用 <code>xl run release/extlibs/json.patch/examples/basic_c.c</code> 等命令单文件运行，无需手动配置头文件和链接；Windows/Linux 包门禁会与严格 C 编译结果逐字比较。</p>
+-    <p>输入应是 JSON 可表示的值；指针最多 32 段、解码后每段最多 255 字节。<code>encodePointer</code> 对超过该长度的键报错，转义后变长但原键未超限的路径仍可使用。复制失败保留 XRT 内存错误，不误报为无效补丁。C/XLang 测试另核对 RFC 6902 的 <code>/~01</code> 转义顺序及向 <code>/-</code> 插入整个数组。Linux 门禁包含 C ASan/UBSan；11 月 2 日两平台八条前置 AOT 已通过，随后仍在原语言字典投影处退出，后续原语言阶段未完成。C 结果所有权、根 remove 约定与验证命令见包内 README。</p>
++    <p><code>examples/basic_c.c</code> 和 <code>examples/workflow_c.c</code> 可直接使用 <code>xl run</code> 单文件运行，无需手动配置头文件和链接。同一用例会与 GCC 和 XLang 的输出逐字比较。</p>
++    <p>输入应是 JSON 可表示的值；指针最多 32 段、解码后每段最多 255 字节。复制失败保留 XRT 内存错误，不误报为无效补丁。C/XLang 测试另核对 <code>/~01</code> 转义顺序及向 <code>/-</code> 插入整个数组。结果所有权和根 remove 约定见包内 README。</p>
+@@ -45 +44 @@ assert json.patch.get(changed, "/values/1") == 9</code></pre>
+-    <p>补丁数组中的每一项必须是对象；非对象项统一报告无效补丁，输入文档保持不变。C/XLang 负例覆盖 <code>null</code>、数字、数组和字符串项。当前发布版的完整 AOT 尚未执行到此阶段。</p>
++    <p>补丁数组中的每一项必须是对象；非对象项统一报告无效补丁，输入文档保持不变。C/XLang 负例覆盖 <code>null</code>、数字、数组和字符串项。</p>
+@@ -49,4 +48,3 @@ assert json.patch.get(changed, "/values/1") == 9</code></pre>
+-    <p>Windows59输入工具指纹、Linux原生54文件/四工具/boot保持，Linux另对全部8133语料开启float-cast-overflow。最小M1源两平台check/build过、JIT/AOT仍1；未用正常JSON配置路径关闭此问题。完整结果在仓库 docs/reports/extlib-json-patch-semantics-20261102.json，外部官网未部署，IDE候选另按发布绑定门验收。</p>
+-    <pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/json.patch/test/check.ps1
+-bash release/extlibs/json.patch/test/check.sh</code></pre>
+-    <p>命令从仓库根目录执行，需 GCC，可用 CC 指定路径。默认门禁含真实两模块独立运行库、原 C、新32项结果/释放顺序和16条逐点OOM/立即恢复、八条实际生成原型、双语新例及五个独立程序；Linux 增加 ASan/UBSan/泄漏检查。输入指纹、逐进程超时、命令及输出保留；失败不删现场。最后仍强制原语言字典正例，当前 Windows 预验在 M1 报 has /name 失败，不能签收整包，最终双平台证据见仓库验收矩阵。</p>
++    <pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/json.patch/test/check.ps1
++bash release/linux_x64/extlibs/json.patch/test/check.sh</code></pre>
++    <p>在仓库根目录运行，需 GCC 和 Python 3。门禁覆盖 C/XLang 双语范例、计长指针所有权和注入分配失败、实际生成的 C 原型，以及 XLang 字典和补丁数组字面量的 JIT/AOT；Linux 另启用 ASan、UBSan 和泄漏检查。</p>
+diff --git a/examples/pointer_text_c.c b/examples/pointer_text_c.c
+new file mode 100644
+--- /dev/null
++++ b/examples/pointer_text_c.c
+@@ -0,0 +1,32 @@
++#include "../json_patch_native.c"
++
++int main(void)
++{
++    char* pointer = NULL;
++    size_t size = 0u;
++    xvalue* document = NULL;
++    xvalue* result = NULL;
++    int64 value = 0;
++    bool ok = false;
++
++    if (xjsonpatch_encode_pointer_text(XRT_STR_LITERAL("a/b~"), &pointer, &size) != 0 ||
++        size != 7u || memcmp(pointer, "/a~1b~0", 7u) != 0) goto done;
++    printf("pointer: %s\n", pointer);
++    xrtFree(pointer);
++    pointer = NULL;
++
++    // C 也用实际长度访问嵌入 NUL 的键；不对它调用 strlen。
++    document = xrtValueObject();
++    if (!document || !xrtValueObjectSetNew(document, XRT_STR_LITERAL("a\0汉"), xrtValueInt(42)) ||
++        xjsonpatch_encode_pointer_text(XRT_STR_LITERAL("a\0汉"), &pointer, &size) != 0 ||
++        size != 6u) goto done;
++    result = xjsonpatch_get_len(document, pointer, size);
++    ok = xrtValueGetInt(result, &value) && value == 42;
++
++done:
++    xrtValueRelease(result);
++    xrtValueRelease(document);
++    xrtFree(pointer);
++    if (ok) puts("embedded NUL key: 42");
++    return ok ? 0 : 1;
++}
+diff --git a/examples/pointer_text.xl b/examples/pointer_text.xl
+new file mode 100644
+--- /dev/null
++++ b/examples/pointer_text.xl
+@@ -0,0 +1,15 @@
++import json.patch
++
++func main(...) as int
++    // 编码的是单个键；斜线和波浪号不是路径分隔符。
++    string pointer = json.patch.encodePointer("a/b~")
++    assert pointer == "/a~1b~0"
++    println("pointer: " + pointer)
++
++    string key = "a\0汉"
++    var value = {"a\0汉": 42}
++    string counted = json.patch.encodePointer(key)
++    assert string.byteLen(counted) == 6 and json.patch.get(value, counted) == 42
++    println("embedded NUL key: 42")
++    return 0
++end
+diff --git a/examples/README.md b/examples/README.md
+new file mode 100644
+--- /dev/null
++++ b/examples/README.md
+@@ -0,0 +1,17 @@
++# JSON Patch 双语范例
++
++从包含 `xl` 和 `extlibs/json.patch` 的发行目录运行：
++
++```text
++xl run extlibs/json.patch/examples/pointer_text.xl
++xl run extlibs/json.patch/examples/pointer_text_c.c
++```
++
++两份都输出 `pointer: /a~1b~0` 和 `embedded NUL key: 42`。
++C 通过返回的长度访问路径并用 `xrtFree` 释放缓冲；XLang 自动
++接管。范例无外部输入，不读写文件；也可以分别用 `xl build` 构建。
++
++- `basic.xl` / `basic_c.c`：常用定位、编码和补丁。
++- `workflow.xl` / `workflow_c.c`：校验条件后修改独立文档。
++- `relocate.xl` / `relocate_c.c`：移动对象与数组内容。
++- `guarded_update.xl` / `guarded_update_c.c`：失败后的输入不变合同。
+diff --git a/include/json_patch.h b/include/json_patch.h
+--- a/include/json_patch.h
++++ b/include/json_patch.h
+@@ -34,0 +35,3 @@ void* xjsonpatch_encode_pointer_len(const char* key, size_t size);
++/* 计长输出可含内嵌 NUL。终止 NUL 不计入长度，结果用 xrtFree 释放。
++ * 成功返回 0，失败返回 -1 并清空输出。空视图表示空键。 */
++int xjsonpatch_encode_pointer_text(xstrview key, char** text, size_t* size);
+diff --git a/json_patch_native.c b/json_patch_native.c
+--- a/json_patch_native.c
++++ b/json_patch_native.c
+@@ -27 +27 @@
+-#include "xrt.h"
++#include "include/json_patch.h"
+@@ -807,0 +808,13 @@ void *xjsonpatch_encode_pointer_len(const char *key, size_t size) {
++int xjsonpatch_encode_pointer_text(xstrview key, char **text, size_t *size) {
++    xrtClearError();
++    if (text != NULL) *text = NULL;
++    if (size != NULL) *size = 0u;
++    if (text == NULL || size == NULL) {
++        xjp_error("pointer encoding requires text and length outputs");
++        return -1;
++    }
++    if (key.Data == NULL && key.Size == 0u) key.Data = "";
++    *text = xjp_encode_pointer(key, size);
++    return *text != NULL ? 0 : -1;
++}
++
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -3 +3,19 @@
+-## 当前状态（2026-11-02）
++## 计长指针编码
++
++`encodePointer(key)` 按原始 UTF-8 字节长度编码一个键段，处理
++`~`、`/`、空键和内嵌 NUL。返回值直接接管同一份 XRT 编码缓冲，
++不先包装成 `var`；不再复制编码结果或用 NUL 扫描长度。
++仍校验 UTF-8，解码后的单个键段最多 255 字节。
++
++C 的 `xjsonpatch_encode_pointer_text(xstrview, char **, size_t *)`
++与之共用编码实现。成功返回 0，末尾 NUL 不计入长度，结果使用
++`xrtFree`；失败为 -1 且可用的两个输出槽清零。含 NUL 的路径
++用 `xjsonpatch_get_len` 等计长入口，不调用 `strlen`。
++既有 XLang 签名和 C API 保持不变。
++
++[双语范例](examples/README.md)可直接用 `xl run` 或 `xl build`。
++仓库完整门禁分别是
++`release/win_x64/extlibs/json.patch/test/check.ps1` 和
++`release/linux_x64/extlibs/json.patch/test/check.sh`。
++
++## 历史验收（2026-11-02）
+@@ -29,2 +47,2 @@ golden展示1与1.0的数值条件、布尔不是0、旧版本条件拒绝、快
+-release/xl.exe run release/extlibs/json.patch/examples/guarded_update.xl
+-release/xl.exe run release/extlibs/json.patch/examples/guarded_update_c.c
++release/win_x64/xl.exe run release/win_x64/extlibs/json.patch/examples/guarded_update.xl
++release/win_x64/xl.exe run release/win_x64/extlibs/json.patch/examples/guarded_update_c.c
+@@ -33 +51 @@ release/xl.exe run release/extlibs/json.patch/examples/guarded_update_c.c
+-Linux将 `xl.exe` 换为 `xl`。这里的test只保护单次快照转换，不是对
++Linux 将两个 `win_x64` 路径段换为 `linux_x64`，并将 `xl.exe` 换为 `xl`。这里的test只保护单次快照转换，不是对
+@@ -129 +147,2 @@ assert json.patch.get(old, "/values/1") == 2
+-  当前原语言字典正例先在 M1 失败，不能把历史缺符号当作本轮结果。
++  现行门禁同时执行原字典正例和 `test/aot_core.xl`，不再用后者
++  替代字面量投影验收。
+@@ -145 +164 @@ python -m pip install --no-compile --no-deps --target build/test/json_patch_orac
+-powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/json.patch/test/check_oracle.ps1
++powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/json.patch/test/check_oracle.ps1
+@@ -171,2 +190,2 @@ Linux ASan/UBSan 和 XLang JIT 已通过。
+-两组范例均保留在 Windows/Linux 包门禁中逐字对照；但当前会在前面的
+-原语言字典正例M1处停止，不能把旧双语通过记录当本轮通过。默认Linux
++两组范例均保留在 Windows/Linux 包门禁中逐字对照；原语言字典
++正例也必须通过。默认 Linux
+@@ -177 +196 @@ Linux ASan/UBSan 和 XLang JIT 已通过。
+-从仓库根目录运行（不带原 `` 前缀）：
++从仓库根目录运行：
+@@ -183,4 +202,4 @@ Linux ASan/UBSan 和 XLang JIT 已通过。
+-./release/xl.exe run release/extlibs/json.patch/examples/basic_c.c
+-./release/xl.exe run release/extlibs/json.patch/examples/workflow_c.c
+-powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/json.patch/test/check.ps1
+-bash release/extlibs/json.patch/test/check.sh
++./release/win_x64/xl.exe run release/win_x64/extlibs/json.patch/examples/basic_c.c
++./release/win_x64/xl.exe run release/win_x64/extlibs/json.patch/examples/workflow_c.c
++powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/json.patch/test/check.ps1
++bash release/linux_x64/extlibs/json.patch/test/check.sh
+diff --git a/src/json_patch.xl b/src/json_patch.xl
+--- a/src/json_patch.xl
++++ b/src/json_patch.xl
+@@ -9 +9 @@ extern "xjsonpatch_remove_value" func __jsonpatch_remove(var doc, var pointer) a
+-extern "xjsonpatch_encode_pointer_value" func __jsonpatch_encode_pointer(var key) as var
++extern "xjsonpatch_encode_pointer_text" @header("json_patch.h") @no_raise @c_text_view(0) @c_output_text(1,2,"char*","size_t","xrt",0) func __jsonpatch_encode_pointer(string key) as string
+@@ -67,5 +67 @@ export func encodePointer(string key) as string
+-    var result = __jsonpatch_encode_pointer(__json_patch_wire_data(key))
+-    if __jsonpatch_has_error() then
+-        throw ValueError "json.patch: pointer key is invalid"
+-    end
+-    return string(result)
++    return __jsonpatch_encode_pointer(key)
+diff --git a/test/check_oracle.ps1 b/test/check_oracle.ps1
+--- a/test/check_oracle.ps1
++++ b/test/check_oracle.ps1
+@@ -2 +2,2 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
++$pkg = 'release/win_x64/extlibs/json.patch'
+@@ -13 +14 @@ try {
+-        '-Ilib/xrt', '-I', 'release/extlibs/json.patch/include')
++        '-Ilib/xrt', '-I', "$pkg/include")
+@@ -15 +16 @@ try {
+-    & $gcc @flags -c release/extlibs/json.patch/test/xrt_runtime.c -o $runtime
++    & $gcc @flags -c "$pkg/test/xrt_runtime.c" -o $runtime
+@@ -18,2 +19,2 @@ try {
+-    & $gcc @flags release/extlibs/json.patch/json_patch_native.c `
+-        release/extlibs/json.patch/test/oracle_cases.c $runtime `
++    & $gcc @flags "$pkg/json_patch_native.c" `
++        "$pkg/test/oracle_cases.c" $runtime `
+@@ -22 +23 @@ try {
+-    & $python release/extlibs/json.patch/test/oracle.py $program
++    & $python "$pkg/test/oracle.py" $program
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -3,2 +3,3 @@ $ErrorActionPreference='Stop'
+-$root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
+-$pkg=Join-Path $root 'release/extlibs/json.patch'
++$root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
++$release='release/win_x64'
++$pkg=Join-Path $root "$release/extlibs/json.patch"
+@@ -13 +14 @@ $python=(Get-Command python -CommandType Application -ErrorAction Stop|Select-Ob
+-$xl=Join-Path $root 'release/xl.exe'
++$xl=Join-Path $root "$release/xl.exe"
+@@ -16,2 +17,2 @@ $checks=[Collections.Generic.List[object]]::new();$hashes=[ordered]@{}
+-$environment=@{PYTHONDONTWRITEBYTECODE='1';XLANG_PACKAGE_PATH=Join-Path $root 'release/extlibs'}
+-$flags=@('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/extlibs/json.patch/include')
++$environment=@{PYTHONDONTWRITEBYTECODE='1';XLANG_PACKAGE_PATH=Join-Path $root "$release/extlibs"}
++$flags=@('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt',"-I$release/extlibs/json.patch/include")
+@@ -21,4 +22,4 @@ function InputPaths {
+-    Get-ChildItem -LiteralPath $pkg,(Join-Path $root 'release/include') -Recurse -File|ForEach-Object FullName
+-    foreach($p in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/xl.exe','release/xl.dll','release/xlc.dll',
+-        'tools/extlib_smoke_process.ps1','tools/xlir_native_process.ps1','test/cases/extlib_json_patch.xl',
+-        'release/examples/extlibs/json_patch.xl')){Join-Path $root $p}
++    Get-ChildItem -LiteralPath $pkg,(Join-Path $root "$release/include") -Recurse -File|ForEach-Object FullName
++    foreach($p in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h',"$release/xl.exe","$release/xl.dll","$release/xlc.dll",
++        'tools/extlib_smoke_process.ps1','tools/xlir_native_process.ps1','test/cases/extlib_json_patch.xl','dev/extlib_blockers/json_patch_source_var_array.xl',
++        "$release/examples/extlibs/data_format/json_patch.xl")){Join-Path $root $p}
+@@ -46,2 +47,2 @@ try {
+-    $native='release/extlibs/json.patch/json_patch_native.c'
+-    $null=Run 'public header' $compiler ($flags+@('-x','c','-fsyntax-only','release/extlibs/json.patch/include/json_patch.h'))
++    $native="$release/extlibs/json.patch/json_patch_native.c"
++    $null=Run 'public header' $compiler ($flags+@('-x','c','-fsyntax-only',"$release/extlibs/json.patch/include/json_patch.h"))
+@@ -50 +51 @@ try {
+-    $null=Run 'manifest-only build' $compiler ($flags+$modules+@('-DXRT_IMPLEMENTATION','release/extlibs/json.patch/test/manifest_probe.c')+$links+@('-o',$minimal))
++    $null=Run 'manifest-only build' $compiler ($flags+$modules+@('-DXRT_IMPLEMENTATION',"$release/extlibs/json.patch/test/manifest_probe.c")+$links+@('-o',$minimal))
+@@ -53,3 +54,6 @@ try {
+-    $null=Run 'selected XRT compile' $compiler ($flags+@('-c','release/extlibs/json.patch/test/xrt_runtime.c','-o',$runtime))
+-    $semanticSource='release/extlibs/json.patch/test/semantic_oracle_cli.c'
+-    $semanticScript='release/extlibs/json.patch/test/semantic_oracle.py'
++    $null=Run 'selected XRT compile' $compiler ($flags+@('-c',"$release/extlibs/json.patch/test/xrt_runtime.c",'-o',$runtime))
++    $owned=Join-Path $work 'owned_pointer.exe'
++    $null=Run 'counted pointer C compile' $compiler ($flags+@("$release/extlibs/json.patch/test/owned_pointer_c.c",$runtime)+$links+@('-o',$owned))
++    if((Run 'counted pointer C ownership' $owned @()) -cne 'json.patch C owned pointer: PASS'){throw 'C pointer ownership differs'}
++    $semanticSource="$release/extlibs/json.patch/test/semantic_oracle_cli.c"
++    $semanticScript="$release/extlibs/json.patch/test/semantic_oracle.py"
+@@ -66 +70 @@ try {
+-    $null=Run 'original C compile' $compiler ($flags+@($native,'release/extlibs/json.patch/test/test_boundaries.c',$runtime)+$links+@('-o',$legacy))
++    $null=Run 'original C compile' $compiler ($flags+@($native,"$release/extlibs/json.patch/test/test_boundaries.c",$runtime)+$links+@('-o',$legacy))
+@@ -69,2 +73,2 @@ try {
+-    $null=Run 'optional oracle runner compile' $compiler ($flags+@($native,'release/extlibs/json.patch/test/oracle_cases.c',$runtime)+$links+@('-o',$oracle))
+-    $source='release/extlibs/json.patch/test/move_ownership_c.c';$move=Join-Path $work 'move.exe'
++    $null=Run 'optional oracle runner compile' $compiler ($flags+@($native,"$release/extlibs/json.patch/test/oracle_cases.c",$runtime)+$links+@('-o',$oracle))
++    $source="$release/extlibs/json.patch/test/move_ownership_c.c";$move=Join-Path $work 'move.exe'
+@@ -80,2 +84,2 @@ try {
+-    foreach($name in @('basic','workflow','relocate','guarded_update')){
+-        $input="release/extlibs/json.patch/examples/${name}_c.c";$target=Join-Path $work ($name+'.exe')
++    foreach($name in @('basic','workflow','relocate','guarded_update','pointer_text')){
++        $input="$release/extlibs/json.patch/examples/${name}_c.c";$target=Join-Path $work ($name+'.exe')
+@@ -87 +91 @@ try {
+-    $language='release/extlibs/json.patch/examples/relocate.xl'
++    $language="$release/extlibs/json.patch/examples/relocate.xl"
+@@ -89 +93 @@ try {
+-    if($goldens['release/extlibs/json.patch/examples/relocate_c.c'] -cne $golden -or
++    if($goldens["$release/extlibs/json.patch/examples/relocate_c.c"] -cne $golden -or
+@@ -92 +96 @@ try {
+-    $guarded='release/extlibs/json.patch/examples/guarded_update.xl'
++    $guarded="$release/extlibs/json.patch/examples/guarded_update.xl"
+@@ -94 +98 @@ try {
+-    if($goldens['release/extlibs/json.patch/examples/guarded_update_c.c'] -cne $guardGolden -or
++    if($goldens["$release/extlibs/json.patch/examples/guarded_update_c.c"] -cne $guardGolden -or
+@@ -97 +101,6 @@ try {
+-    $probe=Join-Path $work 'probe.c';$null=Run 'complete cgen' $xl @('cgen',$language,'--emit',$probe)
++    $pointerExample="$release/extlibs/json.patch/examples/pointer_text.xl"
++    $pointerExpected="pointer: /a~1b~0`nembedded NUL key: 42"
++    if($goldens["$release/extlibs/json.patch/examples/pointer_text_c.c"] -cne $pointerExpected -or
++        (Run 'counted pointer XLang golden' $xl @('run',$pointerExample)) -cne $pointerExpected){throw 'Pointer golden differs'}
++    $goldens[$pointerExample]=$pointerExpected
++    $probe=Join-Path $work 'probe.c';$null=Run 'complete cgen' $xl @('cgen','test/cases/extlib_json_patch.xl','--emit',$probe)
+@@ -102 +111,6 @@ try {
+-    if($decls.Count -ne 8 -or @(Compare-Object $names $actual).Count){throw 'Incomplete actual prototypes'}
++    $names=@($names|Where-Object{$_ -ne 'xjsonpatch_encode_pointer_text'})
++    if($decls.Count -ne 7 -or @(Compare-Object $names $actual).Count -or
++        !$text.Contains('XLIR_NATIVE_IS_FUNCTION(&xjsonpatch_encode_pointer_text, int (*)(xstrview, char**, size_t*))') -or
++        !$text.Contains('xl6COutputTextTakeV1(native_raw.e0,(uint64_t)native_raw.e1')){
++        throw 'Incomplete generated ABI or counted ownership'
++    }
+@@ -105 +119 @@ try {
+-    $null=Run 'eight actual prototypes' $compiler ($flags+@('-fsyntax-only',$abi))
++    $null=Run 'seven extern prototypes and checked counted ABI' $compiler ($flags+@('-fsyntax-only',$abi))
+@@ -107,3 +121,4 @@ try {
+-        foreach($input in @($source,$language,'release/extlibs/json.patch/examples/basic_c.c',
+-            'release/extlibs/json.patch/examples/workflow_c.c','release/extlibs/json.patch/examples/relocate_c.c',
+-            $guarded,'release/extlibs/json.patch/examples/guarded_update_c.c')){
++        foreach($input in @($source,$language,"$release/extlibs/json.patch/examples/basic_c.c",
++            "$release/extlibs/json.patch/examples/workflow_c.c","$release/extlibs/json.patch/examples/relocate_c.c",
++            $guarded,"$release/extlibs/json.patch/examples/guarded_update_c.c",$pointerExample,
++            "$release/extlibs/json.patch/examples/pointer_text_c.c")){
+@@ -119,4 +134,6 @@ try {
+-    foreach($input in @('test/cases/extlib_json_patch.xl','release/extlibs/json.patch/test/boundaries.xl',
+-        'release/extlibs/json.patch/test/allocations.xl','release/extlibs/json.patch/test/aot_core.xl',
+-        'release/extlibs/json.patch/examples/basic.xl','release/extlibs/json.patch/examples/workflow.xl',
+-        'release/examples/extlibs/json_patch.xl')){
++    foreach($input in @('test/cases/extlib_json_patch.xl',"$release/extlibs/json.patch/test/boundaries.xl",
++        "$release/extlibs/json.patch/test/allocations.xl","$release/extlibs/json.patch/test/aot_core.xl",
++        "$release/extlibs/json.patch/test/owned_pointer.xl","$release/extlibs/json.patch/test/var_bridge_repro.xl",
++        'dev/extlib_blockers/json_patch_source_var_array.xl',
++        "$release/extlibs/json.patch/examples/basic.xl","$release/extlibs/json.patch/examples/workflow.xl",
++        "$release/examples/extlibs/data_format/json_patch.xl")){
+@@ -124,2 +141,2 @@ try {
+-        if($input -like '*/examples/basic.xl' -and $output -cne $goldens['release/extlibs/json.patch/examples/basic_c.c']){throw 'Complete basic differs'}
+-        if($input -like '*/examples/workflow.xl' -and $output -cne $goldens['release/extlibs/json.patch/examples/workflow_c.c']){throw 'Complete workflow differs'}
++        if($input -like '*/examples/basic.xl' -and $output -cne $goldens["$release/extlibs/json.patch/examples/basic_c.c"]){throw 'Complete basic differs'}
++        if($input -like '*/examples/workflow.xl' -and $output -cne $goldens["$release/extlibs/json.patch/examples/workflow_c.c"]){throw 'Complete workflow differs'}
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -3 +3,2 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
++release=release/linux_x64
+@@ -9,2 +10,2 @@ input_paths() {
+-    find release/extlibs/json.patch release/include -type f -print0
+-    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so test/cases/extlib_json_patch.xl release/examples/extlibs/json_patch.xl
++    find $release/extlibs/json.patch $release/include -type f -print0
++    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h $release/xl $release/libxl.so $release/libxlc.so test/cases/extlib_json_patch.xl dev/extlib_blockers/json_patch_source_var_array.xl $release/examples/extlibs/data_format/json_patch.xl
+@@ -40 +41 @@ run 10 "$cc" --version > "$work/compiler.txt"
+-run 10 "$python" -c 'import json,sys; p=json.load(open("release/extlibs/json.patch/xlang.package.json")); assert sorted(p["artifact"]["xrtModules"]) == ["XRT_MODULE_UNICODE","XRT_MODULE_VALUE_GRAPH"]; print(sys.version)'
++run 10 "$python" -c 'import json,sys; p=json.load(open(sys.argv[1])); assert sorted(p["artifact"]["xrtModules"]) == ["XRT_MODULE_UNICODE","XRT_MODULE_VALUE_GRAPH"]; print(sys.version)' "$release/extlibs/json.patch/xlang.package.json"
+@@ -42,2 +43,2 @@ export ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1
+-export XLANG_PACKAGE_PATH="$root/release/extlibs"
+-flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/extlibs/json.patch/include -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -pthread)
++export XLANG_PACKAGE_PATH="$root/$release/extlibs"
++flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt "-I$release/extlibs/json.patch/include" -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -pthread)
+@@ -45,2 +46,2 @@ compile() { run 180 "$cc" "${flags[@]}" "$@"; }
+-native=release/extlibs/json.patch/json_patch_native.c
+-compile -x c -fsyntax-only release/extlibs/json.patch/include/json_patch.h
++native=$release/extlibs/json.patch/json_patch_native.c
++compile -x c -fsyntax-only $release/extlibs/json.patch/include/json_patch.h
+@@ -48 +49 @@ compile -DXRT_MODULE_VALUE_GRAPH -DXRT_MODULE_UNICODE -fsyntax-only "$native"
+-compile -DXRT_MODULE_VALUE_GRAPH -DXRT_MODULE_UNICODE -DXRT_IMPLEMENTATION release/extlibs/json.patch/test/manifest_probe.c -no-pie -lm -ldl -o "$work/minimal"
++compile -DXRT_MODULE_VALUE_GRAPH -DXRT_MODULE_UNICODE -DXRT_IMPLEMENTATION $release/extlibs/json.patch/test/manifest_probe.c -no-pie -lm -ldl -o "$work/minimal"
+@@ -50,3 +51,6 @@ run 120 "$work/minimal"
+-compile -c release/extlibs/json.patch/test/xrt_runtime.c -o "$work/runtime.o"
+-semantic=release/extlibs/json.patch/test/semantic_oracle_cli.c
+-semantic_script=release/extlibs/json.patch/test/semantic_oracle.py
++compile -c $release/extlibs/json.patch/test/xrt_runtime.c -o "$work/runtime.o"
++compile $release/extlibs/json.patch/test/owned_pointer_c.c "$work/runtime.o" -no-pie -lm -ldl -o "$work/owned-pointer"
++run 120 "$work/owned-pointer" > "$work/owned-pointer.txt"
++grep -Fx 'json.patch C owned pointer: PASS' "$work/owned-pointer.txt"
++semantic=$release/extlibs/json.patch/test/semantic_oracle_cli.c
++semantic_script=$release/extlibs/json.patch/test/semantic_oracle.py
+@@ -55,2 +59,2 @@ run 150 "$python" -B "$semantic_script" --cli "$work/semantic"
+-run 150 "$python" -B "$semantic_script" --xl ./release/xl --source "$semantic"
+-run 120 ./release/xl build "$semantic" -o "$work/semantic-aot"
++run 150 "$python" -B "$semantic_script" --xl "$release/xl" --source "$semantic"
++run 120 "$release/xl" build "$semantic" -o "$work/semantic-aot"
+@@ -58 +62 @@ run 150 "$python" -B "$semantic_script" --cli "$work/semantic-aot"
+-compile "$native" release/extlibs/json.patch/test/test_boundaries.c "$work/runtime.o" -no-pie -lm -ldl -o "$work/boundaries"
++compile "$native" $release/extlibs/json.patch/test/test_boundaries.c "$work/runtime.o" -no-pie -lm -ldl -o "$work/boundaries"
+@@ -60,2 +64,2 @@ run 120 "$work/boundaries"
+-compile "$native" release/extlibs/json.patch/test/oracle_cases.c "$work/runtime.o" -no-pie -lm -ldl -o "$work/oracle"
+-source=release/extlibs/json.patch/test/move_ownership_c.c
++compile "$native" $release/extlibs/json.patch/test/oracle_cases.c "$work/runtime.o" -no-pie -lm -ldl -o "$work/oracle"
++source=$release/extlibs/json.patch/test/move_ownership_c.c
+@@ -68,4 +72,4 @@ test "$(wc -l < "$work/gcc-costs.tsv")" -eq 12
+-run 120 ./release/xl run "$source" > "$work/direct.txt"; diff -u "$work/move.expected" "$work/direct.txt"
+-run 120 ./release/xl run "$source" -- --costs > "$work/tcc-costs.tsv"; cmp "$work/gcc-costs.tsv" "$work/tcc-costs.tsv"
+-for name in basic workflow relocate guarded_update; do
+-    input="release/extlibs/json.patch/examples/${name}_c.c"
++run 120 "$release/xl" run "$source" > "$work/direct.txt"; diff -u "$work/move.expected" "$work/direct.txt"
++run 120 "$release/xl" run "$source" -- --costs > "$work/tcc-costs.tsv"; cmp "$work/gcc-costs.tsv" "$work/tcc-costs.tsv"
++for name in basic workflow relocate guarded_update pointer_text; do
++    input="$release/extlibs/json.patch/examples/${name}_c.c"
+@@ -74 +78 @@ for name in basic workflow relocate guarded_update; do
+-    run 90 ./release/xl run "$input" > "$work/$name.direct.txt"; diff -u "$work/$name.c.txt" "$work/$name.direct.txt"
++    run 90 "$release/xl" run "$input" > "$work/$name.direct.txt"; diff -u "$work/$name.c.txt" "$work/$name.direct.txt"
+@@ -76,2 +80,2 @@ done
+-language=release/extlibs/json.patch/examples/relocate.xl
+-sed 's/\r$//' release/extlibs/json.patch/examples/relocate.expected.txt > "$work/relocate.expected"
++language=$release/extlibs/json.patch/examples/relocate.xl
++sed 's/\r$//' $release/extlibs/json.patch/examples/relocate.expected.txt > "$work/relocate.expected"
+@@ -79,3 +83,3 @@ diff -u "$work/relocate.expected" "$work/relocate.c.txt"
+-run 90 ./release/xl run "$language" > "$work/relocate.xl.txt"; diff -u "$work/relocate.expected" "$work/relocate.xl.txt"
+-guarded=release/extlibs/json.patch/examples/guarded_update.xl
+-sed 's/\r$//' release/extlibs/json.patch/examples/guarded_update.expected.txt > "$work/guarded.expected"
++run 90 "$release/xl" run "$language" > "$work/relocate.xl.txt"; diff -u "$work/relocate.expected" "$work/relocate.xl.txt"
++guarded=$release/extlibs/json.patch/examples/guarded_update.xl
++sed 's/\r$//' $release/extlibs/json.patch/examples/guarded_update.expected.txt > "$work/guarded.expected"
+@@ -83 +87 @@ diff -u "$work/guarded.expected" "$work/guarded_update.c.txt"
+-run 90 ./release/xl run "$guarded" > "$work/guarded.xl.txt"
++run 90 "$release/xl" run "$guarded" > "$work/guarded.xl.txt"
+@@ -85 +89,6 @@ diff -u "$work/guarded.expected" "$work/guarded.xl.txt"
+-run 90 ./release/xl cgen "$language" --emit "$work/probe.c"
++pointer=$release/extlibs/json.patch/examples/pointer_text.xl
++printf 'pointer: /a~1b~0\nembedded NUL key: 42\n' > "$work/pointer.expected"
++diff -u "$work/pointer.expected" "$work/pointer_text.c.txt"
++run 90 "$release/xl" run "$pointer" > "$work/pointer.xl.txt"
++diff -u "$work/pointer.expected" "$work/pointer.xl.txt"
++run 90 "$release/xl" cgen test/cases/extlib_json_patch.xl --emit "$work/probe.c"
+@@ -88,2 +97,4 @@ grep -oE 'xjsonpatch_[a-z_]+[(]' "$work/abi.decls" | tr -d '(' | sort -u > "$wor
+-sed -nE 's/^extern "(xjsonpatch_[a-z_]+)".*/\1/p' release/extlibs/json.patch/src/json_patch.xl | sort -u > "$work/abi.expected"
+-test "$(wc -l < "$work/abi.decls")" -eq 8; diff -u "$work/abi.expected" "$work/abi.actual"
++sed -nE 's/^extern "(xjsonpatch_[a-z_]+)".*/\1/p' $release/extlibs/json.patch/src/json_patch.xl | grep -Fxv 'xjsonpatch_encode_pointer_text' | sort -u > "$work/abi.expected"
++grep -Fq 'XLIR_NATIVE_IS_FUNCTION(&xjsonpatch_encode_pointer_text, int (*)(xstrview, char**, size_t*))' "$work/probe.c"
++grep -Fq 'xl6COutputTextTakeV1(native_raw.e0,(uint64_t)native_raw.e1' "$work/probe.c"
++test "$(wc -l < "$work/abi.decls")" -eq 7; diff -u "$work/abi.expected" "$work/abi.actual"
+@@ -93 +104 @@ index=0
+-for input in "$source" "$language" release/extlibs/json.patch/examples/basic_c.c release/extlibs/json.patch/examples/workflow_c.c release/extlibs/json.patch/examples/relocate_c.c "$guarded" release/extlibs/json.patch/examples/guarded_update_c.c; do
++for input in "$source" "$language" $release/extlibs/json.patch/examples/basic_c.c $release/extlibs/json.patch/examples/workflow_c.c $release/extlibs/json.patch/examples/relocate_c.c "$guarded" $release/extlibs/json.patch/examples/guarded_update_c.c "$pointer" $release/extlibs/json.patch/examples/pointer_text_c.c; do
+@@ -95 +106 @@ for input in "$source" "$language" release/extlibs/json.patch/examples/basic_c.c
+-    run 120 ./release/xl build "$input" -o "$binary"; run 90 "$binary" > "$work/aot-$index.txt"
++    run 120 "$release/xl" build "$input" -o "$binary"; run 90 "$binary" > "$work/aot-$index.txt"
+@@ -99,0 +111 @@ for input in "$source" "$language" release/extlibs/json.patch/examples/basic_c.c
++        */pointer_text.xl|*/pointer_text_c.c) diff -u "$work/pointer.expected" "$work/aot-$index.txt" ;;
+@@ -105,3 +117,4 @@ done
+-for input in test/cases/extlib_json_patch.xl release/extlibs/json.patch/test/boundaries.xl release/extlibs/json.patch/test/allocations.xl \
+-    release/extlibs/json.patch/test/aot_core.xl release/extlibs/json.patch/examples/basic.xl release/extlibs/json.patch/examples/workflow.xl release/examples/extlibs/json_patch.xl; do
+-    run 120 ./release/xl run "$input" > "$work/complete.txt"
++for input in test/cases/extlib_json_patch.xl $release/extlibs/json.patch/test/boundaries.xl $release/extlibs/json.patch/test/allocations.xl \
++    $release/extlibs/json.patch/test/aot_core.xl $release/extlibs/json.patch/test/owned_pointer.xl $release/extlibs/json.patch/test/var_bridge_repro.xl \
++    dev/extlib_blockers/json_patch_source_var_array.xl $release/extlibs/json.patch/examples/basic.xl $release/extlibs/json.patch/examples/workflow.xl $release/examples/extlibs/data_format/json_patch.xl; do
++    run 120 "$release/xl" run "$input" > "$work/complete.txt"
+@@ -110 +123 @@ for input in test/cases/extlib_json_patch.xl release/extlibs/json.patch/test/bou
+-    run 120 ./release/xl build "$input" -o "$work/complete"; run 90 "$work/complete"
++    run 120 "$release/xl" build "$input" -o "$work/complete"; run 90 "$work/complete"
+diff --git a/test/owned_pointer_c.c b/test/owned_pointer_c.c
+new file mode 100644
+--- /dev/null
++++ b/test/owned_pointer_c.c
+@@ -0,0 +1,49 @@
++#define XRT_MODULE_MEMORY_DEBUG
++#include "../json_patch_native.c"
++
++#define CHECK(test) do { if (!(test)) { fputs(#test "\n", stderr); goto done; } } while (0)
++
++int main(void)
++{
++    char* output = NULL;
++    size_t size = 5u;
++    char key[256];
++    bool triggered;
++    int result = 1;
++    int status;
++    memset(key, '~', sizeof(key));
++
++    CHECK(xrtMemDebugFailAfter(0));
++    status = xjsonpatch_encode_pointer_text(XRT_STR_LITERAL("x"), &output, &size);
++    triggered = xrtMemDebugFailTriggered();
++    xrtMemDebugFailClear();
++    CHECK(status == -1 && triggered && output == NULL && size == 0u);
++    CHECK(xrtGetError() && xrtErrorKind(xrtGetError()) == XERR_MEMORY);
++
++    CHECK(xrtMemDebugFailAfter(1));
++    status = xjsonpatch_encode_pointer_text(XRT_STR_LITERAL("a/~\0汉"), &output, &size);
++    triggered = xrtMemDebugFailTriggered();
++    xrtMemDebugFailClear();
++    CHECK(status == 0 && !triggered && size == 10u &&
++        memcmp(output, "/a~1~0\0汉", size) == 0 && output[size] == 0);
++    xrtFree(output);
++    output = NULL;
++
++    CHECK(xjsonpatch_encode_pointer_text((xstrview){key, 255u}, &output, &size) == 0);
++    CHECK(size == 511u && output[509] == '~' && output[510] == '0' && output[511] == 0);
++    xrtFree(output);
++    output = NULL;
++    CHECK(xjsonpatch_encode_pointer_text((xstrview){key, 256u}, &output, &size) == -1);
++    CHECK(output == NULL && size == 0u);
++    CHECK(xjsonpatch_encode_pointer_text(XRT_STR_LITERAL("\xff"), &output, &size) == -1);
++    CHECK(output == NULL && size == 0u);
++    CHECK(xjsonpatch_encode_pointer_text((xstrview){NULL, 0u}, &output, &size) == 0);
++    CHECK(size == 1u && output[0] == '/' && output[1] == 0 && xrtGetError() == NULL);
++    result = 0;
++
++done:
++    xrtMemDebugFailClear();
++    xrtFree(output);
++    if (result == 0) puts("json.patch C owned pointer: PASS");
++    return result;
++}
+diff --git a/test/owned_pointer.xl b/test/owned_pointer.xl
+new file mode 100644
+--- /dev/null
++++ b/test/owned_pointer.xl
+@@ -0,0 +1,31 @@
++import json.patch
++
++extern "xrtMemDebugFailAfter" func failAfter(uint64 budget) as c_bool
++extern "xrtMemDebugFailTriggered" func failTriggered() as c_bool
++extern "xrtMemDebugFailClear" func failClear()
++
++func main(...) as int
++    string key = "a/~\0汉"
++    string pointer
++    bool triggered = false
++    assert failAfter(1)
++    try
++        pointer = json.patch.encodePointer(key)
++        triggered = failTriggered()
++    finally
++        failClear()
++    end
++    assert not triggered and pointer == "/a~1~0\0汉"
++    assert string.byteLen(pointer) == 10
++    assert json.patch.encodePointer("") == "/"
++
++    bool rejected = false
++    try
++        json.patch.encodePointer(string.repeat("x", 256))
++    catch ValueError error
++        rejected = true
++    end
++    assert rejected
++    println("json.patch owned pointer: PASS")
++    return 0
++end

@@ -1,6 +1,14 @@
 # json.patch 与当前源码版 array/var ABI 不一致
 
-## 复现
+## 发布复验（2026-12-03）
+
+Windows 已部署编译器配合原包时，本页最小源已通过 JIT；候选整包
+验收中，Windows/Linux 又通过完全相同的源、原中央用例和字典最小源
+的 JIT 与 AOT。不改 `apply` 的输入合同或投影，不用重写用例绕过。
+只关闭本包的 M1，结果见
+[交付收据](../release-materials/provenance/json-patch-extension-runtime-20261203.json)。
+
+## 历史复现
 
 最小输入：[json_patch_source_var_array.xl](json_patch_source_var_array.xl)。
 

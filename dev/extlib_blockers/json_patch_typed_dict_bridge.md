@@ -2,6 +2,13 @@
 
 # json.patch: XLang 字典传入 C xvalue 后不能按对象访问
 
+## 发布复验（2026-12-03）
+
+Windows/Linux 完整门禁通过，中央用例与 `test/var_bridge_repro.xl`
+保留语言字面量，均通过 JIT 与 AOT。本包 M1 已关闭：没有新增私有
+容器工厂或序列化回退，`has` 继续使用既有快照。两平台报告见
+[交付收据](../release-materials/provenance/json-patch-extension-runtime-20261203.json)。
+
 ## 2026-11-02 独立语义对照后复验
 
 当前包的8133条JSON语义、C/JSON配置双语新例、八条前置独立程序、
