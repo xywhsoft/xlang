@@ -1,0 +1,458 @@
+{
+  "schema": 1,
+  "status": "performance-pending",
+  "calibrationStatus": "calibration-failed",
+  "baselineVersion": "0.110",
+  "candidateVersion": "0.136",
+  "baselineImageSha256": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+  "matchedWorkCounterPairs": 720,
+  "totalWorkCounterPairs": 720,
+  "qualification": {
+    "path": "E:/codex-test-materials/xlang-lsp-0183-small-import-phases-20261203/windows-release-calibration-resumed-v2/qualification.json",
+    "sha256": "0f4985c2bc98eceaaf2e6fb24d8c4ac4ca22f79f032d4c6648694672b66dc86c"
+  },
+  "plan": {
+    "path": "E:/codex-test-materials/xlang-lsp-0183-small-import-phases-20261203/windows-release-calibration-resumed-v2/benchmark/plan.json",
+    "sha256": "278121ca6ffc1e1ba89c7aa3bfde4a761517726e7ed5da84acff72fbdcb8060d"
+  },
+  "raw": {
+    "path": "E:/codex-test-materials/xlang-lsp-0183-small-import-phases-20261203/windows-release-calibration-resumed-v2/benchmark/result.json",
+    "sha256": "33d22cd1d103bfda40b36560a8275f4c8d3ea3acb57602dbafc1727975af3e4a"
+  },
+  "initialRun": {
+    "path": "E:/codex-test-materials/xlang-lsp-0183-small-import-phases-20261203/windows-release-calibration/qualification.json",
+    "sha256": "1073eab3a7a78c42dbd0885f95907e190a6ab52b3002f8e8e9b33f6ae36f44b7"
+  },
+  "candidateReport": {
+    "path": "E:/codex-test-materials/xlang-lsp-0182-release-matrix-20261203/candidate-report.json",
+    "sha256": "4cc91507479ea73fe7a47e261508e3d8779e7ae217cd865e9f633cb05da8e976"
+  },
+  "processes": 96,
+  "requests": 1440,
+  "resumedProcesses": 78,
+  "resumedRequests": 1170,
+  "minimumAvailableCommitGiB": 3.4019393920898438,
+  "gates": 84,
+  "failedGates": [
+    {
+      "name": "32-single-literal/cold/wireP50",
+      "actual": 178.466,
+      "limit": 135.38511,
+      "passed": false,
+      "baseline": 128.9382,
+      "candidate": 178.466,
+      "ratio": 1.05
+    },
+    {
+      "name": "32-single-literal/first/wireP50",
+      "actual": 37.9826,
+      "limit": 32.705925,
+      "passed": false,
+      "baseline": 37.9826,
+      "candidate": 31.1485,
+      "ratio": 1.05
+    },
+    {
+      "name": "32-single-literal/hot/wireP95",
+      "actual": 128.8428,
+      "limit": 89.036535,
+      "passed": false,
+      "baseline": 84.7967,
+      "candidate": 128.8428
+    },
+    {
+      "name": "32-single-literal/exact/wireP50",
+      "actual": 13.4641,
+      "limit": 9.9159,
+      "passed": false,
+      "baseline": 13.4641,
+      "candidate": 9.4159,
+      "ratio": 1.05
+    },
+    {
+      "name": "32-single-declaration/first/wireP50",
+      "actual": 82.9829,
+      "limit": 56.05782,
+      "passed": false,
+      "baseline": 82.9829,
+      "candidate": 53.3884,
+      "ratio": 1.05
+    },
+    {
+      "name": "32-single-declaration/hot/wireP50",
+      "actual": 62.2611,
+      "limit": 46.538520000000005,
+      "passed": false,
+      "baseline": 62.2611,
+      "candidate": 44.3224,
+      "ratio": 1.05
+    },
+    {
+      "name": "32-single-declaration/hot/wireP95",
+      "actual": 137.0998,
+      "limit": 103.87587,
+      "passed": false,
+      "baseline": 137.0998,
+      "candidate": 98.9294
+    },
+    {
+      "name": "32-single-declaration/hot/cpuP50",
+      "actual": 31.25,
+      "limit": 16.40625,
+      "passed": false,
+      "baseline": 31.25,
+      "candidate": 15.625
+    },
+    {
+      "name": "32-single-declaration/exact/wireP50",
+      "actual": 30.6109,
+      "limit": 7.1941,
+      "passed": false,
+      "baseline": 30.6109,
+      "candidate": 6.6941,
+      "ratio": 1.05
+    },
+    {
+      "name": "32-single-trailing-comment/cold/wireP50",
+      "actual": 244.0146,
+      "limit": 200.13577500000002,
+      "passed": false,
+      "baseline": 190.6055,
+      "candidate": 244.0146,
+      "ratio": 1.05
+    },
+    {
+      "name": "32-single-trailing-comment/first/wireP50",
+      "actual": 119.2964,
+      "limit": 87.89193,
+      "passed": false,
+      "baseline": 119.2964,
+      "candidate": 83.7066,
+      "ratio": 1.05
+    },
+    {
+      "name": "32-single-trailing-comment/exact/wireP50",
+      "actual": 57.9511,
+      "limit": 40.077765,
+      "passed": false,
+      "baseline": 57.9511,
+      "candidate": 38.1693,
+      "ratio": 1.05
+    },
+    {
+      "name": "32-imported-literal/cold/wireP50",
+      "actual": 246.2075,
+      "limit": 174.03813,
+      "passed": false,
+      "baseline": 165.7506,
+      "candidate": 246.2075,
+      "ratio": 1.05
+    },
+    {
+      "name": "32-imported-literal/first/wireP50",
+      "actual": 57.9886,
+      "limit": 39.722445,
+      "passed": false,
+      "baseline": 57.9886,
+      "candidate": 37.8309,
+      "ratio": 1.05
+    },
+    {
+      "name": "32-imported-literal/hot/wireP50",
+      "actual": 92.9446,
+      "limit": 64.235325,
+      "passed": false,
+      "baseline": 61.1765,
+      "candidate": 92.9446,
+      "ratio": 1.05
+    },
+    {
+      "name": "32-imported-literal/hot/wireP95",
+      "actual": 219.0456,
+      "limit": 210.925995,
+      "passed": false,
+      "baseline": 219.0456,
+      "candidate": 200.8819
+    },
+    {
+      "name": "32-imported-literal/exact/wireP50",
+      "actual": 12.7115,
+      "limit": 8.0653,
+      "passed": false,
+      "baseline": 7.5653,
+      "candidate": 12.7115,
+      "ratio": 1.05
+    },
+    {
+      "name": "32-imported-declaration/cold/wireP50",
+      "actual": 233.1237,
+      "limit": 147.08274,
+      "passed": false,
+      "baseline": 233.1237,
+      "candidate": 140.0788,
+      "ratio": 1.05
+    },
+    {
+      "name": "32-imported-declaration/hot/wireP50",
+      "actual": 82.1932,
+      "limit": 58.446465,
+      "passed": false,
+      "baseline": 82.1932,
+      "candidate": 55.6633,
+      "ratio": 1.05
+    },
+    {
+      "name": "32-imported-declaration/hot/wireP95",
+      "actual": 225.8189,
+      "limit": 225.29241000000002,
+      "passed": false,
+      "baseline": 225.8189,
+      "candidate": 214.5642
+    },
+    {
+      "name": "32-imported-declaration/exact/wireP50",
+      "actual": 12.3291,
+      "limit": 3.4324,
+      "passed": false,
+      "baseline": 12.3291,
+      "candidate": 2.9324,
+      "ratio": 1.05
+    },
+    {
+      "name": "32-imported-trailing-comment/cold/wireP50",
+      "actual": 148.9241,
+      "limit": 127.48176,
+      "passed": false,
+      "baseline": 121.4112,
+      "candidate": 148.9241,
+      "ratio": 1.05
+    },
+    {
+      "name": "32-imported-trailing-comment/hot/wireP50",
+      "actual": 141.5745,
+      "limit": 122.45499000000001,
+      "passed": false,
+      "baseline": 141.5745,
+      "candidate": 116.6238,
+      "ratio": 1.05
+    },
+    {
+      "name": "32-imported-trailing-comment/hot/wireP95",
+      "actual": 479.7845,
+      "limit": 371.60571,
+      "passed": false,
+      "baseline": 353.9102,
+      "candidate": 479.7845
+    },
+    {
+      "name": "32-imported-trailing-comment/exact/wireP50",
+      "actual": 6.5084,
+      "limit": 3.8018,
+      "passed": false,
+      "baseline": 3.3018,
+      "candidate": 6.5084,
+      "ratio": 1.05
+    },
+    {
+      "name": "512-single-literal/hot/wireP50",
+      "actual": 544.4937,
+      "limit": 534.24021,
+      "passed": false,
+      "baseline": 508.8002,
+      "candidate": 544.4937,
+      "ratio": 1.05
+    },
+    {
+      "name": "512-single-literal/exact/wireP50",
+      "actual": 10.368,
+      "limit": 6.5782,
+      "passed": false,
+      "baseline": 10.368,
+      "candidate": 6.0782,
+      "ratio": 1.05
+    },
+    {
+      "name": "512-single-declaration/first/wireP50",
+      "actual": 1071.1937,
+      "limit": 993.7151700000001,
+      "passed": false,
+      "baseline": 946.3954,
+      "candidate": 1071.1937,
+      "ratio": 1.05
+    },
+    {
+      "name": "512-single-declaration/hot/wireP95",
+      "actual": 1329.7148,
+      "limit": 1240.238475,
+      "passed": false,
+      "baseline": 1181.1795,
+      "candidate": 1329.7148
+    },
+    {
+      "name": "512-single-declaration/exact/wireP50",
+      "actual": 19.9096,
+      "limit": 9.0919,
+      "passed": false,
+      "baseline": 19.9096,
+      "candidate": 8.5919,
+      "ratio": 1.05
+    },
+    {
+      "name": "512-single-trailing-comment/hot/wireP50",
+      "actual": 1151.6861,
+      "limit": 1138.89237,
+      "passed": false,
+      "baseline": 1151.6861,
+      "candidate": 1084.6594,
+      "ratio": 1.05
+    },
+    {
+      "name": "512-single-trailing-comment/hot/wireP95",
+      "actual": 3144.4115,
+      "limit": 1452.6337350000001,
+      "passed": false,
+      "baseline": 3144.4115,
+      "candidate": 1383.4607
+    },
+    {
+      "name": "512-imported-literal/cold/wireP50",
+      "actual": 3300.0524,
+      "limit": 2420.32287,
+      "passed": false,
+      "baseline": 3300.0524,
+      "candidate": 2305.0694,
+      "ratio": 1.05
+    },
+    {
+      "name": "512-imported-literal/first/wireP50",
+      "actual": 1681.4952,
+      "limit": 625.162335,
+      "passed": false,
+      "baseline": 1681.4952,
+      "candidate": 595.3927,
+      "ratio": 1.05
+    },
+    {
+      "name": "512-imported-literal/hot/wireP50",
+      "actual": 1851.8799,
+      "limit": 840.525105,
+      "passed": false,
+      "baseline": 1851.8799,
+      "candidate": 800.5001,
+      "ratio": 1.05
+    },
+    {
+      "name": "512-imported-literal/hot/wireP95",
+      "actual": 3606.076,
+      "limit": 3556.8554700000004,
+      "passed": false,
+      "baseline": 3606.076,
+      "candidate": 3387.4814
+    },
+    {
+      "name": "512-imported-literal/exact/wireP50",
+      "actual": 158.8247,
+      "limit": 12.451425,
+      "passed": false,
+      "baseline": 158.8247,
+      "candidate": 11.8585,
+      "ratio": 1.05
+    },
+    {
+      "name": "512-imported-declaration/cold/wireP50",
+      "actual": 2268.0835,
+      "limit": 2184.4466700000003,
+      "passed": false,
+      "baseline": 2080.4254,
+      "candidate": 2268.0835,
+      "ratio": 1.05
+    },
+    {
+      "name": "512-imported-declaration/exact/wireP50",
+      "actual": 9.678,
+      "limit": 8.4342,
+      "passed": false,
+      "baseline": 9.678,
+      "candidate": 7.9342,
+      "ratio": 1.05
+    },
+    {
+      "name": "512-imported-trailing-comment/cold/wireP50",
+      "actual": 2312.0249,
+      "limit": 2290.9747350000002,
+      "passed": false,
+      "baseline": 2312.0249,
+      "candidate": 2181.8807,
+      "ratio": 1.05
+    },
+    {
+      "name": "512-imported-trailing-comment/first/wireP50",
+      "actual": 1198.5658,
+      "limit": 1137.66975,
+      "passed": false,
+      "baseline": 1083.495,
+      "candidate": 1198.5658,
+      "ratio": 1.05
+    },
+    {
+      "name": "512-imported-trailing-comment/hot/wireP95",
+      "actual": 1696.7569,
+      "limit": 1573.00458,
+      "passed": false,
+      "baseline": 1696.7569,
+      "candidate": 1498.0996
+    },
+    {
+      "name": "512-imported-trailing-comment/exact/wireP50",
+      "actual": 16.9263,
+      "limit": 12.520095,
+      "passed": false,
+      "baseline": 16.9263,
+      "candidate": 11.9239,
+      "ratio": 1.05
+    }
+  ],
+  "shortImportedLiteralHot": {
+    "ms": {
+      "baseline": {
+        "samples": 48,
+        "p50": 61.1765,
+        "p95": 219.0456,
+        "maximum": 290.413
+      },
+      "candidate": {
+        "samples": 48,
+        "p50": 92.9446,
+        "p95": 200.8819,
+        "maximum": 266.4688
+      }
+    },
+    "gates": [
+      {
+        "name": "32-imported-literal/hot/wireP50",
+        "actual": 92.9446,
+        "limit": 64.235325,
+        "passed": false,
+        "baseline": 61.1765,
+        "candidate": 92.9446,
+        "ratio": 1.05
+      },
+      {
+        "name": "32-imported-literal/hot/wireP95",
+        "actual": 219.0456,
+        "limit": 210.925995,
+        "passed": false,
+        "baseline": 219.0456,
+        "candidate": 200.8819
+      },
+      {
+        "name": "32-imported-literal/hot/cpuP50",
+        "actual": 31.25,
+        "limit": 32.8125,
+        "passed": true,
+        "baseline": 31.25,
+        "candidate": 31.25
+      }
+    ]
+  }
+}
