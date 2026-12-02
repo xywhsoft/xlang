@@ -1,0 +1,10 @@
+// xl run examples/learn/extlibs/sentencepiece/01_mark_piece_boundaries.xl
+// 需要 Windows 的 sentencepiece 1.0.0。预期输出 _green_tea 和 2。
+// 练习：在末尾增加一个词，核对边界标记和词片计数。
+
+import sentencepiece
+
+// 发行包的文本辅助函数使用下划线显示这里的空格边界。
+string label = "green tea"
+println(sentencepiece.encode(label))
+println(sentencepiece.countPieces(label))

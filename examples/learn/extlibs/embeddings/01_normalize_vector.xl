@@ -1,0 +1,10 @@
+// xl run examples/learn/extlibs/embeddings/01_normalize_vector.xl
+// 需要 Windows 的 embeddings 1.0.0。预期输出 0.6000,0.8000 和 true。
+// 练习：同时交换两组坐标的次序，再比较归一化结果。
+
+import embeddings
+
+// (3, 4) 的长度是 5。把同一方向的向量等比例放大后再归一化。
+string unit = embeddings.normalize("3,4")
+println(unit)
+println(unit == embeddings.normalize("6,8"))

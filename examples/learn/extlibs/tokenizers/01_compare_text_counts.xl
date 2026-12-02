@@ -1,0 +1,13 @@
+// xl run examples/learn/extlibs/tokenizers/01_compare_text_counts.xl
+// 需要 Windows 的 tokenizers 1.0.0。预期输出 13、13、5、2。
+// 练习：把空格改成两个，观察三种计数各自如何变化。
+
+import tokenizers
+
+string text = "绿茶 米饭"
+println(string.byteLen(text))
+// 当前包的 charCount 返回 UTF-8 字节数。用标准库另数 Unicode 码点。
+println(tokenizers.charCount(text))
+println(string.len(text))
+// 当前包的 countTokens 按空白分段，用于本地粗估。
+println(tokenizers.countTokens(text))

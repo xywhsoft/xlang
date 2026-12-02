@@ -1,0 +1,29 @@
+// xl run examples/learn/extlibs/onnxruntime/01_read_model_signature.xl
+// 需要 Windows 的 onnxruntime 0.1.0 与同目录的配套模块。
+// 预期输出 samples、float32、[1,2]、echo。
+// 练习：再输出模型的输出形状，核对它是否与输入一致。
+
+import onnxruntime
+from "./echo_fixture.xl" import writeEchoModel
+
+func main(...) as int
+    string work = dir.temp(prefix="xlang-onnx-signature-")
+    try
+        auto session = onnxruntime.InferenceSession(writeEchoModel(work))
+        assert session.valid(), session.error()
+        try
+            // 推理前先读取模型声明的名字、元素类型和形状。
+            var input = json.parse(session.get_inputs())[0]
+            var output = json.parse(session.get_outputs())[0]
+            println(input["name"])
+            println(input["dtype"])
+            println(json.stringify(input["shape"]))
+            println(output["name"])
+        finally
+            assert session.release()
+        end
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

@@ -1,0 +1,51 @@
+// xl run examples/learn/extlibs/onnxruntime/03_recover_from_wrong_shape.xl
+// 需要 Windows 的 onnxruntime 0.1.0 与同目录的配套模块。
+// 预期输出 shape rejected 和 2。
+// 练习：把首次尝试的形状也改为 [1,2]，观察首次推理是否成功。
+
+import onnxruntime
+from "./echo_fixture.xl" import writeEchoModel
+
+func main(...) as int
+    string work = dir.temp(prefix="xlang-onnx-retry-")
+    try
+        auto session = onnxruntime.InferenceSession(writeEchoModel(work))
+        assert session.valid(), session.error()
+        try
+            auto mismatched = onnxruntime.TensorZerosF32("[1,3]")
+            assert mismatched.valid(), mismatched.error()
+            try
+                auto attempt = session.run_tensor("samples", mismatched, `["echo"]`)
+                if attempt.ok() then
+                    println("accepted")
+                    assert attempt.release()
+                else
+                    assert attempt.error() != ""
+                    println("shape rejected")
+                end
+            finally
+                assert mismatched.release()
+            end
+
+            // 使用模型声明的形状，在同一个会话中重试。
+            auto corrected = onnxruntime.TensorZerosF32("[1,2]")
+            assert corrected.valid(), corrected.error()
+            try
+                auto result = session.run_tensor("samples", corrected, `["echo"]`)
+                assert result.ok(), result.error()
+                try
+                    println(result.float_count())
+                finally
+                    assert result.release()
+                end
+            finally
+                assert corrected.release()
+            end
+        finally
+            assert session.release()
+        end
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

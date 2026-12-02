@@ -1,0 +1,15 @@
+// xl run examples/learn/extlibs/faiss/01_compare_distance_and_direction.xl
+// 需要 Windows 的 faiss 1.0.0。预期输出 4、1、1.00、0.71。
+// 练习：把同方向的候选改为 "2,0"，比较距离和余弦分数的变化。
+
+import faiss
+
+string query = "1,0"
+string aligned = "5,0"
+string close = "1,1"
+
+// 距离较小的点更近，余弦分数较大的向量方向更接近。
+println(float.format(faiss.l2Distance(query, aligned), ".0"))
+println(float.format(faiss.l2Distance(query, close), ".0"))
+println(float.format(faiss.cosine(query, aligned), ".2"))
+println(float.format(faiss.cosine(query, close), ".2"))

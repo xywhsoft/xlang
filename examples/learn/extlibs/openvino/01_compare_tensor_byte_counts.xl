@@ -1,0 +1,16 @@
+// xl run examples/learn/extlibs/openvino/01_compare_tensor_byte_counts.xl
+// 需要 Windows 的 openvino 1.0.0。预期输出 NCHW、49152、12288、4。
+// 练习：把批次从 1 改为 2，核对字节数与比例。
+
+import openvino
+
+int batch = 1
+int channels = 3
+int side = 64
+// 大小由各维长度与元素字节数决定。这里计算连续存储的载荷。
+int fp32Bytes = openvino.tensorBytes(batch, channels, side, side, 4)
+int int8Bytes = openvino.tensorBytes(batch, channels, side, side, 1)
+println(openvino.layout(0))
+println(fp32Bytes)
+println(int8Bytes)
+println(fp32Bytes / int8Bytes)

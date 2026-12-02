@@ -2198,6 +2198,238 @@
         }
       },
       {
+        "path": "extlibs/tokenizers/01_compare_text_counts.xl",
+        "title": "区分 UTF-8 字节、字符与空白分段",
+        "stdout": "13\n13\n5\n2\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "tokenizers",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/sentencepiece/01_mark_piece_boundaries.xl",
+        "title": "观察简单文本的词片边界标记",
+        "stdout": "_green_tea\n2\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "sentencepiece",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/embeddings/01_normalize_vector.xl",
+        "title": "将向量缩放到单位长度",
+        "stdout": "0.6000,0.8000\ntrue\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "embeddings",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/embeddings/02_read_model_input_limits.xl",
+        "title": "读取模型表中的维数与输入长度",
+        "stdout": "all-MiniLM-L6-v2\n384\n256\nfalse\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "embeddings",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/faiss/01_compare_distance_and_direction.xl",
+        "title": "区分欧氏距离与余弦相似度",
+        "stdout": "4\n1\n1.00\n0.71\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "faiss",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/faiss/02_find_nearest_in_small_collection.xl",
+        "title": "逐个评分以选出最近的向量",
+        "stdout": "tea\n1\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "faiss",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/vectordb/01_compare_search_budgets.xl",
+        "title": "比较候选数量对召回估算的影响",
+        "stdout": "0.75\n0.95\ntrue\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "vectordb",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/libsvm/01_compare_rbf_scores.xl",
+        "title": "观察距离对 RBF 核得分的影响",
+        "stdout": "1.00\n0.37\ntrue\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "libsvm",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/libsvm/02_measure_hinge_loss.xl",
+        "title": "计算间隔不足时的合页损失",
+        "stdout": "0.0\n0.5\n2.0\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "libsvm",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/ggml/01_apply_relu_to_scores.xl",
+        "title": "读取 ReLU 的逐项输出",
+        "stdout": "0.0\n0.0\n2.5\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "ggml",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/ncnn/01_follow_image_width.xl",
+        "title": "计算卷积和池化的输出宽度",
+        "stdout": "32\n15\n7\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "ncnn",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/mnn/01_estimate_convolution_operations.xl",
+        "title": "按输出尺寸和通道数估算卷积 FLOPs",
+        "stdout": "9216\n18432\ntrue\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "mnn",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/openvino/01_compare_tensor_byte_counts.xl",
+        "title": "比较 FP32 与 INT8 的连续张量大小",
+        "stdout": "NCHW\n49152\n12288\n4\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "extension": {
+          "name": "openvino",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/onnxruntime/01_read_model_signature.xl",
+        "title": "查看 ONNX 模型的输入名与张量形状",
+        "stdout": "samples\nfloat32\n[1,2]\necho\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "files": [
+          "echo_fixture.xl"
+        ],
+        "extension": {
+          "name": "onnxruntime",
+          "version": "0.1.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            "bin/onnxruntime_xlang.dll",
+            "bin/onnxruntime.dll",
+            "bin/onnxruntime_providers_shared.dll"
+          ]
+        }
+      },
+      {
+        "path": "extlibs/onnxruntime/02_run_echo_model.xl",
+        "title": "送入浮点张量并读取 ONNX 结果",
+        "stdout": "[1,2]\n2\n2.0\n-1.0\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "files": [
+          "echo_fixture.xl"
+        ],
+        "extension": {
+          "name": "onnxruntime",
+          "version": "0.1.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            "bin/onnxruntime_xlang.dll",
+            "bin/onnxruntime.dll",
+            "bin/onnxruntime_providers_shared.dll"
+          ]
+        }
+      },
+      {
+        "path": "extlibs/onnxruntime/03_recover_from_wrong_shape.xl",
+        "title": "修正张量形状后重试推理",
+        "stdout": "shape rejected\n2\n",
+        "platforms": [
+          "win_x64"
+        ],
+        "files": [
+          "echo_fixture.xl"
+        ],
+        "extension": {
+          "name": "onnxruntime",
+          "version": "0.1.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            "bin/onnxruntime_xlang.dll",
+            "bin/onnxruntime.dll",
+            "bin/onnxruntime_providers_shared.dll"
+          ]
+        }
+      },
+      {
         "path": "extlibs/crontab/01_validate_schedule.xl",
         "title": "辨认有效的定时规则",
         "stdout": "true\nfalse\n",

@@ -1,0 +1,14 @@
+// xl run examples/learn/extlibs/libsvm/01_compare_rbf_scores.xl
+// 需要 Windows 的 libsvm 1.0.0。预期输出 1.00、0.37、true。
+// 练习：把两个 gamma 参数都改成 0.5，再看不同点的分数。
+
+import libsvm
+
+string pointA = "1,2"
+string pointB = "2,2"
+float gamma = 1.0
+float equal = libsvm.rbfKernel(pointA, pointA, gamma)
+float apart = libsvm.rbfKernel(pointA, pointB, gamma)
+println(float.format(equal, ".2"))
+println(float.format(apart, ".2"))
+println(equal > apart)

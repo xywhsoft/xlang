@@ -1,0 +1,11 @@
+// xl run examples/learn/extlibs/libsvm/02_measure_hinge_loss.xl
+// 需要 Windows 的 libsvm 1.0.0。预期输出 0.0、0.5、2.0。
+// 练习：把第二个预测分数改成 1.0，核对损失。
+
+import libsvm
+
+// 合页损失取 max(0, 1 - 标签 × 分数)。这三个样本的真实标签都为 +1。
+float label = 1.0
+println(float.format(libsvm.hingeLoss(label, 2.0), ".1"))
+println(float.format(libsvm.hingeLoss(label, 0.5), ".1"))
+println(float.format(libsvm.hingeLoss(label, -1.0), ".1"))

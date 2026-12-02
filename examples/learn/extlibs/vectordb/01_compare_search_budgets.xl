@@ -1,0 +1,13 @@
+// xl run examples/learn/extlibs/vectordb/01_compare_search_budgets.xl
+// 需要 Windows 的 vectordb 1.0.0。预期输出 0.75、0.95、true。
+// 练习：把第二个候选数量改成 50，观察估计值。
+
+import vectordb
+
+int requested = 10
+// 固定返回数量 k，只改变候选搜索预算。结果是包内启发式估算。
+float smaller = vectordb.recallEstimate(requested, 20)
+float larger = vectordb.recallEstimate(requested, 100)
+println(float.format(smaller, ".2"))
+println(float.format(larger, ".2"))
+println(larger > smaller)

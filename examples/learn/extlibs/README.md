@@ -245,14 +245,13 @@
 - [移除 RocksDB 中已有的键](rocksdb/02_remove_key.xl)
 - [关闭数据库后使用调用方持有的值](rocksdb/03_keep_value_after_close.xl)
 
-### 记录布局、键与向量距离（Windows）
+### 记录布局与键（Windows）
 
 - LMDB 1.0.0：[往返短文本键值记录](lmdb/01_round_trip_key_value_record.xl)，[按页面大小估算载荷用量](lmdb/02_estimate_pages_for_payload.xl)。
 - FlatBuffers 1.0.0：[计算标量对齐](flatbuffers/01_align_scalar_offset.xl)，[计算虚表的字段槽偏移](flatbuffers/02_find_vtable_slot.xl)。
 - etcd 1.0.0：[将短文本键写成十六进制并还原](etcd/01_round_trip_key_hex.xl)，[生成不同方案名的端点文本](etcd/02_format_endpoint_address.xl)。
-- HNSWlib 1.0.0：[比较两个候选与查询点的平方距离](hnswlib/01_compare_squared_distances.xl)。
 
-这些课使用发行包已提供的记录、布局与数值辅助函数。
+这些课使用发行包已提供的记录、布局与地址辅助函数。
 
 ### Memcached 1.0.0（Windows）
 
@@ -284,6 +283,32 @@
 - [绑定文本和 SQL NULL](postgresql/02_bind_nullable_values.xl)
 - [回滚事务并比较前后行数](postgresql/03_rollback.xl)
 - [读取 SQLSTATE 并继续查询](postgresql/04_read_sqlstate.xl)
+
+## 文本输入、向量评分与模型推理（Windows）
+
+先估算文本长度，再用固定向量比较评分。张量课从手算形状与字节数推进到运行小型 ONNX 模型。
+
+### 文本准备
+
+- Tokenizers 1.0.0：[比较 UTF-8 字节、Unicode 码点和空白分段](tokenizers/01_compare_text_counts.xl)。`charCount` 在当前包返回字节数。
+- SentencePiece 1.0.0：[用文本辅助函数观察空格边界](sentencepiece/01_mark_piece_boundaries.xl)。
+- Embeddings 1.0.0：[读取包内模型表的维数与输入长度](embeddings/02_read_model_input_limits.xl)。
+
+### 向量评分与分类
+
+- Embeddings 1.0.0：[把固定向量缩放到单位长度](embeddings/01_normalize_vector.xl)。
+- FAISS 1.0.0：[区分欧氏距离与余弦相似度](faiss/01_compare_distance_and_direction.xl)，[逐个评分以寻找最近候选](faiss/02_find_nearest_in_small_collection.xl)。
+- HNSWlib 1.0.0：[比较两个候选与查询点的平方距离](hnswlib/01_compare_squared_distances.xl)。
+- VectorDB 1.0.0：[改变搜索预算，比较包内的召回估算](vectordb/01_compare_search_budgets.xl)。
+- LIBSVM 1.0.0：[比较 RBF 核得分](libsvm/01_compare_rbf_scores.xl)，[计算预测间隔的合页损失](libsvm/02_measure_hinge_loss.xl)。
+
+### 从张量规格到实际推理
+
+- GGML 1.0.0：[逐项应用 ReLU](ggml/01_apply_relu_to_scores.xl)。
+- ncnn 1.0.0：[计算卷积和池化的输出宽度](ncnn/01_follow_image_width.xl)。
+- MNN 1.0.0：[估算卷积的运算量](mnn/01_estimate_convolution_operations.xl)。
+- OpenVINO 1.0.0：[比较两种精度的张量字节数](openvino/01_compare_tensor_byte_counts.xl)。
+- ONNX Runtime 0.1.0：[查看模型接口、执行推理并修正形状](onnxruntime/README.md)。
 
 ## 连接与协议
 

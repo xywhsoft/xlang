@@ -1,0 +1,33 @@
+// xl run examples/learn/extlibs/onnxruntime/02_run_echo_model.xl
+// 需要 Windows 的 onnxruntime 0.1.0 与同目录的配套模块。
+// 预期输出 [1,2]、2、2.0、-1.0。
+// 练习：改动输入数据里的两个数，核对输出元素。
+
+import onnxruntime
+from "./echo_fixture.xl" import writeEchoModel
+
+func main(...) as int
+    string work = dir.temp(prefix="xlang-onnx-inference-")
+    try
+        auto session = onnxruntime.InferenceSession(writeEchoModel(work))
+        assert session.valid(), session.error()
+        try
+            string feed = `{"samples":{"dtype":"float32","shape":[1,2],"data":[2.0,-1.0]}}`
+            auto result = session.run(`["echo"]`, feed)
+            assert result.ok(), result.error()
+            try
+                println(result.float_shape_json())
+                println(result.float_count())
+                println(float.format(result.float_at(0), ".1"))
+                println(float.format(result.float_at(1), ".1"))
+            finally
+                assert result.release()
+            end
+        finally
+            assert session.release()
+        end
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

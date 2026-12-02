@@ -1,0 +1,22 @@
+// xl run examples/learn/extlibs/faiss/02_find_nearest_in_small_collection.xl
+// 需要 Windows 的 faiss 1.0.0。预期输出 tea 和 1。
+// 练习：把查询改为 "7,4"，观察最近候选如何变化。
+
+import faiss
+
+string query = "4,4"
+array<string> labels = ["rice", "tea", "salt"]
+array<string> vectors = ["1,0", "4,3", "7,4"]
+
+// 小集合直接扫描。分数相同时，保留按输入顺序遇到的第一项。
+int nearest = 0
+float distance = faiss.l2Distance(query, vectors[0])
+for index in range(1, vectors.length)
+    float score = faiss.l2Distance(query, vectors[index])
+    if score < distance then
+        distance = score
+        nearest = index
+    end
+end
+println(labels[nearest])
+println(float.format(distance, ".0"))

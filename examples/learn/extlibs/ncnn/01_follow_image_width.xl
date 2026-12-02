@@ -1,0 +1,15 @@
+// xl run examples/learn/extlibs/ncnn/01_follow_image_width.xl
+// 需要 Windows 的 ncnn 1.0.0。预期输出 32、15、7。
+// 练习：把卷积的两侧填充改为 1，重新计算池化输入与输出。
+
+import ncnn
+
+int width = 32
+int kernel = 3
+int padding = 0
+int stride = 2
+int convolved = ncnn.convOutput(width, kernel, padding, stride)
+int pooled = ncnn.poolOutput(convolved, 2, 2)
+println(width)
+println(convolved)
+println(pooled)

@@ -6,6 +6,17 @@
 
 | 原版脚本 | 逐课入口 | 深入练习 |
 | --- | --- | --- |
+| `ai_ml/tokenizers.xl` | [比较三种文本计数](tokenizers/01_compare_text_counts.xl) | 原版还查询归一化器和特殊 token 的名称。 |
+| `ai_ml/sentencepiece.xl` | [用短文本查看空格边界](sentencepiece/01_mark_piece_boundaries.xl) | 原版还查询模型类型名称。 |
+| `ai_ml/embeddings.xl` | [归一化向量](embeddings/01_normalize_vector.xl)、[读取包内模型表](embeddings/02_read_model_input_limits.xl) | 将原版的模型查询和向量计算分开练习。 |
+| `ai_ml/faiss.xl` | [比较距离和方向](faiss/01_compare_distance_and_direction.xl)、[扫描小规模候选集](faiss/02_find_nearest_in_small_collection.xl) | 原版还查询索引类型和度量名称。 |
+| `database/vectordb.xl` | [比较召回估算](vectordb/01_compare_search_budgets.xl) | 原版还查询引擎、索引和距离度量名称。 |
+| `ai_ml/libsvm.xl` | [核函数得分](libsvm/01_compare_rbf_scores.xl)、[计算合页损失](libsvm/02_measure_hinge_loss.xl) | 原版还用 `linearKernel` 计算线性核。 |
+| `ai_ml/ggml.xl` | [逐项计算 ReLU](ggml/01_apply_relu_to_scores.xl) | 原版还查询类型、算子和后端名称。 |
+| `ai_ml/ncnn.xl` | [跟随卷积与池化的宽度](ncnn/01_follow_image_width.xl) | 原版还查询层名称，可换核宽和步长核对。 |
+| `ai_ml/mnn.xl` | [估算卷积的运算量](mnn/01_estimate_convolution_operations.xl) | 原版还查询后端、精度和执行类型名称。 |
+| `ai_ml/openvino.xl` | [比较张量字节数](openvino/01_compare_tensor_byte_counts.xl) | 原版还查询设备和数据布局名称。 |
+| `ai_ml/onnxruntime.xl` | [查看接口](onnxruntime/01_read_model_signature.xl)、[运行小模型](onnxruntime/02_run_echo_model.xl)、[修正形状后重试](onnxruntime/03_recover_from_wrong_shape.xl) | 原版还列举会话、运行选项和输入输出绑定 API。 |
 | `system/crontab.xl` | [验证定时规则](crontab/01_validate_schedule.xl)、[查找下一次调度时间](crontab/02_find_next_minute.xl)、[核对可达日期](crontab/03_distinguish_valid_and_reachable.xl) | 原版还用 `describe` 显示规则。 |
 | `system/daemon.xl` | [管理 PID 文件](daemon/01_manage_pid_file.xl)、[响应停止请求](daemon/02_request_cooperative_stop.xl) | 原版还用 PID 判断进程是否存活。 |
 | `system/procps.xl` | [查找当前进程](procps/01_find_current_process.xl)、[处理不可用的内存读数](procps/02_handle_unavailable_process_memory.xl) | 原版还读取父进程、进程名和进程计数。 |

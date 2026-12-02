@@ -1,0 +1,14 @@
+// xl run examples/learn/extlibs/embeddings/02_read_model_input_limits.xl
+// 需要 Windows 的 embeddings 1.0.0。预期逐行输出 all-MiniLM-L6-v2、384、256、false。
+// 练习：将待发送的 token 数改为 250，观察长度检查。
+
+import embeddings
+
+int modelId = 0
+int requestTokens = 300
+int limit = embeddings.maxTokens(modelId)
+// 维数用于输出向量，token 上限用于输入。这些值取自发行包内的模型表。
+println(embeddings.model(modelId))
+println(embeddings.dim(modelId))
+println(limit)
+println(requestTokens <= limit)

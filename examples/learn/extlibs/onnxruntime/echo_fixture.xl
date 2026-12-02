@@ -1,0 +1,12 @@
+// 课例专用 ONNX 图。Identity 将 samples 原样写入 echo，两端均为 float32[1,2]。
+export func writeEchoModel(string directory) as string
+    // 按模型版本、图与节点、输入、输出、算子集版本的顺序拼接。
+    string model = "08083a5a0a190a0773616d706c657312046563686f22084964656e74697479120a786c616e675f6563686f"
+    model += "5a190a0773616d706c6573120e0a0c080112080a0208010a020802"
+    model += "62160a046563686f120e0a0c080112080a0208010a020802"
+    model += "4202100d" // 默认算子域，版本 13。
+
+    string filename = path.join(directory, "echo.onnx")
+    assert file.writeBytes(filename, codec.hexDecode(model))
+    return filename
+end

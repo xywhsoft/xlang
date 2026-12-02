@@ -1,0 +1,13 @@
+// xl run examples/learn/extlibs/mnn/01_estimate_convolution_operations.xl
+// 需要 Windows 的 mnn 1.0.0。预期输出 9216、18432、true。
+// 练习：把较宽卷积的输出通道数改为 6，比较两次估算。
+
+import mnn
+
+// 参数为方形核宽、输入通道、输出通道、输出高和输出宽。
+// 此估算将一次乘法和一次加法分别计数。
+int first = mnn.convFlops(3, 2, 4, 8, 8)
+int wider = mnn.convFlops(3, 2, 8, 8, 8)
+println(first)
+println(wider)
+println(wider == first * 2)

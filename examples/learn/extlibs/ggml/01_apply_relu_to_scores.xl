@@ -1,0 +1,11 @@
+// xl run examples/learn/extlibs/ggml/01_apply_relu_to_scores.xl
+// 需要 Windows 的 ggml 1.0.0。预期输出 0.0、0.0、2.5。
+// 练习：将第一个值改为正数，观察这个值如何通过激活函数。
+
+import ggml
+
+array<float> scores = [-2.5, 0.0, 2.5]
+for score in scores
+    // 用标量接口逐项处理。ReLU 将负值置为 0，保留正值。
+    println(float.format(ggml.relu(score), ".1"))
+end
