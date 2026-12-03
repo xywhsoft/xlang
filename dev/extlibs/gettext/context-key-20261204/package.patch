@@ -1,0 +1,527 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -23,0 +24 @@
++    <p>短上下文键只存于本次查找的栈缓冲区；译文的返回所有权不变。</p>
+diff --git a/examples/gettext_c.c b/examples/gettext_c.c
+--- a/examples/gettext_c.c
++++ b/examples/gettext_c.c
+@@ -64 +64,3 @@ int main(void) {
+-    file_data = xrtFileReadAll("test/fixtures/gettext_mini.mo", &file_size);
++    const char *mo_path = "test/fixtures/gettext_mini.mo";
++    if (!xrtPathExists(mo_path)) mo_path = "../../test/fixtures/gettext_mini.mo";
++    file_data = xrtFileReadAll(mo_path, &file_size);
+@@ -76 +78 @@ int main(void) {
+-    loaded = xgt_load_mo("test/fixtures/gettext_mini.mo");
++    loaded = xgt_load_mo(mo_path);
+diff --git a/examples/gettext.xl b/examples/gettext.xl
+--- a/examples/gettext.xl
++++ b/examples/gettext.xl
+@@ -48 +48,6 @@ msgstr "\\x41\\x42\\?"
+-    var mo = gettext.parseMo(file.readBytes("../test/fixtures/gettext_mini.mo"))
++    // 从仓库根目录或平台发布目录运行时，读取同一份 MO 夹具。
++    string moPath = "test/fixtures/gettext_mini.mo"
++    if not path.exists(moPath) then
++        moPath = "../../test/fixtures/gettext_mini.mo"
++    end
++    var mo = gettext.parseMo(file.readBytes(moPath))
+@@ -51 +56 @@ msgstr "\\x41\\x42\\?"
+-    var loaded = gettext.loadMo("../test/fixtures/gettext_mini.mo")
++    var loaded = gettext.loadMo(moPath)
+diff --git a/gettext_native.c b/gettext_native.c
+--- a/gettext_native.c
++++ b/gettext_native.c
+@@ -592 +592,2 @@ xvalue *xgt_load_mo(const char *path) {
+-static char *xgt_context_key(const char *context, const char *msgid) {
++static char *xgt_context_key(const char *context, const char *msgid,
++    char *local, size_t capacity) {
+@@ -594,0 +596 @@ static char *xgt_context_key(const char *context, const char *msgid) {
++    size_t size;
+@@ -604 +606 @@ static char *xgt_context_key(const char *context, const char *msgid) {
+-    if (left > SIZE_MAX - right - 2) {
++    if (right > SIZE_MAX - 2 || left > SIZE_MAX - right - 2) {
+@@ -608 +610,2 @@ static char *xgt_context_key(const char *context, const char *msgid) {
+-    key = xrtMalloc(left + right + 2);
++    size = left + right + 2;
++    key = size <= capacity ? local : xrtMalloc(size);
+@@ -666 +669,4 @@ const char *xgt_tn_borrowed(xvalue *catalog, const char *msgid,
+-const char *xgt_tc_borrowed(xvalue *catalog, const char *context, const char *msgid) {
++static const char *xgt_translate_context(xvalue *catalog, const char *context,
++    const char *msgid, const char *plural, int64_t n, int use_plural) {
++    // 短键只用于本次查找；返回值借用目录或调用方原文，不引用该缓冲区。
++    char local[128];
+@@ -670 +676,5 @@ const char *xgt_tc_borrowed(xvalue *catalog, const char *context, const char *ms
+-    key = xgt_context_key(context, msgid);
++    if (use_plural && n < 0) {
++        xgt_error("plural count must not be negative");
++        return NULL;
++    }
++    key = xgt_context_key(context, msgid, local, sizeof(local));
+@@ -673,2 +683,2 @@ const char *xgt_tc_borrowed(xvalue *catalog, const char *context, const char *ms
+-    result = xgt_translate_borrowed(catalog, key, msgid, NULL, 1, 0);
+-    xrtFree(key);
++    result = xgt_translate_borrowed(catalog, key, msgid, plural, n, use_plural);
++    if (key != local) xrtFree(key);
+@@ -677,0 +688,4 @@ const char *xgt_tc_borrowed(xvalue *catalog, const char *context, const char *ms
++const char *xgt_tc_borrowed(xvalue *catalog, const char *context, const char *msgid) {
++    return xgt_translate_context(catalog, context, msgid, NULL, 1, 0);
++}
++
+@@ -680,12 +694 @@ const char *xgt_tnc_borrowed(xvalue *catalog, const char *context, const char *m
+-    char *key;
+-    const char *result;
+-    xrtClearError();
+-    if (n < 0) {
+-        xgt_error("plural count must not be negative");
+-        return NULL;
+-    }
+-    key = xgt_context_key(context, msgid);
+-    if (!key && xrtGetError()) return NULL;
+-    result = xgt_translate_borrowed(catalog, key, msgid, msgidPlural, n, 1);
+-    xrtFree(key);
+-    return result;
++    return xgt_translate_context(catalog, context, msgid, msgidPlural, n, 1);
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,7 @@
++## 2026-12-04 上下文查找预算
++
++含上下文、分隔符、消息 ID 和尾零的键不超过 128 字节时，仅在栈上构造；
++更长的键仍用 XRT 分配。借用型查找不再为短键分配，拥有型返回仍复制一次。
++C 测试核对边界两侧、长键命中、失败后恢复及借用结果寿命。目录格式、
++复数规则、公开 API、ABI 与返回所有权保持不变。
++
+diff --git a/test/boundaries.xl b/test/boundaries.xl
+--- a/test/boundaries.xl
++++ b/test/boundaries.xl
+@@ -12,0 +13 @@ func main(...) as int
++    assert arg.length == 1 or arg.length == 2, "expected optional malformed MO fixture path"
+@@ -278,0 +280,5 @@ msgstr[5] "ctx other"
++    string invalidMo = "release/linux_x64/extlibs/gettext/test/invalid.mo"
++    if os.platform() == "windows" then
++        invalidMo = "release/win_x64/extlibs/gettext/test/invalid.mo"
++    end
++    if arg.length == 2 then invalidMo = string(arg[1]) end
+@@ -280 +286 @@ msgstr[5] "ctx other"
+-        gettext.loadMo("release/extlibs/gettext/test/invalid.mo")
++        gettext.loadMo(invalidMo)
+diff --git a/test/check_external.ps1 b/test/check_external.ps1
+--- a/test/check_external.ps1
++++ b/test/check_external.ps1
+@@ -4,2 +4,2 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
+-$work = Join-Path $root 'build/test/gettext_external_guard'
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
++$work = Join-Path $root ('build/test/gettext_external_guard_' + [guid]::NewGuid().ToString('N'))
+@@ -10 +10 @@ $gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Obje
+-$xl = Join-Path $root 'release/xl.exe'
++$xl = Join-Path $root 'release/win_x64/xl.exe'
+@@ -14 +14 @@ try {
+-    & $Python 'release/extlibs/gettext/test/check_external.py' $mo
++    & $Python 'release/win_x64/extlibs/gettext/test/check_external.py' $mo
+@@ -17 +17 @@ try {
+-    & $xl run 'release/extlibs/gettext/test/external_mo.xl' -- $mo
++    & $xl run 'release/win_x64/extlibs/gettext/test/external_mo.xl' -- $mo
+@@ -21,5 +21,5 @@ try {
+-        -Ilib/xrt -Irelease/include -Irelease/extlibs/gettext `
+-        release/extlibs/gettext/test/xrt_runtime.c `
+-        release/extlibs/gettext/gettext_native.c `
+-        release/extlibs/gettext/gettext_plural.c `
+-        release/extlibs/gettext/test/external_mo_c.c `
++        -Ilib/xrt -Irelease/win_x64/include -Irelease/win_x64/extlibs/gettext `
++        release/win_x64/extlibs/gettext/test/xrt_runtime.c `
++        release/win_x64/extlibs/gettext/gettext_native.c `
++        release/win_x64/extlibs/gettext/gettext_plural.c `
++        release/win_x64/extlibs/gettext/test/external_mo_c.c `
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -1 +1 @@
+-﻿param([switch]$SkipAot)
++param([switch]$SkipAot)
+@@ -4 +4 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
+@@ -9 +9 @@ $gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Obje
+-$xl = Join-Path $root 'release/xl.exe'
++$xl = Join-Path $root 'release/win_x64/xl.exe'
+@@ -11 +11 @@ $flags = @('-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-Ilib/xrt',
+-    '-Irelease/extlibs/gettext')
++    '-Irelease/win_x64/extlibs/gettext')
+@@ -16 +16 @@ $utf8 = [Text.UTF8Encoding]::new($false)
+-$environment = @{XLANG_PACKAGE_PATH = Join-Path $root 'release/extlibs'; TEMP = $work; TMP = $work}
++$environment = @{XLANG_PACKAGE_PATH = Join-Path $root 'release/win_x64/extlibs'; TEMP = $work; TMP = $work}
+@@ -19,3 +19,3 @@ function InputPaths {
+-    @('release/xl.exe', 'release/xl.dll', 'release/xlc.dll',
+-    'lib/xrt/xrt.h', 'lib/xruntime/xruntime.h', 'release/include/xrt_decl.h',
+-    'release/include/xruntime_decl.h', 'release/include/xl_extlib_abi.h',
++    @('release/win_x64/xl.exe', 'release/win_x64/xl.dll', 'release/win_x64/xlc.dll',
++    'lib/xrt/xrt.h', 'lib/xruntime/xruntime.h', 'release/win_x64/include/xrt_decl.h',
++    'release/win_x64/include/xruntime_decl.h', 'release/win_x64/include/xl_extlib_abi.h',
+@@ -23 +23 @@ function InputPaths {
+-    'release/examples/extlibs/gettext.xl','tools/extlib_smoke_process.ps1',
++    'release/win_x64/examples/extlibs/data_format/gettext.xl','tools/extlib_smoke_process.ps1',
+@@ -25,2 +25,2 @@ function InputPaths {
+-    Get-ChildItem -LiteralPath (Join-Path $root 'release/extlibs/gettext') -Recurse -File | ForEach-Object FullName
+-    Get-ChildItem -LiteralPath (Join-Path $root 'release/include') -Recurse -File | ForEach-Object FullName
++    Get-ChildItem -LiteralPath (Join-Path $root 'release/win_x64/extlibs/gettext') -Recurse -File | ForEach-Object FullName
++    Get-ChildItem -LiteralPath (Join-Path $root 'release/win_x64/include') -Recurse -File | ForEach-Object FullName
+@@ -51,3 +51,3 @@ try {
+-        'release/extlibs/gettext/test/xrt_runtime.c', '-o', $runtime))
+-    $native = @('release/extlibs/gettext/gettext_native.c',
+-        'release/extlibs/gettext/gettext_plural.c')
++        'release/win_x64/extlibs/gettext/test/xrt_runtime.c', '-o', $runtime))
++    $native = @('release/win_x64/extlibs/gettext/gettext_native.c',
++        'release/win_x64/extlibs/gettext/gettext_plural.c')
+@@ -56 +56 @@ try {
+-        @('release/extlibs/gettext/test/test_gettext.c', $runtime) +
++        @('release/win_x64/extlibs/gettext/test/test_gettext.c', $runtime) +
+@@ -58 +58,2 @@ try {
+-    $null = Run 'C test' $test @($workRelative)
++    $invalidMo = 'release/win_x64/extlibs/gettext/test/invalid.mo'
++    $null = Run 'C test' $test @($workRelative,$invalidMo)
+@@ -62 +63 @@ try {
+-        @('release/extlibs/gettext/test/test_context_queries.c', $runtime) +
++        @('release/win_x64/extlibs/gettext/test/test_context_queries.c', $runtime) +
+@@ -64 +65,3 @@ try {
+-    $null = Run 'C context queries' $contextTest @()
++    $contextResult = Run 'C context queries' $contextTest @()
++    $contextSources = @('release/win_x64/extlibs/gettext/test/test_context_queries.c') + $native
++    if ((Run 'C context JIT' $xl (@('run') + $contextSources)) -cne $contextResult) { throw 'Gettext context result differs between GCC and JIT' }
+@@ -66 +69 @@ try {
+-    $null = Run 'C PO layout compile' $gcc ($flags + @('release/extlibs/gettext/test/po_layout_c.c',$runtime) + $links + @('-o',$layoutTest))
++    $null = Run 'C PO layout compile' $gcc ($flags + @('release/win_x64/extlibs/gettext/test/po_layout_c.c',$runtime) + $links + @('-o',$layoutTest))
+@@ -68 +71 @@ try {
+-    $null = Run 'C PO layout direct' $xl @('run','release/extlibs/gettext/test/po_layout_c.c')
++    $null = Run 'C PO layout direct' $xl @('run','release/win_x64/extlibs/gettext/test/po_layout_c.c')
+@@ -70 +73 @@ try {
+-    $null = Run 'C PO spans compile' $gcc ($flags + @('release/extlibs/gettext/test/po_spans_c.c',$runtime) + $links + @('-o',$spanTest))
++    $null = Run 'C PO spans compile' $gcc ($flags + @('release/win_x64/extlibs/gettext/test/po_spans_c.c',$runtime) + $links + @('-o',$spanTest))
+@@ -72,2 +75,2 @@ try {
+-    $null = Run 'C PO spans direct' $xl @('run','release/extlibs/gettext/test/po_spans_c.c')
+-    $null = Run 'XLang PO spans' $xl @('run','release/extlibs/gettext/test/po_spans.xl')
++    $null = Run 'C PO spans direct' $xl @('run','release/win_x64/extlibs/gettext/test/po_spans_c.c')
++    $null = Run 'XLang PO spans' $xl @('run','release/win_x64/extlibs/gettext/test/po_spans.xl')
+@@ -75 +78 @@ try {
+-    $null = Run 'C PO review compile' $gcc ($flags + @('release/extlibs/gettext/test/po_review_c.c',$runtime) + $links + @('-o',$reviewTest))
++    $null = Run 'C PO review compile' $gcc ($flags + @('release/win_x64/extlibs/gettext/test/po_review_c.c',$runtime) + $links + @('-o',$reviewTest))
+@@ -77,4 +80,4 @@ try {
+-    $null = Run 'C PO review direct' $xl @('run','release/extlibs/gettext/test/po_review_c.c')
+-    $null = Run 'XLang PO review' $xl @('run','release/extlibs/gettext/test/po_review.xl')
+-    $layoutFixture = Join-Path $root 'release/extlibs/gettext/test/po_layout.po'
+-    $layoutGolden = [IO.File]::ReadAllText((Join-Path $root 'release/extlibs/gettext/examples/layout.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
++    $null = Run 'C PO review direct' $xl @('run','release/win_x64/extlibs/gettext/test/po_review_c.c')
++    $null = Run 'XLang PO review' $xl @('run','release/win_x64/extlibs/gettext/test/po_review.xl')
++    $layoutFixture = Join-Path $root 'release/win_x64/extlibs/gettext/test/po_layout.po'
++    $layoutGolden = [IO.File]::ReadAllText((Join-Path $root 'release/win_x64/extlibs/gettext/examples/layout.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
+@@ -82 +85 @@ try {
+-    $null = Run 'C layout example compile' $gcc ($flags + @('release/extlibs/gettext/examples/layout_c.c',$runtime) + $links + @('-o',$layoutC))
++    $null = Run 'C layout example compile' $gcc ($flags + @('release/win_x64/extlibs/gettext/examples/layout_c.c',$runtime) + $links + @('-o',$layoutC))
+@@ -84,2 +87,2 @@ try {
+-    $direct = Run 'C layout example direct' $xl @('run','release/extlibs/gettext/examples/layout_c.c','--',$layoutFixture)
+-    $language = Run 'XLang layout example' $xl @('run','release/extlibs/gettext/examples/layout.xl','--',$layoutFixture)
++    $direct = Run 'C layout example direct' $xl @('run','release/win_x64/extlibs/gettext/examples/layout_c.c','--',$layoutFixture)
++    $language = Run 'XLang layout example' $xl @('run','release/win_x64/extlibs/gettext/examples/layout.xl','--',$layoutFixture)
+@@ -88 +91 @@ try {
+-    $null = Run 'generated source' $xl @('cgen','release/extlibs/gettext/test/boundaries.xl','--emit',$generated)
++    $null = Run 'generated source' $xl @('cgen','release/win_x64/extlibs/gettext/test/boundaries.xl','--emit',$generated)
+@@ -90 +93 @@ try {
+-    $expected = @([regex]::Matches([IO.File]::ReadAllText((Join-Path $root 'release/extlibs/gettext/src/gettext.xl')),'extern "(xgt_[a-z_]+)"') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
++    $expected = @([regex]::Matches([IO.File]::ReadAllText((Join-Path $root 'release/win_x64/extlibs/gettext/src/gettext.xl')),'extern "(xgt_[a-z_]+)"') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
+@@ -99 +102 @@ try {
+-        @('release/extlibs/gettext/examples/gettext_c.c', $runtime) +
++        @('release/win_x64/extlibs/gettext/examples/gettext_c.c', $runtime) +
+@@ -103 +106 @@ try {
+-        'release/extlibs/gettext/examples/gettext_c.c')
++        'release/win_x64/extlibs/gettext/examples/gettext_c.c')
+@@ -109,5 +112,5 @@ try {
+-    $null = Run 'XLang duplicate keys' $xl @('run', 'release/extlibs/gettext/test/duplicates.xl')
+-    $null = Run 'XLang boundaries' $xl @('run', 'release/extlibs/gettext/test/boundaries.xl')
+-    $null = Run 'XLang allocations' $xl @('run', 'release/extlibs/gettext/test/allocations.xl')
+-    $null = Run 'XLang input limits' $xl @('run', 'release/extlibs/gettext/test/input_limits.xl')
+-    $null = Run 'XLang PO layout' $xl @('run','release/extlibs/gettext/test/po_layout.xl')
++    $null = Run 'XLang duplicate keys' $xl @('run', 'release/win_x64/extlibs/gettext/test/duplicates.xl')
++    $null = Run 'XLang boundaries' $xl @('run', 'release/win_x64/extlibs/gettext/test/boundaries.xl','--',$invalidMo)
++    $null = Run 'XLang allocations' $xl @('run', 'release/win_x64/extlibs/gettext/test/allocations.xl')
++    $null = Run 'XLang input limits' $xl @('run', 'release/win_x64/extlibs/gettext/test/input_limits.xl')
++    $null = Run 'XLang PO layout' $xl @('run','release/win_x64/extlibs/gettext/test/po_layout.xl')
+@@ -114,0 +118,3 @@ try {
++        $contextAot = Join-Path $work 'gettext_context_aot.exe'
++        $null = Run 'C context build' $xl (@('build') + $contextSources + @('-o',$contextAot))
++        if ((Run 'C context AOT' $contextAot @()) -cne $contextResult) { throw 'Gettext context result differs between GCC and AOT' }
+@@ -117,4 +123,4 @@ try {
+-            @('duplicates', 'release/extlibs/gettext/test/duplicates.xl'),
+-            @('boundaries', 'release/extlibs/gettext/test/boundaries.xl'),
+-            @('allocations', 'release/extlibs/gettext/test/allocations.xl'),
+-            @('input_limits', 'release/extlibs/gettext/test/input_limits.xl')
++            @('duplicates', 'release/win_x64/extlibs/gettext/test/duplicates.xl'),
++            @('boundaries', 'release/win_x64/extlibs/gettext/test/boundaries.xl'),
++            @('allocations', 'release/win_x64/extlibs/gettext/test/allocations.xl'),
++            @('input_limits', 'release/win_x64/extlibs/gettext/test/input_limits.xl')
+@@ -126 +132,2 @@ try {
+-            $null = Run "XLang $name AOT" $target @()
++            $arguments = if ($name -eq 'boundaries') { @($invalidMo) } else { @() }
++            $null = Run "XLang $name AOT" $target $arguments
+@@ -130 +137 @@ try {
+-            $null = Run "$source build" $xl @('build',"release/extlibs/gettext/$source",'-o',$target)
++            $null = Run "$source build" $xl @('build',"release/win_x64/extlibs/gettext/$source",'-o',$target)
+@@ -137 +144 @@ try {
+-    Push-Location (Join-Path $root 'release')
++    Push-Location (Join-Path $root 'release/win_x64')
+@@ -144 +151 @@ try {
+-        $publicOutput = Run 'Public XLang example' $xl @('run', 'examples/extlibs/gettext.xl')
++        $publicOutput = Run 'Public XLang example' $xl @('run', 'examples/extlibs/data_format/gettext.xl')
+@@ -156 +163 @@ try {
+-                'examples/extlibs/gettext.xl', '-o', $publicAot)
++                'examples/extlibs/data_format/gettext.xl', '-o', $publicAot)
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -4 +4 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -14,0 +15,2 @@ cleanup() {
++    cp "$work/inputs.before.sha256" "$work.inputs.sha256"
++    printf 'exit=%s\n' "$result" > "$work.report.txt"
+@@ -20,0 +23 @@ cleanup() {
++    printf '[gettext] report: %s.report.txt\n' "$work"
+@@ -33 +36 @@ flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror
+-       -Ilib/xrt -Irelease/extlibs/gettext
++       -Ilib/xrt -Irelease/linux_x64/extlibs/gettext
+@@ -36,0 +40 @@ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
++export XLANG_PACKAGE_PATH="$root/release/linux_x64/extlibs"
+@@ -39,5 +43,5 @@ input_paths() {
+-    { find release/extlibs/gettext release/include -type f -print0
+-      printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so \
+-          release/libxlc.so release/include/xrt_decl.h release/include/xruntime_decl.h \
+-          release/include/xl_extlib_abi.h test/cases/extlib_gettext.xl \
+-          test/fixtures/gettext_mini.mo release/examples/extlibs/gettext.xl
++    { find release/linux_x64/extlibs/gettext release/linux_x64/include -type f -print0
++      printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so \
++          release/linux_x64/libxlc.so release/linux_x64/include/xrt_decl.h release/linux_x64/include/xruntime_decl.h \
++          release/linux_x64/include/xl_extlib_abi.h test/cases/extlib_gettext.xl \
++          test/fixtures/gettext_mini.mo release/linux_x64/examples/extlibs/data_format/gettext.xl
+@@ -56,3 +60,3 @@ sha256sum "${inputs[@]}" > "$work/inputs.before.sha256"
+-"$cc" "${flags[@]}" -c release/extlibs/gettext/test/xrt_runtime.c -o "$work/xrt.o"
+-"$cc" "${flags[@]}" -c release/extlibs/gettext/gettext_native.c -o "$work/native.o"
+-"$cc" "${flags[@]}" -c release/extlibs/gettext/gettext_plural.c -o "$work/plural.o"
++"$cc" "${flags[@]}" -c release/linux_x64/extlibs/gettext/test/xrt_runtime.c -o "$work/xrt.o"
++"$cc" "${flags[@]}" -c release/linux_x64/extlibs/gettext/gettext_native.c -o "$work/native.o"
++"$cc" "${flags[@]}" -c release/linux_x64/extlibs/gettext/gettext_plural.c -o "$work/plural.o"
+@@ -60 +64 @@ native=("$work/native.o" "$work/plural.o" "$work/xrt.o")
+-"$cc" "${flags[@]}" release/extlibs/gettext/test/test_gettext.c "${native[@]}" \
++"$cc" "${flags[@]}" release/linux_x64/extlibs/gettext/test/test_gettext.c "${native[@]}" \
+@@ -62 +66,2 @@ native=("$work/native.o" "$work/plural.o" "$work/xrt.o")
+-timeout 90s "$work/test_gettext" "$work"
++invalid_mo=release/linux_x64/extlibs/gettext/test/invalid.mo
++timeout 90s "$work/test_gettext" "$work" "$invalid_mo"
+@@ -64 +69 @@ timeout 90s "$work/test_gettext" "$work"
+-"$cc" "${flags[@]}" release/extlibs/gettext/test/test_context_queries.c "${native[@]}" \
++"$cc" "${flags[@]}" release/linux_x64/extlibs/gettext/test/test_context_queries.c "${native[@]}" \
+@@ -66,2 +71,6 @@ timeout 90s "$work/test_gettext" "$work"
+-timeout 30s "$work/test_context_queries"
+-"$cc" "${flags[@]}" release/extlibs/gettext/test/po_layout_c.c "$work/xrt.o" -no-pie -lm -ldl -o "$work/po-layout-c"
++timeout 30s "$work/test_context_queries" | tee "$work/context-gcc.txt"
++context_sources=(release/linux_x64/extlibs/gettext/test/test_context_queries.c
++    release/linux_x64/extlibs/gettext/gettext_native.c release/linux_x64/extlibs/gettext/gettext_plural.c)
++timeout 90s ./release/linux_x64/xl run "${context_sources[@]}" > "$work/context-jit.txt"
++diff -u "$work/context-gcc.txt" "$work/context-jit.txt"
++"$cc" "${flags[@]}" release/linux_x64/extlibs/gettext/test/po_layout_c.c "$work/xrt.o" -no-pie -lm -ldl -o "$work/po-layout-c"
+@@ -69,3 +78,3 @@ timeout 90s "$work/po-layout-c"
+-timeout 90s ./release/xl run release/extlibs/gettext/test/po_layout_c.c
+-timeout 90s ./release/xl run release/extlibs/gettext/test/po_layout.xl
+-"$cc" "${flags[@]}" release/extlibs/gettext/test/po_spans_c.c "$work/xrt.o" -no-pie -lm -ldl -o "$work/po-spans-c"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/gettext/test/po_layout_c.c
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/gettext/test/po_layout.xl
++"$cc" "${flags[@]}" release/linux_x64/extlibs/gettext/test/po_spans_c.c "$work/xrt.o" -no-pie -lm -ldl -o "$work/po-spans-c"
+@@ -73,3 +82,3 @@ timeout 90s "$work/po-spans-c"
+-timeout 90s ./release/xl run release/extlibs/gettext/test/po_spans_c.c
+-timeout 90s ./release/xl run release/extlibs/gettext/test/po_spans.xl
+-"$cc" "${flags[@]}" release/extlibs/gettext/test/po_review_c.c "$work/xrt.o" -no-pie -lm -ldl -o "$work/po-review-c"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/gettext/test/po_spans_c.c
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/gettext/test/po_spans.xl
++"$cc" "${flags[@]}" release/linux_x64/extlibs/gettext/test/po_review_c.c "$work/xrt.o" -no-pie -lm -ldl -o "$work/po-review-c"
+@@ -77,4 +86,4 @@ timeout 90s "$work/po-review-c"
+-timeout 90s ./release/xl run release/extlibs/gettext/test/po_review_c.c
+-timeout 90s ./release/xl run release/extlibs/gettext/test/po_review.xl
+-layout_source=release/extlibs/gettext/test/po_layout.po
+-"$cc" "${flags[@]}" release/extlibs/gettext/examples/layout_c.c "$work/xrt.o" -no-pie -lm -ldl -o "$work/layout-c"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/gettext/test/po_review_c.c
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/gettext/test/po_review.xl
++layout_source=release/linux_x64/extlibs/gettext/test/po_layout.po
++"$cc" "${flags[@]}" release/linux_x64/extlibs/gettext/examples/layout_c.c "$work/xrt.o" -no-pie -lm -ldl -o "$work/layout-c"
+@@ -82,3 +91,3 @@ timeout 30s "$work/layout-c" "$layout_source" > "$work/layout-c.txt"
+-diff -u <(sed 's/\r$//' release/extlibs/gettext/examples/layout.expected.txt) "$work/layout-c.txt"
+-timeout 90s ./release/xl run release/extlibs/gettext/examples/layout_c.c -- "$layout_source" > "$work/layout-direct.txt"
+-timeout 90s ./release/xl run release/extlibs/gettext/examples/layout.xl -- "$layout_source" > "$work/layout-xl.txt"
++diff -u <(sed 's/\r$//' release/linux_x64/extlibs/gettext/examples/layout.expected.txt) "$work/layout-c.txt"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/gettext/examples/layout_c.c -- "$layout_source" > "$work/layout-direct.txt"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/gettext/examples/layout.xl -- "$layout_source" > "$work/layout-xl.txt"
+@@ -87 +96 @@ diff -u "$work/layout-c.txt" "$work/layout-xl.txt"
+-timeout 90s ./release/xl cgen release/extlibs/gettext/test/boundaries.xl --emit "$work/module.c"
++timeout 90s ./release/linux_x64/xl cgen release/linux_x64/extlibs/gettext/test/boundaries.xl --emit "$work/module.c"
+@@ -89 +98 @@ grep -E '^extern .*xgt_[a-z_]+[(]' "$work/module.c" | sort -u > "$work/abi.decls
+-grep -oE '"xgt_[a-z_]+"' release/extlibs/gettext/src/gettext.xl | tr -d '"' | sort -u > "$work/abi.expected"
++grep -oE '"xgt_[a-z_]+"' release/linux_x64/extlibs/gettext/src/gettext.xl | tr -d '"' | sort -u > "$work/abi.expected"
+@@ -96,5 +105,5 @@ cat "$work/abi.decls" >> "$work/abi.c"
+-timeout 90s ./release/xl run test/cases/extlib_gettext.xl
+-timeout 90s ./release/xl run release/extlibs/gettext/test/duplicates.xl
+-timeout 90s ./release/xl run release/extlibs/gettext/test/boundaries.xl
+-timeout 90s ./release/xl run release/extlibs/gettext/test/allocations.xl
+-timeout 90s ./release/xl run release/extlibs/gettext/test/input_limits.xl
++timeout 90s ./release/linux_x64/xl run test/cases/extlib_gettext.xl
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/gettext/test/duplicates.xl
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/gettext/test/boundaries.xl -- "$invalid_mo"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/gettext/test/allocations.xl
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/gettext/test/input_limits.xl
+@@ -102 +111 @@ timeout 90s ./release/xl run release/extlibs/gettext/test/input_limits.xl
+-"$cc" "${flags[@]}" release/extlibs/gettext/examples/gettext_c.c "$work/xrt.o" \
++"$cc" "${flags[@]}" release/linux_x64/extlibs/gettext/examples/gettext_c.c "$work/xrt.o" \
+@@ -105 +114 @@ timeout 30s "$work/example" > "$work/example_c.txt"
+-timeout 90s ./release/xl run release/extlibs/gettext/examples/gettext_c.c > "$work/example_direct_c.txt"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/gettext/examples/gettext_c.c > "$work/example_direct_c.txt"
+@@ -107 +116 @@ diff -u "$work/example_c.txt" "$work/example_direct_c.txt"
+-( cd release && timeout 90s ./xl run extlibs/gettext/examples/gettext.xl ) > "$work/example_xl.txt"
++( cd release/linux_x64 && timeout 90s ./xl run extlibs/gettext/examples/gettext.xl ) > "$work/example_xl.txt"
+@@ -109 +118,4 @@ diff -u "$work/example_c.txt" "$work/example_xl.txt"
+-( cd release && timeout 90s ./xl run examples/extlibs/gettext.xl ) > "$work/public_xl.txt"
++timeout 120s ./release/linux_x64/xl build "${context_sources[@]}" -o "$work/context-aot"
++timeout 90s "$work/context-aot" > "$work/context-aot.txt"
++diff -u "$work/context-gcc.txt" "$work/context-aot.txt"
++( cd release/linux_x64 && timeout 90s ./xl run examples/extlibs/data_format/gettext.xl ) > "$work/public_xl.txt"
+@@ -111 +123 @@ for name in duplicates boundaries allocations input_limits; do
+-    timeout 120s ./release/xl build "release/extlibs/gettext/test/$name.xl" \
++    timeout 120s ./release/linux_x64/xl build "release/linux_x64/extlibs/gettext/test/$name.xl" \
+@@ -113 +125,3 @@ for name in duplicates boundaries allocations input_limits; do
+-    timeout 90s "$work/gettext_$name"
++    arguments=()
++    if [[ $name == boundaries ]]; then arguments+=("$invalid_mo"); fi
++    timeout 90s "$work/gettext_$name" "${arguments[@]}"
+@@ -115 +129 @@ done
+-timeout 120s ./release/xl build test/cases/extlib_gettext.xl \
++timeout 120s ./release/linux_x64/xl build test/cases/extlib_gettext.xl \
+@@ -118 +132 @@ timeout 90s "$work/gettext_central"
+-( cd release && timeout 120s ./xl build extlibs/gettext/examples/gettext.xl \
++( cd release/linux_x64 && timeout 120s ./xl build extlibs/gettext/examples/gettext.xl \
+@@ -120 +134 @@ timeout 90s "$work/gettext_central"
+-( cd release && timeout 90s "$work/gettext_example" ) > "$work/example_aot.txt"
++( cd release/linux_x64 && timeout 90s "$work/gettext_example" ) > "$work/example_aot.txt"
+@@ -122 +136 @@ diff -u "$work/example_c.txt" "$work/example_aot.txt"
+-timeout 120s ./release/xl build release/examples/extlibs/gettext.xl \
++timeout 120s ./release/linux_x64/xl build release/linux_x64/examples/extlibs/data_format/gettext.xl \
+@@ -124 +138 @@ timeout 120s ./release/xl build release/examples/extlibs/gettext.xl \
+-( cd release && timeout 90s "$work/gettext_public_example" ) > "$work/public_aot.txt"
++( cd release/linux_x64 && timeout 90s "$work/gettext_public_example" ) > "$work/public_aot.txt"
+@@ -126 +140 @@ diff -u "$work/public_xl.txt" "$work/public_aot.txt"
+-timeout 120s ./release/xl build release/extlibs/gettext/examples/gettext_c.c \
++timeout 120s ./release/linux_x64/xl build release/linux_x64/extlibs/gettext/examples/gettext_c.c \
+@@ -132 +146 @@ for source in test/po_layout.xl test/po_layout_c.c test/po_spans.xl test/po_span
+-    timeout 120s ./release/xl build "release/extlibs/gettext/$source" -o "$target"
++    timeout 120s ./release/linux_x64/xl build "release/linux_x64/extlibs/gettext/$source" -o "$target"
+@@ -139,2 +153,2 @@ if command -v msgfmt >/dev/null 2>&1; then
+-    msgfmt --check -o "$work/external.mo" release/extlibs/gettext/test/external.po
+-    "$cc" "${flags[@]}" release/extlibs/gettext/test/external_mo_c.c "${native[@]}" \
++    msgfmt --check -o "$work/external.mo" release/linux_x64/extlibs/gettext/test/external.po
++    "$cc" "${flags[@]}" release/linux_x64/extlibs/gettext/test/external_mo_c.c "${native[@]}" \
+@@ -143 +157 @@ if command -v msgfmt >/dev/null 2>&1; then
+-    timeout 90s ./release/xl run release/extlibs/gettext/test/external_mo.xl \
++    timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/gettext/test/external_mo.xl \
+@@ -145 +159 @@ if command -v msgfmt >/dev/null 2>&1; then
+-    timeout 120s ./release/xl build release/extlibs/gettext/test/external_mo.xl \
++    timeout 120s ./release/linux_x64/xl build release/linux_x64/extlibs/gettext/test/external_mo.xl \
+@@ -150 +164 @@ if command -v msgfmt >/dev/null 2>&1; then
+-    timeout 90s ./release/xl run release/extlibs/gettext/examples/layout.xl -- "$work/layout.mo" mo > "$work/gnu-xl.txt"
++    timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/gettext/examples/layout.xl -- "$work/layout.mo" mo > "$work/gnu-xl.txt"
+@@ -155 +169 @@ if command -v msgfmt >/dev/null 2>&1; then
+-        python3 -B release/extlibs/gettext/test/gnu_layout.py "$work/layout.mo" release/extlibs/gettext/examples/layout.expected.txt
++        python3 -B release/linux_x64/extlibs/gettext/test/gnu_layout.py "$work/layout.mo" release/linux_x64/extlibs/gettext/examples/layout.expected.txt
+diff --git a/test/test_context_queries.c b/test/test_context_queries.c
+--- a/test/test_context_queries.c
++++ b/test/test_context_queries.c
+@@ -1,0 +2 @@
++#define XRT_MODULE_MEMORY_DEBUG
+@@ -22,0 +24,60 @@ static bool text_is(const char *result, const char *expected)
++static int context_key_budget(xvalue *catalog)
++{
++    const char *borrowed;
++    char *owned;
++    char id[124];
++    char key[128];
++    bool triggered;
++    xmemdebugsnapshot before, after;
++
++    xrtMemDebugSnapshot(&before);
++    CHECK(before.Enabled);
++    CHECK(xrtMemDebugFailAfter(0));
++    borrowed = xgt_tc_borrowed(catalog, "menu", "one");
++    triggered = xrtMemDebugFailTriggered();
++    xrtMemDebugFailClear();
++    CHECK(!triggered && text_is(borrowed, "menu one"));
++    CHECK(xrtMemDebugFailAfter(0));
++    borrowed = xgt_tnc_borrowed(catalog, "menu", "one", "many", 2);
++    triggered = xrtMemDebugFailTriggered();
++    xrtMemDebugFailClear();
++    CHECK(!triggered && text_is(borrowed, "many"));
++
++    /* 拥有型结果还需自己的副本，但构键不应消耗该预算。 */
++    CHECK(xrtMemDebugFailAfter(1));
++    owned = xgt_tc(catalog, "menu", "one");
++    triggered = xrtMemDebugFailTriggered();
++    xrtMemDebugFailClear();
++    CHECK(!triggered && text_is(owned, "menu one"));
++    xrtFree(owned);
++
++    /* 4 字节上下文加分隔符、尾零，122/123 字节 ID 跨过 128 字节边界。 */
++    memset(id, 'x', sizeof(id));
++    id[122] = 0;
++    CHECK(xrtMemDebugFailAfter(0));
++    borrowed = xgt_tc_borrowed(catalog, "menu", id);
++    triggered = xrtMemDebugFailTriggered();
++    xrtMemDebugFailClear();
++    CHECK(!triggered && borrowed == id && !xrtGetError());
++    id[122] = 'x';
++    id[123] = 0;
++    CHECK(xrtMemDebugFailAfter(0));
++    borrowed = xgt_tc_borrowed(catalog, "menu", id);
++    triggered = xrtMemDebugFailTriggered();
++    xrtMemDebugFailClear();
++    CHECK(triggered && rejected(borrowed, XERR_MEMORY));
++    xrtClearError();
++    CHECK(xgt_tc_borrowed(catalog, "menu", id) == id && !xrtGetError());
++    xrtMemDebugSnapshot(&after);
++    CHECK(after.LiveCount == before.LiveCount && after.LiveBytes == before.LiveBytes);
++    memcpy(key, "menu\004", 5);
++    memcpy(key + 5, id, 123);
++    CHECK(xrtValueObjectSetNew(catalog, (xstrview){key, sizeof(key)},
++        xrtValueString(XRT_STR_LITERAL("long translation"))));
++    borrowed = xgt_tc_borrowed(catalog, "menu", id);
++    CHECK(text_is(borrowed, "long translation"));
++    CHECK(text_is(xgt_tc_borrowed(catalog, "menu", "one"), "menu one"));
++    CHECK(text_is(borrowed, "long translation"));
++    return 0;
++}
++
+@@ -70,0 +132 @@ int main(void)
++    CHECK(context_key_budget(catalog) == 0);
+diff --git a/test/test_gettext.c b/test/test_gettext.c
+--- a/test/test_gettext.c
++++ b/test/test_gettext.c
+@@ -556 +556 @@ int main(int argc, char **argv)
+-    CHECK(argc == 2 && argv[1][0] != '\0');
++    CHECK(argc == 3 && argv[1][0] != '\0' && argv[2][0] != '\0');
+@@ -865 +865 @@ int main(int argc, char **argv)
+-    catalog = xgt_load_mo("release/extlibs/gettext/test/invalid.mo");
++    catalog = xgt_load_mo(argv[2]);
+diff --git a/test/xrt_runtime.c b/test/xrt_runtime.c
+--- a/test/xrt_runtime.c
++++ b/test/xrt_runtime.c
+@@ -1 +1,7 @@
+-#define XRT_MODULE_ALL
++#define XRT_MODULE_VALUE_CONTAINER
++#define XRT_MODULE_FILE_WHOLE
++#define XRT_MODULE_FILE_TEXT
++#define XRT_MODULE_UNICODE
++#define XRT_MODULE_MEMORY_DEBUG
++#define XRT_MODULE_TIME
++#define XRT_MODULE_BUFFER

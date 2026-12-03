@@ -1,0 +1,120 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "gettext",
+  "sourceBase": "4cafcd108e262b245db41f0dff04aa73a53746d1",
+  "status": "G",
+  "scope": "documented PO/MO, context, plural and ownership contracts",
+  "publicApiOrAbiChanged": false,
+  "mainlineModified": false,
+  "ideCatalogChanged": false,
+  "externalPublishPerformed": false,
+  "installedOn": [
+    "win_x64"
+  ],
+  "linuxDisposition": "verified source candidate, not installed",
+  "nativeContextKey": {
+    "maxStackBytes": 128,
+    "borrowedAllocationsBefore": 1,
+    "borrowedAllocationsAfter": 0,
+    "ownedShortResultAllocations": 1,
+    "oldBudgetFailure": {
+      "path": "F:/xlang-validation/gettext-context-key-20261204/budget-red.json",
+      "bytes": 266,
+      "sha256": "4b0a4fb31a83adc8e0d86704abcd8cc993fcfe7dfca8a669416d19f7378a0a6d"
+    },
+    "scope": "short contextual key construction and C ownership only"
+  },
+  "windows": {
+    "checks": 70,
+    "matches": 70,
+    "ordinaryAot": 17,
+    "inputs": 2113,
+    "report": {
+      "path": "F:\\xlang-validation\\gettext-context-key-20261204\\gate-verified\\build\\test\\gettext_guard_052ef9e02ff04f69bb6c6864eb262a91.json",
+      "bytes": 485894,
+      "sha256": "33717c08796dea2febdb6212ca20be1ea494354e1105585c4b7b16230e97079c"
+    },
+    "independentMo": {
+      "path": "F:/xlang-validation/gettext-context-key-20261204/windows.external.release.log",
+      "bytes": 66,
+      "sha256": "93cc71902515dc13c7cd4004ec3c90a62ef4d4e6d68ed8fe9ab29cbfffed2f2e"
+    },
+    "polibWheel": {
+      "path": "F:/xlang-validation/gettext-context-key-20261204/python-wheel/polib-1.2.0-py2.py3-none-any.whl",
+      "bytes": 20634,
+      "sha256": "1c77ee1b81feb31df9bca258cbc58db1bbb32d10214b173882452c73af06d62d"
+    }
+  },
+  "linux": {
+    "passed": true,
+    "ordinaryAot": 17,
+    "externalMoAot": 1,
+    "sanitizers": [
+      "address",
+      "undefined"
+    ],
+    "report": {
+      "path": "F:/xlang-validation/gettext-context-key-20261204/linux.verified.report.txt",
+      "bytes": 7,
+      "sha256": "19eaf43821a7660ec323a87c8457bf74823beb296c39f5e01aa8a683aa50f061"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/gettext-context-key-20261204/linux.verified.inputs.sha256",
+      "bytes": 276353,
+      "sha256": "55ec2a6eccc38962502eb7ae13d8ad2c19f7e912c3be2e5ae25981a07d424e6c"
+    },
+    "output": {
+      "path": "F:/xlang-validation/gettext-context-key-20261204/linux.verified.log",
+      "bytes": 1128,
+      "sha256": "a32a6c1013b6b89b2a4f1e76bdd4083f014594ef2d343ab4c24d3a21dbf68a5a"
+    }
+  },
+  "patch": {
+    "path": "dev\\extlibs\\gettext\\context-key-20261204\\package.patch",
+    "bytes": 34537,
+    "sha256": "0cc7ef1daadc1dcb40e297779210205c4bfc85df39c21ecfedcc85d0dee3ad69"
+  },
+  "archive": {
+    "path": "F:/xlang-validation/gettext-context-key-20261204/gettext-context-source-c133a13c.zip",
+    "bytes": 76972,
+    "sha256": "9729a5e35105c5fa8fe77f000776d596267d5dd74a136a6ab72153f39d9c2628"
+  },
+  "website": {
+    "path": "F:/xlang-validation/gettext-context-key-20261204/site-c133a13c/extlibs/gettext.html",
+    "bytes": 11268,
+    "sha256": "7e1376f21cd659af0c9c20dd5b498e18da16adc1d32642000061ea53df7363e2"
+  },
+  "packageTree": {
+    "path": "F:/xlang-validation/gettext-context-key-20261204/package-tree.sha256",
+    "bytes": 3329,
+    "sha256": "211978cf8a12473b46f4f25315799581b8bf6558280992feac2e68e3735416b4"
+  },
+  "installedExamples": [
+    {
+      "path": "F:/xlang-validation/gettext-context-key-20261204/installed-gettext_c.c.out",
+      "bytes": 119,
+      "sha256": "48d18d8039b02d0f830f72d0ce9afda296e754550a2087945eac44023f4225fb"
+    },
+    {
+      "path": "F:/xlang-validation/gettext-context-key-20261204/installed-gettext.xl.out",
+      "bytes": 119,
+      "sha256": "48d18d8039b02d0f830f72d0ce9afda296e754550a2087945eac44023f4225fb"
+    },
+    {
+      "path": "F:/xlang-validation/gettext-context-key-20261204/installed-layout_c.c.out",
+      "bytes": 171,
+      "sha256": "dabf2d03320542766c92b73bfa7bd503cac34f6073d581bce176589293648283"
+    },
+    {
+      "path": "F:/xlang-validation/gettext-context-key-20261204/installed-layout.xl.out",
+      "bytes": 171,
+      "sha256": "dabf2d03320542766c92b73bfa7bd503cac34f6073d581bce176589293648283"
+    },
+    {
+      "path": "F:/xlang-validation/gettext-context-key-20261204/installed-public-gettext.xl.out",
+      "bytes": 196,
+      "sha256": "e363aec56eb50866f9e55ff4625dbaf5d1fab0271082e22e632be3a97b294910"
+    }
+  ]
+}
