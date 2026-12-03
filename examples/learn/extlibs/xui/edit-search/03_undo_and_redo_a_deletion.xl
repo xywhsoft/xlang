@@ -1,0 +1,20 @@
+// 删除选区后撤销和重做
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/edit-search/03_undo_and_redo_a_deletion.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 ab、a中b、ab。
+// 练习 把选区终点改为 5，删除、撤销、重做后依次得到 a、a中b、a。
+
+import xui
+from "./fixture.xl" import EditLesson
+
+EditLesson.run(func(xui.Context ui)
+    auto editor = ui.textEditNative()
+    editor.setText("a中b")
+    editor.setSelection(1, 4)
+    editor.deleteSelection()
+    println(editor.getText() ?? "")
+    editor.undo()
+    println(editor.getText() ?? "")
+    editor.redo()
+    println(editor.getText() ?? "")
+end)

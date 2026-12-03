@@ -1,0 +1,12 @@
+// 从指定位置查找完整单词
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/edit-search/06_find_a_whole_word.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 12 15。
+// 练习 去掉全词标志，得到 catalog 中的字节区间 4 7。
+
+import xui
+
+// 从字节 1 开始，跳过文本开头的 cat。
+auto found, hit = xui.findText("cat catalog cat", "cat", start=1, flags=c_uint(xui.XUI_FIND_WHOLE_WORD))
+assert found == 1
+println(int(hit.iStart), int(hit.iEnd))

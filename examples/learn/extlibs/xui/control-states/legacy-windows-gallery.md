@@ -46,6 +46,13 @@
 | `carousel.xl` | [控制循环翻页](53_wrap_a_carousel_only_when_looping.xl)、[把内容放到指定页](54_attach_content_to_one_carousel_page.xl) | 图册提供左右导航箭头。 |
 | `cascader.xl` | [读取路径的业务编号](55_read_a_cascader_path_as_business_values.xl)、[发现无效路径](56_reject_a_path_through_a_different_branch.xl) | 图册可以浏览中文类别及其子项。 |
 
+## 文本编辑与查找
+
+| 图册脚本 | 逐课入口 | 原版重点 |
+| --- | --- | --- |
+| `textedit.xl` | [设置自动换行](../edit-search/01_wrap_multiline_text.xl)、[按字节选择一个汉字](../edit-search/02_select_a_utf8_byte_range.xl) | 在图册窗口里输入多行内容，观察换行和选区。 |
+| `shared_find.xl` | [列出两份文档的结果](../edit-search/14_locate_matches_across_editors.xl)、[编辑后刷新查找](../edit-search/16_refresh_results_after_an_edit.xl) | 此图册脚本可在无窗口环境里运行，展示两份文档的匹配位置和失效过程。 |
+
 ## 文档模型
 
 | 原版脚本 | 逐课入口 | 原版重点 |

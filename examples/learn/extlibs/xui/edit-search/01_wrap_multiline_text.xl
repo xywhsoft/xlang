@@ -1,0 +1,17 @@
+// 设置多行文本的自动换行
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/edit-search/01_wrap_multiline_text.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true、标题、续行。
+// 练习 关闭自动换行，第一行变为 false，两行原文保持原样。
+
+import xui
+from "./fixture.xl" import EditLesson
+
+EditLesson.run(func(xui.Context ui)
+    auto editor = ui.textEditNative()
+    editor.setText("标题\n续行")
+    // 自动换行影响显示，文本里的换行符仍可读取。
+    editor.setWordWrap(1)
+    println(editor.getWordWrap() != 0)
+    println(editor.getText() ?? "")
+end)

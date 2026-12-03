@@ -1,0 +1,29 @@
+// 按文档名、行号和列号列出结果
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/edit-search/14_locate_matches_across_editors.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 left.xl 1:1、left.xl 2:1、right.xl 1:6。
+// 练习 将第二份文档命名为 notes.xl，第三行使用新名字。
+
+import xui
+from "./fixture.xl" import EditLesson
+
+EditLesson.run(func(xui.Context ui)
+    auto left = ui.codeEditNative()
+    auto right = ui.codeEditNative()
+    left.setText("alpha\nalpha")
+    right.setText("beta alpha")
+    auto scope = xui.createCodeFindScope()
+    try
+        scope.addEditorNamed(left, "left.xl")
+        scope.addEditorNamed(right, "right.xl")
+        auto count = scope.findAll("alpha")
+        for index in range(int(count))
+            auto start, finish, line, column, preview = scope.getResult(c_int(index))
+            auto name = scope.resultEditorName(c_int(index)) ?? ""
+            // 结果坐标从 0 开始，显示给读者时转换为从 1 开始。
+            println(name, string(int(line) + 1) + ":" + string(int(column) + 1))
+        end
+    finally
+        scope.close()
+    end
+end)

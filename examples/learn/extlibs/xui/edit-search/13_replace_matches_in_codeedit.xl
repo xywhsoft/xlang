@@ -1,0 +1,16 @@
+// 批量修改 CodeEdit 里的文本
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/edit-search/13_replace_matches_in_codeedit.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 2、fox dog fox。
+// 练习 把替换内容改为 owl，编辑器里的文字变为 owl dog owl。
+
+import xui
+from "./fixture.xl" import EditLesson
+
+EditLesson.run(func(xui.Context ui)
+    auto editor = ui.codeEditNative()
+    editor.setText("cat dog cat")
+    auto changed = editor.replaceAll("cat", "fox")
+    println(int(changed))
+    println(editor.getText() ?? "")
+end)

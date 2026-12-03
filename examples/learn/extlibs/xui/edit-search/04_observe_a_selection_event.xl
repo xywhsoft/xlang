@@ -1,0 +1,28 @@
+// 在回调里读取选区变化
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/edit-search/04_observe_a_selection_event.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 1 4、true。
+// 练习 把选区起点改为 0，第一行变为 0 4。
+
+import xui
+from "./fixture.xl" import EditLesson
+
+EditLesson.run(func(xui.Context ui)
+    auto input = ui.inputNative()
+    assert input.setText("a中b") == xui.XUI_OK
+    int start = -1
+    int finish = -1
+    bool metadataOnly = false
+    // false 请求仅传递事件元数据。在回调内复制之后需要的普通值。
+    input.setEditEvent(false, func(xui.CallbackWidget sender, xui.CallbackConstEditEvent event) as c_int
+        if event.kind == xui.XUI_EDIT_EVENT_SELECTION_CHANGED then
+            start = int(event.selectionStart)
+            finish = int(event.selectionEnd)
+            metadataOnly = event.text() == null
+        end
+        return xui.XUI_OK
+    end)
+    assert input.editSetSelection(1, 4) == xui.XUI_OK
+    println(start, finish)
+    println(metadataOnly)
+end)

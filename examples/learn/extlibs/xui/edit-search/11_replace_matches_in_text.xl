@@ -1,0 +1,13 @@
+// 批量替换字符串里的正则匹配
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/edit-search/11_replace_matches_in_text.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 2、项目: #12, #34、项目: item 12, item 34。
+// 练习 将模板改为 ID-$1，第二行出现 ID-12 和 ID-34。
+
+import xui
+
+string text = "项目: item 12, item 34"
+auto replacement, count = xui.replaceAllText(text, "item ([0-9]+)", "#$1", flags=c_uint(xui.XUI_FIND_REGEX))
+println(int(count))
+println(encoding.decodeUtf8(replacement))
+println(text)

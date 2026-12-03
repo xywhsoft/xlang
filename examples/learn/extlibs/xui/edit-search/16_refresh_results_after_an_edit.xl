@@ -1,0 +1,27 @@
+// 编辑后重新查询共享范围
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/edit-search/16_refresh_results_after_an_edit.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 2、true、1。
+// 练习 把新文本改为 alpha updated，旧结果仍失效，重新查找得到 2 条。
+
+import xui
+from "./fixture.xl" import EditLesson
+
+EditLesson.run(func(xui.Context ui)
+    auto left = ui.codeEditNative()
+    auto right = ui.codeEditNative()
+    left.setText("alpha")
+    right.setText("alpha beta")
+    auto scope = xui.createCodeFindScope()
+    try
+        scope.addEditorNamed(left, "left.xl")
+        scope.addEditorNamed(right, "right.xl")
+        println(int(scope.findAll("alpha")))
+        assert scope.getResultEditor(ui, 0) != null
+        left.setText("updated")
+        println(scope.getResultEditor(ui, 0) == null)
+        println(int(scope.findAll("alpha")))
+    finally
+        scope.close()
+    end
+end)

@@ -55,6 +55,17 @@
 | `style_rules.xl` | [应用样式类](localization-styles/11_apply_a_class_to_one_instance.xl)、[对照内联覆盖](localization-styles/13_override_a_class_with_one_inline_value.xl) | 原版在同一窗口对照普通实例与添加样式类的实例。 |
 | `widget_type_style.xl` | [核对属性描述符](localization-styles/09_check_the_type_of_a_style_property.xl)、[用类型共享规则](localization-styles/10_share_a_color_rule_by_widget_type.xl) | 原版显示两只按钮共用的类型样式。 |
 
+## 文本编辑、查找与替换
+
+| 原版脚本 | 逐课入口 | 深入练习 |
+| --- | --- | --- |
+| `textedit.xl` | [设置自动换行](edit-search/01_wrap_multiline_text.xl)、[按字节选择一个汉字](edit-search/02_select_a_utf8_byte_range.xl) | 在原版窗口中输入多行文字并改变宽度，查看显示换行与文本选区。 |
+| `edit_events.xl` | [观察选区事件](edit-search/04_observe_a_selection_event.xl) | 原版用 `Input` 打印中文选区对应的两个字节偏移。 |
+| `find_matches.xl` | [限制保留的结果](edit-search/07_limit_retained_matches.xl)、[展开正则替换模板](edit-search/09_expand_a_regex_capture.xl)、[批量替换](edit-search/11_replace_matches_in_text.xl) | 原版在同一份带汉字前缀的输入上比较匹配、捕获展开和批量替换。 |
+| `search_value.xl` | [复制匹配记录](edit-search/10_copy_a_capture_record.xl) | 原版从空的结果记录开始，手动填写捕获位置再比较副本。 |
+| `edit_search.xl` | [查找并读取编辑器的选区](edit-search/12_find_and_select_in_codeedit.xl)、[在编辑器里批量替换](edit-search/13_replace_matches_in_codeedit.xl) | 原版用同一个 CodeEdit 核对搜索数量、替换后的正文和随后的未命中状态。 |
+| `shared_find.xl` | [列出两份文档的结果](edit-search/14_locate_matches_across_editors.xl)、[激活一条搜索结果](edit-search/15_activate_a_shared_search_result.xl)、[编辑后刷新查找](edit-search/16_refresh_results_after_an_edit.xl) | 原版展示两种编辑器注册入口，并从结果取回具体编辑器后修改它。 |
+
 ## 选择、导航与可访问性
 
 | 原版脚本 | 逐课入口 | 深入练习 |

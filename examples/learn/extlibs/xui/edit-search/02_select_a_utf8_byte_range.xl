@@ -1,0 +1,18 @@
+// 用 UTF-8 字节区间指定选区
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/edit-search/02_select_a_utf8_byte_range.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 1 4、3。
+// 练习 把选区终点改成字节 5，得到区间 1 5 和长度 4。
+
+import xui
+from "./fixture.xl" import EditLesson
+
+EditLesson.run(func(xui.Context ui)
+    auto editor = ui.textEditNative()
+    editor.setText("a中b")
+    // a 占 1 字节，中占 3 字节。终点 4 是中后面的第一个字节。
+    editor.setSelection(1, 4)
+    auto start, finish = editor.getSelection()
+    println(int(start), int(finish))
+    println(int(finish - start))
+end)

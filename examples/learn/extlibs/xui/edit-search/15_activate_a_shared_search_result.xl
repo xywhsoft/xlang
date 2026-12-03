@@ -1,0 +1,29 @@
+// 激活结果并在回调中读取预览
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/edit-search/15_activate_a_shared_search_result.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 2 1、needle。
+// 练习 改为激活第二条结果，输出 1 8 和 prefix needle。
+
+import xui
+from "./fixture.xl" import EditLesson
+
+EditLesson.run(func(xui.Context ui)
+    auto left = ui.codeEditNative()
+    auto right = ui.codeEditNative()
+    left.setText("first\nneedle")
+    right.setText("prefix needle")
+    auto scope = xui.createCodeFindScope()
+    try
+        scope.addEditorNamed(left, "left.xl")
+        scope.addEditorNamed(right, "right.xl")
+        assert scope.findAll("needle") == 2
+        scope.setActivate(func(xui.CallbackCodeFindScope sender, xui.CallbackWidget editor, xui.CallbackCodeFindResult result) as c_int
+            println(int(result.line + 1), int(result.column + 1))
+            println(result.preview)
+            return xui.XUI_OK
+        end)
+        scope.activateResult(0)
+    finally
+        scope.close()
+    end
+end)

@@ -1,0 +1,15 @@
+// 复制带内嵌捕获数组的匹配记录
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/edit-search/10_copy_a_capture_record.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 7、8。
+// 练习 改为把副本终点加 2，输出依次为 7 和 9。
+
+import xui
+
+auto found, hit = xui.findText("item 12", "item ([0-9]+)", flags=c_uint(xui.XUI_FIND_REGEX))
+assert found == 1 and hit.iCaptureCount == 2
+auto copy = hit
+// 捕获组 0 是整个匹配，捕获组 1 是括号内的数字。
+copy.arrCaptures[1].iEnd = c_int(copy.arrCaptures[1].iEnd + 1)
+println(int(hit.arrCaptures[1].iEnd))
+println(int(copy.arrCaptures[1].iEnd))

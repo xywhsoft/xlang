@@ -1,0 +1,79 @@
+{
+  "schema": "xlang-curriculum-acceptance-summary-1",
+  "originalSchema": 1,
+  "curriculum": "examples/learn",
+  "date": "2026-12-03",
+  "batch": 118,
+  "previousReceipt": "dev/release-materials/provenance/example-curriculum-batch-117-20261203.json",
+  "externalPublishPerformed": false,
+  "qualifiedLessonsRetainedFromPreviousReceipt": {
+    "win_x64": 1512,
+    "linux_x64": 1071
+  },
+  "newLessonsRetested": {
+    "win_x64": 16,
+    "linux_x64": 16
+  },
+  "newWindowsLessons": [],
+  "newPortableLessons": [
+    "extlibs/xui/edit-search/01_wrap_multiline_text.xl",
+    "extlibs/xui/edit-search/02_select_a_utf8_byte_range.xl",
+    "extlibs/xui/edit-search/03_undo_and_redo_a_deletion.xl",
+    "extlibs/xui/edit-search/04_observe_a_selection_event.xl",
+    "extlibs/xui/edit-search/05_protect_a_readonly_selection.xl",
+    "extlibs/xui/edit-search/06_find_a_whole_word.xl",
+    "extlibs/xui/edit-search/07_limit_retained_matches.xl",
+    "extlibs/xui/edit-search/08_retain_a_match_sequence.xl",
+    "extlibs/xui/edit-search/09_expand_a_regex_capture.xl",
+    "extlibs/xui/edit-search/10_copy_a_capture_record.xl",
+    "extlibs/xui/edit-search/11_replace_matches_in_text.xl",
+    "extlibs/xui/edit-search/12_find_and_select_in_codeedit.xl",
+    "extlibs/xui/edit-search/13_replace_matches_in_codeedit.xl",
+    "extlibs/xui/edit-search/14_locate_matches_across_editors.xl",
+    "extlibs/xui/edit-search/15_activate_a_shared_search_result.xl",
+    "extlibs/xui/edit-search/16_refresh_results_after_an_edit.xl"
+  ],
+  "newLinuxLessons": [],
+  "linuxRegressionLessons": [],
+  "runnerSourceSha256": "10fe8d5f61c0d8cbe2c45b47d241e865b73b94ca3014577b33c8d61970baec39",
+  "inventorySourceSha256": "93c7db6313929a9fdd48b4c90df998006932a8935e54950db61942d7f7dfa137",
+  "exerciseResults": {
+    "win_x64": {
+      "exercises": 16,
+      "check": {
+        "passed": 16,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 16,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 16,
+        "failed": 0
+      }
+    },
+    "linux_x64": {
+      "exercises": 16,
+      "check": {
+        "passed": 16,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 16,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 16,
+        "failed": 0
+      }
+    }
+  },
+  "originalReport": {
+    "path": "dev/release-materials/provenance/example-curriculum-batch-118-20261203.json",
+    "gitBlob": "ec8ff70705bf2b04774f990cf33fe767f1241483",
+    "bytes": 1453541,
+    "sha256": "5ea282c774954e6659249fdc46a75ad7c8c340b599187c27fad8385520f0e2bc",
+    "materialsIndex": "dev/release-materials/curriculum-acceptance-materials-index.json"
+  }
+}

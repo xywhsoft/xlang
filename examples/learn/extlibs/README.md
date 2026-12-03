@@ -650,6 +650,8 @@ xvfb-run -a -s '-screen 0 800x600x24' env LIBGL_ALWAYS_SOFTWARE=1 python3 -X utf
 
 [XUI 本地化、主题和样式](xui/localization-styles/README.md)从选择译文和刷新控件文字开始，再练习主题色、类型规则、样式类、内联和禁用状态。
 
+[XUI 文本编辑、查找与替换](xui/edit-search/README.md)依次练习 UTF-8 选区、编辑历史、普通文本与正则替换、CodeEdit 和共享查找结果。
+
 [XUI 控件状态](xui/control-states/README.md)从复选、滑块、列表和表格走到库存格与属性表。[导航](xui/control-states/README.md#导航和页容器)涵盖分页、标签、轮播和级联选择，[可访问节点](xui/control-states/README.md#可访问名称动作和通知)涵盖角色、动作及状态通知。
 
 [XUI 流程图与工作流](xui/flow-workflow/README.md)从节点、端口和连线走到撤销、画布命中、动态端口与诊断。

@@ -8631,6 +8631,212 @@
         "graphics": "desktop"
       },
       {
+        "path": "extlibs/xui/edit-search/01_wrap_multiline_text.xl",
+        "title": "设置多行文本的自动换行",
+        "stdout": "true\n标题\n续行\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/edit-search/02_select_a_utf8_byte_range.xl",
+        "title": "用 UTF-8 字节区间指定选区",
+        "stdout": "1 4\n3\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/edit-search/03_undo_and_redo_a_deletion.xl",
+        "title": "删除选区后撤销和重做",
+        "stdout": "ab\na中b\nab\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/edit-search/04_observe_a_selection_event.xl",
+        "title": "在回调里读取选区变化",
+        "stdout": "1 4\ntrue\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/edit-search/05_protect_a_readonly_selection.xl",
+        "title": "观察只读编辑框上的删除操作",
+        "stdout": "a中b\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/edit-search/06_find_a_whole_word.xl",
+        "title": "从指定位置查找完整单词",
+        "stdout": "12 15\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/edit-search/07_limit_retained_matches.xl",
+        "title": "分别读取匹配总数和保留数",
+        "stdout": "3\n2\n0\n8\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/edit-search/08_retain_a_match_sequence.xl",
+        "title": "关闭查询句柄后读取保留的结果",
+        "stdout": "2\n0\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/edit-search/09_expand_a_regex_capture.xl",
+        "title": "用正则捕获组展开一条替换文本",
+        "stdout": "0\n#12\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/edit-search/10_copy_a_capture_record.xl",
+        "title": "复制带内嵌捕获数组的匹配记录",
+        "stdout": "7\n8\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/edit-search/11_replace_matches_in_text.xl",
+        "title": "批量替换字符串里的正则匹配",
+        "stdout": "2\n项目: #12, #34\n项目: item 12, item 34\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/edit-search/12_find_and_select_in_codeedit.xl",
+        "title": "在 CodeEdit 中查找并读取选区",
+        "stdout": "0 3\ntrue\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/edit-search/13_replace_matches_in_codeedit.xl",
+        "title": "批量修改 CodeEdit 里的文本",
+        "stdout": "2\nfox dog fox\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/edit-search/14_locate_matches_across_editors.xl",
+        "title": "按文档名、行号和列号列出结果",
+        "stdout": "left.xl 1:1\nleft.xl 2:1\nright.xl 1:6\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/edit-search/15_activate_a_shared_search_result.xl",
+        "title": "激活结果并在回调中读取预览",
+        "stdout": "2 1\nneedle\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/edit-search/16_refresh_results_after_an_edit.xl",
+        "title": "编辑后重新查询共享范围",
+        "stdout": "2\ntrue\n1\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
         "path": "extlibs/xui/localization-styles/01_translate_a_builtin_label_id.xl",
         "title": "按同一编号读取中英文译文",
         "stdout": "Copy\n复制\n",

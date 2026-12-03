@@ -1,0 +1,19 @@
+// 分别读取匹配总数和保留数
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/edit-search/07_limit_retained_matches.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 3、2、0、8。
+// 练习 把 limit 改成 1，总数仍为 3，只打印首条匹配位置 0。
+
+import xui
+
+auto matches = xui.findAllText("cat dog cat cat", "cat", limit=2)
+try
+    auto records = matches.results()
+    println(int(matches.totalCount()))
+    println(records.length)
+    for record in records
+        println(int(record.iStart))
+    end
+finally
+    matches.close()
+end

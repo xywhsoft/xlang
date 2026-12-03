@@ -1,0 +1,14 @@
+// 关闭查询句柄后读取保留的结果
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/edit-search/08_retain_a_match_sequence.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 2、0。
+// 练习 读取第二条记录，选中记录的起点变为 8。
+
+import xui
+
+auto matches = xui.findAllText("cat dog cat", "cat")
+auto records = matches.results()
+// NativeSequence 持有此结果快照，外层查询句柄可在此关闭。
+matches.close()
+println(records.length)
+println(int(records[0].iStart))

@@ -1,0 +1,17 @@
+// 用正则捕获组展开一条替换文本
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/edit-search/09_expand_a_regex_capture.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 0、#12。
+// 练习 将替换模板改为 ID-$1，第二行得到 ID-12。
+
+import xui
+
+string text = "item 12"
+string pattern = "item ([0-9]+)"
+c_uint flags = c_uint(xui.XUI_FIND_REGEX)
+auto found, hit = xui.findText(text, pattern, flags=flags)
+assert found == 1
+// 使用生成匹配时的文本、模式和标志。$1 引用括号内的数字。
+bytes replacement = xui.buildTextReplacement(text, pattern, "#$1", flags, hit)
+println(int(hit.iStart))
+println(encoding.decodeUtf8(replacement))

@@ -1,0 +1,18 @@
+// 在 CodeEdit 中查找并读取选区
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/edit-search/12_find_and_select_in_codeedit.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 0 3、true。
+// 练习 从字节 4 开始查找，命中区间变为 8 11。
+
+import xui
+from "./fixture.xl" import EditLesson
+
+EditLesson.run(func(xui.Context ui)
+    auto editor = ui.codeEditNative()
+    editor.setText("cat dog cat")
+    assert editor.findNext("cat", start=0) == xui.XUI_OK
+    auto start, finish = editor.editGetSelection()
+    println(int(start), int(finish))
+    // 这个编辑器入口以 XUI_ERROR_UNSUPPORTED 表示未命中。
+    println(editor.findNext("missing") == xui.XUI_ERROR_UNSUPPORTED)
+end)

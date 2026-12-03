@@ -1,0 +1,17 @@
+// 观察只读编辑框上的删除操作
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/edit-search/05_protect_a_readonly_selection.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 a中b。
+// 练习 关闭只读，再尝试删除选区，得到 ab。
+
+import xui
+from "./fixture.xl" import EditLesson
+
+EditLesson.run(func(xui.Context ui)
+    auto editor = ui.textEditNative()
+    editor.setText("a中b")
+    editor.setSelection(1, 4)
+    editor.setReadonly(1)
+    editor.deleteSelection()
+    println(editor.getText() ?? "")
+end)
