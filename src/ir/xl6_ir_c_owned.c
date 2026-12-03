@@ -70,14 +70,31 @@ int xl6IrCOwnedTakeNodeCompatible(const XL6_IrModule* module,const XL6_IrNode* n
         !xl6IrCOwnedReleaser(module,node->targetSymbol)) return 0;
     return 1;
 }
+XL6_IrPrintKind xl6IrPrintArgumentKind(const XL6_IrType* type)
+{
+    if (!type) return XL6_IR_PRINT_VALUE;
+    if (type->cAbi == XL6_IR_C_ABI_MANAGED_STRING ||
+        (type->cAbi == XL6_IR_C_ABI_C_STRING && xl6IrTypeIsCOwned(type))) return XL6_IR_PRINT_TEXT;
+    if (type->cAbi == XL6_IR_C_ABI_MANAGED_BYTES ||
+        (type->cAbi == XL6_IR_C_ABI_C_BYTES && xl6IrTypeIsCOwned(type))) return XL6_IR_PRINT_BYTES;
+    if (type->kind == XL6_IR_TYPE_BUILTIN) {
+        if (type->cAbi == XL6_IR_C_ABI_I64) return XL6_IR_PRINT_SIGNED;
+        if (type->cAbi == XL6_IR_C_ABI_U64) return XL6_IR_PRINT_UNSIGNED;
+        if (type->cAbi == XL6_IR_C_ABI_CURRENCY_I64) return XL6_IR_PRINT_CURRENCY;
+    }
+    return XL6_IR_PRINT_VALUE;
+}
+
+XL6_IrPrintKind xl6IrPrintOperandKind(const XL6_IrModule* module, const XL6_IrInstruction* ins, size_t index)
+{
+    const XL6_IrInstruction* def = xl6IrValueDefinition(module, module->operands[ins->firstOperand + index], NULL);
+    return xl6IrPrintArgumentKind(def ? xl6IrTypeGet(&module->types, def->type) : NULL);
+}
+
 int xl6IrPrintOnlyText(const XL6_IrModule* module, const XL6_IrInstruction* ins)
 {
-    for (size_t i = 0; i < ins->operandCount; ++i) {
-        const XL6_IrInstruction* def = xl6IrValueDefinition(module, module->operands[ins->firstOperand + i], NULL);
-        const XL6_IrType* type = def ? xl6IrTypeGet(&module->types, def->type) : NULL;
-        if (!type || (type->cAbi != XL6_IR_C_ABI_MANAGED_STRING && type->cAbi != XL6_IR_C_ABI_C_STRING))
-            return 0;
-    }
+    for (size_t i = 0; i < ins->operandCount; ++i)
+        if (xl6IrPrintOperandKind(module, ins, i) != XL6_IR_PRINT_TEXT) return 0;
     return 1;
 }
 
@@ -100,10 +117,8 @@ int xl6IrCOwnedInstructionCompatible(const XL6_IrModule* module,const XL6_IrInst
         for(size_t i=0;i<ins->operandCount;++i) {
             const XL6_IrInstruction* def=xl6IrValueDefinition(module,module->operands[ins->firstOperand+i],NULL);
             const XL6_IrType* type=def ? xl6IrTypeGet(&module->types,def->type) : NULL;
-            if(!type || (!xl6IrTypeIsCOwned(type) && type->cAbi!=XL6_IR_C_ABI_MANAGED_STRING &&
-                type->cAbi!=XL6_IR_C_ABI_MANAGED_BYTES &&
-                !(type->cAbi==XL6_IR_C_ABI_CURRENCY_I64 && type->kind==XL6_IR_TYPE_BUILTIN) &&
-                !xl6IrTypeIsDynamicXValueBuiltin(module,def->type)))return 0;
+            if (!type || (xl6IrPrintArgumentKind(type) == XL6_IR_PRINT_VALUE &&
+                          !xl6IrTypeIsDynamicXValueBuiltin(module, def->type))) return 0;
         }
         return 1;
     }

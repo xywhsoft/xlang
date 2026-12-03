@@ -8038,6 +8038,16 @@ int xl6IrRuntimeCallableFieldSignatureSupported(
 XL6_IrTypeId xl6IrRuntimeCallableFieldSourceSignature(
     const XL6_IrModule* module, XL6_IrTypeId type);
 int xl6IrTypeIsCOwned(const XL6_IrType*);
+typedef enum XL6_IrPrintKind {
+    XL6_IR_PRINT_TEXT,
+    XL6_IR_PRINT_BYTES,
+    XL6_IR_PRINT_SIGNED,
+    XL6_IR_PRINT_UNSIGNED,
+    XL6_IR_PRINT_CURRENCY,
+    XL6_IR_PRINT_VALUE
+} XL6_IrPrintKind;
+XL6_IrPrintKind xl6IrPrintArgumentKind(const XL6_IrType*);
+XL6_IrPrintKind xl6IrPrintOperandKind(const XL6_IrModule*, const XL6_IrInstruction*, size_t);
 int xl6IrPrintOnlyText(const XL6_IrModule*, const XL6_IrInstruction*);
 int xl6IrCOwnedRuntimeOpIs(XL6_IrRuntimeOp);
 XL6_IrCallErrorPhysicalAbi xl6IrCOwnedErrorPhysicalAbi(XL6_IrRuntimeOp);

@@ -97,6 +97,13 @@ foreach ($source in $generatedSources) {
     if($name -eq 'text_length' -and [IO.File]::ReadAllText($generated).Contains('xl6CStringTakeV1(')) {
         throw 'Length-aware text adoption scanned for a NUL terminator'
     }
+    if($name -eq 'print'){
+        $printC=[IO.File]::ReadAllText($generated)
+        if($printC -notmatch 'xrtIntWrite\(' -or $printC -notmatch 'xrtBase64Encode\(' -or
+           $printC -match 'xl6CPrintNativeV1\(|xl6ValueTextNativeV1\('){
+            throw 'Static text, bytes and integer output selected dynamic formatting'
+        }
+    }
     if ($LASTEXITCODE) { throw "C owner $name compilation failed" }
     $linkArgs=@($flags)+@("-I$outputPath/include",$generated,'test/cases/xlir_c_owned_native.c')+
         $sourceRuntimeObjects+@('release/win_x64/xl.dll','-lws2_32','-liphlpapi','-lshell32','-lole32','-ladvapi32','-Wl,--gc-sections','-Wl,--no-keep-memory','-o',"$outputPath/$name.exe")

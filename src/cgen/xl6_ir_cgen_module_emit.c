@@ -22,6 +22,28 @@ static int xl6IrCgenEmitIndexedModule(XL6_Output* out, const XL6_IrModule* modul
         xl6OutputPuts("#include <__xl_runtime/xl6_c_output_bytes.h>\n",out);
     if(needs.needsCOwnedPrintRuntime)
         xl6OutputPuts("#include <__xl_runtime/xl6_c_print.h>\n",out);
+    if (needs.needsCOwnedPrintRuntime & (1u << XL6_IR_PRINT_BYTES))
+        xl6OutputPuts("static bool xlir_print_bytes_check(size_t size)\n"
+            "{\n"
+            "    if (size > SIZE_MAX-2 || (size+2)/3 > (XXLON_INPUT_DEFAULT-9)/4) {\n"
+            "        xrtSetErrorKind(XERR_RANGE); return false;\n"
+            "    }\n"
+            "    return true;\n"
+            "}\n"
+            "static bool xlir_print_bytes(xbytesview bytes)\n"
+            "{\n"
+            "    char text[4097];\n"
+            "    if (!xrtConsoleWrite(XCONSOLE_STDOUT,(xstrview){\"bytes(\\\"\",7})) return false;\n"
+            "    while (bytes.Size) {\n"
+            "        /* Non-final chunks must consume whole Base64 triples. */\n"
+            "        size_t take = bytes.Size < 3072u ? bytes.Size : 3072u;\n"
+            "        size_t size;\n"
+            "        if (!xrtBase64Encode(bytes.Data,take,text,sizeof(text),&size,NULL) ||\n"
+            "            !xrtConsoleWrite(XCONSOLE_STDOUT,(xstrview){text,size})) return false;\n"
+            "        bytes.Data += take; bytes.Size -= take;\n"
+            "    }\n"
+            "    return xrtConsoleWrite(XCONSOLE_STDOUT,(xstrview){\"\\\")\",2});\n"
+            "}\n",out);
     if (needs.needsLogAdapterDeclarations)
         xl6OutputPuts("#include <__xl_runtime/xl6_log.h>\n", out);
     if (needs.needsTextAdapterDeclarations)

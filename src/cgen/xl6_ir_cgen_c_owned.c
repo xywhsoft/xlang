@@ -33,6 +33,103 @@ static void xl6IrCgenEmitPrintText(XL6_Output* out, const XL6_IrModule* module, 
         xl6OutputPrintf(out, "    if (!v%u && !xrtGetError()) xrtSetErrorKind(XERR_IO);\n", result);
 }
 
+static void xl6IrCgenEmitPrintBytesPreparation(XL6_Output* out, const XL6_IrType* type,
+    unsigned result, size_t i, unsigned value)
+{
+    int managed = type->cAbi == XL6_IR_C_ABI_MANAGED_BYTES;
+    xl6OutputPrintf(out, "    xbytesview print_bytes_%u_%zu = {0};\n", result, i);
+    if (type->kind == XL6_IR_TYPE_NULLABLE) {
+        xl6OutputPrintf(out, "    bool print_bytes_present_%u_%zu = v%u && ", result, i, result);
+        if (managed) xl6OutputPrintf(out, "v%u && xrtValueType(v%u);\n", value, value);
+        else xl6OutputPrintf(out, "!xl6COwnedIsNoneV1(v%u);\n", value);
+        xl6OutputPrintf(out, "    if (print_bytes_present_%u_%zu) {\n", result, i);
+    } else xl6OutputPrintf(out, "    if (v%u) {\n", result);
+    if (managed)
+        xl6OutputPrintf(out, "        if (!xrtValueGetBytes(v%u,&print_bytes_%u_%zu)) abort();\n", value, result, i);
+    else xl6OutputPrintf(out, "        print_bytes_%u_%zu = (xbytesview){(const uint8_t*)v%u.Data,v%u.Size};\n",
+                         result, i, value, value);
+    xl6OutputPrintf(out, "        v%u = xlir_print_bytes_check(print_bytes_%u_%zu.Size);\n    }\n", result, result, i);
+}
+
+static void xl6IrCgenEmitPrintPreparation(XL6_Output* out, const XL6_IrModule* module,
+    const XL6_IrInstruction* ins, size_t i)
+{
+    unsigned result = (unsigned)ins->result;
+    unsigned value = (unsigned)module->operands[ins->firstOperand + i];
+    const XL6_IrInstruction* def = xl6IrCgenValueDefinition(module, value, NULL);
+    const XL6_IrType* type = xl6IrTypeGet(&module->types, def->type);
+    XL6_IrPrintKind kind = xl6IrPrintArgumentKind(type);
+    switch (kind) {
+    case XL6_IR_PRINT_TEXT:
+        break;
+    case XL6_IR_PRINT_BYTES:
+        xl6IrCgenEmitPrintBytesPreparation(out, type, result, i, value);
+        break;
+    case XL6_IR_PRINT_SIGNED:
+    case XL6_IR_PRINT_UNSIGNED:
+    case XL6_IR_PRINT_CURRENCY:
+        xl6OutputPrintf(out, "    char print_number_%u_%zu[%s];\n    size_t print_size_%u_%zu = 0;\n",
+                        result, i, kind == XL6_IR_PRINT_CURRENCY ? "XRT_CURRENCY_TEXT_CAPACITY" : "21", result, i);
+        xl6OutputPrintf(out, "    v%u = v%u && %s(v%u,", result, result, kind == XL6_IR_PRINT_CURRENCY
+                        ? "xrtCurrencyWrite" : (kind == XL6_IR_PRINT_SIGNED ? "xrtIntWrite" : "xrtUIntWrite"), value);
+        if (kind != XL6_IR_PRINT_CURRENCY) xl6OutputPuts("10u,", out);
+        xl6OutputPrintf(out, "print_number_%u_%zu,sizeof(print_number_%u_%zu),&print_size_%u_%zu%s);\n",
+                        result, i, result, i, result, i, kind == XL6_IR_PRINT_CURRENCY ? "" : ",0");
+        break;
+    case XL6_IR_PRINT_VALUE:
+        xl6OutputPrintf(out, "    xstrview print_value_%u_%zu = {0};\n"
+                            "    if (v%u) {\n        print_value_%u_%zu = xl6ValueTextNativeV1(v%u,",
+                            result, i, result, result, i, value);
+        if (ins->displayGraphProviders) xl6OutputPrintf(out, "print_graph_%u", result);
+        else xl6OutputPuts("NULL", out);
+        xl6OutputPrintf(out, ");\n        v%u = print_value_%u_%zu.Data != NULL;\n    }\n", result, result, i);
+        break;
+    }
+}
+
+static void xl6IrCgenEmitPrintMixed(XL6_Output* out, const XL6_IrModule* module, const XL6_IrInstruction* ins)
+{
+    unsigned result = (unsigned)ins->result;
+    int newline = ins->runtimeOp == XL6_IR_RUNTIME_C_PRINTLN;
+    xl6OutputPrintf(out, "    v%u = true;\n", result);
+    if (ins->displayGraphProviders) {
+        xl6OutputPrintf(out, "    const XL6_ValueGraphPlanV1* print_graph_%u = ", result);
+        xl6IrCgenEmitValueGraphPlan(out, ins->displayGraphProviders, 0);
+        xl6OutputPuts(";\n", out);
+    }
+    for (size_t i = 0; i < ins->operandCount; ++i)
+        xl6IrCgenEmitPrintPreparation(out, module, ins, i);
+    for (size_t i = 0; i < ins->operandCount; ++i) {
+        unsigned value = (unsigned)module->operands[ins->firstOperand + i];
+        const XL6_IrInstruction* def = xl6IrCgenValueDefinition(module, value, NULL);
+        const XL6_IrType* type = xl6IrTypeGet(&module->types, def->type);
+        XL6_IrPrintKind kind = xl6IrPrintArgumentKind(type);
+        int last = newline && i + 1 == ins->operandCount;
+        if (i) xl6OutputPrintf(out, "    v%u = v%u && xrtConsoleWrite(XCONSOLE_STDOUT,(xstrview){\" \",1});\n", result, result);
+        if (kind == XL6_IR_PRINT_BYTES) {
+            xl6OutputPrintf(out, "    if (v%u) {\n", result);
+            if (type->kind == XL6_IR_TYPE_NULLABLE)
+                xl6OutputPrintf(out, "        if (!print_bytes_present_%u_%zu) v%u = xrtConsoleWrite(XCONSOLE_STDOUT,(xstrview){\"null\",4});\n"
+                                    "        else\n", result, i, result);
+            xl6OutputPrintf(out, "        v%u = xlir_print_bytes(print_bytes_%u_%zu);\n    }\n", result, result, i);
+            if (last) xl6OutputPrintf(out, "    v%u = v%u && xrtConsoleWriteLine(XCONSOLE_STDOUT,(xstrview){\"\",0});\n", result, result);
+            continue;
+        }
+        xl6OutputPrintf(out, "    v%u = v%u && %s(XCONSOLE_STDOUT,", result, result,
+                        last ? "xrtConsoleWriteLine" : "xrtConsoleWrite");
+        if (kind == XL6_IR_PRINT_TEXT) xl6IrCgenEmitPrintTextView(out, type, value);
+        else if (kind == XL6_IR_PRINT_VALUE) xl6OutputPrintf(out, "print_value_%u_%zu", result, i);
+        else xl6OutputPrintf(out, "(xstrview){print_number_%u_%zu,print_size_%u_%zu}", result, i, result, i);
+        xl6OutputPuts(");\n", out);
+    }
+    for (size_t i = ins->operandCount; i-- > 0;) {
+        XL6_IrPrintKind kind = xl6IrPrintOperandKind(module, ins, i);
+        if (kind == XL6_IR_PRINT_VALUE)
+            xl6OutputPrintf(out, "    xrtFree((void*)print_value_%u_%zu.Data);\n", result, i);
+    }
+    xl6OutputPrintf(out, "    if (!v%u && !xrtGetError()) xrtSetErrorKind(XERR_IO);\n", result);
+}
+
 static int xl6IrCgenEmitCOwned(XL6_Output* out,const XL6_IrModule* module,
     const XL6_IrInstruction* ins,XL6_DiagList* diags)
 {
@@ -45,41 +142,7 @@ static int xl6IrCgenEmitCOwned(XL6_Output* out,const XL6_IrModule* module,
             xl6IrCgenEmitPrintText(out, module, ins);
             return !xl6OutputHasFailed(out);
         }
-        xl6OutputPrintf(out,"    XL6_CPrintPartV1 c_print_%u[%lu] = {0};\n",result,(unsigned long)(ins->operandCount ? ins->operandCount : 1));
-        for(size_t i=0;i<ins->operandCount;++i) {
-            unsigned value=(unsigned)module->operands[ins->firstOperand+i];
-            const XL6_IrInstruction* def=xl6IrCgenValueDefinition(module,value,NULL);
-            const XL6_IrType* type=xl6IrTypeGet(&module->types,def->type);
-            int optional=type->kind==XL6_IR_TYPE_NULLABLE;
-            if(optional) {
-                if(xl6IrTypeIsCOwned(type))xl6OutputPrintf(out,"    if(xl6COwnedIsNoneV1(v%u)) {\n",value);
-                else if(type->cAbi==XL6_IR_C_ABI_MANAGED_STRING)xl6OutputPrintf(out,"    if(!v%u.Data) {\n",value);
-                else if(type->cAbi==XL6_IR_C_ABI_MANAGED_BYTES)xl6OutputPrintf(out,"    if(!v%u || !xrtValueType(v%u)) {\n",value,value);
-                else optional=0;
-                if(optional)xl6OutputPrintf(out,"    c_print_%u[%lu].Kind=3; c_print_%u[%lu].Value=xrtValueNull();\n    } else {\n",result,(unsigned long)i,result,(unsigned long)i);
-            }
-            if(xl6IrTypeIsCOwned(type) || type->cAbi==XL6_IR_C_ABI_MANAGED_STRING)
-                xl6OutputPrintf(out,"    c_print_%u[%lu].Kind=%d; c_print_%u[%lu].Data=v%u.Data; c_print_%u[%lu].Size=v%u.Size;\n",
-                    result,(unsigned long)i,type->cAbi==XL6_IR_C_ABI_C_BYTES ? 2 : 1,result,(unsigned long)i,value,result,(unsigned long)i,value);
-            else if(type->cAbi==XL6_IR_C_ABI_CURRENCY_I64) {
-                xl6OutputPrintf(out,"    char c_print_currency_%u_%lu[XRT_CURRENCY_TEXT_CAPACITY];\n"
-                    "    if(!xrtCurrencyWrite(v%u,c_print_currency_%u_%lu,sizeof(c_print_currency_%u_%lu),&c_print_%u[%lu].Size))abort();\n"
-                    "    c_print_%u[%lu].Kind=1; c_print_%u[%lu].Data=c_print_currency_%u_%lu;\n",
-                    result,(unsigned long)i,value,result,(unsigned long)i,result,(unsigned long)i,
-                    result,(unsigned long)i,result,(unsigned long)i,result,(unsigned long)i,result,(unsigned long)i);
-            }
-            else if(type->cAbi==XL6_IR_C_ABI_MANAGED_BYTES)
-                xl6OutputPrintf(out,"    { xbytesview bytes={0}; if(!xrtValueGetBytes(v%u,&bytes))abort();\n"
-                    "      c_print_%u[%lu].Kind=2; c_print_%u[%lu].Data=bytes.Data; c_print_%u[%lu].Size=bytes.Size; }\n",
-                    value,result,(unsigned long)i,result,(unsigned long)i,result,(unsigned long)i);
-            else xl6OutputPrintf(out,"    c_print_%u[%lu].Kind=3; c_print_%u[%lu].Value=v%u;\n",result,(unsigned long)i,result,(unsigned long)i,value);
-            if(optional)xl6OutputPuts("    }\n",out);
-        }
-        xl6OutputPrintf(out,"    v%u = xl6CPrintNativeV1(c_print_%u,%lu,%s,",result,result,(unsigned long)ins->operandCount,ins->runtimeOp==XL6_IR_RUNTIME_C_PRINTLN ? "true" : "false");
-        if(ins->displayGraphProviders) {
-            if(!xl6IrCgenEmitValueGraphPlan(out,ins->displayGraphProviders,0))return 0;
-        } else xl6OutputPuts("NULL",out);
-        xl6OutputPuts(");\n",out);
+        xl6IrCgenEmitPrintMixed(out, module, ins);
     } else if(ins->runtimeOp==XL6_IR_RUNTIME_CSTRING_SET_COPY) {
         const XL6_IrInstruction* input=xl6IrCgenValueDefinition(module,source,NULL);
         const XL6_IrType* type=xl6IrTypeGet(&module->types,input->type);

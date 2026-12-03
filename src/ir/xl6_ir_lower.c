@@ -4937,10 +4937,9 @@ static int xl6IrLowerCOwnedPrint(XL6_IrLowerContext* ctx,XL6_IrNodeId id,const X
         XL6_IrNodeId expression=ctx->module->children[arg->firstChild];
         const XL6_IrNode* source=xl6IrNodeGet(ctx->module,expression);
         const XL6_IrType* type=xl6IrTypeGet(&ctx->module->types,source->storageType);
-        values[i]=xl6IrTypeIsCOwned(type) || type->cAbi==XL6_IR_C_ABI_MANAGED_STRING ||
-            type->cAbi==XL6_IR_C_ABI_MANAGED_BYTES ||
-            (type->cAbi==XL6_IR_C_ABI_CURRENCY_I64 && type->kind!=XL6_IR_TYPE_NULLABLE)
-            ? xl6IrLowerNode(ctx,expression) : xl6IrLowerNodeAsRuntimeXValue(ctx,id,expression,source,xl6IrLowerFindDynamicBuiltinType(ctx->module));
+        values[i] = xl6IrPrintArgumentKind(type) != XL6_IR_PRINT_VALUE
+            ? xl6IrLowerNode(ctx, expression)
+            : xl6IrLowerNodeAsRuntimeXValue(ctx,id,expression,source,xl6IrLowerFindDynamicBuiltinType(ctx->module));
         values[i]=xl6IrLowerProtectOwnedBorrow(ctx,id,values[i]);
         if(!values[i]){xrtFree(values);return 0;}
     }
