@@ -105,7 +105,7 @@
   "linux": {
     "checks": 88,
     "matches": 87,
-    "ordinaryAot": 16,
+    "ordinaryAot": 17,
     "inputCount": 2108,
     "report": {
       "path": "F:/xlang-validation/netrc-lexer-20261204/linux.report.txt",
