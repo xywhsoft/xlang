@@ -1,0 +1,474 @@
+diff --git a/cuckoo_native.c b/cuckoo_native.c
+--- a/cuckoo_native.c
++++ b/cuckoo_native.c
+@@ -25,5 +24,0 @@ typedef struct {
+-typedef struct {
+-    size_t slot;
+-    uint16_t previous;
+-} XCuckooUndo;
+-
+@@ -122,0 +118,25 @@ void xcuckoo_destroy(void *handle) {
++static bool xcuckoo_relocate(XCuckoo *filter, size_t index, uint16_t displaced, uint64_t random) {
++    uint8_t lanes[XCUCKOO_KICKS];
++    int kick;
++    for (kick = 0; kick < XCUCKOO_KICKS; ++kick) {
++        random = random * UINT64_C(6364136223846793005) + UINT64_C(1442695040888963407);
++        lanes[kick] = (uint8_t)((random >> 33) % XCUCKOO_SLOTS);
++        uint16_t *slot = xcuckoo_bucket(filter, index) + lanes[kick];
++        uint16_t previous = *slot;
++        *slot = displaced;
++        displaced = previous;
++        index = xcuckoo_alternate(filter, index, displaced);
++        if (xcuckoo_insert_empty(filter, index, displaced)) return true;
++    }
++
++    /* 异或偏移可逆；撤回后续移动后，当前槽也保留着上一轮带入的指纹。 */
++    while (kick != 0) {
++        index = xcuckoo_alternate(filter, index, displaced);
++        uint16_t *slot = xcuckoo_bucket(filter, index) + lanes[--kick];
++        uint16_t previous = *slot;
++        *slot = displaced;
++        displaced = previous;
++    }
++    return false;
++}
++
+@@ -125,5 +145,3 @@ bool xcuckoo_add(void *handle, const char *data, size_t size) {
+-    XCuckooUndo undo[XCUCKOO_KICKS];
+-    uint64_t hash, random;
+-    uint16_t fingerprint, displaced;
+-    size_t first, alternate, index;
+-    int kick;
++    uint64_t hash;
++    uint16_t fingerprint;
++    size_t first, alternate;
+@@ -140 +158,2 @@ bool xcuckoo_add(void *handle, const char *data, size_t size) {
+-        xcuckoo_insert_empty(filter, alternate, fingerprint)) {
++        xcuckoo_insert_empty(filter, alternate, fingerprint) ||
++        xcuckoo_relocate(filter, first, fingerprint, hash ^ UINT64_C(0x123456789abcdef))) {
+@@ -145,22 +163,0 @@ bool xcuckoo_add(void *handle, const char *data, size_t size) {
+-    /* 每次改写先记旧槽；500 次未找到空位时逆序还原，不能丢掉旧指纹。 */
+-    index = first;
+-    displaced = fingerprint;
+-    random = hash ^ UINT64_C(0x123456789abcdef);
+-    for (kick = 0; kick < XCUCKOO_KICKS; ++kick) {
+-        size_t slot;
+-        random = random * UINT64_C(6364136223846793005) + UINT64_C(1442695040888963407);
+-        slot = index * XCUCKOO_SLOTS + (size_t)((random >> 33) % XCUCKOO_SLOTS);
+-        undo[kick].slot = slot;
+-        undo[kick].previous = filter->data[slot];
+-        filter->data[slot] = displaced;
+-        displaced = undo[kick].previous;
+-        index = xcuckoo_alternate(filter, index, displaced);
+-        if (xcuckoo_insert_empty(filter, index, displaced)) {
+-            ++filter->count;
+-            return true;
+-        }
+-    }
+-    while (kick != 0) {
+-        --kick;
+-        filter->data[undo[kick].slot] = undo[kick].previous;
+-    }
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -21,0 +22 @@
++    <p>失败迁移可由桶内槽号和备用桶的可逆关系撤销，不保留整组槽地址与指纹。双语范例展示冲突后旧键保持、删除后重试。</p>
+diff --git a/examples/cuckoo.c b/examples/cuckoo.c
+--- a/examples/cuckoo.c
++++ b/examples/cuckoo.c
+@@ -10,0 +11,23 @@
++static int show_rollback(void) {
++    /* 这些合成键在 8 桶配置下竞争同一对桶，各自指纹不同。 */
++    const char *keys[] = {"collision:101", "collision:128", "collision:276", "collision:363",
++        "collision:441", "collision:511", "collision:589", "collision:613", "collision:937"};
++    void *filter = xcuckoo_create(16);
++    int ok = 0;
++    if (!filter) return 0;
++    for (size_t i = 0u; i < 8u; ++i)
++        if (!xcuckoo_add(filter, keys[i], strlen(keys[i]))) goto done;
++    if (xcuckoo_add(filter, keys[8], strlen(keys[8])) || xcuckoo_count(filter) != 8) goto done;
++    for (size_t i = 0u; i < 8u; ++i)
++        if (!xcuckoo_contains(filter, keys[i], strlen(keys[i]))) goto done;
++    puts("collision rejected; previous count: 8");
++    if (!xcuckoo_remove(filter, keys[0], strlen(keys[0])) ||
++        !xcuckoo_add(filter, keys[8], strlen(keys[8])) ||
++        !xcuckoo_contains(filter, keys[8], strlen(keys[8]))) goto done;
++    puts("retry after removal: true");
++    ok = 1;
++done:
++    xcuckoo_destroy(filter);
++    return ok;
++}
++
+@@ -39,0 +63 @@ int main(void) {
++    if (!show_rollback()) return 1;
+diff --git a/examples/cuckoo.expected.txt b/examples/cuckoo.expected.txt
+--- a/examples/cuckoo.expected.txt
++++ b/examples/cuckoo.expected.txt
+@@ -8,0 +9,2 @@ after reuse: true
++collision rejected; previous count: 8
++retry after removal: true
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,9 @@
++## 迁移与回滚
++
++插入最多迁移 500 次。每次只记录一个桶内槽号，回滚时利用备用桶的异或
++偏移和刚被挤出的指纹逆向恢复。栈上的迁移记录在 x64 从 8,000 字节降为
++500 字节，不引入堆分配；回滚每步多计算一次备用桶，迁移和失败语义不变。
++
++C 与 XLang 范例新增两桶冲突、确认旧键仍在、释放一个位置后重试。默认
++门禁包含与整张槽表快照的独立参照，并保留模块级 AOT 的两个必过正例。
++
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -4 +4 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
+@@ -11 +11 @@ $gcc = if ($gccCommand) { $gccCommand.Source } else { $compiler }
+-$xl = Join-Path $root 'release/xl.exe'
++$xl = Join-Path $root 'release/win_x64/xl.exe'
+@@ -16,2 +16,2 @@ $hashes = [ordered]@{}
+-$environment = @{XLANG_PACKAGE_PATH = Join-Path $root 'release/extlibs'}
+-$flags = @('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/extlibs/cuckoo','-Irelease/extlibs/cuckoo/include')
++$environment = @{XLANG_PACKAGE_PATH = Join-Path $root 'release/win_x64/extlibs'}
++$flags = @('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/win_x64/extlibs/cuckoo','-Irelease/win_x64/extlibs/cuckoo/include')
+@@ -21 +21 @@ $failure = ''
+-$golden = [IO.File]::ReadAllText((Join-Path $root 'release/extlibs/cuckoo/examples/cuckoo.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
++$golden = [IO.File]::ReadAllText((Join-Path $root 'release/win_x64/extlibs/cuckoo/examples/cuckoo.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
+@@ -24,3 +24,3 @@ function InputPaths {
+-    Get-ChildItem -LiteralPath (Join-Path $root 'release/extlibs/cuckoo') -Recurse -File | ForEach-Object FullName
+-    Get-ChildItem -LiteralPath (Join-Path $root 'release/include') -Recurse -File | ForEach-Object FullName
+-    foreach ($item in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/xl.exe','release/xl.dll','release/xlc.dll',
++    Get-ChildItem -LiteralPath (Join-Path $root 'release/win_x64/extlibs/cuckoo') -Recurse -File | ForEach-Object FullName
++    Get-ChildItem -LiteralPath (Join-Path $root 'release/win_x64/include') -Recurse -File | ForEach-Object FullName
++    foreach ($item in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/win_x64/xl.exe','release/win_x64/xl.dll','release/win_x64/xlc.dll',
+@@ -28 +28 @@ function InputPaths {
+-        'release/examples/extlibs/cuckoo.xl','tools/extlib_smoke_process.ps1','tools/xlir_native_process.ps1')) { Join-Path $root $item }
++        'release/win_x64/examples/extlibs/algo/cuckoo.xl','tools/extlib_smoke_process.ps1','tools/xlir_native_process.ps1')) { Join-Path $root $item }
+@@ -48,2 +48,2 @@ try {
+-    $null = Run 'public header' $gcc ($flags + @('-x','c','-fsyntax-only','release/extlibs/cuckoo/include/cuckoo_native.h'))
+-    $null = Run 'manifest C syntax' $gcc ($flags + @('-DXRT_MODULE_HASH64','-fsyntax-only','release/extlibs/cuckoo/cuckoo_native.c'))
++    $null = Run 'public header' $gcc ($flags + @('-x','c','-fsyntax-only','release/win_x64/extlibs/cuckoo/include/cuckoo_native.h'))
++    $null = Run 'manifest C syntax' $gcc ($flags + @('-DXRT_MODULE_HASH64','-fsyntax-only','release/win_x64/extlibs/cuckoo/cuckoo_native.c'))
+@@ -52,2 +52,2 @@ try {
+-    $null = Run 'selected XRT compile' $gcc ($flags + @('-c','release/extlibs/cuckoo/test/xrt_runtime.c','-o',$runtime))
+-    $null = Run 'native compile' $gcc ($flags + @('-c','release/extlibs/cuckoo/cuckoo_native.c','-o',$native))
++    $null = Run 'selected XRT compile' $gcc ($flags + @('-c','release/win_x64/extlibs/cuckoo/test/xrt_runtime.c','-o',$runtime))
++    $null = Run 'native compile and stack budget' $gcc ($flags + @('-Wstack-usage=1024','-fstack-usage','-c','release/win_x64/extlibs/cuckoo/cuckoo_native.c','-o',$native))
+@@ -55 +55 @@ try {
+-    $null = Run 'C boundaries compile' $gcc ($flags + @('-DNDEBUG','release/extlibs/cuckoo/test/test_cuckoo.c',$native,$runtime) + $links + @('-o',$binary))
++    $null = Run 'C boundaries compile' $gcc ($flags + @('-DNDEBUG','release/win_x64/extlibs/cuckoo/test/test_cuckoo.c',$native,$runtime) + $links + @('-o',$binary))
+@@ -56,0 +57,8 @@ try {
++    $model = Join-Path $work 'rollback-model.exe'
++    $modelSource = 'release/win_x64/extlibs/cuckoo/test/rollback_model.c'
++    $null = Run 'full-table rollback reference build' $gcc ($flags + @($modelSource,$runtime) + $links + @('-o',$model))
++    $modelOutput = Run 'full-table rollback reference GCC' $model @()
++    if ($modelOutput -notmatch '^cuckoo rollback model: ' -or
++        (Run 'full-table rollback reference JIT' $xl @('run',$modelSource)) -cne $modelOutput) {
++        throw 'Rollback reference JIT differs from GCC'
++    }
+@@ -58,3 +66,3 @@ try {
+-        'release/extlibs/cuckoo/test/high_load.xl','release/extlibs/cuckoo/test/allocations.xl',
+-        'release/extlibs/cuckoo/test/aot_core.xl','release/extlibs/cuckoo/test/local_lifetime_control.xl')
+-    foreach ($source in ($ordinary + @('release/extlibs/cuckoo/test/global_valid_only.xl','release/extlibs/cuckoo/test/global_lifetime.xl'))) {
++        'release/win_x64/extlibs/cuckoo/test/high_load.xl','release/win_x64/extlibs/cuckoo/test/allocations.xl',
++        'release/win_x64/extlibs/cuckoo/test/aot_core.xl','release/win_x64/extlibs/cuckoo/test/local_lifetime_control.xl')
++    foreach ($source in ($ordinary + @('release/win_x64/extlibs/cuckoo/test/global_valid_only.xl','release/win_x64/extlibs/cuckoo/test/global_lifetime.xl'))) {
+@@ -63 +71 @@ try {
+-    $negative = Observe 'private raw add rejected' $xl @('check','release/extlibs/cuckoo/test/private_native_negative.xl')
++    $negative = Observe 'private raw add rejected' $xl @('check','release/win_x64/extlibs/cuckoo/test/private_native_negative.xl')
+@@ -67 +75 @@ try {
+-    $null = Run 'full API cgen' $xl @('cgen','release/examples/extlibs/cuckoo.xl','--emit',$module)
++    $null = Run 'full API cgen' $xl @('cgen','release/win_x64/examples/extlibs/algo/cuckoo.xl','--emit',$module)
+@@ -77 +85 @@ try {
+-    $null = Run 'C example compile' $gcc ($flags + @('-DNDEBUG','release/extlibs/cuckoo/examples/cuckoo.c',$native,$runtime) + $links + @('-o',$example))
++    $null = Run 'C example compile' $gcc ($flags + @('-DNDEBUG','release/win_x64/extlibs/cuckoo/examples/cuckoo.c',$native,$runtime) + $links + @('-o',$example))
+@@ -79,2 +87,2 @@ try {
+-    $direct = Run 'C example direct' $xl @('run','release/extlibs/cuckoo/examples/cuckoo.c')
+-    $public = Run 'XLang example' $xl @('run','release/examples/extlibs/cuckoo.xl')
++    $direct = Run 'C example direct' $xl @('run','release/win_x64/extlibs/cuckoo/examples/cuckoo.c')
++    $public = Run 'XLang example' $xl @('run','release/win_x64/examples/extlibs/algo/cuckoo.xl')
+@@ -83 +91 @@ try {
+-        foreach ($source in ($ordinary + @('release/extlibs/cuckoo/examples/cuckoo.c','release/examples/extlibs/cuckoo.xl'))) {
++        foreach ($source in ($ordinary + @($modelSource,'release/win_x64/extlibs/cuckoo/examples/cuckoo.c','release/win_x64/examples/extlibs/algo/cuckoo.xl'))) {
+@@ -87 +95,2 @@ try {
+-            if ($source -in @('release/extlibs/cuckoo/examples/cuckoo.c','release/examples/extlibs/cuckoo.xl') -and $output -cne $golden) {
++            if ($source -eq $modelSource -and $output -cne $modelOutput) { throw 'Rollback reference AOT differs' }
++            if ($source -in @('release/win_x64/extlibs/cuckoo/examples/cuckoo.c','release/win_x64/examples/extlibs/algo/cuckoo.xl') -and $output -cne $golden) {
+@@ -93 +102 @@ try {
+-            $source = "release/extlibs/cuckoo/test/$name.xl"
++            $source = "release/win_x64/extlibs/cuckoo/test/$name.xl"
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -4 +4 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -11,3 +11,3 @@ input_paths() {
+-    find release/extlibs/cuckoo release/include -type f -print0
+-    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so \
+-        test/cases/extlib_cuckoo.xl test/cases/extlib_cuckoo_boundaries.xl release/examples/extlibs/cuckoo.xl
++    find release/linux_x64/extlibs/cuckoo release/linux_x64/include -type f -print0
++    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so \
++        test/cases/extlib_cuckoo.xl test/cases/extlib_cuckoo_boundaries.xl release/linux_x64/examples/extlibs/algo/cuckoo.xl
+@@ -51,2 +51,2 @@ run 10 "$cc" --version > "$work/compiler.txt"
+-flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/extlibs/cuckoo
+-       -Irelease/extlibs/cuckoo/include -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -pthread)
++flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/linux_x64/extlibs/cuckoo
++       -Irelease/linux_x64/extlibs/cuckoo/include -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -pthread)
+@@ -56,5 +56,7 @@ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+-export XLANG_PACKAGE_PATH="$root/release/extlibs"
+-compile -x c -fsyntax-only release/extlibs/cuckoo/include/cuckoo_native.h
+-compile -DXRT_MODULE_HASH64 -fsyntax-only release/extlibs/cuckoo/cuckoo_native.c
+-compile -c release/extlibs/cuckoo/test/xrt_runtime.c -o "$work/runtime.o"
+-compile -c release/extlibs/cuckoo/cuckoo_native.c -o "$work/native.o"
++export XLANG_PACKAGE_PATH="$root/release/linux_x64/extlibs"
++compile -x c -fsyntax-only release/linux_x64/extlibs/cuckoo/include/cuckoo_native.h
++compile -DXRT_MODULE_HASH64 -fsyntax-only release/linux_x64/extlibs/cuckoo/cuckoo_native.c
++compile -c release/linux_x64/extlibs/cuckoo/test/xrt_runtime.c -o "$work/runtime.o"
++compile -c release/linux_x64/extlibs/cuckoo/cuckoo_native.c -o "$work/native.o"
++run 120 "$cc" -std=c11 -O2 -Wall -Wextra -Werror -Wstack-usage=1024 -fstack-usage -Ilib/xrt \
++    -c release/linux_x64/extlibs/cuckoo/cuckoo_native.c -o "$work/native-stack.o"
+@@ -62 +64 @@ objects=("$work/native.o" "$work/runtime.o")
+-compile -DNDEBUG release/extlibs/cuckoo/test/test_cuckoo.c "${objects[@]}" -no-pie -lm -ldl -o "$work/c_test"
++compile -DNDEBUG release/linux_x64/extlibs/cuckoo/test/test_cuckoo.c "${objects[@]}" -no-pie -lm -ldl -o "$work/c_test"
+@@ -63,0 +66,6 @@ run 90 "$work/c_test"
++model_source=release/linux_x64/extlibs/cuckoo/test/rollback_model.c
++compile "$model_source" "$work/runtime.o" -no-pie -lm -ldl -o "$work/rollback-model"
++run 90 "$work/rollback-model" > "$work/model.gcc"
++grep -Fq 'cuckoo rollback model:' "$work/model.gcc"
++run 90 ./release/linux_x64/xl run "$model_source" > "$work/model.jit"
++diff -u "$work/model.gcc" "$work/model.jit"
+@@ -65,4 +73,4 @@ ordinary=(test/cases/extlib_cuckoo.xl test/cases/extlib_cuckoo_boundaries.xl
+-          release/extlibs/cuckoo/test/high_load.xl release/extlibs/cuckoo/test/allocations.xl
+-          release/extlibs/cuckoo/test/aot_core.xl release/extlibs/cuckoo/test/local_lifetime_control.xl)
+-for source in "${ordinary[@]}" release/extlibs/cuckoo/test/global_valid_only.xl release/extlibs/cuckoo/test/global_lifetime.xl; do
+-    run 90 ./release/xl run "$source"
++          release/linux_x64/extlibs/cuckoo/test/high_load.xl release/linux_x64/extlibs/cuckoo/test/allocations.xl
++          release/linux_x64/extlibs/cuckoo/test/aot_core.xl release/linux_x64/extlibs/cuckoo/test/local_lifetime_control.xl)
++for source in "${ordinary[@]}" release/linux_x64/extlibs/cuckoo/test/global_valid_only.xl release/linux_x64/extlibs/cuckoo/test/global_lifetime.xl; do
++    run 90 ./release/linux_x64/xl run "$source"
+@@ -70 +78 @@ done
+-if run 90 ./release/xl check release/extlibs/cuckoo/test/private_native_negative.xl > "$work/private.out" 2> "$work/private.err"; then
++if run 90 ./release/linux_x64/xl check release/linux_x64/extlibs/cuckoo/test/private_native_negative.xl > "$work/private.out" 2> "$work/private.err"; then
+@@ -76 +84 @@ grep -Fq 'access' "$work/private.err"
+-run 90 ./release/xl cgen release/examples/extlibs/cuckoo.xl --emit "$work/module.c"
++run 90 ./release/linux_x64/xl cgen release/linux_x64/examples/extlibs/algo/cuckoo.xl --emit "$work/module.c"
+@@ -85 +93 @@ compile -fsyntax-only "$work/abi.c"
+-compile -DNDEBUG release/extlibs/cuckoo/examples/cuckoo.c "${objects[@]}" -no-pie -lm -ldl -o "$work/example"
++compile -DNDEBUG release/linux_x64/extlibs/cuckoo/examples/cuckoo.c "${objects[@]}" -no-pie -lm -ldl -o "$work/example"
+@@ -87 +95 @@ run 90 "$work/example" > "$work/c.txt"
+-sed 's/\r$//' release/extlibs/cuckoo/examples/cuckoo.expected.txt > "$work/expected.txt"
++sed 's/\r$//' release/linux_x64/extlibs/cuckoo/examples/cuckoo.expected.txt > "$work/expected.txt"
+@@ -89,2 +97,2 @@ diff -u "$work/expected.txt" "$work/c.txt"
+-run 90 ./release/xl run release/extlibs/cuckoo/examples/cuckoo.c > "$work/direct.txt"
+-run 90 ./release/xl run release/examples/extlibs/cuckoo.xl > "$work/xl.txt"
++run 90 ./release/linux_x64/xl run release/linux_x64/extlibs/cuckoo/examples/cuckoo.c > "$work/direct.txt"
++run 90 ./release/linux_x64/xl run release/linux_x64/examples/extlibs/algo/cuckoo.xl > "$work/xl.txt"
+@@ -93 +101 @@ diff -u "$work/c.txt" "$work/xl.txt"
+-for source in "${ordinary[@]}" release/extlibs/cuckoo/examples/cuckoo.c release/examples/extlibs/cuckoo.xl; do
++for source in "${ordinary[@]}" "$model_source" release/linux_x64/extlibs/cuckoo/examples/cuckoo.c release/linux_x64/examples/extlibs/algo/cuckoo.xl; do
+@@ -95 +103 @@ for source in "${ordinary[@]}" release/extlibs/cuckoo/examples/cuckoo.c release/
+-    run 180 ./release/xl build "$source" -o "$target"
++    run 180 ./release/linux_x64/xl build "$source" -o "$target"
+@@ -98 +106,2 @@ for source in "${ordinary[@]}" release/extlibs/cuckoo/examples/cuckoo.c release/
+-        release/extlibs/cuckoo/examples/cuckoo.c|release/examples/extlibs/cuckoo.xl) diff -u "$work/c.txt" "$target.out" ;;
++        "$model_source") diff -u "$work/model.gcc" "$target.out" ;;
++        release/linux_x64/extlibs/cuckoo/examples/cuckoo.c|release/linux_x64/examples/extlibs/algo/cuckoo.xl) diff -u "$work/c.txt" "$target.out" ;;
+@@ -103,3 +112,3 @@ for name in global_valid_only global_lifetime; do
+-    source="release/extlibs/cuckoo/test/$name.xl"
+-    run 90 ./release/xl cgen "$source" --emit "$work/$name.c"
+-    run 180 ./release/xl build "$source" -o "$work/$name"
++    source="release/linux_x64/extlibs/cuckoo/test/$name.xl"
++    run 90 ./release/linux_x64/xl cgen "$source" --emit "$work/$name.c"
++    run 180 ./release/linux_x64/xl build "$source" -o "$work/$name"
+diff --git a/test/rollback_model.c b/test/rollback_model.c
+new file mode 100644
+--- /dev/null
++++ b/test/rollback_model.c
+@@ -0,0 +1,181 @@
++/* 参照模型直接保存整张槽表来回滚，不使用产品的逆向迁移。 */
++#include "../cuckoo_native.c"
++
++#define CHECK(ok) do { if (!(ok)) { \
++    fprintf(stderr, "cuckoo rollback model failed at %d: %s\n", __LINE__, #ok); \
++    return 1; \
++} } while (0)
++
++typedef struct {
++    uint16_t slots[512];
++    size_t mask;
++    unsigned count;
++    unsigned capacity;
++} Reference;
++
++typedef struct {
++    unsigned direct, moved, exhausted, full;
++    unsigned fallback, revisited, removals;
++} Coverage;
++
++static uint16_t ref_fingerprint(uint64_t hash) {
++    uint16_t high = (uint16_t)(hash / UINT64_C(4294967296));
++    return high != 0u ? high : 1u;
++}
++
++static size_t ref_other(size_t mask, size_t bucket, uint16_t tag, Coverage *coverage) {
++    size_t offset = (uint32_t)((uint64_t)tag * UINT64_C(2654435761)) % (mask + 1u);
++    if (offset == 0u) {
++        offset = 1u;
++        if (coverage != NULL) ++coverage->fallback;
++    }
++    return bucket ^ offset;
++}
++
++static bool ref_place(Reference *ref, size_t bucket, uint16_t tag) {
++    for (size_t i = bucket * 4u; i < bucket * 4u + 4u; ++i) {
++        if (ref->slots[i] == 0u) {
++            ref->slots[i] = tag;
++            ++ref->count;
++            return true;
++        }
++    }
++    return false;
++}
++
++static bool ref_add(Reference *ref, uint64_t hash, Coverage *coverage) {
++    if (ref->count == ref->capacity) {
++        ++coverage->full;
++        return false;
++    }
++    uint16_t tag = ref_fingerprint(hash);
++    size_t bucket = hash % (ref->mask + 1u);
++    if (ref_place(ref, bucket, tag) || ref_place(ref, ref_other(ref->mask, bucket, tag, NULL), tag)) {
++        ++coverage->direct;
++        return true;
++    }
++    uint16_t prior[512];
++    bool seen[512] = {0}, revisited = false;
++    memcpy(prior, ref->slots, sizeof(prior));
++    uint64_t state = hash ^ UINT64_C(0x123456789abcdef);
++    for (unsigned i = 0u; i < 500u; ++i) {
++        state = state * UINT64_C(6364136223846793005) + UINT64_C(1442695040888963407);
++        size_t index = bucket * 4u + (state / UINT64_C(8589934592)) % 4u;
++        revisited |= seen[index];
++        seen[index] = true;
++        uint16_t evicted = ref->slots[index];
++        ref->slots[index] = tag;
++        tag = evicted;
++        bucket = ref_other(ref->mask, bucket, tag, coverage);
++        if (ref_place(ref, bucket, tag)) {
++            ++coverage->moved;
++            return true;
++        }
++    }
++    memcpy(ref->slots, prior, sizeof(prior));
++    ++coverage->exhausted;
++    if (revisited) ++coverage->revisited;
++    return false;
++}
++
++static bool ref_remove(Reference *ref, uint64_t hash) {
++    size_t primary = hash % (ref->mask + 1u);
++    uint16_t tag = ref_fingerprint(hash);
++    const size_t indices[] = {primary, ref_other(ref->mask, primary, tag, NULL)};
++    for (unsigned i = 0u; i < 2u; ++i) {
++        for (unsigned lane = 0u; lane < 4u; ++lane) {
++            uint16_t *p = &ref->slots[indices[i] * 4u + lane];
++            if (*p == tag) {
++                *p = 0u;
++                --ref->count;
++                return true;
++            }
++        }
++    }
++    return false;
++}
++
++static uint32_t random_key(uint32_t *state) {
++    *state ^= *state << 13u;
++    *state ^= *state >> 17u;
++    *state ^= *state << 5u;
++    return *state;
++}
++
++/* 两个或四个可达桶均已占满，但过滤器仍未达到公开容量。 */
++static int closed_group(Coverage *coverage, unsigned *operations, unsigned buckets, unsigned seed) {
++    XCuckoo *filter = xcuckoo_create(24);
++    CHECK(filter != NULL && filter->buckets == 8u);
++    Reference ref = { {0}, 7u, 0u, 24u };
++    uint16_t tags[17];
++    unsigned inserted = 0u, live = buckets * 4u;
++    for (unsigned candidate = 0u; candidate < 10000u && inserted <= live; ++candidate) {
++        char key[32];
++        int bytes = snprintf(key, sizeof(key), "closed-group:%u:%u", seed, candidate);
++        CHECK(bytes > 0 && (size_t)bytes < sizeof(key));
++        uint64_t hash = xrtHash64(key, (size_t)bytes);
++        size_t first = hash % 8u;
++        uint16_t tag = ref_fingerprint(hash);
++        if (first != (inserted < live ? inserted / 4u : 0u) || ref_other(7u, first, tag, NULL) >= buckets) continue;
++        unsigned i = 0u;
++        while (i < inserted && tags[i] != tag) ++i;
++        if (i != inserted) continue;
++        tags[inserted] = tag;
++        bool expected = inserted < live;
++        CHECK(ref_add(&ref, hash, coverage) == expected);
++        CHECK(xcuckoo_add(filter, key, (size_t)bytes) == expected);
++        CHECK(expected ? xrtGetError() == NULL : xrtErrorKind(xrtGetError()) == XERR_RANGE);
++        CHECK(filter->count == ref.count && memcmp(filter->data, ref.slots, filter->buckets * 4u * sizeof(uint16_t)) == 0);
++        ++inserted;
++        ++*operations;
++    }
++    CHECK(inserted == live + 1u && filter->count == live);
++    xcuckoo_destroy(filter);
++    return 0;
++}
++
++int main(void) {
++    static const unsigned capacities[] = {8u, 16u, 24u, 33u, 59u, 191u};
++    Coverage coverage = {0};
++    unsigned operations = 0u;
++    for (size_t i = 0; i < sizeof(capacities)/sizeof(capacities[0]); ++i) {
++        for (unsigned seed = 1u; seed <= 32u; ++seed) {
++            uint32_t state = seed * UINT32_C(2654435761);
++            char keys[320][8];
++            XCuckoo *filter = xcuckoo_create(capacities[i]);
++            CHECK(filter != NULL && filter->buckets <= 128u);
++            Reference ref = { {0}, filter->buckets - 1u, 0u, capacities[i] };
++            size_t bytes = filter->buckets * 4u * sizeof(uint16_t);
++            for (unsigned step = 0; step < 320u; ++step) {
++                for (unsigned k = 0u; k < sizeof(keys[step]); ++k)
++                    keys[step][k] = (char)(random_key(&state) & 0xffu);
++                uint64_t hash = xrtHash64(keys[step], sizeof(keys[step]));
++                bool expected = ref_add(&ref, hash, &coverage);
++                bool added = xcuckoo_add(filter, keys[step], sizeof(keys[step]));
++                CHECK(added == expected);
++                CHECK(added ? xrtGetError() == NULL : xrtErrorKind(xrtGetError()) == XERR_RANGE);
++                CHECK(filter->count == ref.count && memcmp(filter->data, ref.slots, bytes) == 0);
++                ++operations;
++                if (step >= 16u && step % 7u == 0u) {
++                    unsigned previous = (step * 19u + seed) % step;
++                    hash = xrtHash64(keys[previous], sizeof(keys[previous]));
++                    bool removed = ref_remove(&ref, hash);
++                    CHECK(xcuckoo_remove(filter, keys[previous], sizeof(keys[previous])) == removed);
++                    CHECK(filter->count == ref.count && memcmp(filter->data, ref.slots, bytes) == 0);
++                    if (removed) ++coverage.removals;
++                    ++operations;
++                }
++            }
++            xcuckoo_destroy(filter);
++        }
++    }
++    for (unsigned seed = 0u; seed < 32u; ++seed) {
++        CHECK(closed_group(&coverage, &operations, 2u, seed) == 0);
++        CHECK(closed_group(&coverage, &operations, 4u, seed) == 0);
++    }
++    printf("cuckoo rollback model: %u operations, %u direct, %u moves, %u restored chains, %u full, %u zero-offset fallbacks\n",
++        operations, coverage.direct, coverage.moved, coverage.exhausted, coverage.full, coverage.fallback);
++    CHECK(coverage.direct > 0u && coverage.moved > 0u && coverage.exhausted > 0u && coverage.full > 0u);
++    CHECK(coverage.fallback > 0u && coverage.revisited == coverage.exhausted && coverage.removals > 0u);
++    return 0;
++}

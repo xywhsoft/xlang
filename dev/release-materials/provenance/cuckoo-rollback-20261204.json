@@ -1,0 +1,137 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "cuckoo",
+  "sourceBase": "3cae7941d0703943aae9443b84c9326805852025",
+  "status": "M",
+  "blocker": "M2: 2 module-level AOT positives still exit 1; ordinary JIT and AOT including local control pass",
+  "publicApiOrAbiChanged": false,
+  "mainlineModified": false,
+  "externalPublishPerformed": false,
+  "installedOn": [
+    "win_x64"
+  ],
+  "linuxDisposition": "verified source candidate, not installed",
+  "windowsStack": {
+    "priorAdd": 8096,
+    "add": 80,
+    "relocate": 576,
+    "before": {
+      "path": "F:/xlang-validation/cuckoo-rollback-20261204/stack-red.txt",
+      "bytes": 393,
+      "sha256": "cd307e66d471123900a9a9cef5764d81b9fae3dad3f545d28a71318b79bcbe43"
+    },
+    "after": {
+      "path": "F:\\xlang-validation\\cuckoo-rollback-20261204\\windows\\build\\test\\cuckoo_guard\\run_e9a12170b00b439881007ec7a58b9c5b.\\native.su",
+      "bytes": 713,
+      "sha256": "66495d9846b49c00078a0250b4bd3a830d074c68e57c3e3e44ade9c2f569296f"
+    },
+    "scope": "GCC -O2 function frames, not total call stack"
+  },
+  "windows": {
+    "checks": 49,
+    "matches": 47,
+    "ordinaryAot": 9,
+    "inputs": 2093,
+    "report": {
+      "path": "F:\\xlang-validation\\cuckoo-rollback-20261204\\windows\\build\\test\\cuckoo_guard\\run_e9a12170b00b439881007ec7a58b9c5b.json",
+      "bytes": 449812,
+      "sha256": "ae837a359cd2a09217f03fcabf4e39e1d348e1e9ccdaafebdacb51795233a262"
+    }
+  },
+  "linux": {
+    "ran": true,
+    "checks": 50,
+    "matches": 48,
+    "ordinaryAot": 9,
+    "sanitizers": [
+      "address",
+      "undefined"
+    ],
+    "addFrameBytes": 32,
+    "relocateFrameBytes": 560,
+    "inputs": {
+      "path": "F:/xlang-validation/cuckoo-rollback-20261204/linux.inputs.sha256",
+      "bytes": 273973,
+      "sha256": "3df8c98894a063cc4c3bf974626397e046a3ce915cd75891a7d180bb476b4a82"
+    },
+    "stack": {
+      "path": "F:/xlang-validation/cuckoo-rollback-20261204/linux.stack.su",
+      "bytes": 722,
+      "sha256": "ad2a31c087536ea4471da6613bca757beffc9d95ab1487282516437ffb8129c2"
+    },
+    "report": {
+      "path": "F:/xlang-validation/cuckoo-rollback-20261204/linux.report.txt",
+      "bytes": 11112,
+      "sha256": "76aa8e3792190524eae8c186295ac1744d0c4ef6454889afbdee49b6e735c14e"
+    },
+    "candidate": {
+      "path": "F:/xlang-validation/cuckoo-rollback-20261204/linux-candidate.tar",
+      "bytes": 10082304,
+      "sha256": "677d842aad4b23be19955d9bfd8f8e67678dbded455d62134f85635482ec1ae3"
+    },
+    "runner": {
+      "path": "F:/xlang-validation/cuckoo-rollback-20261204/run-linux.sh",
+      "bytes": 935,
+      "sha256": "c5cecbd320cdecafccb64a033ff2ac42a242917405565903b0f2224e49e0c690"
+    }
+  },
+  "fullTableModel": {
+    "operations": 70528,
+    "restoredChains": 64,
+    "successfulRelocations": 216,
+    "zeroOffsetFallbacks": 11873,
+    "old": {
+      "path": "F:/xlang-validation/cuckoo-rollback-20261204/model-old.txt",
+      "bytes": 127,
+      "sha256": "8b7209c6088294283d6a69c27061f6b609fc736a4c5c60df9c03967726216020"
+    },
+    "new": {
+      "path": "F:/xlang-validation/cuckoo-rollback-20261204/model-new.txt",
+      "bytes": 127,
+      "sha256": "8b7209c6088294283d6a69c27061f6b609fc736a4c5c60df9c03967726216020"
+    },
+    "negative": {
+      "path": "F:/xlang-validation/cuckoo-rollback-20261204/negative-control.txt",
+      "bytes": 236,
+      "sha256": "dcacabf9884cc1bea83db81f672eb843ee29f82f6f44e563d1b485fbb621083a"
+    }
+  },
+  "patch": {
+    "path": "dev\\extlibs\\cuckoo\\rollback-slots-20261204\\package.patch",
+    "bytes": 27393,
+    "sha256": "92943355b4509372765277084c311185634ed327a11235603b3526a6476a674b"
+  },
+  "examplePatch": {
+    "path": "dev/extlibs/cuckoo/rollback-slots-20261204/example.patch",
+    "bytes": 1018,
+    "sha256": "f71112d1d3d9c569122f93627ada0635933ee0a3bd28b3883fdbb1a028461758"
+  },
+  "archive": {
+    "path": "F:/xlang-validation/cuckoo-rollback-20261204/cuckoo-rollback-source-2bdd4994.zip",
+    "bytes": 26491,
+    "sha256": "404b9da07a94be05dcd324258aaf1a148dd29b743d7ab4b570686c116410e790"
+  },
+  "website": {
+    "path": "F:/xlang-validation/cuckoo-rollback-20261204/site-2bdd4994/extlibs/cuckoo.html",
+    "bytes": 4120,
+    "sha256": "6a85c90f640c7b855bd7377a5507105f8fce824dcbbdcfa1a77a15b8330b57ee"
+  },
+  "packageTree": {
+    "path": "F:/xlang-validation/cuckoo-rollback-20261204/package-tree.sha256",
+    "bytes": 1722,
+    "sha256": "3b4cd99c4d3a64b306a5f5c16e1d685864403393f7c5afd53ce491b7093ea134"
+  },
+  "installedExamples": [
+    {
+      "path": "F:/xlang-validation/cuckoo-rollback-20261204/installed-cuckoo.xl.out",
+      "bytes": 245,
+      "sha256": "648135c5900d6843a0d977ce6c1efc6eadf528b74945baf4e0296366b3ccd61e"
+    },
+    {
+      "path": "F:/xlang-validation/cuckoo-rollback-20261204/installed-cuckoo.c.out",
+      "bytes": 245,
+      "sha256": "648135c5900d6843a0d977ce6c1efc6eadf528b74945baf4e0296366b3ccd61e"
+    }
+  ]
+}
