@@ -1,0 +1,17 @@
+// xl run examples/learn/extlibs/freetype/02_check_unicode_coverage.xl
+// 需要 FreeType 2.0.0 和随包测试字体。预期输出 true 和 false。
+// 练习：把第二个码点换成 0x03bb（λ），预期第二行变成 true。
+
+import freetype
+
+func main(...) as int
+    freetype.Face face = freetype.open(path.join(path.appDir(), "extlibs/freetype/resources/font_fixture.ttf"))
+    try
+        // glyphIndex 为 0 表示该字体没有这个 Unicode 标量对应的字形。
+        println(face.glyphIndex(65) != 0)
+        println(face.glyphIndex(0x10ffff) != 0)
+    finally
+        face.close()
+    end
+    return 0
+end

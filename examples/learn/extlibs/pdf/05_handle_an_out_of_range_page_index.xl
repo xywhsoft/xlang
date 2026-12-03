@@ -1,0 +1,35 @@
+// xl run examples/learn/extlibs/pdf/05_handle_an_out_of_range_page_index.xl
+// 需要 PDF 2.0.0 和可写临时目录。程序退出前清理生成的文件。
+// 预期输出“页码超出范围”和 1。
+// 练习：把读取的页索引改为 0，预期第一行变成 612。
+
+import pdf
+
+func main(...) as int
+    string work = dir.temp(prefix="xlang-pdf-lesson-")
+    try
+        string filename = path.join(work, "lesson.pdf")
+        pdf.Document writer = pdf.create(filename, "Lesson")
+        try
+            writer.addTextPage("Page one")
+        finally
+            writer.close()
+        end
+
+        pdf.Document reader = pdf.open(filename)
+        try
+            try
+                // 只有一页时，唯一有效索引是 0。
+                println(int(reader.pageExtent(1)))
+            catch ValueError error
+                println("页码超出范围")
+            end
+            println(reader.pageCount())
+        finally
+            reader.close()
+        end
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

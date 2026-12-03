@@ -4,7 +4,7 @@
 
 先选择你要完成的任务，再按每个包里的顺序运行。运行前请对照章节标注的平台和包版本。
 
-FreeType、GLAD、ImGui、PDF、Sciter 和 WebView 的 1.0 短课需要对应的旧包。两平台发行目录中的 2.0 包各自提供 `extlibs/<包名>/examples/` 原版程序。
+GLAD、ImGui、Sciter 和 WebView 的 1.0 短课需要对应的旧包。两平台发行目录中的 2.0 包各自提供 `extlibs/<包名>/examples/` 原版程序。
 
 正在查阅旧发行范例时，可通过 [Windows 专题对照](legacy-topics.md)或 [Linux 原版扩展范例对照](legacy-linux.md)找到对应短课。
 
@@ -489,16 +489,19 @@ CoAP 课例使用单段路径。当前发行包对多段路径不断增加选项
 - QR 1.0.0：[读取版本与模块矩阵边长](qr/01_measure_module_matrix.xl)，[比较纠错级别需要的版本](qr/02_compare_correction_levels.xl)，[写出带静区和比例的 SVG](qr/03_write_scaled_svg.xl)。
 - Barcode 1.0.0：[计算并核对 EAN-13 校验位](barcode/01_check_ean13_checksum.xl)，[读取起始保护条](barcode/02_read_ean13_guard_pattern.xl)，[写出可调整条高的 UPC-A SVG](barcode/03_write_upc_svg.xl)。
 
-## 字体与版面尺寸（Windows）
+## 字体与版面尺寸
+
+- FreeType 2.0.0（Windows、Linux） [加载字体、显示灰度字形与定位基线](freetype/README.md)。
+- PDF 2.0.0（Windows、Linux） [创建文档、读回元数据与页面尺寸](pdf/README.md)。
+
+### Windows 课例
 
 - stb_truetype 0.1.0：[把字形前进量换算成像素](stb_truetype/01_measure_glyph_advance.xl)，[在终端查看栅格化字形](stb_truetype/02_print_glyph_mask.xl)，[判断字体是否覆盖某个码点](stb_truetype/03_check_font_coverage.xl)。
-- FreeType 1.0.0：[把字号换算成像素](freetype/01_convert_point_size_to_pixels.xl)。
 - HarfBuzz 1.0.0：[累加已经测得的字形前进量](harfbuzz/01_sum_measured_advances.xl)。
-- PDF 1.0.0：[把点数换算成毫米](pdf/01_convert_points_to_millimeters.xl)。
 - PDFium 1.0.0：[按目标 DPI 估算页面像素宽度](pdfium/01_estimate_page_pixel_width.xl)。
 - PPTX 1.0.0：[把形状位置从 EMU 换算成毫米和厘米](pptx/01_convert_shape_position.xl)。
 
-字形课使用包内的 `test/assets/DejaVuSans-test.ttf` 子集和同目录许可。从发行目录运行时，编译器按所在目录找到该字体。单独运行 AOT 程序时，将这两个文件随程序放在同级的 `extlibs/stb_truetype/test/assets/` 下。FreeType、HarfBuzz、PDF、PDFium 和 PPTX 课例使用当前包公开的度量与换算接口。
+stb_truetype 课使用包内的 `test/assets/DejaVuSans-test.ttf` 子集和同目录许可。从发行目录运行时，编译器按所在目录找到该字体。单独运行 AOT 程序时，将这两个文件随程序放在同级的 `extlibs/stb_truetype/test/assets/` 下。
 
 ## 图形与界面
 

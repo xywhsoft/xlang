@@ -1,0 +1,32 @@
+// xl run examples/learn/extlibs/freetype/04_draw_a_bitmap_in_the_terminal.xl
+// 需要 FreeType 2.0.0 和随包测试字体。预期输出五行 ####。
+// 练习：将 threshold 改为 256，预期五行都变为 ....。
+// 可以额外传入 -- 和一份本机 TTF 路径，观察普通字体中的 A。
+
+import freetype
+
+func main(...) as int
+    string fontFile = path.join(path.appDir(), "extlibs/freetype/resources/font_fixture.ttf")
+    if arg.length > 1 then fontFile = string(arg[1]) end
+    freetype.Face face = freetype.open(fontFile)
+    try
+        face.setPixelSize(8)
+        freetype.Glyph glyph = face.render(65)
+        int threshold = 128
+        for y in range(glyph.height)
+            string line = ""
+            for x in range(glyph.width)
+                int coverage = glyph.pixels[y * glyph.width + x]
+                if coverage >= threshold then
+                    line += "#"
+                else
+                    line += "."
+                end
+            end
+            println(line)
+        end
+    finally
+        face.close()
+    end
+    return 0
+end

@@ -293,10 +293,10 @@ python -X utf8 tools/learning_inventory.py --report build/learning-examples/cove
 
 | 本地发行目录 | 语言特性 | 标准库 | 扩展库课程 | 有课的公开包 | 旧脚本已链接 / 总数 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Windows x64 | 110 | 175 | 1161 | 198 / 208 | 678 / 806 |
-| Linux x64 | 110 | 175 | 710 | 37 / 43 | 252 / 333 |
+| Windows x64 | 110 | 175 | 1179 | 200 / 208 | 678 / 806 |
+| Linux x64 | 110 | 175 | 730 | 39 / 43 | 252 / 333 |
 
-课程数按目录中的平台标记统计。Windows 扩展库课程中仍有 10 节依赖 FreeType、GLAD、ImGui、PDF、Sciter 或 WebView 的 1.0 包，六份原版脚本链接指向这些课。两端当前均安装了对应的 2.0 包。此前的直接检查记录显示，2.0 包缺少这些课程所用的 1.0 导出符号。 [2.0 包与原版程序](../lib/bindings/desktop-extlibs.md) · [版本差异记录](../dev/release-materials/provenance/example-curriculum-batch-112-20261203.json)
+课程数按目录中的平台标记统计。Windows 扩展库课程中仍有 8 节依赖 GLAD、ImGui、Sciter 或 WebView 的 1.0 包，四份原版脚本链接指向这些课。两端当前均安装了对应的 2.0 包。此前的直接检查记录显示，2.0 包缺少这些课程所用的 1.0 导出符号。 [2.0 包与原版程序](../lib/bindings/desktop-extlibs.md) · [版本差异记录](../dev/release-materials/provenance/example-curriculum-batch-112-20261203.json)
 
 Shellwords 课逐项读取原生返回的参数数组。动态数组的整体相等比较仍有独立的已知问题。 [Shellwords 包验收记录](../dev/release-materials/provenance/shellwords-extension-runtime-20261202.json)
 
@@ -365,6 +365,8 @@ XUI 菜单、工具栏与命令新增十四节课。从菜单编号、状态位�
 `stb_image_resize2` 0.1.0（ABI 1）补齐 Linux 课程入口。原有两课改为跨平台，新增十二课讲解像素布局、色彩、alpha、缓冲区所有权和边界校验。两端均验证了十四节课、对应练习以及随包的 xlang 和 C 行填充程序。PNG 解码组合范例在 Windows 验证，Linux 当前发行目录提供缓冲区缩放。 [课程入口](../examples/learn/extlibs/stb-image-resize2/README.md) · [验收记录](../dev/release-materials/provenance/example-curriculum-batch-112-20261203.json)
 
 Jieba 2.0 的十课从真实词典切分、UTF-8 偏移和 HMM，推进到复用分词器、处理零字节和匹配标题。libusb 2.0 的八课从枚举宿主设备推进到描述符筛选、关闭后的快照、错误诊断和按总线汇总。课程替换四节使用旧接口的短课，并更新两端原版对照。USB 验收覆盖 Windows 的非空清单和当前 WSL 的空清单。接口声明与物理设备传输需要另备设备和权限，本批运行覆盖枚举与参数校验。 [分词课程](../examples/learn/extlibs/jieba/README.md) · [USB 课程](../examples/learn/extlibs/libusb/README.md) · [验收记录](../dev/release-materials/provenance/example-curriculum-batch-113-20261203.json)
+
+FreeType 2.0 的十课使用随包的固定字体，从打开字体面、检查码点和栅格化开始，再练习基线、前进量、字形缓冲所有权与边界校验。PDF 2.0 的十课从写出单页并重新打开开始，再读取标题和媒体框、换算单位、诊断输入错误并汇总页面方向。两端均验证了短课、对应练习和随包原版。Windows 还复验了两个中央原版并更新对照链接。 [字体课程](../examples/learn/extlibs/freetype/README.md) · [PDF 课程](../examples/learn/extlibs/pdf/README.md) · [验收记录](../dev/release-materials/provenance/example-curriculum-batch-114-20261203.json)
 
 Windows 的 13 份原版入门教程、38 份[语言速查范例](../examples/learn/language/quick-reference-topics.md)、69 份[标准库专题](../examples/learn/stdlib/legacy-topics.md)、223 份[扩展专题](../examples/learn/extlibs/legacy-topics.md)、9 份[综合应用](../examples/learn/stdlib/legacy-apps.md)和 6 份 HTTP 应用脚本已有课程链接。旧 HTTP 应用仍保留已记录的编译失败。两平台已有 57 份 [XGE 几何、图像、渲染、输入、粒子、音频、剪贴板和字体原版范例对照](../examples/learn/extlibs/xge/legacy-topics.md)，以及 28 份 [XGE3D 原版范例对照](../examples/learn/extlibs/xge3d/legacy-topics.md)。两平台各有 134 份 [XUI 原版范例对照](../examples/learn/extlibs/xui/legacy-topics.md)，涵盖控件、页面布局、滚动、菜单命令、代码编辑、文档模型、图片资源、终端和时间线。Windows 另有 44 份[图册对照](../examples/learn/extlibs/xui/control-states/legacy-windows-gallery.md)和 1 份[无窗口文档范例对照](../examples/learn/extlibs/xui/document-view/legacy-windows-headless.md)。Linux 的 29 份原版扩展脚本已有[原版扩展范例对照](../examples/learn/extlibs/legacy-linux.md)，原版 Redis 数据操作仍需专用本机服务。两端其余旧脚本按原目录列出，例如回归套件和图形范例。
 

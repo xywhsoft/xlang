@@ -1,0 +1,20 @@
+// xl run examples/learn/extlibs/freetype/03_read_a_grayscale_bitmap.xl
+// 需要 FreeType 2.0.0 和随包测试字体。预期输出 6、7、42，每项一行。
+// 练习：把像素高度请求改为 18，预期输出 9、12、108。
+
+import freetype
+
+func main(...) as int
+    freetype.Face face = freetype.open(path.join(path.appDir(), "extlibs/freetype/resources/font_fixture.ttf"))
+    try
+        face.setPixelSize(12)
+        freetype.Glyph glyph = face.render(65)
+        // 位图每像素一个灰度覆盖率字节，各行紧密排列。
+        println(glyph.width)
+        println(glyph.height)
+        println(glyph.pixels.length)
+    finally
+        face.close()
+    end
+    return 0
+end

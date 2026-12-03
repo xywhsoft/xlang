@@ -1,0 +1,22 @@
+// xl run examples/learn/extlibs/freetype/06_compare_two_pixel_sizes.xl
+// 需要 FreeType 2.0.0 和随包测试字体。预期输出 11.0、22.0、true。
+// 练习：把第二次 setPixelSize 的参数改成 18，后两行变为 11.0 和 false。
+
+import freetype
+
+func main(...) as int
+    freetype.Face face = freetype.open(path.join(path.appDir(), "extlibs/freetype/resources/font_fixture.ttf"))
+    try
+        face.setPixelSize(18)
+        freetype.Glyph small = face.render(65)
+        face.setPixelSize(36)
+        freetype.Glyph large = face.render(65)
+        // advance26_6 的整数单位是 1/64 像素。
+        println(float.format(float(small.advance26_6) / 64.0, ".1"))
+        println(float.format(float(large.advance26_6) / 64.0, ".1"))
+        println(large.width > small.width)
+    finally
+        face.close()
+    end
+    return 0
+end

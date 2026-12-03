@@ -1,0 +1,34 @@
+// xl run examples/learn/extlibs/pdf/04_convert_measured_page_points_to_millimeters.xl
+// 需要 PDF 2.0.0 和可写临时目录。程序退出前清理生成的文件。
+// 预期输出 25.40 和 50.80，分别表示宽与高，单位为毫米。
+// 练习：把页面宽度设为 216 点，预期第一行变成 76.20。
+
+import pdf
+
+func main(...) as int
+    string work = dir.temp(prefix="xlang-pdf-lesson-")
+    try
+        string filename = path.join(work, "lesson.pdf")
+        pdf.Document writer = pdf.create(filename, "Lesson")
+        try
+            writer.addTextPage("Small card", 72, 144)
+        finally
+            writer.close()
+        end
+
+        pdf.Document reader = pdf.open(filename)
+        try
+            // 每英寸 72 PDF 点，等于 25.4 毫米。
+            float millimetersPerPoint = 25.4 / 72.0
+            float width = float(reader.pageExtent(0)) * millimetersPerPoint
+            float height = float(reader.pageExtent(0, true)) * millimetersPerPoint
+            println(float.format(width, ".2"))
+            println(float.format(height, ".2"))
+        finally
+            reader.close()
+        end
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

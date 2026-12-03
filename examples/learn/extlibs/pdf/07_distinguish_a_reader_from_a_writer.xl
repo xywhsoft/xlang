@@ -1,0 +1,34 @@
+// xl run examples/learn/extlibs/pdf/07_distinguish_a_reader_from_a_writer.xl
+// 需要 PDF 2.0.0 和可写临时目录。程序退出前清理生成的文件。
+// 预期输出“文档以只读方式打开”和 1。通过 open 取得的文档拒绝加入页面。
+// 练习：将第二个 open 改为 create，在临时路径新建文档。预期只输出 1。
+
+import pdf
+
+func main(...) as int
+    string work = dir.temp(prefix="xlang-pdf-lesson-")
+    try
+        string filename = path.join(work, "lesson.pdf")
+        pdf.Document writer = pdf.create(filename, "Lesson")
+        try
+            writer.addTextPage("Original page")
+        finally
+            writer.close()
+        end
+
+        pdf.Document reader = pdf.open(filename)
+        try
+            try
+                reader.addTextPage("Extra page")
+            catch RuntimeError error
+                println("文档以只读方式打开")
+            end
+            println(reader.pageCount())
+        finally
+            reader.close()
+        end
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

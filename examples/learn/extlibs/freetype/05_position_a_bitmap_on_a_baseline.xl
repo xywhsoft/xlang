@@ -1,0 +1,22 @@
+// xl run examples/learn/extlibs/freetype/05_position_a_bitmap_on_a_baseline.xl
+// 需要 FreeType 2.0.0 和随包测试字体。预期输出 20、18 和 31。
+// 练习：把 baseline 改为 40，预期第二行变为 28。
+
+import freetype
+
+func main(...) as int
+    freetype.Face face = freetype.open(path.join(path.appDir(), "extlibs/freetype/resources/font_fixture.ttf"))
+    try
+        face.setPixelSize(18)
+        freetype.Glyph glyph = face.render(65)
+        int penX = 20
+        int baseline = 30
+        // 屏幕向下为正。top 是字形顶端高出基线的像素数。
+        println(penX + glyph.left)
+        println(baseline - glyph.top)
+        println(penX + int(glyph.advance26_6 / 64))
+    finally
+        face.close()
+    end
+    return 0
+end

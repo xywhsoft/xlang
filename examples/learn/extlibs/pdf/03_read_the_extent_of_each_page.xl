@@ -1,0 +1,35 @@
+// xl run examples/learn/extlibs/pdf/03_read_the_extent_of_each_page.xl
+// 需要 PDF 2.0.0 和可写临时目录。程序退出前清理生成的文件。
+// 预期输出 300 x 400 和 500 x 250，每页一行。
+// 练习：把第二页的高度改成 280，预期第二行变成 500 x 280。
+
+import pdf
+
+func main(...) as int
+    string work = dir.temp(prefix="xlang-pdf-lesson-")
+    try
+        string filename = path.join(work, "lesson.pdf")
+        pdf.Document writer = pdf.create(filename, "Lesson")
+        try
+            writer.addTextPage("Portrait", 300, 400)
+            writer.addTextPage("Landscape", 500, 250)
+        finally
+            writer.close()
+        end
+
+        pdf.Document reader = pdf.open(filename)
+        try
+            for page in range(reader.pageCount())
+                // 默认读取宽度。第二个参数为 true 时读取高度。
+                int width = int(reader.pageExtent(page))
+                int height = int(reader.pageExtent(page, true))
+                println(string(width) + " x " + string(height))
+            end
+        finally
+            reader.close()
+        end
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

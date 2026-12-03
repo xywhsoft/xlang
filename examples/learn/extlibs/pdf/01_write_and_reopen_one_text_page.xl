@@ -1,0 +1,29 @@
+// xl run examples/learn/extlibs/pdf/01_write_and_reopen_one_text_page.xl
+// 需要 PDF 2.0.0 和可写临时目录。程序退出前清理生成的文件。
+// 预期输出 1。程序写入一页文字，关闭写入器，再打开文件核对页数。
+// 练习：在关闭写入器前再加入一页，预期输出 2。
+
+import pdf
+
+func main(...) as int
+    string work = dir.temp(prefix="xlang-pdf-lesson-")
+    try
+        string filename = path.join(work, "lesson.pdf")
+        pdf.Document writer = pdf.create(filename, "Lesson")
+        try
+            writer.addTextPage("Hello from xlang")
+        finally
+            writer.close()
+        end
+
+        pdf.Document reader = pdf.open(filename)
+        try
+            println(reader.pageCount())
+        finally
+            reader.close()
+        end
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

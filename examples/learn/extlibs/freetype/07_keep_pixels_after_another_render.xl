@@ -1,0 +1,27 @@
+// xl run examples/learn/extlibs/freetype/07_keep_pixels_after_another_render.xl
+// 需要 FreeType 2.0.0 和随包测试字体。预期输出 true、true 和 42。
+// 练习：把第二次像素高度请求改为 12，第一行变为 false。
+
+import freetype
+
+func main(...) as int
+    freetype.Face face = freetype.open(path.join(path.appDir(), "extlibs/freetype/resources/font_fixture.ttf"))
+    freetype.Glyph saved
+    string before = ""
+    bool different = false
+    try
+        face.setPixelSize(12)
+        saved = face.render(65)
+        before = codec.hexEncode(saved.pixels)
+        face.setPixelSize(36)
+        freetype.Glyph next = face.render(65)
+        different = next.pixels.length != saved.pixels.length
+    finally
+        face.close()
+    end
+    // 包把像素复制到结果对象中，后续渲染和关闭字体不会使它失效。
+    println(different)
+    println(codec.hexEncode(saved.pixels) == before)
+    println(saved.pixels.length)
+    return 0
+end

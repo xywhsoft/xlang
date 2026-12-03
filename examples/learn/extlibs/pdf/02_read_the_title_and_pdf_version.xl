@@ -1,0 +1,30 @@
+// xl run examples/learn/extlibs/pdf/02_read_the_title_and_pdf_version.xl
+// 需要 PDF 2.0.0 和可写临时目录。程序退出前清理生成的文件。
+// 预期输出“字形笔记”和 1.7。临时文件路径也包含中文。
+// 练习：把文档标题改为“版面笔记”，预期第一行随之改变。
+
+import pdf
+
+func main(...) as int
+    string work = dir.temp(prefix="xlang-pdf-lesson-")
+    try
+        string filename = path.join(work, "页面.pdf")
+        pdf.Document writer = pdf.create(filename, "字形笔记")
+        try
+            writer.addTextPage("Layout notes")
+        finally
+            writer.close()
+        end
+
+        pdf.Document reader = pdf.open(filename)
+        try
+            println(reader.title())
+            println(reader.version())
+        finally
+            reader.close()
+        end
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

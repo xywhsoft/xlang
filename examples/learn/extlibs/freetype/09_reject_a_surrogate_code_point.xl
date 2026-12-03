@@ -1,0 +1,20 @@
+// xl run examples/learn/extlibs/freetype/09_reject_a_surrogate_code_point.xl
+// 需要 FreeType 2.0.0 和随包测试字体。预期输出“无效的 Unicode 标量”和 true。
+// 练习：把 0xd800 改成 0x10ffff，第一行变成 false。合法码点也可能没有字形。
+
+import freetype
+
+func main(...) as int
+    freetype.Face face = freetype.open(path.join(path.appDir(), "extlibs/freetype/resources/font_fixture.ttf"))
+    try
+        try
+            println(face.glyphIndex(0xd800) != 0)
+        catch ValueError error
+            println("无效的 Unicode 标量")
+        end
+        println(face.glyphIndex(65) != 0)
+    finally
+        face.close()
+    end
+    return 0
+end

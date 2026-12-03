@@ -1,0 +1,23 @@
+// xl run examples/learn/extlibs/freetype/01_load_a_font_face.xl
+// 需要 FreeType 2.0.0 和随包测试字体。
+// 预期输出 XGE OpenType Fixture 和 true。
+// 练习：把 faceIndex 改为 1。此字体只有一张字体面，程序输出“无法打开字体面”。
+
+import freetype
+
+func main(...) as int
+    string fontFile = path.join(path.appDir(), "extlibs/freetype/resources/font_fixture.ttf")
+    int faceIndex = 0
+    try
+        freetype.Face face = freetype.open(fontFile, faceIndex)
+        try
+            println(face.family())
+            println(face.glyphIndex(65) > 0)
+        finally
+            face.close()
+        end
+    catch RuntimeError error
+        println("无法打开字体面")
+    end
+    return 0
+end

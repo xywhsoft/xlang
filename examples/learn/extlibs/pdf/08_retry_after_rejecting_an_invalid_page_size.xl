@@ -1,0 +1,36 @@
+// xl run examples/learn/extlibs/pdf/08_retry_after_rejecting_an_invalid_page_size.xl
+// 需要 PDF 2.0.0 和可写临时目录。程序退出前清理生成的文件。
+// 预期输出 true 和 1。非法尺寸未添加页面。
+// 练习：把第一次传入的宽度改为 200，预期输出 false 和 2。
+
+import pdf
+
+func main(...) as int
+    string work = dir.temp(prefix="xlang-pdf-lesson-")
+    try
+        string filename = path.join(work, "lesson.pdf")
+        bool rejected = false
+        pdf.Document writer = pdf.create(filename, "Lesson")
+        try
+            try
+                writer.addTextPage("First try", 0, 400)
+            catch ValueError error
+                rejected = true
+            end
+            writer.addTextPage("Valid page", 300, 400)
+        finally
+            writer.close()
+        end
+
+        println(rejected)
+        pdf.Document reader = pdf.open(filename)
+        try
+            println(reader.pageCount())
+        finally
+            reader.close()
+        end
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

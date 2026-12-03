@@ -1,0 +1,42 @@
+// xl run examples/learn/extlibs/pdf/10_report_page_orientation_from_the_document.xl
+// 需要 PDF 2.0.0 和可写临时目录。程序退出前清理生成的文件。
+// 预期输出 Sheet set、1 portrait、2 landscape 和 3 square，每项一行。
+// 练习：把第三页宽度改为 400，预期第三页变为 landscape。
+
+import pdf
+
+func main(...) as int
+    string work = dir.temp(prefix="xlang-pdf-lesson-")
+    try
+        string filename = path.join(work, "lesson.pdf")
+        pdf.Document writer = pdf.create(filename, "Sheet set")
+        try
+            writer.addTextPage("A portrait page", 300, 400)
+            writer.addTextPage("A landscape page", 500, 300)
+            writer.addTextPage("A square page", 240, 240)
+        finally
+            writer.close()
+        end
+
+        pdf.Document reader = pdf.open(filename)
+        try
+            println(reader.title())
+            for page in range(reader.pageCount())
+                float width = float(reader.pageExtent(page))
+                float height = float(reader.pageExtent(page, true))
+                string orientation = "square"
+                if width > height then
+                    orientation = "landscape"
+                elseif width < height then
+                    orientation = "portrait"
+                end
+                println(string(page + 1) + " " + orientation)
+            end
+        finally
+            reader.close()
+        end
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

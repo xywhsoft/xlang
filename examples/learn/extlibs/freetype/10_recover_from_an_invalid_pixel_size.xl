@@ -1,0 +1,23 @@
+// xl run examples/learn/extlibs/freetype/10_recover_from_an_invalid_pixel_size.xl
+// 需要 FreeType 2.0.0 和随包测试字体。预期输出 true 和 7。
+// 练习：把第一个像素大小改为 8，预期第一行变成 false。
+
+import freetype
+
+func main(...) as int
+    freetype.Face face = freetype.open(path.join(path.appDir(), "extlibs/freetype/resources/font_fixture.ttf"))
+    try
+        bool rejected = false
+        try
+            face.setPixelSize(0)
+        catch ValueError error
+            rejected = true
+        end
+        face.setPixelSize(12)
+        println(rejected)
+        println(face.render(65).height)
+    finally
+        face.close()
+    end
+    return 0
+end

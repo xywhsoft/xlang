@@ -1,0 +1,83 @@
+{
+  "schema": "xlang-curriculum-acceptance-summary-1",
+  "originalSchema": 1,
+  "curriculum": "examples/learn",
+  "date": "2026-12-03",
+  "batch": 114,
+  "previousReceipt": "dev/release-materials/provenance/example-curriculum-batch-113-20261203.json",
+  "externalPublishPerformed": false,
+  "qualifiedLessonsRetainedFromPreviousReceipt": {
+    "win_x64": 1436,
+    "linux_x64": 995
+  },
+  "newLessonsRetested": {
+    "win_x64": 20,
+    "linux_x64": 20
+  },
+  "newWindowsLessons": [],
+  "newPortableLessons": [
+    "extlibs/freetype/01_load_a_font_face.xl",
+    "extlibs/freetype/02_check_unicode_coverage.xl",
+    "extlibs/freetype/03_read_a_grayscale_bitmap.xl",
+    "extlibs/freetype/04_draw_a_bitmap_in_the_terminal.xl",
+    "extlibs/freetype/05_position_a_bitmap_on_a_baseline.xl",
+    "extlibs/freetype/06_compare_two_pixel_sizes.xl",
+    "extlibs/freetype/07_keep_pixels_after_another_render.xl",
+    "extlibs/freetype/08_advance_the_pen_for_blank_space.xl",
+    "extlibs/freetype/09_reject_a_surrogate_code_point.xl",
+    "extlibs/freetype/10_recover_from_an_invalid_pixel_size.xl",
+    "extlibs/pdf/01_write_and_reopen_one_text_page.xl",
+    "extlibs/pdf/02_read_the_title_and_pdf_version.xl",
+    "extlibs/pdf/03_read_the_extent_of_each_page.xl",
+    "extlibs/pdf/04_convert_measured_page_points_to_millimeters.xl",
+    "extlibs/pdf/05_handle_an_out_of_range_page_index.xl",
+    "extlibs/pdf/06_handle_a_missing_document_then_open_a_new_one.xl",
+    "extlibs/pdf/07_distinguish_a_reader_from_a_writer.xl",
+    "extlibs/pdf/08_retry_after_rejecting_an_invalid_page_size.xl",
+    "extlibs/pdf/09_keep_writing_after_rejecting_nul_text.xl",
+    "extlibs/pdf/10_report_page_orientation_from_the_document.xl"
+  ],
+  "newLinuxLessons": [],
+  "linuxRegressionLessons": [],
+  "runnerSourceSha256": "10fe8d5f61c0d8cbe2c45b47d241e865b73b94ca3014577b33c8d61970baec39",
+  "inventorySourceSha256": "93c7db6313929a9fdd48b4c90df998006932a8935e54950db61942d7f7dfa137",
+  "exerciseResults": {
+    "win_x64": {
+      "exercises": 20,
+      "check": {
+        "passed": 20,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 20,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 20,
+        "failed": 0
+      }
+    },
+    "linux_x64": {
+      "exercises": 20,
+      "check": {
+        "passed": 20,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 20,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 20,
+        "failed": 0
+      }
+    }
+  },
+  "originalReport": {
+    "path": "dev/release-materials/provenance/example-curriculum-batch-114-20261203.json",
+    "gitBlob": "6e33d5b502b2986605fa874b678ee0e705074947",
+    "bytes": 1405811,
+    "sha256": "a693249ff73606294cb7c8e9211fcb08ac75b24924ef26ad099d54a7c5ffd3c0",
+    "materialsIndex": "dev/release-materials/curriculum-acceptance-materials-index.json"
+  }
+}

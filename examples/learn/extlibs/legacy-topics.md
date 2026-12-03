@@ -120,9 +120,9 @@
 | `graphics/qr.xl` | [读取矩阵边长](qr/01_measure_module_matrix.xl)、[比较纠错级别](qr/02_compare_correction_levels.xl)、[写出 SVG](qr/03_write_scaled_svg.xl) | 原版还用混合数字与字母的输入观察版本。 |
 | `graphics/barcode.xl` | [核对 EAN-13 校验位](barcode/01_check_ean13_checksum.xl)、[读取保护条](barcode/02_read_ean13_guard_pattern.xl)、[写出 UPC-A SVG](barcode/03_write_upc_svg.xl) | 原版还验证 ISBN-13 并输出字符画。 |
 | `graphics/stb_truetype.xl` | [换算字形前进量](stb_truetype/01_measure_glyph_advance.xl)、[查看字形栅格](stb_truetype/02_print_glyph_mask.xl)、[查找缺失字形](stb_truetype/03_check_font_coverage.xl) | 包内 `examples/mask.xl` 还展示字体输入和像素快照的独立生命周期。 |
-| `graphics/freetype.xl` | [把字号换算成像素](freetype/01_convert_point_size_to_pixels.xl) | 原版还查询格式、样式和 hinting 的名称。 |
+| `graphics/freetype.xl` | [打开字体面](freetype/01_load_a_font_face.xl)、[读取灰度位图](freetype/03_read_a_grayscale_bitmap.xl) | 2.0 原版从环境变量读取字体路径，栅格化并核对像素长度。 |
 | `graphics/harfbuzz.xl` | [累加已测量的字形前进量](harfbuzz/01_sum_measured_advances.xl) | 原版还查询方向、文字体系与特性名称。 |
-| `graphics/pdf.xl` | [把点数换算成毫米](pdf/01_convert_points_to_millimeters.xl) | 原版还查询页面规格和字体名称。 |
+| `graphics/pdf.xl` | [创建并重新打开单页 PDF](pdf/01_write_and_reopen_one_text_page.xl)、[读取标题和版本](pdf/02_read_the_title_and_pdf_version.xl) | 2.0 原版创建真实文件，再读回标题和页数。 |
 | `graphics/pdfium.xl` | [按 DPI 估算像素宽度](pdfium/01_estimate_page_pixel_width.xl) | 原版还查询页面对象类别。 |
 | `graphics/pptx.xl` | [把形状位置换算成毫米和厘米](pptx/01_convert_shape_position.xl) | 原版还查询版式、页面切换和图表名称。 |
 | `data_format/icu.xl` | [读取码点的 UTF-8 编码宽度](icu/01_read_utf8_scalar_width.xl) | 原版还查阅文字体系和规范化形式的名称。 |

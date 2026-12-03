@@ -4256,16 +4256,143 @@
         ]
       },
       {
-        "path": "extlibs/freetype/01_convert_point_size_to_pixels.xl",
-        "title": "把同一字号换算成两种分辨率下的像素",
-        "stdout": "16\n24\n",
-        "platforms": [
-          "win_x64"
-        ],
+        "path": "extlibs/freetype/01_load_a_font_face.xl",
+        "title": "打开字体面并读取家族名",
+        "stdout": "XGE OpenType Fixture\ntrue\n",
+        "stderr": "",
         "extension": {
           "name": "freetype",
-          "version": "1.0.0",
-          "abiVersion": "1"
+          "version": "2.0.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            "resources/font_fixture.ttf"
+          ]
+        }
+      },
+      {
+        "path": "extlibs/freetype/02_check_unicode_coverage.xl",
+        "title": "检查字体的 Unicode 覆盖",
+        "stdout": "true\nfalse\n",
+        "stderr": "",
+        "extension": {
+          "name": "freetype",
+          "version": "2.0.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            "resources/font_fixture.ttf"
+          ]
+        }
+      },
+      {
+        "path": "extlibs/freetype/03_read_a_grayscale_bitmap.xl",
+        "title": "读取灰度位图的实际宽高和字节数",
+        "stdout": "6\n7\n42\n",
+        "stderr": "",
+        "extension": {
+          "name": "freetype",
+          "version": "2.0.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            "resources/font_fixture.ttf"
+          ]
+        }
+      },
+      {
+        "path": "extlibs/freetype/04_draw_a_bitmap_in_the_terminal.xl",
+        "title": "在终端显示字形覆盖率",
+        "stdout": "####\n####\n####\n####\n####\n",
+        "stderr": "",
+        "extension": {
+          "name": "freetype",
+          "version": "2.0.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            "resources/font_fixture.ttf"
+          ]
+        }
+      },
+      {
+        "path": "extlibs/freetype/05_position_a_bitmap_on_a_baseline.xl",
+        "title": "根据字形度量定位位图和游标",
+        "stdout": "20\n18\n31\n",
+        "stderr": "",
+        "extension": {
+          "name": "freetype",
+          "version": "2.0.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            "resources/font_fixture.ttf"
+          ]
+        }
+      },
+      {
+        "path": "extlibs/freetype/06_compare_two_pixel_sizes.xl",
+        "title": "比较两种像素尺寸下的位图和前进量",
+        "stdout": "11.0\n22.0\ntrue\n",
+        "stderr": "",
+        "extension": {
+          "name": "freetype",
+          "version": "2.0.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            "resources/font_fixture.ttf"
+          ]
+        }
+      },
+      {
+        "path": "extlibs/freetype/07_keep_pixels_after_another_render.xl",
+        "title": "在后续渲染和关闭后保留字形像素",
+        "stdout": "true\ntrue\n42\n",
+        "stderr": "",
+        "extension": {
+          "name": "freetype",
+          "version": "2.0.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            "resources/font_fixture.ttf"
+          ]
+        }
+      },
+      {
+        "path": "extlibs/freetype/08_advance_the_pen_for_blank_space.xl",
+        "title": "为空格保留前进量",
+        "stdout": "0\n3\n",
+        "stderr": "",
+        "extension": {
+          "name": "freetype",
+          "version": "2.0.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            "resources/font_fixture.ttf"
+          ]
+        }
+      },
+      {
+        "path": "extlibs/freetype/09_reject_a_surrogate_code_point.xl",
+        "title": "处理 Unicode 代理码点",
+        "stdout": "无效的 Unicode 标量\ntrue\n",
+        "stderr": "",
+        "extension": {
+          "name": "freetype",
+          "version": "2.0.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            "resources/font_fixture.ttf"
+          ]
+        }
+      },
+      {
+        "path": "extlibs/freetype/10_recover_from_an_invalid_pixel_size.xl",
+        "title": "从无效像素尺寸恢复",
+        "stdout": "true\n7\n",
+        "stderr": "",
+        "extension": {
+          "name": "freetype",
+          "version": "2.0.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            "resources/font_fixture.ttf"
+          ]
         }
       },
       {
@@ -4282,15 +4409,112 @@
         }
       },
       {
-        "path": "extlibs/pdf/01_convert_points_to_millimeters.xl",
-        "title": "把点数换算成毫米",
-        "stdout": "2540\n25.40\n",
-        "platforms": [
-          "win_x64"
-        ],
+        "path": "extlibs/pdf/01_write_and_reopen_one_text_page.xl",
+        "title": "写出一页文字并重新打开 PDF",
+        "stdout": "1\n",
+        "stderr": "",
         "extension": {
           "name": "pdf",
-          "version": "1.0.0",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/pdf/02_read_the_title_and_pdf_version.xl",
+        "title": "读取文档标题和 PDF 版本",
+        "stdout": "字形笔记\n1.7\n",
+        "stderr": "",
+        "extension": {
+          "name": "pdf",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/pdf/03_read_the_extent_of_each_page.xl",
+        "title": "读取不同页面的宽度和高度",
+        "stdout": "300 x 400\n500 x 250\n",
+        "stderr": "",
+        "extension": {
+          "name": "pdf",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/pdf/04_convert_measured_page_points_to_millimeters.xl",
+        "title": "把读回的媒体框尺寸换算成毫米",
+        "stdout": "25.40\n50.80\n",
+        "stderr": "",
+        "extension": {
+          "name": "pdf",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/pdf/05_handle_an_out_of_range_page_index.xl",
+        "title": "处理失效的页索引",
+        "stdout": "页码超出范围\n1\n",
+        "stderr": "",
+        "extension": {
+          "name": "pdf",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/pdf/06_handle_a_missing_document_then_open_a_new_one.xl",
+        "title": "创建缺失的文档并重新打开",
+        "stdout": "尚无文档\n1\n",
+        "stderr": "",
+        "extension": {
+          "name": "pdf",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/pdf/07_distinguish_a_reader_from_a_writer.xl",
+        "title": "区分打开与创建的文档状态",
+        "stdout": "文档以只读方式打开\n1\n",
+        "stderr": "",
+        "extension": {
+          "name": "pdf",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/pdf/08_retry_after_rejecting_an_invalid_page_size.xl",
+        "title": "从无效页面尺寸恢复",
+        "stdout": "true\n1\n",
+        "stderr": "",
+        "extension": {
+          "name": "pdf",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/pdf/09_keep_writing_after_rejecting_nul_text.xl",
+        "title": "处理正文中的零字节并继续写入",
+        "stdout": "true\n1\n",
+        "stderr": "",
+        "extension": {
+          "name": "pdf",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/pdf/10_report_page_orientation_from_the_document.xl",
+        "title": "读出页面方向清单",
+        "stdout": "Sheet set\n1 portrait\n2 landscape\n3 square\n",
+        "stderr": "",
+        "extension": {
+          "name": "pdf",
+          "version": "2.0.0",
           "abiVersion": "1"
         }
       },

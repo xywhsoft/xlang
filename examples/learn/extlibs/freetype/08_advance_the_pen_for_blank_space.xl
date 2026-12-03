@@ -1,0 +1,19 @@
+// xl run examples/learn/extlibs/freetype/08_advance_the_pen_for_blank_space.xl
+// 需要 FreeType 2.0.0 和随包测试字体。预期输出 0 和 3。
+// 练习：把字符改成 A（65），预期输出 42 和 7。
+
+import freetype
+
+func main(...) as int
+    freetype.Face face = freetype.open(path.join(path.appDir(), "extlibs/freetype/resources/font_fixture.ttf"))
+    try
+        face.setPixelSize(12)
+        // 空格无需绘制覆盖率，排版游标仍然前进。
+        freetype.Glyph space = face.render(32)
+        println(space.pixels.length)
+        println(int(space.advance26_6 / 64))
+    finally
+        face.close()
+    end
+    return 0
+end
