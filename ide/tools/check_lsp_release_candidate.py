@@ -141,6 +141,23 @@ def check_matrix(path, mode, report, report_digest, expected_digest=None):
         return dict(status='missing')
     receipt, digest = read_record(path, expected_digest)
     baseline, candidate = report['liveReleaseAfter'], report['candidate']
+    recorded_baseline, recorded_candidate = baseline, candidate
+    reused_input = None
+    if mode == 'functional-only' and receipt['candidateReportSha256'] != report_digest:
+        # This matrix exercises stdio only. The paired IDE and decoder still
+        # need fresh receipts for the current GUI and its private SDK.
+        require(receipt['status'] == 'functional-results-passed',
+                'Only a completed functional matrix may be reused.')
+        original, reused_input = reported_record(dict(path=receipt['candidateReport'],
+                                                     sha256=receipt['candidateReportSha256']))
+        require(all(original[field] == report[field] for field in ('platform', 'installedVersion', 'candidateVersion')),
+                'The functional matrix input identifies a different platform or server version.')
+        recorded_baseline, recorded_candidate = original['liveReleaseAfter'], original['candidate']
+        for name in ('xl.exe', 'xl.dll', 'xlc.dll', 'xge.dll', 'xlang-ls.exe'):
+            require(recorded_baseline[name] == baseline[name], f'Functional matrix baseline changed: {name}')
+        require(recorded_candidate['xlang-ls.exe'] == candidate['xlang-ls.exe'],
+                'Functional matrix candidate language server changed.')
+        report_digest = reused_input['sha256']
     if (mode in ('calibration', 'comparison') and 'matrixInput' in report and
             receipt['candidateReportSha256'] != report_digest):
         matrix_input, binding = reported_record(report['matrixInput'])
@@ -149,8 +166,8 @@ def check_matrix(path, mode, report, report_digest, expected_digest=None):
                 'The original matrix input identifies a different candidate.')
         report_digest = binding['sha256']
     require(receipt['schema'] == 1 and receipt['inputsVerified'] is True and receipt['mode'] == mode and
-            receipt['candidateReportSha256'] == report_digest and receipt['installedHashes'] == baseline and
-            receipt['candidateHashes'] == candidate and receipt['baselineVersion'] == report['installedVersion'] and
+            receipt['candidateReportSha256'] == report_digest and receipt['installedHashes'] == recorded_baseline and
+            receipt['candidateHashes'] == recorded_candidate and receipt['baselineVersion'] == report['installedVersion'] and
             receipt['candidateVersion'] == report['candidateVersion'], f'{mode} matrix identifies a different candidate.')
     reference = dict(path=str(path), sha256=digest)
     if receipt['status'] in ('resource-preflight', 'benchmark-failed'):
@@ -188,6 +205,8 @@ def check_matrix(path, mode, report, report_digest, expected_digest=None):
     require(type(pairs) is int and 2 <= pairs <= 32, f'Invalid pair count for {mode}.')
     audited = audit_matrix(plan, result, mode, pairs, receipt['benchmarkExit'], images)
     require(all(receipt[key] == value for key, value in audited.items()), f'{mode} summary differs from the raw evidence.')
+    if reused_input is not None:
+        reference['originalMatrixInput'] = reused_input
     return dict(**reference, **audited, pairs=pairs)
 
 

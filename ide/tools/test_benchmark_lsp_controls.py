@@ -587,6 +587,43 @@ class ReleaseMatrixReceiptTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'counts differ'):
                 check_functional(report)
 
+    def test_functional_matrix_can_follow_a_new_gui_with_identical_analysis(self):
+        with TemporaryDirectory() as folder:
+            directory = Path(folder)
+            receipt, _, original = self.candidate_evidence(directory, 'functional-only')
+            original['platform'] = 'win_x64'
+            original['liveReleaseAfter'].update({
+                'xl.exe': 'compiler', 'xlang_ide.exe': 'old-installed-gui', 'xlang_ide_xge.dll': 'old-installed-sdk',
+            })
+            original['candidate'].update({
+                'xlang_ide.exe': 'old-candidate-gui', 'xlang_ide_xge.dll': 'old-candidate-sdk',
+            })
+            original_path = directory / 'original.json'
+            original_path.write_text(json.dumps(original), encoding='utf8')
+            recorded = json.loads(receipt.read_bytes())
+            recorded.update(candidateReport=str(original_path), candidateReportSha256=sha(original_path),
+                            installedHashes=original['liveReleaseAfter'], candidateHashes=original['candidate'])
+            receipt.write_text(json.dumps(recorded), encoding='utf8')
+            updated = dict(original, liveReleaseAfter=dict(original['liveReleaseAfter']),
+                           candidate=dict(original['candidate']))
+            updated['liveReleaseAfter']['xlang_ide_xge.dll'] = 'current-installed-sdk'
+            updated['candidate']['xlang_ide.exe'] = 'current-candidate-gui'
+            updated['candidate']['xlang_ide_xge.dll'] = 'current-candidate-sdk'
+            verified = check_matrix(receipt, 'functional-only', updated, 'updated-hash')
+            self.assertEqual(verified['status'], 'functional-results-passed')
+            self.assertEqual(verified['originalMatrixInput']['sha256'], sha(original_path))
+            for key in ('xl.exe', 'xl.dll', 'xlc.dll', 'xge.dll', 'xlang-ls.exe'):
+                with self.subTest(baseline=key):
+                    changed = dict(updated, liveReleaseAfter={**updated['liveReleaseAfter'], key: 'changed'})
+                    with self.assertRaisesRegex(ValueError, 'Functional matrix baseline changed'):
+                        check_matrix(receipt, 'functional-only', changed, 'updated-hash')
+            changed = dict(updated, candidate={**updated['candidate'], 'xlang-ls.exe': 'changed'})
+            with self.assertRaisesRegex(ValueError, 'candidate language server changed'):
+                check_matrix(receipt, 'functional-only', changed, 'updated-hash')
+            original_path.write_text('{}', encoding='utf8')
+            with self.assertRaisesRegex(ValueError, 'Evidence digest differs'):
+                check_matrix(receipt, 'functional-only', updated, 'updated-hash')
+
     def test_candidate_rejects_matrix_with_another_frontend(self):
         with TemporaryDirectory() as folder:
             receipt, _, report = self.candidate_evidence(Path(folder), 'comparison', wrong_runtime=True)

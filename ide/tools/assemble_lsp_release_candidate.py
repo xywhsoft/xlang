@@ -50,7 +50,7 @@ def assemble(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--matrix-input', required=True, type=Path, help='Manifest used by functional-only matrix.')
+    parser.add_argument('--matrix-input', required=True, type=Path, help='Manifest used by the paired IDE and protocol checks.')
     parser.add_argument('--gui', required=True, type=Path, help='Paired IDE result.json.')
     parser.add_argument('--protocol', required=True, type=Path, help='Paired protocol result.json.')
     parser.add_argument('--workspace', required=True, type=Path, help='Large workspace result.json.')
