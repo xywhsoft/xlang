@@ -1,0 +1,126 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "redis",
+  "status": "R",
+  "installedOn": [
+    "linux_x64"
+  ],
+  "windowsPackageUnchanged": true,
+  "mainlineModified": false,
+  "publicApiChanged": false,
+  "existingPublicCAbiChanged": false,
+  "externalPublishPerformed": false,
+  "encoding": {
+    "oversizePreviouslyStagedBytes": 66061059,
+    "oversizeAfter": 0,
+    "originalRealloc": [
+      12,
+      11
+    ],
+    "candidateRealloc": [
+      1,
+      0
+    ],
+    "injectedOom": 5,
+    "old": {
+      "path": "F:/xlang-validation/redis-command-size-20261203/baseline.proof.txt",
+      "bytes": 98,
+      "sha256": "d82d263e09b7f1df9e135a1fdeb9abb480f89ebb6adfe0df8b3be284b206cba5"
+    },
+    "new": {
+      "path": "F:/xlang-validation/redis-command-size-20261203/candidate.proof.txt",
+      "bytes": 81,
+      "sha256": "1ecced000586bc4d14d92f02df5c5a089d7c4d89b97a66405654bd08216670b6"
+    }
+  },
+  "windows": {
+    "checks": 51,
+    "knownFailedPhase": "TCP fragmented/error/deadline",
+    "report": {
+      "path": "F:\\xlang-validation\\redis-command-size-20261203\\windows\\build\\test\\redis_guard_8ca46a3844a744feaa8cb6ee6c706a08.report.json",
+      "bytes": 46725,
+      "sha256": "4df1d726b9f493ba3ddb55502f191683db7dbd85c8df5ebbafe4b9a39924fedd"
+    },
+    "initialLoopbackFailure": {
+      "path": "F:/xlang-validation/redis-command-size-20261203/windows.initial-loopback-failure.log",
+      "bytes": 2648,
+      "sha256": "dbb669ba3df44e4d64b1bc82d7339fe4b725eb709af5d030a40d3e2662c33397"
+    },
+    "focusedReruns": [
+      {
+        "path": "F:/xlang-validation/redis-command-size-20261203/baseline-command_loopback.json",
+        "bytes": 129,
+        "sha256": "1a3c21e65a1c78deb6ca86a01cf5f6d911aeea65f7a770e3ad22583187c3af76"
+      },
+      {
+        "path": "F:/xlang-validation/redis-command-size-20261203/baseline-loopback-labelled.json",
+        "bytes": 129,
+        "sha256": "b52e4248e249b46fcf432990eac0cfed09132275bf3abf10c0a15c6dfdb2a7b9"
+      },
+      {
+        "path": "F:/xlang-validation/redis-command-size-20261203/candidate-command_loopback.json",
+        "bytes": 129,
+        "sha256": "313746b9f26880de66b37f9b0b1dd9e5d4729dbfd7acbf71fd7ffada7d12fd6d"
+      },
+      {
+        "path": "F:/xlang-validation/redis-command-size-20261203/candidate-loopback-labelled.json",
+        "bytes": 129,
+        "sha256": "1b376d346ecc931779887050d7b20fe784f94d22acdaecb4b021a834bd49d86b"
+      }
+    ]
+  },
+  "linux": {
+    "asanUbsan": true,
+    "liveRedis": {
+      "path": "F:/xlang-validation/redis-command-size-20261203/redis.version.txt",
+      "bytes": 89,
+      "sha256": "93f37aca3faf36f0430266c4fed926bcbb81e41d3a771e8f2404de6b490e72c3"
+    },
+    "installedParity": true,
+    "log": {
+      "path": "F:/xlang-validation/redis-command-size-20261203/linux.gate.log",
+      "bytes": 1181,
+      "sha256": "07be4644f67c3fc598ac084ada908b44ae33d47725c93edbb67d9683c742aa41"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/redis-command-size-20261203/linux.inputs.sha256",
+      "bytes": 5673,
+      "sha256": "a83ac6aa13c7fb402da0c558f9e70e9f3821a4f55eb433d2c80738739d012333"
+    },
+    "currentMountedControl": {
+      "path": "F:/xlang-validation/redis-command-size-20261203/linux.mounted-aot.log",
+      "bytes": 357,
+      "sha256": "2b88337d5e6acb6c0ca3514fb351f941fde8889c1772986ef928054ddaee0c8f"
+    }
+  },
+  "recovery": {
+    "packagePatch": {
+      "path": "dev\\extlibs\\redis\\command-size-20261203\\package.patch",
+      "bytes": 38883,
+      "sha256": "79b647de9c50999ae7c66f655e1471a9771b4d238ad9defaf6d884ef4128b73a"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/redis-command-size-20261203/redis-source-f19a6084a0a24cddbf1bb159b74a86cb.zip",
+      "bytes": 78918,
+      "sha256": "258fb8b5d11daae9331c952da248d611ee949199894dcb8ef3ee30b550b32901"
+    },
+    "replayExact": true,
+    "zipRoundTripExact": true
+  },
+  "ide": {
+    "checkedExistingEntries": 15,
+    "catalog": {
+      "path": "release/win_x64/data/commands.json",
+      "bytes": 21440706,
+      "sha256": "c9c7399a1113d3654d4f77e1cd83598a63a83861f999624e80fffa0b65ae21ca"
+    },
+    "changed": false
+  },
+  "site": {
+    "path": "F:/xlang-validation/redis-command-size-20261203/site-f19a6084a0a24cddbf1bb159b74a86cb/extlibs/redis.html",
+    "bytes": 12107,
+    "sha256": "b0cdb6116a412b1d9b56a0b07c90190044d98a0dba1d4cd2341ca8b8394f406a"
+  },
+  "risk": "Windows full gate twice failed the loopback assertion; the isolated old and new original fixtures and their labelled controls passed. Current D drive mounted AOT pass does not close prior C drive timeout risk."
+}

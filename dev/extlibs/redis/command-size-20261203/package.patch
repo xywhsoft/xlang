@@ -1,0 +1,644 @@
+diff --git a/examples/extlibs/database/redis_c.c b/examples/extlibs/database/redis_c.c
+--- a/examples/extlibs/database/redis_c.c
++++ b/examples/extlibs/database/redis_c.c
+@@ -3 +3 @@
+-#include "../../extlibs/redis/include/redis_native.h"
++#include "../../../extlibs/redis/include/redis_native.h"
+@@ -53,0 +54,12 @@ int main(void)
++    if (Ok) {
++        /* RESP 的十进制长度数的是 UTF-8 字节，不是字符。 */
++        const xstrview Text = XRT_STR_LITERAL("你好abcd");
++        const xstrview Expected = XRT_STR_LITERAL("*1\r\n$10\r\n你好abcd\r\n");
++        xvalue* Counted = xrtValueArray();
++        Ok = Counted != NULL && append_text(Counted, Text.Data, Text.Size);
++        xvalue* Wire = Ok ? xr_encode(Counted) : NULL;
++        Ok = Ok && xrtValueGetString(Wire, &Bytes) && Bytes.Size == Expected.Size &&
++            memcmp(Bytes.Data, Expected.Data, Expected.Size) == 0;
++        xrtValueRelease(Wire);
++        xrtValueRelease(Counted);
++    }
+@@ -109 +121 @@ int main(void)
+-#include "../../extlibs/redis/redis_native.c"
++#include "../../../extlibs/redis/redis_native.c"
+diff --git a/examples/extlibs/database/redis_live_c.c b/examples/extlibs/database/redis_live_c.c
+--- a/examples/extlibs/database/redis_live_c.c
++++ b/examples/extlibs/database/redis_live_c.c
+@@ -6 +6 @@
+-#include "../../extlibs/redis/include/redis_native.h"
++#include "../../../extlibs/redis/include/redis_native.h"
+@@ -181 +181 @@ done:
+-#include "../../extlibs/redis/redis_native.c"
++#include "../../../extlibs/redis/redis_native.c"
+diff --git a/examples/extlibs/database/redis.xl b/examples/extlibs/database/redis.xl
+--- a/examples/extlibs/database/redis.xl
++++ b/examples/extlibs/database/redis.xl
+@@ -4,0 +5,2 @@ func main(...) as int
++    // RESP 的十进制长度数的是 UTF-8 字节，不是字符。
++    assert redis.encode(["你好abcd"]) == "*1\r\n$10\r\n你好abcd\r\n"
+diff --git a/extlibs/redis/docs/site.html b/extlibs/redis/docs/site.html
+--- a/extlibs/redis/docs/site.html
++++ b/extlibs/redis/docs/site.html
+@@ -47 +47,2 @@ assert binary["value"]["value"] == Buffer.fromHex("61ff62").toBytes()</code></pr
+-    <p>真实服务双语示例为 <code>release/examples/extlibs/redis_live.xl</code> 与 <code>redis_live_c.c</code>，都执行 PING、SET、GET、EXISTS、INCR、DEL，并验证键删除后的不存在；C 示例使用增量帧检查器接收分片回复。单独运行默认连接 6379，也可设置 <code>REDIS_LIVE_PORT</code>。包内 <code>test/check_live.sh</code> 使用本次临时端口和进程 ID 校验启动自管理 Redis，不会接管已有服务；在 WSL 中加 <code>--windows-xl</code> 可用当前 Windows 发布版验证真实服务，<code>REDIS_STRESS=1</code> 另跑四连接各 10,000 轮。</p>
++    <p>编码命令先检查参数的实际字节数，再一次预留已通过限额检查的输出空间。超限命令不复制正文；合法命令保留原字节。离线双语范例包含十字节 UTF-8 正文的报文头核对。</p>
++    <p>真实服务双语示例为发布目录内的 <code>examples/extlibs/database/redis_live.xl</code> 与 <code>redis_live_c.c</code>，都执行 PING、SET、GET、EXISTS、INCR、DEL，并验证键删除后的不存在；C 示例使用增量帧检查器接收分片回复。单独运行默认连接 6379，也可设置 <code>REDIS_LIVE_PORT</code>。包内 <code>test/check_live.sh</code> 启动专用的本机 Redis，不会接管已有服务；在 WSL 中加 <code>--windows-xl</code> 可用 Windows 发布版验证。</p>
+diff --git a/extlibs/redis/README.md b/extlibs/redis/README.md
+--- a/extlibs/redis/README.md
++++ b/extlibs/redis/README.md
+@@ -2,0 +3,7 @@
++2026-12-03：命令编码先读参数类型和字节长度，完整报文不超过 64 MiB
++才一次预留输出空间；NUL 终止符不计入线上长度。合法输出、API、ABI
++不变。参数只借用，调用方不得在编码期间修改它们。第二遍才复制正文，
++不预建新参数数组。固定 193 参数的 C 夹具中，文本/二进制的重分配
++次数由 12/11 降至 1/0；复用 64 个 1 MiB 参数的超限夹具原会暂写
++66,061,059 字节，两入口现均在写入前拒绝。这个结果不是吞吐基准。
++
+@@ -126 +133 @@ Linux夹具现场/var/tmp/xlang-redis-probe-nf2eH6tL。主线/XRT/八件冻结
+-powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/redis/test/check_gate_diagnostics.ps1
++pwsh -NoProfile -File release/win_x64/extlibs/redis/test/check_gate_diagnostics.ps1
+@@ -290 +297 @@ C 接口见 `include/redis_native.h`，输入 `xvalue*` 仅借用；
+-  `bash release/extlibs/redis/test/check.sh` 在独立 Linux 进程中运行这三组
++  `bash release/linux_x64/extlibs/redis/test/check.sh` 在独立 Linux 进程中运行这三组
+@@ -312 +319 @@ C 接口见 `include/redis_native.h`，输入 `xvalue*` 仅借用；
+-  运行 `REDIS_LIVE=1 bash release/extlibs/redis/test/check.sh`。该可选分支
++  运行 `REDIS_LIVE=1 bash release/linux_x64/extlibs/redis/test/check.sh`。该可选分支
+@@ -316 +323 @@ C 接口见 `include/redis_native.h`，输入 `xvalue*` 仅借用；
+-  `bash release/extlibs/redis/test/check_live.sh`：它选择本次临时端口，
++  `bash release/linux_x64/extlibs/redis/test/check_live.sh`：它选择本次临时端口，
+diff --git a/extlibs/redis/redis_native.c b/extlibs/redis/redis_native.c
+--- a/extlibs/redis/redis_native.c
++++ b/extlibs/redis/redis_native.c
+@@ -70 +70 @@ static bool xr_decimal(xbuffer* Output, char Prefix, size_t Number)
+-static bool xr_encode_into(xvalue* Args, xbuffer* Output, bool AllowBytes)
++static bool xr_command_arg(xvalue* Item, bool AllowBytes, xbytesview* Data)
+@@ -72,2 +72,13 @@ static bool xr_encode_into(xvalue* Args, xbuffer* Output, bool AllowBytes)
+-    size_t Count;
+-    size_t i;
++    if (Item != NULL && xrtValueType(Item) == XVALUE_STRING) {
++        xstrview Text;
++        if (!xrtValueGetString(Item, &Text)) return false;
++        *Data = (xbytesview){ (cbytes)Text.Data, Text.Size };
++        return true;
++    }
++    if (AllowBytes && Item != NULL && xrtValueType(Item) == XVALUE_BYTES)
++        return xrtValueGetBytes(Item, Data);
++    xr_error(XERR_TYPE, AllowBytes ?
++        "RESP command arguments must be strings or bytes" :
++        "RESP command arguments must be strings");
++    return false;
++}
+@@ -74,0 +86,10 @@ static bool xr_encode_into(xvalue* Args, xbuffer* Output, bool AllowBytes)
++static size_t xr_header_size(size_t Number)
++{
++    size_t Size = 4u; /* 类型、至少一位十进制数字、CRLF。 */
++    for (; Number >= 10u; Number /= 10u) ++Size;
++    return Size;
++}
++
++/* 先检查计长视图，不访问正文，也不申请输出缓冲。 */
++static bool xr_command_size(xvalue* Args, bool AllowBytes, size_t* Count, size_t* Size)
++{
+@@ -79,2 +100,2 @@ static bool xr_encode_into(xvalue* Args, xbuffer* Output, bool AllowBytes)
+-    Count = xrtValueCount(Args);
+-    if (Count == 0u || Count > XR_MAX_ITEMS) {
++    *Count = xrtValueCount(Args);
++    if (*Count == 0u || *Count > XR_MAX_ITEMS) {
+@@ -83,0 +105,18 @@ static bool xr_encode_into(xvalue* Args, xbuffer* Output, bool AllowBytes)
++    *Size = xr_header_size(*Count);
++    for (size_t i = 0u; i < *Count; ++i) {
++        xbytesview Arg;
++        if (!xr_command_arg(xrtValueArrayAt(Args, (int64)i), AllowBytes, &Arg)) return false;
++        if (Arg.Size > XR_MAX_BYTES) goto too_large;
++        size_t Bytes = Arg.Size + xr_header_size(Arg.Size) + 2u;
++        if (Bytes > XR_MAX_BYTES - *Size) goto too_large;
++        *Size += Bytes;
++    }
++    return true;
++
++too_large:
++    xr_error(XERR_RANGE, "RESP command exceeds 64 MiB");
++    return false;
++}
++
++static bool xr_encode_into(xvalue* Args, size_t Count, xbuffer* Output, bool AllowBytes)
++{
+@@ -85,23 +124,5 @@ static bool xr_encode_into(xvalue* Args, xbuffer* Output, bool AllowBytes)
+-    for (i = 0u; i < Count; ++i) {
+-        const void* Data;
+-        size_t Size;
+-        xvalue* Item = xrtValueArrayAt(Args, (int64)i);
+-        if (Item != NULL && xrtValueType(Item) == XVALUE_STRING) {
+-            xstrview Text;
+-            if (!xrtValueGetString(Item, &Text)) return false;
+-            Data = Text.Data;
+-            Size = Text.Size;
+-        } else if (AllowBytes && Item != NULL &&
+-                   xrtValueType(Item) == XVALUE_BYTES) {
+-            xbytesview Bytes;
+-            if (!xrtValueGetBytes(Item, &Bytes)) return false;
+-            Data = Bytes.Data;
+-            Size = Bytes.Size;
+-        } else {
+-            xr_error(XERR_TYPE, AllowBytes ?
+-                "RESP command arguments must be strings or bytes" :
+-                "RESP command arguments must be strings");
+-            return false;
+-        }
+-        if (!xr_decimal(Output, '$', Size) ||
+-            !xr_append(Output, Data, Size) ||
++    for (size_t i = 0u; i < Count; ++i) {
++        xbytesview Arg;
++        if (!xr_command_arg(xrtValueArrayAt(Args, (int64)i), AllowBytes, &Arg) ||
++            !xr_decimal(Output, '$', Arg.Size) ||
++            !xr_append(Output, (const char*)Arg.Data, Arg.Size) ||
+@@ -115,0 +137 @@ void* xr_encode_bytes(xvalue* Args)
++    size_t Count, Size;
+@@ -117,0 +140 @@ void* xr_encode_bytes(xvalue* Args)
++    if (!xr_command_size(Args, true, &Count, &Size)) return NULL;
+@@ -119 +142,2 @@ void* xr_encode_bytes(xvalue* Args)
+-    if (Output != NULL && xr_encode_into(Args, Output, true)) return Output;
++    if (Output != NULL && xrtBufferReserve(Output, Size) &&
++        xr_encode_into(Args, Count, Output, true)) return Output;
+@@ -128 +152 @@ xvalue* xr_encode(xvalue* Args)
+-    size_t Size;
++    size_t Count, Size;
+@@ -134 +158,4 @@ xvalue* xr_encode(xvalue* Args)
+-    if (!xr_encode_into(Args, &Output, false)) goto Failed;
++    /* NUL 供字符串所有权转移使用，不计入 RESP 报文长度。 */
++    if (!xr_command_size(Args, false, &Count, &Size) ||
++        !xrtBufferReserve(&Output, Size + 1u) ||
++        !xr_encode_into(Args, Count, &Output, false)) goto Failed;
+diff --git a/extlibs/redis/test/check_gate_diagnostics.ps1 b/extlibs/redis/test/check_gate_diagnostics.ps1
+--- a/extlibs/redis/test/check_gate_diagnostics.ps1
++++ b/extlibs/redis/test/check_gate_diagnostics.ps1
+@@ -1 +1 @@
+-﻿param([string]$GatePath = (Join-Path $PSScriptRoot 'check.ps1'))
++param([string]$GatePath = (Join-Path $PSScriptRoot 'check.ps1'))
+@@ -5 +5 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
+diff --git a/extlibs/redis/test/check_live.sh b/extlibs/redis/test/check_live.sh
+--- a/extlibs/redis/test/check_live.sh
++++ b/extlibs/redis/test/check_live.sh
+@@ -4 +4 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -15 +15 @@ if [[ $mode == --windows-xl ]]; then
+-    [[ -f release/xl.exe ]] || { printf 'release/xl.exe is required\n' >&2; exit 1; }
++    [[ -f release/win_x64/xl.exe ]] || { printf 'release/win_x64/xl.exe is required\n' >&2; exit 1; }
+@@ -72,2 +72,2 @@ if [[ $mode == --windows-xl ]]; then
+-    cd "$root/release"
+-    ./xl.exe run examples/extlibs/redis_live.xl |
++    cd "$root/release/win_x64"
++    ./xl.exe run examples/extlibs/database/redis_live.xl |
+@@ -75 +75 @@ if [[ $mode == --windows-xl ]]; then
+-    ./xl.exe run examples/extlibs/redis_live_c.c |
++    ./xl.exe run examples/extlibs/database/redis_live_c.c |
+@@ -84,2 +84,2 @@ if [[ $mode == --windows-xl ]]; then
+-    ./xl.exe build examples/extlibs/redis_live.xl -o \
+-        "../build/test/$(basename "$binaryWork")/redis_live.exe"
++    ./xl.exe build examples/extlibs/database/redis_live.xl -o \
++        "../../build/test/$(basename "$binaryWork")/redis_live.exe"
+@@ -100 +100 @@ else
+-    REDIS_LIVE=1 REDIS_LIVE_PORT="$port" bash release/extlibs/redis/test/check.sh
++    REDIS_LIVE=1 REDIS_LIVE_PORT="$port" bash release/linux_x64/extlibs/redis/test/check.sh
+diff --git a/extlibs/redis/test/check.ps1 b/extlibs/redis/test/check.ps1
+--- a/extlibs/redis/test/check.ps1
++++ b/extlibs/redis/test/check.ps1
+@@ -1 +1 @@
+-﻿param([switch]$Stress, [switch]$SkipAot)
++param([switch]$Stress, [switch]$SkipAot)
+@@ -5,2 +5,2 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path (Join-Path $PSScriptRoot '../../../..')).Path
+-$release = Join-Path $root 'release'
++$root = (Resolve-Path (Join-Path $PSScriptRoot '../../../../..')).Path
++$release = Join-Path $root 'release/win_x64'
+@@ -18,3 +18,3 @@ $failure = ''
+-$inputs = @('release/xl.exe', 'release/xl.dll', 'release/xlc.dll',
+-    'lib/xrt/xrt.h', 'lib/xruntime/xruntime.h', 'release/include/xrt_decl.h',
+-    'release/include/xruntime_decl.h', 'release/include/xl_extlib_abi.h',
++$inputs = @('release/win_x64/xl.exe', 'release/win_x64/xl.dll', 'release/win_x64/xlc.dll',
++    'lib/xrt/xrt.h', 'lib/xruntime/xruntime.h', 'release/win_x64/include/xrt_decl.h',
++    'release/win_x64/include/xruntime_decl.h', 'release/win_x64/include/xl_extlib_abi.h',
+@@ -22,2 +22,2 @@ $inputs = @('release/xl.exe', 'release/xl.dll', 'release/xlc.dll',
+-    'test/cases/xlir_extlib_redis_current_tcp.xl', 'release/examples/extlibs/redis.xl',
+-    'release/examples/extlibs/redis_c.c') | ForEach-Object { Join-Path $root $_ }
++    'test/cases/xlir_extlib_redis_current_tcp.xl', 'release/win_x64/examples/extlibs/database/redis.xl',
++    'release/win_x64/examples/extlibs/database/redis_c.c') | ForEach-Object { Join-Path $root $_ }
+@@ -66,6 +66,6 @@ try {
+-        'release/extlibs/redis/redis_native.c',
+-        'release/extlibs/redis/test/test_redis.c',
+-        'release/extlibs/redis/test/test_redis_alloc.c',
+-        'release/extlibs/redis/test/test_redis_threads.c',
+-        'release/extlibs/redis/test/test_pending_budget.c',
+-        'release/extlibs/redis/test/test_example_lifetime.c')
++        'release/win_x64/extlibs/redis/redis_native.c',
++        'release/win_x64/extlibs/redis/test/test_redis.c',
++        'release/win_x64/extlibs/redis/test/test_redis_alloc.c',
++        'release/win_x64/extlibs/redis/test/test_redis_threads.c',
++        'release/win_x64/extlibs/redis/test/test_pending_budget.c',
++        'release/win_x64/extlibs/redis/test/test_example_lifetime.c')
+@@ -73 +73 @@ try {
+-        'redis', 'release/extlibs/redis/test/test_redis.c')
++        'redis', 'release/win_x64/extlibs/redis/test/test_redis.c')
+@@ -75 +75 @@ try {
+-        'redis', 'release/extlibs/redis/test/test_redis_alloc.c')
++        'redis', 'release/win_x64/extlibs/redis/test/test_redis_alloc.c')
+@@ -77 +77 @@ try {
+-        'redis', 'release/extlibs/redis/test/test_redis_threads.c')
++        'redis', 'release/win_x64/extlibs/redis/test/test_redis_threads.c')
+@@ -80 +80 @@ try {
+-        'redis', 'release/extlibs/redis/test/test_pending_budget.c')) -cne $pendingExpected) {
++        'redis', 'release/win_x64/extlibs/redis/test/test_pending_budget.c')) -cne $pendingExpected) {
+@@ -84 +84 @@ try {
+-        'release/extlibs/redis/test/test_example_lifetime.c')
++        'release/win_x64/extlibs/redis/test/test_example_lifetime.c')
+@@ -90,3 +90,15 @@ try {
+-        'release/extlibs/redis/test/live_runtime.c', '-o', $runtime))
+-    $oracleSource='release/extlibs/redis/test/resp_oracle_cli.c'
+-    $oracleScript='release/extlibs/redis/test/resp_oracle.py'
++        'release/win_x64/extlibs/redis/test/live_runtime.c', '-o', $runtime))
++    $sizingSource='release/win_x64/extlibs/redis/test/test_command_size.c'
++    $sizing=Join-Path $work 'command-size.exe'
++    $sizingGolden='RESP command sizing: text realloc=1 bytes realloc=0, oversize staged=0/0, 5 OOM'
++    $null=Run 'GCC command sizing build' $gcc ($flags+@($sizingSource,$runtime,
++        '-lws2_32','-ladvapi32','-lm','-o',$sizing))
++    if((Run 'GCC command sizing' $sizing @()) -cne $sizingGolden -or
++       (Run 'JIT command sizing' $xl @('run',$sizingSource)) -cne $sizingGolden){throw 'RESP command sizing regression'}
++    if(!$SkipAot){
++        $sizingAot=Join-Path $work 'command-size-aot.exe'
++        $null=Run 'AOT command sizing build' $xl @('build',$sizingSource,'-o',$sizingAot)
++        if((Run 'AOT command sizing' $sizingAot @()) -cne $sizingGolden){throw 'RESP command sizing AOT mismatch'}
++    }
++    $oracleSource='release/win_x64/extlibs/redis/test/resp_oracle_cli.c'
++    $oracleScript='release/win_x64/extlibs/redis/test/resp_oracle.py'
+@@ -98 +110 @@ try {
+-    $headersGolden=[IO.File]::ReadAllText((Join-Path $root 'release/extlibs/redis/examples/frame_headers.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
++    $headersGolden=[IO.File]::ReadAllText((Join-Path $root 'release/win_x64/extlibs/redis/examples/frame_headers.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
+@@ -100 +112 @@ try {
+-    $null=Run 'GCC headers example build' $gcc ($flags+@('release/extlibs/redis/examples/frame_headers_c.c',
++    $null=Run 'GCC headers example build' $gcc ($flags+@('release/win_x64/extlibs/redis/examples/frame_headers_c.c',
+@@ -104 +116 @@ try {
+-        $path='release/extlibs/redis/examples/'+$source
++        $path='release/win_x64/extlibs/redis/examples/'+$source
+@@ -119 +131 @@ try {
+-        'release/extlibs/redis/test/test_pending_budget.c', 'release/extlibs/redis/redis_native.c',
++        'release/win_x64/extlibs/redis/test/test_pending_budget.c', 'release/win_x64/extlibs/redis/redis_native.c',
+@@ -124 +136 @@ try {
+-        'release/extlibs/redis/examples/response_budget_c.c', $runtime,
++        'release/win_x64/extlibs/redis/examples/response_budget_c.c', $runtime,
+@@ -126 +138 @@ try {
+-    $budgetExpected = [IO.File]::ReadAllText((Join-Path $root 'release/extlibs/redis/examples/response_budget.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
++    $budgetExpected = [IO.File]::ReadAllText((Join-Path $root 'release/win_x64/extlibs/redis/examples/response_budget.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
+@@ -128,2 +140,2 @@ try {
+-        (Run 'direct C budget example' $xl @('run','release/extlibs/redis/examples/response_budget_c.c')) -cne $budgetExpected -or
+-        (Run 'XLang budget example' $xl @('run','release/extlibs/redis/examples/response_budget.xl')) -cne $budgetExpected) {
++        (Run 'direct C budget example' $xl @('run','release/win_x64/extlibs/redis/examples/response_budget_c.c')) -cne $budgetExpected -or
++        (Run 'XLang budget example' $xl @('run','release/win_x64/extlibs/redis/examples/response_budget.xl')) -cne $budgetExpected) {
+@@ -133,2 +145,2 @@ try {
+-        foreach ($source in @('release/extlibs/redis/test/test_pending_budget.c',
+-            'release/extlibs/redis/examples/response_budget_c.c','release/extlibs/redis/examples/response_budget.xl')) {
++        foreach ($source in @('release/win_x64/extlibs/redis/test/test_pending_budget.c',
++            'release/win_x64/extlibs/redis/examples/response_budget_c.c','release/win_x64/extlibs/redis/examples/response_budget.xl')) {
+@@ -137 +149 @@ try {
+-            if ($source -like '*/test_pending_budget.c') { $arguments += 'release/extlibs/redis/redis_native.c' }
++            if ($source -like '*/test_pending_budget.c') { $arguments += 'release/win_x64/extlibs/redis/redis_native.c' }
+@@ -145 +157 @@ try {
+-        'release/examples/extlibs/redis_c.c', $runtime, '-o', $gccExample,
++        'release/win_x64/examples/extlibs/database/redis_c.c', $runtime, '-o', $gccExample,
+@@ -149 +161 @@ try {
+-        'redis', 'release/examples/extlibs/redis_c.c')
++        'redis', 'release/win_x64/examples/extlibs/database/redis_c.c')
+@@ -151 +163 @@ try {
+-        'release/examples/extlibs/redis_c.c')
++        'release/win_x64/examples/extlibs/database/redis_c.c')
+@@ -157 +169 @@ try {
+-        $null = Run 'XLang central case' $xl @('run', '../test/cases/extlib_redis.xl')
++        $null = Run 'XLang central case' $xl @('run', '../../test/cases/extlib_redis.xl')
+@@ -164 +176 @@ try {
+-            '../test/cases/xlir_extlib_redis_current_tcp.xl')
++            '../../test/cases/xlir_extlib_redis_current_tcp.xl')
+@@ -177 +189 @@ try {
+-        $xlExample = Run 'XLang example' $xl @('run', 'examples/extlibs/redis.xl')
++        $xlExample = Run 'XLang example' $xl @('run', 'examples/extlibs/database/redis.xl')
+@@ -200 +212 @@ try {
+-                'examples/extlibs/redis.xl', '-o', $example)
++                'examples/extlibs/database/redis.xl', '-o', $example)
+@@ -207 +219 @@ try {
+-                'examples/extlibs/redis_c.c', '-o', $cTarget)
++                'examples/extlibs/database/redis_c.c', '-o', $cTarget)
+diff --git a/extlibs/redis/test/check.sh b/extlibs/redis/test/check.sh
+--- a/extlibs/redis/test/check.sh
++++ b/extlibs/redis/test/check.sh
+@@ -4 +4 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -27 +27 @@ flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror
+-       -Ilib/xrt -Irelease/extlibs/redis -fsanitize=address,undefined
++       -Ilib/xrt -Irelease/linux_x64/extlibs/redis -fsanitize=address,undefined
+@@ -30,0 +31 @@ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
++export XLANG_PACKAGE_PATH="$root/release/linux_x64/extlibs"
+@@ -34,6 +35,6 @@ mapfile -d '' inputs < <(
+-    { find release/extlibs/redis -type f -print0
+-      printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxlc.so \
+-          release/include/xrt_decl.h release/include/xruntime_decl.h release/include/xl_extlib_abi.h \
+-          test/cases/extlib_redis.xl release/examples/extlibs/redis.xl \
+-          release/examples/extlibs/redis_c.c release/examples/extlibs/redis_live.xl \
+-          release/examples/extlibs/redis_live_c.c
++    { find release/linux_x64/extlibs/redis -type f -print0
++      printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so \
++          release/linux_x64/include/xrt_decl.h release/linux_x64/include/xruntime_decl.h release/linux_x64/include/xl_extlib_abi.h \
++          test/cases/extlib_redis.xl release/linux_x64/examples/extlibs/database/redis.xl \
++          release/linux_x64/examples/extlibs/database/redis_c.c release/linux_x64/examples/extlibs/database/redis_live.xl \
++          release/linux_x64/examples/extlibs/database/redis_live_c.c
+@@ -46 +47 @@ sha256sum "${inputs[@]}" > "$work/inputs.before.sha256"
+-    -c release/extlibs/redis/test/live_runtime.c \
++    -c release/linux_x64/extlibs/redis/test/live_runtime.c \
+@@ -48 +49 @@ sha256sum "${inputs[@]}" > "$work/inputs.before.sha256"
+-"$cc" "${flags[@]}" -c release/extlibs/redis/redis_native.c \
++"$cc" "${flags[@]}" -c release/linux_x64/extlibs/redis/redis_native.c \
+@@ -50,2 +51,11 @@ sha256sum "${inputs[@]}" > "$work/inputs.before.sha256"
+-oracle=release/extlibs/redis/test/resp_oracle_cli.c
+-oracle_script=release/extlibs/redis/test/resp_oracle.py
++source_file=release/linux_x64/extlibs/redis/test/test_command_size.c
++printf 'RESP command sizing: text realloc=1 bytes realloc=0, oversize staged=0/0, 5 OOM\n' > "$work/sizing.expected"
++"$cc" "${flags[@]}" "$source_file" "$work/xrt_runtime.o" -lm -ldl -o "$work/command_size"
++timeout 60s "$work/command_size" > "$work/sizing.c.txt"
++timeout 90s ./release/linux_x64/xl run "$source_file" > "$work/sizing.jit.txt"
++timeout 120s ./release/linux_x64/xl build "$source_file" -o "$work/command_size_aot"
++timeout 60s "$work/command_size_aot" > "$work/sizing.aot.txt"
++for mode in c jit aot; do diff -u "$work/sizing.expected" "$work/sizing.$mode.txt"; done
++cat "$work/sizing.c.txt"
++oracle=release/linux_x64/extlibs/redis/test/resp_oracle_cli.c
++oracle_script=release/linux_x64/extlibs/redis/test/resp_oracle.py
+@@ -54,2 +64,2 @@ timeout 150s python3 -B "$oracle_script" --cli "$work/oracle"
+-timeout 150s python3 -B "$oracle_script" --xl ./release/xl --source "$oracle"
+-timeout 120s ./release/xl build "$oracle" -o "$work/oracle_aot"
++timeout 150s python3 -B "$oracle_script" --xl ./release/linux_x64/xl --source "$oracle"
++timeout 120s ./release/linux_x64/xl build "$oracle" -o "$work/oracle_aot"
+@@ -57 +67 @@ timeout 150s python3 -B "$oracle_script" --cli "$work/oracle_aot"
+-"$cc" "${flags[@]}" release/extlibs/redis/examples/frame_headers_c.c \
++"$cc" "${flags[@]}" release/linux_x64/extlibs/redis/examples/frame_headers_c.c \
+@@ -59 +69 @@ timeout 150s python3 -B "$oracle_script" --cli "$work/oracle_aot"
+-sed 's/\r$//' release/extlibs/redis/examples/frame_headers.expected.txt > "$work/headers.expected"
++sed 's/\r$//' release/linux_x64/extlibs/redis/examples/frame_headers.expected.txt > "$work/headers.expected"
+@@ -63 +73 @@ for source in frame_headers_c.c frame_headers.xl; do
+-    timeout 90s ./release/xl run "release/extlibs/redis/examples/$source" > "$work/$source.jit.txt"
++    timeout 90s ./release/linux_x64/xl run "release/linux_x64/extlibs/redis/examples/$source" > "$work/$source.jit.txt"
+@@ -65 +75 @@ for source in frame_headers_c.c frame_headers.xl; do
+-    timeout 120s ./release/xl build "release/extlibs/redis/examples/$source" -o "$work/$source.aot"
++    timeout 120s ./release/linux_x64/xl build "release/linux_x64/extlibs/redis/examples/$source" -o "$work/$source.aot"
+@@ -70 +80 @@ for name in test_redis test_redis_alloc test_redis_threads test_pending_budget;
+-    "$cc" "${flags[@]}" "release/extlibs/redis/test/$name.c" \
++    "$cc" "${flags[@]}" "release/linux_x64/extlibs/redis/test/$name.c" \
+@@ -74 +84 @@ done
+-"$cc" "${flags[@]}" release/extlibs/redis/examples/response_budget_c.c \
++"$cc" "${flags[@]}" release/linux_x64/extlibs/redis/examples/response_budget_c.c \
+@@ -77,3 +87,3 @@ timeout 30s "$work/budget_example" > "$work/budget.c.txt"
+-timeout 90s ./release/xl run release/extlibs/redis/examples/response_budget_c.c > "$work/budget.direct.txt"
+-timeout 90s ./release/xl run release/extlibs/redis/examples/response_budget.xl > "$work/budget.xl.txt"
+-tr -d '\r' < release/extlibs/redis/examples/response_budget.expected.txt > "$work/budget.expected"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/redis/examples/response_budget_c.c > "$work/budget.direct.txt"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/redis/examples/response_budget.xl > "$work/budget.xl.txt"
++tr -d '\r' < release/linux_x64/extlibs/redis/examples/response_budget.expected.txt > "$work/budget.expected"
+@@ -81,2 +91,2 @@ for output in c direct xl; do diff -u "$work/budget.expected" "$work/budget.$out
+-timeout 120s ./release/xl build release/extlibs/redis/test/test_pending_budget.c \
+-    release/extlibs/redis/redis_native.c -o "$work/pending_aot"
++timeout 120s ./release/linux_x64/xl build release/linux_x64/extlibs/redis/test/test_pending_budget.c \
++    release/linux_x64/extlibs/redis/redis_native.c -o "$work/pending_aot"
+@@ -86 +96 @@ for source in response_budget_c.c response_budget.xl; do
+-    timeout 120s ./release/xl build "release/extlibs/redis/examples/$source" -o "$work/$source.aot"
++    timeout 120s ./release/linux_x64/xl build "release/linux_x64/extlibs/redis/examples/$source" -o "$work/$source.aot"
+@@ -90 +100 @@ done
+-"$cc" "${flags[@]}" release/extlibs/redis/test/test_example_lifetime.c \
++"$cc" "${flags[@]}" release/linux_x64/extlibs/redis/test/test_example_lifetime.c \
+@@ -93 +103 @@ timeout 90s "$work/example_lifetime"
+-"$cc" "${flags[@]}" release/examples/extlibs/redis_c.c \
++"$cc" "${flags[@]}" release/linux_x64/examples/extlibs/database/redis_c.c \
+@@ -96 +106 @@ timeout 30s "$work/example" > "$work/c.txt"
+-timeout 30s ./release/xl run release/examples/extlibs/redis_c.c > "$work/c_direct.txt"
++timeout 30s ./release/linux_x64/xl run release/linux_x64/examples/extlibs/database/redis_c.c > "$work/c_direct.txt"
+@@ -99 +109 @@ if [[ ${REDIS_LIVE:-0} == 1 ]]; then
+-    "$cc" "${flags[@]}" release/examples/extlibs/redis_live_c.c \
++    "$cc" "${flags[@]}" release/linux_x64/examples/extlibs/database/redis_live_c.c \
+@@ -102 +112 @@ if [[ ${REDIS_LIVE:-0} == 1 ]]; then
+-    "$cc" "${flags[@]}" release/extlibs/redis/test/live_server_c.c \
++    "$cc" "${flags[@]}" release/linux_x64/extlibs/redis/test/live_server_c.c \
+@@ -108,7 +118,7 @@ fi
+-timeout 60s ./release/xl run release/extlibs/redis/test/boundaries.xl
+-timeout 60s ./release/xl run release/extlibs/redis/test/allocations.xl
+-timeout 60s ./release/xl run release/extlibs/redis/test/preflight_repro.xl
+-timeout 60s ./release/xl run test/cases/extlib_redis.xl
+-timeout 90s ./release/xl run release/extlibs/redis/test/command_loopback.xl
+-timeout 60s ./release/xl run release/extlibs/redis/test/reuse_loopback.xl
+-timeout 60s ./release/xl run release/examples/extlibs/redis.xl > "$work/xl.txt"
++timeout 60s ./release/linux_x64/xl run release/linux_x64/extlibs/redis/test/boundaries.xl
++timeout 60s ./release/linux_x64/xl run release/linux_x64/extlibs/redis/test/allocations.xl
++timeout 60s ./release/linux_x64/xl run release/linux_x64/extlibs/redis/test/preflight_repro.xl
++timeout 60s ./release/linux_x64/xl run test/cases/extlib_redis.xl
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/redis/test/command_loopback.xl
++timeout 60s ./release/linux_x64/xl run release/linux_x64/extlibs/redis/test/reuse_loopback.xl
++timeout 60s ./release/linux_x64/xl run release/linux_x64/examples/extlibs/database/redis.xl > "$work/xl.txt"
+@@ -117,2 +127,2 @@ if [[ ${REDIS_LIVE:-0} == 1 ]]; then
+-    (cd release && timeout 30s ./xl run examples/extlibs/redis_live.xl) > "$work/live_xl.txt"
+-    (cd release && timeout 30s ./xl run examples/extlibs/redis_live_c.c) > "$work/live_tcc.txt"
++    (cd release/linux_x64 && timeout 30s ./xl run examples/extlibs/database/redis_live.xl) > "$work/live_xl.txt"
++    (cd release/linux_x64 && timeout 30s ./xl run examples/extlibs/database/redis_live_c.c) > "$work/live_tcc.txt"
+@@ -121 +131 @@ if [[ ${REDIS_LIVE:-0} == 1 ]]; then
+-    (cd release && timeout 60s ./xl run extlibs/redis/test/live_server.xl)
++    (cd release/linux_x64 && timeout 60s ./xl run extlibs/redis/test/live_server.xl)
+@@ -123 +133 @@ if [[ ${REDIS_LIVE:-0} == 1 ]]; then
+-        (cd release && timeout 180s ./xl run extlibs/redis/test/concurrent_server.xl -- 10000)
++        (cd release/linux_x64 && timeout 180s ./xl run extlibs/redis/test/concurrent_server.xl -- 10000)
+@@ -125 +135 @@ if [[ ${REDIS_LIVE:-0} == 1 ]]; then
+-        (cd release && timeout 60s ./xl run extlibs/redis/test/concurrent_server.xl)
++        (cd release/linux_x64 && timeout 60s ./xl run extlibs/redis/test/concurrent_server.xl)
+@@ -129 +139 @@ fi
+-timeout 120s ./release/xl build release/extlibs/redis/test/aot_core.xl \
++timeout 120s ./release/linux_x64/xl build release/linux_x64/extlibs/redis/test/aot_core.xl \
+@@ -139 +149 @@ for name in preflight_repro command_loopback reuse_loopback; do
+-    if timeout "$build_timeout" ./release/xl build "release/extlibs/redis/test/$name.xl" \
++    if timeout "$build_timeout" ./release/linux_x64/xl build "release/linux_x64/extlibs/redis/test/$name.xl" \
+@@ -161 +171 @@ diff -u <(printf 'redis reuse loopback: 500\n') "$work/reuse_loopback.txt"
+-timeout 240s ./release/xl build release/examples/extlibs/redis.xl \
++timeout 240s ./release/linux_x64/xl build release/linux_x64/examples/extlibs/database/redis.xl \
+@@ -165 +175 @@ diff -u "$work/c.txt" "$work/example_aot.txt"
+-timeout 240s ./release/xl build release/examples/extlibs/redis_c.c \
++timeout 240s ./release/linux_x64/xl build release/linux_x64/examples/extlibs/database/redis_c.c \
+@@ -170 +180 @@ if [[ ${REDIS_LIVE:-0} == 1 ]]; then
+-    timeout 240s ./release/xl build release/examples/extlibs/redis_live.xl \
++    timeout 240s ./release/linux_x64/xl build release/linux_x64/examples/extlibs/database/redis_live.xl \
+@@ -176,0 +187 @@ diff -u "$work/inputs.before.sha256" "$work/inputs.after.sha256"
++cp "$work/inputs.before.sha256" "$work.inputs.sha256"
+diff --git a/extlibs/redis/test/test_command_size.c b/extlibs/redis/test/test_command_size.c
+new file mode 100644
+--- /dev/null
++++ b/extlibs/redis/test/test_command_size.c
+@@ -0,0 +1,146 @@
++#define XRT_MODULE_BUFFER
++#define XRT_MODULE_UNICODE
++#define XRT_MODULE_VALUE_CONTAINER
++#define XRT_MODULE_MEMORY_DEBUG
++#include "xrt.h"
++#include <stdio.h>
++#include <string.h>
++
++static size_t appended, reservations;
++static unsigned oom;
++
++static inline bool measured_append(xbuffer* output, xbytesview data)
++{
++    appended += data.Size;
++    return xrtBufferAppend(output, data);
++}
++
++static inline bool measured_reserve(xbuffer* output, size_t size)
++{
++    ++reservations;
++    return xrtBufferReserve(output, size);
++}
++
++/* 同一测试换入旧包；只计输出缓冲操作，不桩替换分配或编码。 */
++#define xrtBufferAppend measured_append
++#define xrtBufferReserve measured_reserve
++#ifndef XREDIS_TEST_NATIVE
++#define XREDIS_TEST_NATIVE "../redis_native.c"
++#endif
++#include XREDIS_TEST_NATIVE
++#undef xrtBufferAppend
++#undef xrtBufferReserve
++
++#define CHECK(test) do { if (!(test)) { \
++    fprintf(stderr, "RESP command test failed at line %d: %s\n", __LINE__, #test); \
++    return 1; } } while (0)
++
++static bool balanced(const xmemdebugsnapshot* before)
++{
++    xmemdebugsnapshot after;
++    xrtClearError();
++    xrtMemDebugSnapshot(&after);
++    return before->LiveCount == after.LiveCount && before->LiveBytes == after.LiveBytes &&
++        before->InvalidFreeCount == after.InvalidFreeCount &&
++        before->DoubleFreeCount == after.DoubleFreeCount &&
++        before->UseAfterFreeCount == after.UseAfterFreeCount &&
++        before->OverflowCount == after.OverflowCount &&
++        before->UnderflowCount == after.UnderflowCount;
++}
++
++static int valid(bool binary, uint64_t* reallocs)
++{
++    static const char prefix[] = "*193\r\n";
++    static const char text[] = "$3\r\na\0b\r\n";
++    static const unsigned char raw[] = "$3\r\n\xff\0" "b\r\n";
++    xvalue* args = xrtValueArray();
++    xvalue* item = binary ? xrtValueBytes((xbytesview){raw + 4, 3u}) :
++        xrtValueString((xstrview){text + 4, 3u});
++    CHECK(args != NULL && item != NULL);
++    for (unsigned i = 0; i < 193; ++i) CHECK(xrtValueArrayAppend(args, item));
++    xrtValueRelease(item);
++    xmemdebugsnapshot before;
++    xrtMemDebugSnapshot(&before);
++    bool done = false;
++    for (unsigned budget = 0; budget < 32; ++budget) {
++        appended = reservations = 0;
++        CHECK(xrtMemDebugFailAfter(budget));
++        xbuffer* bytesOut = binary ? xr_encode_bytes(args) : NULL;
++        xvalue* textOut = binary ? NULL : xr_encode(args);
++        bool triggered = xrtMemDebugFailTriggered();
++        xrtMemDebugFailClear();
++        if ((binary && bytesOut == NULL) || (!binary && xrtValueType(textOut) == XVALUE_NULL)) {
++            CHECK(triggered && xrtErrorKind(xrtGetError()) == XERR_MEMORY);
++            ++oom;
++        } else {
++            xstrview output;
++            if (binary) output = (xstrview){(const char*)bytesOut->Data, bytesOut->Size};
++            else CHECK(xrtValueGetString(textOut, &output));
++            CHECK(output.Size == sizeof(prefix) - 1u + (sizeof(text) - 1u) * 193u);
++            CHECK(memcmp(output.Data, prefix, sizeof(prefix) - 1u) == 0);
++            for (unsigned i = 0; i < 193; ++i)
++                CHECK(memcmp(output.Data + sizeof(prefix) - 1u + i * (sizeof(text) - 1u),
++                    binary ? (const char*)raw : text, sizeof(text) - 1u) == 0);
++            CHECK(appended == output.Size);
++            if (!triggered) {
++                xmemdebugsnapshot after;
++                xrtMemDebugSnapshot(&after);
++                *reallocs = after.ReallocCount - before.ReallocCount;
++                done = true;
++            }
++        }
++        xrtValueRelease(textOut);
++        xrtBufferDestroy(bytesOut);
++        CHECK(balanced(&before) && xrtValueCount(args) == 193u);
++        if (done) break;
++        xrtMemDebugSnapshot(&before);
++    }
++#ifndef XREDIS_TEST_BASELINE
++    CHECK(reservations == 1 && *reallocs <= 2);
++#endif
++    CHECK(done);
++    xrtValueRelease(args);
++    return 0;
++}
++
++int main(void)
++{
++    CHECK(xrtMemDebugEnabled());
++    xrtSetErrorInfo(XERR_VALUE, "redis.command.test", 0, "warm");
++    xrtClearError();
++    uint64_t text = 0, raw = 0;
++    CHECK(valid(false, &text) == 0 && valid(true, &raw) == 0 && oom > 0);
++
++    /* 重用同一个 1 MiB 参数，超限来自报文头和 CRLF，而不是伪造长度。 */
++    size_t size = 1024u * 1024u;
++    char* data = xrtMalloc(size);
++    CHECK(data != NULL);
++    memset(data, 'x', size);
++    xvalue* item = xrtValueString((xstrview){data, size});
++    xrtFree(data);
++    xvalue* args = xrtValueArray();
++    CHECK(args != NULL && item != NULL);
++    for (unsigned i = 0; i < 64; ++i) CHECK(xrtValueArrayAppend(args, item));
++    xrtValueRelease(item);
++    xmemdebugsnapshot before;
++    xrtMemDebugSnapshot(&before);
++    size_t oversize[2];
++    appended = reservations = 0;
++    CHECK(xr_encode_bytes(args) == NULL && xrtErrorKind(xrtGetError()) == XERR_RANGE);
++    oversize[0] = appended;
++    CHECK(balanced(&before));
++    appended = reservations = 0;
++    xvalue* refused = xr_encode(args);
++    CHECK(xrtValueType(refused) == XVALUE_NULL && xrtErrorKind(xrtGetError()) == XERR_RANGE);
++    xrtValueRelease(refused);
++    oversize[1] = appended;
++    CHECK(balanced(&before));
++#ifndef XREDIS_TEST_BASELINE
++    CHECK(oversize[0] == 0 && oversize[1] == 0 && reservations == 0);
++#endif
++    xrtValueRelease(args);
++    printf("RESP command sizing: text realloc=%llu bytes realloc=%llu, "
++           "oversize staged=%zu/%zu, %u OOM\n",
++        (unsigned long long)text, (unsigned long long)raw, oversize[0], oversize[1], oom);
++    return 0;
++}
+diff --git a/extlibs/redis/test/test_example_lifetime.c b/extlibs/redis/test/test_example_lifetime.c
+--- a/extlibs/redis/test/test_example_lifetime.c
++++ b/extlibs/redis/test/test_example_lifetime.c
+@@ -40 +40 @@ static void checked_release(xvalue* value)
+-#include "../../../examples/extlibs/redis_c.c"
++#include "../../../examples/extlibs/database/redis_c.c"
+diff --git a/extlibs/redis/test/test_redis_alloc.c b/extlibs/redis/test/test_redis_alloc.c
+--- a/extlibs/redis/test/test_redis_alloc.c
++++ b/extlibs/redis/test/test_redis_alloc.c
+@@ -40 +40,3 @@ static int test_encode(void)
+-            CHECK(output != NULL && xrtGetError() == NULL);
++            CHECK(output != NULL && xrtGetError() == NULL &&
++                output->Size == sizeof(expected) - 1u &&
++                memcmp(output->Data, expected, output->Size) == 0);
+@@ -45 +47,2 @@ static int test_encode(void)
+-    CHECK(rejected >= 3u && succeeded == 2u);
++    /* 一个 Buffer 对象和一次正文预留，不再出现扩容故障点。 */
++    CHECK(rejected == 2u && succeeded == 2u);
+@@ -70 +73 @@ static int test_encode(void)
+-    CHECK(rejected >= 3u && succeeded == 2u);
++    CHECK(rejected == 3u && succeeded == 2u);
