@@ -1,0 +1,122 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "rtree",
+  "status": "M2",
+  "pathSelection": {
+    "insertionsPerLayout": 4096,
+    "queries": 128,
+    "oldCalls": [
+      29288,
+      30638
+    ],
+    "newCalls": [
+      14644,
+      15319
+    ],
+    "pathBytesX64": [
+      512,
+      64
+    ],
+    "identicalOrderedResults": true,
+    "fixture": {
+      "path": "F:/xlang-validation/rtree-insert-route-20261203/measure.c",
+      "bytes": 1174,
+      "sha256": "58cedf3b81e20e11849e8bfe0c174c5914e99c0cc1a1821da4b905116cbd3251"
+    },
+    "oldCounts": {
+      "path": "F:/xlang-validation/rtree-insert-route-20261203/old.counts.txt",
+      "bytes": 90,
+      "sha256": "d737b7f1e00d6995dcb3e29435b170b31c973e74320b908e37de5e5e677dc16c"
+    },
+    "newCounts": {
+      "path": "F:/xlang-validation/rtree-insert-route-20261203/new.counts.txt",
+      "bytes": 90,
+      "sha256": "5a40a67631038571f08a58aaab52af2edfc7fa590c874ab1a18f3b7b88dc3a15"
+    },
+    "queryOutput": {
+      "path": "F:/xlang-validation/rtree-insert-route-20261203/new.queries.txt",
+      "bytes": 367733,
+      "sha256": "1d4c7c1719972771fb24db26b71250d4b21bb0e99868228956e737b5e1d782b0"
+    }
+  },
+  "rollback": {
+    "cascadeEvents": 12,
+    "oomPoints": 36,
+    "successfulHeight": 64,
+    "rejectedHeight": 65,
+    "assertions": 2488723
+  },
+  "windows": {
+    "installed": true,
+    "phases": 42,
+    "matches": 41,
+    "ordinaryAot": 7,
+    "report": {
+      "path": "F:\\xlang-validation\\rtree-insert-route-20261203\\windows\\build\\test\\rtree_guard\\run_cb380f9906da4fcd8d6239cafb9263fe.json",
+      "bytes": 52768,
+      "sha256": "3ac6e40d0e2162d0f9d0627b7bdcd71068a61df558451c269de5df0081b75d6e"
+    },
+    "oldGlobalAot": {
+      "path": "F:/xlang-validation/rtree-insert-route-20261203/old-windows-global.json",
+      "bytes": 179,
+      "sha256": "34763b3f6273ff9647c540d4282a505e064233a7db8aaad712a9e0f381672971"
+    },
+    "installedExamples": 3
+  },
+  "linux": {
+    "installed": false,
+    "phases": 48,
+    "matches": 47,
+    "ordinaryAot": 7,
+    "nativeFilesystem": true,
+    "asanUbsan": [
+      "native",
+      "narrow"
+    ],
+    "log": {
+      "path": "F:/xlang-validation/rtree-insert-route-20261203/linux.gate.log",
+      "bytes": 3417,
+      "sha256": "5471c19784d76e86373a9e9cd28e04a3425d955af1be43daad0eb67fb28d0857"
+    },
+    "phasesLog": {
+      "path": "F:/xlang-validation/rtree-insert-route-20261203/linux.phases.tsv",
+      "bytes": 895,
+      "sha256": "c5c7c789517ddab46f1c9306206ea9859e6aa084ce120ea9f0d88b4ba85116b5"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/rtree-insert-route-20261203/linux.gate.inputs.sha256",
+      "bytes": 3510,
+      "sha256": "b593794440446522cf833702623a25f3023e4cc9164e5d7321b559f918f4a2e0"
+    },
+    "tools": {
+      "path": "F:/xlang-validation/rtree-insert-route-20261203/linux.tools.sha256",
+      "bytes": 186,
+      "sha256": "410ba380b35dc0a201a905646b47839c055acd90fc4f817dd6397126498e11c0"
+    }
+  },
+  "blocker": "dev/extlib_blockers/global_native_class_aot_fini.md",
+  "publicApiAbiChanged": false,
+  "ideChanged": false,
+  "mainlineModified": false,
+  "offlineSite": {
+    "path": "F:/xlang-validation/rtree-insert-route-20261203/site/extlibs/rtree.html",
+    "bytes": 3756,
+    "sha256": "c56f7124186b4fc207989f64c558792feb8b6b6b1fb4426d3592f55d69f91636"
+  },
+  "externalPublishPerformed": false,
+  "recovery": {
+    "patch": {
+      "path": "dev\\extlibs\\rtree\\insert-route-20261203\\package.patch",
+      "bytes": 20576,
+      "sha256": "79e788414339e219e0017ee7c43a429f75f2881b8edc209f26f4b433c7087326"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/rtree-insert-route-20261203/rtree-release-source.zip",
+      "bytes": 32465,
+      "sha256": "313b62cc5d64f5e4a902b59bb34a063672812ffd7ff35ff995fb883a6884c400"
+    },
+    "replayExact": true,
+    "archiveExact": true
+  }
+}

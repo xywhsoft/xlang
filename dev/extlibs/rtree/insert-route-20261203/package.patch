@@ -1,0 +1,294 @@
+diff --git a/examples/extlibs/algo/rtree_c.c b/examples/extlibs/algo/rtree_c.c
+--- a/examples/extlibs/algo/rtree_c.c
++++ b/examples/extlibs/algo/rtree_c.c
+@@ -1,2 +1,2 @@
+-#include "../../extlibs/rtree/include/rtree_native.h"
+-#include "../../extlibs/rtree/rtree_native.c"
++#include "../../../extlibs/rtree/include/rtree_native.h"
++#include "../../../extlibs/rtree/rtree_native.c"
+diff --git a/extlibs/rtree/docs/site.html b/extlibs/rtree/docs/site.html
+--- a/extlibs/rtree/docs/site.html
++++ b/extlibs/rtree/docs/site.html
+@@ -30,0 +31 @@
++    <p>C 与 XLang 场景范例覆盖实际节点分裂。插入预检后复用同一路径，避免写入时重复选择子节点；分裂节点依然先分配再改树。2026-12-03 双平台复验仍保留原顶层对象 AOT 的失败，不视为整包验收通过。</p>
+diff --git a/extlibs/rtree/examples/scene_c.c b/extlibs/rtree/examples/scene_c.c
+--- a/extlibs/rtree/examples/scene_c.c
++++ b/extlibs/rtree/examples/scene_c.c
+@@ -17,0 +18,4 @@ int main(void) {
++    /* 视野外的物体也进入索引，节点分裂不会改变查询结果。 */
++    for (int64_t distant = 40; distant < 50; ++distant)
++        CHECK(xrtree_insert(scene, distant, (double)distant, 20, (double)(distant + 1), 21));
++    CHECK(xrtree_count(scene) == 14);
+diff --git a/extlibs/rtree/examples/scene.xl b/extlibs/rtree/examples/scene.xl
+--- a/extlibs/rtree/examples/scene.xl
++++ b/extlibs/rtree/examples/scene.xl
+@@ -11,0 +12,5 @@ func main(...) as int
++    // 视野外的物体也进入索引，节点分裂不会改变查询结果。
++    for distant in range(40, 50)
++        scene.insert(distant, float(distant), 20.0, float(distant + 1), 21.0)
++    end
++    assert scene.count == 14
+diff --git a/extlibs/rtree/README.md b/extlibs/rtree/README.md
+--- a/extlibs/rtree/README.md
++++ b/extlibs/rtree/README.md
+@@ -22,0 +23,25 @@ C API 见 `include/rtree_native.h`。句柄由 `xrtree_destroy` 释放，`xrtree
++### 2026-12-03 插入路径复用
++
++插入预检记录选中的子节点下标，写入时不重新择路；所需分裂节点仍在
++改树前分配。在 x64 上路径数组从 512 字节指针变为 64 字节下标。
++同一隔离 C 夹具在重叠与分散布局各插入 4,096 项，择路调用分别从
++29,288 降至 14,644、30,638 降至 15,319；128 次查询的结果及顺序逐字
++一致。这是调用次数对照，不代表端到端加速倍数。公开 API 和 ABI 未变。
++
++级联回滚另测人工高度边界：64 层可写入选中的非首分支，65 层拒绝并
++逐字节保留树和存活内存。双语场景加入视野外对象，跨过首次分裂而
++保持固定输出。Windows 41/42、Linux 47/48 阶段符合预期，双平台七条
++普通独立程序及 Linux 两档 sanitizer 通过；唯一未通过的是原
++`allocations.xl` 的顶层对象 AOT，改动前的 Windows 包也复现。M2 未关闭。
++
++从仓库根目录运行：
++
++```powershell
++release/win_x64/xl.exe run release/win_x64/extlibs/rtree/examples/scene.xl
++release/win_x64/xl.exe run release/win_x64/extlibs/rtree/examples/scene_c.c
++powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/rtree/test/check.ps1
++```
++
++Linux 候选部署后运行 `bash release/linux_x64/extlibs/rtree/test/check.sh`。
++门禁失败不删除现场。
++
+diff --git a/extlibs/rtree/rtree_native.c b/extlibs/rtree/rtree_native.c
+--- a/extlibs/rtree/rtree_native.c
++++ b/extlibs/rtree/rtree_native.c
+@@ -175 +175 @@ static XrtreeNode *xrtree_insert_node(XrtreeNode *node, XrtreeRect rect,
+-    long long id, XrtreeNode **spares, int *used) {
++    long long id, const unsigned char *branches, XrtreeNode **spares, int *used) {
+@@ -180 +180 @@ static XrtreeNode *xrtree_insert_node(XrtreeNode *node, XrtreeRect rect,
+-        int index = xrtree_choose(node, rect);
++        int index = *branches;
+@@ -182 +182 @@ static XrtreeNode *xrtree_insert_node(XrtreeNode *node, XrtreeRect rect,
+-            rect, id, spares, used);
++            rect, id, branches + 1, spares, used);
+@@ -263 +263 @@ bool xrtree_insert(void *handle, int64_t id,
+-    XrtreeNode *path[XRTREE_MAX_HEIGHT];
++    unsigned char branches[XRTREE_MAX_HEIGHT];
+@@ -266 +266 @@ bool xrtree_insert(void *handle, int64_t id,
+-    int depth = 0, need = 0, carry = 1, used = 0, index;
++    int depth = 0, need = 0, used = 0, index;
+@@ -272,0 +273 @@ bool xrtree_insert(void *handle, int64_t id,
++    /* 记录写入路径。只有从叶向上连续满载的节点需要分裂。 */
+@@ -278 +279,2 @@ bool xrtree_insert(void *handle, int64_t id,
+-        path[depth++] = node;
++        ++depth;
++        need = node->count == XRTREE_MAX_ENTRIES ? need + 1 : 0;
+@@ -280 +282,3 @@ bool xrtree_insert(void *handle, int64_t id,
+-        node = node->entries[xrtree_choose(node, rect)].child;
++        index = xrtree_choose(node, rect);
++        branches[depth - 1] = (unsigned char)index;
++        node = node->entries[index].child;
+@@ -282,5 +286 @@ bool xrtree_insert(void *handle, int64_t id,
+-    for (index = depth - 1; index >= 0 && carry; --index) {
+-        if (path[index]->count == XRTREE_MAX_ENTRIES) ++need;
+-        else carry = 0;
+-    }
+-    if (carry) {
++    if (need == depth) {
+@@ -300 +300 @@ bool xrtree_insert(void *handle, int64_t id,
+-    node = xrtree_insert_node(tree->root, rect, id, spares, &used);
++    node = xrtree_insert_node(tree->root, rect, id, branches, spares, &used);
+diff --git a/extlibs/rtree/test/cascade_rollback.c b/extlibs/rtree/test/cascade_rollback.c
+--- a/extlibs/rtree/test/cascade_rollback.c
++++ b/extlibs/rtree/test/cascade_rollback.c
+@@ -194,0 +195,38 @@ static int wide_ids(void) {
++static int height_boundary(int height) {
++    static const XrtreeRect boxes[] = {{0, 0, 1, 1}, {100, 100, 101, 101}};
++    Xrtree tree = {xrtree_node_new(0), 2};
++    int branch, level;
++    CHECK(tree.root != NULL);
++    /* 人工构造深而稀疏的树，避免靠指数级插入触及高度上限。 */
++    for (branch = 0; branch < 2; ++branch) {
++        XrtreeNode *parent = tree.root;
++        for (level = 2; level <= height; ++level) {
++            XrtreeNode *node = xrtree_node_new(level == height);
++            CHECK(node != NULL);
++            parent->entries[parent->count++] = (XrtreeEntry){boxes[branch], 0, node};
++            parent = node;
++        }
++        parent->entries[parent->count++] = (XrtreeEntry){boxes[branch], branch, NULL};
++    }
++    if (height == XRTREE_MAX_HEIGHT) {
++        CHECK(xrtree_insert(&tree, 2, 100, 100, 101, 101));
++        CHECK(tree.size == 3 && xrtree_search_count(&tree, 0, 0, 1, 1) == 1);
++        CHECK(xrtree_search_count(&tree, 100, 100, 101, 101) == 2);
++    } else {
++        XrtreeNode *root = tree.root;
++        xmemdebugsnapshot before = memory();
++        size_t i;
++        saved_count = 0;
++        CHECK(save_nodes(root) == 0);
++        CHECK(!xrtree_insert(&tree, 2, 100, 100, 101, 101));
++        CHECK(xrtErrorKind(xrtGetError()) == XERR_VALUE);
++        xrtClearError();
++        CHECK(tree.root == root && tree.size == 2);
++        for (i = 0; i < saved_count; ++i)
++            CHECK(memcmp(saved[i].address, &saved[i].value, sizeof(XrtreeNode)) == 0);
++        CHECK(same_memory(before, memory()));
++    }
++    xrtree_node_free(tree.root);
++    return 0;
++}
++
+@@ -206,0 +245,2 @@ int main(void) {
++    CHECK(height_boundary(XRTREE_MAX_HEIGHT) == 0);
++    CHECK(height_boundary(XRTREE_MAX_HEIGHT + 1) == 0);
+diff --git a/extlibs/rtree/test/check.ps1 b/extlibs/rtree/test/check.ps1
+--- a/extlibs/rtree/test/check.ps1
++++ b/extlibs/rtree/test/check.ps1
+@@ -5 +5 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
+@@ -9 +9 @@ $work = Join-Path $parent ('run_' + [guid]::NewGuid().ToString('N'))
+-$xl = Join-Path $root 'release/xl.exe'
++$xl = Join-Path $root 'release/win_x64/xl.exe'
+@@ -18,2 +18,2 @@ $failure = ''
+-$flags = @('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/extlibs/rtree')
+-$environment = @{XLANG_PACKAGE_PATH=(Join-Path $root 'release/extlibs')}
++$flags = @('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/win_x64/extlibs/rtree')
++$environment = @{XLANG_PACKAGE_PATH=(Join-Path $root 'release/win_x64/extlibs')}
+@@ -22,5 +22,5 @@ function InputPaths {
+-    Get-ChildItem -LiteralPath (Join-Path $root 'release/extlibs/rtree') -Recurse -File | ForEach-Object FullName
+-    Get-ChildItem -LiteralPath (Join-Path $root 'release/include') -Recurse -File | ForEach-Object FullName
+-    foreach ($path in @('release/xl.exe','release/xl.dll','release/xlc.dll','lib/xrt/xrt.h',
+-        'lib/xruntime/xruntime.h','test/cases/extlib_rtree.xl','release/examples/extlibs/rtree.xl',
+-        'release/examples/extlibs/rtree_c.c','tools/extlib_smoke_process.ps1','tools/xlir_native_process.ps1')) {
++    Get-ChildItem -LiteralPath (Join-Path $root 'release/win_x64/extlibs/rtree') -Recurse -File | ForEach-Object FullName
++    Get-ChildItem -LiteralPath (Join-Path $root 'release/win_x64/include') -Recurse -File | ForEach-Object FullName
++    foreach ($path in @('release/win_x64/xl.exe','release/win_x64/xl.dll','release/win_x64/xlc.dll','lib/xrt/xrt.h',
++        'lib/xruntime/xruntime.h','test/cases/extlib_rtree.xl','release/win_x64/examples/extlibs/algo/rtree.xl',
++        'release/win_x64/examples/extlibs/algo/rtree_c.c','tools/extlib_smoke_process.ps1','tools/xlir_native_process.ps1')) {
+@@ -53 +53 @@ try {
+-    $manifest = Get-Content -LiteralPath 'release/extlibs/rtree/xlang.package.json' -Raw | ConvertFrom-Json
++    $manifest = Get-Content -LiteralPath 'release/win_x64/extlibs/rtree/xlang.package.json' -Raw | ConvertFrom-Json
+@@ -55,2 +55,2 @@ try {
+-    $null = Run 'manifest native syntax' $gcc ($flags + $modules + @('-fsyntax-only','release/extlibs/rtree/rtree_native.c'))
+-    $null = Run 'public ABI contract' $gcc ($flags + @('-fsyntax-only','release/extlibs/rtree/test/abi_contract.c'))
++    $null = Run 'manifest native syntax' $gcc ($flags + $modules + @('-fsyntax-only','release/win_x64/extlibs/rtree/rtree_native.c'))
++    $null = Run 'public ABI contract' $gcc ($flags + @('-fsyntax-only','release/win_x64/extlibs/rtree/test/abi_contract.c'))
+@@ -59,2 +59,2 @@ try {
+-    $null = Run 'XRT compile' $gcc ($flags + @('-c','release/extlibs/rtree/test/xrt_runtime.c','-o',$runtime))
+-    $null = Run 'native compile' $gcc ($flags + @('-c','release/extlibs/rtree/rtree_native.c','-o',$native))
++    $null = Run 'XRT compile' $gcc ($flags + @('-c','release/win_x64/extlibs/rtree/test/xrt_runtime.c','-o',$runtime))
++    $null = Run 'native compile' $gcc ($flags + @('-c','release/win_x64/extlibs/rtree/rtree_native.c','-o',$native))
+@@ -65 +65 @@ try {
+-        $null = Run "$name compile" $gcc ($flags + @("release/extlibs/rtree/test/$name.c") + $objects + @('-lm','-o',$binary))
++        $null = Run "$name compile" $gcc ($flags + @("release/win_x64/extlibs/rtree/test/$name.c") + $objects + @('-lm','-o',$binary))
+@@ -68,2 +68,2 @@ try {
+-    $null = Run 'cascade direct C' $xl @('run','release/extlibs/rtree/test/cascade_rollback.c')
+-    foreach ($source in @('test/cases/extlib_rtree.xl','release/extlibs/rtree/test/boundaries.xl','release/extlibs/rtree/test/allocations.xl')) {
++    $null = Run 'cascade direct C' $xl @('run','release/win_x64/extlibs/rtree/test/cascade_rollback.c')
++    foreach ($source in @('test/cases/extlib_rtree.xl','release/win_x64/extlibs/rtree/test/boundaries.xl','release/win_x64/extlibs/rtree/test/allocations.xl')) {
+@@ -72 +72 @@ try {
+-    $null = Run 'private native entry' $xl @('check','release/extlibs/rtree/test/private_native_negative.xl') 1
++    $null = Run 'private native entry' $xl @('check','release/win_x64/extlibs/rtree/test/private_native_negative.xl') 1
+@@ -79 +79 @@ try {
+-    $null = Run 'whole binding cgen' $xl @('cgen','release/extlibs/rtree/examples/scene.xl','--emit',$module)
++    $null = Run 'whole binding cgen' $xl @('cgen','release/win_x64/extlibs/rtree/examples/scene.xl','--emit',$module)
+@@ -82 +82 @@ try {
+-    $sourceText = [IO.File]::ReadAllText((Join-Path $root 'release/extlibs/rtree/src/rtree.xl'))
++    $sourceText = [IO.File]::ReadAllText((Join-Path $root 'release/win_x64/extlibs/rtree/src/rtree.xl'))
+@@ -90,2 +90,2 @@ try {
+-    foreach ($pair in @(@('release/examples/extlibs/rtree_c.c','release/examples/extlibs/rtree.xl','release/extlibs/rtree/test/rtree.expected.txt'),
+-        @('release/extlibs/rtree/examples/scene_c.c','release/extlibs/rtree/examples/scene.xl','release/extlibs/rtree/examples/scene.expected.txt'))) {
++    foreach ($pair in @(@('release/win_x64/examples/extlibs/algo/rtree_c.c','release/win_x64/examples/extlibs/algo/rtree.xl','release/win_x64/extlibs/rtree/test/rtree.expected.txt'),
++        @('release/win_x64/extlibs/rtree/examples/scene_c.c','release/win_x64/extlibs/rtree/examples/scene.xl','release/win_x64/extlibs/rtree/examples/scene.expected.txt'))) {
+@@ -99,3 +99,3 @@ try {
+-        foreach ($source in @('test/cases/extlib_rtree.xl','release/extlibs/rtree/test/boundaries.xl',
+-            'release/extlibs/rtree/test/cascade_rollback.c','release/examples/extlibs/rtree.xl','release/examples/extlibs/rtree_c.c',
+-            'release/extlibs/rtree/examples/scene.xl','release/extlibs/rtree/examples/scene_c.c')) {
++        foreach ($source in @('test/cases/extlib_rtree.xl','release/win_x64/extlibs/rtree/test/boundaries.xl',
++            'release/win_x64/extlibs/rtree/test/cascade_rollback.c','release/win_x64/examples/extlibs/algo/rtree.xl','release/win_x64/examples/extlibs/algo/rtree_c.c',
++            'release/win_x64/extlibs/rtree/examples/scene.xl','release/win_x64/extlibs/rtree/examples/scene_c.c')) {
+@@ -105,2 +105,2 @@ try {
+-            if ($source -match '/scene') { Golden $output 'release/extlibs/rtree/examples/scene.expected.txt' }
+-            elseif ($source -match '/examples/extlibs/rtree') { Golden $output 'release/extlibs/rtree/test/rtree.expected.txt' }
++            if ($source -match '/scene') { Golden $output 'release/win_x64/extlibs/rtree/examples/scene.expected.txt' }
++            elseif ($source -match '/examples/extlibs/algo/rtree') { Golden $output 'release/win_x64/extlibs/rtree/test/rtree.expected.txt' }
+@@ -110 +110 @@ try {
+-        $null = Run 'original global allocations build' $xl @('build','release/extlibs/rtree/test/allocations.xl','-o',$binary)
++        $null = Run 'original global allocations build' $xl @('build','release/win_x64/extlibs/rtree/test/allocations.xl','-o',$binary)
+diff --git a/extlibs/rtree/test/check.sh b/extlibs/rtree/test/check.sh
+--- a/extlibs/rtree/test/check.sh
++++ b/extlibs/rtree/test/check.sh
+@@ -4 +4 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -43,3 +43,3 @@ mapfile -d '' inputs < <(
+-    { find release/extlibs/rtree release/include -type f -print0
+-      printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so \
+-          test/cases/extlib_rtree.xl release/examples/extlibs/rtree.xl release/examples/extlibs/rtree_c.c
++    { find release/linux_x64/extlibs/rtree release/linux_x64/include -type f -print0
++      printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so \
++          test/cases/extlib_rtree.xl release/linux_x64/examples/extlibs/algo/rtree.xl release/linux_x64/examples/extlibs/algo/rtree_c.c
+@@ -52 +52 @@ trap cleanup EXIT
+-flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/extlibs/rtree
++flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/linux_x64/extlibs/rtree
+@@ -56 +56 @@ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+-xl=release/xl
++xl=release/linux_x64/xl
+@@ -58,2 +58,2 @@ run compiler-info timeout 120s "$cc" --version
+-run public-abi timeout 120s "$cc" "${flags[@]}" -fsyntax-only release/extlibs/rtree/test/abi_contract.c
+-run runtime-compile timeout 120s "$cc" "${flags[@]}" -c release/extlibs/rtree/test/xrt_runtime.c -o "$work/runtime.o"
++run public-abi timeout 120s "$cc" "${flags[@]}" -fsyntax-only release/linux_x64/extlibs/rtree/test/abi_contract.c
++run runtime-compile timeout 120s "$cc" "${flags[@]}" -c release/linux_x64/extlibs/rtree/test/xrt_runtime.c -o "$work/runtime.o"
+@@ -71 +71 @@ for mode in "${modes[@]}"; do
+-        -c release/extlibs/rtree/rtree_native.c -o "$work/native_$mode.o"
++        -c release/linux_x64/extlibs/rtree/rtree_native.c -o "$work/native_$mode.o"
+@@ -76 +76 @@ for mode in "${modes[@]}"; do
+-            "release/extlibs/rtree/test/$name.c" "${objects[@]}" -lm -ldl -o "$work/${mode}_$name"
++            "release/linux_x64/extlibs/rtree/test/$name.c" "${objects[@]}" -lm -ldl -o "$work/${mode}_$name"
+@@ -80 +80 @@ done
+-run cascade-direct timeout 90s "$xl" run release/extlibs/rtree/test/cascade_rollback.c
++run cascade-direct timeout 90s "$xl" run release/linux_x64/extlibs/rtree/test/cascade_rollback.c
+@@ -82 +82 @@ for name in central boundaries allocations; do
+-    source="release/extlibs/rtree/test/$name.xl"
++    source="release/linux_x64/extlibs/rtree/test/$name.xl"
+@@ -87 +87 @@ status=0
+-run private-native timeout 90s "$xl" check release/extlibs/rtree/test/private_native_negative.xl || status=$?
++run private-native timeout 90s "$xl" check release/linux_x64/extlibs/rtree/test/private_native_negative.xl || status=$?
+@@ -94 +94 @@ grep -Fq access "$work/private-native.txt"
+-run binding-cgen timeout 90s "$xl" cgen release/extlibs/rtree/examples/scene.xl --emit "$work/module.c"
++run binding-cgen timeout 90s "$xl" cgen release/linux_x64/extlibs/rtree/examples/scene.xl --emit "$work/module.c"
+@@ -97 +97 @@ grep -E '^extern .*xrtree_[a-z_]+\(' "$work/module.c" | sort -u > "$work/decls.t
+-grep -oE 'extern "xrtree_[a-z_]+"' release/extlibs/rtree/src/rtree.xl | cut -d '"' -f 2 | sort -u > "$work/expected-symbols.txt"
++grep -oE 'extern "xrtree_[a-z_]+"' release/linux_x64/extlibs/rtree/src/rtree.xl | cut -d '"' -f 2 | sort -u > "$work/expected-symbols.txt"
+@@ -105,3 +105,3 @@ for name in basic scene; do
+-    c_source=release/examples/extlibs/rtree_c.c
+-    xl_source=release/examples/extlibs/rtree.xl
+-    golden=release/extlibs/rtree/test/rtree.expected.txt
++    c_source=release/linux_x64/examples/extlibs/algo/rtree_c.c
++    xl_source=release/linux_x64/examples/extlibs/algo/rtree.xl
++    golden=release/linux_x64/extlibs/rtree/test/rtree.expected.txt
+@@ -109,3 +109,3 @@ for name in basic scene; do
+-        c_source=release/extlibs/rtree/examples/scene_c.c
+-        xl_source=release/extlibs/rtree/examples/scene.xl
+-        golden=release/extlibs/rtree/examples/scene.expected.txt
++        c_source=release/linux_x64/extlibs/rtree/examples/scene_c.c
++        xl_source=release/linux_x64/extlibs/rtree/examples/scene.xl
++        golden=release/linux_x64/extlibs/rtree/examples/scene.expected.txt
+@@ -121,3 +121,3 @@ done
+-sources=(test/cases/extlib_rtree.xl release/extlibs/rtree/test/boundaries.xl
+-    release/extlibs/rtree/test/cascade_rollback.c release/examples/extlibs/rtree.xl release/examples/extlibs/rtree_c.c
+-    release/extlibs/rtree/examples/scene.xl release/extlibs/rtree/examples/scene_c.c)
++sources=(test/cases/extlib_rtree.xl release/linux_x64/extlibs/rtree/test/boundaries.xl
++    release/linux_x64/extlibs/rtree/test/cascade_rollback.c release/linux_x64/examples/extlibs/algo/rtree.xl release/linux_x64/examples/extlibs/algo/rtree_c.c
++    release/linux_x64/extlibs/rtree/examples/scene.xl release/linux_x64/extlibs/rtree/examples/scene_c.c)
+@@ -129,3 +129,3 @@ for index in "${!sources[@]}"; do
+-        golden release/extlibs/rtree/examples/scene.expected.txt "$work/aot-$index-run.stdout"
+-    elif [[ $source == release/examples/extlibs/rtree* ]]; then
+-        golden release/extlibs/rtree/test/rtree.expected.txt "$work/aot-$index-run.stdout"
++        golden release/linux_x64/extlibs/rtree/examples/scene.expected.txt "$work/aot-$index-run.stdout"
++    elif [[ $source == release/linux_x64/examples/extlibs/algo/rtree* ]]; then
++        golden release/linux_x64/extlibs/rtree/test/rtree.expected.txt "$work/aot-$index-run.stdout"
+@@ -135 +135 @@ done
+-run original-global-build timeout 120s "$xl" build release/extlibs/rtree/test/allocations.xl -o "$work/original-global"
++run original-global-build timeout 120s "$xl" build release/linux_x64/extlibs/rtree/test/allocations.xl -o "$work/original-global"
