@@ -1,0 +1,96 @@
+{
+  "schema": 1,
+  "status": "windows-reclamation-threshold-pending",
+  "implementationCommit": "903ca71a9",
+  "releaseQualification": false,
+  "minimumReclaimedBytes": 268435456,
+  "maximumIdleTrimBytes": 268435456,
+  "windowsRuntimeHashes": {
+    "xl.dll": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341",
+    "xlc.dll": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+  },
+  "windowsCandidateStrict": {
+    "status": "failed",
+    "sourceLines": 109256,
+    "roots": 17,
+    "serverSha256": "56e764bd08c05f19961d6fc5e98fcb704990bd2826fc987d0caca667005a5c7f",
+    "serverExit": 0,
+    "memoryField": "private",
+    "indexedBytes": 291381248,
+    "closedBytes": 43343872,
+    "reclaimedBytes": 248037376,
+    "requestedCloseCycles": 2,
+    "laterClosedBytes": [],
+    "requireReclamation": true,
+    "requireIdleTrim": true,
+    "receipt": {
+      "path": "F:/CodexTestData/xlang-lsp-0217-source-paths-windows-v4-20261203/large-workspace/result.json",
+      "sha256": "821cd2885cafae4ca9e2da857fdab11c80631e89af6b28493857600d2bedbcad",
+      "bytes": 243669
+    }
+  },
+  "windowsPreviousStrict": {
+    "status": "failed",
+    "sourceLines": 109256,
+    "roots": 17,
+    "serverSha256": "f2235bb29c9f1d165d28de63e765a81c2ae820a48944f8ded39856a122350f47",
+    "serverExit": 0,
+    "memoryField": "private",
+    "indexedBytes": 286978048,
+    "closedBytes": 47820800,
+    "reclaimedBytes": 239157248,
+    "requestedCloseCycles": 2,
+    "laterClosedBytes": [],
+    "requireReclamation": true,
+    "requireIdleTrim": true,
+    "receipt": {
+      "path": "F:/CodexTestData/xlang-lsp-0217-source-paths-windows-v4-20261203/large-workspace-previous/result.json",
+      "sha256": "dcc4910e41f26babbec23545706a70593bc06b440a6366cca3c177d2e02a4b8a",
+      "bytes": 344962
+    }
+  },
+  "windowsCandidateLifecycle": {
+    "status": "passed",
+    "sourceLines": 109256,
+    "roots": 17,
+    "serverSha256": "56e764bd08c05f19961d6fc5e98fcb704990bd2826fc987d0caca667005a5c7f",
+    "serverExit": 0,
+    "memoryField": "private",
+    "indexedBytes": 290070528,
+    "closedBytes": 46538752,
+    "reclaimedBytes": 243531776,
+    "requestedCloseCycles": 2,
+    "laterClosedBytes": [
+      46170112
+    ],
+    "requireReclamation": false,
+    "requireIdleTrim": true,
+    "receipt": {
+      "path": "F:/CodexTestData/xlang-lsp-0217-source-paths-windows-v4-20261203/large-workspace-lifecycle/result.json",
+      "sha256": "b99ebda67e56c6058144225f766a04dc78c67ad54610a42db20f493110c8e5d5",
+      "bytes": 513838
+    }
+  },
+  "linuxCandidateStrict": {
+    "status": "passed",
+    "sourceLines": 109256,
+    "roots": 17,
+    "serverSha256": "b2fa3d6b10a3595a2f1ec1f80f8d5eb05c1e4f562e016f18c0e93287c7229083",
+    "serverExit": 0,
+    "memoryField": "privateResident",
+    "indexedBytes": 411176960,
+    "closedBytes": 95662080,
+    "reclaimedBytes": 315514880,
+    "requestedCloseCycles": 2,
+    "laterClosedBytes": [
+      115724288
+    ],
+    "requireReclamation": true,
+    "requireIdleTrim": true,
+    "receipt": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0217-source-paths-v4/large-workspace/result.json",
+      "sha256": "5a57f7d91e90545e52d8ba161a4bba354e717cebe4aa402d188ecb88ae39f4c6",
+      "bytes": 480294
+    }
+  }
+}
