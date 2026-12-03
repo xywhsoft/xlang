@@ -1,0 +1,511 @@
+diff --git a/extlibs/watch/docs/site.html b/extlibs/watch/docs/site.html
+--- a/extlibs/watch/docs/site.html
++++ b/extlibs/watch/docs/site.html
+@@ -71,4 +71,5 @@ int main(void)
+-    <pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/watch/test/check.ps1
+-bash release/extlibs/watch/test/check.sh
+-xl run release/extlibs/watch/examples/directory.xl
+-xl run release/extlibs/watch/examples/directory_c.c</code></pre>
++    <pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/watch/test/check.ps1
++bash release/linux_x64/extlibs/watch/test/check.sh
++xl run extlibs/watch/examples/directory.xl
++xl run extlibs/watch/examples/directory_c.c</code></pre>
++    <p>最后两条命令从对应平台的发布目录运行；示例自行管理临时目录。</p>
+@@ -80,0 +82 @@ xl run release/extlibs/watch/examples/directory_c.c</code></pre>
++    <p>连续添加路径会直接使用下一个索引；存在空洞时仍优先填入最小空闲索引。新增 16,384 条目的测试覆盖扩容、借用路径、空洞复用和逐点内存不足；不改变文件取样或轮转规则。双语轮转例可从平台发布目录运行。</p>
+diff --git a/extlibs/watch/examples/watch_c.c b/extlibs/watch/examples/watch_c.c
+--- a/extlibs/watch/examples/watch_c.c
++++ b/extlibs/watch/examples/watch_c.c
+@@ -19,3 +19,2 @@ static int event_matches(void *event, const char *kind, const char *path) {
+-static int event_example(void) {
+-    char *root = xrtDirTemp(NULL, "xlang-watch-example-", NULL);
+-    char *target = NULL;
++static int event_example(const char *root) {
++    char *target = xrtPathJoin(root, "event.txt");
+@@ -25,2 +23,0 @@ static int event_example(void) {
+-    if (!root) return 1;
+-    target = xrtPathJoin(root, "event.txt");
+@@ -44 +40,0 @@ done:
+-    if (!xrtDirRemoveAll(root)) result = 1;
+@@ -46 +41,0 @@ done:
+-    xrtFree(root);
+@@ -50,2 +45 @@ done:
+-int main(void) {
+-    const char *path = "release/extlibs/watch/src/watch.xl";
++static int slot_example(const char *path) {
+@@ -76 +70 @@ int main(void) {
+-    return event_example();
++    return 0;
+@@ -82 +76,11 @@ fail:
+-/* 示例自包含，可从 demo6 根目录直接 xl run。 */
++int main(void) {
++    char *root = xrtDirTemp(NULL, "xlang-watch-example-", NULL);
++    if (!root) return 1;
++    int result = slot_example(root);
++    if (result == 0) result = event_example(root);
++    if (!xrtDirRemoveAll(root)) result = 1;
++    xrtFree(root);
++    return result;
++}
++
++/* 示例只依赖本次临时目录，不依赖启动时的工作目录。 */
+diff --git a/extlibs/watch/examples/watch.xl b/extlibs/watch/examples/watch.xl
+--- a/extlibs/watch/examples/watch.xl
++++ b/extlibs/watch/examples/watch.xl
+@@ -4,16 +3,0 @@ func main(...) as int
+-    string watched = "extlibs/watch/src/watch.xl"
+-    auto watcher = watch.create()
+-    int index = watcher.add(watched)
+-    assert watcher.poll() == "", "no change before first poll"
+-    assert watcher.count == 1 and watch.exists(watched)
+-    println("count:", watcher.count)
+-    println("exists:", watch.exists(watched))
+-    assert watcher.path(index) == watched
+-    println("path matches:", true)
+-    assert watcher.remove(index)
+-    assert watcher.count == 0
+-    println("after remove:", watcher.count)
+-    int reused = watcher.add(watched)
+-    assert reused == index and watcher.count == 1
+-    println("slot reused:", true)
+-
+@@ -21,0 +6,15 @@ func main(...) as int
++        auto watcher = watch.create()
++        int index = watcher.add(root)
++        assert watcher.poll() == "", "no change before first poll"
++        assert watcher.count == 1 and watch.exists(root)
++        println("count:", watcher.count)
++        println("exists:", watch.exists(root))
++        assert watcher.path(index) == root
++        println("path matches:", true)
++        assert watcher.remove(index)
++        assert watcher.count == 0
++        println("after remove:", watcher.count)
++        int reused = watcher.add(root)
++        assert reused == index and watcher.count == 1
++        println("slot reused:", true)
++
+diff --git a/extlibs/watch/README.md b/extlibs/watch/README.md
+--- a/extlibs/watch/README.md
++++ b/extlibs/watch/README.md
+@@ -2,0 +3,14 @@
++## 批量添加
++
++当所有槽位都在使用时，`add` 直接追加，不重新扫描已有路径。删除产生
++空洞后仍复用最小空闲索引；重复路径仍各自占用一个索引。借用路径不受
++其他槽位添加或扩容影响。这个优化只省掉连续添加时的槽位查找，不减少
++路径解析、文件系统取样或内存分配，也没有改变轮转规则。
++
++`test/dense_slots_c.c` 固定文件取样，验证连续 16,384 个索引、3 个空洞
++乱序删除后按编号复用、满容量扩容的 3 个失败点及 7 项内存指标。真实
++文件、轮转和双语范例继续用原门禁验证。执行 Windows 包门禁使用
++`release/win_x64/extlibs/watch/test/check.ps1`，Linux 使用
++`release/linux_x64/extlibs/watch/test/check.sh`。顶层退役用例仍为门禁
++必过项；不要用 `-SkipAot` 作为发布验收。
++
+diff --git a/extlibs/watch/test/check.ps1 b/extlibs/watch/test/check.ps1
+--- a/extlibs/watch/test/check.ps1
++++ b/extlibs/watch/test/check.ps1
+@@ -4 +4 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
+@@ -11 +11 @@ $gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Obje
+-$xl = Join-Path $root 'release/xl.exe'
++$xl = Join-Path $root 'release/win_x64/xl.exe'
+@@ -13 +13 @@ $flags = @('-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-Ilib/xrt',
+-    '-Irelease/extlibs/watch')
++    '-Irelease/win_x64/extlibs/watch')
+@@ -18 +18 @@ $utf8 = [Text.UTF8Encoding]::new($false)
+-$environment = @{XLANG_PACKAGE_PATH = Join-Path $root 'release/extlibs'}
++$environment = @{XLANG_PACKAGE_PATH = Join-Path $root 'release/win_x64/extlibs'}
+@@ -24,4 +24,4 @@ function InputPaths {
+-    Get-ChildItem -LiteralPath (Join-Path $root 'release/extlibs/watch') -Recurse -File | ForEach-Object FullName
+-    Get-ChildItem -LiteralPath (Join-Path $root 'release/include') -Recurse -File | ForEach-Object FullName
+-    foreach ($path in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/xl.exe','release/xl.dll','release/xlc.dll',
+-        'release/examples/extlibs/watch.xl','tools/extlib_smoke_process.ps1','tools/xlir_native_process.ps1')) { Join-Path $root $path }
++    Get-ChildItem -LiteralPath (Join-Path $root 'release/win_x64/extlibs/watch') -Recurse -File | ForEach-Object FullName
++    Get-ChildItem -LiteralPath (Join-Path $root 'release/win_x64/include') -Recurse -File | ForEach-Object FullName
++    foreach ($path in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/win_x64/xl.exe','release/win_x64/xl.dll','release/win_x64/xlc.dll',
++        'release/win_x64/examples/extlibs/system/watch.xl','tools/extlib_smoke_process.ps1','tools/xlir_native_process.ps1')) { Join-Path $root $path }
+@@ -44 +44 @@ try {
+-        '-DXRT_MODULE_HASH64','-fsyntax-only','release/extlibs/watch/watch_native.c'))
++        '-DXRT_MODULE_HASH64','-fsyntax-only','release/win_x64/extlibs/watch/watch_native.c'))
+@@ -47 +47 @@ try {
+-        'release/extlibs/watch/test/xrt_runtime.c', '-o', $runtime))
++        'release/win_x64/extlibs/watch/test/xrt_runtime.c', '-o', $runtime))
+@@ -50,2 +50,2 @@ try {
+-        'release/extlibs/watch/watch_native.c',
+-        'release/extlibs/watch/test/test_watch.c', $runtime) +
++        'release/win_x64/extlibs/watch/watch_native.c',
++        'release/win_x64/extlibs/watch/test/test_watch.c', $runtime) +
+@@ -59 +59 @@ try {
+-    $digestSource = 'release/extlibs/watch/test/directory_digest_c.c'
++    $digestSource = 'release/win_x64/extlibs/watch/test/directory_digest_c.c'
+@@ -64 +64 @@ try {
+-    $modelSource = 'release/extlibs/watch/test/model_c.c'
++    $modelSource = 'release/win_x64/extlibs/watch/test/model_c.c'
+@@ -70,0 +71,8 @@ try {
++    $denseSource = 'release/win_x64/extlibs/watch/test/dense_slots_c.c'
++    $dense = Join-Path $work 'dense-slots.exe'
++    $denseGolden = 'watch dense slots: 16384 stable indices, 3 recycled holes, 3 OOM points PASS'
++    $null = Run 'dense slot compile' $gcc ($flags + @($denseSource,$runtime) + $links + @('-o',$dense))
++    if ((Run 'dense slots' $dense @()) -cne $denseGolden -or
++        (Run 'dense slots direct xl run' $xl @('run',$denseSource)) -cne $denseGolden) {
++        throw 'Dense slot golden output differs'
++    }
+@@ -73,2 +81,2 @@ try {
+-        'release/extlibs/watch/watch_native.c',
+-        'release/extlibs/watch/test/test_directory_race.c', $runtime,
++        'release/win_x64/extlibs/watch/watch_native.c',
++        'release/win_x64/extlibs/watch/test/test_directory_race.c', $runtime,
+@@ -84 +92 @@ try {
+-        'release/extlibs/watch/examples/watch_c.c', $runtime) +
++        'release/win_x64/extlibs/watch/examples/watch_c.c', $runtime) +
+@@ -101 +109 @@ try {
+-        'release/extlibs/watch/examples/watch_c.c')
++        'release/win_x64/extlibs/watch/examples/watch_c.c')
+@@ -105 +113 @@ try {
+-    $directorySource = 'release/extlibs/watch/examples/directory_c.c'
++    $directorySource = 'release/win_x64/extlibs/watch/examples/directory_c.c'
+@@ -110,2 +118,2 @@ try {
+-    $directoryXL = Run 'XLang directory example' $xl @('run','release/extlibs/watch/examples/directory.xl')
+-    $golden = [IO.File]::ReadAllText((Join-Path $root 'release/extlibs/watch/examples/directory.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
++    $directoryXL = Run 'XLang directory example' $xl @('run','release/win_x64/extlibs/watch/examples/directory.xl')
++    $golden = [IO.File]::ReadAllText((Join-Path $root 'release/win_x64/extlibs/watch/examples/directory.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
+@@ -113,2 +121,2 @@ try {
+-    $roundSource = 'release/extlibs/watch/examples/round_robin_c.c'
+-    $roundLanguage = 'release/extlibs/watch/examples/round_robin.xl'
++    $roundSource = 'release/win_x64/extlibs/watch/examples/round_robin_c.c'
++    $roundLanguage = 'release/win_x64/extlibs/watch/examples/round_robin.xl'
+@@ -116 +124 @@ try {
+-    $roundGolden = [IO.File]::ReadAllText((Join-Path $root 'release/extlibs/watch/examples/round_robin.expected.txt')).Replace("`r`n", "`n").TrimEnd("`n")
++    $roundGolden = [IO.File]::ReadAllText((Join-Path $root 'release/win_x64/extlibs/watch/examples/round_robin.expected.txt')).Replace("`r`n", "`n").TrimEnd("`n")
+@@ -123,5 +131,5 @@ try {
+-    $boundarySource = Join-Path $root 'release/extlibs/watch/test/boundaries.xl'
+-    $cwdSource = Join-Path $root 'release/extlibs/watch/test/cwd_snapshot.xl'
+-    $allocationSource = Join-Path $root 'release/extlibs/watch/test/allocations.xl'
+-    $ownedSource = Join-Path $root 'release/extlibs/watch/test/owned_events.xl'
+-    $privateSource = Join-Path $root 'release/extlibs/watch/test/private_native.xl'
++    $boundarySource = Join-Path $root 'release/win_x64/extlibs/watch/test/boundaries.xl'
++    $cwdSource = Join-Path $root 'release/win_x64/extlibs/watch/test/cwd_snapshot.xl'
++    $allocationSource = Join-Path $root 'release/win_x64/extlibs/watch/test/allocations.xl'
++    $ownedSource = Join-Path $root 'release/win_x64/extlibs/watch/test/owned_events.xl'
++    $privateSource = Join-Path $root 'release/win_x64/extlibs/watch/test/private_native.xl'
+@@ -149 +157 @@ try {
+-    $expectedNames = @([regex]::Matches([IO.File]::ReadAllText((Join-Path $root 'release/extlibs/watch/src/watch.xl')),'extern "(xwatch_[a-z0-9_]+)"') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
++    $expectedNames = @([regex]::Matches([IO.File]::ReadAllText((Join-Path $root 'release/win_x64/extlibs/watch/src/watch.xl')),'extern "(xwatch_[a-z0-9_]+)"') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
+@@ -189 +197 @@ try {
+-    Push-Location (Join-Path $root 'release')
++    Push-Location (Join-Path $root 'release/win_x64')
+@@ -196 +204 @@ try {
+-        $publicOutput = Run 'Public XLang example' $xl @('run', 'examples/extlibs/watch.xl')
++        $publicOutput = Run 'Public XLang example' $xl @('run', 'examples/extlibs/system/watch.xl')
+@@ -207 +215 @@ try {
+-                'examples/extlibs/watch.xl', '-o', $publicAot)
++                'examples/extlibs/system/watch.xl', '-o', $publicAot)
+@@ -229,2 +237,2 @@ try {
+-        $aotGoldens = @{$directorySource=$golden;'release/extlibs/watch/examples/directory.xl'=$golden;$roundSource=$roundGolden;$roundLanguage=$roundGolden}
+-        foreach ($source in @($digestSource,'release/extlibs/watch/examples/directory.xl',$directorySource,$modelSource,$roundSource,$roundLanguage)) {
++        $aotGoldens = @{$directorySource=$golden;'release/win_x64/extlibs/watch/examples/directory.xl'=$golden;$roundSource=$roundGolden;$roundLanguage=$roundGolden;$denseSource=$denseGolden}
++        foreach ($source in @($digestSource,'release/win_x64/extlibs/watch/examples/directory.xl',$directorySource,$modelSource,$roundSource,$roundLanguage,$denseSource)) {
+@@ -238 +246 @@ try {
+-    $globalSource = 'release/extlibs/watch/test/top_level.xl'
++    $globalSource = 'release/win_x64/extlibs/watch/test/top_level.xl'
+diff --git a/extlibs/watch/test/check.sh b/extlibs/watch/test/check.sh
+--- a/extlibs/watch/test/check.sh
++++ b/extlibs/watch/test/check.sh
+@@ -4 +4 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -34 +34 @@ flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror
+-       -Ilib/xrt -Irelease/extlibs/watch -fsanitize=address,undefined
++       -Ilib/xrt -Irelease/linux_x64/extlibs/watch -fsanitize=address,undefined
+@@ -38 +38 @@ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+-export XLANG_PACKAGE_PATH="$root/release/extlibs"
++export XLANG_PACKAGE_PATH="$root/release/linux_x64/extlibs"
+@@ -40,3 +40,3 @@ input_paths() {
+-    { find release/extlibs/watch release/include -type f -print0
+-      printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so \
+-          release/libxlc.so release/examples/extlibs/watch.xl
++    { find release/linux_x64/extlibs/watch release/linux_x64/include -type f -print0
++      printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so \
++          release/linux_x64/libxlc.so release/linux_x64/examples/extlibs/system/watch.xl
+@@ -66,2 +66,2 @@ compile -DXRT_MODULE_DIR -DXRT_MODULE_PATH -DXRT_MODULE_HASH64 \
+-    -fsyntax-only release/extlibs/watch/watch_native.c
+-run 90 ./release/xl cgen release/extlibs/watch/test/boundaries.xl --emit "$work/owned_event.c"
++    -fsyntax-only release/linux_x64/extlibs/watch/watch_native.c
++run 90 ./release/linux_x64/xl cgen release/linux_x64/extlibs/watch/test/boundaries.xl --emit "$work/owned_event.c"
+@@ -69 +69 @@ grep -E '^extern .*xwatch_[a-z0-9_]+[(]' "$work/owned_event.c" | sort -u > "$wor
+-grep -oE '"xwatch_[a-z0-9_]+"' release/extlibs/watch/src/watch.xl | tr -d '"' | sort -u > "$work/abi.expected"
++grep -oE '"xwatch_[a-z0-9_]+"' release/linux_x64/extlibs/watch/src/watch.xl | tr -d '"' | sort -u > "$work/abi.expected"
+@@ -82,2 +82,2 @@ fi
+-compile -c release/extlibs/watch/test/xrt_runtime.c -o "$work/xrt.o"
+-compile -c release/extlibs/watch/watch_native.c -o "$work/native.o"
++compile -c release/linux_x64/extlibs/watch/test/xrt_runtime.c -o "$work/xrt.o"
++compile -c release/linux_x64/extlibs/watch/watch_native.c -o "$work/native.o"
+@@ -85 +85 @@ objects=("$work/native.o" "$work/xrt.o")
+-compile release/extlibs/watch/test/test_watch.c "${objects[@]}" -no-pie -lm -ldl -o "$work/test_watch"
++compile release/linux_x64/extlibs/watch/test/test_watch.c "${objects[@]}" -no-pie -lm -ldl -o "$work/test_watch"
+@@ -87 +87 @@ compile release/extlibs/watch/test/test_watch.c "${objects[@]}" -no-pie -lm -ldl
+-compile release/extlibs/watch/test/test_directory_race.c "${objects[@]}" \
++compile release/linux_x64/extlibs/watch/test/test_directory_race.c "${objects[@]}" \
+@@ -90 +90 @@ compile release/extlibs/watch/test/test_directory_race.c "${objects[@]}" \
+-digest=release/extlibs/watch/test/directory_digest_c.c
++digest=release/linux_x64/extlibs/watch/test/directory_digest_c.c
+@@ -93,2 +93,2 @@ run 90 "$work/digest"
+-run 90 ./release/xl run "$digest"
+-model=release/extlibs/watch/test/model_c.c
++run 90 ./release/linux_x64/xl run "$digest"
++model=release/linux_x64/extlibs/watch/test/model_c.c
+@@ -98 +98 @@ run 90 "$work/model" > "$work/model.txt"
+-run 90 ./release/xl run "$model" > "$work/model.direct"
++run 90 ./release/linux_x64/xl run "$model" > "$work/model.direct"
+@@ -101 +101,8 @@ grep -Eq "$model_pattern" "$work/model.direct"
+-compile release/extlibs/watch/examples/watch_c.c "$work/xrt.o" -no-pie -lm -ldl -o "$work/example"
++dense=release/linux_x64/extlibs/watch/test/dense_slots_c.c
++compile "$dense" "$work/xrt.o" -no-pie -lm -ldl -o "$work/dense"
++printf '%s\n' 'watch dense slots: 16384 stable indices, 3 recycled holes, 3 OOM points PASS' > "$work/dense.expected"
++run 90 "$work/dense" > "$work/dense.txt"
++run 90 ./release/linux_x64/xl run "$dense" > "$work/dense.direct"
++diff -u "$work/dense.expected" "$work/dense.txt"
++diff -u "$work/dense.expected" "$work/dense.direct"
++compile release/linux_x64/extlibs/watch/examples/watch_c.c "$work/xrt.o" -no-pie -lm -ldl -o "$work/example"
+@@ -104 +111 @@ diff -u <(printf 'count: 1\nexists: true\npath matches: true\nafter remove: 0\ns
+-run 90 ./release/xl run release/extlibs/watch/examples/watch_c.c > "$work/example_direct.txt"
++run 90 ./release/linux_x64/xl run release/linux_x64/extlibs/watch/examples/watch_c.c > "$work/example_direct.txt"
+@@ -106 +113 @@ diff -u "$work/example.txt" "$work/example_direct.txt"
+-compile release/extlibs/watch/examples/directory_c.c "$work/xrt.o" -no-pie -lm -ldl -o "$work/directory_c"
++compile release/linux_x64/extlibs/watch/examples/directory_c.c "$work/xrt.o" -no-pie -lm -ldl -o "$work/directory_c"
+@@ -108,2 +115,2 @@ run 30 "$work/directory_c" > "$work/directory_c.txt"
+-diff -u <(sed 's/\r$//' release/extlibs/watch/examples/directory.expected.txt) "$work/directory_c.txt"
+-run 90 ./release/xl run release/extlibs/watch/examples/directory_c.c > "$work/directory_direct.txt"
++diff -u <(sed 's/\r$//' release/linux_x64/extlibs/watch/examples/directory.expected.txt) "$work/directory_c.txt"
++run 90 ./release/linux_x64/xl run release/linux_x64/extlibs/watch/examples/directory_c.c > "$work/directory_direct.txt"
+@@ -111 +118 @@ diff -u "$work/directory_c.txt" "$work/directory_direct.txt"
+-run 90 ./release/xl run release/extlibs/watch/examples/directory.xl > "$work/directory_xl.txt"
++run 90 ./release/linux_x64/xl run release/linux_x64/extlibs/watch/examples/directory.xl > "$work/directory_xl.txt"
+@@ -113,2 +120,2 @@ diff -u "$work/directory_c.txt" "$work/directory_xl.txt"
+-round_c=release/extlibs/watch/examples/round_robin_c.c
+-round_xl=release/extlibs/watch/examples/round_robin.xl
++round_c=release/linux_x64/extlibs/watch/examples/round_robin_c.c
++round_xl=release/linux_x64/extlibs/watch/examples/round_robin.xl
+@@ -116 +123 @@ compile "$round_c" "$work/xrt.o" -no-pie -lm -ldl -o "$work/round-c"
+-sed 's/\r$//' release/extlibs/watch/examples/round_robin.expected.txt > "$work/round.expected"
++sed 's/\r$//' release/linux_x64/extlibs/watch/examples/round_robin.expected.txt > "$work/round.expected"
+@@ -118,2 +125,2 @@ run 90 "$work/round-c" > "$work/round-c.txt"
+-run 90 ./release/xl run "$round_c" > "$work/round-direct.txt"
+-run 90 ./release/xl run "$round_xl" > "$work/round-xl.txt"
++run 90 ./release/linux_x64/xl run "$round_c" > "$work/round-direct.txt"
++run 90 ./release/linux_x64/xl run "$round_xl" > "$work/round-xl.txt"
+@@ -123 +130 @@ for name in boundaries cwd_snapshot allocations owned_events; do
+-    (cd "$work/case" && run 90 "$root/release/xl" run "$root/release/extlibs/watch/test/$name.xl")
++    (cd "$work/case" && run 90 "$root/release/linux_x64/xl" run "$root/release/linux_x64/extlibs/watch/test/$name.xl")
+@@ -125 +132 @@ done
+-(cd "$root/release" && run 90 ./xl run extlibs/watch/examples/watch.xl) > "$work/xl_example.txt"
++(cd "$root/release/linux_x64" && run 90 ./xl run extlibs/watch/examples/watch.xl) > "$work/xl_example.txt"
+@@ -127 +134 @@ diff -u "$work/example.txt" "$work/xl_example.txt"
+-if run 90 ./release/xl check release/extlibs/watch/test/private_native.xl > "$work/private_native.txt" 2>&1; then
++if run 90 ./release/linux_x64/xl check release/linux_x64/extlibs/watch/test/private_native.xl > "$work/private_native.txt" 2>&1; then
+@@ -136 +143 @@ for name in boundaries cwd_snapshot allocations owned_events; do
+-    run 180 ./release/xl build "release/extlibs/watch/test/$name.xl" -o "$work/watch_$name"
++    run 180 ./release/linux_x64/xl build "release/linux_x64/extlibs/watch/test/$name.xl" -o "$work/watch_$name"
+@@ -139,2 +146,2 @@ done
+-run 180 ./release/xl build release/extlibs/watch/examples/watch.xl -o "$work/watch_example_xl"
+-(cd "$root/release" && run 90 "$work/watch_example_xl") > "$work/example_aot.txt"
++run 180 ./release/linux_x64/xl build release/linux_x64/extlibs/watch/examples/watch.xl -o "$work/watch_example_xl"
++(cd "$root/release/linux_x64" && run 90 "$work/watch_example_xl") > "$work/example_aot.txt"
+@@ -142,3 +149,3 @@ diff -u "$work/example.txt" "$work/example_aot.txt"
+-run 180 ./release/xl build release/examples/extlibs/watch.xl -o "$work/watch_public_xl"
+-(cd "$root/release" && run 90 "$work/watch_public_xl") > "$work/public_aot.txt"
+-(cd "$root/release" && run 90 ./xl run examples/extlibs/watch.xl) > "$work/public_jit.txt"
++run 180 ./release/linux_x64/xl build release/linux_x64/examples/extlibs/system/watch.xl -o "$work/watch_public_xl"
++(cd "$root/release/linux_x64" && run 90 "$work/watch_public_xl") > "$work/public_aot.txt"
++(cd "$root/release/linux_x64" && run 90 ./xl run examples/extlibs/system/watch.xl) > "$work/public_jit.txt"
+@@ -146 +153 @@ diff -u "$work/public_jit.txt" "$work/public_aot.txt"
+-run 180 ./release/xl build release/extlibs/watch/examples/watch_c.c -o "$work/watch_example_c_aot"
++run 180 ./release/linux_x64/xl build release/linux_x64/extlibs/watch/examples/watch_c.c -o "$work/watch_example_c_aot"
+@@ -149 +156 @@ diff -u "$work/example.txt" "$work/example_c_aot.txt"
+-for source in "$digest" release/extlibs/watch/examples/directory.xl release/extlibs/watch/examples/directory_c.c "$model" "$round_c" "$round_xl"; do
++for source in "$digest" release/linux_x64/extlibs/watch/examples/directory.xl release/linux_x64/extlibs/watch/examples/directory_c.c "$model" "$round_c" "$round_xl" "$dense"; do
+@@ -151 +158 @@ for source in "$digest" release/extlibs/watch/examples/directory.xl release/extl
+-    run 180 ./release/xl build "$source" -o "$target"
++    run 180 ./release/linux_x64/xl build "$source" -o "$target"
+@@ -156,0 +164 @@ for source in "$digest" release/extlibs/watch/examples/directory.xl release/extl
++        */dense_slots_c.c) diff -u "$work/dense.expected" "$work/$(basename "$source").out" ;;
+@@ -161,3 +169,3 @@ done
+-global_source=release/extlibs/watch/test/top_level.xl
+-run 90 ./release/xl run "$global_source"
+-run 180 ./release/xl build "$global_source" -o "$work/global"
++global_source=release/linux_x64/extlibs/watch/test/top_level.xl
++run 90 ./release/linux_x64/xl run "$global_source"
++run 180 ./release/linux_x64/xl build "$global_source" -o "$work/global"
+diff --git a/extlibs/watch/test/dense_slots_c.c b/extlibs/watch/test/dense_slots_c.c
+new file mode 100644
+--- /dev/null
++++ b/extlibs/watch/test/dense_slots_c.c
+@@ -0,0 +1,98 @@
++#define XRT_MODULE_DIR
++#define XRT_MODULE_PATH
++#define XRT_MODULE_HASH64
++#define XRT_MODULE_MEMORY_DEBUG
++#include "xrt.h"
++
++#include <stdio.h>
++#include <string.h>
++
++/* 固定文件状态，只测槽位分配、借用路径与扩容失败的回滚。 */
++static str absolute_path(cstr path)
++{
++    return xrtStrDup(path);
++}
++
++static bool sample_file(cstr path, bool follow, xfileinfo *info)
++{
++    (void)path;
++    (void)follow;
++    memset(info, 0, sizeof(*info));
++    info->Type = XFILE_TYPE_FILE;
++    return true;
++}
++
++#define xrtPathAbs absolute_path
++#define xrtPathStat sample_file
++#include "../watch_native.c"
++#undef xrtPathAbs
++#undef xrtPathStat
++
++#define CHECK(condition) do { if (!(condition)) { \
++    fprintf(stderr, "watch dense slots: line %d: %s\n", __LINE__, #condition); \
++    goto cleanup; \
++} } while (0)
++
++int main(void)
++{
++    enum { SLOTS = 16384 };
++    const int64 holes[] = {7, SLOTS / 2, SLOTS - 1};
++    xmemdebugsnapshot before, after;
++    void *watcher = NULL;
++    const char *borrowed;
++    unsigned failures = 0;
++    int result = 1;
++
++    CHECK(xrtMemDebugEnabled());
++    xrtSetErrorInfo(XERR_IO, "watch.test", 0, "warm diagnostic");
++    xrtClearError();
++    xrtMemDebugSnapshot(&before);
++    watcher = xwatch_create();
++    CHECK(watcher);
++    CHECK(xwatch_add(watcher, "first") == 0);
++    borrowed = xwatch_path(watcher, 0);
++    for (int64 i = 1; i < SLOTS; ++i) {
++        CHECK(xwatch_add(watcher, "item") == i);
++    }
++    CHECK(xwatch_count(watcher) == SLOTS && xwatch_path(watcher, 0) == borrowed);
++
++    /* 在满容量边界逐点失败；旧编号与借用路径必须保持有效。 */
++    for (unsigned budget = 0; budget < 16; ++budget) {
++        CHECK(xrtMemDebugFailAfter(budget));
++        int64 index = xwatch_add(watcher, "growth");
++        bool triggered = xrtMemDebugFailTriggered();
++        xrtMemDebugFailClear();
++        if (!triggered) {
++            CHECK(index == SLOTS && xwatch_remove(watcher, index));
++            break;
++        }
++        CHECK(index == -1 && xrtErrorKind(xrtGetError()) == XERR_MEMORY);
++        CHECK(xwatch_count(watcher) == SLOTS && xwatch_path(watcher, 0) == borrowed);
++        CHECK(xwatch_path(watcher, SLOTS)[0] == '\0');
++        ++failures;
++    }
++    CHECK(failures == 3);
++    for (size_t i = sizeof(holes) / sizeof(*holes); i > 0; --i) {
++        CHECK(xwatch_remove(watcher, holes[i - 1]));
++    }
++    for (size_t i = 0; i < sizeof(holes) / sizeof(*holes); ++i) {
++        CHECK(xwatch_add(watcher, "reused") == holes[i]);
++    }
++    CHECK(xwatch_add(watcher, "next") == SLOTS);
++    CHECK(xwatch_path(watcher, 0) == borrowed && strcmp(borrowed, "first") == 0);
++    xwatch_destroy(watcher);
++    watcher = NULL;
++    xrtMemDebugSnapshot(&after);
++    CHECK(before.LiveCount == after.LiveCount && before.LiveBytes == after.LiveBytes &&
++        before.InvalidFreeCount == after.InvalidFreeCount &&
++        before.DoubleFreeCount == after.DoubleFreeCount &&
++        before.OverflowCount == after.OverflowCount && before.UnderflowCount == after.UnderflowCount &&
++        before.UseAfterFreeCount == after.UseAfterFreeCount);
++    printf("watch dense slots: %d stable indices, 3 recycled holes, %u OOM points PASS\n",
++        SLOTS, failures);
++    result = 0;
++cleanup:
++    xrtMemDebugFailClear();
++    xwatch_destroy(watcher);
++    return result;
++}
+diff --git a/extlibs/watch/watch_native.c b/extlibs/watch/watch_native.c
+--- a/extlibs/watch/watch_native.c
++++ b/extlibs/watch/watch_native.c
+@@ -189,2 +189,6 @@ int64_t xwatch_add(void *handle, const char *path) {
+-    for (index = 0; index < watcher->length; index++) {
+-        if (!watcher->entries[index].path) break;
++    index = watcher->length;
++    /* 没有空洞时直接追加；有空洞时仍复用编号最小的槽位。 */
++    if (watcher->active < watcher->length) {
++        for (index = 0; index < watcher->length; index++) {
++            if (!watcher->entries[index].path) break;
++        }
+diff --git a/examples/extlibs/system/watch.xl b/examples/extlibs/system/watch.xl
+--- a/examples/extlibs/system/watch.xl
++++ b/examples/extlibs/system/watch.xl
+@@ -1,32 +1,19 @@
+-import watch
+-
+-
+-
+-func main(...) as int
+-    auto w = watch.create()
+-
+-    // 从 release 或 demo6 目录运行都能找到同一份源文件。
+-    string watched = "extlibs/watch/src/watch.xl"
+-    if not path.exists(watched) then
+-        watched = "release/extlibs/watch/src/watch.xl"
+-    end
+-    assert watch.exists(watched), "watch example file missing"
+-    auto idx = w.add(watched)
+-    println("watching index: ", idx)
+-    println("path: ", w.path(idx))
+-    println("active watches: ", w.count)
+-
+-    // Poll for changes
+-    auto evt = w.poll()
+-    if evt == "" then
+-        println("no changes detected")
+-    else
+-        println("event: ", evt)
+-    end
+-
+-    // Check file existence
+-    println("exists: ", watch.exists(watched))
+-
+-    println("watch example: PASS")
+-    return 0
+-end
++import watch
++
++func main(...) as int
++    // 只监视本次创建的目录，不依赖仓库路径或调用方的文件。
++    string root = dir.temp("", "xlang-watch-public-", "")
++    try
++        auto watcher = watch.create()
++        int index = watcher.add(root)
++        assert watcher.path(index) == root and watch.exists(root)
++        assert watcher.poll() == ""
++        println("watching index:", index)
++        println("active watches:", watcher.count)
++        println("no changes detected")
++        println("watch example: PASS")
++    finally
++        assert dir.delete(root), "watch example temporary directory must be removed"
++    end
++    return 0
++end

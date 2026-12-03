@@ -1,0 +1,99 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "watch",
+  "status": "M2",
+  "algorithm": {
+    "denseAdds": 16384,
+    "previousOccupiedSlotProbes": 134209536,
+    "newOccupiedSlotProbes": 0,
+    "allocationContractChanged": false,
+    "msecWindowsMedian": [
+      197,
+      18
+    ],
+    "timingScope": "Seven alternating runs of identical fixed-sample native fixture; not real filesystem throughput.",
+    "benchmark": {
+      "path": "F:/xlang-validation/watch-dense-slots-20261203/windows.benchmark.json",
+      "bytes": 1643,
+      "sha256": "c0481932c639e16303ac33fbe86bc2e04b4d0193c6b7b90f029b69da5429a63b"
+    },
+    "fixtureTimerSource": {
+      "path": "F:/xlang-validation/watch-dense-slots-20261203/bench.c",
+      "bytes": 280,
+      "sha256": "edda61b5e30ec236c8307f3851e5541a0a7e991eb22da48c82af5d5b1f623101"
+    }
+  },
+  "windows": {
+    "installed": true,
+    "phases": 67,
+    "matches": 66,
+    "report": {
+      "path": "F:\\xlang-validation\\watch-dense-slots-20261203\\windows\\build\\test\\watch_guard\\run_703904e060214517b9de656d828de361.json",
+      "bytes": 77016,
+      "sha256": "9c1b16124847db86282dddc7d04896064735792329d68eb9012966da8381c0d9"
+    },
+    "installedExamplesPassed": true,
+    "firstStaleExamplePath": {
+      "path": "F:/xlang-validation/watch-dense-slots-20261203/first.windows.gate.log",
+      "bytes": 1324,
+      "sha256": "658c0e5187974fefc9465f95f6a335ac57f3b37b7907159128a2ce683807f8c9"
+    }
+  },
+  "linux": {
+    "installed": false,
+    "phases": 68,
+    "matches": 67,
+    "nativeFilesystem": true,
+    "asanUbsan": true,
+    "log": {
+      "path": "F:/xlang-validation/watch-dense-slots-20261203/linux.gate.report.txt",
+      "bytes": 15865,
+      "sha256": "2659b122b6b42eb15cbe12d0b9b73d410747c6970b38b97f9eb9dc3459803b66"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/watch-dense-slots-20261203/linux.gate.inputs.sha256",
+      "bytes": 4377,
+      "sha256": "2193c4f2620caa7f0c6f30a64b5b3e96220f92cae254d8ab0ed60275df222aa6"
+    },
+    "tools": {
+      "path": "F:/xlang-validation/watch-dense-slots-20261203/linux.tools.sha256",
+      "bytes": 186,
+      "sha256": "410ba380b35dc0a201a905646b47839c055acd90fc4f817dd6397126498e11c0"
+    },
+    "firstStaleExamplePath": {
+      "path": "F:/xlang-validation/watch-dense-slots-20261203/first.linux.gate.report.txt",
+      "bytes": 5908,
+      "sha256": "f6b7a61250c85b3b87874bd2f077a81f8aaa380df7cf6c68a825fac6e9f65e7b"
+    }
+  },
+  "sharedAotWindowsReport": {
+    "path": "F:/xlang-validation/extlib-global-fini-current-20261203/windows.json",
+    "bytes": 3396,
+    "sha256": "2ea90f2abf830975a882aa4b2e22229f30500225b65304f65efc34d6c1523fc0"
+  },
+  "publicApiAbiChanged": false,
+  "ideChanged": false,
+  "ideEntries": 11,
+  "mainlineModified": false,
+  "offlineSite": {
+    "path": "F:/xlang-validation/watch-dense-slots-20261203/site/extlibs/watch.html",
+    "bytes": 9625,
+    "sha256": "588d297df4d7f62082b5971dfc852fce93c4f7a81436ae6ba7fc1c4a6f49587f"
+  },
+  "externalPublishPerformed": false,
+  "recovery": {
+    "patch": {
+      "path": "dev\\extlibs\\watch\\dense-slots-20261203\\package.patch",
+      "bytes": 29363,
+      "sha256": "dc9e1d01751a67ed0d63e52f18cdcf09be28a958026137f6c77aed201954f2db"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/watch-dense-slots-20261203/watch-release-source.zip",
+      "bytes": 48701,
+      "sha256": "6e25b9b03410bcdbdf659b84df9eec8a7b727754487d16cd5314116fbceccd38"
+    },
+    "replayExact": true,
+    "archiveExact": true
+  }
+}
