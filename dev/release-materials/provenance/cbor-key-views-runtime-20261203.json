@@ -1,0 +1,120 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "cbor",
+  "status": "R",
+  "keyDecode": {
+    "keys": 4096,
+    "encodedBytes": 24579,
+    "definiteAllocations": [
+      8204,
+      4108
+    ],
+    "chunkedAllocations": [
+      16396,
+      8204
+    ],
+    "chunkedReallocations": [
+      4096,
+      0
+    ],
+    "identicalEncodedWire": true,
+    "oldWrongKeyError": "XERR_UNSUPPORTED",
+    "newWrongKeyError": "XERR_VALUE",
+    "fixture": {
+      "path": "F:/xlang-validation/cbor-key-views-20261203/measure.c",
+      "bytes": 2257,
+      "sha256": "c5b2892d8b57e212b17daba1ea804d0b5bf3836d771936a1669702c247c0b012"
+    },
+    "old": {
+      "path": "F:/xlang-validation/cbor-key-views-20261203/measure-old.txt",
+      "bytes": 210,
+      "sha256": "cebe301608b6ab895db567e4941a80f74985c68799b2ac66e3966ef79632fae4"
+    },
+    "new": {
+      "path": "F:/xlang-validation/cbor-key-views-20261203/measure-new.txt",
+      "bytes": 208,
+      "sha256": "9ebf74af52837f917e089e716de015910493415082b62d0c55c59ca4e8ff4070"
+    },
+    "chunkedKeyOomPoints": 10,
+    "inputOwnershipTested": true,
+    "chunkBudgetBoundaryTested": true,
+    "pythonOracle": {
+      "path": "F:/xlang-validation/cbor-key-views-20261203/python-keys.txt",
+      "bytes": 47,
+      "sha256": "7bf7ea4d6de5607d6a4fadbd0a4a47485e963fea8dcae0612e043378c75a324a"
+    }
+  },
+  "windows": {
+    "installed": true,
+    "phases": 75,
+    "ordinaryAot": 16,
+    "installedExamples": 2,
+    "report": {
+      "path": "F:\\xlang-validation\\cbor-key-views-20261203\\windows\\build\\test\\cbor_guard\\run_8962ae35ccb243009bc7dbabadb44037.json",
+      "bytes": 1792482,
+      "sha256": "9655df83da279af6c91f1156d044e69a7011e8a805fa3812bf0dd4968b3a60d7"
+    }
+  },
+  "linux": {
+    "installed": true,
+    "phases": 75,
+    "ordinaryAot": 16,
+    "asanUbsan": true,
+    "nativeFilesystem": true,
+    "report": {
+      "path": "F:/xlang-validation/cbor-key-views-20261203/linux.report.txt",
+      "bytes": 1456791,
+      "sha256": "47dbd4085172dbd864baa1012a3bbc08c7d18c7f0c9aed8974c47e7b1cda14db"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/cbor-key-views-20261203/linux.inputs.sha256",
+      "bytes": 5370,
+      "sha256": "093a256d0406bd8f534591ad453afc7b5516c9cf5eb22e9378129cc6ac10e634"
+    },
+    "tools": {
+      "path": "F:/xlang-validation/cbor-key-views-20261203/linux.tools.sha256",
+      "bytes": 186,
+      "sha256": "410ba380b35dc0a201a905646b47839c055acd90fc4f817dd6397126498e11c0"
+    },
+    "installedExample": {
+      "path": "F:/xlang-validation/cbor-key-views-20261203/linux.installed-example.log",
+      "bytes": 70,
+      "sha256": "3a06999a1743396338f48994a09bdca7b23079b8596dab74a66bf62a88108fbe"
+    },
+    "installedRuntimeAndPackage": {
+      "path": "F:/xlang-validation/cbor-key-views-20261203/linux.installed-inputs.sha256",
+      "bytes": 3804,
+      "sha256": "b00591964b4ac3e375eb409cc68e4327100cd1b8697e5f359138002a94d75bd8"
+    }
+  },
+  "publicApiAbiChanged": false,
+  "ideChanged": false,
+  "ideEntries": 7,
+  "mainlineModified": false,
+  "catalogBinding": {
+    "path": "F:/xlang-validation/cbor-key-views-20261203/catalog-guard.json",
+    "bytes": 136,
+    "sha256": "7ff6098e017c7a88dae5baee3561045e30abb97123f60cef1b6e5ba63c6c00d5"
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/cbor-key-views-20261203/site/extlibs/cbor.html",
+    "bytes": 8211,
+    "sha256": "676440eee61d09e527e7f8337fc9f651abf3ae8ec83e23b0dcaf1ebc661dcba8"
+  },
+  "externalPublishPerformed": false,
+  "recovery": {
+    "patch": {
+      "path": "dev\\extlibs\\cbor\\key-views-20261203\\package.patch",
+      "bytes": 19521,
+      "sha256": "79c0943a0a7979b3622e8cdc4fe4461f409534dd93ddd4135be362f40cf6d0b8"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/cbor-key-views-20261203/cbor-key-views-source.zip",
+      "bytes": 57714,
+      "sha256": "c9965ac8998f70e6e4ad74b122193a354395aaf80c711aaf1a83912de2d09a14"
+    },
+    "replayExact": true,
+    "archiveExact": true
+  }
+}

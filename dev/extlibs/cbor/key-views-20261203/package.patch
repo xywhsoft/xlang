@@ -1,0 +1,385 @@
+diff --git a/extlibs/cbor/cbor_native.c b/extlibs/cbor/cbor_native.c
+--- a/extlibs/cbor/cbor_native.c
++++ b/extlibs/cbor/cbor_native.c
+@@ -328 +328 @@ static xvalue* xcbor_read_value(xcborreader* pReader, size_t iDepth);
+-static xbuffer* xcbor_read_chunks(xcborreader* pReader, uint8 iMajor)
++static bool xcbor_read_chunks(xcborreader* pReader, uint8 iMajor, xbuffer* pJoined)
+@@ -330,2 +329,0 @@ static xbuffer* xcbor_read_chunks(xcborreader* pReader, uint8 iMajor)
+-    xbuffer* pJoined = xrtBufferCreate();
+-    if (!pJoined) return NULL;
+@@ -338 +336 @@ static xbuffer* xcbor_read_chunks(xcborreader* pReader, uint8 iMajor)
+-            return pJoined;
++            return true;
+@@ -364,2 +362,15 @@ static xbuffer* xcbor_read_chunks(xcborreader* pReader, uint8 iMajor)
+-    xrtBufferDestroy(pJoined);
+-    return NULL;
++    return false;
++}
++
++static bool xcbor_read_string_span(xcborreader* pReader, uint8 iMajor,
++    uint64 iLength, xbytesview* pSpan)
++{
++    if (iLength > SIZE_MAX || !xcbor_need(pReader, (size_t)iLength)) return false;
++    xbytesview Span = {pReader->Data + pReader->Offset, (size_t)iLength};
++    if (iMajor == 3u && !xrtUtf8Valid((xstrview){(cstr)Span.Data, Span.Size}, NULL)) {
++        xcbor_error(XERR_VALUE, "CBOR text is not valid UTF-8");
++        return false;
++    }
++    pReader->Offset += Span.Size;
++    *pSpan = Span;
++    return true;
+@@ -370 +380,0 @@ static xvalue* xcbor_read_string(xcborreader* pReader, uint8 iMajor, uint64 iLen
+-    xvalue* pResult;
+@@ -372,14 +382,4 @@ static xvalue* xcbor_read_string(xcborreader* pReader, uint8 iMajor, uint64 iLen
+-        if (iLength > SIZE_MAX || !xcbor_need(pReader, (size_t)iLength)) return NULL;
+-        if (iMajor == 3u && !xrtUtf8Valid((xstrview){
+-            (cstr)(pReader->Data + pReader->Offset), (size_t)iLength
+-        }, NULL)) {
+-            xcbor_error(XERR_VALUE, "CBOR text is not valid UTF-8");
+-            return NULL;
+-        }
+-        pResult = iMajor == 2u ?
+-            xrtValueBytes((xbytesview){ pReader->Data + pReader->Offset, (size_t)iLength }) :
+-            xrtValueString((xstrview){
+-                (cstr)(pReader->Data + pReader->Offset), (size_t)iLength
+-            });
+-        pReader->Offset += (size_t)iLength;
+-        return pResult;
++        xbytesview Span;
++        if (!xcbor_read_string_span(pReader, iMajor, iLength, &Span)) return NULL;
++        return iMajor == 2u ? xrtValueBytes(Span) :
++            xrtValueString((xstrview){(cstr)Span.Data, Span.Size});
+@@ -388,8 +388,5 @@ static xvalue* xcbor_read_string(xcborreader* pReader, uint8 iMajor, uint64 iLen
+-        xbuffer* pJoined = xcbor_read_chunks(pReader, iMajor);
+-        size_t iJoinedSize;
+-        bytes pJoinedData;
+-        if (pJoined == NULL) return NULL;
+-        iJoinedSize = pJoined->Size;
+-        pJoinedData = xrtBufferTake(pJoined, NULL, NULL);
+-        if (pJoinedData == NULL && iJoinedSize != 0u) {
+-            xrtBufferDestroy(pJoined);
++        xbuffer Joined;
++        xvalue* pResult;
++        xrtBufferInit(&Joined);
++        if (!xcbor_read_chunks(pReader, iMajor, &Joined)) {
++            xrtBufferUnit(&Joined);
+@@ -397,0 +395,4 @@ static xvalue* xcbor_read_string(xcborreader* pReader, uint8 iMajor, uint64 iLen
++        size_t iSize = Joined.Size;
++        bytes pData = xrtBufferTake(&Joined, NULL, NULL);
++        xrtBufferUnit(&Joined);
++        if (pData == NULL && iSize != 0u) return NULL;
+@@ -399 +400 @@ static xvalue* xcbor_read_string(xcborreader* pReader, uint8 iMajor, uint64 iLen
+-            pResult = xrtValueBytesTake(&pJoinedData, iJoinedSize);
++            pResult = xrtValueBytesTake(&pData, iSize);
+@@ -401,3 +402,3 @@ static xvalue* xcbor_read_string(xcborreader* pReader, uint8 iMajor, uint64 iLen
+-            str sText = (str)pJoinedData;
+-            pResult = xrtValueStringTake(&sText, iJoinedSize);
+-            pJoinedData = (bytes)sText;
++            str sText = (str)pData;
++            pResult = xrtValueStringTake(&sText, iSize);
++            pData = (bytes)sText;
+@@ -405,2 +406 @@ static xvalue* xcbor_read_string(xcborreader* pReader, uint8 iMajor, uint64 iLen
+-        xrtFree(pJoinedData);
+-        xrtBufferDestroy(pJoined);
++        xrtFree(pData);
+@@ -410,0 +411,29 @@ static xvalue* xcbor_read_string(xcborreader* pReader, uint8 iMajor, uint64 iLen
++/* 定长键借用原帧；分块键只拼接一次，字典插入时保存自己的键。 */
++static bool xcbor_read_key(xcborreader* pReader, size_t iDepth, xbuffer* pJoined, xstrview* pKey)
++{
++    uint8 iMajor, iInfo;
++    uint64 iLength;
++    xbytesview Span;
++    if (iDepth > XCBOR_MAX_DEPTH) {
++        xcbor_error(XERR_RANGE, "CBOR nesting exceeds the depth limit");
++        return false;
++    }
++    if (!xcbor_head_read(pReader, &iMajor, &iInfo, &iLength)) return false;
++    if (iMajor != 3u) {
++        xcbor_error(XERR_VALUE, "CBOR map keys must be UTF-8 text");
++        return false;
++    }
++    if (iInfo == 31u) {
++        if (!xcbor_read_chunks(pReader, iMajor, pJoined)) return false;
++        *pKey = (xstrview){pJoined->Size != 0u ? (cstr)pJoined->Data : "", pJoined->Size};
++        return true;
++    }
++    if (iLength == UINT64_MAX) {
++        xcbor_error(XERR_RANGE, "CBOR definite length exceeds the safety limit");
++        return false;
++    }
++    if (!xcbor_read_string_span(pReader, iMajor, iLength, &Span)) return false;
++    *pKey = (xstrview){(cstr)Span.Data, Span.Size};
++    return true;
++}
++
+@@ -463,2 +491,0 @@ static xvalue* xcbor_read_object(xcborreader* pReader, uint64 iCount, size_t iDe
+-        xvalue* pKey;
+-        xvalue* pItem;
+@@ -477,18 +504,11 @@ static xvalue* xcbor_read_object(xcborreader* pReader, uint64 iCount, size_t iDe
+-        pKey = xcbor_read_value(pReader, iDepth + 1u);
+-        if (!pKey) break;
+-        if (xrtValueType(pKey) != XVALUE_STRING ||
+-            !xrtValueGetString(pKey, &Key)) {
+-            xcbor_error(XERR_VALUE, "CBOR map keys must be UTF-8 text");
+-            xrtValueRelease(pKey);
+-            break;
+-        }
+-        if (xrtValueObjectHas(pResult, Key)) {
+-            xcbor_error(XERR_VALUE, "duplicate CBOR map key");
+-            xrtValueRelease(pKey);
+-            break;
+-        }
+-        pItem = xcbor_read_value(pReader, iDepth + 1u);
+-        if (pItem == NULL || !xrtValueObjectSetTake(pResult, Key, &pItem)) {
+-            xrtValueRelease(pItem);
+-            xrtValueRelease(pKey);
+-            break;
++        xbuffer Joined;
++        bool bPair = false;
++        xrtBufferInit(&Joined);
++        if (xcbor_read_key(pReader, iDepth + 1u, &Joined, &Key)) {
++            if (xrtValueObjectHas(pResult, Key)) {
++                xcbor_error(XERR_VALUE, "duplicate CBOR map key");
++            } else {
++                xvalue* pItem = xcbor_read_value(pReader, iDepth + 1u);
++                bPair = pItem != NULL && xrtValueObjectSetTake(pResult, Key, &pItem);
++                xrtValueRelease(pItem);
++            }
+@@ -496 +516,2 @@ static xvalue* xcbor_read_object(xcborreader* pReader, uint64 iCount, size_t iDe
+-        xrtValueRelease(pKey);
++        xrtBufferUnit(&Joined);
++        if (!bPair) break;
+@@ -711 +732,5 @@ xbuffer* xcbor_decode_bytes(const void* pData, size_t iSize)
+-        pOutput = xcbor_read_chunks(&Reader, 2u);
++        pOutput = xrtBufferCreate();
++        if (pOutput != NULL && !xcbor_read_chunks(&Reader, 2u, pOutput)) {
++            xrtBufferDestroy(pOutput);
++            return NULL;
++        }
+@@ -713,3 +738,3 @@ xbuffer* xcbor_decode_bytes(const void* pData, size_t iSize)
+-        if (iLength > SIZE_MAX || !xcbor_need(&Reader, (size_t)iLength)) return NULL;
+-        pOutput = xrtBufferFrom((xbytesview){ Reader.Data + Reader.Offset, (size_t)iLength });
+-        Reader.Offset += (size_t)iLength;
++        xbytesview Span;
++        if (!xcbor_read_string_span(&Reader, 2u, iLength, &Span)) return NULL;
++        pOutput = xrtBufferFrom(Span);
+diff --git a/extlibs/cbor/docs/site.html b/extlibs/cbor/docs/site.html
+--- a/extlibs/cbor/docs/site.html
++++ b/extlibs/cbor/docs/site.html
+@@ -38,0 +39,3 @@ assert cbor.decode(cbor.fromHex("f6")) == null</code></pre>
++    <p>定长键借用原帧，分块键逐块检查 UTF-8 后再写入字典。解码
++    结果拥有自己的键；双语 <code>examples/map_keys</code> 在释放输入后
++    读取空键、NUL 键和 UTF-8 键，并对照固定定长输出。</p>
+diff --git a/extlibs/cbor/examples/map_keys_c.c b/extlibs/cbor/examples/map_keys_c.c
+new file mode 100644
+--- /dev/null
++++ b/extlibs/cbor/examples/map_keys_c.c
+@@ -0,0 +1,26 @@
++/* 与 XLang 例使用相同的帧；输出字典拥有自己的键。 */
++#include "../cbor_native.c"
++#include <stdio.h>
++
++int main(void)
++{
++    static const char nul_key[] = {'n', 0, 'l'};
++    static const xstrview keys[] = {{"a", 1}, {nul_key, 3}, {"", 0}, {"\xc3\xa9", 2}};
++    xbuffer* input = xcbor_from_hex("bf6161017f616e62006cff027fff037802c3a904ff");
++    if (!input) return 1;
++    xvalue* fields = xcbor_decode(input->Data, input->Size);
++    xrtBufferDestroy(input);
++    bool ok = fields != NULL && xrtValueCount(fields) == 4;
++    for (size_t i = 0; ok && i < 4u; ++i) {
++        int64 item;
++        ok = xrtValueGetInt(xrtValueObjectGet(fields, keys[i]), &item) && item == (int64)i + 1;
++    }
++    xbuffer* output = ok ? xcbor_encode(fields) : NULL;
++    char* wire = output != NULL ? xcbor_to_hex(output->Data, output->Size) : NULL;
++    ok = wire != NULL && strcmp(wire, "a4616101636e006c02600362c3a904") == 0;
++    if (ok) printf("map keys: 1, 2, 3, 4\ndefinite frame: %s\n", wire);
++    xrtFree(wire);
++    xrtBufferDestroy(output);
++    xrtValueRelease(fields);
++    return ok ? 0 : 1;
++}
+diff --git a/extlibs/cbor/examples/map_keys.expected.txt b/extlibs/cbor/examples/map_keys.expected.txt
+new file mode 100644
+--- /dev/null
++++ b/extlibs/cbor/examples/map_keys.expected.txt
+@@ -0,0 +1,2 @@
++map keys: 1, 2, 3, 4
++definite frame: a4616101636e006c02600362c3a904
+diff --git a/extlibs/cbor/examples/map_keys.xl b/extlibs/cbor/examples/map_keys.xl
+new file mode 100644
+--- /dev/null
++++ b/extlibs/cbor/examples/map_keys.xl
+@@ -0,0 +1,14 @@
++import cbor
++
++func main(...) as int
++    // 一个不定长字典同时包含定长键、分块键和空键。
++    Buffer input = cbor.fromHex("bf6161017f616e62006cff027fff037802c3a904ff")
++    var fields = cbor.decode(input)
++    input.clear()
++    assert fields["a"] == 1 and fields["n\0l"] == 2 and fields[""] == 3 and fields["é"] == 4
++    string encoded = cbor.toHex(cbor.encode(fields))
++    assert encoded == "a4616101636e006c02600362c3a904"
++    println("map keys: 1, 2, 3, 4")
++    println("definite frame: " + encoded)
++    return 0
++end
+diff --git a/extlibs/cbor/README.md b/extlibs/cbor/README.md
+--- a/extlibs/cbor/README.md
++++ b/extlibs/cbor/README.md
+@@ -2,0 +3,18 @@
++## 字典键解码
++
++定长文本键直接借用输入；不定长键逐块校验 UTF-8、拼接后交给字典，
++不创建临时字符串值。插入完成后，键由字典拥有，可释放或复用输入。
++空键、含 NUL 的键和合规的分块文本保留；拒绝重复键、在块间拆开
++的 UTF-8 字符和非文本键。非文本键报值错误，不尝试解释键上的
++语义标签。分块仍计入整个文档的项数预算。
++
++双语 `examples/map_keys.xl` / `examples/map_keys_c.c` 对照同一个
++不定长字典，释放输入后再读键，并验证固定定长输出。固定 4,096 键
++对照中，定长解码分配 8,204→4,108；分块 16,396→8,204，重分配
++4,096→0。两种输入重新编码均保持 24,579 字节。该数字不代表
++零拷贝或端到端耗时。
++
++2026-12-03：两端各 75 阶段、16 个独立程序通过，含原格式/浮点
++校验、Linux ASan/UBSan、10 个分块键分配故障点和双语样例。
++两端包已更新，公开 API 与 ABI 未改；全局 IDE 目录绑定仍未通过。
++
+diff --git a/extlibs/cbor/test/check.ps1 b/extlibs/cbor/test/check.ps1
+--- a/extlibs/cbor/test/check.ps1
++++ b/extlibs/cbor/test/check.ps1
+@@ -26,0 +27 @@ $wireGolden = Normalize ([IO.File]::ReadAllText((Join-Path $PSScriptRoot '../exa
++$keyGolden = Normalize ([IO.File]::ReadAllText((Join-Path $PSScriptRoot '../examples/map_keys.expected.txt')))
+@@ -80 +81,2 @@ try {
+-        @('release/win_x64/extlibs/cbor/examples/validate_wire_c.c','release/win_x64/extlibs/cbor/examples/validate_wire.xl',$wireGolden))) {
++        @('release/win_x64/extlibs/cbor/examples/validate_wire_c.c','release/win_x64/extlibs/cbor/examples/validate_wire.xl',$wireGolden),
++        @('release/win_x64/extlibs/cbor/examples/map_keys_c.c','release/win_x64/extlibs/cbor/examples/map_keys.xl',$keyGolden))) {
+@@ -107 +109,2 @@ try {
+-            'release/win_x64/extlibs/cbor/examples/validate_wire.xl','release/win_x64/extlibs/cbor/examples/validate_wire_c.c'))) {
++            'release/win_x64/extlibs/cbor/examples/validate_wire.xl','release/win_x64/extlibs/cbor/examples/validate_wire_c.c',
++            'release/win_x64/extlibs/cbor/examples/map_keys.xl','release/win_x64/extlibs/cbor/examples/map_keys_c.c'))) {
+@@ -111,0 +115 @@ try {
++            if ($source -match '/map_keys' -and $output -cne $keyGolden) { throw 'Map key AOT golden differs' }
+diff --git a/extlibs/cbor/test/check.sh b/extlibs/cbor/test/check.sh
+--- a/extlibs/cbor/test/check.sh
++++ b/extlibs/cbor/test/check.sh
+@@ -82 +82 @@ for source in "${sources[@]}"; do run 120 ./release/linux_x64/xl run "$source";
+-for name in old wire; do
++for name in old wire keys; do
+@@ -86 +86 @@ for name in old wire; do
+-    else
++    elif [[ $name == wire ]]; then
+@@ -88,0 +89,2 @@ for name in old wire; do
++    else
++        c=release/linux_x64/extlibs/cbor/examples/map_keys_c.c; expected=release/linux_x64/extlibs/cbor/examples/map_keys.expected.txt
+@@ -98,0 +101,2 @@ diff -u "$work/wire.expected" "$work/wire.xl.txt"
++run 90 ./release/linux_x64/xl run release/linux_x64/extlibs/cbor/examples/map_keys.xl > "$work/keys.xl.txt"
++diff -u "$work/keys.expected" "$work/keys.xl.txt"
+@@ -111 +115 @@ for source in "${sources[@]}" release/linux_x64/extlibs/cbor/test/wellformed_c.c
+-    release/linux_x64/extlibs/cbor/examples/validate_wire.xl release/linux_x64/extlibs/cbor/examples/validate_wire_c.c; do
++    release/linux_x64/extlibs/cbor/examples/{validate_wire.xl,validate_wire_c.c,map_keys.xl,map_keys_c.c}; do
+@@ -116,0 +121 @@ for source in "${sources[@]}" release/linux_x64/extlibs/cbor/test/wellformed_c.c
++        *map_keys*) diff -u "$work/keys.expected" "$target.out" ;;
+diff --git a/extlibs/cbor/test/test_allocations.c b/extlibs/cbor/test/test_allocations.c
+--- a/extlibs/cbor/test/test_allocations.c
++++ b/extlibs/cbor/test/test_allocations.c
+@@ -31,0 +32,3 @@ static const unsigned char empty_text_wire[] = {0x7f, 0xff};
++static const unsigned char chunked_key_wire[] = {
++    0xa1, 0x7f, 0x61, 'a', 0x62, 0, 'b', 0xff, 0xa1, 0x61, 'x', 1
++};
+@@ -48 +51,2 @@ static void* operate(unsigned int operation, xvalue* source)
+-        default: return xcbor_from_hex_view((xstrview){NULL, 0});
++        case 12: return xcbor_from_hex_view((xstrview){NULL, 0});
++        default: return xcbor_decode(chunked_key_wire, sizeof(chunked_key_wire));
+@@ -54 +58 @@ static void release_result(unsigned int operation, void* result)
+-    if (operation == 1u || (operation >= 6u && operation <= 9u)) xrtValueRelease(result);
++    if (operation == 1u || (operation >= 6u && operation <= 9u) || operation == 13u) xrtValueRelease(result);
+@@ -67 +71 @@ int main(void)
+-    for (operation = 0; operation < 13u; ++operation) {
++    for (operation = 0; operation < 14u; ++operation) {
+@@ -117,0 +122,7 @@ int main(void)
++                if (operation == 13u) {
++                    static const char key[] = {'a', 0, 'b'};
++                    xvalue* child = xrtValueObjectGet(result, (xstrview){key, sizeof(key)});
++                    int64 item;
++                    CHECK(xrtValueGetInt(xrtValueObjectGet(child, XRT_STR_LITERAL("x")), &item) && item == 1);
++                    printf("cbor chunked key: %u allocation faults, PASS\n", triggered_count);
++                }
+diff --git a/extlibs/cbor/test/test_boundaries.c b/extlibs/cbor/test/test_boundaries.c
+--- a/extlibs/cbor/test/test_boundaries.c
++++ b/extlibs/cbor/test/test_boundaries.c
+@@ -185,0 +186,67 @@ static int aggregate_items_error(void) {
++static int map_key_boundaries(void) {
++    static const uint8 map[] = {
++        0xbf, 0x61, 'a', 1, 0x7f, 0x61, 'n', 0x62, 0, 'l', 0xff, 2,
++        0x7f, 0xff, 3, 0x78, 2, 0xc3, 0xa9, 4, 0xff
++    };
++    static const uint8 duplicate[] = {0xa2, 0x61, 'a', 1, 0x7f, 0x61, 'a', 0xff, 2};
++    static const uint8 nontext[] = {0xa1, 0xd8, 100, 0x61, 'a', 1};
++    static const uint8 split_utf8[] = {0xa1, 0x7f, 0x61, 0xc3, 0x61, 0xa9, 0xff, 1};
++    static const uint8 oversized[] = {0xa1, 0x7b, 255,255,255,255,255,255,255,255};
++    static const char nul_key[] = {'n', 0, 'l'};
++    static const xstrview keys[] = {{"a", 1}, {nul_key, 3}, {"", 0}, {"\xc3\xa9", 2}};
++    uint8 buffer[sizeof(map)], deep[68];
++    xvalue* value;
++    for (size_t size = 1u; size < sizeof(map); ++size)
++        CHECK(xcbor_decode(map, size) == NULL && xrtErrorKind(xrtGetError()) == XERR_VALUE);
++    memcpy(buffer, map, sizeof(buffer));
++    value = xcbor_decode(buffer, sizeof(buffer));
++    CHECK(value && xrtValueCount(value) == 4u);
++    memset(buffer, 0, sizeof(buffer));
++    for (size_t i = 0; i < 4u; ++i) {
++        int64 item;
++        CHECK(xrtValueGetInt(xrtValueObjectGet(value, keys[i]), &item) && item == (int64)i + 1);
++    }
++    xrtValueRelease(value);
++    CHECK(xcbor_decode(duplicate, sizeof(duplicate)) == NULL &&
++        xrtErrorKind(xrtGetError()) == XERR_VALUE && strstr(xrtErrorMessage(xrtGetError()), "duplicate"));
++    CHECK(xcbor_decode(nontext, sizeof(nontext)) == NULL &&
++        xrtErrorKind(xrtGetError()) == XERR_VALUE && strstr(xrtErrorMessage(xrtGetError()), "map keys"));
++    CHECK(xcbor_decode(split_utf8, sizeof(split_utf8)) == NULL &&
++        xrtErrorKind(xrtGetError()) == XERR_VALUE && strstr(xrtErrorMessage(xrtGetError()), "text chunk"));
++    CHECK(xcbor_decode(oversized, sizeof(oversized)) == NULL && xrtErrorKind(xrtGetError()) == XERR_RANGE);
++
++    memset(deep, 0x81, 64);
++    deep[64] = 0xa0;
++    value = xcbor_decode(deep, 65);
++    CHECK(value != NULL);
++    xrtValueRelease(value);
++    deep[64] = 0xa1;
++    deep[65] = 0x61;
++    deep[66] = 'a';
++    deep[67] = 1;
++    CHECK(xcbor_decode(deep, sizeof(deep)) == NULL && xrtErrorKind(xrtGetError()) == XERR_RANGE);
++    return 0;
++}
++
++static int map_key_chunk_budget(void) {
++    const size_t limit = 1000000u;
++    uint8* wire = malloc(limit + 4u);
++    CHECK(wire != NULL);
++    wire[0] = 0xa1;
++    wire[1] = 0x7f;
++    memset(wire + 2, 0x60, limit);
++    /* 一组键值也占预算，故最多允许 limit-1 个文本块。 */
++    wire[limit + 1u] = 0xff;
++    wire[limit + 2u] = 0xf6;
++    xvalue* value = xcbor_decode(wire, limit + 3u);
++    CHECK(value && xrtValueCount(value) == 1u &&
++        xrtValueObjectHas(value, XRT_STR_LITERAL("")));
++    xrtValueRelease(value);
++    wire[limit + 1u] = 0x60;
++    wire[limit + 2u] = 0xff;
++    wire[limit + 3u] = 0xf6;
++    CHECK(xcbor_decode(wire, limit + 4u) == NULL && xrtErrorKind(xrtGetError()) == XERR_RANGE);
++    free(wire);
++    return 0;
++}
++
+@@ -433,0 +501,2 @@ int main(void) {
++    CHECK(map_key_boundaries() == 0);
++    CHECK(map_key_chunk_budget() == 0);
