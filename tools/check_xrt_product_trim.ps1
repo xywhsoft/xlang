@@ -42,6 +42,13 @@ $cases = @(
         ExpectedOutput = "null null`n"
     },
     @{
+        Name = "fs_scalar"
+        Source = "test\cases\stdlib_fs_scalar_trim.xl"
+        Required = @("XRT_MODULE_FILE", "XRT_MODULE_DIR", "XRT_MODULE_PATH")
+        Forbidden = @("XRT_MODULE_VALUE_GRAPH", "XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE")
+        ExpectedOutput = "stdlib_fs_scalar_trim.xl`n"
+    },
+    @{
         Name = "typed_set"
         Source = "test\cases\cgen_nested_typed_literal_trim.xl"
         Required = @("XRT_MODULE_VALUE_GRAPH", "XRUNTIME_MODULE_TYPED_SET_VALUE")

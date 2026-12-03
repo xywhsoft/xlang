@@ -1,0 +1,5 @@
+string source = "test/cases/stdlib_fs_scalar_trim.xl"
+assert file.exists(source)
+assert file.size(source) > 0
+assert dir.exists(path.parent(source))
+println(path.name(source))

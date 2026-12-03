@@ -115,6 +115,36 @@ const char* xl6IrRuntimeFsBridgeModule(XL6_IrRuntimeBridgeKind kind)
     default: return NULL;
     }
 }
+
+static int xl6IrFsShapeNeedsXValue(XL6_IrVfsShape shape)
+{
+    switch (shape) {
+    case XL6_VFS_STRING:
+    case XL6_VFS_INT:
+    case XL6_VFS_U64:
+    case XL6_VFS_BOOL:
+    case XL6_VFS_VOID:
+    case XL6_VFS_POINT:
+        return 0;
+    default:
+        return 1;
+    }
+}
+
+int xl6IrRuntimeFsBridgeNeedsXValue(XL6_IrRuntimeBridgeKind kind)
+{
+    if (kind < XL6_IR_RUNTIME_BRIDGE_FS_FILE_OPEN || kind >= XL6_IR_RUNTIME_BRIDGE_FS_END)
+        return 1;
+    /* Filesystem contracts form the first block of the table, in the same
+     * generated order as the enum. Owners and factories use xvalue-backed
+     * language objects even when the emitted C adapter takes a void*. */
+    const XL6_IrVfsContract* contract = &xl6IrVfsContracts[kind - XL6_IR_RUNTIME_BRIDGE_FS_FILE_OPEN];
+    if (contract->kind != kind || xl6IrFsShapeNeedsXValue(contract->result)) return 1;
+    for (size_t i = 0; i < contract->count; ++i)
+        if (xl6IrFsShapeNeedsXValue(contract->parameters[i])) return 1;
+    return 0;
+}
+
 int xl6IrRuntimeFsBridgeUsesOwner(XL6_IrRuntimeBridgeKind kind, const char* owner)
 {
     size_t index, parameter;

@@ -136,7 +136,8 @@ static int xl6IrCgenAnalyzeCallTargetNeeds(
             if (operation < 64) needs->fsBridgeOperations0 |= bit;
             else if (operation < 128) needs->fsBridgeOperations1 |= bit;
             else needs->fsBridgeOperations2 |= bit;
-            needs->needsXValueRuntime = 1;
+            if (xl6IrRuntimeFsBridgeNeedsXValue(target->runtimeBridge))
+                needs->needsXValueRuntime = 1;
             needs->needsStringRuntime = 1;
             needs->needsStringViews = 1;
             if (target->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_FS_WALK_VISIT) {
