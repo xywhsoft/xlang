@@ -81,6 +81,11 @@ try {
         $arguments = if ($name -in @('native','files','cleanup')) { @((Join-Path $work ($name+'-'+[Guid]::NewGuid().ToString('N')))) } else { @() }
         $null = Check $name $exe $arguments
     }
+    $stream = 'release/win_x64/extlibs/lz4/test/test_lz4_stream.c'
+    $streamExe = Join-Path $work 'stream-aot.exe'
+    $null = Check 'stream-jit' $xl (@('run',$stream) + $sources + @('--inc-path','lib/xrt','--inc-path','lib/xruntime'))
+    $null = Check 'stream-aot-build' $xl (@('build',$stream) + $sources + @('--inc-path','lib/xrt','--inc-path','lib/xruntime','-o',$streamExe))
+    $null = Check 'stream-aot' $streamExe @()
     $interopExe = Join-Path $work 'interop.exe'
     $null = Check 'interop-build' $gcc ($flags + @('release/win_x64/extlibs/lz4/test/lz4_interop.c') +
         $objects + @('-lWs2_32','-lAdvapi32','-lm','-o',$interopExe))
@@ -97,7 +102,7 @@ try {
 
     foreach ($name in @('basic','files')) {
         $directSource = "release/win_x64/extlibs/lz4/examples/$name.c"
-        $directGolden = [IO.File]::ReadAllText((Join-Path $Root "release/win_x64/examples/extlibs/lz4_$name.expected.txt")).Replace("`r`n","`n").TrimEnd("`n")
+        $directGolden = [IO.File]::ReadAllText((Join-Path $Root "release/win_x64/examples/extlibs/compression/lz4_$name.expected.txt")).Replace("`r`n","`n").TrimEnd("`n")
         $directRun = Check "$name-c-single-file-run" $xl @('run',$directSource)
         $directExe = Join-Path $work "$name-c-single-file.exe"
         $null = Check "$name-c-single-file-build" $xl @('build',$directSource,'-o',$directExe)
@@ -128,14 +133,14 @@ try {
     $null = Check "generated-$($expected.Count)-prototypes" $gcc ($flags + @('-Irelease/win_x64/extlibs/lz4/include','-fsyntax-only',$abi))
 
     foreach ($name in @('lz4','lz4_basic','lz4_files')) {
-        $case = "release/win_x64/examples/extlibs/$name.xl"
+        $case = "release/win_x64/examples/extlibs/compression/$name.xl"
         $text = Check "$name-example-jit" $xl @('run',$case)
         $exe = Join-Path $work "$name-example.exe"
         $null = Check "$name-example-build" $xl @('build',$case,'-o',$exe)
         $aot = Check "$name-example-aot" $exe @()
         if ($text -cne $aot) { throw "$name JIT/AOT output mismatch" }
         if ($name -eq 'lz4') { continue }
-        $golden = [IO.File]::ReadAllText((Join-Path $Root "release/win_x64/examples/extlibs/$name.expected.txt")).Replace("`r`n","`n").TrimEnd("`n")
+        $golden = [IO.File]::ReadAllText((Join-Path $Root "release/win_x64/examples/extlibs/compression/$name.expected.txt")).Replace("`r`n","`n").TrimEnd("`n")
         $c = "release/win_x64/extlibs/lz4/examples/$($name.Substring(4)).c"
         $exe = Join-Path $work "$name-c.exe"
         $null = Check "$name-c-build" $gcc ($flags + @($c) + $objects + @('-lWs2_32','-lAdvapi32','-lm','-o',$exe))
@@ -173,9 +178,15 @@ try {
     $null = Check 'commit-cleanup-build' $gcc ($flags + @(
         'release/win_x64/extlibs/lz4/test/test_lz4_commit_cleanup.c') + $objects +
         @('-lWs2_32','-lAdvapi32','-lm','-o',$commitExe))
-    $null = Check 'commit-cleanup' $commitExe @((Join-Path $work ('commit-cleanup-'+[Guid]::NewGuid().ToString('N'))))
-    $null = Check 'top-level-lifecycle' (Get-Process -Id $PID).Path @('-NoProfile','-ExecutionPolicy','Bypass',
-        '-File','tools/check_extlib_native_globals.ps1','-Root',$Root,'-Package','lz4') 360
+    $failures = [Collections.Generic.List[string]]::new()
+    try { $null = Check 'commit-cleanup' $commitExe @((Join-Path $work ('commit-cleanup-'+[Guid]::NewGuid().ToString('N')))) }
+    catch { $failures.Add($_.Exception.Message) }
+    try {
+        $null = Check 'top-level-lifecycle' (Get-Process -Id $PID).Path @('-NoProfile','-ExecutionPolicy','Bypass',
+            '-File','tools/check_extlib_native_globals.ps1','-Root',$Root,
+            '-RuntimeDirectory',(Split-Path -Parent $xl),'-Package','lz4') 360
+    } catch { $failures.Add($_.Exception.Message) }
+    if ($failures.Count) { throw ($failures -join [char]10) }
     $outcome = 'passed'
 } catch {
     $failure = $_.Exception.Message

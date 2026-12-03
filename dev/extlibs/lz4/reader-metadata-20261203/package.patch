@@ -1,0 +1,213 @@
+diff --git a/extlibs/lz4/docs/site.html b/extlibs/lz4/docs/site.html
+--- a/extlibs/lz4/docs/site.html
++++ b/extlibs/lz4/docs/site.html
+@@ -12,0 +13 @@
++  <p>2026-12-03：C 流只在需要进度时查询 Reader，不支持时报告未知，真实错误保留原错并停止。14 个压缩/解压回归和系统 liblz4 的 514 项对照通过，双语范例和码流不变。顶层 AOT 与 Windows 关闭态回滚仍待解决。</p>
+diff --git a/extlibs/lz4/lz4_native.c b/extlibs/lz4/lz4_native.c
+--- a/extlibs/lz4/lz4_native.c
++++ b/extlibs/lz4/lz4_native.c
+@@ -9,0 +10,4 @@
++#ifndef XRT_MODULE_VALUE
++#define XRT_MODULE_VALUE
++#endif
++#include "xrt.h"
+diff --git a/extlibs/lz4/README.md b/extlibs/lz4/README.md
+--- a/extlibs/lz4/README.md
++++ b/extlibs/lz4/README.md
+@@ -2,0 +3,9 @@
++2026-12-03：无进度回调时不查询 Reader 元数据；不支持查询时报告
++未知总量，真实查询错误保留原错并停止。C 错误快照保证终止，压缩和
++解压 14 个场景均过 GCC、JIT 和 AOT。既有双语范例和 LZ4 Frame
++码流不变，系统 liblz4 1.10.0 对照两端各 514 项通过。
++
++Windows 76 项中 74 项符合预期；关闭态回滚和顶层 AOT 仍失败。
++Linux 原生含 ASan/UBSan、关闭态回滚通过，顶层 AOT 仍失败。
++本轮不签收整包，也不改变公开接口。
++
+diff --git a/extlibs/lz4/test/test_lz4_cleanup.c b/extlibs/lz4/test/test_lz4_cleanup.c
+--- a/extlibs/lz4/test/test_lz4_cleanup.c
++++ b/extlibs/lz4/test/test_lz4_cleanup.c
+@@ -22 +22 @@
+-#include "../../../../test/support/extlib_codec_file_rollback.h"
++#include "../../../../../test/support/extlib_codec_file_rollback.h"
+diff --git a/extlibs/lz4/test/test_lz4_commit_cleanup.c b/extlibs/lz4/test/test_lz4_commit_cleanup.c
+--- a/extlibs/lz4/test/test_lz4_commit_cleanup.c
++++ b/extlibs/lz4/test/test_lz4_commit_cleanup.c
+@@ -21 +21 @@
+-#include "../../../../test/support/extlib_codec_file_rollback.h"
++#include "../../../../../test/support/extlib_codec_file_rollback.h"
+diff --git a/extlibs/lz4/test/test_lz4_native.c b/extlibs/lz4/test/test_lz4_native.c
+--- a/extlibs/lz4/test/test_lz4_native.c
++++ b/extlibs/lz4/test/test_lz4_native.c
+@@ -4,0 +5 @@
++#define XRT_MODULE_VALUE
+@@ -5,0 +7 @@
++#include "xrt.h"
+diff --git a/extlibs/lz4/test/test_lz4_stream.c b/extlibs/lz4/test/test_lz4_stream.c
+--- a/extlibs/lz4/test/test_lz4_stream.c
++++ b/extlibs/lz4/test/test_lz4_stream.c
+@@ -15,0 +16,3 @@ typedef struct {
++    xerrkind SizeError, TellError;
++    const char* MetadataMessage;
++    unsigned Queries;
+@@ -153,0 +157,104 @@ static void streams(void)
++static bool unexpected_seek(ptr user, int64 offset, xseek origin, uint64* position)
++{
++    (void)user; (void)offset; (void)origin; (void)position;
++    assert(!"progress must not move the reader");
++    return false;
++}
++
++static bool query(io_state* s, xerrkind kind, int32 code)
++{
++    ++s->Queries;
++    if (!kind) return true;
++    xrtSetErrorInfo(kind, "test.reader.metadata", code, s->MetadataMessage);
++    return false;
++}
++
++static bool size_io(ptr user, uint64* size)
++{
++    io_state* s = user;
++    *size = s->Data.Size;
++    return query(s, s->SizeError, 782);
++}
++
++static bool tell_io(ptr user, uint64* position)
++{
++    io_state* s = user;
++    *position = s->Position;
++    return query(s, s->TellError, 783);
++}
++
++static void reader_metadata(void)
++{
++    static const struct {
++        xerrkind SizeError, TellError;
++        bool Progress, HasSize, Known;
++        unsigned Queries;
++        int Failure;
++    } cases[] = {
++        {XERR_IO, XERR_MEMORY, false, true, false, 0, 0},
++        {XERR_UNSUPPORTED, 0, true, true, false, 1, 0},
++        {0, XERR_UNSUPPORTED, true, true, false, 2, 0},
++        {XERR_IO, 0, true, true, false, 1, 782},
++        {0, XERR_MEMORY, true, true, false, 2, 783},
++        {0, XERR_IO, true, false, false, 0, 0},
++        {0, 0, true, true, true, 2, 0},
++    };
++    static const uint8 text[] = {'a', 0, 'b', 0xff};
++    xbuffer* encoded = NULL;
++    char message[320];
++    memset(message, 'm', sizeof(message) - 1);
++    message[sizeof(message) - 1] = 0;
++    assert(xrtLz4Compress(text, sizeof(text), NULL, &encoded, NULL));
++    for (unsigned decode = 0; decode < 2; ++decode) {
++        xbytesview bytes = decode ? xrtBufferView(encoded) : (xbytesview){text, sizeof(text)};
++        uint8 input[128] = {0xff};
++        assert(bytes.Size < sizeof(input));
++        memcpy(input + 1, bytes.Data, bytes.Size);
++        for (size_t i = 0; i < sizeof(cases) / sizeof(*cases); ++i) {
++            io_state state = {0};
++            state.Data = (xbytesview){input, bytes.Size + 1};
++            state.Position = 1;
++            state.SizeError = cases[i].SizeError;
++            state.TellError = cases[i].TellError;
++            state.MetadataMessage = message;
++            xreaderops ops = {read_io, unexpected_seek, tell_io,
++                cases[i].HasSize ? size_io : NULL, close_io};
++            xreader* reader = xrtReaderCreate(&ops, &state);
++            xbuffer* output = xrtBufferCreate();
++            xwriter* writer = xrtWriterFromBuffer(output);
++            progress_state p = {0};
++            p.Known = cases[i].Known;
++            p.Total = p.Known ? bytes.Size : 0;
++            xrtprogressproc notify = cases[i].Progress ? progress : NULL;
++            struct { xrtlz4error Value; uint32 Guard; } error = {{0}, 0x5b15cb8au};
++            assert(reader && output && writer);
++            bool ok = decode ? xrtLz4DecompressStream(reader, writer, NULL, notify, &p, &error.Value)
++                : xrtLz4CompressStream(reader, writer, NULL, notify, &p, &error.Value);
++            if (cases[i].Failure) {
++                const xerror* cause = xrtGetError();
++                assert(!ok && state.Position == 1 && !output->Size && !p.Calls);
++                assert(xrtErrorCode(cause) == cases[i].Failure);
++                assert(xrtErrorKind(cause) == (cases[i].Failure == 782 ? XERR_IO : XERR_MEMORY));
++                assert(strcmp(xrtErrorDomain(cause), "test.reader.metadata") == 0);
++                assert(strcmp(xrtErrorMessage(cause), message) == 0);
++                assert(error.Value.iCode == (cases[i].Failure == 782 ? XRT_LZ4_ERROR_IO : XRT_LZ4_ERROR_MEMORY));
++                /* 库可能已暂存流头，上面检查 Writer 没收到任何字节。 */
++                assert(error.Value.iBackendCode == cases[i].Failure && !error.Value.iInputOffset);
++                assert(error.Value.sMessage[sizeof(error.Value.sMessage) - 1] == 0);
++                assert(memcmp(error.Value.sMessage, message, sizeof(error.Value.sMessage) - 1) == 0);
++            } else {
++                xbytesview expected = decode ? (xbytesview){text, sizeof(text)} : xrtBufferView(encoded);
++                assert(ok && !xrtGetError() && p.Finals == (unsigned)cases[i].Progress);
++                assert(state.Position == state.Data.Size && output->Size == expected.Size);
++                assert(memcmp(output->Data, expected.Data, expected.Size) == 0);
++            }
++            assert(state.Queries == cases[i].Queries && error.Guard == 0x5b15cb8au && !state.Closed);
++            assert(xrtReaderDestroy(reader) && state.Closed == 1 && xrtWriterDestroy(writer));
++            xrtBufferDestroy(output);
++            xrtClearError();
++        }
++    }
++    xrtBufferDestroy(encoded);
++    puts("lz4 reader metadata: 14 cases, PASS");
++}
++
+@@ -156,0 +264 @@ int main(void)
++    reader_metadata();
+diff --git a/extlibs/lz4/xlang.package.json b/extlibs/lz4/xlang.package.json
+--- a/extlibs/lz4/xlang.package.json
++++ b/extlibs/lz4/xlang.package.json
+@@ -29,0 +30 @@
++      "XRT_MODULE_VALUE",
+diff --git a/extlibs/lz4/xrt_lz4.c b/extlibs/lz4/xrt_lz4.c
+--- a/extlibs/lz4/xrt_lz4.c
++++ b/extlibs/lz4/xrt_lz4.c
+@@ -4 +3,0 @@
+-#include <stdio.h>
+@@ -42,0 +42,13 @@ static xerrkind lz4_kind(int code)
++/* 有界文本快照不依赖格式化，也不改变原错误对象。 */
++static void lz4_snapshot(lz4_state* s, int code, int backend, xstrview message)
++{
++    size_t size = message.Size < sizeof(s->Error.sMessage)
++        ? message.Size : sizeof(s->Error.sMessage) - 1;
++    s->Error.iCode = code;
++    s->Error.iBackendCode = backend;
++    s->Error.iInputOffset = s->InputBytes;
++    s->Error.iOutputOffset = s->OutputBytes;
++    if (size) memcpy(s->Error.sMessage, message.Data, size);
++    s->Error.sMessage[size] = 0;
++}
++
+@@ -45,7 +57 @@ static bool lz4_error(lz4_state* s, int code, int backend, const char* message)
+-    if (s != NULL) {
+-        s->Error.iCode = code;
+-        s->Error.iBackendCode = backend;
+-        s->Error.iInputOffset = s->InputBytes;
+-        s->Error.iOutputOffset = s->OutputBytes;
+-        snprintf(s->Error.sMessage, sizeof(s->Error.sMessage), "%s", message);
+-    }
++    if (s != NULL) lz4_snapshot(s, code, backend, (xstrview){message, strlen(message)});
+@@ -76,5 +82 @@ static bool lz4_external_error(lz4_state* s, int fallback, const char* message)
+-    s->Error.iCode = code;
+-    s->Error.iBackendCode = xrtErrorCode(error);
+-    s->Error.iInputOffset = s->InputBytes;
+-    s->Error.iOutputOffset = s->OutputBytes;
+-    snprintf(s->Error.sMessage, sizeof(s->Error.sMessage), "%s", xrtErrorMessage(error));
++    lz4_snapshot(s, code, xrtErrorCode(error), xrtErrorMessageView(error));
+@@ -482,5 +484,8 @@ static bool lz4_stream(xreader* reader, xwriter* writer, const xrtlz4options* op
+-    if (ok && xrtReaderCanSize(reader) && xrtReaderCanSeek(reader)) {
+-        ok = xrtReaderSize(reader, &total) && xrtReaderTell(reader, &position);
+-        if (!ok) lz4_external_error(&s, XRT_LZ4_ERROR_IO, "cannot query lz4 input size");
+-        else if (position <= total) { total -= position; known = true; }
+-        else total = 0;
++    if (ok && progress && xrtReaderCanSize(reader) && xrtReaderCanSeek(reader)) {
++        if (xrtReaderSize(reader, &total) && xrtReaderTell(reader, &position))
++            known = position <= total;
++        else if (xrtErrorKind(xrtGetError()) == XERR_UNSUPPORTED)
++            xrtClearError();
++        else
++            ok = lz4_external_error(&s, XRT_LZ4_ERROR_IO, "cannot query lz4 input size");
++        total = known ? total - position : 0;
