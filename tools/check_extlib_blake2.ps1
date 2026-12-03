@@ -64,7 +64,9 @@ try {
     $readerBinary = Join-Path $work 'reader-contract.exe'
     $null = Check 'reader-contract-compile' $gcc ($flags + @($readerContract) + $links + @('-o',$readerBinary))
     $readerSummary = Check 'reader-contract-GCC' $readerBinary @()
-    if ($readerSummary -cnotmatch '^blake2 reader contract: 2 variants, 896 cases, [0-9]+ checks, 872 guarded failures, 8 real OOM, 0 failures$') { throw 'Incomplete reader contract' }
+    if ($readerSummary -cnotmatch '(?m)^blake2 reader contract: 2 variants, 896 cases, [0-9]+ checks, 872 guarded failures, 8 real OOM, 0 failures$') { throw 'Incomplete reader contract' }
+    if ($readerSummary -cnotmatch '(?m)^blake2 Reader preflight: 18 cases, 0 failures$') { throw 'Incomplete Reader preflight contract' }
+    $readerBaseline = $readerSummary
     $test = 'release/win_x64/extlibs/blake2/test/test_blake2.c'
     $exe = Join-Path $work 'blake2-c.exe'
     $null = Check 'c-build' $gcc ($packageFlags + @('-DNDEBUG',$test) + $objects + $links + @('-o',$exe))
@@ -143,7 +145,7 @@ try {
     [IO.File]::WriteAllText($abi,"#include <stdint.h>`n#include `"blake2_native.h`"`n#include `"xrt_blake2.h`"`n" + (($decls + $constants) -join "`n"),$utf8)
     $null = Check 'generated-prototypes' $gcc ($packageFlags + @('-Irelease/win_x64/extlibs/blake2/include','-fsyntax-only',$abi))
     foreach ($name in @('blake2','blake2_basic')) {
-        $case = "release/win_x64/examples/extlibs/$name.xl"
+        $case = "release/win_x64/examples/extlibs/crypto/$name.xl"
         $text = Check "$name-example-jit" $xl @('run',$case)
         if ($name -eq 'blake2_basic') { $xlangOutput = $text }
         if (!$SkipAot) {
@@ -187,11 +189,11 @@ try {
         }
     }
     $readerSummary = Check 'reader-contract-TCC' $xl @('run',$readerContract)
-    if ($readerSummary -cnotmatch '^blake2 reader contract: 2 variants, 896 cases, [0-9]+ checks, 872 guarded failures, 8 real OOM, 0 failures$') { throw 'Incomplete TCC reader contract' }
+    if ($readerSummary -cne $readerBaseline) { throw 'TCC Reader contract output differs from GCC' }
     if (!$SkipAot) {
         $target = Join-Path $work 'reader-contract-aot.exe'
         $null = Check 'reader-contract-build' $xl @('build',$readerContract,'-o',$target)
-        $null = Check 'reader-contract-AOT' $target @()
+        if ((Check 'reader-contract-AOT' $target @()) -cne $readerBaseline) { throw 'AOT Reader contract output differs from GCC' }
     }
     # 导出类的私有句柄构造器不能被包外代码调用；只编译，不执行。
     $privateCase = 'release/win_x64/extlibs/blake2/test/private_adopt_constructor_negative.xl'

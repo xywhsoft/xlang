@@ -7,6 +7,10 @@ typedef union { uint64 Word; uint8 Bytes[128]; } hash_output;
 typedef struct { int Code, Backend; uint64 Offset; char Message[256]; } hash_detail;
 static bool test_hash_file(unsigned variant, xreader* reader, hash_output* output, xrtprogressproc progress, ptr user, hash_detail* detail);
 static bool test_hash_memory(unsigned variant, const void* data, size_t size, hash_output* output);
+#ifdef HASH_TEST_INPUT_PREFLIGHT
+static bool test_hash_limited(unsigned variant, xreader* reader, uint64 limit, hash_output* output,
+    xrtprogressproc progress, ptr user, hash_detail* detail);
+#endif
 
 enum { FAIL_TELL, FAIL_SIZE, FAIL_READ_FIRST, FAIL_READ_LATE, FAIL_PROGRESS_FIRST, FAIL_PROGRESS_FINAL,
     CONTROL_TELL_UNSUPPORTED, CONTROL_SIZE_UNSUPPORTED, CONTROL_NO_TELL, CONTROL_NO_SIZE, CONTROL_NO_SEEK, CONTROL_PAST_END };
@@ -223,6 +227,69 @@ static void metadata_oom(unsigned variant, int mode, bool snapshot)
     ++real_oom_cases; ++contract_cases;
 }
 
+#ifdef HASH_TEST_INPUT_PREFLIGHT
+/* 余量为 4，Reader 每次最多读取 3 个字节；超限前是否读过可直接观测。 */
+static unsigned input_preflight(unsigned variant)
+{
+    static const struct {
+        uint64 Limit;
+        bool Progress, Seek, Tell, Size, BadTell, Known;
+        int Code;
+        unsigned Reads, Tells, Sizes, Reports;
+    } cases[] = {
+        {0, false, true,  true,  true,  true,  false, 0,                3,0,0,0},
+        {0, true,  false, true,  true,  false, true,  0,                3,1,1,3},
+        {3, false, false, true,  true,  false, false, HASH_TEST_LIMIT,  0,1,1,0},
+        {3, false, false, true,  false, false, false, HASH_TEST_LIMIT,  2,0,0,0},
+        {4, false, false, true,  true,  false, false, 0,                3,1,1,0},
+        {4, false, true,  true,  false, true,  false, 0,                3,0,0,0},
+        {0, true,  true,  true,  false, true,  false, 0,                3,0,0,3},
+        {0, true,  true,  false, true,  false, false, 0,                3,0,0,3},
+        {4, false, false, true,  true,  true,  false, HASH_TEST_IO,     0,1,0,0},
+    };
+    for (size_t i = 0; i < sizeof(cases) / sizeof(*cases); ++i) {
+        hash_reader_probe p = {0};
+        hash_output output, expected, sentinel;
+        hash_detail detail;
+        p.Mode = cases[i].BadTell ? FAIL_TELL : CONTROL_NO_SEEK;
+        p.Position = p.Start = 2;
+        p.Size = 6;
+        p.Known = cases[i].Known;
+        if (cases[i].BadTell) {
+            xrtSetErrorInfo(XERR_IO, "test.hash.preflight", 217, "unexpected input position query");
+            p.Cause = xrtTakeError();
+        }
+        xreaderops ops = {contract_read, cases[i].Seek ? contract_seek : NULL,
+            cases[i].Tell ? contract_tell : NULL, cases[i].Size ? contract_size : NULL, contract_close};
+        xreader* reader = xrtReaderCreate(&ops, &p);
+        require_contract(reader != NULL && (!cases[i].BadTell || p.Cause != NULL), "preflight Reader and error source");
+        if (!reader || (cases[i].BadTell && !p.Cause)) {
+            xrtReaderDestroy(reader); xrtErrorFree(p.Cause);
+            continue;
+        }
+        memset(&sentinel, 0xa5, sizeof(sentinel)); expected = output = sentinel;
+        require_contract(test_hash_memory(variant, hash_input + p.Start, p.Size - p.Start, &expected),
+            "preflight reference digest");
+        bool ok = test_hash_limited(variant, reader, cases[i].Limit, &output,
+            cases[i].Progress ? contract_progress : NULL, &p, &detail);
+        xrtMemDebugFailClear();
+        bool matches = ok == (cases[i].Code == 0) && detail.Code == cases[i].Code &&
+            memcmp(&output, ok ? &expected : &sentinel, sizeof(output)) == 0 &&
+            p.Reads == cases[i].Reads && p.Tells == cases[i].Tells && p.Sizes == cases[i].Sizes &&
+            p.Progress == cases[i].Reports && p.Seeks == 0 && p.Closed == 0;
+        if (cases[i].Code == HASH_TEST_IO)
+            matches = matches && xrtGetError() == p.Cause && detail.Backend == 217;
+        if (!matches) fprintf(stderr, "%s preflight variant %u case %zu: code=%d read=%u tell=%u size=%u progress=%u\n",
+            HASH_TEST_NAME, variant, i, detail.Code, p.Reads, p.Tells, p.Sizes, p.Progress);
+        require_contract(matches, "optional progress and input budget use the minimum necessary metadata");
+        xrtClearError();
+        require_contract(xrtReaderDestroy(reader) && p.Closed == 1, "preflight Reader remains borrowed");
+        xrtErrorFree(p.Cause);
+    }
+    return (unsigned)(sizeof(cases) / sizeof(*cases));
+}
+#endif
+
 int main(void)
 {
     static const xerrkind kinds[] = {XERR_MEMORY, XERR_IO, XERR_VALUE};
@@ -246,5 +313,11 @@ int main(void)
     require_contract(contract_memory(&before), "all diagnostic owners retired");
     printf("%s reader contract: %u variants, %u cases, %u checks, %u guarded failures, %u real OOM, %u failures\n",
         HASH_TEST_NAME, HASH_TEST_VARIANTS, contract_cases, contract_checks, guarded_failures, real_oom_cases, contract_failures);
+#ifdef HASH_TEST_INPUT_PREFLIGHT
+    unsigned probes = 0, before_preflight = contract_failures;
+    for (unsigned variant = 0; variant < HASH_TEST_VARIANTS; ++variant) probes += input_preflight(variant);
+    require_contract(contract_memory(&before), "all preflight Reader and error owners retired");
+    printf("%s Reader preflight: %u cases, %u failures\n", HASH_TEST_NAME, probes, contract_failures - before_preflight);
+#endif
     return contract_failures ? 1 : 0;
 }

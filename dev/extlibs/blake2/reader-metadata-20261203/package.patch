@@ -1,0 +1,130 @@
+diff --git a/extlibs/blake2/docs/site.html b/extlibs/blake2/docs/site.html
+--- a/extlibs/blake2/docs/site.html
++++ b/extlibs/blake2/docs/site.html
+@@ -27,0 +28 @@
++    <p>2026-12-03：Reader 的总量查询不要求 Seek，只为进度或显式输入预算启用。已知超限在首次读取前拒绝；C 诊断复制计长 XRT 消息并保证终止，不改摘要或 ABI。</p>
+diff --git a/extlibs/blake2/README.md b/extlibs/blake2/README.md
+--- a/extlibs/blake2/README.md
++++ b/extlibs/blake2/README.md
+@@ -2,0 +3,7 @@
++### 2026-12-03：按需查询 Reader 与预算预检
++
++仅当调用方提供进度回调或显式输入限额时才询问 Tell/Size，不要求 Seek。
++已知剩余字节数超限时在首次读前拒绝；未知总量仍逐块检查。
++真实查询失败保留原始 XRT 错误。C 错误快照直接复制计长消息的前
++255 字节并写入终止符，不调用格式化、不分配、不修改摘要。
++
+diff --git a/extlibs/blake2/test/reader_contract_c.c b/extlibs/blake2/test/reader_contract_c.c
+--- a/extlibs/blake2/test/reader_contract_c.c
++++ b/extlibs/blake2/test/reader_contract_c.c
+@@ -8 +8,4 @@
+-#include "../../../../test/support/extlib_hash_reader_contract.h"
++#define HASH_TEST_LIMIT XRT_BLAKE2_ERROR_LIMIT
++#define HASH_TEST_INPUT_PREFLIGHT
++#define HASH_TEST_TOTAL_WITHOUT_SEEK 1
++#include "../../../../../test/support/extlib_hash_reader_contract.h"
+@@ -10,0 +14,4 @@ static bool test_hash_file(unsigned variant, xreader* reader, hash_output* outpu
++{ return test_hash_limited(variant, reader, 0, output, progress, user, detail); }
++
++static bool test_hash_limited(unsigned variant, xreader* reader, uint64 limit, hash_output* output,
++    xrtprogressproc progress, ptr user, hash_detail* detail)
+@@ -11,0 +19,3 @@ static bool test_hash_file(unsigned variant, xreader* reader, hash_output* outpu
++    xrtresourcelimits limits;
++    xrtBlake2LimitsInit(&limits);
++    limits.iMaxInputBytes = limit;
+@@ -13,2 +23,2 @@ static bool test_hash_file(unsigned variant, xreader* reader, hash_output* outpu
+-    bool ok = variant == 0 ? xrtBlake2bFile(reader, NULL, 64, output->Bytes, progress, user, detail ? &error : NULL) :
+-        xrtBlake2sFile(reader, NULL, 32, output->Bytes, progress, user, detail ? &error : NULL);
++    bool ok = variant == 0 ? xrtBlake2bFile(reader, &limits, 64, output->Bytes, progress, user, detail ? &error : NULL) :
++        xrtBlake2sFile(reader, &limits, 32, output->Bytes, progress, user, detail ? &error : NULL);
+diff --git a/extlibs/blake2/xrt_blake2.c b/extlibs/blake2/xrt_blake2.c
+--- a/extlibs/blake2/xrt_blake2.c
++++ b/extlibs/blake2/xrt_blake2.c
+@@ -3 +2,0 @@
+-#include <stdio.h>
+@@ -8,0 +8,12 @@
++static void blake2_snapshot(xrtblake2error* error, int code, int backend, uint64 input, xstrview message)
++{
++    size_t limit = sizeof(error->sMessage) - 1;
++    size_t size = message.Size < limit ? message.Size : limit;
++    memset(error, 0, sizeof(*error));
++    error->iCode = code;
++    error->iBackendCode = backend;
++    error->iInputOffset = input;
++    if (size) memcpy(error->sMessage, message.Data, size);
++    error->sMessage[size] = 0;
++}
++
+@@ -11,6 +22 @@ static bool blake2_fail(xrtblake2error* error, int code, uint64 input, const cha
+-    if (error != NULL) {
+-        memset(error, 0, sizeof(*error));
+-        error->iCode = code;
+-        error->iInputOffset = input;
+-        snprintf(error->sMessage, sizeof(error->sMessage), "%s", message);
+-    }
++    if (error != NULL) blake2_snapshot(error, code, 0, input, (xstrview){message, strlen(message)});
+@@ -22,0 +29 @@ static void blake2_io_fail(xrtblake2error* error, uint64 input, bool cancelled)
++    if (error == NULL) return;
+@@ -24,7 +31,4 @@ static void blake2_io_fail(xrtblake2error* error, uint64 input, bool cancelled)
+-    blake2_fail(error,
+-        cancelled ? XRT_BLAKE2_ERROR_CANCELLED :
+-            cause != NULL && xrtErrorKind(cause) == XERR_MEMORY ?
+-                XRT_BLAKE2_ERROR_MEMORY : XRT_BLAKE2_ERROR_IO,
+-        input, cause != NULL ? xrtErrorMessage(cause) :
+-            cancelled ? "blake2 operation cancelled" : "cannot read blake2 input stream");
+-    if (error != NULL && cause != NULL) error->iBackendCode = xrtErrorCode(cause);
++    int code = cancelled ? XRT_BLAKE2_ERROR_CANCELLED :
++        xrtErrorKind(cause) == XERR_MEMORY ? XRT_BLAKE2_ERROR_MEMORY : XRT_BLAKE2_ERROR_IO;
++    if (cause != NULL) blake2_snapshot(error, code, xrtErrorCode(cause), input, xrtErrorMessageView(cause));
++    else blake2_fail(error, code, input, cancelled ? "blake2 operation cancelled" : "cannot read blake2 input stream");
+@@ -67,0 +72,20 @@ static bool blake2_input(uint64 current, uint64 add, uint64 maximum, xrtblake2er
++/* b/s 共用总量与预算检查；Reader 能查询位置即可，不要求 Seek。 */
++static bool blake2_reader_total(xreader* reader, uint64 maximum, xrtprogressproc progress,
++    uint64* expected, bool* known, xrtblake2error* error)
++{
++    uint64 position, size;
++    if ((progress == NULL && maximum == 0) || !xrtReaderCanSize(reader)) return true;
++    if (!xrtReaderTell(reader, &position) || !xrtReaderSize(reader, &size)) {
++        if (xrtErrorKind(xrtGetError()) == XERR_UNSUPPORTED) {
++            xrtClearError();
++            return true;
++        }
++        blake2_io_fail(error, 0, false);
++        return false;
++    }
++    if (position > size) return true;
++    *expected = size - position;
++    *known = true;
++    return blake2_input(0, *expected, maximum, error);
++}
++
+@@ -234 +258 @@ XRT_API bool xrtBlake2bFile(xreader* reader, const xrtresourcelimits* limits,
+-    uint64 total = 0, expected = 0, position = 0, end = 0;
++    uint64 total = 0, expected = 0;
+@@ -241,10 +265 @@ XRT_API bool xrtBlake2bFile(xreader* reader, const xrtresourcelimits* limits,
+-    if (xrtReaderCanSeek(reader)) {
+-        bool measured = xrtReaderTell(reader, &position) && xrtReaderSize(reader, &end);
+-        known = measured && end >= position;
+-        if (known) expected = end - position;
+-        else if (!measured && xrtErrorKind(xrtGetError()) != XERR_UNSUPPORTED) {
+-            blake2_io_fail(error, 0, false);
+-            goto done;
+-        }
+-        else xrtClearError();
+-    }
++    if (!blake2_reader_total(reader, limits->iMaxInputBytes, progress, &expected, &known, error)) goto done;
+@@ -423 +438 @@ XRT_API bool xrtBlake2sFile(xreader* reader, const xrtresourcelimits* limits,
+-    uint64 total = 0, expected = 0, position = 0, end = 0;
++    uint64 total = 0, expected = 0;
+@@ -430,10 +445 @@ XRT_API bool xrtBlake2sFile(xreader* reader, const xrtresourcelimits* limits,
+-    if (xrtReaderCanSeek(reader)) {
+-        bool measured = xrtReaderTell(reader, &position) && xrtReaderSize(reader, &end);
+-        known = measured && end >= position;
+-        if (known) expected = end - position;
+-        else if (!measured && xrtErrorKind(xrtGetError()) != XERR_UNSUPPORTED) {
+-            blake2_io_fail(error, 0, false);
+-            goto done;
+-        }
+-        else xrtClearError();
+-    }
++    if (!blake2_reader_total(reader, limits->iMaxInputBytes, progress, &expected, &known, error)) goto done;

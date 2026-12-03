@@ -5,16 +5,16 @@ cd "$root"
 tmp_root=$(realpath -m -- "${TMPDIR:-/tmp}")
 work=$(mktemp -d "$tmp_root/xlang-blake2-XXXXXXXX")
 cc=${CC:-gcc}
-pkg=release/win_x64/extlibs/blake2
-xl=./release/xl
+pkg=release/linux_x64/extlibs/blake2
+xl=./release/linux_x64/xl
 phase=setup
 issues=0
 input_paths() {
-    { find "$pkg" release/include -type f -print0
-      printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so \
+    { find "$pkg" release/linux_x64/include -type f -print0
+      printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so \
         test/support/extlib_codec_runtime.c test/support/extlib_hash_reader_contract.h tools/check_extlib_blake2.sh \
         test/cases/extlib_blake2.xl test/cases/extlib_blake2_boundaries.xl test/cases/extlib_blake2_progress.xl \
-        release/win_x64/examples/extlibs/crypto/blake2.xl release/win_x64/examples/extlibs/crypto/blake2_basic.xl release/win_x64/examples/extlibs/crypto/blake2_basic.expected.txt
+        release/linux_x64/examples/extlibs/crypto/blake2.xl release/linux_x64/examples/extlibs/crypto/blake2_basic.xl release/linux_x64/examples/extlibs/crypto/blake2_basic.expected.txt
       compiler=$(command -v "$cc" || true)
       if [[ -f $compiler ]]; then printf '%s\0' "$compiler"; fi
     } | sort -zu
@@ -32,6 +32,7 @@ cleanup() {
     input_paths > "$work/input-paths.after"
     cmp -s "$work/input-paths.before" "$work/input-paths.after" || changed=1
     if ((changed != 0 && result == 0)); then result=1; fi
+    if ((result == 0 && completed == 0)); then result=125; fi
     printf 'exit=%s\nphase=%s\nchanged-inputs=%s\nartifacts=%s\n' "$result" "$phase" "$changed" "$work" > "$work.report.txt"
     if [[ -f $work/phases.tsv ]]; then cat "$work/phases.tsv" >> "$work.report.txt"; fi
     cat "$work/inputs.before.sha256" >> "$work.report.txt"
@@ -40,7 +41,11 @@ cleanup() {
     else printf '[blake2] FAIL phase=%s exit=%s artifacts=%s\n' "$phase" "$result" "$work" >&2; fi
     exit "$result"
 }
+completed=0
 trap cleanup EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 record_failure() {
     printf 'exit=%s\nline=%s\ncommand=%s\npipeline=%s\nphase=%s\n' "$@" "$phase" > "$work/failure.txt"
     cat "$work/failure.txt" >&2
@@ -97,9 +102,9 @@ for name in test_blake2 test_blake2_alloc test_blake2_native test_blake2_close; 
 done
 run basic-c-compile 90 "$cc" "${flags[@]}" -DNDEBUG "$pkg/examples/basic.c" "${objects[@]}" "$work/runtime.o" -lm -ldl -o "$work/basic"
 run basic-c-run 30 "$work/basic"
-golden release/win_x64/examples/extlibs/crypto/blake2_basic.expected.txt "$work/basic-c-run.stdout"
+golden release/linux_x64/examples/extlibs/crypto/blake2_basic.expected.txt "$work/basic-c-run.stdout"
 run basic-c-direct 90 "$xl" run "$pkg/examples/basic.c"
-golden release/win_x64/examples/extlibs/crypto/blake2_basic.expected.txt "$work/basic-c-direct.stdout"
+golden release/linux_x64/examples/extlibs/crypto/blake2_basic.expected.txt "$work/basic-c-direct.stdout"
 run core-c-direct 90 "$xl" run "$pkg/test/test_blake2.c" "${sources[@]}" --inc-path lib/xrt --inc-path lib/xruntime
 # 含分配器钩子的测试只在独立原生进程执行，不给卸载后的宿主留下回调地址。
 for name in native_b_visibility_negative native_b_keyed_visibility_negative native_s_visibility_negative native_s_keyed_visibility_negative; do
@@ -112,14 +117,14 @@ for name in extlib_blake2 extlib_blake2_boundaries extlib_blake2_progress vector
     case "$name" in
         extlib_*) source="test/cases/$name.xl" ;;
         vectors) source="$pkg/test/vectors.xl" ;;
-        *) source="release/win_x64/examples/extlibs/$name.xl" ;;
+        *) source="release/linux_x64/examples/extlibs/crypto/$name.xl" ;;
     esac
     run "$name-jit" 90 "$xl" run "$source"
     run "$name-build" 180 "$xl" build "$source" -o "$work/$name"
     run "$name-aot" 90 "$work/$name"
     diff -u "$work/$name-jit.stdout" "$work/$name-aot.stdout"
 done
-golden release/win_x64/examples/extlibs/crypto/blake2_basic.expected.txt "$work/blake2_basic-aot.stdout"
+golden release/linux_x64/examples/extlibs/crypto/blake2_basic.expected.txt "$work/blake2_basic-aot.stdout"
 for name in extlib_blake2 extlib_blake2_boundaries extlib_blake2_progress; do
     run "$name-cgen" 90 "$xl" cgen "test/cases/$name.xl" --emit "$work/module-$name.c"
 done
@@ -136,7 +141,7 @@ cat "$work/decls.txt" "$work/constants.txt" >> "$work/abi.c"
 run generated-abi 60 "$cc" "${flags[@]}" -DXRT_MODULE_IO_BUFFER -I"$pkg/include" -fsyntax-only "$work/abi.c"
 run basic-c-build 180 "$xl" build "$pkg/examples/basic.c" -o "$work/basic_c_aot"
 run basic-c-aot 30 "$work/basic_c_aot"
-golden release/win_x64/examples/extlibs/crypto/blake2_basic.expected.txt "$work/basic-c-aot.stdout"
+golden release/linux_x64/examples/extlibs/crypto/blake2_basic.expected.txt "$work/basic-c-aot.stdout"
 run file-progress-c-compile 90 "$cc" "${flags[@]}" -DNDEBUG "$pkg/examples/file_progress_c.c" "${objects[@]}" "$work/runtime.o" -lm -ldl -o "$work/file-progress-gcc"
 run file-progress-c-run 30 "$work/file-progress-gcc"
 golden "$pkg/examples/file_progress.expected.txt" "$work/file-progress-c-run.stdout"
@@ -152,6 +157,7 @@ done
 run reader-contract-compile 120 "$cc" "${flags[@]}" "$pkg/test/reader_contract_c.c" "$work/runtime.o" -lm -ldl -o "$work/reader-contract"
 run reader-contract-GCC 60 "$work/reader-contract"
 grep -Eq '^blake2 reader contract: 2 variants, 896 cases, [0-9]+ checks, 872 guarded failures, 8 real OOM, 0 failures$' "$work/reader-contract-GCC.stdout"
+grep -Fxq 'blake2 Reader preflight: 18 cases, 0 failures' "$work/reader-contract-GCC.stdout"
 run reader-contract-TCC 90 "$xl" run "$pkg/test/reader_contract_c.c"
 run reader-contract-build 180 "$xl" build "$pkg/test/reader_contract_c.c" -o "$work/reader-contract.aot"
 run reader-contract-AOT 90 "$work/reader-contract.aot"
@@ -165,4 +171,5 @@ run global-lifecycle-aot 90 "$work/global-lifecycle" || issues=$((issues + 1))
 phase=assert-public-boundaries
 ((issues == 0))
 phase=summary
+completed=1
 printf 'BLAKE2 Linux C ASan/UBSan, XLang JIT/AOT and parity gate: PASS\n'
