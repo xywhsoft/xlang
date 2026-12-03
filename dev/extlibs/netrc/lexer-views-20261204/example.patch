@@ -1,0 +1,6 @@
+diff --git a/netrc_c.c b/netrc_c.c
+--- a/netrc_c.c
++++ b/netrc_c.c
+@@ -2 +2 @@
+-#include "../../extlibs/netrc/examples/basic.c"
++#include "../../../extlibs/netrc/examples/basic.c"

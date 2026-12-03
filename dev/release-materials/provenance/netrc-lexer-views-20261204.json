@@ -1,0 +1,175 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "netrc",
+  "sourceBase": "ebbadf7abd98b7611c8bdaa4198ff9bb15c6dbbb",
+  "status": "M",
+  "blocker": "M1: Language-constructed dictionaries rejected by stringify/save; parser optimization is independent",
+  "publicApiOrAbiChanged": false,
+  "mainlineModified": false,
+  "externalPublishPerformed": false,
+  "installedOn": [
+    "win_x64"
+  ],
+  "linuxDisposition": "isolated candidate, not installed",
+  "allocationScope": "internal lexer only; not the input buffer, document, or language bridge",
+  "allocations": [
+    {
+      "kind": 0,
+      "version": "new",
+      "rounds": 3000,
+      "perToken": 0,
+      "reallocationsPerToken": 0,
+      "medianSeconds": 0.0
+    },
+    {
+      "kind": 0,
+      "version": "old",
+      "rounds": 3000,
+      "perToken": 2,
+      "reallocationsPerToken": 0,
+      "medianSeconds": 0.001
+    },
+    {
+      "kind": 1,
+      "version": "new",
+      "rounds": 3000,
+      "perToken": 0,
+      "reallocationsPerToken": 0,
+      "medianSeconds": 0.0
+    },
+    {
+      "kind": 1,
+      "version": "old",
+      "rounds": 3000,
+      "perToken": 2,
+      "reallocationsPerToken": 0,
+      "medianSeconds": 0.003
+    },
+    {
+      "kind": 2,
+      "version": "new",
+      "rounds": 3000,
+      "perToken": 1,
+      "reallocationsPerToken": 0,
+      "medianSeconds": 0.0
+    },
+    {
+      "kind": 2,
+      "version": "old",
+      "rounds": 3000,
+      "perToken": 2,
+      "reallocationsPerToken": 0,
+      "medianSeconds": 0.002
+    },
+    {
+      "kind": 3,
+      "version": "new",
+      "rounds": 3000,
+      "perToken": 1,
+      "reallocationsPerToken": 0,
+      "medianSeconds": 0.02
+    },
+    {
+      "kind": 3,
+      "version": "old",
+      "rounds": 3000,
+      "perToken": 10,
+      "reallocationsPerToken": 8,
+      "medianSeconds": 0.786
+    }
+  ],
+  "benchmark": {
+    "path": "F:/xlang-validation/netrc-lexer-20261204/benchmark.windows.json",
+    "bytes": 6449,
+    "sha256": "3709c9d261bae4cebaf0dc5fa2348a01dce4c9b69f91c954ae244ab634539fe0"
+  },
+  "baselineNegative": {
+    "path": "F:/xlang-validation/netrc-lexer-20261204/red.log",
+    "bytes": 74,
+    "sha256": "9fdfe7d3c5d5b6931e1b4f336260297bd59b11e3548368f6e3069c3e9ffb1c62"
+  },
+  "publicCorpus": 396,
+  "abiPrototypes": 9,
+  "windows": {
+    "checks": 89,
+    "matches": 88,
+    "ordinaryAot": 17,
+    "inputCount": 2111,
+    "report": {
+      "path": "F:\\xlang-validation\\netrc-lexer-20261204\\windows\\build\\test\\netrc_guard\\run_fc22e27e97a340eaae955b41d4691d85.json",
+      "bytes": 475946,
+      "sha256": "f85e9b25f2a8b08efc13a3094ef0405658bc1bf4e4704c84492047b309e34197"
+    }
+  },
+  "linux": {
+    "checks": 88,
+    "matches": 87,
+    "ordinaryAot": 16,
+    "inputCount": 2108,
+    "report": {
+      "path": "F:/xlang-validation/netrc-lexer-20261204/linux.report.txt",
+      "bytes": 19272,
+      "sha256": "5b6cc69b62065fb6ad12d73a7b86a3232a153396cd9166b63fd77789d5f1f93d"
+    },
+    "fingerprints": {
+      "path": "F:/xlang-validation/netrc-lexer-20261204/linux.inputs.sha256",
+      "bytes": 276025,
+      "sha256": "45bb72a2fd4f785c24428917ce93db3b20183a447fc8699251da5999699ff4a3"
+    },
+    "sanitizer": [
+      "ASan",
+      "UBSan",
+      "leak detection"
+    ]
+  },
+  "centralExample": {
+    "windowsCorrectedJitAndAot": {
+      "path": "F:/xlang-validation/netrc-lexer-20261204/central-fixed.windows.jit-aot.out",
+      "bytes": 131,
+      "sha256": "67c3ee281f4a8601e6ec84f51c0f56bac55cff78855debbf95a05c1cdd72bb81"
+    },
+    "linuxOriginalFailure": {
+      "path": "F:/xlang-validation/netrc-lexer-20261204/pre-central-linux.report.txt",
+      "bytes": 10941,
+      "sha256": "eafbf4697ba934dc55178ad5603c418ca39ed44a22ce90a9b95761088bcb0fa0"
+    },
+    "patch": {
+      "path": "dev/extlibs/netrc/lexer-views-20261204/example.patch",
+      "bytes": 180,
+      "sha256": "70c6060f74db9e556cd1d81932e01b49db978bd161deb173c99090c1db253e90"
+    }
+  },
+  "patch": {
+    "path": "dev\\extlibs\\netrc\\lexer-views-20261204\\package.patch",
+    "bytes": 32063,
+    "sha256": "e12427dc2cbcb8a8e34445e5dd3e3191a5481e68a23630e436bc8fa3a123ed7a"
+  },
+  "archive": {
+    "path": "F:/xlang-validation/netrc-lexer-20261204/netrc-lexer-source-48ddc9c4.zip",
+    "bytes": 75269,
+    "sha256": "ca3ac2f3fe254ae262f0ca40b14b9e0274837a80ee5801f636386ff3c663600c"
+  },
+  "website": {
+    "path": "F:/xlang-validation/netrc-lexer-20261204/site-48ddc9c4/extlibs/netrc.html",
+    "bytes": 8587,
+    "sha256": "3a9da5f0289f7589dd4d0d74e3076a085f802490dfe4932e6cc21dab126737c7"
+  },
+  "packageTree": {
+    "path": "F:/xlang-validation/netrc-lexer-20261204/package-tree.sha256",
+    "bytes": 3176,
+    "sha256": "a30d3a5bad11b466bfcff61b5fd1ea526f8e91ef2f285d5fd52ffa81a500c7b9"
+  },
+  "installedExamples": [
+    {
+      "path": "F:/xlang-validation/netrc-lexer-20261204/installed-escaped_credentials.xl.out",
+      "bytes": 102,
+      "sha256": "69e22d1c0f3da5775351f4a6a9f86f29ca8a052b4b6e341759e6c646456112df"
+    },
+    {
+      "path": "F:/xlang-validation/netrc-lexer-20261204/installed-escaped_credentials_c.c.out",
+      "bytes": 102,
+      "sha256": "69e22d1c0f3da5775351f4a6a9f86f29ca8a052b4b6e341759e6c646456112df"
+    }
+  ]
+}

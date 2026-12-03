@@ -1,0 +1,553 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -27,0 +28 @@
++    <p>无转义的词元在解析期间直接引用输入，带转义的词元按解码长度分配一次；解析结果独立持有数据。双语 <code>escaped_credentials</code> 范例覆盖带引号的主机和转义空格。</p>
+diff --git a/examples/escaped_credentials_c.c b/examples/escaped_credentials_c.c
+--- a/examples/escaped_credentials_c.c
++++ b/examples/escaped_credentials_c.c
+@@ -13 +13 @@ int main(void)
+-    static const char source[] = "machine \"api host\"\n login \"build bot\"\n"
++    char source[] = "machine \"api host\"\n login build\\ bot\n"
+@@ -18,0 +19,2 @@ int main(void)
++    /* 解析结果独立持有解码后的文本，原始缓冲可复用。 */
++    memset(source, 0, sizeof(source));
+diff --git a/examples/escaped_credentials.xl b/examples/escaped_credentials.xl
+--- a/examples/escaped_credentials.xl
++++ b/examples/escaped_credentials.xl
+@@ -3 +3 @@ import netrc
+-func main(...) as int
++func parseSample() as netrc.Netrc
+@@ -6 +6 @@ func main(...) as int
+- login "build bot"
++ login build\ bot
+@@ -13 +13,6 @@ macdef "deploy job"
+-    auto config = netrc.parse(source)
++    return netrc.parse(source)
++end
++
++func main(...) as int
++    // 原始文本已离开作用域，解析结果仍可独立读写。
++    auto config = parseSample()
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,8 @@
++## 词元内存
++
++关键字和没有转义的文本直接引用解析器当前输入，不分配词元缓冲。
++带转义的文本先按解码后的字节数检查限额，再精确分配一次。公开解析
++结果仍独立持有主机、凭据和宏，调用方可复用原始缓冲。双语
++`escaped_credentials` 范例同时展示原样引号与不带引号的转义空格，
++仅输出验证结果，不打印凭据。此优化不改变语言构造的字典写出边界。
++
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -4,2 +4,2 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
+-$pkg = Join-Path $root 'release/extlibs/netrc'
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
++$pkg = Join-Path $root 'release/win_x64/extlibs/netrc'
+@@ -15 +15 @@ $python = if ($command) { $command.Source } else { $interpreter }
+-$xl = Join-Path $root 'release/xl.exe'
++$xl = Join-Path $root 'release/win_x64/xl.exe'
+@@ -20,2 +20,2 @@ $hashes = [ordered]@{}
+-$environment = @{XLANG_PACKAGE_PATH=Join-Path $root 'release/extlibs'; PYTHONDONTWRITEBYTECODE='1'}
+-$flags = @('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/extlibs/netrc')
++$environment = @{XLANG_PACKAGE_PATH=Join-Path $root 'release/win_x64/extlibs'; PYTHONDONTWRITEBYTECODE='1'}
++$flags = @('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/win_x64/extlibs/netrc')
+@@ -27,4 +27,4 @@ function InputPaths {
+-    Get-ChildItem -LiteralPath $pkg,(Join-Path $root 'release/include') -Recurse -File | ForEach-Object FullName
+-    foreach ($path in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/xl.exe','release/xl.dll','release/xlc.dll',
+-        'tools/extlib_smoke_process.ps1','test/cases/extlib_netrc.xl',
+-        'release/examples/extlibs/netrc.xl','release/examples/extlibs/netrc_c.c')) { Join-Path $root $path }
++    Get-ChildItem -LiteralPath $pkg,(Join-Path $root 'release/win_x64/include') -Recurse -File | ForEach-Object FullName
++    foreach ($path in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/win_x64/xl.exe','release/win_x64/xl.dll','release/win_x64/xlc.dll',
++        'tools/extlib_smoke_process.ps1','tools/xlir_native_process.ps1','test/cases/extlib_netrc.xl',
++        'release/win_x64/examples/extlibs/data_format/netrc.xl','release/win_x64/examples/extlibs/data_format/netrc_c.c')) { Join-Path $root $path }
+@@ -49 +49 @@ try {
+-    $null=Run 'public header' $gcc ($flags+@('-x','c','-fsyntax-only','release/extlibs/netrc/include/xrt_netrc.h'))
++    $null=Run 'public header' $gcc ($flags+@('-x','c','-fsyntax-only','release/win_x64/extlibs/netrc/include/xrt_netrc.h'))
+@@ -53 +53 @@ try {
+-        $path='release/extlibs/netrc/'+$source
++        $path='release/win_x64/extlibs/netrc/'+$source
+@@ -58 +58 @@ try {
+-    $null=Run 'XRT compile' $gcc ($flags+@('-c','release/extlibs/netrc/test/xrt_runtime.c','-o',$runtime)) 180
++    $null=Run 'XRT compile' $gcc ($flags+@('-c','release/win_x64/extlibs/netrc/test/xrt_runtime.c','-o',$runtime)) 180
+@@ -60,0 +61 @@ try {
++        lexer_views_c='netrc lexer views: 5 borrowed, 5 escaped with fault injection, 7 diagnostics, owned document PASS';
+@@ -64,2 +65,2 @@ try {
+-    foreach ($name in @('test_netrc','test_netrc_boundaries','test_native_tls','resource_limits_c','stream_errors_c','quoted_tokens_c')) {
+-        $source="release/extlibs/netrc/test/$name.c"
++    foreach ($name in @('test_netrc','test_netrc_boundaries','test_native_tls','resource_limits_c','stream_errors_c','lexer_views_c','quoted_tokens_c')) {
++        $source="release/win_x64/extlibs/netrc/test/$name.c"
+@@ -72,3 +73,3 @@ try {
+-    $null=Run 'independent quoted bytes and Python values' $python @('-B','release/extlibs/netrc/test/quoted_oracle.py',$corpus)
+-    foreach ($name in @('resource_limits_c','stream_errors_c','quoted_tokens_c')) {
+-        $source="release/extlibs/netrc/test/$name.c"
++    $null=Run 'independent quoted bytes and Python values' $python @('-B','release/win_x64/extlibs/netrc/test/quoted_oracle.py',$corpus)
++    foreach ($name in @('resource_limits_c','stream_errors_c','lexer_views_c','quoted_tokens_c')) {
++        $source="release/win_x64/extlibs/netrc/test/$name.c"
+@@ -78,3 +79,3 @@ try {
+-    $examples=@(@('release/extlibs/netrc/examples/basic.c','release/examples/extlibs/netrc.xl','basic'),
+-        @('release/extlibs/netrc/examples/bounded_credentials_c.c','release/extlibs/netrc/examples/bounded_credentials.xl','bounded_credentials'),
+-        @('release/extlibs/netrc/examples/escaped_credentials_c.c','release/extlibs/netrc/examples/escaped_credentials.xl','escaped_credentials'))
++    $examples=@(@('release/win_x64/extlibs/netrc/examples/basic.c','release/win_x64/examples/extlibs/data_format/netrc.xl','basic'),
++        @('release/win_x64/extlibs/netrc/examples/bounded_credentials_c.c','release/win_x64/extlibs/netrc/examples/bounded_credentials.xl','bounded_credentials'),
++        @('release/win_x64/extlibs/netrc/examples/escaped_credentials_c.c','release/win_x64/extlibs/netrc/examples/escaped_credentials.xl','escaped_credentials'))
+@@ -92 +93 @@ try {
+-    $central='release/examples/extlibs/netrc_c.c'
++    $central='release/win_x64/examples/extlibs/data_format/netrc_c.c'
+@@ -98 +99 @@ try {
+-    $language=Run 'XLang UTF-8 file example' $xl @('run','release/examples/extlibs/netrc.xl','--',$xlPath)
++    $language=Run 'XLang UTF-8 file example' $xl @('run','release/win_x64/examples/extlibs/data_format/netrc.xl','--',$xlPath)
+@@ -101,2 +102,2 @@ try {
+-    $null=Run 'Python netrc interop' $python @('release/extlibs/netrc/test/interop.py',$cPath,$xlPath)
+-    $owned='release/extlibs/netrc/test/owned_text.xl'
++    $null=Run 'Python netrc interop' $python @('release/win_x64/extlibs/netrc/test/interop.py',$cPath,$xlPath)
++    $owned='release/win_x64/extlibs/netrc/test/owned_text.xl'
+@@ -105 +106 @@ try {
+-    $null=Run 'complete API cgen' $xl @('cgen','release/examples/extlibs/netrc.xl','--emit',$probe)
++    $null=Run 'complete API cgen' $xl @('cgen','release/win_x64/examples/extlibs/data_format/netrc.xl','--emit',$probe)
+@@ -118,3 +119,3 @@ try {
+-    $languageSources=@('test/cases/extlib_netrc.xl','release/extlibs/netrc/test/boundaries.xl',
+-        'release/extlibs/netrc/test/resource_limits.xl','release/extlibs/netrc/test/allocations.xl',
+-        'release/extlibs/netrc/test/quoted_tokens.xl',$owned)
++    $languageSources=@('test/cases/extlib_netrc.xl','release/win_x64/extlibs/netrc/test/boundaries.xl',
++        'release/win_x64/extlibs/netrc/test/resource_limits.xl','release/win_x64/extlibs/netrc/test/allocations.xl',
++        'release/win_x64/extlibs/netrc/test/quoted_tokens.xl',$owned)
+@@ -122 +123 @@ try {
+-    if ((Run 'quoted corpus complete JIT' $xl @('run','release/extlibs/netrc/test/quoted_tokens.xl','--',$corpus)) -cne
++    if ((Run 'quoted corpus complete JIT' $xl @('run','release/win_x64/extlibs/netrc/test/quoted_tokens.xl','--',$corpus)) -cne
+@@ -125,2 +126,2 @@ try {
+-        $sources=@('release/extlibs/netrc/test/resource_limits_c.c','release/extlibs/netrc/test/stream_errors_c.c',
+-            'release/extlibs/netrc/test/quoted_tokens_c.c',$central)+$languageSources
++        $sources=@('release/win_x64/extlibs/netrc/test/resource_limits_c.c','release/win_x64/extlibs/netrc/test/stream_errors_c.c',
++            'release/win_x64/extlibs/netrc/test/quoted_tokens_c.c','release/win_x64/extlibs/netrc/test/lexer_views_c.c',$central)+$languageSources
+@@ -131 +132 @@ try {
+-            $arguments=if ($source -eq 'release/extlibs/netrc/test/quoted_tokens.xl') { @($corpus) } else { @() }
++            $arguments=if ($source -eq 'release/win_x64/extlibs/netrc/test/quoted_tokens.xl') { @($corpus) } else { @() }
+@@ -136 +137 @@ try {
+-            if ($source -eq 'release/extlibs/netrc/test/quoted_tokens.xl' -and $output -cne
++            if ($source -eq 'release/win_x64/extlibs/netrc/test/quoted_tokens.xl' -and $output -cne
+@@ -141 +142 @@ try {
+-    $named='release/extlibs/netrc/test/named_type.xl'
++    $named='release/win_x64/extlibs/netrc/test/named_type.xl'
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -4 +4 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -11,3 +11,3 @@ input_paths() {
+-    find release/extlibs/netrc release/include -type f -print0
+-    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so \
+-        test/cases/extlib_netrc.xl release/examples/extlibs/netrc.xl release/examples/extlibs/netrc_c.c
++    find release/linux_x64/extlibs/netrc release/linux_x64/include -type f -print0
++    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so \
++        test/cases/extlib_netrc.xl release/linux_x64/examples/extlibs/data_format/netrc.xl release/linux_x64/examples/extlibs/data_format/netrc_c.c
+@@ -53 +53 @@ run 10 "$python" --version
+-flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/extlibs/netrc
++flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/linux_x64/extlibs/netrc
+@@ -59,2 +59,2 @@ export PYTHONDONTWRITEBYTECODE=1
+-export XLANG_PACKAGE_PATH="$root/release/extlibs"
+-compile -x c -fsyntax-only release/extlibs/netrc/include/xrt_netrc.h
++export XLANG_PACKAGE_PATH="$root/release/linux_x64/extlibs"
++compile -x c -fsyntax-only release/linux_x64/extlibs/netrc/include/xrt_netrc.h
+@@ -64 +64 @@ for source in xrt_netrc_common xrt_netrc_parser xrt_netrc_writer netrc_native; d
+-    compile "${modules[@]}" -fsyntax-only "release/extlibs/netrc/$source.c"
++    compile "${modules[@]}" -fsyntax-only "release/linux_x64/extlibs/netrc/$source.c"
+@@ -66 +66 @@ done
+-compile -c release/extlibs/netrc/test/xrt_runtime.c -o "$work/runtime.o"
++compile -c release/linux_x64/extlibs/netrc/test/xrt_runtime.c -o "$work/runtime.o"
+@@ -68,2 +68,2 @@ mkdir "$work/quoted_corpus"
+-for name in test_netrc test_netrc_boundaries test_native_tls resource_limits_c stream_errors_c quoted_tokens_c; do
+-    compile "release/extlibs/netrc/test/$name.c" "$work/runtime.o" -no-pie -lm -ldl -o "$work/$name"
++for name in test_netrc test_netrc_boundaries test_native_tls resource_limits_c stream_errors_c lexer_views_c quoted_tokens_c; do
++    compile "release/linux_x64/extlibs/netrc/test/$name.c" "$work/runtime.o" -no-pie -lm -ldl -o "$work/$name"
+@@ -83,2 +83,4 @@ diff -u "$work/quoted.expected" "$work/quoted_tokens_c.txt"
+-run 30 "$python" -B release/extlibs/netrc/test/quoted_oracle.py "$work/quoted_corpus"
+-for pair in 'resource_limits_c resources' 'stream_errors_c streams' 'quoted_tokens_c quoted'; do
++printf 'netrc lexer views: 5 borrowed, 5 escaped with fault injection, 7 diagnostics, owned document PASS\n' > "$work/lexer.expected"
++diff -u "$work/lexer.expected" "$work/lexer_views_c.txt"
++run 30 "$python" -B release/linux_x64/extlibs/netrc/test/quoted_oracle.py "$work/quoted_corpus"
++for pair in 'resource_limits_c resources' 'stream_errors_c streams' 'lexer_views_c lexer' 'quoted_tokens_c quoted'; do
+@@ -86 +88 @@ for pair in 'resource_limits_c resources' 'stream_errors_c streams' 'quoted_toke
+-    run 120 ./release/xl run "release/extlibs/netrc/test/$name.c" > "$work/$name.direct"
++    run 120 ./release/linux_x64/xl run "release/linux_x64/extlibs/netrc/test/$name.c" > "$work/$name.direct"
+@@ -90 +92 @@ for name in basic bounded_credentials escaped_credentials; do
+-    c=release/extlibs/netrc/examples/basic.c; language=release/examples/extlibs/netrc.xl
++    c=release/linux_x64/extlibs/netrc/examples/basic.c; language=release/linux_x64/examples/extlibs/data_format/netrc.xl
+@@ -92,2 +94,2 @@ for name in basic bounded_credentials escaped_credentials; do
+-        c="release/extlibs/netrc/examples/${name}_c.c"
+-        language="release/extlibs/netrc/examples/$name.xl"
++        c="release/linux_x64/extlibs/netrc/examples/${name}_c.c"
++        language="release/linux_x64/extlibs/netrc/examples/$name.xl"
+@@ -95 +97 @@ for name in basic bounded_credentials escaped_credentials; do
+-    sed 's/\r$//' "release/extlibs/netrc/examples/$name.expected.txt" > "$work/$name.expected"
++    sed 's/\r$//' "release/linux_x64/extlibs/netrc/examples/$name.expected.txt" > "$work/$name.expected"
+@@ -98,2 +100,2 @@ for name in basic bounded_credentials escaped_credentials; do
+-    run 90 ./release/xl run "$c" > "$work/$name.direct.txt"
+-    run 90 ./release/xl run "$language" > "$work/$name.xl.txt"
++    run 90 ./release/linux_x64/xl run "$c" > "$work/$name.direct.txt"
++    run 90 ./release/linux_x64/xl run "$language" > "$work/$name.xl.txt"
+@@ -104 +106 @@ done
+-run 90 ./release/xl run release/examples/extlibs/netrc_c.c > "$work/central.c.txt"
++run 90 ./release/linux_x64/xl run release/linux_x64/examples/extlibs/data_format/netrc_c.c > "$work/central.c.txt"
+@@ -107 +109 @@ run 90 "$work/basic" "$work/c.netrc" > "$work/file.c.txt"
+-run 90 ./release/xl run release/examples/extlibs/netrc.xl -- "$work/xl.netrc" > "$work/file.xl.txt"
++run 90 ./release/linux_x64/xl run release/linux_x64/examples/extlibs/data_format/netrc.xl -- "$work/xl.netrc" > "$work/file.xl.txt"
+@@ -112,4 +114,4 @@ cmp "$work/c.netrc" "$work/xl.netrc"
+-run 30 "$python" release/extlibs/netrc/test/interop.py "$work/c.netrc" "$work/xl.netrc"
+-owned=release/extlibs/netrc/test/owned_text.xl
+-run 90 ./release/xl run "$owned"
+-run 90 ./release/xl cgen release/examples/extlibs/netrc.xl --emit "$work/probe.c"
++run 30 "$python" release/linux_x64/extlibs/netrc/test/interop.py "$work/c.netrc" "$work/xl.netrc"
++owned=release/linux_x64/extlibs/netrc/test/owned_text.xl
++run 90 ./release/linux_x64/xl run "$owned"
++run 90 ./release/linux_x64/xl cgen release/linux_x64/examples/extlibs/data_format/netrc.xl --emit "$work/probe.c"
+@@ -121 +123 @@ grep -oE 'xnetrc_[a-z_]+[(]' "$work/abi.decls" | tr -d '(' | sort -u > "$work/ab
+-sed -nE 's/^extern "(xnetrc_[a-z_]+)".*/\1/p' release/extlibs/netrc/src/netrc.xl | sort -u > "$work/abi.expected"
++sed -nE 's/^extern "(xnetrc_[a-z_]+)".*/\1/p' release/linux_x64/extlibs/netrc/src/netrc.xl | sort -u > "$work/abi.expected"
+@@ -128,4 +130,4 @@ compile -fsyntax-only "$work/abi.c"
+-languages=(test/cases/extlib_netrc.xl release/extlibs/netrc/test/boundaries.xl
+-           release/extlibs/netrc/test/resource_limits.xl release/extlibs/netrc/test/allocations.xl
+-           release/extlibs/netrc/test/quoted_tokens.xl "$owned")
+-for source in "${languages[@]}"; do run 120 ./release/xl run "$source"; done
++languages=(test/cases/extlib_netrc.xl release/linux_x64/extlibs/netrc/test/boundaries.xl
++           release/linux_x64/extlibs/netrc/test/resource_limits.xl release/linux_x64/extlibs/netrc/test/allocations.xl
++           release/linux_x64/extlibs/netrc/test/quoted_tokens.xl "$owned")
++for source in "${languages[@]}"; do run 120 ./release/linux_x64/xl run "$source"; done
+@@ -133 +135 @@ printf 'netrc quoted memory: PASS\nnetrc quoted corpus: 396 files PASS\n' > "$wo
+-run 120 ./release/xl run release/extlibs/netrc/test/quoted_tokens.xl -- "$work/quoted_corpus" > "$work/quoted-xl.txt"
++run 120 ./release/linux_x64/xl run release/linux_x64/extlibs/netrc/test/quoted_tokens.xl -- "$work/quoted_corpus" > "$work/quoted-xl.txt"
+@@ -135,6 +137,6 @@ diff -u "$work/quoted-xl.expected" "$work/quoted-xl.txt"
+-sources=(release/extlibs/netrc/test/resource_limits_c.c release/extlibs/netrc/test/stream_errors_c.c
+-         release/extlibs/netrc/test/quoted_tokens_c.c
+-         release/examples/extlibs/netrc_c.c "${languages[@]}" release/extlibs/netrc/examples/basic.c
+-         release/examples/extlibs/netrc.xl release/extlibs/netrc/examples/bounded_credentials_c.c
+-         release/extlibs/netrc/examples/bounded_credentials.xl release/extlibs/netrc/examples/escaped_credentials_c.c
+-         release/extlibs/netrc/examples/escaped_credentials.xl)
++sources=(release/linux_x64/extlibs/netrc/test/resource_limits_c.c release/linux_x64/extlibs/netrc/test/stream_errors_c.c
++         release/linux_x64/extlibs/netrc/test/quoted_tokens_c.c release/linux_x64/extlibs/netrc/test/lexer_views_c.c
++         release/linux_x64/examples/extlibs/data_format/netrc_c.c "${languages[@]}" release/linux_x64/extlibs/netrc/examples/basic.c
++         release/linux_x64/examples/extlibs/data_format/netrc.xl release/linux_x64/extlibs/netrc/examples/bounded_credentials_c.c
++         release/linux_x64/extlibs/netrc/examples/bounded_credentials.xl release/linux_x64/extlibs/netrc/examples/escaped_credentials_c.c
++         release/linux_x64/extlibs/netrc/examples/escaped_credentials.xl)
+@@ -145 +147 @@ for source in "${sources[@]}"; do
+-    run 120 ./release/xl build "$source" -o "$binary"
++    run 120 ./release/linux_x64/xl build "$source" -o "$binary"
+@@ -153,0 +156 @@ for source in "${sources[@]}"; do
++        */lexer_views_c.c) expected=lexer ;;
+@@ -155 +158 @@ for source in "${sources[@]}"; do
+-        */basic.c|release/examples/extlibs/netrc.xl|release/examples/extlibs/netrc_c.c) expected=basic ;;
++        */basic.c|release/linux_x64/examples/extlibs/data_format/netrc.xl|release/linux_x64/examples/extlibs/data_format/netrc_c.c) expected=basic ;;
+@@ -162,3 +165,3 @@ done
+-named=release/extlibs/netrc/test/named_type.xl
+-run 120 ./release/xl run "$named"
+-run 120 ./release/xl build "$named" -o "$work/named"
++named=release/linux_x64/extlibs/netrc/test/named_type.xl
++run 120 ./release/linux_x64/xl run "$named"
++run 120 ./release/linux_x64/xl build "$named" -o "$work/named"
+diff --git a/test/lexer_views_c.c b/test/lexer_views_c.c
+new file mode 100644
+--- /dev/null
++++ b/test/lexer_views_c.c
+@@ -0,0 +1,128 @@
++/* 测试词元借用不逃逸，以及转义错误、精确限额与实际分配失败。 */
++#define XRT_MODULE_MEMORY_DEBUG
++#include "../xrt_netrc_common.c"
++#include "../xrt_netrc_parser.c"
++
++#define CHECK(ok) do { if (!(ok)) { \
++    fprintf(stderr, "netrc lexer view failed at %d: %s\n", __LINE__, #ok); \
++    return 1; \
++} } while (0)
++
++static bool scan(cstr input, size_t length, uint64 limit,
++    xrt_netrc_token* token, xrtnetrcerror* error)
++{
++    xrt_netrc_context context = {0};
++    xrtNetrcOptionsInit(&context.Options);
++    context.Options.tLimits.iMaxItemBytes = limit;
++    context.Error = error;
++    xrtNetrcErrorInit(error);
++    xrt_netrc_scanner scanner = { input, length, 0u, 1u, 1u, &context };
++    bool eof = false;
++    return __xrtNetrcScanToken(&scanner, token, &eof) && !eof;
++}
++
++static int borrowed(void)
++{
++    static const char exact[] = {'a','b','c'};
++    static const struct {cstr input; size_t length; cstr text; bool quoted; size_t start;} cases[] = {
++        {exact, sizeof(exact), "abc", false, 0u},
++        {"machine#comment", 15u, "machine", false, 0u},
++        {"'a b' ", 6u, "a b", true, 1u},
++        {"\"\"#ok", 5u, "", true, 1u},
++        {" \t\"\xe4\xbd\xa0\xe5\xa5\xbd\"", 10u, "\xe4\xbd\xa0\xe5\xa5\xbd", true, 3u}
++    };
++    for (size_t i = 0; i < sizeof(cases)/sizeof(cases[0]); ++i) {
++        xrtnetrcerror error;
++        xrt_netrc_token token;
++        size_t bytes = strlen(cases[i].text);
++        CHECK(xrtMemDebugFailAfter(0u));
++        bool ok = scan(cases[i].input, cases[i].length, bytes, &token, &error);
++        bool hit = xrtMemDebugFailTriggered();
++        xrtMemDebugFailClear();
++        CHECK(ok && !hit && error.iCode == XRT_NETRC_OK);
++        CHECK(token.sText == cases[i].input + cases[i].start);
++        CHECK(token.bQuoted == cases[i].quoted && token.iSize == bytes);
++        CHECK(memcmp(token.sText, cases[i].text, bytes) == 0);
++        __xrtNetrcTokenUnit(&token);
++    }
++    return 0;
++}
++
++static int escaped(void)
++{
++    static const struct {cstr input; cstr text; bool quoted;} cases[] = {
++        {"a\\ b", "a b", false}, {"'a\\b\\''", "ab'", true},
++        {"\\#", "#", false}, {"\"\\\"\"", "\"", true},
++        {"\"aa\\\\bb\\\"cc\"", "aa\\bb\"cc", true}
++    };
++    for (size_t i = 0; i < sizeof(cases)/sizeof(cases[0]); ++i) {
++        xrtnetrcerror error;
++        xrt_netrc_token token;
++        size_t bytes = strlen(cases[i].text);
++        for (unsigned budget = 0; budget < 2u; ++budget) {
++            CHECK(xrtMemDebugFailAfter(budget));
++            bool ok = scan(cases[i].input, strlen(cases[i].input), bytes, &token, &error);
++            bool hit = xrtMemDebugFailTriggered();
++            xrtMemDebugFailClear();
++            if (budget == 0u) {
++                CHECK(!ok && hit && error.iCode == XRT_NETRC_ERROR_MEMORY);
++                CHECK(xrtErrorKind(xrtGetError()) == XERR_MEMORY);
++            } else {
++                CHECK(ok && !hit && error.iCode == XRT_NETRC_OK);
++                CHECK(token.bQuoted == cases[i].quoted && token.iSize == bytes);
++                CHECK(memcmp(token.sText, cases[i].text, bytes + 1u) == 0);
++            }
++            __xrtNetrcTokenUnit(&token);
++        }
++    }
++    return 0;
++}
++
++static int diagnostics(void)
++{
++    static const struct {cstr input; uint64 limit; int code; uint64 offset;} cases[] = {
++        {"abc", 2u, XRT_NETRC_ERROR_LIMIT, 2u}, {"abc\\ d", 3u, XRT_NETRC_ERROR_LIMIT, 4u},
++        {"'abc'x", 0u, XRT_NETRC_ERROR_SYNTAX, 5u}, {"'abc\n'", 0u, XRT_NETRC_ERROR_SYNTAX, 4u},
++        {"\"abc", 0u, XRT_NETRC_ERROR_SYNTAX, 0u}, {"abc\\", 0u, XRT_NETRC_ERROR_SYNTAX, 0u},
++        {"abc\\\r", 0u, XRT_NETRC_ERROR_SYNTAX, 4u}
++    };
++    for (size_t i = 0; i < sizeof(cases)/sizeof(cases[0]); ++i) {
++        xrtnetrcerror error;
++        xrt_netrc_token token;
++        CHECK(!scan(cases[i].input, strlen(cases[i].input), cases[i].limit, &token, &error));
++        CHECK(error.iCode == cases[i].code && error.iOffset == cases[i].offset);
++        CHECK(error.iLine == 1u && error.iColumn == cases[i].offset + 1u);
++        __xrtNetrcTokenUnit(&token);
++    }
++    return 0;
++}
++
++static int owned_document(void)
++{
++    char input[] = "machine 'sample host' login 'plain user' account blue\\ team password \"\"\r\n"
++        "default login fallback\r\nmacdef sample\\ macro\r\n echo ok\r\n\r\n";
++    xrtnetrcerror error;
++    xvalue* root = xrtNetrcParseMemory(input, sizeof(input)-1u, NULL, &error);
++    memset(input, 0, sizeof(input));
++    CHECK(root != NULL && error.iCode == XRT_NETRC_OK);
++    xvalue* hosts = xrtValueObjectGet(root, xrtStrView("hosts"));
++    xvalue* entry = xrtValueObjectGet(hosts, xrtStrView("sample host"));
++    xstrview text;
++    CHECK(xrtValueGetString(xrtValueObjectGet(entry, xrtStrView("login")), &text));
++    CHECK(xrtStrEqual(text, XRT_STR_LITERAL("plain user")));
++    CHECK(xrtValueGetString(xrtValueObjectGet(entry, xrtStrView("account")), &text));
++    CHECK(xrtStrEqual(text, XRT_STR_LITERAL("blue team")));
++    CHECK(xrtValueGetString(xrtValueObjectGet(entry, xrtStrView("password")), &text) && text.Size == 0u);
++    CHECK(xrtValueType(xrtValueObjectGet(hosts, xrtStrView("default"))) == XVALUE_OBJECT);
++    xvalue* macros = xrtValueObjectGet(root, xrtStrView("macros"));
++    CHECK(xrtValueCount(xrtValueObjectGet(macros, xrtStrView("sample macro"))) == 1u);
++    xrtValueRelease(root);
++    return 0;
++}
++
++int main(void)
++{
++    if (borrowed() || escaped() || diagnostics() || owned_document()) return 1;
++    puts("netrc lexer views: 5 borrowed, 5 escaped with fault injection, 7 diagnostics, owned document PASS");
++    return 0;
++}
+diff --git a/test/test_netrc_boundaries.c b/test/test_netrc_boundaries.c
+--- a/test/test_netrc_boundaries.c
++++ b/test/test_netrc_boundaries.c
+@@ -641 +641 @@ static bool test_allocation_failures(void)
+-		"abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz"
++		"abc\\ defghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz"
+@@ -646 +646 @@ static bool test_allocation_failures(void)
+-	bool bTokenGrowthFailed = false;
++	bool bDecodeAllocationFailed = false;
+@@ -659,3 +659,4 @@ static bool test_allocation_failures(void)
+-		if ( strcmp(Error.sMessage, "cannot grow netrc token") == 0 ) {
+-			if ( Error.iLine == 0u || Error.iColumn == 0u ) { return false; }
+-			bTokenGrowthFailed = true;
++		if ( Error.iCode == XRT_NETRC_ERROR_MEMORY &&
++			Error.iOffset == sizeof("machine example login alice password ") - 1u ) {
++			if ( Error.iLine != 1u || Error.iColumn != Error.iOffset + 1u ) { return false; }
++			bDecodeAllocationFailed = true;
+@@ -673 +674 @@ static bool test_allocation_failures(void)
+-	return bCompleted && bTokenGrowthFailed && iTriggered >= 12u;
++	return bCompleted && bDecodeAllocationFailed && iTriggered >= 12u;
+diff --git a/test/xrt_runtime.c b/test/xrt_runtime.c
+--- a/test/xrt_runtime.c
++++ b/test/xrt_runtime.c
+@@ -1,2 +1,17 @@
+-/* 独立 GCC 验证使用与包导入相同的 XRT 实现。 */
+-#define XRT_MODULE_ALL
++/* 产品依赖与夹具所需的目录、线程、诊断能力；无需编译其余 XRT 模块。 */
++#define XRT_MODULE_BUFFER
++#define XRT_MODULE_FILE_WHOLE
++#define XRT_MODULE_IO_BUFFER
++#define XRT_MODULE_IO_FILE
++#define XRT_MODULE_ONCE
++#define XRT_MODULE_THREAD_KEY
++#define XRT_MODULE_UNICODE
++#define XRT_MODULE_VALUE_CONTAINER
++
++#define XRT_MODULE_DIR
++#define XRT_MODULE_DIR_TEMP
++#define XRT_MODULE_EVENT
++#define XRT_MODULE_FILE_TREE
++#define XRT_MODULE_MEMORY_DEBUG
++#define XRT_MODULE_STRING_FORMAT
++#define XRT_MODULE_THREAD
+diff --git a/xrt_netrc_parser.c b/xrt_netrc_parser.c
+--- a/xrt_netrc_parser.c
++++ b/xrt_netrc_parser.c
+@@ -13 +13,2 @@ typedef struct {
+-	str sText;
++	cstr sText;
++	str sOwned;
+@@ -30 +31 @@ static void __xrtNetrcTokenUnit(xrt_netrc_token* pToken)
+-	xrtFree(pToken->sText);
++	xrtFree(pToken->sOwned);
+@@ -49,19 +49,0 @@ static void __xrtNetrcAdvance(xrt_netrc_scanner* pScanner)
+-static bool __xrtNetrcAppendChar(xbuffer* pBuffer, char c,
+-	xrt_netrc_scanner* pScanner)
+-{
+-	uint64 iLimit = pScanner->Context->Options.tLimits.iMaxItemBytes;
+-	if ( iLimit != 0u && pBuffer->Size >= iLimit ) {
+-		__xrtNetrcSetError(pScanner->Context->Error, XRT_NETRC_ERROR_LIMIT,
+-			pScanner->iLine, pScanner->iColumn, pScanner->iPos,
+-			"netrc token exceeds the configured item limit");
+-		return false;
+-	}
+-	if ( !xrtBufferAppendByte(pBuffer, (uint8)c) ) {
+-		__xrtNetrcSetError(pScanner->Context->Error, XRT_NETRC_ERROR_MEMORY,
+-			pScanner->iLine, pScanner->iColumn, pScanner->iPos,
+-			"cannot grow netrc token");
+-		return false;
+-	}
+-	return true;
+-}
+-
+@@ -97 +79,2 @@ static bool __xrtNetrcScanToken(xrt_netrc_scanner* pScanner,
+-	xbuffer* pBuffer = NULL;
++	size_t iStart, iEnd, iSize = 0u;
++	uint64 iLimit;
+@@ -99 +82 @@ static bool __xrtNetrcScanToken(xrt_netrc_scanner* pScanner,
+-	bool bClosed = false;
++	bool bEscaped = false;
+@@ -111,2 +94 @@ static bool __xrtNetrcScanToken(xrt_netrc_scanner* pScanner,
+-	pBuffer = xrtBufferCreate();
+-	if ( pBuffer == NULL || !xrtBufferReserve(pBuffer, 32u) ) { goto memory_error; }
++	iLimit = pScanner->Context->Options.tLimits.iMaxItemBytes;
+@@ -118,0 +101 @@ static bool __xrtNetrcScanToken(xrt_netrc_scanner* pScanner,
++	iStart = pScanner->iPos;
+@@ -121,5 +104 @@ static bool __xrtNetrcScanToken(xrt_netrc_scanner* pScanner,
+-		if ( cQuote != 0 && c == cQuote ) {
+-			__xrtNetrcAdvance(pScanner);
+-			bClosed = true;
+-			break;
+-		}
++		if ( cQuote != 0 && c == cQuote ) { break; }
+@@ -132 +111 @@ static bool __xrtNetrcScanToken(xrt_netrc_scanner* pScanner,
+-			goto fail;
++			return false;
+@@ -134,0 +114 @@ static bool __xrtNetrcScanToken(xrt_netrc_scanner* pScanner,
++			bEscaped = true;
+@@ -140 +120 @@ static bool __xrtNetrcScanToken(xrt_netrc_scanner* pScanner,
+-				goto fail;
++				return false;
+@@ -147 +127 @@ static bool __xrtNetrcScanToken(xrt_netrc_scanner* pScanner,
+-				goto fail;
++				return false;
+@@ -150 +130,7 @@ static bool __xrtNetrcScanToken(xrt_netrc_scanner* pScanner,
+-		if ( !__xrtNetrcAppendChar(pBuffer, c, pScanner) ) { goto fail; }
++		if ( iLimit != 0u && iSize >= iLimit ) {
++			__xrtNetrcSetError(pScanner->Context->Error, XRT_NETRC_ERROR_LIMIT,
++				pScanner->iLine, pScanner->iColumn, pScanner->iPos,
++				"netrc token exceeds the configured item limit");
++			return false;
++		}
++		++iSize;
+@@ -153 +139,2 @@ static bool __xrtNetrcScanToken(xrt_netrc_scanner* pScanner,
+-	if ( cQuote != 0 && !bClosed ) {
++	iEnd = pScanner->iPos;
++	if ( cQuote != 0 && iEnd == pScanner->iSize ) {
+@@ -157 +144 @@ static bool __xrtNetrcScanToken(xrt_netrc_scanner* pScanner,
+-		goto fail;
++		return false;
+@@ -158,0 +146 @@ static bool __xrtNetrcScanToken(xrt_netrc_scanner* pScanner,
++	if ( cQuote != 0 ) { __xrtNetrcAdvance(pScanner); }
+@@ -165 +153 @@ static bool __xrtNetrcScanToken(xrt_netrc_scanner* pScanner,
+-			goto fail;
++			return false;
+@@ -168,9 +156,19 @@ static bool __xrtNetrcScanToken(xrt_netrc_scanner* pScanner,
+-	pToken->iSize = pBuffer->Size;
+-	if ( !xrtBufferAppendByte(pBuffer, 0u) ) { goto memory_error; }
+-	pToken->sText = (str)xrtBufferTake(pBuffer, NULL, NULL);
+-	xrtBufferDestroy(pBuffer);
+-	if ( pToken->sText == NULL ) {
+-		__xrtNetrcSetError(pScanner->Context->Error, XRT_NETRC_ERROR_MEMORY,
+-			pToken->iLine, pToken->iColumn, pToken->iOffset,
+-			"cannot allocate netrc token");
+-		return false;
++	pToken->iSize = iSize;
++	if ( bEscaped ) {
++		/* 已检查每个转义并计算长度；仅此分支重读原文，精确分配一次。 */
++		str sDecoded = xrtMalloc(iSize + 1u);
++		size_t iWrite = 0u;
++		if ( sDecoded == NULL ) {
++			__xrtNetrcSetError(pScanner->Context->Error, XRT_NETRC_ERROR_MEMORY,
++				pToken->iLine, pToken->iColumn, pToken->iOffset, "cannot allocate netrc token");
++			return false;
++		}
++		for ( size_t iRead = iStart; iRead < iEnd; ++iRead ) {
++			if ( pScanner->pData[iRead] == '\\' ) { ++iRead; }
++			sDecoded[iWrite++] = pScanner->pData[iRead];
++		}
++		sDecoded[iWrite] = 0;
++		pToken->sOwned = sDecoded;
++		pToken->sText = pToken->sOwned;
++	} else {
++		pToken->sText = pScanner->pData + iStart;
+@@ -179,8 +176,0 @@ static bool __xrtNetrcScanToken(xrt_netrc_scanner* pScanner,
+-
+-memory_error:
+-	__xrtNetrcSetError(pScanner->Context->Error, XRT_NETRC_ERROR_MEMORY,
+-		pScanner->iLine, pScanner->iColumn, pScanner->iPos,
+-		"cannot allocate netrc lexer state");
+-fail:
+-	xrtBufferDestroy(pBuffer);
+-	return false;
+@@ -230 +220,3 @@ static bool __xrtNetrcSetAuthField(xvalue* pAuth, const char* sField,
+-	xvalue* pText = xrtValueStringTake(&pValue->sText, pValue->iSize);
++	/* 词元只在读入期间借用；发布的凭据始终由结果持有。 */
++	xvalue* pText = pValue->sOwned != NULL ? xrtValueStringTake(&pValue->sOwned, pValue->iSize) :
++		xrtValueString((xstrview){ pValue->sText, pValue->iSize });
