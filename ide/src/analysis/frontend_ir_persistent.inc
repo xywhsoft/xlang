@@ -204,6 +204,9 @@ static xls_ir_memo* xlsIrPersistentMemo(const xls_ir_memo* previous,const XL6_As
         memo->bytes+=memo->derivedWork.bytes;
     }
 #endif
+    /* Exact reuse keeps the raw-unit slot order. The next build still checks
+     * the typed identity, lexical order and current entity resolutions. */
+    xlsIrInputCloneMemo(memo,previous,bytes-memo->bytes);
 #if XLS_EXPERIMENTAL_IR_EXIT_REUSE
     xlsExitCloneMemo(memo,previous,root);
 #endif

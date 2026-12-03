@@ -1,0 +1,109 @@
+{
+  "status": "targeted-verification-passed",
+  "version": "0.136",
+  "change": "Keep budgeted raw-key proofs in exact persistent IR copies; recheck retained identity, lexical order and entity resolutions on the next native build.",
+  "recheckedSequence": [
+    "initial checked module",
+    "append UTF-8 CRLF comment",
+    "append another comment",
+    "change literal in one function"
+  ],
+  "contractChecks": [
+    "exact byte-limit acceptance",
+    "one-byte-short fallback",
+    "XRT allocation failure",
+    "shared proof remains valid after original memo release"
+  ],
+  "platforms": {
+    "win_x64": {
+      "build": {
+        "path": "E:/codex-test-materials/xlang-lsp-0193-retain-ir-input-through-trivia-20261203/windows-component-v2/build-result.json",
+        "sha256": "045d85cb434d47563da855abef9afd153198abe345b3fe2bc2a02b0c21f98437"
+      },
+      "serverSha256": "519c0abcc7acfc302d92af922e21641f3fa6aa8a1d7a329b2aa49ba8b8c28033",
+      "native": {
+        "path": "E:/codex-test-materials/xlang-lsp-0193-retain-ir-input-through-trivia-20261203/windows-native-input-v2/result.json",
+        "sha256": "e7404a846583fe935fd7c3541f5b86ade00ba5e20a4b6b37fc40833b2d9c5a5e"
+      },
+      "checks": 210,
+      "fullKeyComparisons": 265,
+      "afterTwoCommentEdits": {
+        "baseline": {
+          "encoded": 26,
+          "reused": 0,
+          "captured": 24,
+          "avoided": 0,
+          "proof": 8272
+        },
+        "candidate": {
+          "encoded": 3,
+          "reused": 23,
+          "captured": 1,
+          "avoided": 42118,
+          "proof": 8272
+        }
+      },
+      "nativeWorkLogs": [
+        {
+          "path": "E:/codex-test-materials/xlang-lsp-0193-retain-ir-input-through-trivia-20261203/windows-native-input-v2/baseline-observation.log",
+          "sha256": "f0a53b931f151d42b75034eefef303618f863ac976fdd9da46308594bebe17ab"
+        },
+        {
+          "path": "E:/codex-test-materials/xlang-lsp-0193-retain-ir-input-through-trivia-20261203/windows-native-input-v2/candidate.log",
+          "sha256": "7f76a014179b16a1e322fed33a10c0e25eafe9cc44d8fa56f20e300ee23fab34"
+        }
+      ],
+      "persistentStdio": {
+        "path": "E:/codex-test-materials/xlang-lsp-0193-retain-ir-input-through-trivia-20261203/windows-persistent-protocol/result.json",
+        "sha256": "9d14bd587b70be9771e52d4f958aff1820faf340b783dca15713698c05b74c98"
+      },
+      "queries": 72,
+      "cleanProcesses": 8
+    },
+    "linux_x64": {
+      "build": {
+        "path": "E:/codex-test-materials/xlang-lsp-0193-retain-ir-input-through-trivia-20261203/linux-build-result.json",
+        "sha256": "6f78977c234b85746a67c141c77d0e043162dfe609a29e8dd9434a4dd5e9df2b"
+      },
+      "serverSha256": "2e11b9b5ab474522159109e2f61e4b8c2f2193c4d0ebdf7a6207511dfc229485",
+      "native": {
+        "path": "E:/codex-test-materials/xlang-lsp-0193-retain-ir-input-through-trivia-20261203/linux-native-input-v2/result.json",
+        "sha256": "3978983600e69991e5a0fa225b2fd1a62d44d8cfb2f11c3b0efe7e7d9cc51416"
+      },
+      "checks": 210,
+      "fullKeyComparisons": 265,
+      "afterTwoCommentEdits": {
+        "baseline": {
+          "encoded": 26,
+          "reused": 0,
+          "captured": 24,
+          "avoided": 0,
+          "proof": 8272
+        },
+        "candidate": {
+          "encoded": 3,
+          "reused": 23,
+          "captured": 1,
+          "avoided": 41106,
+          "proof": 8272
+        }
+      },
+      "nativeWorkLogs": [
+        {
+          "path": "E:/codex-test-materials/xlang-lsp-0193-retain-ir-input-through-trivia-20261203/linux-native-input-v2/baseline-observation.log",
+          "sha256": "5a410343b5914956e6a07840e7eb4ff6fb96e547e964497dbd9d45035a3ba6fb"
+        },
+        {
+          "path": "E:/codex-test-materials/xlang-lsp-0193-retain-ir-input-through-trivia-20261203/linux-native-input-v2/candidate.log",
+          "sha256": "e7b2723cedd059183e445fd72f062e8da8aa6ee6f8cc1f4caf1ebb02228f6f5e"
+        }
+      ],
+      "persistentStdio": {
+        "path": "E:/codex-test-materials/xlang-lsp-0193-retain-ir-input-through-trivia-20261203/linux-persistent-protocol-result.json",
+        "sha256": "63b291ba4bccd6372b2896a8e5604dd84ea1abdd1144a61a8c716b13e44ede59"
+      },
+      "queries": 72,
+      "cleanProcesses": 8
+    }
+  }
+}

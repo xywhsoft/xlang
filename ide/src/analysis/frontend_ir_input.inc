@@ -86,6 +86,23 @@ static void xlsIrInputBeginMemo(xls_ir_memo* memo,const XL6_AstNode* root,size_t
     size_t bytes=memo->inputs.Capacity*sizeof(xls_ir_input_proof*);
     memo->bytes+=bytes;memo->inputWork.bytes+=bytes;
 }
+static void xlsIrInputCloneMemo(xls_ir_memo* memo,const xls_ir_memo* previous,size_t budget)
+{
+    if(!previous->inputs.Count || previous->inputWork.bytes>budget)return;
+    size_t proofBytes=previous->inputWork.bytes-previous->inputs.Capacity*sizeof(xls_ir_input_proof*);
+    if(!proofBytes)return;
+    if(!xrtArrayInit(&memo->inputs,sizeof(xls_ir_input_proof*)) ||
+       !xrtArrayResize(&memo->inputs,previous->inputs.Count) ||
+       memo->inputs.Capacity>(budget-proofBytes)/sizeof(xls_ir_input_proof*)){
+        xrtArrayUnit(&memo->inputs);return;
+    }
+    for(size_t i=0;i<previous->inputs.Count;++i){
+        xls_ir_input_proof* proof=*(xls_ir_input_proof* const*)xrtArrayConstGet(&previous->inputs,i);
+        *(xls_ir_input_proof**)xrtArrayGet(&memo->inputs,i)=xlsIrInputProofRetain(proof);
+    }
+    memo->inputWork.bytes=proofBytes+memo->inputs.Capacity*sizeof(xls_ir_input_proof*);
+    memo->bytes+=memo->inputWork.bytes;
+}
 static int xlsIrInputKeyBegin(xls_ir_input_key* state,xls_ir_memo_build* build,
     const XL6_AstNode* source,size_t slot,const xls_ir_unit* old,size_t oldSlot,
     const xls_lexical_symbols* symbols,xstrbuf* key)

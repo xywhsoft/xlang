@@ -115,24 +115,33 @@ static int pipeline(void)
  xls_worker* worker=xlsWorkerCreateWithModules(NULL,4,NULL,store);CHECK(context && store && worker);
  xls_analysis_document docs[2]={{"entry",entry,NULL,1,0},{"dep",dep,NULL,2,0}};
  uint64_t reused=0,avoided=0;fixture_result held={0};char* heldDump=NULL;
- for(unsigned v=0;v<9;++v){
+ for(unsigned generation=0;generation<11;++generation){
+  unsigned trivia=generation==1 || generation==2;
+  unsigned v=generation>2 ? generation-2 : 0;
   char* source=inputProgram(v);const char* dependency=v==7 ? "export func compute(int value) as int\r\n return value+2\r\nend\r\n" : "export func compute(int value) as int\r\n return value+1\r\nend\r\n";CHECK(source);
+  if(trivia){
+   xstrbuf edit={0};
+   CHECK(xrtStrBufAppend(&edit,xrtStrView(source)) && xrtStrBufAppend(&edit,xrtStrView("\r\n// 尾部注释 😀\r\n")));
+   if(generation==2)CHECK(xrtStrBufAppend(&edit,xrtStrView("// another comment\r\n")));
+   xrtFree(source);source=xrtStrDup(edit.Data);xrtStrBufFree(&edit);CHECK(source);
+  }
   xlsTextRelease(docs[0].text);xlsTextRelease(docs[1].text);
   docs[0].text=xlsTextCreate(source,strlen(source),1024u*1024u,NULL);docs[1].text=xlsTextCreate(dependency,strlen(dependency),1024u*1024u,NULL);
-  docs[0].revision=docs[1].revision=v+1;CHECK(docs[0].text && docs[1].text);
+  docs[0].revision=docs[1].revision=generation+1;CHECK(docs[0].text && docs[1].text);
   unsigned before=inputBuilds;fixture_result r=query(worker,CHECK_KIND,context,docs,2,"entry","entry");
   CHECK(r.state==XLS_QUERY_READY && xlsSemanticCheckInfo(r.check).accepted && inputBuilds==before+1 && !badKeys);
   xls_ir_input_work work=lastInput;reused+=work.reused;avoided+=work.avoidedBytes;
-  fprintf(stdout,"input-v%u encoded=%llu reused=%llu captured=%llu avoided=%llu proof=%llu\n",v,(unsigned long long)work.encoded,(unsigned long long)work.reused,(unsigned long long)work.captured,(unsigned long long)work.avoidedBytes,(unsigned long long)work.bytes);
+  fprintf(stdout,"input-g%u-v%u encoded=%llu reused=%llu captured=%llu avoided=%llu proof=%llu\n",generation,v,(unsigned long long)work.encoded,(unsigned long long)work.reused,(unsigned long long)work.captured,(unsigned long long)work.avoidedBytes,(unsigned long long)work.bytes);
   /* Original raw capture declines the first interning/type-changing function
    * and main's new vararg prefix. Only the24 eligible fragments get proofs. */
-  if(!v)CHECK(work.encoded==26 && work.captured==24 && !work.reused && work.bytes);
+  if(!generation)CHECK(work.encoded==26 && work.captured==24 && !work.reused && work.bytes);
+  if(trivia)CHECK(work.bytes && !work.encoded && !work.reused && !work.captured);
   if(v==1)CHECK(work.reused>=23 && work.encoded && work.avoidedBytes && !work.copiedBytes);
   CHECK(parity(&r,CHECK_KIND,context,docs,2,"entry","entry"));
   xls_semantic_input inputs[2];for(size_t i=0;i<2;++i)inputs[i]=(xls_semantic_input){docs[i].path,xlsTextData(docs[i].text),xlsTextSize(docs[i].text)};
   xls_semantic_check* fresh=xlsSemanticCheckCreateInContext(context,entry,inputs,2,1,NULL,NULL,NULL,0);CHECK(fresh && xlsSemanticCheckInfo(fresh).accepted);
   char *a=inputDump(xlsSemanticCheckIr(r.check)),*b=inputDump(xlsSemanticCheckIr(fresh));CHECK(a && b && !strcmp(a,b));xrtFree(b);xlsSemanticCheckDestroy(fresh);
-  if(!v){held=r;heldDump=a;}else{releaseResult(&r);xrtFree(a);}
+  if(!generation){held=r;heldDump=a;}else{releaseResult(&r);xrtFree(a);}
   xrtFree(source);
  }
  CHECK(reused>=23 && avoided && keyOracles>=9*24 && !badKeys);
@@ -205,8 +214,32 @@ static int inputFaults(void)
  xlsIrInputKeyEnd(&key,&build,&copy);CHECK(!copy.Data && !liveAllocations);xrtStrBufFree(&original);
  xlsLexicalSymbolsClear(&symbols);xlsTypedInputIdentityRelease(id);return 1;
 }
+static int retainedProofBudget(void)
+{
+ xls_ir_memo* previous=xrtCalloc(1,sizeof(*previous));CHECK(previous);
+ xls_ir_memo* clone=xrtCalloc(1,sizeof(*clone));CHECK(clone);
+ CHECK(xrtArrayInit(&previous->inputs,sizeof(xls_ir_input_proof*)) && xrtArrayResize(&previous->inputs,1));
+ xls_ir_input_proof* proof=xrtCalloc(1,sizeof(*proof));CHECK(proof);
+ xrtAtomic32Init(&proof->references,1);proof->bytes=sizeof(*proof);
+ *(xls_ir_input_proof**)xrtArrayGet(&previous->inputs,0)=proof;
+ size_t budget=previous->inputs.Capacity*sizeof(proof)+proof->bytes;
+ previous->inputWork.bytes=budget;
+ xlsIrInputCloneMemo(clone,previous,budget-1);
+ CHECK(!clone->bytes && !clone->inputs.Count);
+ faultCalls=faultDenied=0;faultAt=1;faultEnabled=1;
+ xlsIrInputCloneMemo(clone,previous,budget);
+ faultEnabled=0;
+ CHECK(faultDenied==1 && !clone->bytes && !clone->inputs.Count && !liveAllocations);
+ CHECK(xrtAtomic32Load(&proof->references,XMEMORY_RELAXED)==1);
+ xlsIrInputCloneMemo(clone,previous,budget);
+ CHECK(clone->inputs.Count==1 && clone->bytes==budget && clone->inputWork.bytes==budget);
+ CHECK(*(xls_ir_input_proof**)xrtArrayGet(&clone->inputs,0)==proof);
+ xlsFrontendIrMemoDestroy(previous);
+ CHECK(xrtAtomic32Load(&proof->references,XMEMORY_RELAXED)==1);
+ xlsFrontendIrMemoDestroy(clone);return 1;
+}
 int main(void)
-{if(!projections() || !borrowedKeys() || !inputFaults() || !pipeline())return 1;printf("analysis_ir_input_test passed: %u checks,%u complete canonical key oracles;actual checked pipeline and fresh full IR/AST/diagnostics,negative entity and lexical/domain/identity guards,bounded queries,real allocation failures and borrowed key ownership,held owners\n",checks,keyOracles);return 0;}
+{if(!projections() || !borrowedKeys() || !inputFaults() || !pipeline() || !retainedProofBudget())return 1;printf("analysis_ir_input_test passed: %u checks,%u complete canonical key oracles;actual checked pipeline and fresh full IR/AST/diagnostics,negative entity and lexical/domain/identity guards,bounded queries,real allocation failures and borrowed key ownership,held owners\n",checks,keyOracles);return 0;}
 #else
 int main(void){puts("analysis_ir_input_test passed: legacy retains original full keys");return 0;}
 #endif
