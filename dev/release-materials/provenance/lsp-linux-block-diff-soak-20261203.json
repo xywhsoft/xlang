@@ -1,0 +1,85 @@
+{
+  "scope": "Full Linux protocol and workspace acceptance, followed by the existing mixed editor soak",
+  "version": "0.136",
+  "platform": "linux_x64",
+  "status": "soak-failed",
+  "protocolGroups": 52,
+  "previousQualifiedRuntimeKept": true,
+  "qualification": {
+    "path": "/var/tmp/xlang-lsp-0213-linux-block-release/qualification.json",
+    "sha256": "d9699eceea0ff85c464b2a4bab0c9e951c6f3536bf277823e0d193c8826c02a3",
+    "bytes": 51882
+  },
+  "workspace": {
+    "path": "/var/tmp/xlang-lsp-0213-linux-block-release/workspace/result.json",
+    "sha256": "9ec79063f42026cf7b43bcd65990c996881372b1e941786e78f7875dc839894d",
+    "bytes": 344140
+  },
+  "hostCpuSample": {
+    "path": "/mnt/f/CodexTestData/xlang-lsp-0213-linux-block-release-20261203/windows-core-sample.json",
+    "sha256": "a7511c37f4ceae6ed0b4dc296dfd8d6038ffc1e86061c0ec753e822af4dd2351",
+    "bytes": 16999
+  },
+  "timeouts": {
+    "messageWaitSeconds": 20,
+    "sourceCheckRetrySeconds": 30
+  },
+  "editorSoak": {
+    "baseline": {
+      "result": {
+        "path": "/var/tmp/xlang-lsp-0213-linux-block-release/soak-baseline-1796300586848503093/result.json",
+        "sha256": "78da3dd99ab129a0d6ce7a264afff0dd09bce6f048c7bc02ec10446be5e9a1e0",
+        "bytes": 31578
+      },
+      "transcript": {
+        "path": "/var/tmp/xlang-lsp-0213-linux-block-release/soak-baseline-1796300586848503093/last-transcript.json",
+        "sha256": "a14f5ad2306a3360e3dc9e7296f739a975684ec45e5059c6d37ba1ec461a2e7e",
+        "bytes": 382319
+      },
+      "log": {
+        "path": "/var/tmp/xlang-lsp-0213-linux-block-release/logs/soak-baseline-1796300586848503093.log",
+        "sha256": "b93b197206b5ccfba67fa7641cf506b3981c9af79b4e038a5d52eb3d498db1cc",
+        "bytes": 1644
+      },
+      "serverSha256": "aed778eff91899d462d0dd2afee7363956ee4fd04b1b8e59714e04f6dbc892f7",
+      "expectedEpochs": 24,
+      "completedEpochs": 3,
+      "failedPhase": "comment",
+      "lastCheckId": 2247,
+      "lastCheckResponded": false,
+      "busyResponses": 0,
+      "shutdownReplied": true,
+      "exitCode": 0,
+      "elapsedSeconds": 117.47031576500001,
+      "reportedError": "Empty()"
+    },
+    "candidate": {
+      "result": {
+        "path": "/var/tmp/xlang-lsp-0213-linux-block-release/soak-candidate-probed/result.json",
+        "sha256": "637faa596d5c949c324acde3bae432c5060b9b93c54b2e3c37d6efcd81ce1643",
+        "bytes": 88241
+      },
+      "transcript": {
+        "path": "/var/tmp/xlang-lsp-0213-linux-block-release/soak-candidate-probed/last-transcript.json",
+        "sha256": "ad76c7654923e4a132b652166ecbe7e59b46b29f7a4ba3344ec3b72b556c57f4",
+        "bytes": 3262320
+      },
+      "log": {
+        "path": "/var/tmp/xlang-lsp-0213-linux-block-release/logs/soak-candidate-probed.log",
+        "sha256": "f139a48b04c939ef40f5e4536473a0a3331a27ce1ee06c5e92bec621316514d6",
+        "bytes": 2000
+      },
+      "serverSha256": "aee1328b13b76238b7c266630a9690ffb91c86adb880e042e724f6c765593608",
+      "expectedEpochs": 24,
+      "completedEpochs": 9,
+      "failedPhase": "literal",
+      "lastCheckId": 22682,
+      "lastCheckResponded": true,
+      "busyResponses": 7086,
+      "shutdownReplied": true,
+      "exitCode": 0,
+      "elapsedSeconds": 366.95511560700004,
+      "reportedError": "AssertionError({'jsonrpc': '2.0', 'id': 22682, 'error': {'code': -32001, 'message': 'A source check is still stopping; retry after its response.'}})"
+    }
+  }
+}
