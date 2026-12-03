@@ -1,0 +1,96 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "consistent_hash",
+  "status": "M2",
+  "rollback": {
+    "oomPoints": 4,
+    "retries": 4,
+    "mappingsCheckedPerFailure": 32,
+    "previousRetainedBytes": 32,
+    "newRetainedBytes": 0,
+    "unchangedAllocationCalls": true,
+    "windowsOld": {
+      "path": "F:/xlang-validation/consistent-hash-growth-20261203/windows.old.json",
+      "bytes": 402,
+      "sha256": "2d536d5715eefb9e4f999e761fdfa0f218b37e69213c33b0564a8cb03d40b6c6"
+    },
+    "windowsNew": {
+      "path": "F:/xlang-validation/consistent-hash-growth-20261203/windows.new.json",
+      "bytes": 205,
+      "sha256": "190b8ca884c5ad426acdd0982edd8ea608567373c10bcd8e2207f3356345ea78"
+    },
+    "linuxOldStdout": {
+      "path": "F:/xlang-validation/consistent-hash-growth-20261203/linux.old.stdout",
+      "bytes": 66,
+      "sha256": "d9893f0d95343ca042fa9001b5c5596dc7f1a0639b262a64bf326cfe2c5d73fd"
+    },
+    "linuxOldStderr": {
+      "path": "F:/xlang-validation/consistent-hash-growth-20261203/linux.old.stderr",
+      "bytes": 226,
+      "sha256": "3f6bcf77ff2d7042e59b943476cee63b1aabefed6982a45e1c8d1ac962481de2"
+    }
+  },
+  "windows": {
+    "installed": true,
+    "phases": 54,
+    "matches": 51,
+    "report": {
+      "path": "F:\\xlang-validation\\consistent-hash-growth-20261203\\windows\\build\\test\\consistent_hash_guard\\run_5f812f9853ce42fc9e76a210e33b2df7.json",
+      "bytes": 68603,
+      "sha256": "0b1b9f800ddb8ea3665f75954ec6d2567da31f3b3c1047f46d909fb9c2a4b1cf"
+    },
+    "installedExamplesPassed": true
+  },
+  "linux": {
+    "installed": false,
+    "phases": 53,
+    "matches": 50,
+    "nativeFilesystem": true,
+    "asanUbsan": true,
+    "log": {
+      "path": "F:/xlang-validation/consistent-hash-growth-20261203/linux.gate.log",
+      "bytes": 4529,
+      "sha256": "d08a62e84653ddc5455a922196dfc148520b254ab0669311b1508b2a55705698"
+    },
+    "phasesLog": {
+      "path": "F:/xlang-validation/consistent-hash-growth-20261203/linux.phases.tsv",
+      "bytes": 939,
+      "sha256": "c1ab4ff0a66fb227f81d949195fe61fc24a02c382e96af69cb906e1d568642b6"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/consistent-hash-growth-20261203/linux.gate.inputs.sha256",
+      "bytes": 4210,
+      "sha256": "594e8c7dec9f9ba749e0d2806be9fc9290562ec848a7693a8245aca852f8631d"
+    },
+    "tools": {
+      "path": "F:/xlang-validation/consistent-hash-growth-20261203/linux.tools.sha256",
+      "bytes": 186,
+      "sha256": "410ba380b35dc0a201a905646b47839c055acd90fc4f817dd6397126498e11c0"
+    }
+  },
+  "publicApiAbiChanged": false,
+  "ideChanged": false,
+  "ideEntries": 10,
+  "mainlineModified": false,
+  "offlineSite": {
+    "path": "F:/xlang-validation/consistent-hash-growth-20261203/site/extlibs/consistent_hash.html",
+    "bytes": 3840,
+    "sha256": "27b5928ea80d7690db9d0a75e246d3215e1921a0f12993726917cbd54c28a8bf"
+  },
+  "externalPublishPerformed": false,
+  "recovery": {
+    "patch": {
+      "path": "dev\\extlibs\\consistent_hash\\dual-growth-20261203\\package.patch",
+      "bytes": 24338,
+      "sha256": "c71b89baea971c7b8fdab0c264e34b8e224876fcd33dadc823dbd45994a7746a"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/consistent-hash-growth-20261203/consistent-hash-release-source.zip",
+      "bytes": 33488,
+      "sha256": "f1f0d3438b803538e3e8c8f4a70ff8fdfa220dffa59a9357445b8204e55fd026"
+    },
+    "replayExact": true,
+    "archiveExact": true
+  }
+}

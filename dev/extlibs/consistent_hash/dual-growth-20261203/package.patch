@@ -1,0 +1,301 @@
+diff --git a/extlibs/consistent_hash/consistent_hash_native.c b/extlibs/consistent_hash/consistent_hash_native.c
+--- a/extlibs/consistent_hash/consistent_hash_native.c
++++ b/extlibs/consistent_hash/consistent_hash_native.c
+@@ -99 +99 @@ int64_t xchash_add_node(void* handle, const char* name)
+-    char** grown_nodes;
++    char** grown_nodes = NULL;
+@@ -103 +103 @@ int64_t xchash_add_node(void* handle, const char* name)
+-    size_t i, j, write, needed, capacity, name_size;
++    size_t i, j, write, needed, capacity, name_size, node_capacity = 0;
+@@ -132,2 +132,3 @@ int64_t xchash_add_node(void* handle, const char* name)
+-        capacity = ring->node_capacity == 0u ? 4u : ring->node_capacity * 2u;
+-        grown_nodes = (char**)xrtRealloc(ring->nodes, capacity * sizeof(char*));
++        /* 虚拟节点表可能还要扩容。先保留旧表，失败时连容量也能回滚。 */
++        node_capacity = ring->node_capacity == 0u ? 4u : ring->node_capacity * 2u;
++        grown_nodes = (char**)xrtMalloc(node_capacity * sizeof(*grown_nodes));
+@@ -135,2 +135,0 @@ int64_t xchash_add_node(void* handle, const char* name)
+-        ring->nodes = grown_nodes;
+-        ring->node_capacity = capacity;
+@@ -148,0 +148,7 @@ int64_t xchash_add_node(void* handle, const char* name)
++    if (grown_nodes != NULL) {
++        if (ring->node_count != 0u)
++            memcpy(grown_nodes, ring->nodes, ring->node_count * sizeof(*grown_nodes));
++        xrtFree(ring->nodes);
++        ring->nodes = grown_nodes;
++        ring->node_capacity = node_capacity;
++    }
+@@ -165,0 +172 @@ fail_name:
++    xrtFree(grown_nodes);
+diff --git a/extlibs/consistent_hash/docs/site.html b/extlibs/consistent_hash/docs/site.html
+--- a/extlibs/consistent_hash/docs/site.html
++++ b/extlibs/consistent_hash/docs/site.html
+@@ -21 +21 @@
+-    <p>复用 XRT 64 位哈希和互斥锁；C/XL 边界、并发及 Linux sanitizer 已通过。当前 Windows 公开范例 AOT 可运行，顶层对象边界 EXE 仍在退出期失败。</p>
++    <p>复用 XRT 64 位哈希和互斥锁。添加节点如果需要同时扩充两张表，任一步分配失败都保留原映射与容量。双语范例从四节点扩到五节点，并验证删除新增节点后原有分派恢复。顶层对象边界 EXE 仍在退出期失败。</p>
+diff --git a/extlibs/consistent_hash/examples/routing_changes_c.c b/extlibs/consistent_hash/examples/routing_changes_c.c
+--- a/extlibs/consistent_hash/examples/routing_changes_c.c
++++ b/extlibs/consistent_hash/examples/routing_changes_c.c
+@@ -9,0 +10 @@ int main(void) {
++    const char *nodes[] = {"east", "west", "north", "south"};
+@@ -13 +14,3 @@ int main(void) {
+-    CHECK(ring != NULL && xchash_add_node(ring, "east") && xchash_add_node(ring, "west"));
++    CHECK(ring != NULL);
++    for (size_t n = 0; n < sizeof(nodes) / sizeof(*nodes); ++n)
++        CHECK(xchash_add_node(ring, nodes[n]));
+@@ -18,0 +22 @@ int main(void) {
++    /* 第五个节点同时扩充物理节点索引和虚拟节点环。 */
+@@ -20 +24 @@ int main(void) {
+-    CHECK(xchash_node_count(ring) == 3 && xchash_vnode_count(ring) == 192);
++    CHECK(xchash_node_count(ring) == 5 && xchash_vnode_count(ring) == 320);
+@@ -42 +46,3 @@ int main(void) {
+-    CHECK(held != NULL && xchash_remove_node(ring, "east") && xchash_remove_node(ring, "west"));
++    CHECK(held != NULL);
++    for (size_t n = 0; n < sizeof(nodes) / sizeof(*nodes); ++n)
++        CHECK(xchash_remove_node(ring, nodes[n]));
+@@ -47 +53,2 @@ int main(void) {
+-    CHECK(strcmp(held, "east") == 0 || strcmp(held, "west") == 0);
++    CHECK(strcmp(held, "east") == 0 || strcmp(held, "west") == 0 ||
++        strcmp(held, "north") == 0 || strcmp(held, "south") == 0);
+diff --git a/extlibs/consistent_hash/examples/routing_changes.expected.txt b/extlibs/consistent_hash/examples/routing_changes.expected.txt
+--- a/extlibs/consistent_hash/examples/routing_changes.expected.txt
++++ b/extlibs/consistent_hash/examples/routing_changes.expected.txt
+@@ -1,2 +1,2 @@
+-nodes: 3
+-moved: 46
++nodes: 5
++moved: 25
+diff --git a/extlibs/consistent_hash/examples/routing_changes.xl b/extlibs/consistent_hash/examples/routing_changes.xl
+--- a/extlibs/consistent_hash/examples/routing_changes.xl
++++ b/extlibs/consistent_hash/examples/routing_changes.xl
+@@ -6,2 +6,3 @@ func main(...) as int
+-    ring.addNode("east")
+-    ring.addNode("west")
++    for node in ["east", "west", "north", "south"]
++        ring.addNode(node)
++    end
+@@ -11,0 +13 @@ func main(...) as int
++    // 第五个节点同时扩充物理节点索引和虚拟节点环。
+@@ -14 +16 @@ func main(...) as int
+-    assert ring.nodeCount == 3 and ring.vnodeCount == 192
++    assert ring.nodeCount == 5 and ring.vnodeCount == 320
+@@ -32,2 +34,3 @@ func main(...) as int
+-    ring.removeNode("east")
+-    ring.removeNode("west")
++    for node in ["east", "west", "north", "south"]
++        ring.removeNode(node)
++    end
+@@ -36 +39 @@ func main(...) as int
+-    assert held == "east" or held == "west"
++    assert held == "east" or held == "west" or held == "north" or held == "south"
+diff --git a/extlibs/consistent_hash/README.md b/extlibs/consistent_hash/README.md
+--- a/extlibs/consistent_hash/README.md
++++ b/extlibs/consistent_hash/README.md
+@@ -2,0 +3,15 @@
++## 双表扩容回滚
++
++一次添加若同时扩充物理节点表和虚拟节点环，先准备物理节点的新空间，
++再扩环；两项都成功，才以现有节点填充新表并提交。内存不足时旧环
++仍可查询与重试，失败不再保留较大的物理节点表。分配调用数不变；
++双表一起扩容时，旧物理节点表保留到环扩容成功，增加该表大小的临时
++重叠。失败不复制旧表中的指针。
++
++`test/test_consistent_hash.c` 在第四到第五个节点的增长点，逐项比较
++四次真实 OOM 前后的存活内存、诊断计数与 32 项映射；再确认同一环
++能立即重试。更新后的 `routing_changes` 双语例同样从四节点扩到五
++节点，128 个键有 25 个迁到新节点，删除后恢复。当前平台门禁位于
++`release/win_x64/extlibs/consistent_hash/test/check.ps1` 和
++`release/linux_x64/extlibs/consistent_hash/test/check.sh`。
++
+diff --git a/extlibs/consistent_hash/test/check.ps1 b/extlibs/consistent_hash/test/check.ps1
+--- a/extlibs/consistent_hash/test/check.ps1
++++ b/extlibs/consistent_hash/test/check.ps1
+@@ -5 +5 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
+@@ -9 +9 @@ $work = Join-Path $parent ('run_' + [guid]::NewGuid().ToString('N'))
+-$xl = Join-Path $root 'release/xl.exe'
++$xl = Join-Path $root 'release/win_x64/xl.exe'
+@@ -18,2 +18,2 @@ $failure = ''
+-$flags = @('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/extlibs/consistent_hash')
+-$environment = @{XLANG_PACKAGE_PATH=(Join-Path $root 'release/extlibs')}
++$flags = @('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/win_x64/extlibs/consistent_hash')
++$environment = @{XLANG_PACKAGE_PATH=(Join-Path $root 'release/win_x64/extlibs')}
+@@ -22,4 +22,4 @@ function InputPaths {
+-    Get-ChildItem -LiteralPath (Join-Path $root 'release/extlibs/consistent_hash') -Recurse -File | ForEach-Object FullName
+-    Get-ChildItem -LiteralPath (Join-Path $root 'release/include') -Recurse -File | ForEach-Object FullName
+-    foreach ($path in @('release/xl.exe','release/xl.dll','release/xlc.dll','lib/xrt/xrt.h','lib/xruntime/xruntime.h',
+-        'test/cases/extlib_consistent_hash.xl','release/examples/extlibs/consistent_hash.xl',
++    Get-ChildItem -LiteralPath (Join-Path $root 'release/win_x64/extlibs/consistent_hash') -Recurse -File | ForEach-Object FullName
++    Get-ChildItem -LiteralPath (Join-Path $root 'release/win_x64/include') -Recurse -File | ForEach-Object FullName
++    foreach ($path in @('release/win_x64/xl.exe','release/win_x64/xl.dll','release/win_x64/xlc.dll','lib/xrt/xrt.h','lib/xruntime/xruntime.h',
++        'test/cases/extlib_consistent_hash.xl','release/win_x64/examples/extlibs/algo/consistent_hash.xl',
+@@ -59 +59 @@ try {
+-    $manifest = Get-Content -LiteralPath 'release/extlibs/consistent_hash/xlang.package.json' -Raw | ConvertFrom-Json
++    $manifest = Get-Content -LiteralPath 'release/win_x64/extlibs/consistent_hash/xlang.package.json' -Raw | ConvertFrom-Json
+@@ -61,2 +61,2 @@ try {
+-    $null = Run 'manifest native syntax' $gcc ($flags + $modules + @('-fsyntax-only','release/extlibs/consistent_hash/consistent_hash_native.c'))
+-    $null = Run 'public header' $gcc ($flags + @('-x','c','-fsyntax-only','release/extlibs/consistent_hash/include/consistent_hash_native.h'))
++    $null = Run 'manifest native syntax' $gcc ($flags + $modules + @('-fsyntax-only','release/win_x64/extlibs/consistent_hash/consistent_hash_native.c'))
++    $null = Run 'public header' $gcc ($flags + @('-x','c','-fsyntax-only','release/win_x64/extlibs/consistent_hash/include/consistent_hash_native.h'))
+@@ -65,2 +65,2 @@ try {
+-    $null = Run 'XRT compile' $gcc ($flags + @('-c','release/extlibs/consistent_hash/test/xrt_runtime.c','-o',$runtime))
+-    $null = Run 'native compile' $gcc ($flags + @('-c','release/extlibs/consistent_hash/consistent_hash_native.c','-o',$native))
++    $null = Run 'XRT compile' $gcc ($flags + @('-c','release/win_x64/extlibs/consistent_hash/test/xrt_runtime.c','-o',$runtime))
++    $null = Run 'native compile' $gcc ($flags + @('-c','release/win_x64/extlibs/consistent_hash/consistent_hash_native.c','-o',$native))
+@@ -69 +69 @@ try {
+-        $null = Run "$name compile" $gcc ($flags + @("release/extlibs/consistent_hash/test/$name.c",$runtime,$native,'-lm','-o',$binary))
++        $null = Run "$name compile" $gcc ($flags + @("release/win_x64/extlibs/consistent_hash/test/$name.c",$runtime,$native,'-lm','-o',$binary))
+@@ -72,5 +72,5 @@ try {
+-    $null = Run 'C budgets direct' $xl @('run','release/extlibs/consistent_hash/test/owned_budgets_c.c')
+-    foreach ($source in @('test/cases/extlib_consistent_hash.xl','release/extlibs/consistent_hash/test/boundaries.xl',
+-        'release/extlibs/consistent_hash/test/allocations.xl','release/extlibs/consistent_hash/test/layout.xl',
+-        'release/extlibs/consistent_hash/test/owned_budgets.xl','release/extlibs/consistent_hash/test/owned_probe.xl',
+-        'release/extlibs/consistent_hash/test/owned_lifetime.xl')) {
++    $null = Run 'C budgets direct' $xl @('run','release/win_x64/extlibs/consistent_hash/test/owned_budgets_c.c')
++    foreach ($source in @('test/cases/extlib_consistent_hash.xl','release/win_x64/extlibs/consistent_hash/test/boundaries.xl',
++        'release/win_x64/extlibs/consistent_hash/test/allocations.xl','release/win_x64/extlibs/consistent_hash/test/layout.xl',
++        'release/win_x64/extlibs/consistent_hash/test/owned_budgets.xl','release/win_x64/extlibs/consistent_hash/test/owned_probe.xl',
++        'release/win_x64/extlibs/consistent_hash/test/owned_lifetime.xl')) {
+@@ -79 +79 @@ try {
+-    $null = Run 'private native entry' $xl @('check','release/extlibs/consistent_hash/test/private_native.xl') 1
++    $null = Run 'private native entry' $xl @('check','release/win_x64/extlibs/consistent_hash/test/private_native.xl') 1
+@@ -85 +85 @@ try {
+-    $null = Run 'whole binding cgen' $xl @('cgen','release/extlibs/consistent_hash/test/owned_probe.xl','--emit',$module)
++    $null = Run 'whole binding cgen' $xl @('cgen','release/win_x64/extlibs/consistent_hash/test/owned_probe.xl','--emit',$module)
+@@ -89 +89 @@ try {
+-    $sourceText = [IO.File]::ReadAllText((Join-Path $root 'release/extlibs/consistent_hash/src/consistent_hash.xl'))
++    $sourceText = [IO.File]::ReadAllText((Join-Path $root 'release/win_x64/extlibs/consistent_hash/src/consistent_hash.xl'))
+@@ -97,2 +97,2 @@ try {
+-    foreach ($pair in @(@('release/extlibs/consistent_hash/examples/consistent_hash_c.c','release/examples/extlibs/consistent_hash.xl','release/extlibs/consistent_hash/examples/consistent_hash.expected.txt'),
+-        @('release/extlibs/consistent_hash/examples/routing_changes_c.c','release/extlibs/consistent_hash/examples/routing_changes.xl','release/extlibs/consistent_hash/examples/routing_changes.expected.txt'))) {
++    foreach ($pair in @(@('release/win_x64/extlibs/consistent_hash/examples/consistent_hash_c.c','release/win_x64/examples/extlibs/algo/consistent_hash.xl','release/win_x64/extlibs/consistent_hash/examples/consistent_hash.expected.txt'),
++        @('release/win_x64/extlibs/consistent_hash/examples/routing_changes_c.c','release/win_x64/extlibs/consistent_hash/examples/routing_changes.xl','release/win_x64/extlibs/consistent_hash/examples/routing_changes.expected.txt'))) {
+@@ -106,5 +106,5 @@ try {
+-        foreach ($source in @('test/cases/extlib_consistent_hash.xl','release/extlibs/consistent_hash/test/owned_budgets.xl',
+-            'release/extlibs/consistent_hash/test/owned_probe.xl','release/extlibs/consistent_hash/test/owned_lifetime.xl',
+-            'release/extlibs/consistent_hash/test/owned_budgets_c.c','release/examples/extlibs/consistent_hash.xl',
+-            'release/extlibs/consistent_hash/examples/consistent_hash_c.c','release/extlibs/consistent_hash/examples/routing_changes.xl',
+-            'release/extlibs/consistent_hash/examples/routing_changes_c.c')) {
++        foreach ($source in @('test/cases/extlib_consistent_hash.xl','release/win_x64/extlibs/consistent_hash/test/owned_budgets.xl',
++            'release/win_x64/extlibs/consistent_hash/test/owned_probe.xl','release/win_x64/extlibs/consistent_hash/test/owned_lifetime.xl',
++            'release/win_x64/extlibs/consistent_hash/test/owned_budgets_c.c','release/win_x64/examples/extlibs/algo/consistent_hash.xl',
++            'release/win_x64/extlibs/consistent_hash/examples/consistent_hash_c.c','release/win_x64/extlibs/consistent_hash/examples/routing_changes.xl',
++            'release/win_x64/extlibs/consistent_hash/examples/routing_changes_c.c')) {
+@@ -114,3 +114,3 @@ try {
+-            if ($source -match '/routing_changes') { Golden $output 'release/extlibs/consistent_hash/examples/routing_changes.expected.txt' }
+-            elseif ($source -in @('release/examples/extlibs/consistent_hash.xl','release/extlibs/consistent_hash/examples/consistent_hash_c.c')) {
+-                Golden $output 'release/extlibs/consistent_hash/examples/consistent_hash.expected.txt'
++            if ($source -match '/routing_changes') { Golden $output 'release/win_x64/extlibs/consistent_hash/examples/routing_changes.expected.txt' }
++            elseif ($source -in @('release/win_x64/examples/extlibs/algo/consistent_hash.xl','release/win_x64/extlibs/consistent_hash/examples/consistent_hash_c.c')) {
++                Golden $output 'release/win_x64/extlibs/consistent_hash/examples/consistent_hash.expected.txt'
+@@ -124 +124 @@ try {
+-                $null = Run "original $name build" $xl @('build',"release/extlibs/consistent_hash/test/$name.xl",'-o',$binary)
++                $null = Run "original $name build" $xl @('build',"release/win_x64/extlibs/consistent_hash/test/$name.xl",'-o',$binary)
+diff --git a/extlibs/consistent_hash/test/check.sh b/extlibs/consistent_hash/test/check.sh
+--- a/extlibs/consistent_hash/test/check.sh
++++ b/extlibs/consistent_hash/test/check.sh
+@@ -4 +4 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -43,3 +43,3 @@ mapfile -d '' inputs < <(
+-    { find release/extlibs/consistent_hash release/include -type f -print0
+-      printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so \
+-          test/cases/extlib_consistent_hash.xl release/examples/extlibs/consistent_hash.xl
++    { find release/linux_x64/extlibs/consistent_hash release/linux_x64/include -type f -print0
++      printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so \
++          test/cases/extlib_consistent_hash.xl release/linux_x64/examples/extlibs/algo/consistent_hash.xl
+@@ -52 +52 @@ trap cleanup EXIT
+-flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/extlibs/consistent_hash
++flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/linux_x64/extlibs/consistent_hash
+@@ -56 +56 @@ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+-xl=release/xl
++xl=release/linux_x64/xl
+@@ -58,3 +58,3 @@ run compiler-info timeout 120s "$cc" --version
+-run public-header timeout 120s "$cc" "${flags[@]}" -x c -fsyntax-only release/extlibs/consistent_hash/include/consistent_hash_native.h
+-run runtime-compile timeout 120s "$cc" "${flags[@]}" -c release/extlibs/consistent_hash/test/xrt_runtime.c -o "$work/runtime.o"
+-run native-compile timeout 120s "$cc" "${flags[@]}" -c release/extlibs/consistent_hash/consistent_hash_native.c -o "$work/native.o"
++run public-header timeout 120s "$cc" "${flags[@]}" -x c -fsyntax-only release/linux_x64/extlibs/consistent_hash/include/consistent_hash_native.h
++run runtime-compile timeout 120s "$cc" "${flags[@]}" -c release/linux_x64/extlibs/consistent_hash/test/xrt_runtime.c -o "$work/runtime.o"
++run native-compile timeout 120s "$cc" "${flags[@]}" -c release/linux_x64/extlibs/consistent_hash/consistent_hash_native.c -o "$work/native.o"
+@@ -62 +62 @@ for name in test_consistent_hash test_threads owned_budgets_c; do
+-    run "$name-compile" timeout 120s "$cc" "${flags[@]}" "release/extlibs/consistent_hash/test/$name.c" \
++    run "$name-compile" timeout 120s "$cc" "${flags[@]}" "release/linux_x64/extlibs/consistent_hash/test/$name.c" \
+@@ -66 +66 @@ done
+-run c-budgets-direct timeout 90s "$xl" run release/extlibs/consistent_hash/test/owned_budgets_c.c
++run c-budgets-direct timeout 90s "$xl" run release/linux_x64/extlibs/consistent_hash/test/owned_budgets_c.c
+@@ -68 +68 @@ for name in central boundaries allocations layout owned_budgets owned_probe owne
+-    source="release/extlibs/consistent_hash/test/$name.xl"
++    source="release/linux_x64/extlibs/consistent_hash/test/$name.xl"
+@@ -73 +73 @@ status=0
+-run private-native timeout 90s "$xl" check release/extlibs/consistent_hash/test/private_native.xl || status=$?
++run private-native timeout 90s "$xl" check release/linux_x64/extlibs/consistent_hash/test/private_native.xl || status=$?
+@@ -80 +80 @@ grep -Fq access "$work/private-native.txt"
+-run binding-cgen timeout 90s "$xl" cgen release/extlibs/consistent_hash/test/owned_probe.xl --emit "$work/module.c"
++run binding-cgen timeout 90s "$xl" cgen release/linux_x64/extlibs/consistent_hash/test/owned_probe.xl --emit "$work/module.c"
+@@ -89 +89 @@ grep -E '^extern .*xchash_[a-z_]+\(' "$work/module.c" | sort -u > "$work/decls.t
+-grep -oE 'extern "xchash_[a-z_]+"' release/extlibs/consistent_hash/src/consistent_hash.xl | cut -d '"' -f 2 | sort -u > "$work/expected-symbols.txt"
++grep -oE 'extern "xchash_[a-z_]+"' release/linux_x64/extlibs/consistent_hash/src/consistent_hash.xl | cut -d '"' -f 2 | sort -u > "$work/expected-symbols.txt"
+@@ -97,3 +97,3 @@ for name in basic routing_changes; do
+-    c_source=release/extlibs/consistent_hash/examples/consistent_hash_c.c
+-    xl_source=release/examples/extlibs/consistent_hash.xl
+-    golden=release/extlibs/consistent_hash/examples/consistent_hash.expected.txt
++    c_source=release/linux_x64/extlibs/consistent_hash/examples/consistent_hash_c.c
++    xl_source=release/linux_x64/examples/extlibs/algo/consistent_hash.xl
++    golden=release/linux_x64/extlibs/consistent_hash/examples/consistent_hash.expected.txt
+@@ -101,3 +101,3 @@ for name in basic routing_changes; do
+-        c_source=release/extlibs/consistent_hash/examples/routing_changes_c.c
+-        xl_source=release/extlibs/consistent_hash/examples/routing_changes.xl
+-        golden=release/extlibs/consistent_hash/examples/routing_changes.expected.txt
++        c_source=release/linux_x64/extlibs/consistent_hash/examples/routing_changes_c.c
++        xl_source=release/linux_x64/extlibs/consistent_hash/examples/routing_changes.xl
++        golden=release/linux_x64/extlibs/consistent_hash/examples/routing_changes.expected.txt
+@@ -113,5 +113,5 @@ done
+-sources=(test/cases/extlib_consistent_hash.xl release/extlibs/consistent_hash/test/owned_budgets.xl
+-    release/extlibs/consistent_hash/test/owned_probe.xl release/extlibs/consistent_hash/test/owned_lifetime.xl
+-    release/extlibs/consistent_hash/test/owned_budgets_c.c release/examples/extlibs/consistent_hash.xl
+-    release/extlibs/consistent_hash/examples/consistent_hash_c.c release/extlibs/consistent_hash/examples/routing_changes.xl
+-    release/extlibs/consistent_hash/examples/routing_changes_c.c)
++sources=(test/cases/extlib_consistent_hash.xl release/linux_x64/extlibs/consistent_hash/test/owned_budgets.xl
++    release/linux_x64/extlibs/consistent_hash/test/owned_probe.xl release/linux_x64/extlibs/consistent_hash/test/owned_lifetime.xl
++    release/linux_x64/extlibs/consistent_hash/test/owned_budgets_c.c release/linux_x64/examples/extlibs/algo/consistent_hash.xl
++    release/linux_x64/extlibs/consistent_hash/examples/consistent_hash_c.c release/linux_x64/extlibs/consistent_hash/examples/routing_changes.xl
++    release/linux_x64/extlibs/consistent_hash/examples/routing_changes_c.c)
+@@ -123,3 +123,3 @@ for index in "${!sources[@]}"; do
+-        golden release/extlibs/consistent_hash/examples/routing_changes.expected.txt "$work/aot-$index-run.stdout"
+-    elif [[ $source == release/examples/extlibs/consistent_hash.xl || $source == */examples/consistent_hash_c.c ]]; then
+-        golden release/extlibs/consistent_hash/examples/consistent_hash.expected.txt "$work/aot-$index-run.stdout"
++        golden release/linux_x64/extlibs/consistent_hash/examples/routing_changes.expected.txt "$work/aot-$index-run.stdout"
++    elif [[ $source == release/linux_x64/examples/extlibs/algo/consistent_hash.xl || $source == */examples/consistent_hash_c.c ]]; then
++        golden release/linux_x64/extlibs/consistent_hash/examples/consistent_hash.expected.txt "$work/aot-$index-run.stdout"
+@@ -131 +131 @@ for name in boundaries allocations layout; do
+-    if run "$name-global-build" timeout 120s "$xl" build "release/extlibs/consistent_hash/test/$name.xl" -o "$work/global-$name"; then
++    if run "$name-global-build" timeout 120s "$xl" build "release/linux_x64/extlibs/consistent_hash/test/$name.xl" -o "$work/global-$name"; then
+diff --git a/extlibs/consistent_hash/test/test_consistent_hash.c b/extlibs/consistent_hash/test/test_consistent_hash.c
+--- a/extlibs/consistent_hash/test/test_consistent_hash.c
++++ b/extlibs/consistent_hash/test/test_consistent_hash.c
+@@ -83 +83 @@ static int test_dual_growth_failure(void)
+-    unsigned failure, rejected = 0u, succeeded = 0u;
++    unsigned failure, rejected = 0u, succeeded = 0u, changed = 0u;
+@@ -90,0 +91 @@ static int test_dual_growth_failure(void)
++        xmemdebugsnapshot before, after;
+@@ -100 +101,2 @@ static int test_dual_growth_failure(void)
+-        CHECK(xrtMemDebugFailAfter(failure));
++        xrtMemDebugSnapshot(&before);
++        CHECK(before.Enabled && xrtMemDebugFailAfter(failure));
+@@ -106,0 +109,12 @@ static int test_dual_growth_failure(void)
++            xrtClearError();
++            xrtMemDebugSnapshot(&after);
++            if (before.LiveBytes != after.LiveBytes || before.LiveCount != after.LiveCount ||
++                before.InvalidFreeCount != after.InvalidFreeCount ||
++                before.DoubleFreeCount != after.DoubleFreeCount ||
++                before.OverflowCount != after.OverflowCount ||
++                before.UnderflowCount != after.UnderflowCount ||
++                before.UseAfterFreeCount != after.UseAfterFreeCount) {
++                fprintf(stderr, "consistent_hash growth budget %u: live bytes %llu -> %llu\n",
++                    failure, (unsigned long long)before.LiveBytes, (unsigned long long)after.LiveBytes);
++                ++changed;
++            }
+@@ -126 +140,2 @@ static int test_dual_growth_failure(void)
+-    CHECK(rejected >= 3u && succeeded > 0u);
++    printf("consistent_hash dual growth: %u OOM, %u successes, %u memory changes\n", rejected, succeeded, changed);
++    CHECK(rejected == 4u && succeeded == 4u && changed == 0u);
