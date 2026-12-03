@@ -30,6 +30,7 @@ def main():
                         help='Runtime-loadable MariaDB Connector/C authentication plugin')
     parser.add_argument('--notice', type=Path, action='append', required=True)
     parser.add_argument('--native-version', required=True)
+    parser.add_argument('--package-version', default='2.0.0')
     args = parser.parse_args()
     if args.plugin and args.name != 'mysql':
         parser.error('--plugin applies to mysql')
@@ -95,7 +96,7 @@ def main():
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
     manifest = {
-        'format': 'xlang-package-1', 'name': args.name, 'version': '2.0.0',
+        'format': 'xlang-package-1', 'name': args.name, 'version': args.package_version,
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': [f'src/{args.name}.xl'], 'xrtModules': []},
         'coverage': {'mode': 'suite', 'tests': ['test/integration.xl']},

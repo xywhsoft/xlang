@@ -1,23 +1,59 @@
 import webview
 
 func main(...)
+    webview.Version version = webview.version()
+    assert(version.major == 0 and version.minor == 12 and version.patch == 0)
+    assert(version.number == "0.12.0")
+    assert(webview.succeeded(webview.WEBVIEW_ERROR_NOT_FOUND))
+    assert(webview.failed(webview.WEBVIEW_ERROR_INVALID_STATE))
+
     webview.Window window = webview.Window()
+    assert(window.nativeWindow() != null)
+    assert(window.nativeHandle(webview.WEBVIEW_NATIVE_HANDLE_KIND_UI_WINDOW) == window.nativeWindow())
+    assert(window.nativeHandle(webview.WEBVIEW_NATIVE_HANDLE_KIND_UI_WIDGET) != null)
+    assert(window.nativeHandle(webview.WEBVIEW_NATIVE_HANDLE_KIND_BROWSER_CONTROLLER) != null)
     int messages = 0
+    int dispatched = 0
+    window.dispatch(func()
+        dispatched += 1
+    end)
+    window.bind("retired", func(string id, string json)
+        messages = -100
+    end)
+    assert(window.unbind("retired"))
+    assert(not window.unbind("retired"))
     window.init("window.initializedByHost = 7")
-    window.html("<script>async function check(){if(!window.host){setTimeout(check,25);return;} let value=await host(window.initializedByHost); await host(value.answer);} check()</script>")
-    window.runWith("host", func(string id, string json)
+    window.bind("host", func(string id, string json)
         messages += 1
-        if json == "[7]" then
-            window.reply(id, "{\"answer\":42}")
-        else
-            if json != "[42]" then messages = -99 end
-            window.reply(id)
-            window.stop()
-        end
+        if json != "[7]" or not window.unbind("host") then messages = -10 end
+        window.reply(id, "{\"answer\":42}")
+    end)
+    bool duplicate = false
+    try
+        window.bind("host", func(string id, string json)
+            messages = -100
+        end)
+    catch RuntimeError error
+        duplicate = true
+    end
+    assert(duplicate)
+    window.bind("finish", func(string id, string json)
+        messages += 1
+        if json != "[42]" then messages = -99 end
+        window.replyStatus(id, 0)
+        window.stop()
+    end)
+    window.html("<script>async function check(){if(!window.host||!window.finish){setTimeout(check,25);return;} let value=await host(window.initializedByHost); await finish(value.answer);} check()</script>")
+    window.run()
+    assert(not window.unbind("host"))
+    assert(window.unbind("finish"))
+    window.dispatch(func()
+        dispatched = -100
     end)
     window.close()
     window.close()
     assert(messages == 2)
+    assert(dispatched == 1)
     bool closed = false
     try
         window.title("closed")

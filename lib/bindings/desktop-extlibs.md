@@ -55,6 +55,8 @@ Sciter qualification engines. C++ compilation uses `--cxx`.
   C++17, `-shared -fPIC -DWEBVIEW_BUILD_SHARED -Wl,-soname,libwebview.so`,
   the upstream `core/include` directory, and the cflags and libraries from
   `pkg-config --cflags --libs gtk+-3.0 webkit2gtk-4.1`.
+  On both platforms, add the matched xlang runtime `include/` directory with
+  `--headers` for the native callback ownership declaration.
 
 Validate both fixture programs for each package with
 `python tools/check_native_extlib.py NAME --cli <release CLI> --package-root <staging root>`.
