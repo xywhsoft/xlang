@@ -1,0 +1,25 @@
+// xl run examples/learn/extlibs/glad/01_open_an_opengl_core_context.xl
+// 需要 GLAD 2.0.0 和可用的 OpenGL 3.3 桌面环境。窗口设为隐藏。
+// 预期输出 true 和 true，表示版本至少为 3.3 且有渲染器名称。
+// 练习：把最后一行改为校验编码值 major * 10000 + minor == version，预期仍为 true。
+// 追加 -- --show 可查看实际版本与渲染器。
+
+import glad
+
+func main(...) as int
+    glad.Context view = glad.Context(48, 48, "GLAD lesson", false)
+    try
+        int version = view.version()
+        int major = int(version / 10000)
+        int minor = version % 10000
+        println(major > 3 or (major == 3 and minor >= 3))
+        println(view.renderer() != "")
+        if arg.length > 1 and arg[1] == "--show" then
+            println(string(major) + "." + string(minor))
+            println(view.renderer())
+        end
+    finally
+        view.close()
+    end
+    return 0
+end

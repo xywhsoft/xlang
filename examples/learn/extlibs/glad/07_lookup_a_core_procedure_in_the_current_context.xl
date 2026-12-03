@@ -1,0 +1,19 @@
+// xl run examples/learn/extlibs/glad/07_lookup_a_core_procedure_in_the_current_context.xl
+// 需要 GLAD 2.0.0 和可用的 OpenGL 3.3 桌面环境。窗口设为隐藏。
+// 预期输出 true，表示能取得 glCreateShader 的指针。
+// 练习：改为查询 glClear，预期仍输出 true。
+
+import glad
+
+func main(...) as int
+    glad.Context view = glad.Context(48, 48, "GLAD lesson", false)
+    try
+        view.makeCurrent()
+        // 指针用于匹配签名的 FFI；只检查取得的地址。
+        point createShader = view.procedure("glCreateShader")
+        println(createShader != null)
+    finally
+        view.close()
+    end
+    return 0
+end

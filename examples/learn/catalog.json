@@ -6007,28 +6007,134 @@
         }
       },
       {
-        "path": "extlibs/imgui/01_compare_forward_and_reverse_drag_area.xl",
-        "title": "用两种拖动方向得到同一矩形面积",
-        "stdout": "18\n18\n",
-        "platforms": [
-          "win_x64"
-        ],
+        "path": "extlibs/imgui/01_build_a_frame_with_text.xl",
+        "title": "生成一帧文字",
+        "stdout": "1.92.5\ntrue\n",
+        "stderr": "",
         "extension": {
           "name": "imgui",
-          "version": "1.0.0",
+          "version": "2.0.0",
           "abiVersion": "1"
         }
       },
       {
-        "path": "extlibs/imgui/02_clamp_an_opacity_setting.xl",
-        "title": "将透明度限制到合法范围",
-        "stdout": "0.00\n0.60\n1.00\n",
-        "platforms": [
-          "win_x64"
-        ],
+        "path": "extlibs/imgui/02_render_a_frame_without_windows.xl",
+        "title": "核对空帧的绘制统计",
+        "stdout": "0\n0\n0\n",
+        "stderr": "",
         "extension": {
           "name": "imgui",
-          "version": "1.0.0",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/imgui/03_submit_two_windows_to_one_frame.xl",
+        "title": "在同一帧中提交两个窗口",
+        "stdout": "true\n",
+        "stderr": "",
+        "extension": {
+          "name": "imgui",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/imgui/04_compare_geometry_after_changing_a_label.xl",
+        "title": "比较更换文字前后的绘制几何",
+        "stdout": "true\ntrue\n",
+        "stderr": "",
+        "extension": {
+          "name": "imgui",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/imgui/05_click_a_button_across_input_frames.xl",
+        "title": "跨帧按下和松开一个按钮",
+        "stdout": "false\nfalse\nfalse\ntrue\nfalse\n",
+        "stderr": "",
+        "extension": {
+          "name": "imgui",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/imgui/06_keep_application_state_between_frames.xl",
+        "title": "保存随帧更新的应用状态",
+        "stdout": "2\n",
+        "stderr": "",
+        "extension": {
+          "name": "imgui",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/imgui/07_borrow_draw_data_until_the_next_frame.xl",
+        "title": "在下一帧前借用绘制数据指针",
+        "stdout": "true\ntrue\n",
+        "stderr": "",
+        "extension": {
+          "name": "imgui",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/imgui/08_finish_a_window_before_rendering.xl",
+        "title": "补齐窗口配对后再渲染",
+        "stdout": "true\ntrue\n",
+        "stderr": "",
+        "extension": {
+          "name": "imgui",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/imgui/09_finish_a_frame_before_starting_another.xl",
+        "title": "完成当前帧后再开始下一帧",
+        "stdout": "true\n",
+        "stderr": "",
+        "extension": {
+          "name": "imgui",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/imgui/10_recover_from_an_invalid_frame_size.xl",
+        "title": "从无效视口尺寸恢复",
+        "stdout": "true\ntrue\n",
+        "stderr": "",
+        "extension": {
+          "name": "imgui",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/imgui/11_keep_draw_counters_from_two_contexts.xl",
+        "title": "保存两个上下文的绘制统计",
+        "stdout": "true\ntrue\ntrue\nfalse\n",
+        "stderr": "",
+        "extension": {
+          "name": "imgui",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/imgui/12_recover_after_text_with_a_nul_byte.xl",
+        "title": "拒绝零字节后继续绘制文字",
+        "stdout": "true\ntrue\n",
+        "stderr": "",
+        "extension": {
+          "name": "imgui",
+          "version": "2.0.0",
           "abiVersion": "1"
         }
       },
@@ -6085,30 +6191,124 @@
         }
       },
       {
-        "path": "extlibs/glad/01_calculate_interleaved_vertex_stride.xl",
-        "title": "计算交错顶点记录的字节宽度",
-        "stdout": "GL_FLOAT\nGL_UNSIGNED_BYTE\n16\n48\n",
-        "platforms": [
-          "win_x64"
-        ],
+        "path": "extlibs/glad/01_open_an_opengl_core_context.xl",
+        "title": "打开 OpenGL 3.3 核心上下文",
+        "stdout": "true\ntrue\n",
+        "stderr": "",
         "extension": {
           "name": "glad",
-          "version": "1.0.0",
+          "version": "2.0.0",
           "abiVersion": "1"
-        }
+        },
+        "graphics": "desktop"
       },
       {
-        "path": "extlibs/glad/02_distinguish_an_unknown_type_id.xl",
-        "title": "用字节宽度识别类型表中的缺失编号",
-        "stdout": "GL_FLOAT 4\nUnknown 0\n",
-        "platforms": [
-          "win_x64"
-        ],
+        "path": "extlibs/glad/02_clear_and_read_one_pixel.xl",
+        "title": "清除背景并读回一个像素",
+        "stdout": "16711680\n",
+        "stderr": "",
         "extension": {
           "name": "glad",
-          "version": "1.0.0",
+          "version": "2.0.0",
           "abiVersion": "1"
-        }
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/glad/03_unpack_red_green_and_blue.xl",
+        "title": "从打包像素提取 RGB 分量",
+        "stdout": "255\n0\n255\n",
+        "stderr": "",
+        "extension": {
+          "name": "glad",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/glad/04_read_two_positions_in_one_frame.xl",
+        "title": "在同一帧读回两个位置",
+        "stdout": "65280\n65280\n",
+        "stderr": "",
+        "extension": {
+          "name": "glad",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/glad/05_keep_two_framebuffers_independent.xl",
+        "title": "比较两个上下文的帧缓冲",
+        "stdout": "16711680\n255\n",
+        "stderr": "",
+        "extension": {
+          "name": "glad",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/glad/06_present_three_bounded_frames.xl",
+        "title": "轮询事件并交换固定数目的帧",
+        "stdout": "3\n",
+        "stderr": "",
+        "extension": {
+          "name": "glad",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/glad/07_lookup_a_core_procedure_in_the_current_context.xl",
+        "title": "在当前上下文查询核心函数地址",
+        "stdout": "true\n",
+        "stderr": "",
+        "extension": {
+          "name": "glad",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/glad/08_continue_after_closing_a_peer_context.xl",
+        "title": "关闭一个上下文后继续使用另一个",
+        "stdout": "true\n65280\n",
+        "stderr": "",
+        "extension": {
+          "name": "glad",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/glad/09_handle_a_pixel_outside_the_framebuffer.xl",
+        "title": "处理帧缓冲边界外的坐标",
+        "stdout": "true\n255\n",
+        "stderr": "",
+        "extension": {
+          "name": "glad",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/glad/10_recover_after_invalid_context_dimensions.xl",
+        "title": "从无效上下文尺寸恢复",
+        "stdout": "true\ntrue\n",
+        "stderr": "",
+        "extension": {
+          "name": "glad",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        },
+        "graphics": "desktop"
       },
       {
         "path": "extlibs/clipboard/01_label_known_clipboard_formats.xl",

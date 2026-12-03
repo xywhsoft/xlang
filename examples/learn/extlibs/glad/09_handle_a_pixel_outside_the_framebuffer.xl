@@ -1,0 +1,25 @@
+// xl run examples/learn/extlibs/glad/09_handle_a_pixel_outside_the_framebuffer.xl
+// 需要 GLAD 2.0.0 和可用的 OpenGL 3.3 桌面环境。窗口设为隐藏。
+// 预期输出 true 和 255，分别表示越界和后续读回的蓝色。
+// 练习：把 x 改成 4，预期第一行变成 false。
+
+import glad
+
+func main(...) as int
+    glad.Context view = glad.Context(48, 48, "GLAD lesson", false)
+    try
+        view.clear(0, 0, 1)
+        bool rejected = false
+        int x = 100000
+        try
+            view.pixel(x, 4)
+        catch ValueError error
+            rejected = true
+        end
+        println(rejected)
+        println(view.pixel(4, 4))
+    finally
+        view.close()
+    end
+    return 0
+end

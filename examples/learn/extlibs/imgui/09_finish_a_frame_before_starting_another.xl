@@ -1,0 +1,26 @@
+// xl run examples/learn/extlibs/imgui/09_finish_a_frame_before_starting_another.xl
+// 需要 ImGui 2.0.0，使用 CPU 生成绘制数据，无需桌面或渲染后端。
+// 预期输出 true，表示尚未渲染的帧阻止开启下一帧。
+// 练习：把 finishFirst 设为 true，预期输出 false。
+
+import imgui
+
+func main(...) as int
+    imgui.Context gui = imgui.Context()
+    try
+        gui.newFrame(640, 480)
+        bool finishFirst = false
+        if finishFirst then gui.render() end
+        bool rejected = false
+        try
+            gui.newFrame(640, 480)
+        catch RuntimeError error
+            rejected = true
+        end
+        gui.render()
+        println(rejected)
+    finally
+        gui.close()
+    end
+    return 0
+end

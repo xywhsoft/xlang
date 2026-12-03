@@ -1,0 +1,18 @@
+// xl run examples/learn/extlibs/glad/02_clear_and_read_one_pixel.xl
+// 需要 GLAD 2.0.0 和可用的 OpenGL 3.3 桌面环境。窗口设为隐藏。
+// 预期输出 16711680，即 0xff0000。
+// 练习：把背景改成绿色，预期输出 65280，即 0x00ff00。
+
+import glad
+
+func main(...) as int
+    glad.Context view = glad.Context(48, 48, "GLAD lesson", false)
+    try
+        view.clear(1, 0, 0)
+        // 在交换缓冲区前，读取这次清除绘制的像素。
+        println(view.pixel(4, 4))
+    finally
+        view.close()
+    end
+    return 0
+end

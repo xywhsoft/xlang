@@ -1,0 +1,25 @@
+// xl run examples/learn/extlibs/glad/05_keep_two_framebuffers_independent.xl
+// 需要 GLAD 2.0.0 和可用的 OpenGL 3.3 桌面环境。窗口设为隐藏。
+// 预期输出 16711680 和 255，分别来自两扇窗口。
+// 练习：只把第二扇窗口清为绿色，预期第二行变成 65280。
+
+import glad
+
+func main(...) as int
+    glad.Context first = glad.Context(48, 48, "GLAD lesson", false)
+    try
+        glad.Context second = glad.Context(48, 48, "GLAD lesson", false)
+        try
+            first.clear(1, 0, 0)
+            second.clear(0, 0, 1)
+            // 每个操作会使用对应窗口的上下文。
+            println(first.pixel(0, 0))
+            println(second.pixel(0, 0))
+        finally
+            second.close()
+        end
+    finally
+        first.close()
+    end
+    return 0
+end

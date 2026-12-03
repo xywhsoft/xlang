@@ -4,7 +4,7 @@
 
 先选择你要完成的任务，再按每个包里的顺序运行。运行前请对照章节标注的平台和包版本。
 
-GLAD、ImGui、Sciter 和 WebView 的 1.0 短课需要对应的旧包。两平台发行目录中的 2.0 包各自提供 `extlibs/<包名>/examples/` 原版程序。
+Sciter 和 WebView 的 1.0 短课需要对应的旧包。两平台发行目录中的 2.0 包各自提供 `extlibs/<包名>/examples/` 原版程序。
 
 正在查阅旧发行范例时，可通过 [Windows 专题对照](legacy-topics.md)或 [Linux 原版扩展范例对照](legacy-linux.md)找到对应短课。
 
@@ -670,14 +670,17 @@ xvfb-run -a -s '-screen 0 800x600x24' env LIBGL_ALWAYS_SOFTWARE=1 python3 -X utf
 
 [XUI 原版范例对照](xui/legacy-topics.md)
 
+### OpenGL 与即时模式界面（Windows、Linux）
+
+- GLAD 2.0.0 [创建 OpenGL 上下文、读回像素和交换缓冲](glad/README.md)。需要可用的 OpenGL 3.3 显示环境。
+- ImGui 2.0.0 [构建界面帧、提交鼠标事件与读取绘制数据](imgui/README.md)。使用 CPU 生成几何，支持无显示环境。
+
 ### 布局与宿主数据（Windows）
 
 这些课程练习当前发行包对布局、属性和宿主文本提供的辅助函数。运行结果可直接从终端核对。
 
-- ImGui 1.0.0。[比较两种拖动方向的矩形面积](imgui/01_compare_forward_and_reverse_drag_area.xl)，[限制透明度数值](imgui/02_clamp_an_opacity_setting.xl)。
 - Sciter 1.0.0。[观察像素辅助函数读取的整数前缀](sciter/01_read_only_the_leading_integer.xl)，[组成两条显示声明](sciter/02_build_two_display_declarations.xl)。
 - WebView 1.0.0。[观察 URL 前缀检查](webview/01_compare_url_prefix_checks.xl)，[构造脚本文本](webview/02_build_a_script_reference_as_text.xl)。两课读取辅助函数结果，无需加载页面。
-- GLAD 1.0.0。[计算交错顶点的字节宽度](glad/01_calculate_interleaved_vertex_stride.xl)，[辨认类型表缺失编号](glad/02_distinguish_an_unknown_type_id.xl)。[OpenGL 顶点属性规范](https://registry.khronos.org/OpenGL/specs/gl/glspec46.core.pdf)
 - clipboard 0.1.0。[按编号查询标准剪贴板格式名](clipboard/01_label_known_clipboard_formats.xl)。程序只用固定编号查表。[Windows 标准剪贴板格式](https://learn.microsoft.com/en-us/windows/win32/dataxchg/standard-clipboard-formats)
 - XGE 3.0.0。[数据对象与剪贴板](xge/clipboard/README.md)从内存格式、二进制内容和按需数据提供器走到私有 X11 显示的剪贴板读写。
 

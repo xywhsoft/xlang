@@ -1,0 +1,20 @@
+// xl run examples/learn/extlibs/glad/03_unpack_red_green_and_blue.xl
+// 需要 GLAD 2.0.0 和可用的 OpenGL 3.3 桌面环境。窗口设为隐藏。
+// 预期输出 255、0、255，每项一行。
+// 练习：把 clear 的第三个参数改为 0，预期最后一行变成 0。
+
+import glad
+
+func main(...) as int
+    glad.Context view = glad.Context(48, 48, "GLAD lesson", false)
+    try
+        view.clear(1, 0, 1, 0)
+        int rgb = view.pixel(0, 0)
+        println((rgb >> 16) & 255)
+        println((rgb >> 8) & 255)
+        println(rgb & 255)
+    finally
+        view.close()
+    end
+    return 0
+end

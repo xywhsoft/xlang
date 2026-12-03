@@ -1,0 +1,19 @@
+// xl run examples/learn/extlibs/glad/04_read_two_positions_in_one_frame.xl
+// 需要 GLAD 2.0.0 和可用的 OpenGL 3.3 桌面环境。窗口设为隐藏。
+// 预期连续输出 65280 两次，表示两个位置都被清成绿色。
+// 练习：在两次读取之间再执行 clear(0, 0, 1)，预期第二行变成 255。
+
+import glad
+
+func main(...) as int
+    glad.Context view = glad.Context(48, 48, "GLAD lesson", false)
+    try
+        view.clear(0, 1, 0)
+        // 隐藏窗口依然有帧缓冲，原点在下方。
+        println(view.pixel(0, 0))
+        println(view.pixel(12, 16))
+    finally
+        view.close()
+    end
+    return 0
+end

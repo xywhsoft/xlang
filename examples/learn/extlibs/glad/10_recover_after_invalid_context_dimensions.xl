@@ -1,0 +1,25 @@
+// xl run examples/learn/extlibs/glad/10_recover_after_invalid_context_dimensions.xl
+// 需要 GLAD 2.0.0 和可用的 OpenGL 3.3 桌面环境。窗口设为隐藏。
+// 预期输出 true 和 true，表示零宽度被拒绝而有效创建成功。
+// 练习：把第一次创建时的宽度改成 32，预期第一行变成 false。
+
+import glad
+
+func main(...) as int
+    bool invalid = false
+    try
+        glad.Context check = glad.Context(0, 24, "Size check", false)
+        check.close()
+    catch ValueError error
+        invalid = true
+    end
+    println(invalid)
+
+    glad.Context view = glad.Context(24, 24, "GLAD lesson", false)
+    try
+        println(view.version() >= 30003)
+    finally
+        view.close()
+    end
+    return 0
+end

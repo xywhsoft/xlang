@@ -1,0 +1,85 @@
+{
+  "schema": "xlang-curriculum-acceptance-summary-1",
+  "originalSchema": 1,
+  "curriculum": "examples/learn",
+  "date": "2026-12-03",
+  "batch": 115,
+  "previousReceipt": "dev/release-materials/provenance/example-curriculum-batch-114-20261203.json",
+  "externalPublishPerformed": false,
+  "qualifiedLessonsRetainedFromPreviousReceipt": {
+    "win_x64": 1456,
+    "linux_x64": 1015
+  },
+  "newLessonsRetested": {
+    "win_x64": 22,
+    "linux_x64": 22
+  },
+  "newWindowsLessons": [],
+  "newPortableLessons": [
+    "extlibs/glad/01_open_an_opengl_core_context.xl",
+    "extlibs/glad/02_clear_and_read_one_pixel.xl",
+    "extlibs/glad/03_unpack_red_green_and_blue.xl",
+    "extlibs/glad/04_read_two_positions_in_one_frame.xl",
+    "extlibs/glad/05_keep_two_framebuffers_independent.xl",
+    "extlibs/glad/06_present_three_bounded_frames.xl",
+    "extlibs/glad/07_lookup_a_core_procedure_in_the_current_context.xl",
+    "extlibs/glad/08_continue_after_closing_a_peer_context.xl",
+    "extlibs/glad/09_handle_a_pixel_outside_the_framebuffer.xl",
+    "extlibs/glad/10_recover_after_invalid_context_dimensions.xl",
+    "extlibs/imgui/01_build_a_frame_with_text.xl",
+    "extlibs/imgui/02_render_a_frame_without_windows.xl",
+    "extlibs/imgui/03_submit_two_windows_to_one_frame.xl",
+    "extlibs/imgui/04_compare_geometry_after_changing_a_label.xl",
+    "extlibs/imgui/05_click_a_button_across_input_frames.xl",
+    "extlibs/imgui/06_keep_application_state_between_frames.xl",
+    "extlibs/imgui/07_borrow_draw_data_until_the_next_frame.xl",
+    "extlibs/imgui/08_finish_a_window_before_rendering.xl",
+    "extlibs/imgui/09_finish_a_frame_before_starting_another.xl",
+    "extlibs/imgui/10_recover_from_an_invalid_frame_size.xl",
+    "extlibs/imgui/11_keep_draw_counters_from_two_contexts.xl",
+    "extlibs/imgui/12_recover_after_text_with_a_nul_byte.xl"
+  ],
+  "newLinuxLessons": [],
+  "linuxRegressionLessons": [],
+  "runnerSourceSha256": "10fe8d5f61c0d8cbe2c45b47d241e865b73b94ca3014577b33c8d61970baec39",
+  "inventorySourceSha256": "93c7db6313929a9fdd48b4c90df998006932a8935e54950db61942d7f7dfa137",
+  "exerciseResults": {
+    "win_x64": {
+      "exercises": 22,
+      "check": {
+        "passed": 22,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 22,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 22,
+        "failed": 0
+      }
+    },
+    "linux_x64": {
+      "exercises": 22,
+      "check": {
+        "passed": 22,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 22,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 22,
+        "failed": 0
+      }
+    }
+  },
+  "originalReport": {
+    "path": "dev/release-materials/provenance/example-curriculum-batch-115-20261203.json",
+    "gitBlob": "6dc8f9d2865109e3bc526fba43ddef6020de6508",
+    "bytes": 1415055,
+    "sha256": "1cc1f1ec9f79b1fa4e64a0081ac4aa5836a2e1766c9dfc01d47a989dc2d64323",
+    "materialsIndex": "dev/release-materials/curriculum-acceptance-materials-index.json"
+  }
+}

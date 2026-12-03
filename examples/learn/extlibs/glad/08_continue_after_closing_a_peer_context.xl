@@ -1,0 +1,31 @@
+// xl run examples/learn/extlibs/glad/08_continue_after_closing_a_peer_context.xl
+// 需要 GLAD 2.0.0 和可用的 OpenGL 3.3 桌面环境。窗口设为隐藏。
+// 预期输出 true 和 65280。
+// 练习：把 closeFirst 改为 false，预期第一行变成 false，第二个窗口仍能读回像素。
+
+import glad
+
+func main(...) as int
+    glad.Context first = glad.Context(32, 32, "First", false)
+    try
+        glad.Context second = glad.Context(32, 32, "Second", false)
+        try
+            second.clear(0, 1, 0)
+            bool closeFirst = true
+            if closeFirst then first.close() end
+            bool isClosed = false
+            try
+                first.version()
+            catch RuntimeError error
+                isClosed = true
+            end
+            println(isClosed)
+            println(second.pixel(0, 0))
+        finally
+            second.close()
+        end
+    finally
+        first.close()
+    end
+    return 0
+end

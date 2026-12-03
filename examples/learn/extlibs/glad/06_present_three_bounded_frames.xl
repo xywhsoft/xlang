@@ -1,0 +1,25 @@
+// xl run examples/learn/extlibs/glad/06_present_three_bounded_frames.xl
+// 需要 GLAD 2.0.0 和可用的 OpenGL 3.3 桌面环境。窗口设为隐藏。
+// 预期输出 3。本课交换缓冲并轮询事件，最多运行三帧。
+// 练习：把 limit 改为 5，预期输出 5。
+
+import glad
+
+func main(...) as int
+    glad.Context view = glad.Context(48, 48, "GLAD lesson", false)
+    try
+        int limit = 3
+        int presented = 0
+        for frame in range(limit)
+            glad.pollEvents()
+            if view.shouldClose() then break end
+            view.clear(0, 0, 1)
+            view.present()
+            presented += 1
+        end
+        println(presented)
+    finally
+        view.close()
+    end
+    return 0
+end
