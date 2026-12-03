@@ -8056,7 +8056,7 @@ typedef enum XL6_IrPrintKind {
     XL6_IR_PRINT_PLATFORM_INTEGER,
     XL6_IR_PRINT_POINTER
 } XL6_IrPrintKind;
-XL6_IrPrintKind xl6IrPrintArgumentKind(const XL6_IrType*);
+XL6_IrPrintKind xl6IrPrintArgumentKind(const XL6_IrModule*, XL6_IrTypeId);
 XL6_IrPrintKind xl6IrPrintOperandKind(const XL6_IrModule*, const XL6_IrInstruction*, size_t);
 int xl6IrPrintOnlyText(const XL6_IrModule*, const XL6_IrInstruction*);
 int xl6IrCOwnedRuntimeOpIs(XL6_IrRuntimeOp);

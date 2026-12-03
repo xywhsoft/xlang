@@ -4939,8 +4939,7 @@ static int xl6IrLowerCOwnedPrint(XL6_IrLowerContext* ctx,XL6_IrNodeId id,const X
         if (source->sourceKind == XL6_AST_NULL &&
             xl6IrTypeIsZeroPayload(ctx->module, source->storageType)) continue;
 
-        const XL6_IrType* type=xl6IrTypeGet(&ctx->module->types,source->storageType);
-        values[i] = xl6IrPrintArgumentKind(type) != XL6_IR_PRINT_VALUE
+        values[i] = xl6IrPrintArgumentKind(ctx->module, source->storageType) != XL6_IR_PRINT_VALUE
             ? xl6IrLowerNode(ctx, expression)
             : xl6IrLowerNodeAsRuntimeXValue(ctx,id,expression,source,xl6IrLowerFindDynamicBuiltinType(ctx->module));
         values[i]=xl6IrLowerProtectOwnedBorrow(ctx,id,values[i]);

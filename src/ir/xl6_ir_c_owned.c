@@ -70,15 +70,9 @@ int xl6IrCOwnedTakeNodeCompatible(const XL6_IrModule* module,const XL6_IrNode* n
         !xl6IrCOwnedReleaser(module,node->targetSymbol)) return 0;
     return 1;
 }
-XL6_IrPrintKind xl6IrPrintArgumentKind(const XL6_IrType* type)
+static XL6_IrPrintKind xl6IrPrintScalarKind(XL6_IrCAbi abi)
 {
-    if (!type) return XL6_IR_PRINT_VALUE;
-    if (type->cAbi == XL6_IR_C_ABI_MANAGED_STRING ||
-        (type->cAbi == XL6_IR_C_ABI_C_STRING && xl6IrTypeIsCOwned(type))) return XL6_IR_PRINT_TEXT;
-    if (type->cAbi == XL6_IR_C_ABI_MANAGED_BYTES ||
-        (type->cAbi == XL6_IR_C_ABI_C_BYTES && xl6IrTypeIsCOwned(type))) return XL6_IR_PRINT_BYTES;
-    if (type->kind != XL6_IR_TYPE_BUILTIN) return XL6_IR_PRINT_VALUE;
-    switch (type->cAbi) {
+    switch (abi) {
     case XL6_IR_C_ABI_I64:
     case XL6_IR_C_ABI_C_SCHAR:
     case XL6_IR_C_ABI_C_SHORT:
@@ -118,11 +112,28 @@ XL6_IrPrintKind xl6IrPrintArgumentKind(const XL6_IrType* type)
     }
 }
 
+XL6_IrPrintKind xl6IrPrintArgumentKind(const XL6_IrModule* module, XL6_IrTypeId id)
+{
+    const XL6_IrType* type = xl6IrTypeGet(&module->types, id);
+    if (!type) return XL6_IR_PRINT_VALUE;
+    if (type->cAbi == XL6_IR_C_ABI_MANAGED_STRING ||
+        (type->cAbi == XL6_IR_C_ABI_C_STRING && xl6IrTypeIsCOwned(type))) return XL6_IR_PRINT_TEXT;
+    if (type->cAbi == XL6_IR_C_ABI_MANAGED_BYTES ||
+        (type->cAbi == XL6_IR_C_ABI_C_BYTES && xl6IrTypeIsCOwned(type))) return XL6_IR_PRINT_BYTES;
+    if (type->kind == XL6_IR_TYPE_BUILTIN) return xl6IrPrintScalarKind(type->cAbi);
+    XL6_IrCAbi elementAbi = xl6IrNullableScalarElementAbi(module, id);
+    if (elementAbi != XL6_IR_C_ABI_UNSUPPORTED) {
+        const XL6_IrType* element = xl6IrTypeGet(&module->types, type->params[0]);
+        if (element->kind == XL6_IR_TYPE_BUILTIN) return xl6IrPrintScalarKind(elementAbi);
+    }
+    return XL6_IR_PRINT_VALUE;
+}
+
 XL6_IrPrintKind xl6IrPrintOperandKind(const XL6_IrModule* module, const XL6_IrInstruction* ins, size_t index)
 {
     const XL6_IrInstruction* def = xl6IrValueDefinition(module, module->operands[ins->firstOperand + index], NULL);
     if (xl6IrInstructionIsZeroPayload(module, def)) return XL6_IR_PRINT_TEXT;
-    return xl6IrPrintArgumentKind(def ? xl6IrTypeGet(&module->types, def->type) : NULL);
+    return def ? xl6IrPrintArgumentKind(module, def->type) : XL6_IR_PRINT_VALUE;
 }
 
 int xl6IrPrintOnlyText(const XL6_IrModule* module, const XL6_IrInstruction* ins)

@@ -57,6 +57,16 @@ static void xl6IrCgenEmitPrintBytesPreparation(XL6_Output* out, const XL6_IrType
     xl6OutputPrintf(out, "        v%u = xlir_print_bytes_check(print_bytes_%u_%zu.Size);\n    }\n", result, result, i);
 }
 
+static void xl6IrCgenBeginPrintScalar(XL6_Output* out, unsigned result, size_t i,
+    const char* capacity, int tagged, unsigned value)
+{
+    xl6OutputPrintf(out, "    char print_number_%u_%zu[%s];\n    size_t print_size_%u_%zu = 0;\n",
+                    result, i, capacity, result, i);
+    xl6OutputPrintf(out, "    if (v%u", result);
+    if (tagged) xl6OutputPrintf(out, " && v%u.hasValue", value);
+    xl6OutputPuts(") {\n", out);
+}
+
 static void xl6IrCgenEmitPrintPreparation(XL6_Output* out, const XL6_IrModule* module,
     const XL6_IrInstruction* ins, size_t i)
 {
@@ -65,6 +75,8 @@ static void xl6IrCgenEmitPrintPreparation(XL6_Output* out, const XL6_IrModule* m
     const XL6_IrInstruction* def = xl6IrCgenValueDefinition(module, value, NULL);
     const XL6_IrType* type = xl6IrTypeGet(&module->types, def->type);
     XL6_IrPrintKind kind = xl6IrPrintOperandKind(module, ins, i);
+    int tagged = type->cAbi == XL6_IR_C_ABI_TAGGED_NULLABLE && kind != XL6_IR_PRINT_VALUE;
+    const char* field = tagged ? ".value" : "";
     switch (kind) {
     case XL6_IR_PRINT_TEXT:
     case XL6_IR_PRINT_BOOL:
@@ -76,57 +88,55 @@ static void xl6IrCgenEmitPrintPreparation(XL6_Output* out, const XL6_IrModule* m
     case XL6_IR_PRINT_UNSIGNED:
     case XL6_IR_PRINT_PLATFORM_INTEGER:
     case XL6_IR_PRINT_CURRENCY:
-        xl6OutputPrintf(out, "    char print_number_%u_%zu[%s];\n    size_t print_size_%u_%zu = 0;\n",
-                        result, i, kind == XL6_IR_PRINT_CURRENCY ? "XRT_CURRENCY_TEXT_CAPACITY" : "21", result, i);
+        xl6IrCgenBeginPrintScalar(out, result, i,
+            kind == XL6_IR_PRINT_CURRENCY ? "XRT_CURRENCY_TEXT_CAPACITY" : "21", tagged, value);
         if (kind == XL6_IR_PRINT_PLATFORM_INTEGER) {
             /* Match the target C implementation's char/wchar_t signedness. */
-            xl6OutputPrintf(out, "    v%u = v%u &&\n#if %s < 0\n        xrtIntWrite(\n"
-                                "#else\n        xrtUIntWrite(\n#endif\n        v%u,",
-                            result, result, type->cAbi == XL6_IR_C_ABI_C_CHAR ? "CHAR_MIN" : "WCHAR_MIN", value);
+            XL6_IrCAbi abi = tagged ? xl6IrNullableScalarElementAbi(module, def->type) : type->cAbi;
+            xl6OutputPrintf(out, "        v%u =\n#if %s < 0\n            xrtIntWrite(\n"
+                                "#else\n            xrtUIntWrite(\n#endif\n            v%u%s,",
+                            result, abi == XL6_IR_C_ABI_C_CHAR ? "CHAR_MIN" : "WCHAR_MIN", value, field);
         } else
-            xl6OutputPrintf(out, "    v%u = v%u && %s(v%u,", result, result, kind == XL6_IR_PRINT_CURRENCY
-                            ? "xrtCurrencyWrite" : (kind == XL6_IR_PRINT_SIGNED ? "xrtIntWrite" : "xrtUIntWrite"), value);
+            xl6OutputPrintf(out, "        v%u = %s(v%u%s,", result, kind == XL6_IR_PRINT_CURRENCY
+                            ? "xrtCurrencyWrite" : (kind == XL6_IR_PRINT_SIGNED ? "xrtIntWrite" : "xrtUIntWrite"), value, field);
         if (kind != XL6_IR_PRINT_CURRENCY) xl6OutputPuts("10u,", out);
-        xl6OutputPrintf(out, "print_number_%u_%zu,sizeof(print_number_%u_%zu),&print_size_%u_%zu%s);\n",
+        xl6OutputPrintf(out, "print_number_%u_%zu,sizeof(print_number_%u_%zu),&print_size_%u_%zu%s);\n    }\n",
                         result, i, result, i, result, i, kind == XL6_IR_PRINT_CURRENCY ? "" : ",0");
         break;
     case XL6_IR_PRINT_CHAR:
-        xl6OutputPrintf(out, "    char print_number_%u_%zu[4];\n    size_t print_size_%u_%zu = 0;\n"
-                            "    if (v%u) {\n"
-                            "        print_size_%u_%zu = xrtUtf8Encode(v%u,print_number_%u_%zu);\n"
+        xl6IrCgenBeginPrintScalar(out, result, i, "4", tagged, value);
+        xl6OutputPrintf(out, "        print_size_%u_%zu = xrtUtf8Encode(v%u%s,print_number_%u_%zu);\n"
                             "        v%u = print_size_%u_%zu != 0;\n"
                             "        if (!v%u) xrtSetErrorKind(XERR_VALUE);\n    }\n",
-                        result, i, result, i, result, result, i, value, result, i,
+                        result, i, value, field, result, i,
                         result, result, i, result);
         break;
     case XL6_IR_PRINT_FLOAT:
-        xl6OutputPrintf(out, "    char print_number_%u_%zu[128];\n    size_t print_size_%u_%zu = 0;\n"
-                            "    v%u = v%u && xrtNumFormatTo(v%u,(xstrview){\"\",0},"
-                            "print_number_%u_%zu,sizeof(print_number_%u_%zu),&print_size_%u_%zu);\n",
-                        result, i, result, i, result, result, value, result, i, result, i, result, i);
+        xl6IrCgenBeginPrintScalar(out, result, i, "128", tagged, value);
+        xl6OutputPrintf(out, "        v%u = xrtNumFormatTo(v%u%s,(xstrview){\"\",0},"
+                            "print_number_%u_%zu,sizeof(print_number_%u_%zu),&print_size_%u_%zu);\n    }\n",
+                        result, value, field, result, i, result, i, result, i);
         break;
     case XL6_IR_PRINT_POINTER:
-        xl6OutputPrintf(out, "    char print_number_%u_%zu[128];\n    size_t print_size_%u_%zu = 0;\n"
-                            "    if (v%u) {\n"
-                            "        int written = snprintf(print_number_%u_%zu,sizeof(print_number_%u_%zu),\"%%p\",v%u);\n"
+        xl6IrCgenBeginPrintScalar(out, result, i, "128", tagged, value);
+        xl6OutputPrintf(out, "        int written = snprintf(print_number_%u_%zu,sizeof(print_number_%u_%zu),\"%%p\",v%u%s);\n"
                             "        v%u = written >= 0 && (size_t)written < sizeof(print_number_%u_%zu);\n"
                             "        if (v%u) print_size_%u_%zu = (size_t)written;\n"
                             "        else xrtSetErrorKind(XERR_RANGE);\n    }\n",
-                        result, i, result, i, result, result, i, result, i, value,
+                        result, i, result, i, value, field,
                         result, result, i, result, result, i);
         break;
     case XL6_IR_PRINT_TIME:
         /* XLON time tags use UTC RFC 3339. ASCII payloads need no escaping. */
-        xl6OutputPrintf(out, "    char print_number_%u_%zu[6 + 64 + 2];\n    size_t print_size_%u_%zu = 0;\n"
-                            "    if (v%u) {\n"
-                            "        print_size_%u_%zu = xrtTimeWriteRFC3339(print_number_%u_%zu + 6,64,v%u,0);\n"
+        xl6IrCgenBeginPrintScalar(out, result, i, "6 + 64 + 2", tagged, value);
+        xl6OutputPrintf(out, "        print_size_%u_%zu = xrtTimeWriteRFC3339(print_number_%u_%zu + 6,64,v%u%s,0);\n"
                             "        v%u = print_size_%u_%zu != XRT_NPOS;\n"
                             "        if (v%u) {\n"
                             "            memcpy(print_number_%u_%zu,\"time(\\\"\",6);\n"
                             "            memcpy(print_number_%u_%zu + 6 + print_size_%u_%zu,\"\\\")\",2);\n"
                             "            print_size_%u_%zu += 8;\n"
                             "        }\n    }\n",
-                        result, i, result, i, result, result, i, result, i, value,
+                        result, i, result, i, value, field,
                         result, result, i, result, result, i, result, i, result, i, result, i);
         break;
     case XL6_IR_PRINT_VALUE:
@@ -170,9 +180,11 @@ static void xl6IrCgenEmitPrintMixed(XL6_Output* out, const XL6_IrModule* module,
         }
         xl6OutputPrintf(out, "    v%u = v%u && %s(XCONSOLE_STDOUT,", result, result,
                         last ? "xrtConsoleWriteLine" : "xrtConsoleWrite");
+        int tagged = type->cAbi == XL6_IR_C_ABI_TAGGED_NULLABLE && kind != XL6_IR_PRINT_VALUE;
+        if (tagged) xl6OutputPrintf(out, "!v%u.hasValue ? (xstrview){\"null\",4} : ", value);
         if (kind == XL6_IR_PRINT_TEXT) xl6IrCgenEmitPrintTextView(out, module, def);
         else if (kind == XL6_IR_PRINT_BOOL)
-            xl6OutputPrintf(out, "v%u ? (xstrview){\"true\",4} : (xstrview){\"false\",5}", value);
+            xl6OutputPrintf(out, "v%u%s ? (xstrview){\"true\",4} : (xstrview){\"false\",5}", value, tagged ? ".value" : "");
         else if (kind == XL6_IR_PRINT_VALUE) xl6OutputPrintf(out, "print_value_%u_%zu", result, i);
         else xl6OutputPrintf(out, "(xstrview){print_number_%u_%zu,print_size_%u_%zu}", result, i, result, i);
         xl6OutputPuts(");\n", out);

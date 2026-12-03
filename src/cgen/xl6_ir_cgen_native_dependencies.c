@@ -289,6 +289,8 @@ int xl6IrCgenVisitNativeModules(const XL6_IrModule* module, XL6_DiagList* diags,
         !visitor(context,"XRT_MODULE_CODEC_BASE64")) return 0;
     if ((needs.needsCOwnedPrintRuntime & (1u << XL6_IR_PRINT_CHAR)) &&
         !visitor(context,"XRT_MODULE_UNICODE")) return 0;
+    if ((needs.needsCOwnedPrintRuntime & (1u << XL6_IR_PRINT_CURRENCY)) &&
+        !visitor(context,"XRT_MODULE_CURRENCY")) return 0;
     if ((needs.needsCOwnedPrintRuntime & (1u << XL6_IR_PRINT_FLOAT)) &&
         !visitor(context,"XRT_MODULE_NUMBER_FORMAT")) return 0;
     if ((needs.needsCOwnedPrintRuntime & (1u << XL6_IR_PRINT_TIME)) &&

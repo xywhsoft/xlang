@@ -56,6 +56,13 @@ $cases = @(
         ExpectedOutput = "3 1.5`n"
     },
     @{
+        Name = "print_nullable_scalars"
+        Source = "test\cases\stdlib_print_nullable_trim.xl"
+        Required = @("XRT_MODULE_CONSOLE", "XRT_MODULE_NUMBER_INTEGER", "XRT_MODULE_NUMBER_FORMAT", "XRT_MODULE_CURRENCY")
+        Forbidden = @("XRT_MODULE_VALUE", "XRT_MODULE_XLON_WRITE", "XRUNTIME_MODULE_TYPED_")
+        ExpectedOutput = "null null null null`n-17 false 0.10000000149011612 -123.4500`n"
+    },
+    @{
         Name = "print_type_pointer"
         Source = "test\cases\stdlib_print_type_pointer_trim.xl"
         Required = @("XRT_MODULE_CONSOLE", "XRT_MODULE_NUMBER_INTEGER")

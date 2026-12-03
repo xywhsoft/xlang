@@ -1,0 +1,9 @@
+// Read both forms of the tagged scalar layout through a function parameter.
+func show(int? count, bool? active, float32? ratio, currency? amount)
+    println(count, active, ratio, amount)
+end
+
+float32 ratio = 0.1
+currency amount = -$123.45
+show(null, null, null, null)
+show(-17, false, ratio, amount)
