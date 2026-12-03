@@ -1,0 +1,82 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "shellwords",
+  "status": "M",
+  "packageBlockers": [
+    "M6"
+  ],
+  "byteVectors": 78,
+  "actualWindowsArgvCases": 21,
+  "oldOneAllocationBudgetFailures": 78,
+  "publicApiAbiChanged": false,
+  "mainlineModified": false,
+  "ideChanged": false,
+  "windows": {
+    "installed": true,
+    "phases": 81,
+    "asExpected": 77,
+    "report": {
+      "path": "F:\\xlang-validation\\shellwords-windows-argv-20261203\\windows-gate\\run_22e68652e6c84b9180d874b5013be5b4.json",
+      "bytes": 5275232,
+      "sha256": "b0b3df2fda4e9d5d980bddde547528c8673d94b88f9faeae3b468f110650a7aa"
+    },
+    "installedExamples": {
+      "path": "F:/xlang-validation/shellwords-windows-argv-20261203/windows.installed.json",
+      "bytes": 742,
+      "sha256": "4e7f7e7b42bdc9573154599af2cbf408799adb2b9988e61680ffb65539f6e748"
+    },
+    "red": {
+      "path": "F:/xlang-validation/shellwords-windows-argv-20261203/windows.baseline.json",
+      "bytes": 200,
+      "sha256": "5dfd4fdcfa49fab1e2ed2df8749cc87782222e7308c6a9f2af4f9dd7e722d955"
+    }
+  },
+  "linux": {
+    "installed": true,
+    "nativeFilesystem": true,
+    "asanUbsan": true,
+    "phases": 79,
+    "asExpected": 75,
+    "report": {
+      "path": "F:/xlang-validation/shellwords-windows-argv-20261203/linux.report.txt",
+      "bytes": 4876858,
+      "sha256": "60f5df5ede553e0d41989ce0bdcd957dc285f98227c7829f9b65dfbe2a89e8fe"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/shellwords-windows-argv-20261203/linux.inputs.before.sha256",
+      "bytes": 5446,
+      "sha256": "e53482071d404d30240a1ef30c3f64fad6f8ecf3eb601ba11ad7aef16bb04ae4"
+    }
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/shellwords-windows-argv-20261203/site-2f9701cf/extlibs/shellwords.html",
+    "bytes": 5884,
+    "sha256": "298c3a6ab6ba4afeced051ee14a0e04c9ed54265358d2c40b778e8c764b524be"
+  },
+  "externalPublishPerformed": false,
+  "recovery": {
+    "baseline": {
+      "path": "F:/xlang-validation/shellwords-windows-argv-20261203/baseline-tree.sha256",
+      "bytes": 2541,
+      "sha256": "a92f21781009d59910f3fae5dee2c94589228a453ed0f5b300fb1d2a379802a9"
+    },
+    "candidate": {
+      "path": "F:/xlang-validation/shellwords-windows-argv-20261203/candidate-tree.sha256",
+      "bytes": 2630,
+      "sha256": "a8c83ad04fca06fe98f7bf2c40566fc29d2272ff9c18de4ff4c1b0fbe20530e6"
+    },
+    "patch": {
+      "path": "dev\\extlibs\\shellwords\\windows-argv-20261203\\package.patch",
+      "bytes": 14750,
+      "sha256": "3dfcdad572882e06edbfa3936eec3d3aaa1fd82053e458f8398957b9553a26e7"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/shellwords-windows-argv-20261203/shellwords-windows-argv-source-2f9701cf.zip",
+      "bytes": 50361,
+      "sha256": "0e7514479dd9f6cb2a9590602676008cc123d48b9dfb35f95946c4e0b52e74f2"
+    },
+    "replayExact": true,
+    "archiveExact": true
+  }
+}

@@ -1,0 +1,312 @@
+diff --git a/extlibs/shellwords/docs/site.html b/extlibs/shellwords/docs/site.html
+--- a/extlibs/shellwords/docs/site.html
++++ b/extlibs/shellwords/docs/site.html
+@@ -22,0 +23 @@
++    <p>Windows 参数编码按最终长度一次分配，成段写出正文和反斜杠。命令计划范例同时展示移动文件路径的尾部反斜杠和参数内部双引号；输出只适用于 CRT 参数解析，不是命令解释器转义。</p>
+diff --git a/extlibs/shellwords/examples/command_plan_c.c b/extlibs/shellwords/examples/command_plan_c.c
+--- a/extlibs/shellwords/examples/command_plan_c.c
++++ b/extlibs/shellwords/examples/command_plan_c.c
+@@ -12 +12 @@ int main(void)
+-    str windows = NULL, canonical = NULL;
++    str windows = NULL, windows_label = NULL, canonical = NULL;
+@@ -35,2 +35,4 @@ int main(void)
+-    printf("argc: 5\noutput: %s\nlabel: %s\ncanonical: %s\nwindows: %s\nroundtrip: true\n",
+-        filename, label, canonical, windows);
++    windows_label = xrtShellwordsQuoteWindows("say \"hello\"");
++    if (windows_label == NULL || strcmp(windows_label, "\"say \\\"hello\\\"\"") != 0) goto done;
++    printf("argc: 5\noutput: %s\nlabel: %s\ncanonical: %s\nwindows: %s\nwindows quote: %s\nroundtrip: true\n",
++        filename, label, canonical, windows, windows_label);
+@@ -42,0 +45 @@ done:
++    xrtFree(windows_label);
+diff --git a/extlibs/shellwords/examples/command_plan.expected.txt b/extlibs/shellwords/examples/command_plan.expected.txt
+--- a/extlibs/shellwords/examples/command_plan.expected.txt
++++ b/extlibs/shellwords/examples/command_plan.expected.txt
+@@ -5,0 +6 @@ windows: "C:\saved files\\"
++windows quote: "say \"hello\""
+diff --git a/extlibs/shellwords/examples/command_plan.xl b/extlibs/shellwords/examples/command_plan.xl
+--- a/extlibs/shellwords/examples/command_plan.xl
++++ b/extlibs/shellwords/examples/command_plan.xl
+@@ -25,0 +26,3 @@ func main(...) as int
++    string windowsLabel = shellwords.quoteWindows("say \"hello\"")
++    assert windowsLabel == "\"say \\\"hello\\\"\""
++    println("windows quote:", windowsLabel)
+diff --git a/extlibs/shellwords/README.md b/extlibs/shellwords/README.md
+--- a/extlibs/shellwords/README.md
++++ b/extlibs/shellwords/README.md
+@@ -2,0 +3,7 @@
++## 2026-12-03 Windows 参数编码
++
++`quoteWindows` 先测量编码后的精确大小，再成段写入，返回一份可由
++`xrtFree` 释放的字符串。每个成功调用仅分配一次。保持原有 CRT
++参数规则，不是 cmd.exe 或 PowerShell 转义。C/XLang 的
++`command_plan` 例同时展示尾部反斜杠和参数内部双引号。
++
+diff --git a/extlibs/shellwords/shellwords_native.c b/extlibs/shellwords/shellwords_native.c
+--- a/extlibs/shellwords/shellwords_native.c
++++ b/extlibs/shellwords/shellwords_native.c
+@@ -202 +202,2 @@ str xrtShellwordsQuote(cstr sWord)
+-static bool __xswSlashes(xbuffer* pOutput, size_t iCount)
++/* 第一次测量成品大小，第二次按原文片段和连续反斜杠写出。 */
++static size_t __xswWindowsQuoted(cstr p, str sOutput)
+@@ -204,2 +205,27 @@ static bool __xswSlashes(xbuffer* pOutput, size_t iCount)
+-	while ( iCount-- != 0u ) {
+-		if ( !xrtBufferAppendByte(pOutput, '\\') ) { return false; }
++	size_t iSize = 1u;
++	if ( sOutput != NULL ) { sOutput[0] = '"'; }
++	for (;;) {
++		size_t iText = strcspn(p, "\\\"");
++		const char* sSlashes = p + iText;
++		size_t iSlashes = strspn(sSlashes, "\\");
++		const char* sNext = sSlashes + iSlashes;
++		bool bQuote = *sNext == '"';
++		bool bEnd = *sNext == 0;
++		size_t iCopies = iSlashes;
++		size_t iSuffix = bEnd ? 2u : (size_t)bQuote;
++
++		if ( bQuote || bEnd ) {
++			if ( iSlashes > (SIZE_MAX - (size_t)bQuote) / 2u ) { return 0u; }
++			iCopies = 2u * iSlashes + (size_t)bQuote;
++		}
++		if ( iText > SIZE_MAX - iSize || iCopies > SIZE_MAX - iSize - iText ||
++			iSuffix > SIZE_MAX - iSize - iText - iCopies ) { return 0u; }
++		if ( sOutput != NULL ) {
++			memcpy(sOutput + iSize, p, iText);
++			memset(sOutput + iSize + iText, '\\', iCopies);
++			if ( iSuffix != 0u ) { sOutput[iSize + iText + iCopies] = '"'; }
++			if ( bEnd ) { sOutput[iSize + iText + iCopies + 1u] = 0; }
++		}
++		iSize += iText + iCopies + iSuffix;
++		if ( bEnd ) { return iSize; }
++		p = sNext + (size_t)bQuote;
+@@ -207 +232,0 @@ static bool __xswSlashes(xbuffer* pOutput, size_t iCount)
+-	return true;
+@@ -213,5 +238,2 @@ str xrtShellwordsQuoteWindows(cstr sWord)
+-	xbuffer* pOutput;
+-	const char* p;
+-	bool bQuote;
+-	size_t iSlashes = 0u;
+-	str sResult = NULL;
++	size_t iSize;
++	str sResult;
+@@ -220,10 +242,2 @@ str xrtShellwordsQuoteWindows(cstr sWord)
+-	bQuote = sWord[0] == 0 || strpbrk(sWord, " \t\r\n\"") != NULL;
+-	pOutput = xrtBufferCreate();
+-	if ( pOutput == NULL ) { return NULL; }
+-	if ( !bQuote ) {
+-		if ( !xrtBufferAppend(pOutput, (xbytesview){
+-			(cbytes)sWord, strlen(sWord) }) ) {
+-			goto cleanup;
+-		}
+-		sResult = __xswTake(pOutput);
+-		goto cleanup;
++	if ( sWord[0] != 0 && strpbrk(sWord, " \t\r\n\"") == NULL ) {
++		return xrtMemDup(sWord, strlen(sWord) + 1u);
+@@ -231,10 +245,5 @@ str xrtShellwordsQuoteWindows(cstr sWord)
+-	if ( !xrtBufferAppendByte(pOutput, '"') ) { goto cleanup; }
+-	for ( p = sWord; *p != 0; ++p ) {
+-		if ( *p == '\\' ) { ++iSlashes; continue; }
+-		if ( *p == '"' ) {
+-			if ( iSlashes > (SIZE_MAX - 1u) / 2u ||
+-				!__xswSlashes(pOutput, iSlashes * 2u + 1u) ||
+-				!xrtBufferAppendByte(pOutput, '"') ) { goto cleanup; }
+-		} else if ( !__xswSlashes(pOutput, iSlashes) ||
+-			!xrtBufferAppendByte(pOutput, (uint8)*p) ) { goto cleanup; }
+-		iSlashes = 0u;
++
++	iSize = __xswWindowsQuoted(sWord, NULL);
++	if ( iSize == 0u ) {
++		xrtSetErrorInfo(XERR_RANGE, XSW_DOMAIN, 0, "shellwords Windows argument exceeds size limit");
++		return NULL;
+@@ -242,6 +251,2 @@ str xrtShellwordsQuoteWindows(cstr sWord)
+-	if ( iSlashes > SIZE_MAX / 2u ||
+-		!__xswSlashes(pOutput, iSlashes * 2u) ||
+-		!xrtBufferAppendByte(pOutput, '"') ) { goto cleanup; }
+-	sResult = __xswTake(pOutput);
+-cleanup:
+-	xrtBufferDestroy(pOutput);
++	sResult = xrtMalloc(iSize);
++	if ( sResult != NULL ) { (void)__xswWindowsQuoted(sWord, sResult); }
+diff --git a/extlibs/shellwords/test/check.ps1 b/extlibs/shellwords/test/check.ps1
+--- a/extlibs/shellwords/test/check.ps1
++++ b/extlibs/shellwords/test/check.ps1
+@@ -57 +57,3 @@ try {
+-    foreach($name in @('test_shellwords','quote_runs_c','split_matrix_c')){
++    $windowsQuote='release/win_x64/extlibs/shellwords/test/windows_quote_c.c'
++    $windowsGolden='shellwords Windows quote: 78 vectors, 0 byte failures, 0 allocation failures, 0 cleanup failures'
++    foreach($name in @('test_shellwords','quote_runs_c','split_matrix_c','windows_quote_c')){
+@@ -65,0 +68 @@ try {
++        if($name -eq 'windows_quote_c' -and $output -cne $windowsGolden){throw 'Incomplete Windows quote vectors'}
+@@ -69 +72,2 @@ try {
+-    $null=Run 'Windows actual argv' $argv @()
++    if((Run 'Windows actual argv' $argv @()) -cne 'shellwords Windows CRT argv: 21 cases, PASS'){throw 'Incomplete real Windows argv'}
++    if((Run 'Windows quote direct C' $xl @('run',$windowsQuote)) -cne $windowsGolden){throw 'TCC Windows quote differs'}
+@@ -123 +127 @@ try {
+-        $sources=@($quoteSource,$splitSource,$texts)
++        $sources=@($quoteSource,$splitSource,$texts,$windowsQuote)
+@@ -129,0 +134 @@ try {
++            if($source -eq $windowsQuote -and $output -cne $windowsGolden){throw 'AOT Windows quote differs'}
+diff --git a/extlibs/shellwords/test/check.sh b/extlibs/shellwords/test/check.sh
+--- a/extlibs/shellwords/test/check.sh
++++ b/extlibs/shellwords/test/check.sh
+@@ -9,0 +10 @@ sequence=0
++completed=0
+@@ -25,0 +27 @@ cleanup() {
++    if ((result == 0 && completed == 0)); then result=125; fi
+@@ -34,0 +37,3 @@ trap cleanup EXIT
++trap 'exit 129' HUP
++trap 'exit 130' INT
++trap 'exit 143' TERM
+@@ -65 +70 @@ compile -c release/linux_x64/extlibs/shellwords/shellwords_native.c -o "$work/na
+-for name in test_shellwords quote_runs_c split_matrix_c; do
++for name in test_shellwords quote_runs_c split_matrix_c windows_quote_c; do
+@@ -74,0 +80,5 @@ diff -u "$work/quote.expected" "$work/quote_runs_c.txt"
++windows_quote=release/linux_x64/extlibs/shellwords/test/windows_quote_c.c
++printf 'shellwords Windows quote: 78 vectors, 0 byte failures, 0 allocation failures, 0 cleanup failures\n' > "$work/windows.expected"
++diff -u "$work/windows.expected" "$work/windows_quote_c.txt"
++run 90 ./release/linux_x64/xl run "$windows_quote" > "$work/windows_quote.direct"
++diff -u "$work/windows.expected" "$work/windows_quote.direct"
+@@ -118 +128 @@ compile -Irelease/linux_x64/include -fsyntax-only "$work/abi.c"
+-sources=(release/linux_x64/extlibs/shellwords/test/quote_runs_c.c "$texts" release/linux_x64/extlibs/shellwords/examples/basic.c
++sources=(release/linux_x64/extlibs/shellwords/test/quote_runs_c.c "$windows_quote" "$texts" release/linux_x64/extlibs/shellwords/examples/basic.c
+@@ -128,0 +139 @@ for source in "${sources[@]}"; do
++        */windows_quote_c.c) diff -u "$work/windows.expected" "$work/aot-$index.txt" ;;
+@@ -156,0 +168 @@ if ((failures)); then printf 'Shellwords language boundary failures: %s\n' "$fai
++completed=1
+diff --git a/extlibs/shellwords/test/windows_argv.c b/extlibs/shellwords/test/windows_argv.c
+--- a/extlibs/shellwords/test/windows_argv.c
++++ b/extlibs/shellwords/test/windows_argv.c
+@@ -15,0 +16,13 @@ static const char *words[] = {
++enum { SHORT_CASES = sizeof(words) / sizeof(words[0]), CASES = SHORT_CASES + 3 };
++
++static const char* case_word(unsigned index, char buffer[4100]) {
++    if (index < SHORT_CASES) return words[index];
++    buffer[0] = ' ';
++    memset(buffer + 1, '\\', 4096);
++    if (index == SHORT_CASES) buffer[4097] = 0;
++    else {
++        buffer[4097] = index == SHORT_CASES + 1 ? '"' : 'x';
++        buffer[4098] = 0;
++    }
++    return buffer;
++}
+@@ -42 +55,2 @@ static int check_child(unsigned index) {
+-    str quoted = xrtShellwordsQuoteWindows(words[index]);
++    char word[4100];
++    str quoted = xrtShellwordsQuoteWindows(case_word(index, word));
+@@ -82,0 +97 @@ int wmain(int argc, wchar_t **argv) {
++        char word[4100];
+@@ -85,2 +100 @@ int wmain(int argc, wchar_t **argv) {
+-        if (*end != 0 || index >= sizeof(words) / sizeof(words[0]) ||
+-            !to_wide(words[index], &expected)) return 1;
++        if (*end != 0 || index >= CASES || !to_wide(case_word((unsigned)index, word), &expected)) return 1;
+@@ -91 +105 @@ int wmain(int argc, wchar_t **argv) {
+-    for (i = 0; i < sizeof(words) / sizeof(words[0]); ++i) {
++    for (i = 0; i < CASES; ++i) {
+@@ -96,0 +111 @@ int wmain(int argc, wchar_t **argv) {
++    printf("shellwords Windows CRT argv: %u cases, PASS\n", i);
+diff --git a/extlibs/shellwords/test/windows_quote_c.c b/extlibs/shellwords/test/windows_quote_c.c
+new file mode 100644
+--- /dev/null
++++ b/extlibs/shellwords/test/windows_quote_c.c
+@@ -0,0 +1,101 @@
++/* 纯字节参照与分配合同；真实宽字符 argv 另由 windows_argv.c 检查。 */
++#define XRT_MODULE_MEMORY_DEBUG
++#include "../include/xrt_shellwords.h"
++#include <stdio.h>
++#include <string.h>
++
++static void word(char* out, size_t size, unsigned mode)
++{
++    static const char alphabet[][7] = {
++        {'a','b','c','d','e','f'}, {'\\'}, {' '}, {'"'}, {' ','\\','\\','"','a'}, {'\\','b','\r','c','\n','\t'}
++    };
++    static const size_t runs[] = {6,1,1,1,5,6};
++    for (size_t i = 0; i < size; ++i) out[i] = alphabet[mode][i % runs[mode]];
++    if (mode == 2 && size > 1) {
++        out[0] = ' ';
++        memset(out + 1, '\\', size - 1);
++    }
++    if (mode == 3 && size > 1) {
++        memset(out, '\\', size - 1);
++        out[size - 1] = '"';
++    }
++    out[size] = 0;
++}
++
++static void reference(const char* input, char* output)
++{
++    if (*input && !strpbrk(input, " \t\r\n\"")) {
++        strcpy(output, input);
++        return;
++    }
++    *output++ = '"';
++    size_t slashes = 0;
++    for (; *input; ++input) {
++        if (*input == '\\') {
++            ++slashes;
++        } else {
++            size_t count = *input == '"' ? slashes * 2 + 1 : slashes;
++            while (count--) *output++ = '\\';
++            *output++ = *input;
++            slashes = 0;
++        }
++    }
++    while (slashes--) { *output++ = '\\'; *output++ = '\\'; }
++    *output++ = '"';
++    *output = 0;
++}
++
++static bool balanced(const xmemdebugsnapshot* before)
++{
++    xmemdebugsnapshot after;
++    xrtClearError();
++    xrtMemDebugSnapshot(&after);
++    return before->LiveCount == after.LiveCount && before->LiveBytes == after.LiveBytes &&
++        before->InvalidFreeCount == after.InvalidFreeCount && before->DoubleFreeCount == after.DoubleFreeCount &&
++        before->OverflowCount == after.OverflowCount && before->UnderflowCount == after.UnderflowCount &&
++        before->UseAfterFreeCount == after.UseAfterFreeCount;
++}
++
++int main(void)
++{
++    static const size_t lengths[] = {0,1,2,3,7,15,31,32,63,64,127,4096,8192};
++    unsigned vectors = 0, resultFailures = 0, allocationFailures = 0, cleanupFailures = 0;
++    char input[8193], expected[16387];
++    if (!xrtMemDebugEnabled()) return 2;
++    xrtSetErrorInfo(XERR_MEMORY, "test", 0, "initialize error slot");
++    xrtClearError();
++    for (unsigned mode = 0; mode < 6; ++mode) {
++        for (size_t i = 0; i < sizeof(lengths)/sizeof(*lengths); ++i) {
++            ++vectors;
++            word(input, lengths[i], mode);
++            reference(input, expected);
++            xmemdebugsnapshot before;
++            xrtMemDebugSnapshot(&before);
++            str result = xrtShellwordsQuoteWindows(input);
++            if (!result || strcmp(result, expected) || xrtGetError()) ++resultFailures;
++            xrtFree(result);
++            if (!balanced(&before)) ++cleanupFailures;
++
++            if (!xrtMemDebugFailAfter(0)) return 2;
++            result = xrtShellwordsQuoteWindows(input);
++            if (result || !xrtMemDebugFailTriggered() || xrtErrorKind(xrtGetError()) != XERR_MEMORY)
++                ++allocationFailures;
++            xrtMemDebugFailClear();
++            xrtFree(result);
++            if (!balanced(&before)) ++cleanupFailures;
++
++            if (!xrtMemDebugFailAfter(1)) return 2;
++            result = xrtShellwordsQuoteWindows(input);
++            if (!result || strcmp(result, expected) || xrtMemDebugFailTriggered() || xrtGetError())
++                ++allocationFailures;
++            xrtMemDebugFailClear();
++            xrtFree(result);
++            if (!balanced(&before)) ++cleanupFailures;
++        }
++    }
++    printf("shellwords Windows quote: %u vectors, %u byte failures, %u allocation failures, %u cleanup failures\n",
++        vectors, resultFailures, allocationFailures, cleanupFailures);
++    return resultFailures || allocationFailures || cleanupFailures ? 1 : 0;
++}
++
++#include "../shellwords_native.c"
