@@ -1,5 +1,21 @@
 # Redis Windows 回环门禁的未定位断言
 
+## 同日复验
+
+使用同一 `xl.exe/xl.dll/xlc.dll` 和已归档的命令预检候选，按原完整
+门禁顺序，先运行仅加断言标签的对照，再恢复逐字节相同的原用例。
+两次完整 Windows 门禁均为 64/64，回环的 JIT 和 AOT 均通过。
+额外通过 Windows 客户端对临时 WSL Redis 8.0.5 实例的 C/XLang
+实验，含二进制请求与 50 轮并发用例。候选已同步到 `release/win_x64`，
+实际安装位置重新执行原回环与双语离线范例均成功。
+
+没有改变通过条件、超时或运行时，不认为已定位或消除了历史失败；
+以下两次失败、原始日志和后续诊断建议仍保留。Linux 旧挂载盘风险
+不变，验收矩阵保留 R。
+[本次 Windows 同步收据](../release-materials/provenance/redis-windows-qualification-runtime-20261203.json)。
+
+## 首轮记录
+
 2026-12-03，使用当前 Windows 发布 `xl.exe/xlc.dll` 与
 `redis` 命令预检候选。两次完整门禁先通过 C 检查、独立 RESP 参照、
 分配故障、普通范例及 500 次 TCP 复用，然后在

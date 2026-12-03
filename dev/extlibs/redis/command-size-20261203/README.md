@@ -21,3 +21,9 @@ bash release/linux_x64/extlibs/redis/test/check_live.sh
 
 恢复补丁以旧 Windows 发布根为基准，涵盖包和中央范例。归档和
 校验指纹见[交付记录](../../../release-materials/provenance/redis-command-size-runtime-20261203.json)。
+
+同日补验：未修改回环原件的 Windows 完整离线门禁 64/64，通过临时
+Redis 真服务及发布目录回环复验。Windows 已安装与原归档逐字节
+相同的候选，无需第二份源码补丁。初次未定位的断言和 Linux 历史
+挂载盘超时不宣称解决。
+[Windows 同步及证据](../../../release-materials/provenance/redis-windows-qualification-runtime-20261203.json)。

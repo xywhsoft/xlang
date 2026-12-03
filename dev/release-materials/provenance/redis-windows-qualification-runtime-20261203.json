@@ -1,0 +1,72 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "redis",
+  "status": "R",
+  "previousDelivery": {
+    "path": "dev/release-materials/provenance/redis-command-size-runtime-20261203.json",
+    "bytes": 4774,
+    "sha256": "bbe7d30a354e5c1585437251315074ad137e9cc315d905acf6e54b15d52243cd"
+  },
+  "windowsInstalled": true,
+  "linuxUnchanged": true,
+  "windows": {
+    "original": {
+      "phases": 64,
+      "report": {
+        "path": "F:\\xlang-validation\\redis-loopback-qualification-20261203\\windows\\build\\test\\redis_guard_d6d2f59e76ff4a1eb5ca196b0ae52ff4.report.json",
+        "bytes": 56647,
+        "sha256": "c4c4315f494aea16a963a4bc874f07839bcbbf85248349bb823e07fbd06e6ad7"
+      },
+      "loopbackSha256": "D17D188A6C22A47324F4663D73A801D90F6AB6196437E5F135580729C0A6900C",
+      "loopbackJitMs": 30044,
+      "loopbackAotMs": 18978
+    },
+    "labelled": {
+      "phases": 64,
+      "report": {
+        "path": "F:\\xlang-validation\\redis-loopback-qualification-20261203\\windows\\build\\test\\redis_guard_33a1d6320b9f4439918093f990fc1842.report.json",
+        "bytes": 56648,
+        "sha256": "557101f4986e200a5a2e702a9c15d5e3399aae292a7c9e6f94716f3e6344db84"
+      },
+      "loopbackSha256": "3CA1CEAC4F887F1126E3BCB419B89673970253616BEF80F83912C111F5B6F88E",
+      "loopbackJitMs": 31117,
+      "loopbackAotMs": 19008
+    },
+    "privateLive": {
+      "path": "F:/xlang-validation/redis-loopback-qualification-20261203/windows.live.gate.log",
+      "bytes": 50,
+      "sha256": "e2b733486e3172344c81acb73c9413440c748acb9f28848b1aae707613adb19f"
+    },
+    "installedOriginalLoopback": {
+      "path": "F:/xlang-validation/redis-loopback-qualification-20261203/windows.installed-loopback.json",
+      "bytes": 128,
+      "sha256": "21354ca6dfc81ede4b5477e0f69a93043101d83b1028cfc3a88a6f43dc77b854"
+    },
+    "installedBilingualExamplesPassed": true
+  },
+  "recovery": {
+    "patch": {
+      "path": "dev\\extlibs\\redis\\command-size-20261203\\package.patch",
+      "bytes": 38883,
+      "sha256": "79b647de9c50999ae7c66f655e1471a9771b4d238ad9defaf6d884ef4128b73a"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/redis-command-size-20261203/redis-source-f19a6084a0a24cddbf1bb159b74a86cb.zip",
+      "bytes": 78918,
+      "sha256": "258fb8b5d11daae9331c952da248d611ee949199894dcb8ef3ee30b550b32901"
+    },
+    "replayedFromActualWindowsRelease": true
+  },
+  "publicApiAbiChanged": false,
+  "ideChanged": false,
+  "ideEntries": 15,
+  "mainlineModified": false,
+  "offlineSite": {
+    "path": "F:/xlang-validation/redis-loopback-qualification-20261203/site/extlibs/redis.html",
+    "bytes": 12107,
+    "sha256": "b0cdb6116a412b1d9b56a0b07c90190044d98a0dba1d4cd2341ca8b8394f406a"
+  },
+  "externalPublishPerformed": false,
+  "remaining": "The two historical Windows assertion failures were not reproduced during current full gates. No root cause was proven. Prior Linux mounted-drive risk is unchanged."
+}
