@@ -1,0 +1,485 @@
+diff --git a/extlibs/zstd/docs/site.html b/extlibs/zstd/docs/site.html
+--- a/extlibs/zstd/docs/site.html
++++ b/extlibs/zstd/docs/site.html
+@@ -21,0 +22 @@
++    <p>2026-12-03：C 流只在需要进度时查询 Reader，支持 Size/Tell 即可，不要求 Seek。查询不受支持时报告未知总量；I/O 或内存错误保留首因并停止。新增 18 个压缩/解压场景，标准码流和公开接口不变。顶层 AOT 与 Windows 关闭态回滚仍待解决。</p>
+diff --git a/extlibs/zstd/examples/file_transaction_c.c b/extlibs/zstd/examples/file_transaction_c.c
+--- a/extlibs/zstd/examples/file_transaction_c.c
++++ b/extlibs/zstd/examples/file_transaction_c.c
+@@ -5,0 +6 @@
++#define XRT_MODULE_VALUE
+@@ -6,0 +8 @@
++#include "xrt.h"
+diff --git a/extlibs/zstd/README.md b/extlibs/zstd/README.md
+--- a/extlibs/zstd/README.md
++++ b/extlibs/zstd/README.md
+@@ -2,0 +3,11 @@
++2026-12-03：普通 C 流只在提供进度回调时查询 Reader 剩余量。支持
++`Size` 和 `Tell` 即可，不要求能 Seek。无查询能力时报告未知总量；
++实际 I/O、内存等失败保留原错误，并在读、写及进度通知前停止。
++无效选项先于任何 Reader 调用被拒绝。C 快照保证终止，原 XRT 消息
++仍完整可查。公开 API/ABI 和标准 Zstandard 码流不变。
++
++压缩与解压共 18 个新场景，两端的严格 C、JIT 和独立 AOT 通过。
++Windows 85 项中 83 项符合预期，独立 Python Zstandard 0.25.0
++帧互通通过；Linux C 含 ASan/UBSan。原有顶层 AOT 退出及
++Windows 关闭态回滚是独立阻断，不作整包发布签收。
++
+diff --git a/extlibs/zstd/test/check_interop.ps1 b/extlibs/zstd/test/check_interop.ps1
+--- a/extlibs/zstd/test/check_interop.ps1
++++ b/extlibs/zstd/test/check_interop.ps1
+@@ -2 +2 @@
+-$root = (Resolve-Path (Join-Path $PSScriptRoot '../../../..')).Path
++$root = (Resolve-Path (Join-Path $PSScriptRoot '../../../../..')).Path
+@@ -33 +33 @@ try {
+-    $inputs += @(Get-ChildItem (Join-Path $root 'release/extlibs/zstd') -File -Recurse | ForEach-Object FullName)
++    $inputs += @(Get-ChildItem (Join-Path $root 'release/win_x64/extlibs/zstd') -File -Recurse | ForEach-Object FullName)
+@@ -46 +46 @@ try {
+-    $null = Run 'vendor build' $gcc @('-std=c11','-O2','-c','release/extlibs/zstd/third_party/zstd.c','-o',$vendor)
++    $null = Run 'vendor build' $gcc @('-std=c11','-O2','-c','release/win_x64/extlibs/zstd/third_party/zstd.c','-o',$vendor)
+@@ -48,4 +48,4 @@ try {
+-        '-Ilib/xrt','-Ilib/xruntime','-Irelease/extlibs/zstd/include',
+-        'test/support/extlib_codec_runtime.c','release/extlibs/zstd/xrt_zstd.c',
+-        'release/extlibs/zstd/test/interop.c',$vendor,'-lws2_32','-ladvapi32','-liphlpapi','-lm','-o',$binary)
+-    Write-Output (Run 'independent frame interop' $python @('release/extlibs/zstd/test/interop.py',$binary))
++        '-Ilib/xrt','-Ilib/xruntime','-Irelease/win_x64/extlibs/zstd/include',
++        'test/support/extlib_codec_runtime.c','release/win_x64/extlibs/zstd/xrt_zstd.c',
++        'release/win_x64/extlibs/zstd/test/interop.c',$vendor,'-lws2_32','-ladvapi32','-liphlpapi','-lm','-o',$binary)
++    Write-Output (Run 'independent frame interop' $python @('release/win_x64/extlibs/zstd/test/interop.py',$binary))
+diff --git a/extlibs/zstd/test/check.ps1 b/extlibs/zstd/test/check.ps1
+--- a/extlibs/zstd/test/check.ps1
++++ b/extlibs/zstd/test/check.ps1
+@@ -5,3 +5,3 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
+-$release = Join-Path $root 'release'
+-$xl = Join-Path $root 'release/xl.exe'
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
++$release = Join-Path $root 'release/win_x64'
++$xl = Join-Path $root 'release/win_x64/xl.exe'
+@@ -17 +17 @@ $hashes = @{}
+-$inputs = @('release/xl.exe','release/xl.dll','release/xlc.dll',
++$inputs = @('release/win_x64/xl.exe','release/win_x64/xl.dll','release/win_x64/xlc.dll',
+@@ -20 +20 @@ $inputs = @('release/xl.exe','release/xl.dll','release/xlc.dll',
+-    'test/cases/extlib_zstd.xl','test/cases/extlib_zstd_progress.xl','release/examples/extlibs/zstd.xl',
++    'test/cases/extlib_zstd.xl','test/cases/extlib_zstd_progress.xl','release/win_x64/examples/extlibs/compression/zstd.xl',
+@@ -23,2 +23,2 @@ $inputs = @('release/xl.exe','release/xl.dll','release/xlc.dll',
+-$inputs += @(Get-ChildItem (Join-Path $root 'release/extlibs/zstd') -File -Recurse | ForEach-Object FullName)
+-$inputs += @(Get-ChildItem (Join-Path $root 'release/include') -File -Recurse | ForEach-Object FullName)
++$inputs += @(Get-ChildItem (Join-Path $root 'release/win_x64/extlibs/zstd') -File -Recurse | ForEach-Object FullName)
++$inputs += @(Get-ChildItem (Join-Path $root 'release/win_x64/include') -File -Recurse | ForEach-Object FullName)
+@@ -51 +51 @@ try {
+-        '-Ilib/xrt', '-Ilib/xruntime', '-Irelease/extlibs/zstd/include')
++        '-Ilib/xrt', '-Ilib/xruntime', '-Irelease/win_x64/extlibs/zstd/include')
+@@ -55 +55 @@ try {
+-        'release/extlibs/zstd/xrt_zstd.c', 'release/extlibs/zstd/zstd_native.c')) {
++        'release/win_x64/extlibs/zstd/xrt_zstd.c', 'release/win_x64/extlibs/zstd/zstd_native.c')) {
+@@ -62 +62 @@ try {
+-        'release/extlibs/zstd/third_party/zstd.c', '-o', $vendor)
++        'release/win_x64/extlibs/zstd/third_party/zstd.c', '-o', $vendor)
+@@ -64 +64 @@ try {
+-    $null = Run 'native missing prototypes' $gcc ($flags + @('-Wmissing-prototypes','-fsyntax-only','release/extlibs/zstd/zstd_native.c'))
++    $null = Run 'native missing prototypes' $gcc ($flags + @('-Wmissing-prototypes','-fsyntax-only','release/win_x64/extlibs/zstd/zstd_native.c'))
+@@ -66 +66 @@ try {
+-        $diagnostic = Run "private $kind must reject" $xl @('check',"release/extlibs/zstd/test/private_${kind}_negative.xl") -expectedExit 1
++        $diagnostic = Run "private $kind must reject" $xl @('check',"release/win_x64/extlibs/zstd/test/private_${kind}_negative.xl") -expectedExit 1
+@@ -71 +71 @@ try {
+-        $source = "release/extlibs/zstd/test/$name.c"
++        $source = "release/win_x64/extlibs/zstd/test/$name.c"
+@@ -76,5 +76,6 @@ try {
+-    $null = Run 'TCC IO errors' $xl @('run','release/extlibs/zstd/test/io_errors_c.c')
+-    $cArgs = @('release/extlibs/zstd/xrt_zstd.c','release/extlibs/zstd/zstd_native.c',
+-        'release/extlibs/zstd/third_party/zstd.c','--inc-path','lib/xrt','--inc-path','lib/xruntime')
+-    $null = Run 'TCC open rollback' $xl (@('run','release/extlibs/zstd/test/file_rollback_c.c') + $cArgs)
+-    $null = Run 'TCC C text views' $xl (@('run','release/extlibs/zstd/test/text_views_c.c') + $cArgs)
++    $null = Run 'TCC IO errors' $xl @('run','release/win_x64/extlibs/zstd/test/io_errors_c.c')
++    $cArgs = @('release/win_x64/extlibs/zstd/xrt_zstd.c','release/win_x64/extlibs/zstd/zstd_native.c',
++        'release/win_x64/extlibs/zstd/third_party/zstd.c','--inc-path','lib/xrt','--inc-path','lib/xruntime')
++    $null = Run 'TCC C boundaries' $xl (@('run','release/win_x64/extlibs/zstd/test/test_zstd.c') + $cArgs)
++    $null = Run 'TCC open rollback' $xl (@('run','release/win_x64/extlibs/zstd/test/file_rollback_c.c') + $cArgs)
++    $null = Run 'TCC C text views' $xl (@('run','release/win_x64/extlibs/zstd/test/text_views_c.c') + $cArgs)
+@@ -83 +84 @@ try {
+-    $null = Run 'GCC backend OOM build' $gcc ($flags + @('release/extlibs/zstd/test/test_backend_oom.c',
++    $null = Run 'GCC backend OOM build' $gcc ($flags + @('release/win_x64/extlibs/zstd/test/test_backend_oom.c',
+@@ -86 +87 @@ try {
+-    $null = Run 'TCC backend OOM' $xl @('run','release/extlibs/zstd/test/test_backend_oom.c')
++    $null = Run 'TCC backend OOM' $xl @('run','release/win_x64/extlibs/zstd/test/test_backend_oom.c')
+@@ -90 +91 @@ try {
+-    $null = Run 'GCC bounded example build' $gcc ($flags + @('release/extlibs/zstd/examples/bounded_stream_c.c') +
++    $null = Run 'GCC bounded example build' $gcc ($flags + @('release/win_x64/extlibs/zstd/examples/bounded_stream_c.c') +
+@@ -94 +95 @@ try {
+-        if ((Run "JIT $source" $xl @('run',"release/extlibs/zstd/examples/$source")) -cne $golden) {
++        if ((Run "JIT $source" $xl @('run',"release/win_x64/extlibs/zstd/examples/$source")) -cne $golden) {
+@@ -98 +99 @@ try {
+-    $transactionGolden = [IO.File]::ReadAllText((Join-Path $root 'release/extlibs/zstd/examples/file_transaction.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
++    $transactionGolden = [IO.File]::ReadAllText((Join-Path $root 'release/win_x64/extlibs/zstd/examples/file_transaction.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
+@@ -100 +101 @@ try {
+-    $null = Run 'GCC transaction example build' $gcc ($flags + @('release/extlibs/zstd/examples/file_transaction_c.c') + $objects + $links + @('-o',$transaction))
++    $null = Run 'GCC transaction example build' $gcc ($flags + @('release/win_x64/extlibs/zstd/examples/file_transaction_c.c') + $objects + $links + @('-o',$transaction))
+@@ -103 +104 @@ try {
+-        if ((Run "$source JIT" $xl @('run',"release/extlibs/zstd/examples/$source")) -cne $transactionGolden) {throw "$source output differs"}
++        if ((Run "$source JIT" $xl @('run',"release/win_x64/extlibs/zstd/examples/$source")) -cne $transactionGolden) {throw "$source output differs"}
+@@ -106 +107 @@ try {
+-            $null = Run "$source AOT build" $xl @('build',"release/extlibs/zstd/examples/$source",'-o',$exe)
++            $null = Run "$source AOT build" $xl @('build',"release/win_x64/extlibs/zstd/examples/$source",'-o',$exe)
+@@ -110 +111 @@ try {
+-    $source = 'release/extlibs/zstd/examples/basic_c.c'
++    $source = 'release/win_x64/extlibs/zstd/examples/basic_c.c'
+@@ -120,2 +121,2 @@ try {
+-    foreach ($case in @('../test/cases/extlib_zstd_progress.xl',
+-        '../test/cases/extlib_zstd.xl',
++    foreach ($case in @('../../test/cases/extlib_zstd_progress.xl',
++        '../../test/cases/extlib_zstd.xl',
+@@ -129 +130 @@ try {
+-        'examples/extlibs/zstd.xl')
++        'examples/extlibs/compression/zstd.xl')
+@@ -137 +138 @@ try {
+-        foreach ($name in @('io_errors_c','file_rollback_c','text_views_c')) {
++        foreach ($name in @('test_zstd','io_errors_c','file_rollback_c','text_views_c')) {
+@@ -143 +144 @@ try {
+-            $null = Run "$name AOT build" $xl (@('build',(Join-Path $root "release/extlibs/zstd/test/$name.c")) +
++            $null = Run "$name AOT build" $xl (@('build',(Join-Path $root "release/win_x64/extlibs/zstd/test/$name.c")) +
+@@ -155 +156 @@ try {
+-                (Join-Path $root ("release/extlibs/zstd/" + $case.source)),'-o',$target)
++                (Join-Path $root ("release/win_x64/extlibs/zstd/" + $case.source)),'-o',$target)
+@@ -168,2 +169,2 @@ try {
+-            @('progress', '../test/cases/extlib_zstd_progress.xl', ''),
+-            @('central', '../test/cases/extlib_zstd.xl', '')
++            @('progress', '../../test/cases/extlib_zstd_progress.xl', ''),
++            @('central', '../../test/cases/extlib_zstd.xl', '')
+@@ -180 +181 @@ try {
+-            'examples/extlibs/zstd.xl', '-o', $teachingExe)
++            'examples/extlibs/compression/zstd.xl', '-o', $teachingExe)
+@@ -187 +188,2 @@ try {
+-        (Join-Path $root 'tools/check_extlib_native_globals.ps1'), '-Root', $root, '-Package', 'zstd')
++        (Join-Path $root 'tools/check_extlib_native_globals.ps1'), '-Root', $root,
++        '-RuntimeDirectory', $release, '-Package', 'zstd')
+diff --git a/extlibs/zstd/test/check.sh b/extlibs/zstd/test/check.sh
+--- a/extlibs/zstd/test/check.sh
++++ b/extlibs/zstd/test/check.sh
+@@ -10 +10 @@ fi
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -11,0 +12 @@ cd "$root"
++export XLANG_PACKAGE_PATH="$root/release/linux_x64/extlibs"
+@@ -17,2 +18,2 @@ input_paths() {
+-    find release/extlibs/zstd release/include -type f -print0
+-    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so \
++    find release/linux_x64/extlibs/zstd release/linux_x64/include -type f -print0
++    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so \
+@@ -21 +22 @@ input_paths() {
+-        release/examples/extlibs/zstd.xl tools/check_extlib_native_globals.sh tools/check_extlib_native_globals.ps1
++        release/linux_x64/examples/extlibs/compression/zstd.xl tools/check_extlib_native_globals.sh tools/check_extlib_native_globals.ps1
+@@ -46 +47 @@ flags=(-std=c11 -D_GNU_SOURCE -DXRT_MODULE_DIR_TEMP -O1 -g -Wall -Wextra -Werror
+-       -Ilib/xrt -Ilib/xruntime -Irelease/extlibs/zstd/include "${sanitize[@]}")
++       -Ilib/xrt -Ilib/xruntime -Irelease/linux_x64/extlibs/zstd/include "${sanitize[@]}")
+@@ -54 +55 @@ compile() { timeout 180s "$cc" "${flags[@]}" "$@"; }
+-compile -Wmissing-prototypes -fsyntax-only release/extlibs/zstd/zstd_native.c
++compile -Wmissing-prototypes -fsyntax-only release/linux_x64/extlibs/zstd/zstd_native.c
+@@ -60 +61 @@ if [[ $mode != --c-only ]]; then
+-        timeout 90s ./release/xl check "release/extlibs/zstd/test/$case.xl" > "$work/$case.txt" 2>&1 || status=$?
++        timeout 90s ./release/linux_x64/xl check "release/linux_x64/extlibs/zstd/test/$case.xl" > "$work/$case.txt" 2>&1 || status=$?
+@@ -75,2 +76,2 @@ timeout 120s "$cc" "${flags[@]}" -c test/support/extlib_codec_runtime.c -o "$wor
+-timeout 120s "$cc" "${flags[@]}" -c release/extlibs/zstd/xrt_zstd.c -o "$work/core.o"
+-timeout 120s "$cc" "${flags[@]}" -c release/extlibs/zstd/zstd_native.c -o "$work/bridge.o"
++timeout 120s "$cc" "${flags[@]}" -c release/linux_x64/extlibs/zstd/xrt_zstd.c -o "$work/core.o"
++timeout 120s "$cc" "${flags[@]}" -c release/linux_x64/extlibs/zstd/zstd_native.c -o "$work/bridge.o"
+@@ -78 +79 @@ timeout 180s "$cc" -std=c11 -D_GNU_SOURCE -O1 -g "${sanitize[@]}" \
+-    -c release/extlibs/zstd/third_party/zstd.c -o "$work/vendor.o"
++    -c release/linux_x64/extlibs/zstd/third_party/zstd.c -o "$work/vendor.o"
+@@ -80 +81 @@ objects=("$work/runtime.o" "$work/core.o" "$work/bridge.o" "$work/vendor.o")
+-compile release/extlibs/zstd/test/test_zstd.c \
++compile release/linux_x64/extlibs/zstd/test/test_zstd.c \
+@@ -82 +83 @@ compile release/extlibs/zstd/test/test_zstd.c \
+-compile release/extlibs/zstd/test/test_file.c \
++compile release/linux_x64/extlibs/zstd/test/test_file.c \
+@@ -84 +85 @@ compile release/extlibs/zstd/test/test_file.c \
+-compile release/extlibs/zstd/test/test_allocations.c \
++compile release/linux_x64/extlibs/zstd/test/test_allocations.c \
+@@ -86 +87 @@ compile release/extlibs/zstd/test/test_allocations.c \
+-compile release/extlibs/zstd/examples/basic_c.c \
++compile release/linux_x64/extlibs/zstd/examples/basic_c.c \
+@@ -88 +89 @@ compile release/extlibs/zstd/examples/basic_c.c \
+-timeout 120s "$cc" "${flags[@]}" release/extlibs/zstd/test/test_backend_oom.c \
++timeout 120s "$cc" "${flags[@]}" release/linux_x64/extlibs/zstd/test/test_backend_oom.c \
+@@ -91 +92 @@ timeout 90s "$work/backend_oom"
+-timeout 120s "$cc" "${flags[@]}" release/extlibs/zstd/examples/bounded_stream_c.c \
++timeout 120s "$cc" "${flags[@]}" release/linux_x64/extlibs/zstd/examples/bounded_stream_c.c \
+@@ -100 +101 @@ for name in io_errors_c file_rollback_c text_views_c; do
+-    compile "release/extlibs/zstd/test/$name.c" "${objects[@]}" -lm -ldl -o "$work/$name"
++    compile "release/linux_x64/extlibs/zstd/test/$name.c" "${objects[@]}" -lm -ldl -o "$work/$name"
+@@ -108 +109 @@ fi
+-cargs=(release/extlibs/zstd/xrt_zstd.c release/extlibs/zstd/zstd_native.c release/extlibs/zstd/third_party/zstd.c
++cargs=(release/linux_x64/extlibs/zstd/xrt_zstd.c release/linux_x64/extlibs/zstd/zstd_native.c release/linux_x64/extlibs/zstd/third_party/zstd.c
+@@ -110 +111 @@ cargs=(release/extlibs/zstd/xrt_zstd.c release/extlibs/zstd/zstd_native.c releas
+-for name in io_errors_c file_rollback_c text_views_c; do
++for name in test_zstd io_errors_c file_rollback_c text_views_c; do
+@@ -113,2 +114,2 @@ for name in io_errors_c file_rollback_c text_views_c; do
+-    timeout 90s ./release/xl run "release/extlibs/zstd/test/$name.c" "${extra[@]}"
+-    timeout 180s ./release/xl build "release/extlibs/zstd/test/$name.c" "${extra[@]}" -o "$work/$name.aot"
++    timeout 90s ./release/linux_x64/xl run "release/linux_x64/extlibs/zstd/test/$name.c" "${extra[@]}"
++    timeout 180s ./release/linux_x64/xl build "release/linux_x64/extlibs/zstd/test/$name.c" "${extra[@]}" -o "$work/$name.aot"
+@@ -117 +118 @@ done
+-compile release/extlibs/zstd/examples/file_transaction_c.c "${objects[@]}" -lm -ldl -o "$work/transaction_c"
++compile release/linux_x64/extlibs/zstd/examples/file_transaction_c.c "${objects[@]}" -lm -ldl -o "$work/transaction_c"
+@@ -119 +120 @@ timeout 90s "$work/transaction_c" > "$work/transaction.gcc.txt"
+-diff -u release/extlibs/zstd/examples/file_transaction.expected.txt "$work/transaction.gcc.txt"
++diff -u release/linux_x64/extlibs/zstd/examples/file_transaction.expected.txt "$work/transaction.gcc.txt"
+@@ -121 +122 @@ for source in file_transaction.xl file_transaction_c.c; do
+-    timeout 90s ./release/xl run "release/extlibs/zstd/examples/$source" > "$work/$source.jit.txt"
++    timeout 90s ./release/linux_x64/xl run "release/linux_x64/extlibs/zstd/examples/$source" > "$work/$source.jit.txt"
+@@ -123 +124 @@ for source in file_transaction.xl file_transaction_c.c; do
+-    timeout 180s ./release/xl build "release/extlibs/zstd/examples/$source" -o "$work/$source.aot"
++    timeout 180s ./release/linux_x64/xl build "release/linux_x64/extlibs/zstd/examples/$source" -o "$work/$source.aot"
+@@ -129,2 +130,2 @@ for source in test/test_backend_oom.c examples/bounded_stream.xl examples/bounde
+-    timeout 90s release/xl run "release/extlibs/zstd/$source" > "$work/$name.jit.txt"
+-    timeout 180s release/xl build "release/extlibs/zstd/$source" -o "$work/$name.aot"
++    timeout 90s release/linux_x64/xl run "release/linux_x64/extlibs/zstd/$source" > "$work/$name.jit.txt"
++    timeout 180s release/linux_x64/xl build "release/linux_x64/extlibs/zstd/$source" -o "$work/$name.aot"
+@@ -135 +136 @@ done
+-timeout 90s ./release/xl run release/extlibs/zstd/examples/basic_c.c > "$work/basic_direct.txt"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/zstd/examples/basic_c.c > "$work/basic_direct.txt"
+@@ -137,7 +138,7 @@ diff -u "$work/basic_c.txt" "$work/basic_direct.txt"
+-timeout 90s ./release/xl run test/cases/extlib_zstd.xl
+-timeout 90s ./release/xl run test/cases/extlib_zstd_progress.xl
+-timeout 90s ./release/xl run release/extlibs/zstd/test/wire_fixture.xl
+-timeout 90s ./release/xl run release/extlibs/zstd/test/file_ops.xl > "$work/file_ops_jit.txt"
+-timeout 90s ./release/xl run release/extlibs/zstd/test/concat_boundary.xl
+-timeout 90s ./release/xl run release/extlibs/zstd/test/error_dispatch.xl
+-timeout 45s ./release/xl run release/extlibs/zstd/examples/basic.xl > "$work/basic_xl.txt"
++timeout 90s ./release/linux_x64/xl run test/cases/extlib_zstd.xl
++timeout 90s ./release/linux_x64/xl run test/cases/extlib_zstd_progress.xl
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/zstd/test/wire_fixture.xl
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/zstd/test/file_ops.xl > "$work/file_ops_jit.txt"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/zstd/test/concat_boundary.xl
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/zstd/test/error_dispatch.xl
++timeout 45s ./release/linux_x64/xl run release/linux_x64/extlibs/zstd/examples/basic.xl > "$work/basic_xl.txt"
+@@ -145 +146 @@ diff -u "$work/basic_c.txt" "$work/basic_xl.txt"
+-timeout 90s ./release/xl run release/examples/extlibs/zstd.xl > "$work/teaching.txt"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/examples/extlibs/compression/zstd.xl > "$work/teaching.txt"
+@@ -153 +154 @@ for name in central progress wire_fixture concat_boundary error_dispatch file_op
+-        *) source="release/extlibs/zstd/test/$name.xl" ;;
++        *) source="release/linux_x64/extlibs/zstd/test/$name.xl" ;;
+@@ -155 +156 @@ for name in central progress wire_fixture concat_boundary error_dispatch file_op
+-    timeout 180s ./release/xl build "$source" -o "$work/zstd_$name"
++    timeout 180s ./release/linux_x64/xl build "$source" -o "$work/zstd_$name"
+@@ -161,3 +162,3 @@ for name in basic teaching; do
+-    source=release/extlibs/zstd/examples/basic.xl
+-    if [[ $name == teaching ]]; then source=release/examples/extlibs/zstd.xl; fi
+-    timeout 180s ./release/xl build "$source" -o "$work/zstd_$name"
++    source=release/linux_x64/extlibs/zstd/examples/basic.xl
++    if [[ $name == teaching ]]; then source=release/linux_x64/examples/extlibs/compression/zstd.xl; fi
++    timeout 180s ./release/linux_x64/xl build "$source" -o "$work/zstd_$name"
+@@ -168 +169 @@ diff -u "$work/teaching.txt" "$work/teaching_aot.txt"
+-timeout 180s ./release/xl build release/extlibs/zstd/examples/basic_c.c -o "$work/basic_c.aot"
++timeout 180s ./release/linux_x64/xl build release/linux_x64/extlibs/zstd/examples/basic_c.c -o "$work/basic_c.aot"
+@@ -171 +172 @@ diff -u "$work/basic_c.txt" "$work/basic_c.aot.txt"
+-printf '[zstd] ordinary runtime and seventeen AOT paths: PASS\n'
++printf '[zstd] ordinary runtime and AOT paths: PASS\n'
+@@ -178 +179,9 @@ status=0
+-timeout 240s bash "$root/tools/check_extlib_native_globals.sh" zstd > "$work/lifecycle.txt" 2>&1 || status=$?
++top=release/linux_x64/extlibs/zstd/test/top_level.xl
++printf 'zstd top-level: PASS\n' > "$work/lifecycle.expected"
++{
++    timeout 90s ./release/linux_x64/xl run "$top" > "$work/lifecycle.jit.txt" &&
++    cmp "$work/lifecycle.expected" "$work/lifecycle.jit.txt" &&
++    timeout 180s ./release/linux_x64/xl build "$top" -o "$work/lifecycle-aot" &&
++    timeout 90s "$work/lifecycle-aot" > "$work/lifecycle.aot.txt" &&
++    cmp "$work/lifecycle.expected" "$work/lifecycle.aot.txt"
++} 2> "$work/lifecycle.txt" || status=$?
+diff --git a/extlibs/zstd/test/file_rollback_c.c b/extlibs/zstd/test/file_rollback_c.c
+--- a/extlibs/zstd/test/file_rollback_c.c
++++ b/extlibs/zstd/test/file_rollback_c.c
+@@ -7,0 +8 @@
++#define XRT_MODULE_VALUE
+@@ -8,0 +10 @@
++#include "xrt.h"
+@@ -15 +17 @@
+-#include "../../../../test/support/extlib_native_codec_file_rollback.h"
++#include "../../../../../test/support/extlib_native_codec_file_rollback.h"
+diff --git a/extlibs/zstd/test/io_errors_c.c b/extlibs/zstd/test/io_errors_c.c
+--- a/extlibs/zstd/test/io_errors_c.c
++++ b/extlibs/zstd/test/io_errors_c.c
+@@ -12 +12 @@
+-#include "../../../../test/support/extlib_codec_io_errors.h"
++#include "../../../../../test/support/extlib_codec_io_errors.h"
+diff --git a/extlibs/zstd/test/test_zstd.c b/extlibs/zstd/test/test_zstd.c
+--- a/extlibs/zstd/test/test_zstd.c
++++ b/extlibs/zstd/test/test_zstd.c
+@@ -405,0 +406,112 @@ static int test_text_views(void) {
++typedef struct {
++    unknown_reader source;
++    xerrkind size_error, tell_error;
++    const char* message;
++    const xerror* cause;
++    unsigned queries;
++} metadata_reader;
++
++static bool read_metadata(ptr context, ptr output, size_t requested, size_t* read) {
++    metadata_reader* state = context;
++    return read_unknown(&state->source, output, requested, read);
++}
++
++static bool metadata_query(metadata_reader* state, xerrkind kind, int32 code) {
++    ++state->queries;
++    if (!kind) return true;
++    xrtSetErrorInfo(kind, "test.zstd.metadata", code, state->message);
++    state->cause = xrtGetError();
++    return false;
++}
++
++static bool metadata_size(ptr context, uint64* size) {
++    metadata_reader* state = context;
++    *size = state->source.size;
++    return metadata_query(state, state->size_error, 2061);
++}
++
++static bool metadata_tell(ptr context, uint64* position) {
++    metadata_reader* state = context;
++    *position = state->source.offset;
++    return metadata_query(state, state->tell_error, 2062);
++}
++
++static int test_reader_metadata(void) {
++    /* 标准单段 raw block；Reader 只提供 Size/Tell，不必能 Seek。 */
++    static const uint8 frame[] = {0x28,0xb5,0x2f,0xfd,0x20,3,0x19,0,0,'a','b','c'};
++    static const struct {
++        xerrkind size_error, tell_error;
++        bool progress, size, tell, known, invalid_options;
++        unsigned queries;
++        int failure;
++    } cases[] = {
++        {XERR_IO, 0, true, true, true, false, false, 1, 2061},
++        {0, XERR_MEMORY, true, true, true, false, false, 2, 2062},
++        {XERR_UNSUPPORTED, 0, true, true, true, false, false, 1, 0},
++        {0, XERR_UNSUPPORTED, true, true, true, false, false, 2, 0},
++        {XERR_IO, XERR_MEMORY, false, true, true, false, false, 0, 0},
++        {0, XERR_MEMORY, true, false, true, false, false, 0, 0},
++        {0, 0, true, true, false, false, false, 1, 0},
++        {0, 0, true, true, true, true, false, 2, 0},
++        {XERR_IO, 0, true, true, true, false, true, 0, 0}
++    };
++    char message[320];
++    memset(message, 'e', sizeof(message) - 1);
++    message[sizeof(message) - 1] = 0;
++    for (unsigned decode = 0; decode < 2; ++decode) {
++        const xbytesview payload = decode ? (xbytesview){frame, sizeof(frame)}
++            : XRT_BYTES_LITERAL("abc");
++        uint8 input[1 + sizeof(frame)] = {0xff};
++        memcpy(input + 1, payload.Data, payload.Size);
++        for (size_t i = 0; i < sizeof(cases) / sizeof(*cases); ++i) {
++            const xreaderops ops = {read_metadata, NULL, cases[i].tell ? metadata_tell : NULL,
++                cases[i].size ? metadata_size : NULL, NULL};
++            metadata_reader state = {{input, payload.Size + 1, 1}, cases[i].size_error,
++                cases[i].tell_error, message, NULL, 0};
++            xreader* reader = xrtReaderCreate(&ops, &state);
++            xbuffer* output = xrtBufferCreate();
++            xwriter* writer = output ? xrtWriterFromBuffer(output) : NULL;
++            progress_state progress = {0};
++            struct { xrtzstderror value; uint32 guard; } error = {{0}, 0x815d003bu};
++            xrtzstdoptions options;
++            xrtZstdOptionsInit(&options);
++            if (cases[i].invalid_options) options.iVersion = 0;
++            CHECK(reader && writer);
++            xrtClearError();
++            xrtprogressproc notify = cases[i].progress ? record_progress : NULL;
++            bool ok = decode ? xrtZstdDecompressStream(reader, writer, &options, notify, &progress, &error.value)
++                : xrtZstdCompressStream(reader, writer, &options, notify, &progress, &error.value);
++            if (cases[i].failure || cases[i].invalid_options) {
++                CHECK(!ok && state.source.offset == 1 && !output->Size && !progress.calls);
++                if (cases[i].invalid_options) {
++                    CHECK(error.value.iCode == XRT_ZSTD_ERROR_ARGUMENT);
++                } else {
++                    const xerror* cause = xrtGetError();
++                    const bool memory = cases[i].failure == 2062;
++                    CHECK(cause && cause == state.cause && xrtErrorKind(cause) == (memory ? XERR_MEMORY : XERR_IO));
++                    CHECK(xrtErrorCode(cause) == cases[i].failure && strcmp(xrtErrorMessage(cause), message) == 0);
++                    CHECK(error.value.iCode == (memory ? XRT_ZSTD_ERROR_MEMORY : XRT_ZSTD_ERROR_IO));
++                    CHECK(error.value.iBackendCode == cases[i].failure && !error.value.iInputOffset && !error.value.iOutputOffset);
++                    CHECK(error.value.sMessage[sizeof(error.value.sMessage) - 1] == 0 &&
++                        !memcmp(error.value.sMessage, message, sizeof(error.value.sMessage) - 1));
++                }
++            } else {
++                xbuffer* unpacked = NULL;
++                CHECK(ok && !xrtGetError() && state.source.offset == state.source.size);
++                CHECK((progress.calls > 0) == cases[i].progress && progress.known == cases[i].known);
++                CHECK(progress.total == (cases[i].known ? payload.Size : 0));
++                if (!decode) CHECK(xrtZstdDecompress(output->Data, output->Size, NULL, &unpacked, NULL));
++                xbytesview plain = xrtBufferView(decode ? output : unpacked);
++                CHECK(plain.Size == 3 && !memcmp(plain.Data, "abc", 3));
++                xrtBufferDestroy(unpacked);
++            }
++            CHECK(state.queries == cases[i].queries && error.guard == 0x815d003bu);
++            xrtClearError();
++            CHECK(xrtReaderDestroy(reader) && xrtWriterDestroy(writer));
++            xrtBufferDestroy(output);
++        }
++    }
++    puts("zstd reader metadata: 18 cases, PASS");
++    return 0;
++}
++
+@@ -413,0 +526 @@ int main(void) {
++    CHECK(test_reader_metadata() == 0);
+diff --git a/extlibs/zstd/xlang.package.json b/extlibs/zstd/xlang.package.json
+--- a/extlibs/zstd/xlang.package.json
++++ b/extlibs/zstd/xlang.package.json
+@@ -24,0 +25 @@
++                                        "XRT_MODULE_VALUE",
+diff --git a/extlibs/zstd/xrt_zstd.c b/extlibs/zstd/xrt_zstd.c
+--- a/extlibs/zstd/xrt_zstd.c
++++ b/extlibs/zstd/xrt_zstd.c
+@@ -775,7 +775,17 @@ XRT_API bool xrtZstdDecompress(const void* pData, size_t iSize, const xrtzstdopt
+-/* 进度总量按本次读取位置计算，不包括 Reader 已消费的前缀。 */
+-static bool __xrtZstdReaderRemaining(xreader* pReader, uint64* pRemaining)
+-{
+-	uint64 iSize = 0u;
+-	uint64 iPosition = 0u;
+-	if ( xrtReaderSize(pReader, &iSize) &&
+-		xrtReaderTell(pReader, &iPosition) && iPosition <= iSize ) {
++/* Reader 若仅支持 Tell/Size 也能提供总量，不要求能够 Seek。 */
++static bool __xrtZstdReaderRemaining(xreader* pReader, xrtprogressproc pProgress,
++    uint64* pRemaining, bool* pKnown, xrtzstderror* pError)
++{
++	uint64 iSize, iPosition;
++	*pRemaining = 0u;
++	*pKnown = false;
++	if ( pProgress == NULL || !xrtReaderCanSize(pReader) ) { return true; }
++	if ( !xrtReaderSize(pReader, &iSize) || !xrtReaderTell(pReader, &iPosition) ) {
++		if ( xrtErrorKind(xrtGetError()) == XERR_UNSUPPORTED ) {
++			xrtClearError();
++			return true;
++		}
++		__xrtZstdSetIoError(pError, 0, 0, "cannot query zstd input stream");
++		return false;
++	}
++	if ( iPosition <= iSize ) {
+@@ -783 +793 @@ static bool __xrtZstdReaderRemaining(xreader* pReader, uint64* pRemaining)
+-		return true;
++		*pKnown = true;
+@@ -785,2 +795 @@ static bool __xrtZstdReaderRemaining(xreader* pReader, uint64* pRemaining)
+-	xrtClearError();
+-	return false;
++	return true;
+@@ -796 +805 @@ XRT_API bool xrtZstdCompressStream(xreader* pReader, xwriter* pWriter, const xrt
+-	bool bRet = true;
++	bool bRet;
+@@ -802 +810,0 @@ XRT_API bool xrtZstdCompressStream(xreader* pReader, xwriter* pWriter, const xrt
+-	bTotalKnown = __xrtZstdReaderRemaining(pReader, &iTotal);
+@@ -813,0 +822 @@ XRT_API bool xrtZstdCompressStream(xreader* pReader, xwriter* pWriter, const xrt
++	bRet = __xrtZstdReaderRemaining(pReader, pProgress, &iTotal, &bTotalKnown, &pCompressor->Error);
+@@ -853 +862 @@ XRT_API bool xrtZstdDecompressStream(xreader* pReader, xwriter* pWriter, const x
+-	bool bRet = true;
++	bool bRet;
+@@ -859 +867,0 @@ XRT_API bool xrtZstdDecompressStream(xreader* pReader, xwriter* pWriter, const x
+-	bTotalKnown = __xrtZstdReaderRemaining(pReader, &iTotal);
+@@ -870,0 +879 @@ XRT_API bool xrtZstdDecompressStream(xreader* pReader, xwriter* pWriter, const x
++	bRet = __xrtZstdReaderRemaining(pReader, pProgress, &iTotal, &bTotalKnown, &pDecompressor->Error);
+diff --git a/extlibs/zstd/zstd_native.c b/extlibs/zstd/zstd_native.c
+--- a/extlibs/zstd/zstd_native.c
++++ b/extlibs/zstd/zstd_native.c
+@@ -18,0 +19,3 @@
++#ifndef XRT_MODULE_VALUE
++#define XRT_MODULE_VALUE
++#endif
+@@ -22,0 +26 @@
++#include "xrt.h"

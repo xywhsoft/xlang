@@ -1,0 +1,99 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "zstd",
+  "status": "M",
+  "blockers": [
+    "M2",
+    "RFS"
+  ],
+  "readerMetadataCases": 18,
+  "boundedSnapshotWithLongMessage": true,
+  "skipsQueriesWithoutProgress": true,
+  "knownLengthWithoutSeek": true,
+  "invalidOptionsBeforeMetadata": true,
+  "red": {
+    "path": "F:/xlang-validation/zstd-reader-20261203/windows.red.json",
+    "bytes": 254,
+    "sha256": "e7f71bd790ad1fe7192d5224d426b669eb713b10f4d567bb5b6b9bbf633cd324"
+  },
+  "publicApiAbiChanged": false,
+  "ideChanged": false,
+  "mainlineModified": false,
+  "windows": {
+    "installed": true,
+    "phases": 85,
+    "matched": 83,
+    "failures": [
+      "closed transaction rollback",
+      "top-level lifecycle"
+    ],
+    "report": {
+      "path": "F:\\xlang-validation\\zstd-reader-20261203\\windows\\build\\test\\zstd_guard\\run_3ca49ab0d2744ac180fc875822bcc9b0.report.json",
+      "bytes": 75983,
+      "sha256": "8cce24fcf47ab30a8a57b705df72420d73ba4c01cb87c9750a52685c5e5bf6cc"
+    },
+    "installedExamples": {
+      "path": "F:/xlang-validation/zstd-reader-20261203/windows.installed.json",
+      "bytes": 408,
+      "sha256": "b779e03dbcdfd954dea15924e69b1b5bbf729294ec67e047bc8897df58725e75"
+    },
+    "interop": {
+      "path": "F:\\xlang-validation\\zstd-reader-20261203\\windows\\build\\test\\zstd\\run_3759b74dbe8b4352b3416bdffbed7683.report.json",
+      "bytes": 12839,
+      "sha256": "f48a6dee77dac793f5a07be63e3246f2244b6d0444018d198dfe609d61d7e1a3"
+    }
+  },
+  "linux": {
+    "installed": false,
+    "nativeFilesystem": true,
+    "asanUbsan": true,
+    "closedRollbackExit": 0,
+    "lifecycleExit": 1,
+    "report": {
+      "path": "F:/xlang-validation/zstd-reader-20261203/linux.gate.log",
+      "bytes": 39985,
+      "sha256": "18b0d663c65c1a660fb0825ed350a0714fb3102d8461970423bff6b36dfedd1f"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/zstd-reader-20261203/linux.inputs.before.sha256",
+      "bytes": 6607,
+      "sha256": "57f5b32ec9962d46430d9288a242c9ab808bd50618d7480ceafd0d6f2ba35f4b"
+    },
+    "boundaryStatus": {
+      "path": "F:/xlang-validation/zstd-reader-20261203/linux.boundary-status.tsv",
+      "bytes": 40,
+      "sha256": "12fa234ac17fbeb2984f3ef1a7b6f82f11c44827e6575a33e1f8579cf6eb9457"
+    }
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/zstd-reader-20261203/site-368ee69a/extlibs/zstd.html",
+    "bytes": 8973,
+    "sha256": "17703b918360dccf5925b74afae4d40266c79efd30cde999963be52f17022e25"
+  },
+  "externalPublishPerformed": false,
+  "recovery": {
+    "baseline": {
+      "path": "F:/xlang-validation/zstd-reader-20261203/baseline-tree.sha256",
+      "bytes": 3406,
+      "sha256": "fa8ee52b0650c2b40446b50313edca0ffa1271affc099c3fba969f4ab8ff9b5b"
+    },
+    "candidate": {
+      "path": "F:/xlang-validation/zstd-reader-20261203/candidate-tree.sha256",
+      "bytes": 3406,
+      "sha256": "bb36250737e643f44487e13d11d334da72b467c76c983197617cac62aa621f68"
+    },
+    "patch": {
+      "path": "dev\\extlibs\\zstd\\reader-metadata-20261203\\package.patch",
+      "bytes": 31567,
+      "sha256": "b07fc14f5ead180c834706354734229542a5f52675f2e0287f0e611c243be600"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/zstd-reader-20261203/zstd-reader-source-368ee69a.zip",
+      "bytes": 523999,
+      "sha256": "3ce38e1673e002ac00c986a28a4cf58565387ce29cc1d129ed8e12db7e8f2979"
+    },
+    "replayExact": true,
+    "archiveExact": true
+  }
+}
