@@ -1,0 +1,21 @@
+// xl run examples/learn/extlibs/jieba/07_read_tokens_after_close.xl
+// 需要 jieba 2.0.0 和随包的词典目录。
+// 预期输出 长江大桥 和 9。
+// 练习：打印第一项，预期输出 南京市 和 0。
+
+import jieba
+
+func main(...) as int
+    array<jieba.Token> tokens = []
+    jieba.Segmenter segmenter = jieba.Segmenter(path.join(path.appDir(), "extlibs/jieba/resources"))
+    try
+        tokens = segmenter.cut("南京市长江大桥", false)
+    finally
+        segmenter.close()
+    end
+    // 分词结果由调用方持有，词典关闭后仍可读取文字和偏移。
+    jieba.Token selected = tokens[1]
+    println(selected.text)
+    println(selected.byteOffset)
+    return 0
+end

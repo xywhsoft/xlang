@@ -1953,43 +1953,92 @@
         ]
       },
       {
-        "path": "extlibs/libusb/01_read_one_simulated_device_record.xl",
-        "title": "读取一个模拟 USB 设备的标识和位置",
-        "stdout": "046d:c52b\n1\n2\n",
+        "path": "extlibs/libusb/01_enumerate_visible_usb_devices.xl",
+        "title": "枚举宿主可见的 USB 设备",
+        "stdout": "枚举完成\n",
+        "stderr": "",
         "extension": {
           "name": "libusb",
-          "version": "1.0.0",
+          "version": "2.0.0",
           "abiVersion": "1"
-        },
-        "platforms": [
-          "win_x64"
-        ]
+        }
       },
       {
-        "path": "extlibs/libusb/02_handle_a_device_lookup_miss.xl",
-        "title": "处理 USB 设备查找未命中",
-        "stdout": "0781:5567\nmissing\n",
+        "path": "extlibs/libusb/02_read_ids_class_and_bus_location.xl",
+        "title": "读取设备标识、类别与总线位置",
+        "stdout": "VID PID Class Bus Address\ntrue\n",
+        "stderr": "",
         "extension": {
           "name": "libusb",
-          "version": "1.0.0",
+          "version": "2.0.0",
           "abiVersion": "1"
-        },
-        "platforms": [
-          "win_x64"
-        ]
+        }
       },
       {
-        "path": "extlibs/libusb/03_encode_a_device_descriptor_request.xl",
-        "title": "编码 USB 设备描述符请求",
-        "stdout": "Device\n8006000100001200\n8\n",
+        "path": "extlibs/libusb/03_handle_a_snapshot_lookup_miss.xl",
+        "title": "处理 USB 快照查找未命中",
+        "stdout": "true\nfalse\n",
+        "stderr": "",
         "extension": {
           "name": "libusb",
-          "version": "1.0.0",
+          "version": "2.0.0",
           "abiVersion": "1"
-        },
-        "platforms": [
-          "win_x64"
-        ]
+        }
+      },
+      {
+        "path": "extlibs/libusb/04_keep_device_records_after_close.xl",
+        "title": "释放上下文后读取设备快照",
+        "stdout": "true\ntrue\n",
+        "stderr": "",
+        "extension": {
+          "name": "libusb",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/libusb/05_validate_ids_before_opening.xl",
+        "title": "打开设备前校验厂商和产品标识",
+        "stdout": "标识超出范围\n",
+        "stderr": "",
+        "extension": {
+          "name": "libusb",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/libusb/06_recreate_a_closed_context.xl",
+        "title": "用新的上下文重新枚举",
+        "stdout": "需要新上下文\n重新枚举完成\n",
+        "stderr": "",
+        "extension": {
+          "name": "libusb",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/libusb/07_read_native_error_names.xl",
+        "title": "读出原生错误名称",
+        "stdout": "LIBUSB_ERROR_ACCESS\nLIBUSB_ERROR_TIMEOUT\n",
+        "stderr": "",
+        "extension": {
+          "name": "libusb",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
+        "path": "extlibs/libusb/08_group_visible_devices_by_bus.xl",
+        "title": "按总线汇总可见设备",
+        "stdout": "true\n",
+        "stderr": "",
+        "extension": {
+          "name": "libusb",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        }
       },
       {
         "path": "extlibs/llama/01_scale_two_logits_with_temperature.xl",
@@ -3737,16 +3786,183 @@
         }
       },
       {
-        "path": "extlibs/jieba/01_count_code_points_in_utf8.xl",
-        "title": "对照一段有效 UTF-8 文本的码点数和字节数",
-        "stdout": "3\n8\n",
-        "platforms": [
-          "win_x64"
-        ],
+        "path": "extlibs/jieba/01_cut_a_short_sentence.xl",
+        "title": "切分一句短句",
+        "stdout": "我\n爱\n北京\n天安门\n",
+        "stderr": "",
         "extension": {
           "name": "jieba",
-          "version": "1.0.0",
-          "abiVersion": "1"
+          "version": "2.0.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            "resources/hmm_model.utf8",
+            "resources/idf.utf8",
+            "resources/jieba.dict.utf8",
+            "resources/stop_words.utf8",
+            "resources/user.dict.utf8"
+          ]
+        }
+      },
+      {
+        "path": "extlibs/jieba/02_read_utf8_byte_offsets.xl",
+        "title": "读出 UTF-8 字节偏移",
+        "stdout": "A@0\n南京市@1\n长江大桥@10\n",
+        "stderr": "",
+        "extension": {
+          "name": "jieba",
+          "version": "2.0.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            "resources/hmm_model.utf8",
+            "resources/idf.utf8",
+            "resources/jieba.dict.utf8",
+            "resources/stop_words.utf8",
+            "resources/user.dict.utf8"
+          ]
+        }
+      },
+      {
+        "path": "extlibs/jieba/03_expand_terms_for_search.xl",
+        "title": "展开适合搜索的短词",
+        "stdout": "清华@0\n华大@3\n大学@6\n清华大学@0\n",
+        "stderr": "",
+        "extension": {
+          "name": "jieba",
+          "version": "2.0.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            "resources/hmm_model.utf8",
+            "resources/idf.utf8",
+            "resources/jieba.dict.utf8",
+            "resources/stop_words.utf8",
+            "resources/user.dict.utf8"
+          ]
+        }
+      },
+      {
+        "path": "extlibs/jieba/04_compare_full_and_search_modes.xl",
+        "title": "比较全模式与搜索模式",
+        "stdout": "7\n6\ntrue\nfalse\n",
+        "stderr": "",
+        "extension": {
+          "name": "jieba",
+          "version": "2.0.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            "resources/hmm_model.utf8",
+            "resources/idf.utf8",
+            "resources/jieba.dict.utf8",
+            "resources/stop_words.utf8",
+            "resources/user.dict.utf8"
+          ]
+        }
+      },
+      {
+        "path": "extlibs/jieba/05_compare_dictionary_and_hmm.xl",
+        "title": "比较词典分词和 HMM 分词",
+        "stdout": "杭\n研\n杭研\n",
+        "stderr": "",
+        "extension": {
+          "name": "jieba",
+          "version": "2.0.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            "resources/hmm_model.utf8",
+            "resources/idf.utf8",
+            "resources/jieba.dict.utf8",
+            "resources/stop_words.utf8",
+            "resources/user.dict.utf8"
+          ]
+        }
+      },
+      {
+        "path": "extlibs/jieba/06_reuse_one_segmenter_for_multiple_titles.xl",
+        "title": "复用分词器处理多个标题",
+        "stdout": "北京@0\n南京市@3\n",
+        "stderr": "",
+        "extension": {
+          "name": "jieba",
+          "version": "2.0.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            "resources/hmm_model.utf8",
+            "resources/idf.utf8",
+            "resources/jieba.dict.utf8",
+            "resources/stop_words.utf8",
+            "resources/user.dict.utf8"
+          ]
+        }
+      },
+      {
+        "path": "extlibs/jieba/07_read_tokens_after_close.xl",
+        "title": "关闭词典后读取已有词项",
+        "stdout": "长江大桥\n9\n",
+        "stderr": "",
+        "extension": {
+          "name": "jieba",
+          "version": "2.0.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            "resources/hmm_model.utf8",
+            "resources/idf.utf8",
+            "resources/jieba.dict.utf8",
+            "resources/stop_words.utf8",
+            "resources/user.dict.utf8"
+          ]
+        }
+      },
+      {
+        "path": "extlibs/jieba/08_handle_an_empty_input.xl",
+        "title": "处理空输入",
+        "stdout": "无词项\n",
+        "stderr": "",
+        "extension": {
+          "name": "jieba",
+          "version": "2.0.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            "resources/hmm_model.utf8",
+            "resources/idf.utf8",
+            "resources/jieba.dict.utf8",
+            "resources/stop_words.utf8",
+            "resources/user.dict.utf8"
+          ]
+        }
+      },
+      {
+        "path": "extlibs/jieba/09_recover_from_text_with_a_nul_byte.xl",
+        "title": "恢复含零字节的文本输入",
+        "stdout": "输入含零字节\n北京\n",
+        "stderr": "",
+        "extension": {
+          "name": "jieba",
+          "version": "2.0.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            "resources/hmm_model.utf8",
+            "resources/idf.utf8",
+            "resources/jieba.dict.utf8",
+            "resources/stop_words.utf8",
+            "resources/user.dict.utf8"
+          ]
+        }
+      },
+      {
+        "path": "extlibs/jieba/10_search_two_titles_by_term.xl",
+        "title": "根据词项查找标题",
+        "stdout": "清华大学\n北京大学\n",
+        "stderr": "",
+        "extension": {
+          "name": "jieba",
+          "version": "2.0.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            "resources/hmm_model.utf8",
+            "resources/idf.utf8",
+            "resources/jieba.dict.utf8",
+            "resources/stop_words.utf8",
+            "resources/user.dict.utf8"
+          ]
         }
       },
       {

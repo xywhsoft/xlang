@@ -1,0 +1,21 @@
+// xl run examples/learn/extlibs/jieba/08_handle_an_empty_input.xl
+// 需要 jieba 2.0.0 和随包的词典目录。
+// 预期输出“无词项”。练习：换成“北京大学”，预期输出“北京大学”。
+
+import jieba
+
+func main(...) as int
+    jieba.Segmenter segmenter = jieba.Segmenter(path.join(path.appDir(), "extlibs/jieba/resources"))
+    try
+        string input = ""
+        array<jieba.Token> tokens = segmenter.cut(input, false)
+        if tokens.length == 0 then
+            println("无词项")
+        else
+            println(tokens[0].text)
+        end
+    finally
+        segmenter.close()
+    end
+    return 0
+end

@@ -1,0 +1,21 @@
+// xl run examples/learn/extlibs/jieba/05_compare_dictionary_and_hmm.xl
+// 需要 jieba 2.0.0 和随包的词典及 HMM 模型。
+// 预期前两行是词典模式下的“杭”和“研”，第三行是 HMM 模式下的“杭研”。
+// 练习：把最后一次切分的参数改为 false，第三行变成“杭”。
+
+import jieba
+
+func main(...) as int
+    jieba.Segmenter segmenter = jieba.Segmenter(path.join(path.appDir(), "extlibs/jieba/resources"))
+    try
+        string text = "我在杭研写程序"
+        array<jieba.Token> dictionary = segmenter.cut(text, false)
+        array<jieba.Token> predicted = segmenter.cut(text, true)
+        println(dictionary[2].text)
+        println(dictionary[3].text)
+        println(predicted[2].text)
+    finally
+        segmenter.close()
+    end
+    return 0
+end

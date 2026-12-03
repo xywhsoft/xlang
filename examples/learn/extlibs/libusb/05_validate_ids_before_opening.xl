@@ -1,0 +1,20 @@
+// xl run examples/learn/extlibs/libusb/05_validate_ids_before_opening.xl
+// 需要 libusb 2.0.0。预期输出“标识超出范围”。
+// 练习：把 open(0, 0) 改为 open(1, 65536)，同样会在访问设备前报错。
+
+import libusb
+
+func main(...) as int
+    libusb.Context context = libusb.Context()
+    try
+        try
+            libusb.Device device = context.open(0, 0)
+            device.close()
+        catch ValueError error
+            println("标识超出范围")
+        end
+    finally
+        context.close()
+    end
+    return 0
+end

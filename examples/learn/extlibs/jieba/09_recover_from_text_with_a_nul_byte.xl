@@ -1,0 +1,22 @@
+// xl run examples/learn/extlibs/jieba/09_recover_from_text_with_a_nul_byte.xl
+// 需要 jieba 2.0.0 和随包的词典目录。
+// 预期输出“输入含零字节”，随后输出“北京”，说明分词器可以继续使用。
+// 练习：把第一段输入改成“南京市”，预期第一行变成“南京市”。
+
+import jieba
+
+func main(...) as int
+    jieba.Segmenter segmenter = jieba.Segmenter(path.join(path.appDir(), "extlibs/jieba/resources"))
+    try
+        try
+            array<jieba.Token> tokens = segmenter.cut("北\0京", false)
+            println(tokens[0].text)
+        catch ValueError error
+            println("输入含零字节")
+        end
+        println(segmenter.cut("北京", false)[0].text)
+    finally
+        segmenter.close()
+    end
+    return 0
+end

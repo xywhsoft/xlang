@@ -1,0 +1,31 @@
+// xl run examples/learn/extlibs/libusb/03_handle_a_snapshot_lookup_miss.xl
+// 需要 libusb 2.0.0。预期输出 true 和 false。
+// 练习：把查找用的 VID 从 65536 改为 -1，第二行仍为 false。
+
+import libusb
+
+func find(array<libusb.DeviceInfo> devices, int vendor, int product) as int
+    for i in range(devices.length)
+        if devices[i].vendorId == vendor and devices[i].productId == product then
+            return i
+        end
+    end
+    return -1
+end
+
+func main(...) as int
+    libusb.Context context = libusb.Context()
+    try
+        array<libusb.DeviceInfo> devices = context.devices()
+        // 对有设备和无设备的环境分别检查可证实的结果。
+        if devices.length > 0 then
+            println(find(devices, devices[0].vendorId, devices[0].productId) == 0)
+        else
+            println(find(devices, 1, 0) == -1)
+        end
+        println(find(devices, 65536, 0) >= 0)
+    finally
+        context.close()
+    end
+    return 0
+end

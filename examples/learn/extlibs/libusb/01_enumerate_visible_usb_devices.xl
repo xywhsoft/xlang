@@ -1,0 +1,21 @@
+// xl run examples/learn/extlibs/libusb/01_enumerate_visible_usb_devices.xl
+// 需要 libusb 2.0.0。可以在设备列表为空的环境运行。
+// 预期输出“枚举完成”。追加 -- --show 时还会显示实际数量。
+// 练习：把 if 的条件改成 true，即使不传参数也会显示数量。
+
+import libusb
+
+func main(...) as int
+    libusb.Context context = libusb.Context()
+    try
+        // 只读取宿主可见的描述符快照。
+        array<libusb.DeviceInfo> devices = context.devices()
+        if arg.length > 1 and arg[1] == "--show" then
+            println("可见设备数 " + string(devices.length))
+        end
+        println("枚举完成")
+    finally
+        context.close()
+    end
+    return 0
+end

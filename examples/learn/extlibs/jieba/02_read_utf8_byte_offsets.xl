@@ -1,0 +1,19 @@
+// xl run examples/learn/extlibs/jieba/02_read_utf8_byte_offsets.xl
+// 需要 jieba 2.0.0 和随包的词典目录。
+// 预期输出 A@0、南京市@1、长江大桥@10，每项一行。
+// 练习：将 A 改为 AB。开头会输出 A@0 和 B@1，后两个词的起点变为 2 和 11。
+
+import jieba
+
+func main(...) as int
+    jieba.Segmenter segmenter = jieba.Segmenter(path.join(path.appDir(), "extlibs/jieba/resources"))
+    try
+        // 起点从零开始。A 占一个字节，南京市在 UTF-8 中占九个字节。
+        for token in segmenter.cut("A南京市长江大桥", false)
+            println(token.text + "@" + string(token.byteOffset))
+        end
+    finally
+        segmenter.close()
+    end
+    return 0
+end

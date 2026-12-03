@@ -1,0 +1,30 @@
+// xl run examples/learn/extlibs/libusb/02_read_ids_class_and_bus_location.xl
+// 需要 libusb 2.0.0。预期输出列名和 true。追加 -- --show 可查看实际字段，均为十进制。
+// 练习：交换 VID 和 PID 两列，同时交换标题和循环里的两个字段。
+
+import libusb
+
+func main(...) as int
+    bool show = arg.length > 1 and arg[1] == "--show"
+    libusb.Context context = libusb.Context()
+    try
+        bool valid = true
+        println("VID PID Class Bus Address")
+        for item in context.devices()
+            // VID/PID 各占两字节，设备类别、总线号和地址各占一个字节。
+            valid = valid and item.vendorId >= 0 and item.vendorId <= 65535
+            valid = valid and item.productId >= 0 and item.productId <= 65535
+            valid = valid and item.deviceClass >= 0 and item.deviceClass <= 255
+            valid = valid and item.bus >= 0 and item.bus <= 255
+            valid = valid and item.address >= 0 and item.address <= 255
+            if show then
+                println(string(item.vendorId) + " " + string(item.productId) + " " +
+                    string(item.deviceClass) + " " + string(item.bus) + " " + string(item.address))
+            end
+        end
+        println(valid)
+    finally
+        context.close()
+    end
+    return 0
+end

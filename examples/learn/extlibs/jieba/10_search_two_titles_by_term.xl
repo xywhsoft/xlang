@@ -1,0 +1,25 @@
+// xl run examples/learn/extlibs/jieba/10_search_two_titles_by_term.xl
+// 需要 jieba 2.0.0 和随包的词典目录。
+// 预期输出“清华大学”和“北京大学”，各一行。
+// 练习：把查询词改为“清华”，预期只留下“清华大学”。
+
+import jieba
+
+func main(...) as int
+    jieba.Segmenter segmenter = jieba.Segmenter(path.join(path.appDir(), "extlibs/jieba/resources"))
+    try
+        string query = "大学"
+        array<string> titles = ["清华大学", "北京大学", "天安门"]
+        for title in titles
+            for token in segmenter.cutForSearch(title, false)
+                if token.text == query then
+                    println(title)
+                    break
+                end
+            end
+        end
+    finally
+        segmenter.close()
+    end
+    return 0
+end

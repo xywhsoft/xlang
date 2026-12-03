@@ -1,0 +1,81 @@
+{
+  "schema": "xlang-curriculum-acceptance-summary-1",
+  "originalSchema": 1,
+  "curriculum": "examples/learn",
+  "date": "2026-12-03",
+  "batch": 113,
+  "previousReceipt": "dev/release-materials/provenance/example-curriculum-batch-112-20261203.json",
+  "externalPublishPerformed": false,
+  "qualifiedLessonsRetainedFromPreviousReceipt": {
+    "win_x64": 1418,
+    "linux_x64": 977
+  },
+  "newLessonsRetested": {
+    "win_x64": 18,
+    "linux_x64": 18
+  },
+  "newWindowsLessons": [],
+  "newPortableLessons": [
+    "extlibs/jieba/01_cut_a_short_sentence.xl",
+    "extlibs/jieba/02_read_utf8_byte_offsets.xl",
+    "extlibs/jieba/03_expand_terms_for_search.xl",
+    "extlibs/jieba/04_compare_full_and_search_modes.xl",
+    "extlibs/jieba/05_compare_dictionary_and_hmm.xl",
+    "extlibs/jieba/06_reuse_one_segmenter_for_multiple_titles.xl",
+    "extlibs/jieba/07_read_tokens_after_close.xl",
+    "extlibs/jieba/08_handle_an_empty_input.xl",
+    "extlibs/jieba/09_recover_from_text_with_a_nul_byte.xl",
+    "extlibs/jieba/10_search_two_titles_by_term.xl",
+    "extlibs/libusb/01_enumerate_visible_usb_devices.xl",
+    "extlibs/libusb/02_read_ids_class_and_bus_location.xl",
+    "extlibs/libusb/03_handle_a_snapshot_lookup_miss.xl",
+    "extlibs/libusb/04_keep_device_records_after_close.xl",
+    "extlibs/libusb/05_validate_ids_before_opening.xl",
+    "extlibs/libusb/06_recreate_a_closed_context.xl",
+    "extlibs/libusb/07_read_native_error_names.xl",
+    "extlibs/libusb/08_group_visible_devices_by_bus.xl"
+  ],
+  "newLinuxLessons": [],
+  "linuxRegressionLessons": [],
+  "runnerSourceSha256": "10fe8d5f61c0d8cbe2c45b47d241e865b73b94ca3014577b33c8d61970baec39",
+  "inventorySourceSha256": "93c7db6313929a9fdd48b4c90df998006932a8935e54950db61942d7f7dfa137",
+  "exerciseResults": {
+    "win_x64": {
+      "exercises": 18,
+      "check": {
+        "passed": 18,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 18,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 18,
+        "failed": 0
+      }
+    },
+    "linux_x64": {
+      "exercises": 18,
+      "check": {
+        "passed": 18,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 18,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 18,
+        "failed": 0
+      }
+    }
+  },
+  "originalReport": {
+    "path": "dev/release-materials/provenance/example-curriculum-batch-113-20261203.json",
+    "gitBlob": "e133aa0bf7b364dff72e4580ffa20412e8d4bbea",
+    "bytes": 1402974,
+    "sha256": "4aa07d306aa9b2cd1f871e76a0267479455ac3c9051c29f2877262a01ceb1277",
+    "materialsIndex": "dev/release-materials/curriculum-acceptance-materials-index.json"
+  }
+}

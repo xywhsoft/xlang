@@ -1,0 +1,26 @@
+// xl run examples/learn/extlibs/libusb/06_recreate_a_closed_context.xl
+// 需要 libusb 2.0.0。预期输出“需要新上下文”和“重新枚举完成”。
+// 练习：把 renew 改为 false，预期只输出“需要新上下文”。
+
+import libusb
+
+func main(...) as int
+    libusb.Context context = libusb.Context()
+    context.close()
+    try
+        context.devices()
+    catch RuntimeError error
+        println("需要新上下文")
+    end
+    bool renew = true
+    if renew then
+        libusb.Context fresh = libusb.Context()
+        try
+            fresh.devices()
+            println("重新枚举完成")
+        finally
+            fresh.close()
+        end
+    end
+    return 0
+end

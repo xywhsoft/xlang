@@ -1,0 +1,19 @@
+// xl run examples/learn/extlibs/jieba/03_expand_terms_for_search.xl
+// 需要 jieba 2.0.0 和随包的词典目录。
+// 预期依次输出 清华@0、华大@3、大学@6、清华大学@0，每项一行。
+// 练习：改用 cut，观察输出只剩 清华大学@0。
+
+import jieba
+
+func main(...) as int
+    jieba.Segmenter segmenter = jieba.Segmenter(path.join(path.appDir(), "extlibs/jieba/resources"))
+    try
+        // 搜索模式会返回短词和原词。它们可以共享起点或覆盖同一段文本。
+        for token in segmenter.cutForSearch("清华大学", false)
+            println(token.text + "@" + string(token.byteOffset))
+        end
+    finally
+        segmenter.close()
+    end
+    return 0
+end

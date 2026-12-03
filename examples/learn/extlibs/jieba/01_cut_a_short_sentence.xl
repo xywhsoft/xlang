@@ -1,0 +1,20 @@
+// xl run examples/learn/extlibs/jieba/01_cut_a_short_sentence.xl
+// 需要 jieba 2.0.0 和随包的五份词典及模型文件。
+// 预期每行一个词，依次为“我”“爱”“北京”“天安门”。
+// 练习：把输入换成“北京欢迎你”，预期得到“北京”“欢迎”“你”。
+
+import jieba
+
+func main(...) as int
+    string dictionaries = path.join(path.appDir(), "extlibs/jieba/resources")
+    jieba.Segmenter segmenter = jieba.Segmenter(dictionaries)
+    try
+        // false 关闭 HMM，由词典决定切分结果。
+        for token in segmenter.cut("我爱北京天安门", false)
+            println(token.text)
+        end
+    finally
+        segmenter.close()
+    end
+    return 0
+end

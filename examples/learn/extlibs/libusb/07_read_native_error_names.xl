@@ -1,0 +1,13 @@
+// xl run examples/learn/extlibs/libusb/07_read_native_error_names.xl
+// 需要 libusb 2.0.0。预期输出 LIBUSB_ERROR_ACCESS 和 LIBUSB_ERROR_TIMEOUT。
+// 练习：用 -4 替换 -3，第一行变为 LIBUSB_ERROR_NO_DEVICE。
+
+import libusb
+
+func main(...) as int
+    // 可以用固定状态值练习诊断，无需制造权限错误或传输超时。
+    int status = -3
+    println(libusb.errorName(status))
+    println(libusb.errorName(-7))
+    return 0
+end

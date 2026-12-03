@@ -6,6 +6,8 @@
 
 | 原版脚本 | 逐课入口 | 原版中的深入内容 |
 | --- | --- | --- |
+| `data_format/jieba.xl` | [切分一句话](jieba/01_cut_a_short_sentence.xl)、[读取字节偏移](jieba/02_read_utf8_byte_offsets.xl) | 2.0 原版从环境变量读取词典目录，检查标记文本和偏移。 |
+| `system/libusb.xl` | [枚举真实设备](libusb/01_enumerate_visible_usb_devices.xl)、[读描述符字段](libusb/02_read_ids_class_and_bus_location.xl) | 2.0 原版使用宿主设备清单，检查厂商标识的范围。 |
 | `data_format/hcl.xl` | [查询行内注释](hcl/08_query_an_attribute_with_inline_comments.xl)、[读取块标签](hcl/11_read_each_label_of_a_resource_block.xl)、[统计嵌套属性](hcl/12_count_attributes_inside_nested_blocks.xl) | 原版从一份配置读取标量、表达式原文、块标签和属性总数。 |
 | `data_format/bson.xl` | [读取嵌套字段](bson/04_read_a_field_inside_a_nested_document.xl)、[比较数值类型](bson/06_compare_int32_and_int64_encodings.xl)、[读出 ObjectId 时间](bson/14_read_the_seconds_from_an_object_id.xl)、[保存并读回](bson/16_save_and_load_a_bson_document.xl) | 原版把嵌套值、ObjectId、文件和连续文档组合在同一次运行中。包内 `numeric_fields.xl` 还对照固定报文。 |
 | `data_format/msgpack.xl` | [往返含数组的通知配置](msgpack/05_read_a_nested_message_after_round_trip.xl)、[读回含零字节的二进制值](msgpack/02_decode_binary.xl) | 原版将配置字段与原始字节分别编码，再读回核对。 |

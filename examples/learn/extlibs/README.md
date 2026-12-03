@@ -4,7 +4,7 @@
 
 先选择你要完成的任务，再按每个包里的顺序运行。运行前请对照章节标注的平台和包版本。
 
-FreeType、GLAD、ImGui、Jieba、libusb、PDF、Sciter 和 WebView 的 1.0 短课需要对应的旧包。两平台发行目录中的 2.0 包各自提供 `extlibs/<包名>/examples/` 原版程序。
+FreeType、GLAD、ImGui、PDF、Sciter 和 WebView 的 1.0 短课需要对应的旧包。两平台发行目录中的 2.0 包各自提供 `extlibs/<包名>/examples/` 原版程序。
 
 正在查阅旧发行范例时，可通过 [Windows 专题对照](legacy-topics.md)或 [Linux 原版扩展范例对照](legacy-linux.md)找到对应短课。
 
@@ -411,9 +411,13 @@ Whisper 1.0.0 从语音片段的显示时间以及识别任务的选项入手。
 
 - [串口字节队列、短读写与回环](serial/README.md)
 
-### 设备状态与描述符（Windows）
+### USB 设备清单（Windows、Linux）
 
-[GPIO 与 USB 的模拟设备](gpio/README.md)从引脚生命周期和电平，推进到设备标识、查找和 USB 描述符请求。
+[libusb 2.0.0](libusb/README.md)从枚举实际设备出发，练习读取和筛选描述符、关闭上下文后保留快照，以及识别校验错误和原生状态。
+
+### GPIO 模拟引脚（Windows）
+
+[GPIO 引脚状态](gpio/README.md)演示模拟引脚的导出、方向、电平与上拉设置。
 
 ## 报文构造与解析（Windows）
 
@@ -813,7 +817,10 @@ xvfb-run -a -s '-screen 0 800x600x24' env LIBGL_ALWAYS_SOFTWARE=1 python3 -X utf
 ### Unicode 计数（Windows）
 
 - ICU 1.0.0：[读取单个有效码点的 UTF-8 编码宽度](icu/01_read_utf8_scalar_width.xl)。
-- Jieba 1.0.0：[对照一段有效 UTF-8 文本的码点数和字节数](jieba/01_count_code_points_in_utf8.xl)。
+
+### Jieba 2.0.0（Windows、Linux）
+
+[中文分词与查找](jieba/README.md)从词项和字节偏移开始，比较三种分词模式，再用词项匹配标题。
 
 从生成文字辅助键、判断输入语言开始，再练习界面翻译、金额显示和字幕时间轴。
 

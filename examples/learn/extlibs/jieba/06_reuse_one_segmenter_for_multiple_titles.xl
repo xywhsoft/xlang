@@ -1,0 +1,23 @@
+// xl run examples/learn/extlibs/jieba/06_reuse_one_segmenter_for_multiple_titles.xl
+// 需要 jieba 2.0.0 和随包的词典目录。
+// 预期输出 北京@0 和 南京市@3。两个偏移各自从所属标题开始计算。
+// 练习：把标题前缀 B: 换成 B12:，预期第二行变成 南京市@5。
+
+import jieba
+
+func main(...) as int
+    jieba.Segmenter segmenter = jieba.Segmenter(path.join(path.appDir(), "extlibs/jieba/resources"))
+    try
+        // 载入词典一次，用同一个对象依次处理两条记录。
+        for title in ["北京欢迎你", "B: 南京市长江大桥"]
+            for token in segmenter.cut(title, false)
+                if token.text == "北京" or token.text == "南京市" then
+                    println(token.text + "@" + string(token.byteOffset))
+                end
+            end
+        end
+    finally
+        segmenter.close()
+    end
+    return 0
+end

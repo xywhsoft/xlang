@@ -56,7 +56,7 @@
 | `database/redis.xl` | [编码 PING](redis/01_encode_ping.xl)、[区分空正文和空值](redis/03_distinguish_empty_and_null_bulk.xl) | 原版还解码数组、检查部分应答和读取带零字节的值。 |
 | `database/redis_live.xl` | [通过回环收发二进制](redis/04_echo_binary_bytes_on_loopback.xl) | 原版用 `tools/run_redis_live_example.py` 启动专用 Redis，再练习读写与删除键。 |
 | `system/gpio.xl` | [导出与释放](gpio/01_export_and_release_a_simulated_pin.xl)、[翻转并读回](gpio/02_toggle_an_output_and_read_back.xl)、[比较上下拉](gpio/03_compare_input_pull_settings.xl) | 原版在同一个控制器中依次使用输出和输入引脚。 |
-| `system/libusb.xl` | [读设备记录](libusb/01_read_one_simulated_device_record.xl)、[处理查找未命中](libusb/02_handle_a_device_lookup_miss.xl)、[编码设置报文](libusb/03_encode_a_device_descriptor_request.xl) | 原版列举模拟清单中的设备及其产品名。 |
+| `system/libusb.xl` | [枚举真实设备](libusb/01_enumerate_visible_usb_devices.xl)、[读描述符字段](libusb/02_read_ids_class_and_bus_location.xl) | 2.0 原版使用宿主设备清单，检查厂商标识的范围。 |
 | `net/pcap.xl` | [判断时间精度](pcap/01_identify_the_pcap_timestamp_format.xl)、[读以太网地址](pcap/02_read_mac_addresses_and_ethertype.xl)、[读 IPv4 首部](pcap/03_read_ipv4_addresses_and_protocol.xl)、[读 TCP 端口和标志](pcap/04_read_tcp_ports_and_flags.xl) | 原版还从数字查询链路层类型、协议名和端口名。 |
 | `net/ftp.xl` | [区分开始和完成](ftp/01_distinguish_start_and_completion_replies.xl)、[读 PASV 应答](ftp/02_decode_a_passive_address_and_port.xl)、[判断登录步骤](ftp/03_check_whether_the_login_step_completed.xl) | 原版还查看 RETR、STOR 和若干回复的说明。 |
 | `net/rtmp.xl` | [区分消息类型](rtmp/01_read_control_audio_and_video_message_types.xl)、[选择编解码器表](rtmp/02_choose_the_codec_table_by_media_kind.xl)、[读事件字段](rtmp/03_read_a_user_control_event_field.xl) | 原版还查看 AMF 命令名称。 |
@@ -127,7 +127,7 @@
 | `graphics/pptx.xl` | [把形状位置换算成毫米和厘米](pptx/01_convert_shape_position.xl) | 原版还查询版式、页面切换和图表名称。 |
 | `data_format/icu.xl` | [读取码点的 UTF-8 编码宽度](icu/01_read_utf8_scalar_width.xl) | 原版还查阅文字体系和规范化形式的名称。 |
 | `data_format/ini.xl` | [读取端口](ini/01_read_port.xl)、[更新引用结果](ini/11_recompute_a_value_after_setting_a_key.xl)、[保存并重新加载](ini/14_save_and_reload_a_configuration_file.xl) | 原版更新端口后重新读取 URL，并在临时目录中保存和加载配置。 |
-| `data_format/jieba.xl` | [比较码点数与字节数](jieba/01_count_code_points_in_utf8.xl) | 原版还查询模式和词性标签的名称。 |
+| `data_format/jieba.xl` | [切分一句话](jieba/01_cut_a_short_sentence.xl)、[读取字节偏移](jieba/02_read_utf8_byte_offsets.xl) | 2.0 原版从环境变量读取词典目录，检查标记文本和偏移。 |
 | `data_format/xregex_basic.xl` | [逐处读取捕获组](xregex/01_read_repeated_captures.xl)、[匹配模式集合](xregex/03_classify_with_pattern_set.xl) | 原版还展示替换模板与分隔。 |
 | `data_format/xregex.xl` | [按匹配结果替换](xregex/02_replace_with_match_callback.xl)、[匹配模式集合](xregex/03_classify_with_pattern_set.xl) | 原版还用完整匹配从路由提取编号。 |
 | `data_format/shellwords.xl` | [保留引号内空格与空参数](shellwords/01_preserve_quoted_arguments.xl)、[参数文本往返](shellwords/02_round_trip_argument_text.xl)、[Windows CRT 参数](shellwords/08_quote_a_windows_crt_path.xl) | 原版同一轮输出展示拆分、引用 POSIX 赋值词、逐项拼接以及 Windows CRT 编码。 |

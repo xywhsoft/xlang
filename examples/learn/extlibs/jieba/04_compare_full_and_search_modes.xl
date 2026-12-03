@@ -1,0 +1,30 @@
+// xl run examples/learn/extlibs/jieba/04_compare_full_and_search_modes.xl
+// 需要 jieba 2.0.0 和随包的词典目录。
+// 预期全模式输出的词数为 7，搜索模式为 6。只有全模式包含“市长”。
+// 练习：把待查的词换成“长江”，最后两行都变成 true。
+
+import jieba
+
+func contains(array<jieba.Token> tokens, string word) as bool
+    for token in tokens
+        if token.text == word then return true end
+    end
+    return false
+end
+
+func main(...) as int
+    jieba.Segmenter segmenter = jieba.Segmenter(path.join(path.appDir(), "extlibs/jieba/resources"))
+    try
+        string text = "南京市长江大桥"
+        string word = "市长"
+        array<jieba.Token> full = segmenter.cutAll(text)
+        array<jieba.Token> search = segmenter.cutForSearch(text, false)
+        println(full.length)
+        println(search.length)
+        println(contains(full, word))
+        println(contains(search, word))
+    finally
+        segmenter.close()
+    end
+    return 0
+end

@@ -1,0 +1,21 @@
+// xl run examples/learn/extlibs/libusb/04_keep_device_records_after_close.xl
+// 需要 libusb 2.0.0。预期先输出 true，再输出 true。
+// 练习：把最后一行改为读取 saved.length >= 0，结果仍为 true。
+
+import libusb
+
+func main(...) as int
+    libusb.Context context = libusb.Context()
+    array<libusb.DeviceInfo> saved = []
+    int firstVendor = -1
+    try
+        saved = context.devices()
+        if saved.length > 0 then firstVendor = saved[0].vendorId end
+    finally
+        context.close()
+    end
+    // 快照仍可读；在有设备时复查关闭前读到的第一个字段。
+    println(saved.length == 0 or saved[0].vendorId == firstVendor)
+    println(saved.length == 0 or saved[0].address >= 0)
+    return 0
+end

@@ -1,0 +1,35 @@
+// xl run examples/learn/extlibs/libusb/08_group_visible_devices_by_bus.xl
+// 需要 libusb 2.0.0。预期输出 true，表示按总线汇总后仍覆盖所有记录。
+// 追加 -- --show 查看每条总线的计数。练习：把分组字段由 bus 改成 deviceClass，预期仍为 true。
+
+import libusb
+
+func main(...) as int
+    libusb.Context context = libusb.Context()
+    array<libusb.DeviceInfo> devices = []
+    try
+        devices = context.devices()
+    finally
+        context.close()
+    end
+
+    array<int> counts = []
+    for i in range(256)
+        counts.push(0)
+    end
+    for item in devices
+        int group = item.bus
+        counts[group] = counts[group] + 1
+    end
+
+    bool show = arg.length > 1 and arg[1] == "--show"
+    int total = 0
+    for group in range(counts.length)
+        if show and counts[group] > 0 then
+            println(string(group) + " " + string(counts[group]))
+        end
+        total += counts[group]
+    end
+    println(total == devices.length)
+    return 0
+end
