@@ -1,0 +1,814 @@
+{
+  "status": "latency-attribution-verified",
+  "version": "0.136",
+  "releaseStatus": "performance-pending",
+  "clocks": "Windows QPC validated against the client monotonic clock. Server log is flushed after exit; probes are outside release qualification.",
+  "privateBuilds": {
+    "probe-v2": {
+      "path": "E:/codex-test-materials/xlang-lsp-0196-lsp-response-timeline-20261203/probe-v2/build-result.json",
+      "sha256": "d773f57ce351ce3d17281aabfe92910f8ed40f1402748f86b373778181876f5a"
+    },
+    "probe-v4": {
+      "path": "E:/codex-test-materials/xlang-lsp-0196-lsp-response-timeline-20261203/probe-v4/build-result.json",
+      "sha256": "0d5bf477fb9464f227e7a7a9bb15c24bdf28eaa7ef52dd7718f4bb73d14ee0e7"
+    },
+    "windows-phase-probe": {
+      "path": "E:/codex-test-materials/xlang-lsp-0196-lsp-response-timeline-20261203/windows-phase-probe/build-result.json",
+      "sha256": "bab682189e943f80f6c1c46885830016f372aacd758ee9ed7640c546b39f9ca0"
+    }
+  },
+  "raw": {
+    "timeline-results-v2/result.json": {
+      "path": "E:/codex-test-materials/xlang-lsp-0196-lsp-response-timeline-20261203/timeline-results-v2/result.json",
+      "sha256": "9a1f6afa67694e34809d4f138168e783e98ee2a92ad4d419919dce07dfea59f5"
+    },
+    "timeline-results-v2/analysis.json": {
+      "path": "E:/codex-test-materials/xlang-lsp-0196-lsp-response-timeline-20261203/timeline-results-v2/analysis.json",
+      "sha256": "e7f7b626857016dc6b7c11c62cd1eeaa8331f298a6183c1f2a86678f02562d0b"
+    },
+    "timeline-results-v4/result.json": {
+      "path": "E:/codex-test-materials/xlang-lsp-0196-lsp-response-timeline-20261203/timeline-results-v4/result.json",
+      "sha256": "a4ad708496778a27e68f3f01dacc9d3c58ccf43d48f837280e1bbca352f40171"
+    },
+    "timeline-results-v4/adapter-analysis.json": {
+      "path": "E:/codex-test-materials/xlang-lsp-0196-lsp-response-timeline-20261203/timeline-results-v4/adapter-analysis.json",
+      "sha256": "eb0f2f149fc2fae4b13256b376909c7f672f469cfdf6c97eeb14bf5c783ffb04"
+    },
+    "windows-phase-results/result.json": {
+      "path": "E:/codex-test-materials/xlang-lsp-0196-lsp-response-timeline-20261203/windows-phase-results/result.json",
+      "sha256": "9dce5412488d12c975d11104383f6245d2f0162146200571fa8b5ca84638042f"
+    }
+  },
+  "counts": {
+    "transportRequests": 456,
+    "adapterRequests": 456,
+    "coreRequests": 96
+  },
+  "nativeCases": {
+    "32-single-literal": {
+      "hotTimeline": {
+        "adapterWork": {
+          "p50": 9.4868,
+          "p95": 13.0866,
+          "maximum": 14.404,
+          "samples": 80
+        },
+        "encodeResponse": {
+          "p50": 0.0666,
+          "p95": 0.1029,
+          "maximum": 0.12,
+          "samples": 80
+        },
+        "outputPipeToClient": {
+          "p50": 0.0451,
+          "p95": 0.0736,
+          "maximum": 0.0951,
+          "samples": 80
+        },
+        "decodeResponse": {
+          "p50": 0.0623,
+          "p95": 0.0858,
+          "maximum": 0.0974,
+          "samples": 80
+        }
+      },
+      "hotTailMainPhase": {
+        "adapterWork": 8
+      },
+      "adapterStages": {
+        "cold": {
+          "retainedAnalysis": {
+            "p50": 48.5101,
+            "p95": 69.1938,
+            "max": 69.1938
+          },
+          "navigation": {
+            "p50": 2.1128,
+            "p95": 2.7821,
+            "max": 2.7821
+          },
+          "sourceGraphAndDiagnostics": {
+            "p50": 0.1563,
+            "p95": 0.2748,
+            "max": 0.2748
+          },
+          "reportEncode": {
+            "p50": 0.0314,
+            "p95": 0.0462,
+            "max": 0.0462
+          },
+          "reportDecode": {
+            "p50": 0.0339,
+            "p95": 0.0556,
+            "max": 0.0556
+          }
+        },
+        "first": {
+          "retainedAnalysis": {
+            "p50": 7.9696,
+            "p95": 13.0662,
+            "max": 13.0662
+          },
+          "navigation": {
+            "p50": 1.4341,
+            "p95": 1.8197,
+            "max": 1.8197
+          },
+          "sourceGraphAndDiagnostics": {
+            "p50": 0.1238,
+            "p95": 0.1433,
+            "max": 0.1433
+          },
+          "reportEncode": {
+            "p50": 0.0194,
+            "p95": 0.0305,
+            "max": 0.0305
+          },
+          "reportDecode": {
+            "p50": 0.0303,
+            "p95": 0.0444,
+            "max": 0.0444
+          }
+        },
+        "hot": {
+          "retainedAnalysis": {
+            "p50": 7.8014,
+            "p95": 9.7979,
+            "max": 12.2906
+          },
+          "navigation": {
+            "p50": 1.5638,
+            "p95": 1.9803,
+            "max": 2.913
+          },
+          "sourceGraphAndDiagnostics": {
+            "p50": 0.1514,
+            "p95": 0.2783,
+            "max": 0.2886
+          },
+          "reportEncode": {
+            "p50": 0.0182,
+            "p95": 0.0246,
+            "max": 0.0325
+          },
+          "reportDecode": {
+            "p50": 0.0313,
+            "p95": 0.0401,
+            "max": 0.0618
+          }
+        },
+        "exact": {
+          "retainedAnalysis": {
+            "p50": 0.0449,
+            "p95": 0.0503,
+            "max": 0.0503
+          },
+          "navigation": {
+            "p50": 0.0101,
+            "p95": 0.0125,
+            "max": 0.0125
+          },
+          "sourceGraphAndDiagnostics": {
+            "p50": 0.0271,
+            "p95": 0.032,
+            "max": 0.032
+          },
+          "reportEncode": {
+            "p50": 0.016,
+            "p95": 0.0213,
+            "max": 0.0213
+          },
+          "reportDecode": {
+            "p50": 0.0201,
+            "p95": 0.0276,
+            "max": 0.0276
+          }
+        }
+      },
+      "nativePhases": {
+        "cold": {
+          "medianMs": {
+            "initialSetup": 0.03145,
+            "parse": 1.7756,
+            "imports": 0.3079,
+            "stdlibAndPreprocess": 0.50545,
+            "semantics": 28.3843,
+            "typedIndex": 2.31435,
+            "moduleAndIndexBinding": 0.17165,
+            "prepareBaselineIR": 0.00075,
+            "buildIR": 14.40755,
+            "finishIR": 0.00145,
+            "validateSources": 0.0018,
+            "captureFunctions": 0.8947
+          },
+          "materializedNodes": [
+            6155
+          ],
+          "irReuse": [
+            0
+          ]
+        },
+        "first": {
+          "medianMs": {
+            "initialSetup": 0.010249999999999999,
+            "parse": 0.31684999999999997,
+            "imports": 0.16449999999999998,
+            "stdlibAndPreprocess": 0.11845,
+            "semantics": 1.1343,
+            "typedIndex": 1.5694,
+            "moduleAndIndexBinding": 0.19155,
+            "prepareBaselineIR": 0.0008500000000000001,
+            "buildIR": 6.0532,
+            "finishIR": 0.00125,
+            "validateSources": 0.0018,
+            "captureFunctions": 0.0199
+          },
+          "materializedNodes": [
+            325
+          ],
+          "irReuse": [
+            31
+          ]
+        },
+        "hot1": {
+          "medianMs": {
+            "initialSetup": 0.011300000000000001,
+            "parse": 0.31055,
+            "imports": 0.17025,
+            "stdlibAndPreprocess": 0.1207,
+            "semantics": 0.9989,
+            "typedIndex": 1.5732499999999998,
+            "moduleAndIndexBinding": 0.2198,
+            "prepareBaselineIR": 0.0008500000000000001,
+            "buildIR": 6.724600000000001,
+            "finishIR": 0.00155,
+            "validateSources": 0.00185,
+            "captureFunctions": 0.0252
+          },
+          "materializedNodes": [
+            325
+          ],
+          "irReuse": [
+            31
+          ]
+        },
+        "hot2": {
+          "medianMs": {
+            "initialSetup": 0.01335,
+            "parse": 0.27915,
+            "imports": 0.1488,
+            "stdlibAndPreprocess": 0.11985,
+            "semantics": 0.97475,
+            "typedIndex": 1.4348,
+            "moduleAndIndexBinding": 0.16665,
+            "prepareBaselineIR": 0.00065,
+            "buildIR": 5.38475,
+            "finishIR": 0.0010999999999999998,
+            "validateSources": 0.0015,
+            "captureFunctions": 0.014599999999999998
+          },
+          "materializedNodes": [
+            325
+          ],
+          "irReuse": [
+            31
+          ]
+        }
+      }
+    },
+    "32-imported-trailing-comment": {
+      "hotTimeline": {
+        "adapterWork": {
+          "p50": 7.8048,
+          "p95": 13.0716,
+          "maximum": 16.8147,
+          "samples": 80
+        },
+        "encodeResponse": {
+          "p50": 0.0759,
+          "p95": 0.1241,
+          "maximum": 0.1441,
+          "samples": 80
+        },
+        "outputPipeToClient": {
+          "p50": 0.0546,
+          "p95": 0.0771,
+          "maximum": 0.1048,
+          "samples": 80
+        },
+        "decodeResponse": {
+          "p50": 0.0642,
+          "p95": 0.086,
+          "maximum": 0.0898,
+          "samples": 80
+        }
+      },
+      "hotTailMainPhase": {
+        "adapterWork": 8
+      },
+      "adapterStages": {
+        "cold": {
+          "retainedAnalysis": {
+            "p50": 51.7214,
+            "p95": 58.7004,
+            "max": 58.7004
+          },
+          "navigation": {
+            "p50": 2.9448,
+            "p95": 3.6033,
+            "max": 3.6033
+          },
+          "sourceGraphAndDiagnostics": {
+            "p50": 0.246,
+            "p95": 0.4629,
+            "max": 0.4629
+          },
+          "reportEncode": {
+            "p50": 0.2233,
+            "p95": 0.5034,
+            "max": 0.5034
+          },
+          "reportDecode": {
+            "p50": 0.043,
+            "p95": 0.1246,
+            "max": 0.1246
+          }
+        },
+        "first": {
+          "retainedAnalysis": {
+            "p50": 7.4417,
+            "p95": 8.0507,
+            "max": 8.0507
+          },
+          "navigation": {
+            "p50": 1.7517,
+            "p95": 1.9592,
+            "max": 1.9592
+          },
+          "sourceGraphAndDiagnostics": {
+            "p50": 0.3616,
+            "p95": 0.4776,
+            "max": 0.4776
+          },
+          "reportEncode": {
+            "p50": 0.2555,
+            "p95": 0.3232,
+            "max": 0.3232
+          },
+          "reportDecode": {
+            "p50": 0.0644,
+            "p95": 0.0693,
+            "max": 0.0693
+          }
+        },
+        "hot": {
+          "retainedAnalysis": {
+            "p50": 5.0861,
+            "p95": 6.8878,
+            "max": 7.3725
+          },
+          "navigation": {
+            "p50": 1.6998,
+            "p95": 2.2125,
+            "max": 2.3205
+          },
+          "sourceGraphAndDiagnostics": {
+            "p50": 0.2652,
+            "p95": 0.4357,
+            "max": 0.8451
+          },
+          "reportEncode": {
+            "p50": 0.2111,
+            "p95": 0.3307,
+            "max": 0.413
+          },
+          "reportDecode": {
+            "p50": 0.0426,
+            "p95": 0.0647,
+            "max": 0.0746
+          }
+        },
+        "exact": {
+          "retainedAnalysis": {
+            "p50": 0.1202,
+            "p95": 0.1911,
+            "max": 0.1911
+          },
+          "navigation": {
+            "p50": 0.0101,
+            "p95": 0.017,
+            "max": 0.017
+          },
+          "sourceGraphAndDiagnostics": {
+            "p50": 0.149,
+            "p95": 0.2866,
+            "max": 0.2866
+          },
+          "reportEncode": {
+            "p50": 0.1724,
+            "p95": 0.3477,
+            "max": 0.3477
+          },
+          "reportDecode": {
+            "p50": 0.0328,
+            "p95": 0.1456,
+            "max": 0.1456
+          }
+        }
+      },
+      "nativePhases": {
+        "cold": {
+          "medianMs": {
+            "initialSetup": 0.02635,
+            "parse": 0.03535,
+            "imports": 11.58955,
+            "stdlibAndPreprocess": 0.56525,
+            "semantics": 33.97935,
+            "typedIndex": 2.74315,
+            "moduleAndIndexBinding": 0.26925,
+            "prepareBaselineIR": 0.0006000000000000001,
+            "buildIR": 16.28665,
+            "finishIR": 0.00145,
+            "validateSources": 0.2187,
+            "captureFunctions": 1.5183
+          },
+          "materializedNodes": [
+            18
+          ],
+          "irReuse": [
+            0
+          ]
+        },
+        "first": {
+          "medianMs": {
+            "initialSetup": 0.15875,
+            "parse": 0.043,
+            "imports": 0.8725499999999999,
+            "stdlibAndPreprocess": 0.10905000000000001,
+            "semantics": 1.16485,
+            "typedIndex": 1.8695,
+            "moduleAndIndexBinding": 0.29785,
+            "prepareBaselineIR": 2.261,
+            "buildIR": 1.46345,
+            "finishIR": 0.0012000000000000001,
+            "validateSources": 0.1822,
+            "captureFunctions": 0.01805
+          },
+          "materializedNodes": [
+            334
+          ],
+          "irReuse": [
+            0
+          ]
+        },
+        "hot1": {
+          "medianMs": {
+            "initialSetup": 0.1429,
+            "parse": 0.0379,
+            "imports": 0.78415,
+            "stdlibAndPreprocess": 0.12375,
+            "semantics": 1.3261500000000002,
+            "typedIndex": 2.024,
+            "moduleAndIndexBinding": 0.38029999999999997,
+            "prepareBaselineIR": 0.0014,
+            "buildIR": 1.92265,
+            "finishIR": 0.00115,
+            "validateSources": 0.18564999999999998,
+            "captureFunctions": 0.01925
+          },
+          "materializedNodes": [
+            334
+          ],
+          "irReuse": [
+            0
+          ]
+        },
+        "hot2": {
+          "medianMs": {
+            "initialSetup": 0.1295,
+            "parse": 0.03365,
+            "imports": 0.75715,
+            "stdlibAndPreprocess": 0.1394,
+            "semantics": 1.1935,
+            "typedIndex": 2.08745,
+            "moduleAndIndexBinding": 0.40305,
+            "prepareBaselineIR": 0.00115,
+            "buildIR": 2.2366,
+            "finishIR": 0.0015,
+            "validateSources": 0.21605000000000002,
+            "captureFunctions": 0.02
+          },
+          "materializedNodes": [
+            334
+          ],
+          "irReuse": [
+            0
+          ]
+        }
+      }
+    },
+    "512-single-declaration": {
+      "hotTimeline": {
+        "adapterWork": {
+          "p50": 195.5489,
+          "p95": 234.8859,
+          "maximum": 234.8859,
+          "samples": 8
+        },
+        "encodeResponse": {
+          "p50": 0.0688,
+          "p95": 0.0991,
+          "maximum": 0.0991,
+          "samples": 8
+        },
+        "outputPipeToClient": {
+          "p50": 0.0503,
+          "p95": 0.0625,
+          "maximum": 0.0625,
+          "samples": 8
+        },
+        "decodeResponse": {
+          "p50": 0.0664,
+          "p95": 0.0919,
+          "maximum": 0.0919,
+          "samples": 8
+        }
+      },
+      "hotTailMainPhase": {
+        "adapterWork": 1
+      },
+      "adapterStages": {
+        "cold": {
+          "retainedAnalysis": {
+            "p50": 864.7905,
+            "p95": 867.7802,
+            "max": 867.7802
+          },
+          "navigation": {
+            "p50": 28.0632,
+            "p95": 29.4997,
+            "max": 29.4997
+          },
+          "sourceGraphAndDiagnostics": {
+            "p50": 2.2669,
+            "p95": 2.7449,
+            "max": 2.7449
+          },
+          "reportEncode": {
+            "p50": 0.0285,
+            "p95": 0.0347,
+            "max": 0.0347
+          },
+          "reportDecode": {
+            "p50": 0.0544,
+            "p95": 0.0603,
+            "max": 0.0603
+          }
+        },
+        "first": {
+          "retainedAnalysis": {
+            "p50": 369.8428,
+            "p95": 379.929,
+            "max": 379.929
+          },
+          "navigation": {
+            "p50": 64.363,
+            "p95": 68.1206,
+            "max": 68.1206
+          },
+          "sourceGraphAndDiagnostics": {
+            "p50": 1.6488,
+            "p95": 1.8075,
+            "max": 1.8075
+          },
+          "reportEncode": {
+            "p50": 0.0149,
+            "p95": 0.0258,
+            "max": 0.0258
+          },
+          "reportDecode": {
+            "p50": 0.0362,
+            "p95": 0.055,
+            "max": 0.055
+          }
+        },
+        "hot": {
+          "retainedAnalysis": {
+            "p50": 185.2247,
+            "p95": 230.0819,
+            "max": 230.0819
+          },
+          "navigation": {
+            "p50": 15.4634,
+            "p95": 36.1062,
+            "max": 36.1062
+          },
+          "sourceGraphAndDiagnostics": {
+            "p50": 1.6184,
+            "p95": 3.7884,
+            "max": 3.7884
+          },
+          "reportEncode": {
+            "p50": 0.015,
+            "p95": 0.0241,
+            "max": 0.0241
+          },
+          "reportDecode": {
+            "p50": 0.0232,
+            "p95": 0.035,
+            "max": 0.035
+          }
+        },
+        "exact": {
+          "retainedAnalysis": {
+            "p50": 0.038,
+            "p95": 0.0479,
+            "max": 0.0479
+          },
+          "navigation": {
+            "p50": 0.0266,
+            "p95": 0.067,
+            "max": 0.067
+          },
+          "sourceGraphAndDiagnostics": {
+            "p50": 0.0823,
+            "p95": 0.1265,
+            "max": 0.1265
+          },
+          "reportEncode": {
+            "p50": 0.0245,
+            "p95": 0.0291,
+            "max": 0.0291
+          },
+          "reportDecode": {
+            "p50": 0.0222,
+            "p95": 0.0246,
+            "max": 0.0246
+          }
+        }
+      },
+      "nativePhases": {
+        "cold": {
+          "medianMs": {
+            "initialSetup": 0.031149999999999997,
+            "parse": 53.4962,
+            "imports": 8.086500000000001,
+            "stdlibAndPreprocess": 18.636000000000003,
+            "semantics": 522.46405,
+            "typedIndex": 52.3932,
+            "moduleAndIndexBinding": 4.97455,
+            "prepareBaselineIR": 0.0015500000000000002,
+            "buildIR": 297.98995,
+            "finishIR": 0.00205,
+            "validateSources": 0.0024000000000000002,
+            "captureFunctions": 9.91935
+          },
+          "materializedNodes": [
+            97835
+          ],
+          "irReuse": [
+            0
+          ]
+        },
+        "first": {
+          "medianMs": {
+            "initialSetup": 0.012150000000000001,
+            "parse": 51.6205,
+            "imports": 9.140699999999999,
+            "stdlibAndPreprocess": 20.422600000000003,
+            "semantics": 127.12935,
+            "typedIndex": 42.4908,
+            "moduleAndIndexBinding": 5.4793,
+            "prepareBaselineIR": 0.0024000000000000002,
+            "buildIR": 206.82995,
+            "finishIR": 0.0018,
+            "validateSources": 0.0024999999999999996,
+            "captureFunctions": 7.16735
+          },
+          "materializedNodes": [
+            97840
+          ],
+          "irReuse": [
+            510
+          ]
+        },
+        "hot1": {
+          "medianMs": {
+            "initialSetup": 0.0158,
+            "parse": 4.79575,
+            "imports": 1.0926,
+            "stdlibAndPreprocess": 0.5989,
+            "semantics": 31.401699999999998,
+            "typedIndex": 28.2937,
+            "moduleAndIndexBinding": 5.044499999999999,
+            "prepareBaselineIR": 0.0028,
+            "buildIR": 153.45305000000002,
+            "finishIR": 0.0021,
+            "validateSources": 0.0028,
+            "captureFunctions": 0.17914999999999998
+          },
+          "materializedNodes": [
+            4784
+          ],
+          "irReuse": [
+            510
+          ]
+        },
+        "hot2": {
+          "medianMs": {
+            "initialSetup": 0.01355,
+            "parse": 5.121600000000001,
+            "imports": 1.22425,
+            "stdlibAndPreprocess": 0.7109000000000001,
+            "semantics": 34.994,
+            "typedIndex": 30.8844,
+            "moduleAndIndexBinding": 5.430949999999999,
+            "prepareBaselineIR": 0.00255,
+            "buildIR": 163.31040000000002,
+            "finishIR": 0.0022,
+            "validateSources": 0.00275,
+            "captureFunctions": 0.16745
+          },
+          "materializedNodes": [
+            4784
+          ],
+          "irReuse": [
+            510
+          ]
+        }
+      }
+    }
+  },
+  "declarationFirstEdit": {
+    "archivedComparison": "E:/codex-test-materials/xlang-lsp-0194-large-import-cold-20261203/windows-performance-comparison/benchmark/result.json",
+    "archiveSha256": "385ffedbea5e23132454bea388f10d5c4165c50369641550b33f936b8744bf03",
+    "first": {
+      "entryFullParses": 1,
+      "entryFragmentParses": 2,
+      "entryParsedBytes": 339547,
+      "lastBuildMaterialization": {
+        "calls": 516,
+        "pooledCopies": 516,
+        "heapCopies": 0,
+        "poolFallbacks": 0,
+        "nodes": 97840,
+        "pages": 1793,
+        "chargedBytes": 34038472
+      },
+      "lastBuildIndexCanonical": {
+        "captured": 514,
+        "reused": 0,
+        "valuesReused": 0,
+        "calls": 67607,
+        "declined": 0,
+        "fallbacks": 0,
+        "retainedBytes": 7779846
+      },
+      "irDerived": {
+        "contexts": 2,
+        "checked": 4,
+        "reused": 1020,
+        "captured": 4,
+        "declined": 0,
+        "nodesSkipped": 292230,
+        "rowsApplied": 13260,
+        "bytes": 590766
+      }
+    },
+    "nextEdit": {
+      "entryFullParses": 1,
+      "entryFragmentParses": 4,
+      "entryParsedBytes": 340180,
+      "lastBuildMaterialization": {
+        "calls": 516,
+        "pooledCopies": 516,
+        "heapCopies": 0,
+        "poolFallbacks": 0,
+        "nodes": 4784,
+        "pages": 76,
+        "chargedBytes": 1439328
+      },
+      "lastBuildIndexCanonical": {
+        "captured": 2,
+        "reused": 512,
+        "valuesReused": 67482,
+        "calls": 125,
+        "declined": 0,
+        "fallbacks": 0,
+        "retainedBytes": 7779846
+      },
+      "irDerived": {
+        "contexts": 2,
+        "checked": 4,
+        "reused": 1020,
+        "captured": 4,
+        "declined": 0,
+        "nodesSkipped": 292230,
+        "rowsApplied": 13260,
+        "bytes": 590766
+      }
+    }
+  },
+  "nextFocus": "First declaration edit retains 510 IR functions but materializes a near-complete checked forest. Subsequent edits materialize fewer nodes and reuse canonical index values.",
+  "qualificationUnchanged": true
+}
