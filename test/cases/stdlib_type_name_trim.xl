@@ -1,0 +1,8 @@
+// Type values use the module's native TypeId name table.
+func showType(type value)
+    println(string(value))
+end
+
+showType(type(1))
+showType(type("x"))
+showType(type(null))

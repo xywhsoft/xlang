@@ -83,6 +83,13 @@ $cases = @(
         ExpectedOutput = "2.0 -17 0.10000000149011612`n"
     },
     @{
+        Name = "type_name"
+        Source = "test\cases\stdlib_type_name_trim.xl"
+        Required = @("XRT_MODULE_STRING")
+        Forbidden = @("XRT_MODULE_VALUE", "XRT_MODULE_XLON_WRITE", "XRUNTIME_MODULE_TYPED_")
+        ExpectedOutput = "int`nstring`nnull`n"
+    },
+    @{
         Name = "json_valid"
         Source = "test\cases\stdlib_json_valid_trim.xl"
         Required = @("XRT_MODULE_JSON_SCAN")
