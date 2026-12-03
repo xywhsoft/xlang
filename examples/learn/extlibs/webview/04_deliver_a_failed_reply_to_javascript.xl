@@ -1,0 +1,42 @@
+// xl run examples/learn/extlibs/webview/04_deliver_a_failed_reply_to_javascript.xl
+// 需要 WebView 2.0.0、桌面显示和系统浏览器引擎。本课只载入自带内容。
+// 预期输出“rejected: unavailable”。JS 的 catch 读出失败回复。
+// 练习：把 rejectRequest 改为 false，预期输出“resolved”。
+
+import webview
+
+func main(...) as int
+    webview.Window view = webview.Window()
+    try
+        bool rejectRequest = true
+        view.html(r"""<!doctype html>
+        <h1>Failure reply</h1>
+        <script>
+        async function start() {
+          if (!window.host) { setTimeout(start, 25); return; }
+          try {
+            await host("read");
+          } catch (reason) {
+            await host("rejected: " + reason);
+            return;
+          }
+          await host("resolved");
+        }
+        start();
+        </script>""")
+        view.runWith("host", func(string id, string arguments)
+            var values = json.parse(arguments)
+            string message = string(values[0])
+            if message == "read" then
+                view.reply(id, json.stringify("unavailable"), rejectRequest)
+            else
+                println(message)
+                view.reply(id)
+                view.stop()
+            end
+        end)
+    finally
+        view.close()
+    end
+    return 0
+end

@@ -1,0 +1,28 @@
+// xl run examples/learn/extlibs/sciter/10_run_until_the_page_closes_the_window.xl
+// 需要 Sciter 2.0.0、随包 Sciter JS 引擎及可用桌面显示。
+// 预期输出 1、“循环已返回”和 true。页面定时关闭窗口。
+// 练习：把脚本安排定时关闭后返回的数值改为 2，预期第一行变成 2。
+
+import sciter
+
+func main(...) as int
+    string engines = path.join(path.appDir(), "extlibs/sciter/resources")
+    sciter.Window view = sciter.Window(sciter.enginePath(engines))
+    try
+        view.html("<h1>This teaching window closes itself</h1>")
+        string closeLater = "(() => { setTimeout(() => Window.this.close(), 350); return 1; })()"
+        println(view.evalInteger(closeLater))
+        view.run()
+        println("循环已返回")
+        bool closed = false
+        try
+            view.evalInteger("1")
+        catch RuntimeError error
+            closed = true
+        end
+        println(closed)
+    finally
+        view.close()
+    end
+    return 0
+end

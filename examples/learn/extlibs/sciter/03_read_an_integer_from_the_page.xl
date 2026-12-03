@@ -1,0 +1,19 @@
+// xl run examples/learn/extlibs/sciter/03_read_an_integer_from_the_page.xl
+// 需要 Sciter 2.0.0、随包 Sciter JS 引擎及可用桌面显示。
+// 预期输出 12 和 17。脚本先读取页面数字，再给它加 5。
+// 练习：把页面数字改成 20，预期输出 20 和 25。
+
+import sciter
+
+func main(...) as int
+    string engines = path.join(path.appDir(), "extlibs/sciter/resources")
+    sciter.Window view = sciter.Window(sciter.enginePath(engines))
+    try
+        view.html("<p id='quota'>12</p>")
+        println(view.evalInteger("Number(document.$('#quota').textContent)"))
+        println(view.evalInteger("Number(document.$('#quota').textContent) + 5"))
+    finally
+        view.close()
+    end
+    return 0
+end

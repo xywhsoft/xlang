@@ -1,0 +1,36 @@
+// xl run examples/learn/extlibs/webview/06_evaluate_a_dom_update_after_page_ready.xl
+// 需要 WebView 2.0.0、桌面显示和系统浏览器引擎。本课只载入自带内容。
+// 预期输出 updated。宿主收到 ready 后执行 JavaScript，读回修改后的文字。
+// 练习：把修改后的文字设为 saved，预期输出 saved。
+
+import webview
+
+func main(...) as int
+    webview.Window view = webview.Window()
+    try
+        view.html(r"""<!doctype html>
+        <p id="status">waiting</p>
+        <script>
+        function start() {
+          if (!window.host) { setTimeout(start, 25); return; }
+          host("ready");
+        }
+        start();
+        </script>""")
+        view.runWith("host", func(string id, string arguments)
+            var values = json.parse(arguments)
+            if string(values[0]) == "ready" then
+                view.reply(id)
+                view.eval("const node = document.querySelector('#status'); " +
+                    "node.textContent = 'updated'; host('done', node.textContent)")
+            else
+                println(string(values[1]))
+                view.reply(id)
+                view.stop()
+            end
+        end)
+    finally
+        view.close()
+    end
+    return 0
+end

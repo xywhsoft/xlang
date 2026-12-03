@@ -1,0 +1,31 @@
+// xl run examples/learn/extlibs/webview/07_navigate_to_a_local_data_url.xl
+// 需要 WebView 2.0.0、桌面显示和系统浏览器引擎。本课只载入自带内容。
+// 预期输出 23。页面的 HTML 按百分号编码放入 data URL。
+// 练习：把页面数字改为 42，预期输出 42。
+
+import webview
+
+func main(...) as int
+    webview.Window view = webview.Window()
+    try
+        string page = r"""<!doctype html>
+        <p id="answer">23</p>
+        <script>
+        function start() {
+          if (!window.host) { setTimeout(start, 25); return; }
+          host(Number(document.querySelector("#answer").textContent));
+        }
+        start();
+        </script>"""
+        view.navigate("data:text/html;charset=utf-8," + codec.percentEncode(page))
+        view.runWith("host", func(string id, string arguments)
+            var values = json.parse(arguments)
+            println(int(values[0]))
+            view.reply(id)
+            view.stop()
+        end)
+    finally
+        view.close()
+    end
+    return 0
+end

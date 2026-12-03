@@ -24,8 +24,8 @@
 | `data_format/toml.xl` | [读取日期](toml/03_read_a_toml_local_date.xl)、[读取时差](toml/07_read_an_offset_date_time_in_minutes.xl)、[从文件读回日期时间](toml/12_save_a_toml_file_and_load_its_date_time.xl) | 原版在同一份配置中往返四类日期时间，可用参数指定保存路径。 |
 | `ui/ratatui.xl` | [限制进度范围](ratatui/01_compute_a_bounded_progress_percentage.xl)、[显示总数未知](ratatui/02_label_progress_when_total_is_unknown.xl) | 原版还查询控件、样式和边框名称。 |
 | `ui/imgui.xl` | [生成文字帧](imgui/01_build_a_frame_with_text.xl)、[把鼠标输入交给按钮](imgui/05_click_a_button_across_input_frames.xl) | 2.0 原版在同一窗口提交文字和按钮，再核对绘制顶点。 |
-| `ui/sciter.xl` | [读取像素文本的整数前缀](sciter/01_read_only_the_leading_integer.xl)、[构造显示声明](sciter/02_build_two_display_declarations.xl) | 原版还查询元素与事件名称。 |
-| `ui/webview.xl` | [观察 URL 前缀判断](webview/01_compare_url_prefix_checks.xl)、[组成脚本文本](webview/02_build_a_script_reference_as_text.xl) | 原版还查询宿主引擎、事件和导航动作名称。 |
+| `ui/sciter.xl` | [运行整数表达式](sciter/01_open_a_window_and_run_an_integer_expression.xl)、[读取页面里的数字](sciter/03_read_an_integer_from_the_page.xl) | 2.0 原版在 Sciter JS 引擎中加载 HTML，然后求值并核对整数结果。 |
+| `ui/webview.xl` | [确认本地页面已就绪](webview/01_report_that_a_local_page_is_ready.xl)、[读出位置参数](webview/02_read_positional_json_arguments.xl) | 2.0 原版显示本地页，用页面消息通知宿主结束窗口事件循环。 |
 | `graphics/glad.xl` | [创建上下文](glad/01_open_an_opengl_core_context.xl)、[清屏并读回像素](glad/02_clear_and_read_one_pixel.xl)、[交换缓冲](glad/06_present_three_bounded_frames.xl) | 2.0 原版建立隐藏窗口，在交换缓冲前核对实际绿色像素。 |
 | `system/clipboard.xl` | [查询标准格式名](clipboard/01_label_known_clipboard_formats.xl) | 原版会改写系统剪贴板并尝试恢复快照，宜在专用测试会话运行。 |
 | `ui/uia.xl` | [组合条件](uia/02_find_control_using_two_conditions.xl)、[读取复选框状态](uia/03_compare_checkbox_states_before_and_after_toggle.xl) | 原版还创建进程、订阅焦点与属性事件。 |

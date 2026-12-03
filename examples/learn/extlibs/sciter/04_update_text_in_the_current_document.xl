@@ -1,0 +1,23 @@
+// xl run examples/learn/extlibs/sciter/04_update_text_in_the_current_document.xl
+// 需要 Sciter 2.0.0、随包 Sciter JS 引擎及可用桌面显示。
+// 预期输出 4 和 7，依次是脚本修改前后的数字。
+// 练习：把 step 改为 6，预期第二行变成 10。
+
+import sciter
+
+func main(...) as int
+    string engines = path.join(path.appDir(), "extlibs/sciter/resources")
+    sciter.Window view = sciter.Window(sciter.enginePath(engines))
+    try
+        view.html("<p id='counter'>4</p>")
+        println(view.evalInteger("Number(document.$('#counter').textContent)"))
+        int step = 3
+        string update = "(() => { const node = document.$('#counter'); "
+        update += "node.textContent = String(Number(node.textContent) + " + string(step) + "); "
+        update += "return Number(node.textContent); })()"
+        println(view.evalInteger(update))
+    finally
+        view.close()
+    end
+    return 0
+end

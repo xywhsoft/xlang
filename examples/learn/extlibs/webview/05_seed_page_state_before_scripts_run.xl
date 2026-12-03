@@ -1,0 +1,32 @@
+// xl run examples/learn/extlibs/webview/05_seed_page_state_before_scripts_run.xl
+// 需要 WebView 2.0.0、桌面显示和系统浏览器引擎。本课只载入自带内容。
+// 预期输出 7。页面的首段脚本能读到宿主初始值。
+// 练习：把初始值改成 12，预期输出 12。
+
+import webview
+
+func main(...) as int
+    webview.Window view = webview.Window()
+    try
+        view.init("window.seed = 7")
+        view.html(r"""<!doctype html>
+        <h1>Initial configuration</h1>
+        <script>
+        const capturedAtLoad = window.seed;
+        function start() {
+          if (!window.host) { setTimeout(start, 25); return; }
+          host(capturedAtLoad);
+        }
+        start();
+        </script>""")
+        view.runWith("host", func(string id, string arguments)
+            var values = json.parse(arguments)
+            println(int(values[0]))
+            view.reply(id)
+            view.stop()
+        end)
+    finally
+        view.close()
+    end
+    return 0
+end

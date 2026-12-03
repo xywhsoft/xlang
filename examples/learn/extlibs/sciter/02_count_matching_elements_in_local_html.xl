@@ -1,0 +1,19 @@
+// xl run examples/learn/extlibs/sciter/02_count_matching_elements_in_local_html.xl
+// 需要 Sciter 2.0.0、随包 Sciter JS 引擎及可用桌面显示。
+// 预期输出 2 和 1，依次是所有条目与已完成条目的数量。
+// 练习：给第二个 li 也加上 done 类，预期第二行变成 2。
+
+import sciter
+
+func main(...) as int
+    string engines = path.join(path.appDir(), "extlibs/sciter/resources")
+    sciter.Window view = sciter.Window(sciter.enginePath(engines))
+    try
+        view.html("<ul><li class='done'>Prepare</li><li>Review</li></ul>")
+        println(view.evalInteger("document.$$('li').length"))
+        println(view.evalInteger("document.$$('li.done').length"))
+    finally
+        view.close()
+    end
+    return 0
+end

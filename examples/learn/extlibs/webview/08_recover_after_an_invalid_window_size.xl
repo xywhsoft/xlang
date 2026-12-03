@@ -1,0 +1,38 @@
+// xl run examples/learn/extlibs/webview/08_recover_after_an_invalid_window_size.xl
+// 需要 WebView 2.0.0、桌面显示和系统浏览器引擎。本课只载入自带内容。
+// 预期输出 true 和“ready”。非法宽度被拒绝后仍可设置有效尺寸并加载页面。
+// 练习：把第一次设置的宽度改为 260，预期第一行变成 false。
+
+import webview
+
+func main(...) as int
+    webview.Window view = webview.Window()
+    try
+        bool rejected = false
+        try
+            view.size(0, 180)
+        catch ValueError error
+            rejected = true
+        end
+        println(rejected)
+        view.size(360, 180)
+        view.html(r"""<!doctype html>
+        <h1>Valid viewport</h1>
+        <script>
+        function start() {
+          if (!window.host) { setTimeout(start, 25); return; }
+          host("ready");
+        }
+        start();
+        </script>""")
+        view.runWith("host", func(string id, string arguments)
+            var values = json.parse(arguments)
+            println(string(values[0]))
+            view.reply(id)
+            view.stop()
+        end)
+    finally
+        view.close()
+    end
+    return 0
+end

@@ -1,0 +1,46 @@
+// xl run examples/learn/extlibs/webview/09_stop_the_loop_before_destroying_the_window.xl
+// 需要 WebView 2.0.0、桌面显示和系统浏览器引擎。本课只载入自带内容。
+// 预期输出 true 和 true，先检查循环中禁止关闭，再检查循环返回后已释放句柄。
+// 练习：把 attemptClose 改为 false，预期第一行变成 false。
+
+import webview
+
+func main(...) as int
+    webview.Window view = webview.Window()
+    try
+        bool attemptClose = true
+        bool rejected = false
+        view.html(r"""<!doctype html>
+        <h1>Lifecycle</h1>
+        <script>
+        function start() {
+          if (!window.host) { setTimeout(start, 25); return; }
+          host("ready");
+        }
+        start();
+        </script>""")
+        view.runWith("host", func(string id, string arguments)
+            if attemptClose then
+                try
+                    view.close()
+                catch RuntimeError error
+                    rejected = true
+                end
+            end
+            view.reply(id)
+            view.stop()
+        end)
+        println(rejected)
+        view.close()
+        bool closed = false
+        try
+            view.title("already closed")
+        catch RuntimeError error
+            closed = true
+        end
+        println(closed)
+    finally
+        view.close()
+    end
+    return 0
+end

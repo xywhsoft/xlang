@@ -1,0 +1,18 @@
+// xl run examples/learn/extlibs/sciter/01_open_a_window_and_run_an_integer_expression.xl
+// 需要 Sciter 2.0.0、随包 Sciter JS 引擎及可用桌面显示。
+// 预期输出 42。
+// 练习：把表达式改成 6 * 8，预期输出 48。
+
+import sciter
+
+func main(...) as int
+    string engines = path.join(path.appDir(), "extlibs/sciter/resources")
+    sciter.Window view = sciter.Window(sciter.enginePath(engines))
+    try
+        view.html("<h1>Sciter from xlang</h1>")
+        println(view.evalInteger("6 * 7"))
+    finally
+        view.close()
+    end
+    return 0
+end

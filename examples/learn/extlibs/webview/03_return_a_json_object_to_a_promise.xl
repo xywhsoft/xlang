@@ -1,0 +1,35 @@
+// xl run examples/learn/extlibs/webview/03_return_a_json_object_to_a_promise.xl
+// 需要 WebView 2.0.0、桌面显示和系统浏览器引擎。本课只载入自带内容。
+// 预期输出 42。页面等宿主返回对象后，把 answer 送回终端。
+// 练习：把回复对象中的 answer 改成 48，预期输出 48。
+
+import webview
+
+func main(...) as int
+    webview.Window view = webview.Window()
+    try
+        view.html(r"""<!doctype html>
+        <h1>Promise reply</h1>
+        <script>
+        async function start() {
+          if (!window.host) { setTimeout(start, 25); return; }
+          const result = await host("read");
+          await host(result.answer);
+        }
+        start();
+        </script>""")
+        view.runWith("host", func(string id, string arguments)
+            var values = json.parse(arguments)
+            if string(values[0]) == "read" then
+                view.reply(id, json.stringify({"answer": 42}))
+            else
+                println(int(values[0]))
+                view.reply(id)
+                view.stop()
+            end
+        end)
+    finally
+        view.close()
+    end
+    return 0
+end

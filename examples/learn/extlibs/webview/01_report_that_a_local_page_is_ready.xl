@@ -1,0 +1,32 @@
+// xl run examples/learn/extlibs/webview/01_report_that_a_local_page_is_ready.xl
+// 需要 WebView 2.0.0、桌面显示和系统浏览器引擎。本课只载入自带内容。
+// 预期输出“本地笔记”。收到页面消息后窗口自动结束。
+// 练习：把 h1 改为“读书笔记”，预期输出随之改变。
+
+import webview
+
+func main(...) as int
+    webview.Window view = webview.Window()
+    try
+        view.title("Local note")
+        view.size(420, 220)
+        view.html(r"""<!doctype html>
+        <meta charset="utf-8"><h1 id="heading">本地笔记</h1>
+        <script>
+        function start() {
+          if (!window.host) { setTimeout(start, 25); return; }
+          host(document.querySelector("#heading").textContent);
+        }
+        start();
+        </script>""")
+        view.runWith("host", func(string id, string arguments)
+            var values = json.parse(arguments)
+            println(string(values[0]))
+            view.reply(id)
+            view.stop()
+        end)
+    finally
+        view.close()
+    end
+    return 0
+end

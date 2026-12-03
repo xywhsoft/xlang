@@ -1,0 +1,25 @@
+// xl run examples/learn/extlibs/sciter/05_evaluate_an_expression_with_classic_tiscript.xl
+// 需要 Sciter 2.0.0、随包 classic TIScript 引擎及可用桌面显示。
+// 预期输出 42。此课使用 classic TIScript 引擎，页面会自行关闭。
+// 练习：把第二个加数改成 11，预期输出 31。
+
+import sciter
+
+func main(...) as int
+    string engines = path.join(path.appDir(), "extlibs/sciter/resources")
+    sciter.Window view = sciter.Window(sciter.enginePath(engines, true), true)
+    try
+        view.html(r"""<h1>Classic TIScript</h1>
+        <script type="text/tiscript">
+          self.timer(500ms, function() {
+            view.close();
+            return false;
+          });
+        </script>""")
+        println(view.evalInteger("20 + 22"))
+        view.run()
+    finally
+        view.close()
+    end
+    return 0
+end

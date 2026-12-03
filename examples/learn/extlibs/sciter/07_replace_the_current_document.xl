@@ -1,0 +1,20 @@
+// xl run examples/learn/extlibs/sciter/07_replace_the_current_document.xl
+// 需要 Sciter 2.0.0、随包 Sciter JS 引擎及可用桌面显示。
+// 预期输出 1 和 2。第二次加载替换了窗口里的文档。
+// 练习：为第二份文档补上第三个条目，预期第二行变成 3。
+
+import sciter
+
+func main(...) as int
+    string engines = path.join(path.appDir(), "extlibs/sciter/resources")
+    sciter.Window view = sciter.Window(sciter.enginePath(engines))
+    try
+        view.html("<ol><li>Draft</li></ol>")
+        println(view.evalInteger("document.$$('li').length"))
+        view.html("<ol><li>Draft</li><li>Review</li></ol>")
+        println(view.evalInteger("document.$$('li').length"))
+    finally
+        view.close()
+    end
+    return 0
+end

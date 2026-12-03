@@ -1,0 +1,31 @@
+// xl run examples/learn/extlibs/webview/02_read_positional_json_arguments.xl
+// 需要 WebView 2.0.0、桌面显示和系统浏览器引擎。本课只载入自带内容。
+// 预期输出 Tea 和 3。JavaScript 调用的参数按顺序进入 JSON 数组。
+// 练习：把第二个参数改成 5，预期第二行变成 5。
+
+import webview
+
+func main(...) as int
+    webview.Window view = webview.Window()
+    try
+        view.html(r"""<!doctype html>
+        <h1>Incoming arguments</h1>
+        <script>
+        function start() {
+          if (!window.host) { setTimeout(start, 25); return; }
+          host("Tea", 3);
+        }
+        start();
+        </script>""")
+        view.runWith("host", func(string id, string arguments)
+            var values = json.parse(arguments)
+            println(string(values[0]))
+            println(int(values[1]))
+            view.reply(id)
+            view.stop()
+        end)
+    finally
+        view.close()
+    end
+    return 0
+end

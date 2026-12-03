@@ -1,0 +1,83 @@
+{
+  "schema": "xlang-curriculum-acceptance-summary-1",
+  "originalSchema": 1,
+  "curriculum": "examples/learn",
+  "date": "2026-12-03",
+  "batch": 116,
+  "previousReceipt": "dev/release-materials/provenance/example-curriculum-batch-115-20261203.json",
+  "externalPublishPerformed": false,
+  "qualifiedLessonsRetainedFromPreviousReceipt": {
+    "win_x64": 1478,
+    "linux_x64": 1037
+  },
+  "newLessonsRetested": {
+    "win_x64": 20,
+    "linux_x64": 20
+  },
+  "newWindowsLessons": [],
+  "newPortableLessons": [
+    "extlibs/sciter/01_open_a_window_and_run_an_integer_expression.xl",
+    "extlibs/sciter/02_count_matching_elements_in_local_html.xl",
+    "extlibs/sciter/03_read_an_integer_from_the_page.xl",
+    "extlibs/sciter/04_update_text_in_the_current_document.xl",
+    "extlibs/sciter/05_evaluate_an_expression_with_classic_tiscript.xl",
+    "extlibs/sciter/06_match_the_engine_to_its_window_mode.xl",
+    "extlibs/sciter/07_replace_the_current_document.xl",
+    "extlibs/sciter/08_reject_a_non_integer_script_result.xl",
+    "extlibs/sciter/09_recover_from_html_with_a_nul_byte.xl",
+    "extlibs/sciter/10_run_until_the_page_closes_the_window.xl",
+    "extlibs/webview/01_report_that_a_local_page_is_ready.xl",
+    "extlibs/webview/02_read_positional_json_arguments.xl",
+    "extlibs/webview/03_return_a_json_object_to_a_promise.xl",
+    "extlibs/webview/04_deliver_a_failed_reply_to_javascript.xl",
+    "extlibs/webview/05_seed_page_state_before_scripts_run.xl",
+    "extlibs/webview/06_evaluate_a_dom_update_after_page_ready.xl",
+    "extlibs/webview/07_navigate_to_a_local_data_url.xl",
+    "extlibs/webview/08_recover_after_an_invalid_window_size.xl",
+    "extlibs/webview/09_stop_the_loop_before_destroying_the_window.xl",
+    "extlibs/webview/10_sum_readings_in_the_host_then_use_the_reply.xl"
+  ],
+  "newLinuxLessons": [],
+  "linuxRegressionLessons": [],
+  "runnerSourceSha256": "10fe8d5f61c0d8cbe2c45b47d241e865b73b94ca3014577b33c8d61970baec39",
+  "inventorySourceSha256": "93c7db6313929a9fdd48b4c90df998006932a8935e54950db61942d7f7dfa137",
+  "exerciseResults": {
+    "win_x64": {
+      "exercises": 20,
+      "check": {
+        "passed": 20,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 20,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 20,
+        "failed": 0
+      }
+    },
+    "linux_x64": {
+      "exercises": 20,
+      "check": {
+        "passed": 20,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 20,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 20,
+        "failed": 0
+      }
+    }
+  },
+  "originalReport": {
+    "path": "dev/release-materials/provenance/example-curriculum-batch-116-20261203.json",
+    "gitBlob": "83abee72dc5837607c3d9e4bacfdd5191f64c40a",
+    "bytes": 1427544,
+    "sha256": "8b6cdeef9a3f1e537b6167d5645062cabe44d54c2b6a01be3d7dfc7442885392",
+    "materialsIndex": "dev/release-materials/curriculum-acceptance-materials-index.json"
+  }
+}

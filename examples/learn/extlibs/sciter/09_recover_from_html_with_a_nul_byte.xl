@@ -1,0 +1,25 @@
+// xl run examples/learn/extlibs/sciter/09_recover_from_html_with_a_nul_byte.xl
+// 需要 Sciter 2.0.0、随包 Sciter JS 引擎及可用桌面显示。
+// 预期输出 true 和 1。第一次 HTML 因内嵌零字节被拒绝。
+// 练习：把第一次 HTML 改为 "<h1>Draft</h1>"，预期第一行变成 false。
+
+import sciter
+
+func main(...) as int
+    string engines = path.join(path.appDir(), "extlibs/sciter/resources")
+    sciter.Window view = sciter.Window(sciter.enginePath(engines))
+    try
+        bool rejected = false
+        try
+            view.html("<h1>A\0B</h1>")
+        catch ValueError error
+            rejected = true
+        end
+        println(rejected)
+        view.html("<h1>Ready</h1>")
+        println(view.evalInteger("document.$$('h1').length"))
+    finally
+        view.close()
+    end
+    return 0
+end

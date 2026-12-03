@@ -6139,56 +6139,275 @@
         }
       },
       {
-        "path": "extlibs/sciter/01_read_only_the_leading_integer.xl",
-        "title": "观察像素辅助函数读取的整数前缀",
-        "stdout": "24\n12\n0\n",
-        "platforms": [
-          "win_x64"
-        ],
+        "path": "extlibs/sciter/01_open_a_window_and_run_an_integer_expression.xl",
+        "title": "打开窗口并执行整数表达式",
+        "stdout": "42\n",
+        "stderr": "",
         "extension": {
           "name": "sciter",
-          "version": "1.0.0",
-          "abiVersion": "1"
-        }
+          "version": "2.0.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            "resources/sciter-standard.engine"
+          ]
+        },
+        "graphics": "desktop"
       },
       {
-        "path": "extlibs/sciter/02_build_two_display_declarations.xl",
-        "title": "用属性名和值组成显示声明",
-        "stdout": "display: flex\ndisplay: grid\n",
-        "platforms": [
-          "win_x64"
-        ],
+        "path": "extlibs/sciter/02_count_matching_elements_in_local_html.xl",
+        "title": "在 Sciter 页面中计数匹配元素",
+        "stdout": "2\n1\n",
+        "stderr": "",
         "extension": {
           "name": "sciter",
-          "version": "1.0.0",
-          "abiVersion": "1"
-        }
+          "version": "2.0.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            "resources/sciter-standard.engine"
+          ]
+        },
+        "graphics": "desktop"
       },
       {
-        "path": "extlibs/webview/01_compare_url_prefix_checks.xl",
-        "title": "观察 URL 辅助函数的前缀判断",
-        "stdout": "true\ntrue\nfalse\n",
-        "platforms": [
-          "win_x64"
-        ],
+        "path": "extlibs/sciter/03_read_an_integer_from_the_page.xl",
+        "title": "读取本地页面里的整数",
+        "stdout": "12\n17\n",
+        "stderr": "",
         "extension": {
-          "name": "webview",
-          "version": "1.0.0",
-          "abiVersion": "1"
-        }
+          "name": "sciter",
+          "version": "2.0.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            "resources/sciter-standard.engine"
+          ]
+        },
+        "graphics": "desktop"
       },
       {
-        "path": "extlibs/webview/02_build_a_script_reference_as_text.xl",
-        "title": "把固定表达式构造成脚本文本",
-        "stdout": "javascript:1 + 2\n",
-        "platforms": [
-          "win_x64"
-        ],
+        "path": "extlibs/sciter/04_update_text_in_the_current_document.xl",
+        "title": "从宿主更新当前 Sciter 文档",
+        "stdout": "4\n7\n",
+        "stderr": "",
+        "extension": {
+          "name": "sciter",
+          "version": "2.0.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            "resources/sciter-standard.engine"
+          ]
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/sciter/05_evaluate_an_expression_with_classic_tiscript.xl",
+        "title": "在 classic TIScript 引擎里求值",
+        "stdout": "42\n",
+        "stderr": "",
+        "extension": {
+          "name": "sciter",
+          "version": "2.0.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            "resources/sciter-legacy.engine"
+          ]
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/sciter/06_match_the_engine_to_its_window_mode.xl",
+        "title": "让窗口模式匹配引擎 ABI",
+        "stdout": "true\n42\n",
+        "stderr": "",
+        "extension": {
+          "name": "sciter",
+          "version": "2.0.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            "resources/sciter-standard.engine",
+            "resources/sciter-legacy.engine"
+          ]
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/sciter/07_replace_the_current_document.xl",
+        "title": "加载第二份 HTML 并替换文档",
+        "stdout": "1\n2\n",
+        "stderr": "",
+        "extension": {
+          "name": "sciter",
+          "version": "2.0.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            "resources/sciter-standard.engine"
+          ]
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/sciter/08_reject_a_non_integer_script_result.xl",
+        "title": "处理非整数脚本结果",
+        "stdout": "结果不是整数\n42\n",
+        "stderr": "",
+        "extension": {
+          "name": "sciter",
+          "version": "2.0.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            "resources/sciter-standard.engine"
+          ]
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/sciter/09_recover_from_html_with_a_nul_byte.xl",
+        "title": "从含零字节的 HTML 恢复",
+        "stdout": "true\n1\n",
+        "stderr": "",
+        "extension": {
+          "name": "sciter",
+          "version": "2.0.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            "resources/sciter-standard.engine"
+          ]
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/sciter/10_run_until_the_page_closes_the_window.xl",
+        "title": "运行循环直到页面关闭窗口",
+        "stdout": "1\n循环已返回\ntrue\n",
+        "stderr": "",
+        "extension": {
+          "name": "sciter",
+          "version": "2.0.0",
+          "abiVersion": "1",
+          "runtimeFiles": [
+            "resources/sciter-standard.engine"
+          ]
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/webview/01_report_that_a_local_page_is_ready.xl",
+        "title": "由本地页面确认 WebView 已就绪",
+        "stdout": "本地笔记\n",
+        "stderr": "",
         "extension": {
           "name": "webview",
-          "version": "1.0.0",
+          "version": "2.0.0",
           "abiVersion": "1"
-        }
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/webview/02_read_positional_json_arguments.xl",
+        "title": "读取页面调用的 JSON 位置参数",
+        "stdout": "Tea\n3\n",
+        "stderr": "",
+        "extension": {
+          "name": "webview",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/webview/03_return_a_json_object_to_a_promise.xl",
+        "title": "返回一个 JSON 对象给 Promise",
+        "stdout": "42\n",
+        "stderr": "",
+        "extension": {
+          "name": "webview",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/webview/04_deliver_a_failed_reply_to_javascript.xl",
+        "title": "让 JavaScript 处理宿主失败回复",
+        "stdout": "rejected: unavailable\n",
+        "stderr": "",
+        "extension": {
+          "name": "webview",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/webview/05_seed_page_state_before_scripts_run.xl",
+        "title": "在页面脚本运行前注入初始值",
+        "stdout": "7\n",
+        "stderr": "",
+        "extension": {
+          "name": "webview",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/webview/06_evaluate_a_dom_update_after_page_ready.xl",
+        "title": "在页面就绪后通过宿主更新 DOM",
+        "stdout": "updated\n",
+        "stderr": "",
+        "extension": {
+          "name": "webview",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/webview/07_navigate_to_a_local_data_url.xl",
+        "title": "导航到本地生成的 data URL",
+        "stdout": "23\n",
+        "stderr": "",
+        "extension": {
+          "name": "webview",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/webview/08_recover_after_an_invalid_window_size.xl",
+        "title": "从无效窗口尺寸恢复",
+        "stdout": "true\nready\n",
+        "stderr": "",
+        "extension": {
+          "name": "webview",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/webview/09_stop_the_loop_before_destroying_the_window.xl",
+        "title": "先退出事件循环再关闭 WebView",
+        "stdout": "true\ntrue\n",
+        "stderr": "",
+        "extension": {
+          "name": "webview",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/webview/10_sum_readings_in_the_host_then_use_the_reply.xl",
+        "title": "将页面读数交给宿主汇总再回填",
+        "stdout": "15\n",
+        "stderr": "",
+        "extension": {
+          "name": "webview",
+          "version": "2.0.0",
+          "abiVersion": "1"
+        },
+        "graphics": "desktop"
       },
       {
         "path": "extlibs/glad/01_open_an_opengl_core_context.xl",

@@ -1,0 +1,23 @@
+// xl run examples/learn/extlibs/sciter/08_reject_a_non_integer_script_result.xl
+// 需要 Sciter 2.0.0、随包 Sciter JS 引擎及可用桌面显示。
+// 预期输出“结果不是整数”和 42。文字结果会触发 RuntimeError。
+// 练习：把第一次脚本表达式改成 5，预期第一行变成 5。
+
+import sciter
+
+func main(...) as int
+    string engines = path.join(path.appDir(), "extlibs/sciter/resources")
+    sciter.Window view = sciter.Window(sciter.enginePath(engines))
+    try
+        view.html("<h1>Integer contract</h1>")
+        try
+            println(view.evalInteger("'text'"))
+        catch RuntimeError error
+            println("结果不是整数")
+        end
+        println(view.evalInteger("40 + 2"))
+    finally
+        view.close()
+    end
+    return 0
+end

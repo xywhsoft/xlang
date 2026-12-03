@@ -1,0 +1,41 @@
+// xl run examples/learn/extlibs/webview/10_sum_readings_in_the_host_then_use_the_reply.xl
+// 需要 WebView 2.0.0、桌面显示和系统浏览器引擎。本课只载入自带内容。
+// 预期输出 15。页面提交三笔读数，宿主求和后将总值交回浏览器。
+// 练习：把最后一笔改成 8，预期输出 16。
+
+import webview
+
+func main(...) as int
+    webview.Window view = webview.Window()
+    try
+        view.html(r"""<!doctype html>
+        <meta charset="utf-8"><h1>Local totals</h1><output id="total"></output>
+        <script>
+        async function start() {
+          if (!window.host) { setTimeout(start, 25); return; }
+          const result = await host("sum", [3, 5, 7]);
+          const output = document.querySelector("#total");
+          output.textContent = String(result.total);
+          await host("readback", Number(output.textContent));
+        }
+        start();
+        </script>""")
+        view.runWith("host", func(string id, string arguments)
+            var values = json.parse(arguments)
+            if string(values[0]) == "sum" then
+                int total = 0
+                for reading in values[1]
+                    total += int(reading)
+                end
+                view.reply(id, json.stringify({"total": total}))
+            else
+                println(int(values[1]))
+                view.reply(id)
+                view.stop()
+            end
+        end)
+    finally
+        view.close()
+    end
+    return 0
+end

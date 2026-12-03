@@ -1,0 +1,28 @@
+// xl run examples/learn/extlibs/sciter/06_match_the_engine_to_its_window_mode.xl
+// 需要 Sciter 2.0.0、随包的两种 Sciter 引擎及可用桌面显示。
+// 预期输出 true 和 42，先验证模式不匹配，再用标准引擎运行表达式。
+// 练习：把 firstUsesLegacy 改成 false，预期第一行变成 false。
+
+import sciter
+
+func main(...) as int
+    string engines = path.join(path.appDir(), "extlibs/sciter/resources")
+    bool firstUsesLegacy = true
+    bool rejected = false
+    try
+        string candidate = sciter.enginePath(engines, firstUsesLegacy)
+        sciter.Window check = sciter.Window(candidate)
+        check.close()
+    catch RuntimeError error
+        rejected = true
+    end
+    println(rejected)
+    sciter.Window view = sciter.Window(sciter.enginePath(engines))
+    try
+        view.html("<p>Matched engine</p>")
+        println(view.evalInteger("40 + 2"))
+    finally
+        view.close()
+    end
+    return 0
+end
