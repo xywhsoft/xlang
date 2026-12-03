@@ -8,6 +8,10 @@ static void xl6IrCgenEmitPrintTextView(XL6_Output* out, const XL6_IrModule* modu
     }
     const XL6_IrType* type = xl6IrTypeGet(&module->types, definition->type);
     unsigned value = (unsigned)definition->result;
+    if (type->cAbi == XL6_IR_C_ABI_RUNTIME_ERROR_PTR) {
+        xl6OutputPrintf(out, "v%u ? xrtErrorMessageView(v%u) : (xstrview){\"null\",4}", value, value);
+        return;
+    }
     if (type->kind == XL6_IR_TYPE_NULLABLE) {
         if (type->cAbi == XL6_IR_C_ABI_C_STRING)
             xl6OutputPrintf(out, "xl6COwnedIsNoneV1(v%u) ? (xstrview){\"null\",4} : ", value);

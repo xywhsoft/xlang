@@ -1,0 +1,5 @@
+// A nullable raw pointer has the same C representation as a plain point.
+point? address = null
+println(address)
+address = point(null)
+println(address)

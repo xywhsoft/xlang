@@ -27092,9 +27092,12 @@ int xl6IrValueDisplayGraphRecipe(const XL6_IrModule* module,
         if (providersOut) *providersOut=providers;
         return 1;
     }
-    for (size_t i=0;i<instruction->operandCount;++i)
+    bool print=instruction->runtimeOp==XL6_IR_RUNTIME_C_PRINT || instruction->runtimeOp==XL6_IR_RUNTIME_C_PRINTLN;
+    for (size_t i=0;i<instruction->operandCount;++i) {
+        if (print && xl6IrPrintOperandKind(module,instruction,i)!=XL6_IR_PRINT_VALUE) continue;
         providers|=xl6IrValueDisplayProvidersWalk(module,
             module->operands[instruction->firstOperand+i],0,&remaining);
+    }
     if (providersOut) *providersOut=providers;
     return 1;
 }

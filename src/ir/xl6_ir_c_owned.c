@@ -101,7 +101,6 @@ static XL6_IrPrintKind xl6IrPrintScalarKind(XL6_IrCAbi abi)
     case XL6_IR_C_ABI_C_BOOL:
         return XL6_IR_PRINT_BOOL;
     case XL6_IR_C_ABI_CHAR_U32: return XL6_IR_PRINT_CHAR;
-    case XL6_IR_C_ABI_RAW_POINTER: return XL6_IR_PRINT_POINTER;
     case XL6_IR_C_ABI_F32:
     case XL6_IR_C_ABI_F64:
     case XL6_IR_C_ABI_C_FLOAT:
@@ -120,6 +119,13 @@ XL6_IrPrintKind xl6IrPrintArgumentKind(const XL6_IrModule* module, XL6_IrTypeId 
         (type->cAbi == XL6_IR_C_ABI_C_STRING && xl6IrTypeIsCOwned(type))) return XL6_IR_PRINT_TEXT;
     if (type->cAbi == XL6_IR_C_ABI_MANAGED_BYTES ||
         (type->cAbi == XL6_IR_C_ABI_C_BYTES && xl6IrTypeIsCOwned(type))) return XL6_IR_PRINT_BYTES;
+    if (type->nullAbi == XL6_IR_NULL_ABI_POINTER_SENTINEL) {
+        if (type->cAbi == XL6_IR_C_ABI_RUNTIME_ERROR_PTR &&
+            type->ownershipAbi == XL6_IR_OWNERSHIP_ABI_MANAGED && type->typeValueId)
+            return XL6_IR_PRINT_TEXT;
+        if (type->cAbi == XL6_IR_C_ABI_RAW_POINTER && type->ownershipAbi == XL6_IR_OWNERSHIP_ABI_TRIVIAL)
+            return XL6_IR_PRINT_POINTER;
+    }
     if (type->kind == XL6_IR_TYPE_BUILTIN) return xl6IrPrintScalarKind(type->cAbi);
     XL6_IrCAbi elementAbi = xl6IrNullableScalarElementAbi(module, id);
     if (elementAbi != XL6_IR_C_ABI_UNSUPPORTED) {

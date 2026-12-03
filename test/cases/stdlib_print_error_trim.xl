@@ -1,0 +1,10 @@
+func show(error? failure)
+    println(failure)
+end
+
+try
+    throw ValueError "message"
+catch ValueError failure
+    show(failure)
+end
+show(null)

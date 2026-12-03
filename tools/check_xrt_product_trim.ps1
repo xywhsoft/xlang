@@ -63,6 +63,19 @@ $cases = @(
         ExpectedOutput = "null null null null`n-17 false 0.10000000149011612 -123.4500`n"
     },
     @{
+        Name = "print_error"
+        Source = "test\cases\stdlib_print_error_trim.xl"
+        Required = @("XRT_MODULE_CONSOLE", "XRT_MODULE_ERROR")
+        Forbidden = @("XRT_MODULE_VALUE", "XRT_MODULE_XLON_WRITE", "XRUNTIME_MODULE_TYPED_")
+        ExpectedOutput = "message`nnull`n"
+    },
+    @{
+        Name = "print_nullable_pointer"
+        Source = "test\cases\stdlib_print_nullable_pointer_trim.xl"
+        Required = @("XRT_MODULE_CONSOLE")
+        Forbidden = @("XRT_MODULE_VALUE", "XRT_MODULE_XLON_WRITE", "XRUNTIME_MODULE_TYPED_")
+    },
+    @{
         Name = "print_type_pointer"
         Source = "test\cases\stdlib_print_type_pointer_trim.xl"
         Required = @("XRT_MODULE_CONSOLE", "XRT_MODULE_NUMBER_INTEGER")
