@@ -1,0 +1,323 @@
+{
+  "schema": 1,
+  "status": "performance-pending",
+  "scope": "Block comparisons for unchanged byte prefixes and suffixes",
+  "source": {
+    "path": "D:/GIT/x-lang/ide/src/analysis/text_span.h",
+    "sha256": "63704200d0b6e773d6a83cd81f80a70b78a7edbdc3a7b3b1fc8c7a87c54ecf28",
+    "bytes": 2413
+  },
+  "benchSources": [
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0212-response-path-20261203/bench-diff.c",
+      "sha256": "4800c3f87561c5a6f61f56c7118ee013d8e40816ab286ad213f6f5c973db3b22",
+      "bytes": 4200
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0212-response-path-20261203/bench-no-cancel.c",
+      "sha256": "fd91b995c759cb7e439bbf22411f0a6282a76298b65b806b5da984ce2956cd7d",
+      "bytes": 4842
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0212-response-path-20261203/before.h",
+      "sha256": "aaa37499379f58a68c2100cc2d5e7cbaec67ec760eb8031183160644b741f300",
+      "bytes": 1641
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0212-response-path-20261203/after.h",
+      "sha256": "63704200d0b6e773d6a83cd81f80a70b78a7edbdc3a7b3b1fc8c7a87c54ecf28",
+      "bytes": 2413
+    },
+    {
+      "path": "F:/CodexTestData/xlang-lsp-0212-response-path-20261203/trace-large-edits.py",
+      "sha256": "966ba1e744aa4abd4f78abea40ed109c4669d621141e23b0cbac8aceb5fc6e64",
+      "bytes": 4520
+    }
+  ],
+  "resourceSample": {
+    "path": "F:/CodexTestData/xlang-lsp-0212-response-path-20261203/host-core-selection.json",
+    "sha256": "65a94302b4e5d999489e1cabeb652e412d12aab85cf294fe3a3655be4ad773ec",
+    "bytes": 16982
+  },
+  "platforms": {
+    "windows": {
+      "build": {
+        "path": "F:/CodexTestData/xlang-lsp-0212-response-path-20261203/windows-component-v2/build-result.json",
+        "sha256": "c58540f30caeecbb7b20e28f9d3c9891ee01bca3710b2249ead177478ce7cbb2",
+        "bytes": 36724
+      },
+      "programSha256": "37700ae3c3fd4f8ee415be83a80c5735868d0fb950139ae120bacd4f6d755a44",
+      "nativeFixtures": 3,
+      "comparison": {
+        "evidence": {
+          "path": "F:/CodexTestData/xlang-lsp-0212-response-path-20261203/large-edits-win/result.json",
+          "sha256": "c05cb3d0ea0eb8850fe37088426cf36b261f5ccdd1f6dbb7c28242cd5f44e6b4",
+          "bytes": 92134
+        },
+        "sourceBytes": 4193373,
+        "pairedResults": 26,
+        "processes": 4,
+        "wireMedianMs": {
+          "baseline": {
+            "foldMs": 5.9540500000000005,
+            "completionMs": 64.0632
+          },
+          "candidate": {
+            "foldMs": 3.0388,
+            "completionMs": 58.22280000000001
+          }
+        },
+        "scope": "One approximately 4 MiB edited source, combined stdio folding and completion checks."
+      },
+      "direct": {
+        "optionalCallback": {
+          "evidence": {
+            "path": "F:/CodexTestData/xlang-lsp-0212-response-path-20261203/windows-diff.csv",
+            "sha256": "917dd49b83a0df7566a2f856af058282ee09f7b07dcd18bd19eb5c411df8cb9d",
+            "bytes": 5535
+          },
+          "pairs": 108,
+          "cases": {
+            "128-mid": {
+              "pairs": 18,
+              "medianSpeedup": 2.1222,
+              "slowestRatio": 1.8054
+            },
+            "8192-early": {
+              "pairs": 18,
+              "medianSpeedup": 4.9214,
+              "slowestRatio": 3.8548
+            },
+            "65536-end": {
+              "pairs": 18,
+              "medianSpeedup": 17.6273,
+              "slowestRatio": 11.8065
+            },
+            "1048576-mid": {
+              "pairs": 18,
+              "medianSpeedup": 30.0482,
+              "slowestRatio": 24.6755
+            },
+            "4194304-mid": {
+              "pairs": 18,
+              "medianSpeedup": 20.82,
+              "slowestRatio": 10.352
+            },
+            "4194304-unchanged": {
+              "pairs": 18,
+              "medianSpeedup": 28.3284,
+              "slowestRatio": 14.9268
+            }
+          }
+        },
+        "noCallback": {
+          "evidence": {
+            "path": "F:/CodexTestData/xlang-lsp-0212-response-path-20261203/windows-no-cancel.csv",
+            "sha256": "90d7e2a3a759570ce8bba568dd77077a9ae02d0463956c44d4ebbf7cb53fbcb1",
+            "bytes": 5535
+          },
+          "pairs": 108,
+          "cases": {
+            "128-mid": {
+              "pairs": 18,
+              "medianSpeedup": 1.2862,
+              "slowestRatio": 1.0901
+            },
+            "8192-early": {
+              "pairs": 18,
+              "medianSpeedup": 3.5563,
+              "slowestRatio": 2.7999
+            },
+            "65536-end": {
+              "pairs": 18,
+              "medianSpeedup": 6.0225,
+              "slowestRatio": 5.0258
+            },
+            "1048576-mid": {
+              "pairs": 18,
+              "medianSpeedup": 14.9438,
+              "slowestRatio": 11.58
+            },
+            "4194304-mid": {
+              "pairs": 18,
+              "medianSpeedup": 11.9912,
+              "slowestRatio": 7.1359
+            },
+            "4194304-unchanged": {
+              "pairs": 18,
+              "medianSpeedup": 9.2368,
+              "slowestRatio": 6.7326
+            }
+          }
+        }
+      },
+      "candidate": {
+        "path": "F:/CodexTestData/xlang-lsp-0212-response-path-20261203/candidate-report.json",
+        "sha256": "522749c288f2469419b81ece14fe7676e26d80ead351df246114ae7950129a56",
+        "bytes": 2607
+      },
+      "readiness": {
+        "path": "F:/CodexTestData/xlang-lsp-0212-response-path-20261203/readiness-functional.json",
+        "sha256": "f051f52f4351edfd93aef412089245a628eb7050ade330ed3c0407d62ee557af",
+        "bytes": 2781
+      },
+      "guiBuild": {
+        "path": "F:/CodexTestData/xlang-lsp-0212-response-path-20261203/paired-link.json",
+        "sha256": "0b394ebd8b7d94c6d301d7b372225dd5e0fac54bfc6f4148d5b101cf6804fcf7",
+        "bytes": 67020
+      },
+      "workspace": {
+        "baseline": {
+          "path": "F:/CodexTestData/xlang-lsp-0212-response-path-20261203/workspace-idle-old/result.json",
+          "sha256": "eadbef3c96c115ddd8f2861c8287e3fb145c1892bf428823ee1d9c05eec59b6d",
+          "bytes": 779023
+        },
+        "candidate": {
+          "path": "F:/CodexTestData/xlang-lsp-0212-response-path-20261203/workspace-idle-new/result.json",
+          "sha256": "3fc53dd921aa1c763ff521067b10413e5920c69a5eb820b8fc867a8ce3ed99f3",
+          "bytes": 803542
+        },
+        "baselinePrivateBytes": {
+          "indexed": 289136640,
+          "removed": 51564544
+        },
+        "candidatePrivateBytes": {
+          "indexed": 288071680,
+          "removed": 50995200
+        },
+        "optionalReclamationProbe": {
+          "path": "F:/CodexTestData/xlang-lsp-0212-response-path-20261203/windows-workspace/result.json",
+          "sha256": "a391837b337b47cf54d1d040279cce96bee4b0b3e3e16efdb567c71f0291785c",
+          "bytes": 500502
+        },
+        "previousWorkspace": {
+          "path": "F:/CodexTestData/xlang-lsp-0210-windows-signature-release-20261203/windows-workspace/result.json",
+          "sha256": "646c1239d1d65135da1a1c7627e583bd9eb53f7e8faa378824257a1b42c85b35",
+          "bytes": 654107
+        }
+      }
+    },
+    "linux": {
+      "build": {
+        "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0212-response-path/linux-component/build-result.json",
+        "sha256": "4f791e08531b2c8a922bc12c0f4438eb7bbf7491d6ddf442718046279a9b78d6",
+        "bytes": 28784
+      },
+      "programSha256": "aee1328b13b76238b7c266630a9690ffb91c86adb880e042e724f6c765593608",
+      "nativeFixtures": 3,
+      "comparison": {
+        "evidence": {
+          "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0212-response-path/large-edits-linux/result.json",
+          "sha256": "2b6fd255c7628f94b77ad8757aa4012918a33d8c7f63d807efc10da061431556",
+          "bytes": 87728
+        },
+        "sourceBytes": 4193373,
+        "pairedResults": 26,
+        "processes": 4,
+        "wireMedianMs": {
+          "baseline": {
+            "foldMs": 6.7567,
+            "completionMs": 51.1519495
+          },
+          "candidate": {
+            "foldMs": 2.03655,
+            "completionMs": 41.673049999999996
+          }
+        },
+        "scope": "One approximately 4 MiB edited source, combined stdio folding and completion checks."
+      },
+      "direct": {
+        "optionalCallback": {
+          "evidence": {
+            "path": "F:/CodexTestData/xlang-lsp-0212-response-path-20261203/linux-diff.csv",
+            "sha256": "caa6e5a7ca0d4e0a2d16c1c3d5f3a01a3b22fd36cb2893f84feb936ddb8728d9",
+            "bytes": 5350
+          },
+          "pairs": 108,
+          "cases": {
+            "128-mid": {
+              "pairs": 18,
+              "medianSpeedup": 2.0595,
+              "slowestRatio": 1.0295
+            },
+            "8192-early": {
+              "pairs": 18,
+              "medianSpeedup": 4.0024,
+              "slowestRatio": 2.4836
+            },
+            "65536-end": {
+              "pairs": 18,
+              "medianSpeedup": 45.3683,
+              "slowestRatio": 15.52
+            },
+            "1048576-mid": {
+              "pairs": 18,
+              "medianSpeedup": 66.2178,
+              "slowestRatio": 11.9918
+            },
+            "4194304-mid": {
+              "pairs": 18,
+              "medianSpeedup": 31.9516,
+              "slowestRatio": 8.7017
+            },
+            "4194304-unchanged": {
+              "pairs": 18,
+              "medianSpeedup": 48.4139,
+              "slowestRatio": 22.3553
+            }
+          }
+        },
+        "noCallback": {
+          "evidence": {
+            "path": "F:/CodexTestData/xlang-lsp-0212-response-path-20261203/linux-no-cancel.csv",
+            "sha256": "471f8e1afce64a37b86ddfb182001b4ce67ca8adfbd41ca6f8265ba2e1587ad6",
+            "bytes": 5288
+          },
+          "pairs": 108,
+          "cases": {
+            "128-mid": {
+              "pairs": 18,
+              "medianSpeedup": 1.2512,
+              "slowestRatio": 0.7338
+            },
+            "8192-early": {
+              "pairs": 18,
+              "medianSpeedup": 4.3637,
+              "slowestRatio": 2.5701
+            },
+            "65536-end": {
+              "pairs": 18,
+              "medianSpeedup": 13.7474,
+              "slowestRatio": 3.5634
+            },
+            "1048576-mid": {
+              "pairs": 18,
+              "medianSpeedup": 33.8881,
+              "slowestRatio": 11.9852
+            },
+            "4194304-mid": {
+              "pairs": 18,
+              "medianSpeedup": 30.6796,
+              "slowestRatio": 12.277
+            },
+            "4194304-unchanged": {
+              "pairs": 18,
+              "medianSpeedup": 22.7689,
+              "slowestRatio": 7.7873
+            }
+          }
+        }
+      },
+      "protocol": {
+        "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0212-response-path/linux-protocol/result.json",
+        "sha256": "6367a03dc3cd4d075e55c6bed66086f93085b52629a1b2ad3b9310e8eb16d2e1",
+        "bytes": 5578
+      },
+      "workspace": {
+        "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0212-response-path/linux-protocol/large_workspace/result.json",
+        "sha256": "d1adb1ea47edb7edf25af56a48f2547cad9cfde1a7c4c6cb8962c6a458096432",
+        "bytes": 315348
+      }
+    }
+  }
+}

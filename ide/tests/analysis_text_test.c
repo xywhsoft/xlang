@@ -1,4 +1,5 @@
 #include "analysis/text.h"
+#include "analysis/text_span.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdint.h>
@@ -128,6 +129,69 @@ static int asciiCoordinateBoundaries(void)
         CHECK(xlsTextPosition(text,length,&wire) && wire.line==2 && wire.character==0);
         xlsTextRelease(text);
     }
+    return 0;
+}
+
+typedef struct diff_cancellation { int checks,stopAt; } diff_cancellation;
+
+static int cancelDiff(void* user)
+{
+    diff_cancellation* state=user;
+    return ++state->checks==state->stopAt;
+}
+
+static int blockDiffBoundaries(void)
+{
+    enum {size=2*65536+37};
+    static char left[size],right[size+2];
+    memset(left,'x',size);
+    memcpy(right,left,size);
+    xls_text_span span;
+    CHECK(!xlsTextSpanDiff(left,size,right,size,NULL,NULL,&span) &&
+          span.start==size && span.beforeEnd==size && span.afterEnd==size);
+    const size_t offsets[]={0,1,63,64,4095,4096,4097,65535,65536,65537,size-4097,size-4096,size-1};
+    for(size_t i=0;i<sizeof(offsets)/sizeof(*offsets);++i) {
+        size_t at=offsets[i];
+        right[at]='y';
+        CHECK(xlsTextSpanDiff(left,size,right,size,NULL,NULL,&span)==1 &&
+              span.start==at && span.beforeEnd==at+1 && span.afterEnd==at+1);
+        right[at]='x';
+    }
+    const size_t at=65535;
+    memcpy(left+at,"😀",4);
+    memcpy(right+at,"😁",4);
+    CHECK(xlsTextSpanDiff(left,size,right,size,NULL,NULL,&span)==1 &&
+          span.start==at && span.beforeEnd==at+4 && span.afterEnd==at+4);
+    memcpy(right+at,"\xf1\x9f\x98\x80",4);
+    CHECK(xlsTextSpanDiff(left,size,right,size,NULL,NULL,&span)==1 &&
+          span.start==at && span.beforeEnd==at+4 && span.afterEnd==at+4);
+    memset(left+at,'x',4);
+    memset(right+at,'x',4);
+    memcpy(left+at,"\r\n",2);
+    memcpy(right+at,"\rX",2);
+    CHECK(xlsTextSpanDiff(left,size,right,size,NULL,NULL,&span)==1 &&
+          span.start==at && span.beforeEnd==at+2 && span.afterEnd==at+2);
+    memcpy(right+at,"X\n",2);
+    CHECK(xlsTextSpanDiff(left,size,right,size,NULL,NULL,&span)==1 &&
+          span.start==at && span.beforeEnd==at+2 && span.afterEnd==at+2);
+    memset(left+at,'x',2);
+    memset(right+at,'x',2);
+
+    right[65536]='y';
+    for(int stop=1;stop<=3;++stop) {
+        diff_cancellation state={.stopAt=stop};
+        span=(xls_text_span){7,11,13};
+        CHECK(xlsTextSpanDiff(left,size,right,size,cancelDiff,&state,&span)==-1 &&
+              state.checks==stop && span.start==7 && span.beforeEnd==11 && span.afterEnd==13);
+    }
+    diff_cancellation state={.stopAt=4};
+    CHECK(xlsTextSpanDiff(left,size,right,size,cancelDiff,&state,&span)==1 &&
+          state.checks==3 && span.start==65536 && span.beforeEnd==65537 && span.afterEnd==65537);
+    right[65536]='x';
+    memmove(right+4098,right+4096,size-4096);
+    memcpy(right+4096,"yz",2);
+    CHECK(xlsTextSpanDiff(left,size,right,size+2,NULL,NULL,&span)==1 &&
+          span.start==4096 && span.beforeEnd==4096 && span.afterEnd==4098);
     return 0;
 }
 
@@ -351,6 +415,7 @@ int main(void)
     CHECK(!newlineEdits());
     CHECK(!batchLineIndexes());
     CHECK(!asciiCoordinateBoundaries());
+    CHECK(!blockDiffBoundaries());
     printf("analysis_text_test passed: %d checks; immutable XRT-backed snapshots, ordered atomic UTF-16 edits, Unicode/CRLF/BOM, bounds and flat snapshot parity.\n",checks);
     return 0;
 }
