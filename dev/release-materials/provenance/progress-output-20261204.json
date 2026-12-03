@@ -1,0 +1,103 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "progress",
+  "sourceBase": "5c374e0c56651bc7d6ad0d8ac8a9818dcbc20266",
+  "status": "M",
+  "blocker": "M2: top-level AOT may print PASS before failing natural retirement; both local controls pass",
+  "publicApiOrAbiChanged": false,
+  "mainlineModified": false,
+  "externalPublishPerformed": false,
+  "installedOn": [
+    "win_x64"
+  ],
+  "linuxDisposition": "isolated candidate, not installed",
+  "costs": {
+    "old": {
+      "path": "F:/xlang-validation/progress-output-20261204/cost-old.txt",
+      "bytes": 101,
+      "sha256": "677b7d3f084ddb7386d63c6b1052f9414d4e07feb42eff4b7c1be736096ca24e"
+    },
+    "current": {
+      "path": "F:/xlang-validation/progress-output-20261204/cost-new.txt",
+      "bytes": 100,
+      "sha256": "eec2f8fade0e5c889e606470fc6e717dc2a62f4ea3b34e867523f9ad6681c230"
+    },
+    "scope": "XRT logical allocation counts and bytes, native operations only"
+  },
+  "baselineNegative": {
+    "path": "F:/xlang-validation/progress-output-20261204/red.log",
+    "bytes": 150,
+    "sha256": "6cda02ed65944d1552a618ae7dcd48545089c09078055c7aadfc2a5f42c237e0"
+  },
+  "exactRenderCases": 36,
+  "windows": {
+    "checks": 30,
+    "matches": 29,
+    "ordinaryAot": 6,
+    "inputs": 2091,
+    "report": {
+      "path": "F:\\xlang-validation\\progress-output-20261204\\windows\\build\\test\\progress-gate-0mvnn_mn\\results.json",
+      "bytes": 860487,
+      "sha256": "d8aaeaf9f5353ab63ec1b9fb64e8e1551c0b9b35459fd4daf4195ab7f6837676"
+    }
+  },
+  "linux": {
+    "checks": 30,
+    "matches": 29,
+    "ordinaryAot": 6,
+    "inputs": 2091,
+    "report": {
+      "path": "F:/xlang-validation/progress-output-20261204/linux.results.json",
+      "bytes": 745456,
+      "sha256": "fbdd2f3236dd11091c3b42cd7eebdd9bb7f29a9d208ef2e7ed769cfc5c882f6b"
+    },
+    "logs": {
+      "path": "F:/xlang-validation/progress-output-20261204/linux.logs.tar.gz",
+      "bytes": 203821,
+      "sha256": "38e2ea60e72f6eed9b71ef0645ee71d84045fb218b6379d276ad268a02169c8b"
+    },
+    "sanitizer": [
+      "ASan",
+      "UBSan",
+      "leak detection"
+    ]
+  },
+  "patch": {
+    "path": "dev\\extlibs\\progress\\output-size-20261204\\package.patch",
+    "bytes": 26230,
+    "sha256": "aa28b4434a4812319d18c1096a16522d391b99436e50317f5b2f5b9b734ad343"
+  },
+  "examplesPatch": {
+    "path": "dev/extlibs/progress/output-size-20261204/examples.patch",
+    "bytes": 1425,
+    "sha256": "8c1cb409e8dd974ea6c957f464a4f5739e185e24a29948ed8e0f2036021acb19"
+  },
+  "archive": {
+    "path": "F:/xlang-validation/progress-output-20261204/progress-output-source-3712b56c.zip",
+    "bytes": 24512,
+    "sha256": "d1863d5231da737886473992d30f32567c884211596e65097743f926b3fca3d2"
+  },
+  "website": {
+    "path": "F:/xlang-validation/progress-output-20261204/site-3712b56c/extlibs/progress.html",
+    "bytes": 3883,
+    "sha256": "5f05a2dc8376b2fde5f08d39ea26ee1dc6390bae11f52488b13d2db8827c00a6"
+  },
+  "packageTree": {
+    "path": "F:/xlang-validation/progress-output-20261204/package-tree.sha256",
+    "bytes": 1546,
+    "sha256": "c352c31261cc60ad2e1d13e7e3b36cff9ce6385de50c59144007b4a06c51a0d8"
+  },
+  "installedExamples": [
+    {
+      "path": "F:/xlang-validation/progress-output-20261204/installed-progress.xl.out",
+      "bytes": 773,
+      "sha256": "0886d8a4feb799af12313e26f427e24a7c13ccf221883cc9ab71bd709ef54f0d"
+    },
+    {
+      "path": "F:/xlang-validation/progress-output-20261204/installed-progress_c.c.out",
+      "bytes": 773,
+      "sha256": "0886d8a4feb799af12313e26f427e24a7c13ccf221883cc9ab71bd709ef54f0d"
+    }
+  ]
+}

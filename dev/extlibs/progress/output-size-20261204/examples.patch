@@ -1,0 +1,45 @@
+diff --git a/progress.xl b/progress.xl
+--- a/progress.xl
++++ b/progress.xl
+@@ -19,0 +20,9 @@ func main(...) as int
++
++    bar.setWidth(10)
++    string saved = bar.render()
++    bar.setPrefix("")
++    println(bar.render())
++    bar.setPrefix("Progress")
++    println(bar.render())
++    // 修改前缀不会覆盖先前的输出。
++    println("saved: " + saved)
+diff --git a/progress_c.c b/progress_c.c
+--- a/progress_c.c
++++ b/progress_c.c
+@@ -1,2 +1 @@
+-#include "../../extlibs/progress/include/progress_native.h"
+-#include "../../extlibs/progress/progress_native.c"
++#include "../../../extlibs/progress/progress_native.c"
+@@ -5,0 +5,22 @@
++static int show_prefix_modes(void *bar) {
++    char *saved = NULL, *empty = NULL, *restored = NULL;
++    int ok = 0;
++    if (!xprog_set_width(bar, 10)) goto done;
++    saved = xprog_render(bar);
++    if (!saved || !xprog_set_prefix_n(bar, "", 0u)) goto done;
++    empty = xprog_render(bar);
++    if (!empty || !xprog_set_prefix_n(bar, "Progress", 8u)) goto done;
++    restored = xprog_render(bar);
++    if (!restored) goto done;
++    puts(empty);
++    puts(restored);
++    /* 之前渲染的文本并不引用当前前缀。 */
++    printf("saved: %s\n", saved);
++    ok = 1;
++done:
++    xrtFree(restored);
++    xrtFree(empty);
++    xrtFree(saved);
++    return ok;
++}
++
+@@ -27,0 +49 @@ int main(void) {
++    if (!show_prefix_modes(bar)) { xprog_destroy(bar); return 1; }

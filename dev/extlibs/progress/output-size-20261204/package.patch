@@ -1,0 +1,533 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -21,0 +22 @@
++    <p>默认前缀为只读文本，清空、设回默认或重复设置相同内容无需分配前缀。每次渲染只分配返回文本的实际字节；已返回的结果不会随前缀修改而改变。</p>
+diff --git a/progress_native.c b/progress_native.c
+--- a/progress_native.c
++++ b/progress_native.c
+@@ -13,0 +14,2 @@
++static const char xprog_default_prefix[] = "Progress";
++
+@@ -26,0 +29,4 @@ static int xprog_error(const char *message) {
++static const char *xprog_prefix(const XProg *progress) {
++    return progress->prefix != NULL ? progress->prefix : xprog_default_prefix;
++}
++
+@@ -31 +37 @@ void *xprog_create(int64_t total) {
+-    progress = (XProg *)xrtMalloc(sizeof(*progress));
++    progress = (XProg *)xrtCalloc(1u, sizeof(*progress));
+@@ -33 +38,0 @@ void *xprog_create(int64_t total) {
+-    memset(progress, 0, sizeof(*progress));
+@@ -36,4 +41 @@ void *xprog_create(int64_t total) {
+-    progress->prefix = (char *)xrtMalloc(9);
+-    if (progress->prefix == NULL) { xrtFree(progress); return NULL; }
+-    memcpy(progress->prefix, "Progress", 9);
+-    progress->prefixSize = 8;
++    progress->prefixSize = sizeof(xprog_default_prefix) - 1u;
+@@ -75,0 +78,10 @@ int xprog_set_prefix_n(void *handle, const char *prefix, size_t size) {
++    /* 相同内容已经通过校验；默认值和空值都不需要拥有型缓冲。 */
++    if (size == progress->prefixSize && memcmp(prefix, xprog_prefix(progress), size) == 0)
++        return 1;
++    if (size == 0u || (size == sizeof(xprog_default_prefix) - 1u &&
++        memcmp(prefix, xprog_default_prefix, size) == 0)) {
++        xrtFree(progress->prefix);
++        progress->prefix = NULL;
++        progress->prefixSize = size;
++        return 1;
++    }
+@@ -156,0 +169,2 @@ char *xprog_render(void *handle) {
++    /* 后缀最多含两个 19 位正整数、三位百分比和固定分隔符。 */
++    char suffix[64];
+@@ -159 +173 @@ char *xprog_render(void *handle) {
+-    int filled, i, size;
++    int percent, filled, size;
+@@ -162 +176,8 @@ char *xprog_render(void *handle) {
+-    capacity = progress->prefixSize + (size_t)progress->width + 100;
++    percent = xprog_ratio(progress, 100);
++    size = snprintf(suffix, sizeof(suffix), "] %3d%% (%lld/%lld)", percent,
++                    progress->current, progress->total);
++    if (size < 0 || (size_t)size >= sizeof(suffix)) {
++        xprog_error("progress render failed");
++        return NULL;
++    }
++    capacity = progress->prefixSize + 2u + (size_t)progress->width + (size_t)size + 1u;
+@@ -165 +186 @@ char *xprog_render(void *handle) {
+-    memcpy(output, progress->prefix, progress->prefixSize);
++    memcpy(output, xprog_prefix(progress), progress->prefixSize);
+@@ -169,10 +190,5 @@ char *xprog_render(void *handle) {
+-    filled = xprog_ratio(progress, progress->width);
+-    for (i = 0; i < progress->width; ++i)
+-        output[position++] = i < filled ? '=' : i == filled ? '>' : ' ';
+-    size = snprintf(output + position, capacity - position,
+-                    "] %3d%% (%lld/%lld)", xprog_ratio(progress, 100),
+-                    progress->current, progress->total);
+-    if (size < 0 || (size_t)size >= capacity - position) {
+-        xrtFree(output);
+-        xprog_error("progress render failed");
+-        return NULL;
++    filled = progress->width == 100 ? percent : xprog_ratio(progress, progress->width);
++    memset(output + position, '=', (size_t)filled);
++    if (filled < progress->width) {
++        output[position + (size_t)filled] = '>';
++        memset(output + position + (size_t)filled + 1u, ' ', (size_t)(progress->width - filled - 1));
+@@ -179,0 +196 @@ char *xprog_render(void *handle) {
++    memcpy(output + position + (size_t)progress->width, suffix, (size_t)size + 1u);
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,13 @@
++## 前缀和输出的内存
++
++创建对象只分配句柄，默认前缀使用只读文本。重复设置相同前缀、设置空前缀，
++或设回 `Progress` 时不再分配原生缓冲。其他前缀仍先校验再复制，失败不改原值。
++每次 `render` 只分配返回文本及其终止字节；统计后缀在固定大小的栈缓冲格式化，
++复制到结果。单行格式、整数极值及持有旧结果的语义不变。
++
++双语范例展示前缀清空、恢复默认及先前渲染结果仍可读取。当前门禁从仓库根
++执行 `release/win_x64/extlibs/progress/test/check.ps1` 或
++`bash release/linux_x64/extlibs/progress/test/check.sh`，需要 GCC 和 Python
++3.11+，记录位于 `build/test/progress-gate-*/results.json`。原模块级 AOT
++正例仍要求成功，不能由普通范例通过替代。
++
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -2 +1,0 @@ param([switch]$SkipAot)
+-
+@@ -4,119 +3,4 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
+-$testRoot = [IO.Path]::GetFullPath((Join-Path $root 'build/test'))
+-$work = Join-Path $testRoot ('progress_guard_' + [guid]::NewGuid().ToString('N'))
+-$gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+-$xl = Join-Path $root 'release/xl.exe'
+-$flags = @('-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
+-    '-DXRT_MODULE_MEMORY_DEBUG',
+-    '-Ilib/xrt', '-Irelease/extlibs/progress/include')
+-$links = @('-lWs2_32', '-lAdvapi32', '-lIphlpapi', '-lm')
+-
+-function Run([string]$name, [string]$program, [string[]]$arguments) {
+-    $previousPreference = $ErrorActionPreference
+-    $ErrorActionPreference = 'Continue'
+-    try {
+-        $output = & $program @arguments 2>&1
+-    } finally {
+-        $ErrorActionPreference = $previousPreference
+-    }
+-    if ($LASTEXITCODE -ne 0) {
+-        throw "${name}: exit $LASTEXITCODE`n$($output -join "`n")"
+-    }
+-    Write-Host "[progress] ${name}: PASS"
+-    return ($output -join "`n").Replace("`r`n", "`n").TrimEnd("`n")
+-}
+-
+-Push-Location $root
+-try {
+-    [IO.Directory]::CreateDirectory($work) | Out-Null
+-    $null = Run 'ABI contract' $gcc ($flags + @('-fsyntax-only',
+-        'release/extlibs/progress/test/abi_contract.c'))
+-    $runtime = Join-Path $work 'xrt_runtime_debug.o'
+-    $native = Join-Path $work 'progress_native.o'
+-    $null = Run 'XRT compile' $gcc ($flags + @('-c',
+-        'release/extlibs/progress/test/xrt_runtime.c', '-o', $runtime))
+-    $null = Run 'native compile' $gcc ($flags + @('-c',
+-        'release/extlibs/progress/progress_native.c', '-o', $native))
+-    $test = Join-Path $work 'test_progress.exe'
+-    $null = Run 'C boundaries compile' $gcc ($flags + @(
+-        'release/extlibs/progress/test/test_progress.c', $native, $runtime) +
+-        $links + @('-o', $test))
+-    $null = Run 'C boundaries' $test @()
+-    $example = Join-Path $work 'example_progress.exe'
+-    $null = Run 'C example compile' $gcc ($flags + @(
+-        'release/examples/extlibs/progress_c.c', $runtime) +
+-        $links + @('-o', $example))
+-    $cOutput = Run 'C example' $example @()
+-    $directC = Run 'C example xl run' $xl @('run',
+-        'release/examples/extlibs/progress_c.c')
+-    if ($directC -cne $cOutput) {
+-        throw 'C example xl run differs from GCC'
+-    }
+-
+-    $null = Run 'XLang central boundaries' $xl @('run', 'test/cases/extlib_progress.xl')
+-    $null = Run 'XLang package boundaries' $xl @('run',
+-        'release/extlibs/progress/test/boundaries.xl')
+-    $null = Run 'XLang allocation failures' $xl @('run',
+-        'release/extlibs/progress/test/allocation_oom.xl')
+-    $previousPreference = $ErrorActionPreference
+-    $ErrorActionPreference = 'Continue'
+-    try {
+-        $negative = & $xl check 'release/extlibs/progress/test/private_native_negative.xl' 2>&1
+-    } finally {
+-        $ErrorActionPreference = $previousPreference
+-    }
+-    if ($LASTEXITCODE -eq 0 -or
+-        ($negative -join "`n") -notmatch 'setPrefixNative' -or
+-        ($negative -join "`n") -notmatch 'access') {
+-        throw "private native entry should be rejected:`n$($negative -join "`n")"
+-    }
+-    Write-Host '[progress] private native negative: PASS'
+-    $xlOutput = Run 'XLang example' $xl @('run',
+-        'release/examples/extlibs/progress.xl')
+-    $expected = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'progress.expected.txt')).
+-        Replace("`r`n", "`n").TrimEnd("`n")
+-    if ($cOutput -cne $expected -or $xlOutput -cne $expected) {
+-        throw "C/XLang progress examples differ from the fixed expected output"
+-    }
+-    Write-Host '[progress] C/XLang fixed output: PASS'
+-
+-    if (-not $SkipAot) {
+-        $aot = Join-Path $work 'progress_boundaries.exe'
+-        $null = Run 'XLang boundaries build' $xl @('build',
+-            'release/extlibs/progress/test/boundaries.xl', '-o', $aot)
+-        $null = Run 'XLang boundaries AOT' $aot @()
+-        $allocationAot = Join-Path $work 'progress_allocation_oom.exe'
+-        $null = Run 'XLang allocation failures build' $xl @('build',
+-            'release/extlibs/progress/test/allocation_oom.xl', '-o', $allocationAot)
+-        $null = Run 'XLang allocation failures AOT' $allocationAot @()
+-        $exampleAot = Join-Path $work 'progress_example.exe'
+-        $null = Run 'XLang example build' $xl @('build',
+-            'release/examples/extlibs/progress.xl', '-o', $exampleAot)
+-        $aotOutput = Run 'XLang example AOT' $exampleAot @()
+-        if ($aotOutput -cne $expected) {
+-            throw "AOT progress example differs from the fixed expected output"
+-        }
+-        Write-Host '[progress] AOT fixed output: PASS'
+-        $cExampleAot = Join-Path $work 'progress_c_example.exe'
+-        $null = Run 'C example AOT build' $xl @('build',
+-            'release/examples/extlibs/progress_c.c', '-o', $cExampleAot)
+-        if ((Run 'C example AOT' $cExampleAot @()) -cne $expected) {
+-            throw 'C example AOT differs from the fixed expected output'
+-        }
+-    }
+-    if (-not $SkipAot) {
+-        & (Join-Path $root 'tools/check_extlib_native_globals.ps1') -Root $root -Package progress
+-    }
+-    Write-Host $(if ($SkipAot) { '[progress] Windows C/XLang quick gate: PASS (AOT skipped)' }
+-        else { '[progress] Windows C/XLang/AOT gate: PASS' })
+-} finally {
+-    Pop-Location
+-    $safeWork = [IO.Path]::GetFullPath($work)
+-    if (-not $safeWork.StartsWith($testRoot + [IO.Path]::DirectorySeparatorChar,
+-        [StringComparison]::OrdinalIgnoreCase)) {
+-        throw "Unsafe test cleanup path: $safeWork"
+-    }
+-    if (Test-Path -LiteralPath $safeWork) {
+-        Remove-Item -LiteralPath $safeWork -Recurse -Force
+-    }
+-}
++$arguments = @('-B', '-X', 'utf8', (Join-Path $PSScriptRoot 'check.py'))
++if ($SkipAot) { $arguments += '--skip-aot' }
++& python @arguments
++exit $LASTEXITCODE
+diff --git a/test/check.py b/test/check.py
+new file mode 100644
+--- /dev/null
++++ b/test/check.py
+@@ -0,0 +1,141 @@
++"""Windows/Linux use the same Progress package gate and exit expectations."""
++import argparse
++import hashlib
++import json
++import os
++from pathlib import Path
++import shutil
++import subprocess
++import sys
++import tempfile
++
++PKG = Path(__file__).resolve().parents[1]
++RELEASE = PKG.parents[1]
++ROOT = RELEASE.parents[1]
++WIN = os.name == 'nt'
++
++
++def digest(path):
++    with path.open('rb') as stream:
++        return hashlib.file_digest(stream, 'sha256').hexdigest()
++
++
++def main():
++    parser = argparse.ArgumentParser()
++    parser.add_argument('--skip-aot', action='store_true')
++    args = parser.parse_args()
++    dirs = ROOT / 'build/test'
++    dirs.mkdir(parents=True, exist_ok=True)
++    work = Path(tempfile.mkdtemp(prefix='progress-gate-', dir=dirs))
++    env = dict(os.environ, XLANG_PACKAGE_PATH=str(PKG.parent),
++               TEMP=str(work), TMP=str(work), TMPDIR=str(work),
++               ASAN_OPTIONS='detect_leaks=1:halt_on_error=1',
++               UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1')
++    cc = shutil.which(env.get('CC', 'gcc'))
++    xl = RELEASE / ('xl.exe' if WIN else 'xl')
++    native = PKG / 'progress_native.c'
++    headers = PKG / 'include'
++    c_test = PKG / 'test/test_progress.c'
++    c_example = RELEASE / 'examples/extlibs/system/progress_c.c'
++    xl_example = RELEASE / 'examples/extlibs/system/progress.xl'
++    cases = [ROOT/'test/cases/extlib_progress.xl', PKG/'test/boundaries.xl', PKG/'test/allocation_oom.xl']
++    before, after, phases = {}, {}, []
++    report = dict(status='failed', skipAot=args.skip_aot, before=before, after=after, phases=phases)
++
++    def run(label, command, expected=0, golden=None, continuing=False):
++        command = [str(x) for x in command]
++        out = work / f'{len(phases):02d}.stdout'
++        err = out.with_suffix('.stderr')
++        with out.open('wb') as stdout, err.open('wb') as stderr:
++            try:
++                code = subprocess.run(command, cwd=ROOT, env=env, stdout=stdout,
++                                      stderr=stderr, timeout=180, check=False).returncode
++            except subprocess.TimeoutExpired:
++                code = 'timeout'
++        content = out.read_text(encoding='utf8').replace('\r\n', '\n')
++        matches = code == expected and (golden is None or content == golden)
++        phases.append(dict(label=label, command=command, exit=code, expected=expected,
++                           matches=matches, stdout=str(out), stderr=str(err)))
++        print(f'[progress] {label}: {"PASS" if matches else "FAIL"} (exit {code})', flush=True)
++        if not matches and not continuing:
++            raise RuntimeError(f'{label}: see {out} and {err}')
++        return content, err.read_text(encoding='utf8', errors='replace')
++
++    def binary(name):
++        return work / (name + ('.exe' if WIN else ''))
++
++    try:
++        if not cc:
++            raise RuntimeError('GCC required (CC or PATH)')
++        cc1 = Path(subprocess.check_output([cc, '-print-prog-name=cc1'], text=True, timeout=15).strip())
++        paths = set(PKG.rglob('*')) | set((RELEASE / 'include').rglob('*'))
++        paths.update([Path(cc), cc1, Path(sys.executable), xl,
++                      RELEASE / ('xl.dll' if WIN else 'libxl.so'),
++                      RELEASE / ('xlc.dll' if WIN else 'libxlc.so'),
++                      ROOT/'lib/xrt/xrt.h', ROOT/'lib/xruntime/xruntime.h', c_example, xl_example, *cases])
++        before.update({str(p): digest(p) for p in sorted(paths) if p.is_file()})
++        if not cc1.is_file():
++            raise RuntimeError('Cannot fingerprint GCC cc1')
++        run('GCC identity', [cc, '--version'])
++        flags = [cc, '-std=c11', '-Wall', '-Wextra', '-Werror', '-DXRT_MODULE_MEMORY_DEBUG', '-Ilib/xrt', '-I'+str(headers)]
++        if WIN:
++            flags += ['-O2']
++            links = ['-lws2_32', '-ladvapi32', '-liphlpapi', '-lm']
++        else:
++            flags += ['-D_GNU_SOURCE', '-O1', '-g', '-fsanitize=address,undefined',
++                      '-fno-omit-frame-pointer', '-fno-pie', '-no-pie', '-pthread']
++            links = ['-lm', '-ldl']
++        run('public C ABI contract', [*flags, '-fsyntax-only', PKG/'test/abi_contract.c'])
++        runtime = work / 'xrt.o'
++        run('standalone XRT', [*flags, '-c', PKG/'test/xrt_runtime.c', '-o', runtime])
++        gcc_test = binary('gcc-test')
++        run('C boundaries GCC build', [*flags, c_test, native, runtime, *links, '-o', gcc_test])
++        probe, _ = run('C boundaries GCC', [gcc_test])
++        if 'progress render: 36 exact allocations and output checks PASS' not in probe:
++            raise RuntimeError('Render allocation checks did not execute')
++        run('C boundaries JIT', [xl, 'run', c_test, native, '--inc-path', headers], golden=probe)
++        for source in cases:
++            run(source.name + ' JIT', [xl, 'run', source])
++        output, error = run('private native negative', [xl, 'check', PKG/'test/private_native_negative.xl'], expected=1)
++        if 'setPrefixNative' not in output + error or 'access' not in output + error:
++            raise RuntimeError('Expected private-access diagnostic')
++
++        golden = (PKG/'test/progress.expected.txt').read_text(encoding='utf8')
++        gcc_example = binary('gcc-example')
++        run('C example GCC build', [*flags, c_example, runtime, *links, '-o', gcc_example])
++        run('C example GCC', [gcc_example], golden=golden)
++        run('C example JIT', [xl, 'run', c_example], golden=golden)
++        run('XLang example JIT', [xl, 'run', xl_example], golden=golden)
++
++        if not args.skip_aot:
++            for name, source, extra, expected in (
++                ('boundaries', PKG/'test/boundaries.xl', [], None),
++                ('allocation failures', PKG/'test/allocation_oom.xl', [], None),
++                ('C boundaries', c_test, [native, '--inc-path', headers], probe),
++                ('C example', c_example, [], golden), ('XLang example', xl_example, [], golden),
++            ):
++                target = binary(name.replace(' ', '-'))
++                run(name + ' AOT build', [xl, 'build', source, *extra, '-o', target])
++                run(name + ' AOT run', [target], golden=expected)
++        for name in ('top_level', 'local_top_level_control'):
++            source = PKG / f'test/{name}.xl'
++            marker = 'progress top-level: PASS\n'
++            run(name + ' JIT', [xl, 'run', source], golden=marker)
++            if not args.skip_aot:
++                target = binary(name)
++                run(name + ' AOT build', [xl, 'build', source, '-o', target])
++                # Keep the real global positive test red, and still run its local control.
++                run(name + ' AOT run', [target], golden=marker, continuing=True)
++        if all(row['matches'] for row in phases):
++            report['status'] = 'passed'
++    finally:
++        after.update({name: digest(Path(name)) if Path(name).is_file() else None for name in before})
++        if before != after:
++            report['status'] = 'invalid-input-change'
++        (work/'results.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf8')
++        print('progress gate report:', work/'results.json', flush=True)
++    return 0 if report['status'] == 'passed' else 1
++
++
++if __name__ == '__main__':
++    sys.exit(main())
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -3,64 +3 @@ set -euo pipefail
+-
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
+-cd "$root"
+-work=$(mktemp -d "${TMPDIR:-/tmp}/xlang-progress-XXXXXX")
+-trap 'rm -rf -- "$work"' EXIT
+-cc=${CC:-gcc}
+-flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror
+-       -DXRT_MODULE_MEMORY_DEBUG
+-       -Ilib/xrt -Irelease/extlibs/progress/include
+-       -fsanitize=address,undefined -fno-omit-frame-pointer
+-       -fno-pie -no-pie -pthread)
+-export ASAN_OPTIONS=detect_leaks=1:halt_on_error=1
+-export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+-
+-"$cc" "${flags[@]}" -fsyntax-only \
+-    release/extlibs/progress/test/abi_contract.c
+-"$cc" "${flags[@]}" -c release/extlibs/progress/test/xrt_runtime.c \
+-    -o "$work/xrt_runtime.o"
+-"$cc" "${flags[@]}" -c release/extlibs/progress/progress_native.c \
+-    -o "$work/progress_native.o"
+-"$cc" "${flags[@]}" release/extlibs/progress/test/test_progress.c \
+-    "$work/progress_native.o" "$work/xrt_runtime.o" -lm -ldl -o "$work/test_progress"
+-"$cc" "${flags[@]}" release/examples/extlibs/progress_c.c \
+-    "$work/xrt_runtime.o" -lm -ldl -o "$work/example_progress"
+-timeout 90s "$work/test_progress"
+-"$work/example_progress" > "$work/c.txt"
+-
+-./release/xl run test/cases/extlib_progress.xl
+-./release/xl run release/extlibs/progress/test/boundaries.xl
+-./release/xl run release/extlibs/progress/test/allocation_oom.xl
+-if ./release/xl check release/extlibs/progress/test/private_native_negative.xl \
+-    > "$work/private_native.txt" 2>&1; then
+-    printf 'progress: raw native prefix setter must be private\n' >&2
+-    exit 1
+-fi
+-if ! grep -Fq 'setPrefixNative' "$work/private_native.txt" ||
+-   ! grep -Fq 'access' "$work/private_native.txt"; then
+-    cat "$work/private_native.txt" >&2
+-    printf 'progress: expected private-access diagnostic\n' >&2
+-    exit 1
+-fi
+-./release/xl run release/examples/extlibs/progress.xl > "$work/xl.txt"
+-./release/xl run release/examples/extlibs/progress_c.c > "$work/c_direct.txt"
+-sed 's/\r$//' release/extlibs/progress/test/progress.expected.txt > "$work/expected.txt"
+-diff -u "$work/expected.txt" "$work/c.txt"
+-diff -u "$work/expected.txt" "$work/xl.txt"
+-diff -u "$work/c.txt" "$work/xl.txt"
+-diff -u "$work/c.txt" "$work/c_direct.txt"
+-for source in release/extlibs/progress/test/boundaries.xl \
+-              release/extlibs/progress/test/allocation_oom.xl; do
+-    name=$(basename "$source" .xl)
+-    timeout 120s ./release/xl build "$source" -o "$work/${name}_aot"
+-    timeout 45s "$work/${name}_aot"
+-done
+-timeout 120s ./release/xl build release/examples/extlibs/progress.xl \
+-    -o "$work/progress_xl_example_aot"
+-timeout 45s "$work/progress_xl_example_aot" > "$work/xl_aot.txt"
+-diff -u "$work/c.txt" "$work/xl_aot.txt"
+-timeout 120s ./release/xl build release/examples/extlibs/progress_c.c \
+-    -o "$work/progress_c_example_aot"
+-timeout 45s "$work/progress_c_example_aot" > "$work/c_aot.txt"
+-diff -u "$work/c.txt" "$work/c_aot.txt"
+-bash tools/check_extlib_native_globals.sh progress
+-printf 'progress Linux C ASan/UBSan and XLang gate: PASS\n'
++exec python3 -B -X utf8 "$(dirname -- "${BASH_SOURCE[0]}")/check.py" "$@"
+diff --git a/test/progress.expected.txt b/test/progress.expected.txt
+--- a/test/progress.expected.txt
++++ b/test/progress.expected.txt
+@@ -13,0 +14,3 @@ saturated current: 10 done: true
++ [==========] 100% (10/10)
++Progress [==========] 100% (10/10)
++saved: Processing [==========] 100% (10/10)
+diff --git a/test/test_progress.c b/test/test_progress.c
+--- a/test/test_progress.c
++++ b/test/test_progress.c
+@@ -1,0 +2,3 @@
++#ifndef XRT_MODULE_MEMORY_DEBUG
++#define XRT_MODULE_MEMORY_DEBUG
++#endif
+@@ -145,0 +149,39 @@ static int test_ratio_properties(void) {
++static int test_exact_render_allocation(void) {
++    static const int64_t totals[] = {1, 10, INT64_MAX};
++    static const char* prefixes[] = {"Progress", "", "\xe8\xbf\x9b\xe5\xba\xa6"};
++    for (size_t i = 0; i < sizeof(totals)/sizeof(totals[0]); ++i) {
++        void *bar = xprog_create(totals[i]);
++        CHECK(bar != NULL);
++        for (size_t k = 0; k < sizeof(prefixes)/sizeof(prefixes[0]); ++k) {
++            CHECK(xprog_set_prefix_n(bar, prefixes[k], strlen(prefixes[k])) == 1);
++            for (int width = 10; width <= 100; width += 90) {
++                CHECK(xprog_set_width(bar, width) == 1);
++                for (int completed = 0; completed <= 1; ++completed) {
++                    xmemdebugsnapshot before, after;
++                    CHECK(xprog_set(bar, completed ? totals[i] : 0) == 1);
++                    xrtMemDebugSnapshot(&before);
++                    CHECK(xrtMemDebugFailAfter(1u));
++                    char *line = xprog_render(bar);
++                    bool hit = xrtMemDebugFailTriggered();
++                    xrtMemDebugFailClear();
++                    CHECK(line != NULL && !hit && xrtGetError() == NULL);
++                    xrtMemDebugSnapshot(&after);
++                    CHECK(after.LiveCount == before.LiveCount + 1u);
++                    CHECK(after.LiveBytes == before.LiveBytes + strlen(line) + 1u);
++                    char suffix[64];
++                    CHECK(snprintf(suffix, sizeof(suffix), "] %3d%% (%lld/%lld)",
++                        completed ? 100 : 0, completed ? (long long)totals[i] : 0LL,
++                        (long long)totals[i]) > 0);
++                    size_t start = strlen(prefixes[k]);
++                    CHECK(memcmp(line, prefixes[k], start) == 0 && line[start] == ' ' && line[start+1u] == '[');
++                    CHECK(strcmp(line + start + (size_t)width + 2u, suffix) == 0);
++                    xrtFree(line);
++                }
++            }
++        }
++        xprog_destroy(bar);
++    }
++    puts("progress render: 36 exact allocations and output checks PASS");
++    return 0;
++}
++
+@@ -149,3 +191,2 @@ static int test_allocation_failure(void) {
+-    size_t failure;
+-    for (failure = 0; failure < 2; ++failure) {
+-        CHECK(xrtMemDebugFailAfter(failure));
++    for (size_t budget = 0; budget < 2; ++budget) {
++        CHECK(xrtMemDebugFailAfter(budget));
+@@ -152,0 +194 @@ static int test_allocation_failure(void) {
++        bool hit = xrtMemDebugFailTriggered();
+@@ -154,2 +196,6 @@ static int test_allocation_failure(void) {
+-        CHECK(bar == NULL && xrtGetError() != NULL &&
+-              xrtErrorKind(xrtGetError()) == XERR_MEMORY);
++        if (budget == 0u) {
++            CHECK(bar == NULL && hit && xrtErrorKind(xrtGetError()) == XERR_MEMORY);
++        } else {
++            CHECK(bar != NULL && !hit && xrtGetError() == NULL);
++            xprog_destroy(bar);
++        }
+@@ -178,0 +225,20 @@ static int test_allocation_failure(void) {
++
++    /* 重复内容、空值和默认值不申请内存，之前的输出仍独立持有。 */
++    rendered = xprog_render(bar);
++    CHECK(rendered != NULL);
++    char same[] = "after";
++    CHECK(xrtMemDebugFailAfter(0u));
++    CHECK(xprog_set_prefix_n(bar, same, sizeof(same) - 1u) == 1);
++    CHECK(xprog_set_prefix_n(bar, "", 0u) == 1);
++    CHECK(!xrtMemDebugFailTriggered());
++    xrtMemDebugFailClear();
++    char *empty = xprog_render(bar);
++    CHECK(empty != NULL && empty[0] == ' ' && empty[1] == '[');
++    xrtFree(empty);
++    CHECK(xrtMemDebugFailAfter(0u));
++    CHECK(xprog_set_prefix_n(bar, "Progress", 8u) == 1);
++    CHECK(!xrtMemDebugFailTriggered());
++    xrtMemDebugFailClear();
++    char *default_line = xprog_render(bar);
++    CHECK(default_line != NULL && memcmp(default_line, "Progress [", 10u) == 0);
++    xrtFree(default_line);
+@@ -179,0 +246,2 @@ static int test_allocation_failure(void) {
++    CHECK(memcmp(rendered, "after [", 7u) == 0);
++    xrtFree(rendered);
+@@ -192,0 +261 @@ int main(void) {
++    CHECK(test_exact_render_allocation() == 0);
