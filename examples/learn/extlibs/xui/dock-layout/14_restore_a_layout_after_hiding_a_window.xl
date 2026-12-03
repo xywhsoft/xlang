@@ -1,0 +1,21 @@
+// 从保存的布局恢复一个隐藏窗口
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/dock-layout/14_restore_a_layout_after_hiding_a_window.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true、true。
+// 练习 略过恢复，第二行显示 false。
+
+import xui
+from "./fixture.xl" import DockLesson
+
+DockLesson.run(func(xui.Context ui, xui.DockPanel dock)
+    auto editor = dock.addWindow("编辑区", ui.panelNative())
+    auto tools = dock.addWindow("工具", ui.panelNative())
+    dock.dockWindow(editor, xui.XUI_DOCK_PANEL_REGION_DOCUMENT, xui.XUI_DOCK_PANEL_SIDE_FILL)
+    dock.dockWindow(tools, xui.XUI_DOCK_PANEL_REGION_RIGHT, xui.XUI_DOCK_PANEL_SIDE_FILL)
+    var snapshot = dock.saveState()
+    assert dock.hideWindow(tools) == xui.XUI_OK
+    println(DockLesson.state(dock, tools) == xui.XUI_DOCK_PANEL_WINDOW_HIDDEN)
+    bool restore = true
+    if restore then dock.loadState(snapshot) end
+    println(DockLesson.state(dock, tools) == xui.XUI_DOCK_PANEL_WINDOW_DOCKED)
+end)

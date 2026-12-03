@@ -1,0 +1,15 @@
+// 将窗口停靠到指定区域
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/dock-layout/02_dock_a_window_in_a_named_region.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true、true。
+// 练习 将窗口停靠到右侧区域，第二行变为 false。
+
+import xui
+from "./fixture.xl" import DockLesson
+
+DockLesson.run(func(xui.Context ui, xui.DockPanel dock)
+    auto id = dock.addWindow("编辑区", ui.panelNative())
+    auto pane = dock.dockWindow(id, xui.XUI_DOCK_PANEL_REGION_DOCUMENT, xui.XUI_DOCK_PANEL_SIDE_FILL)
+    println(DockLesson.state(dock, id) == xui.XUI_DOCK_PANEL_WINDOW_DOCKED)
+    println(dock.getPaneInfo(pane).iRegion == xui.XUI_DOCK_PANEL_REGION_DOCUMENT)
+end)

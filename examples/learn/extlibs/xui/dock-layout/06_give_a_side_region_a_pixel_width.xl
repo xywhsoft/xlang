@@ -1,0 +1,22 @@
+// 为右侧区域设置像素宽度
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/dock-layout/06_give_a_side_region_a_pixel_width.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true、144、144。
+// 练习 把区域宽度改为 176，配置值和布局后的宽度一起变化。
+
+import xui
+from "./fixture.xl" import DockLesson
+
+DockLesson.run(func(xui.Context ui, xui.DockPanel dock)
+    auto editor = dock.addWindow("编辑区", ui.panelNative())
+    auto tools = dock.addWindow("工具", ui.panelNative())
+    dock.dockWindow(editor, xui.XUI_DOCK_PANEL_REGION_DOCUMENT, xui.XUI_DOCK_PANEL_SIDE_FILL)
+    c_int region = xui.XUI_DOCK_PANEL_REGION_RIGHT
+    auto toolsPane = dock.dockWindow(tools, region, xui.XUI_DOCK_PANEL_SIDE_FILL)
+    dock.setRegionSize(region, xui.XUI_DOCK_PANEL_SIZE_PIXEL, 144)
+    assert ui.layout() == xui.XUI_OK
+    auto mode, pixels = dock.getRegionSize(region)
+    println(mode == xui.XUI_DOCK_PANEL_SIZE_PIXEL)
+    println(int(pixels))
+    println(int(dock.getPaneInfo(toolsPane).tRect.fW))
+end)

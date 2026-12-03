@@ -1,0 +1,22 @@
+// 查询溢出标签栏的滚动按钮
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/dock-layout/08_inspect_tab_scroll_buttons_when_tabs_overflow.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true、true。
+// 练习 禁用滚动按钮，标签仍然溢出，第二行变为 false。
+
+import xui
+from "./fixture.xl" import DockLesson
+
+DockLesson.run(func(xui.Context ui, xui.DockPanel dock)
+    auto editor = dock.addWindow("编辑区", ui.panelNative())
+    auto pane = dock.dockWindow(editor, xui.XUI_DOCK_PANEL_REGION_DOCUMENT, xui.XUI_DOCK_PANEL_SIDE_FILL)
+    dock.setTabScrollButtonsVisible(1)
+    for index in range(15)
+        auto id = dock.addWindow("检查器 " + string(index + 1), ui.panelNative())
+        assert dock.dockWindowToPane(id, pane) == xui.XUI_OK
+    end
+    assert ui.layout() == xui.XUI_OK
+    auto backward, forward = dock.getPaneTabScrollRects(pane)
+    println(dock.getPaneInfo(pane).bOverflow != 0)
+    println(backward.fW > 0 or forward.fW > 0)
+end)

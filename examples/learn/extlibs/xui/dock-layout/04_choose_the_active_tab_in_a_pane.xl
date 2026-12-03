@@ -1,0 +1,19 @@
+// 显式选中窗格中的一个标签
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/dock-layout/04_choose_the_active_tab_in_a_pane.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 日志、2。
+// 练习 选中编辑区，第一行会变化，窗格中仍有两个标签。
+
+import xui
+from "./fixture.xl" import DockLesson
+
+DockLesson.run(func(xui.Context ui, xui.DockPanel dock)
+    auto editor = dock.addWindow("编辑区", ui.panelNative())
+    auto log = dock.addWindow("日志", ui.panelNative())
+    auto pane = dock.dockWindow(editor, xui.XUI_DOCK_PANEL_REGION_DOCUMENT, xui.XUI_DOCK_PANEL_SIDE_FILL)
+    assert dock.dockWindowToPane(log, pane) == xui.XUI_OK
+    assert dock.setPaneActiveWindow(pane, log) == xui.XUI_OK
+    auto active = dock.getPaneActiveWindow(pane)
+    println(dock.getWindowTitle(active) ?? "")
+    println(int(dock.getPaneWindowCount(pane)))
+end)

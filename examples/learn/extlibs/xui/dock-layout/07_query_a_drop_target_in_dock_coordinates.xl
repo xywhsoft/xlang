@@ -1,0 +1,29 @@
+// 用停靠面板的局部坐标查询放置位置
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/dock-layout/07_query_a_drop_target_in_dock_coordinates.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true、true、true。
+// 练习 改为查询面板外的点，三行都会变为 false。
+
+import xui
+from "./fixture.xl" import DockLesson
+
+DockLesson.run(func(xui.Context ui, xui.DockPanel dock)
+    auto editor = dock.addWindow("编辑区", ui.panelNative())
+    auto tools = dock.addWindow("工具", ui.panelNative())
+    auto main = dock.dockWindow(editor, xui.XUI_DOCK_PANEL_REGION_DOCUMENT, xui.XUI_DOCK_PANEL_SIDE_FILL)
+    dock.dockWindowToPaneSide(tools, main, xui.XUI_DOCK_PANEL_SIDE_RIGHT, 0.3)
+    assert ui.layout() == xui.XUI_OK
+    auto bounds = dock.getPaneInfo(main).tRect
+    bool inside = true
+    c_float x = c_float(-1)
+    c_float y = c_float(-1)
+    if inside then
+        x = c_float(bounds.fX + 1)
+        y = c_float(bounds.fY + bounds.fH / 2)
+    end
+    // 窗格和查询点都使用 DockPanel 的局部坐标。
+    auto target = dock.findDropTarget(tools, x, y)
+    println(target.bValid != 0)
+    println(target.iPane == main)
+    println(target.iSide == xui.XUI_DOCK_PANEL_SIDE_LEFT)
+end)

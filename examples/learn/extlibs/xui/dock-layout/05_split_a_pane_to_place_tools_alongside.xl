@@ -1,0 +1,20 @@
+// 在已有窗格旁分出工具窗格
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/dock-layout/05_split_a_pane_to_place_tools_alongside.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true、true。
+// 练习 把工具窗格分到左侧，第二行变为 false。
+
+import xui
+from "./fixture.xl" import DockLesson
+
+DockLesson.run(func(xui.Context ui, xui.DockPanel dock)
+    auto editor = dock.addWindow("编辑区", ui.panelNative())
+    auto tools = dock.addWindow("工具", ui.panelNative())
+    auto main = dock.dockWindow(editor, xui.XUI_DOCK_PANEL_REGION_DOCUMENT, xui.XUI_DOCK_PANEL_SIDE_FILL)
+    auto side = dock.dockWindowToPaneSide(tools, main, xui.XUI_DOCK_PANEL_SIDE_RIGHT, 0.3)
+    assert ui.layout() == xui.XUI_OK
+    auto editorBounds = dock.getPaneInfo(main).tRect
+    auto toolBounds = dock.getPaneInfo(side).tRect
+    println(main != side)
+    println(toolBounds.fX > editorBounds.fX)
+end)

@@ -1,0 +1,21 @@
+// 让两个窗口共享一个标签窗格
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/dock-layout/03_put_two_windows_in_one_pane.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 2、编辑区、日志。
+// 练习 将第二个窗口命名为 终端，最后一行随之改变。
+
+import xui
+from "./fixture.xl" import DockLesson
+
+DockLesson.run(func(xui.Context ui, xui.DockPanel dock)
+    auto editor = dock.addWindow("编辑区", ui.panelNative())
+    auto log = dock.addWindow("日志", ui.panelNative())
+    auto pane = dock.dockWindow(editor, xui.XUI_DOCK_PANEL_REGION_DOCUMENT, xui.XUI_DOCK_PANEL_SIDE_FILL)
+    assert dock.dockWindowToPane(log, pane) == xui.XUI_OK
+    int count = int(dock.getPaneWindowCount(pane))
+    println(count)
+    for index in range(count)
+        auto id = dock.getPaneWindow(pane, c_int(index))
+        println(dock.getWindowTitle(id) ?? "")
+    end
+end)

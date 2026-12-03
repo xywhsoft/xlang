@@ -1,0 +1,15 @@
+// 登记窗口并读回初始状态
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/dock-layout/01_register_a_window_before_showing_it.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 属性、true。
+// 练习 把登记时的标题改为 搜索，第一行随之改变。
+
+import xui
+from "./fixture.xl" import DockLesson
+
+DockLesson.run(func(xui.Context ui, xui.DockPanel dock)
+    auto client = ui.panelNative()
+    auto id = dock.addWindow("属性", client)
+    println(dock.getWindowTitle(id) ?? "")
+    println(DockLesson.state(dock, id) == xui.XUI_DOCK_PANEL_WINDOW_HIDDEN)
+end)

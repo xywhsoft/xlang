@@ -76,6 +76,14 @@
 | `input_events.xl` | [将文字送给焦点控件](line-input/09_deliver_text_to_the_focused_input.xl)、[复用插入命令](line-input/12_reuse_one_insert_command_from_two_paths.xl) | 原版通过按钮和快捷键执行同一个心形字符插入命令。 |
 | `taginput.xl` | [初始化并读回标签](line-input/13_initialize_and_read_named_tags.xl)、[把草稿提交为标签](line-input/14_turn_a_tag_draft_into_a_committed_tag.xl)、[删除标签并接收通知](line-input/15_remove_a_tag_and_observe_the_new_count.xl) | 原版窗口里可按回车提交草稿，或点击标签上的关闭按钮。 |
 
+## 停靠面板与布局恢复
+
+| 原版脚本 | 逐课入口 | 深入练习 |
+| --- | --- | --- |
+| `dockpanel.xl` | [共用标签窗格](dock-layout/03_put_two_windows_in_one_pane.xl)、[选中标签](dock-layout/04_choose_the_active_tab_in_a_pane.xl)、[查询标签滚动按钮](dock-layout/08_inspect_tab_scroll_buttons_when_tabs_overflow.xl) | 原版把十个检查器窗口加入同一窗格，可在窗口中操作溢出的标签栏。 |
+| `dock_queries.xl` | [拆分窗格](dock-layout/05_split_a_pane_to_place_tools_alongside.xl)、[指定侧栏宽度](dock-layout/06_give_a_side_region_a_pixel_width.xl)、[查询放置位置](dock-layout/07_query_a_drop_target_in_dock_coordinates.xl) | 原版还打印窗口快照、宿主控件及实际渲染树中第一个节点的几何。 |
+| `dock_state.xl` | [比较布局快照](dock-layout/13_count_floating_windows_in_a_saved_snapshot.xl)、[恢复隐藏前的布局](dock-layout/14_restore_a_layout_after_hiding_a_window.xl)、[核对窗口业务数据](dock-layout/15_restore_layout_while_retaining_current_window_data.xl) | 原版在同一窗口内保存、隐藏并恢复属性面板，再读出快照数量。 |
+
 ## 工具提示与本地链接
 
 | 原版脚本 | 逐课入口 | 深入练习 |

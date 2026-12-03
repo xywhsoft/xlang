@@ -8631,6 +8631,216 @@
         "graphics": "desktop"
       },
       {
+        "path": "extlibs/xui/dock-layout/01_register_a_window_before_showing_it.xl",
+        "title": "登记窗口并读回初始状态",
+        "stdout": "属性\ntrue\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/dock-layout/02_dock_a_window_in_a_named_region.xl",
+        "title": "将窗口停靠到指定区域",
+        "stdout": "true\ntrue\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/dock-layout/03_put_two_windows_in_one_pane.xl",
+        "title": "让两个窗口共享一个标签窗格",
+        "stdout": "2\n编辑区\n日志\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/dock-layout/04_choose_the_active_tab_in_a_pane.xl",
+        "title": "显式选中窗格中的一个标签",
+        "stdout": "日志\n2\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/dock-layout/05_split_a_pane_to_place_tools_alongside.xl",
+        "title": "在已有窗格旁分出工具窗格",
+        "stdout": "true\ntrue\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/dock-layout/06_give_a_side_region_a_pixel_width.xl",
+        "title": "为右侧区域设置像素宽度",
+        "stdout": "true\n144\n144\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/dock-layout/07_query_a_drop_target_in_dock_coordinates.xl",
+        "title": "用停靠面板的局部坐标查询放置位置",
+        "stdout": "true\ntrue\ntrue\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/dock-layout/08_inspect_tab_scroll_buttons_when_tabs_overflow.xl",
+        "title": "查询溢出标签栏的滚动按钮",
+        "stdout": "true\ntrue\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/dock-layout/09_float_a_window_and_read_its_bounds.xl",
+        "title": "将窗口浮动到指定矩形",
+        "stdout": "true\n180 120\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/dock-layout/10_hide_a_tab_and_rejoin_a_live_pane.xl",
+        "title": "隐藏标签后重新放回原窗格",
+        "stdout": "true\n1\n2\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/dock-layout/11_expand_and_collapse_an_auto_hidden_window.xl",
+        "title": "展开再收起自动隐藏的边栏",
+        "stdout": "true\ntrue\nfalse\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/dock-layout/12_observe_an_explicit_window_state_change.xl",
+        "title": "在回调里读出状态变化的窗口编号",
+        "stdout": "true\ntrue\ntrue\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/dock-layout/13_count_floating_windows_in_a_saved_snapshot.xl",
+        "title": "对照保存前后的浮动窗口数量",
+        "stdout": "2 0\n2 1\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/dock-layout/14_restore_a_layout_after_hiding_a_window.xl",
+        "title": "从保存的布局恢复一个隐藏窗口",
+        "stdout": "true\ntrue\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/dock-layout/15_restore_layout_while_retaining_current_window_data.xl",
+        "title": "恢复布局时读回当前窗口业务数据",
+        "stdout": "true\n当前任务\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
         "path": "extlibs/xui/tooltips/01_set_a_static_tooltip.xl",
         "title": "给控件配置一条静态提示",
         "stdout": "true\n保存当前草稿\n",

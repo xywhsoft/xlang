@@ -1,0 +1,42 @@
+import xui
+from xui import Context, DockPanel
+
+export typedef DockBody = func(Context, DockPanel)
+
+export class DockLesson
+    static func rect(int x, int y, int width, int height) as xui.Rect
+        xui.Rect bounds
+        bounds.fX = c_int(x)
+        bounds.fY = c_int(y)
+        bounds.fW = c_int(width)
+        bounds.fH = c_int(height)
+        return bounds
+    end
+
+    static func state(DockPanel dock, c_int id) as c_int
+        auto _, _, state, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ = dock.getWindowInfo(id)
+        return state
+    end
+
+    static func run(DockBody body)
+        auto proxy = xui.createProxy()
+        try
+            auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+            try
+                auto root = ui.widget()
+                auto dock = ui.dockPanelNative()
+                root.setFlowMode(xui.XUI_FLOW_ABSOLUTE)
+                assert root.setRect(DockLesson.rect(0, 0, 800, 600)) == xui.XUI_OK
+                assert dock.setRect(DockLesson.rect(20, 30, 600, 400)) == xui.XUI_OK
+                assert root.addChild(dock) == xui.XUI_OK
+                assert ui.setRootWidget(root) == xui.XUI_OK
+                ui.setViewportSize(800, 600)
+                body(ui, dock)
+            finally
+                ui.close()
+            end
+        finally
+            proxy.close()
+        end
+    end
+end

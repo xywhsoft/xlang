@@ -1,0 +1,21 @@
+// 隐藏标签后重新放回原窗格
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/dock-layout/10_hide_a_tab_and_rejoin_a_live_pane.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true、1、2。
+// 练习 保留隐藏状态，最后一行仍为 1。
+
+import xui
+from "./fixture.xl" import DockLesson
+
+DockLesson.run(func(xui.Context ui, xui.DockPanel dock)
+    auto editor = dock.addWindow("编辑区", ui.panelNative())
+    auto log = dock.addWindow("日志", ui.panelNative())
+    auto pane = dock.dockWindow(editor, xui.XUI_DOCK_PANEL_REGION_DOCUMENT, xui.XUI_DOCK_PANEL_SIDE_FILL)
+    assert dock.dockWindowToPane(log, pane) == xui.XUI_OK
+    assert dock.hideWindow(log) == xui.XUI_OK
+    println(DockLesson.state(dock, log) == xui.XUI_DOCK_PANEL_WINDOW_HIDDEN)
+    println(int(dock.getPaneWindowCount(pane)))
+    bool rejoin = true
+    if rejoin then assert dock.dockWindowToPane(log, pane) == xui.XUI_OK end
+    println(int(dock.getPaneWindowCount(pane)))
+end)

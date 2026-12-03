@@ -60,6 +60,12 @@
 | `input.xl` | [在两端添加装饰](../line-input/02_add_leading_and_trailing_decorations.xl)、[点击尾端清空按钮](../line-input/06_clear_text_by_clicking_a_decoration.xl) | 在图册窗口里编辑文本，再点清空按钮。 |
 | `taginput.xl` | [把草稿提交为标签](../line-input/14_turn_a_tag_draft_into_a_committed_tag.xl)、[删除标签并接收通知](../line-input/15_remove_a_tag_and_observe_the_new_count.xl) | 在图册窗口里按回车新增标签，或点击一个标签的关闭按钮。 |
 
+## 停靠面板
+
+| 图册脚本 | 逐课入口 | 原版重点 |
+| --- | --- | --- |
+| `dockpanel.xl` | [共用标签窗格](../dock-layout/03_put_two_windows_in_one_pane.xl)、[查询标签溢出和滚动按钮](../dock-layout/08_inspect_tab_scroll_buttons_when_tabs_overflow.xl) | 图册中可以在同一栏里切换检查器，用两侧的按钮滚动。 |
+
 ## 本地链接
 
 | 图册脚本 | 逐课入口 | 原版重点 |

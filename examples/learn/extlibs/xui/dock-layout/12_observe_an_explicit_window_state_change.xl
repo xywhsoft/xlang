@@ -1,0 +1,19 @@
+// 在回调里读出状态变化的窗口编号
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/dock-layout/12_observe_an_explicit_window_state_change.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true、true、true。
+// 练习 改为让窗口浮动，回调仍报告同一个窗口，前态仍为停靠，最后一行变为 false。
+
+import xui
+from "./fixture.xl" import DockLesson
+
+DockLesson.run(func(xui.Context ui, xui.DockPanel dock)
+    auto tools = dock.addWindow("工具", ui.panelNative())
+    dock.dockWindow(tools, xui.XUI_DOCK_PANEL_REGION_RIGHT, xui.XUI_DOCK_PANEL_SIDE_FILL)
+    dock.setWindowStateChanged(func(xui.Widget sender, c_int window, c_int oldState, c_int newState)
+        println(window == tools)
+        println(oldState == xui.XUI_DOCK_PANEL_WINDOW_DOCKED)
+        println(newState == xui.XUI_DOCK_PANEL_WINDOW_HIDDEN)
+    end)
+    assert dock.hideWindow(tools) == xui.XUI_OK
+end)

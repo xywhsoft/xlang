@@ -1,0 +1,24 @@
+// 恢复布局时读回当前窗口业务数据
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/dock-layout/15_restore_layout_while_retaining_current_window_data.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true、当前任务。
+// 练习 修改保存布局之后写入的业务字段，恢复后仍读到新值。
+
+import xui
+from "./fixture.xl" import DockLesson
+
+DockLesson.run(func(xui.Context ui, xui.DockPanel dock)
+    auto editor = dock.addWindow("编辑区", ui.panelNative())
+    auto tools = dock.addWindow("工具", ui.panelNative())
+    dock.dockWindow(editor, xui.XUI_DOCK_PANEL_REGION_DOCUMENT, xui.XUI_DOCK_PANEL_SIDE_FILL)
+    dock.dockWindow(tools, xui.XUI_DOCK_PANEL_REGION_RIGHT, xui.XUI_DOCK_PANEL_SIDE_FILL)
+    dock.setWindowData(tools, {"role": "初始任务"})
+    var snapshot = dock.saveState()
+    dock.setWindowData(tools, {"role": "当前任务"})
+    assert dock.hideWindow(tools) == xui.XUI_OK
+    dock.loadState(snapshot)
+    println(DockLesson.state(dock, tools) == xui.XUI_DOCK_PANEL_WINDOW_DOCKED)
+    // 业务数据由目前登记的窗口持有。布局恢复后再读取它。
+    var data = dock.getWindowData(tools)
+    println(data["role"])
+end)

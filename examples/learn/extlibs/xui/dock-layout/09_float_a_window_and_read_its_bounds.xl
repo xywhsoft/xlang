@@ -1,0 +1,19 @@
+// 将窗口浮动到指定矩形
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/dock-layout/09_float_a_window_and_read_its_bounds.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true、180 120。
+// 练习 改用 220 × 140 的浮动矩形，第二行读出新尺寸。
+
+import xui
+from "./fixture.xl" import DockLesson
+
+DockLesson.run(func(xui.Context ui, xui.DockPanel dock)
+    auto main = dock.addWindow("编辑区", ui.panelNative())
+    auto notes = dock.addWindow("便笺", ui.panelNative())
+    dock.dockWindow(main, xui.XUI_DOCK_PANEL_REGION_DOCUMENT, xui.XUI_DOCK_PANEL_SIDE_FILL)
+    assert dock.floatWindow(notes, DockLesson.rect(220, 80, 180, 120)) == xui.XUI_OK
+    assert ui.layout() == xui.XUI_OK
+    auto _, _, state, _, _, _, _, _, _, _, _, _, _, _, _, bounds, _, _, _ = dock.getWindowInfo(notes)
+    println(state == xui.XUI_DOCK_PANEL_WINDOW_FLOATING)
+    println(int(bounds.fW), int(bounds.fH))
+end)

@@ -1,0 +1,23 @@
+// 对照保存前后的浮动窗口数量
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/dock-layout/13_count_floating_windows_in_a_saved_snapshot.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 2 0、2 1。
+// 练习 保留工具窗口的停靠状态，两份快照都显示 2 0。
+
+import xui
+from "./fixture.xl" import DockLesson
+
+DockLesson.run(func(xui.Context ui, xui.DockPanel dock)
+    auto editor = dock.addWindow("编辑区", ui.panelNative())
+    auto tools = dock.addWindow("工具", ui.panelNative())
+    dock.dockWindow(editor, xui.XUI_DOCK_PANEL_REGION_DOCUMENT, xui.XUI_DOCK_PANEL_SIDE_FILL)
+    dock.dockWindow(tools, xui.XUI_DOCK_PANEL_REGION_RIGHT, xui.XUI_DOCK_PANEL_SIDE_FILL)
+    var before = dock.saveState()
+    bool floatTools = true
+    if floatTools then assert dock.floatWindow(tools, DockLesson.rect(220, 80, 180, 120)) == xui.XUI_OK end
+    var after = dock.saveState()
+    auto beforeRegions, beforeWindows, beforeFloating = xui.dockStateCounts(before)
+    auto afterRegions, afterWindows, afterFloating = xui.dockStateCounts(after)
+    println(int(beforeWindows), int(beforeFloating))
+    println(int(afterWindows), int(afterFloating))
+end)

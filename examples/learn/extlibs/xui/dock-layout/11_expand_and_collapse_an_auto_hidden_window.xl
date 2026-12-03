@@ -1,0 +1,22 @@
+// 展开再收起自动隐藏的边栏
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/dock-layout/11_expand_and_collapse_an_auto_hidden_window.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true、true、false。
+// 练习 保持边栏展开，最后一行仍为 true。
+
+import xui
+from "./fixture.xl" import DockLesson
+
+DockLesson.run(func(xui.Context ui, xui.DockPanel dock)
+    auto editor = dock.addWindow("编辑区", ui.panelNative())
+    auto tools = dock.addWindow("工具", ui.panelNative())
+    dock.dockWindow(editor, xui.XUI_DOCK_PANEL_REGION_DOCUMENT, xui.XUI_DOCK_PANEL_SIDE_FILL)
+    dock.dockWindow(tools, xui.XUI_DOCK_PANEL_REGION_RIGHT, xui.XUI_DOCK_PANEL_SIDE_FILL)
+    assert dock.autoHideWindow(tools) == xui.XUI_OK
+    println(DockLesson.state(dock, tools) == xui.XUI_DOCK_PANEL_WINDOW_AUTO_HIDE)
+    dock.expandAutoHideWindow(tools)
+    println(dock.getAutoHideExpandedWindow() == tools)
+    bool collapse = true
+    if collapse then dock.collapseAutoHide() end
+    println(dock.getAutoHideExpandedWindow() == tools)
+end)
