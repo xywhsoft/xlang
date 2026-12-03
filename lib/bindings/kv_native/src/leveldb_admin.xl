@@ -6,7 +6,6 @@ extern "leveldb_writeoptions_t*" class _NativeWriteOptions @header("leveldb/c.h"
     native point handle
 end
 
-extern "leveldb_options_destroy" @header("leveldb/c.h") @no_raise func _openOptClose(_NativeOpenOptions options)
 extern "leveldb_options_set_create_if_missing" @header("leveldb/c.h") @no_raise func _openOptSetCreateIfMissing(_NativeOpenOptions options, c_uchar value)
 extern "leveldb_options_set_error_if_exists" @header("leveldb/c.h") @no_raise func _openOptSetErrorIfExists(_NativeOpenOptions options, c_uchar value)
 extern "leveldb_options_set_paranoid_checks" @header("leveldb/c.h") @no_raise func _openOptSetParanoidChecks(_NativeOpenOptions options, c_uchar value)
@@ -19,9 +18,11 @@ extern "leveldb_options_set_compression" @header("leveldb/c.h") @no_raise func _
 extern "leveldb_writeoptions_destroy" @header("leveldb/c.h") @no_raise func _writeOptClose(_NativeWriteOptions options)
 extern "leveldb_writeoptions_set_sync" @header("leveldb/c.h") @no_raise func _writeOptSetSync(_NativeWriteOptions options, c_uchar value)
 
-extern "leveldb_options_create" @header("leveldb/c.h") @no_raise func _optionsCreate() as _NativeOpenOptions?
+extern "xl_leveldb_options_owner_create" @header("leveldb_dependencies_abi.h") @no_raise func _optionsCreate() as point
+extern "xl_leveldb_options_owner_destroy" @header("leveldb_dependencies_abi.h") @no_raise func _optionsClose(point options)
+extern "xl_leveldb_options_owner_native" @header("leveldb_dependencies_abi.h") @no_raise func _optionsNative(point options) as _NativeOpenOptions
 extern "leveldb_writeoptions_create" @header("leveldb/c.h") @no_raise func _writeOptionsCreate() as _NativeWriteOptions?
-extern "xl_leveldb_open_configured" @header("leveldb_admin_abi.h") @no_raise @c_const(1) func _openConfigured(string path, _NativeOpenOptions options, c_int sync) as point
+extern "xl_leveldb_open_with_dependencies" @header("leveldb_dependencies_abi.h") @no_raise func _openConfigured(string path, point options, c_int sync) as point
 extern "xl_leveldb_get_with" @header("leveldb_admin_abi.h") @no_raise @c_span(2,"const char*","size_t") func _getWith(point database, point options, bytes key) as point
 extern "xl_leveldb_iterator_with" @header("leveldb_admin_abi.h") @no_raise func _iteratorWith(point database, point options) as _NativeIterator?
 extern "xl_leveldb_read_options_create" @header("leveldb_admin_abi.h") @no_raise func _readOptionsCreate(c_int verifyChecksums, c_int fillCache) as point
@@ -49,11 +50,17 @@ export extern "leveldb_major_version" @header("leveldb/c.h") @no_raise func majo
 export extern "leveldb_minor_version" @header("leveldb/c.h") @no_raise func minorVersion() as c_int
 
 export class OpenOptions
-    private _NativeOpenOptions? handle
+    private point handle
 
     create()
-        self.handle = _optionsCreate()
-        if self.handle == null then throw RuntimeError "Unable to allocate LevelDB open options" end
+        point options = _optionsCreate()
+        try
+            self.handle = options
+        catch error
+            _optionsClose(options)
+            throw
+        end
+        if options == null then throw RuntimeError "Unable to allocate LevelDB open options" end
     end
 
     destroy()
@@ -61,15 +68,43 @@ export class OpenOptions
     end
 
     func close()
-        _NativeOpenOptions? options = self.handle
+        point options = self.handle
         self.handle = null
-        if options != null then _openOptClose(options) end
+        _optionsClose(options)
+    end
+
+    func ownerHandle() as point
+        point options = self.handle
+        if options == null then throw RuntimeError "LevelDB open options are closed" end
+        return options
     end
 
     func nativeHandle() as _NativeOpenOptions
-        _NativeOpenOptions? options = self.handle
-        if options == null then throw RuntimeError "LevelDB open options are closed" end
-        return options
+        return _optionsNative(self.ownerHandle())
+    end
+
+    func setCache(Cache cache)
+        _optionsCache(self.ownerHandle(), cache.nativeHandle())
+    end
+
+    func setEnvironment(Environment environment)
+        _optionsEnvironment(self.ownerHandle(), environment.nativeHandle())
+    end
+
+    func setComparator(Comparator comparator)
+        _optionsComparator(self.ownerHandle(), comparator.nativeHandle())
+    end
+
+    func setFilterPolicy(FilterPolicy? filter = null)
+        point handle = null
+        if filter != null then handle = filter.nativeHandle() end
+        _optionsFilter(self.ownerHandle(), handle)
+    end
+
+    func setLogger(Logger? logger = null)
+        point handle = null
+        if logger != null then handle = logger.nativeHandle() end
+        _optionsLogger(self.ownerHandle(), handle)
     end
 
     func setCreateIfMissing(bool value)

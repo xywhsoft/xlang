@@ -99,6 +99,8 @@ def main():
             public_headers = sorted((package / 'include').rglob('*.h'))
         if 'test/leveldb_admin.xl' in tests:
             cases = {**cases, **LEVELDB_ADMIN}
+        if 'src/leveldb_dependencies.xl' in metadata['artifact']['xlSources']:
+            cases = {**cases, 'examples/dependencies.xl': 'leveldb dependencies ok'}
     jieba_fixture = package / 'test' / 'extra-user-dict.utf8'
     test_fixtures = [jieba_fixture] if args.name == 'jieba' and jieba_fixture.is_file() else []
     files = [*engine, manifest, *sorted(native.iterdir()), *sorted((package / 'src').glob('*.xl')),

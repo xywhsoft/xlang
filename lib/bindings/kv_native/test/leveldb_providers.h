@@ -1,0 +1,42 @@
+#ifndef XLANG_LEVELDB_TEST_PROVIDERS_H
+#define XLANG_LEVELDB_TEST_PROVIDERS_H
+
+#include <leveldb_dependencies_abi.h>
+
+#ifdef _WIN32
+#ifdef XL_LEVELDB_FIXTURE_BUILD
+#define XL_PROVIDER_FIXTURE __declspec(dllexport)
+#else
+#define XL_PROVIDER_FIXTURE __declspec(dllimport)
+#endif
+#else
+#define XL_PROVIDER_FIXTURE
+#endif
+
+typedef struct XlLevelProviderStats {
+    int comparisons;
+    int filters_created;
+    int filters_checked;
+    int log_calls;
+    int worker_calls;
+    int comparators_destroyed;
+    int filters_destroyed;
+    int loggers_destroyed;
+} XlLevelProviderStats;
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+XL_PROVIDER_FIXTURE const XlLevelComparatorCallbacks *xl_leveldb_fixture_comparator(void);
+XL_PROVIDER_FIXTURE const XlLevelComparatorCallbacks *xl_leveldb_fixture_invalid_comparator(void);
+XL_PROVIDER_FIXTURE const XlLevelFilterCallbacks *xl_leveldb_fixture_filter(void);
+XL_PROVIDER_FIXTURE const XlLevelLoggerProvider *xl_leveldb_fixture_logger(void);
+XL_PROVIDER_FIXTURE XlLevelProviderStats xl_leveldb_fixture_stats(void);
+
+#ifdef __cplusplus
+}
+#endif
+#undef XL_PROVIDER_FIXTURE
+
+#endif

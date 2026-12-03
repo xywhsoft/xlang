@@ -134,3 +134,22 @@ C 接口之外继续按同版本公开 C++ 头文件核对状态分类、自定�
 
 候选包直接或间接调用了 68 个 C 函数中的 53 个。余下 C 接口涉及缓存、环境、
 日志器、自定义比较器和过滤器，以及它们的打开选项。C++ 公开接口继续按相同版本核对。
+
+### LevelDB 2.3.0 候选包
+
+| 上游入口 | xlang 调用 |
+| --- | --- |
+| `leveldb_cache_create_lru`、`leveldb_cache_destroy`、`leveldb_options_set_cache` | `Cache`、`OpenOptions.setCache()` |
+| `leveldb_create_default_env`、`leveldb_env_destroy`、`leveldb_env_get_test_directory`、`leveldb_options_set_env` | `Environment`、`testDirectory()`、`setEnvironment()` |
+| `leveldb_comparator_create`、`leveldb_comparator_destroy`、`leveldb_options_set_comparator` | `Comparator(ComparatorProvider)`、`setComparator()` |
+| `leveldb_filterpolicy_create`、`leveldb_filterpolicy_create_bloom`、`leveldb_filterpolicy_destroy`、`leveldb_options_set_filter_policy` | `FilterPolicy`、`FilterProvider`、`setFilterPolicy()` |
+| `leveldb_options_set_info_log` | `Logger(LoggerProvider)`、`setLogger()` |
+
+打开选项为原生依赖持有引用，数据库在打开时保留一份依赖引用。因此替换选项中的
+缓存或过滤器不会释放已经打开的数据库仍在使用的对象。依赖保存依靠引用计数，
+热路径的键和值不经过额外转存。比较器和过滤器的提供方使用 C 回调签名，并负责
+其代码在原生后台线程调用期间驻留。日志器使用提供方交付的同版原生句柄。
+[LevelDB 1.23 C 绑定与回调实现](https://github.com/google/leveldb/blob/1.23/db/c.cc)
+
+候选包已为 68 个公开 C 函数提供对应入口或由对象生命周期调用。
+公开 C++ 接口仍需逐项映射，包括文件与环境对象、独立表、C++ 日志器构建及比较器的优化方法。

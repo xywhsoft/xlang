@@ -52,10 +52,13 @@ def main():
     options = (['-DXL_KV_BUILD_DLL', '-static-libgcc'] if windows else
                ['-fPIC', '-Wl,-z,defs', '-Wl,--disable-new-dtags,-rpath,$ORIGIN',
                 f'-Wl,-rpath-link,{native}'])
-    if args.engine == 'rocksdb':
+    native_sources = [BINDING / 'native/kv_binding.c']
+    if leveldb:
+        native_sources.append(BINDING / 'native/leveldb_dependencies.c')
+    else:
         options.append('-DXL_KV_ROCKSDB')
     subprocess.run(['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-shared',
-                    *options, '-isystem', str(headers), str(BINDING / 'native/kv_binding.c'),
+                    *options, '-isystem', str(headers), *map(str, native_sources),
                     str(native / library.name), '-o', str(native / bridge)], check=True)
 
     files = {'src/database.xl.in': 'src/database.xl', 'examples/basic.xl.in': 'examples/basic.xl',
@@ -64,9 +67,12 @@ def main():
     methods = ''
     if leveldb:
         files.update({name: name for name in ('src/leveldb_advanced.xl', 'src/leveldb_admin.xl',
+                                               'src/leveldb_dependencies.xl', 'include/leveldb_dependencies_abi.h',
                                                'include/leveldb_advanced_abi.h', 'include/leveldb_admin_abi.h',
                                                'examples/snapshot.xl', 'test/leveldb_resources.xl',
-                                               'examples/maintenance.xl', 'test/leveldb_admin.xl')})
+                                               'examples/maintenance.xl', 'test/leveldb_admin.xl',
+                                               'examples/dependencies.xl', 'test/leveldb_providers.xl',
+                                               'test/leveldb_providers.h', 'test/leveldb_providers.cc')})
         methods = (BINDING / 'src/leveldb_methods.xl.in').read_text(encoding='utf-8').rstrip()
     for template, staged in files.items():
         path = destination / staged
@@ -96,11 +102,11 @@ def main():
     tests = ['test/boundaries.xl']
     links = [f'native/{bridge}']
     if leveldb:
-        sources.extend(('src/leveldb_advanced.xl', 'src/leveldb_admin.xl'))
-        tests.extend(('test/leveldb_resources.xl', 'test/leveldb_admin.xl'))
+        sources.extend(('src/leveldb_advanced.xl', 'src/leveldb_admin.xl', 'src/leveldb_dependencies.xl'))
+        tests.extend(('test/leveldb_resources.xl', 'test/leveldb_admin.xl', 'test/leveldb_providers.xl'))
         links.append(f'native/{library.name}')
     manifest = {
-        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.2.0' if leveldb else '2.0.0',
+        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.3.0' if leveldb else '2.0.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': sources,
                      'includeDirs': ['include'], 'xrtModules': []},

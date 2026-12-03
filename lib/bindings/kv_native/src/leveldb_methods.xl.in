@@ -1,7 +1,7 @@
 
     create(string path, OpenOptions options, bool syncWrite = false)
         _checkPath(path)
-        self.handle = _openedDatabase(_openConfigured(path, options.nativeHandle(), c_int(syncWrite)))
+        self.handle = _openedDatabase(_openConfigured(path, options.ownerHandle(), c_int(syncWrite)))
     end
 
     func put(bytes key, bytes value, WriteOptions options)

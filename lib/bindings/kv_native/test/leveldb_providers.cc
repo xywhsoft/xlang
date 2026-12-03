@@ -1,0 +1,163 @@
+#include "leveldb_providers.h"
+
+#include <leveldb/env.h>
+
+#include <algorithm>
+#include <atomic>
+#include <cstdlib>
+#include <cstring>
+#include <thread>
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
+
+// The pinned LevelDB 1.23 C API keeps this handle opaque. The matched native
+// test provider uses its definition from db/c.cc to supply an actual Logger.
+struct leveldb_logger_t {
+    leveldb::Logger *rep;
+};
+
+static std::atomic<int> comparisons{0};
+static std::atomic<int> filters_created{0};
+static std::atomic<int> filters_checked{0};
+static std::atomic<int> log_calls{0};
+static std::atomic<int> worker_calls{0};
+static std::atomic<int> comparators_destroyed{0};
+static std::atomic<int> filters_destroyed{0};
+static std::atomic<int> loggers_destroyed{0};
+static const std::thread::id caller = std::this_thread::get_id();
+
+static void record_worker()
+{
+    if (std::this_thread::get_id() != caller) ++worker_calls;
+}
+
+static int compare_reverse(void *, const char *left, size_t left_size,
+                           const char *right, size_t right_size)
+{
+    ++comparisons;
+    record_worker();
+    const size_t prefix = std::min(left_size, right_size);
+    const int result = prefix ? std::memcmp(left, right, prefix) : 0;
+    if (result != 0) return result < 0 ? 1 : -1;
+    return (left_size < right_size) - (left_size > right_size);
+}
+
+static const char *comparator_name(void *)
+{
+    return "xlang.test.reverse-bytes";
+}
+
+static void destroy_comparator(void *state)
+{
+    delete static_cast<int *>(state);
+    ++comparators_destroyed;
+}
+
+static char *allocate_filter(size_t size)
+{
+#ifdef _WIN32
+    // The matched Windows DLL imports UCRT's free. The fixture compiler's
+    // default CRT is independent, so allocate the transferred buffer in UCRT.
+    using Allocate = void *(*)(size_t);
+    static const Allocate allocate = [] {
+        HMODULE runtime = GetModuleHandleW(L"ucrtbase.dll");
+        FARPROC address = runtime ? GetProcAddress(runtime, "malloc") : nullptr;
+        if (!address) std::abort();
+        Allocate result;
+        static_assert(sizeof(result) == sizeof(address), "Windows function pointer size");
+        std::memcpy(&result, &address, sizeof(result));
+        return result;
+    }();
+    return static_cast<char *>(allocate(size));
+#else
+    return static_cast<char *>(std::malloc(size));
+#endif
+}
+
+static char *create_filter(void *, const char *const *keys, const size_t *lengths,
+                           int count, size_t *filter_size)
+{
+    ++filters_created;
+    record_worker();
+    if (count <= 0 || !keys || !lengths || (!keys[0] && lengths[0])) std::abort();
+    char *filter = allocate_filter(1);
+    if (!filter) std::abort();
+    filter[0] = 'Y';
+    *filter_size = 1;
+    return filter;
+}
+
+static uint8_t key_may_match(void *, const char *, size_t, const char *filter, size_t filter_size)
+{
+    ++filters_checked;
+    if (filter_size != 1 || filter[0] != 'Y') std::abort();
+    return 1;
+}
+
+static const char *filter_name(void *)
+{
+    return "xlang.test.matches-everything";
+}
+
+static void destroy_filter(void *state)
+{
+    delete static_cast<int *>(state);
+    ++filters_destroyed;
+}
+
+class CountingLogger final : public leveldb::Logger {
+public:
+    leveldb_logger_t handle{this};
+
+    void Logv(const char *, std::va_list) override
+    {
+        ++log_calls;
+        record_worker();
+    }
+};
+
+static void destroy_logger(void *state)
+{
+    delete static_cast<CountingLogger *>(state);
+    ++loggers_destroyed;
+}
+
+const XlLevelComparatorCallbacks *xl_leveldb_fixture_comparator()
+{
+    static const XlLevelComparatorCallbacks callbacks{
+        new int(0), destroy_comparator, compare_reverse, comparator_name
+    };
+    return &callbacks;
+}
+
+const XlLevelComparatorCallbacks *xl_leveldb_fixture_invalid_comparator()
+{
+    static const XlLevelComparatorCallbacks callbacks{};
+    return &callbacks;
+}
+
+const XlLevelFilterCallbacks *xl_leveldb_fixture_filter()
+{
+    static const XlLevelFilterCallbacks callbacks{
+        new int(0), destroy_filter, create_filter, key_may_match, filter_name
+    };
+    return &callbacks;
+}
+
+const XlLevelLoggerProvider *xl_leveldb_fixture_logger()
+{
+    static auto *logger = new CountingLogger();
+    static const XlLevelLoggerProvider provider{&logger->handle, logger, destroy_logger};
+    return &provider;
+}
+
+XlLevelProviderStats xl_leveldb_fixture_stats()
+{
+    return {comparisons.load(), filters_created.load(), filters_checked.load(), log_calls.load(),
+            worker_calls.load(), comparators_destroyed.load(), filters_destroyed.load(),
+            loggers_destroyed.load()};
+}

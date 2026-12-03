@@ -53,3 +53,35 @@ the original bytes after a batch replaces the current value. The example prints
 Run `xl run examples/maintenance.xl` with `XLANG_KV_PATH` set to a fresh directory.
 It configures the database, writes data, compacts its files, and queries a range
 estimate and statistics. It prints `leveldb maintenance ok`.
+
+## Open-time dependencies and native providers
+
+`Cache(capacity)`, `Environment()` and `FilterPolicy(bitsPerKey)` create a
+shareable LRU cache, a default environment handle and a Bloom filter. An explicit
+environment can report its upstream test directory with `testDirectory()).
+An `OpenOptions` instance retains each resource set on it. Every database keeps
+its own references to the selected resources at open. Replacing an option or
+closing the original handles and options leaves earlier databases usable.
+The retained objects are released after the last database reference, including
+references held by its iterators and snapshots.
+
+`Comparator(ComparatorProvider)`, `FilterPolicy(FilterProvider)` and
+`Logger(LoggerProvider)` accept native providers with the exact signatures in
+`include/leveldb_dependencies_abi.h`. The provider descriptor is read during
+construction. A successful construction takes ownership of its state, including
+the obligation to call its destructor exactly once. Keep the provider's native
+code loaded through that destructor. Comparators and filters must work on
+LevelDB's background threads. The comparator name and ordering must match when
+reopening the database. Filter output must be allocated with a C allocator
+compatible with the linked LevelDB's `free`. The logger provider supplies a
+valid `leveldb_logger_t*` from its matched native SDK. The LevelDB 1.23 C API
+offers the logger setter and leaves logger construction to a native provider.
+`setFilterPolicy()` and `setLogger()` clear those dependencies for future opens.
+Coordinate mutation or closing of shared options with calls that use them.
+
+Run `xl run examples/dependencies.xl` with `XLANG_KV_PATH` set to a fresh
+directory. It closes the resource handles and the open options, then uses
+the database and prints `leveldb dependencies ok`. Use
+`tools/check_leveldb_providers.py --cli <xl> --package-root <packages> --sdk-headers <1.23/include>`
+to build the matched C++ test provider and verify callback delivery and final
+release in JIT and standalone AOT.

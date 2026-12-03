@@ -1,0 +1,126 @@
+export extern "const XlLevelComparatorCallbacks*" class ComparatorProvider @header("leveldb_dependencies_abi.h") @lifetime("caller")
+    native point handle
+end
+
+export extern "const XlLevelFilterCallbacks*" class FilterProvider @header("leveldb_dependencies_abi.h") @lifetime("caller")
+    native point handle
+end
+
+export extern "const XlLevelLoggerProvider*" class LoggerProvider @header("leveldb_dependencies_abi.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_leveldb_cache_create" @header("leveldb_dependencies_abi.h") @no_raise func _cacheCreate(c_size capacity) as point
+extern "xl_leveldb_environment_default" @header("leveldb_dependencies_abi.h") @no_raise func _defaultEnvironment() as point
+extern "xl_leveldb_environment_test_directory" @header("leveldb_dependencies_abi.h") @no_raise func _environmentTestDirectory(point environment) as point
+extern "xl_leveldb_environment_free_directory" @header("leveldb_dependencies_abi.h") @no_raise func _freeEnvironmentDirectory(point directory)
+extern "xl_leveldb_bloom_filter" @header("leveldb_dependencies_abi.h") @no_raise func _bloomFilter(c_int bitsPerKey) as point
+extern "xl_leveldb_comparator" @header("leveldb_dependencies_abi.h") @no_raise @c_outputs(-1,1) func _comparatorCreate(ComparatorProvider provider) as (c_int,point)
+extern "xl_leveldb_filter_policy" @header("leveldb_dependencies_abi.h") @no_raise @c_outputs(-1,1) func _filterCreate(FilterProvider provider) as (c_int,point)
+extern "xl_leveldb_logger" @header("leveldb_dependencies_abi.h") @no_raise @c_outputs(-1,1) func _loggerCreate(LoggerProvider provider) as (c_int,point)
+extern "xl_leveldb_dependency_release" @header("leveldb_dependencies_abi.h") @no_raise func _dependencyRelease(point resource)
+
+extern "xl_leveldb_options_cache" @header("leveldb_dependencies_abi.h") @no_raise func _optionsCache(point options, point cache)
+extern "xl_leveldb_options_environment" @header("leveldb_dependencies_abi.h") @no_raise func _optionsEnvironment(point options, point environment)
+extern "xl_leveldb_options_comparator" @header("leveldb_dependencies_abi.h") @no_raise func _optionsComparator(point options, point comparator)
+extern "xl_leveldb_options_filter" @header("leveldb_dependencies_abi.h") @no_raise func _optionsFilter(point options, point filter)
+extern "xl_leveldb_options_logger" @header("leveldb_dependencies_abi.h") @no_raise func _optionsLogger(point options, point logger)
+
+class _LevelResource
+    private point handle
+
+    create(point handle)
+        try
+            self.handle = handle
+        catch error
+            _dependencyRelease(handle)
+            throw
+        end
+        if handle == null then throw RuntimeError "Unable to allocate LevelDB resource" end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        point resource = self.handle
+        self.handle = null
+        _dependencyRelease(resource)
+    end
+
+    func nativeHandle() as point
+        point resource = self.handle
+        if resource == null then throw RuntimeError "LevelDB resource is closed" end
+        return resource
+    end
+end
+
+export class Cache extends _LevelResource
+    create(c_size capacity)
+        base(_cacheCreate(capacity))
+    end
+end
+
+export class Environment extends _LevelResource
+    create()
+        base(_defaultEnvironment())
+    end
+
+    func testDirectory() as string?
+        point directory = _environmentTestDirectory(self.nativeHandle())
+        if directory == null then return null end
+        string path = ""
+        try
+            path = _errorText(directory)
+        finally
+            _freeEnvironmentDirectory(directory)
+        end
+        return path
+    end
+end
+
+func _newBloomFilter(c_int bitsPerKey) as point
+    if bitsPerKey < 0 then throw ValueError "LevelDB Bloom bits per key must be nonnegative" end
+    return _bloomFilter(bitsPerKey)
+end
+
+func _newFilter(FilterProvider provider) as point
+    auto status, filter = _filterCreate(provider)
+    if status < 0 then throw ValueError "Incomplete LevelDB filter provider" end
+    return filter
+end
+
+export class FilterPolicy extends _LevelResource
+    create(c_int bitsPerKey)
+        base(_newBloomFilter(bitsPerKey))
+    end
+
+    create(FilterProvider provider)
+        base(_newFilter(provider))
+    end
+end
+
+func _newComparator(ComparatorProvider provider) as point
+    auto status, comparator = _comparatorCreate(provider)
+    if status < 0 then throw ValueError "Incomplete LevelDB comparator provider" end
+    return comparator
+end
+
+export class Comparator extends _LevelResource
+    create(ComparatorProvider provider)
+        base(_newComparator(provider))
+    end
+end
+
+func _newLogger(LoggerProvider provider) as point
+    auto status, logger = _loggerCreate(provider)
+    if status < 0 then throw ValueError "Incomplete LevelDB logger provider" end
+    return logger
+end
+
+export class Logger extends _LevelResource
+    create(LoggerProvider provider)
+        base(_newLogger(provider))
+    end
+end

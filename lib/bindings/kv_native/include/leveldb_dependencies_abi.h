@@ -1,0 +1,60 @@
+#ifndef XLANG_LEVELDB_DEPENDENCIES_ABI_H
+#define XLANG_LEVELDB_DEPENDENCIES_ABI_H
+
+#include <leveldb/c.h>
+
+#ifdef XL_KV_API
+#define XL_LEVELDB_API XL_KV_API
+#else
+#define XL_LEVELDB_API
+#endif
+
+typedef struct XlLevelComparatorCallbacks {
+    void *state;
+    void (*destroy)(void *);
+    int (*compare)(void *, const char *, size_t, const char *, size_t);
+    const char *(*name)(void *);
+} XlLevelComparatorCallbacks;
+
+typedef struct XlLevelFilterCallbacks {
+    void *state;
+    void (*destroy)(void *);
+    char *(*create_filter)(void *, const char *const *, const size_t *, int, size_t *);
+    uint8_t (*key_may_match)(void *, const char *, size_t, const char *, size_t);
+    const char *(*name)(void *);
+} XlLevelFilterCallbacks;
+
+typedef struct XlLevelLoggerProvider {
+    leveldb_logger_t *logger;
+    void *state;
+    void (*destroy)(void *);
+} XlLevelLoggerProvider;
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+XL_LEVELDB_API void *xl_leveldb_options_owner_create(void);
+XL_LEVELDB_API void xl_leveldb_options_owner_destroy(void *options);
+XL_LEVELDB_API leveldb_options_t *xl_leveldb_options_owner_native(void *options);
+XL_LEVELDB_API void *xl_leveldb_open_with_dependencies(const char *path, void *options, int sync);
+XL_LEVELDB_API void *xl_leveldb_cache_create(size_t capacity);
+XL_LEVELDB_API void *xl_leveldb_environment_default(void);
+XL_LEVELDB_API void *xl_leveldb_environment_test_directory(void *environment);
+XL_LEVELDB_API void xl_leveldb_environment_free_directory(void *directory);
+XL_LEVELDB_API void *xl_leveldb_bloom_filter(int bits_per_key);
+XL_LEVELDB_API int xl_leveldb_comparator(const XlLevelComparatorCallbacks *callbacks, void **result);
+XL_LEVELDB_API int xl_leveldb_filter_policy(const XlLevelFilterCallbacks *callbacks, void **result);
+XL_LEVELDB_API int xl_leveldb_logger(const XlLevelLoggerProvider *provider, void **result);
+XL_LEVELDB_API void xl_leveldb_dependency_release(void *resource);
+XL_LEVELDB_API void xl_leveldb_options_cache(void *options, void *cache);
+XL_LEVELDB_API void xl_leveldb_options_environment(void *options, void *environment);
+XL_LEVELDB_API void xl_leveldb_options_comparator(void *options, void *comparator);
+XL_LEVELDB_API void xl_leveldb_options_filter(void *options, void *filter);
+XL_LEVELDB_API void xl_leveldb_options_logger(void *options, void *logger);
+
+#ifdef __cplusplus
+}
+#endif
+#undef XL_LEVELDB_API
+#endif

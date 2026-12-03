@@ -1,0 +1,218 @@
+#include "kv_binding.h"
+#include "leveldb_dependencies.h"
+
+#include <stdatomic.h>
+#include <stdlib.h>
+
+struct XlLevelDependency {
+    void *native;
+    void *state;
+    void (*destroy)(void *);
+    atomic_size_t references;
+};
+
+static XlLevelDependency *create_dependency(void (*destroy)(void *))
+{
+    XlLevelDependency *resource = calloc(1, sizeof(*resource));
+    if (resource) {
+        resource->destroy = destroy;
+        atomic_init(&resource->references, 1);
+    }
+    return resource;
+}
+
+static void retain_dependency(XlLevelDependency *resource)
+{
+    if (resource) atomic_fetch_add_explicit(&resource->references, 1, memory_order_relaxed);
+}
+
+void xl_leveldb_dependency_release(void *handle)
+{
+    XlLevelDependency *resource = handle;
+    if (!resource || atomic_fetch_sub_explicit(&resource->references, 1, memory_order_acq_rel) != 1)
+        return;
+    resource->destroy(resource->state);
+    free(resource);
+}
+
+void xl_level_dependencies_retain(const XlLevelDependencies *dependencies)
+{
+    for (size_t i = 0; i < XL_LEVEL_DEPENDENCY_COUNT; ++i)
+        retain_dependency(dependencies->items[i]);
+}
+
+void xl_level_dependencies_release(const XlLevelDependencies *dependencies)
+{
+    for (size_t i = 0; i < XL_LEVEL_DEPENDENCY_COUNT; ++i)
+        xl_leveldb_dependency_release(dependencies->items[i]);
+}
+
+void *xl_leveldb_options_owner_create(void)
+{
+    XlLevelOpenOptions *options = calloc(1, sizeof(*options));
+    if (!options) return NULL;
+    options->native = leveldb_options_create();
+    if (!options->native) {
+        free(options);
+        return NULL;
+    }
+    return options;
+}
+
+void xl_leveldb_options_owner_destroy(void *handle)
+{
+    XlLevelOpenOptions *options = handle;
+    if (!options) return;
+    leveldb_options_destroy(options->native);
+    xl_level_dependencies_release(&options->dependencies);
+    free(options);
+}
+
+leveldb_options_t *xl_leveldb_options_owner_native(void *handle)
+{
+    XlLevelOpenOptions *options = handle;
+    return options->native;
+}
+
+static XlLevelDependency *own_dependency(XlLevelDependency *resource, void *native)
+{
+    if (!native) {
+        free(resource);
+        return NULL;
+    }
+    resource->native = native;
+    resource->state = native;
+    return resource;
+}
+
+static void destroy_cache(void *cache)
+{
+    leveldb_cache_destroy(cache);
+}
+
+void *xl_leveldb_cache_create(size_t capacity)
+{
+    XlLevelDependency *cache = create_dependency(destroy_cache);
+    return cache ? own_dependency(cache, leveldb_cache_create_lru(capacity)) : NULL;
+}
+
+static void destroy_environment(void *environment)
+{
+    leveldb_env_destroy(environment);
+}
+
+void *xl_leveldb_environment_default(void)
+{
+    XlLevelDependency *environment = create_dependency(destroy_environment);
+    return environment ? own_dependency(environment, leveldb_create_default_env()) : NULL;
+}
+
+char *xl_level_environment_directory(void *handle)
+{
+    const XlLevelDependency *environment = handle;
+    return leveldb_env_get_test_directory(environment->native);
+}
+
+static void destroy_filter(void *filter)
+{
+    leveldb_filterpolicy_destroy(filter);
+}
+
+void *xl_leveldb_bloom_filter(int bits_per_key)
+{
+    XlLevelDependency *filter = create_dependency(destroy_filter);
+    return filter ? own_dependency(filter, leveldb_filterpolicy_create_bloom(bits_per_key)) : NULL;
+}
+
+static void destroy_comparator(void *comparator)
+{
+    leveldb_comparator_destroy(comparator);
+}
+
+int xl_leveldb_comparator(const XlLevelComparatorCallbacks *callbacks, void **result)
+{
+    *result = NULL;
+    if (!callbacks || !callbacks->destroy || !callbacks->compare || !callbacks->name) return -1;
+    XlLevelDependency *resource = create_dependency(destroy_comparator);
+    if (!resource) return 0;
+    *result = own_dependency(resource, leveldb_comparator_create(callbacks->state, callbacks->destroy,
+                                                                callbacks->compare, callbacks->name));
+    return *result != NULL;
+}
+
+int xl_leveldb_filter_policy(const XlLevelFilterCallbacks *callbacks, void **result)
+{
+    *result = NULL;
+    if (!callbacks || !callbacks->destroy || !callbacks->create_filter || !callbacks->key_may_match ||
+        !callbacks->name) return -1;
+    XlLevelDependency *resource = create_dependency(destroy_filter);
+    if (!resource) return 0;
+    *result = own_dependency(resource, leveldb_filterpolicy_create(callbacks->state, callbacks->destroy,
+                                                                  callbacks->create_filter,
+                                                                  callbacks->key_may_match, callbacks->name));
+    return *result != NULL;
+}
+
+int xl_leveldb_logger(const XlLevelLoggerProvider *provider, void **result)
+{
+    *result = NULL;
+    if (!provider || !provider->logger || !provider->destroy) return -1;
+    XlLevelDependency *logger = create_dependency(provider->destroy);
+    if (!logger) return 0;
+    logger->native = provider->logger;
+    logger->state = provider->state;
+    *result = logger;
+    return 1;
+}
+
+static void replace_dependency(XlLevelDependency **slot, XlLevelDependency *next)
+{
+    XlLevelDependency *previous = *slot;
+    *slot = next;
+    xl_leveldb_dependency_release(previous);
+}
+
+void xl_leveldb_options_cache(void *handle, void *resource)
+{
+    XlLevelOpenOptions *options = handle;
+    XlLevelDependency *cache = resource;
+    retain_dependency(cache);
+    leveldb_options_set_cache(options->native, cache->native);
+    replace_dependency(&options->dependencies.items[XL_LEVEL_CACHE], cache);
+}
+
+void xl_leveldb_options_environment(void *handle, void *resource)
+{
+    XlLevelOpenOptions *options = handle;
+    XlLevelDependency *environment = resource;
+    retain_dependency(environment);
+    leveldb_options_set_env(options->native, environment->native);
+    replace_dependency(&options->dependencies.items[XL_LEVEL_ENVIRONMENT], environment);
+}
+
+void xl_leveldb_options_comparator(void *handle, void *resource)
+{
+    XlLevelOpenOptions *options = handle;
+    XlLevelDependency *comparator = resource;
+    retain_dependency(comparator);
+    leveldb_options_set_comparator(options->native, comparator->native);
+    replace_dependency(&options->dependencies.items[XL_LEVEL_COMPARATOR], comparator);
+}
+
+void xl_leveldb_options_filter(void *handle, void *resource)
+{
+    XlLevelOpenOptions *options = handle;
+    XlLevelDependency *filter = resource;
+    retain_dependency(filter);
+    leveldb_options_set_filter_policy(options->native, filter ? filter->native : NULL);
+    replace_dependency(&options->dependencies.items[XL_LEVEL_FILTER], filter);
+}
+
+void xl_leveldb_options_logger(void *handle, void *resource)
+{
+    XlLevelOpenOptions *options = handle;
+    XlLevelDependency *logger = resource;
+    retain_dependency(logger);
+    leveldb_options_set_info_log(options->native, logger ? logger->native : NULL);
+    replace_dependency(&options->dependencies.items[XL_LEVEL_LOGGER], logger);
+}

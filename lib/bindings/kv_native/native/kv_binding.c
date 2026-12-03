@@ -16,6 +16,7 @@ typedef rocksdb_t Database;
 #else
 #include <leveldb/c.h>
 #include "../include/leveldb_admin_abi.h"
+#include "leveldb_dependencies.h"
 #define ENGINE(name) XL_KV_JOIN(leveldb_, name)
 typedef leveldb_t Database;
 #endif
@@ -35,6 +36,7 @@ typedef struct {
     XlKvStatus status;
 #ifndef XL_KV_ROCKSDB
     atomic_size_t references;
+    XlLevelDependencies dependencies;
 #endif
 } XlKvDatabase;
 
@@ -181,6 +183,9 @@ void XL_KV(close)(void *handle)
         return;
 #endif
     if (database->database) ENGINE(close)(database->database);
+#ifndef XL_KV_ROCKSDB
+    xl_level_dependencies_release(&database->dependencies);
+#endif
     if (database->read_options) ENGINE(readoptions_destroy)(database->read_options);
     if (database->write_options) ENGINE(writeoptions_destroy)(database->write_options);
     dispose_status(&database->status);
@@ -405,6 +410,42 @@ void XL_KV(free_copy)(void *data)
 void *XL_KV(open_configured)(const char *path, const leveldb_options_t *options, int sync)
 {
     return open_with_options(path, options, sync);
+}
+
+void *XL_KV(open_with_dependencies)(const char *path, void *handle, int sync)
+{
+    const XlLevelOpenOptions *options = handle;
+    XlLevelDependencies dependencies = options->dependencies;
+    xl_level_dependencies_retain(&dependencies);
+    XlKvDatabase *database = open_with_options(path, options->native, sync);
+    if (database && database->database)
+        database->dependencies = dependencies;
+    else
+        xl_level_dependencies_release(&dependencies);
+    return database;
+}
+
+void *XL_KV(environment_test_directory)(void *environment)
+{
+    char *directory = xl_level_environment_directory(environment);
+#ifdef _WIN32
+    if (!directory) return NULL;
+    UINT code_page = AreFileApisANSI() ? GetACP() : GetOEMCP();
+    char *utf8 = convert_text(directory, code_page, CP_UTF8);
+    leveldb_free(directory);
+    return utf8;
+#else
+    return directory;
+#endif
+}
+
+void XL_KV(environment_free_directory)(void *directory)
+{
+#ifdef _WIN32
+    free(directory);
+#else
+    leveldb_free(directory);
+#endif
 }
 
 void *XL_KV(get_with)(void *handle, void *read_options, const char *key, size_t key_size)

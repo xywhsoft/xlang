@@ -1,0 +1,76 @@
+import leveldb
+
+extern "XlLevelProviderStats" struct ProviderStats @header("leveldb_providers.h")
+    c_int comparisons
+    c_int filters_created
+    c_int filters_checked
+    c_int log_calls
+    c_int worker_calls
+    c_int comparators_destroyed
+    c_int filters_destroyed
+    c_int loggers_destroyed
+end
+
+extern "xl_leveldb_fixture_comparator" @header("leveldb_providers.h") @no_raise func comparatorProvider() as leveldb.ComparatorProvider
+extern "xl_leveldb_fixture_invalid_comparator" @header("leveldb_providers.h") @no_raise func invalidComparatorProvider() as leveldb.ComparatorProvider
+extern "xl_leveldb_fixture_filter" @header("leveldb_providers.h") @no_raise func filterProvider() as leveldb.FilterProvider
+extern "xl_leveldb_fixture_logger" @header("leveldb_providers.h") @no_raise func loggerProvider() as leveldb.LoggerProvider
+extern "xl_leveldb_fixture_stats" @header("leveldb_providers.h") @no_raise func providerStats() as ProviderStats
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+
+    bool incomplete = false
+    try
+        auto unused = leveldb.Comparator(invalidComparatorProvider())
+    catch ValueError error
+        incomplete = true
+    end
+    assert incomplete
+
+    auto options = leveldb.OpenOptions()
+    options.setCreateIfMissing(true)
+    auto comparator = leveldb.Comparator(comparatorProvider())
+    auto filter = leveldb.FilterPolicy(filterProvider())
+    auto logger = leveldb.Logger(loggerProvider())
+    options.setComparator(comparator)
+    options.setFilterPolicy(filter)
+    options.setLogger(logger)
+    auto first = leveldb.open(path, options)
+    auto second = leveldb.open(path + "-shared", options)
+    comparator.close()
+    filter.close()
+    logger.close()
+    options.setFilterPolicy()
+    options.setLogger()
+    options.close()
+    assert providerStats().comparators_destroyed == 0
+    assert providerStats().filters_destroyed == 0
+    assert providerStats().loggers_destroyed == 0
+
+    bytes upper = string.bytes("z\0last")
+    bytes lower = string.bytes("a\0first")
+    first.put(upper, b"upper")
+    first.put(lower, b"lower")
+    first.compact()
+    assert (first.get(upper) ?? b"") == b"upper"
+    assert (first.get(lower) ?? b"") == b"lower"
+    assert first.get(b"m") == null
+    auto cursor = first.iterator()
+    cursor.first()
+    assert cursor.valid() and cursor.key() == upper
+    first.close()
+    second.close()
+    assert providerStats().filters_destroyed == 0
+    cursor.next()
+    assert cursor.valid() and cursor.key() == lower
+    cursor.close()
+
+    auto stats = providerStats()
+    assert stats.comparisons > 0 and stats.filters_created > 0 and stats.filters_checked > 0
+    assert stats.log_calls > 0 and stats.worker_calls > 0
+    assert stats.comparators_destroyed == 1 and stats.filters_destroyed == 1 and stats.loggers_destroyed == 1
+    println("leveldb native providers ok")
+    return 0
+end
