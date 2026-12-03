@@ -64,6 +64,11 @@ typedef struct xls_ir_memo_build {
 #ifdef XLS_NATIVE_IR_DERIVED_PHASES
     int derivedRawClean,derivedReady,derivedAttempted;
 #endif
+    xstrbuf typeScratch;
+#ifdef XLS_NATIVE_IR_STABLE_SIBLINGS
+    const XL6_IrType* typeScratchItems;
+    size_t typeScratchCount,typeScratchNext;
+#endif
 } xls_ir_memo_build;
 static _Thread_local xls_ir_memo_build* xlsActiveIrMemo;
 #if XLS_EXPERIMENTAL_IR_FUNCTION_EXITS
@@ -174,6 +179,14 @@ static int xlsIrMemoTypes(const XL6_IrTypePool* pool,xstrbuf* key,size_t limit)
            (t->returnCount && !xlsIrMemoData(key,t->returns,t->returnCount*sizeof(*t->returns),limit)))return 0;
     }
     return 1;
+}
+/* Outside the proved sibling fast path, always encode the current interner
+ * state, even when the number of types has stayed the same. */
+static int xlsIrMemoTypeScratch(const XL6_IrTypePool* pool,xstrbuf* scratch,size_t limit)
+{
+    if(scratch->Capacity>limit)xrtStrBufFree(scratch);
+    scratch->Size=0;
+    return xlsIrMemoTypes(pool,scratch,limit);
 }
 #ifdef XLS_NATIVE_FINAL_INTEROP
 /* Every current sparse foreign table is named here and checked against the
@@ -719,6 +732,16 @@ static XL6_IrNodeId xlsIrBuildAstNodeCached(XL6_IrModule* module,const XL6_AstNo
     const XL6_AstNode* parent,size_t childIndex,XL6_DiagList* diags,int* okay)
 {
     xls_ir_memo_build* build=xlsActiveIrMemo;
+    int stableTypes=0;
+#ifdef XLS_NATIVE_IR_STABLE_SIBLINGS
+    if(build){
+        stableTypes=build->module==module && build->typeScratchNext && build->typeScratchNext==childIndex &&
+            build->typeScratchItems==module->types.items && build->typeScratchCount==module->types.count;
+        /* Every other call, including an original subtree build, consumes
+         * the proof. Only a successful restore opens it for the next child. */
+        build->typeScratchNext=0;
+    }
+#endif
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
     if(source==root && !parent)xlsIrCapacityForest(build,module,source,parent);
 #endif
@@ -730,7 +753,7 @@ static XL6_IrNodeId xlsIrBuildAstNodeCached(XL6_IrModule* module,const XL6_AstNo
 #if XLS_EXPERIMENTAL_IR_FUNCTION_EXITS
     size_t functionStart=module->nodeCount;
 #endif
-    xstrbuf key={0},types={0};XL6_IrNodeId result=0;
+    xstrbuf key={0};xstrbuf* types=&build->typeScratch;XL6_IrNodeId result=0;
     xls_lexical_symbols symbols={0};
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
 #ifdef XLS_NATIVE_IR_DERIVED_PHASES
@@ -742,14 +765,16 @@ static XL6_IrNodeId xlsIrBuildAstNodeCached(XL6_IrModule* module,const XL6_AstNo
     xls_ir_input_key inputKey={0};
     int usable=limit>sizeof(xls_ir_unit) && xlsLexicalSymbolsBuild(&symbols,source,XLS_LEXICAL_SYMBOL_BYTES) &&
         xlsIrInputKeyBegin(&inputKey,build,source,childIndex,old,oldSlot,&symbols,&key) &&
-        key.Capacity<limit && xlsIrMemoTypes(&module->types,&types,limit-key.Capacity);
+        key.Capacity<limit;
 #else
     int usable=limit>sizeof(xls_ir_unit) && xlsLexicalSymbolsBuild(&symbols,source,XLS_LEXICAL_SYMBOL_BYTES) &&
-        xlsFrontendIrAstKeyEntities(&key,source,&symbols,build->memo->entities) && key.Capacity<limit && xlsIrMemoTypes(&module->types,&types,limit-key.Capacity);
+        xlsFrontendIrAstKeyEntities(&key,source,&symbols,build->memo->entities) && key.Capacity<limit;
     uint64_t identity=xlsEntityViewSymbol(build->memo->entities,source->semanticDeclaredSymbolId);
     const xls_ir_unit* old=xlsIrPreviousFunction(build,identity,childIndex);
 #endif
-    if(usable && old && old->bytes<=limit && xlsIrMemoEqual(&old->key,&key) && xlsIrMemoEqual(&old->types,&types)){
+    if(usable && !(stableTypes && types->Capacity<=limit-key.Capacity))
+        usable=xlsIrMemoTypeScratch(&module->types,types,limit-key.Capacity);
+    if(usable && old && old->bytes<=limit && xlsIrMemoEqual(&old->key,&key) && xlsIrMemoEqual(&old->types,types)){
         result=xlsIrMemoRestore(old,module,source,&symbols,build->memo->entities);
         if(result){
             *(xls_ir_unit**)xrtArrayGet(&build->memo->entries,childIndex)=xlsIrUnitRetain((xls_ir_unit*)old);
@@ -764,7 +789,15 @@ static XL6_IrNodeId xlsIrBuildAstNodeCached(XL6_IrModule* module,const XL6_AstNo
             xlsIrInputKeyPublish(&inputKey,build,childIndex,&symbols);
             xlsIrInputKeyEnd(&inputKey,build,&key);
 #endif
-            xrtStrBufFree(&key);xrtStrBufFree(&types);xlsLexicalSymbolsClear(&symbols);return result;
+#if defined(XLS_NATIVE_IR_STABLE_SIBLINGS) && !XLS_EXPERIMENTAL_IR_FUNCTION_EXITS
+            /* Restore publishes nodes, children and symbol bindings. It
+             * leaves the pool intact. The qualified parent loop can only
+             * set the restored node's parent before its next child call. */
+            build->typeScratchItems=module->types.items;
+            build->typeScratchCount=module->types.count;
+            build->typeScratchNext=childIndex+1;
+#endif
+            xrtStrBufFree(&key);xlsLexicalSymbolsClear(&symbols);return result;
         }
     }
     ++build->work.checked;
@@ -777,7 +810,7 @@ static XL6_IrNodeId xlsIrBuildAstNodeCached(XL6_IrModule* module,const XL6_AstNo
     xls_ir_unit* unit=usable ? xrtCalloc(1,sizeof(*unit)) : NULL;
     xls_ir_capture capture={.unit=unit,.symbols=&symbols,.entities=build->memo->entities};
     if(unit){
-        xrtAtomic32Init(&unit->references,1);unit->key=key;unit->types=types;key=(xstrbuf){0};types=(xstrbuf){0};
+        xrtAtomic32Init(&unit->references,1);unit->key=key;unit->types=*types;key=(xstrbuf){0};*types=(xstrbuf){0};
         unit->startNode=module->nodeCount;unit->startChild=module->childCount;unit->identity=identity;
         capture.okay=xrtArrayInit(&unit->dependencies,sizeof(xls_ir_dependency)) && xrtArrayInit(&unit->writes,sizeof(xls_ir_write)) &&
             xrtMapInit(&capture.dependencies,sizeof(size_t)) && xrtMapInit(&capture.writes,sizeof(size_t)) &&
@@ -786,9 +819,8 @@ static XL6_IrNodeId xlsIrBuildAstNodeCached(XL6_IrModule* module,const XL6_AstNo
     }
     result=xlsIrBuildAstNodeOriginal(module,root,source,parent,childIndex,diags,okay);build->capture=NULL;
     if(unit){
-        xstrbuf after={0};
         if(result && *okay && (!diags || !diags->count) && capture.okay && !xlsFrontendCancelObserved() &&
-           xlsIrMemoTypes(&module->types,&after,limit) && xlsIrMemoEqual(&unit->types,&after) && xlsIrMemoCapture(&capture,module,limit)){
+           xlsIrMemoTypeScratch(&module->types,types,limit) && xlsIrMemoEqual(&unit->types,types) && xlsIrMemoCapture(&capture,module,limit)){
             *(xls_ir_unit**)xrtArrayGet(&build->memo->entries,childIndex)=unit;build->memo->bytes+=unit->bytes;++build->work.captured;unit=NULL;
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
 #ifdef XLS_NATIVE_IR_DERIVED_PHASES
@@ -797,7 +829,7 @@ static XL6_IrNodeId xlsIrBuildAstNodeCached(XL6_IrModule* module,const XL6_AstNo
             xlsIrInputKeyPublish(&inputKey,build,childIndex,&symbols);
 #endif
         }else ++build->work.declined;
-        xrtStrBufFree(&after);xrtMapUnit(&capture.dependencies);xrtMapUnit(&capture.writes);xrtMapUnit(&capture.globals);xlsIrUnitRelease(unit);
+        xrtMapUnit(&capture.dependencies);xrtMapUnit(&capture.writes);xrtMapUnit(&capture.globals);xlsIrUnitRelease(unit);
     }else ++build->work.declined;
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
     xlsIrInputKeyEnd(&inputKey,build,&key);
@@ -805,7 +837,7 @@ static XL6_IrNodeId xlsIrBuildAstNodeCached(XL6_IrModule* module,const XL6_AstNo
 #if XLS_EXPERIMENTAL_IR_FUNCTION_EXITS
     if(result && *okay && (!diags || !diags->count))xlsFnExitRecord(build,childIndex,functionStart,&symbols);
 #endif
-    xrtStrBufFree(&key);xrtStrBufFree(&types);xlsLexicalSymbolsClear(&symbols);return result;
+    xrtStrBufFree(&key);xlsLexicalSymbolsClear(&symbols);return result;
 }
 static XL6_IrNodeId xl6IrBuildAstNode(XL6_IrModule* module,const XL6_AstNode* root,const XL6_AstNode* source,
     const XL6_AstNode* parent,size_t childIndex,XL6_DiagList* diags,int* okay)
@@ -864,6 +896,7 @@ int xlsFrontendIrBuildMemo(XL6_IrModule* module,const XL6_AstNode* root,XL6_Diag
     }
     xlsActiveIrMemo=&build;int accepted=xl6IrBuildModuleFromAst(module,root,diags);xlsActiveIrMemo=build.previous;
     xrtArrayUnit(&build.functions);
+    xrtStrBufFree(&build.typeScratch);
     build.work.bytes=memo->bytes;if(work)*work=build.work;
 #ifdef XLS_NATIVE_FINAL_INTEROP
     if(!xlsFinalIrTablesEmpty(module)){xlsFrontendIrMemoDestroy(memo);memo=NULL;if(work)++work->declined;}

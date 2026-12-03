@@ -1,0 +1,201 @@
+{
+  "schemaVersion": 1,
+  "stage": "native-ir-sibling-type-snapshot",
+  "serverVersion": "0.136",
+  "releaseStatus": "performance-pending",
+  "source": {
+    "ide/src/analysis/frontend_ir_memo.inc": "b16514a6bd35a5c869477906d09df4592fcf7a8b970279606072813337494124",
+    "ide/tools/native_ir_memo_overlay.py": "5c6829e41d622b106b4ef189b294a63c92e8ba225db782fa6fe65b8568f3ec19"
+  },
+  "windows": {
+    "build": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0221-ir-type-sibling-v2-windows-20261204\\receipt.json",
+      "sha256": "d71708f2892108ddd24c377a626bd64493d76371e28551cd1c0b10d7bb03144f"
+    },
+    "protocol": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0221-ir-type-sibling-v2-windows-20261204\\protocol\\receipt.json",
+      "sha256": "73171855fc3815019d8dd3aecc71f3c75465b7cdd20dcd637065938f81db749a"
+    },
+    "binary": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0221-ir-type-sibling-v2-windows-20261204\\xlang-ls.exe",
+      "sha256": "6b5655829d65dd5e118311ac97cffdf818d342d228765efeff8dfacdd58a8b30"
+    },
+    "nativeChecks": {
+      "analysis_ir_memo_test": 941,
+      "analysis_ir_persistent_test": 7100,
+      "analysis_ir_topology_test": 1785
+    },
+    "protocolSuites": [
+      "ir_node_view",
+      "module_semantics",
+      "native_analysis",
+      "automatic_diagnostics",
+      "frontend_cancel",
+      "imported_cursor_syntax",
+      "incremental"
+    ],
+    "generatedUnitSha256": "e39073134722940e3ecb14fb8cb1f3ec78a461e180828216e6b9c5ee4e874830"
+  },
+  "linux": {
+    "build": {
+      "path": "\\\\wsl.localhost\\Ubuntu\\var\\tmp\\xlang-lsp-0221-ir-type-sibling-v2\\receipt.json",
+      "sha256": "5f6920dcedb3c9d84a710ddc961242dd146e2c87c096807ae9e98ef504128069"
+    },
+    "protocol": {
+      "path": "\\\\wsl.localhost\\Ubuntu\\var\\tmp\\xlang-lsp-0221-ir-type-sibling-v2\\protocol\\receipt.json",
+      "sha256": "d57b2b17143a70bee5a012d09149f8a9b314daf519999ea0e65155352f60178b"
+    },
+    "binary": {
+      "path": "\\\\wsl.localhost\\Ubuntu\\var\\tmp\\xlang-lsp-0221-ir-type-sibling-v2\\xlang-ls",
+      "sha256": "0100e131d33848c25be24708cdd75df382b5856a79c358f5dde76739dbd953dc"
+    },
+    "nativeChecks": {
+      "analysis_ir_memo_test": 941,
+      "analysis_ir_persistent_test": 7100,
+      "analysis_ir_topology_test": 1765
+    },
+    "protocolSuites": [
+      "ir_node_view",
+      "module_semantics",
+      "native_analysis",
+      "automatic_diagnostics",
+      "frontend_cancel",
+      "imported_cursor_syntax",
+      "incremental"
+    ],
+    "generatedUnitSha256": "e39073134722940e3ecb14fb8cb1f3ec78a461e180828216e6b9c5ee4e874830"
+  },
+  "irTrace": {
+    "path": "F:\\CodexTestData\\xlang-lsp-0219-declaration-phases-20261204\\windows-phase-results-retry\\result.json",
+    "sha256": "ecdfa36f2e2f58b6ec01283e1437d4cc0c968289d64e4cb182a58295a764c66b",
+    "samples": 6,
+    "firstEditIrMedianMs": 324.81235,
+    "slowFirstEditIrMs": 1044.8223,
+    "firstEditIrMedianCycles": 1004989685.0,
+    "slowFirstEditIrCycles": 897269765
+  },
+  "scratchOnlyGrowth": {
+    "path": "F:\\CodexTestData\\xlang-lsp-0220-ir-type-scratch-windows-20261204\\growth-probe\\receipt.json",
+    "sha256": "3ec9edba4f4fd2886360c1537bbb25fd8b45d3bd4b6c01510d912403e8d9cb6b",
+    "firstEdit": {
+      "baseline": [
+        10343
+      ],
+      "candidate": [
+        7773
+      ]
+    }
+  },
+  "scratchOnlyPerformance": {
+    "path": "F:\\CodexTestData\\xlang-lsp-0220-ir-type-scratch-windows-20261204\\declaration-performance\\benchmark\\result.json",
+    "sha256": "dd50dd1963f30e9571b89381f3fe2ee1c7e2908847371be85dd45d5e0788809d",
+    "failedGates": 3
+  },
+  "byteExactSiblings": {
+    "path": "\\\\wsl.localhost\\Ubuntu\\var\\tmp\\xlang-lsp-0221-ir-type-sibling-v2\\audit\\receipt.json",
+    "sha256": "686fa9a6b3e7ce5c9de21cc535afd3346b5a91a96419ff5b5c3320d3e36865ac",
+    "usesPerGeneration": [
+      0,
+      510,
+      510
+    ],
+    "work": [
+      {
+        "generation": 0,
+        "irFragmentsReused": 0,
+        "nodes": 18,
+        "byteExactSiblingUses": 0
+      },
+      {
+        "generation": 1,
+        "irFragmentsReused": 510,
+        "nodes": 97843,
+        "byteExactSiblingUses": 510
+      },
+      {
+        "generation": 2,
+        "irFragmentsReused": 510,
+        "nodes": 4793,
+        "byteExactSiblingUses": 510
+      }
+    ]
+  },
+  "windowsDeclarationTiming": {
+    "path": "F:\\CodexTestData\\xlang-lsp-0221-ir-type-sibling-v2-windows-20261204\\declaration-performance\\benchmark\\result.json",
+    "sha256": "0d3dfcdfdb707730bf0c771f9732c5e52414b2ac04746bac8c1557612b9765ec",
+    "status": "failed",
+    "queries": 0,
+    "requiredGiB": 5,
+    "availablePhysicalBytes": 6570151936,
+    "availableCommitBytes": 3890466816
+  },
+  "linuxDeclarationTiming": {
+    "path": "\\\\wsl.localhost\\Ubuntu\\var\\tmp\\xlang-lsp-0221-ir-type-sibling-v2\\declaration-performance\\result.json",
+    "sha256": "71916c1c93368e4b2d01fa9667bcc8882ec9f09e3394c2cefb270b8a57cc231a",
+    "status": "completed-diagnostic",
+    "comparison": {
+      "cold": {
+        "baseline": {
+          "n": 6,
+          "wireP50": 3013.3057675,
+          "wireP95": 5118.567575,
+          "cpuP50": 3010.0
+        },
+        "candidate": {
+          "n": 6,
+          "wireP50": 2457.7887474999998,
+          "wireP95": 4422.449809,
+          "cpuP50": 2435.0
+        }
+      },
+      "first": {
+        "baseline": {
+          "n": 6,
+          "wireP50": 1206.0636925,
+          "wireP95": 2300.842789,
+          "cpuP50": 1205.0
+        },
+        "candidate": {
+          "n": 6,
+          "wireP50": 1256.782778,
+          "wireP95": 2071.195624,
+          "cpuP50": 1255.0
+        }
+      },
+      "hot": {
+        "baseline": {
+          "n": 72,
+          "wireP50": 1069.6580595,
+          "wireP95": 1616.67926,
+          "cpuP50": 1065.0
+        },
+        "candidate": {
+          "n": 72,
+          "wireP50": 651.143309,
+          "wireP95": 1244.591089,
+          "cpuP50": 645.0
+        }
+      },
+      "exact": {
+        "baseline": {
+          "n": 6,
+          "wireP50": 1.3393000000000002,
+          "wireP95": 13.641301,
+          "cpuP50": 0.0
+        },
+        "candidate": {
+          "n": 6,
+          "wireP50": 1.5457999999999998,
+          "wireP95": 2.4717,
+          "cpuP50": 0.0
+        }
+      }
+    },
+    "requests": 180
+  },
+  "scope": [
+    "Both images relink only the native IR translation unit into the pinned 0.136 component artifacts.",
+    "The paired IDE and matched release runtime for the final candidate require full validation and timing.",
+    "The Linux WSL diagnostic uses a pinned local-filesystem runtime and one synthetic fixture."
+  ]
+}

@@ -6,6 +6,36 @@ all original type/name/layout/call/ownership rules still execute on misses.
 """
 from __future__ import annotations
 
+_RAW_CHILD_DISPATCH = """    for ( i = 0; children != NULL && i < sourceChildCount; ++i ) {
+        children[i] = xl6IrBuildAstNode(module, root, source->children[i], source, i, diags, ok);
+        if ( children[i] != XL6_IR_NODE_INVALID ) {
+            XL6_IrNode* child = (XL6_IrNode*)xl6IrNodeGet(module, children[i]);
+            if ( child != NULL ) child->parent = id;
+        }
+        if ( source->children[i] != NULL && children[i] == XL6_IR_NODE_INVALID ) *ok = 0;
+    }
+"""
+_RAW_NODE_GET = """const XL6_IrNode* xl6IrNodeGet(const XL6_IrModule* module, XL6_IrNodeId nodeId)
+{
+    size_t index;
+
+    if ( module == NULL || nodeId == XL6_IR_NODE_INVALID ) {
+        return NULL;
+    }
+    index = (size_t)nodeId - 1;
+    return index < module->nodeCount ? &module->nodes[index] : NULL;
+}
+"""
+
+
+def _stable_sibling_dispatch(body: str, source: str) -> bool:
+    guarded = _RAW_CHILD_DISPATCH.replace(
+        '        children[i] =',
+        '        if(xlsFrontendCancelObserved()){*ok=0;break;}\n        children[i] =',
+        1,
+    )
+    return body.count(_RAW_CHILD_DISPATCH) + body.count(guarded) == 1 and source.count(_RAW_NODE_GET) == 1
+
 
 def derive(source: str, *, current=False) -> str:
     old = 'void xl6IrModuleFree(XL6_IrModule* module)'
@@ -52,4 +82,7 @@ def derive(source: str, *, current=False) -> str:
         if body.count(old) != 11:
             raise ValueError('raw IR source line reads changed; audit')
         body = body.replace(old, 'xlsIrSourceLine(source)')
-    return source[:start] + '#include "analysis/frontend_ir_memo.inc"\n' + body + source[end:]
+    # The optional cancel check only reads the latched flag. Between direct
+    # sibling calls the loop sets the child's parent and propagates failure.
+    stable = '#define XLS_NATIVE_IR_STABLE_SIBLINGS 1\n' if _stable_sibling_dispatch(body, source) else ''
+    return source[:start] + stable + '#include "analysis/frontend_ir_memo.inc"\n' + body + source[end:]
