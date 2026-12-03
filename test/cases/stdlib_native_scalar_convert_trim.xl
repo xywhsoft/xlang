@@ -1,0 +1,2 @@
+// math.ldexp converts its exponent to a checked C int before calling C.
+println(math.ldexp(0.5, 2), c_int(-17), c_float(0.1))

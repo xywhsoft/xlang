@@ -76,6 +76,13 @@ $cases = @(
         ExpectedOutput = "0.1 0.10000000149011612 -inf`n"
     },
     @{
+        Name = "native_scalar_convert"
+        Source = "test\cases\stdlib_native_scalar_convert_trim.xl"
+        Required = @("XRUNTIME_MODULE_RUNTIME_CONVERT")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_VALUE_CONVERT", "XRUNTIME_MODULE_TYPED_")
+        ExpectedOutput = "2.0 -17 0.10000000149011612`n"
+    },
+    @{
         Name = "json_valid"
         Source = "test\cases\stdlib_json_valid_trim.xl"
         Required = @("XRT_MODULE_JSON_SCAN")
