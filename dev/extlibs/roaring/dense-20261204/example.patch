@@ -1,0 +1,15 @@
+diff --git a/roaring.xl b/roaring.xl
+--- a/roaring.xl
++++ b/roaring.xl
+@@ -32,0 +33,11 @@ func main(...) as int
++    // 两边都是密集桶，交集刚好回到有序数组的上限。
++    auto leftDense = roaring.create()
++    auto rightDense = roaring.create()
++    for i in range(8192)
++        leftDense.add(i)
++        rightDense.add(4096 + i)
++    end
++    println("dense union:", leftDense.unionWith(rightDense).count)
++    println("dense intersection:", leftDense.intersectWith(rightDense).count)
++    println("dense difference:", leftDense.differenceWith(rightDense).count)
++

@@ -1,0 +1,122 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "roaring",
+  "sourceBase": "71e708118464254d7808734c73e18cc9f4f4f0c4",
+  "status": "M",
+  "blockers": [
+    "M2: top_level AOT run exits 1 on both platforms; local control passes"
+  ],
+  "publicApiOrAbiChanged": false,
+  "mainlineModified": false,
+  "externalPublishPerformed": false,
+  "installedOn": [
+    "win_x64"
+  ],
+  "linuxDisposition": "isolated candidate, not installed",
+  "allocations": [
+    {
+      "op": 0,
+      "prior": 12,
+      "current": 3,
+      "rounds": 256,
+      "priorMedian": 0.047,
+      "currentMedian": 0.002
+    },
+    {
+      "op": 1,
+      "prior": 11,
+      "current": 3,
+      "rounds": 256,
+      "priorMedian": 0.027,
+      "currentMedian": 0.004
+    },
+    {
+      "op": 2,
+      "prior": 11,
+      "current": 3,
+      "rounds": 256,
+      "priorMedian": 0.031,
+      "currentMedian": 0.004
+    }
+  ],
+  "benchmark": {
+    "path": "F:/xlang-validation/roaring-dense-20261204/benchmark.windows.json",
+    "bytes": 4828,
+    "sha256": "6b35d9cac83a25a648263ce31e2972a4649bc62591a2be9eea05d540a28c9ef7"
+  },
+  "baselineNegative": {
+    "path": "F:/xlang-validation/roaring-dense-20261204/red.log",
+    "bytes": 131,
+    "sha256": "3f5b43b15fbf9702d685f0b111b53f4a3f83698e3424904ad58d8a5e702b0ae0"
+  },
+  "windows": {
+    "checks": 27,
+    "matches": 26,
+    "ordinaryAot": 5,
+    "inputs": 2091,
+    "report": {
+      "path": "F:\\xlang-validation\\roaring-dense-20261204\\windows\\build\\test\\roaring-gate-g8q672l6\\results.json",
+      "bytes": 849489,
+      "sha256": "3a163df95c7491ee9ee741ebffeb37f4dae3050488cf3a5f660cbe938b87f2be"
+    }
+  },
+  "linux": {
+    "checks": 27,
+    "matches": 26,
+    "ordinaryAot": 5,
+    "inputs": 2091,
+    "report": {
+      "path": "F:/xlang-validation/roaring-dense-20261204/linux.results.json",
+      "bytes": 734654,
+      "sha256": "d197d9e997682db9f1896bceedb84942348cacbb034732b4584949b9fcf283df"
+    },
+    "logs": {
+      "path": "F:/xlang-validation/roaring-dense-20261204/linux.logs.tar.gz",
+      "bytes": 203432,
+      "sha256": "9dfa3c09922e9718cb5a8bcd88f07de4e21987acbca60f17817d5d67a2da4c1a"
+    },
+    "sanitizer": [
+      "ASan",
+      "UBSan",
+      "leak detection"
+    ]
+  },
+  "patch": {
+    "path": "dev\\extlibs\\roaring\\dense-20261204\\package.patch",
+    "bytes": 28137,
+    "sha256": "6f1c1c4ea50bb2441d3138995454413857fe3e50e842127104f0eea0c9b2c027"
+  },
+  "examplePatch": {
+    "path": "dev/extlibs/roaring/dense-20261204/example.patch",
+    "bytes": 599,
+    "sha256": "c34b2f659e18be93a6bbe97c5edf593e4dd67d59bcd16c22ca7329084954ac35"
+  },
+  "archive": {
+    "path": "F:/xlang-validation/roaring-dense-20261204/roaring-dense-source-c9f4f295.zip",
+    "bytes": 27892,
+    "sha256": "cc65d1676067b2c2cd94360b183bd18116c24bec1ae0bed23da12a54086998c8"
+  },
+  "website": {
+    "path": "F:/xlang-validation/roaring-dense-20261204/site-c9f4f295/extlibs/roaring.html",
+    "bytes": 4117,
+    "sha256": "2022934ef8ff9fb200903826fc252e2ee5b834fdd2d8888ec980163749ab491c"
+  },
+  "installedExamples": [
+    {
+      "path": "F:/xlang-validation/roaring-dense-20261204/installed-roaring.xl.out",
+      "bytes": 262,
+      "sha256": "fee2e61e9387bb2f69f677183cf87318430f89699309aeef0c9c26ed90a8c8dc"
+    },
+    {
+      "path": "F:/xlang-validation/roaring-dense-20261204/installed-roaring.c.out",
+      "bytes": 262,
+      "sha256": "fee2e61e9387bb2f69f677183cf87318430f89699309aeef0c9c26ed90a8c8dc"
+    }
+  ],
+  "packageTree": {
+    "path": "F:/xlang-validation/roaring-dense-20261204/package-tree.sha256",
+    "bytes": 1539,
+    "sha256": "174d481a3d9e0a39d20c2b4654453c1574d70ea8b471f8df8b6d69a36ab0be0f"
+  }
+}

@@ -1,0 +1,600 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -21,0 +22 @@
++    <p>位图桶的并、交、差直接按 64 位字计算，再生成最终有序数组或位图。4096 与 4097 个元素仍分别使用数组与位图。双语范例包括密集桶和刚好降为有序数组的交集。</p>
+diff --git a/examples/roaring.c b/examples/roaring.c
+--- a/examples/roaring.c
++++ b/examples/roaring.c
+@@ -13,0 +14,22 @@
++static bool dense_example(void) {
++    void *left = xroaring_create(), *right = xroaring_create(), *result = xroaring_create();
++    bool ok = false;
++    if (!left || !right || !result) goto done;
++    /* 两边都升级为位图；交集刚好落到有序数组的上限。 */
++    for (int i = 0; i < 8192; ++i) {
++        if (!xroaring_add(left, i) || !xroaring_add(right, 4096 + i)) goto done;
++    }
++    if (!xroaring_combine_into(result, left, right, 0)) goto done;
++    printf("dense union: %lld\n", (long long)xroaring_count(result));
++    if (!xroaring_combine_into(result, left, right, 1)) goto done;
++    printf("dense intersection: %lld\n", (long long)xroaring_count(result));
++    if (!xroaring_combine_into(result, left, right, 2)) goto done;
++    printf("dense difference: %lld\n", (long long)xroaring_count(result));
++    ok = true;
++done:
++    xroaring_destroy(result);
++    xroaring_destroy(right);
++    xroaring_destroy(left);
++    return ok;
++}
++
+@@ -77 +98,0 @@ int main(void) {
+-    puts("roaring example: PASS");
+@@ -78,0 +100,2 @@ int main(void) {
++    if (!dense_example()) return 1;
++    puts("roaring example: PASS");
+diff --git a/examples/roaring.expected.txt b/examples/roaring.expected.txt
+new file mode 100644
+--- /dev/null
++++ b/examples/roaring.expected.txt
+@@ -0,0 +1,14 @@
++count: 4
++contains 20: true
++contains 25: false
++min: 10
++max: 1000000
++after remove 20, count: 3
++ordered: 10 30 1000000
++union count: 4
++intersection count: 1
++difference count: 2
++dense union: 12288
++dense intersection: 4096
++dense difference: 4096
++roaring example: PASS
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,16 @@
++## 密集桶集合运算
++
++两个位图桶直接按 64 位字做并、交、差，先计算结果数量，再一次分配最终
++的有序数组或位图；单侧已有位图直接复制。4096 元素仍为数组，4097 起为
++位图，空桶不存储。稀疏和混合桶沿用既有归并。结果完整构造后才替换目标，
++因此输入/输出别名及分配失败回滚不受影响，公开接口不变。
++
++当前门禁需要 GCC 与 Python 3.11+。从仓库根运行
++`release/win_x64/extlibs/roaring/test/check.ps1` 或
++`bash release/linux_x64/extlibs/roaring/test/check.sh`；报告保存在
++`build/test/roaring-gate-*/results.json`。全局 AOT 正例仍必须退出 0，
++原主线 M2 不因新优化成功而关闭，两种生命周期对照均会运行并记录。
++
++C 与 XLang 范例新增 8192 元素密集桶的并、交、差，输出相同；固定输出
++见 `examples/roaring.expected.txt`。
++
+diff --git a/roaring_native.c b/roaring_native.c
+--- a/roaring_native.c
++++ b/roaring_native.c
+@@ -64,3 +64 @@ static size_t xr_array_index(const XRContainer *bucket, uint16_t value, int *fou
+-static int xr_create_bucket(XRBitmap *set, size_t position, uint16_t key) {
+-    uint16_t *values = xrtMalloc(16u * sizeof(*values));
+-    if (values == NULL) return 0;
++static int xr_reserve_bucket(XRBitmap *set) {
+@@ -71 +68,0 @@ static int xr_create_bucket(XRBitmap *set, size_t position, uint16_t key) {
+-            xrtFree(values);
+@@ -75,4 +72 @@ static int xr_create_bucket(XRBitmap *set, size_t position, uint16_t key) {
+-        if (grown == NULL) {
+-            xrtFree(values);
+-            return 0;
+-        }
++        if (grown == NULL) return 0;
+@@ -83,0 +78,10 @@ static int xr_create_bucket(XRBitmap *set, size_t position, uint16_t key) {
++    return 1;
++}
++
++static int xr_create_bucket(XRBitmap *set, size_t position, uint16_t key) {
++    uint16_t *values = xrtMalloc(16u * sizeof(*values));
++    if (values == NULL) return 0;
++    if (!xr_reserve_bucket(set)) {
++        xrtFree(values);
++        return 0;
++    }
+@@ -392,0 +397,72 @@ failed:
++static uint64_t xr_combine_word(uint64_t left, uint64_t right, int operation) {
++    if (operation == 0) return left | right;
++    if (operation == 1) return left & right;
++    return left & ~right;
++}
++
++/* 软件位计数和定位适用于没有相应指令或编译器内建的目标。 */
++static uint32_t xr_word_count(uint64_t bits) {
++    bits -= (bits >> 1u) & UINT64_C(0x5555555555555555);
++    bits = (bits & UINT64_C(0x3333333333333333)) + ((bits >> 2u) & UINT64_C(0x3333333333333333));
++    bits = (bits + (bits >> 4u)) & UINT64_C(0x0f0f0f0f0f0f0f0f);
++    return (uint32_t)((bits * UINT64_C(0x0101010101010101)) >> 56u);
++}
++
++static unsigned xr_first_bit(uint64_t bits) {
++    unsigned offset = 0u;
++    if ((bits & UINT64_C(0xffffffff)) == 0u) { bits >>= 32u; offset += 32u; }
++    if ((bits & 0xffffu) == 0u) { bits >>= 16u; offset += 16u; }
++    if ((bits & 0xffu) == 0u) { bits >>= 8u; offset += 8u; }
++    if ((bits & 0x0fu) == 0u) { bits >>= 4u; offset += 4u; }
++    if ((bits & 3u) == 0u) { bits >>= 2u; offset += 2u; }
++    return offset + ((bits & 1u) == 0u);
++}
++
++static int xr_combine_bitmaps(XRBitmap *result, uint16_t key,
++    const XRContainer *left, const XRContainer *right, int operation) {
++    XRContainer bucket = {0};
++    uint32_t i;
++    bucket.key = key;
++
++    /* 单桶及相同操作数已有正确的基数，直接复制其位图。 */
++    if (left == NULL || right == NULL || left == right) {
++        if (left == right && operation == 2) return 1;
++        const XRContainer *source = left != NULL ? left : right;
++        bucket.count = source->count;
++        bucket.bitmap = xrtMemDup(source->bitmap, XR_BITMAP_WORDS * sizeof(*bucket.bitmap));
++        if (bucket.bitmap == NULL) return 0;
++    } else {
++        /* 先计数再选结果表示，既不建临时位图，也不反复扩容数组。 */
++        for (i = 0u; i < XR_BITMAP_WORDS; ++i)
++            bucket.count += xr_word_count(xr_combine_word(left->bitmap[i], right->bitmap[i], operation));
++        if (bucket.count == 0u) return 1;
++        if (bucket.count > XR_ARRAY_LIMIT) {
++            bucket.bitmap = xrtMalloc(XR_BITMAP_WORDS * sizeof(*bucket.bitmap));
++            if (bucket.bitmap == NULL) return 0;
++            for (i = 0u; i < XR_BITMAP_WORDS; ++i)
++                bucket.bitmap[i] = xr_combine_word(left->bitmap[i], right->bitmap[i], operation);
++        } else {
++            uint32_t next = 0u;
++            bucket.capacity = 16u;
++            while (bucket.capacity < bucket.count) bucket.capacity *= 2u;
++            bucket.array = xrtMalloc((size_t)bucket.capacity * sizeof(*bucket.array));
++            if (bucket.array == NULL) return 0;
++            for (i = 0u; i < XR_BITMAP_WORDS; ++i) {
++                uint64_t bits = xr_combine_word(left->bitmap[i], right->bitmap[i], operation);
++                while (bits != 0u) {
++                    bucket.array[next++] = (uint16_t)(i * 64u + xr_first_bit(bits));
++                    bits &= bits - 1u;
++                }
++            }
++        }
++    }
++    if (!xr_reserve_bucket(result)) {
++        xrtFree(bucket.array);
++        xrtFree(bucket.bitmap);
++        return 0;
++    }
++    result->items[result->count++] = bucket;
++    result->total += bucket.count;
++    return 1;
++}
++
+@@ -419,0 +496,2 @@ static int xr_combine_bucket(XRBitmap *result, uint16_t key,
++    if ((left == NULL || left->bitmap != NULL) && (right == NULL || right->bitmap != NULL))
++        return xr_combine_bitmaps(result, key, left, right, operation);
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -2 +1,0 @@ param([switch]$SkipAot)
+-
+@@ -4,110 +3,4 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
+-$testRoot = [IO.Path]::GetFullPath((Join-Path $root 'build/test'))
+-$work = Join-Path $testRoot ('roaring_guard_' + [guid]::NewGuid().ToString('N'))
+-$xl = Join-Path $root 'release/xl.exe'
+-$runner = Join-Path $root 'tools/run_extlib_c.ps1'
+-
+-Push-Location $root
+-try {
+-    foreach ($source in @(
+-        'release/extlibs/roaring/roaring_native.c',
+-        'release/extlibs/roaring/test/test_roaring.c',
+-        'release/extlibs/roaring/examples/roaring.c'
+-    )) {
+-        & gcc -std=c11 -Wall -Wextra -Werror -fsyntax-only `
+-            -Ilib/xrt -Irelease/extlibs/roaring/include $source
+-        if ($LASTEXITCODE -ne 0) { throw "roaring GCC check failed: $source" }
+-    }
+-
+-    & $runner -Package roaring -Source release/extlibs/roaring/test/test_roaring.c
+-    if ($LASTEXITCODE -ne 0) { throw 'roaring C boundaries failed' }
+-
+-    foreach ($source in @(
+-        'test/cases/extlib_roaring.xl',
+-        'test/cases/extlib_roaring_boundaries.xl',
+-        'release/extlibs/roaring/test/allocations.xl'
+-    )) {
+-        & $xl run $source
+-        if ($LASTEXITCODE -ne 0) { throw "roaring XLang test failed: $source" }
+-    }
+-
+-    $oldErrorActionPreference = $ErrorActionPreference
+-    try {
+-        $ErrorActionPreference = 'Continue'
+-        $diagnostic = ((& $xl check release/extlibs/roaring/test/private_native_negative.xl 2>&1 |
+-            ForEach-Object { $_.ToString() }) -join "`n")
+-        $negativeExitCode = $LASTEXITCODE
+-    } finally {
+-        $ErrorActionPreference = $oldErrorActionPreference
+-    }
+-    if ($negativeExitCode -eq 0 -or -not $diagnostic.Contains('addNative') -or
+-        -not $diagnostic.Contains('access')) {
+-        throw "roaring native access check failed: $diagnostic"
+-    }
+-
+-    $cOutput = & $runner -Package roaring -Source release/extlibs/roaring/examples/roaring.c
+-    if ($LASTEXITCODE -ne 0) { throw 'roaring C package example failed' }
+-    $direct = & $xl run release/extlibs/roaring/examples/roaring.c
+-    if ($LASTEXITCODE -ne 0) { throw 'roaring direct C example failed' }
+-    $xlangOutput = & $xl run release/examples/extlibs/roaring.xl
+-    if ($LASTEXITCODE -ne 0) { throw 'roaring XLang example failed' }
+-    $expected = @(
+-        'count: 4',
+-        'contains 20: true',
+-        'contains 25: false',
+-        'min: 10',
+-        'max: 1000000',
+-        'after remove 20, count: 3',
+-        'ordered: 10 30 1000000',
+-        'union count: 4',
+-        'intersection count: 1',
+-        'difference count: 2',
+-        'roaring example: PASS'
+-    ) -join "`n"
+-    if (($cOutput -join "`n") -cne $expected -or
+-        ($direct -join "`n") -cne $expected -or
+-        ($xlangOutput -join "`n") -cne $expected) {
+-        throw 'roaring C/XLang example output differs'
+-    }
+-
+-    if (-not $SkipAot) {
+-        [IO.Directory]::CreateDirectory($work) | Out-Null
+-        $core = Join-Path $work 'roaring_core.exe'
+-        & $xl build release/extlibs/roaring/test/aot_core.xl -o $core
+-        if ($LASTEXITCODE -ne 0) { throw 'roaring core AOT build failed' }
+-        & $core
+-        if ($LASTEXITCODE -ne 0) { throw 'roaring core AOT run failed' }
+-
+-        $example = Join-Path $work 'roaring_example.exe'
+-        & $xl build release/examples/extlibs/roaring.xl -o $example
+-        if ($LASTEXITCODE -ne 0) { throw 'roaring example AOT build failed' }
+-        $aotOutput = & $example
+-        if ($LASTEXITCODE -ne 0) { throw 'roaring example AOT run failed' }
+-        if (($aotOutput -join "`n") -cne $expected) {
+-            throw 'roaring example AOT output differs'
+-        }
+-        $cExample = Join-Path $work 'roaring_c_example.exe'
+-        & $xl build release/extlibs/roaring/examples/roaring.c -o $cExample
+-        if ($LASTEXITCODE -ne 0) { throw 'roaring C example AOT build failed' }
+-        $cAotOutput = & $cExample
+-        if ($LASTEXITCODE -ne 0 -or ($cAotOutput -join "`n") -cne $expected) {
+-            throw 'roaring C example AOT output differs'
+-        }
+-    }
+-
+-    if (-not $SkipAot) {
+-        & (Join-Path $root 'tools/check_extlib_native_globals.ps1') -Root $root -Package roaring
+-    }
+-    Write-Output $(if ($SkipAot) { 'roaring Windows C/XLang focused gate: PASS' }
+-        else { 'roaring Windows C/XLang and AOT gate: PASS' })
+-} finally {
+-    Pop-Location
+-    $safeWork = [IO.Path]::GetFullPath($work)
+-    if (-not $safeWork.StartsWith($testRoot + [IO.Path]::DirectorySeparatorChar,
+-        [StringComparison]::OrdinalIgnoreCase)) {
+-        throw "Unsafe test cleanup path: $safeWork"
+-    }
+-    if (Test-Path -LiteralPath $safeWork) {
+-        Remove-Item -LiteralPath $safeWork -Recurse -Force
+-    }
+-}
++$arguments = @('-B', '-X', 'utf8', (Join-Path $PSScriptRoot 'check.py'))
++if ($SkipAot) { $arguments += '--skip-aot' }
++& python @arguments
++exit $LASTEXITCODE
+diff --git a/test/check.py b/test/check.py
+new file mode 100644
+--- /dev/null
++++ b/test/check.py
+@@ -0,0 +1,139 @@
++"""Windows/Linux use the same Roaring package gate and exit expectations."""
++import argparse
++import hashlib
++import json
++import os
++from pathlib import Path
++import shutil
++import subprocess
++import sys
++import tempfile
++
++PKG = Path(__file__).resolve().parents[1]
++RELEASE = PKG.parents[1]
++ROOT = RELEASE.parents[1]
++WIN = os.name == 'nt'
++
++
++def digest(path):
++    with path.open('rb') as stream:
++        return hashlib.file_digest(stream, 'sha256').hexdigest()
++
++
++def main():
++    parser = argparse.ArgumentParser()
++    parser.add_argument('--skip-aot', action='store_true')
++    args = parser.parse_args()
++    dirs = ROOT / 'build/test'
++    dirs.mkdir(parents=True, exist_ok=True)
++    work = Path(tempfile.mkdtemp(prefix='roaring-gate-', dir=dirs))
++    env = dict(os.environ, XLANG_PACKAGE_PATH=str(PKG.parent),
++               TEMP=str(work), TMP=str(work), TMPDIR=str(work),
++               ASAN_OPTIONS='detect_leaks=1:halt_on_error=1',
++               UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1')
++    cc = shutil.which(env.get('CC', 'gcc'))
++    xl = RELEASE / ('xl.exe' if WIN else 'xl')
++    native = PKG / 'roaring_native.c'
++    headers = PKG / 'include'
++    c_test = PKG / 'test/test_roaring.c'
++    c_example = PKG / 'examples/roaring.c'
++    xl_example = RELEASE / 'examples/extlibs/algo/roaring.xl'
++    cases = [ROOT / f'test/cases/extlib_roaring{suffix}.xl' for suffix in ('', '_boundaries')]
++    before, after, phases = {}, {}, []
++    report = dict(status='failed', skipAot=args.skip_aot, before=before, after=after, phases=phases)
++
++    def run(label, command, expected=0, golden=None, continuing=False):
++        command = [str(x) for x in command]
++        out = work / f'{len(phases):02d}.stdout'
++        err = out.with_suffix('.stderr')
++        with out.open('wb') as stdout, err.open('wb') as stderr:
++            try:
++                code = subprocess.run(command, cwd=ROOT, env=env, stdout=stdout,
++                                      stderr=stderr, timeout=180, check=False).returncode
++            except subprocess.TimeoutExpired:
++                code = 'timeout'
++        content = out.read_text(encoding='utf8').replace('\r\n', '\n')
++        matches = code == expected and (golden is None or content == golden)
++        phases.append(dict(label=label, command=command, exit=code, expected=expected,
++                           matches=matches, stdout=str(out), stderr=str(err)))
++        print(f'[roaring] {label}: {"PASS" if matches else "FAIL"} (exit {code})', flush=True)
++        if not matches and not continuing:
++            raise RuntimeError(f'{label}: see {out} and {err}')
++        return content, err.read_text(encoding='utf8', errors='replace')
++
++    def binary(name):
++        return work / (name + ('.exe' if WIN else ''))
++
++    try:
++        if not cc:
++            raise RuntimeError('GCC required (CC or PATH)')
++        cc1 = Path(subprocess.check_output([cc, '-print-prog-name=cc1'], text=True, timeout=15).strip())
++        paths = set(PKG.rglob('*')) | set((RELEASE / 'include').rglob('*'))
++        paths.update([Path(cc), cc1, Path(sys.executable), xl,
++                      RELEASE / ('xl.dll' if WIN else 'libxl.so'),
++                      RELEASE / ('xlc.dll' if WIN else 'libxlc.so'),
++                      ROOT/'lib/xrt/xrt.h', ROOT/'lib/xruntime/xruntime.h', xl_example, *cases])
++        before.update({str(p): digest(p) for p in sorted(paths) if p.is_file()})
++        if not cc1.is_file():
++            raise RuntimeError('Cannot fingerprint GCC cc1')
++        run('GCC identity', [cc, '--version'])
++        flags = [cc, '-std=c11', '-Wall', '-Wextra', '-Werror', '-Ilib/xrt', '-I'+str(headers)]
++        if WIN:
++            flags += ['-O2']
++            links = ['-lws2_32', '-ladvapi32', '-liphlpapi', '-lm']
++        else:
++            flags += ['-D_GNU_SOURCE', '-O1', '-g', '-fsanitize=address,undefined',
++                      '-fno-omit-frame-pointer', '-fno-pie', '-no-pie', '-pthread']
++            links = ['-lm', '-ldl']
++        runtime = work / 'xrt.o'
++        run('standalone XRT', [*flags, '-c', PKG/'test/xrt_runtime.c', '-o', runtime])
++        gcc_test = binary('gcc-test')
++        run('C boundaries GCC build', [*flags, c_test, native, runtime, *links, '-o', gcc_test])
++        probe, _ = run('C boundaries GCC', [gcc_test])
++        if 'roaring dense merge:' not in probe:
++            raise RuntimeError('Dense allocation checks did not execute')
++        run('C boundaries JIT', [xl, 'run', c_test, native, '--inc-path', headers], golden=probe)
++        for source in [*cases, PKG/'test/allocations.xl']:
++            run(source.name + ' JIT', [xl, 'run', source])
++        output, error = run('private native negative', [xl, 'check', PKG/'test/private_native_negative.xl'], expected=1)
++        if 'addNative' not in output + error or 'access' not in output + error:
++            raise RuntimeError('Expected private-access diagnostic')
++
++        golden = (PKG/'examples/roaring.expected.txt').read_text(encoding='utf8')
++        gcc_example = binary('gcc-example')
++        run('C example GCC build', [*flags, c_example, native, runtime, *links, '-o', gcc_example])
++        run('C example GCC', [gcc_example], golden=golden)
++        run('C example JIT', [xl, 'run', c_example], golden=golden)
++        run('XLang example JIT', [xl, 'run', xl_example], golden=golden)
++
++        if not args.skip_aot:
++            for name, source, extra, expected in (
++                ('core', PKG/'test/aot_core.xl', [], None),
++                ('C boundaries', c_test, [native, '--inc-path', headers], probe),
++                ('C example', c_example, [], golden), ('XLang example', xl_example, [], golden),
++            ):
++                target = binary(name.replace(' ', '-'))
++                run(name + ' AOT build', [xl, 'build', source, *extra, '-o', target])
++                run(name + ' AOT run', [target], golden=expected)
++        for name in ('top_level', 'local_top_level_control'):
++            source = PKG / f'test/{name}.xl'
++            marker = 'roaring top-level: PASS\n'
++            run(name + ' JIT', [xl, 'run', source], golden=marker)
++            if not args.skip_aot:
++                target = binary(name)
++                run(name + ' AOT build', [xl, 'build', source, '-o', target])
++                # Keep the real global positive test red, and still run its local control.
++                run(name + ' AOT run', [target], golden=marker, continuing=True)
++        if all(row['matches'] for row in phases):
++            report['status'] = 'passed'
++    finally:
++        after.update({name: digest(Path(name)) if Path(name).is_file() else None for name in before})
++        if before != after:
++            report['status'] = 'invalid-input-change'
++        (work/'results.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf8')
++        print('roaring gate report:', work/'results.json', flush=True)
++    return 0 if report['status'] == 'passed' else 1
++
++
++if __name__ == '__main__':
++    sys.exit(main())
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -3,57 +3 @@ set -euo pipefail
+-
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
+-cd "$root"
+-work=$(mktemp -d "${TMPDIR:-/tmp}/xlang-roaring-XXXXXX")
+-trap 'rm -rf -- "$work"' EXIT
+-cc=${CC:-gcc}
+-flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror
+-       -Ilib/xrt -Irelease/extlibs/roaring/include
+-       -fsanitize=address,undefined -fno-omit-frame-pointer
+-       -fno-pie -no-pie -pthread)
+-export ASAN_OPTIONS=detect_leaks=1:halt_on_error=1
+-export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+-
+-"$cc" "${flags[@]}" -c release/extlibs/roaring/test/xrt_runtime.c \
+-    -o "$work/xrt_runtime.o"
+-"$cc" "${flags[@]}" release/extlibs/roaring/roaring_native.c \
+-    release/extlibs/roaring/test/test_roaring.c "$work/xrt_runtime.o" \
+-    -lm -ldl -o "$work/test_roaring"
+-timeout 90s "$work/test_roaring"
+-"$cc" "${flags[@]}" release/extlibs/roaring/roaring_native.c \
+-    release/extlibs/roaring/examples/roaring.c "$work/xrt_runtime.o" \
+-    -lm -ldl -o "$work/roaring_example"
+-timeout 30s "$work/roaring_example" > "$work/c_example.txt"
+-timeout 90s ./release/xl run test/cases/extlib_roaring.xl
+-timeout 90s ./release/xl run test/cases/extlib_roaring_boundaries.xl
+-timeout 90s ./release/xl run release/extlibs/roaring/test/allocations.xl
+-if timeout 90s ./release/xl check \
+-    release/extlibs/roaring/test/private_native_negative.xl \
+-    > "$work/private_native.txt" 2>&1; then
+-    printf 'roaring: raw native add must be private\n' >&2
+-    exit 1
+-fi
+-if ! grep -Fq 'addNative' "$work/private_native.txt" ||
+-   ! grep -Fq 'access' "$work/private_native.txt"; then
+-    cat "$work/private_native.txt" >&2
+-    printf 'roaring: expected private-access diagnostic\n' >&2
+-    exit 1
+-fi
+-timeout 90s ./release/xl run release/examples/extlibs/roaring.xl \
+-    > "$work/xl_example.txt"
+-diff -u "$work/c_example.txt" "$work/xl_example.txt"
+-timeout 90s ./release/xl run release/extlibs/roaring/examples/roaring.c \
+-    > "$work/direct_c_example.txt"
+-diff -u "$work/c_example.txt" "$work/direct_c_example.txt"
+-timeout 120s ./release/xl build release/extlibs/roaring/test/aot_core.xl \
+-    -o "$work/roaring_core"
+-timeout 30s "$work/roaring_core"
+-timeout 120s ./release/xl build release/examples/extlibs/roaring.xl \
+-    -o "$work/roaring_example_xl"
+-timeout 30s "$work/roaring_example_xl" > "$work/xl_aot.txt"
+-diff -u "$work/c_example.txt" "$work/xl_aot.txt"
+-timeout 120s ./release/xl build release/extlibs/roaring/examples/roaring.c \
+-    -o "$work/roaring_example_c"
+-timeout 30s "$work/roaring_example_c" > "$work/c_aot.txt"
+-diff -u "$work/c_example.txt" "$work/c_aot.txt"
+-bash tools/check_extlib_native_globals.sh roaring
+-printf 'roaring Linux C ASan/UBSan, XLang JIT and bilingual AOT gate: PASS\n'
++exec python3 -B -X utf8 "$(dirname -- "${BASH_SOURCE[0]}")/check.py" "$@"
+diff --git a/test/test_roaring.c b/test/test_roaring.c
+--- a/test/test_roaring.c
++++ b/test/test_roaring.c
+@@ -378,0 +379,90 @@ static int test_combine_allocation_failure(void) {
++static int test_dense_combine_budget(void) {
++    const int64_t base = (int64_t)UINT16_MAX << 16;
++    void *left = xroaring_create(), *right = xroaring_create(), *result = xroaring_create();
++    static const int lows[] = {0, 4096, 0};
++    static const int counts[] = {12288, 4096, 4096};
++    CHECK(left && right && result);
++    for (int i = 0; i < 8192; ++i) {
++        CHECK(xroaring_add(left, base + i));
++        CHECK(xroaring_add(right, base + 4096 + i));
++    }
++    for (int operation = 0; operation < 3; ++operation) {
++        for (unsigned budget = 0; budget <= 3u; ++budget) {
++            xroaring_clear(result);
++            CHECK(xroaring_add(result, 99));
++            CHECK(xrtMemDebugFailAfter(budget));
++            bool ok = xroaring_combine_into(result, left, right, operation);
++            bool hit = xrtMemDebugFailTriggered();
++            int kind = xrtErrorKind(xrtGetError());
++            xrtMemDebugFailClear();
++            if (budget < 3u) {
++                CHECK(!ok && hit && kind == XERR_MEMORY);
++                CHECK(check_snapshot(result, (const int64_t[]){99}, 1u) == 0);
++            } else {
++                CHECK(ok && !hit && xrtGetError() == NULL);
++                CHECK(xroaring_count(result) == counts[operation]);
++                CHECK(xroaring_min(result) == base + lows[operation]);
++                CHECK(xroaring_max(result) == base + lows[operation] + counts[operation] - 1);
++                for (int i = 0; i <= 12288; ++i)
++                    CHECK(xroaring_contains(result, base + i) ==
++                        (i >= lows[operation] && i < lows[operation] + counts[operation]));
++            }
++            CHECK(xroaring_count(left) == 8192 && xroaring_count(right) == 8192);
++        }
++    }
++
++    /* 4096 元素交集仍是有序数组，跨阈值才升级；同时覆盖高桶末位。 */
++    CHECK(xroaring_combine_into(result, left, right, 1));
++    CHECK(xrtMemDebugFailAfter(0u));
++    CHECK(!xroaring_add(result, UINT32_MAX) && xrtMemDebugFailTriggered());
++    CHECK(xrtErrorKind(xrtGetError()) == XERR_MEMORY);
++    xrtMemDebugFailClear();
++    CHECK(!xroaring_contains(result, UINT32_MAX));
++    CHECK(xroaring_add(result, UINT32_MAX) && xroaring_count(result) == 4097);
++    CHECK(xroaring_max(result) == UINT32_MAX);
++    CHECK(xroaring_combine_into(result, result, left, 1) && xroaring_count(result) == 4096);
++    CHECK(xroaring_count(left) == 8192);
++
++    /* 由集合运算直接产生 4097 或 4095 个元素，检查双向转换。 */
++    CHECK(xroaring_add(left, UINT32_MAX) && xroaring_add(right, UINT32_MAX));
++    CHECK(xroaring_combine_into(result, left, right, 1) && xroaring_count(result) == 4097);
++    CHECK(xrtMemDebugFailAfter(0u));
++    CHECK(!xroaring_remove(result, UINT32_MAX) && xrtMemDebugFailTriggered());
++    CHECK(xrtErrorKind(xrtGetError()) == XERR_MEMORY);
++    xrtMemDebugFailClear();
++    CHECK(xroaring_max(result) == UINT32_MAX && xroaring_remove(result, UINT32_MAX));
++    CHECK(xroaring_count(result) == 4096);
++    CHECK(xroaring_remove(left, UINT32_MAX) && xroaring_remove(right, UINT32_MAX));
++    CHECK(xroaring_remove(right, base + 4096));
++    CHECK(xroaring_combine_into(result, left, right, 1) && xroaring_count(result) == 4095);
++    CHECK(xrtMemDebugFailAfter(0u));
++    CHECK(xroaring_add(result, base + 4096) && !xrtMemDebugFailTriggered());
++    xrtMemDebugFailClear();
++    CHECK(xroaring_count(result) == 4096 && xroaring_add(right, base + 4096));
++
++    /* 输出与两个输入都可别名；失败时必须仍能查询原始位图。 */
++    CHECK(xrtMemDebugFailAfter(2u));
++    CHECK(!xroaring_combine_into(right, left, right, 0) && xrtMemDebugFailTriggered());
++    CHECK(xrtErrorKind(xrtGetError()) == XERR_MEMORY);
++    xrtMemDebugFailClear();
++    CHECK(xroaring_count(right) == 8192 && !xroaring_contains(right, base));
++    CHECK(xroaring_combine_into(right, left, right, 0) && xroaring_count(right) == 12288);
++    CHECK(xroaring_count(left) == 8192);
++    CHECK(xrtMemDebugFailAfter(1u));
++    CHECK(xroaring_combine_into(right, right, right, 2) && !xrtMemDebugFailTriggered());
++    xrtMemDebugFailClear();
++    CHECK(xroaring_count(right) == 0);
++    CHECK(xrtMemDebugFailAfter(3u));
++    CHECK(xroaring_combine_into(result, left, right, 0) && !xrtMemDebugFailTriggered());
++    xrtMemDebugFailClear();
++    CHECK(xroaring_count(result) == 8192 && xroaring_min(result) == base);
++    CHECK(xroaring_combine_into(left, right, left, 0) && xroaring_count(left) == 8192);
++    CHECK(xroaring_combine_into(result, left, right, 2) && xroaring_count(result) == 8192);
++    CHECK(xroaring_combine_into(result, right, left, 2) && xroaring_count(result) == 0);
++    xroaring_destroy(result);
++    xroaring_destroy(right);
++    xroaring_destroy(left);
++    puts("roaring dense merge: all operations within three allocations, rollback and aliases PASS");
++    return 0;
++}
++
+@@ -449,0 +540 @@ int main(void) {
++    CHECK(test_dense_combine_budget() == 0);
