@@ -1,0 +1,125 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "diff",
+  "sourceBase": "903ca71a9a845d44b280bde7ff059db9ef2866d4",
+  "publicApiOrAbiChanged": false,
+  "mainlineModified": false,
+  "externalPublishPerformed": false,
+  "installedOn": [
+    "win_x64",
+    "linux_x64"
+  ],
+  "linuxPreviouslyInstalled": false,
+  "workspaceBytes": {
+    "case": "2048 lines on each side, last line differs",
+    "prior": 8396802,
+    "lines": 1052674,
+    "stats": 4098
+  },
+  "shapeProbe": {
+    "cases": 52,
+    "checks": 1368,
+    "injectedOom": 147,
+    "consecutiveBudgets": 199,
+    "output": {
+      "path": "F:\\xlang-validation\\diff-packed-trace-20261203\\windows\\build\\test\\diff-gate-rjj0ij_d\\22.stdout",
+      "bytes": 2259,
+      "sha256": "1e71619f9ebc59b6cb72dbdd225e5f9c462c23850c9a68b9fd6835450fc086a6"
+    }
+  },
+  "windows": {
+    "phases": 57,
+    "aotRuns": 9,
+    "inputs": 2098,
+    "report": {
+      "path": "F:\\xlang-validation\\diff-packed-trace-20261203\\windows\\build\\test\\diff-gate-rjj0ij_d\\results.json",
+      "bytes": 891591,
+      "sha256": "b90f9eda3e5eda57b1c94f21c331502dfae9a96c82b5528ff37606217c2bc735"
+    }
+  },
+  "linux": {
+    "phases": 57,
+    "aotRuns": 9,
+    "inputs": 2098,
+    "report": {
+      "path": "F:/xlang-validation/diff-packed-trace-20261203/linux.final.results.json",
+      "bytes": 742973,
+      "sha256": "dfba5eab4ed67fc6b5c1352754d58f96ef60444572496ee0b191efc88c6094a7"
+    },
+    "logs": {
+      "path": "F:/xlang-validation/diff-packed-trace-20261203/linux.final.logs.tar.gz",
+      "bytes": 207779,
+      "sha256": "1d2c84a6a7c256edd57605c406d9aa60914704526363bfc5dbf8e2113a0e1d79"
+    },
+    "sanitizer": [
+      "ASan",
+      "UBSan",
+      "leak detection"
+    ]
+  },
+  "oracle": {
+    "cases": 1691,
+    "exhaustiveBinaryPairs": 961,
+    "maxLines": 2048,
+    "maxTextBytes": 8388608,
+    "bytes": 25507277,
+    "sha256": "2af62197d715cff77da4778c02374b54c0e27716971a1426c97720a76a672eaf",
+    "seed": "0xD1FF",
+    "reference": "full matrix, bottom-right exact match first, insert on tie",
+    "smallSequenceIndependentBruteForce": true,
+    "format": "8-byte magic, u32 count, four u32 sizes, four byte strings"
+  },
+  "oldAllocationBoundFailure": {
+    "path": "F:/xlang-validation/diff-packed-trace-20261203/red.log",
+    "bytes": 147,
+    "sha256": "a0f5609593575bbe8bb3166d4bf090a19210935557372bc8ce20334d9c275da9"
+  },
+  "oldWorkspace": {
+    "path": "F:/xlang-validation/diff-packed-trace-20261203/old-plan.log",
+    "bytes": 994,
+    "sha256": "14aebc764949812f7d75d9057d8cc00ae01bcf724b0c07c957d68474615ae37d"
+  },
+  "pairedWindowsBenchmark": {
+    "path": "F:/xlang-validation/diff-packed-trace-20261203/benchmark.fast.windows.json",
+    "bytes": 4216,
+    "sha256": "46a18b9beab89b13a041639f6afa98875a937201c9502b9921bc7c7bf50dabaa"
+  },
+  "patch": {
+    "path": "dev\\extlibs\\diff\\packed-trace-20261203\\package.patch",
+    "bytes": 18292,
+    "sha256": "2694b917629f88acb63c914f7214875084c6985c98b3138b69f8fca977fd492b"
+  },
+  "archive": {
+    "path": "F:/xlang-validation/diff-packed-trace-20261203/diff-packed-trace-source-d115d4e3.zip",
+    "bytes": 35443,
+    "sha256": "297d083d53f5b9ddc73459d9279c222f465c51f5f35e5ccaac64ae31e378d123"
+  },
+  "website": {
+    "path": "F:/xlang-validation/diff-packed-trace-20261203/site-d115d4e3/extlibs/diff.html",
+    "bytes": 4299,
+    "sha256": "9ab281f2907d669991bce1a6b90c81b4963640c189cd0a9ce44fe7f74e5b81e6"
+  },
+  "installedExamples": [
+    {
+      "path": "F:\\xlang-validation\\diff-packed-trace-20261203\\review_c.c.installed-linux.out",
+      "bytes": 155,
+      "sha256": "c81d31607c0f7bc2f9329ed1693775a87bb6d04425c38199d2648b8a10cfd1a2"
+    },
+    {
+      "path": "F:\\xlang-validation\\diff-packed-trace-20261203\\review_c.c.installed-windows.out",
+      "bytes": 155,
+      "sha256": "c81d31607c0f7bc2f9329ed1693775a87bb6d04425c38199d2648b8a10cfd1a2"
+    },
+    {
+      "path": "F:\\xlang-validation\\diff-packed-trace-20261203\\review.xl.installed-linux.out",
+      "bytes": 155,
+      "sha256": "c81d31607c0f7bc2f9329ed1693775a87bb6d04425c38199d2648b8a10cfd1a2"
+    },
+    {
+      "path": "F:\\xlang-validation\\diff-packed-trace-20261203\\review.xl.installed-windows.out",
+      "bytes": 155,
+      "sha256": "c81d31607c0f7bc2f9329ed1693775a87bb6d04425c38199d2648b8a10cfd1a2"
+    }
+  ]
+}

@@ -1,0 +1,302 @@
+diff --git a/diff_native.c b/diff_native.c
+--- a/diff_native.c
++++ b/diff_native.c
+@@ -34 +33,0 @@ typedef struct xdiff_plan {
+-    uint16_t* table;
+@@ -43,0 +43,2 @@ typedef struct xdiff_plan {
++enum { XDIFF_MATCH, XDIFF_INSERT, XDIFF_DELETE };
++
+@@ -52 +52,0 @@ static void xdiff_unit(xdiff_plan* plan)
+-    xrtFree(plan->table);
+@@ -103 +103,39 @@ static bool xdiff_equal(const xdiff_line* a, const xdiff_line* b)
+-static bool xdiff_prepare(const char* old_text, const char* new_text, xdiff_plan* plan)
++/* 一行保存长度；回溯只需记住每个位置的选择，不需要整张长度表。 */
++static size_t xdiff_lcs(const xdiff_plan* plan, size_t old_limit, size_t new_limit,
++    uint16_t* row, uint8_t* trace)
++{
++    size_t i, j;
++    unsigned shift = 0u;
++    uint8_t packed = 0u;
++    for (i = 0u; i < old_limit; ++i) {
++        uint16_t diagonal = 0u, left = 0u;
++        for (j = 1u; j <= new_limit; ++j) {
++            uint16_t above = row[j];
++            unsigned direction;
++            if (xdiff_equal(&plan->old_lines[i], &plan->new_lines[j - 1u])) {
++                left = (uint16_t)(diagonal + 1u);
++                direction = XDIFF_MATCH;
++            } else if (left >= above) {
++                direction = XDIFF_INSERT;
++            } else {
++                left = above;
++                direction = XDIFF_DELETE;
++            }
++            diagonal = above;
++            row[j] = left;
++            if (trace != NULL) {
++                packed |= (uint8_t)(direction << shift);
++                shift += 2u;
++                if (shift == 8u) {
++                    *trace++ = packed;
++                    packed = 0u;
++                    shift = 0u;
++                }
++            }
++        }
++    }
++    if (shift != 0u) *trace = packed;
++    return row[new_limit];
++}
++
++static bool xdiff_prepare(const char* old_text, const char* new_text, bool with_steps, xdiff_plan* plan)
+@@ -105 +143,3 @@ static bool xdiff_prepare(const char* old_text, const char* new_text, xdiff_plan
+-    size_t i, j, stride, old_limit, new_limit, suffix, capacity;
++    size_t i, j, old_limit, new_limit, suffix, capacity, common = 0u;
++    uint16_t* row = NULL;
++    uint8_t* trace = NULL;
+@@ -124 +163,0 @@ static bool xdiff_prepare(const char* old_text, const char* new_text, xdiff_plan
+-    stride = new_limit + 1u;
+@@ -126,3 +165,6 @@ static bool xdiff_prepare(const char* old_text, const char* new_text, xdiff_plan
+-        plan->table = (uint16_t*)xrtCalloc((old_limit + 1u) * stride,
+-            sizeof(uint16_t));
+-        if (plan->table == NULL) goto fail;
++        size_t trace_size = with_steps ? (old_limit * new_limit + 3u) / 4u : 0u;
++        /* 行与方向共用一次分配；已有的 2048 行限额约束大小计算。 */
++        row = (uint16_t*)xrtCalloc(1u, (new_limit + 1u) * sizeof(*row) + trace_size);
++        if (row == NULL) goto fail;
++        if (with_steps) trace = (uint8_t*)(row + new_limit + 1u);
++        common = xdiff_lcs(plan, old_limit, new_limit, row, trace);
+@@ -130 +172,9 @@ static bool xdiff_prepare(const char* old_text, const char* new_text, xdiff_plan
+-    capacity = old_limit + new_limit + suffix;
++    plan->unchanged = common + suffix;
++    plan->added = plan->new_count - plan->unchanged;
++    plan->deleted = plan->old_count - plan->unchanged;
++    if (!with_steps) {
++        xrtFree(row);
++        return true;
++    }
++
++    capacity = plan->unchanged + plan->added + plan->deleted;
+@@ -136,11 +185,0 @@ static bool xdiff_prepare(const char* old_text, const char* new_text, xdiff_plan
+-    for (i = 1u; i <= old_limit; ++i) {
+-        for (j = 1u; j <= new_limit; ++j) {
+-            uint16_t above = plan->table[(i - 1u) * stride + j];
+-            uint16_t left = plan->table[i * stride + j - 1u];
+-            plan->table[i * stride + j] = xdiff_equal(&plan->old_lines[i - 1u],
+-                &plan->new_lines[j - 1u]) ?
+-                (uint16_t)(plan->table[(i - 1u) * stride + j - 1u] + 1u) :
+-                (above > left ? above : left);
+-        }
+-    }
+-
+@@ -152 +190,0 @@ static bool xdiff_prepare(const char* old_text, const char* new_text, xdiff_plan
+-    plan->unchanged = suffix;
+@@ -157,2 +195,7 @@ static bool xdiff_prepare(const char* old_text, const char* new_text, xdiff_plan
+-        if (i != 0u && j != 0u &&
+-            xdiff_equal(&plan->old_lines[i - 1u], &plan->new_lines[j - 1u])) {
++        unsigned direction = XDIFF_DELETE;
++        if (i == 0u) direction = XDIFF_INSERT;
++        else if (j != 0u) {
++            size_t cell = (i - 1u) * new_limit + j - 1u;
++            direction = (trace[cell / 4u] >> ((cell % 4u) * 2u)) & 3u;
++        }
++        if (direction == XDIFF_MATCH) {
+@@ -162,3 +205 @@ static bool xdiff_prepare(const char* old_text, const char* new_text, xdiff_plan
+-            ++plan->unchanged;
+-        } else if (j != 0u && (i == 0u ||
+-            plan->table[i * stride + j - 1u] >= plan->table[(i - 1u) * stride + j])) {
++        } else if (direction == XDIFF_INSERT) {
+@@ -167 +207,0 @@ static bool xdiff_prepare(const char* old_text, const char* new_text, xdiff_plan
+-            ++plan->added;
+@@ -171 +210,0 @@ static bool xdiff_prepare(const char* old_text, const char* new_text, xdiff_plan
+-            ++plan->deleted;
+@@ -173,0 +213 @@ static bool xdiff_prepare(const char* old_text, const char* new_text, xdiff_plan
++    xrtFree(row);
+@@ -175,0 +216 @@ fail:
++    xrtFree(row);
+@@ -186 +227 @@ char* xdiff_lines(const char* old_text, const char* new_text)
+-    if (!xdiff_prepare(old_text, new_text, &plan)) return NULL;
++    if (!xdiff_prepare(old_text, new_text, true, &plan)) return NULL;
+@@ -207 +248 @@ char* xdiff_stats(const char* old_text, const char* new_text)
+-    if (!xdiff_prepare(old_text, new_text, &plan)) return NULL;
++    if (!xdiff_prepare(old_text, new_text, false, &plan)) return NULL;
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -20,0 +21 @@
++    <p>当前 <code>stats</code> 仅保留一行长度，不生成编辑步骤；<code>lines</code> 另用每格两位记录方向。两份 2048 行末尾改动的工作区由 8,396,802 字节降为 4,098（统计）或 1,052,674（文本差异）；这个数字不含输入索引或结果。平局顺序与公开 API 不变。</p>
+@@ -34 +35 @@ println(diff.stats("a\nb", "a\nB"))</code></pre>
+-    <p>输出不是可直接应用的 unified patch。每侧最多 8 MiB/2048 行，输入须为有效 UTF-8，XLang 文本入口另拒绝内嵌 NUL；C 接口要求 NUL 结尾字符串，空指针报参数错误，超限检测使用有界扫描。未匹配前部采用完整 LCS 表，最坏仍为 O(m×n)。C 入口失败后可直接重试，成功不会保留旧线程错误。C 教学范例可直接运行 <code>xl run release/extlibs/diff/examples/review_c.c</code>，对应 <code>review.xl</code> 展示配置变更、重复行与结果生命周期。Windows/Linux 门禁均与 GCC 分离编译及 XLang 范例对照固定输出。C 所有权和验证命令见包内 README。</p>
++    <p>输出不是可直接应用的 unified patch。每侧最多 8 MiB/2048 行，输入须为有效 UTF-8，XLang 文本入口另拒绝内嵌 NUL；C 接口要求 NUL 结尾字符串，空指针报参数错误，超限检测使用有界扫描。最坏时间仍为 O(m×n)。C 入口失败后可直接重试，成功不会保留旧线程错误。在发布目录运行 <code>xl run extlibs/diff/examples/review_c.c</code>，对应 <code>review.xl</code> 展示配置变更、重复行、平局取舍与结果生命周期。Windows/Linux 门禁均与 GCC 分离编译及 XLang 范例对照固定输出。C 所有权和验证命令见包内 README。</p>
+diff --git a/examples/review_c.c b/examples/review_c.c
+--- a/examples/review_c.c
++++ b/examples/review_c.c
+@@ -20 +20 @@ int main(void)
+-    review_result result=review();char* repeated=NULL;int code=1;
++    review_result result=review();char* repeated=NULL;char* tied=NULL;char* counts=NULL;int code=1;
+@@ -22,0 +23,3 @@ int main(void)
++    /* 平局的输出顺序固定；同一对输入也可以仅请求统计。 */
++    tied=xdiff_lines("a\nb","b\na");if(!tied)goto done;
++    counts=xdiff_stats("a\nb","b\na");if(!counts)goto done;
+@@ -24 +27,2 @@ int main(void)
+-    printf("adds,deletes,same: %s\n",result.stats);puts("repeated lines");fputs(repeated,stdout);code=0;
++    printf("adds,deletes,same: %s\n",result.stats);puts("repeated lines");fputs(repeated,stdout);
++    puts("equal-length choices");fputs(tied,stdout);puts(counts);code=0;
+@@ -26 +30 @@ done:
+-    xrtFree(repeated);xrtFree(result.stats);xrtFree(result.patch);return code;
++    xrtFree(counts);xrtFree(tied);xrtFree(repeated);xrtFree(result.stats);xrtFree(result.patch);return code;
+diff --git a/examples/review.expected.txt b/examples/review.expected.txt
+--- a/examples/review.expected.txt
++++ b/examples/review.expected.txt
+@@ -10,0 +11,5 @@ repeated lines
++equal-length choices
++-a
++ b
+++a
++1,1,1
+diff --git a/examples/review.xl b/examples/review.xl
+--- a/examples/review.xl
++++ b/examples/review.xl
+@@ -16,0 +17,4 @@ func main(...) as int
++    // 两种最短路径都成立时，保持稳定的编辑顺序；统计只需要计数。
++    println("equal-length choices")
++    print(diff.lines("a\nb", "b\na"))
++    println(diff.stats("a\nb", "b\na"))
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -3 +3,14 @@
+-2026-11-02 共同尾部优化：只跳过原回溯必先匹配的尾部，未匹配前部仍使用
++## 当前差异与统计算法
++
++`stats` 只保留一行 LCS 长度，不构造编辑步骤；`lines` 也用一行长度，
++另按每格两位保存回溯方向。两条入口共用相同判定，保留原来的平局取舍、
++行序、输入限额和结果所有权。最坏时间仍为 O(m×n)，工作区不含输入行索引、
++文本结果和 `lines` 的编辑步骤。
++
++两份 2048 行且仅末行不同的输入，原长度表请求 8,396,802 字节；现在
++`lines` 工作区为 1,052,674 字节，`stats` 为 4,098 字节且不分配步骤。
++这不是整条调用的总占用或所有负载的速度承诺。
++
++## 2026-11-02 共同尾部优化（历史）
++
++当时只跳过原回溯必先匹配的尾部，未匹配前部仍使用
+@@ -27 +40 @@ Linux C 路径默认启用 ASan/UBSan/泄漏检查；完整门禁包含九份独
+-新实现的空输入固定 C/XL 分配上限分别为 1/3，短差异仍是 5/7。
++空输入固定 C/XL 分配上限分别为 1/3，短差异为 5/7，仅统计为 4/6。
+diff --git a/test/check.py b/test/check.py
+--- a/test/check.py
++++ b/test/check.py
+@@ -15,2 +15,3 @@ import time
+-ROOT = Path(__file__).resolve().parents[4]
+-PKG = ROOT / 'release/extlibs/diff'
++PKG = Path(__file__).resolve().parents[1]
++RELEASE = PKG.parents[1]
++ROOT = RELEASE.parents[1]
+@@ -17,0 +19 @@ WINDOWS = os.name == 'nt'
++EXAMPLE = RELEASE / 'examples/extlibs/data_format/diff.xl'
+@@ -32 +34 @@ def main():
+-    env = dict(os.environ, TEMP=str(work), TMP=str(work), TMPDIR=str(work))
++    env = dict(os.environ, TEMP=str(work), TMP=str(work), TMPDIR=str(work), XLANG_PACKAGE_PATH=str(PKG.parent))
+@@ -36 +38 @@ def main():
+-    xl = ROOT / ('release/xl.exe' if WINDOWS else 'release/xl')
++    xl = RELEASE / ('xl.exe' if WINDOWS else 'xl')
+@@ -82 +84 @@ def main():
+-        paths = set(PKG.rglob('*')) | set((ROOT / 'release/include').rglob('*'))
++        paths = set(PKG.rglob('*')) | set((RELEASE / 'include').rglob('*'))
+@@ -84,2 +86,2 @@ def main():
+-                      ROOT / ('release/xl.dll' if WINDOWS else 'release/libxl.so'),
+-                      ROOT / ('release/xlc.dll' if WINDOWS else 'release/libxlc.so'),
++                      RELEASE / ('xl.dll' if WINDOWS else 'libxl.so'),
++                      RELEASE / ('xlc.dll' if WINDOWS else 'libxlc.so'),
+@@ -87 +89 @@ def main():
+-                      ROOT / 'test/cases/extlib_diff.xl', ROOT / 'release/examples/extlibs/diff.xl'])
++                      ROOT / 'test/cases/extlib_diff.xl', EXAMPLE])
+@@ -128,3 +130,3 @@ def main():
+-        for source in ('test/cases/extlib_diff.xl', 'release/extlibs/diff/test/boundaries.xl',
+-                       'release/extlibs/diff/test/owned_results.xl'):
+-            run(source + ' JIT', [xl, 'run', ROOT/source])
++        for source in (ROOT/'test/cases/extlib_diff.xl', PKG/'test/boundaries.xl',
++                       PKG/'test/owned_results.xl'):
++            run(str(source.relative_to(ROOT)) + ' JIT', [xl, 'run', source])
+@@ -149 +151 @@ def main():
+-        examples = [(PKG/'examples/diff_c.c', ROOT/'release/examples/extlibs/diff.xl',
++        examples = [(PKG/'examples/diff_c.c', EXAMPLE,
+diff --git a/test/owned_results.xl b/test/owned_results.xl
+--- a/test/owned_results.xl
++++ b/test/owned_results.xl
+@@ -16,0 +17 @@ func main(...) as int
++            if operation == 3 then needed = 6 end
+@@ -28 +29 @@ func main(...) as int
+-            // C 空结果只分配输出，短差异仍为5次；XL 另有两次NUL针串分配。
++            // C 的短文本差异需 5 次分配，统计需 4 次；XL 另有两次 NUL 针串分配。
+diff --git a/test/suffix_plan_c.c b/test/suffix_plan_c.c
+--- a/test/suffix_plan_c.c
++++ b/test/suffix_plan_c.c
+@@ -10 +10 @@ static bool trace;
+-static struct {size_t table,last;unsigned mallocs,after;} observed;
++static struct {size_t workspace,last;unsigned mallocs,after;} observed;
+@@ -18 +18 @@ static void* zero_allocate(size_t count,size_t size)
+-    if(trace){observed.table=count*size;if(xrtErrorKind(xrtGetError())==XERR_MEMORY)++observed.after;}
++    if(trace){observed.workspace=count*size;if(xrtErrorKind(xrtGetError())==XERR_MEMORY)++observed.after;}
+@@ -45 +45,2 @@ static char* text(unsigned lines)
+-static void one(const char* label,const char* old,const char* new,size_t oldCount,size_t newCount,size_t suffix)
++static void one(const char* label,const char* old,const char* new,size_t oldCount,size_t newCount,
++    size_t suffix,size_t same,bool withSteps)
+@@ -49,3 +50,3 @@ static void one(const char* label,const char* old,const char* new,size_t oldCoun
+-    size_t a=oldCount-suffix,b=newCount-suffix,capacity=a+b+suffix;
+-    size_t table=a && b ? (a+1)*(b+1)*sizeof(uint16_t) : 0;
+-    size_t expected=(oldCount+newCount)*sizeof(xdiff_line)+table+capacity*sizeof(xdiff_step);
++    size_t a=oldCount-suffix,b=newCount-suffix,capacity=withSteps ? oldCount+newCount-same : 0u;
++    size_t workspace=a && b ? (b+1)*sizeof(uint16_t)+(withSteps ? (a*b+3)/4 : 0u) : 0u;
++    size_t expected=(oldCount+newCount)*sizeof(xdiff_line)+capacity*sizeof(xdiff_step);
+@@ -53 +54 @@ static void one(const char* label,const char* old,const char* new,size_t oldCoun
+-    xdiff_plan plan;bool ok=xdiff_prepare(old,new,&plan);trace=false;
++    xdiff_plan plan;bool ok=xdiff_prepare(old,new,withSteps,&plan);trace=false;
+@@ -58,4 +59,7 @@ static void one(const char* label,const char* old,const char* new,size_t oldCoun
+-        require(observed.table==table && (plan.table!=NULL)==(table!=0),"matrix contains only unmatched prefix");
+-        require(capacity ? observed.last==capacity*sizeof(xdiff_step) : observed.mallocs==0,"steps reserve exact safe bound, empty plan allocates nothing");
+-        require(live.LiveBytes-before.LiveBytes==expected,"prepared live bytes equal arrays plus reduced matrix/steps");
+-        printf("plan\t%s\t%zu\t%zu\t%zu\t%zu\t%zu\n",label,oldCount,newCount,suffix,observed.table,live.LiveBytes-before.LiveBytes);
++        require(plan.unchanged==same && plan.added==newCount-same && plan.deleted==oldCount-same,"counts agree for both modes");
++        require(observed.workspace==workspace,"one row with optional packed decisions, unmatched prefix only");
++        require(plan.step_count==capacity && (plan.steps!=NULL)==(capacity!=0),"exact step count for lines, none for stats");
++        require(observed.mallocs==(unsigned)(oldCount!=0)+(unsigned)(newCount!=0)+(unsigned)(capacity!=0),"only required arrays are allocated");
++        require(!capacity || observed.last==capacity*sizeof(xdiff_step),"step storage matches actual result");
++        require(live.LiveBytes-before.LiveBytes==expected,"workspace released before publishing the plan");
++        printf("plan\t%s\t%s\t%zu\t%zu\t%zu\t%zu\t%zu\n",label,withSteps ? "lines" : "stats",oldCount,newCount,suffix,observed.workspace,live.LiveBytes-before.LiveBytes);
+@@ -69 +73 @@ static void one(const char* label,const char* old,const char* new,size_t oldCoun
+-        ok=xdiff_prepare(old,new,&plan);trace=false;
++        ok=xdiff_prepare(old,new,withSteps,&plan);trace=false;
+@@ -80,0 +85,6 @@ static void one(const char* label,const char* old,const char* new,size_t oldCoun
++static void both(const char* label,const char* old,const char* new,size_t oldCount,size_t newCount,
++    size_t suffix,size_t same)
++{
++    one(label,old,new,oldCount,newCount,suffix,same,true);
++    one(label,old,new,oldCount,newCount,suffix,same,false);
++}
+@@ -85 +95 @@ int main(void)
+-    one("empty","","",0,0,0);
++    both("empty","","",0,0,0,0);
+@@ -90,4 +100,4 @@ int main(void)
+-        one("identical",old,old,n,n,n);
+-        changed[0]='X';one("early-edit",old,changed,n,n,n-1);
+-        appended[(size_t)n*9-2]='X';one("late-edit",old,appended,n,n,0);
+-        if(n>1){one("delete-first",old,old+9,n,n-1,n-1);one("insert-first",old+9,old,n-1,n,n-1);}
++        both("identical",old,old,n,n,n,n);
++        changed[0]='X';both("early-edit",old,changed,n,n,n-1,n-1);
++        appended[(size_t)n*9-2]='X';both("late-edit",old,appended,n,n,0,n-1);
++        if(n>1){both("delete-first",old,old+9,n,n-1,n-1,n-1);both("insert-first",old+9,old,n-1,n,n-1,n-1);}
+@@ -96 +106,2 @@ int main(void)
+-    one("duplicate-tie","a\na","a",2,1,1);
++    both("duplicate-tail","a\na","a",2,1,1,1);
++    both("cross-byte-tie","a\nb\na\nb","b\na\nb\na\nb\nc",4,6,0,4);
+diff --git a/test/test_diff.c b/test/test_diff.c
+--- a/test/test_diff.c
++++ b/test/test_diff.c
+@@ -48 +48 @@ static int test_allocation_failure(void)
+-        CHECK(rejected >= 4u && failure < 16u);
++        CHECK(rejected == (kind == 0 ? 5u : 4u) && failure < 16u);
+@@ -61 +61 @@ static int test_owned_result_budget(void)
+-        unsigned needed = operation < 2u ? 1u : 5u;
++        unsigned needed = operation < 2u ? 1u : operation == 2u ? 5u : 4u;
