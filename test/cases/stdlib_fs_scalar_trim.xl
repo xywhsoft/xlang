@@ -1,4 +1,5 @@
-string source = "test/cases/stdlib_fs_scalar_trim.xl"
+string source = path.join(second = "stdlib_fs_scalar_trim.xl", first = "test/cases")
+assert path.join("", source) == source
 assert file.exists(source)
 assert file.size(source) > 0
 assert dir.exists(path.parent(source))

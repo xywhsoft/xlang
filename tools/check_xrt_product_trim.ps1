@@ -45,7 +45,7 @@ $cases = @(
         Name = "fs_scalar"
         Source = "test\cases\stdlib_fs_scalar_trim.xl"
         Required = @("XRT_MODULE_FILE", "XRT_MODULE_DIR", "XRT_MODULE_PATH")
-        Forbidden = @("XRT_MODULE_VALUE_GRAPH", "XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE")
+        Forbidden = @("XRT_MODULE_VALUE_GRAPH", "XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE", "XRUNTIME_MODULE_TYPED_ARRAY")
         ExpectedOutput = "stdlib_fs_scalar_trim.xl`n"
     },
     @{

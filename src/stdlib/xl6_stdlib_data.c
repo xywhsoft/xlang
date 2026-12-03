@@ -796,6 +796,10 @@ static const XL6_StdlibParam xl6StdRuntimePathJoinParams[] = {
     {"var", "rest"}
 };
 
+static const XL6_StdlibParam xl6StdPathJoinTwoParams[] = {
+    {"string", "first"},
+    {"string", "second"}
+};
 
 
 static const XL6_StdlibParam xl6StdXrtStringReplaceParams[] = {
@@ -4595,6 +4599,7 @@ const XL6_StdlibFunc xl6StdlibFuncs[] = {
     {"crypto", "p384PublicFromSpkiPem", "__xl_std_crypto_p384PublicFromSpkiPem", NULL, NULL, 0, "bytes", xl6StdKeyP384PublicFromSpkiPem},
     {"crypto", "p384PublicToSpki", "__xl_std_crypto_p384PublicToSpki", NULL, NULL, 0, "bytes", xl6StdKeyP384PublicToSpki},
     {"crypto", "p384PublicToSpkiPem", "__xl_std_crypto_p384PublicToSpkiPem", NULL, NULL, 0, "string", xl6StdKeyP384PublicToSpkiPem},
+    {"__xl_runtime", "pathJoinTwo", "__xl_std_path_join_two", "xl6_xrt_fs_path_join", xl6StdPathJoinTwoParams, 2, "string", NULL},
 };
 
 const XL6_StdlibForeignContract xl6StdlibForeignContracts[] = {

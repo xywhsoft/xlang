@@ -55,7 +55,11 @@ static void xl6IrCgenEmitFsPathRuntime(XL6_Output* out, const XL6_IrCgenNeeds* n
     if (xl6IrCgenFsSelected(needs, XL6_IR_RUNTIME_BRIDGE_FS_PATH_JOIN)) xl6OutputPuts(
         "xlir_string xl6_xrt_fs_path_join(xlir_string left, xlir_string right)\n"
         "{ const char* a = xlir_string_cstr(left); const char* b = xlir_string_cstr(right);\n"
-        "  return a != NULL && b != NULL ? xlir_string_take_cstr(xrtPathJoin(a,b)) : (xlir_string){0}; }\n", out);
+        "  if (a == NULL || b == NULL) return (xlir_string){0};\n"
+        "  const xstrview parts[] = {{a,left.Size},{b,right.Size}};\n"
+        "  char* joined = xrtPathBuild(parts, 2, XPATH_NATIVE);\n"
+        "  if (joined == NULL && !xrtGetError()) xrtSetErrorKind(XERR_MEMORY);\n"
+        "  return xlir_string_take_cstr(joined); }\n", out);
     if (xl6IrCgenFsSelected(needs, XL6_IR_RUNTIME_BRIDGE_FS_PATH_WITH_NAME)) xl6OutputPuts(
         "xlir_string xl6_xrt_fs_path_with_name(xlir_string left, xlir_string right)\n"
         "{ const char* a = xlir_string_cstr(left); const char* b = xlir_string_cstr(right);\n"

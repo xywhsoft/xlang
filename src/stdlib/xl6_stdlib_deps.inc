@@ -132,8 +132,6 @@ static const XL6_StdlibDependency xl6StdlibDependencies[] = {
     {"path", "ext", "__xrt_path", "getExt"},
     {"path", "dir", "__xl_runtime", "takeCstr"},
     {"path", "dir", "__xrt_path", "getDir"},
-    {"path", "join", "__xl_runtime", "takeCstr"},
-    {"path", "join", "__xl_runtime", "pathJoin"},
     {"path", "random", "random", "string"},
     {"path", "sep", "__xl_runtime", "takeCstr"},
     {"path", "sep", "__xrt_path", "sep"},

@@ -638,6 +638,36 @@ static int xl6StdlibSelectDefaultJsonQuote(XL6_AstNode* args)
     return 1;
 }
 
+static int xl6StdlibHasTwoPathJoinArguments(const XL6_AstNode* args)
+{
+    if (args == NULL || args->childCount != 2) return 0;
+    const XL6_AstNode* first = args->children[0];
+    const XL6_AstNode* second = args->children[1];
+    if (first->kind == XL6_AST_ARG && second->kind == XL6_AST_ARG) return 1;
+    if (second->kind != XL6_AST_NAMED_ARG) return 0;
+    if (xl6StdlibTextEquals(second->text, "second"))
+        return first->kind == XL6_AST_ARG ||
+            (first->kind == XL6_AST_NAMED_ARG && xl6StdlibTextEquals(first->text, "first"));
+    return xl6StdlibTextEquals(second->text, "first") &&
+        first->kind == XL6_AST_NAMED_ARG && xl6StdlibTextEquals(first->text, "second");
+}
+
+static const char* xl6StdlibDirectCallName(
+    const char* ns, const char* name, XL6_AstNode* args, int* used)
+{
+    if (xl6StdlibTextEquals(ns, "json") && xl6StdlibTextEquals(name, "quote") &&
+        xl6StdlibSelectDefaultJsonQuote(args)) {
+        xl6StdlibMarkFuncUsed(used, ns, name);
+        return "__xl_std_json_quote_default";
+    }
+    if (xl6StdlibTextEquals(ns, "path") && xl6StdlibTextEquals(name, "join") &&
+        xl6StdlibHasTwoPathJoinArguments(args)) {
+        xl6StdlibMarkFuncUsed(used, "__xl_runtime", "pathJoinTwo");
+        return "__xl_std_path_join_two";
+    }
+    return NULL;
+}
+
 static int xl6StdlibRewriteRefsScoped(
     XL6_AstNode* node,
     int* used,
@@ -761,14 +791,14 @@ static int xl6StdlibRewriteRefsScoped(
     if (node->kind == XL6_AST_CALL && node->childCount == 2) {
         XL6_AstNode* callee = node->children[0];
         if (callee->kind == XL6_AST_MEMBER && callee->childCount == 1 &&
-            xl6StdlibTextEquals(callee->text, "quote") &&
             callee->children[0]->kind == XL6_AST_NAME &&
-            xl6StdlibTextEquals(callee->children[0]->text, "json") &&
-            !xl6StdlibScopeContains(scope, "json") &&
-            xl6StdlibSelectDefaultJsonQuote(node->children[1])) {
-            xl6StdlibMarkFuncUsed(used, "json", "quote");
-            xl6StdlibRewriteMemberToName(callee, "__xl_std_json_quote_default");
-            if (callee->text == NULL) return 0;
+            !xl6StdlibScopeContains(scope, callee->children[0]->text)) {
+            const char* owner = callee->children[0]->text;
+            const char* direct = xl6StdlibDirectCallName(owner, callee->text, node->children[1], used);
+            if (direct != NULL) {
+                xl6StdlibRewriteMemberToName(callee, direct);
+                if (callee->text == NULL) return 0;
+            }
         }
     }
 
