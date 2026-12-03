@@ -1,0 +1,259 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -21,0 +22 @@
++    <p>每个草图只申请一块原生内存；句柄和寄存器一同释放，公开接口与估计算法不变。</p>
+diff --git a/hyperloglog_native.c b/hyperloglog_native.c
+--- a/hyperloglog_native.c
++++ b/hyperloglog_native.c
+@@ -1 +1 @@
+-/* 固定 64 位 XRT 哈希的 HyperLogLog；寄存器按精度独立分配。 */
++/* 固定 64 位 XRT 哈希的 HyperLogLog；寄存器随句柄一次分配。 */
+@@ -14 +13,0 @@ typedef struct xhll_state {
+-    unsigned char* registers;
+@@ -17,0 +17 @@ typedef struct xhll_state {
++    unsigned char registers[];
+@@ -48 +48,2 @@ void* xhll_create(int precision)
+-    state = (xhll_state*)xrtCalloc(1u, sizeof(*state));
++    // 精度已限制为 4..18，追加寄存器数量不超过 262144 字节。
++    state = (xhll_state*)xrtCalloc(1u, sizeof(*state) + count);
+@@ -50,2 +50,0 @@ void* xhll_create(int precision)
+-    state->registers = (unsigned char*)xrtCalloc(count, 1u);
+-    if (state->registers == NULL) { xrtFree(state); return NULL; }
+@@ -59,4 +58 @@ void xhll_destroy(void* handle)
+-    xhll_state* state = (xhll_state*)handle;
+-    if (state == NULL) return;
+-    xrtFree(state->registers);
+-    xrtFree(state);
++    xrtFree(handle);
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,7 @@
++## 2026-12-04 创建预算
++
++句柄与寄存器位于同一内存块，原生创建只调用一次 `xrtCalloc`，
++销毁只释放一次。15 种精度均测试唯一分配点失败、无残留和原地重试；
++创建成功后也检查只新增一块活动内存。哈希、秩、估计、合并、错误分类、
++C 头及 XLang 公开声明不变。完整门禁仍要求顶层 AOT 正例正常退出。
++
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -1 +1 @@
+-﻿param([switch]$SkipAot)
++param([switch]$SkipAot)
+@@ -5 +5 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
+@@ -9 +9 @@ $work = Join-Path $parent ('run_' + [guid]::NewGuid().ToString('N'))
+-$xl = Join-Path $root 'release/xl.exe'
++$xl = Join-Path $root 'release/win_x64/xl.exe'
+@@ -18,2 +18,2 @@ $failure = ''
+-$flags = @('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/extlibs/hyperloglog','-Irelease/extlibs/hyperloglog/include')
+-$environment = @{XLANG_PACKAGE_PATH=(Join-Path $root 'release/extlibs')}
++$flags = @('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/win_x64/extlibs/hyperloglog','-Irelease/win_x64/extlibs/hyperloglog/include')
++$environment = @{XLANG_PACKAGE_PATH=(Join-Path $root 'release/win_x64/extlibs')}
+@@ -22,4 +22,4 @@ function InputPaths {
+-    Get-ChildItem -LiteralPath (Join-Path $root 'release/extlibs/hyperloglog') -Recurse -File | ForEach-Object FullName
+-    Get-ChildItem -LiteralPath (Join-Path $root 'release/include') -Recurse -File | ForEach-Object FullName
+-    foreach ($path in @('release/xl.exe','release/xl.dll','release/xlc.dll','lib/xrt/xrt.h','lib/xruntime/xruntime.h',
+-        'test/cases/extlib_hyperloglog.xl','release/examples/extlibs/hyperloglog.xl',
++    Get-ChildItem -LiteralPath (Join-Path $root 'release/win_x64/extlibs/hyperloglog') -Recurse -File | ForEach-Object FullName
++    Get-ChildItem -LiteralPath (Join-Path $root 'release/win_x64/include') -Recurse -File | ForEach-Object FullName
++    foreach ($path in @('release/win_x64/xl.exe','release/win_x64/xl.dll','release/win_x64/xlc.dll','lib/xrt/xrt.h','lib/xruntime/xruntime.h',
++        'test/cases/extlib_hyperloglog.xl','release/win_x64/examples/extlibs/algo/hyperloglog.xl',
+@@ -51 +51 @@ try {
+-    $manifest = Get-Content -LiteralPath 'release/extlibs/hyperloglog/xlang.package.json' -Raw | ConvertFrom-Json
++    $manifest = Get-Content -LiteralPath 'release/win_x64/extlibs/hyperloglog/xlang.package.json' -Raw | ConvertFrom-Json
+@@ -53,2 +53,2 @@ try {
+-    $null = Run 'manifest native syntax' $gcc ($flags + $modules + @('-fsyntax-only','release/extlibs/hyperloglog/hyperloglog_native.c'))
+-    $null = Run 'public ABI contract' $gcc ($flags + @('-fsyntax-only','release/extlibs/hyperloglog/test/abi_contract.c'))
++    $null = Run 'manifest native syntax' $gcc ($flags + $modules + @('-fsyntax-only','release/win_x64/extlibs/hyperloglog/hyperloglog_native.c'))
++    $null = Run 'public ABI contract' $gcc ($flags + @('-fsyntax-only','release/win_x64/extlibs/hyperloglog/test/abi_contract.c'))
+@@ -57,2 +57,2 @@ try {
+-    $null = Run 'XRT compile' $gcc ($flags + @('-c','release/extlibs/hyperloglog/test/xrt_runtime.c','-o',$runtime))
+-    $null = Run 'native compile' $gcc ($flags + @('-c','release/extlibs/hyperloglog/hyperloglog_native.c','-o',$native))
++    $null = Run 'XRT compile' $gcc ($flags + @('-c','release/win_x64/extlibs/hyperloglog/test/xrt_runtime.c','-o',$runtime))
++    $null = Run 'native compile' $gcc ($flags + @('-c','release/win_x64/extlibs/hyperloglog/hyperloglog_native.c','-o',$native))
+@@ -63,2 +63,3 @@ try {
+-        $null = Run "$name compile" $gcc ($flags + @("release/extlibs/hyperloglog/test/$name.c") + $objects + @('-lm','-o',$binary))
+-        $null = Run $name $binary @()
++        $null = Run "$name compile" $gcc ($flags + @("release/win_x64/extlibs/hyperloglog/test/$name.c") + $objects + @('-lm','-o',$binary))
++        $output = Run $name $binary @()
++        if ($name -eq 'register_vectors') { $vectors = $output }
+@@ -66,4 +67,5 @@ try {
+-    $null = Run 'controlled vectors direct C' $xl @('run','release/extlibs/hyperloglog/test/register_vectors.c')
+-    foreach ($source in @('test/cases/extlib_hyperloglog.xl','release/extlibs/hyperloglog/test/boundaries.xl',
+-        'release/extlibs/hyperloglog/test/named_type.xl','release/extlibs/hyperloglog/test/allocations.xl',
+-        'release/extlibs/hyperloglog/test/zero_allocations.xl')) {
++    $direct = Run 'controlled vectors direct C' $xl @('run','release/win_x64/extlibs/hyperloglog/test/register_vectors.c')
++    if ($direct -cne $vectors) { throw 'Controlled vectors differ between GCC and JIT' }
++    foreach ($source in @('test/cases/extlib_hyperloglog.xl','release/win_x64/extlibs/hyperloglog/test/boundaries.xl',
++        'release/win_x64/extlibs/hyperloglog/test/named_type.xl','release/win_x64/extlibs/hyperloglog/test/allocations.xl',
++        'release/win_x64/extlibs/hyperloglog/test/zero_allocations.xl')) {
+@@ -73 +75 @@ try {
+-        $null = Run "private $method" $xl @('check',"release/extlibs/hyperloglog/test/private_${method}_negative.xl") 1
++        $null = Run "private $method" $xl @('check',"release/win_x64/extlibs/hyperloglog/test/private_${method}_negative.xl") 1
+@@ -81 +83 @@ try {
+-    $null = Run 'whole binding cgen' $xl @('cgen','release/extlibs/hyperloglog/test/zero_allocations.xl','--emit',$module)
++    $null = Run 'whole binding cgen' $xl @('cgen','release/win_x64/extlibs/hyperloglog/test/zero_allocations.xl','--emit',$module)
+@@ -84 +86 @@ try {
+-    $sourceText = [IO.File]::ReadAllText((Join-Path $root 'release/extlibs/hyperloglog/src/hyperloglog.xl'))
++    $sourceText = [IO.File]::ReadAllText((Join-Path $root 'release/win_x64/extlibs/hyperloglog/src/hyperloglog.xl'))
+@@ -92,2 +94,2 @@ try {
+-    foreach ($pair in @(@('release/extlibs/hyperloglog/examples/hyperloglog_c.c','release/examples/extlibs/hyperloglog.xl','release/extlibs/hyperloglog/test/hyperloglog.expected.txt'),
+-        @('release/extlibs/hyperloglog/examples/shard_union_c.c','release/extlibs/hyperloglog/examples/shard_union.xl','release/extlibs/hyperloglog/examples/shard_union.expected.txt'))) {
++    foreach ($pair in @(@('release/win_x64/extlibs/hyperloglog/examples/hyperloglog_c.c','release/win_x64/examples/extlibs/algo/hyperloglog.xl','release/win_x64/extlibs/hyperloglog/test/hyperloglog.expected.txt'),
++        @('release/win_x64/extlibs/hyperloglog/examples/shard_union_c.c','release/win_x64/extlibs/hyperloglog/examples/shard_union.xl','release/win_x64/extlibs/hyperloglog/examples/shard_union.expected.txt'))) {
+@@ -101,4 +103,4 @@ try {
+-        foreach ($source in @('test/cases/extlib_hyperloglog.xl','release/extlibs/hyperloglog/test/zero_allocations.xl',
+-            'release/extlibs/hyperloglog/test/register_vectors.c','release/examples/extlibs/hyperloglog.xl',
+-            'release/extlibs/hyperloglog/examples/hyperloglog_c.c','release/extlibs/hyperloglog/examples/shard_union.xl',
+-            'release/extlibs/hyperloglog/examples/shard_union_c.c')) {
++        foreach ($source in @('test/cases/extlib_hyperloglog.xl','release/win_x64/extlibs/hyperloglog/test/zero_allocations.xl',
++            'release/win_x64/extlibs/hyperloglog/test/register_vectors.c','release/win_x64/examples/extlibs/algo/hyperloglog.xl',
++            'release/win_x64/extlibs/hyperloglog/examples/hyperloglog_c.c','release/win_x64/extlibs/hyperloglog/examples/shard_union.xl',
++            'release/win_x64/extlibs/hyperloglog/examples/shard_union_c.c')) {
+@@ -108,3 +110,4 @@ try {
+-            if ($source -match '/shard_union') { Golden $output 'release/extlibs/hyperloglog/examples/shard_union.expected.txt' }
+-            elseif ($source -in @('release/examples/extlibs/hyperloglog.xl','release/extlibs/hyperloglog/examples/hyperloglog_c.c')) {
+-                Golden $output 'release/extlibs/hyperloglog/test/hyperloglog.expected.txt'
++            if ($source.EndsWith('/register_vectors.c') -and $output -cne $vectors) { throw 'Controlled vectors differ between GCC and AOT' }
++            if ($source -match '/shard_union') { Golden $output 'release/win_x64/extlibs/hyperloglog/examples/shard_union.expected.txt' }
++            elseif ($source -in @('release/win_x64/examples/extlibs/algo/hyperloglog.xl','release/win_x64/extlibs/hyperloglog/examples/hyperloglog_c.c')) {
++                Golden $output 'release/win_x64/extlibs/hyperloglog/test/hyperloglog.expected.txt'
+@@ -118 +121 @@ try {
+-                $null = Run "original $name build" $xl @('build',"release/extlibs/hyperloglog/test/$name.xl",'-o',$binary)
++                $null = Run "original $name build" $xl @('build',"release/win_x64/extlibs/hyperloglog/test/$name.xl",'-o',$binary)
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -4 +4 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -43,3 +43,3 @@ mapfile -d '' inputs < <(
+-    { find release/extlibs/hyperloglog release/include -type f -print0
+-      printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so \
+-          test/cases/extlib_hyperloglog.xl release/examples/extlibs/hyperloglog.xl
++    { find release/linux_x64/extlibs/hyperloglog release/linux_x64/include -type f -print0
++      printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so \
++          test/cases/extlib_hyperloglog.xl release/linux_x64/examples/extlibs/algo/hyperloglog.xl
+@@ -52,2 +52,2 @@ trap cleanup EXIT
+-flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/extlibs/hyperloglog
+-       -Irelease/extlibs/hyperloglog/include -fsanitize=address,undefined,float-cast-overflow
++flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/linux_x64/extlibs/hyperloglog
++       -Irelease/linux_x64/extlibs/hyperloglog/include -fsanitize=address,undefined,float-cast-overflow
+@@ -57 +57,2 @@ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+-xl=release/xl
++export XLANG_PACKAGE_PATH="$root/release/linux_x64/extlibs"
++xl=release/linux_x64/xl
+@@ -59,4 +60,4 @@ run compiler-info timeout 120s "$cc" --version
+-run manifest-native timeout 120s "$cc" "${flags[@]}" -DXRT_MODULE_HASH64 -fsyntax-only release/extlibs/hyperloglog/hyperloglog_native.c
+-run public-abi timeout 120s "$cc" "${flags[@]}" -fsyntax-only release/extlibs/hyperloglog/test/abi_contract.c
+-run runtime-compile timeout 120s "$cc" "${flags[@]}" -c release/extlibs/hyperloglog/test/xrt_runtime.c -o "$work/runtime.o"
+-run native-compile timeout 120s "$cc" "${flags[@]}" -c release/extlibs/hyperloglog/hyperloglog_native.c -o "$work/native.o"
++run manifest-native timeout 120s "$cc" "${flags[@]}" -DXRT_MODULE_HASH64 -fsyntax-only release/linux_x64/extlibs/hyperloglog/hyperloglog_native.c
++run public-abi timeout 120s "$cc" "${flags[@]}" -fsyntax-only release/linux_x64/extlibs/hyperloglog/test/abi_contract.c
++run runtime-compile timeout 120s "$cc" "${flags[@]}" -c release/linux_x64/extlibs/hyperloglog/test/xrt_runtime.c -o "$work/runtime.o"
++run native-compile timeout 120s "$cc" "${flags[@]}" -c release/linux_x64/extlibs/hyperloglog/hyperloglog_native.c -o "$work/native.o"
+@@ -66 +67 @@ for name in test_hyperloglog test_threads register_vectors; do
+-    run "$name-compile" timeout 120s "$cc" "${flags[@]}" "release/extlibs/hyperloglog/test/$name.c" \
++    run "$name-compile" timeout 120s "$cc" "${flags[@]}" "release/linux_x64/extlibs/hyperloglog/test/$name.c" \
+@@ -70 +71,2 @@ done
+-run controlled-vectors-direct timeout 90s "$xl" run release/extlibs/hyperloglog/test/register_vectors.c
++run controlled-vectors-direct timeout 90s "$xl" run release/linux_x64/extlibs/hyperloglog/test/register_vectors.c
++diff -u "$work/register_vectors-run.stdout" "$work/controlled-vectors-direct.stdout"
+@@ -72 +74 @@ for name in central boundaries named_type allocations zero_allocations; do
+-    source="release/extlibs/hyperloglog/test/$name.xl"
++    source="release/linux_x64/extlibs/hyperloglog/test/$name.xl"
+@@ -78 +80 @@ for method in add merge; do
+-    run "private-$method" timeout 90s "$xl" check "release/extlibs/hyperloglog/test/private_${method}_negative.xl" || status=$?
++    run "private-$method" timeout 90s "$xl" check "release/linux_x64/extlibs/hyperloglog/test/private_${method}_negative.xl" || status=$?
+@@ -86 +88 @@ done
+-run binding-cgen timeout 90s "$xl" cgen release/extlibs/hyperloglog/test/zero_allocations.xl --emit "$work/module.c"
++run binding-cgen timeout 90s "$xl" cgen release/linux_x64/extlibs/hyperloglog/test/zero_allocations.xl --emit "$work/module.c"
+@@ -89 +91 @@ grep -E '^extern .*xhll_[a-z_]+\(' "$work/module.c" | sort -u > "$work/decls.txt
+-grep -oE 'extern "xhll_[a-z_]+"' release/extlibs/hyperloglog/src/hyperloglog.xl | cut -d '"' -f 2 | sort -u > "$work/expected-symbols.txt"
++grep -oE 'extern "xhll_[a-z_]+"' release/linux_x64/extlibs/hyperloglog/src/hyperloglog.xl | cut -d '"' -f 2 | sort -u > "$work/expected-symbols.txt"
+@@ -97,3 +99,3 @@ for name in basic shard_union; do
+-    c_source=release/extlibs/hyperloglog/examples/hyperloglog_c.c
+-    xl_source=release/examples/extlibs/hyperloglog.xl
+-    golden=release/extlibs/hyperloglog/test/hyperloglog.expected.txt
++    c_source=release/linux_x64/extlibs/hyperloglog/examples/hyperloglog_c.c
++    xl_source=release/linux_x64/examples/extlibs/algo/hyperloglog.xl
++    golden=release/linux_x64/extlibs/hyperloglog/test/hyperloglog.expected.txt
+@@ -101,3 +103,3 @@ for name in basic shard_union; do
+-        c_source=release/extlibs/hyperloglog/examples/shard_union_c.c
+-        xl_source=release/extlibs/hyperloglog/examples/shard_union.xl
+-        golden=release/extlibs/hyperloglog/examples/shard_union.expected.txt
++        c_source=release/linux_x64/extlibs/hyperloglog/examples/shard_union_c.c
++        xl_source=release/linux_x64/extlibs/hyperloglog/examples/shard_union.xl
++        golden=release/linux_x64/extlibs/hyperloglog/examples/shard_union.expected.txt
+@@ -113,4 +115,4 @@ done
+-sources=(test/cases/extlib_hyperloglog.xl release/extlibs/hyperloglog/test/zero_allocations.xl
+-    release/extlibs/hyperloglog/test/register_vectors.c release/examples/extlibs/hyperloglog.xl
+-    release/extlibs/hyperloglog/examples/hyperloglog_c.c release/extlibs/hyperloglog/examples/shard_union.xl
+-    release/extlibs/hyperloglog/examples/shard_union_c.c)
++sources=(test/cases/extlib_hyperloglog.xl release/linux_x64/extlibs/hyperloglog/test/zero_allocations.xl
++    release/linux_x64/extlibs/hyperloglog/test/register_vectors.c release/linux_x64/examples/extlibs/algo/hyperloglog.xl
++    release/linux_x64/extlibs/hyperloglog/examples/hyperloglog_c.c release/linux_x64/extlibs/hyperloglog/examples/shard_union.xl
++    release/linux_x64/extlibs/hyperloglog/examples/shard_union_c.c)
+@@ -120,0 +123,3 @@ for index in "${!sources[@]}"; do
++    if [[ $source == */register_vectors.c ]]; then
++        diff -u "$work/register_vectors-run.stdout" "$work/aot-$index-run.stdout"
++    fi
+@@ -122,3 +127,3 @@ for index in "${!sources[@]}"; do
+-        golden release/extlibs/hyperloglog/examples/shard_union.expected.txt "$work/aot-$index-run.stdout"
+-    elif [[ $source == release/examples/extlibs/hyperloglog.xl || $source == */examples/hyperloglog_c.c ]]; then
+-        golden release/extlibs/hyperloglog/test/hyperloglog.expected.txt "$work/aot-$index-run.stdout"
++        golden release/linux_x64/extlibs/hyperloglog/examples/shard_union.expected.txt "$work/aot-$index-run.stdout"
++    elif [[ $source == release/linux_x64/examples/extlibs/algo/hyperloglog.xl || $source == */examples/hyperloglog_c.c ]]; then
++        golden release/linux_x64/extlibs/hyperloglog/test/hyperloglog.expected.txt "$work/aot-$index-run.stdout"
+@@ -130 +135 @@ for name in boundaries named_type allocations; do
+-    if run "$name-global-build" timeout 120s "$xl" build "release/extlibs/hyperloglog/test/$name.xl" -o "$work/global-$name"; then
++    if run "$name-global-build" timeout 120s "$xl" build "release/linux_x64/extlibs/hyperloglog/test/$name.xl" -o "$work/global-$name"; then
+diff --git a/test/register_vectors.c b/test/register_vectors.c
+--- a/test/register_vectors.c
++++ b/test/register_vectors.c
+@@ -137,0 +138,27 @@ static int merge_edges(unsigned precision) {
++static int create_budget(unsigned precision) {
++    xmemdebugsnapshot before, live, after;
++    xrtMemDebugSnapshot(&before);
++    CHECK(xrtMemDebugFailAfter(0));
++    void *state = xhll_create((int)precision);
++    int failed = xrtMemDebugFailTriggered();
++    xrtMemDebugFailClear();
++    CHECK(state == NULL && failed && xrtErrorKind(xrtGetError()) == XERR_MEMORY);
++    xrtClearError();
++    xrtMemDebugSnapshot(&after);
++    CHECK(after.LiveCount == before.LiveCount && after.LiveBytes == before.LiveBytes);
++
++    /* 第二次分配若仍存在，会在允许一次成功后触发。 */
++    CHECK(xrtMemDebugFailAfter(1));
++    state = xhll_create((int)precision);
++    failed = xrtMemDebugFailTriggered();
++    xrtMemDebugFailClear();
++    CHECK(state != NULL && !failed && xrtGetError() == NULL);
++    xrtMemDebugSnapshot(&live);
++    CHECK(live.LiveCount == before.LiveCount + 1);
++    CHECK(xhll_count(state) == 0 && xhll_added(state) == 0);
++    xhll_destroy(state);
++    xrtMemDebugSnapshot(&after);
++    CHECK(after.LiveCount == before.LiveCount && after.LiveBytes == before.LiveBytes);
++    return 0;
++}
++
+@@ -146,0 +174 @@ int main(void) {
++        CHECK(create_budget(precision) == 0);
+diff --git a/test/test_hyperloglog.c b/test/test_hyperloglog.c
+--- a/test/test_hyperloglog.c
++++ b/test/test_hyperloglog.c
+@@ -126,2 +126,2 @@ int main(void)
+-    /* 结构体和寄存器两次分配都失败时，不留下半初始化句柄。 */
+-    for (i = 0; i < 2; ++i) {
++    /* 唯一分配失败时不留下句柄，也不影响现有对象。 */
++    {
+@@ -130 +130 @@ int main(void)
+-        CHECK(xrtMemDebugFailAfter((unsigned int)i));
++        CHECK(xrtMemDebugFailAfter(0));

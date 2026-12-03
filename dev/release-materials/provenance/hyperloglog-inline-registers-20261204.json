@@ -1,0 +1,121 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "hyperloglog",
+  "sourceBase": "408bdb8ea9b62180236e013cc9c9285f48c4304c",
+  "status": "M",
+  "blocker": "M2: three module-level AOT positives exit 1 on both platforms; seven ordinary AOT targets pass on each",
+  "publicApiOrAbiChanged": false,
+  "mainlineModified": false,
+  "ideCatalogChanged": false,
+  "externalPublishPerformed": false,
+  "installedOn": [
+    "win_x64"
+  ],
+  "linuxDisposition": "verified source candidate, not installed",
+  "nativeCreateAllocation": {
+    "prior": 2,
+    "current": 1,
+    "precisions": 15,
+    "controlledOperations": 3152112,
+    "assertions": 6830647,
+    "oldBudgetFailure": {
+      "path": "F:/xlang-validation/hyperloglog-inline-20261204/budget-red.json",
+      "bytes": 228,
+      "sha256": "2915ddf7b349064b0ecdf44eda0e60d1ec7d446b1c811f10cefc9000f9ca2724"
+    }
+  },
+  "windows": {
+    "checks": 49,
+    "matches": 46,
+    "ordinaryAot": 7,
+    "inputs": 2096,
+    "report": {
+      "path": "F:\\xlang-validation\\hyperloglog-inline-20261204\\gate\\build\\test\\hyperloglog_guard\\run_2e5c80eb8a0b4a959f14be7a2973425a.json",
+      "bytes": 454090,
+      "sha256": "ecb049fb4cd163c3bbbb6adbf13f85f22d8fe33f70b5f1108480333b7d8d98d8"
+    },
+    "originalRetirement": {
+      "path": "F:/xlang-validation/hyperloglog-inline-20261204/windows.old-globals.json",
+      "bytes": 1291,
+      "sha256": "3008608b68c5037a536437da4a34d053176b2e235a730f9fdffbaa2249b5f179"
+    }
+  },
+  "linux": {
+    "checks": 49,
+    "matches": 46,
+    "ordinaryAot": 7,
+    "sanitizers": [
+      "address",
+      "undefined",
+      "float-cast-overflow"
+    ],
+    "report": {
+      "path": "F:/xlang-validation/hyperloglog-inline-20261204/linux.report.txt",
+      "bytes": 103,
+      "sha256": "fbdd387b6e6dddb08bb7265c4beb610dec2628fd8534cd87a3b7a9f04854b8bc"
+    },
+    "phases": {
+      "path": "F:/xlang-validation/hyperloglog-inline-20261204/linux.phases.tsv",
+      "bytes": 878,
+      "sha256": "9324b2b5c1f00f4f2887056ac79f3bf3632bb62eb9dec6b293299a73cd4f353e"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/hyperloglog-inline-20261204/linux.inputs.before.sha256",
+      "bytes": 274522,
+      "sha256": "958d9b1e3891ccacc1206c1bf92177f49b3b1c9457019ca2325c39ff5d6d0db3"
+    },
+    "output": {
+      "path": "F:/xlang-validation/hyperloglog-inline-20261204/linux.full.log",
+      "bytes": 4855,
+      "sha256": "e4f94da50c8ac9668dd97bfab5095e17e17d6df4ccf979c88c63572858d88d3d"
+    },
+    "originalRetirement": {
+      "path": "F:/xlang-validation/hyperloglog-inline-20261204/linux.old-globals.log",
+      "bytes": 431,
+      "sha256": "b322bc94a36ba921fe2137bf145270f1d18ace6b2f17eca235925a22149a2688"
+    }
+  },
+  "patch": {
+    "path": "dev\\extlibs\\hyperloglog\\inline-registers-20261204\\package.patch",
+    "bytes": 19665,
+    "sha256": "d16d6b1f75fee0970753b486181a427c9dea0c6fe4e0786e21b1d43d0aef6738"
+  },
+  "archive": {
+    "path": "F:/xlang-validation/hyperloglog-inline-20261204/hyperloglog-inline-source-1715612f.zip",
+    "bytes": 31412,
+    "sha256": "e75f94db1f1d7f9b500fdabf459a9f9f779450589f30de1854df55669dab13a9"
+  },
+  "website": {
+    "path": "F:/xlang-validation/hyperloglog-inline-20261204/site-1715612f/extlibs/hyperloglog.html",
+    "bytes": 3921,
+    "sha256": "b58f92005e77512826ff8932853f75c6bf78d335d3ead0ce109254adefeb0747"
+  },
+  "packageTree": {
+    "path": "F:/xlang-validation/hyperloglog-inline-20261204/package-tree.sha256",
+    "bytes": 2114,
+    "sha256": "5758c648e284f38f49fc94f9cbbb4b0a84fd82e7662f1536432b3bf2a29e4ed8"
+  },
+  "installedExamples": [
+    {
+      "path": "F:/xlang-validation/hyperloglog-inline-20261204/installed-hyperloglog_c.c.out",
+      "bytes": 192,
+      "sha256": "cc08a7394558b232c2d0557b9c4a4835cddaa6c0350ff62307592acc228c84d6"
+    },
+    {
+      "path": "F:/xlang-validation/hyperloglog-inline-20261204/installed-hyperloglog.xl.out",
+      "bytes": 192,
+      "sha256": "cc08a7394558b232c2d0557b9c4a4835cddaa6c0350ff62307592acc228c84d6"
+    },
+    {
+      "path": "F:/xlang-validation/hyperloglog-inline-20261204/installed-shard_union_c.c.out",
+      "bytes": 144,
+      "sha256": "0c99db1ca1953ff9e542e32fe750d43f499435f1adc81393c55c903598fb533d"
+    },
+    {
+      "path": "F:/xlang-validation/hyperloglog-inline-20261204/installed-shard_union.xl.out",
+      "bytes": 144,
+      "sha256": "0c99db1ca1953ff9e542e32fe750d43f499435f1adc81393c55c903598fb533d"
+    }
+  ]
+}
