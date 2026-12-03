@@ -1,0 +1,110 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "stb_image_resize2",
+  "status": "R",
+  "windows": {
+    "installed": true,
+    "checks": 39,
+    "report": {
+      "path": "F:\\xlang-validation\\stb-resize2-current-20261203\\windows\\build\\test\\stb_resize2_guard_4562fddcc51a427896031e0ba3155a80.report.json",
+      "bytes": 56230,
+      "sha256": "365a00091dec9e4d7694fa3511cadc74635774c0022b8015760a2cbac6d30550"
+    },
+    "originalEmptyArgLog": {
+      "path": "F:/xlang-validation/stb-resize2-current-20261203/windows.first.gate.log",
+      "bytes": 2016,
+      "sha256": "cf5284829ce2319c466d9d9fd15daace9d75000cfaef9d2b46e5852854d21127"
+    },
+    "installedImageExamplesPassed": true
+  },
+  "linux": {
+    "installedBufferPackage": true,
+    "decoderInstalled": false,
+    "isolatedIntegrationPassed": true,
+    "asanUbsan": true,
+    "log": {
+      "path": "F:/xlang-validation/stb-resize2-current-20261203/linux.gate.log",
+      "bytes": 623,
+      "sha256": "f18ea621b1f07c5a2a45a4b568f70318e7fb1bf8003db12a90b2a0c6dc85aa6e"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/stb-resize2-current-20261203/linux.gate.inputs.sha256",
+      "bytes": 5728,
+      "sha256": "748d8c7ca93393c71827e701450c8e90161fd46714a736cb7371720cdeba5585"
+    },
+    "tools": {
+      "path": "F:/xlang-validation/stb-resize2-current-20261203/linux.tools.sha256",
+      "bytes": 186,
+      "sha256": "410ba380b35dc0a201a905646b47839c055acd90fc4f817dd6397126498e11c0"
+    },
+    "mountedCExit": {
+      "path": "F:/xlang-validation/stb-resize2-current-20261203/linux.installed-c.status",
+      "bytes": 26,
+      "sha256": "21e8c8f27ebde8207ee6e96e3cb46bf1c97b4a82dce4bab8603256cc50dd413c"
+    },
+    "mountedCDeadlineSeconds": 120,
+    "mountedCStdout": [
+      {
+        "path": "F:/xlang-validation/stb-resize2-current-20261203/linux.installed-relative.c.stdout",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "F:/xlang-validation/stb-resize2-current-20261203/linux.installed-absolute.c.stdout",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "mountedCStderr": [
+      {
+        "path": "F:/xlang-validation/stb-resize2-current-20261203/linux.installed-relative.c.stderr",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "F:/xlang-validation/stb-resize2-current-20261203/linux.installed-absolute.c.stderr",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "installedXlang": {
+      "path": "F:/xlang-validation/stb-resize2-current-20261203/linux.installed.padded_rows.xl.log",
+      "bytes": 128,
+      "sha256": "115a43d2ff8440e8bf3c40717a64e46d0dde35d9dc5b35d66f9e2cddb2a6cb3a"
+    }
+  },
+  "ide": {
+    "existingSignatures": 4,
+    "existingEntries": 5,
+    "changed": false,
+    "catalog": {
+      "path": "release/win_x64/data/commands.json",
+      "bytes": 21440706,
+      "sha256": "c9c7399a1113d3654d4f77e1cd83598a63a83861f999624e80fffa0b65ae21ca"
+    }
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/stb-resize2-current-20261203/site/extlibs/stb_image_resize2.html",
+    "bytes": 4613,
+    "sha256": "359f06c0353391652cf4b9e9297ca85ed6322afa580a8a5243c53fc2dbe89716"
+  },
+  "externalPublishPerformed": false,
+  "recovery": {
+    "patch": {
+      "path": "dev\\extlibs\\stb_image_resize2\\platform-layout-20261203\\package.patch",
+      "bytes": 19823,
+      "sha256": "4e55f5aebaad8fe0afd1d624241dc87c0da8d131676032e8ec35b17e060a2f71"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/stb-resize2-current-20261203/stb-image-resize2-release-sources.zip",
+      "bytes": 106725,
+      "sha256": "fb6704d6752922af484209bc1c0a02f4b570cc922dd7be0884e7dce303bd362b"
+    },
+    "replayExact": true,
+    "archiveExact": true
+  },
+  "mainlineModified": false,
+  "publicApiOrAbiChanged": false,
+  "remaining": "Windows decoder M3 check still accepts the private constructor; not executed. Linux C source runs were verified on native storage; both WSL mount C-source runs timed out without a diagnostic."
+}

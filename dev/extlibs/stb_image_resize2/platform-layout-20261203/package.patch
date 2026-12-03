@@ -1,0 +1,233 @@
+diff --git a/extlibs/stb_image_resize2/docs/site.html b/extlibs/stb_image_resize2/docs/site.html
+--- a/extlibs/stb_image_resize2/docs/site.html
++++ b/extlibs/stb_image_resize2/docs/site.html
+@@ -37 +37 @@ Buffer small = stb_image_resize2.resize(image.pixels(),
+-     <p>Windows 可从仓库根目录运行 <code>powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/stb_image_resize2/test/check.ps1</code>，联合验证 C 边界、XLang 用例与双语范例的固定输出。灰度+alpha 的透明白/不透明黑缩放另核对固定像素值；C/XLang 范例在独立 EXE 模式下均可显式传入图片路径。Linux ASan/UBSan 门禁见包内 README。</p>
++     <p>Windows 可从仓库根目录运行 <code>powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/stb_image_resize2/test/check.ps1</code>；Linux 使用 <code>bash release/linux_x64/extlibs/stb_image_resize2/test/check.sh</code>，额外启用 ASan/UBSan。完整门禁需要另行配齐解码包 <code>stb_image</code> 及图片素材 <code>tiny.png</code>；纯 Buffer 范例不需要这些依赖。独立程序可显式传入图片路径。</p>
+diff --git a/extlibs/stb_image_resize2/README.md b/extlibs/stb_image_resize2/README.md
+--- a/extlibs/stb_image_resize2/README.md
++++ b/extlibs/stb_image_resize2/README.md
+@@ -59,2 +59,2 @@ GCC、C/XLang 边界与分配故障、三路双语范例固定输出，以及中
+-release/xl.exe run release/extlibs/stb_image_resize2/examples/padded_rows.xl
+-release/xl.exe run release/extlibs/stb_image_resize2/examples/padded_rows_c.c
++release/win_x64/xl.exe run release/win_x64/extlibs/stb_image_resize2/examples/padded_rows.xl
++release/win_x64/xl.exe run release/win_x64/extlibs/stb_image_resize2/examples/padded_rows_c.c
+@@ -63 +63,2 @@ release/xl.exe run release/extlibs/stb_image_resize2/examples/padded_rows_c.c
+-Linux 使用 `release/xl`。旧图片范例和解码依赖门禁仍保留，不由内存例替代。
++Linux 将上面的 `win_x64` 换为 `linux_x64`，并使用 `xl`。内存范例不依赖
++`stb_image`；文件范例和完整集成门禁需要另行配齐解码包及 `tiny.png`。
+@@ -93 +94 @@ stb 工作区使用 XRT 分配器，内存不足时返回 `XERR_MEMORY`，不误
+-  release/extlibs/stb_image_resize2/test/check.ps1`，执行 Windows 严格 GCC、
++  release/win_x64/extlibs/stb_image_resize2/test/check.ps1`，执行 Windows 严格 GCC、
+@@ -96,2 +97,2 @@ stb 工作区使用 XRT 分配器，内存不足时返回 `XERR_MEMORY`，不误
+-- 在 `release` 目录运行 `xl run examples/extlibs/stb_image_resize2.xl` 或
+-  `xl run examples/extlibs/stb_image_resize2_c.c`；C 范例直接包含解码与
++- 在平台发布目录运行 `xl run examples/extlibs/graphics/stb_image_resize2.xl` 或
++  `xl run examples/extlibs/graphics/stb_image_resize2_c.c`；C 范例直接包含解码与
+@@ -101,2 +102,2 @@ stb 工作区使用 XRT 分配器，内存不足时返回 `XERR_MEMORY`，不误
+-- 从仓库根目录运行 `xl run release/extlibs/stb_image_resize2/test/boundaries.xl`
+-  和 `xl run release/extlibs/stb_image_resize2/test/allocations.xl`；两项已登记
++- 从仓库根目录运行 `xl run release/win_x64/extlibs/stb_image_resize2/test/boundaries.xl`
++  和 `xl run release/win_x64/extlibs/stb_image_resize2/test/allocations.xl`；两项已登记
+@@ -105 +106 @@ stb 工作区使用 XRT 分配器，内存不足时返回 `XERR_MEMORY`，不误
+-- `tools/run_extlib_c.ps1 -Package stb_image_resize2,stb_image -Source release/examples/extlibs/stb_image_resize2_c.c`
++- `tools/run_extlib_c.ps1 -Package stb_image_resize2,stb_image -Source release/win_x64/examples/extlibs/graphics/stb_image_resize2_c.c`
+@@ -107,2 +108,2 @@ stb 工作区使用 XRT 分配器，内存不足时返回 `XERR_MEMORY`，不误
+-  `release/extlibs/stb_image_resize2/test/test_stb_image_resize2.c`
+-- `wsl bash release/extlibs/stb_image_resize2/test/check.sh` 可复跑 Linux 严格编译、
++  `release/win_x64/extlibs/stb_image_resize2/test/test_stb_image_resize2.c`
++- `wsl bash release/linux_x64/extlibs/stb_image_resize2/test/check.sh` 可复跑 Linux 严格编译、
+diff --git a/extlibs/stb_image_resize2/test/check.ps1 b/extlibs/stb_image_resize2/test/check.ps1
+--- a/extlibs/stb_image_resize2/test/check.ps1
++++ b/extlibs/stb_image_resize2/test/check.ps1
+@@ -5,2 +5,2 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path (Join-Path $PSScriptRoot '../../../..')).Path
+-$xl = Join-Path $root 'release/xl.exe'
++$root = (Resolve-Path (Join-Path $PSScriptRoot '../../../../..')).Path
++$xl = Join-Path $root 'release/win_x64/xl.exe'
+@@ -17,5 +17,5 @@ $failure = ''
+-$inputs = @('release/xl.exe', 'release/xl.dll', 'release/xlc.dll',
+-    'lib/xrt/xrt.h', 'lib/xruntime/xruntime.h', 'release/include/xrt_decl.h',
+-    'release/include/xruntime_decl.h', 'release/include/xl_extlib_abi.h',
+-    'test/cases/extlib_stb_image_resize2.xl', 'release/examples/extlibs/stb_image_resize2.xl',
+-    'release/examples/extlibs/stb_image_resize2_c.c', 'release/examples/extlibs/assets/tiny.png',
++$inputs = @('release/win_x64/xl.exe', 'release/win_x64/xl.dll', 'release/win_x64/xlc.dll',
++    'lib/xrt/xrt.h', 'lib/xruntime/xruntime.h', 'release/win_x64/include/xrt_decl.h',
++    'release/win_x64/include/xruntime_decl.h', 'release/win_x64/include/xl_extlib_abi.h',
++    'test/cases/extlib_stb_image_resize2.xl', 'release/win_x64/examples/extlibs/graphics/stb_image_resize2.xl',
++    'release/win_x64/examples/extlibs/graphics/stb_image_resize2_c.c', 'release/win_x64/examples/extlibs/assets/tiny.png',
+@@ -25 +25 @@ foreach ($package in @('stb_image_resize2', 'stb_image')) {
+-    $inputs += @(Get-ChildItem (Join-Path $root "release/extlibs/$package") -File -Recurse |
++    $inputs += @(Get-ChildItem (Join-Path $root "release/win_x64/extlibs/$package") -File -Recurse |
+@@ -59,3 +59,3 @@ try {
+-        '-Ilib/xrt','release/extlibs/stb_image_resize2/stb_image_resize2_native.c',
+-        'release/extlibs/stb_image_resize2/test/test_stb_image_resize2.c',
+-        'release/examples/extlibs/stb_image_resize2_c.c')
++        '-Ilib/xrt','release/win_x64/extlibs/stb_image_resize2/stb_image_resize2_native.c',
++        'release/win_x64/extlibs/stb_image_resize2/test/test_stb_image_resize2.c',
++        'release/win_x64/examples/extlibs/graphics/stb_image_resize2_c.c')
+@@ -66 +66 @@ try {
+-        $null = Run "GCC $name build" $gcc ($flags + @("release/extlibs/stb_image_resize2/test/$name.c",'-o',$target) + $links)
++        $null = Run "GCC $name build" $gcc ($flags + @("release/win_x64/extlibs/stb_image_resize2/test/$name.c",'-o',$target) + $links)
+@@ -71 +71 @@ try {
+-        'release/extlibs/stb_image_resize2/test/test_stride.c','-o',$separate) + $links)
++        'release/win_x64/extlibs/stb_image_resize2/test/test_stride.c','-o',$separate) + $links)
+@@ -75 +75 @@ try {
+-        'release/extlibs/stb_image_resize2/examples/padded_rows_c.c','-o',$paddedExe) + $links)
++        'release/win_x64/extlibs/stb_image_resize2/examples/padded_rows_c.c','-o',$paddedExe) + $links)
+@@ -81 +81 @@ try {
+-        '-Source','release/extlibs/stb_image_resize2/test/test_stb_image_resize2.c')
++        '-Source','release/win_x64/extlibs/stb_image_resize2/test/test_stb_image_resize2.c')
+@@ -83,5 +83,5 @@ try {
+-        'release/extlibs/stb_image_resize2/test/boundaries.xl',
+-        'release/extlibs/stb_image_resize2/test/allocations.xl',
+-        'release/extlibs/stb_image_resize2/test/stride.xl',
+-        'release/extlibs/stb_image_resize2/test/test_stride.c',
+-        'release/extlibs/stb_image_resize2/test/test_workspace_context.c')) {
++        'release/win_x64/extlibs/stb_image_resize2/test/boundaries.xl',
++        'release/win_x64/extlibs/stb_image_resize2/test/allocations.xl',
++        'release/win_x64/extlibs/stb_image_resize2/test/stride.xl',
++        'release/win_x64/extlibs/stb_image_resize2/test/test_stride.c',
++        'release/win_x64/extlibs/stb_image_resize2/test/test_workspace_context.c')) {
+@@ -90 +90 @@ try {
+-    $direct = Run 'direct C image example' $xl @('run','release/examples/extlibs/stb_image_resize2_c.c')
++    $direct = Run 'direct C image example' $xl @('run','release/win_x64/examples/extlibs/graphics/stb_image_resize2_c.c')
+@@ -92,2 +92,2 @@ try {
+-        '-Source','release/examples/extlibs/stb_image_resize2_c.c')
+-    $xlangOutput = Run 'XLang image example' $xl @('run','release/examples/extlibs/stb_image_resize2.xl')
++        '-Source','release/win_x64/examples/extlibs/graphics/stb_image_resize2_c.c')
++    $xlangOutput = Run 'XLang image example' $xl @('run','release/win_x64/examples/extlibs/graphics/stb_image_resize2.xl')
+@@ -100 +100 @@ try {
+-        if ((Run "JIT $source" $xl @('run',"release/extlibs/stb_image_resize2/examples/$source")) -cne $paddedGolden) {
++        if ((Run "JIT $source" $xl @('run',"release/win_x64/extlibs/stb_image_resize2/examples/$source")) -cne $paddedGolden) {
+@@ -105,2 +105,2 @@ try {
+-        # 原图片路径保留；新内存例不替代解码依赖和原有素材路径。
+-        $asset = Join-Path $root 'release/examples/extlibs/assets/tiny.png'
++        # Use the same image for the installed CLI and standalone programs.
++        $asset = (Resolve-Path -LiteralPath (Join-Path $root 'release/win_x64/examples/extlibs/assets/tiny.png')).Path
+@@ -108,8 +108,8 @@ try {
+-            @{name='core';source='test/cases/extlib_stb_image_resize2.xl';args=@();golden=$null},
+-            @{name='image_xl';source='release/examples/extlibs/stb_image_resize2.xl';args=@($asset);golden=$expected},
+-            @{name='image_c';source='release/examples/extlibs/stb_image_resize2_c.c';args=@($asset);golden=$expected},
+-            @{name='stride_xl';source='release/extlibs/stb_image_resize2/test/stride.xl';args=@();golden=$null},
+-            @{name='stride_c';source='release/extlibs/stb_image_resize2/test/test_stride.c';args=@();golden=$null},
+-            @{name='context_c';source='release/extlibs/stb_image_resize2/test/test_workspace_context.c';args=@();golden=$null},
+-            @{name='padded_xl';source='release/extlibs/stb_image_resize2/examples/padded_rows.xl';args=@();golden=$paddedGolden},
+-            @{name='padded_c';source='release/extlibs/stb_image_resize2/examples/padded_rows_c.c';args=@();golden=$paddedGolden}
++            @{name='core';source='test/cases/extlib_stb_image_resize2.xl';image=$true;golden=$null},
++            @{name='image_xl';source='release/win_x64/examples/extlibs/graphics/stb_image_resize2.xl';image=$true;golden=$expected},
++            @{name='image_c';source='release/win_x64/examples/extlibs/graphics/stb_image_resize2_c.c';image=$true;golden=$expected},
++            @{name='stride_xl';source='release/win_x64/extlibs/stb_image_resize2/test/stride.xl';golden=$null},
++            @{name='stride_c';source='release/win_x64/extlibs/stb_image_resize2/test/test_stride.c';golden=$null},
++            @{name='context_c';source='release/win_x64/extlibs/stb_image_resize2/test/test_workspace_context.c';golden=$null},
++            @{name='padded_xl';source='release/win_x64/extlibs/stb_image_resize2/examples/padded_rows.xl';golden=$paddedGolden},
++            @{name='padded_c';source='release/win_x64/extlibs/stb_image_resize2/examples/padded_rows_c.c';golden=$paddedGolden}
+@@ -120 +120,3 @@ try {
+-            $output = Run "AOT $($case.name)" $target $case.args
++            $aotArgs = @()
++            if ($case.image) { $aotArgs = @($asset) }
++            $output = Run "AOT $($case.name)" $target $aotArgs
+@@ -127,0 +130 @@ try {
++    Write-Host 'stb_image_resize2 Windows C/XLang gate: PASS'
+diff --git a/extlibs/stb_image_resize2/test/check.sh b/extlibs/stb_image_resize2/test/check.sh
+--- a/extlibs/stb_image_resize2/test/check.sh
++++ b/extlibs/stb_image_resize2/test/check.sh
+@@ -4 +4 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -10 +10,5 @@ cleanup() {
+-    if ((result == 0)); then rm -rf -- "$work"
++    if ((result == 0)); then
++        if [[ -n ${XSTBIR_GATE_EVIDENCE:-} ]]; then
++            cp "$work/inputs.before.sha256" "$XSTBIR_GATE_EVIDENCE"
++        fi
++        rm -rf -- "$work"
+@@ -18 +22 @@ flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror
+-       -Ilib/xrt -Irelease/extlibs/stb_image_resize2/include
++       -Ilib/xrt -Irelease/linux_x64/extlibs/stb_image_resize2/include
+@@ -24,5 +28,5 @@ mapfile -d '' inputs < <(
+-    { find release/extlibs/stb_image_resize2 release/extlibs/stb_image -type f -print0
+-      printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so \
+-        release/include/xrt_decl.h release/include/xruntime_decl.h release/include/xl_extlib_abi.h \
+-        test/cases/extlib_stb_image_resize2.xl release/examples/extlibs/stb_image_resize2.xl \
+-        release/examples/extlibs/stb_image_resize2_c.c release/examples/extlibs/assets/tiny.png
++    { find release/linux_x64/extlibs/stb_image_resize2 release/linux_x64/extlibs/stb_image -type f -print0
++      printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so \
++        release/linux_x64/include/xrt_decl.h release/linux_x64/include/xruntime_decl.h release/linux_x64/include/xl_extlib_abi.h \
++        test/cases/extlib_stb_image_resize2.xl release/linux_x64/examples/extlibs/graphics/stb_image_resize2.xl \
++        release/linux_x64/examples/extlibs/graphics/stb_image_resize2_c.c release/linux_x64/examples/extlibs/assets/tiny.png
+@@ -37 +41 @@ for name in test_stride test_workspace_context; do
+-        "release/extlibs/stb_image_resize2/test/$name.c" -lm -ldl -o "$work/$name"
++        "release/linux_x64/extlibs/stb_image_resize2/test/$name.c" -lm -ldl -o "$work/$name"
+@@ -39,2 +43,2 @@ for name in test_stride test_workspace_context; do
+-    timeout 90s release/xl run "release/extlibs/stb_image_resize2/test/$name.c"
+-    timeout 90s release/xl build "release/extlibs/stb_image_resize2/test/$name.c" -o "$work/$name.aot"
++    timeout 90s release/linux_x64/xl run "release/linux_x64/extlibs/stb_image_resize2/test/$name.c"
++    timeout 90s release/linux_x64/xl build "release/linux_x64/extlibs/stb_image_resize2/test/$name.c" -o "$work/$name.aot"
+@@ -44 +48 @@ timeout 120s "$cc" -std=c11 -D_GNU_SOURCE -O2 -Wall -Wextra -Werror -DXRT_IMPLEM
+-    -Ilib/xrt -pthread release/extlibs/stb_image_resize2/test/test_stride.c -lm -ldl -o "$work/stride_plain"
++    -Ilib/xrt -pthread release/linux_x64/extlibs/stb_image_resize2/test/test_stride.c -lm -ldl -o "$work/stride_plain"
+@@ -46,2 +50,2 @@ timeout 90s "$work/stride_plain"
+-timeout 90s release/xl run release/extlibs/stb_image_resize2/test/stride.xl
+-timeout 90s release/xl build release/extlibs/stb_image_resize2/test/stride.xl -o "$work/stride_xl"
++timeout 90s release/linux_x64/xl run release/linux_x64/extlibs/stb_image_resize2/test/stride.xl
++timeout 90s release/linux_x64/xl build release/linux_x64/extlibs/stb_image_resize2/test/stride.xl -o "$work/stride_xl"
+@@ -51 +55 @@ timeout 120s "$cc" "${flags[@]}" -DXRT_IMPLEMENTATION \
+-    release/extlibs/stb_image_resize2/examples/padded_rows_c.c -lm -ldl -o "$work/padded_gcc"
++    release/linux_x64/extlibs/stb_image_resize2/examples/padded_rows_c.c -lm -ldl -o "$work/padded_gcc"
+@@ -56,2 +60,2 @@ for source in padded_rows.xl padded_rows_c.c; do
+-    timeout 90s release/xl run "release/extlibs/stb_image_resize2/examples/$source" > "$work/$source.jit.txt"
+-    timeout 90s release/xl build "release/extlibs/stb_image_resize2/examples/$source" -o "$work/$source.aot"
++    timeout 90s release/linux_x64/xl run "release/linux_x64/extlibs/stb_image_resize2/examples/$source" > "$work/$source.jit.txt"
++    timeout 90s release/linux_x64/xl build "release/linux_x64/extlibs/stb_image_resize2/examples/$source" -o "$work/$source.aot"
+@@ -63 +67 @@ done
+-"$cc" "${flags[@]}" -c release/extlibs/stb_image_resize2/test/xrt_runtime.c \
++"$cc" "${flags[@]}" -c release/linux_x64/extlibs/stb_image_resize2/test/xrt_runtime.c \
+@@ -65,2 +69,2 @@ done
+-"$cc" "${flags[@]}" release/extlibs/stb_image_resize2/stb_image_resize2_native.c \
+-    release/extlibs/stb_image_resize2/test/test_stb_image_resize2.c \
++"$cc" "${flags[@]}" release/linux_x64/extlibs/stb_image_resize2/stb_image_resize2_native.c \
++    release/linux_x64/extlibs/stb_image_resize2/test/test_stb_image_resize2.c \
+@@ -70,2 +74,2 @@ timeout 90s "$work/test_stb_image_resize2"
+-if [[ ! -x release/xl ]]; then
+-    printf 'missing Linux release/xl for stb_image_resize2 XLang gate\n' >&2
++if [[ ! -x release/linux_x64/xl ]]; then
++    printf 'missing Linux release/linux_x64/xl for stb_image_resize2 XLang gate\n' >&2
+@@ -74,4 +78,4 @@ fi
+-timeout 90s release/xl run test/cases/extlib_stb_image_resize2.xl
+-timeout 90s release/xl run release/extlibs/stb_image_resize2/test/boundaries.xl
+-timeout 90s release/xl run release/extlibs/stb_image_resize2/test/allocations.xl
+-timeout 90s release/xl run release/examples/extlibs/stb_image_resize2_c.c \
++timeout 90s release/linux_x64/xl run test/cases/extlib_stb_image_resize2.xl
++timeout 90s release/linux_x64/xl run release/linux_x64/extlibs/stb_image_resize2/test/boundaries.xl
++timeout 90s release/linux_x64/xl run release/linux_x64/extlibs/stb_image_resize2/test/allocations.xl
++timeout 90s release/linux_x64/xl run release/linux_x64/examples/extlibs/graphics/stb_image_resize2_c.c \
+@@ -79 +83 @@ timeout 90s release/xl run release/examples/extlibs/stb_image_resize2_c.c \
+-timeout 90s release/xl run release/examples/extlibs/stb_image_resize2.xl \
++timeout 90s release/linux_x64/xl run release/linux_x64/examples/extlibs/graphics/stb_image_resize2.xl \
+@@ -86,4 +90,4 @@ diff -u "$work/example_c.txt" "$work/example_xl.txt"
+-timeout 90s release/xl build test/cases/extlib_stb_image_resize2.xl -o "$work/resize_core"
+-timeout 30s "$work/resize_core"
+-timeout 90s release/xl build release/examples/extlibs/stb_image_resize2.xl -o "$work/resize_xl_aot"
+-timeout 30s "$work/resize_xl_aot" release/examples/extlibs/assets/tiny.png > "$work/xl_aot.txt"
++timeout 90s release/linux_x64/xl build test/cases/extlib_stb_image_resize2.xl -o "$work/resize_core"
++timeout 30s "$work/resize_core" release/linux_x64/examples/extlibs/assets/tiny.png
++timeout 90s release/linux_x64/xl build release/linux_x64/examples/extlibs/graphics/stb_image_resize2.xl -o "$work/resize_xl_aot"
++timeout 30s "$work/resize_xl_aot" release/linux_x64/examples/extlibs/assets/tiny.png > "$work/xl_aot.txt"
+@@ -91,2 +95,2 @@ diff -u "$work/expected.txt" "$work/xl_aot.txt"
+-timeout 90s release/xl build release/examples/extlibs/stb_image_resize2_c.c -o "$work/resize_c_aot"
+-timeout 30s "$work/resize_c_aot" release/examples/extlibs/assets/tiny.png > "$work/c_aot.txt"
++timeout 90s release/linux_x64/xl build release/linux_x64/examples/extlibs/graphics/stb_image_resize2_c.c -o "$work/resize_c_aot"
++timeout 30s "$work/resize_c_aot" release/linux_x64/examples/extlibs/assets/tiny.png > "$work/c_aot.txt"
+diff --git a/examples/extlibs/graphics/stb_image_resize2_c.c b/examples/extlibs/graphics/stb_image_resize2_c.c
+--- a/examples/extlibs/graphics/stb_image_resize2_c.c
++++ b/examples/extlibs/graphics/stb_image_resize2_c.c
+@@ -3,4 +3,4 @@
+-#include "../../extlibs/stb_image/include/stb_image_native.h"
+-#include "../../extlibs/stb_image_resize2/include/stb_image_resize2_native.h"
+-#include "../../extlibs/stb_image/stb_image_native.c"
+-#include "../../extlibs/stb_image_resize2/stb_image_resize2_native.c"
++#include "../../../extlibs/stb_image/include/stb_image_native.h"
++#include "../../../extlibs/stb_image_resize2/include/stb_image_resize2_native.h"
++#include "../../../extlibs/stb_image/stb_image_native.c"
++#include "../../../extlibs/stb_image_resize2/stb_image_resize2_native.c"
