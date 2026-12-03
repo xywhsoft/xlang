@@ -67,11 +67,15 @@ xls_raw_native_work xlsSignatureRawBodyWork(const xls_signature_help* result)
 {return xlsSemanticCompletionRawBodyWork(xlsSignatureSemantic(result));}
 xls_signature_parse_work xlsSignatureParseWork(const xls_signature_help* result){const xls_signature_data* data=xlsSignatureData(result);return data ? data->parseWork : (xls_signature_parse_work){0};}
 xls_signature_storage_work xlsSignatureStorageWork(const xls_signature_help* result){xls_sem_storage_work w=xlsSemanticCompletionStorageWork(xlsSignatureSemantic(result));return (xls_signature_storage_work){w.nodes,w.pages,w.chargedBytes,w.heapFallbacks};}
-int xlsSignatureValidate(xls_signature_help* result)
+int xlsSignatureValidateCancellable(xls_signature_help* result,int (*cancelled)(void*),void* user)
 {
     const xls_signature_data* data=xlsSignatureData(result);
-    return data && (!data->hasSite || xlsSemanticCompletionValidate(xlsSignatureSemantic(result)));
+    return data && (data->hasSite ?
+        xlsSemanticCompletionValidateCancellable(xlsSignatureSemantic(result),cancelled,user) :
+        !(cancelled && cancelled(user)));
 }
+int xlsSignatureValidate(xls_signature_help* result)
+{ return xlsSignatureValidateCancellable(result,NULL,NULL); }
 xls_signature_info xlsSignatureInfo(const xls_signature_help* result)
 {
     const xls_signature_data* data=xlsSignatureData(result);if(!data)return (xls_signature_info){.activeSignature=SIZE_MAX};
@@ -95,11 +99,16 @@ int xlsSignatureInputs(const xls_signature_help* r,xls_inputs* inputs){return xl
 int xlsSignatureSource(const xls_signature_help* r,size_t index,xls_input_source* source){return xlsSemanticCompletionSource(xlsSignatureSemantic(r),index,source);}
 int xlsSignatureProbe(const xls_signature_help* r,size_t index,xls_input_probe* probe){return xlsSemanticCompletionProbe(xlsSignatureSemantic(r),index,probe);}
 
-char* xlsSignatureInputJson(xls_signature_help* result,size_t* size){return xlsSemanticSignatureInputJson(xlsSignatureSemantic(result),size);}
+char* xlsSignatureInputJsonCancellable(xls_signature_help* result,size_t* size,
+    int (*cancelled)(void*),void* user)
+{return xlsSemanticSignatureInputJson(xlsSignatureSemantic(result),size,cancelled,user);}
+char* xlsSignatureInputJson(xls_signature_help* result,size_t* size)
+{return xlsSignatureInputJsonCancellable(result,size,NULL,NULL);}
 /* With identical inputs the projection skips the entire current argument.
  * A closed, proven call and unchanged argument/name boundaries therefore share
  * the same native semantic model, even across literal/whitespace boundaries. */
-xls_signature_help* xlsSignatureReposition(xls_signature_help* previous,size_t offset)
+xls_signature_help* xlsSignatureReposition(xls_signature_help* previous,size_t offset,
+    int (*cancelled)(void*),void* user)
 {
     if(!previous || !xlsSignatureInfo(previous).available)return NULL;
     const xls_signature_data* data=xlsSignatureData(previous);xls_call_site next={0};
@@ -110,7 +119,7 @@ xls_signature_help* xlsSignatureReposition(xls_signature_help* previous,size_t o
        old->calleeStart!=next.calleeStart || old->calleeEnd!=next.calleeEnd || old->nameStart!=next.nameStart || old->nameEnd!=next.nameEnd ||
        old->argumentsStart!=next.argumentsStart || old->argumentsEnd!=next.argumentsEnd || old->argument!=next.argument ||
        old->argumentStart!=next.argumentStart || old->namedStart!=next.namedStart || old->namedEnd!=next.namedEnd)return NULL;
-    if(!xlsSignatureValidate(previous))return NULL;
+    if(!xlsSignatureValidateCancellable(previous,cancelled,user))return NULL;
     xls_signature_help* result=xrtCalloc(1,sizeof(*result));if(!result)return NULL;
     xrtAtomic32Init(&result->references,1);result->semantic=xlsSemanticCompletionRetain(previous->semantic);result->offset=offset;result->site=next;return result;
 }

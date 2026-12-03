@@ -24,6 +24,18 @@ typedef struct xls_frontend_cancel_scope {
     unsigned pending;
     int polling,active;
 } xls_frontend_cancel_scope;
+/* Keep a request cancelled when a caller reports the stop only once. */
+typedef struct xls_cancel_latch {
+    int (*predicate)(void*);
+    void* user;
+    int observed;
+} xls_cancel_latch;
+static inline int xlsCancelLatched(void* user)
+{
+    xls_cancel_latch* latch=user;
+    if(!latch->observed) latch->observed=latch->predicate(latch->user);
+    return latch->observed;
+}
 extern _Thread_local xls_frontend_cancel_scope* xlsActiveFrontendCancel;
 void xlsFrontendCancelBegin(xls_frontend_cancel_scope* scope,int (*cancelled)(void*),void* user);
 void xlsFrontendCancelEnd(xls_frontend_cancel_scope* scope,xls_frontend_cancel_work* work);

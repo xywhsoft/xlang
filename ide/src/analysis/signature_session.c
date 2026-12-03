@@ -1,5 +1,6 @@
 #include "analysis/signature_session.h"
 #include "analysis/signature_internal.h"
+#include "analysis/frontend_cancel.h"
 #include "analysis/input_batch.h"
 #include "analysis/input_topology.h"
 #include "analysis/session_state.h"
@@ -41,6 +42,8 @@ xls_signature_help* xlsSignatureSessionQueryWithHistory(xls_signature_session* s
     const xls_analysis_document* documents,size_t count,const char* entry,const char* queryKey,size_t offset,
     int (*cancelled)(void*),void* user,char* error,size_t capacity)
 {
+    xls_cancel_latch latch={cancelled,user,0};
+    if(cancelled){cancelled=xlsCancelLatched;user=&latch;}
     xls_input_batch* batch=NULL;xls_signature_help* result=NULL;if(error && capacity)*error=0;
     if(!s)goto invalid;
     batch=xlsInputBatchCreateInContext(context,&s->limits,history,documents,count,entry,cancelled,user,error,capacity);if(!batch)goto done;
@@ -53,12 +56,16 @@ xls_signature_help* xlsSignatureSessionQueryWithHistory(xls_signature_session* s
     if(!used && s->result && s->usageKnown)
         used=xlsInputBatchEqualTopology(s->batch,batch,s->usedInputs,queryKey,xlsSemanticCompletionTopology(xlsSignatureSemantic(s->result)),&remapped);
     int caret=0;int equal=s->result && s->offset==offset && !strcmp(s->queryKey,query->key) && (ordinary || used);
-    if(equal && !xlsSignatureValidate(s->result)){equal=0;++s->stats.invalidations;}
+    if(equal && !xlsSignatureValidateCancellable(s->result,cancelled,user)){
+        if(cancelled && cancelled(user))goto cancel;
+        equal=0;++s->stats.invalidations;
+    }
     if(cancelled && cancelled(user))goto cancel;
     if(equal)result=xlsSignatureRetain(s->result);
     else if(s->result && !strcmp(s->queryKey,query->key) && (ordinary || used) &&
-            (result=xlsSignatureReposition(s->result,offset))!=NULL){caret=1;}
+            (result=xlsSignatureReposition(s->result,offset,cancelled,user))!=NULL){caret=1;}
     else{
+        if(cancelled && cancelled(user))goto cancel;
         ++s->stats.builds;
         const xls_analysis_document* old=xlsInputBatchFind(s->batch,queryKey);
         int sameQuery=s->result && old && s->queryKey && !strcmp(s->queryKey,query->key) &&

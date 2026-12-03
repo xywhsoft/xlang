@@ -1,0 +1,101 @@
+{
+  "schema": 1,
+  "status": "functional-validation-passed",
+  "releaseQualification": false,
+  "cancellingFirstCompletedProbe": {
+    "evidence": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0216-cursor-cancellation-v3/probe-count/result.json",
+      "sha256": "611da12f90ceaefc6988e032243d70f736cf42b8053e0644769bb4db736f57be",
+      "bytes": 79
+    },
+    "completion": {
+      "full": 12,
+      "cancelled": 1
+    },
+    "signature": {
+      "full": 12,
+      "cancelled": 1
+    }
+  },
+  "previousOneShotRegression": {
+    "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0216-cursor-cancellation-v2/check-cancel-probe/result.log",
+    "sha256": "91147afb42ceca4062581f44cd4bebd8d108978e74b39c96284e28fbfd183641",
+    "bytes": 169
+  },
+  "linuxMountedIntermediateReplay": {
+    "evidence": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0216-cursor-cancellation-v2/verification/editor_soak/result.json",
+      "sha256": "03190325d74496715e01ac50c479aebaf218547366ebdccac7456a2f1590b799",
+      "bytes": 232254
+    },
+    "epochs": 24,
+    "serverSha256": "eb3467fa8dddd4130a21e8ff68ebbf41f50c9743fb29c34ba4cf2fe55e66b07c",
+    "exitCode": 0
+  },
+  "linux": {
+    "server": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0216-cursor-cancellation-v3/xlang-ls",
+      "sha256": "2801f01556cd71c31bf6ab502f5ce6b5d727e4d37eee07f1052c6ef7321c4186",
+      "bytes": 6825224
+    },
+    "build": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0216-cursor-cancellation-v3/build-result.json",
+      "sha256": "c55d22b1e0fcce1565bd95c1638f2dd7027bf3f2adcd18c1824f7f2260c50471",
+      "bytes": 42147
+    },
+    "protocolSuites": 9,
+    "nativeSuites": 7,
+    "verification": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0216-cursor-cancellation-v3/verification/receipt.json",
+      "sha256": "f72da89e5a713c96880d3828584c0da01a5b956dc37029ec70d2cd860906f2ab",
+      "bytes": 6422
+    },
+    "soak": {
+      "evidence": {
+        "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0216-cursor-cancellation-v3/verification/editor_soak/result.json",
+        "sha256": "ec2a9db17c34aec19a695ba84586d481861d6fde00f248ac160697e3aaf38550",
+        "bytes": 232038
+      },
+      "epochs": 24,
+      "serverSha256": "2801f01556cd71c31bf6ab502f5ce6b5d727e4d37eee07f1052c6ef7321c4186",
+      "exitCode": 0
+    }
+  },
+  "windows": {
+    "server": {
+      "path": "F:/CodexTestData/xlang-lsp-0216-cursor-cancellation-v3-20261203/xlang-ls.exe",
+      "sha256": "f2235bb29c9f1d165d28de63e765a81c2ae820a48944f8ded39856a122350f47",
+      "bytes": 11698090
+    },
+    "build": {
+      "path": "F:/CodexTestData/xlang-lsp-0216-cursor-cancellation-v3-20261203/build-result.json",
+      "sha256": "15ce4819abe826d4def9b3bb9b67283884e696d3f34488734848721b02969037",
+      "bytes": 53067
+    },
+    "protocolSuites": 9,
+    "nativeSuites": 7,
+    "verification": {
+      "path": "F:/CodexTestData/xlang-lsp-0216-cursor-cancellation-v3-20261203/verification/receipt.json",
+      "sha256": "1dea97df9a148917d94e56ea886a92770481075b36b4faf4782362d411320669",
+      "bytes": 7264
+    },
+    "soak": {
+      "evidence": {
+        "path": "F:/CodexTestData/xlang-lsp-0216-cursor-cancellation-v3-20261203/verification/editor_soak/result.json",
+        "sha256": "5e740aad5c79ad81373b3434fbd57ecdc4976b59f2beefba78ad1f2fd7d3b3d8",
+        "bytes": 263481
+      },
+      "epochs": 24,
+      "serverSha256": "f2235bb29c9f1d165d28de63e765a81c2ae820a48944f8ded39856a122350f47",
+      "exitCode": 0
+    },
+    "pairedGui": {
+      "checks": 18,
+      "evidence": {
+        "path": "F:/CodexTestData/xlang-lsp-0216-cursor-cancellation-v3-20261203/paired-gui/result.json",
+        "sha256": "5620295fcb2fbce2298b1b0f5816e8e56217a1c6835c628634afda8cc7c92959",
+        "bytes": 273537
+      }
+    }
+  }
+}

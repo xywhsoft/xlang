@@ -180,7 +180,7 @@ xls_semantic_completion* xlsSemanticCompletionTryWordView(xls_semantic_completio
     if(!xlsSyntaxCursorWordProof(oldSyntax,syntax,&edit,cancelled,user) ||
        !wordRangeEqual(&edit.before,&oldQuery->replacement) || !coverage ||
        strlen(coverage)>edit.prefixSize || memcmp(coverage,edit.prefix,strlen(coverage)) ||
-       stopped(cancelled,user) || !xlsSemanticCompletionValidate(previous))goto done;
+       !xlsSemanticCompletionValidateCancellable(previous,cancelled,user))goto done;
     unit=previous->wordUnit ? wordUnitRetain(previous->wordUnit) : wordUnitCapture(previous,previousSyntax,cancelled,user);
     if(!unit)goto done;
     result=xrtCalloc(1,sizeof(*result));if(!result)goto done;
@@ -233,14 +233,15 @@ xls_semantic_completion* xlsSemanticCompletionTryWordView(xls_semantic_completio
     result->usageKnown=wordRemapUsage(unit,batch,&result->usedInputs);result->topology=unit->topology;
     result->wordWork=(xls_completion_unit_work){.projected=1,.proofNodes=edit.nodes,.candidates=unit->query.count,.knownBytes=viewBytes,
         .scopeComplete=unit->scopeComplete,.scopeCandidates=unit->query.count};
-    if(!xlsSemanticCompletionValidate(previous) || !xlsSemanticCompletionValidate(result) || stopped(cancelled,user))goto failed;
+    if(!xlsSemanticCompletionValidateCancellable(previous,cancelled,user) ||
+       !xlsSemanticCompletionValidateCancellable(result,cancelled,user) || stopped(cancelled,user))goto failed;
     goto done;
 failed:xlsSemanticCompletionDestroy(result);result=NULL;
 done:wordUnitRelease(unit);xlsInputBatchDestroy(inputLease);xlsSyntaxRelease(syntaxLease);xlsSyntaxRelease(originLease);xlsSemanticCompletionDestroy(previous);return result;
 }
 static const XL6_AstNode* wordDemandAst(xls_semantic_completion* r)
 {
-    if(!validateLocked(r))return NULL;
+    if(!validateLocked(r,NULL,NULL))return NULL;
     if(!r->demanded){
         if(r->signature){
             /* Demand a fresh original signature projection, not an identifier
@@ -256,7 +257,7 @@ static const XL6_AstNode* wordDemandAst(xls_semantic_completion* r)
     }
     const XL6_AstNode* root=xlsSemanticCompletionAst(r->demanded);
     if(!root){++r->wordWork.astFailures;return NULL;}
-    if(!validateLocked(r)){xlsSemanticCompletionDestroy(r->demanded);r->demanded=NULL;return NULL;}
+    if(!validateLocked(r,NULL,NULL)){xlsSemanticCompletionDestroy(r->demanded);r->demanded=NULL;return NULL;}
     r->wordWork.astMaterialized=1;return root;
 }
 xls_completion_unit_work xlsSemanticCompletionUnitWork(const xls_semantic_completion* result)

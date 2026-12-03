@@ -357,6 +357,8 @@ static xls_semantic_check* createConfiguredInContext(xls_context* context,xls_en
     const xls_semantic_input* inputs,size_t count,int captureIndex,const xls_syntax* syntax,
     xls_semantic_check* previous,int (*cancelled)(void*),void* user,char* error,size_t capacity,int dependenciesOnly,const xls_input_batch* batch,xls_frozen_inputs* frozen)
 {
+    xls_cancel_latch latch={cancelled,user,0};
+    if(cancelled){cancelled=xlsCancelLatched;user=&latch;}
     int retried=0;
     xls_ast_materialize_work totalMaterialization={0};
     xls_report_index_work totalReportWork={0};

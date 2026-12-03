@@ -1,4 +1,5 @@
 #include "analysis/check_session.h"
+#include "analysis/frontend_cancel.h"
 #include "analysis/frontend_context.h"
 #include "analysis/frontend_internal.h"
 #include "analysis/frontend_entry_cache.h"
@@ -73,6 +74,8 @@ xls_semantic_check* xlsCheckSessionCheckWithHistory(xls_check_session* s,xls_con
     const xls_analysis_document* documents,size_t count,const char* target,
     int captureIndex,int (*cancelled)(void*),void* user,char* error,size_t capacity)
 {
+    xls_cancel_latch latch={cancelled,user,0};
+    if(cancelled){cancelled=xlsCancelLatched;user=&latch;}
     xls_input_batch* batch=NULL; xls_semantic_check* result=NULL;
     xls_syntax* syntax=NULL;
     if(error && capacity) *error=0;

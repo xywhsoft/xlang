@@ -11,6 +11,8 @@ static const char* entry="import dep\nfunc main(...) as int\n return dep.val\nen
 static const char* full="import dep\nfunc main(...) as int\n return dep.value()\nend\n";
 static size_t cursor(const char* body,const char* marker)
 {const char* at=strstr(body,marker);return at ? (size_t)(at-body)+strlen(marker) : SIZE_MAX;}
+static int cancelDuringValidation(void* user)
+{unsigned* calls=user;return ++*calls>=3;}
 static int available(xls_semantic_completion* value,int expected)
 {
  CHECK(value);xls_completion_info info=xlsSemanticCompletionInfo(value);
@@ -48,6 +50,15 @@ static int run(void)
   xls_semantic_completion* fresh=xlsSemanticCompletionCreate(path,path,at,inputs,2,NULL,NULL,error,sizeof(error));
   fprintf(stdout,"case %zu expected %d\n",i,cases[i].okay);
   CHECK(available(actual,cases[i].okay) && available(fresh,cases[i].okay));
+  if(!i){
+   xls_inputs inputsBefore;
+   CHECK(xlsSemanticCompletionInputs(actual,&inputsBefore) && inputsBefore.probes>=3);
+   unsigned calls=0;size_t size=1;
+   CHECK(!xlsSemanticCompletionValidateCancellable(actual,cancelDuringValidation,&calls) && calls==3);
+   calls=0;
+   CHECK(!xlsSemanticCompletionJsonCancellable(actual,&size,cancelDuringValidation,&calls) && calls==3 && !size);
+   CHECK(available(actual,1));
+  }
   char *a=xlsSemanticCompletionJson(actual,NULL),*b=xlsSemanticCompletionJson(fresh,NULL);CHECK(a && b && !strcmp(a,b));
   xls_semantic_completion* hit=xlsCompletionSessionQuery(session,docs,2,"entry","entry",at,NULL,NULL,error,sizeof(error));CHECK(hit);
   char* c=xlsSemanticCompletionJson(hit,NULL);CHECK(c && !strcmp(a,c));
@@ -80,7 +91,15 @@ static int run(void)
  inputs[0]=(xls_semantic_input){path,local,strlen(local)};inputs[1]=(xls_semantic_input){dep,cases[1].body,strlen(cases[1].body)};
  xls_signature_help* signature=xlsSignatureCreateInContext(NULL,path,path,cursor(local,"dep.value("),inputs,2,NULL,NULL,error,sizeof(error));CHECK(signature);
  xls_signature_info si=xlsSignatureInfo(signature);if(!si.available)fprintf(stderr,"signature error=%s\n",si.error?si.error:"");
- CHECK(si.available && si.count==1 && xlsSignatureValidate(signature));xlsSignatureRelease(signature);
+ CHECK(si.available && si.count==1 && xlsSignatureValidate(signature));
+ xls_inputs signatureInputs;CHECK(xlsSignatureInputs(signature,&signatureInputs) && signatureInputs.probes>=3);
+ unsigned calls=0;size_t size=1;
+ CHECK(!xlsSignatureValidateCancellable(signature,cancelDuringValidation,&calls) && calls==3);
+ calls=0;
+ CHECK(!xlsSignatureInputJsonCancellable(signature,&size,cancelDuringValidation,&calls) && calls==3 && !size);
+ char* proof=xlsSignatureInputJson(signature,&size);
+ CHECK(proof && size && xlsSignatureInfo(signature).available);
+ xlsSemanticStringFree(proof);xlsSignatureRelease(signature);
  xls_completion_stats stats;xlsCompletionSessionStats(session,&stats);CHECK(stats.hits>=sizeof(cases)/sizeof(*cases));
  xlsCompletionSessionDestroy(session);for(size_t j=0;j<2;++j)xlsTextRelease(docs[j].text);
  CHECK(available(retained,1));xlsSemanticCompletionDestroy(retained);xrtFree(path);xrtFree(dep);return 1;

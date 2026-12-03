@@ -71,7 +71,8 @@ failed:xlsCursorSeedRelease(seed);return NULL;
 }
 
 int xlsCursorSeedView(const xls_cursor_seed* seed,const xls_context* context,const char* entry,
-    const XL6_SourceOverlay* overlay,const xls_input_batch* batch,xls_cursor_seed_view* view)
+    const XL6_SourceOverlay* overlay,const xls_input_batch* batch,xls_cursor_seed_view* view,
+    int (*cancelled)(void*),void* user)
 {
     if(!seed || !batch || !view || !entry || strcmp(xlsInputBatchEntry(seed->batch),entry) ||
        !xlsFrontendContextsEqual(context,xlsInputBatchContext(seed->batch)) ||
@@ -84,7 +85,7 @@ int xlsCursorSeedView(const xls_cursor_seed* seed,const xls_context* context,con
     if(xlsInputBatchAt(seed->batch,i))return 0;
     /* Source validation only mutates status on this local report descriptor. */
     XL6_SourceReport report=seed->report;
-    if(!xl6SourceReportValidate(&report)){xrtFree(report.errorPath);return 0;}
+    if(xlsFrontendValidateReport(&report,cancelled,user)<=0){xrtFree(report.errorPath);return 0;}
     *view=(xls_cursor_seed_view){seed->memo,seed->path,seed->indexed,report,{&seed->overlay,seed->batch}};
     return 1;
 }

@@ -26,5 +26,6 @@ int xlsCursorSeedSameCheck(const xls_cursor_seed* seed,const xls_semantic_check*
 /* Borrow a validated view for one synchronous cursor attempt. The caller
  * retains the seed and independently proves the current compiler inputs. */
 int xlsCursorSeedView(const xls_cursor_seed* seed,const xls_context* context,const char* entry,
-    const XL6_SourceOverlay* overlay,const xls_input_batch* batch,xls_cursor_seed_view* view);
+    const XL6_SourceOverlay* overlay,const xls_input_batch* batch,xls_cursor_seed_view* view,
+    int (*cancelled)(void*),void* user);
 #endif

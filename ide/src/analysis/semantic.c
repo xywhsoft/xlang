@@ -25,7 +25,7 @@
 typedef struct xls_completion_word_unit xls_completion_word_unit;
 static void wordUnitRelease(xls_completion_word_unit*);
 static void wordQueryFree(xls_semantic_completion*);
-static int validateLocked(xls_semantic_completion*);
+static int validateLocked(xls_semantic_completion*,int (*cancelled)(void*),void* user);
 struct xls_semantic_completion {
     xatomic32 references,invalid;
     xls_context* context;
@@ -148,7 +148,8 @@ static xls_semantic_completion* createBody(xls_context* context,const char* entr
         xlsInputTopologyOverlayCompatible(word ? word->topology : xlsSemanticCompletionTopology(previous),oldOverlay,&r->overlay);
     int indexedPrevious=0;
     /* Prove overlay membership before allowing the parser to omit any bodies. */
-    if(reuse==COMPLETION_REUSE && rawScope && rawScope->ready && compatible && xlsSemanticCompletionValidate(previous)){
+    if(reuse==COMPLETION_REUSE && rawScope && rawScope->ready && compatible &&
+       xlsSemanticCompletionValidateCancellable(previous,cancelled,user)){
         rawScope->baseline=memo;
         const char* indexedEntry=xlsFrontendSemIndexedCursorEntry(memo);
         const char* configured=xlsInputBatchEntry(oldBatch);
@@ -161,10 +162,11 @@ static xls_semantic_completion* createBody(xls_context* context,const char* entr
        (offset<target->size && ((unsigned char)target->text[offset]&0xc0)==0x80)) goto invalid;
     if(signature){signature->query=&r->query;if(!signature->data->hasSite)return r;}
     xls_cursor_seed_view seed={0};
-    if(checkedSeed && xlsCursorSeedView(checkedSeed,context,entry,&r->overlay,batch,&seed)){
+    if(checkedSeed && xlsCursorSeedView(checkedSeed,context,entry,&r->overlay,batch,&seed,cancelled,user)){
         entry=seed.entry;
         rawScope->baseline=seed.memo;
     }
+    if(stopped(cancelled,user))goto cancel;
     r->overlay.report=&r->report; r->overlay.completionQuery=&r->query; r->deps.sourceOverlay=&r->overlay;
     int okay;
     if(syntax) {
@@ -223,14 +225,14 @@ static xls_semantic_completion* createBody(xls_context* context,const char* entr
         xlsFrontendSemCallsBegin(&calls,xlsFrontendSemCallsBudget());
         if(reuse!=COMPLETION_FRESH) {
             /* The previous disk inputs may have changed while parsing and expanding imports. */
-            int validated=compatible && xlsSemanticCompletionValidate(previous);
+            int validated=compatible && xlsSemanticCompletionValidateCancellable(previous,cancelled,user);
             const XL6_SourceReport* oldReport=validated ? (word ? &word->report : &previous->report) : NULL;
             xls_frontend_overlay_views oldInputs={0};
             if(seed.memo)oldInputs=seed.inputs;
             else if(validated)oldInputs=(xls_frontend_overlay_views){oldOverlay,oldBatch};
             const xls_frontend_overlay_views inputs={&r->overlay,batch};
             int captureIndex=seed.memo ? seed.captureIndex : indexedPrevious && validated && deferredBodies;
-            retry=xlsFrontendSemCheckCursorDeferred(r->parse.root,&r->parse.diags,module,&r->query,captureIndex,entry,&r->report,
+            if(!stopped(cancelled,user))retry=xlsFrontendSemCheckCursorDeferred(r->parse.root,&r->parse.diags,module,&r->query,captureIndex,entry,&r->report,
                 seed.memo ? &seed.report : oldReport,
                 seed.memo ? seed.memo : validated ? memo : NULL,&r->memo,&r->semanticWork,&r->tail,&oldInputs,&inputs)<0;
         } else xl6SemCheckModuleWithQuery(r->parse.root,&r->parse.diags,module,0,&r->query);
@@ -248,7 +250,8 @@ static xls_semantic_completion* createBody(xls_context* context,const char* entr
     if(stopped(cancelled,user)) goto cancel;
     r->available=r->query.available && !r->query.error &&
         r->query.parsed==1 && r->query.reached==1 && r->report.complete;
-    xlsSemanticCompletionValidate(r);
+    xlsSemanticCompletionValidateCancellable(r,cancelled,user);
+    if(stopped(cancelled,user)) goto cancel;
     return r;
 invalid:
     fail(error,capacity,"invalid semantic overlay, path, cursor or capacity");
@@ -262,6 +265,8 @@ static xls_semantic_completion* create(xls_context* context,xls_entry_cache* cac
     xls_semantic_completion* previous,enum completion_reuse reuse,
     int (*cancelled)(void*),void* user,char* error,size_t capacity,xls_signature_data* signatureData,const xls_input_batch* batch)
 {
+    xls_cancel_latch latch={cancelled,user,0};
+    if(cancelled){cancelled=xlsCancelLatched;user=&latch;}
     if(!xlsFrontendContextValid(context,entry,error,capacity)){xlsSignatureDataDestroy(signatureData);return NULL;}
     int memoEnabled=reuse!=COMPLETION_FRESH;
     xls_signature_scope signature;
@@ -440,24 +445,27 @@ int xlsSemanticCompletionItem(const xls_semantic_completion* r,size_t index,xls_
         node && node->tokenRange.known};
     return 1;
 }
-static int validateLocked(xls_semantic_completion* r)
+static int validateLocked(xls_semantic_completion* r,int (*cancelled)(void*),void* user)
 {
     if(invalid(r)) return 0;
     xls_frontend_context_scope scope; xlsFrontendContextBegin(&scope,r->context);
-    int okay=xl6SourceReportValidate(&r->report); int scoped=xlsFrontendContextEnd(&scope);
-    if(!okay || !scoped) { xrtAtomic32Store(&r->invalid,1,XMEMORY_RELEASE); return 0; }
-    return 1;
+    int state=xlsFrontendValidateReport(&r->report,cancelled,user);
+    int scoped=xlsFrontendContextEnd(&scope);
+    if(!state || !scoped) { xrtAtomic32Store(&r->invalid,1,XMEMORY_RELEASE); return 0; }
+    return state>0;
+}
+int xlsSemanticCompletionValidateCancellable(xls_semantic_completion* r,int (*cancelled)(void*),void* user)
+{
+    if(!r || stopped(cancelled,user) || !xrtMutexLock(&r->lock)) return 0;
+    int okay=validateLocked(r,cancelled,user); xrtMutexUnlock(&r->lock); return okay;
 }
 int xlsSemanticCompletionValidate(xls_semantic_completion* r)
-{
-    if(!r || !xrtMutexLock(&r->lock)) return 0;
-    int okay=validateLocked(r); xrtMutexUnlock(&r->lock); return okay;
-}
-static char* jsonLocked(xls_semantic_completion* r,size_t* size)
+{ return xlsSemanticCompletionValidateCancellable(r,NULL,NULL); }
+static char* jsonLocked(xls_semantic_completion* r,size_t* size,int (*cancelled)(void*),void* user)
 {
     if(size) *size=0;
     if(r->signature)return NULL;
-    if(!validateLocked(r)) return NULL;
+    if(!validateLocked(r,cancelled,user)) return NULL;
     char* completion=xl6CompletionJson(&r->query,&r->report); if(!completion) return NULL;
     XL6_Output out; char* text=NULL;
     if(xl6OutputOpenMemory(&out)) {
@@ -467,28 +475,31 @@ static char* jsonLocked(xls_semantic_completion* r,size_t* size)
     }
     xrtFree(completion);
     if(text && size && *size>12u*1024u*1024u) { xrtFree(text); text=NULL; *size=0; }
-    if(!validateLocked(r)) { xrtFree(text); text=NULL; if(size) *size=0; }
+    if(!validateLocked(r,cancelled,user)) { xrtFree(text); text=NULL; if(size) *size=0; }
     return text;
 }
-char* xlsSemanticSignatureInputJson(xls_semantic_completion* r,size_t* size)
+char* xlsSemanticSignatureInputJson(xls_semantic_completion* r,size_t* size,int (*cancelled)(void*),void* user)
 {
     if(size)*size=0;
-    if(!r || !r->signature || !r->signature->hasSite || !xrtMutexLock(&r->lock))return NULL;
+    if(!r || !r->signature || !r->signature->hasSite || stopped(cancelled,user) || !xrtMutexLock(&r->lock))return NULL;
     char* text=NULL;XL6_Output out;
-    if(validateLocked(r) && xl6OutputOpenMemory(&out)){
+    if(!validateLocked(r,cancelled,user)){xrtMutexUnlock(&r->lock);return NULL;}
+    if(xl6OutputOpenMemory(&out)){
         xl6DiagPrintJsonWithSources(&out,NULL,NULL,"signature",1,&r->report);
         if(!xl6OutputHasFailed(&out))text=xl6OutputTakeMemoryText(&out,size);
         xl6OutputDiscard(&out);
     }
-    if((size && *size>12u*1024u*1024u) || !validateLocked(r)){xrtFree(text);text=NULL;if(size)*size=0;}
+    if((size && *size>12u*1024u*1024u) || !validateLocked(r,cancelled,user)){xrtFree(text);text=NULL;if(size)*size=0;}
     xrtMutexUnlock(&r->lock);return text;
 }
-char* xlsSemanticCompletionJson(xls_semantic_completion* r,size_t* size)
+char* xlsSemanticCompletionJsonCancellable(xls_semantic_completion* r,size_t* size,int (*cancelled)(void*),void* user)
 {
     if(size) *size=0;
-    if(!r || !xrtMutexLock(&r->lock)) return NULL;
-    char* text=jsonLocked(r,size); xrtMutexUnlock(&r->lock); return text;
+    if(!r || stopped(cancelled,user) || !xrtMutexLock(&r->lock)) return NULL;
+    char* text=jsonLocked(r,size,cancelled,user); xrtMutexUnlock(&r->lock); return text;
 }
+char* xlsSemanticCompletionJson(xls_semantic_completion* r,size_t* size)
+{ return xlsSemanticCompletionJsonCancellable(r,size,NULL,NULL); }
 void xlsSemanticStringFree(char* text) { xrtFree(text); }
 
 xls_signature_data* xlsSemanticSignatureData(const xls_semantic_completion* result)

@@ -31,8 +31,10 @@ struct xls_signature_help {
  * query stamps. The model remains immutable and owns all labels/source facts. */
 xls_semantic_completion* xlsSignatureSemantic(const xls_signature_help* result);
 xls_signature_data* xlsSignatureData(const xls_signature_help* result);
-xls_signature_help* xlsSignatureReposition(xls_signature_help* previous,size_t offset);
-char* xlsSemanticSignatureInputJson(xls_semantic_completion* result,size_t* size);
+xls_signature_help* xlsSignatureReposition(xls_signature_help* previous,size_t offset,
+    int (*cancelled)(void*),void* user);
+char* xlsSemanticSignatureInputJson(xls_semantic_completion* result,size_t* size,
+    int (*cancelled)(void*),void* user);
 
 typedef struct xls_signature_scope {
     struct xls_signature_scope* previous;

@@ -301,7 +301,7 @@ static int nativeAnalysis(xide_language_check* q,char** json,int* code,xls_seman
   q->entryParseWork=xlsSemanticCompletionEntryWork(result);
   q->moduleParseWork=xlsSemanticCompletionModuleWork(result);
   *completed=result;
-  report=xlsSemanticCompletionJson(result,&size);
+  report=xlsSemanticCompletionJsonCancellable(result,&size,nativeCancelled,q);
   *code=xlsSemanticCompletionInfo(result).available ? 0 : 1;
  } else {
   xls_semantic_check* result=retainedNative(q) ? retainedCheck(q,e) :
@@ -858,13 +858,16 @@ static int nativeSignatureRun(xide_language_check* q,xvalue** output,xide_model_
   return fail(e,"Signature source paths resolve to the same file.");
  }
  signature=retainedSignature(q,e);if(!signature)goto done;
- if(!xlsSignatureValidate(signature)){fail(e,"Signature inputs changed during analysis.");goto done;}
+ if(!xlsSignatureValidateCancellable(signature,nativeCancelled,q)){
+  if(!cancelled(q))fail(e,"Signature inputs changed during analysis.");
+  goto done;
+ }
  if(!xlsSignatureInfo(signature).available){
   /* Empty results carry no semantic facts. Keep only the already captured
      package guard; no fictional source/dependency proof is created. */
   result=xrtValueNull();q->guardFiles=xrtValueArray();q->guardResolution=xrtValueObject();okay=result && q->guardFiles && q->guardResolution && !cancelled(q);goto done;
  }
- size_t size=0;json=xlsSignatureInputJson(signature,&size);if(!json)goto done;
+ size_t size=0;json=xlsSignatureInputJsonCancellable(signature,&size,nativeCancelled,q);if(!json)goto done;
  raw=xrtJsonParse((xstrview){json,size});graph.signature=xlsSignatureRetain(signature);
  if(!raw || !loadGraph(q,raw,&graph,e))goto done;
  result=xlsSignatureHelpValue(signature,q->signatureFlags);if(!result)goto done;
@@ -883,7 +886,8 @@ static int nativeSignatureRun(xide_language_check* q,xvalue** output,xide_model_
   put(stats,"signatureTypeBytes",xrtValueInt((int64)storage.chargedBytes)) && put(stats,"signatureTypeHeapFallbacks",xrtValueInt((int64)storage.heapFallbacks)) && sessionCacheStats(stats,q);
  retained=retained && put(stats,"lastBuildRawBodies",nativeRawBodyValue(xlsSignatureRawBodyWork(signature)));
  if(retained){retained=put(result,"analysis",stats);stats=NULL;}xrtValueRelease(stats);
- if(!retained || !put(result,"version",xrtValueInt(q->queryVersion)) || !xlsSignatureValidate(signature) || !validateGraph(q,&graph,e) || cancelled(q))goto done;
+ if(!retained || !put(result,"version",xrtValueInt(q->queryVersion)) ||
+    !xlsSignatureValidateCancellable(signature,nativeCancelled,q) || !validateGraph(q,&graph,e) || cancelled(q))goto done;
  q->guardFiles=xrtValueDeepClone(get(get(raw,"sourceReport"),"files"));q->guardResolution=xrtValueDeepClone(get(raw,"resolutionReport"));
  okay=q->guardFiles && q->guardResolution;
 done:

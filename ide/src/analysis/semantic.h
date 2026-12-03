@@ -62,9 +62,14 @@ int xlsSemanticCompletionItem(const xls_semantic_completion* result,size_t index
 /* Revalidates the same captured disk inputs and import candidates. Failure
  * permanently invalidates the result. Views borrow result until destruction. */
 int xlsSemanticCompletionValidate(xls_semantic_completion* result);
+/* Cancellation interrupts input validation without invalidating the result. */
+int xlsSemanticCompletionValidateCancellable(xls_semantic_completion* result,
+    int (*cancelled)(void*),void* user);
 /* Transitional adapter for the existing guarded service. Serializes using
  * the compiler's own source/completion report, in memory, without temp files.
  * Caller releases with xlsSemanticStringFree, independent of host allocator. */
 char* xlsSemanticCompletionJson(xls_semantic_completion* result,size_t* size);
+char* xlsSemanticCompletionJsonCancellable(xls_semantic_completion* result,size_t* size,
+    int (*cancelled)(void*),void* user);
 void xlsSemanticStringFree(char* text);
 #endif

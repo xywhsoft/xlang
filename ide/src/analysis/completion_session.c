@@ -1,5 +1,6 @@
 #include "analysis/completion_session.h"
 #include "analysis/frontend_context.h"
+#include "analysis/frontend_cancel.h"
 #include "analysis/input_batch.h"
 #include "analysis/input_topology.h"
 #include "analysis/session_state.h"
@@ -50,6 +51,8 @@ xls_semantic_completion* xlsCompletionSessionQueryWithHistory(xls_completion_ses
     const xls_analysis_document* documents,size_t count,const char* entryKey,
     const char* queryKey,size_t offset,int (*cancelled)(void*),void* user,char* error,size_t capacity)
 {
+    xls_cancel_latch latch={cancelled,user,0};
+    if(cancelled){cancelled=xlsCancelLatched;user=&latch;}
     xls_input_batch* batch=NULL; xls_semantic_completion* result=NULL;
     xls_syntax* syntax=NULL;
     if(error && capacity) *error=0;
@@ -65,7 +68,10 @@ xls_semantic_completion* xlsCompletionSessionQueryWithHistory(xls_completion_ses
     if(!used && s->result && s->usageKnown)
         used=xlsInputBatchEqualTopology(s->batch,batch,s->usedInputs,queryKey,xlsSemanticCompletionTopology(s->result),&remapped);
     int equal=s->result && s->offset==offset && !strcmp(s->queryKey,query->key) && (ordinary || used);
-    if(equal && !xlsSemanticCompletionValidate(s->result)) { equal=0; ++s->stats.invalidations; }
+    if(equal && !xlsSemanticCompletionValidateCancellable(s->result,cancelled,user)) {
+        if(cancelled && cancelled(user)) goto cancel;
+        equal=0; ++s->stats.invalidations;
+    }
     if(cancelled && cancelled(user)) goto cancel;
     if(equal) result=xlsSemanticCompletionRetain(s->result);
     else {
