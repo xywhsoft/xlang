@@ -9859,6 +9859,222 @@
         ]
       },
       {
+        "path": "extlibs/xui/icon-assets/01_find_a_named_region_in_the_builtin_atlas.xl",
+        "title": "在内置图集中定位一个区域",
+        "stdout": "true\ntrue\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/icon-assets/02_test_whether_a_builtin_vector_name_exists.xl",
+        "title": "查验内置矢量图标的名称",
+        "stdout": "true\nfalse\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/icon-assets/03_give_an_icon_a_stable_name_and_display_label.xl",
+        "title": "给图标设置查找名和显示名",
+        "stdout": "save\n保存\n文件 写入\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/icon-assets/04_choose_a_fallback_by_icon_id.xl",
+        "title": "按图标编号查找并选择备用项",
+        "stdout": "open\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/icon-assets/05_group_two_icon_updates_into_one_change.xl",
+        "title": "把两次登记合成一次分类更新",
+        "stdout": "0\n1\n2\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/icon-assets/06_keep_alias_user_data_independent.xl",
+        "title": "让图标别名拥有独立的业务数据",
+        "stdout": "true\nOpen Sidebar\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/icon-assets/07_retain_an_icon_when_removing_its_registry_entry.xl",
+        "title": "从分类移除图标时保留显式引用",
+        "stdout": "false\ntrue\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/icon-assets/08_register_svg_bytes_from_memory.xl",
+        "title": "把内存中的 SVG 登记为图标",
+        "stdout": "true\n蓝色圆点\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/icon-assets/09_prepare_a_file_svg_for_a_requested_size.xl",
+        "title": "按分类规则预备文件 SVG",
+        "stdout": "true\n16 16\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl",
+          "file_fixture.xl"
+        ],
+        "graphics": "offscreen",
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/icon-assets/10_read_the_size_of_a_raster_icon.xl",
+        "title": "加载 PNG 并读取位图尺寸",
+        "stdout": "true\n2 1\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl",
+          "file_fixture.xl"
+        ],
+        "graphics": "offscreen",
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/icon-assets/11_select_an_icon_by_its_id.xl",
+        "title": "用编号设置图标选择器的当前项",
+        "stdout": "true\ntriangle\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/icon-assets/12_format_the_selected_icon_in_a_callback.xl",
+        "title": "用回调生成选择器的显示文字",
+        "stdout": "图标 三角形\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen",
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/icon-assets/13_choose_an_icon_through_a_popup_cell.xl",
+        "title": "点击弹层网格中的一个图标",
+        "stdout": "1\ntriangle\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen",
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/icon-assets/14_sample_a_custom_painted_icon.xl",
+        "title": "为自绘图标采样一个像素",
+        "stdout": "true\n2a86b9ff\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen",
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/icon-assets/15_share_one_surface_between_two_inventory_slots.xl",
+        "title": "让两个库存槽共享一张位图",
+        "stdout": "true\n2a86b9ff\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
         "path": "extlibs/xui/pickers-and-dialogs/01_read_the_four_rgba_channels.xl",
         "title": "读回色块的四个 RGBA 分量",
         "stdout": "60 154 232 128\n",
@@ -14432,11 +14648,9 @@
       "stdout": " mode=dev\n-port=8080\n+port=9090\n",
       "extension": {
         "name": "diff",
-        "version": "1.0.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
     },
     {
       "path": "extlibs/diff/02_count_changes.xl",
@@ -14444,11 +14658,9 @@
       "stdout": "1,0,1\n",
       "extension": {
         "name": "diff",
-        "version": "1.0.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
     },
     {
       "path": "extlibs/dotenv/01_read_value.xl",

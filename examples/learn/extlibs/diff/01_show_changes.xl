@@ -1,5 +1,5 @@
 // 运行 xl run examples/learn/extlibs/diff/01_show_changes.xl
-// 需要 Windows 发行目录中的 Diff 1.0.0。预期显示一条删除和一条添加。
+// 需要发行目录中的 Diff 1.0.0（ABI 1）。预期显示一条删除和一条添加。
 // 试着同时修改 mode 一行。开头的空格表示该行未变。
 
 import diff

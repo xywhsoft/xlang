@@ -1,0 +1,21 @@
+// 在内置图集中定位一个区域
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/icon-assets/01_find_a_named_region_in_the_builtin_atlas.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true、true。
+// 练习 用不存在的资源名替代第二次查询的名称，观察匹配结果。
+
+import xui
+
+assert xui.builtinAssetGetCount() > 0
+string name = xui.builtinAssetGetName(0) ?? ""
+auto region = xui.builtinAssetGetRectByIndex(0)
+auto width, height = xui.builtinAssetGetAtlasSize()
+println(region.fX >= 0 and region.fY >= 0 and region.fX + region.fW <= width and region.fY + region.fH <= height)
+bool same = false
+try
+    auto named = xui.builtinAssetGetRect(name)
+    same = named.fX == region.fX and named.fY == region.fY and named.fW == region.fW and named.fH == region.fH
+catch Error failure
+    if failure.code != int(xui.XUI_ERROR_FILE_NOT_FOUND) then throw failure.message end
+end
+println(same)

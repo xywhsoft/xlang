@@ -1,0 +1,18 @@
+// 让图标别名拥有独立的业务数据
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/icon-assets/06_keep_alias_user_data_independent.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true、Open Sidebar。
+// 练习 把别名上的位置改为 Toolbar，核对原图标的命令。
+
+import xui
+from "./fixture.xl" import IconLesson
+
+IconLesson.run(func(xui.Context ui, xui.Proxy proxy)
+    auto category = xui.createIconCategory(ui, "actions", xui.iconCategoryDescDefault())
+    auto icon = category.addSvgPath("open", "M0 2 H16 V14 H0 Z", IconLesson.rect(0, 0, 16, 16))
+    auto shortcut = category.addAlias("sidebar-open", icon)
+    icon.setUserData({"action": "Open"})
+    shortcut.setUserData({"location": "Sidebar"})
+    println(shortcut.sourceType == xui.XUI_ICON_SOURCE_ALIAS)
+    println(icon.getUserData()["action"], shortcut.getUserData()["location"])
+end)

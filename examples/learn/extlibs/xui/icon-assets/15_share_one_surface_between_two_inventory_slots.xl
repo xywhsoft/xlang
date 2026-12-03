@@ -1,0 +1,41 @@
+// 让两个库存槽共享一张位图
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/icon-assets/15_share_one_surface_between_two_inventory_slots.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true、2a86b9ff。
+// 练习 清空第一个槽位，核对第二个槽位还能否读出颜色。
+
+import xui
+from xui import Surface
+from "./fixture.xl" import IconLesson
+
+IconLesson.run(func(xui.Context ui, xui.Proxy proxy)
+    auto grid = ui.inventoryGridNative()
+    grid.setSlotCount(2)
+    auto bounds = IconLesson.rect(0, 0, 1, 1)
+    auto surface = proxy.createSurfaceRGBA(1, 1, b"\x2a\x86\xb9\xff")
+    try
+        grid.setSlotIcon(0, surface, bounds)
+        grid.setSlotIcon(1, surface, bounds)
+    finally
+        // 槽位已各自保留引用，可以关闭创建时取得的句柄。
+        surface.close()
+    end
+    bool clearFirst = false
+    if clearFirst then grid.setSlotIcon(0, null, bounds) end
+    auto first, firstBounds, firstTint = grid.getSlotIcon(0)
+    bool hasFirst = first != null
+    if hasFirst then
+        auto held = first as Surface
+        held.close()
+    end
+    auto second, secondBounds, secondTint = grid.getSlotIcon(1)
+    auto held = second as Surface
+    try
+        Buffer pixel = Buffer(b"\0\0\0\0")
+        proxy.readSurfaceRGBA(held, pixel)
+        println(hasFirst)
+        println(codec.hexEncode(pixel.toBytes()))
+    finally
+        held.close()
+    end
+end)

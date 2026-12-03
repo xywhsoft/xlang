@@ -1,0 +1,37 @@
+import xui
+
+export typedef IconBody = func(xui.Context, xui.Proxy)
+
+export class IconLesson
+    static func run(IconBody body)
+        auto proxy = xui.createProxy()
+        try
+            auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+            try
+                ui.setViewportSize(480, 320)
+                body(ui, proxy)
+            finally
+                ui.close()
+            end
+        finally
+            proxy.close()
+        end
+    end
+
+    static func rect(c_int x, c_int y, c_int width, c_int height) as xui.Rect
+        xui.Rect bounds
+        bounds.fX = x
+        bounds.fY = y
+        bounds.fW = width
+        bounds.fH = height
+        return bounds
+    end
+
+    static func place(xui.Context ui, xui.Widget widget)
+        auto root = ui.widget()
+        assert ui.setRootWidget(root) == xui.XUI_OK
+        assert widget.setRect(IconLesson.rect(20, 20, 180, 32)) == xui.XUI_OK
+        assert root.addChild(widget) == xui.XUI_OK
+        assert ui.layout() == xui.XUI_OK
+    end
+end

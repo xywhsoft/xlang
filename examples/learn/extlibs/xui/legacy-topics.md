@@ -76,6 +76,18 @@
 | `input_events.xl` | [将文字送给焦点控件](line-input/09_deliver_text_to_the_focused_input.xl)、[复用插入命令](line-input/12_reuse_one_insert_command_from_two_paths.xl) | 原版通过按钮和快捷键执行同一个心形字符插入命令。 |
 | `taginput.xl` | [初始化并读回标签](line-input/13_initialize_and_read_named_tags.xl)、[把草稿提交为标签](line-input/14_turn_a_tag_draft_into_a_committed_tag.xl)、[删除标签并接收通知](line-input/15_remove_a_tag_and_observe_the_new_count.xl) | 原版窗口里可按回车提交草稿，或点击标签上的关闭按钮。 |
 
+## 图标与资源
+
+| 原版脚本 | 逐课入口 | 深入练习 |
+| --- | --- | --- |
+| `asset_names.xl` | [按名称定位图集区域](icon-assets/01_find_a_named_region_in_the_builtin_atlas.xl)、[查验矢量图标的名称](icon-assets/02_test_whether_a_builtin_vector_name_exists.xl) | 原版在无窗口环境中打印两套内置名称。 |
+| `icon_memory.xl` | [从内存登记一个 SVG](icon-assets/08_register_svg_bytes_from_memory.xl)、[用编号设置当前图标](icon-assets/11_select_an_icon_by_its_id.xl) | 原版在窗口中切换圆形和正方形。 |
+| `icon_file.xl` | [预备文件 SVG](icon-assets/09_prepare_a_file_svg_for_a_requested_size.xl)、[读取 PNG 尺寸](icon-assets/10_read_the_size_of_a_raster_icon.xl) | 原版展示批量登记，以及通过已经加载的 Surface 共享位图。需要原目录中的 SVG 和 PNG 文件。 |
+| `icon_picker.xl` | [生成选择器文字](icon-assets/12_format_the_selected_icon_in_a_callback.xl)、[点击弹层网格](icon-assets/13_choose_an_icon_through_a_popup_cell.xl) | 原版在窗口里从三种形状中选择，并用回调提供显示名。 |
+| `icon_custom.xl` | [采样自绘图标](icon-assets/14_sample_a_custom_painted_icon.xl) | 原版自绘底色、边框，再把预先登记的三角形叠到图标里。 |
+| `icon_user_data.xl` | [让别名拥有独立的业务数据](icon-assets/06_keep_alias_user_data_independent.xl) | 原版打印图标和别名携带的两种数据，无需窗口。 |
+| `inventory_icons.xl` | [让两个库存槽共享同一位图](icon-assets/15_share_one_surface_between_two_inventory_slots.xl) | 原版关闭最初的位图句柄后，窗口里的两个库存槽仍显示图标。 |
+
 ## 颜色、日期与文件选择
 
 | 原版脚本 | 逐课入口 | 深入练习 |

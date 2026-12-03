@@ -1,0 +1,20 @@
+// 给图标设置查找名和显示名
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/icon-assets/03_give_an_icon_a_stable_name_and_display_label.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 save、保存、文件 写入。
+// 练习 把显示名换成“另存”，再对照查找名。
+
+import xui
+from xui import Icon
+from "./fixture.xl" import IconLesson
+
+IconLesson.run(func(xui.Context ui, xui.Proxy proxy)
+    auto category = xui.createIconCategory(ui, "actions", xui.iconCategoryDescDefault())
+    auto icon = category.addSvgPathWithMetadata("save", "M0 0 H16 V16 H0 Z",
+        IconLesson.rect(0, 0, 16, 16), displayName="保存", tags="文件 写入")
+    auto found = category.find("save") as Icon
+    assert found.id == icon.id
+    println(found.name)
+    println(found.displayName)
+    println(found.tags ?? "")
+end)

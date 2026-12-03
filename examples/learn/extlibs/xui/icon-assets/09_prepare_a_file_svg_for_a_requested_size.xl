@@ -1,0 +1,25 @@
+// 按分类规则预备文件 SVG
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/icon-assets/09_prepare_a_file_svg_for_a_requested_size.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）、离屏图形后端和可用的系统字体。样本写入可写的系统临时目录，并在退出时清理。
+// 预期逐行输出 true、16 16。
+// 练习 将分类的尺寸模式改为 XUI_ICON_SIZE_UNRESTRICTED，再和请求的 12×8 比较。
+
+import xui
+from "./fixture.xl" import IconLesson
+import xge
+from "./graphics_fixture.xl" import IconFrame
+from "./file_fixture.xl" import IconFileLesson
+
+IconFrame.run(func(xui.Context ui, xui.Proxy proxy)
+    auto rules = xui.iconCategoryDescDefault()
+    rules.iSizeMode = xui.XUI_ICON_SIZE_FIXED
+    auto category = xui.createIconCategory(ui, "badges", rules)
+    bytes svg = b"<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8'><rect width='12' height='8' fill='#279e67'/></svg>"
+    IconFileLesson.withFile("badge.svg", svg, func(string filename)
+        auto icon = category.addSvgFile("badge", filename)
+        icon.prepare(12, 8)
+        auto size = icon.intrinsicSize()
+        println(icon.sourceType == xui.XUI_ICON_SOURCE_SVG_FILE)
+        println(int(size.fX), int(size.fY))
+    end)
+end)

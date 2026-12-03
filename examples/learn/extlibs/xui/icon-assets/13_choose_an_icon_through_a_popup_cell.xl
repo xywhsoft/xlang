@@ -1,0 +1,42 @@
+// 点击弹层网格中的一个图标
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/icon-assets/13_choose_an_icon_through_a_popup_cell.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）、离屏图形后端和可用的系统字体。
+// 预期逐行输出 1、triangle。
+// 练习 把点击位置改到第一格，再读回当前项和通知次数。
+
+import xui
+from xui import Icon, Widget
+from "./fixture.xl" import IconLesson
+import xge
+from "./graphics_fixture.xl" import IconFrame
+
+IconFrame.run(func(xui.Context ui, xui.Proxy proxy)
+    auto category = xui.createIconCategory(ui, "shapes", xui.iconCategoryDescDefault())
+    auto box = IconLesson.rect(0, 0, 16, 16)
+    auto square = category.addSvgPath("square", "M0 0 H16 V16 H0 Z", box)
+    category.addSvgPath("triangle", "M0 0 L16 0 L8 16 Z", box)
+    auto picker = xui.createIconPicker(ui)
+    picker.setCategory(category)
+    picker.setGrid(1, 2)
+    picker.setSelectedId(square.id)
+    int changes = 0
+    picker.setChange(func(xui.Widget sender, c_uint before, c_uint after)
+        changes += 1
+    end)
+    IconLesson.place(ui, picker)
+    picker.open()
+    assert ui.layout() == xui.XUI_OK
+    auto viewport = picker.getViewportWidget() as Widget
+    auto world = viewport.getWorldRect()
+    auto cell = picker.getItemRect(1)
+    c_int x = c_int(world.fX + cell.fX + cell.fW / 2)
+    c_int y = c_int(world.fY + cell.fY + cell.fH / 2)
+    c_int left = xui.XUI_POINTER_BUTTON_LEFT
+    assert ui.inputPointerMove(x, y, 0) == xui.XUI_OK
+    assert ui.inputPointerDown(x, y, left, c_uint(left)) == xui.XUI_OK
+    assert ui.inputPointerUp(x, y, left, 0) == xui.XUI_OK
+    assert ui.dispatchPendingEvents() == xui.XUI_OK
+    auto selected = picker.selectedIcon() as Icon
+    println(changes)
+    println(selected.name)
+end)

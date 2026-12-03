@@ -1,0 +1,23 @@
+// 用编号设置图标选择器的当前项
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/icon-assets/11_select_an_icon_by_its_id.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true、triangle。
+// 练习 改用正方形的编号，观察当前项名称。
+
+import xui
+from xui import Icon
+from "./fixture.xl" import IconLesson
+
+IconLesson.run(func(xui.Context ui, xui.Proxy proxy)
+    auto category = xui.createIconCategory(ui, "shapes", xui.iconCategoryDescDefault())
+    auto box = IconLesson.rect(0, 0, 16, 16)
+    auto square = category.addSvgPath("square", "M0 0 H16 V16 H0 Z", box)
+    auto triangle = category.addSvgPath("triangle", "M0 0 L16 0 L8 16 Z", box)
+    auto picker = xui.createIconPicker(ui)
+    picker.setCategory(category)
+    c_uint chosen = triangle.id
+    picker.setSelectedId(chosen)
+    auto selected = picker.selectedIcon() as Icon
+    println(picker.selectedId() == chosen)
+    println(selected.name)
+end)

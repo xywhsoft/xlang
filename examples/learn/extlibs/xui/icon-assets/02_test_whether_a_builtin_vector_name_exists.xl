@@ -1,0 +1,21 @@
+// 查验内置矢量图标的名称
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/icon-assets/02_test_whether_a_builtin_vector_name_exists.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true、false。
+// 练习 把查询名换成一个不存在的名字，重新运行。
+
+import xui
+
+c_int count = xui.vectorIconGetCount()
+assert count > 0
+string first = xui.vectorIconGetName(0) ?? ""
+string wanted = first
+bool found = false
+for index in range(int(count))
+    if (xui.vectorIconGetName(c_int(index)) ?? "") == wanted then
+        found = true
+        break
+    end
+end
+println(found)
+println(xui.vectorIconGetName(count) != null)

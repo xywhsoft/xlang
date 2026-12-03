@@ -1,5 +1,5 @@
 // 运行 xl run examples/learn/extlibs/diff/02_count_changes.xl
-// 需要 Windows 发行目录中的 Diff 1.0.0。预期输出 1,0,1。
+// 需要发行目录中的 Diff 1.0.0（ABI 1）。预期输出 1,0,1。
 // 三个数字依次表示添加、删除和未变行数。再增加一项，观察第一个数字。
 
 import diff

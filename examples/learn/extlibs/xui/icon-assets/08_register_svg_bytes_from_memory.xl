@@ -1,0 +1,18 @@
+// 把内存中的 SVG 登记为图标
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/icon-assets/08_register_svg_bytes_from_memory.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true、蓝色圆点。
+// 练习 修改 SVG 分配的显示名，核对查询到的元数据。
+
+import xui
+from xui import Icon
+from "./fixture.xl" import IconLesson
+
+IconLesson.run(func(xui.Context ui, xui.Proxy proxy)
+    auto category = xui.createIconCategory(ui, "markers", xui.iconCategoryDescDefault())
+    bytes svg = b"<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16'><circle cx='8' cy='8' r='6' fill='#2a86b9'/></svg>"
+    category.addSvgMemoryWithMetadata("dot", svg, displayName="蓝色圆点")
+    auto found = category.find("dot") as Icon
+    println(found.sourceType == xui.XUI_ICON_SOURCE_SVG_MEMORY)
+    println(found.displayName)
+end)

@@ -1,0 +1,33 @@
+// 用回调生成选择器的显示文字
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/icon-assets/12_format_the_selected_icon_in_a_callback.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）、离屏图形后端和可用的系统字体。
+// 预期逐行输出 图标 三角形。
+// 练习 把前缀改为“已选 ”，查看回调生成的字符串。
+
+import xui
+from "./fixture.xl" import IconLesson
+import xge
+from "./graphics_fixture.xl" import IconFrame
+
+IconFrame.run(func(xui.Context ui, xui.Proxy proxy)
+    auto category = xui.createIconCategory(ui, "shapes", xui.iconCategoryDescDefault())
+    auto triangle = category.addSvgPathWithMetadata("triangle", "M0 0 L16 0 L8 16 Z",
+        IconLesson.rect(0, 0, 16, 16), displayName="三角形")
+    auto picker = xui.createIconPicker(ui)
+    picker.setCategory(category)
+    picker.setSelectedId(triangle.id)
+    picker.setTextMode(xui.XUI_ICON_PICKER_TEXT_CUSTOM)
+    string label = ""
+    picker.setFormatter(func(xui.CallbackWidget sender, xui.CallbackIcon icon) as string
+        label = "图标 " + icon.displayName
+        return label
+    end)
+    IconLesson.place(ui, picker)
+    auto target = proxy.createSurfaceRGBA(480, 320, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+    try
+        ui.render(target)
+        println(label)
+    finally
+        target.close()
+    end
+end)

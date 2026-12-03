@@ -1,0 +1,23 @@
+// 加载 PNG 并读取位图尺寸
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/icon-assets/10_read_the_size_of_a_raster_icon.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）、离屏图形后端和可用的系统字体。样本写入可写的系统临时目录，并在退出时清理。
+// 预期逐行输出 true、2 1。
+// 练习 用原来的字节登记内存位图。比较来源类型和尺寸。
+
+import xui
+from "./fixture.xl" import IconLesson
+import xge
+from "./graphics_fixture.xl" import IconFrame
+from "./file_fixture.xl" import IconFileLesson
+
+IconFrame.run(func(xui.Context ui, xui.Proxy proxy)
+    auto category = xui.createIconCategory(ui, "badges", xui.iconCategoryDescDefault())
+    bytes png = IconFileLesson.samplePng()
+    IconFileLesson.withFile("strip.png", png, func(string filename)
+        auto icon = category.addRasterFile("strip", filename)
+        // 请求自身尺寸时，位图文件会按需读取。
+        auto size = icon.intrinsicSize()
+        println(icon.sourceType == xui.XUI_ICON_SOURCE_RASTER_FILE)
+        println(int(size.fX), int(size.fY))
+    end)
+end)

@@ -99,7 +99,7 @@
 
 ## 文本比较与排版
 
-### Diff 1.0.0（Windows）
+### Diff 1.0.0（Windows、Linux）
 
 - [逐行显示两个版本的差异](diff/01_show_changes.xl)
 - [统计增加、删除和未变的行](diff/02_count_changes.xl)
@@ -655,6 +655,8 @@ xvfb-run -a -s '-screen 0 800x600x24' env LIBGL_ALWAYS_SOFTWARE=1 python3 -X utf
 [XUI 单行输入、装饰与标签](xui/line-input/README.md)从提示和清空按钮开始，再练习绘制装饰、焦点、快捷键和标签提交。
 
 [XUI 颜色、日期与文件选择](xui/pickers-and-dialogs/README.md)先设置颜色和日期，再展开面板，最后练习筛选文件和处理选择结果。
+
+[XUI 图标与资源](xui/icon-assets/README.md)从内置名称和图标分类开始，逐步练习文件与内存来源、选择回调、自绘像素和槽位共享。
 
 [XUI 工具提示与本地链接](xui/tooltips/README.md)练习静态提示、悬停延迟、动态解析、自绘，以及通过可访问性动作激活链接。
 

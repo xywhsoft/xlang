@@ -1,0 +1,78 @@
+{
+  "schema": "xlang-curriculum-acceptance-summary-1",
+  "originalSchema": 1,
+  "curriculum": "examples/learn",
+  "date": "2026-12-04",
+  "batch": 124,
+  "previousReceipt": "dev/release-materials/provenance/example-curriculum-batch-123-20261203.json",
+  "externalPublishPerformed": false,
+  "qualifiedLessonsRetainedFromPreviousReceipt": {
+    "win_x64": 1599,
+    "linux_x64": 1160
+  },
+  "newLessonsRetested": {
+    "win_x64": 15,
+    "linux_x64": 17
+  },
+  "newWindowsLessons": [],
+  "newPortableLessons": [
+    "extlibs/xui/icon-assets/01_find_a_named_region_in_the_builtin_atlas.xl",
+    "extlibs/xui/icon-assets/02_test_whether_a_builtin_vector_name_exists.xl",
+    "extlibs/xui/icon-assets/03_give_an_icon_a_stable_name_and_display_label.xl",
+    "extlibs/xui/icon-assets/04_choose_a_fallback_by_icon_id.xl",
+    "extlibs/xui/icon-assets/05_group_two_icon_updates_into_one_change.xl",
+    "extlibs/xui/icon-assets/06_keep_alias_user_data_independent.xl",
+    "extlibs/xui/icon-assets/07_retain_an_icon_when_removing_its_registry_entry.xl",
+    "extlibs/xui/icon-assets/08_register_svg_bytes_from_memory.xl",
+    "extlibs/xui/icon-assets/09_prepare_a_file_svg_for_a_requested_size.xl",
+    "extlibs/xui/icon-assets/10_read_the_size_of_a_raster_icon.xl",
+    "extlibs/xui/icon-assets/11_select_an_icon_by_its_id.xl",
+    "extlibs/xui/icon-assets/12_format_the_selected_icon_in_a_callback.xl",
+    "extlibs/xui/icon-assets/13_choose_an_icon_through_a_popup_cell.xl",
+    "extlibs/xui/icon-assets/14_sample_a_custom_painted_icon.xl",
+    "extlibs/xui/icon-assets/15_share_one_surface_between_two_inventory_slots.xl"
+  ],
+  "newLinuxLessons": [],
+  "linuxRegressionLessons": [],
+  "runnerSourceSha256": "10fe8d5f61c0d8cbe2c45b47d241e865b73b94ca3014577b33c8d61970baec39",
+  "inventorySourceSha256": "93c7db6313929a9fdd48b4c90df998006932a8935e54950db61942d7f7dfa137",
+  "exerciseResults": {
+    "win_x64": {
+      "exercises": 15,
+      "check": {
+        "passed": 15,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 15,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 15,
+        "failed": 0
+      }
+    },
+    "linux_x64": {
+      "exercises": 15,
+      "check": {
+        "passed": 15,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 15,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 15,
+        "failed": 0
+      }
+    }
+  },
+  "originalReport": {
+    "path": "dev/release-materials/provenance/example-curriculum-batch-124-20261204.json",
+    "gitBlob": "fd2d5f9fe77cfb1a0998891bcce7fe7e980ffaff",
+    "bytes": 1571503,
+    "sha256": "689d7dd7291d19087b515f44e89694837167cfe24402c85451cf36550bef2544",
+    "materialsIndex": "dev/release-materials/curriculum-acceptance-materials-index.json"
+  }
+}

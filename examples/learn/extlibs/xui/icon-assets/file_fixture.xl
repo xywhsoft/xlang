@@ -1,0 +1,19 @@
+export typedef AssetExercise = func(string)
+
+export class IconFileLesson
+    static func withFile(string name, bytes data, AssetExercise body)
+        string directory = dir.temp(prefix="xlang-icon-lesson-")
+        try
+            string filename = path.join(directory, name)
+            assert file.writeBytes(filename, data)
+            body(filename)
+        finally
+            assert dir.delete(directory)
+        end
+    end
+
+    static func samplePng() as bytes
+        // 两个不透明的 RGBA 像素，按蓝色、绿色排列。
+        return codec.base64Decode("iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGPQatv5X31e+n8AEpcElFC4QQIAAAAASUVORK5CYII=")
+    end
+end

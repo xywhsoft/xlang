@@ -6,6 +6,7 @@
 
 | 原版脚本 | 逐课入口 | 原版中的深入内容 |
 | --- | --- | --- |
+| `data_format/diff.xl` | [显示行差异](diff/01_show_changes.xl)、[统计行差异](diff/02_count_changes.xl) | 原版比较两份函数文本的行差异，再输出增加、删除和未变的行数。包内 `review.xl` 还演示换行符和重复行。 |
 | `data_format/jieba.xl` | [切分一句话](jieba/01_cut_a_short_sentence.xl)、[读取字节偏移](jieba/02_read_utf8_byte_offsets.xl) | 2.0 原版从环境变量读取词典目录，检查标记文本和偏移。 |
 | `system/libusb.xl` | [枚举真实设备](libusb/01_enumerate_visible_usb_devices.xl)、[读描述符字段](libusb/02_read_ids_class_and_bus_location.xl) | 2.0 原版使用宿主设备清单，检查厂商标识的范围。 |
 | `data_format/hcl.xl` | [查询行内注释](hcl/08_query_an_attribute_with_inline_comments.xl)、[读取块标签](hcl/11_read_each_label_of_a_resource_block.xl)、[统计嵌套属性](hcl/12_count_attributes_inside_nested_blocks.xl) | 原版从一份配置读取标量、表达式原文、块标签和属性总数。 |

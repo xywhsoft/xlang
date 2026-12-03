@@ -1,0 +1,42 @@
+// 为自绘图标采样一个像素
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/icon-assets/14_sample_a_custom_painted_icon.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）、离屏图形后端和可用的系统字体。
+// 预期逐行输出 true、2a86b9ff。
+// 练习 把绘制颜色改为 0x279E67FF，再读取像素。
+
+import xui
+from "./fixture.xl" import IconLesson
+import xge
+from "./graphics_fixture.xl" import IconFrame
+
+IconFrame.run(func(xui.Context ui, xui.Proxy proxy)
+    auto category = xui.createIconCategory(ui, "markers", xui.iconCategoryDescDefault())
+    bool drawn = false
+    auto icon = category.addCustom("square", func(xui.CallbackIcon item, xui.CallbackPainter painter,
+            xui.Rect area, xui.CallbackIconDrawDesc? style) as c_int
+        painter.fillRect(area, c_uint(0x2A86B9FF))
+        drawn = true
+        return xui.XUI_OK
+    end)
+    auto target = proxy.createSurfaceRGBA(16, 16, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+    try
+        auto draw = proxy.beginDraw(target)
+        try
+            ui.withPainter(draw, func(xui.CallbackPainter painter) as c_int
+                painter.drawIcon(icon, IconLesson.rect(0, 0, 16, 16), xui.iconDrawDescDefault())
+                return xui.XUI_OK
+            end)
+            draw.finish()
+        finally
+            draw.close()
+        end
+        assert xge.flush() == xge.XGE_OK
+        Buffer rgba = Buffer()
+        assert rgba.resize(16 * 16 * 4)
+        proxy.readSurfaceRGBA(target, rgba)
+        println(drawn)
+        println(string.slice(codec.hexEncode(rgba.toBytes()), (8 * 16 + 8) * 8, 8))
+    finally
+        target.close()
+    end
+end)
