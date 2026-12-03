@@ -1,0 +1,74 @@
+{
+  "schema": "xlang-curriculum-acceptance-summary-1",
+  "originalSchema": 1,
+  "curriculum": "examples/learn",
+  "date": "2026-12-03",
+  "batch": 108,
+  "previousReceipt": "dev/release-materials/provenance/example-curriculum-batch-107-20261203.json",
+  "externalPublishPerformed": false,
+  "qualifiedLessonsRetainedFromPreviousReceipt": {
+    "win_x64": 1372,
+    "linux_x64": 912
+  },
+  "newLessonsRetested": {
+    "win_x64": 7,
+    "linux_x64": 10
+  },
+  "newWindowsLessons": [],
+  "newPortableLessons": [
+    "extlibs/xge/clipboard/01_read_back_utf8_from_a_data_object.xl",
+    "extlibs/xge/clipboard/02_choose_between_plain_text_and_html.xl",
+    "extlibs/xge/clipboard/03_keep_zero_bytes_in_a_binary_representation.xl",
+    "extlibs/xge/clipboard/04_replace_one_format_and_keep_an_earlier_read.xl",
+    "extlibs/xge/clipboard/05_supply_a_payload_only_when_asked.xl",
+    "extlibs/xge/clipboard/06_write_two_payload_parts_at_byte_offsets.xl",
+    "extlibs/xge/clipboard/07_keep_a_shared_data_object_after_closing_one_view.xl"
+  ],
+  "newLinuxLessons": [
+    "extlibs/xge/clipboard/08_copy_fixed_text_and_read_it_back.xl",
+    "extlibs/xge/clipboard/09_read_a_chosen_clipboard_representation.xl",
+    "extlibs/xge/clipboard/10_publish_a_data_object_on_the_clipboard.xl"
+  ],
+  "linuxRegressionLessons": [],
+  "runnerSourceSha256": "10fe8d5f61c0d8cbe2c45b47d241e865b73b94ca3014577b33c8d61970baec39",
+  "inventorySourceSha256": "e445570a7715ed09bc040509f3985fc0914fa2b39508d00da9ad1a1e39f5164b",
+  "exerciseResults": {
+    "win_x64": {
+      "exercises": 7,
+      "check": {
+        "passed": 7,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 7,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 7,
+        "failed": 0
+      }
+    },
+    "linux_x64": {
+      "exercises": 10,
+      "check": {
+        "passed": 10,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 10,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 10,
+        "failed": 0
+      }
+    }
+  },
+  "originalReport": {
+    "path": "dev/release-materials/provenance/example-curriculum-batch-108-20261203.json",
+    "gitBlob": "a326c5708ed84b1418dc3671ce0f50c8fe2e7856",
+    "bytes": 1269700,
+    "sha256": "6c35719d9c7a898ef7de610babfbab7befbf835c8eac10855fe4711db5ec2dc9",
+    "materialsIndex": "dev/release-materials/curriculum-acceptance-materials-index.json"
+  }
+}

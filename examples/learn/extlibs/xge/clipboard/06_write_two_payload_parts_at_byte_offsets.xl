@@ -1,0 +1,27 @@
+// 运行 xl run examples/learn/extlibs/xge/clipboard/06_write_two_payload_parts_at_byte_offsets.xl
+// 需要 XGE 3.0.0（ABI 2）。在内存中操作，无需窗口。
+// 预期逐行输出 6、tea-42。把第二段改成 -7，再核对完整正文和长度。
+
+import xge
+
+func main(...) as int
+    string format = "application/x-xlang-lesson"
+    auto data = xge.createDataObject()
+    try
+        data.setProvider(format, func(xge.DataFormat requested, xge.DataOutput output) as c_int
+            output.write(c_size(0), b"tea")
+            output.write(c_size(3), b"-42")
+            return xge.XGE_OK
+        end)
+
+        int size = int(data.readInto(format))
+        auto bytesOut = Buffer()
+        assert bytesOut.resize(size)
+        assert int(data.readInto(format, bytesOut)) == size
+        println(size)
+        println(encoding.decodeUtf8(bytesOut.toBytes()))
+    finally
+        data.close()
+    end
+    return 0
+end

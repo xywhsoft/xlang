@@ -78,6 +78,15 @@
 | `particle_world.xl` | [容量上限](55_bound_a_manual_particle_burst.xl)、[固定步](56_accumulate_time_to_a_fixed_step.xl)、[暂停和恢复](57_pause_particle_age_and_resume.xl)、[读取到期事件](58_poll_birth_and_expiry_events.xl)、[计算接触点](59_find_where_a_particle_crosses_a_plane.xl)、[接入碰撞回调](60_remove_a_particle_on_collision.xl)、[运行两个效果实例](62_play_two_effects_from_one_definition.xl) | 原版将固定步、碰撞查询和移除粒子放在一次完整模拟中。 |
 | `particle_renderer.xl` | [绘制单颗粒子并读回像素](61_read_back_a_rendered_particle.xl) | 原版在桌面窗口播放一批带随机颜色和方向的粒子，结束后退出。 |
 
+## 数据对象与剪贴板
+
+| 原版脚本 | 逐课入口 | 深入练习 |
+| --- | --- | --- |
+| `clipboard_text.xl` | [读取 UTF-8 字节](clipboard/01_read_back_utf8_from_a_data_object.xl)、[写入固定文本再读回](clipboard/08_copy_fixed_text_and_read_it_back.xl) | 原版等待 Enter 后读取剪贴板。 |
+| `clipboard_formats.xl` | [区分同一内容的两种表示](clipboard/02_choose_between_plain_text_and_html.xl)、[从剪贴板选择格式](clipboard/09_read_a_chosen_clipboard_representation.xl)、[发布数据对象](clipboard/10_publish_a_data_object_on_the_clipboard.xl) | 原版等待 Enter 后发布纯文本和 HTML，再读回 HTML。 |
+
+涉及系统剪贴板的课程使用 Linux 的私有 X11 显示验收。两平台的数据对象课在内存中运行。 [课程入口](clipboard/README.md)
+
 ## 音频
 
 | 原版脚本 | 逐课入口 | 深入练习 |

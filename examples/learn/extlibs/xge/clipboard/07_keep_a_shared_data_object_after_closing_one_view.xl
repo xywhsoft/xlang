@@ -1,0 +1,30 @@
+// 运行 xl run examples/learn/extlibs/xge/clipboard/07_keep_a_shared_data_object_after_closing_one_view.xl
+// 需要 XGE 3.0.0（ABI 2）。在内存中操作，无需窗口。
+// 预期逐行输出 true、tea。换一段文字，再从共享句柄读取。
+
+import xge
+
+func makePayload(string format) as xge.DataObject
+    auto original = xge.createDataObject()
+    try
+        original.set(format, "tea")
+        return original.share()
+    finally
+        original.close()
+    end
+end
+
+func main(...) as int
+    string format = xge.XGE_DATA_FORMAT_TEXT_UTF8
+    auto shared = makePayload(format)
+    try
+        println(shared.isOwned())
+        auto output = Buffer()
+        assert output.resize(int(shared.readInto(format)))
+        assert int(shared.readInto(format, output)) == output.len()
+        println(encoding.decodeUtf8(output.toBytes()))
+    finally
+        shared.close()
+    end
+    return 0
+end

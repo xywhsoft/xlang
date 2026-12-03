@@ -1,0 +1,35 @@
+// 运行 xl run examples/learn/extlibs/xge/clipboard/10_publish_a_data_object_on_the_clipboard.xl -- --demo
+// 需要 XGE 3.0.0（ABI 2）。本课在 Linux X11 私有显示中验收，会改写当前显示的剪贴板。
+// 预期逐行输出 tea、<b>tea</b>。把纯文本替换成 rice，再检查两种表示。
+
+import xge
+
+func main(...) as int
+    if arg.length != 2 or string(arg[1]) != "--demo" then
+        println("Run with --demo on a private X11 display")
+        return 2
+    end
+    xge.init(320, 160, "XGE clipboard lesson")
+    try
+        xge.run(func() as c_int
+            auto data = xge.createDataObject()
+            try
+                data.set(xge.XGE_DATA_FORMAT_TEXT_UTF8, "tea")
+                data.set(xge.XGE_DATA_FORMAT_HTML, "<b>tea</b>")
+                data.copyToClipboard()
+            finally
+                data.close()
+            end
+
+            // 在窗口仍持有剪贴板选择权的这一帧读回。
+            println(xge.clipboardGetText())
+            println(encoding.decodeUtf8(xge.clipboardReadData(xge.XGE_CLIPBOARD_FORMAT_HTML)))
+
+            return c_int(1)
+        end)
+    finally
+        xge.setFrameCallback(null)
+        xge.unit()
+    end
+    return 0
+end

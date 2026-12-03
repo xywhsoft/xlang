@@ -1,0 +1,29 @@
+// 运行 xl run examples/learn/extlibs/xge/clipboard/04_replace_one_format_and_keep_an_earlier_read.xl
+// 需要 XGE 3.0.0（ABI 2）。在内存中操作，无需窗口。
+// 预期逐行输出 1、tea、rice。改用 soup 替换内容，再核对早先读取。
+
+import xge
+
+func snapshot(xge.DataObject data, string format) as string
+    int size = int(data.readInto(format))
+    auto output = Buffer()
+    assert output.resize(size)
+    assert int(data.readInto(format, output)) == size
+    return encoding.decodeUtf8(output.toBytes())
+end
+
+func main(...) as int
+    string format = xge.XGE_DATA_FORMAT_TEXT_UTF8
+    auto data = xge.createDataObject()
+    try
+        data.set(format, "tea")
+        string before = snapshot(data, format)
+        data.set(format, "rice")
+        println(int(data.formatCount))
+        println(before)
+        println(snapshot(data, format))
+    finally
+        data.close()
+    end
+    return 0
+end

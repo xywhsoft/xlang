@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/extlibs/xge/clipboard/02_choose_between_plain_text_and_html.xl
+// 需要 XGE 3.0.0（ABI 2）。在内存中操作，无需窗口。
+// 预期逐行输出 2、text/plain;charset=utf-8、text/html、false。把第二种格式换成 URI 列表，再检查最后一项。
+
+import xge
+
+func main(...) as int
+    auto data = xge.createDataObject()
+    try
+        data.set(xge.XGE_DATA_FORMAT_TEXT_UTF8, "tea")
+        data.set(xge.XGE_DATA_FORMAT_HTML, "<b>tea</b>")
+        println(int(data.formatCount))
+        for i in range(int(data.formatCount))
+            println(data.formatAt(c_int(i)) ?? "")
+        end
+        println(data.has(xge.XGE_DATA_FORMAT_URI_LIST) != 0)
+    finally
+        data.close()
+    end
+    return 0
+end

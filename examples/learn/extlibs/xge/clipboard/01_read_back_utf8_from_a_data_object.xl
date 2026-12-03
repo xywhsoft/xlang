@@ -1,0 +1,23 @@
+// 运行 xl run examples/learn/extlibs/xge/clipboard/01_read_back_utf8_from_a_data_object.xl
+// 需要 XGE 3.0.0（ABI 2）。在内存中操作，无需窗口。
+// 预期逐行输出 3、茶。换成两个汉字，预测所需字节数。
+
+import xge
+
+func main(...) as int
+    string format = xge.XGE_DATA_FORMAT_TEXT_UTF8
+    auto data = xge.createDataObject()
+    try
+        data.set(format, "茶")
+        // 第一次查询大小，第二次填入调用者的缓冲区。
+        int size = int(data.readInto(format))
+        auto output = Buffer()
+        assert output.resize(size)
+        assert int(data.readInto(format, output)) == size
+        println(size)
+        println(encoding.decodeUtf8(output.toBytes()))
+    finally
+        data.close()
+    end
+    return 0
+end

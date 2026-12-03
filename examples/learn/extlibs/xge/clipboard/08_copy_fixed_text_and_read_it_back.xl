@@ -1,0 +1,25 @@
+// 运行 xl run examples/learn/extlibs/xge/clipboard/08_copy_fixed_text_and_read_it_back.xl -- --demo
+// 需要 XGE 3.0.0（ABI 2）。本课在 Linux X11 私有显示中验收，会改写当前显示的剪贴板。
+// 预期逐行输出 茶。把写入文本改成 早茶，核对读回的字样。
+
+import xge
+
+func main(...) as int
+    if arg.length != 2 or string(arg[1]) != "--demo" then
+        println("Run with --demo on a private X11 display")
+        return 2
+    end
+    xge.init(320, 160, "XGE clipboard lesson")
+    try
+        xge.run(func() as c_int
+            xge.clipboardSetText("茶")
+            println(xge.clipboardGetText())
+
+            return c_int(1)
+        end)
+    finally
+        xge.setFrameCallback(null)
+        xge.unit()
+    end
+    return 0
+end

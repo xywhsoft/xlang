@@ -1,0 +1,22 @@
+// 运行 xl run examples/learn/extlibs/xge/clipboard/03_keep_zero_bytes_in_a_binary_representation.xl
+// 需要 XGE 3.0.0（ABI 2）。在内存中操作，无需窗口。
+// 预期逐行输出 3、410042。在零字节后插入 C，再核对长度和十六进制。
+
+import xge
+
+func main(...) as int
+    string format = "application/x-xlang-lesson"
+    auto data = xge.createDataObject()
+    try
+        data.set(format, b"A\0B")
+        auto output = Buffer()
+        int size = int(data.readInto(format))
+        assert output.resize(size)
+        assert int(data.readInto(format, output)) == size
+        println(size)
+        println(codec.hexEncode(output.toBytes()))
+    finally
+        data.close()
+    end
+    return 0
+end

@@ -1,0 +1,33 @@
+// 运行 xl run examples/learn/extlibs/xge/clipboard/05_supply_a_payload_only_when_asked.xl
+// 需要 XGE 3.0.0（ABI 2）。在内存中操作，无需窗口。
+// 预期逐行输出 0、3、1、tea、2。把提供的正文改成 rice，再看长度和调用数。
+
+import xge
+
+func main(...) as int
+    string format = xge.XGE_DATA_FORMAT_TEXT_UTF8
+    auto data = xge.createDataObject()
+    try
+        int calls = 0
+        data.setProvider(format, func(xge.DataFormat requested, xge.DataOutput output) as c_int
+            assert requested.text == format
+            calls += 1
+            output.set("tea")
+            return xge.XGE_OK
+        end)
+        println(calls)
+
+        int size = int(data.readInto(format))
+        println(size)
+        println(calls)
+
+        auto output = Buffer()
+        assert output.resize(size)
+        assert int(data.readInto(format, output)) == size
+        println(encoding.decodeUtf8(output.toBytes()))
+        println(calls)
+    finally
+        data.close()
+    end
+    return 0
+end

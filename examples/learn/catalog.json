@@ -4481,6 +4481,127 @@
         ]
       },
       {
+        "path": "extlibs/xge/clipboard/01_read_back_utf8_from_a_data_object.xl",
+        "title": "从内存数据对象读回 UTF-8 文字",
+        "stdout": "3\n茶\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/clipboard/02_choose_between_plain_text_and_html.xl",
+        "title": "列出同一内容的纯文本与 HTML 表示",
+        "stdout": "2\ntext/plain;charset=utf-8\ntext/html\nfalse\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/clipboard/03_keep_zero_bytes_in_a_binary_representation.xl",
+        "title": "保留自定义二进制格式中的零字节",
+        "stdout": "3\n410042\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/clipboard/04_replace_one_format_and_keep_an_earlier_read.xl",
+        "title": "替换同名格式并保留此前读出的值",
+        "stdout": "1\ntea\nrice\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/clipboard/05_supply_a_payload_only_when_asked.xl",
+        "title": "观察按需数据提供器的两次调用",
+        "stdout": "0\n3\n1\ntea\n2\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/clipboard/06_write_two_payload_parts_at_byte_offsets.xl",
+        "title": "按字节偏移写入两段数据",
+        "stdout": "6\ntea-42\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/clipboard/07_keep_a_shared_data_object_after_closing_one_view.xl",
+        "title": "关闭原句柄后从共享句柄读取内容",
+        "stdout": "true\ntea\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/clipboard/08_copy_fixed_text_and_read_it_back.xl",
+        "title": "写入固定文本并从剪贴板读回",
+        "stdout": "茶\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "platforms": [
+          "linux_x64"
+        ],
+        "graphics": "desktop",
+        "args": [
+          "--demo"
+        ]
+      },
+      {
+        "path": "extlibs/xge/clipboard/09_read_a_chosen_clipboard_representation.xl",
+        "title": "从剪贴板选择读取纯文本或 HTML",
+        "stdout": "tea\n<b>tea</b>\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "platforms": [
+          "linux_x64"
+        ],
+        "graphics": "desktop",
+        "args": [
+          "--demo"
+        ]
+      },
+      {
+        "path": "extlibs/xge/clipboard/10_publish_a_data_object_on_the_clipboard.xl",
+        "title": "把准备好的数据对象发布到剪贴板",
+        "stdout": "tea\n<b>tea</b>\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "platforms": [
+          "linux_x64"
+        ],
+        "graphics": "desktop",
+        "args": [
+          "--demo"
+        ]
+      },
+      {
         "path": "extlibs/canbus/01_round_trip_standard_fields.xl",
         "title": "从标准 CAN 表示读回标识符、DLC 和载荷",
         "stdout": "322\n3\n001122\n",

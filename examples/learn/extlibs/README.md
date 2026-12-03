@@ -665,6 +665,7 @@ xvfb-run -a -s '-screen 0 800x600x24' env LIBGL_ALWAYS_SOFTWARE=1 python3 -X utf
 - WebView 1.0.0。[观察 URL 前缀检查](webview/01_compare_url_prefix_checks.xl)，[构造脚本文本](webview/02_build_a_script_reference_as_text.xl)。两课读取辅助函数结果，无需加载页面。
 - GLAD 1.0.0。[计算交错顶点的字节宽度](glad/01_calculate_interleaved_vertex_stride.xl)，[辨认类型表缺失编号](glad/02_distinguish_an_unknown_type_id.xl)。[OpenGL 顶点属性规范](https://registry.khronos.org/OpenGL/specs/gl/glspec46.core.pdf)
 - clipboard 0.1.0。[按编号查询标准剪贴板格式名](clipboard/01_label_known_clipboard_formats.xl)。程序只用固定编号查表。[Windows 标准剪贴板格式](https://learn.microsoft.com/en-us/windows/win32/dataxchg/standard-clipboard-formats)
+- XGE 3.0.0。[数据对象与剪贴板](xge/clipboard/README.md)从内存格式、二进制内容和按需数据提供器走到私有 X11 显示的剪贴板读写。
 
 ### Windows UI Automation
 
