@@ -32,6 +32,15 @@ extern "xl_leveldb_iterator_value" @header("leveldb_advanced_abi.h") @no_raise @
 extern "xl_leveldb_iterator_error" @header("leveldb_advanced_abi.h") @no_raise @c_const(0) func _iteratorError(_NativeIterator iterator) as point
 extern "xl_leveldb_free_copy" @no_raise func _freeIteratorCopy(point data)
 
+export extern "const xbytesview*" class BatchSlice @header("__xl_runtime/xrt_decl.h") @lifetime("callback")
+    native point handle
+    extern "Size" @c_field get length() as c_size
+    extern "Data" @c_field @c_length("Size","size_t") @c_result("bytes_view") get copy() as bytes
+end
+
+export typedef BatchVisitor = func(BatchSlice, BatchSlice, c_int) as c_int
+extern "xl_leveldb_visit_batch" @no_raise @c_const(0) @c_sync_callback(1,-1,-16,"first","leveldb_admin_abi.h") @c_callback_span(1,0,"const char*","size_t") @c_callback_span(1,1,"const char*","size_t") func _visitBatch(_NativeBatch batch, BatchVisitor visitor) as c_int
+
 // These transient carriers are only constructed by the database and snapshot factories.
 class _LevelDatabase
     point handle
@@ -51,6 +60,7 @@ end
 
 export class WriteBatch
     private _NativeBatch? handle
+    private int readDepth
 
     create()
         self.handle = _batchCreate()
@@ -62,6 +72,7 @@ export class WriteBatch
     end
 
     func close()
+        self.checkWritable()
         _NativeBatch? batch = self.handle
         self.handle = null
         if batch != null then _batchDestroy(batch) end
@@ -74,20 +85,41 @@ export class WriteBatch
         return batch
     end
 
+    private func checkWritable()
+        if self.readDepth != 0 then throw RuntimeError "LevelDB write batch is being visited" end
+    end
+
+    func writableHandle() as _NativeBatch
+        self.checkWritable()
+        return self.nativeHandle()
+    end
+
     func put(bytes key, bytes value)
-        _batchPut(self.nativeHandle(), key, value)
+        _batchPut(self.writableHandle(), key, value)
     end
 
     func remove(bytes key)
-        _batchDelete(self.nativeHandle(), key)
+        _batchDelete(self.writableHandle(), key)
     end
 
     func clear()
-        _batchClear(self.nativeHandle())
+        _batchClear(self.writableHandle())
     end
 
     func append(WriteBatch source)
-        _batchAppend(self.nativeHandle(), source.nativeHandle())
+        _batchAppend(self.writableHandle(), source.nativeHandle())
+    end
+
+    func visit(BatchVisitor visitor) as c_int
+        _NativeBatch batch = self.nativeHandle()
+        c_int status = c_int(0)
+        self.readDepth += 1
+        try
+            status = _visitBatch(batch, visitor)
+        finally
+            self.readDepth -= 1
+        end
+        return status
     end
 end
 
@@ -120,6 +152,11 @@ export class Snapshot
         return _readValue(_snapshotGet(self.checkedHandle(), key))
     end
 
+    // The read options take a native reference before retaining this handle.
+    func nativeHandle() as point
+        return self.checkedHandle()
+    end
+
     func iterator() as Iterator
         return Iterator(_LevelSnapshot(self.checkedHandle(), self.owner))
     end
@@ -131,6 +168,12 @@ export class Iterator
 
     create(_LevelDatabase database, bool verifyChecksums, bool fillCache)
         self.handle = _iteratorCreate(database.handle, c_int(verifyChecksums), c_int(fillCache))
+        if self.handle == null then throw RuntimeError "Unable to allocate LevelDB iterator" end
+        self.owner = database.handle
+    end
+
+    create(_LevelDatabase database, ReadOptions options)
+        self.handle = _iteratorWith(database.handle, options.nativeHandleFor(database.handle))
         if self.handle == null then throw RuntimeError "Unable to allocate LevelDB iterator" end
         self.owner = database.handle
     end

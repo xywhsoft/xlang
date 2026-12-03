@@ -1,0 +1,235 @@
+extern "leveldb_options_t*" class _NativeOpenOptions @header("leveldb/c.h") @lifetime("caller")
+    native point handle
+end
+
+extern "leveldb_writeoptions_t*" class _NativeWriteOptions @header("leveldb/c.h") @lifetime("caller")
+    native point handle
+end
+
+extern "leveldb_options_destroy" @header("leveldb/c.h") @no_raise func _openOptClose(_NativeOpenOptions options)
+extern "leveldb_options_set_create_if_missing" @header("leveldb/c.h") @no_raise func _openOptSetCreateIfMissing(_NativeOpenOptions options, c_uchar value)
+extern "leveldb_options_set_error_if_exists" @header("leveldb/c.h") @no_raise func _openOptSetErrorIfExists(_NativeOpenOptions options, c_uchar value)
+extern "leveldb_options_set_paranoid_checks" @header("leveldb/c.h") @no_raise func _openOptSetParanoidChecks(_NativeOpenOptions options, c_uchar value)
+extern "leveldb_options_set_write_buffer_size" @header("leveldb/c.h") @no_raise func _openOptSetWriteBufferSize(_NativeOpenOptions options, c_size value)
+extern "leveldb_options_set_max_open_files" @header("leveldb/c.h") @no_raise func _openOptSetMaxOpenFiles(_NativeOpenOptions options, c_int value)
+extern "leveldb_options_set_block_size" @header("leveldb/c.h") @no_raise func _openOptSetBlockSize(_NativeOpenOptions options, c_size value)
+extern "leveldb_options_set_block_restart_interval" @header("leveldb/c.h") @no_raise func _openOptSetBlockRestartInterval(_NativeOpenOptions options, c_int value)
+extern "leveldb_options_set_max_file_size" @header("leveldb/c.h") @no_raise func _openOptSetMaxFileSize(_NativeOpenOptions options, c_size value)
+extern "leveldb_options_set_compression" @header("leveldb/c.h") @no_raise func _openOptSetCompression(_NativeOpenOptions options, c_int value)
+extern "leveldb_writeoptions_destroy" @header("leveldb/c.h") @no_raise func _writeOptClose(_NativeWriteOptions options)
+extern "leveldb_writeoptions_set_sync" @header("leveldb/c.h") @no_raise func _writeOptSetSync(_NativeWriteOptions options, c_uchar value)
+
+extern "leveldb_options_create" @header("leveldb/c.h") @no_raise func _optionsCreate() as _NativeOpenOptions?
+extern "leveldb_writeoptions_create" @header("leveldb/c.h") @no_raise func _writeOptionsCreate() as _NativeWriteOptions?
+extern "xl_leveldb_open_configured" @header("leveldb_admin_abi.h") @no_raise @c_const(1) func _openConfigured(string path, _NativeOpenOptions options, c_int sync) as point
+extern "xl_leveldb_get_with" @header("leveldb_admin_abi.h") @no_raise @c_span(2,"const char*","size_t") func _getWith(point database, point options, bytes key) as point
+extern "xl_leveldb_iterator_with" @header("leveldb_admin_abi.h") @no_raise func _iteratorWith(point database, point options) as _NativeIterator?
+extern "xl_leveldb_read_options_create" @header("leveldb_admin_abi.h") @no_raise func _readOptionsCreate(c_int verifyChecksums, c_int fillCache) as point
+extern "xl_leveldb_read_options_destroy" @header("leveldb_admin_abi.h") @no_raise func _readOptionsClose(point options)
+extern "xl_leveldb_read_options_verify" @header("leveldb_admin_abi.h") @no_raise func _readOptionsVerify(point options, c_int verifyChecksums)
+extern "xl_leveldb_read_options_cache" @header("leveldb_admin_abi.h") @no_raise func _readOptionsCache(point options, c_int fillCache)
+extern "xl_leveldb_read_options_snapshot" @header("leveldb_admin_abi.h") @no_raise func _readOptionsSnapshot(point options, point snapshot)
+extern "xl_leveldb_read_options_match" @header("leveldb_admin_abi.h") @no_raise func _readOptionsMatch(point options, point database) as c_int
+extern "xl_leveldb_put_with" @header("leveldb_admin_abi.h") @no_raise @c_const(1) @c_span(2,"const char*","size_t") @c_span(3,"const char*","size_t") func _putWith(point database, _NativeWriteOptions options, bytes key, bytes value) as point
+extern "xl_leveldb_remove_with" @header("leveldb_admin_abi.h") @no_raise @c_const(1) @c_span(2,"const char*","size_t") func _removeWith(point database, _NativeWriteOptions options, bytes key) as point
+extern "xl_leveldb_write_with" @header("leveldb_admin_abi.h") @no_raise @c_const(1) func _writeWith(point database, _NativeWriteOptions options, _NativeBatch batch) as point
+extern "xl_leveldb_property" @header("leveldb_admin_abi.h") @no_raise func _property(point database, string name) as point
+extern "xl_leveldb_compact" @header("leveldb_admin_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_span(2,"const char*","size_t") func _compact(point database, bytes start, bytes limit, c_int hasStart, c_int hasLimit)
+extern "xl_leveldb_approximate" @header("leveldb_admin_abi.h") @no_raise @c_array_group(1,1,2,"int",3) @c_array_record(1,"XlLevelRange") @c_array_span_field(1,"start","start_size",0,"const char*","size_t") @c_array_span_field(1,"limit","limit_size",1,"const char*","size_t") func _approximate(point database, array<bytes> starts, array<bytes> limits, int count=-1) as point
+extern "xl_leveldb_range_size" @header("leveldb_admin_abi.h") @no_raise func _rangeSize(point sizes, c_size index) as uint64
+extern "xl_leveldb_repair" @header("leveldb_admin_abi.h") @no_raise @c_const(1) func _repair(string path, _NativeOpenOptions options) as point
+extern "xl_leveldb_destroy_database" @header("leveldb_admin_abi.h") @no_raise @c_const(1) func _destroyDatabase(string path, _NativeOpenOptions options) as point
+extern "xl_leveldb_status_message" @header("leveldb_admin_abi.h") @no_raise func _statusMessage(point status) as string
+extern "xl_leveldb_dispose_status" @header("leveldb_admin_abi.h") @no_raise func _disposeStatus(point status)
+
+export const c_int NO_COMPRESSION = 0
+export const c_int SNAPPY_COMPRESSION = 1
+
+export extern "leveldb_major_version" @header("leveldb/c.h") @no_raise func majorVersion() as c_int
+export extern "leveldb_minor_version" @header("leveldb/c.h") @no_raise func minorVersion() as c_int
+
+export class OpenOptions
+    private _NativeOpenOptions? handle
+
+    create()
+        self.handle = _optionsCreate()
+        if self.handle == null then throw RuntimeError "Unable to allocate LevelDB open options" end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        _NativeOpenOptions? options = self.handle
+        self.handle = null
+        if options != null then _openOptClose(options) end
+    end
+
+    func nativeHandle() as _NativeOpenOptions
+        _NativeOpenOptions? options = self.handle
+        if options == null then throw RuntimeError "LevelDB open options are closed" end
+        return options
+    end
+
+    func setCreateIfMissing(bool value)
+        _openOptSetCreateIfMissing(self.nativeHandle(), c_uchar(value))
+    end
+
+    func setErrorIfExists(bool value)
+        _openOptSetErrorIfExists(self.nativeHandle(), c_uchar(value))
+    end
+
+    func setParanoidChecks(bool value)
+        _openOptSetParanoidChecks(self.nativeHandle(), c_uchar(value))
+    end
+
+    func setWriteBufferSize(c_size value)
+        _openOptSetWriteBufferSize(self.nativeHandle(), value)
+    end
+
+    func setMaxOpenFiles(c_int value)
+        _openOptSetMaxOpenFiles(self.nativeHandle(), value)
+    end
+
+    func setBlockSize(c_size value)
+        _openOptSetBlockSize(self.nativeHandle(), value)
+    end
+
+    func setBlockRestartInterval(c_int value)
+        if value <= 0 then throw ValueError "LevelDB block restart interval must be positive" end
+        _openOptSetBlockRestartInterval(self.nativeHandle(), value)
+    end
+
+    func setMaxFileSize(c_size value)
+        _openOptSetMaxFileSize(self.nativeHandle(), value)
+    end
+
+    func setCompression(c_int value)
+        if value != NO_COMPRESSION and value != SNAPPY_COMPRESSION then
+            throw ValueError "Invalid LevelDB compression"
+        end
+        _openOptSetCompression(self.nativeHandle(), value)
+    end
+end
+
+export class ReadOptions
+    private point handle
+
+    create(bool verifyChecksums = false, bool fillCache = true)
+        self.handle = _readOptionsCreate(c_int(verifyChecksums), c_int(fillCache))
+        if self.handle == null then throw RuntimeError "Unable to allocate LevelDB read options" end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        point options = self.handle
+        self.handle = null
+        _readOptionsClose(options)
+    end
+
+    private func checkedHandle() as point
+        point options = self.handle
+        if options == null then throw RuntimeError "LevelDB read options are closed" end
+        return options
+    end
+
+    func nativeHandleFor(point database) as point
+        point options = self.checkedHandle()
+        if _readOptionsMatch(options, database) == 0 then
+            throw ValueError "LevelDB snapshot belongs to a different database"
+        end
+        return options
+    end
+
+    func setSnapshot(Snapshot? snapshot = null)
+        point options = self.checkedHandle()
+        point lease = null
+        if snapshot != null then lease = snapshot.nativeHandle() end
+        _readOptionsSnapshot(options, lease)
+    end
+
+    func setVerifyChecksums(bool value)
+        _readOptionsVerify(self.checkedHandle(), c_int(value))
+    end
+
+    func setFillCache(bool value)
+        _readOptionsCache(self.checkedHandle(), c_int(value))
+    end
+end
+
+export class WriteOptions
+    private _NativeWriteOptions? handle
+
+    create(bool sync = false)
+        _NativeWriteOptions? options = _writeOptionsCreate()
+        self.handle = options
+        if options == null then throw RuntimeError "Unable to allocate LevelDB write options" end
+        _writeOptSetSync(options, c_uchar(sync))
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        _NativeWriteOptions? options = self.handle
+        self.handle = null
+        if options != null then _writeOptClose(options) end
+    end
+
+    func nativeHandle() as _NativeWriteOptions
+        _NativeWriteOptions? options = self.handle
+        if options == null then throw RuntimeError "LevelDB write options are closed" end
+        return options
+    end
+
+    func setSync(bool value)
+        _writeOptSetSync(self.nativeHandle(), c_uchar(value))
+    end
+end
+
+func _checkStatus(point status)
+    if status == null then throw RuntimeError "Unable to allocate LevelDB operation status" end
+    try
+        string message = _statusMessage(status)
+        if message != "" then throw RuntimeError message end
+    finally
+        _disposeStatus(status)
+    end
+end
+
+export func open(string path, OpenOptions options, bool syncWrite = false) as Database
+    return Database(path, options, syncWrite)
+end
+
+export func repair(string path, OpenOptions? options = null)
+    _checkPath(path)
+    if options != null then
+        _checkStatus(_repair(path, options.nativeHandle()))
+    else
+        auto defaults = OpenOptions()
+        try
+            _checkStatus(_repair(path, defaults.nativeHandle()))
+        finally
+            defaults.close()
+        end
+    end
+end
+
+export func destroyDatabase(string path, OpenOptions? options = null)
+    _checkPath(path)
+    if options != null then
+        _checkStatus(_destroyDatabase(path, options.nativeHandle()))
+    else
+        auto defaults = OpenOptions()
+        try
+            _checkStatus(_destroyDatabase(path, defaults.nativeHandle()))
+        finally
+            defaults.close()
+        end
+    end
+end

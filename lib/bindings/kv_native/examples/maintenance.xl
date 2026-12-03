@@ -1,0 +1,26 @@
+import leveldb
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+
+    auto options = leveldb.OpenOptions()
+    options.setCreateIfMissing(true)
+    options.setErrorIfExists(true)
+    options.setParanoidChecks(true)
+    auto database = leveldb.open(path, options)
+    options.close()
+
+    auto write = leveldb.WriteOptions(sync=true)
+    database.put(b"alpha", b"first", write)
+    database.put(b"omega", b"last", write)
+    write.close()
+    database.compact()
+    array<bytes> starts = [b"alpha"]
+    array<bytes> limits = [b"z"]
+    assert database.approximateSizes(starts, limits).length == 1
+    assert database.property("leveldb.stats") != null
+    database.close()
+    println("leveldb maintenance ok")
+    return 0
+end

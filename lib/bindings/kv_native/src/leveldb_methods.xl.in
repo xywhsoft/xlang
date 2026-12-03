@@ -1,6 +1,28 @@
 
+    create(string path, OpenOptions options, bool syncWrite = false)
+        _checkPath(path)
+        self.handle = _openedDatabase(_openConfigured(path, options.nativeHandle(), c_int(syncWrite)))
+    end
+
+    func put(bytes key, bytes value, WriteOptions options)
+        _raise(_putWith(self.checkedHandle(), options.nativeHandle(), key, value))
+    end
+
+    func remove(bytes key, WriteOptions options)
+        _raise(_removeWith(self.checkedHandle(), options.nativeHandle(), key))
+    end
+
+    func get(bytes key, ReadOptions options) as cbytes?
+        point db = self.checkedHandle()
+        return _readValue(_getWith(db, options.nativeHandleFor(db), key))
+    end
+
     func write(WriteBatch batch)
-        _raise(_writeBatch(self.checkedHandle(), batch.nativeHandle()))
+        _raise(_writeBatch(self.checkedHandle(), batch.writableHandle()))
+    end
+
+    func write(WriteBatch batch, WriteOptions options)
+        _raise(_writeWith(self.checkedHandle(), options.nativeHandle(), batch.writableHandle()))
     end
 
     func snapshot(bool verifyChecksums = false, bool fillCache = true) as Snapshot
@@ -9,4 +31,45 @@
 
     func iterator(bool verifyChecksums = false, bool fillCache = true) as Iterator
         return Iterator(_LevelDatabase(self.checkedHandle()), verifyChecksums, fillCache)
+    end
+
+    func iterator(ReadOptions options) as Iterator
+        return Iterator(_LevelDatabase(self.checkedHandle()), options)
+    end
+
+    func property(string name) as string?
+        if string.indexOf(name, "\0", false, string.byteLen(name), 1) >= 0 then
+            throw ValueError "LevelDB property name contains NUL"
+        end
+        point value = _property(self.checkedHandle(), name)
+        if value == null then return null end
+        string result = ""
+        try
+            result = _errorText(value)
+        finally
+            _free(value)
+        end
+        return result
+    end
+
+    func compact(bytes? start = null, bytes? limit = null)
+        _compact(self.checkedHandle(), start ?? b"", limit ?? b"", c_int(start != null), c_int(limit != null))
+    end
+
+    func approximateSizes(array<bytes> starts, array<bytes> limits) as array<uint64>
+        point db = self.checkedHandle()
+        int count = starts.length
+        if limits.length != count then throw ValueError "LevelDB range columns differ in length" end
+        array<uint64> result = []
+        if count == 0 then return result end
+        point sizes = _approximate(db, starts, limits)
+        if sizes == null then throw RuntimeError "Unable to allocate LevelDB range sizes" end
+        try
+            for index in range(count)
+                result.append(_rangeSize(sizes, c_size(index)))
+            end
+        finally
+            _freeIteratorCopy(sizes)
+        end
+        return result
     end

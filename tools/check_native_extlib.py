@@ -39,6 +39,10 @@ LEVELDB_RESOURCES = {
     'examples/snapshot.xl': 'leveldb snapshot ok',
     'test/leveldb_resources.xl': 'leveldb resources ok',
 }
+LEVELDB_ADMIN = {
+    'examples/maintenance.xl': 'leveldb maintenance ok',
+    'test/leveldb_admin.xl': 'leveldb admin ok',
+}
 
 
 def sha256(file):
@@ -88,9 +92,13 @@ def main():
     engine = [cli, *(cli.with_name(name) for name in runtime)]
     cases = CASES[args.name]
     public_headers = []
-    if args.name == 'leveldb' and 'test/leveldb_resources.xl' in metadata.get('coverage', {}).get('tests', []):
-        cases = {**cases, **LEVELDB_RESOURCES}
-        public_headers = sorted((package / 'include').rglob('*.h'))
+    if args.name == 'leveldb':
+        tests = metadata.get('coverage', {}).get('tests', [])
+        if 'test/leveldb_resources.xl' in tests:
+            cases = {**cases, **LEVELDB_RESOURCES}
+            public_headers = sorted((package / 'include').rglob('*.h'))
+        if 'test/leveldb_admin.xl' in tests:
+            cases = {**cases, **LEVELDB_ADMIN}
     jieba_fixture = package / 'test' / 'extra-user-dict.utf8'
     test_fixtures = [jieba_fixture] if args.name == 'jieba' and jieba_fixture.is_file() else []
     files = [*engine, manifest, *sorted(native.iterdir()), *sorted((package / 'src').glob('*.xl')),

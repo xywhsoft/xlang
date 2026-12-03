@@ -63,8 +63,10 @@ def main():
              'include/kv_binding_abi.h.in': f'include/{args.engine}_binding_abi.h'}
     methods = ''
     if leveldb:
-        files.update({name: name for name in ('src/leveldb_advanced.xl', 'include/leveldb_advanced_abi.h',
-                                               'examples/snapshot.xl', 'test/leveldb_resources.xl')})
+        files.update({name: name for name in ('src/leveldb_advanced.xl', 'src/leveldb_admin.xl',
+                                               'include/leveldb_advanced_abi.h', 'include/leveldb_admin_abi.h',
+                                               'examples/snapshot.xl', 'test/leveldb_resources.xl',
+                                               'examples/maintenance.xl', 'test/leveldb_admin.xl')})
         methods = (BINDING / 'src/leveldb_methods.xl.in').read_text(encoding='utf-8').rstrip()
     for template, staged in files.items():
         path = destination / staged
@@ -94,11 +96,11 @@ def main():
     tests = ['test/boundaries.xl']
     links = [f'native/{bridge}']
     if leveldb:
-        sources.append('src/leveldb_advanced.xl')
-        tests.append('test/leveldb_resources.xl')
+        sources.extend(('src/leveldb_advanced.xl', 'src/leveldb_admin.xl'))
+        tests.extend(('test/leveldb_resources.xl', 'test/leveldb_admin.xl'))
         links.append(f'native/{library.name}')
     manifest = {
-        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.1.0' if leveldb else '2.0.0',
+        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.2.0' if leveldb else '2.0.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': sources,
                      'includeDirs': ['include'], 'xrtModules': []},

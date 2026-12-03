@@ -36,22 +36,29 @@ func _readValue(point result) as cbytes?
     end
 end
 
+func _checkPath(string path)
+    if path == "" or string.indexOf(path, "\0", false, string.byteLen(path), 1) >= 0 then
+        throw ValueError "Invalid @ENGINE@ database path"
+    end
+end
+
+func _openedDatabase(point db) as point
+    if _valid(db) == 0 then
+        try
+            throw RuntimeError _openError(db)
+        finally
+            _close(db)
+        end
+    end
+    return db
+end
+
 export class Database
     private point handle
 
     create(string path, bool createIfMissing = true, bool exclusive = false, bool syncWrite = false)
-        if path == "" or string.indexOf(path, "\0", false, string.byteLen(path), 1) >= 0 then
-            throw ValueError "Invalid @ENGINE@ database path"
-        end
-        point db = _open(path, c_int(createIfMissing), c_int(exclusive), c_int(syncWrite))
-        if _valid(db) == 0 then
-            try
-                throw RuntimeError _openError(db)
-            finally
-                _close(db)
-            end
-        end
-        self.handle = db
+        _checkPath(path)
+        self.handle = _openedDatabase(_open(path, c_int(createIfMissing), c_int(exclusive), c_int(syncWrite)))
     end
 
     destroy()

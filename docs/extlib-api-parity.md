@@ -113,3 +113,24 @@ C 接口之外继续按同版本公开 C++ 头文件核对状态分类、自定�
 
 候选包直接或间接调用了 68 个 C 函数中的 38 个。批次遍历回调、通用的
 逐次读写选项、管理接口和其余打开配置仍需映射。
+
+### LevelDB 2.2.0 候选包
+
+| 上游入口 | xlang 调用 |
+| --- | --- |
+| `leveldb_options_*` 的标量配置 | `OpenOptions`、`open(path, options)`、两种压缩常量 |
+| `leveldb_get`、`leveldb_create_iterator` 和读取选项 | `get(key, options)`、`iterator(options)`、`ReadOptions.setSnapshot()` |
+| `leveldb_put`、`leveldb_delete`、`leveldb_write` 和写入选项 | `put`、`remove`、`write` 的 `WriteOptions` 参数 |
+| `leveldb_writebatch_iterate` | `WriteBatch.visit()`，保留操作顺序及删除与空值的区别 |
+| `leveldb_property_value`、`leveldb_approximate_sizes`、`leveldb_compact_range` | `Database.property()`、`approximateSizes()`、`compact()` |
+| `leveldb_repair_db`、`leveldb_destroy_db`、主次版本查询 | `repair()`、`destroyDatabase()`、`majorVersion()`、`minorVersion()` |
+
+读取选项独立持有快照引用。使用时检查数据库身份，迭代器创建后保留自己捕获的视图。
+读取选项多持有一个原生所有权记录，逐次读取和创建迭代器时进行一次归属检查。
+批次回调在调用期间借用原生切片，显式读取 `copy` 可保留对应字节。回调内部拒绝
+修改、关闭或提交当前正在遍历的批次。范围估算按列投影带长度的二进制键，桥接
+使用一块工作区重排为上游数组并保存输出，原生调用后逐项填入 xlang 数组。
+[LevelDB 1.23 C 接口实现](https://github.com/google/leveldb/blob/1.23/db/c.cc)
+
+候选包直接或间接调用了 68 个 C 函数中的 53 个。余下 C 接口涉及缓存、环境、
+日志器、自定义比较器和过滤器，以及它们的打开选项。C++ 公开接口继续按相同版本核对。

@@ -1,0 +1,174 @@
+import leveldb
+
+func verifyBatchVisits(leveldb.Database database)
+    auto batch = leveldb.WriteBatch()
+    bytes embedded = string.bytes("a\0b")
+    batch.put(b"", embedded)
+    batch.remove(b"x")
+    int visited = 0
+    leveldb.BatchSlice? expired = null
+    bytes saved = b""
+    leveldb.BatchVisitor collect = func(leveldb.BatchSlice key, leveldb.BatchSlice value, c_int isPut) as c_int
+        visited += 1
+        if isPut != 0 then
+            assert visited == 1 and key.length == c_size(0)
+            assert value.length == c_size(3)
+            saved = value.copy
+            expired = value
+        else
+            assert visited == 2 and key.copy == b"x" and value.length == c_size(0)
+        end
+        return c_int(0)
+    end
+    assert batch.visit(collect) == c_int(0) and visited == 2 and saved == embedded
+    bool invalid = false
+    try
+        auto borrowed = expired
+        if borrowed != null then
+            auto length = borrowed.length
+        end
+    catch RuntimeError error
+        invalid = true
+    end
+    assert invalid
+
+    visited = 0
+    assert batch.visit(func(leveldb.BatchSlice key, leveldb.BatchSlice value, c_int isPut) as c_int
+        visited += 1
+        return c_int(27)
+    end) == c_int(27)
+    assert visited == 1
+
+    bool mutationRejected = false
+    try
+        batch.visit(func(leveldb.BatchSlice key, leveldb.BatchSlice value, c_int isPut) as c_int
+            database.write(batch)
+            return c_int(0)
+        end)
+    catch RuntimeError error
+        mutationRejected = true
+    end
+    assert mutationRejected
+    batch.clear()
+    visited = 0
+    assert batch.visit(collect) == c_int(0) and visited == 0
+    batch.close()
+end
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    assert leveldb.majorVersion() == 1 and leveldb.minorVersion() == 23
+
+    auto options = leveldb.OpenOptions()
+    bool openFailed = false
+    try
+        leveldb.open(path, options)
+    catch RuntimeError error
+        openFailed = true
+    end
+    assert openFailed
+
+    options.setCreateIfMissing(true)
+    options.setErrorIfExists(true)
+    options.setParanoidChecks(true)
+    options.setWriteBufferSize(c_size(65536))
+    options.setMaxOpenFiles(c_int(120))
+    options.setBlockSize(c_size(2048))
+    options.setBlockRestartInterval(c_int(8))
+    options.setMaxFileSize(c_size(1048576))
+    options.setCompression(leveldb.NO_COMPRESSION)
+    auto database = leveldb.open(path, options)
+    options.close()
+    options.close()
+    verifyBatchVisits(database)
+
+    auto reads = leveldb.ReadOptions(verifyChecksums=true, fillCache=false)
+    reads.setVerifyChecksums(false)
+    reads.setFillCache(true)
+    auto writes = leveldb.WriteOptions(sync=false)
+    writes.setSync(true)
+    bytes key = string.bytes("k\0y")
+    database.put(b"", key, writes)
+    database.put(key, b"original", writes)
+    database.put(b"temp", b"", writes)
+    database.remove(b"temp", writes)
+    auto snapshot = database.snapshot()
+    reads.setSnapshot(snapshot)
+    reads.setSnapshot(snapshot)
+    snapshot.close()
+    auto batch = leveldb.WriteBatch()
+    batch.put(key, b"replacement")
+    database.write(batch, writes)
+    batch.close()
+    writes.close()
+    assert database.get(b"temp", reads) == null
+    assert (database.get(key, reads) ?? b"") == b"original"
+    auto other = leveldb.open(path + "-other")
+    bool wrongDatabase = false
+    try
+        other.get(key, reads)
+    catch ValueError error
+        wrongDatabase = true
+    end
+    assert wrongDatabase
+    other.close()
+    auto historical = database.iterator(reads)
+    reads.setSnapshot()
+    historical.seek(key)
+    assert historical.valid() and historical.value() == b"original"
+    historical.close()
+    assert (database.get(key, reads) ?? b"") == b"replacement"
+    auto cursor = database.iterator(reads)
+    reads.close()
+    cursor.last()
+    assert cursor.key() == key
+    cursor.close()
+
+    database.compact(b"", key)
+    database.compact()
+    assert database.property("leveldb.stats") != null
+    assert database.property("leveldb.no-such-property") == null
+    array<bytes> starts = [b"", key]
+    array<bytes> limits = [b"z", key]
+    auto sizes = database.approximateSizes(starts, limits)
+    assert sizes.length == 2 and sizes[0] > uint64(0) and sizes[1] == uint64(0)
+    array<bytes> empty = []
+    assert database.approximateSizes(empty, empty).length == 0
+    bool sameLength = false
+    try
+        database.approximateSizes(empty, limits)
+    catch ValueError error
+        sameLength = true
+    end
+    assert sameLength
+    database.close()
+
+    leveldb.repair(path)
+    auto repaired = leveldb.open(path, createIfMissing=false)
+    assert (repaired.get(key) ?? b"") == b"replacement"
+    repaired.close()
+
+    string disposablePath = path + "-disposable"
+    auto disposable = leveldb.open(disposablePath)
+    disposable.put(key, b"temporary")
+    disposable.close()
+    leveldb.destroyDatabase(disposablePath)
+    bool removed = false
+    try
+        leveldb.open(disposablePath, createIfMissing=false)
+    catch RuntimeError error
+        removed = true
+    end
+    assert removed
+
+    bool invalidPath = false
+    try
+        leveldb.destroyDatabase(path + "\0ignored")
+    catch ValueError error
+        invalidPath = true
+    end
+    assert invalidPath
+    println("leveldb admin ok")
+    return 0
+end
