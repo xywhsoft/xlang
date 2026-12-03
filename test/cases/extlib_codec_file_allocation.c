@@ -4,7 +4,7 @@
 #define XRT_MODULE_MEMORY_DEBUG
 #include "xrt.h"
 #if defined(TEST_CODEC_GZIP)
-    #include "../../release/win_x64/extlibs/gzip/include/gzip_native.h"
+    #include "gzip_native.h"
     #define CODEC_NAME "gzip"
 #elif defined(TEST_CODEC_BROTLI)
     #define CODEC_NAME "brotli"

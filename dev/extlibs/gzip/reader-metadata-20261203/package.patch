@@ -1,0 +1,143 @@
+diff --git a/examples/extlibs/compression/gzip_c.c b/examples/extlibs/compression/gzip_c.c
+--- a/examples/extlibs/compression/gzip_c.c
++++ b/examples/extlibs/compression/gzip_c.c
+@@ -1 +1 @@
+-#include "../../extlibs/gzip/include/xrt_gzip.h"
++#include "../../../extlibs/gzip/include/xrt_gzip.h"
+@@ -8 +8 @@
+-#include "../../extlibs/gzip/xrt_gzip.c"
++#include "../../../extlibs/gzip/xrt_gzip.c"
+diff --git a/extlibs/gzip/docs/site.html b/extlibs/gzip/docs/site.html
+--- a/extlibs/gzip/docs/site.html
++++ b/extlibs/gzip/docs/site.html
+@@ -27,0 +28 @@
++    <p>2026-12-03：C 流式进度只按需查询剩余字节，不依赖 Seek。不支持查询时总量未知；真实错误在读写前返回，保留原始错误，长诊断安全截断。不改变公开 API 或格式。</p>
+diff --git a/extlibs/gzip/examples/file_transaction_c.c b/extlibs/gzip/examples/file_transaction_c.c
+--- a/extlibs/gzip/examples/file_transaction_c.c
++++ b/extlibs/gzip/examples/file_transaction_c.c
+@@ -19,0 +20,4 @@
++#ifndef XRT_MODULE_VALUE
++#define XRT_MODULE_VALUE
++#endif
++#include "xrt.h"
+diff --git a/extlibs/gzip/gzip_native.c b/extlibs/gzip/gzip_native.c
+--- a/extlibs/gzip/gzip_native.c
++++ b/extlibs/gzip/gzip_native.c
+@@ -21,0 +22,4 @@
++#ifndef XRT_MODULE_VALUE
++#define XRT_MODULE_VALUE
++#endif
++#include "xrt.h"
+diff --git a/extlibs/gzip/README.md b/extlibs/gzip/README.md
+--- a/extlibs/gzip/README.md
++++ b/extlibs/gzip/README.md
+@@ -2,0 +3,10 @@
++## C 流式进度总量（2026-12-03）
++
++没有进度回调时，不查询 Reader 的大小或位置。有回调时，Size 和 Tell
++足以给出剩余字节数，不要求 Seek。如果读取器不支持查询，则照常处理并
++将总量标为未知；真实查询失败会在首次读写前返回。原始 XRT 错误保持，
++包级快照保留原错误码和消息前缀，并保证以 NUL 结束。
++
++`test/test_gzip_stream.c` 覆盖压缩、解压各自有无 Seek 的总量查询，
++以及原有的取消、重入和 Reader/Writer 借用契约。不更改压缩格式、API 或 ABI。
++
+diff --git a/extlibs/gzip/test/file_rollback_c.c b/extlibs/gzip/test/file_rollback_c.c
+--- a/extlibs/gzip/test/file_rollback_c.c
++++ b/extlibs/gzip/test/file_rollback_c.c
+@@ -8 +8 @@
+-#include "../../../../test/support/extlib_native_codec_file_rollback.h"
++#include "../../../../../test/support/extlib_native_codec_file_rollback.h"
+diff --git a/extlibs/gzip/test/io_errors_c.c b/extlibs/gzip/test/io_errors_c.c
+--- a/extlibs/gzip/test/io_errors_c.c
++++ b/extlibs/gzip/test/io_errors_c.c
+@@ -12 +12 @@
+-#include "../../../../test/support/extlib_codec_io_errors.h"
++#include "../../../../../test/support/extlib_codec_io_errors.h"
+diff --git a/extlibs/gzip/test/test_gzip_stream.c b/extlibs/gzip/test/test_gzip_stream.c
+--- a/extlibs/gzip/test/test_gzip_stream.c
++++ b/extlibs/gzip/test/test_gzip_stream.c
+@@ -153 +153,15 @@ static void streams(void)
+-int main(void)
++#define META_NAME "gzip"
++#define META_API(name) xrtGzip##name
++#define META_CODE(name) XRT_GZIP_ERROR_##name
++#define META_ERROR xrtgziperror
++#define META_OPTIONS xrtgzipoptions
++#include "../../../../../test/support/extlib_codec_reader_metadata.h"
++
++static bool unexpectedSeek(ptr user, int64 offset, xseek origin, uint64* position)
++{
++    (void)user; (void)offset; (void)origin; (void)position;
++    assert(!"total metadata must not move the Reader");
++    return false;
++}
++
++int main(int argc, char** argv)
+@@ -154,0 +169,8 @@ int main(void)
++    /* Python gzip.compress(b"abc", mtime=0)；不依赖当前编码器。 */
++    static const uint8 frame[] = {
++        0x1f,0x8b,0x08,0,0,0,0,0,2,0x0a,0x4b,0x4c,0x4a,6,0,0xc2,0x41,0x24,0x35,3,0,0,0
++    };
++    if (argc > 1 && strcmp(argv[1], "seekable") == 0)
++        return testReaderMetadataMode(frame, sizeof(frame), unexpectedSeek);
++    if (testReaderMetadata(frame, sizeof(frame)) ||
++        testReaderMetadataMode(frame, sizeof(frame), unexpectedSeek)) return 1;
+diff --git a/extlibs/gzip/xlang.package.json b/extlibs/gzip/xlang.package.json
+--- a/extlibs/gzip/xlang.package.json
++++ b/extlibs/gzip/xlang.package.json
+@@ -22,0 +23 @@
++            "XRT_MODULE_VALUE",
+diff --git a/extlibs/gzip/xrt_gzip.c b/extlibs/gzip/xrt_gzip.c
+--- a/extlibs/gzip/xrt_gzip.c
++++ b/extlibs/gzip/xrt_gzip.c
+@@ -8 +7,0 @@
+-#include <stdio.h>
+@@ -43,0 +43,12 @@ static xerrkind gzip_kind(int code)
++static void gzip_snapshot(gzip_state* state, int code, int backend, xstrview message)
++{
++    size_t limit = sizeof(state->Error.sMessage) - 1;
++    size_t size = message.Size < limit ? message.Size : limit;
++    state->Error.iCode = code;
++    state->Error.iBackendCode = backend;
++    state->Error.iInputOffset = state->InputBytes;
++    state->Error.iOutputOffset = state->OutputBytes;
++    if (size) memcpy(state->Error.sMessage, message.Data, size);
++    state->Error.sMessage[size] = 0;
++}
++
+@@ -46,7 +57 @@ static bool gzip_error(gzip_state* state, int code, const char* message)
+-    if (state != NULL) {
+-        state->Error.iCode = code;
+-        state->Error.iBackendCode = 0;
+-        state->Error.iInputOffset = state->InputBytes;
+-        state->Error.iOutputOffset = state->OutputBytes;
+-        snprintf(state->Error.sMessage, sizeof(state->Error.sMessage), "%s", message);
+-    }
++    if (state != NULL) gzip_snapshot(state, code, 0, (xstrview){message, strlen(message)});
+@@ -77,5 +82 @@ static bool gzip_backend_error(gzip_state* state, int fallback, const char* mess
+-    state->Error.iCode = code;
+-    state->Error.iBackendCode = xrtErrorCode(error);
+-    state->Error.iInputOffset = state->InputBytes;
+-    state->Error.iOutputOffset = state->OutputBytes;
+-    snprintf(state->Error.sMessage, sizeof(state->Error.sMessage), "%s", xrtErrorMessage(error));
++    gzip_snapshot(state, code, xrtErrorCode(error), xrtErrorMessageView(error));
+@@ -425 +426 @@ static bool gzip_stream(xreader* reader, xwriter* writer, const xrtgzipoptions*
+-    uint64 total = 0, position = 0;
++    uint64 total = 0;
+@@ -438,5 +439,10 @@ static bool gzip_stream(xreader* reader, xwriter* writer, const xrtgzipoptions*
+-    if (xrtReaderCanSize(reader) && xrtReaderCanSeek(reader)) {
+-        ok = xrtReaderSize(reader, &total) && xrtReaderTell(reader, &position);
+-        if (!ok) gzip_backend_error(state, XRT_GZIP_ERROR_IO, "cannot query gzip input size");
+-        else if (position <= total) { total -= position; known = true; }
+-        else total = 0;
++    /* 总量只用于进度报告，查询位置不要求 Reader 可移动。 */
++    if (progress != NULL && xrtReaderCanSize(reader)) {
++        uint64 size, position;
++        if (!xrtReaderSize(reader, &size) || !xrtReaderTell(reader, &position)) {
++            if (xrtErrorKind(xrtGetError()) == XERR_UNSUPPORTED) xrtClearError();
++            else ok = gzip_backend_error(state, XRT_GZIP_ERROR_IO, "cannot query gzip input size");
++        } else if (position <= size) {
++            total = size - position;
++            known = true;
++        }

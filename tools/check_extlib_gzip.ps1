@@ -5,7 +5,7 @@ $ErrorActionPreference = 'Stop'
 if (!$Root) { $Root = Split-Path -Parent $PSScriptRoot }
 $Root = (Resolve-Path -LiteralPath $Root).Path
 . (Join-Path $PSScriptRoot 'extlib_smoke_process.ps1')
-if (!$RuntimeDirectory) { $RuntimeDirectory = Join-Path $Root 'release' }
+if (!$RuntimeDirectory) { $RuntimeDirectory = Join-Path $Root 'release/win_x64' }
 $RuntimeDirectory = (Resolve-Path -LiteralPath $RuntimeDirectory).Path
 $xl = Join-Path $RuntimeDirectory 'xl.exe'
 $environment = @{XLANG_PACKAGE_PATH = Join-Path $Root 'release/win_x64/extlibs';PYTHONDONTWRITEBYTECODE='1'}
@@ -21,7 +21,8 @@ $sources = @($manifest.artifact.cSources | ForEach-Object { "release/win_x64/ext
 $paths = @('lib/xrt/xrt.h','lib/xruntime/xruntime.h',
     'release/win_x64/include/xrt_decl.h','release/win_x64/include/xruntime_decl.h',
     'test/support/extlib_codec_runtime.c','test/support/extlib_codec_io_errors.h',
-    'test/support/extlib_native_codec_file_rollback.h','test/cases/extlib_codec_file_allocation.c','tools/check_extlib_gzip.ps1','tools/check_extlib_gzip_interop.py',
+    'test/support/extlib_native_codec_file_rollback.h','test/support/extlib_codec_reader_metadata.h',
+    'test/cases/extlib_codec_file_allocation.c','tools/check_extlib_gzip.ps1','tools/check_extlib_gzip_interop.py',
     'tools/extlib_smoke_process.ps1','tools/xlir_native_process.ps1','tools/run_extlib_c.ps1',
     'tools/check_extlib_native_globals.ps1','tools/check_extlib_native_globals.sh',
     'test/phase1_extlibs.json','test/suites/12_phase1_extlibs.bat','tools/check_extlib_gzip.sh',
@@ -101,7 +102,11 @@ try {
     $null = Check 'stream-build' $gcc ($packageFlags + @('-DNDEBUG',$streamTest) + $objects + $links + @('-o',$stream))
     $null = Check 'stream-boundaries' $stream @()
     $null = Check 'stream-jit' $xl (@('run',$streamTest) + $sources + @('--inc-path','lib/xrt','--inc-path','lib/xruntime'))
-    $cargs = $sources + @('--inc-path','lib/xrt','--inc-path','lib/xruntime')
+    $cargs = $sources + @('--inc-path','lib/xrt','--inc-path','lib/xruntime',
+        '--inc-path','release/win_x64/extlibs/gzip/include')
+    $streamAot = Join-Path $work 'gzip-stream.aot.exe'
+    $null = Check 'stream-aot-build' $xl (@('build',$streamTest) + $cargs + @('-o',$streamAot))
+    $null = Check 'stream-aot' $streamAot @()
     foreach ($name in @('io_errors_c','file_rollback_c')) {
         $source = "release/win_x64/extlibs/gzip/test/$name.c"
         $binary = Join-Path $work "$name.exe"
@@ -122,18 +127,20 @@ try {
     $null = Check 'allocation' $allocation @()
     $null = Check 'c-jit' $xl (@('run',$test) + $sources + @('--inc-path','lib/xrt','--inc-path','lib/xruntime'))
     $fileTest = Join-Path $work 'file-allocation.exe'
-    $null = Check 'file-allocation-build' $gcc ($packageFlags + @('-DNDEBUG','-Itest/cases','release/win_x64/extlibs/gzip/test/file_allocation_dll.c') + $objects + $links + @('-o',$fileTest))
+    $null = Check 'file-allocation-build' $gcc ($packageFlags + @('-DNDEBUG','-Itest/cases',
+        '-Irelease/win_x64/extlibs/gzip/include','release/win_x64/extlibs/gzip/test/file_allocation_dll.c') +
+        $objects + $links + @('-o',$fileTest))
     $null = Check 'file-allocation' $fileTest @((Join-Path $work ('files-'+[Guid]::NewGuid().ToString('N'))))
     $probe = Join-Path $work 'file-allocation.c'
     $fixture = (Join-Path $Root 'test/cases/extlib_codec_file_allocation.c').Replace('\','/')
     [IO.File]::WriteAllText($probe,"#define TEST_CODEC_GZIP`n#include `"$fixture`"`n",$utf8)
-    $null = Check 'file-allocation-jit' $xl (@('run',$probe) + $sources + @('--inc-path','lib/xrt','--inc-path','lib/xruntime','--',(Join-Path $work ('jit-files-'+[Guid]::NewGuid().ToString('N')))))
+    $null = Check 'file-allocation-jit' $xl (@('run',$probe) + $cargs + @('--',(Join-Path $work ('jit-files-'+[Guid]::NewGuid().ToString('N')))))
     $null = Check 'file-ops-jit' $xl @('run','release/win_x64/extlibs/gzip/test/file_ops.xl')
     $fileOps = Join-Path $work 'file-ops.exe'
     $null = Check 'file-ops-build' $xl @('build','release/win_x64/extlibs/gzip/test/file_ops.xl','-o',$fileOps)
     $null = Check 'file-ops-aot' $fileOps @()
     $fileAot = Join-Path $work 'file-allocation-aot.exe'
-    $null = Check 'file-allocation-aot-build' $xl (@('build',$probe) + $sources + @('--inc-path','lib/xrt','--inc-path','lib/xruntime','-o',$fileAot))
+    $null = Check 'file-allocation-aot-build' $xl (@('build',$probe) + $cargs + @('-o',$fileAot))
     $null = Check 'file-allocation-aot' $fileAot @((Join-Path $work ('aot-files-'+[Guid]::NewGuid().ToString('N'))))
     $central = 'release/win_x64/examples/extlibs/compression/gzip_c.c'
     $centralOutput = Check 'central-c-jit' $xl @('run',$central)
@@ -179,7 +186,7 @@ try {
     $null = Check 'wrong-return-must-reject' $gcc ($packageFlags + @('-Irelease/win_x64/extlibs/gzip/include','-fsyntax-only',$wrong)) -ExpectedExit 1
     if ($checks[-1].stderr -notmatch 'conflicting types' -or $checks[-1].stderr -notmatch 'xgzip_compress') {throw 'Unrelated ABI rejection'}
     foreach ($name in @('gzip','gzip_basic')) {
-        $case = "release/win_x64/examples/extlibs/$name.xl"
+        $case = "release/win_x64/examples/extlibs/compression/$name.xl"
         $text = Check "$name-example-jit" $xl @('run',$case)
         if ($name -eq 'gzip_basic') { $xlangOutput = $text }
         $binary = Join-Path $work "$name-example.exe"
@@ -212,7 +219,7 @@ try {
         $null = Check "$name-build" $xl @('build',$source,'-o',$binary)
         if ((Check "$name-aot" $binary @()) -cne $golden) {throw "$name AOT differs"}
     }
-    Write-Host '[gzip] runtime/ABI and thirteen ordinary AOT paths: PASS'
+    Write-Host '[gzip] runtime/ABI and fourteen ordinary AOT paths: PASS'
     $boundaries = [Collections.Generic.List[string]]::new()
     try {$null = Check 'closed-rollback' (Join-Path $work 'file_rollback_c.exe') @('--closed')}
     catch {$boundaries.Add($_.Exception.Message)}

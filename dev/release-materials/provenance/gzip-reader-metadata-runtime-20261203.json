@@ -1,0 +1,116 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "gzip",
+  "status": "M",
+  "blockers": [
+    "M2",
+    "RFS"
+  ],
+  "readerMetadataCases": 36,
+  "boundedSnapshotWithLongMessage": true,
+  "skipsQueriesWithoutProgress": true,
+  "red": [
+    {
+      "path": "F:/xlang-validation/gzip-reader-20261203/regular.windows.red.json",
+      "bytes": 203,
+      "sha256": "0fe03c70d4567cbb582ae8970ffa6d47ddcebb10145aa3260876519e4cb10d12"
+    },
+    {
+      "path": "F:/xlang-validation/gzip-reader-20261203/seekable.windows.red.json",
+      "bytes": 276,
+      "sha256": "65555b6e2df42580db308d5c9684cb84996ce539f0d6391f14c3b07b064ba3f3"
+    }
+  ],
+  "publicApiAbiChanged": false,
+  "ideChanged": false,
+  "mainlineModified": false,
+  "windows": {
+    "installed": true,
+    "phases": 80,
+    "passed": 78,
+    "failures": [
+      "closed-rollback",
+      "top-level-lifecycle"
+    ],
+    "report": {
+      "path": "F:/xlang-validation/gzip-reader-20261203/windows-gate/results.json",
+      "bytes": 63381,
+      "sha256": "709e0a3cea481b1c7f4902be7606c34b184291710eb7ee0e89f481661e418d74"
+    },
+    "installedExamples": {
+      "path": "F:/xlang-validation/gzip-reader-20261203/windows.installed.json",
+      "bytes": 408,
+      "sha256": "9b4ff5b2f16e19dab76a9c7a97639e8e945d79babea4539efabacd9ce6b142b2"
+    },
+    "centralFinal": {
+      "path": "F:/xlang-validation/gzip-reader-20261203/windows.central-final.json",
+      "bytes": 500,
+      "sha256": "667d4fdb27fda3711275e0c6db9c1f1d709601ac39cefbd2778dc6d312e53ac3"
+    }
+  },
+  "linux": {
+    "installed": false,
+    "nativeFilesystem": true,
+    "asanUbsan": true,
+    "boundaries": [
+      "closed_rollback\t0",
+      "top_level_lifecycle\t1"
+    ],
+    "report": {
+      "path": "F:/xlang-validation/gzip-reader-20261203/linux.gate.log",
+      "bytes": 35388,
+      "sha256": "720ed9472f12f2798b25ff6c94dd30d6110592979211e7f4e9010322c970d6ae"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/gzip-reader-20261203/linux.inputs.before.sha256",
+      "bytes": 6087,
+      "sha256": "8db5b06617804cfea74f217c4940b393911d5d8d0d9492346428bb2a7b5f00ff"
+    },
+    "interop": {
+      "path": "F:/xlang-validation/gzip-reader-20261203/linux.interop.log",
+      "bytes": 53,
+      "sha256": "6e30c1efc518e0b610c11cab30b85a4b2708ccf047432a54c5bc78f66abda78b"
+    },
+    "initialLayoutFailure": {
+      "path": "F:/xlang-validation/gzip-reader-20261203/linux.initial.gate.log",
+      "bytes": 22637,
+      "sha256": "d35f4690e9be30ca90d4c6f20965402de2da3915c946b7126174e8930f6aeea4"
+    },
+    "interruptedRun": {
+      "path": "F:/xlang-validation/gzip-reader-20261203/linux.interrupted.gate.log",
+      "bytes": 13482,
+      "sha256": "4839c6d788918fe0aa09b21486a57cbb48ae33e5e39f85d5a0a85a6c74ca6003"
+    }
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/gzip-reader-20261203/site-92f42aa2/extlibs/gzip.html",
+    "bytes": 12404,
+    "sha256": "f8d21dd8397330165ba0de0bf3a21807f6d3556c3b0a1ea3c139e6933cb41697"
+  },
+  "externalPublishPerformed": false,
+  "recovery": {
+    "baseline": {
+      "path": "F:/xlang-validation/gzip-reader-20261203/baseline-tree.sha256",
+      "bytes": 2377,
+      "sha256": "33d8b00053fd226b65d20fe94341d38d4e5570d6cf524bca0aa10266b96adb72"
+    },
+    "candidate": {
+      "path": "F:/xlang-validation/gzip-reader-20261203/candidate-tree.sha256",
+      "bytes": 2377,
+      "sha256": "99773e9f5b62badd6ce4b66d856b02b0770654196c7be824811c01c47263b0a9"
+    },
+    "patch": {
+      "path": "dev\\extlibs\\gzip\\reader-metadata-20261203\\package.patch",
+      "bytes": 6966,
+      "sha256": "2607ff8e4a7d067258c6a5c6d4396ef928b7cd72e00a3c30a6a2072bca6b3600"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/gzip-reader-20261203/gzip-reader-source-92f42aa2.zip",
+      "bytes": 48839,
+      "sha256": "0432950e9f5b6f743437c59154aa1913b183e360aa2f2290726b7bd38b108cb5"
+    },
+    "replayExact": true,
+    "archiveExact": true
+  }
+}

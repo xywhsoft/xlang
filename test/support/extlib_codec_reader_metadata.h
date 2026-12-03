@@ -1,4 +1,4 @@
-/* 两种方向共用故障注入；Reader 不实现 Seek，Size 和 Tell 各自可选。 */
+/* 两种方向共用故障注入；Seek、Size、Tell 各自可选。 */
 #include <stdio.h>
 #include <string.h>
 
@@ -64,7 +64,7 @@ static bool metaReport(const xrtprogress* progress, ptr user)
 	return true;
 }
 
-static int testReaderMetadata(const uint8* frame, size_t frameSize)
+static int testReaderMetadataMode(const uint8* frame, size_t frameSize, xseekproc seek)
 {
 	static const struct {
 		xerrkind SizeError, TellError;
@@ -92,7 +92,7 @@ static int testReaderMetadata(const uint8* frame, size_t frameSize)
 		if ( count >= sizeof(input) ) { return 1; }
 		memcpy(input + 1, decode ? frame : (const uint8*)"abc", count);
 		for ( size_t i = 0; i < sizeof(cases) / sizeof(*cases); ++i ) {
-			const xreaderops ops = {metaRead, NULL, cases[i].Tell ? metaTell : NULL,
+			const xreaderops ops = {metaRead, seek, cases[i].Tell ? metaTell : NULL,
 				cases[i].Size ? metaSize : NULL, NULL};
 			meta_reader state = {input, count + 1, 1, cases[i].SizeError, cases[i].TellError, message, NULL, 0};
 			xreader* reader = xrtReaderCreate(&ops, &state);
@@ -140,6 +140,11 @@ static int testReaderMetadata(const uint8* frame, size_t frameSize)
 	}
 	puts(META_NAME " reader metadata: 18 cases, PASS");
 	return 0;
+}
+
+static int testReaderMetadata(const uint8* frame, size_t frameSize)
+{
+	return testReaderMetadataMode(frame, frameSize, NULL);
 }
 
 #undef META_CHECK
