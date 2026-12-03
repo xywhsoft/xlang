@@ -1,0 +1,18 @@
+extern "xrtMalloc" @no_raise func allocate(c_size size) as point
+extern "xrtFree" @no_raise func drop(point data)
+extern "memset" @no_raise func fill(point data, c_int value, c_size size) as point
+
+func check()
+    point raw = allocate(c_size(3))
+    assert raw != null
+    fill(raw, c_int(0), c_size(3))
+    cbytes payload = cbytes.take(raw, 3, drop)
+    payload[1] = 255
+    payload[2] = 65
+    assert f"[{payload}]" == "[bytes(\"AP9B\")]"
+    cbytes empty = cbytes.take(null, 0, drop)
+    assert f"{empty}" == "bytes(\"\")"
+end
+
+check()
+writeln("cbytes interpolation")

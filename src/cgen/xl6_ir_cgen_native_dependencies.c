@@ -26,6 +26,9 @@ static void xl6IrCgenAnalyzeCOwnedUse(const XL6_IrModule* module,
     case XL6_IR_RUNTIME_CBYTES_SET_COPY:
         needs->needsSequenceIndexRuntime=1;
         break;
+    case XL6_IR_RUNTIME_CBYTES_FORMAT:
+        needs->needsCBytesTextRuntime=1;
+        break;
     case XL6_IR_RUNTIME_CSTRING_BOX:
     case XL6_IR_RUNTIME_CBYTES_COPY:
     case XL6_IR_RUNTIME_CBYTES_FROM_BYTES:
@@ -326,7 +329,7 @@ int xl6IrCgenVisitNativeModules(const XL6_IrModule* module, XL6_DiagList* diags,
     if ((needs.needsCOwnedPrintRuntime & ((1u << XL6_IR_PRINT_SIGNED) | (1u << XL6_IR_PRINT_UNSIGNED) |
                                          (1u << XL6_IR_PRINT_PLATFORM_INTEGER))) &&
         !visitor(context,"XRT_MODULE_NUMBER_INTEGER")) return 0;
-    if ((needs.needsCOwnedPrintRuntime & (1u << XL6_IR_PRINT_BYTES)) &&
+    if (((needs.needsCOwnedPrintRuntime & (1u << XL6_IR_PRINT_BYTES)) || needs.needsCBytesTextRuntime) &&
         !visitor(context,"XRT_MODULE_CODEC_BASE64")) return 0;
     if ((needs.needsCOwnedPrintRuntime & (1u << XL6_IR_PRINT_CHAR)) &&
         !visitor(context,"XRT_MODULE_UNICODE")) return 0;

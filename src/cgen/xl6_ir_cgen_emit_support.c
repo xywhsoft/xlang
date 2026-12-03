@@ -4,6 +4,8 @@ static int xl6IrCgenEmitRuntimeSupport(
 {
     size_t i;
     size_t parameter;
+    if (needs->needsCBytesTextRuntime)
+        xl6OutputPuts("#include <__xl_runtime/xl6_c_bytes_text.h>\n", out);
     if (needs->needsSpecialF64Runtime)
         xl6OutputPuts(
             "#include <float.h>\n#include <string.h>\n"

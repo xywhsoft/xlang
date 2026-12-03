@@ -236,11 +236,7 @@ static int xl6IrCgenEmitCOwned(XL6_Output* out,const XL6_IrModule* module,
             "          v%u=xl6COwnedTakeV1(data,%s,xrtFree); }\n      } }\n"
             "    bool projection_ok_%u = v%u.Owner != NULL;\n",result,length,key,length,source,length,item,result,length,result,result);
     } else if(ins->runtimeOp==XL6_IR_RUNTIME_CBYTES_FORMAT) {
-        xl6OutputPrintf(out,"    v%u=(xlir_string){0};\n"
-            "    { xxlonwriteconfig config; xrtXlonWriteConfigInit(&config); xxlonwriter* writer=xrtXlonWriterCreate(&config);\n"
-            "      if(writer && xrtXlonWriterBytes(writer,xl6CBytesViewV1(v%u)) && xrtXlonWriterFinish(writer)) {\n"
-            "        size_t size=0; char* text=xrtXlonWriterTake(writer,&size); v%u=(xlir_string){text,text ? size : 0}; }\n"
-            "      xrtXlonWriterFree(writer); }\n",result,source,result);
+        xl6OutputPrintf(out, "    v%u = xl6CBytesTextV1(xl6CBytesViewV1(v%u));\n", result, source);
     } else if(ins->runtimeOp==XL6_IR_RUNTIME_C_OWNED_COPY) {
         xl6OutputPrintf(out,"    v%u = xl6COwnedCopyV1(v%u);\n    bool projection_ok_%u = !v%u.Data || v%u.Data != NULL;\n",result,source,result,source,result);
     } else if(ins->runtimeOp==XL6_IR_RUNTIME_CSTRING_FROM_STRING) {
