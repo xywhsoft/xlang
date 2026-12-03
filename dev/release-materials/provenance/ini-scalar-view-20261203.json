@@ -1,0 +1,110 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "ini",
+  "sourceBase": "893f14e74a0319672669e0801f1161434a83b0de",
+  "status": "R",
+  "remainingRisks": [
+    "Historical GCC internal error and WSL interruption not attributable",
+    "Existing generic owned string boxing copies remain"
+  ],
+  "mainlineModified": false,
+  "publicApiOrAbiChanged": false,
+  "externalPublishPerformed": false,
+  "installedOn": [
+    "win_x64",
+    "linux_x64"
+  ],
+  "changedPackageFiles": [
+    "docs/site.html",
+    "examples/profiles_c.c",
+    "examples/profiles.xl",
+    "README.md",
+    "test/test_owned_text.c",
+    "xrt_ini_model.c"
+  ],
+  "allocationProbe": {
+    "rawPrior": 1,
+    "rawCurrent": 0,
+    "shortInterpolationPrior": 3,
+    "shortInterpolationCurrent": 2,
+    "modes": [
+      "C GCC",
+      "C TCC JIT",
+      "C AOT"
+    ],
+    "scope": "int, float and bool fixture only; not a total runtime or bridge claim"
+  },
+  "windows": {
+    "checks": 109,
+    "expectedRejections": 2,
+    "aotRuns": 23,
+    "fingerprintedInputs": 60,
+    "report": {
+      "path": "F:\\xlang-validation\\ini-scalar-view-20261203\\win-gate\\ini_guard_5490a74b526e46ca87b4dd3f282a8a1a.report.json",
+      "bytes": 82722,
+      "sha256": "bb752ec4eb6968960f8e3383480090a381a165d9a6bb8d3977e8ae662ade96c7"
+    }
+  },
+  "linux": {
+    "fingerprintedInputs": 57,
+    "sanitizer": [
+      "ASan",
+      "UBSan",
+      "leak detection"
+    ],
+    "aotRuns": 23,
+    "log": {
+      "path": "F:/xlang-validation/ini-scalar-view-20261203/linux.output.log",
+      "bytes": 33145,
+      "sha256": "ed1d4362e273bdf07056b1882305e21dce646bc1bf429042291ad770cb28064f"
+    },
+    "inputHashes": {
+      "path": "F:/xlang-validation/ini-scalar-view-20261203/linux.inputs.before.sha256",
+      "bytes": 6436,
+      "sha256": "dc5e633ddfd2aaee051499bf05e6503373da2e88e4d26caa80488645010d1c50"
+    }
+  },
+  "patch": {
+    "path": "D:\\GIT\\x-lang\\dev\\extlibs\\ini\\scalar-view-20261203/package.patch",
+    "bytes": 14913,
+    "sha256": "61880d04ac823b671a0f30f7701e99aab22b75f5378e307f841f3f008b0547c4"
+  },
+  "sourceArchive": {
+    "path": "F:/xlang-validation/ini-scalar-view-20261203/ini-scalar-view-source-f53ab5e5.zip",
+    "bytes": 95110,
+    "sha256": "aae845e3baf6c952a59da209d4a5606e91bbf8f6216adb0931a47400356c6089"
+  },
+  "packageHashes": {
+    "path": "F:/xlang-validation/ini-scalar-view-20261203/candidate-tree.sha256",
+    "bytes": 3782,
+    "sha256": "cfbb6f38a1c97b4a3e08792cec889b10bfe1ff90406c6938a4b7f4e173cd43ff"
+  },
+  "baselineFailure": {
+    "path": "F:/xlang-validation/ini-scalar-view-20261203/red.log",
+    "bytes": 91,
+    "sha256": "d9cd1e75d031378c0024dc223b824d7710e68767631d6f825360a16c6e87eb52"
+  },
+  "profileOutput": {
+    "path": "F:/xlang-validation/ini-scalar-view-20261203/linux.profiles_gcc.txt",
+    "bytes": 54,
+    "sha256": "bb82cb69b7f84e416a36a0f389e70f0b09193489dd2820806812813f5de36a67"
+  },
+  "installedVerification": {
+    "directory": "F:/xlang-validation/ini-scalar-view-20261203",
+    "profiles": [
+      "profiles_c.c.installed-windows.out",
+      "profiles.xl.installed-windows.out",
+      "profiles_c.c.installed-linux.out",
+      "profiles.xl.installed-linux.out"
+    ],
+    "sharedProfileSha256": "bb82cb69b7f84e416a36a0f389e70f0b09193489dd2820806812813f5de36a67",
+    "scalar.installed-windows.out": "59a4f46fe4b1fef18e035ca14b0460d467242dc28317d24a2a725536a1f9036b",
+    "scalar.installed-linux.out": "f2b9661a97b28db0f6bc0b3c8b20c7ddbb40dfb953f43bdd9c04c6ba08fb1464"
+  },
+  "website": {
+    "path": "F:/xlang-validation/ini-scalar-view-20261203/site-f53ab5e5/extlibs/ini.html",
+    "bytes": 14444,
+    "sha256": "b53494b92669b29cfea089ef4ff4a7052f83b3edc2f3b87b761658170bc3d1d2"
+  }
+}

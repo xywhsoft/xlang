@@ -1,0 +1,278 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -27,0 +28 @@
++    <p><code>getInt</code>、<code>getFloat</code>、<code>getBool</code> 直接转换原文或插值缓冲，不再复制文本；<code>get</code> 仍返回独立文本。双语 <code>profiles</code> 范例包含普通整数和插值布尔值，输出一致，不访问文件。</p>
+diff --git a/examples/profiles_c.c b/examples/profiles_c.c
+--- a/examples/profiles_c.c
++++ b/examples/profiles_c.c
+@@ -10 +10,2 @@ int main(void)
+-    const char source[] = "scheme=http\n[service]\nhost=localhost\nport=8080\nwelcome=old\nnote=unchanged\n"
++    const char source[] = "scheme=http\n[service]\nhost=localhost\nport=8080\nactive=yes\nenabled=${active}\n"
++        "welcome=old\nnote=unchanged\n"
+@@ -19,0 +21,2 @@ int main(void)
++    int64 port;
++    bool enabled;
+@@ -33 +36,4 @@ int main(void)
+-    printf("%s\n%s\n%s\n", endpoint, welcome, note);
++    /* 原文整数和插值布尔值都不要求调用方管理临时字符串。 */
++    if (!xrtIniGetInt(restored, (str)"service", (str)"port", &port) || port != 9090 ||
++        !xrtIniGetBool(restored, (str)"service", (str)"enabled", &enabled) || !enabled) goto done;
++    printf("%s\n%s\n%s\n%lld\n%s\n", endpoint, welcome, note, (long long)port, enabled ? "true" : "false");
+diff --git a/examples/profiles.xl b/examples/profiles.xl
+--- a/examples/profiles.xl
++++ b/examples/profiles.xl
+@@ -5 +5 @@ func main(...) as int
+-    string source = "scheme=http\n[service]\nhost=localhost\nport=8080\nwelcome=old\nnote=unchanged\nwelcome=hello\n    world\nendpoint=${.scheme}://${host}:${port}\n"
++    string source = "scheme=http\n[service]\nhost=localhost\nport=8080\nactive=yes\nenabled=${active}\nwelcome=old\nnote=unchanged\nwelcome=hello\n    world\nendpoint=${.scheme}://${host}:${port}\n"
+@@ -13,0 +14,4 @@ func main(...) as int
++    // 标量读取对原值和插值使用同样的转换规则。
++    int port = restored.getInt("service", "port")
++    bool enabled = restored.getBool("service", "enabled")
++    assert port == 9090 and enabled
+@@ -16,0 +21,2 @@ func main(...) as int
++    println(port)
++    println(enabled)
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,10 @@
++## 标量读取
++
++`getInt`、`getFloat`、`getBool` 直接读取配置原文或插值缓冲，不再复制文本。
++C 分配预算测试中，三个普通标量从 1 次分配降为 0 次；短插值从 3 次降为
++2 次，仍需分配引用帧和输出缓冲。限额、错误分类和失败时不改输出值的行为不变。
++`get` 返回独立的拥有型文本，修改或销毁配置后仍可使用。
++
++`examples/profiles.xl` 与 `examples/profiles_c.c` 展示普通整数和插值布尔值
++以及规范写回。两者均可用 `xl run` 运行，输出相同，不访问文件。
++
+diff --git a/test/test_owned_text.c b/test/test_owned_text.c
+--- a/test/test_owned_text.c
++++ b/test/test_owned_text.c
+@@ -33,0 +34,68 @@ static char* output(void* config, unsigned operation)
++static int scalar_budgets(void)
++{
++    const char source[] = "[server]\nport=9090\nratio=1.25\nenabled=YeS\nzero=0\n"
++        "portAlias=${port}\nratioAlias=${ratio}\nenabledAlias=${enabled}\nempty=\n"
++        "emptyAlias=${empty}\nbad=not-a-scalar\nbadAlias=${bad}\nwide=123456789012345\n";
++    xrtinioptions options;
++    xrtIniOptionsInit(&options);
++    options.bCaseSensitive = false;
++    options.tLimits.iMaxOutputBytes = 13u;
++    for (unsigned mode = 0; mode < 2u; ++mode) {
++        options.bInterpolation = mode != 0u;
++        xrtiniconfig* config = xrtIniParseMemory(source, sizeof(source) - 1u, &options);
++        CHECK(config != NULL && xrtIniError(config)->iCode == XRT_INI_OK);
++        for (unsigned alias = 0; alias <= mode; ++alias) {
++            for (unsigned type = 0; type < 3u; ++type) {
++                const char* keys[][3] = {{"PORT", "RATIO", "ENABLED"},
++                    {"PORTALIAS", "RATIOALIAS", "ENABLEDALIAS"}};
++                const unsigned needed = alias ? 2u : 0u;
++                for (unsigned budget = 0; budget <= needed; ++budget) {
++                    int64 port = -1;
++                    double ratio = -1.0;
++                    bool enabled = false, ok;
++                    CHECK(!xrtIniHas(config, (str)"server", (str)"missing"));
++                    CHECK(xrtIniGet(config, (str)"server", (str)"missing") == NULL);
++                    CHECK(xrtIniError(config)->iCode == XRT_INI_ERROR_NOT_FOUND);
++                    CHECK(xrtMemDebugFailAfter(budget));
++                    if (type == 0u) ok = xrtIniGetInt(config, (str)"SERVER", (str)keys[alias][type], &port);
++                    else if (type == 1u) ok = xrtIniGetFloat(config, (str)"SERVER", (str)keys[alias][type], &ratio);
++                    else ok = xrtIniGetBool(config, (str)"SERVER", (str)keys[alias][type], &enabled);
++                    bool triggered = xrtMemDebugFailTriggered();
++                    xrtMemDebugFailClear();
++                    if (budget < needed) {
++                        CHECK(!ok && triggered && port == -1 && ratio == -1.0 && !enabled);
++                        CHECK(xrtIniError(config)->iCode == XRT_INI_ERROR_MEMORY);
++                        CHECK(xrtErrorKind(xrtGetError()) == XERR_MEMORY);
++                    } else {
++                        CHECK(ok && !triggered && xrtIniError(config)->iCode == XRT_INI_OK);
++                        CHECK(xrtGetError() == NULL);
++                        CHECK(type == 0u ? port == 9090 : type == 1u ? ratio == 1.25 : enabled);
++                    }
++                }
++            }
++        }
++        int64 number = -9;
++        double real = -9.0;
++        bool flag = true;
++        CHECK(xrtIniGetBool(config, (str)"server", (str)"zero", &flag) && !flag);
++        CHECK(!xrtIniGetInt(config, (str)"server", (str)"wide", &number) && number == -9);
++        CHECK(xrtIniError(config)->iCode == XRT_INI_ERROR_LIMIT);
++        CHECK(!xrtIniGetInt(config, (str)"server", (str)"absent", &number) && number == -9);
++        CHECK(xrtIniError(config)->iCode == XRT_INI_ERROR_NOT_FOUND);
++        CHECK(!xrtIniGetFloat(config, (str)"server", (str)"empty", &real) && real == -9.0);
++        CHECK(xrtIniError(config)->iCode == XRT_INI_ERROR_CONVERSION);
++        if (mode) {
++            CHECK(!xrtIniGetBool(config, (str)"server", (str)"badAlias", &flag) && !flag);
++            CHECK(strcmp(xrtIniError(config)->sMessage, "INI value is not a valid bool: not-a-scalar") == 0);
++            CHECK(!xrtIniGetInt(config, (str)"server", (str)"emptyAlias", &number) && number == -9);
++            CHECK(strcmp(xrtIniError(config)->sMessage, "INI value is not a valid int: ") == 0);
++        } else {
++            CHECK(!xrtIniGetInt(config, (str)"server", (str)"portAlias", &number) && number == -9);
++            CHECK(xrtIniError(config)->iCode == XRT_INI_ERROR_CONVERSION);
++        }
++        xrtIniDestroy(config);
++    }
++    puts("ini C scalar text views: PASS");
++    return 0;
++}
++
+@@ -35,0 +104 @@ int main(void)
++    if (scalar_budgets() != 0) return 1;
+diff --git a/xrt_ini_model.c b/xrt_ini_model.c
+--- a/xrt_ini_model.c
++++ b/xrt_ini_model.c
+@@ -458 +458,2 @@ static bool __xrtIniAppendResolved(xrtiniconfig* pConfig, xbuffer* pOutput,
+-XRT_API str xrtIniGet(const xrtiniconfig* pConst, str sSection, str sKey)
++/* 原文借用配置；展开结果借用调用方持有的临时缓冲。 */
++static xstrview __xrtIniReadValue(xrtiniconfig* pConfig, str sSection, str sKey, xbuffer* pOutput)
+@@ -460 +461 @@ XRT_API str xrtIniGet(const xrtiniconfig* pConst, str sSection, str sKey)
+-	xrtiniconfig* pConfig = (xrtiniconfig*)pConst;
++	xstrview Empty = {0};
+@@ -464 +464,0 @@ XRT_API str xrtIniGet(const xrtiniconfig* pConst, str sSection, str sKey)
+-	xbuffer Output = {0};
+@@ -467,2 +467,2 @@ XRT_API str xrtIniGet(const xrtiniconfig* pConst, str sSection, str sKey)
+-	str sResult;
+-	if ( pConfig == NULL || sKey == NULL ) { return NULL; }
++	bool bResolved;
++	if ( pConfig == NULL || sKey == NULL ) { return Empty; }
+@@ -477 +477 @@ XRT_API str xrtIniGet(const xrtiniconfig* pConst, str sSection, str sKey)
+-		return NULL;
++		return Empty;
+@@ -485,6 +485 @@ XRT_API str xrtIniGet(const xrtiniconfig* pConst, str sSection, str sKey)
+-			return NULL;
+-		}
+-		sResult = xrtStrDupN(sRaw, iSize);
+-		if ( sResult == NULL ) {
+-			__xrtIniSetError(pConfig, XRT_INI_ERROR_MEMORY, 0u, 0u, 0u,
+-				"cannot copy INI value");
++			return Empty;
+@@ -492 +487 @@ XRT_API str xrtIniGet(const xrtiniconfig* pConst, str sSection, str sKey)
+-		return sResult;
++		return (xstrview){ sRaw, iSize };
+@@ -498 +493 @@ XRT_API str xrtIniGet(const xrtiniconfig* pConst, str sSection, str sKey)
+-	if ( pStack == NULL || !xrtBufferReserve(&Output, 256u) ) {
++	if ( pStack == NULL || !xrtBufferReserve(pOutput, 256u) ) {
+@@ -500 +494,0 @@ XRT_API str xrtIniGet(const xrtiniconfig* pConst, str sSection, str sKey)
+-		xrtBufferUnit(&Output);
+@@ -503 +497 @@ XRT_API str xrtIniGet(const xrtiniconfig* pConst, str sSection, str sKey)
+-		return NULL;
++		return Empty;
+@@ -505,2 +499,12 @@ XRT_API str xrtIniGet(const xrtiniconfig* pConst, str sSection, str sKey)
+-	sResult = NULL;
+-	if ( __xrtIniAppendResolved(pConfig, &Output, pSection, pEntry, pStack, iMaxDepth) ) {
++	bResolved = __xrtIniAppendResolved(pConfig, pOutput, pSection, pEntry, pStack, iMaxDepth);
++	xrtFree(pStack);
++	return bResolved ? (xstrview){ (cstr)pOutput->Data, pOutput->Size } : Empty;
++}
++
++XRT_API str xrtIniGet(const xrtiniconfig* pConst, str sSection, str sKey)
++{
++	xrtiniconfig* pConfig = (xrtiniconfig*)pConst;
++	xbuffer Output = {0};
++	xstrview Value = __xrtIniReadValue(pConfig, sSection, sKey, &Output);
++	str sResult = NULL;
++	if ( Value.Data != NULL ) {
+@@ -508 +512 @@ XRT_API str xrtIniGet(const xrtiniconfig* pConst, str sSection, str sKey)
+-		sResult = xrtStrDupN((cstr)Output.Data, Output.Size);
++		sResult = xrtStrDupN(Value.Data, Value.Size);
+@@ -511 +515 @@ XRT_API str xrtIniGet(const xrtiniconfig* pConst, str sSection, str sKey)
+-				"cannot copy resolved INI value");
++				Output.Data != NULL ? "cannot copy resolved INI value" : "cannot copy INI value");
+@@ -514 +517,0 @@ XRT_API str xrtIniGet(const xrtiniconfig* pConst, str sSection, str sKey)
+-	xrtFree(pStack);
+@@ -521 +524 @@ XRT_API str xrtIniGet(const xrtiniconfig* pConst, str sSection, str sKey)
+-static str __xrtIniValueForConversion(const xrtiniconfig* pConfig, str sSection, str sKey)
++static void __xrtIniConversionError(xrtiniconfig* pConfig, cstr sType, xstrview Value)
+@@ -523 +526,5 @@ static str __xrtIniValueForConversion(const xrtiniconfig* pConfig, str sSection,
+-	return xrtIniGet(pConfig, sSection, sKey);
++	/* 展开缓冲不以 NUL 结尾，诊断只读实际文本范围。 */
++	size_t iLimit = sizeof(pConfig->Error.sMessage) - 1u;
++	__xrtIniSetError(pConfig, XRT_INI_ERROR_CONVERSION, 0u, 0u, 0u,
++		"INI value is not a valid %s: %.*s", sType,
++		(int)(Value.Size < iLimit ? Value.Size : iLimit), Value.Data);
+@@ -529,2 +536,3 @@ XRT_API bool xrtIniGetInt(const xrtiniconfig* pConst, str sSection, str sKey, in
+-	str sValue;
+-	int64 iValue;
++	xbuffer Output = {0};
++	xstrview Value;
++	bool bOk;
+@@ -532,12 +540,5 @@ XRT_API bool xrtIniGetInt(const xrtiniconfig* pConst, str sSection, str sKey, in
+-	sValue = __xrtIniValueForConversion(pConfig, sSection, sKey);
+-	if ( sValue == NULL ) { return false; }
+-	if ( !xrtIntParse((xstrview){ sValue, strlen(sValue) },
+-		10u, 0u, &iValue) ) {
+-		__xrtIniSetError(pConfig, XRT_INI_ERROR_CONVERSION, 0u, 0u, 0u,
+-			"INI value is not a valid int: %s", sValue);
+-		xrtFree(sValue);
+-		return false;
+-	}
+-	*pValue = iValue;
+-	xrtFree(sValue);
+-	return true;
++	Value = __xrtIniReadValue(pConfig, sSection, sKey, &Output);
++	bOk = Value.Data != NULL && xrtIntParse(Value, 10u, 0u, pValue);
++	if ( !bOk && Value.Data != NULL ) { __xrtIniConversionError(pConfig, "int", Value); }
++	xrtBufferUnit(&Output);
++	return bOk;
+@@ -549,2 +550,3 @@ XRT_API bool xrtIniGetFloat(const xrtiniconfig* pConst, str sSection, str sKey,
+-	str sValue;
+-	double fValue;
++	xbuffer Output = {0};
++	xstrview Value;
++	bool bOk;
+@@ -552,11 +554,5 @@ XRT_API bool xrtIniGetFloat(const xrtiniconfig* pConst, str sSection, str sKey,
+-	sValue = __xrtIniValueForConversion(pConfig, sSection, sKey);
+-	if ( sValue == NULL ) { return false; }
+-	if ( !xrtNumParse((xstrview){ sValue, strlen(sValue) }, 0u, &fValue) ) {
+-		__xrtIniSetError(pConfig, XRT_INI_ERROR_CONVERSION, 0u, 0u, 0u,
+-			"INI value is not a valid float: %s", sValue);
+-		xrtFree(sValue);
+-		return false;
+-	}
+-	*pValue = fValue;
+-	xrtFree(sValue);
+-	return true;
++	Value = __xrtIniReadValue(pConfig, sSection, sKey, &Output);
++	bOk = Value.Data != NULL && xrtNumParse(Value, 0u, pValue);
++	if ( !bOk && Value.Data != NULL ) { __xrtIniConversionError(pConfig, "float", Value); }
++	xrtBufferUnit(&Output);
++	return bOk;
+@@ -568 +564,3 @@ XRT_API bool xrtIniGetBool(const xrtiniconfig* pConst, str sSection, str sKey, b
+-	str sValue;
++	xbuffer Output = {0};
++	xstrview Value;
++	bool bOk = true;
+@@ -570,5 +568,6 @@ XRT_API bool xrtIniGetBool(const xrtiniconfig* pConst, str sSection, str sKey, b
+-	sValue = __xrtIniValueForConversion(pConfig, sSection, sKey);
+-	if ( sValue == NULL ) { return false; }
+-	if ( xrtStrCaseEqual(xrtStrView(sValue), XRT_STR_LITERAL("true")) ||
+-		xrtStrCaseEqual(xrtStrView(sValue), XRT_STR_LITERAL("yes")) ||
+-		xrtStrCaseEqual(xrtStrView(sValue), XRT_STR_LITERAL("on")) || strcmp((char*)sValue, "1") == 0 ) {
++	Value = __xrtIniReadValue(pConfig, sSection, sKey, &Output);
++	if ( Value.Data == NULL ) {
++		bOk = false;
++	} else if ( xrtStrCaseEqual(Value, XRT_STR_LITERAL("true")) ||
++		xrtStrCaseEqual(Value, XRT_STR_LITERAL("yes")) ||
++		xrtStrCaseEqual(Value, XRT_STR_LITERAL("on")) || xrtStrEqual(Value, XRT_STR_LITERAL("1")) ) {
+@@ -576,3 +575,3 @@ XRT_API bool xrtIniGetBool(const xrtiniconfig* pConst, str sSection, str sKey, b
+-	} else if ( xrtStrCaseEqual(xrtStrView(sValue), XRT_STR_LITERAL("false")) ||
+-		xrtStrCaseEqual(xrtStrView(sValue), XRT_STR_LITERAL("no")) ||
+-		xrtStrCaseEqual(xrtStrView(sValue), XRT_STR_LITERAL("off")) || strcmp((char*)sValue, "0") == 0 ) {
++	} else if ( xrtStrCaseEqual(Value, XRT_STR_LITERAL("false")) ||
++		xrtStrCaseEqual(Value, XRT_STR_LITERAL("no")) ||
++		xrtStrCaseEqual(Value, XRT_STR_LITERAL("off")) || xrtStrEqual(Value, XRT_STR_LITERAL("0")) ) {
+@@ -581,4 +580,2 @@ XRT_API bool xrtIniGetBool(const xrtiniconfig* pConst, str sSection, str sKey, b
+-		__xrtIniSetError(pConfig, XRT_INI_ERROR_CONVERSION, 0u, 0u, 0u,
+-			"INI value is not a valid bool: %s", sValue);
+-		xrtFree(sValue);
+-		return false;
++		__xrtIniConversionError(pConfig, "bool", Value);
++		bOk = false;
+@@ -586,2 +583,2 @@ XRT_API bool xrtIniGetBool(const xrtiniconfig* pConst, str sSection, str sKey, b
+-	xrtFree(sValue);
+-	return true;
++	xrtBufferUnit(&Output);
++	return bOk;
