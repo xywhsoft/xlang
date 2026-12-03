@@ -22,6 +22,8 @@ Windows 资源恢复后，用原候选程序、运行库和测试门槛重新跑
 
 最终候选在 Windows 和 Linux 各通过 7 组原生回归、9 组协议回归和 24 轮连续编辑，Windows 的配对 IDE 另通过 18 项联调。Linux 长测使用与发布目录哈希一致的 WSL 本地运行库副本。[光标请求取消验收记录](../../dev/release-materials/provenance/lsp-cancellable-cursor-validation-20261203.json)
 
+Windows 使用发布目录的同一份 0.110 程序完成 4,320 次请求和 288 个进程的性能校准。最低可用提交额度为 9.42 GiB，84 项重复性门槛中有 22 项超限，包括 10 项热编辑请求的 P95。此次校准测得的波动仍超过门槛，候选的性能对照与发布验收待完成。[Windows 同版本性能校准记录](../../dev/release-materials/provenance/lsp-cursor-cancellation-windows-calibration-20261203.json)
+
 ## 分块比较未修改的正文
 
 语法复用、语义坐标重绑定、文档同步和工作区编辑共用的字节差分现在按 4 KiB 比较相同的前缀和后缀。逐字节查找只发生在首个不相等的块中。差分范围仍避开 UTF-8 标量和 CRLF 内部，取消检查仍按每 64 KiB 的原有位置执行。

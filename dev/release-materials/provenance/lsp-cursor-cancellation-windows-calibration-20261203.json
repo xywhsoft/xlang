@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "status": "calibration-failed",
+  "implementationCommit": "9ce64fbbf",
+  "installedVersion": "0.110",
+  "sameImageSha256": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+  "candidateCompared": false,
+  "releaseQualification": false,
+  "queries": 4320,
+  "processes": 288,
+  "cases": 12,
+  "gates": 84,
+  "failedByMetric": {
+    "hot/wireP95": 10,
+    "first/wireP50": 4,
+    "cold/wireP50": 2,
+    "hot/cpuP50": 2,
+    "hot/wireP50": 2,
+    "exact/wireP50": 2
+  },
+  "failedGates": [
+    "32-single-literal/hot/wireP95",
+    "32-single-declaration/first/wireP50",
+    "32-single-trailing-comment/hot/wireP95",
+    "32-imported-literal/hot/wireP95",
+    "32-imported-declaration/hot/wireP95",
+    "32-imported-trailing-comment/hot/wireP95",
+    "512-single-literal/cold/wireP50",
+    "512-single-literal/hot/wireP95",
+    "512-single-literal/hot/cpuP50",
+    "512-single-declaration/first/wireP50",
+    "512-single-declaration/hot/wireP50",
+    "512-single-declaration/hot/wireP95",
+    "512-single-declaration/hot/cpuP50",
+    "512-single-trailing-comment/cold/wireP50",
+    "512-single-trailing-comment/hot/wireP95",
+    "512-imported-declaration/first/wireP50",
+    "512-imported-declaration/hot/wireP50",
+    "512-imported-declaration/hot/wireP95",
+    "512-imported-declaration/exact/wireP50",
+    "512-imported-trailing-comment/first/wireP50",
+    "512-imported-trailing-comment/hot/wireP95",
+    "512-imported-trailing-comment/exact/wireP50"
+  ],
+  "minimumAvailableCommitGiB": 9.417652130126953,
+  "readiness": {
+    "path": "F:/CodexTestData/xlang-lsp-0216-cursor-cancellation-v3-20261203/windows-calibration-preflight.json",
+    "sha256": "7e32fe73bdb850b2244512237c694892007f32231ec1466f9e18e23497f82f1a",
+    "bytes": 1064
+  },
+  "qualification": {
+    "path": "F:/CodexTestData/xlang-lsp-0216-cursor-cancellation-v3-20261203/formal-calibration/qualification.json",
+    "sha256": "4eaf6bcba8936afe9cc312a93e92d3a7b8868de7fab59a98d66dabfd80435999",
+    "bytes": 4845
+  },
+  "plan": {
+    "path": "F:/CodexTestData/xlang-lsp-0216-cursor-cancellation-v3-20261203/formal-calibration/benchmark/plan.json",
+    "sha256": "e9febd8ba7be6f291d1d7bed5dba6c34b73546e87616c63d64b910ec5ba500c7",
+    "bytes": 11182
+  },
+  "results": {
+    "path": "F:/CodexTestData/xlang-lsp-0216-cursor-cancellation-v3-20261203/formal-calibration/benchmark/result.json",
+    "sha256": "acaae99c24f86ede213b09aa2532a7be656b8a39239c4f2fcd8c89432f7ae03c",
+    "bytes": 30062981
+  }
+}
