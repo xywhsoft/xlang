@@ -8,8 +8,8 @@
   },
   "declarations": {
     "source": "xrt/single/extlibs/xruntime_decl.h",
-    "sha256": "6DBECF274B69C0C33854359FCE22E33F55A7DDF88B72D1A069BA0A7E61D5008D",
-    "bytes": 308108
+    "sha256": "DD554CDA24A5F804430696A43837524B25658FDB5BD3BA4D39D646915C8F1BE3",
+    "bytes": 308457
   },
   "publicApiCount": 465,
   "ownedPublicApiCount": 465,

@@ -1,0 +1,1 @@
+println(json.valid(`[1,"\uD83D\uDE01"]`), json.valid("[1,]"))

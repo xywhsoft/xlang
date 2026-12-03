@@ -49,6 +49,13 @@ $cases = @(
         ExpectedOutput = "true false`ntrue false`n"
     },
     @{
+        Name = "json_valid"
+        Source = "test\cases\stdlib_json_valid_trim.xl"
+        Required = @("XRT_MODULE_JSON_SCAN")
+        Forbidden = @("XRT_MODULE_JSON_READ", "XRT_MODULE_VALUE_GRAPH", "XRT_MODULE_VALUE_CONTAINER", "XRUNTIME_MODULE_TYPED_")
+        ExpectedOutput = "true false`n"
+    },
+    @{
         Name = "xlon_valid_default"
         Source = "test\cases\stdlib_xlon_valid_default.xl"
         Required = @("XRT_MODULE_XLON_READ")

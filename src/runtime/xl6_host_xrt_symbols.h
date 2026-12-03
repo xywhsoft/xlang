@@ -1448,12 +1448,14 @@ XL6_HOST_XRT_SYMBOL(xrtJsonQuoteWrite)
 #endif
 #if defined(XRT_FEATURE_JSON_READ)
 XL6_HOST_XRT_SYMBOL(xrtJsonRead)
+#endif
+#if defined(XRT_FEATURE_JSON_SCAN)
 XL6_HOST_XRT_SYMBOL(xrtJsonReadConfigInit)
 #endif
 #if defined(XRT_FEATURE_JSON_FILE)
 XL6_HOST_XRT_SYMBOL(xrtJsonReadFile)
 #endif
-#if defined(XRT_FEATURE_JSON_READ)
+#if defined(XRT_FEATURE_JSON_SCAN)
 XL6_HOST_XRT_SYMBOL(xrtJsonScan)
 #endif
 #if defined(XRT_FEATURE_JSON_WRITE)
@@ -1462,7 +1464,7 @@ XL6_HOST_XRT_SYMBOL(xrtJsonStringify)
 #if defined(XRT_FEATURE_JSON_FILE)
 XL6_HOST_XRT_SYMBOL(xrtJsonStringifyFile)
 #endif
-#if defined(XRT_FEATURE_JSON_READ)
+#if defined(XRT_FEATURE_JSON_SCAN)
 XL6_HOST_XRT_SYMBOL(xrtJsonValid)
 XL6_HOST_XRT_SYMBOL(xrtJsonVisit)
 #endif

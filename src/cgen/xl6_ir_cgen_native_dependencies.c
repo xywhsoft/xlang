@@ -214,7 +214,8 @@ static int xl6IrCgenVisitNativeGroup(XL6_IrCgenNativeGroup group, uint64_t opera
             REQUIRE("XRT_MODULE_VALUE_COLLECTION");
         break;
     case XL6_IR_CGEN_NATIVE_JSON_VALUE:
-        if (operations & (XL6_CGEN_JSON_PARSE|XL6_CGEN_JSON_VALID)) REQUIRE("XRT_MODULE_JSON_READ");
+        if (operations & XL6_CGEN_JSON_PARSE) REQUIRE("XRT_MODULE_JSON_READ");
+        if (operations & XL6_CGEN_JSON_VALID) REQUIRE("XRT_MODULE_JSON_SCAN");
         if (operations & XL6_CGEN_JSON_STRINGIFY) REQUIRE("XRT_MODULE_JSON_WRITE");
         if (operations & (XL6_CGEN_JSON_PARSE_FILE|XL6_CGEN_JSON_WRITE_FILE)) REQUIRE("XRT_MODULE_JSON_FILE");
         break;
