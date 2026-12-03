@@ -14,11 +14,43 @@ func main(...) as int
     array<jieba.Token> precise = segmenter.cut("南京市长江大桥", false)
     assert precise.length == 2
     assert precise[0].text == "南京市" and precise[1].byteOffset == 9
+    assert precise[1].runeOffset == 3 and precise[1].runeLength == 4
     assert segmenter.cutAll("南京市长江大桥").length > precise.length
     assert segmenter.cutForSearch("南京市长江大桥").length > precise.length
+    assert segmenter.cutHMM("南京市长江大桥")[0].runeOffset == 0
+    for token in segmenter.cutSmall("南京市长江大桥", 2)
+        assert token.runeLength >= 1 and token.runeLength <= 2
+    end
+    bool repeated = false
+    for word in segmenter.extractKeywords("南京市 长江大桥 长江大桥", 2)
+        assert word.weight > 0
+        if word.text == "长江大桥" then
+            assert word.byteOffsets.length == 2
+            assert word.byteOffsets[0] == 10 and word.byteOffsets[1] == 23
+            repeated = true
+        end
+    end
+    assert repeated
+    string custom = "紫晶航星站"
+    assert not segmenter.find(custom)
+    assert segmenter.insertUserWord(custom, 5000, "custom")
+    assert segmenter.find(custom)
+    assert segmenter.lookupTag(custom) == "custom"
+    array<jieba.TaggedWord> tags = segmenter.tag(custom)
+    assert tags.length == 1 and tags[0].text == custom and tags[0].tag == "custom"
+    assert segmenter.deleteUserWord(custom)
+    assert not segmenter.find(custom)
+    missing = false
+    try
+        segmenter.loadUserDictionary(directory + "/nonexistent-dictionary")
+    catch RuntimeError error
+        missing = true
+    end
+    assert missing
     segmenter.close()
     segmenter.close()
     assert precise[1].text == "长江大桥"
+    assert tags[0].text == custom
     println("Jieba integration ok")
     return 0
 end

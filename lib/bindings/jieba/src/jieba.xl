@@ -1,24 +1,93 @@
 extern "xl_jieba_open" @no_raise func _open(string path) as point
 extern "xl_jieba_close" @no_raise func _close(point handle)
-extern "xl_jieba_cut" @no_raise func _cut(point handle, string text, c_int mode, c_int hmm) as point
+extern "xl_jieba_cut_precise" @no_raise func _cut(point handle, string text, c_int hmm) as point
+extern "xl_jieba_cut_all" @no_raise func _cutAll(point handle, string text) as point
+extern "xl_jieba_cut_search" @no_raise func _cutSearch(point handle, string text, c_int hmm) as point
+extern "xl_jieba_cut_hmm" @no_raise func _cutHmm(point handle, string text) as point
+extern "xl_jieba_cut_small" @no_raise func _cutSmall(point handle, string text, c_size limit) as point
 extern "xl_jieba_words_free" @no_raise func _free(point words)
 extern "xl_jieba_words_count" @no_raise func _count(point words) as c_size
 extern "xl_jieba_word" @no_raise func _word(point words, c_size index) as string
 extern "xl_jieba_offset" @no_raise func _offset(point words, c_size index) as c_size
+extern "xl_jieba_rune_offset" @no_raise func _runeOffset(point words, c_size index) as c_size
+extern "xl_jieba_rune_length" @no_raise func _runeLength(point words, c_size index) as c_size
+extern "xl_jieba_tag" @no_raise func _tag(point handle, string text) as point
+extern "xl_jieba_tags_free" @no_raise func _freeTags(point tags)
+extern "xl_jieba_tags_count" @no_raise func _tagsCount(point tags) as c_size
+extern "xl_jieba_tag_text" @no_raise func _tagText(point tags, c_size index) as string
+extern "xl_jieba_tag_name" @no_raise func _tagName(point tags, c_size index) as string
+extern "xl_jieba_lookup_tag" @no_raise func _lookupTag(point handle, string text) as point
+extern "xl_jieba_string_data" @no_raise func _stringData(point text) as string
+extern "xl_jieba_string_free" @no_raise func _freeString(point text)
+extern "xl_jieba_extract" @no_raise func _extract(point handle, string text, c_size limit) as point
+extern "xl_jieba_keywords_free" @no_raise func _freeKeywords(point words)
+extern "xl_jieba_keywords_count" @no_raise func _keywordsCount(point words) as c_size
+extern "xl_jieba_keyword" @no_raise func _keyword(point words, c_size index) as string
+extern "xl_jieba_keyword_weight" @no_raise func _keywordWeight(point words, c_size index) as c_double
+extern "xl_jieba_keyword_count" @no_raise func _keywordCount(point words, c_size index) as c_size
+extern "xl_jieba_keyword_offset" @no_raise func _keywordOffset(point words, c_size index, c_size occurrence) as c_size
+extern "xl_jieba_find" @no_raise func _find(point handle, string word) as c_int
+extern "xl_jieba_insert" @no_raise func _insert(point handle, string word, c_int frequency, string tag) as c_int
+extern "xl_jieba_delete" @no_raise func _delete(point handle, string word, string tag) as c_int
+extern "xl_jieba_load_user_dict" @no_raise func _loadUserDict(point handle, string path) as c_int
+
+func checkedText(string text) as string
+    if string.indexOf(text, "\0", false, string.byteLen(text), 1) >= 0 then
+        throw ValueError "Jieba input contains a NUL byte"
+    end
+    return text
+end
+
+func checkedDictionary(c_int status) as bool
+    if status < 0 then throw RuntimeError "Jieba dictionary operation failed" end
+    return status != 0
+end
 
 export class Token
     string text
     int byteOffset
+    int runeOffset
+    int runeLength
+end
+
+export class TaggedWord
+    string text
+    string tag
+end
+
+export class Keyword
+    string text
+    c_double weight
+    array<int> byteOffsets
+end
+
+func readWords(point words) as array<Token>
+    if words == null then throw RuntimeError "Jieba segmentation failed" end
+    try
+        array<Token> result = []
+        for i in range(int(_count(words)))
+            c_size index = c_size(i)
+            Token item = Token()
+            item.text = _word(words, index)
+            item.byteOffset = int(_offset(words, index))
+            item.runeOffset = int(_runeOffset(words, index))
+            item.runeLength = int(_runeLength(words, index))
+            result.push(item)
+        end
+        return result
+    finally
+        _free(words)
+    end
 end
 
 export class Segmenter
     private point handle
 
     create(string directory)
-        if directory == "" or string.indexOf(directory, "\0") >= 0 then
+        if directory == "" then
             throw ValueError "Invalid Jieba dictionary directory"
         end
-        self.handle = _open(directory)
+        self.handle = _open(checkedText(directory))
         if self.handle == null then throw RuntimeError "Unable to initialize the Jieba dictionaries" end
     end
 
@@ -32,36 +101,97 @@ export class Segmenter
         _close(old)
     end
 
-    private func segment(string text, c_int mode, bool hmm) as array<Token>
+    private func checked() as point
         if self.handle == null then throw RuntimeError "Jieba segmenter is closed" end
-        if string.indexOf(text, "\0") >= 0 then throw ValueError "Jieba input contains a NUL byte" end
-        array<Token> result = []
-        if text == "" then return result end
-        point words = _cut(self.handle, text, mode, c_int(int(hmm)))
-        if words == null then throw RuntimeError "Jieba segmentation failed" end
-        try
-            int number = int(_count(words))
-            for i in range(number)
-                Token item = Token()
-                item.text = _word(words, c_size(i))
-                item.byteOffset = int(_offset(words, c_size(i)))
-                result.push(item)
-            end
-        finally
-            _free(words)
-        end
-        return result
+        return self.handle
     end
 
     func cut(string text, bool hmm=true) as array<Token>
-        return self.segment(text, 0, hmm)
+        return readWords(_cut(self.checked(), checkedText(text), c_int(int(hmm))))
     end
 
     func cutAll(string text) as array<Token>
-        return self.segment(text, 1, false)
+        return readWords(_cutAll(self.checked(), checkedText(text)))
     end
 
     func cutForSearch(string text, bool hmm=true) as array<Token>
-        return self.segment(text, 2, hmm)
+        return readWords(_cutSearch(self.checked(), checkedText(text), c_int(int(hmm))))
+    end
+
+    func cutHMM(string text) as array<Token>
+        return readWords(_cutHmm(self.checked(), checkedText(text)))
+    end
+
+    func cutSmall(string text, int maxWordLength) as array<Token>
+        if maxWordLength < 1 then throw ValueError "Jieba word length must be positive" end
+        return readWords(_cutSmall(self.checked(), checkedText(text), c_size(maxWordLength)))
+    end
+
+    func tag(string text) as array<TaggedWord>
+        point tags = _tag(self.checked(), checkedText(text))
+        if tags == null then throw RuntimeError "Jieba tagging failed" end
+        try
+            array<TaggedWord> result = []
+            for i in range(int(_tagsCount(tags)))
+                TaggedWord item = TaggedWord()
+                item.text = _tagText(tags, c_size(i))
+                item.tag = _tagName(tags, c_size(i))
+                result.push(item)
+            end
+            return result
+        finally
+            _freeTags(tags)
+        end
+    end
+
+    func lookupTag(string text) as string
+        point tag = _lookupTag(self.checked(), checkedText(text))
+        if tag == null then throw RuntimeError "Jieba tag lookup failed" end
+        try
+            return _stringData(tag)
+        finally
+            _freeString(tag)
+        end
+    end
+
+    func extractKeywords(string text, int limit=20) as array<Keyword>
+        if limit < 0 then throw ValueError "Invalid Jieba keyword limit" end
+        point items = _extract(self.checked(), checkedText(text), c_size(limit))
+        if items == null then throw RuntimeError "Jieba keyword extraction failed" end
+        try
+            array<Keyword> result = []
+            for i in range(int(_keywordsCount(items)))
+                c_size index = c_size(i)
+                Keyword word = Keyword()
+                word.text = _keyword(items, index)
+                word.weight = _keywordWeight(items, index)
+                word.byteOffsets = []
+                for occurrence in range(int(_keywordCount(items, index)))
+                    word.byteOffsets.push(int(_keywordOffset(items, index, c_size(occurrence))))
+                end
+                result.push(word)
+            end
+            return result
+        finally
+            _freeKeywords(items)
+        end
+    end
+
+    func find(string word) as bool
+        return checkedDictionary(_find(self.checked(), checkedText(word)))
+    end
+
+    func insertUserWord(string word, int frequency=0, string tag="") as bool
+        if frequency < 0 or frequency > 2147483647 then throw ValueError "Invalid Jieba word frequency" end
+        return checkedDictionary(_insert(self.checked(), checkedText(word), c_int(frequency), checkedText(tag)))
+    end
+
+    func deleteUserWord(string word, string tag="") as bool
+        return checkedDictionary(_delete(self.checked(), checkedText(word), checkedText(tag)))
+    end
+
+    func loadUserDictionary(string path)
+        if path == "" then throw ValueError "Jieba user dictionary path is empty" end
+        checkedDictionary(_loadUserDict(self.checked(), checkedText(path)))
     end
 end

@@ -22,6 +22,30 @@ struct DictionaryError : std::runtime_error {
 #endif
 
 using Words = std::vector<cppjieba::Word>;
+using Tagged = std::vector<std::pair<std::string, std::string>>;
+using Keywords = std::vector<cppjieba::KeywordExtractor::Word>;
+
+template <class Result, class Read>
+static Result *read_result(Read read)
+{
+    try {
+        auto result = std::make_unique<Result>();
+        read(*result);
+        return result.release();
+    } catch (...) {
+        return nullptr;
+    }
+}
+
+template <class Change>
+static int change_dictionary(Change change)
+{
+    try {
+        return change();
+    } catch (...) {
+        return -1;
+    }
+}
 
 XL_EXPORT cppjieba::Jieba *xl_jieba_open(const char *directory)
 {
@@ -37,17 +61,37 @@ XL_EXPORT cppjieba::Jieba *xl_jieba_open(const char *directory)
 
 XL_EXPORT void xl_jieba_close(cppjieba::Jieba *jieba) { delete jieba; }
 
+XL_EXPORT Words *xl_jieba_cut_precise(const cppjieba::Jieba *jieba, const char *text, int hmm)
+{
+    return read_result<Words>([&](Words &words) { jieba->Cut(text, words, hmm != 0); });
+}
+
+XL_EXPORT Words *xl_jieba_cut_all(const cppjieba::Jieba *jieba, const char *text)
+{
+    return read_result<Words>([&](Words &words) { jieba->CutAll(text, words); });
+}
+
+XL_EXPORT Words *xl_jieba_cut_search(const cppjieba::Jieba *jieba, const char *text, int hmm)
+{
+    return read_result<Words>([&](Words &words) { jieba->CutForSearch(text, words, hmm != 0); });
+}
+
+XL_EXPORT Words *xl_jieba_cut_hmm(const cppjieba::Jieba *jieba, const char *text)
+{
+    return read_result<Words>([&](Words &words) { jieba->CutHMM(text, words); });
+}
+
+XL_EXPORT Words *xl_jieba_cut_small(const cppjieba::Jieba *jieba, const char *text, size_t limit)
+{
+    return read_result<Words>([&](Words &words) { jieba->CutSmall(text, words, limit); });
+}
+
+// Preserve the entry point used by standalone programs built with jieba 2.0.
 XL_EXPORT Words *xl_jieba_cut(const cppjieba::Jieba *jieba, const char *text, int mode, int hmm)
 {
-    try {
-        auto words = std::make_unique<Words>();
-        if (mode == 0) jieba->Cut(text, *words, hmm != 0);
-        else if (mode == 1) jieba->CutAll(text, *words);
-        else jieba->CutForSearch(text, *words, hmm != 0);
-        return words.release();
-    } catch (...) {
-        return nullptr;
-    }
+    if (mode == 0) return xl_jieba_cut_precise(jieba, text, hmm);
+    if (mode == 1) return xl_jieba_cut_all(jieba, text);
+    return xl_jieba_cut_search(jieba, text, hmm);
 }
 
 XL_EXPORT void xl_jieba_words_free(Words *words) { delete words; }
@@ -60,4 +104,63 @@ XL_EXPORT const char *xl_jieba_word(const Words *words, size_t index)
 XL_EXPORT size_t xl_jieba_offset(const Words *words, size_t index)
 {
     return (*words)[index].offset;
+}
+
+XL_EXPORT size_t xl_jieba_rune_offset(const Words *words, size_t index) { return (*words)[index].unicode_offset; }
+XL_EXPORT size_t xl_jieba_rune_length(const Words *words, size_t index) { return (*words)[index].unicode_length; }
+
+XL_EXPORT Tagged *xl_jieba_tag(const cppjieba::Jieba *jieba, const char *text)
+{
+    return read_result<Tagged>([&](Tagged &tags) { jieba->Tag(text, tags); });
+}
+
+XL_EXPORT void xl_jieba_tags_free(Tagged *tags) { delete tags; }
+XL_EXPORT size_t xl_jieba_tags_count(const Tagged *tags) { return tags->size(); }
+XL_EXPORT const char *xl_jieba_tag_text(const Tagged *tags, size_t index) { return (*tags)[index].first.c_str(); }
+XL_EXPORT const char *xl_jieba_tag_name(const Tagged *tags, size_t index) { return (*tags)[index].second.c_str(); }
+
+XL_EXPORT std::string *xl_jieba_lookup_tag(const cppjieba::Jieba *jieba, const char *text)
+{
+    return read_result<std::string>([&](std::string &tag) { tag = jieba->LookupTag(text); });
+}
+
+XL_EXPORT const char *xl_jieba_string_data(const std::string *text) { return text->c_str(); }
+XL_EXPORT void xl_jieba_string_free(std::string *text) { delete text; }
+
+XL_EXPORT Keywords *xl_jieba_extract(const cppjieba::Jieba *jieba, const char *text, size_t limit)
+{
+    return read_result<Keywords>([&](Keywords &items) { jieba->extractor.Extract(text, items, limit); });
+}
+
+XL_EXPORT void xl_jieba_keywords_free(Keywords *words) { delete words; }
+XL_EXPORT size_t xl_jieba_keywords_count(const Keywords *words) { return words->size(); }
+XL_EXPORT const char *xl_jieba_keyword(const Keywords *words, size_t index) { return (*words)[index].word.c_str(); }
+XL_EXPORT double xl_jieba_keyword_weight(const Keywords *words, size_t index) { return (*words)[index].weight; }
+XL_EXPORT size_t xl_jieba_keyword_count(const Keywords *words, size_t index) { return (*words)[index].offsets.size(); }
+XL_EXPORT size_t xl_jieba_keyword_offset(const Keywords *words, size_t index, size_t occurrence)
+{
+    return (*words)[index].offsets[occurrence];
+}
+
+XL_EXPORT int xl_jieba_find(cppjieba::Jieba *jieba, const char *word)
+{
+    return change_dictionary([&] { return jieba->Find(word); });
+}
+
+XL_EXPORT int xl_jieba_insert(cppjieba::Jieba *jieba, const char *word, int frequency, const char *tag)
+{
+    return change_dictionary([&] { return jieba->InsertUserWord(word, frequency, tag); });
+}
+
+XL_EXPORT int xl_jieba_delete(cppjieba::Jieba *jieba, const char *word, const char *tag)
+{
+    return change_dictionary([&] { return jieba->DeleteUserWord(word, tag); });
+}
+
+XL_EXPORT int xl_jieba_load_user_dict(cppjieba::Jieba *jieba, const char *path)
+{
+    return change_dictionary([&] {
+        jieba->LoadUserDict(path);
+        return 1;
+    });
 }
