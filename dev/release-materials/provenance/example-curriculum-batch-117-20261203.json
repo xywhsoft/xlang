@@ -1,0 +1,77 @@
+{
+  "schema": "xlang-curriculum-acceptance-summary-1",
+  "originalSchema": 1,
+  "curriculum": "examples/learn",
+  "date": "2026-12-03",
+  "batch": 117,
+  "previousReceipt": "dev/release-materials/provenance/example-curriculum-batch-116-20261203.json",
+  "externalPublishPerformed": false,
+  "qualifiedLessonsRetainedFromPreviousReceipt": {
+    "win_x64": 1498,
+    "linux_x64": 1057
+  },
+  "newLessonsRetested": {
+    "win_x64": 14,
+    "linux_x64": 14
+  },
+  "newWindowsLessons": [],
+  "newPortableLessons": [
+    "extlibs/xui/localization-styles/01_translate_a_builtin_label_id.xl",
+    "extlibs/xui/localization-styles/02_inspect_a_custom_language_pack.xl",
+    "extlibs/xui/localization-styles/03_fall_back_to_a_parent_translation.xl",
+    "extlibs/xui/localization-styles/04_refresh_widget_text_after_switching_language.xl",
+    "extlibs/xui/localization-styles/05_enumerate_entries_with_their_text_ids.xl",
+    "extlibs/xui/localization-styles/06_clear_an_override_and_restore_the_fallback.xl",
+    "extlibs/xui/localization-styles/07_detect_a_change_to_the_active_translation.xl",
+    "extlibs/xui/localization-styles/08_change_one_theme_color.xl",
+    "extlibs/xui/localization-styles/09_check_the_type_of_a_style_property.xl",
+    "extlibs/xui/localization-styles/10_share_a_color_rule_by_widget_type.xl",
+    "extlibs/xui/localization-styles/11_apply_a_class_to_one_instance.xl",
+    "extlibs/xui/localization-styles/12_inherit_a_property_from_a_named_style.xl",
+    "extlibs/xui/localization-styles/13_override_a_class_with_one_inline_value.xl",
+    "extlibs/xui/localization-styles/14_apply_a_class_rule_when_a_widget_is_disabled.xl"
+  ],
+  "newLinuxLessons": [],
+  "linuxRegressionLessons": [],
+  "runnerSourceSha256": "10fe8d5f61c0d8cbe2c45b47d241e865b73b94ca3014577b33c8d61970baec39",
+  "inventorySourceSha256": "93c7db6313929a9fdd48b4c90df998006932a8935e54950db61942d7f7dfa137",
+  "exerciseResults": {
+    "win_x64": {
+      "exercises": 14,
+      "check": {
+        "passed": 14,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 14,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 14,
+        "failed": 0
+      }
+    },
+    "linux_x64": {
+      "exercises": 14,
+      "check": {
+        "passed": 14,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 14,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 14,
+        "failed": 0
+      }
+    }
+  },
+  "originalReport": {
+    "path": "dev/release-materials/provenance/example-curriculum-batch-117-20261203.json",
+    "gitBlob": "07929c1fd8f35ab7a4db1a026d69041679373374",
+    "bytes": 1438117,
+    "sha256": "53214ef68bb7549006d0d3ebbcf2e84fb7fce84014b6f2935bc3c69950a10bd1",
+    "materialsIndex": "dev/release-materials/curriculum-acceptance-materials-index.json"
+  }
+}

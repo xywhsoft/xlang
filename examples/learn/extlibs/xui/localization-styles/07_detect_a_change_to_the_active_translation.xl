@@ -1,0 +1,22 @@
+// xl run examples/learn/extlibs/xui/localization-styles/07_detect_a_change_to_the_active_translation.xl
+// 需要 XUI 3.0.0（ABI 2）。直接检查控件数据，无需桌面和字体。
+// 预期输出 true、初始译文 和 更新译文。
+// 练习：把 edit 改为 false，预期输出 false 和两行 初始译文。
+
+import xui
+from "./fixture.xl" import UiLesson
+
+UiLesson.run(func(xui.Context ui)
+    c_int key = xui.XUI_TR_EDIT_COPY
+    auto language = ui.createLanguage("editor", "编辑器用语")
+    ui.setLanguageText(language, key, "初始译文")
+    ui.setLanguage(language.id)
+    c_uint before = ui.getLanguageRevision()
+    string saved = ui.translate(key) ?? ""
+    bool edit = true
+    if edit then ui.setLanguageText(language, key, "更新译文") end
+    // 修订号用于发现变化，旧的字符串结果仍可读。
+    println(ui.getLanguageRevision() != before)
+    println(saved)
+    println(ui.translate(key) ?? "")
+end)

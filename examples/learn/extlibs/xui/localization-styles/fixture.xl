@@ -1,0 +1,50 @@
+import xui
+from xui import Context, Widget
+
+export typedef LessonBody = func(Context)
+
+export class UiLesson
+    static func run(LessonBody body)
+        auto proxy = xui.createProxy()
+        try
+            auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+            try
+                body(ui)
+            finally
+                ui.close()
+            end
+        finally
+            proxy.close()
+        end
+    end
+
+    static func resolvedColor(Widget widget, string propertyName) as c_uint
+        widget.resolveStyle()
+        auto id, name, flags, kind, integer, number, color, text = widget.getResolvedStyleProperty(propertyName)
+        assert (name ?? "") == propertyName and kind == xui.XUI_STYLE_VALUE_COLOR
+        return color
+    end
+end
+
+// 样式接口按同一下标读取各列。此类型只装配一项颜色属性。
+export class ColorRule
+    array<c_uint> ids
+    array<string?> names
+    array<c_uint> dirtyFlags
+    array<c_int> types
+    array<c_int> integers
+    array<c_float> numbers
+    array<c_uint> colors
+    array<string?> texts
+
+    create(string propertyName, c_uint value)
+        self.ids = [0]
+        self.names = [propertyName]
+        self.dirtyFlags = [0]
+        self.types = [xui.XUI_STYLE_VALUE_COLOR]
+        self.integers = [0]
+        self.numbers = [0]
+        self.colors = [value]
+        self.texts = [null]
+    end
+end

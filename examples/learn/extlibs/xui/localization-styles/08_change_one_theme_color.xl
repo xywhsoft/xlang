@@ -1,0 +1,17 @@
+// xl run examples/learn/extlibs/xui/localization-styles/08_change_one_theme_color.xl
+// 需要 XUI 3.0.0（ABI 2）。直接检查控件数据，无需桌面和字体。
+// 预期输出 true 和 true，分别核对替换的普通状态颜色与保留的背景色。
+// 练习：换一个 normal 值，第一行会变成 false。
+
+import xui
+from "./fixture.xl" import UiLesson
+
+UiLesson.run(func(xui.Context ui)
+    auto text, background, panel, border, accent, selection, normal, hover, active, focus, disabled, padding, spacing, borderWidth = xui.themeDefault()
+    normal = c_uint(0x224466FF)
+    ui.setTheme(text, background, panel, border, accent, selection, normal, hover, active, focus, disabled,
+        padding, spacing, borderWidth)
+    auto actualText, actualBackground, actualPanel, actualBorder, actualAccent, actualSelection, actualNormal, actualHover, actualActive, actualFocus, actualDisabled, actualPadding, actualSpacing, actualBorderWidth, font = ui.getTheme()
+    println(actualNormal == c_uint(0x224466FF))
+    println(actualBackground == background)
+end)

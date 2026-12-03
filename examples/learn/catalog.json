@@ -8631,6 +8631,202 @@
         "graphics": "desktop"
       },
       {
+        "path": "extlibs/xui/localization-styles/01_translate_a_builtin_label_id.xl",
+        "title": "按同一编号读取中英文译文",
+        "stdout": "Copy\n复制\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/localization-styles/02_inspect_a_custom_language_pack.xl",
+        "title": "读取并选择一个自定义语言包",
+        "stdout": "harbor\n港口用语\nfalse\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/localization-styles/03_fall_back_to_a_parent_translation.xl",
+        "title": "沿语言包回退关系查找译文",
+        "stdout": "true\n基础粘贴\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/localization-styles/04_refresh_widget_text_after_switching_language.xl",
+        "title": "切换语言后刷新控件文字",
+        "stdout": "Copy\n复制\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/localization-styles/05_enumerate_entries_with_their_text_ids.xl",
+        "title": "枚举语言包的文本编号和译文",
+        "stdout": "4:复制选段\n5:粘贴内容\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/localization-styles/06_clear_an_override_and_restore_the_fallback.xl",
+        "title": "清除覆盖并恢复回退语言",
+        "stdout": "项目复制\nCopy\ntrue\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/localization-styles/07_detect_a_change_to_the_active_translation.xl",
+        "title": "观察修订变化和保存的译文",
+        "stdout": "true\n初始译文\n更新译文\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/localization-styles/08_change_one_theme_color.xl",
+        "title": "只改默认主题中的普通状态颜色",
+        "stdout": "true\ntrue\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/localization-styles/09_check_the_type_of_a_style_property.xl",
+        "title": "核对样式属性的名称和值类型",
+        "stdout": "button.normal_color\ntrue\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/localization-styles/10_share_a_color_rule_by_widget_type.xl",
+        "title": "让同类型按钮读取共享颜色",
+        "stdout": "true\ntrue\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/localization-styles/11_apply_a_class_to_one_instance.xl",
+        "title": "把样式类应用到一只按钮",
+        "stdout": "true\ntrue\ntrue\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/localization-styles/12_inherit_a_property_from_a_named_style.xl",
+        "title": "从父级命名样式继承颜色",
+        "stdout": "true\ntrue\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/localization-styles/13_override_a_class_with_one_inline_value.xl",
+        "title": "让内联样式覆盖一项类属性",
+        "stdout": "true\ntrue\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/localization-styles/14_apply_a_class_rule_when_a_widget_is_disabled.xl",
+        "title": "为禁用状态解析额外的类规则",
+        "stdout": "true\ntrue\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
         "path": "extlibs/xui/command-controls/01_keep_a_menu_command_id_separate_from_its_label.xl",
         "title": "为菜单文字保留独立的命令编号",
         "stdout": "打开\nCtrl+O\n240\n",

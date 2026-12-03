@@ -1,0 +1,15 @@
+// xl run examples/learn/extlibs/xui/localization-styles/01_translate_a_builtin_label_id.xl
+// 需要 XUI 3.0.0（ABI 2）。直接检查控件数据，无需桌面和字体。
+// 预期输出 Copy 和 复制。
+// 练习：把第二次语言选择也改成英文，预期两行都是 Copy。
+
+import xui
+from "./fixture.xl" import UiLesson
+
+UiLesson.run(func(xui.Context ui)
+    c_int key = xui.XUI_TR_EDIT_COPY
+    ui.setLanguage(xui.XUI_LANGUAGE_EN)
+    println(ui.translate(key) ?? "")
+    ui.setLanguage(xui.XUI_LANGUAGE_ZH)
+    println(ui.translate(key) ?? "")
+end)

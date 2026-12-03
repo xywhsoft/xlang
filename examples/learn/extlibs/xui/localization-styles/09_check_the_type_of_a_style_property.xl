@@ -1,0 +1,17 @@
+// xl run examples/learn/extlibs/xui/localization-styles/09_check_the_type_of_a_style_property.xl
+// 需要 XUI 3.0.0（ABI 2）。直接检查控件数据，无需桌面和字体。
+// 预期输出 button.normal_color 和 true，表示描述符标明这是颜色。
+// 练习：改查 button.hover_color，第一行随之改变。
+
+import xui
+from "./fixture.xl" import UiLesson
+
+UiLesson.run(func(xui.Context ui)
+    // 先取得按钮类型，使上下文注册该类型的样式属性。
+    assert ui.buttonType() != null
+    c_uint propertyId = ui.styleFindProperty("button.normal_color")
+    assert propertyId != 0
+    auto id, name, kind, dirtyFlags, flags, defaultKind, integer, number, color, text = ui.styleGetPropertyInfo(propertyId)
+    println(name ?? "")
+    println(kind == xui.XUI_STYLE_VALUE_COLOR)
+end)

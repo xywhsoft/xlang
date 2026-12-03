@@ -1,0 +1,19 @@
+// xl run examples/learn/extlibs/xui/localization-styles/10_share_a_color_rule_by_widget_type.xl
+// 需要 XUI 3.0.0（ABI 2）。直接检查控件数据，无需桌面和字体。
+// 预期输出 true 和 true，表示两只按钮都匹配类型规则。
+// 练习：更改 base 构造时的颜色，预期两行变成 false。
+
+import xui
+from xui import WidgetType
+from "./fixture.xl" import UiLesson, ColorRule
+
+UiLesson.run(func(xui.Context ui)
+    auto kind = ui.buttonType() as WidgetType
+    ColorRule base = ColorRule("button.normal_color", 0x112233FF)
+    ui.styleSetType(kind, null, base.ids, base.names, base.dirtyFlags, base.types,
+        base.integers, base.numbers, base.colors, base.texts)
+    auto first = ui.buttonNative()
+    auto second = ui.buttonNative()
+    println(UiLesson.resolvedColor(first, "button.normal_color") == c_uint(0x112233FF))
+    println(UiLesson.resolvedColor(second, "button.normal_color") == c_uint(0x112233FF))
+end)

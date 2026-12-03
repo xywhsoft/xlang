@@ -1,0 +1,22 @@
+// xl run examples/learn/extlibs/xui/localization-styles/14_apply_a_class_rule_when_a_widget_is_disabled.xl
+// 需要 XUI 3.0.0（ABI 2）。直接检查控件数据，无需桌面和字体。
+// 预期输出 true 和 true，分别检查启用和禁用时解析出的颜色。
+// 练习：把 disable 改为 false，预期第二行变成 false。
+
+import xui
+from "./fixture.xl" import UiLesson, ColorRule
+
+UiLesson.run(func(xui.Context ui)
+    ColorRule normal = ColorRule("button.normal_color", 0x446677FF)
+    ui.styleSetClass("priority", null, normal.ids, normal.names, normal.dirtyFlags, normal.types,
+        normal.integers, normal.numbers, normal.colors, normal.texts)
+    ColorRule inactive = ColorRule("button.normal_color", 0x662244FF)
+    ui.styleSetStateClass("priority", c_uint(xui.XUI_WIDGET_STATE_DISABLED), inactive.ids, inactive.names, inactive.dirtyFlags, inactive.types,
+        inactive.integers, inactive.numbers, inactive.colors, inactive.texts)
+    auto item = ui.buttonNative()
+    item.addStyleClass("priority")
+    println(UiLesson.resolvedColor(item, "button.normal_color") == c_uint(0x446677FF))
+    bool disable = true
+    if disable then assert item.setEnabled(0) == xui.XUI_OK end
+    println(UiLesson.resolvedColor(item, "button.normal_color") == c_uint(0x662244FF))
+end)

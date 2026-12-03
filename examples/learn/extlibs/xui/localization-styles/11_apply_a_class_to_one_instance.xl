@@ -1,0 +1,25 @@
+// xl run examples/learn/extlibs/xui/localization-styles/11_apply_a_class_to_one_instance.xl
+// 需要 XUI 3.0.0（ABI 2）。直接检查控件数据，无需桌面和字体。
+// 预期输出 true、true 和 true，依次检查普通实例、带类实例和移除类后的回退。
+// 练习：把 attach 改为 false，预期第二行变成 false。
+
+import xui
+from xui import WidgetType
+from "./fixture.xl" import UiLesson, ColorRule
+
+UiLesson.run(func(xui.Context ui)
+    ColorRule base = ColorRule("button.normal_color", 0x112233FF)
+    ui.styleSetType(ui.buttonType() as WidgetType, null, base.ids, base.names, base.dirtyFlags, base.types,
+        base.integers, base.numbers, base.colors, base.texts)
+    ColorRule highlighted = ColorRule("button.normal_color", 0x446677FF)
+    ui.styleSetClass("highlighted", null, highlighted.ids, highlighted.names, highlighted.dirtyFlags, highlighted.types,
+        highlighted.integers, highlighted.numbers, highlighted.colors, highlighted.texts)
+    auto ordinary = ui.buttonNative()
+    auto featured = ui.buttonNative()
+    bool attach = true
+    if attach then featured.addStyleClass("highlighted") end
+    println(UiLesson.resolvedColor(ordinary, "button.normal_color") == c_uint(0x112233FF))
+    println(UiLesson.resolvedColor(featured, "button.normal_color") == c_uint(0x446677FF))
+    if attach then featured.removeStyleClass("highlighted") end
+    println(UiLesson.resolvedColor(featured, "button.normal_color") == c_uint(0x112233FF))
+end)

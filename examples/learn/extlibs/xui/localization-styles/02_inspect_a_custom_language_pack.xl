@@ -1,0 +1,18 @@
+// xl run examples/learn/extlibs/xui/localization-styles/02_inspect_a_custom_language_pack.xl
+// 需要 XUI 3.0.0（ABI 2）。直接检查控件数据，无需桌面和字体。
+// 预期输出 harbor、港口用语和 false。
+// 练习：将 activate 改为 true，预期最后一行变成 true。
+
+import xui
+from "./fixture.xl" import UiLesson
+
+UiLesson.run(func(xui.Context ui)
+    ui.setLanguage(xui.XUI_LANGUAGE_EN)
+    auto language = ui.createLanguage("harbor", "港口用语")
+    println(language.code)
+    println(language.name)
+    bool activate = false
+    if activate then ui.setLanguage(language.id) end
+    // 注册语言包后可另行选择它。
+    println(ui.getLanguage() == language.id)
+end)

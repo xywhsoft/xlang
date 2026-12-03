@@ -1,0 +1,19 @@
+// xl run examples/learn/extlibs/xui/localization-styles/04_refresh_widget_text_after_switching_language.xl
+// 需要 XUI 3.0.0（ABI 2）。直接检查控件数据，无需桌面和字体。
+// 预期输出 Copy 和 复制。
+// 练习：把 refresh 改为 false，预期第二行仍为 Copy。
+
+import xui
+from "./fixture.xl" import UiLesson
+
+UiLesson.run(func(xui.Context ui)
+    auto label = ui.labelNative()
+    c_int key = xui.XUI_TR_EDIT_COPY
+    ui.setLanguage(xui.XUI_LANGUAGE_EN)
+    label.setText(ui.translate(key) ?? "")
+    println(label.getText() ?? "")
+    ui.setLanguage(xui.XUI_LANGUAGE_ZH)
+    bool refresh = true
+    if refresh then label.setText(ui.translate(key) ?? "") end
+    println(label.getText() ?? "")
+end)

@@ -1,0 +1,20 @@
+// xl run examples/learn/extlibs/xui/localization-styles/12_inherit_a_property_from_a_named_style.xl
+// 需要 XUI 3.0.0（ABI 2）。直接检查控件数据，无需桌面和字体。
+// 预期输出 true 和 true，分别检查父样式的普通颜色和子样式的悬停颜色。
+// 练习：换一个子样式颜色，预期第二行变成 false。
+
+import xui
+from "./fixture.xl" import UiLesson, ColorRule
+
+UiLesson.run(func(xui.Context ui)
+    ColorRule base = ColorRule("button.normal_color", 0x112233FF)
+    ui.styleSetNamed("base-button", null, base.ids, base.names, base.dirtyFlags, base.types,
+        base.integers, base.numbers, base.colors, base.texts)
+    ColorRule hover = ColorRule("button.hover_color", 0x446677FF)
+    ui.styleSetNamed("notice-button", "base-button", hover.ids, hover.names, hover.dirtyFlags, hover.types,
+        hover.integers, hover.numbers, hover.colors, hover.texts)
+    auto button = ui.buttonNative()
+    button.setStyleName("notice-button")
+    println(UiLesson.resolvedColor(button, "button.normal_color") == c_uint(0x112233FF))
+    println(UiLesson.resolvedColor(button, "button.hover_color") == c_uint(0x446677FF))
+end)

@@ -1,0 +1,18 @@
+// xl run examples/learn/extlibs/xui/localization-styles/03_fall_back_to_a_parent_translation.xl
+// 需要 XUI 3.0.0（ABI 2）。直接检查控件数据，无需桌面和字体。
+// 预期输出 true 和 基础粘贴。
+// 练习：把父包中的译文改为 粘贴到此处，预期第二行随之改变。
+
+import xui
+from "./fixture.xl" import UiLesson
+
+UiLesson.run(func(xui.Context ui)
+    c_int key = xui.XUI_TR_EDIT_PASTE
+    auto base = ui.createLanguage("base", "基础语言")
+    ui.setLanguageText(base, key, "基础粘贴")
+    auto regional = ui.createLanguage("regional", "地区用语", base.id)
+    ui.setLanguage(regional.id)
+    // text 查询当前包直接存放的条目，translate 从选中语言开始翻译。
+    println(regional.text(key) == null)
+    println(ui.translate(key) ?? "")
+end)

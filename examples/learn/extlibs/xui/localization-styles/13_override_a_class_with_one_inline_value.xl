@@ -1,0 +1,23 @@
+// xl run examples/learn/extlibs/xui/localization-styles/13_override_a_class_with_one_inline_value.xl
+// 需要 XUI 3.0.0（ABI 2）。直接检查控件数据，无需桌面和字体。
+// 预期输出 true 和 true，先核对样式类，再核对实例的内联覆盖。
+// 练习：把 applyInline 改为 false，预期第二行变成 false。
+
+import xui
+from "./fixture.xl" import UiLesson, ColorRule
+
+UiLesson.run(func(xui.Context ui)
+    ColorRule branded = ColorRule("button.normal_color", 0x446677FF)
+    ui.styleSetClass("brand", null, branded.ids, branded.names, branded.dirtyFlags, branded.types,
+        branded.integers, branded.numbers, branded.colors, branded.texts)
+    auto item = ui.buttonNative()
+    item.addStyleClass("brand")
+    println(UiLesson.resolvedColor(item, "button.normal_color") == c_uint(0x446677FF))
+    bool applyInline = true
+    if applyInline then
+        ColorRule oneOff = ColorRule("button.normal_color", 0x662244FF)
+        item.setInlineStyle(oneOff.ids, oneOff.names, oneOff.dirtyFlags, oneOff.types,
+            oneOff.integers, oneOff.numbers, oneOff.colors, oneOff.texts)
+    end
+    println(UiLesson.resolvedColor(item, "button.normal_color") == c_uint(0x662244FF))
+end)

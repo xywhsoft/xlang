@@ -1,0 +1,18 @@
+// xl run examples/learn/extlibs/xui/localization-styles/06_clear_an_override_and_restore_the_fallback.xl
+// 需要 XUI 3.0.0（ABI 2）。直接检查控件数据，无需桌面和字体。
+// 预期输出 项目复制、Copy 和 true。
+// 练习：把新语言的回退设置为 xui.XUI_LANGUAGE_ZH，预期第二行变成 复制。
+
+import xui
+from "./fixture.xl" import UiLesson
+
+UiLesson.run(func(xui.Context ui)
+    c_int key = xui.XUI_TR_EDIT_COPY
+    auto language = ui.createLanguage("project", "项目用语", xui.XUI_LANGUAGE_EN)
+    ui.setLanguageText(language, key, "项目复制")
+    ui.setLanguage(language.id)
+    println(ui.translate(key) ?? "")
+    ui.clearLanguageText(language, key)
+    println(ui.translate(key) ?? "")
+    println(language.text(key) == null)
+end)

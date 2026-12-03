@@ -45,6 +45,16 @@
 | `poll_event.xl` | [读取并派发一条视口事件](command-controls/13_poll_one_viewport_event_before_dispatching_it.xl) | 原版在访问回调中识别视口事件。 |
 | `event_diagnostics.xl` | [保存一条命令事件的诊断](command-controls/14_capture_a_trace_for_one_routed_command.xl) | 原版把原始诊断正文打印到终端。 |
 
+## 本地化、主题与样式
+
+| 原版脚本 | 逐课入口 | 深入练习 |
+| --- | --- | --- |
+| `localization.xl` | [查找内置译文](localization-styles/01_translate_a_builtin_label_id.xl)、[刷新标签](localization-styles/04_refresh_widget_text_after_switching_language.xl) | 原版选择自定义语言包并把实际译文放进窗口。 |
+| `localization_entries.xl` | [检查自定义语言包](localization-styles/02_inspect_a_custom_language_pack.xl)、[枚举文本编号](localization-styles/05_enumerate_entries_with_their_text_ids.xl) | 原版从终端读出复制和粘贴的自定义译文。 |
+| `theme.xl` | [改动一项主题色](localization-styles/08_change_one_theme_color.xl)、[按状态应用样式](localization-styles/14_apply_a_class_rule_when_a_widget_is_disabled.xl) | 原版保留默认主题的其余值，并让读者依次悬停和按下按钮。 |
+| `style_rules.xl` | [应用样式类](localization-styles/11_apply_a_class_to_one_instance.xl)、[对照内联覆盖](localization-styles/13_override_a_class_with_one_inline_value.xl) | 原版在同一窗口对照普通实例与添加样式类的实例。 |
+| `widget_type_style.xl` | [核对属性描述符](localization-styles/09_check_the_type_of_a_style_property.xl)、[用类型共享规则](localization-styles/10_share_a_color_rule_by_widget_type.xl) | 原版显示两只按钮共用的类型样式。 |
+
 ## 选择、导航与可访问性
 
 | 原版脚本 | 逐课入口 | 深入练习 |

@@ -1,0 +1,17 @@
+// xl run examples/learn/extlibs/xui/localization-styles/05_enumerate_entries_with_their_text_ids.xl
+// 需要 XUI 3.0.0（ABI 2）。直接检查控件数据，无需桌面和字体。
+// 预期输出 4:复制选段 和 5:粘贴内容。
+// 练习：把粘贴条目改为 从剪贴板粘贴，预期第二行更新。
+
+import xui
+from "./fixture.xl" import UiLesson
+
+UiLesson.run(func(xui.Context ui)
+    auto language = ui.createLanguage("lesson", "编辑器用语")
+    ui.setLanguageText(language, xui.XUI_TR_EDIT_COPY, "复制选段")
+    ui.setLanguageText(language, xui.XUI_TR_EDIT_PASTE, "粘贴内容")
+    for position in range(int(language.textCount))
+        auto key, value = language.textAt(uint64(position))
+        if value != null then println(string(int(key)) + ":" + (value as string)) end
+    end
+end)
