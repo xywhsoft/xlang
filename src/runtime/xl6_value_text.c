@@ -22,21 +22,21 @@ static bool render(const xvalue* value, TextSink sink, void* output,
     case XVALUE_INT: {
         int64_t item;
         if (!xrtValueGetInt(value, &item) ||
-            !xrtIntFormatTo(item, xrtStrView(""), buffer, sizeof(buffer), &size))
+            !xrtIntWrite(item, 10u, buffer, sizeof(buffer), &size, 0))
             return false;
         return sink((xstrview){buffer, size}, output);
     }
     case XVALUE_UINT: {
         uint64_t item;
         if (!xrtValueGetUInt(value, &item) ||
-            !xrtUIntFormatTo(item, xrtStrView(""), buffer, sizeof(buffer), &size))
+            !xrtUIntWrite(item, 10u, buffer, sizeof(buffer), &size, 0))
             return false;
         return sink((xstrview){buffer, size}, output);
     }
     case XVALUE_FLOAT: {
         double item;
         if (!xrtValueGetFloat(value, &item) ||
-            !xrtNumFormatTo(item, xrtStrView(""), buffer, sizeof(buffer), &size))
+            !xrtNumWrite(item, buffer, sizeof(buffer), &size, 0))
             return false;
         return sink((xstrview){buffer, size}, output);
     }

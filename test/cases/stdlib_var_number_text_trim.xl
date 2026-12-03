@@ -1,0 +1,6 @@
+var signed = -9223372036854775807 - 1
+var wide = uint64(18446744073709551615)
+var negativeZero = -0.0
+var integerFloat = 2.0
+println(signed, wide, negativeZero, integerFloat)
+writeln(f"{signed}/{wide}/{negativeZero}/{integerFloat}")

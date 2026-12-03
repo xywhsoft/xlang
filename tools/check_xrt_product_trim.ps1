@@ -49,6 +49,13 @@ $cases = @(
         ExpectedOutput = "true false`ntrue false`n"
     },
     @{
+        Name = "var_number_text"
+        Source = "test\cases\stdlib_var_number_text_trim.xl"
+        Required = @("XRT_MODULE_VALUE", "XRT_MODULE_XLON_WRITE")
+        Forbidden = @("XRT_MODULE_NUMBER_FORMAT")
+        ExpectedOutput = "-9223372036854775808 18446744073709551615 -0.0 2.0`n-9223372036854775808/18446744073709551615/-0.0/2.0`n"
+    },
+    @{
         Name = "print_native_scalars"
         Source = "test\cases\stdlib_print_native_scalars_trim.xl"
         Required = @("XRT_MODULE_CONSOLE", "XRT_MODULE_NUMBER_INTEGER", "XRT_MODULE_NUMBER_FLOAT")
