@@ -166,6 +166,13 @@ $cases = @(
         ExpectedOutput = "encoding detect`n"
     },
     @{
+        Name = "encoding_span"
+        Source = "test\cases\stdlib_encoding_span_trim.xl"
+        Required = @("XRT_MODULE_CHARSET")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_TYPED_")
+        ExpectedOutput = "encoding span`n"
+    },
+    @{
         Name = "unicode_repair_text"
         Source = "test\cases\stdlib_unicode_repair_trim.xl"
         Required = @("XRT_MODULE_CHARSET")

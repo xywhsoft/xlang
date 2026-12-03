@@ -61,7 +61,7 @@ static int xl6IrCgenEmitRuntimeSupport(
         if ( needs->needsStringContainsOperation )
             xl6OutputPuts("extern bool xrtStrContains(xlir_string_view, xlir_string_view);\n", out);
     }
-    if ( needs->needsStringScalarRuntime || needs->needsBytesRuntime )
+    if ( needs->needsStringScalarRuntime || needs->needsBytesRuntime || needs->needsSequenceIndexRuntime )
         xl6OutputPuts(
             "#include <string.h>\n"
             "static bool xlir_sequence_index(size_t length, int64_t index, size_t* resolved)\n"

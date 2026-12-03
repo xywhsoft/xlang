@@ -18,6 +18,7 @@ XL6_IR_CGEN_NEED(int, needsStringUtf8CountOperation, UNICODE_TEXT)
 XL6_IR_CGEN_NEED(int, needsStringUtf8AtOperation, UNICODE_TEXT)
 /* Closed primitive helpers selected only by explicit XLIR RuntimeOps. */
 XL6_IR_CGEN_NEED(int, needsStringScalarRuntime, UNICODE_TEXT)
+XL6_IR_CGEN_NEED(int, needsSequenceIndexRuntime, NONE)
 XL6_IR_CGEN_NEED(int, needsBytesRuntime, VALUE)
 XL6_IR_CGEN_NEED(int, needsBoolToStringRuntime, STRING)
 XL6_IR_CGEN_NEED(int, needsI64ToStringRuntime, NUMBER_INTEGER)

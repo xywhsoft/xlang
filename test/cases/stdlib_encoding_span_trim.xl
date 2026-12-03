@@ -1,0 +1,19 @@
+extern "xrtMalloc" @no_raise func allocate(c_size size) as point
+extern "xrtFree" @no_raise func drop(point data)
+extern "memset" @no_raise func fill(point data, c_int value, c_size size) as point
+
+func check()
+    point data = allocate(c_size(2))
+    assert data != null
+    fill(data, c_int(65), c_size(2))
+    cbytes input = cbytes.take(data, 2, drop)
+    assert encoding.decode(input, encoding.utf8) == "AA"
+    assert encoding.bom(input) == 0 and encoding.bomSize(input) == 0
+    assert unicode.repair("A你", 2) == "A\uFFFD"
+    assert input[-1] == uint8(65)
+    input[1] = 66
+    assert input[1] == uint8(66)
+end
+
+check()
+writeln("encoding span")

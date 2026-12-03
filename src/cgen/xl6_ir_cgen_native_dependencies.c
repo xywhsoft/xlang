@@ -9,6 +9,49 @@ static int xl6IrCgenVisitValueGraphProviders(unsigned providers,int projection,
         (!(providers&XL6_IR_GRAPH_SET_V1) || visitor(context,"xl6SetGraphProviderV1")) &&
         (!(providers&XL6_IR_GRAPH_DICT_V1) || visitor(context,"xl6DictGraphProviderV1"));
 }
+static void xl6IrCgenAnalyzeCOwnedUse(const XL6_IrModule* module,
+    const XL6_IrInstruction* instruction, XL6_IrCgenNeeds* needs)
+{
+    XL6_IrRuntimeOp op=instruction->runtimeOp;
+    switch (op) {
+    case XL6_IR_RUNTIME_CSTRING_AT:
+    case XL6_IR_RUNTIME_CSTRING_SET_COPY:
+        needs->needsStringScalarRuntime=1;
+        break;
+    case XL6_IR_RUNTIME_CSTRING_LENGTH:
+        needs->needsStringUtf8CountOperation=1;
+        needs->needsStringViews=1;
+        break;
+    case XL6_IR_RUNTIME_CBYTES_AT:
+    case XL6_IR_RUNTIME_CBYTES_SET_COPY:
+        needs->needsSequenceIndexRuntime=1;
+        break;
+    case XL6_IR_RUNTIME_CSTRING_BOX:
+    case XL6_IR_RUNTIME_CBYTES_COPY:
+    case XL6_IR_RUNTIME_CBYTES_FROM_BYTES:
+        needs->needsXValueRuntime=1;
+        break;
+    case XL6_IR_RUNTIME_C_BORROW_VIEW:
+    case XL6_IR_RUNTIME_CBYTES_CONCAT:
+    case XL6_IR_RUNTIME_C_COMPARE_EQ:
+    case XL6_IR_RUNTIME_C_COMPARE_NE:
+    case XL6_IR_RUNTIME_C_COMPARE_LT:
+    case XL6_IR_RUNTIME_C_COMPARE_LE:
+    case XL6_IR_RUNTIME_C_COMPARE_GT:
+    case XL6_IR_RUNTIME_C_COMPARE_GE:
+        for (size_t i=0;i<instruction->operandCount;++i) {
+            const XL6_IrInstruction* value=xl6IrCgenValueDefinition(module,
+                module->operands[instruction->firstOperand+i],NULL);
+            const XL6_IrType* type=value ? xl6IrTypeGet(&module->types,value->type) : NULL;
+            if (type && type->cAbi==XL6_IR_C_ABI_MANAGED_BYTES)
+                needs->needsXValueRuntime=1;
+        }
+        break;
+    default:
+        break;
+    }
+}
+
 static int xl6IrCgenBuildNeeds(const XL6_IrModule* module, XL6_IrCgenNeeds* needs,
     XL6_DiagList* diags, const XL6_IrCgenOptions* options)
 {
@@ -22,6 +65,8 @@ static int xl6IrCgenBuildNeeds(const XL6_IrModule* module, XL6_IrCgenNeeds* need
         const XL6_IrInstruction* instruction=&module->instructions[i];
         if(!xl6IrCgenInstructionIsReachable(module,i))continue;
         if(xl6IrTypeIsCOwned(xl6IrTypeGet(&module->types,instruction->type)))needs->needsCOwnedRuntime=1;
+        if (instruction->kind==XL6_IR_INSTR_RUNTIME_CALL && xl6IrCOwnedRuntimeOpIs(instruction->runtimeOp))
+            xl6IrCgenAnalyzeCOwnedUse(module,instruction,needs);
         if (instruction->runtimeOp == XL6_IR_RUNTIME_C_PRINT || instruction->runtimeOp == XL6_IR_RUNTIME_C_PRINTLN) {
             needs->needsCOwnedPrintRuntime |= 1u << XL6_IR_PRINT_TEXT;
             for (size_t p = 0; p < instruction->operandCount; ++p)
@@ -57,11 +102,7 @@ static int xl6IrCgenBuildNeeds(const XL6_IrModule* module, XL6_IrCgenNeeds* need
     for (size_t i=0;i<module->exportCount;++i)
         if (module->exports[i].resultBridgeAbi==XL6_IR_EXPORT_RESULT_C_OWNED_COPY)
             needs->needsCOwnedRuntime=1;
-    if(needs->needsCOwnedRuntime) {
-        needs->needsStringRuntime=1;
-        needs->needsStringScalarRuntime=1;
-        needs->needsBytesRuntime=1;
-    }
+    if (needs->needsCOwnedRuntime) needs->needsStringRuntime=1;
     /* The shared union boxer binds a nominal identity even in a read-only
      * consumer. Close its helper dependency once, not via incidental channel
      * construction or a library-specific call-site exception. */
