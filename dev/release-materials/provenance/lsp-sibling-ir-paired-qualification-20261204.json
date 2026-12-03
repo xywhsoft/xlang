@@ -122,6 +122,23 @@
         1431.6524,
         990.5895
       ]
+    },
+    "functional": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0223-pair-new-release-ide-20261204\\functional\\qualification.json",
+      "sha256": "14ab9feb03b73e58916ed9cb94bbf5fae8a74411a854e2c0daec64a77df49c1e",
+      "bytes": 3093,
+      "status": "functional-results-passed"
+    },
+    "candidateReport": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0223-pair-new-release-ide-20261204\\candidate-correctness.json",
+      "sha256": "f98ba18924f46545ad584762da2fd22a8fdec24d01ce4833af1fda78d29cfd6f",
+      "bytes": 2639
+    },
+    "readiness": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0223-pair-new-release-ide-20261204\\readiness.json",
+      "sha256": "63ffc5e4b48996a1c25198decd4dbc649af46257c68b3be7e263599f81d61509",
+      "bytes": 2818,
+      "status": "performance-pending"
     }
   },
   "linux": {
@@ -159,6 +176,11 @@
       "sha256": "02f7c7437dd8af396bd2e8933101814c5150d47621c224c90abbfe904c6d7180",
       "bytes": 2868,
       "status": "translation-unit-compiled"
+    },
+    "fullSdkInputs": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0223-xge-inlay-rebase-20261204\\full-sdk-prepared.json",
+      "sha256": "dc1f77a448569a252c740338fa0d820f53300a5e4100882f6d113c0b03a221ed",
+      "bytes": 1476
     },
     "relinkedSdkAndIdeIntegrationPending": true
   }
