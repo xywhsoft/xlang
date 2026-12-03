@@ -44,8 +44,8 @@ static void xlsIrInputBuilderClear(xls_ir_input_builder* builder)
 static void xlsIrInputObserve(void* user,XL6_SymbolId native,uint64_t identity)
 {
     xls_ir_input_builder* builder=user;if(!builder->okay)return;
-    /* xlsEntityFind rejects native0 before consulting a view. The encoder
-     * still executed that original lookup;no zero-row metadata is needed. */
+    /* Native ID zero carries no dependency. Keep the observer defensive
+     * when it is called independently of the key traversal. */
     if(!native){if(identity)builder->okay=0;return;}
     xbytesview key={(const unsigned char*)&native,sizeof(native)};
     const size_t* old=xrtMapGet(&builder->seen,key);
@@ -123,7 +123,7 @@ static int xlsIrInputKeyBegin(xls_ir_input_key* state,xls_ir_memo_build* build,
         state->builder.okay=xrtMapInit(&state->builder.seen,sizeof(size_t)) &&
             xrtArrayInit(&state->builder.entities,sizeof(xls_ir_entity_projection));
     }
-    if(state->builder.okay)return xlsFrontendIrAstKeyEntitiesObserved(key,source,symbols,
+    if(state->builder.okay)return xlsFrontendIrAstKeyEntityDependencies(key,source,symbols,
         build->memo->entities,xlsIrInputObserve,&state->builder);
     return xlsFrontendIrAstKeyEntities(key,source,symbols,build->memo->entities);
 }

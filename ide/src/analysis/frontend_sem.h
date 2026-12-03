@@ -48,6 +48,11 @@ typedef void (*xls_ir_key_entity_observer)(void*,XL6_SymbolId,uint64_t);
 int xlsFrontendIrAstKeyEntitiesObserved(xstrbuf*,const XL6_AstNode*,
     const xls_lexical_symbols*,const struct xls_entity_view*,
     xls_ir_key_entity_observer,void*);
+/* Reports each nonzero dependency at least once, including failed lookups.
+ * The key still contains the result of every projection. */
+int xlsFrontendIrAstKeyEntityDependencies(xstrbuf*,const XL6_AstNode*,
+    const xls_lexical_symbols*,const struct xls_entity_view*,
+    xls_ir_key_entity_observer,void*);
 /* Opt-in exact final typed-output receipts AFTER every original native phase.
  * The local quota only shrinks the existing aggregate semantic memo quota.
  * Failure/OOM/budget decline never changes source diagnostics or checking. */

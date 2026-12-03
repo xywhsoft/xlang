@@ -1,0 +1,197 @@
+{
+  "status": "component-verified",
+  "scope": "Cache hits and misses within one function key against an immutable entity view. The dependency-only encoder reports each distinct nonzero lookup and retains byte-exact keys and dependency order.",
+  "phaseWindows": {
+    "trace": {
+      "path": "E:/codex-test-materials/xlang-lsp-0200-ir-entity-projections-20261203/windows-phase-results/result.json",
+      "sha256": "f78116a8efb54a2c057f837d3fb7b91b42a1dd7fb0a3dc7fbc84017235ba4cc5"
+    },
+    "firstDeclaration": {
+      "control": {
+        "irMs": 158.499,
+        "irCycles": 539403287.0,
+        "wireMs": 415.421,
+        "nodes": 97840,
+        "samples": 6
+      },
+      "candidate": {
+        "irMs": 154.162,
+        "irCycles": 519572287.5,
+        "wireMs": 429.763,
+        "nodes": 97840,
+        "samples": 6
+      }
+    }
+  },
+  "platforms": {
+    "win_x64": {
+      "build": {
+        "path": "E:/codex-test-materials/xlang-lsp-0200-ir-entity-projections-20261203/windows-build.json",
+        "sha256": "eab0719e48cb9c153fa82a1717f3e29d46708e670ec2ce2cc36861c32653085b"
+      },
+      "candidateSha256": "e5044d2ec622e41e6788e78763de87fefb4a4626f43819bfca238435c6660f89",
+      "isolatedKeyEncoding": {
+        "receipt": {
+          "path": "E:/codex-test-materials/xlang-lsp-0200-ir-entity-projections-20261203/windows-keys.json",
+          "sha256": "a43151905c4b8eb502dd41e7c5eb277b5f3325f8a15d87852fea07a109e83e08"
+        },
+        "keysPerSample": 2048,
+        "samplesPerVariant": 20,
+        "completeKeyAndDependenciesSha256": "46e0bdcc6efefb42b02064aa401681e217fc6de7fc95c04fe451e11511d3bcbb",
+        "median": {
+          "baseline": {
+            "ms": 96.01650000000001,
+            "encodedBytes": 31071376.0,
+            "callbacks": 2547712.0
+          },
+          "candidate": {
+            "ms": 86.67885,
+            "encodedBytes": 31071376.0,
+            "callbacks": 8192.0
+          }
+        }
+      },
+      "endToEnd": {
+        "receipt": {
+          "path": "E:/codex-test-materials/xlang-lsp-0200-ir-entity-projections-20261203/windows-timing/result.json",
+          "sha256": "19222367c60c0076840f874ae49d5420fe6ccfd80a88368c87e009128e313ea8"
+        },
+        "queries": 144,
+        "cleanProcesses": 36,
+        "medianWireMs": {
+          "512-single-declaration": {
+            "control": {
+              "cold": 1122.749,
+              "first": 547.666,
+              "fourth": 249.469
+            },
+            "candidate": {
+              "cold": 1189.109,
+              "first": 548.033,
+              "fourth": 263.255
+            }
+          },
+          "512-imported-literal": {
+            "control": {
+              "cold": 1129.409,
+              "first": 262.555,
+              "fourth": 238.545
+            },
+            "candidate": {
+              "cold": 1127.601,
+              "first": 241.334,
+              "fourth": 244.819
+            }
+          },
+          "32-single-literal": {
+            "control": {
+              "cold": 49.918,
+              "first": 10.658,
+              "fourth": 9.781
+            },
+            "candidate": {
+              "cold": 48.128,
+              "first": 10.341,
+              "fourth": 8.92
+            }
+          }
+        }
+      },
+      "native": {
+        "path": "E:/codex-test-materials/xlang-lsp-0200-ir-entity-projections-20261203/windows-native.json",
+        "sha256": "4c9e700e624d58bed65fc557b60e1f9ea8d1f159cfde61105d03418d601e3f3a",
+        "suites": 4
+      },
+      "protocol": {
+        "path": "E:/codex-test-materials/xlang-lsp-0200-ir-entity-projections-20261203/windows-protocol/result.json",
+        "sha256": "0a5d219ad130862d249e908166f999662048a292ea6e8ace9ef6ea4e31306806",
+        "suites": 16
+      }
+    },
+    "linux_x64": {
+      "build": {
+        "path": "E:/codex-test-materials/xlang-lsp-0200-ir-entity-projections-20261203/linux-build.json",
+        "sha256": "868eefccec0711750de829887d345aa4e5fd04f99962709168142f9652d0a96a"
+      },
+      "candidateSha256": "07c30cc39a0809c80a177fed9837336a405a4507b47dcf8cd54e81d6ecc8e585",
+      "isolatedKeyEncoding": {
+        "receipt": {
+          "path": "E:/codex-test-materials/xlang-lsp-0200-ir-entity-projections-20261203/linux-keys.json",
+          "sha256": "27be0567806542fb77997a6d34be4ff7b003e5249bb275a3d8431aee5f852438"
+        },
+        "keysPerSample": 2048,
+        "samplesPerVariant": 20,
+        "completeKeyAndDependenciesSha256": "dbc54af8084ac18159179de98308a9c7ccf677fec03fefd0e337f62a53f79af9",
+        "median": {
+          "baseline": {
+            "ms": 115.2264395,
+            "encodedBytes": 31018128.0,
+            "callbacks": 2547712.0
+          },
+          "candidate": {
+            "ms": 111.04581999999999,
+            "encodedBytes": 31018128.0,
+            "callbacks": 8192.0
+          }
+        }
+      },
+      "endToEnd": {
+        "receipt": {
+          "path": "E:/codex-test-materials/xlang-lsp-0200-ir-entity-projections-20261203/linux-timing/result.json",
+          "sha256": "b55923276478edef98bb2b208329be60049fdbde401c4098b3b5b8538c756970"
+        },
+        "queries": 144,
+        "cleanProcesses": 36,
+        "medianWireMs": {
+          "512-single-declaration": {
+            "control": {
+              "cold": 1277.854,
+              "first": 792.019,
+              "fourth": 298.837
+            },
+            "candidate": {
+              "cold": 1337.388,
+              "first": 649.512,
+              "fourth": 307.769
+            }
+          },
+          "512-imported-literal": {
+            "control": {
+              "cold": 1351.645,
+              "first": 316.366,
+              "fourth": 295.319
+            },
+            "candidate": {
+              "cold": 1360.439,
+              "first": 316.99,
+              "fourth": 312.338
+            }
+          },
+          "32-single-literal": {
+            "control": {
+              "cold": 79.562,
+              "first": 17.085,
+              "fourth": 15.186
+            },
+            "candidate": {
+              "cold": 78.058,
+              "first": 17.301,
+              "fourth": 15.41
+            }
+          }
+        }
+      },
+      "native": {
+        "path": "E:/codex-test-materials/xlang-lsp-0200-ir-entity-projections-20261203/linux-native.json",
+        "sha256": "d1bbfe9bc5bed7cfddba137676e13d005cd49f450ace43a4ff341d66899c9fe5",
+        "suites": 4
+      },
+      "protocol": {
+        "path": "E:/codex-test-materials/xlang-lsp-0200-ir-entity-projections-20261203/linux-protocol/result.json",
+        "sha256": "9a0f4b5a7295e02db2d8c17314596a31372fd8835cd1a37437ca0ae096a73cfd",
+        "suites": 16
+      }
+    }
+  },
+  "release": "Full release performance qualification remains pending. Existing installed Windows and Linux binaries were verified after the test runs."
+}

@@ -537,7 +537,12 @@ typedef struct xls_ir_path_slot {const char* path;size_t id;} xls_ir_path_slot;
 typedef struct xls_ir_key_observer_scope {
     struct xls_ir_key_observer_scope* previous;const XL6_AstNode* root;
     xls_ir_key_entity_observer observe;void* user;
+    int dependenciesOnly;
 } xls_ir_key_observer_scope;
+typedef struct xls_ir_key_entity_slot {
+    XL6_SymbolId symbol;
+    uint64_t identity;
+} xls_ir_key_entity_slot;
 static _Thread_local xls_ir_key_observer_scope* xlsActiveIrKeyObserver;
 #endif
 typedef struct xls_ir_key_paths {
@@ -547,14 +552,26 @@ typedef struct xls_ir_key_paths {
     const xls_entity_view* entities;
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
     xls_ir_key_entity_observer observe;void* observerUser;
+    int dependenciesOnly;
+    xls_ir_key_entity_slot entitySlots[8];
 #endif
 } xls_ir_key_paths;
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
 static uint64_t xlsIrKeyEntity(xls_ir_key_paths* paths,XL6_SymbolId symbol)
 {
-    uint64_t identity=symbol ? xlsEntityViewSymbol(paths->entities,symbol) : 0;
-    if(paths->observe)paths->observe(paths->observerUser,symbol,identity);
-    return identity;
+    if(!symbol){
+        if(paths->observe && !paths->dependenciesOnly)paths->observe(paths->observerUser,0,0);
+        return 0;
+    }
+    /* The view is immutable for this encoding. Keep recent hits and misses
+     * by native symbol, including an identity of zero. Every dependency is
+     * observed on admission; an eviction only repeats that notification. */
+    xls_ir_key_entity_slot* slot=&paths->entitySlots[symbol%8];
+    int hit=slot->symbol==symbol;
+    if(!hit)*slot=(xls_ir_key_entity_slot){symbol,xlsEntityViewSymbol(paths->entities,symbol)};
+    if(paths->observe && (!paths->dependenciesOnly || !hit))
+        paths->observe(paths->observerUser,symbol,slot->identity);
+    return slot->identity;
 }
 #endif
 static int xlsIrKeyPath(xls_ir_key_paths* paths,const char* path,size_t* id,size_t* bytes,int* added)
@@ -652,6 +669,7 @@ static int xlsIrAstKey(xstrbuf* key,const XL6_AstNode* node,xls_ir_key_mode mode
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
     if(xlsActiveIrKeyObserver && xlsActiveIrKeyObserver->root==node){
         paths.observe=xlsActiveIrKeyObserver->observe;paths.observerUser=xlsActiveIrKeyObserver->user;
+        paths.dependenciesOnly=xlsActiveIrKeyObserver->dependenciesOnly;
     }
 #endif
     int okay=xlsSemKeyNumber(key,mode) && xlsIrKeyNode(key,node,0,1,&paths);
@@ -665,15 +683,24 @@ int xlsFrontendIrAstKeySymbols(xstrbuf* key,const XL6_AstNode* node,const xls_le
 int xlsFrontendIrAstKeyEntities(xstrbuf* key,const XL6_AstNode* node,const xls_lexical_symbols* symbols,const xls_entity_view* entities)
 {return symbols && symbols->ready && symbols->root==node && xlsIrAstKey(key,node,XLS_IR_KEY_FUNCTION,symbols,entities);}
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
-int xlsFrontendIrAstKeyEntitiesObserved(xstrbuf* key,const XL6_AstNode* node,
+static int xlsIrAstKeyObserve(xstrbuf* key,const XL6_AstNode* node,
     const xls_lexical_symbols* symbols,const xls_entity_view* entities,
-    xls_ir_key_entity_observer observe,void* user)
+    xls_ir_key_entity_observer observe,void* user,int dependenciesOnly)
 {
-    xls_ir_key_observer_scope scope={xlsActiveIrKeyObserver,node,observe,user};
+    xls_ir_key_observer_scope scope={xlsActiveIrKeyObserver,node,observe,user,dependenciesOnly};
     xlsActiveIrKeyObserver=&scope;
     int okay=xlsFrontendIrAstKeyEntities(key,node,symbols,entities);
     xlsActiveIrKeyObserver=scope.previous;return okay;
 }
+int xlsFrontendIrAstKeyEntitiesObserved(xstrbuf* key,const XL6_AstNode* node,
+    const xls_lexical_symbols* symbols,const xls_entity_view* entities,
+    xls_ir_key_entity_observer observe,void* user)
+{return xlsIrAstKeyObserve(key,node,symbols,entities,observe,user,0);}
+
+int xlsFrontendIrAstKeyEntityDependencies(xstrbuf* key,const XL6_AstNode* node,
+    const xls_lexical_symbols* symbols,const xls_entity_view* entities,
+    xls_ir_key_entity_observer observe,void* user)
+{return xlsIrAstKeyObserve(key,node,symbols,entities,observe,user,1);}
 #endif
 int xlsFrontendIrAstKey(xstrbuf* key,const XL6_AstNode* node,xls_ir_key_mode mode)
 {

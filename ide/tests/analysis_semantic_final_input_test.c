@@ -322,6 +322,19 @@ static int observations(void)
  CHECK(xlsFrontendIrAstKeyEntitiesObserved(&observed,copy,&symbols,view,observeEntity,&o));
  CHECK(o.negative>=2 && o.symbolMiss && o.receiverMiss && !o.bad);
  CHECK(plain.Size==observed.Size && !memcmp(plain.Data,observed.Data,plain.Size));
+ entity_observations dependencies={0};
+ CHECK(xlsFrontendIrAstKeyEntityDependencies(&after,copy,&symbols,view,observeEntity,&dependencies));
+ CHECK(after.Size==plain.Size && !memcmp(after.Data,plain.Data,plain.Size));
+ CHECK(!dependencies.zero && !dependencies.bad && dependencies.symbolMiss && dependencies.receiverMiss &&
+       dependencies.positive && dependencies.calls<o.calls);
+ xls_ir_key_paths paths={.entities=view,.observe=observeEntity,.observerUser=&dependencies,.dependenciesOnly=1};
+ XL6_SymbolId present=function->semanticDeclaredSymbolId,missing=present^UINT32_C(0x80000000);
+ uint64_t identity=xlsEntityViewSymbol(view,present);
+ CHECK(identity && missing && !xlsEntityViewSymbol(view,missing));
+ calls=dependencies.calls;
+ CHECK(xlsIrKeyEntity(&paths,present)==identity && xlsIrKeyEntity(&paths,present)==identity && dependencies.calls==calls+1);
+ CHECK(!xlsIrKeyEntity(&paths,missing) && !xlsIrKeyEntity(&paths,missing) && dependencies.calls==calls+2);
+ CHECK(xlsIrKeyEntity(&paths,present)==identity && dependencies.calls==calls+3);
  CHECK(!xlsFrontendIrAstKeyEntitiesObserved(&after,copy,NULL,view,observeEntity,&o));CHECK(!xlsActiveIrKeyObserver);
  xrtStrBufFree(&plain);xrtStrBufFree(&observed);xrtStrBufFree(&after);xlsLexicalSymbolsClear(&symbols);xl6AstFree(copy);
  xlsSemanticCheckDestroy(check);xlsEntryCacheDestroy(cache);xlsModuleStoreRelease(store);xlsContextRelease(context);
