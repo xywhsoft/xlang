@@ -1,0 +1,107 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "tabulate",
+  "status": "M2",
+  "widthProbe": {
+    "rows": 256,
+    "columns": 32,
+    "oldComparisons": 1052672,
+    "newComparisons": 8192,
+    "probeSource": {
+      "path": "F:/xlang-validation/tabulate-column-cache-20261203/probe/probe.c",
+      "bytes": 1171,
+      "sha256": "48e17c18e2531864f1155f4de255a735fd0a56c1f2526b1e95596d285e583442"
+    },
+    "oldInstrumentation": {
+      "path": "F:/xlang-validation/tabulate-column-cache-20261203/probe/old/tabulate_native.c",
+      "bytes": 7103,
+      "sha256": "82f651ed9a4720ff170bdf14c0305abc2d8f439631310655b31749792a28b511"
+    },
+    "newInstrumentation": {
+      "path": "F:/xlang-validation/tabulate-column-cache-20261203/probe/new/tabulate_native.c",
+      "bytes": 7179,
+      "sha256": "9992b5950277613c2c427905259df9da0ed11e168260a50fc85ea251c9c8d2b1"
+    },
+    "oldReadings": {
+      "path": "F:/xlang-validation/tabulate-column-cache-20261203/probe/old.txt",
+      "bytes": 59,
+      "sha256": "08253e463222ad592124be1bccee27f2a2275dbd20159b126528ebd9001263de"
+    },
+    "newReadings": {
+      "path": "F:/xlang-validation/tabulate-column-cache-20261203/probe/new.txt",
+      "bytes": 56,
+      "sha256": "b67bda39033a9ad36bcdbb26dc2621dea4e265a7526ce4ddd2be3a3ce837d6a1"
+    },
+    "identicalRender": {
+      "path": "F:/xlang-validation/tabulate-column-cache-20261203/probe/new.rendered",
+      "bytes": 74820,
+      "sha256": "7bac7a946aa832265c9083a4db1ee156b86a7814238194a24ec7cdda394ad3bd"
+    }
+  },
+  "windows": {
+    "installed": true,
+    "phases": 45,
+    "matches": 43,
+    "report": {
+      "path": "F:\\xlang-validation\\tabulate-column-cache-20261203\\windows\\build\\test\\tabulate_guard_1b83e0dcf69d4d3aa5ea0b651196199c.report.json",
+      "bytes": 58610,
+      "sha256": "dc458788fdd74e30b1047ef7e7ebec1cb385f59c87af8acdfef7fa7f2fac5957"
+    },
+    "installedExamplesPassed": true
+  },
+  "linux": {
+    "installed": false,
+    "nativeFilesystem": true,
+    "asanUbsan": true,
+    "log": {
+      "path": "F:/xlang-validation/tabulate-column-cache-20261203/linux.gate.log",
+      "bytes": 964,
+      "sha256": "f857b0e6e509b912cb986b59c6b82cc418190d037f82defbf2dc4482564c97d7"
+    },
+    "trace": {
+      "path": "F:/xlang-validation/tabulate-column-cache-20261203/linux.trace",
+      "bytes": 14220,
+      "sha256": "c6277a1300c976eb34494775c504b63802981316797eacadd351f4609b71a147"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/tabulate-column-cache-20261203/linux.gate.inputs.sha256",
+      "bytes": 4375,
+      "sha256": "2c3ff8faaeb2576e65e258291f54da46e552821eac3f5044c170daa341e2b0fe"
+    },
+    "checked": {
+      "path": "F:/xlang-validation/tabulate-column-cache-20261203/linux.gate.inputs.checked",
+      "bytes": 2019,
+      "sha256": "7b8785334fbf8d667fbc8021d99a99a753744a161a5180c44e743478a4fbee77"
+    },
+    "tools": {
+      "path": "F:/xlang-validation/tabulate-column-cache-20261203/linux.tools.sha256",
+      "bytes": 269,
+      "sha256": "918fcb1287cb2595dfbe4e1faeb10514a65ec4a8e791a21d98ab9bfa19f3738e"
+    }
+  },
+  "publicApiAbiChanged": false,
+  "ideChanged": false,
+  "ideEntries": 10,
+  "mainlineModified": false,
+  "offlineSite": {
+    "path": "F:/xlang-validation/tabulate-column-cache-20261203/site/extlibs/tabulate.html",
+    "bytes": 4022,
+    "sha256": "e1542d403cdbc0515b9e1b2c7ad87d466dda8c6aaa0b3b4393440ce2ea9830bf"
+  },
+  "externalPublishPerformed": false,
+  "recovery": {
+    "patch": {
+      "path": "dev\\extlibs\\tabulate\\column-cache-20261203\\package.patch",
+      "bytes": 20831,
+      "sha256": "886a1dc749383555338e387c0610b944d49634f80418c9ca6ffc2dffa4d6d120"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/tabulate-column-cache-20261203/tabulate-release-source.zip",
+      "bytes": 37943,
+      "sha256": "0d7769b8e65248658c288ac4c6f0d8003539492588e91f323ae24df1d14c34cb"
+    },
+    "replayExact": true,
+    "archiveExact": true
+  }
+}

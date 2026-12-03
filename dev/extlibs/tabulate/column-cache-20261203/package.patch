@@ -1,0 +1,307 @@
+diff --git a/extlibs/tabulate/docs/site.html b/extlibs/tabulate/docs/site.html
+--- a/extlibs/tabulate/docs/site.html
++++ b/extlibs/tabulate/docs/site.html
+@@ -37 +37 @@ println(table.render())</code></pre>
+-    <p>新增双语 <code>examples/bounded_report.xl</code> / <code>bounded_report_c.c</code> 展示 256 行的输出限额、失败保留与缩短表头后恢复，默认仅输出摘要、不写文件。独立布局参照和完整生成函数守门见包内测试。</p>
++    <p>追加数据行只合并本行列宽；替换表头可重新缩窄已有列。双语 <code>examples/bounded_report.xl</code> / <code>bounded_report_c.c</code> 展示 256 行的输出限额、失败保留，以及缩短表头后仍保留最后一行的数据宽度。默认仅输出摘要、不写文件。独立布局参照和完整生成函数守门见包内测试。</p>
+diff --git a/extlibs/tabulate/examples/bounded_report_c.c b/extlibs/tabulate/examples/bounded_report_c.c
+--- a/extlibs/tabulate/examples/bounded_report_c.c
++++ b/extlibs/tabulate/examples/bounded_report_c.c
+@@ -16,0 +17 @@ int main(void)
++    const char* last[] = {"ready!"};
+@@ -23 +24 @@ int main(void)
+-    for (unsigned i = 0u; i < 256u; ++i)
++    for (unsigned i = 0u; i < 255u; ++i)
+@@ -24,0 +26 @@ int main(void)
++    if (!xtab_add_row(table, last, 1u)) goto done;
+@@ -31 +33,2 @@ int main(void)
+-    if (report == NULL || strlen(report) >= 4096u || strstr(report, "ok") == NULL) goto done;
++    if (report == NULL || strlen(report) >= 4096u || strstr(report, "ok") == NULL ||
++        strstr(report, "| ready! |") == NULL) goto done;
+diff --git a/extlibs/tabulate/examples/bounded_report.xl b/extlibs/tabulate/examples/bounded_report.xl
+--- a/extlibs/tabulate/examples/bounded_report.xl
++++ b/extlibs/tabulate/examples/bounded_report.xl
+@@ -8 +8 @@ func main(...) as int
+-    for i in range(256)
++    for i in range(255)
+@@ -10,0 +11,2 @@ func main(...) as int
++    // 最后一行比缩短后的表头更宽，重算不能丢失数据列宽。
++    table.addRow(["ready!"])
+@@ -21,0 +24 @@ func main(...) as int
++    assert string.contains(report, "| ready! |")
+diff --git a/extlibs/tabulate/README.md b/extlibs/tabulate/README.md
+--- a/extlibs/tabulate/README.md
++++ b/extlibs/tabulate/README.md
+@@ -2,0 +3,13 @@
++## 逐行维护列宽
++
++追加数据行成功后，只把本行的列数和宽度合并到表中；没有新增分配
++或表结构字段。替换或清空表头仍从已提交行重算，因为列可以缩窄，
++也可以失去只由表头提供的尾列。扩容或单元格校验失败不更新列宽。
++固定 256 行、32 列的构建夹具由 1,052,672 次数据单元格宽度比较降到
++8,192 次，渲染结果不变；这是比较次数，不是整个渲染过程的耗时。
++
++双语 `bounded_report` 例让最后的数据行宽于缩短后的表头，验证
++输出限额恢复不会丢失该列宽。现行平台入口见
++`release/win_x64/extlibs/tabulate/test/check.ps1` 和
++`release/linux_x64/extlibs/tabulate/test/check.sh`。
++
+diff --git a/extlibs/tabulate/tabulate_native.c b/extlibs/tabulate/tabulate_native.c
+--- a/extlibs/tabulate/tabulate_native.c
++++ b/extlibs/tabulate/tabulate_native.c
+@@ -28,0 +29,9 @@ static size_t xtab_row_bytes(const xtab_row* row)
++static void xtab_include_row(xtab_table* table, const xtab_row* row)
++{
++    size_t column;
++    if (row->count > table->columns) table->columns = row->count;
++    for (column = 0u; column < row->count; ++column)
++        if (row->cells[column].width > table->widths[column])
++            table->widths[column] = row->cells[column].width;
++}
++
+@@ -31,2 +40,2 @@ static void xtab_remeasure(xtab_table* table)
+-    size_t row, column;
+-    table->columns = table->headers.count;
++    size_t row;
++    table->columns = 0u;
+@@ -34,9 +43,3 @@ static void xtab_remeasure(xtab_table* table)
+-    for (column = 0u; column < table->headers.count; ++column)
+-        table->widths[column] = table->headers.cells[column].width;
+-    for (row = 0u; row < table->row_count; ++row) {
+-        const xtab_row* current = &table->rows[row];
+-        if (current->count > table->columns) table->columns = current->count;
+-        for (column = 0u; column < current->count; ++column)
+-            if (current->cells[column].width > table->widths[column])
+-                table->widths[column] = current->cells[column].width;
+-    }
++    xtab_include_row(table, &table->headers);
++    for (row = 0u; row < table->row_count; ++row)
++        xtab_include_row(table, &table->rows[row]);
+@@ -142,0 +146,2 @@ int xtab_commit(void* handle)
++        /* 表头替换可能让列变窄，也可能让只存在于表头的列消失。 */
++        xtab_remeasure(table);
+@@ -152,0 +158 @@ int xtab_commit(void* handle)
++        xtab_include_row(table, &table->pending);
+@@ -158 +163,0 @@ int xtab_commit(void* handle)
+-    xtab_remeasure(table);
+diff --git a/extlibs/tabulate/test/check.ps1 b/extlibs/tabulate/test/check.ps1
+--- a/extlibs/tabulate/test/check.ps1
++++ b/extlibs/tabulate/test/check.ps1
+@@ -5,2 +5,2 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
+-$xl = Join-Path $root 'release/xl.exe'
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
++$xl = Join-Path $root 'release/win_x64/xl.exe'
+@@ -23,4 +23,4 @@ $failure = ''
+-$inputs = @('release/xl.exe','release/xl.dll','release/xlc.dll',
+-    'lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/include/xrt_decl.h',
+-    'release/include/xruntime_decl.h','test/cases/extlib_tabulate.xl',
+-    'release/examples/extlibs/tabulate.xl','tools/run_extlib_c.ps1',
++$inputs = @('release/win_x64/xl.exe','release/win_x64/xl.dll','release/win_x64/xlc.dll',
++    'lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/win_x64/include/xrt_decl.h',
++    'release/win_x64/include/xruntime_decl.h','test/cases/extlib_tabulate.xl',
++    'release/win_x64/examples/extlibs/data_format/tabulate.xl','tools/run_extlib_c.ps1',
+@@ -62,4 +62,4 @@ try {
+-        '-Ilib/xrt','-Irelease/extlibs/tabulate/include') + $moduleFlags + @(
+-        'release/extlibs/tabulate/tabulate_native.c','release/extlibs/tabulate/tabulate_render.c',
+-        'release/extlibs/tabulate/test/abi_contract.c','release/extlibs/tabulate/test/test_render_budget.c',
+-        'release/extlibs/tabulate/examples/bounded_report_c.c'))
++        '-Ilib/xrt','-Irelease/win_x64/extlibs/tabulate/include') + $moduleFlags + @(
++        'release/win_x64/extlibs/tabulate/tabulate_native.c','release/win_x64/extlibs/tabulate/tabulate_render.c',
++        'release/win_x64/extlibs/tabulate/test/abi_contract.c','release/win_x64/extlibs/tabulate/test/test_render_budget.c',
++        'release/win_x64/extlibs/tabulate/examples/bounded_report_c.c'))
+@@ -70 +70 @@ try {
+-        'release/extlibs/tabulate/test/test_render_budget.c','-o',$budget) + $links)
++        'release/win_x64/extlibs/tabulate/test/test_render_budget.c','-o',$budget) + $links)
+@@ -74 +74 @@ try {
+-    $null = Run 'independent byte layouts' $python @('-B','release/extlibs/tabulate/test/check_render_corpus.py',$corpus)
++    $null = Run 'independent byte layouts' $python @('-B','release/win_x64/extlibs/tabulate/test/check_render_corpus.py',$corpus)
+@@ -76 +76 @@ try {
+-        $null = Run "C $source" $runner @('-Package','tabulate','-Source',"release/extlibs/tabulate/test/$source")
++        $null = Run "C $source" $runner @('-Package','tabulate','-Source',"release/win_x64/extlibs/tabulate/test/$source")
+@@ -79,3 +79,3 @@ try {
+-        'release/extlibs/tabulate/test/boundaries.xl','release/extlibs/tabulate/test/allocations.xl',
+-        'release/extlibs/tabulate/test/render_budget.xl','release/extlibs/tabulate/test/return_budget.xl',
+-        'release/extlibs/tabulate/test/test_render_budget.c')) {
++        'release/win_x64/extlibs/tabulate/test/boundaries.xl','release/win_x64/extlibs/tabulate/test/allocations.xl',
++        'release/win_x64/extlibs/tabulate/test/render_budget.xl','release/win_x64/extlibs/tabulate/test/return_budget.xl',
++        'release/win_x64/extlibs/tabulate/test/test_render_budget.c')) {
+@@ -87,2 +87,2 @@ try {
+-        'release/extlibs/tabulate/test/check_owned_codegen.py',$generated)
+-    $negative = Observe 'private native negative' $xl @('check','release/extlibs/tabulate/test/private_native_negative.xl')
++        'release/win_x64/extlibs/tabulate/test/check_owned_codegen.py',$generated)
++    $negative = Observe 'private native negative' $xl @('check','release/win_x64/extlibs/tabulate/test/private_native_negative.xl')
+@@ -96,7 +96,7 @@ try {
+-        @{name='basic_xl';source='release/examples/extlibs/tabulate.xl';golden=$expected},
+-        @{name='basic_c';source='release/extlibs/tabulate/examples/tabulate_c.c';golden=$expected},
+-        @{name='bounded_xl';source='release/extlibs/tabulate/examples/bounded_report.xl';golden=$bounded},
+-        @{name='bounded_c';source='release/extlibs/tabulate/examples/bounded_report_c.c';golden=$bounded},
+-        @{name='budget_xl';source='release/extlibs/tabulate/test/render_budget.xl';golden='tabulate render limits: PASS'},
+-        @{name='budget_c';source='release/extlibs/tabulate/test/test_render_budget.c';golden=$null},
+-        @{name='return_xl';source='release/extlibs/tabulate/test/return_budget.xl';golden='tabulate return budget: 8 cases PASS'}
++        @{name='basic_xl';source='release/win_x64/examples/extlibs/data_format/tabulate.xl';golden=$expected},
++        @{name='basic_c';source='release/win_x64/extlibs/tabulate/examples/tabulate_c.c';golden=$expected},
++        @{name='bounded_xl';source='release/win_x64/extlibs/tabulate/examples/bounded_report.xl';golden=$bounded},
++        @{name='bounded_c';source='release/win_x64/extlibs/tabulate/examples/bounded_report_c.c';golden=$bounded},
++        @{name='budget_xl';source='release/win_x64/extlibs/tabulate/test/render_budget.xl';golden='tabulate render limits: PASS'},
++        @{name='budget_c';source='release/win_x64/extlibs/tabulate/test/test_render_budget.c';golden=$null},
++        @{name='return_xl';source='release/win_x64/extlibs/tabulate/test/return_budget.xl';golden='tabulate return budget: 8 cases PASS'}
+@@ -117 +117 @@ try {
+-        if ((Run "package C $example" $runner @('-Package','tabulate','-Source',"release/extlibs/tabulate/examples/$example")) -cne $golden) {
++        if ((Run "package C $example" $runner @('-Package','tabulate','-Source',"release/win_x64/extlibs/tabulate/examples/$example")) -cne $golden) {
+@@ -126 +126 @@ try {
+-            $null = Run "AOT $name build" $xl @('build',"release/extlibs/tabulate/test/$name.xl",'-o',$target)
++            $null = Run "AOT $name build" $xl @('build',"release/win_x64/extlibs/tabulate/test/$name.xl",'-o',$target)
+diff --git a/extlibs/tabulate/test/check.sh b/extlibs/tabulate/test/check.sh
+--- a/extlibs/tabulate/test/check.sh
++++ b/extlibs/tabulate/test/check.sh
+@@ -4 +4 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -17 +17 @@ flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror
+-       -Ilib/xrt -Irelease/extlibs/tabulate/include
++       -Ilib/xrt -Irelease/linux_x64/extlibs/tabulate/include
+@@ -24 +24 @@ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+-    release/extlibs/tabulate/test/test_render_budget.c -lm -ldl -o "$work/render_budget"
++    release/linux_x64/extlibs/tabulate/test/test_render_budget.c -lm -ldl -o "$work/render_budget"
+@@ -27 +27 @@ timeout 90s "$work/render_budget" "$work/corpus"
+-timeout 30s python3 -B release/extlibs/tabulate/test/check_render_corpus.py "$work/corpus"
++timeout 30s python3 -B release/linux_x64/extlibs/tabulate/test/check_render_corpus.py "$work/corpus"
+@@ -30 +30 @@ timeout 30s python3 -B release/extlibs/tabulate/test/check_render_corpus.py "$wo
+-    release/extlibs/tabulate/test/abi_contract.c
++    release/linux_x64/extlibs/tabulate/test/abi_contract.c
+@@ -32,3 +32,3 @@ timeout 30s python3 -B release/extlibs/tabulate/test/check_render_corpus.py "$wo
+-    -Irelease/extlibs/tabulate/include -DXRT_MODULE_BUFFER \
+-    -DXRT_MODULE_UNICODE release/extlibs/tabulate/tabulate_native.c \
+-    release/extlibs/tabulate/tabulate_render.c
++    -Irelease/linux_x64/extlibs/tabulate/include -DXRT_MODULE_BUFFER \
++    -DXRT_MODULE_UNICODE release/linux_x64/extlibs/tabulate/tabulate_native.c \
++    release/linux_x64/extlibs/tabulate/tabulate_render.c
+@@ -36 +36 @@ timeout 30s python3 -B release/extlibs/tabulate/test/check_render_corpus.py "$wo
+-"$cc" "${flags[@]}" -c release/extlibs/tabulate/test/xrt_runtime.c \
++"$cc" "${flags[@]}" -c release/linux_x64/extlibs/tabulate/test/xrt_runtime.c \
+@@ -38 +38 @@ timeout 30s python3 -B release/extlibs/tabulate/test/check_render_corpus.py "$wo
+-"$cc" "${flags[@]}" -c release/extlibs/tabulate/tabulate_native.c \
++"$cc" "${flags[@]}" -c release/linux_x64/extlibs/tabulate/tabulate_native.c \
+@@ -40 +40 @@ timeout 30s python3 -B release/extlibs/tabulate/test/check_render_corpus.py "$wo
+-"$cc" "${flags[@]}" -c release/extlibs/tabulate/tabulate_render.c \
++"$cc" "${flags[@]}" -c release/linux_x64/extlibs/tabulate/tabulate_render.c \
+@@ -43 +43 @@ for test in test_tabulate test_threads; do
+-    "$cc" "${flags[@]}" "release/extlibs/tabulate/test/$test.c" \
++    "$cc" "${flags[@]}" "release/linux_x64/extlibs/tabulate/test/$test.c" \
+@@ -48 +48 @@ done
+-"$cc" "${flags[@]}" release/extlibs/tabulate/examples/tabulate_c.c \
++"$cc" "${flags[@]}" release/linux_x64/extlibs/tabulate/examples/tabulate_c.c \
+@@ -52,2 +52,3 @@ timeout 30s "$work/tabulate_example" > "$work/c_example.txt"
+-diff -u release/extlibs/tabulate/test/tabulate.expected.txt "$work/c_example.txt"
+-timeout 30s ./release/xl run release/extlibs/tabulate/examples/tabulate_c.c \
++sed 's/\r$//' release/linux_x64/extlibs/tabulate/test/tabulate.expected.txt > "$work/basic.expected"
++diff -u "$work/basic.expected" "$work/c_example.txt"
++timeout 30s ./release/linux_x64/xl run release/linux_x64/extlibs/tabulate/examples/tabulate_c.c \
+@@ -56,10 +57,10 @@ diff -u "$work/c_example.txt" "$work/c_direct.txt"
+-timeout 90s ./release/xl run test/cases/extlib_tabulate.xl
+-timeout 90s ./release/xl run release/extlibs/tabulate/test/boundaries.xl
+-timeout 90s ./release/xl run release/extlibs/tabulate/test/allocations.xl
+-timeout 90s ./release/xl run release/extlibs/tabulate/test/render_budget.xl
+-timeout 90s ./release/xl run release/extlibs/tabulate/test/return_budget.xl
+-timeout 90s ./release/xl run release/extlibs/tabulate/test/test_render_budget.c
+-timeout 90s ./release/xl cgen test/cases/extlib_tabulate.xl --emit "$work/owned.c"
+-timeout 30s python3 -B release/extlibs/tabulate/test/check_owned_codegen.py "$work/owned.c"
+-if timeout 90s ./release/xl check \
+-    release/extlibs/tabulate/test/private_native_negative.xl \
++timeout 90s ./release/linux_x64/xl run test/cases/extlib_tabulate.xl
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/tabulate/test/boundaries.xl
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/tabulate/test/allocations.xl
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/tabulate/test/render_budget.xl
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/tabulate/test/return_budget.xl
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/tabulate/test/test_render_budget.c
++timeout 90s ./release/linux_x64/xl cgen test/cases/extlib_tabulate.xl --emit "$work/owned.c"
++timeout 30s python3 -B release/linux_x64/extlibs/tabulate/test/check_owned_codegen.py "$work/owned.c"
++if timeout 90s ./release/linux_x64/xl check \
++    release/linux_x64/extlibs/tabulate/test/private_native_negative.xl \
+@@ -76 +77 @@ fi
+-timeout 90s ./release/xl run release/examples/extlibs/tabulate.xl \
++timeout 90s ./release/linux_x64/xl run release/linux_x64/examples/extlibs/data_format/tabulate.xl \
+@@ -80 +81 @@ printf 'rows: 256\noversized render: rejected\ntable preserved: true\nrecovered
+-"$cc" "${flags[@]}" release/extlibs/tabulate/examples/bounded_report_c.c \
++"$cc" "${flags[@]}" release/linux_x64/extlibs/tabulate/examples/bounded_report_c.c \
+@@ -86 +87 @@ for source in bounded_report_c.c bounded_report.xl; do
+-    timeout 90s ./release/xl run "release/extlibs/tabulate/examples/$source" > "$work/$source.txt"
++    timeout 90s ./release/linux_x64/xl run "release/linux_x64/extlibs/tabulate/examples/$source" > "$work/$source.txt"
+@@ -95,3 +96,3 @@ for source in \
+-    release/extlibs/tabulate/test/render_budget.xl \
+-    release/extlibs/tabulate/test/return_budget.xl \
+-    release/extlibs/tabulate/test/test_render_budget.c; do
++    release/linux_x64/extlibs/tabulate/test/render_budget.xl \
++    release/linux_x64/extlibs/tabulate/test/return_budget.xl \
++    release/linux_x64/extlibs/tabulate/test/test_render_budget.c; do
+@@ -99 +100 @@ for source in \
+-    timeout 90s ./release/xl build "$source" -o "$work/$name"
++    timeout 90s ./release/linux_x64/xl build "$source" -o "$work/$name"
+@@ -102 +103 @@ done
+-timeout 90s ./release/xl build release/examples/extlibs/tabulate.xl \
++timeout 90s ./release/linux_x64/xl build release/linux_x64/examples/extlibs/data_format/tabulate.xl \
+@@ -105,2 +106,2 @@ timeout 30s "$work/tabulate_xlang" > "$work/xlang_aot.txt"
+-diff -u release/extlibs/tabulate/test/tabulate.expected.txt "$work/xlang_aot.txt"
+-timeout 90s ./release/xl build release/extlibs/tabulate/examples/tabulate_c.c \
++diff -u "$work/basic.expected" "$work/xlang_aot.txt"
++timeout 90s ./release/linux_x64/xl build release/linux_x64/extlibs/tabulate/examples/tabulate_c.c \
+@@ -109 +110 @@ timeout 30s "$work/tabulate_c" > "$work/c_aot.txt"
+-diff -u release/extlibs/tabulate/test/tabulate.expected.txt "$work/c_aot.txt"
++diff -u "$work/basic.expected" "$work/c_aot.txt"
+@@ -111 +112 @@ for source in bounded_report_c.c bounded_report.xl; do
+-    timeout 90s ./release/xl build "release/extlibs/tabulate/examples/$source" -o "$work/$source.aot"
++    timeout 90s ./release/linux_x64/xl build "release/linux_x64/extlibs/tabulate/examples/$source" -o "$work/$source.aot"
+@@ -118 +119 @@ for source in boundaries allocations; do
+-    timeout 90s ./release/xl build "release/extlibs/tabulate/test/$source.xl" -o "$work/$source"
++    timeout 90s ./release/linux_x64/xl build "release/linux_x64/extlibs/tabulate/test/$source.xl" -o "$work/$source"
+diff --git a/extlibs/tabulate/test/test_tabulate.c b/extlibs/tabulate/test/test_tabulate.c
+--- a/extlibs/tabulate/test/test_tabulate.c
++++ b/extlibs/tabulate/test/test_tabulate.c
+@@ -129,0 +130,44 @@ static int test_supplementary_variation(void)
++static int test_committed_geometry(void)
++{
++    const char* cells[] = {"wide", "t"};
++    const char* ragged[] = {"n"};
++    const char* headers[] = {"wide-head", "header", "third"};
++    const char* short_header[] = {"H"};
++    const char* extra[] = {"12345678", "q", "", "x"};
++    static const char empty_header_output[] =
++        "+------+---+\n| wide | t |\n| n    |   |\n| wide | t |\n| n    |   |\n+------+---+\n";
++    void* table = xtab_create();
++    char* output;
++    CHECK(table != NULL);
++    CHECK(xtab_add_row(table, cells, 2) && xtab_add_row(table, ragged, 1));
++    CHECK(xtab_add_row(table, cells, 2) && xtab_add_row(table, ragged, 1));
++    CHECK(xtab_set_headers(table, headers, 3) && xtab_col_count(table) == 3);
++    CHECK(xtab_set_headers(table, short_header, 1) && xtab_col_count(table) == 2);
++    output = xtab_render(table);
++    CHECK(output && strstr(output, "+------+---+\n| H    |   |\n") == output);
++    xrtFree(output);
++    CHECK(xtab_set_headers(table, NULL, 0));
++
++    /* 第五行触发扩容；待提交新列在失败前不能污染原表。 */
++    CHECK(xtab_begin_row(table));
++    for (size_t i = 0; i < sizeof(extra) / sizeof(*extra); ++i) {
++        CHECK(xtab_append_cell(table, extra[i], (long long)strlen(extra[i])));
++    }
++    CHECK(xrtMemDebugFailAfter(0));
++    int committed = xtab_commit(table);
++    bool triggered = xrtMemDebugFailTriggered();
++    xrtMemDebugFailClear();
++    CHECK(!committed && triggered && xrtErrorKind(xrtGetError()) == XERR_MEMORY);
++    CHECK(xtab_row_count(table) == 4 && xtab_col_count(table) == 2);
++    output = xtab_render(table);
++    CHECK(output && strcmp(output, empty_header_output) == 0);
++    xrtFree(output);
++    CHECK(xtab_add_row(table, extra, 4) && xtab_row_count(table) == 5 && xtab_col_count(table) == 4);
++    output = xtab_render(table);
++    CHECK(output && strstr(output, "+----------+---+--+---+\n") == output);
++    CHECK(strstr(output, "| 12345678 | q |  | x |\n+----------+---+--+---+\n") != NULL);
++    xrtFree(output);
++    xtab_destroy(table);
++    return 0;
++}
++
+@@ -189,0 +234 @@ int main(void)
++    CHECK(test_committed_geometry() == 0);
