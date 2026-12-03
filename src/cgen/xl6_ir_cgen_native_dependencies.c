@@ -290,6 +290,8 @@ int xl6IrCgenVisitNativeModules(const XL6_IrModule* module, XL6_DiagList* diags,
         !visitor(context,"XRT_MODULE_UNICODE")) return 0;
     if ((needs.needsCOwnedPrintRuntime & (1u << XL6_IR_PRINT_FLOAT)) &&
         !visitor(context,"XRT_MODULE_NUMBER_FORMAT")) return 0;
+    if ((needs.needsCOwnedPrintRuntime & (1u << XL6_IR_PRINT_TIME)) &&
+        !visitor(context,"XRT_MODULE_TIME_TEXT")) return 0;
     if(needs.needsDebugConsoleRuntime && !visitor(context,"XRT_MODULE_STRING_FORMAT"))return 0;
     for(size_t t=0;t<module->callTargetCount;++t)
         if(module->callTargets[t].reachability!=XL6_IR_REACHABILITY_UNREACHABLE &&

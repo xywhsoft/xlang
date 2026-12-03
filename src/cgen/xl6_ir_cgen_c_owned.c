@@ -98,6 +98,20 @@ static void xl6IrCgenEmitPrintPreparation(XL6_Output* out, const XL6_IrModule* m
                             "print_number_%u_%zu,sizeof(print_number_%u_%zu),&print_size_%u_%zu);\n",
                         result, i, result, i, result, result, value, result, i, result, i, result, i);
         break;
+    case XL6_IR_PRINT_TIME:
+        /* XLON time tags use UTC RFC 3339. ASCII payloads need no escaping. */
+        xl6OutputPrintf(out, "    char print_number_%u_%zu[6 + 64 + 2];\n    size_t print_size_%u_%zu = 0;\n"
+                            "    if (v%u) {\n"
+                            "        print_size_%u_%zu = xrtTimeWriteRFC3339(print_number_%u_%zu + 6,64,v%u,0);\n"
+                            "        v%u = print_size_%u_%zu != XRT_NPOS;\n"
+                            "        if (v%u) {\n"
+                            "            memcpy(print_number_%u_%zu,\"time(\\\"\",6);\n"
+                            "            memcpy(print_number_%u_%zu + 6 + print_size_%u_%zu,\"\\\")\",2);\n"
+                            "            print_size_%u_%zu += 8;\n"
+                            "        }\n    }\n",
+                        result, i, result, i, result, result, i, result, i, value,
+                        result, result, i, result, result, i, result, i, result, i, result, i);
+        break;
     case XL6_IR_PRINT_VALUE:
         xl6OutputPrintf(out, "    xstrview print_value_%u_%zu = {0};\n"
                             "    if (v%u) {\n        print_value_%u_%zu = xl6ValueTextNativeV1(v%u,",

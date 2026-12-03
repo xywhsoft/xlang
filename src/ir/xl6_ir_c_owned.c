@@ -85,6 +85,7 @@ XL6_IrPrintKind xl6IrPrintArgumentKind(const XL6_IrType* type)
             return XL6_IR_PRINT_BOOL;
         if (type->cAbi == XL6_IR_C_ABI_CHAR_U32) return XL6_IR_PRINT_CHAR;
         if (type->cAbi == XL6_IR_C_ABI_F64) return XL6_IR_PRINT_FLOAT;
+        if (type->cAbi == XL6_IR_C_ABI_TIME_I64) return XL6_IR_PRINT_TIME;
     }
     return XL6_IR_PRINT_VALUE;
 }

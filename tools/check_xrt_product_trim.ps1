@@ -70,6 +70,13 @@ $cases = @(
         ExpectedOutput = "true false`n"
     },
     @{
+        Name = "print_time"
+        Source = "test\cases\stdlib_print_time_trim.xl"
+        Required = @("XRT_MODULE_CONSOLE", "XRT_MODULE_TIME_TEXT")
+        Forbidden = @("XRT_MODULE_VALUE_GRAPH", "XRT_MODULE_VALUE_CONTAINER", "XRT_MODULE_XLON_WRITE", "XRUNTIME_MODULE_TYPED_")
+        ExpectedOutput = 'time("2026-06-18T12:30:59Z") time("2024-02-29T15:58:57.12Z")' + "`n"
+    },
+    @{
         Name = "fs_scalar"
         Source = "test\cases\stdlib_fs_scalar_trim.xl"
         Required = @("XRT_MODULE_FILE", "XRT_MODULE_DIR", "XRT_MODULE_PATH")
