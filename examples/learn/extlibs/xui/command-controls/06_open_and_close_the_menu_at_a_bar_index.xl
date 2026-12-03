@@ -1,0 +1,30 @@
+// xl run examples/learn/extlibs/xui/command-controls/06_open_and_close_the_menu_at_a_bar_index.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）和桌面图形后端。宿主在一帧后关闭。
+// 预期依次输出 -1、1、true、-1。
+// 试着打开第 0 项，预期第二行变为 0。
+
+import xui
+from "./command_fixture.xl" import CommandLesson
+from "./desktop_fixture.xl" import CommandDesktop
+
+func main(...) as int
+    CommandDesktop.run("Open a menu bar item", func(xui.Context ui, xui.Widget root)
+        auto bar = ui.menuBarNative()
+        CommandLesson.place(root, bar, CommandLesson.rect(12, 12, 240, 36))
+        auto file = ui.menuNative()
+        file.addItem("保存", value=42)
+        auto view = ui.menuNative()
+        view.addItem("预览", value=83)
+        assert bar.addItem("文件", file, 40) == xui.XUI_OK
+        assert bar.addItem("视图", view, 80) == xui.XUI_OK
+        assert ui.layout() == xui.XUI_OK
+
+        println(int(bar.getOpenIndex()))
+        assert bar.openItem(1) == xui.XUI_OK
+        println(int(bar.getOpenIndex()))
+        println(bar.isOpen() != 0)
+        assert bar.closeMenu() == xui.XUI_OK
+        println(int(bar.getOpenIndex()))
+    end)
+    return 0
+end

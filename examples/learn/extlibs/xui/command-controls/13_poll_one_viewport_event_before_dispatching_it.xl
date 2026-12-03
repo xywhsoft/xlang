@@ -1,0 +1,26 @@
+// xl run examples/learn/extlibs/xui/command-controls/13_poll_one_viewport_event_before_dispatching_it.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期依次输出 640、480、true。
+// 试着把输入宽度改成 800，预期只改变第一行。
+
+import xui
+from "./command_fixture.xl" import CommandLesson
+
+CommandLesson.run(func(xui.Context ui, xui.Widget root)
+    ui.inputViewport(640, 480)
+    bool found = false
+    // 逐项读取，借用的事件只在访问回调内有效。
+    for attempt in range(8)
+        bool polled = ui.pollEvent(func(xui.CallbackConstEvent event) as c_int
+            if event.iType == xui.XUI_EVENT_VIEWPORT
+                println(int(event.fX))
+                println(int(event.fY))
+                ui.dispatchEvent(event)
+                found = true
+            end
+            return c_int(0)
+        end)
+        if found or not polled then break end
+    end
+    println(found)
+end)

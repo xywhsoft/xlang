@@ -1,0 +1,20 @@
+// xl run examples/learn/extlibs/xui/command-controls/10_update_text_in_the_status_bar.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期依次输出 就绪、已完成、700。
+// 试着改写完成后的文字，再核对同一个状态项。
+
+import xui
+from "./command_fixture.xl" import CommandLesson
+
+CommandLesson.run(func(xui.Context ui, xui.Widget root)
+    auto status = ui.statusBarNative()
+    assert status.addText(xui.XUI_STATUSBAR_SECTION_LEFT, "就绪", 140, 0, 700) == xui.XUI_OK
+    auto before, _, _, _, _, _, _, _, _, _, _ = status.getItem(0)
+    println(before ?? "")
+
+    // 更新已经存在的文字项，业务编号可继续用来识别该项。
+    status.setItemText(0, "已完成")
+    auto after, _, _, _, _, _, _, _, _, _, _ = status.getItem(0)
+    println(after ?? "")
+    println(int(status.getItemValue(0)))
+end)

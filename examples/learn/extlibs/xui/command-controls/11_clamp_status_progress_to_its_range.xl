@@ -1,0 +1,17 @@
+// xl run examples/learn/extlibs/xui/command-controls/11_clamp_status_progress_to_its_range.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期依次输出 25、100、0。
+// 试着把第一次更新改成 75，预期第二行变为 75。
+
+import xui
+from "./command_fixture.xl" import CommandLesson
+
+CommandLesson.run(func(xui.Context ui, xui.Widget root)
+    auto status = ui.statusBarNative()
+    assert status.addProgress(xui.XUI_STATUSBAR_SECTION_RIGHT, 0, 100, 25, 120) == xui.XUI_OK
+    println(int(status.getProgress(0)))
+    status.setProgress(0, 130)
+    println(int(status.getProgress(0)))
+    status.setProgress(0, -10)
+    println(int(status.getProgress(0)))
+end)

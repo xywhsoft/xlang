@@ -7772,6 +7772,204 @@
         "graphics": "desktop"
       },
       {
+        "path": "extlibs/xui/command-controls/01_keep_a_menu_command_id_separate_from_its_label.xl",
+        "title": "为菜单文字保留独立的命令编号",
+        "stdout": "打开\nCtrl+O\n240\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "command_fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/command-controls/02_change_only_the_checked_bit_of_a_menu_item.xl",
+        "title": "用掩码改动一个菜单状态位",
+        "stdout": "false\ntrue\ntrue\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "command_fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/command-controls/03_replace_menu_rows_and_attach_a_submenu.xl",
+        "title": "成批替换菜单项并挂接子菜单",
+        "stdout": "2\n最近文件\ntrue\n81\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "command_fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/command-controls/04_receive_a_selected_command_and_toggle_its_check.xl",
+        "title": "提交高亮菜单项并观察勾选和回调",
+        "stdout": "1\n70\ntrue\n1\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "command_fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/command-controls/05_attach_a_menu_to_one_menu_bar_item.xl",
+        "title": "把菜单挂接到一个菜单栏项目",
+        "stdout": "文件\n60\n2\nfalse\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "command_fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/command-controls/06_open_and_close_the_menu_at_a_bar_index.xl",
+        "title": "按位置打开和关闭关联菜单",
+        "stdout": "-1\n1\ntrue\n-1\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "command_fixture.xl",
+          "desktop_fixture.xl"
+        ],
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/xui/command-controls/07_read_a_toolbar_hint_and_command_id.xl",
+        "title": "读回工具栏文字、提示和命令编号",
+        "stdout": "构建\n构建当前项目\n305\ntrue\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "command_fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/command-controls/08_read_commands_hidden_in_toolbar_overflow.xl",
+        "title": "缩小工具栏并读取隐藏项目",
+        "stdout": "true\ntrue\n0\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "command_fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/command-controls/09_send_a_hidden_toolbar_command_through_a_menu.xl",
+        "title": "把隐藏命令转入菜单并提交一项",
+        "stdout": "true\ntrue\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "command_fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/command-controls/10_update_text_in_the_status_bar.xl",
+        "title": "更新状态栏里的文字",
+        "stdout": "就绪\n已完成\n700\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "command_fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/command-controls/11_clamp_status_progress_to_its_range.xl",
+        "title": "让状态栏进度保留在范围内",
+        "stdout": "25\n100\n0\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "command_fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/command-controls/12_anchor_a_popup_to_its_owner.xl",
+        "title": "把弹层放到所属按钮下方",
+        "stdout": "true\ntrue\ntrue\nfalse\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "command_fixture.xl",
+          "desktop_fixture.xl"
+        ],
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/xui/command-controls/13_poll_one_viewport_event_before_dispatching_it.xl",
+        "title": "轮询一条视口事件并派发",
+        "stdout": "640\n480\ntrue\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "command_fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/command-controls/14_capture_a_trace_for_one_routed_command.xl",
+        "title": "把命令的诊断文字写入缓冲区",
+        "stdout": "32\ntrue\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "command_fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
         "path": "extlibs/xui/control-states/01_set_a_checkbox_state.xl",
         "title": "用三态枚举记录部分选中",
         "stdout": "2\n1\n",

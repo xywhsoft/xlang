@@ -1,0 +1,18 @@
+// xl run examples/learn/extlibs/xui/command-controls/07_read_a_toolbar_hint_and_command_id.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期依次输出 构建、构建当前项目、305、true。
+// 试着改写提示文字，核对显示文字和编号保持原值。
+
+import xui
+from "./command_fixture.xl" import CommandLesson
+
+CommandLesson.run(func(xui.Context ui, xui.Widget root)
+    auto bar = ui.toolbarNative()
+    assert bar.addItem("构建", xui.XUI_TOOLBAR_ITEM_BUTTON, 305) == xui.XUI_OK
+    bar.setItemTooltip(0, "构建当前项目")
+    auto text, _, _, _, value, _, _, _, _ = bar.getItem(0)
+    println(text ?? "")
+    println(bar.getItemTooltip(0) ?? "")
+    println(int(value))
+    println(bar.isItemEnabled(0) != 0)
+end)

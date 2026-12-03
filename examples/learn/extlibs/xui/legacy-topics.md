@@ -32,6 +32,19 @@
 | `scroll_snapshot.xl` | [对比滚动前后的画布坐标](layout-scroll/11_convert_a_canvas_point_after_scrolling.xl) | 原版无需窗口，输出画布尺寸及已经生效的偏移。 |
 | `_window.xl` | [在图形回调中创建并读取画布](layout-scroll/12_read_a_saved_mark_from_a_canvas.xl) | 这是窗口原版共同导入的模块，负责字体、布局、绘制及有限帧数测试。 |
 
+## 菜单、工具栏与命令
+
+| 原版脚本 | 逐课入口 | 深入练习 |
+| --- | --- | --- |
+| `menu.xl` | [读回菜单文字和命令编号](command-controls/01_keep_a_menu_command_id_separate_from_its_label.xl)、[提交高亮项并核对回调](command-controls/04_receive_a_selected_command_and_toggle_its_check.xl) | 原版点击按钮打开菜单，选择后把命令编号写到标签。 |
+| `menu_items.xl` | [修改菜单勾选位](command-controls/02_change_only_the_checked_bit_of_a_menu_item.xl)、[成批替换菜单项并挂接子菜单](command-controls/03_replace_menu_rows_and_attach_a_submenu.xl) | 原版在同一批列数据里同时设置快捷键、启用位与子菜单。 |
+| `menubar.xl` | [把菜单挂到菜单栏项目](command-controls/05_attach_a_menu_to_one_menu_bar_item.xl)、[按下标开关菜单](command-controls/06_open_and_close_the_menu_at_a_bar_index.xl) | 原版从文件菜单选中命令后更新页面文字。 |
+| `toolbar.xl` | [读回按钮提示](command-controls/07_read_a_toolbar_hint_and_command_id.xl)、[读取溢出范围](command-controls/08_read_commands_hidden_in_toolbar_overflow.xl)、[将隐藏命令交给菜单](command-controls/09_send_a_hidden_toolbar_command_through_a_menu.xl) | 原版在溢出回调中建立菜单，并把它定位到工具栏末端。 |
+| `statusbar.xl` | [更新状态栏文字](command-controls/10_update_text_in_the_status_bar.xl)、[限制进度值的范围](command-controls/11_clamp_status_progress_to_its_range.xl) | 原版同时展示文字项和进度条。 |
+| `popup.xl` | [把弹层定位到所属按钮](command-controls/12_anchor_a_popup_to_its_owner.xl) | 原版用按钮打开弹层，可以点击外部或按 Esc 关闭。 |
+| `poll_event.xl` | [读取并派发一条视口事件](command-controls/13_poll_one_viewport_event_before_dispatching_it.xl) | 原版在访问回调中识别视口事件。 |
+| `event_diagnostics.xl` | [保存一条命令事件的诊断](command-controls/14_capture_a_trace_for_one_routed_command.xl) | 原版把原始诊断正文打印到终端。 |
+
 ## 选择、导航与可访问性
 
 | 原版脚本 | 逐课入口 | 深入练习 |

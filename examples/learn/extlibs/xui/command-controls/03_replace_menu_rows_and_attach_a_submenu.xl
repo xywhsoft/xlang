@@ -1,0 +1,32 @@
+// xl run examples/learn/extlibs/xui/command-controls/03_replace_menu_rows_and_attach_a_submenu.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期依次输出 2、最近文件、true、81。
+// 试着把子菜单里的业务编号改成 82，再核对最后一行。
+
+import xui
+from xui import Menu
+from "./command_fixture.xl" import CommandLesson
+
+CommandLesson.run(func(xui.Context ui, xui.Widget root)
+    auto recent = ui.menuNative()
+    recent.addItem("笔记", value=81)
+    auto menu = ui.menuNative()
+    menu.addItem("原有菜单项")
+
+    // 同一个下标对应一整项。第二项在最后一列引用 recent。
+    menu.setItemsColumns(
+        ["保存", "最近文件"],
+        ["Ctrl+S", null],
+        [xui.XUI_MENU_ITEM_NORMAL, xui.XUI_MENU_ITEM_SUBMENU],
+        [c_uint(xui.XUI_MENU_ITEM_ENABLED), c_uint(xui.XUI_MENU_ITEM_ENABLED)],
+        [c_int(72), c_int(0)],
+        [c_int(0), c_int(0)],
+        [null, recent])
+    auto text, _, kind, _, _, _, child = menu.getItem(1)
+    println(int(menu.getItemCount()))
+    println(text ?? "")
+    println(kind == xui.XUI_MENU_ITEM_SUBMENU)
+    auto submenu = child as Menu
+    auto _, _, _, _, command, _, _ = submenu.getItem(0)
+    println(int(command))
+end)

@@ -1,0 +1,25 @@
+// xl run examples/learn/extlibs/xui/command-controls/14_capture_a_trace_for_one_routed_command.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期依次输出 32、true。
+// 试着把命令编号改成 94，预期第一行随之改变。
+
+import xui
+from "./command_fixture.xl" import CommandLesson
+
+CommandLesson.run(func(xui.Context ui, xui.Widget root)
+    Buffer trace = Buffer()
+    assert trace.resize(512)
+    root.setEventHandler(xui.XUI_EVENT_COMMAND, func(xui.Widget sender, xui.CallbackConstEvent event) as c_int
+        println(int(event.iCommand))
+        // 在事件有效的期间，把诊断文字写入调用方持有的缓冲区。
+        ui.debugEventTrace(event, trace)
+        return c_int(0)
+    end)
+    try
+        ui.dispatchCommand(root, 32, "example.refresh")
+        assert ui.dispatchPendingEvents() == xui.XUI_OK
+    finally
+        root.setEventHandler(xui.XUI_EVENT_COMMAND, null)
+    end
+    println(trace.indexOf(Buffer(b"\0")) > 0)
+end)

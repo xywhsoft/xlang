@@ -1,0 +1,77 @@
+{
+  "schema": "xlang-curriculum-acceptance-summary-1",
+  "originalSchema": 1,
+  "curriculum": "examples/learn",
+  "date": "2026-12-03",
+  "batch": 111,
+  "previousReceipt": "dev/release-materials/provenance/example-curriculum-batch-110-20261203.json",
+  "externalPublishPerformed": false,
+  "qualifiedLessonsRetainedFromPreviousReceipt": {
+    "win_x64": 1406,
+    "linux_x64": 949
+  },
+  "newLessonsRetested": {
+    "win_x64": 14,
+    "linux_x64": 14
+  },
+  "newWindowsLessons": [],
+  "newPortableLessons": [
+    "extlibs/xui/command-controls/01_keep_a_menu_command_id_separate_from_its_label.xl",
+    "extlibs/xui/command-controls/02_change_only_the_checked_bit_of_a_menu_item.xl",
+    "extlibs/xui/command-controls/03_replace_menu_rows_and_attach_a_submenu.xl",
+    "extlibs/xui/command-controls/04_receive_a_selected_command_and_toggle_its_check.xl",
+    "extlibs/xui/command-controls/05_attach_a_menu_to_one_menu_bar_item.xl",
+    "extlibs/xui/command-controls/06_open_and_close_the_menu_at_a_bar_index.xl",
+    "extlibs/xui/command-controls/07_read_a_toolbar_hint_and_command_id.xl",
+    "extlibs/xui/command-controls/08_read_commands_hidden_in_toolbar_overflow.xl",
+    "extlibs/xui/command-controls/09_send_a_hidden_toolbar_command_through_a_menu.xl",
+    "extlibs/xui/command-controls/10_update_text_in_the_status_bar.xl",
+    "extlibs/xui/command-controls/11_clamp_status_progress_to_its_range.xl",
+    "extlibs/xui/command-controls/12_anchor_a_popup_to_its_owner.xl",
+    "extlibs/xui/command-controls/13_poll_one_viewport_event_before_dispatching_it.xl",
+    "extlibs/xui/command-controls/14_capture_a_trace_for_one_routed_command.xl"
+  ],
+  "newLinuxLessons": [],
+  "linuxRegressionLessons": [],
+  "runnerSourceSha256": "10fe8d5f61c0d8cbe2c45b47d241e865b73b94ca3014577b33c8d61970baec39",
+  "inventorySourceSha256": "93c7db6313929a9fdd48b4c90df998006932a8935e54950db61942d7f7dfa137",
+  "exerciseResults": {
+    "win_x64": {
+      "exercises": 14,
+      "check": {
+        "passed": 14,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 14,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 14,
+        "failed": 0
+      }
+    },
+    "linux_x64": {
+      "exercises": 14,
+      "check": {
+        "passed": 14,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 14,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 14,
+        "failed": 0
+      }
+    }
+  },
+  "originalReport": {
+    "path": "dev/release-materials/provenance/example-curriculum-batch-111-20261203.json",
+    "gitBlob": "e7a9d7ee942c46b0a42327da4c0f050d97e5c659",
+    "bytes": 1364556,
+    "sha256": "8d114a4dcecfc7fa7ff86b1a7df578adb44faa712d62312470fe45f7bae4af20",
+    "materialsIndex": "dev/release-materials/curriculum-acceptance-materials-index.json"
+  }
+}

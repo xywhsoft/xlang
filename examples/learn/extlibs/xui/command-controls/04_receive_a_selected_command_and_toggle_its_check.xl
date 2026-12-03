@@ -1,0 +1,23 @@
+// xl run examples/learn/extlibs/xui/command-controls/04_receive_a_selected_command_and_toggle_its_check.xl
+// 需要 XUI 3.0.0（ABI 2），无需鼠标或窗口。
+// 预期依次输出 1、70、true、1。
+// 试着提交第 0 项，预期输出 0、52、false、1。
+
+import xui
+from "./command_fixture.xl" import CommandLesson
+
+CommandLesson.run(func(xui.Context ui, xui.Widget root)
+    auto menu = ui.menuNative()
+    menu.addItem("刷新", value=52)
+    menu.addItem("显示详细信息", type=xui.XUI_MENU_ITEM_CHECK, value=70)
+    menu.setSelect(func(xui.Widget sender, c_int index, c_int command)
+        println(int(index))
+        println(int(command))
+    end)
+
+    // 用显式调用模拟高亮和确认，核对回调与勾选状态。
+    assert menu.setHoverIndex(1) == xui.XUI_OK
+    assert menu.commitHover() == xui.XUI_EVENT_DISPATCH_STOP
+    println((menu.getItemState(1) & c_uint(xui.XUI_MENU_ITEM_CHECKED)) != 0)
+    println(int(menu.getSelectCount()))
+end)

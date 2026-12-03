@@ -1,0 +1,37 @@
+// xl run examples/learn/extlibs/xui/command-controls/12_anchor_a_popup_to_its_owner.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）和桌面图形后端。宿主在一帧后关闭。
+// 预期依次输出 true、true、true、false。
+// 试着禁用宽度跟随，预期第三行变为 false。
+
+import xui
+from xui import Widget
+from "./command_fixture.xl" import CommandLesson
+from "./desktop_fixture.xl" import CommandDesktop
+
+func main(...) as int
+    CommandDesktop.run("Anchor a popup", func(xui.Context ui, xui.Widget root)
+        auto owner = ui.buttonNative()
+        CommandLesson.place(root, owner, CommandLesson.rect(20, 25, 140, 30))
+        auto popup = ui.popupNative()
+        popup.setOwner(owner)
+        assert popup.setAnchor(xui.XUI_POPUP_ANCHOR_BOTTOM_LEFT) == xui.XUI_OK
+        assert popup.setMatchOwnerWidth(1) == xui.XUI_OK
+        popup.setContentSize(60, 40)
+        auto content = popup.getContentWidget() as Widget
+        auto label = ui.labelNative()
+        label.setText("详细信息")
+        CommandLesson.place(content, label, CommandLesson.rect(2, 2, 56, 20))
+        assert ui.layout() == xui.XUI_OK
+
+        assert popup.setOpen(1) == xui.XUI_OK
+        assert popup.applyPlacement() == xui.XUI_OK
+        auto anchor = owner.getWorldRect()
+        auto bounds = popup.getPopupRect()
+        println(popup.isOpen() != 0)
+        println(bounds.fY >= anchor.fY + anchor.fH)
+        println(bounds.fW >= anchor.fW)
+        assert popup.setOpen(0) == xui.XUI_OK
+        println(popup.isOpen() != 0)
+    end)
+    return 0
+end

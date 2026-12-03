@@ -1,0 +1,23 @@
+// 让需要桌面图形宿主的练习在一帧内执行和退出。
+import xge
+from "./command_fixture.xl" import CommandLesson, CommandExercise
+
+export class CommandDesktop
+    static func run(string title, CommandExercise exercise)
+        xge.init(320, 240, title)
+        try
+            xge.run(func() as c_int
+                assert xge.begin() == xge.XGE_OK
+                try
+                    CommandLesson.run(exercise)
+                finally
+                    assert xge.nativeEnd() == xge.XGE_OK
+                end
+                return c_int(1)
+            end)
+        finally
+            xge.setFrameCallback(null)
+            xge.unit()
+        end
+    end
+end

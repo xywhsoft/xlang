@@ -1,0 +1,27 @@
+// xl run examples/learn/extlibs/xui/command-controls/08_read_commands_hidden_in_toolbar_overflow.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口或字体。
+// 预期依次输出 true、true、0。
+// 试着把收窄后的宽度设成与原来相同，预期前两行变成 false。
+
+import xui
+from "./command_fixture.xl" import CommandLesson
+
+CommandLesson.run(func(xui.Context ui, xui.Widget root)
+    auto bar = ui.toolbarNative()
+    CommandLesson.place(root, bar, CommandLesson.rect(0, 0, 260, 36))
+    assert bar.setItemSize(48, 28, 8) == xui.XUI_OK
+    bar.setOverflow(1, 24)
+    for command in range(4)
+        assert bar.addItem("命令", xui.XUI_TOOLBAR_ITEM_BUTTON, c_int(101 + command)) == xui.XUI_OK
+    end
+    assert ui.layout() == xui.XUI_OK
+    c_int wide = bar.getOverflowCount()
+
+    // 固定按钮宽度。缩小工具栏后，尾部有些项目转入溢出区。
+    assert bar.setRect(CommandLesson.rect(0, 0, 110, 36)) == xui.XUI_OK
+    assert ui.layout() == xui.XUI_OK
+    c_int hidden = bar.getOverflowCount()
+    println(hidden > wide)
+    println(hidden > 0 and bar.getOverflowFirst() >= 0)
+    println(int(bar.getItemCount() - 4))
+end)

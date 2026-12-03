@@ -1,0 +1,39 @@
+// xl run examples/learn/extlibs/xui/command-controls/09_send_a_hidden_toolbar_command_through_a_menu.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。程序用菜单回调核对业务编号。
+// 预期依次输出 true、true。
+// 试着改为提交最后一个隐藏项，预期第二行变为 false。
+
+import xui
+from "./command_fixture.xl" import CommandLesson
+
+CommandLesson.run(func(xui.Context ui, xui.Widget root)
+    auto bar = ui.toolbarNative()
+    auto menu = ui.menuNative()
+    CommandLesson.place(root, bar, CommandLesson.rect(0, 0, 90, 36))
+    assert bar.setItemSize(48, 28, 8) == xui.XUI_OK
+    bar.setOverflow(1, 24)
+    assert bar.addItem("构建", xui.XUI_TOOLBAR_ITEM_BUTTON, 301) == xui.XUI_OK
+    assert bar.addItem("运行", xui.XUI_TOOLBAR_ITEM_BUTTON, 302) == xui.XUI_OK
+    assert bar.addItem("导出", xui.XUI_TOOLBAR_ITEM_BUTTON, 303) == xui.XUI_OK
+    assert bar.addItem("清理", xui.XUI_TOOLBAR_ITEM_BUTTON, 304) == xui.XUI_OK
+    assert ui.layout() == xui.XUI_OK
+
+    c_int first = bar.getOverflowFirst()
+    c_int hidden = bar.getOverflowCount()
+    assert first >= 0 and hidden > 1
+    // 从工具栏复制显示文字和命令编号，菜单中的索引从零重新计数。
+    for offset in range(int(hidden))
+        auto text, _, _, _, value, _, _, _, _ = bar.getItem(first + c_int(offset))
+        menu.addItem(text ?? "", value=value)
+    end
+    println(menu.getItemCount() == hidden)
+
+    int selected = 0
+    menu.setSelect(func(xui.Widget sender, c_int index, c_int command)
+        selected = int(command)
+    end)
+    assert menu.setHoverIndex(0) == xui.XUI_OK
+    assert menu.commitHover() == xui.XUI_EVENT_DISPATCH_STOP
+    auto _, _, _, _, firstCommand, _, _, _, _ = bar.getItem(first)
+    println(selected == int(firstCommand))
+end)

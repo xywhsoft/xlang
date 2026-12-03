@@ -1,0 +1,19 @@
+// xl run examples/learn/extlibs/xui/command-controls/01_keep_a_menu_command_id_separate_from_its_label.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期依次输出 打开、Ctrl+O、240。
+// 试着把标签改成「打开文档」，确认编号仍为 240。
+
+import xui
+from "./command_fixture.xl" import CommandLesson
+
+CommandLesson.run(func(xui.Context ui, xui.Widget root)
+    auto menu = ui.menuNative()
+    menu.addItem("新建", value=120)
+    menu.addItem("打开", shortcut="Ctrl+O", value=240)
+
+    // 位置用于查表，显示文字和业务编号各占一个字段。
+    auto label, shortcut, _, _, command, _, _ = menu.getItem(1)
+    println(label ?? "")
+    println(shortcut ?? "")
+    println(int(command))
+end)

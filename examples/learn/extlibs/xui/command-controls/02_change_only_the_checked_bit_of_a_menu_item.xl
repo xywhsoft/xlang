@@ -1,0 +1,21 @@
+// xl run examples/learn/extlibs/xui/command-controls/02_change_only_the_checked_bit_of_a_menu_item.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期依次输出 false、true、true。
+// 试着把 setItemState 的第三个参数改为 c_uint(0)，预期第二行输出 false。
+
+import xui
+from "./command_fixture.xl" import CommandLesson
+
+CommandLesson.run(func(xui.Context ui, xui.Widget root)
+    auto menu = ui.menuNative()
+    menu.addItem("显示行号", type=xui.XUI_MENU_ITEM_CHECK, value=51)
+    c_uint checked = c_uint(xui.XUI_MENU_ITEM_CHECKED)
+    c_uint enabled = c_uint(xui.XUI_MENU_ITEM_ENABLED)
+    println((menu.getItemState(0) & checked) != 0)
+
+    // 第二个参数限定要修改的状态位，第三个参数给出这些位的新值。
+    menu.setItemState(0, checked, checked)
+    c_uint state = menu.getItemState(0)
+    println((state & checked) != 0)
+    println((state & enabled) != 0)
+end)

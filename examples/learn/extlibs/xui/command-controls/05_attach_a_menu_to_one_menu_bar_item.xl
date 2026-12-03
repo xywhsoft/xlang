@@ -1,0 +1,24 @@
+// xl run examples/learn/extlibs/xui/command-controls/05_attach_a_menu_to_one_menu_bar_item.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。
+// 预期依次输出 文件、60、2、false。
+// 试着让菜单栏项目保持启用，预期最后一行输出 true。
+
+import xui
+from xui import Menu
+from "./command_fixture.xl" import CommandLesson
+
+CommandLesson.run(func(xui.Context ui, xui.Widget root)
+    auto bar = ui.menuBarNative()
+    auto file = ui.menuNative()
+    file.addItem("新建", value=61)
+    file.addItem("打开", value=62)
+    assert bar.addItem("文件", file, 60) == xui.XUI_OK
+
+    auto name, _, command, _, submenu, _ = bar.getItem(0)
+    auto linked = submenu as Menu
+    println(name ?? "")
+    println(int(command))
+    println(int(linked.getItemCount()))
+    bar.setItemEnabled(0, 0)
+    println(bar.isItemEnabled(0) != 0)
+end)

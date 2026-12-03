@@ -17,6 +17,11 @@
 | `scrollview.xl` | [把行定位到视口](../layout-scroll/10_scroll_a_row_into_the_viewport.xl) | 点击按钮跳到最后一行。 |
 | `canvas.xl` | [从画布读取标记和背景](../layout-scroll/12_read_a_saved_mark_from_a_canvas.xl) | 用鼠标在画布上继续画线。 |
 | `_window.xl` | [执行一帧绘制并读回画布](../layout-scroll/12_read_a_saved_mark_from_a_canvas.xl) | 由窗口范例导入，负责初始化与循环。 |
+| `menu.xl` | [提交一项菜单命令](../command-controls/04_receive_a_selected_command_and_toggle_its_check.xl) | 点击按钮打开菜单，观察命令回调。 |
+| `menubar.xl` | [按下标打开菜单栏项目](../command-controls/06_open_and_close_the_menu_at_a_bar_index.xl) | 点击「文件」展开关联菜单。 |
+| `toolbar.xl` | [把隐藏的工具栏命令转入菜单](../command-controls/09_send_a_hidden_toolbar_command_through_a_menu.xl) | 实际点击溢出按钮查看隐藏项。 |
+| `statusbar.xl` | [按范围更新状态栏进度](../command-controls/11_clamp_status_progress_to_its_range.xl) | 比较并排显示的文字与进度项。 |
+| `popup.xl` | [确定弹层相对所属按钮的位置](../command-controls/12_anchor_a_popup_to_its_owner.xl) | 点击窗口外部或按 Esc 关闭弹层。 |
 | `checkbox.xl` | [设置三态](01_set_a_checkbox_state.xl)、[派发点击](02_cycle_a_three_state_checkbox.xl) | 原版在实际窗口中切换三个选中状态。 |
 | `checkcard.xl` | [观察卡片变化](03_observe_a_check_card_change.xl) | 原版在卡片内部添加文字子控件。 |
 | `toggle.xl` | [按开关状态显示提示](04_choose_toggle_text_from_a_click.xl) | 原版用实际点击切换启用状态。 |
