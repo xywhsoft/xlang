@@ -1,0 +1,291 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -19,0 +20 @@
++    <p>节点和键共用一次分配，值独立持有，覆盖时不重分配节点；失败保持原表。</p>
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,8 @@
++## 2026-12-04 插入预算
++
++不变的键放在节点的各层指针之后，值仍独立持有，覆盖时无需重分配节点。
++首次插入的原生分配由三次变为两次，覆盖仍是一次。失败时原表与 RNG
++都不改变。C 测试包含 8 KiB 带 NUL 的键、调用方改写键缓冲、后续覆盖、
++删除后保留值快照、过大尺寸拒绝和首次读取故障定位。分配次数是原生层
++预算，不包括结果快照或 XLang 绑定开销。公开接口与二进制顺序不变。
++
+diff --git a/skiplist_native.c b/skiplist_native.c
+--- a/skiplist_native.c
++++ b/skiplist_native.c
+@@ -52,2 +52,4 @@ static SLNode *sl_new_node(int level, const char *key, size_t keySize,
+-    SLNode *node = (SLNode *)xrtCalloc(1u,
+-        sizeof(*node) + (size_t)level * sizeof(node->forward[0]));
++    size_t links = (size_t)level * sizeof(SLNode *);
++    size_t header = sizeof(SLNode) + links;
++    if (key != NULL && keySize >= SIZE_MAX - header) return NULL;
++    SLNode *node = (SLNode *)xrtMalloc(key == NULL ? header : header + keySize + 1u);
+@@ -55 +57,2 @@ static SLNode *sl_new_node(int level, const char *key, size_t keySize,
+-    node->level = level;
++    *node = (SLNode){.level = level};
++    memset(node->forward, 0, links);
+@@ -57 +59,0 @@ static SLNode *sl_new_node(int level, const char *key, size_t keySize,
+-    node->key = sl_copy(key, keySize);
+@@ -59,3 +61 @@ static SLNode *sl_new_node(int level, const char *key, size_t keySize,
+-    if (node->key == NULL || node->value == NULL) {
+-        xrtFree(node->key);
+-        xrtFree(node->value);
++    if (node->value == NULL) {
+@@ -64,0 +65,4 @@ static SLNode *sl_new_node(int level, const char *key, size_t keySize,
++    // 不变的键跟在各层指针之后；值仍独立分配，覆盖时只替换值。
++    node->key = (char *)node + header;
++    memcpy(node->key, key, keySize);
++    node->key[keySize] = 0;
+@@ -72 +75,0 @@ static void sl_free_node(SLNode *node) {
+-    xrtFree(node->key);
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -1 +1 @@
+-﻿param([switch]$SkipAot)
++param([switch]$SkipAot)
+@@ -5 +5 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
+@@ -9 +9 @@ $work = Join-Path $parent ('run_' + [guid]::NewGuid().ToString('N'))
+-$xl = Join-Path $root 'release/xl.exe'
++$xl = Join-Path $root 'release/win_x64/xl.exe'
+@@ -18,2 +18,2 @@ $failure = ''
+-$flags = @('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/extlibs/skiplist','-Irelease/extlibs/skiplist/include')
+-$environment = @{XLANG_PACKAGE_PATH=(Join-Path $root 'release/extlibs')}
++$flags = @('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/win_x64/extlibs/skiplist','-Irelease/win_x64/extlibs/skiplist/include')
++$environment = @{XLANG_PACKAGE_PATH=(Join-Path $root 'release/win_x64/extlibs')}
+@@ -22,5 +22,5 @@ function InputPaths {
+-    Get-ChildItem -LiteralPath (Join-Path $root 'release/extlibs/skiplist') -Recurse -File | ForEach-Object FullName
+-    Get-ChildItem -LiteralPath (Join-Path $root 'release/include') -Recurse -File | ForEach-Object FullName
+-    foreach ($path in @('release/xl.exe','release/xl.dll','release/xlc.dll','lib/xrt/xrt.h',
+-        'lib/xruntime/xruntime.h','test/cases/extlib_skiplist.xl','release/examples/extlibs/skiplist.xl',
+-        'release/examples/extlibs/skiplist_c.c','tools/extlib_smoke_process.ps1','tools/xlir_native_process.ps1')) {
++    Get-ChildItem -LiteralPath (Join-Path $root 'release/win_x64/extlibs/skiplist') -Recurse -File | ForEach-Object FullName
++    Get-ChildItem -LiteralPath (Join-Path $root 'release/win_x64/include') -Recurse -File | ForEach-Object FullName
++    foreach ($path in @('release/win_x64/xl.exe','release/win_x64/xl.dll','release/win_x64/xlc.dll','lib/xrt/xrt.h',
++        'lib/xruntime/xruntime.h','test/cases/extlib_skiplist.xl','release/win_x64/examples/extlibs/algo/skiplist.xl',
++        'release/win_x64/examples/extlibs/algo/skiplist_c.c','tools/extlib_smoke_process.ps1','tools/xlir_native_process.ps1')) {
+@@ -49,0 +50,6 @@ function Golden([string]$output, [string]$path) {
++function CheckExampleFailure {
++    if (!$checks[$checks.Count-1].result.stderr.Contains('print_text(value)')) {
++        throw 'C example did not fail at its first read'
++    }
++}
++
+@@ -53 +59 @@ try {
+-    $manifest = Get-Content -LiteralPath 'release/extlibs/skiplist/xlang.package.json' -Raw | ConvertFrom-Json
++    $manifest = Get-Content -LiteralPath 'release/win_x64/extlibs/skiplist/xlang.package.json' -Raw | ConvertFrom-Json
+@@ -55,2 +61,2 @@ try {
+-    $null = Run 'manifest native syntax' $gcc ($flags + $modules + @('-fsyntax-only','release/extlibs/skiplist/skiplist_native.c'))
+-    $null = Run 'public ABI contract' $gcc ($flags + @('-fsyntax-only','release/extlibs/skiplist/test/abi_contract.c'))
++    $null = Run 'manifest native syntax' $gcc ($flags + $modules + @('-fsyntax-only','release/win_x64/extlibs/skiplist/skiplist_native.c'))
++    $null = Run 'public ABI contract' $gcc ($flags + @('-fsyntax-only','release/win_x64/extlibs/skiplist/test/abi_contract.c'))
+@@ -59,2 +65,2 @@ try {
+-    $null = Run 'XRT compile' $gcc ($flags + @('-c','release/extlibs/skiplist/test/xrt_runtime.c','-o',$runtime))
+-    $null = Run 'native compile' $gcc ($flags + @('-c','release/extlibs/skiplist/skiplist_native.c','-o',$native))
++    $null = Run 'XRT compile' $gcc ($flags + @('-c','release/win_x64/extlibs/skiplist/test/xrt_runtime.c','-o',$runtime))
++    $null = Run 'native compile' $gcc ($flags + @('-c','release/win_x64/extlibs/skiplist/skiplist_native.c','-o',$native))
+@@ -65,2 +71,4 @@ try {
+-        $null = Run "$name compile" $gcc ($flags + @("release/extlibs/skiplist/test/$name.c") + $objects + @('-lm','-o',$binary))
+-        $null = Run $name $binary @()
++        $null = Run "$name compile" $gcc ($flags + @("release/win_x64/extlibs/skiplist/test/$name.c") + $objects + @('-lm','-o',$binary))
++        $output = Run $name $binary @()
++        if ($name -eq 'snapshot_failures') { $snapshot = $output }
++        if ($name -eq 'example_failure') { CheckExampleFailure }
+@@ -69 +77,3 @@ try {
+-        $null = Run "$name direct C" $xl @('run',"release/extlibs/skiplist/test/$name.c")
++        $output = Run "$name direct C" $xl @('run',"release/win_x64/extlibs/skiplist/test/$name.c")
++        if ($name -eq 'snapshot_failures' -and $output -cne $snapshot) { throw 'Snapshot coverage differs between GCC and JIT' }
++        if ($name -eq 'example_failure') { CheckExampleFailure }
+@@ -71 +81 @@ try {
+-    foreach ($source in @('test/cases/extlib_skiplist.xl','release/extlibs/skiplist/test/allocations.xl','release/extlibs/skiplist/test/snapshots.xl')) {
++    foreach ($source in @('test/cases/extlib_skiplist.xl','release/win_x64/extlibs/skiplist/test/allocations.xl','release/win_x64/extlibs/skiplist/test/snapshots.xl')) {
+@@ -74 +84 @@ try {
+-    $null = Run 'private native entry' $xl @('check','release/extlibs/skiplist/test/private_native.xl') 1
++    $null = Run 'private native entry' $xl @('check','release/win_x64/extlibs/skiplist/test/private_native.xl') 1
+@@ -81 +91 @@ try {
+-    $null = Run 'whole binding cgen' $xl @('cgen','release/extlibs/skiplist/examples/binary_snapshots.xl','--emit',$module)
++    $null = Run 'whole binding cgen' $xl @('cgen','release/win_x64/extlibs/skiplist/examples/binary_snapshots.xl','--emit',$module)
+@@ -84 +94 @@ try {
+-    $sourceText = [IO.File]::ReadAllText((Join-Path $root 'release/extlibs/skiplist/src/skiplist.xl'))
++    $sourceText = [IO.File]::ReadAllText((Join-Path $root 'release/win_x64/extlibs/skiplist/src/skiplist.xl'))
+@@ -92,2 +102,2 @@ try {
+-    foreach ($pair in @(@('release/examples/extlibs/skiplist_c.c','release/examples/extlibs/skiplist.xl','release/extlibs/skiplist/test/skiplist.expected.txt'),
+-        @('release/extlibs/skiplist/examples/binary_snapshots_c.c','release/extlibs/skiplist/examples/binary_snapshots.xl','release/extlibs/skiplist/examples/binary_snapshots.expected.txt'))) {
++    foreach ($pair in @(@('release/win_x64/examples/extlibs/algo/skiplist_c.c','release/win_x64/examples/extlibs/algo/skiplist.xl','release/win_x64/extlibs/skiplist/test/skiplist.expected.txt'),
++        @('release/win_x64/extlibs/skiplist/examples/binary_snapshots_c.c','release/win_x64/extlibs/skiplist/examples/binary_snapshots.xl','release/win_x64/extlibs/skiplist/examples/binary_snapshots.expected.txt'))) {
+@@ -101,4 +111,4 @@ try {
+-        foreach ($source in @('release/extlibs/skiplist/test/aot_core.xl','test/cases/extlib_skiplist.xl',
+-            'release/extlibs/skiplist/test/snapshots.xl','release/extlibs/skiplist/test/snapshot_failures.c',
+-            'release/extlibs/skiplist/test/example_failure.c','release/examples/extlibs/skiplist.xl','release/examples/extlibs/skiplist_c.c',
+-            'release/extlibs/skiplist/examples/binary_snapshots.xl','release/extlibs/skiplist/examples/binary_snapshots_c.c')) {
++        foreach ($source in @('release/win_x64/extlibs/skiplist/test/aot_core.xl','test/cases/extlib_skiplist.xl',
++            'release/win_x64/extlibs/skiplist/test/snapshots.xl','release/win_x64/extlibs/skiplist/test/snapshot_failures.c',
++            'release/win_x64/extlibs/skiplist/test/example_failure.c','release/win_x64/examples/extlibs/algo/skiplist.xl','release/win_x64/examples/extlibs/algo/skiplist_c.c',
++            'release/win_x64/extlibs/skiplist/examples/binary_snapshots.xl','release/win_x64/extlibs/skiplist/examples/binary_snapshots_c.c')) {
+@@ -108,2 +118,4 @@ try {
+-            if ($source -match '/binary_snapshots') { Golden $output 'release/extlibs/skiplist/examples/binary_snapshots.expected.txt' }
+-            elseif ($source -match '/examples/extlibs/skiplist') { Golden $output 'release/extlibs/skiplist/test/skiplist.expected.txt' }
++            if ($source.EndsWith('/snapshot_failures.c') -and $output -cne $snapshot) { throw 'Snapshot coverage differs between GCC and AOT' }
++            if ($source.EndsWith('/example_failure.c')) { CheckExampleFailure }
++            if ($source -match '/binary_snapshots') { Golden $output 'release/win_x64/extlibs/skiplist/examples/binary_snapshots.expected.txt' }
++            elseif ($source -match '/examples/extlibs/algo/skiplist') { Golden $output 'release/win_x64/extlibs/skiplist/test/skiplist.expected.txt' }
+@@ -113 +125 @@ try {
+-        $null = Run 'original global allocations build' $xl @('build','release/extlibs/skiplist/test/allocations.xl','-o',$binary)
++        $null = Run 'original global allocations build' $xl @('build','release/win_x64/extlibs/skiplist/test/allocations.xl','-o',$binary)
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -4 +4 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -43,3 +43,3 @@ mapfile -d '' inputs < <(
+-    { find release/extlibs/skiplist release/include -type f -print0
+-      printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so \
+-          test/cases/extlib_skiplist.xl release/examples/extlibs/skiplist.xl release/examples/extlibs/skiplist_c.c
++    { find release/linux_x64/extlibs/skiplist release/linux_x64/include -type f -print0
++      printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so \
++          test/cases/extlib_skiplist.xl release/linux_x64/examples/extlibs/algo/skiplist.xl release/linux_x64/examples/extlibs/algo/skiplist_c.c
+@@ -52,2 +52,2 @@ trap cleanup EXIT
+-flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/extlibs/skiplist
+-       -Irelease/extlibs/skiplist/include -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -no-pie -pthread)
++flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/linux_x64/extlibs/skiplist
++       -Irelease/linux_x64/extlibs/skiplist/include -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -no-pie -pthread)
+@@ -56 +56,2 @@ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+-xl=release/xl
++export XLANG_PACKAGE_PATH="$root/release/linux_x64/extlibs"
++xl=release/linux_x64/xl
+@@ -58,3 +59,3 @@ run compiler-info timeout 120s "$cc" --version
+-run public-abi timeout 120s "$cc" "${flags[@]}" -fsyntax-only release/extlibs/skiplist/test/abi_contract.c
+-run runtime-compile timeout 120s "$cc" "${flags[@]}" -c release/extlibs/skiplist/test/xrt_runtime.c -o "$work/runtime.o"
+-run native-compile timeout 120s "$cc" "${flags[@]}" -c release/extlibs/skiplist/skiplist_native.c -o "$work/native.o"
++run public-abi timeout 120s "$cc" "${flags[@]}" -fsyntax-only release/linux_x64/extlibs/skiplist/test/abi_contract.c
++run runtime-compile timeout 120s "$cc" "${flags[@]}" -c release/linux_x64/extlibs/skiplist/test/xrt_runtime.c -o "$work/runtime.o"
++run native-compile timeout 120s "$cc" "${flags[@]}" -c release/linux_x64/extlibs/skiplist/skiplist_native.c -o "$work/native.o"
+@@ -64 +65 @@ for name in test_skiplist entropy_failure snapshot_failures example_failure; do
+-    run "$name-compile" timeout 120s "$cc" "${flags[@]}" "release/extlibs/skiplist/test/$name.c" \
++    run "$name-compile" timeout 120s "$cc" "${flags[@]}" "release/linux_x64/extlibs/skiplist/test/$name.c" \
+@@ -67,0 +69 @@ done
++grep -Fq 'print_text(value)' "$work/example_failure-run.stderr"
+@@ -69 +71 @@ for name in snapshot_failures example_failure; do
+-    run "$name-direct" timeout 90s "$xl" run "release/extlibs/skiplist/test/$name.c"
++    run "$name-direct" timeout 90s "$xl" run "release/linux_x64/extlibs/skiplist/test/$name.c"
+@@ -70,0 +73,2 @@ done
++diff -u "$work/snapshot_failures-run.stdout" "$work/snapshot_failures-direct.stdout"
++grep -Fq 'print_text(value)' "$work/example_failure-direct.stderr"
+@@ -72 +76 @@ for name in central allocations snapshots; do
+-    source="release/extlibs/skiplist/test/$name.xl"
++    source="release/linux_x64/extlibs/skiplist/test/$name.xl"
+@@ -77 +81 @@ status=0
+-run private-native timeout 90s "$xl" check release/extlibs/skiplist/test/private_native.xl || status=$?
++run private-native timeout 90s "$xl" check release/linux_x64/extlibs/skiplist/test/private_native.xl || status=$?
+@@ -84 +88 @@ grep -Fq access "$work/private-native.txt"
+-run binding-cgen timeout 90s "$xl" cgen release/extlibs/skiplist/examples/binary_snapshots.xl --emit "$work/module.c"
++run binding-cgen timeout 90s "$xl" cgen release/linux_x64/extlibs/skiplist/examples/binary_snapshots.xl --emit "$work/module.c"
+@@ -87 +91 @@ grep -E '^extern .*xskiplist_[a-z_]+\(' "$work/module.c" | sort -u > "$work/decl
+-grep -oE 'extern "xskiplist_[a-z_]+"' release/extlibs/skiplist/src/skiplist.xl | cut -d '"' -f 2 | sort -u > "$work/expected-symbols.txt"
++grep -oE 'extern "xskiplist_[a-z_]+"' release/linux_x64/extlibs/skiplist/src/skiplist.xl | cut -d '"' -f 2 | sort -u > "$work/expected-symbols.txt"
+@@ -95,3 +99,3 @@ for name in basic binary_snapshots; do
+-    c_source=release/examples/extlibs/skiplist_c.c
+-    xl_source=release/examples/extlibs/skiplist.xl
+-    golden=release/extlibs/skiplist/test/skiplist.expected.txt
++    c_source=release/linux_x64/examples/extlibs/algo/skiplist_c.c
++    xl_source=release/linux_x64/examples/extlibs/algo/skiplist.xl
++    golden=release/linux_x64/extlibs/skiplist/test/skiplist.expected.txt
+@@ -99,3 +103,3 @@ for name in basic binary_snapshots; do
+-        c_source=release/extlibs/skiplist/examples/binary_snapshots_c.c
+-        xl_source=release/extlibs/skiplist/examples/binary_snapshots.xl
+-        golden=release/extlibs/skiplist/examples/binary_snapshots.expected.txt
++        c_source=release/linux_x64/extlibs/skiplist/examples/binary_snapshots_c.c
++        xl_source=release/linux_x64/extlibs/skiplist/examples/binary_snapshots.xl
++        golden=release/linux_x64/extlibs/skiplist/examples/binary_snapshots.expected.txt
+@@ -111,4 +115,4 @@ done
+-sources=(release/extlibs/skiplist/test/aot_core.xl test/cases/extlib_skiplist.xl
+-    release/extlibs/skiplist/test/snapshots.xl release/extlibs/skiplist/test/snapshot_failures.c
+-    release/extlibs/skiplist/test/example_failure.c release/examples/extlibs/skiplist.xl release/examples/extlibs/skiplist_c.c
+-    release/extlibs/skiplist/examples/binary_snapshots.xl release/extlibs/skiplist/examples/binary_snapshots_c.c)
++sources=(release/linux_x64/extlibs/skiplist/test/aot_core.xl test/cases/extlib_skiplist.xl
++    release/linux_x64/extlibs/skiplist/test/snapshots.xl release/linux_x64/extlibs/skiplist/test/snapshot_failures.c
++    release/linux_x64/extlibs/skiplist/test/example_failure.c release/linux_x64/examples/extlibs/algo/skiplist.xl release/linux_x64/examples/extlibs/algo/skiplist_c.c
++    release/linux_x64/extlibs/skiplist/examples/binary_snapshots.xl release/linux_x64/extlibs/skiplist/examples/binary_snapshots_c.c)
+@@ -118,0 +123,5 @@ for index in "${!sources[@]}"; do
++    if [[ $source == */snapshot_failures.c ]]; then
++        diff -u "$work/snapshot_failures-run.stdout" "$work/aot-$index-run.stdout"
++    elif [[ $source == */example_failure.c ]]; then
++        grep -Fq 'print_text(value)' "$work/aot-$index-run.stderr"
++    fi
+@@ -120,3 +129,3 @@ for index in "${!sources[@]}"; do
+-        golden release/extlibs/skiplist/examples/binary_snapshots.expected.txt "$work/aot-$index-run.stdout"
+-    elif [[ $source == release/examples/extlibs/skiplist* ]]; then
+-        golden release/extlibs/skiplist/test/skiplist.expected.txt "$work/aot-$index-run.stdout"
++        golden release/linux_x64/extlibs/skiplist/examples/binary_snapshots.expected.txt "$work/aot-$index-run.stdout"
++    elif [[ $source == release/linux_x64/examples/extlibs/algo/skiplist* ]]; then
++        golden release/linux_x64/extlibs/skiplist/test/skiplist.expected.txt "$work/aot-$index-run.stdout"
+@@ -126 +135 @@ done
+-run original-global-build timeout 120s "$xl" build release/extlibs/skiplist/test/allocations.xl -o "$work/original-global"
++run original-global-build timeout 120s "$xl" build release/linux_x64/extlibs/skiplist/test/allocations.xl -o "$work/original-global"
+diff --git a/test/example_failure.c b/test/example_failure.c
+--- a/test/example_failure.c
++++ b/test/example_failure.c
+@@ -4 +4 @@
+-#include "../../../examples/extlibs/skiplist_c.c"
++#include "../../../examples/extlibs/algo/skiplist_c.c"
+@@ -12,2 +12,2 @@ int main(void) {
+-    /* create 两次，三次插入各三次；随后首次读取分配失败。 */
+-    if (!xrtMemDebugFailAfter(11)) return 1;
++    /* create 两次，三次插入各两次；随后首次读取分配失败。 */
++    if (!xrtMemDebugFailAfter(8)) return 1;
+diff --git a/test/snapshot_failures.c b/test/snapshot_failures.c
+--- a/test/snapshot_failures.c
++++ b/test/snapshot_failures.c
+@@ -142 +142 @@ static int write_failures(XSkipList *list) {
+-    for (budget = 0; budget < 3; ++budget) {
++    for (budget = 0; budget < 2; ++budget) {
+@@ -158 +158 @@ static int write_failures(XSkipList *list) {
+-    CHECK(xrtMemDebugFailAfter(3));
++    CHECK(xrtMemDebugFailAfter(2));
+@@ -166,0 +167,27 @@ static int write_failures(XSkipList *list) {
++static int long_key_lifetime(XSkipList *list) {
++    char key[8192];
++    xmemdebugsnapshot before = memory();
++    memset(key, 'Z', sizeof(key));
++    key[1] = '\0';
++    CHECK(xrtMemDebugFailAfter(2));
++    CHECK(xskiplist_set(list, key, sizeof(key), "old", 3));
++    CHECK(!xrtMemDebugFailTriggered());
++    xrtMemDebugFailClear();
++    CHECK(memory().LiveCount == before.LiveCount + 2);
++    key[2] = 'q';
++    CHECK(!xskiplist_contains(list, key, sizeof(key)));
++    key[2] = 'Z';
++    CHECK(xskiplist_contains(list, key, sizeof(key)));
++    CHECK(xrtMemDebugFailAfter(1));
++    CHECK(xskiplist_set(list, key, sizeof(key), "new", 3));
++    CHECK(!xrtMemDebugFailTriggered());
++    xrtMemDebugFailClear();
++    xvalue *snapshot = xskiplist_get(list, key, sizeof(key));
++    CHECK(equal_text(snapshot, "new", 3));
++    CHECK(xskiplist_remove(list, key, sizeof(key)));
++    CHECK(equal_text(snapshot, "new", 3));
++    xrtValueRelease(snapshot);
++    CHECK(balanced(before, memory()) && verify_list(list) == 0);
++    return 0;
++}
++
+@@ -185,0 +213 @@ int main(void) {
++    CHECK(long_key_lifetime(list) == 0);
+diff --git a/test/test_skiplist.c b/test/test_skiplist.c
+--- a/test/test_skiplist.c
++++ b/test/test_skiplist.c
+@@ -140,0 +141,2 @@ static int test_atomic_failure(void) {
++    CHECK(!xskiplist_set(list, "x", SIZE_MAX, "value", 5u));
++    CHECK(xrtErrorKind(xrtGetError()) == XERR_MEMORY && xskiplist_count(list) == 0);
+@@ -151 +153 @@ static int test_atomic_failure(void) {
+-    for (failure = 0u; failure < 3u; ++failure) {
++    for (failure = 0u; failure < 2u; ++failure) {

@@ -1,0 +1,138 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "skiplist",
+  "sourceBase": "fd8606132e552d6b0f6efca7cbc0b7d03d3303f7",
+  "status": "M",
+  "blocker": "M2: the original module-level allocations AOT positive exits 1 on both platforms; all nine ordinary AOT targets pass",
+  "publicApiOrAbiChanged": false,
+  "mainlineModified": false,
+  "ideCatalogChanged": false,
+  "externalPublishPerformed": false,
+  "installedOn": [
+    "win_x64"
+  ],
+  "linuxDisposition": "verified source candidate, not installed",
+  "nativeInsert": {
+    "previousAllocations": 3,
+    "allocations": 2,
+    "replacementAllocations": 1,
+    "binaryKeyBytes": 8192,
+    "queryFailurePoints": 174,
+    "assertions": 12752,
+    "oldBudgetFailure": {
+      "path": "F:/xlang-validation/skiplist-inline-keys-20261204/budget-red.json",
+      "bytes": 234,
+      "sha256": "8b18b97b9b83ebf931c67efd03b62a48e0265a02e663b9cf839994f900ca00a8"
+    }
+  },
+  "exampleInclude": {
+    "oldStandalone": {
+      "path": "F:/xlang-validation/skiplist-inline-keys-20261204/original-example.json",
+      "bytes": 412,
+      "sha256": "6238928e2fc07840e46cb194fec9b39440ec13381a9cce237559e3769c666f78"
+    },
+    "newStandalone": {
+      "path": "F:/xlang-validation/skiplist-inline-keys-20261204/standalone-example-gcc.json",
+      "bytes": 99,
+      "sha256": "d89d672ce8bb9ce731c669bf234715ea8a416f6bd48bf4a96eca29d246c81df6"
+    }
+  },
+  "windows": {
+    "checks": 49,
+    "matches": 48,
+    "ordinaryAot": 9,
+    "inputs": 2095,
+    "report": {
+      "path": "F:\\xlang-validation\\skiplist-inline-keys-20261204\\gate\\build\\test\\skiplist_guard\\run_75c376fc97b8472092f7aadea2fd00e6.json",
+      "bytes": 457942,
+      "sha256": "a9194fab641825db3e632011b657ffc73a7a6f702c456b10ed79386d2fe5a495"
+    },
+    "originalRetirement": {
+      "path": "F:/xlang-validation/skiplist-inline-keys-20261204/windows.old-global.json",
+      "bytes": 314,
+      "sha256": "c10d112a959edb73b58a9f4fa9e4f92b50e21361fd3c096469e395360e0789bc"
+    }
+  },
+  "linux": {
+    "checks": 48,
+    "matches": 47,
+    "ordinaryAot": 9,
+    "sanitizers": [
+      "address",
+      "undefined"
+    ],
+    "report": {
+      "path": "F:/xlang-validation/skiplist-inline-keys-20261204/linux.report.txt",
+      "bytes": 118,
+      "sha256": "f4e11da27787a1f8e6083e3b9e77c944960a078a95c4afc92285fc9db15bd9f1"
+    },
+    "phases": {
+      "path": "F:/xlang-validation/skiplist-inline-keys-20261204/linux.phases.tsv",
+      "bytes": 846,
+      "sha256": "894f9149fa5eca8153a058e61e364bf310cbdf1d28376a34782f5dd48322b67e"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/skiplist-inline-keys-20261204/linux.inputs.before.sha256",
+      "bytes": 274298,
+      "sha256": "f584c6b2728915bea7e4375e3b54e505b1f2b8e928082f3c14c3a19e1ef879e9"
+    },
+    "output": {
+      "path": "F:/xlang-validation/skiplist-inline-keys-20261204/linux.full.log",
+      "bytes": 4880,
+      "sha256": "6cc8167e578508dc124380ed6c975e59b420f6d47f2f6ce1c257cc30ec3c698d"
+    },
+    "originalRetirement": {
+      "path": "F:/xlang-validation/skiplist-inline-keys-20261204/linux.old-global.log",
+      "bytes": 102,
+      "sha256": "bc490f7e9aa2e5eb066bf53be9964397b90262eca605218bd9fbfeeda3602483"
+    }
+  },
+  "patch": {
+    "path": "dev\\extlibs\\skiplist\\inline-keys-20261204\\package.patch",
+    "bytes": 21203,
+    "sha256": "12296acb17e1840b0db0bafbebf446b19bb647df64572a09ccd48563db436947"
+  },
+  "examplePatch": {
+    "path": "dev/extlibs/skiplist/inline-keys-20261204/example.patch",
+    "bytes": 329,
+    "sha256": "395dff2503e10fcee39dde02e87ea3da7ca036e69151b4eae7091d687aabeddc"
+  },
+  "archive": {
+    "path": "F:/xlang-validation/skiplist-inline-keys-20261204/skiplist-inline-source-44861e4c.zip",
+    "bytes": 33708,
+    "sha256": "99a13c4566eaf45153c326cd39b52948844d442a43fb6e2a5b9e03a37b38a1cd"
+  },
+  "website": {
+    "path": "F:/xlang-validation/skiplist-inline-keys-20261204/site-44861e4c/extlibs/skiplist.html",
+    "bytes": 3555,
+    "sha256": "e9c9aa898fc0c77bf2e2a01794f3f7c9aa5d9f24ff9b7c9dfed8f4f90a8e2045"
+  },
+  "packageTree": {
+    "path": "F:/xlang-validation/skiplist-inline-keys-20261204/package-tree.sha256",
+    "bytes": 1919,
+    "sha256": "e29c3c200ce29deea72c03bbf8e30a84951a9788aa800874d24000d1bc84de54"
+  },
+  "installedExamples": [
+    {
+      "path": "F:/xlang-validation/skiplist-inline-keys-20261204/installed-skiplist_c.c.out",
+      "bytes": 170,
+      "sha256": "a6c5c8a59b3817754d2b7292bbb046244eda8303034bd2104a30a5ce5201de06"
+    },
+    {
+      "path": "F:/xlang-validation/skiplist-inline-keys-20261204/installed-skiplist.xl.out",
+      "bytes": 170,
+      "sha256": "a6c5c8a59b3817754d2b7292bbb046244eda8303034bd2104a30a5ce5201de06"
+    },
+    {
+      "path": "F:/xlang-validation/skiplist-inline-keys-20261204/installed-binary_snapshots_c.c.out",
+      "bytes": 108,
+      "sha256": "2a04111a25c3ee45826f331dd0d601141cec052f13a05b4a2b9a3cb2f97de5ba"
+    },
+    {
+      "path": "F:/xlang-validation/skiplist-inline-keys-20261204/installed-binary_snapshots.xl.out",
+      "bytes": 108,
+      "sha256": "2a04111a25c3ee45826f331dd0d601141cec052f13a05b4a2b9a3cb2f97de5ba"
+    }
+  ]
+}

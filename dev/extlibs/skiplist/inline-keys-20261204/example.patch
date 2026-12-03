@@ -1,0 +1,8 @@
+diff --git a/skiplist_c.c b/skiplist_c.c
+--- a/skiplist_c.c
++++ b/skiplist_c.c
+@@ -1,2 +1,2 @@
+-#include "../../extlibs/skiplist/include/skiplist_native.h"
+-#include "../../extlibs/skiplist/skiplist_native.c"
++#include "../../../extlibs/skiplist/include/skiplist_native.h"
++#include "../../../extlibs/skiplist/skiplist_native.c"
