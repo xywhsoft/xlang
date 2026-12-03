@@ -1,0 +1,20 @@
+// xl run examples/learn/extlibs/xge/drawing/13_round_one_corner_at_a_time.xl
+// 需要 XGE 3.0.0（ABI 2）和桌面图形后端，自动关闭窗口。
+// 预期依次输出 000000ff、ff0000ff、ff0000ff。
+// 试着把右上角的半径也改成 12，预期第二个像素变为背景色。
+
+import xge
+from "./target_fixture.xl" import renderPixels, rect, pixelHex
+
+bytes pixels = renderPixels(40, 32, func()
+    xge.ShapeRoundRect radii
+    radii.fTopLeft = c_float(12)
+    radii.fTopRight = c_float(0)
+    radii.fBottomRight = c_float(0)
+    radii.fBottomLeft = c_float(0)
+    xge.shapeRoundRectFillExPx(rect(4, 4, 32, 24), radii, xge.XGE_SHAPE_ROUND_RECT_MESH,
+                                xge.colorRGBA(255, 0, 0, 255))
+end)
+println(pixelHex(pixels, 40, 5, 5))
+println(pixelHex(pixels, 40, 34, 5))
+println(pixelHex(pixels, 40, 5, 26))

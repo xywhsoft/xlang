@@ -1,0 +1,20 @@
+// xl run examples/learn/extlibs/xge/drawing/11_close_an_arc_with_radii_or_a_chord.xl
+// 需要 XGE 3.0.0（ABI 2）和桌面图形后端，自动关闭窗口。
+// 预期依次输出 ff0000ff、000000ff、00ff00ff、000000ff。
+// 试着把结束角从 60 度改成 -30 度，预期第一和第三个采样点都变为背景色。
+
+import xge
+from "./target_fixture.xl" import renderPixels, pixelHex
+
+c_float start = c_float(math.rad(-60.0))
+c_float finish = c_float(math.rad(60.0))
+bytes pixels = renderPixels(88, 32, func()
+    // 相同角度的三段弧。扇形连接圆心，弓形用直线连接两个端点。
+    xge.shapeArcPx(12, 16, 10, start, finish, 4, xge.colorRGBA(255, 0, 0, 255))
+    xge.shapePieFillPx(40, 16, 10, 10, start, finish, xge.colorRGBA(0, 255, 0, 255))
+    xge.shapeChordFillPx(68, 16, 10, 10, start, finish, xge.colorRGBA(0, 0, 255, 255))
+end)
+println(pixelHex(pixels, 88, 22, 16))
+println(pixelHex(pixels, 88, 14, 16))
+println(pixelHex(pixels, 88, 42, 16))
+println(pixelHex(pixels, 88, 70, 16))

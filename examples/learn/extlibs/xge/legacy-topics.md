@@ -4,6 +4,8 @@
 
 左列从 Windows 或 Linux 发行目录中的 `examples/xge/` 开始。逐课练习使用同版 XGE 3.0.0。桌面和隐藏上下文课程的运行条件见[渲染路线](../README.md#桌面绘制与离屏目标)。
 
+Windows 发行目录的 `examples/xge/tutorial/` 有单独的 [30 章逐章对照](drawing/legacy-windows.md)。
+
 ## 几何
 
 | 原版脚本 | 逐课入口 | 深入练习 |

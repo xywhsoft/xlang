@@ -1,0 +1,16 @@
+// xl run examples/learn/extlibs/xge/drawing/10_change_a_circle_into_an_ellipse.xl
+// 需要 XGE 3.0.0（ABI 2）和桌面图形后端，自动关闭窗口。
+// 预期依次输出 ff0000ff、000000ff、00ff00ff。
+// 试着把椭圆的横半径从 10 改成 6，观察第三个像素变为背景色。
+
+import xge
+from "./target_fixture.xl" import renderPixels, pixelHex
+
+bytes pixels = renderPixels(48, 24, func()
+    xge.shapeCircleFillPx(12, 12, 6, xge.colorRGBA(255, 0, 0, 255))
+    xge.shapeEllipseFillPx(35, 12, 10, 6, xge.colorRGBA(0, 255, 0, 255))
+end)
+// 后两次都采样圆心右侧 8 像素的位置。
+println(pixelHex(pixels, 48, 12, 12))
+println(pixelHex(pixels, 48, 20, 12))
+println(pixelHex(pixels, 48, 43, 12))

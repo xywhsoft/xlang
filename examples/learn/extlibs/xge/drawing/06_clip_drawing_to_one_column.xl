@@ -1,0 +1,25 @@
+// xl run examples/learn/extlibs/xge/drawing/06_clip_drawing_to_one_column.xl
+// 需要 XGE 3.0.0（ABI 2）和桌面图形后端，自动关闭窗口。
+// 预期依次输出 ff0000ff、000000ff。
+// 试着把 clip.iX 改成 1，观察红色像素换到右侧。
+
+import xge
+from "./target_fixture.xl" import renderPixels, rect, pixelHex
+
+bytes pixels = renderPixels(2, 1, func()
+    xge.RectI clip
+    clip.iX = c_int(0)
+    clip.iY = c_int(0)
+    clip.iW = c_int(1)
+    clip.iH = c_int(1)
+    xge.clipSetPixels(clip)
+    try
+        // 矩形覆盖两列，裁剪只允许更新其中一列。
+        xge.shapeRectFillPx(rect(0.0, 0.0, 2.0, 1.0), xge.colorRGBA(255, 0, 0, 255))
+        assert xge.flush() == 0
+    finally
+        xge.clipClear()
+    end
+end)
+println(pixelHex(pixels, 2, 0, 0))
+println(pixelHex(pixels, 2, 1, 0))

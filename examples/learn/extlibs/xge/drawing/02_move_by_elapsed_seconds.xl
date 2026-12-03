@@ -1,0 +1,19 @@
+// xl run examples/learn/extlibs/xge/drawing/02_move_by_elapsed_seconds.xl
+// 需要 XGE 3.0.0（ABI 2），无需窗口。用固定秒数检查动画的更新公式。
+// 预期依次输出 40、60、120、true。
+// 试着把每秒 80 像素改成 40，预期前三行减半。
+
+import xge
+
+array<float> elapsedSeconds = [0.5, 0.25, 0.75]
+xge.Vec2 velocity
+velocity.fX = c_float(80)
+velocity.fY = c_float(0)
+float position = 0.0
+for seconds in elapsedSeconds
+    position += velocity.fX * seconds
+    println(int(position))
+end
+
+// 三次更新总共经过 1.5 秒。恒定速度时，合并成一步也到同一位置。
+println(position == velocity.fX * 1.5)

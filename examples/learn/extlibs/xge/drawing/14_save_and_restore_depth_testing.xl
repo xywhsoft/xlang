@@ -1,0 +1,16 @@
+// xl run examples/learn/extlibs/xge/drawing/14_save_and_restore_depth_testing.xl
+// 需要 XGE 3.0.0（ABI 2），无需窗口。
+// 预期依次输出 true、true。
+// 试着将本节临时设置的值改成 0，将启用检查换成等于 0。
+
+import xge
+
+c_int previous = xge.depthTestGet()
+try
+    // 深度测试是渲染状态。先保存状态，离开这段局部操作时恢复。
+    xge.depthTestSet(c_int(1))
+    println(xge.depthTestGet() == c_int(1))
+finally
+    xge.depthTestSet(previous)
+end
+println(xge.depthTestGet() == previous)

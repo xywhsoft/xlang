@@ -1,0 +1,17 @@
+// xl run examples/learn/extlibs/xge/drawing/01_rotate_a_point_in_radians.xl
+// 需要 XGE 3.0.0（ABI 2），无需窗口。
+// 预期依次输出 true、true。
+// 试着把 90 度改成 180 度，预期两行都变为 false。
+
+import xge
+
+xge.Vec2 point
+point.fX = c_float(3)
+point.fY = c_float(0)
+float radians = math.rad(90.0)
+float rotatedX = point.fX * math.cos(radians) - point.fY * math.sin(radians)
+float rotatedY = point.fX * math.sin(radians) + point.fY * math.cos(radians)
+
+// 正弦和余弦的结果可能有微小误差，用容差比较坐标。
+println(math.abs(rotatedX) < 0.00001)
+println(math.abs(rotatedY - 3.0) < 0.00001)

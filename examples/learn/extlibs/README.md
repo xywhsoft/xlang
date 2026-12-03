@@ -503,6 +503,8 @@ CoAP 课例使用单段路径。当前发行包对多段路径不断增加选项
 
 [字体与文字成形](xge/fonts/README.md)在无窗口模式下练习字体度量、轮廓、字形位图、连字和 Emoji。
 
+[从帧循环到二维图元](xge/drawing/README.md)从匀速更新和相机坐标走到裁剪、混合与像素读回，提供 [Windows 原版 30 章对照](xge/drawing/legacy-windows.md)。
+
 #### 路径、坐标和边界
 
 - [创建二维路径并释放形状](xge/01_create_shape.xl)

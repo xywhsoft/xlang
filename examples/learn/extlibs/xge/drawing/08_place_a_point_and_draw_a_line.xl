@@ -1,0 +1,16 @@
+// xl run examples/learn/extlibs/xge/drawing/08_place_a_point_and_draw_a_line.xl
+// 需要 XGE 3.0.0（ABI 2）和桌面图形后端，自动关闭窗口。
+// 预期依次输出 ff0000ff、00ff00ff、000000ff。
+// 试着把线宽从 4 改成 16，观察最后一个像素变绿。
+
+import xge
+from "./target_fixture.xl" import renderPixels, pixelHex
+
+bytes pixels = renderPixels(32, 24, func()
+    // 点使用中心和大小，线使用两个端点和宽度。
+    xge.shapePointPx(5, 12, 4, xge.colorRGBA(255, 0, 0, 255))
+    xge.shapeLinePx(12, 12, 27, 12, 4, xge.colorRGBA(0, 255, 0, 255))
+end)
+println(pixelHex(pixels, 32, 5, 12))
+println(pixelHex(pixels, 32, 20, 12))
+println(pixelHex(pixels, 32, 20, 6))

@@ -1,0 +1,17 @@
+// xl run examples/learn/extlibs/xge/drawing/12_leave_room_for_rounded_caps.xl
+// 需要 XGE 3.0.0（ABI 2）和桌面图形后端，自动关闭窗口。
+// 预期依次输出 000000ff、ff0000ff、00ff00ff。
+// 试着把胶囊的填充调用改成 shapeRectFillPx，预期左上角像素变红。
+
+import xge
+from "./target_fixture.xl" import renderPixels, rect, pixelHex
+
+bytes pixels = renderPixels(72, 32, func()
+    // 胶囊由短边决定端帽大小。右边的圆角矩形单独指定半径。
+    xge.shapeCapsuleFillPx(rect(4, 4, 28, 24), xge.colorRGBA(255, 0, 0, 255))
+    xge.shapeRoundRectDrawPx(rect(40, 4, 28, 24), 5, xge.colorRGBA(0, 255, 0, 255),
+                             2, xge.colorRGBA(0, 0, 255, 255))
+end)
+println(pixelHex(pixels, 72, 5, 5))
+println(pixelHex(pixels, 72, 17, 16))
+println(pixelHex(pixels, 72, 53, 16))

@@ -1,0 +1,20 @@
+// xl run examples/learn/extlibs/xge/drawing/07_compare_alpha_and_add_blending.xl
+// 需要 XGE 3.0.0（ABI 2）和桌面图形后端，自动关闭窗口。
+// 预期依次输出 true、true。
+// 试着两次都用 ALPHA，预期两行变成 false。
+
+import xge
+from "./target_fixture.xl" import renderPixels, rect
+
+c_uint background = xge.colorRGBA(32, 0, 160, 255)
+c_uint translucent = xge.colorRGBA(160, 0, 0, 128)
+bytes pixels = renderPixels(2, 1, func()
+    xge.blendSet(xge.XGE_BLEND_ALPHA)
+    xge.shapeRectFillPx(rect(0.0, 0.0, 1.0, 1.0), translucent)
+    xge.blendSet(xge.XGE_BLEND_ADD)
+    xge.shapeRectFillPx(rect(1.0, 0.0, 1.0, 1.0), translucent)
+end, background)
+
+// 比较 RGBA 的红、蓝通道。相加保留的背景蓝色更多。
+println(pixels[4] > pixels[0])
+println(pixels[6] > pixels[2])

@@ -1,0 +1,11 @@
+// xl run examples/learn/extlibs/xge/drawing/03_read_platform_capability_flags.xl
+// 需要 XGE 3.0.0（ABI 2），无需窗口。
+// 预期依次输出 true、true。
+// 试着把第二个查询改成 bMiniProgram。Windows 和 Linux 发行包预期输出 false。
+
+import xge
+
+// 在打开窗口之前读取当前包报告的能力标志。
+auto caps = xge.platformCapsGet()
+println(caps.bWindow != c_int(0))
+println(caps.bRenderTarget != c_int(0))

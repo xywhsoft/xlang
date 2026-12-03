@@ -1,0 +1,23 @@
+// xl run examples/learn/extlibs/xge/drawing/05_round_trip_a_camera_coordinate.xl
+// 需要 XGE 3.0.0（ABI 2），无需窗口。
+// 预期依次输出 true、true。
+// 试着将摄像机横向位置改为 0，预期第一行变为 false，往返依然成功。
+
+import xge
+
+auto camera = xge.cameraDefault(c_float(160), c_float(120))
+xge.Vec2 world
+world.fX = c_float(80)
+world.fY = c_float(60)
+try
+    xge.cameraSet(camera)
+    auto before = xge.worldToScreen(world)
+    camera.tPosition.fX = c_float(20)
+    xge.cameraSet(camera)
+    auto screen = xge.worldToScreen(world)
+    println(math.abs(screen.fX - before.fX) > 0.00001)
+    auto restored = xge.screenToWorld(screen)
+    println(math.abs(restored.fX - world.fX) < 0.00001 and math.abs(restored.fY - world.fY) < 0.00001)
+finally
+    xge.unit()
+end

@@ -4481,6 +4481,198 @@
         ]
       },
       {
+        "path": "extlibs/xge/drawing/01_rotate_a_point_in_radians.xl",
+        "title": "把一个点按弧度旋转",
+        "stdout": "true\ntrue\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xge/drawing/02_move_by_elapsed_seconds.xl",
+        "title": "将经过的秒数换算成移动距离",
+        "stdout": "40\n60\n120\ntrue\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xge/drawing/03_read_platform_capability_flags.xl",
+        "title": "在初始化前读取平台能力标志",
+        "stdout": "true\ntrue\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xge/drawing/04_count_completed_frames.xl",
+        "title": "在结束绘制后读取累计帧数",
+        "stdout": "1\n2\ntrue\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/xge/drawing/05_round_trip_a_camera_coordinate.xl",
+        "title": "移动摄像机并还原一个世界坐标",
+        "stdout": "true\ntrue\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xge/drawing/06_clip_drawing_to_one_column.xl",
+        "title": "把绘制限制在目标的一列",
+        "stdout": "ff0000ff\n000000ff\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "target_fixture.xl"
+        ],
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/xge/drawing/07_compare_alpha_and_add_blending.xl",
+        "title": "比较透明度混合与相加混合",
+        "stdout": "true\ntrue\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "target_fixture.xl"
+        ],
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/xge/drawing/08_place_a_point_and_draw_a_line.xl",
+        "title": "放置一个点和一条线段",
+        "stdout": "ff0000ff\n00ff00ff\n000000ff\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "target_fixture.xl"
+        ],
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/xge/drawing/09_fill_a_rectangle_and_outline_a_triangle.xl",
+        "title": "填充矩形并只画三角形的轮廓",
+        "stdout": "ff0000ff\n00ff00ff\n000000ff\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "target_fixture.xl"
+        ],
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/xge/drawing/10_change_a_circle_into_an_ellipse.xl",
+        "title": "用两个半径把圆拉成椭圆",
+        "stdout": "ff0000ff\n000000ff\n00ff00ff\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "target_fixture.xl"
+        ],
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/xge/drawing/11_close_an_arc_with_radii_or_a_chord.xl",
+        "title": "把弧的端点接到圆心或用弦相连",
+        "stdout": "ff0000ff\n000000ff\n00ff00ff\n000000ff\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "target_fixture.xl"
+        ],
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/xge/drawing/12_leave_room_for_rounded_caps.xl",
+        "title": "比较胶囊的端帽与圆角矩形",
+        "stdout": "000000ff\nff0000ff\n00ff00ff\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "target_fixture.xl"
+        ],
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/xge/drawing/13_round_one_corner_at_a_time.xl",
+        "title": "独立指定矩形四个角的半径",
+        "stdout": "000000ff\nff0000ff\nff0000ff\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "target_fixture.xl"
+        ],
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/xge/drawing/14_save_and_restore_depth_testing.xl",
+        "title": "保存并恢复深度测试开关",
+        "stdout": "true\ntrue\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xge/drawing/15_choose_the_size_of_a_viewport.xl",
+        "title": "读取并恢复像素视口",
+        "stdout": "4\n12\ntrue\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "target_fixture.xl"
+        ],
+        "graphics": "desktop"
+      },
+      {
         "path": "extlibs/xge/clipboard/01_read_back_utf8_from_a_data_object.xl",
         "title": "从内存数据对象读回 UTF-8 文字",
         "stdout": "3\n茶\n",

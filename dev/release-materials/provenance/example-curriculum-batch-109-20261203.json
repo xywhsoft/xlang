@@ -1,0 +1,78 @@
+{
+  "schema": "xlang-curriculum-acceptance-summary-1",
+  "originalSchema": 1,
+  "curriculum": "examples/learn",
+  "date": "2026-12-03",
+  "batch": 109,
+  "previousReceipt": "dev/release-materials/provenance/example-curriculum-batch-108-20261203.json",
+  "externalPublishPerformed": false,
+  "qualifiedLessonsRetainedFromPreviousReceipt": {
+    "win_x64": 1379,
+    "linux_x64": 922
+  },
+  "newLessonsRetested": {
+    "win_x64": 15,
+    "linux_x64": 15
+  },
+  "newWindowsLessons": [],
+  "newPortableLessons": [
+    "extlibs/xge/drawing/01_rotate_a_point_in_radians.xl",
+    "extlibs/xge/drawing/02_move_by_elapsed_seconds.xl",
+    "extlibs/xge/drawing/03_read_platform_capability_flags.xl",
+    "extlibs/xge/drawing/04_count_completed_frames.xl",
+    "extlibs/xge/drawing/05_round_trip_a_camera_coordinate.xl",
+    "extlibs/xge/drawing/06_clip_drawing_to_one_column.xl",
+    "extlibs/xge/drawing/07_compare_alpha_and_add_blending.xl",
+    "extlibs/xge/drawing/08_place_a_point_and_draw_a_line.xl",
+    "extlibs/xge/drawing/09_fill_a_rectangle_and_outline_a_triangle.xl",
+    "extlibs/xge/drawing/10_change_a_circle_into_an_ellipse.xl",
+    "extlibs/xge/drawing/11_close_an_arc_with_radii_or_a_chord.xl",
+    "extlibs/xge/drawing/12_leave_room_for_rounded_caps.xl",
+    "extlibs/xge/drawing/13_round_one_corner_at_a_time.xl",
+    "extlibs/xge/drawing/14_save_and_restore_depth_testing.xl",
+    "extlibs/xge/drawing/15_choose_the_size_of_a_viewport.xl"
+  ],
+  "newLinuxLessons": [],
+  "linuxRegressionLessons": [],
+  "runnerSourceSha256": "10fe8d5f61c0d8cbe2c45b47d241e865b73b94ca3014577b33c8d61970baec39",
+  "inventorySourceSha256": "93c7db6313929a9fdd48b4c90df998006932a8935e54950db61942d7f7dfa137",
+  "exerciseResults": {
+    "win_x64": {
+      "exercises": 15,
+      "check": {
+        "passed": 15,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 15,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 15,
+        "failed": 0
+      }
+    },
+    "linux_x64": {
+      "exercises": 15,
+      "check": {
+        "passed": 15,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 15,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 15,
+        "failed": 0
+      }
+    }
+  },
+  "originalReport": {
+    "path": "dev/release-materials/provenance/example-curriculum-batch-109-20261203.json",
+    "gitBlob": "3d2fbe2336a16e62eadc599c2e1454073d374ccb",
+    "bytes": 1300455,
+    "sha256": "9d71c40f99a9ef3d58a69f62d8b3b437832588c9687866411eea68569b68d83f",
+    "materialsIndex": "dev/release-materials/curriculum-acceptance-materials-index.json"
+  }
+}

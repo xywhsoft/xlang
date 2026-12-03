@@ -1,0 +1,18 @@
+// xl run examples/learn/extlibs/xge/drawing/09_fill_a_rectangle_and_outline_a_triangle.xl
+// 需要 XGE 3.0.0（ABI 2）和桌面图形后端，自动关闭窗口。
+// 预期依次输出 ff0000ff、00ff00ff、000000ff。
+// 试着把三角形改为 shapeTriangleFillPx 并去掉线宽，预期内部像素变绿。
+
+import xge
+from "./target_fixture.xl" import renderPixels, rect, vertex, pixelHex
+
+bytes pixels = renderPixels(44, 24, func()
+    xge.shapeRectFillPx(rect(2, 2, 16, 20), xge.colorRGBA(255, 0, 0, 255))
+    auto topLeft = vertex(23, 3)
+    auto bottomLeft = vertex(23, 21)
+    auto right = vertex(41, 12)
+    xge.shapeTriangleStrokePx(topLeft, bottomLeft, right, 4, xge.colorRGBA(0, 255, 0, 255))
+end)
+println(pixelHex(pixels, 44, 8, 12))
+println(pixelHex(pixels, 44, 23, 12))
+println(pixelHex(pixels, 44, 28, 12))

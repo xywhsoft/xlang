@@ -1,0 +1,27 @@
+// xl run examples/learn/extlibs/xge/drawing/15_choose_the_size_of_a_viewport.xl
+// 需要 XGE 3.0.0（ABI 2）和桌面图形后端，自动关闭窗口。
+// 预期依次输出 4、12、true。
+// 试着把视口宽度从 12 改成 8，预期第二行变成 8，仍能恢复原视口。
+
+import xge
+from "./target_fixture.xl" import renderPixels
+
+renderPixels(32, 24, func()
+    auto before = xge.viewportGetPixels()
+    xge.RectI viewport
+    viewport.iX = c_int(4)
+    viewport.iY = c_int(2)
+    viewport.iW = c_int(12)
+    viewport.iH = c_int(10)
+    xge.viewportSetPixels(viewport)
+    try
+        auto active = xge.viewportGetPixels()
+        println(int(active.iX))
+        println(int(active.iW))
+    finally
+        xge.viewportSetPixels(before)
+    end
+    auto restored = xge.viewportGetPixels()
+    println(restored.iX == before.iX and restored.iY == before.iY and
+            restored.iW == before.iW and restored.iH == before.iH)
+end)
