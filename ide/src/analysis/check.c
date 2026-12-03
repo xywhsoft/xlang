@@ -368,7 +368,7 @@ static xls_semantic_check* createConfiguredInContext(xls_context* context,xls_en
     xlsRawBodyScopeBegin(&raw,NULL,0);
 #endif
     raw.ordinary=1;
-    xls_model_source_control modelSource={0};raw.modelSource=&modelSource;
+    xls_model_source_control modelSource={.changedDeclarationSlot=SIZE_MAX};raw.modelSource=&modelSource;
     xls_ast_materialize_scope materialization;
     xlsAstMaterializeBegin(&materialization,(cache || syntax) ? xlsAstMaterializeBudget() : 0);
     xls_entry_cache_scope entryScope;xlsFrontendEntryBegin(&entryScope,cache,context,entry);

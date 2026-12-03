@@ -489,13 +489,29 @@ static int importedPrefix(void)
     }
     const char* variants[]={" return value+0", " return value+1", " int added=value+1\r\n return added"};
     xls_semantic_check* previous=NULL;
-    for(size_t i=0;i<=3;++i){
+    for(size_t i=0;i<=4;++i){
         xstrbuf member={0};
-        if(i==3){
+        if(i>=3){
+            const char* firstInitializer=strstr(helpers.Data," int local=value+0\r\n");
             const char* firstReturn=strstr(helpers.Data," return local\r\n");
-            CHECK(firstReturn && xrtStrBufAppend(&member,(xstrview){helpers.Data,(size_t)(firstReturn-helpers.Data)}) &&
-                  xrtStrBufAppend(&member,xrtStrView(" int inserted=local\r\n")) &&
-                  xrtStrBufAppend(&member,xrtStrView(firstReturn)));
+            CHECK(firstInitializer && firstReturn);
+            const char* from=helpers.Data;
+            if(i==4){
+                const char* value=strchr(firstInitializer,'0');
+                CHECK(value && xrtStrBufAppend(&member,(xstrview){from,(size_t)(value-from)}) &&
+                      xrtStrBufAppend(&member,xrtStrView("7")));
+                from=value+1;
+            }
+            CHECK(xrtStrBufAppend(&member,(xstrview){from,(size_t)(firstReturn-from)}) &&
+                  xrtStrBufAppend(&member,xrtStrView(" int inserted=local\r\n")));
+            from=firstReturn;
+            if(i==4){
+                const char* secondReturn=strstr(firstReturn+1," return local\r\n");
+                CHECK(secondReturn && xrtStrBufAppend(&member,(xstrview){from,(size_t)(secondReturn-from)}) &&
+                      xrtStrBufAppend(&member,xrtStrView(" int inserted=local\r\n")));
+                from=secondReturn;
+            }
+            CHECK(xrtStrBufAppend(&member,xrtStrView(from)));
         }else CHECK(xrtStrBufAppend(&member,(xstrview){helpers.Data,helpers.Size}));
         CHECK(xrtStrBufAppendFormat(&member,"export func compute(int value) as int\r\n%s\r\nend\r\n",variants[i<3 ? i : 2]));
         CHECK(setBody(&documents[1],member.Data));
@@ -503,7 +519,7 @@ static int importedPrefix(void)
         xrtStrBufFree(&member);
         xls_semantic_check* current=xlsCheckSessionCheck(session,documents,3,"entry",1,NULL,NULL,NULL,0);
         CHECK(current && xlsSemanticCheckInfo(current).accepted && complete(current,documents,3));
-        if(i==3)CHECK(!xlsSemanticCheckNativeWork(current).retries);
+        if(i>=3)CHECK(!xlsSemanticCheckNativeWork(current).retries);
         if(i==2){
             xls_sem_native_work work=xlsSemanticCheckNativeWork(current);
             CHECK(!work.retries && work.reused>=32);

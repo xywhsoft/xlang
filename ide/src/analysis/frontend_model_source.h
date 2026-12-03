@@ -7,6 +7,8 @@ typedef struct xls_model_source_control {
     const void* memo;
     size_t prefixEnd;
     int prefixActive, limitNative;
+    /* Earliest known declaration change across this attempt's projections. */
+    size_t changedDeclarationSlot;
     /* Borrowed BOM-free source bytes during entry projection only. */
     const char *previousText,*currentText;
     size_t prefixLimit,prefixVerified;

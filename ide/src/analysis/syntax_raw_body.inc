@@ -250,7 +250,10 @@ static int rawBodySyntaxCopy(const xls_syntax* s,XL6_CompletionQuery* query,XL6_
     }
     xls_raw_body_projection* p=eagerEntry ? NULL :
         xlsRawBodyProjectionCreatePolicy(s,scope->limit,xlsRawBodyAdmit,xlsRawBodyRecord,scope);
-    if(control)*control=previous;
+    if(control){
+        previous.changedDeclarationSlot=control->changedDeclarationSlot;
+        *control=previous;
+    }
     if(!p){xrtFree(prefix);int okay=rawBodyCopyFull(s,query,result,mode);if(okay)xlsRawBodySyntaxRegister(s,result->root,scope);return okay;}
     int okay=xlsRawBodyProjectionTakeHeaderParse(p,result);xlsRawBodyProjectionRelease(p);
     if(!okay){xrtFree(prefix);return 0;}

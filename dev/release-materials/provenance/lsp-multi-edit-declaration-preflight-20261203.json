@@ -1,0 +1,104 @@
+{
+  "status": "component-verified",
+  "previous": {
+    "path": "D:/GIT/x-lang/dev/release-materials/provenance/lsp-imported-declaration-preflight-20261203.json",
+    "sha256": "c163ad1100e1175b092138ea564fac05874e6051092f82fd386004b30f6bc342"
+  },
+  "expectedBaselineFailure": {
+    "path": "E:/codex-test-materials/xlang-lsp-0205-multi-edit-declaration-preflight-20261203/windows-baseline.json",
+    "sha256": "230b6f3194d878bb8cafce0abe178b9e1b81554ed4fa360eaa03dac6c6d23fab"
+  },
+  "scope": "Detect changes to a declaration count after an earlier changed body and remember the earliest affected slot for subsequent projections in the same attempt. Existing complete semantic, coordinate, ownership and IR checks run for the resulting tree.",
+  "platforms": {
+    "win_x64": {
+      "candidateSha256": "9d56c2ff0a64d98b515443fda80abb07a1d2c20bba5a5d94a8b39c7a0dbfc52f",
+      "build": {
+        "path": "E:/codex-test-materials/xlang-lsp-0205-multi-edit-declaration-preflight-20261203/windows-release-build/build-result.json",
+        "sha256": "d43cb91ade23ec09ffffd2b391df459a5c378b1a8b8317dd260683cdc0ea19a3"
+      },
+      "native": {
+        "path": "E:/codex-test-materials/xlang-lsp-0205-multi-edit-declaration-preflight-20261203/windows-native.json",
+        "sha256": "7db187a1d4edff687d2a79f72985552a481401d7d9b2b7b7b6854e53bb5cd305"
+      },
+      "protocol": {
+        "path": "E:/codex-test-materials/xlang-lsp-0205-multi-edit-declaration-preflight-20261203/windows-protocol-final/result.json",
+        "sha256": "28a2f88960b852836cc144193c0ca617255a1297c62c9b27f250cf38d6b080c1"
+      },
+      "timing": {
+        "path": "E:/codex-test-materials/xlang-lsp-0205-multi-edit-declaration-preflight-20261203/windows-timing/result.json",
+        "sha256": "43445842fcfaee861288c4c49b18f050e671f4dd6268f0c90f64e06106df6803"
+      },
+      "workspace": {
+        "path": "E:/codex-test-materials/xlang-lsp-0205-multi-edit-declaration-preflight-20261203/windows-workspace/result.json",
+        "sha256": "d27d52c89987bfa29621426b87e35dc09779c6584484592fdd27d63c7f070cbd"
+      },
+      "firstEdit": {
+        "512-imported-multi-declaration": {
+          "control": {
+            "wireMs": 582.255,
+            "materializedNodes": 161512.0
+          },
+          "candidate": {
+            "wireMs": 440.969,
+            "materializedNodes": 97841.0
+          }
+        },
+        "512-imported-literal": {
+          "control": {
+            "wireMs": 232.968,
+            "materializedNodes": 4654.0
+          },
+          "candidate": {
+            "wireMs": 229.801,
+            "materializedNodes": 4654.0
+          }
+        }
+      }
+    },
+    "linux_x64": {
+      "candidateSha256": "c93f9c73bf7d135659379363adaa62d80f8f1390a47fa14793a3b3547069a75e",
+      "build": {
+        "path": "E:/codex-test-materials/xlang-lsp-0205-multi-edit-declaration-preflight-20261203/linux-release-build.json",
+        "sha256": "538f93357ad50fb8a6f1dd9efc4b7b65d778b291d730b7cf653e0b6667f1816a"
+      },
+      "native": {
+        "path": "E:/codex-test-materials/xlang-lsp-0205-multi-edit-declaration-preflight-20261203/linux-native.json",
+        "sha256": "8b91ea86ecaba102d439acb9e82015b6b379f97d16a3f1574970d7952c846263"
+      },
+      "protocol": {
+        "path": "E:/codex-test-materials/xlang-lsp-0205-multi-edit-declaration-preflight-20261203/linux-protocol-final/result.json",
+        "sha256": "7d71444c086689eb02e537fe78f677ba4ec1105f5b61f20026fe47029c68e66a"
+      },
+      "timing": {
+        "path": "E:/codex-test-materials/xlang-lsp-0205-multi-edit-declaration-preflight-20261203/linux-timing/result.json",
+        "sha256": "2736a78c73391d0c11a84ed8b106cabf3808a2215c6e860baa3a0af982949d17"
+      },
+      "workspace": {
+        "path": "E:/codex-test-materials/xlang-lsp-0205-multi-edit-declaration-preflight-20261203/linux-workspace.json",
+        "sha256": "65cccc79ef38be15d171140a9c7b42353b143ce35ba749d771e57089478dc3e6"
+      },
+      "firstEdit": {
+        "512-imported-multi-declaration": {
+          "control": {
+            "wireMs": 674.027,
+            "materializedNodes": 161512.0
+          },
+          "candidate": {
+            "wireMs": 569.292,
+            "materializedNodes": 97841.0
+          }
+        },
+        "512-imported-literal": {
+          "control": {
+            "wireMs": 249.668,
+            "materializedNodes": 4654.0
+          },
+          "candidate": {
+            "wireMs": 240.732,
+            "materializedNodes": 4654.0
+          }
+        }
+      }
+    }
+  }
+}
