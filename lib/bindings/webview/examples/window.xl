@@ -1,0 +1,17 @@
+import webview
+
+func main(...)
+    webview.Window window = webview.Window()
+    window.title("Standalone WebView")
+    window.size(480, 240)
+    bool received = false
+    window.html("<h1>Standalone WebView</h1><script>function ready(){if(window.hostReady) hostReady('ready'); else setTimeout(ready,25)} ready()</script>")
+    window.runWith("hostReady", func(string id, string json)
+        received = json == "[\"ready\"]"
+        window.reply(id)
+        window.stop()
+    end)
+    window.close()
+    assert(received)
+    print("WebView window ok")
+end

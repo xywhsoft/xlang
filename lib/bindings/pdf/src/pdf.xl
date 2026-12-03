@@ -1,0 +1,81 @@
+extern "xl_pdf_open" @no_raise func _open(string path) as point
+extern "xl_pdf_create" @no_raise func _create(string path, string title) as point
+extern "xl_pdf_close" @no_raise func _close(point file) as c_int
+extern "xl_pdf_pages" @no_raise func _pages(point file) as c_size
+extern "xl_pdf_title" @no_raise func _title(point file) as string
+extern "xl_pdf_version" @no_raise func _version(point file) as string
+extern "xl_pdf_text_page" @no_raise func _textPage(point file, c_double width, c_double height, string text) as c_int
+extern "xl_pdf_extent" @no_raise func _extent(point file, c_size index, c_int vertical) as c_double
+
+func checkedText(string value) as string
+    if string.indexOf(value, "\0") >= 0 then throw ValueError "PDF text contains a NUL byte" end
+    return value
+end
+
+export class Document
+    private point file
+    private bool writing
+
+    create(string path, bool write=false, string title="")
+        if path == "" then throw ValueError "PDF path is empty" end
+        self.writing = write
+        if write then
+            self.file = _create(checkedText(path), checkedText(title))
+        else
+            self.file = _open(checkedText(path))
+        end
+        if self.file == null then throw RuntimeError "Unable to open PDF " + path end
+    end
+
+    destroy()
+        if self.file != null then _close(self.file) end
+    end
+
+    private func checked() as point
+        if self.file == null then throw RuntimeError "PDF document is closed" end
+        return self.file
+    end
+
+    func close()
+        point file = self.file
+        self.file = null
+        if file != null and _close(file) == 0 then throw RuntimeError "Unable to finalize PDF" end
+    end
+
+    func title() as string
+        return _title(self.checked())
+    end
+
+    func version() as string
+        return _version(self.checked())
+    end
+
+    func pageCount() as int
+        return int(_pages(self.checked()))
+    end
+
+    func pageExtent(int index, bool vertical=false) as c_double
+        point file = self.checked()
+        if index < 0 or index >= int(_pages(file)) then throw ValueError "PDF page index out of range" end
+        c_double extent = _extent(file, c_size(index), c_int(int(vertical)))
+        if extent < 0 then throw RuntimeError "PDF page has no valid media box" end
+        return extent
+    end
+
+    func addTextPage(string text, c_double width=612, c_double height=792)
+        point file = self.checked()
+        if not self.writing then throw RuntimeError "PDF document is read-only" end
+        if width <= 0 or height <= 0 then throw ValueError "Invalid PDF page size" end
+        if _textPage(file, width, height, checkedText(text)) == 0 then
+            throw RuntimeError "Unable to write PDF page"
+        end
+    end
+end
+
+export func open(string path) as Document
+    return Document(path)
+end
+
+export func create(string path, string title="") as Document
+    return Document(path, true, title)
+end

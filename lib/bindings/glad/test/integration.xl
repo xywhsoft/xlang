@@ -1,0 +1,24 @@
+import glad
+
+func main(...)
+    glad.Context first = glad.Context(32, 32, "First", false)
+    glad.Context second = glad.Context(32, 32, "Second", false)
+    assert(first.version() >= 30003)
+    assert(first.procedure("glCreateShader") != null)
+    first.clear(1, 0, 0)
+    second.clear(0, 0, 1)
+    assert(first.pixel(0, 0) == 16711680)
+    assert(second.pixel(0, 0) == 255)
+    first.close()
+    first.close()
+    bool rejected = false
+    try
+        first.renderer()
+    catch RuntimeError error
+        rejected = true
+    end
+    assert(rejected)
+    assert(second.pixel(0, 0) == 255)
+    second.close()
+    print("GLAD integration ok")
+end

@@ -1,0 +1,29 @@
+import libusb
+
+func main(...) as int
+    libusb.Context context = libusb.Context()
+    array<libusb.DeviceInfo> devices = context.devices()
+    bool rejected = false
+    try
+        context.open(0, 0)
+    catch ValueError error
+        rejected = true
+    end
+    assert rejected
+    context.close()
+    context.close()
+    for item in devices
+        assert item.address >= 0 and item.address <= 255
+        assert item.productId >= 0 and item.productId <= 65535
+    end
+    rejected = false
+    try
+        context.devices()
+    catch RuntimeError error
+        rejected = true
+    end
+    assert rejected
+    assert libusb.errorName(-7) == "LIBUSB_ERROR_TIMEOUT"
+    println("libusb integration ok")
+    return 0
+end

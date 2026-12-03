@@ -1,0 +1,33 @@
+import freetype
+
+func main(...) as int
+    string path = env.get("XLANG_FONT_FIXTURE") ?? ""
+    bool rejected = false
+    try
+        freetype.open(path + ".missing")
+    catch RuntimeError error
+        rejected = true
+    end
+    assert rejected
+    freetype.Face font = freetype.open(path)
+    assert font.family() != ""
+    assert font.glyphIndex(65) != 0
+    font.setPixelSize(18)
+    freetype.Glyph small = font.render(65)
+    font.setPixelSize(36)
+    freetype.Glyph large = font.render(65)
+    assert large.height > small.height
+    assert large.advance26_6 > small.advance26_6
+    font.close()
+    font.close()
+    assert small.pixels.length == small.width * small.height
+    rejected = false
+    try
+        font.render(65)
+    catch RuntimeError error
+        rejected = true
+    end
+    assert rejected
+    println("FreeType integration ok")
+    return 0
+end

@@ -1,0 +1,33 @@
+import pdf
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? ""
+    assert(path != "")
+    pdf.Document writer = pdf.create(path, "Two pages")
+    writer.addTextPage("First (page)", 300, 400)
+    writer.addTextPage("Second page", 500, 600)
+    writer.close()
+    writer.close()
+    pdf.Document document = pdf.open(path)
+    assert(document.title() == "Two pages")
+    assert(document.version() != "")
+    assert(document.pageCount() == 2)
+    assert(document.pageExtent(0) == 300)
+    assert(document.pageExtent(1, true) == 600)
+    bool bounds = false
+    try
+        document.pageExtent(2)
+    catch ValueError error
+        bounds = true
+    end
+    assert(bounds)
+    document.close()
+    bool missing = false
+    try
+        pdf.open(path + ".missing")
+    catch RuntimeError error
+        missing = true
+    end
+    assert(missing)
+    print("PDF integration ok")
+end

@@ -1,0 +1,11 @@
+import glad
+
+func main(...)
+    glad.Context context = glad.Context(64, 64, "OpenGL example", false)
+    assert(context.renderer() != "")
+    context.clear(0, 1, 0)
+    assert(context.pixel(24, 24) == 65280)
+    context.present()
+    context.close()
+    print("GLAD context ok")
+end

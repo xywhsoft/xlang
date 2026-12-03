@@ -1,0 +1,107 @@
+extern "xl_ft_open" @no_raise func _open(string path, c_long index) as point
+extern "xl_ft_close" @no_raise func _close(point face)
+extern "xl_ft_error" @no_raise func _error(point face) as c_int
+extern "xl_ft_family" @no_raise func _family(point face) as string
+extern "xl_ft_glyph_index" @no_raise func _glyphIndex(point face, c_uint scalar) as c_uint
+extern "xl_ft_set_pixels" @no_raise func _pixels(point face, c_uint width, c_uint height) as c_int
+extern "xl_ft_render" @no_raise func _render(point face, c_uint scalar) as c_int
+extern "xl_ft_width" @no_raise func _width(point face) as c_uint
+extern "xl_ft_rows" @no_raise func _rows(point face) as c_uint
+extern "xl_ft_left" @no_raise func _left(point face) as c_int
+extern "xl_ft_top" @no_raise func _top(point face) as c_int
+extern "xl_ft_advance" @no_raise func _advance(point face) as int64
+extern "xl_ft_copy_bitmap" @no_raise func _copy(point face) as point
+extern "xl_ft_free" @no_raise func _free(point pointer)
+
+func check(c_int status, string operation)
+    if status != 0 then
+        throw RuntimeError "FreeType " + operation + " error " + string(int(status))
+    end
+end
+
+func unicodeScalar(int scalar) as c_uint
+    if scalar < 0 or scalar > 1114111 or (scalar >= 55296 and scalar <= 57343) then
+        throw ValueError "FreeType requires a Unicode scalar value"
+    end
+    return c_uint(scalar)
+end
+
+export class Glyph
+    int width
+    int height
+    int left
+    int top
+    int advance26_6
+    bytes pixels
+end
+
+export class Face
+    private point handle
+
+    create(string path, int index=0)
+        if path == "" or string.indexOf(path, "\0") >= 0 or index < 0 or index > 2147483647 then
+            throw ValueError "Invalid font path or face index"
+        end
+        self.handle = _open(path, c_long(index))
+        c_int status = _error(self.handle)
+        if status != 0 then
+            self.close()
+            check(status, "open")
+        end
+    end
+
+    destroy()
+        _close(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _close(old)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "FreeType face is closed" end
+        return self.handle
+    end
+
+    func family() as string
+        return _family(self.checked())
+    end
+
+    func setPixelSize(int height, int width=0)
+        if height < 1 or height > 65535 or width < 0 or width > 65535 then
+            throw ValueError "Invalid FreeType pixel size"
+        end
+        check(_pixels(self.checked(), c_uint(width), c_uint(height)), "size")
+    end
+
+    func glyphIndex(int scalar) as int
+        return int(_glyphIndex(self.checked(), unicodeScalar(scalar)))
+    end
+
+    func render(int scalar) as Glyph
+        point face = self.checked()
+        check(_render(face, unicodeScalar(scalar)), "render")
+        Glyph result = Glyph()
+        result.width = int(_width(face))
+        result.height = int(_rows(face))
+        result.left = int(_left(face))
+        result.top = int(_top(face))
+        result.advance26_6 = int(_advance(face))
+        result.pixels = string.bytes("")
+        if result.width > 0 and result.height > 0 then
+            if result.height > 2147483647 / result.width then
+                throw RuntimeError "FreeType bitmap exceeds the package size limit"
+            end
+            point data = _copy(face)
+            if data == null then throw RuntimeError "Unable to allocate FreeType bitmap" end
+            result.pixels = cbytes.take(data, result.width * result.height, _free)
+        end
+        return result
+    end
+end
+
+export func open(string path, int index=0) as Face
+    return Face(path, index)
+end

@@ -1,0 +1,25 @@
+import sciter
+
+func main(...) as int
+    string directory = env.get("XLANG_SCITER_ENGINES") ?? ""
+    string legacy = sciter.enginePath(directory, true)
+    string standard = sciter.enginePath(directory)
+    bool rejected = false
+    try
+        sciter.Window(legacy, false)
+    catch RuntimeError error
+        rejected = true
+    end
+    assert rejected
+    sciter.Window classic = sciter.Window(legacy, true)
+    classic.html("<html><body><p>Legacy TIScript</p></body></html>")
+    assert classic.evalInteger("20 + 22") == 42
+    classic.close()
+    classic.close()
+    sciter.Window current = sciter.Window(standard)
+    current.html("<html><body><p>Current JavaScript</p></body></html>")
+    assert current.evalInteger("(() => 40 + 2)()") == 42
+    current.close()
+    println("Sciter integration ok")
+    return 0
+end

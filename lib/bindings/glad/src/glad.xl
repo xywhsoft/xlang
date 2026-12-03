@@ -1,0 +1,78 @@
+extern "xl_gl_create" @no_raise func _create(c_int width, c_int height, string title, c_int visible) as point
+extern "xl_gl_destroy" @no_raise func _destroy(point context)
+extern "xl_gl_current" @no_raise func _current(point context)
+extern "xl_gl_version" @no_raise func _version(point context) as c_int
+extern "xl_gl_procedure" @no_raise func _procedure(point context, string name) as point
+extern "xl_gl_renderer" @no_raise func _renderer(point context) as string
+extern "xl_gl_clear" @no_raise func _clear(point context, c_float red, c_float green, c_float blue, c_float alpha)
+extern "xl_gl_pixel" @no_raise func _pixel(point context, c_int x, c_int y) as c_int
+extern "xl_gl_swap" @no_raise func _swap(point context)
+extern "xl_gl_poll" @no_raise func _poll()
+extern "xl_gl_should_close" @no_raise func _shouldClose(point context) as c_int
+
+export class Context
+    private point handle
+
+    create(int width, int height, string title="OpenGL", bool visible=true)
+        if width < 1 or width > 2147483647 or height < 1 or height > 2147483647 or string.indexOf(title, "\0") >= 0 then
+            throw ValueError "Invalid OpenGL window dimensions or title"
+        end
+        self.handle = _create(c_int(width), c_int(height), title, c_int(int(visible)))
+        if self.handle == null then throw RuntimeError "Unable to load an OpenGL 3.3 core context" end
+    end
+
+    destroy()
+        _destroy(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _destroy(old)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "OpenGL context is closed" end
+        return self.handle
+    end
+
+    func makeCurrent()
+        _current(self.checked())
+    end
+
+    func version() as int
+        return int(_version(self.checked()))
+    end
+
+    func renderer() as string
+        return _renderer(self.checked())
+    end
+
+    func procedure(string name) as point
+        if name == "" or string.indexOf(name, "\0") >= 0 then throw ValueError "Invalid OpenGL procedure name" end
+        return _procedure(self.checked(), name)
+    end
+
+    func clear(c_float red, c_float green, c_float blue, c_float alpha=1)
+        _clear(self.checked(), red, green, blue, alpha)
+    end
+
+    func pixel(int x, int y) as int
+        if x < 0 or x > 2147483647 or y < 0 or y > 2147483647 then throw ValueError "Invalid pixel coordinates" end
+        int value = int(_pixel(self.checked(), c_int(x), c_int(y)))
+        if value < 0 then throw ValueError "Pixel is outside the framebuffer" end
+        return value
+    end
+
+    func present()
+        _swap(self.checked())
+    end
+
+    func shouldClose() as bool
+        return _shouldClose(self.checked()) != 0
+    end
+end
+
+export func pollEvents()
+    _poll()
+end

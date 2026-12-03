@@ -1,0 +1,24 @@
+import jieba
+
+func main(...) as int
+    string directory = env.get("XLANG_JIEBA_DICT") ?? ""
+    bool missing = false
+    try
+        jieba.Segmenter(directory + "/does-not-exist")
+    catch RuntimeError error
+        missing = true
+    end
+    assert missing
+    jieba.Segmenter segmenter = jieba.Segmenter(directory)
+    assert segmenter.cut("").length == 0
+    array<jieba.Token> precise = segmenter.cut("南京市长江大桥", false)
+    assert precise.length == 2
+    assert precise[0].text == "南京市" and precise[1].byteOffset == 9
+    assert segmenter.cutAll("南京市长江大桥").length > precise.length
+    assert segmenter.cutForSearch("南京市长江大桥").length > precise.length
+    segmenter.close()
+    segmenter.close()
+    assert precise[1].text == "长江大桥"
+    println("Jieba integration ok")
+    return 0
+end

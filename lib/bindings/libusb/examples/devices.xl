@@ -1,0 +1,12 @@
+import libusb
+
+func main(...) as int
+    libusb.Context context = libusb.Context()
+    array<libusb.DeviceInfo> devices = context.devices()
+    for item in devices
+        assert item.vendorId >= 0 and item.vendorId <= 65535
+    end
+    context.close()
+    println("libusb enumeration ok")
+    return 0
+end

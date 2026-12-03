@@ -1,0 +1,15 @@
+import imgui
+
+func main(...)
+    imgui.Context gui = imgui.Context()
+    gui.newFrame(640, 480)
+    if gui.beginWindow("Demo") then
+        gui.text("Hello from xlang")
+        gui.button("OK")
+    end
+    gui.endWindow()
+    imgui.DrawStats draw = gui.render()
+    assert(draw.vertices > 0)
+    gui.close()
+    print("ImGui frame ok")
+end

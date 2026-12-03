@@ -1,0 +1,67 @@
+extern "xl_jieba_open" @no_raise func _open(string path) as point
+extern "xl_jieba_close" @no_raise func _close(point handle)
+extern "xl_jieba_cut" @no_raise func _cut(point handle, string text, c_int mode, c_int hmm) as point
+extern "xl_jieba_words_free" @no_raise func _free(point words)
+extern "xl_jieba_words_count" @no_raise func _count(point words) as c_size
+extern "xl_jieba_word" @no_raise func _word(point words, c_size index) as string
+extern "xl_jieba_offset" @no_raise func _offset(point words, c_size index) as c_size
+
+export class Token
+    string text
+    int byteOffset
+end
+
+export class Segmenter
+    private point handle
+
+    create(string directory)
+        if directory == "" or string.indexOf(directory, "\0") >= 0 then
+            throw ValueError "Invalid Jieba dictionary directory"
+        end
+        self.handle = _open(directory)
+        if self.handle == null then throw RuntimeError "Unable to initialize the Jieba dictionaries" end
+    end
+
+    destroy()
+        _close(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _close(old)
+    end
+
+    private func segment(string text, c_int mode, bool hmm) as array<Token>
+        if self.handle == null then throw RuntimeError "Jieba segmenter is closed" end
+        if string.indexOf(text, "\0") >= 0 then throw ValueError "Jieba input contains a NUL byte" end
+        array<Token> result = []
+        if text == "" then return result end
+        point words = _cut(self.handle, text, mode, c_int(int(hmm)))
+        if words == null then throw RuntimeError "Jieba segmentation failed" end
+        try
+            int number = int(_count(words))
+            for i in range(number)
+                Token item = Token()
+                item.text = _word(words, c_size(i))
+                item.byteOffset = int(_offset(words, c_size(i)))
+                result.push(item)
+            end
+        finally
+            _free(words)
+        end
+        return result
+    end
+
+    func cut(string text, bool hmm=true) as array<Token>
+        return self.segment(text, 0, hmm)
+    end
+
+    func cutAll(string text) as array<Token>
+        return self.segment(text, 1, false)
+    end
+
+    func cutForSearch(string text, bool hmm=true) as array<Token>
+        return self.segment(text, 2, hmm)
+    end
+end

@@ -1,0 +1,14 @@
+import pdf
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? ""
+    if path == "" then path = "example.pdf" end
+    pdf.Document writer = pdf.create(path, "Example")
+    writer.addTextPage("Hello from xlang")
+    writer.close()
+    pdf.Document document = pdf.open(path)
+    assert(document.pageCount() == 1)
+    assert(document.title() == "Example")
+    document.close()
+    print("PDF document ok")
+end

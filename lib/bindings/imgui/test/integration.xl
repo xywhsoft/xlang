@@ -1,0 +1,32 @@
+import imgui
+
+func main(...)
+    assert(imgui.version() != "")
+    imgui.Context first = imgui.Context()
+    imgui.Context second = imgui.Context()
+    first.mousePosition(10, 10)
+    first.mouseButton(0, true)
+    first.newFrame(640, 480)
+    first.beginWindow("First")
+    first.text("Literal text 100%")
+    second.newFrame(640, 480)
+    second.beginWindow("Second")
+    second.button("Other context")
+    second.endWindow()
+    assert(second.render().indices > 0)
+    bool incorrect = false
+    try
+        first.render()
+    catch RuntimeError error
+        incorrect = true
+    end
+    assert(incorrect)
+    first.endWindow()
+    assert(first.render().vertices > 0)
+    assert(first.drawData() != null)
+    first.close()
+    first.close()
+    assert(second.drawData() != null)
+    second.close()
+    print("ImGui integration ok")
+end

@@ -1,0 +1,29 @@
+import webview
+
+func main(...)
+    webview.Window window = webview.Window()
+    int messages = 0
+    window.init("window.initializedByHost = 7")
+    window.html("<script>async function check(){if(!window.host){setTimeout(check,25);return;} let value=await host(window.initializedByHost); await host(value.answer);} check()</script>")
+    window.runWith("host", func(string id, string json)
+        messages += 1
+        if json == "[7]" then
+            window.reply(id, "{\"answer\":42}")
+        else
+            if json != "[42]" then messages = -99 end
+            window.reply(id)
+            window.stop()
+        end
+    end)
+    window.close()
+    window.close()
+    assert(messages == 2)
+    bool closed = false
+    try
+        window.title("closed")
+    catch RuntimeError error
+        closed = true
+    end
+    assert(closed)
+    print("WebView integration ok")
+end

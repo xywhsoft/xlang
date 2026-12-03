@@ -1,10 +1,11 @@
-"""Stage a native service binding against matching client SDK inputs."""
+"""Stage a native extension binding against matching SDK inputs."""
 
 import argparse
 import hashlib
 import json
 from pathlib import Path
 import platform
+import re
 import shutil
 import subprocess
 
@@ -14,10 +15,16 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('name', choices=('mongodb', 'mysql', 'rabbitmq'))
+    parser.add_argument('name', choices=('mongodb', 'mysql', 'rabbitmq', 'freetype',
+                                         'libusb', 'pdf', 'jieba', 'glad', 'imgui',
+                                         'sciter', 'webview'))
     parser.add_argument('--package-root', type=Path, required=True)
     parser.add_argument('--headers', type=Path, action='append', required=True)
-    parser.add_argument('--library', type=Path, action='append', required=True)
+    parser.add_argument('--library', type=Path, action='append', default=[])
+    parser.add_argument('--source', type=Path, action='append', default=[])
+    parser.add_argument('--resource', type=Path, action='append', default=[])
+    parser.add_argument('--system-library', action='append', default=[])
+    parser.add_argument('--cxx', action='store_true')
     parser.add_argument('--dependency', type=Path, action='append', default=[])
     parser.add_argument('--plugin', type=Path, action='append', default=[],
                         help='Runtime-loadable MariaDB Connector/C authentication plugin')
@@ -26,6 +33,10 @@ def main():
     args = parser.parse_args()
     if args.plugin and args.name != 'mysql':
         parser.error('--plugin applies to mysql')
+    if not args.library and not args.source and not args.system_library and args.name != 'sciter':
+        parser.error('Supply a native library, generated source, or platform library')
+    if not all(re.fullmatch(r'[a-zA-Z0-9_+.-]+', name) for name in args.system_library):
+        parser.error('A system library must be a linker library name')
     host = platform.system()
     if host not in ('Windows', 'Linux') or platform.machine().lower() not in ('x86_64', 'amd64'):
         parser.error('Expected Windows x64 or Linux x86_64')
@@ -43,7 +54,11 @@ def main():
         parser.error('Duplicate runtime file name')
     if len({path.name for path in args.notice}) != len(notices):
         parser.error('Use distinct notice-file names')
-    for path in [*runtime, *notices, source / 'native' / f'{args.name}_binding.c']:
+    language = 'cpp' if args.cxx else 'c'
+    binding = source / 'native' / f'{args.name}_binding.{language}'
+    if len({path.name for path in args.resource}) != len(args.resource):
+        parser.error('Use distinct resource-file names')
+    for path in [*runtime, *notices, *args.source, *args.resource, binding]:
         if not path.is_file():
             parser.error(f'Missing native input: {path}')
     native = package / 'native'
@@ -55,14 +70,23 @@ def main():
                          '-Wl,--disable-new-dtags,-rpath,$ORIGIN'])
     include_options = [option for directory in headers for option in ('-isystem', str(directory))]
     libraries = [str(native / path.name) for path in args.library]
-    subprocess.run(['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-shared', *platform_options,
-                    *include_options, str(source / 'native' / f'{args.name}_binding.c'), *libraries,
+    compiler = ['g++', '-std=c++17'] if args.cxx else ['gcc', '-std=c11']
+    if windows and args.cxx:
+        platform_options.append('-static-libstdc++')
+    system_libraries = [f'-l{name}' for name in args.system_library]
+    subprocess.run([*compiler, '-O2', '-Wall', '-Wextra', '-Werror', '-shared', *platform_options,
+                    *include_options, str(binding), *(str(path.resolve()) for path in args.source),
+                    *libraries, *system_libraries,
                     '-o', str(native / bridge)], check=True)
     shutil.copytree(source / 'src', package / 'src')
     shutil.copytree(source / 'examples', package / 'examples')
     shutil.copytree(source / 'test', package / 'test')
     if (source / 'include').is_dir():
         shutil.copytree(source / 'include', package / 'include')
+    if args.resource:
+        (package / 'resources').mkdir()
+        for path in args.resource:
+            shutil.copy2(path, package / 'resources' / path.name)
     shutil.copy2(source / 'README.md', package)
     (package / 'notices').mkdir()
     for original, path in zip(args.notice, notices):

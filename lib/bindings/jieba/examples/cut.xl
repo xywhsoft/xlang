@@ -1,0 +1,13 @@
+import jieba
+
+func main(...) as int
+    string directory = env.get("XLANG_JIEBA_DICT") ?? ""
+    jieba.Segmenter segmenter = jieba.Segmenter(directory)
+    array<jieba.Token> tokens = segmenter.cut("我爱北京天安门", false)
+    assert tokens.length == 4
+    assert tokens[2].text == "北京" and tokens[2].byteOffset == 6
+    assert tokens[3].text == "天安门"
+    segmenter.close()
+    println("Jieba cut ok")
+    return 0
+end

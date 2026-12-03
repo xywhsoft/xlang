@@ -1,0 +1,6 @@
+#include <cstdint>
+#include <standard/sciter-x-api.h>
+#include "sciter_adapter.h"
+#define SCITER_OPERATIONS standard_sciter
+#define SCITER_STANDARD
+#include "sciter_engine.inc"

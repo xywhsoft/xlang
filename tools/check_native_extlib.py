@@ -19,6 +19,14 @@ CASES = {
     'mysql': {'examples/query.xl': 'MySQL query ok', 'test/integration.xl': 'MySQL integration ok'},
     'mongodb': {'examples/query.xl': 'MongoDB query ok', 'test/integration.xl': 'MongoDB integration ok'},
     'rabbitmq': {'examples/message.xl': 'RabbitMQ message ok', 'test/integration.xl': 'RabbitMQ integration ok'},
+    'freetype': {'examples/glyph.xl': 'FreeType rendered a glyph', 'test/integration.xl': 'FreeType integration ok'},
+    'libusb': {'examples/devices.xl': 'libusb enumeration ok', 'test/integration.xl': 'libusb integration ok'},
+    'webview': {'examples/window.xl': 'WebView window ok', 'test/integration.xl': 'WebView integration ok'},
+    'pdf': {'examples/document.xl': 'PDF document ok', 'test/integration.xl': 'PDF integration ok'},
+    'glad': {'examples/context.xl': 'GLAD context ok', 'test/integration.xl': 'GLAD integration ok'},
+    'imgui': {'examples/frame.xl': 'ImGui frame ok', 'test/integration.xl': 'ImGui integration ok'},
+    'jieba': {'examples/cut.xl': 'Jieba cut ok', 'test/integration.xl': 'Jieba integration ok'},
+    'sciter': {'examples/window.xl': 'Sciter window ok', 'test/integration.xl': 'Sciter integration ok'},
 }
 REQUIRED_ENV = {
     'postgresql': ('XLANG_PG_CONNINFO',),
@@ -76,6 +84,7 @@ def main():
     engine = [cli, *(cli.with_name(name) for name in runtime)]
     cases = CASES[args.name]
     files = [*engine, manifest, *sorted(native.iterdir()), *sorted((package / 'src').glob('*.xl')),
+             *sorted(file for file in (package / 'resources').glob('**/*') if file.is_file()),
              *(package / case for case in cases)]
     hashes = {file: sha256(file) for file in files}
     environ = os.environ.copy()
@@ -86,6 +95,12 @@ def main():
         environ['XLANG_MONGODB_TEST_COLLECTION'] = 'xlang_' + uuid.uuid4().hex
     if args.name == 'rabbitmq':
         environ['XLANG_RABBIT_QUEUE'] = 'xlang_' + uuid.uuid4().hex
+    if args.name == 'freetype':
+        environ['XLANG_FONT_FIXTURE'] = str(package / 'resources' / 'font_fixture.ttf')
+    if args.name == 'jieba':
+        environ['XLANG_JIEBA_DICT'] = str(package / 'resources')
+    if args.name == 'sciter':
+        environ['XLANG_SCITER_ENGINES'] = str(package / 'resources')
     results = []
     path_prefix = '中文-'
     if args.name in KV_NAMES and windows:
@@ -112,6 +127,9 @@ def main():
             if args.name in KV_NAMES:
                 environ['XLANG_KV_PATH'] = str(work / f'{path_prefix}{source.stem}-jit-db')
                 deploy_env['XLANG_KV_PATH'] = str(work / f'{path_prefix}{source.stem}-aot-db')
+            if args.name == 'pdf':
+                environ['XLANG_PDF_FIXTURE'] = str(work / f'{path_prefix}{source.stem}-jit.pdf')
+                deploy_env['XLANG_PDF_FIXTURE'] = str(work / f'{path_prefix}{source.stem}-aot.pdf')
             check_output([cli, 'run', source], environ, cli.parent, expected, args.timeout)
             run([cli, 'build', source, '-o', executable], environ, cli.parent, timeout=args.timeout)
             check_output([executable], deploy_env, work, expected, args.timeout)
@@ -128,6 +146,8 @@ def main():
               'runtime_sha256': {file.name: hashes[file] for file in engine},
               'manifest_sha256': hashes[manifest],
               'native_sha256': {file.name: hashes[file] for file in sorted(native.iterdir())},
+              'resource_sha256': {file.relative_to(package).as_posix(): hashes[file] for file in files
+                                  if file.is_relative_to(package / 'resources')},
               'source_sha256': {file.relative_to(package).as_posix(): hashes[file] for file in files
                                 if file.is_relative_to(package) and file.suffix == '.xl'},
               'results': results}

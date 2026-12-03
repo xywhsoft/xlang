@@ -1,0 +1,230 @@
+#include <cstring>
+#include <limits>
+#include <map>
+#include <memory>
+#include <stdexcept>
+#include <string>
+
+#ifndef _WIN32
+#include <dlfcn.h>
+#include <iconv.h>
+#endif
+
+namespace {
+
+struct Window {
+    const ISciterAPI *api;
+    HWINDOW handle;
+};
+
+std::basic_string<WCHAR> wide(const char *source)
+{
+#ifdef _WIN32
+    int size = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, source, -1, nullptr, 0);
+    if (!size) throw std::runtime_error("Invalid UTF-8 input");
+    std::basic_string<WCHAR> result(static_cast<size_t>(size), 0);
+    if (!MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, source, -1, result.data(), size))
+        throw std::runtime_error("Invalid UTF-8 input");
+    result.pop_back();
+    return result;
+#else
+    static_assert(sizeof(WCHAR) == 2, "The Linux Sciter SDK expects UTF-16");
+    size_t input_size = std::strlen(source);
+    std::basic_string<WCHAR> result(input_size, 0);
+    char *input = const_cast<char *>(source);
+    char *output = reinterpret_cast<char *>(result.data());
+    size_t output_size = input_size * sizeof(WCHAR);
+    iconv_t converter = iconv_open("UTF-16LE", "UTF-8");
+    if (converter == reinterpret_cast<iconv_t>(-1)) throw std::runtime_error("UTF-16 unavailable");
+    size_t status = iconv(converter, &input, &input_size, &output, &output_size);
+    iconv_close(converter);
+    if (status == static_cast<size_t>(-1)) throw std::runtime_error("Invalid UTF-8 input");
+    result.resize(result.size() - output_size / sizeof(WCHAR));
+    return result;
+#endif
+}
+
+#if !defined(_WIN32) && !defined(SCITER_STANDARD)
+// The older GTK engine returns a child widget. Its application loop belongs
+// to GTK, while the current windowed SDK supplies its own application loop.
+struct Gtk {
+    int (*init)(int *, char ***);
+    void *(*toplevel)(void *);
+    void (*destroy)(void *);
+    void (*show)(void *);
+    void (*run)();
+    void (*quit)();
+    unsigned long (*connect)(void *, const char *, void (*)(void *, void *),
+                             void *, void *, int);
+};
+
+Gtk gtk;
+
+bool legacy_gtk()
+{
+    if (gtk.init) return true;
+    void *module = dlopen("libgtk-3.so.0", RTLD_NOW | RTLD_GLOBAL);
+    if (!module) return false;
+    gtk.init = reinterpret_cast<decltype(gtk.init)>(dlsym(module, "gtk_init_check"));
+    gtk.toplevel = reinterpret_cast<decltype(gtk.toplevel)>(dlsym(module, "gtk_widget_get_toplevel"));
+    gtk.destroy = reinterpret_cast<decltype(gtk.destroy)>(dlsym(module, "gtk_widget_destroy"));
+    gtk.show = reinterpret_cast<decltype(gtk.show)>(dlsym(module, "gtk_widget_show_all"));
+    gtk.run = reinterpret_cast<decltype(gtk.run)>(dlsym(module, "gtk_main"));
+    gtk.quit = reinterpret_cast<decltype(gtk.quit)>(dlsym(module, "gtk_main_quit"));
+    gtk.connect = reinterpret_cast<decltype(gtk.connect)>(dlsym(module, "g_signal_connect_data"));
+    if (gtk.init && gtk.toplevel && gtk.destroy && gtk.show && gtk.run && gtk.quit &&
+        gtk.connect && gtk.init(nullptr, nullptr)) return true;
+    gtk = {};
+    dlclose(module);
+    return false;
+}
+#endif
+
+const ISciterAPI *load_engine(const char *path)
+{
+    // Window procedures can outlive the last package window. Pin each
+    // validated engine in the process where its API has been initialized.
+    static std::map<std::string, const ISciterAPI *> loaded;
+    auto found = loaded.find(path);
+    if (found != loaded.end()) return found->second;
+    auto entry = loaded.emplace(path, nullptr).first;
+#ifdef _WIN32
+    auto filename = wide(path);
+    HMODULE library = LoadLibraryW(filename.c_str());
+    auto lookup = library ? GetProcAddress(library, "SciterAPI") : nullptr;
+#else
+    void *library = dlopen(path, RTLD_NOW | RTLD_LOCAL);
+    auto lookup = library ? dlsym(library, "SciterAPI") : nullptr;
+#endif
+    using GetApi = const ISciterAPI *(SCAPI *)();
+    GetApi get_api = nullptr;
+    static_assert(sizeof(get_api) == sizeof(lookup), "Sciter function pointer size");
+    std::memcpy(&get_api, &lookup, sizeof(get_api));
+    const ISciterAPI *api = get_api ? get_api() : nullptr;
+    if (!api || api->version != SCITER_API_VERSION) {
+        if (library) {
+#ifdef _WIN32
+            FreeLibrary(library);
+#else
+            dlclose(library);
+#endif
+        }
+        loaded.erase(entry);
+        return nullptr;
+    }
+#ifdef SCITER_STANDARD
+    api->SciterExec(SCITER_APP_INIT, 0, 0);
+#endif
+    entry->second = api;
+    return api;
+}
+
+void *open_window(const char *path, int width, int height)
+{
+    try {
+#if !defined(_WIN32) && !defined(SCITER_STANDARD)
+        if (!legacy_gtk()) return nullptr;
+#endif
+        const ISciterAPI *api = load_engine(path);
+        if (!api) return nullptr;
+        auto window = std::make_unique<Window>();
+        RECT bounds = {0, 0, width, height};
+        window->api = api;
+        unsigned flags = SW_MAIN;
+#ifndef SCITER_STANDARD
+        flags |= SW_TITLEBAR | SW_RESIZEABLE | SW_CONTROLS;
+#endif
+        window->handle = api->SciterCreateWindow(flags, &bounds, nullptr, nullptr, nullptr);
+        return window->handle ? window.release() : nullptr;
+    } catch (...) {
+        return nullptr;
+    }
+}
+
+void close_window(void *opaque)
+{
+    std::unique_ptr<Window> window(static_cast<Window *>(opaque));
+    if (!window->handle) return;
+#ifdef SCITER_STANDARD
+    window->api->SciterWindowExec(window->handle, SCITER_WINDOW_SET_STATE, SCITER_WINDOW_STATE_CLOSED, 1);
+#elif defined(_WIN32)
+    if (IsWindow(window->handle)) DestroyWindow(window->handle);
+#else
+    if (window->handle) gtk.destroy(gtk.toplevel(window->handle));
+#endif
+}
+
+int set_html(void *opaque, const char *html)
+{
+    auto *window = static_cast<Window *>(opaque);
+    size_t size = std::strlen(html);
+    if (size > (std::numeric_limits<UINT>::max)()) return 0;
+    return window->api->SciterLoadHtml(window->handle, reinterpret_cast<LPCBYTE>(html),
+                                        static_cast<UINT>(size), nullptr);
+}
+
+int eval_integer(void *opaque, const char *source, int *result)
+{
+    auto *window = static_cast<Window *>(opaque);
+    try {
+        auto script = wide(source);
+        if (script.size() > (std::numeric_limits<UINT>::max)()) return 0;
+        // The engine fills the C VALUE representation. The C++ wrapper's
+        // constructor would call the SDK's implicit loader for this process.
+        static_assert(sizeof(VALUE) == sizeof(SCITER_VALUE), "Sciter value ABI");
+        VALUE value;
+        window->api->ValueInit(&value);
+        const bool success = window->api->SciterEval(window->handle, script.c_str(),
+                    static_cast<UINT>(script.size()), reinterpret_cast<SCITER_VALUE *>(&value)) &&
+                             value.t == T_INT && window->api->ValueIntData(&value, result) == 0;
+        window->api->ValueClear(&value);
+        return success;
+    } catch (...) {
+        return 0;
+    }
+}
+
+void show_window(void *opaque)
+{
+    auto *window = static_cast<Window *>(opaque);
+#ifdef SCITER_STANDARD
+    window->api->SciterWindowExec(window->handle, SCITER_WINDOW_SET_STATE, SCITER_WINDOW_STATE_SHOWN, 0);
+#elif defined(_WIN32)
+    ShowWindow(window->handle, SW_SHOW);
+#else
+    gtk.show(gtk.toplevel(window->handle));
+#endif
+}
+
+#if !defined(_WIN32) && !defined(SCITER_STANDARD)
+void on_gtk_close(void *, void *opaque)
+{
+    static_cast<Window *>(opaque)->handle = nullptr;
+    gtk.quit();
+}
+#endif
+
+void run_window(void *opaque)
+{
+    auto *window = static_cast<Window *>(opaque);
+    show_window(window);
+#ifdef SCITER_STANDARD
+    window->api->SciterExec(SCITER_APP_LOOP, 0, 0);
+    window->handle = nullptr;
+#elif defined(_WIN32)
+    MSG message = {};
+    while (IsWindow(window->handle) && GetMessageW(&message, nullptr, 0, 0) > 0) {
+        TranslateMessage(&message);
+        DispatchMessageW(&message);
+    }
+    if (message.message == WM_QUIT) PostQuitMessage(static_cast<int>(message.wParam));
+#else
+    gtk.connect(gtk.toplevel(window->handle), "destroy", on_gtk_close, window, nullptr, 0);
+    gtk.run();
+#endif
+}
+
+}  // namespace
+
+const SciterOperations SCITER_OPERATIONS = {open_window, close_window, set_html, eval_integer,
+                                            show_window, run_window};

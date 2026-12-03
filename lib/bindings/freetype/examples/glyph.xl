@@ -1,0 +1,13 @@
+import freetype
+
+func main(...) as int
+    string path = env.get("XLANG_FONT_FIXTURE") ?? ""
+    freetype.Face font = freetype.open(path)
+    font.setPixelSize(28)
+    freetype.Glyph glyph = font.render(65)
+    assert glyph.width > 0 and glyph.height > 0
+    assert glyph.pixels.length == glyph.width * glyph.height
+    font.close()
+    println("FreeType rendered a glyph")
+    return 0
+end
