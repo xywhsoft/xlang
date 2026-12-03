@@ -90,5 +90,8 @@
   "systemWebViewBackends": {
     "windows": "Microsoft Edge WebView2 runtime",
     "linux": "GTK 3 with WebKitGTK 4.1"
+  },
+  "localPatches": {
+    "lib/bindings/webview/native/webview-0.12.0-gtk-size.patch": "3c745e6183ee1c3d4a68014be8beb68c0c53b0b88d9031e3b0419e27ea148505"
   }
 }
