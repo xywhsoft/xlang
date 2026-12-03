@@ -244,6 +244,7 @@ typedef struct xls_sem_build {
     xls_sem_tail** deferred;
     const XL6_AstNode* deferredRoot;
     const XL6_CompletionQuery* deferredQuery;
+    int capturedSignature;
     size_t cursor,symbolCursor;
     int symbolsSeen,symbolsShifted;
     int begun,enabled,compatible;
@@ -258,6 +259,11 @@ typedef struct xls_sem_build {
 #endif
 } xls_sem_build;
 static _Thread_local xls_sem_build* xlsActiveSemBuild;
+static int xlsSemHasCapturedSignature(const xls_sem_build* build,const XL6_CompletionQuery* query)
+{
+    return build && build->capturedSignature && query && build->deferredQuery==query &&
+        query->parsed==1 && query->reached==1 && query->available && !query->error;
+}
 static int xlsSemCheckFuncOriginal(XL6_SemContext*,XL6_AstNode*);
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
 struct XL6_SemPlanWalkState;
@@ -1614,10 +1620,12 @@ static int xlsSemCheckMemo(XL6_AstNode* root,XL6_DiagList* diags,const char* mod
     if(memo && build.effectPending)memo->effectsComplete=0;
 #endif
     xls_raw_scope* rawScope=xlsRawBodyScopeCurrent();
-    /* Only diagnostics isolated by this cursor check can coexist with retained bodies. */
+    /* Keep diagnostics after a proven signature, with every omitted body
+     * still required to pass its own restoration checks. */
     if(rawScope && rawScope->deferred && (rawScope->failed || rawScope->consumed!=rawScope->deferred ||
        (!rawScope->ordinary && (!deferred || !*deferred || !query || !query->available || query->error)) ||
-       (diags && diags->count!=(query ? build.isolatedBodyDiagnostics : 0))))build.bodyFailure=1;
+       (diags && diags->count!=(query ? build.isolatedBodyDiagnostics : 0) &&
+        !xlsSemHasCapturedSignature(&build,query))))build.bodyFailure=1;
     xlsSemBodyJobsFree(&build.bodyJobs);
     xlsSemFunctionScratchReset(&build.functionScratch,0);
     xlsActiveSemBuild=build.previous; xrtMapUnit(&build.slots); xrtMapUnit(&build.sources);

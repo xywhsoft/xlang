@@ -1,0 +1,143 @@
+{
+  "schema": 1,
+  "status": "signature-correctness-passed",
+  "version": "0.136",
+  "sourceSha256": {
+    "ide/src/analysis/frontend_sem.inc": "2b3a5ebf09d5083da3492a1aff512363355749474d50a766c0bfd96f2aa8aa9b",
+    "ide/src/analysis/frontend_sem_signature.inc": "0580a9ec7aed137544b808837f948eedb901aac76e557f3ab2d9df0fc092438a",
+    "ide/src/analysis/frontend_sem_tail.inc": "768eb99c7aa9e24eb0a0b4fc75b3192de865fb6e9798710886dd12360a8422e9",
+    "ide/tests/analysis_raw_signature_test.c": "290ce80d6706cb7970fbb3470bd5587981e6d41ede142f57c6c354dd32ca584c",
+    "ide/tools/check_lsp_signature_help.py": "61e377957bcb8def838597999d5366e9b26a208bfe7dac0308817297a05ffdc0"
+  },
+  "isolatedReproduction": {
+    "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0208-signature-linux-release/signature-retry-isolation/result.json",
+    "sha256": "430c72e4493e3c0c97e7c9e2ffca7e02f2620cb083fe9d8de56ef2bd77c0c208",
+    "bytes": 6700
+  },
+  "platforms": {
+    "win_x64": {
+      "build": {
+        "path": "F:/CodexTestData/xlang-lsp-0209-signature-later-diagnostics-20261203/windows-component/build-result.json",
+        "sha256": "1c099598fd05d8f4c625e5b9e7644446e7911b23e5a6e2278caad9a49e3a45b0",
+        "bytes": 11402
+      },
+      "serverSha256": "3eac4f3bfdd03e3b60bbbf6b67dfef2c2aca8519c8a6136a7d1de8938bf33888",
+      "protocol": {
+        "path": "F:/CodexTestData/xlang-lsp-0209-signature-later-diagnostics-20261203/windows-signature/result.json",
+        "sha256": "0eefae2576d7544d2322ba71060f2d58befb12217946799a626fc1a30dfdb546",
+        "bytes": 63182
+      },
+      "nativeAstParity": {
+        "path": "F:/CodexTestData/xlang-lsp-0209-signature-later-diagnostics-20261203/windows-native-final/analysis_raw_signature_test/result.log",
+        "sha256": "3884490a2208319728507093bd794adbe491da2ff1489e8ec45064e1ab4f5c88",
+        "bytes": 3053
+      },
+      "negativeControl": {
+        "path": "F:/CodexTestData/xlang-lsp-0209-signature-later-diagnostics-20261203/windows-baseline/result.json",
+        "sha256": "644c6cdf1e4d3e70edf64a8898df39a8eb7192f146966d0c75ea0c4e4b4bffea",
+        "bytes": 18139
+      },
+      "negativeTranscript": {
+        "path": "F:/CodexTestData/xlang-lsp-0209-signature-later-diagnostics-20261203/windows-baseline/strings/transcript.json",
+        "sha256": "bbdf5162bab9e7f21c4969a673dde488d1a9efeae1b44a8c3aca2e1ed050562e",
+        "bytes": 124828
+      },
+      "comparison": {
+        "before": {
+          "signatureFullParses": 1,
+          "signatureParsedBytes": 2232,
+          "lastBuildRawBodies": {
+            "registered": 26,
+            "deferred": 0,
+            "restored": 0,
+            "retries": 1,
+            "fullMaterialized": 0,
+            "astFailures": 0,
+            "discardedFunctions": 24,
+            "discardedCopyNodes": 255,
+            "capturedUnitBytes": 169343,
+            "memoBytes": 177294
+          }
+        },
+        "after": {
+          "signatureFullParses": 0,
+          "signatureParsedBytes": 88,
+          "lastBuildRawBodies": {
+            "registered": 26,
+            "deferred": 24,
+            "restored": 24,
+            "retries": 0,
+            "fullMaterialized": 0,
+            "astFailures": 0,
+            "discardedFunctions": 0,
+            "discardedCopyNodes": 0,
+            "capturedUnitBytes": 169633,
+            "memoBytes": 177318
+          }
+        }
+      }
+    },
+    "linux_x64": {
+      "build": {
+        "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0209-signature-later-diagnostics/linux-component/build-result.json",
+        "sha256": "3857f75c8a3025a4038c088b95a10df91b22eb4df36a9f2542a516e0455f8115",
+        "bytes": 9083
+      },
+      "serverSha256": "aed778eff91899d462d0dd2afee7363956ee4fd04b1b8e59714e04f6dbc892f7",
+      "protocol": {
+        "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0209-signature-later-diagnostics/linux-signature/result.json",
+        "sha256": "45d2f1999f87136b8e586b0b46c0d89423852feee43e408a1239c06f985d3e7a",
+        "bytes": 61592
+      },
+      "nativeAstParity": {
+        "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0209-signature-later-diagnostics/release-validation/logs/analysis_raw_signature_test.log",
+        "sha256": "058d841e8206790173ad06ea9a6f7e22507b96a290de9da822c32de1dafed96a",
+        "bytes": 3012
+      },
+      "negativeControl": {
+        "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0209-signature-later-diagnostics/linux-baseline/result.json",
+        "sha256": "9ccd8f419b8e3c2bec6e9e2f07df867f225af351e5e32cee017d44c9de9a4dfb",
+        "bytes": 17674
+      },
+      "negativeTranscript": {
+        "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0209-signature-later-diagnostics/linux-baseline/strings/transcript.json",
+        "sha256": "dc3fd1c3aa76d437f4c3c395185fe6bf48b4ef90de863a2bfd0a6c648b5b0fdc",
+        "bytes": 119788
+      },
+      "comparison": {
+        "before": {
+          "signatureFullParses": 1,
+          "signatureParsedBytes": 2232,
+          "lastBuildRawBodies": {
+            "registered": 26,
+            "deferred": 0,
+            "restored": 0,
+            "retries": 1,
+            "fullMaterialized": 0,
+            "astFailures": 0,
+            "discardedFunctions": 24,
+            "discardedCopyNodes": 255,
+            "capturedUnitBytes": 168849,
+            "memoBytes": 176838
+          }
+        },
+        "after": {
+          "signatureFullParses": 0,
+          "signatureParsedBytes": 88,
+          "lastBuildRawBodies": {
+            "registered": 26,
+            "deferred": 24,
+            "restored": 24,
+            "retries": 0,
+            "fullMaterialized": 0,
+            "astFailures": 0,
+            "discardedFunctions": 0,
+            "discardedCopyNodes": 0,
+            "capturedUnitBytes": 169139,
+            "memoBytes": 176862
+          }
+        }
+      }
+    }
+  }
+}

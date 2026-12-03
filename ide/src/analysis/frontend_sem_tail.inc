@@ -37,7 +37,7 @@ static int xlsSemDeferAnnotations(XL6_SemContext* ctx,XL6_AstNode* root)
     if(!build || !build->deferred || *build->deferred || !root || ctx->root!=root ||
        build->deferredRoot!=root || build->deferredQuery!=query ||
        !query || query->parsed!=1 || query->reached!=1 || !query->available || query->error ||
-       xlsSemQueryErrors(ctx) || budget<sizeof(xls_sem_tail))return 0;
+       (xlsSemQueryErrors(ctx) && !xlsSemHasCapturedSignature(build,query)) || budget<sizeof(xls_sem_tail))return 0;
     if(ctx->captureIndex){
         const xls_raw_scope* raw=xlsRawBodyScopeCurrent();
         if(!raw || !raw->deferred || raw->ordinary || !build->baseline ||

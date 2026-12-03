@@ -171,7 +171,7 @@ def main():
                 protected[str(dep)] = sha(dep)
                 prefix = 'import dep\n'+stable+'func main(...) as int\n'
                 def overlay_query(edit, parameter):
-                    result, _, _ = request(prefix+f' int edited={edit}\n return dep.pick(edited,@"😀")\nend\n')
+                    result, _, _ = request(prefix+f' int edited={edit}\n auto result=dep.pick(edited,@"😀")\n return res\nend\n')
                     signature = result['signatures'][result['activeSignature']]
                     assert signature['label'].endswith(f'(int left, string {parameter}) as int'), signature
                     assert result['activeParameter'] == 1, result
@@ -195,6 +195,9 @@ def main():
                 analysis = overlay_query(4, 'right')
                 assert analysis['lastBuildRawBodies']['deferred'] == analysis['lastBuildRawBodies']['retries'] == 0, analysis
                 done(f'{offsets}-observed-signature-overlay-and-disk-invalidation', analysis=analysis)
+                blocked, _, _ = request(prefix+' int edited=missing_before_call\n return dep.pick(edited,@"😀")\nend\n')
+                assert blocked is None, blocked
+                done(f'{offsets}-signature-prerequisite-diagnostic-blocks-result')
                 # Both foreground modes accept the same current input concurrently.
                 mixed = definitions+'func main(...) as int\n int completionLocal=7\n return plus(7, completionL)\nend\n'
                 version += 1

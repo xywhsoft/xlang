@@ -23,7 +23,7 @@ static int parity(const xls_signature_help* a,const xls_signature_help* b)
     }
     return 1;
 }
-static int buildSource(xstrbuf* source,unsigned generation,int closed)
+static int buildSource(xstrbuf* source,unsigned generation,int closed,int trailingError)
 {
     if(!xrtStrBufAppend(source,xrtStrView("\xef\xbb\xbf// 中文😀\r\n")))return 0;
     for(unsigned i=0;i<XLS_RAW_SIGNATURE_HELPERS;++i){
@@ -32,10 +32,12 @@ static int buildSource(xstrbuf* source,unsigned generation,int closed)
         if(!xrtStrBufAppend(source,xrtStrView(" end\r\n return local\r\nend\r\n")))return 0;
     }
     if(!xrtStrBufAppend(source,xrtStrView("func combine(int left,int right=1) as int\r\n return left+right\r\nend\r\nfunc combine(string left,string right) as string\r\n return left+right\r\nend\r\nfunc main(...) as int\r\n int seed=7\r\n")))return 0;
+    const char* tail=trailingError ? " int answer=combine(seed, 1)\r\n return missing_after_signature\r\nend\r\n" :
+        closed ? " return combine(seed, 1)\r\nend\r\n" : " return combine(seed, \r\nend\r\n";
     return (!generation || xrtStrBufAppendFormat(source," int inserted=seed+%u\r\n",generation)) &&
-        xrtStrBufAppend(source,xrtStrView(closed ? " return combine(seed, 1)\r\nend\r\n" : " return combine(seed, \r\nend\r\n"));
+        xrtStrBufAppend(source,xrtStrView(tail));
 }
-static int verify(int configured,int closed,int budgets)
+static int verify(int configured,int closed,int budgets,int trailingError)
 {
     char* path=xrtPathAbs("raw-signature.xl");CHECK(path);char* entry=xrtStrDup(path);CHECK(entry);
     for(char* p=entry;*p;++p)if(*p=='\\')*p='/';
@@ -44,8 +46,8 @@ static int verify(int configured,int closed,int budgets)
     xls_context* context=configured ? xlsContextCreate(&spec,1024u*1024u,NULL) : NULL;CHECK(!configured || context);
     xls_entry_cache *cache=xlsEntryCacheCreate(32u*1024u*1024u),*fullCache=xlsEntryCacheCreate(32u*1024u*1024u);CHECK(cache && fullCache);
     xls_input_batch* previousBatch=NULL;xls_signature_help *previous=NULL,*held=NULL;
-    for(unsigned step=0;step<(budgets ? 8u : 3u);++step){xstrbuf source={0};CHECK(buildSource(&source,step,closed));
-        const char* mark=strstr(source.Data,"return combine(seed,");CHECK(mark);size_t at=(size_t)(mark-source.Data)+strlen("return combine(seed,")-3;
+    for(unsigned step=0;step<(budgets ? 8u : 3u);++step){xstrbuf source={0};CHECK(buildSource(&source,step,closed,trailingError));
+        const char* mark=strstr(source.Data,"combine(seed,");CHECK(mark);size_t at=(size_t)(mark-source.Data)+strlen("combine(seed,")-3;
         xls_text* text=xlsTextCreate(source.Data,source.Size,8u*1024u*1024u,NULL);CHECK(text);
         xls_analysis_document doc={"query",configured ? entry : path,text,51,step+1};
         xls_input_batch* batch=xlsInputBatchCreateInContext(context,NULL,previousBatch,&doc,1,configured ? NULL : "query",NULL,NULL,NULL,0);CHECK(batch);
@@ -85,6 +87,7 @@ static int verify(int configured,int closed,int budgets)
 }
 int main(void)
 {
-    for(int budgets=0;budgets<2;++budgets)for(int configured=0;configured<2;++configured)for(int closed=0;closed<2;++closed)if(!verify(configured,closed,budgets))return 1;
+    for(int budgets=0;budgets<2;++budgets)for(int configured=0;configured<2;++configured)for(int closed=0;closed<2;++closed)if(!verify(configured,closed,budgets,0))return 1;
+    for(int configured=0;configured<2;++configured)if(!verify(configured,1,0,1))return 1;
     printf("analysis_raw_signature_test passed: %u checks;helpers=%u;original full signatures and complete AST parity\n",checks,(unsigned)XLS_RAW_SIGNATURE_HELPERS);return 0;
 }

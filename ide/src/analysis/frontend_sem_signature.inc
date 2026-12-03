@@ -140,5 +140,11 @@ static int xlsSemSignatureCaptureCall(XL6_SemContext* ctx,XL6_AstNode* node)
         else{XL6_AstNode member={.kind=XL6_AST_MEMBER,.text="__call__",.children=&callee,.childCount=1,.childCapacity=1,.source=callee->source};scope->targetName="__call__";xl6SemCompletionMembers(ctx,&member);scope->targetName=NULL;}
         xl6AstFree(owned);
     }
-    query->available=!query->error && !scope->data->error;return 1;
+    query->available=!query->error && !scope->data->error;
+    xls_sem_build* build=xlsActiveSemBuild;
+    /* The computed signature depends on the call and its prerequisites.
+     * Diagnostics from subsequent checks keep their original list. */
+    if(query->available && !xlsSemQueryErrors(ctx) && build && build->deferredQuery==query)
+        build->capturedSignature=1;
+    return 1;
 }
