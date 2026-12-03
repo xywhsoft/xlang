@@ -34807,6 +34807,8 @@ static const XL6_IrSerializationBridgeContract xl6IrSerializationBridgeContracts
       XL6_IR_SERIALIZATION_BRIDGE_VISITOR }
     XL6_CONFIG_WRITE_TO("json", JSON), XL6_CONFIG_WRITE_TO("xlon", XLON),
     XL6_CONFIG_WRITE_TO("jsonl", JSONL), XL6_CONFIG_WRITE_TO("xlonl", XLONL),
+    { "xl6_xrt_json_quote_default", XL6_IR_RUNTIME_BRIDGE_JSON_QUOTE_DEFAULT,
+      XL6_IR_C_ABI_RAW_POINTER, 1, { XL6_IR_C_ABI_MANAGED_STRING } },
     { "xl6_xrt_json_quote_configured", XL6_IR_RUNTIME_BRIDGE_JSON_QUOTE,
       XL6_IR_C_ABI_RAW_POINTER, 2, { XL6_IR_C_ABI_MANAGED_STRING, XL6_IR_C_ABI_RUNTIME_XVALUE_PTR } },
     { "xl6_xrt_json_quote_to_configured", XL6_IR_RUNTIME_BRIDGE_JSON_QUOTE_TO,
@@ -35131,6 +35133,7 @@ static int xl6IrRuntimeBridgeTargetMatches(
      * checked Writer methods use result carriers. The registry verifies both
      * physical forms, before the legacy scalar-bridge effect gate. */
     if ( target->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_JSON_PARSE ||
+         target->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_JSON_QUOTE_DEFAULT ||
          (target->runtimeBridge >= XL6_IR_RUNTIME_BRIDGE_JSON_VALID &&
           target->runtimeBridge <= XL6_IR_RUNTIME_BRIDGE_XLON_CONFIG_DECODE) )
         return xl6IrRuntimeSerializationBridgeTargetMatches(module, target);
@@ -50944,6 +50947,7 @@ static const char* xl6IrRuntimeBridgeName(XL6_IrRuntimeBridgeKind bridge)
     switch ( bridge ) {
     case XL6_IR_RUNTIME_BRIDGE_NONE: return "none";
     case XL6_IR_RUNTIME_BRIDGE_TEXT_VALUE: return "text-value";
+    case XL6_IR_RUNTIME_BRIDGE_JSON_QUOTE_DEFAULT: return "json-quote-default";
     case XL6_IR_RUNTIME_BRIDGE_PRINT: return "print";
     case XL6_IR_RUNTIME_BRIDGE_TEXT_WRITE: return "text-write";
     case XL6_IR_RUNTIME_BRIDGE_TEXT_WRITELN: return "text-writeln";

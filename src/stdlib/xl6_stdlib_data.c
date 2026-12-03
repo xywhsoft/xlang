@@ -2729,6 +2729,10 @@ static const char xl6StdJsonQuoteBody[] =
     "extern \"xl6_xrt_json_quote_configured\" func __xl_std_xrt_json_quote_configured(string text, var options) as point\n"
     "func __xl_std_json_quote(string text, var options = null) as string\n"
     "    return __xl_std_runtime_take_cstr(__xl_std_xrt_json_quote_configured(text, options))\n"
+    "end\n"
+    "extern \"xl6_xrt_json_quote_default\" func __xl_std_xrt_json_quote_default(string text) as point\n"
+    "func __xl_std_json_quote_default(string text) as string\n"
+    "    return __xl_std_runtime_take_cstr(__xl_std_xrt_json_quote_default(text))\n"
     "end\n";
 static const char xl6StdJsonQuoteToBody[] =
     "extern \"xl6_xrt_json_quote_to_configured\" func __xl_std_xrt_json_quote_to_configured(string text, func(var) as bool sink, var options) as c_int\n"

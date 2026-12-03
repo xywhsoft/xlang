@@ -3,8 +3,9 @@
 void xl6CgenEmitStructuredOptionsRuntime(XL6_Output* out, unsigned operations)
 {
     if (out == NULL || operations == 0) return;
-    xl6OutputPuts("#include <__xl_runtime/xl6_serialization_options.h>\n"
-                 "#include <__xl_runtime/xl6_serialization_read.h>\n", out);
+    xl6OutputPuts("#include <__xl_runtime/xl6_serialization_options.h>\n", out);
+    if (operations & ~XL6_CGEN_CONFIG_JSON_QUOTE_DEFAULT)
+        xl6OutputPuts("#include <__xl_runtime/xl6_serialization_read.h>\n", out);
     if (operations & XL6_CGEN_CONFIG_READ_MASK)
         xl6OutputPuts(
             "static xlir_result_xvalue xl6_config_read_finish(xvalue* value, xerror* prior)\n"
@@ -181,15 +182,23 @@ void xl6CgenEmitStructuredOptionsRuntime(XL6_Output* out, unsigned operations)
             "    return xl6_serialization_callback_finish(&context, 0);\n"
             "  written = xrtXlonlWrite(value, &config, xl6_serialization_sink_write, &context);\n"
             "  return xl6_serialization_callback_finish(&context, written ? 1 : 0); }\n\n", out);
-    if (operations & XL6_CGEN_CONFIG_JSON_QUOTE)
+    if (operations & (XL6_CGEN_CONFIG_JSON_QUOTE | XL6_CGEN_CONFIG_JSON_QUOTE_DEFAULT))
         xl6OutputPuts(
-            "void* xl6_xrt_json_quote_configured(xlir_string text, xvalue* options)\n"
-            "{ uint32_t flags; xbuffer* output;\n"
-            "  if (text.Data == NULL || !xl6JsonQuoteOptions(options, &flags)) return NULL;\n"
-            "  output = xrtBufferCreate(); if (output == NULL) return NULL;\n"
+            "static void* xl6_json_quote_buffer(xlir_string text, uint32_t flags)\n"
+            "{ xbuffer* output = xrtBufferCreate(); if (output == NULL) return NULL;\n"
             "  if (!xrtJsonQuoteWrite(text, flags, xl6SerializeBufferWrite, output, NULL))\n"
             "    { xrtBufferDestroy(output); return NULL; }\n"
             "  return xl6SerializeBufferTake(output); }\n\n", out);
+    if (operations & XL6_CGEN_CONFIG_JSON_QUOTE_DEFAULT)
+        xl6OutputPuts(
+            "void* xl6_xrt_json_quote_default(xlir_string text)\n"
+            "{ return text.Data != NULL ? xl6_json_quote_buffer(text, 0) : NULL; }\n\n", out);
+    if (operations & XL6_CGEN_CONFIG_JSON_QUOTE)
+        xl6OutputPuts(
+            "void* xl6_xrt_json_quote_configured(xlir_string text, xvalue* options)\n"
+            "{ uint32_t flags;\n"
+            "  if (text.Data == NULL || !xl6JsonQuoteOptions(options, &flags)) return NULL;\n"
+            "  return xl6_json_quote_buffer(text, flags); }\n\n", out);
     if (operations & XL6_CGEN_CONFIG_JSON_QUOTE_TO)
         xl6OutputPuts(
             "XL6_Serialization_Visit_Result xl6_xrt_json_quote_to_configured(xlir_string text, XL6_Function sink, xvalue* options)\n"

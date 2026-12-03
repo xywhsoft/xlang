@@ -1,1 +1,4 @@
 assert json.quote("A\nB") == "\"A\\nB\""
+assert json.quote("", null) == "\"\""
+assert json.quote(text = "<>") == "\"<>\""
+assert json.quote(options = null, text = "A\tB") == "\"A\\tB\""

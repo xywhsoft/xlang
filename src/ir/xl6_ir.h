@@ -4676,7 +4676,8 @@ typedef enum XL6_IrRuntimeBridgeKind {
     /* Resident, independently compiled logging adapters. */
     XL6_IR_RUNTIME_BRIDGE_LOG,
     /* Exact-length owned text from an independently compiled provider. */
-    XL6_IR_RUNTIME_BRIDGE_TEXT_VALUE
+    XL6_IR_RUNTIME_BRIDGE_TEXT_VALUE,
+    XL6_IR_RUNTIME_BRIDGE_JSON_QUOTE_DEFAULT
 } XL6_IrRuntimeBridgeKind;
 
 /* Some runtime components contain several operations with different emitted

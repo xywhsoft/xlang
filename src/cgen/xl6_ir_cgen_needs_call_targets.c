@@ -347,6 +347,9 @@ static int xl6IrCgenAnalyzeCallTargetNeeds(
         } else if ( target->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_XLONL_VALID ) {
             needs->needsXlonlValidBridgeRuntime = 1;
             needs->needsStringViews = 1;
+        } else if (target->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_JSON_QUOTE_DEFAULT) {
+            needs->structuredOptionsBridgeOperations |= XL6_CGEN_CONFIG_JSON_QUOTE_DEFAULT;
+            needs->needsStringViews = 1;
         } else if (target->runtimeBridge >= XL6_IR_RUNTIME_BRIDGE_JSON_CONFIG_PARSE &&
                    target->runtimeBridge <= XL6_IR_RUNTIME_BRIDGE_XLON_CONFIG_DECODE) {
             unsigned bit = (unsigned)(target->runtimeBridge - XL6_IR_RUNTIME_BRIDGE_JSON_CONFIG_PARSE);

@@ -607,6 +607,37 @@ static int xl6StdlibRewriteCallable(
     return ok;
 }
 
+/* Keep the full signature for references to json.quote and for calls with
+ * runtime options. A direct call with no options or a literal null needs
+ * neither a dynamic argument nor the configured bridge. */
+static int xl6StdlibSelectDefaultJsonQuote(XL6_AstNode* args)
+{
+    if (args == NULL || args->childCount == 0 || args->childCount > 2) return 0;
+    XL6_AstNode* text = args->children[0];
+    if (args->childCount == 1) {
+        return text->kind == XL6_AST_ARG ||
+            (text->kind == XL6_AST_NAMED_ARG && xl6StdlibTextEquals(text->text, "text"));
+    }
+
+    XL6_AstNode* options = args->children[1];
+    if (text->kind == XL6_AST_NAMED_ARG && xl6StdlibTextEquals(text->text, "options") &&
+        options->kind == XL6_AST_NAMED_ARG && xl6StdlibTextEquals(options->text, "text")) {
+        text = options;
+        options = args->children[0];
+    }
+    if (text->kind != XL6_AST_ARG &&
+        (text->kind != XL6_AST_NAMED_ARG || !xl6StdlibTextEquals(text->text, "text"))) return 0;
+    if ((options->kind != XL6_AST_NAMED_ARG || !xl6StdlibTextEquals(options->text, "options")) &&
+        (text->kind != XL6_AST_ARG || options->kind != XL6_AST_ARG)) return 0;
+    if (options->childCount != 1 || options->children[0]->kind != XL6_AST_NULL) return 0;
+
+    xl6AstFree(options);
+    args->children[0] = text;
+    args->children[1] = NULL;
+    args->childCount = 1;
+    return 1;
+}
+
 static int xl6StdlibRewriteRefsScoped(
     XL6_AstNode* node,
     int* used,
@@ -725,6 +756,20 @@ static int xl6StdlibRewriteRefsScoped(
              xl6StdlibRewriteRefsScoped(catchBlock, used, diags, &catchScope);
         xl6StdlibScopeFree(&catchScope);
         return ok;
+    }
+
+    if (node->kind == XL6_AST_CALL && node->childCount == 2) {
+        XL6_AstNode* callee = node->children[0];
+        if (callee->kind == XL6_AST_MEMBER && callee->childCount == 1 &&
+            xl6StdlibTextEquals(callee->text, "quote") &&
+            callee->children[0]->kind == XL6_AST_NAME &&
+            xl6StdlibTextEquals(callee->children[0]->text, "json") &&
+            !xl6StdlibScopeContains(scope, "json") &&
+            xl6StdlibSelectDefaultJsonQuote(node->children[1])) {
+            xl6StdlibMarkFuncUsed(used, "json", "quote");
+            xl6StdlibRewriteMemberToName(callee, "__xl_std_json_quote_default");
+            if (callee->text == NULL) return 0;
+        }
     }
 
     /* 全局标准库函数：print(...) -> __xl_std_print(...)。 */
