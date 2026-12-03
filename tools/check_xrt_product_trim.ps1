@@ -51,15 +51,15 @@ $cases = @(
     @{
         Name = "print_native_scalars"
         Source = "test\cases\stdlib_print_native_scalars_trim.xl"
-        Required = @("XRT_MODULE_CONSOLE", "XRT_MODULE_NUMBER_INTEGER", "XRT_MODULE_NUMBER_FORMAT_FLOAT")
-        Forbidden = @("XRT_MODULE_VALUE", "XRT_MODULE_XLON_WRITE", "XRUNTIME_MODULE_TYPED_")
+        Required = @("XRT_MODULE_CONSOLE", "XRT_MODULE_NUMBER_INTEGER", "XRT_MODULE_NUMBER_FLOAT")
+        Forbidden = @("XRT_MODULE_NUMBER_FORMAT", "XRT_MODULE_VALUE", "XRT_MODULE_XLON_WRITE", "XRUNTIME_MODULE_TYPED_")
         ExpectedOutput = "3 1.5`n"
     },
     @{
         Name = "print_nullable_scalars"
         Source = "test\cases\stdlib_print_nullable_trim.xl"
-        Required = @("XRT_MODULE_CONSOLE", "XRT_MODULE_NUMBER_INTEGER", "XRT_MODULE_NUMBER_FORMAT_FLOAT", "XRT_MODULE_CURRENCY")
-        Forbidden = @("XRT_MODULE_VALUE", "XRT_MODULE_XLON_WRITE", "XRUNTIME_MODULE_TYPED_")
+        Required = @("XRT_MODULE_CONSOLE", "XRT_MODULE_NUMBER_INTEGER", "XRT_MODULE_NUMBER_FLOAT", "XRT_MODULE_CURRENCY")
+        Forbidden = @("XRT_MODULE_NUMBER_FORMAT", "XRT_MODULE_VALUE", "XRT_MODULE_XLON_WRITE", "XRUNTIME_MODULE_TYPED_")
         ExpectedOutput = "null null null null`n-17 false 0.10000000149011612 -123.4500`n"
     },
     @{
@@ -92,7 +92,7 @@ $cases = @(
         Name = "float_text_convert"
         Source = "test\cases\stdlib_float_text_convert_trim.xl"
         Required = @("XRT_MODULE_NUMBER_FLOAT")
-        Forbidden = @("XRT_MODULE_NUMBER_FORMAT_INTEGER", "XRT_MODULE_VALUE", "XRUNTIME_MODULE_VALUE_CONVERT", "XRUNTIME_MODULE_RUNTIME_CONVERT", "XRUNTIME_MODULE_TYPED_")
+        Forbidden = @("XRT_MODULE_NUMBER_FORMAT", "XRT_MODULE_VALUE", "XRUNTIME_MODULE_VALUE_CONVERT", "XRUNTIME_MODULE_RUNTIME_CONVERT", "XRUNTIME_MODULE_TYPED_")
         ExpectedOutput = "0.1 0.10000000149011612 -inf`n"
     },
     @{
@@ -129,6 +129,13 @@ $cases = @(
         Required = @("XRT_MODULE_NUMBER_FLOAT")
         Forbidden = @("XRT_MODULE_VALUE", "XRT_MODULE_NUMBER_FORMAT", "XRT_MODULE_NUMBER_INTEGER")
         ExpectedOutput = "float parse`n"
+    },
+    @{
+        Name = "float_shortest"
+        Source = "test\cases\stdlib_float_shortest_trim.xl"
+        Required = @("XRT_MODULE_NUMBER_FLOAT")
+        Forbidden = @("XRT_MODULE_VALUE", "XRT_MODULE_NUMBER_FORMAT", "XRT_MODULE_NUMBER_INTEGER", "XRT_MODULE_UNICODE")
+        ExpectedOutput = "0.10000000149011612 -0.0`nnan:-0.0`n"
     },
     @{
         Name = "float_format"

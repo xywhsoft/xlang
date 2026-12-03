@@ -117,8 +117,8 @@ static void xl6IrCgenEmitPrintPreparation(XL6_Output* out, const XL6_IrModule* m
         break;
     case XL6_IR_PRINT_FLOAT:
         xl6IrCgenBeginPrintScalar(out, result, i, "128", tagged, value);
-        xl6OutputPrintf(out, "        v%u = xrtNumFormatTo(v%u%s,(xstrview){\"\",0},"
-                            "print_number_%u_%zu,sizeof(print_number_%u_%zu),&print_size_%u_%zu);\n    }\n",
+        xl6OutputPrintf(out, "        v%u = xrtNumWrite(v%u%s,"
+                            "print_number_%u_%zu,sizeof(print_number_%u_%zu),&print_size_%u_%zu,0);\n    }\n",
                         result, value, field, result, i, result, i, result, i);
         break;
     case XL6_IR_PRINT_POINTER:

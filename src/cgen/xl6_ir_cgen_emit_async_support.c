@@ -141,7 +141,7 @@ static int xl6IrCgenEmitAsyncAndCallableRuntime(
         if ( needs->needsU64ToStringRuntime )
             xl6OutputPuts("extern bool xrtUIntWrite(uint64_t, uint32_t, char*, size_t, size_t*, uint32_t);\n", out);
         if ( needs->needsF64ToStringRuntime )
-            xl6OutputPuts("extern bool xrtNumFormatTo(double, xlir_string_view, char*, size_t, size_t*);\n", out);
+            xl6OutputPuts("extern bool xrtNumWrite(double, char*, size_t, size_t*, uint32_t);\n", out);
         if ( needs->needsBoolToStringRuntime )
             xl6OutputPuts(
                 "static char* xlir_bool_to_string(bool value)\n"
@@ -162,7 +162,7 @@ static int xl6IrCgenEmitAsyncAndCallableRuntime(
             xl6OutputPuts(
                 "static char* xlir_f64_to_string(double value)\n"
                 "{ char buffer[128]; size_t size = 0;\n"
-                "  if (!xrtNumFormatTo(value, (xlir_string_view){\"\", 0}, buffer, sizeof(buffer), &size)) return xrtStrDup(\"\");\n"
+                "  if (!xrtNumWrite(value, buffer, sizeof(buffer), &size, 0)) return xrtStrDup(\"\");\n"
                 "  return xrtStrDupN(buffer, size); }\n", out);
         if ( needs->needsXValueToStringRuntime )
             xl6OutputPuts(

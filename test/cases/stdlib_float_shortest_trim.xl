@@ -1,0 +1,5 @@
+float32 small = 0.1
+float zero = -0.0
+float nan = float.parse("nan")
+println(small, zero)
+writeln(f"{nan}:{zero}")
