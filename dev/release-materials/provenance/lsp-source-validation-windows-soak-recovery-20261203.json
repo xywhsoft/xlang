@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "status": "passed",
+  "platform": "win_x64",
+  "implementationCommit": "334b6448f",
+  "releaseQualification": false,
+  "serverSha256": "7a2e2945d7fabe6c2b8ea677f8b675649c4ca7d140712dd21cc819a1b9e0be7e",
+  "epochs": 24,
+  "exitCode": 0,
+  "minimumAvailableCommitGiB": 15.006900787353516,
+  "minimumAvailablePhysicalGiB": 14.406471252441406,
+  "previousAttempt": "lsp-cancellable-source-validation-followup-20261203.json",
+  "execution": {
+    "path": "F:/CodexTestData/xlang-lsp-0215-cancellable-validation-20261203/editor-soak-commit-recovered/receipt.json",
+    "sha256": "afaa99112e819289f4cf6b480d5e772dd86be1c0dc70c4569bcadf1aae4e122d",
+    "bytes": 1493
+  },
+  "result": {
+    "path": "F:/CodexTestData/xlang-lsp-0215-cancellable-validation-20261203/editor-soak-commit-recovered/soak/result.json",
+    "sha256": "8ee2aea86b33f0b444630d983ba68a1ee50aa2839003061bda440d89bef5d449",
+    "bytes": 264490
+  }
+}

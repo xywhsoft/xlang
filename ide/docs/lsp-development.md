@@ -16,6 +16,8 @@
 
 同一候选的 Linux 完整回归通过 52 组协议，以及 109,256 行、17 个入口的工作区测试，覆盖成员修改和两轮关闭回收。Windows 长测完成 8 轮，在第 9 轮关闭文档后因系统可用提交额度降到 2.97 GiB 而中止，语言服务正常退出。[完整回归与 Windows 资源记录](../../dev/release-materials/provenance/lsp-cancellable-source-validation-followup-20261203.json)
 
+Windows 资源恢复后，用原候选程序、运行库和测试门槛重新跑完 24 轮连续编辑，进程正常退出。期间最低可用提交额度约 15.01 GiB。[Windows 长测复验记录](../../dev/release-materials/provenance/lsp-source-validation-windows-soak-recovery-20261203.json)
+
 ## 分块比较未修改的正文
 
 语法复用、语义坐标重绑定、文档同步和工作区编辑共用的字节差分现在按 4 KiB 比较相同的前缀和后缀。逐字节查找只发生在首个不相等的块中。差分范围仍避开 UTF-8 标量和 CRLF 内部，取消检查仍按每 64 KiB 的原有位置执行。
