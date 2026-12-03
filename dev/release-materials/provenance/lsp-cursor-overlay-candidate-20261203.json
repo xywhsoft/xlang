@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "status": "performance-pending",
+  "sourceCommit": "42f5f851c77d0604bbbf23a9f62f17af3d2bd1b5",
+  "version": "0.136",
+  "installedVersion": "0.110",
+  "candidate": {
+    "xlang_ide.exe": "420756f151aa1fd7d7c200c4314ea0d0612f4e9e1b769c86e599bf44dbd02762",
+    "xlang_ide_xge.dll": "3e1004d3f077d829959d28ba24e0ecb24920cd2e57cdb840d16b1a25d89a35c3",
+    "xlang-ls.exe": "3814e71e0c2f3a2ed5a49b2987cd3c7a3eec9981757f09ae7110d8a8adc340f6",
+    "gui-candidate-build-inputs.json": "3a114913f9cf67dc1771fbc45674d765e3563706b36fb954647b1bbd6e9116e8"
+  },
+  "checks": {
+    "component": {
+      "path": "D:/GIT/x-lang/dev/release-materials/provenance/lsp-cursor-overlay-reuse-20261203.json",
+      "sha256": "77e27217212a168947a3f9e3a23b83ce75e14522b5eb7aa213e7732745795f58",
+      "bytes": 17325
+    },
+    "assembledCandidate": {
+      "path": "F:/CodexTestData/xlang-lsp-0206-cursor-overlay-reuse-20261203/candidate-report.json",
+      "sha256": "e7c7865f33d49b8fba0ce2d047ba6af0ff094c2d58aa8f088416c2d593e11625",
+      "bytes": 2639
+    },
+    "readiness": {
+      "path": "F:/CodexTestData/xlang-lsp-0206-cursor-overlay-reuse-20261203/readiness-functional.json",
+      "sha256": "6b33628dbfd4d6ba1ac281ae5ff1147be4e3ad6c1bd473490de8e9eab413c375",
+      "bytes": 2850
+    },
+    "functional": {
+      "path": "F:/CodexTestData/xlang-lsp-0206-cursor-overlay-reuse-20261203/windows-functional-release/qualification.json",
+      "sha256": "491c5fe6a723263047f0350bf3e5335fe5f8299327b1eff84b559c46dcd7cbec",
+      "bytes": 3108
+    }
+  },
+  "counts": {
+    "queries": 720,
+    "processes": 48,
+    "guiChecks": 14,
+    "protocolGroups": 51,
+    "workspaceLines": 109256
+  }
+}
