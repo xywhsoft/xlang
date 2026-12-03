@@ -1,0 +1,366 @@
+diff --git a/extlibs/snappy/docs/site.html b/extlibs/snappy/docs/site.html
+--- a/extlibs/snappy/docs/site.html
++++ b/extlibs/snappy/docs/site.html
+@@ -42,0 +43 @@
++    <p>2026-12-03 收紧 C 流式进度查询：不报告进度时不查询总量；无大小或位置能力时报告未知，真实查询失败则在任何读写之前返回原始错误。压缩、解压共 18 个边界用例通过 Windows 与 Linux 的 C、JIT、AOT；M2、RFS 仍开放。</p>
+diff --git a/extlibs/snappy/examples/file_transaction_c.c b/extlibs/snappy/examples/file_transaction_c.c
+--- a/extlibs/snappy/examples/file_transaction_c.c
++++ b/extlibs/snappy/examples/file_transaction_c.c
+@@ -6,0 +7,4 @@
++#ifndef XRT_MODULE_VALUE
++#define XRT_MODULE_VALUE
++#endif
++#include "xrt.h"
+diff --git a/extlibs/snappy/README.md b/extlibs/snappy/README.md
+--- a/extlibs/snappy/README.md
++++ b/extlibs/snappy/README.md
+@@ -2,0 +3,11 @@
++## C 流式进度的总量查询（2026-12-03）
++
++未提供进度回调时不查询 Reader 的大小或位置。提供回调时，有 Size 和
++Tell 即可给出剩余字节数，不要求 Seek；如果 Reader 不支持查询，进度
++总量为未知。真实的查询失败则发生在读取、写入和回调之前，保留 XRT
++首错及包错误中的原始错误码和消息。不更改公开 API 或压缩格式。
++
++新增压缩与解压共 18 个 C 回归，在 Windows、Linux 的独立 C、JIT 与
++AOT 下通过。独立 Python Snappy 0.7.3 / cramjam 2.14.0 四组双向 framing 互通通过。 Windows 默认门禁 90 项中
++88 项符合预期；关闭态回滚 OOM 及两平台顶层 AOT 收尾仍是发布阻断。
++
+diff --git a/extlibs/snappy/snappy_native.c b/extlibs/snappy/snappy_native.c
+--- a/extlibs/snappy/snappy_native.c
++++ b/extlibs/snappy/snappy_native.c
+@@ -22,0 +23,4 @@
++#ifndef XRT_MODULE_VALUE
++#define XRT_MODULE_VALUE
++#endif
++#include "xrt.h"
+diff --git a/extlibs/snappy/test/check.ps1 b/extlibs/snappy/test/check.ps1
+--- a/extlibs/snappy/test/check.ps1
++++ b/extlibs/snappy/test/check.ps1
+@@ -4,2 +4,2 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
+-$xl = Join-Path $root 'release/xl.exe'
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
++$xl = Join-Path $root 'release/win_x64/xl.exe'
+@@ -16 +16 @@ $flags = @('-std=c11','-O2','-Wall','-Wextra','-Werror','-DXRT_MODULE_DIR_TEMP',
+-    '-Ilib/xrt','-Ilib/xruntime','-Irelease/extlibs/snappy/include')
++    '-Ilib/xrt','-Ilib/xruntime','-Irelease/win_x64/extlibs/snappy/include')
+@@ -18,4 +18,4 @@ $links = @('-lws2_32','-ladvapi32','-liphlpapi','-lm')
+-$inputs = @(Get-ChildItem (Join-Path $root 'release/extlibs/snappy') -Recurse -File | ForEach-Object FullName)
+-$inputs += @(Get-ChildItem (Join-Path $root 'release/include') -Recurse -File | ForEach-Object FullName)
+-$inputs += @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/xl.exe','release/xl.dll','release/xlc.dll',
+-    'test/support/extlib_codec_runtime.c','test/support/extlib_native_codec_file_rollback.h','test/support/extlib_codec_io_errors.h',
++$inputs = @(Get-ChildItem (Join-Path $root 'release/win_x64/extlibs/snappy') -Recurse -File | ForEach-Object FullName)
++$inputs += @(Get-ChildItem (Join-Path $root 'release/win_x64/include') -Recurse -File | ForEach-Object FullName)
++$inputs += @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/win_x64/xl.exe','release/win_x64/xl.dll','release/win_x64/xlc.dll',
++    'test/support/extlib_codec_runtime.c', 'test/support/extlib_codec_reader_metadata.h','test/support/extlib_native_codec_file_rollback.h','test/support/extlib_codec_io_errors.h',
+@@ -23 +23 @@ $inputs += @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/xl.exe','release
+-    'release/examples/extlibs/snappy.xl','release/examples/extlibs/snappy_basic.xl',
++    'release/win_x64/examples/extlibs/compression/snappy.xl','release/win_x64/examples/extlibs/compression/snappy_basic.xl',
+@@ -66 +66 @@ try {
+-        $null = Run 'GCC native header order' $gcc ($flags + $order + @('-fsyntax-only','release/extlibs/snappy/test/native_header.c'))
++        $null = Run 'GCC native header order' $gcc ($flags + $order + @('-fsyntax-only','release/win_x64/extlibs/snappy/test/native_header.c'))
+@@ -73 +73 @@ try {
+-        $null = Run "GCC native build $source" $gcc ($flags + @('-c',"release/extlibs/snappy/$source",'-o',$object))
++        $null = Run "GCC native build $source" $gcc ($flags + @('-c',"release/win_x64/extlibs/snappy/$source",'-o',$object))
+@@ -79 +79 @@ try {
+-            "release/extlibs/snappy/test/$name.c") + $objects + $links + @('-o',$binary))
++            "release/win_x64/extlibs/snappy/test/$name.c") + $objects + $links + @('-o',$binary))
+@@ -82,4 +82,10 @@ try {
+-    $null = Run-C 'TCC C boundaries' 'release/extlibs/snappy/test/test_snappy.c'
+-    $null = Run 'TCC empty chunks' $xl @('run','release/extlibs/snappy/test/empty_chunks_c.c')
+-    $null = Run 'TCC IO errors' $xl @('run','release/extlibs/snappy/test/io_errors_c.c') 'snappy IO: 30 cases, 0 assertion failures'
+-    $null = Run-C 'TCC open rollback' 'release/extlibs/snappy/test/file_rollback_c.c'
++    $metadataArgs = @('release/win_x64/extlibs/snappy/test/test_snappy.c','release/win_x64/extlibs/snappy/xrt_snappy.c','release/win_x64/extlibs/snappy/third_party/xrt_snappy.c','--inc-path','lib/xrt','--inc-path','lib/xruntime','--inc-path','release/win_x64/extlibs/snappy/include')
++    $null = Run 'C reader metadata JIT' $xl (@('run') + $metadataArgs)
++    if (!$SkipAot) {
++        $metadataTarget = Join-Path $work 'metadata_aot.exe'
++        $null = Run 'C reader metadata AOT build' $xl (@('build') + $metadataArgs + @('-o',$metadataTarget))
++        $null = Run 'C reader metadata AOT' $metadataTarget @()
++    }
++    $null = Run 'TCC empty chunks' $xl @('run','release/win_x64/extlibs/snappy/test/empty_chunks_c.c')
++    $null = Run 'TCC IO errors' $xl @('run','release/win_x64/extlibs/snappy/test/io_errors_c.c') 'snappy IO: 30 cases, 0 assertion failures'
++    $null = Run-C 'TCC open rollback' 'release/win_x64/extlibs/snappy/test/file_rollback_c.c'
+@@ -87 +93 @@ try {
+-        $null = Run "private $kind must reject" $xl @('check',"release/extlibs/snappy/test/private_${kind}_negative.xl") -expectedExit 1
++        $null = Run "private $kind must reject" $xl @('check',"release/win_x64/extlibs/snappy/test/private_${kind}_negative.xl") -expectedExit 1
+@@ -92,4 +98,4 @@ try {
+-        'release/extlibs/snappy/test/file_ops.xl','release/extlibs/snappy/test/allocations.xl',
+-        'release/extlibs/snappy/test/text_transfer.xl','release/extlibs/snappy/test/empty_chunks.xl',
+-        'release/extlibs/snappy/test/abi_surface.xl',
+-        'release/examples/extlibs/snappy.xl')) {
++        'release/win_x64/extlibs/snappy/test/file_ops.xl','release/win_x64/extlibs/snappy/test/allocations.xl',
++        'release/win_x64/extlibs/snappy/test/text_transfer.xl','release/win_x64/extlibs/snappy/test/empty_chunks.xl',
++        'release/win_x64/extlibs/snappy/test/abi_surface.xl',
++        'release/win_x64/examples/extlibs/compression/snappy.xl')) {
+@@ -99,2 +105,2 @@ try {
+-    $null = Run 'actual ABI cgen' $xl @('cgen','release/extlibs/snappy/test/abi_surface.xl','--emit',$generated)
+-    $null = Run 'make actual ABI probes' $python @('-I','release/extlibs/snappy/test/make_abi_probe.py',$generated,$work)
++    $null = Run 'actual ABI cgen' $xl @('cgen','release/win_x64/extlibs/snappy/test/abi_surface.xl','--emit',$generated)
++    $null = Run 'make actual ABI probes' $python @('-I','release/win_x64/extlibs/snappy/test/make_abi_probe.py',$generated,$work)
+@@ -105 +111 @@ try {
+-    $cOutput = Run-C 'C basic example' 'release/extlibs/snappy/examples/basic.c'
++    $cOutput = Run-C 'C basic example' 'release/win_x64/extlibs/snappy/examples/basic.c'
+@@ -107 +113 @@ try {
+-    $golden = [IO.File]::ReadAllText((Join-Path $root 'release/extlibs/snappy/examples/framed_records.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
++    $golden = [IO.File]::ReadAllText((Join-Path $root 'release/win_x64/extlibs/snappy/examples/framed_records.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
+@@ -109 +115 @@ try {
+-        $source = "release/extlibs/snappy/examples/$name.c"
++        $source = "release/win_x64/extlibs/snappy/examples/$name.c"
+@@ -116,3 +122,3 @@ try {
+-    $null = Run 'XLang basic example' $xl @('run','release/examples/extlibs/snappy_basic.xl') $cOutput
+-    $null = Run 'XLang framed records' $xl @('run','release/extlibs/snappy/examples/framed_records.xl') $golden
+-    $transactionGolden = [IO.File]::ReadAllText((Join-Path $root 'release/extlibs/snappy/examples/file_transaction.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
++    $null = Run 'XLang basic example' $xl @('run','release/win_x64/examples/extlibs/compression/snappy_basic.xl') $cOutput
++    $null = Run 'XLang framed records' $xl @('run','release/win_x64/extlibs/snappy/examples/framed_records.xl') $golden
++    $transactionGolden = [IO.File]::ReadAllText((Join-Path $root 'release/win_x64/extlibs/snappy/examples/file_transaction.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
+@@ -120 +126 @@ try {
+-    $null = Run 'GCC transaction example build' $gcc ($flags + @('release/extlibs/snappy/examples/file_transaction_c.c') + $objects + $links + @('-o',$transaction))
++    $null = Run 'GCC transaction example build' $gcc ($flags + @('release/win_x64/extlibs/snappy/examples/file_transaction_c.c') + $objects + $links + @('-o',$transaction))
+@@ -123 +129 @@ try {
+-        $null = Run "$source JIT" $xl @('run',"release/extlibs/snappy/examples/$source") $transactionGolden
++        $null = Run "$source JIT" $xl @('run',"release/win_x64/extlibs/snappy/examples/$source") $transactionGolden
+@@ -126 +132 @@ try {
+-            $null = Run "$source AOT build" $xl @('build',"release/extlibs/snappy/examples/$source",'-o',$exe)
++            $null = Run "$source AOT build" $xl @('build',"release/win_x64/extlibs/snappy/examples/$source",'-o',$exe)
+@@ -132,7 +138,7 @@ try {
+-            'release/extlibs/snappy/test/file_ops.xl','release/extlibs/snappy/test/allocations.xl',
+-            'release/extlibs/snappy/test/text_transfer.xl','release/extlibs/snappy/test/empty_chunks.xl',
+-            'release/extlibs/snappy/test/empty_chunks_c.c','release/extlibs/snappy/test/abi_surface.xl',
+-            'release/extlibs/snappy/test/io_errors_c.c',
+-            'release/examples/extlibs/snappy_basic.xl',
+-            'release/examples/extlibs/snappy.xl','release/extlibs/snappy/examples/basic.c',
+-            'release/extlibs/snappy/examples/framed_records_c.c','release/extlibs/snappy/examples/framed_records.xl')) {
++            'release/win_x64/extlibs/snappy/test/file_ops.xl','release/win_x64/extlibs/snappy/test/allocations.xl',
++            'release/win_x64/extlibs/snappy/test/text_transfer.xl','release/win_x64/extlibs/snappy/test/empty_chunks.xl',
++            'release/win_x64/extlibs/snappy/test/empty_chunks_c.c','release/win_x64/extlibs/snappy/test/abi_surface.xl',
++            'release/win_x64/extlibs/snappy/test/io_errors_c.c',
++            'release/win_x64/examples/extlibs/compression/snappy_basic.xl',
++            'release/win_x64/examples/extlibs/compression/snappy.xl','release/win_x64/extlibs/snappy/examples/basic.c',
++            'release/win_x64/extlibs/snappy/examples/framed_records_c.c','release/win_x64/extlibs/snappy/examples/framed_records.xl')) {
+@@ -149,3 +155,3 @@ try {
+-        $null = Run 'C rollback AOT build' $xl @('build','release/extlibs/snappy/test/file_rollback_c.c',
+-            'release/extlibs/snappy/xrt_snappy.c','release/extlibs/snappy/snappy_native.c',
+-            'release/extlibs/snappy/third_party/xrt_snappy.c','--inc-path','lib/xrt','--inc-path','lib/xruntime','-o',$exe)
++        $null = Run 'C rollback AOT build' $xl @('build','release/win_x64/extlibs/snappy/test/file_rollback_c.c',
++            'release/win_x64/extlibs/snappy/xrt_snappy.c','release/win_x64/extlibs/snappy/snappy_native.c',
++            'release/win_x64/extlibs/snappy/third_party/xrt_snappy.c','--inc-path','lib/xrt','--inc-path','lib/xruntime','-o',$exe)
+@@ -156 +162 @@ try {
+-        '-Root',$root,'-Package','snappy')
++        '-Root',$root,'-Package','snappy','-RuntimeDirectory',(Split-Path -Parent $xl))
+diff --git a/extlibs/snappy/test/check.sh b/extlibs/snappy/test/check.sh
+--- a/extlibs/snappy/test/check.sh
++++ b/extlibs/snappy/test/check.sh
+@@ -4 +4 @@ set -Eeuo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -12,3 +12,3 @@ input_paths() {
+-    find release/extlibs/snappy release/include -type f -print0
+-    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so \
+-        test/support/extlib_codec_runtime.c test/support/extlib_native_codec_file_rollback.h test/support/extlib_codec_io_errors.h \
++    find release/linux_x64/extlibs/snappy release/linux_x64/include -type f -print0
++    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so \
++        test/support/extlib_codec_runtime.c test/support/extlib_codec_reader_metadata.h test/support/extlib_native_codec_file_rollback.h test/support/extlib_codec_io_errors.h \
+@@ -16 +16 @@ input_paths() {
+-        release/examples/extlibs/snappy.xl release/examples/extlibs/snappy_basic.xl \
++        release/linux_x64/examples/extlibs/compression/snappy.xl release/linux_x64/examples/extlibs/compression/snappy_basic.xl \
+@@ -45 +45 @@ flags=(-std=c11 -D_GNU_SOURCE -DXRT_MODULE_DIR_TEMP -O1 -g -Wall -Wextra -Werror
+-       -Ilib/xrt -Ilib/xruntime -Irelease/extlibs/snappy/include "${sanitize[@]}")
++       -Ilib/xrt -Ilib/xruntime -Irelease/linux_x64/extlibs/snappy/include "${sanitize[@]}")
+@@ -51 +51 @@ for order in ALONE CORE_FIRST NATIVE_FIRST XRT_FIRST; do
+-    compile "-DSNAPPY_$order" -fsyntax-only release/extlibs/snappy/test/native_header.c
++    compile "-DSNAPPY_$order" -fsyntax-only release/linux_x64/extlibs/snappy/test/native_header.c
+@@ -57 +57 @@ for kind in compressor decompressor; do
+-    timeout 90s ./release/xl check "release/extlibs/snappy/test/$case.xl" > "$work/$case.txt" 2>&1 || status=$?
++    timeout 90s ./release/linux_x64/xl check "release/linux_x64/extlibs/snappy/test/$case.xl" > "$work/$case.txt" 2>&1 || status=$?
+@@ -72,2 +72,2 @@ compile -c test/support/extlib_codec_runtime.c -o "$work/runtime.o"
+-compile -c release/extlibs/snappy/xrt_snappy.c -o "$work/core.o"
+-compile -c release/extlibs/snappy/snappy_native.c -o "$work/bridge.o"
++compile -c release/linux_x64/extlibs/snappy/xrt_snappy.c -o "$work/core.o"
++compile -c release/linux_x64/extlibs/snappy/snappy_native.c -o "$work/bridge.o"
+@@ -75 +75 @@ timeout 180s "$cc" -std=c11 -D_GNU_SOURCE -O1 -g "${sanitize[@]}" \
+-    -c release/extlibs/snappy/third_party/xrt_snappy.c -o "$work/vendor.o"
++    -c release/linux_x64/extlibs/snappy/third_party/xrt_snappy.c -o "$work/vendor.o"
+@@ -78 +78 @@ compile -DNDEBUG -DSNAPPY_MEMORY_GUARD \
+-    release/extlibs/snappy/test/test_snappy.c \
++    release/linux_x64/extlibs/snappy/test/test_snappy.c \
+@@ -80 +80 @@ compile -DNDEBUG -DSNAPPY_MEMORY_GUARD \
+-compile release/extlibs/snappy/test/test_allocations.c \
++compile release/linux_x64/extlibs/snappy/test/test_allocations.c \
+@@ -82 +82 @@ compile release/extlibs/snappy/test/test_allocations.c \
+-compile release/extlibs/snappy/examples/basic.c \
++compile release/linux_x64/extlibs/snappy/examples/basic.c \
+@@ -84,0 +85,4 @@ timeout 90s "$work/test_snappy"
++metadata_args=(release/linux_x64/extlibs/snappy/test/test_snappy.c release/linux_x64/extlibs/snappy/xrt_snappy.c release/linux_x64/extlibs/snappy/third_party/xrt_snappy.c --inc-path lib/xrt --inc-path lib/xruntime --inc-path release/linux_x64/extlibs/snappy/include)
++timeout 90s ./release/linux_x64/xl run "${metadata_args[@]}"
++timeout 180s ./release/linux_x64/xl build "${metadata_args[@]}" -o "$work/metadata_aot"
++timeout 90s "$work/metadata_aot"
+@@ -86 +90 @@ timeout 30s "$work/test_allocations"
+-compile release/extlibs/snappy/test/io_errors_c.c "${objects[@]}" -lm -ldl -o "$work/io_errors"
++compile release/linux_x64/extlibs/snappy/test/io_errors_c.c "${objects[@]}" -lm -ldl -o "$work/io_errors"
+@@ -88,2 +92,2 @@ timeout 90s "$work/io_errors"
+-timeout 90s ./release/xl run release/extlibs/snappy/test/io_errors_c.c
+-compile release/extlibs/snappy/test/file_rollback_c.c "${objects[@]}" -lm -ldl -o "$work/rollback"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/snappy/test/io_errors_c.c
++compile release/linux_x64/extlibs/snappy/test/file_rollback_c.c "${objects[@]}" -lm -ldl -o "$work/rollback"
+@@ -91,4 +95,4 @@ timeout 90s "$work/rollback"
+-timeout 90s ./release/xl run release/extlibs/snappy/test/file_rollback_c.c \
+-    release/extlibs/snappy/xrt_snappy.c release/extlibs/snappy/snappy_native.c \
+-    release/extlibs/snappy/third_party/xrt_snappy.c --inc-path lib/xrt --inc-path lib/xruntime
+-compile release/extlibs/snappy/test/empty_chunks_c.c "${objects[@]}" -lm -ldl -o "$work/empty_chunks"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/snappy/test/file_rollback_c.c \
++    release/linux_x64/extlibs/snappy/xrt_snappy.c release/linux_x64/extlibs/snappy/snappy_native.c \
++    release/linux_x64/extlibs/snappy/third_party/xrt_snappy.c --inc-path lib/xrt --inc-path lib/xruntime
++compile release/linux_x64/extlibs/snappy/test/empty_chunks_c.c "${objects[@]}" -lm -ldl -o "$work/empty_chunks"
+@@ -96,5 +100,5 @@ timeout 90s "$work/empty_chunks"
+-timeout 90s ./release/xl run release/extlibs/snappy/test/empty_chunks_c.c
+-timeout 90s ./release/xl run release/extlibs/snappy/test/empty_chunks.xl
+-timeout 90s ./release/xl run release/extlibs/snappy/test/abi_surface.xl
+-timeout 90s ./release/xl cgen release/extlibs/snappy/test/abi_surface.xl --emit "$work/generated.c"
+-python3 -I release/extlibs/snappy/test/make_abi_probe.py "$work/generated.c" "$work"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/snappy/test/empty_chunks_c.c
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/snappy/test/empty_chunks.xl
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/snappy/test/abi_surface.xl
++timeout 90s ./release/linux_x64/xl cgen release/linux_x64/extlibs/snappy/test/abi_surface.xl --emit "$work/generated.c"
++python3 -I release/linux_x64/extlibs/snappy/test/make_abi_probe.py "$work/generated.c" "$work"
+@@ -107 +111 @@ timeout 30s "$work/basic" > "$work/basic_c.txt"
+-timeout 90s ./release/xl run release/extlibs/snappy/examples/basic.c > "$work/basic_direct.txt"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/snappy/examples/basic.c > "$work/basic_direct.txt"
+@@ -110,7 +114,7 @@ diff -u "$work/basic_c.txt" "$work/basic_direct.txt"
+-timeout 90s ./release/xl run test/cases/extlib_snappy.xl
+-timeout 90s ./release/xl run test/cases/extlib_snappy_progress.xl
+-timeout 90s ./release/xl run release/extlibs/snappy/test/file_ops.xl > "$work/file_ops_jit.txt"
+-timeout 90s ./release/xl run release/extlibs/snappy/test/allocations.xl
+-timeout 90s ./release/xl run release/extlibs/snappy/test/text_transfer.xl
+-timeout 90s ./release/xl run release/examples/extlibs/snappy.xl > "$work/full_xl.txt"
+-timeout 90s ./release/xl run release/examples/extlibs/snappy_basic.xl > "$work/basic_xl.txt"
++timeout 90s ./release/linux_x64/xl run test/cases/extlib_snappy.xl
++timeout 90s ./release/linux_x64/xl run test/cases/extlib_snappy_progress.xl
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/snappy/test/file_ops.xl > "$work/file_ops_jit.txt"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/snappy/test/allocations.xl
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/snappy/test/text_transfer.xl
++timeout 90s ./release/linux_x64/xl run release/linux_x64/examples/extlibs/compression/snappy.xl > "$work/full_xl.txt"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/examples/extlibs/compression/snappy_basic.xl > "$work/basic_xl.txt"
+@@ -118 +122 @@ diff -u "$work/basic_c.txt" "$work/basic_xl.txt"
+-compile release/extlibs/snappy/examples/framed_records_c.c "${objects[@]}" -lm -ldl -o "$work/records"
++compile release/linux_x64/extlibs/snappy/examples/framed_records_c.c "${objects[@]}" -lm -ldl -o "$work/records"
+@@ -120,3 +124,3 @@ timeout 30s "$work/records" > "$work/records_c.txt"
+-diff -u <(sed 's/\r$//' release/extlibs/snappy/examples/framed_records.expected.txt) "$work/records_c.txt"
+-timeout 90s ./release/xl run release/extlibs/snappy/examples/framed_records_c.c > "$work/records_c_jit.txt"
+-timeout 90s ./release/xl run release/extlibs/snappy/examples/framed_records.xl > "$work/records_xl_jit.txt"
++diff -u <(sed 's/\r$//' release/linux_x64/extlibs/snappy/examples/framed_records.expected.txt) "$work/records_c.txt"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/snappy/examples/framed_records_c.c > "$work/records_c_jit.txt"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/snappy/examples/framed_records.xl > "$work/records_xl_jit.txt"
+@@ -125 +129 @@ diff -u "$work/records_c.txt" "$work/records_xl_jit.txt"
+-compile release/extlibs/snappy/examples/file_transaction_c.c "${objects[@]}" -lm -ldl -o "$work/transaction_c"
++compile release/linux_x64/extlibs/snappy/examples/file_transaction_c.c "${objects[@]}" -lm -ldl -o "$work/transaction_c"
+@@ -127 +131 @@ timeout 90s "$work/transaction_c" > "$work/transaction.gcc.txt"
+-diff -u release/extlibs/snappy/examples/file_transaction.expected.txt "$work/transaction.gcc.txt"
++diff -u <(sed 's/\r$//' release/linux_x64/extlibs/snappy/examples/file_transaction.expected.txt) "$work/transaction.gcc.txt"
+@@ -129 +133 @@ for source in file_transaction.xl file_transaction_c.c; do
+-    timeout 90s ./release/xl run "release/extlibs/snappy/examples/$source" > "$work/$source.jit.txt"
++    timeout 90s ./release/linux_x64/xl run "release/linux_x64/extlibs/snappy/examples/$source" > "$work/$source.jit.txt"
+@@ -131 +135 @@ for source in file_transaction.xl file_transaction_c.c; do
+-    timeout 180s ./release/xl build "release/extlibs/snappy/examples/$source" -o "$work/$source.aot"
++    timeout 180s ./release/linux_x64/xl build "release/linux_x64/extlibs/snappy/examples/$source" -o "$work/$source.aot"
+@@ -141,3 +145,3 @@ for name in central progress file_ops allocations text_transfer basic full; do
+-        basic) source=release/examples/extlibs/snappy_basic.xl ;;
+-        full) source=release/examples/extlibs/snappy.xl ;;
+-        *) source="release/extlibs/snappy/test/$name.xl" ;;
++        basic) source=release/linux_x64/examples/extlibs/compression/snappy_basic.xl ;;
++        full) source=release/linux_x64/examples/extlibs/compression/snappy.xl ;;
++        *) source="release/linux_x64/extlibs/snappy/test/$name.xl" ;;
+@@ -145 +149 @@ for name in central progress file_ops allocations text_transfer basic full; do
+-    timeout 180s ./release/xl build "$source" -o "$work/snappy_$name"
++    timeout 180s ./release/linux_x64/xl build "$source" -o "$work/snappy_$name"
+@@ -153 +157 @@ for source in test/empty_chunks.xl test/empty_chunks_c.c test/abi_surface.xl tes
+-    timeout 180s ./release/xl build "release/extlibs/snappy/$source" -o "$target"
++    timeout 180s ./release/linux_x64/xl build "release/linux_x64/extlibs/snappy/$source" -o "$target"
+@@ -160,3 +164,3 @@ done
+-timeout 180s ./release/xl build release/extlibs/snappy/test/file_rollback_c.c \
+-    release/extlibs/snappy/xrt_snappy.c release/extlibs/snappy/snappy_native.c \
+-    release/extlibs/snappy/third_party/xrt_snappy.c --inc-path lib/xrt --inc-path lib/xruntime -o "$work/rollback_aot"
++timeout 180s ./release/linux_x64/xl build release/linux_x64/extlibs/snappy/test/file_rollback_c.c \
++    release/linux_x64/extlibs/snappy/xrt_snappy.c release/linux_x64/extlibs/snappy/snappy_native.c \
++    release/linux_x64/extlibs/snappy/third_party/xrt_snappy.c --inc-path lib/xrt --inc-path lib/xruntime -o "$work/rollback_aot"
+@@ -171 +175,7 @@ status=0
+-timeout 240s bash "$root/tools/check_extlib_native_globals.sh" snappy > "$work/lifecycle.txt" 2>&1 || status=$?
++{
++    timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/snappy/test/top_level.xl > "$work/lifecycle.jit.txt" &&
++    cmp <(printf 'snappy top-level: PASS\n') "$work/lifecycle.jit.txt" &&
++    timeout 180s ./release/linux_x64/xl build release/linux_x64/extlibs/snappy/test/top_level.xl -o "$work/lifecycle_aot" &&
++    timeout 90s "$work/lifecycle_aot" > "$work/lifecycle.aot.txt" &&
++    cmp <(printf 'snappy top-level: PASS\n') "$work/lifecycle.aot.txt"
++} > "$work/lifecycle.txt" 2>&1 || status=$?
+diff --git a/extlibs/snappy/test/file_rollback_c.c b/extlibs/snappy/test/file_rollback_c.c
+--- a/extlibs/snappy/test/file_rollback_c.c
++++ b/extlibs/snappy/test/file_rollback_c.c
+@@ -8 +8 @@
+-#include "../../../../test/support/extlib_native_codec_file_rollback.h"
++#include "../../../../../test/support/extlib_native_codec_file_rollback.h"
+diff --git a/extlibs/snappy/test/io_errors_c.c b/extlibs/snappy/test/io_errors_c.c
+--- a/extlibs/snappy/test/io_errors_c.c
++++ b/extlibs/snappy/test/io_errors_c.c
+@@ -11 +11 @@
+-#include "../../../../test/support/extlib_codec_io_errors.h"
++#include "../../../../../test/support/extlib_codec_io_errors.h"
+diff --git a/extlibs/snappy/test/test_snappy.c b/extlibs/snappy/test/test_snappy.c
+--- a/extlibs/snappy/test/test_snappy.c
++++ b/extlibs/snappy/test/test_snappy.c
+@@ -423,0 +424,7 @@ static void testInvalidOptions(void)
++#define META_NAME "snappy"
++#define META_API(name) xrtSnappy##name
++#define META_CODE(name) XRT_SNAPPY_ERROR_##name
++#define META_ERROR xrtsnappyerror
++#define META_OPTIONS xrtsnappyoptions
++#include "../../../../../test/support/extlib_codec_reader_metadata.h"
++
+@@ -427,0 +435 @@ int main(void)
++	if ( testReaderMetadata(kAbcFrame, sizeof(kAbcFrame)) != 0 ) { return 1; }
+diff --git a/extlibs/snappy/xlang.package.json b/extlibs/snappy/xlang.package.json
+--- a/extlibs/snappy/xlang.package.json
++++ b/extlibs/snappy/xlang.package.json
+@@ -24,0 +25 @@
++                                        "XRT_MODULE_VALUE",
+diff --git a/extlibs/snappy/xrt_snappy.c b/extlibs/snappy/xrt_snappy.c
+--- a/extlibs/snappy/xrt_snappy.c
++++ b/extlibs/snappy/xrt_snappy.c
+@@ -801,6 +801,17 @@ XRT_API bool xrtSnappyDecompress(const void* pData, size_t iSize, const xrtsnapp
+-static bool __xrtSnappyReaderRemaining(xreader* pReader, uint64* pRemaining)
+-{
+-	uint64 iSize = 0u;
+-	uint64 iPosition = 0u;
+-	if ( xrtReaderSize(pReader, &iSize) &&
+-		xrtReaderTell(pReader, &iPosition) && iPosition <= iSize ) {
++/* 总量只用于进度报告；不支持查询和查询失败是两种情况。 */
++static bool __xrtSnappyReaderRemaining(xreader* pReader, xrtprogressproc pProgress,
++	uint64* pRemaining, bool* pKnown, xrtsnappyerror* pError)
++{
++	uint64 iSize, iPosition;
++	*pRemaining = 0u;
++	*pKnown = false;
++	if ( pProgress == NULL || !xrtReaderCanSize(pReader) ) { return true; }
++	if ( !xrtReaderSize(pReader, &iSize) || !xrtReaderTell(pReader, &iPosition) ) {
++		if ( xrtErrorKind(xrtGetError()) == XERR_UNSUPPORTED ) {
++			xrtClearError();
++			return true;
++		}
++		__xrtSnappySetIoError(pError, 0, 0, "cannot query snappy input stream");
++		return false;
++	}
++	if ( iPosition <= iSize ) {
+@@ -808 +819 @@ static bool __xrtSnappyReaderRemaining(xreader* pReader, uint64* pRemaining)
+-		return true;
++		*pKnown = true;
+@@ -810,2 +821 @@ static bool __xrtSnappyReaderRemaining(xreader* pReader, uint64* pRemaining)
+-	xrtClearError();
+-	return false;
++	return true;
+@@ -827 +836,0 @@ XRT_API bool xrtSnappyCompressStream(xreader* pReader, xwriter* pWriter, const x
+-	bTotalKnown = __xrtSnappyReaderRemaining(pReader, &iTotal);
+@@ -838,0 +848 @@ XRT_API bool xrtSnappyCompressStream(xreader* pReader, xwriter* pWriter, const x
++	bRet = __xrtSnappyReaderRemaining(pReader, pProgress, &iTotal, &bTotalKnown, &pCompressor->Error);
+@@ -884 +893,0 @@ XRT_API bool xrtSnappyDecompressStream(xreader* pReader, xwriter* pWriter, const
+-	bTotalKnown = __xrtSnappyReaderRemaining(pReader, &iTotal);
+@@ -895,0 +905 @@ XRT_API bool xrtSnappyDecompressStream(xreader* pReader, xwriter* pWriter, const
++	bRet = __xrtSnappyReaderRemaining(pReader, pProgress, &iTotal, &bTotalKnown, &pDecompressor->Error);

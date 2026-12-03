@@ -1,0 +1,94 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "snappy",
+  "status": "M",
+  "blockers": [
+    "M2",
+    "RFS"
+  ],
+  "readerMetadataCases": 18,
+  "boundedSnapshotWithLongMessage": true,
+  "skipsQueriesWithoutProgress": true,
+  "red": {
+    "path": "F:/xlang-validation/snappy-miniz-reader-20261203/snappy.windows.red.json",
+    "bytes": 206,
+    "sha256": "0d8d191720fa9b07c57b464f5cd78246ae3202700b4ce65f17908a2fdb72af69"
+  },
+  "publicApiAbiChanged": false,
+  "ideChanged": false,
+  "mainlineModified": false,
+  "windows": {
+    "installed": true,
+    "phases": 90,
+    "passed": 88,
+    "failures": [
+      "closed transaction rollback",
+      "top-level lifecycle"
+    ],
+    "report": {
+      "path": "F:\\xlang-validation\\snappy-miniz-reader-20261203\\windows\\build\\test\\snappy_guard\\run_4c29da7c62354247846cac081916bf2a.report.json",
+      "bytes": 75110,
+      "sha256": "d746ea10527be2da188492200abb294a9a0d22c53f93a859c53db177461ea190"
+    },
+    "installedExamples": {
+      "path": "F:/xlang-validation/snappy-miniz-reader-20261203/snappy.windows.installed.json",
+      "bytes": 412,
+      "sha256": "c1e7e995a3b560aec3ddd36b2559a1b3355ddbd1a7a61c0cfb4679ff9d88fa49"
+    },
+    "interop": {
+      "path": "F:/xlang-validation/snappy-miniz-reader-20261203/snappy.interop.log",
+      "bytes": 47,
+      "sha256": "9e0ee0251f5806bc6186c03d105f5a2371dfc52e575cbbe22f590d448cd12e93"
+    }
+  },
+  "linux": {
+    "installed": false,
+    "nativeFilesystem": true,
+    "asanUbsan": true,
+    "boundaries": [
+      "closed_rollback\t0",
+      "top_level_lifecycle\t1"
+    ],
+    "report": {
+      "path": "F:/xlang-validation/snappy-miniz-reader-20261203/snappy.linux.gate.log",
+      "bytes": 44090,
+      "sha256": "277f8dbe6d4b2fe6a4f7e7111186b36ff4ca4572b5786bcec6429f4dbaeb671a"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/snappy-miniz-reader-20261203/snappy.linux.inputs.before.sha256",
+      "bytes": 7419,
+      "sha256": "3930cb188bda0e701242ff3c10e645b21da48b8de109a608eb3d5a3cab965b00"
+    }
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/snappy-miniz-reader-20261203/snappy-site-50693aa9/extlibs/snappy.html",
+    "bytes": 17275,
+    "sha256": "7ff8f9626cbd9b49d99e88176f2760434da9194b7e76030afcf022a8ae0a4db8"
+  },
+  "externalPublishPerformed": false,
+  "recovery": {
+    "baseline": {
+      "path": "F:/xlang-validation/snappy-miniz-reader-20261203/snappy.baseline-tree.sha256",
+      "bytes": 3713,
+      "sha256": "ee5312e943be43b12f88415d3c829171d860a54a97a151405e86f34b3323bd74"
+    },
+    "candidate": {
+      "path": "F:/xlang-validation/snappy-miniz-reader-20261203/snappy.candidate-tree.sha256",
+      "bytes": 3713,
+      "sha256": "807a25067d2b7d6908ed111000063afadf244a0f3ae0098d39d8b5371caa5aca"
+    },
+    "patch": {
+      "path": "dev\\extlibs\\snappy\\reader-metadata-20261203\\package.patch",
+      "bytes": 28430,
+      "sha256": "37458981bd651bb4f20db5c5555d4182b8f2f10b0757252850e02fbec0fb1f49"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/snappy-miniz-reader-20261203/snappy-reader-source-50693aa9.zip",
+      "bytes": 76141,
+      "sha256": "eb743ec1a1ac6e1ae6ed2e1ec5e5a89100f855b826a87f328147f11919a09c70"
+    },
+    "replayExact": true,
+    "archiveExact": true
+  }
+}
