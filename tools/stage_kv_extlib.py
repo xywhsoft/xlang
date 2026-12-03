@@ -91,7 +91,9 @@ def main():
                                                'examples/maintenance.xl', 'test/leveldb_admin.xl',
                                                'examples/dependencies.xl', 'test/leveldb_providers.xl',
                                                'test/leveldb_providers.h', 'test/leveldb_providers.cc',
-                                               'examples/table.xl', 'test/leveldb_sst.xl')})
+                                               'examples/table.xl', 'test/leveldb_sst.xl',
+                                               'src/leveldb_env.xl', 'examples/environment.xl',
+                                               'test/leveldb_env.xl')})
         methods = (BINDING / 'src/leveldb_methods.xl.in').read_text(encoding='utf-8').rstrip()
     for template, staged in files.items():
         path = destination / staged
@@ -123,11 +125,11 @@ def main():
     if leveldb:
         sources.extend(('src/leveldb_advanced.xl', 'src/leveldb_admin.xl', 'src/leveldb_dependencies.xl'))
         tests.extend(('test/leveldb_resources.xl', 'test/leveldb_admin.xl', 'test/leveldb_providers.xl'))
-        sources.append('src/leveldb_sst.xl')
-        tests.append('test/leveldb_sst.xl')
+        sources.extend(('src/leveldb_sst.xl', 'src/leveldb_env.xl'))
+        tests.extend(('test/leveldb_sst.xl', 'test/leveldb_env.xl'))
         links.extend((f'native/{library.name}', f'native/{sst}'))
     manifest = {
-        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.4.0' if leveldb else '2.0.0',
+        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.5.0' if leveldb else '2.0.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': sources,
                      'includeDirs': ['include'], 'xrtModules': []},

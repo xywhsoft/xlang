@@ -78,6 +78,104 @@ export class Environment extends _LevelResource
         end
         return path
     end
+
+    func fileExists(string path) as bool
+        self.nativeHandle()
+        _checkPath(path)
+        return _envExists(path) != 0
+    end
+
+    func children(string path) as (Status,array<bytes>)
+        self.nativeHandle()
+        _checkPath(path)
+        return _directoryChildren(path)
+    end
+
+    func createDir(string path) as Status
+        self.nativeHandle()
+        _checkPath(path)
+        return _cppStatus(_envCreateDir(path))
+    end
+
+    func removeDir(string path) as Status
+        self.nativeHandle()
+        _checkPath(path)
+        return _cppStatus(_envRemoveDir(path))
+    end
+
+    func removeFile(string path) as Status
+        self.nativeHandle()
+        _checkPath(path)
+        return _cppStatus(_envRemoveFile(path))
+    end
+
+    func renameFile(string source, string target) as Status
+        self.nativeHandle()
+        _checkPath(source)
+        _checkPath(target)
+        return _cppStatus(_envRename(source, target))
+    end
+
+    func fileSize(string path) as (Status,uint64)
+        self.nativeHandle()
+        _checkPath(path)
+        auto size, error = _sstFileSize(path)
+        return _cppStatus(error), size
+    end
+
+    func readFile(string path) as (Status,bytes?)
+        self.nativeHandle()
+        _checkPath(path)
+        auto data, size, error = _envReadFile(path)
+        return _sstReadResult(data, size, error)
+    end
+
+    func writeFile(string path, bytes value) as Status
+        self.nativeHandle()
+        _checkPath(path)
+        return _cppStatus(_envWriteFile(path, value))
+    end
+
+    func newSequentialFile(string path) as SequentialFile
+        self.nativeHandle()
+        return SequentialFile(path)
+    end
+
+    func newRandomAccessFile(string path) as RandomAccessFile
+        self.nativeHandle()
+        return RandomAccessFile(path)
+    end
+
+    func newWritableFile(string path) as WritableFile
+        self.nativeHandle()
+        return WritableFile(path)
+    end
+
+    func newAppendableFile(string path) as WritableFile
+        self.nativeHandle()
+        return WritableFile(path, append=true)
+    end
+
+    func lockFile(string path) as FileLock
+        self.nativeHandle()
+        return FileLock(path)
+    end
+
+    func newLogger(string path) as FileLogger
+        self.nativeHandle()
+        return FileLogger(path)
+    end
+
+    func nowMicros() as uint64
+        self.nativeHandle()
+        return _envNow()
+    end
+
+    func sleepForMicroseconds(c_int microseconds)
+        self.nativeHandle()
+        if microseconds < 0 then throw ValueError "LevelDB sleep duration must be nonnegative" end
+        _envSleep(microseconds)
+    end
 end
 
 func _newBloomFilter(c_int bitsPerKey) as point

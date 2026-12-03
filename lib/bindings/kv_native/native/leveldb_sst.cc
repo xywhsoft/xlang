@@ -17,6 +17,7 @@
 #include <new>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace {
 using leveldb::Slice;
@@ -97,6 +98,80 @@ Status with_path(const char *path, Use use)
     }
 #endif
     return use(path);
+}
+
+template <typename Use>
+void *env_path(const char *path, Use use) noexcept
+{
+    return capture([&] {
+        return with_path(path, [&](const char *local) {
+            return use(leveldb::Env::Default(), local);
+        });
+    });
+}
+
+using PathOperation = Status (leveldb::Env::*)(const std::string&);
+
+void *env_operation(const char *path, PathOperation operation) noexcept
+{
+    return env_path(path, [&](leveldb::Env *env, const char *local) {
+        return (env->*operation)(local);
+    });
+}
+
+using Children = std::vector<std::string>;
+
+Status names_to_utf8(Children& names)
+{
+#ifdef _WIN32
+    const UINT encoding = file_code_page();
+    if (encoding != CP_UTF8) {
+        for (std::string& name : names) {
+            std::unique_ptr<char, decltype(&std::free)> text(convert_text(name.c_str(), encoding, CP_UTF8),
+                                                            std::free);
+            if (!text) return Status::IOError("Cannot decode a name from the Windows file code page");
+            name.assign(text.get());
+        }
+    }
+#else
+    (void)names;
+#endif
+    return Status::OK();
+}
+
+struct Lock {
+    leveldb::FileLock *native = nullptr;
+
+    Status unlock()
+    {
+        if (!native) return Status::OK();
+        Status status = leveldb::Env::Default()->UnlockFile(native);
+        // The pinned Windows and POSIX implementations delete the lock on success.
+        if (status.ok()) native = nullptr;
+        return status;
+    }
+
+    ~Lock()
+    {
+        try {
+            unlock();
+        } catch (...) {
+            // Destruction cannot report an unlock error.
+        }
+    }
+};
+
+void log_line(leveldb::Logger *logger, const char *format, ...)
+{
+    std::va_list args;
+    va_start(args, format);
+    try {
+        logger->Logv(format, args);
+    } catch (...) {
+        va_end(args);
+        throw;
+    }
+    va_end(args);
 }
 
 #ifdef _WIN32
@@ -314,6 +389,142 @@ void *xl_leveldb_status_make(int code, const char *first, size_t size1,
 }
 
 void xl_leveldb_sst_free(void *data) { std::free(data); }
+
+int xl_leveldb_env_exists(const char *path)
+{
+    bool exists = false;
+    try {
+        with_path(path, [&](const char *local) {
+            exists = leveldb::Env::Default()->FileExists(local);
+            return Status::OK();
+        });
+    } catch (...) {
+        return 0;
+    }
+    return exists;
+}
+
+void *xl_leveldb_env_create_dir(const char *path)
+{
+    return env_operation(path, &leveldb::Env::CreateDir);
+}
+
+void *xl_leveldb_env_remove_dir(const char *path)
+{
+    return env_operation(path, &leveldb::Env::RemoveDir);
+}
+
+void *xl_leveldb_env_remove_file(const char *path)
+{
+    return env_operation(path, &leveldb::Env::RemoveFile);
+}
+
+void *xl_leveldb_env_rename(const char *source, const char *target)
+{
+    return env_path(source, [&](leveldb::Env *env, const char *from) {
+        return with_path(target, [&](const char *to) { return env->RenameFile(from, to); });
+    });
+}
+
+void xl_leveldb_env_children(const char *path, void **result, size_t *count, void **error)
+{
+    *result = nullptr;
+    *count = 0;
+    *error = env_path(path, [&](leveldb::Env *env, const char *local) {
+        std::unique_ptr<Children> names(new Children());
+        Status status = env->GetChildren(local, names.get());
+        if (status.ok()) status = names_to_utf8(*names);
+        if (status.ok()) {
+            *count = names->size();
+            *result = names.release();
+        }
+        return status;
+    });
+}
+
+void xl_leveldb_env_child(void *children, size_t index, void **data, size_t *size)
+{
+    const auto *names = static_cast<const Children *>(children);
+    if (index >= names->size()) {
+        *size = 0;
+        *data = nullptr;
+        return;
+    }
+    const std::string& name = (*names)[index];
+    *size = name.size();
+    *data = copy_bytes(name);
+}
+
+void xl_leveldb_env_children_drop(void *children) { delete static_cast<Children *>(children); }
+
+void *xl_leveldb_env_write_file(const char *path, const char *data, size_t size)
+{
+    return env_path(path, [&](leveldb::Env *env, const char *local) {
+        return leveldb::WriteStringToFile(env, counted(data, size), local);
+    });
+}
+
+void xl_leveldb_env_read_file(const char *path, void **data, size_t *size, void **error)
+{
+    *data = nullptr;
+    *size = 0;
+    *error = env_path(path, [&](leveldb::Env *env, const char *local) {
+        std::string bytes;
+        Status status = leveldb::ReadFileToString(env, local, &bytes);
+        if (status.ok()) {
+            *data = copy_bytes(bytes);
+            if (!*data) throw std::bad_alloc();
+            *size = bytes.size();
+        }
+        return status;
+    });
+}
+
+void xl_leveldb_env_lock(const char *path, void **result, void **error)
+{
+    *result = nullptr;
+    *error = env_path(path, [&](leveldb::Env *env, const char *local) {
+        std::unique_ptr<Lock> holder(new Lock());
+        Status status = env->LockFile(local, &holder->native);
+        if (status.ok()) *result = holder.release();
+        return status;
+    });
+}
+
+void *xl_leveldb_env_unlock(void *lock)
+{
+    return capture([&] { return static_cast<Lock *>(lock)->unlock(); });
+}
+
+void xl_leveldb_env_lock_drop(void *lock) { delete static_cast<Lock *>(lock); }
+
+void xl_leveldb_env_logger(const char *path, void **result, void **error)
+{
+    *result = nullptr;
+    *error = env_path(path, [&](leveldb::Env *env, const char *local) {
+        leveldb::Logger *logger = nullptr;
+        Status status = env->NewLogger(local, &logger);
+        if (status.ok()) *result = logger;
+        return status;
+    });
+}
+
+void *xl_leveldb_env_log_line(void *logger, const char *message)
+{
+    return capture_action([&] { log_line(static_cast<leveldb::Logger *>(logger), "%s", message); });
+}
+
+void xl_leveldb_env_logger_drop(void *logger) { delete static_cast<leveldb::Logger *>(logger); }
+
+uint64_t xl_leveldb_env_now(void)
+{
+    return leveldb::Env::Default()->NowMicros();
+}
+
+void xl_leveldb_env_sleep(int microseconds)
+{
+    leveldb::Env::Default()->SleepForMicroseconds(microseconds);
+}
 
 void xl_leveldb_sst_sequential(const char *path, void **result, void **error)
 {

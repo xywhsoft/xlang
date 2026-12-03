@@ -103,6 +103,9 @@ def main():
             cases = {**cases, 'examples/dependencies.xl': 'leveldb dependencies ok'}
         if 'test/leveldb_sst.xl' in tests:
             cases = {**cases, 'examples/table.xl': 'leveldb table ok', 'test/leveldb_sst.xl': 'leveldb sst boundaries ok'}
+        if 'test/leveldb_env.xl' in tests:
+            cases = {**cases, 'examples/environment.xl': 'leveldb environment ok',
+                     'test/leveldb_env.xl': 'leveldb environment boundaries ok'}
     jieba_fixture = package / 'test' / 'extra-user-dict.utf8'
     test_fixtures = [jieba_fixture] if args.name == 'jieba' and jieba_fixture.is_file() else []
     files = [*engine, manifest, *sorted(native.iterdir()), *sorted((package / 'src').glob('*.xl')),
@@ -137,6 +140,8 @@ def main():
                     break
             except UnicodeError:
                 continue
+    if args.name == 'leveldb' and 'test/leveldb_env.xl' in cases:
+        environ['XLANG_LEVELDB_TEST_BASENAME'] = f'{path_prefix}renamed.bin'
 
     with tempfile.TemporaryDirectory(prefix=f'xlang-{args.name}-test-') as directory:
         work = Path(directory)

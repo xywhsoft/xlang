@@ -169,3 +169,22 @@ C 接口之外继续按同版本公开 C++ 头文件核对状态分类、自定�
 Windows 的 C++ 模块使用与锁定 LevelDB 二进制匹配的 UCRT。
 环境的目录与锁接口、自定义 C++ 比较器和过滤器等能力仍需补齐。
 [LevelDB 1.23 TableBuilder 实现](https://github.com/google/leveldb/blob/1.23/table/table_builder.cc)
+
+### LevelDB 2.5.0 候选包
+
+| 上游 C++ 接口 | xlang 调用 |
+| --- | --- |
+| `Env::FileExists`、`GetChildren`、`CreateDir`、`RemoveDir`、`RemoveFile`、`RenameFile`、`GetFileSize` | `Environment` 的文件和目录方法 |
+| `Env::NewSequentialFile`、`NewRandomAccessFile`、`NewWritableFile`、`NewAppendableFile` | `Environment` 的同名文件工厂 |
+| `WriteStringToFile`、`ReadFileToString` | `writeFile()`、`readFile()`，保留二进制内容 |
+| `Env::LockFile`、`UnlockFile` | `lockFile()`、`FileLock.release()` |
+| `Env::NewLogger`、`Logger::Logv` | `newLogger()`、`FileLogger.writeLine()` |
+| `Env::NowMicros`、`SleepForMicroseconds` | `nowMicros()`、`sleepForMicroseconds()` |
+
+目录条目沿用上游顺序，Linux 保留原始文件名字节，Windows 返回从原生文件代码页转换的 UTF-8。
+Windows 和 POSIX 上游均在解锁成功时销毁锁句柄，绑定会在解锁失败时保留句柄供调用方重试。
+原生文件日志器可单独使用，数据库日志器注入沿用 `LoggerProvider`。
+后台调度、可替换环境和自定义 C++ 比较器、过滤器仍需补齐。
+[LevelDB 1.23 Env](https://github.com/google/leveldb/blob/1.23/include/leveldb/env.h)
+[Windows 实现](https://github.com/google/leveldb/blob/1.23/util/env_windows.cc)
+[POSIX 实现](https://github.com/google/leveldb/blob/1.23/util/env_posix.cc)

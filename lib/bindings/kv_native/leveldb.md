@@ -118,3 +118,35 @@ library. The pinned Windows build compiles this module for UCRT.
 Run `xl run examples/table.xl` with `XLANG_KV_PATH` set to a fresh
 directory to write a table and read it back. The example prints
 `leveldb table ok`. It creates files only inside that directory.
+
+## Default environment
+
+- `Environment.fileExists`, `children`, `createDir`, `removeDir`,
+  `removeFile`, `renameFile`, and `fileSize` use LevelDB's default filesystem.
+  `children(path)` returns a status and an array of independent relative name
+  bytes. It keeps the engine's order and entries, including any dot entries.
+  On Windows those bytes are UTF-8 converted from the native file code page.
+  On Linux they are the original filename bytes.
+- `writeFile(path, bytes)` and `readFile(path)` use the native whole-file
+  helpers with explicit byte lengths. `readFile` returns a status and optional
+  bytes. Empty files produce empty bytes. For incremental I/O, use
+  `newSequentialFile`, `newRandomAccessFile`, `newWritableFile`, or
+  `newAppendableFile`.
+- `lockFile(path)` returns an owning `FileLock` or raises `RuntimeError`.
+  Acquisition returns immediately when the file is already locked.
+  `release()` returns the native status and retains the acquired lock after
+  an unlock error so the operation can be retried. Repeated successful releases
+  are safe. Destruction attempts to unlock any remaining lock. Coordinate
+  concurrent releases of the same object. Locking can create a file, and
+  releasing the lock leaves that file in place.
+- `newLogger(path)` returns an owning `FileLogger`. `writeLine(message)`
+  passes literal text to `Logger::Logv`. The native method supplies its normal
+  formatting and has no I/O status. `close()` releases the logger. Coordinate
+  close with any concurrent writes. Database logger injection through
+  `OpenOptions.setLogger` continues to use the separate `LoggerProvider` API.
+- `nowMicros()` reads the engine clock in microseconds.
+  `sleepForMicroseconds(n)` delays the calling thread.
+
+Set `XLANG_KV_PATH` to a fresh directory path and run
+`xl run examples/environment.xl` for a binary read/write, lock, and log
+example. It prints `leveldb environment ok`.

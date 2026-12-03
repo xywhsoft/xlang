@@ -1,0 +1,20 @@
+import leveldb
+
+func main(...)
+    string work = env.get("XLANG_KV_PATH") ?? ""
+    auto fs = leveldb.Environment()
+    assert fs.createDir(work).ok()
+
+    string storage = path.join(work, "payload")
+    assert fs.writeFile(storage, b"a\0b").ok()
+    auto status, value = fs.readFile(storage)
+    assert status.ok() and (value ?? b"") == b"a\0b"
+
+    auto lock = fs.lockFile(path.join(work, "example.lock"))
+    auto log = fs.newLogger(path.join(work, "example.log"))
+    assert log.writeLine("payload written").ok()
+    log.close()
+    assert lock.release().ok()
+    fs.close()
+    println("leveldb environment ok")
+end

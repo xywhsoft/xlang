@@ -1,0 +1,130 @@
+import leveldb
+
+func hasName(array<bytes> names, bytes wanted) as bool
+    for name in names
+        if name == wanted then return true end
+    end
+    return false
+end
+
+func exerciseFiles(leveldb.Environment fs, string work)
+    string source = path.join(work, "original.bin")
+    string targetName = env.get("XLANG_LEVELDB_TEST_BASENAME") ?? "renamed.bin"
+    string target = path.join(work, targetName)
+    bytes expectedName = string.bytes(targetName)
+    string leaf = path.join(work, "nested")
+    assert not fs.fileExists(source)
+    auto absentStatus, absent = fs.readFile(source)
+    assert not absentStatus.ok() and absent == null
+    auto missingSizeStatus, missingSize = fs.fileSize(source)
+    assert not missingSizeStatus.ok() and missingSize == uint64(0)
+    assert fs.createDir(leaf).ok()
+    assert fs.writeFile(source, b"").ok()
+    auto emptyStatus, empty = fs.readFile(source)
+    assert emptyStatus.ok() and empty != null and empty == b""
+    assert fs.writeFile(source, b"a\0b").ok()
+    assert fs.renameFile(source, target).ok()
+    assert not fs.fileExists(source) and fs.fileExists(target)
+    assert not fs.renameFile(source, target).ok()
+    assert not fs.removeDir(work).ok()
+
+    auto status, names = fs.children(work)
+    assert status.ok()
+    assert hasName(names, expectedName) and hasName(names, b"nested")
+    assert not hasName(names, b"original.bin")
+    auto badStatus, badNames = fs.children(path.join(target, "child"))
+    assert not badStatus.ok() and badNames.length == 0
+
+    auto append = fs.newAppendableFile(target)
+    assert append.append(b"tail").ok() and append.close().ok()
+    auto sizeStatus, size = fs.fileSize(target)
+    assert sizeStatus.ok() and size == uint64(7)
+    auto reader = fs.newRandomAccessFile(target)
+    auto rangeStatus, value = reader.read(uint64(1), c_size(3))
+    assert rangeStatus.ok() and (value ?? b"") == b"\0bt"
+    reader.close()
+    string other = path.join(leaf, "new-file")
+    auto writer = fs.newWritableFile(other)
+    assert writer.append(b"report").ok() and writer.close().ok()
+    auto sequential = fs.newSequentialFile(other)
+    auto readStatus, report = sequential.read(c_size(20))
+    assert readStatus.ok() and (report ?? b"") == b"report"
+    sequential.close()
+    assert fs.removeFile(other).ok()
+    assert fs.removeDir(leaf).ok()
+    assert fs.removeFile(target).ok()
+    assert not fs.removeFile(target).ok()
+    assert hasName(names, expectedName)
+end
+
+func exerciseLock(leveldb.Environment fs, string work)
+    string name = path.join(work, "exclusive.lock")
+    auto lock = fs.lockFile(name)
+    bool denied = false
+    try
+        auto competing = fs.lockFile(name)
+        competing.release()
+    catch RuntimeError error
+        denied = true
+    end
+    assert denied
+    assert lock.release().ok() and lock.release().ok()
+    auto reacquired = fs.lockFile(name)
+    assert reacquired.release().ok()
+    assert fs.removeFile(name).ok()
+end
+
+func exerciseLogger(leveldb.Environment fs, string work)
+    string name = path.join(work, "audit.log")
+    auto logger = fs.newLogger(name)
+    assert logger.writeLine("100% complete: %s %n").ok()
+    bool rejectedNul = false
+    try
+        logger.writeLine("bad\0line")
+    catch ValueError error
+        rejectedNul = true
+    end
+    assert rejectedNul
+    assert logger.writeLine("another line").ok()
+    logger.close()
+    logger.close()
+    bool rejectedClosed = false
+    try
+        logger.writeLine("closed")
+    catch RuntimeError error
+        rejectedClosed = true
+    end
+    assert rejectedClosed and fs.fileExists(name)
+    string log = file.readText(name)
+    assert string.indexOf(log, "100% complete: %s %n") >= 0
+    assert string.indexOf(log, "another line") >= 0
+    assert string.indexOf(log, "bad") < 0
+    assert fs.removeFile(name).ok()
+end
+
+func main(...)
+    string work = env.get("XLANG_KV_PATH") ?? ""
+    auto fs = leveldb.Environment()
+    assert fs.createDir(work).ok()
+    exerciseFiles(fs, work)
+    exerciseLock(fs, work)
+    exerciseLogger(fs, work)
+    assert fs.nowMicros() > uint64(0)
+    fs.sleepForMicroseconds(c_int(1000))
+    bool rejectedPath = false
+    try
+        fs.fileExists(work + "\0suffix")
+    catch ValueError error
+        rejectedPath = true
+    end
+    assert rejectedPath
+    fs.close()
+    bool rejectedClosed = false
+    try
+        fs.children(work)
+    catch RuntimeError error
+        rejectedClosed = true
+    end
+    assert rejectedClosed
+    println("leveldb environment boundaries ok")
+end

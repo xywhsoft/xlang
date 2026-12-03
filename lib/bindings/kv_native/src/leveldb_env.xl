@@ -1,0 +1,93 @@
+extern "xl_leveldb_env_exists" @header("leveldb_sst_abi.h") @no_raise func _envExists(string path) as c_int
+extern "xl_leveldb_env_create_dir" @header("leveldb_sst_abi.h") @no_raise func _envCreateDir(string path) as point
+extern "xl_leveldb_env_remove_dir" @header("leveldb_sst_abi.h") @no_raise func _envRemoveDir(string path) as point
+extern "xl_leveldb_env_remove_file" @header("leveldb_sst_abi.h") @no_raise func _envRemoveFile(string path) as point
+extern "xl_leveldb_env_rename" @header("leveldb_sst_abi.h") @no_raise func _envRename(string source, string target) as point
+extern "xl_leveldb_env_children" @header("leveldb_sst_abi.h") @no_raise @c_outputs(1,2,3) func _envChildren(string path) as (point,c_size,point)
+extern "xl_leveldb_env_child" @header("leveldb_sst_abi.h") @no_raise @c_outputs(2,3) func _envChild(point children, c_size index) as (point,c_size)
+extern "xl_leveldb_env_children_drop" @header("leveldb_sst_abi.h") @no_raise func _envChildrenDrop(point children)
+extern "xl_leveldb_env_write_file" @header("leveldb_sst_abi.h") @no_raise @c_span(1,"const char*","size_t") func _envWriteFile(string path, bytes value) as point
+extern "xl_leveldb_env_read_file" @header("leveldb_sst_abi.h") @no_raise @c_outputs(1,2,3) func _envReadFile(string path) as (point,c_size,point)
+extern "xl_leveldb_env_lock" @header("leveldb_sst_abi.h") @no_raise @c_outputs(1,2) func _envLock(string path) as (point,point)
+extern "xl_leveldb_env_unlock" @header("leveldb_sst_abi.h") @no_raise func _envUnlock(point lock) as point
+extern "xl_leveldb_env_lock_drop" @header("leveldb_sst_abi.h") @no_raise func _envLockDrop(point lock)
+extern "xl_leveldb_env_logger" @header("leveldb_sst_abi.h") @no_raise @c_outputs(1,2) func _envLogger(string path) as (point,point)
+extern "xl_leveldb_env_log_line" @header("leveldb_sst_abi.h") @no_raise func _envLogLine(point logger, string message) as point
+extern "xl_leveldb_env_logger_drop" @header("leveldb_sst_abi.h") @no_raise func _envLoggerDrop(point logger)
+extern "xl_leveldb_env_now" @header("leveldb_sst_abi.h") @no_raise func _envNow() as uint64
+extern "xl_leveldb_env_sleep" @header("leveldb_sst_abi.h") @no_raise func _envSleep(c_int microseconds)
+
+func _directoryChildren(string path) as (Status,array<bytes>)
+    array<bytes> names = []
+    auto children, count, error = _envChildren(path)
+    if error != null then return _cppStatus(error), names end
+    try
+        for index in range(int(count))
+            auto data, size = _envChild(children, c_size(index))
+            bytes name = _ownedSstBytes(data, size)
+            names.append(name)
+        end
+    finally
+        _envChildrenDrop(children)
+    end
+    return _cppStatus(null), names
+end
+
+export class FileLock
+    private point handle = null
+
+    create(string path)
+        _checkPath(path)
+        auto lock, error = _envLock(path)
+        _cppThrow(error)
+        try
+            self.handle = lock
+        catch error
+            _envLockDrop(lock)
+            throw
+        end
+    end
+
+    destroy()
+        _envLockDrop(self.handle)
+    end
+
+    func release() as Status
+        return _cppStatus(_envUnlock(self.handle))
+    end
+end
+
+export class FileLogger
+    private point handle = null
+
+    create(string path)
+        _checkPath(path)
+        auto logger, error = _envLogger(path)
+        _cppThrow(error)
+        try
+            self.handle = logger
+        catch error
+            _envLoggerDrop(logger)
+            throw
+        end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        point logger = self.handle
+        self.handle = null
+        _envLoggerDrop(logger)
+    end
+
+    func writeLine(string message) as Status
+        point logger = self.handle
+        if logger == null then throw RuntimeError "LevelDB file logger is closed" end
+        if string.indexOf(message, "\0", false, string.byteLen(message), 1) >= 0 then
+            throw ValueError "A LevelDB log message cannot contain NUL"
+        end
+        return _cppStatus(_envLogLine(logger, message))
+    end
+end

@@ -33,6 +33,26 @@ XL_LEVELDB_SST_API void *xl_leveldb_status_make(int code, const char *first, siz
                                                 const char *second, size_t second_size);
 XL_LEVELDB_SST_API void xl_leveldb_sst_free(void *data);
 
+XL_LEVELDB_SST_API int xl_leveldb_env_exists(const char *path);
+XL_LEVELDB_SST_API void *xl_leveldb_env_create_dir(const char *path);
+XL_LEVELDB_SST_API void *xl_leveldb_env_remove_dir(const char *path);
+XL_LEVELDB_SST_API void *xl_leveldb_env_remove_file(const char *path);
+XL_LEVELDB_SST_API void *xl_leveldb_env_rename(const char *source, const char *target);
+XL_LEVELDB_SST_API void xl_leveldb_env_children(const char *path, void **children,
+                                                 size_t *count, void **status);
+XL_LEVELDB_SST_API void xl_leveldb_env_child(void *children, size_t index, void **data, size_t *size);
+XL_LEVELDB_SST_API void xl_leveldb_env_children_drop(void *children);
+XL_LEVELDB_SST_API void *xl_leveldb_env_write_file(const char *path, const char *data, size_t size);
+XL_LEVELDB_SST_API void xl_leveldb_env_read_file(const char *path, void **data, size_t *size, void **status);
+XL_LEVELDB_SST_API void xl_leveldb_env_lock(const char *path, void **lock, void **status);
+XL_LEVELDB_SST_API void *xl_leveldb_env_unlock(void *lock);
+XL_LEVELDB_SST_API void xl_leveldb_env_lock_drop(void *lock);
+XL_LEVELDB_SST_API void xl_leveldb_env_logger(const char *path, void **logger, void **status);
+XL_LEVELDB_SST_API void *xl_leveldb_env_log_line(void *logger, const char *message);
+XL_LEVELDB_SST_API void xl_leveldb_env_logger_drop(void *logger);
+XL_LEVELDB_SST_API uint64_t xl_leveldb_env_now(void);
+XL_LEVELDB_SST_API void xl_leveldb_env_sleep(int microseconds);
+
 XL_LEVELDB_SST_API void xl_leveldb_sst_sequential(const char *path, void **file, void **status);
 XL_LEVELDB_SST_API void xl_leveldb_sst_random(const char *path, void **file, void **status);
 XL_LEVELDB_SST_API void xl_leveldb_sst_writable(const char *path, int append, void **file, void **status);
