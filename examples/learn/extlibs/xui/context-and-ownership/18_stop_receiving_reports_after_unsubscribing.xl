@@ -1,0 +1,26 @@
+// 取消错误观察后停止接收通知
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/context-and-ownership/18_stop_receiving_reports_after_unsubscribing.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 1。
+// 练习 保留订阅至第二次上报，重新统计回调次数。
+
+import xui
+from "./fixture.xl" import ContextLesson
+
+ContextLesson.run(func(xui.Context ui)
+    int received = 0
+    ui.setErrorCallback(func(xui.CallbackContext context, xui.CallbackConstErrorInfo failure)
+        received += 1
+    end)
+    try
+        ui.reportError(xui.XUI_ERROR_INVALID_ARGUMENT, xui.XUI_ERROR_STAGE_USER)
+        bool unsubscribe = true
+        if unsubscribe then
+            ui.setErrorCallback(null)
+        end
+        ui.reportError(xui.XUI_ERROR_INVALID_ARGUMENT, xui.XUI_ERROR_STAGE_USER)
+        println(received)
+    finally
+        ui.setErrorCallback(null)
+    end
+end)

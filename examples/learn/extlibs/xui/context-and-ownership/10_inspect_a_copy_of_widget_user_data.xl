@@ -1,0 +1,16 @@
+// 观察控件保存的用户数据副本
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/context-and-ownership/10_inspect_a_copy_of_widget_user_data.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 4 7。
+// 练习 改动原映射的数值，继续核对控件中已保存的数值。
+
+import xui
+from "./fixture.xl" import ContextLesson
+
+ContextLesson.run(func(xui.Context ui)
+    auto widget = ui.widget()
+    auto input = {"count": 4}
+    widget.setUserData(input)
+    input["count"] = 7
+    println(widget.getUserData()["count"], input["count"])
+end)

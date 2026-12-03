@@ -1,0 +1,20 @@
+// 读取类型数据与控件实例数据
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/context-and-ownership/08_read_type_metadata_alongside_local_widget_data.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 Inbox、2 5。
+// 练习 修改同一类型上的标题，再比较两个实例的未读数。
+
+import xui
+from "./fixture.xl" import ContextLesson
+
+ContextLesson.run(func(xui.Context ui)
+    auto kind = ui.registerWidgetType("message.card")
+    kind.setUserData({"title": "Inbox"})
+    auto first = ui.createWidget(kind)
+    auto second = ui.createWidget(kind)
+    first.setUserData({"unread": 2})
+    second.setUserData({"unread": 5})
+
+    println(kind.getUserData()["title"])
+    println(first.getUserData()["unread"], second.getUserData()["unread"])
+end)

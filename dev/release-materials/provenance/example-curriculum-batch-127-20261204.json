@@ -1,0 +1,95 @@
+{
+  "schema": "xlang-curriculum-acceptance-summary-1",
+  "originalSchema": 1,
+  "curriculum": "examples/learn",
+  "date": "2026-12-04",
+  "batch": 127,
+  "previousReceipt": "dev/release-materials/provenance/example-curriculum-batch-126-20261204.json",
+  "externalPublishPerformed": false,
+  "qualifiedLessonsRetainedFromPreviousReceipt": {
+    "win_x64": 1652,
+    "linux_x64": 1213
+  },
+  "newLessonsRetested": {
+    "win_x64": 19,
+    "linux_x64": 19
+  },
+  "newWindowsLessons": [],
+  "newPortableLessons": [
+    "extlibs/xui/context-and-ownership/01_assign_a_root_to_an_empty_context.xl",
+    "extlibs/xui/context-and-ownership/02_control_the_order_of_two_sibling_widgets.xl",
+    "extlibs/xui/context-and-ownership/03_move_a_button_between_two_parents.xl",
+    "extlibs/xui/context-and-ownership/04_distinguish_context_ownership_from_tree_attachment.xl",
+    "extlibs/xui/context-and-ownership/05_read_a_message_manager_without_opening_it.xl",
+    "extlibs/xui/context-and-ownership/06_keep_an_owned_title_after_closing_its_manager.xl",
+    "extlibs/xui/context-and-ownership/07_find_a_registered_widget_type_by_name.xl",
+    "extlibs/xui/context-and-ownership/08_read_type_metadata_alongside_local_widget_data.xl",
+    "extlibs/xui/context-and-ownership/09_store_instance_state_separately_from_application_data.xl",
+    "extlibs/xui/context-and-ownership/10_inspect_a_copy_of_widget_user_data.xl",
+    "extlibs/xui/context-and-ownership/11_store_cell_text_tooltip_and_raw_value.xl",
+    "extlibs/xui/context-and-ownership/12_observe_the_lifetime_of_a_shared_cell.xl",
+    "extlibs/xui/context-and-ownership/13_lock_a_live_cell_to_acquire_ownership.xl",
+    "extlibs/xui/context-and-ownership/14_read_binary_data_containing_a_zero_byte.xl",
+    "extlibs/xui/context-and-ownership/15_query_registered_data_formats_before_reading.xl",
+    "extlibs/xui/context-and-ownership/16_produce_data_when_a_format_is_read.xl",
+    "extlibs/xui/context-and-ownership/17_read_error_code_stage_and_message.xl",
+    "extlibs/xui/context-and-ownership/18_stop_receiving_reports_after_unsubscribing.xl",
+    "extlibs/xui/context-and-ownership/19_copy_error_details_from_the_callback_scope.xl"
+  ],
+  "newLinuxLessons": [],
+  "linuxRegressionLessons": [],
+  "runnerSourceSha256": "10fe8d5f61c0d8cbe2c45b47d241e865b73b94ca3014577b33c8d61970baec39",
+  "inventorySourceSha256": "93c7db6313929a9fdd48b4c90df998006932a8935e54950db61942d7f7dfa137",
+  "exerciseResults": {
+    "win_x64": {
+      "exercises": 19,
+      "check": {
+        "passed": 19,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 19,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 19,
+        "failed": 0
+      }
+    },
+    "linux_x64": {
+      "exercises": 19,
+      "check": {
+        "passed": 19,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 19,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 19,
+        "failed": 0
+      }
+    }
+  },
+  "sourceCount": 1856,
+  "platformTotals": {
+    "win_x64": {
+      "checkAndJit": 1662,
+      "aot": 1668,
+      "independentCHosts": 3
+    },
+    "linux_x64": {
+      "checkAndJit": 1223,
+      "aot": 1229,
+      "independentCHosts": 3
+    }
+  },
+  "originalReport": {
+    "path": "dev/release-materials/provenance/example-curriculum-batch-127-20261204.json",
+    "gitBlob": "658a2e5afcd7e3e6809c94fdb07e296440c7d080",
+    "bytes": 1627408,
+    "sha256": "ec9226bc170444ff98b65c3b24582bf639fcdad3ab24b0866a1cc643a5504b88",
+    "materialsIndex": "dev/release-materials/curriculum-acceptance-materials-126-135-index.json"
+  }
+}

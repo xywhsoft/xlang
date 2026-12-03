@@ -293,8 +293,8 @@ python -X utf8 tools/learning_inventory.py --report build/learning-examples/cove
 
 | 本地发行目录 | 语言特性 | 标准库 | 扩展库课程 | 有课的公开包 | 旧脚本已链接 / 总数 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Windows x64 | 110 | 175 | 1367 | 204 / 208 | 747 / 806 |
-| Linux x64 | 110 | 175 | 928 | 44 / 44 | 306 / 334 |
+| Windows x64 | 110 | 175 | 1386 | 204 / 208 | 757 / 806 |
+| Linux x64 | 110 | 175 | 947 | 44 / 44 | 312 / 334 |
 
 课程数按目录中的平台标记统计。八个桌面扩展现均有对应 2.0 接口的两平台短课。Windows 剩余四个公开包的导入问题列在下方。 [2.0 包与原版程序](../lib/bindings/desktop-extlibs.md)
 
@@ -394,7 +394,9 @@ XUI 消息列表、消息框与通知新增十八课。先练消息节点、选�
 
 XUI 几何、自定义绘制与表面新增十八课。先练习路径、命中测试和图表坐标，再核对共享表面、局部像素更新、裁剪及会话结束状态，最后练习控件自绘、缓存刷新和后端回调。两端各补九份原版对照，Windows 另补图册和无窗口目录各一份。 [课程入口](../examples/learn/extlibs/xui/painting-and-surfaces/README.md) · [验收记录](../dev/release-materials/provenance/example-curriculum-batch-126-20261204.json)
 
-Windows 的 13 份原版入门教程、38 份[语言速查范例](../examples/learn/language/quick-reference-topics.md)、69 份[标准库专题](../examples/learn/stdlib/legacy-topics.md)、223 份[扩展专题](../examples/learn/extlibs/legacy-topics.md)、9 份[综合应用](../examples/learn/stdlib/legacy-apps.md)和 6 份 HTTP 应用脚本已有课程链接。旧 HTTP 应用仍保留已记录的编译失败。两平台已有 57 份 [XGE 几何、图像、渲染、输入、粒子、音频、剪贴板和字体原版范例对照](../examples/learn/extlibs/xge/legacy-topics.md)，以及 28 份 [XGE3D 原版范例对照](../examples/learn/extlibs/xge3d/legacy-topics.md)。两平台各有 187 份 [XUI 原版范例对照](../examples/learn/extlibs/xui/legacy-topics.md)，涵盖控件、页面布局、滚动、菜单命令、本地化与样式、文本编辑与查找、编辑辅助、单行输入与标签、图标与资源、颜色与日期选择、文件对话框、消息列表与通知、停靠布局、工具提示与链接、文档模型、图片资源、终端、时间线、几何与自定义绘制。Windows 另有 59 份[图册对照](../examples/learn/extlibs/xui/control-states/legacy-windows-gallery.md)和 2 份[无窗口范例对照](../examples/learn/extlibs/xui/document-view/legacy-windows-headless.md)。Linux 的 30 份原版扩展脚本已有[原版扩展范例对照](../examples/learn/extlibs/legacy-linux.md)，原版 Redis 数据操作仍需专用本机服务。两端其余旧脚本按原目录列出，例如回归套件和图形范例。
+XUI 上下文、控件树与资源归属新增十九课。先建立和移动控件，再比较管理器、类型和实例数据的存取，最后观察单元格弱引用、按需提供二进制数据和错误回调。两端各补六份原版对照，Windows 另补三个图册入口和一个内容独立的无窗口版本。 [课程入口](../examples/learn/extlibs/xui/context-and-ownership/README.md) · [验收记录](../dev/release-materials/provenance/example-curriculum-batch-127-20261204.json)
+
+Windows 的 13 份原版入门教程、38 份[语言速查范例](../examples/learn/language/quick-reference-topics.md)、69 份[标准库专题](../examples/learn/stdlib/legacy-topics.md)、223 份[扩展专题](../examples/learn/extlibs/legacy-topics.md)、9 份[综合应用](../examples/learn/stdlib/legacy-apps.md)和 6 份 HTTP 应用脚本已有课程链接。旧 HTTP 应用仍保留已记录的编译失败。两平台已有 57 份 [XGE 几何、图像、渲染、输入、粒子、音频、剪贴板和字体原版范例对照](../examples/learn/extlibs/xge/legacy-topics.md)，以及 28 份 [XGE3D 原版范例对照](../examples/learn/extlibs/xge3d/legacy-topics.md)。两平台各有 193 份 [XUI 原版范例对照](../examples/learn/extlibs/xui/legacy-topics.md)，涵盖控件、页面布局、滚动、菜单命令、本地化与样式、文本编辑与查找、编辑辅助、单行输入与标签、图标与资源、颜色与日期选择、文件对话框、消息列表与通知、停靠布局、工具提示与链接、文档模型、图片资源、终端、时间线、几何和自定义绘制，以及控件树与资源归属。Windows 另有 62 份[图册对照](../examples/learn/extlibs/xui/control-states/legacy-windows-gallery.md)和 3 份[无窗口范例对照](../examples/learn/extlibs/xui/document-view/legacy-windows-headless.md)。Linux 的 30 份原版扩展脚本已有[原版扩展范例对照](../examples/learn/extlibs/legacy-linux.md)，原版 Redis 数据操作仍需专用本机服务。两端其余旧脚本按原目录列出，例如回归套件和图形范例。
 
 Windows 当前还有四个公开扩展包无法导入。使用单独的 import 和一行输出复核，`xl check` 与 `xl run` 均失败。三个网络包的接口诊断与现行课程见 [HTTP 扩展的发行包导入状态](../examples/learn/extlibs/xhttp/README.md#发行包导入状态)。
 

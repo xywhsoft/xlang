@@ -114,6 +114,14 @@
 | --- | --- | --- |
 | `terminal.xl` | [将文本写入固定终端网格并读回单元格](../terminal/01_read_cells_from_a_fixed_terminal_grid.xl)、[用回车将写入位置移回行首](../terminal/02_overwrite_the_first_cell_with_carriage_return.xl)、[应用 ANSI 前景色并恢复默认色](../terminal/05_apply_an_ansi_palette_color_and_reset_it.xl) | 图册中的窗口用固定 ANSI 文本展示终端。 |
 
+## 上下文与资源归属
+
+| 图册脚本 | 逐课入口 | 原版重点 |
+| --- | --- | --- |
+| `context_graph.xl` | [指定根控件](../context-and-ownership/01_assign_a_root_to_an_empty_context.xl)、[调整同级控件顺序](../context-and-ownership/02_control_the_order_of_two_sibling_widgets.xl)、[移动按钮](../context-and-ownership/03_move_a_button_between_two_parents.xl) | 图册副本在命令行读取控件树。 |
+| `manager_lifetime.xl` | [读取尚未打开的管理器](../context-and-ownership/05_read_a_message_manager_without_opening_it.xl)、[关闭后读已保存的标题](../context-and-ownership/06_keep_an_owned_title_after_closing_its_manager.xl) | 从 Context 创建消息框管理器并检查它的字段。 |
+| `data_object.xl` | [读回含零字节的数据](../context-and-ownership/14_read_binary_data_containing_a_zero_byte.xl)、[查询数据格式](../context-and-ownership/15_query_registered_data_formats_before_reading.xl)、[按需生成正文](../context-and-ownership/16_produce_data_when_a_format_is_read.xl) | 原版保留二进制正文的长度与内容。 |
+
 ## 自定义绘制与表面
 
 | 图册脚本 | 逐课入口 | 原版重点 |

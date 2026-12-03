@@ -255,6 +255,17 @@
 
 原版窗口示范需要启用 WebView2 的 Windows XUI 构建和匹配的运行时。三个公式示范还要求 `XUI_DOCUMENT_WEB_ASSETS` 指向对应构建附带的 `xui/resources/document_web`，其中包含本地渲染资产。当前默认发布包上的原版验收范围为语法检查。 [默认包的浏览器能力实测](document-objects/README.md#浏览器能力探测)
 
+## 上下文、控件树与资源归属
+
+| 原版脚本 | 逐课入口 | 原版重点 |
+| --- | --- | --- |
+| `context_graph.xl` | [指定根控件](context-and-ownership/01_assign_a_root_to_an_empty_context.xl)、[调整同级控件顺序](context-and-ownership/02_control_the_order_of_two_sibling_widgets.xl)、[移动按钮](context-and-ownership/03_move_a_button_between_two_parents.xl)、[核对归属与挂接](context-and-ownership/04_distinguish_context_ownership_from_tree_attachment.xl) | 原版在命令行读取控件树的子控件数和按钮文字。 |
+| `manager_lifetime.xl` | [读取消息框管理器](context-and-ownership/05_read_a_message_manager_without_opening_it.xl)、[关闭后继续使用已读标题](context-and-ownership/06_keep_an_owned_title_after_closing_its_manager.xl) | 从 Context 创建管理器，再读取标题和正文。 |
+| `widget_type_data.xl` | [按名查找类型](context-and-ownership/07_find_a_registered_widget_type_by_name.xl)、[对照类型与实例数据](context-and-ownership/08_read_type_metadata_alongside_local_widget_data.xl)、[保存运行状态和业务数据](context-and-ownership/09_store_instance_state_separately_from_application_data.xl)、[观察用户数据副本](context-and-ownership/10_inspect_a_copy_of_widget_user_data.xl) | 原版示范同一类型的数据及两个实例的用户数据。 |
+| `headless_cell.xl` | [设置单元格内容](context-and-ownership/11_store_cell_text_tooltip_and_raw_value.xl)、[观察共享单元格何时失效](context-and-ownership/12_observe_the_lifetime_of_a_shared_cell.xl)、[从弱引用取得所有权](context-and-ownership/13_lock_a_live_cell_to_acquire_ownership.xl) | 原版用共享句柄保留原值，并用弱引用观察失效。 |
+| `data_object.xl` | [读回含零字节的数据](context-and-ownership/14_read_binary_data_containing_a_zero_byte.xl)、[查询已登记的格式](context-and-ownership/15_query_registered_data_formats_before_reading.xl)、[按需生成正文](context-and-ownership/16_produce_data_when_a_format_is_read.xl) | 原版按原始长度读回包含零字节的正文。 |
+| `error_report.xl` | [读取状态码、阶段和消息](context-and-ownership/17_read_error_code_stage_and_message.xl)、[取消订阅](context-and-ownership/18_stop_receiving_reports_after_unsubscribing.xl)、[保存错误定位信息](context-and-ownership/19_copy_error_details_from_the_callback_scope.xl) | 原版安装临时观察者，主动上报一次错误。 |
+
 ## 几何、自定义绘制与表面
 
 | 原版脚本 | 逐课入口 | 原版重点 |

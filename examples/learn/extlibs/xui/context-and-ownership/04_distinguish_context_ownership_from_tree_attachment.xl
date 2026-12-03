@@ -1,0 +1,22 @@
+// 区分 Context 归属与控件树挂接
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/context-and-ownership/04_distinguish_context_ownership_from_tree_attachment.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true true、true false。
+// 练习 保留父子关系，观察控件是否仍挂在根树上。
+
+import xui
+from "./fixture.xl" import ContextLesson
+
+ContextLesson.run(func(xui.Context ui)
+    auto root = ui.widget()
+    assert ui.setRootWidget(root) == xui.XUI_OK
+    auto child = ui.widget()
+    assert root.addChild(child) == xui.XUI_OK
+    println(child.getContext() != null, child.isAttachedToContext() != 0)
+
+    bool detach = true
+    if detach then
+        assert child.removeFromParent() == xui.XUI_OK
+    end
+    println(child.getContext() != null, child.isAttachedToContext() != 0)
+end)

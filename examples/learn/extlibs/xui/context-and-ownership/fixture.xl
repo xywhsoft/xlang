@@ -1,0 +1,19 @@
+import xui
+
+export typedef ContextBody = func(xui.Context)
+
+export class ContextLesson
+    static func run(ContextBody body)
+        auto proxy = xui.createProxy()
+        try
+            auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+            try
+                body(ui)
+            finally
+                ui.close()
+            end
+        finally
+            proxy.close()
+        end
+    end
+end

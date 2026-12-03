@@ -9859,6 +9859,254 @@
         ]
       },
       {
+        "path": "extlibs/xui/context-and-ownership/01_assign_a_root_to_an_empty_context.xl",
+        "title": "给空的 Context 指定根控件",
+        "stdout": "true\ntrue\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/context-and-ownership/02_control_the_order_of_two_sibling_widgets.xl",
+        "title": "调整两个同级控件的顺序",
+        "stdout": "2\nleft right\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/context-and-ownership/03_move_a_button_between_two_parents.xl",
+        "title": "把按钮从一个父控件移到另一个",
+        "stdout": "0 1\nSave\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/context-and-ownership/04_distinguish_context_ownership_from_tree_attachment.xl",
+        "title": "区分 Context 归属与控件树挂接",
+        "stdout": "true true\ntrue false\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/context-and-ownership/05_read_a_message_manager_without_opening_it.xl",
+        "title": "读取尚未打开的消息框管理器",
+        "stdout": "Review\nReady\nfalse\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/context-and-ownership/06_keep_an_owned_title_after_closing_its_manager.xl",
+        "title": "关闭管理器后继续使用已读取的标题",
+        "stdout": "Review\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/context-and-ownership/07_find_a_registered_widget_type_by_name.xl",
+        "title": "按注册名查找控件类型",
+        "stdout": "true\nmessage.card\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/context-and-ownership/08_read_type_metadata_alongside_local_widget_data.xl",
+        "title": "读取类型数据与控件实例数据",
+        "stdout": "Inbox\n2 5\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/context-and-ownership/09_store_instance_state_separately_from_application_data.xl",
+        "title": "分开保存控件运行状态和业务数据",
+        "stdout": "42\nfalse\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/context-and-ownership/10_inspect_a_copy_of_widget_user_data.xl",
+        "title": "观察控件保存的用户数据副本",
+        "stdout": "4 7\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/context-and-ownership/11_store_cell_text_tooltip_and_raw_value.xl",
+        "title": "给单元格保存文字、提示和业务值",
+        "stdout": "42 points\nBest score\n42\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/context-and-ownership/12_observe_the_lifetime_of_a_shared_cell.xl",
+        "title": "观察共享单元格何时失效",
+        "stdout": "true\nfalse\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/context-and-ownership/13_lock_a_live_cell_to_acquire_ownership.xl",
+        "title": "从仍有效的弱引用取得单元格所有权",
+        "stdout": "Review\ntrue\nfalse\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/context-and-ownership/14_read_binary_data_containing_a_zero_byte.xl",
+        "title": "按字节读回含零字节的数据",
+        "stdout": "3\n610062\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/context-and-ownership/15_query_registered_data_formats_before_reading.xl",
+        "title": "读正文前先查询已登记的数据格式",
+        "stdout": "2\ntext/plain\ntrue\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/context-and-ownership/16_produce_data_when_a_format_is_read.xl",
+        "title": "在读取指定格式时才生成正文",
+        "stdout": "0\n1\n5047\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/context-and-ownership/17_read_error_code_stage_and_message.xl",
+        "title": "从错误观察者读取状态码、阶段和消息",
+        "stdout": "-2 6 true\nOpen review\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/context-and-ownership/18_stop_receiving_reports_after_unsubscribing.xl",
+        "title": "取消错误观察后停止接收通知",
+        "stdout": "1\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/context-and-ownership/19_copy_error_details_from_the_callback_scope.xl",
+        "title": "从回调中复制错误定位信息",
+        "stdout": "true\nlayout-card 48\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
         "path": "extlibs/xui/painting-and-surfaces/01_close_and_clear_a_vector_path.xl",
         "title": "闭合一条路径并清空命令",
         "stdout": "4\n0\n",

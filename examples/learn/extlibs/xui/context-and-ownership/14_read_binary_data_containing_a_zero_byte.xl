@@ -1,0 +1,21 @@
+// 按字节读回含零字节的数据
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/context-and-ownership/14_read_binary_data_containing_a_zero_byte.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 3、610062。
+// 练习 在正文尾部再加一个 C 字节，核对长度和十六进制。
+
+import xui
+
+auto data = xui.createDataObject()
+try
+    string format = "application/example"
+    data.set(format, b"a\0b")
+    int size = int(data.readInto(format))
+    auto output = Buffer()
+    assert output.resize(size)
+    assert int(data.readInto(format, output)) == size
+    println(size)
+    println(codec.hexEncode(output.toBytes()))
+finally
+    data.close()
+end

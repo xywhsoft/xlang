@@ -1,0 +1,19 @@
+// 给单元格保存文字、提示和业务值
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/context-and-ownership/11_store_cell_text_tooltip_and_raw_value.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 42 points、Best score、42。
+// 练习 只修改单元格文字，再读出三个字段。
+
+import xui
+
+auto cell = xui.createTableCell()
+try
+    cell.setText("42 points")
+    cell.setTooltip("Best score")
+    cell.setValue(42)
+    println(cell.text())
+    println(cell.tooltip())
+    println(cell.value() as int)
+finally
+    cell.close()
+end

@@ -1,0 +1,21 @@
+// 从错误观察者读取状态码、阶段和消息
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/context-and-ownership/17_read_error_code_stage_and_message.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 -2 6 true、Open review。
+// 练习 把通知标记为不可恢复，再核对回调读取到的字段。
+
+import xui
+from "./fixture.xl" import ContextLesson
+
+ContextLesson.run(func(xui.Context ui)
+    ui.setErrorCallback(func(xui.CallbackContext context, xui.CallbackConstErrorInfo failure)
+        println(failure.code, failure.stage, failure.recoverable != 0)
+        println(failure.message ?? "")
+    end)
+    try
+        ui.reportError(xui.XUI_ERROR_INVALID_ARGUMENT, xui.XUI_ERROR_STAGE_USER,
+            recoverable=1, message="Open review")
+    finally
+        ui.setErrorCallback(null)
+    end
+end)

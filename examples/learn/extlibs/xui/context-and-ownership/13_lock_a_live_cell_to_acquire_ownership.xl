@@ -1,0 +1,29 @@
+// 从仍有效的弱引用取得单元格所有权
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/context-and-ownership/13_lock_a_live_cell_to_acquire_ownership.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 Review、true、false。
+// 练习 修改单元格内容，再从锁定得到的句柄读取。
+
+import xui
+from xui import TableCellOutput
+
+auto cell = xui.createTableCell()
+try
+    cell.setText("Review")
+    auto reference = cell.watch()
+    try
+        auto retained = reference.lock() as TableCellOutput
+        try
+            cell.close()
+            println(retained.text())
+            println(reference.isLive())
+        finally
+            retained.close()
+        end
+        println(reference.isLive())
+    finally
+        reference.close()
+    end
+finally
+    cell.close()
+end

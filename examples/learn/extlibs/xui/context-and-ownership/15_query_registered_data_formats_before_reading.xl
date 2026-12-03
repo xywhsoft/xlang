@@ -1,0 +1,18 @@
+// 读正文前先查询已登记的数据格式
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/context-and-ownership/15_query_registered_data_formats_before_reading.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 2、text/plain、true。
+// 练习 查询未登记的 text/html，观察存在性判断。
+
+import xui
+
+auto data = xui.createDataObject()
+try
+    data.set("text/plain", "hello")
+    data.set("application/example", b"item")
+    println(data.formatCount)
+    println(data.formatAt(0) ?? "")
+    println(data.has("application/example") != 0)
+finally
+    data.close()
+end

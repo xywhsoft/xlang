@@ -1,0 +1,24 @@
+// 调整两个同级控件的顺序
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/context-and-ownership/02_control_the_order_of_two_sibling_widgets.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 2、left right。
+// 练习 改用 addChild 追加 left，再观察首尾顺序。
+
+import xui
+from xui import Widget
+from "./fixture.xl" import ContextLesson
+
+ContextLesson.run(func(xui.Context ui)
+    auto parent = ui.widget()
+    auto right = ui.widget()
+    right.setUserData("right")
+    assert parent.addChild(right) == xui.XUI_OK
+    auto left = ui.widget()
+    left.setUserData("left")
+    assert parent.insertBefore(left, right) == xui.XUI_OK
+
+    auto first = parent.getFirstChild() as Widget
+    auto last = first.getNextSibling() as Widget
+    println(parent.getChildCount())
+    println(first.getUserData() as string, last.getUserData() as string)
+end)

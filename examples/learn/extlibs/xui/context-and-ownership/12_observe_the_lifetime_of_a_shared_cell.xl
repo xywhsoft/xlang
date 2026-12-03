@@ -1,0 +1,30 @@
+// 观察共享单元格何时失效
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/context-and-ownership/12_observe_the_lifetime_of_a_shared_cell.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true、false。
+// 练习 在第一次观察前关闭共享句柄，再比较两次结果。
+
+import xui
+
+auto cell = xui.createTableCell()
+try
+    auto reference = cell.watch()
+    try
+        auto shared = cell.share()
+        try
+            cell.close()
+            bool releaseEarly = false
+            if releaseEarly then
+                shared.close()
+            end
+            println(reference.isLive())
+        finally
+            shared.close()
+        end
+        println(reference.isLive())
+    finally
+        reference.close()
+    end
+finally
+    cell.close()
+end

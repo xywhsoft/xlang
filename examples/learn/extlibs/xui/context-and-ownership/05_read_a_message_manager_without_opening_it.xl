@@ -1,0 +1,19 @@
+// 读取尚未打开的消息框管理器
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/context-and-ownership/05_read_a_message_manager_without_opening_it.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 Review、Ready、false。
+// 练习 把消息改成 Queued，核对读取结果和打开状态。
+
+import xui
+from "./fixture.xl" import ContextLesson
+
+ContextLesson.run(func(xui.Context ui)
+    auto box = xui.createMsgBox(ui, "Review", "Ready")
+    try
+        println(box.title() ?? "")
+        println(box.message() ?? "")
+        println(box.isOpen() != 0)
+    finally
+        box.close()
+    end
+end)

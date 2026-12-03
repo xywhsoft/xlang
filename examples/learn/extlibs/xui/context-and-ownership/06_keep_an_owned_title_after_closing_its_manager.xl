@@ -1,0 +1,19 @@
+// 关闭管理器后继续使用已读取的标题
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/context-and-ownership/06_keep_an_owned_title_after_closing_its_manager.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 Review。
+// 练习 改读消息正文，检查原生对象关闭后保留下来的文本。
+
+import xui
+from "./fixture.xl" import ContextLesson
+
+string saved = ""
+ContextLesson.run(func(xui.Context ui)
+    auto box = xui.createMsgBox(ui, "Review", "Ready")
+    try
+        saved = box.title() ?? ""
+    finally
+        box.close()
+    end
+end)
+println(saved)

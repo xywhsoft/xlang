@@ -1,0 +1,18 @@
+// 给空的 Context 指定根控件
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/context-and-ownership/01_assign_a_root_to_an_empty_context.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true、true。
+// 练习 跳过登记根控件，观察第二个判断如何变化。
+
+import xui
+from "./fixture.xl" import ContextLesson
+
+ContextLesson.run(func(xui.Context ui)
+    println(ui.getRootWidget() == null)
+    auto root = ui.widget()
+    bool install = true
+    if install then
+        assert ui.setRootWidget(root) == xui.XUI_OK
+    end
+    println(ui.getRootWidget() != null)
+end)

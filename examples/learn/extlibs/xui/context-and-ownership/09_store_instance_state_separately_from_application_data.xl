@@ -1,0 +1,18 @@
+// 分开保存控件运行状态和业务数据
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/context-and-ownership/09_store_instance_state_separately_from_application_data.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 42、false。
+// 练习 更新运行状态，确认业务编号仍能从原位置读取。
+
+import xui
+from "./fixture.xl" import ContextLesson
+
+ContextLesson.run(func(xui.Context ui)
+    // 托管状态由自定义类型显式启用。
+    auto kind = ui.registerWidgetType("lesson.row", flags=c_uint(xui.XUI_WIDGET_TYPE_MANAGED_STATE))
+    auto row = ui.createWidget(kind)
+    row.setUserData({"itemId": 42})
+    row.setInstanceState(false)
+    println(row.getUserData()["itemId"])
+    println(row.getInstanceState() as bool)
+end)

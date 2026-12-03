@@ -1,0 +1,28 @@
+// 从回调中复制错误定位信息
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/context-and-ownership/19_copy_error_details_from_the_callback_scope.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true、layout-card 48。
+// 练习 把区域宽度改为 72，核对回调结束后保存下来的字段。
+
+import xui
+from "./fixture.xl" import ContextLesson
+
+ContextLesson.run(func(xui.Context ui)
+    auto card = ui.widget()
+    xui.Rect bounds
+    bounds.fW = 48
+    string operation = ""
+    int width = 0
+    ui.setErrorCallback(func(xui.CallbackContext context, xui.CallbackConstErrorInfo failure)
+        println(failure.widget != null)
+        operation = failure.operation ?? ""
+        width = int(failure.rectangle.fW)
+    end)
+    try
+        ui.reportError(xui.XUI_ERROR_INVALID_ARGUMENT, xui.XUI_ERROR_STAGE_LAYOUT,
+            1, card, bounds, operation="layout-card")
+        println(operation, width)
+    finally
+        ui.setErrorCallback(null)
+    end
+end)

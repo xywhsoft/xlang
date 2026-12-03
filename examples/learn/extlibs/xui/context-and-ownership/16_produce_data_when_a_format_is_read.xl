@@ -1,0 +1,26 @@
+// 在读取指定格式时才生成正文
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/context-and-ownership/16_produce_data_when_a_format_is_read.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 0、1、5047。
+// 练习 把生成的正文改为 OK，比较执行次数和输出字节。
+
+import xui
+
+auto data = xui.createDataObject()
+try
+    int generated = 0
+    data.setProvider("application/example", func(xui.DataFormat format, xui.DataOutput output) as c_int
+        assert format.text == "application/example"
+        generated += 1
+        output.set(b"PG")
+        return xui.XUI_OK
+    end)
+    println(generated)
+    auto buffer = Buffer()
+    assert buffer.resize(2)
+    assert int(data.readInto("application/example", buffer)) == 2
+    println(generated)
+    println(codec.hexEncode(buffer.toBytes()))
+finally
+    data.close()
+end

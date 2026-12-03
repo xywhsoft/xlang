@@ -1,0 +1,19 @@
+// 按注册名查找控件类型
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/context-and-ownership/07_find_a_registered_widget_type_by_name.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true、message.card。
+// 练习 查询一个未注册的名字，核对空结果。
+
+import xui
+from xui import WidgetType
+from "./fixture.xl" import ContextLesson
+
+ContextLesson.run(func(xui.Context ui)
+    auto kind = ui.registerWidgetType("message.card")
+    auto found = ui.findWidgetType("message.card")
+    println(found != null)
+    if found != null then
+        auto matched = found as WidgetType
+        println(matched.getName())
+    end
+end)

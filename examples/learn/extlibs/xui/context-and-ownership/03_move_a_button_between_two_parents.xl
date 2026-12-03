@@ -1,0 +1,24 @@
+// 把按钮从一个父控件移到另一个
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/context-and-ownership/03_move_a_button_between_two_parents.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 0 1、Save。
+// 练习 移除后跳过重新挂接，检查两个容器和按钮文字。
+
+import xui
+from "./fixture.xl" import ContextLesson
+
+ContextLesson.run(func(xui.Context ui)
+    auto left = ui.widget()
+    auto right = ui.widget()
+    auto button = ui.buttonNative()
+    button.setText("Save")
+    assert left.addChild(button) == xui.XUI_OK
+
+    assert button.removeFromParent() == xui.XUI_OK
+    bool attachAgain = true
+    if attachAgain then
+        assert right.addChild(button) == xui.XUI_OK
+    end
+    println(left.getChildCount(), right.getChildCount())
+    println(button.getText())
+end)
