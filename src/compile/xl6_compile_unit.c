@@ -1329,7 +1329,12 @@ int xl6ArtifactRuntimePlanBuildWithOptions(const XL6_IrModule* module, XL6_Artif
     if (module->abi.nativeFutureMapAbi != XL6_IR_NATIVE_FUTURE_MAP_NONE) REQUIRE(R(FUTURE_CALLBACK),R(FUTURE_PAYLOAD));
     if (module->asyncMachineCount) REQUIRE(R(CONTINUATION_FRAME),R(FUTURE_PAYLOAD));
     if (module->generatorMachineCount) REQUIRE(R(GENERATOR));
-    if (module->classLayoutCount) REQUIRE(R(CODE_FINALIZER));
+    /* Exact standalone builds discover class support from reachable emitted
+     * operations. Hosted and exported artifacts also serve external callers. */
+    if (module->classLayoutCount && (entry != XL6_ARTIFACT_ENTRY_EXECUTABLE_V1 ||
+        !cOptions.exactExecutableNativeModules || module->exportCount || module->globalExportCount ||
+        module->abi.readBoundaryAbi != XL6_IR_MODULE_READ_BOUNDARY_NONE))
+        REQUIRE(R(CODE_FINALIZER));
     if (module->exportCount) REQUIRE(R(FOREIGN_ERROR));
     for (size_t i=0;i<module->storageCount;++i) {
         const XL6_IrStorage* storage = &module->storages[i];

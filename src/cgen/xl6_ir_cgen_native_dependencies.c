@@ -1215,6 +1215,8 @@ int xl6IrCgenVisitResidentSymbols(const XL6_IrModule* module, XL6_DiagList* diag
         !visitor(context,"xl6ErrorValueReadRefV1")) return 0;
     if (needs.needsXValueToStringRuntime && !visitor(context,"xl6ValueTextNativeV1")) return 0;
     if (needs.needsClassDerivedToStringRuntime && !visitor(context,"xl6ClassValueTextNativeV1")) return 0;
+    if ((needs.needsXValueClassFinalizerRuntime || needs.needsClassValueIdentityRuntime) &&
+        !visitor(context,"xl6ClassRuntimeV3Get")) return 0;
     if (needs.needsCallableIntegerCodec &&
         (!visitor(context,"xl6ValueIntegerSlotAdmitsV1") ||
          !visitor(context,"xl6ValueReadIntegerV1") || !visitor(context,"xl6ValueBoxIntegerV1"))) return 0;

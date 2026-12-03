@@ -5,7 +5,8 @@ static int xl6IrCgenEmitIndexedModule(XL6_Output* out, const XL6_IrModule* modul
     size_t i;
     if (out==NULL || !xl6IrCgenBuildNeeds(module,&needs,diags,options) || !xl6IrCgenVerifyEntryContract(module,diags,options)) return 0;
     if(options && options->emitMainWrapper && !options->entryContract->managed &&
-        (module->classLayoutCount || module->exportCount || needs.needsClosureRuntime || needs.needsCellRuntime ||
+        (needs.needsXValueClassFinalizerRuntime || needs.needsClassValueIdentityRuntime ||
+         module->exportCount || needs.needsClosureRuntime || needs.needsCellRuntime ||
          needs.needsModuleOwnershipViews || module->abi.readBoundaryAbi!=XL6_IR_MODULE_READ_BOUNDARY_NONE))
         return xl6IrCgenDiag(diags,module,XL6_IR_NODE_INVALID,"XLIR executable contract omits required graph lifetime");
     if ( xl6IrCgenNeedsXrtDeclarations(&needs) )

@@ -1,0 +1,14 @@
+class TrimTracker
+    string label = "released"
+
+    destroy()
+        println(self.label)
+    end
+end
+
+func scopedTracker()
+    TrimTracker tracker = TrimTracker()
+    assert tracker.label == "released"
+end
+
+scopedTracker()

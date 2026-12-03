@@ -52,7 +52,7 @@ $cases = @(
         Name = "xlon_valid_default"
         Source = "test\cases\stdlib_xlon_valid_default.xl"
         Required = @("XRT_MODULE_XLON_READ")
-        Forbidden = @("XRT_MODULE_XLON_WRITE", "XRT_MODULE_XLON_FILE", "XRUNTIME_MODULE_TYPED_")
+        Forbidden = @("XRT_MODULE_VALUE_GRAPH", "XRT_MODULE_XLON_WRITE", "XRT_MODULE_XLON_FILE", "XRUNTIME_MODULE_TYPED_")
         ExpectedOutput = "true false`n"
     },
     @{
@@ -61,6 +61,13 @@ $cases = @(
         Required = @("XRT_MODULE_FILE", "XRT_MODULE_DIR", "XRT_MODULE_PATH")
         Forbidden = @("XRT_MODULE_VALUE_GRAPH", "XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE", "XRUNTIME_MODULE_TYPED_ARRAY")
         ExpectedOutput = "stdlib_fs_scalar_trim.xl`n"
+    },
+    @{
+        Name = "class_lifetime"
+        Source = "test\cases\cgen_class_lifetime_trim.xl"
+        Required = @("XRT_MODULE_VALUE_GRAPH")
+        Forbidden = @()
+        ExpectedOutput = "released`n"
     },
     @{
         Name = "typed_set"
