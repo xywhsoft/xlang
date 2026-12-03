@@ -154,6 +154,7 @@ int xl6IrCgenEmitCEx(XL6_Output* out,const XL6_IrModule* module,
     if (index.sites) xl6IrCgenActiveValues=&index;
     int result=xl6IrCgenEmitIndexedModule(out,module,diags,options);
     xl6IrCgenActiveValues=previous;
+    free(index.arraySlots);
     free(index.textSlots);
     free(index.sites);
     return result;

@@ -4,10 +4,16 @@ typedef struct XL6_IrCgenValueSite {
     bool unboxedText;
 } XL6_IrCgenValueSite;
 
+typedef struct XL6_IrCgenArraySlot {
+    XL6_IrValueId iterator;
+    XL6_SymbolId source;
+} XL6_IrCgenArraySlot;
+
 typedef struct XL6_IrCgenValueIndex {
     const XL6_IrModule* module;
     XL6_IrCgenValueSite* sites;
     unsigned char* textSlots;
+    XL6_IrCgenArraySlot* arraySlots;
     size_t count;
 } XL6_IrCgenValueIndex;
 

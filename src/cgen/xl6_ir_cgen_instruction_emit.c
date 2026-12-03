@@ -176,6 +176,15 @@ static XL6_IrValueId xl6IrCgenPrivateArrayView(const XL6_IrModule* module,XL6_Ir
     return site ? site->arrayView : XL6_IR_VALUE_INVALID;
 }
 
+static const XL6_IrCgenArraySlot* xl6IrCgenPrivateArraySlot(
+    const XL6_IrModule* module,const XL6_IrStorage* slot)
+{
+    const XL6_IrCgenValueIndex* table=xl6IrCgenActiveValues;
+    if (!slot || !table || table->module!=module || !table->arraySlots) return NULL;
+    const XL6_IrCgenArraySlot* entry=&table->arraySlots[slot-module->storages];
+    return entry->iterator ? entry : NULL;
+}
+
 /* Array literals build a fresh array in a temporary and move it into the
  * source binding. No user code can observe either handle on this path. */
 static bool xl6IrCgenFreshArrayLiteral(const XL6_IrModule* module,const XL6_IrFunction* function,
@@ -214,10 +223,11 @@ static bool xl6IrCgenFreshArrayLiteral(const XL6_IrModule* module,const XL6_IrFu
     return created;
 }
 
-static void xl6IrCgenPlanPrivateI64Arrays(const XL6_IrModule* module,const XL6_IrFunction* function)
+static bool xl6IrCgenPlanPrivateI64Arrays(const XL6_IrModule* module,const XL6_IrFunction* function)
 {
     XL6_IrCgenValueIndex* table=xl6IrCgenActiveValues;
-    if (!table || table->module!=module) return;
+    if (!table || table->module!=module) return false;
+    bool planned=false;
     size_t first=function->firstInstruction;
     size_t end=first+function->instructionCount;
     for (size_t i=first;i<end;++i) {
@@ -260,10 +270,43 @@ static void xl6IrCgenPlanPrivateI64Arrays(const XL6_IrModule* module,const XL6_I
         }
         if (!binding || !count || !item || count<=clone || item<=count ||
             !xl6IrCgenFreshArrayLiteral(module,function,binding)) continue;
+        if (!table->arraySlots) {
+            table->arraySlots=calloc(module->storageCount,sizeof(*table->arraySlots));
+            if (!table->arraySlots) return false;
+        }
+        planned=true;
+        table->arraySlots[slot-module->storages].iterator=clone->result;
+        /* The literal temporary's only STORE publishes this binding. Its
+         * loaded value carries the cache reset without another slot lookup. */
+        table->sites[module->operands[binding->firstOperand]].arrayView=clone->result;
         table->sites[clone->result].arrayView=item->result;
         table->sites[count->result].arrayView=clone->result;
         table->sites[item->result].arrayView=clone->result;
+
+        /* The hidden loop owner has one publication, from the same owned
+         * value observed by Count. It can release its nonfinal reference
+         * directly when the original slot still owns that value. */
+        if (item->operandCount!=2 || count->operandCount!=1) continue;
+        const XL6_IrInstruction* itemLoad=xl6IrCgenValueDefinition(module,module->operands[item->firstOperand],NULL);
+        const XL6_IrStorage* snapshot=itemLoad && itemLoad->kind==XL6_IR_INSTR_LOAD
+            ? xl6IrStorageGet(module,itemLoad->targetSymbol) : NULL;
+        if (!snapshot || snapshot==slot || snapshot->kind!=XL6_IR_STORAGE_LOCAL ||
+            snapshot->type!=clone->type || snapshot->owner!=function->declaration ||
+            snapshot->declaration!=clone->origin || snapshot->cellType) continue;
+        const XL6_IrInstruction* publish=NULL;
+        for (size_t j=first;j<end;++j) {
+            const XL6_IrInstruction* ins=&module->instructions[j];
+            if (ins->targetSymbol!=snapshot->symbol || ins==itemLoad || ins->kind==XL6_IR_INSTR_RELEASE) continue;
+            if (publish || ins->kind!=XL6_IR_INSTR_STORE || ins->operandCount!=1 || ins<=count || ins>=item ||
+                module->operands[ins->firstOperand]!=module->operands[count->firstOperand]) {
+                publish=NULL;
+                break;
+            }
+            publish=ins;
+        }
+        if (publish) table->arraySlots[snapshot-module->storages]=(XL6_IrCgenArraySlot){clone->result,slot->symbol};
     }
+    return planned;
 }
 
 static int xl6IrCgenEmitPrivateArray(XL6_Output* out,const XL6_IrModule* module,
@@ -278,14 +321,14 @@ static int xl6IrCgenEmitPrivateArray(XL6_Output* out,const XL6_IrModule* module,
         const XL6_IrType* element=xl6IrTypeGet(&module->types,item->type);
         unsigned input=module->operands[ins->firstOperand];
         xl6OutputPrintf(out,"    extern const int64_t* xl6ArrayPrivateI64DataV1(const xvalue*,uint64_t,uint64_t,size_t*);\n"
-            "    size_t private_array_count_%u=0;\n"
             "    bool private_array_attempt_%u=xrtGetError()==NULL;\n"
-            "    const int64_t* private_array_%u=private_array_attempt_%u ? "
-            "xl6ArrayPrivateI64DataV1(v%u,0x%016llXULL,0x%016llXULL,&private_array_count_%u) : NULL;\n"
+            "    if (private_array_attempt_%u && !private_array_cache_%u) "
+            "private_array_cache_%u=xl6ArrayPrivateI64DataV1(v%u,0x%016llXULL,0x%016llXULL,&private_array_count_%u);\n"
+            "    private_array_%u=private_array_attempt_%u ? private_array_cache_%u : NULL;\n"
             "    if (private_array_%u) v%u=xrtValueRetain(v%u); "
             "else if (private_array_attempt_%u && xrtGetError()) v%u=NULL; else {\n",
             result,result,result,result,input,(unsigned long long)receiver->typeValueId,
-            (unsigned long long)element->typeValueId,result,result,result,input,result,result);
+            (unsigned long long)element->typeValueId,result,result,result,result,result,result,input,result,result);
     } else if (ins->runtimeOp==XL6_IR_RUNTIME_XVALUE_COUNT) {
         xl6OutputPrintf(out,"    if (private_array_%u) v%u=(int64_t)private_array_count_%u; else {\n",
             (unsigned)view,result,(unsigned)view);
@@ -589,6 +632,12 @@ static int xl6IrCgenEmitInstruction(
             case XL6_IR_INSTR_STORE:
             case XL6_IR_INSTR_PRODUCT_STORE_MOVE:
                 if (!xl6IrCgenEmitStorageCommit(out,module,instruction,SIZE_MAX,SIZE_MAX,diags)) return 0;
+                if (instruction->kind==XL6_IR_INSTR_STORE && instruction->operandCount==1) {
+                    XL6_IrValueId value=module->operands[instruction->firstOperand];
+                    XL6_IrValueId array=xl6IrCgenPrivateArrayView(module,value);
+                    if (array && xl6IrCgenValueDefinition(module,value,NULL)->kind==XL6_IR_INSTR_LOAD)
+                        xl6OutputPrintf(out,"    private_array_cache_%u=NULL;\n",(unsigned)array);
+                }
                 break;
             case XL6_IR_INSTR_STORAGE_ADDRESS:
                 {
@@ -768,6 +817,9 @@ static int xl6IrCgenEmitInstruction(
                 }
                 const XL6_IrStorage* storage = xl6IrStorageGet(
                     module, instruction->targetSymbol);
+                const XL6_IrCgenArraySlot* array=xl6IrCgenPrivateArraySlot(module,storage);
+                if (array && !array->source)
+                    xl6OutputPrintf(out,"    private_array_cache_%u=NULL;\n",(unsigned)array->iterator);
                 if (xl6IrCgenUnboxedTextSlot(module,storage)) {
                     unsigned slot=storage->symbol;
                     xl6OutputPrintf(out,"    { xlir_string detached=s%u; s%u=(xlir_string){0}; xlir_string_drop(detached); }\n",slot,slot);

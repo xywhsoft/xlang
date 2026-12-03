@@ -1,0 +1,214 @@
+{
+  "date": "2026-12-04",
+  "scope": "Windows x64 source qualification for reusing a private local array view and shortening nonfinal iterator cleanup.",
+  "referenceCommit": "9c903d361",
+  "sourceDriver": {
+    "path": "F:/xlang-validation/xge-seven-20261204/win-driver-parallel/stage_array_iteration_final.exe",
+    "sha256": "4ef2aa727789e2def8ddae71e28cb6bd00be8147ed29da9b425a111e38c38b9a"
+  },
+  "method": {
+    "aot": "Nine measured pairs and two warmups using the existing core benchmark. The reference C traversal uses a stack array in the same mixed artifact. Both AOT lanes link the existing SDK objects and the current array helper compiled from source.",
+    "jitAblation": "Two interleaved runs per variant, including the unchanged source compiler, cache-only compiler, and full optimization. Each run contains nine measured pairs and reads 1,440,000 elements per sample. QueryThreadCycleTime reports thread cycles per element. JIT wall-clock timings varied substantially under concurrent host activity."
+  },
+  "jitMedianThreadCyclesPerElement": {
+    "baseline": [
+      {
+        "c": 8.17442013888889,
+        "xlang": 264.79563541666664,
+        "xlangOverC": 32.393201097767296
+      },
+      {
+        "c": 7.82446875,
+        "xlang": 283.58468055555556,
+        "xlangOverC": 36.24331435352152
+      }
+    ],
+    "cache-only": [
+      {
+        "c": 9.29403125,
+        "xlang": 176.44885416666668,
+        "xlangOverC": 18.985179780481875
+      },
+      {
+        "c": 9.917541666666667,
+        "xlang": 181.40089236111112,
+        "xlangOverC": 18.29091305669108
+      }
+    ],
+    "optimized": [
+      {
+        "c": 8.023288194444444,
+        "xlang": 101.12822222222222,
+        "xlangOverC": 12.604336248602701
+      },
+      {
+        "c": 7.962159722222222,
+        "xlang": 100.65747222222222,
+        "xlangOverC": 12.641981037040654
+      }
+    ]
+  },
+  "aotWallClock": {
+    "static": {
+      "baseline": {
+        "medianNs": {
+          "c": 2.437875,
+          "xlang": 102.544575
+        },
+        "xlangOverC": 42.06309798492539,
+        "memory": {
+          "c": {
+            "count": 256,
+            "allocations": 0,
+            "frees": 0,
+            "reallocations": 0
+          },
+          "xlang": {
+            "count": 256,
+            "allocations": 22,
+            "frees": 22,
+            "reallocations": 1
+          }
+        }
+      },
+      "candidate": {
+        "medianNs": {
+          "c": 2.89435,
+          "xlang": 42.0314
+        },
+        "xlangOverC": 14.521878832898576,
+        "memory": {
+          "c": {
+            "count": 256,
+            "allocations": 0,
+            "frees": 0,
+            "reallocations": 0
+          },
+          "xlang": {
+            "count": 256,
+            "allocations": 22,
+            "frees": 22,
+            "reallocations": 1
+          }
+        }
+      }
+    },
+    "dynamic": {
+      "baseline": {
+        "medianNs": {
+          "c": 2.491125,
+          "xlang": 114.479725
+        },
+        "xlangOverC": 45.95503035777009,
+        "memory": {
+          "c": {
+            "count": 256,
+            "allocations": 0,
+            "frees": 0,
+            "reallocations": 0
+          },
+          "xlang": {
+            "count": 256,
+            "allocations": 22,
+            "frees": 22,
+            "reallocations": 1
+          }
+        }
+      },
+      "candidate": {
+        "medianNs": {
+          "c": 2.616325,
+          "xlang": 39.615875
+        },
+        "xlangOverC": 15.141801955032347,
+        "memory": {
+          "c": {
+            "count": 256,
+            "allocations": 0,
+            "frees": 0,
+            "reallocations": 0
+          },
+          "xlang": {
+            "count": 256,
+            "allocations": 22,
+            "frees": 22,
+            "reallocations": 1
+          }
+        }
+      }
+    }
+  },
+  "verified": [
+    "Candidate and final source compilers emitted byte-identical C for the measured mixed workload.",
+    "The full XGE ownership regression passed under Windows dynamic AOT and JIT. It covered reinitializing the source, break and continue, catches, empty arrays, and mutation through the checked snapshot path.",
+    "A separate resident JIT runtime probe queued a deliberate failure inside the leaf cleanup helper. The expected error was caught after all elements had been observed, on two consecutive calls.",
+    "The reference stays anchored to the actual source slot. A new binding or release invalidates its cached view. A nonfinal retained reference is detached before the release; the original scoped cleanup is the fallback when the source is absent or differs."
+  ],
+  "remainingOverhead": "The optimized array path still constructs a managed typed array and retains/releases one iterator reference per traversal. Allocation counts were unchanged. The C comparator uses stack storage and a simple loop.",
+  "rawEvidence": [
+    {
+      "path": "F:/xlang-validation/private-array-iteration-20261204/compare.log",
+      "sha256": "84d3a356979ecf81b4df58e2eb7a9d342df5775452b94413697d28e1881e881f"
+    },
+    {
+      "path": "F:/xlang-validation/private-array-iteration-20261204/isolated-status.log",
+      "sha256": "0e5fac0c9ac934cb07564ca9b27bd86311cda1c73cf20ac91bc8903ac782e60d"
+    },
+    {
+      "path": "F:/xlang-validation/private-array-iteration-20261204/isolated-baseline.log",
+      "sha256": "0f4cf696d0d0338e12430c02eb7287eaffa89f1fbf9f33ae4875bc3f3df3c539"
+    },
+    {
+      "path": "F:/xlang-validation/private-array-iteration-20261204/isolated-baseline-repeat.log",
+      "sha256": "390c118eff81d99d6d67ae1eace2e3a5e2c7589ab2445e7ecf6a94e25b0b961f"
+    },
+    {
+      "path": "F:/xlang-validation/private-array-iteration-20261204/isolated-cache-only.log",
+      "sha256": "c8e2b3bc0f98cf3ec5867b7f9af5098cecdced69fb0f178afeda5843825ae3b9"
+    },
+    {
+      "path": "F:/xlang-validation/private-array-iteration-20261204/isolated-cache-only-repeat.log",
+      "sha256": "bb4967b52fa3e364026e971b22814cb1988f957373568b4d95a2d27b4b2506a1"
+    },
+    {
+      "path": "F:/xlang-validation/private-array-iteration-20261204/isolated-optimized.log",
+      "sha256": "29485e91b9a412797228b8e7209f0e97308de6ed07a79a9d46b62b5572e99b3c"
+    },
+    {
+      "path": "F:/xlang-validation/private-array-iteration-20261204/isolated-optimized-repeat.log",
+      "sha256": "d97dd0582b39bd7a9724d7f606a2be50416e2820571aa1c1ba98f321f3007c62"
+    },
+    {
+      "path": "F:/xlang-validation/private-array-iteration-20261204/baseline-aot-static.log",
+      "sha256": "0b0dcccab8ed61d78a176f19116c617e417918aa00119395b21e5b90a4e5c229"
+    },
+    {
+      "path": "F:/xlang-validation/private-array-iteration-20261204/candidate-aot-static.log",
+      "sha256": "bb7105ba381ae02e154e21d1d93e75583bd90ab4e9efa43a45083372862051ff"
+    },
+    {
+      "path": "F:/xlang-validation/private-array-iteration-20261204/baseline-aot-dynamic.log",
+      "sha256": "6cda2ef400a2b24f38467919b3ee3af908a670688e6b1082350bb2e68ec7bc5e"
+    },
+    {
+      "path": "F:/xlang-validation/private-array-iteration-20261204/candidate-aot-dynamic.log",
+      "sha256": "2f627a7ba8aaa46bfe39d2d6fb22a23d2a1ff2908b3c979e0460eabdbbfc7d2f"
+    },
+    {
+      "path": "F:/xlang-validation/private-array-iteration-20261204/scope-aot-run.log",
+      "sha256": "195fd5ac8a00398f70577df87dcac180b242c54c07304c318e1d9cd1ae1e0499"
+    },
+    {
+      "path": "F:/xlang-validation/private-array-iteration-20261204/final-scope-jit.log",
+      "sha256": "503c140e2745434bdb2638649b9fd6559089942efc89d327d41e5ad31d8e54dd"
+    },
+    {
+      "path": "F:/xlang-validation/private-array-iteration-20261204/resident-deferred-run.log",
+      "sha256": "56a920b443e18ea4fbf7b8db3e56d2794756ef8c6af318f62b0bff69b55448b7"
+    },
+    {
+      "path": "F:/xlang-validation/private-array-iteration-20261204/final-module.c",
+      "sha256": "4ee2e287c434f8b1e50ffe2676cedd962d3a094d99e382306eb3e15192739f57"
+    }
+  ]
+}

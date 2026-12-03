@@ -159,6 +159,41 @@ func readEmptyArray() as int
  return count
 end
 
+func readRepublishedArray() as int
+ int sum=0
+ for pass in range(6)
+  array<int> values=[pass,2,3,5]
+  for i,value in values
+   if i==1 then
+    continue
+   end
+   sum+=value
+   if i==2 then
+    break
+   end
+  end
+ end
+ return sum
+end
+
+func readArrayAcrossCatches() as int
+ array<int> values=[2,3,5]
+ int sum=0
+ for pass in range(3)
+  try
+   for value in values
+    sum+=value
+    if value==3 then
+     throw "leave the array iteration"
+    end
+   end
+  catch e
+   sum+=1
+  end
+ end
+ return sum
+end
+
 func explicitStep(int step) as int
  int sum=0
  for i in range(7,0,step)
@@ -215,6 +250,8 @@ func main(...) as int
  assert readPrivateArray()==10
  assert readGrowingArray()==10
  assert readEmptyArray()==0
+ assert readRepublishedArray()==33
+ assert readArrayAcrossCatches()==18
  assert explicitStep(-2)==16
  bool zeroStepRejected=false
  try
