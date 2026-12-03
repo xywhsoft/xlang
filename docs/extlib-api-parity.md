@@ -153,3 +153,19 @@ C 接口之外继续按同版本公开 C++ 头文件核对状态分类、自定�
 
 候选包已为 68 个公开 C 函数提供对应入口或由对象生命周期调用。
 公开 C++ 接口仍需逐项映射，包括文件与环境对象、独立表、C++ 日志器构建及比较器的优化方法。
+
+### LevelDB 2.4.0 候选包
+
+| 上游 C++ 接口 | xlang 调用 |
+| --- | --- |
+| `Status` 分类与构造、`ToString` | `Status`、`makeStatus()`、带长度的 `detail` |
+| `Env` 的顺序读取、随机读取、创建和追加文件 | `SequentialFile`、`RandomAccessFile`、`WritableFile` |
+| `Env::GetFileSize`、`DumpFile` | `fileSize()`、`dumpFile()` |
+| `TableBuilder`、`ChangeOptions`、`Add`、`Flush`、`Finish`、`Abandon` | `TableBuilder` 的对应方法 |
+| `Table::Open`、`NewIterator`、`ApproximateOffsetOf` | `Table`、`TableIterator`、`approximateOffsetOf()` |
+
+构建器检查键顺序并保留上一个键的副本。迭代器持有表，表持有随机访问文件，
+读取键值时复制为独立结果。顺序和随机文件读取按长度返回字节并区分失败与 EOF。
+Windows 的 C++ 模块使用与锁定 LevelDB 二进制匹配的 UCRT。
+环境的目录与锁接口、自定义 C++ 比较器和过滤器等能力仍需补齐。
+[LevelDB 1.23 TableBuilder 实现](https://github.com/google/leveldb/blob/1.23/table/table_builder.cc)

@@ -1,4 +1,4 @@
-"""Stage leveldb or rocksdb from a matching native C API SDK and library."""
+"""Stage LevelDB or RocksDB from a matching SDK and native library."""
 
 import argparse
 import hashlib
@@ -10,6 +10,10 @@ import subprocess
 
 
 BINDING = Path(__file__).resolve().parents[1] / 'lib/bindings/kv_native'
+LEVELDB_CXX_HEADERS = (
+    'cache.h', 'comparator.h', 'db.h', 'dumpfile.h', 'env.h', 'export.h', 'filter_policy.h',
+    'iterator.h', 'options.h', 'slice.h', 'status.h', 'table.h', 'table_builder.h', 'write_batch.h',
+)
 
 
 def main():
@@ -30,6 +34,7 @@ def main():
     leveldb = args.engine == 'leveldb'
     platform_name = 'win_x64' if windows else 'linux_x64'
     bridge = f'xlang_{args.engine}.dll' if windows else f'libxlang_{args.engine}.so'
+    sst = 'xlang_leveldb_sst.dll' if windows else 'libxlang_leveldb_sst.so'
     destination = args.package_root.resolve() / args.engine
     if destination.exists():
         parser.error(f'Use a fresh package root: {destination} already exists')
@@ -38,11 +43,12 @@ def main():
     headers = args.headers.resolve(strict=True)
     public_headers = [headers / args.engine / 'c.h']
     if leveldb:
-        public_headers.append(headers / 'leveldb/export.h')
+        public_headers.extend(headers / 'leveldb' / name for name in LEVELDB_CXX_HEADERS)
     for required in [*native_files, *public_headers, args.license, *args.notice]:
         if not required.is_file():
             parser.error(f'Missing SDK file: {required}')
-    if len({bridge, *(path.name for path in native_files)}) != len(native_files) + 1:
+    bridge_names = {bridge, sst} if leveldb else {bridge}
+    if len({*bridge_names, *(path.name for path in native_files)}) != len(native_files) + len(bridge_names):
         parser.error('Duplicate runtime file name')
 
     native = destination / 'native'
@@ -60,6 +66,17 @@ def main():
     subprocess.run(['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-shared',
                     *options, '-isystem', str(headers), *map(str, native_sources),
                     str(native / library.name), '-o', str(native / bridge)], check=True)
+    if leveldb:
+        cxx_flags = (['-DXL_LEVELDB_SST_BUILD', '-mcrtdll=ucrt'] if windows else options)
+        cxx_link = [str(native / library.name)]
+        if windows:
+            for runtime in ('libstdc++-6.dll', 'libgcc_s_seh-1.dll'):
+                if not (native / runtime).is_file():
+                    parser.error(f'Missing matched LevelDB C++ runtime: {runtime}')
+                cxx_link.append(str(native / runtime))
+        subprocess.run(['g++', '-std=c++11', '-O2', '-Wall', '-Wextra', '-Werror', '-shared',
+                        *cxx_flags, '-isystem', str(headers), str(BINDING / 'native/leveldb_sst.cc'),
+                        *cxx_link, '-o', str(native / sst)], check=True)
 
     files = {'src/database.xl.in': 'src/database.xl', 'examples/basic.xl.in': 'examples/basic.xl',
              'test/boundaries.xl.in': 'test/boundaries.xl', 'README.md': 'README.md',
@@ -68,11 +85,13 @@ def main():
     if leveldb:
         files.update({name: name for name in ('src/leveldb_advanced.xl', 'src/leveldb_admin.xl',
                                                'src/leveldb_dependencies.xl', 'include/leveldb_dependencies_abi.h',
+                                               'src/leveldb_sst.xl', 'include/leveldb_sst_abi.h',
                                                'include/leveldb_advanced_abi.h', 'include/leveldb_admin_abi.h',
                                                'examples/snapshot.xl', 'test/leveldb_resources.xl',
                                                'examples/maintenance.xl', 'test/leveldb_admin.xl',
                                                'examples/dependencies.xl', 'test/leveldb_providers.xl',
-                                               'test/leveldb_providers.h', 'test/leveldb_providers.cc')})
+                                               'test/leveldb_providers.h', 'test/leveldb_providers.cc',
+                                               'examples/table.xl', 'test/leveldb_sst.xl')})
         methods = (BINDING / 'src/leveldb_methods.xl.in').read_text(encoding='utf-8').rstrip()
     for template, staged in files.items():
         path = destination / staged
@@ -104,9 +123,11 @@ def main():
     if leveldb:
         sources.extend(('src/leveldb_advanced.xl', 'src/leveldb_admin.xl', 'src/leveldb_dependencies.xl'))
         tests.extend(('test/leveldb_resources.xl', 'test/leveldb_admin.xl', 'test/leveldb_providers.xl'))
-        links.append(f'native/{library.name}')
+        sources.append('src/leveldb_sst.xl')
+        tests.append('test/leveldb_sst.xl')
+        links.extend((f'native/{library.name}', f'native/{sst}'))
     manifest = {
-        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.3.0' if leveldb else '2.0.0',
+        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.4.0' if leveldb else '2.0.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': sources,
                      'includeDirs': ['include'], 'xrtModules': []},

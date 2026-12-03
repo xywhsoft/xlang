@@ -85,3 +85,36 @@ the database and prints `leveldb dependencies ok`. Use
 `tools/check_leveldb_providers.py --cli <xl> --package-root <packages> --sdk-headers <1.23/include>`
 to build the matched C++ test provider and verify callback delivery and final
 release in JIT and standalone AOT.
+
+## Standalone tables and files
+
+The LevelDB stage command accepts the matching SDK include directory with its
+public C and C++ headers. A separate C++ module links to the same LevelDB
+library. The pinned Windows build compiles this module for UCRT.
+
+- `WritableFile(path, append=false)` opens a new or appendable file. Use its
+  `append`, `flush`, `sync`, and `close` methods to inspect native status.
+  `SequentialFile.read` and `RandomAccessFile.read` return a status and optional
+  bytes. A successful read at EOF returns empty bytes. Sequential files also
+  support `skip`.
+- Use `tableOptions()` to initialize the native default table settings.
+  `TableBuilder(file, options?)` writes entries in ascending binary key order.
+  `add` rejects duplicate or out-of-order keys before writing. Inspect
+  `numEntries`, `fileSize`, and `status` during a build. Use `finish` before
+  closing the file, or `abandon` if discarding the result. Closing the builder
+  while active implicitly abandons it. Decreasing the restart interval flushes
+  the current block before the new setting takes effect.
+- `Table(file, size, options?)` opens a standalone table through a
+  `RandomAccessFile`. Use `fileSize(path)` to obtain the byte extent.
+  `Table.iterator` supports checksum verification and cache population.
+  An iterator pins its table, which pins the underlying file. Returned keys
+  and values are independent copies. Use `approximateOffsetOf` for byte
+  estimates and `dumpFile(path, destination)` for LevelDB's textual dump.
+- `Status.code` provides the native category and `detail` preserves the exact
+  bytes of the native status string, including embedded NULs. Constructor
+  failures raise `RuntimeError`. `makeStatus` creates a native status snapshot
+  with the corresponding LevelDB constructor.
+
+Run `xl run examples/table.xl` with `XLANG_KV_PATH` set to a fresh
+directory to write a table and read it back. The example prints
+`leveldb table ok`. It creates files only inside that directory.

@@ -1,0 +1,452 @@
+export extern "XlLevelTableOptions" struct TableOptions @header("leveldb_sst_abi.h")
+    c_size block_size
+    c_size cache_bytes
+    c_int restart_interval
+    c_int compression
+    c_int paranoid_checks
+    c_int bloom_bits
+end
+
+export extern "xl_leveldb_sst_options" @header("leveldb_sst_abi.h") @no_raise func tableOptions() as TableOptions
+
+extern "xl_leveldb_status_code" @header("leveldb_sst_abi.h") @no_raise func _cppStatusCode(point status) as c_int
+extern "xl_leveldb_status_text" @header("leveldb_sst_abi.h") @no_raise func _cppStatusText(point status) as string
+extern "xl_leveldb_status_bytes" @header("leveldb_sst_abi.h") @no_raise @c_outputs(1,2) func _cppStatusBytes(point status) as (point,c_size)
+extern "xl_leveldb_status_dispose" @header("leveldb_sst_abi.h") @no_raise func _cppStatusDrop(point status)
+extern "xl_leveldb_status_make" @header("leveldb_sst_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_span(2,"const char*","size_t") func _cppStatusMake(c_int code, bytes first, bytes second) as point
+extern "xl_leveldb_sst_free" @header("leveldb_sst_abi.h") @no_raise func _sstFree(point data)
+
+extern "xl_leveldb_sst_sequential" @header("leveldb_sst_abi.h") @no_raise @c_outputs(1,2) func _sequentialOpen(string path) as (point,point)
+extern "xl_leveldb_sst_random" @header("leveldb_sst_abi.h") @no_raise @c_outputs(1,2) func _randomOpen(string path) as (point,point)
+extern "xl_leveldb_sst_writable" @header("leveldb_sst_abi.h") @no_raise @c_outputs(2,3) func _writableOpen(string path, c_int append) as (point,point)
+extern "xl_leveldb_sst_sequential_drop" @header("leveldb_sst_abi.h") @no_raise func _sequentialDrop(point file)
+extern "xl_leveldb_sst_random_drop" @header("leveldb_sst_abi.h") @no_raise func _randomDrop(point file)
+extern "xl_leveldb_sst_writable_drop" @header("leveldb_sst_abi.h") @no_raise func _writableDrop(point file)
+extern "xl_leveldb_sst_sequential_read" @header("leveldb_sst_abi.h") @no_raise @c_outputs(2,3,4) func _sequentialRead(point file, c_size wanted) as (point,c_size,point)
+extern "xl_leveldb_sst_random_read" @header("leveldb_sst_abi.h") @no_raise @c_outputs(3,4,5) func _randomRead(point file, uint64 offset, c_size wanted) as (point,c_size,point)
+extern "xl_leveldb_sst_sequential_skip" @header("leveldb_sst_abi.h") @no_raise func _sequentialSkip(point file, uint64 wanted) as point
+extern "xl_leveldb_sst_writable_append" @header("leveldb_sst_abi.h") @no_raise @c_span(1,"const char*","size_t") func _writableAppend(point file, bytes data) as point
+extern "xl_leveldb_sst_writable_flush" @header("leveldb_sst_abi.h") @no_raise func _writableFlush(point file) as point
+extern "xl_leveldb_sst_writable_sync" @header("leveldb_sst_abi.h") @no_raise func _writableSync(point file) as point
+extern "xl_leveldb_sst_writable_close" @header("leveldb_sst_abi.h") @no_raise func _writableClose(point file) as point
+extern "xl_leveldb_sst_file_size" @header("leveldb_sst_abi.h") @no_raise @c_outputs(1,2) func _sstFileSize(string path) as (uint64,point)
+extern "xl_leveldb_sst_dump" @header("leveldb_sst_abi.h") @no_raise func _sstDump(string path, point file) as point
+
+extern "xl_leveldb_sst_builder" @header("leveldb_sst_abi.h") @no_raise @c_outputs(2,3) func _builderOpen(point file, TableOptions options) as (point,point)
+extern "xl_leveldb_sst_builder_drop" @header("leveldb_sst_abi.h") @no_raise func _builderDrop(point builder)
+extern "xl_leveldb_sst_builder_add" @header("leveldb_sst_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_span(2,"const char*","size_t") func _builderAdd(point builder, bytes key, bytes value) as point
+extern "xl_leveldb_sst_builder_options" @header("leveldb_sst_abi.h") @no_raise func _builderOptions(point builder, TableOptions options) as point
+extern "xl_leveldb_sst_builder_flush" @header("leveldb_sst_abi.h") @no_raise func _builderFlush(point builder) as point
+extern "xl_leveldb_sst_builder_finish" @header("leveldb_sst_abi.h") @no_raise func _builderFinish(point builder) as point
+extern "xl_leveldb_sst_builder_abandon" @header("leveldb_sst_abi.h") @no_raise func _builderAbandon(point builder)
+extern "xl_leveldb_sst_builder_status" @header("leveldb_sst_abi.h") @no_raise func _builderStatus(point builder) as point
+extern "xl_leveldb_sst_builder_entries" @header("leveldb_sst_abi.h") @no_raise func _builderEntries(point builder) as uint64
+extern "xl_leveldb_sst_builder_size" @header("leveldb_sst_abi.h") @no_raise func _builderSize(point builder) as uint64
+
+extern "xl_leveldb_sst_table" @header("leveldb_sst_abi.h") @no_raise @c_outputs(3,4) func _tableOpen(point file, uint64 size, TableOptions options) as (point,point)
+extern "xl_leveldb_sst_table_drop" @header("leveldb_sst_abi.h") @no_raise func _tableDrop(point table)
+extern "xl_leveldb_sst_table_offset" @header("leveldb_sst_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_outputs(3,4) func _tableOffset(point table, bytes key) as (uint64,point)
+extern "xl_leveldb_sst_iterator" @header("leveldb_sst_abi.h") @no_raise @c_outputs(3,4) func _tableIterator(point table, c_int verify, c_int fillCache) as (point,point)
+extern "xl_leveldb_sst_iterator_drop" @header("leveldb_sst_abi.h") @no_raise func _tableIterDrop(point iterator)
+extern "xl_leveldb_sst_iterator_valid" @header("leveldb_sst_abi.h") @no_raise func _tableIterValid(point iterator) as c_int
+extern "xl_leveldb_sst_iterator_first" @header("leveldb_sst_abi.h") @no_raise func _tableIterFirst(point iterator) as point
+extern "xl_leveldb_sst_iterator_last" @header("leveldb_sst_abi.h") @no_raise func _tableIterLast(point iterator) as point
+extern "xl_leveldb_sst_iterator_seek" @header("leveldb_sst_abi.h") @no_raise @c_span(1,"const char*","size_t") func _tableIterSeek(point iterator, bytes key) as point
+extern "xl_leveldb_sst_iterator_next" @header("leveldb_sst_abi.h") @no_raise func _tableIterNext(point iterator) as point
+extern "xl_leveldb_sst_iterator_prev" @header("leveldb_sst_abi.h") @no_raise func _tableIterPrev(point iterator) as point
+extern "xl_leveldb_sst_iterator_key" @header("leveldb_sst_abi.h") @no_raise @c_outputs(1,2) func _tableIterKey(point iterator) as (point,c_size)
+extern "xl_leveldb_sst_iterator_value" @header("leveldb_sst_abi.h") @no_raise @c_outputs(1,2) func _tableIterValue(point iterator) as (point,c_size)
+extern "xl_leveldb_sst_iterator_status" @header("leveldb_sst_abi.h") @no_raise func _tableIterStatus(point iterator) as point
+
+export const c_int STATUS_OK = 0
+export const c_int STATUS_NOT_FOUND = 1
+export const c_int STATUS_CORRUPTION = 2
+export const c_int STATUS_NOT_SUPPORTED = 3
+export const c_int STATUS_INVALID_ARGUMENT = 4
+export const c_int STATUS_IO_ERROR = 5
+export const c_int STATUS_OUT_OF_MEMORY = 6
+export const c_int STATUS_NATIVE_FAILURE = 7
+
+export class Status
+    c_int code
+    bytes detail
+
+    create(c_int code, bytes detail)
+        self.code = code
+        self.detail = detail
+    end
+
+    func ok() as bool
+        return self.code == STATUS_OK
+    end
+
+    func isNotFound() as bool
+        return self.code == STATUS_NOT_FOUND
+    end
+
+    func isCorruption() as bool
+        return self.code == STATUS_CORRUPTION
+    end
+
+    func isNotSupported() as bool
+        return self.code == STATUS_NOT_SUPPORTED
+    end
+
+    func isInvalidArgument() as bool
+        return self.code == STATUS_INVALID_ARGUMENT
+    end
+
+    func isIOError() as bool
+        return self.code == STATUS_IO_ERROR
+    end
+end
+
+func _cppThrow(point status)
+    if status == null then return end
+    try
+        throw RuntimeError _cppStatusText(status)
+    finally
+        _cppStatusDrop(status)
+    end
+end
+
+func _ownedSstBytes(point data, c_size length) as cbytes
+    if data == null then throw RuntimeError "Unable to allocate LevelDB bytes" end
+    return cbytes.take(data, int(length), _sstFree)
+end
+
+func _cppStatus(point status) as Status
+    if status == null then return Status(STATUS_OK, b"OK") end
+    c_int category = _cppStatusCode(status)
+    bytes detail = b""
+    try
+        auto data, length = _cppStatusBytes(status)
+        detail = _ownedSstBytes(data, length)
+    finally
+        _cppStatusDrop(status)
+    end
+    return Status(category, detail)
+end
+
+export func makeStatus(c_int code, bytes first = b"", bytes second = b"") as Status
+    if code < STATUS_OK or code > STATUS_IO_ERROR then throw ValueError "Invalid LevelDB status category" end
+    return _cppStatus(_cppStatusMake(code, first, second))
+end
+
+func _sstReadResult(point data, c_size length, point error) as (Status,bytes?)
+    if error != null then return _cppStatus(error), null end
+    cbytes value = _ownedSstBytes(data, length)
+    return _cppStatus(null), value
+end
+
+export class SequentialFile
+    private point handle = null
+
+    create(string path)
+        _checkPath(path)
+        auto file, error = _sequentialOpen(path)
+        _cppThrow(error)
+        try
+            self.handle = file
+        catch error
+            _sequentialDrop(file)
+            throw
+        end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        point file = self.handle
+        self.handle = null
+        _sequentialDrop(file)
+    end
+
+    private func checkedHandle() as point
+        point file = self.handle
+        if file == null then throw RuntimeError "LevelDB sequential file is closed" end
+        return file
+    end
+
+    func read(c_size wanted) as (Status,bytes?)
+        auto data, length, error = _sequentialRead(self.checkedHandle(), wanted)
+        return _sstReadResult(data, length, error)
+    end
+
+    func skip(uint64 wanted) as Status
+        return _cppStatus(_sequentialSkip(self.checkedHandle(), wanted))
+    end
+end
+
+export class RandomAccessFile
+    private point handle = null
+
+    create(string path)
+        _checkPath(path)
+        auto file, error = _randomOpen(path)
+        _cppThrow(error)
+        try
+            self.handle = file
+        catch error
+            _randomDrop(file)
+            throw
+        end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        point file = self.handle
+        self.handle = null
+        _randomDrop(file)
+    end
+
+    func nativeHandle() as point
+        point file = self.handle
+        if file == null then throw RuntimeError "LevelDB random-access file is closed" end
+        return file
+    end
+
+    func read(uint64 offset, c_size wanted) as (Status,bytes?)
+        auto data, length, error = _randomRead(self.nativeHandle(), offset, wanted)
+        return _sstReadResult(data, length, error)
+    end
+end
+
+export class WritableFile
+    private point handle = null
+
+    create(string path, bool append = false)
+        _checkPath(path)
+        auto file, error = _writableOpen(path, c_int(append))
+        _cppThrow(error)
+        try
+            self.handle = file
+        catch error
+            _writableDrop(file)
+            throw
+        end
+    end
+
+    destroy()
+        _writableDrop(self.handle)
+    end
+
+    func nativeHandle() as point
+        return self.handle
+    end
+
+    func append(bytes data) as Status
+        return _cppStatus(_writableAppend(self.nativeHandle(), data))
+    end
+
+    func flush() as Status
+        return _cppStatus(_writableFlush(self.nativeHandle()))
+    end
+
+    func sync() as Status
+        return _cppStatus(_writableSync(self.nativeHandle()))
+    end
+
+    func close() as Status
+        return _cppStatus(_writableClose(self.nativeHandle()))
+    end
+end
+
+export func fileSize(string path) as uint64
+    _checkPath(path)
+    auto size, error = _sstFileSize(path)
+    _cppThrow(error)
+    return size
+end
+
+export func dumpFile(string path, WritableFile destination) as Status
+    _checkPath(path)
+    return _cppStatus(_sstDump(path, destination.nativeHandle()))
+end
+
+export class TableBuilder
+    private point handle = null
+
+    create(WritableFile file, TableOptions? options = null)
+        auto builder, error = _builderOpen(file.nativeHandle(), options ?? tableOptions())
+        _cppThrow(error)
+        try
+            self.handle = builder
+        catch error
+            _builderDrop(builder)
+            throw
+        end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        point builder = self.handle
+        self.handle = null
+        _builderDrop(builder)
+    end
+
+    private func checkedHandle() as point
+        point builder = self.handle
+        if builder == null then throw RuntimeError "LevelDB table builder is closed" end
+        return builder
+    end
+
+    func add(bytes key, bytes value) as Status
+        return _cppStatus(_builderAdd(self.checkedHandle(), key, value))
+    end
+
+    func changeOptions(TableOptions options) as Status
+        return _cppStatus(_builderOptions(self.checkedHandle(), options))
+    end
+
+    func flush() as Status
+        return _cppStatus(_builderFlush(self.checkedHandle()))
+    end
+
+    func finish() as Status
+        return _cppStatus(_builderFinish(self.checkedHandle()))
+    end
+
+    func abandon()
+        _builderAbandon(self.checkedHandle())
+    end
+
+    func status() as Status
+        return _cppStatus(_builderStatus(self.checkedHandle()))
+    end
+
+    func numEntries() as uint64
+        return _builderEntries(self.checkedHandle())
+    end
+
+    func fileSize() as uint64
+        return _builderSize(self.checkedHandle())
+    end
+end
+
+export class Table
+    private point handle = null
+
+    create(RandomAccessFile file, uint64 size, TableOptions? options = null)
+        auto table, error = _tableOpen(file.nativeHandle(), size, options ?? tableOptions())
+        _cppThrow(error)
+        try
+            self.handle = table
+        catch error
+            _tableDrop(table)
+            throw
+        end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        point table = self.handle
+        self.handle = null
+        _tableDrop(table)
+    end
+
+    func nativeHandle() as point
+        point table = self.handle
+        if table == null then throw RuntimeError "LevelDB table is closed" end
+        return table
+    end
+
+    func approximateOffsetOf(bytes key) as uint64
+        auto offset, error = _tableOffset(self.nativeHandle(), key)
+        _cppThrow(error)
+        return offset
+    end
+
+    func iterator(bool verifyChecksums = false, bool fillCache = true) as TableIterator
+        return TableIterator(self, verifyChecksums, fillCache)
+    end
+end
+
+export class TableIterator
+    private point handle = null
+
+    create(Table table, bool verifyChecksums = false, bool fillCache = true)
+        auto iterator, error = _tableIterator(table.nativeHandle(), c_int(verifyChecksums), c_int(fillCache))
+        _cppThrow(error)
+        try
+            self.handle = iterator
+        catch error
+            _tableIterDrop(iterator)
+            throw
+        end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        point iterator = self.handle
+        self.handle = null
+        _tableIterDrop(iterator)
+    end
+
+    private func checkedHandle() as point
+        point iterator = self.handle
+        if iterator == null then throw RuntimeError "LevelDB table iterator is closed" end
+        return iterator
+    end
+
+    private func positionedHandle() as point
+        point iterator = self.checkedHandle()
+        if _tableIterValid(iterator) == 0 then
+            _cppThrow(_tableIterStatus(iterator))
+            throw RuntimeError "LevelDB table iterator is not positioned"
+        end
+        return iterator
+    end
+
+    func valid() as bool
+        return _tableIterValid(self.checkedHandle()) != 0
+    end
+
+    func first()
+        _cppThrow(_tableIterFirst(self.checkedHandle()))
+    end
+
+    func last()
+        _cppThrow(_tableIterLast(self.checkedHandle()))
+    end
+
+    func seek(bytes key)
+        _cppThrow(_tableIterSeek(self.checkedHandle(), key))
+    end
+
+    func next()
+        _cppThrow(_tableIterNext(self.positionedHandle()))
+    end
+
+    func previous()
+        _cppThrow(_tableIterPrev(self.positionedHandle()))
+    end
+
+    func key() as cbytes
+        auto data, length = _tableIterKey(self.positionedHandle())
+        return _ownedSstBytes(data, length)
+    end
+
+    func value() as cbytes
+        auto data, length = _tableIterValue(self.positionedHandle())
+        return _ownedSstBytes(data, length)
+    end
+
+    func status() as Status
+        return _cppStatus(_tableIterStatus(self.checkedHandle()))
+    end
+end

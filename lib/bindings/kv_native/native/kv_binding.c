@@ -5,9 +5,7 @@
 #include <stdatomic.h>
 #include <string.h>
 #endif
-#ifdef _WIN32
-#include <windows.h>
-#endif
+#include "kv_windows_text.h"
 
 #if defined(XL_KV_ROCKSDB)
 #include <rocksdb/c.h>
@@ -46,33 +44,6 @@ typedef struct {
     char *error;
 } XlKvResult;
 
-#ifdef _WIN32
-static char *convert_text(const char *text, UINT input_code_page, UINT output_code_page)
-{
-    int wide_length = MultiByteToWideChar(input_code_page, MB_ERR_INVALID_CHARS, text, -1, NULL, 0);
-    if (!wide_length) return NULL;
-    WCHAR *wide = malloc((size_t)wide_length * sizeof(*wide));
-    if (!wide) return NULL;
-    char *result = NULL;
-    if (MultiByteToWideChar(input_code_page, MB_ERR_INVALID_CHARS, text, -1, wide, wide_length)) {
-        BOOL substituted = FALSE;
-        BOOL *used_default = output_code_page == CP_UTF8 ? NULL : &substituted;
-        DWORD flags = output_code_page == CP_UTF8 ? WC_ERR_INVALID_CHARS : WC_NO_BEST_FIT_CHARS;
-        int result_length = WideCharToMultiByte(output_code_page, flags, wide, -1, NULL, 0, NULL, used_default);
-        if (result_length && !substituted) {
-            result = malloc((size_t)result_length);
-            if (result && (!WideCharToMultiByte(output_code_page, flags, wide, -1, result, result_length,
-                                                 NULL, used_default) || substituted)) {
-                free(result);
-                result = NULL;
-            }
-        }
-    }
-    free(wide);
-    return result;
-}
-#endif
-
 typedef struct {
     const char *text;
 #ifdef _WIN32
@@ -85,7 +56,7 @@ static XlKvPath prepare_path(const char *path, XlKvStatus *status)
 {
     XlKvPath result = {.text = path};
 #ifdef _WIN32
-    result.code_page = AreFileApisANSI() ? GetACP() : GetOEMCP();
+    result.code_page = file_code_page();
     if (result.code_page != CP_UTF8) {
         result.local_path = convert_text(path, CP_UTF8, result.code_page);
         result.text = result.local_path;
@@ -430,7 +401,7 @@ void *XL_KV(environment_test_directory)(void *environment)
     char *directory = xl_level_environment_directory(environment);
 #ifdef _WIN32
     if (!directory) return NULL;
-    UINT code_page = AreFileApisANSI() ? GetACP() : GetOEMCP();
+    UINT code_page = file_code_page();
     char *utf8 = convert_text(directory, code_page, CP_UTF8);
     leveldb_free(directory);
     return utf8;

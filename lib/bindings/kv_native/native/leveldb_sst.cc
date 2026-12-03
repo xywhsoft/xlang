@@ -1,0 +1,671 @@
+#include "../include/leveldb_sst_abi.h"
+#include "kv_windows_text.h"
+
+#include <leveldb/cache.h>
+#include <leveldb/comparator.h>
+#include <leveldb/dumpfile.h>
+#include <leveldb/env.h>
+#include <leveldb/filter_policy.h>
+#include <leveldb/table.h>
+#include <leveldb/table_builder.h>
+
+#include <algorithm>
+#include <atomic>
+#include <cstdlib>
+#include <cstring>
+#include <memory>
+#include <new>
+#include <string>
+#include <utility>
+
+namespace {
+using leveldb::Slice;
+using leveldb::Status;
+
+enum { ok = 0, not_found, corruption, not_supported, invalid_argument, io_error, no_memory, native_failure };
+
+struct Failure {
+    int code;
+    std::string message;
+};
+
+Failure out_of_memory{no_memory, {}};
+Failure unexpected{native_failure, {}};
+
+int classify(const Status& status)
+{
+    if (status.IsNotFound()) return not_found;
+    if (status.IsCorruption()) return corruption;
+    if (status.IsNotSupportedError()) return not_supported;
+    if (status.IsInvalidArgument()) return invalid_argument;
+    if (status.IsIOError()) return io_error;
+    return native_failure;
+}
+
+template <typename Operation>
+void *capture(Operation operation) noexcept
+{
+    try {
+        const Status status = operation();
+        if (status.ok()) return nullptr;
+        return new Failure{classify(status), status.ToString()};
+    } catch (const std::bad_alloc&) {
+        return &out_of_memory;
+    } catch (...) {
+        return &unexpected;
+    }
+}
+
+template <typename Operation>
+void *capture_action(Operation operation) noexcept
+{
+    return capture([&] {
+        operation();
+        return Status::OK();
+    });
+}
+
+Slice status_text(const Failure *status)
+{
+    if (!status) return Slice("OK");
+    if (status == &out_of_memory) return Slice("Unable to allocate a LevelDB resource");
+    if (status == &unexpected) return Slice("Unexpected LevelDB native failure");
+    return Slice(status->message);
+}
+
+Slice counted(const char *data, size_t size)
+{
+    return Slice(data ? data : "", size);
+}
+
+void *copy_bytes(Slice value)
+{
+    void *result = std::malloc(value.empty() ? 1 : value.size());
+    if (result && !value.empty()) std::memcpy(result, value.data(), value.size());
+    return result;
+}
+
+template <typename Use>
+Status with_path(const char *path, Use use)
+{
+#ifdef _WIN32
+    const UINT encoding = file_code_page();
+    if (encoding != CP_UTF8) {
+        std::unique_ptr<char, decltype(&std::free)> local(convert_text(path, CP_UTF8, encoding), std::free);
+        if (!local) return Status::InvalidArgument("Path cannot be represented in the Windows file code page");
+        return use(local.get());
+    }
+#endif
+    return use(path);
+}
+
+#ifdef _WIN32
+class DumpPath final : public leveldb::EnvWrapper {
+public:
+    explicit DumpPath(const char *path) : EnvWrapper(leveldb::Env::Default()), path_(path) {}
+
+    Status NewSequentialFile(const std::string&, leveldb::SequentialFile **file) override
+    {
+        return target()->NewSequentialFile(path_, file);
+    }
+
+    Status NewRandomAccessFile(const std::string&, leveldb::RandomAccessFile **file) override
+    {
+        return target()->NewRandomAccessFile(path_, file);
+    }
+
+    Status GetFileSize(const std::string&, uint64_t *size) override
+    {
+        return target()->GetFileSize(path_, size);
+    }
+
+private:
+    std::string path_;
+};
+#endif
+
+template <typename T>
+void retain(T *object)
+{
+    object->references.fetch_add(1, std::memory_order_relaxed);
+}
+
+template <typename T>
+void release(T *object)
+{
+    if (object && object->references.fetch_sub(1, std::memory_order_acq_rel) == 1)
+        delete object;
+}
+
+struct RandomFile {
+    std::atomic<size_t> references{1};
+    std::unique_ptr<leveldb::RandomAccessFile> file;
+};
+
+struct WritableFile {
+    std::atomic<size_t> references{1};
+    std::unique_ptr<leveldb::WritableFile> file;
+    bool building = false;
+};
+
+template <typename Operation>
+void read_file(size_t wanted, void **data, size_t *length, void **error, Operation read)
+{
+    *data = nullptr;
+    *length = 0;
+    *error = capture([&] {
+        std::unique_ptr<char, decltype(&std::free)> scratch(
+            static_cast<char *>(std::malloc(wanted ? wanted : 1)), std::free);
+        if (!scratch) throw std::bad_alloc();
+        Slice result;
+        Status status = read(&result, scratch.get());
+        if (!status.ok()) return status;
+        if (result.size() > wanted) return Status::Corruption("File returned more bytes than requested");
+        if (!result.empty() && result.data() != scratch.get())
+            std::memcpy(scratch.get(), result.data(), result.size());
+        *length = result.size();
+        *data = scratch.release();
+        return Status::OK();
+    });
+}
+
+Status check_writable(const WritableFile *writer)
+{
+    if (writer->building) return Status::InvalidArgument("File is in use by a table builder");
+    if (!writer->file) return Status::InvalidArgument("File is closed");
+    return Status::OK();
+}
+
+Status check_options(const XlLevelTableOptions& options)
+{
+    if (!options.block_size || options.block_size > UINT32_MAX ||
+        options.restart_interval < 1 || options.bloom_bits < 0)
+        return Status::InvalidArgument("Invalid table block or Bloom filter settings");
+    if (options.compression != leveldb::kNoCompression && options.compression != leveldb::kSnappyCompression)
+        return Status::InvalidArgument("Invalid table compression");
+    return Status::OK();
+}
+
+void apply_options(leveldb::Options& destination, const XlLevelTableOptions& source)
+{
+    destination.block_size = source.block_size;
+    destination.block_restart_interval = source.restart_interval;
+    destination.compression = static_cast<leveldb::CompressionType>(source.compression);
+    destination.paranoid_checks = source.paranoid_checks != 0;
+}
+
+struct Configuration {
+    std::unique_ptr<leveldb::Cache> cache;
+    std::unique_ptr<const leveldb::FilterPolicy> filter;
+    leveldb::Options native;
+    XlLevelTableOptions values;
+
+    explicit Configuration(const XlLevelTableOptions& options) : values(options)
+    {
+        if (options.cache_bytes) cache.reset(leveldb::NewLRUCache(options.cache_bytes));
+        if (options.bloom_bits) filter.reset(leveldb::NewBloomFilterPolicy(options.bloom_bits));
+        native.block_cache = cache.get();
+        native.filter_policy = filter.get();
+        apply_options(native, options);
+    }
+};
+
+struct Builder {
+    explicit Builder(const XlLevelTableOptions& options) : config(options) {}
+    Configuration config;
+    std::unique_ptr<leveldb::TableBuilder> native;
+    WritableFile *writer = nullptr;
+    std::string last_key;
+    bool seen_key = false;
+
+    void release_writer()
+    {
+        writer->building = false;
+        release(writer);
+        writer = nullptr;
+    }
+
+    void abandon()
+    {
+        if (writer) {
+            native->Abandon();
+            release_writer();
+        }
+    }
+
+    Status flush()
+    {
+        try {
+            native->Flush();
+            return native->status();
+        } catch (...) {
+            abandon();
+            throw;
+        }
+    }
+
+    ~Builder() { abandon(); }
+};
+
+struct Table {
+    explicit Table(const XlLevelTableOptions& options) : config(options) {}
+    std::atomic<size_t> references{1};
+    Configuration config;
+    std::unique_ptr<leveldb::Table> native;
+    RandomFile *file = nullptr;
+
+    ~Table()
+    {
+        native.reset();
+        release(file);
+    }
+};
+
+struct Iterator {
+    std::unique_ptr<leveldb::Iterator> native;
+    Table *table = nullptr;
+
+    ~Iterator()
+    {
+        native.reset();
+        release(table);
+    }
+};
+}
+
+int xl_leveldb_status_code(void *status)
+{
+    return status ? static_cast<Failure *>(status)->code : ok;
+}
+
+const char *xl_leveldb_status_text(void *status)
+{
+    return status_text(static_cast<Failure *>(status)).data();
+}
+
+void xl_leveldb_status_bytes(void *status, void **data, size_t *size)
+{
+    const Slice text = status_text(static_cast<Failure *>(status));
+    *size = text.size();
+    *data = copy_bytes(text);
+}
+
+void xl_leveldb_status_dispose(void *handle)
+{
+    auto *status = static_cast<Failure *>(handle);
+    if (status != &out_of_memory && status != &unexpected) delete status;
+}
+
+void *xl_leveldb_status_make(int code, const char *first, size_t size1,
+                             const char *second, size_t size2)
+{
+    return capture([&] {
+        const Slice a = counted(first, size1), b = counted(second, size2);
+        switch (code) {
+            case ok: return Status::OK();
+            case not_found: return Status::NotFound(a, b);
+            case corruption: return Status::Corruption(a, b);
+            case not_supported: return Status::NotSupported(a, b);
+            case invalid_argument: return Status::InvalidArgument(a, b);
+            case io_error: return Status::IOError(a, b);
+        }
+        return Status::InvalidArgument("Unknown LevelDB status category");
+    });
+}
+
+void xl_leveldb_sst_free(void *data) { std::free(data); }
+
+void xl_leveldb_sst_sequential(const char *path, void **result, void **error)
+{
+    *result = nullptr;
+    *error = capture([&] {
+        return with_path(path, [&](const char *local) {
+            leveldb::SequentialFile *file = nullptr;
+            Status status = leveldb::Env::Default()->NewSequentialFile(local, &file);
+            if (status.ok()) *result = file;
+            return status;
+        });
+    });
+}
+
+void xl_leveldb_sst_random(const char *path, void **result, void **error)
+{
+    *result = nullptr;
+    *error = capture([&] {
+        return with_path(path, [&](const char *local) {
+            std::unique_ptr<RandomFile> holder(new RandomFile());
+            leveldb::RandomAccessFile *file = nullptr;
+            Status status = leveldb::Env::Default()->NewRandomAccessFile(local, &file);
+            holder->file.reset(file);
+            if (status.ok()) *result = holder.release();
+            return status;
+        });
+    });
+}
+
+void xl_leveldb_sst_writable(const char *path, int append, void **result, void **error)
+{
+    *result = nullptr;
+    *error = capture([&] {
+        return with_path(path, [&](const char *local) {
+            std::unique_ptr<WritableFile> holder(new WritableFile());
+            auto *env = leveldb::Env::Default();
+            leveldb::WritableFile *file = nullptr;
+            Status status = append ? env->NewAppendableFile(local, &file) : env->NewWritableFile(local, &file);
+            holder->file.reset(file);
+            if (status.ok()) *result = holder.release();
+            return status;
+        });
+    });
+}
+
+void xl_leveldb_sst_sequential_drop(void *file) { delete static_cast<leveldb::SequentialFile *>(file); }
+void xl_leveldb_sst_random_drop(void *file) { release(static_cast<RandomFile *>(file)); }
+void xl_leveldb_sst_writable_drop(void *file) { release(static_cast<WritableFile *>(file)); }
+
+void xl_leveldb_sst_sequential_read(void *handle, size_t wanted, void **data, size_t *length, void **error)
+{
+    auto *file = static_cast<leveldb::SequentialFile *>(handle);
+    read_file(wanted, data, length, error, [&](Slice *value, char *scratch) {
+        return file->Read(wanted, value, scratch);
+    });
+}
+
+void xl_leveldb_sst_random_read(void *handle, uint64_t offset, size_t wanted,
+                                void **data, size_t *length, void **error)
+{
+    const auto *file = static_cast<RandomFile *>(handle);
+    read_file(wanted, data, length, error, [&](Slice *value, char *scratch) {
+        return file->file->Read(offset, wanted, value, scratch);
+    });
+}
+
+void *xl_leveldb_sst_sequential_skip(void *file, uint64_t wanted)
+{
+    return capture([&] { return static_cast<leveldb::SequentialFile *>(file)->Skip(wanted); });
+}
+
+void *xl_leveldb_sst_writable_append(void *handle, const char *data, size_t length)
+{
+    return capture([&] {
+        auto *writer = static_cast<WritableFile *>(handle);
+        const Status status = check_writable(writer);
+        return status.ok() ? writer->file->Append(counted(data, length)) : status;
+    });
+}
+
+void *xl_leveldb_sst_writable_flush(void *handle)
+{
+    return capture([&] {
+        auto *writer = static_cast<WritableFile *>(handle);
+        const Status status = check_writable(writer);
+        return status.ok() ? writer->file->Flush() : status;
+    });
+}
+
+void *xl_leveldb_sst_writable_sync(void *handle)
+{
+    return capture([&] {
+        auto *writer = static_cast<WritableFile *>(handle);
+        const Status status = check_writable(writer);
+        return status.ok() ? writer->file->Sync() : status;
+    });
+}
+
+void *xl_leveldb_sst_writable_close(void *handle)
+{
+    return capture([&] {
+        auto *writer = static_cast<WritableFile *>(handle);
+        if (!writer->file) return Status::OK();
+        const Status status = check_writable(writer);
+        if (!status.ok()) return status;
+        auto file = std::move(writer->file);
+        return file->Close();
+    });
+}
+
+void xl_leveldb_sst_file_size(const char *path, uint64_t *size, void **error)
+{
+    *size = 0;
+    *error = capture([&] {
+        return with_path(path, [&](const char *local) {
+            return leveldb::Env::Default()->GetFileSize(local, size);
+        });
+    });
+}
+
+void *xl_leveldb_sst_dump(const char *path, void *handle)
+{
+    return capture([&] {
+        auto *writer = static_cast<WritableFile *>(handle);
+        const Status status = check_writable(writer);
+        if (!status.ok()) return status;
+        return with_path(path, [&](const char *local) {
+#ifdef _WIN32
+            // DumpFile guesses the type using '/' as its only separator.
+            // Use the unmodified native path for I/O, including extended paths.
+            std::string name(path);
+            std::replace(name.begin(), name.end(), '\\', '/');
+            DumpPath env(local);
+            return leveldb::DumpFile(&env, name, writer->file.get());
+#else
+            return leveldb::DumpFile(leveldb::Env::Default(), local, writer->file.get());
+#endif
+        });
+    });
+}
+
+XlLevelTableOptions xl_leveldb_sst_options(void)
+{
+    const leveldb::Options defaults;
+    return {defaults.block_size, 0, defaults.block_restart_interval, defaults.compression, 0, 0};
+}
+
+void xl_leveldb_sst_builder(void *handle, XlLevelTableOptions options, void **result, void **error)
+{
+    *result = nullptr;
+    *error = capture([&] {
+        auto *writer = static_cast<WritableFile *>(handle);
+        Status status = check_writable(writer);
+        if (status.ok()) status = check_options(options);
+        if (!status.ok()) return status;
+        std::unique_ptr<Builder> builder(new Builder(options));
+        builder->native.reset(new leveldb::TableBuilder(builder->config.native, writer->file.get()));
+        builder->writer = writer;
+        writer->building = true;
+        retain(writer);
+        *result = builder.release();
+        return Status::OK();
+    });
+}
+
+void xl_leveldb_sst_builder_drop(void *builder) { delete static_cast<Builder *>(builder); }
+
+void *xl_leveldb_sst_builder_add(void *handle, const char *key, size_t key_size,
+                                 const char *value, size_t value_size)
+{
+    return capture([&] {
+        auto *builder = static_cast<Builder *>(handle);
+        if (!builder->writer) return Status::InvalidArgument("Table builder has ended");
+        // Each entry's three lengths in the table format are 32-bit varints.
+        if (key_size > UINT32_MAX || value_size > UINT32_MAX)
+            return Status::InvalidArgument("Table key or value exceeds the block format");
+        const Slice input = counted(key, key_size);
+        if (builder->seen_key && builder->config.native.comparator->Compare(input, builder->last_key) <= 0)
+            return Status::InvalidArgument("Table keys must be strictly increasing");
+        std::string remember = input.ToString();
+        try {
+            builder->native->Add(input, counted(value, value_size));
+        } catch (...) {
+            builder->abandon();
+            throw;
+        }
+        builder->last_key.swap(remember);
+        builder->seen_key = true;
+        return builder->native->status();
+    });
+}
+
+void *xl_leveldb_sst_builder_options(void *handle, XlLevelTableOptions options)
+{
+    return capture([&] {
+        auto *builder = static_cast<Builder *>(handle);
+        if (!builder->writer) return Status::InvalidArgument("Table builder has ended");
+        Status status = check_options(options);
+        if (!status.ok()) return status;
+        auto& config = builder->config;
+        if (options.bloom_bits != config.values.bloom_bits || options.cache_bytes != config.values.cache_bytes)
+            return Status::InvalidArgument("Cannot replace a table builder's Bloom filter or cache");
+        auto changed = config.native;
+        apply_options(changed, options);
+        if (options.restart_interval < config.values.restart_interval) {
+            // A live BlockBuilder retains the prior restart counter.
+            status = builder->flush();
+            if (!status.ok()) return status;
+        }
+        status = builder->native->ChangeOptions(changed);
+        if (status.ok()) {
+            config.native = changed;
+            config.values = options;
+        }
+        return status;
+    });
+}
+
+void *xl_leveldb_sst_builder_flush(void *handle)
+{
+    return capture([&] {
+        auto *builder = static_cast<Builder *>(handle);
+        if (!builder->writer) return Status::InvalidArgument("Table builder has ended");
+        return builder->flush();
+    });
+}
+
+void *xl_leveldb_sst_builder_finish(void *handle)
+{
+    return capture([&] {
+        auto *builder = static_cast<Builder *>(handle);
+        if (!builder->writer) return Status::InvalidArgument("Table builder has ended");
+        Status status = builder->flush();
+        if (!status.ok()) {
+            builder->abandon();
+            return status;
+        }
+        // Finish() flushes again and then marks the upstream builder closed.
+        // The empty data block and OK status make that second flush allocation-free.
+        try {
+            status = builder->native->Finish();
+            builder->release_writer();
+            return status;
+        } catch (...) {
+            builder->release_writer();
+            throw;
+        }
+    });
+}
+
+void xl_leveldb_sst_builder_abandon(void *handle)
+{
+    static_cast<Builder *>(handle)->abandon();
+}
+
+void *xl_leveldb_sst_builder_status(void *builder)
+{
+    return capture([&] { return static_cast<Builder *>(builder)->native->status(); });
+}
+
+uint64_t xl_leveldb_sst_builder_entries(void *builder)
+{
+    return static_cast<Builder *>(builder)->native->NumEntries();
+}
+
+uint64_t xl_leveldb_sst_builder_size(void *builder)
+{
+    return static_cast<Builder *>(builder)->native->FileSize();
+}
+
+void xl_leveldb_sst_table(void *handle, uint64_t size, XlLevelTableOptions options, void **result, void **error)
+{
+    *result = nullptr;
+    *error = capture([&] {
+        Status status = check_options(options);
+        if (!status.ok()) return status;
+        auto *file = static_cast<RandomFile *>(handle);
+        std::unique_ptr<Table> table(new Table(options));
+        leveldb::Table *native = nullptr;
+        status = leveldb::Table::Open(table->config.native, file->file.get(), size, &native);
+        table->native.reset(native);
+        if (status.ok()) {
+            table->file = file;
+            retain(file);
+            *result = table.release();
+        }
+        return status;
+    });
+}
+
+void xl_leveldb_sst_table_drop(void *table) { release(static_cast<Table *>(table)); }
+
+void xl_leveldb_sst_table_offset(void *table, const char *key, size_t size, uint64_t *offset, void **error)
+{
+    *offset = 0;
+    *error = capture_action([&] {
+        *offset = static_cast<Table *>(table)->native->ApproximateOffsetOf(counted(key, size));
+    });
+}
+
+void xl_leveldb_sst_iterator(void *handle, int verify, int fill_cache, void **result, void **error)
+{
+    *result = nullptr;
+    *error = capture([&] {
+        auto *table = static_cast<Table *>(handle);
+        leveldb::ReadOptions options;
+        options.verify_checksums = verify != 0;
+        options.fill_cache = fill_cache != 0;
+        std::unique_ptr<Iterator> iterator(new Iterator());
+        iterator->native.reset(table->native->NewIterator(options));
+        iterator->table = table;
+        retain(table);
+        *result = iterator.release();
+        return Status::OK();
+    });
+}
+
+void xl_leveldb_sst_iterator_drop(void *iterator) { delete static_cast<Iterator *>(iterator); }
+int xl_leveldb_sst_iterator_valid(void *iterator) { return static_cast<Iterator *>(iterator)->native->Valid(); }
+void *xl_leveldb_sst_iterator_first(void *iterator)
+{
+    return capture_action([&] { static_cast<Iterator *>(iterator)->native->SeekToFirst(); });
+}
+void *xl_leveldb_sst_iterator_last(void *iterator)
+{
+    return capture_action([&] { static_cast<Iterator *>(iterator)->native->SeekToLast(); });
+}
+void *xl_leveldb_sst_iterator_seek(void *iterator, const char *key, size_t size)
+{
+    return capture_action([&] { static_cast<Iterator *>(iterator)->native->Seek(counted(key, size)); });
+}
+void *xl_leveldb_sst_iterator_next(void *iterator)
+{
+    return capture_action([&] { static_cast<Iterator *>(iterator)->native->Next(); });
+}
+void *xl_leveldb_sst_iterator_prev(void *iterator)
+{
+    return capture_action([&] { static_cast<Iterator *>(iterator)->native->Prev(); });
+}
+void xl_leveldb_sst_iterator_key(void *iterator, void **data, size_t *size)
+{
+    const Slice key = static_cast<Iterator *>(iterator)->native->key();
+    *size = key.size();
+    *data = copy_bytes(key);
+}
+void xl_leveldb_sst_iterator_value(void *iterator, void **data, size_t *size)
+{
+    const Slice value = static_cast<Iterator *>(iterator)->native->value();
+    *size = value.size();
+    *data = copy_bytes(value);
+}
+void *xl_leveldb_sst_iterator_status(void *iterator)
+{
+    return capture([&] { return static_cast<Iterator *>(iterator)->native->status(); });
+}

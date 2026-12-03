@@ -1,0 +1,32 @@
+import leveldb
+
+func main(...) as int
+    string work = env.get("XLANG_KV_PATH") ?? ""
+    if work == "" then throw ValueError "Set XLANG_KV_PATH to a fresh directory" end
+    assert dir.create(work)
+    string storage = path.join(work, "000001.ldb")
+
+    auto options = leveldb.tableOptions()
+    options.bloom_bits = c_int(10)
+    auto writer = leveldb.WritableFile(storage)
+    auto builder = leveldb.TableBuilder(writer, options)
+    assert builder.add(b"a", b"first").ok()
+    assert builder.add(b"b\0suffix", b"second\0value").ok()
+    assert builder.finish().ok()
+    assert builder.numEntries() == uint64(2)
+    assert writer.close().ok()
+    builder.close()
+
+    auto reader = leveldb.RandomAccessFile(storage)
+    auto table = leveldb.Table(reader, leveldb.fileSize(storage), options)
+    reader.close()
+    auto iterator = table.iterator(verifyChecksums=true)
+    table.close()
+    iterator.seek(b"b\0suffix")
+    assert iterator.valid()
+    assert iterator.key() == b"b\0suffix" and iterator.value() == b"second\0value"
+    assert iterator.status().ok()
+    iterator.close()
+    println("leveldb table ok")
+    return 0
+end

@@ -101,6 +101,8 @@ def main():
             cases = {**cases, **LEVELDB_ADMIN}
         if 'src/leveldb_dependencies.xl' in metadata['artifact']['xlSources']:
             cases = {**cases, 'examples/dependencies.xl': 'leveldb dependencies ok'}
+        if 'test/leveldb_sst.xl' in tests:
+            cases = {**cases, 'examples/table.xl': 'leveldb table ok', 'test/leveldb_sst.xl': 'leveldb sst boundaries ok'}
     jieba_fixture = package / 'test' / 'extra-user-dict.utf8'
     test_fixtures = [jieba_fixture] if args.name == 'jieba' and jieba_fixture.is_file() else []
     files = [*engine, manifest, *sorted(native.iterdir()), *sorted((package / 'src').glob('*.xl')),

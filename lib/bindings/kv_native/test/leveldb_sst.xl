@@ -1,0 +1,133 @@
+import leveldb
+
+func exerciseStatus()
+    assert leveldb.makeStatus(leveldb.STATUS_OK).detail == b"OK"
+    assert leveldb.makeStatus(leveldb.STATUS_NOT_FOUND, b"x").isNotFound()
+    assert leveldb.makeStatus(leveldb.STATUS_NOT_SUPPORTED, b"x").isNotSupported()
+    assert leveldb.makeStatus(leveldb.STATUS_INVALID_ARGUMENT, b"x").isInvalidArgument()
+    assert leveldb.makeStatus(leveldb.STATUS_IO_ERROR, b"x").isIOError()
+    auto corrupt = leveldb.makeStatus(leveldb.STATUS_CORRUPTION, b"broken\0key", b"checksum")
+    assert corrupt.isCorruption()
+    assert corrupt.detail == b"Corruption: broken\0key: checksum"
+end
+
+func exerciseFiles(string work)
+    string rawFile = path.join(work, "raw")
+    auto first = leveldb.WritableFile(rawFile)
+    assert first.append(b"abc\0d").ok()
+    assert first.flush().ok()
+    assert first.sync().ok()
+    assert first.close().ok() and first.close().ok()
+    assert first.append(b"x").isInvalidArgument()
+    auto next = leveldb.WritableFile(rawFile, append=true)
+    assert next.append(b"ef").ok()
+    assert next.close().ok()
+
+    auto seq = leveldb.SequentialFile(rawFile)
+    // SIZE_MAX cannot be allocated. The next read must still start at byte zero.
+    auto exhausted, missing = seq.read(c_size(uint64(18446744073709551615)))
+    assert exhausted.code == leveldb.STATUS_OUT_OF_MEMORY and missing == null
+    auto prefixStatus, prefix = seq.read(c_size(2))
+    assert prefixStatus.ok() and (prefix ?? b"") == b"ab"
+    assert seq.skip(uint64(1)).ok()
+    auto restStatus, rest = seq.read(c_size(100))
+    assert restStatus.ok() and (rest ?? b"") == b"\0def"
+    auto eofStatus, eof = seq.read(c_size(1))
+    assert eofStatus.ok() and eof != null
+    assert (eof ?? b"x") == b""
+    seq.close()
+
+    auto random = leveldb.RandomAccessFile(rawFile)
+    auto sliceStatus, slice = random.read(uint64(2), c_size(3))
+    assert sliceStatus.ok() and (slice ?? b"") == b"c\0d"
+    auto zeroStatus, zero = random.read(uint64(0), c_size(0))
+    assert zeroStatus.ok() and (zero ?? b"x") == b""
+    bool badTable = false
+    try
+        auto invalid = leveldb.Table(random, leveldb.fileSize(rawFile))
+    catch RuntimeError error
+        badTable = true
+    end
+    assert badTable
+    auto tailStatus, tail = random.read(uint64(5), c_size(2))
+    assert tailStatus.ok() and (tail ?? b"") == b"ef"
+    random.close()
+end
+
+func exerciseTable(string work)
+    string storage = path.join(work, "000001.ldb")
+    auto options = leveldb.tableOptions()
+    options.block_size = c_size(256)
+    options.bloom_bits = c_int(10)
+    options.cache_bytes = c_size(65536)
+    auto writer = leveldb.WritableFile(storage)
+    auto builder = leveldb.TableBuilder(writer, options)
+    assert writer.close().isInvalidArgument()
+    assert writer.append(b"can't write").isInvalidArgument()
+    assert builder.add(b"", b"empty").ok()
+    assert builder.add(b"a\0z", b"value\0suffix").ok()
+    assert builder.add(b"a\0z", b"duplicate").isInvalidArgument()
+    assert builder.add(b"a", b"descending").isInvalidArgument()
+    assert builder.numEntries() == uint64(2)
+    auto changed = options
+    changed.block_size = c_size(1024)
+    changed.compression = leveldb.NO_COMPRESSION
+    changed.restart_interval = c_int(1)
+    assert builder.changeOptions(changed).ok()
+    assert builder.flush().ok()
+    changed.restart_interval = c_int(0)
+    assert builder.changeOptions(changed).isInvalidArgument()
+    assert builder.add(b"b", b"").ok()
+    assert builder.finish().ok()
+    assert builder.finish().isInvalidArgument()
+    assert builder.status().ok()
+    uint64 written = builder.fileSize()
+    builder.close()
+    assert writer.sync().ok() and writer.close().ok()
+    assert written == leveldb.fileSize(storage)
+
+    auto dump = leveldb.WritableFile(path.join(work, "dump"))
+    assert leveldb.dumpFile(storage, dump).ok()
+    assert dump.close().ok()
+    assert leveldb.fileSize(path.join(work, "dump")) > uint64(0)
+
+    auto reader = leveldb.RandomAccessFile(storage)
+    auto table = leveldb.Table(reader, written, options)
+    reader.close()
+    assert table.approximateOffsetOf(b"b") < written
+    auto iter = table.iterator(verifyChecksums=true, fillCache=false)
+    table.close()
+    assert not iter.valid() and iter.status().ok()
+    iter.first()
+    assert iter.valid() and iter.key().length == 0
+    iter.next()
+    assert iter.key() == b"a\0z"
+    cbytes retained = iter.value()
+    iter.last()
+    assert iter.key() == b"b" and iter.value().length == 0
+    iter.previous()
+    assert iter.key() == b"a\0z"
+    iter.seek(b"c")
+    assert not iter.valid() and iter.status().ok()
+    iter.close()
+    assert retained == b"value\0suffix"
+
+    auto abandonedFile = leveldb.WritableFile(path.join(work, "000002.ldb"))
+    auto abandoned = leveldb.TableBuilder(abandonedFile)
+    assert abandoned.add(b"a", b"1").ok()
+    abandoned.abandon()
+    assert abandoned.finish().isInvalidArgument()
+    assert abandonedFile.close().ok()
+    abandoned.close()
+end
+
+func main(...) as int
+    string work = env.get("XLANG_KV_PATH") ?? ""
+    if work == "" then throw ValueError "Set XLANG_KV_PATH to a fresh directory" end
+    assert dir.create(work)
+    exerciseStatus()
+    exerciseFiles(work)
+    exerciseTable(work)
+    println("leveldb sst boundaries ok")
+    return 0
+end
