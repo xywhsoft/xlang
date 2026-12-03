@@ -1,0 +1,8 @@
+diff --git a/md4c.xl b/md4c.xl
+--- a/md4c.xl
++++ b/md4c.xl
+@@ -8 +8,3 @@ if not path.exists(markdownPath) then
+-    markdownPath = "release/extlibs/md4c/test/fixture.md"
++    string platform = "linux_x64"
++    if os.platform() == "windows" then platform = "win_x64" end
++    markdownPath = "release/" + platform + "/extlibs/md4c/test/fixture.md"

@@ -1,16 +1,18 @@
 import md4c
 
 string markdown = "# Title\n\nHello **xlang**"
-string path = "release/win_x64/extlibs/md4c/test/fixture.md"
+string platform = "linux_x64"
+if os.platform() == "windows" then platform = "win_x64" end
+string testDir = "release/" + platform + "/extlibs/md4c/test/"
 
 assert md4c.available(), "md4c should be available"
 assert string.contains(md4c.html(markdown), "<strong>xlang</strong>"), "markdown should render emphasis"
 assert string.contains(md4c.html_flags("# Title", md4c.github_flags(), md4c.xhtml_flag()), "<h1>Title</h1>"), "flagged rendering should work"
-assert string.contains(md4c.file_html(path, md4c.commonmark_flags(), md4c.skip_utf8_bom_flag()), "<h1>Title</h1>"), "file rendering should work"
+assert string.contains(md4c.file_html(testDir + "fixture.md", md4c.commonmark_flags(), md4c.skip_utf8_bom_flag()), "<h1>Title</h1>"), "file rendering should work"
 assert not string.contains(md4c.html_flags("<script>x</script>", md4c.github_flags() + md4c.no_html_flag(), 0), "<script>"), "no_html should suppress HTML"
 bool missing = false
 try
-    md4c.file_html("release/win_x64/extlibs/md4c/test/missing.md", md4c.commonmark_flags(), 0)
+    md4c.file_html(testDir + "missing.md", md4c.commonmark_flags(), 0)
 catch IOError error
     missing = true
 end

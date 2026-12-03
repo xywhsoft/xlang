@@ -1,0 +1,311 @@
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -66,5 +66,5 @@ if (html != NULL) {
+-    <pre><code>xl run release/extlibs/md4c/examples/md4c_c.c
+-xl run release/extlibs/md4c/examples/article.xl
+-xl run release/extlibs/md4c/examples/article_c.c
+-powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/md4c/test/check.ps1
+-bash release/extlibs/md4c/test/check.sh</code></pre>
++    <pre><code>xl run release/win_x64/extlibs/md4c/examples/md4c_c.c
++xl run release/win_x64/extlibs/md4c/examples/article.xl
++xl run release/win_x64/extlibs/md4c/examples/article_c.c
++powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/md4c/test/check.ps1
++bash release/linux_x64/extlibs/md4c/test/check.sh</code></pre>
+diff --git a/examples/article_c.c b/examples/article_c.c
+--- a/examples/article_c.c
++++ b/examples/article_c.c
+@@ -8 +8,10 @@ int main(int argc, char** argv)
+-    const char* source = argc > 1 ? argv[1] : "release/extlibs/md4c/examples/article.md";
++    const char* source = "extlibs/md4c/examples/article.md";
++    if (argc > 1) {
++        source = argv[1];
++    } else if (!xrtPathExists(source)) {
++#ifdef _WIN32
++        source = "release/win_x64/extlibs/md4c/examples/article.md";
++#else
++        source = "release/linux_x64/extlibs/md4c/examples/article.md";
++#endif
++    }
+diff --git a/examples/article.xl b/examples/article.xl
+--- a/examples/article.xl
++++ b/examples/article.xl
+@@ -5,2 +5,8 @@ func main(...) as int
+-    string source = "release/extlibs/md4c/examples/article.md"
+-    if arg.length > 1 then source = string(arg[1]) end
++    string source = "extlibs/md4c/examples/article.md"
++    if arg.length > 1 then
++        source = string(arg[1])
++    elseif not path.exists(source) then
++        string platform = "linux_x64"
++        if os.platform() == "windows" then platform = "win_x64" end
++        source = "release/" + platform + "/extlibs/md4c/examples/article.md"
++    end
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,5 @@
++2026-12-04：测试和文章范例适配 `release/win_x64` 与 `release/linux_x64`。
++两种语言的文章范例都接受显式输入路径，也可以从仓库根或平台发布目录
++读取随包的 `article.md`。普通、带选项与文件渲染分别验证分配故障和恢复。
++原生渲染器、随包解析器、公开签名和 HTML 结果不变。
++
+@@ -23,3 +28,3 @@ UTF-8 Markdown，以 GitHub 表格、禁用原生HTML、跳过BOM及XHTML选项
+-xl run release/extlibs/md4c/examples/article.xl
+-xl run release/extlibs/md4c/examples/article_c.c
+-xl run release/extlibs/md4c/examples/article.xl -- path/to/article.md
++xl run release/win_x64/extlibs/md4c/examples/article.xl
++xl run release/win_x64/extlibs/md4c/examples/article_c.c
++xl run release/win_x64/extlibs/md4c/examples/article.xl -- path/to/article.md
+@@ -69 +74 @@ Markdown 输入必须是合法 UTF-8；内存与文件入口都会在解析前
+-双语范例：`release/extlibs/md4c/examples/md4c.xl` 与 `md4c_c.c`。`release/examples/extlibs/md4c.xl` 使用只读测试夹具演示文件渲染，不产生输出文件。包级门禁：在仓库根目录执行 `powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/md4c/test/check.ps1`；Linux 运行 `bash release/extlibs/md4c/test/check.sh`。
++双语范例：`release/win_x64/extlibs/md4c/examples/md4c.xl` 与 `md4c_c.c`。`release/win_x64/examples/extlibs/data_format/md4c.xl` 使用只读测试夹具演示文件渲染，不产生输出文件。包级门禁：在仓库根目录执行 `powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/md4c/test/check.ps1`；Linux 运行 `bash release/linux_x64/extlibs/md4c/test/check.sh`。
+@@ -72 +77 @@ Markdown 输入必须是合法 UTF-8；内存与文件入口都会在解析前
+-`xl run release/extlibs/md4c/examples/md4c_c.c`；正式包仍按清单分别编译。
++`xl run release/win_x64/extlibs/md4c/examples/md4c_c.c`；正式包仍按清单分别编译。
+diff --git a/test/allocations.xl b/test/allocations.xl
+--- a/test/allocations.xl
++++ b/test/allocations.xl
+@@ -8,4 +8,3 @@ string source = "# Title\n\n**xlang**\n\n| a | b |\n|---|---|\n| 1 | 2 |\n"
+-string fixture = "release/extlibs/md4c/test/fixture.md"
+-int failures = 0
+-int successes = 0
+-
++string platform = "linux_x64"
++if os.platform() == "windows" then platform = "win_x64" end
++string fixture = "release/" + platform + "/extlibs/md4c/test/fixture.md"
+@@ -13 +12,3 @@ for operation in range(3)
+-    for allocation in range(16)
++    int failures = 0
++    bool completed = false
++    for allocation in range(128)
+@@ -40 +41,6 @@ for operation in range(3)
+-        if triggered then failures += 1 else successes += 1 end
++        if triggered then
++            failures += 1
++        else
++            completed = true
++            break
++        end
+@@ -41,0 +48,2 @@ for operation in range(3)
++    assert failures > 0 and completed, "render entry must cover failures and recovery"
++    println("md4c allocation entry ", operation, ": ", failures, " injected failures, then success")
+@@ -44 +51,0 @@ end
+-assert failures > 0 and successes > 0
+diff --git a/test/boundaries.xl b/test/boundaries.xl
+--- a/test/boundaries.xl
++++ b/test/boundaries.xl
+@@ -3,0 +4,4 @@ func main(...) as int
++    string platform = "linux_x64"
++    if os.platform() == "windows" then platform = "win_x64" end
++    string testDir = "release/" + platform + "/extlibs/md4c/test/"
++    string fixture = testDir + "fixture.md"
+@@ -12 +16 @@ func main(...) as int
+-    string html = md4c.file_html("release/extlibs/md4c/test/fixture.md", md4c.commonmark_flags(), 0)
++    string html = md4c.file_html(fixture, md4c.commonmark_flags(), 0)
+@@ -16 +20 @@ func main(...) as int
+-        md4c.file_html("release/extlibs/md4c/test/missing.md", md4c.commonmark_flags(), 0)
++        md4c.file_html(testDir + "missing.md", md4c.commonmark_flags(), 0)
+@@ -51 +55 @@ func main(...) as int
+-        md4c.file_html("release/extlibs/md4c/test/fixture.md", 128, 0)
++        md4c.file_html(fixture, 128, 0)
+@@ -60 +64 @@ func main(...) as int
+-        md4c.file_html("release/extlibs/md4c/test/fixture.md\0hidden",
++        md4c.file_html(fixture + "\0hidden",
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -1 +1 @@
+-﻿param([switch]$SkipAot)
++param([switch]$SkipAot)
+@@ -4 +4 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
+@@ -9 +9 @@ $gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Obje
+-$xl = Join-Path $root 'release/xl.exe'
++$xl = Join-Path $root 'release/win_x64/xl.exe'
+@@ -11,5 +11,5 @@ $flags = @('-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-Ilib/xrt',
+-    '-Irelease/include', '-Irelease/extlibs/md4c')
+-$native = @('release/extlibs/md4c/md4c_native.c',
+-    'release/extlibs/md4c/third_party/md4c/md4c.c',
+-    'release/extlibs/md4c/third_party/md4c/md4c-html.c',
+-    'release/extlibs/md4c/third_party/md4c/entity.c')
++    '-Irelease/win_x64/include', '-Irelease/win_x64/extlibs/md4c')
++$native = @('release/win_x64/extlibs/md4c/md4c_native.c',
++    'release/win_x64/extlibs/md4c/third_party/md4c/md4c.c',
++    'release/win_x64/extlibs/md4c/third_party/md4c/md4c-html.c',
++    'release/win_x64/extlibs/md4c/third_party/md4c/entity.c')
+@@ -21 +21 @@ $utf8 = [Text.UTF8Encoding]::new($false)
+-$environment = @{XLANG_PACKAGE_PATH = Join-Path $root 'release/extlibs'}
++$environment = @{XLANG_PACKAGE_PATH = Join-Path $root 'release/win_x64/extlibs'}
+@@ -26,4 +26,4 @@ function InputPaths {
+-    Get-ChildItem -LiteralPath (Join-Path $root 'release/extlibs/md4c') -Recurse -File | ForEach-Object FullName
+-    Get-ChildItem -LiteralPath (Join-Path $root 'release/include') -Recurse -File | ForEach-Object FullName
+-    foreach ($path in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/xl.exe','release/xl.dll','release/xlc.dll',
+-        'release/examples/extlibs/md4c.xl','test/cases/extlib_md4c.xl',
++    Get-ChildItem -LiteralPath (Join-Path $root 'release/win_x64/extlibs/md4c') -Recurse -File | ForEach-Object FullName
++    Get-ChildItem -LiteralPath (Join-Path $root 'release/win_x64/include') -Recurse -File | ForEach-Object FullName
++    foreach ($path in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/win_x64/xl.exe','release/win_x64/xl.dll','release/win_x64/xlc.dll',
++        'release/win_x64/examples/extlibs/data_format/md4c.xl','test/cases/extlib_md4c.xl',
+@@ -51 +51 @@ try {
+-        'release/extlibs/md4c/test/xrt_runtime.c', '-o', $runtime))
++        'release/win_x64/extlibs/md4c/test/xrt_runtime.c', '-o', $runtime))
+@@ -54,2 +54,2 @@ try {
+-        @('release/extlibs/md4c/test/test_md4c.c', $runtime) + $links + @('-o', $test))
+-    $null = Run 'C test' $test @()
++        @('release/win_x64/extlibs/md4c/test/test_md4c.c', $runtime) + $links + @('-o', $test))
++    $null = Run 'C test' $test @('release/win_x64/extlibs/md4c/test/fixture.md',(Join-Path $work 'missing.md'))
+@@ -57 +57 @@ try {
+-        $source = "release/extlibs/md4c/test/$name.c"
++        $source = "release/win_x64/extlibs/md4c/test/$name.c"
+@@ -66 +66 @@ try {
+-        'release/extlibs/md4c/examples/md4c_c.c', $runtime) + $links + @('-o', $example))
++        'release/win_x64/extlibs/md4c/examples/md4c_c.c', $runtime) + $links + @('-o', $example))
+@@ -68 +68 @@ try {
+-    $directCOutput = Run 'C example direct xl run' $xl @('run','release/extlibs/md4c/examples/md4c_c.c')
++    $directCOutput = Run 'C example direct xl run' $xl @('run','release/win_x64/extlibs/md4c/examples/md4c_c.c')
+@@ -71 +71 @@ try {
+-    $articleSource = 'release/extlibs/md4c/examples/article_c.c'
++    $articleSource = 'release/win_x64/extlibs/md4c/examples/article_c.c'
+@@ -76 +76 @@ try {
+-    $golden = [IO.File]::ReadAllText((Join-Path $root 'release/extlibs/md4c/examples/article.expected.html')).Replace("`r`n","`n").TrimEnd("`n")
++    $golden = [IO.File]::ReadAllText((Join-Path $root 'release/win_x64/extlibs/md4c/examples/article.expected.html')).Replace("`r`n","`n").TrimEnd("`n")
+@@ -80 +80 @@ try {
+-        $null = Run "XLang $name" $xl @('run',"release/extlibs/md4c/test/$name.xl")
++        $null = Run "XLang $name" $xl @('run',"release/win_x64/extlibs/md4c/test/$name.xl")
+@@ -83 +83 @@ try {
+-    $xlOutput = Run 'XLang example' $xl @('run','release/extlibs/md4c/examples/md4c.xl')
++    $xlOutput = Run 'XLang example' $xl @('run','release/win_x64/extlibs/md4c/examples/md4c.xl')
+@@ -85 +85 @@ try {
+-    $articleXL = Run 'XLang article' $xl @('run','release/extlibs/md4c/examples/article.xl')
++    $articleXL = Run 'XLang article' $xl @('run','release/win_x64/extlibs/md4c/examples/article.xl')
+@@ -87 +87 @@ try {
+-    $publicOutput = Run 'public XLang example' $xl @('run','release/examples/extlibs/md4c.xl')
++    $publicOutput = Run 'public XLang example' $xl @('run','release/win_x64/examples/extlibs/data_format/md4c.xl')
+@@ -91 +91 @@ try {
+-    $null = Run 'generated ABI source' $xl @('cgen','release/extlibs/md4c/test/render_options.xl','--emit',$generated)
++    $null = Run 'generated ABI source' $xl @('cgen','release/win_x64/extlibs/md4c/test/render_options.xl','--emit',$generated)
+@@ -93 +93 @@ try {
+-    $expected = @([regex]::Matches([IO.File]::ReadAllText((Join-Path $root 'release/extlibs/md4c/src/md4c.xl')),'extern "(xmd4c_[a-z0-9_]+)"') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
++    $expected = @([regex]::Matches([IO.File]::ReadAllText((Join-Path $root 'release/win_x64/extlibs/md4c/src/md4c.xl')),'extern "(xmd4c_[a-z0-9_]+)"') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
+@@ -110 +110 @@ try {
+-            $null = Run "$source build" $xl @('build',"release/extlibs/md4c/$source",'-o',$target)
++            $null = Run "$source build" $xl @('build',"release/win_x64/extlibs/md4c/$source",'-o',$target)
+@@ -116 +116 @@ try {
+-        $null = Run 'public XLang example build' $xl @('build','release/examples/extlibs/md4c.xl','-o',$publicAot)
++        $null = Run 'public XLang example build' $xl @('build','release/win_x64/examples/extlibs/data_format/md4c.xl','-o',$publicAot)
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -4 +4 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -31 +31 @@ flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror
+-       -Ilib/xrt -Irelease/include -Irelease/extlibs/md4c
++       -Ilib/xrt -Irelease/linux_x64/include -Irelease/linux_x64/extlibs/md4c
+@@ -33,4 +33,4 @@ flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror
+-native=(release/extlibs/md4c/md4c_native.c
+-        release/extlibs/md4c/third_party/md4c/md4c.c
+-        release/extlibs/md4c/third_party/md4c/md4c-html.c
+-        release/extlibs/md4c/third_party/md4c/entity.c)
++native=(release/linux_x64/extlibs/md4c/md4c_native.c
++        release/linux_x64/extlibs/md4c/third_party/md4c/md4c.c
++        release/linux_x64/extlibs/md4c/third_party/md4c/md4c-html.c
++        release/linux_x64/extlibs/md4c/third_party/md4c/entity.c)
+@@ -39 +39 @@ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+-export XLANG_PACKAGE_PATH="$root/release/extlibs"
++export XLANG_PACKAGE_PATH="$root/release/linux_x64/extlibs"
+@@ -42,3 +42,3 @@ input_paths() {
+-    { find release/extlibs/md4c release/include -type f -print0
+-      printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so \
+-          release/libxlc.so test/cases/extlib_md4c.xl release/examples/extlibs/md4c.xl
++    { find release/linux_x64/extlibs/md4c release/linux_x64/include -type f -print0
++      printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so \
++          release/linux_x64/libxlc.so test/cases/extlib_md4c.xl release/linux_x64/examples/extlibs/data_format/md4c.xl
+@@ -55,2 +55,2 @@ compile -DXRT_MODULE_BUFFER -DXRT_MODULE_FILE_WHOLE -DXRT_MODULE_UNICODE \
+-compile -c release/extlibs/md4c/test/xrt_runtime.c -o "$work/xrt.o"
+-compile "${native[@]}" release/extlibs/md4c/test/test_md4c.c "$work/xrt.o" \
++compile -c release/linux_x64/extlibs/md4c/test/xrt_runtime.c -o "$work/xrt.o"
++compile "${native[@]}" release/linux_x64/extlibs/md4c/test/test_md4c.c "$work/xrt.o" \
+@@ -58 +58 @@ compile "${native[@]}" release/extlibs/md4c/test/test_md4c.c "$work/xrt.o" \
+-timeout 90s "$work/test_md4c"
++timeout 90s "$work/test_md4c" release/linux_x64/extlibs/md4c/test/fixture.md "$work/missing.md"
+@@ -60 +60 @@ for name in parser_allocations_c render_options_c; do
+-    source="release/extlibs/md4c/test/$name.c"
++    source="release/linux_x64/extlibs/md4c/test/$name.c"
+@@ -63 +63 @@ for name in parser_allocations_c render_options_c; do
+-    timeout 90s ./release/xl run "$source"
++    timeout 90s ./release/linux_x64/xl run "$source"
+@@ -66 +66 @@ done
+-compile release/extlibs/md4c/examples/md4c_c.c "$work/xrt.o" \
++compile release/linux_x64/extlibs/md4c/examples/md4c_c.c "$work/xrt.o" \
+@@ -69 +69 @@ timeout 30s "$work/example_c" > "$work/example_c.html"
+-timeout 90s ./release/xl run release/extlibs/md4c/examples/md4c_c.c > "$work/example_direct_c.html"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/md4c/examples/md4c_c.c > "$work/example_direct_c.html"
+@@ -71 +71 @@ diff -u "$work/example_c.html" "$work/example_direct_c.html"
+-compile release/extlibs/md4c/examples/article_c.c "$work/xrt.o" \
++compile release/linux_x64/extlibs/md4c/examples/article_c.c "$work/xrt.o" \
+@@ -74,2 +74,2 @@ timeout 30s "$work/article_c" > "$work/article_c.html"
+-diff -u <(sed 's/\r$//' release/extlibs/md4c/examples/article.expected.html) "$work/article_c.html"
+-timeout 90s ./release/xl run release/extlibs/md4c/examples/article_c.c > "$work/article_direct_c.html"
++diff -u <(sed 's/\r$//' release/linux_x64/extlibs/md4c/examples/article.expected.html) "$work/article_c.html"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/md4c/examples/article_c.c > "$work/article_direct_c.html"
+@@ -79 +79 @@ for name in boundaries allocations render_options; do
+-    timeout 90s ./release/xl run "release/extlibs/md4c/test/$name.xl"
++    timeout 90s ./release/linux_x64/xl run "release/linux_x64/extlibs/md4c/test/$name.xl"
+@@ -81,2 +81,2 @@ done
+-timeout 90s ./release/xl run test/cases/extlib_md4c.xl
+-timeout 90s ./release/xl run release/extlibs/md4c/examples/md4c.xl > "$work/example_xl.html"
++timeout 90s ./release/linux_x64/xl run test/cases/extlib_md4c.xl
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/md4c/examples/md4c.xl > "$work/example_xl.html"
+@@ -84 +84 @@ diff -u "$work/example_c.html" "$work/example_xl.html"
+-timeout 90s ./release/xl run release/extlibs/md4c/examples/article.xl > "$work/article_xl.html"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/md4c/examples/article.xl > "$work/article_xl.html"
+@@ -86 +86 @@ diff -u "$work/article_c.html" "$work/article_xl.html"
+-timeout 90s ./release/xl run release/examples/extlibs/md4c.xl > "$work/public_xl.html"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/examples/extlibs/data_format/md4c.xl > "$work/public_xl.html"
+@@ -89 +89 @@ timeout 90s ./release/xl run release/examples/extlibs/md4c.xl > "$work/public_xl
+-timeout 90s ./release/xl cgen release/extlibs/md4c/test/render_options.xl --emit "$work/module.c"
++timeout 90s ./release/linux_x64/xl cgen release/linux_x64/extlibs/md4c/test/render_options.xl --emit "$work/module.c"
+@@ -91 +91 @@ grep -E '^extern .*xmd4c_[a-z0-9_]+[(]' "$work/module.c" | sort -u > "$work/abi.
+-grep -oE '"xmd4c_[a-z0-9_]+"' release/extlibs/md4c/src/md4c.xl | tr -d '"' | sort -u > "$work/abi.expected"
++grep -oE '"xmd4c_[a-z0-9_]+"' release/linux_x64/extlibs/md4c/src/md4c.xl | tr -d '"' | sort -u > "$work/abi.expected"
+@@ -110 +110 @@ for source in test/boundaries.xl test/allocations.xl test/render_options.xl \
+-    timeout 180s ./release/xl build "release/extlibs/md4c/$source" -o "$target"
++    timeout 180s ./release/linux_x64/xl build "release/linux_x64/extlibs/md4c/$source" -o "$target"
+@@ -117 +117 @@ done
+-timeout 180s ./release/xl build release/examples/extlibs/md4c.xl -o "$work/public_example"
++timeout 180s ./release/linux_x64/xl build release/linux_x64/examples/extlibs/data_format/md4c.xl -o "$work/public_example"
+@@ -120 +120 @@ diff -u "$work/public_xl.html" "$work/public_aot.html"
+-timeout 180s ./release/xl build test/cases/extlib_md4c.xl -o "$work/central"
++timeout 180s ./release/linux_x64/xl build test/cases/extlib_md4c.xl -o "$work/central"
+diff --git a/test/test_md4c.c b/test/test_md4c.c
+--- a/test/test_md4c.c
++++ b/test/test_md4c.c
+@@ -68 +68 @@ cleanup:
+-int main(void) {
++int main(int argc, char **argv) {
+@@ -70,0 +71 @@ int main(void) {
++    CHECK(argc == 3 && argv[1][0] != '\0' && argv[2][0] != '\0');
+@@ -105 +106 @@ int main(void) {
+-    CHECK(xmd4c_file_html("release/extlibs/md4c/test/fixture.md", -1, 0) == NULL &&
++    CHECK(xmd4c_file_html(argv[1], -1, 0) == NULL &&
+@@ -111 +112 @@ int main(void) {
+-    next = xmd4c_file_html("release/extlibs/md4c/test/fixture.md",
++    next = xmd4c_file_html(argv[1],
+@@ -115 +116 @@ int main(void) {
+-    CHECK(xmd4c_file_html("release/extlibs/md4c/test/missing.md",
++    CHECK(xmd4c_file_html(argv[2],
+@@ -117 +118 @@ int main(void) {
+-    CHECK(xrtGetError() != NULL &&
++    CHECK(xrtGetError() != NULL && xrtErrorKind(xrtGetError()) == XERR_NOT_FOUND &&
+diff --git a/test/xrt_runtime.c b/test/xrt_runtime.c
+--- a/test/xrt_runtime.c
++++ b/test/xrt_runtime.c
+@@ -1 +1,5 @@
+-#define XRT_MODULE_ALL
++#define XRT_MODULE_BUFFER
++#define XRT_MODULE_FILE_WHOLE
++#define XRT_MODULE_DIR_TEMP
++#define XRT_MODULE_UNICODE
++#define XRT_MODULE_MEMORY_DEBUG

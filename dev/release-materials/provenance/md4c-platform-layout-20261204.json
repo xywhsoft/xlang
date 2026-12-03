@@ -1,0 +1,131 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "md4c",
+  "sourceBase": "c0ea810cf09c7906a4205c37f90c1e7a8dcacbfa",
+  "status": "G",
+  "scope": "documented Markdown render flags, file input and ownership; publication layout, not a renderer change",
+  "publicApiOrAbiChanged": false,
+  "mainlineModified": false,
+  "ideCatalogChanged": false,
+  "externalPublishPerformed": false,
+  "installedOn": [
+    "win_x64"
+  ],
+  "linuxDisposition": "verified source candidate, not installed",
+  "unchangedNativeParser": true,
+  "faults": {
+    "crtBudgets": 210,
+    "injected": 184,
+    "failures": 0,
+    "languageEntries": 3
+  },
+  "originalLayout": {
+    "allocation": {
+      "path": "F:/xlang-validation/md4c-layout-20261204/windows.original-allocation.json",
+      "bytes": 414,
+      "sha256": "5e8e03c1a4b45ab052da35b3da150eee66d774859bf0667f01508d2dc205928c"
+    },
+    "article": {
+      "path": "F:/xlang-validation/md4c-layout-20261204/windows.original-article.json",
+      "bytes": 343,
+      "sha256": "859dbae2f1679d5edc49eff535814dac467afbfd5f197f53a8539f2d7cd932f3"
+    }
+  },
+  "windows": {
+    "checks": 48,
+    "matches": 48,
+    "ordinaryAot": 11,
+    "inputs": 2102,
+    "report": {
+      "path": "F:\\xlang-validation\\md4c-layout-20261204\\gate\\build\\test\\md4c_guard_6c30de1bfb574ee7b7b28d724efd8a48.json",
+      "bytes": 435285,
+      "sha256": "1e7211d0163177e5996e3546ae798cad712c4bfcca65f1b70307d1bdcf229b81"
+    }
+  },
+  "linux": {
+    "passed": true,
+    "ordinaryAot": 11,
+    "sanitizers": [
+      "address",
+      "undefined"
+    ],
+    "report": {
+      "path": "F:/xlang-validation/md4c-layout-20261204/linux.report.txt",
+      "bytes": 7,
+      "sha256": "19eaf43821a7660ec323a87c8457bf74823beb296c39f5e01aa8a683aa50f061"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/md4c-layout-20261204/linux.inputs.sha256",
+      "bytes": 274998,
+      "sha256": "901e3a1546c5ec69e1cfea1eadc2ba74c430f1b54158e7b5766c9a702a1c8d21"
+    },
+    "output": {
+      "path": "F:/xlang-validation/md4c-layout-20261204/linux.full.log",
+      "bytes": 651,
+      "sha256": "0412e5f2469f1ca68575b120c123739da6e446c58c2097036273b73c4603c02b"
+    }
+  },
+  "patch": {
+    "path": "dev\\extlibs\\md4c\\platform-layout-20261204\\package.patch",
+    "bytes": 19899,
+    "sha256": "cc64ec8d31e1113a083e04d37e373b2b6257beb4fe1ced548a71794d335e7a6e"
+  },
+  "examplePatch": {
+    "path": "dev/extlibs/md4c/platform-layout-20261204/example.patch",
+    "bytes": 346,
+    "sha256": "9ac2be3b55a06fff7e612dc5134e38381847a7d553bec92e5a653ed60553299e"
+  },
+  "archive": {
+    "path": "F:/xlang-validation/md4c-layout-20261204/md4c-platform-source-15abf730.zip",
+    "bytes": 111348,
+    "sha256": "d9e3dd643d6d636dde5749b20bbc0629bc44f77630f6cbf8d4ab0a59da90343a"
+  },
+  "website": {
+    "path": "F:/xlang-validation/md4c-layout-20261204/site-15abf730/extlibs/md4c.html",
+    "bytes": 5830,
+    "sha256": "c641af8582fa7d8cb342a1f01e893e7582b0a6aa8bac139326d3c5f25592fe22"
+  },
+  "packageTree": {
+    "path": "F:/xlang-validation/md4c-layout-20261204/package-tree.sha256",
+    "bytes": 2579,
+    "sha256": "7c9e54c6fb2e22255cdc21e91f0c7b5153575ab78f406d37e62b67196930033b"
+  },
+  "installedExamples": [
+    {
+      "path": "F:/xlang-validation/md4c-layout-20261204/installed-md4c_c.c.out",
+      "bytes": 96,
+      "sha256": "145053a1d5b4cd280a83c21af8ea8c20a50bab51f3b3f5bdeb7f7d2f5b4beba1"
+    },
+    {
+      "path": "F:/xlang-validation/md4c-layout-20261204/installed-md4c.xl.out",
+      "bytes": 96,
+      "sha256": "145053a1d5b4cd280a83c21af8ea8c20a50bab51f3b3f5bdeb7f7d2f5b4beba1"
+    },
+    {
+      "path": "F:/xlang-validation/md4c-layout-20261204/installed-article_c.c.out",
+      "bytes": 300,
+      "sha256": "de5ee07b7b13a81eb6ff0b2a781e43a9470391faf0837db168db5df346a52221"
+    },
+    {
+      "path": "F:/xlang-validation/md4c-layout-20261204/installed-article.xl.out",
+      "bytes": 300,
+      "sha256": "de5ee07b7b13a81eb6ff0b2a781e43a9470391faf0837db168db5df346a52221"
+    },
+    {
+      "path": "F:/xlang-validation/md4c-layout-20261204/installed-article_c.c-explicit.out",
+      "bytes": 300,
+      "sha256": "de5ee07b7b13a81eb6ff0b2a781e43a9470391faf0837db168db5df346a52221"
+    },
+    {
+      "path": "F:/xlang-validation/md4c-layout-20261204/installed-article.xl-explicit.out",
+      "bytes": 300,
+      "sha256": "de5ee07b7b13a81eb6ff0b2a781e43a9470391faf0837db168db5df346a52221"
+    },
+    {
+      "path": "F:/xlang-validation/md4c-layout-20261204/installed-md4c.xl-public.out",
+      "bytes": 14,
+      "sha256": "99e175f86d279ef9843244caf667913102e8825b123d9b45b9510690ff386e65"
+    }
+  ]
+}
