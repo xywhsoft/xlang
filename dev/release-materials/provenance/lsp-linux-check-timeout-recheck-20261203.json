@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "status": "candidate-not-qualified",
+  "platform": "linux_x64",
+  "workload": {
+    "epochs": 24,
+    "sourceLines": 15894,
+    "epochPeriodSeconds": 10,
+    "primeCursor": true,
+    "messageTimeoutSeconds": 20,
+    "busyRetrySeconds": 30
+  },
+  "qualification": {
+    "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0214-check-retirement-qualification/qualification.json",
+    "sha256": "f2a1dd69682667b6b7463edc01cf701361cec884e6f4b34feac90289ff61edb2",
+    "bytes": 55038
+  },
+  "installed": {
+    "serverSha256": "aed778eff91899d462d0dd2afee7363956ee4fd04b1b8e59714e04f6dbc892f7",
+    "completedEpochs": 24,
+    "exitCode": 0,
+    "result": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0214-check-retirement-qualification/soak-baseline-1796302618253610823/result.json",
+      "sha256": "2615efa81a24c38f043764bb2300484a551ec8a9743bd0f1755cd6e6e5a7852e",
+      "bytes": 233657
+    }
+  },
+  "candidate": {
+    "serverSha256": "aee1328b13b76238b7c266630a9690ffb91c86adb880e042e724f6c765593608",
+    "completedEpochs": 21,
+    "failedEpoch": 22,
+    "phase": "check after introducing invalid code in the left module",
+    "requestId": 16319,
+    "entryDocumentVersion": 1,
+    "reportedDiagnosticVersions": [5, 1, 1],
+    "receivedCheckReply": false,
+    "receivedShutdownReply": true,
+    "exitCode": 0,
+    "result": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0214-check-retirement-qualification/soak-candidate-1796302618253610823/result.json",
+      "sha256": "d2cd548dc5a9adaec4ac6763ad616eaeb038b0b989c160e00064b7c41b9cec95",
+      "bytes": 203542
+    },
+    "transcript": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0214-check-retirement-qualification/soak-candidate-1796302618253610823/last-transcript.json",
+      "sha256": "0711e1e60f769c0fe60c566438ca02ae181a41fbf5707ec254295458671837f0",
+      "bytes": 1534701
+    }
+  },
+  "lateProbe": {
+    "serverSha256": "432ea898637b87b7dabe1046c067bc9c28277ee3dd61b51954b49f3fdf56f282",
+    "completedEpochs": 24,
+    "exitCode": 0,
+    "result": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0214-check-retirement-v4/soak/result.json",
+      "sha256": "5adba076be0439f6607114f2cd427eb5f30fa9973bc0b726cef0634b9a927e5a",
+      "bytes": 229822
+    },
+    "samples": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0214-check-retirement-v4/busy-samples.jsonl",
+      "sha256": "96d68833f00f1d76f690ec7aeef081ddb655f43656400ccbe8f43b830b9f8efc",
+      "bytes": 553
+    },
+    "observed": "After 10 seconds of busy replies, a current-generation automatic diagnostic check was still running without a published guard. The run recovered and completed all epochs.",
+    "releaseQualification": false
+  }
+}
