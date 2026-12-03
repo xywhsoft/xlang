@@ -1,0 +1,39 @@
+// 共享绘制函数并读取各自的控件状态
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/painting-and-surfaces/13_paint_two_widgets_from_their_own_state.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）及离屏图形后端。
+// 预期逐行输出 2476b8ff、32885fff。
+// 练习 只改右侧控件的颜色，再比较两处采样。
+
+import xui
+from "./fixture.xl" import PaintLesson
+import xge
+from "./graphics_fixture.xl" import PaintFrame
+
+PaintFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto paint = func(xui.CallbackWidget widget, xui.CallbackDrawContext draw, c_uint state) as c_int
+        auto area = widget.rect()
+        // 缓存画布的原点在控件左上角。
+        area.fX = 0
+        area.fY = 0
+        proxy.fillRect(draw, area, c_uint(widget.getInstanceState() as int))
+        return xui.XUI_OK
+    end
+    auto kind = ui.registerWidgetTypeWithCallbacks("lesson.swatch", flags=c_uint(xui.XUI_WIDGET_TYPE_MANAGED_STATE), render=paint)
+    auto left = ui.createWidget(kind)
+    auto right = ui.createWidget(kind)
+    left.setInstanceState(0x2476B8FF)
+    right.setInstanceState(0x32885FFF)
+    PaintLesson.place(root, left, 20, 20, 26, 26)
+    PaintLesson.place(root, right, 60, 20, 26, 26)
+    assert ui.layout() == xui.XUI_OK
+    auto target = proxy.createSurfaceRGBA(400, 280, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+    try
+        ui.render(target)
+        assert xge.flush() == xge.XGE_OK
+        string rgba = PaintLesson.rgba(proxy, target)
+        println(PaintLesson.pixel(rgba, 400, 32, 32))
+        println(PaintLesson.pixel(rgba, 400, 72, 32))
+    finally
+        target.close()
+    end
+end)

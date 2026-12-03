@@ -1,0 +1,49 @@
+// 用自绘回调接管树节点的预留图标
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/painting-and-surfaces/15_paint_the_reserved_icon_of_each_tree_node.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）及离屏图形后端。需要可用的系统字体。
+// 预期逐行输出 true、true。
+// 练习 移除子节点的预留图标，核对哪个编号仍进入回调。
+
+import xui
+from "./fixture.xl" import PaintLesson
+import xge
+from "./graphics_fixture.xl" import PaintFrame
+
+PaintFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto tree = ui.treeViewNative()
+    PaintLesson.place(root, tree, 20, 20, 280, 150)
+    xui.TreeNodeState folder
+    folder.iId = 1
+    folder.iParent = -1
+    folder.bEnabled = 1
+    folder.bExpanded = 1
+    folder.bIconReserved = 1
+    xui.TreeNodeState child
+    child.iId = 2
+    child.iParent = 1
+    child.bEnabled = 1
+    child.bIconReserved = 1
+    tree.setNodes([folder, child], ["Project", "main.xl"])
+    bool paintedFolder = false
+    bool paintedChild = false
+    tree.setIconRenderer(func(xui.CallbackWidget widget, c_int id, xui.CallbackDrawContext draw,
+            xui.Rect area, c_int state) as c_int
+        if id == 1 then
+            paintedFolder = area.fW > 0
+            proxy.fillRect(draw, area, c_uint(0xD19232FF))
+        else
+            paintedChild = area.fW > 0
+            proxy.fillRect(draw, area, c_uint(0x32885FFF))
+        end
+        return 1
+    end)
+    assert ui.layout() == xui.XUI_OK
+    auto target = proxy.createSurfaceRGBA(400, 280, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+    try
+        ui.render(target)
+        println(paintedFolder)
+        println(paintedChild)
+    finally
+        target.close()
+    end
+end, withFont=true)

@@ -1,0 +1,27 @@
+// 把图表数据坐标往返转换为像素
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/painting-and-surfaces/04_round_trip_chart_data_through_pixel_coordinates.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）及离屏图形后端。需要可用的系统字体。
+// 预期逐行输出 true、25.0 10.0。
+// 练习 改用数据点 (50, 30)，看看逆向转换能否还原它。
+
+import xui
+from "./fixture.xl" import PaintLesson
+import xge
+from "./graphics_fixture.xl" import PaintFrame
+
+PaintFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto chart = ui.chartNative()
+    chart.setFont(ui.getDefaultFont())
+    PaintLesson.place(root, chart, 20, 20, 340, 220)
+    chart.setXAxis(xui.XUI_CHART_AXIS_VALUE)
+    auto line = chart.addSeries(xui.XUI_CHART_SERIES_LINE, "sample")
+    chart.setSeriesData(line, [c_double(0), c_double(25), c_double(50), c_double(100)],
+        [c_double(0), c_double(10), c_double(30), c_double(50)])
+    chart.setViewRange(0, 100, 0, 50)
+    assert ui.layout() == xui.XUI_OK
+    auto area = chart.getPlotRect()
+    auto point = chart.dataToPixel(25, 10)
+    println(area.fW > 0 and area.fH > 0)
+    auto x, y = chart.pixelToData(point.fX, point.fY)
+    println(string.format(float(x), ".1f"), string.format(float(y), ".1f"))
+end, withFont=true)

@@ -1,0 +1,32 @@
+// 把源表面中的一个区域画到目标
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/painting-and-surfaces/10_draw_only_a_selected_source_rectangle.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）及离屏图形后端。
+// 预期逐行输出 32885fff。
+// 练习 选择源表面的第一列，目标应读到另一种颜色。
+
+import xui
+from "./fixture.xl" import PaintLesson
+import xge
+from "./graphics_fixture.xl" import PaintFrame
+
+PaintFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto source = proxy.createSurfaceRGBA(2, 1, b"\x24\x76\xb8\xff\x32\x88\x5f\xff")
+    try
+        auto target = proxy.createSurfaceRGBA(1, 1, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+        try
+            auto draw = proxy.beginDraw(target)
+            try
+            proxy.drawSurface(draw, source, PaintLesson.rect(1, 0, 1, 1), PaintLesson.rect(0, 0, 1, 1), 0xFFFFFFFF)
+                draw.finish()
+            finally
+                draw.close()
+            end
+            assert xge.flush() == xge.XGE_OK
+            println(PaintLesson.rgba(proxy, target))
+        finally
+            target.close()
+        end
+    finally
+        source.close()
+    end
+end)

@@ -1,0 +1,32 @@
+// 在表面创建回调中保留请求尺寸
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/painting-and-surfaces/17_attach_requested_dimensions_to_a_mock_surface.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 320 180。
+// 练习 把请求宽度改为 200，再读取后端随表面保存的数据。
+
+import xui
+
+auto capabilities = func(xui.CallbackProxy backend, xui.CallbackProxyCapsOutput result) as c_int
+    result.value = xui.ProxyCaps()
+    return xui.XUI_OK
+end
+auto create = func(xui.CallbackProxy backend, xui.CallbackSurfaceOutput result, xui.CallbackSurfaceDesc request) as c_int
+    auto description = request.value
+    result.set(backend, {"width": int(description.iWidth), "height": int(description.iHeight)})
+    return xui.XUI_OK
+end
+auto backend = xui.createCustomProxy(capabilities, surfaceCreate=create)
+try
+    xui.SurfaceDesc descriptor
+    descriptor.iWidth = 320
+    descriptor.iHeight = 180
+    auto surface = backend.createSurface(descriptor)
+    try
+        auto data = surface.getBackendValue()
+        println(data["width"], data["height"])
+    finally
+        surface.close()
+    end
+finally
+    backend.close()
+end

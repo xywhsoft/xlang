@@ -1,0 +1,50 @@
+import xui
+
+export typedef PaintBody = func(xui.Context, xui.Widget, xui.Proxy)
+
+export class PaintLesson
+    static func rect(c_int x, c_int y, c_int width, c_int height) as xui.Rect
+        xui.Rect box
+        box.fX = x
+        box.fY = y
+        box.fW = width
+        box.fH = height
+        return box
+    end
+
+    static func place(xui.Widget parent, xui.Widget child, c_int x, c_int y, c_int width, c_int height)
+        assert child.setRect(PaintLesson.rect(x, y, width, height)) == xui.XUI_OK
+        assert parent.addChild(child) == xui.XUI_OK
+    end
+
+    static func run(PaintBody body)
+        auto proxy = xui.createProxy()
+        try
+            auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+            try
+                auto root = ui.widget()
+                assert root.setRect(PaintLesson.rect(0, 0, 400, 280)) == xui.XUI_OK
+                assert ui.setRootWidget(root) == xui.XUI_OK
+                ui.setViewportSize(400, 280)
+                body(ui, root, proxy)
+            finally
+                ui.close()
+            end
+        finally
+            proxy.close()
+        end
+    end
+
+    static func rgba(xui.Proxy proxy, xui.Surface surface) as string
+        auto info = proxy.surfaceDesc(surface)
+        Buffer pixels = Buffer()
+        assert pixels.resize(int(info.iWidth) * int(info.iHeight) * 4)
+        proxy.readSurfaceRGBA(surface, pixels)
+        return codec.hexEncode(pixels.toBytes())
+    end
+
+    static func pixel(string rgba, int width, int x, int y) as string
+        // 每个像素四个字节，十六进制文本占八个字符。
+        return string.slice(rgba, (y * width + x) * 8, 8)
+    end
+end

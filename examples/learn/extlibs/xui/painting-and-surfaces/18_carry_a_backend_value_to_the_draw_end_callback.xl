@@ -1,0 +1,38 @@
+// 在绘制会话结束回调中取回后端数据
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/painting-and-surfaces/18_carry_a_backend_value_to_the_draw_end_callback.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 preview、0、preview、1。
+// 练习 把会话的标记改成 report，比较开始和结束时读到的数据。
+
+import xui
+
+int finished = 0
+string label = ""
+auto capabilities = func(xui.CallbackProxy backend, xui.CallbackProxyCapsOutput result) as c_int
+    result.value = xui.ProxyCaps()
+    return xui.XUI_OK
+end
+auto start = func(xui.CallbackProxy backend, xui.CallbackDrawOutput result, xui.CallbackSurface? target) as c_int
+    result.set(backend, "preview", target)
+    return xui.XUI_OK
+end
+auto ending = func(xui.CallbackProxy backend, xui.CallbackDrawContext draw) as c_int
+    label = draw.getBackendValue() as string
+    finished += 1
+    return xui.XUI_OK
+end
+auto backend = xui.createCustomProxy(capabilities, drawBegin=start, drawEnd=ending)
+try
+    auto draw = backend.beginDraw()
+    try
+        println(draw.getBackendValue() as string)
+        println(finished)
+        draw.finish()
+        println(label)
+        println(finished)
+    finally
+        draw.close()
+    end
+finally
+    backend.close()
+end

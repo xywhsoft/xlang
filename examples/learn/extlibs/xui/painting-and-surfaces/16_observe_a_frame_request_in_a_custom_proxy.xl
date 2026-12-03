@@ -1,0 +1,25 @@
+// 在自定义后端接收下一帧请求
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/painting-and-surfaces/16_observe_a_frame_request_in_a_custom_proxy.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 0、250。
+// 练习 把请求延迟改为 0.5 秒，再读回毫秒数。
+
+import xui
+
+int milliseconds = 0
+auto capabilities = func(xui.CallbackProxy backend, xui.CallbackProxyCapsOutput result) as c_int
+    result.value = xui.ProxyCaps()
+    return xui.XUI_OK
+end
+auto request = func(xui.CallbackProxy backend, c_float delay)
+    milliseconds = int(delay * 1000.0)
+end
+auto backend = xui.createCustomProxy(capabilities, requestFrame=request)
+try
+    auto caps = backend.caps()
+    backend.requestFrame(0.25)
+    println(int(caps.iCaps))
+    println(milliseconds)
+finally
+    backend.close()
+end

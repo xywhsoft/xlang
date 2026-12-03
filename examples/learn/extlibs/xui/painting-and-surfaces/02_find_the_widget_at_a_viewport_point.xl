@@ -1,0 +1,20 @@
+// 在视口点查询命中的控件
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/painting-and-surfaces/02_find_the_widget_at_a_viewport_point.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 20 40。
+// 练习 把查询的 X 坐标移到 95，比较命中控件的位置和宽度。
+
+import xui
+from xui import Widget
+from "./fixture.xl" import PaintLesson
+
+PaintLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto left = ui.widget()
+    auto right = ui.widget()
+    PaintLesson.place(root, left, 20, 20, 40, 24)
+    PaintLesson.place(root, right, 90, 20, 60, 24)
+    assert ui.layout() == xui.XUI_OK
+    auto hit = ui.hitTest(25, 26, 0) as Widget
+    auto box = hit.getWorldRect()
+    println(int(box.fX), int(box.fW))
+end)

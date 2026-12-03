@@ -658,6 +658,8 @@ xvfb-run -a -s '-screen 0 800x600x24' env LIBGL_ALWAYS_SOFTWARE=1 python3 -X utf
 
 [XUI 图标与资源](xui/icon-assets/README.md)从内置名称和图标分类开始，逐步练习文件与内存来源、选择回调、自绘像素和槽位共享。
 
+[XUI 几何、自定义绘制与表面](xui/painting-and-surfaces/README.md)从路径、控件布局和图表坐标入手，逐步练习像素读取、绘制会话、控件自绘与后端回调。
+
 [XUI 消息列表、消息框与通知](xui/messages-and-notifications/README.md)从消息编号和节点布局练到确认、取消、短提示到期和通知队列。
 
 [XUI 工具提示与本地链接](xui/tooltips/README.md)练习静态提示、悬停延迟、动态解析、自绘，以及通过可访问性动作激活链接。

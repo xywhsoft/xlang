@@ -1,0 +1,20 @@
+// 闭合一条路径并清空命令
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/painting-and-surfaces/01_close_and_clear_a_vector_path.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 4、0。
+// 练习 去掉闭合命令，核对清空前后的命令数。
+
+import xui
+
+auto outline = xui.createPath()
+try
+    outline.moveTo(1, 1)
+    outline.lineTo(9, 1)
+    outline.lineTo(5, 8)
+    outline.closePath()
+    println(int(outline.commandCount()))
+    outline.clear()
+    println(int(outline.commandCount()))
+finally
+    outline.close()
+end

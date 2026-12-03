@@ -1,0 +1,24 @@
+// 对照控件外框和内容区
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/painting-and-surfaces/03_compare_outer_and_content_rectangles.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 140、124 78。
+// 练习 把左侧内边距增至 10，再比较两个宽度。
+
+import xui
+from "./fixture.xl" import PaintLesson
+
+PaintLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto child = ui.widget()
+    PaintLesson.place(root, child, 20, 20, 140, 90)
+    xui.Thickness padding
+    padding.fLeft = 6
+    padding.fTop = 4
+    padding.fRight = 10
+    padding.fBottom = 8
+    child.setPadding(padding)
+    assert ui.layout() == xui.XUI_OK
+    auto outer = child.getRect()
+    auto content = child.getContentRect()
+    println(int(outer.fW))
+    println(int(content.fW), int(content.fH))
+end)

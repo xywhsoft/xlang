@@ -1,0 +1,94 @@
+{
+  "schema": "xlang-curriculum-acceptance-summary-1",
+  "originalSchema": 1,
+  "curriculum": "examples/learn",
+  "date": "2026-12-04",
+  "batch": 126,
+  "previousReceipt": "dev/release-materials/provenance/example-curriculum-batch-125-20261204.json",
+  "externalPublishPerformed": false,
+  "qualifiedLessonsRetainedFromPreviousReceipt": {
+    "win_x64": 1634,
+    "linux_x64": 1195
+  },
+  "newLessonsRetested": {
+    "win_x64": 18,
+    "linux_x64": 18
+  },
+  "newWindowsLessons": [],
+  "newPortableLessons": [
+    "extlibs/xui/painting-and-surfaces/01_close_and_clear_a_vector_path.xl",
+    "extlibs/xui/painting-and-surfaces/02_find_the_widget_at_a_viewport_point.xl",
+    "extlibs/xui/painting-and-surfaces/03_compare_outer_and_content_rectangles.xl",
+    "extlibs/xui/painting-and-surfaces/04_round_trip_chart_data_through_pixel_coordinates.xl",
+    "extlibs/xui/painting-and-surfaces/05_read_a_surface_after_releasing_its_first_handle.xl",
+    "extlibs/xui/painting-and-surfaces/06_update_one_pixel_of_a_surface.xl",
+    "extlibs/xui/painting-and-surfaces/07_clear_a_render_target_using_a_painter.xl",
+    "extlibs/xui/painting-and-surfaces/08_limit_drawing_to_a_clip_rectangle.xl",
+    "extlibs/xui/painting-and-surfaces/09_finish_one_draw_session_from_a_shared_handle.xl",
+    "extlibs/xui/painting-and-surfaces/10_draw_only_a_selected_source_rectangle.xl",
+    "extlibs/xui/painting-and-surfaces/11_map_a_vector_path_from_view_box_to_surface.xl",
+    "extlibs/xui/painting-and-surfaces/12_let_an_image_widget_retain_its_source_surface.xl",
+    "extlibs/xui/painting-and-surfaces/13_paint_two_widgets_from_their_own_state.xl",
+    "extlibs/xui/painting-and-surfaces/14_invalidate_a_widget_after_updating_its_state.xl",
+    "extlibs/xui/painting-and-surfaces/15_paint_the_reserved_icon_of_each_tree_node.xl",
+    "extlibs/xui/painting-and-surfaces/16_observe_a_frame_request_in_a_custom_proxy.xl",
+    "extlibs/xui/painting-and-surfaces/17_attach_requested_dimensions_to_a_mock_surface.xl",
+    "extlibs/xui/painting-and-surfaces/18_carry_a_backend_value_to_the_draw_end_callback.xl"
+  ],
+  "newLinuxLessons": [],
+  "linuxRegressionLessons": [],
+  "runnerSourceSha256": "10fe8d5f61c0d8cbe2c45b47d241e865b73b94ca3014577b33c8d61970baec39",
+  "inventorySourceSha256": "93c7db6313929a9fdd48b4c90df998006932a8935e54950db61942d7f7dfa137",
+  "exerciseResults": {
+    "win_x64": {
+      "exercises": 18,
+      "check": {
+        "passed": 18,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 18,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 18,
+        "failed": 0
+      }
+    },
+    "linux_x64": {
+      "exercises": 18,
+      "check": {
+        "passed": 18,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 18,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 18,
+        "failed": 0
+      }
+    }
+  },
+  "sourceCount": 1835,
+  "platformTotals": {
+    "win_x64": {
+      "checkAndJit": 1643,
+      "aot": 1649,
+      "independentCHosts": 3
+    },
+    "linux_x64": {
+      "checkAndJit": 1204,
+      "aot": 1210,
+      "independentCHosts": 3
+    }
+  },
+  "originalReport": {
+    "path": "dev/release-materials/provenance/example-curriculum-batch-126-20261204.json",
+    "gitBlob": "65002eb1ff6e628641f2081ecbc7745de5bf2caf",
+    "bytes": 1617050,
+    "sha256": "eb5494901229c6870425d995955797a16ef78ae6329e37584e66d2caf2eaacac",
+    "materialsIndex": "dev/release-materials/curriculum-acceptance-materials-126-135-index.json"
+  }
+}

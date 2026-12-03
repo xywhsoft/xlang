@@ -255,6 +255,20 @@
 
 原版窗口示范需要启用 WebView2 的 Windows XUI 构建和匹配的运行时。三个公式示范还要求 `XUI_DOCUMENT_WEB_ASSETS` 指向对应构建附带的 `xui/resources/document_web`，其中包含本地渲染资产。当前默认发布包上的原版验收范围为语法检查。 [默认包的浏览器能力实测](document-objects/README.md#浏览器能力探测)
 
+## 几何、自定义绘制与表面
+
+| 原版脚本 | 逐课入口 | 原版重点 |
+| --- | --- | --- |
+| `headless_path.xl` | [建立一条无窗口路径](01_headless_path.xl)、[闭合并清空路径](painting-and-surfaces/01_close_and_clear_a_vector_path.xl) | 原版在命令行计数并清空路径。 |
+| `geometry_queries.xl` | [查询命中的控件](painting-and-surfaces/02_find_the_widget_at_a_viewport_point.xl)、[比较外框和内容区](painting-and-surfaces/03_compare_outer_and_content_rectangles.xl)、[往返转换图表数据和像素](painting-and-surfaces/04_round_trip_chart_data_through_pixel_coordinates.xl) | 原版在窗口里同时显示控件和图表坐标。 |
+| `share_surface.xl` | [关闭初始句柄后读取表面](painting-and-surfaces/05_read_a_surface_after_releasing_its_first_handle.xl)、[更新一个像素](painting-and-surfaces/06_update_one_pixel_of_a_surface.xl) | 原版共享表面、修改像素，再从保留的句柄读取。 |
+| `manual_painter.xl` | [在 Painter 回调中清填表面](painting-and-surfaces/07_clear_a_render_target_using_a_painter.xl)、[限制填充范围](painting-and-surfaces/08_limit_drawing_to_a_clip_rectangle.xl)、[从共享句柄结束会话](painting-and-surfaces/09_finish_one_draw_session_from_a_shared_handle.xl) | 原版在命令行初始化图形环境并逐像素核对输出。 |
+| `gui_surface_draw.xl` | [绘制源表面的选区](painting-and-surfaces/10_draw_only_a_selected_source_rectangle.xl)、[映射路径视图框](painting-and-surfaces/11_map_a_vector_path_from_view_box_to_surface.xl)、[让图像控件保留源表面](painting-and-surfaces/12_let_an_image_widget_retain_its_source_surface.xl) | 原版在窗口里显示一个由图形后端绘制的表面。 |
+| `custom_widget.xl` | [用实例各自的状态绘制控件](painting-and-surfaces/13_paint_two_widgets_from_their_own_state.xl)、[更新状态后刷新绘制缓存](painting-and-surfaces/14_invalidate_a_widget_after_updating_its_state.xl) | 原版注册一个由实例状态驱动的自绘控件。 |
+| `tree_painters.xl` | [绘制树节点的预留图标](painting-and-surfaces/15_paint_the_reserved_icon_of_each_tree_node.xl) | 原版为树控件自定义图标与行的绘制回调。 |
+| `custom_proxy.xl` | [在自定义后端接收下一帧请求](painting-and-surfaces/16_observe_a_frame_request_in_a_custom_proxy.xl) | 原版在命令行记录后端收到的调度延迟。 |
+| `custom_proxy_resources.xl` | [在表面创建回调中保留尺寸](painting-and-surfaces/17_attach_requested_dimensions_to_a_mock_surface.xl)、[在结束回调中取回后端数据](painting-and-surfaces/18_carry_a_backend_value_to_the_draw_end_callback.xl) | 原版在无窗口后端模拟表面和绘制会话。 |
+
 ## 终端
 
 | 原版脚本 | 逐课入口 | 原版重点 |

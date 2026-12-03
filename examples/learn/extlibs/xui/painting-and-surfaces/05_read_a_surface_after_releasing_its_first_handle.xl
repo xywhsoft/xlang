@@ -1,0 +1,23 @@
+// 关闭初始句柄后继续读取表面
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/painting-and-surfaces/05_read_a_surface_after_releasing_its_first_handle.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 2476b8ff。
+// 练习 改用绿色像素，验证共享句柄读到新颜色。
+
+import xui
+from "./fixture.xl" import PaintLesson
+
+PaintLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto source = proxy.createSurfaceRGBA(1, 1, b"\x24\x76\xb8\xff")
+    try
+        auto retained = source.share()
+        try
+            source.close()
+            println(PaintLesson.rgba(proxy, retained))
+        finally
+            retained.close()
+        end
+    finally
+        source.close()
+    end
+end)

@@ -9859,6 +9859,266 @@
         ]
       },
       {
+        "path": "extlibs/xui/painting-and-surfaces/01_close_and_clear_a_vector_path.xl",
+        "title": "闭合一条路径并清空命令",
+        "stdout": "4\n0\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/painting-and-surfaces/02_find_the_widget_at_a_viewport_point.xl",
+        "title": "在视口点查询命中的控件",
+        "stdout": "20 40\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/painting-and-surfaces/03_compare_outer_and_content_rectangles.xl",
+        "title": "对照控件外框和内容区",
+        "stdout": "140\n124 78\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/painting-and-surfaces/04_round_trip_chart_data_through_pixel_coordinates.xl",
+        "title": "把图表数据坐标往返转换为像素",
+        "stdout": "true\n25.0 10.0\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen",
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/painting-and-surfaces/05_read_a_surface_after_releasing_its_first_handle.xl",
+        "title": "关闭初始句柄后继续读取表面",
+        "stdout": "2476b8ff\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/painting-and-surfaces/06_update_one_pixel_of_a_surface.xl",
+        "title": "把一个像素写入指定子区域",
+        "stdout": "2476b8ff32885fff\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/painting-and-surfaces/07_clear_a_render_target_using_a_painter.xl",
+        "title": "在 Painter 回调中清填图形表面",
+        "stdout": "2476b8ff2476b8ff2476b8ff2476b8ff\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen",
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/painting-and-surfaces/08_limit_drawing_to_a_clip_rectangle.xl",
+        "title": "用裁剪矩形限制填充范围",
+        "stdout": "true\nfalse\n2476b8ff202020ff\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen",
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/painting-and-surfaces/09_finish_one_draw_session_from_a_shared_handle.xl",
+        "title": "从共享句柄结束同一绘制会话",
+        "stdout": "false\ntrue\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen",
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/painting-and-surfaces/10_draw_only_a_selected_source_rectangle.xl",
+        "title": "把源表面中的一个区域画到目标",
+        "stdout": "32885fff\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen",
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/painting-and-surfaces/11_map_a_vector_path_from_view_box_to_surface.xl",
+        "title": "把路径从视图框映射到表面",
+        "stdout": "202020ff\n32885fff\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen",
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/painting-and-surfaces/12_let_an_image_widget_retain_its_source_surface.xl",
+        "title": "让图像控件保留绑定的源表面",
+        "stdout": "32885fff\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen",
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/painting-and-surfaces/13_paint_two_widgets_from_their_own_state.xl",
+        "title": "共享绘制函数并读取各自的控件状态",
+        "stdout": "2476b8ff\n32885fff\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen",
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/painting-and-surfaces/14_invalidate_a_widget_after_updating_its_state.xl",
+        "title": "修改状态后刷新控件的绘制缓存",
+        "stdout": "2476b8ff\n32885fff\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen",
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/painting-and-surfaces/15_paint_the_reserved_icon_of_each_tree_node.xl",
+        "title": "用自绘回调接管树节点的预留图标",
+        "stdout": "true\ntrue\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen",
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/painting-and-surfaces/16_observe_a_frame_request_in_a_custom_proxy.xl",
+        "title": "在自定义后端接收下一帧请求",
+        "stdout": "0\n250\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/painting-and-surfaces/17_attach_requested_dimensions_to_a_mock_surface.xl",
+        "title": "在表面创建回调中保留请求尺寸",
+        "stdout": "320 180\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/painting-and-surfaces/18_carry_a_backend_value_to_the_draw_end_callback.xl",
+        "title": "在绘制会话结束回调中取回后端数据",
+        "stdout": "preview\n0\npreview\n1\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "stderr": ""
+      },
+      {
         "path": "extlibs/xui/messages-and-notifications/01_append_text_to_an_existing_message.xl",
         "title": "按消息编号追加文本",
         "stdout": "task\n构建已完成\n",

@@ -114,6 +114,12 @@
 | --- | --- | --- |
 | `terminal.xl` | [将文本写入固定终端网格并读回单元格](../terminal/01_read_cells_from_a_fixed_terminal_grid.xl)、[用回车将写入位置移回行首](../terminal/02_overwrite_the_first_cell_with_carriage_return.xl)、[应用 ANSI 前景色并恢复默认色](../terminal/05_apply_an_ansi_palette_color_and_reset_it.xl) | 图册中的窗口用固定 ANSI 文本展示终端。 |
 
+## 自定义绘制与表面
+
+| 图册脚本 | 逐课入口 | 原版重点 |
+| --- | --- | --- |
+| `gui_surface_draw.xl` | [绘制源表面的选区](../painting-and-surfaces/10_draw_only_a_selected_source_rectangle.xl)、[映射路径视图框](../painting-and-surfaces/11_map_a_vector_path_from_view_box_to_surface.xl)、[让图像控件保留源表面](../painting-and-surfaces/12_let_an_image_widget_retain_its_source_surface.xl) | 原版在窗口里显示一个由图形后端绘制的表面。 |
+
 ## 时间线
 
 | 图册脚本 | 逐课入口 | 原版重点 |

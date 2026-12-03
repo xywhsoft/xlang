@@ -1,0 +1,35 @@
+import xge
+import xui
+from "./fixture.xl" import PaintBody, PaintLesson
+
+export class PaintFrame
+    static func run(PaintBody body, bool withFont=false)
+        xge.init(400, 280, "XUI painting", c_int(xge.XGE_INIT_OFFSCREEN))
+        try
+            xge.run(func() as c_int
+                assert xge.begin() == xge.XGE_OK
+                try
+                    PaintLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+                        if withFont then
+                            auto font = proxy.loadSystemFont(14)
+                            try
+                                ui.setDefaultFont(font)
+                                body(ui, root, proxy)
+                            finally
+                                font.close()
+                            end
+                        else
+                            body(ui, root, proxy)
+                        end
+                    end)
+                finally
+                    assert xge.nativeEnd() == xge.XGE_OK
+                end
+                return c_int(1)
+            end)
+        finally
+            xge.setFrameCallback(null)
+            xge.unit()
+        end
+    end
+end

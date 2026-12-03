@@ -1,0 +1,39 @@
+// 把路径从视图框映射到表面
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/painting-and-surfaces/11_map_a_vector_path_from_view_box_to_surface.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）及离屏图形后端。
+// 预期逐行输出 202020ff、32885fff。
+// 练习 把填充色换成 0x2476B8FF，比较路径内外像素。
+
+import xui
+from "./fixture.xl" import PaintLesson
+import xge
+from "./graphics_fixture.xl" import PaintFrame
+
+PaintFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto surface = proxy.createSurfaceRGBA(16, 16, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+    try
+        proxy.clearSurface(surface, c_uint(0x202020FF))
+        auto draw = proxy.beginDraw(surface)
+        try
+            auto shape = xge.createShape()
+            try
+                shape.appendSvgPath("M 2 2 L 6 2 L 6 6 L 2 6 Z")
+                shape.fillColor(c_uint(0x32885FFF))
+                // 将 8×8 视图框放大两倍，填满 16×16 的目标坐标范围。
+                shape.transformSet(xge.shapeExMatrixScale(c_float(2), c_float(2)))
+                shape.drawPx(c_float(0.25))
+            finally
+                shape.close()
+            end
+            draw.finish()
+        finally
+            draw.close()
+        end
+        assert xge.flush() == xge.XGE_OK
+        string rgba = PaintLesson.rgba(proxy, surface)
+        println(PaintLesson.pixel(rgba, 16, 0, 0))
+        println(PaintLesson.pixel(rgba, 16, 8, 8))
+    finally
+        surface.close()
+    end
+end)

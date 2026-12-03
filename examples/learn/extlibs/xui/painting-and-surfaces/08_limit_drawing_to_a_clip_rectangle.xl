@@ -1,0 +1,34 @@
+// 用裁剪矩形限制填充范围
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/painting-and-surfaces/08_limit_drawing_to_a_clip_rectangle.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）及离屏图形后端。
+// 预期逐行输出 true、false、2476b8ff202020ff。
+// 练习 把裁剪区域移到第二列，再比较两个像素。
+
+import xui
+from "./fixture.xl" import PaintLesson
+import xge
+from "./graphics_fixture.xl" import PaintFrame
+
+PaintFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto surface = proxy.createSurfaceRGBA(2, 1, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+    try
+        proxy.clearSurface(surface, c_uint(0x202020FF))
+        auto draw = proxy.beginDraw(surface)
+        try
+            proxy.setClip(draw, PaintLesson.rect(0, 0, 1, 1))
+            auto region, clipped = proxy.clip(draw)
+            println(clipped != 0)
+            proxy.fillRect(draw, PaintLesson.rect(0, 0, 2, 1), c_uint(0x2476B8FF))
+            proxy.clearClip(draw)
+            auto restored, enabled = proxy.clip(draw)
+            println(enabled != 0)
+            draw.finish()
+        finally
+            draw.close()
+        end
+        assert xge.flush() == xge.XGE_OK
+        println(PaintLesson.rgba(proxy, surface))
+    finally
+        surface.close()
+    end
+end)

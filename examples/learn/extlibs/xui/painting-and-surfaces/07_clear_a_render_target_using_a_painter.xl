@@ -1,0 +1,30 @@
+// 在 Painter 回调中清填图形表面
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/painting-and-surfaces/07_clear_a_render_target_using_a_painter.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）及离屏图形后端。
+// 预期逐行输出 2476b8ff2476b8ff2476b8ff2476b8ff。
+// 练习 改用 0x32885FFF 清填，再读回四个像素。
+
+import xui
+from "./fixture.xl" import PaintLesson
+import xge
+from "./graphics_fixture.xl" import PaintFrame
+
+PaintFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto surface = proxy.createSurfaceRGBA(2, 2, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+    try
+        auto draw = proxy.beginDraw(surface)
+        try
+            ui.withPainter(draw, func(xui.CallbackPainter painter) as c_int
+                painter.clearRect(PaintLesson.rect(0, 0, 2, 2), c_uint(0x2476B8FF))
+                return xui.XUI_OK
+            end)
+            draw.finish()
+        finally
+            draw.close()
+        end
+        assert xge.flush() == xge.XGE_OK
+        println(PaintLesson.rgba(proxy, surface))
+    finally
+        surface.close()
+    end
+end)

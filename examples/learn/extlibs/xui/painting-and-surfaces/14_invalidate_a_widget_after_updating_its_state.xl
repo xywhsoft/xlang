@@ -1,0 +1,38 @@
+// 修改状态后刷新控件的绘制缓存
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/painting-and-surfaces/14_invalidate_a_widget_after_updating_its_state.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）及离屏图形后端。
+// 预期逐行输出 2476b8ff、32885fff。
+// 练习 用另一种颜色更新状态，重画后的像素也会改变。
+
+import xui
+from "./fixture.xl" import PaintLesson
+import xge
+from "./graphics_fixture.xl" import PaintFrame
+
+PaintFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto paint = func(xui.CallbackWidget widget, xui.CallbackDrawContext draw, c_uint state) as c_int
+        auto area = widget.rect()
+        area.fX = 0
+        area.fY = 0
+        proxy.fillRect(draw, area, c_uint(widget.getInstanceState() as int))
+        return xui.XUI_OK
+    end
+    auto kind = ui.registerWidgetTypeWithCallbacks("lesson.refresh", flags=c_uint(xui.XUI_WIDGET_TYPE_MANAGED_STATE), render=paint)
+    auto tile = ui.createWidget(kind)
+    tile.setInstanceState(0x2476B8FF)
+    PaintLesson.place(root, tile, 20, 20, 26, 26)
+    assert ui.layout() == xui.XUI_OK
+    auto surface = proxy.createSurfaceRGBA(400, 280, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+    try
+        ui.render(surface)
+        assert xge.flush() == xge.XGE_OK
+        println(PaintLesson.pixel(PaintLesson.rgba(proxy, surface), 400, 32, 32))
+        tile.setInstanceState(0x32885FFF)
+        tile.invalidate(c_uint(xui.XUI_WIDGET_DIRTY_CACHE | xui.XUI_WIDGET_DIRTY_RENDER))
+        ui.render(surface)
+        assert xge.flush() == xge.XGE_OK
+        println(PaintLesson.pixel(PaintLesson.rgba(proxy, surface), 400, 32, 32))
+    finally
+        surface.close()
+    end
+end)

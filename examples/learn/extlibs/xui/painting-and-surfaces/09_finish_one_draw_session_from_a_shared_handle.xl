@@ -1,0 +1,33 @@
+// 从共享句柄结束同一绘制会话
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/painting-and-surfaces/09_finish_one_draw_session_from_a_shared_handle.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）及离屏图形后端。
+// 预期逐行输出 false、true。
+// 练习 延后显式结束，核对释放句柄前的会话状态。
+
+import xui
+from "./fixture.xl" import PaintLesson
+import xge
+from "./graphics_fixture.xl" import PaintFrame
+
+PaintFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto surface = proxy.createSurfaceRGBA(1, 1, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+    try
+        auto draw = proxy.beginDraw(surface)
+        try
+            auto retained = draw.share()
+            try
+                println(retained.ended())
+                bool finishNow = true
+                if finishNow then retained.finish() end
+                println(draw.ended())
+                if not finishNow then draw.finish() end
+            finally
+                retained.close()
+            end
+        finally
+            draw.close()
+        end
+    finally
+        surface.close()
+    end
+end)

@@ -1,0 +1,23 @@
+// 把一个像素写入指定子区域
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/painting-and-surfaces/06_update_one_pixel_of_a_surface.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 2476b8ff32885fff。
+// 练习 把更新位置改为第一列，看看另一列是否保留原色。
+
+import xui
+from "./fixture.xl" import PaintLesson
+
+PaintLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto surface = proxy.createSurfaceRGBA(2, 1, b"\x24\x76\xb8\xff\xaa\x33\x22\xff")
+    try
+        xui.RectI region
+        region.iX = 1
+        region.iY = 0
+        region.iW = 1
+        region.iH = 1
+        proxy.updateSurfaceRGBA(surface, region, b"\x32\x88\x5f\xff")
+        println(PaintLesson.rgba(proxy, surface))
+    finally
+        surface.close()
+    end
+end)
