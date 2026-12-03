@@ -1,0 +1,24 @@
+// 显示函数签名并关闭参数帮助
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/code-assistance/14_show_and_dismiss_parameter_signature_help.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）、离屏图形后端和可用系统字体。
+// 预期逐行输出 true、false。
+// 练习 保持签名帮助打开，第二行仍为 true。
+
+import xui
+from "./fixture.xl" import EditorLesson
+import xge
+from "./graphics_fixture.xl" import EditorFrame
+
+EditorFrame.run(func(xui.Context ui, xui.CodeEdit editor, xui.Proxy proxy)
+    assert editor.setText("sum(") == xui.XUI_OK
+    assert editor.editSetSelection(4, 4) == xui.XUI_OK
+    array<string?> labels = ["a", "b"]
+    array<string?> notes = ["第一个加数", "第二个加数"]
+    // 参数区间针对签名标签的字节，活动参数从 0 开始计数。
+    editor.showSignatureHelp("sum(a, b)", "计算两个数的和", 0, labels, notes,
+                             [EditorLesson.rangeAt(4, 5), EditorLesson.rangeAt(7, 8)])
+    println(editor.isSignatureHelpOpen() != 0)
+    bool dismiss = true
+    if dismiss then editor.closeSignatureHelp() end
+    println(editor.isSignatureHelpOpen() != 0)
+end)

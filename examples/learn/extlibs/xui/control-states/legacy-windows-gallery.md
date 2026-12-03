@@ -60,6 +60,12 @@
 | `input.xl` | [在两端添加装饰](../line-input/02_add_leading_and_trailing_decorations.xl)、[点击尾端清空按钮](../line-input/06_clear_text_by_clicking_a_decoration.xl) | 在图册窗口里编辑文本，再点清空按钮。 |
 | `taginput.xl` | [把草稿提交为标签](../line-input/14_turn_a_tag_draft_into_a_committed_tag.xl)、[删除标签并接收通知](../line-input/15_remove_a_tag_and_observe_the_new_count.xl) | 在图册窗口里按回车新增标签，或点击一个标签的关闭按钮。 |
 
+## 代码编辑器
+
+| 图册脚本 | 逐课入口 | 原版重点 |
+| --- | --- | --- |
+| `codeedit.xl` | [配置语言和括号匹配](../code-assistance/01_configure_bracket_matching_for_c.xl)、[读回缩略图宽度](../code-assistance/03_measure_the_minimap_after_layout.xl) | 图册里可以查看括号匹配并拖动右侧缩略图。 |
+
 ## 停靠面板
 
 | 图册脚本 | 逐课入口 | 原版重点 |

@@ -1,0 +1,29 @@
+// 比较输入预览和提交时的光标偏移
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/code-assistance/09_observe_preview_and_commit_for_one_character.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）、离屏图形后端和可用系统字体。
+// 预期逐行输出 0 3、中。
+// 练习 改输入 U+0041，提交后的光标偏移变为 1。
+
+import xui
+from "./fixture.xl" import EditorLesson
+import xge
+from "./graphics_fixture.xl" import EditorFrame
+
+EditorFrame.run(func(xui.Context ui, xui.CodeEdit editor, xui.Proxy proxy)
+    int before = -1
+    int after = -1
+    editor.setInputHandler(func(xui.CallbackWidget widget, xui.CallbackConstCodeInputEvent event,
+                                xui.CallbackCodeInputResponse response) as c_int
+        if event.phase == xui.XUI_CODE_INPUT_PREVIEW then
+            before = int(event.selectionBefore.iCaretOffset)
+        elseif event.phase == xui.XUI_CODE_INPUT_COMMITTED then
+            after = int(event.selectionAfter.iCaretOffset)
+        end
+        return xui.XUI_OK
+    end)
+    assert ui.setFocusWidget(editor) == xui.XUI_OK
+    ui.inputTextEx(c_uint(0x4E2D))
+    assert ui.dispatchPendingEvents() == xui.XUI_OK
+    println(before, after)
+    println(editor.getText() ?? "")
+end)

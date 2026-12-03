@@ -76,6 +76,16 @@
 | `input_events.xl` | [将文字送给焦点控件](line-input/09_deliver_text_to_the_focused_input.xl)、[复用插入命令](line-input/12_reuse_one_insert_command_from_two_paths.xl) | 原版通过按钮和快捷键执行同一个心形字符插入命令。 |
 | `taginput.xl` | [初始化并读回标签](line-input/13_initialize_and_read_named_tags.xl)、[把草稿提交为标签](line-input/14_turn_a_tag_draft_into_a_committed_tag.xl)、[删除标签并接收通知](line-input/15_remove_a_tag_and_observe_the_new_count.xl) | 原版窗口里可按回车提交草稿，或点击标签上的关闭按钮。 |
 
+## 编辑辅助与输入处理
+
+| 原版脚本 | 逐课入口 | 深入练习 |
+| --- | --- | --- |
+| `codeedit.xl` | [配置语言和括号匹配](code-assistance/01_configure_bracket_matching_for_c.xl)、[设置制表位](code-assistance/02_write_and_read_tab_columns.xl)、[读回缩略图宽度](code-assistance/03_measure_the_minimap_after_layout.xl) | 原版显示较长的 C 文本，可移动光标并拖动右侧缩略图。 |
+| `standalone_code_commands.xl` | [对独立文档添加行注释并撤销](code-assistance/04_toggle_line_comments_in_a_standalone_document.xl)、[给编辑命令加只读约束](code-assistance/05_try_an_editing_command_under_a_readonly_policy.xl) | 原版执行全选、注释和撤销，按顺序打印两个文档内容。 |
+| `code_input_handler.xl` | [在输入预览中插入字符对](code-assistance/08_insert_paired_characters_in_the_input_preview.xl)、[比较预览与提交](code-assistance/09_observe_preview_and_commit_for_one_character.xl) | 在原版窗口中手动输入左括号，观察光标在括号对里的位置。 |
+| `code_token_style.xl` | [为数字标记覆盖样式](code-assistance/11_override_styles_for_numeric_tokens_during_render.xl) | 原版窗口里可比较关键字和两个数字的前景色。 |
+| `code_assist.xl` | [读出补全请求的位置](code-assistance/06_read_the_completion_version_and_byte_position.xl)、[显示和关闭签名帮助](code-assistance/14_show_and_dismiss_parameter_signature_help.xl) | 原版创建离屏编辑器，打印初始请求位置后检查签名帮助是否已打开。 |
+
 ## 停靠面板与布局恢复
 
 | 原版脚本 | 逐课入口 | 深入练习 |

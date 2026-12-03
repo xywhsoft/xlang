@@ -1,0 +1,21 @@
+// 对独立文档添加行注释并撤销
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/code-assistance/04_toggle_line_comments_in_a_standalone_document.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 // alpha、// beta、alpha、beta。
+// 练习 选用 # 作为注释前缀，前两行随之变化，撤销仍能还原文本。
+
+import xui
+
+auto document = xui.createCodeDocument()
+auto selection = xui.createCodeSelection()
+try
+    document.setText("alpha\nbeta")
+    xui.executeCodeCommand(xui.XUI_CODE_COMMAND_SELECT_ALL, document, selection)
+    xui.executeCodeCommand(xui.XUI_CODE_COMMAND_TOGGLE_LINE_COMMENT, document, selection, lineComment="// ")
+    println(document.getText())
+    xui.executeCodeCommand(xui.XUI_CODE_COMMAND_UNDO, document)
+    println(document.getText())
+finally
+    selection.close()
+    document.close()
+end

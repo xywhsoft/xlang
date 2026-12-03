@@ -1,0 +1,31 @@
+// 在输入预览中插入成对字符
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/code-assistance/08_insert_paired_characters_in_the_input_preview.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）、离屏图形后端和可用系统字体。
+// 预期逐行输出 a()、2 2。
+// 练习 将替换内容改成方括号对，光标仍停在两字符中间。
+
+import xui
+from "./fixture.xl" import EditorLesson
+import xge
+from "./graphics_fixture.xl" import EditorFrame
+
+EditorFrame.run(func(xui.Context ui, xui.CodeEdit editor, xui.Proxy proxy)
+    assert editor.setText("a") == xui.XUI_OK
+    assert editor.editSetSelection(1, 1) == xui.XUI_OK
+    editor.setInputHandler(func(xui.CallbackWidget widget, xui.CallbackConstCodeInputEvent event,
+                                xui.CallbackCodeInputResponse response) as c_int
+        if event.phase == xui.XUI_CODE_INPUT_PREVIEW and event.text == "(" then
+            auto replaced = event.replacedRange
+            response.setEdits([replaced], ["()"])
+            response.setSelection(replaced.iStart + 1, replaced.iStart + 1)
+            response.setFlags(response.flags() | c_uint(xui.XUI_CODE_INPUT_ACTION_CONSUME))
+        end
+        return xui.XUI_OK
+    end)
+    assert ui.setFocusWidget(editor) == xui.XUI_OK
+    ui.inputTextEx(c_uint(40))
+    assert ui.dispatchPendingEvents() == xui.XUI_OK
+    auto start, finish = editor.editGetSelection()
+    println(editor.getText() ?? "")
+    println(int(start), int(finish))
+end)

@@ -1,0 +1,78 @@
+{
+  "schema": "xlang-curriculum-acceptance-summary-1",
+  "originalSchema": 1,
+  "curriculum": "examples/learn",
+  "date": "2026-12-03",
+  "batch": 122,
+  "previousReceipt": "dev/release-materials/provenance/example-curriculum-batch-121-20261203.json",
+  "externalPublishPerformed": false,
+  "qualifiedLessonsRetainedFromPreviousReceipt": {
+    "win_x64": 1557,
+    "linux_x64": 1129
+  },
+  "newLessonsRetested": {
+    "win_x64": 15,
+    "linux_x64": 15
+  },
+  "newWindowsLessons": [],
+  "newPortableLessons": [
+    "extlibs/xui/code-assistance/01_configure_bracket_matching_for_c.xl",
+    "extlibs/xui/code-assistance/02_write_and_read_tab_columns.xl",
+    "extlibs/xui/code-assistance/03_measure_the_minimap_after_layout.xl",
+    "extlibs/xui/code-assistance/04_toggle_line_comments_in_a_standalone_document.xl",
+    "extlibs/xui/code-assistance/05_try_an_editing_command_under_a_readonly_policy.xl",
+    "extlibs/xui/code-assistance/06_read_the_completion_version_and_byte_position.xl",
+    "extlibs/xui/code-assistance/07_apply_two_widget_edits_as_one_operation.xl",
+    "extlibs/xui/code-assistance/08_insert_paired_characters_in_the_input_preview.xl",
+    "extlibs/xui/code-assistance/09_observe_preview_and_commit_for_one_character.xl",
+    "extlibs/xui/code-assistance/10_remove_an_input_handler_and_keep_default_editing.xl",
+    "extlibs/xui/code-assistance/11_override_styles_for_numeric_tokens_during_render.xl",
+    "extlibs/xui/code-assistance/12_show_completion_items_for_the_current_prefix.xl",
+    "extlibs/xui/code-assistance/13_reject_completions_for_an_old_document_version.xl",
+    "extlibs/xui/code-assistance/14_show_and_dismiss_parameter_signature_help.xl",
+    "extlibs/xui/code-assistance/15_attach_a_manual_hint_to_a_utf8_span.xl"
+  ],
+  "newLinuxLessons": [],
+  "linuxRegressionLessons": [],
+  "runnerSourceSha256": "10fe8d5f61c0d8cbe2c45b47d241e865b73b94ca3014577b33c8d61970baec39",
+  "inventorySourceSha256": "93c7db6313929a9fdd48b4c90df998006932a8935e54950db61942d7f7dfa137",
+  "exerciseResults": {
+    "win_x64": {
+      "exercises": 15,
+      "check": {
+        "passed": 15,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 15,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 15,
+        "failed": 0
+      }
+    },
+    "linux_x64": {
+      "exercises": 15,
+      "check": {
+        "passed": 15,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 15,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 15,
+        "failed": 0
+      }
+    }
+  },
+  "originalReport": {
+    "path": "dev/release-materials/provenance/example-curriculum-batch-122-20261203.json",
+    "gitBlob": "0eecad90e44d4c2b8a2891c2276834e33940bc67",
+    "bytes": 1522108,
+    "sha256": "a1f0362995a78e6c5f49956a326ff80921ae191e7124dc762a74fba4dddb907b",
+    "materialsIndex": "dev/release-materials/curriculum-acceptance-materials-index.json"
+  }
+}

@@ -1,0 +1,16 @@
+// 读出补全请求的版本和字节位置
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/code-assistance/06_read_the_completion_version_and_byte_position.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true、10。
+// 练习 将光标移到中与 emoji 之后，读取字节位置 7。
+
+import xui
+from "./fixture.xl" import EditorLesson
+
+EditorLesson.run(func(xui.Context ui, xui.CodeEdit editor, xui.Proxy proxy)
+    assert editor.setText("中😀 su") == xui.XUI_OK
+    assert editor.editSetSelection(10, 10) == xui.XUI_OK
+    auto revision, offset = editor.getCompletionPosition()
+    println(revision > 0)
+    println(int(offset))
+end)

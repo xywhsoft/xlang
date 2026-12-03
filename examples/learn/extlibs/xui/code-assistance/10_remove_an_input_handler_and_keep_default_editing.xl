@@ -1,0 +1,28 @@
+// 撤下输入回调并继续输入
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/code-assistance/10_remove_an_input_handler_and_keep_default_editing.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）、离屏图形后端和可用系统字体。
+// 预期逐行输出 1、ab。
+// 练习 保留回调，两次输入都触发预览，已输入的文本仍是 ab。
+
+import xui
+from "./fixture.xl" import EditorLesson
+import xge
+from "./graphics_fixture.xl" import EditorFrame
+
+EditorFrame.run(func(xui.Context ui, xui.CodeEdit editor, xui.Proxy proxy)
+    int previewCount = 0
+    editor.setInputHandler(func(xui.CallbackWidget widget, xui.CallbackConstCodeInputEvent event,
+                                xui.CallbackCodeInputResponse response) as c_int
+        if event.phase == xui.XUI_CODE_INPUT_PREVIEW then previewCount += 1 end
+        return xui.XUI_OK
+    end)
+    assert ui.setFocusWidget(editor) == xui.XUI_OK
+    ui.inputTextEx(c_uint(97))
+    assert ui.dispatchPendingEvents() == xui.XUI_OK
+    bool remove = true
+    if remove then editor.setInputHandler(null) end
+    ui.inputTextEx(c_uint(98))
+    assert ui.dispatchPendingEvents() == xui.XUI_OK
+    println(previewCount)
+    println(editor.getText() ?? "")
+end)

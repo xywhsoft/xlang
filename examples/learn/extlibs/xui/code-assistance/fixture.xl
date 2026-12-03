@@ -1,0 +1,34 @@
+import xui
+from xui import Context, CodeEdit, Proxy
+
+export typedef EditorBody = func(Context, CodeEdit, Proxy)
+
+export class EditorLesson
+    static func rangeAt(c_int start, c_int finish) as xui.CodeRange
+        xui.CodeRange selection
+        selection.iStart = start
+        selection.iEnd = finish
+        return selection
+    end
+
+    static func run(EditorBody body)
+        auto proxy = xui.createProxy()
+        try
+            auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+            try
+                auto editor = ui.codeEditNative()
+                xui.Rect bounds
+                bounds.fW = 320
+                bounds.fH = 180
+                assert editor.setRect(bounds) == xui.XUI_OK
+                assert ui.setRootWidget(editor) == xui.XUI_OK
+                ui.setViewportSize(320, 180)
+                body(ui, editor, proxy)
+            finally
+                ui.close()
+            end
+        finally
+            proxy.close()
+        end
+    end
+end

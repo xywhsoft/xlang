@@ -1,0 +1,14 @@
+// 设置制表位的列数
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/code-assistance/02_write_and_read_tab_columns.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 4。
+// 练习 把制表位间隔改成两列，读回值为 2。
+
+import xui
+from "./fixture.xl" import EditorLesson
+
+EditorLesson.run(func(xui.Context ui, xui.CodeEdit editor, xui.Proxy proxy)
+    assert editor.setText("\treturn 0;") == xui.XUI_OK
+    assert editor.setTabColumns(4) == xui.XUI_OK
+    println(int(editor.getTabColumns()))
+end)

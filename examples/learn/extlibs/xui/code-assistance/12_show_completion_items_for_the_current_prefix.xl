@@ -1,0 +1,27 @@
+// 将本地候选列表交给补全控件
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/code-assistance/12_show_completion_items_for_the_current_prefix.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）、离屏图形后端和可用系统字体。
+// 预期逐行输出 true、2。
+// 练习 前缀改为 ot，匹配数量从两项变为一项。
+
+import xui
+from "./fixture.xl" import EditorLesson
+import xge
+from "./graphics_fixture.xl" import EditorFrame
+
+EditorFrame.run(func(xui.Context ui, xui.CodeEdit editor, xui.Proxy proxy)
+    assert editor.setText("su") == xui.XUI_OK
+    assert editor.editSetSelection(2, 2) == xui.XUI_OK
+    auto revision, offset = editor.getCompletionPosition()
+    array<string> labels = ["sum", "subtract", "other"]
+    array<string?> blank = [null, null, null]
+    array<c_int> categories = [0, 0, 0]
+    array<c_uintptr> tokens = [0, 0, 0]
+    array<c_uint> flags = [0, 0, 0]
+    // 标签和可选字段按候选项的下标对应。
+    editor.applyCompletionItems(revision, offset, labels, blank, blank, blank, categories, categories,
+                                tokens, blank, blank, blank, flags)
+    println(editor.isCompletionOpen() != 0)
+    println(int(editor.getCompletionCount()))
+    editor.cancelCompletion()
+end)

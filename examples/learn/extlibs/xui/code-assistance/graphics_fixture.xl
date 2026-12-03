@@ -1,0 +1,32 @@
+import xge
+import xui
+from "./fixture.xl" import EditorBody, EditorLesson
+
+export class EditorFrame
+    static func run(EditorBody body)
+        xge.init(320, 180, "XUI CodeEdit", c_int(xge.XGE_INIT_OFFSCREEN))
+        try
+            xge.run(func() as c_int
+                assert xge.begin() == xge.XGE_OK
+                try
+                    EditorLesson.run(func(xui.Context ui, xui.CodeEdit editor, xui.Proxy proxy)
+                        auto font = proxy.loadSystemFont(14)
+                        try
+                            ui.setDefaultFont(font)
+                            assert ui.layout() == xui.XUI_OK
+                            body(ui, editor, proxy)
+                        finally
+                            font.close()
+                        end
+                    end)
+                finally
+                    assert xge.nativeEnd() == xge.XGE_OK
+                end
+                return c_int(1)
+            end)
+        finally
+            xge.setFrameCallback(null)
+            xge.unit()
+        end
+    end
+end

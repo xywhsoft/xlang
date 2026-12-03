@@ -1,0 +1,16 @@
+// 为 C 代码配置括号匹配
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/code-assistance/01_configure_bracket_matching_for_c.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 c、true。
+// 练习 关闭括号匹配，第二行变为 false。
+
+import xui
+from "./fixture.xl" import EditorLesson
+
+EditorLesson.run(func(xui.Context ui, xui.CodeEdit editor, xui.Proxy proxy)
+    assert editor.setLanguage("c") == xui.XUI_OK
+    assert editor.setText("return (1 + 2);") == xui.XUI_OK
+    editor.setBracketMatching(1)
+    println(editor.getLanguage() ?? "")
+    println(editor.getBracketMatching() != 0)
+end)

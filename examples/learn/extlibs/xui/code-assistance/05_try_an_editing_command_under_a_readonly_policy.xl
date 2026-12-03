@@ -1,0 +1,26 @@
+// 核对只读约束下的编辑命令
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/code-assistance/05_try_an_editing_command_under_a_readonly_policy.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true、alpha。
+// 练习 允许写入，同一条编辑命令会为原文加上注释。
+
+import xui
+
+auto document = xui.createCodeDocument()
+auto selection = xui.createCodeSelection()
+try
+    document.setText("alpha")
+    xui.executeCodeCommand(xui.XUI_CODE_COMMAND_SELECT_ALL, document, selection)
+    bool denied = false
+    try
+        xui.executeCodeCommand(xui.XUI_CODE_COMMAND_TOGGLE_LINE_COMMENT, document, selection, readOnly=1, lineComment="# ")
+    catch Error failure
+        denied = failure.code == int(xui.XUI_ERROR_UNSUPPORTED)
+        if not denied then throw failure.message end
+    end
+    println(denied)
+    println(document.getText())
+finally
+    selection.close()
+    document.close()
+end

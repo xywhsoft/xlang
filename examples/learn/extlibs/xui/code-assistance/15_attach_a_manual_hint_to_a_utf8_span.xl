@@ -1,0 +1,22 @@
+// 为一个 UTF-8 范围显示手动提示
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/code-assistance/15_attach_a_manual_hint_to_a_utf8_span.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）、离屏图形后端和可用系统字体。
+// 预期逐行输出 true、false。
+// 练习 略过显示操作，两次检查都为 false。
+
+import xui
+from "./fixture.xl" import EditorLesson
+import xge
+from "./graphics_fixture.xl" import EditorFrame
+
+EditorFrame.run(func(xui.Context ui, xui.CodeEdit editor, xui.Proxy proxy)
+    assert editor.setText("中 = 42") == xui.XUI_OK
+    bool useHint = true
+    if useHint then
+        // 字节 0 到 3 对应文档中的第一个汉字。
+        editor.showHint(EditorLesson.rangeAt(0, 3), "这是变量名", "text/plain")
+    end
+    println(editor.isHintOpen() != 0)
+    editor.closeHint()
+    println(editor.isHintOpen() != 0)
+end)

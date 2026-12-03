@@ -1,0 +1,17 @@
+// 一次为编辑控件提交两处替换
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/code-assistance/07_apply_two_widget_edits_as_one_operation.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 A and B、1 1。
+// 练习 将两段替换文字改为 X 和 Y，光标仍回到位置 1。
+
+import xui
+from "./fixture.xl" import EditorLesson
+
+EditorLesson.run(func(xui.Context ui, xui.CodeEdit editor, xui.Proxy proxy)
+    assert editor.setText("left and right") == xui.XUI_OK
+    auto edits = [EditorLesson.rangeAt(0, 4), EditorLesson.rangeAt(9, 14)]
+    assert editor.applyTextEdits(edits, ["A", "B"], selectionAnchor=1, selectionCaret=1) == xui.XUI_OK
+    println(editor.getText() ?? "")
+    auto start, finish = editor.editGetSelection()
+    println(int(start), int(finish))
+end)

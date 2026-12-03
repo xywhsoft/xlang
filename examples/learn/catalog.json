@@ -8631,6 +8631,226 @@
         "graphics": "desktop"
       },
       {
+        "path": "extlibs/xui/code-assistance/01_configure_bracket_matching_for_c.xl",
+        "title": "为 C 代码配置括号匹配",
+        "stdout": "c\ntrue\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/code-assistance/02_write_and_read_tab_columns.xl",
+        "title": "设置制表位的列数",
+        "stdout": "4\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/code-assistance/03_measure_the_minimap_after_layout.xl",
+        "title": "布局后读取缩略图所占宽度",
+        "stdout": "true\n72\n72\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/code-assistance/04_toggle_line_comments_in_a_standalone_document.xl",
+        "title": "对独立文档添加行注释并撤销",
+        "stdout": "// alpha\n// beta\nalpha\nbeta\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/code-assistance/05_try_an_editing_command_under_a_readonly_policy.xl",
+        "title": "核对只读约束下的编辑命令",
+        "stdout": "true\nalpha\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xui/code-assistance/06_read_the_completion_version_and_byte_position.xl",
+        "title": "读出补全请求的版本和字节位置",
+        "stdout": "true\n10\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/code-assistance/07_apply_two_widget_edits_as_one_operation.xl",
+        "title": "一次为编辑控件提交两处替换",
+        "stdout": "A and B\n1 1\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/code-assistance/08_insert_paired_characters_in_the_input_preview.xl",
+        "title": "在输入预览中插入成对字符",
+        "stdout": "a()\n2 2\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen"
+      },
+      {
+        "path": "extlibs/xui/code-assistance/09_observe_preview_and_commit_for_one_character.xl",
+        "title": "比较输入预览和提交时的光标偏移",
+        "stdout": "0 3\n中\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen"
+      },
+      {
+        "path": "extlibs/xui/code-assistance/10_remove_an_input_handler_and_keep_default_editing.xl",
+        "title": "撤下输入回调并继续输入",
+        "stdout": "1\nab\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen"
+      },
+      {
+        "path": "extlibs/xui/code-assistance/11_override_styles_for_numeric_tokens_during_render.xl",
+        "title": "在渲染时只覆盖数字标记的样式",
+        "stdout": "12 14\ntrue\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen"
+      },
+      {
+        "path": "extlibs/xui/code-assistance/12_show_completion_items_for_the_current_prefix.xl",
+        "title": "将本地候选列表交给补全控件",
+        "stdout": "true\n2\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen"
+      },
+      {
+        "path": "extlibs/xui/code-assistance/13_reject_completions_for_an_old_document_version.xl",
+        "title": "拒绝提交针对旧文档版本的补全",
+        "stdout": "true\nfalse\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen"
+      },
+      {
+        "path": "extlibs/xui/code-assistance/14_show_and_dismiss_parameter_signature_help.xl",
+        "title": "显示函数签名并关闭参数帮助",
+        "stdout": "true\nfalse\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen"
+      },
+      {
+        "path": "extlibs/xui/code-assistance/15_attach_a_manual_hint_to_a_utf8_span.xl",
+        "title": "为一个 UTF-8 范围显示手动提示",
+        "stdout": "true\nfalse\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen"
+      },
+      {
         "path": "extlibs/xui/dock-layout/01_register_a_window_before_showing_it.xl",
         "title": "登记窗口并读回初始状态",
         "stdout": "属性\ntrue\n",

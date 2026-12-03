@@ -1,0 +1,35 @@
+// 在渲染时只覆盖数字标记的样式
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/code-assistance/11_override_styles_for_numeric_tokens_during_render.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）、离屏图形后端和可用系统字体。
+// 预期逐行输出 12 14、true。
+// 练习 增加一位数字，渲染回调读到的结束偏移随之增加。
+
+import xui
+from "./fixture.xl" import EditorLesson
+import xge
+from "./graphics_fixture.xl" import EditorFrame
+
+EditorFrame.run(func(xui.Context ui, xui.CodeEdit editor, xui.Proxy proxy)
+    assert editor.setLanguage("c") == xui.XUI_OK
+    string source = "int value = 42;"
+    assert editor.setText(source) == xui.XUI_OK
+    int start = -1
+    int finish = -1
+    editor.setTokenStyleResolver(func(xui.CallbackCodeDocument document, xui.CallbackConstCodeToken token,
+                                      xui.CallbackInt style) as c_int
+        if token.kind != xui.XUI_CODE_TOKEN_NUMBER then return xui.XUI_ERROR_NOT_FOUND end
+        style.value = xui.XUI_CODE_STYLE_KEYWORD
+        start = int(token.startOffset)
+        finish = int(token.endOffset)
+        return xui.XUI_OK
+    end)
+    auto target = proxy.createSurfaceRGBA(320, 180, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+    try
+        assert ui.update(0) == xui.XUI_OK
+        ui.render(target)
+        println(start, finish)
+        println((editor.getText() ?? "") == source)
+    finally
+        target.close()
+    end
+end)

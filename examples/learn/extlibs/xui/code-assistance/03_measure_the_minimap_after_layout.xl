@@ -1,0 +1,19 @@
+// 布局后读取缩略图所占宽度
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/code-assistance/03_measure_the_minimap_after_layout.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true、72、72。
+// 练习 把缩略图宽度改为 88，配置值和布局宽度都随之改变。
+
+import xui
+from "./fixture.xl" import EditorLesson
+
+EditorLesson.run(func(xui.Context ui, xui.CodeEdit editor, xui.Proxy proxy)
+    assert editor.setText("int a;\nint b;\nint c;") == xui.XUI_OK
+    assert editor.setMinimap(1, 72) == xui.XUI_OK
+    assert ui.layout() == xui.XUI_OK
+    auto visible, width = editor.getMinimap()
+    auto area = editor.getMinimapRect()
+    println(visible != 0)
+    println(int(width))
+    println(int(area.fW))
+end)

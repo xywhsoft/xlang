@@ -1,0 +1,36 @@
+// 拒绝提交针对旧文档版本的补全
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/code-assistance/13_reject_completions_for_an_old_document_version.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）、离屏图形后端和可用系统字体。
+// 预期逐行输出 true、false。
+// 练习 保持文档版本，先前取得的位置仍能用于打开候选列表。
+
+import xui
+from "./fixture.xl" import EditorLesson
+import xge
+from "./graphics_fixture.xl" import EditorFrame
+
+EditorFrame.run(func(xui.Context ui, xui.CodeEdit editor, xui.Proxy proxy)
+    assert editor.setText("su") == xui.XUI_OK
+    assert editor.editSetSelection(2, 2) == xui.XUI_OK
+    auto revision, offset = editor.getCompletionPosition()
+    bool changeDocument = true
+    if changeDocument then
+        assert editor.setText("sa") == xui.XUI_OK
+        assert editor.editSetSelection(2, 2) == xui.XUI_OK
+    end
+    array<string?> blank = [null]
+    array<c_int> categories = [0]
+    array<c_uintptr> tokens = [0]
+    array<c_uint> flags = [0]
+    bool rejected = false
+    try
+        editor.applyCompletionItems(revision, offset, ["sum"], blank, blank, blank, categories, categories,
+                                    tokens, blank, blank, blank, flags)
+    catch Error failure
+        rejected = failure.code == int(xui.XUI_ERROR_UNSUPPORTED)
+        if not rejected then throw failure.message end
+    end
+    println(rejected)
+    println(editor.isCompletionOpen() != 0)
+    editor.cancelCompletion()
+end)
