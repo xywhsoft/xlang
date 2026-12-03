@@ -442,7 +442,19 @@ static int fixture_contract(const char* path)
             xl6ArtifactRuntimeSetHas(&plan.components,XL6_ARTIFACT_ARRAY_TYPED) ||
             xl6ArtifactRuntimeSetHas(&plan.components,XL6_ARTIFACT_ARRAY_NULLABLE_C_SCALAR_ADMISSION)) ok=0;
     }
-    if (strstr(path,"cgen_basic") && !allocation_contract(&unit.ir)) ok=0;
+    if (strstr(path,"cgen_basic")) {
+        if (!allocation_contract(&unit.ir)) ok=0;
+        options.exactExecutableNativeModules=true;
+        ok=ok && has_native_module(&plan,"XRT_MODULE_VALUE_GRAPH") &&
+            xl6ArtifactRuntimePlanBuildWithOptions(&unit.ir,XL6_ARTIFACT_ENTRY_EXECUTABLE_V1,
+                &options,&repeat,&unit.parse.diags) &&
+            has_native_module(&repeat,"XRT_MODULE_CONSOLE") &&
+            !has_native_module(&repeat,"XRT_MODULE_VALUE_GRAPH") &&
+            !has_native_module(&repeat,"XRT_MODULE_XLON_WRITE") &&
+            xl6ArtifactRuntimePlanBuildWithOptions(&unit.ir,XL6_ARTIFACT_ENTRY_CHECKED_MODULE_V1,
+                &options,&repeat,&unit.parse.diags) && memcmp(&plan,&repeat,sizeof(plan))==0;
+        options.exactExecutableNativeModules=false;
+    }
     if (strstr(path,"stdlib_array_shuffle_")) {
         bool useDefault=strstr(path,"default_only")!=NULL;
         ok=ok && xl6ArtifactRuntimeSetHas(&plan.components,XL6_ARTIFACT_ARRAY_RAND_SHUFFLE)==useDefault &&

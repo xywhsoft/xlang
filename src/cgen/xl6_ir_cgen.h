@@ -19,6 +19,9 @@ typedef struct XL6_IrCgenOptions {
     const struct XL6_IrCgenEntryContractV1* entryContract;
     /* Process executable with statically selected native implementations. */
     bool staticNativeReadLoops;
+    /* Standalone source executable whose native dependencies are visible to
+     * the compiler. Host and mixed artifacts retain the public xlValue ABI. */
+    bool exactExecutableNativeModules;
 } XL6_IrCgenOptions;
 typedef struct XL6_IrCgenEntryContractV1 {
     size_t size;

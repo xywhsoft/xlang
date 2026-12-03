@@ -2427,6 +2427,14 @@ static bool xlCanOptimizeStaticNative(const XL_Context* ctx,const XL6_ImportDeps
     return true;
 }
 
+static bool xlHasOpaqueExecutableNativeDependencies(const XL_Context* ctx, const XL6_ImportDeps* deps,
+    const XL_StringList* cSourceFiles)
+{
+    return (cSourceFiles && cSourceFiles->count) || deps->cSources.count || deps->cSourceGroupCount ||
+        deps->nativeCount || deps->features || deps->links.count || deps->loadlibs.count ||
+        ctx->linkLibraries.count || ctx->loadedLibraryCount || ctx->symbolCount;
+}
+
 static int xlCompileUnitToExternalOutputWithC(
     XL_Context* ctx,
     XL6_CompileUnit* unit,
@@ -2467,6 +2475,8 @@ static int xlCompileUnitToExternalOutputWithC(
          xlCompileUnitHasExecutableEntry(ctx, unit) > 0);
     options.staticNativeReadLoops=options.emitMainWrapper && !options.debugMode &&
         xlCanOptimizeStaticNative(ctx,&unit->importDeps);
+    options.exactExecutableNativeModules = options.emitMainWrapper && !options.debugMode &&
+        !xlHasOpaqueExecutableNativeDependencies(ctx, &unit->importDeps, cSourceFiles);
     ok = 0;
     xlTccDynamicVfsClear();
     if (!xlEnsureUnitXlirLowered(ctx,unit) || !xl6ArtifactRuntimePlanBuildWithOptions(&unit->ir, options.emitMainWrapper

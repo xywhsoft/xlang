@@ -1595,18 +1595,20 @@ int xl6ArtifactRuntimePlanBuildWithOptions(const XL6_IrModule* module, XL6_Artif
     XL6_ArtifactResidentVisit residentVisit={&roots,diags};
     if (!xl6IrCgenVisitResidentSymbols(module,diags,&cOptions,xl6ArtifactVisitResidentSymbol,&residentVisit)) return 0;
     if (!xl6ArtifactRuntimeClosePlan(&roots,plan)) return 0;
-    {
-        /* The public xlValue ABI includes graph cloning, native/callable/type
-         * values and their conversions even in scalar-only artifacts. This
-         * fixed deployment contract is not inferred from source or C text. */
-        static const char* const baseModules[]={
-            "XRT_MODULE_TEMP_MEMORY", "XRT_MODULE_THREAD_KEY", "XRT_MODULE_ONCE",
+    if (!xl6ArtifactNativeModuleRequire(plan,"XRT_MODULE_TEMP_MEMORY") ||
+        !xl6ArtifactNativeModuleRequire(plan,"XRT_MODULE_THREAD_KEY") ||
+        !xl6ArtifactNativeModuleRequire(plan,"XRT_MODULE_ONCE")) goto native_capacity_failure;
+    if (entry != XL6_ARTIFACT_ENTRY_EXECUTABLE_V1 || !cOptions.exactExecutableNativeModules ||
+        module->exportCount || module->globalExportCount) {
+        /* Host and externally callable artifacts provide the public xlValue
+         * contract independently of the operations they use internally. */
+        static const char* const valueAbiModules[]={
             "XRT_MODULE_VALUE_GRAPH", "XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE",
             "XRUNTIME_MODULE_RUNTIME_VALUE_TYPE", "XRUNTIME_MODULE_RUNTIME_TYPE_STRING_VALUE",
             "XRUNTIME_MODULE_RUNTIME_CONVERT_STRING", "XRT_MODULE_XLON_WRITE", "XRT_MODULE_TIME_TEXT"
         };
-        for (size_t i=0;i<sizeof(baseModules)/sizeof(baseModules[0]);++i)
-            if (!xl6ArtifactNativeModuleRequire(plan,baseModules[i])) goto native_capacity_failure;
+        for (size_t i=0;i<sizeof(valueAbiModules)/sizeof(valueAbiModules[0]);++i)
+            if (!xl6ArtifactNativeModuleRequire(plan,valueAbiModules[i])) goto native_capacity_failure;
     }
     cOptions.emitScriptEntry=entry!=XL6_ARTIFACT_ENTRY_FRAGMENT;
     cOptions.emitMainWrapper=entry==XL6_ARTIFACT_ENTRY_EXECUTABLE_V1;
