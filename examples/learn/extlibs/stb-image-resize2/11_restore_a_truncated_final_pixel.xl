@@ -1,0 +1,23 @@
+// xl run examples/learn/extlibs/stb-image-resize2/11_restore_a_truncated_final_pixel.xl
+// 需要 stb_image_resize2 0.1.0（ABI 1），无需图片文件。
+// 预期依次输出 true 和 80。
+// 试着提前补齐第一份输入的末尾像素，预期第一行变为 false。
+
+import stb_image_resize2
+
+func main(...) as int
+    Buffer incomplete = Buffer.fromHex("1010a590")
+    bool rejected = false
+    try
+        stb_image_resize2.resizeLinear(incomplete, 2, 2, 1, 1, 1, 3)
+    catch ValueError error
+        rejected = true
+    end
+    println(rejected)
+
+    // 两个可见像素加行间填充，再加两个可见像素，共五字节。
+    Buffer repaired = Buffer.fromHex("1010a59090")
+    Buffer output = stb_image_resize2.resizeLinear(repaired, 2, 2, 1, 1, 1, 3)
+    println(output.byteAt(0))
+    return 0
+end

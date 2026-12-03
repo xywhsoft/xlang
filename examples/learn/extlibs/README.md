@@ -2,7 +2,9 @@
 
 [返回学习入口](../README.md)
 
-先选择你要完成的任务，再按每个包里的顺序运行。标注 Windows 的章节使用当前 Windows 发行目录提供的包。
+先选择你要完成的任务，再按每个包里的顺序运行。运行前请对照章节标注的平台和包版本。
+
+FreeType、GLAD、ImGui、Jieba、libusb、PDF、Sciter 和 WebView 的 1.0 短课需要对应的旧包。两平台发行目录中的 2.0 包各自提供 `extlibs/<包名>/examples/` 原版程序。
 
 正在查阅旧发行范例时，可通过 [Windows 专题对照](legacy-topics.md)或 [Linux 原版扩展范例对照](legacy-linux.md)找到对应短课。
 
@@ -460,10 +462,9 @@ CoAP 课例使用单段路径。当前发行包对多段路径不断增加选项
 - [在内存中把像素编码为 PNG](stb-image-write/01_encode_png.xl)
 - [写入 BMP 文件并读取文件签名](stb-image-write/02_write_bmp_file.xl)
 
-### stb_image_resize2 0.1.0（Windows）
+### stb_image_resize2 0.1.0（Windows、Linux）
 
-- [把灰度图缩为一个像素](stb-image-resize2/01_resize_grayscale.xl)
-- [按行跨度跳过填充字节](stb-image-resize2/02_skip_row_padding.xl)
+[图像缩放](stb-image-resize2/README.md)从缩放灰度像素开始，再逐步练习 RGB 行布局、色彩空间、透明度、缓冲区所有权和输入校验。
 
 ### ImageHash 0.1.0（Windows）
 
@@ -812,7 +813,7 @@ xvfb-run -a -s '-screen 0 800x600x24' env LIBGL_ALWAYS_SOFTWARE=1 python3 -X utf
 ### Unicode 计数（Windows）
 
 - ICU 1.0.0：[读取单个有效码点的 UTF-8 编码宽度](icu/01_read_utf8_scalar_width.xl)。
-- Jieba 1.0.0：[对照一段有效 UTF-8 文本的码点数和字节数](jieba/01_count_code_points_in_utf8.xl)。当前发行包公开码点计数和分词相关的名称查询。
+- Jieba 1.0.0：[对照一段有效 UTF-8 文本的码点数和字节数](jieba/01_count_code_points_in_utf8.xl)。
 
 从生成文字辅助键、判断输入语言开始，再练习界面翻译、金额显示和字幕时间轴。
 

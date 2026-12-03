@@ -1,0 +1,16 @@
+// xl run examples/learn/extlibs/stb-image-resize2/09_allow_a_single_row_without_trailing_padding.xl
+// 需要 stb_image_resize2 0.1.0（ABI 1），无需图片文件。
+// 预期依次输出 2 和 true。
+// 试着增大行步长，核对只有一行时的输入长度与结果。
+
+import stb_image_resize2
+
+func main(...) as int
+    Buffer source = Buffer.fromHex("3030")
+    Buffer packed = stb_image_resize2.resizeLinear(source, 2, 1, 1, 1, 1)
+    // 行步长给出相邻两行起点的距离，最后一行只需要自己的像素。
+    Buffer padded = stb_image_resize2.resizeLinear(source, 2, 1, 1, 1, 1, 9)
+    println(source.len())
+    println(padded == packed)
+    return 0
+end

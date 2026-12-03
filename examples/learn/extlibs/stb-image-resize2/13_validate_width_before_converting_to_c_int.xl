@@ -1,0 +1,20 @@
+// xl run examples/learn/extlibs/stb-image-resize2/13_validate_width_before_converting_to_c_int.xl
+// 需要 stb_image_resize2 0.1.0（ABI 1），无需图片文件。
+// 预期输出 true，表示源宽度超出范围。
+// 试着用两个像素的实际宽度 2，预期输出 false。
+
+import stb_image_resize2
+
+func main(...) as int
+    int width = 4294967298
+    Buffer source = Buffer.fromHex("3030")
+    bool rejected = false
+    try
+        // XLang 的 int 可以表示这个值，缩放接口在传入 C 之前校验范围。
+        stb_image_resize2.resizeLinear(source, width, 1, 1, 1, 1)
+    catch ValueError error
+        rejected = true
+    end
+    println(rejected)
+    return 0
+end

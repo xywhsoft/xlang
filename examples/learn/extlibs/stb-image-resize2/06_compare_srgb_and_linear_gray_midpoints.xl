@@ -1,0 +1,16 @@
+// xl run examples/learn/extlibs/stb-image-resize2/06_compare_srgb_and_linear_gray_midpoints.xl
+// 需要 stb_image_resize2 0.1.0（ABI 1），无需图片文件。
+// 预期依次输出 188 和 128。
+// 试着把输入改为两个相同的 80，预期两行都输出 128。
+
+import stb_image_resize2
+
+func main(...) as int
+    Buffer source = Buffer.fromHex("00ff")
+    Buffer srgb = stb_image_resize2.resize(source, 2, 1, 1, 1, 1)
+    Buffer linear = stb_image_resize2.resizeLinear(source, 2, 1, 1, 1, 1)
+    // 两次使用相同的字节和几何尺寸，只改变对颜色数值的解释。
+    println(srgb.byteAt(0))
+    println(linear.byteAt(0))
+    return 0
+end

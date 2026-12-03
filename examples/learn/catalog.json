@@ -14491,25 +14491,155 @@
       "path": "extlibs/stb-image-resize2/01_resize_grayscale.xl",
       "title": "把灰度图缩为一个像素",
       "stdout": "1\n32\n",
+      "stderr": "",
       "extension": {
         "name": "stb_image_resize2",
-        "version": "0.1.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+        "version": "0.1.0",
+        "abiVersion": "1"
+      }
     },
     {
       "path": "extlibs/stb-image-resize2/02_skip_row_padding.xl",
       "title": "按行跨度跳过填充字节",
       "stdout": "128\n",
+      "stderr": "",
       "extension": {
         "name": "stb_image_resize2",
-        "version": "0.1.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+        "version": "0.1.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/stb-image-resize2/03_check_the_linked_resize_library.xl",
+      "title": "查询缩放库的运行状态和版本",
+      "stdout": "true\nstb_image_resize2 2.18\n",
+      "stderr": "",
+      "extension": {
+        "name": "stb_image_resize2",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/stb-image-resize2/04_expand_one_grayscale_pixel_to_a_rectangle.xl",
+      "title": "把一个灰度像素放大为矩形",
+      "stdout": "6\n2a2a2a2a2a2a\n",
+      "stderr": "",
+      "extension": {
+        "name": "stb_image_resize2",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/stb-image-resize2/05_keep_the_channel_order_of_rgb_pixels.xl",
+      "title": "保持 RGB 像素的分量顺序",
+      "stdout": "3\n123466\n",
+      "stderr": "",
+      "extension": {
+        "name": "stb_image_resize2",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/stb-image-resize2/06_compare_srgb_and_linear_gray_midpoints.xl",
+      "title": "比较 sRGB 和线性灰度的中点",
+      "stdout": "188\n128\n",
+      "stderr": "",
+      "extension": {
+        "name": "stb_image_resize2",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/stb-image-resize2/07_weight_gray_by_alpha.xl",
+      "title": "用 alpha 对灰度加权",
+      "stdout": "0\n128\n",
+      "stderr": "",
+      "extension": {
+        "name": "stb_image_resize2",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/stb-image-resize2/08_preserve_visible_rgb_when_alpha_changes.xl",
+      "title": "透明像素存在时保留可见的 RGB",
+      "stdout": "4\nff000080\n",
+      "stderr": "",
+      "extension": {
+        "name": "stb_image_resize2",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/stb-image-resize2/09_allow_a_single_row_without_trailing_padding.xl",
+      "title": "单行像素可以省略末尾的填充",
+      "stdout": "2\ntrue\n",
+      "stderr": "",
+      "extension": {
+        "name": "stb_image_resize2",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/stb-image-resize2/10_modify_one_output_without_changing_other_buffers.xl",
+      "title": "修改一份输出并检查其他缓冲",
+      "stdout": "44\n44aa\n44\n",
+      "stderr": "",
+      "extension": {
+        "name": "stb_image_resize2",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/stb-image-resize2/11_restore_a_truncated_final_pixel.xl",
+      "title": "补齐被截断的最后一个像素",
+      "stdout": "true\n80\n",
+      "stderr": "",
+      "extension": {
+        "name": "stb_image_resize2",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/stb-image-resize2/12_require_a_stride_wide_enough_for_one_rgb_row.xl",
+      "title": "确认 RGB 行跨度足以容纳整行",
+      "stdout": "true\n",
+      "stderr": "",
+      "extension": {
+        "name": "stb_image_resize2",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/stb-image-resize2/13_validate_width_before_converting_to_c_int.xl",
+      "title": "在转换为 C 整数前校验宽度",
+      "stdout": "true\n",
+      "stderr": "",
+      "extension": {
+        "name": "stb_image_resize2",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/stb-image-resize2/14_check_the_output_byte_budget.xl",
+      "title": "计算输出字节上限",
+      "stdout": "true\n0\n",
+      "stderr": "",
+      "extension": {
+        "name": "stb_image_resize2",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      }
     },
     {
       "path": "extlibs/stb-image-write/01_encode_png.xl",

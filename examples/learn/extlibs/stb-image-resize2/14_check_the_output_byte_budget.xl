@@ -1,0 +1,22 @@
+// xl run examples/learn/extlibs/stb-image-resize2/14_check_the_output_byte_budget.xl
+// 需要 stb_image_resize2 0.1.0（ABI 1），无需图片文件。
+// 预期依次输出 true 和 0。目标缓冲在分配前被拒绝。
+// 试着把目标缩为 2 × 2，预期输出 false 和 4。
+
+import stb_image_resize2
+
+func main(...) as int
+    Buffer source = Buffer.fromHex("20")
+    int length = 0
+    bool rejected = false
+    try
+        // 两个目标尺寸分别可表示，乘上通道数后却超过 64 MiB。
+        Buffer output = stb_image_resize2.resizeLinear(source, 1, 1, 1, 8192, 8193)
+        length = output.len()
+    catch ValueError error
+        rejected = true
+    end
+    println(rejected)
+    println(length)
+    return 0
+end

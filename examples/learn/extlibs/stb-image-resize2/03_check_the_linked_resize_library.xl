@@ -1,0 +1,13 @@
+// xl run examples/learn/extlibs/stb-image-resize2/03_check_the_linked_resize_library.xl
+// 需要 stb_image_resize2 0.1.0（ABI 1）。
+// 预期依次输出 true 和 stb_image_resize2 2.18。
+// 试着把第二行改为比较版本字符串，预期再输出一个 true。
+
+import stb_image_resize2
+
+func main(...) as int
+    println(stb_image_resize2.available())
+    // version 返回实际链接的上游实现版本。
+    println(stb_image_resize2.version())
+    return 0
+end

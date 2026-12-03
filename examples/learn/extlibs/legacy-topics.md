@@ -178,7 +178,7 @@
 | `graphics/color.xl` | [展开颜色](color/01_normalize_hex.xl)、[比较对比度](color/02_choose_text_color.xl) | `theme.xl` 组合背景色、文字色与悬停色。 |
 | `graphics/stb_image.xl` | [解码像素](stb-image/01_decode_pixels.xl)、[请求 alpha](stb-image/02_request_alpha.xl) | 原版也演示从磁盘解码与读取浮点像素。 |
 | `graphics/stb_image_write.xl` | [编码 PNG](stb-image-write/01_encode_png.xl)、[写入 BMP](stb-image-write/02_write_bmp_file.xl) | `bmp_layout.xl` 演示行布局，`hdr_values.xl` 演示浮点像素编码。 |
-| `graphics/stb_image_resize2.xl` | [缩放灰度图](stb-image-resize2/01_resize_grayscale.xl)、[跳过行填充](stb-image-resize2/02_skip_row_padding.xl) | `padded_rows.xl` 对照 sRGB 与线性灰度。 |
+| `graphics/stb_image_resize2.xl` | [缩放灰度图](stb-image-resize2/01_resize_grayscale.xl)、[跳过行填充](stb-image-resize2/02_skip_row_padding.xl)、[比较两种灰度中点](stb-image-resize2/06_compare_srgb_and_linear_gray_midpoints.xl)、[观察 RGBA 的透明度](stb-image-resize2/08_preserve_visible_rgb_when_alpha_changes.xl) | 中央范例先解码 PNG，随包的两份 `padded_rows` 范例对照行布局和色彩空间。 |
 | `graphics/imagehash.xl` | [计算指纹](imagehash/01_hash_generated_image.xl)、[比较渐变](imagehash/02_compare_gradients.xl) | `similarity.xl` 比较两份已有图片的 pHash。 |
 | `graphics/opencv.xl` | [转换灰度](opencv/01_grayscale_channels.xl)、[缩放图像](opencv/02_resize_image.xl) | `image_info.xl` 与 C 范例对照读图和缩放。 |
 | `data_format/pinyin.xl` | [转写常用字](pinyin/01_keep_unmapped_text.xl)、[首字母查找](pinyin/02_match_initials.xl) | `search_keys.xl` 对照整词转写、首字母及字表外字符。 |

@@ -1,0 +1,19 @@
+// xl run examples/learn/extlibs/stb-image-resize2/12_require_a_stride_wide_enough_for_one_rgb_row.xl
+// 需要 stb_image_resize2 0.1.0（ABI 1），无需图片文件。
+// 预期输出 true，表示步长被拒绝。
+// 试着把步长改成 6，预期输出 false。
+
+import stb_image_resize2
+
+func main(...) as int
+    Buffer source = Buffer.fromHex("112233112233112233112233")
+    bool rejected = false
+    try
+        // 宽度 2、每像素 3 字节，每一行至少占 6 字节。
+        stb_image_resize2.resizeLinear(source, 2, 2, 3, 1, 1, 5)
+    catch ValueError error
+        rejected = true
+    end
+    println(rejected)
+    return 0
+end

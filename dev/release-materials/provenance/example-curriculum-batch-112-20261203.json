@@ -1,0 +1,75 @@
+{
+  "schema": "xlang-curriculum-acceptance-summary-1",
+  "originalSchema": 1,
+  "curriculum": "examples/learn",
+  "date": "2026-12-03",
+  "batch": 112,
+  "previousReceipt": "dev/release-materials/provenance/example-curriculum-batch-111-20261203.json",
+  "externalPublishPerformed": false,
+  "qualifiedLessonsRetainedFromPreviousReceipt": {
+    "win_x64": 1404,
+    "linux_x64": 963
+  },
+  "newLessonsRetested": {
+    "win_x64": 14,
+    "linux_x64": 14
+  },
+  "newWindowsLessons": [],
+  "newPortableLessons": [
+    "extlibs/stb-image-resize2/03_check_the_linked_resize_library.xl",
+    "extlibs/stb-image-resize2/04_expand_one_grayscale_pixel_to_a_rectangle.xl",
+    "extlibs/stb-image-resize2/05_keep_the_channel_order_of_rgb_pixels.xl",
+    "extlibs/stb-image-resize2/06_compare_srgb_and_linear_gray_midpoints.xl",
+    "extlibs/stb-image-resize2/07_weight_gray_by_alpha.xl",
+    "extlibs/stb-image-resize2/08_preserve_visible_rgb_when_alpha_changes.xl",
+    "extlibs/stb-image-resize2/09_allow_a_single_row_without_trailing_padding.xl",
+    "extlibs/stb-image-resize2/10_modify_one_output_without_changing_other_buffers.xl",
+    "extlibs/stb-image-resize2/11_restore_a_truncated_final_pixel.xl",
+    "extlibs/stb-image-resize2/12_require_a_stride_wide_enough_for_one_rgb_row.xl",
+    "extlibs/stb-image-resize2/13_validate_width_before_converting_to_c_int.xl",
+    "extlibs/stb-image-resize2/14_check_the_output_byte_budget.xl"
+  ],
+  "newLinuxLessons": [],
+  "linuxRegressionLessons": [],
+  "runnerSourceSha256": "10fe8d5f61c0d8cbe2c45b47d241e865b73b94ca3014577b33c8d61970baec39",
+  "inventorySourceSha256": "93c7db6313929a9fdd48b4c90df998006932a8935e54950db61942d7f7dfa137",
+  "exerciseResults": {
+    "win_x64": {
+      "exercises": 14,
+      "check": {
+        "passed": 14,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 14,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 14,
+        "failed": 0
+      }
+    },
+    "linux_x64": {
+      "exercises": 14,
+      "check": {
+        "passed": 14,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 14,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 14,
+        "failed": 0
+      }
+    }
+  },
+  "originalReport": {
+    "path": "dev/release-materials/provenance/example-curriculum-batch-112-20261203.json",
+    "gitBlob": "37d5a2e9575ba2ca490955fde75168436b0847e3",
+    "bytes": 1379084,
+    "sha256": "fa552b64e4deaa5edf2e99bac7e9ff52214ddc4cfc922909375ef7d5a7056322",
+    "materialsIndex": "dev/release-materials/curriculum-acceptance-materials-index.json"
+  }
+}

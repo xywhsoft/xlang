@@ -1,0 +1,15 @@
+// xl run examples/learn/extlibs/stb-image-resize2/08_preserve_visible_rgb_when_alpha_changes.xl
+// 需要 stb_image_resize2 0.1.0（ABI 1），无需图片文件。
+// 预期依次输出 4 和 ff000080。
+// 试着把不透明像素换成绿色，预期第二行输出 00ff0080。
+
+import stb_image_resize2
+
+func main(...) as int
+    // 不透明红色和透明蓝色合成一个采样。读回 RGB 和覆盖量。
+    Buffer source = Buffer.fromHex("ff0000ff0000ff00")
+    Buffer output = stb_image_resize2.resizeLinear(source, 2, 1, 4, 1, 1)
+    println(output.len())
+    println(codec.hexEncode(output.toBytes()))
+    return 0
+end

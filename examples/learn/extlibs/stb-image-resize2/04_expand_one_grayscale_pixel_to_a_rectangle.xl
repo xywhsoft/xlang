@@ -1,0 +1,15 @@
+// xl run examples/learn/extlibs/stb-image-resize2/04_expand_one_grayscale_pixel_to_a_rectangle.xl
+// 需要 stb_image_resize2 0.1.0（ABI 1），无需图片文件。
+// 预期依次输出 6 和 2a2a2a2a2a2a。
+// 试着把目标宽高改成 3 和 1，预期输出 3 和 2a2a2a。
+
+import stb_image_resize2
+
+func main(...) as int
+    Buffer source = Buffer.fromHex("2a")
+    Buffer output = stb_image_resize2.resizeLinear(source, 1, 1, 1, 2, 3)
+    // 一个灰度像素占一个字节，输出有 2 × 3 个像素。
+    println(output.len())
+    println(codec.hexEncode(output.toBytes()))
+    return 0
+end

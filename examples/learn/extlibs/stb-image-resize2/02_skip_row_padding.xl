@@ -1,6 +1,7 @@
-// 运行 xl run examples/learn/extlibs/stb-image-resize2/02_skip_row_padding.xl
-// 需要 Windows 发行目录中的 stb_image_resize2 0.1.0。预期输出 128。
-// 每行两个像素，下一行从第三个字节后开始。试着把填充字节 a5 换成 ff。
+// xl run examples/learn/extlibs/stb-image-resize2/02_skip_row_padding.xl
+// 需要 stb_image_resize2 0.1.0（ABI 1），无需图片文件。
+// 每行两个灰度像素，行步长为 3 字节。预期输出 128。
+// 试着把第一行后的填充字节 a5 换成 ff，预期仍输出 128。
 
 import stb_image_resize2
 
