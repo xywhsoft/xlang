@@ -1,0 +1,110 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "lru",
+  "status": "M2",
+  "storage": {
+    "keyBytes": 8192,
+    "oldLiveBytes": 16488,
+    "currentLiveBytes": 8295,
+    "createAllocations": [
+      2,
+      1
+    ],
+    "steadyInsertAllocations": [
+      4,
+      2
+    ],
+    "growthFixtureOomPoints": [
+      10,
+      6
+    ],
+    "windowsOld": {
+      "path": "F:/xlang-validation/lru-inline-map-20261203/old.storage.txt",
+      "bytes": 106,
+      "sha256": "2fd1c9cbaf12680ae0cb185bc6d03d202b6d803da531ab6e2587c7b872f3d50f"
+    },
+    "windowsNew": {
+      "path": "F:/xlang-validation/lru-inline-map-20261203/new.storage.txt",
+      "bytes": 104,
+      "sha256": "b29ba7044ca65a4a2af8d95d03e2bac5cefdf2532a3b816046c5af41cd71609b"
+    },
+    "linuxOld": {
+      "path": "F:/xlang-validation/lru-inline-map-20261203/linux.old.storage.txt",
+      "bytes": 105,
+      "sha256": "e9fe6df22b8d8025aaa94da30ffd79d572219b2f9f244bea218d100bd730c729"
+    },
+    "linuxNew": {
+      "path": "F:/xlang-validation/lru-inline-map-20261203/linux.new.storage.txt",
+      "bytes": 103,
+      "sha256": "a76530356662e2699a3bf7e7d28b5d3bff611ca75446882772667e34549958d3"
+    }
+  },
+  "windows": {
+    "installed": true,
+    "phases": 55,
+    "matches": 54,
+    "report": {
+      "path": "F:\\xlang-validation\\lru-inline-map-20261203\\windows\\build\\test\\lru_guard\\run_0dbc7ea6969d44d0bda941f8bd5e987b.json",
+      "bytes": 66751,
+      "sha256": "bcd0cfa9387f885868b9f5e2bc1761d63e2f441c7ab9c919c49cc7f876f99618"
+    },
+    "installedExamplesPassed": true,
+    "initialPS5Log": {
+      "path": "F:/xlang-validation/lru-inline-map-20261203/windows.first.gate.log",
+      "bytes": 1499,
+      "sha256": "ce4948b78cc3c71fdd7c197b62d1863dd07a34d9e0b6ac7ff11edce456ab1904"
+    }
+  },
+  "linux": {
+    "installed": false,
+    "phases": 55,
+    "matches": 54,
+    "nativeFilesystem": true,
+    "asanUbsan": true,
+    "log": {
+      "path": "F:/xlang-validation/lru-inline-map-20261203/linux.gate.log",
+      "bytes": 4087,
+      "sha256": "f2937e159867afea9d6faf934084e447f251301d15d5ed000697780c5f765abe"
+    },
+    "phasesLog": {
+      "path": "F:/xlang-validation/lru-inline-map-20261203/linux.phases.tsv",
+      "bytes": 887,
+      "sha256": "d0db713086cd7aea53b8e1eb99088c447f22450fb09174b63a57b183cae5de1e"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/lru-inline-map-20261203/linux.gate.inputs.sha256",
+      "bytes": 3816,
+      "sha256": "a4b99a4e22d65a8ba58df2dcc763eba3bfd89c1f499e438511d099b7b992fd10"
+    },
+    "tools": {
+      "path": "F:/xlang-validation/lru-inline-map-20261203/linux.tools.sha256",
+      "bytes": 186,
+      "sha256": "410ba380b35dc0a201a905646b47839c055acd90fc4f817dd6397126498e11c0"
+    }
+  },
+  "publicApiAbiChanged": false,
+  "ideChanged": false,
+  "ideEntries": 15,
+  "mainlineModified": false,
+  "offlineSite": {
+    "path": "F:/xlang-validation/lru-inline-map-20261203/site/extlibs/lru.html",
+    "bytes": 3948,
+    "sha256": "e9d1ed81fe580d9060fce688eb2e8ca819b6016e6dad156548bcc0ebd4659001"
+  },
+  "externalPublishPerformed": false,
+  "recovery": {
+    "patch": {
+      "path": "dev\\extlibs\\lru\\inline-map-20261203\\package.patch",
+      "bytes": 28991,
+      "sha256": "b2396d82abada76673cb1e4b4dc29301e442bb6c8fed19090dc1d2a8af778a37"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/lru-inline-map-20261203/lru-release-source.zip",
+      "bytes": 33668,
+      "sha256": "3edca318bc0ce3455c4f14cef927b133b4e98d1d9003389570c779105f0fe3e2"
+    },
+    "replayExact": true,
+    "archiveExact": true
+  }
+}

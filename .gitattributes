@@ -313,6 +313,7 @@ release/examples/extlibs/md5_basic.expected.txt text eol=lf
 /tools/hooks/pre-push text eol=lf
 /dev/extlibs/stb_image_resize2/platform-layout-20261203/*.patch -text whitespace=cr-at-eol
 /dev/extlibs/watch/dense-slots-20261203/*.patch -text whitespace=cr-at-eol
+/dev/extlibs/lru/inline-map-20261203/*.patch -text whitespace=cr-at-eol
 
 # Exact-byte semantic-color and document-batch SDK source captures.
 /ide/third_party/xge_sdk/provenance/source-2174bf5b8e68-919a9f0b7953/** -text -whitespace

@@ -1,0 +1,505 @@
+diff --git a/extlibs/lru/docs/site.html b/extlibs/lru/docs/site.html
+--- a/extlibs/lru/docs/site.html
++++ b/extlibs/lru/docs/site.html
+@@ -21 +21 @@
+-    <p>复用 XRT 映射、内存和互斥锁；C/XL 边界、并发和 Linux sanitizer 通过。边界 AOT 可构建，但退出时的顶层原生对象清理仍有运行时错误。</p>
++    <p>缓存节点和键直接存放在 XRT 映射中，读取依然返回独立的值快照。两种淘汰策略的扩桶失败都保留原缓存；双语范例展示已热身 LFU 缓存接纳新条目的场景。边界 AOT 可构建，但退出时的顶层原生对象清理仍有运行时错误。</p>
+diff --git a/extlibs/lru/examples/snapshots_c.c b/extlibs/lru/examples/snapshots_c.c
+--- a/extlibs/lru/examples/snapshots_c.c
++++ b/extlibs/lru/examples/snapshots_c.c
+@@ -8,0 +9,8 @@
++static bool read_is(void* cache, const char* key, const char* expected)
++{
++    char* value = xlru_get(cache, key, "");
++    bool matches = value && strcmp(value, expected) == 0;
++    xrtFree(value);
++    return matches;
++}
++
+@@ -47,3 +55,3 @@ int main(void)
+-    text = xlru_get(lfu, "hot", "");
+-    CHECK(text != NULL && strcmp(text, "h") == 0);
+-    xrtFree(text); text = NULL;
++    /* 新条目仍可进入已热身的缓存；淘汰只在旧条目中选择。 */
++    CHECK(read_is(lfu, "cold", "c"));
++    CHECK(read_is(lfu, "hot", "h") && read_is(lfu, "hot", "h"));
+diff --git a/extlibs/lru/examples/snapshots.xl b/extlibs/lru/examples/snapshots.xl
+--- a/extlibs/lru/examples/snapshots.xl
++++ b/extlibs/lru/examples/snapshots.xl
+@@ -34 +34,3 @@ func main(...) as int
+-    lfu.get("hot")
++    // 新条目仍可进入已热身的缓存；淘汰只在旧条目中选择。
++    assert lfu.get("cold") == "c"
++    assert lfu.get("hot") == "h" and lfu.get("hot") == "h"
+diff --git a/extlibs/lru/lru_native.c b/extlibs/lru/lru_native.c
+--- a/extlibs/lru/lru_native.c
++++ b/extlibs/lru/lru_native.c
+@@ -19 +19 @@ typedef struct xlru_entry {
+-    char* key;
++    xbytesview key;
+@@ -28 +28 @@ typedef struct xlru_cache {
+-    xmap* items;
++    xmap items;
+@@ -32 +31,0 @@ typedef struct xlru_cache {
+-    int64_t count;
+@@ -65 +64,2 @@ static void xlru_front(xlru_cache* cache, xlru_entry* entry)
+-static void xlru_free_entry(xlru_entry* entry)
++/* XRT 同时持有键和节点；扩桶不会移动正在参与链表的节点。 */
++static bool xlru_init_entry(xbytesview key, void* slot, void* data)
+@@ -67 +67,14 @@ static void xlru_free_entry(xlru_entry* entry)
+-    xrtFree(entry->key);
++    xlru_entry* entry = slot;
++    const char* const* value = data;
++    entry->value = xrtStrDup(*value);
++    if (entry->value == NULL) return false;
++    entry->key = key;
++    entry->frequency = 1;
++    return true;
++}
++
++static void xlru_drop_entry(xbytesview key, void* slot, void* data)
++{
++    xlru_entry* entry = slot;
++    (void)key;
++    xlru_detach(data, entry);
+@@ -69 +81,0 @@ static void xlru_free_entry(xlru_entry* entry)
+-    xrtFree(entry);
+@@ -83,9 +94,0 @@ static xlru_entry* xlru_victim(xlru_cache* cache)
+-static bool xlru_drop(xlru_cache* cache, xlru_entry* entry)
+-{
+-    if (!xrtMapRemove(cache->items, xlru_key(entry->key))) return false;
+-    xlru_detach(cache, entry);
+-    xlru_free_entry(entry);
+-    --cache->count;
+-    return true;
+-}
+-
+@@ -102,4 +105,4 @@ void* xlru_create(int64_t capacity, int64_t mode)
+-    cache->items = xrtMapCreate(sizeof(void*));
+-    if (cache->items == NULL) { xrtFree(cache); return NULL; }
+-    if (!xrtMutexInit(&cache->guard)) {
+-        xrtMapDestroy(cache->items);
++    if (!xrtMapInit(&cache->items, sizeof(xlru_entry))) { xrtFree(cache); return NULL; }
++    if (!xrtMapSetDrop(&cache->items, xlru_drop_entry, cache) ||
++        !xrtMutexInit(&cache->guard)) {
++        xrtMapUnit(&cache->items);
+@@ -117 +119,0 @@ void xlru_destroy(void* handle)
+-    xlru_entry* entry;
+@@ -120,7 +122 @@ void xlru_destroy(void* handle)
+-    entry = cache->head;
+-    while (entry != NULL) {
+-        xlru_entry* next = entry->next;
+-        xlru_free_entry(entry);
+-        entry = next;
+-    }
+-    xrtMapDestroy(cache->items);
++    xrtMapUnit(&cache->items);
+@@ -135,2 +131,2 @@ int64_t xlru_put(void* handle, const char* key, const char* value)
+-    xlru_entry* victim;
+-    char* replacement;
++    xlru_entry* victim = NULL;
++    bool inserted;
+@@ -144,3 +140,8 @@ int64_t xlru_put(void* handle, const char* key, const char* value)
+-    entry = (xlru_entry*)xrtMapGetPtr(cache->items, xlru_key(key));
+-    if (entry != NULL) {
+-        replacement = xrtStrDup(value);
++    entry = xrtMapGetOrInit(&cache->items, xlru_key(key), xlru_init_entry, &value, &inserted);
++    if (entry == NULL) goto fail;
++    if (inserted) {
++        /* 新节点还没进入使用链，LFU 只能从旧节点中选择牺牲项。 */
++        if (xrtMapCount(&cache->items) > (uint64_t)cache->capacity)
++            victim = xlru_victim(cache);
++    } else {
++        char* replacement = xrtStrDup(value);
+@@ -152,16 +152,0 @@ int64_t xlru_put(void* handle, const char* key, const char* value)
+-        xlru_front(cache, entry);
+-    } else {
+-        victim = cache->count == cache->capacity ? xlru_victim(cache) : NULL;
+-        entry = (xlru_entry*)xrtCalloc(1u, sizeof(*entry));
+-        if (entry == NULL) goto fail;
+-        entry->key = xrtStrDup(key);
+-        entry->value = xrtStrDup(value);
+-        if (entry->key == NULL || entry->value == NULL ||
+-            !xrtMapSetPtr(cache->items, xlru_key(key), entry)) {
+-            xlru_free_entry(entry);
+-            goto fail;
+-        }
+-        entry->frequency = 1;
+-        xlru_front(cache, entry);
+-        ++cache->count;
+-        if (victim != NULL && !xlru_drop(cache, victim)) goto fail;
+@@ -168,0 +154,2 @@ int64_t xlru_put(void* handle, const char* key, const char* value)
++    xlru_front(cache, entry);
++    if (victim != NULL && !xrtMapRemove(&cache->items, victim->key)) goto fail;
+@@ -187 +174 @@ void* xlru_get(void* handle, const char* key, const char* fallback)
+-    entry = (xlru_entry*)xrtMapGetPtr(cache->items, xlru_key(key));
++    entry = xrtMapGet(&cache->items, xlru_key(key));
+@@ -214 +201 @@ int64_t xlru_contains(void* handle, const char* key)
+-    result = xrtMapHas(cache->items, xlru_key(key)) ? 1 : 0;
++    result = xrtMapHas(&cache->items, xlru_key(key)) ? 1 : 0;
+@@ -222 +208,0 @@ int64_t xlru_remove(void* handle, const char* key)
+-    xlru_entry* entry;
+@@ -230,2 +216 @@ int64_t xlru_remove(void* handle, const char* key)
+-    entry = (xlru_entry*)xrtMapGetPtr(cache->items, xlru_key(key));
+-    result = entry == NULL ? 0 : (xlru_drop(cache, entry) ? 1 : -1);
++    result = xrtMapRemove(&cache->items, xlru_key(key)) ? 1 : (xrtGetError() == NULL ? 0 : -1);
+@@ -239 +223,0 @@ int64_t xlru_clear(void* handle)
+-    xlru_entry* entry;
+@@ -246,9 +230,2 @@ int64_t xlru_clear(void* handle)
+-    entry = cache->head;
+-    while (entry != NULL) {
+-        xlru_entry* next = entry->next;
+-        xlru_free_entry(entry);
+-        entry = next;
+-    }
+-    xrtMapClear(cache->items);
+-    cache->head = cache->tail = NULL;
+-    cache->count = cache->hits = cache->misses = 0;
++    xrtMapClear(&cache->items);
++    cache->hits = cache->misses = 0;
+@@ -270 +247 @@ static int64_t xlru_stat(void* handle, int kind)
+-    case 0: result = cache->count; break;
++    case 0: result = (int64_t)xrtMapCount(&cache->items); break;
+diff --git a/extlibs/lru/README.md b/extlibs/lru/README.md
+--- a/extlibs/lru/README.md
++++ b/extlibs/lru/README.md
+@@ -2,0 +3,15 @@
++## 条目存储
++
++XRT 映射直接持有完整节点和唯一一份计长键。扩桶不移动值槽，链表
++可安全借用这些稳定地址。只有值正文仍单独存储，读取继续返回独立
++快照。插入先完整初始化映射条目，成功后才接入淘汰链；扩桶与值分配
++失败均不改变旧缓存。同频 LFU 仍按最近使用顺序打破平局，选淘汰目标
++时不会把刚插入的键算成旧候选。
++
++`test/map_storage_c.c` 核对两模式的扩桶逐点故障、复用、临时输入键
++及读取快照。普通未扩桶的满容量插入在固定夹具中由 C 4→2、XLang
++6→4 次分配，读取与覆盖的预算不变。实际运行仍须保留全局原生对象
++自然退役的主线门禁。当前 Windows 和 Linux 的脚本入口分别在
++`release/win_x64/extlibs/lru/test/check.ps1` 与
++`release/linux_x64/extlibs/lru/test/check.sh`。
++
+diff --git a/extlibs/lru/test/check.ps1 b/extlibs/lru/test/check.ps1
+--- a/extlibs/lru/test/check.ps1
++++ b/extlibs/lru/test/check.ps1
+@@ -5 +5 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
+@@ -10 +10 @@ $gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Obje
+-$xl = Join-Path $root 'release/xl.exe'
++$xl = Join-Path $root 'release/win_x64/xl.exe'
+@@ -17,2 +17,2 @@ $failure = ''
+-$flags = @('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/extlibs/lru')
+-$environment = @{XLANG_PACKAGE_PATH=(Join-Path $root 'release/extlibs')}
++$flags = @('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/win_x64/extlibs/lru')
++$environment = @{XLANG_PACKAGE_PATH=(Join-Path $root 'release/win_x64/extlibs')}
+@@ -21,4 +21,4 @@ function InputPaths {
+-    Get-ChildItem -LiteralPath (Join-Path $root 'release/extlibs/lru') -Recurse -File | ForEach-Object FullName
+-    Get-ChildItem -LiteralPath (Join-Path $root 'release/include') -Recurse -File | ForEach-Object FullName
+-    foreach ($path in @('release/xl.exe','release/xl.dll','release/xlc.dll','lib/xrt/xrt.h',
+-        'lib/xruntime/xruntime.h','test/cases/extlib_lru.xl','release/examples/extlibs/lru.xl',
++    Get-ChildItem -LiteralPath (Join-Path $root 'release/win_x64/extlibs/lru') -Recurse -File | ForEach-Object FullName
++    Get-ChildItem -LiteralPath (Join-Path $root 'release/win_x64/include') -Recurse -File | ForEach-Object FullName
++    foreach ($path in @('release/win_x64/xl.exe','release/win_x64/xl.dll','release/win_x64/xlc.dll','lib/xrt/xrt.h',
++        'lib/xruntime/xruntime.h','test/cases/extlib_lru.xl','release/win_x64/examples/extlibs/algo/lru.xl',
+@@ -44 +44 @@ try {
+-    $null = Run 'public C header' $gcc ($flags + @('-x','c','-fsyntax-only','release/extlibs/lru/include/lru_native.h'))
++    $null = Run 'public C header' $gcc ($flags + @('-x','c','-fsyntax-only','release/win_x64/extlibs/lru/include/lru_native.h'))
+@@ -47,3 +47,4 @@ try {
+-    $null = Run 'selected XRT compile' $gcc ($flags + @('-c','release/extlibs/lru/test/xrt_runtime.c','-o',$runtime))
+-    $null = Run 'native compile' $gcc ($flags + @('-c','release/extlibs/lru/lru_native.c','-o',$native))
+-    foreach ($name in @('test_lru','test_threads','input_budgets_c')) {
++    $null = Run 'selected XRT compile' $gcc ($flags + @('-c','release/win_x64/extlibs/lru/test/xrt_runtime.c','-o',$runtime))
++    $null = Run 'native compile' $gcc ($flags + @('-c','release/win_x64/extlibs/lru/lru_native.c','-o',$native))
++    $storagePattern = '^lru map storage: create 1 allocations; 8 KiB insert 2 allocations/[0-9]+ bytes; growth 6 OOM points PASS$'
++    foreach ($name in @('test_lru','test_threads','input_budgets_c','map_storage_c')) {
+@@ -51,2 +52,3 @@ try {
+-        $null = Run "$name compile" $gcc ($flags + @("release/extlibs/lru/test/$name.c",$native,$runtime,'-lm','-o',$binary))
+-        $null = Run $name $binary @()
++        $null = Run "$name compile" $gcc ($flags + @("release/win_x64/extlibs/lru/test/$name.c",$native,$runtime,'-lm','-o',$binary))
++        $output = Run $name $binary @()
++        if ($name -eq 'map_storage_c' -and $output -cnotmatch $storagePattern) { throw 'LRU cache storage budget differs' }
+@@ -54,4 +56,5 @@ try {
+-    $null = Run 'C budgets direct' $xl @('run','release/extlibs/lru/test/input_budgets_c.c')
+-    foreach ($source in @('test/cases/extlib_lru.xl','release/extlibs/lru/test/boundaries.xl',
+-        'release/extlibs/lru/test/allocations.xl','release/extlibs/lru/test/input_budgets.xl',
+-        'release/extlibs/lru/test/input_lifetime.xl','release/extlibs/lru/test/owned_probe.xl')) {
++    $null = Run 'C budgets direct' $xl @('run','release/win_x64/extlibs/lru/test/input_budgets_c.c')
++    if ((Run 'C storage direct' $xl @('run','release/win_x64/extlibs/lru/test/map_storage_c.c')) -cnotmatch $storagePattern) { throw 'LRU cache storage budget differs in JIT' }
++    foreach ($source in @('test/cases/extlib_lru.xl','release/win_x64/extlibs/lru/test/boundaries.xl',
++        'release/win_x64/extlibs/lru/test/allocations.xl','release/win_x64/extlibs/lru/test/input_budgets.xl',
++        'release/win_x64/extlibs/lru/test/input_lifetime.xl','release/win_x64/extlibs/lru/test/owned_probe.xl')) {
+@@ -60 +63 @@ try {
+-    $null = Run 'private native entry' $xl @('check','release/extlibs/lru/test/private_native.xl') 1
++    $null = Run 'private native entry' $xl @('check','release/win_x64/extlibs/lru/test/private_native.xl') 1
+@@ -67 +70 @@ try {
+-    $null = Run 'whole binding cgen' $xl @('cgen','release/extlibs/lru/test/owned_probe.xl','--emit',$module)
++    $null = Run 'whole binding cgen' $xl @('cgen','release/win_x64/extlibs/lru/test/owned_probe.xl','--emit',$module)
+@@ -70 +73 @@ try {
+-    $sourceText = [IO.File]::ReadAllText((Join-Path $root 'release/extlibs/lru/src/lru.xl'))
++    $sourceText = [IO.File]::ReadAllText((Join-Path $root 'release/win_x64/extlibs/lru/src/lru.xl'))
+@@ -79,2 +82,2 @@ try {
+-    foreach ($pair in @(@('release/extlibs/lru/examples/lru_c.c','release/examples/extlibs/lru.xl','release/extlibs/lru/examples/basic.expected.txt'),
+-        @('release/extlibs/lru/examples/snapshots_c.c','release/extlibs/lru/examples/snapshots.xl','release/extlibs/lru/examples/snapshots.expected.txt'))) {
++    foreach ($pair in @(@('release/win_x64/extlibs/lru/examples/lru_c.c','release/win_x64/examples/extlibs/algo/lru.xl','release/win_x64/extlibs/lru/examples/basic.expected.txt'),
++        @('release/win_x64/extlibs/lru/examples/snapshots_c.c','release/win_x64/extlibs/lru/examples/snapshots.xl','release/win_x64/extlibs/lru/examples/snapshots.expected.txt'))) {
+@@ -90,5 +93,6 @@ try {
+-        foreach ($source in @('test/cases/extlib_lru.xl','release/extlibs/lru/test/allocations.xl',
+-            'release/extlibs/lru/test/input_budgets.xl','release/extlibs/lru/test/input_lifetime.xl',
+-            'release/extlibs/lru/test/owned_probe.xl','release/extlibs/lru/test/input_budgets_c.c',
+-            'release/examples/extlibs/lru.xl','release/extlibs/lru/examples/lru_c.c',
+-            'release/extlibs/lru/examples/snapshots.xl','release/extlibs/lru/examples/snapshots_c.c')) {
++        foreach ($source in @('test/cases/extlib_lru.xl','release/win_x64/extlibs/lru/test/allocations.xl',
++            'release/win_x64/extlibs/lru/test/input_budgets.xl','release/win_x64/extlibs/lru/test/input_lifetime.xl',
++            'release/win_x64/extlibs/lru/test/owned_probe.xl','release/win_x64/extlibs/lru/test/input_budgets_c.c',
++            'release/win_x64/extlibs/lru/test/map_storage_c.c',
++            'release/win_x64/examples/extlibs/algo/lru.xl','release/win_x64/extlibs/lru/examples/lru_c.c',
++            'release/win_x64/extlibs/lru/examples/snapshots.xl','release/win_x64/extlibs/lru/examples/snapshots_c.c')) {
+@@ -98,2 +102,3 @@ try {
+-            $expectedPath = if ($source -match '/snapshots') { 'release/extlibs/lru/examples/snapshots.expected.txt' }
+-                elseif ($source -in @('release/examples/extlibs/lru.xl','release/extlibs/lru/examples/lru_c.c')) { 'release/extlibs/lru/examples/basic.expected.txt' }
++            if ($source -match '/map_storage_c\.c$' -and $output -cnotmatch $storagePattern) { throw 'LRU cache storage budget differs in AOT' }
++            $expectedPath = if ($source -match '/snapshots') { 'release/win_x64/extlibs/lru/examples/snapshots.expected.txt' }
++                elseif ($source -in @('release/win_x64/examples/extlibs/algo/lru.xl','release/win_x64/extlibs/lru/examples/lru_c.c')) { 'release/win_x64/extlibs/lru/examples/basic.expected.txt' }
+@@ -105 +110 @@ try {
+-        $null = Run 'original global boundaries build' $xl @('build','release/extlibs/lru/test/boundaries.xl','-o',$boundary)
++        $null = Run 'original global boundaries build' $xl @('build','release/win_x64/extlibs/lru/test/boundaries.xl','-o',$boundary)
+diff --git a/extlibs/lru/test/check.sh b/extlibs/lru/test/check.sh
+--- a/extlibs/lru/test/check.sh
++++ b/extlibs/lru/test/check.sh
+@@ -4 +4 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -37,3 +37,3 @@ mapfile -d '' inputs < <(
+-    { find release/extlibs/lru release/include -type f -print0
+-      printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so \
+-          test/cases/extlib_lru.xl release/examples/extlibs/lru.xl
++    { find release/linux_x64/extlibs/lru release/linux_x64/include -type f -print0
++      printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so \
++          test/cases/extlib_lru.xl release/linux_x64/examples/extlibs/algo/lru.xl
+@@ -46 +46 @@ trap cleanup EXIT
+-flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/extlibs/lru
++flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/linux_x64/extlibs/lru
+@@ -50 +50 @@ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+-xl=release/xl
++xl=release/linux_x64/xl
+@@ -52,5 +52,6 @@ run compiler-info timeout 120s "$cc" --version
+-run public-header timeout 120s "$cc" "${flags[@]}" -x c -fsyntax-only release/extlibs/lru/include/lru_native.h
+-run runtime-compile timeout 120s "$cc" "${flags[@]}" -c release/extlibs/lru/test/xrt_runtime.c -o "$work/runtime.o"
+-run native-compile timeout 120s "$cc" "${flags[@]}" -c release/extlibs/lru/lru_native.c -o "$work/native.o"
+-for name in test_lru test_threads input_budgets_c; do
+-    run "$name-compile" timeout 120s "$cc" "${flags[@]}" "release/extlibs/lru/test/$name.c" \
++run public-header timeout 120s "$cc" "${flags[@]}" -x c -fsyntax-only release/linux_x64/extlibs/lru/include/lru_native.h
++run runtime-compile timeout 120s "$cc" "${flags[@]}" -c release/linux_x64/extlibs/lru/test/xrt_runtime.c -o "$work/runtime.o"
++run native-compile timeout 120s "$cc" "${flags[@]}" -c release/linux_x64/extlibs/lru/lru_native.c -o "$work/native.o"
++storage_pattern='^lru map storage: create 1 allocations; 8 KiB insert 2 allocations/[0-9]+ bytes; growth 6 OOM points PASS$'
++for name in test_lru test_threads input_budgets_c map_storage_c; do
++    run "$name-compile" timeout 120s "$cc" "${flags[@]}" "release/linux_x64/extlibs/lru/test/$name.c" \
+@@ -60 +61,4 @@ done
+-run c-budgets-direct timeout 90s "$xl" run release/extlibs/lru/test/input_budgets_c.c
++run c-budgets-direct timeout 90s "$xl" run release/linux_x64/extlibs/lru/test/input_budgets_c.c
++run c-storage-direct timeout 90s "$xl" run release/linux_x64/extlibs/lru/test/map_storage_c.c
++grep -Eq "$storage_pattern" "$work/map_storage_c-run.stdout"
++grep -Eq "$storage_pattern" "$work/c-storage-direct.stdout"
+@@ -62 +66 @@ for name in central boundaries allocations input_budgets input_lifetime owned_pr
+-    source="release/extlibs/lru/test/$name.xl"
++    source="release/linux_x64/extlibs/lru/test/$name.xl"
+@@ -67 +71 @@ status=0
+-run private-native timeout 90s "$xl" check release/extlibs/lru/test/private_native.xl || status=$?
++run private-native timeout 90s "$xl" check release/linux_x64/extlibs/lru/test/private_native.xl || status=$?
+@@ -74 +78 @@ grep -Fq access "$work/private-native.txt"
+-run binding-cgen timeout 90s "$xl" cgen release/extlibs/lru/test/owned_probe.xl --emit "$work/module.c"
++run binding-cgen timeout 90s "$xl" cgen release/linux_x64/extlibs/lru/test/owned_probe.xl --emit "$work/module.c"
+@@ -77 +81 @@ grep -E '^extern .*xlru_[a-z0-9_]+\(' "$work/module.c" | sort -u > "$work/decls.
+-grep -oE 'extern "xlru_[a-z0-9_]+"' release/extlibs/lru/src/lru.xl | cut -d '"' -f 2 | sort -u > "$work/expected-symbols.txt"
++grep -oE 'extern "xlru_[a-z0-9_]+"' release/linux_x64/extlibs/lru/src/lru.xl | cut -d '"' -f 2 | sort -u > "$work/expected-symbols.txt"
+@@ -89,2 +93,2 @@ for name in basic snapshots; do
+-    c_source=release/extlibs/lru/examples/lru_c.c
+-    xl_source=release/examples/extlibs/lru.xl
++    c_source=release/linux_x64/extlibs/lru/examples/lru_c.c
++    xl_source=release/linux_x64/examples/extlibs/algo/lru.xl
+@@ -92,2 +96,2 @@ for name in basic snapshots; do
+-        c_source=release/extlibs/lru/examples/snapshots_c.c
+-        xl_source=release/extlibs/lru/examples/snapshots.xl
++        c_source=release/linux_x64/extlibs/lru/examples/snapshots_c.c
++        xl_source=release/linux_x64/extlibs/lru/examples/snapshots.xl
+@@ -95 +99 @@ for name in basic snapshots; do
+-    sed 's/\r$//' "release/extlibs/lru/examples/$name.expected.txt" > "$work/$name.expected.txt"
++    sed 's/\r$//' "release/linux_x64/extlibs/lru/examples/$name.expected.txt" > "$work/$name.expected.txt"
+@@ -104,5 +108,6 @@ done
+-sources=(test/cases/extlib_lru.xl release/extlibs/lru/test/allocations.xl
+-    release/extlibs/lru/test/input_budgets.xl release/extlibs/lru/test/input_lifetime.xl
+-    release/extlibs/lru/test/owned_probe.xl release/extlibs/lru/test/input_budgets_c.c
+-    release/examples/extlibs/lru.xl release/extlibs/lru/examples/lru_c.c
+-    release/extlibs/lru/examples/snapshots.xl release/extlibs/lru/examples/snapshots_c.c)
++sources=(test/cases/extlib_lru.xl release/linux_x64/extlibs/lru/test/allocations.xl
++    release/linux_x64/extlibs/lru/test/input_budgets.xl release/linux_x64/extlibs/lru/test/input_lifetime.xl
++    release/linux_x64/extlibs/lru/test/owned_probe.xl release/linux_x64/extlibs/lru/test/input_budgets_c.c
++    release/linux_x64/extlibs/lru/test/map_storage_c.c
++    release/linux_x64/examples/extlibs/algo/lru.xl release/linux_x64/extlibs/lru/examples/lru_c.c
++    release/linux_x64/extlibs/lru/examples/snapshots.xl release/linux_x64/extlibs/lru/examples/snapshots_c.c)
+@@ -113 +118,2 @@ for index in "${!sources[@]}"; do
+-    if [[ $source == *snapshots* ]]; then diff -u "$work/snapshots.expected.txt" "$work/aot-$index-run.stdout";
++    if [[ $source == */map_storage_c.c ]]; then grep -Eq "$storage_pattern" "$work/aot-$index-run.stdout";
++    elif [[ $source == *snapshots* ]]; then diff -u "$work/snapshots.expected.txt" "$work/aot-$index-run.stdout";
+@@ -116 +122 @@ done
+-run original-global-build timeout 120s "$xl" build release/extlibs/lru/test/boundaries.xl -o "$work/boundaries"
++run original-global-build timeout 120s "$xl" build release/linux_x64/extlibs/lru/test/boundaries.xl -o "$work/boundaries"
+diff --git a/extlibs/lru/test/input_budgets_c.c b/extlibs/lru/test/input_budgets_c.c
+--- a/extlibs/lru/test/input_budgets_c.c
++++ b/extlibs/lru/test/input_budgets_c.c
+@@ -89 +89 @@ int main(void)
+-    static const unsigned costs[] = {1, 1, 1, 0, 0, 0, 4, 1};
++    static const unsigned costs[] = {1, 1, 1, 0, 0, 0, 2, 1};
+@@ -96 +96,2 @@ int main(void)
+-            for (unsigned budget = 0; budget <= costs[kind]; ++budget) {
++            unsigned limit = kind == 6 ? 4 : costs[kind];
++            for (unsigned budget = 0; budget <= limit; ++budget) {
+diff --git a/extlibs/lru/test/input_budgets.xl b/extlibs/lru/test/input_budgets.xl
+--- a/extlibs/lru/test/input_budgets.xl
++++ b/extlibs/lru/test/input_budgets.xl
+@@ -18 +18 @@ func main(...) as int
+-    array<int> required = [3, 3, 3, 1, 1, 1, 6, 4]
++    array<int> required = [3, 3, 3, 1, 1, 1, 4, 4]
+@@ -23 +23,2 @@ func main(...) as int
+-            for budget in range(required[kind] + 1)
++            int limit = kind == 6 ? 6 : required[kind]
++            for budget in range(limit + 1)
+diff --git a/extlibs/lru/test/map_storage_c.c b/extlibs/lru/test/map_storage_c.c
+new file mode 100644
+--- /dev/null
++++ b/extlibs/lru/test/map_storage_c.c
+@@ -0,0 +1,127 @@
++#define XRT_MODULE_MAP
++#define XRT_MODULE_MEMORY_DEBUG
++#define XRT_MODULE_MUTEX
++#define XRT_MODULE_STRING
++#include "xrt.h"
++#include "../include/lru_native.h"
++#include <stdio.h>
++#include <string.h>
++
++#define CHECK(condition) do { if (!(condition)) { \
++    fprintf(stderr, "lru map storage: line %d: %s\n", __LINE__, #condition); \
++    goto done; \
++} } while (0)
++
++static bool balanced(xmemdebugsnapshot before)
++{
++    xmemdebugsnapshot after;
++    xrtMemDebugSnapshot(&after);
++    return before.LiveCount == after.LiveCount && before.LiveBytes == after.LiveBytes &&
++        before.InvalidFreeCount == after.InvalidFreeCount &&
++        before.DoubleFreeCount == after.DoubleFreeCount &&
++        before.OverflowCount == after.OverflowCount && before.UnderflowCount == after.UnderflowCount &&
++        before.UseAfterFreeCount == after.UseAfterFreeCount;
++}
++
++static bool growth(int mode, uint64 budget, unsigned* faults)
++{
++    enum { FILL = XRT_MAP_BUCKETS_MIN - XRT_MAP_BUCKETS_MIN / 4 };
++    const char* next = "new";
++    xmemdebugsnapshot before, full;
++    char key[16];
++    char* held = NULL;
++    void* cache = NULL;
++    bool okay = false;
++    xrtMemDebugSnapshot(&before);
++    cache = xlru_create(FILL, mode);
++    CHECK(cache);
++    /* 触及初始扩桶边界；所有旧键同频以验证淘汰不能选中刚插入的键。 */
++    for (int i = 0; i < FILL; ++i) {
++        snprintf(key, sizeof(key), "key-%d", i);
++        CHECK(xlru_put(cache, key, "value"));
++    }
++    for (int i = 0; i < FILL; ++i) {
++        snprintf(key, sizeof(key), "key-%d", i);
++        char* value = xlru_get(cache, key, "");
++        bool matches = value && strcmp(value, "value") == 0;
++        if (i == 0) held = value;
++        else xrtFree(value);
++        CHECK(matches);
++    }
++    xrtMemDebugSnapshot(&full);
++    CHECK(xrtMemDebugFailAfter(budget));
++    bool inserted = xlru_put(cache, next, "inserted");
++    bool triggered = xrtMemDebugFailTriggered();
++    xrtMemDebugFailClear();
++    CHECK(inserted != triggered);
++    if (triggered) {
++        CHECK(xrtErrorKind(xrtGetError()) == XERR_MEMORY);
++        xrtClearError();
++        CHECK(balanced(full));
++        CHECK(xlru_count(cache) == FILL && xlru_hits(cache) == FILL);
++        CHECK(xlru_contains(cache, next) == 0);
++        for (int i = 0; i < FILL; ++i) {
++            snprintf(key, sizeof(key), "key-%d", i);
++            CHECK(xlru_contains(cache, key) == 1);
++        }
++        CHECK(xlru_put(cache, next, "inserted"));
++        ++*faults;
++    }
++    CHECK(xlru_count(cache) == FILL && xlru_contains(cache, next) == 1);
++    CHECK(xlru_contains(cache, "key-0") == 0 && xlru_contains(cache, "key-1") == 1);
++    CHECK(xlru_remove(cache, "key-5") == 1 && xlru_remove(cache, "key-5") == 0);
++    CHECK(xlru_clear(cache) && xlru_count(cache) == 0 && xlru_hits(cache) == 0);
++    CHECK(xlru_put(cache, "", "") && xlru_contains(cache, "") == 1);
++    CHECK(strcmp(held, "value") == 0);
++    okay = true;
++done:
++    xrtMemDebugFailClear();
++    xrtFree(held);
++    xlru_destroy(cache);
++    xrtClearError();
++    return okay && balanced(before);
++}
++
++int main(void)
++{
++    xmemdebugsnapshot before, created, seeded, inserted;
++    char key[8193];
++    unsigned faults = 0;
++    void* cache = NULL;
++    int result = 1;
++    CHECK(xrtMemDebugEnabled());
++    xrtSetErrorInfo(XERR_IO, "lru.test", 0, "warm diagnostic");
++    xrtClearError();
++    xrtMemDebugSnapshot(&before);
++    cache = xlru_create(16, 0);
++    CHECK(cache);
++    xrtMemDebugSnapshot(&created);
++    CHECK(xlru_put(cache, "seed", "value"));
++    xrtMemDebugSnapshot(&seeded);
++    memset(key, 'x', sizeof(key) - 1);
++    key[sizeof(key) - 1] = '\0';
++    CHECK(xlru_put(cache, key, "value"));
++    xrtMemDebugSnapshot(&inserted);
++    key[0] = 'y';
++    CHECK(xlru_contains(cache, key) == 0);
++    key[0] = 'x';
++    CHECK(xlru_remove(cache, key) == 1);
++    xlru_destroy(cache);
++    cache = NULL;
++    CHECK(balanced(before));
++    for (int mode = 0; mode < 2; ++mode) {
++        for (uint64 budget = 0; budget <= 5; ++budget) CHECK(growth(mode, budget, &faults));
++    }
++    printf("lru map storage: create %llu allocations; 8 KiB insert %llu allocations/%llu bytes; growth %u OOM points PASS\n",
++        (unsigned long long)(created.LiveCount - before.LiveCount),
++        (unsigned long long)(inserted.LiveCount - seeded.LiveCount),
++        (unsigned long long)(inserted.LiveBytes - seeded.LiveBytes), faults);
++    result = 0;
++done:
++    xlru_destroy(cache);
++    return result;
++}
++
++#ifdef __TINYC__
++#include "../lru_native.c"
++#endif
+diff --git a/extlibs/lru/test/test_lru.c b/extlibs/lru/test/test_lru.c
+--- a/extlibs/lru/test/test_lru.c
++++ b/extlibs/lru/test/test_lru.c
+@@ -106 +106 @@ static int test_allocation_failure(void)
+-    CHECK(rejected >= 3u && succeeded == 2u);
++    CHECK(rejected >= 2u && succeeded == 2u);
