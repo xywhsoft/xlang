@@ -8,6 +8,40 @@
  * are exercised separately by analysis_index_canonical_test. */
 static unsigned checks;
 #define CHECK(x) do{++checks;if(!(x)){fprintf(stderr,"analysis_index_canonical_guards_test:%d:%s\n",__LINE__,#x);return 0;}}while(0)
+static int leafSpellings(void)
+{
+    XL6_ParseResult original,changed;
+    xl6ParseResultInit(&original);xl6ParseResultInit(&changed);
+    CHECK(xl6ParseSource("typedef Number = int\n","leaf-original.xl",&original));
+    CHECK(xl6ParseSource("typedef Number = float\n","leaf-changed.xl",&changed));
+    XL6_IndexBuild first={.root=original.root},second={.root=changed.root};
+    xls_index_canonical_scope before={.build=&first,.limit=1},after={.build=&second,.limit=1};
+
+    char firstName[]="Number",secondName[]="Number";
+    XL6_AstNode a={.kind=XL6_AST_TYPE,.text=firstName},b={.kind=XL6_AST_TYPE,.text=secondName};
+    XL6_AstNode parameter={.kind=XL6_AST_TYPE,.text="float"};
+    XL6_AstNode* parameters[]={&parameter};
+    XL6_AstNode list={.kind=XL6_AST_LIST,.children=parameters,.childCount=1};
+    XL6_AstNode* children[]={&list};
+    XL6_AstNode compound={.kind=XL6_AST_TYPE,.text=secondName,.children=children,.childCount=1};
+    XL6_IndexFact firstFact={.type=&a},secondFact={.type=&b},compoundFact={.type=&compound};
+
+    xlsIndexCanonicalScope=&before;
+    char* canonical=xlsIndexCanonicalValue(&first,&firstFact);
+    char* copy=xlsIndexCanonicalValue(&first,&secondFact);
+    CHECK(canonical && copy && canonical!=copy && !strcmp(canonical,"int") && !strcmp(copy,"int"));
+    CHECK(before.work.calls==1);
+    char* generic=xlsIndexCanonicalValue(&first,&compoundFact);
+    CHECK(generic && !strcmp(generic,"Number<float>") && before.work.calls==2);
+    xlsIndexCanonicalScope=&after;
+    char* next=xlsIndexCanonicalValue(&second,&secondFact);
+    CHECK(next && !strcmp(next,"float") && after.work.calls==1);
+    xlsIndexCanonicalScope=NULL;
+    xrtFree(canonical);xrtFree(copy);xrtFree(generic);xrtFree(next);
+    xl6ParseResultFree(&original);xl6ParseResultFree(&changed);
+    return 1;
+}
+
 static void setup(xls_sem_memo* memo,XL6_AstNode* root,xls_sem_unit* unit,
     xls_sem_ir_receipt* receipt,xls_sem_final_context* context)
 {
@@ -66,7 +100,7 @@ static int run(void)
     xlsFrontendIndexDestroy(original);xlsFrontendIndexDestroy(plain);xrtArrayUnit(&unit.facts);xrtArrayUnit(&before.entries);xrtArrayUnit(&after.entries);
     xl6ParseResultFree(&first);xl6ParseResultFree(&current);xl6SourceReportFree(&report);xrtFree(path);return 1;
 }
-int main(void){if(!run())return 1;printf("analysis_index_canonical_guards_test passed:%u checks;final context/unit/output/root/cursor/ID rejection,bounded independent strings,real cache corruption fallback\n",checks);return 0;}
+int main(void){if(!leafSpellings() || !run())return 1;printf("analysis_index_canonical_guards_test passed:%u checks;leaf alias scope,final context/unit/output/root/cursor/ID rejection,bounded independent strings,real cache corruption fallback\n",checks);return 0;}
 #else
 int main(void){puts("analysis_index_canonical_guards_test skipped:old native representation");return 0;}
 #endif

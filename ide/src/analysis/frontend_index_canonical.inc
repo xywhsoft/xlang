@@ -12,6 +12,9 @@ typedef struct xls_index_canonical_scope {
     XL6_IndexBuild* build;const xls_index_storage* baseline;
     const xls_sem_memo *memo,*previousMemo;const XL6_AstNode* previousRoot;
     size_t limit;xls_index_canonical_work work;
+    const char* leafName;
+    const char* leafCanonical;
+    size_t leafCanonicalSize;
 } xls_index_canonical_scope;
 static _Thread_local xls_index_canonical_scope* xlsIndexCanonicalScope;
 static _Thread_local xls_index_canonical_control* xlsIndexCanonicalControl;
@@ -76,11 +79,27 @@ static int xlsIndexCanonicalPrepare(XL6_IndexBuild* build,XL6_IndexFact* fact)
 static char* xlsIndexCanonicalValue(XL6_IndexBuild* build,XL6_IndexFact* fact)
 {
     xls_index_canonical_scope* scope=xlsIndexCanonicalScope;
-    if(scope && scope->build==build){
-        if(fact->canonical){++scope->work.valuesReused;return fact->canonical;}
-        ++scope->work.calls;
+    if(!scope || scope->build!=build)
+        return xl6TypeToCanonicalStringLimited(build->root,fact->type,8192,128,8192);
+    if(fact->canonical){++scope->work.valuesReused;return fact->canonical;}
+
+    /* A childless XL6_AST_TYPE reaches the original alias resolver by its
+     * spelling alone. The checked root and the alias table are fixed for
+     * this visit. Borrow the previous result while its row is still alive,
+     * and keep independent ownership for every newly collected row. */
+    const XL6_AstNode* type=fact->type;
+    const char* name=scope->limit && type->kind==XL6_AST_TYPE && !type->childCount ? type->text : NULL;
+    if(name && scope->leafName && (name==scope->leafName || !strcmp(name,scope->leafName)))
+        return xrtStrDupN(scope->leafCanonical,scope->leafCanonicalSize);
+
+    ++scope->work.calls;
+    char* value=xl6TypeToCanonicalStringLimited(build->root,type,8192,128,8192);
+    if(name && value){
+        scope->leafName=name;
+        scope->leafCanonical=value;
+        scope->leafCanonicalSize=strlen(value);
     }
-    return xl6TypeToCanonicalStringLimited(build->root,fact->type,8192,128,8192);
+    return value;
 }
 static int xlsIndexCanonicalSeal(xls_index_canonical_scope* scope)
 {

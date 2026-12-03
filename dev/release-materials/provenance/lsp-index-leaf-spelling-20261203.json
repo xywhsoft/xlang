@@ -1,0 +1,104 @@
+{
+  "status": "component-verified",
+  "scope": "Single checked-root leaf type spelling reuse. General canonical formatting and cross-version typed index admission retain the existing proofs.",
+  "acceptance": "This change was not installed. Windows index phase improved in isolation. Windows request latency did not improve in either measured pass. Linux request latency improved in the targeted large declaration fixture.",
+  "candidateVersion": "0.136",
+  "windows": {
+    "timing": {
+      "path": "E:/codex-test-materials/xlang-lsp-0198-index-leaf-spelling-20261203/windows-timing/result.json",
+      "sha256": "08c58a63b75558d8a793f97148326f258982ea2a8079011d5c045dcfccc1564b"
+    },
+    "comparisonProcesses": 36,
+    "queries": 144,
+    "protocols": {
+      "path": "E:/codex-test-materials/xlang-lsp-0198-index-leaf-spelling-20261203/windows-protocol/result.json",
+      "sha256": "df6e17da560fbb8c0c8baa60761435cc8d686b641f32a98efa1cf465b2dcc04d",
+      "groups": 12
+    },
+    "native": {
+      "path": "E:/codex-test-materials/xlang-lsp-0198-index-leaf-spelling-20261203/windows-native-v4/result.json",
+      "sha256": "a18def419476e009470c23990e355d2cdc1932358d794f13ec75e476302bd69d"
+    },
+    "denseCanonicalParity": {
+      "path": "E:/codex-test-materials/xlang-lsp-0198-index-leaf-spelling-20261203/windows-parity-v2/result.json",
+      "sha256": "863ecd42e2076a024e48ae7e51560c08ac3ce2ca5f494b3b0b04adb26c128338",
+      "summary": "dense and alias canonical parity passed: 606548 checks"
+    },
+    "phaseTrace": {
+      "path": "E:/codex-test-materials/xlang-lsp-0198-index-leaf-spelling-20261203/windows-phase-results/result.json",
+      "sha256": "3959fb498d2e6e2716296516e96a372a87426622a81105648e1a4e885024d3a7"
+    },
+    "firstDeclarationPhase": {
+      "control": {
+        "indexMs": 33.167,
+        "cycles": 112443222.5,
+        "wireMs": 424.154,
+        "astNodes": [
+          97840
+        ]
+      },
+      "candidate": {
+        "indexMs": 31.38,
+        "cycles": 104816302.5,
+        "wireMs": 431.67,
+        "astNodes": [
+          97840
+        ]
+      }
+    },
+    "firstDeclaration": {
+      "control": {
+        "ms": 456.593,
+        "cpuMs": 445.312,
+        "calls": 67607.0
+      },
+      "candidate": {
+        "ms": 500.585,
+        "cpuMs": 492.188,
+        "calls": 7173.0
+      }
+    },
+    "candidateSha256": "3355c3cc75ec9a711c5ae1497f9f94703008f52a2ecb5fae5e4e158a2873b6e4"
+  },
+  "linux": {
+    "timing": {
+      "path": "E:/codex-test-materials/xlang-lsp-0198-index-leaf-spelling-20261203/linux-timing/result.json",
+      "sha256": "e313c9e9f4dda82b2669740100c0d7b8611bf5dc74c36ad080a29dd21e740cc1"
+    },
+    "comparisonProcesses": 36,
+    "queries": 144,
+    "protocols": {
+      "path": "E:/codex-test-materials/xlang-lsp-0198-index-leaf-spelling-20261203/linux-protocol/result.json",
+      "sha256": "c8ff40f23ca37d3108de95b5e3be3b06594dc2090a3c74f3e81562011dd4126e",
+      "groups": 12
+    },
+    "native": {
+      "path": "E:/codex-test-materials/xlang-lsp-0198-index-leaf-spelling-20261203/linux-native-result.json",
+      "sha256": "4437808aba8ede603361172555fd085e31534ac37087bad565ca5d9cca035511"
+    },
+    "firstDeclaration": {
+      "control": {
+        "ms": 535.415,
+        "cpuMs": 0.0,
+        "calls": 67607.0
+      },
+      "candidate": {
+        "ms": 520.699,
+        "cpuMs": 0.0,
+        "calls": 7173.0
+      }
+    },
+    "candidateSha256": "525cc3392e567cad177d649e2517e5070bef20e967efcd9da4c503060744ee6e"
+  },
+  "remaining": {
+    "unchangedAstMaterializationNodes": 97840,
+    "reason": "The raw-body preflight selects eager materialization when the first entry function changes its direct declaration count. Native borrowing also requires unchanged local symbol/type allocation and a proved placement."
+  },
+  "priorFixtureLimitation": {
+    "log": {
+      "path": "E:/codex-test-materials/xlang-lsp-0198-index-leaf-spelling-20261203/windows-native/control-analysis_index_canonical_test.log",
+      "sha256": "e4de29f09d9b8f0716b31036d66ca588bb407505a8c1a7e3a3d705b8c0d3a7ff"
+    },
+    "note": "The unchanged control archive hit the older fixture retirement assertion (freed==1). The dense and alias cases were replayed separately against the fresh complete AST, IR, and typed-index oracle."
+  }
+}
