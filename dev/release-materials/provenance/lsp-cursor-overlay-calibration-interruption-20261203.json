@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "status": "performance-pending",
+  "candidate": {
+    "path": "D:/GIT/x-lang/dev/release-materials/provenance/lsp-cursor-overlay-candidate-20261203.json",
+    "sha256": "855a3aacd90442e6efc17517ff291b10763a163882970bb879bf01712c3e73ed",
+    "bytes": 1685
+  },
+  "benchmarkBaseline": "0.110",
+  "benchmarkInput": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+  "receipt": {
+    "path": "F:/CodexTestData/xlang-lsp-0206-cursor-overlay-reuse-20261203/windows-formal-calibration/qualification.json",
+    "sha256": "2a24d9cf18e8f939a3716d39cbc6f88ea16adb3d250126294fd89154fdd9ba24",
+    "bytes": 3493
+  },
+  "plan": {
+    "path": "F:/CodexTestData/xlang-lsp-0206-cursor-overlay-reuse-20261203/windows-formal-calibration/benchmark/plan.json",
+    "sha256": "8c214eea766e6db982db634bf130b6bd38469eefea3b8c66f1d4ad6eb9ece0d8",
+    "bytes": 11289
+  },
+  "rawResult": {
+    "path": "F:/CodexTestData/xlang-lsp-0206-cursor-overlay-reuse-20261203/windows-formal-calibration/benchmark/result.json",
+    "sha256": "d58cc1fc6d1aa012226c68fdd60fa50ab93b76159bb001feb53c801753c18057",
+    "bytes": 10779794
+  },
+  "completedSubset": {
+    "path": "F:/CodexTestData/xlang-lsp-0206-cursor-overlay-reuse-20261203/calibration-interruption-analysis.json",
+    "sha256": "ad09301259c7fb5777aeaa219378049bd604ac668fc2c305ad08878a7116a12d",
+    "bytes": 8993
+  },
+  "stoppedAt": {
+    "seenPairs": 52,
+    "plannedPairs": 72,
+    "queries": 1560,
+    "completeCases": 8,
+    "case": "512-single-trailing-comment",
+    "pair": 4,
+    "availableCommitGiB": 4.503,
+    "availablePhysicalGiB": 8.586,
+    "requiredGiB": 5
+  },
+  "completedCaseGates": {
+    "total": 56,
+    "failed": 37,
+    "failedByMetric": {
+      "cold/wireP50": 7,
+      "first/wireP50": 8,
+      "hot/wireP95": 7,
+      "exact/wireP50": 6,
+      "hot/wireP50": 5,
+      "hot/cpuP50": 4
+    }
+  },
+  "cpuAffinity": {
+    "serverMask": 15,
+    "clientMask": 48,
+    "scope": "Optional own-process affinity only; no system power/priority change. Applied before initialization,not before process creation."
+  },
+  "interpretation": "The same installed server was used on both sides. Completed cases are immutable on resume, so these failures cannot be cleared by running the remaining pairs. Candidate comparison has not started for this calibration."
+}
