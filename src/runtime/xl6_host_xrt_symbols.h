@@ -1504,6 +1504,8 @@ XL6_HOST_XRT_SYMBOL(xrtJsonlParseFile)
 #endif
 #if defined(XRT_FEATURE_JSONL_READ)
 XL6_HOST_XRT_SYMBOL(xrtJsonlRead)
+#endif
+#if defined(XRT_FEATURE_JSONL_SCAN)
 XL6_HOST_XRT_SYMBOL(xrtJsonlReadConfigInit)
 #endif
 #if defined(XRT_FEATURE_JSONL_FILE)
@@ -1515,7 +1517,7 @@ XL6_HOST_XRT_SYMBOL(xrtJsonlStringify)
 #if defined(XRT_FEATURE_JSONL_FILE)
 XL6_HOST_XRT_SYMBOL(xrtJsonlStringifyFile)
 #endif
-#if defined(XRT_FEATURE_JSONL_READ)
+#if defined(XRT_FEATURE_JSONL_SCAN)
 XL6_HOST_XRT_SYMBOL(xrtJsonlValid)
 #endif
 #if defined(XRT_FEATURE_JSONL_WRITE)

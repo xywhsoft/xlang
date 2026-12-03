@@ -830,11 +830,24 @@
 #ifndef XRT_FEATURE_JSONL_READ
 #define XRT_FEATURE_JSONL_READ
 #endif
-#ifndef XRT_MODULE_JSONL_CORE
-#define XRT_MODULE_JSONL_CORE
+#ifndef XRT_MODULE_JSONL_SCAN
+#define XRT_MODULE_JSONL_SCAN
 #endif
 #ifndef XRT_MODULE_JSON_READ
 #define XRT_MODULE_JSON_READ
+#endif
+#endif
+
+/* jsonl_scan 及其直接依赖。 */
+#if defined(XRT_MODULE_ALL) || defined(XRT_MODULE_JSONL_SCAN)
+#ifndef XRT_FEATURE_JSONL_SCAN
+#define XRT_FEATURE_JSONL_SCAN
+#endif
+#ifndef XRT_MODULE_JSONL_CORE
+#define XRT_MODULE_JSONL_CORE
+#endif
+#ifndef XRT_MODULE_JSON_SCAN
+#define XRT_MODULE_JSON_SCAN
 #endif
 #endif
 
@@ -40672,8 +40685,9 @@ XRT_EXTERN_C_END
 	#error "XRT_FEATURE_JSONL requires JSONL_FILE"
 #endif
 
-#if defined(XRT_FEATURE_JSONL_READ) && (!defined(XRT_FEATURE_JSONL_CORE))
-	#error "XRT_FEATURE_JSONL_READ requires JSONL_CORE"
+#if defined(XRT_FEATURE_JSONL_SCAN) && \
+	(!defined(XRT_FEATURE_JSONL_CORE) || !defined(XRT_FEATURE_JSON_SCAN))
+	#error "XRT_FEATURE_JSONL_SCAN requires JSONL_CORE and JSON_SCAN"
 #endif
 
 #if defined(XRT_FEATURE_JSONL_WRITE) && (!defined(XRT_FEATURE_JSONL_CORE))
@@ -40684,8 +40698,9 @@ XRT_EXTERN_C_END
 	#error "XRT_FEATURE_JSONL_FILE requires JSONL_READ and JSONL_WRITE"
 #endif
 
-#if defined(XRT_FEATURE_JSONL_READ) && !defined(XRT_FEATURE_JSON_READ)
-	#error "JSONL read requires JSON read"
+#if defined(XRT_FEATURE_JSONL_READ) && \
+	(!defined(XRT_FEATURE_JSONL_SCAN) || !defined(XRT_FEATURE_JSON_READ))
+	#error "XRT_FEATURE_JSONL_READ requires JSONL_SCAN and JSON_READ"
 #endif
 #if defined(XRT_FEATURE_JSONL_WRITE) && !defined(XRT_FEATURE_JSON_WRITE)
 	#error "JSONL write requires JSON write"
@@ -40727,7 +40742,7 @@ XRT_API bool xrtJsonlErrorLocation(
 XRT_EXTERN_C_END
 #endif
 
-#if defined(XRT_FEATURE_JSONL_READ)
+#if defined(XRT_FEATURE_JSONL_SCAN)
 
 /* 默认跳过空白行；此标志使空白行报告语法错误。 */
 typedef enum xjsonlreadflag {
@@ -40752,6 +40767,7 @@ XRT_API void xrtJsonlReadConfigInit(
 );
 
 
+#if defined(XRT_FEATURE_JSONL_READ)
 /* 使用默认配置解析记录序列；成功返回拥有的 Array，空输入返回空 Array。 */
 XRT_API xvalue* xrtJsonlParse(
 	xstrview Text
@@ -40763,6 +40779,7 @@ XRT_API xvalue* xrtJsonlRead(
 	xstrview Text,
 	const xjsonlreadconfig* pConfig
 );
+#endif
 
 
 /* 默认忽略空白行，验证逐行语法和累计预算，不构造 Value DOM；重复键策略不参与验证。 */
@@ -64434,13 +64451,19 @@ void __xrtJsonError(
 bool __xrtJsonReadConfigValid(const xjsonreadconfig* pConfig);
 #endif
 
+#if defined(XRT_FEATURE_JSONL_SCAN)
+/* pConfig 已验证或由默认初始化生成；可共享跨记录预算。 */
+bool __xrtJsonValidateBudget(
+	xstrview Text, const xjsonreadconfig* pConfig, xtextvaluebudget* pBudget
+);
+#endif
+
 #if defined(XRT_FEATURE_JSON_READ)
-/* 逐行适配器共享 DOM/验证路径；验证成功返回可释放的 null 单例。 */
+/* 逐行读取共享 DOM 构造与跨记录预算。 */
 xvalue* __xrtJsonReadBudget(
 	xstrview Text,
 	const xjsonreadconfig* pConfig,
-	xtextvaluebudget* pBudget,
-	bool bValidate
+	xtextvaluebudget* pBudget
 );
 
 #endif
@@ -64602,11 +64625,16 @@ bool __xrtTextLinesErrorLocation(
 );
 #endif
 
-#if defined(XRT_FEATURE_JSONL_READ) || defined(XRT_FEATURE_XLONL_READ)
+#if defined(XRT_FEATURE_JSONL_SCAN) || defined(XRT_FEATURE_XLONL_READ)
 
-/* 验证路径成功返回 null 单例；读取路径返回拥有的单条值。 */
-typedef xvalue* (*xtextlinesreadproc)(
-	xstrview Text, const void* pConfig, xtextvaluebudget* pBudget, bool bValidate
+typedef enum xtextlinesrecordresult {
+	XTEXT_LINES_RECORD_OK,
+	XTEXT_LINES_RECORD_INVALID,
+	XTEXT_LINES_RECORD_APPEND_FAILED
+} xtextlinesrecordresult;
+
+typedef xtextlinesrecordresult (*xtextlinesrecordproc)(
+	xstrview Text, const void* pConfig, xtextvaluebudget* pBudget, ptr pState
 );
 typedef struct xtextlinesreadconfig {
 	bool RejectEmpty;
@@ -64616,12 +64644,34 @@ typedef struct xtextlinesreadconfig {
 	size_t MaxTotalValues;
 	size_t MaxTotalDecodedBytes;
 	const void* Record;
-	xtextlinesreadproc Read;
 } xtextlinesreadconfig;
+
+bool __xrtTextLinesValidate(
+	xstrview Text, const xtextlinesreadconfig* pConfig,
+	const xtextlinesformat* pFormat, xtextlinesrecordproc Visit
+);
+#endif
+
+#if defined(XRT_FEATURE_JSONL_READ) || defined(XRT_FEATURE_XLONL_READ)
+typedef struct xtextlinesdom {
+	xvalue* Array;
+	xvalue* Item;
+} xtextlinesdom;
+
+/* 追加失败时保留未交出的项，外层在建立错误原因链后释放。 */
+static inline xtextlinesrecordresult __xrtTextLinesAppend(xtextlinesdom* pDom, xvalue* pItem)
+{
+	pDom->Item = pItem;
+	if ( pItem == NULL ) {
+		return XTEXT_LINES_RECORD_INVALID;
+	}
+	return xrtValueArrayAppendTake(pDom->Array, &pDom->Item)
+		? XTEXT_LINES_RECORD_OK : XTEXT_LINES_RECORD_APPEND_FAILED;
+}
 
 xvalue* __xrtTextLinesRead(
 	xstrview Text, const xtextlinesreadconfig* pConfig,
-	const xtextlinesformat* pFormat, bool bValidate
+	const xtextlinesformat* pFormat, xtextlinesrecordproc Visit
 );
 #endif
 
@@ -304000,8 +304050,7 @@ XRT_API void xrtJsonReadConfigInit(xjsonreadconfig* pConfig)
 xvalue* __xrtJsonReadBudget(
 	xstrview Text,
 	const xjsonreadconfig* pConfig,
-	xtextvaluebudget* pBudget,
-	bool bValidate
+	xtextvaluebudget* pBudget
 )
 {
 	xjsondombuilder Builder;
@@ -304018,11 +304067,11 @@ xvalue* __xrtJsonReadBudget(
 	Result = __xrtTextValueRead(
 		Text,
 		&TextConfig,
-		bValidate ? NULL : __xrtJsonDomVisit,
+		__xrtJsonDomVisit,
 		&Builder,
 		__xrtJsonReadError,
 		NULL,
-		!bValidate
+		true
 	);
 	if ( Result != XTEXT_VALUE_VISIT_DONE ) {
 		xerror* pError = xrtTakeError();
@@ -304030,7 +304079,7 @@ xvalue* __xrtJsonReadBudget(
 		xrtSetErrorTake(pError);
 		return NULL;
 	}
-	return bValidate ? xrtValueNull() : Builder.Root;
+	return Builder.Root;
 }
 
 
@@ -304038,7 +304087,7 @@ xvalue* __xrtJsonReadBudget(
 /* 使用高级配置解析完整 JSON 文本。 */
 XRT_API xvalue* xrtJsonRead(xstrview Text, const xjsonreadconfig* pConfig)
 {
-	return __xrtJsonReadBudget(Text, pConfig, NULL, false);
+	return __xrtJsonReadBudget(Text, pConfig, NULL);
 }
 
 
@@ -304055,6 +304104,18 @@ XRT_API xvalue* xrtJsonParse(xstrview Text)
 
 
 
+#if defined(XRT_FEATURE_JSONL_SCAN)
+bool __xrtJsonValidateBudget(
+	xstrview Text, const xjsonreadconfig* pConfig, xtextvaluebudget* pBudget
+)
+{
+	xtextvaluereadconfig TextConfig = __xrtJsonReadTextConfig(pConfig);
+	TextConfig.Budget = pBudget;
+	return __xrtTextValueRead(Text, &TextConfig, NULL, NULL,
+		__xrtJsonReadError, NULL, false) == XTEXT_VALUE_VISIT_DONE;
+}
+#endif
+
 /* 使用默认严格配置验证语法，不分配字符串或 DOM。 */
 XRT_API bool xrtJsonValid(xstrview Text)
 {
@@ -304063,15 +304124,8 @@ XRT_API bool xrtJsonValid(xstrview Text)
 
 	xrtJsonReadConfigInit(&Config);
 	TextConfig = __xrtJsonReadTextConfig(&Config);
-	return __xrtTextValueRead(
-		Text,
-		&TextConfig,
-		NULL,
-		NULL,
-		__xrtJsonReadError,
-		NULL,
-		false
-	) == XTEXT_VALUE_VISIT_DONE;
+	return __xrtTextValueRead(Text, &TextConfig, NULL, NULL,
+		__xrtJsonReadError, NULL, false) == XTEXT_VALUE_VISIT_DONE;
 }
 
 
@@ -308564,10 +308618,10 @@ XRT_API bool xrtJsonlErrorLocation(const xerror* pError, xjsonllocation* pLocati
 /* source: src/data/text_lines_read.c */
 /* ========================================================================== */
 
-#if defined(XRT_FEATURE_JSONL_READ) || \
+#if defined(XRT_FEATURE_JSONL_SCAN) || \
 	defined(XRT_FEATURE_XLONL_READ)
 
-#if defined(XRT_FEATURE_JSONL_READ) || defined(XRT_FEATURE_XLONL_READ)
+#if defined(XRT_FEATURE_JSONL_SCAN) || defined(XRT_FEATURE_XLONL_READ)
 
 /* 分隔符由扫描器处理；空白只接受 JSON 的 ASCII 空格、Tab、CR。 */
 static bool __xrtTextLinesBlank(xstrview Text)
@@ -308580,31 +308634,33 @@ static bool __xrtTextLinesBlank(xstrview Text)
 	return true;
 }
 
-/* 借用每个物理行，并在成功前保持汇总 Array 私有。 */
-xvalue* __xrtTextLinesRead(
+static bool __xrtTextLinesInputValid(
 	xstrview Text, const xtextlinesreadconfig* pConfig,
-	const xtextlinesformat* pFormat, bool bValidate
+	const xtextlinesformat* pFormat
 )
 {
-	xvalue* pArray;
-	xvalue* pItem = NULL;
-	size_t iStart = 0;
-	xtextlineslocation Location = { 0, 1, 1, 0 };
-	xtextvaluebudget Budget = { pConfig->MaxTotalValues, pConfig->MaxTotalDecodedBytes };
-
 	if ( (Text.Data == NULL) && (Text.Size != 0) ) {
 		__xrtErrorSetInvalidArgument();
-		return NULL;
+		return false;
 	}
 	if ( Text.Size > pConfig->MaxInputBytes ) {
 		__xrtTextLinesError(pFormat, XTEXT_LINES_LIMIT, XERR_RANGE,
 			"read", "input exceeds total byte limit", NULL, false);
-		return NULL;
+		return false;
 	}
-	pArray = bValidate ? xrtValueNull() : xrtValueArray();
-	if ( pArray == NULL ) {
-		return NULL;
-	}
+	return true;
+}
+
+/* 逐行借用输入；扫描器负责累计预算、错误位置与原因链。 */
+static bool __xrtTextLinesVisit(
+	xstrview Text, const xtextlinesreadconfig* pConfig, const xtextlinesformat* pFormat,
+	xtextlinesrecordproc Visit, ptr pState
+)
+{
+	size_t iStart = 0;
+	xtextlineslocation Location = { 0, 1, 1, 0 };
+	xtextvaluebudget Budget = { pConfig->MaxTotalValues, pConfig->MaxTotalDecodedBytes };
+
 	while ( iStart < Text.Size ) {
 		const char* pLf = (const char*)memchr(Text.Data + iStart, '\n', Text.Size - iStart);
 		size_t iEnd = pLf != NULL ? (size_t)(pLf - Text.Data) : Text.Size;
@@ -308619,22 +308675,22 @@ xvalue* __xrtTextLinesRead(
 		if ( iSize > pConfig->MaxLineBytes ) {
 			__xrtTextLinesError(pFormat, XTEXT_LINES_LIMIT, XERR_RANGE,
 				"read", "line exceeds record byte limit", &Location, false);
-			goto fail;
+			return false;
 		}
 		if ( __xrtTextLinesBlank(Record) ) {
 			if ( pConfig->RejectEmpty ) {
 				__xrtTextLinesError(pFormat, XTEXT_LINES_SYNTAX, XERR_PROTOCOL,
 					"read", "empty lines are rejected by configuration", &Location, false);
-				goto fail;
+				return false;
 			}
 		} else {
 			if ( Location.RecordIndex >= pConfig->MaxRecords ) {
 				__xrtTextLinesError(pFormat, XTEXT_LINES_LIMIT, XERR_RANGE,
 					"read", "record count exceeds configured limit", &Location, false);
-				goto fail;
+				return false;
 			}
-			pItem = pConfig->Read(Record, pConfig->Record, &Budget, bValidate);
-			if ( pItem == NULL ) {
+			xtextlinesrecordresult Result = Visit(Record, pConfig->Record, &Budget, pState);
+			if ( Result == XTEXT_LINES_RECORD_INVALID ) {
 				size_t iOffset, iLine, iColumn;
 				const xerror* pError = xrtGetError();
 				if ( (pError != NULL) && __xrtTextValueErrorLocation(pError, pFormat->RecordDomain,
@@ -308646,15 +308702,13 @@ xvalue* __xrtTextLinesRead(
 					(pError != NULL && xrtErrorKind(pError) == XERR_RANGE)
 						? XTEXT_LINES_LIMIT : XTEXT_LINES_RECORD,
 					XERR_PROTOCOL, "read", "record could not be decoded", &Location, true);
-				goto fail;
+				return false;
 			}
-			if ( !bValidate && !xrtValueArrayAppendTake(pArray, &pItem) ) {
+			if ( Result == XTEXT_LINES_RECORD_APPEND_FAILED ) {
 				__xrtTextLinesError(pFormat, XTEXT_LINES_RECORD, XERR_STATE,
 					"read", "record could not be added to array", &Location, true);
-				goto fail;
+				return false;
 			}
-			xrtValueRelease(pItem);
-			pItem = NULL;
 			Location.RecordIndex++;
 		}
 		if ( pLf == NULL ) {
@@ -308663,16 +308717,41 @@ xvalue* __xrtTextLinesRead(
 		iStart = iEnd + 1;
 		Location.Line++;
 	}
-	return pArray;
+	return true;
+}
 
-fail:
-	{
-		xerror* pError = xrtTakeError();
-		xrtValueRelease(pItem);
-		xrtValueRelease(pArray);
-		xrtSetErrorTake(pError);
+bool __xrtTextLinesValidate(
+	xstrview Text, const xtextlinesreadconfig* pConfig,
+	const xtextlinesformat* pFormat, xtextlinesrecordproc Visit
+)
+{
+	return __xrtTextLinesInputValid(Text, pConfig, pFormat) &&
+		__xrtTextLinesVisit(Text, pConfig, pFormat, Visit, NULL);
+}
+#endif
+
+#if defined(XRT_FEATURE_JSONL_READ) || defined(XRT_FEATURE_XLONL_READ)
+xvalue* __xrtTextLinesRead(
+	xstrview Text, const xtextlinesreadconfig* pConfig,
+	const xtextlinesformat* pFormat, xtextlinesrecordproc Visit
+)
+{
+	xtextlinesdom Dom = { 0 };
+	if ( !__xrtTextLinesInputValid(Text, pConfig, pFormat) ) {
+		return NULL;
 	}
-	return NULL;
+	Dom.Array = xrtValueArray();
+	if ( Dom.Array == NULL ) {
+		return NULL;
+	}
+	if ( !__xrtTextLinesVisit(Text, pConfig, pFormat, Visit, &Dom) ) {
+		xerror* pError = xrtTakeError();
+		xrtValueRelease(Dom.Item);
+		xrtValueRelease(Dom.Array);
+		xrtSetErrorTake(pError);
+		return NULL;
+	}
+	return Dom.Array;
 }
 #endif
 #endif
@@ -308682,7 +308761,7 @@ fail:
 /* source: src/data/jsonl_read.c */
 /* ========================================================================== */
 
-#if defined(XRT_FEATURE_JSONL_READ)
+#if defined(XRT_FEATURE_JSONL_SCAN)
 
 #if defined(XRT_FEATURE_JSONL_READ)
 
@@ -308709,7 +308788,9 @@ bool __xrtJsonlReadConfigValid(const xjsonlreadconfig* pConfig)
 	}
 	return true;
 }
+#endif
 
+#if defined(XRT_FEATURE_JSONL_SCAN)
 XRT_API void xrtJsonlReadConfigInit(xjsonlreadconfig* pConfig)
 {
 	if ( pConfig == NULL ) {
@@ -308723,15 +308804,48 @@ XRT_API void xrtJsonlReadConfigInit(xjsonlreadconfig* pConfig)
 	pConfig->MaxTotalValues = XJSON_VALUES_DEFAULT;
 }
 
-static xvalue* __xrtJsonlRecordRead(
-	xstrview Text, const void* pConfig, xtextvaluebudget* pBudget, bool bValidate
-)
+static xtextlinesreadconfig __xrtJsonlTextConfig(const xjsonlreadconfig* pConfig)
 {
-	return __xrtJsonReadBudget(Text, (const xjsonreadconfig*)pConfig, pBudget, bValidate);
+	return (xtextlinesreadconfig){
+		.RejectEmpty = (pConfig->Flags & XJSONL_READ_REJECT_EMPTY_LINES) != 0,
+		.MaxInputBytes = pConfig->MaxInputBytes,
+		.MaxLineBytes = pConfig->Record.MaxInputBytes,
+		.MaxRecords = pConfig->MaxRecords,
+		.MaxTotalValues = pConfig->MaxTotalValues,
+		.MaxTotalDecodedBytes = SIZE_MAX,
+		.Record = &pConfig->Record
+	};
 }
 
-static xvalue* __xrtJsonlRead(
-	xstrview Text, const xjsonlreadconfig* pConfig, bool bValidate
+static xtextlinesrecordresult __xrtJsonlRecordValidate(
+	xstrview Text, const void* pConfig, xtextvaluebudget* pBudget, ptr pState
+)
+{
+	(void)pState;
+	return __xrtJsonValidateBudget(Text, (const xjsonreadconfig*)pConfig, pBudget)
+		? XTEXT_LINES_RECORD_OK : XTEXT_LINES_RECORD_INVALID;
+}
+
+XRT_API bool xrtJsonlValid(xstrview Text)
+{
+	xjsonlreadconfig Config;
+	xrtJsonlReadConfigInit(&Config);
+	xtextlinesreadconfig Lines = __xrtJsonlTextConfig(&Config);
+	return __xrtTextLinesValidate(Text, &Lines, &__xrtJsonlFormat, __xrtJsonlRecordValidate);
+}
+#endif
+
+#if defined(XRT_FEATURE_JSONL_READ)
+static xtextlinesrecordresult __xrtJsonlRecordRead(
+	xstrview Text, const void* pConfig, xtextvaluebudget* pBudget, ptr pState
+)
+{
+	xvalue* pItem = __xrtJsonReadBudget(Text, (const xjsonreadconfig*)pConfig, pBudget);
+	return __xrtTextLinesAppend((xtextlinesdom*)pState, pItem);
+}
+
+XRT_API xvalue* xrtJsonlRead(
+	xstrview Text, const xjsonlreadconfig* pConfig
 )
 {
 	xjsonlreadconfig Snapshot;
@@ -308740,21 +308854,8 @@ static xvalue* __xrtJsonlRead(
 		return NULL;
 	}
 	Snapshot = *pConfig;
-	memset(&Config, 0, sizeof(Config));
-	Config.RejectEmpty = (Snapshot.Flags & XJSONL_READ_REJECT_EMPTY_LINES) != 0;
-	Config.MaxInputBytes = Snapshot.MaxInputBytes;
-	Config.MaxLineBytes = Snapshot.Record.MaxInputBytes;
-	Config.MaxRecords = Snapshot.MaxRecords;
-	Config.MaxTotalValues = Snapshot.MaxTotalValues;
-	Config.MaxTotalDecodedBytes = SIZE_MAX;
-	Config.Record = &Snapshot.Record;
-	Config.Read = __xrtJsonlRecordRead;
-	return __xrtTextLinesRead(Text, &Config, &__xrtJsonlFormat, bValidate);
-}
-
-XRT_API xvalue* xrtJsonlRead(xstrview Text, const xjsonlreadconfig* pConfig)
-{
-	return __xrtJsonlRead(Text, pConfig, false);
+	Config = __xrtJsonlTextConfig(&Snapshot);
+	return __xrtTextLinesRead(Text, &Config, &__xrtJsonlFormat, __xrtJsonlRecordRead);
 }
 
 XRT_API xvalue* xrtJsonlParse(xstrview Text)
@@ -308764,15 +308865,6 @@ XRT_API xvalue* xrtJsonlParse(xstrview Text)
 	return xrtJsonlRead(Text, &Config);
 }
 
-XRT_API bool xrtJsonlValid(xstrview Text)
-{
-	xjsonlreadconfig Config;
-	xvalue* pResult;
-	xrtJsonlReadConfigInit(&Config);
-	pResult = __xrtJsonlRead(Text, &Config, true);
-	xrtValueRelease(pResult);
-	return pResult != NULL;
-}
 #endif
 #endif
 
@@ -309151,15 +309243,42 @@ XRT_API void xrtXlonlReadConfigInit(xxlonlreadconfig* pConfig)
 	pConfig->MaxTotalDecodedBytes = XXLON_DECODED_DEFAULT;
 }
 
-static xvalue* __xrtXlonlRecordRead(
-	xstrview Text, const void* pConfig, xtextvaluebudget* pBudget, bool bValidate
-)
+static xtextlinesreadconfig __xrtXlonlTextConfig(const xxlonlreadconfig* pConfig)
 {
-	return __xrtXlonReadBudget(Text, (const xxlonreadconfig*)pConfig, pBudget, bValidate);
+	return (xtextlinesreadconfig){
+		.RejectEmpty = (pConfig->Flags & XXLONL_READ_REJECT_EMPTY_LINES) != 0,
+		.MaxInputBytes = pConfig->MaxInputBytes,
+		.MaxLineBytes = pConfig->Record.MaxInputBytes,
+		.MaxRecords = pConfig->MaxRecords,
+		.MaxTotalValues = pConfig->MaxTotalValues,
+		.MaxTotalDecodedBytes = pConfig->MaxTotalDecodedBytes,
+		.Record = &pConfig->Record
+	};
 }
 
-static xvalue* __xrtXlonlRead(
-	xstrview Text, const xxlonlreadconfig* pConfig, bool bValidate
+static xtextlinesrecordresult __xrtXlonlRecordValidate(
+	xstrview Text, const void* pConfig, xtextvaluebudget* pBudget, ptr pState
+)
+{
+	(void)pState;
+	xvalue* pResult = __xrtXlonReadBudget(Text, (const xxlonreadconfig*)pConfig, pBudget, true);
+	if ( pResult == NULL ) {
+		return XTEXT_LINES_RECORD_INVALID;
+	}
+	xrtValueRelease(pResult);
+	return XTEXT_LINES_RECORD_OK;
+}
+
+static xtextlinesrecordresult __xrtXlonlRecordRead(
+	xstrview Text, const void* pConfig, xtextvaluebudget* pBudget, ptr pState
+)
+{
+	xvalue* pItem = __xrtXlonReadBudget(Text, (const xxlonreadconfig*)pConfig, pBudget, false);
+	return __xrtTextLinesAppend((xtextlinesdom*)pState, pItem);
+}
+
+XRT_API xvalue* xrtXlonlRead(
+	xstrview Text, const xxlonlreadconfig* pConfig
 )
 {
 	xxlonlreadconfig Snapshot;
@@ -309168,21 +309287,8 @@ static xvalue* __xrtXlonlRead(
 		return NULL;
 	}
 	Snapshot = *pConfig;
-	memset(&Config, 0, sizeof(Config));
-	Config.RejectEmpty = (Snapshot.Flags & XXLONL_READ_REJECT_EMPTY_LINES) != 0;
-	Config.MaxInputBytes = Snapshot.MaxInputBytes;
-	Config.MaxLineBytes = Snapshot.Record.MaxInputBytes;
-	Config.MaxRecords = Snapshot.MaxRecords;
-	Config.MaxTotalValues = Snapshot.MaxTotalValues;
-	Config.MaxTotalDecodedBytes = Snapshot.MaxTotalDecodedBytes;
-	Config.Record = &Snapshot.Record;
-	Config.Read = __xrtXlonlRecordRead;
-	return __xrtTextLinesRead(Text, &Config, &__xrtXlonlFormat, bValidate);
-}
-
-XRT_API xvalue* xrtXlonlRead(xstrview Text, const xxlonlreadconfig* pConfig)
-{
-	return __xrtXlonlRead(Text, pConfig, false);
+	Config = __xrtXlonlTextConfig(&Snapshot);
+	return __xrtTextLinesRead(Text, &Config, &__xrtXlonlFormat, __xrtXlonlRecordRead);
 }
 
 XRT_API xvalue* xrtXlonlParse(xstrview Text)
@@ -309195,11 +309301,9 @@ XRT_API xvalue* xrtXlonlParse(xstrview Text)
 XRT_API bool xrtXlonlValid(xstrview Text)
 {
 	xxlonlreadconfig Config;
-	xvalue* pResult;
 	xrtXlonlReadConfigInit(&Config);
-	pResult = __xrtXlonlRead(Text, &Config, true);
-	xrtValueRelease(pResult);
-	return pResult != NULL;
+	xtextlinesreadconfig Lines = __xrtXlonlTextConfig(&Config);
+	return __xrtTextLinesValidate(Text, &Lines, &__xrtXlonlFormat, __xrtXlonlRecordValidate);
 }
 #endif
 #endif

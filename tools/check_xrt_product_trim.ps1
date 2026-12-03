@@ -44,7 +44,7 @@ $cases = @(
     @{
         Name = "print_c_bool"
         Source = "test\cases\stdlib_print_c_bool.xl"
-        Required = @("XRT_MODULE_CONSOLE", "XRT_MODULE_JSONL_READ", "XRT_MODULE_XLONL_READ")
+        Required = @("XRT_MODULE_CONSOLE", "XRT_MODULE_JSONL_SCAN", "XRT_MODULE_XLONL_READ")
         Forbidden = @("XRT_MODULE_VALUE_GRAPH", "XRUNTIME_MODULE_TYPED_", "XRT_MODULE_XLON_WRITE")
         ExpectedOutput = "true false`ntrue false`n"
     },
@@ -53,6 +53,13 @@ $cases = @(
         Source = "test\cases\stdlib_json_valid_trim.xl"
         Required = @("XRT_MODULE_JSON_SCAN")
         Forbidden = @("XRT_MODULE_JSON_READ", "XRT_MODULE_VALUE_GRAPH", "XRT_MODULE_VALUE_CONTAINER", "XRUNTIME_MODULE_TYPED_")
+        ExpectedOutput = "true false`n"
+    },
+    @{
+        Name = "jsonl_valid"
+        Source = "test\cases\stdlib_jsonl_valid_trim.xl"
+        Required = @("XRT_MODULE_JSONL_SCAN")
+        Forbidden = @("XRT_MODULE_JSONL_READ", "XRT_MODULE_JSON_READ", "XRT_MODULE_VALUE_GRAPH", "XRT_MODULE_VALUE_CONTAINER", "XRUNTIME_MODULE_TYPED_")
         ExpectedOutput = "true false`n"
     },
     @{

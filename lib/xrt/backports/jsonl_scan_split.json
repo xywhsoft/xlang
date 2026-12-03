@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "canonicalCommit": "89fb3abf30c8cb3bd1f63f9f961d58805039fd55",
+  "coreBaseCommit": "e2ceb59a0fa16f71c6291056a77b394903abd920",
+  "integration": "Guarded scanner selection and implementation backport. Preserves the pinned XRT and xruntime API sets.",
+  "sections": [
+    "public: include/xrt/features.h",
+    "public: include/xrt/jsonl.h",
+    "internal: src/internal/xrt_json.h",
+    "internal: src/internal/xrt_text_lines.h",
+    "source: src/data/text_lines_read.c",
+    "source: src/data/json_read.c",
+    "source: src/data/jsonl_read.c",
+    "source: src/data/xlonl_read.c"
+  ],
+  "implementationSha256": "C8B7DD4A3794ADA9E5E6CD2B5E479F35612EA9FE6EFD7D3467E770CC03591E93",
+  "declarationSha256": "A077A18324C0DA908BD8AC1124AEFD069F2A0396F4922EBE5995B83EB9EFF60F",
+  "runtimeDeclarationSha256": "30F102B4B2C0512BA92183575F75EB1399D5C103E062142930D72C2BA22793B0"
+}
