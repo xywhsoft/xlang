@@ -1,0 +1,10 @@
+--- a/include/cppjieba/TextRankExtractor.hpp
++++ b/include/cppjieba/TextRankExtractor.hpp
+@@ -146 +146,3 @@
+-        wordmap[words[i]].offsets.push_back(t);
++        Word& word = wordmap[words[i]];
++        word.word = words[i];
++        word.offsets.push_back(t);
+@@ -174 +176 @@
+-      assert(stopWords_.size());
++      XCHECK(!stopWords_.empty()) << "empty stop word dictionary " << filePath;

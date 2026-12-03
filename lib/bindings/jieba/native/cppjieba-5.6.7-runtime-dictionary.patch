@@ -1,0 +1,56 @@
+--- a/include/cppjieba/DictTrie.hpp
++++ b/include/cppjieba/DictTrie.hpp
+@@ -19,0 +20,3 @@
++#include <cerrno>
++#include <climits>
++#include <cstdlib>
+@@ -37 +40 @@
+-  DictTrie(const std::string& dict_path, const std::string& user_dict_paths = "", UserWordWeightOption user_word_weight_opt = WordWeightMedian) {
++  DictTrie(const std::string& dict_path, const std::string& user_dict_paths = "", UserWordWeightOption user_word_weight_opt = WordWeightMedian) : trie_(NULL) {
+@@ -117,20 +120,26 @@
+-    if(buf.size() == 1){
+-          MakeNodeInfo(node_info,
+-                buf[0],
+-                user_word_default_weight_,
+-                UNKNOWN_TAG);
+-        } else if (buf.size() == 2) {
+-          MakeNodeInfo(node_info,
+-                buf[0],
+-                user_word_default_weight_,
+-                buf[1]);
+-        } else if (buf.size() == 3) {
+-          int freq = atoi(buf[1].c_str());
+-          assert(freq_sum_ > 0.0);
+-          double weight = log(1.0 * freq / freq_sum_);
+-          MakeNodeInfo(node_info, buf[0], weight, buf[2]);
+-        }
+-        static_node_infos_.push_back(node_info);
+-        if (node_info.word.size() == 1) {
+-          user_dict_single_chinese_word_.insert(node_info.word[0]);
+-        }
++    if (buf.empty() || buf.size() > 3) {
++      return;
++    }
++    const std::string tag = buf.size() > 1 ? buf.back() : UNKNOWN_TAG;
++    double weight = user_word_default_weight_;
++    if (buf.size() == 3) {
++      char* end = NULL;
++      errno = 0;
++      long freq = std::strtol(buf[1].c_str(), &end, 10);
++      if (!end || *end || errno == ERANGE || freq <= 0 || freq > INT_MAX) {
++        return;
++      }
++      weight = log(1.0 * freq / freq_sum_);
++    }
++    if (!MakeNodeInfo(node_info, buf[0], weight, tag) || node_info.word.empty()) {
++      return;
++    }
++    if (trie_) {
++      active_node_infos_.push_back(node_info);
++      trie_->InsertNode(node_info.word, &active_node_infos_.back());
++    } else {
++      static_node_infos_.push_back(node_info);
++    }
++    if (node_info.word.size() == 1) {
++      user_dict_single_chinese_word_.insert(node_info.word[0]);
++    }
