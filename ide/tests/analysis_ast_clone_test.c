@@ -7,6 +7,14 @@
 #include <string.h>
 
 static unsigned checks;
+static int countSourceLookups;
+static size_t sourceLookups;
+void* __real_xrtMapGet(xmap*,xbytesview);
+void* __wrap_xrtMapGet(xmap* map,xbytesview key)
+{
+    if(countSourceLookups)++sourceLookups;
+    return __real_xrtMapGet(map,key);
+}
 #define CHECK(value) do { ++checks; if(!(value)) { fprintf(stderr,"analysis_ast_clone_test:%d: %s\n",__LINE__,#value); return 0; } } while(0)
 static int same(const char* a,const char* b) { return a && b ? !strcmp(a,b) : a==b; }
 static int equal(const XL6_AstNode* a,const XL6_AstNode* b,int sources)
@@ -36,6 +44,30 @@ static int cursorPolicy(const XL6_AstSource* in,const XL6_AstSource* target,void
 {cursor_policy* policy=user;++policy->calls;return policy->admit && in->completionStart==10 && in->completionEnd==13 && target->completionStart==20 && target->completionEnd==23;}
 static XL6_AstSource* alwaysDestination(const XL6_AstSource* in,void* user)
 {(void)in;return ((XL6_AstNode*)user)->source;}
+static int groupedSources(void)
+{
+    XL6_AstNode* root=xl6AstNew(XL6_AST_MODULE,NULL);CHECK(root);
+    for(size_t group=0;group<3;++group){
+        XL6_AstNode* block=xl6AstNew(XL6_AST_BLOCK,NULL);CHECK(block);
+        xl6AstAddChild(root,block);CHECK(root->childCount==group+1);
+        for(size_t i=0;i<256;++i){
+            XL6_AstNode* leaf=xl6AstNew(XL6_AST_NAME,NULL);CHECK(leaf);
+            xl6AstAddChild(block,leaf);CHECK(block->childCount==i+1);
+        }
+    }
+    const char* path="/grouped.xl";
+    CHECK(xl6AstSetSourceTree(root,path) && xl6AstSetSourceTree(root->children[1],path));
+    CHECK(root->source!=root->children[1]->source);
+    sourceLookups=0;countSourceLookups=1;
+    XL6_AstNode* copy=xlsAstClone(root,NULL,NULL);
+    countSourceLookups=0;
+    printf("grouped source lookups: %zu\n",sourceLookups);
+    CHECK(copy && equal(root,copy,1) && sourceLookups==3);
+    CHECK(copy->source==copy->children[0]->children[255]->source && copy->source==copy->children[2]->children[255]->source);
+    CHECK(copy->source!=copy->children[1]->source && copy->children[1]->source==copy->children[1]->children[255]->source);
+    CHECK(copy->source->references==root->source->references && copy->children[1]->source->references==root->children[1]->source->references);
+    xl6AstFree(root);xl6AstFree(copy);return 1;
+}
 static int cursorSources(void)
 {
  XL6_AstNode *input=xl6AstNew(XL6_AST_MODULE,NULL),*owner=xl6AstNew(XL6_AST_MODULE,NULL),*other=xl6AstNew(XL6_AST_MODULE,NULL);CHECK(input && owner && other);
@@ -70,6 +102,7 @@ static int32 readCopies(void* user)
 }
 static int run(void)
 {
+    CHECK(groupedSources());
     CHECK(cursorSources());
     const char* source="#doc\ndesc:\n 文档😀\n#end\nfunc helper<T>(T value) as T\n return value\nend\nclass Box\n string value\nend\nfunc main(...) as int\n string 中文 = \"a\\0😀\"\n auto box = Box()\n int result = helper::<int>(7)\n return result\nend\n";
     XL6_ParseResult parsed; xl6ParseResultInit(&parsed);

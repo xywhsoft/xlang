@@ -1296,6 +1296,8 @@ def main() -> None:
                 extra.append("-Wl,--wrap=xlsRawBodyMemoAdmit")
             if name == "analysis_syntax_storage_test":
                 extra += ["-Wl,--wrap=xrtCalloc","-Wl,--wrap=xrtStrDupN"]
+            if name == "analysis_ast_clone_test":
+                extra.append("-Wl,--wrap=xrtMapGet")
             if name == "analysis_raw_body_projection_test":
                 extra += [str(objects['syntax_raw_fixture']),'-Wl,--wrap=xlsAstMaterialize','-Wl,--wrap=xl6AstFree']
             if name == "analysis_completion_pool_fault_test":

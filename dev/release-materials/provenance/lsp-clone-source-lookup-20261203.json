@@ -1,0 +1,77 @@
+{
+  "status": "targeted-verification-passed",
+  "version": "0.136",
+  "change": "Cache the last admitted input-to-output source identity within a single AST clone. Reuse the original map for transitions between different sources.",
+  "currentCandidateColdBreakdown": {
+    "profile": {
+      "path": "E:/codex-test-materials/xlang-lsp-0194-large-import-cold-20261203/windows-phase-results/result.json",
+      "sha256": "b708d5f924b85b30e940fc86393b7336b77a8088defff71ee3bc7e8c540d921d"
+    },
+    "medianMs": {
+      "semantics": 839.3832,
+      "buildIR": 532.15505,
+      "imports": 336.7793,
+      "typedIndex": 128.56575
+    }
+  },
+  "native": {
+    "win_x64": {
+      "build": {
+        "path": "E:/codex-test-materials/xlang-lsp-0194-large-import-cold-20261203/windows-component/build-result.json",
+        "sha256": "be69ad8ad2d73e75a74a31d34c4c80b00101fd92734786fc5d158bfb9b38da00"
+      },
+      "serverSha256": "d9b746f344fad2206e1cd98509882b146cc3af911514509d09f9c4881dd314f0",
+      "native": {
+        "path": "E:/codex-test-materials/xlang-lsp-0194-large-import-cold-20261203/windows-native/result.json",
+        "sha256": "ea9f33b8f22b6dea9b24fcfd7d03a282f23a03c77c5b2fa3df39797a67eaafe1"
+      },
+      "passedNativeGroups": 5,
+      "nativeAssertions": 7846
+    },
+    "linux_x64": {
+      "build": {
+        "path": "E:/codex-test-materials/xlang-lsp-0194-large-import-cold-20261203/linux-build-result.json",
+        "sha256": "d07ce657773390b6e9765d732da845c35f59b251350877c6bd8bfe87bd48c811"
+      },
+      "serverSha256": "dfe864b170a4cbd4b053299936ab8ff516823be7c184b64d4fc39ebc77595bc4",
+      "native": {
+        "path": "E:/codex-test-materials/xlang-lsp-0194-large-import-cold-20261203/linux-native/result.json",
+        "sha256": "5399f813a0103c9ae9b4a397b4d148291aa61e7ec41d4866a691d8f38a894b80"
+      },
+      "passedNativeGroups": 5,
+      "nativeAssertions": 7846
+    }
+  },
+  "realModuleClone": {
+    "profile": {
+      "path": "E:/codex-test-materials/xlang-lsp-0194-large-import-cold-20261203/windows-probe-comparison/result.json",
+      "sha256": "2bddad6391054b676e6c576e2b5fcc40c959445a6bc508674ae4afa2d48aa5dc"
+    },
+    "archiveIdentity": {
+      "path": "E:/codex-test-materials/xlang-lsp-0194-large-import-cold-20261203/windows-clone-probe/result.json",
+      "sha256": "d94e88a5c200fcb313c681e2213207511cb3ee854af66e86baa562c2997a0bab"
+    },
+    "control": {
+      "sourceLookups": 97820,
+      "cloneBytes": 28499870,
+      "medianInstrumentedCloneMs": 68.96164999999999
+    },
+    "candidate": {
+      "sourceLookups": 1,
+      "cloneBytes": 28499870,
+      "medianInstrumentedCloneMs": 67.46375
+    }
+  },
+  "endToEnd": {
+    "result": {
+      "path": "E:/codex-test-materials/xlang-lsp-0194-large-import-cold-20261203/windows-production-comparison/result.json",
+      "sha256": "df50180bd488e925875d2f8b8a4ffc95f1cb6472bc3ade671a7c296548d7c629"
+    },
+    "queries": 56,
+    "pairedResults": 28,
+    "processes": 28,
+    "plannedProcesses": 32,
+    "status": "resource-interrupted",
+    "minimumPairAdmissionGiB": 5
+  }
+}

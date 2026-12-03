@@ -7,6 +7,8 @@ typedef struct clone_tree {XL6_AstNode* node;size_t begin,count;uint64_t nodes;}
 typedef struct clone_context {
     xls_ast_clone_options options;
     xmap sources;
+    const XL6_AstSource* lastSource;
+    XL6_AstSource* lastSourceCopy;
     size_t bytes;
     xls_ast_cursor_source_policy cursorPolicy;
     void* policyUser;
@@ -58,15 +60,19 @@ static char* duplicate(clone_context* c,const char* text)
 static int source(clone_context* c,const XL6_AstSource* in,XL6_AstNode* out)
 {
     if(!in || c->options.dropSources) return 1;
+    /* Consecutive nodes usually come from the same file. Cache only admitted
+     * mappings, using the source identity that also keys the clone's map. */
+    if(in==c->lastSource) {
+        out->source=c->lastSourceCopy; ++out->source->references; return 1;
+    }
     xbytesview key={(const unsigned char*)&in,sizeof(in)};
     XL6_AstSource** found=xrtMapGet(&c->sources,key); XL6_AstSource* value=found ? *found : NULL;
-    if(value) { out->source=value; ++value->references; return 1; }
-    if(c->options.targetSource) {
+    if(!value && c->options.targetSource) {
         XL6_AstSource* target=c->options.targetSource(in,c->options.user);
         if(target) {
             if(!xlsAstCloneSourceTargetValid(in,target,c->cursorPolicy,c->policyUser))return 0;
             if(!xrtMapSet(&c->sources,key,&target)) return 0;
-            out->source=target; ++target->references; return 1;
+            value=target;
         }
     }
     if(!value) {
@@ -98,6 +104,7 @@ static int source(clone_context* c,const XL6_AstSource* in,XL6_AstNode* out)
             return 0;
         }
     }
+    c->lastSource=in; c->lastSourceCopy=value;
     out->source=value; ++value->references; return 1;
 }
 
