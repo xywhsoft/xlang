@@ -384,11 +384,14 @@ static int xl6IrCgenAnalyzeCallTargetNeeds(
             }
         } else if ( target->runtimeBridge >= XL6_IR_RUNTIME_BRIDGE_XLON_PARSE &&
                     target->runtimeBridge <= XL6_IR_RUNTIME_BRIDGE_XLON_WRITER_RESULT ) {
+            const int defaultValidator = target->runtimeBridge == XL6_IR_RUNTIME_BRIDGE_XLON_VALID &&
+                target->parameterCount == 1;
             switch ( target->runtimeBridge ) {
             case XL6_IR_RUNTIME_BRIDGE_XLON_PARSE:
                 needs->xlonBridgeOperations |= XL6_CGEN_XLON_PARSE; break;
             case XL6_IR_RUNTIME_BRIDGE_XLON_VALID:
-                needs->xlonBridgeOperations |= XL6_CGEN_XLON_VALID; break;
+                needs->xlonBridgeOperations |= defaultValidator ? XL6_CGEN_XLON_VALID_DEFAULT : XL6_CGEN_XLON_VALID;
+                break;
             case XL6_IR_RUNTIME_BRIDGE_XLON_READ:
                 needs->xlonBridgeOperations |= XL6_CGEN_XLON_READ; break;
             case XL6_IR_RUNTIME_BRIDGE_XLON_STRINGIFY:
@@ -405,7 +408,7 @@ static int xl6IrCgenAnalyzeCallTargetNeeds(
                 needs->xlonBridgeOperations |= XL6_CGEN_XLON_WRITER; break;
             default: break;
             }
-            needs->needsXValueRuntime = 1;
+            if (!defaultValidator) needs->needsXValueRuntime = 1;
             needs->needsStringViews = 1;
             if (needs->xlonBridgeOperations & XL6_CGEN_XLON_WRITER) {
                 needs->needsResultBool = 1;

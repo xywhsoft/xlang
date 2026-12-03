@@ -11,7 +11,8 @@ enum {
     XL6_CGEN_XLON_WRITE = 16u,
     XL6_CGEN_XLON_VISIT = 32u,
     XL6_CGEN_XLON_WRITER = 64u,
-    XL6_CGEN_XLON_ALL = 127u
+    XL6_CGEN_XLON_VALID_DEFAULT = 128u,
+    XL6_CGEN_XLON_ALL = 255u
 };
 /* Requires the public declaration SDK and, for visitors, the shared
  * serialization callback runtime; never XRT implementation headers. */

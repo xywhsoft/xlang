@@ -258,7 +258,7 @@ static const char xl6XlonWrite[] =
 void xl6CgenEmitXlonRuntime(XL6_Output* out, unsigned operations)
 {
     if (out == NULL || operations == 0) return;
-    if (operations & ~XL6_CGEN_XLON_WRITER) {
+    if (operations & XL6_CGEN_XLON_VISIT) {
         xl6OutputPuts("extern size_t strlen(const char*);\n", out);
         xl6OutputPuts(xl6XlonView, out);
     }
@@ -269,6 +269,13 @@ void xl6CgenEmitXlonRuntime(XL6_Output* out, unsigned operations)
         xl6OutputPuts(xl6XlonWriteConfig, out);
     if (operations & XL6_CGEN_XLON_PARSE) xl6OutputPuts(xl6XlonParse, out);
     if (operations & XL6_CGEN_XLON_VALID) xl6OutputPuts(xl6XlonValid, out);
+    if (operations & XL6_CGEN_XLON_VALID_DEFAULT)
+        xl6OutputPuts(
+            "bool xl6_xrt_xlon_valid_default(xlir_string text)\n"
+            "{ if (text.Data == NULL) return false;\n"
+            "  bool valid = xrtXlonValid(text);\n"
+            "  if (!valid) xrtClearError();\n"
+            "  return valid; }\n\n", out);
     if (operations & XL6_CGEN_XLON_READ) xl6OutputPuts(xl6XlonRead, out);
     if (operations & XL6_CGEN_XLON_STRINGIFY) xl6OutputPuts(xl6XlonStringify, out);
     if (operations & XL6_CGEN_XLON_WRITE) xl6OutputPuts(xl6XlonWrite, out);

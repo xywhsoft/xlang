@@ -2786,11 +2786,6 @@ static const char xl6StdXlonParseOptionsBody[] =
     "    return __xl_std_runtime_xlon_parse_options(text, options.pretty, options.ignoreUnsupportedEncode, options.ignoreUnsupportedDecode)\n"
     "end\n";
 
-static const char xl6StdXlonValidBody[] =
-    "func __xl_std_xlon_valid(string text) as bool\n"
-    "    return __xl_std_runtime_xlon_valid_options(text, false, false, false)\n"
-    "end\n";
-
 static const char xl6StdXlonValidOptionsBody[] =
     "func __xl_std_xlon_valid(string text, XlonOptions options) as bool\n"
     "    return __xl_std_runtime_xlon_valid_options(text, options.pretty, options.ignoreUnsupportedEncode, options.ignoreUnsupportedDecode)\n"
@@ -4227,7 +4222,7 @@ const XL6_StdlibFunc xl6StdlibFuncs[] = {
 
     {"xlon", "parse", "__xl_std_xlon_parse", NULL, NULL, 0, "var", xl6StdXlonParseBody},
     {"xlon", "parse", "__xl_std_xlon_parse", NULL, NULL, 0, "var", xl6StdXlonParseOptionsBody},
-    {"xlon", "valid", "__xl_std_xlon_valid", NULL, NULL, 0, "bool", xl6StdXlonValidBody},
+    {"xlon", "valid", "__xl_std_xlon_valid", "xl6_xrt_xlon_valid_default", xl6StdXrtJsonParseParams, 1, "bool", NULL},
     {"xlon", "valid", "__xl_std_xlon_valid", NULL, NULL, 0, "bool", xl6StdXlonValidOptionsBody},
     {"xlon", "read", "__xl_std_xlon_read", NULL, NULL, 0, "var", xl6StdXlonReadBody},
     {"xlon", "read", "__xl_std_xlon_read", NULL, NULL, 0, "var", xl6StdXlonReadOptionsBody},

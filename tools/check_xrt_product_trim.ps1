@@ -49,6 +49,13 @@ $cases = @(
         ExpectedOutput = "true false`ntrue false`n"
     },
     @{
+        Name = "xlon_valid_default"
+        Source = "test\cases\stdlib_xlon_valid_default.xl"
+        Required = @("XRT_MODULE_XLON_READ")
+        Forbidden = @("XRT_MODULE_XLON_WRITE", "XRT_MODULE_XLON_FILE", "XRUNTIME_MODULE_TYPED_")
+        ExpectedOutput = "true false`n"
+    },
+    @{
         Name = "fs_scalar"
         Source = "test\cases\stdlib_fs_scalar_trim.xl"
         Required = @("XRT_MODULE_FILE", "XRT_MODULE_DIR", "XRT_MODULE_PATH")

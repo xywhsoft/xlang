@@ -1,0 +1,2 @@
+// The default validator accepts built-in XLON tags and rejects custom tags.
+println(xlon.valid(text = `intmap{2:"two"}`), xlon.valid(`ptr("123")`))
