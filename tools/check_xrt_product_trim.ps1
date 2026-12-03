@@ -10,7 +10,7 @@ if ( $Root -eq "" ) {
 $Root = (Resolve-Path -LiteralPath $Root).Path
 $xl = Join-Path $Root "release\win_x64\xl.exe"
 $outputDir = Join-Path $Root "build\test"
-$tempRoot = [System.IO.Path]::GetFullPath((Join-Path $Root "release\tmp"))
+$tempRoot = [System.IO.Path]::GetFullPath((Join-Path (Split-Path -Parent $xl) "tmp"))
 $trimSourcePath = Join-Path $Root "src\compile\xl6_xrt_trim.c"
 
 foreach ( $requiredPath in @($xl, $trimSourcePath) ) {
@@ -31,13 +31,20 @@ $cases = @(
     @{
         Name = "minimal"
         Source = "test\cases\cgen_basic.xl"
-        Required = @("XRT_MODULE_VALUE_GRAPH", "XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE")
-        Forbidden = @("XRUNTIME_MODULE_TYPED_")
+        Required = @()
+        Forbidden = @("XRT_MODULE_VALUE_GRAPH", "XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE", "XRUNTIME_MODULE_TYPED_")
+    },
+    @{
+        Name = "print_null"
+        Source = "test\cases\stdlib_print_null.xl"
+        Required = @("XRT_MODULE_CONSOLE")
+        Forbidden = @("XRT_MODULE_VALUE_GRAPH", "XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE")
+        ExpectedOutput = "null null`n"
     },
     @{
         Name = "typed_set"
         Source = "test\cases\cgen_nested_typed_literal_trim.xl"
-        Required = @("XRUNTIME_MODULE_TYPED_SET_VALUE")
+        Required = @("XRT_MODULE_VALUE_GRAPH", "XRUNTIME_MODULE_TYPED_SET_VALUE")
         Forbidden = @()
     }
 )
@@ -121,6 +128,10 @@ foreach ( $case in $cases ) {
             -RedirectStandardError $runStderr
         if ( $run.ExitCode -ne 0 ) {
             throw "generated program failed for $($case.Name): $($run.ExitCode) $(Get-Content -LiteralPath $runStderr -Raw)"
+        }
+        if ( $case.ContainsKey("ExpectedOutput") -and
+            [System.IO.File]::ReadAllText($runStdout).Replace("`r`n", "`n") -cne $case.ExpectedOutput ) {
+            throw "generated program output differs for $($case.Name)"
         }
     } finally {
         if ( $null -ne $tempDir -and

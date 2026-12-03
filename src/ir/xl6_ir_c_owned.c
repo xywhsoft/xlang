@@ -91,6 +91,7 @@ XL6_IrPrintKind xl6IrPrintArgumentKind(const XL6_IrType* type)
 XL6_IrPrintKind xl6IrPrintOperandKind(const XL6_IrModule* module, const XL6_IrInstruction* ins, size_t index)
 {
     const XL6_IrInstruction* def = xl6IrValueDefinition(module, module->operands[ins->firstOperand + index], NULL);
+    if (xl6IrInstructionIsZeroPayload(module, def)) return XL6_IR_PRINT_TEXT;
     return xl6IrPrintArgumentKind(def ? xl6IrTypeGet(&module->types, def->type) : NULL);
 }
 
@@ -120,7 +121,7 @@ int xl6IrCOwnedInstructionCompatible(const XL6_IrModule* module,const XL6_IrInst
         for(size_t i=0;i<ins->operandCount;++i) {
             const XL6_IrInstruction* def=xl6IrValueDefinition(module,module->operands[ins->firstOperand+i],NULL);
             const XL6_IrType* type=def ? xl6IrTypeGet(&module->types,def->type) : NULL;
-            if (!type || (xl6IrPrintArgumentKind(type) == XL6_IR_PRINT_VALUE &&
+            if (!type || (xl6IrPrintOperandKind(module, ins, i) == XL6_IR_PRINT_VALUE &&
                           !xl6IrTypeIsDynamicXValueBuiltin(module, def->type))) return 0;
         }
         return 1;

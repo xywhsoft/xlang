@@ -13919,6 +13919,9 @@ static int xl6IrZeroPayloadHasOnlyNativeUses(
         for (size_t p = 0; p < use->operandCount; ++p) {
             const XL6_IrCallTarget* target;
             if (module->operands[use->firstOperand + p] != value) continue;
+            if (use->kind == XL6_IR_INSTR_RUNTIME_CALL &&
+                (use->runtimeOp == XL6_IR_RUNTIME_C_PRINT || use->runtimeOp == XL6_IR_RUNTIME_C_PRINTLN))
+                continue;
             target = use->kind == XL6_IR_INSTR_CALL
                 ? xl6IrCallTargetGet(module, use->targetSymbol) : NULL;
             if (target == NULL || p >= target->parameterCount ||

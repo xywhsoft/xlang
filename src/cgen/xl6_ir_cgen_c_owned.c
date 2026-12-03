@@ -1,6 +1,13 @@
 /* Mechanical emission of verified C owner operations. */
-static void xl6IrCgenEmitPrintTextView(XL6_Output* out, const XL6_IrType* type, unsigned value)
+static void xl6IrCgenEmitPrintTextView(XL6_Output* out, const XL6_IrModule* module,
+    const XL6_IrInstruction* definition)
 {
+    if (xl6IrInstructionIsZeroPayload(module, definition)) {
+        xl6OutputPuts("(xstrview){\"null\",4}", out);
+        return;
+    }
+    const XL6_IrType* type = xl6IrTypeGet(&module->types, definition->type);
+    unsigned value = (unsigned)definition->result;
     if (type->kind == XL6_IR_TYPE_NULLABLE) {
         if (type->cAbi == XL6_IR_C_ABI_C_STRING)
             xl6OutputPrintf(out, "xl6COwnedIsNoneV1(v%u) ? (xstrview){\"null\",4} : ", value);
@@ -20,13 +27,12 @@ static void xl6IrCgenEmitPrintText(XL6_Output* out, const XL6_IrModule* module, 
     for (size_t i = 0; i < ins->operandCount; ++i) {
         unsigned value = (unsigned)module->operands[ins->firstOperand + i];
         const XL6_IrInstruction* def = xl6IrCgenValueDefinition(module, value, NULL);
-        const XL6_IrType* type = xl6IrTypeGet(&module->types, def->type);
         if (i) xl6OutputPrintf(out, "    v%u = v%u && xrtConsoleWrite(XCONSOLE_STDOUT,(xstrview){\" \",1});\n", result, result);
         xl6OutputPrintf(out, "    v%u = ", result);
         if (i) xl6OutputPrintf(out, "v%u && ", result);
         xl6OutputPuts(newline && i + 1 == ins->operandCount ? "xrtConsoleWriteLine(XCONSOLE_STDOUT,"
                                                          : "xrtConsoleWrite(XCONSOLE_STDOUT,", out);
-        xl6IrCgenEmitPrintTextView(out, type, value);
+        xl6IrCgenEmitPrintTextView(out, module, def);
         xl6OutputPuts(");\n", out);
     }
     if (newline || ins->operandCount)
@@ -58,7 +64,7 @@ static void xl6IrCgenEmitPrintPreparation(XL6_Output* out, const XL6_IrModule* m
     unsigned value = (unsigned)module->operands[ins->firstOperand + i];
     const XL6_IrInstruction* def = xl6IrCgenValueDefinition(module, value, NULL);
     const XL6_IrType* type = xl6IrTypeGet(&module->types, def->type);
-    XL6_IrPrintKind kind = xl6IrPrintArgumentKind(type);
+    XL6_IrPrintKind kind = xl6IrPrintOperandKind(module, ins, i);
     switch (kind) {
     case XL6_IR_PRINT_TEXT:
     case XL6_IR_PRINT_BOOL:
@@ -119,7 +125,7 @@ static void xl6IrCgenEmitPrintMixed(XL6_Output* out, const XL6_IrModule* module,
         unsigned value = (unsigned)module->operands[ins->firstOperand + i];
         const XL6_IrInstruction* def = xl6IrCgenValueDefinition(module, value, NULL);
         const XL6_IrType* type = xl6IrTypeGet(&module->types, def->type);
-        XL6_IrPrintKind kind = xl6IrPrintArgumentKind(type);
+        XL6_IrPrintKind kind = xl6IrPrintOperandKind(module, ins, i);
         int last = newline && i + 1 == ins->operandCount;
         if (i) xl6OutputPrintf(out, "    v%u = v%u && xrtConsoleWrite(XCONSOLE_STDOUT,(xstrview){\" \",1});\n", result, result);
         if (kind == XL6_IR_PRINT_BYTES) {
@@ -133,7 +139,7 @@ static void xl6IrCgenEmitPrintMixed(XL6_Output* out, const XL6_IrModule* module,
         }
         xl6OutputPrintf(out, "    v%u = v%u && %s(XCONSOLE_STDOUT,", result, result,
                         last ? "xrtConsoleWriteLine" : "xrtConsoleWrite");
-        if (kind == XL6_IR_PRINT_TEXT) xl6IrCgenEmitPrintTextView(out, type, value);
+        if (kind == XL6_IR_PRINT_TEXT) xl6IrCgenEmitPrintTextView(out, module, def);
         else if (kind == XL6_IR_PRINT_BOOL)
             xl6OutputPrintf(out, "v%u ? (xstrview){\"true\",4} : (xstrview){\"false\",5}", value);
         else if (kind == XL6_IR_PRINT_VALUE) xl6OutputPrintf(out, "print_value_%u_%zu", result, i);

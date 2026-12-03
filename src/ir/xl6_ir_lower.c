@@ -4936,12 +4936,28 @@ static int xl6IrLowerCOwnedPrint(XL6_IrLowerContext* ctx,XL6_IrNodeId id,const X
         const XL6_IrNode* arg=xl6IrNodeGet(ctx->module,ctx->module->children[args->firstChild+i]);
         XL6_IrNodeId expression=ctx->module->children[arg->firstChild];
         const XL6_IrNode* source=xl6IrNodeGet(ctx->module,expression);
+        if (source->sourceKind == XL6_AST_NULL &&
+            xl6IrTypeIsZeroPayload(ctx->module, source->storageType)) continue;
+
         const XL6_IrType* type=xl6IrTypeGet(&ctx->module->types,source->storageType);
         values[i] = xl6IrPrintArgumentKind(type) != XL6_IR_PRINT_VALUE
             ? xl6IrLowerNode(ctx, expression)
             : xl6IrLowerNodeAsRuntimeXValue(ctx,id,expression,source,xl6IrLowerFindDynamicBuiltinType(ctx->module));
         values[i]=xl6IrLowerProtectOwnedBorrow(ctx,id,values[i]);
         if(!values[i]){xrtFree(values);return 0;}
+    }
+    /* Null literals have no run-time payload. Emit the markers after the
+     * arguments are evaluated so no marker is live across an await. */
+    for (size_t i = 0; i < args->childCount; ++i) {
+        if (values[i] != XL6_IR_VALUE_INVALID) continue;
+        const XL6_IrNode* arg = xl6IrNodeGet(ctx->module, ctx->module->children[args->firstChild + i]);
+        XL6_IrNodeId expression = ctx->module->children[arg->firstChild];
+        const XL6_IrNode* literal = xl6IrNodeGet(ctx->module, expression);
+        values[i] = xl6IrLowerNodeAsType(ctx, id, expression, literal, literal->storageType);
+        if (values[i] == XL6_IR_VALUE_INVALID) {
+            xrtFree(values);
+            return 0;
+        }
     }
     XL6_IrValueId result=xl6IrLowerEmitRuntimeCall(ctx,id,xl6IrLowerFindTypeByCAbi(ctx->module,XL6_IR_C_ABI_BOOL),
         callee && callee->text && !strcmp(callee->text,"__xl_std_println") ? XL6_IR_RUNTIME_C_PRINTLN : XL6_IR_RUNTIME_C_PRINT,values,args->childCount);
