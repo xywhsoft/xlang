@@ -45,3 +45,28 @@ gcc -std=c11 -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/extlibs/tar releas
 最初复验的 DEMO6 单头没有根内改名 API；同步已到位后仍需接入根内
 临时文件合同，并增加损坏正文、写入失败和并发替换的红绿回归。
 本任务不修改 xlang 主线，也不在 TAR 复制 Windows/POSIX 文件实现。
+
+## 2026-12-04 复验与 API 边界
+
+同一现行包和 `lib/xrt/xrt.h` 上，Windows GCC 与 Linux GCC（ASan/UBSan）
+均复现损坏正文改写 `OLD`。测试仅用独占临时目录；探针退出 0 表示复现，
+不是通过安全门禁。现行单头 SHA-256：
+`1bf78a7cc3d8537c20a8fb5498a267fd88181f4c7a916412b7dbaa510616ca0c`。
+Windows 的输入摘要与输出、Linux 的源码快照和输出保存于
+`F:/xlang-validation/tar-root-transaction-20261204/`。
+
+对照 XRT `154b187a` 的 `include/xrt/file.h`、`src/fs/file_root.c`、
+`src/fs/file.c` 和 `tests/file/test_file_root.c`：
+
+- 根内独占创建和原子改名可以复用。`xrtRootFileRename(..., true)`
+  遇到目标符号链接会替换链接名称，不会改动链接指向的文件。当前 TAR
+  普通文件入口用 `XFILE_NOFOLLOW` 打开，遇到该链接拒绝；两者行为不同。
+  不用「先 stat、再 rename」冒充并发下的原子拒绝，也不默默放宽 TAR
+  的现行行为。先在 XRT 定清提交策略与各平台能承诺的语义。
+- `xrtRootRemove` 会重新解析名称，未承诺低内存下的无分配回滚；
+  `xrtFileDeleteOpen` 要求原文件仍打开，POSIX 实现还按路径检查和删除，
+  不能直接当作关闭后的根锚定事务清理凭据。
+- 建议在创建时准备同一父目录的临时文件及回滚资源；正文、刷新和关闭
+  都成功后才提交。失败保留首个错误；验证现有普通文件和链接、目标并发
+  变化、禁止覆盖时目标新出现、关闭后回滚 OOM。低内存回滚缺口另见
+  [关闭态探针](tar_closed_transaction_oom_cleanup.md)，本次未重跑该探针。
