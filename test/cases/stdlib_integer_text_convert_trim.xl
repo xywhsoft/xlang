@@ -1,0 +1,2 @@
+// Conversions use the static type's width and only link the integer parser.
+println(int(" 17 "), int8("-128"), uint64("18446744073709551615"))

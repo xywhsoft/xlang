@@ -62,6 +62,20 @@ $cases = @(
         Forbidden = @("XRT_MODULE_VALUE", "XRT_MODULE_XLON_WRITE", "XRUNTIME_MODULE_TYPED_")
     },
     @{
+        Name = "integer_text_convert"
+        Source = "test\cases\stdlib_integer_text_convert_trim.xl"
+        Required = @("XRT_MODULE_NUMBER_INTEGER")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_VALUE_CONVERT", "XRUNTIME_MODULE_RUNTIME_CONVERT", "XRUNTIME_MODULE_TYPED_")
+        ExpectedOutput = "17 -128 18446744073709551615`n"
+    },
+    @{
+        Name = "float_text_convert"
+        Source = "test\cases\stdlib_float_text_convert_trim.xl"
+        Required = @("XRT_MODULE_NUMBER_FLOAT")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_VALUE_CONVERT", "XRUNTIME_MODULE_RUNTIME_CONVERT", "XRUNTIME_MODULE_TYPED_")
+        ExpectedOutput = "0.1 0.10000000149011612 -inf`n"
+    },
+    @{
         Name = "json_valid"
         Source = "test\cases\stdlib_json_valid_trim.xl"
         Required = @("XRT_MODULE_JSON_SCAN")

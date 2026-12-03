@@ -1,7 +1,6 @@
 #include "src/runtime/xl6_integer_convert.h"
 #include "src/runtime/xl6_native_scalar_profile.h"
-#include "src/runtime/xl6_number_internal.h"
-#include "src/api/xl_foreign_error.h"
+#include "src/runtime/xl6_numeric_convert_internal.h"
 
 static const xrttype* integerTarget(unsigned profile)
 {
@@ -34,52 +33,10 @@ static void publish(unsigned profile, const XL6_NativeScalarScratchV1* value, vo
     memcpy(output, &integer, sizeof(integer));
 }
 
-static bool parse(xstrview text, unsigned profile, XL6_NativeScalarScratchV1* value)
-{
-    const xrttype* target = integerTarget(profile);
-    if (!target || (!text.Data && text.Size)) { xrtSetErrorKind(XERR_ARGUMENT); return false; }
-    if (!text.Data) text.Data = "";
-    if (!(profile & 1u)) {
-        uint64_t number = 0;
-        if (!xrtUIntParse(text, 10, XNUMBER_PARSE_SPACE, &number)) { xl6NumberParseError(); return false; }
-        return xrtTypeConvert(xrtTypeUInt64(), &number, target, value, XTYPE_CONVERT_EXPLICIT);
-    }
-    int64_t number = 0;
-    if (!xrtIntParse(text, 10, XNUMBER_PARSE_SPACE, &number)) { xl6NumberParseError(); return false; }
-    return xrtTypeConvert(xrtTypeInt64(), &number, target, value, XTYPE_CONVERT_EXPLICIT);
-}
-
-static bool finish(xl6_error_scope* scope, bool ok, unsigned profile,
-    const XL6_NativeScalarScratchV1* value, void* output)
-{
-    if (!ok || xrtGetError()) xl6ErrorScopeCaptureFailure(scope);
-    xl6_error_result result = xl6ErrorScopeEnd(scope);
-    if (!result.ok) { xl6ErrorScopePropagateFailure(result); return false; }
-    publish(profile, value, output);
-    return true;
-}
-
-static bool begin(xl6_error_scope* scope)
-{
-    if (xl6ErrorScopeBegin(scope)) return true;
-    xl6ErrorScopePropagateFailure((xl6_error_result){false, xrtTakeError()});
-    return false;
-}
-
-bool xl6IntegerTextConvertV1(xstrview text, unsigned profile, void* output)
-{
-    xl6_error_scope scope = {0}; XL6_NativeScalarScratchV1 value = {0};
-    if (!begin(&scope)) return false;
-    bool ok = false;
-    if (!output) xrtSetErrorKind(XERR_ARGUMENT);
-    else ok = parse(text, profile, &value);
-    return finish(&scope, ok, profile, &value, output);
-}
-
 bool xl6IntegerValueConvertV1(const xvalue* source, unsigned profile, uint64_t reflectionIdentity, void* output)
 {
     xl6_error_scope scope = {0}; XL6_NativeScalarScratchV1 input = {0}, value = {0};
-    if (!begin(&scope)) return false;
+    if (!xl6NumericConvertBegin(&scope)) return false;
     const xrttype* target = integerTarget(profile); const xrttype* from = NULL; bool ok = false;
     if (!target || !reflectionIdentity || !output) xrtSetErrorKind(XERR_ARGUMENT);
     else {
@@ -94,12 +51,17 @@ bool xl6IntegerValueConvertV1(const xvalue* source, unsigned profile, uint64_t r
         case XVALUE_FLOAT: from = xrtTypeFloat64(); ok = xrtValueGetFloat(source, &input.f64); break;
         case XVALUE_STRING: {
             xstrview text = {0};
-            ok = xrtValueGetString(source, &text) && parse(text, profile, &value);
-            break;
+            uint64_t parsed = 0;
+            ok = xrtValueGetString(source, &text) && xl6IntegerParseText(text, profile, &parsed);
+            if (!xl6NumericConvertEnd(&scope, ok)) return false;
+            memcpy(output, &parsed, sizeof(parsed));
+            return true;
         }
         default: xrtSetErrorKind(XERR_TYPE); break;
         }
         if (ok && from) ok = xrtTypeConvert(from, &input, target, &value, XTYPE_CONVERT_EXPLICIT);
     }
-    return finish(&scope, ok, profile, &value, output);
+    if (!xl6NumericConvertEnd(&scope, ok)) return false;
+    publish(profile, &value, output);
+    return true;
 }

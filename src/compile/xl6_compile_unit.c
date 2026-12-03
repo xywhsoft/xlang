@@ -543,8 +543,7 @@ static const XL6_ArtifactRuntimeComponent xl6ArtifactComponents[] = {
     {"src/runtime/xl6_stack_erased_try.c",D(R(STACK_ERASED),R(FOREIGN_ERROR)),{"XRUNTIME_MODULE_RUNTIME_CALL"}},
     {"src/runtime/xl6_dynamic_product.c",D(R(FOREIGN_ERROR)),{"XRUNTIME_MODULE_RUNTIME_CALL","XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE"}},
     {"src/runtime/xl6_dynamic_collection_vector.c",D(R(STACK_ERASED_TRY),R(FOREIGN_ERROR)),{NULL}},
-    {"src/runtime/xl6_float_convert.c",D(R(FOREIGN_ERROR)),
-        {"XRT_MODULE_NUMBER_FLOAT", "XRUNTIME_MODULE_VALUE_CONVERT"}},
+    {"src/runtime/xl6_float_convert.c",D(R(FLOAT_TEXT_CONVERT)),{"XRUNTIME_MODULE_VALUE_CONVERT"}},
     {"src/runtime/xl6_sequence_projection_schema.c",D(R(SEQUENCE),R(FOREIGN_ERROR)),{NULL}},
     {"src/runtime/xl6_container_projection.c",D(R(FOREIGN_ERROR)),{NULL}},
     {"src/runtime/xl6_list_projection_cast.c",D(R(CONTAINER_PROJECTION),R(LIST_NATIVE)),{NULL}},
@@ -559,7 +558,7 @@ static const XL6_ArtifactRuntimeComponent xl6ArtifactComponents[] = {
         {"XRT_MODULE_VALUE_CONTAINER", "XRT_MODULE_STRING"}},
     {"src/runtime/xl6_native_scalar_convert.c",D(R(FOREIGN_ERROR)),{"XRUNTIME_MODULE_RUNTIME_CONVERT"}},
     {"src/runtime/xl6_value_native_scalar_convert.c",D(R(NATIVE_SCALAR_CONVERT),R(FOREIGN_ERROR)),{"XRT_MODULE_VALUE"}},
-    {"src/runtime/xl6_integer_convert.c",D(R(FOREIGN_ERROR)),{"XRT_MODULE_NUMBER_INTEGER","XRUNTIME_MODULE_RUNTIME_CONVERT","XRT_MODULE_VALUE"}},
+    {"src/runtime/xl6_integer_convert.c",D(R(INTEGER_TEXT_CONVERT)),{"XRUNTIME_MODULE_RUNTIME_CONVERT","XRT_MODULE_VALUE"}},
     {"src/runtime/xl6_static_module.c",D(R(CODE_LEASE),R(OWNERSHIP_PLAN),R(FOREIGN_ERROR)),
         {"XRT_MODULE_MUTEX","XRT_MODULE_VALUE_GRAPH"}},
     {"src/runtime/xl6_ownership_catalog.c",D(R(FOREIGN_ERROR)),{"XRT_MODULE_VALUE_GRAPH","XRT_MODULE_VALUE_CONTAINER"}},
@@ -1035,6 +1034,8 @@ static const XL6_ArtifactRuntimeComponent xl6ArtifactComponents[] = {
     {"src/runtime/xl6_native_callback_group.c",D(R(NATIVE_CALLBACK)),
         {"XRT_MODULE_MEMORY","XRT_MODULE_ATOMIC"}},
     {"src/runtime/xl6_currency.c",D(),{"XRT_MODULE_CURRENCY","XRUNTIME_MODULE_TYPED_VALUE"}},
+    {"src/runtime/xl6_integer_text_convert.c",D(R(FOREIGN_ERROR)),{"XRT_MODULE_NUMBER_INTEGER"}},
+    {"src/runtime/xl6_float_text_convert.c",D(R(FOREIGN_ERROR)),{"XRT_MODULE_NUMBER_FLOAT"}},
 };
 _Static_assert(sizeof(xl6ArtifactComponents)/sizeof(xl6ArtifactComponents[0]) == XL6_ARTIFACT_RUNTIME_COUNT,
     "Every resident component needs one dependency descriptor");

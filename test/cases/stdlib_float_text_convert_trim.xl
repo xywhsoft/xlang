@@ -1,0 +1,2 @@
+// A float32 result rounds to binary32 and widens exactly for display.
+println(float64("0.1"), float32("0.1"), float32("-inf"))

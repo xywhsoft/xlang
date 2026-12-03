@@ -262,7 +262,11 @@ if errorlevel 1 exit /b %errorlevel%
 if errorlevel 1 exit /b %errorlevel%
 "%XL6_RELEASE_CC%" %XL6_RELEASE_CFLAGS% -DXL_BUILD_DLL -I. -Irelease/win_x64 -Isrc -c src\runtime\xl6_float_convert.c -o "%XL6_BUILD_TMP%\xl6_float_convert.o"
 if errorlevel 1 goto :fail
+"%XL6_RELEASE_CC%" %XL6_RELEASE_CFLAGS% -DXL_BUILD_DLL -I. -Irelease/win_x64 -Isrc -c src\runtime\xl6_float_text_convert.c -o "%XL6_BUILD_TMP%\xl6_float_text_convert.o"
+if errorlevel 1 goto :fail
 "%XL6_RELEASE_CC%" %XL6_RELEASE_CFLAGS% -DXL_BUILD_DLL -I. -Irelease/win_x64 -Isrc -c src\runtime\xl6_integer_convert.c -o "%XL6_BUILD_TMP%\xl6_integer_convert.o"
+if errorlevel 1 goto :fail
+"%XL6_RELEASE_CC%" %XL6_RELEASE_CFLAGS% -DXL_BUILD_DLL -I. -Irelease/win_x64 -Isrc -c src\runtime\xl6_integer_text_convert.c -o "%XL6_BUILD_TMP%\xl6_integer_text_convert.o"
 if errorlevel 1 goto :fail
 "%XL6_RELEASE_CC%" %XL6_RELEASE_CFLAGS% -DXL_BUILD_DLL -I. -Irelease/win_x64 -Isrc -c src\runtime\xl6_sequence_projection_schema.c -o "%XL6_BUILD_TMP%\xl6_sequence_projection_schema.o"
 if errorlevel 1 goto :fail

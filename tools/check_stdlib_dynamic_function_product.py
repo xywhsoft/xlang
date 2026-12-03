@@ -94,8 +94,8 @@ def main():
                 # Instrument the changed resident helper too; unrelated linked
                 # compiler/XRT providers are still outside sanitizer coverage.
                 run('float-runtime.O'+str(opt)+'.build',[cc,*flags,'-I'+str(root/'release'),'-O'+str(opt),'-Wl,--wrap=xrtNumParse',floatRuntime,
-                    root/'src/runtime/xl6_float_convert.c',objects[opt],
-                    *[path for path in links if Path(path).stem!='xl6_float_convert'],'-o',binary])
+                    root/'src/runtime/xl6_float_convert.c',root/'src/runtime/xl6_float_text_convert.c',objects[opt],
+                    *[path for path in links if Path(path).stem not in ('xl6_float_convert', 'xl6_float_text_convert')],'-o',binary])
                 assert 'null diagnostic preserved' in run('float-runtime.O'+str(opt)+'.run',[binary])
         for fixture in fixtures:
             name=fixture.stem; generated=out/(name+'.c'); repeat=out/(name+'.repeat.c')
