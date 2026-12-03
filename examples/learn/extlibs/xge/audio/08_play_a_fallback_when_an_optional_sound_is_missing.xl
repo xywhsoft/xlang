@@ -1,0 +1,32 @@
+// 运行 xl run examples/learn/extlibs/xge/audio/08_play_a_fallback_when_an_optional_sound_is_missing.xl
+// 需要 XGE 3.0.0（ABI 2）。桌面图形后端和可用的音频输出。
+// 保留本章与相邻目录的源码结构，以便导入配套代码。
+// 预期逐行输出 true、true。把请求路径换成生成的 WAV，比较两行。
+
+import xge
+from "./audio_fixture.xl" import AudioLesson
+
+func openOptional(string filename, string requested) as xge.Sound
+    xge.soundFallbackSet(filename)
+    try
+        return xge.loadSound(requested)
+    finally
+        // 已取得的声音由调用方持有。这里清理全局回退设置。
+        xge.soundFallbackClear()
+    end
+end
+
+AudioLesson.run(func()
+    AudioLesson.withWave(func(string filename)
+        string requested = filename + ".missing.wav"
+        println(not file.exists(requested))
+        auto sound = openOptional(filename, requested)
+        try
+            sound.setLoop(1)
+            sound.play()
+            println(sound.isPlaying() != 0)
+        finally
+            sound.close()
+        end
+    end)
+end)

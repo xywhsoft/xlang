@@ -83,8 +83,11 @@
 | 原版脚本 | 逐课入口 | 深入练习 |
 | --- | --- | --- |
 | `audio_clip.xl` | [在内存中解码 WAV](03_decode_pcm_wave_in_memory.xl)、[写出文件再读回](04_write_and_read_pcm_wave.xl)、[限制解码大小](05_limit_decoded_audio_size.xl) | 原版读取随发行目录提供的 `data/tone.wav` 并计算峰值，还展示样本视图的生命周期。 |
+| `audio_playback.xl` | [启动与关闭引擎](audio/04_start_and_stop_the_audio_engine.xl)、[核对播放状态](audio/05_pause_resume_and_stop_a_looped_sound.xl)、[设置音量](audio/06_read_group_volume_separately_from_master_volume.xl)、[打开 WAV 流](audio/09_stream_a_wave_until_playback_is_stopped.xl) | 原版使用同一个音频组依次播放音效、音乐和音频流。 |
+| `audio_fallback.xl` | [缺少音效时播放回退资源](audio/08_play_a_fallback_when_an_optional_sound_is_missing.xl) | 原版还会直接从回退设置创建一个独立音效。 |
+| `sound_loading.xl` | [回调就绪后接管音效](audio/07_take_a_sound_before_closing_its_load_request.xl) | 原版取出声音后共享句柄，关闭原句柄，再用共享句柄播放。 |
 
-原版目录还提供播放、设备回退和音频资源加载范例。查看发行目录中 XGE 的索引可了解这些范例的运行条件。
+原版播放课需要桌面图形后端和可用的音频输出。发行样本位于 `examples/xge/data/tone.wav`，播放接口从运行时目录解析原版脚本中的 `data/tone.wav`。新课生成自己的样本并用绝对路径加载。 [XGE 音频课程](audio/README.md)
 
 ## 字体与文字成形
 

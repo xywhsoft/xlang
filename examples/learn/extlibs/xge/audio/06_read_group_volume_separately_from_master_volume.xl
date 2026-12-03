@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/extlibs/xge/audio/06_read_group_volume_separately_from_master_volume.xl
+// 需要 XGE 3.0.0（ABI 2）。桌面图形后端和可用的音频输出。
+// 保留本章与相邻目录的源码结构，以便导入配套代码。
+// 预期逐行输出 0.75、0.25。把组音量改成 0.5，再读两项设置。
+
+import xge
+from "./audio_fixture.xl" import AudioLesson
+
+AudioLesson.run(func()
+    xge.audioSetVolume(c_float(0.75))
+    auto effects = xge.createAudioGroup()
+    try
+        effects.setVolume(c_float(0.25))
+        println(float.format(float(xge.audioGetVolume()), ".2"))
+        println(float.format(float(effects.volume()), ".2"))
+    finally
+        effects.close()
+    end
+end)

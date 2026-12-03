@@ -1,0 +1,24 @@
+// 运行 xl run examples/learn/extlibs/xge/audio/09_stream_a_wave_until_playback_is_stopped.xl
+// 需要 XGE 3.0.0（ABI 2）。桌面图形后端和可用的音频输出。
+// 保留本章与相邻目录的源码结构，以便导入配套代码。
+// 预期逐行输出 false、true、false。跳过 play，观察打开文件后的状态。
+
+import xge
+from "./audio_fixture.xl" import AudioLesson
+
+AudioLesson.run(func()
+    AudioLesson.withWave(func(string filename)
+        // WAV 文件在流关闭前保留。此例用循环播放稳定地观察启动状态。
+        auto stream = xge.openAudioStream(filename)
+        try
+            stream.setLoop(1)
+            println(stream.isPlaying() != 0)
+            stream.play()
+            println(stream.isPlaying() != 0)
+            stream.stop()
+            println(stream.isPlaying() != 0)
+        finally
+            stream.close()
+        end
+    end)
+end)

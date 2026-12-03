@@ -1,0 +1,41 @@
+// 播放练习共用的引擎生命周期与短静音输入。
+import xge
+from "../pcm_wave_fixture.xl" import lessonPcmWave
+
+export typedef AudioExercise = func()
+export typedef AudioFileExercise = func(string)
+
+export class AudioLesson
+    static func run(AudioExercise exercise)
+        xge.init(32, 32, "XGE audio lesson", 0, xge.XGE_RUN_MANUAL)
+        try
+            assert xge.audioInit() == xge.XGE_OK
+            try
+                exercise()
+            finally
+                xge.audioUnit()
+            end
+        finally
+            xge.unit()
+        end
+    end
+
+    static func silence() as bytes
+        array<int> samples = []
+        for i in range(1600)
+            samples.append(0)
+        end
+        return lessonPcmWave(samples)
+    end
+
+    static func withWave(AudioFileExercise exercise)
+        string folder = dir.temp("", "xlang-xge-audio-", "")
+        try
+            string filename = path.abs(path.join(folder, "silence.wav"))
+            assert file.writeBytes(filename, AudioLesson.silence())
+            exercise(filename)
+        finally
+            assert dir.delete(folder)
+        end
+    end
+end

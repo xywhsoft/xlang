@@ -4370,6 +4370,117 @@
         }
       },
       {
+        "path": "extlibs/xge/audio/01_keep_pcm_samples_after_closing_the_clip.xl",
+        "title": "关闭片段后读取仍持有的 PCM 样本",
+        "stdout": "0.50\n-0.25\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/audio/02_measure_stereo_peaks_by_frame.xl",
+        "title": "按帧找到两个声道各自的峰值",
+        "stdout": "3\n0.50\n0.75\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/audio/03_cancel_pcm_decoding_from_a_callback.xl",
+        "title": "通过解码回调响应取消请求",
+        "stdout": "decode cancelled\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        }
+      },
+      {
+        "path": "extlibs/xge/audio/04_start_and_stop_the_audio_engine.xl",
+        "title": "核对音频引擎初始化前后的状态",
+        "stdout": "false\ntrue\n0.25\nfalse\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/xge/audio/05_pause_resume_and_stop_a_looped_sound.xl",
+        "title": "读回循环音效的播放、暂停、恢复与停止状态",
+        "stdout": "true\nfalse\ntrue\nfalse\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "graphics": "desktop",
+        "files": [
+          "audio_fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xge/audio/06_read_group_volume_separately_from_master_volume.xl",
+        "title": "分别设置和读取总音量及音频组音量",
+        "stdout": "0.75\n0.25\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "graphics": "desktop",
+        "files": [
+          "audio_fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xge/audio/07_take_a_sound_before_closing_its_load_request.xl",
+        "title": "在加载请求关闭后播放已接管的音效",
+        "stdout": "1\ntrue\ntrue\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "graphics": "desktop",
+        "files": [
+          "audio_fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xge/audio/08_play_a_fallback_when_an_optional_sound_is_missing.xl",
+        "title": "缺少可选音效时使用回退资源",
+        "stdout": "true\ntrue\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "graphics": "desktop",
+        "files": [
+          "audio_fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xge/audio/09_stream_a_wave_until_playback_is_stopped.xl",
+        "title": "打开 WAV 流并观察播放状态",
+        "stdout": "false\ntrue\nfalse\n",
+        "extension": {
+          "name": "xge",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "graphics": "desktop",
+        "files": [
+          "audio_fixture.xl"
+        ]
+      },
+      {
         "path": "extlibs/canbus/01_round_trip_standard_fields.xl",
         "title": "从标准 CAN 表示读回标识符、DLC 和载荷",
         "stdout": "322\n3\n001122\n",

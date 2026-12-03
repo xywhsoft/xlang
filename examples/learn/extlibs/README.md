@@ -684,7 +684,7 @@ xvfb-run -a -s '-screen 0 800x600x24' env LIBGL_ALWAYS_SOFTWARE=1 python3 -X utf
 - [写出 WAV，再从磁盘读回来解码](xge/04_write_and_read_pcm_wave.xl)
 - [以解码后的字节数限制资源开销](xge/05_limit_decoded_audio_size.xl)
 
-[XGE 原版音频范例对照](xge/legacy-topics.md#音频)
+[XGE 音频专题](xge/audio/README.md)从持有 PCM 样本、按声道找峰值及取消解码，再到播放控制、加载和回退。 [XGE 原版音频范例对照](xge/legacy-topics.md#音频)
 
 ### 音频参数与元数据（Windows）
 

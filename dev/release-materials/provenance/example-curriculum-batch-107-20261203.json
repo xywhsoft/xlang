@@ -1,0 +1,71 @@
+{
+  "schema": "xlang-curriculum-acceptance-summary-1",
+  "originalSchema": 1,
+  "curriculum": "examples/learn",
+  "date": "2026-12-03",
+  "batch": 107,
+  "previousReceipt": "dev/release-materials/provenance/example-curriculum-batch-106-20261203.json",
+  "externalPublishPerformed": false,
+  "qualifiedLessonsRetainedFromPreviousReceipt": {
+    "win_x64": 1363,
+    "linux_x64": 903
+  },
+  "newLessonsRetested": {
+    "win_x64": 9,
+    "linux_x64": 9
+  },
+  "newWindowsLessons": [],
+  "newPortableLessons": [
+    "extlibs/xge/audio/01_keep_pcm_samples_after_closing_the_clip.xl",
+    "extlibs/xge/audio/02_measure_stereo_peaks_by_frame.xl",
+    "extlibs/xge/audio/03_cancel_pcm_decoding_from_a_callback.xl",
+    "extlibs/xge/audio/04_start_and_stop_the_audio_engine.xl",
+    "extlibs/xge/audio/05_pause_resume_and_stop_a_looped_sound.xl",
+    "extlibs/xge/audio/06_read_group_volume_separately_from_master_volume.xl",
+    "extlibs/xge/audio/07_take_a_sound_before_closing_its_load_request.xl",
+    "extlibs/xge/audio/08_play_a_fallback_when_an_optional_sound_is_missing.xl",
+    "extlibs/xge/audio/09_stream_a_wave_until_playback_is_stopped.xl"
+  ],
+  "linuxRegressionLessons": [],
+  "runnerSourceSha256": "10fe8d5f61c0d8cbe2c45b47d241e865b73b94ca3014577b33c8d61970baec39",
+  "inventorySourceSha256": "e445570a7715ed09bc040509f3985fc0914fa2b39508d00da9ad1a1e39f5164b",
+  "exerciseResults": {
+    "win_x64": {
+      "exercises": 9,
+      "check": {
+        "passed": 9,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 9,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 9,
+        "failed": 0
+      }
+    },
+    "linux_x64": {
+      "exercises": 9,
+      "check": {
+        "passed": 9,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 9,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 9,
+        "failed": 0
+      }
+    }
+  },
+  "originalReport": {
+    "path": "dev/release-materials/provenance/example-curriculum-batch-107-20261203.json",
+    "gitBlob": "937d82f1348a708060d7f98d75e32d2f990cd5fa",
+    "bytes": 1262614,
+    "sha256": "ebe1adbda199e6cf4e37af45437ccc48849a4f093c91bffe161bea63be314b53",
+    "materialsIndex": "dev/release-materials/curriculum-acceptance-materials-index.json"
+  }
+}

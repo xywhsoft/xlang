@@ -1,0 +1,39 @@
+// 运行 xl run examples/learn/extlibs/xge/audio/07_take_a_sound_before_closing_its_load_request.xl
+// 需要 XGE 3.0.0（ABI 2）。桌面图形后端和可用的音频输出。
+// 保留本章与相邻目录的源码结构，以便导入配套代码。
+// 预期逐行输出 1、true、true。移除完成回调的注册，比较第一行。
+
+import xge
+from "./audio_fixture.xl" import AudioLesson
+
+func requestSound(string filename) as xge.Sound
+    auto request = xge.createSoundLoad()
+    try
+        int completed = 0
+        // 在 start 前登记。这个声音加载器可能在 start 返回前执行回调。
+        request.onComplete(func() as c_int
+            completed += 1
+            return xge.XGE_OK
+        end)
+        request.start(filename)
+        request.throwIfFailed()
+        println(completed)
+        println(request.info().status == xge.XGE_ASYNC_READY)
+        return request.take()
+    finally
+        request.close()
+    end
+end
+
+AudioLesson.run(func()
+    AudioLesson.withWave(func(string filename)
+        auto sound = requestSound(filename)
+        try
+            sound.setLoop(1)
+            sound.play()
+            println(sound.isPlaying() != 0)
+        finally
+            sound.close()
+        end
+    end)
+end)

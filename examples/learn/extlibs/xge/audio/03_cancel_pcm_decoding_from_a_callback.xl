@@ -1,0 +1,28 @@
+// 运行 xl run examples/learn/extlibs/xge/audio/03_cancel_pcm_decoding_from_a_callback.xl
+// 需要 XGE 3.0.0（ABI 2）。无需窗口或音频设备。
+// 保留本章与相邻目录的源码结构，以便导入配套代码。
+// 预期逐行输出 decode cancelled。把取消标记设为 false，核对完整解码的帧数。
+
+import xge
+from "../pcm_wave_fixture.xl" import lessonPcmWave
+
+func main(...) as int
+    bool stopRequested = true
+    bytes wave = lessonPcmWave(array<int>[0, 16384, -8192, 0])
+    try
+        auto clip = xge.decodeAudioClip(wave, cancelled=func() as c_int
+            return c_int(stopRequested ? 1 : 0)
+        end)
+        try
+            println(int(clip.info().frames))
+        finally
+            clip.close()
+        end
+    catch error
+        if not stopRequested or error.code != int(xge.XGE_ERROR_INVALID_STATE) then
+            throw RuntimeError error.message
+        end
+        println("decode cancelled")
+    end
+    return 0
+end

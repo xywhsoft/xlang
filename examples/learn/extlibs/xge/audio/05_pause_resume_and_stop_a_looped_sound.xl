@@ -1,0 +1,32 @@
+// 运行 xl run examples/learn/extlibs/xge/audio/05_pause_resume_and_stop_a_looped_sound.xl
+// 需要 XGE 3.0.0（ABI 2）。桌面图形后端和可用的音频输出。
+// 保留本章与相邻目录的源码结构，以便导入配套代码。
+// 预期逐行输出 true、false、true、false。跳过 resume，核对第三行。
+
+import xge
+from "./audio_fixture.xl" import AudioLesson
+
+AudioLesson.run(func()
+    auto clip = xge.decodeAudioClip(AudioLesson.silence())
+    try
+        auto sound = xge.createSoundFromClip(clip)
+        try
+            sound.setLoop(1)
+            sound.play()
+            println(sound.isPlaying() != 0)
+
+            sound.pause()
+            println(sound.isPlaying() != 0)
+
+            sound.resume()
+            println(sound.isPlaying() != 0)
+
+            sound.stop()
+            println(sound.isPlaying() != 0)
+        finally
+            sound.close()
+        end
+    finally
+        clip.close()
+    end
+end)

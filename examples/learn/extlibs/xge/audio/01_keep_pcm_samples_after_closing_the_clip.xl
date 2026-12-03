@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/extlibs/xge/audio/01_keep_pcm_samples_after_closing_the_clip.xl
+// 需要 XGE 3.0.0（ABI 2）。无需窗口或音频设备。
+// 保留本章与相邻目录的源码结构，以便导入配套代码。
+// 预期逐行输出 0.50、-0.25。把第一帧右声道改成 8192，再读回样本。
+
+import xge
+from "../pcm_wave_fixture.xl" import lessonPcmWave
+
+func main(...) as int
+    bytes wave = lessonPcmWave(array<int>[0, 16384, -8192, 0])
+    auto clip = xge.decodeAudioClip(wave)
+    auto samples = clip.samples()
+
+    // 样本序列持有 PCM 数据。先关闭片段，再读取第一帧右声道和第二帧左声道。
+    clip.close()
+    println(float.format(float(samples[1]), ".2"))
+    println(float.format(float(samples[2]), ".2"))
+    return 0
+end

@@ -1,0 +1,34 @@
+// 运行 xl run examples/learn/extlibs/xge/audio/02_measure_stereo_peaks_by_frame.xl
+// 需要 XGE 3.0.0（ABI 2）。无需窗口或音频设备。
+// 保留本章与相邻目录的源码结构，以便导入配套代码。
+// 预期逐行输出 3、0.50、0.75。把第三帧右声道改成 4096，观察右声道峰值。
+
+import xge
+from "../pcm_wave_fixture.xl" import lessonPcmWave
+
+func magnitude(float value) as float
+    return value < 0 ? -value : value
+end
+
+func main(...) as int
+    bytes wave = lessonPcmWave(array<int>[0, 8192, -16384, 16384, 4096, -24576])
+    auto clip = xge.decodeAudioClip(wave)
+    try
+        auto samples = clip.samples()
+        int frames = int(clip.info().frames)
+        float left = 0
+        float right = 0
+        for frame in range(frames)
+            auto leftSample = magnitude(float(samples[2 * frame]))
+            auto rightSample = magnitude(float(samples[2 * frame + 1]))
+            if leftSample > left then left = leftSample end
+            if rightSample > right then right = rightSample end
+        end
+        println(frames)
+        println(float.format(left, ".2"))
+        println(float.format(right, ".2"))
+    finally
+        clip.close()
+    end
+    return 0
+end

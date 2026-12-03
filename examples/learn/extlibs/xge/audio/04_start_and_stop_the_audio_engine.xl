@@ -1,0 +1,24 @@
+// 运行 xl run examples/learn/extlibs/xge/audio/04_start_and_stop_the_audio_engine.xl
+// 需要 XGE 3.0.0（ABI 2）。桌面图形后端和可用的音频输出。
+// 预期逐行输出 false、true、0.25、false。把主音量改成 0.5，再读回值。
+
+import xge
+
+func main(...) as int
+    xge.init(32, 32, "Audio readiness", 0, xge.XGE_RUN_MANUAL)
+    try
+        println(xge.audioIsReady() != 0)
+        assert xge.audioInit() == xge.XGE_OK
+        try
+            println(xge.audioIsReady() != 0)
+            xge.audioSetVolume(c_float(0.25))
+            println(float.format(float(xge.audioGetVolume()), ".2"))
+        finally
+            xge.audioUnit()
+        end
+        println(xge.audioIsReady() != 0)
+    finally
+        xge.unit()
+    end
+    return 0
+end
