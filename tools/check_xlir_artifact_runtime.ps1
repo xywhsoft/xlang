@@ -355,7 +355,8 @@ $process=Start-Process @start
                         !@($selectedSources|Where-Object {$_-match 'xl6_text_(?!split\.)'}).Count
                 }elseif($case-eq'stdlib_number_format_only'){
                     $selectionMatches='src/runtime/xl6_number_format.c'-in$selectedSources-and
-                        'src/runtime/xl6_number_format_buffer.c'-notin$selectedSources-and
+                        'src/runtime/xl6_number_format_float.c'-in$selectedSources-and
+                        !@($selectedSources|Where-Object {$_-match 'xl6_number_format(_float)?_buffer[.]c$'}).Count-and
                         !@($selectedSources|Where-Object {$_-match 'xl6_text_'}).Count-and
                         'XRT_MODULE_STRING_SPLIT'-notin$plan.NativeModules
                 }elseif($case-in@('stdlib_array_methods_core_only','stdlib_array_methods_insert_only','stdlib_array_methods_find_only')){
@@ -383,12 +384,12 @@ $process=Start-Process @start
                 }elseif($case-eq'stdlib_number_integer_only'){
                     $selectionMatches='src/runtime/xl6_number_integer.c'-in$selectedSources-and
                         !@($selectedSources|Where-Object {$_-match 'xl6_number_(?!integer\.)|xl6_text_'}).Count-and
-                        'XRT_MODULE_NUMBER_FORMAT'-notin$plan.NativeModules-and
+                        !@($plan.NativeModules|Where-Object {$_-like 'XRT_MODULE_NUMBER_FORMAT*'}).Count-and
                         'XRT_MODULE_BUFFER'-notin$plan.NativeModules
                 }elseif($case-eq'stdlib_number_float_only'){
                     $selectionMatches='src/runtime/xl6_number_float.c'-in$selectedSources-and
                         !@($selectedSources|Where-Object {$_-match 'xl6_number_(?!float\.)|xl6_text_'}).Count-and
-                        'XRT_MODULE_NUMBER_FORMAT'-notin$plan.NativeModules-and
+                        !@($plan.NativeModules|Where-Object {$_-like 'XRT_MODULE_NUMBER_FORMAT*'}).Count-and
                         'XRT_MODULE_BUFFER'-notin$plan.NativeModules
                 }elseif($case-in@('stdlib_unicode_only','stdlib_html_only','stdlib_unicode_validator')){
                     $component=@{stdlib_unicode_only='unicode';stdlib_html_only='html';stdlib_unicode_validator='unicode_validator'}[$case]

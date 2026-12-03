@@ -62,6 +62,7 @@ run value-native-build "$CC" "${strict[@]}" "${sanitize[@]}" test/cases/stdlib_n
     src/runtime/xl6_number_integer_buffer.c src/runtime/xl6_number_float_buffer.c -pthread -lm -o "$OUT/value-native"
 run format-native-build "$CC" "${strict[@]}" "${sanitize[@]}" test/cases/stdlib_number_format_host.c \
     test/support/number_format_native.c src/runtime/xl6_number_format.c src/runtime/xl6_number_format_buffer.c \
+    src/runtime/xl6_number_format_float.c src/runtime/xl6_number_format_float_buffer.c \
     -pthread -lm -o "$OUT/format-native"
 for kind in value format; do
     run "$kind-native" "$OUT/$kind-native"
@@ -123,7 +124,7 @@ for fixture in "${cases[@]}"; do
     [[ ! -s "$OUT/$fixture.missing" ]] || { cat "$OUT/$fixture.missing" >&2; exit 1; }
     if [[ "$fixture" = stdlib_number_integer_only || "$fixture" = stdlib_number_float_only ]]; then
         kind="${fixture#stdlib_number_}"; kind="${kind%_only}"
-        run "$fixture.selection" python3 -c 'import json,re,sys; p=next(json.loads(s) for s in open(sys.argv[1]) if s.startswith("{\"Fixture\"")); kind=sys.argv[2]; assert "src/runtime/xl6_number_"+kind+".c" in p["Sources"]; assert not any(re.search(r"xl6_number_(?!"+kind+r"\.)|xl6_text_",s) for s in p["Sources"]); assert "XRT_MODULE_NUMBER_FORMAT" not in p["NativeModules"] and "XRT_MODULE_BUFFER" not in p["NativeModules"]' \
+        run "$fixture.selection" python3 -c 'import json,re,sys; p=next(json.loads(s) for s in open(sys.argv[1]) if s.startswith("{\"Fixture\"")); kind=sys.argv[2]; assert "src/runtime/xl6_number_"+kind+".c" in p["Sources"]; assert not any(re.search(r"xl6_number_(?!"+kind+r"\.)|xl6_text_",s) for s in p["Sources"]); assert not any(m.startswith("XRT_MODULE_NUMBER_FORMAT") for m in p["NativeModules"]) and "XRT_MODULE_BUFFER" not in p["NativeModules"]' \
             "$OUT/$fixture.native-plan.log" "$kind"
     fi
 done

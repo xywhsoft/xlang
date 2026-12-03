@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "canonicalCommit": "5a4c399ff9bb8f56ff705e82d25945b75b75061f",
+  "coreBaseCommit": "e2ceb59a0fa16f71c6291056a77b394903abd920",
+  "integration": "Guarded formatter feature and implementation backport. Preserves the pinned XRT and xruntime API sets.",
+  "sections": [
+    "public: include/xrt/features.h",
+    "public: include/xrt/number.h",
+    "internal: src/internal/xrt_number_format.h",
+    "source: src/text/number_format.c",
+    "source: src/text/number_format_float.c"
+  ],
+  "implementationSha256": "4947FA622F8932488DC1C6D15DA153AF7650F801AC6F1E0780814128FA94005E",
+  "declarationSha256": "DC44776B29B3BC0A36125C496C315E5E32AAB051EAB33F31760543F3F3C30A5A",
+  "runtimeDeclarationSha256": "1C6B222F422F1D897ED0B4BC810C3BCBC015C65DD5A00EFDAFD17E9E453322DE"
+}

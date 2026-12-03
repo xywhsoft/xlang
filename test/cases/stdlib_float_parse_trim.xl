@@ -1,0 +1,2 @@
+assert float("0.125") == 0.125
+writeln("float parse")

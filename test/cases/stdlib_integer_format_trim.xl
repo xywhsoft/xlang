@@ -1,0 +1,4 @@
+int value = 255
+uint64 maximum = uint64(18446744073709551615)
+writeln(int.format(value, "#08X"))
+writeln(string.format(maximum, ",d"))

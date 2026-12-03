@@ -1,0 +1,6 @@
+float negativeZero = -0.0
+float ratio = 0.125
+writeln(float.format(negativeZero, ".2f"))
+writeln(string.format(ratio, ".2%"))
+println(2.0)
+writeln(f"{ratio}")

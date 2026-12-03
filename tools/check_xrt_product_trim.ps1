@@ -51,14 +51,14 @@ $cases = @(
     @{
         Name = "print_native_scalars"
         Source = "test\cases\stdlib_print_native_scalars_trim.xl"
-        Required = @("XRT_MODULE_CONSOLE", "XRT_MODULE_NUMBER_INTEGER", "XRT_MODULE_NUMBER_FORMAT")
+        Required = @("XRT_MODULE_CONSOLE", "XRT_MODULE_NUMBER_INTEGER", "XRT_MODULE_NUMBER_FORMAT_FLOAT")
         Forbidden = @("XRT_MODULE_VALUE", "XRT_MODULE_XLON_WRITE", "XRUNTIME_MODULE_TYPED_")
         ExpectedOutput = "3 1.5`n"
     },
     @{
         Name = "print_nullable_scalars"
         Source = "test\cases\stdlib_print_nullable_trim.xl"
-        Required = @("XRT_MODULE_CONSOLE", "XRT_MODULE_NUMBER_INTEGER", "XRT_MODULE_NUMBER_FORMAT", "XRT_MODULE_CURRENCY")
+        Required = @("XRT_MODULE_CONSOLE", "XRT_MODULE_NUMBER_INTEGER", "XRT_MODULE_NUMBER_FORMAT_FLOAT", "XRT_MODULE_CURRENCY")
         Forbidden = @("XRT_MODULE_VALUE", "XRT_MODULE_XLON_WRITE", "XRUNTIME_MODULE_TYPED_")
         ExpectedOutput = "null null null null`n-17 false 0.10000000149011612 -123.4500`n"
     },
@@ -85,14 +85,14 @@ $cases = @(
         Name = "integer_text_convert"
         Source = "test\cases\stdlib_integer_text_convert_trim.xl"
         Required = @("XRT_MODULE_NUMBER_INTEGER")
-        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_VALUE_CONVERT", "XRUNTIME_MODULE_RUNTIME_CONVERT", "XRUNTIME_MODULE_TYPED_")
+        Forbidden = @("XRT_MODULE_NUMBER_FORMAT", "XRT_MODULE_VALUE", "XRUNTIME_MODULE_VALUE_CONVERT", "XRUNTIME_MODULE_RUNTIME_CONVERT", "XRUNTIME_MODULE_TYPED_")
         ExpectedOutput = "17 -128 18446744073709551615`n"
     },
     @{
         Name = "float_text_convert"
         Source = "test\cases\stdlib_float_text_convert_trim.xl"
         Required = @("XRT_MODULE_NUMBER_FLOAT")
-        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_VALUE_CONVERT", "XRUNTIME_MODULE_RUNTIME_CONVERT", "XRUNTIME_MODULE_TYPED_")
+        Forbidden = @("XRT_MODULE_NUMBER_FORMAT_INTEGER", "XRT_MODULE_VALUE", "XRUNTIME_MODULE_VALUE_CONVERT", "XRUNTIME_MODULE_RUNTIME_CONVERT", "XRUNTIME_MODULE_TYPED_")
         ExpectedOutput = "0.1 0.10000000149011612 -inf`n"
     },
     @{
@@ -115,6 +115,27 @@ $cases = @(
         Required = @("XRT_MODULE_NUMBER_INTEGER")
         Forbidden = @("XRT_MODULE_VALUE", "XRT_MODULE_NUMBER_FORMAT", "XRT_MODULE_NUMBER_FLOAT")
         ExpectedOutput = "-9223372036854775808`n18446744073709551615`n"
+    },
+    @{
+        Name = "integer_format"
+        Source = "test\cases\stdlib_integer_format_trim.xl"
+        Required = @("XRT_MODULE_NUMBER_FORMAT_INTEGER")
+        Forbidden = @("XRT_MODULE_VALUE", "XRT_MODULE_NUMBER_FORMAT_FLOAT", "XRT_MODULE_NUMBER_FLOAT")
+        ExpectedOutput = "0X0000FF`n18,446,744,073,709,551,615`n"
+    },
+    @{
+        Name = "float_parse"
+        Source = "test\cases\stdlib_float_parse_trim.xl"
+        Required = @("XRT_MODULE_NUMBER_FLOAT")
+        Forbidden = @("XRT_MODULE_VALUE", "XRT_MODULE_NUMBER_FORMAT", "XRT_MODULE_NUMBER_INTEGER")
+        ExpectedOutput = "float parse`n"
+    },
+    @{
+        Name = "float_format"
+        Source = "test\cases\stdlib_float_format_trim.xl"
+        Required = @("XRT_MODULE_NUMBER_FORMAT_FLOAT")
+        Forbidden = @("XRT_MODULE_VALUE", "XRT_MODULE_NUMBER_FORMAT_INTEGER", "XRT_MODULE_NUMBER_INTEGER", "XRT_MODULE_UNICODE")
+        ExpectedOutput = "-0.00`n12.50%`n2.0`n0.125`n"
     },
     @{
         Name = "text_piece_count"
@@ -235,6 +256,10 @@ foreach ( $case in $cases ) {
             if ( $implementation -notmatch [regex]::Escape($required) ) {
                 throw "generated program is missing required module ${required}: $($case.Name)"
             }
+        }
+        if ( $case.Name -in @("integer_format", "float_format") -and
+            $implementation -match '(?m)^#define XRT_MODULE_NUMBER_FORMAT\s*$' ) {
+            throw "generated program retained the aggregate number formatter: $($case.Name)"
         }
         foreach ( $forbidden in $case.Forbidden ) {
             if ( $implementation -match [regex]::Escape($forbidden) ) {

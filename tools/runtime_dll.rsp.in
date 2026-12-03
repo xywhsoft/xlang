@@ -1030,6 +1030,8 @@ src\runtime\xl6_dict_import_chain.c
     src\runtime\xl6_text_iterator.c
     src\runtime\xl6_number_format.c
     src\runtime\xl6_number_format_buffer.c
+    src\runtime\xl6_number_format_float.c
+    src\runtime\xl6_number_format_float_buffer.c
     src\runtime\xl6_number_integer.c
     src\runtime\xl6_currency.c
     src\runtime\xl6_number_float.c

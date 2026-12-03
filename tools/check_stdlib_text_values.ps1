@@ -152,7 +152,8 @@ try {
         if ($point -gt 32) {throw "Incomplete iterator allocation sweep: $kind"}
     }
     Run 'number-native-build' $gcc ($strict + @('test/cases/stdlib_number_format_host.c','test/support/number_format_native.c',
-        'src/runtime/xl6_number_format.c','src/runtime/xl6_number_format_buffer.c','-o',"$outPath/number-native.exe"))
+        'src/runtime/xl6_number_format.c','src/runtime/xl6_number_format_buffer.c',
+        'src/runtime/xl6_number_format_float.c','src/runtime/xl6_number_format_float_buffer.c','-o',"$outPath/number-native.exe"))
     Run 'number-native-run' "$outPath/number-native.exe" @()
     foreach ($mode in 0..5) {
         for ($point = 1; $point -le 32; ++$point) {
