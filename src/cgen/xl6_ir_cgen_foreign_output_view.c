@@ -248,11 +248,12 @@ static int xl6IrCgenOutputValuesAdmit(XL6_Output* out,const XL6_IrModule* module
             payload=field;
         }
         if(owned->kind==XL6_FOREIGN_OWNED_OUTPUT_TEXT){
+            /* Both take adapters check the thread diagnostic before admission. */
             if(owned->trustedUtf8)
-                xl6OutputPrintf(out,"    if(!xl6COutputTextTakeTrustedUtf8V1(native_raw.e0,(uint64_t)native_raw.e1,!%s.failed && !xrtGetError(),&%s))xl6ErrorScopeCaptureFailure(&%s);\n",
+                xl6OutputPrintf(out,"    if(!xl6COutputTextTakeTrustedUtf8V1(native_raw.e0,(uint64_t)native_raw.e1,!%s.failed,&%s))xl6ErrorScopeCaptureFailure(&%s);\n",
                     scope,payload,scope);
             else
-                xl6OutputPrintf(out,"    if(!xl6COutputTextTakeV1(native_raw.e0,(uint64_t)native_raw.e1,!%s.failed && !xrtGetError(),%d,%d,&%s))xl6ErrorScopeCaptureFailure(&%s);\n",
+                xl6OutputPrintf(out,"    if(!xl6COutputTextTakeV1(native_raw.e0,(uint64_t)native_raw.e1,!%s.failed,%d,%d,&%s))xl6ErrorScopeCaptureFailure(&%s);\n",
                     scope,declaration->span.line,declaration->span.column,payload,scope);
         }else if(rawBytes){
             xl6OutputPrintf(out,"    if (!xl6COutputBytesTakeUnboxedV1(native_raw.e0,(uint64_t)native_raw.e1,!%s.failed && !xrtGetError(),&%s) && !%s.failed) xl6ErrorScopeCaptureFailure(&%s);\n",

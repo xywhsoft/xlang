@@ -9,7 +9,6 @@ enum {
 typedef struct XL6_IrCgenValueSite {
     size_t definition, firstUse, useCount;
     XL6_IrValueId arrayView;
-    unsigned char unboxedText:1;
     unsigned char reassigned:1;
     uint8_t stackArrayOp;
     uint8_t stackArrayIndex;
@@ -22,10 +21,22 @@ typedef struct XL6_IrCgenArraySlot {
     bool onStack;
 } XL6_IrCgenArraySlot;
 
+typedef struct XL6_IrCgenTextSlot {
+    size_t skipRelease;
+    XL6_SymbolId owner;
+    bool borrowed;
+} XL6_IrCgenTextSlot;
+
+typedef struct XL6_IrCgenTextValue {
+    XL6_SymbolId owner;
+    uint8_t operation;
+} XL6_IrCgenTextValue;
+
 typedef struct XL6_IrCgenValueIndex {
     const XL6_IrModule* module;
     XL6_IrCgenValueSite* sites;
-    unsigned char* textSlots;
+    XL6_IrCgenTextSlot* textSlots;
+    XL6_IrCgenTextValue* textValues;
     XL6_IrCgenArraySlot* arraySlots;
     size_t count;
 } XL6_IrCgenValueIndex;

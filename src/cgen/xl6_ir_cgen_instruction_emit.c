@@ -64,6 +64,18 @@ static bool xl6IrCgenTextViewRead(const XL6_IrModule* module,const XL6_IrInstruc
             !strcmp(target->cName,"xl6TextByteLengthV1")));
 }
 
+typedef struct XL6_IrCgenTextRead {
+    const XL6_IrInstruction* load;
+    const XL6_IrInstruction* read;
+} XL6_IrCgenTextRead;
+
+enum {
+    XL6_TEXT_VALUE_OMIT=1,
+    XL6_TEXT_VALUE_BORROW,
+    XL6_TEXT_VALUE_LENGTH,
+    XL6_TEXT_VALUE_LITERAL
+};
+
 static const XL6_IrBlock* xl6IrCgenTextViewOnlySuccess(const XL6_IrModule* module,
     const XL6_IrFunction* function,const XL6_IrInstruction* test,XL6_IrValueId value)
 {
@@ -109,7 +121,7 @@ static bool xl6IrCgenTextViewReadPath(const XL6_IrModule* module,const XL6_IrFun
 /* Only borrow when the verified success path cannot release or replace the
  * original var before the sole read. The temporary cannot expose the view. */
 static const XL6_IrStorage* xl6IrCgenTextViewTemporary(const XL6_IrModule* module,
-    const XL6_IrFunction* function,const XL6_IrInstruction* conversion)
+    const XL6_IrFunction* function,const XL6_IrInstruction* conversion,XL6_IrCgenTextRead* proof)
 {
     if (conversion->kind!=XL6_IR_INSTR_RUNTIME_CALL ||
         conversion->runtimeOp!=XL6_IR_RUNTIME_XVALUE_TO_STRING || conversion->operandCount!=1) return NULL;
@@ -154,20 +166,25 @@ static const XL6_IrStorage* xl6IrCgenTextViewTemporary(const XL6_IrModule* modul
             read=ins;
         }
     }
-    return read && xl6IrCgenTextViewReadPath(module,function,success,store,read) ? slot : NULL;
+    if (!read || !xl6IrCgenTextViewReadPath(module,function,success,store,read)) return NULL;
+    if (proof) { proof->read=read; proof->load=load; }
+    return slot;
 }
 
-static bool xl6IrCgenUnboxedTextValue(const XL6_IrModule* module,XL6_IrValueId value)
-{
-    const XL6_IrCgenValueSite* site=xl6IrCgenValueSite(module,value);
-    return site && site->unboxedText;
-}
-
-static bool xl6IrCgenUnboxedTextSlot(const XL6_IrModule* module,const XL6_IrStorage* slot)
+static const XL6_IrCgenTextValue* xl6IrCgenTextValue(const XL6_IrModule* module,XL6_IrValueId value)
 {
     const XL6_IrCgenValueIndex* table=xl6IrCgenActiveValues;
-    return slot && table && table->module==module && table->textSlots &&
-        table->textSlots[slot-module->storages];
+    if (!table || table->module!=module || !table->textValues || value>=table->count) return NULL;
+    const XL6_IrCgenTextValue* text=&table->textValues[value];
+    return text->operation ? text : NULL;
+}
+
+static const XL6_IrCgenTextSlot* xl6IrCgenTextSlot(const XL6_IrModule* module,const XL6_IrStorage* slot)
+{
+    const XL6_IrCgenValueIndex* table=xl6IrCgenActiveValues;
+    if (!slot || !table || table->module!=module || !table->textSlots) return NULL;
+    const XL6_IrCgenTextSlot* text=&table->textSlots[slot-module->storages];
+    return text->owner || text->borrowed ? text : NULL;
 }
 
 static XL6_IrValueId xl6IrCgenPrivateArrayView(const XL6_IrModule* module,XL6_IrValueId value)
@@ -348,13 +365,46 @@ static int xl6IrCgenEmitPrivateArray(XL6_Output* out,const XL6_IrModule* module,
     return !xl6OutputHasFailed(out);
 }
 
-/* The native text temporary already owns its terminated buffer. A local var
- * may take it directly if its sole load goes to an immediately consumed text
- * conversion and the box's only observations are its check and local store. */
-static void xl6IrCgenPlanUnboxedText(const XL6_IrModule* module,const XL6_IrFunction* function)
+/* A literal with no uses beyond the checked comparison can use static
+ * bytes. Its evaluation temporary holds a view and must never free it. */
+static void xl6IrCgenPlanTextComparisonLiteral(const XL6_IrModule* module,const XL6_IrFunction* function,
+    const XL6_IrCgenTextRead* proof)
+{
+    if (proof->read->kind!=XL6_IR_INSTR_RUNTIME_CALL ||
+        proof->read->runtimeOp!=XL6_IR_RUNTIME_STRING_EQUAL || proof->read->operandCount!=2) return;
+    const XL6_IrValueId* inputs=&module->operands[proof->read->firstOperand];
+    XL6_IrValueId other=inputs[0]==proof->load->result ? inputs[1] : inputs[0];
+    const XL6_IrInstruction* load=xl6IrCgenValueDefinition(module,other,NULL);
+    if (!load || load->kind!=XL6_IR_INSTR_LOAD) return;
+    XL6_IrCgenValueIndex* table=xl6IrCgenActiveValues;
+    if (table->sites[other].useCount!=1) return;
+    const XL6_IrStorage* slot=xl6IrStorageGet(module,load->targetSymbol);
+    if (!slot || slot->kind!=XL6_IR_STORAGE_TEMPORARY || slot->cellType || slot->owner!=function->declaration) return;
+    const XL6_IrInstruction* store=NULL;
+    size_t end=function->firstInstruction+function->instructionCount;
+    for (size_t i=function->firstInstruction;i<end;++i) {
+        const XL6_IrInstruction* ins=&module->instructions[i];
+        if (ins->targetSymbol!=slot->symbol || ins==load || ins->kind==XL6_IR_INSTR_RELEASE) continue;
+        if (store || ins->kind!=XL6_IR_INSTR_STORE || ins->operandCount!=1 || ins>=load) return;
+        store=ins;
+    }
+    if (!store) return;
+    const XL6_IrInstruction* literal=xl6IrCgenValueDefinition(module,module->operands[store->firstOperand],NULL);
+    if (!literal || literal+1>=module->instructions+end || literal->kind!=XL6_IR_INSTR_RUNTIME_CALL ||
+        literal->runtimeOp!=XL6_IR_RUNTIME_STRING_FROM_UTF8 || table->sites[literal->result].useCount!=2) return;
+    const XL6_IrBlock* success=xl6IrCgenTextViewOnlySuccess(module,function,literal+1,literal->result);
+    if (!success || &module->instructions[success->firstInstruction]!=store) return;
+    table->textSlots[slot-module->storages]=(XL6_IrCgenTextSlot){.borrowed=true};
+    table->textValues[literal->result]=(XL6_IrCgenTextValue){0,XL6_TEXT_VALUE_LITERAL};
+}
+
+/* Keep the native temporary as the one physical owner. The short var and
+ * its conversion are aliases and never need a second owner or a box. */
+static bool xl6IrCgenPlanUnboxedText(const XL6_IrModule* module,const XL6_IrFunction* function)
 {
     XL6_IrCgenValueIndex* table=xl6IrCgenActiveValues;
-    if (!table || table->module!=module) return;
+    if (!table || table->module!=module) return false;
+    bool planned=false;
     size_t first=function->firstInstruction;
     size_t end=first+function->instructionCount;
     for (size_t i=first;i+1<end;++i) {
@@ -384,13 +434,44 @@ static void xl6IrCgenPlanUnboxedText(const XL6_IrModule* module,const XL6_IrFunc
         }
         if (!load || table->sites[load->result].useCount!=1) continue;
         const XL6_IrInstruction* conversion=&module->instructions[table->sites[load->result].firstUse-1];
-        if (!xl6IrCgenTextViewTemporary(module,function,conversion)) continue;
-        if (!table->textSlots) table->textSlots=calloc(module->storageCount,1);
-        if (!table->textSlots) return;
-        table->textSlots[slot-module->storages]=1;
-        table->sites[load->result].unboxedText=true;
-        table->sites[box->result].unboxedText=true;
+        XL6_IrCgenTextRead proof={0};
+        const XL6_IrStorage* view=xl6IrCgenTextViewTemporary(module,function,conversion,&proof);
+        if (!view) continue;
+        if (!table->textSlots) table->textSlots=calloc(module->storageCount,sizeof(*table->textSlots));
+        if (!table->textValues) table->textValues=calloc(table->count,sizeof(*table->textValues));
+        if (!table->textSlots || !table->textValues) return planned;
+
+        planned=true;
+        unsigned owner=original->symbol;
+        table->textSlots[original-module->storages]=(XL6_IrCgenTextSlot){.owner=owner,.skipRelease=success->firstInstruction+1};
+        table->textSlots[slot-module->storages]=(XL6_IrCgenTextSlot){.owner=owner};
+        table->textSlots[view-module->storages]=(XL6_IrCgenTextSlot){.owner=owner,.borrowed=true};
+        const XL6_IrCgenTextValue omit={owner,XL6_TEXT_VALUE_OMIT};
+        table->textValues[module->operands[box->firstOperand]]=omit;
+        table->textValues[box->result]=omit;
+        table->textValues[load->result]=omit;
+        table->textValues[conversion->result]=omit;
+        table->textValues[proof.load->result]=(XL6_IrCgenTextValue){owner,XL6_TEXT_VALUE_BORROW};
+
+        /* The original call admitted a bounded native string; byteLen only
+         * selects a byte prefix. Keep its diagnostic test for a bad limit or
+         * an ambient error, exactly as for the runtime helper. */
+        const XL6_IrInstruction* read=proof.read;
+        if (read->kind==XL6_IR_INSTR_CALL && (read->operandCount==1 || read->operandCount==2) &&
+            xl6IrCallInstructionErrorPhysicalAbi(module,read)==XL6_IR_CALL_ERROR_PHYSICAL_XRT_THREAD_ERROR) {
+            table->textValues[proof.load->result]=omit;
+            table->textValues[read->result]=(XL6_IrCgenTextValue){owner,XL6_TEXT_VALUE_LENGTH};
+            if (read->operandCount==2) {
+                XL6_IrValueId limit=module->operands[read->firstOperand+1];
+                const XL6_IrInstruction* definition=xl6IrCgenValueDefinition(module,limit,NULL);
+                if (definition && definition->kind==XL6_IR_INSTR_CONST && definition->immediateText &&
+                    !strcmp(definition->immediateText,"-1LL") && table->sites[limit].useCount==1)
+                    table->textValues[limit]=omit;
+            }
+        }
+        xl6IrCgenPlanTextComparisonLiteral(module,function,&proof);
     }
+    return planned;
 }
 
 static const XL6_IrInstruction* xl6IrCgenTextViewRelease(const XL6_IrModule* module,
@@ -403,10 +484,46 @@ static const XL6_IrInstruction* xl6IrCgenTextViewRelease(const XL6_IrModule* mod
         const XL6_IrInstruction* store=&module->instructions[i];
         if (store->kind!=XL6_IR_INSTR_STORE || store->targetSymbol!=slot->symbol || store->operandCount!=1) continue;
         const XL6_IrInstruction* conversion=xl6IrCgenValueDefinition(module,module->operands[store->firstOperand],NULL);
-        if (conversion && xl6IrCgenTextViewTemporary(module,function,conversion)==slot) return conversion;
+        if (conversion && xl6IrCgenTextViewTemporary(module,function,conversion,NULL)==slot) return conversion;
         break;
     }
     return NULL;
+}
+
+static int xl6IrCgenEmitTextValue(XL6_Output* out,const XL6_IrModule* module,
+    const XL6_IrInstruction* ins,const XL6_IrCgenTextValue* text)
+{
+    unsigned value=ins->result, owner=text->owner;
+    switch (text->operation) {
+    case XL6_TEXT_VALUE_BORROW:
+        xl6OutputPrintf(out,"    v%u=(xlir_string){s%u.Data ? s%u.Data : \"\", s%u.Size};\n",value,owner,owner,owner);
+        break;
+    case XL6_TEXT_VALUE_LENGTH: {
+        unsigned limit=ins->operandCount==2 ? module->operands[ins->firstOperand+1] : 0;
+        const XL6_IrCgenTextValue* immediate=xl6IrCgenTextValue(module,limit);
+        if (!limit || (immediate && immediate->operation==XL6_TEXT_VALUE_OMIT))
+            xl6OutputPrintf(out,"    v%u=(int64_t)s%u.Size;\n",value,owner);
+        else
+            xl6OutputPrintf(out,"    if (v%u<-1) { xrtSetErrorKind(XERR_RANGE); v%u=0; }\n"
+                "    else v%u=v%u>=0 && (uint64_t)v%u<s%u.Size ? v%u : (int64_t)s%u.Size;\n",
+                limit,value,value,limit,limit,owner,limit,owner);
+        break;
+    }
+    case XL6_TEXT_VALUE_LITERAL:
+        xl6OutputPrintf(out,"    static const unsigned char text_literal_%u[]=",value);
+        xl6IrCgenEmitImmediateByteInitializer(out,ins->immediateData,ins->immediateSize);
+        xl6OutputPrintf(out,";\n    v%u=(xlir_string){(const char*)text_literal_%u, %zu};\n",value,value,ins->immediateSize);
+        break;
+    }
+    return !xl6OutputHasFailed(out);
+}
+
+static void xl6IrCgenEmitTextRelease(XL6_Output* out,const XL6_IrCgenTextSlot* slot,size_t instructionIndex)
+{
+    if (slot->borrowed || slot->skipRelease==instructionIndex+1) return;
+    unsigned owner=slot->owner;
+    xl6OutputPrintf(out,"    { xlir_string detached=s%u; s%u=(xlir_string){0};\n"
+        "      if (detached.Data) xlir_string_drop(detached); }\n",owner,owner);
 }
 
 /* The canonical one-argument range has a zero cursor and a unit step.
@@ -500,6 +617,8 @@ static int xl6IrCgenEmitInstruction(
     size_t instructionIndex, XL6_DiagList* diags,bool readLoop,XL6_IrBlockId leafSuccess,
     const XL6_IrLocalForeignPlan* plan,bool shortTextViews)
 {
+    const XL6_IrCgenTextValue* textValue=xl6IrCgenTextValue(module,instruction->result);
+    if (textValue) return xl6IrCgenEmitTextValue(out,module,instruction,textValue);
     const XL6_IrCgenValueSite* site=xl6IrCgenValueSite(module,instruction->result);
     if (site && site->scalarDepth) return 1;
     if (site && site->stackArrayOp)
@@ -644,6 +763,8 @@ static int xl6IrCgenEmitInstruction(
                 if (instruction->kind==XL6_IR_INSTR_STORE && instruction->operandCount==1) {
                     XL6_IrValueId value=module->operands[instruction->firstOperand];
                     if (xl6IrCgenElidedArrayCarrier(module,value)) break;
+                    const XL6_IrCgenTextValue* text=xl6IrCgenTextValue(module,value);
+                    if (text && text->operation==XL6_TEXT_VALUE_OMIT) break;
                     if (xl6IrCgenForwardedScalar(module,value)) {
                         xl6OutputPrintf(out,"    s%u = ",(unsigned)instruction->targetSymbol);
                         xl6IrCgenPutScalarValue(out,module,value);
@@ -797,13 +918,9 @@ static int xl6IrCgenEmitInstruction(
                             xl6IrCgenPrivateArrayView(module,instruction->result),diags)) return 0;
                     break;
                 }
-                if (shortTextViews && xl6IrCgenTextViewTemporary(module,function,instruction)) {
+                if (shortTextViews && xl6IrCgenTextViewTemporary(module,function,instruction,NULL)) {
                     unsigned result=instruction->result;
                     unsigned value=module->operands[instruction->firstOperand];
-                    if (xl6IrCgenUnboxedTextValue(module,value)) {
-                        xl6OutputPrintf(out,"    v%u=v%u; bool text_borrow_%u=true;\n",result,value,result);
-                        break;
-                    }
                     xl6OutputPrintf(out,"    bool text_borrow_%u = xrtValueType(v%u)==XVALUE_STRING && "
                         "xrtValueGetString(v%u,&v%u) && v%u.Data!=NULL;\n"
                         "    if (!text_borrow_%u) {\n",result,value,value,result,result,result);
@@ -815,11 +932,6 @@ static int xl6IrCgenEmitInstruction(
                     const XL6_IrStorage* temporary=xl6IrCgenStringBoxTemporary(module,function,instruction,instructionIndex);
                     if (temporary) {
                         unsigned slot=temporary->symbol;
-                        if (xl6IrCgenUnboxedTextValue(module,instruction->result)) {
-                            xl6OutputPrintf(out,"    v%u=s%u; s%u=(xlir_string){0};\n",
-                                (unsigned)instruction->result,slot,slot);
-                            break;
-                        }
                         xl6OutputPrintf(out,"    { str moved_text=(str)s%u.Data;\n"
                             "      v%u=xrtValueStringTakeTerminated(&moved_text,s%u.Size);\n"
                             "      if (v%u) s%u=(xlir_string){0}; }\n",slot,(unsigned)instruction->result,
@@ -844,9 +956,9 @@ static int xl6IrCgenEmitInstruction(
                 if (array && array->onStack) break;
                 if (array && !array->source)
                     xl6OutputPrintf(out,"    private_array_cache_%u=NULL;\n",(unsigned)array->iterator);
-                if (xl6IrCgenUnboxedTextSlot(module,storage)) {
-                    unsigned slot=storage->symbol;
-                    xl6OutputPrintf(out,"    { xlir_string detached=s%u; s%u=(xlir_string){0}; xlir_string_drop(detached); }\n",slot,slot);
+                const XL6_IrCgenTextSlot* textSlot=xl6IrCgenTextSlot(module,storage);
+                if (textSlot) {
+                    xl6IrCgenEmitTextRelease(out,textSlot,instructionIndex);
                     break;
                 }
                 const XL6_IrInstruction* text=shortTextViews ? xl6IrCgenTextViewRelease(module,function,storage) : NULL;
@@ -987,14 +1099,14 @@ static int xl6IrCgenEmitInstruction(
                         return xl6IrCgenDiag(diags, module, instruction->origin,
                                              "XLIR C emitter error-result test has no source carrier");
                     const XL6_IrCgenValueSite* array=xl6IrCgenValueSite(module,value);
+                    const XL6_IrCgenTextValue* text=xl6IrCgenTextValue(module,value);
                     if (array && array->stackArrayOp==XL6_STACK_ARRAY_APPEND) {
                         xl6OutputPrintf(out,"    if (xl6ErrorScopeCompleteLeafCleanupV1()) goto b%u; else goto b%u;\n",
                             (unsigned)instruction->trueTarget,(unsigned)instruction->falseTarget);
                     } else if (array && array->stackArrayOp) {
                         xl6OutputPrintf(out,"    goto b%u;\n",(unsigned)instruction->trueTarget);
-                    } else if (xl6IrCgenUnboxedTextValue(module,value)) {
-                        xl6OutputPrintf(out,"    if (v%u.Data) goto b%u; else goto b%u;\n",(unsigned)value,
-                            (unsigned)instruction->trueTarget,(unsigned)instruction->falseTarget);
+                    } else if (text && (text->operation==XL6_TEXT_VALUE_OMIT || text->operation==XL6_TEXT_VALUE_LITERAL)) {
+                        xl6OutputPrintf(out,"    goto b%u;\n",(unsigned)instruction->trueTarget);
                     } else if (plan->owners && source->kind==XL6_IR_INSTR_RUNTIME_CALL &&
                         source->runtimeOp==XL6_IR_RUNTIME_BYTES_AT &&
                         xl6IrCgenRawBytesRangeIndex(module,function,source,callIndex,

@@ -1,0 +1,172 @@
+{
+  "date": "2026-12-04",
+  "scope": "Windows x64 matched C and xlang qualification for a short-lived owned native string viewed through var, with no XGE native source change.",
+  "referenceCommit": "c0ea810cf09c7906a4205c37f90c1e7a8dcacbfa",
+  "baselineDriver": {
+    "path": "F:/xlang-validation/xge-seven-20261204/win-driver-parallel/stage_scalar_loops_final.exe",
+    "sha256": "a06eac034a7f09eefce75dc4bc5b9cf274b8a1a38c4ef6023c10d7b032ae8e46"
+  },
+  "candidateDriver": {
+    "path": "F:/xlang-validation/xge-seven-20261204/win-driver-parallel/stage_native_text_read_final.exe",
+    "sha256": "8208aaf019c2af672497b71fa7a3e20337e6162ed59b0956dba61c44c57489c8"
+  },
+  "method": {
+    "timing": "QueryThreadCycleTime inside each mixed-language process; three lanes in rotating order, two warmups and nine measured samples per lane, 40,000 results per sample. JIT medians pool two interleaved runs per compiler.",
+    "nativeProducer": "All three lanes call the same C producer over identical input and check for the same byte length checksum. Baseline and candidate drivers use paired runtime and TinyCC backend objects.",
+    "comparisonLanes": {
+      "c": "Call the native producer, check its status, read the length, and release the pointer.",
+      "cWithForeignErrorScope": "Run the same C workload with xl6ForeignCallBegin/End and check the scope outcome. This lane isolates much of the transaction cost and omits the checked native string admission and language cleanup propagation.",
+      "xlang": "Adopt the producer output using @c_output_text, initialize a short local var, read string.byteLen(string(value)), and release at scope exit."
+    },
+    "units": "Thread cycles per result. Allocation counters are separate from timing and cover 256 results per lane."
+  },
+  "medianThreadCyclesPerResult": {
+    "jit": {
+      "baseline": {
+        "c": 1260.8641,
+        "cWithForeignErrorScope": 2147.1542,
+        "xlang": 4351.8221
+      },
+      "candidate": {
+        "c": 1240.1458,
+        "cWithForeignErrorScope": 2145.5184,
+        "xlang": 2825.1939
+      }
+    },
+    "aotStatic": {
+      "baseline": {
+        "c": 1676.1071,
+        "cWithForeignErrorScope": 3055.472,
+        "xlang": 5656.0945
+      },
+      "candidate": {
+        "c": 1693.4068,
+        "cWithForeignErrorScope": 2887.5858,
+        "xlang": 3700.7626
+      }
+    },
+    "aotDynamic": {
+      "baseline": {
+        "c": 1717.6661,
+        "cWithForeignErrorScope": 2860.0801,
+        "xlang": 5409.292
+      },
+      "candidate": {
+        "c": 1784.1276,
+        "cWithForeignErrorScope": 3076.6208,
+        "xlang": 3956.6363
+      }
+    }
+  },
+  "jitCoreWorkloadAllocationCounters": {
+    "c": {
+      "count": 256,
+      "allocations": 256,
+      "frees": 256,
+      "reallocations": 0
+    },
+    "xlang": {
+      "count": 256,
+      "allocations": 256,
+      "frees": 256,
+      "reallocations": 0
+    }
+  },
+  "checks": [
+    "Both JIT runs and both AOT linkage modes produced the same checksum in every lane.",
+    "Generated C uses one native string owner and reads its size directly. Literal equality in either operand order can use static bytes; the left-literal regression requires exactly the native allocation.",
+    "JIT and dynamically linked AOT passed XGE ownership scope tests including embedded NUL, length caps, invalid UTF-8, bad status, invalid output pointer/size, and invalid terminator.",
+    "An isolated producer returning successful NULL plus length zero failed on the baseline with no diagnostic and passed on the candidate for length and equality.",
+    "A resident callback injected an error into deferred leaf cleanup. The generated JIT code caught the error on two consecutive runs after the expected byte length assignment.",
+    "The live source C emitter passed GCC syntax checking with source-driver strict compile flags."
+  ],
+  "remainingCosts": [
+    "Foreign error transaction for native code and synchronous reentry.",
+    "Output size and terminator validation and UTF-8 scan for untrusted outputs.",
+    "Cleanup safe point, error checks, and the native allocation and release."
+  ],
+  "reproduction": {
+    "sourceDriverBuild": {
+      "path": "F:/xlang-validation/native-text-read-20261204/build_final.py",
+      "sha256": "c877f3c9aaeab00b901e64157700b1bb8226dee1dec0aa297b4e8c0805a60140"
+    },
+    "driverAndBenchmarkRunner": {
+      "path": "F:/xlang-validation/native-text-read-20261204/run_final.py",
+      "sha256": "83ce42418be71731333815814d13350671b2a012b3a45bc5019eda53e9a62371"
+    },
+    "mixedLanguageProgram": {
+      "path": "F:/xlang-validation/native-text-read-20261204/isolated/native_text_cycles.xl",
+      "sha256": "4c545b9c7ce880d9977dc72b5861486e3bcbad40ae63e6e5c99dfbd307d60bcc"
+    },
+    "matchedCReference": {
+      "path": "F:/xlang-validation/native-text-read-20261204/isolated/reference.c",
+      "sha256": "79e7940614a703302aeeabbb5210de29696bd7107aa4c96d73d69e7d99e97e75"
+    },
+    "nativeBindings": {
+      "path": "F:/xlang-validation/native-text-read-20261204/isolated/api.xl",
+      "sha256": "e651f3e165f674fd1d6f97400f0cc7dfdfc3cd4093c27698c0c6499c3faa401f"
+    },
+    "qualificationStatus": {
+      "path": "F:/xlang-validation/native-text-read-20261204/final-status.log",
+      "sha256": "28b7144893b067b137b34ebc837e4130e915c2357a88b24a6f0dad40873af1b4"
+    },
+    "allocationCounterLog": {
+      "path": "F:/xlang-validation/native-text-read-20261204/final-core-jit.log",
+      "sha256": "6f1145ae585f02944a21c2e8cc2130ee6bf3d0bc3d415b93383167e0d777f7da"
+    },
+    "nullEmptyBaseline": {
+      "path": "F:/xlang-validation/native-text-read-20261204/empty-baseline.log",
+      "sha256": "c47f86f62edab85a8c5c357cbd8178ce0efc9f4494b51a8f9391e969ff79f4a7"
+    },
+    "nullEmptyCandidate": {
+      "path": "F:/xlang-validation/native-text-read-20261204/empty-candidate.log",
+      "sha256": "f530e108c7b0395d8e9a68c2b19bb93d3f1bc4116b8f36da9340a2d39938ab49"
+    },
+    "deferredTestSource": {
+      "path": "F:/xlang-validation/native-text-read-20261204/isolated/native_text_deferred.xl",
+      "sha256": "ac978b766cbe263d086aae6b38a9f66229a3a01754df01771b23a04ac1292c8d"
+    },
+    "deferredResidentCallback": {
+      "path": "F:/xlang-validation/native-text-read-20261204/resident_text_intercept.c",
+      "sha256": "0e3696572da92ea1d4ecaaec4023f34830b9e1b28eeaa011e89b49066675e6fd"
+    },
+    "deferredFaultLog": {
+      "path": "F:/xlang-validation/native-text-read-20261204/resident-text-deferred-run.log",
+      "sha256": "0d19683b4bbdd9f8b4ac92ccc97706991958199430fbba4814ed8c80f7bd6d87"
+    }
+  },
+  "timingLogs": [
+    {
+      "path": "F:/xlang-validation/native-text-read-20261204/cycles-baseline-repeat.log",
+      "sha256": "83d424cb1c4721875f6cc1d726c87d4583efe5991963b71a550d2c362d2345c1"
+    },
+    {
+      "path": "F:/xlang-validation/native-text-read-20261204/cycles-baseline.log",
+      "sha256": "1b49527e1a5d35a8dd74e920a323772a86ad1bef11cfdc9aac296a54b1d47b98"
+    },
+    {
+      "path": "F:/xlang-validation/native-text-read-20261204/cycles-candidate-repeat.log",
+      "sha256": "769e8a60a6e0e4bcfab994efc2a1f7fd5be08d2bc4452f3e92c78394ca5c0789"
+    },
+    {
+      "path": "F:/xlang-validation/native-text-read-20261204/cycles-candidate.log",
+      "sha256": "c4183242bb232af936a574d435e3eb6f62ccff9ff42ef2d3778cfe7c87c2bd0d"
+    },
+    {
+      "path": "F:/xlang-validation/native-text-read-20261204/cycles-dynamic-baseline.log",
+      "sha256": "01a506197b0ce26a9f6be4779e49419ec77b42d7dfb1ab6d85cb87ca2ba30324"
+    },
+    {
+      "path": "F:/xlang-validation/native-text-read-20261204/cycles-dynamic-candidate.log",
+      "sha256": "4b6dcd8a0856e997cc058a0d7d0384e2e6c50d7d6a1aed9a48b230a92115d578"
+    },
+    {
+      "path": "F:/xlang-validation/native-text-read-20261204/cycles-static-baseline.log",
+      "sha256": "be198ec679ac6aa679004748834f60d93ab32eadd3f0e79da12395c9ef3f5ef0"
+    },
+    {
+      "path": "F:/xlang-validation/native-text-read-20261204/cycles-static-candidate.log",
+      "sha256": "cf8427d5c92319b8059c4fc003e75d40c198f5f43498045da6f8aa1ffe52dc34"
+    }
+  ]
+}

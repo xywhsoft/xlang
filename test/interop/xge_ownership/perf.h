@@ -9,6 +9,7 @@ bool own_perf_fail_allocation_after(uint64_t successful);
 bool own_perf_clear_allocation_failure(void);
 void own_perf_counters_begin(void);
 void own_perf_counters_end(void);
+int own_perf_text_fixture(int mode, char** data, size_t* size);
 /* Same straight-line work as the xlang loops. The pointer is never retained. */
 int64_t own_perf_shape_loop(xge_shape_ex shape, int64_t count, int64_t operation);
 int64_t own_perf_text_loop(xge_shape_ex shape, int64_t count, bool copy);

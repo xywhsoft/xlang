@@ -52,6 +52,22 @@ bool own_perf_clear_allocation_failure(void)
     return triggered;
 }
 void own_perf_counters_begin(void) { xrtMemDebugSnapshot(&before); }
+int own_perf_text_fixture(int mode, char** data, size_t* size)
+{
+    *data=NULL;
+    *size=0;
+    if (mode==0) return 0;
+    if (mode==3) { *size=1; return 0; }
+    char* allocated=xrtMalloc(4);
+    if (!allocated) return -1;
+    memcpy(allocated,"a\0b",4);
+    *data=allocated;
+    *size=3;
+    if (mode==2) { xrtSetErrorKind(XERR_ARGUMENT); return -1; }
+    if (mode==4) allocated[0]=(char)0xff;
+    if (mode==5) allocated[3]='x';
+    return 0;
+}
 void own_perf_counters_end(void)
 {
     xmemdebugsnapshot after;

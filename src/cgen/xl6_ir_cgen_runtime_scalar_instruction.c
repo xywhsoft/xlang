@@ -7,17 +7,24 @@ static int xl6IrCgenRuntimeEmitDiag(
     return -1;
 }
 
-static void xl6IrCgenEmitImmediateBytes(
+static void xl6IrCgenEmitImmediateByteInitializer(
     XL6_Output* out, const unsigned char* data, size_t size)
 {
     size_t i;
-    xl6OutputPuts("(const unsigned char[]){", out);
+    xl6OutputPuts("{", out);
     for ( i = 0; i < size; ++i ) {
         if ( i != 0 ) xl6OutputPuts(",", out);
         xl6OutputPrintf(out, "0x%02X", (unsigned int)data[i]);
     }
     if ( size != 0 ) xl6OutputPuts(",", out);
     xl6OutputPuts("0x00}", out);
+}
+
+static void xl6IrCgenEmitImmediateBytes(
+    XL6_Output* out, const unsigned char* data, size_t size)
+{
+    xl6OutputPuts("(const unsigned char[])",out);
+    xl6IrCgenEmitImmediateByteInitializer(out,data,size);
 }
 
 static int xl6IrCgenEmitScalarRuntimeInstruction(

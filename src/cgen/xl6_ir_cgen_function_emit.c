@@ -259,7 +259,7 @@ static int xl6IrCgenEmitFunction(
     xl6IrCgenDeclareUnwindScope(out, module, function);
     bool shortTextViews=(!options || !options->debugMode) &&
         function->kind==XL6_IR_FUNCTION_USER && !closure;
-    if (shortTextViews) xl6IrCgenPlanUnboxedText(module,function);
+    bool hasLocalText=shortTextViews && xl6IrCgenPlanUnboxedText(module,function);
     bool hasPrivateArrays=shortTextViews && xl6IrCgenPlanPrivateI64Arrays(module,function);
     if (shortTextViews) xl6IrCgenPlanScalarExpressions(module,function);
     XL6_IrLocalForeignPlan localOwner={0};
@@ -281,12 +281,13 @@ static int xl6IrCgenEmitFunction(
              storage->owner == function->declaration ) {
             const XL6_IrCgenArraySlot* array=xl6IrCgenPrivateArraySlot(module,storage);
             if (array && array->onStack) continue;
+            const XL6_IrCgenTextSlot* text=xl6IrCgenTextSlot(module,storage);
+            if (text && text->owner && text->owner!=storage->symbol) continue;
             XL6_IrTypeId physicalType = storage->cellType !=
                     XL6_IR_TYPE_INVALID
                 ? storage->cellType : storage->type;
             const XL6_IrLocalForeignOwner* owner=xl6IrLocalForeignStorage(&localOwner,i);
-            const char* type=xl6IrCgenUnboxedTextSlot(module,storage) ? "xlir_string" :
-                owner ? (owner->rawBytes ? "xbytesview"
+            const char* type=owner ? (owner->rawBytes ? "xbytesview"
                 : xl6IrTypeGet(&module->types,physicalType)->cName) : xl6IrCgenType(module,physicalType);
             if (type==NULL) { free(localOwner.owners); return xl6IrCgenDiag(diags,module,storage->declaration,"XLIR C emitter does not support local storage ABI"); }
             if ( storage->cellType != XL6_IR_TYPE_INVALID ||
@@ -310,6 +311,8 @@ static int xl6IrCgenEmitFunction(
     }
     for ( i = function->firstInstruction; i < function->firstInstruction + function->instructionCount; ++i ) {
         const XL6_IrInstruction* instruction = &module->instructions[i];
+        const XL6_IrCgenTextValue* text=xl6IrCgenTextValue(module,instruction->result);
+        if (text && text->operation==XL6_TEXT_VALUE_OMIT) continue;
         const XL6_IrCgenValueSite* site=xl6IrCgenValueSite(module,instruction->result);
         if (site && site->stackArrayOp==XL6_STACK_ARRAY_STORAGE) {
             unsigned length=site->stackArrayIndex;
@@ -322,8 +325,7 @@ static int xl6IrCgenEmitFunction(
              !xl6IrCgenIsControlCarrier(module, instruction) &&
              !xl6IrCgenResultStorageOmitted(module, instruction) ) {
             const XL6_IrLocalForeignOwner* owner=xl6IrLocalForeignInstruction(&localOwner,i);
-            const char* type=xl6IrCgenUnboxedTextValue(module,instruction->result) ? "xlir_string" :
-                owner ? (owner->rawBytes ? "xbytesview"
+            const char* type=owner ? (owner->rawBytes ? "xbytesview"
                 : xl6IrTypeGet(&module->types,instruction->type)->cName) : xl6IrCgenType(module,instruction->type);
             if (type==NULL) { free(localOwner.owners); return xl6IrCgenDiag(diags,module,instruction->origin,"XLIR C emitter does not support a value ABI"); }
             if(instruction->kind==XL6_IR_INSTR_RUNTIME_CALL && instruction->runtimeOp==XL6_IR_RUNTIME_NATIVE_SEQUENCE_INDEX)
@@ -432,6 +434,32 @@ static int xl6IrCgenEmitFunction(
             if (xl6IrCgenSingleReleaseScope(instruction,j,block->firstInstruction+block->instructionCount)) {
                 unsigned released=instruction[1].targetSymbol;
                 unsigned outcome=instruction[3].result;
+                const XL6_IrCgenTextSlot* text=hasLocalText
+                    ? xl6IrCgenTextSlot(module,xl6IrStorageGet(module,released)) : NULL;
+                if (text) {
+                    if (text->borrowed || text->skipRelease==j+2) {
+                        xl6OutputPrintf(out,"    v%u=xl6ErrorScopeCompleteLeafCleanupV1();\n",outcome);
+                    } else {
+                        /* Releasing an XRT buffer invokes no language destructor. Preserve
+                         * the full transaction if a diagnostic is already active. If the
+                         * allocator reports a new diagnostic, capture it before draining. */
+                        xl6OutputPuts("    if (xrtGetError()==NULL) {\n",out);
+                        xl6IrCgenEmitTextRelease(out,text,j+1);
+                        xl6OutputPrintf(out,"      if (xrtGetError()==NULL) v%u=xl6ErrorScopeCompleteLeafCleanupV1();\n"
+                            "      else { xerror* release_error=xrtTakeError();\n"
+                            "        if (!xl6ErrorScopeBegin(&xlir_unwind)) abort();\n"
+                            "        xrtSetErrorTake(release_error); xl6ErrorScopeCaptureFailure(&xlir_unwind);\n",outcome);
+                        ok=xl6IrCgenEmitErrorStateInstruction(out,module,instruction+3);
+                        xl6OutputPuts("      }\n    } else {\n",out);
+                        for (size_t step=0;ok && step<4;++step)
+                            ok=xl6IrCgenEmitInstruction(out,module,function,instruction+step,closure,j+step,diags,
+                                false,0,&localOwner,shortTextViews);
+                        if (!ok) break;
+                        xl6OutputPuts("    }\n",out);
+                    }
+                    j+=3;
+                    continue;
+                }
                 const XL6_IrCgenArraySlot* array=hasPrivateArrays
                     ? xl6IrCgenPrivateArraySlot(module,xl6IrStorageGet(module,released)) : NULL;
                 if (array && array->onStack) {

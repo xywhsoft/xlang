@@ -6,6 +6,7 @@ export extern "own_perf_clock" @header("perf.h") @no_raise func ticks() as uint6
 export extern "own_perf_frequency" @header("perf.h") @no_raise func frequency() as uint64
 export extern "own_perf_counters_begin" @header("perf.h") @no_raise func countersBegin()
 export extern "own_perf_counters_end" @header("perf.h") @no_raise func countersEnd()
+export extern "own_perf_text_fixture" @header("perf.h") @no_raise @c_output_text(1,2,"char*","size_t","xrt",0) func textFixture(c_int mode) as string
 export extern "own_perf_c_loop" @header("perf.h") @no_raise func cLoop(int count,int operation,c_bool checked) as int
 export extern "own_perf_c_local_write" @header("perf.h") @no_raise func cLocalWrite(int count) as int
 export extern "own_perf_lifetime_phases" @header("perf.h") @no_raise func lifetimePhases(int count)
