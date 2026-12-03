@@ -3,13 +3,14 @@ import argparse,hashlib,json
 from pathlib import Path
 from check_language_snapshots import Client
 from check_language_definitions import position
+from check_lsp_module_semantics import source
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--server',type=Path,required=True);p.add_argument('--output',type=Path,required=True);args=p.parse_args()
     server=args.server.resolve(strict=True);root=args.output.resolve();root.mkdir(parents=True,exist_ok=False)
     entry,dep,extra=root/'入口.xl',root/'dep.xl',root/'extra.xl';entry.write_bytes(b'// saved entry remains unchanged\n')
     sha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()
-    protected={str(p):sha(p) for p in [server,entry,Path(__file__),Path(__file__).with_name('check_language_snapshots.py'),Path(__file__).with_name('check_language_definitions.py')]}
+    protected={str(p):sha(p) for p in [server,entry,Path(__file__),Path(__file__).with_name('check_language_snapshots.py'),Path(__file__).with_name('check_language_definitions.py'),Path(__file__).with_name('check_lsp_module_semantics.py')]}
     clients=[];cases=[];request=10
     report=dict(status='failed',scope='actual native entry cursor syntax counters, original semantic rebuilds, projections and explicit native fallback; not UI latency or semantic/IR incrementality',protected=protected,cases=cases)
     def done(name,**data):cases.append(dict(name=name,passed=True,**data))
@@ -70,10 +71,40 @@ def main():
         text='import dep\nfunc main(...) as int\n int result = dep.value()\n return res\nend\n';good='export func value() as int\n return 7\nend\n'
         c=client();c.open(entry,text,1);c.open(dep,good,1)
         complete(c,text,'return res',1,['result'],dict(cursorFullParses=1,cursorFreshBuilds=0))
-        c.change(dep,good.replace('return 7','return "bad"'),2)
+        c.change(dep,good.replace('value()','value(MissingType arg)'),2)
         complete(c,text,'return res',1,[],dict(cursorFullParses=1,cursorSyntaxHits=1,cursorFreshBuilds=0))
         c.change(dep,good.replace('return 7','return 8'),3)
         complete(c,text,'return res',1,['result'],dict(cursorFullParses=1,cursorSyntaxHits=2,cursorFreshBuilds=0));done('changed-dependency-rechecks-types-despite-entry-syntax-hit');c.stop()
+
+        dep.write_bytes(good.encode())
+        protected[str(dep)]=sha(dep)
+        c=client()
+        text='import dep\r\n'+source(64,0,False).lstrip('\ufeff')+(
+            'func main(...) as int\r\n int edited = 0\r\n auto result = dep.value()\r\n return res\r\nend\r\n')
+        c.open(entry,text,1)
+        cold=complete(c,text,'return res',1,['result'])['analysis']['lastBuildMaterialization']['nodes']
+        for version,opened,imported in ((2,True,False),(3,False,False),(4,True,True),(5,False,True)):
+            tab=dep if imported else extra
+            if opened:
+                overlay='export func value() as string\n return "未保存😀"\nend\n' if imported else '// 无关标签页😀\r\n'
+                c.open(tab,overlay,1)
+            else:
+                c.send('textDocument/didClose',dict(textDocument=dict(uri=tab.as_uri())))
+            text=text.replace(f'edited = {version-2}',f'edited = {version-1}')
+            c.change(entry,text,version)
+            result=complete(c,text,'return res',version,['result'],dict(cursorFreshBuilds=0))
+            expected_type='string' if imported and opened else 'int'
+            assert expected_type in result['items'][0]['detail'],result['items']
+            work=result['analysis']['lastBuildRawBodies']
+            nodes=result['analysis']['lastBuildMaterialization']['nodes']
+            assert work['retries']==0,work
+            if imported:
+                assert work['deferred']==0,work
+            else:
+                assert work['deferred']>=64 and nodes<cold//2,(work,nodes,cold)
+            done(('opened-' if opened else 'closed-')+('imported-overlay' if imported else 'unrelated-overlay')+'-while-editing',
+                 rawBodies=work,materializedNodes=nodes,coldMaterializedNodes=cold)
+        c.stop()
 
         text='func main(...) as int\n int result = 7\n int deepValue = 1'+' + 1'*550+'\n return res\nend\n'
         c=client();c.open(entry,text,1);complete(c,text,'return res',1,['result'],dict(cursorFullParses=1,cursorFreshBuilds=1));done('clone-depth-limit-preserves-valid-native-language-surface');c.stop()

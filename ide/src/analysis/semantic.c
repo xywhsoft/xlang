@@ -124,21 +124,6 @@ static xls_semantic_completion* createBody(xls_context* context,const char* entr
     r->path=xrtPathAbs(queryPath); r->query.path=r->path; r->query.offset=offset;
     r->inputOwner=xlsInputBatchRetain(batch);
     if(!r->path) goto invalid;
-    /* Bind only after the result owns the existing XRT canonical query path.
-     * Caller URI/context spelling is not a second source identity. Original
-     * later source/topology/context admission still runs before semantic reuse. */
-    xls_raw_scope* rawScope=xlsRawBodyScopeCurrent();
-    int indexedPrevious=0;
-    if(reuse==COMPLETION_REUSE && rawScope && rawScope->ready && previous && !strcmp(previous->path,r->path) &&
-       xlsFrontendContextsEqual(previous->context,context) && xlsSemanticCompletionValidate(previous)){
-        rawScope->baseline=previous->wordUnit ? previous->wordUnit->memo : previous->memo;
-        const char* indexedEntry=xlsFrontendSemIndexedCursorEntry(rawScope->baseline);
-        if(indexedEntry){
-            const xls_input_batch* prior=previous->wordUnit ? previous->wordUnit->batch : previous->inputOwner;
-            const char* configured=xlsInputBatchEntry(prior);
-            if(configured && !strcmp(configured,entry)){entry=indexedEntry;indexedPrevious=1;}
-        }
-    }
     if(batch) {
         int captured=xlsFrontendOverlayBorrow(&r->overlay,batch,cancelled,user);
         if(captured<0)goto cancel;
@@ -153,6 +138,22 @@ static xls_semantic_completion* createBody(xls_context* context,const char* entr
         if(!xl6SourceOverlaySet(&r->overlay,in->path,in->text+bom,in->size-bom)) goto invalid;
     }
     xlsFrontendInputUsageBind(&r->overlay,r->overlay.count);
+    xls_raw_scope* rawScope=xlsRawBodyScopeCurrent();
+    const xls_completion_word_unit* word=previous ? previous->wordUnit : NULL;
+    xls_sem_memo* memo=word ? word->memo : previous ? previous->memo : NULL;
+    const XL6_SourceOverlay* oldOverlay=word ? &word->overlay : previous ? &previous->overlay : NULL;
+    const xls_input_batch* oldBatch=word ? word->batch : previous ? previous->inputOwner : NULL;
+    int compatible=reuse!=COMPLETION_FRESH && memo && !strcmp(previous->path,r->path) &&
+        xlsFrontendContextsEqual(previous->context,context) &&
+        xlsInputTopologyOverlayCompatible(word ? word->topology : xlsSemanticCompletionTopology(previous),oldOverlay,&r->overlay);
+    int indexedPrevious=0;
+    /* Prove overlay membership before allowing the parser to omit any bodies. */
+    if(reuse==COMPLETION_REUSE && rawScope && rawScope->ready && compatible && xlsSemanticCompletionValidate(previous)){
+        rawScope->baseline=memo;
+        const char* indexedEntry=xlsFrontendSemIndexedCursorEntry(memo);
+        const char* configured=xlsInputBatchEntry(oldBatch);
+        if(indexedEntry && configured && !strcmp(configured,entry)){entry=indexedEntry;indexedPrevious=1;}
+    }
     const XL6_SourceOverlayItem *target=NULL,*entryInput=NULL;
     if(xlsFrontendOverlayLookup(&r->overlay,r->path,&target)!=1 ||
        xlsFrontendOverlayLookup(&r->overlay,entry,&entryInput)<0)goto invalid;
@@ -221,23 +222,17 @@ static xls_semantic_completion* createBody(xls_context* context,const char* entr
         xlsFrontendSemStorageBegin(&storage,xlsFrontendSemStorageBudget());
         xlsFrontendSemCallsBegin(&calls,xlsFrontendSemCallsBudget());
         if(reuse!=COMPLETION_FRESH) {
-            xls_sem_memo* memo=previous && previous->wordUnit ? previous->wordUnit->memo : previous ? previous->memo : NULL;
-            const XL6_SourceReport* oldReport=previous && previous->wordUnit ? &previous->wordUnit->report : previous ? &previous->report : NULL;
-            int topology=previous && previous->wordUnit ? xlsInputTopologyOverlayCompatible(previous->wordUnit->topology,&previous->wordUnit->overlay,&r->overlay) :
-                previous && xlsInputTopologyOverlayCompatible(xlsSemanticCompletionTopology(previous),&previous->overlay,&r->overlay);
-            int compatible=previous && memo && !strcmp(previous->path,r->path) &&
-                xlsFrontendContextsEqual(previous->context,context) && xlsSemanticCompletionValidate(previous) &&
-                topology;
+            /* The previous disk inputs may have changed while parsing and expanding imports. */
+            int validated=compatible && xlsSemanticCompletionValidate(previous);
+            const XL6_SourceReport* oldReport=validated ? (word ? &word->report : &previous->report) : NULL;
             xls_frontend_overlay_views oldInputs={0};
             if(seed.memo)oldInputs=seed.inputs;
-            else if(compatible) oldInputs=previous->wordUnit ?
-                (xls_frontend_overlay_views){&previous->wordUnit->overlay,previous->wordUnit->batch} :
-                (xls_frontend_overlay_views){&previous->overlay,previous->inputOwner};
+            else if(validated)oldInputs=(xls_frontend_overlay_views){oldOverlay,oldBatch};
             const xls_frontend_overlay_views inputs={&r->overlay,batch};
-            int captureIndex=seed.memo ? seed.captureIndex : indexedPrevious && compatible && deferredBodies;
+            int captureIndex=seed.memo ? seed.captureIndex : indexedPrevious && validated && deferredBodies;
             retry=xlsFrontendSemCheckCursorDeferred(r->parse.root,&r->parse.diags,module,&r->query,captureIndex,entry,&r->report,
-                seed.memo ? &seed.report : compatible ? oldReport : NULL,
-                seed.memo ? seed.memo : compatible ? memo : NULL,&r->memo,&r->semanticWork,&r->tail,&oldInputs,&inputs)<0;
+                seed.memo ? &seed.report : oldReport,
+                seed.memo ? seed.memo : validated ? memo : NULL,&r->memo,&r->semanticWork,&r->tail,&oldInputs,&inputs)<0;
         } else xl6SemCheckModuleWithQuery(r->parse.root,&r->parse.diags,module,0,&r->query);
         if(!retry && r->query.available && !r->query.error && stdlibCompletion.namespaceName)
             xlsFrontendStdlibCompleteConstants(&r->query,stdlibCompletion.namespaceName);

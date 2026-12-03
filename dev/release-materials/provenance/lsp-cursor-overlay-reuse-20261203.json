@@ -1,0 +1,482 @@
+{
+  "schema": 1,
+  "status": "component-and-paired-correctness-passed",
+  "baselineSource": "21a5a9631",
+  "serverVersion": "0.136",
+  "scope": "Cursor semantic reuse when an unconsulted overlay opens or closes in the same input update as an edit. Observed imports rebuild and refresh the completion type.",
+  "sourceSha256": {
+    "ide/src/analysis/completion_session.c": "a7f8b63bc2e64eb04e77c16063b75f584149506f0bb80a3d7096bf2e5cdf30fc",
+    "ide/src/analysis/semantic.c": "7bff8d1218766ab5a22c8708a4a37b45165389e59cfc3aba394f7177a42f6606",
+    "ide/tools/check_lsp_cursor_syntax.py": "4f1d27518bee467ef8e7c5406e8c4b689abecb96ab33e3b18d234ec5c88f160b"
+  },
+  "platforms": {
+    "win_x64": {
+      "serverSha256": "3814e71e0c2f3a2ed5a49b2987cd3c7a3eec9981757f09ae7110d8a8adc340f6",
+      "build": {
+        "path": "F:/CodexTestData/xlang-lsp-0206-cursor-overlay-reuse-20261203/windows-release-build/build-result.json",
+        "sha256": "3902379acf306d91cb1384dd1ffaa20cebc5eba37b9df4939b48f730fd2e4189",
+        "bytes": 2796545
+      },
+      "native": {
+        "analysis_completion_session_test": {
+          "path": "F:/CodexTestData/xlang-lsp-0206-cursor-overlay-reuse-20261203/windows-native-final/analysis_completion_session_test/result.json",
+          "sha256": "0386e303e4dfc05425e51f341d72b94770c1ebb61875e2b795f2efe8dfb2b8f6",
+          "bytes": 3198
+        },
+        "analysis_raw_native_test": {
+          "path": "F:/CodexTestData/xlang-lsp-0206-cursor-overlay-reuse-20261203/windows-native-final/analysis_raw_native_test/result.json",
+          "sha256": "beedc7fd20a51165860ce1dbf5343b05f6afe9d970f9dc3c09d62318bcb55cf0",
+          "bytes": 3174
+        },
+        "analysis_raw_signature_test": {
+          "path": "F:/CodexTestData/xlang-lsp-0206-cursor-overlay-reuse-20261203/windows-native-final/analysis_raw_signature_test/result.json",
+          "sha256": "1f53b242c5745452dfc2b10998c4bf9b0baae7afb645c643b0a360b7df8e5690",
+          "bytes": 3183
+        },
+        "analysis_semantic_test": {
+          "path": "F:/CodexTestData/xlang-lsp-0206-cursor-overlay-reuse-20261203/windows-native-final/analysis_semantic_test/result.json",
+          "sha256": "b86b2af5dcb823664d30b1c8e2194221593a3708ed842b6fbcf3510518d70d1b",
+          "bytes": 3168
+        }
+      },
+      "targetedProtocol": {
+        "path": "F:/CodexTestData/xlang-lsp-0206-cursor-overlay-reuse-20261203/windows-protocol-final/result.json",
+        "sha256": "eaa8b362986e39065c69a6b7866de8319ab9bc3bf1c0b645bb3e5ac76ae582a6",
+        "bytes": 5265
+      },
+      "targetedProtocolGroups": 18,
+      "cursorRegression": {
+        "path": "F:/CodexTestData/xlang-lsp-0206-cursor-overlay-reuse-20261203/windows-protocol-final/cursor_syntax/result.json",
+        "sha256": "4ba6d9349818678be9d6ba0c2b38814127de2465cf160073b7954b363775222b",
+        "bytes": 7678
+      },
+      "overlayChecks": {
+        "opened-unrelated-overlay-while-editing": {
+          "nodes": 634,
+          "coldNodes": 12273,
+          "raw": 64,
+          "restored": 64,
+          "retries": 0
+        },
+        "closed-unrelated-overlay-while-editing": {
+          "nodes": 634,
+          "coldNodes": 12273,
+          "raw": 64,
+          "restored": 64,
+          "retries": 0
+        },
+        "opened-imported-overlay-while-editing": {
+          "nodes": 12282,
+          "coldNodes": 12273,
+          "raw": 0,
+          "restored": 0,
+          "retries": 0
+        },
+        "closed-imported-overlay-while-editing": {
+          "nodes": 12282,
+          "coldNodes": 12273,
+          "raw": 0,
+          "restored": 0,
+          "retries": 0
+        }
+      },
+      "largeWorkspace": {
+        "result": {
+          "path": "F:/CodexTestData/xlang-lsp-0206-cursor-overlay-reuse-20261203/windows-workspace/result.json",
+          "sha256": "13b5b0ccad8bd57701c368d914354b8f0b01c89df7d2d8e7bec9fbc6ed9888a0",
+          "bytes": 547662
+        },
+        "sourceLines": 109256,
+        "roots": 17,
+        "closeCycles": 2,
+        "reclaimedPrivateBytes": 244371456
+      },
+      "localLatency": {
+        "result": {
+          "path": "F:/CodexTestData/xlang-lsp-0206-cursor-overlay-reuse-20261203/windows-wire-result.json",
+          "sha256": "24f4f4274dcc10617e986808d0dff40bc90fa74430f3bcc044920a7043882f49",
+          "bytes": 45729
+        },
+        "pairs": 4,
+        "helperFunctions": 128,
+        "stats": {
+          "baseline": {
+            "serverSha256": "9d56c2ff0a64d98b515443fda80abb07a1d2c20bba5a5d94a8b39c7a0dbfc52f",
+            "cases": {
+              "cold": {
+                "nodes": 24481,
+                "deferred": 0,
+                "retries": 0,
+                "latencyMs": [
+                  871.639,
+                  1131.3192,
+                  1069.5748,
+                  1306.525
+                ],
+                "medianMs": 1100.447
+              },
+              "opened-irrelevant-tab-with-edit": {
+                "nodes": 24490,
+                "deferred": 0,
+                "retries": 0,
+                "latencyMs": [
+                  709.1015,
+                  743.7724,
+                  773.9764,
+                  657.3292
+                ],
+                "medianMs": 726.437
+              },
+              "closed-irrelevant-tab-with-edit": {
+                "nodes": 24490,
+                "deferred": 0,
+                "retries": 0,
+                "latencyMs": [
+                  797.3671,
+                  668.2679,
+                  723.5159,
+                  769.1338
+                ],
+                "medianMs": 746.325
+              },
+              "opened-observed-dependency-with-edit": {
+                "nodes": 24481,
+                "deferred": 0,
+                "retries": 0,
+                "latencyMs": [
+                  772.2811,
+                  756.9929,
+                  694.8584,
+                  706.0134
+                ],
+                "medianMs": 731.503
+              },
+              "closed-observed-dependency-with-edit": {
+                "nodes": 24490,
+                "deferred": 0,
+                "retries": 0,
+                "latencyMs": [
+                  733.2711,
+                  699.8684,
+                  561.4621,
+                  661.6811
+                ],
+                "medianMs": 680.775
+              }
+            }
+          },
+          "candidate": {
+            "serverSha256": "3814e71e0c2f3a2ed5a49b2987cd3c7a3eec9981757f09ae7110d8a8adc340f6",
+            "cases": {
+              "cold": {
+                "nodes": 24481,
+                "deferred": 0,
+                "retries": 0,
+                "latencyMs": [
+                  1069.1476,
+                  1024.4598,
+                  838.5647,
+                  1102.832
+                ],
+                "medianMs": 1046.804
+              },
+              "opened-irrelevant-tab-with-edit": {
+                "nodes": 1194,
+                "deferred": 128,
+                "retries": 0,
+                "latencyMs": [
+                  247.8697,
+                  341.382,
+                  231.7032,
+                  264.7686
+                ],
+                "medianMs": 256.319
+              },
+              "closed-irrelevant-tab-with-edit": {
+                "nodes": 1194,
+                "deferred": 128,
+                "retries": 0,
+                "latencyMs": [
+                  171.3973,
+                  19.7911,
+                  210.2915,
+                  127.4683
+                ],
+                "medianMs": 149.433
+              },
+              "opened-observed-dependency-with-edit": {
+                "nodes": 24481,
+                "deferred": 0,
+                "retries": 0,
+                "latencyMs": [
+                  578.4005,
+                  726.8227,
+                  534.8264,
+                  866.3386
+                ],
+                "medianMs": 652.612
+              },
+              "closed-observed-dependency-with-edit": {
+                "nodes": 24490,
+                "deferred": 0,
+                "retries": 0,
+                "latencyMs": [
+                  873.4994,
+                  920.9984,
+                  363.5567,
+                  793.5877
+                ],
+                "medianMs": 833.544
+              }
+            }
+          }
+        }
+      },
+      "pairedGui": {
+        "path": "F:/CodexTestData/xlang-lsp-0206-cursor-overlay-reuse-20261203/windows-gui/result.json",
+        "sha256": "c5b993fff7f78a0e0770d1683af9f75dbc6a364304c3f4e79f6be36d854064f7",
+        "bytes": 231772
+      },
+      "pairedGuiChecks": 14,
+      "pairedProtocol": {
+        "path": "F:/CodexTestData/xlang-lsp-0206-cursor-overlay-reuse-20261203/windows-paired-protocol-f/result.json",
+        "sha256": "ddff3e2d265a9c8c7f8e483a5dc336b8e30ab50cd0a4a5729853831f830efa0c",
+        "bytes": 86164
+      },
+      "pairedProtocolGroups": 51,
+      "pairedRuntime": {
+        "path": "F:/CodexTestData/xlang-lsp-0206-cursor-overlay-reuse-20261203/windows-gui/runtime",
+        "reason": "Insufficient space for the full paired run beside the installed D: runtime. The GUI and protocol runs used the matched F: candidate while the harness pinned installed engine hashes."
+      }
+    },
+    "linux_x64": {
+      "serverSha256": "c53b9b8867628b1ac216f5799d1e984b3d25880d758c48952595973433d05428",
+      "build": {
+        "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0206-cursor-overlay-reuse/linux-release-build/build-result.json",
+        "sha256": "90e7dcc2261f38acdefeb81fc9c2e3625dd8d06c92339aed81492ca15dd32447",
+        "bytes": 2361376
+      },
+      "native": {
+        "analysis_completion_session_test": {
+          "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0206-cursor-overlay-reuse/linux-native-final/analysis_completion_session_test/result.json",
+          "sha256": "4ad546f868673c6288ebe767e41f5cbd0401934722d9bb0f4ee37162600f31ae",
+          "bytes": 2619
+        },
+        "analysis_raw_native_test": {
+          "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0206-cursor-overlay-reuse/linux-native-final/analysis_raw_native_test/result.json",
+          "sha256": "972534416e915bb1f75033e6b9401ad3e9bf8665c1b9c53c71c3b68e2aca7879",
+          "bytes": 2595
+        },
+        "analysis_raw_signature_test": {
+          "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0206-cursor-overlay-reuse/linux-native-final/analysis_raw_signature_test/result.json",
+          "sha256": "44d38b3f2a3067350c593d831b03f87c83dd201aee52ea869f1170a2501f8a8e",
+          "bytes": 2604
+        },
+        "analysis_semantic_test": {
+          "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0206-cursor-overlay-reuse/linux-native-final/analysis_semantic_test/result.json",
+          "sha256": "22fe508c83de06f173f746e0436e4a1c4d2d5181b7f381d09ee07f5547ca60ca",
+          "bytes": 2589
+        }
+      },
+      "targetedProtocol": {
+        "path": "F:/CodexTestData/xlang-lsp-0206-cursor-overlay-reuse-20261203/linux-protocol-final/result.json",
+        "sha256": "01e733e6e4fad52e2bbbb267f38f296383e250590c55ff41d6df15b6b55cd0a6",
+        "bytes": 5019
+      },
+      "targetedProtocolGroups": 18,
+      "cursorRegression": {
+        "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0206-cursor-overlay-reuse/protocol-final/cursor_syntax/result.json",
+        "sha256": "4130dd0205a6f5d76f860db1d608e03fa33b23a2b43af5032b7076efee33e72a",
+        "bytes": 7382
+      },
+      "overlayChecks": {
+        "opened-unrelated-overlay-while-editing": {
+          "nodes": 634,
+          "coldNodes": 12273,
+          "raw": 64,
+          "restored": 64,
+          "retries": 0
+        },
+        "closed-unrelated-overlay-while-editing": {
+          "nodes": 634,
+          "coldNodes": 12273,
+          "raw": 64,
+          "restored": 64,
+          "retries": 0
+        },
+        "opened-imported-overlay-while-editing": {
+          "nodes": 12282,
+          "coldNodes": 12273,
+          "raw": 0,
+          "restored": 0,
+          "retries": 0
+        },
+        "closed-imported-overlay-while-editing": {
+          "nodes": 12282,
+          "coldNodes": 12273,
+          "raw": 0,
+          "restored": 0,
+          "retries": 0
+        }
+      },
+      "largeWorkspace": {
+        "result": {
+          "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0206-cursor-overlay-reuse/linux-workspace/result.json",
+          "sha256": "048ea1e039a44f61ae2ce128ac1ee02807b8945ec6f0f6cb8e8e036517876c6f",
+          "bytes": 462771
+        },
+        "sourceLines": 109256,
+        "roots": 17,
+        "closeCycles": 2,
+        "reclaimedPrivateBytes": 344694784
+      },
+      "localLatency": {
+        "result": {
+          "path": "F:/CodexTestData/xlang-lsp-0206-cursor-overlay-reuse-20261203/linux-wire-result.json",
+          "sha256": "baf9c25353fbba75fa7cf7fa01cf885b2fe8c3f52dfde926eb7be81eac7f2de0",
+          "bytes": 44158
+        },
+        "pairs": 4,
+        "helperFunctions": 128,
+        "stats": {
+          "baseline": {
+            "serverSha256": "c93f9c73bf7d135659379363adaa62d80f8f1390a47fa14793a3b3547069a75e",
+            "cases": {
+              "cold": {
+                "nodes": 24481,
+                "deferred": 0,
+                "retries": 0,
+                "latencyMs": [
+                  531.036605,
+                  843.370201,
+                  291.179402,
+                  278.026401
+                ],
+                "medianMs": 411.108
+              },
+              "opened-irrelevant-tab-with-edit": {
+                "nodes": 24490,
+                "deferred": 0,
+                "retries": 0,
+                "latencyMs": [
+                  432.073804,
+                  515.951501,
+                  163.289401,
+                  146.0361
+                ],
+                "medianMs": 297.682
+              },
+              "closed-irrelevant-tab-with-edit": {
+                "nodes": 24490,
+                "deferred": 0,
+                "retries": 0,
+                "latencyMs": [
+                  356.564504,
+                  354.464801,
+                  203.784102,
+                  252.974101
+                ],
+                "medianMs": 303.719
+              },
+              "opened-observed-dependency-with-edit": {
+                "nodes": 24490,
+                "deferred": 0,
+                "retries": 0,
+                "latencyMs": [
+                  386.495104,
+                  375.1521,
+                  220.915301,
+                  221.8719
+                ],
+                "medianMs": 298.512
+              },
+              "closed-observed-dependency-with-edit": {
+                "nodes": 24490,
+                "deferred": 0,
+                "retries": 0,
+                "latencyMs": [
+                  369.611104,
+                  344.714701,
+                  158.351102,
+                  198.0273
+                ],
+                "medianMs": 271.371
+              }
+            }
+          },
+          "candidate": {
+            "serverSha256": "c53b9b8867628b1ac216f5799d1e984b3d25880d758c48952595973433d05428",
+            "cases": {
+              "cold": {
+                "nodes": 24481,
+                "deferred": 0,
+                "retries": 0,
+                "latencyMs": [
+                  2376.829318,
+                  450.851502,
+                  491.769889,
+                  288.85962
+                ],
+                "medianMs": 471.311
+              },
+              "opened-irrelevant-tab-with-edit": {
+                "nodes": 1194,
+                "deferred": 128,
+                "retries": 0,
+                "latencyMs": [
+                  237.944501,
+                  41.1294,
+                  35.032199,
+                  31.390691
+                ],
+                "medianMs": 38.081
+              },
+              "closed-irrelevant-tab-with-edit": {
+                "nodes": 1194,
+                "deferred": 128,
+                "retries": 0,
+                "latencyMs": [
+                  17.1313,
+                  33.3188,
+                  26.821999,
+                  12.750397
+                ],
+                "medianMs": 21.977
+              },
+              "opened-observed-dependency-with-edit": {
+                "nodes": 24490,
+                "deferred": 0,
+                "retries": 0,
+                "latencyMs": [
+                  2208.113316,
+                  318.486501,
+                  209.476695,
+                  302.240617
+                ],
+                "medianMs": 310.364
+              },
+              "closed-observed-dependency-with-edit": {
+                "nodes": 24490,
+                "deferred": 0,
+                "retries": 0,
+                "latencyMs": [
+                  1027.604508,
+                  361.615702,
+                  224.424895,
+                  351.300003
+                ],
+                "medianMs": 356.458
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "releaseStatus": "The installed runtime was preserved. The targeted timings are not the formal Windows release performance matrix.",
+  "initialReproduction": {
+    "path": "E:/codex-test-materials/xlang-lsp-0206-cursor-overlay-reuse-20261203/windows-baseline/result.json",
+    "sha256": "9776a857bb64e54f3a8406f25a16ec71ad4245142528b8bdad1f3506e2563f96",
+    "bytes": 4132
+  }
+}
