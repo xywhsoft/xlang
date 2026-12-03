@@ -1,0 +1,36 @@
+// 用测量回调确定自定义提示大小
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/tooltips/08_measure_the_bounds_of_a_custom_tip.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）和离屏图形后端，执行一帧。
+// 预期逐行输出 true、48 26。
+// 练习 测量时返回宽度 60，打开后的矩形也读出宽度 60。
+
+import xui
+from "./fixture.xl" import TipLesson
+import xge
+from "./graphics_fixture.xl" import TipFrame
+
+TipFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto button = ui.buttonNative()
+    TipLesson.attach(root, button)
+    auto placement = xui.tooltipPlacementDefault()
+    placement.fDelay = 0
+    bool measured = false
+    button.setCustomTooltip(placement,
+        func(xui.CallbackContext context, xui.CallbackWidget owner) as xui.Vec2
+            measured = true
+            auto size = xui.Vec2()
+            size.fX = 48
+            size.fY = 26
+            return size
+        end,
+        func(xui.CallbackContext context, xui.CallbackWidget owner, xui.CallbackDrawContext draw, xui.Rect area) as c_int
+            return xui.XUI_OK
+        end)
+    assert ui.layout() == xui.XUI_OK
+    TipLesson.hover(ui)
+    assert ui.update(0) == xui.XUI_OK
+    assert ui.widgetTooltipIsOpen() != 0
+    auto bounds = ui.widgetTooltipGetRect()
+    println(measured)
+    println(int(bounds.fW), int(bounds.fH))
+end)

@@ -1,0 +1,29 @@
+// 观察指针离开后提示关闭
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/tooltips/07_close_a_tip_when_the_pointer_leaves.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）和离屏图形后端，执行一帧。
+// 预期逐行输出 true、false。
+// 练习 保持指针位置，第二行仍为 true。
+
+import xui
+from "./fixture.xl" import TipLesson
+import xge
+from "./graphics_fixture.xl" import TipFrame
+
+TipFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto button = ui.buttonNative()
+    TipLesson.attach(root, button)
+    auto placement = xui.tooltipPlacementDefault()
+    placement.fDelay = 0
+    button.setTooltipText("打开帮助", placement)
+    assert ui.layout() == xui.XUI_OK
+    TipLesson.hover(ui)
+    assert ui.update(0) == xui.XUI_OK
+    println(ui.widgetTooltipIsOpen() != 0)
+    bool leave = true
+    if leave then
+        assert ui.inputPointerLeave() == xui.XUI_OK
+        assert ui.dispatchPendingEvents() == xui.XUI_OK
+    end
+    assert ui.update(0) == xui.XUI_OK
+    println(ui.widgetTooltipIsOpen() != 0)
+end)

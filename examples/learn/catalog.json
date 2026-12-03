@@ -8631,6 +8631,188 @@
         "graphics": "desktop"
       },
       {
+        "path": "extlibs/xui/tooltips/01_set_a_static_tooltip.xl",
+        "title": "给控件配置一条静态提示",
+        "stdout": "true\n保存当前草稿\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/tooltips/02_set_an_anchor_and_read_its_offsets.xl",
+        "title": "指定提示的锚点和位置偏移",
+        "stdout": "true\n8 3\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/tooltips/03_clear_one_controls_tooltip.xl",
+        "title": "清除一个控件的提示",
+        "stdout": "true\ntrue\n导出报表\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/tooltips/04_activate_a_local_hyperlink.xl",
+        "title": "通过可访问性动作触发链接的本地回调",
+        "stdout": "1\n已展开详情\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/tooltips/05_choose_underline_states_for_a_link.xl",
+        "title": "按链接状态设置下划线",
+        "stdout": "false\ntrue\ntrue\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/tooltips/06_advance_hover_time_to_open_a_tip.xl",
+        "title": "用更新步长观察悬停延迟",
+        "stdout": "false\ntrue\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen"
+      },
+      {
+        "path": "extlibs/xui/tooltips/07_close_a_tip_when_the_pointer_leaves.xl",
+        "title": "观察指针离开后提示关闭",
+        "stdout": "true\nfalse\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen"
+      },
+      {
+        "path": "extlibs/xui/tooltips/08_measure_the_bounds_of_a_custom_tip.xl",
+        "title": "用测量回调确定自定义提示大小",
+        "stdout": "true\n48 26\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen"
+      },
+      {
+        "path": "extlibs/xui/tooltips/09_anchor_a_tip_to_a_specific_rectangle.xl",
+        "title": "将提示定位到视口中的指定矩形",
+        "stdout": "56 42\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen"
+      },
+      {
+        "path": "extlibs/xui/tooltips/10_refresh_a_tip_from_current_control_state.xl",
+        "title": "悬停期间按当前控件状态更新提示",
+        "stdout": "等待保存\n已保存\ntrue\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen"
+      },
+      {
+        "path": "extlibs/xui/tooltips/11_hide_a_tip_by_leaving_the_reply_empty.xl",
+        "title": "用空回复隐藏动态提示",
+        "stdout": "true\nfalse\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen"
+      },
+      {
+        "path": "extlibs/xui/tooltips/12_paint_a_swatch_inside_a_tooltip.xl",
+        "title": "在提示绘制回调中画色块并读取像素",
+        "stdout": "true\n2a86b9ff\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen"
+      },
+      {
         "path": "extlibs/xui/line-input/01_give_an_empty_input_a_hint.xl",
         "title": "分开设置输入提示和正文",
         "stdout": "先输入城市\ntrue\n杭州\n",

@@ -1,0 +1,75 @@
+{
+  "schema": "xlang-curriculum-acceptance-summary-1",
+  "originalSchema": 1,
+  "curriculum": "examples/learn",
+  "date": "2026-12-03",
+  "batch": 120,
+  "previousReceipt": "dev/release-materials/provenance/example-curriculum-batch-119-20261203.json",
+  "externalPublishPerformed": false,
+  "qualifiedLessonsRetainedFromPreviousReceipt": {
+    "win_x64": 1532,
+    "linux_x64": 1102
+  },
+  "newLessonsRetested": {
+    "win_x64": 12,
+    "linux_x64": 12
+  },
+  "newWindowsLessons": [],
+  "newPortableLessons": [
+    "extlibs/xui/tooltips/01_set_a_static_tooltip.xl",
+    "extlibs/xui/tooltips/02_set_an_anchor_and_read_its_offsets.xl",
+    "extlibs/xui/tooltips/03_clear_one_controls_tooltip.xl",
+    "extlibs/xui/tooltips/04_activate_a_local_hyperlink.xl",
+    "extlibs/xui/tooltips/05_choose_underline_states_for_a_link.xl",
+    "extlibs/xui/tooltips/06_advance_hover_time_to_open_a_tip.xl",
+    "extlibs/xui/tooltips/07_close_a_tip_when_the_pointer_leaves.xl",
+    "extlibs/xui/tooltips/08_measure_the_bounds_of_a_custom_tip.xl",
+    "extlibs/xui/tooltips/09_anchor_a_tip_to_a_specific_rectangle.xl",
+    "extlibs/xui/tooltips/10_refresh_a_tip_from_current_control_state.xl",
+    "extlibs/xui/tooltips/11_hide_a_tip_by_leaving_the_reply_empty.xl",
+    "extlibs/xui/tooltips/12_paint_a_swatch_inside_a_tooltip.xl"
+  ],
+  "newLinuxLessons": [],
+  "linuxRegressionLessons": [],
+  "runnerSourceSha256": "10fe8d5f61c0d8cbe2c45b47d241e865b73b94ca3014577b33c8d61970baec39",
+  "inventorySourceSha256": "93c7db6313929a9fdd48b4c90df998006932a8935e54950db61942d7f7dfa137",
+  "exerciseResults": {
+    "win_x64": {
+      "exercises": 12,
+      "check": {
+        "passed": 12,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 12,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 12,
+        "failed": 0
+      }
+    },
+    "linux_x64": {
+      "exercises": 12,
+      "check": {
+        "passed": 12,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 12,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 12,
+        "failed": 0
+      }
+    }
+  },
+  "originalReport": {
+    "path": "dev/release-materials/provenance/example-curriculum-batch-120-20261203.json",
+    "gitBlob": "024198e46bf7d37fbec2de7de28a148b73fdaa09",
+    "bytes": 1486001,
+    "sha256": "4ff222da4f960af6945a933729765fc7b9a9c06ddc98ca0c2037ce1919d8fa2d",
+    "materialsIndex": "dev/release-materials/curriculum-acceptance-materials-index.json"
+  }
+}

@@ -1,0 +1,21 @@
+// 清除一个控件的提示
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/tooltips/03_clear_one_controls_tooltip.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true、true、导出报表。
+// 练习 改为清除导出按钮的提示，前两行变为 false，第三行显示（无）。
+
+import xui
+from "./fixture.xl" import TipLesson
+
+TipLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto save = ui.buttonNative()
+    auto exportButton = ui.buttonNative()
+    assert save.setTooltipText("保存草稿") == xui.XUI_OK
+    assert exportButton.setTooltipText("导出报表") == xui.XUI_OK
+    assert save.clearTooltip() == xui.XUI_OK
+    auto saveKind, saveText, savePlacement = save.tooltipInfo()
+    auto exportKind, exportText, exportPlacement = exportButton.tooltipInfo()
+    println(saveKind == xui.XUI_TOOLTIP_NONE)
+    println(saveText == null)
+    println(exportText ?? "（无）")
+end)

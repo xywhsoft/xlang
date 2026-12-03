@@ -1,0 +1,44 @@
+import xui
+from xui import Context, Proxy, Widget
+
+export typedef TipBody = func(Context, Widget, Proxy)
+
+export class TipLesson
+    static func rect(int x, int y, int width, int height) as xui.Rect
+        xui.Rect bounds
+        bounds.fX = c_int(x)
+        bounds.fY = c_int(y)
+        bounds.fW = c_int(width)
+        bounds.fH = c_int(height)
+        return bounds
+    end
+
+    static func attach(Widget root, Widget control)
+        assert control.setRect(TipLesson.rect(24, 30, 90, 32)) == xui.XUI_OK
+        assert root.addChild(control) == xui.XUI_OK
+    end
+
+    static func hover(Context ui)
+        assert ui.inputPointerMove(32, 38, 0) == xui.XUI_OK
+        assert ui.dispatchPendingEvents() == xui.XUI_OK
+    end
+
+    static func run(TipBody body)
+        auto proxy = xui.createProxy()
+        try
+            auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+            try
+                auto root = ui.widget()
+                root.setFlowMode(xui.XUI_FLOW_ABSOLUTE)
+                assert root.setRect(TipLesson.rect(0, 0, 240, 120)) == xui.XUI_OK
+                assert ui.setRootWidget(root) == xui.XUI_OK
+                ui.setViewportSize(240, 120)
+                body(ui, root, proxy)
+            finally
+                ui.close()
+            end
+        finally
+            proxy.close()
+        end
+    end
+end

@@ -654,6 +654,8 @@ xvfb-run -a -s '-screen 0 800x600x24' env LIBGL_ALWAYS_SOFTWARE=1 python3 -X utf
 
 [XUI 单行输入、装饰与标签](xui/line-input/README.md)从提示和清空按钮开始，再练习绘制装饰、焦点、快捷键和标签提交。
 
+[XUI 工具提示与本地链接](xui/tooltips/README.md)练习静态提示、悬停延迟、动态解析、自绘，以及通过可访问性动作激活链接。
+
 [XUI 控件状态](xui/control-states/README.md)从复选、滑块、列表和表格走到库存格与属性表。[导航](xui/control-states/README.md#导航和页容器)涵盖分页、标签、轮播和级联选择，[可访问节点](xui/control-states/README.md#可访问名称动作和通知)涵盖角色、动作及状态通知。
 
 [XUI 流程图与工作流](xui/flow-workflow/README.md)从节点、端口和连线走到撤销、画布命中、动态端口与诊断。

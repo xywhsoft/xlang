@@ -1,0 +1,20 @@
+// 指定提示的锚点和位置偏移
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/tooltips/02_set_an_anchor_and_read_its_offsets.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true、8 3。
+// 练习 把横向偏移改为 14，第二行变为 14 3。
+
+import xui
+from "./fixture.xl" import TipLesson
+
+TipLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto button = ui.buttonNative()
+    auto placement = xui.tooltipPlacementDefault()
+    placement.iAnchor = xui.XUI_TOOLTIP_ANCHOR_WIDGET_RIGHT
+    placement.fOffsetX = 8
+    placement.fOffsetY = 3
+    button.setTooltipText("查看版本", placement)
+    auto kind, text, saved = button.tooltipInfo()
+    println(saved.iAnchor == xui.XUI_TOOLTIP_ANCHOR_WIDGET_RIGHT)
+    println(int(saved.fOffsetX), int(saved.fOffsetY))
+end)

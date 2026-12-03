@@ -76,6 +76,15 @@
 | `input_events.xl` | [将文字送给焦点控件](line-input/09_deliver_text_to_the_focused_input.xl)、[复用插入命令](line-input/12_reuse_one_insert_command_from_two_paths.xl) | 原版通过按钮和快捷键执行同一个心形字符插入命令。 |
 | `taginput.xl` | [初始化并读回标签](line-input/13_initialize_and_read_named_tags.xl)、[把草稿提交为标签](line-input/14_turn_a_tag_draft_into_a_committed_tag.xl)、[删除标签并接收通知](line-input/15_remove_a_tag_and_observe_the_new_count.xl) | 原版窗口里可按回车提交草稿，或点击标签上的关闭按钮。 |
 
+## 工具提示与本地链接
+
+| 原版脚本 | 逐课入口 | 深入练习 |
+| --- | --- | --- |
+| `widget_tooltip.xl` | [设置静态提示](tooltips/01_set_a_static_tooltip.xl)、[设置锚点和偏移](tooltips/02_set_an_anchor_and_read_its_offsets.xl)、[核对悬停延迟](tooltips/06_advance_hover_time_to_open_a_tip.xl) | 把光标放到原版按钮上，原版会在按钮右侧显示提示。 |
+| `custom_tooltip.xl` | [测量自定义提示](tooltips/08_measure_the_bounds_of_a_custom_tip.xl)、[绘制并采样色块](tooltips/12_paint_a_swatch_inside_a_tooltip.xl) | 原版在自定义提示内画一个带内边距的色块。 |
+| `dynamic_tooltip.xl` | [按当前控件状态刷新](tooltips/10_refresh_a_tip_from_current_control_state.xl)、[用空回复隐藏提示](tooltips/11_hide_a_tip_by_leaving_the_reply_empty.xl) | 在原版里点击并重新悬停，提示会显示保存后的按钮状态。 |
+| `hyperlink.xl` | [用可访问性动作激活本地链接](tooltips/04_activate_a_local_hyperlink.xl)、[按状态设置下划线](tooltips/05_choose_underline_states_for_a_link.xl) | 在原版窗口里点击链接，回调会改写链接本身的文字。 |
+
 ## 选择、导航与可访问性
 
 | 原版脚本 | 逐课入口 | 深入练习 |

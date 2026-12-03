@@ -1,0 +1,23 @@
+// 通过可访问性动作触发链接的本地回调
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/tooltips/04_activate_a_local_hyperlink.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 1、已展开详情。
+// 练习 改写回调更新的文案，第二行变为 已展开帮助。
+
+import xui
+from "./fixture.xl" import TipLesson
+
+TipLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto link = ui.hyperlinkNative()
+    TipLesson.attach(root, link)
+    link.setText("打开详情")
+    link.setClick(func(xui.Widget sender)
+        link.setText("已展开详情")
+    end)
+    auto id, parentId, role, state, name, value, description, bounds, start, finish, level, row, column, rowCount, columnCount, actions, extent = link.getAccessibleNode()
+    assert role == xui.XUI_ACCESSIBLE_ROLE_LINK
+    // 通过节点编号执行链接的默认激活动作。
+    link.performAccessibleAction(id, xui.XUI_ACCESSIBLE_ACTION_ACTIVATE)
+    println(int(link.getClickCount()))
+    println(link.getText() ?? "")
+end)

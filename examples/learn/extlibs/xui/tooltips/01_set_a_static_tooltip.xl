@@ -1,0 +1,16 @@
+// 给控件配置一条静态提示
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/tooltips/01_set_a_static_tooltip.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true、保存当前草稿。
+// 练习 改写提示文案，第二行随之改变。
+
+import xui
+from "./fixture.xl" import TipLesson
+
+TipLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto button = ui.buttonNative()
+    assert button.setTooltipText("保存当前草稿") == xui.XUI_OK
+    auto kind, text, placement = button.tooltipInfo()
+    println(kind == xui.XUI_TOOLTIP_TEXT)
+    println(text ?? "")
+end)

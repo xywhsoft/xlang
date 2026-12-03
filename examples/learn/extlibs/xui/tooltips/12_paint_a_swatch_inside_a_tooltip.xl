@@ -1,0 +1,51 @@
+// 在提示绘制回调中画色块并读取像素
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/tooltips/12_paint_a_swatch_inside_a_tooltip.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）和离屏图形后端，执行一帧。
+// 预期逐行输出 true、2a86b9ff。
+// 练习 换成 0x279E67FF，采样读出的像素也变为 279e67ff。
+
+import xui
+from "./fixture.xl" import TipLesson
+import xge
+from "./graphics_fixture.xl" import TipFrame
+
+TipFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto button = ui.buttonNative()
+    TipLesson.attach(root, button)
+    auto placement = xui.tooltipPlacementDefault()
+    placement.fDelay = 0
+    bool painted = false
+    button.setCustomTooltip(placement,
+        func(xui.CallbackContext context, xui.CallbackWidget owner) as xui.Vec2
+            auto size = xui.Vec2()
+            size.fX = 48
+            size.fY = 26
+            return size
+        end,
+        func(xui.CallbackContext context, xui.CallbackWidget owner, xui.CallbackDrawContext draw, xui.Rect area) as c_int
+            proxy.fillRect(draw, area, c_uint(0x2A86B9FF))
+            painted = true
+            return xui.XUI_OK
+        end)
+    assert ui.layout() == xui.XUI_OK
+    TipLesson.hover(ui)
+    assert ui.update(0) == xui.XUI_OK
+    assert ui.widgetTooltipIsOpen() != 0
+    auto bounds = ui.widgetTooltipGetRect()
+    int x = int(bounds.fX + bounds.fW / 2)
+    int y = int(bounds.fY + bounds.fH / 2)
+    auto target = proxy.createSurfaceRGBA(240, 120, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+    try
+        proxy.clearSurface(target, c_uint(0x000000FF))
+        assert ui.invalidateAll() == xui.XUI_OK
+        ui.render(target)
+        assert xge.flush() == xge.XGE_OK
+        auto rgba = Buffer()
+        assert rgba.resize(240 * 120 * 4)
+        proxy.readSurfaceRGBA(target, rgba)
+        println(painted)
+        println(string.slice(codec.hexEncode(rgba.toBytes()), (y * 240 + x) * 8, 8))
+    finally
+        target.close()
+    end
+end)

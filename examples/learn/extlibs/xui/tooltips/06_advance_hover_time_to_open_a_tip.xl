@@ -1,0 +1,25 @@
+// 用更新步长观察悬停延迟
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/tooltips/06_advance_hover_time_to_open_a_tip.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）和离屏图形后端，执行一帧。
+// 预期逐行输出 false、true。
+// 练习 把延迟改为半秒，两次更新过后提示仍未打开。
+
+import xui
+from "./fixture.xl" import TipLesson
+import xge
+from "./graphics_fixture.xl" import TipFrame
+
+TipFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto button = ui.buttonNative()
+    TipLesson.attach(root, button)
+    auto placement = xui.tooltipPlacementDefault()
+    placement.fDelay = c_float(0.25)
+    button.setTooltipText("查看详情", placement)
+    assert ui.layout() == xui.XUI_OK
+    TipLesson.hover(ui)
+    // 用两次固定步长推进时钟，便于观察延迟前后的状态。
+    assert ui.update(c_float(0.125)) == xui.XUI_OK
+    println(ui.widgetTooltipIsOpen() != 0)
+    assert ui.update(c_float(0.125)) == xui.XUI_OK
+    println(ui.widgetTooltipIsOpen() != 0)
+end)

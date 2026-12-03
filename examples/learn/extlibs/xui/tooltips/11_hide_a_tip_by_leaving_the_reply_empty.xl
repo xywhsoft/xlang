@@ -1,0 +1,31 @@
+// 用空回复隐藏动态提示
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/tooltips/11_hide_a_tip_by_leaving_the_reply_empty.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）和离屏图形后端，执行一帧。
+// 预期逐行输出 true、false。
+// 练习 允许后续解析继续填写回复，提示保持打开。
+
+import xui
+from "./fixture.xl" import TipLesson
+import xge
+from "./graphics_fixture.xl" import TipFrame
+
+TipFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto button = ui.buttonNative()
+    TipLesson.attach(root, button)
+    auto placement = xui.tooltipPlacementDefault()
+    placement.fDelay = 0
+    button.setText("显示帮助")
+    button.setTooltipResolver(func(xui.CallbackContext context, xui.CallbackWidget owner, xui.TooltipReply reply) as c_int
+        if (button.getText() ?? "") == "显示帮助" then
+            reply.setText("有可用的帮助", placement)
+        end
+        return xui.XUI_OK
+    end)
+    assert ui.layout() == xui.XUI_OK
+    TipLesson.hover(ui)
+    assert ui.update(0) == xui.XUI_OK
+    println(ui.widgetTooltipIsOpen() != 0)
+    button.setText("隐藏帮助")
+    assert ui.update(0) == xui.XUI_OK
+    println(ui.widgetTooltipIsOpen() != 0)
+end)

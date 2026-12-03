@@ -1,0 +1,18 @@
+// 按链接状态设置下划线
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/tooltips/05_choose_underline_states_for_a_link.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 false、true、true。
+// 练习 同时启用普通状态下的下划线，三行都变为 true。
+
+import xui
+from "./fixture.xl" import TipLesson
+
+TipLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto link = ui.hyperlinkNative()
+    link.setText("查看详情")
+    // 三个值依次对应普通、悬停和按下状态。
+    link.setUnderline(0, 1, 1)
+    println(link.getUnderline() != 0)
+    println(link.getHoverUnderline() != 0)
+    println(link.getActiveUnderline() != 0)
+end)

@@ -1,0 +1,29 @@
+// 将提示定位到视口中的指定矩形
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/tooltips/09_anchor_a_tip_to_a_specific_rectangle.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）和离屏图形后端，执行一帧。
+// 预期逐行输出 56 42。
+// 练习 将锚点矩形向右移动 10，提示的横坐标也增加 10。
+
+import xui
+from "./fixture.xl" import TipLesson
+import xge
+from "./graphics_fixture.xl" import TipFrame
+
+TipFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto button = ui.buttonNative()
+    TipLesson.attach(root, button)
+    auto placement = xui.tooltipPlacementDefault()
+    placement.fDelay = 0
+    placement.iAnchor = xui.XUI_TOOLTIP_ANCHOR_WIDGET_RIGHT
+    placement.bCustomAnchorRect = 1
+    placement.tAnchorRect = TipLesson.rect(30, 40, 18, 12)
+    placement.fOffsetX = 8
+    placement.fOffsetY = 2
+    button.setTooltipText("帮助", placement)
+    assert ui.layout() == xui.XUI_OK
+    TipLesson.hover(ui)
+    assert ui.update(0) == xui.XUI_OK
+    assert ui.widgetTooltipIsOpen() != 0
+    auto bounds = ui.widgetTooltipGetRect()
+    println(int(bounds.fX), int(bounds.fY))
+end)
