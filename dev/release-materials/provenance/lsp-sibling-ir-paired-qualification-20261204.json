@@ -1,0 +1,165 @@
+{
+  "schema": 1,
+  "status": "performance-pending",
+  "implementation": "e375ffed7",
+  "server": "0.136",
+  "candidate": {
+    "xlang_ide.exe": "e40b459691f29047794fd91266caa7de1538120c4c4594d529d7d06d3a5cc475",
+    "xlang_ide_xge.dll": "150246a24a5eb9362bd49d7244be9199d9dd4c13dd04fe2bf535db2d4a9522e0",
+    "xlang-ls.exe": "6b5655829d65dd5e118311ac97cffdf818d342d228765efeff8dfacdd58a8b30",
+    "gui-candidate-build-inputs.json": "e470fc1308eb2b4d322c7466e981697fc75cb2f4550b96a31a7420555dca0c5e"
+  },
+  "baseline": {
+    "xl.exe": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d",
+    "xl.dll": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341",
+    "xlc.dll": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218",
+    "xge.dll": "127db42612e8a27c8b1f7f74e4653c25f09140f8baac38d16fc564eb74892ef3",
+    "xlang_ide_xge.dll": "150246a24a5eb9362bd49d7244be9199d9dd4c13dd04fe2bf535db2d4a9522e0",
+    "xlang_ide.exe": "e40b459691f29047794fd91266caa7de1538120c4c4594d529d7d06d3a5cc475",
+    "xlang-ls.exe": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d"
+  },
+  "windows": {
+    "manifest": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0223-pair-new-release-ide-20261204\\pair-input.json",
+      "sha256": "13c125ef949a8cb61df8473d517e1b1fe9082602c72cc2b5e76e6fbbed45b38b",
+      "bytes": 1273
+    },
+    "relink": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0223-pair-new-release-ide-20261204\\relink-receipt.json",
+      "sha256": "6916f56ce7d13104b7143fa55760f0f9b8d0a15b5b2d9abbda325367ed4163c1",
+      "bytes": 159813
+    },
+    "gui": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0223-pair-new-release-ide-20261204\\gui\\result.json",
+      "sha256": "135817eb6c74db02fa293b7dd46f9faf88b287c239b892f5ea4b243e7bcf5016",
+      "bytes": 312686,
+      "checks": 17
+    },
+    "protocol": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0223-pair-new-release-ide-20261204\\protocol\\result.json",
+      "sha256": "50ad685a1d3699e50d59effa504e73026798d5c271a0927a3a2456d8c07d2281",
+      "bytes": 93120,
+      "groups": 52
+    },
+    "workspace": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0223-pair-new-release-ide-20261204\\workspace-control\\workspace\\result.json",
+      "sha256": "ec2ff75de1b98e8b888c7bf5467e04f791f3f64c5c45eada5da0094c3a944e7a",
+      "bytes": 716009
+    },
+    "targeted": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0222-pair-current-ide-20261204\\declaration-targeted\\benchmark\\result.json",
+      "sha256": "5b475c21845b35ae00645bd50dead21d73c620fde5251a7a749b7e2d5bba1d69",
+      "bytes": 1295540,
+      "receipt": {
+        "path": "F:\\CodexTestData\\xlang-lsp-0222-pair-current-ide-20261204\\declaration-targeted\\receipt.json",
+        "sha256": "7c6ee20aaf59726f2ae6307ef0e4d93259980576f3e99a9528c5fcc70c5c988b",
+        "bytes": 1491
+      },
+      "gates": [
+        {
+          "name": "512-imported-declaration/cold/wireP50",
+          "actual": 2504.4543,
+          "limit": 3246.0769950000004,
+          "passed": true,
+          "baseline": 3091.5019,
+          "ratio": 1.05
+        },
+        {
+          "name": "512-imported-declaration/first/wireP50",
+          "actual": 990.5895,
+          "limit": 1503.23502,
+          "passed": true,
+          "baseline": 1431.6524,
+          "ratio": 1.05
+        },
+        {
+          "name": "512-imported-declaration/hot/wireP50",
+          "actual": 554.5942,
+          "limit": 885.72582,
+          "passed": true,
+          "baseline": 843.5484,
+          "ratio": 1.05
+        },
+        {
+          "name": "512-imported-declaration/hot/wireP95",
+          "actual": 1236.903,
+          "limit": 1750.729575,
+          "passed": true,
+          "baseline": 1667.3615
+        },
+        {
+          "name": "512-imported-declaration/hot/cpuP50",
+          "actual": 390.625,
+          "limit": 475.78125,
+          "passed": true,
+          "baseline": 453.125
+        },
+        {
+          "name": "512-imported-declaration/exact/wireP50",
+          "actual": 3.097,
+          "limit": 33.952485,
+          "passed": true,
+          "baseline": 32.3357,
+          "ratio": 1.05
+        },
+        {
+          "name": "512-imported-declaration/exact/absoluteP50",
+          "actual": 3.097,
+          "limit": 10,
+          "passed": true
+        },
+        {
+          "name": "512-imported-declaration/privateExtra",
+          "actual": -24227840,
+          "limit": 201326592,
+          "passed": true,
+          "baseline": 402186240,
+          "candidate": 377958400
+        }
+      ],
+      "minimumCommitBytes": 4945924096,
+      "firstEditP50": [
+        1431.6524,
+        990.5895
+      ]
+    }
+  },
+  "linux": {
+    "serverSha256": "0100e131d33848c25be24708cdd75df382b5856a79c358f5dde76739dbd953dc",
+    "protocol": {
+      "path": "\\\\wsl.localhost\\Ubuntu\\var\\tmp\\xlang-lsp-0222-linux-full-protocol\\result.json",
+      "sha256": "0ae015a12212e90a0095a8bf86d77bb15ac3ee2db52ea88b664b53dedb1ab3fe",
+      "bytes": 76990,
+      "groups": 52
+    },
+    "workspace": {
+      "path": "\\\\wsl.localhost\\Ubuntu\\var\\tmp\\xlang-lsp-0222-workspace\\result.json",
+      "sha256": "79d695a3529be6990dc046cf310d76386cfd20a7f129d7e8f862a4d19bc996be",
+      "bytes": 374449
+    }
+  },
+  "previousGui": {
+    "failure": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0222-pair-current-ide-20261204\\gui\\result.json",
+      "sha256": "4669d3777696941beda25a760c05be939e2000c2b2030d31ba11b178fdc6fb5a",
+      "bytes": 136717,
+      "status": "failed"
+    },
+    "completionReplay": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0222-pair-current-ide-20261204\\completion-catalog-trace\\result.json",
+      "sha256": "9475d5cb84600e91d2e1535867eb04ecca661ee2af6f62bc39c49c85a8e96730",
+      "bytes": 1480,
+      "status": "completed"
+    }
+  },
+  "sdkInlay": {
+    "availableInPairedGui": false,
+    "nativeSourcePrototype": {
+      "path": "F:\\CodexTestData\\xlang-lsp-0223-xge-inlay-rebase-20261204\\receipt.json",
+      "sha256": "02f7c7437dd8af396bd2e8933101814c5150d47621c224c90abbfe904c6d7180",
+      "bytes": 2868,
+      "status": "translation-unit-compiled"
+    },
+    "relinkedSdkAndIdeIntegrationPending": true
+  }
+}
