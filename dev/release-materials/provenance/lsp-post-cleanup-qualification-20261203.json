@@ -1,0 +1,337 @@
+{
+  "status": "performance-pending",
+  "candidateVersion": "0.136",
+  "acceptanceInputs": {
+    "path": "E:/codex-test-materials/xlang-lsp-0194-large-import-cold-20261203/candidate-report.json",
+    "sha256": "06f939e4f10497d87d0b6b058b47099ea980db84d19e6ae3c893765f23692aaa"
+  },
+  "readiness": {
+    "path": "E:/codex-test-materials/xlang-lsp-0197-post-cleanup-20261203/release-readiness.json",
+    "sha256": "3440c09b8831909dfb1310a11670394b71e02122b591f7a2918348c32e71eb0f"
+  },
+  "resources": {
+    "windowsPreflight": {
+      "path": "E:/codex-test-materials/xlang-lsp-0197-post-cleanup-20261203/windows-preflight.json",
+      "sha256": "8c498e26639f8309b1201a5e9b4d8efba7ecaf9269f347656af052269498bb82"
+    },
+    "initialAvailableCommitGiB": 13.077,
+    "minimumWindowsAvailableCommitGiB": 12.027961730957031,
+    "initialLinuxAvailableMemoryGiB": 15.075,
+    "offloadedTemporaryTestBytes": 1490677108.0,
+    "preservedHistoricalPaths": 15
+  },
+  "windows": {
+    "installed": "0.110",
+    "installedServerSha256": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+    "candidateServerSha256": "d9b746f344fad2206e1cd98509882b146cc3af911514509d09f9c4881dd314f0",
+    "calibration": {
+      "receipt": {
+        "path": "E:/codex-test-materials/xlang-lsp-0197-post-cleanup-20261203/windows-calibration/qualification.json",
+        "sha256": "8cb24bc4acd0a2cad85f0b2f8635114ebc5505a3deb5dc02d7185005f8099ecd"
+      },
+      "raw": {
+        "path": "E:/codex-test-materials/xlang-lsp-0197-post-cleanup-20261203/windows-calibration/benchmark/result.json",
+        "sha256": "06ebf32aa61f12af976db92d8364e885747ecfe0207723a7fa9d5507aabb37ef"
+      },
+      "status": "calibration-failed",
+      "queries": 1440,
+      "cleanProcesses": 96,
+      "passedGates": 73,
+      "totalGates": 84,
+      "previousSameAffinityPassedGates": 73,
+      "missedGates": [
+        {
+          "name": "32-single-literal/first/wireP50",
+          "actual": 11.9892,
+          "limit": 11.45655,
+          "passed": false,
+          "baseline": 10.911,
+          "candidate": 11.9892,
+          "ratio": 1.05
+        },
+        {
+          "name": "32-single-literal/hot/wireP95",
+          "actual": 17.3369,
+          "limit": 15.157485000000001,
+          "passed": false,
+          "baseline": 17.3369,
+          "candidate": 14.4357,
+          "percentileSamples": {
+            "baseline": {
+              "wireMs": 17.3369,
+              "serverReportedMs": 15,
+              "processCpuMs": 15.625,
+              "pair": 2,
+              "generation": 4
+            },
+            "candidate": {
+              "wireMs": 14.4357,
+              "serverReportedMs": 15,
+              "processCpuMs": 15.625,
+              "pair": 1,
+              "generation": 6
+            }
+          }
+        },
+        {
+          "name": "32-single-declaration/hot/wireP95",
+          "actual": 25.3449,
+          "limit": 25.270875,
+          "passed": false,
+          "baseline": 25.3449,
+          "candidate": 24.0675,
+          "percentileSamples": {
+            "baseline": {
+              "wireMs": 25.3449,
+              "serverReportedMs": 31,
+              "processCpuMs": 31.25,
+              "pair": 2,
+              "generation": 10
+            },
+            "candidate": {
+              "wireMs": 24.0675,
+              "serverReportedMs": 32,
+              "processCpuMs": 31.25,
+              "pair": 2,
+              "generation": 2
+            }
+          }
+        },
+        {
+          "name": "32-single-trailing-comment/hot/wireP95",
+          "actual": 30.619,
+          "limit": 27.700995000000002,
+          "passed": false,
+          "baseline": 26.3819,
+          "candidate": 30.619,
+          "percentileSamples": {
+            "baseline": {
+              "wireMs": 26.3819,
+              "serverReportedMs": 31,
+              "processCpuMs": 31.25,
+              "pair": 0,
+              "generation": 12
+            },
+            "candidate": {
+              "wireMs": 30.619,
+              "serverReportedMs": 15,
+              "processCpuMs": 15.625,
+              "pair": 2,
+              "generation": 11
+            }
+          }
+        },
+        {
+          "name": "32-imported-trailing-comment/hot/wireP95",
+          "actual": 31.4349,
+          "limit": 31.165680000000002,
+          "passed": false,
+          "baseline": 29.6816,
+          "candidate": 31.4349,
+          "percentileSamples": {
+            "baseline": {
+              "wireMs": 29.6816,
+              "serverReportedMs": 31,
+              "processCpuMs": 31.25,
+              "pair": 1,
+              "generation": 10
+            },
+            "candidate": {
+              "wireMs": 31.4349,
+              "serverReportedMs": 31,
+              "processCpuMs": 31.25,
+              "pair": 0,
+              "generation": 8
+            }
+          }
+        },
+        {
+          "name": "512-single-literal/hot/wireP95",
+          "actual": 316.518,
+          "limit": 259.78869000000003,
+          "passed": false,
+          "baseline": 247.4178,
+          "candidate": 316.518,
+          "percentileSamples": {
+            "baseline": {
+              "wireMs": 247.4178,
+              "serverReportedMs": 235,
+              "processCpuMs": 218.75,
+              "pair": 1,
+              "generation": 6
+            },
+            "candidate": {
+              "wireMs": 316.518,
+              "serverReportedMs": 281,
+              "processCpuMs": 250.0,
+              "pair": 1,
+              "generation": 11
+            }
+          }
+        },
+        {
+          "name": "512-single-declaration/first/wireP50",
+          "actual": 486.929,
+          "limit": 483.265125,
+          "passed": false,
+          "baseline": 460.2525,
+          "candidate": 486.929,
+          "ratio": 1.05
+        },
+        {
+          "name": "512-imported-literal/hot/wireP95",
+          "actual": 391.3339,
+          "limit": 387.52938,
+          "passed": false,
+          "baseline": 369.0756,
+          "candidate": 391.3339,
+          "percentileSamples": {
+            "baseline": {
+              "wireMs": 369.0756,
+              "serverReportedMs": 359,
+              "processCpuMs": 359.375,
+              "pair": 3,
+              "generation": 9
+            },
+            "candidate": {
+              "wireMs": 391.3339,
+              "serverReportedMs": 375,
+              "processCpuMs": 328.125,
+              "pair": 3,
+              "generation": 6
+            }
+          }
+        },
+        {
+          "name": "512-imported-declaration/first/wireP50",
+          "actual": 586.3023,
+          "limit": 517.39464,
+          "passed": false,
+          "baseline": 586.3023,
+          "candidate": 492.7568,
+          "ratio": 1.05
+        },
+        {
+          "name": "512-imported-declaration/hot/wireP95",
+          "actual": 495.4133,
+          "limit": 493.243485,
+          "passed": false,
+          "baseline": 495.4133,
+          "candidate": 469.7557,
+          "percentileSamples": {
+            "baseline": {
+              "wireMs": 495.4133,
+              "serverReportedMs": 484,
+              "processCpuMs": 406.25,
+              "pair": 2,
+              "generation": 4
+            },
+            "candidate": {
+              "wireMs": 469.7557,
+              "serverReportedMs": 469,
+              "processCpuMs": 468.75,
+              "pair": 1,
+              "generation": 10
+            }
+          }
+        },
+        {
+          "name": "512-imported-trailing-comment/cold/wireP50",
+          "actual": 1119.145,
+          "limit": 1096.05258,
+          "passed": false,
+          "baseline": 1043.8596,
+          "candidate": 1119.145,
+          "ratio": 1.05
+        }
+      ]
+    },
+    "candidateComparison": {
+      "receipt": {
+        "path": "E:/codex-test-materials/xlang-lsp-0194-large-import-cold-20261203/windows-performance-comparison/qualification.json",
+        "sha256": "24d0dde9fe613a2e12c4a846ed3fa87591b51cc2460c1d24f0989d85146f1d72"
+      },
+      "status": "performance-matrix-passed",
+      "previousRun": true,
+      "totalGates": 96,
+      "passedGates": 96
+    },
+    "pairedGuiChecks": 14,
+    "protocolGroups": 51
+  },
+  "linux": {
+    "status": "passed",
+    "receipt": {
+      "path": "E:/codex-test-materials/xlang-lsp-0197-post-cleanup-20261203/linux-recheck.json",
+      "sha256": "c27fca361bc9515563f24848bca59f0addf08a80ffac22882cf6f1aed023372e"
+    },
+    "verifier": {
+      "path": "E:/codex-test-materials/xlang-lsp-0197-post-cleanup-20261203/linux-recheck.py",
+      "sha256": "b251c9551a8809cd1c5af35edb70984bbcd546979b1442c0621b4b9f91ab7105"
+    },
+    "installedServerSha256": "0727d9f884577a4a32ebb97591d209bd92c271a34f9153e75a376413e3241acf",
+    "candidateServerSha256": "dfe864b170a4cbd4b053299936ab8ff516823be7c184b64d4fc39ebc77595bc4",
+    "protocolGroups": 50,
+    "workspace": {
+      "path": "/mnt/e/codex-test-materials/xlang-lsp-0197-post-cleanup-20261203/linux-recheck/workspace.json",
+      "sha256": "ed080eb7d5491b87bd1d04ba29b02cfa4654d308ef139ec399e9d709c4e933e3",
+      "lines": 109256,
+      "roots": 17,
+      "edits": 8,
+      "closeCycles": 2
+    },
+    "spotCheckRequests": 128,
+    "spotCheckProcesses": 16,
+    "spotCheckMedianMs": {
+      "32-single-literal": {
+        "installed": {
+          "cold": 95.7120525,
+          "first": 12.2993005,
+          "hot": 9.6137
+        },
+        "candidate": {
+          "cold": 59.546852,
+          "first": 12.4596,
+          "hot": 9.1111
+        }
+      },
+      "512-single-declaration": {
+        "installed": {
+          "cold": 1070.4716275,
+          "first": 484.3600625,
+          "hot": 234.569606
+        },
+        "candidate": {
+          "cold": 946.5202255,
+          "first": 492.91711250000003,
+          "hot": 217.9510055
+        }
+      },
+      "512-imported-literal": {
+        "installed": {
+          "cold": 1300.7136805,
+          "first": 293.12850549999996,
+          "hot": 263.955057
+        },
+        "candidate": {
+          "cold": 1170.797224,
+          "first": 253.2845555,
+          "hot": 252.394955
+        }
+      },
+      "512-imported-trailing-comment": {
+        "installed": {
+          "cold": 1142.7615785,
+          "first": 216.184765,
+          "hot": 155.34131100000002
+        },
+        "candidate": {
+          "cold": 1065.0488890000001,
+          "first": 180.01414799999998,
+          "hot": 120.5299085
+        }
+      }
+    },
+    "error": null
+  }
+}
