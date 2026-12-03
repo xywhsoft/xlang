@@ -7011,9 +7011,9 @@
     },
     {
       "path": "release/linux_x64/xlang-ls",
-      "sha256": "10c340f844f826807eb61e85f023d2319c79628b42116139b5d05006d338559e",
-      "bytes": 6776816,
-      "origin": "lsp-linux-0134-20261130"
+      "sha256": "cbfe9bf9727e5097ed1939a1e3dd4fad57cae03b6d44bd82e245d84088851f9c",
+      "bytes": 6820816,
+      "origin": "lsp-linux-import-preflight-20261203"
     },
     {
       "sha256": "8042b26ffc0e63a2dd6e3fa20d2001df578ce9bd615caacdf9ed2b79cc95acd4",
@@ -8156,18 +8156,18 @@
   "localLinuxLspRuntime": {
     "schema": 1,
     "directory": "release/linux_x64",
-    "provenance": "dev/release-materials/provenance/lsp-linux-0136-20261130.json",
-    "sourceCommit": "280d3f9693941e67df08e08533b86dbfa2ca2240",
+    "provenance": "dev/release-materials/provenance/lsp-linux-import-preflight-20261203.json",
+    "sourceCommit": "32834a31761c8a14244ef7289581b980286e8c1c",
     "languageServerVersion": "0.136",
     "program": {
       "path": "release/linux_x64/xlang-ls",
-      "sha256": "0727d9f884577a4a32ebb97591d209bd92c271a34f9153e75a376413e3241acf",
-      "bytes": 6777128
+      "sha256": "cbfe9bf9727e5097ed1939a1e3dd4fad57cae03b6d44bd82e245d84088851f9c",
+      "bytes": 6820816
     },
     "preservedEngine": {
       "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
-      "libxl.so": "8042b26ffc0e63a2dd6e3fa20d2001df578ce9bd615caacdf9ed2b79cc95acd4",
-      "libxlc.so": "1fdf5d382c78b0b2e5e031fd874cbc2af6a7d4fd03d1167bd63df1dc3a14d8e5"
+      "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+      "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
     },
     "functionalAcceptancePassed": true,
     "externalPublishPerformed": false

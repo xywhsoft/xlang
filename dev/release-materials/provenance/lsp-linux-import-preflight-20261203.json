@@ -1,0 +1,114 @@
+{
+  "schema": 1,
+  "date": "2026-12-03",
+  "platform": "linux_x64",
+  "version": "0.136",
+  "sourceCommit": "32834a31761c8a14244ef7289581b980286e8c1c",
+  "program": {
+    "path": "release/linux_x64/xlang-ls",
+    "sha256": "cbfe9bf9727e5097ed1939a1e3dd4fad57cae03b6d44bd82e245d84088851f9c",
+    "bytes": 6820816
+  },
+  "build": {
+    "path": "E:/codex-test-materials/xlang-lsp-0204-paired-import-preflight-20261203/linux-release-build.json",
+    "sha256": "227378ec4a2506ea2ad06c1bc57d3923dcee848a46e02c9cfc7cc4eef93a8d05",
+    "bytes": 1860887
+  },
+  "protocol": {
+    "path": "E:/codex-test-materials/xlang-lsp-0204-paired-import-preflight-20261203/linux-recheck.json",
+    "sha256": "add45194bdc27dce0dd6e9b3a2231d1b25df15799a8e84a1fe5d5ced747aef63",
+    "bytes": 20947
+  },
+  "protocolGroups": 50,
+  "workspace": {
+    "path": "E:/codex-test-materials/xlang-lsp-0204-paired-import-preflight-20261203/linux-recheck/workspace.json",
+    "sha256": "9de0e8910c6f5f66dcb7050bb9df280a0146cf9953b018a4ea3b12b85b3d6fd6",
+    "bytes": 216891
+  },
+  "workspaceLines": 109256,
+  "workspaceRoots": 17,
+  "comparison": {
+    "path": "E:/codex-test-materials/xlang-lsp-0204-paired-import-preflight-20261203/linux-release-timing/result.json",
+    "sha256": "50112de05762cf0f0d43ef4afce8f6002ba75fdcf823e6888ab2af5e6046888d",
+    "bytes": 178034
+  },
+  "comparisonSamples": 240,
+  "comparisonSummary": {
+    "32-single-literal": {
+      "control": {
+        "coldMs": 77.171,
+        "firstMs": 13.389,
+        "hotMs": 11.916
+      },
+      "candidate": {
+        "coldMs": 57.843,
+        "firstMs": 11.672,
+        "hotMs": 11.45
+      }
+    },
+    "512-imported-declaration": {
+      "control": {
+        "coldMs": 1248.799,
+        "firstMs": 557.268,
+        "hotMs": 273.756
+      },
+      "candidate": {
+        "coldMs": 1141.268,
+        "firstMs": 534.509,
+        "hotMs": 265.998
+      }
+    },
+    "512-imported-literal": {
+      "control": {
+        "coldMs": 1307.836,
+        "firstMs": 306.867,
+        "hotMs": 290.079
+      },
+      "candidate": {
+        "coldMs": 1210.244,
+        "firstMs": 282.495,
+        "hotMs": 259.107
+      }
+    },
+    "512-imported-trailing-comment": {
+      "control": {
+        "coldMs": 1498.261,
+        "firstMs": 265.42,
+        "hotMs": 205.945
+      },
+      "candidate": {
+        "coldMs": 1414.255,
+        "firstMs": 222.606,
+        "hotMs": 153.07
+      }
+    },
+    "512-single-line-comment": {
+      "control": {
+        "coldMs": 1131.827,
+        "firstMs": 393.944,
+        "hotMs": 359.86
+      },
+      "candidate": {
+        "coldMs": 1009.256,
+        "firstMs": 272.508,
+        "hotMs": 197.112
+      }
+    }
+  },
+  "installation": {
+    "path": "E:/codex-test-materials/xlang-lsp-0204-paired-import-preflight-20261203/linux-installed/install-result.json",
+    "sha256": "ba96eded66fbf2c9e6c8fdd546ef694caf516dcce9754728439a8c45e94c9e5a",
+    "bytes": 1080
+  },
+  "verifiedComponent": {
+    "path": "D:/GIT/x-lang/dev/release-materials/provenance/lsp-imported-declaration-preflight-20261203.json",
+    "sha256": "c163ad1100e1175b092138ea564fac05874e6051092f82fd386004b30f6bc342",
+    "bytes": 4223
+  },
+  "preservedEngine": {
+    "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+    "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+    "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+  },
+  "externalPublishPerformed": false
+}
