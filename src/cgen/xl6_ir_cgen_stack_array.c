@@ -1,12 +1,5 @@
-enum {
-    XL6_STACK_ARRAY_OMIT=1,
-    XL6_STACK_ARRAY_STORAGE,
-    XL6_STACK_ARRAY_APPEND,
-    XL6_STACK_ARRAY_COUNT,
-    XL6_STACK_ARRAY_AT,
-    XL6_STACK_ARRAY_MAX_LENGTH=64,
-    XL6_STACK_ARRAY_FRAME_WORDS=512
-};
+enum { XL6_STACK_ARRAY_MAX_LENGTH=64, XL6_STACK_ARRAY_FRAME_WORDS=512 };
+_Static_assert(XL6_STACK_ARRAY_MAX_LENGTH<=UINT8_MAX,"stack array ordinal must fit its emission metadata");
 
 static bool xl6IrCgenElidedArrayCarrier(const XL6_IrModule* module,XL6_IrValueId value)
 {
@@ -190,8 +183,9 @@ static int xl6IrCgenEmitStackArrayValue(XL6_Output* out,const XL6_IrModule* modu
     case XL6_STACK_ARRAY_AT:
         /* The typed for lowering controls the hidden index using this same
          * array's count. The user-visible ordinal is a separate local. */
-        xl6OutputPrintf(out,"    v%u=stack_array_%u[(size_t)v%u];\n",result,array,
-            (unsigned)module->operands[instruction->firstOperand+1]);
+        xl6OutputPrintf(out,"    v%u=stack_array_%u[(size_t)",result,array);
+        xl6IrCgenPutScalarValue(out,module,module->operands[instruction->firstOperand+1]);
+        xl6OutputPuts("];\n",out);
         break;
     }
     return !xl6OutputHasFailed(out);

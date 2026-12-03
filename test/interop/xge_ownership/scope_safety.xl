@@ -220,6 +220,31 @@ func explicitStep(int step) as int
  return sum
 end
 
+func scalarBranch(int source,bool first) as int
+ int selected=first ? source+2 : source-3
+ int previous=selected
+ selected+=5
+ if (previous < selected)==!(selected < previous) then
+  return (selected^previous)+(~previous&7)
+ end
+ return -1
+end
+
+func scalarUnsigned(uint64 seed) as uint64
+ uint64 bits=(seed+uint64(2))^uint64(3)
+ return (bits|uint64(8))&uint64(15)
+end
+
+func scalarObservationOrder() as int
+ int value=5
+ auto change=func() as int
+  value=9
+  return 1
+ end
+ int result=value+change()
+ return result*10+value
+end
+
 func main(...) as int
  auto shape=xge.createShape()
  shape.id(c_uint(7))
@@ -282,6 +307,9 @@ func main(...) as int
  end
  assert failedInitializer and interrupted.length==2 and interrupted[0]==1 and interrupted[1]==2
  assert explicitStep(-2)==16
+ assert scalarBranch(5,true)==11 and scalarBranch(5,false)==10
+ assert scalarUnsigned(uint64(0xffff_ffff_ffff_ffff))==uint64(10)
+ assert scalarObservationOrder()==69
  bool zeroStepRejected=false
  try
   explicitStep(0)

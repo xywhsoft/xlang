@@ -1,0 +1,396 @@
+{
+  "date": "2026-12-04",
+  "scope": "Windows x64 matched C and xlang qualification for scalar expression forwarding and adjacent-block fallthrough.",
+  "referenceCommit": "5c28e98f4",
+  "baselineDriver": {
+    "path": "F:/xlang-validation/xge-seven-20261204/win-driver-parallel/stage_stack_array_final.exe",
+    "sha256": "c4e558796deb0f796438baac30d0f3d86f875955512cd545e27ceee0195a44c0"
+  },
+  "candidateDriver": {
+    "path": "F:/xlang-validation/xge-seven-20261204/win-driver-parallel/stage_scalar_loops_final.exe",
+    "sha256": "a06eac034a7f09eefce75dc4bc5b9cf274b8a1a38c4ef6023c10d7b032ae8e46"
+  },
+  "method": {
+    "timing": "QueryThreadCycleTime, measured inside the same mixed-language process. Nine measured pairs and two warmups per workload. JIT results contain two interleaved runs for each compiler.",
+    "comparison": "The baseline and candidate use the same source-driver runtime and TCC backend. Native C is compiled within each benchmark artifact. JIT and both AOT linkage modes use the same inputs and checksums.",
+    "units": "One fixed-step loop iteration, byte read, string result, or private array element read, respectively."
+  },
+  "medianThreadCycles": {
+    "jit": {
+      "baseline": {
+        "fixed_range": {
+          "c": 5.890675,
+          "xlang": 34.3690025
+        },
+        "native_bytes_scan": {
+          "c": 7.312199659533074,
+          "xlang": 33.52609314202335
+        },
+        "short_var_text": {
+          "c": 1264.368875,
+          "xlang": 4327.79025
+        },
+        "private_i64_array": {
+          "c": 8.02575375,
+          "xlang": 38.2432575
+        }
+      },
+      "candidate": {
+        "fixed_range": {
+          "c": 7.4498375,
+          "xlang": 5.6933975
+        },
+        "native_bytes_scan": {
+          "c": 7.397920719844358,
+          "xlang": 10.866512645914398
+        },
+        "short_var_text": {
+          "c": 1256.871875,
+          "xlang": 4319.39025
+        },
+        "private_i64_array": {
+          "c": 7.5473125,
+          "xlang": 13.58749875
+        }
+      },
+      "candidate-repeat": {
+        "fixed_range": {
+          "c": 7.87374,
+          "xlang": 5.71508
+        },
+        "native_bytes_scan": {
+          "c": 7.343658803501945,
+          "xlang": 10.883374270428016
+        },
+        "short_var_text": {
+          "c": 1240.057875,
+          "xlang": 4369.913625
+        },
+        "private_i64_array": {
+          "c": 7.01579375,
+          "xlang": 13.7422075
+        }
+      },
+      "baseline-repeat": {
+        "fixed_range": {
+          "c": 5.566925,
+          "xlang": 34.823355
+        },
+        "native_bytes_scan": {
+          "c": 7.340849951361868,
+          "xlang": 34.424764105058365
+        },
+        "short_var_text": {
+          "c": 1205.8095,
+          "xlang": 4045.258
+        },
+        "private_i64_array": {
+          "c": 7.401135,
+          "xlang": 38.84542375
+        }
+      }
+    },
+    "aotStatic": {
+      "baseline": {
+        "fixed_range": {
+          "c": 7.409465,
+          "xlang": 34.7466525
+        },
+        "native_bytes_scan": {
+          "c": 7.530455982490272,
+          "xlang": 33.90490515564203
+        },
+        "short_var_text": {
+          "c": 1726.6305,
+          "xlang": 5751.297125
+        },
+        "private_i64_array": {
+          "c": 7.748965,
+          "xlang": 39.6176725
+        }
+      },
+      "candidate": {
+        "fixed_range": {
+          "c": 7.760725,
+          "xlang": 5.92732
+        },
+        "native_bytes_scan": {
+          "c": 7.356128404669261,
+          "xlang": 10.614252188715954
+        },
+        "short_var_text": {
+          "c": 1606.240125,
+          "xlang": 5420.701125
+        },
+        "private_i64_array": {
+          "c": 7.53423125,
+          "xlang": 14.30769375
+        }
+      }
+    },
+    "aotDynamic": {
+      "baseline": {
+        "fixed_range": {
+          "c": 6.89437,
+          "xlang": 33.933935
+        },
+        "native_bytes_scan": {
+          "c": 7.354289883268483,
+          "xlang": 34.45222276264592
+        },
+        "short_var_text": {
+          "c": 1765.715875,
+          "xlang": 5903.51475
+        },
+        "private_i64_array": {
+          "c": 8.17936,
+          "xlang": 40.53165375
+        }
+      },
+      "candidate": {
+        "fixed_range": {
+          "c": 7.11046,
+          "xlang": 5.1867375
+        },
+        "native_bytes_scan": {
+          "c": 6.715224951361868,
+          "xlang": 10.54677164396887
+        },
+        "short_var_text": {
+          "c": 1664.410125,
+          "xlang": 5589.350375
+        },
+        "private_i64_array": {
+          "c": 8.08572625,
+          "xlang": 13.82579625
+        }
+      }
+    }
+  },
+  "allocationCounters": {
+    "static": {
+      "fixed_range": {
+        "c": {
+          "count": 256,
+          "allocations": 0,
+          "frees": 0,
+          "reallocations": 0
+        },
+        "xlang": {
+          "count": 256,
+          "allocations": 0,
+          "frees": 0,
+          "reallocations": 0
+        }
+      },
+      "native_bytes_scan": {
+        "c": {
+          "count": 256,
+          "allocations": 1,
+          "frees": 1,
+          "reallocations": 0
+        },
+        "xlang": {
+          "count": 256,
+          "allocations": 1,
+          "frees": 1,
+          "reallocations": 0
+        }
+      },
+      "short_var_text": {
+        "c": {
+          "count": 256,
+          "allocations": 256,
+          "frees": 256,
+          "reallocations": 0
+        },
+        "xlang": {
+          "count": 256,
+          "allocations": 256,
+          "frees": 256,
+          "reallocations": 0
+        }
+      },
+      "private_i64_array": {
+        "c": {
+          "count": 256,
+          "allocations": 0,
+          "frees": 0,
+          "reallocations": 0
+        },
+        "xlang": {
+          "count": 256,
+          "allocations": 0,
+          "frees": 0,
+          "reallocations": 0
+        }
+      }
+    },
+    "dynamic": {
+      "fixed_range": {
+        "c": {
+          "count": 256,
+          "allocations": 0,
+          "frees": 0,
+          "reallocations": 0
+        },
+        "xlang": {
+          "count": 256,
+          "allocations": 0,
+          "frees": 0,
+          "reallocations": 0
+        }
+      },
+      "native_bytes_scan": {
+        "c": {
+          "count": 256,
+          "allocations": 1,
+          "frees": 1,
+          "reallocations": 0
+        },
+        "xlang": {
+          "count": 256,
+          "allocations": 1,
+          "frees": 1,
+          "reallocations": 0
+        }
+      },
+      "short_var_text": {
+        "c": {
+          "count": 256,
+          "allocations": 256,
+          "frees": 256,
+          "reallocations": 0
+        },
+        "xlang": {
+          "count": 256,
+          "allocations": 256,
+          "frees": 256,
+          "reallocations": 0
+        }
+      },
+      "private_i64_array": {
+        "c": {
+          "count": 256,
+          "allocations": 0,
+          "frees": 0,
+          "reallocations": 0
+        },
+        "xlang": {
+          "count": 256,
+          "allocations": 0,
+          "frees": 0,
+          "reallocations": 0
+        }
+      }
+    }
+  },
+  "generatedCoreC": {
+    "baseline": {
+      "bytes": 110426,
+      "scalarTemporaryDeclarations": 221
+    },
+    "candidate": {
+      "bytes": 107073,
+      "scalarTemporaryDeclarations": 101
+    }
+  },
+  "verified": [
+    "The final and measured source compilers emit byte-identical C for the core workload. The current repository Cgen translation unit also passes GCC syntax and warning checks.",
+    "Forwarding applies only to one-use scalar values and preserves their C types. Loads and arithmetic stay in their original uninterrupted region. Calls, slot writes, checked arithmetic, and merged values remain explicit boundaries.",
+    "The same generated model passed 96 signed loop assertions and 24 wide unsigned assertions with the baseline JIT, candidate JIT, and candidate AOT.",
+    "Windows dynamic JIT and AOT passed the XGE ownership regression, including captured-location observation order and merged scalar values.",
+    "Existing signed-constant, narrow checked shift, float conversion error, scalar capture, range, definite assignment, and typed-array capture fixtures passed. The computed zero step produced RangeError on both compilers."
+  ],
+  "remainingOverhead": "The short-lived native text workload still spends roughly three to four times the C reference cycles in this benchmark. Ownership and allocation counts are unchanged by the scalar pass.",
+  "rawEvidence": [
+    {
+      "path": "F:/xlang-validation/scalar-loops-20261204/status.log",
+      "sha256": "46c1d1411b5bfd8bbbf346e4df03f39d0b59d26127c91e3ce7ed0b74357838b3"
+    },
+    {
+      "path": "F:/xlang-validation/scalar-loops-20261204/extra-status.log",
+      "sha256": "baa3c3b4274f44d3a70dde80c775a22a393f3ece35be6fa05a7a6664469d11c6"
+    },
+    {
+      "path": "F:/xlang-validation/scalar-loops-20261204/final-status.log",
+      "sha256": "20ab8a5cf6153e77c2e4e36a6e7b61d58d5ad0208f6f167127c34c9fe620f0b4"
+    },
+    {
+      "path": "F:/xlang-validation/scalar-loops-20261204/cycles/cycle_workload.xl",
+      "sha256": "a8f4c07323d581c76604561985082473ee265727f0e3bfa9a513ad06d85c42e8"
+    },
+    {
+      "path": "F:/xlang-validation/scalar-loops-20261204/cycles/reference.c",
+      "sha256": "95408d13e70f726077a89593d05312fbc22aa24fbf56ca6ba1ecb2320b5462a7"
+    },
+    {
+      "path": "F:/xlang-validation/scalar-loops-20261204/differential_scalar_model.xl",
+      "sha256": "98e139000ad2f741ddd5f0032409996ab8d3f60b3a5e52afd213ea73eb36fc64"
+    },
+    {
+      "path": "F:/xlang-validation/scalar-loops-20261204/model-jit.log",
+      "sha256": "15c5495c584e9c9dc1a2f6d11ef7152b07ee1e47d28fb16f72689a8957e178b9"
+    },
+    {
+      "path": "F:/xlang-validation/scalar-loops-20261204/model-aot.log",
+      "sha256": "be75ce67c51a973ecf63dc45f5a672c708b764e6143fa5b09c77e34b69f9c23d"
+    },
+    {
+      "path": "F:/xlang-validation/scalar-loops-20261204/final-scope-jit.log",
+      "sha256": "503c140e2745434bdb2638649b9fd6559089942efc89d327d41e5ad31d8e54dd"
+    },
+    {
+      "path": "F:/xlang-validation/scalar-loops-20261204/scope-aot.log",
+      "sha256": "195fd5ac8a00398f70577df87dcac180b242c54c07304c318e1d9cd1ae1e0499"
+    },
+    {
+      "path": "F:/xlang-validation/scalar-loops-20261204/candidate-zero-step.log",
+      "sha256": "0986aebb611656402f2f5561f92f41ed692897e73122b5817645f7460830a693"
+    },
+    {
+      "path": "F:/xlang-validation/scalar-loops-20261204/range-assert-with-fixture.log",
+      "sha256": "be3e690d76aaccc513eb2eedb289109767e20bb0d4f27fb195dc766d3e3908b9"
+    },
+    {
+      "path": "F:/xlang-validation/scalar-loops-20261204/live-cgen-check.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "F:/xlang-validation/scalar-loops-20261204/final-core.c",
+      "sha256": "73dd4a33c6006417d0ef2de0bbf0688e824d1105cca412b39ac4fef6362ea94a"
+    },
+    {
+      "path": "F:/xlang-validation/scalar-loops-20261204/cycles-baseline.log",
+      "sha256": "36a0ef61ffe3bb103b6af01234d7d24b1500fd435a04c4c8563fef6c59a4ebd1"
+    },
+    {
+      "path": "F:/xlang-validation/scalar-loops-20261204/cycles-candidate.log",
+      "sha256": "50f33d08ebe5dfe6133e57ce7c96d75e9d52c2c4411c13856d270334d8c84351"
+    },
+    {
+      "path": "F:/xlang-validation/scalar-loops-20261204/cycles-candidate-repeat.log",
+      "sha256": "916d462f5cd92295a4ee39cbe5d1d7e55151bd0c088693ec282be8fd0e7d469d"
+    },
+    {
+      "path": "F:/xlang-validation/scalar-loops-20261204/cycles-baseline-repeat.log",
+      "sha256": "6b2ccf07355af5cc613eb3a7dc705385698a3d36472fa171fc8e652548c23f5e"
+    },
+    {
+      "path": "F:/xlang-validation/scalar-loops-20261204/cycles-static-baseline.log",
+      "sha256": "444ee81f4e101db5378a3c619cce77bd114cf3e0330a20ad694e671c675858f5"
+    },
+    {
+      "path": "F:/xlang-validation/scalar-loops-20261204/cycles-static-candidate.log",
+      "sha256": "47709af8095aff9caae57b8ba5e8204f669e08b1c3ba144b50af17717b0dbae9"
+    },
+    {
+      "path": "F:/xlang-validation/scalar-loops-20261204/cycles-dynamic-baseline.log",
+      "sha256": "34924aab72f3a85a18c50ee23018ba361fe18fb08ad8cc9cc697d1e26fb8d4bb"
+    },
+    {
+      "path": "F:/xlang-validation/scalar-loops-20261204/cycles-dynamic-candidate.log",
+      "sha256": "079025567b6229046c317b3dd4b2c2a21ccf022b9bfd41390153769f97ca150a"
+    }
+  ]
+}

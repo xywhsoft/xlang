@@ -1,9 +1,19 @@
+enum {
+    XL6_STACK_ARRAY_OMIT=1,
+    XL6_STACK_ARRAY_STORAGE,
+    XL6_STACK_ARRAY_APPEND,
+    XL6_STACK_ARRAY_COUNT,
+    XL6_STACK_ARRAY_AT
+};
+
 typedef struct XL6_IrCgenValueSite {
     size_t definition, firstUse, useCount;
     XL6_IrValueId arrayView;
-    bool unboxedText;
+    unsigned char unboxedText:1;
+    unsigned char reassigned:1;
     uint8_t stackArrayOp;
-    uint16_t stackArrayIndex;
+    uint8_t stackArrayIndex;
+    uint8_t scalarDepth;
 } XL6_IrCgenValueSite;
 
 typedef struct XL6_IrCgenArraySlot {
@@ -44,8 +54,13 @@ static XL6_IrCgenValueIndex xl6IrCgenBuildValueIndex(const XL6_IrModule* module)
     table.module=module;
     for (size_t i=0;i<module->instructionCount;++i) {
         const XL6_IrInstruction* ins=&module->instructions[i];
-        if (ins->result && !table.sites[ins->result].definition)
-            table.sites[ins->result].definition=i+1;
+        if (ins->result) {
+            XL6_IrCgenValueSite* site=&table.sites[ins->result];
+            if (site->definition) site->reassigned=true;
+            else site->definition=i+1;
+        }
+        if (ins->targetValue && ins->targetValue<table.count)
+            table.sites[ins->targetValue].reassigned=true;
         if (!module->operands || ins->firstOperand>module->operandCount ||
             ins->operandCount>module->operandCount-ins->firstOperand) continue;
         for (size_t p=0;p<ins->operandCount;++p) {

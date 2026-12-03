@@ -68,6 +68,7 @@
 #include "src/cgen/xl6_ir_cgen_runtime_scalar_instruction.c"
 #include "src/cgen/xl6_ir_cgen_runtime_collection_instruction.c"
 #include "src/cgen/xl6_ir_cgen_runtime_async_instruction.c"
+#include "src/cgen/xl6_ir_cgen_scalar_expr.c"
 #include "src/cgen/xl6_ir_cgen_stack_array.c"
 #include "src/cgen/xl6_ir_cgen_instruction_emit.c"
 #include "src/cgen/xl6_ir_cgen_debug.c"

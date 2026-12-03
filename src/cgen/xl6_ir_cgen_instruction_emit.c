@@ -500,9 +500,10 @@ static int xl6IrCgenEmitInstruction(
     size_t instructionIndex, XL6_DiagList* diags,bool readLoop,XL6_IrBlockId leafSuccess,
     const XL6_IrLocalForeignPlan* plan,bool shortTextViews)
 {
-    const XL6_IrCgenValueSite* stack=xl6IrCgenValueSite(module,instruction->result);
-    if (stack && stack->stackArrayOp)
-        return xl6IrCgenEmitStackArrayValue(out,module,instruction,stack);
+    const XL6_IrCgenValueSite* site=xl6IrCgenValueSite(module,instruction->result);
+    if (site && site->scalarDepth) return 1;
+    if (site && site->stackArrayOp)
+        return xl6IrCgenEmitStackArrayValue(out,module,instruction,site);
 
     XL6_IrCgenViewMode mode=readLoop ? XL6_CGEN_VIEW_READ_LOOP : XL6_CGEN_VIEW_CHECKED;
     bool rawBytes=false;
@@ -640,8 +641,16 @@ static int xl6IrCgenEmitInstruction(
                 break;
             case XL6_IR_INSTR_STORE:
             case XL6_IR_INSTR_PRODUCT_STORE_MOVE:
-                if (instruction->kind==XL6_IR_INSTR_STORE && instruction->operandCount==1 &&
-                    xl6IrCgenElidedArrayCarrier(module,module->operands[instruction->firstOperand])) break;
+                if (instruction->kind==XL6_IR_INSTR_STORE && instruction->operandCount==1) {
+                    XL6_IrValueId value=module->operands[instruction->firstOperand];
+                    if (xl6IrCgenElidedArrayCarrier(module,value)) break;
+                    if (xl6IrCgenForwardedScalar(module,value)) {
+                        xl6OutputPrintf(out,"    s%u = ",(unsigned)instruction->targetSymbol);
+                        xl6IrCgenPutScalarValue(out,module,value);
+                        xl6OutputPuts(";\n",out);
+                        break;
+                    }
+                }
                 if (!xl6IrCgenEmitStorageCommit(out,module,instruction,SIZE_MAX,SIZE_MAX,diags)) return 0;
                 if (instruction->kind==XL6_IR_INSTR_STORE && instruction->operandCount==1) {
                     XL6_IrValueId value=module->operands[instruction->firstOperand];
@@ -750,9 +759,11 @@ static int xl6IrCgenEmitInstruction(
                     const char* op = xl6IrCgenOperator(instruction->opcode);
                     if ( op == NULL || instruction->operandCount != 2 )
                     return xl6IrCgenDiag(diags, module, instruction->origin, "XLIR C emitter has no deterministic binary operator rule");
-                xl6OutputPrintf(out, "    v%u = v%u %s v%u;\n", (unsigned int)instruction->result,
-                                (unsigned int)module->operands[instruction->firstOperand], op,
-                                (unsigned int)module->operands[instruction->firstOperand + 1]);
+                    xl6OutputPrintf(out,"    v%u = ",(unsigned)instruction->result);
+                    xl6IrCgenPutScalarValue(out,module,module->operands[instruction->firstOperand]);
+                    xl6OutputPrintf(out," %s ",op);
+                    xl6IrCgenPutScalarValue(out,module,module->operands[instruction->firstOperand+1]);
+                    xl6OutputPuts(";\n",out);
                 }
                 break;
             case XL6_IR_INSTR_UNARY:
@@ -760,8 +771,9 @@ static int xl6IrCgenEmitInstruction(
                     const char* op = xl6IrCgenOperator(instruction->opcode);
                     if ( op == NULL || instruction->operandCount != 1 )
                     return xl6IrCgenDiag(diags, module, instruction->origin, "XLIR C emitter has no deterministic unary operator rule");
-                xl6OutputPrintf(out, "    v%u = %s v%u;\n", (unsigned int)instruction->result, op,
-                                (unsigned int)module->operands[instruction->firstOperand]);
+                    xl6OutputPrintf(out,"    v%u = %s ",(unsigned)instruction->result,op);
+                    xl6IrCgenPutScalarValue(out,module,module->operands[instruction->firstOperand]);
+                    xl6OutputPuts(";\n",out);
                 }
                 break;
             case XL6_IR_INSTR_VALUE:
@@ -887,9 +899,7 @@ static int xl6IrCgenEmitInstruction(
                         out, module, instruction, diags) ) return 0;
                 break;
             case XL6_IR_INSTR_BRANCH:
-                xl6OutputPrintf(out, "    if (v%u) goto b%u; else goto b%u;\n",
-                                (unsigned int)module->operands[instruction->firstOperand],
-                                (unsigned int)instruction->trueTarget, (unsigned int)instruction->falseTarget);
+                xl6IrCgenEmitScalarBranch(out,module,instruction,0);
                 break;
             case XL6_IR_INSTR_JUMP:
                 xl6OutputPrintf(out, "    goto b%u;\n", (unsigned int)instruction->trueTarget);

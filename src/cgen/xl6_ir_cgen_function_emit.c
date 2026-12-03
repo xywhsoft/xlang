@@ -261,6 +261,7 @@ static int xl6IrCgenEmitFunction(
         function->kind==XL6_IR_FUNCTION_USER && !closure;
     if (shortTextViews) xl6IrCgenPlanUnboxedText(module,function);
     bool hasPrivateArrays=shortTextViews && xl6IrCgenPlanPrivateI64Arrays(module,function);
+    if (shortTextViews) xl6IrCgenPlanScalarExpressions(module,function);
     XL6_IrLocalForeignPlan localOwner={0};
     if (shortTextViews)
         localOwner=xl6IrLocalForeignOwnerPlan(module,function,rawReturns,rawEntry,
@@ -309,13 +310,14 @@ static int xl6IrCgenEmitFunction(
     }
     for ( i = function->firstInstruction; i < function->firstInstruction + function->instructionCount; ++i ) {
         const XL6_IrInstruction* instruction = &module->instructions[i];
-        const XL6_IrCgenValueSite* stack=xl6IrCgenValueSite(module,instruction->result);
-        if (stack && stack->stackArrayOp==XL6_STACK_ARRAY_STORAGE) {
-            unsigned length=stack->stackArrayIndex;
+        const XL6_IrCgenValueSite* site=xl6IrCgenValueSite(module,instruction->result);
+        if (site && site->stackArrayOp==XL6_STACK_ARRAY_STORAGE) {
+            unsigned length=site->stackArrayIndex;
             xl6OutputPrintf(out,"    int64_t stack_array_%u[%u];\n",(unsigned)instruction->result,length ? length : 1);
             continue;
         }
-        if (stack && (stack->stackArrayOp==XL6_STACK_ARRAY_OMIT || stack->stackArrayOp==XL6_STACK_ARRAY_APPEND)) continue;
+        if (site && (site->scalarDepth || site->stackArrayOp==XL6_STACK_ARRAY_OMIT ||
+                     site->stackArrayOp==XL6_STACK_ARRAY_APPEND)) continue;
         if ( instruction->result != XL6_IR_VALUE_INVALID &&
              !xl6IrCgenIsControlCarrier(module, instruction) &&
              !xl6IrCgenResultStorageOmitted(module, instruction) ) {
@@ -417,6 +419,16 @@ static int xl6IrCgenEmitFunction(
             xl6OutputPuts("    if (native_view_0.self) xl6ForeignViewReadLoopLeaveV1(&native_view_0);\n",out);
         for ( j = block->firstInstruction; j < block->firstInstruction + block->instructionCount; ++j ) {
             const XL6_IrInstruction* instruction = &module->instructions[j];
+            if (shortTextViews && i+1<function->firstBlock+function->blockCount &&
+                j+1==block->firstInstruction+block->instructionCount) {
+                XL6_IrBlockId following=(XL6_IrBlockId)(i+2);
+                if (instruction->kind==XL6_IR_INSTR_JUMP && instruction->trueTarget==following) continue;
+                if (instruction->kind==XL6_IR_INSTR_BRANCH &&
+                    (instruction->trueTarget==following || instruction->falseTarget==following)) {
+                    xl6IrCgenEmitScalarBranch(out,module,instruction,following);
+                    continue;
+                }
+            }
             if (xl6IrCgenSingleReleaseScope(instruction,j,block->firstInstruction+block->instructionCount)) {
                 unsigned released=instruction[1].targetSymbol;
                 unsigned outcome=instruction[3].result;
