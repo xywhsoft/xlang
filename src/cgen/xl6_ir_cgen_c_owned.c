@@ -74,11 +74,18 @@ static void xl6IrCgenEmitPrintPreparation(XL6_Output* out, const XL6_IrModule* m
         break;
     case XL6_IR_PRINT_SIGNED:
     case XL6_IR_PRINT_UNSIGNED:
+    case XL6_IR_PRINT_PLATFORM_INTEGER:
     case XL6_IR_PRINT_CURRENCY:
         xl6OutputPrintf(out, "    char print_number_%u_%zu[%s];\n    size_t print_size_%u_%zu = 0;\n",
                         result, i, kind == XL6_IR_PRINT_CURRENCY ? "XRT_CURRENCY_TEXT_CAPACITY" : "21", result, i);
-        xl6OutputPrintf(out, "    v%u = v%u && %s(v%u,", result, result, kind == XL6_IR_PRINT_CURRENCY
-                        ? "xrtCurrencyWrite" : (kind == XL6_IR_PRINT_SIGNED ? "xrtIntWrite" : "xrtUIntWrite"), value);
+        if (kind == XL6_IR_PRINT_PLATFORM_INTEGER) {
+            /* Match the target C implementation's char/wchar_t signedness. */
+            xl6OutputPrintf(out, "    v%u = v%u &&\n#if %s < 0\n        xrtIntWrite(\n"
+                                "#else\n        xrtUIntWrite(\n#endif\n        v%u,",
+                            result, result, type->cAbi == XL6_IR_C_ABI_C_CHAR ? "CHAR_MIN" : "WCHAR_MIN", value);
+        } else
+            xl6OutputPrintf(out, "    v%u = v%u && %s(v%u,", result, result, kind == XL6_IR_PRINT_CURRENCY
+                            ? "xrtCurrencyWrite" : (kind == XL6_IR_PRINT_SIGNED ? "xrtIntWrite" : "xrtUIntWrite"), value);
         if (kind != XL6_IR_PRINT_CURRENCY) xl6OutputPuts("10u,", out);
         xl6OutputPrintf(out, "print_number_%u_%zu,sizeof(print_number_%u_%zu),&print_size_%u_%zu%s);\n",
                         result, i, result, i, result, i, kind == XL6_IR_PRINT_CURRENCY ? "" : ",0");

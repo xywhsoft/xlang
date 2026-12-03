@@ -49,6 +49,13 @@ $cases = @(
         ExpectedOutput = "true false`ntrue false`n"
     },
     @{
+        Name = "print_native_scalars"
+        Source = "test\cases\stdlib_print_native_scalars_trim.xl"
+        Required = @("XRT_MODULE_CONSOLE", "XRT_MODULE_NUMBER_INTEGER", "XRT_MODULE_NUMBER_FORMAT")
+        Forbidden = @("XRT_MODULE_VALUE", "XRT_MODULE_XLON_WRITE", "XRUNTIME_MODULE_TYPED_")
+        ExpectedOutput = "3 1.5`n"
+    },
+    @{
         Name = "json_valid"
         Source = "test\cases\stdlib_json_valid_trim.xl"
         Required = @("XRT_MODULE_JSON_SCAN")

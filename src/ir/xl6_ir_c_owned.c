@@ -77,17 +77,43 @@ XL6_IrPrintKind xl6IrPrintArgumentKind(const XL6_IrType* type)
         (type->cAbi == XL6_IR_C_ABI_C_STRING && xl6IrTypeIsCOwned(type))) return XL6_IR_PRINT_TEXT;
     if (type->cAbi == XL6_IR_C_ABI_MANAGED_BYTES ||
         (type->cAbi == XL6_IR_C_ABI_C_BYTES && xl6IrTypeIsCOwned(type))) return XL6_IR_PRINT_BYTES;
-    if (type->kind == XL6_IR_TYPE_BUILTIN) {
-        if (type->cAbi == XL6_IR_C_ABI_I64) return XL6_IR_PRINT_SIGNED;
-        if (type->cAbi == XL6_IR_C_ABI_U64) return XL6_IR_PRINT_UNSIGNED;
-        if (type->cAbi == XL6_IR_C_ABI_CURRENCY_I64) return XL6_IR_PRINT_CURRENCY;
-        if (type->cAbi == XL6_IR_C_ABI_BOOL || type->cAbi == XL6_IR_C_ABI_C_BOOL)
-            return XL6_IR_PRINT_BOOL;
-        if (type->cAbi == XL6_IR_C_ABI_CHAR_U32) return XL6_IR_PRINT_CHAR;
-        if (type->cAbi == XL6_IR_C_ABI_F64) return XL6_IR_PRINT_FLOAT;
-        if (type->cAbi == XL6_IR_C_ABI_TIME_I64) return XL6_IR_PRINT_TIME;
+    if (type->kind != XL6_IR_TYPE_BUILTIN) return XL6_IR_PRINT_VALUE;
+    switch (type->cAbi) {
+    case XL6_IR_C_ABI_I64:
+    case XL6_IR_C_ABI_C_SCHAR:
+    case XL6_IR_C_ABI_C_SHORT:
+    case XL6_IR_C_ABI_C_INT:
+    case XL6_IR_C_ABI_C_LONG:
+    case XL6_IR_C_ABI_C_LONGLONG:
+    case XL6_IR_C_ABI_C_SSIZE:
+    case XL6_IR_C_ABI_C_PTRDIFF:
+    case XL6_IR_C_ABI_C_INTPTR:
+        return XL6_IR_PRINT_SIGNED;
+    case XL6_IR_C_ABI_U64:
+    case XL6_IR_C_ABI_C_UCHAR:
+    case XL6_IR_C_ABI_C_USHORT:
+    case XL6_IR_C_ABI_C_UINT:
+    case XL6_IR_C_ABI_C_ULONG:
+    case XL6_IR_C_ABI_C_ULONGLONG:
+    case XL6_IR_C_ABI_C_SIZE:
+    case XL6_IR_C_ABI_C_UINTPTR:
+        return XL6_IR_PRINT_UNSIGNED;
+    case XL6_IR_C_ABI_C_CHAR:
+    case XL6_IR_C_ABI_C_WCHAR:
+        return XL6_IR_PRINT_PLATFORM_INTEGER;
+    case XL6_IR_C_ABI_CURRENCY_I64: return XL6_IR_PRINT_CURRENCY;
+    case XL6_IR_C_ABI_BOOL:
+    case XL6_IR_C_ABI_C_BOOL:
+        return XL6_IR_PRINT_BOOL;
+    case XL6_IR_C_ABI_CHAR_U32: return XL6_IR_PRINT_CHAR;
+    case XL6_IR_C_ABI_F32:
+    case XL6_IR_C_ABI_F64:
+    case XL6_IR_C_ABI_C_FLOAT:
+    case XL6_IR_C_ABI_C_DOUBLE:
+        return XL6_IR_PRINT_FLOAT;
+    case XL6_IR_C_ABI_TIME_I64: return XL6_IR_PRINT_TIME;
+    default: return XL6_IR_PRINT_VALUE;
     }
-    return XL6_IR_PRINT_VALUE;
 }
 
 XL6_IrPrintKind xl6IrPrintOperandKind(const XL6_IrModule* module, const XL6_IrInstruction* ins, size_t index)

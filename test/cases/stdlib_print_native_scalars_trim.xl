@@ -1,0 +1,5 @@
+extern "xrtUtf8Count" @no_raise @c_text_view(0) func runeCount(string text) as c_size
+
+// Print the native size_t return and a binary32 value without boxing either.
+float32 scale = 1.5
+println(runeCount("abc"), scale)

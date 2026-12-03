@@ -282,7 +282,8 @@ int xl6IrCgenVisitNativeModules(const XL6_IrModule* module, XL6_DiagList* diags,
          !visitor(context,"XRT_MODULE_THREAD"))) return 0;
     if ((needs.needsCOwnedPrintRuntime || module->abi.entryKind!=XL6_IR_MODULE_ENTRY_NONE ||
          (options && options->emitScriptEntry)) && !visitor(context,"XRT_MODULE_CONSOLE")) return 0;
-    if ((needs.needsCOwnedPrintRuntime & ((1u << XL6_IR_PRINT_SIGNED) | (1u << XL6_IR_PRINT_UNSIGNED))) &&
+    if ((needs.needsCOwnedPrintRuntime & ((1u << XL6_IR_PRINT_SIGNED) | (1u << XL6_IR_PRINT_UNSIGNED) |
+                                         (1u << XL6_IR_PRINT_PLATFORM_INTEGER))) &&
         !visitor(context,"XRT_MODULE_NUMBER_INTEGER")) return 0;
     if ((needs.needsCOwnedPrintRuntime & (1u << XL6_IR_PRINT_BYTES)) &&
         !visitor(context,"XRT_MODULE_CODEC_BASE64")) return 0;
