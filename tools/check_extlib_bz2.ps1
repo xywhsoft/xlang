@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 if (!$Root) { $Root = Split-Path -Parent $PSScriptRoot }
 $Root = (Resolve-Path -LiteralPath $Root).Path
 . (Join-Path $PSScriptRoot 'extlib_smoke_process.ps1')
-if (!$RuntimeDirectory) { $RuntimeDirectory = Join-Path $Root 'release' }
+if (!$RuntimeDirectory) { $RuntimeDirectory = Join-Path $Root 'release/win_x64' }
 $RuntimeDirectory = (Resolve-Path -LiteralPath $RuntimeDirectory).Path
 $xl = Join-Path $RuntimeDirectory 'xl.exe'
 $environment = @{XLANG_PACKAGE_PATH = Join-Path $Root 'release/win_x64/extlibs'}
@@ -94,6 +94,14 @@ try {
         $null = Check "$name-build" $gcc ($flags + @('-DNDEBUG',"release/win_x64/extlibs/bz2/test/$name.c") + $objects + $links + @('-o',$binary))
         $null = Check $name $binary @()
     }
+    $stream = 'release/win_x64/extlibs/bz2/test/test_bz2_stream.c'
+    $streamSources = @($sources + $vendorSources + @('--inc-path','lib/xrt','--inc-path','lib/xruntime'))
+    $null = Check 'stream-jit' $xl (@('run',$stream) + $streamSources)
+    if (!$SkipAot) {
+        $streamExe = Join-Path $work 'stream-aot.exe'
+        $null = Check 'stream-aot-build' $xl (@('build',$stream) + $streamSources + @('-o',$streamExe))
+        $null = Check 'stream-aot' $streamExe @()
+    }
     $interop = Join-Path $work 'interop.exe'
     $null = Check 'interop-build' $gcc ($flags + @('release/win_x64/extlibs/bz2/test/bz2_interop.c') + $objects + $links + @('-o',$interop))
     $null = Check 'python-bz2-interop' $python @('tools/check_extlib_bz2_interop.py',$interop,(Join-Path $work 'interop-files')) 180
@@ -157,7 +165,7 @@ try {
     [IO.File]::WriteAllText($abi,"#include <stdint.h>`n#include `"bz2_native.h`"`n" + ($decls -join "`n"),$utf8)
     $null = Check "generated-$($expected.Count)-prototypes" $gcc ($flags + @('-Irelease/win_x64/extlibs/bz2/include','-fsyntax-only',$abi))
     foreach ($name in @('bz2','bz2_basic','bz2_files')) {
-        $case = "release/win_x64/examples/extlibs/$name.xl"
+        $case = "release/win_x64/examples/extlibs/compression/$name.xl"
         $text = Check "$name-example-jit" $xl @('run',$case)
         if (!$SkipAot) {
             $binary = Join-Path $work "$name-example.exe"
@@ -167,7 +175,7 @@ try {
         }
         if ($name -eq 'bz2') { continue }
         $short = $name.Substring(4)
-        $golden = [IO.File]::ReadAllText((Join-Path $Root "release/win_x64/examples/extlibs/$name.expected.txt")).Replace("`r`n","`n").TrimEnd("`n")
+        $golden = [IO.File]::ReadAllText((Join-Path $Root "release/win_x64/examples/extlibs/compression/$name.expected.txt")).Replace("`r`n","`n").TrimEnd("`n")
         if ($text -cne $golden) { throw "$name golden output mismatch" }
         $c = "release/win_x64/extlibs/bz2/examples/$short.c"
         $binary = Join-Path $work "$name-c.exe"
@@ -187,11 +195,15 @@ try {
     $commitTest = Join-Path $work 'commit-cleanup.exe'
     $null = Check 'commit-cleanup-build' $gcc ($flags + @(
         'release/win_x64/extlibs/bz2/test/test_bz2_commit_cleanup.c') + $objects + $links + @('-o',$commitTest))
-    $null = Check 'commit-cleanup' $commitTest @((Join-Path $work ('commit-cleanup-'+[Guid]::NewGuid().ToString('N'))))
+    $failures = [Collections.Generic.List[string]]::new()
+    try { $null = Check 'commit-cleanup' $commitTest @((Join-Path $work ('commit-cleanup-'+[Guid]::NewGuid().ToString('N')))) }
+    catch { $failures.Add($_.Exception.Message) }
     $lifecycle = @('-NoProfile','-ExecutionPolicy','Bypass','-File','tools/check_extlib_native_globals.ps1',
         '-Root',$Root,'-RuntimeDirectory',$RuntimeDirectory,'-Package','bz2')
     if ($SkipAot) { $lifecycle += '-SkipAot' }
-    $null = Check 'top-level-lifecycle' (Get-Process -Id $PID).Path $lifecycle 360
+    try { $null = Check 'top-level-lifecycle' (Get-Process -Id $PID).Path $lifecycle 360 }
+    catch { $failures.Add($_.Exception.Message) }
+    if ($failures.Count) { throw ($failures -join [char]10) }
     $outcome = 'passed'
 } catch {
     $failure = $_.Exception.Message

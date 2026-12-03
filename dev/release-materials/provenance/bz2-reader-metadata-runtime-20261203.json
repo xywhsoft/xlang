@@ -1,0 +1,97 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "bz2",
+  "status": "M",
+  "blockers": [
+    "M2",
+    "RFS"
+  ],
+  "readerMetadataCases": 14,
+  "boundedSnapshotWithLongMessage": true,
+  "skipsQueriesWithoutProgress": true,
+  "red": {
+    "path": "F:/xlang-validation/lz4-bz2-reader-20261203/bz2.windows.red.json",
+    "bytes": 250,
+    "sha256": "cde641e766d6a8ad9b8a4840a9c8dbc1d3726463b2cba98a392bbfef12bfc164"
+  },
+  "publicApiAbiChanged": false,
+  "ideChanged": false,
+  "mainlineModified": false,
+  "windows": {
+    "installed": true,
+    "phases": 81,
+    "matched": 79,
+    "failures": [
+      "commit-cleanup",
+      "top-level-lifecycle"
+    ],
+    "report": {
+      "path": "F:/xlang-validation/lz4-bz2-reader-20261203/windows/build/test/bz2_guard/results.json",
+      "bytes": 74954,
+      "sha256": "ba755d7f800f0607d4a9107ec5f0fcabce23fe0062c6558c025befcd4aca0baf"
+    },
+    "installedExamples": {
+      "path": "F:/xlang-validation/lz4-bz2-reader-20261203/bz2.windows.installed.json",
+      "bytes": 354,
+      "sha256": "6d0fa6a0ab2b48f8d49de1c8ef3f7e510b820907ac9d6fc1a9656c0668ba3e47"
+    }
+  },
+  "linux": {
+    "installed": false,
+    "nativeFilesystem": true,
+    "asanUbsan": true,
+    "closedRollbackExit": 0,
+    "lifecycleExit": 1,
+    "report": {
+      "path": "F:/xlang-validation/lz4-bz2-reader-20261203/bz2.linux.gate.log",
+      "bytes": 39671,
+      "sha256": "9b3c6285bfb4da64a5cda379e6caffa77b81e0d1a7528cd2a6370a38d47cccdb"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/lz4-bz2-reader-20261203/bz2.linux.inputs.before.sha256",
+      "bytes": 6864,
+      "sha256": "6f74deccb473d569747ef2bf10b31db937c17e48fe7d111ae8fb8adcb6b3b6ce"
+    },
+    "boundaryStatus": {
+      "path": "F:/xlang-validation/lz4-bz2-reader-20261203/bz2.linux.boundaries.tsv",
+      "bytes": 29,
+      "sha256": "c17041c63ed8bbe98032c209ba47c7c4fddd36fbc8c3a585b91e04363bc2bf43"
+    },
+    "tools": {
+      "path": "F:/xlang-validation/lz4-bz2-reader-20261203/linux.tools.sha256",
+      "bytes": 373,
+      "sha256": "961ef7ea2650d69881a768313758ddf79880b6060a9fbe234e1255c5ec0b0b60"
+    }
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/lz4-bz2-reader-20261203/site-bz2-86fa409b/extlibs/bz2.html",
+    "bytes": 7468,
+    "sha256": "d25861d38fa0b308b95bcb97c88f7d6b957b29243b80e08c9cbc760211edda6e"
+  },
+  "externalPublishPerformed": false,
+  "recovery": {
+    "baseline": {
+      "path": "F:/xlang-validation/lz4-bz2-reader-20261203/bz2.baseline.sha256",
+      "bytes": 4058,
+      "sha256": "54baf1f8e533cb767ad7752e2225a9e11c7ba5aa9948a4826f1fba493a3cc9a9"
+    },
+    "candidate": {
+      "path": "F:/xlang-validation/lz4-bz2-reader-20261203/bz2.candidate.sha256",
+      "bytes": 4058,
+      "sha256": "a287d665ee6290887dad730e2317c7fbea28032e7ef9d2006ec80b83496e3f94"
+    },
+    "patch": {
+      "path": "dev\\extlibs\\bz2\\reader-metadata-20261203\\package.patch",
+      "bytes": 11304,
+      "sha256": "39c1a9fd13d71f6d92b2f0010a5ba3fe17225335e80c0d5f763f8b74e4d565c6"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/lz4-bz2-reader-20261203/bz2-reader-source-86fa409b.zip",
+      "bytes": 100041,
+      "sha256": "34588a0d542b36fab4f22f844e65c86fa09ade098ca923bce463d9ab350f05c5"
+    },
+    "replayExact": true,
+    "archiveExact": true
+  }
+}
