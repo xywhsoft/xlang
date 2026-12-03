@@ -2,8 +2,10 @@ param([string]$Root='', [string]$WorkDirectory='', [string]$PublicSourceDirector
 $ErrorActionPreference='Stop'
 if(!$Root){$Root=Split-Path -Parent $PSScriptRoot}
 $Root=(Resolve-Path $Root).Path
-$pkg='release/win_x64/extlibs/color'
-$xl=Join-Path $Root 'release/win_x64/xl.exe'
+$release='release/win_x64'
+$pkg="$release/extlibs/color"
+$examples="$release/examples/extlibs/graphics"
+$xl=Join-Path $Root "$release/xl.exe"
 $gcc=(Get-Command gcc -CommandType Application|Select-Object -First 1).Source
 $python=(Get-Command python -CommandType Application|Select-Object -First 1).Source
 $work=if($WorkDirectory){[IO.Path]::GetFullPath($(if([IO.Path]::IsPathRooted($WorkDirectory)){$WorkDirectory}else{Join-Path $Root $WorkDirectory}))}else{Join-Path $Root ('build/test/color_guard/run_'+[guid]::NewGuid().ToString('N'))}
@@ -25,16 +27,16 @@ if($PublicSourceDirectory){
 }
 $manifest=Get-Content (Join-Path $Root "$pkg/xlang.package.json") -Raw|ConvertFrom-Json
 $sources=@($manifest.artifact.cSources|ForEach-Object{"$pkg/$_"})
-$cases=@('test/cases/extlib_color.xl','release/win_x64/examples/extlibs/graphics/color.xl','release/win_x64/examples/extlibs/graphics/color_basic.xl',"$pkg/examples/theme.xl")+@($manifest.coverage.tests|ForEach-Object{"$pkg/$_"})
-$environment=@{XLANG_PACKAGE_PATH=(Join-Path $Root 'release/win_x64/extlibs')}
+$cases=@('test/cases/extlib_color.xl',"$examples/color.xl","$examples/color_basic.xl","$pkg/examples/theme.xl")+@($manifest.coverage.tests|ForEach-Object{"$pkg/$_"})
+$environment=@{XLANG_PACKAGE_PATH=(Join-Path $Root "$release/extlibs")}
 $inputs=[ordered]@{}; $checks=[Collections.Generic.List[object]]::new()
 function InputPaths {
     $gcc; $python; $PSCommandPath
     Get-ChildItem (Join-Path $Root $pkg) -Recurse -File|ForEach-Object FullName
     foreach($file in $cases+@('lib/xrt/xrt.h','lib/xruntime/xruntime.h','test/support/extlib_color_runtime.c','test/support/extlib_runtime_host.c',
-        'release/win_x64/examples/extlibs/graphics/color_basic.expected.txt','release/win_x64/xl.exe','release/win_x64/xl.dll','release/win_x64/xlc.dll',
+        "$examples/color_basic.expected.txt","$release/xl.exe","$release/xl.dll","$release/xlc.dll",
         'tools/check_extlib_color.sh','tools/check_extlib_color_oracle.py','tools/run_extlib_c.ps1','tools/extlib_smoke_process.ps1','tools/xlir_native_process.ps1')){Join-Path $Root $file}
-    Get-ChildItem (Join-Path $Root 'release/include') -Recurse -File|ForEach-Object FullName
+    Get-ChildItem -LiteralPath (Join-Path $Root "$release/include") -Recurse -File|ForEach-Object FullName
     if($compiler){
         $compiler.Driver; Join-Path $compilerDir 'build.json'; Join-Path $compilerDir 'artifact_sources.json'
         $compiler.Inputs.Path; $compiler.Headers.Path; $compiler.Objects.Path; $artifact.Files.Source; $artifact.Files.Path
@@ -78,7 +80,8 @@ try {
         $null=Check "$name-build" $gcc ($testFlags+@("$pkg/test/$name.c")+$links+@('-o',$exe))
         if($name -ne 'oracle'){$null=Check $name $exe @()}
     }
-    $null=Check 'independent-oracle' $python @('tools/check_extlib_color_oracle.py',(Join-Path $work 'oracle.exe'),(Join-Path $work 'oracle.json'))
+    $null=Check 'independent-oracle' $python @('tools/check_extlib_color_oracle.py',(Join-Path $work 'oracle.exe'),
+        "$pkg/test/css_named_colors.json",(Join-Path $work 'oracle.json'))
     foreach($case in $cases){
         $name=[IO.Path]::GetFileNameWithoutExtension($case)
         $prefix=Join-Path $work $name
@@ -138,7 +141,7 @@ try {
         $caot=Check 'example-c-aot' $exe @()
     }
     $helper=Check 'example-package-runner' (Get-Process -Id $PID).Path @('-NoProfile','-File','tools/run_extlib_c.ps1','-Package','color','-Source',$example)
-    $golden=[IO.File]::ReadAllText((Join-Path $Root 'release/win_x64/examples/extlibs/graphics/color_basic.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
+    $golden=[IO.File]::ReadAllText((Join-Path $Root "$examples/color_basic.expected.txt")).Replace("`r`n","`n").TrimEnd("`n")
     $outputs=@($xlOutput,$native,$cjit,$helper)
     if(-not $SkipAot){$outputs+=@($caot)}
     foreach($output in $outputs){if($output -cne $golden){throw 'Color bilingual output mismatch'}}
@@ -157,10 +160,10 @@ try {
         if($themeAot -cne $themeGolden){throw 'Color theme C AOT output mismatch'}
     }
     foreach($dll in @('xl','xlc')){
-        $library=Join-Path $Root "release/$dll.dll"
+        $library=Join-Path $Root "$release/$dll.dll"
         Copy-Item -LiteralPath $library -Destination (Join-Path $work "$dll.dll")
         $hostExe=Join-Path $work "$dll-host.exe"
-        $null=Check "$dll-host-build" $gcc @('-std=c11','-O2','-Wall','-Wextra','-Werror','-Irelease/include','test/support/extlib_runtime_host.c',$library,'-o',$hostExe)
+        $null=Check "$dll-host-build" $gcc @('-std=c11','-O2','-Wall','-Wextra','-Werror',"-I$release/include",'test/support/extlib_runtime_host.c',$library,'-o',$hostExe)
         $null=Check "$dll-host-reuse" $hostExe @($Root,(Join-Path $Root "$pkg/test/boundaries.xl"))
     }
     $readme=[IO.File]::ReadAllText((Join-Path $Root "$pkg/README.md"))

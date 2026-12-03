@@ -1,0 +1,36 @@
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -139 +139 @@ Linux C ASan/UBSan/float-cast、XLang JIT 与双语门禁全部通过。
+-- `release/examples/extlibs/color_basic.xl` 与本包 `examples/basic.c` 覆盖全部 21 个 API，
++- 发行目录下的 `examples/extlibs/graphics/color_basic.xl` 与本包 `examples/basic.c` 覆盖全部 21 个 API，
+@@ -141 +141 @@ Linux C ASan/UBSan/float-cast、XLang JIT 与双语门禁全部通过。
+-- 原有 `release/examples/extlibs/color.xl` 保留调色板示例。
++- 发行目录下的 `examples/extlibs/graphics/color.xl` 保留调色板示例。
+@@ -147,3 +147,3 @@ Linux C ASan/UBSan/float-cast、XLang JIT 与双语门禁全部通过。
+-- 在发行目录运行 `xl run examples/extlibs/color_basic.xl`。
+-- 在仓库根目录可直接运行 `release/xl.exe run release/extlibs/color/examples/basic.c`；C 范例只内嵌纯 C 颜色核心，不内嵌 XLang 适配层。
+-- 在仓库运行 `tools/run_extlib_c.ps1 -Package color -Source release/extlibs/color/examples/basic.c`。
++- 在发行目录分别运行 `xl run examples/extlibs/graphics/color_basic.xl` 和 `xl run extlibs/color/examples/basic.c`。
++- 从 Windows 仓库根目录运行 `release/win_x64/xl.exe run release/win_x64/extlibs/color/examples/basic.c`；Linux 将两个路径开头换为 `release/linux_x64/`，去掉 `.exe`。C 范例只内嵌纯 C 颜色核心。
++- Windows 仓库也可运行 `tools/run_extlib_c.ps1 -Package color -Source release/win_x64/extlibs/color/examples/basic.c`。
+@@ -154 +154,3 @@ C 范例以栈缓冲和显式条件检查所有调用；两平台门禁均用 `-
+-门禁：`tools/check_extlib_color.ps1` 与 `tools/check_extlib_color.sh`。
++门禁：`tools/check_extlib_color.ps1` 使用 `release/win_x64`；
++`tools/check_extlib_color.sh` 使用 `release/linux_x64`。将包及公共图形范例
++放入对应平台的发行目录后，在仓库根目录运行。不从另一平台目录读取夹具或 SDK。
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -92 +92 @@ println(color.mix("#000", "#fff", 0.5))</code></pre>
+-    <p>发行目录运行 xl run examples/extlibs/color_basic.xl；C 对照为 extlibs/color/examples/basic.c。
++    <p>发行目录运行 <code>xl run examples/extlibs/graphics/color_basic.xl</code>；C 对照运行 <code>xl run extlibs/color/examples/basic.c</code>。
+@@ -94,2 +94 @@ println(color.mix("#000", "#fff", 0.5))</code></pre>
+-    在仓库根目录也可直接运行 xl run release/extlibs/color/examples/basic.c；该 C 范例只内嵌纯 C 核心。
+-    开发仓库仍可用 tools/run_extlib_c.ps1 -Package color -Source release/extlibs/color/examples/basic.c。</p>
++    Windows 仓库可运行 <code>tools/run_extlib_c.ps1 -Package color -Source release/win_x64/extlibs/color/examples/basic.c</code>；该 C 范例只内嵌纯 C 核心。</p>
+@@ -105,2 +104,2 @@ println(color.mix("#000", "#fff", 0.5))</code></pre>
+-    Windows 使用 tools/check_extlib_color.ps1 默认入口验证完整 AOT；-SkipAot 仅用于开发时缩短反馈。
+-    Linux 执行入口：tools/check_extlib_color.sh。</p>
++    Windows 使用 <code>tools/check_extlib_color.ps1</code> 检查 <code>release/win_x64</code>；<code>-SkipAot</code> 仅用于开发时缩短反馈。
++    Linux 使用 <code>tools/check_extlib_color.sh</code> 检查 <code>release/linux_x64</code>。</p>

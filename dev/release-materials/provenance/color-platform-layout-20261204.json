@@ -1,0 +1,114 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "color",
+  "sourceBase": "79734c89a1131bbe89d11892b4e55444d639d713",
+  "status": "G",
+  "scope": "platform release layout, package tools and documentation only; 21 published APIs and ownership semantics unchanged",
+  "publicApiOrAbiChanged": false,
+  "mainlineModified": false,
+  "ideCatalogChanged": false,
+  "externalPublishPerformed": false,
+  "installedOn": [
+    "win_x64"
+  ],
+  "linuxDisposition": "verified source candidate, not installed",
+  "oldWindows": {
+    "path": "F:/xlang-validation/color-layout-20261204/windows.legacy.json",
+    "bytes": 1572,
+    "sha256": "4b044bbeed5435924710700d31745091a0ec0a5913a79e665b840f8355f5b0b9"
+  },
+  "oldLinux": {
+    "path": "F:/xlang-validation/color-layout-20261204/original-linux.json",
+    "bytes": 630,
+    "sha256": "769810c6a6233843d6107158a6accbfb7dfb5ee3a8fcea3f85011fb57e359e6a"
+  },
+  "windows": {
+    "checks": 55,
+    "aot": 8,
+    "oracle": 26552,
+    "prototypes": 21,
+    "report": {
+      "path": "F:/xlang-validation/color-layout-20261204/windows-final/results.json",
+      "bytes": 444289,
+      "sha256": "56946641f6db2299dff160d395c0f4ee1442c666e4d2ce0be489fc6a12e259f8"
+    },
+    "oracleReport": {
+      "path": "F:/xlang-validation/color-layout-20261204/windows-final/oracle.json",
+      "bytes": 407,
+      "sha256": "ef024c77809f54bed8b5773054b36cf13f6cab32aa9fca7f54c54638d193baea"
+    }
+  },
+  "linux": {
+    "aot": 8,
+    "oracle": 26552,
+    "prototypes": 21,
+    "sanitizers": [
+      "address",
+      "undefined",
+      "float-cast-overflow"
+    ],
+    "report": {
+      "path": "F:/xlang-validation/color-layout-20261204/linux.final.report.txt",
+      "bytes": 43,
+      "sha256": "42b2f711cff0b654f2f860c398970e4cc941cd6f0d61f581b93b73db9b69fe55"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/color-layout-20261204/linux.final.inputs.sha256",
+      "bytes": 274336,
+      "sha256": "313036b8da86fe634cd2b506156f7dc17964f9e62b6acb0ce9afbfb7347fab86"
+    },
+    "output": {
+      "path": "F:/xlang-validation/color-layout-20261204/linux.final.log",
+      "bytes": 500,
+      "sha256": "a5ef556c167756c6c3b48f0d39f5b4c48ad7e0f8739191ef3af41a36d4217caf"
+    },
+    "oracleReport": {
+      "path": "F:/xlang-validation/color-layout-20261204/linux.final.oracle.json",
+      "bytes": 391,
+      "sha256": "74f6fc0a16ccf29ee6d6dc98dae80b31da23240b873d140c050b481aa314333f"
+    }
+  },
+  "patch": {
+    "path": "dev\\extlibs\\color\\platform-layout-20261204\\package.patch",
+    "bytes": 3427,
+    "sha256": "0125377fb133ac97aa5922dcd44293d9ebecf5cfada2a9b7862f28e3cfdf4518"
+  },
+  "archive": {
+    "path": "F:/xlang-validation/color-layout-20261204/color-platform-source-54035bc5.zip",
+    "bytes": 35815,
+    "sha256": "4ef08968ae53a303e3a788b866317ce03fc7807c8aee03eef478081cf0f169ae"
+  },
+  "website": {
+    "path": "F:/xlang-validation/color-layout-20261204/site-54035bc5/extlibs/color.html",
+    "bytes": 11466,
+    "sha256": "010f4292d255a2116beeb12344599fa6f47c53736afa0587c9a101cfd859f5e2"
+  },
+  "installedExamples": [
+    {
+      "path": "F:/xlang-validation/color-layout-20261204/installed-theme.xl.out",
+      "bytes": 224,
+      "sha256": "cfd7d292e05b83bbb46b0921e245b275efe3cad303aedc687e2044cc96799f26"
+    },
+    {
+      "path": "F:/xlang-validation/color-layout-20261204/installed-color.xl.out",
+      "bytes": 502,
+      "sha256": "b1607c7af2d7d082e5ceef11501a9f9953b4239c01d63219a2b51fad4c4eac33"
+    },
+    {
+      "path": "F:/xlang-validation/color-layout-20261204/installed-basic.c.out",
+      "bytes": 187,
+      "sha256": "f8bab318b3ae5aa6f9377f1874c2b91d503baf288ca5b67f4630c9e385d19ee8"
+    },
+    {
+      "path": "F:/xlang-validation/color-layout-20261204/installed-color_basic.xl.out",
+      "bytes": 178,
+      "sha256": "fc767daf9617014377ce2cbd483772c0c0cb41a47c24091f111466f301bbe0ae"
+    },
+    {
+      "path": "F:/xlang-validation/color-layout-20261204/installed-theme_c.c.out",
+      "bytes": 227,
+      "sha256": "78421240c8db2231c3c9826c209b35170b166748d9b4c90799a1e365d772bedf"
+    }
+  ]
+}

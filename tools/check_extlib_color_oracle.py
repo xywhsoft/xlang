@@ -15,7 +15,7 @@ def luminance(rgb):
 
 
 def main():
-    executable, output = sys.argv[1:]
+    executable, fixture, output = sys.argv[1:]
     rng = random.Random(20260928)
     commands, expected = [], []
     colors = [(i, i, i) for i in range(256)]
@@ -68,8 +68,7 @@ def main():
             expected.append(("mix", tuple(math.floor(x + (y - x) * t + 0.5)
                                           for x, y in zip(rgb_a, rgb_b))))
     # 固定 W3C 数据夹具，不从待测 C 表反向生成期望值，也不在日常测试时联网。
-    fixture = pathlib.Path(__file__).resolve().parents[1] / "release/win_x64/extlibs/color/test/css_named_colors.json"
-    named = json.loads(fixture.read_text(encoding="utf-8"))["colors"]
+    named = json.loads(pathlib.Path(fixture).read_text(encoding="utf-8"))["colors"]
     assert len(named) == 148
     canonical = {}
     for name in sorted(named):
