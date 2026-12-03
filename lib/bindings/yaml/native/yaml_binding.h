@@ -11,6 +11,11 @@
 #define XL_YAML_API
 #endif
 
+struct XlYamlDocument;
+struct XlYamlReader;
+struct fy_node;
+struct fy_token;
+
 /* An invalid document retains its diagnostic and still requires close. */
 XL_YAML_API void *xl_yaml_open(const char *input, size_t length);
 XL_YAML_API void xl_yaml_close(void *handle);
@@ -25,5 +30,15 @@ XL_YAML_API size_t xl_yaml_scalar_length(void *node);
 XL_YAML_API void *xl_yaml_copy_scalar(void *node);
 XL_YAML_API void *xl_yaml_emit(void *handle);
 XL_YAML_API void xl_yaml_free(void *output);
+XL_YAML_API int xl_yaml_replace_root(struct XlYamlDocument *document, const char *text, size_t length);
+XL_YAML_API int xl_yaml_mapping_set(struct XlYamlDocument *document, struct fy_node *mapping,
+                                  const char *key, size_t key_length, const char *value, size_t value_length);
+XL_YAML_API int xl_yaml_node_set_tag(struct XlYamlDocument *document, struct fy_node *node,
+                                   const char *text, size_t length);
+XL_YAML_API char *xl_yaml_node_tag(struct fy_node *node);
+XL_YAML_API struct XlYamlReader *xl_yaml_reader_open(const char *source, size_t size, unsigned flags);
+XL_YAML_API void xl_yaml_reader_close(struct XlYamlReader *reader);
+XL_YAML_API struct fy_token *xl_yaml_reader_token(struct XlYamlReader *reader);
+XL_YAML_API char *xl_yaml_token_copy(struct fy_token *token);
 
 #endif

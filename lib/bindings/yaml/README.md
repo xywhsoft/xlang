@@ -7,6 +7,18 @@
 - `kind(path)`、`count(path)` 和 `scalar(path)` 按上游路径语法读取节点。空路径表示根节点。`scalar` 返回长度明确的 UTF-8 文本，路径不存在或节点类型不匹配时返回 `null`。
 - `emit()` 输出文档。别名留在树中，路径查询不展开别名。输入限 16 MiB，语法深度由上游解析器校验。
 
+`Document()` 创建空文档。使用 `replaceRoot`、`insert`、`append` 和
+`setEntry` 写入 YAML 片段。映射键也用 YAML 表达，因而支持序列等复合键。
+`removeAt` 和 `removeEntry` 删除已有项，项不存在时返回 `false`。
+`style`、`tag`、`anchor` 和 `aliasPath` 读取节点元数据。
+`setTag` 和 `setAnchor` 设置元数据，`resolve` 展开别名和合并键。
+
+`Reader.nextEvent()` 和 `Reader.nextToken()` 分别读取事件和词法令牌。每个
+reader 使用一种读取模式，支持多文档流。返回的快照可以在 reader 关闭后继续
+读取。标记使用从 0 开始的行列号和字节偏移。标量文本保留明确的长度。
+`formatStream` 使用上游事件发射器格式化整个流。`Writer` 可直接发射事件，
+按文档写入版本、标签指令、映射、序列、标量与别名，再用 `finish()` 取得文本。
+
 原生文档保留一份输入副本，因为上游 token 可以借用输入。读取标量时复制其内容并交给语言管理。输出器分配的文本直接转移给语言管理，释放时调用分配该内存的原生模块。文档对象释放原生树。
 
 旧包的 `get` 和 `listAt` 使用按行查询和共享列表状态。新版入口是 `parse` 和显式节点路径。例如，`yaml.parse(source).scalar("/fruits/0")` 读取第一项。

@@ -1,0 +1,116 @@
+import yaml
+
+func main(...) as int
+    string source = "%YAML 1.2\n---\nname: &item !!str \"a\\0β\"\nref: *item\n...\n---\n[2, 3]\n"
+    assert yaml.libraryVersion() == "0.9.6"
+    yaml.Reader events = yaml.Reader(source)
+    int documents = 0
+    bool sawAlias = false
+    string retained = ""
+    bool finished = false
+    while not finished
+        yaml.Event? result = events.nextEvent()
+        if result == null then
+            finished = true
+        else
+            yaml.Event event = result
+            if event.kind == yaml.EVENT_DOCUMENT_START then
+                documents += 1
+                if documents == 1 then
+                    yaml.Version? version = event.version
+                    assert version != null
+                    assert (version?.major ?? -1) == 1 and (version?.minor ?? -1) == 2
+                end
+            end
+            if event.kind == yaml.EVENT_SCALAR and event.anchor != null then
+                assert event.tag != null and event.style == yaml.STYLE_DOUBLE_QUOTED
+                yaml.Mark? mark = event.startMark
+                assert (mark?.line ?? -1) == 2
+                assert (mark?.byteOffset ?? -1) > 0
+                retained = event.text ?? ""
+            end
+            if event.kind == yaml.EVENT_ALIAS then
+                assert (event.text ?? "") == "item"
+                sawAlias = true
+            end
+        end
+    end
+    assert events.nextEvent() == null
+    events.close()
+    events.close()
+    assert documents == 2 and sawAlias
+    assert string.byteLen(retained) == 4
+    assert retained == "a\0β"
+
+    yaml.Reader tokens = yaml.Reader(source)
+    int aliases = 0
+    bool mixedRejected = false
+    assert tokens.nextToken() != null
+    try
+        tokens.nextEvent()
+    catch ValueError error
+        mixedRejected = true
+    end
+    assert mixedRejected
+    finished = false
+    while not finished
+        yaml.Token? result = tokens.nextToken()
+        if result == null then
+            finished = true
+        else
+            yaml.Token token = result
+            if token.kind == yaml.TOKEN_ALIAS then
+                assert (token.text ?? "") == "item"
+                assert token.startMark != null
+                aliases += 1
+            end
+        end
+    end
+    tokens.close()
+    assert aliases == 1
+    string formatted = yaml.formatStream(source)
+    yaml.Reader formattedEvents = yaml.Reader(formatted)
+    documents = 0
+    finished = false
+    while not finished
+        yaml.Event? parsed = formattedEvents.nextEvent()
+        if parsed == null then
+            finished = true
+        else
+            if parsed.kind == yaml.EVENT_DOCUMENT_START then documents += 1 end
+        end
+    end
+    formattedEvents.close()
+    assert documents == 2
+    bool malformedRejected = false
+    try
+        yaml.formatStream("one: [")
+    catch ValueError error
+        malformedRejected = true
+    end
+    assert malformedRejected
+
+    yaml.Version explicitVersion = yaml.Version()
+    explicitVersion.major = 1
+    explicitVersion.minor = 2
+    yaml.Writer writer = yaml.Writer()
+    writer.startDocument(false, explicitVersion, [yaml.TagDirective("!ex!", "tag:example.org,2026:")])
+    writer.startMapping(yaml.STYLE_BLOCK)
+    writer.scalar("contents")
+    writer.startSequence(yaml.STYLE_FLOW)
+    writer.scalar("inside\0β", yaml.SCALAR_STYLE_DOUBLE_QUOTED, "entry", "!ex!word")
+    writer.alias("entry")
+    writer.endSequence()
+    writer.endMapping()
+    writer.endDocument(false)
+    string generated = writer.finish()
+    writer.close()
+    assert string.indexOf(generated, "%TAG") >= 0
+    yaml.Document generatedTree = yaml.parse(generated)
+    assert (generatedTree.scalar("/contents/0") ?? "") == "inside\0β"
+    assert generatedTree.aliasPath("/contents/1") != null
+    assert generatedTree.tag("/contents/0") != null
+    generatedTree.close()
+    println("YAML stream ok")
+    return 0
+end

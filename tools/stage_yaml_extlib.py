@@ -51,6 +51,7 @@ def main():
     parser.add_argument('--build-dir', type=Path, required=True)
     parser.add_argument('--package-root', type=Path, required=True)
     parser.add_argument('--jobs', type=int, default=4)
+    parser.add_argument('--package-version', default='2.1.0')
     args = parser.parse_args()
     host = platform.system()
     if host not in ('Windows', 'Linux') or platform.machine().lower() not in ('x86_64', 'amd64'):
@@ -75,23 +76,28 @@ def main():
                ['-D_POSIX_C_SOURCE=200809L', '-fPIC', '-pthread', '-Wl,-z,defs'])
     run('gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-shared', *options,
         '-isystem', source / 'include', BINDING / 'native/yaml_binding.c',
+        BINDING / 'native/yaml_stream.c',
         objects / 'libfyaml_static.a', '-lm', '-o', output)
 
     destination.mkdir(parents=True)
     shutil.copytree(BINDING / 'src', destination / 'src')
+    shutil.copytree(BINDING / 'include', destination / 'include')
     shutil.copytree(BINDING / 'examples', destination / 'examples')
+    tests = ['test/boundaries.xl', 'test/stream.xl', 'test/edit.xl']
     (destination / 'test').mkdir()
-    shutil.copy2(BINDING / 'test/boundaries.xl', destination / 'test')
+    for test in tests:
+        shutil.copy2(BINDING / test, destination / 'test')
     shutil.copy2(BINDING / 'README.md', destination)
     shutil.copy2(source / 'LICENSE', destination / 'LICENSE.libfyaml')
     (destination / 'native').mkdir()
     binary = shutil.copy2(output, destination / 'native')
     linkage = f'native/{library}'
     manifest = {
-        'format': 'xlang-package-1', 'name': 'yaml', 'version': '2.0.0',
+        'format': 'xlang-package-1', 'name': 'yaml', 'version': args.package_version,
         'abiVersion': '1', 'kind': 'demo6-extlib',
-        'artifact': {'kind': 'source', 'xlSources': ['src/yaml.xl'], 'xrtModules': []},
-        'coverage': {'mode': 'suite', 'tests': ['test/boundaries.xl']},
+        'artifact': {'kind': 'source', 'xlSources': ['src/yaml.xl', 'src/stream.xl'],
+                     'includeDirs': ['include'], 'xrtModules': []},
+        'coverage': {'mode': 'suite', 'tests': tests},
         'links': [linkage], 'loadlibs': [linkage], 'dependencies': [],
         'native': {'singleton': False, 'loadName': library, 'version': VERSION,
                    'linkage': 'dynamic', 'platform': platform_name,

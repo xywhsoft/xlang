@@ -11,15 +11,43 @@ extern "xl_yaml_scalar_length" @no_raise func _scalarLength(point node) as c_siz
 extern "xl_yaml_copy_scalar" @no_raise func _copyScalar(point node) as point
 extern "xl_yaml_emit" @no_raise func _emit(point document) as point
 extern "xl_yaml_free" @no_raise func _free(point result)
+extern "xl_yaml_empty" @no_raise func _empty() as point
+extern "xl_yaml_replace_root" @no_raise func _replaceRoot(point document, string source, c_size length) as c_int
+extern "xl_yaml_sequence_insert" @no_raise func _sequenceInsert(point document, point sequence, c_int index, string source, c_size length) as c_int
+extern "xl_yaml_sequence_remove" @no_raise func _sequenceRemove(point sequence, c_int index) as c_int
+extern "xl_yaml_mapping_set" @no_raise func _mappingSet(point document, point mapping, string key, c_size keyLength, string source, c_size length) as c_int
+extern "xl_yaml_mapping_remove" @no_raise func _mappingRemove(point document, point mapping, string key, c_size length) as c_int
+extern "xl_yaml_node_style" @no_raise func _nodeStyle(point node) as c_int
+extern "xl_yaml_node_tag" @no_raise func _nodeTag(point node) as point
+extern "xl_yaml_node_set_tag" @no_raise func _nodeSetTag(point document, point node, string tag, c_size length) as c_int
+extern "xl_yaml_node_anchor" @no_raise func _nodeAnchor(point node) as point
+extern "xl_yaml_node_set_anchor" @no_raise func _nodeSetAnchor(point node, string anchor, c_size length) as c_int
+extern "xl_yaml_alias_path" @no_raise func _aliasPath(point node) as point
+extern "xl_yaml_resolve" @no_raise func _resolve(point document) as c_int
 
 export const int SCALAR = 0
 export const int SEQUENCE = 1
 export const int MAPPING = 2
 export const int ALIAS = 3
 
+func yamlIndex(int index) as c_int
+    if index < 0 or index > 2147483647 then throw ValueError "YAML sequence index out of range" end
+    return c_int(index)
+end
+
+func adoptYamlText(point text) as cstring?
+    if text == null then return null end
+    return cstring.take(text, _free)
+end
+
 // Paths use libfyaml's slash syntax. An empty path denotes the document root.
 export class Document
     private point handle
+
+    create()
+        self.handle = _empty()
+        if self.handle == null then throw RuntimeError "Unable to allocate YAML document" end
+    end
 
     create(string source)
         if string.byteLen(source) > 16777216 then
@@ -33,6 +61,12 @@ export class Document
 
     destroy()
         _close(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _close(old)
     end
 
     func valid() as bool
@@ -85,6 +119,77 @@ export class Document
             throw RuntimeError "Unable to emit YAML document"
         end
         return cstring.take(result, _free)
+    end
+
+    func replaceRoot(string source)
+        if not self.valid() then throw ValueError self.errorMessage() end
+        if _replaceRoot(self.handle, source, c_size(string.byteLen(source))) != 0 then
+            throw ValueError "Unable to replace the YAML root"
+        end
+    end
+
+    func insert(string path, int index, string source)
+        if _sequenceInsert(self.handle, self.nodeAt(path), yamlIndex(index), source, c_size(string.byteLen(source))) != 0 then
+            throw ValueError "Unable to insert the YAML sequence item"
+        end
+    end
+
+    func append(string path, string source)
+        point sequence = self.nodeAt(path)
+        int size = int(_count(sequence))
+        if size < 0 or _sequenceInsert(self.handle, sequence, c_int(size), source, c_size(string.byteLen(source))) != 0 then
+            throw ValueError "Unable to append the YAML sequence item"
+        end
+    end
+
+    func removeAt(string path, int index) as bool
+        c_int status = _sequenceRemove(self.nodeAt(path), yamlIndex(index))
+        if status < 0 then throw ValueError "Unable to remove the YAML sequence item" end
+        return status > 0
+    end
+
+    func setEntry(string path, string key, string source)
+        if _mappingSet(self.handle, self.nodeAt(path), key, c_size(string.byteLen(key)), source, c_size(string.byteLen(source))) != 0 then
+            throw ValueError "Unable to set the YAML mapping entry"
+        end
+    end
+
+    func removeEntry(string path, string key) as bool
+        c_int status = _mappingRemove(self.handle, self.nodeAt(path), key, c_size(string.byteLen(key)))
+        if status < 0 then throw ValueError "Unable to remove the YAML mapping entry" end
+        return status > 0
+    end
+
+    func style(string path="") as int
+        return int(_nodeStyle(self.nodeAt(path)))
+    end
+
+    func tag(string path="") as cstring?
+        return adoptYamlText(_nodeTag(self.nodeAt(path)))
+    end
+
+    func setTag(string path, string tag)
+        if _nodeSetTag(self.handle, self.nodeAt(path), tag, c_size(string.byteLen(tag))) != 0 then
+            throw ValueError "Unable to set the YAML tag"
+        end
+    end
+
+    func anchor(string path="") as cstring?
+        return adoptYamlText(_nodeAnchor(self.nodeAt(path)))
+    end
+
+    func setAnchor(string path, string name)
+        if _nodeSetAnchor(self.nodeAt(path), name, c_size(string.byteLen(name))) != 0 then
+            throw ValueError "Unable to set the YAML anchor"
+        end
+    end
+
+    func aliasPath(string path="") as cstring?
+        return adoptYamlText(_aliasPath(self.nodeAt(path)))
+    end
+
+    func resolve()
+        if _resolve(self.handle) != 0 then throw ValueError "Unable to resolve the YAML document" end
     end
 end
 

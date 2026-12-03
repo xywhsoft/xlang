@@ -10,7 +10,7 @@
 
 | 包 | 对照基线 | 首批需要补齐的公开功能 |
 | --- | --- | --- |
-| `yaml` | LibYAML `yaml.h` | 事件、令牌、文档编辑、标签与别名、回调输入输出、编码和发射选项 |
+| `yaml` | libfyaml 0.9.6 的 `libfyaml.h` 与公开子头 | 事件、令牌、文档编辑、标签与别名、回调输入输出、路径查询和发射选项 |
 | `leveldb` | LevelDB 1.23 `leveldb/c.h` 与公开 C++ 接口 | 属性、压实与修复、比较器、过滤器、缓存、环境和完整读写选项 |
 | `rocksdb` | Windows 11.1.1、Linux 9.11.2 的公开头 | 列族、事务、合并运算符、检查点、备份、外部 SST、批写和选项 |
 | `mongodb` | MongoDB C Driver 2.5.10 的 libmongoc、libbson | BSON 类型及构建、客户端池、扩展 CRUD、会话、事务、监视流和 GridFS |
@@ -52,3 +52,25 @@
 沿用 C API 常量。状态宏对应 `succeeded()` 和 `failed()`。
 绑定和调度持有各自闭包，原生排队回调保存标识。窗口销毁时清理注册和
 等待调度的闭包。解绑时正在执行的回调持有独立的调用期引用。
+
+## YAML 文档树与事件流
+
+| libfyaml 0.9.6 入口 | xlang 调用 |
+| --- | --- |
+| `fy_scan`、`fy_scan_token_free` | `Reader.nextToken()` 返回令牌快照 |
+| `fy_parser_parse`、`fy_parser_event_free` | `Reader.nextEvent()` 返回事件快照 |
+| `fy_emit_event_from_parser`、`fy_emit_to_string_collect` | `formatStream()` 格式化多文档流 |
+| `fy_emit_event_create`、`fy_emit_event` | `Writer` 创建并发射流、文档及节点事件 |
+| `fy_document_create`、`fy_document_set_root` | `Document()`、`replaceRoot()` |
+| `fy_node_sequence_insert_before`、`fy_node_sequence_append`、`fy_node_sequence_remove` | `insert()`、`append()`、`removeAt()` |
+| `fy_node_mapping_append`、`fy_node_pair_set_value`、`fy_node_mapping_remove_by_key` | `setEntry()`、`removeEntry()` |
+| `fy_node_set_tag`、`fy_node_set_anchor_copy`、`fy_node_resolve_alias`、`fy_document_resolve` | `setTag()`、`setAnchor()`、`aliasPath()`、`resolve()` |
+
+文档持有 libfyaml 借用的片段和标签文本。读取的事件和令牌为独立快照。
+输入输出回调、事件的全部元数据、路径表达式和其余树操作仍需逐项补齐。
+
+## Jieba 词典、模型与 TextRank
+
+`DictionaryFiles` 支持单独指定资源路径，新增文件和内存两种运行期用户词典加载。
+HMM 查询映射四个状态的起始、转移和发射对数权重。`TextRank` 提供独立实例及
+窗口大小、迭代次数和返回数设置。词典底层查询结构及各独立分词器的公开细节继续对照。

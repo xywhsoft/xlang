@@ -6,8 +6,14 @@
 #include <stdlib.h>
 #include <string.h>
 
-typedef struct {
+typedef struct FragmentSource {
+    struct FragmentSource *next;
+    char bytes[];
+} FragmentSource;
+
+typedef struct XlYamlDocument {
     char *input;
+    FragmentSource *fragments;
     struct fy_document *document;
     struct fy_diag *diag;
     int line;
@@ -99,6 +105,11 @@ void xl_yaml_close(void *handle)
     fy_document_destroy(document->document);
     fy_diag_destroy(document->diag);
     free(document->input);
+    while (document->fragments) {
+        FragmentSource *source = document->fragments;
+        document->fragments = source->next;
+        free(source);
+    }
     free(document);
 }
 
@@ -170,4 +181,197 @@ void *xl_yaml_emit(void *handle)
 void xl_yaml_free(void *output)
 {
     free(output);
+}
+
+XL_YAML_API void *xl_yaml_empty(void)
+{
+    XlYamlDocument *document = calloc(1, sizeof(*document));
+    if (!document) return NULL;
+    document->diag = fy_diag_create(NULL);
+    if (document->diag) {
+        fy_diag_set_collect_errors(document->diag, true);
+        struct fy_parse_cfg config = {
+            .flags = FYPCF_QUIET | FYPCF_DEFAULT_VERSION_1_2,
+            .diag = document->diag,
+        };
+        document->document = fy_document_create(&config);
+    }
+    if (document->document) return document;
+    xl_yaml_close(document);
+    return NULL;
+}
+
+static FragmentSource *copy_source(const char *text, size_t length)
+{
+    if (!text || length > SIZE_MAX - sizeof(FragmentSource) - 1 || memchr(text, 0, length))
+        return NULL;
+    FragmentSource *source = malloc(sizeof(*source) + length + 1);
+    if (!source) return NULL;
+    memcpy(source->bytes, text, length);
+    source->bytes[length] = '\0';
+    return source;
+}
+
+static void retain_source(XlYamlDocument *document, FragmentSource *source)
+{
+    source->next = document->fragments;
+    document->fragments = source;
+}
+
+static struct fy_node *build_fragment(XlYamlDocument *document, const char *text, size_t length,
+                                     FragmentSource **retained)
+{
+    *retained = NULL;
+    FragmentSource *source = copy_source(text, length);
+    if (!source) return NULL;
+    struct fy_node *node = fy_node_build_from_string(document->document, source->bytes, length);
+    if (node) {
+        *retained = source;
+    } else {
+        parse_error(document, document->diag, "Invalid YAML fragment");
+        fy_diag_reset_error(document->diag);
+        free(source);
+    }
+    return node;
+}
+
+static int finish_edit(XlYamlDocument *document, struct fy_node *node, FragmentSource *source, int status)
+{
+    if (status == 0) {
+        retain_source(document, source);
+    } else {
+        fy_node_free(node);
+        fy_diag_reset_error(document->diag);
+        free(source);
+    }
+    return status;
+}
+
+XL_YAML_API int xl_yaml_replace_root(XlYamlDocument *document, const char *text, size_t length)
+{
+    if (!xl_yaml_valid(document)) return -1;
+    FragmentSource *source;
+    struct fy_node *node = build_fragment(document, text, length, &source);
+    if (!node) return -1;
+    return finish_edit(document, node, source, fy_document_set_root(document->document, node));
+}
+
+XL_YAML_API int xl_yaml_sequence_insert(XlYamlDocument *document, struct fy_node *sequence, int index,
+                                      const char *text, size_t length)
+{
+    if (!xl_yaml_valid(document) || !fy_node_is_sequence(sequence)) return -1;
+    int count = fy_node_sequence_item_count(sequence);
+    if (index < 0 || index > count) return -1;
+    FragmentSource *source;
+    struct fy_node *node = build_fragment(document, text, length, &source);
+    if (!node) return -1;
+    int status = index == count ? fy_node_sequence_append(sequence, node) :
+                 fy_node_sequence_insert_before(sequence, fy_node_sequence_get_by_index(sequence, index), node);
+    return finish_edit(document, node, source, status);
+}
+
+XL_YAML_API int xl_yaml_sequence_remove(struct fy_node *sequence, int index)
+{
+    if (!fy_node_is_sequence(sequence) || index < 0) return -1;
+    struct fy_node *node = fy_node_sequence_get_by_index(sequence, index);
+    if (!node) return 0;
+    struct fy_node *removed = fy_node_sequence_remove(sequence, node);
+    if (!removed) return -1;
+    fy_node_free(removed);
+    return 1;
+}
+
+XL_YAML_API int xl_yaml_mapping_set(XlYamlDocument *document, struct fy_node *mapping,
+                                  const char *key_text, size_t key_length, const char *value_text, size_t value_length)
+{
+    if (!xl_yaml_valid(document) || !fy_node_is_mapping(mapping)) return -1;
+    FragmentSource *key_source;
+    struct fy_node *key = build_fragment(document, key_text, key_length, &key_source);
+    if (!key) return -1;
+    FragmentSource *value_source;
+    struct fy_node *value = build_fragment(document, value_text, value_length, &value_source);
+    if (!value) return finish_edit(document, key, key_source, -1);
+    struct fy_node_pair *pair = fy_node_mapping_lookup_pair(mapping, key);
+    if (pair) {
+        finish_edit(document, key, key_source, -1);
+        return finish_edit(document, value, value_source, fy_node_pair_set_value(pair, value));
+    }
+    int status = fy_node_mapping_append(mapping, key, value);
+    finish_edit(document, key, key_source, status);
+    return finish_edit(document, value, value_source, status);
+}
+
+XL_YAML_API int xl_yaml_mapping_remove(XlYamlDocument *document, struct fy_node *mapping,
+                                     const char *text, size_t length)
+{
+    if (!xl_yaml_valid(document) || !fy_node_is_mapping(mapping)) return -1;
+    FragmentSource *source;
+    struct fy_node *key = build_fragment(document, text, length, &source);
+    if (!key) return -1;
+    bool found = fy_node_mapping_lookup_pair(mapping, key) != NULL;
+    if (found) fy_node_free(fy_node_mapping_remove_by_key(mapping, key));
+    finish_edit(document, key, source, -1);
+    return found;
+}
+
+XL_YAML_API int xl_yaml_node_style(struct fy_node *node)
+{
+    return fy_node_get_style(node);
+}
+
+XL_YAML_API char *xl_yaml_node_tag(struct fy_node *node)
+{
+    size_t size = 0;
+    const char *text = fy_node_get_tag(node, &size);
+    return text ? copy_bytes(text, size) : NULL;
+}
+
+XL_YAML_API int xl_yaml_node_set_tag(XlYamlDocument *document, struct fy_node *node,
+                                    const char *text, size_t length)
+{
+    if (!xl_yaml_valid(document) || !node || !length) return -1;
+    FragmentSource *source = copy_source(text, length);
+    if (!source) return -1;
+    /* Like a fragment token, the tag can retain a view of the supplied text. */
+    int status = fy_node_set_tag(node, source->bytes, length);
+    if (status == 0) {
+        retain_source(document, source);
+    } else {
+        fy_diag_reset_error(document->diag);
+        free(source);
+    }
+    return status;
+}
+
+XL_YAML_API char *xl_yaml_node_anchor(struct fy_node *node)
+{
+    struct fy_anchor *anchor = fy_node_get_anchor(node);
+    size_t size = 0;
+    const char *text = anchor ? fy_anchor_get_text(anchor, &size) : NULL;
+    return text ? copy_bytes(text, size) : NULL;
+}
+
+XL_YAML_API int xl_yaml_node_set_anchor(struct fy_node *node, const char *text, size_t length)
+{
+    return fy_node_set_anchor_copy(node, text, length);
+}
+
+XL_YAML_API char *xl_yaml_alias_path(struct fy_node *node)
+{
+    struct fy_node *target = fy_node_is_alias(node) ? fy_node_resolve_alias(node) : NULL;
+    return target ? fy_node_get_path(target) : NULL;
+}
+
+XL_YAML_API int xl_yaml_resolve(XlYamlDocument *document)
+{
+    if (!xl_yaml_valid(document)) return -1;
+    struct fy_document *copy = fy_document_clone(document->document);
+    if (!copy) return -1;
+    if (fy_document_resolve(copy)) {
+        fy_document_destroy(copy);
+        return -1;
+    }
+    fy_document_destroy(document->document);
+    document->document = copy;
+    return 0;
 }

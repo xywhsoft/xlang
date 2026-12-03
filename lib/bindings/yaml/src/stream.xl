@@ -1,0 +1,377 @@
+extern "xl_yaml_library_version" @no_raise func _libraryVersion() as string
+extern "xl_yaml_reader_open" @no_raise func _readerOpen(string source, c_size length, c_uint flags) as point
+extern "xl_yaml_reader_close" @no_raise func _readerClose(point reader)
+extern "xl_yaml_reader_failed" @no_raise func _readerFailed(point reader) as c_int
+extern "xl_yaml_reader_error" @no_raise func _readerError(point reader) as string
+extern "xl_yaml_reader_error_line" @no_raise func _readerErrorLine(point reader) as c_int
+extern "xl_yaml_reader_error_column" @no_raise func _readerErrorColumn(point reader) as c_int
+extern "xl_yaml_reader_event" @no_raise func _readerEvent(point reader) as point
+extern "xl_yaml_reader_token" @no_raise func _readerToken(point reader) as point
+extern "xl_yaml_event_type" @no_raise func _eventType(point event) as c_int
+extern "xl_yaml_event_style" @no_raise func _eventStyle(point event) as c_int
+extern "xl_yaml_event_implicit" @no_raise func _eventImplicit(point event) as c_int
+extern "xl_yaml_event_main_token" @no_raise func _eventToken(point event) as point
+extern "xl_yaml_event_anchor_token" @no_raise func _eventAnchor(point event) as point
+extern "xl_yaml_event_tag_token" @no_raise func _eventTag(point event) as point
+extern "xl_yaml_event_start" @no_raise func _eventStart(point event) as point
+extern "xl_yaml_event_end" @no_raise func _eventEnd(point event) as point
+extern "xl_yaml_event_version" @no_raise func _eventVersion(point event) as point
+extern "xl_yaml_version_major" @no_raise func _versionMajor(point version) as c_int
+extern "xl_yaml_version_minor" @no_raise func _versionMinor(point version) as c_int
+extern "xl_yaml_token_type" @no_raise func _tokenType(point token) as c_int
+extern "xl_yaml_token_start" @no_raise func _tokenStart(point token) as point
+extern "xl_yaml_token_end" @no_raise func _tokenEnd(point token) as point
+extern "xl_yaml_token_length" @no_raise func _tokenLength(point token) as c_size
+extern "xl_yaml_token_copy" @no_raise func _tokenCopy(point token) as point
+extern "xl_yaml_mark_line" @no_raise func _markLine(point mark) as c_int
+extern "xl_yaml_mark_column" @no_raise func _markColumn(point mark) as c_int
+extern "xl_yaml_mark_offset" @no_raise func _markOffset(point mark) as c_size
+extern "xl_yaml_reader_format" @no_raise func _readerFormat(point reader, c_uint flags) as point
+extern "xl_yaml_writer_open" @no_raise func _writerOpen(c_uint flags) as point
+extern "xl_yaml_writer_close" @no_raise func _writerClose(point emitter)
+extern "xl_yaml_writer_document" @header("yaml_stream_abi.h") @no_raise @c_array_group(4,4,2,"int",6) @c_array_input(4,0,"const char* const*","c_string") @c_array_input(4,1,"const char* const*","c_string") func _writerDocument(point emitter, c_int implicit, c_int major, c_int minor, array<string> handles, array<string> prefixes, int count=-1) as c_int
+extern "xl_yaml_writer_end_document" @no_raise func _writerEndDocument(point emitter, c_int implicit) as c_int
+extern "xl_yaml_writer_scalar" @no_raise func _writerScalar(point emitter, c_int style, string text, c_size length, string anchor, string tag) as c_int
+extern "xl_yaml_writer_mapping" @no_raise func _writerMapping(point emitter, c_int style, string anchor, string tag) as c_int
+extern "xl_yaml_writer_sequence" @no_raise func _writerSequence(point emitter, c_int style, string anchor, string tag) as c_int
+extern "xl_yaml_writer_end_mapping" @no_raise func _writerEndMapping(point emitter) as c_int
+extern "xl_yaml_writer_end_sequence" @no_raise func _writerEndSequence(point emitter) as c_int
+extern "xl_yaml_writer_alias" @no_raise func _writerAlias(point emitter, string name) as c_int
+extern "xl_yaml_writer_finish" @no_raise func _writerFinish(point emitter) as point
+
+export const int EVENT_STREAM_START = 1
+export const int EVENT_STREAM_END = 2
+export const int EVENT_DOCUMENT_START = 3
+export const int EVENT_DOCUMENT_END = 4
+export const int EVENT_MAPPING_START = 5
+export const int EVENT_MAPPING_END = 6
+export const int EVENT_SEQUENCE_START = 7
+export const int EVENT_SEQUENCE_END = 8
+export const int EVENT_SCALAR = 9
+export const int EVENT_ALIAS = 10
+
+export const int TOKEN_STREAM_START = 1
+export const int TOKEN_STREAM_END = 2
+export const int TOKEN_VERSION_DIRECTIVE = 3
+export const int TOKEN_TAG_DIRECTIVE = 4
+export const int TOKEN_DOCUMENT_START = 5
+export const int TOKEN_DOCUMENT_END = 6
+export const int TOKEN_BLOCK_SEQUENCE_START = 7
+export const int TOKEN_BLOCK_MAPPING_START = 8
+export const int TOKEN_BLOCK_END = 9
+export const int TOKEN_FLOW_SEQUENCE_START = 10
+export const int TOKEN_FLOW_SEQUENCE_END = 11
+export const int TOKEN_FLOW_MAPPING_START = 12
+export const int TOKEN_FLOW_MAPPING_END = 13
+export const int TOKEN_BLOCK_ENTRY = 14
+export const int TOKEN_FLOW_ENTRY = 15
+export const int TOKEN_KEY = 16
+export const int TOKEN_VALUE = 17
+export const int TOKEN_ALIAS = 18
+export const int TOKEN_ANCHOR = 19
+export const int TOKEN_TAG = 20
+export const int TOKEN_SCALAR = 21
+
+export const int STYLE_ANY = -1
+export const int STYLE_FLOW = 0
+export const int STYLE_BLOCK = 1
+export const int STYLE_PLAIN = 2
+export const int STYLE_SINGLE_QUOTED = 3
+export const int STYLE_DOUBLE_QUOTED = 4
+export const int STYLE_LITERAL = 5
+export const int STYLE_FOLDED = 6
+export const int STYLE_ALIAS = 7
+
+export const int SCALAR_STYLE_ANY = -1
+export const int SCALAR_STYLE_PLAIN = 0
+export const int SCALAR_STYLE_SINGLE_QUOTED = 1
+export const int SCALAR_STYLE_DOUBLE_QUOTED = 2
+export const int SCALAR_STYLE_LITERAL = 3
+export const int SCALAR_STYLE_FOLDED = 4
+
+export class Mark
+    int byteOffset
+    int line
+    int column
+end
+
+export class Version
+    int major
+    int minor
+end
+
+export class TagDirective
+    string handle
+    string prefix
+
+    create(string handle, string prefix)
+        self.handle = handle
+        self.prefix = prefix
+    end
+end
+
+export class Event
+    int kind
+    int style
+    bool implicit
+    Mark? startMark
+    Mark? endMark
+    string? text
+    string? anchor
+    string? tag
+    Version? version
+end
+
+export class Token
+    int kind
+    Mark? startMark
+    Mark? endMark
+    string? text
+end
+
+func streamMark(point handle) as Mark?
+    if handle == null then return null end
+    Mark mark = Mark()
+    mark.byteOffset = int(_markOffset(handle))
+    mark.line = int(_markLine(handle))
+    mark.column = int(_markColumn(handle))
+    return mark
+end
+
+func streamText(point token) as string?
+    if token == null then return null end
+    c_size length = _tokenLength(token)
+    point copy = _tokenCopy(token)
+    if copy == null then throw RuntimeError "Unable to copy the YAML token" end
+    return cstring.take(copy, int(length), _free)
+end
+
+export func libraryVersion() as string
+    return _libraryVersion()
+end
+
+export class Reader
+    private point handle
+    private int mode
+    private bool finished
+
+    create(string source, c_uint parserFlags=0)
+        int length = string.byteLen(source)
+        if string.indexOf(source, "\0", false, length, 1) >= 0 then
+            throw ValueError "YAML source contains an embedded NUL"
+        end
+        self.handle = _readerOpen(source, c_size(length), parserFlags)
+        if self.handle == null then throw RuntimeError "Unable to open a YAML stream" end
+    end
+
+    destroy()
+        _readerClose(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _readerClose(old)
+    end
+
+    private func checked(int requestedMode) as point
+        if self.handle == null then throw RuntimeError "YAML stream is closed" end
+        if self.mode != 0 and self.mode != requestedMode then
+            throw ValueError "Use one read mode per YAML stream"
+        end
+        self.mode = requestedMode
+        return self.handle
+    end
+
+    private func checkError(point reader)
+        if _readerFailed(reader) != 0 then
+            throw ValueError _readerError(reader)
+        end
+    end
+
+    func errorLine() as int
+        if self.handle == null then throw RuntimeError "YAML stream is closed" end
+        return int(_readerErrorLine(self.handle))
+    end
+
+    func errorColumn() as int
+        if self.handle == null then throw RuntimeError "YAML stream is closed" end
+        return int(_readerErrorColumn(self.handle))
+    end
+
+    func nextEvent() as Event?
+        point reader = self.checked(1)
+        if self.finished then return null end
+        point native = _readerEvent(reader)
+        if native == null then
+            self.checkError(reader)
+            self.finished = true
+            return null
+        end
+        Event event = Event()
+        event.kind = int(_eventType(native))
+        event.style = int(_eventStyle(native))
+        event.implicit = _eventImplicit(native) != 0
+        event.startMark = streamMark(_eventStart(native))
+        event.endMark = streamMark(_eventEnd(native))
+        event.text = streamText(_eventToken(native))
+        event.anchor = streamText(_eventAnchor(native))
+        event.tag = streamText(_eventTag(native))
+        point version = _eventVersion(native)
+        if version != null then
+            Version result = Version()
+            result.major = int(_versionMajor(version))
+            result.minor = int(_versionMinor(version))
+            event.version = result
+        end
+        if event.kind == EVENT_STREAM_END then self.finished = true end
+        return event
+    end
+
+    func nextToken() as Token?
+        point reader = self.checked(2)
+        if self.finished then return null end
+        point native = _readerToken(reader)
+        if native == null then
+            self.checkError(reader)
+            self.finished = true
+            return null
+        end
+        Token token = Token()
+        token.kind = int(_tokenType(native))
+        token.startMark = streamMark(_tokenStart(native))
+        token.endMark = streamMark(_tokenEnd(native))
+        token.text = streamText(native)
+        if token.kind == TOKEN_STREAM_END then self.finished = true end
+        return token
+    end
+
+    func format(c_uint emitterFlags=0) as cstring
+        point reader = self.checked(3)
+        if self.finished then throw RuntimeError "YAML stream has already been formatted" end
+        self.finished = true
+        point result = _readerFormat(reader, emitterFlags)
+        if result == null then
+            self.checkError(reader)
+            throw RuntimeError "Unable to format the YAML stream"
+        end
+        return cstring.take(result, _free)
+    end
+end
+
+export func formatStream(string source, c_uint parserFlags=0, c_uint emitterFlags=0) as cstring
+    Reader reader = Reader(source, parserFlags)
+    try
+        return reader.format(emitterFlags)
+    finally
+        reader.close()
+    end
+end
+
+func yamlSymbol(string name) as string
+    if string.indexOf(name, "\0", false, string.byteLen(name), 1) >= 0 then
+        throw ValueError "YAML tag or anchor contains an embedded NUL"
+    end
+    return name
+end
+
+func collectionStyle(int style) as c_int
+    if style < STYLE_ANY or style > STYLE_BLOCK then throw ValueError "Invalid YAML collection style" end
+    return c_int(style)
+end
+
+export class Writer
+    private point handle
+    private bool broken
+
+    create(c_uint flags=0)
+        self.handle = _writerOpen(flags)
+        if self.handle == null then throw RuntimeError "Unable to create a YAML writer" end
+    end
+
+    destroy()
+        _writerClose(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _writerClose(old)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "YAML writer is closed" end
+        if self.broken then throw RuntimeError "YAML writer stopped after an emission error" end
+        return self.handle
+    end
+
+    private func status(c_int result)
+        if result != 0 then
+            self.broken = true
+            throw ValueError "libfyaml rejected the YAML emitter event"
+        end
+    end
+
+    func startDocument(bool implicit=true, Version? version=null, array<TagDirective> tags=[])
+        point writer = self.checked()
+        c_int major = 0
+        c_int minor = 0
+        if version != null then
+            if version.major < 1 or version.major > 2147483647 or version.minor < 0 or version.minor > 2147483647 then
+                throw ValueError "Invalid YAML version"
+            end
+            major = c_int(version.major)
+            minor = c_int(version.minor)
+        end
+        array<string> handles = []
+        array<string> prefixes = []
+        for tag in tags
+            if tag.handle == "" or tag.prefix == "" then throw ValueError "YAML tag directives need a handle and prefix" end
+            handles.push(yamlSymbol(tag.handle))
+            prefixes.push(yamlSymbol(tag.prefix))
+        end
+        self.status(_writerDocument(writer, c_int(int(implicit)), major, minor, handles, prefixes))
+    end
+
+    func endDocument(bool implicit=true)
+        self.status(_writerEndDocument(self.checked(), c_int(int(implicit))))
+    end
+
+    func scalar(string text, int style=SCALAR_STYLE_ANY, string anchor="", string tag="")
+        if style < SCALAR_STYLE_ANY or style > SCALAR_STYLE_FOLDED then throw ValueError "Invalid YAML scalar style" end
+        self.status(_writerScalar(self.checked(), c_int(style), text, c_size(string.byteLen(text)),
+                                 yamlSymbol(anchor), yamlSymbol(tag)))
+    end
+
+    func startMapping(int style=STYLE_ANY, string anchor="", string tag="")
+        self.status(_writerMapping(self.checked(), collectionStyle(style), yamlSymbol(anchor), yamlSymbol(tag)))
+    end
+
+    func endMapping()
+        self.status(_writerEndMapping(self.checked()))
+    end
+
+    func startSequence(int style=STYLE_ANY, string anchor="", string tag="")
+        self.status(_writerSequence(self.checked(), collectionStyle(style), yamlSymbol(anchor), yamlSymbol(tag)))
+    end
+
+    func endSequence()
+        self.status(_writerEndSequence(self.checked()))
+    end
+
+    func alias(string name)
+        if name == "" then throw ValueError "YAML alias name is empty" end
+        self.status(_writerAlias(self.checked(), yamlSymbol(name)))
+    end
+
+    func finish() as cstring
+        point writer = self.checked()
+        try
+            point output = _writerFinish(writer)
+            if output == null then throw ValueError "Unable to finish the YAML stream" end
+            return cstring.take(output, _free)
+        finally
+            self.close()
+        end
+    end
+end

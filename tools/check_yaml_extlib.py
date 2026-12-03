@@ -47,14 +47,21 @@ def main():
     executable_suffix = '.exe' if windows else ''
     runtime_names = ('xl.dll', 'xlc.dll') if windows else ('libxl.so', 'libxlc.so')
     source_root = ROOT / 'lib/bindings/yaml'
+    expected = {'test/boundaries.xl': 'YAML boundaries ok', 'test/stream.xl': 'YAML stream ok',
+                'test/edit.xl': 'YAML editing ok'}
+    cases = [('examples/document.xl', 'YAML document ok')]
+    cases.extend((case, expected[case]) for case in manifest['coverage']['tests'])
     inputs = [cli, *(cli.with_name(name) for name in runtime_names), manifest_path, binary,
-              package / 'src/yaml.xl', package / 'examples/document.xl', package / 'test/boundaries.xl',
-              source_root / 'test/native.c']
+              *(package / source for source in manifest['artifact']['xlSources']),
+              *sorted(path for path in (package / 'include').glob('**/*') if path.is_file()),
+              *(package / case for case, _ in cases), source_root / 'test/native.c']
     if args.native_work:
         upstream = args.native_work.resolve(strict=True)
         archive = upstream / f"libfyaml-{manifest['native']['platform']}/libfyaml_static.a"
         headers = upstream / f"libfyaml-{manifest['native']['version']}/include"
-        inputs += [archive, source_root / 'native/yaml_binding.c', source_root / 'test/allocation_failures.c']
+        inputs += [archive, source_root / 'native/yaml_binding.c', source_root / 'native/yaml_stream.c',
+                   source_root / 'native/yaml_binding.h', source_root / 'include/yaml_stream_abi.h',
+                   source_root / 'test/allocation_failures.c']
     input_hashes = {path: sha256(path) for path in inputs}
 
     compiler_env = dict(os.environ, XLANG_PACKAGE_PATH=str(package_root))
@@ -68,14 +75,13 @@ def main():
         shutil.copy2(binary, deployed)
         if not windows:
             artifact_env['LD_LIBRARY_PATH'] = str(deployed)
-        for relative, expected in [('examples/document.xl', 'YAML document ok'),
-                                   ('test/boundaries.xl', 'YAML boundaries ok')]:
+        for relative, output in cases:
             source = package / relative
             executable = deployed / (source.stem + executable_suffix)
             run([cli, 'check', source], cli.parent, compiler_env)
-            run([cli, 'run', source], cli.parent, compiler_env, expected)
+            run([cli, 'run', source], cli.parent, compiler_env, output)
             run([cli, 'build', source, '-o', executable], cli.parent, compiler_env)
-            run([executable], deployed, artifact_env, expected)
+            run([executable], deployed, artifact_env, output)
             results.append({'case': relative, 'check': True, 'jit': True, 'aot': True})
 
         native = deployed / ('native-test' + executable_suffix)
@@ -85,14 +91,17 @@ def main():
         run([native], deployed, artifact_env, 'YAML C boundaries ok')
         results.append({'case': 'test/native.c', 'dynamic_c_consumer': True})
         if args.native_work:
-            bridge = work / 'yaml-alloc.o'
             faults = work / ('allocation-failures' + executable_suffix)
             options = [] if windows else ['-D_POSIX_C_SOURCE=200809L', '-pthread']
             common = ['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', *options]
-            run([*common, '-isystem', headers, '-Dmalloc=xl_yaml_test_malloc',
-                 '-Dcalloc=xl_yaml_test_calloc', '-c', source_root / 'native/yaml_binding.c',
-                 '-o', bridge], work, compiler_env)
-            run([*common, source_root / 'test/allocation_failures.c', bridge, archive, '-lm',
+            objects = []
+            for unit in ('yaml_binding', 'yaml_stream'):
+                bridge = work / f'{unit}-alloc.o'
+                run([*common, '-isystem', headers, '-Dmalloc=xl_yaml_test_malloc',
+                     '-Dcalloc=xl_yaml_test_calloc', '-c', source_root / 'native' / f'{unit}.c',
+                     '-o', bridge], work, compiler_env)
+                objects.append(bridge)
+            run([*common, source_root / 'test/allocation_failures.c', *objects, archive, '-lm',
                  '-o', faults], work, compiler_env)
             run([faults], work, artifact_env, 'YAML binding allocation failures ok')
             results.append({'case': 'test/allocation_failures.c', 'bridge_allocation_faults': True})
@@ -103,6 +112,10 @@ def main():
     report = {'platform': manifest['native']['platform'], 'version': version,
               'runtime_sha256': {path.name: input_hashes[path] for path in inputs[:3]},
               'manifest_sha256': input_hashes[manifest_path], 'backend_sha256': digest,
+              'source_sha256': {path.relative_to(package).as_posix(): input_hashes[path] for path in inputs
+                                if path.is_relative_to(package) and path not in (manifest_path, binary)},
+              'native_test_sha256': {path.relative_to(source_root).as_posix(): input_hashes[path] for path in inputs
+                                     if path.is_relative_to(source_root)},
               'results': results}
     if args.receipt:
         args.receipt.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
