@@ -1,0 +1,25 @@
+// xl run examples/learn/extlibs/xui/layout-scroll/08_find_when_a_scroll_frame_needs_a_bar.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口或字体。
+// 预期依次输出 1、false、true。
+// 试着把内容高度改为 80，预期纵向滚动条也会隐藏。
+
+import xui
+from xui import Widget
+from "./viewport_fixture.xl" import LayoutLesson
+
+LayoutLesson.run(160, 100, func(xui.Context ui, xui.Widget root)
+    auto frame = ui.scrollFrame()
+    assert frame.setRect(LayoutLesson.rect(0, 0, 160, 100)) == xui.XUI_OK
+    assert root.addChild(frame) == xui.XUI_OK
+    frame.setScrollbarPolicy(xui.XUI_SCROLLBAR_POLICY_HIDDEN, xui.XUI_SCROLLBAR_POLICY_AUTO)
+    frame.setContentSize(120, 300)
+    auto viewport = frame.getViewportWidget() as Widget
+    auto row = ui.labelNative()
+    row.setText("可滚动的一行")
+    assert viewport.addChild(row) == xui.XUI_OK
+    assert ui.layout() == xui.XUI_OK
+
+    println(int(viewport.getChildCount()))
+    println(frame.isHScrollBarVisible() != 0)
+    println(frame.isVScrollBarVisible() != 0)
+end)

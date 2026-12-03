@@ -1,0 +1,17 @@
+// xl run examples/learn/extlibs/xui/layout-scroll/01_replace_the_text_of_a_label.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口或字体。
+// 预期依次输出 准备中、已完成。
+// 试着把第二条文字改为「已保存」，对照新的读回值。
+
+import xui
+from "./viewport_fixture.xl" import LayoutLesson
+
+LayoutLesson.run(160, 100, func(xui.Context ui, xui.Widget root)
+    auto status = ui.labelNative()
+    assert root.addChild(status) == xui.XUI_OK
+    // 标签用于显示文字。程序可以更新同一个控件。
+    status.setText("准备中")
+    println(status.getText() ?? "")
+    status.setText("已完成")
+    println(status.getText() ?? "")
+end)

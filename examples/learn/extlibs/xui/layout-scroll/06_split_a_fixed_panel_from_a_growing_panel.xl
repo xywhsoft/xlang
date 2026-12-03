@@ -1,0 +1,27 @@
+// xl run examples/learn/extlibs/xui/layout-scroll/06_split_a_fixed_panel_from_a_growing_panel.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口或字体。
+// 预期依次输出 80、4、156。
+// 试着把左侧固定宽度改为 100，预期右侧变成 136。
+
+import xui
+from "./viewport_fixture.xl" import LayoutLesson
+
+LayoutLesson.run(240, 120, func(xui.Context ui, xui.Widget root)
+    auto split = ui.splitLayout()
+    assert split.setRect(LayoutLesson.rect(0, 0, 240, 120)) == xui.XUI_OK
+    assert root.addChild(split) == xui.XUI_OK
+    // 分隔条是竖线，两栏沿水平方向排列。
+    split.setOrientation(xui.XUI_ORIENTATION_VERTICAL)
+    assert split.setPaneCount(2) == xui.XUI_OK
+    split.setDividerSize(4)
+    split.setPaneMode(0, xui.XUI_SPLIT_PANE_FIXED)
+    split.setPaneFixedSize(0, 80)
+    split.setPaneMode(1, xui.XUI_SPLIT_PANE_GROW)
+    assert split.addPaneChild(0, ui.widget()) == xui.XUI_OK
+    assert split.addPaneChild(1, ui.widget()) == xui.XUI_OK
+    assert ui.layout() == xui.XUI_OK
+
+    println(int(split.getPaneRect(0).fW))
+    println(int(split.getDividerLayoutRect(0).fW))
+    println(int(split.getPaneRect(1).fW))
+end)

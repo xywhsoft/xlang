@@ -1,0 +1,61 @@
+// xl run examples/learn/extlibs/xui/layout-scroll/12_read_a_saved_mark_from_a_canvas.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）和桌面图形后端，窗口自动关闭。
+// 预期依次输出 ff0000ff、000000ff。
+// 试着把标记的左边缘 x 改到 8，预期第一个像素恢复为背景色。
+
+import xge
+import xui
+from "./viewport_fixture.xl" import LayoutLesson
+
+func readMark()
+    auto proxy = xui.createProxy()
+    try
+        auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+        try
+            auto canvas = ui.canvas()
+            canvas.setCanvasSize(16, 16)
+            assert canvas.setRect(LayoutLesson.rect(0, 0, 16, 16)) == xui.XUI_OK
+            assert ui.setRootWidget(canvas) == xui.XUI_OK
+            ui.setViewportSize(16, 16)
+            assert ui.layout() == xui.XUI_OK
+            assert canvas.clear(c_uint(0x000000FF)) == xui.XUI_OK
+            assert canvas.drawRectFill(LayoutLesson.rect(4, 4, 8, 8), c_uint(0xFF0000FF)) == xui.XUI_OK
+            assert xge.flush() == xge.XGE_OK
+            // getSurface 取得一份对画布表面的引用，读取后关闭。
+            auto surface = canvas.getSurface()
+            try
+                auto rgba = Buffer()
+                assert rgba.resize(16 * 16 * 4)
+                proxy.readSurfaceRGBA(surface, rgba)
+                string pixels = codec.hexEncode(rgba.toBytes())
+                println(string.slice(pixels, (8 * 16 + 6) * 8, 8))
+                println(string.slice(pixels, (8 * 16 + 2) * 8, 8))
+            finally
+                surface.close()
+            end
+        finally
+            ui.close()
+        end
+    finally
+        proxy.close()
+    end
+end
+
+func main(...) as int
+    xge.init(160, 120, "Read a mark from a canvas")
+    try
+        xge.run(func() as c_int
+            assert xge.begin() == xge.XGE_OK
+            try
+                readMark()
+            finally
+                assert xge.nativeEnd() == xge.XGE_OK
+            end
+            return c_int(1)
+        end)
+    finally
+        xge.setFrameCallback(null)
+        xge.unit()
+    end
+    return 0
+end

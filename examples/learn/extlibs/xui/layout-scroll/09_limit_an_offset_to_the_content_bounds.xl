@@ -1,0 +1,19 @@
+// xl run examples/learn/extlibs/xui/layout-scroll/09_limit_an_offset_to_the_content_bounds.xl
+// 需要 XUI 3.0.0（ABI 2）。用值类型计算，无需控件树。
+// 预期依次输出 200、0、200、0。
+// 试着将内容高度改成 180，预期最大及实际纵向偏移都变成 80。
+
+import xui
+from "./viewport_fixture.xl" import LayoutLesson
+
+auto model = xui.scrollModelInit()
+model = xui.scrollModelWithViewport(model, LayoutLesson.rect(0, 0, 160, 100))
+model = xui.scrollModelWithContentSize(model, 400, 300)
+auto maxX, maxY = xui.scrollModelGetMaxOffset(model)
+println(int(maxY))
+
+// 两个方向分别限制到范围内。函数返回调整后的值，原模型仍可读取。
+auto adjusted = xui.scrollModelWithOffset(model, -15, 500)
+println(int(adjusted.fScrollX))
+println(int(adjusted.fScrollY))
+println(int(model.fScrollY))

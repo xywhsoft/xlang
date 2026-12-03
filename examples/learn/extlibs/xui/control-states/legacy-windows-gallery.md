@@ -6,6 +6,17 @@
 
 | 图册脚本 | 逐课入口 | 原版重点 |
 | --- | --- | --- |
+| `label.xl` | [替换标签文字](../layout-scroll/01_replace_the_text_of_a_label.xl) | 在窗口中比较两行独立文字。 |
+| `widget.xl` | [移动透明容器](../layout-scroll/02_move_a_group_without_repositioning_its_child.xl) | 查看组内按钮的局部位置。 |
+| `panel.xl` | [把按钮放进面板客户区](../layout-scroll/03_put_a_button_in_a_panel_client.xl) | 在带标题的面板中查看客户区。 |
+| `separator.xl` | [改变分隔线方向](../layout-scroll/04_set_the_orientation_of_a_separator.xl) | 查看两行文字之间的分隔线。 |
+| `window.xl` | [读取浮层窗口的状态](../layout-scroll/05_open_a_window_on_the_floating_layer.xl) | 拖动子窗口或调整边缘。 |
+| `splitlayout.xl` | [读回固定栏和伸缩栏的宽度](../layout-scroll/06_split_a_fixed_panel_from_a_growing_panel.xl) | 拖动分隔条。 |
+| `scrollbar.xl` | [读回页长及滚动位置](../layout-scroll/07_read_the_page_and_value_of_a_scrollbar.xl) | 手动改变滑块位置。 |
+| `scrollframe.xl` | [查看滚动条何时出现](../layout-scroll/08_find_when_a_scroll_frame_needs_a_bar.xl) | 查看超出视口的行。 |
+| `scrollview.xl` | [把行定位到视口](../layout-scroll/10_scroll_a_row_into_the_viewport.xl) | 点击按钮跳到最后一行。 |
+| `canvas.xl` | [从画布读取标记和背景](../layout-scroll/12_read_a_saved_mark_from_a_canvas.xl) | 用鼠标在画布上继续画线。 |
+| `_window.xl` | [执行一帧绘制并读回画布](../layout-scroll/12_read_a_saved_mark_from_a_canvas.xl) | 由窗口范例导入，负责初始化与循环。 |
 | `checkbox.xl` | [设置三态](01_set_a_checkbox_state.xl)、[派发点击](02_cycle_a_three_state_checkbox.xl) | 原版在实际窗口中切换三个选中状态。 |
 | `checkcard.xl` | [观察卡片变化](03_observe_a_check_card_change.xl) | 原版在卡片内部添加文字子控件。 |
 | `toggle.xl` | [按开关状态显示提示](04_choose_toggle_text_from_a_click.xl) | 原版用实际点击切换启用状态。 |

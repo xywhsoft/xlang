@@ -1,0 +1,42 @@
+// xl run examples/learn/extlibs/xui/layout-scroll/05_open_a_window_on_the_floating_layer.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）和桌面图形后端。宿主窗口在一帧后关闭。
+// 预期依次输出 true、0、true、false。
+// 试着删除关闭窗口的调用，预期最后一行变为 true。
+
+import xge
+import xui
+from "./viewport_fixture.xl" import LayoutLesson
+
+func inspectWindow()
+    LayoutLesson.run(320, 240, func(xui.Context ui, xui.Widget root)
+        auto dialog = ui.windowNative()
+        assert dialog.setRect(LayoutLesson.rect(24, 32, 200, 140)) == xui.XUI_OK
+        dialog.setTitle("详情")
+        // 子窗口由 Context 放入浮层，无须挂到页面根节点。
+        auto layer, order = dialog.getLayer()
+        println(layer == xui.XUI_LAYER_FLOATING)
+        println(int(root.getChildCount()))
+        println(dialog.isOpen() != 0)
+        assert dialog.setOpen(0) == xui.XUI_OK
+        println(dialog.isOpen() != 0)
+    end)
+end
+
+func main(...) as int
+    xge.init(320, 240, "Inspect a floating window")
+    try
+        xge.run(func() as c_int
+            assert xge.begin() == xge.XGE_OK
+            try
+                inspectWindow()
+            finally
+                assert xge.nativeEnd() == xge.XGE_OK
+            end
+            return c_int(1)
+        end)
+    finally
+        xge.setFrameCallback(null)
+        xge.unit()
+    end
+    return 0
+end

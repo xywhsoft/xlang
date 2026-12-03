@@ -1,0 +1,32 @@
+// xl run examples/learn/extlibs/xui/layout-scroll/10_scroll_a_row_into_the_viewport.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口或字体。
+// 预期依次输出 0、100、80。
+// 试着把行的内容坐标 y 调到 220，预期最终滚动偏移变成 140。
+
+import xui
+from xui import Widget
+from "./viewport_fixture.xl" import LayoutLesson
+
+LayoutLesson.run(160, 100, func(xui.Context ui, xui.Widget root)
+    auto view = ui.scrollView()
+    assert view.setRect(LayoutLesson.rect(0, 0, 160, 100)) == xui.XUI_OK
+    assert root.addChild(view) == xui.XUI_OK
+    view.setScrollbarPolicy(xui.XUI_SCROLLBAR_POLICY_HIDDEN, xui.XUI_SCROLLBAR_POLICY_HIDDEN)
+    view.setContentSize(160, 300)
+    auto rowRect = LayoutLesson.rect(4, 180, 100, 20)
+    auto content = view.getContentWidget() as Widget
+    auto row = ui.labelNative()
+    row.setText("末尾的文字")
+    assert row.setRect(rowRect) == xui.XUI_OK
+    assert content.addChild(row) == xui.XUI_OK
+    assert ui.layout() == xui.XUI_OK
+
+    auto initial = view.scrollSnapshot()
+    println(int(initial.fScrollY))
+    auto desired = xui.scrollModelWithRectVisible(initial, rowRect)
+    assert view.setOffset(desired.fScrollX, desired.fScrollY) == xui.XUI_OK
+    auto current = view.scrollSnapshot()
+    println(int(current.fScrollY))
+    auto visible = xui.scrollModelContentToViewport(current, c_float(rowRect.fX), c_float(rowRect.fY))
+    println(int(visible.fY))
+end)

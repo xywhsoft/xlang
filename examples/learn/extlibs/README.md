@@ -638,6 +638,8 @@ xvfb-run -a -s '-screen 0 800x600x24' env LIBGL_ALWAYS_SOFTWARE=1 python3 -X utf
 - [用测量回调计算受宽度约束的内容大小](xui/05_measure_with_a_constraint.xl)
 - [关闭原控件后为目标控件安装回调快照](xui/06_reuse_measurement_callback.xl)
 
+[XUI 页面布局与滚动](xui/layout-scroll/README.md)从标签、面板客户区与浮层窗口走到分栏、滚动范围、行定位及画布读回。
+
 [XUI 控件状态](xui/control-states/README.md)从复选、滑块、列表和表格走到库存格与属性表。[导航](xui/control-states/README.md#导航和页容器)涵盖分页、标签、轮播和级联选择，[可访问节点](xui/control-states/README.md#可访问名称动作和通知)涵盖角色、动作及状态通知。
 
 [XUI 流程图与工作流](xui/flow-workflow/README.md)从节点、端口和连线走到撤销、画布命中、动态端口与诊断。

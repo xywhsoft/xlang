@@ -1,0 +1,25 @@
+// xl run examples/learn/extlibs/xui/layout-scroll/03_put_a_button_in_a_panel_client.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口或字体。
+// 预期依次输出 配置、0、1。
+// 试着再向面板加入一个按钮，预期最后一行变为 2。
+
+import xui
+from xui import Widget
+from "./viewport_fixture.xl" import LayoutLesson
+
+LayoutLesson.run(240, 160, func(xui.Context ui, xui.Widget root)
+    auto panel = ui.panelNative()
+    panel.setTitle("配置")
+    assert panel.setRect(LayoutLesson.rect(8, 8, 200, 120)) == xui.XUI_OK
+    assert root.addChild(panel) == xui.XUI_OK
+    auto client = panel.getClientWidget() as Widget
+    println(panel.getTitle() ?? "")
+    println(int(client.getChildCount()))
+
+    auto apply = ui.buttonNative()
+    apply.setText("应用")
+    assert apply.setRect(LayoutLesson.rect(12, 12, 80, 24)) == xui.XUI_OK
+    // Panel.addChild 会把按钮插入客户区。
+    assert panel.addChild(apply) == xui.XUI_OK
+    println(int(client.getChildCount()))
+end)

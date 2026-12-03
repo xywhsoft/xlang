@@ -1,0 +1,25 @@
+// xl run examples/learn/extlibs/xui/layout-scroll/11_convert_a_canvas_point_after_scrolling.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口、字体或绘图命令。
+// 预期依次输出 0、10、35、42。
+// 试着把横向偏移改为 45，预期第三行变成 55。
+
+import xui
+from "./viewport_fixture.xl" import LayoutLesson
+
+LayoutLesson.run(240, 160, func(xui.Context ui, xui.Widget root)
+    auto canvas = ui.canvas()
+    assert canvas.setRect(LayoutLesson.rect(8, 12, 160, 100)) == xui.XUI_OK
+    assert root.addChild(canvas) == xui.XUI_OK
+    canvas.setCanvasSize(400, 320)
+    assert ui.layout() == xui.XUI_OK
+    auto before = canvas.scrollSnapshot()
+    assert canvas.setOffset(25, 30) == xui.XUI_OK
+    auto after = canvas.scrollSnapshot()
+
+    // 固定视口坐标，比较它在滚动前后对应的画布位置。
+    println(int(before.fScrollX))
+    println(int(xui.scrollModelViewportToContent(before, 10, 12).fX))
+    auto point = xui.scrollModelViewportToContent(after, 10, 12)
+    println(int(point.fX))
+    println(int(point.fY))
+end)

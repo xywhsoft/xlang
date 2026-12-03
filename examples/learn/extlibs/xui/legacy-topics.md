@@ -12,6 +12,30 @@
 | `widget_user_data.xl` | [在回调中读取触发按钮的条目编号](04_route_button_click.xl) | 原版将取出的条目编号用于更新窗口文字。 |
 | `widget_measure.xl` | [计算受宽度约束的内容大小](05_measure_with_a_constraint.xl) | 原版在窗口中测量带字体的标签，再据结果定位它。 |
 | `widget_callback_snapshot.xl` | [将测量回调迁移到另一个控件](06_reuse_measurement_callback.xl) | 原版独立演示回调快照，与窗口和字体无关。 |
+
+## 页面布局与滚动
+
+要让窗口原版在绘制一帧后自动退出，可以把环境变量 `XUI_EXAMPLE_FRAMES` 设为 `1`。运行时找不到字体时，可通过 `XUI_EXAMPLE_FONT` 指定本地字体文件。
+
+| 原版脚本 | 逐课入口 | 深入练习 |
+| --- | --- | --- |
+| `label.xl` | [替换标签文字](layout-scroll/01_replace_the_text_of_a_label.xl) | 原版在窗口中显示两个独立标签。 |
+| `widget.xl` | [移动容器并核对子控件位置](layout-scroll/02_move_a_group_without_repositioning_its_child.xl) | 原版把按钮定位到透明容器的局部坐标。 |
+| `panel.xl` | [把按钮放进面板客户区](layout-scroll/03_put_a_button_in_a_panel_client.xl) | 原版展示标题与客户区内部的按钮。 |
+| `separator.xl` | [设置分隔线的方向、粗细和颜色](layout-scroll/04_set_the_orientation_of_a_separator.xl) | 原版让两行文字夹着一条分隔线。 |
+| `window.xl` | [核对浮层窗口的开启与关闭](layout-scroll/05_open_a_window_on_the_floating_layer.xl) | 原版还可以拖动窗口、调整边缘和访问客户区按钮。 |
+| `splitlayout.xl` | [计算固定栏、分隔条和伸缩栏的宽度](layout-scroll/06_split_a_fixed_panel_from_a_growing_panel.xl) | 原版拖动分隔条改变两栏大小。 |
+| `scrollbar.xl` | [读回滚动条的页长和位置](layout-scroll/07_read_the_page_and_value_of_a_scrollbar.xl) | 原版把水平滚动条与页长放在单独窗口中展示。 |
+| `scrollframe.xl` | [查看内容何时需要滚动条](layout-scroll/08_find_when_a_scroll_frame_needs_a_bar.xl) | 原版把十二行标签放进滚动框的视口。 |
+| `scrollview.xl` | [限制滚动偏移](layout-scroll/09_limit_an_offset_to_the_content_bounds.xl)、[把指定行移进视口](layout-scroll/10_scroll_a_row_into_the_viewport.xl) | 原版的按钮根据最后一行的内容矩形计算滚动位置。 |
+| `canvas.xl` | [从画布读回标记和背景](layout-scroll/12_read_a_saved_mark_from_a_canvas.xl) | 原版画出矩形和圆，还可以按住鼠标继续画线。 |
+| `scroll_snapshot.xl` | [对比滚动前后的画布坐标](layout-scroll/11_convert_a_canvas_point_after_scrolling.xl) | 原版无需窗口，输出画布尺寸及已经生效的偏移。 |
+| `_window.xl` | [在图形回调中创建并读取画布](layout-scroll/12_read_a_saved_mark_from_a_canvas.xl) | 这是窗口原版共同导入的模块，负责字体、布局、绘制及有限帧数测试。 |
+
+## 选择、导航与可访问性
+
+| 原版脚本 | 逐课入口 | 深入练习 |
+| --- | --- | --- |
 | `tabs.xl` | [选择标签并读取页面](control-states/45_select_a_tab_and_read_its_page.xl)、[移除页面后查找选择](control-states/46_find_the_selected_tab_after_removing_a_page.xl) | 原版展示可滚动标签、关闭按钮和隐藏项列表。 |
 | `breadcrumb.xl` | [用业务编号表示路径](control-states/47_keep_breadcrumb_values_separate_from_labels.xl) | 原版显示三级路径和不可点击的末级。 |
 | `page.xl` | [计算页数](control-states/48_compute_page_count_from_items.xl)、[控制翻页通知](control-states/49_choose_whether_to_notify_on_paging.xl) | 原版还设置和读回本地化的翻页文字。 |

@@ -7604,6 +7604,174 @@
         "graphics": "desktop"
       },
       {
+        "path": "extlibs/xui/layout-scroll/01_replace_the_text_of_a_label.xl",
+        "title": "替换标签的文字",
+        "stdout": "准备中\n已完成\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "viewport_fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/layout-scroll/02_move_a_group_without_repositioning_its_child.xl",
+        "title": "移动容器并核对子控件坐标",
+        "stdout": "25\n55\n5\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "viewport_fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/layout-scroll/03_put_a_button_in_a_panel_client.xl",
+        "title": "把按钮放进面板客户区",
+        "stdout": "配置\n0\n1\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "viewport_fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/layout-scroll/04_set_the_orientation_of_a_separator.xl",
+        "title": "设置分隔线的方向、粗细和颜色",
+        "stdout": "true\n3\ntrue\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "viewport_fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/layout-scroll/05_open_a_window_on_the_floating_layer.xl",
+        "title": "检查浮层子窗口的开启与关闭",
+        "stdout": "true\n0\ntrue\nfalse\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "viewport_fixture.xl"
+        ],
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/xui/layout-scroll/06_split_a_fixed_panel_from_a_growing_panel.xl",
+        "title": "让固定栏与伸缩栏共享页面宽度",
+        "stdout": "80\n4\n156\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "viewport_fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/layout-scroll/07_read_the_page_and_value_of_a_scrollbar.xl",
+        "title": "读回滚动条的页长和位置",
+        "stdout": "100\n150\n1000\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "viewport_fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/layout-scroll/08_find_when_a_scroll_frame_needs_a_bar.xl",
+        "title": "查看滚动框何时需要滚动条",
+        "stdout": "1\nfalse\ntrue\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "viewport_fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/layout-scroll/09_limit_an_offset_to_the_content_bounds.xl",
+        "title": "限制偏移在内容范围内",
+        "stdout": "200\n0\n200\n0\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "viewport_fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/layout-scroll/10_scroll_a_row_into_the_viewport.xl",
+        "title": "把指定行移进视口",
+        "stdout": "0\n100\n80\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "viewport_fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/layout-scroll/11_convert_a_canvas_point_after_scrolling.xl",
+        "title": "比较滚动前后的画布坐标",
+        "stdout": "0\n10\n35\n42\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "viewport_fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/layout-scroll/12_read_a_saved_mark_from_a_canvas.xl",
+        "title": "从画布读回绘制标记与背景",
+        "stdout": "ff0000ff\n000000ff\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "viewport_fixture.xl"
+        ],
+        "graphics": "desktop"
+      },
+      {
         "path": "extlibs/xui/control-states/01_set_a_checkbox_state.xl",
         "title": "用三态枚举记录部分选中",
         "stdout": "2\n1\n",

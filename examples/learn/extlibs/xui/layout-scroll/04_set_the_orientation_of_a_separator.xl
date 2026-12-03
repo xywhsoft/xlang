@@ -1,0 +1,21 @@
+// xl run examples/learn/extlibs/xui/layout-scroll/04_set_the_orientation_of_a_separator.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口或字体。
+// 预期依次输出 true、3、true。
+// 试着把方向换成纵向，预期第一行变成 false。
+
+import xui
+from "./viewport_fixture.xl" import LayoutLesson
+
+LayoutLesson.run(160, 100, func(xui.Context ui, xui.Widget root)
+    auto rule = ui.separator()
+    assert root.addChild(rule) == xui.XUI_OK
+    assert rule.setRect(LayoutLesson.rect(10, 36, 120, 8)) == xui.XUI_OK
+    rule.setOrientation(xui.XUI_ORIENTATION_HORIZONTAL)
+    rule.setThickness(3)
+    c_uint color = c_uint(0xB08040FF)
+    rule.setColor(color)
+    // 控件矩形为线条预留空间，线条粗细由 thickness 决定。
+    println(rule.getOrientation() == xui.XUI_ORIENTATION_HORIZONTAL)
+    println(int(rule.getThickness()))
+    println(rule.getColor() == color)
+end)

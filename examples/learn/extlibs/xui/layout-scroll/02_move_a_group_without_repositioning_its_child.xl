@@ -1,0 +1,24 @@
+// xl run examples/learn/extlibs/xui/layout-scroll/02_move_a_group_without_repositioning_its_child.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口或字体。
+// 预期依次输出 25、55、5。
+// 试着把容器移动到 x=70，预期第二行变为 75。
+
+import xui
+from "./viewport_fixture.xl" import LayoutLesson
+
+LayoutLesson.run(240, 120, func(xui.Context ui, xui.Widget root)
+    auto group = ui.widget()
+    assert group.setRect(LayoutLesson.rect(20, 10, 120, 80)) == xui.XUI_OK
+    assert root.addChild(group) == xui.XUI_OK
+    auto child = ui.widget()
+    assert child.setRect(LayoutLesson.rect(5, 8, 40, 24)) == xui.XUI_OK
+    assert group.addChild(child) == xui.XUI_OK
+    assert ui.layout() == xui.XUI_OK
+    println(int(child.getWorldRect().fX))
+
+    // 改动父控件后重新布局。子控件仍从父控件原点偏移 5 像素。
+    assert group.setRect(LayoutLesson.rect(50, 10, 120, 80)) == xui.XUI_OK
+    assert ui.layout() == xui.XUI_OK
+    println(int(child.getWorldRect().fX))
+    println(int(child.getRect().fX))
+end)

@@ -15,6 +15,8 @@
 | `vcard.xl` | [读名片上的显示名](vcard/01_read_name.xl)、[展开折行](vcard/02_unfold_name.xl)、[生成并读回多个邮箱](vcard/04_build_and_read_two_email_fields.xl) | 原版生成带两个邮箱的联系人，并可用参数指定输出文件。 |
 | `serial.xl` | [回环收发文本](serial/01_loopback_text.xl)、[保留零字节](serial/02_loopback_bytes.xl)、[先读一部分，再读队列剩余内容](serial/05_read_part_of_the_queue_then_read_the_rest.xl)、[清空并收发下一条消息](serial/09_flush_unread_bytes_before_a_new_message.xl) | 原版另演示部分读取、刷新和缓冲区满。回环使用内存，实际设备需指定端口。 |
 | `redis_live.xl` | [编码 Redis 请求](redis/01_encode_ping.xl)、[解析整数响应](redis/02_decode_integer.xl)、[区分空正文和空值](redis/03_distinguish_empty_and_null_bulk.xl)、[通过回环收发二进制](redis/04_echo_binary_bytes_on_loopback.xl) | 短课从协议字节推进到本机回环，原版的数据读写使用仓库的专用 Redis 实例运行入口。 |
+| `database/redis.xl` | [编码 Redis 请求](redis/01_encode_ping.xl)、[区分空正文和空值](redis/03_distinguish_empty_and_null_bulk.xl) | 离线原版还检查 UTF-8 字节长度、二进制应答和数组长度上限。 |
+| `database/redis_live.xl` | [通过回环收发二进制](redis/04_echo_binary_bytes_on_loopback.xl) | 这份副本与顶层 `redis_live.xl` 的内容逐字节一致，使用同一专用实例入口。 |
 | `algo/graph.xl` | [最少边数路径](graph/01_find_fewest_hops.xl)、[按权重求代价](graph/02_compare_weighted_routes.xl)、[拓扑顺序](graph/05_schedule_steps_with_topological_order.xl)、[连通分量](graph/07_compare_weak_and_strong_components.xl) | 原版将调用链、延迟计算、分组和环告警放在同一程序中。 |
 | `algo/graph_basic.xl` | [邻居和遍历](graph/04_compare_neighbors_with_reachable_nodes.xl)、[处理循环依赖](graph/06_handle_a_cycle_in_the_dependency_graph.xl)、[Graph 课程](graph/README.md) | 原版另列出所有节点、最少边数路径和最小权重。 |
 | `data_format/shellwords.xl` | [保留引号内空格与空参数](shellwords/01_preserve_quoted_arguments.xl)、[参数文本往返](shellwords/02_round_trip_argument_text.xl)、[Windows CRT 参数](shellwords/08_quote_a_windows_crt_path.xl) | 原版同一轮输出展示拆分、引用 POSIX 赋值词、逐项拼接以及 Windows CRT 编码。 |

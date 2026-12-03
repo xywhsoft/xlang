@@ -1,0 +1,75 @@
+{
+  "schema": "xlang-curriculum-acceptance-summary-1",
+  "originalSchema": 1,
+  "curriculum": "examples/learn",
+  "date": "2026-12-03",
+  "batch": 110,
+  "previousReceipt": "dev/release-materials/provenance/example-curriculum-batch-109-20261203.json",
+  "externalPublishPerformed": false,
+  "qualifiedLessonsRetainedFromPreviousReceipt": {
+    "win_x64": 1394,
+    "linux_x64": 937
+  },
+  "newLessonsRetested": {
+    "win_x64": 12,
+    "linux_x64": 12
+  },
+  "newWindowsLessons": [],
+  "newPortableLessons": [
+    "extlibs/xui/layout-scroll/01_replace_the_text_of_a_label.xl",
+    "extlibs/xui/layout-scroll/02_move_a_group_without_repositioning_its_child.xl",
+    "extlibs/xui/layout-scroll/03_put_a_button_in_a_panel_client.xl",
+    "extlibs/xui/layout-scroll/04_set_the_orientation_of_a_separator.xl",
+    "extlibs/xui/layout-scroll/05_open_a_window_on_the_floating_layer.xl",
+    "extlibs/xui/layout-scroll/06_split_a_fixed_panel_from_a_growing_panel.xl",
+    "extlibs/xui/layout-scroll/07_read_the_page_and_value_of_a_scrollbar.xl",
+    "extlibs/xui/layout-scroll/08_find_when_a_scroll_frame_needs_a_bar.xl",
+    "extlibs/xui/layout-scroll/09_limit_an_offset_to_the_content_bounds.xl",
+    "extlibs/xui/layout-scroll/10_scroll_a_row_into_the_viewport.xl",
+    "extlibs/xui/layout-scroll/11_convert_a_canvas_point_after_scrolling.xl",
+    "extlibs/xui/layout-scroll/12_read_a_saved_mark_from_a_canvas.xl"
+  ],
+  "newLinuxLessons": [],
+  "linuxRegressionLessons": [],
+  "runnerSourceSha256": "10fe8d5f61c0d8cbe2c45b47d241e865b73b94ca3014577b33c8d61970baec39",
+  "inventorySourceSha256": "93c7db6313929a9fdd48b4c90df998006932a8935e54950db61942d7f7dfa137",
+  "exerciseResults": {
+    "win_x64": {
+      "exercises": 12,
+      "check": {
+        "passed": 12,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 12,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 12,
+        "failed": 0
+      }
+    },
+    "linux_x64": {
+      "exercises": 12,
+      "check": {
+        "passed": 12,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 12,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 12,
+        "failed": 0
+      }
+    }
+  },
+  "originalReport": {
+    "path": "dev/release-materials/provenance/example-curriculum-batch-110-20261203.json",
+    "gitBlob": "7680a154e99ad029140bfc0f5265e03d58407685",
+    "bytes": 1332677,
+    "sha256": "66d65638ee0df232ffbc2a85288638298cd82b8b0d4cfd6bc4e1624c43432cce",
+    "materialsIndex": "dev/release-materials/curriculum-acceptance-materials-index.json"
+  }
+}

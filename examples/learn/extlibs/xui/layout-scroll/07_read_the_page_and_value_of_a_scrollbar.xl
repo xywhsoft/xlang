@@ -1,0 +1,20 @@
+// xl run examples/learn/extlibs/xui/layout-scroll/07_read_the_page_and_value_of_a_scrollbar.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口或字体。
+// 预期依次输出 100、150、1000。
+// 试着把页长改为 200，预期第一行变为 200，上限仍为 1000。
+
+import xui
+from "./viewport_fixture.xl" import LayoutLesson
+
+LayoutLesson.run(160, 100, func(xui.Context ui, xui.Widget root)
+    auto bar = ui.scrollBar()
+    assert root.addChild(bar) == xui.XUI_OK
+    bar.setRange(0, 1000, 100)
+    bar.setValue(150)
+    println(int(bar.getPage()))
+    println(int(bar.getValue()))
+
+    // 请求超过可用范围的值，再读回实际保留的位置。
+    bar.setValue(1200)
+    println(int(bar.getValue()))
+end)
