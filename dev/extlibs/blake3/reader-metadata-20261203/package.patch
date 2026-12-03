@@ -1,0 +1,114 @@
+diff --git a/extlibs/blake3/docs/site.html b/extlibs/blake3/docs/site.html
+--- a/extlibs/blake3/docs/site.html
++++ b/extlibs/blake3/docs/site.html
+@@ -27,0 +28 @@
++    <p>2026-12-03：Reader 的总量查询不要求 Seek，只为进度或显式输入预算启用。已知超限在首次读取前拒绝；C 诊断复制计长 XRT 消息并保证终止，不改摘要或 ABI。</p>
+diff --git a/extlibs/blake3/README.md b/extlibs/blake3/README.md
+--- a/extlibs/blake3/README.md
++++ b/extlibs/blake3/README.md
+@@ -2,0 +3,7 @@
++### 2026-12-03：按需查询 Reader 与预算预检
++
++仅当调用方提供进度回调或显式输入限额时才询问 Tell/Size，不要求 Seek。
++已知剩余字节数超限时在首次读前拒绝；未知总量仍逐块检查。
++真实查询失败保留原始 XRT 错误。C 错误快照直接复制计长消息的前
++255 字节并写入终止符，不调用格式化、不分配、不修改摘要。
++
+diff --git a/extlibs/blake3/test/reader_contract_c.c b/extlibs/blake3/test/reader_contract_c.c
+--- a/extlibs/blake3/test/reader_contract_c.c
++++ b/extlibs/blake3/test/reader_contract_c.c
+@@ -8 +8,4 @@
+-#include "../../../../test/support/extlib_hash_reader_contract.h"
++#define HASH_TEST_LIMIT XRT_BLAKE3_ERROR_LIMIT
++#define HASH_TEST_INPUT_PREFLIGHT
++#define HASH_TEST_TOTAL_WITHOUT_SEEK 1
++#include "../../../../../test/support/extlib_hash_reader_contract.h"
+@@ -10,0 +14,4 @@ static bool test_hash_file(unsigned variant, xreader* reader, hash_output* outpu
++{ return test_hash_limited(variant, reader, 0, output, progress, user, detail); }
++
++static bool test_hash_limited(unsigned variant, xreader* reader, uint64 limit, hash_output* output,
++    xrtprogressproc progress, ptr user, hash_detail* detail)
+@@ -11,0 +19,3 @@ static bool test_hash_file(unsigned variant, xreader* reader, hash_output* outpu
++    xrtresourcelimits limits;
++    xrtBlake3LimitsInit(&limits);
++    limits.iMaxInputBytes = limit;
+@@ -13 +23 @@ static bool test_hash_file(unsigned variant, xreader* reader, hash_output* outpu
+-    bool ok = xrtBlake3File(reader, NULL, output->Bytes, 65, progress, user, detail ? &error : NULL);
++    bool ok = xrtBlake3File(reader, &limits, output->Bytes, 65, progress, user, detail ? &error : NULL);
+diff --git a/extlibs/blake3/test/test_blake3_alloc.c b/extlibs/blake3/test/test_blake3_alloc.c
+--- a/extlibs/blake3/test/test_blake3_alloc.c
++++ b/extlibs/blake3/test/test_blake3_alloc.c
+@@ -24 +24 @@ static char expected[3][263];
+-static const char* input_file = "release/extlibs/blake3/test/test_vectors.json";
++static const char* input_file;
+@@ -84 +84 @@ static bool operation(unsigned int kind)
+-int main(void)
++int main(int argc, char** argv)
+@@ -88,0 +89,5 @@ int main(void)
++    if (argc != 2) {
++        fprintf(stderr, "usage: %s path/to/test_vectors.json\n", argv[0]);
++        return 2;
++    }
++    input_file = argv[1];
+diff --git a/extlibs/blake3/test/test_blake3_native.c b/extlibs/blake3/test/test_blake3_native.c
+--- a/extlibs/blake3/test/test_blake3_native.c
++++ b/extlibs/blake3/test/test_blake3_native.c
+@@ -53 +53 @@ static int32 run_worker(ptr data)
+-static void boundaries(void)
++static void boundaries(const char* input_file)
+@@ -150 +150 @@ static void boundaries(void)
+-    owned = xblake3_file_hex_owned("release/extlibs/blake3/test/test_vectors.json", 1048576, 32, NULL);
++    owned = xblake3_file_hex_owned(input_file, 1048576, 32, NULL);
+@@ -152 +152 @@ static void boundaries(void)
+-        xblake3_file_hex("release/extlibs/blake3/test/test_vectors.json", 1048576, 32, NULL)) == 0);
++        xblake3_file_hex(input_file, 1048576, 32, NULL)) == 0);
+@@ -159 +159 @@ static void boundaries(void)
+-int main(void)
++int main(int argc, char** argv)
+@@ -166 +166,5 @@ int main(void)
+-    boundaries();
++    if (argc != 2) {
++        fprintf(stderr, "usage: %s path/to/test_vectors.json\n", argv[0]);
++        return 2;
++    }
++    boundaries(argv[1]);
+diff --git a/extlibs/blake3/test/test_blake3.c b/extlibs/blake3/test/test_blake3.c
+--- a/extlibs/blake3/test/test_blake3.c
++++ b/extlibs/blake3/test/test_blake3.c
+@@ -10,0 +11 @@
++#include <stdio.h>
+diff --git a/extlibs/blake3/xrt_blake3.c b/extlibs/blake3/xrt_blake3.c
+--- a/extlibs/blake3/xrt_blake3.c
++++ b/extlibs/blake3/xrt_blake3.c
+@@ -3 +2,0 @@
+-#include <stdio.h>
+@@ -31,0 +31,11 @@ static bool blake3_publish(const xrtblake3error* error)
++static void blake3_snapshot(xrtblake3error* error, int code, int backend, uint64 input, xstrview message)
++{
++    size_t limit = sizeof(error->sMessage) - 1;
++    size_t size = message.Size < limit ? message.Size : limit;
++    error->iCode = code;
++    error->iBackendCode = backend;
++    error->iInputOffset = input;
++    if (size) memcpy(error->sMessage, message.Data, size);
++    error->sMessage[size] = 0;
++}
++
+@@ -37,3 +47 @@ static bool blake3_fail(xrtblake3error* error, int code, uint64 input, const cha
+-    error->iCode = code;
+-    error->iInputOffset = input;
+-    snprintf(error->sMessage, sizeof(error->sMessage), "%s", message);
++    blake3_snapshot(error, code, 0, input, (xstrview){message, strlen(message)});
+@@ -47,4 +55,2 @@ static void blake3_observe(xrtblake3error* error, int code, uint64 input)
+-    error->iCode = code;
+-    error->iBackendCode = xrtErrorCode(xrtGetError());
+-    error->iInputOffset = input;
+-    snprintf(error->sMessage, sizeof(error->sMessage), "%s", xrtErrorMessage(xrtGetError()));
++    const xerror* cause = xrtGetError();
++    blake3_snapshot(error, code, xrtErrorCode(cause), input, xrtErrorMessageView(cause));
+@@ -248 +254,2 @@ XRT_API bool xrtBlake3File(xreader* reader, const xrtresourcelimits* limits,
+-    if (xrtReaderCanSeek(reader)) {
++    /* 总量只用于进度和预算预检；Tell/Size 不依赖 Seek。 */
++    if ((progress != NULL || limits->iMaxInputBytes != 0) && xrtReaderCanSize(reader)) {
+@@ -258,0 +266 @@ XRT_API bool xrtBlake3File(xreader* reader, const xrtresourcelimits* limits,
++    if (known && !blake3_input(0, expected, limits->iMaxInputBytes, error)) goto done;

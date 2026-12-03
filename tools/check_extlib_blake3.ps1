@@ -100,7 +100,9 @@ try {
     $readerBinary = Join-Path $work 'reader-contract.exe'
     $null = Check 'reader-contract-compile' $gcc ($flags + @($readerContract) + $links + @('-o',$readerBinary))
     $readerSummary = Check 'reader-contract-GCC' $readerBinary @()
-    if ($readerSummary -cnotmatch '^blake3 reader contract: 1 variants, 448 cases, [0-9]+ checks, 436 guarded failures, 4 real OOM, 0 failures$') { throw 'Incomplete reader contract' }
+    if ($readerSummary -cnotmatch '(?m)^blake3 reader contract: 1 variants, 448 cases, [0-9]+ checks, 436 guarded failures, 4 real OOM, 0 failures$') { throw 'Incomplete reader contract' }
+    if ($readerSummary -cnotmatch '(?m)^blake3 Reader preflight: 9 cases, 0 failures$') { throw 'Incomplete Reader preflight contract' }
+    $readerBaseline = $readerSummary
     $test = 'release/win_x64/extlibs/blake3/test/test_blake3.c'
     $exe = Join-Path $work 'blake3-c.exe'
     # 核心测试直接包含 core，以白盒覆盖 uint64 计数溢出，不重复链接该对象。
@@ -119,10 +121,10 @@ try {
     }
     $allocation = Join-Path $work 'blake3-alloc.exe'
     $null = Check 'allocation-build' $gcc ($packageFlags + @('-DNDEBUG','release/win_x64/extlibs/blake3/test/test_blake3_alloc.c') + $objects + $links + @('-o',$allocation))
-    $null = Check 'allocation' $allocation @()
+    $null = Check 'allocation' $allocation @('release/win_x64/extlibs/blake3/test/test_vectors.json')
     $native = Join-Path $work 'blake3-native.exe'
     $null = Check 'native-boundaries-build' $gcc ($packageFlags + @('-DNDEBUG','release/win_x64/extlibs/blake3/test/test_blake3_native.c') + $objects + $links + @('-o',$native))
-    $null = Check 'native-boundaries' $native @()
+    $null = Check 'native-boundaries' $native @('release/win_x64/extlibs/blake3/test/test_vectors.json')
     $close = Join-Path $work 'blake3-close.exe'
     $null = Check 'close-build' $gcc ($packageFlags + @('-DNDEBUG','release/win_x64/extlibs/blake3/test/test_blake3_close.c') + $objects[0..1] + $links + @('-o',$close))
     $null = Check 'close-boundaries' $close @()
@@ -198,7 +200,7 @@ try {
     }
     Write-Host '[blake3] owned text direct adoption: PASS'
     foreach ($name in @('blake3','blake3_basic')) {
-        $case = "release/win_x64/examples/extlibs/$name.xl"
+        $case = "release/win_x64/examples/extlibs/crypto/$name.xl"
         $text = Check "$name-example-jit" $xl @('run',$case)
         if ($name -eq 'blake3_basic') { $xlangOutput = $text }
         if (!$SkipAot) {
@@ -225,11 +227,11 @@ try {
         throw 'C/xlang examples differ from the common golden output'
     }
     $readerSummary = Check 'reader-contract-TCC' $xl @('run',$readerContract)
-    if ($readerSummary -cnotmatch '^blake3 reader contract: 1 variants, 448 cases, [0-9]+ checks, 436 guarded failures, 4 real OOM, 0 failures$') { throw 'Incomplete TCC reader contract' }
+    if ($readerSummary -cne $readerBaseline) { throw 'TCC Reader contract output differs from GCC' }
     if (!$SkipAot) {
         $target = Join-Path $work 'reader-contract-aot.exe'
         $null = Check 'reader-contract-build' $xl @('build',$readerContract,'-o',$target)
-        $null = Check 'reader-contract-AOT' $target @()
+        if ((Check 'reader-contract-AOT' $target @()) -cne $readerBaseline) { throw 'AOT Reader contract output differs from GCC' }
     }
     # 新增或删除文件同样会改变验收输入，不能只核对原有文件的内容。
     if (@(Compare-Object @($hashes.Keys) @(Get-Blake3InputPaths)).Count -ne 0) {

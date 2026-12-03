@@ -1,0 +1,89 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "blake3",
+  "status": "M",
+  "packageBlockers": [
+    "M2",
+    "M3"
+  ],
+  "contractCases": 448,
+  "preflightCases": 9,
+  "redLongSnapshotFailures": 108,
+  "publicApiAbiChanged": false,
+  "vendorChanged": false,
+  "mainlineModified": false,
+  "ideChanged": false,
+  "windows": {
+    "installed": true,
+    "phases": 65,
+    "asExpected": 63,
+    "report": {
+      "path": "F:\\xlang-validation\\blake-reader-20261203\\windows\\build\\test\\blake3_guard\\results_8cef4cd60d1e473cb125472d0cd98093.json",
+      "bytes": 48984,
+      "sha256": "02ca0d6d3ac36e4d5c88837b07fde3872adabd3dc262ab39f02b32949f4e8cec"
+    },
+    "installedExamples": {
+      "path": "F:/xlang-validation/blake-reader-20261203/blake3.windows.installed.json",
+      "bytes": 1101,
+      "sha256": "bcb910bdd6ee989be77d1a5aa6480ba7654e91d265e2d5bc825f7e488d1edeb1"
+    },
+    "redContract": {
+      "path": "F:/xlang-validation/blake-reader-20261203/blake3.windows.red.json",
+      "bytes": 2104,
+      "sha256": "31110b27e1c937929a0c45f62236549af431efbc7cd8d4246b405a452eb78906"
+    },
+    "unexecutedLinuxGateInput": {
+      "path": "F:/xlang-validation/blake-reader-20261203/check_extlib_blake3.pre-lint.sh",
+      "bytes": 9675,
+      "sha256": "8919971cb410115a0852fbaf58c3f31d53e9f251d53fe267857e22b380932ad7"
+    }
+  },
+  "linux": {
+    "installed": false,
+    "nativeFilesystem": true,
+    "asanUbsan": true,
+    "privateCheckExit": 0,
+    "lifecycleExit": 1,
+    "report": {
+      "path": "F:/xlang-validation/blake-reader-20261203/blake3.linux.gate.log",
+      "bytes": 28699,
+      "sha256": "514d1e19d94ffcdaa2a6b622e77d6a4ad38cc5a5926a83b2ba5d9281ce77ef12"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/blake-reader-20261203/blake3.linux.inputs.before.sha256",
+      "bytes": 5515,
+      "sha256": "c7510baf559d3b69ef93ffae440a87265165f9c48ef05ab04bb367c0abfac7af"
+    }
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/blake-reader-20261203/blake3-site-abf5cfd8/extlibs/blake3.html",
+    "bytes": 13368,
+    "sha256": "dbd75ed2da9fb58e1f7ba84a817ea7630931ad92d5466f6632b561402bb6b54b"
+  },
+  "externalPublishPerformed": false,
+  "recovery": {
+    "baseline": {
+      "path": "F:/xlang-validation/blake-reader-20261203/blake3.baseline-tree.sha256",
+      "bytes": 2854,
+      "sha256": "0e24f9a3fdd193d4842d29d57ead6cad6c821bd5dc322c3904c1b100db2e1064"
+    },
+    "candidate": {
+      "path": "F:/xlang-validation/blake-reader-20261203/blake3.candidate-tree.sha256",
+      "bytes": 2854,
+      "sha256": "749d276604d252568619be9d6730b6d89649b75ff0f646ffd4e542338a7d3232"
+    },
+    "patch": {
+      "path": "dev\\extlibs\\blake3\\reader-metadata-20261203\\package.patch",
+      "bytes": 6022,
+      "sha256": "9cd55c6b3150a7c098cfc72bb88cd9e2626cf878f9616dfda1cd1a3418e88253"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/blake-reader-20261203/blake3-reader-source-abf5cfd8.zip",
+      "bytes": 99803,
+      "sha256": "b1495ce5c2225153e2be059dc1276bf85a416313923eb02dd8d0712f3f7568f3"
+    },
+    "replayExact": true,
+    "archiveExact": true
+  }
+}
