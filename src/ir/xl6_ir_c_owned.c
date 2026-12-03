@@ -81,6 +81,9 @@ XL6_IrPrintKind xl6IrPrintArgumentKind(const XL6_IrType* type)
         if (type->cAbi == XL6_IR_C_ABI_I64) return XL6_IR_PRINT_SIGNED;
         if (type->cAbi == XL6_IR_C_ABI_U64) return XL6_IR_PRINT_UNSIGNED;
         if (type->cAbi == XL6_IR_C_ABI_CURRENCY_I64) return XL6_IR_PRINT_CURRENCY;
+        if (type->cAbi == XL6_IR_C_ABI_BOOL) return XL6_IR_PRINT_BOOL;
+        if (type->cAbi == XL6_IR_C_ABI_CHAR_U32) return XL6_IR_PRINT_CHAR;
+        if (type->cAbi == XL6_IR_C_ABI_F64) return XL6_IR_PRINT_FLOAT;
     }
     return XL6_IR_PRINT_VALUE;
 }

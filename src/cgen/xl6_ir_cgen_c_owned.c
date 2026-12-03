@@ -61,6 +61,7 @@ static void xl6IrCgenEmitPrintPreparation(XL6_Output* out, const XL6_IrModule* m
     XL6_IrPrintKind kind = xl6IrPrintArgumentKind(type);
     switch (kind) {
     case XL6_IR_PRINT_TEXT:
+    case XL6_IR_PRINT_BOOL:
         break;
     case XL6_IR_PRINT_BYTES:
         xl6IrCgenEmitPrintBytesPreparation(out, type, result, i, value);
@@ -75,6 +76,21 @@ static void xl6IrCgenEmitPrintPreparation(XL6_Output* out, const XL6_IrModule* m
         if (kind != XL6_IR_PRINT_CURRENCY) xl6OutputPuts("10u,", out);
         xl6OutputPrintf(out, "print_number_%u_%zu,sizeof(print_number_%u_%zu),&print_size_%u_%zu%s);\n",
                         result, i, result, i, result, i, kind == XL6_IR_PRINT_CURRENCY ? "" : ",0");
+        break;
+    case XL6_IR_PRINT_CHAR:
+        xl6OutputPrintf(out, "    char print_number_%u_%zu[4];\n    size_t print_size_%u_%zu = 0;\n"
+                            "    if (v%u) {\n"
+                            "        print_size_%u_%zu = xrtUtf8Encode(v%u,print_number_%u_%zu);\n"
+                            "        v%u = print_size_%u_%zu != 0;\n"
+                            "        if (!v%u) xrtSetErrorKind(XERR_VALUE);\n    }\n",
+                        result, i, result, i, result, result, i, value, result, i,
+                        result, result, i, result);
+        break;
+    case XL6_IR_PRINT_FLOAT:
+        xl6OutputPrintf(out, "    char print_number_%u_%zu[128];\n    size_t print_size_%u_%zu = 0;\n"
+                            "    v%u = v%u && xrtNumFormatTo(v%u,(xstrview){\"\",0},"
+                            "print_number_%u_%zu,sizeof(print_number_%u_%zu),&print_size_%u_%zu);\n",
+                        result, i, result, i, result, result, value, result, i, result, i, result, i);
         break;
     case XL6_IR_PRINT_VALUE:
         xl6OutputPrintf(out, "    xstrview print_value_%u_%zu = {0};\n"
@@ -118,6 +134,8 @@ static void xl6IrCgenEmitPrintMixed(XL6_Output* out, const XL6_IrModule* module,
         xl6OutputPrintf(out, "    v%u = v%u && %s(XCONSOLE_STDOUT,", result, result,
                         last ? "xrtConsoleWriteLine" : "xrtConsoleWrite");
         if (kind == XL6_IR_PRINT_TEXT) xl6IrCgenEmitPrintTextView(out, type, value);
+        else if (kind == XL6_IR_PRINT_BOOL)
+            xl6OutputPrintf(out, "v%u ? (xstrview){\"true\",4} : (xstrview){\"false\",5}", value);
         else if (kind == XL6_IR_PRINT_VALUE) xl6OutputPrintf(out, "print_value_%u_%zu", result, i);
         else xl6OutputPrintf(out, "(xstrview){print_number_%u_%zu,print_size_%u_%zu}", result, i, result, i);
         xl6OutputPuts(");\n", out);

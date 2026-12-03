@@ -8044,6 +8044,9 @@ typedef enum XL6_IrPrintKind {
     XL6_IR_PRINT_SIGNED,
     XL6_IR_PRINT_UNSIGNED,
     XL6_IR_PRINT_CURRENCY,
+    XL6_IR_PRINT_BOOL,
+    XL6_IR_PRINT_CHAR,
+    XL6_IR_PRINT_FLOAT,
     XL6_IR_PRINT_VALUE
 } XL6_IrPrintKind;
 XL6_IrPrintKind xl6IrPrintArgumentKind(const XL6_IrType*);
