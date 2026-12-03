@@ -1,0 +1,132 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "json5",
+  "status": "M",
+  "blocker": "M10",
+  "keyDecode": {
+    "keys": 4096,
+    "serializedBytes": 53249,
+    "allocations": [
+      8206,
+      4111
+    ],
+    "reallocations": [
+      0,
+      0
+    ],
+    "identicalOutput": true,
+    "keyCacheMaxRetainedCapacity": 4096,
+    "longKeyBytes": 8192,
+    "injectedFaultPoints": 27,
+    "probe": {
+      "path": "F:/xlang-validation/json5-key-cache-20261203/measure.c",
+      "bytes": 1759,
+      "sha256": "b2dff85e4171936e3a065610657d55c7a1e63a69e7e77ab343461fe3adf1539e"
+    },
+    "old": {
+      "path": "F:/xlang-validation/json5-key-cache-20261203/measure-old.txt",
+      "bytes": 53,
+      "sha256": "b66d8cf9b92302adf3ecb7a083d415f166db9c01d88b0df50056c62f860852d4"
+    },
+    "new": {
+      "path": "F:/xlang-validation/json5-key-cache-20261203/measure-new.txt",
+      "bytes": 53,
+      "sha256": "71ddb8d31e4e381954c58631da69d504c7a6ee79ff8b96f3f0bf125695c90e58"
+    },
+    "coreAotBinaryBytes": [
+      798720,
+      799232
+    ]
+  },
+  "windows": {
+    "installed": true,
+    "passed": 55,
+    "failed": 1,
+    "ordinaryAot": 12,
+    "numericJitExit": 1,
+    "numericAotExit": 1,
+    "report": {
+      "path": "F:\\xlang-validation\\json5-key-cache-20261203\\windows\\build\\test\\json5_guard_bb4a33c0e0ec4e42b7e900e325416721.report.json",
+      "bytes": 73122,
+      "sha256": "954ed39a4822c28bec7940c91e31f6b3db358f9b73848b23352f800f3c424a8e"
+    },
+    "numericAot": {
+      "path": "F:/xlang-validation/json5-key-cache-20261203/windows.consumer.run.json",
+      "bytes": 181,
+      "sha256": "3cf470f45931feb6bb6f7453874a813c4d9043f0f171fbc2de7a6fcb770a5582"
+    },
+    "installedExamples": {
+      "path": "F:/xlang-validation/json5-key-cache-20261203/windows.installed-examples.json",
+      "bytes": 461,
+      "sha256": "1045bc3eda61b1d31e23a7dea7273ca3a1377fbf2fe787285377be957d3b278d"
+    }
+  },
+  "linux": {
+    "installed": false,
+    "nativeFilesystem": true,
+    "asanUbsan": true,
+    "ordinaryAot": 12,
+    "numericJitExit": 1,
+    "numericAotExit": 1,
+    "report": {
+      "path": "F:/xlang-validation/json5-key-cache-20261203/linux.gate.log",
+      "bytes": 18583,
+      "sha256": "636e30a7df848417afd640dcb1be4f474d48f0ae4c2186089ccdeb66569bb1fc"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/json5-key-cache-20261203/linux.inputs.sha256",
+      "bytes": 5146,
+      "sha256": "377e1f072a8baf0079b9990e44a2414c2d4fd8891a5ac16d9cf820575859a9ab"
+    },
+    "inputChecks": {
+      "path": "F:/xlang-validation/json5-key-cache-20261203/linux.inputs.checked.txt",
+      "bytes": 2356,
+      "sha256": "b9d499c06ee693089b641f46af8700f61da4a602fb7b4783c41b92833f4c278a"
+    },
+    "tools": {
+      "path": "F:/xlang-validation/json5-key-cache-20261203/linux.tools.sha256",
+      "bytes": 186,
+      "sha256": "410ba380b35dc0a201a905646b47839c055acd90fc4f817dd6397126498e11c0"
+    },
+    "numericAot": {
+      "path": "F:/xlang-validation/json5-key-cache-20261203/linux.consumer.stderr",
+      "bytes": 82,
+      "sha256": "de2eb5b45f4faa60f39cfbe2804b6d0a57451d455767d1184ae75eefa81c15eb"
+    }
+  },
+  "optionalExternalCorpusRun": false,
+  "publicApiAbiChanged": false,
+  "ideChanged": false,
+  "mainlineModified": false,
+  "offlineSite": {
+    "path": "F:/xlang-validation/json5-key-cache-20261203/site-5b76ce42/extlibs/json5.html",
+    "bytes": 5862,
+    "sha256": "2d9c784b435b9f2c897d5da0db97d3933c4007739521599c44a9c549bd77e4f9"
+  },
+  "externalPublishPerformed": false,
+  "recovery": {
+    "baseline": {
+      "path": "F:/xlang-validation/json5-key-cache-20261203/baseline-tree.sha256",
+      "bytes": 2761,
+      "sha256": "50a41a8069ebc54dc8c596c9208055d49f6c2cf09cd755387fbcfd0b517e6785"
+    },
+    "candidate": {
+      "path": "F:/xlang-validation/json5-key-cache-20261203/candidate-tree.sha256",
+      "bytes": 3048,
+      "sha256": "ccdebb295141cef03d994f6cd370629e200f6f45d9eaa170849ad940be3edb34"
+    },
+    "patch": {
+      "path": "dev\\extlibs\\json5\\key-cache-20261203\\package.patch",
+      "bytes": 23283,
+      "sha256": "dc138364bfc2851734e5d288e2bc7d7536c4e0c33f62ea8973b6d69271de510e"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/json5-key-cache-20261203/json5-key-cache-source-5b76ce42.zip",
+      "bytes": 80000,
+      "sha256": "75149c27737eb3ed76ebc43bbf522942cf6ad2a231aca53d9527065323682c6c"
+    },
+    "replayExact": true,
+    "archiveExact": true
+  }
+}

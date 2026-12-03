@@ -1,0 +1,406 @@
+diff --git a/extlibs/json5/docs/site.html b/extlibs/json5/docs/site.html
+--- a/extlibs/json5/docs/site.html
++++ b/extlibs/json5/docs/site.html
+@@ -22,0 +23 @@
++    <p>2026-12-03 同层对象成员复用键名缓冲区，保留解码后的完整键，不改变公开接口。新增 C 和 XLang <code>nested_config</code> 范例，验证嵌套值、转义键、含 NUL 键与空键；两端 JIT 和独立 AOT 输出一致。双平台默认验收仍在上述主线用例失败。</p>
+diff --git a/extlibs/json5/examples/nested_config_c.c b/extlibs/json5/examples/nested_config_c.c
+new file mode 100644
+--- /dev/null
++++ b/extlibs/json5/examples/nested_config_c.c
+@@ -0,0 +1,34 @@
++/* 与 XLang 使用相同的配置；字典不借用输入或解析器的缓冲。 */
++#include "../json5_native.c"
++#include "../vendor/pdjson5.c"
++#include <stdio.h>
++
++static bool equal_text(const xvalue* value, cstr expected)
++{
++    xstrview text;
++    size_t size = strlen(expected);
++    return xrtValueGetString(value, &text) && text.Size == size &&
++        memcmp(text.Data, expected, size) == 0;
++}
++
++int main(void)
++{
++    static const char nul_key[] = {'n', 0, 'l'};
++    char source[] = "{root:[{tag:'a value longer than its key'}], '\\u0070ort':8080,"
++        " 'n\\u0000l':'keep', '':'empty', done:true}";
++    xvalue* config = xjson5_parse_len(source, sizeof(source) - 1u);
++    memset(source, 0, sizeof(source));
++    xvalue* nested = xrtValueObjectGet(config, XRT_STR_LITERAL("root"));
++    xvalue* tag = xrtValueObjectGet(xrtValueArrayGet(nested, 0), XRT_STR_LITERAL("tag"));
++    bool done;
++    int64 port;
++    bool ok = !xjson5_has_error() && equal_text(tag, "a value longer than its key") &&
++        xrtValueGetInt(xrtValueObjectGet(config, XRT_STR_LITERAL("port")), &port) && port == 8080 &&
++        equal_text(xrtValueObjectGet(config, (xstrview){nul_key, sizeof(nul_key)}), "keep") &&
++        equal_text(xrtValueObjectGet(config, XRT_STR_LITERAL("")), "empty") &&
++        xrtValueGetBool(xrtValueObjectGet(config, XRT_STR_LITERAL("done")), &done) && done;
++    xrtValueRelease(config);
++    if (!ok) return 1;
++    puts("nested tag: a value longer than its key\nescaped port: 8080\nNUL and empty keys: retained");
++    return 0;
++}
+diff --git a/extlibs/json5/examples/nested_config.expected.txt b/extlibs/json5/examples/nested_config.expected.txt
+new file mode 100644
+--- /dev/null
++++ b/extlibs/json5/examples/nested_config.expected.txt
+@@ -0,0 +1,3 @@
++nested tag: a value longer than its key
++escaped port: 8080
++NUL and empty keys: retained
+diff --git a/extlibs/json5/examples/nested_config.xl b/extlibs/json5/examples/nested_config.xl
+new file mode 100644
+--- /dev/null
++++ b/extlibs/json5/examples/nested_config.xl
+@@ -0,0 +1,15 @@
++import json5
++
++func main(...) as int
++    // 配置嵌套在数组内，解析后仍能访问后续转义键和空键。
++    string source = r"{root:[{tag:'a value longer than its key'}], '\u0070ort':8080, 'n\u0000l':'keep', '':'empty', done:true}"
++    var config = json5.parse(source)
++    source = ""
++    assert config["root"][0]["tag"] == "a value longer than its key"
++    assert config["port"] == 8080 and config["done"] == true
++    assert config["n\0l"] == "keep" and config[""] == "empty"
++    println("nested tag: a value longer than its key")
++    println("escaped port: 8080")
++    println("NUL and empty keys: retained")
++    return 0
++end
+diff --git a/extlibs/json5/examples/README.md b/extlibs/json5/examples/README.md
+--- a/extlibs/json5/examples/README.md
++++ b/extlibs/json5/examples/README.md
+@@ -11,2 +11,2 @@ M10 数字消费问题已解决。
+-./release/xl.exe run release/extlibs/json5/examples/json5.xl
+-./release/xl.exe run release/extlibs/json5/examples/json5_c.c
++./release/win_x64/xl.exe run release/win_x64/extlibs/json5/examples/json5.xl
++./release/win_x64/xl.exe run release/win_x64/extlibs/json5/examples/json5_c.c
+@@ -23,2 +23,2 @@ M10 数字消费问题已解决。
+-./release/xl.exe run release/extlibs/json5/examples/unicode_config.xl
+-./release/xl.exe run release/extlibs/json5/examples/unicode_config_c.c
++./release/win_x64/xl.exe run release/win_x64/extlibs/json5/examples/unicode_config.xl
++./release/win_x64/xl.exe run release/win_x64/extlibs/json5/examples/unicode_config_c.c
+@@ -27 +27,2 @@ M10 数字消费问题已解决。
+-Windows 命令使用 `xl.exe`，Linux 改用 `./release/xl`，其他路径相同。
++Linux 有此包时，将上述命令中的 `win_x64` 改为 `linux_x64`、
++`xl.exe` 改为 `xl`。
+@@ -54,0 +56,12 @@ C 范例直接包含包内桥接与解析器，可由 `xl run` 单文件运行
++
++## 嵌套配置和键名
++
++```powershell
++./release/win_x64/xl.exe run release/win_x64/extlibs/json5/examples/nested_config.xl
++./release/win_x64/xl.exe run release/win_x64/extlibs/json5/examples/nested_config_c.c
++```
++
++两份程序用相同的配置验证嵌套数组、解码后的 `port` 键、含 NUL
++的键及空键。C 使用计长键查询，解析后覆写输入，验证结果不借用
++原始文本；XLang 使用下标访问这些键。输出与
++`nested_config.expected.txt` 逐字节比较。
+diff --git a/extlibs/json5/json5_native.c b/extlibs/json5/json5_native.c
+--- a/extlibs/json5/json5_native.c
++++ b/extlibs/json5/json5_native.c
+@@ -8,0 +9,3 @@
++#ifndef XRT_MODULE_BUFFER
++#define XRT_MODULE_BUFFER
++#endif
+@@ -28,0 +32 @@
++#define XJSON5_KEY_CACHE_LIMIT 4096u
+@@ -171,0 +176 @@ static xvalue* xjson5_value(pdjson_stream* parser, enum pdjson_type type,
++            xbuffer name = {0};
+@@ -177 +181,0 @@ static xvalue* xjson5_value(pdjson_stream* parser, enum pdjson_type type,
+-                str name = NULL;
+@@ -194,4 +198 @@ static xvalue* xjson5_value(pdjson_stream* parser, enum pdjson_type type,
+-                    name = (str)xrtMalloc(size);
+-                    if (!name) { failed = true; break; }
+-                    memcpy(name, text, size);
+-                    key = (xstrview){ name, size - 1u };
++                    key = (xstrview){ text, size - 1u };
+@@ -199 +199,0 @@ static xvalue* xjson5_value(pdjson_stream* parser, enum pdjson_type type,
+-                        xrtFree(name);
+@@ -203,0 +204,7 @@ static xvalue* xjson5_value(pdjson_stream* parser, enum pdjson_type type,
++                    /* 下一个事件会复用解析器文本；同层成员复用这份快照。 */
++                    xrtBufferClear(&name);
++                    if (!xrtBufferAppend(&name, (xbytesview){(cbytes)key.Data, key.Size})) {
++                        failed = true;
++                        break;
++                    }
++                    key.Data = name.Size != 0u ? (cstr)name.Data : "";
+@@ -207 +214 @@ static xvalue* xjson5_value(pdjson_stream* parser, enum pdjson_type type,
+-                if (!child) { xrtFree(name); failed = true; break; }
++                if (!child) { failed = true; break; }
+@@ -211 +217,0 @@ static xvalue* xjson5_value(pdjson_stream* parser, enum pdjson_type type,
+-                    xrtFree(name);
+@@ -215 +221 @@ static xvalue* xjson5_value(pdjson_stream* parser, enum pdjson_type type,
+-                xrtFree(name);
++                if (name.Capacity > XJSON5_KEY_CACHE_LIMIT) xrtBufferUnit(&name);
+@@ -216,0 +223 @@ static xvalue* xjson5_value(pdjson_stream* parser, enum pdjson_type type,
++            xrtBufferUnit(&name);
+diff --git a/extlibs/json5/README.md b/extlibs/json5/README.md
+--- a/extlibs/json5/README.md
++++ b/extlibs/json5/README.md
+@@ -3 +3 @@
+-## 当前验收状态（2026-10-30）
++## 当前验收状态（2026-12-03）
+@@ -10 +10 @@ Windows JIT 和独立 EXE 均已复现。详见
+-[M10 最小复现与修复方向](../../../dev/extlib_blockers/var_int_explicit_float.md)。
++[M10 最小复现与修复方向](../../../../dev/extlib_blockers/var_int_explicit_float.md)。
+@@ -12,0 +13,11 @@ Windows JIT 和独立 EXE 均已复现。详见
++对象解析现在在同一层复用键名缓冲区；解析子值时键快照始终有效，字典
++仍拥有最终键。超过 4 KiB 容量的缓冲区用完即释放，不滞留给后续键。
++新增 [嵌套配置双语范例](examples/README.md#嵌套配置和键名)，以及
++8 KiB 键、重复键、空键和按分配点故障恢复的 C 回归。固定 4096 键
++输入的分配数为 8206→4111，重分配均为 0，紧凑 JSON 输出一致。
++Windows 默认门禁前 55 项通过；Linux 原生的严格 C、ASan/UBSan、
++双语 JIT/AOT 检查同样通过。两端最后仍因 M10 退出 1，额外 AOT
++复验也是构建成功、运行抛出该错误。本轮未跑可选官方对照。
++
++## 历史验证（2026-10-30）
++
+diff --git a/extlibs/json5/test/check.ps1 b/extlibs/json5/test/check.ps1
+--- a/extlibs/json5/test/check.ps1
++++ b/extlibs/json5/test/check.ps1
+@@ -1 +1 @@
+-param([switch]$SkipAot, [string]$ReferenceDir = '')
++﻿param([switch]$SkipAot, [string]$ReferenceDir = '')
+@@ -5 +5 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
+@@ -9 +9 @@ $gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Obje
+-$xl = Join-Path $root 'release/xl.exe'
++$xl = Join-Path $root 'release/win_x64/xl.exe'
+@@ -11 +11 @@ $flags = @('-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
+-    '-Ilib/xrt', '-Irelease/extlibs/json5')
++    '-Ilib/xrt', '-Irelease/win_x64/extlibs/json5')
+@@ -13,6 +13,6 @@ $links = @('-lWs2_32', '-lAdvapi32', '-lIphlpapi', '-lm')
+-$sources = @('release/extlibs/json5/json5_native.c',
+-    'release/extlibs/json5/vendor/pdjson5.c')
+-$inputs = @('release/xl.exe', 'release/xl.dll', 'release/xlc.dll',
+-    'lib/xrt/xrt.h', 'lib/xruntime/xruntime.h', 'release/include/xrt_decl.h',
+-    'release/include/xruntime_decl.h', 'release/include/xl_extlib_abi.h',
+-    'test/cases/extlib_json5.xl', 'release/examples/extlibs/json5.xl',
++$sources = @('release/win_x64/extlibs/json5/json5_native.c',
++    'release/win_x64/extlibs/json5/vendor/pdjson5.c')
++$inputs = @('release/win_x64/xl.exe', 'release/win_x64/xl.dll', 'release/win_x64/xlc.dll',
++    'lib/xrt/xrt.h', 'lib/xruntime/xruntime.h', 'release/win_x64/include/xrt_decl.h',
++    'release/win_x64/include/xruntime_decl.h', 'release/win_x64/include/xl_extlib_abi.h',
++    'test/cases/extlib_json5.xl', 'release/win_x64/examples/extlibs/data_format/json5.xl',
+@@ -21 +21 @@ $inputs = @('release/xl.exe', 'release/xl.dll', 'release/xlc.dll',
+-$inputs += @(Get-ChildItem (Join-Path $root 'release/extlibs/json5') -Recurse -File |
++$inputs += @(Get-ChildItem (Join-Path $root 'release/win_x64/extlibs/json5') -Recurse -File |
+@@ -57 +57 @@ try {
+-        'release/extlibs/json5/test/xrt_runtime.c', '-o', $runtime))
++        'release/win_x64/extlibs/json5/test/xrt_runtime.c', '-o', $runtime))
+@@ -68 +68 @@ try {
+-            "release/extlibs/json5/test/test_$name.c") + $objects +
++            "release/win_x64/extlibs/json5/test/test_$name.c") + $objects +
+@@ -74 +74 @@ try {
+-    $null = Run 'C Unicode compile' $gcc ($flags + @('release/extlibs/json5/test/test_unicode_escapes.c',
++    $null = Run 'C Unicode compile' $gcc ($flags + @('release/win_x64/extlibs/json5/test/test_unicode_escapes.c',
+@@ -77,11 +77,15 @@ try {
+-    $null = Run 'TCC Unicode' $xl @('run','release/extlibs/json5/test/test_unicode_escapes.c')
+-    $null = Run 'XLang Unicode' $xl @('run','release/extlibs/json5/test/unicode_escapes.xl')
+-    $unicodeGolden = [IO.File]::ReadAllText((Join-Path $root 'release/extlibs/json5/examples/unicode_config.expected.txt'),
+-        [Text.UTF8Encoding]::new($false)).Replace("`r`n","`n").TrimEnd("`n")
+-    $unicodeExample = Join-Path $work 'unicode-example.exe'
+-    $null = Run 'C Unicode example compile' $gcc ($flags + @(
+-        'release/extlibs/json5/examples/unicode_config_c.c',$runtime) + $links + @('-o',$unicodeExample))
+-    if ((Run 'C Unicode example' $unicodeExample @()) -cne $unicodeGolden) { throw 'C Unicode golden differs' }
+-    foreach ($source in @('unicode_config.xl','unicode_config_c.c')) {
+-        if ((Run "JIT $source" $xl @('run',"release/extlibs/json5/examples/$source")) -cne $unicodeGolden) {
+-            throw "Unicode golden differs: $source"
++    $null = Run 'TCC Unicode' $xl @('run','release/win_x64/extlibs/json5/test/test_unicode_escapes.c')
++    $null = Run 'XLang Unicode' $xl @('run','release/win_x64/extlibs/json5/test/unicode_escapes.xl')
++    $goldens = @{}
++    foreach ($name in @('unicode_config','nested_config')) {
++        $path = "release/win_x64/extlibs/json5/examples/$name"
++        $goldens[$name] = [IO.File]::ReadAllText((Join-Path $root "$path.expected.txt"),
++            [Text.UTF8Encoding]::new($false)).Replace("`r`n","`n").TrimEnd("`n")
++        $target = Join-Path $work "$name.exe"
++        $null = Run "C $name example compile" $gcc ($flags + @(
++            "${path}_c.c",$runtime) + $links + @('-o',$target))
++        if ((Run "C $name example" $target @()) -cne $goldens[$name]) { throw "C golden differs: $name" }
++        foreach ($source in @("$path.xl","${path}_c.c")) {
++            if ((Run "JIT $source" $xl @('run',$source)) -cne $goldens[$name]) {
++                throw "Example golden differs: $source"
++            }
+@@ -92 +96,2 @@ try {
+-            'examples/unicode_config.xl','examples/unicode_config_c.c')) {
++            'examples/unicode_config.xl','examples/unicode_config_c.c',
++            'examples/nested_config.xl','examples/nested_config_c.c')) {
+@@ -94 +99 @@ try {
+-            $null = Run "AOT $source build" $xl @('build',("release/extlibs/json5/" + $source),'-o',$target)
++            $null = Run "AOT $source build" $xl @('build',("release/win_x64/extlibs/json5/" + $source),'-o',$target)
+@@ -96 +101,4 @@ try {
+-            if ($source.StartsWith('examples/') -and $output -cne $unicodeGolden) { throw "Unicode AOT golden differs: $source" }
++            if ($source.StartsWith('examples/')) {
++                $name = [IO.Path]::GetFileNameWithoutExtension($source) -replace '_c$',''
++                if ($output -cne $goldens[$name]) { throw "AOT golden differs: $source" }
++            }
+@@ -108 +116 @@ try {
+-            'release/extlibs/json5/test/reference_probe.c') + $objects +
++            'release/win_x64/extlibs/json5/test/reference_probe.c') + $objects +
+@@ -111 +119 @@ try {
+-            'release/extlibs/json5/test/reference_probe.mjs', $probe, $reference)
++            'release/win_x64/extlibs/json5/test/reference_probe.mjs', $probe, $reference)
+@@ -115 +123 @@ try {
+-        'release/extlibs/json5/examples/json5_c.c', $runtime) +
++        'release/win_x64/extlibs/json5/examples/json5_c.c', $runtime) +
+@@ -119 +127 @@ try {
+-        'release/extlibs/json5/examples/json5_c.c')
++        'release/win_x64/extlibs/json5/examples/json5_c.c')
+@@ -125 +133 @@ try {
+-        'release/extlibs/json5/test/boundaries.xl', '--emit', $generated)
++        'release/win_x64/extlibs/json5/test/boundaries.xl', '--emit', $generated)
+@@ -133 +141 @@ try {
+-    Push-Location (Join-Path $root 'release')
++    Push-Location (Join-Path $root 'release/win_x64')
+@@ -146 +154 @@ try {
+-        $publicOutput = Run 'Public XLang example' $xl @('run', 'examples/extlibs/json5.xl')
++        $publicOutput = Run 'Public XLang example' $xl @('run', 'examples/extlibs/data_format/json5.xl')
+@@ -165 +173 @@ try {
+-                'examples/extlibs/json5.xl', '-o', $publicAot)
++                'examples/extlibs/data_format/json5.xl', '-o', $publicAot)
+diff --git a/extlibs/json5/test/check.sh b/extlibs/json5/test/check.sh
+--- a/extlibs/json5/test/check.sh
++++ b/extlibs/json5/test/check.sh
+@@ -4 +4 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -26 +26 @@ cc=${CC:-gcc}
+-pkg=release/extlibs/json5
++pkg=release/linux_x64/extlibs/json5
+@@ -35,4 +35,4 @@ mapfile -d '' inputs < <(
+-      printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so \
+-          release/libxlc.so release/include/xrt_decl.h release/include/xruntime_decl.h \
+-          release/include/xl_extlib_abi.h test/cases/extlib_json5.xl \
+-          release/examples/extlibs/json5.xl
++      printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so \
++          release/linux_x64/libxlc.so release/linux_x64/include/xrt_decl.h release/linux_x64/include/xruntime_decl.h \
++          release/linux_x64/include/xl_extlib_abi.h test/cases/extlib_json5.xl \
++          release/linux_x64/examples/extlibs/data_format/json5.xl
+@@ -57,7 +57,10 @@ timeout 90s "$work/unicode"
+-timeout 90s release/xl run "$pkg/test/test_unicode_escapes.c"
+-timeout 90s release/xl run "$pkg/test/unicode_escapes.xl"
+-timeout 120s "$cc" "${flags[@]}" "$pkg/examples/unicode_config_c.c" "$work/xrt_runtime.o" \
+-    -lm -ldl -o "$work/unicode_example"
+-timeout 90s "$work/unicode_example" > "$work/unicode_example.txt"
+-diff -u "$pkg/examples/unicode_config.expected.txt" "$work/unicode_example.txt"
+-for source in test/test_unicode_escapes.c test/unicode_escapes.xl examples/unicode_config.xl examples/unicode_config_c.c; do
++timeout 90s release/linux_x64/xl run "$pkg/test/test_unicode_escapes.c"
++timeout 90s release/linux_x64/xl run "$pkg/test/unicode_escapes.xl"
++for example in unicode_config nested_config; do
++    timeout 120s "$cc" "${flags[@]}" "$pkg/examples/${example}_c.c" "$work/xrt_runtime.o" \
++        -lm -ldl -o "$work/$example"
++    timeout 90s "$work/$example" > "$work/$example.txt"
++    diff -u "$pkg/examples/$example.expected.txt" "$work/$example.txt"
++done
++for source in test/test_unicode_escapes.c test/unicode_escapes.xl \
++    examples/{unicode_config.xl,unicode_config_c.c,nested_config.xl,nested_config_c.c}; do
+@@ -65,2 +68,2 @@ for source in test/test_unicode_escapes.c test/unicode_escapes.xl examples/unico
+-    timeout 90s release/xl run "$pkg/$source" > "$work/$name.jit.txt"
+-    timeout 120s release/xl build "$pkg/$source" -o "$work/$name.aot"
++    timeout 90s release/linux_x64/xl run "$pkg/$source" > "$work/$name.jit.txt"
++    timeout 120s release/linux_x64/xl build "$pkg/$source" -o "$work/$name.aot"
+@@ -69 +72,5 @@ for source in test/test_unicode_escapes.c test/unicode_escapes.xl examples/unico
+-    if [[ $source == examples/* ]]; then diff -u "$pkg/examples/unicode_config.expected.txt" "$work/$name.jit.txt"; fi
++    if [[ $source == examples/* ]]; then
++        expected=${name%.xl}
++        expected=${expected%_c.c}
++        diff -u "$pkg/examples/$expected.expected.txt" "$work/$name.jit.txt"
++    fi
+@@ -80 +87 @@ timeout 30s "$work/example" > "$work/json5_c.txt"
+-xl=release/xl
++xl=release/linux_x64/xl
+@@ -82 +89 @@ if [[ ! -x "$xl" ]]; then
+-    printf 'json5 Linux gate: release/xl is required\n' >&2
++    printf 'json5 Linux gate: release/linux_x64/xl is required\n' >&2
+@@ -88,3 +95,3 @@ timeout 90s "$xl" run test/cases/extlib_json5.xl
+-timeout 90s "$xl" run release/extlibs/json5/test/boundaries.xl
+-timeout 90s "$xl" run release/extlibs/json5/test/allocations.xl
+-timeout 90s "$xl" run release/extlibs/json5/examples/json5.xl > "$work/json5_xl.txt"
++timeout 90s "$xl" run release/linux_x64/extlibs/json5/test/boundaries.xl
++timeout 90s "$xl" run release/linux_x64/extlibs/json5/test/allocations.xl
++timeout 90s "$xl" run release/linux_x64/extlibs/json5/examples/json5.xl > "$work/json5_xl.txt"
+@@ -101,2 +108,2 @@ diff -u "$work/json5_c.txt" "$work/json5_aot.txt"
+-timeout 90s "$xl" run release/examples/extlibs/json5.xl > "$work/json5_public_jit.txt"
+-timeout 120s "$xl" build release/examples/extlibs/json5.xl \
++timeout 90s "$xl" run release/linux_x64/examples/extlibs/data_format/json5.xl > "$work/json5_public_jit.txt"
++timeout 120s "$xl" build release/linux_x64/examples/extlibs/data_format/json5.xl \
+diff --git a/extlibs/json5/test/test_boundaries.c b/extlibs/json5/test/test_boundaries.c
+--- a/extlibs/json5/test/test_boundaries.c
++++ b/extlibs/json5/test/test_boundaries.c
+@@ -5,0 +6 @@
++#include <stdlib.h>
+@@ -20,0 +22,52 @@ static int invalid(const char* text, size_t size) {
++static int key_snapshots(void) {
++    const size_t length = 8192u;
++    static const char tail[] = "':[{tag:'a value longer than its key'}],after:42,'':'empty'}";
++    static const char duplicate[] = "{k:1,'\\u006b':{notParsed:3}}";
++    static const char expected[] = "a value longer than its key";
++    char* source = malloc(2u + length + sizeof(tail));
++    bool completed = false;
++    unsigned failures = 0;
++    CHECK(source != NULL);
++    memcpy(source, "{'", 2);
++    memset(source + 2, 'k', length);
++    memcpy(source + 2 + length, tail, sizeof(tail));
++    xrtClearError();
++    for (unsigned budget = 0; budget < 128u; ++budget) {
++        xmemdebugsnapshot before, after;
++        xrtMemDebugSnapshot(&before);
++        CHECK(xrtMemDebugFailAfter(budget));
++        xvalue* root = xjson5_parse_len(source, 2u + length + sizeof(tail) - 1u);
++        bool hit = xrtMemDebugFailTriggered();
++        xrtMemDebugFailClear();
++        if (hit) {
++            CHECK(root && xrtValueType(root) == XVALUE_NULL && xrtErrorKind(xrtGetError()) == XERR_MEMORY);
++            ++failures;
++        } else {
++            xvalue* nested = xrtValueObjectGet(root, (xstrview){source + 2, length});
++            xvalue* tag = xrtValueObjectGet(xrtValueArrayGet(nested, 0), XRT_STR_LITERAL("tag"));
++            xstrview text;
++            int64 number;
++            CHECK(xrtValueGetString(tag, &text) && text.Size == sizeof(expected) - 1u &&
++                memcmp(text.Data, expected, text.Size) == 0);
++            CHECK(xrtValueGetInt(xrtValueObjectGet(root, XRT_STR_LITERAL("after")), &number) && number == 42);
++            CHECK(xrtValueGetString(xrtValueObjectGet(root, XRT_STR_LITERAL("")), &text) &&
++                text.Size == 5 && memcmp(text.Data, "empty", 5) == 0);
++            completed = true;
++        }
++        xrtValueRelease(root);
++        xrtClearError();
++        xrtMemDebugSnapshot(&after);
++        CHECK(before.LiveCount == after.LiveCount && before.LiveBytes == after.LiveBytes);
++        if (completed) break;
++    }
++    free(source);
++    CHECK(completed && failures > 0u);
++    xvalue* rejected = xjson5_parse_len(duplicate, sizeof(duplicate) - 1u);
++    CHECK(rejected && xrtValueType(rejected) == XVALUE_NULL && xrtErrorKind(xrtGetError()) == XERR_VALUE &&
++        strstr(xjson5_error_message(), "duplicate JSON5 object key") != NULL);
++    xrtValueRelease(rejected);
++    xrtClearError();
++    printf("JSON5 key snapshots: %u allocation faults, PASS\n", failures);
++    return 0;
++}
++
+@@ -33,0 +87 @@ int main(void) {
++    CHECK(key_snapshots() == 0);
+diff --git a/extlibs/json5/test/xrt_runtime.c b/extlibs/json5/test/xrt_runtime.c
+--- a/extlibs/json5/test/xrt_runtime.c
++++ b/extlibs/json5/test/xrt_runtime.c
+@@ -1 +1,4 @@
+-#define XRT_MODULE_ALL
++/* 解析使用声明的 XRT 模块，差分夹具另用 JSON 写出比较值。 */
++#define XRT_MODULE_JSON_WRITE
++#define XRT_MODULE_STRING
++#define XRT_MODULE_MEMORY_DEBUG
+diff --git a/extlibs/json5/xlang.package.json b/extlibs/json5/xlang.package.json
+--- a/extlibs/json5/xlang.package.json
++++ b/extlibs/json5/xlang.package.json
+@@ -11,0 +12 @@
++            "XRT_MODULE_BUFFER",
