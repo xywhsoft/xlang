@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "status": "performance-pending",
+  "releaseQualification": false,
+  "implementationCommit": "903ca71a9",
+  "workspaceMeasurementCommit": "d4731cff9",
+  "winCandidate": {
+    "xlang_ide.exe": "863950c7c0d6941a798e58ee64255328d9813f9b6ad03165948b8d7dcda14124",
+    "xlang_ide_xge.dll": "3e1004d3f077d829959d28ba24e0ecb24920cd2e57cdb840d16b1a25d89a35c3",
+    "xlang-ls.exe": "56e764bd08c05f19961d6fc5e98fcb704990bd2826fc987d0caca667005a5c7f",
+    "gui-candidate-build-inputs.json": "e0ec510385b8bf9adf2c4350894151f5b2797a4bdaea32ca859d7e5a5b6c9614"
+  },
+  "windows": {
+    "ideChecks": 18,
+    "protocolGroups": 52,
+    "functionalQueries": 1440,
+    "functionalProcesses": 96,
+    "guiBuild": {
+      "path": "F:/CodexTestData/xlang-lsp-0218-paired-gui-20261204/gui-build-receipt.json",
+      "bytes": 20663,
+      "sha256": "cf81e9a0e70ca38834b4db17565330c8ef48055dae7c7ff7fb6a2fd440ec73cd"
+    },
+    "candidate": {
+      "path": "F:/CodexTestData/xlang-lsp-0218-paired-gui-20261204/candidate-correctness.json",
+      "bytes": 2589,
+      "sha256": "999327368a8a124bab977c3cb6b8673290d7d17d0b84228cdbdefa45ffb885a6"
+    },
+    "readiness": {
+      "path": "F:/CodexTestData/xlang-lsp-0218-paired-gui-20261204/readiness.json",
+      "bytes": 2769,
+      "sha256": "378691fa6b3e08586a1cfa7df39a14f991aa46c472cac37bb2e51339606bd736"
+    },
+    "gui": {
+      "path": "F:/CodexTestData/xlang-lsp-0218-paired-gui-20261204/paired-gui/result.json",
+      "bytes": 272251,
+      "sha256": "35f5a318cc0bbb96c565b3c1a3e82cff69c873b00ece2b094430736084b13171"
+    },
+    "protocol": {
+      "path": "F:/CodexTestData/xlang-lsp-0218-paired-gui-20261204/paired-protocol-complete/result.json",
+      "bytes": 79759,
+      "sha256": "b5f887542e35adc569e11105759804c14aaeb416fd43304e7429a3985ca227dc"
+    },
+    "functional": {
+      "path": "F:/CodexTestData/xlang-lsp-0218-paired-gui-20261204/functional-matrix/qualification.json",
+      "bytes": 3082,
+      "sha256": "52ce25822081ae224d2a52ed557c3bf5e1cb05ebfcd2dbd73f2bedb3a48179f5"
+    }
+  },
+  "linux": {
+    "protocolGroups": 52,
+    "serverSha256": "b2fa3d6b10a3595a2f1ec1f80f8d5eb05c1e4f562e016f18c0e93287c7229083",
+    "protocol": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0218-linux-full-protocol/result.json",
+      "bytes": 76831,
+      "sha256": "ba41beab266108dd39d6a23e8c3b17fe2fe02123fbf647b3f90b41dd82c0c0f2"
+    }
+  },
+  "formalComparison": {
+    "status": "resource-interrupted",
+    "queries": 2610,
+    "processes": 174,
+    "completePairs": 87,
+    "availableCommitBytes": 4949098496,
+    "requiredCommitBytes": 5368709120,
+    "interruptedScenario": "512-single-declaration",
+    "pairIndex": 3,
+    "qualification": {
+      "path": "F:/CodexTestData/xlang-lsp-0218-paired-gui-20261204/formal-comparison/qualification.json",
+      "bytes": 3485,
+      "sha256": "7da1c91b5e3a4a3fecce50d0b2d166340adb560b73f9e9feaeb71ecdfc3b8e0d"
+    },
+    "plan": {
+      "path": "F:/CodexTestData/xlang-lsp-0218-paired-gui-20261204/formal-comparison/benchmark/plan.json",
+      "bytes": 11189,
+      "sha256": "150f7cc262978c4024760de48e0798cc00ab35b1575dcd4c7a3e4094479d7177"
+    },
+    "result": {
+      "path": "F:/CodexTestData/xlang-lsp-0218-paired-gui-20261204/formal-comparison/benchmark/result.json",
+      "bytes": 17858789,
+      "sha256": "b9fb16100ac2c2c310632576429fa4fa256c92176866a06cd0857f8a4c535ebf"
+    }
+  }
+}
