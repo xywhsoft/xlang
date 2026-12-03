@@ -137,9 +137,9 @@ static int xl6IrCgenEmitAsyncAndCallableRuntime(
          needs->needsF64ToStringRuntime || needs->needsXValueToStringRuntime ) {
         xl6OutputPuts("extern char* xrtStrDupN(const char*, size_t);\n", out);
         if ( needs->needsI64ToStringRuntime )
-            xl6OutputPuts("extern bool xrtIntFormatTo(int64_t, xlir_string_view, char*, size_t, size_t*);\n", out);
+            xl6OutputPuts("extern bool xrtIntWrite(int64_t, uint32_t, char*, size_t, size_t*, uint32_t);\n", out);
         if ( needs->needsU64ToStringRuntime )
-            xl6OutputPuts("extern bool xrtUIntFormatTo(uint64_t, xlir_string_view, char*, size_t, size_t*);\n", out);
+            xl6OutputPuts("extern bool xrtUIntWrite(uint64_t, uint32_t, char*, size_t, size_t*, uint32_t);\n", out);
         if ( needs->needsF64ToStringRuntime )
             xl6OutputPuts("extern bool xrtNumFormatTo(double, xlir_string_view, char*, size_t, size_t*);\n", out);
         if ( needs->needsBoolToStringRuntime )
@@ -148,16 +148,16 @@ static int xl6IrCgenEmitAsyncAndCallableRuntime(
                 "{ return xrtStrDup(value ? \"true\" : \"false\"); }\n", out);
         if ( needs->needsI64ToStringRuntime )
             xl6OutputPuts(
-                "static char* xlir_i64_to_string(int64_t value)\n"
-                "{ char buffer[64]; size_t size = 0;\n"
-                "  if (!xrtIntFormatTo(value, (xlir_string_view){\"\", 0}, buffer, sizeof(buffer), &size)) return xrtStrDup(\"\");\n"
-                "  return xrtStrDupN(buffer, size); }\n", out);
+                "static xlir_string xlir_i64_to_string(int64_t value)\n"
+                "{ char buffer[21]; size_t size = 0;\n"
+                "  if (!xrtIntWrite(value, 10u, buffer, sizeof(buffer), &size, 0)) return xlir_string_take_known(xrtStrDup(\"\"), 0);\n"
+                "  return xlir_string_take_known(xrtStrDupN(buffer, size), size); }\n", out);
         if ( needs->needsU64ToStringRuntime )
             xl6OutputPuts(
-                "static char* xlir_u64_to_string(uint64_t value)\n"
-                "{ char buffer[64]; size_t size = 0;\n"
-                "  if (!xrtUIntFormatTo(value, (xlir_string_view){\"\", 0}, buffer, sizeof(buffer), &size)) return xrtStrDup(\"\");\n"
-                "  return xrtStrDupN(buffer, size); }\n", out);
+                "static xlir_string xlir_u64_to_string(uint64_t value)\n"
+                "{ char buffer[21]; size_t size = 0;\n"
+                "  if (!xrtUIntWrite(value, 10u, buffer, sizeof(buffer), &size, 0)) return xlir_string_take_known(xrtStrDup(\"\"), 0);\n"
+                "  return xlir_string_take_known(xrtStrDupN(buffer, size), size); }\n", out);
         if ( needs->needsF64ToStringRuntime )
             xl6OutputPuts(
                 "static char* xlir_f64_to_string(double value)\n"

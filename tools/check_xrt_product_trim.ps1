@@ -110,6 +110,13 @@ $cases = @(
         ExpectedOutput = "int`nstring`nnull`n"
     },
     @{
+        Name = "integer_string"
+        Source = "test\cases\stdlib_integer_string_trim.xl"
+        Required = @("XRT_MODULE_NUMBER_INTEGER")
+        Forbidden = @("XRT_MODULE_VALUE", "XRT_MODULE_NUMBER_FORMAT", "XRT_MODULE_NUMBER_FLOAT")
+        ExpectedOutput = "-9223372036854775808`n18446744073709551615`n"
+    },
+    @{
         Name = "text_piece_count"
         Source = "test\cases\stdlib_text_piece_count_trim.xl"
         Required = @("XRT_MODULE_STRING_SPLIT", "XRT_MODULE_UNICODE_TEXT")

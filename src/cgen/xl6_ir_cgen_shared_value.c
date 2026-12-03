@@ -781,6 +781,11 @@ static int xl6IrCgenEmitSharedScalarStringRuntime(
             if (!xl6IrCgenEmitValueGraphPlan(out,instruction->displayGraphProviders,0)) return -1;
         } else xl6OutputPuts("NULL",out);
         xl6OutputPuts(");\n",out);
+    } else if (instruction->runtimeOp == XL6_IR_RUNTIME_I64_TO_STRING ||
+               instruction->runtimeOp == XL6_IR_RUNTIME_U64_TO_STRING) {
+        xl6OutputPrintf(out, "    v%u = %s(v%u);\n",
+                        (unsigned int)instruction->result, helper,
+                        (unsigned int)module->operands[instruction->firstOperand]);
     } else
         xl6OutputPrintf(out, "    v%u = xlir_string_take_cstr(%s(v%u));\n",
             (unsigned int)instruction->result, helper,

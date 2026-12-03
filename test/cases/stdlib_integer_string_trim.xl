@@ -1,0 +1,5 @@
+// Decimal conversions require only the integer writer.
+int signedValue = -9223372036854775808
+uint64 unsignedValue = 18446744073709551615
+writeln(string(signedValue))
+writeln(f"{unsignedValue}")
