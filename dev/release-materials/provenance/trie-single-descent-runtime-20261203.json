@@ -1,0 +1,130 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "trie",
+  "status": "M2",
+  "pathSearch": {
+    "length": 30000,
+    "sharedPrefix": 15000,
+    "identicalPrefixAndTotalCounts": true,
+    "operations": [
+      "insert-fresh",
+      "insert-prefix",
+      "insert-shared",
+      "remove-shared",
+      "remove-prefix",
+      "remove-isolated"
+    ],
+    "before": [
+      30001,
+      30000,
+      60000,
+      60000,
+      30000,
+      30001
+    ],
+    "after": [
+      1,
+      15000,
+      30000,
+      30000,
+      15000,
+      30000
+    ],
+    "fixture": {
+      "path": "F:/xlang-validation/trie-single-descent-20261203/measure.c",
+      "bytes": 998,
+      "sha256": "824c1b0dbfd8d0fee9a1692a91010f85fe6fbc8da1ee37130e2e37c634c69e6b"
+    },
+    "oldCounts": {
+      "path": "F:/xlang-validation/trie-single-descent-20261203/old.counts.txt",
+      "bytes": 127,
+      "sha256": "55b0aec63604bf176e7b340ba120661dac94b53f52010dbea26052740a842d0e"
+    },
+    "newCounts": {
+      "path": "F:/xlang-validation/trie-single-descent-20261203/new.counts.txt",
+      "bytes": 123,
+      "sha256": "4fa296855eaf4bbb0e20dd4d05d5e831d9dc415c6ef102e0bf1597e272357c79"
+    },
+    "result": {
+      "path": "F:/xlang-validation/trie-single-descent-20261203/new.result.txt",
+      "bytes": 115,
+      "sha256": "4f6ecc6080bd7f93d53773825660fc429f4643a4051287484f3b5f5c02e87dce"
+    }
+  },
+  "windows": {
+    "installed": true,
+    "ordinaryAot": 5,
+    "log": {
+      "path": "F:/xlang-validation/trie-single-descent-20261203/windows.gate.log",
+      "bytes": 921,
+      "sha256": "e052713feec97c1acc18bc3c7b3b94c42ade8750f50d969c1b6c4e6df626c907"
+    },
+    "global": {
+      "path": "F:\\xlang-validation\\trie-single-descent-20261203\\windows\\build\\test\\trie_guard_cc1ffc0a196a48399a98f292fb127e4b/top_level.json",
+      "bytes": 738,
+      "sha256": "c1433e066ccf7183ca288aaced50f516d397e23b1ee99ea39f6bd816add1d669"
+    },
+    "control": {
+      "path": "F:\\xlang-validation\\trie-single-descent-20261203\\windows\\build\\test\\trie_guard_cc1ffc0a196a48399a98f292fb127e4b/local_top_level_control.json",
+      "bytes": 657,
+      "sha256": "7eb226f427cef73389066551f0ec90804f7b423e5b1365dc062513bdec3a6419"
+    },
+    "oldGlobal": {
+      "path": "F:/xlang-validation/trie-single-descent-20261203/old-windows-global.json",
+      "bytes": 201,
+      "sha256": "c2aa4f149602a24ad2af76d86456d24dde1efd329a30cdd3dffe94295593c903"
+    },
+    "installedExamples": 2
+  },
+  "linux": {
+    "installed": false,
+    "ordinaryAot": 5,
+    "log": {
+      "path": "F:/xlang-validation/trie-single-descent-20261203/linux.gate.log",
+      "bytes": 6626,
+      "sha256": "e3d16bb8aff40cc46b1fbc6a6228d6a07db7da03f0275b58b9bbdcaae73eb770"
+    },
+    "globalError": {
+      "path": "F:/xlang-validation/trie-single-descent-20261203/top_level.stderr",
+      "bytes": 80,
+      "sha256": "1fa92339f5652e088855d10f3e076eb4803e351386dc7c2620467a144a5bcd6d"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/trie-single-descent-20261203/linux.inputs.sha256",
+      "bytes": 3152,
+      "sha256": "35cf15ac1f03725154953e2674f6e967f8ad43c228c41f31ea88acee0b191e75"
+    },
+    "tools": {
+      "path": "F:/xlang-validation/trie-single-descent-20261203/linux.tools.sha256",
+      "bytes": 186,
+      "sha256": "410ba380b35dc0a201a905646b47839c055acd90fc4f817dd6397126498e11c0"
+    },
+    "nativeFilesystem": true,
+    "asanUbsan": true
+  },
+  "blocker": "dev/extlib_blockers/global_native_class_aot_fini.md",
+  "publicApiAbiChanged": false,
+  "ideChanged": false,
+  "mainlineModified": false,
+  "offlineSite": {
+    "path": "F:/xlang-validation/trie-single-descent-20261203/site/extlibs/trie.html",
+    "bytes": 3266,
+    "sha256": "8829cb5e896a39b166201ed657de59746a202ce36ea2d41b065e8d70ed1556a2"
+  },
+  "externalPublishPerformed": false,
+  "recovery": {
+    "patch": {
+      "path": "dev\\extlibs\\trie\\single-descent-20261203\\package.patch",
+      "bytes": 20057,
+      "sha256": "705a4257d8fcddd1cab05faa345100580059242c3ae1c71610c41ae57934a73a"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/trie-single-descent-20261203/trie-release-source.zip",
+      "bytes": 21734,
+      "sha256": "6fb5e4ca9c2216547963cda7f58270f39dde5a6027ad4b3a8344692a4b97e08d"
+    },
+    "replayExact": true,
+    "archiveExact": true
+  }
+}

@@ -1,0 +1,357 @@
+diff --git a/examples/extlibs/data_format/trie_c.c b/examples/extlibs/data_format/trie_c.c
+--- a/examples/extlibs/data_format/trie_c.c
++++ b/examples/extlibs/data_format/trie_c.c
+@@ -2 +2 @@
+-#include "../../extlibs/trie/include/trie_native.h"
++#include "../../../extlibs/trie/include/trie_native.h"
+@@ -31,0 +32,7 @@ int main(void) {
++    /* 删除已登记的前缀词，仍保留该前缀下的其他词。 */
++    if (!insert(trie, "he") || !xtrie_remove(trie, "he", 2u) ||
++        xtrie_contains(trie, "he", 2u)) {
++        xtrie_destroy(trie);
++        return 1;
++    }
++    printf("kept after removing he: %" PRId64 "\n", xtrie_count_prefix(trie, "he", 2u));
+@@ -39 +46 @@ int main(void) {
+-#include "../../extlibs/trie/trie_native.c"
++#include "../../../extlibs/trie/trie_native.c"
+diff --git a/examples/extlibs/data_format/trie.xl b/examples/extlibs/data_format/trie.xl
+--- a/examples/extlibs/data_format/trie.xl
++++ b/examples/extlibs/data_format/trie.xl
+@@ -22,0 +23,6 @@ func main(...) as int
++    // 删除已登记的前缀词，不会删除以这个词开头的其他词。
++    t.insert("he")
++    assert t.remove("he")
++    assert not t.contains("he")
++    println("kept after removing he:", t.countPrefix("he"))
++
+diff --git a/extlibs/trie/docs/site.html b/extlibs/trie/docs/site.html
+--- a/extlibs/trie/docs/site.html
++++ b/extlibs/trie/docs/site.html
+@@ -21 +21 @@
+-    <p>查找、插入、删除和前缀词数；UTF-8 按字节保存，不做隐式归一化。</p>
++    <p>查找、插入、删除和前缀词数；UTF-8 按字节保存，不做隐式归一化。插入和删除复用已找到的路径；删除一个也是其他词前缀的词，不会删除其子词。</p>
+diff --git a/extlibs/trie/README.md b/extlibs/trie/README.md
+--- a/extlibs/trie/README.md
++++ b/extlibs/trie/README.md
+@@ -2,0 +3,18 @@
++2026-12-03：插入与删除只做一次路径查找，沿父指针更新仍存活节点
++的计数。插入仍先分配完整新分支；删除先确认完整键存在，再剪掉只
++包含该键的子树，不分配内存。删除已登记的前缀词不影响其子词。
++
++同一 C 夹具以 30,000 字节键对照：新建长分支的边查找
++30,001→1，插入和删除共享长前缀的键均为 60,000→30,000；
++删除唯一长键为 30,001→30,000。结果与原实现一致，数字只代表
++边查找次数，不是耗时。C 长键测试另覆盖前缀精确命中、两个缺失键、
++不分配的删除及树清空后复用；双语范例验证删除前缀词保留子词。
++
++从仓库根目录可运行 `release/win_x64/xl.exe run release/win_x64/examples/extlibs/data_format/trie.xl`
++或将文件名换成同目录的 `trie_c.c`。Windows 门禁是
++`powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/trie/test/check.ps1`，
++Linux 候选部署后用 `bash release/linux_x64/extlibs/trie/test/check.sh`。
++两边此前通过的五个独立程序、局部对象对照及双语 JIT/AOT 均通过，
++Linux 另过 ASan/UBSan。未改动的顶层对象 AOT 仍打印后退出 1，
++包门禁保留失败现场，M2 未关闭。下方带日期的结果为历史记录。
++
+diff --git a/extlibs/trie/test/check.ps1 b/extlibs/trie/test/check.ps1
+--- a/extlibs/trie/test/check.ps1
++++ b/extlibs/trie/test/check.ps1
+@@ -5,3 +5,3 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
+-$xl = Join-Path $root 'release/xl.exe'
+-$runner = Join-Path $root 'tools/run_extlib_c.ps1'
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
++$xl = Join-Path $root 'release/win_x64/xl.exe'
++. (Join-Path $root 'tools/extlib_smoke_process.ps1')
+@@ -12 +12 @@ $gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Obje
+-$manifest = Get-Content -LiteralPath (Join-Path $root 'release/extlibs/trie/xlang.package.json') -Raw | ConvertFrom-Json
++$manifest = Get-Content -LiteralPath (Join-Path $root 'release/win_x64/extlibs/trie/xlang.package.json') -Raw | ConvertFrom-Json
+@@ -13,0 +14,4 @@ $moduleFlags = @($manifest.artifact.xrtModules | ForEach-Object { "-D$_" })
++$pkg = 'release/win_x64/extlibs/trie'
++$flags = @('-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-Ilib/xrt', "-I$pkg/include")
++$passed = $false
++$environment = @{XLANG_PACKAGE_PATH = Join-Path $root 'release/win_x64/extlibs'}
+@@ -21,0 +26 @@ try {
++    [void][IO.Directory]::CreateDirectory($work)
+@@ -23 +28 @@ try {
+-        -Irelease/extlibs/trie/include @moduleFlags release/extlibs/trie/trie_native.c
++        -Irelease/win_x64/extlibs/trie/include @moduleFlags release/win_x64/extlibs/trie/trie_native.c
+@@ -26 +31 @@ try {
+-        release/extlibs/trie/test/abi_contract.c
++        release/win_x64/extlibs/trie/test/abi_contract.c
+@@ -29,2 +34,9 @@ try {
+-    & $runner -Package trie -Source release/extlibs/trie/test/test_trie.c
+-    if ($LASTEXITCODE -ne 0) { throw 'trie C model and boundaries failed' }
++    $runtime = Join-Path $work 'xrt_runtime.o'
++    & $gcc @flags -c "$pkg/test/xrt_runtime.c" -o $runtime
++    if ($LASTEXITCODE -ne 0) { throw 'trie C XRT compile failed' }
++    $cTest = Join-Path $work 'c_test.exe'
++    & $gcc @flags "$pkg/trie_native.c" "$pkg/test/test_trie.c" $runtime -lm -o $cTest
++    if ($LASTEXITCODE -ne 0) { throw 'trie C model compile failed' }
++    $result = Invoke-ExtlibSmokeProcess $cTest @() $root 90
++    if ($result.exitCode -ne 0) { throw "trie C model and boundaries failed: $($result.stderr)" }
++    Write-Output 'trie C model and boundaries: PASS'
+@@ -33,2 +45,2 @@ try {
+-        'release/extlibs/trie/test/boundaries.xl',
+-        'release/extlibs/trie/test/allocations.xl'
++        'release/win_x64/extlibs/trie/test/boundaries.xl',
++        'release/win_x64/extlibs/trie/test/allocations.xl'
+@@ -43 +55 @@ try {
+-        $diagnostics = @(& $xl check release/extlibs/trie/test/private_native.xl 2>&1 |
++        $diagnostics = @(& $xl check release/win_x64/extlibs/trie/test/private_native.xl 2>&1 |
+@@ -55 +67 @@ try {
+-    $xlLines = @(& $xl run release/examples/extlibs/trie.xl)
++    $xlLines = @(& $xl run release/win_x64/examples/extlibs/data_format/trie.xl)
+@@ -58,4 +70,7 @@ try {
+-    $cLines = @(& $runner -Package trie -Source release/examples/extlibs/trie_c.c)
+-    if ($LASTEXITCODE -ne 0) { throw 'trie C package example failed' }
+-    Confirm-Output 'C package example' $cLines
+-    $direct = @(& $xl run release/examples/extlibs/trie_c.c)
++    $cExample = Join-Path $work 'c_example_gcc.exe'
++    & $gcc @flags "$pkg/trie_native.c" release/win_x64/examples/extlibs/data_format/trie_c.c $runtime -lm -o $cExample
++    if ($LASTEXITCODE -ne 0) { throw 'trie C package example compile failed' }
++    $result = Invoke-ExtlibSmokeProcess $cExample @() $root 30
++    if ($result.exitCode -ne 0) { throw "trie C package example failed: $($result.stderr)" }
++    Confirm-Output 'C package example' ($result.stdout.TrimEnd() -split "`n")
++    $direct = @(& $xl run release/win_x64/examples/extlibs/data_format/trie_c.c)
+@@ -74 +89 @@ try {
+-        & $xl build release/examples/extlibs/trie.xl -o $exampleExe
++        & $xl build release/win_x64/examples/extlibs/data_format/trie.xl -o $exampleExe
+@@ -81 +96 @@ try {
+-            $source = "release/extlibs/trie/test/$name.xl"
++            $source = "release/win_x64/extlibs/trie/test/$name.xl"
+@@ -90 +105 @@ try {
+-        & $xl build release/examples/extlibs/trie_c.c -o $cExampleExe
++        & $xl build release/win_x64/examples/extlibs/data_format/trie_c.c -o $cExampleExe
+@@ -98 +113,15 @@ try {
+-        & (Join-Path $root 'tools/check_extlib_native_globals.ps1') -Root $root -Package trie
++        foreach ($name in @('local_top_level_control', 'top_level')) {
++            $source = "$pkg/test/$name.xl"
++            $output = Join-Path $work "$name.exe"
++            $jit = Invoke-ExtlibSmokeProcess $xl @('run', $source) $root 90 $environment
++            $build = Invoke-ExtlibSmokeProcess $xl @('build', $source, '-o', $output) $root 120 $environment
++            if ($build.exitCode -ne 0 -or $jit.exitCode -ne 0 -or $jit.stdout.Trim() -cne 'trie top-level: PASS') {
++                throw "$name JIT/build failed: $($jit.stderr) $($build.stderr)"
++            }
++            $aot = Invoke-ExtlibSmokeProcess $output @() $root 45
++            [IO.File]::WriteAllText((Join-Path $work "$name.json"),
++                (@{jit=$jit;build=$build;aot=$aot} | ConvertTo-Json -Depth 6))
++            if ($aot.exitCode -ne 0 -or $aot.stdout.Trim() -cne $jit.stdout.Trim()) {
++                throw "$name AOT failed (exit $($aot.exitCode)): $($aot.stderr)"
++            }
++        }
+@@ -104,0 +134 @@ try {
++    $passed = $true
+@@ -113 +143 @@ try {
+-    if (Test-Path -LiteralPath $resolvedWork -PathType Container) {
++    if ($passed -and (Test-Path -LiteralPath $resolvedWork -PathType Container)) {
+@@ -114,0 +145,2 @@ try {
++    } elseif (!$passed) {
++        Write-Host "trie test artifacts: $resolvedWork"
+diff --git a/extlibs/trie/test/check.sh b/extlibs/trie/test/check.sh
+--- a/extlibs/trie/test/check.sh
++++ b/extlibs/trie/test/check.sh
+@@ -4 +4 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -7 +7 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/xlang-trie-XXXXXX")
+-trap 'rm -rf -- "$work"' EXIT
++trap 'status=$?; if (( status == 0 )); then rm -rf -- "$work"; else printf "trie test artifacts: %s\n" "$work" >&2; fi' EXIT
+@@ -10 +10 @@ flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror
+-       -Ilib/xrt -Irelease/extlibs/trie/include
++       -Ilib/xrt -Irelease/linux_x64/extlibs/trie/include
+@@ -16,2 +16,2 @@ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+-"$cc" "${flags[@]}" -fsyntax-only release/extlibs/trie/test/abi_contract.c
+-"$cc" "${flags[@]}" -c release/extlibs/trie/test/xrt_runtime.c \
++"$cc" "${flags[@]}" -fsyntax-only release/linux_x64/extlibs/trie/test/abi_contract.c
++"$cc" "${flags[@]}" -c release/linux_x64/extlibs/trie/test/xrt_runtime.c \
+@@ -19,2 +19,2 @@ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+-"$cc" "${flags[@]}" release/extlibs/trie/trie_native.c \
+-    release/extlibs/trie/test/test_trie.c "$work/xrt_runtime.o" \
++"$cc" "${flags[@]}" release/linux_x64/extlibs/trie/trie_native.c \
++    release/linux_x64/extlibs/trie/test/test_trie.c "$work/xrt_runtime.o" \
+@@ -23,2 +23,2 @@ timeout 90s "$work/test_trie"
+-"$cc" "${flags[@]}" release/extlibs/trie/trie_native.c \
+-    release/examples/extlibs/trie_c.c "$work/xrt_runtime.o" \
++"$cc" "${flags[@]}" release/linux_x64/extlibs/trie/trie_native.c \
++    release/linux_x64/examples/extlibs/data_format/trie_c.c "$work/xrt_runtime.o" \
+@@ -27 +27 @@ timeout 30s "$work/trie_example" > "$work/c_example.txt"
+-sed 's/\r$//' release/extlibs/trie/test/trie.expected.txt > "$work/expected.txt"
++sed 's/\r$//' release/linux_x64/extlibs/trie/test/trie.expected.txt > "$work/expected.txt"
+@@ -29,4 +29,4 @@ diff -u "$work/expected.txt" "$work/c_example.txt"
+-timeout 90s ./release/xl run test/cases/extlib_trie.xl
+-timeout 90s ./release/xl run release/extlibs/trie/test/boundaries.xl
+-timeout 90s ./release/xl run release/extlibs/trie/test/allocations.xl
+-if timeout 90s ./release/xl check release/extlibs/trie/test/private_native.xl > "$work/private_native.txt" 2>&1; then
++timeout 90s ./release/linux_x64/xl run test/cases/extlib_trie.xl
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/trie/test/boundaries.xl
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/trie/test/allocations.xl
++if timeout 90s ./release/linux_x64/xl check release/linux_x64/extlibs/trie/test/private_native.xl > "$work/private_native.txt" 2>&1; then
+@@ -42 +42 @@ fi
+-timeout 90s ./release/xl run release/examples/extlibs/trie.xl \
++timeout 90s ./release/linux_x64/xl run release/linux_x64/examples/extlibs/data_format/trie.xl \
+@@ -45 +45 @@ diff -u "$work/c_example.txt" "$work/xl_example.txt"
+-timeout 90s ./release/xl run release/examples/extlibs/trie_c.c \
++timeout 90s ./release/linux_x64/xl run release/linux_x64/examples/extlibs/data_format/trie_c.c \
+@@ -48 +48 @@ diff -u "$work/c_example.txt" "$work/c_direct.txt"
+-timeout 120s ./release/xl build test/cases/extlib_trie.xl \
++timeout 120s ./release/linux_x64/xl build test/cases/extlib_trie.xl \
+@@ -52 +52 @@ for name in boundaries allocations; do
+-    timeout 120s ./release/xl build "release/extlibs/trie/test/$name.xl" \
++    timeout 120s ./release/linux_x64/xl build "release/linux_x64/extlibs/trie/test/$name.xl" \
+@@ -56 +56 @@ done
+-timeout 120s ./release/xl build release/examples/extlibs/trie.xl \
++timeout 120s ./release/linux_x64/xl build release/linux_x64/examples/extlibs/data_format/trie.xl \
+@@ -60 +60 @@ diff -u "$work/c_example.txt" "$work/xl_aot.txt"
+-timeout 120s ./release/xl build release/examples/extlibs/trie_c.c \
++timeout 120s ./release/linux_x64/xl build release/linux_x64/examples/extlibs/data_format/trie_c.c \
+@@ -64 +64,8 @@ diff -u "$work/c_example.txt" "$work/c_aot.txt"
+-bash tools/check_extlib_native_globals.sh trie
++for name in local_top_level_control top_level; do
++    source="release/linux_x64/extlibs/trie/test/$name.xl"
++    timeout 90s ./release/linux_x64/xl run "$source" > "$work/$name.jit"
++    grep -Fxq 'trie top-level: PASS' "$work/$name.jit"
++    timeout 120s ./release/linux_x64/xl build "$source" -o "$work/$name"
++    timeout 45s "$work/$name" > "$work/$name.stdout" 2> "$work/$name.stderr"
++    diff -u "$work/$name.jit" "$work/$name.stdout"
++done
+diff --git a/extlibs/trie/test/test_trie.c b/extlibs/trie/test/test_trie.c
+--- a/extlibs/trie/test/test_trie.c
++++ b/extlibs/trie/test/test_trie.c
+@@ -199,0 +200,40 @@ static int test_interleaved_against_reference(void) {
++static int test_deep_shared_prefix(void) {
++    enum { length = 30000, prefix = 15000 };
++    void *trie = xtrie_create();
++    char *word = (char *)xrtMalloc(length);
++    CHECK(trie != NULL && word != NULL);
++    memset(word, 'q', length);
++    CHECK(xtrie_insert(trie, word, length));
++    CHECK(xtrie_insert(trie, word, prefix));
++    word[length - 1] = 'r';
++    CHECK(xtrie_insert(trie, word, length));
++    CHECK(xtrie_count_prefix(trie, word, prefix) == 3);
++    CHECK(xtrie_count_prefix(trie, word, length - 1) == 2);
++
++    /* 缺失的末字节/前缀词不能误剪已命中的长路径，删除不分配。 */
++    CHECK(xrtMemDebugFailAfter(0));
++    word[length - 1] = 's';
++    CHECK(!xtrie_remove(trie, word, length));
++    CHECK(!xtrie_remove(trie, word, prefix + 1));
++    CHECK(xtrie_count(trie) == 3);
++    word[length - 1] = 'q';
++    CHECK(xtrie_remove(trie, word, length));
++    CHECK(!xtrie_starts_with(trie, word, length));
++    CHECK(xtrie_count_prefix(trie, word, prefix) == 2);
++    CHECK(xtrie_remove(trie, word, prefix));
++    CHECK(!xtrie_contains(trie, word, prefix));
++    CHECK(xtrie_count_prefix(trie, word, prefix) == 1);
++    word[length - 1] = 'r';
++    CHECK(xtrie_contains(trie, word, length));
++    CHECK(xtrie_remove(trie, word, length));
++    CHECK(!xtrie_starts_with(trie, word, 1));
++    CHECK(xtrie_count(trie) == 0 && xtrie_count_prefix(trie, NULL, 0) == 0);
++    CHECK(!xrtMemDebugFailTriggered());
++    xrtMemDebugFailClear();
++    CHECK(xtrie_insert(trie, word, length));
++    CHECK(xtrie_count_prefix(trie, word, prefix) == 1);
++    xrtFree(word);
++    xtrie_destroy(trie);
++    return 0;
++}
++
+@@ -206,0 +247 @@ int main(void) {
++    CHECK(test_deep_shared_prefix() == 0);
+diff --git a/extlibs/trie/test/trie.expected.txt b/extlibs/trie/test/trie.expected.txt
+--- a/extlibs/trie/test/trie.expected.txt
++++ b/extlibs/trie/test/trie.expected.txt
+@@ -8,0 +9 @@ contains help: false
++kept after removing he: 2
+diff --git a/extlibs/trie/trie_native.c b/extlibs/trie/trie_native.c
+--- a/extlibs/trie/trie_native.c
++++ b/extlibs/trie/trie_native.c
+@@ -72,5 +72,3 @@ static TrieNode *trie_child(const TrieNode *node, unsigned char key) {
+-/* 一个 edge 数组只做一次 realloc；失败时原节点保持原样。 */
+-static bool trie_attach(TrieNode *parent, unsigned char key, TrieNode *child) {
+-    bool found;
+-    unsigned pos = trie_slot(parent, key, &found);
+-    if (found || parent->length == 256u) return false;
++/* 调用者提供已查明的空位；扩容失败时原节点保持原样。 */
++static bool trie_attach(TrieNode *parent, unsigned pos, unsigned char key,
++    TrieNode *child) {
+@@ -128,0 +127 @@ bool xtrie_insert(void *handle, const char *data, size_t size) {
++    unsigned pos = 0u;
+@@ -132,3 +131,4 @@ bool xtrie_insert(void *handle, const char *data, size_t size) {
+-        TrieNode *next = trie_child(node, (unsigned char)data[i]);
+-        if (next == NULL) break;
+-        node = next;
++        bool found;
++        pos = trie_slot(node, (unsigned char)data[i], &found);
++        if (!found) break;
++        node = node->edges[pos].child;
+@@ -149 +149 @@ bool xtrie_insert(void *handle, const char *data, size_t size) {
+-            if (!trie_attach(tail, (unsigned char)data[j], next)) {
++            if (!trie_attach(tail, 0u, (unsigned char)data[j], next)) {
+@@ -152,0 +153 @@ bool xtrie_insert(void *handle, const char *data, size_t size) {
++            tail->words = 1;
+@@ -156,5 +157,2 @@ bool xtrie_insert(void *handle, const char *data, size_t size) {
+-        while (tail != NULL) {
+-            tail->words = 1;
+-            tail = tail->parent;
+-        }
+-        if (!trie_attach(node, (unsigned char)data[i], branch)) goto memory_failure;
++        tail->words = 1;
++        if (!trie_attach(node, pos, (unsigned char)data[i], branch)) goto memory_failure;
+@@ -164,7 +162,2 @@ bool xtrie_insert(void *handle, const char *data, size_t size) {
+-    /* 接入新分支后才更改计数；失败不会改变已发布的树。 */
+-    node = trie->root;
+-    node->words++;
+-    for (j = 0u; j < i; ++j) {
+-        node = trie_child(node, (unsigned char)data[j]);
+-        node->words++;
+-    }
++    /* 提交后沿父指针更新计数，不再从根查找同一前缀。 */
++    for (; node != NULL; node = node->parent) node->words++;
+@@ -220 +213,2 @@ bool xtrie_remove(void *handle, const char *data, size_t size) {
+-    TrieNode *node;
++    TrieNode *node, *dead = NULL;
++    unsigned dead_pos = 0u;
+@@ -222,2 +216 @@ bool xtrie_remove(void *handle, const char *data, size_t size) {
+-    if (!trie_input(trie, data, size) ||
+-        !xtrie_contains(handle, data, size)) return false;
++    if (!trie_input(trie, data, size)) return false;
+@@ -225 +217,0 @@ bool xtrie_remove(void *handle, const char *data, size_t size) {
+-    node->words--;
+@@ -229,9 +221,5 @@ bool xtrie_remove(void *handle, const char *data, size_t size) {
+-        TrieNode *child = node->edges[pos].child;
+-        if (child->words == 1) {
+-            memmove(node->edges + pos, node->edges + pos + 1u,
+-                (node->length - pos - 1u) * sizeof(*node->edges));
+-            node->length--;
+-            child->parent = NULL;
+-            trie_free_tree(child);
+-            trie->count--;
+-            return true;
++        if (!found) return false;
++        node = node->edges[pos].child;
++        if (dead == NULL && node->words == 1) {
++            dead = node;
++            dead_pos = pos;
+@@ -239,2 +226,0 @@ bool xtrie_remove(void *handle, const char *data, size_t size) {
+-        child->words--;
+-        node = child;
+@@ -242 +228,14 @@ bool xtrie_remove(void *handle, const char *data, size_t size) {
+-    node->terminal = false;
++    if (!node->terminal) return false;
++
++    /* 命中完整键才提交。剪掉独占子树，只更新仍然存活的祖先。 */
++    if (dead != NULL) {
++        node = dead->parent;
++        memmove(node->edges + dead_pos, node->edges + dead_pos + 1u,
++            (node->length - dead_pos - 1u) * sizeof(*node->edges));
++        node->length--;
++        dead->parent = NULL;
++        trie_free_tree(dead);
++    } else {
++        node->terminal = false;
++    }
++    for (; node != NULL; node = node->parent) node->words--;
