@@ -1,0 +1,367 @@
+diff --git a/extlibs/bson/bson_native.c b/extlibs/bson/bson_native.c
+--- a/extlibs/bson/bson_native.c
++++ b/extlibs/bson/bson_native.c
+@@ -147,20 +146,0 @@ static void xvoUnref(xvalue *value) {
+-static uint32 xvoArrayItemCount(const xvalue *array) {
+-    size_t count = xrtValueCount(array);
+-    return count <= UINT32_MAX ? (uint32)count : UINT32_MAX;
+-}
+-
+-static xvalue *xvoArrayGetValue(const xvalue *array, uint32 index) {
+-    xvalue *value = xrtValueArrayGet(array, (size_t)index);
+-    return value != NULL ? xrtValueRetain(value) : NULL;
+-}
+-
+-static uint32 xvoListItemCount(const xvalue *list) {
+-    size_t count = xrtValueCount(list);
+-    return count <= UINT32_MAX ? (uint32)count : UINT32_MAX;
+-}
+-
+-static xvalue *xvoListGetValue(const xvalue *list, int64 index) {
+-    xvalue *value = xrtValueIntMapGet(list, index);
+-    return value != NULL ? xrtValueRetain(value) : NULL;
+-}
+-
+@@ -654,0 +635,37 @@ static void bson_encode_document(struct bson *b, xvalue *val, int depth) {
++/* 数组按位置借用；列表按键升序借用，只允许 0..n-1 的键。 */
++static void bson_encode_sequence(struct bson *b, xvalue *val, bool is_list, int depth) {
++    int off = w_reserve_length(b);
++    if (off < 0) return;
++
++    size_t count = xrtValueCount(val);
++    bool use_iterator = is_list && count != 0;
++    xvalueiter iterator;
++    if (use_iterator && !xrtValueIterBegin(val, &iterator)) {
++        b->failed = true;
++        return;
++    }
++    for (size_t i = 0; i < count && !b->failed; ++i) {
++        xvaluekey key;
++        xvalue* item = is_list ? xrtValueIterNext(&iterator, &key) : xrtValueArrayGet(val, i);
++        if (item == NULL || (is_list && key.Integer != (int64)i)) {
++            b->failed = true;
++            if (xrtGetError() == NULL) {
++                bson_error(is_list ? "bson: sparse list cannot become a BSON array" :
++                    "bson: missing array item");
++            }
++            break;
++        }
++        char index[24];
++        int length = snprintf(index, sizeof(index), "%zu", i);
++        bson_encode_value(b, index, length, item, depth);
++    }
++    if (use_iterator) {
++        xerror* first = b->failed ? xrtTakeError() : NULL;
++        xrtValueIterEnd(&iterator);
++        if (b->failed) xrtSetErrorTake(first);
++    }
++    if (b->failed) return;
++    w_byte(b, 0);
++    w_length_at(b, b->size - off, off);
++}
++
+@@ -739,21 +756 @@ static void bson_encode_value(struct bson *b, const char *key, int klen,
+-    } else if (xvoIsArray(val)) {
+-        int off;
+-        uint32_t i, count;
+-        char idxbuf[16];
+-        w_key(b, BSON_ARRAY, key, klen);
+-        off = w_reserve_length(b);
+-        count = xvoArrayItemCount(val);
+-        for (i = 0; i < count && !b->failed; i++) {
+-            xvalue* item = xvoArrayGetValue(val, i);
+-            if (!item) { b->failed = true; bson_error("bson: missing array item"); break; }
+-            int idxlen = sprintf(idxbuf, "%u", i);
+-            bson_encode_value(b, idxbuf, idxlen, item, depth + 1);
+-            /* Array/IntMap adapter returned an owned retain. */
+-            if (item != NULL) xrtValueRelease(item);
+-        }
+-        w_byte(b, 0);
+-        w_length_at(b, b->size - off, off);
+-    } else if (xvoIsList(val)) {
+-        int off;
+-        uint32_t i, count;
+-        char idxbuf[16];
++    } else if (xvoIsArray(val) || xvoIsList(val)) {
+@@ -761,12 +758 @@ static void bson_encode_value(struct bson *b, const char *key, int klen,
+-        off = w_reserve_length(b);
+-        count = xvoListItemCount(val);
+-        for (i = 0; i < count && !b->failed; i++) {
+-            xvalue* item = xvoListGetValue(val, (int64)i);
+-            if (!item) { b->failed = true; bson_error("bson: sparse list cannot become a BSON array"); break; }
+-            int idxlen = sprintf(idxbuf, "%u", i);
+-            bson_encode_value(b, idxbuf, idxlen, item, depth + 1);
+-            /* Array/IntMap adapter returned an owned retain. */
+-            if (item != NULL) xrtValueRelease(item);
+-        }
+-        w_byte(b, 0);
+-        w_length_at(b, b->size - off, off);
++        bson_encode_sequence(b, val, xvoIsList(val), depth + 1);
+diff --git a/extlibs/bson/docs/site.html b/extlibs/bson/docs/site.html
+--- a/extlibs/bson/docs/site.html
++++ b/extlibs/bson/docs/site.html
+@@ -35 +35 @@ println(bson.docLength(wire))</code></pre>
+-    <p>根值必须是字典。根和嵌套文档按插入顺序线性写出，完成后回填小端长度。原始 BSON 使用 <code>bytes</code>，不使用字符串承载二进制；解码入口只接受 <code>bytes</code>。</p>
++    <p>根值必须是字典。根和嵌套文档按插入顺序线性写出，完成后回填小端长度。数组按位置借用；列表按键升序写出，要求键为连续的 0 到 n-1，不接受缺项。双语 <code>examples/sequence</code> 展示写入和拒绝两种情况。原始 BSON 使用 <code>bytes</code>，解码入口只接受 <code>bytes</code>。</p>
+diff --git a/extlibs/bson/examples/sequence_c.c b/extlibs/bson/examples/sequence_c.c
+new file mode 100644
+--- /dev/null
++++ b/extlibs/bson/examples/sequence_c.c
+@@ -0,0 +1,54 @@
++#include "../bson_native.c"
++#include <inttypes.h>
++#include <stdio.h>
++
++int main(void) {
++    /* 插入顺序与索引顺序不同；不需要先构建中间数组。 */
++    static const uint8 expected[] = {
++        34,0,0,0, 4,'i','t','e','m','s',0, 22,0,0,0,
++        16,'0',0,7,0,0,0, 10,'1',0, 16,'2',0,3,0,0,0, 0,0
++    };
++    xvalue* document = xrtValueObject();
++    xvalue* indexed = xrtValueIntMap();
++    xvalue* first = xrtValueInt(7);
++    xvalue* last = xrtValueInt(3);
++    xvalue* wire = NULL;
++    xvalue* decoded = NULL;
++    xvalue* sparse = NULL;
++    xbytesview data;
++    xvalue* items;
++    int64 item;
++    int status = 1;
++
++    if (!document || !indexed || !first || !last ||
++        !xrtValueIntMapSetTake(indexed, 2, &last) ||
++        !xrtValueIntMapSetTake(indexed, 0, &first) ||
++        !xrtValueIntMapSet(indexed, 1, xrtValueNull()) ||
++        !xrtValueObjectSet(document, (xstrview){"items", 5}, indexed)) goto done;
++    wire = xbson_encode(document);
++    if (!xrtValueGetBytes(wire, &data) || data.Size != sizeof(expected) ||
++        memcmp(data.Data, expected, sizeof(expected))) goto done;
++    decoded = xbson_decode(wire);
++    items = xrtValueObjectGet(decoded, (xstrview){"items", 5});
++    if (xrtValueType(items) != XVALUE_ARRAY || xrtValueCount(items) != 3 ||
++        !xrtValueGetInt(xrtValueArrayGet(items, 0), &item) || item != 7 ||
++        xrtValueType(xrtValueArrayGet(items, 1)) != XVALUE_NULL ||
++        !xrtValueGetInt(xrtValueArrayGet(items, 2), &item) || item != 3) goto done;
++    if (!xrtValueIntMapRemove(indexed, 1) ||
++        !xrtValueObjectSet(document, (xstrview){"items", 5}, indexed)) goto done;
++    sparse = xbson_encode(document);
++    if (xrtValueType(sparse) != XVALUE_NULL || !xrtGetError() ||
++        xrtErrorKind(xrtGetError()) != XERR_VALUE) goto done;
++    puts("dense sequence: 7, null, 3");
++    printf("wire bytes: %" PRId64 "\nsparse sequence: rejected\n", xbson_doc_length(wire));
++    status = 0;
++done:
++    xrtValueRelease(sparse);
++    xrtValueRelease(decoded);
++    xrtValueRelease(wire);
++    xrtValueRelease(first);
++    xrtValueRelease(last);
++    xrtValueRelease(indexed);
++    xrtValueRelease(document);
++    return status;
++}
+diff --git a/extlibs/bson/examples/sequence.expected.txt b/extlibs/bson/examples/sequence.expected.txt
+new file mode 100644
+--- /dev/null
++++ b/extlibs/bson/examples/sequence.expected.txt
+@@ -0,0 +1,3 @@
++dense sequence: 7, null, 3
++wire bytes: 34
++sparse sequence: rejected
+diff --git a/extlibs/bson/examples/sequence.xl b/extlibs/bson/examples/sequence.xl
+new file mode 100644
+--- /dev/null
++++ b/extlibs/bson/examples/sequence.xl
+@@ -0,0 +1,23 @@
++import bson
++
++func main(...) as int
++    // 插入顺序与索引顺序不同；BSON 按 0、1、2 写出。
++    var indexed = list[2: 3, 0: 7, 1: null]
++    var wire = bson.encode({"items": indexed})
++    assert bson.toHex(wire) == bson.toHex(bson.encode({"items": [7, null, 3]}))
++    var decoded = bson.decode(wire)
++    assert decoded["items"][0] == 7 and decoded["items"][1] == null and decoded["items"][2] == 3
++    println("dense sequence: 7, null, 3")
++    println("wire bytes: " + string(bson.docLength(wire)))
++
++    bool rejected = false
++    try
++        var sparse = list[0: 7, 2: 3]
++        bson.encode({"items": sparse})
++    catch ValueError error
++        rejected = string.contains(error.message, "sparse list")
++    end
++    assert rejected
++    println("sparse sequence: rejected")
++    return 0
++end
+diff --git a/extlibs/bson/README.md b/extlibs/bson/README.md
+--- a/extlibs/bson/README.md
++++ b/extlibs/bson/README.md
+@@ -2,0 +3,17 @@
++## 数组和列表
++
++数组直接借用元素；列表按键升序借用，不排序、不逐键查找。
++列表只有键连续为 `0..n-1` 时才能编码为 BSON 数组，解码结果仍为
++数组，不恢复列表类型。内嵌负索引和缺项均拒绝。双语
++`examples/sequence.xl` 与 `examples/sequence_c.c` 展示乱序填入、
++按索引编码并读回，以及带缺口时的拒绝。空列表仍编码为空数组。
++
++同一 4,096 项夹具，两种容器的逐项引用保留均为 4,096→0，列表
++按键查找 4,096→0、游标推进 4,096 次；改动前后 39,867 字节报文
++逐字节相同。这是操作次数，不是端到端耗时。共享列表的两个成员
++均独立写出，逐点内存失败后保留首错并释放全部游标。
++
++2026-12-03：Linux 88 阶段含 ASan/UBSan 通过，更新现有包；Windows
++89 阶段前 88 通过，仅原关闭后提交失败的回滚仍红，保留原发布包。
++两端各 18 个独立程序，公开接口和 ABI 不变。
++
+diff --git a/extlibs/bson/test/check.ps1 b/extlibs/bson/test/check.ps1
+--- a/extlibs/bson/test/check.ps1
++++ b/extlibs/bson/test/check.ps1
+@@ -79 +79 @@ try {
+-    $examples=@(@('bson_c.c','basic'),@('numeric_fields_c.c','numeric_fields'))
++    $examples=@(@('bson_c.c','basic'),@('numeric_fields_c.c','numeric_fields'),@('sequence_c.c','sequence'))
+@@ -102,0 +103,4 @@ try {
++    $sequenceExample='release/win_x64/extlibs/bson/examples/sequence.xl'
++    $goldens[$sequenceExample]=$goldens['release/win_x64/extlibs/bson/examples/sequence_c.c']
++    $output=Run 'sequence XLang example' $xl @('run',$sequenceExample)
++    if($output -cne $goldens[$sequenceExample]){throw 'Bilingual sequence golden differs'}
+@@ -118 +122 @@ try {
+-        $sources=@($numeric,$dateSource,$paths,$language)
++        $sources=@($numeric,$dateSource,$paths,$language,$sequenceExample)
+diff --git a/extlibs/bson/test/check.sh b/extlibs/bson/test/check.sh
+--- a/extlibs/bson/test/check.sh
++++ b/extlibs/bson/test/check.sh
+@@ -84 +84 @@ diff -u "$work/numeric.expected" "$work/numeric.direct"
+-for name in bson numeric_fields; do
++for name in bson numeric_fields sequence; do
+@@ -102,0 +103,3 @@ diff -u "$work/numeric_fields.expected" "$work/numeric_fields.xl.txt"
++sequence_example=release/linux_x64/extlibs/bson/examples/sequence.xl
++run 90 ./release/linux_x64/xl run "$sequence_example" > "$work/sequence.xl.txt"
++diff -u "$work/sequence.expected" "$work/sequence.xl.txt"
+@@ -115 +118,2 @@ compile -fsyntax-only "$work/abi.c"
+-sources=("$numeric" "$date_source" "$paths" "$language" release/linux_x64/extlibs/bson/examples/bson_c.c release/linux_x64/extlibs/bson/examples/numeric_fields_c.c)
++sources=("$numeric" "$date_source" "$paths" "$language" "$sequence_example"
++    release/linux_x64/extlibs/bson/examples/{bson_c.c,numeric_fields_c.c,sequence_c.c})
+@@ -126,0 +131 @@ for source in "${sources[@]}"; do
++        */sequence_c.c|*/sequence.xl) diff -u "$work/sequence.expected" "$work/aot-$index.txt" ;;
+diff --git a/extlibs/bson/test/map_order_c.c b/extlibs/bson/test/map_order_c.c
+--- a/extlibs/bson/test/map_order_c.c
++++ b/extlibs/bson/test/map_order_c.c
+@@ -17,0 +18,13 @@ static size_t indexedSteps, begins, advances, ends;
++static size_t retains, listGets, listSteps;
++
++xvalue* observeRetain(const xvalue* value)
++{
++    ++retains;
++    return xrtValueRetain(value);
++}
++
++xvalue* observeListGet(const xvalue* value, int64 index)
++{
++    ++listGets;
++    return xrtValueIntMapGet(value, index);
++}
+@@ -34,0 +48 @@ xvalue* observeNext(xvalueiter* iterator, xvaluekey* key)
++    if (iterator->Type == XVALUE_INT_MAP) ++listSteps;
+@@ -47,0 +62,2 @@ void observeEnd(xvalueiter* iterator)
++#define xrtValueRetain observeRetain
++#define xrtValueIntMapGet observeListGet
+@@ -52,0 +69,2 @@ void observeEnd(xvalueiter* iterator)
++#undef xrtValueRetain
++#undef xrtValueIntMapGet
+@@ -107,0 +126,88 @@ static bool exact_alias(xvalue* value)
++static int sequence_orders(bool baseline)
++{
++    enum { count = 4096 };
++    xvalue *array = xrtValueArray(), *list = xrtValueIntMap();
++    xvalue *root = xrtValueObject(), *packed, *indexed;
++    xbytesview left, right;
++    size_t arrayRetains, listRetains;
++    CHECK(array && list && root);
++    for (int i = 0; i < count; ++i) {
++        int index = count - 1 - i;
++        xvalue *item = xrtValueInt(index);
++        CHECK(xrtValueArrayAppendNew(array, xrtValueInt(i)));
++        CHECK(item && xrtValueIntMapSetTake(list, index, &item));
++    }
++    CHECK(xrtValueObjectSet(root, XRT_STR_LITERAL("items"), array));
++    retains = listSteps = listGets = 0;
++    packed = xbson_encode(root);
++    arrayRetains = retains;
++    CHECK(xrtValueGetBytes(packed, &left) && listSteps == 0 && listGets == 0);
++    CHECK(xrtValueObjectSet(root, XRT_STR_LITERAL("items"), list));
++    retains = listSteps = listGets = 0;
++    indexed = xbson_encode(root);
++    listRetains = retains;
++    CHECK(xrtValueGetBytes(indexed, &right) && left.Size == right.Size &&
++        memcmp(left.Data, right.Data, left.Size) == 0);
++    printf("sequence %d: array retains=%zu, list retains=%zu, list lookups=%zu, list next=%zu, bytes=%zu\n",
++        count, arrayRetains, listRetains, listGets, listSteps, left.Size);
++    CHECK(baseline || (arrayRetains == 0 && listRetains == 0 && listGets == 0 && listSteps == count));
++
++    /* 同一列表被两个字段复用；失败后所有快照应释放，并能立即重试。 */
++    CHECK(xrtValueObjectSet(root, XRT_STR_LITERAL("also"), list));
++    unsigned failures = 0;
++    bool recovered = false;
++    for (unsigned budget = 0; budget < 64u; ++budget) {
++        xmemdebugsnapshot before, after;
++        begins = ends = 0;
++        xrtMemDebugSnapshot(&before);
++        CHECK(xrtMemDebugFailAfter(budget));
++        xvalue* wire = xbson_encode(root);
++        bool hit = xrtMemDebugFailTriggered();
++        xrtMemDebugFailClear();
++        CHECK(begins == ends && xrtValueCount(list) == count);
++        if (hit) {
++            CHECK(xvoIsNull(wire) && xrtErrorKind(xrtGetError()) == XERR_MEMORY);
++            ++failures;
++        } else {
++            xbytesview actual;
++            CHECK(xrtValueGetBytes(wire, &actual) && actual.Size == 2u * right.Size - 6u);
++            const uint8 *both = actual.Data, *one = right.Data;
++            CHECK(memcmp(both + 4u, one + 4u, right.Size - 5u) == 0 &&
++                memcmp(both + right.Size - 1u, "\4also", 6u) == 0 &&
++                memcmp(both + right.Size + 5u, one + 11u, right.Size - 12u) == 0 &&
++                both[actual.Size - 1u] == 0);
++            CHECK(baseline || begins == 3);
++            recovered = true;
++        }
++        xrtValueRelease(wire);
++        xrtClearError();
++        xrtMemDebugSnapshot(&after);
++        CHECK(after.LiveCount == before.LiveCount && after.LiveBytes == before.LiveBytes);
++        if (recovered) break;
++    }
++    CHECK(recovered && failures > 1);
++    printf("aliased sequence: %u allocation faults, PASS\n", failures);
++
++    /* 负键、长间隙或中间缺项均不得改变整数键的实际含义。 */
++    const int64 bad_keys[] = {-1, 2, INT64_MAX};
++    for (size_t i = 0; i < sizeof(bad_keys) / sizeof(bad_keys[0]); ++i) {
++        xvalue* bad = xrtValueIntMap();
++        CHECK(bad && xrtValueIntMapSet(bad, 0, xrtValueNull()) &&
++            xrtValueIntMapSet(bad, bad_keys[i], xrtValueNull()) &&
++            xrtValueObjectSet(root, XRT_STR_LITERAL("items"), bad));
++        begins = ends = 0;
++        xvalue* rejected = xbson_encode(root);
++        CHECK(xvoIsNull(rejected) && xrtErrorKind(xrtGetError()) == XERR_VALUE &&
++            strstr(xrtErrorMessage(xrtGetError()), "sparse list") != NULL && begins == ends);
++        xrtValueRelease(rejected);
++        xrtValueRelease(bad);
++        xrtClearError();
++    }
++    xrtValueRelease(packed);
++    xrtValueRelease(indexed);
++    xrtValueRelease(root);
++    xrtValueRelease(array);
++    xrtValueRelease(list);
++    return 0;
++}
++
+@@ -171,0 +278 @@ int main(int argc, char** argv)
++    CHECK(sequence_orders(baseline) == 0);

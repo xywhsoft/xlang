@@ -1,0 +1,100 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "bson",
+  "status": "R",
+  "sequence": {
+    "items": 4096,
+    "oldArrayRetains": 4096,
+    "newArrayRetains": 0,
+    "oldListRetains": 4096,
+    "newListRetains": 0,
+    "oldListLookups": 4096,
+    "newListLookups": 0,
+    "newIteratorAdvances": 4096,
+    "bytes": 39867,
+    "exactWire": true,
+    "oomPoints": 10,
+    "oldOperations": {
+      "path": "F:/xlang-validation/bson-sequence-20261203/old-measure.txt",
+      "bytes": 275,
+      "sha256": "10eda3870138b042bffe7f449fe0f680acc32aad172637a3ed0ae97c770c10f0"
+    },
+    "newOperations": "map 64: indexed=0, next=64\r\nmap 512: indexed=0, next=512\r\nmap 4096: indexed=0, next=4096\r\naliased map: 6 allocation faults, PASS\r\nsequence 4096: array retains=0, list retains=0, list lookups=0, list next=4096, bytes=39867\r\naliased sequence: 10 allocation faults, PASS\r\n",
+    "wireFixture": {
+      "path": "F:/xlang-validation/bson-sequence-20261203/wire_compare.c",
+      "bytes": 620,
+      "sha256": "30d516a58956676c8fc4816e1a8cb23132d0c154124e583aeda6cc050d77bb94"
+    },
+    "hexOutput": {
+      "path": "F:/xlang-validation/bson-sequence-20261203/wire-new.hex",
+      "bytes": 79736,
+      "sha256": "f8d3a5140315eb10d9ee538da53408a1c7dc8366a316756350636c5fcc73f50d"
+    }
+  },
+  "windows": {
+    "installed": false,
+    "phases": 89,
+    "matches": 88,
+    "ordinaryAot": 18,
+    "originalSourceSha256": "331736be0c18c3b7dfa5f18dc81df22b47ed7f889a7a33a23e0eb8db3240cd1b",
+    "report": {
+      "path": "F:\\xlang-validation\\bson-sequence-20261203\\windows\\build\\test\\bson_guard\\run_2fbd55372cee4a3486adc2322b61b536.json",
+      "bytes": 132388,
+      "sha256": "d38327283d316cc953618e228668de47a8e5b924533d7eb23282350aba9c3951"
+    }
+  },
+  "linux": {
+    "installed": true,
+    "phases": 88,
+    "matches": 88,
+    "ordinaryAot": 18,
+    "asanUbsan": true,
+    "nativeFilesystem": true,
+    "report": {
+      "path": "F:/xlang-validation/bson-sequence-20261203/linux.report.txt",
+      "bytes": 31041,
+      "sha256": "1da7ba9e7e223d88454501dd86e1e0682267c4639dc81ac61479fba65f200cca"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/bson-sequence-20261203/linux.inputs.sha256",
+      "bytes": 5857,
+      "sha256": "73adb46298c78135b2ef72cd485b7e8f2e2189a70b04d44254bb383e0164ddbd"
+    },
+    "tools": {
+      "path": "F:/xlang-validation/bson-sequence-20261203/linux.tools.sha256",
+      "bytes": 186,
+      "sha256": "410ba380b35dc0a201a905646b47839c055acd90fc4f817dd6397126498e11c0"
+    },
+    "installedExample": {
+      "path": "F:/xlang-validation/bson-sequence-20261203/linux.installed-example.log",
+      "bytes": 49,
+      "sha256": "3182ea8d3dd3a5203068b85d5f646fa56a1fa556ec9f26600b68887eb8d1094c"
+    }
+  },
+  "blocker": "dev/extlib_blockers/bson_atomic_save_cleanup.md",
+  "publicApiAbiChanged": false,
+  "ideChanged": false,
+  "ideEntries": 16,
+  "mainlineModified": false,
+  "offlineSite": {
+    "path": "F:/xlang-validation/bson-sequence-20261203/site/extlibs/bson.html",
+    "bytes": 9754,
+    "sha256": "a4aff001db5d290da627d64b22bd2c1c392873428bd910d1ea2780cd8e78982b"
+  },
+  "externalPublishPerformed": false,
+  "recovery": {
+    "patch": {
+      "path": "dev\\extlibs\\bson\\sequence-20261203\\package.patch",
+      "bytes": 16866,
+      "sha256": "74fb80a3369dfb3b49473b303a5b589b3fe51047a0ec78101ce966518930acd0"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/bson-sequence-20261203/bson-sequence-source.zip",
+      "bytes": 69246,
+      "sha256": "826babf5bf5f0ffee2b64050b493691047568cf28f9843c70d0f0deb7679ca43"
+    },
+    "replayExact": true,
+    "archiveExact": true
+  }
+}

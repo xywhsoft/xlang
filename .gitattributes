@@ -319,6 +319,7 @@ release/examples/extlibs/md5_basic.expected.txt text eol=lf
 /dev/extlibs/tabulate/column-cache-20261203/*.patch -text whitespace=cr-at-eol
 /dev/extlibs/rtree/insert-route-20261203/*.patch -text whitespace=cr-at-eol
 /dev/extlibs/trie/single-descent-20261203/*.patch -text whitespace=cr-at-eol
+/dev/extlibs/bson/sequence-20261203/*.patch -text whitespace=cr-at-eol
 
 # Exact-byte semantic-color and document-batch SDK source captures.
 /ide/third_party/xge_sdk/provenance/source-2174bf5b8e68-919a9f0b7953/** -text -whitespace
