@@ -1,0 +1,196 @@
+diff --git a/extlibs/stb_image_resize2/docs/site.html b/extlibs/stb_image_resize2/docs/site.html
+--- a/extlibs/stb_image_resize2/docs/site.html
++++ b/extlibs/stb_image_resize2/docs/site.html
+@@ -37,0 +38 @@ Buffer small = stb_image_resize2.resize(image.pixels(),
++    <p>只验证独立 Buffer 缩放时，Windows 门禁加 <code>-BufferOnly</code>，Linux 加 <code>--buffer-only</code>，无需解码包或图片素材。默认模式仍要求这两项并检查真实 PNG，不能用纯 Buffer 通过代替集成验收。</p>
+diff --git a/extlibs/stb_image_resize2/README.md b/extlibs/stb_image_resize2/README.md
+--- a/extlibs/stb_image_resize2/README.md
++++ b/extlibs/stb_image_resize2/README.md
+@@ -2,0 +3,22 @@
++## 独立包验收
++
++默认门禁包含真实 PNG 解码集成，需要同一平台目录的 `stb_image`
++和 `examples/extlibs/assets/tiny.png`。缺少任一前提时默认直接报错。
++纯 Buffer 包没有这个依赖，在仓库根目录显式运行：
++
++```text
++powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/stb_image_resize2/test/check.ps1 -BufferOnly
++bash release/linux_x64/extlibs/stb_image_resize2/test/check.sh --buffer-only
++```
++
++此模式检查纯内存尺寸与步长、颜色模式、故障注入、C/XLang 双语
++输出以及独立程序，不代表 PNG 集成已验收。Linux 保留 ASan/UBSan；
++独立 C 测试夹具只链接 Buffer 和内存诊断，不编入无关的 XRT 模块。
++两个模式均构建并运行原来的语言尺寸和分配失败边界；默认模式还
++单独检查真实解码像素的同尺寸缩放。生产代码与公开接口不变。
++
++2026-12-03：已安装 Linux C/XLang 纯内存范例六行一致。此前 WSL
++挂载盘的两条 C 命令本次均正常退出，尚未定位历史超时的原因。
++Linux 发布目录不安装解码器；独立模式与依赖齐全的隔离 PNG
++验证结果分开记录。
++
+diff --git a/extlibs/stb_image_resize2/test/boundaries.xl b/extlibs/stb_image_resize2/test/boundaries.xl
+--- a/extlibs/stb_image_resize2/test/boundaries.xl
++++ b/extlibs/stb_image_resize2/test/boundaries.xl
+@@ -1 +0,0 @@
+-import stb_image
+@@ -5,2 +4,8 @@ func main(...) as int
+-    stb_image.StbImage image = stb_image.load(path.join(path.appDir(), "examples/extlibs/assets/tiny.png"), 4)
+-    Buffer pixels = image.pixels()
++    // 非均匀的 16×16 RGBA 不透明像素，不依赖解码包和外部素材。
++    Buffer pixels = Buffer()
++    for i in range(256)
++        pixels.appendByte(i)
++        pixels.appendByte(255 - i)
++        pixels.appendByte((3 * i) % 256)
++        pixels.appendByte(255)
++    end
+diff --git a/extlibs/stb_image_resize2/test/check.ps1 b/extlibs/stb_image_resize2/test/check.ps1
+--- a/extlibs/stb_image_resize2/test/check.ps1
++++ b/extlibs/stb_image_resize2/test/check.ps1
+@@ -1 +1 @@
+-param([switch]$SkipAot)
++param([switch]$SkipAot, [switch]$BufferOnly)
+@@ -7,0 +8,9 @@ $runner = Join-Path $root 'tools/run_extlib_c.ps1'
++$decoder = 'release/win_x64/extlibs/stb_image'
++$assetPath = 'release/win_x64/examples/extlibs/assets/tiny.png'
++$imageC = 'release/win_x64/examples/extlibs/graphics/stb_image_resize2_c.c'
++$imageXl = 'release/win_x64/examples/extlibs/graphics/stb_image_resize2.xl'
++$core = 'test/cases/extlib_stb_image_resize2.xl'
++if (!$BufferOnly -and (!(Test-Path -LiteralPath (Join-Path $root "$decoder/xlang.package.json") -PathType Leaf) -or
++    !(Test-Path -LiteralPath (Join-Path $root $assetPath) -PathType Leaf))) {
++    throw 'Full stb_image_resize2 gate requires stb_image and tiny.png; use -BufferOnly for the standalone Buffer API'
++}
+@@ -20,7 +29,7 @@ $inputs = @('release/win_x64/xl.exe', 'release/win_x64/xl.dll', 'release/win_x64
+-    'test/cases/extlib_stb_image_resize2.xl', 'release/win_x64/examples/extlibs/graphics/stb_image_resize2.xl',
+-    'release/win_x64/examples/extlibs/graphics/stb_image_resize2_c.c', 'release/win_x64/examples/extlibs/assets/tiny.png',
+-    'tools/extlib_smoke_process.ps1', 'tools/xlir_native_process.ps1', 'tools/run_extlib_c.ps1') |
+-    ForEach-Object { Join-Path $root $_ }
+-foreach ($package in @('stb_image_resize2', 'stb_image')) {
+-    $inputs += @(Get-ChildItem (Join-Path $root "release/win_x64/extlibs/$package") -File -Recurse |
+-        ForEach-Object FullName)
++    'tools/extlib_smoke_process.ps1', 'tools/xlir_native_process.ps1', 'tools/run_extlib_c.ps1')
++if (!$BufferOnly) { $inputs += @($core, $imageXl, $imageC, $assetPath) }
++$inputs = @($inputs | ForEach-Object { Join-Path $root $_ })
++$inputs += @(Get-ChildItem (Join-Path $root 'release/win_x64/extlibs/stb_image_resize2') -File -Recurse |
++    ForEach-Object FullName)
++if (!$BufferOnly) {
++    $inputs += @(Get-ChildItem (Join-Path $root $decoder) -File -Recurse | ForEach-Object FullName)
+@@ -58 +67 @@ try {
+-    $null = Run 'strict C syntax' $gcc @('-std=c11','-Wall','-Wextra','-Werror','-fsyntax-only',
++    $syntax = @('-std=c11','-Wall','-Wextra','-Werror','-fsyntax-only',
+@@ -60,2 +69,3 @@ try {
+-        'release/win_x64/extlibs/stb_image_resize2/test/test_stb_image_resize2.c',
+-        'release/win_x64/examples/extlibs/graphics/stb_image_resize2_c.c')
++        'release/win_x64/extlibs/stb_image_resize2/test/test_stb_image_resize2.c')
++    if (!$BufferOnly) { $syntax += $imageC }
++    $null = Run 'strict C syntax' $gcc $syntax
+@@ -82,2 +92 @@ try {
+-    foreach ($source in @('test/cases/extlib_stb_image_resize2.xl',
+-        'release/win_x64/extlibs/stb_image_resize2/test/boundaries.xl',
++    foreach ($source in @('release/win_x64/extlibs/stb_image_resize2/test/boundaries.xl',
+@@ -90,4 +98,0 @@ try {
+-    $direct = Run 'direct C image example' $xl @('run','release/win_x64/examples/extlibs/graphics/stb_image_resize2_c.c')
+-    $runnerOutput = Run 'C runner image example' $runner @('-Package','stb_image_resize2,stb_image',
+-        '-Source','release/win_x64/examples/extlibs/graphics/stb_image_resize2_c.c')
+-    $xlangOutput = Run 'XLang image example' $xl @('run','release/win_x64/examples/extlibs/graphics/stb_image_resize2.xl')
+@@ -96,2 +101,8 @@ try {
+-    if ($direct -cne $expected -or $runnerOutput -cne $expected -or $xlangOutput -cne $expected) {
+-        throw 'Original image example differs from golden'
++    if (!$BufferOnly) {
++        $null = Run "JIT $core" $xl @('run',$core)
++        $direct = Run 'direct C image example' $xl @('run',$imageC)
++        $runnerOutput = Run 'C runner image example' $runner @('-Package','stb_image_resize2,stb_image','-Source',$imageC)
++        $xlangOutput = Run 'XLang image example' $xl @('run',$imageXl)
++        if ($direct -cne $expected -or $runnerOutput -cne $expected -or $xlangOutput -cne $expected) {
++            throw 'Original image example differs from golden'
++        }
+@@ -105,2 +115,0 @@ try {
+-        # Use the same image for the installed CLI and standalone programs.
+-        $asset = (Resolve-Path -LiteralPath (Join-Path $root 'release/win_x64/examples/extlibs/assets/tiny.png')).Path
+@@ -108,3 +117,2 @@ try {
+-            @{name='core';source='test/cases/extlib_stb_image_resize2.xl';image=$true;golden=$null},
+-            @{name='image_xl';source='release/win_x64/examples/extlibs/graphics/stb_image_resize2.xl';image=$true;golden=$expected},
+-            @{name='image_c';source='release/win_x64/examples/extlibs/graphics/stb_image_resize2_c.c';image=$true;golden=$expected},
++            @{name='boundaries';source='release/win_x64/extlibs/stb_image_resize2/test/boundaries.xl';golden=$null},
++            @{name='allocations';source='release/win_x64/extlibs/stb_image_resize2/test/allocations.xl';golden=$null},
+@@ -116,0 +125,8 @@ try {
++        if (!$BufferOnly) {
++            $asset = (Resolve-Path -LiteralPath (Join-Path $root $assetPath)).Path
++            $cases += @(
++                @{name='core';source=$core;image=$true;golden=$null},
++                @{name='image_xl';source=$imageXl;image=$true;golden=$expected},
++                @{name='image_c';source=$imageC;image=$true;golden=$expected}
++            )
++        }
+@@ -130 +146,3 @@ try {
+-    Write-Host 'stb_image_resize2 Windows C/XLang gate: PASS'
++    $scope = if ($BufferOnly) { 'Buffer-only (no PNG integration)' } else { 'full with PNG integration' }
++    $mode = if ($SkipAot) { 'JIT only' } else { 'JIT/AOT' }
++    Write-Host "stb_image_resize2 Windows $scope $mode gate: PASS"
+@@ -141 +159 @@ try {
+-    [ordered]@{passed=$passed;failure=$failure;inputs=$hashes;checks=$checks} |
++    [ordered]@{passed=$passed;bufferOnly=[bool]$BufferOnly;aotSkipped=[bool]$SkipAot;failure=$failure;inputs=$hashes;checks=$checks} |
+diff --git a/extlibs/stb_image_resize2/test/check.sh b/extlibs/stb_image_resize2/test/check.sh
+--- a/extlibs/stb_image_resize2/test/check.sh
++++ b/extlibs/stb_image_resize2/test/check.sh
+@@ -3,0 +4,6 @@ set -euo pipefail
++case "${#}:${1:-}" in
++    0:) scope=full ;;
++    1:--buffer-only) scope=buffer ;;
++    *) printf 'usage: %s [--buffer-only]\n' "$0" >&2; exit 2 ;;
++esac
++
+@@ -5,0 +12,11 @@ cd "$root"
++runtime=release/linux_x64
++decoder="$runtime/extlibs/stb_image"
++asset="$runtime/examples/extlibs/assets/tiny.png"
++if [[ ! -x "$runtime/xl" ]]; then
++    printf 'missing Linux %s/xl for stb_image_resize2 gate\n' "$runtime" >&2
++    exit 1
++fi
++if [[ "$scope" == full && ( ! -f "$decoder/xlang.package.json" || ! -f "$asset" ) ]]; then
++    printf 'full stb_image_resize2 gate requires stb_image and tiny.png; use --buffer-only for the standalone Buffer API\n' >&2
++    exit 1
++fi
+@@ -28 +45 @@ mapfile -d '' inputs < <(
+-    { find release/linux_x64/extlibs/stb_image_resize2 release/linux_x64/extlibs/stb_image -type f -print0
++    { find "$runtime/extlibs/stb_image_resize2" -type f -print0
+@@ -30,3 +47,6 @@ mapfile -d '' inputs < <(
+-        release/linux_x64/include/xrt_decl.h release/linux_x64/include/xruntime_decl.h release/linux_x64/include/xl_extlib_abi.h \
+-        test/cases/extlib_stb_image_resize2.xl release/linux_x64/examples/extlibs/graphics/stb_image_resize2.xl \
+-        release/linux_x64/examples/extlibs/graphics/stb_image_resize2_c.c release/linux_x64/examples/extlibs/assets/tiny.png
++        release/linux_x64/include/xrt_decl.h release/linux_x64/include/xruntime_decl.h release/linux_x64/include/xl_extlib_abi.h
++      if [[ "$scope" == full ]]; then
++          find "$decoder" -type f -print0
++          printf '%s\0' test/cases/extlib_stb_image_resize2.xl release/linux_x64/examples/extlibs/graphics/stb_image_resize2.xl \
++              release/linux_x64/examples/extlibs/graphics/stb_image_resize2_c.c "$asset"
++      fi
+@@ -74,3 +94,11 @@ timeout 90s "$work/test_stb_image_resize2"
+-if [[ ! -x release/linux_x64/xl ]]; then
+-    printf 'missing Linux release/linux_x64/xl for stb_image_resize2 XLang gate\n' >&2
+-    exit 1
++for name in boundaries allocations; do
++    source="$runtime/extlibs/stb_image_resize2/test/$name.xl"
++    timeout 90s "$runtime/xl" run "$source"
++    timeout 90s "$runtime/xl" build "$source" -o "$work/$name.aot"
++    timeout 30s "$work/$name.aot"
++done
++
++if [[ "$scope" == buffer ]]; then
++    sha256sum -c "$work/inputs.before.sha256" > "$work/inputs.checked.txt"
++    printf 'stb_image_resize2 Buffer-only (no PNG integration), Linux ASan/UBSan and bilingual AOT: PASS\n'
++    exit 0
+@@ -77,0 +106 @@ fi
++
+@@ -79,2 +107,0 @@ timeout 90s release/linux_x64/xl run test/cases/extlib_stb_image_resize2.xl
+-timeout 90s release/linux_x64/xl run release/linux_x64/extlibs/stb_image_resize2/test/boundaries.xl
+-timeout 90s release/linux_x64/xl run release/linux_x64/extlibs/stb_image_resize2/test/allocations.xl
+diff --git a/extlibs/stb_image_resize2/test/xrt_runtime.c b/extlibs/stb_image_resize2/test/xrt_runtime.c
+--- a/extlibs/stb_image_resize2/test/xrt_runtime.c
++++ b/extlibs/stb_image_resize2/test/xrt_runtime.c
+@@ -1 +1,3 @@
+-#define XRT_MODULE_ALL
++/* 缩放 C 夹具仅使用 Buffer 和 XRT 内存诊断。 */
++#define XRT_MODULE_BUFFER
++#define XRT_MODULE_MEMORY_DEBUG

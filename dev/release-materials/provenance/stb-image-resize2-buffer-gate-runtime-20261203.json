@@ -1,0 +1,157 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "stb_image_resize2",
+  "status": "R",
+  "windows": {
+    "installed": true,
+    "fullChecks": 43,
+    "bufferOnlyChecks": 33,
+    "fullAot": 10,
+    "bufferOnlyAot": 7,
+    "reports": [
+      {
+        "path": "F:\\xlang-validation\\stb-resize2-mounted-diagnosis-20261203\\windows\\build\\test\\stb_resize2_guard_65392d1e3f704b5d91cfb63b322668cf.report.json",
+        "bytes": 45602,
+        "sha256": "1fc23a3d9fb025ece0a617a7fe947dff187f0ab78069b8c1ab8507baab0d01ca"
+      },
+      {
+        "path": "F:\\xlang-validation\\stb-resize2-mounted-diagnosis-20261203\\windows\\build\\test\\stb_resize2_guard_fd5b1ca0909d42ecb301499214ab2d62.report.json",
+        "bytes": 61868,
+        "sha256": "695308a71c07299acadf841138ec039684ecb3891bfc12b79cf486e98ac915c4"
+      }
+    ],
+    "missing": {
+      "path": "F:/xlang-validation/stb-resize2-mounted-diagnosis-20261203/windows.missing.log",
+      "bytes": 658,
+      "sha256": "1d818a1e8bfd3892872e803dc74b24352c0518b4bd97dfcafbb66fce7a7607eb"
+    },
+    "firstCleanupFailure": {
+      "path": "F:/xlang-validation/stb-resize2-mounted-diagnosis-20261203/windows.first.full.log",
+      "bytes": 2773,
+      "sha256": "f4cf2a3fba13d9f2452898560f0af66071a7e0721688956cc4b51071b6564617"
+    },
+    "firstReport": {
+      "path": "F:/xlang-validation/stb-resize2-mounted-diagnosis-20261203/windows.first.full.report.json",
+      "bytes": 61861,
+      "sha256": "460f45f4c36990e4c086a62e02d41e88059384f7ef0ecb3765b09a7ec152165c"
+    }
+  },
+  "linux": {
+    "installed": true,
+    "decoderInstalled": false,
+    "fullAot": 10,
+    "bufferOnlyAot": 7,
+    "asanUbsan": true,
+    "full": {
+      "path": "F:/xlang-validation/stb-resize2-mounted-diagnosis-20261203/linux.full.log",
+      "bytes": 14911,
+      "sha256": "88c5106b15133ad4cbb235b201962cf71ce5f508202e614c64becc3ed0b3a4e3"
+    },
+    "bufferOnly": {
+      "path": "F:/xlang-validation/stb-resize2-mounted-diagnosis-20261203/linux.buffer.log",
+      "bytes": 11373,
+      "sha256": "45d3915f07a41d12047a5a7c5ca2f8b204e7614748150b8341d542cc666a22b9"
+    },
+    "missing": {
+      "path": "F:/xlang-validation/stb-resize2-mounted-diagnosis-20261203/linux.missing.log",
+      "bytes": 109,
+      "sha256": "789c1d2cbd0610c6598375f030cd69c61188117bf5ac5058889d0198e8a36656"
+    },
+    "invalid": {
+      "path": "F:/xlang-validation/stb-resize2-mounted-diagnosis-20261203/linux.invalid.log",
+      "bytes": 117,
+      "sha256": "399d7f9256e1ddeccc0b34c67d1b5e8ac15635be41aa6052f05df4dc0887cc2b"
+    },
+    "fullInputs": {
+      "path": "F:/xlang-validation/stb-resize2-mounted-diagnosis-20261203/linux.full.inputs.sha256",
+      "bytes": 5728,
+      "sha256": "6ef5a1ce3d50502ddcc24b74ed28c3737caf1b62ab3b5574b7c29f9df0667b04"
+    },
+    "bufferInputs": {
+      "path": "F:/xlang-validation/stb-resize2-mounted-diagnosis-20261203/linux.buffer.inputs.sha256",
+      "bytes": 3262,
+      "sha256": "23adfb4de09e4749ae7d3f31862dd5eee6947426e000232fc267476aaca31f7b"
+    },
+    "tools": {
+      "path": "F:/xlang-validation/stb-resize2-mounted-diagnosis-20261203/linux.tools.sha256",
+      "bytes": 186,
+      "sha256": "410ba380b35dc0a201a905646b47839c055acd90fc4f817dd6397126498e11c0"
+    },
+    "finalRuntimeFixture": {
+      "path": "F:/xlang-validation/stb-resize2-mounted-diagnosis-20261203/runtime-minimal.c",
+      "bytes": 164,
+      "sha256": "6b85c3c636524e10b0fb500661c3155f6fb8385a9a4d9778e7ef8085950b7cb0"
+    },
+    "finalRuntimeFocusedTest": {
+      "path": "F:/xlang-validation/stb-resize2-mounted-diagnosis-20261203/linux.minimal-runtime.log",
+      "bytes": 169,
+      "sha256": "b5b2956db6b0d0eb57ccaa666c6051a32255d0c8469b9cb33fdc0c189e06ef54"
+    },
+    "supersededAllModulesBufferGate": {
+      "path": "F:/xlang-validation/stb-resize2-mounted-diagnosis-20261203/linux.buffer.legacy-stop.log",
+      "bytes": 9253,
+      "sha256": "d235150264571eb9369f2aae43167406a21a02889607fd45bd9b6e21f80c55bc"
+    }
+  },
+  "wsl": {
+    "historicalTimeoutReproduced": false,
+    "historicalCauseIdentified": false,
+    "probeCases": 10,
+    "originalDefaultEnvRechecks": 2,
+    "matrix": {
+      "path": "F:/xlang-validation/stb-resize2-mounted-diagnosis-20261203/results.tsv",
+      "bytes": 199,
+      "sha256": "f4e631733e1d067ae02e1da72a3a3ae10f0d16f27eefd59b03ec3af1264f9817"
+    },
+    "defaultEnv": {
+      "path": "F:/xlang-validation/stb-resize2-mounted-diagnosis-20261203/default-env.log",
+      "bytes": 28,
+      "sha256": "f2e4011d0b7dc46f19cf7d6540cb20dae65324f169e35056553204150dde9d72"
+    },
+    "environment": {
+      "path": "F:/xlang-validation/stb-resize2-mounted-diagnosis-20261203/environment.txt",
+      "bytes": 488,
+      "sha256": "9fb1ed7a47aaff890189c3da5f9cd01c37e6972df08029d05a124456b507f6f5"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/stb-resize2-mounted-diagnosis-20261203/runtime.inputs.sha256",
+      "bytes": 580,
+      "sha256": "369260b0ac03215d2c38fb1fe00c88788abe9a808ba63beef1a67fab548cfa0c"
+    },
+    "goldenOutput": {
+      "path": "F:/xlang-validation/stb-resize2-mounted-diagnosis-20261203/mounted-xlang.stdout",
+      "bytes": 128,
+      "sha256": "115a43d2ff8440e8bf3c40717a64e46d0dde35d9dc5b35d66f9e2cddb2a6cb3a"
+    },
+    "probe": {
+      "path": "F:/xlang-validation/stb-resize2-mounted-diagnosis-20261203/probe.sh",
+      "bytes": 2480,
+      "sha256": "162a53df820155725bb230aa90cee8389a07ff9fe535281dfa522860d34a996f"
+    }
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/stb-resize2-mounted-diagnosis-20261203/site/extlibs/stb_image_resize2.html",
+    "bytes": 4876,
+    "sha256": "8378eede36d2b2e1ec08d0a090c7d165f35725d498ee8e15e84fe5b79df76282"
+  },
+  "externalPublishPerformed": false,
+  "publicApiAbiChanged": false,
+  "ideChanged": false,
+  "mainlineModified": false,
+  "remainingDecoderM3": true,
+  "recovery": {
+    "patch": {
+      "path": "dev\\extlibs\\stb_image_resize2\\buffer-gate-20261203\\package.patch",
+      "bytes": 11946,
+      "sha256": "4022a01472b95db9ffc5c8bd8c9f51df01bef672d11b923fbcf21849abdc5704"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/stb-resize2-mounted-diagnosis-20261203/stb-image-resize2-buffer-gate.zip",
+      "bytes": 106951,
+      "sha256": "73ef1598c90a024545aafa23e6ceacf6092987fbc96452e775fe737cd5bf3cdc"
+    },
+    "replayExact": true,
+    "archiveExact": true
+  }
+}

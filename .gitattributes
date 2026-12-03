@@ -312,6 +312,7 @@ release/examples/extlibs/md5_basic.expected.txt text eol=lf
 /dev/release-materials/provenance/git-slim-20261109/** -text -whitespace
 /tools/hooks/pre-push text eol=lf
 /dev/extlibs/stb_image_resize2/platform-layout-20261203/*.patch -text whitespace=cr-at-eol
+/dev/extlibs/stb_image_resize2/buffer-gate-20261203/*.patch -text whitespace=cr-at-eol
 /dev/extlibs/watch/dense-slots-20261203/*.patch -text whitespace=cr-at-eol
 /dev/extlibs/lru/inline-map-20261203/*.patch -text whitespace=cr-at-eol
 /dev/extlibs/consistent_hash/dual-growth-20261203/*.patch -text whitespace=cr-at-eol
