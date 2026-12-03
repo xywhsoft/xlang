@@ -1,0 +1,80 @@
+{
+  "status": "performance-pending",
+  "candidateVersion": "0.136",
+  "installedVersion": "0.110",
+  "installedServerSha256": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+  "candidateReportSha256": "fa5968149ededf8d04dfae8a41ed940e5509ba5b7c5cde07e6f2fad5e328892d",
+  "readiness": {
+    "path": "E:/codex-test-materials/xlang-lsp-0192-completion-catalog-recheck-20261203/release-readiness.json",
+    "sha256": "f3811ff1825a852cc89cfe5b77767632ed126b792480b82c527b4b609509a4e1"
+  },
+  "calibration": {
+    "path": "E:/codex-test-materials/xlang-lsp-0192-completion-catalog-recheck-20261203/windows-calibration-eight-pairs/qualification.json",
+    "sha256": "8e856567265c455ad06f0c32514a92c63fa01669daa289ff17c05b214556c4ad"
+  },
+  "raw": {
+    "path": "E:/codex-test-materials/xlang-lsp-0192-completion-catalog-recheck-20261203/windows-calibration-eight-pairs/benchmark/result.json",
+    "sha256": "e50e90cf459b0d90f4a75430a46d775b721b9376c46d6d825dc4fd113d1ed090"
+  },
+  "environment": {
+    "path": "E:/codex-test-materials/xlang-lsp-0192-completion-catalog-recheck-20261203/formal-timing-environment.json",
+    "sha256": "cfeffede0ca0fff713dffce24975340c9dbf1ec19652cdeea0bf7fb5b5dffc8f"
+  },
+  "pairsPerCase": 8,
+  "requests": 2880,
+  "cleanProcessExits": 192,
+  "minimumAvailableCommitGiB": 6.771800994873047,
+  "identicalResponsePairs": 1440,
+  "identicalAnalysisPairs": 1440,
+  "gatesTotal": 84,
+  "gatesOutsideTolerance": 30,
+  "outsideToleranceByMetric": {
+    "wireP50": 20,
+    "wireP95": 8,
+    "cpuP50": 2
+  },
+  "greatestRelativeDeviations": [
+    {
+      "name": "32-imported-literal/hot/wireP95",
+      "actual": 43.1269,
+      "limit": 30.394035000000002,
+      "passed": false,
+      "baseline": 43.1269,
+      "candidate": 28.9467
+    },
+    {
+      "name": "32-single-declaration/hot/wireP95",
+      "actual": 35.1707,
+      "limit": 26.826764999999998,
+      "passed": false,
+      "baseline": 35.1707,
+      "candidate": 25.5493
+    },
+    {
+      "name": "512-imported-trailing-comment/cold/wireP50",
+      "actual": 1793.3901,
+      "limit": 1496.7175650000001,
+      "passed": false,
+      "baseline": 1425.4453,
+      "candidate": 1793.3901,
+      "ratio": 1.05
+    },
+    {
+      "name": "512-single-trailing-comment/hot/wireP95",
+      "actual": 1103.024,
+      "limit": 954.26835,
+      "passed": false,
+      "baseline": 908.827,
+      "candidate": 1103.024
+    },
+    {
+      "name": "512-imported-trailing-comment/first/wireP50",
+      "actual": 775.3095,
+      "limit": 679.749105,
+      "passed": false,
+      "baseline": 647.3801,
+      "candidate": 775.3095,
+      "ratio": 1.05
+    }
+  ]
+}
