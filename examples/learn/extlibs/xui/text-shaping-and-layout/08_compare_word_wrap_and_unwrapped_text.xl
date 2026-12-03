@@ -1,0 +1,19 @@
+// 比较按词换行与不自动换行
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/text-shaping-and-layout/08_compare_word_wrap_and_unwrapped_text.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。使用同目录的字体夹具。
+// 预期逐行输出 2、true。
+// 练习 关闭自动换行，再查看行数与折行标记。
+
+import xui
+from "./fixture.xl" import TextStudy
+
+TextStudy.withFont(func(xui.Context ui, xui.Proxy proxy, xui.Font font)
+    auto word = xui.measureTextLayout(ui, font, "AA ")
+    auto layout = xui.createTextLayout(ui, font, "AA AA", c_float(word.fX + 1), 0, xui.XUI_TEXT_WRAP_WORD)
+    try
+        println(layout.getLineCount())
+        println(layout.getLine(0).iBreakType == xui.XUI_TEXT_BREAK_WRAP)
+    finally
+        layout.close()
+    end
+end)

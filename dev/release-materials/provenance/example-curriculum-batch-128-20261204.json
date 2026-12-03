@@ -1,0 +1,93 @@
+{
+  "schema": "xlang-curriculum-acceptance-summary-1",
+  "originalSchema": 1,
+  "curriculum": "examples/learn",
+  "date": "2026-12-04",
+  "batch": 128,
+  "previousReceipt": "dev/release-materials/provenance/example-curriculum-batch-127-20261204.json",
+  "externalPublishPerformed": false,
+  "qualifiedLessonsRetainedFromPreviousReceipt": {
+    "win_x64": 1671,
+    "linux_x64": 1232
+  },
+  "newLessonsRetested": {
+    "win_x64": 17,
+    "linux_x64": 17
+  },
+  "newWindowsLessons": [],
+  "newPortableLessons": [
+    "extlibs/xui/text-shaping-and-layout/01_shape_a_short_string_and_read_its_metrics.xl",
+    "extlibs/xui/text-shaping-and-layout/02_inspect_utf8_ranges_in_a_shape.xl",
+    "extlibs/xui/text-shaping-and-layout/03_inspect_internal_carets_in_a_shaped_run.xl",
+    "extlibs/xui/text-shaping-and-layout/04_keep_a_combining_mark_in_its_cluster.xl",
+    "extlibs/xui/text-shaping-and-layout/05_keep_shape_geometry_in_an_independent_handle.xl",
+    "extlibs/xui/text-shaping-and-layout/06_read_byte_offsets_of_two_explicit_lines.xl",
+    "extlibs/xui/text-shaping-and-layout/07_wrap_letters_using_a_measured_width.xl",
+    "extlibs/xui/text-shaping-and-layout/08_compare_word_wrap_and_unwrapped_text.xl",
+    "extlibs/xui/text-shaping-and-layout/09_reset_an_existing_layout_with_new_text.xl",
+    "extlibs/xui/text-shaping-and-layout/10_measure_the_added_distance_between_two_lines.xl",
+    "extlibs/xui/text-shaping-and-layout/11_detect_truncation_from_a_height_limit.xl",
+    "extlibs/xui/text-shaping-and-layout/12_measure_text_without_keeping_a_layout.xl",
+    "extlibs/xui/text-shaping-and-layout/13_draw_a_measured_layout_onto_a_surface.xl",
+    "extlibs/xui/text-shaping-and-layout/14_move_the_same_layout_to_a_different_draw_origin.xl",
+    "extlibs/xui/text-shaping-and-layout/15_select_across_two_rich_text_runs.xl",
+    "extlibs/xui/text-shaping-and-layout/16_export_only_the_bold_run_as_a_fragment.xl",
+    "extlibs/xui/text-shaping-and-layout/17_render_a_document_view_after_adding_text_runs.xl"
+  ],
+  "newLinuxLessons": [],
+  "linuxRegressionLessons": [],
+  "runnerSourceSha256": "10fe8d5f61c0d8cbe2c45b47d241e865b73b94ca3014577b33c8d61970baec39",
+  "inventorySourceSha256": "93c7db6313929a9fdd48b4c90df998006932a8935e54950db61942d7f7dfa137",
+  "exerciseResults": {
+    "win_x64": {
+      "exercises": 17,
+      "check": {
+        "passed": 17,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 17,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 17,
+        "failed": 0
+      }
+    },
+    "linux_x64": {
+      "exercises": 17,
+      "check": {
+        "passed": 17,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 17,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 17,
+        "failed": 0
+      }
+    }
+  },
+  "sourceCount": 1878,
+  "platformTotals": {
+    "win_x64": {
+      "checkAndJit": 1679,
+      "aot": 1685,
+      "independentCHosts": 3
+    },
+    "linux_x64": {
+      "checkAndJit": 1240,
+      "aot": 1246,
+      "independentCHosts": 3
+    }
+  },
+  "originalReport": {
+    "path": "dev/release-materials/provenance/example-curriculum-batch-128-20261204.json",
+    "gitBlob": "d0df188ebd830c651a7622d71579ddfa144060ca",
+    "bytes": 1637849,
+    "sha256": "ee36aac664b7b5b9fd6013bfe0396a73df396d421e22417643bd930aca68ccce",
+    "materialsIndex": "dev/release-materials/curriculum-acceptance-materials-126-135-index.json"
+  }
+}

@@ -1,0 +1,21 @@
+// 读取塑形结果中的连字内部光标
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/text-shaping-and-layout/03_inspect_internal_carets_in_a_shaped_run.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。使用同目录的字体夹具。
+// 预期逐行输出 2、1、2。
+// 练习 把 ffi 换成两个独立的 A，检查内部光标记录的数量。
+
+import xui
+from "./fixture.xl" import TextStudy
+
+TextStudy.withFont(func(xui.Context ui, xui.Proxy proxy, xui.Font font)
+    auto shape = ui.shapeText(font, "ffi")
+    try
+        // 这个序列记录簇内部的光标位置。
+        println(shape.caretCount)
+        for caret in shape.carets()
+            println(caret.iTextOffset)
+        end
+    finally
+        shape.close()
+    end
+end)

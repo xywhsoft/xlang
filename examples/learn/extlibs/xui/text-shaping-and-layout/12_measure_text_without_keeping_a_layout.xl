@@ -1,0 +1,14 @@
+// 直接测量文字而不持有布局对象
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/text-shaping-and-layout/12_measure_text_without_keeping_a_layout.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。使用同目录的字体夹具。
+// 预期逐行输出 true true。
+// 练习 把长文本改为一个 A，比较宽度及行高是否变化。
+
+import xui
+from "./fixture.xl" import TextStudy
+
+TextStudy.withFont(func(xui.Context ui, xui.Proxy proxy, xui.Font font)
+    auto one = xui.measureTextLayout(ui, font, "A")
+    auto text = xui.measureTextLayout(ui, font, "AAAA")
+    println(text.fX > one.fX, text.fY == one.fY)
+end)

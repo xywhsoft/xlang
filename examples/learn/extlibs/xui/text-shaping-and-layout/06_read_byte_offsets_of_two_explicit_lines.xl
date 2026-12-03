@@ -1,0 +1,21 @@
+// 读取两行排版结果的字节范围
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/text-shaping-and-layout/06_read_byte_offsets_of_two_explicit_lines.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。使用同目录的字体夹具。
+// 预期逐行输出 2、0 1、2 3。
+// 练习 把第一行扩为 AV，观察第二行的起始字节。
+
+import xui
+from "./fixture.xl" import TextStudy
+
+TextStudy.withFont(func(xui.Context ui, xui.Proxy proxy, xui.Font font)
+    auto layout = xui.createTextLayout(ui, font, "A\nλA")
+    try
+        println(layout.getLineCount())
+        for index in range(int(layout.getLineCount()))
+            auto line = layout.getLine(c_int(index))
+            println(line.iTextOffset, line.iTextSize)
+        end
+    finally
+        layout.close()
+    end
+end)

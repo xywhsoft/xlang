@@ -1,0 +1,32 @@
+import xge
+import xui
+from "./fixture.xl" import TextBody, TextStudy
+
+export class TextFrame
+    static func draw(TextBody body)
+        xge.init(128, 64, "Text on a surface", c_int(xge.XGE_INIT_OFFSCREEN))
+        try
+            xge.run(func() as c_int
+                assert xge.begin() == xge.XGE_OK
+                try
+                    TextStudy.withFont(body)
+                finally
+                    assert xge.nativeEnd() == xge.XGE_OK
+                end
+                return c_int(1)
+            end)
+        finally
+            xge.setFrameCallback(null)
+            xge.unit()
+        end
+    end
+
+    static func pixelHex(xui.Proxy proxy, xui.Surface surface) as string
+        assert xge.flush() == xge.XGE_OK
+        auto size = proxy.surfaceDesc(surface)
+        auto pixels = Buffer()
+        assert pixels.resize(int(size.iWidth) * int(size.iHeight) * 4)
+        proxy.readSurfaceRGBA(surface, pixels)
+        return pixels.hex()
+    end
+end

@@ -1,0 +1,36 @@
+// 加入文本区间后重新绘制文档视图
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/text-shaping-and-layout/17_render_a_document_view_after_adding_text_runs.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）及离屏图形后端。使用同目录的字体夹具。
+// 预期逐行输出 true。
+// 练习 保持文档为空，检查连续两次绘制的像素。
+
+import xui
+from "./fixture.xl" import TextStudy
+import xge
+from "./graphics_fixture.xl" import TextFrame
+
+TextFrame.draw(func(xui.Context ui, xui.Proxy proxy, xui.Font font)
+    auto document = xui.createDocument()
+    try
+        auto view = TextStudy.selectionView(ui, document)
+        auto surface = proxy.createSurfaceRGBA(128, 64, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+        try
+            proxy.clearSurface(surface, c_uint(0xFFFFFFFF))
+            ui.render(surface)
+            string before = TextFrame.pixelHex(proxy, surface)
+
+            bool addText = true
+            if addText then
+                TextStudy.addSpans(document, "fi", true)
+                assert ui.update(0) == xui.XUI_OK
+            end
+            proxy.clearSurface(surface, c_uint(0xFFFFFFFF))
+            ui.render(surface)
+            println(TextFrame.pixelHex(proxy, surface) != before)
+        finally
+            surface.close()
+        end
+    finally
+        document.close()
+    end
+end)

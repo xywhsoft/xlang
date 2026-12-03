@@ -1,0 +1,22 @@
+// 测量增加行距后第二行的位置变化
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/text-shaping-and-layout/10_measure_the_added_distance_between_two_lines.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。使用同目录的字体夹具。
+// 预期逐行输出 6。
+// 练习 把附加行距加到 10，再观察第二行位置相差多少。
+
+import xui
+from "./fixture.xl" import TextStudy
+
+TextStudy.withFont(func(xui.Context ui, xui.Proxy proxy, xui.Font font)
+    auto word = xui.measureTextLayout(ui, font, "A")
+    c_float width = c_float(word.fX * 1.5)
+    auto layout = xui.createTextLayout(ui, font, "AA", width, 0, xui.XUI_TEXT_WRAP_CHAR)
+    try
+        auto baseline = layout.getLine(1)
+        layout.reset(font, "AA", width, 0, xui.XUI_TEXT_WRAP_CHAR, lineGap=c_float(6))
+        auto spaced = layout.getLine(1)
+        println(int(spaced.fY - baseline.fY + 0.5))
+    finally
+        layout.close()
+    end
+end)

@@ -1,0 +1,23 @@
+// 关闭原句柄后从共享句柄读取塑形结果
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/text-shaping-and-layout/05_keep_shape_geometry_in_an_independent_handle.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。使用同目录的字体夹具。
+// 预期逐行输出 2 2。
+// 练习 先塑形一个 A，观察共享句柄报告的字节数和簇数。
+
+import xui
+from "./fixture.xl" import TextStudy
+
+TextStudy.withFont(func(xui.Context ui, xui.Proxy proxy, xui.Font font)
+    auto shape = ui.shapeText(font, "AV")
+    try
+        auto retained = shape.share()
+        try
+            shape.close()
+            println(retained.textSize, retained.clusterCount)
+        finally
+            retained.close()
+        end
+    finally
+        shape.close()
+    end
+end)

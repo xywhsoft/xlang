@@ -1,0 +1,30 @@
+// 在文档视图中跨两个样式区间建立选区
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/text-shaping-and-layout/15_select_across_two_rich_text_runs.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。使用同目录的字体夹具。
+// 预期逐行输出 AV fi。
+// 练习 从第一个区间的第二个字母开始，重新读取选中文本。
+
+import xui
+from "./fixture.xl" import TextStudy
+
+TextStudy.withFont(func(xui.Context ui, xui.Proxy proxy, xui.Font font)
+    auto document = xui.createDocument()
+    try
+        TextStudy.addSpans(document, "fi", true)
+        auto view = TextStudy.selectionView(ui, document)
+        auto left = view.find("AV", 0, 1)
+        auto right = view.find("fi", 0, 1)
+        xui.DocumentRange selected
+        selected.tAnchor = left.tAnchor
+        selected.tCaret = right.tCaret
+        view.setSelection(selected)
+        auto snapshot = document.snapshot()
+        try
+            println(snapshot.range(view.selection()))
+        finally
+            snapshot.close()
+        end
+    finally
+        document.close()
+    end
+end)

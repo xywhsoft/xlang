@@ -1,0 +1,18 @@
+// 塑形一段短文字并读取尺寸
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/text-shaping-and-layout/01_shape_a_short_string_and_read_its_metrics.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。使用同目录的字体夹具。
+// 预期逐行输出 2、true true。
+// 练习 删去一个 A，观察来源字节数和尺寸是否有效。
+
+import xui
+from "./fixture.xl" import TextStudy
+
+TextStudy.withFont(func(xui.Context ui, xui.Proxy proxy, xui.Font font)
+    auto shape = ui.shapeText(font, "AA")
+    try
+        println(shape.textSize)
+        println(shape.width > 0, shape.lineHeight > 0)
+    finally
+        shape.close()
+    end
+end)

@@ -1,0 +1,20 @@
+// 比较组合附标所在的塑形簇
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/text-shaping-and-layout/04_keep_a_combining_mark_in_its_cluster.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。使用同目录的字体夹具。
+// 预期逐行输出 0 3、3 4。
+// 练习 去掉 a 上面的附标，核对两个簇的字节边界。
+
+import xui
+from "./fixture.xl" import TextStudy
+
+TextStudy.withFont(func(xui.Context ui, xui.Proxy proxy, xui.Font font)
+    // 字符串开头依次是 U+0061 和 U+0301。
+    auto shape = ui.shapeText(font, "áA")
+    try
+        for cluster in shape.clusters()
+            println(cluster.iTextStart, cluster.iTextEnd)
+        end
+    finally
+        shape.close()
+    end
+end)

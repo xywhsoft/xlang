@@ -1,0 +1,19 @@
+// 用新文字重置已有的布局
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/text-shaping-and-layout/09_reset_an_existing_layout_with_new_text.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。使用同目录的字体夹具。
+// 预期逐行输出 AV、2。
+// 练习 把重置后的文字改为单行 AA，再查行数。
+
+import xui
+from "./fixture.xl" import TextStudy
+
+TextStudy.withFont(func(xui.Context ui, xui.Proxy proxy, xui.Font font)
+    auto layout = xui.createTextLayout(ui, font, "AV")
+    try
+        println(layout.getText())
+        layout.reset(font, "A\nV")
+        println(layout.getLineCount())
+    finally
+        layout.close()
+    end
+end)

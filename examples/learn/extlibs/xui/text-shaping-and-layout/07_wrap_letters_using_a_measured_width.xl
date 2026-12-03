@@ -1,0 +1,20 @@
+// 根据测量宽度逐字换行
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/text-shaping-and-layout/07_wrap_letters_using_a_measured_width.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。使用同目录的字体夹具。
+// 预期逐行输出 4、true。
+// 练习 把列宽放大到约两个 A，再计算行数。
+
+import xui
+from "./fixture.xl" import TextStudy
+
+TextStudy.withFont(func(xui.Context ui, xui.Proxy proxy, xui.Font font)
+    auto unit = xui.measureTextLayout(ui, font, "A")
+    c_float limit = c_float(unit.fX * 1.5)
+    auto layout = xui.createTextLayout(ui, font, "AAAA", limit, 0, xui.XUI_TEXT_WRAP_CHAR)
+    try
+        println(layout.getLineCount())
+        println(layout.getLine(0).iBreakType == xui.XUI_TEXT_BREAK_WRAP)
+    finally
+        layout.close()
+    end
+end)

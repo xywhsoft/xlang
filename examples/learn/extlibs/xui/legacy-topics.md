@@ -255,6 +255,14 @@
 
 原版窗口示范需要启用 WebView2 的 Windows XUI 构建和匹配的运行时。三个公式示范还要求 `XUI_DOCUMENT_WEB_ASSETS` 指向对应构建附带的 `xui/resources/document_web`，其中包含本地渲染资产。当前默认发布包上的原版验收范围为语法检查。 [默认包的浏览器能力实测](document-objects/README.md#浏览器能力探测)
 
+## 文字塑形、换行与富文本
+
+| 原版脚本 | 逐课入口 | 原版重点 |
+| --- | --- | --- |
+| `context_text_shape.xl` | [读取塑形尺寸](text-shaping-and-layout/01_shape_a_short_string_and_read_its_metrics.xl)、[读取 UTF-8 簇范围](text-shaping-and-layout/02_inspect_utf8_ranges_in_a_shape.xl)、[读出连字内部光标](text-shaping-and-layout/03_inspect_internal_carets_in_a_shaped_run.xl) | 原版用系统字体塑形并输出字节范围。 |
+| `text_layout.xl` | [读取每行的字节范围](text-shaping-and-layout/06_read_byte_offsets_of_two_explicit_lines.xl)、[比较按词换行](text-shaping-and-layout/08_compare_word_wrap_and_unwrapped_text.xl)、[观察高度截断](text-shaping-and-layout/11_detect_truncation_from_a_height_limit.xl)、[将排版结果画到离屏表面](text-shaping-and-layout/13_draw_a_measured_layout_onto_a_surface.xl) | 原版在窗口中同时显示绘制结果和排版记录。 |
+| `richtext.xl` | [跨两个样式区间建立选区](text-shaping-and-layout/15_select_across_two_rich_text_runs.xl)、[导出选中的粗体片段](text-shaping-and-layout/16_export_only_the_bold_run_as_a_fragment.xl)、[重新绘制文档视图](text-shaping-and-layout/17_render_a_document_view_after_adding_text_runs.xl) | 原版用 DocumentView 显示文本并提供交互选择。 |
+
 ## 上下文、控件树与资源归属
 
 | 原版脚本 | 逐课入口 | 原版重点 |

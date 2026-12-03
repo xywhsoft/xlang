@@ -1,0 +1,67 @@
+import xui
+
+export typedef TextBody = func(xui.Context, xui.Proxy, xui.Font)
+
+export class TextStudy
+    static func withFont(TextBody body)
+        auto proxy = xui.createProxy()
+        try
+            auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+            try
+                string filename = "font_fixture.ttf"
+                if not file.exists(filename) then
+                    filename = "examples/learn/extlibs/xui/text-shaping-and-layout/font_fixture.ttf"
+                end
+                auto font = proxy.loadFont(path.abs(filename), c_float(16), c_uint(xui.XUI_FONT_FORMAT_TTF))
+                try
+                    ui.setDefaultFont(font)
+                    body(ui, proxy, font)
+                finally
+                    font.close()
+                end
+            finally
+                ui.close()
+            end
+        finally
+            proxy.close()
+        end
+    end
+
+    static func rect(c_int x, c_int y, c_int width, c_int height) as xui.Rect
+        xui.Rect bounds
+        bounds.fX = x
+        bounds.fY = y
+        bounds.fW = width
+        bounds.fH = height
+        return bounds
+    end
+
+    static func addSpans(xui.Document document, string markedText, bool bold)
+        auto change = document.beginTransaction()
+        try
+            auto paragraph = change.insertNode(xui.XUI_DOCUMENT_ROOT, xui.XUI_DOCUMENT_APPEND,
+                c_uint(xui.XUI_DOC_PARAGRAPH))
+            change.insertNode(paragraph, xui.XUI_DOCUMENT_APPEND, c_uint(xui.XUI_DOC_TEXT), text="AV ")
+            xui.DocumentNodeAttributes style
+            style.iMarks = c_uint(0)
+            if bold then
+                style.iMarks = c_uint(xui.XUI_DOC_BOLD)
+            end
+            change.insertNodeWithAttributes(paragraph, xui.XUI_DOCUMENT_APPEND, style, "", "",
+                c_uint(xui.XUI_DOC_TEXT), text=markedText)
+            auto applied = change.commit()
+            applied.close()
+        finally
+            change.close()
+        end
+    end
+
+    static func selectionView(xui.Context ui, xui.Document document) as xui.DocumentView
+        auto view = xui.createDocumentView(ui, document)
+        ui.setViewportSize(128, 64)
+        assert view.setRect(TextStudy.rect(0, 0, 128, 64)) == xui.XUI_OK
+        assert ui.setRootWidget(view) == xui.XUI_OK
+        assert ui.update(0) == xui.XUI_OK
+        return view
+    end
+end

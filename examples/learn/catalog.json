@@ -9859,6 +9859,267 @@
         ]
       },
       {
+        "path": "extlibs/xui/text-shaping-and-layout/01_shape_a_short_string_and_read_its_metrics.xl",
+        "title": "塑形一段短文字并读取尺寸",
+        "stdout": "2\ntrue true\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "font_fixture.ttf"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/text-shaping-and-layout/02_inspect_utf8_ranges_in_a_shape.xl",
+        "title": "读取每个塑形簇的 UTF-8 字节范围",
+        "stdout": "0 1\n1 4\n4 5\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "font_fixture.ttf"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/text-shaping-and-layout/03_inspect_internal_carets_in_a_shaped_run.xl",
+        "title": "读取塑形结果中的连字内部光标",
+        "stdout": "2\n1\n2\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "font_fixture.ttf"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/text-shaping-and-layout/04_keep_a_combining_mark_in_its_cluster.xl",
+        "title": "比较组合附标所在的塑形簇",
+        "stdout": "0 3\n3 4\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "font_fixture.ttf"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/text-shaping-and-layout/05_keep_shape_geometry_in_an_independent_handle.xl",
+        "title": "关闭原句柄后从共享句柄读取塑形结果",
+        "stdout": "2 2\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "font_fixture.ttf"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/text-shaping-and-layout/06_read_byte_offsets_of_two_explicit_lines.xl",
+        "title": "读取两行排版结果的字节范围",
+        "stdout": "2\n0 1\n2 3\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "font_fixture.ttf"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/text-shaping-and-layout/07_wrap_letters_using_a_measured_width.xl",
+        "title": "根据测量宽度逐字换行",
+        "stdout": "4\ntrue\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "font_fixture.ttf"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/text-shaping-and-layout/08_compare_word_wrap_and_unwrapped_text.xl",
+        "title": "比较按词换行与不自动换行",
+        "stdout": "2\ntrue\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "font_fixture.ttf"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/text-shaping-and-layout/09_reset_an_existing_layout_with_new_text.xl",
+        "title": "用新文字重置已有的布局",
+        "stdout": "AV\n2\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "font_fixture.ttf"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/text-shaping-and-layout/10_measure_the_added_distance_between_two_lines.xl",
+        "title": "测量增加行距后第二行的位置变化",
+        "stdout": "6\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "font_fixture.ttf"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/text-shaping-and-layout/11_detect_truncation_from_a_height_limit.xl",
+        "title": "观察高度限制是否截断排版",
+        "stdout": "1 true\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "font_fixture.ttf"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/text-shaping-and-layout/12_measure_text_without_keeping_a_layout.xl",
+        "title": "直接测量文字而不持有布局对象",
+        "stdout": "true true\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "font_fixture.ttf"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/text-shaping-and-layout/13_draw_a_measured_layout_onto_a_surface.xl",
+        "title": "把排版结果绘制到离屏表面",
+        "stdout": "true\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "font_fixture.ttf",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen",
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/text-shaping-and-layout/14_move_the_same_layout_to_a_different_draw_origin.xl",
+        "title": "移动布局的绘制起点并定位像素变化",
+        "stdout": "true false\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "font_fixture.ttf",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen",
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/text-shaping-and-layout/15_select_across_two_rich_text_runs.xl",
+        "title": "在文档视图中跨两个样式区间建立选区",
+        "stdout": "AV fi\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "font_fixture.ttf"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/text-shaping-and-layout/16_export_only_the_bold_run_as_a_fragment.xl",
+        "title": "只把选中的粗体区间导出为片段",
+        "stdout": "true false\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "font_fixture.ttf"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/text-shaping-and-layout/17_render_a_document_view_after_adding_text_runs.xl",
+        "title": "加入文本区间后重新绘制文档视图",
+        "stdout": "true\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "font_fixture.ttf",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen",
+        "stderr": ""
+      },
+      {
         "path": "extlibs/xui/context-and-ownership/01_assign_a_root_to_an_empty_context.xl",
         "title": "给空的 Context 指定根控件",
         "stdout": "true\ntrue\n",

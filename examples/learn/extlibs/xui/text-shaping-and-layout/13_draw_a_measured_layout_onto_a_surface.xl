@@ -1,0 +1,30 @@
+// 把排版结果绘制到离屏表面
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/text-shaping-and-layout/13_draw_a_measured_layout_onto_a_surface.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）及离屏图形后端。使用同目录的字体夹具。
+// 预期逐行输出 true。
+// 练习 跳过 draw 调用，再比较表面的前后像素。
+
+import xui
+from "./fixture.xl" import TextStudy
+import xge
+from "./graphics_fixture.xl" import TextFrame
+
+TextFrame.draw(func(xui.Context ui, xui.Proxy proxy, xui.Font font)
+    auto layout = xui.createTextLayout(ui, font, "AV")
+    try
+        auto surface = proxy.createSurfaceRGBA(128, 64, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+        try
+            proxy.clearSurface(surface, c_uint(0xFFFFFFFF))
+            string before = TextFrame.pixelHex(proxy, surface)
+            bool drawText = true
+            if drawText then
+                layout.draw(surface, TextStudy.rect(8, 8, 80, 40), c_uint(0x284C78FF))
+            end
+            println(TextFrame.pixelHex(proxy, surface) != before)
+        finally
+            surface.close()
+        end
+    finally
+        layout.close()
+    end
+end)

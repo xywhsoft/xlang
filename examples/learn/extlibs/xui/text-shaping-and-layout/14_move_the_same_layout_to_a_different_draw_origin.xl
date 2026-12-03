@@ -1,0 +1,38 @@
+// 移动布局的绘制起点并定位像素变化
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/text-shaping-and-layout/14_move_the_same_layout_to_a_different_draw_origin.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）及离屏图形后端。使用同目录的字体夹具。
+// 预期逐行输出 true false。
+// 练习 把起点移到右半区，核对左右半区的变化。
+
+import xui
+from "./fixture.xl" import TextStudy
+import xge
+from "./graphics_fixture.xl" import TextFrame
+
+TextFrame.draw(func(xui.Context ui, xui.Proxy proxy, xui.Font font)
+    auto layout = xui.createTextLayout(ui, font, "AV")
+    try
+        auto surface = proxy.createSurfaceRGBA(128, 64, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+        try
+            proxy.clearSurface(surface, c_uint(0xFFFFFFFF))
+            string before = TextFrame.pixelHex(proxy, surface)
+            int left = 8
+            layout.draw(surface, TextStudy.rect(c_int(left), 8, 48, 40), c_uint(0x284C78FF))
+            string after = TextFrame.pixelHex(proxy, surface)
+            bool leftChanged = false
+            bool rightChanged = false
+            for y in range(64)
+                // 每行 128 像素，每个 RGBA 像素占八个十六进制字符。
+                int start = y * 128 * 8
+                int half = 64 * 8
+                leftChanged = leftChanged or string.slice(before, start, half) != string.slice(after, start, half)
+                rightChanged = rightChanged or string.slice(before, start + half, half) != string.slice(after, start + half, half)
+            end
+            println(leftChanged, rightChanged)
+        finally
+            surface.close()
+        end
+    finally
+        layout.close()
+    end
+end)

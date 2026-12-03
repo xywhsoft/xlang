@@ -1,0 +1,19 @@
+// 读取每个塑形簇的 UTF-8 字节范围
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/text-shaping-and-layout/02_inspect_utf8_ranges_in_a_shape.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。使用同目录的字体夹具。
+// 预期逐行输出 0 1、1 4、4 5。
+// 练习 把中间字符换成 λ，比较后两个字节区间。
+
+import xui
+from "./fixture.xl" import TextStudy
+
+TextStudy.withFont(func(xui.Context ui, xui.Proxy proxy, xui.Font font)
+    auto shape = ui.shapeText(font, "A文A")
+    try
+        for cluster in shape.clusters()
+            println(cluster.iTextStart, cluster.iTextEnd)
+        end
+    finally
+        shape.close()
+    end
+end)

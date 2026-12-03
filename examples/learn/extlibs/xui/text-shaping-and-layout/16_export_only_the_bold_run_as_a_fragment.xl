@@ -1,0 +1,31 @@
+// 只把选中的粗体区间导出为片段
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/text-shaping-and-layout/16_export_only_the_bold_run_as_a_fragment.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。使用同目录的字体夹具。
+// 预期逐行输出 true false。
+// 练习 去掉该区间的粗体标记，观察导出的 HTML 是否仍有 strong 元素。
+
+import xui
+from "./fixture.xl" import TextStudy
+
+TextStudy.withFont(func(xui.Context ui, xui.Proxy proxy, xui.Font font)
+    auto document = xui.createDocument()
+    try
+        TextStudy.addSpans(document, "fi", true)
+        auto view = TextStudy.selectionView(ui, document)
+        auto selected = view.find("fi", 0, 1)
+        auto snapshot = document.snapshot()
+        try
+            auto fragment = snapshot.fragmentCreateRange(selected)
+            try
+                string html = fragment.exportHtml()
+                println(string.contains(html, "<strong>fi</strong>"), string.contains(html, "AV"))
+            finally
+                fragment.close()
+            end
+        finally
+            snapshot.close()
+        end
+    finally
+        document.close()
+    end
+end)

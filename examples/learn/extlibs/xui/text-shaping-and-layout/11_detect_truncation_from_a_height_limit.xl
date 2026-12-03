@@ -1,0 +1,24 @@
+// 观察高度限制是否截断排版
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/text-shaping-and-layout/11_detect_truncation_from_a_height_limit.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。使用同目录的字体夹具。
+// 预期逐行输出 1 true。
+// 练习 取消高度上限，再核对已保留的行数。
+
+import xui
+from "./fixture.xl" import TextStudy
+
+TextStudy.withFont(func(xui.Context ui, xui.Proxy proxy, xui.Font font)
+    auto first = xui.measureTextLayout(ui, font, "A")
+    bool limitToOne = true
+    c_float available = 0
+    if limitToOne then
+        available = c_float(first.fY + 1)
+    end
+    auto layout = xui.createTextLayout(ui, font, "A\nA\nA", 0, available)
+    try
+        auto size, lines, truncated = layout.getState()
+        println(lines, truncated != 0)
+    finally
+        layout.close()
+    end
+end)
