@@ -1,0 +1,176 @@
+{
+  "status": "performance-pending",
+  "developmentCommit": "44bac215f",
+  "version": "0.136",
+  "candidateReport": {
+    "path": "E:/codex-test-materials/xlang-lsp-0193-retain-ir-input-through-trivia-20261203/candidate-report.json",
+    "sha256": "9127bdbdff98223c16c463b4cabac7c6f4abde087d527bbf926828bb016e125b"
+  },
+  "verification": {
+    "win_x64": {
+      "serverSha256": "519c0abcc7acfc302d92af922e21641f3fa6aa8a1d7a329b2aa49ba8b8c28033",
+      "GUI": {
+        "path": "E:/codex-test-materials/xlang-lsp-0193-retain-ir-input-through-trivia-20261203/windows-gui/result.json",
+        "sha256": "b682ffae272d97cba435764c55f43d2c7af880d88fecc0ae8af4bd7b3d6936a3"
+      },
+      "protocol": {
+        "path": "E:/codex-test-materials/xlang-lsp-0193-retain-ir-input-through-trivia-20261203/windows-protocol/result.json",
+        "sha256": "c704a482de1a57eaceb67c8567dd109a4305e98d4dedd2692ae83f6bfa2da2d6"
+      },
+      "workspace": {
+        "path": "E:/codex-test-materials/xlang-lsp-0193-retain-ir-input-through-trivia-20261203/windows-workspace/result.json",
+        "sha256": "cc050cbf732174fe8299403dc15a126de70dd6d449d37b0d99dd5cbfc3a84f17"
+      },
+      "functional": {
+        "path": "E:/codex-test-materials/xlang-lsp-0193-retain-ir-input-through-trivia-20261203/windows-functional/qualification.json",
+        "sha256": "f1dac89201526c030bca53cf626c16723aa8ee919858a82f7ebc1e1396a5abea"
+      }
+    },
+    "linux_x64": {
+      "serverSha256": "2e11b9b5ab474522159109e2f61e4b8c2f2193c4d0ebdf7a6207511dfc229485",
+      "protocol": {
+        "path": "E:/codex-test-materials/xlang-lsp-0193-retain-ir-input-through-trivia-20261203/linux-full-protocol-v2/result.json",
+        "sha256": "14db6ec6f7a853288adb77a0eafaa649cd097aa26992d17f53e8228b5596d0e2"
+      },
+      "workspace": {
+        "path": "E:/codex-test-materials/xlang-lsp-0193-retain-ir-input-through-trivia-20261203/linux-workspace-result.json",
+        "sha256": "6bbc7f0fd9519ee25684e729abdcbefabb8bca196145cc0f92b3c16369fb328a"
+      }
+    }
+  },
+  "readiness": {
+    "path": "E:/codex-test-materials/xlang-lsp-0193-retain-ir-input-through-trivia-20261203/release-readiness.json",
+    "sha256": "236183b720b97d545807f893371a224b9eb26e0a91e17070979bf23c0065ffcf"
+  },
+  "windowsTiming": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0193-retain-ir-input-through-trivia-20261203\\windows-performance-comparison\\qualification.json",
+    "sha256": "de026e9cf7d7b130eb8b1472005a01cb82280899cb203a9c3998649a94aa3eab",
+    "status": "gates-failed",
+    "performanceMatrixPassed": false,
+    "caseCount": 12,
+    "queries": 1440,
+    "processes": 96,
+    "gateCount": 96,
+    "failedGates": [
+      "32-single-literal/cold/wireP50",
+      "32-single-trailing-comment/cold/wireP50",
+      "512-single-declaration/first/wireP50",
+      "512-imported-literal/cold/wireP50",
+      "512-imported-declaration/cold/wireP50"
+    ],
+    "minimumAvailableCommitGiB": 5.848056793212891,
+    "pairHeadroomWaitSeconds": 180,
+    "pairHeadroomReadings": 48,
+    "cpuAffinity": {
+      "serverMask": 960,
+      "clientMask": 3072,
+      "systemMask": 4095
+    },
+    "pairs": 4
+  },
+  "windowsCalibration": {
+    "status": "missing"
+  },
+  "releaseWasPreserved": true,
+  "hostLoad": {
+    "path": "E:/codex-test-materials/xlang-lsp-0193-retain-ir-input-through-trivia-20261203/comparison-host-load.json",
+    "sha256": "e5fc5131fd27a9af68ff633fa7a1c3d34943e44522562ccb36c85b09debc8c71"
+  },
+  "windowsTimingDetails": {
+    "raw": {
+      "path": "E:/codex-test-materials/xlang-lsp-0193-retain-ir-input-through-trivia-20261203/windows-performance-comparison/benchmark/result.json",
+      "sha256": "da70d20915b87e7c55294a8965582d4dd96bd890c5b04a33b4479d31e61c0a68"
+    },
+    "requestCount": 1440,
+    "cleanProcessExits": 96,
+    "passes": 91,
+    "gates": 96,
+    "failed": [
+      {
+        "name": "32-single-literal/cold/wireP50",
+        "actual": 110.9015,
+        "limit": 103.85508,
+        "passed": false,
+        "baseline": 98.9096,
+        "ratio": 1.05
+      },
+      {
+        "name": "32-single-trailing-comment/cold/wireP50",
+        "actual": 138.2647,
+        "limit": 125.66337,
+        "passed": false,
+        "baseline": 119.6794,
+        "ratio": 1.05
+      },
+      {
+        "name": "512-single-declaration/first/wireP50",
+        "actual": 772.7807,
+        "limit": 641.17704,
+        "passed": false,
+        "baseline": 610.6448,
+        "ratio": 1.05
+      },
+      {
+        "name": "512-imported-literal/cold/wireP50",
+        "actual": 1797.8016,
+        "limit": 1657.898655,
+        "passed": false,
+        "baseline": 1578.9511,
+        "ratio": 1.05
+      },
+      {
+        "name": "512-imported-declaration/cold/wireP50",
+        "actual": 1679.5697,
+        "limit": 1503.2990700000003,
+        "passed": false,
+        "baseline": 1431.7134,
+        "ratio": 1.05
+      }
+    ],
+    "minimumRunCommitGiB": 5.848056793212891,
+    "imported512TrailingCommentMs": {
+      "baseline": {
+        "p50": 1324.2004,
+        "p95": 1694.2545
+      },
+      "candidate": {
+        "p50": 243.8742,
+        "p95": 422.7994
+      }
+    },
+    "pairedWireChangesMs": {
+      "32-single-literal/cold": [
+        33.6661,
+        7.9517,
+        -5.335,
+        -206.6822
+      ],
+      "32-single-trailing-comment/cold": [
+        -55.2815,
+        -7.5376,
+        33.405,
+        -15.5395
+      ],
+      "512-single-declaration/first": [
+        -103.9917,
+        312.9968,
+        126.756,
+        -113.4492
+      ],
+      "512-imported-literal/cold": [
+        410.9531,
+        24.5758,
+        348.5784,
+        52.0977
+      ],
+      "512-imported-declaration/cold": [
+        2.8509,
+        32.4701,
+        -924.4454,
+        951.9826
+      ]
+    },
+    "qualificationFocus": "512-imported-literal cold is the only failed gate with a slower candidate in all four paired process runs.",
+    "historicalRepeatability": "The preceding 0.110 identical-image run missed 30 of 84 tolerance checks. This cross-version result cannot establish a repeatable release timing baseline."
+  }
+}
