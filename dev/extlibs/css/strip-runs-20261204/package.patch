@@ -1,0 +1,318 @@
+diff --git a/css_native.c b/css_native.c
+--- a/css_native.c
++++ b/css_native.c
+@@ -665,0 +666 @@ char* xcss_strip_comments(cstr sCss)
++    size_t iRun = 0u;
+@@ -671,2 +671,0 @@ char* xcss_strip_comments(cstr sCss)
+-        size_t iStart = i;
+-
+@@ -674,2 +673,7 @@ char* xcss_strip_comments(cstr sCss)
+-            if (!xcss_skip_comment(Input, &i) ||
+-                !xrtBufferAppendByte(&Output, ' ')) goto Failed;
++            size_t iComment = i;
++            if (!xcss_skip_comment(Input, &i)) goto Failed;
++            // 引号和转义都保留原文，只在真正的注释处结束连续片段。
++            if (iRun < iComment && !xrtBufferAppend(&Output,
++                    (xbytesview){(cbytes)(Input.Data + iRun), iComment - iRun})) goto Failed;
++            if (!xrtBufferAppendByte(&Output, ' ')) goto Failed;
++            iRun = i;
+@@ -688,2 +691,0 @@ char* xcss_strip_comments(cstr sCss)
+-        if (!xrtBufferAppend(&Output, (xbytesview){
+-                (cbytes)(Input.Data + iStart), i - iStart })) goto Failed;
+@@ -690,0 +693,2 @@ char* xcss_strip_comments(cstr sCss)
++    if (iRun < Input.Size && !xrtBufferAppend(&Output,
++            (xbytesview){(cbytes)(Input.Data + iRun), Input.Size - iRun})) goto Failed;
+diff --git a/docs/site.html b/docs/site.html
+--- a/docs/site.html
++++ b/docs/site.html
+@@ -31,0 +32 @@
++    <p>去注释时按连续正文片段复制；每个真正的注释替换为一个空格，引号内文本与转义保持原样。</p>
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -2,0 +3,7 @@
++## 2026-12-04 去注释分段复制
++
++`stripComments` 只在实际注释处和末尾追加未改动的正文片段。固定 1 MiB
++前缀、一个注释与短后缀的同输出夹具，正文追加从 1,048,580 次降为 2 次；
++注释仍逐个替换为一个空格，字符串内的注释样文本及转义均原样保留。
++断言计数只覆盖包对 XRT 的正文追加调用，不把它当成实测耗时。
++
+diff --git a/test/check.ps1 b/test/check.ps1
+--- a/test/check.ps1
++++ b/test/check.ps1
+@@ -1 +1 @@
+-﻿param([switch]$SkipAot)
++param([switch]$SkipAot)
+@@ -4 +4 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
+@@ -9,2 +9,2 @@ $gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Obje
+-$xl = Join-Path $root 'release/xl.exe'
+-$flags = @('-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-Ilib/xrt', '-Irelease/extlibs/css/include')
++$xl = Join-Path $root 'release/win_x64/xl.exe'
++$flags = @('-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-Ilib/xrt', '-Irelease/win_x64/extlibs/css/include')
+@@ -16 +16 @@ $utf8 = [Text.UTF8Encoding]::new($false)
+-$environment = @{XLANG_PACKAGE_PATH = Join-Path $root 'release/extlibs'}
++$environment = @{XLANG_PACKAGE_PATH = Join-Path $root 'release/win_x64/extlibs'}
+@@ -21,4 +21,4 @@ function InputPaths {
+-    Get-ChildItem -LiteralPath (Join-Path $root 'release/extlibs/css') -Recurse -File | ForEach-Object FullName
+-    Get-ChildItem -LiteralPath (Join-Path $root 'release/include') -Recurse -File | ForEach-Object FullName
+-    foreach ($path in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/xl.exe','release/xl.dll','release/xlc.dll',
+-        'release/examples/extlibs/css.xl','release/examples/extlibs/css_c.c','test/cases/extlib_css.xl',
++    Get-ChildItem -LiteralPath (Join-Path $root 'release/win_x64/extlibs/css') -Recurse -File | ForEach-Object FullName
++    Get-ChildItem -LiteralPath (Join-Path $root 'release/win_x64/include') -Recurse -File | ForEach-Object FullName
++    foreach ($path in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/win_x64/xl.exe','release/win_x64/xl.dll','release/win_x64/xlc.dll',
++        'release/win_x64/examples/extlibs/data_format/css.xl','release/win_x64/examples/extlibs/data_format/css_c.c','test/cases/extlib_css.xl',
+@@ -41 +41 @@ try {
+-    $native = 'release/extlibs/css/css_native.c'
++    $native = 'release/win_x64/extlibs/css/css_native.c'
+@@ -46 +46 @@ try {
+-        'release/extlibs/css/test/abi_contract.c'))
++        'release/win_x64/extlibs/css/test/abi_contract.c'))
+@@ -48 +48 @@ try {
+-        'release/extlibs/css/test/runtime.c', '-o', $runtime))
++        'release/win_x64/extlibs/css/test/runtime.c', '-o', $runtime))
+@@ -53 +53 @@ try {
+-            $native, "release/extlibs/css/test/$name.c", $runtime) +
++            $native, "release/win_x64/extlibs/css/test/$name.c", $runtime) +
+@@ -57 +57 @@ try {
+-    $edgeSource = 'release/extlibs/css/test/scanner_edges_c.c'
++    $edgeSource = 'release/win_x64/extlibs/css/test/scanner_edges_c.c'
+@@ -63 +63,7 @@ try {
+-    $auditSource = 'release/extlibs/css/examples/audit_c.c'
++    $stripSource = 'release/win_x64/extlibs/css/test/strip_runs.c'
++    $stripExe = Join-Path $work 'strip-runs.exe'
++    $null = Run 'C strip runs compile' $gcc ($flags + @($stripSource,$runtime) + $links + @('-o',$stripExe))
++    $stripResult = Run 'C strip runs GCC' $stripExe @()
++    if ((Run 'C strip runs JIT' $xl @('run',$stripSource)) -cne $stripResult) { throw 'CSS strip run budget differs between GCC and JIT' }
++
++    $auditSource = 'release/win_x64/extlibs/css/examples/audit_c.c'
+@@ -68 +74 @@ try {
+-    $auditGolden = [IO.File]::ReadAllText((Join-Path $root 'release/extlibs/css/examples/audit.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
++    $auditGolden = [IO.File]::ReadAllText((Join-Path $root 'release/win_x64/extlibs/css/examples/audit.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
+@@ -73 +79 @@ try {
+-        'release/examples/extlibs/css_c.c', $runtime) +
++        'release/win_x64/examples/extlibs/data_format/css_c.c', $runtime) +
+@@ -77 +83 @@ try {
+-        'release/examples/extlibs/css_c.c')
++        'release/win_x64/examples/extlibs/data_format/css_c.c')
+@@ -83 +89 @@ try {
+-        'release/extlibs/css/test/boundaries.xl', '--emit', $generated)
++        'release/win_x64/extlibs/css/test/boundaries.xl', '--emit', $generated)
+@@ -86 +92 @@ try {
+-    $expected = @([regex]::Matches([IO.File]::ReadAllText((Join-Path $root 'release/extlibs/css/src/css.xl')),'extern "(xcss_[a-z_]+)"') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
++    $expected = @([regex]::Matches([IO.File]::ReadAllText((Join-Path $root 'release/win_x64/extlibs/css/src/css.xl')),'extern "(xcss_[a-z_]+)"') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
+@@ -103 +109 @@ try {
+-    Push-Location (Join-Path $root 'release')
++    Push-Location (Join-Path $root 'release/win_x64')
+@@ -105 +111 @@ try {
+-        $null = Run 'XLang existing test' $xl @('run', '../test/cases/extlib_css.xl')
++        $null = Run 'XLang existing test' $xl @('run', '../../test/cases/extlib_css.xl')
+@@ -111 +117 @@ try {
+-        $xlOutput = Run 'XLang example' $xl @('run', 'examples/extlibs/css.xl')
++        $xlOutput = Run 'XLang example' $xl @('run', 'examples/extlibs/data_format/css.xl')
+@@ -132 +138 @@ try {
+-                'examples/extlibs/css.xl', '-o', $exampleAot)
++                'examples/extlibs/data_format/css.xl', '-o', $exampleAot)
+@@ -139 +145 @@ try {
+-                'examples/extlibs/css_c.c', '-o', $cExampleAot)
++                'examples/extlibs/data_format/css_c.c', '-o', $cExampleAot)
+@@ -144 +150 @@ try {
+-            foreach ($source in @('extlibs/css/test/scanner_edges.xl','extlibs/css/test/scanner_edges_c.c',
++            foreach ($source in @('extlibs/css/test/scanner_edges.xl','extlibs/css/test/scanner_edges_c.c','extlibs/css/test/strip_runs.c',
+@@ -148,0 +155 @@ try {
++                if ($source.EndsWith('/strip_runs.c') -and $text -cne $stripResult) { throw 'CSS strip run budget differs between GCC and AOT' }
+diff --git a/test/check.sh b/test/check.sh
+--- a/test/check.sh
++++ b/test/check.sh
+@@ -4 +4 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -9,3 +9,3 @@ input_paths() {
+-    find release/extlibs/css release/include -type f -print0
+-    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so \
+-        test/cases/extlib_css.xl release/examples/extlibs/css.xl release/examples/extlibs/css_c.c "$(command -v "$cc")"
++    find release/linux_x64/extlibs/css release/linux_x64/include -type f -print0
++    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so \
++        test/cases/extlib_css.xl release/linux_x64/examples/extlibs/data_format/css.xl release/linux_x64/examples/extlibs/data_format/css_c.c "$(command -v "$cc")"
+@@ -20,0 +21,2 @@ finish_gate() {
++    cp "$work/inputs.before.sha256" "$work.inputs.sha256"
++    printf 'exit=%s\n' "$result" > "$work.report.txt"
+@@ -23,0 +26 @@ finish_gate() {
++    printf '[css] report: %s.report.txt\n' "$work"
+@@ -31 +34 @@ sha256sum "${inputs[@]}" > "$work/inputs.before.sha256"
+-flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/extlibs/css/include
++flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/linux_x64/extlibs/css/include
+@@ -34,0 +38 @@ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
++export XLANG_PACKAGE_PATH="$root/release/linux_x64/extlibs"
+@@ -36,3 +40,3 @@ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+-"$cc" "${flags[@]}" -fsyntax-only release/extlibs/css/test/abi_contract.c
+-"$cc" "${flags[@]}" -c release/extlibs/css/test/runtime.c -o "$work/runtime.o"
+-"$cc" "${flags[@]}" -c release/extlibs/css/css_native.c -o "$work/css_native.o"
++"$cc" "${flags[@]}" -fsyntax-only release/linux_x64/extlibs/css/test/abi_contract.c
++"$cc" "${flags[@]}" -c release/linux_x64/extlibs/css/test/runtime.c -o "$work/runtime.o"
++"$cc" "${flags[@]}" -c release/linux_x64/extlibs/css/css_native.c -o "$work/css_native.o"
+@@ -40 +44 @@ for source in test_css test_css_threads; do
+-    "$cc" "${flags[@]}" "release/extlibs/css/test/$source.c" \
++    "$cc" "${flags[@]}" "release/linux_x64/extlibs/css/test/$source.c" \
+@@ -45 +49 @@ done
+-"$cc" "${flags[@]}" release/extlibs/css/test/scanner_edges_c.c "$work/runtime.o" -no-pie -lm -ldl -o "$work/scanner-c"
++"$cc" "${flags[@]}" release/linux_x64/extlibs/css/test/scanner_edges_c.c "$work/runtime.o" -no-pie -lm -ldl -o "$work/scanner-c"
+@@ -47,2 +51,6 @@ timeout 90s "$work/scanner-c"
+-timeout 90s release/xl run release/extlibs/css/test/scanner_edges_c.c
+-"$cc" "${flags[@]}" release/extlibs/css/examples/audit_c.c "$work/runtime.o" -no-pie -lm -ldl -o "$work/audit-c"
++timeout 90s release/linux_x64/xl run release/linux_x64/extlibs/css/test/scanner_edges_c.c
++"$cc" "${flags[@]}" release/linux_x64/extlibs/css/test/strip_runs.c "$work/runtime.o" -no-pie -lm -ldl -o "$work/strip-runs"
++timeout 90s "$work/strip-runs" | tee "$work/strip-gcc.txt"
++timeout 90s release/linux_x64/xl run release/linux_x64/extlibs/css/test/strip_runs.c > "$work/strip-jit.txt"
++diff -u "$work/strip-gcc.txt" "$work/strip-jit.txt"
++"$cc" "${flags[@]}" release/linux_x64/extlibs/css/examples/audit_c.c "$work/runtime.o" -no-pie -lm -ldl -o "$work/audit-c"
+@@ -50,2 +58,2 @@ timeout 30s "$work/audit-c" > "$work/audit-c.txt"
+-diff -u <(sed 's/\r$//' release/extlibs/css/examples/audit.expected.txt) "$work/audit-c.txt"
+-timeout 90s release/xl run release/extlibs/css/examples/audit_c.c > "$work/audit-direct-c.txt"
++diff -u <(sed 's/\r$//' release/linux_x64/extlibs/css/examples/audit.expected.txt) "$work/audit-c.txt"
++timeout 90s release/linux_x64/xl run release/linux_x64/extlibs/css/examples/audit_c.c > "$work/audit-direct-c.txt"
+@@ -53 +61 @@ diff -u "$work/audit-c.txt" "$work/audit-direct-c.txt"
+-"$cc" "${flags[@]}" release/examples/extlibs/css_c.c \
++"$cc" "${flags[@]}" release/linux_x64/examples/extlibs/data_format/css_c.c \
+@@ -57 +65 @@ timeout 30s "$work/css_example" > "$work/example_c.txt"
+-timeout 30s release/xl run release/examples/extlibs/css_c.c > "$work/example_direct_c.txt"
++timeout 30s release/linux_x64/xl run release/linux_x64/examples/extlibs/data_format/css_c.c > "$work/example_direct_c.txt"
+@@ -60,2 +68,2 @@ diff -u "$work/example_c.txt" "$work/example_direct_c.txt"
+-if [[ ! -x release/xl ]]; then
+-    printf 'missing Linux release/xl for CSS XLang gate\n' >&2
++if [[ ! -x release/linux_x64/xl ]]; then
++    printf 'missing Linux release/linux_x64/xl for CSS XLang gate\n' >&2
+@@ -65,2 +73,2 @@ fi
+-    cd release
+-    timeout 90s ./xl run ../test/cases/extlib_css.xl
++    cd release/linux_x64
++    timeout 90s ./xl run ../../test/cases/extlib_css.xl
+@@ -71 +79 @@ fi
+-    timeout 90s ./xl run examples/extlibs/css.xl > "$work/example_xl.txt"
++    timeout 90s ./xl run examples/extlibs/data_format/css.xl > "$work/example_xl.txt"
+@@ -75 +83 @@ diff -u "$work/audit-c.txt" "$work/audit-xl.txt"
+-timeout 90s release/xl cgen release/extlibs/css/test/boundaries.xl --emit "$work/module.c"
++timeout 90s release/linux_x64/xl cgen release/linux_x64/extlibs/css/test/boundaries.xl --emit "$work/module.c"
+@@ -77 +85 @@ grep -E '^extern .*xcss_[a-z_]+[(]' "$work/module.c" | sort -u > "$work/abi.decl
+-grep -oE '"xcss_[a-z_]+"' release/extlibs/css/src/css.xl | tr -d '"' | sort -u > "$work/abi.expected"
++grep -oE '"xcss_[a-z_]+"' release/linux_x64/extlibs/css/src/css.xl | tr -d '"' | sort -u > "$work/abi.expected"
+@@ -88 +96 @@ for name in aot_core boundaries allocations; do
+-    timeout 240s release/xl build "release/extlibs/css/test/$name.xl" \
++    timeout 240s release/linux_x64/xl build "release/linux_x64/extlibs/css/test/$name.xl" \
+@@ -92 +100 @@ done
+-timeout 240s release/xl build release/examples/extlibs/css.xl \
++timeout 240s release/linux_x64/xl build release/linux_x64/examples/extlibs/data_format/css.xl \
+@@ -96 +104 @@ diff -u "$work/example_c.txt" "$work/example_aot.txt"
+-timeout 240s release/xl build release/examples/extlibs/css_c.c \
++timeout 240s release/linux_x64/xl build release/linux_x64/examples/extlibs/data_format/css_c.c \
+@@ -100 +108 @@ diff -u "$work/example_c.txt" "$work/example_c_aot.txt"
+-for source in test/scanner_edges.xl test/scanner_edges_c.c examples/audit.xl examples/audit_c.c; do
++for source in test/scanner_edges.xl test/scanner_edges_c.c test/strip_runs.c examples/audit.xl examples/audit_c.c; do
+@@ -102 +110 @@ for source in test/scanner_edges.xl test/scanner_edges_c.c examples/audit.xl exa
+-    timeout 240s release/xl build "release/extlibs/css/$source" -o "$binary"
++    timeout 240s release/linux_x64/xl build "release/linux_x64/extlibs/css/$source" -o "$binary"
+@@ -104,0 +113 @@ for source in test/scanner_edges.xl test/scanner_edges_c.c examples/audit.xl exa
++    if [[ "$source" == test/strip_runs.c ]]; then diff -u "$work/strip-gcc.txt" "$work/$(basename "$source").txt"; fi
+diff --git a/test/runtime.c b/test/runtime.c
+--- a/test/runtime.c
++++ b/test/runtime.c
+@@ -1 +1,4 @@
+-#define XRT_MODULE_ALL
++#define XRT_MODULE_BUFFER
++#define XRT_MODULE_UNICODE
++#define XRT_MODULE_THREAD
++#define XRT_MODULE_MEMORY_DEBUG
+diff --git a/test/strip_runs.c b/test/strip_runs.c
+new file mode 100644
+--- /dev/null
++++ b/test/strip_runs.c
+@@ -0,0 +1,87 @@
++/* 仅在本测试翻译单元计数，正式库仍直接调用 XRT。 */
++#define XRT_MODULE_BUFFER
++#define XRT_MODULE_UNICODE
++#define XRT_MODULE_MEMORY_DEBUG
++#include "xrt.h"
++#include <stdio.h>
++#include <string.h>
++
++static size_t appends;
++static bool measured_append(xbuffer *output, xbytesview data)
++{
++    ++appends;
++    return xrtBufferAppend(output, data);
++}
++
++#define xrtBufferAppend measured_append
++#include "../css_native.c"
++#undef xrtBufferAppend
++
++#define CHECK(test) do { if (!(test)) { \
++    fprintf(stderr, "CSS strip runs line %d: %s\n", __LINE__, #test); return 1; \
++} } while (0)
++
++static int check_case(const char *text, const char *expected, size_t calls)
++{
++    appends = 0;
++    char *result = xcss_strip_comments(text);
++    CHECK(result != NULL && strcmp(result, expected) == 0 && xrtGetError() == NULL);
++    xrtFree(result);
++    CHECK(appends == calls);
++    return 0;
++}
++
++int main(void)
++{
++    enum { prefix_size = 1024 * 1024 };
++    const char suffix[] = "/*gone*/tail";
++    char *text = xrtMalloc(prefix_size + sizeof(suffix));
++    CHECK(text != NULL);
++    memset(text, 'a', prefix_size);
++    memcpy(text + prefix_size, suffix, sizeof(suffix));
++
++    appends = 0;
++    char *result = xcss_strip_comments(text);
++    CHECK(result != NULL && strlen(result) == prefix_size + 5);
++    CHECK(memcmp(result, text, prefix_size) == 0 && strcmp(result + prefix_size, " tail") == 0);
++    xrtFree(result);
++    printf("CSS strip 1 MiB prefix: %zu span appends\n", appends);
++    CHECK(appends == 2);
++    CHECK(check_case("", "", 0) == 0);
++    CHECK(check_case("/*a*//*b*/", "  ", 0) == 0);
++    CHECK(check_case("a/*one*/b/*two*/c", "a b c", 3) == 0);
++    CHECK(check_case("\"/*keep*/\"\\/*keep*/ /*gone*/'end'", "\"/*keep*/\"\\/*keep*/  'end'", 2) == 0);
++
++    xmemdebugsnapshot before, after;
++    xrtMemDebugSnapshot(&before);
++    CHECK(before.Enabled);
++    unsigned failed = 0;
++    bool complete = false;
++    for (unsigned budget = 0; budget < 16; ++budget) {
++        CHECK(xrtMemDebugFailAfter(budget));
++        result = xcss_strip_comments(text);
++        bool triggered = xrtMemDebugFailTriggered();
++        xrtMemDebugFailClear();
++        if (triggered) {
++            CHECK(result == NULL && xrtErrorKind(xrtGetError()) == XERR_MEMORY);
++            ++failed;
++        } else {
++            CHECK(result != NULL && strlen(result) == prefix_size + 5 && strcmp(result + prefix_size, " tail") == 0);
++            xrtFree(result);
++            complete = true;
++        }
++        xrtClearError();
++        xrtMemDebugSnapshot(&after);
++        CHECK(after.LiveCount == before.LiveCount && after.LiveBytes == before.LiveBytes);
++        CHECK(after.InvalidFreeCount == before.InvalidFreeCount && after.DoubleFreeCount == before.DoubleFreeCount);
++        if (complete) break;
++    }
++    CHECK(complete && failed > 0);
++    CHECK(xcss_strip_comments("a/*first*/b'broken") == NULL && xrtGetError() != NULL);
++    xrtClearError();
++    xrtMemDebugSnapshot(&after);
++    CHECK(after.LiveCount == before.LiveCount && after.LiveBytes == before.LiveBytes);
++    xrtFree(text);
++    printf("CSS strip span cases and %u allocation failures: PASS\n", failed);
++    return 0;
++}

@@ -1,0 +1,9 @@
+diff --git a/css_c.c b/css_c.c
+--- a/css_c.c
++++ b/css_c.c
+@@ -3 +3 @@
+-#include "../../extlibs/css/include/css_native.h"
++#include "../../../extlibs/css/include/css_native.h"
+@@ -50 +50 @@ int main(void)
+-#include "../../extlibs/css/css_native.c"
++#include "../../../extlibs/css/css_native.c"

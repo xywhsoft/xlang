@@ -1,0 +1,113 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-04",
+  "package": "css",
+  "sourceBase": "37d6039b8f02fb304a5ec92b03d21fb363edbb1b",
+  "status": "G",
+  "scope": "documented CSS query subset and comment stripping, not a browser CSS parser",
+  "publicApiOrAbiChanged": false,
+  "mainlineModified": false,
+  "ideCatalogChanged": false,
+  "externalPublishPerformed": false,
+  "installedOn": [
+    "win_x64"
+  ],
+  "linuxDisposition": "verified source candidate, not installed",
+  "nativeStrip": {
+    "prefixBytes": 1048576,
+    "beforeSpanCalls": 1048580,
+    "afterSpanCalls": 2,
+    "oldBudgetFailure": {
+      "path": "F:/xlang-validation/css-strip-runs-20261204/budget-red.json",
+      "bytes": 188,
+      "sha256": "7e2d1da06dbb4ef4343a17a574e6338ed51eb471e3f143c91fceafb0eea14288"
+    },
+    "scope": "explicit xrtBufferAppend calls only, not elapsed time"
+  },
+  "exampleInclude": {
+    "path": "F:/xlang-validation/css-strip-runs-20261204/standalone-example.json",
+    "bytes": 546,
+    "sha256": "59b892a10827ddb54fbf9052d4fb15f9d94f748b30037548bf3c47bdff49a0bc"
+  },
+  "windows": {
+    "checks": 48,
+    "matches": 48,
+    "ordinaryAot": 10,
+    "inputs": 2094,
+    "report": {
+      "path": "F:\\xlang-validation\\css-strip-runs-20261204\\gate-final\\build\\test\\css_guard\\run_84d9af723ce0413090cb8c7433ad9345.json",
+      "bytes": 451823,
+      "sha256": "155f15421cb316010568f32d37cd7ca89249ade181ba45c53e7a2172fe009c52"
+    }
+  },
+  "linux": {
+    "passed": true,
+    "ordinaryAot": 10,
+    "sanitizers": [
+      "address",
+      "undefined"
+    ],
+    "report": {
+      "path": "F:/xlang-validation/css-strip-runs-20261204/linux.report.txt",
+      "bytes": 7,
+      "sha256": "19eaf43821a7660ec323a87c8457bf74823beb296c39f5e01aa8a683aa50f061"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/css-strip-runs-20261204/linux.inputs.sha256",
+      "bytes": 274001,
+      "sha256": "c8ca9ea3a691eb18cf9b326171522061c2351adeebf0661284c61ecff741fde6"
+    },
+    "output": {
+      "path": "F:/xlang-validation/css-strip-runs-20261204/linux.final.log",
+      "bytes": 448,
+      "sha256": "2ddea7d0da7f7bc6fc531eeac1416c8a787c064e94f9c4b17cb4a628c385c77d"
+    }
+  },
+  "patch": {
+    "path": "dev\\extlibs\\css\\strip-runs-20261204\\package.patch",
+    "bytes": 18455,
+    "sha256": "5e93f86945d07bc4c4872b4ea0cef96700575ffb1ad6080188ce8ffb59a2e839"
+  },
+  "examplePatch": {
+    "path": "dev/extlibs/css/strip-runs-20261204/example.patch",
+    "bytes": 294,
+    "sha256": "3a007d61bf2e0972e10256ab9717f65384d195536a7993c71b35a03015642801"
+  },
+  "archive": {
+    "path": "F:/xlang-validation/css-strip-runs-20261204/css-inline-source-bb843155.zip",
+    "bytes": 37355,
+    "sha256": "43f60d5bc17eaba891ea91e51182ec6cb6b8806bc03b875fb1f4b806b16962cf"
+  },
+  "website": {
+    "path": "F:/xlang-validation/css-strip-runs-20261204/site-bb843155/extlibs/css.html",
+    "bytes": 6705,
+    "sha256": "54221d7f72e55538f2d7e5c86ecc609f28dad31cdbc2092f341f2ab59cb3274b"
+  },
+  "packageTree": {
+    "path": "F:/xlang-validation/css-strip-runs-20261204/package-tree.sha256",
+    "bytes": 1763,
+    "sha256": "27b642da4f039295c11fbf8a4ee6d0a01a5bec545eb92e1e75f3b69a34351a12"
+  },
+  "installedExamples": [
+    {
+      "path": "F:/xlang-validation/css-strip-runs-20261204/installed-css_c.c.out",
+      "bytes": 155,
+      "sha256": "93a9800f31658b143375b8373c976d5bd46b1552fc85fd190c0e26ad2f829fb6"
+    },
+    {
+      "path": "F:/xlang-validation/css-strip-runs-20261204/installed-css.xl.out",
+      "bytes": 155,
+      "sha256": "93a9800f31658b143375b8373c976d5bd46b1552fc85fd190c0e26ad2f829fb6"
+    },
+    {
+      "path": "F:/xlang-validation/css-strip-runs-20261204/installed-audit_c.c.out",
+      "bytes": 104,
+      "sha256": "d6e26c5da03a57e8949c33c3933aa4468c155ebbfa432e9e892e2955ef8a6805"
+    },
+    {
+      "path": "F:/xlang-validation/css-strip-runs-20261204/installed-audit.xl.out",
+      "bytes": 104,
+      "sha256": "d6e26c5da03a57e8949c33c3933aa4468c155ebbfa432e9e892e2955ef8a6805"
+    }
+  ]
+}
