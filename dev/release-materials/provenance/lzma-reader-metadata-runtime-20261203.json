@@ -1,0 +1,92 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "lzma",
+  "status": "M",
+  "blockers": [
+    "M2",
+    "RFS"
+  ],
+  "readerMetadataCases": 18,
+  "boundedSnapshotWithLongMessage": true,
+  "encoderRetainsSizeHint": true,
+  "red": {
+    "path": "F:/xlang-validation/lzma-reader-20261203/windows.red.json",
+    "bytes": 279,
+    "sha256": "265da28f64ba6c1b650a9173f2a36268dd6cf77276b4c81860b6b013f973ac1f"
+  },
+  "publicApiAbiChanged": false,
+  "ideChanged": false,
+  "mainlineModified": false,
+  "windows": {
+    "installed": true,
+    "phases": 103,
+    "matched": 101,
+    "failures": [
+      "closed transaction rollback",
+      "top-level lifecycle"
+    ],
+    "report": {
+      "path": "F:\\xlang-validation\\lzma-reader-20261203\\windows\\build\\test\\lzma_guard\\run_d0001575cf9040bb9a9a63455a97668d.report.json",
+      "bytes": 107869,
+      "sha256": "3094af46b8d02a8385af4054dc98fde11d522d9916f103e8e2c6f5feb172535d"
+    },
+    "installedExamples": {
+      "path": "F:/xlang-validation/lzma-reader-20261203/windows.installed.json",
+      "bytes": 404,
+      "sha256": "b2ac8e6c8ef055e8215566c8d7452707a7db9b6f5ca48b5ffb3ee6f81c9213fd"
+    }
+  },
+  "linux": {
+    "installed": false,
+    "nativeFilesystem": true,
+    "asanUbsan": true,
+    "closedRollbackExit": 0,
+    "lifecycleExit": 1,
+    "report": {
+      "path": "F:/xlang-validation/lzma-reader-20261203/linux.gate.log",
+      "bytes": 75356,
+      "sha256": "6cc47481441d5fe333ea6c56a00a06e5b3a7482fe2186ac70bcd272543065d7d"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/lzma-reader-20261203/linux.inputs.before.sha256",
+      "bytes": 11803,
+      "sha256": "816b5db79c29dd2e431dfdf6b6aeeb545f4b6eabc0f33ebc165843c4cf71021c"
+    },
+    "boundaryStatus": {
+      "path": "F:/xlang-validation/lzma-reader-20261203/linux.boundary-status.tsv",
+      "bytes": 40,
+      "sha256": "12fa234ac17fbeb2984f3ef1a7b6f82f11c44827e6575a33e1f8579cf6eb9457"
+    }
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/lzma-reader-20261203/site-5904c481/extlibs/lzma.html",
+    "bytes": 16940,
+    "sha256": "f53d4e93d0342e5cd79cb10e525d7c0e67679144d2b7f016ccca8e433774fd2d"
+  },
+  "externalPublishPerformed": false,
+  "recovery": {
+    "baseline": {
+      "path": "F:/xlang-validation/lzma-reader-20261203/baseline-tree.sha256",
+      "bytes": 7290,
+      "sha256": "0ef64df57eb861a7c865a32462ba1f6d02abf2875645868d3113d994326b39c0"
+    },
+    "candidate": {
+      "path": "F:/xlang-validation/lzma-reader-20261203/candidate-tree.sha256",
+      "bytes": 7290,
+      "sha256": "8c7d352bd938bcb62e2f5c073d157a57aee555526e62b23417b068a0c86dc091"
+    },
+    "patch": {
+      "path": "dev\\extlibs\\lzma\\reader-metadata-20261203\\package.patch",
+      "bytes": 29851,
+      "sha256": "4f84f6aa5beac938907983b71028f15e7dedd35adaae5f2d7d387e41c8c99c1e"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/lzma-reader-20261203/lzma-reader-source-5904c481.zip",
+      "bytes": 213962,
+      "sha256": "56a4cff4a1955658eb736470be4c3974e94a92521e7dd6ef1b0d1c580c3ba0ac"
+    },
+    "replayExact": true,
+    "archiveExact": true
+  }
+}

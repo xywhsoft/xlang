@@ -11,9 +11,13 @@
 #ifndef XRT_MODULE_MEMORY_DEBUG
 #define XRT_MODULE_MEMORY_DEBUG
 #endif
+#ifndef XRT_MODULE_VALUE
+#define XRT_MODULE_VALUE
+#endif
 #ifndef XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE
 #define XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE
 #endif
+#include "xrt.h"
 #include "xruntime.h"
 #include <stdio.h>
 #include <string.h>

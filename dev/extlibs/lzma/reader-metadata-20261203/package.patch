@@ -1,0 +1,520 @@
+diff --git a/extlibs/lzma/docs/site.html b/extlibs/lzma/docs/site.html
+--- a/extlibs/lzma/docs/site.html
++++ b/extlibs/lzma/docs/site.html
+@@ -42,0 +43 @@
++    <p>2026-12-03：普通 C 流在 Reader 的位置或大小查询实际失败时保留原错并停止，查询不受支持时仍可继续。编码保留字典的长度提示，解码仅为进度查询。18 个定向场景、标准 .xz 互通和既有双语事务范例通过；顶层 AOT 与 Windows 关闭态回滚仍待解决。</p>
+diff --git a/extlibs/lzma/examples/file_transaction_c.c b/extlibs/lzma/examples/file_transaction_c.c
+--- a/extlibs/lzma/examples/file_transaction_c.c
++++ b/extlibs/lzma/examples/file_transaction_c.c
+@@ -5,0 +6 @@
++#define XRT_MODULE_VALUE
+@@ -6,0 +8 @@
++#include "../include/xrt_lzma.h"
+diff --git a/extlibs/lzma/lzma_native.c b/extlibs/lzma/lzma_native.c
+--- a/extlibs/lzma/lzma_native.c
++++ b/extlibs/lzma/lzma_native.c
+@@ -18,0 +19,3 @@
++#ifndef XRT_MODULE_VALUE
++#define XRT_MODULE_VALUE
++#endif
+@@ -22,0 +26 @@
++#include "xrt.h"
+diff --git a/extlibs/lzma/README.md b/extlibs/lzma/README.md
+--- a/extlibs/lzma/README.md
++++ b/extlibs/lzma/README.md
+@@ -2,0 +3,11 @@
++## Reader 进度与输入长度（2026-12-03）
++
++普通 C 流接口不再把 `Tell`、`Size` 的真实失败当成总量未知。
++不支持查询时仍可继续；I/O、内存等错误则在读写前停止，宿主原错误
++保留，C 快照中的文本保证有终止符。编码即使无进度回调也保留
++长度提示以缩小字典；解码没有回调时不发起查询。接口及标准 .xz 格式不变。
++压缩和解压共 18 场景通过严格 C、JIT 和 AOT，保留原双语文件范例
++与 Python .xz 互通。Windows 103 项中 101 项符合预期；Linux 原生
++ASan/UBSan 和关闭态回滚通过，两端顶层 AOT 及 Windows 关闭态回滚
++仍是独立阻断，不作整包签收。
++
+diff --git a/extlibs/lzma/test/check.ps1 b/extlibs/lzma/test/check.ps1
+--- a/extlibs/lzma/test/check.ps1
++++ b/extlibs/lzma/test/check.ps1
+@@ -4,2 +4,2 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
+-$xl = Join-Path $root 'release/xl.exe'
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
++$xl = Join-Path $root 'release/win_x64/xl.exe'
+@@ -12 +12 @@ $flags = @('-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
+-    '-Ilib/xrt', '-Ilib/xruntime', '-Irelease/extlibs/lzma/include')
++    '-Ilib/xrt', '-Ilib/xruntime', '-Irelease/win_x64/extlibs/lzma/include')
+@@ -17,3 +17,3 @@ $work = Join-Path $workParent ('run_' + [guid]::NewGuid().ToString('N'))
+-$inputs = @('release/xl.exe', 'release/xl.dll', 'release/xlc.dll',
+-    'lib/xrt/xrt.h', 'lib/xruntime/xruntime.h', 'release/include/xrt_decl.h',
+-    'release/include/xruntime_decl.h', 'release/include/xl_extlib_abi.h',
++$inputs = @('release/win_x64/xl.exe', 'release/win_x64/xl.dll', 'release/win_x64/xlc.dll',
++    'lib/xrt/xrt.h', 'lib/xruntime/xruntime.h', 'release/win_x64/include/xrt_decl.h',
++    'release/win_x64/include/xruntime_decl.h', 'release/win_x64/include/xl_extlib_abi.h',
+@@ -25,2 +25,2 @@ $inputs = @('release/xl.exe', 'release/xl.dll', 'release/xlc.dll',
+-    'release/examples/extlibs/lzma.xl') | ForEach-Object { Join-Path $root $_ }
+-$inputs += @(Get-ChildItem (Join-Path $root 'release/extlibs/lzma') -Recurse -File |
++    'release/win_x64/examples/extlibs/compression/lzma.xl') | ForEach-Object { Join-Path $root $_ }
++$inputs += @(Get-ChildItem (Join-Path $root 'release/win_x64/extlibs/lzma') -Recurse -File |
+@@ -61,11 +61,11 @@ try {
+-        'release/extlibs/lzma/xrt_lzma.c',
+-        'release/extlibs/lzma/xrt_lzma_common.c',
+-        'release/extlibs/lzma/xrt_lzma_encode.c',
+-        'release/extlibs/lzma/xrt_lzma_decode.c',
+-        'release/extlibs/lzma/lzma_native.c',
+-        'release/extlibs/lzma/test/test_lzma.c',
+-        'release/extlibs/lzma/test/test_allocations.c',
+-        'release/extlibs/lzma/test/test_native_options.c',
+-        'release/extlibs/lzma/examples/basic_c.c',
+-        'release/extlibs/lzma/examples/file_transaction_c.c',
+-        'release/extlibs/lzma/test/file_rollback_c.c'
++        'release/win_x64/extlibs/lzma/xrt_lzma.c',
++        'release/win_x64/extlibs/lzma/xrt_lzma_common.c',
++        'release/win_x64/extlibs/lzma/xrt_lzma_encode.c',
++        'release/win_x64/extlibs/lzma/xrt_lzma_decode.c',
++        'release/win_x64/extlibs/lzma/lzma_native.c',
++        'release/win_x64/extlibs/lzma/test/test_lzma.c',
++        'release/win_x64/extlibs/lzma/test/test_allocations.c',
++        'release/win_x64/extlibs/lzma/test/test_native_options.c',
++        'release/win_x64/extlibs/lzma/examples/basic_c.c',
++        'release/win_x64/extlibs/lzma/examples/file_transaction_c.c',
++        'release/win_x64/extlibs/lzma/test/file_rollback_c.c'
+@@ -77 +77 @@ try {
+-            'release/extlibs/lzma/test/native_header.c'))
++            'release/win_x64/extlibs/lzma/test/native_header.c'))
+@@ -81 +81 @@ try {
+-        $source = "release/extlibs/lzma/test/private_${kind}_negative.xl"
++        $source = "release/win_x64/extlibs/lzma/test/private_${kind}_negative.xl"
+@@ -89,2 +89,2 @@ try {
+-    $null = Run-C 'C boundaries' 'release/extlibs/lzma/test/test_lzma.c'
+-    $package = 'release/extlibs/lzma'
++    $null = Run-C 'C boundaries' 'release/win_x64/extlibs/lzma/test/test_lzma.c'
++    $package = 'release/win_x64/extlibs/lzma'
+@@ -92,0 +93,6 @@ try {
++    if (!$SkipAot) {
++        $testBinary = Join-Path $work 'test_lzma_aot.exe'
++        $null = Run 'C boundaries AOT build' $xl (@('build', "$package/test/test_lzma.c") +
++            $sources + @('--inc-path', 'lib/xrt', '--inc-path', 'lib/xruntime', '-o', $testBinary))
++        $null = Run 'C boundaries AOT' $testBinary @()
++    }
+@@ -116 +122 @@ try {
+-        '-I', '-O', 'release/extlibs/lzma/test/interop.py', $interopBinary)
++        '-I', '-O', 'release/win_x64/extlibs/lzma/test/interop.py', $interopBinary)
+@@ -118,5 +124,5 @@ try {
+-        'release/extlibs/lzma/test/boundaries.xl',
+-        'release/extlibs/lzma/test/file_ops.xl',
+-        'release/extlibs/lzma/test/allocations.xl',
+-        'release/extlibs/lzma/test/text_transfer.xl',
+-        'release/extlibs/lzma/test/native_options.xl',
++        'release/win_x64/extlibs/lzma/test/boundaries.xl',
++        'release/win_x64/extlibs/lzma/test/file_ops.xl',
++        'release/win_x64/extlibs/lzma/test/allocations.xl',
++        'release/win_x64/extlibs/lzma/test/text_transfer.xl',
++        'release/win_x64/extlibs/lzma/test/native_options.xl',
+@@ -129 +135 @@ try {
+-        'release/examples/extlibs/lzma.xl')
++        'release/win_x64/examples/extlibs/compression/lzma.xl')
+@@ -131,2 +137,2 @@ try {
+-    $cOutput = Run-C 'C example' 'release/extlibs/lzma/examples/basic_c.c'
+-    $directSource = 'release/extlibs/lzma/examples/basic_c.c'
++    $cOutput = Run-C 'C example' 'release/win_x64/extlibs/lzma/examples/basic_c.c'
++    $directSource = 'release/win_x64/extlibs/lzma/examples/basic_c.c'
+@@ -139 +145 @@ try {
+-        'release/extlibs/lzma/examples/basic.xl')
++        'release/win_x64/extlibs/lzma/examples/basic.xl')
+@@ -165 +171 @@ try {
+-            'release/extlibs/lzma/test/text_transfer.xl', '-o', $textTarget)
++            'release/win_x64/extlibs/lzma/test/text_transfer.xl', '-o', $textTarget)
+@@ -169 +175 @@ try {
+-            'release/extlibs/lzma/test/aot_core.xl', '-o', $target)
++            'release/win_x64/extlibs/lzma/test/aot_core.xl', '-o', $target)
+@@ -176 +182 @@ try {
+-            $source = "release/extlibs/lzma/test/$name.xl"
++            $source = "release/win_x64/extlibs/lzma/test/$name.xl"
+@@ -187 +193 @@ try {
+-            'release/examples/extlibs/lzma.xl', '-o', $fullExe)
++            'release/win_x64/examples/extlibs/compression/lzma.xl', '-o', $fullExe)
+@@ -192 +198 @@ try {
+-            'release/extlibs/lzma/examples/basic.xl', '-o', $basicExe)
++            'release/win_x64/extlibs/lzma/examples/basic.xl', '-o', $basicExe)
+@@ -201 +207,2 @@ try {
+-        (Join-Path $root 'tools/check_extlib_native_globals.ps1'), '-Root', $root, '-Package', 'lzma')
++        (Join-Path $root 'tools/check_extlib_native_globals.ps1'), '-Root', $root,
++        '-RuntimeDirectory', (Split-Path -Parent $xl), '-Package', 'lzma')
+diff --git a/extlibs/lzma/test/check.sh b/extlibs/lzma/test/check.sh
+--- a/extlibs/lzma/test/check.sh
++++ b/extlibs/lzma/test/check.sh
+@@ -4 +4 @@ set -Eeuo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -5,0 +6 @@ cd "$root"
++export XLANG_PACKAGE_PATH="$root/release/linux_x64/extlibs"
+@@ -12,3 +13,3 @@ input_paths() {
+-    find release/extlibs/lzma release/include -type f -print0
+-    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so \
+-        release/libxlc.so test/support/extlib_codec_runtime.c test/support/extlib_native_codec_file_rollback.h \
++    find release/linux_x64/extlibs/lzma release/linux_x64/include -type f -print0
++    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so \
++        release/linux_x64/libxlc.so test/support/extlib_codec_runtime.c test/support/extlib_native_codec_file_rollback.h \
+@@ -16 +17 @@ input_paths() {
+-        test/cases/extlib_lzma.xl test/cases/extlib_lzma_progress.xl release/examples/extlibs/lzma.xl
++        test/cases/extlib_lzma.xl test/cases/extlib_lzma_progress.xl release/linux_x64/examples/extlibs/compression/lzma.xl
+@@ -48 +49 @@ flags=(-std=c11 -D_GNU_SOURCE -DXRT_MODULE_ONCE -DXRT_MODULE_DIR_TEMP -O1 -g -Wa
+-       -Ilib/xrt -Ilib/xruntime -Irelease/extlibs/lzma/include "${sanitize[@]}")
++       -Ilib/xrt -Ilib/xruntime -Irelease/linux_x64/extlibs/lzma/include "${sanitize[@]}")
+@@ -57,2 +58,2 @@ compile() { timeout 180s "$cc" "${flags[@]}" "$@"; }
+-compile -fsyntax-only release/extlibs/lzma/test/native_header.c
+-compile -DLZMA_CORE_FIRST -fsyntax-only release/extlibs/lzma/test/native_header.c
++compile -fsyntax-only release/linux_x64/extlibs/lzma/test/native_header.c
++compile -DLZMA_CORE_FIRST -fsyntax-only release/linux_x64/extlibs/lzma/test/native_header.c
+@@ -63 +64 @@ for kind in compressor decompressor; do
+-    timeout 90s ./release/xl check "release/extlibs/lzma/test/$case.xl" > "$work/$case.txt" 2>&1 || status=$?
++    timeout 90s ./release/linux_x64/xl check "release/linux_x64/extlibs/lzma/test/$case.xl" > "$work/$case.txt" 2>&1 || status=$?
+@@ -77,5 +78,5 @@ compile -c test/support/extlib_codec_runtime.c -o "$work/runtime.o"
+-compile -c release/extlibs/lzma/xrt_lzma.c -o "$work/core.o"
+-compile -c release/extlibs/lzma/xrt_lzma_common.c -o "$work/common.o"
+-compile -c release/extlibs/lzma/xrt_lzma_encode.c -o "$work/encode.o"
+-compile -c release/extlibs/lzma/xrt_lzma_decode.c -o "$work/decode.o"
+-compile -c release/extlibs/lzma/lzma_native.c -o "$work/bridge.o"
++compile -c release/linux_x64/extlibs/lzma/xrt_lzma.c -o "$work/core.o"
++compile -c release/linux_x64/extlibs/lzma/xrt_lzma_common.c -o "$work/common.o"
++compile -c release/linux_x64/extlibs/lzma/xrt_lzma_encode.c -o "$work/encode.o"
++compile -c release/linux_x64/extlibs/lzma/xrt_lzma_decode.c -o "$work/decode.o"
++compile -c release/linux_x64/extlibs/lzma/lzma_native.c -o "$work/bridge.o"
+@@ -83 +84 @@ objects=("$work/runtime.o" "$work/core.o" "$work/common.o" "$work/encode.o" "$wo
+-cargs=(release/extlibs/lzma/xrt_lzma{,_common,_encode,_decode}.c release/extlibs/lzma/lzma_native.c)
++cargs=(release/linux_x64/extlibs/lzma/xrt_lzma{,_common,_encode,_decode}.c release/linux_x64/extlibs/lzma/lzma_native.c)
+@@ -88 +89 @@ for name in 7zCrc 7zCrcOpt Alloc Bra Bra86 CpuArch Delta LzFind \
+-        -c "release/extlibs/lzma/third_party/xz/$name.c" -o "$work/$name.o"
++        -c "release/linux_x64/extlibs/lzma/third_party/xz/$name.c" -o "$work/$name.o"
+@@ -90 +91 @@ for name in 7zCrc 7zCrcOpt Alloc Bra Bra86 CpuArch Delta LzFind \
+-    cargs+=("release/extlibs/lzma/third_party/xz/$name.c")
++    cargs+=("release/linux_x64/extlibs/lzma/third_party/xz/$name.c")
+@@ -92 +93 @@ done
+-compile release/extlibs/lzma/test/test_lzma.c \
++compile release/linux_x64/extlibs/lzma/test/test_lzma.c \
+@@ -94 +95 @@ compile release/extlibs/lzma/test/test_lzma.c \
+-compile release/extlibs/lzma/test/test_allocations.c \
++compile release/linux_x64/extlibs/lzma/test/test_allocations.c \
+@@ -96 +97 @@ compile release/extlibs/lzma/test/test_allocations.c \
+-compile release/extlibs/lzma/test/test_native_options.c \
++compile release/linux_x64/extlibs/lzma/test/test_native_options.c \
+@@ -98 +99 @@ compile release/extlibs/lzma/test/test_native_options.c \
+-compile release/extlibs/lzma/examples/basic_c.c \
++compile release/linux_x64/extlibs/lzma/examples/basic_c.c \
+@@ -100 +101 @@ compile release/extlibs/lzma/examples/basic_c.c \
+-compile release/extlibs/lzma/test/interop.c \
++compile release/linux_x64/extlibs/lzma/test/interop.c \
+@@ -102 +103,8 @@ compile release/extlibs/lzma/test/interop.c \
+-timeout 90s "$work/test_lzma"
++timeout 90s "$work/test_lzma" | tee "$work/boundaries.gcc.txt"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/lzma/test/test_lzma.c "${cargs[@]}" \
++    --inc-path lib/xrt --inc-path lib/xruntime > "$work/boundaries.jit.txt"
++timeout 180s ./release/linux_x64/xl build release/linux_x64/extlibs/lzma/test/test_lzma.c "${cargs[@]}" \
++    --inc-path lib/xrt --inc-path lib/xruntime -o "$work/boundaries-aot"
++timeout 90s "$work/boundaries-aot" > "$work/boundaries.aot.txt"
++diff -u "$work/boundaries.gcc.txt" "$work/boundaries.jit.txt"
++diff -u "$work/boundaries.gcc.txt" "$work/boundaries.aot.txt"
+@@ -105 +113 @@ timeout 90s "$work/test_native_options"
+-compile release/extlibs/lzma/test/file_rollback_c.c "${objects[@]}" -lm -ldl -o "$work/file_rollback"
++compile release/linux_x64/extlibs/lzma/test/file_rollback_c.c "${objects[@]}" -lm -ldl -o "$work/file_rollback"
+@@ -107 +115 @@ timeout 90s "$work/file_rollback"
+-timeout 90s ./release/xl run release/extlibs/lzma/test/file_rollback_c.c "${cargs[@]}" \
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/lzma/test/file_rollback_c.c "${cargs[@]}" \
+@@ -110 +118 @@ timeout 30s "$work/basic" > "$work/basic_c.txt"
+-timeout 30s ./release/xl run release/extlibs/lzma/examples/basic_c.c > "$work/basic_direct.txt"
++timeout 30s ./release/linux_x64/xl run release/linux_x64/extlibs/lzma/examples/basic_c.c > "$work/basic_direct.txt"
+@@ -112,9 +120,9 @@ diff -u "$work/basic_c.txt" "$work/basic_direct.txt"
+-timeout 90s ./release/xl run release/extlibs/lzma/test/boundaries.xl
+-timeout 90s ./release/xl run release/extlibs/lzma/test/file_ops.xl
+-timeout 90s ./release/xl run release/examples/extlibs/lzma.xl > "$work/full_xl.txt"
+-timeout 90s ./release/xl run release/extlibs/lzma/test/allocations.xl
+-timeout 90s ./release/xl run release/extlibs/lzma/test/text_transfer.xl
+-timeout 90s ./release/xl run release/extlibs/lzma/test/native_options.xl
+-timeout 90s ./release/xl run test/cases/extlib_lzma_progress.xl
+-timeout 90s ./release/xl run test/cases/extlib_lzma.xl
+-timeout 45s ./release/xl run release/extlibs/lzma/examples/basic.xl > "$work/basic_xl.txt"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/lzma/test/boundaries.xl
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/lzma/test/file_ops.xl
++timeout 90s ./release/linux_x64/xl run release/linux_x64/examples/extlibs/compression/lzma.xl > "$work/full_xl.txt"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/lzma/test/allocations.xl
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/lzma/test/text_transfer.xl
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/lzma/test/native_options.xl
++timeout 90s ./release/linux_x64/xl run test/cases/extlib_lzma_progress.xl
++timeout 90s ./release/linux_x64/xl run test/cases/extlib_lzma.xl
++timeout 45s ./release/linux_x64/xl run release/linux_x64/extlibs/lzma/examples/basic.xl > "$work/basic_xl.txt"
+@@ -122,2 +130,2 @@ diff -u "$work/basic_c.txt" "$work/basic_xl.txt"
+-timeout 240s python3 -I -O release/extlibs/lzma/test/interop.py "$work/interop"
+-compile release/extlibs/lzma/examples/file_transaction_c.c "${objects[@]}" -lm -ldl -o "$work/file_transaction_c"
++timeout 240s python3 -I -O release/linux_x64/extlibs/lzma/test/interop.py "$work/interop"
++compile release/linux_x64/extlibs/lzma/examples/file_transaction_c.c "${objects[@]}" -lm -ldl -o "$work/file_transaction_c"
+@@ -125,2 +133,2 @@ timeout 90s "$work/file_transaction_c" > "$work/transaction.gcc.txt"
+-diff -u release/extlibs/lzma/examples/file_transaction.expected.txt "$work/transaction.gcc.txt"
+-for source in release/extlibs/lzma/examples/file_transaction{_c.c,.xl}; do
++diff -u release/linux_x64/extlibs/lzma/examples/file_transaction.expected.txt "$work/transaction.gcc.txt"
++for source in release/linux_x64/extlibs/lzma/examples/file_transaction{_c.c,.xl}; do
+@@ -128 +136 @@ for source in release/extlibs/lzma/examples/file_transaction{_c.c,.xl}; do
+-    timeout 90s ./release/xl run "$source" > "$work/$name.jit.txt"
++    timeout 90s ./release/linux_x64/xl run "$source" > "$work/$name.jit.txt"
+@@ -130 +138 @@ for source in release/extlibs/lzma/examples/file_transaction{_c.c,.xl}; do
+-    timeout 180s ./release/xl build "$source" -o "$work/$name.aot"
++    timeout 180s ./release/linux_x64/xl build "$source" -o "$work/$name.aot"
+@@ -137 +145 @@ for name in aot_core boundaries file_ops allocations text_transfer native_option
+-    timeout 180s ./release/xl build "release/extlibs/lzma/test/$name.xl" \
++    timeout 180s ./release/linux_x64/xl build "release/linux_x64/extlibs/lzma/test/$name.xl" \
+@@ -145 +153 @@ for name in central progress; do
+-    timeout 180s ./release/xl build "$source" -o "$work/lzma_$name"
++    timeout 180s ./release/linux_x64/xl build "$source" -o "$work/lzma_$name"
+@@ -150,3 +158,3 @@ for name in full basic; do
+-    source=release/examples/extlibs/lzma.xl
+-    if [[ $name == basic ]]; then source=release/extlibs/lzma/examples/basic.xl; fi
+-    timeout 180s ./release/xl build "$source" -o "$work/lzma_$name"
++    source=release/linux_x64/examples/extlibs/compression/lzma.xl
++    if [[ $name == basic ]]; then source=release/linux_x64/extlibs/lzma/examples/basic.xl; fi
++    timeout 180s ./release/linux_x64/xl build "$source" -o "$work/lzma_$name"
+@@ -155 +163 @@ done
+-timeout 180s ./release/xl build release/extlibs/lzma/examples/basic_c.c -o "$work/lzma_basic_c"
++timeout 180s ./release/linux_x64/xl build release/linux_x64/extlibs/lzma/examples/basic_c.c -o "$work/lzma_basic_c"
+@@ -160 +168 @@ diff -u "$work/basic_c.txt" "$work/basic_c_aot.txt"
+-timeout 180s ./release/xl build release/extlibs/lzma/test/file_rollback_c.c "${cargs[@]}" \
++timeout 180s ./release/linux_x64/xl build release/linux_x64/extlibs/lzma/test/file_rollback_c.c "${cargs[@]}" \
+@@ -170 +178,9 @@ status=0
+-timeout 240s bash "$root/tools/check_extlib_native_globals.sh" lzma > "$work/lifecycle.txt" 2>&1 || status=$?
++top=release/linux_x64/extlibs/lzma/test/top_level.xl
++printf 'lzma top-level: PASS\n' > "$work/lifecycle.expected"
++{
++    timeout 90s ./release/linux_x64/xl run "$top" > "$work/lifecycle.jit.txt" &&
++    cmp "$work/lifecycle.expected" "$work/lifecycle.jit.txt" &&
++    timeout 180s ./release/linux_x64/xl build "$top" -o "$work/lifecycle-aot" &&
++    timeout 90s "$work/lifecycle-aot" > "$work/lifecycle.aot.txt" &&
++    cmp "$work/lifecycle.expected" "$work/lifecycle.aot.txt"
++} 2> "$work/lifecycle.txt" || status=$?
+diff --git a/extlibs/lzma/test/file_rollback_c.c b/extlibs/lzma/test/file_rollback_c.c
+--- a/extlibs/lzma/test/file_rollback_c.c
++++ b/extlibs/lzma/test/file_rollback_c.c
+@@ -7 +7 @@
+-#include "../../../../test/support/extlib_native_codec_file_rollback.h"
++#include "../../../../../test/support/extlib_native_codec_file_rollback.h"
+diff --git a/extlibs/lzma/test/test_lzma.c b/extlibs/lzma/test/test_lzma.c
+--- a/extlibs/lzma/test/test_lzma.c
++++ b/extlibs/lzma/test/test_lzma.c
+@@ -342,0 +343,134 @@ static int test_large_dictionary(xbuffer* packed)
++typedef struct {
++    xbytesview bytes;
++    size_t pos;
++    xerrkind tellError, sizeError;
++    const char* message;
++    unsigned queries, reads, calls;
++    bool known, final;
++} metadata_reader;
++
++static bool metadata_read(ptr user, ptr out, size_t wanted, size_t* got)
++{
++    metadata_reader* state = user;
++    size_t rest = state->bytes.Size - state->pos;
++    *got = rest < wanted ? rest : wanted;
++    if (*got) memcpy(out, state->bytes.Data + state->pos, *got);
++    state->pos += *got;
++    ++state->reads;
++    return true;
++}
++
++static bool metadata_seek(ptr user, int64 offset, xseek origin, uint64* pos)
++{
++    (void)user; (void)offset; (void)origin; (void)pos;
++    xrtSetErrorInfo(XERR_STATE, "test.lzma.metadata", 2700, "unexpected seek");
++    return false;
++}
++
++static bool metadata_query(metadata_reader* state, xerrkind error, int32 code)
++{
++    ++state->queries;
++    if (!error) return true;
++    xrtSetErrorInfo(error, "test.lzma.metadata", code, state->message);
++    return false;
++}
++
++static bool metadata_tell(ptr user, uint64* pos)
++{
++    metadata_reader* state = user;
++    *pos = state->pos;
++    return metadata_query(state, state->tellError, 2701);
++}
++
++static bool metadata_size(ptr user, uint64* size)
++{
++    metadata_reader* state = user;
++    *size = state->bytes.Size;
++    return metadata_query(state, state->sizeError, 2702);
++}
++
++static bool metadata_progress(const xrtprogress* event, ptr user)
++{
++    metadata_reader* state = user;
++    ++state->calls;
++    if (event->iFlags & XRT_PROGRESS_FINAL) state->final = true;
++    return ((event->iFlags & XRT_PROGRESS_TOTAL_KNOWN) != 0) == state->known &&
++        event->iTotalInputBytes == (state->known ? state->bytes.Size - 1 : 0);
++}
++
++static int test_reader_metadata(xbytesview wire, xbytesview plain)
++{
++    static const struct {
++        xerrkind tellError, sizeError;
++        bool seek, size, progress;
++        unsigned queries;
++        unsigned failCode;
++    } cases[] = {
++        {XERR_IO, 0, true, true, true, 1, 2701},
++        {0, XERR_MEMORY, true, true, true, 2, 2702},
++        {XERR_UNSUPPORTED, 0, true, true, true, 1, 0},
++        {0, XERR_UNSUPPORTED, true, true, true, 2, 0},
++        {XERR_IO, 0, false, true, true, 0, 0},
++        {XERR_IO, 0, true, false, true, 0, 0},
++        {XERR_IO, 0, true, true, false, 1, 2701},
++        {0, 0, true, true, true, 2, 0},
++        {0, 0, true, true, false, 2, 0}
++    };
++    unsigned char input[128] = {0xff};
++    char message[320];
++    memset(message, 'm', sizeof(message) - 1);
++    message[sizeof(message) - 1] = 0;
++    for (unsigned decode = 0; decode < 2; ++decode) {
++        xbytesview payload = decode ? wire : plain;
++        CHECK(payload.Size < sizeof(input));
++        memcpy(input + 1, payload.Data, payload.Size);
++        for (size_t i = 0; i < sizeof(cases) / sizeof(*cases); ++i) {
++            const bool query = !decode || cases[i].progress;
++            const unsigned fail = query ? cases[i].failCode : 0;
++            const bool known = cases[i].progress && !cases[i].tellError && !cases[i].sizeError;
++            metadata_reader state = {{input, payload.Size + 1}, 1,
++                cases[i].tellError, cases[i].sizeError, message, 0, 0, 0, known, false};
++            xreaderops ops = {metadata_read, cases[i].seek ? metadata_seek : NULL,
++                metadata_tell, cases[i].size ? metadata_size : NULL, NULL};
++            xreader* reader = xrtReaderCreate(&ops, &state);
++            xbuffer* output = xrtBufferCreate();
++            xwriter* writer = xrtWriterFromBuffer(output);
++            xrtprogressproc progress = cases[i].progress ? metadata_progress : NULL;
++            struct { xrtlzmaerror value; unsigned guard; } error = {{0}, 0x9a39a292u};
++            CHECK(reader && output && writer);
++            xrtClearError();
++            bool ok = decode ? xrtLzmaDecompressStream(reader, writer, NULL, progress, &state, &error.value)
++                : xrtLzmaCompressStream(reader, writer, NULL, progress, &state, &error.value);
++            if (fail) {
++                const xerror* cause = xrtGetError();
++                xerrkind kind = fail == 2701 ? XERR_IO : XERR_MEMORY;
++                CHECK(!ok && !state.reads && !state.calls && !output->Size);
++                CHECK(xrtErrorKind(cause) == kind && xrtErrorCode(cause) == (int32)fail);
++                CHECK(strcmp(xrtErrorDomain(cause), "test.lzma.metadata") == 0);
++                CHECK(strcmp(xrtErrorMessage(cause), message) == 0);
++                CHECK(error.value.iCode == (kind == XERR_MEMORY ? XRT_LZMA_ERROR_MEMORY : XRT_LZMA_ERROR_IO));
++                CHECK(error.value.iBackendCode == (int)fail && !error.value.iInputOffset && !error.value.iOutputOffset);
++                CHECK(error.value.sMessage[sizeof(error.value.sMessage) - 1] == 0);
++                CHECK(memcmp(error.value.sMessage, message, sizeof(error.value.sMessage) - 1) == 0);
++            } else {
++                xbuffer* decoded = NULL;
++                CHECK(ok && !xrtGetError() && state.reads && state.final == cases[i].progress);
++                if (!decode)
++                    CHECK(xrtLzmaDecompress(output->Data, output->Size, NULL, &decoded, NULL));
++                const xbytesview result = xrtBufferView(decode ? output : decoded);
++                CHECK(result.Size == plain.Size && memcmp(result.Data, plain.Data, plain.Size) == 0);
++                if (!decode && !cases[i].tellError && !cases[i].sizeError) {
++                    CHECK(output->Size == wire.Size && memcmp(output->Data, wire.Data, wire.Size) == 0);
++                }
++                xrtBufferDestroy(decoded);
++            }
++            CHECK(state.queries == (query ? cases[i].queries : 0) && error.guard == 0x9a39a292u);
++            xrtClearError();
++            CHECK(xrtReaderDestroy(reader) && xrtWriterDestroy(writer));
++            xrtBufferDestroy(output);
++        }
++    }
++    puts("lzma reader metadata: 18 cases, PASS");
++    return 0;
++}
++
+@@ -362,0 +497 @@ int main(void)
++    CHECK(test_reader_metadata(frame, (xbytesview){input, sizeof(input)}) == 0);
+diff --git a/extlibs/lzma/xrt_lzma_common.c b/extlibs/lzma/xrt_lzma_common.c
+--- a/extlibs/lzma/xrt_lzma_common.c
++++ b/extlibs/lzma/xrt_lzma_common.c
+@@ -4 +3,0 @@
+-#include <stdio.h>
+@@ -47 +46,6 @@ void xlzmaSetError(xrtlzmaerror* pError, int iCode, int iBackend,
+-	snprintf(pError->sMessage, sizeof(pError->sMessage), "%s", sMessage);
++	/* 错误快照是定长文本，不依赖格式化或重新分配。 */
++	size_t i = 0u;
++	for ( ; i + 1u < sizeof(pError->sMessage) && sMessage[i] != 0; ++i ) {
++		pError->sMessage[i] = sMessage[i];
++	}
++	pError->sMessage[i] = 0;
+@@ -62,0 +67,26 @@ int xlzmaStreamErrorCode(void)
++/* 编码用剩余长度调整字典，解码只用它报告进度。缺能力不是错误。 */
++bool xlzmaReaderRemaining(xreader* pReader, uint64* pTotal, bool* pKnown,
++	xrtlzmaerror* pError)
++{
++	uint64 iPosition, iSize;
++	*pTotal = 0u;
++	*pKnown = false;
++	if ( !xrtReaderCanSeek(pReader) || !xrtReaderCanSize(pReader) ) { return true; }
++	if ( !xrtReaderTell(pReader, &iPosition) || !xrtReaderSize(pReader, &iSize) ) {
++		const xerror* pCause = xrtGetError();
++		if ( xrtErrorKind(pCause) == XERR_UNSUPPORTED ) {
++			xrtClearError();
++			return true;
++		}
++		const char* sMessage = xrtErrorMessage(pCause);
++		xlzmaSetError(pError, xlzmaStreamErrorCode(), xrtErrorCode(pCause), 0, 0,
++			sMessage ? sMessage : "cannot query lzma input stream");
++		return false;
++	}
++	if ( iPosition <= iSize ) {
++		*pTotal = iSize - iPosition;
++		*pKnown = true;
++	}
++	return true;
++}
++
+diff --git a/extlibs/lzma/xrt_lzma_decode.c b/extlibs/lzma/xrt_lzma_decode.c
+--- a/extlibs/lzma/xrt_lzma_decode.c
++++ b/extlibs/lzma/xrt_lzma_decode.c
+@@ -271,2 +270,0 @@ XRT_API bool xrtLzmaDecompressStream(xreader* pReader, xwriter* pWriter,
+-	uint64 iSize = 0u;
+-	uint64 iPosition = 0u;
+@@ -274,2 +272,2 @@ XRT_API bool xrtLzmaDecompressStream(xreader* pReader, xwriter* pWriter,
+-	bool bKnown;
+-	bool bOk = true;
++	bool bKnown = false;
++	bool bOk;
+@@ -283,5 +280,0 @@ XRT_API bool xrtLzmaDecompressStream(xreader* pReader, xwriter* pWriter,
+-	bKnown = xrtReaderCanSeek(pReader) &&
+-		xrtReaderTell(pReader, &iPosition) &&
+-		xrtReaderSize(pReader, &iSize) && iSize >= iPosition;
+-	if ( !bKnown ) { xrtClearError(); }
+-	iTotal = bKnown ? iSize - iPosition : 0u;
+@@ -294 +287,2 @@ XRT_API bool xrtLzmaDecompressStream(xreader* pReader, xwriter* pWriter,
+-	if ( pDecoder->Failed ) { bOk = false; }
++	bOk = !pDecoder->Failed && (pProgress == NULL ||
++		xlzmaReaderRemaining(pReader, &iTotal, &bKnown, &pDecoder->Error));
+diff --git a/extlibs/lzma/xrt_lzma_encode.c b/extlibs/lzma/xrt_lzma_encode.c
+--- a/extlibs/lzma/xrt_lzma_encode.c
++++ b/extlibs/lzma/xrt_lzma_encode.c
+@@ -105,2 +104,0 @@ XRT_API bool xrtLzmaCompressStream(xreader* pReader, xwriter* pWriter,
+-	uint64 iPosition = 0u;
+-	uint64 iSize = 0u;
+@@ -134,5 +132,3 @@ XRT_API bool xrtLzmaCompressStream(xreader* pReader, xwriter* pWriter,
+-	Progress.TotalKnown = xrtReaderCanSeek(pReader) &&
+-		xrtReaderTell(pReader, &iPosition) &&
+-		xrtReaderSize(pReader, &iSize) && iSize >= iPosition;
+-	Progress.TotalBytes = Progress.TotalKnown ? iSize - iPosition : 0u;
+-	if ( !Progress.TotalKnown ) { xrtClearError(); }
++	if ( !xlzmaReaderRemaining(pReader, &Progress.TotalBytes, &Progress.TotalKnown, pError) ) {
++		return false;
++	}
+diff --git a/extlibs/lzma/xrt_lzma_internal.h b/extlibs/lzma/xrt_lzma_internal.h
+--- a/extlibs/lzma/xrt_lzma_internal.h
++++ b/extlibs/lzma/xrt_lzma_internal.h
+@@ -14,0 +15,2 @@ int xlzmaStreamErrorCode(void);
++bool xlzmaReaderRemaining(xreader* pReader, uint64* pTotal, bool* pKnown,
++	xrtlzmaerror* pError);
