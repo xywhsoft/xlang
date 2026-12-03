@@ -1,0 +1,112 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "msgpack",
+  "status": "R",
+  "keyDecode": {
+    "keys": 4096,
+    "wireBytes": 24579,
+    "oldAllocations": 8204,
+    "newAllocations": 4108,
+    "identicalWire": true,
+    "unchangedReallocations": true,
+    "oldWrongKeyError": "XERR_UNSUPPORTED",
+    "newWrongKeyError": "XERR_VALUE",
+    "fixture": {
+      "path": "F:/xlang-validation/msgpack-key-views-20261203/measure.c",
+      "bytes": 1757,
+      "sha256": "99f6b035fd5d36a2007a677f2edf784a38b857026ddcd2f47b814d4c67191098"
+    },
+    "old": {
+      "path": "F:/xlang-validation/msgpack-key-views-20261203/measure-old.txt",
+      "bytes": 120,
+      "sha256": "c30dbd6c77d228331af9b7e02527c3ff144292170ee21bcf63458a345a98ec2f"
+    },
+    "new": {
+      "path": "F:/xlang-validation/msgpack-key-views-20261203/measure-new.txt",
+      "bytes": 123,
+      "sha256": "4495e4b5eaee69552de3ee82bb0b2a634e5111b57c7bb7f3cc75daaad4947ff3"
+    },
+    "ownershipTested": true,
+    "fourTextFrames": true,
+    "pythonOracle": {
+      "path": "F:/xlang-validation/msgpack-key-views-20261203/python-keys.txt",
+      "bytes": 67,
+      "sha256": "6a1eaca03c04f02231082b10c3b4e7450019a5f2581386b7805be3fe7ec634a7"
+    }
+  },
+  "windows": {
+    "installed": true,
+    "phases": 78,
+    "ordinaryAot": 15,
+    "installedExamples": 2,
+    "report": {
+      "path": "F:\\xlang-validation\\msgpack-key-views-20261203\\windows\\build\\test\\msgpack_guard\\run_a2995980d85d496fbd05b60485347e8e.json",
+      "bytes": 690471,
+      "sha256": "b198ae4f94c207d6fc8c28d8b30579ee74543853bc54b5396e0114d022131dad"
+    }
+  },
+  "linux": {
+    "installed": true,
+    "phases": 78,
+    "ordinaryAot": 15,
+    "asanUbsan": true,
+    "nativeFilesystem": true,
+    "installedMountedSmokeObservation": {
+      "elapsedSecondsAtSample": 57,
+      "cpuTimeAtSample": "00:00:00",
+      "processState": "D",
+      "waitChannel": "p9_client_rpc",
+      "terminalExit": 0
+    },
+    "report": {
+      "path": "F:/xlang-validation/msgpack-key-views-20261203/linux.report.txt",
+      "bytes": 573500,
+      "sha256": "bbf52adc40f2f22d575da97da5bed1d3843ba1a770afa9bbe0d93b4e6036c9f5"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/msgpack-key-views-20261203/linux.inputs.sha256",
+      "bytes": 5404,
+      "sha256": "7ee09ba266c4f486add7eaee2c79cd5f70a4a4f3f48a609b395a2fbe7cd58fe2"
+    },
+    "tools": {
+      "path": "F:/xlang-validation/msgpack-key-views-20261203/linux.tools.sha256",
+      "bytes": 186,
+      "sha256": "410ba380b35dc0a201a905646b47839c055acd90fc4f817dd6397126498e11c0"
+    },
+    "installedExample": {
+      "path": "F:/xlang-validation/msgpack-key-views-20261203/linux.installed-example.log",
+      "bytes": 40,
+      "sha256": "42a691fc96f25166dc9a809d491e82176e64b9b4e080c042182652f922bd2281"
+    }
+  },
+  "publicApiAbiChanged": false,
+  "ideChanged": false,
+  "ideEntries": 7,
+  "mainlineModified": false,
+  "catalogBinding": {
+    "path": "F:/xlang-validation/msgpack-key-views-20261203/catalog-guard.json",
+    "bytes": 135,
+    "sha256": "a2cc6951ccbbe24cb812bae92d9fc9ad980d15532a7afdfbe841c03a64d2b76a"
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/msgpack-key-views-20261203/site/extlibs/msgpack.html",
+    "bytes": 9577,
+    "sha256": "afc8aac0aa9776dbf7ffe58c10b9a59723430fbf3dd09ee58c7b0b00b6a31983"
+  },
+  "externalPublishPerformed": false,
+  "recovery": {
+    "patch": {
+      "path": "dev\\extlibs\\msgpack\\key-views-20261203\\package.patch",
+      "bytes": 16181,
+      "sha256": "bd6409d60cf687c97f9dbaeb7ad5ab40fe485d9e9109e975e38c9ee81bae52cd"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/msgpack-key-views-20261203/msgpack-key-views-source.zip",
+      "bytes": 58629,
+      "sha256": "cce4e1461bef08331bd33e9ecd5d3f83c0c46cf3aaa4b212d2082af567f8bd3c"
+    },
+    "replayExact": true,
+    "archiveExact": true
+  }
+}

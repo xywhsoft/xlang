@@ -1,0 +1,286 @@
+diff --git a/extlibs/msgpack/docs/site.html b/extlibs/msgpack/docs/site.html
+--- a/extlibs/msgpack/docs/site.html
++++ b/extlibs/msgpack/docs/site.html
+@@ -51 +51 @@ assert msgpack.toHex(msgpack.encode(epoch)) == "d6ff00000000"</code></pre>
+-      <tr><td><code>encode(value) / decode(Buffer)</code></td><td>在 var 与 MessagePack 二进制之间转换；字典按插入顺序写出，使用一次线性遍历。</td></tr>
++      <tr><td><code>encode(value) / decode(Buffer)</code></td><td>在 var 与 MessagePack 二进制之间转换；字典按插入顺序写出，解码时结果拥有文本键，不依赖输入。</td></tr>
+@@ -58,0 +59,2 @@ assert msgpack.toHex(msgpack.encode(epoch)) == "d6ff00000000"</code></pre>
++    <p>双语 <code>examples/map_keys</code> 对照四种文本长度头、空键、
++    含 NUL 的键以及非文本键错误；释放输入后仍可读取解码结果。</p>
+diff --git a/extlibs/msgpack/examples/map_keys_c.c b/extlibs/msgpack/examples/map_keys_c.c
+new file mode 100644
+--- /dev/null
++++ b/extlibs/msgpack/examples/map_keys_c.c
+@@ -0,0 +1,29 @@
++/* 与 XLang 范例读取同一份线格式；字典结果不依赖输入缓冲。 */
++#include "../msgpack_native.c"
++#include <stdio.h>
++
++int main(void)
++{
++    static const char nul_key[] = {'n', 0, 'l'};
++    static const xstrview keys[] = {{"a", 1}, {nul_key, 3}, {"", 0}, {"\xc3\xa9", 2}};
++    static const uint8 nontext[] = {0x81, 0xd4, 0x7e, 0, 1};
++    xbuffer* input = xmsgpack_from_hex("84a16101d9036e006c02da000003db00000002c3a904");
++    if (!input) return 1;
++    xvalue* fields = xmsgpack_decode(input->Data, input->Size);
++    xrtBufferDestroy(input);
++    bool ok = fields && xrtValueCount(fields) == 4;
++    for (size_t i = 0; ok && i < sizeof(keys) / sizeof(keys[0]); ++i) {
++        int64 item;
++        ok = xrtValueGetInt(xrtValueObjectGet(fields, keys[i]), &item) && item == (int64)i + 1;
++    }
++    xrtValueRelease(fields);
++    if (!ok) return 1;
++
++    xvalue* rejected = xmsgpack_decode(nontext, sizeof(nontext));
++    ok = rejected == NULL && xrtErrorKind(xrtGetError()) == XERR_VALUE;
++    xrtValueRelease(rejected);
++    if (!ok) return 1;
++    puts("map keys: 1, 2, 3, 4");
++    puts("nontext key: rejected");
++    return 0;
++}
+diff --git a/extlibs/msgpack/examples/map_keys.expected.txt b/extlibs/msgpack/examples/map_keys.expected.txt
+new file mode 100644
+--- /dev/null
++++ b/extlibs/msgpack/examples/map_keys.expected.txt
+@@ -0,0 +1,2 @@
++map keys: 1, 2, 3, 4
++nontext key: rejected
+diff --git a/extlibs/msgpack/examples/map_keys.xl b/extlibs/msgpack/examples/map_keys.xl
+new file mode 100644
+--- /dev/null
++++ b/extlibs/msgpack/examples/map_keys.xl
+@@ -0,0 +1,21 @@
++import msgpack
++
++func main(...) as int
++    // 同一张表依次使用 fixstr、str8、str16、str32 四种键头。
++    Buffer input = msgpack.fromHex("84a16101d9036e006c02da000003db00000002c3a904")
++    var fields = msgpack.decode(input)
++    input.clear()
++    assert fields["a"] == 1 and fields["n\0l"] == 2 and fields[""] == 3 and fields["é"] == 4
++    println("map keys: 1, 2, 3, 4")
++
++    // 即使扩展帧完整，它也不是允许的字典键。
++    bool rejected = false
++    try
++        msgpack.decode(msgpack.fromHex("81d47e0001"))
++    catch ValueError error
++        rejected = string.contains(error.message, "map keys")
++    end
++    assert rejected
++    println("nontext key: rejected")
++    return 0
++end
+diff --git a/extlibs/msgpack/msgpack_native.c b/extlibs/msgpack/msgpack_native.c
+--- a/extlibs/msgpack/msgpack_native.c
++++ b/extlibs/msgpack/msgpack_native.c
+@@ -241,0 +242,34 @@ static bool xmsgpack_read_uint(xmsgpack_reader* pReader, uint8 iBytes, uint64* p
++static bool xmsgpack_read_span(xmsgpack_reader* pReader, uint64 iSize, xbytesview* pSpan)
++{
++    if (iSize > XMSGPACK_MAX_BYTES || iSize > SIZE_MAX) {
++        xmsgpack_error(XERR_RANGE, "MessagePack string exceeds the 64 MiB safety limit");
++        return false;
++    }
++    if (!xmsgpack_need(pReader, (size_t)iSize)) return false;
++    *pSpan = (xbytesview){pReader->Data + pReader->Offset, (size_t)iSize};
++    pReader->Offset += (size_t)iSize;
++    return true;
++}
++
++/* 键和值共用文本帧解析；键视图只借用于本次解码，不放入结果。 */
++static bool xmsgpack_read_text(xmsgpack_reader* pReader, uint8 iHead, xstrview* pText)
++{
++    uint64 iSize;
++    xbytesview Span;
++    if ((iHead & 0xe0u) == 0xa0u) {
++        iSize = iHead & 31u;
++    } else if (iHead >= 0xd9u && iHead <= 0xdbu) {
++        if (!xmsgpack_read_uint(pReader, (uint8)(1u << (iHead - 0xd9u)), &iSize)) return false;
++    } else {
++        xmsgpack_error(XERR_VALUE, "MessagePack map keys must be UTF-8 strings");
++        return false;
++    }
++    if (!xmsgpack_read_span(pReader, iSize, &Span)) return false;
++    *pText = (xstrview){(cstr)Span.Data, Span.Size};
++    if (!xrtUtf8Valid(*pText, NULL)) {
++        xmsgpack_error(XERR_VALUE, "MessagePack text is not valid UTF-8");
++        return false;
++    }
++    return true;
++}
++
+@@ -323,0 +358,4 @@ static xvalue* xmsgpack_read_object(xmsgpack_reader* pReader, uint64 iCount, siz
++    if (iCount != 0u && iDepth == XMSGPACK_MAX_DEPTH) {
++        xmsgpack_error(XERR_RANGE, "MessagePack nesting depth exceeds the safety limit");
++        return NULL;
++    }
+@@ -328 +365,0 @@ static xvalue* xmsgpack_read_object(xmsgpack_reader* pReader, uint64 iCount, siz
+-        xvalue* pKey = xmsgpack_read_value(pReader, iDepth + 1u);
+@@ -331,2 +368,4 @@ static xvalue* xmsgpack_read_object(xmsgpack_reader* pReader, uint64 iCount, siz
+-        if (pKey == NULL) { xrtValueRelease(pResult); return NULL; }
+-        if (!xrtValueGetString(pKey, &Key)) { xrtValueRelease(pKey); xrtValueRelease(pResult); xmsgpack_error(XERR_VALUE, "MessagePack map keys must be UTF-8 strings"); return NULL; }
++        if (!xmsgpack_need(pReader, 1u) || !xmsgpack_read_text(pReader, pReader->Data[pReader->Offset++], &Key)) {
++            xrtValueRelease(pResult);
++            return NULL;
++        }
+@@ -334 +372,0 @@ static xvalue* xmsgpack_read_object(xmsgpack_reader* pReader, uint64 iCount, siz
+-            xrtValueRelease(pKey);
+@@ -340,2 +378 @@ static xvalue* xmsgpack_read_object(xmsgpack_reader* pReader, uint64 iCount, siz
+-        if (pItem == NULL || !xrtValueObjectSetTake(pResult, Key, &pItem)) { xrtValueRelease(pKey); xrtValueRelease(pItem); xrtValueRelease(pResult); return NULL; }
+-        xrtValueRelease(pKey);
++        if (pItem == NULL || !xrtValueObjectSetTake(pResult, Key, &pItem)) { xrtValueRelease(pItem); xrtValueRelease(pResult); return NULL; }
+@@ -346 +383 @@ static xvalue* xmsgpack_read_object(xmsgpack_reader* pReader, uint64 iCount, siz
+-static xvalue* xmsgpack_read_blob(xmsgpack_reader* pReader, uint64 iSize, bool bText)
++static xvalue* xmsgpack_read_bin(xmsgpack_reader* pReader, uint64 iSize)
+@@ -348,11 +385,2 @@ static xvalue* xmsgpack_read_blob(xmsgpack_reader* pReader, uint64 iSize, bool b
+-    xvalue* pResult;
+-    if (iSize > XMSGPACK_MAX_BYTES || iSize > SIZE_MAX) {
+-        xmsgpack_error(XERR_RANGE, "MessagePack string exceeds the 64 MiB safety limit");
+-        return NULL;
+-    }
+-    if (!xmsgpack_need(pReader, (size_t)iSize)) { return NULL; }
+-    if (bText && !xrtUtf8Valid((xstrview){ (cstr)(pReader->Data + pReader->Offset), (size_t)iSize }, NULL)) { xmsgpack_error(XERR_VALUE, "MessagePack text is not valid UTF-8"); return NULL; }
+-    pResult = bText ? xrtValueString((xstrview){ (cstr)(pReader->Data + pReader->Offset), (size_t)iSize }) :
+-        xrtValueBytes((xbytesview){ pReader->Data + pReader->Offset, (size_t)iSize });
+-    pReader->Offset += (size_t)iSize;
+-    return pResult;
++    xbytesview Span;
++    return xmsgpack_read_span(pReader, iSize, &Span) ? xrtValueBytes(Span) : NULL;
+@@ -373 +401,4 @@ static xvalue* xmsgpack_read_value(xmsgpack_reader* pReader, size_t iDepth)
+-    if ((iHead & 0xe0u) == 0xa0u) { return xmsgpack_read_blob(pReader, iHead & 31u, true); }
++    if ((iHead & 0xe0u) == 0xa0u || (iHead >= 0xd9u && iHead <= 0xdbu)) {
++        xstrview Text;
++        return xmsgpack_read_text(pReader, iHead, &Text) ? xrtValueString(Text) : NULL;
++    }
+@@ -395,6 +426,3 @@ static xvalue* xmsgpack_read_value(xmsgpack_reader* pReader, size_t iDepth)
+-        case 0xd9u: if (!xmsgpack_read_uint(pReader, 1u, &iValue)) return NULL; return xmsgpack_read_blob(pReader, iValue, true);
+-        case 0xdau: if (!xmsgpack_read_uint(pReader, 2u, &iValue)) return NULL; return xmsgpack_read_blob(pReader, iValue, true);
+-        case 0xdbu: if (!xmsgpack_read_uint(pReader, 4u, &iValue)) return NULL; return xmsgpack_read_blob(pReader, iValue, true);
+-        case 0xc4u: if (!xmsgpack_read_uint(pReader, 1u, &iValue)) return NULL; return xmsgpack_read_blob(pReader, iValue, false);
+-        case 0xc5u: if (!xmsgpack_read_uint(pReader, 2u, &iValue)) return NULL; return xmsgpack_read_blob(pReader, iValue, false);
+-        case 0xc6u: if (!xmsgpack_read_uint(pReader, 4u, &iValue)) return NULL; return xmsgpack_read_blob(pReader, iValue, false);
++        case 0xc4u: if (!xmsgpack_read_uint(pReader, 1u, &iValue)) return NULL; return xmsgpack_read_bin(pReader, iValue);
++        case 0xc5u: if (!xmsgpack_read_uint(pReader, 2u, &iValue)) return NULL; return xmsgpack_read_bin(pReader, iValue);
++        case 0xc6u: if (!xmsgpack_read_uint(pReader, 4u, &iValue)) return NULL; return xmsgpack_read_bin(pReader, iValue);
+@@ -470,0 +499 @@ xbuffer* xmsgpack_decode_bytes(const void* pData, size_t iSize)
++    xbytesview Span;
+@@ -487,6 +516,2 @@ xbuffer* xmsgpack_decode_bytes(const void* pData, size_t iSize)
+-    if (iLength > XMSGPACK_MAX_BYTES) {
+-        xmsgpack_error(XERR_RANGE, "MessagePack string exceeds the 64 MiB safety limit");
+-        return NULL;
+-    }
+-    if (!xmsgpack_need(&Reader, (size_t)iLength)) return NULL;
+-    if (Reader.Offset + (size_t)iLength != Reader.Size) {
++    if (!xmsgpack_read_span(&Reader, iLength, &Span)) return NULL;
++    if (Reader.Offset != Reader.Size) {
+@@ -496 +521 @@ xbuffer* xmsgpack_decode_bytes(const void* pData, size_t iSize)
+-    return xrtBufferFrom((xbytesview){ Reader.Data + Reader.Offset, (size_t)iLength });
++    return xrtBufferFrom(Span);
+diff --git a/extlibs/msgpack/README.md b/extlibs/msgpack/README.md
+--- a/extlibs/msgpack/README.md
++++ b/extlibs/msgpack/README.md
+@@ -2,0 +3,17 @@
++## 字典键解码
++
++键和值共用计长的 UTF-8 文本帧解析。字典键只在解码期间借用输入，
++插入后由字典拥有；调用者可立即释放或改写输入。接受
++`fixstr`/`str8`/`str16`/`str32`、空键和含 NUL 的键，仍拒绝
++重复键及坏 UTF-8。非文本键在帧头即报值错误，不解析其子项，也
++不把完整但未知的扩展键误报为值位置的扩展不支持。
++
++双语 `examples/map_keys.xl` / `examples/map_keys_c.c` 验证这四类
++帧和输入释放后的结果。固定 4,096 键报文解码的 XRT 分配次数从
++8,204 到 4,108，重分配次数不变，重新编码均等于原 24,579 字节。
++这是该夹具的分配对照，不称为零拷贝或端到端加速。
++
++2026-12-03：两端各 78 阶段、15 个独立程序通过，Linux 含
++ASan/UBSan；Windows 两语例用固定报文与 Python MessagePack 1.2.3
++独立对照。现有包已更新，公开签名未变；全局目录编译器绑定仍红。
++
+diff --git a/extlibs/msgpack/test/check.ps1 b/extlibs/msgpack/test/check.ps1
+--- a/extlibs/msgpack/test/check.ps1
++++ b/extlibs/msgpack/test/check.ps1
+@@ -78 +78 @@ try {
+-    $examples=@(@('msgpack_c.c','basic'),@('timestamp_frames_c.c','timestamp_frames'))
++    $examples=@(@('msgpack_c.c','basic'),@('timestamp_frames_c.c','timestamp_frames'),@('map_keys_c.c','map_keys'))
+@@ -96,0 +97,4 @@ try {
++    $keyExample='release/win_x64/extlibs/msgpack/examples/map_keys.xl'
++    $goldens[$keyExample]=$goldens['release/win_x64/extlibs/msgpack/examples/map_keys_c.c']
++    $output=Run 'map keys XLang example' $xl @('run',$keyExample)
++    if($output -cne $goldens[$keyExample]){throw 'Bilingual map key golden differs'}
+@@ -117 +121 @@ try {
+-        $sources=@($extensionSource,$paths,$language,$owned,$bridge)
++        $sources=@($extensionSource,$paths,$language,$owned,$bridge,$keyExample)
+diff --git a/extlibs/msgpack/test/check.sh b/extlibs/msgpack/test/check.sh
+--- a/extlibs/msgpack/test/check.sh
++++ b/extlibs/msgpack/test/check.sh
+@@ -83 +83 @@ run 60 "$python" release/linux_x64/extlibs/msgpack/test/check_timestamps.py "$wo
+-for name in msgpack timestamp_frames; do
++for name in msgpack timestamp_frames map_keys; do
+@@ -98,0 +99,3 @@ diff -u "$work/timestamp_frames.expected" "$work/timestamp_frames.xl.txt"
++key_example=release/linux_x64/extlibs/msgpack/examples/map_keys.xl
++run 90 ./release/linux_x64/xl run "$key_example" > "$work/map_keys.xl.txt"
++diff -u "$work/map_keys.expected" "$work/map_keys.xl.txt"
+@@ -115,2 +118,2 @@ compile -fsyntax-only "$work/abi.c"
+-sources=(release/linux_x64/extlibs/msgpack/test/extensions_c.c "$paths" "$language" "$owned" "$bridge"
+-         release/linux_x64/extlibs/msgpack/examples/msgpack_c.c release/linux_x64/extlibs/msgpack/examples/timestamp_frames_c.c)
++sources=(release/linux_x64/extlibs/msgpack/test/extensions_c.c "$paths" "$language" "$owned" "$bridge" "$key_example"
++         release/linux_x64/extlibs/msgpack/examples/{msgpack_c.c,timestamp_frames_c.c,map_keys_c.c})
+@@ -130,0 +134 @@ for source in "${sources[@]}"; do
++        */map_keys_c.c|*/map_keys.xl) diff -u "$work/map_keys.expected" "$work/aot-$index.txt" ;;
+diff --git a/extlibs/msgpack/test/test_boundaries.c b/extlibs/msgpack/test/test_boundaries.c
+--- a/extlibs/msgpack/test/test_boundaries.c
++++ b/extlibs/msgpack/test/test_boundaries.c
+@@ -315,0 +316,47 @@ static int text_nul_roundtrip(void) {
++static int map_key_frames(void) {
++    static const uint8 wire[] = {
++        0x84, 0xa1, 'a', 1, 0xd9, 3, 'n', 0, 'l', 2,
++        0xda, 0, 0, 3, 0xdb, 0, 0, 0, 2, 0xc3, 0xa9, 4
++    };
++    static const char nul_key[] = {'n', 0, 'l'};
++    static const xstrview keys[] = {{"a", 1}, {nul_key, 3}, {"", 0}, {"\xc3\xa9", 2}};
++    static const uint8 duplicate[] = {0x82, 0xa1, 'a', 1, 0xd9, 1, 'a', 2};
++    static const uint8 nontext[] = {0x81, 0xd4, 0x7e, 0, 1};
++    static const uint8 invalid_utf8[] = {0x81, 0xd9, 1, 0xff, 1};
++    static const uint8 long_key[] = {0x81, 0xdb, 4, 0, 0, 1};
++    uint8 source[sizeof(wire)], deep[68];
++    xvalue* value;
++
++    for (size_t size = 1u; size < sizeof(wire); ++size) {
++        CHECK(xmsgpack_decode(wire, size) == NULL && xrtErrorKind(xrtGetError()) == XERR_VALUE);
++    }
++    memcpy(source, wire, sizeof(wire));
++    value = xmsgpack_decode(source, sizeof(source));
++    CHECK(value != NULL && xrtValueCount(value) == 4);
++    /* 字典必须拥有键；输入缓冲可以立即复用。 */
++    memset(source, 0, sizeof(source));
++    for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); ++i) {
++        int64 item;
++        CHECK(xrtValueGetInt(xrtValueObjectGet(value, keys[i]), &item) && item == (int64)i + 1);
++    }
++    xrtValueRelease(value);
++    CHECK(xmsgpack_decode(duplicate, sizeof(duplicate)) == NULL &&
++        xrtErrorKind(xrtGetError()) == XERR_VALUE && strstr(xrtErrorMessage(xrtGetError()), "duplicate"));
++    CHECK(xmsgpack_decode(nontext, sizeof(nontext)) == NULL &&
++        xrtErrorKind(xrtGetError()) == XERR_VALUE && strstr(xrtErrorMessage(xrtGetError()), "map keys"));
++    CHECK(xmsgpack_decode(invalid_utf8, sizeof(invalid_utf8)) == NULL &&
++        xrtErrorKind(xrtGetError()) == XERR_VALUE && strstr(xrtErrorMessage(xrtGetError()), "valid UTF-8"));
++    CHECK(xmsgpack_decode(long_key, sizeof(long_key)) == NULL && xrtErrorKind(xrtGetError()) == XERR_RANGE);
++    memset(deep, 0x91, 64);
++    deep[64] = 0x80;
++    value = xmsgpack_decode(deep, 65);
++    CHECK(value != NULL);
++    xrtValueRelease(value);
++    deep[64] = 0x81;
++    deep[65] = 0xa1;
++    deep[66] = 'a';
++    deep[67] = 1;
++    CHECK(xmsgpack_decode(deep, sizeof(deep)) == NULL && xrtErrorKind(xrtGetError()) == XERR_RANGE);
++    return 0;
++}
++
+@@ -495,0 +543 @@ int main(void) {
++    CHECK(map_key_frames() == 0);
