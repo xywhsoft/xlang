@@ -154,13 +154,13 @@ static const XL6_IrLocalForeignReturn* xl6IrLocalForeignReturnedOwner(const XL6_
 }
 
 XL6_IrLocalForeignPlan xl6IrLocalForeignOwnerPlan(const XL6_IrModule* module,const XL6_IrFunction* function,
-    const XL6_IrLocalForeignReturn* returns,bool rawEntry)
+    const XL6_IrLocalForeignReturn* returns,bool rawEntry,bool nativeFactories)
 {
     XL6_IrLocalForeignPlan plan={0};
     if (function->kind!=XL6_IR_FUNCTION_USER || module->storageCount>SIZE_MAX-function->instructionCount) return plan;
     size_t end=function->firstInstruction+function->instructionCount;
     for (size_t i=function->firstInstruction;i<end;++i) {
-        if (!xl6IrLocalForeignOwnerFactory(module,&module->instructions[i]) &&
+        if (!(nativeFactories && xl6IrLocalForeignOwnerFactory(module,&module->instructions[i])) &&
             !xl6IrLocalForeignReturnedOwner(module,&module->instructions[i],returns) &&
             !xl6IrLocalForeignBytesProducer(module,&module->instructions[i])) continue;
         plan.owners=calloc(module->storageCount+function->instructionCount,sizeof(*plan.owners));
@@ -230,7 +230,7 @@ XL6_IrLocalForeignPlan xl6IrLocalForeignOwnerPlan(const XL6_IrModule* module,con
         size_t node=xl6IrLocalForeignValue(function,valueNodes,instruction->result);
         if (node!=SIZE_MAX) {
             XL6_IrLocalForeignOwner* group=&owners[xl6IrLocalForeignRoot(owners,node)];
-            const XL6_IrCallTarget* destroy=xl6IrLocalForeignOwnerFactory(module,instruction);
+            const XL6_IrCallTarget* destroy=nativeFactories ? xl6IrLocalForeignOwnerFactory(module,instruction) : NULL;
             const XL6_IrLocalForeignReturn* returned=xl6IrLocalForeignReturnedOwner(module,instruction,returns);
             if (returned) {
                 destroy=returned->destroy;

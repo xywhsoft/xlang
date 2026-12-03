@@ -254,9 +254,16 @@ static int xl6IrCgenEmitFunction(
         }
     }
     xl6IrCgenDeclareUnwindScope(out, module, function);
+    bool shortTextViews=(!options || !options->debugMode) &&
+        function->kind==XL6_IR_FUNCTION_USER && !closure;
+    if (shortTextViews) {
+        xl6IrCgenPlanUnboxedText(module,function);
+        xl6IrCgenPlanPrivateI64Arrays(module,function);
+    }
     XL6_IrLocalForeignPlan localOwner={0};
-    if (options && options->staticNativeReadLoops && !options->debugMode && !closure)
-        localOwner=xl6IrLocalForeignOwnerPlan(module,function,rawReturns,rawEntry);
+    if (shortTextViews)
+        localOwner=xl6IrLocalForeignOwnerPlan(module,function,rawReturns,rawEntry,
+            options && options->staticNativeReadLoops);
     if (rawEntry && !localOwner.result.destroy && !localOwner.result.bytes) {
         free(localOwner.owners);
         return xl6IrCgenDiag(diags,module,function->declaration,"XLIR raw native return proof changed during emission");
@@ -274,7 +281,8 @@ static int xl6IrCgenEmitFunction(
                     XL6_IR_TYPE_INVALID
                 ? storage->cellType : storage->type;
             const XL6_IrLocalForeignOwner* owner=xl6IrLocalForeignStorage(&localOwner,i);
-            const char* type=owner ? (owner->rawBytes ? "xbytesview"
+            const char* type=xl6IrCgenUnboxedTextSlot(module,storage) ? "xlir_string" :
+                owner ? (owner->rawBytes ? "xbytesview"
                 : xl6IrTypeGet(&module->types,physicalType)->cName) : xl6IrCgenType(module,physicalType);
             if (type==NULL) { free(localOwner.owners); return xl6IrCgenDiag(diags,module,storage->declaration,"XLIR C emitter does not support local storage ABI"); }
             if ( storage->cellType != XL6_IR_TYPE_INVALID ||
@@ -302,7 +310,8 @@ static int xl6IrCgenEmitFunction(
              !xl6IrCgenIsControlCarrier(module, instruction) &&
              !xl6IrCgenResultStorageOmitted(module, instruction) ) {
             const XL6_IrLocalForeignOwner* owner=xl6IrLocalForeignInstruction(&localOwner,i);
-            const char* type=owner ? (owner->rawBytes ? "xbytesview"
+            const char* type=xl6IrCgenUnboxedTextValue(module,instruction->result) ? "xlir_string" :
+                owner ? (owner->rawBytes ? "xbytesview"
                 : xl6IrTypeGet(&module->types,instruction->type)->cName) : xl6IrCgenType(module,instruction->type);
             if (type==NULL) { free(localOwner.owners); return xl6IrCgenDiag(diags,module,instruction->origin,"XLIR C emitter does not support a value ABI"); }
             if(instruction->kind==XL6_IR_INSTR_RUNTIME_CALL && instruction->runtimeOp==XL6_IR_RUNTIME_NATIVE_SEQUENCE_INDEX)
@@ -377,8 +386,6 @@ static int xl6IrCgenEmitFunction(
     }
     if (hasReadLoop) xl6OutputPuts("    XL6_ForeignViewCallV1 native_view_0 = {0};\n",out);
     if (hasReadLoop || needsQueues) xl6OutputPuts("    XL6_ForeignReadLoopQueuesV1 native_read_queues = {0};\n",out);
-    bool shortTextViews=options && options->staticNativeReadLoops && !options->debugMode &&
-        function->kind==XL6_IR_FUNCTION_USER && !closure;
     int ok=1;
     xl6OutputPrintf(out, "    goto b%u;\n", (unsigned int)function->entryBlock);
     for ( i = function->firstBlock; ok && i < function->firstBlock + function->blockCount; ++i ) {

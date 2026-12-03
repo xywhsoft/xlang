@@ -89,7 +89,6 @@ def main():
                          'xl6COutputBytesTakeUnboxedV1(',
                          'xlir_result_bytes_raw',
                          'xl6COutputTextTakeTrustedUtf8V1(',
-                         'xrtValueStringTakeTerminated(&moved_text,',
                          'bool text_borrow_',
                          'int leaf_status = xgeShapeExId(',
                          'xlir_result_foreign_raw',
@@ -99,8 +98,8 @@ def main():
                 raise RuntimeError(f'Missing static ownership lowering: {fragment}')
         if svg['xlang_var']['reallocation']:
             raise RuntimeError(f"SVG string boxing unexpectedly reallocated: {svg['xlang_var']}")
-        if svg['xlang_var']['allocation'] != 2 * svg['xlang_var']['count']:
-            raise RuntimeError(f"SVG var length should allocate only the text and xvalue: {svg['xlang_var']}")
+        if svg['xlang_var']['allocation'] != svg['xlang_var']['count']:
+            raise RuntimeError(f"SVG var length should allocate only the native text: {svg['xlang_var']}")
         lifetime = counters['shape_lifetime']
         for mode in ('native_c', 'xlang_local', 'xlang_return'):
             row = lifetime[mode]

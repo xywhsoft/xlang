@@ -1,4 +1,4 @@
-int xl6IrCgenEmitCEx(XL6_Output* out, const XL6_IrModule* module,
+static int xl6IrCgenEmitIndexedModule(XL6_Output* out, const XL6_IrModule* module,
                      XL6_DiagList* diags, const XL6_IrCgenOptions* options)
 {
     XL6_IrCgenNeeds needs = {0};
@@ -144,6 +144,19 @@ int xl6IrCgenEmitCEx(XL6_Output* out, const XL6_IrModule* module,
         needs.needsErrorRuntime,
         options!=NULL ? options->entryContract : NULL,
         diags);
+}
+
+int xl6IrCgenEmitCEx(XL6_Output* out,const XL6_IrModule* module,
+                    XL6_DiagList* diags,const XL6_IrCgenOptions* options)
+{
+    XL6_IrCgenValueIndex* previous=xl6IrCgenActiveValues;
+    XL6_IrCgenValueIndex index=xl6IrCgenBuildValueIndex(module);
+    if (index.sites) xl6IrCgenActiveValues=&index;
+    int result=xl6IrCgenEmitIndexedModule(out,module,diags,options);
+    xl6IrCgenActiveValues=previous;
+    free(index.textSlots);
+    free(index.sites);
+    return result;
 }
 
 int xl6IrCgenEmitC(XL6_Output* out, const XL6_IrModule* module, XL6_DiagList* diags)

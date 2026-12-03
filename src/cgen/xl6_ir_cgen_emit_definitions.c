@@ -382,7 +382,7 @@ static int xl6IrCgenEmitModuleDefinitions(
                       (result->kind==XL6_IR_TYPE_BUILTIN && result->cAbi==XL6_IR_C_ABI_MANAGED_BYTES)) ||
                     xl6IrCgenClosureTargetGet(module,function->symbol) ||
                     !xl6IrCgenRawReturnParameters(module,function)) continue;
-                XL6_IrLocalForeignPlan plan=xl6IrLocalForeignOwnerPlan(module,function,rawReturns,true);
+                XL6_IrLocalForeignPlan plan=xl6IrLocalForeignOwnerPlan(module,function,rawReturns,true,true);
                 rawReturns[i]=plan.result;
                 hasRaw|=plan.result.destroy!=NULL;
                 hasBytes|=plan.result.bytes;

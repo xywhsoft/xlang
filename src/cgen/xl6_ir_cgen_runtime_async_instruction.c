@@ -277,23 +277,32 @@ static int xl6IrCgenEmitRawRuntimeCallInstruction(
 
 /* The IR fixes which RuntimeOps can invoke language callbacks. Their native
  * result (including true/false) never substitutes for that callback outcome. */
-static int xl6IrCgenEmitRuntimeCallInstruction(
+static int xl6IrCgenEmitRuntimeCallWithOutcome(
     XL6_Output* out, const XL6_IrModule* module,
     const XL6_IrInstruction* instruction, size_t instructionIndex,
-    XL6_DiagList* diags)
+    bool scoped, XL6_DiagList* diags)
 {
-    int scoped = xl6IrCallErrorPhysicalUsesForeignScope(xl6IrCallInstructionErrorPhysicalAbi(module, instruction));
     if (scoped) {
         xl6OutputPrintf(out,
-            "    xl6_foreign_error_scope fs%lu = {0}; xl6_foreign_error_result fr%lu;\n"
+            "    xl6_foreign_error_scope fs%lu = {0};\n"
             /* As for owned cleanup, the context must bind before invoking an
              * operation that consumes operands. Never skip that consumption
              * and then pretend a recoverable runtime call was performed. */
             "    if (!xl6ForeignCallBegin(&fs%lu)) abort();\n",
-            (unsigned long)instructionIndex, (unsigned long)instructionIndex, (unsigned long)instructionIndex);
+            (unsigned long)instructionIndex, (unsigned long)instructionIndex);
     }
     if (!xl6IrCgenEmitRawRuntimeCallInstruction(out, module, instruction, instructionIndex, diags)) return 0;
     if (scoped) xl6OutputPrintf(out, "    fr%lu = xl6ForeignCallEnd(&fs%lu);\n",
         (unsigned long)instructionIndex, (unsigned long)instructionIndex);
     return !xl6OutputHasFailed(out);
+}
+
+static int xl6IrCgenEmitRuntimeCallInstruction(
+    XL6_Output* out, const XL6_IrModule* module,
+    const XL6_IrInstruction* instruction, size_t instructionIndex,
+    XL6_DiagList* diags)
+{
+    bool scoped=xl6IrCallErrorPhysicalUsesForeignScope(xl6IrCallInstructionErrorPhysicalAbi(module,instruction));
+    if (scoped) xl6OutputPrintf(out,"    xl6_foreign_error_result fr%zu;\n",instructionIndex);
+    return xl6IrCgenEmitRuntimeCallWithOutcome(out,module,instruction,instructionIndex,scoped,diags);
 }

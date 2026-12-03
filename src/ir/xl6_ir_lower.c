@@ -21457,12 +21457,12 @@ static XL6_IrValueId xl6IrLowerRangeFor(XL6_IrLowerContext* ctx, XL6_IrNodeId id
                                      ctx->module->functions[ctx->functionIndex].declaration) ||
          (endSymbol = xl6IrLowerNewTempStorage(ctx, valueType, id)) == 0 ||
          (positionSymbol = xl6IrLowerNewTempStorage(ctx, valueType, id)) == 0 ||
-         (hasIndex && (ordinalSymbol = xl6IrLowerNewTempStorage(ctx, valueType, id)) == 0) ||
-         (stepSymbol = xl6IrLowerNewTempStorage(ctx, valueType, id)) == 0 ) {
+         (hasIndex && (ordinalSymbol = xl6IrLowerNewTempStorage(ctx, valueType, id)) == 0) ) {
         xl6IrLowerDiag(ctx, id, "XLIR range iterator requires scalar integer and boolean ABIs");
         return 0;
     }
     argumentCount = intrinsic->operandCount;
+    bool dynamicStep=argumentCount==3;
     if ( node->loopErrorAbi != (argumentCount == 3
             ? XL6_IR_ERROR_ABI_MAY_RAISE : XL6_IR_ERROR_ABI_NO_RAISE) ||
          (node->loopErrorAbi == XL6_IR_ERROR_ABI_MAY_RAISE &&
@@ -21486,8 +21486,18 @@ static XL6_IrValueId xl6IrLowerRangeFor(XL6_IrLowerContext* ctx, XL6_IrNodeId id
         if ( argumentCount == 3 ) {
             step = xl6IrLowerNode(ctx,
                 ctx->module->intrinsicOperands[intrinsic->firstOperand + 2].expression);
+            if (step && ctx->module->instructionCount) {
+                const XL6_IrInstruction* value=&ctx->module->instructions[ctx->module->instructionCount-1];
+                /* Canonical signed integer constants start with a nonzero
+                 * digit only when strictly positive. Keep zero and computed
+                 * steps on the checked direction-selection path. */
+                if (value->result==step && value->kind==XL6_IR_INSTR_CONST && value->type==valueType &&
+                    value->immediateText && value->immediateText[0]>='1' && value->immediateText[0]<='9')
+                    dynamicStep=false;
+            }
         } else step = xl6IrLowerEmitIntConst(ctx, id, valueType, "1");
     }
+    if (dynamicStep && (stepSymbol=xl6IrLowerNewTempStorage(ctx,valueType,id))==0) return 0;
     zero = hasIndex ? xl6IrLowerEmitIntConst(ctx, id, valueType, "0") : XL6_IR_VALUE_INVALID;
     if ( start == 0 || end == 0 || step == 0 ||
          (hasIndex && (zero == XL6_IR_VALUE_INVALID ||
@@ -21495,26 +21505,26 @@ static XL6_IrValueId xl6IrLowerRangeFor(XL6_IrLowerContext* ctx, XL6_IrNodeId id
                            ordinalSymbol, &zero, 1, NULL))) ||
          !xl6IrLowerEmit(ctx, XL6_IR_INSTR_STORE, id, valueType, positionSymbol, &start, 1, NULL) ||
          !xl6IrLowerEmit(ctx, XL6_IR_INSTR_STORE, id, valueType, endSymbol, &end, 1, NULL) ||
-         !xl6IrLowerEmit(ctx, XL6_IR_INSTR_STORE, id, valueType, stepSymbol, &step, 1, NULL) ||
-         !xl6IrLowerNewBlock(ctx, &conditionBlock) || !xl6IrLowerNewBlock(ctx, &positiveBlock) ||
-         !xl6IrLowerNewBlock(ctx, &negativeBlock) || !xl6IrLowerNewBlock(ctx, &bodyBlock) ||
+         (dynamicStep && !xl6IrLowerEmit(ctx, XL6_IR_INSTR_STORE, id, valueType, stepSymbol, &step, 1, NULL)) ||
+         !xl6IrLowerNewBlock(ctx, &conditionBlock) ||
+         (dynamicStep && (!xl6IrLowerNewBlock(ctx, &positiveBlock) || !xl6IrLowerNewBlock(ctx, &negativeBlock))) ||
+         !xl6IrLowerNewBlock(ctx, &bodyBlock) ||
          !xl6IrLowerNewBlock(ctx, &incrementBlock) || !xl6IrLowerNewBlock(ctx, &exitBlock) ||
-         (node->loopErrorAbi == XL6_IR_ERROR_ABI_MAY_RAISE &&
+         (dynamicStep &&
           (!xl6IrLowerNewBlock(ctx, &nonPositiveBlock) ||
            !xl6IrLowerNewBlock(ctx, &zeroErrorBlock))) ||
          !xl6IrLowerEmitJump(ctx, id, conditionBlock) ) return 0;
 
     xl6IrLowerEnterBlock(ctx, conditionBlock);
-    if ( !xl6IrLowerEmit(ctx, XL6_IR_INSTR_LOAD, id, valueType, stepSymbol, NULL, 0, &step) ||
-         (zero = xl6IrLowerEmitIntConst(ctx, id, valueType, "0")) == 0 ||
-         (positive = xl6IrLowerEmitBinary(ctx, id, boolType, XL6_IR_OPCODE_GT, step, zero)) == 0 ||
-         !xl6IrLowerEmit(ctx, XL6_IR_INSTR_BRANCH, id, XL6_IR_TYPE_INVALID, 0, &positive, 1, NULL) ) return 0;
-    branch = &ctx->module->instructions[ctx->module->instructionCount - 1];
-    branch->trueTarget = positiveBlock;
-    branch->falseTarget = node->loopErrorAbi == XL6_IR_ERROR_ABI_MAY_RAISE
-        ? nonPositiveBlock : negativeBlock;
+    if (dynamicStep) {
+        if ( !xl6IrLowerEmit(ctx, XL6_IR_INSTR_LOAD, id, valueType, stepSymbol, NULL, 0, &step) ||
+             (zero = xl6IrLowerEmitIntConst(ctx, id, valueType, "0")) == 0 ||
+             (positive = xl6IrLowerEmitBinary(ctx, id, boolType, XL6_IR_OPCODE_GT, step, zero)) == 0 ||
+             !xl6IrLowerEmit(ctx, XL6_IR_INSTR_BRANCH, id, XL6_IR_TYPE_INVALID, 0, &positive, 1, NULL) ) return 0;
+        branch = &ctx->module->instructions[ctx->module->instructionCount - 1];
+        branch->trueTarget = positiveBlock;
+        branch->falseTarget = nonPositiveBlock;
 
-    if ( node->loopErrorAbi == XL6_IR_ERROR_ABI_MAY_RAISE ) {
         xl6IrLowerEnterBlock(ctx, nonPositiveBlock);
         if ( (negative = xl6IrLowerEmitBinary(
                   ctx, id, boolType, XL6_IR_OPCODE_LT, step, zero)) == 0 ||
@@ -21540,7 +21550,7 @@ static XL6_IrValueId xl6IrLowerRangeFor(XL6_IrLowerContext* ctx, XL6_IrNodeId id
         }
     }
 
-    xl6IrLowerEnterBlock(ctx, positiveBlock);
+    if (dynamicStep) xl6IrLowerEnterBlock(ctx, positiveBlock);
     if ( !xl6IrLowerEmit(ctx, XL6_IR_INSTR_LOAD, id, valueType, positionSymbol, NULL, 0, &values[0]) ||
          !xl6IrLowerEmit(ctx, XL6_IR_INSTR_LOAD, id, valueType, endSymbol, NULL, 0, &values[1]) ||
          (condition = xl6IrLowerEmitBinary(ctx, id, boolType, XL6_IR_OPCODE_LT, values[0], values[1])) == 0 ||
@@ -21549,14 +21559,16 @@ static XL6_IrValueId xl6IrLowerRangeFor(XL6_IrLowerContext* ctx, XL6_IrNodeId id
     branch->trueTarget = bodyBlock;
     branch->falseTarget = exitBlock;
 
-    xl6IrLowerEnterBlock(ctx, negativeBlock);
-    if ( !xl6IrLowerEmit(ctx, XL6_IR_INSTR_LOAD, id, valueType, positionSymbol, NULL, 0, &values[0]) ||
-         !xl6IrLowerEmit(ctx, XL6_IR_INSTR_LOAD, id, valueType, endSymbol, NULL, 0, &values[1]) ||
-         (condition = xl6IrLowerEmitBinary(ctx, id, boolType, XL6_IR_OPCODE_GT, values[0], values[1])) == 0 ||
-         !xl6IrLowerEmit(ctx, XL6_IR_INSTR_BRANCH, id, XL6_IR_TYPE_INVALID, 0, &condition, 1, NULL) ) return 0;
-    branch = &ctx->module->instructions[ctx->module->instructionCount - 1];
-    branch->trueTarget = bodyBlock;
-    branch->falseTarget = exitBlock;
+    if (dynamicStep) {
+        xl6IrLowerEnterBlock(ctx, negativeBlock);
+        if ( !xl6IrLowerEmit(ctx, XL6_IR_INSTR_LOAD, id, valueType, positionSymbol, NULL, 0, &values[0]) ||
+             !xl6IrLowerEmit(ctx, XL6_IR_INSTR_LOAD, id, valueType, endSymbol, NULL, 0, &values[1]) ||
+             (condition = xl6IrLowerEmitBinary(ctx, id, boolType, XL6_IR_OPCODE_GT, values[0], values[1])) == 0 ||
+             !xl6IrLowerEmit(ctx, XL6_IR_INSTR_BRANCH, id, XL6_IR_TYPE_INVALID, 0, &condition, 1, NULL) ) return 0;
+        branch = &ctx->module->instructions[ctx->module->instructionCount - 1];
+        branch->trueTarget = bodyBlock;
+        branch->falseTarget = exitBlock;
+    }
 
     xl6IrLowerEnterBlock(ctx, bodyBlock);
     if ( !xl6IrLowerPushLoop(ctx, node->region, exitBlock, incrementBlock) ) return 0;
@@ -21570,8 +21582,9 @@ static XL6_IrValueId xl6IrLowerRangeFor(XL6_IrLowerContext* ctx, XL6_IrNodeId id
     if ( !ctx->failed && !xl6IrLowerBlockTerminated(ctx) && !xl6IrLowerEmitJump(ctx, id, incrementBlock) ) return 0;
 
     xl6IrLowerEnterBlock(ctx, incrementBlock);
+    values[1]=step;
     if ( !xl6IrLowerEmit(ctx, XL6_IR_INSTR_LOAD, id, valueType, positionSymbol, NULL, 0, &values[0]) ||
-         !xl6IrLowerEmit(ctx, XL6_IR_INSTR_LOAD, id, valueType, stepSymbol, NULL, 0, &values[1]) ||
+         (dynamicStep && !xl6IrLowerEmit(ctx, XL6_IR_INSTR_LOAD, id, valueType, stepSymbol, NULL, 0, &values[1])) ||
          (next = xl6IrLowerEmitBinary(ctx, id, valueType, XL6_IR_OPCODE_ADD, values[0], values[1])) == 0 ||
          !xl6IrLowerEmit(ctx, XL6_IR_INSTR_STORE, id, valueType, positionSymbol, &next, 1, NULL) ) return 0;
     if ( hasIndex ) {

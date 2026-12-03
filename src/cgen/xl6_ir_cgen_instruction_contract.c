@@ -1,8 +1,71 @@
+typedef struct XL6_IrCgenValueSite {
+    size_t definition, firstUse, useCount;
+    XL6_IrValueId arrayView;
+    bool unboxedText;
+} XL6_IrCgenValueSite;
+
+typedef struct XL6_IrCgenValueIndex {
+    const XL6_IrModule* module;
+    XL6_IrCgenValueSite* sites;
+    unsigned char* textSlots;
+    size_t count;
+} XL6_IrCgenValueIndex;
+
+/* Emission is synchronous. The caller restores the previous index after a
+ * nested emission, and concurrent callers each keep their own index. */
+#if defined(_MSC_VER)
+static __declspec(thread) XL6_IrCgenValueIndex* xl6IrCgenActiveValues;
+#else
+static _Thread_local XL6_IrCgenValueIndex* xl6IrCgenActiveValues;
+#endif
+
+static XL6_IrCgenValueIndex xl6IrCgenBuildValueIndex(const XL6_IrModule* module)
+{
+    XL6_IrCgenValueIndex table={0};
+    if (!module || !module->instructions || !module->instructionCount) return table;
+    size_t max=0;
+    for (size_t i=0;i<module->instructionCount;++i) {
+        if (module->instructions[i].result>max) max=module->instructions[i].result;
+    }
+    /* Sparse or invalid lowered inputs can still use the ordinary lookup. */
+    if (max/4>module->instructionCount || max>=SIZE_MAX/sizeof(*table.sites)) return table;
+    table.sites=calloc(max+1,sizeof(*table.sites));
+    if (!table.sites) return table;
+    table.count=max+1;
+    table.module=module;
+    for (size_t i=0;i<module->instructionCount;++i) {
+        const XL6_IrInstruction* ins=&module->instructions[i];
+        if (ins->result && !table.sites[ins->result].definition)
+            table.sites[ins->result].definition=i+1;
+        if (!module->operands || ins->firstOperand>module->operandCount ||
+            ins->operandCount>module->operandCount-ins->firstOperand) continue;
+        for (size_t p=0;p<ins->operandCount;++p) {
+            XL6_IrValueId value=module->operands[ins->firstOperand+p];
+            if (!value || value>=table.count) continue;
+            XL6_IrCgenValueSite* site=&table.sites[value];
+            if (!site->useCount++) site->firstUse=i+1;
+        }
+    }
+    return table;
+}
+
+static const XL6_IrCgenValueSite* xl6IrCgenValueSite(const XL6_IrModule* module,XL6_IrValueId value)
+{
+    const XL6_IrCgenValueIndex* table=xl6IrCgenActiveValues;
+    return table && table->module==module && value<table->count ? &table->sites[value] : NULL;
+}
+
 static const XL6_IrInstruction* xl6IrCgenValueDefinition(
     const XL6_IrModule* module, XL6_IrValueId value, size_t* index)
 {
     size_t i;
     if ( module == NULL || value == XL6_IR_VALUE_INVALID ) return NULL;
+    const XL6_IrCgenValueSite* site=xl6IrCgenValueSite(module,value);
+    if (site) {
+        if (!site->definition) return NULL;
+        if (index) *index=site->definition-1;
+        return &module->instructions[site->definition-1];
+    }
     for ( i = 0; i < module->instructionCount; ++i ) {
         if ( module->instructions[i].result == value ) {
             if ( index != NULL ) *index = i;

@@ -121,6 +121,47 @@ func varTextEquals(var value) as bool
  return string(value)=="a\0b"
 end
 
+func shortVarByteLength(xge.Shape shape) as int
+ var text=shape.exportSvgPath()
+ return string.byteLen(string(text))
+end
+
+func readPrivateArray() as int
+ array<int> values=[2,3,5]
+ int sum=0
+ for value in values
+  sum+=value
+ end
+ return sum
+end
+
+func readGrowingArray() as int
+ array<int> values=[2,3,5]
+ int sum=0
+ for value in values
+  values.append(42)
+  sum+=value
+ end
+ return sum
+end
+
+func readEmptyArray() as int
+ array<int> values=[]
+ int count=0
+ for value in values
+  count+=1
+ end
+ return count
+end
+
+func explicitStep(int step) as int
+ int sum=0
+ for i in range(7,0,step)
+  sum+=i
+ end
+ return sum
+end
+
 func main(...) as int
  auto shape=xge.createShape()
  shape.id(c_uint(7))
@@ -164,6 +205,23 @@ func main(...) as int
  assert varTextEquals("a\0b")
  assert !varTextEquals("a")
  assert !varTextEquals(123)
+ assert shortVarByteLength(shape)==9
+ assert readPrivateArray()==10
+ assert readGrowingArray()==10
+ assert readEmptyArray()==0
+ assert explicitStep(-2)==16
+ bool zeroStepRejected=false
+ try
+  explicitStep(0)
+ catch e
+  zeroStepRejected=true
+ end
+ assert zeroStepRejected
+ int fixedStepSum=0
+ for i in range(1,9,3)
+  fixedStepSum+=i
+ end
+ assert fixedStepSum==12
  if bool(perf.failAllocationAfter(uint64(1))) then
   bool rejectedBytes=false
   try

@@ -2,6 +2,32 @@
 #include "src/runtime/xl6_array_index.h"
 #include <string.h>
 
+const int64_t* xl6ArrayPrivateI64DataV1(const xvalue* source,uint64_t identity,
+    uint64_t elementIdentity,size_t* count)
+{
+    if (!count) { xrtSetErrorKind(XERR_ARGUMENT); return NULL; }
+    *count=0;
+    XL6_Sequence* owner=NULL;
+    XL6_SequenceLayoutV1 layout;
+    const xvalueconverter* converter=NULL;
+    if (xl6SequenceBeginErasedReadRoleV1(source,XL6_SEQUENCE_ARRAY_V1,&owner,&layout,&converter)<=0)
+        return NULL;
+    const int64_t* data=NULL;
+    if (layout.identity==identity && layout.elementIdentity==elementIdentity &&
+        layout.transfer==1 && layout.type==xrtTypeInt64() && layout.size==sizeof(*data)) {
+        xtypedarray* storage=xl6SequenceStorageV1(owner);
+        size_t length=xrtTypedArrayCount(storage);
+        static const int64_t empty=0;
+        if (length<=INT64_MAX) {
+            data=length ? xrtTypedArrayConstData(storage) : &empty;
+            if ((uintptr_t)data%_Alignof(int64_t)) data=NULL;
+            if (data) *count=length;
+        }
+    }
+    xl6SequenceEndV1(owner);
+    return data;
+}
+
 /* -1 failure, 0 a borrowed wire item, 1 a native item with its pin still held.
  * Native pointer validation precedes every dereference. The selected built-in
  * descriptor is exact, not a same-sized custom descriptor or a converter. */
