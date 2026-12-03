@@ -41510,20 +41510,30 @@ int xl6IrVerifyModule(const XL6_IrModule* module, XL6_DiagList* diags)
         const XL6_IrNode* declaration = target != NULL ? xl6IrNodeGet(module, target->declaration) : NULL;
         const XL6_IrType* result = module->abi.entryReturnType == XL6_IR_TYPE_INVALID ? NULL :
             xl6IrTypeGet(&module->types, module->abi.entryReturnType);
-        XL6_IrTypeId element=xl6IrArrayAnyElementType(module,module->abi.entryArgumentType);
-        const XL6_IrType* elementType=xl6IrTypeGet(&module->types,element);
-        if ( module->abi.entryArgumentAbi != XL6_IR_C_ABI_RUNTIME_XVALUE_PTR || target == NULL ||
-             target->kind != XL6_IR_CALL_TARGET_INTERNAL || target->parameterCount != 1 ||
-             !target->parameterTypes || target->parameterTypes[0]!=module->abi.entryArgumentType ||
-             module->abi.entryArgumentCarrierAbi!=XL6_IR_COLLECTION_CARRIER_SEQUENCE_V1 ||
-             !elementType || !elementType->typeValueId ||
-             module->abi.entryArgumentElementIdentity!=elementType->typeValueId ||
+        const XL6_IrFunction* body = xl6IrFunctionBySymbol(module, module->abi.entrySymbol);
+        if ( target == NULL || target->kind != XL6_IR_CALL_TARGET_INTERNAL ||
              target->returnType != module->abi.entryReturnType || declaration == NULL ||
              declaration->sourceKind != XL6_AST_FUNC ||
              (declaration->flags & XL6_AST_FLAG_ENTRYPOINT) == 0 ||
-             xl6IrFunctionBySymbol(module, module->abi.entrySymbol) == NULL ||
+             body == NULL || body->parameterCount != target->parameterCount ||
              (result != NULL && result->cAbi != XL6_IR_C_ABI_I64) )
             return xl6IrDiag(diags, NULL, "XLIR module entry has no exact process ABI");
+        if ( module->abi.entryArgumentAbi == XL6_IR_C_ABI_VOID ) {
+            if ( target->parameterCount != 0 || module->abi.entryArgumentType != XL6_IR_TYPE_INVALID ||
+                 module->abi.entryArgumentCarrierAbi != XL6_IR_COLLECTION_CARRIER_NONE ||
+                 module->abi.entryArgumentElementIdentity != 0 )
+                return xl6IrDiag(diags, NULL, "XLIR argument-free entry has residual argument data");
+        } else {
+            XL6_IrTypeId element = xl6IrArrayAnyElementType(module, module->abi.entryArgumentType);
+            const XL6_IrType* elementType = xl6IrTypeGet(&module->types, element);
+            if ( module->abi.entryArgumentAbi != XL6_IR_C_ABI_RUNTIME_XVALUE_PTR ||
+                 target->parameterCount != 1 || !target->parameterTypes ||
+                 target->parameterTypes[0] != module->abi.entryArgumentType ||
+                 module->abi.entryArgumentCarrierAbi != XL6_IR_COLLECTION_CARRIER_SEQUENCE_V1 ||
+                 !elementType || !elementType->typeValueId ||
+                 module->abi.entryArgumentElementIdentity != elementType->typeValueId )
+                return xl6IrDiag(diags, NULL, "XLIR module entry has no exact argument ABI");
+        }
     } else {
         return xl6IrDiag(diags, NULL, "XLIR module ABI has an unknown entry kind");
     }

@@ -88,7 +88,8 @@ def main():
             code=generated[0].read_text(encoding='utf-8-sig')
             if name!='direct':
                 assert 'xl6StaticModuleCreateV1(&deployment)' in code and 'xl6StaticModuleDrainV1(xlir_entry_module)' in code
-                assert code.index('!xl_script_bind_code_owner(')<code.index('ok = xl_script_main_checked(arg, &code)')
+                entry = re.search(r'ok = xl_script_main_(?:noargs_checked_v1|checked)\(', code)
+                assert entry and code.index('!xl_script_bind_code_owner(') < entry.start()
                 assert 'xl6OwnershipPlanBuildV1(' not in code
             else:
                 assert 'xl6StaticModule' not in code and 'xl6OwnershipCatalog' not in code

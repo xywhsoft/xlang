@@ -18,54 +18,70 @@ static void xl6IrCgenEmitHostActivityWrapper(XL6_Output* out, const XL6_IrModule
 static int xl6IrCgenEmitModuleEntry(XL6_Output* out, const XL6_IrModule* module, XL6_DiagList* diags)
 {
     const XL6_IrCallTarget* target;
+    int takesArgument = module->abi.entryArgumentAbi == XL6_IR_C_ABI_RUNTIME_XVALUE_PTR;
+    const char* bodyArgument = takesArgument ? "owned_arg" : "";
     if ( module->abi.entryKind == XL6_IR_MODULE_ENTRY_NONE ) return 1;
     target = xl6IrCallTargetGet(module, module->abi.entrySymbol);
     if ( module->abi.entryKind != XL6_IR_MODULE_ENTRY_XLANG_MAIN || target == NULL ||
-         target->kind != XL6_IR_CALL_TARGET_INTERNAL || target->parameterCount != 1 ||
-         module->abi.entryArgumentCarrierAbi!=XL6_IR_COLLECTION_CARRIER_SEQUENCE_V1 )
+         target->kind != XL6_IR_CALL_TARGET_INTERNAL ||
+         target->parameterCount != (size_t)takesArgument )
         return xl6IrCgenDiag(diags, module, target != NULL ? target->declaration : XL6_IR_NODE_INVALID,
                              "XLIR C emitter module entry ABI is unresolved");
     /* Only the verified language outcome denotes an uncaught exception.
      * Successful status-returning native calls may leave XRT diagnostics;
      * discard those at a successful host boundary, never inside the body. */
     xl6OutputPuts("extern void xrtClearError(void);\n", out);
-    const XL6_IrType* argument=xl6IrTypeGet(&module->types,module->abi.entryArgumentType);
-    if(!argument) return xl6IrCgenDiag(diags,module,target->declaration,
-        "XLIR C emitter module entry has no canonical argument TypeId");
-    xl6OutputPuts("extern xvalue* xl6ArrayEntryAcquireV1(uint64_t, uint64_t, const xvalue*);\n",out);
-    xl6OutputPuts("static int xlir_script_main_checked(xvalue* arg, int* exit_code)\n{\n", out);
-    xl6OutputPuts("    xl6_error_scope cleanup = {0}; xl6_error_result outcome;\n"
-        "    int code = 0, ok;\n    *exit_code = 1;\n",out);
-    xl6OutputPrintf(out,"    xvalue* owned_arg = xl6ArrayEntryAcquireV1(0x%016llXULL, 0x%016llXULL, arg);\n",
-        (unsigned long long)argument->typeValueId,(unsigned long long)module->abi.entryArgumentElementIdentity);
-    xl6OutputPuts("    if (!owned_arg) return 0;\n"
-        "    ok = xlir_module_init();\n    if (!ok) goto entry_cleanup;\n",out);
+    if ( takesArgument ) {
+        const XL6_IrType* argument = xl6IrTypeGet(&module->types, module->abi.entryArgumentType);
+        if ( argument == NULL ) return xl6IrCgenDiag(diags,module,target->declaration,
+            "XLIR C emitter module entry has no canonical argument TypeId");
+        xl6OutputPuts("extern xvalue* xl6ArrayEntryAcquireV1(uint64_t, uint64_t, const xvalue*);\n"
+            "static int xlir_script_main_checked(xvalue* arg, int* exit_code)\n{\n"
+            "    xl6_error_scope cleanup = {0}; xl6_error_result outcome;\n"
+            "    int code = 0, ok;\n    *exit_code = 1;\n",out);
+        xl6OutputPrintf(out,"    xvalue* owned_arg = xl6ArrayEntryAcquireV1(0x%016llXULL, 0x%016llXULL, arg);\n",
+            (unsigned long long)argument->typeValueId,(unsigned long long)module->abi.entryArgumentElementIdentity);
+        xl6OutputPuts("    if (!owned_arg) return 0;\n"
+            "    ok = xlir_module_init();\n    if (!ok) goto entry_cleanup;\n",out);
+    } else {
+        xl6OutputPuts("static int xlir_script_main_checked(int* exit_code)\n{\n"
+            "    int code = 0, ok = 1;\n    *exit_code = 1;\n"
+            "    if (!xlir_module_init()) return 0;\n",out);
+    }
     if ( target->errorAbi == XL6_IR_ERROR_ABI_MAY_RAISE ) {
         const char* resultType = xl6IrCgenErrorResultType(module, target->returnType);
         if ( resultType == NULL )
             return xl6IrCgenDiag(diags, module, target->declaration,
                                  "XLIR C emitter entry error-result ABI is unresolved");
-        xl6OutputPrintf(out, "    %s result = xlir_fn_%u(owned_arg);\n", resultType,
-                        (unsigned int)target->symbol);
+        xl6OutputPrintf(out, "    %s result = xlir_fn_%u(%s);\n", resultType,
+                        (unsigned int)target->symbol, bodyArgument);
         xl6OutputPuts("    ok = result.ok;\n",out);
         if(target->returnType!=XL6_IR_TYPE_INVALID)
             xl6OutputPuts("    if (ok) code = (int)result.value;\n",out);
     } else if ( target->returnType == XL6_IR_TYPE_INVALID ) {
-        xl6OutputPrintf(out, "    xlir_fn_%u(owned_arg);\n", (unsigned int)target->symbol);
+        xl6OutputPrintf(out, "    xlir_fn_%u(%s);\n", (unsigned int)target->symbol, bodyArgument);
     } else {
-        xl6OutputPrintf(out, "    code = (int)xlir_fn_%u(owned_arg);\n", (unsigned int)target->symbol);
+        xl6OutputPrintf(out, "    code = (int)xlir_fn_%u(%s);\n", (unsigned int)target->symbol, bodyArgument);
     }
-    xl6OutputPuts("entry_cleanup:\n"
-        "    if (ok) xrtClearError();\n"
-        "    if (!xl6ErrorScopeBeginCleanup(&cleanup, !ok)) abort();\n"
-        "    xrtValueRelease(owned_arg);\n"
-        "    if (xrtGetError()) xl6ErrorScopeCaptureFailure(&cleanup);\n"
-        "    outcome = xl6ErrorScopeEnd(&cleanup); xrtSetErrorTake(outcome.error);\n"
-        "    if (!outcome.ok) return 0;\n"
-        "    *exit_code = code;\n    return 1;\n",out);
-    xl6OutputPuts("}\n\n", out);
-    xl6IrCgenEmitHostActivityWrapper(out, module, "XLIR_C_API ", "int", "xl_script_main_checked",
-        "xvalue* arg, int* exit_code", "xlir_script_main_checked(arg, exit_code)");
+    if ( takesArgument ) {
+        xl6OutputPuts("entry_cleanup:\n"
+            "    if (ok) xrtClearError();\n"
+            "    if (!xl6ErrorScopeBeginCleanup(&cleanup, !ok)) abort();\n"
+            "    xrtValueRelease(owned_arg);\n"
+            "    if (xrtGetError()) xl6ErrorScopeCaptureFailure(&cleanup);\n"
+            "    outcome = xl6ErrorScopeEnd(&cleanup); xrtSetErrorTake(outcome.error);\n"
+            "    if (!outcome.ok) return 0;\n",out);
+    } else xl6OutputPuts("    if (!ok) return 0;\n    xrtClearError();\n",out);
+    xl6OutputPuts("    *exit_code = code;\n    return 1;\n}\n\n",out);
+    if ( takesArgument ) {
+        xl6IrCgenEmitHostActivityWrapper(out, module, "XLIR_C_API ", "int", "xl_script_main_checked",
+            "xvalue* arg, int* exit_code", "xlir_script_main_checked(arg, exit_code)");
+    } else {
+        xl6IrCgenEmitHostActivityWrapper(out, module, "XLIR_C_API ", "int", "xl_script_main_noargs_checked_v1",
+            "int* exit_code", "xlir_script_main_checked(exit_code)");
+        xl6OutputPuts("XLIR_C_API int xl_script_main_checked(xvalue* arg, int* exit_code)\n"
+            "{\n    (void)arg;\n    return xl_script_main_noargs_checked_v1(exit_code);\n}\n\n",out);
+    }
     xl6OutputPuts(
         "XLIR_C_API int xlang_main(xvalue* arg)\n{\n"
         "    int code;\n"
@@ -260,28 +276,26 @@ static int xl6IrCgenEmitHostBindings(
         "#endif\n\n", out);
     if ( emitMainWrapper ) {
         if(entry->managed)return xl6IrCgenEmitStaticEntry(out,module,entry);
-        xl6OutputPuts(
-            "#ifndef XLIR_XRT_DECLARATIONS\n"
-            "extern void xrtValueRelease(xvalue*);\n"
-            "#endif\n",out);
-        if(module->abi.entryKind==XL6_IR_MODULE_ENTRY_XLANG_MAIN) {
+        int takesArgument = module->abi.entryArgumentAbi == XL6_IR_C_ABI_RUNTIME_XVALUE_PTR;
+        if ( takesArgument ) {
             const XL6_IrType* argument=xl6IrTypeGet(&module->types,module->abi.entryArgumentType);
             xl6OutputPuts("extern xvalue* xl6ArrayOsArgvCreateV1(uint64_t, uint64_t, int, char* const*);\n"
                 "int main(int argc, char** argv)\n{\n",out);
             xl6OutputPrintf(out,"    xvalue* arg = xl6ArrayOsArgvCreateV1(0x%016llXULL, 0x%016llXULL, argc, argv);\n",
                 (unsigned long long)argument->typeValueId,(unsigned long long)module->abi.entryArgumentElementIdentity);
             xl6OutputPuts("    if (!arg) return 1;\n",out);
-        } else {
-            xl6OutputPuts("int main(int argc, char** argv)\n{\n"
-                "    (void)argc; (void)argv; xvalue* arg = NULL;\n",out);
-        }
+        } else xl6OutputPuts("int main(void)\n{\n",out);
         xl6OutputPuts(
             "    xl6_error_scope cleanup = {0}; xl6_error_result outcome;\n"
-            "    int code, ok;\n"
-            "    ok = xl_script_main_checked(arg, &code);\n"
-            "    if (!xl6ErrorScopeBeginCleanup(&cleanup, !ok)) abort();\n"
-            "    xrtValueRelease(arg);\n"
-            "    if (xrtGetError() != NULL) xl6ErrorScopeCaptureFailure(&cleanup);\n"
+            "    int code, ok;\n",out);
+        if ( takesArgument ) xl6OutputPuts("    ok = xl_script_main_checked(arg, &code);\n",out);
+        else if ( module->abi.entryKind == XL6_IR_MODULE_ENTRY_XLANG_MAIN )
+            xl6OutputPuts("    ok = xl_script_main_noargs_checked_v1(&code);\n",out);
+        else xl6OutputPuts("    ok = xl_script_main_checked(NULL, &code);\n",out);
+        xl6OutputPuts("    if (!xl6ErrorScopeBeginCleanup(&cleanup, !ok)) abort();\n",out);
+        if ( takesArgument ) xl6OutputPuts("    xrtValueRelease(arg);\n"
+            "    if (xrtGetError() != NULL) xl6ErrorScopeCaptureFailure(&cleanup);\n",out);
+        xl6OutputPuts(
             "    if (!xl_script_module_unit_checked()) xl6ErrorScopeCaptureFailure(&cleanup);\n"
             "    outcome = xl6ErrorScopeEnd(&cleanup);\n"
             "    xrtSetErrorTake(outcome.error);\n"

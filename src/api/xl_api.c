@@ -70,6 +70,7 @@ typedef int (*XL_XlangMainProc)(xvalue* pArg);
 /* Checked artifact ABI keeps language failure separate from process status
  * and from optional diagnostics. */
 typedef int (*XL_ScriptMainCheckedProc)(xvalue* pArg, int* exitCode);
+typedef int (*XL_ScriptMainNoArgsCheckedProc)(int* exitCode);
 typedef int (*XL_ScriptUnitCheckedProc)(void);
 typedef int (*XL_CMainProc)(int argc, char** argv);
 typedef int (*XL_ScriptHasErrorProc)(void);
@@ -2191,6 +2192,30 @@ static int xlAddEmbeddedXlangRuntimeSources(
 }
 #endif
 
+static xvalue* xlCreateRuntimeArgv(XL_Context* runtime, int argc, char** argv)
+{
+    xvalue* pArgs;
+    int i;
+
+    pArgs = xrtValueArray();
+    if ( pArgs == NULL ) {
+        xlSetError(runtime, "cannot create script arg array");
+        return NULL;
+    }
+    for ( i = 0; i < argc; ++i ) {
+        const char* text = argv != NULL && argv[i] != NULL ? argv[i] : "";
+        if ( !xrtValueArrayAppendNew(
+            pArgs,
+            xrtValueString(xrtStrView(text))
+        ) ) {
+            xrtValueRelease(pArgs);
+            xlSetError(runtime, "cannot append script argument");
+            return NULL;
+        }
+    }
+    return pArgs;
+}
+
 static int xlPrepareRuntimeArg(
     XL_Context* ctx,
     xvalue* pSuppliedArg,
@@ -3676,14 +3701,18 @@ static XL_Module* xlCompileCSourceFileToModuleUnlocked(XL_Context* ctx, const ch
     return xlCompileCSourceFilesToModuleUnlocked(ctx, paths, 1);
 }
 
+/* A negative argc selects the embedding API's already boxed input. */
 static int xlRunModuleMainUnlocked(
     XL_Context* ctx,
     XL_Module* module,
-    xvalue* pSuppliedArg
+    xvalue* pSuppliedArg,
+    int argc,
+    char** argv
 )
 {
     XL_XlangMainProc entry;
     XL_ScriptMainCheckedProc checkedEntry;
+    XL_ScriptMainNoArgsCheckedProc noArgsEntry;
     XL6_ModuleRetireResult retired;
     xl6_error_scope cleanup = {0};
     xl6_error_result outcome;
@@ -3700,24 +3729,32 @@ static int xlRunModuleMainUnlocked(
     }
     entry = (XL_XlangMainProc)xl__tcc.tcc_get_symbol(module->state, xlModuleNativeAbiNames[XL_MODULE_ABI_ENTRY]);
     checkedEntry = (XL_ScriptMainCheckedProc)xl__tcc.tcc_get_symbol(module->state, xlModuleNativeAbiNames[XL_MODULE_ABI_ENTRY_CHECKED]);
+    noArgsEntry = (XL_ScriptMainNoArgsCheckedProc)xl__tcc.tcc_get_symbol(
+        module->state, xlModuleNativeAbiNames[XL_MODULE_ABI_ENTRY_NOARGS_CHECKED_V1]);
     if ( entry == NULL && checkedEntry == NULL ) {
         xlSetError(ctx, "script entry xlang_main not found");
         return 0;
     }
     pRunArg = NULL;
-    if ( !xlPrepareRuntimeArg(ctx, pSuppliedArg, &pRunArg) ) {
-        return 0;
+    if ( noArgsEntry == NULL ) {
+        if ( argc >= 0 ) {
+            pRunArg = xlCreateRuntimeArgv(ctx, argc, argv);
+            if ( pRunArg == NULL ) return 0;
+        } else if ( !xlPrepareRuntimeArg(ctx, pSuppliedArg, &pRunArg) ) return 0;
     }
     /*
      * module 已经完成编译和 relocate。执行用户入口时释放 API 全局锁，
      * 允许服务线程中的 XLangHandler 复用已编译模块。
      */
     xlApiUnlock();
-    if ( checkedEntry != NULL ) ok = checkedEntry(pRunArg, &rc);
+    if ( noArgsEntry != NULL ) ok = noArgsEntry(&rc);
+    else if ( checkedEntry != NULL ) ok = checkedEntry(pRunArg, &rc);
     else { rc = entry(pRunArg); ok = 1; }
     if ( !xl6ErrorScopeBeginCleanup(&cleanup, !ok) ) abort();
-    xrtValueRelease(pRunArg);
-    if ( xrtGetError() != NULL ) xl6ErrorScopeCaptureFailure(&cleanup);
+    if ( pRunArg != NULL ) {
+        xrtValueRelease(pRunArg);
+        if ( xrtGetError() != NULL ) xl6ErrorScopeCaptureFailure(&cleanup);
+    }
     /* A one-shot run never becomes an activated module. Close its language
      * lifetime here, before TCC destruction and while callbacks may use the
      * unlocked API. Verified XLIR cleanup preserves the original exception;
@@ -3752,7 +3789,7 @@ static int xlRunAndRetireModuleUnlocked(XL_Context* ctx, XL_Module* module, xval
         return 0;
     }
     xlModuleCallAttachUnlocked(module,&call);
-    ok = xlRunModuleMainUnlocked(ctx, module, arg);
+    ok = xlRunModuleMainUnlocked(ctx, module, arg, -1, NULL);
     xlDestroyModuleUnlocked(module);
     xlModuleCallDetachUnlocked(module,&call);
     xlModuleEndCallUnlocked(module);
@@ -4063,29 +4100,6 @@ static int xlcParseSourceUnlocked(XLC_Context* ctx, XL6_ParseResult* result)
     return ok;
 }
 
-static xvalue* xlcCreateArgArray(XL_Context* runtime, int argc, char** argv)
-{
-    xvalue* pArgs;
-    int i;
-
-    pArgs = xrtValueArray();
-    if ( pArgs == NULL ) {
-        xlSetError(runtime, "cannot create script arg array");
-        return NULL;
-    }
-    for ( i = 0; i < argc; ++i ) {
-        const char* text = argv != NULL && argv[i] != NULL ? argv[i] : "";
-        if ( !xrtValueArrayAppendNew(
-            pArgs,
-            xrtValueString(xrtStrView(text))
-        ) ) {
-            xrtValueRelease(pArgs);
-            xlSetError(runtime, "cannot append script argument");
-            return NULL;
-        }
-    }
-    return pArgs;
-}
 #endif
 
 static void xlDestroyContextUnlocked(XL_Context* ctx)
@@ -4730,7 +4744,7 @@ int xlRunModuleMain(XL_Context* ctx, XL_Module* module, xvalue* pArg)
     }
     xlClearLastErrorUnlocked(ctx);
     xlModuleCallAttachUnlocked(module,&call);
-    ok = xlRunModuleMainUnlocked(ctx, module, pArg);
+    ok = xlRunModuleMainUnlocked(ctx, module, pArg, -1, NULL);
     xlModuleCallDetachUnlocked(module,&call);
     xlModuleEndCallUnlocked(module);
     xlContextEndCallUnlocked(ctx);
@@ -6105,7 +6119,6 @@ XL_API int xlcRun(XLC_Context* ctx, int argc, char** argv)
 {
     XL_CwdScope cwd;
     XL_Module* module;
-    xvalue* pArg;
     int ok;
     int hasRuntimeLease;
 
@@ -6130,19 +6143,10 @@ XL_API int xlcRun(XLC_Context* ctx, int argc, char** argv)
         xlApiUnlock();
         return 0;
     }
-    pArg = xlcCreateArgArray(ctx->runtime, argc > 0 ? argc : 0, argv);
-    if ( pArg == NULL ) {
-        xlLeaveWorkDir(&cwd);
-        xlContextEndCallUnlocked(ctx->runtime);
-        xlcContextEndCallUnlocked(ctx);
-        xlApiUnlock();
-        return 0;
-    }
     module = xlcCompileUnlocked(ctx) ? xlCompileUnitToModuleWithC(
         ctx->runtime, &ctx->unit, NULL, &ctx->cSourceFiles) : NULL;
-    ok = module != NULL && xlRunModuleMainUnlocked(ctx->runtime, module, pArg);
+    ok = module != NULL && xlRunModuleMainUnlocked(ctx->runtime, module, NULL, argc > 0 ? argc : 0, argv);
     xlDestroyModuleUnlocked(module);
-    xrtValueRelease(pArg);
     xlLeaveWorkDir(&cwd);
     xlContextEndCallUnlocked(ctx->runtime);
     xlcContextEndCallUnlocked(ctx);

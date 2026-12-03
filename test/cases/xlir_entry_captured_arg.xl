@@ -1,0 +1,10 @@
+func main(...) as int
+    auto read = func() as var
+        return arg
+    end
+    var values = read()
+    if values.length > 1 then
+        assert(values[1] == "arg-capture")
+    end
+    return 0
+end

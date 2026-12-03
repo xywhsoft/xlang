@@ -9,7 +9,7 @@ static int xl6IrCgenEmitXValueCoreRuntime(
         if (xl6IrCgenInstructionIsReachable(module,i)) copyProviders|=
             module->instructions[i].copyGraphProviders|module->instructions[i].displayGraphProviders;
     if (!xl6IrCgenEmitValueGraphHeaders(out,copyProviders,0)) return 0;
-    if ( needs->needsXValueRuntime || module->abi.entryKind == XL6_IR_MODULE_ENTRY_XLANG_MAIN ) {
+    if ( needs->needsXValueRuntime || module->abi.entryArgumentAbi == XL6_IR_C_ABI_RUNTIME_XVALUE_PTR ) {
         xl6OutputPuts(
             "#ifndef XLIR_XRT_DECLARATIONS\n"
             "typedef struct xvalue xvalue;\n"

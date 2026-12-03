@@ -13,6 +13,7 @@
     X(ERROR_UNIT, "xl_script_error_unit") \
     X(ENTRY, "xlang_main") \
     X(ENTRY_CHECKED, "xl_script_main_checked") \
+    X(ENTRY_NOARGS_CHECKED_V1, "xl_script_main_noargs_checked_v1") \
     X(INIT, "xl_script_module_init") \
     X(HAS_ERROR, "xl_script_has_error") \
     X(PRINT_UNCAUGHT, "xl_script_print_uncaught") \

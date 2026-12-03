@@ -12,6 +12,7 @@ typedef struct XL6_IrLowerContext {
     XL6_IrModule* module;
     XL6_IrBlockId block;
     size_t functionIndex;
+    XL6_IrNodeId argumentFreeEntry;
     XL6_IrValueId nextValue;
     XL6_DiagList* diags;
     struct XL6_IrLowerLoopTarget* loops;
@@ -12479,7 +12480,8 @@ static int xl6IrLowerBeginFunction(
                                                  receiverId, declaration) ) return 0;
             }
         }
-        for ( i = 0; i < params->childCount; ++i ) {
+        size_t parameterCount = declaration == ctx->argumentFreeEntry ? 0 : params->childCount;
+        for ( i = 0; i < parameterCount; ++i ) {
             const XL6_IrNode* param = xl6IrNodeGet(module, module->children[params->firstChild + i]);
             if ( param == NULL || param->kind != XL6_IR_NODE_PARAM_DECL || param->symbol == 0 ||
                  !xl6IrLowerGrow((void**)&module->functionParameters, &module->functionParameterCapacity,
@@ -13321,13 +13323,14 @@ static int xl6IrLowerRegisterCallTarget(XL6_IrLowerContext* ctx, XL6_IrNodeId de
           node->sourceKind != XL6_AST_NATIVE_EXTERN_SPECIAL &&
            (returns == NULL || returns->kind != XL6_IR_NODE_LIST)) )
         return xl6IrLowerDiag(ctx, declaration, "XLIR callable declaration has no canonical signature ABI");
-    physicalParameterCount = params->childCount;
-    for ( i = 0; i < params->childCount; ++i ) {
+    size_t parameterCount = declaration == ctx->argumentFreeEntry ? 0 : params->childCount;
+    physicalParameterCount = parameterCount;
+    for ( i = 0; i < parameterCount; ++i ) {
         const XL6_IrNode* parameter = xl6IrNodeGet(
             module, module->children[params->firstChild + i]);
         XL6_IrCallVariadicAbi abi = xl6IrCallVariadicAbiForParameter(module, parameter);
         if ( abi == XL6_IR_CALL_VARIADIC_NONE ) continue;
-        if ( variadicAbi != XL6_IR_CALL_VARIADIC_NONE || i + 1 != params->childCount )
+        if ( variadicAbi != XL6_IR_CALL_VARIADIC_NONE || i + 1 != parameterCount )
             return xl6IrLowerDiag(ctx, declaration,
                                   "XLIR callable has no canonical trailing variadic parameter ABI");
         variadicAbi = abi;
@@ -15434,6 +15437,39 @@ static int xl6IrLowerLinkDynamicMethods(XL6_IrLowerContext* ctx)
     return 1;
 }
 
+/* Select the physical entry before registering call targets or creating an
+ * owned parameter slot. The typed tree has resolved symbols for uses inside
+ * nested bodies as well as for references to main as an ordinary callable. */
+static XL6_IrNodeId xl6IrLowerArgumentFreeEntry(const XL6_IrModule* module)
+{
+    const XL6_IrNode* root = xl6IrNodeGet(module, module->root);
+    if ( root == NULL ) return XL6_IR_NODE_INVALID;
+    for ( size_t i = 0; i < root->childCount; ++i ) {
+        XL6_IrNodeId entryId = module->children[root->firstChild + i];
+        const XL6_IrNode* entry = xl6IrNodeGet(module, entryId);
+        if ( entry == NULL || (entry->flags & XL6_AST_FLAG_ENTRYPOINT) == 0 ) continue;
+        if ( entry->sourceKind != XL6_AST_FUNC || entry->childCount < 4 || !entry->symbol ) return XL6_IR_NODE_INVALID;
+        XL6_IrNodeId parametersId = module->children[entry->firstChild + 1];
+        const XL6_IrNode* parameters = xl6IrNodeGet(module, parametersId);
+        if ( parameters == NULL || parameters->childCount != 1 ) return XL6_IR_NODE_INVALID;
+        const XL6_IrNode* parameter = xl6IrNodeGet(module, module->children[parameters->firstChild]);
+        if ( parameter == NULL || !parameter->symbol ||
+             xl6IrCallVariadicAbiForParameter(module, parameter) != XL6_IR_CALL_VARIADIC_ARRAY )
+            return XL6_IR_NODE_INVALID;
+        const XL6_IrNode* entryName = xl6IrNodeGet(module, module->children[entry->firstChild]);
+        const XL6_IrNode* parameterName = parameter->childCount != 0
+            ? xl6IrNodeGet(module, module->children[parameter->firstChild]) : NULL;
+        for ( size_t j = 0; j < module->nodeCount; ++j ) {
+            const XL6_IrNode* use = &module->nodes[j];
+            if ( use == entry || use == entryName || use == parameter || use == parameterName ) continue;
+            if ( use->targetSymbol == parameter->symbol || use->symbol == parameter->symbol ||
+                 use->targetSymbol == entry->symbol || use->symbol == entry->symbol ) return XL6_IR_NODE_INVALID;
+        }
+        return entryId;
+    }
+    return XL6_IR_NODE_INVALID;
+}
+
 static int xl6IrLowerBuildModuleAbi(XL6_IrLowerContext* ctx)
 {
     const XL6_IrNode* root = xl6IrNodeGet(ctx->module, ctx->module->root);
@@ -15452,24 +15488,29 @@ static int xl6IrLowerBuildModuleAbi(XL6_IrLowerContext* ctx)
         if ( ctx->module->abi.entryKind != XL6_IR_MODULE_ENTRY_NONE ||
              node->kind != XL6_IR_NODE_FUNC_DECL || node->sourceKind != XL6_AST_FUNC ||
              (target = xl6IrCallTargetGet(ctx->module, node->symbol)) == NULL ||
-             target->kind != XL6_IR_CALL_TARGET_INTERNAL || target->parameterCount != 1 )
+             target->kind != XL6_IR_CALL_TARGET_INTERNAL ||
+             target->parameterCount != (child == ctx->argumentFreeEntry ? 0u : 1u) )
             return xl6IrLowerDiag(ctx, child, "XLIR module entry has no canonical function ABI");
         result = target->returnType == XL6_IR_TYPE_INVALID ? NULL :
             xl6IrTypeGet(&ctx->module->types, target->returnType);
         if ( result != NULL && result->cAbi != XL6_IR_C_ABI_I64 )
             return xl6IrLowerDiag(ctx, child, "XLIR module entry return has no canonical process ABI");
+        ctx->module->abi.entryKind = XL6_IR_MODULE_ENTRY_XLANG_MAIN;
+        ctx->module->abi.entrySymbol = node->symbol;
+        ctx->module->abi.entryReturnType = target->returnType;
+        if ( target->parameterCount == 0 ) {
+            ctx->module->abi.entryArgumentAbi = XL6_IR_C_ABI_VOID;
+            continue;
+        }
         XL6_IrTypeId argumentType=target->parameterTypes[0];
         XL6_IrTypeId element=xl6IrArrayAnyElementType(ctx->module,argumentType);
         const XL6_IrType* elementType=xl6IrTypeGet(&ctx->module->types,element);
         if (!elementType || !elementType->typeValueId)
             return xl6IrLowerDiag(ctx,child,"XLIR module entry argument has no canonical ANY Array ABI");
-        ctx->module->abi.entryKind = XL6_IR_MODULE_ENTRY_XLANG_MAIN;
-        ctx->module->abi.entrySymbol = node->symbol;
         ctx->module->abi.entryArgumentAbi = XL6_IR_C_ABI_RUNTIME_XVALUE_PTR;
         ctx->module->abi.entryArgumentType = argumentType;
         ctx->module->abi.entryArgumentCarrierAbi = XL6_IR_COLLECTION_CARRIER_SEQUENCE_V1;
         ctx->module->abi.entryArgumentElementIdentity = elementType->typeValueId;
-        ctx->module->abi.entryReturnType = target->returnType;
     }
     return 1;
 }
@@ -34257,6 +34298,7 @@ int xl6IrLowerModule(XL6_IrModule* module, XL6_DiagList* diags)
                 "XLIR lowering class static-field registration failed without diagnostic provenance");
         return 0;
     }
+    ctx.argumentFreeEntry = xl6IrLowerArgumentFreeEntry(module);
     if ( !xl6IrLowerRegisterModuleCallTargets(&ctx) ) {
         if ( diags == NULL || diags->count == 0 )
             xl6IrLowerDiag(&ctx, module->root,

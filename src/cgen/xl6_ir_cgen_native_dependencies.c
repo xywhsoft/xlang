@@ -711,7 +711,7 @@ int xl6IrCgenVisitResidentSymbols(const XL6_IrModule* module, XL6_DiagList* diag
     if (needs.needsBoundMethodRuntime &&
         (!visitor(context,"xl6ClosureRuntimeV1Get") || !visitor(context,"xl6ClosureRuntimeV2Get") ||
          !visitor(context,"xl6ClosureBoxErasedV1"))) return 0;
-    if(module->abi.entryKind==XL6_IR_MODULE_ENTRY_XLANG_MAIN &&
+    if(module->abi.entryArgumentAbi == XL6_IR_C_ABI_RUNTIME_XVALUE_PTR &&
         (!visitor(context,"xl6ArrayEntryAcquireV1") ||
          (options && options->emitMainWrapper && !visitor(context,"xl6ArrayOsArgvCreateV1")))) return 0;
     /* All Error text operations share one resident immutable-error provider.

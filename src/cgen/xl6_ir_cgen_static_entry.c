@@ -42,8 +42,11 @@ static int xl6IrCgenEmitStaticEntry(XL6_Output* out,const XL6_IrModule* module,c
             "{ return xl6StaticModuleReadAdmitsV1(xlir_entry_module, scope, ref); }\n"
             "static void xlir_entry_read_end(XL6_OwnershipReadScopeV1* scope)\n"
             "{ xl6StaticModuleReadEndV1(xlir_entry_module, scope); }\n",out);
-    xl6OutputPuts("int main(int argc, char** argv)\n{\n"
-        "    xvalue* arg = NULL; int code = 1, ok = 0;\n"
+    int takesArgument = module->abi.entryArgumentAbi == XL6_IR_C_ABI_RUNTIME_XVALUE_PTR;
+    if ( takesArgument ) xl6OutputPuts("int main(int argc, char** argv)\n{\n"
+        "    xvalue* arg = NULL;\n",out);
+    else xl6OutputPuts("int main(void)\n{\n",out);
+    xl6OutputPuts("    int code = 1, ok = 0;\n"
         "    xl6_error_scope cleanup = {0}; xl6_error_result outcome;\n",out);
     if(entry->domainCount){
         xl6OutputPuts("    const XL6_OwnershipDomainV1* domains[] = {\n",out);
@@ -65,19 +68,21 @@ static int xl6IrCgenEmitStaticEntry(XL6_Output* out,const XL6_IrModule* module,c
         xl6OutputPuts("    const XL6_OwnershipReadBoundaryV1 read = {sizeof(read),\n"
             "        xlir_entry_read_begin, xlir_entry_read_admits, xlir_entry_read_end};\n"
             "    if (!xl_script_bind_ownership_read_v1(&read)) goto entry_cleanup;\n",out);
-    if(module->abi.entryKind==XL6_IR_MODULE_ENTRY_XLANG_MAIN){
+    if ( takesArgument ) {
         const XL6_IrType* argument=xl6IrTypeGet(&module->types,module->abi.entryArgumentType);
         xl6OutputPuts("    extern xvalue* xl6ArrayOsArgvCreateV1(uint64_t, uint64_t, int, char* const*);\n",out);
         xl6OutputPrintf(out,"    arg = xl6ArrayOsArgvCreateV1(0x%016llXULL, 0x%016llXULL, argc, argv);\n",
             (unsigned long long)argument->typeValueId,(unsigned long long)module->abi.entryArgumentElementIdentity);
-        xl6OutputPuts("    if (!arg) goto entry_cleanup;\n",out);
-    }else xl6OutputPuts("    (void)argc; (void)argv;\n",out);
-    xl6OutputPuts("    ok = xl_script_main_checked(arg, &code);\n"
-        "entry_cleanup:\n"
-        "    if (!xl6ErrorScopeBeginCleanup(&cleanup, !ok)) return 1;\n"
-        "    xrtValueRelease(arg);\n"
-        "    if (xrtGetError()) xl6ErrorScopeCaptureFailure(&cleanup);\n"
-        "    if (xlir_entry_module) {\n",out);
+        xl6OutputPuts("    if (!arg) goto entry_cleanup;\n"
+            "    ok = xl_script_main_checked(arg, &code);\n",out);
+    } else if ( module->abi.entryKind == XL6_IR_MODULE_ENTRY_XLANG_MAIN )
+        xl6OutputPuts("    ok = xl_script_main_noargs_checked_v1(&code);\n",out);
+    else xl6OutputPuts("    ok = xl_script_main_checked(NULL, &code);\n",out);
+    xl6OutputPuts("entry_cleanup:\n"
+        "    if (!xl6ErrorScopeBeginCleanup(&cleanup, !ok)) return 1;\n",out);
+    if ( takesArgument ) xl6OutputPuts("    xrtValueRelease(arg);\n"
+        "    if (xrtGetError()) xl6ErrorScopeCaptureFailure(&cleanup);\n",out);
+    xl6OutputPuts("    if (xlir_entry_module) {\n",out);
     /* Process exit owns the application's service shutdown. Settle accepted
      * work before inspecting the final graph; a module unload/read preflight
      * retains its separate, non-destructive ownership contract. */

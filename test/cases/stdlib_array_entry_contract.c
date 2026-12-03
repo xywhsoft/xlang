@@ -27,8 +27,8 @@ int main(int argc,char** argv)
     assert(ir.abi.entryArgumentType==0 && ir.abi.entryArgumentCarrierAbi==0 && !ir.abi.entryArgumentElementIdentity);
     ir.abi.entryArgumentCarrierAbi=XL6_IR_COLLECTION_CARRIER_SEQUENCE_V1; reject(&ir); ir.abi.entryArgumentCarrierAbi=0;
     if(!xl6IrLowerModule(&ir,&parse.diags) || !xl6IrVerifyModule(&ir,&parse.diags)) goto failed;
-    bool entry=ir.abi.entryKind==XL6_IR_MODULE_ENTRY_XLANG_MAIN;
-    if(entry) {
+    bool takesArgument=ir.abi.entryArgumentAbi==XL6_IR_C_ABI_RUNTIME_XVALUE_PTR;
+    if(takesArgument) {
         XL6_IrModuleAbi saved=ir.abi;
         assert(ir.abi.entryArgumentType && ir.abi.entryArgumentCarrierAbi==XL6_IR_COLLECTION_CARRIER_SEQUENCE_V1);
         assert(ir.abi.entryArgumentElementIdentity==ir.runtimeTypeMap.fallbackTypeValueId);
@@ -38,7 +38,13 @@ int main(int argc,char** argv)
         ir.abi.entryArgumentElementIdentity=0; reject(&ir); ir.abi=saved;
         ir.abi.entryArgumentElementIdentity^=1; reject(&ir); ir.abi=saved;
     } else {
-        ir.abi.entryArgumentType=xl6IrArrayAnyType(&ir); reject(&ir); ir.abi.entryArgumentType=0;
+        XL6_IrModuleAbi saved=ir.abi;
+        ir.abi.entryArgumentType=xl6IrArrayAnyType(&ir); reject(&ir); ir.abi=saved;
+        if(ir.abi.entryKind==XL6_IR_MODULE_ENTRY_XLANG_MAIN) {
+            assert(ir.abi.entryArgumentAbi==XL6_IR_C_ABI_VOID);
+            ir.abi.entryArgumentAbi=XL6_IR_C_ABI_RUNTIME_XVALUE_PTR; reject(&ir); ir.abi=saved;
+            ir.abi.entryArgumentCarrierAbi=XL6_IR_COLLECTION_CARRIER_SEQUENCE_V1; reject(&ir); ir.abi=saved;
+        }
     }
     unsigned arrays=0;
     for(size_t i=0;i<ir.instructionCount;++i) {
@@ -53,11 +59,11 @@ int main(int argc,char** argv)
     }
     XL6_ArtifactRuntimePlan plan;
     assert(xl6ArtifactRuntimePlanBuild(&ir,XL6_ARTIFACT_ENTRY_CHECKED_MODULE_V1,&plan,&parse.diags));
-    assert(xl6ArtifactRuntimeSetHas(&plan.components,XL6_ARTIFACT_ARRAY_ENTRY)==entry);
+    assert(xl6ArtifactRuntimeSetHas(&plan.components,XL6_ARTIFACT_ARRAY_ENTRY)==takesArgument);
     assert(xl6OutputOpenFile(&out,argv[2])); assert(xl6IrCgenEmitC(&out,&ir,&parse.diags)); xl6OutputClose(&out);
     assert(xl6OutputOpenFile(&out,argv[3])); assert(xl6IrCgenEmitHeader(&out,&ir,"NATIVE_ENTRY",&parse.diags)); xl6OutputClose(&out);
     assert(xl6OutputOpenFile(&out,argv[4])); xl6IrDumpModuleJson(&out,&ir); xl6OutputClose(&out);
-    printf("native entry: arrays=%u mutations=%u selected=%d\n",arrays,mutations,entry);
+    printf("native entry: arrays=%u mutations=%u selected=%d\n",arrays,mutations,takesArgument);
     xl6IrModuleFree(&ir); xl6ParseResultFree(&parse); return 0;
 failed:
     for(size_t i=0;i<parse.diags.count;++i) fprintf(stderr,"%d:%d %s\n",parse.diags.items[i].line,parse.diags.items[i].column,parse.diags.items[i].message);

@@ -9,7 +9,9 @@ def main():
     p.add_argument('--out',type=Path,required=True); a=p.parse_args()
     root,out=a.root.resolve(),a.out.resolve(); tests=Path(__file__).resolve().parents[1]
     cc=shutil.which('gcc'); assert cc and not out.exists() and bool(a.public)==(os.name=='nt')
-    names=['stdlib_array_open_producers','stdlib_array_entry_values','stdlib_array_entry_argv','cgen_basic']
+    names=['stdlib_array_open_producers','stdlib_array_entry_values','stdlib_array_entry_argv',
+           'xlir_entry_captured_arg','cgen_basic']
+    argument_cases={'stdlib_array_entry_values','stdlib_array_entry_argv','xlir_entry_captured_arg'}
     regressions=['cgen_array_literal_expr_elements','cgen_dynamic_container_reference','cgen_dynamic_container_methods',
                  'cgen_dynamic_container_param','cgen_array_negative_index']
     files={Path(__file__),Path(sys.executable),Path(cc)}
@@ -83,7 +85,9 @@ def main():
                 run(name+'.contract'+opt,[contract,tests/('test/cases/'+name+'.xl'),c,h,ir])
                 text=c.read_text(encoding='utf-8'); entry=json.loads(ir.read_text(encoding='utf-8'))['moduleEntry']
                 assert bool(entry['kind'])==(name!='cgen_basic')
-                assert ('xl6ArrayEntryAcquireV1(' in text)==bool(entry['kind'])
+                assert bool(entry['argumentType'])==(name in argument_cases)
+                assert ('xl6ArrayEntryAcquireV1(' in text)==(name in argument_cases)
+                assert ('xl_script_main_noargs_checked_v1(' in text)==(name=='stdlib_array_open_producers')
                 assert 'xlir_command_argv_to_arg' not in text
                 if name in prior: assert [p.read_bytes() for p in [c,h,ir]]==prior[name]
                 else: prior[name]=[p.read_bytes() for p in [c,h,ir]]
@@ -109,7 +113,9 @@ def main():
             # main argc/scalar regressions intentionally return nonzero, so
             # execute only semantic-zero programs in this gate.
             if name not in ('cgen_main_entry','xlir_entry_scalar'):
-                run(name+'.aot.run',[binary,*(['','你','🙂','a"b','C:\\path with space\\'] if name=='stdlib_array_entry_argv' else [])])
+                args = {'stdlib_array_entry_argv': ['', '你', '🙂', 'a"b', 'C:\\path with space\\'],
+                        'xlir_entry_captured_arg': ['arg-capture']}
+                run(name+'.aot.run',[binary,*args.get(name, [])])
         report['InputsUnchanged']=all(sha(r['Path'])==r['Sha256'] for r in inputs)
         assert report['InputsUnchanged']; report['Complete']=True
     except Exception as e: report['Failure']=type(e).__name__+': '+str(e); print(report['Failure'],file=sys.stderr)

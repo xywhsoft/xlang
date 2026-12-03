@@ -144,7 +144,7 @@ try {
         'test/cases/stdlib_variadic_native_producers_contract.c','test/cases/stdlib_variadic_dispatch_reachability.xl')
     $files += @(Get-Item -LiteralPath 'tools/check_stdlib_array_entry.py',
         'test/cases/stdlib_array_open_producers.xl','test/cases/stdlib_array_entry_values.xl',
-        'test/cases/stdlib_array_entry_argv.xl','test/cases/stdlib_array_entry_contract.c',
+        'test/cases/stdlib_array_entry_argv.xl','test/cases/xlir_entry_captured_arg.xl','test/cases/stdlib_array_entry_contract.c',
         'test/cases/stdlib_array_entry_runtime.c','test/cases/stdlib_array_entry_host.c','test/cases/stdlib_array_entry_module_host.c',
         'test/cases/stdlib_dynamic_collection_contract.c')
     $files += @(Get-Item -LiteralPath 'tools/check_stdlib_array_producer.py',

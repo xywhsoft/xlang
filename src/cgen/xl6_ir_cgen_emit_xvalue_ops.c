@@ -53,7 +53,7 @@ static int xl6IrCgenEmitXValueOperationRuntime(
         xl6OutputPuts("extern bool xl6DictCallFrameExpandV1(uint64_t, uint64_t, const xvalue*, const xrtcallframe*, xrtcallframe*, void**);\n",out);
     if (needs->needsCallableArrayFrameExpansion || needs->needsCallableDictFrameExpansion)
         xl6OutputPuts("extern bool xl6CallFrameExpansionFinishV1(void**, bool);\n",out);
-    if ( needs->needsXValueRuntime || module->abi.entryKind == XL6_IR_MODULE_ENTRY_XLANG_MAIN ) {
+    if ( needs->needsXValueRuntime || module->abi.entryArgumentAbi == XL6_IR_C_ABI_RUNTIME_XVALUE_PTR ) {
         /* Direct scalar boxing and callable bridges share this resident ABI.
          * Declaration selection must not depend on an unrelated call bridge. */
         if (needs->needsCallableNativeScalarCodec)

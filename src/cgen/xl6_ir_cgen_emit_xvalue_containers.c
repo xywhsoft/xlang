@@ -6,7 +6,7 @@ static int xl6IrCgenEmitXValueContainerRuntime(
     size_t parameter;
     if(needs->namedValueOperations&1u) xl6OutputPuts("#include <__xl_runtime/xl6_value_named_read.h>\n",out);
     if(needs->namedValueOperations&2u) xl6OutputPuts("#include <__xl_runtime/xl6_value_named_write.h>\n",out);
-    if ( needs->needsXValueRuntime || module->abi.entryKind == XL6_IR_MODULE_ENTRY_XLANG_MAIN ) {
+    if ( needs->needsXValueRuntime || module->abi.entryArgumentAbi == XL6_IR_C_ABI_RUNTIME_XVALUE_PTR ) {
         if ( needs->needsXValueCollectionRemoveRuntime )
             xl6OutputPuts("#include <__xl_runtime/xl6_array_methods.h>\n"
                 "extern bool xrtValueArrayRemove(xvalue*, size_t, size_t);\n"
