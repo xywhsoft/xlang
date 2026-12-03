@@ -1,0 +1,271 @@
+{
+  "schema": 1,
+  "date": "2026-12-03",
+  "status": "installed-locally",
+  "platform": "linux_x64",
+  "version": "0.136",
+  "sourceCommit": "91076a4e86417a7280f66adbb1fdb7076b94d4b5",
+  "program": {
+    "path": "release/linux_x64/xlang-ls",
+    "sha256": "aed778eff91899d462d0dd2afee7363956ee4fd04b1b8e59714e04f6dbc892f7",
+    "bytes": 6820872
+  },
+  "fullBaseBuild": {
+    "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0208-signature-linux-release/linux-full-v2/build-result.json",
+    "sha256": "16b59307dcc9c5b56a31cf796903a4cf612ca9f1069c62fde0835bbf0ae832ed",
+    "bytes": 2354985
+  },
+  "qualifiedBuild": {
+    "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0209-signature-later-diagnostics/linux-component/build-result.json",
+    "sha256": "3857f75c8a3025a4038c088b95a10df91b22eb4df36a9f2542a516e0455f8115",
+    "bytes": 9083
+  },
+  "signatureFix": {
+    "path": "D:/GIT/x-lang/dev/release-materials/provenance/lsp-signature-trailing-diagnostics-20261203.json",
+    "sha256": "82f3e689ce1666640734542f16aacc555b891cee0315e1c89ae512a6f0d4575c",
+    "bytes": 5853
+  },
+  "acceptance": {
+    "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0209-signature-later-diagnostics/release-validation/result.json",
+    "sha256": "2f07789f4995d10972648bdb24986517c49f80c6b2a574006f6c0da541c20b89",
+    "bytes": 24967
+  },
+  "nativeFixtures": 3,
+  "protocolGroups": 51,
+  "workspace": {
+    "result": "/var/tmp/xlang-lsp-0209-signature-later-diagnostics/release-validation/workspace/result.json",
+    "sha256": "b68736f259fae9491facb274a51859720abad95f368c4fa8a077126ea4631571",
+    "lines": 109256,
+    "roots": 17,
+    "editCount": 8,
+    "closeCycles": 2,
+    "logSha256": "fff1e5adc4f323144635411f296e6158b8775f45c12011df8696f78368586837"
+  },
+  "elfCompatibility": {
+    "before": {
+      "sharedLibraries": [
+        "libc.so.6",
+        "libm.so.6"
+      ],
+      "glibcVersions": [
+        "GLIBC_2.14",
+        "GLIBC_2.17",
+        "GLIBC_2.2.5",
+        "GLIBC_2.25",
+        "GLIBC_2.3",
+        "GLIBC_2.3.2",
+        "GLIBC_2.3.4",
+        "GLIBC_2.33",
+        "GLIBC_2.34",
+        "GLIBC_2.38",
+        "GLIBC_2.4",
+        "GLIBC_2.7",
+        "GLIBC_2.9"
+      ]
+    },
+    "after": {
+      "sharedLibraries": [
+        "libc.so.6",
+        "libm.so.6"
+      ],
+      "glibcVersions": [
+        "GLIBC_2.14",
+        "GLIBC_2.17",
+        "GLIBC_2.2.5",
+        "GLIBC_2.25",
+        "GLIBC_2.3",
+        "GLIBC_2.3.2",
+        "GLIBC_2.3.4",
+        "GLIBC_2.33",
+        "GLIBC_2.34",
+        "GLIBC_2.38",
+        "GLIBC_2.4",
+        "GLIBC_2.7",
+        "GLIBC_2.9"
+      ]
+    }
+  },
+  "comparison": {
+    "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0209-signature-later-diagnostics/paired-wire/result.json",
+    "sha256": "1202aef25b552de1f7db2532ef9fd567c54a021620054d84bed176a7ee94b307",
+    "bytes": 28614
+  },
+  "comparisonSamples": 80,
+  "comparisonSummary": {
+    "completion": {
+      "cold": {
+        "baseline": {
+          "ms": 112.8464135,
+          "checked": 131.0,
+          "deferred": 0.0,
+          "restored": 0.0,
+          "nodes": 24491.5
+        },
+        "candidate": {
+          "ms": 114.7969175,
+          "checked": 131.0,
+          "deferred": 0.0,
+          "restored": 0.0,
+          "nodes": 24491.5
+        }
+      },
+      "unrelated-opened": {
+        "baseline": {
+          "ms": 88.78656050000001,
+          "checked": 131.0,
+          "deferred": 0.0,
+          "restored": 0.0,
+          "nodes": 24498.0
+        },
+        "candidate": {
+          "ms": 17.715052,
+          "checked": 3.0,
+          "deferred": 128.0,
+          "restored": 128.0,
+          "nodes": 1202.0
+        }
+      },
+      "unrelated-closed": {
+        "baseline": {
+          "ms": 80.39956000000001,
+          "checked": 131.0,
+          "deferred": 0.0,
+          "restored": 0.0,
+          "nodes": 24498.0
+        },
+        "candidate": {
+          "ms": 11.432402,
+          "checked": 3.0,
+          "deferred": 128.0,
+          "restored": 128.0,
+          "nodes": 1202.0
+        }
+      },
+      "dependency-opened": {
+        "baseline": {
+          "ms": 78.6219595,
+          "checked": 131.0,
+          "deferred": 0.0,
+          "restored": 0.0,
+          "nodes": 24498.0
+        },
+        "candidate": {
+          "ms": 73.95276150000001,
+          "checked": 131.0,
+          "deferred": 0.0,
+          "restored": 0.0,
+          "nodes": 24498.0
+        }
+      },
+      "dependency-closed": {
+        "baseline": {
+          "ms": 80.52536,
+          "checked": 131.0,
+          "deferred": 0.0,
+          "restored": 0.0,
+          "nodes": 24498.0
+        },
+        "candidate": {
+          "ms": 94.10271449999999,
+          "checked": 131.0,
+          "deferred": 0.0,
+          "restored": 0.0,
+          "nodes": 24498.0
+        }
+      }
+    },
+    "signatureHelp": {
+      "cold": {
+        "baseline": {
+          "ms": 132.872116,
+          "checked": 131.0,
+          "deferred": 0.0,
+          "restored": 0.0,
+          "parsedBytes": 84675.0
+        },
+        "candidate": {
+          "ms": 127.18577,
+          "checked": 131.0,
+          "deferred": 0.0,
+          "restored": 0.0,
+          "parsedBytes": 84675.0
+        }
+      },
+      "unrelated-opened": {
+        "baseline": {
+          "ms": 133.98956600000002,
+          "checked": 131.0,
+          "deferred": 0.0,
+          "restored": 0.0,
+          "parsedBytes": 84675.0
+        },
+        "candidate": {
+          "ms": 26.288603000000002,
+          "checked": 3.0,
+          "deferred": 128.0,
+          "restored": 128.0,
+          "parsedBytes": 92.0
+        }
+      },
+      "unrelated-closed": {
+        "baseline": {
+          "ms": 126.6914655,
+          "checked": 131.0,
+          "deferred": 0.0,
+          "restored": 0.0,
+          "parsedBytes": 84675.0
+        },
+        "candidate": {
+          "ms": 18.319602500000002,
+          "checked": 3.0,
+          "deferred": 128.0,
+          "restored": 128.0,
+          "parsedBytes": 92.0
+        }
+      },
+      "dependency-opened": {
+        "baseline": {
+          "ms": 132.559066,
+          "checked": 131.0,
+          "deferred": 0.0,
+          "restored": 0.0,
+          "parsedBytes": 84675.0
+        },
+        "candidate": {
+          "ms": 80.926412,
+          "checked": 131.0,
+          "deferred": 0.0,
+          "restored": 0.0,
+          "parsedBytes": 92.0
+        }
+      },
+      "dependency-closed": {
+        "baseline": {
+          "ms": 132.14856600000002,
+          "checked": 131.0,
+          "deferred": 0.0,
+          "restored": 0.0,
+          "parsedBytes": 84675.0
+        },
+        "candidate": {
+          "ms": 94.215761,
+          "checked": 131.0,
+          "deferred": 0.0,
+          "restored": 0.0,
+          "parsedBytes": 92.0
+        }
+      }
+    }
+  },
+  "installation": {
+    "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0209-signature-later-diagnostics/installed/install-result.json",
+    "sha256": "31350d51179ef4d670b4b8fa01198fb0cda2dc1baaa02d1dddc6ddf2da84adab",
+    "bytes": 1099
+  },
+  "preservedEngine": {
+    "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+    "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+    "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+  },
+  "externalPublishPerformed": false
+}
