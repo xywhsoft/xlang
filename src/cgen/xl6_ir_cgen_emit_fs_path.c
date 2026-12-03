@@ -1,4 +1,17 @@
 /* Path syntax lives in XRT; these adapters only own returned text and snapshots. */
+static void xl6IrCgenEmitPathJoinViews(XL6_Output* out)
+{
+    xl6OutputPuts(
+        "static xlir_string xlir_path_join_views(const xstrview* parts, size_t count)\n"
+        "{\n"
+        "  for (size_t i = 0; i < count; ++i)\n"
+        "    if (xlir_string_cstr(parts[i]) == NULL) return (xlir_string){0};\n"
+        "  char* joined = xrtPathBuild(parts, count, XPATH_NATIVE);\n"
+        "  if (joined == NULL && !xrtGetError()) xrtSetErrorKind(XERR_MEMORY);\n"
+        "  return xlir_string_take_cstr(joined);\n"
+        "}\n", out);
+}
+
 static void xl6IrCgenEmitFsPathRuntime(XL6_Output* out, const XL6_IrCgenNeeds* needs)
 {
     if (xl6IrCgenFsSelected(needs, XL6_IR_RUNTIME_BRIDGE_FS_PATH_CLEAN)) xl6OutputPuts(

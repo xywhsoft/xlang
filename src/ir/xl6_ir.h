@@ -2335,6 +2335,8 @@ typedef enum XL6_IrRuntimeOp {
     XL6_IR_RUNTIME_INTEGER_SUB_CHECKED,
     XL6_IR_RUNTIME_INTEGER_MUL_CHECKED,
     XL6_IR_RUNTIME_XVALUE_CURRENCY,
+    XL6_IR_RUNTIME_PATH_JOIN_TEXT,
+    XL6_IR_RUNTIME_PATH_JOIN_LITERAL,
     XL6_IR_RUNTIME_COUNT
 } XL6_IrRuntimeOp;
 
@@ -8301,6 +8303,8 @@ int xl6IrFutureCastInstructionCompatible(const XL6_IrModule*,const XL6_IrInstruc
 /* Fixed result protocol for runtime string allocation. INVALID means this
  * operation is outside the family. Shared by lowering and module verification;
  * a nullable string copy uses status, never NULL as a failure discriminator. */
+int xl6IrPathJoinTextInstructionCompatible(const XL6_IrModule*, const XL6_IrInstruction*);
+int xl6IrPathJoinLiteralInstructionCompatible(const XL6_IrModule*, const XL6_IrInstruction*);
 XL6_IrCallErrorPhysicalAbi xl6IrRuntimeStringAllocationErrorPhysicalAbi(XL6_IrRuntimeOp operation);
 /* Allocating scalar/string/union erasure produces an owned xvalue. Language
  * null is the non-NULL XRT singleton; NULL always denotes boxing failure. */

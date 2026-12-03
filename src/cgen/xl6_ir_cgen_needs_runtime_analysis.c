@@ -24,6 +24,11 @@ static int xl6IrCgenAnalyzeRuntimeNeeds(
             needs->needsCallableArrayFrameProducer=1;
     for ( i = 0; i < module->instructionCount; ++i ) {
         if ( !xl6IrCgenInstructionIsReachable(module, i) ) continue;
+        if (module->instructions[i].runtimeOp == XL6_IR_RUNTIME_PATH_JOIN_TEXT) {
+            needs->needsPathJoinTextRuntime = 1;
+            needs->needsStringRuntime = 1;
+            needs->needsStringViews = 1;
+        }
         if(module->instructions[i].runtimeOp==XL6_IR_RUNTIME_NATIVE_SCALAR_AS_CHECKED ||
             module->instructions[i].runtimeOp==XL6_IR_RUNTIME_NATIVE_SCALAR_CONVERT_CHECKED) {
             const XL6_IrInstruction* instruction=&module->instructions[i];

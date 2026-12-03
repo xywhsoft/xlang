@@ -116,6 +116,9 @@ static inline int xl6AstKindIsAggregate(XL6_AstKind kind)
 #define XL6_AST_FLAG_BYREF    0x00000800u
 #define XL6_AST_FLAG_OUT      0x00001000u
 #define XL6_AST_FLAG_IMPORT_SELECTIVE 0x00002000u
+/* Compiler-only CALL marker set by the standard-library namespace resolver.
+ * IMPORT_SELECTIVE shares this bit and belongs only to import nodes. */
+#define XL6_AST_FLAG_STDLIB_PATH_JOIN 0x00002000u
 #define XL6_AST_FLAG_PROTOCOL_REQUIREMENT 0x00004000u
 #define XL6_AST_FLAG_PROTOCOL_HANDLE 0x00008000u
 #define XL6_AST_FLAG_NUMERIC_ENUM 0x00010000u

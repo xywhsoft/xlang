@@ -23857,6 +23857,57 @@ int xl6IrInstructionIsFallibleProjection(
         type != NULL && type->cAbi == XL6_IR_C_ABI_MANAGED_STRING;
 }
 
+static int xl6IrTypeIsManagedString(const XL6_IrModule* module, XL6_IrTypeId type);
+
+int xl6IrPathJoinTextInstructionCompatible(
+    const XL6_IrModule* module, const XL6_IrInstruction* instruction)
+{
+    if (module == NULL || instruction == NULL) return 0;
+    const XL6_IrType* type = xl6IrTypeGet(&module->types, instruction->type);
+    const XL6_IrNode* call = xl6IrNodeGet(module, instruction->origin);
+    const XL6_IrCallSite* site = xl6IrCallSiteGet(module, instruction->origin);
+    if (instruction->kind != XL6_IR_INSTR_RUNTIME_CALL ||
+        instruction->runtimeOp != XL6_IR_RUNTIME_PATH_JOIN_TEXT ||
+        instruction->result == XL6_IR_VALUE_INVALID || instruction->targetSymbol ||
+        module->operands == NULL ||
+        instruction->immediateText || instruction->immediateData || instruction->immediateSize ||
+        instruction->firstOperand > module->operandCount || instruction->operandCount < 3 ||
+        instruction->operandCount > module->operandCount - instruction->firstOperand ||
+        type == NULL || type->kind != XL6_IR_TYPE_BUILTIN ||
+        type->cAbi != XL6_IR_C_ABI_MANAGED_STRING ||
+        type->ownershipAbi != XL6_IR_OWNERSHIP_ABI_MANAGED ||
+        call == NULL || call->sourceKind != XL6_AST_CALL ||
+        !(call->flags & XL6_AST_FLAG_STDLIB_PATH_JOIN) ||
+        call->storageType != instruction->type || site == NULL ||
+        site->argumentCount != instruction->operandCount ||
+        site->dispatchKind != XL6_IR_CALL_DISPATCH_DIRECT || site->receiver != XL6_IR_NODE_INVALID ||
+        site->variadicAbi != XL6_IR_CALL_VARIADIC_ARRAY || site->fixedParameterCount != 2) return 0;
+    for (size_t i = 0; i < instruction->operandCount; ++i) {
+        const XL6_IrInstruction* value = xl6IrValueDefinition(
+            module, module->operands[instruction->firstOperand + i], NULL);
+        if (value == NULL || value->type != instruction->type) return 0;
+    }
+    return 1;
+}
+
+int xl6IrPathJoinLiteralInstructionCompatible(
+    const XL6_IrModule* module, const XL6_IrInstruction* instruction)
+{
+    if (module == NULL || instruction == NULL ||
+        instruction->kind != XL6_IR_INSTR_RUNTIME_CALL ||
+        instruction->runtimeOp != XL6_IR_RUNTIME_PATH_JOIN_LITERAL ||
+        instruction->result == XL6_IR_VALUE_INVALID || instruction->operandCount ||
+        instruction->targetSymbol || instruction->immediateText ||
+        !xl6IrTypeIsManagedString(module, instruction->type)) return 0;
+    const XL6_IrNode* literal = xl6IrNodeGet(module, instruction->origin);
+    return literal != NULL && literal->sourceKind == XL6_AST_STRING &&
+        literal->literalDecoded && instruction->type == literal->storageType &&
+        instruction->immediateSize == literal->literalSize &&
+        (literal->literalSize == 0 ||
+         (instruction->immediateData && literal->literalData &&
+          memcmp(instruction->immediateData, literal->literalData, literal->literalSize) == 0));
+}
+
 /* Runtime outcomes are IR facts shared by sync, async and generator emitters.
  * Do not infer success from an optional thread-local diagnostic: allocator
  * failure may prevent that diagnostic from being materialized. */
@@ -23878,6 +23929,7 @@ XL6_IrCallErrorPhysicalAbi xl6IrRuntimeStringAllocationErrorPhysicalAbi(XL6_IrRu
     case XL6_IR_RUNTIME_ERROR_OPERATION_COPY:
     case XL6_IR_RUNTIME_ERROR_DATA_COPY:
     case XL6_IR_RUNTIME_STRING_FROM_UTF8:
+    case XL6_IR_RUNTIME_PATH_JOIN_TEXT:
     case XL6_IR_RUNTIME_STRING_COPY:
     case XL6_IR_RUNTIME_CSTRING_COPY:
     case XL6_IR_RUNTIME_STRING_CONCAT:
@@ -30828,6 +30880,7 @@ static XL6_IrOwnership xl6IrValueOwnershipDepth(
             return XL6_IR_OWNERSHIP_NONE;
         case XL6_IR_RUNTIME_C_BORROW_VIEW:
         case XL6_IR_RUNTIME_CSTRING_VIEW:
+        case XL6_IR_RUNTIME_PATH_JOIN_LITERAL:
             return XL6_IR_OWNERSHIP_BORROW;
         case XL6_IR_RUNTIME_XVALUE_ARRAY_AT_I64:
         case XL6_IR_RUNTIME_XVALUE_INT_MAP_AT_I64:
@@ -43852,6 +43905,14 @@ int xl6IrVerifyModule(const XL6_IrModule* module, XL6_DiagList* diags)
                              sourceType->cAbi != XL6_IR_C_ABI_RUNTIME_XVALUE_PTR )
                             return xl6IrDiag(diags, NULL,
                                 "XLIR runtime type query has no exact borrowed xvalue and TypeId result ABI");
+                    } else if (instruction->runtimeOp == XL6_IR_RUNTIME_PATH_JOIN_LITERAL) {
+                        if (!xl6IrPathJoinLiteralInstructionCompatible(module, instruction))
+                            return xl6IrDiag(diags, instructionOrigin,
+                                "XLIR path literal view has no exact UTF-8 payload");
+                    } else if (instruction->runtimeOp == XL6_IR_RUNTIME_PATH_JOIN_TEXT) {
+                        if (!xl6IrPathJoinTextInstructionCompatible(module, instruction))
+                            return xl6IrDiag(diags, instructionOrigin,
+                                "XLIR path join requires exact borrowed string operands");
                     } else if ( instruction->runtimeOp ==
                                     XL6_IR_RUNTIME_STRING_FROM_UTF8 ) {
                         if ( instruction->operandCount != 0 ||
@@ -52487,6 +52548,8 @@ case XL6_IR_RUNTIME_XVALUE_INT_MAP_AT_I64_OR_NULL: return "xvalue-int-map-at-i64
     case XL6_IR_RUNTIME_TAGGED_ENUM_PAYLOAD_PROJECT:
         return "tagged-enum-payload-project";
     case XL6_IR_RUNTIME_STRING_FROM_UTF8: return "string-from-utf8";
+    case XL6_IR_RUNTIME_PATH_JOIN_TEXT: return "path-join-text";
+    case XL6_IR_RUNTIME_PATH_JOIN_LITERAL: return "path-join-literal";
     case XL6_IR_RUNTIME_BYTES_FROM_DATA: return "bytes-from-data";
     case XL6_IR_RUNTIME_CHAR_TO_STRING: return "char-to-string";
     case XL6_IR_RUNTIME_XVALUE_CHAR: return "xvalue-char";

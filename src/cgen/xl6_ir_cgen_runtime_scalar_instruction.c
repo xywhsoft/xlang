@@ -88,6 +88,12 @@ static int xl6IrCgenEmitScalarRuntimeInstruction(
                     xl6OutputPrintf(out, "    v%u = xlir_xvalue_type_id(v%u);\n",
                         (unsigned int)instruction->result,
                         (unsigned int)module->operands[instruction->firstOperand]);
+                } else if (instruction->runtimeOp == XL6_IR_RUNTIME_PATH_JOIN_LITERAL) {
+                    unsigned result = (unsigned)instruction->result;
+                    xl6OutputPrintf(out, "    { static const unsigned char path_part_%u[] = ", result);
+                    xl6IrCgenEmitImmediateByteInitializer(out, instruction->immediateData, instruction->immediateSize);
+                    xl6OutputPrintf(out, ";\n      v%u = (xlir_string){(const char*)path_part_%u, %zu}; }\n",
+                        result, result, instruction->immediateSize);
                 } else if ( instruction->runtimeOp == XL6_IR_RUNTIME_STRING_FROM_UTF8 ) {
                     if ( instruction->immediateText != NULL ||
                          (instruction->immediateData == NULL && instruction->immediateSize != 0) ||

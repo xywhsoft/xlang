@@ -30,7 +30,7 @@ static int xl6IrCgenNeedsXrtDeclarations(const XL6_IrCgenNeeds* needs)
          needs->needsCollectionAlgebraRuntime ||
          needs->dirBridgeOperations != 0 ||
          needs->needsStringRepeatBridgeRuntime || needs->needsStringSplitBridgeRuntime || needs->needsStringSplitLinesRuntime ||
-         needs->needsStringJoinBridgeRuntime ||
+         needs->needsStringJoinBridgeRuntime || needs->needsPathJoinTextRuntime ||
          needs->needsHashBytesBridgeRuntime ||
          needs->needsSipHashStringBridgeRuntime ||
          needs->needsSipHashBytesBridgeRuntime ||

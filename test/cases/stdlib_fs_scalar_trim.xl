@@ -1,9 +1,11 @@
 func unusedJoin() as string
-    return path.join("one", "two", "three")
+    var middle = "two"
+    return path.join("one", "two", middle)
 end
 
 string source = path.join(second = "stdlib_fs_scalar_trim.xl", first = "test/cases")
 assert path.join("", source) == source
+assert path.join("test", "cases", "stdlib_fs_scalar_trim.xl") == source
 assert file.exists(source)
 assert file.size(source) > 0
 assert dir.exists(path.parent(source))
