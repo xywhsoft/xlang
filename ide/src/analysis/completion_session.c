@@ -70,20 +70,9 @@ xls_semantic_completion* xlsCompletionSessionQueryWithHistory(xls_completion_ses
     if(equal) result=xlsSemanticCompletionRetain(s->result);
     else {
         const xls_analysis_document* oldQuery=xlsInputBatchFind(s->batch,queryKey);
-        const xls_analysis_document *oldTarget=xlsInputBatchTarget(s->batch),*target=xlsInputBatchTarget(batch);
         int sameQuery=oldQuery && s->queryKey && !strcmp(s->queryKey,query->key) &&
             oldQuery->identity==query->identity && !strcmp(oldQuery->path,query->path);
-        int compatible=s->result && sameQuery &&
-            ((oldTarget && target) ? !strcmp(oldTarget->key,target->key) : oldTarget==target) &&
-            xlsFrontendContextsEqual(context,xlsInputBatchContext(s->batch)) &&
-            !strcmp(xlsInputBatchDirectory(batch),xlsInputBatchDirectory(s->batch)) &&
-            !strcmp(xlsInputBatchEntry(batch),xlsInputBatchEntry(s->batch));
-        /* The semantic builder admits added or removed paths against the previous source topology. */
-        for(size_t i=0;compatible && i<count;++i) {
-            const xls_analysis_document* current=xlsInputBatchAt(batch,i);
-            const xls_analysis_document* old=xlsInputBatchFind(s->batch,current->key);
-            compatible=!old || (old->identity==current->identity && !strcmp(old->path,current->path));
-        }
+        int compatible=s->result && sameQuery && xlsInputBatchMatchCursorContext(s->batch,batch);
         xls_semantic_completion* baseline=compatible ? s->result : NULL;
         if(!s->entryCache) s->entryCache=xlsEntryCacheCreate(32u*1024u*1024u);
         {

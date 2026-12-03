@@ -3,7 +3,6 @@
 #include "analysis/input_batch.h"
 #include "analysis/input_topology.h"
 #include "analysis/session_state.h"
-#include "analysis/frontend_context.h"
 #include "analysis/frontend_internal.h"
 #include <stdio.h>
 #include <string.h>
@@ -60,11 +59,12 @@ xls_signature_help* xlsSignatureSessionQueryWithHistory(xls_signature_session* s
     else if(s->result && !strcmp(s->queryKey,query->key) && (ordinary || used) &&
             (result=xlsSignatureReposition(s->result,offset))!=NULL){caret=1;}
     else{
-        ++s->stats.builds;int compatible=s->result && s->batch && count==s->stats.documents && xlsFrontendContextsEqual(context,xlsInputBatchContext(s->batch)) &&
-            !strcmp(xlsInputBatchDirectory(batch),xlsInputBatchDirectory(s->batch)) && !strcmp(xlsInputBatchEntry(batch),xlsInputBatchEntry(s->batch));
-        for(size_t i=0;compatible && i<count;++i){const xls_analysis_document* old=xlsInputBatchFind(s->batch,documents[i].key);compatible=old && old->identity==documents[i].identity && !strcmp(old->path,documents[i].path);}
-        const xls_analysis_document* old=xlsInputBatchFind(s->batch,queryKey);xls_call_context* index=NULL;
-        if(s->result && old && s->queryKey && !strcmp(s->queryKey,queryKey) && old->identity==query->identity && !strcmp(old->path,query->path) && xlsInputSameBody(old,query))index=xlsSignatureData(s->result)->index;
+        ++s->stats.builds;
+        const xls_analysis_document* old=xlsInputBatchFind(s->batch,queryKey);
+        int sameQuery=s->result && old && s->queryKey && !strcmp(s->queryKey,query->key) &&
+            old->identity==query->identity && !strcmp(old->path,query->path);
+        int compatible=sameQuery && xlsInputBatchMatchCursorContext(s->batch,batch);
+        xls_call_context* index=sameQuery && xlsInputSameBody(old,query) ? xlsSignatureData(s->result)->index : NULL;
         if(!s->entryCache)s->entryCache=xlsEntryCacheCreate(32u*1024u*1024u);
         result=xlsSignatureCreateBatch(s->entryCache,batch,queryKey,offset,index,compatible ? s->result : NULL,cancelled,user,error,capacity);
         if(!result)goto done;

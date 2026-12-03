@@ -165,6 +165,36 @@ def main():
                 result, body, at = request(marked, at=marked.index('😀'))
                 assert result['analysis']['signatureFullParses'] == 1 and result['analysis']['signatureSyntaxFallbacks'] == 1, result
                 done(f'{offsets}-signature-header-fallback', analysis=result['analysis'])
+                dep, extra = directory/'dep.xl', directory/'extra.xl'
+                saved = 'export func pick(int left,string right) as int\n return left\nend\n'
+                dep.write_bytes(saved.encode('utf8'))
+                protected[str(dep)] = sha(dep)
+                prefix = 'import dep\n'+stable+'func main(...) as int\n'
+                def overlay_query(edit, parameter):
+                    result, _, _ = request(prefix+f' int edited={edit}\n return dep.pick(edited,@"😀")\nend\n')
+                    signature = result['signatures'][result['activeSignature']]
+                    assert signature['label'].endswith(f'(int left, string {parameter}) as int'), signature
+                    assert result['activeParameter'] == 1, result
+                    return result['analysis']
+                overlay_query(0, 'right')
+                for edit, action in enumerate(('opened','closed'), 1):
+                    if action == 'opened':
+                        client.open(extra, '// unrelated 中文😀\n', 1)
+                    else:
+                        client.send('textDocument/didClose', dict(textDocument=dict(uri=extra.as_uri())))
+                    analysis = overlay_query(edit, 'right')
+                    assert analysis['signatureFullParses'] == 0 and analysis['signatureFragmentParses'] == 1, analysis
+                    assert analysis['signatureReusedDeclarations'] == 25 and analysis['reused'] == 24, analysis
+                    work = analysis['lastBuildRawBodies']
+                    assert work['deferred'] >= 24 and work['retries'] == 0, analysis
+                    done(f'{offsets}-signature-edit-with-unrelated-tab-{action}', analysis=analysis)
+                client.open(dep, saved.replace('string right', 'string overrideName'), 1)
+                analysis = overlay_query(3, 'overrideName')
+                assert analysis['lastBuildRawBodies']['deferred'] == analysis['lastBuildRawBodies']['retries'] == 0, analysis
+                client.send('textDocument/didClose', dict(textDocument=dict(uri=dep.as_uri())))
+                analysis = overlay_query(4, 'right')
+                assert analysis['lastBuildRawBodies']['deferred'] == analysis['lastBuildRawBodies']['retries'] == 0, analysis
+                done(f'{offsets}-observed-signature-overlay-and-disk-invalidation', analysis=analysis)
                 # Both foreground modes accept the same current input concurrently.
                 mixed = definitions+'func main(...) as int\n int completionLocal=7\n return plus(7, completionL)\nend\n'
                 version += 1

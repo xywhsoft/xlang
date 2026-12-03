@@ -1,0 +1,259 @@
+{
+  "schema": 1,
+  "status": "component-verified",
+  "serverVersion": "0.136",
+  "baseCandidateCommit": "42f5f851c",
+  "sourceSha256": {
+    "ide/src/analysis/input_batch.c": "e761413c428349c7efa7005c1d7b9397a2880d2a4554b442b993d3303b540c07",
+    "ide/src/analysis/input_batch.h": "a2129bf6291f1214d3fca8959aac73f7591f6b300bf0216d98e99150df751bda",
+    "ide/src/analysis/completion_session.c": "b130988fe069b6a3420a81513c5903624ebae933ce9d439c750da389e3169a54",
+    "ide/src/analysis/signature_session.c": "6f4327905f6d0b8a5356be25c3a87c0a748e01ac159109affab961011fe43620",
+    "ide/tools/check_lsp_signature_help.py": "7562d125a4ed75c96d13e3e04ec37415fd236c97cacb1eb858082c249748b0c2"
+  },
+  "platforms": {
+    "win_x64": {
+      "serverSha256": "8702012b245a3f7a24e12e99b92ab9f70af2cea3d6a2a80b112b23ee2a2c7613",
+      "build": {
+        "path": "F:/CodexTestData/xlang-lsp-0207-signature-overlay-reuse-20261203/windows-release-build/build-result.json",
+        "sha256": "17d575d303a669148357c45c864cbf6e8f1e4d0ad6c0c6a36495baae8af61ca9",
+        "bytes": 2831877
+      },
+      "native": {
+        "analysis_raw_signature_test": {
+          "path": "F:/CodexTestData/xlang-lsp-0207-signature-overlay-reuse-20261203/windows-native-final/analysis_raw_signature_test/result.json",
+          "sha256": "da9d132aad11a19df4798befd1289af7b3dab0af3480e8326581d01656122136",
+          "bytes": 3222
+        },
+        "analysis_completion_session_test": {
+          "path": "F:/CodexTestData/xlang-lsp-0207-signature-overlay-reuse-20261203/windows-native-final/analysis_completion_session_test/result.json",
+          "sha256": "f348825dd8b9153625f71a35f294228a700383583d5b4401da4ca0add521d474",
+          "bytes": 3237
+        },
+        "analysis_raw_native_test": {
+          "path": "F:/CodexTestData/xlang-lsp-0207-signature-overlay-reuse-20261203/windows-native-final/analysis_raw_native_test/result.json",
+          "sha256": "64bd928f7dcd51e88b0048816323df5698ac2ee81be073cda0e2aa608d705415",
+          "bytes": 3213
+        }
+      },
+      "buildScope": "standalone native C/XRT shared analysis with private AST ownership; full LSP/performance/delivery goal remains incomplete",
+      "protocol": {
+        "path": "F:/CodexTestData/xlang-lsp-0207-signature-overlay-reuse-20261203/windows-protocol-v2/result.json",
+        "sha256": "d33943c9a7808962fa46a4fb39120bc9f9c83434ecb8188e6134a476e0301ed9",
+        "bytes": 2058
+      },
+      "signature": {
+        "path": "F:/CodexTestData/xlang-lsp-0207-signature-overlay-reuse-20261203/windows-protocol-v2/signature_help/result.json",
+        "sha256": "1f7c55363bd36f7e20852f563915121b293cbffb7255b4fbf529ec39308653b7",
+        "bytes": 63013
+      },
+      "signatureCases": 70,
+      "negativeControl": {
+        "serverSha256": "3814e71e0c2f3a2ed5a49b2987cd3c7a3eec9981757f09ae7110d8a8adc340f6",
+        "receipt": {
+          "path": "F:/CodexTestData/xlang-lsp-0207-signature-overlay-reuse-20261203/windows-baseline-v2/result.json",
+          "sha256": "d83d9096da6f7e6565c3f34419805adda68ec3c04b69482b3cee10aacf61aa29",
+          "bytes": 18135
+        },
+        "transcript": {
+          "path": "F:/CodexTestData/xlang-lsp-0207-signature-overlay-reuse-20261203/windows-baseline-v2/strings/transcript.json",
+          "sha256": "8ba153971735d8bb5d712e46f25ba9e3a0f44a89ccaae67c1acaaab00f59e19e",
+          "bytes": 124681
+        },
+        "work": {
+          "checked": 26,
+          "reused": 0,
+          "signatureFullParses": 1,
+          "signatureFragmentParses": 0,
+          "signatureReusedDeclarations": 0,
+          "signatureParsedBytes": 2127,
+          "bodiesDeferred": 0,
+          "bodyRetries": 0
+        }
+      },
+      "overlayCases": {
+        "False-signature-edit-with-unrelated-tab-opened": {
+          "checked": 2,
+          "reused": 24,
+          "signatureFullParses": 0,
+          "signatureFragmentParses": 1,
+          "signatureReusedDeclarations": 25,
+          "signatureParsedBytes": 71,
+          "bodiesDeferred": 24,
+          "bodyRetries": 0
+        },
+        "False-signature-edit-with-unrelated-tab-closed": {
+          "checked": 2,
+          "reused": 24,
+          "signatureFullParses": 0,
+          "signatureFragmentParses": 1,
+          "signatureReusedDeclarations": 25,
+          "signatureParsedBytes": 71,
+          "bodiesDeferred": 24,
+          "bodyRetries": 0
+        },
+        "False-observed-signature-overlay-and-disk-invalidation": {
+          "checked": 26,
+          "reused": 0,
+          "signatureFullParses": 0,
+          "signatureFragmentParses": 1,
+          "signatureReusedDeclarations": 25,
+          "signatureParsedBytes": 71,
+          "bodiesDeferred": 0,
+          "bodyRetries": 0
+        },
+        "True-signature-edit-with-unrelated-tab-opened": {
+          "checked": 2,
+          "reused": 24,
+          "signatureFullParses": 0,
+          "signatureFragmentParses": 1,
+          "signatureReusedDeclarations": 25,
+          "signatureParsedBytes": 71,
+          "bodiesDeferred": 24,
+          "bodyRetries": 0
+        },
+        "True-signature-edit-with-unrelated-tab-closed": {
+          "checked": 2,
+          "reused": 24,
+          "signatureFullParses": 0,
+          "signatureFragmentParses": 1,
+          "signatureReusedDeclarations": 25,
+          "signatureParsedBytes": 71,
+          "bodiesDeferred": 24,
+          "bodyRetries": 0
+        },
+        "True-observed-signature-overlay-and-disk-invalidation": {
+          "checked": 26,
+          "reused": 0,
+          "signatureFullParses": 0,
+          "signatureFragmentParses": 1,
+          "signatureReusedDeclarations": 25,
+          "signatureParsedBytes": 71,
+          "bodiesDeferred": 0,
+          "bodyRetries": 0
+        }
+      }
+    },
+    "linux_x64": {
+      "serverSha256": "48d5b947c9667e814833bc482e3c14e96981f6dfae69b2c78f28ac47e2753d4b",
+      "build": {
+        "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0207-signature-overlay-reuse/linux-component/build-result.json",
+        "sha256": "c688de7e3ee0463bc5fb67ae1979955daae872ec6f367af32e633cd7a4e06963",
+        "bytes": 28178
+      },
+      "native": {
+        "analysis_raw_signature_test": {
+          "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0207-signature-overlay-reuse/linux-native-component-local/analysis_raw_signature_test/result.json",
+          "sha256": "5f49a80fb8d3c978e055301a3b60f9cb31d6f392143860c4ee6488aee44a9f01",
+          "bytes": 2733
+        },
+        "analysis_completion_session_test": {
+          "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0207-signature-overlay-reuse/linux-native-component-local/analysis_completion_session_test/result.json",
+          "sha256": "e1968981843c567df50cb2d705a5a2d5e8680b74fb21228d25d03e62f8a79910",
+          "bytes": 2748
+        },
+        "analysis_raw_native_test": {
+          "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0207-signature-overlay-reuse/linux-native-component-local/analysis_raw_native_test/result.json",
+          "sha256": "939c86689164d2f6e0d7ef106cdbdadc6edcd4757c9c0e8c1a26ec8fd21e769f",
+          "bytes": 2724
+        }
+      },
+      "buildScope": "incremental relink of the pinned Linux Release archive",
+      "protocol": {
+        "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0207-signature-overlay-reuse/linux-protocol-component/result.json",
+        "sha256": "836a8b4bcddb8fc472a41cc790e75da09cdf36371189b63a1258cba6a8b28c63",
+        "bytes": 2006
+      },
+      "signature": {
+        "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0207-signature-overlay-reuse/linux-protocol-component/signature_help/result.json",
+        "sha256": "2351e3d6523e2d18502ad8209b0933af7bb82c99dcbb2dc339f53ecb8d3d5ff1",
+        "bytes": 61499
+      },
+      "signatureCases": 70,
+      "negativeControl": {
+        "serverSha256": "c53b9b8867628b1ac216f5799d1e984b3d25880d758c48952595973433d05428",
+        "receipt": {
+          "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0207-signature-overlay-reuse/linux-baseline-v2/result.json",
+          "sha256": "24fc2ca397211b71039e096e962cca56c61a8106ba8235e527c8f0b28d29ae35",
+          "bytes": 17676
+        },
+        "transcript": {
+          "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0207-signature-overlay-reuse/linux-baseline-v2/strings/transcript.json",
+          "sha256": "36b74f93ec484a55d438ccf7ebe6717f5f11947539718e5d9fe1b3f0cdb2f9d1",
+          "bytes": 119641
+        },
+        "work": {
+          "checked": 26,
+          "reused": 0,
+          "signatureFullParses": 1,
+          "signatureFragmentParses": 0,
+          "signatureReusedDeclarations": 0,
+          "signatureParsedBytes": 2127,
+          "bodiesDeferred": 0,
+          "bodyRetries": 0
+        }
+      },
+      "overlayCases": {
+        "False-signature-edit-with-unrelated-tab-opened": {
+          "checked": 2,
+          "reused": 24,
+          "signatureFullParses": 0,
+          "signatureFragmentParses": 1,
+          "signatureReusedDeclarations": 25,
+          "signatureParsedBytes": 71,
+          "bodiesDeferred": 24,
+          "bodyRetries": 0
+        },
+        "False-signature-edit-with-unrelated-tab-closed": {
+          "checked": 2,
+          "reused": 24,
+          "signatureFullParses": 0,
+          "signatureFragmentParses": 1,
+          "signatureReusedDeclarations": 25,
+          "signatureParsedBytes": 71,
+          "bodiesDeferred": 24,
+          "bodyRetries": 0
+        },
+        "False-observed-signature-overlay-and-disk-invalidation": {
+          "checked": 26,
+          "reused": 0,
+          "signatureFullParses": 0,
+          "signatureFragmentParses": 1,
+          "signatureReusedDeclarations": 25,
+          "signatureParsedBytes": 71,
+          "bodiesDeferred": 0,
+          "bodyRetries": 0
+        },
+        "True-signature-edit-with-unrelated-tab-opened": {
+          "checked": 2,
+          "reused": 24,
+          "signatureFullParses": 0,
+          "signatureFragmentParses": 1,
+          "signatureReusedDeclarations": 25,
+          "signatureParsedBytes": 71,
+          "bodiesDeferred": 24,
+          "bodyRetries": 0
+        },
+        "True-signature-edit-with-unrelated-tab-closed": {
+          "checked": 2,
+          "reused": 24,
+          "signatureFullParses": 0,
+          "signatureFragmentParses": 1,
+          "signatureReusedDeclarations": 25,
+          "signatureParsedBytes": 71,
+          "bodiesDeferred": 24,
+          "bodyRetries": 0
+        },
+        "True-observed-signature-overlay-and-disk-invalidation": {
+          "checked": 26,
+          "reused": 0,
+          "signatureFullParses": 0,
+          "signatureFragmentParses": 1,
+          "signatureReusedDeclarations": 25,
+          "signatureParsedBytes": 71,
+          "bodiesDeferred": 0,
+          "bodyRetries": 0
+        }
+      }
+    }
+  }
+}

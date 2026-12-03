@@ -43,6 +43,10 @@ int xlsInputBatchEqual(const xls_input_batch* a,const xls_input_batch* b);
  * revision validation and disk/probe validation are separate requirements. */
 int xlsInputBatchEqualUsed(const xls_input_batch* a,const xls_input_batch* b,
     uint64_t used,const char* query,uint64_t* remapped);
+/* The cursor sessions check the query identity separately. Shared documents
+ * must keep their identity; the semantic builder validates any added or
+ * removed paths against the previous source topology before using its memo. */
+int xlsInputBatchMatchCursorContext(const xls_input_batch* a,const xls_input_batch* b);
 size_t xlsInputBatchInputs(const xls_input_batch* batch,xls_semantic_input* inputs,size_t capacity);
 size_t xlsInputBatchBytes(const xls_input_batch* batch);
 /* Known input storage charge:text buffer/line capacities,context,labels and

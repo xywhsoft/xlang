@@ -168,6 +168,18 @@ int xlsInputBatchEqual(const xls_input_batch* a,const xls_input_batch* b)
 {return equalBatch(a,b,0,1,NULL,NULL);}
 int xlsInputBatchEqualUsed(const xls_input_batch* a,const xls_input_batch* b,uint64_t used,const char* query,uint64_t* remapped)
 {return remapped && equalBatch(a,b,used,0,query,remapped);}
+int xlsInputBatchMatchCursorContext(const xls_input_batch* a,const xls_input_batch* b)
+{
+    if(!a || !b || !xlsFrontendContextsEqual(a->context,b->context) || strcmp(a->directory,b->directory))return 0;
+    const xls_analysis_document *at=xlsInputBatchTarget(a),*bt=xlsInputBatchTarget(b);
+    if((at!=NULL)!=(bt!=NULL) || (at && strcmp(at->key,bt->key)))return 0;
+    for(size_t i=0;i<b->count;++i) {
+        const xls_analysis_document* now=&b->documents[i];
+        const xls_analysis_document* old=xlsInputBatchFind(a,now->key);
+        if(old && (old->identity!=now->identity || strcmp(old->path,now->path)))return 0;
+    }
+    return 1;
+}
 int xlsInputBatchEqualTopology(const xls_input_batch* a,const xls_input_batch* b,uint64_t used,const char* query,
     const xls_input_topology* topology,uint64_t* remapped)
 {
