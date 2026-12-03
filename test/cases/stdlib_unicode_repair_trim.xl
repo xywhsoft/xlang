@@ -1,0 +1,10 @@
+assert unicode.repair("A你", 2) == "A\uFFFD"
+assert unicode.repair("A\0你") == "A\0你"
+bool caught = false
+try
+    unicode.repair("x", -2)
+catch RangeError
+    caught = true
+end
+assert caught
+writeln("unicode repair")

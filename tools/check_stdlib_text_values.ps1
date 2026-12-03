@@ -114,7 +114,7 @@ try {
         'src/runtime/xl6_array_erased.c','src/runtime/xl6_array_reference_value.c','src/runtime/xl6_value_admission.c',
         'src/runtime/xl6_string_type.c','src/runtime/xl6_string_value.c','src/runtime/xl6_char_type.c','src/runtime/xl6_char_value.c',
         'src/api/xl_foreign_error.c',
-        'src/runtime/xl6_text_query.c','src/runtime/xl6_text_binary.c','src/runtime/xl6_text_chars.c',
+        'src/runtime/xl6_text_query.c','src/runtime/xl6_text_binary.c','src/runtime/xl6_text_bytes_value.c','src/runtime/xl6_text_chars.c',
         'src/runtime/xl6_text_glob.c','src/runtime/xl6_text_distance.c','-o',"$outPath/query-native.exe"))
     Run 'query-native-run' "$outPath/query-native.exe" @()
     foreach ($kind in @('bytes','chars','distance')) {
@@ -176,7 +176,7 @@ try {
         if ($point -gt 32) {throw "Incomplete number value allocation sweep: $mode"}
     }
     Run 'unicode-native-build' $gcc ($strict + @('test/cases/stdlib_unicode_host.c','test/support/unicode_native.c',
-        'src/runtime/xl6_unicode.c','src/runtime/xl6_unicode_validator.c','src/runtime/xl6_html.c',
+        'src/runtime/xl6_unicode.c','src/runtime/xl6_unicode_value.c','src/runtime/xl6_unicode_validator.c','src/runtime/xl6_html.c',
         'src/api/xl_foreign_error.c','src/runtime/xl6_native_handle.c',
         '-o',"$outPath/unicode-native.exe"))
     Run 'unicode-native-run' "$outPath/unicode-native.exe" @()
@@ -189,7 +189,7 @@ try {
         if ($point -gt 32) {throw "Incomplete unicode allocation sweep: $mode"}
     }
     Run 'encoding-native-build' $gcc ($strict + @('test/cases/stdlib_encoding_host.c','test/support/encoding_native.c',
-        'src/runtime/xl6_encoding.c','src/runtime/xl6_encoding_meta.c','-o',"$outPath/encoding-native.exe"))
+        'src/runtime/xl6_encoding.c','src/runtime/xl6_encoding_span.c','src/runtime/xl6_encoding_meta.c','-o',"$outPath/encoding-native.exe"))
     Run 'encoding-native-run' "$outPath/encoding-native.exe" @()
     foreach ($mode in 0..5) {
         for ($point = 1; $point -le 32; ++$point) {
@@ -200,7 +200,7 @@ try {
         if ($point -gt 32) {throw "Incomplete encoding allocation sweep: $mode"}
     }
     Run 'encoding-detect-native-build' $gcc ($strict + @('test/cases/stdlib_encoding_detect_host.c','test/support/encoding_detect_native.c',
-        'src/runtime/xl6_encoding_detect.c','-o',"$outPath/encoding-detect-native.exe"))
+        'src/runtime/xl6_encoding_detect.c','src/runtime/xl6_encoding_detect_value.c','-o',"$outPath/encoding-detect-native.exe"))
     Run 'encoding-detect-native-run' "$outPath/encoding-detect-native.exe" @()
     # This is a source-linked regression lane, NOT a pruned artifact witness.
     # Use the frozen source providers instead of a hand-maintained object subset

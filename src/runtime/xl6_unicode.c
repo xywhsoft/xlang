@@ -15,11 +15,6 @@ xstrview xl6UnicodeCharStringV1(uint32_t scalar)
 }
 int64_t xl6UnicodeInvalidTextV1(xstrview text, int64_t size)
 { return xl6TextSelectRaw(&text, size) ? xl6UnicodeInvalid(text) : -1; }
-int64_t xl6UnicodeInvalidBytesV1(const xvalue* data, int64_t size)
-{
-    xstrview text;
-    return xl6UnicodeBytes(data, size, &text) ? xl6UnicodeInvalid(text) : -1;
-}
 static bool xl6UnicodeIndexInput(xstrview* text, int64_t index, int64_t size)
 {
     if (index < 0) { xrtSetErrorKind(XERR_RANGE); return false; }

@@ -403,6 +403,8 @@ $process=Start-Process @start
                     $component=if($case-eq'stdlib_encoding_meta_only'){'encoding_meta'}elseif($case-eq'stdlib_encoding_detect_only'){'encoding_detect'}else{'encoding'}
                     $other=@('encoding','encoding_meta','encoding_detect')|Where-Object {$_-ne$component}
                     $selectionMatches="src/runtime/xl6_$component.c"-in$selectedSources-and
+                        (('src/runtime/xl6_encoding_span.c'-in$selectedSources)-eq($case-eq'stdlib_unicode_repair'))-and
+                        (('src/runtime/xl6_encoding_detect_value.c'-in$selectedSources)-eq($case-eq'stdlib_encoding_detect_only'))-and
                         !@($other|Where-Object {"src/runtime/xl6_$_.c"-in$selectedSources}).Count-and
                         !@($selectedSources|Where-Object {$_-match 'xl6_number_|xl6_text_|xl6_html\.|xl6_unicode\.'}).Count-and
                         (('XRT_MODULE_CHARSET'-in$plan.NativeModules)-eq($component-ne'encoding_detect'))-and

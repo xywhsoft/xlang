@@ -413,6 +413,7 @@ src\runtime\xl6_ownership_domain_tls_server_stats.c
     src\runtime\xl6_text_value.c
     src\runtime\xl6_text_query.c
     src\runtime\xl6_text_binary.c
+    src\runtime\xl6_text_bytes_value.c
     src\runtime\xl6_buffer_value.c
     src\runtime\xl6_buffer_iterator.c
     src\runtime\xl6_dynamic_fields.c
@@ -1038,11 +1039,14 @@ src\runtime\xl6_dict_import_chain.c
     src\runtime\xl6_number_integer_buffer.c
     src\runtime\xl6_number_float_buffer.c
     src\runtime\xl6_unicode.c
+    src\runtime\xl6_unicode_value.c
     src\runtime\xl6_unicode_validator.c
     src\runtime\xl6_html.c
     src\runtime\xl6_encoding.c
+    src\runtime\xl6_encoding_span.c
     src\runtime\xl6_encoding_meta.c
     src\runtime\xl6_encoding_detect.c
+    src\runtime\xl6_encoding_detect_value.c
     src\runtime\xl6_regex_core.c
     src\runtime\xl6_regex_match.c
     src\runtime\xl6_regex_iterator.c

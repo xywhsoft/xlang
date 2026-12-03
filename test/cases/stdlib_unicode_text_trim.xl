@@ -1,0 +1,10 @@
+string text = "A你\0😀"
+assert unicode.isScalar(0) and not unicode.isScalar(55296)
+assert unicode.toString(char(0)) == "\0"
+assert unicode.byteOffset(text, 3) == 5
+assert unicode.scalarIndex(text, 5) == 3
+auto valid, offset = unicode.validate(text)
+assert valid and offset == -1
+auto capped, cut = unicode.validate(text, 2)
+assert not capped and cut == 1
+writeln("unicode text")

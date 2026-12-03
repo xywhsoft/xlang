@@ -145,6 +145,34 @@ $cases = @(
         ExpectedOutput = "-0.00`n12.50%`n2.0`n0.125`n"
     },
     @{
+        Name = "string_byte_query"
+        Source = "test\cases\stdlib_string_byte_query_trim.xl"
+        Required = @("XRT_MODULE_ERROR")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_TYPED_")
+        ExpectedOutput = "byte query`n"
+    },
+    @{
+        Name = "unicode_text"
+        Source = "test\cases\stdlib_unicode_text_trim.xl"
+        Required = @("XRT_MODULE_UNICODE")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_TYPED_")
+        ExpectedOutput = "unicode text`n"
+    },
+    @{
+        Name = "encoding_detect_text"
+        Source = "test\cases\stdlib_encoding_detect_text_trim.xl"
+        Required = @("XRT_MODULE_CHARSET_DETECT")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_TYPED_")
+        ExpectedOutput = "encoding detect`n"
+    },
+    @{
+        Name = "unicode_repair_text"
+        Source = "test\cases\stdlib_unicode_repair_trim.xl"
+        Required = @("XRT_MODULE_CHARSET")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_TYPED_")
+        ExpectedOutput = "unicode repair`n"
+    },
+    @{
         Name = "text_piece_count"
         Source = "test\cases\stdlib_text_piece_count_trim.xl"
         Required = @("XRT_MODULE_STRING_SPLIT", "XRT_MODULE_UNICODE_TEXT")

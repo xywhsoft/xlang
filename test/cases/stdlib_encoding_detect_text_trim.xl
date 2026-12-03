@@ -1,0 +1,5 @@
+auto kind, bom, confidence = encoding.detect("\uFEFFA\0")
+assert kind == encoding.utf8 and bom == 3 and confidence == 100
+auto prefix, prefixBom, prefixConfidence = encoding.detect("A你", 1)
+assert prefix == encoding.utf8 and prefixBom == 0 and prefixConfidence == 40
+writeln("encoding detect")

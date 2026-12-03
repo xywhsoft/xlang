@@ -78,7 +78,7 @@ native_probe() {
             src/runtime/xl6_array_erased.c src/runtime/xl6_array_reference_value.c src/runtime/xl6_value_admission.c
             src/runtime/xl6_string_type.c src/runtime/xl6_string_value.c src/runtime/xl6_char_type.c src/runtime/xl6_char_value.c
             src/api/xl_foreign_error.c
-            src/runtime/xl6_text_query.c src/runtime/xl6_text_binary.c src/runtime/xl6_text_chars.c
+            src/runtime/xl6_text_query.c src/runtime/xl6_text_binary.c src/runtime/xl6_text_bytes_value.c src/runtime/xl6_text_chars.c
             src/runtime/xl6_text_glob.c src/runtime/xl6_text_distance.c); modes=(bytes chars distance);;
         split) sources=(test/cases/stdlib_text_split_host.c test/support/text_split_native.c
             src/runtime/xl6_array_producer.c src/runtime/xl6_array_primitive_admission.c src/runtime/xl6_array_erased.c

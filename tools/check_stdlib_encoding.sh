@@ -55,7 +55,7 @@ export ASAN_OPTIONS=detect_leaks=1:halt_on_error=1
 export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
 sanitize=(-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer)
 run native-build "$CC" "${strict[@]}" "${sanitize[@]}" test/cases/stdlib_encoding_host.c \
-    test/support/encoding_native.c src/runtime/xl6_encoding.c src/runtime/xl6_encoding_meta.c -pthread -lm -o "$OUT/native"
+    test/support/encoding_native.c src/runtime/xl6_encoding.c src/runtime/xl6_encoding_span.c src/runtime/xl6_encoding_meta.c -pthread -lm -o "$OUT/native"
 run native "$OUT/native"
 for ((mode=0; mode<=5; ++mode)); do
     for ((point=1; point<=32; ++point)); do
@@ -66,7 +66,7 @@ for ((mode=0; mode<=5; ++mode)); do
     ((point<=32)) || { printf 'Incomplete native failure sweep\n' >&2; exit 1; }
 done
 run detect-native-build "$CC" "${strict[@]}" "${sanitize[@]}" test/cases/stdlib_encoding_detect_host.c \
-    test/support/encoding_detect_native.c src/runtime/xl6_encoding_detect.c -pthread -lm -o "$OUT/detect-native"
+    test/support/encoding_detect_native.c src/runtime/xl6_encoding_detect.c src/runtime/xl6_encoding_detect_value.c -pthread -lm -o "$OUT/detect-native"
 run detect-native "$OUT/detect-native"
 for fixture in "${cases[@]}"; do
     source="test/cases/$fixture.xl"

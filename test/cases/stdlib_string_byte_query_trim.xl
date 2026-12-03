@@ -1,0 +1,13 @@
+string text = "A\0你"
+assert string.byteLen(text) == 5
+assert string.byteLen(text, 3) == 3
+assert string.byteAt(text, 1) == uint8(0)
+assert string.byteAt(text, -1) == uint8(160)
+bool caught = false
+try
+    string.byteAt(text, 5)
+catch RangeError
+    caught = true
+end
+assert caught
+writeln("byte query")
