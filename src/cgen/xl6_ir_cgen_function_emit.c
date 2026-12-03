@@ -278,6 +278,8 @@ static int xl6IrCgenEmitFunction(
         if ( (storage->kind == XL6_IR_STORAGE_LOCAL ||
               storage->kind == XL6_IR_STORAGE_TEMPORARY) &&
              storage->owner == function->declaration ) {
+            const XL6_IrCgenArraySlot* array=xl6IrCgenPrivateArraySlot(module,storage);
+            if (array && array->onStack) continue;
             XL6_IrTypeId physicalType = storage->cellType !=
                     XL6_IR_TYPE_INVALID
                 ? storage->cellType : storage->type;
@@ -307,6 +309,13 @@ static int xl6IrCgenEmitFunction(
     }
     for ( i = function->firstInstruction; i < function->firstInstruction + function->instructionCount; ++i ) {
         const XL6_IrInstruction* instruction = &module->instructions[i];
+        const XL6_IrCgenValueSite* stack=xl6IrCgenValueSite(module,instruction->result);
+        if (stack && stack->stackArrayOp==XL6_STACK_ARRAY_STORAGE) {
+            unsigned length=stack->stackArrayIndex;
+            xl6OutputPrintf(out,"    int64_t stack_array_%u[%u];\n",(unsigned)instruction->result,length ? length : 1);
+            continue;
+        }
+        if (stack && (stack->stackArrayOp==XL6_STACK_ARRAY_OMIT || stack->stackArrayOp==XL6_STACK_ARRAY_APPEND)) continue;
         if ( instruction->result != XL6_IR_VALUE_INVALID &&
              !xl6IrCgenIsControlCarrier(module, instruction) &&
              !xl6IrCgenResultStorageOmitted(module, instruction) ) {
@@ -413,6 +422,11 @@ static int xl6IrCgenEmitFunction(
                 unsigned outcome=instruction[3].result;
                 const XL6_IrCgenArraySlot* array=hasPrivateArrays
                     ? xl6IrCgenPrivateArraySlot(module,xl6IrStorageGet(module,released)) : NULL;
+                if (array && array->onStack) {
+                    xl6OutputPrintf(out,"    v%u=xl6ErrorScopeCompleteLeafCleanupV1();\n",outcome);
+                    j+=3;
+                    continue;
+                }
                 if (array && array->source) {
                     xl6OutputPrintf(out,"    if (private_array_%u && s%u && s%u==s%u) {\n"
                         "      xvalue* detached=s%u; s%u=NULL; xrtValueRelease(detached);\n"

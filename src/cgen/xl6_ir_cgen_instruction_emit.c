@@ -187,40 +187,40 @@ static const XL6_IrCgenArraySlot* xl6IrCgenPrivateArraySlot(
 
 /* Array literals build a fresh array in a temporary and move it into the
  * source binding. No user code can observe either handle on this path. */
-static bool xl6IrCgenFreshArrayLiteral(const XL6_IrModule* module,const XL6_IrFunction* function,
+static const XL6_IrInstruction* xl6IrCgenFreshArrayLiteral(const XL6_IrModule* module,const XL6_IrFunction* function,
     const XL6_IrInstruction* binding)
 {
     XL6_IrValueId value=module->operands[binding->firstOperand];
     size_t index;
     const XL6_IrInstruction* load=xl6IrCgenValueDefinition(module,value,&index);
     if (!load || load->kind!=XL6_IR_INSTR_LOAD ||
-        index+1>=(size_t)(binding-module->instructions)) return false;
+        index+1>=(size_t)(binding-module->instructions)) return NULL;
     const XL6_IrInstruction* move=binding-1;
     const XL6_IrStorage* temporary=xl6IrStorageGet(module,load->targetSymbol);
     if (!temporary || temporary->kind!=XL6_IR_STORAGE_TEMPORARY || temporary->cellType ||
         temporary->owner!=function->declaration || move->kind!=XL6_IR_INSTR_MOVE ||
         move->targetSymbol!=load->targetSymbol || move->operandCount!=1 ||
-        module->operands[move->firstOperand]!=value) return false;
+        module->operands[move->firstOperand]!=value) return NULL;
     const XL6_IrNode* literal=xl6IrNodeGet(module,load->origin);
-    if (!literal || (literal->kind!=XL6_IR_NODE_COLLECTION && literal->sourceKind!=XL6_AST_TYPED_LITERAL)) return false;
-    bool created=false;
+    if (!literal || (literal->kind!=XL6_IR_NODE_COLLECTION && literal->sourceKind!=XL6_AST_TYPED_LITERAL)) return NULL;
+    const XL6_IrInstruction* create=NULL;
     size_t end=function->firstInstruction+function->instructionCount;
     for (size_t i=function->firstInstruction;i<end;++i) {
         const XL6_IrInstruction* use=&module->instructions[i];
         if (use->targetSymbol==temporary->symbol && use!=load && use!=move && use->kind!=XL6_IR_INSTR_RELEASE) {
-            if (created || i>=index || use->kind!=XL6_IR_INSTR_STORE || use->operandCount!=1) return false;
+            if (create || i>=index || use->kind!=XL6_IR_INSTR_STORE || use->operandCount!=1) return NULL;
             const XL6_IrInstruction* initial=xl6IrCgenValueDefinition(module,module->operands[use->firstOperand],NULL);
             if (!initial || initial->kind!=XL6_IR_INSTR_RUNTIME_CALL || initial->runtimeOp!=XL6_IR_RUNTIME_ARRAY_CREATE)
-                return false;
-            created=true;
+                return NULL;
+            create=initial;
         }
         if (use==binding || use==move ||
             (use->kind==XL6_IR_INSTR_RUNTIME_CALL && use->runtimeOp==XL6_IR_RUNTIME_XVALUE_ARRAY_APPEND_NEW &&
              use->origin==load->origin && i<(size_t)(binding-module->instructions))) continue;
         for (size_t q=0;q<use->operandCount;++q)
-            if (module->operands[use->firstOperand+q]==value) return false;
+            if (module->operands[use->firstOperand+q]==value) return NULL;
     }
-    return created;
+    return create;
 }
 
 static bool xl6IrCgenPlanPrivateI64Arrays(const XL6_IrModule* module,const XL6_IrFunction* function)
@@ -228,6 +228,7 @@ static bool xl6IrCgenPlanPrivateI64Arrays(const XL6_IrModule* module,const XL6_I
     XL6_IrCgenValueIndex* table=xl6IrCgenActiveValues;
     if (!table || table->module!=module) return false;
     bool planned=false;
+    size_t stackWords=0;
     size_t first=function->firstInstruction;
     size_t end=first+function->instructionCount;
     for (size_t i=first;i<end;++i) {
@@ -268,8 +269,9 @@ static bool xl6IrCgenPlanPrivateI64Arrays(const XL6_IrModule* module,const XL6_I
                 item=ins;
             }
         }
-        if (!binding || !count || !item || count<=clone || item<=count ||
-            !xl6IrCgenFreshArrayLiteral(module,function,binding)) continue;
+        if (!binding || !count || !item || count<=clone || item<=count) continue;
+        const XL6_IrInstruction* create=xl6IrCgenFreshArrayLiteral(module,function,binding);
+        if (!create) continue;
         if (!table->arraySlots) {
             table->arraySlots=calloc(module->storageCount,sizeof(*table->arraySlots));
             if (!table->arraySlots) return false;
@@ -304,7 +306,10 @@ static bool xl6IrCgenPlanPrivateI64Arrays(const XL6_IrModule* module,const XL6_I
             }
             publish=ins;
         }
-        if (publish) table->arraySlots[snapshot-module->storages]=(XL6_IrCgenArraySlot){clone->result,slot->symbol};
+        if (publish) {
+            table->arraySlots[snapshot-module->storages]=(XL6_IrCgenArraySlot){clone->result,slot->symbol,false};
+            xl6IrCgenPlanStackArray(module,function,create,binding,load,clone,count,item,publish,&stackWords);
+        }
     }
     return planned;
 }
@@ -495,6 +500,10 @@ static int xl6IrCgenEmitInstruction(
     size_t instructionIndex, XL6_DiagList* diags,bool readLoop,XL6_IrBlockId leafSuccess,
     const XL6_IrLocalForeignPlan* plan,bool shortTextViews)
 {
+    const XL6_IrCgenValueSite* stack=xl6IrCgenValueSite(module,instruction->result);
+    if (stack && stack->stackArrayOp)
+        return xl6IrCgenEmitStackArrayValue(out,module,instruction,stack);
+
     XL6_IrCgenViewMode mode=readLoop ? XL6_CGEN_VIEW_READ_LOOP : XL6_CGEN_VIEW_CHECKED;
     bool rawBytes=false;
     if (plan->owners) {
@@ -631,6 +640,8 @@ static int xl6IrCgenEmitInstruction(
                 break;
             case XL6_IR_INSTR_STORE:
             case XL6_IR_INSTR_PRODUCT_STORE_MOVE:
+                if (instruction->kind==XL6_IR_INSTR_STORE && instruction->operandCount==1 &&
+                    xl6IrCgenElidedArrayCarrier(module,module->operands[instruction->firstOperand])) break;
                 if (!xl6IrCgenEmitStorageCommit(out,module,instruction,SIZE_MAX,SIZE_MAX,diags)) return 0;
                 if (instruction->kind==XL6_IR_INSTR_STORE && instruction->operandCount==1) {
                     XL6_IrValueId value=module->operands[instruction->firstOperand];
@@ -818,6 +829,7 @@ static int xl6IrCgenEmitInstruction(
                 const XL6_IrStorage* storage = xl6IrStorageGet(
                     module, instruction->targetSymbol);
                 const XL6_IrCgenArraySlot* array=xl6IrCgenPrivateArraySlot(module,storage);
+                if (array && array->onStack) break;
                 if (array && !array->source)
                     xl6OutputPrintf(out,"    private_array_cache_%u=NULL;\n",(unsigned)array->iterator);
                 if (xl6IrCgenUnboxedTextSlot(module,storage)) {
@@ -866,6 +878,8 @@ static int xl6IrCgenEmitInstruction(
                 break;
             case XL6_IR_INSTR_MOVE:
             case XL6_IR_INSTR_STORAGE_TAKE:
+                if (instruction->kind==XL6_IR_INSTR_MOVE && instruction->operandCount==1 &&
+                    xl6IrCgenElidedArrayCarrier(module,module->operands[instruction->firstOperand])) break;
                 if (!xl6IrCgenEmitMoveInstruction(out, module, instruction, SIZE_MAX, SIZE_MAX, diags)) return 0;
                 break;
             case XL6_IR_INSTR_TRAP_IF_FALSE:
@@ -962,7 +976,13 @@ static int xl6IrCgenEmitInstruction(
                     if ( source == NULL )
                         return xl6IrCgenDiag(diags, module, instruction->origin,
                                              "XLIR C emitter error-result test has no source carrier");
-                    if (xl6IrCgenUnboxedTextValue(module,value)) {
+                    const XL6_IrCgenValueSite* array=xl6IrCgenValueSite(module,value);
+                    if (array && array->stackArrayOp==XL6_STACK_ARRAY_APPEND) {
+                        xl6OutputPrintf(out,"    if (xl6ErrorScopeCompleteLeafCleanupV1()) goto b%u; else goto b%u;\n",
+                            (unsigned)instruction->trueTarget,(unsigned)instruction->falseTarget);
+                    } else if (array && array->stackArrayOp) {
+                        xl6OutputPrintf(out,"    goto b%u;\n",(unsigned)instruction->trueTarget);
+                    } else if (xl6IrCgenUnboxedTextValue(module,value)) {
                         xl6OutputPrintf(out,"    if (v%u.Data) goto b%u; else goto b%u;\n",(unsigned)value,
                             (unsigned)instruction->trueTarget,(unsigned)instruction->falseTarget);
                     } else if (plan->owners && source->kind==XL6_IR_INSTR_RUNTIME_CALL &&

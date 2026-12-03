@@ -171,6 +171,7 @@ func readRepublishedArray() as int
    if i==2 then
     break
    end
+   i=100
   end
  end
  return sum
@@ -190,6 +191,23 @@ func readArrayAcrossCatches() as int
   catch e
    sum+=1
   end
+ end
+ return sum
+end
+
+func recordInitializer(array<int> seen,int value,bool fail) as int
+ seen.append(value)
+ if fail then
+  throw "initializer failed"
+ end
+ return value
+end
+
+func traverseInitializers(array<int> seen,bool fail) as int
+ array<int> values=[recordInitializer(seen,1,false),recordInitializer(seen,2,fail),recordInitializer(seen,3,false)]
+ int sum=0
+ for value in values
+  sum+=value
  end
  return sum
 end
@@ -252,6 +270,17 @@ func main(...) as int
  assert readEmptyArray()==0
  assert readRepublishedArray()==33
  assert readArrayAcrossCatches()==18
+ array<int> initializers=[]
+ assert traverseInitializers(initializers,false)==6
+ assert initializers.length==3 and initializers[0]==1 and initializers[1]==2 and initializers[2]==3
+ array<int> interrupted=[]
+ bool failedInitializer=false
+ try
+  traverseInitializers(interrupted,true)
+ catch e
+  failedInitializer=true
+ end
+ assert failedInitializer and interrupted.length==2 and interrupted[0]==1 and interrupted[1]==2
  assert explicitStep(-2)==16
  bool zeroStepRejected=false
  try

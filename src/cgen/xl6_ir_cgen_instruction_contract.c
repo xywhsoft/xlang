@@ -2,11 +2,14 @@ typedef struct XL6_IrCgenValueSite {
     size_t definition, firstUse, useCount;
     XL6_IrValueId arrayView;
     bool unboxedText;
+    uint8_t stackArrayOp;
+    uint16_t stackArrayIndex;
 } XL6_IrCgenValueSite;
 
 typedef struct XL6_IrCgenArraySlot {
     XL6_IrValueId iterator;
     XL6_SymbolId source;
+    bool onStack;
 } XL6_IrCgenArraySlot;
 
 typedef struct XL6_IrCgenValueIndex {
