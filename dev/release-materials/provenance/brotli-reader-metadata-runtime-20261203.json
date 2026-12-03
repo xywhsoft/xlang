@@ -1,0 +1,98 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "brotli",
+  "status": "M",
+  "blockers": [
+    "M2",
+    "RFS"
+  ],
+  "readerMetadataCases": 16,
+  "red": {
+    "path": "F:/xlang-validation/brotli-reader-20261203/windows.red-normalized.json",
+    "bytes": 250,
+    "sha256": "05d66bcaf5eb59999ab50be9e818187e417e1ba4ce8d6e634cf71caa48318e32"
+  },
+  "windows": {
+    "installed": true,
+    "phases": 101,
+    "failures": [
+      "rollback-closed",
+      "top-level-aot"
+    ],
+    "report": {
+      "path": "F:/xlang-validation/brotli-reader-20261203/windows-full-v3/results.json",
+      "bytes": 561793,
+      "sha256": "501a7637a3cb2beff902ae5cb63f40646db9f6f41b0ae6eaac8eb0dacc73c2fd"
+    },
+    "installedExamples": {
+      "path": "F:/xlang-validation/brotli-reader-20261203/windows.installed.json",
+      "bytes": 341,
+      "sha256": "a7132d50a0b61075022ec84307f24845deb58098b17d5c83401d74d280bbc348"
+    }
+  },
+  "linux": {
+    "installed": false,
+    "nativeFilesystem": true,
+    "asanUbsan": true,
+    "gateExit": 1,
+    "report": {
+      "path": "F:/xlang-validation/brotli-reader-20261203/linux.gate.log",
+      "bytes": 390984,
+      "sha256": "a2472200f7583adf42dae2d8d7898a914291b93d90cd9316e0fa8d976ca12cc3"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/brotli-reader-20261203/linux.inputs.before.sha256",
+      "bytes": 287576,
+      "sha256": "a347b0232a707f9cf4a804c702676e324ebf84f40004d6827610dc39acac8796"
+    },
+    "tools": {
+      "path": "F:/xlang-validation/brotli-reader-20261203/linux.tools.sha256",
+      "bytes": 186,
+      "sha256": "410ba380b35dc0a201a905646b47839c055acd90fc4f817dd6397126498e11c0"
+    },
+    "rollback": {
+      "path": "F:/xlang-validation/brotli-reader-20261203/linux.rollback-closed.log",
+      "bytes": 1403,
+      "sha256": "d54600eb685c81e5e370eef6f3e1836ccefef95b0a1ed5cff7009f1a44507166"
+    },
+    "topLevel": {
+      "path": "F:/xlang-validation/brotli-reader-20261203/linux.top-level.log",
+      "bytes": 103,
+      "sha256": "286d22bb21a69b99ec351cc41020145296f598ce230998dde49849e0f1ba7add"
+    }
+  },
+  "publicApiAbiChanged": false,
+  "ideChanged": false,
+  "mainlineModified": false,
+  "offlineSite": {
+    "path": "F:/xlang-validation/brotli-reader-20261203/site-cac7f84d/extlibs/brotli.html",
+    "bytes": 11642,
+    "sha256": "9215bd0955965119c2e1300a7ac33adc4b065884911716e1b9b7030c85dc8d43"
+  },
+  "externalPublishPerformed": false,
+  "recovery": {
+    "baseline": {
+      "path": "F:/xlang-validation/brotli-reader-20261203/baseline-tree.sha256",
+      "bytes": 11372,
+      "sha256": "8569403c7eb5cf68ebb0b252aa95b76c3eeecb46f38d30a3d5b9d8fbbdf4016b"
+    },
+    "candidate": {
+      "path": "F:/xlang-validation/brotli-reader-20261203/candidate-tree.sha256",
+      "bytes": 11372,
+      "sha256": "8d340db6c3385a53c9d5b4aaf5aad9b561e7bf730a1b37717ddb323263b43f86"
+    },
+    "patch": {
+      "path": "dev\\extlibs\\brotli\\reader-metadata-20261203\\package.patch",
+      "bytes": 12230,
+      "sha256": "f215ea1fc32c113bfc9009496e8a90d4e5911b4dd9158427ba5dbb119071ae0c"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/brotli-reader-20261203/brotli-reader-source-cac7f84d.zip",
+      "bytes": 568668,
+      "sha256": "905d9e69a7445d93556e6bd39a656bb6d5a79edc8a786f00517ddfa3472f968b"
+    },
+    "replayExact": true,
+    "archiveExact": true
+  }
+}

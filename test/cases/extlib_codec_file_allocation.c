@@ -7,7 +7,6 @@
     #include "../../release/win_x64/extlibs/gzip/include/gzip_native.h"
     #define CODEC_NAME "gzip"
 #elif defined(TEST_CODEC_BROTLI)
-    #include "../../release/win_x64/extlibs/brotli/include/brotli_native.h"
     #define CODEC_NAME "brotli"
 #else
     #error Select TEST_CODEC_GZIP or TEST_CODEC_BROTLI

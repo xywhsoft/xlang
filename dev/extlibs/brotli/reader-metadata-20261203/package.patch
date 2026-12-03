@@ -1,0 +1,243 @@
+diff --git a/extlibs/brotli/brotli_native.c b/extlibs/brotli/brotli_native.c
+--- a/extlibs/brotli/brotli_native.c
++++ b/extlibs/brotli/brotli_native.c
+@@ -13,0 +14,3 @@
++#ifndef XRT_MODULE_VALUE
++#define XRT_MODULE_VALUE
++#endif
+@@ -16,0 +20 @@
++#include "xrt.h"
+diff --git a/extlibs/brotli/docs/site.html b/extlibs/brotli/docs/site.html
+--- a/extlibs/brotli/docs/site.html
++++ b/extlibs/brotli/docs/site.html
+@@ -27,0 +28 @@
++    <p>2026-12-03：C 流操作只在需要进度时查询 Reader 总量；无查询能力则报告未知，I/O 或内存错误保留为原错误并立即停止。压缩和解压共 16 个定向场景，接口和字节格式不变。既有 C/XLang 文件范例输出一致，M2 与 Windows 关闭态事务 RFS 仍是独立发布阻断。</p>
+diff --git a/extlibs/brotli/README.md b/extlibs/brotli/README.md
+--- a/extlibs/brotli/README.md
++++ b/extlibs/brotli/README.md
+@@ -2,0 +3,13 @@
++2026-12-03：Reader 大小和位置仅在需要报告进度时查询。没有查询能力
++或查询返回 `XERR_UNSUPPORTED` 时，继续使用未知总量；真实 I/O 或
++内存错误立即保留，不读数据、不写输出、不触发进度。C 的错误快照保留
++失败码和消息，宿主的 XRT 错误对象仍可查询。原生薄绑定显式声明
++其 VALUE 依赖，公开签名和 Brotli 字节流不变。
++
++新增压缩／解压共 16 个定向场景。以 Windows 当前发布物复验，
++严格 GCC、直接 C JIT 和独立 C AOT 均通过；既有 C/XLang 文件
++范例仍匹配同一组输出。完整门禁 101 项中 97 个正例、2 个预期
++拒绝通过，M2 顶层 AOT 与 RFS 关闭态回滚仍失败，不作整包签收。
++Linux 原生候选通过 ASan/UBSan、新回归的 C JIT/AOT 和双语范例，
++关闭态回滚 16 组通过；最后仍在顶层 AOT 退役失败。
++
+@@ -174,2 +187,3 @@ brotli.compressFile("input.txt", "output.br", quality = 4,
+-- Stream 接口借用 reader/writer，不关闭调用方对象。可定位 reader 的 total 是
+-  当前位置到末尾的剩余字节，无法查询时 total=0 且不设置 TOTAL_KNOWN。
++- Stream 接口借用 reader/writer，不关闭调用方对象。没有回调就不查
++  总量；支持查询时总量是当前位置到末尾的剩余字节。不支持查询时
++  total=0 且不设置 TOTAL_KNOWN；查询实际失败时保留原错误并停止。
+@@ -198 +212 @@ third_party 的 common/dec/enc 源码，不用 `brotli_native.c`。模块选择
+-如 `tools/run_extlib_c.ps1 -Package brotli -Source release/extlibs/brotli/examples/files_c.c`，
++如 `tools/run_extlib_c.ps1 -Package brotli -Source release/win_x64/extlibs/brotli/examples/files_c.c`，
+diff --git a/extlibs/brotli/test/file_allocation.c b/extlibs/brotli/test/file_allocation.c
+--- a/extlibs/brotli/test/file_allocation.c
++++ b/extlibs/brotli/test/file_allocation.c
+@@ -3,0 +4 @@
++#include "../include/brotli_native.h"
+@@ -5 +6 @@
+-#include "../../../../test/cases/extlib_codec_file_allocation.c"
++#include "../../../../../test/cases/extlib_codec_file_allocation.c"
+diff --git a/extlibs/brotli/test/file_rollback_closed.c b/extlibs/brotli/test/file_rollback_closed.c
+--- a/extlibs/brotli/test/file_rollback_closed.c
++++ b/extlibs/brotli/test/file_rollback_closed.c
+@@ -12 +12 @@
+-#include "../../../../test/support/extlib_codec_file_rollback.h"
++#include "../../../../../test/support/extlib_codec_file_rollback.h"
+diff --git a/extlibs/brotli/test/file_rollback_open.c b/extlibs/brotli/test/file_rollback_open.c
+--- a/extlibs/brotli/test/file_rollback_open.c
++++ b/extlibs/brotli/test/file_rollback_open.c
+@@ -13 +13 @@
+-#include "../../../../test/support/extlib_codec_file_rollback.h"
++#include "../../../../../test/support/extlib_codec_file_rollback.h"
+diff --git a/extlibs/brotli/test/test_brotli.c b/extlibs/brotli/test/test_brotli.c
+--- a/extlibs/brotli/test/test_brotli.c
++++ b/extlibs/brotli/test/test_brotli.c
+@@ -275,0 +276,126 @@ static void streams(void)
++typedef struct MetadataReader {
++    xbytesview data;
++    size_t position;
++    xerrkind sizeError, tellError;
++    unsigned sizes, tells, reads, calls;
++    bool known, final;
++} MetadataReader;
++
++static bool metadata_read(ptr context, ptr output, size_t request, size_t* count)
++{
++    MetadataReader* state = context;
++    size_t remaining = state->data.Size - state->position;
++    *count = request < remaining ? request : remaining;
++    if (*count) memcpy(output, state->data.Data + state->position, *count);
++    state->position += *count;
++    ++state->reads;
++    return true;
++}
++
++static bool metadata_seek(ptr context, int64 offset, xseek origin, uint64* position)
++{
++    (void)context; (void)offset; (void)origin; (void)position;
++    assert(!"Brotli must not seek to query progress");
++    return false;
++}
++
++static bool metadata_query(xerrkind error, int32 code)
++{
++    if (!error) return true;
++    xrtSetErrorInfo(error, "test.brotli.metadata", code, "reader metadata unavailable");
++    return false;
++}
++
++static bool metadata_size(ptr context, uint64* size)
++{
++    MetadataReader* state = context;
++    ++state->sizes;
++    *size = state->data.Size;
++    return metadata_query(state->sizeError, 2971);
++}
++
++static bool metadata_tell(ptr context, uint64* position)
++{
++    MetadataReader* state = context;
++    ++state->tells;
++    *position = state->position;
++    return metadata_query(state->tellError, 2972);
++}
++
++static bool metadata_progress(const xrtprogress* event, ptr context)
++{
++    MetadataReader* state = context;
++    ++state->calls;
++    assert(((event->iFlags & XRT_PROGRESS_TOTAL_KNOWN) != 0) == state->known);
++    assert(event->iTotalInputBytes == (state->known ? state->data.Size - 1 : 0));
++    if (event->iFlags & XRT_PROGRESS_FINAL) state->final = true;
++    return true;
++}
++
++static void reader_metadata(void)
++{
++    /* 两个方向共用真实 Reader 回调；失败时既不能读，也不能写或通知进度。 */
++    static const char text[] = "reader metadata and stream payload";
++    static const struct {
++        xerrkind sizeError, tellError;
++        bool seek, size, progress, known;
++        unsigned sizes, tells;
++        int code;
++    } cases[] = {
++        {XERR_IO, 0, true, true, true, false, 1, 0, 2971},
++        {0, XERR_MEMORY, true, true, true, false, 1, 1, 2972},
++        {XERR_UNSUPPORTED, 0, true, true, true, false, 1, 0, 0},
++        {0, XERR_UNSUPPORTED, true, true, true, false, 1, 1, 0},
++        {XERR_IO, XERR_MEMORY, true, true, false, false, 0, 0, 0},
++        {XERR_IO, XERR_MEMORY, false, true, true, false, 0, 0, 0},
++        {0, XERR_MEMORY, true, false, true, false, 0, 0, 0},
++        {0, 0, true, true, true, true, 1, 1, 0}
++    };
++    xbuffer* packed = compress(text, sizeof(text) - 1);
++    const xbytesview wire = xrtBufferView(packed);
++    unsigned char input[129];
++    assert(wire.Size < sizeof(input));
++    input[0] = 0xff; /* 跳过前缀，验证已知总量是剩余长度。 */
++    for (unsigned decompress = 0; decompress < 2; ++decompress) {
++        xbytesview payload = decompress ? wire : (xbytesview){(cbytes)text, sizeof(text) - 1};
++        memcpy(input + 1, payload.Data, payload.Size);
++        for (size_t i = 0; i < sizeof(cases) / sizeof(*cases); ++i) {
++            MetadataReader state = {{input, payload.Size + 1}, 1, cases[i].sizeError,
++                cases[i].tellError, 0, 0, 0, 0, cases[i].known, false};
++            xreaderops ops = {metadata_read, cases[i].seek ? metadata_seek : NULL,
++                metadata_tell, cases[i].size ? metadata_size : NULL, NULL};
++            xreader* reader = xrtReaderCreate(&ops, &state);
++            xbuffer* output = xrtBufferCreate();
++            xwriter* writer = xrtWriterFromBuffer(output);
++            xrtbrotlioptions config = options();
++            xrtbrotlierror error;
++            xrtprogressproc notify = cases[i].progress ? metadata_progress : NULL;
++            assert(reader && output && writer);
++            xrtClearError();
++            bool ok = decompress ? xrtBrotliDecompressStream(reader, writer, &config, notify, &state, &error)
++                : xrtBrotliCompressStream(reader, writer, &config, notify, &state, &error);
++            if (cases[i].code) {
++                const xerror* cause = xrtGetError();
++                xerrkind kind = cases[i].code == 2971 ? XERR_IO : XERR_MEMORY;
++                assert(!ok && state.reads == 0 && state.calls == 0 && output->Size == 0);
++                assert(xrtErrorKind(cause) == kind && xrtErrorCode(cause) == cases[i].code);
++                assert(strcmp(xrtErrorDomain(cause), "test.brotli.metadata") == 0);
++                assert(error.iCode == (kind == XERR_MEMORY ? XRT_BROTLI_ERROR_MEMORY : XRT_BROTLI_ERROR_IO));
++                assert(error.iBackendCode == cases[i].code && error.iInputOffset == 0 && error.iOutputOffset == 0);
++                assert(strcmp(error.sMessage, "reader metadata unavailable") == 0);
++            } else {
++                assert(ok && !xrtGetError() && state.reads > 0);
++                assert(state.final == cases[i].progress && (state.calls > 0) == cases[i].progress);
++                if (decompress) same(output, text, sizeof(text) - 1);
++                else same(output, wire.Data, wire.Size);
++            }
++            assert(state.sizes == cases[i].sizes && state.tells == cases[i].tells);
++            xrtClearError();
++            assert(xrtReaderDestroy(reader) && xrtWriterDestroy(writer));
++            xrtBufferDestroy(output);
++        }
++    }
++    xrtBufferDestroy(packed);
++    puts("brotli reader metadata: 16 cases, PASS");
++}
++
+@@ -330,0 +457 @@ int main(void)
++    reader_metadata();
+diff --git a/extlibs/brotli/xlang.package.json b/extlibs/brotli/xlang.package.json
+--- a/extlibs/brotli/xlang.package.json
++++ b/extlibs/brotli/xlang.package.json
+@@ -54,0 +55 @@
++                         "XRT_MODULE_VALUE",
+diff --git a/extlibs/brotli/xrt_brotli.c b/extlibs/brotli/xrt_brotli.c
+--- a/extlibs/brotli/xrt_brotli.c
++++ b/extlibs/brotli/xrt_brotli.c
+@@ -553,9 +553,6 @@ XRT_API bool xrtBrotliDecompress(const void* pData, size_t iSize, const xrtbrotl
+-/* 进度总量指本次尚未读取的范围；无法查询时报告未知，不改变读取位置。 */
+-static bool __xrtBrotliRemainingSize(xreader* reader, uint64* total)
+-{
+-    uint64 position;
+-    if (xrtReaderCanSeek(reader) && xrtReaderSize(reader, total) &&
+-        xrtReaderTell(reader, &position) && position <= *total) {
+-        *total -= position;
+-        return true;
+-    }
++/* 仅在需要进度时查询剩余长度。能力不足可降级，查询错误不能吞掉。 */
++static bool __xrtBrotliStreamTotal(xreader* reader, xrtprogressproc progress,
++    uint64* total, bool* known, xrtbrotlierror* error)
++{
++    uint64 size, position;
++    *known = false;
+@@ -563,2 +560,18 @@ static bool __xrtBrotliRemainingSize(xreader* reader, uint64* total)
+-    xrtClearError();
+-    return false;
++    if (!progress || !xrtReaderCanSeek(reader) || !xrtReaderCanSize(reader)) return true;
++    if (!xrtReaderSize(reader, &size) || !xrtReaderTell(reader, &position)) {
++        const xerror* cause = xrtGetError();
++        xerrkind kind = xrtErrorKind(cause);
++        if (kind == XERR_UNSUPPORTED) {
++            xrtClearError();
++            return true;
++        }
++        const char* message = xrtErrorMessage(cause);
++        __xrtBrotliSetError(error, kind == XERR_MEMORY ? XRT_BROTLI_ERROR_MEMORY : XRT_BROTLI_ERROR_IO,
++            xrtErrorCode(cause), 0, 0, "%s", message ? message : "cannot query brotli input stream");
++        return false;
++    }
++    if (position <= size) {
++        *total = size - position;
++        *known = true;
++    }
++    return true;
+@@ -580 +593 @@ XRT_API bool xrtBrotliCompressStream(xreader* pReader, xwriter* pWriter, const x
+-	bTotalKnown = __xrtBrotliRemainingSize(pReader, &iTotal);
++	if ( !__xrtBrotliStreamTotal(pReader, pProgress, &iTotal, &bTotalKnown, pError) ) { return false; }
+@@ -637 +650 @@ XRT_API bool xrtBrotliDecompressStream(xreader* pReader, xwriter* pWriter, const
+-	bTotalKnown = __xrtBrotliRemainingSize(pReader, &iTotal);
++	if ( !__xrtBrotliStreamTotal(pReader, pProgress, &iTotal, &bTotalKnown, pError) ) { return false; }

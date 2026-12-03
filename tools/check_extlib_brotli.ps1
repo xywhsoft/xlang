@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 if (!$Root) { $Root = Split-Path -Parent $PSScriptRoot }
 $Root = (Resolve-Path -LiteralPath $Root).Path
 . (Join-Path $PSScriptRoot 'extlib_smoke_process.ps1')
-if (!$RuntimeDirectory) { $RuntimeDirectory = Join-Path $Root 'release' }
+if (!$RuntimeDirectory) { $RuntimeDirectory = Join-Path $Root 'release/win_x64' }
 $RuntimeDirectory = (Resolve-Path -LiteralPath $RuntimeDirectory).Path
 $xl = Join-Path $RuntimeDirectory 'xl.exe'
 $environment = @{XLANG_PACKAGE_PATH = Join-Path $Root 'release/win_x64/extlibs'}
@@ -27,9 +27,9 @@ $paths = @('lib/xrt/xrt.h','lib/xruntime/xruntime.h',
     'release/win_x64/extlibs/brotli/README.md','release/win_x64/extlibs/brotli/docs/site.html')
 $paths += Get-ChildItem (Join-Path $Root 'release/win_x64/extlibs/brotli') -Recurse -File |
     ForEach-Object { $_.FullName.Substring($Root.Length + 1).Replace('\','/') }
-$paths += Get-ChildItem (Join-Path $Root 'release/include') -Recurse -File |
-    ForEach-Object { $_.FullName.Substring($Root.Length + 1).Replace('\','/') }
 $paths = @($paths | ForEach-Object { Join-Path $Root $_ })
+$paths += Get-ChildItem (Join-Path $RuntimeDirectory 'include') -Recurse -File |
+    ForEach-Object FullName
 $paths += @('xl.exe','xl.dll','xlc.dll') | ForEach-Object { Join-Path $RuntimeDirectory $_ }
 $paths += @($gcc,(Get-Process -Id $PID).Path)
 $includes = @('-Ilib/xrt','-Ilib/xruntime')
@@ -108,6 +108,11 @@ try {
     $releaseGolden = [IO.File]::ReadAllText((Join-Path $Root 'release/win_x64/examples/extlibs/compression/brotli_basic.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
     if ($releaseOutput -cne $releaseGolden) { throw 'Brotli -DNDEBUG C example output differs from golden' }
     $null = Check 'c-jit' $xl (@('run',$test) + $sources + @('--inc-path','lib/xrt','--inc-path','lib/xruntime'))
+    if (!$SkipAot) {
+        $binary = Join-Path $work 'brotli-c-aot.exe'
+        $null = Check 'c-aot-build' $xl (@('build',$test) + $sources + @('--inc-path','lib/xrt','--inc-path','lib/xruntime','-o',$binary))
+        $null = Check 'c-aot' $binary @()
+    }
     foreach ($name in @('extlib_brotli','extlib_brotli_progress')) {
         $case = "test/cases/$name.xl"
         $binary = Join-Path $work "$name.exe"
@@ -142,7 +147,7 @@ try {
     [IO.File]::WriteAllText($abi,"#include <stdint.h>`n#include `"brotli_native.h`"`n" + ($decls -join "`n"),$utf8)
     $null = Check 'generated-prototypes' $gcc ($packageFlags + @('-Irelease/win_x64/extlibs/brotli/include','-fsyntax-only',$abi))
     foreach ($name in @('brotli','brotli_basic')) {
-        $case = "release/win_x64/examples/extlibs/$name.xl"
+        $case = "release/win_x64/examples/extlibs/compression/$name.xl"
         $text = Check "$name-example-jit" $xl @('run',$case)
         if ($name -eq 'brotli_basic') { $xlangOutput = $text }
         $binary = Join-Path $work "$name-example.exe"

@@ -11,19 +11,20 @@ else
     work=$(mktemp -d "${TMPDIR:-/tmp}/xlang-brotli-XXXXXX")
 fi
 cc=${CC:-gcc}
-pkg=release/win_x64/extlibs/brotli
+runtime=release/linux_x64
+pkg=$runtime/extlibs/brotli
+examples=$runtime/examples/extlibs/compression
+export XLANG_PACKAGE_PATH="$runtime/extlibs"
 sources=("$pkg/xrt_brotli.c" "$pkg/xrt_brotli_file.c" "$pkg/brotli_native.c" "$pkg"/third_party/{common,dec,enc}/*.c)
 cc_path=$(command -v "$cc" || true)
 input_paths() {
     find "$pkg" -type f -print0
-    find release/include -type f -print0
+    find "$runtime/include" -type f -print0
     printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h test/support/extlib_codec_runtime.c \
         test/cases/extlib_codec_file_allocation.c test/support/extlib_codec_file_rollback.h tools/check_extlib_brotli.sh \
-        release/xl release/libxl.so release/libxlc.so release/win_x64/include/xrt_decl.h \
-        release/win_x64/include/xruntime_decl.h release/win_x64/include/xl_extlib_abi.h \
+        "$runtime/xl" "$runtime/libxl.so" "$runtime/libxlc.so" \
         test/cases/extlib_brotli.xl test/cases/extlib_brotli_progress.xl \
-        release/win_x64/examples/extlibs/compression/brotli.xl release/win_x64/examples/extlibs/compression/brotli_basic.xl \
-        release/win_x64/examples/extlibs/compression/brotli_basic.expected.txt
+        "$examples/brotli.xl" "$examples/brotli_basic.xl" "$examples/brotli_basic.expected.txt"
     if [[ -n ${XRT_INCLUDE:-} ]]; then printf '%s\0' "$XRT_INCLUDE/xrt.h" "$XRT_INCLUDE/xruntime.h"; fi
     if [[ -n "$cc_path" ]]; then printf '%s\0' "$cc_path"; fi
 }
@@ -50,7 +51,7 @@ finish_gate() {
 trap finish_gate EXIT
 for kind in compressor decompressor; do
     case="private_${kind}_negative"
-    if timeout 90s ./release/xl check "$pkg/test/$case.xl" > "$work/$case.txt" 2>&1; then
+    if timeout 90s "$runtime/xl" check "$pkg/test/$case.xl" > "$work/$case.txt" 2>&1; then
         printf 'brotli: %s must be rejected\n' "$case" >&2
         exit 1
     fi
@@ -87,7 +88,7 @@ done
 compile "${flags[@]}" -DNDEBUG "$pkg/examples/basic.c" "${objects[@]}" "$work/runtime.o" -lm -ldl -o "$work/basic"
 timeout 30s "$work/basic" > "$work/basic.log"
 # 已有 Windows 工作树可能仍将黄金文件检出为 CRLF。
-sed 's/\r$//' release/win_x64/examples/extlibs/compression/brotli_basic.expected.txt > "$work/basic.expected.txt"
+sed 's/\r$//' "$examples/brotli_basic.expected.txt" > "$work/basic.expected.txt"
 diff -u "$work/basic.expected.txt" "$work/basic.log"
 compile "${flags[@]}" -DNDEBUG "$pkg/test/file_allocation.c" "${objects[@]}" "$work/runtime.o" -lm -ldl -o "$work/file-allocation"
 timeout 90s "$work/file-allocation" "$work/files-$$" 2>&1 | tee "$work/file-allocation.log"
@@ -95,19 +96,18 @@ compile "${flags[@]}" -DNDEBUG "$pkg/examples/files_c.c" "${core_objects[@]}" "$
 timeout 30s "$work/files-example" > "$work/files-example.log"
 diff -u <(sed 's/\r$//' "$pkg/examples/files.expected.txt") "$work/files-example.log"
 
-xl=release/xl
+xl=$runtime/xl
 if [[ ! -x "$xl" ]]; then
     printf 'Brotli Linux xl runner is missing: %s\n' "$xl" >&2
     exit 1
 fi
 # WSL 挂载盘的语言编译可能静默失败；只把语言门禁所需输入暂存到原生目录。
 stage="$work/stage"
-mkdir -p "$stage/release/win_x64/extlibs" "$stage/release/win_x64/examples/extlibs" \
+mkdir -p "$stage/$runtime/extlibs" "$stage/$examples" \
     "$stage/test/cases" "$stage/lib/xrt" "$stage/lib/xruntime"
-cp -a release/xl release/libxl.so release/libxlc.so release/include "$stage/release/"
-cp -a "$pkg" "$stage/release/win_x64/extlibs/"
-cp -a release/win_x64/examples/extlibs/compression/brotli.xl release/win_x64/examples/extlibs/compression/brotli_basic.xl \
-    release/win_x64/examples/extlibs/compression/brotli_basic.expected.txt "$stage/release/win_x64/examples/extlibs/"
+cp -a "$runtime"/{xl,libxl.so,libxlc.so,include} "$stage/$runtime/"
+cp -a "$pkg" "$stage/$runtime/extlibs/"
+cp -a "$examples"/{brotli.xl,brotli_basic.xl,brotli_basic.expected.txt} "$stage/$examples/"
 cp -a test/cases/extlib_brotli.xl test/cases/extlib_brotli_progress.xl \
     test/cases/extlib_codec_file_allocation.c "$stage/test/cases/"
 cp -a lib/xrt/xrt.h "$stage/lib/xrt/"
@@ -117,8 +117,8 @@ timeout 90s "$xl" run test/cases/extlib_brotli.xl
 timeout 90s "$xl" run test/cases/extlib_brotli_progress.xl
 timeout 90s "$xl" run "$pkg/test/error_dispatch.xl"
 timeout 90s "$xl" run "$pkg/test/wire_fixture.xl"
-timeout 90s "$xl" run release/win_x64/examples/extlibs/compression/brotli.xl > "$work/full_xl.log"
-timeout 90s "$xl" run release/win_x64/examples/extlibs/compression/brotli_basic.xl > "$work/basic_xl.log"
+timeout 90s "$xl" run "$examples/brotli.xl" > "$work/full_xl.log"
+timeout 90s "$xl" run "$examples/brotli_basic.xl" > "$work/basic_xl.log"
 diff -u "$work/basic.expected.txt" "$work/basic_xl.log"
 diff -u "$work/basic.log" "$work/basic_xl.log"
 timeout 90s "$xl" run "$pkg/examples/files.xl" > "$work/files-xl.log"
@@ -127,13 +127,18 @@ timeout 90s "$xl" run "$pkg/examples/files_c.c" "${sources[@]}" \
     --inc-path lib/xrt --inc-path lib/xruntime > "$work/files-c-direct.log"
 diff -u "$work/files-example.log" "$work/files-c-direct.log"
 timeout 90s "$xl" run "$pkg/test/files_c.c" "${sources[@]}" --inc-path lib/xrt --inc-path lib/xruntime
+timeout 90s "$xl" run "$pkg/test/test_brotli.c" "${sources[@]}" --inc-path lib/xrt --inc-path lib/xruntime > "$work/brotli-c-jit.log"
+diff -u "$work/test_brotli.log" "$work/brotli-c-jit.log"
+timeout 180s "$xl" build "$pkg/test/test_brotli.c" "${sources[@]}" --inc-path lib/xrt --inc-path lib/xruntime -o "$work/brotli-c-aot"
+timeout 90s "$work/brotli-c-aot" > "$work/brotli-c-aot.log"
+diff -u "$work/test_brotli.log" "$work/brotli-c-aot.log"
 printf '[brotli] XLang AOT gate\n'
 for name in extlib_brotli extlib_brotli_progress error_dispatch wire_fixture brotli brotli_basic; do
     printf '[brotli] AOT %s\n' "$name"
     case "$name" in
         extlib_*) source="test/cases/$name.xl" ;;
         error_dispatch|wire_fixture) source="$pkg/test/$name.xl" ;;
-        *) source="release/win_x64/examples/extlibs/$name.xl" ;;
+        *) source="$examples/$name.xl" ;;
     esac
     timeout 180s "$xl" build "$source" -o "$work/$name"
     timeout 90s "$work/$name" > "$work/${name}_aot.log"
