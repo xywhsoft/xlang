@@ -1,0 +1,436 @@
+{
+  "status": "performance-pending",
+  "candidateVersion": "0.136",
+  "installedVersion": "0.110",
+  "readiness": {
+    "path": "E:/codex-test-materials/xlang-lsp-0195-scheduling-calibration-20261203/release-readiness.json",
+    "sha256": "b4250d4afcd29afdd92c67970308b36c61d276c0b3a042bfecc09d92855b3cb7"
+  },
+  "priorReadiness": {
+    "path": "E:/codex-test-materials/xlang-lsp-0194-large-import-cold-20261203/release-readiness.json",
+    "sha256": "bec5859a14e00865a75ec066f98aec50a51b57cd64ee2999c1f6499d1e9ececa"
+  },
+  "sourceAccess": {
+    "kernelTrace": "WPR start returned 0x80070005; no kernel trace was recorded.",
+    "evidence": {
+      "path": "E:/codex-test-materials/xlang-lsp-0195-scheduling-calibration-20261203/scheduler-trial/start.log",
+      "sha256": "0fa46e31c5cbd599bef14604ef0cf51ef236f102e772c07a5613e186b2fb3fe2"
+    },
+    "sampler": "Ordinary process/thread snapshots from a separate process on a disjoint physical core; only benchmark-owned thread IDs and states were saved."
+  },
+  "sampling": {
+    "analysis": {
+      "path": "E:/codex-test-materials/xlang-lsp-0195-scheduling-calibration-20261203/thread-state-trial/analysis.json",
+      "sha256": "4bd883629d5e86e99a743060ea765fc0b8e7f45258646b0a95bf50d58ab64f4e"
+    },
+    "queries": {
+      "path": "E:/codex-test-materials/xlang-lsp-0195-scheduling-calibration-20261203/thread-state-trial/queries.json",
+      "sha256": "89a7ad257d4d64df4de226cce69827b1b61a8b54f01faab5737249d7dda78d83"
+    },
+    "sampler": {
+      "path": "E:/codex-test-materials/xlang-lsp-0195-scheduling-calibration-20261203/state-sampler.c",
+      "sha256": "4a81a16b7b88f0480df93f71a3db7be48f8f7a2df895fd012e57a5fef7e4d568"
+    },
+    "clientMasks": {
+      "A": 3072,
+      "B": 48
+    },
+    "serverMask": 960,
+    "requests": 240,
+    "cleanProcesses": 28,
+    "snapshotOverheadMs": {
+      "samples": 3621,
+      "p50": 4.4665,
+      "p95": 7.2237,
+      "max": 70.3171
+    },
+    "selected": {
+      "smallImportedDeclarationHot": {
+        "A": {
+          "ms": {
+            "samples": 70,
+            "p50": 14.953800000000001,
+            "p95": 33.3887,
+            "max": 43.8143
+          },
+          "internalMs": {
+            "samples": 70,
+            "p50": 13.0,
+            "p95": 23,
+            "max": 32
+          },
+          "outsideMs": {
+            "samples": 70,
+            "p50": 1.54035,
+            "p95": 11.197399999999998,
+            "max": 20.814300000000003
+          },
+          "clientCoreBusy": {
+            "samples": 70,
+            "p50": 83.33333333333333,
+            "p95": 100.0,
+            "max": 100.0
+          },
+          "serverCoreBusy": {
+            "samples": 70,
+            "p50": 60.0,
+            "p95": 93.05555555555556,
+            "max": 93.05555555555556
+          },
+          "threadStates": {
+            "workerThreadId": {
+              "samples": 171,
+              "ready": 1,
+              "running": 114,
+              "waiting": 56
+            },
+            "captureThreadId": {
+              "samples": 172,
+              "ready": 0,
+              "running": 8,
+              "waiting": 164
+            },
+            "adapterThreadId": {
+              "samples": 171,
+              "ready": 0,
+              "running": 37,
+              "waiting": 134
+            },
+            "clientDriver": {
+              "samples": 172,
+              "ready": 3,
+              "running": 5,
+              "waiting": 164
+            },
+            "clientReader": {
+              "samples": 172,
+              "ready": 2,
+              "running": 4,
+              "waiting": 166
+            }
+          }
+        },
+        "B": {
+          "ms": {
+            "samples": 70,
+            "p50": 15.08005,
+            "p95": 18.328,
+            "max": 30.2256
+          },
+          "internalMs": {
+            "samples": 70,
+            "p50": 14.0,
+            "p95": 17,
+            "max": 29
+          },
+          "outsideMs": {
+            "samples": 70,
+            "p50": 1.5669500000000003,
+            "p95": 2.005699999999999,
+            "max": 2.2765999999999984
+          },
+          "clientCoreBusy": {
+            "samples": 70,
+            "p50": 30.0,
+            "p95": 62.5,
+            "max": 85.71428571428571
+          },
+          "serverCoreBusy": {
+            "samples": 70,
+            "p50": 59.09090909090909,
+            "p95": 95.0,
+            "max": 95.0
+          },
+          "threadStates": {
+            "workerThreadId": {
+              "samples": 195,
+              "ready": 4,
+              "running": 130,
+              "waiting": 61
+            },
+            "captureThreadId": {
+              "samples": 195,
+              "ready": 0,
+              "running": 6,
+              "waiting": 189
+            },
+            "adapterThreadId": {
+              "samples": 195,
+              "ready": 0,
+              "running": 45,
+              "waiting": 150
+            },
+            "clientDriver": {
+              "samples": 195,
+              "ready": 0,
+              "running": 4,
+              "waiting": 190
+            },
+            "clientReader": {
+              "samples": 195,
+              "ready": 0,
+              "running": 4,
+              "waiting": 191
+            }
+          }
+        }
+      },
+      "largeImportedLiteralCold": {
+        "A": {
+          "ms": {
+            "samples": 4,
+            "p50": 1164.43585,
+            "p95": 1204.2115,
+            "max": 1204.2115
+          },
+          "internalMs": {
+            "samples": 4,
+            "p50": 1157.0,
+            "p95": 1196,
+            "max": 1196
+          },
+          "outsideMs": {
+            "samples": 4,
+            "p50": 7.52150000000006,
+            "p95": 8.211499999999887,
+            "max": 8.211499999999887
+          },
+          "clientCoreBusy": {
+            "samples": 4,
+            "p50": 85.03883956880152,
+            "p95": 91.46341463414635,
+            "max": 91.46341463414635
+          },
+          "serverCoreBusy": {
+            "samples": 4,
+            "p50": 66.24922815683854,
+            "p95": 70.18072289156626,
+            "max": 70.18072289156626
+          },
+          "threadStates": {
+            "workerThreadId": {
+              "samples": 838,
+              "ready": 11,
+              "running": 781,
+              "waiting": 46
+            },
+            "captureThreadId": {
+              "samples": 838,
+              "ready": 0,
+              "running": 2,
+              "waiting": 836
+            },
+            "adapterThreadId": {
+              "samples": 838,
+              "ready": 0,
+              "running": 38,
+              "waiting": 800
+            },
+            "clientDriver": {
+              "samples": 838,
+              "ready": 0,
+              "running": 4,
+              "waiting": 834
+            },
+            "clientReader": {
+              "samples": 838,
+              "ready": 0,
+              "running": 0,
+              "waiting": 838
+            }
+          }
+        },
+        "B": {
+          "ms": {
+            "samples": 4,
+            "p50": 1090.9532,
+            "p95": 1109.8709,
+            "max": 1109.8709
+          },
+          "internalMs": {
+            "samples": 4,
+            "p50": 1085.0,
+            "p95": 1103,
+            "max": 1103
+          },
+          "outsideMs": {
+            "samples": 4,
+            "p50": 6.462699999999927,
+            "p95": 7.594299999999976,
+            "max": 7.594299999999976
+          },
+          "clientCoreBusy": {
+            "samples": 4,
+            "p50": 30.363814267923857,
+            "p95": 33.55263157894737,
+            "max": 33.55263157894737
+          },
+          "serverCoreBusy": {
+            "samples": 4,
+            "p50": 61.27392344497608,
+            "p95": 63.48684210526316,
+            "max": 63.48684210526316
+          },
+          "threadStates": {
+            "workerThreadId": {
+              "samples": 784,
+              "ready": 9,
+              "running": 734,
+              "waiting": 41
+            },
+            "captureThreadId": {
+              "samples": 784,
+              "ready": 1,
+              "running": 1,
+              "waiting": 782
+            },
+            "adapterThreadId": {
+              "samples": 784,
+              "ready": 0,
+              "running": 37,
+              "waiting": 747
+            },
+            "clientDriver": {
+              "samples": 784,
+              "ready": 0,
+              "running": 1,
+              "waiting": 783
+            },
+            "clientReader": {
+              "samples": 784,
+              "ready": 0,
+              "running": 0,
+              "waiting": 784
+            }
+          }
+        }
+      }
+    }
+  },
+  "unobservedControl": {
+    "queries": {
+      "path": "E:/codex-test-materials/xlang-lsp-0195-scheduling-calibration-20261203/affinity-control/queries.json",
+      "sha256": "53afb6d459102dbbd7997e4a9795c2c18738c8efc1db6408b68460eb1048c57e"
+    },
+    "requests": 640,
+    "cleanProcesses": 64,
+    "hot": {
+      "32-imported-declaration": {
+        "A": {
+          "requests": 112,
+          "wireP50Ms": 14.922899999999998,
+          "wireP95Ms": 20.4589,
+          "outsideServerP95Ms": 3.463799999999999
+        },
+        "B": {
+          "requests": 112,
+          "wireP50Ms": 14.204550000000001,
+          "wireP95Ms": 17.7777,
+          "outsideServerP95Ms": 1.9860000000000007
+        }
+      },
+      "32-imported-trailing-comment": {
+        "A": {
+          "requests": 112,
+          "wireP50Ms": 7.9426000000000005,
+          "wireP95Ms": 11.3557,
+          "outsideServerP95Ms": 1.9482999999999997
+        },
+        "B": {
+          "requests": 112,
+          "wireP50Ms": 7.8965,
+          "wireP95Ms": 9.7019,
+          "outsideServerP95Ms": 1.8643
+        }
+      }
+    }
+  },
+  "formalCalibration": {
+    "report": {
+      "path": "E:/codex-test-materials/xlang-lsp-0195-scheduling-calibration-20261203/windows-calibration/qualification.json",
+      "sha256": "866f7db43ea5b4e8cf64eb5032143738c1fb1507934d9d408112d4f3b0a3e233"
+    },
+    "raw": {
+      "path": "E:/codex-test-materials/xlang-lsp-0195-scheduling-calibration-20261203/windows-calibration/benchmark/result.json",
+      "sha256": "7b0756fcf6d3c5cd02acc56881273a4aec6c109f9df55306d986c24e274b0686"
+    },
+    "preflight": {
+      "path": "E:/codex-test-materials/xlang-lsp-0195-scheduling-calibration-20261203/calibration-preflight-core-load.json",
+      "sha256": "b4301f71d236bac970155491a2acf024c126089a42f64b1c4be91a1dd5db75ec"
+    },
+    "requests": 1440,
+    "cleanProcesses": 96,
+    "gates": 84,
+    "passed": 73,
+    "failedByMetric": {
+      "wireP95": 5,
+      "wireP50": 5,
+      "cpuP50": 1
+    },
+    "greatestMisses": [
+      {
+        "name": "32-imported-trailing-comment/hot/wireP95",
+        "actual": 33.9916,
+        "limit": 31.40781,
+        "passed": false,
+        "baseline": 33.9916,
+        "candidate": 29.9122
+      },
+      {
+        "name": "32-single-literal/hot/wireP95",
+        "actual": 13.1527,
+        "limit": 12.157215,
+        "passed": false,
+        "baseline": 13.1527,
+        "candidate": 11.5783
+      },
+      {
+        "name": "32-imported-literal/hot/wireP95",
+        "actual": 17.5191,
+        "limit": 16.48941,
+        "passed": false,
+        "baseline": 17.5191,
+        "candidate": 15.7042
+      },
+      {
+        "name": "32-imported-literal/first/wireP50",
+        "actual": 14.0151,
+        "limit": 13.371120000000001,
+        "passed": false,
+        "baseline": 14.0151,
+        "candidate": 12.7344,
+        "ratio": 1.05
+      },
+      {
+        "name": "512-single-declaration/cold/wireP50",
+        "actual": 991.81,
+        "limit": 952.2702,
+        "passed": false,
+        "baseline": 906.924,
+        "candidate": 991.81,
+        "ratio": 1.05
+      }
+    ],
+    "minimumAvailableCommitGiB": 12.307903289794922
+  },
+  "comparison": {
+    "path": "E:\\codex-test-materials\\xlang-lsp-0194-large-import-cold-20261203\\windows-performance-comparison\\qualification.json",
+    "sha256": "24d0dde9fe613a2e12c4a846ed3fa87591b51cc2460c1d24f0989d85146f1d72",
+    "status": "performance-matrix-passed",
+    "performanceMatrixPassed": true,
+    "caseCount": 12,
+    "queries": 1440,
+    "processes": 96,
+    "gateCount": 96,
+    "failedGates": [],
+    "minimumAvailableCommitGiB": 11.740264892578125,
+    "pairHeadroomWaitSeconds": 180,
+    "pairHeadroomReadings": 48,
+    "cpuAffinity": {
+      "serverMask": 960,
+      "clientMask": 3072,
+      "systemMask": 4095
+    },
+    "pairs": 4
+  }
+}
