@@ -1,0 +1,94 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "miniz",
+  "status": "M",
+  "blockers": [
+    "M2",
+    "RFS"
+  ],
+  "readerMetadataCases": 18,
+  "boundedSnapshotWithLongMessage": true,
+  "skipsQueriesWithoutProgress": true,
+  "red": {
+    "path": "F:/xlang-validation/snappy-miniz-reader-20261203/miniz.windows.red.json",
+    "bytes": 204,
+    "sha256": "7ecaa2d8a48fd3f12d445db0f8035a8e74894cf8288b6004d3a36280871a755c"
+  },
+  "publicApiAbiChanged": false,
+  "ideChanged": false,
+  "mainlineModified": false,
+  "windows": {
+    "installed": true,
+    "phases": 79,
+    "passed": 77,
+    "failures": [
+      "closed transaction rollback",
+      "top-level lifecycle"
+    ],
+    "report": {
+      "path": "F:\\xlang-validation\\snappy-miniz-reader-20261203\\windows\\build\\test\\miniz_guard\\run_066dfc514f254707b5b7bbc61291c90b.report.json",
+      "bytes": 64774,
+      "sha256": "2993c103ad96df4e32a1e2af242835acf4d081dce88821ce9ce4f64c708f9eb0"
+    },
+    "installedExamples": {
+      "path": "F:/xlang-validation/snappy-miniz-reader-20261203/miniz.windows.installed.json",
+      "bytes": 408,
+      "sha256": "ef2ee52c7e6b8fabca43d17f94eff49d99dd99a665d53b33ad82c44a89cb09e9"
+    },
+    "interop": {
+      "path": "F:\\xlang-validation\\snappy-miniz-reader-20261203\\windows\\build\\test\\miniz_guard\\run_066dfc514f254707b5b7bbc61291c90b.report.json",
+      "bytes": 64774,
+      "sha256": "2993c103ad96df4e32a1e2af242835acf4d081dce88821ce9ce4f64c708f9eb0"
+    }
+  },
+  "linux": {
+    "installed": false,
+    "nativeFilesystem": true,
+    "asanUbsan": true,
+    "boundaries": [
+      "closed_rollback\t0",
+      "top_level_lifecycle\t1"
+    ],
+    "report": {
+      "path": "F:/xlang-validation/snappy-miniz-reader-20261203/miniz.linux.gate.log",
+      "bytes": 36978,
+      "sha256": "b7172e42d04baca69f36c81a9f965288973207198c52732da9579378a1daf287"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/snappy-miniz-reader-20261203/miniz.linux.inputs.before.sha256",
+      "bytes": 6269,
+      "sha256": "457ed5f64ec9cf5a29faa15125cb7405f74d4bd10ddad4ca94db6d429b5a547f"
+    }
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/snappy-miniz-reader-20261203/miniz-site-e4c58466/extlibs/miniz.html",
+    "bytes": 17420,
+    "sha256": "96fa3eaace85e9b0c549aaa446d31e3dde9b3a4715a3151e8429c068bd2e8ec3"
+  },
+  "externalPublishPerformed": false,
+  "recovery": {
+    "baseline": {
+      "path": "F:/xlang-validation/snappy-miniz-reader-20261203/miniz.baseline-tree.sha256",
+      "bytes": 2969,
+      "sha256": "0096d8b2e7cf4b227acc59271353f95019612eca45c342def9414909c5660267"
+    },
+    "candidate": {
+      "path": "F:/xlang-validation/snappy-miniz-reader-20261203/miniz.candidate-tree.sha256",
+      "bytes": 2969,
+      "sha256": "0cf0b28d7a8c1b92c4714707ef00bff435c4bbb437413b9bdc91465c32ffdcb7"
+    },
+    "patch": {
+      "path": "dev\\extlibs\\miniz\\reader-metadata-20261203\\package.patch",
+      "bytes": 26751,
+      "sha256": "f0cc32ee8bdbfa780187e4a4482696a9336611e0e5654c3f9a451a02bc5d275c"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/snappy-miniz-reader-20261203/miniz-reader-source-e4c58466.zip",
+      "bytes": 62510,
+      "sha256": "0207be5e4faa2efa8781f86807366f0b9ab74ae8514b2a3a51fc82d0d958f908"
+    },
+    "replayExact": true,
+    "archiveExact": true
+  }
+}

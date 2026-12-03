@@ -1,0 +1,380 @@
+diff --git a/extlibs/miniz/docs/site.html b/extlibs/miniz/docs/site.html
+--- a/extlibs/miniz/docs/site.html
++++ b/extlibs/miniz/docs/site.html
+@@ -42,0 +43 @@
++    <p>2026-12-03 收紧 C 流式进度查询：不报告进度时不查询总量；无大小或位置能力时报告未知，真实查询失败则在任何读写之前返回原始错误。压缩、解压共 18 个边界用例通过 Windows 与 Linux 的 C、JIT、AOT；M2、RFS 仍开放。</p>
+diff --git a/extlibs/miniz/examples/file_transaction_c.c b/extlibs/miniz/examples/file_transaction_c.c
+--- a/extlibs/miniz/examples/file_transaction_c.c
++++ b/extlibs/miniz/examples/file_transaction_c.c
+@@ -6,0 +7,4 @@
++#ifndef XRT_MODULE_VALUE
++#define XRT_MODULE_VALUE
++#endif
++#include "xrt.h"
+diff --git a/extlibs/miniz/miniz_native.c b/extlibs/miniz/miniz_native.c
+--- a/extlibs/miniz/miniz_native.c
++++ b/extlibs/miniz/miniz_native.c
+@@ -22,0 +23,4 @@
++#ifndef XRT_MODULE_VALUE
++#define XRT_MODULE_VALUE
++#endif
++#include "xrt.h"
+diff --git a/extlibs/miniz/README.md b/extlibs/miniz/README.md
+--- a/extlibs/miniz/README.md
++++ b/extlibs/miniz/README.md
+@@ -2,0 +3,11 @@
++## C 流式进度的总量查询（2026-12-03）
++
++未提供进度回调时不查询 Reader 的大小或位置。提供回调时，有 Size 和
++Tell 即可给出剩余字节数，不要求 Seek；如果 Reader 不支持查询，进度
++总量为未知。真实的查询失败则发生在读取、写入和回调之前，保留 XRT
++首错及包错误中的原始错误码和消息。不更改公开 API 或压缩格式。
++
++新增压缩与解压共 18 个 C 回归，在 Windows、Linux 的独立 C、JIT 与
++AOT 下通过。Python zlib 的 77 个编码、56 个外部解码和 70 个拒绝用例通过。 Windows 默认门禁 79 项中
++77 项符合预期；关闭态回滚 OOM 及两平台顶层 AOT 收尾仍是发布阻断。
++
+diff --git a/extlibs/miniz/test/check.ps1 b/extlibs/miniz/test/check.ps1
+--- a/extlibs/miniz/test/check.ps1
++++ b/extlibs/miniz/test/check.ps1
+@@ -4,2 +4,2 @@ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
+-$xl = Join-Path $root 'release/xl.exe'
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
++$xl = Join-Path $root 'release/win_x64/xl.exe'
+@@ -12 +12 @@ $flags = @('-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
+-    '-Ilib/xrt', '-Ilib/xruntime', '-Irelease/extlibs/miniz/include')
++    '-Ilib/xrt', '-Ilib/xruntime', '-Irelease/win_x64/extlibs/miniz/include')
+@@ -17,4 +17,4 @@ $work = Join-Path $workParent ('run_' + [guid]::NewGuid().ToString('N'))
+-$inputs = @('release/xl.exe', 'release/xl.dll', 'release/xlc.dll',
+-    'lib/xrt/xrt.h', 'lib/xruntime/xruntime.h', 'release/include/xrt_decl.h',
+-    'release/include/xruntime_decl.h', 'release/include/xl_extlib_abi.h',
+-    'test/support/extlib_codec_runtime.c', 'test/support/extlib_native_codec_file_rollback.h',
++$inputs = @('release/win_x64/xl.exe', 'release/win_x64/xl.dll', 'release/win_x64/xlc.dll',
++    'lib/xrt/xrt.h', 'lib/xruntime/xruntime.h', 'release/win_x64/include/xrt_decl.h',
++    'release/win_x64/include/xruntime_decl.h', 'release/win_x64/include/xl_extlib_abi.h',
++    'test/support/extlib_codec_runtime.c', 'test/support/extlib_codec_reader_metadata.h', 'test/support/extlib_native_codec_file_rollback.h',
+@@ -25 +25 @@ $inputs = @('release/xl.exe', 'release/xl.dll', 'release/xlc.dll',
+-    'release/examples/extlibs/miniz.xl', 'release/examples/extlibs/miniz_basic.xl') |
++    'release/win_x64/examples/extlibs/compression/miniz.xl', 'release/win_x64/examples/extlibs/compression/miniz_basic.xl') |
+@@ -27 +27 @@ $inputs = @('release/xl.exe', 'release/xl.dll', 'release/xlc.dll',
+-$inputs += @(Get-ChildItem (Join-Path $root 'release/extlibs/miniz') -Recurse -File |
++$inputs += @(Get-ChildItem (Join-Path $root 'release/win_x64/extlibs/miniz') -Recurse -File |
+@@ -63 +63 @@ try {
+-            'release/extlibs/miniz/test/native_header.c'))
++            'release/win_x64/extlibs/miniz/test/native_header.c'))
+@@ -72 +72 @@ try {
+-            "release/extlibs/miniz/$source", '-o', $object))
++            "release/win_x64/extlibs/miniz/$source", '-o', $object))
+@@ -77 +77 @@ try {
+-        '-DNDEBUG', 'release/extlibs/miniz/test/test_miniz.c') + $objects +
++        '-DNDEBUG', 'release/win_x64/extlibs/miniz/test/test_miniz.c') + $objects +
+@@ -79,0 +80,7 @@ try {
++    $metadataArgs = @('release/win_x64/extlibs/miniz/test/test_miniz.c','release/win_x64/extlibs/miniz/xrt_miniz.c','--inc-path','lib/xrt','--inc-path','lib/xruntime','--inc-path','release/win_x64/extlibs/miniz/include')
++    $null = Run 'C reader metadata JIT' $xl (@('run') + $metadataArgs)
++    if (!$SkipAot) {
++        $metadataTarget = Join-Path $work 'metadata_aot.exe'
++        $null = Run 'C reader metadata AOT build' $xl (@('build') + $metadataArgs + @('-o',$metadataTarget))
++        $null = Run 'C reader metadata AOT' $metadataTarget @()
++    }
+@@ -81 +88 @@ try {
+-    $null = Run 'GCC interop build' $gcc ($flags + @('release/extlibs/miniz/test/interop.c') +
++    $null = Run 'GCC interop build' $gcc ($flags + @('release/win_x64/extlibs/miniz/test/interop.c') +
+@@ -83 +90 @@ try {
+-    $null = Run 'Python zlib interop' $python @('-I','-O','release/extlibs/miniz/test/interop.py',$interop)
++    $null = Run 'Python zlib interop' $python @('-I','-O','release/win_x64/extlibs/miniz/test/interop.py',$interop)
+@@ -85 +92 @@ try {
+-    $null = Run 'GCC rollback build' $gcc ($flags + @('release/extlibs/miniz/test/file_rollback_c.c') +
++    $null = Run 'GCC rollback build' $gcc ($flags + @('release/win_x64/extlibs/miniz/test/file_rollback_c.c') +
+@@ -88 +95 @@ try {
+-    $null = Run-C 'TCC open rollback' 'release/extlibs/miniz/test/file_rollback_c.c'
++    $null = Run-C 'TCC open rollback' 'release/win_x64/extlibs/miniz/test/file_rollback_c.c'
+@@ -91 +98 @@ try {
+-        'release/extlibs/miniz/test/test_allocations.c') + $objects +
++        'release/win_x64/extlibs/miniz/test/test_allocations.c') + $objects +
+@@ -96 +103 @@ try {
+-        'release/extlibs/miniz/test/test_io_errors.c') + $objects + $links + @('-o', $ioBinary))
++        'release/win_x64/extlibs/miniz/test/test_io_errors.c') + $objects + $links + @('-o', $ioBinary))
+@@ -98 +105 @@ try {
+-    $null = Run 'TCC IO error provenance' $xl @('run', 'release/extlibs/miniz/test/test_io_errors.c')
++    $null = Run 'TCC IO error provenance' $xl @('run', 'release/win_x64/extlibs/miniz/test/test_io_errors.c')
+@@ -101 +108 @@ try {
+-        'release/extlibs/miniz/test/test_native_options.c') + $objects + $links + @('-o', $optionsBinary))
++        'release/win_x64/extlibs/miniz/test/test_native_options.c') + $objects + $links + @('-o', $optionsBinary))
+@@ -103 +110 @@ try {
+-    $null = Run-C 'TCC native options' 'release/extlibs/miniz/test/test_native_options.c'
++    $null = Run-C 'TCC native options' 'release/win_x64/extlibs/miniz/test/test_native_options.c'
+@@ -106 +113 @@ try {
+-        $source = "release/extlibs/miniz/test/private_${kind}_negative.xl"
++        $source = "release/win_x64/extlibs/miniz/test/private_${kind}_negative.xl"
+@@ -114 +121 @@ try {
+-    $null = Run-C 'TCC C boundaries' 'release/extlibs/miniz/test/test_miniz.c'
++    $null = Run-C 'TCC C boundaries' 'release/win_x64/extlibs/miniz/test/test_miniz.c'
+@@ -118,5 +125,5 @@ try {
+-        'release/extlibs/miniz/test/file_ops.xl',
+-        'release/extlibs/miniz/test/allocations.xl',
+-        'release/extlibs/miniz/test/text_transfer.xl',
+-        'release/extlibs/miniz/test/native_options.xl',
+-        'release/examples/extlibs/miniz.xl'
++        'release/win_x64/extlibs/miniz/test/file_ops.xl',
++        'release/win_x64/extlibs/miniz/test/allocations.xl',
++        'release/win_x64/extlibs/miniz/test/text_transfer.xl',
++        'release/win_x64/extlibs/miniz/test/native_options.xl',
++        'release/win_x64/examples/extlibs/compression/miniz.xl'
+@@ -127,2 +134,2 @@ try {
+-    $cOutput = Run-C 'TCC C example' 'release/extlibs/miniz/examples/basic.c'
+-    $directSource = 'release/extlibs/miniz/examples/basic.c'
++    $cOutput = Run-C 'TCC C example' 'release/win_x64/extlibs/miniz/examples/basic.c'
++    $directSource = 'release/win_x64/extlibs/miniz/examples/basic.c'
+@@ -135 +142 @@ try {
+-        'release/extlibs/miniz/examples/basic.c') + $objects +
++        'release/win_x64/extlibs/miniz/examples/basic.c') + $objects +
+@@ -139 +146 @@ try {
+-        'release/examples/extlibs/miniz_basic.xl')
++        'release/win_x64/examples/extlibs/compression/miniz_basic.xl')
+@@ -148 +155 @@ try {
+-        'release/extlibs/miniz/examples/streaming_c.c') + $objects + $links + @('-o', $streaming))
++        'release/win_x64/extlibs/miniz/examples/streaming_c.c') + $objects + $links + @('-o', $streaming))
+@@ -150,2 +157,2 @@ try {
+-    $streamingC = Run 'TCC streaming example' $xl @('run', 'release/extlibs/miniz/examples/streaming_c.c')
+-    $streamingXl = Run 'XLang streaming example' $xl @('run', 'release/extlibs/miniz/examples/streaming.xl')
++    $streamingC = Run 'TCC streaming example' $xl @('run', 'release/win_x64/extlibs/miniz/examples/streaming_c.c')
++    $streamingXl = Run 'XLang streaming example' $xl @('run', 'release/win_x64/extlibs/miniz/examples/streaming.xl')
+@@ -154 +161 @@ try {
+-    $golden = [IO.File]::ReadAllText((Join-Path $root 'release/extlibs/miniz/examples/file_transaction.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
++    $golden = [IO.File]::ReadAllText((Join-Path $root 'release/win_x64/extlibs/miniz/examples/file_transaction.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
+@@ -156 +163 @@ try {
+-    $null = Run 'GCC transaction example build' $gcc ($flags + @('release/extlibs/miniz/examples/file_transaction_c.c') +
++    $null = Run 'GCC transaction example build' $gcc ($flags + @('release/win_x64/extlibs/miniz/examples/file_transaction_c.c') +
+@@ -161 +168 @@ try {
+-        $output = Run "$source JIT" $xl @('run',"release/extlibs/miniz/examples/$source")
++        $output = Run "$source JIT" $xl @('run',"release/win_x64/extlibs/miniz/examples/$source")
+@@ -165 +172 @@ try {
+-            $null = Run "$source AOT build" $xl @('build',"release/extlibs/miniz/examples/$source",'-o',$exe)
++            $null = Run "$source AOT build" $xl @('build',"release/win_x64/extlibs/miniz/examples/$source",'-o',$exe)
+@@ -174 +181 @@ try {
+-            'release/extlibs/miniz/test/text_transfer.xl', '-o', $textTarget)
++            'release/win_x64/extlibs/miniz/test/text_transfer.xl', '-o', $textTarget)
+@@ -178 +185 @@ try {
+-            'release/examples/extlibs/miniz_basic.xl', '-o', $target)
++            'release/win_x64/examples/extlibs/compression/miniz_basic.xl', '-o', $target)
+@@ -184,3 +191,3 @@ try {
+-            'release/extlibs/miniz/test/file_ops.xl', 'release/extlibs/miniz/test/allocations.xl',
+-            'release/extlibs/miniz/test/native_options.xl',
+-            'release/examples/extlibs/miniz.xl')) {
++            'release/win_x64/extlibs/miniz/test/file_ops.xl', 'release/win_x64/extlibs/miniz/test/allocations.xl',
++            'release/win_x64/extlibs/miniz/test/native_options.xl',
++            'release/win_x64/examples/extlibs/compression/miniz.xl')) {
+@@ -193 +200 @@ try {
+-            $null = Run "AOT $source build" $xl @('build', "release/extlibs/miniz/examples/$source", '-o', $target)
++            $null = Run "AOT $source build" $xl @('build', "release/win_x64/extlibs/miniz/examples/$source", '-o', $target)
+@@ -198,2 +205,2 @@ try {
+-        $null = Run 'C rollback AOT build' $xl @('build','release/extlibs/miniz/test/file_rollback_c.c',
+-            'release/extlibs/miniz/xrt_miniz.c','release/extlibs/miniz/miniz_native.c',
++        $null = Run 'C rollback AOT build' $xl @('build','release/win_x64/extlibs/miniz/test/file_rollback_c.c',
++            'release/win_x64/extlibs/miniz/xrt_miniz.c','release/win_x64/extlibs/miniz/miniz_native.c',
+@@ -204 +211 @@ try {
+-        (Join-Path $root 'tools/check_extlib_native_globals.ps1'), '-Root', $root, '-Package', 'miniz')
++        (Join-Path $root 'tools/check_extlib_native_globals.ps1'), '-Root', $root, '-Package', 'miniz','-RuntimeDirectory',(Split-Path -Parent $xl))
+diff --git a/extlibs/miniz/test/check.sh b/extlibs/miniz/test/check.sh
+--- a/extlibs/miniz/test/check.sh
++++ b/extlibs/miniz/test/check.sh
+@@ -4 +4 @@ set -Eeuo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+@@ -12,3 +12,3 @@ input_paths() {
+-    find release/extlibs/miniz release/include -type f -print0
+-    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so \
+-        release/libxlc.so test/support/extlib_codec_runtime.c test/support/extlib_native_codec_file_rollback.h \
++    find release/linux_x64/extlibs/miniz release/linux_x64/include -type f -print0
++    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so \
++        release/linux_x64/libxlc.so test/support/extlib_codec_runtime.c test/support/extlib_codec_reader_metadata.h test/support/extlib_native_codec_file_rollback.h \
+@@ -17 +17 @@ input_paths() {
+-        release/examples/extlibs/miniz.xl release/examples/extlibs/miniz_basic.xl
++        release/linux_x64/examples/extlibs/compression/miniz.xl release/linux_x64/examples/extlibs/compression/miniz_basic.xl
+@@ -50 +50 @@ flags=(-std=c11 -D_GNU_SOURCE -DXRT_MODULE_DEFLATE -DXRT_MODULE_INFLATE -DXRT_MO
+-       -Irelease/extlibs/miniz/include "${sanitize[@]}")
++       -Irelease/linux_x64/extlibs/miniz/include "${sanitize[@]}")
+@@ -59,2 +59,2 @@ compile() { timeout 180s "$cc" "${flags[@]}" "$@"; }
+-compile -fsyntax-only release/extlibs/miniz/test/native_header.c
+-compile -DMINIZ_CORE_FIRST -fsyntax-only release/extlibs/miniz/test/native_header.c
++compile -fsyntax-only release/linux_x64/extlibs/miniz/test/native_header.c
++compile -DMINIZ_CORE_FIRST -fsyntax-only release/linux_x64/extlibs/miniz/test/native_header.c
+@@ -64 +64 @@ for kind in compressor decompressor; do
+-    timeout 90s ./release/xl check "release/extlibs/miniz/test/$case.xl" > "$work/$case.txt" 2>&1 || status=$?
++    timeout 90s ./release/linux_x64/xl check "release/linux_x64/extlibs/miniz/test/$case.xl" > "$work/$case.txt" 2>&1 || status=$?
+@@ -78,2 +78,2 @@ compile -c test/support/extlib_codec_runtime.c -o "$work/runtime.o"
+-compile -c release/extlibs/miniz/xrt_miniz.c -o "$work/core.o"
+-compile -c release/extlibs/miniz/miniz_native.c -o "$work/bridge.o"
++compile -c release/linux_x64/extlibs/miniz/xrt_miniz.c -o "$work/core.o"
++compile -c release/linux_x64/extlibs/miniz/miniz_native.c -o "$work/bridge.o"
+@@ -81 +81 @@ objects=("$work/runtime.o" "$work/core.o" "$work/bridge.o")
+-compile -DNDEBUG release/extlibs/miniz/test/test_miniz.c \
++compile -DNDEBUG release/linux_x64/extlibs/miniz/test/test_miniz.c \
+@@ -83 +83 @@ compile -DNDEBUG release/extlibs/miniz/test/test_miniz.c \
+-compile release/extlibs/miniz/test/test_allocations.c \
++compile release/linux_x64/extlibs/miniz/test/test_allocations.c \
+@@ -85 +85 @@ compile release/extlibs/miniz/test/test_allocations.c \
+-compile release/extlibs/miniz/test/test_io_errors.c \
++compile release/linux_x64/extlibs/miniz/test/test_io_errors.c \
+@@ -87 +87 @@ compile release/extlibs/miniz/test/test_io_errors.c \
+-compile release/extlibs/miniz/test/test_native_options.c \
++compile release/linux_x64/extlibs/miniz/test/test_native_options.c \
+@@ -89 +89 @@ compile release/extlibs/miniz/test/test_native_options.c \
+-compile release/extlibs/miniz/examples/basic.c \
++compile release/linux_x64/extlibs/miniz/examples/basic.c \
+@@ -91 +91 @@ compile release/extlibs/miniz/examples/basic.c \
+-compile release/extlibs/miniz/examples/streaming_c.c \
++compile release/linux_x64/extlibs/miniz/examples/streaming_c.c \
+@@ -93,0 +94,4 @@ timeout 90s "$work/test_miniz"
++metadata_args=(release/linux_x64/extlibs/miniz/test/test_miniz.c release/linux_x64/extlibs/miniz/xrt_miniz.c --inc-path lib/xrt --inc-path lib/xruntime --inc-path release/linux_x64/extlibs/miniz/include)
++timeout 90s ./release/linux_x64/xl run "${metadata_args[@]}"
++timeout 180s ./release/linux_x64/xl build "${metadata_args[@]}" -o "$work/metadata_aot"
++timeout 90s "$work/metadata_aot"
+@@ -97 +101 @@ timeout 30s "$work/test_native_options"
+-compile release/extlibs/miniz/test/file_rollback_c.c "${objects[@]}" -lm -ldl -o "$work/rollback"
++compile release/linux_x64/extlibs/miniz/test/file_rollback_c.c "${objects[@]}" -lm -ldl -o "$work/rollback"
+@@ -99,5 +103,5 @@ timeout 90s "$work/rollback"
+-timeout 90s ./release/xl run release/extlibs/miniz/test/file_rollback_c.c \
+-    release/extlibs/miniz/xrt_miniz.c release/extlibs/miniz/miniz_native.c --inc-path lib/xrt --inc-path lib/xruntime
+-compile release/extlibs/miniz/test/interop.c "${objects[@]}" -lm -ldl -o "$work/interop"
+-timeout 240s python3 -I -O release/extlibs/miniz/test/interop.py "$work/interop"
+-timeout 90s ./release/xl run release/extlibs/miniz/test/test_io_errors.c
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/miniz/test/file_rollback_c.c \
++    release/linux_x64/extlibs/miniz/xrt_miniz.c release/linux_x64/extlibs/miniz/miniz_native.c --inc-path lib/xrt --inc-path lib/xruntime
++compile release/linux_x64/extlibs/miniz/test/interop.c "${objects[@]}" -lm -ldl -o "$work/interop"
++timeout 240s python3 -I -O release/linux_x64/extlibs/miniz/test/interop.py "$work/interop"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/miniz/test/test_io_errors.c
+@@ -105,2 +109,2 @@ timeout 30s "$work/streaming_c" > "$work/streaming_gcc.txt"
+-timeout 90s ./release/xl run release/extlibs/miniz/examples/streaming_c.c > "$work/streaming_direct_c.txt"
+-timeout 90s ./release/xl run release/extlibs/miniz/examples/streaming.xl > "$work/streaming_xl.txt"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/miniz/examples/streaming_c.c > "$work/streaming_direct_c.txt"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/miniz/examples/streaming.xl > "$work/streaming_xl.txt"
+@@ -110 +114 @@ timeout 30s "$work/basic" > "$work/basic_c.txt"
+-timeout 90s ./release/xl run release/extlibs/miniz/examples/basic.c > "$work/basic_direct.txt"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/miniz/examples/basic.c > "$work/basic_direct.txt"
+@@ -112,8 +116,8 @@ diff -u "$work/basic_c.txt" "$work/basic_direct.txt"
+-timeout 90s ./release/xl run test/cases/extlib_miniz.xl
+-timeout 90s ./release/xl run test/cases/extlib_miniz_progress.xl
+-timeout 90s ./release/xl run release/extlibs/miniz/test/file_ops.xl > "$work/file_ops_jit.txt"
+-timeout 90s ./release/xl run release/examples/extlibs/miniz.xl > "$work/full_xl.txt"
+-timeout 90s ./release/xl run release/extlibs/miniz/test/allocations.xl
+-timeout 90s ./release/xl run release/extlibs/miniz/test/text_transfer.xl
+-timeout 90s ./release/xl run release/extlibs/miniz/test/native_options.xl
+-timeout 90s ./release/xl run release/examples/extlibs/miniz_basic.xl > "$work/basic_xl.txt"
++timeout 90s ./release/linux_x64/xl run test/cases/extlib_miniz.xl
++timeout 90s ./release/linux_x64/xl run test/cases/extlib_miniz_progress.xl
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/miniz/test/file_ops.xl > "$work/file_ops_jit.txt"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/examples/extlibs/compression/miniz.xl > "$work/full_xl.txt"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/miniz/test/allocations.xl
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/miniz/test/text_transfer.xl
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/miniz/test/native_options.xl
++timeout 90s ./release/linux_x64/xl run release/linux_x64/examples/extlibs/compression/miniz_basic.xl > "$work/basic_xl.txt"
+@@ -121 +125 @@ diff -u "$work/basic_c.txt" "$work/basic_xl.txt"
+-compile release/extlibs/miniz/examples/file_transaction_c.c "${objects[@]}" -lm -ldl -o "$work/transaction_c"
++compile release/linux_x64/extlibs/miniz/examples/file_transaction_c.c "${objects[@]}" -lm -ldl -o "$work/transaction_c"
+@@ -123 +127 @@ timeout 90s "$work/transaction_c" > "$work/transaction.gcc.txt"
+-diff -u release/extlibs/miniz/examples/file_transaction.expected.txt "$work/transaction.gcc.txt"
++diff -u <(sed 's/\r$//' release/linux_x64/extlibs/miniz/examples/file_transaction.expected.txt) "$work/transaction.gcc.txt"
+@@ -125 +129 @@ for source in file_transaction.xl file_transaction_c.c; do
+-    timeout 90s ./release/xl run "release/extlibs/miniz/examples/$source" > "$work/$source.jit.txt"
++    timeout 90s ./release/linux_x64/xl run "release/linux_x64/extlibs/miniz/examples/$source" > "$work/$source.jit.txt"
+@@ -127 +131 @@ for source in file_transaction.xl file_transaction_c.c; do
+-    timeout 180s ./release/xl build "release/extlibs/miniz/examples/$source" -o "$work/$source.aot"
++    timeout 180s ./release/linux_x64/xl build "release/linux_x64/extlibs/miniz/examples/$source" -o "$work/$source.aot"
+@@ -137,3 +141,3 @@ for name in central progress file_ops allocations text_transfer native_options b
+-        basic) source=release/examples/extlibs/miniz_basic.xl ;;
+-        full) source=release/examples/extlibs/miniz.xl ;;
+-        *) source="release/extlibs/miniz/test/$name.xl" ;;
++        basic) source=release/linux_x64/examples/extlibs/compression/miniz_basic.xl ;;
++        full) source=release/linux_x64/examples/extlibs/compression/miniz.xl ;;
++        *) source="release/linux_x64/extlibs/miniz/test/$name.xl" ;;
+@@ -141 +145 @@ for name in central progress file_ops allocations text_transfer native_options b
+-    timeout 180s ./release/xl build "$source" -o "$work/miniz_$name"
++    timeout 180s ./release/linux_x64/xl build "$source" -o "$work/miniz_$name"
+@@ -149 +153 @@ for source in streaming.xl streaming_c.c; do
+-    timeout 180s ./release/xl build "release/extlibs/miniz/examples/$source" -o "$target"
++    timeout 180s ./release/linux_x64/xl build "release/linux_x64/extlibs/miniz/examples/$source" -o "$target"
+@@ -153 +157 @@ done
+-timeout 180s ./release/xl build release/extlibs/miniz/examples/basic.c -o "$work/miniz_basic_c"
++timeout 180s ./release/linux_x64/xl build release/linux_x64/extlibs/miniz/examples/basic.c -o "$work/miniz_basic_c"
+@@ -156,2 +160,2 @@ diff -u "$work/basic_c.txt" "$work/basic_c_aot.txt"
+-timeout 180s ./release/xl build release/extlibs/miniz/test/file_rollback_c.c \
+-    release/extlibs/miniz/xrt_miniz.c release/extlibs/miniz/miniz_native.c \
++timeout 180s ./release/linux_x64/xl build release/linux_x64/extlibs/miniz/test/file_rollback_c.c \
++    release/linux_x64/extlibs/miniz/xrt_miniz.c release/linux_x64/extlibs/miniz/miniz_native.c \
+@@ -166 +170,7 @@ status=0
+-timeout 240s bash "$root/tools/check_extlib_native_globals.sh" miniz > "$work/lifecycle.txt" 2>&1 || status=$?
++{
++    timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/miniz/test/top_level.xl > "$work/lifecycle.jit.txt" &&
++    cmp <(printf 'miniz top-level: PASS\n') "$work/lifecycle.jit.txt" &&
++    timeout 180s ./release/linux_x64/xl build release/linux_x64/extlibs/miniz/test/top_level.xl -o "$work/lifecycle_aot" &&
++    timeout 90s "$work/lifecycle_aot" > "$work/lifecycle.aot.txt" &&
++    cmp <(printf 'miniz top-level: PASS\n') "$work/lifecycle.aot.txt"
++} > "$work/lifecycle.txt" 2>&1 || status=$?
+diff --git a/extlibs/miniz/test/file_rollback_c.c b/extlibs/miniz/test/file_rollback_c.c
+--- a/extlibs/miniz/test/file_rollback_c.c
++++ b/extlibs/miniz/test/file_rollback_c.c
+@@ -7 +7 @@
+-#include "../../../../test/support/extlib_native_codec_file_rollback.h"
++#include "../../../../../test/support/extlib_native_codec_file_rollback.h"
+diff --git a/extlibs/miniz/test/test_miniz.c b/extlibs/miniz/test/test_miniz.c
+--- a/extlibs/miniz/test/test_miniz.c
++++ b/extlibs/miniz/test/test_miniz.c
+@@ -303,0 +304,7 @@ static void testInvalidOptions(void)
++#define META_NAME "miniz"
++#define META_API(name) xrtMiniz##name
++#define META_CODE(name) XRT_MINIZ_ERROR_##name
++#define META_ERROR xrtminizerror
++#define META_OPTIONS xrtminizoptions
++#include "../../../../../test/support/extlib_codec_reader_metadata.h"
++
+@@ -313,0 +321 @@ int main(int argc, char** argv)
++	if ( testReaderMetadata(kPythonAbc, sizeof(kPythonAbc)) != 0 ) { return 1; }
+diff --git a/extlibs/miniz/xlang.package.json b/extlibs/miniz/xlang.package.json
+--- a/extlibs/miniz/xlang.package.json
++++ b/extlibs/miniz/xlang.package.json
+@@ -25,0 +26 @@
++                                        "XRT_MODULE_VALUE",
+diff --git a/extlibs/miniz/xrt_miniz.c b/extlibs/miniz/xrt_miniz.c
+--- a/extlibs/miniz/xrt_miniz.c
++++ b/extlibs/miniz/xrt_miniz.c
+@@ -565,6 +565,17 @@ XRT_API bool xrtMinizDecompress(const void* pData, size_t iSize, const xrtminizo
+-static bool __xrtMinizReaderRemaining(xreader* pReader, uint64* pRemaining)
+-{
+-	uint64 iSize = 0u;
+-	uint64 iPosition = 0u;
+-	if ( xrtReaderSize(pReader, &iSize) &&
+-		xrtReaderTell(pReader, &iPosition) && iPosition <= iSize ) {
++/* 总量只用于进度报告；不支持查询和查询失败是两种情况。 */
++static bool __xrtMinizReaderRemaining(xreader* pReader, xrtprogressproc pProgress,
++	uint64* pRemaining, bool* pKnown, xrtminizerror* pError)
++{
++	uint64 iSize, iPosition;
++	*pRemaining = 0u;
++	*pKnown = false;
++	if ( pProgress == NULL || !xrtReaderCanSize(pReader) ) { return true; }
++	if ( !xrtReaderSize(pReader, &iSize) || !xrtReaderTell(pReader, &iPosition) ) {
++		if ( xrtErrorKind(xrtGetError()) == XERR_UNSUPPORTED ) {
++			xrtClearError();
++			return true;
++		}
++		__xrtMinizSetCodecError(pError, XRT_MINIZ_ERROR_IO, 0, 0, "cannot query miniz input stream");
++		return false;
++	}
++	if ( iPosition <= iSize ) {
+@@ -572 +583 @@ static bool __xrtMinizReaderRemaining(xreader* pReader, uint64* pRemaining)
+-		return true;
++		*pKnown = true;
+@@ -574,2 +585 @@ static bool __xrtMinizReaderRemaining(xreader* pReader, uint64* pRemaining)
+-	xrtClearError();
+-	return false;
++	return true;
+@@ -591 +600,0 @@ XRT_API bool xrtMinizCompressStream(xreader* pReader, xwriter* pWriter, const xr
+-	bTotalKnown = __xrtMinizReaderRemaining(pReader, &iTotal);
+@@ -602,0 +612 @@ XRT_API bool xrtMinizCompressStream(xreader* pReader, xwriter* pWriter, const xr
++	bRet = __xrtMinizReaderRemaining(pReader, pProgress, &iTotal, &bTotalKnown, &pCompressor->Error);
+@@ -648 +657,0 @@ XRT_API bool xrtMinizDecompressStream(xreader* pReader, xwriter* pWriter, const
+-	bTotalKnown = __xrtMinizReaderRemaining(pReader, &iTotal);
+@@ -659,0 +669 @@ XRT_API bool xrtMinizDecompressStream(xreader* pReader, xwriter* pWriter, const
++	bRet = __xrtMinizReaderRemaining(pReader, pProgress, &iTotal, &bTotalKnown, &pDecompressor->Error);
