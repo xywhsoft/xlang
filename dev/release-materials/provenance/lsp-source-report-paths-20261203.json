@@ -1,0 +1,94 @@
+{
+  "schema": 1,
+  "status": "targeted-validation-passed",
+  "releaseQualification": false,
+  "sourceSha256": {
+    "ide/src/services/language_snapshot.c": "080a82f38aed47d2e0c00d6395116c6e644411f07faa3f60e32178e92da640c4",
+    "ide/tests/snapshot_report_test.c": "2e8f72f472391e37f85e2253a189ab9d3b086eabfa667f04b7a7acc93e395dd1"
+  },
+  "reportPathFixture": {
+    "sources": 512,
+    "documentOverlays": 2,
+    "entryKeys": 1,
+    "preparedKeys": 515,
+    "previousPairwiseSourceComparisons": 130816
+  },
+  "windows": {
+    "serverSha256": "56e764bd08c05f19961d6fc5e98fcb704990bd2826fc987d0caca667005a5c7f",
+    "analysisCoreSha256": "96601f9b0b0e7040f332dfbc88a356441346eb405db04e791e8396e83106c0ef",
+    "nativeAssertions": 5553,
+    "protocolSuites": [
+      "native_completion",
+      "signature_help",
+      "imported_cursor_syntax",
+      "frontend_cancel",
+      "incremental",
+      "automatic_diagnostics",
+      "module_semantics",
+      "currency",
+      "cursor_syntax"
+    ],
+    "editorEpochs": 24,
+    "receipts": {
+      "build": {
+        "path": "F:/CodexTestData/xlang-lsp-0217-source-paths-windows-v4-20261203/build-result.json",
+        "sha256": "1e5c82c65ef0c7b8f01a09538e4e67b6c21d0199f01f0c3c0393398250ddb6d4",
+        "bytes": 17106
+      },
+      "protocol": {
+        "path": "F:/CodexTestData/xlang-lsp-0217-source-paths-windows-v4-20261203/verification/receipt.json",
+        "sha256": "b7dca56911b15bd55f65069f721494f0e4a14060a0ff6c9386fc3494dfa51e6e",
+        "bytes": 7285
+      },
+      "editorSoak": {
+        "path": "F:/CodexTestData/xlang-lsp-0217-source-paths-windows-v4-20261203/verification/editor_soak/result.json",
+        "sha256": "103be3c2efc5330a568243845e9c1a4df9b82e4a02c5f8cc083dcf68eb4504b4",
+        "bytes": 263652
+      }
+    },
+    "guiOwnerAssertions": 5389,
+    "guiOwnerReceipt": {
+      "path": "F:/CodexTestData/xlang-lsp-0217-source-paths-windows-v4-20261203/gui-owner-v4/receipt.json",
+      "sha256": "d661f7a523db0e31181786032d0368a2579b40744d62dd3763f917fe38bb4e10",
+      "bytes": 20487
+    }
+  },
+  "linux": {
+    "serverSha256": "b2fa3d6b10a3595a2f1ec1f80f8d5eb05c1e4f562e016f18c0e93287c7229083",
+    "analysisCoreSha256": "960b46782ac0f18d10f8a885f32782ef52ddc5ace11789be88bc08eda089b70e",
+    "nativeAssertions": 5553,
+    "protocolSuites": [
+      "native_completion",
+      "signature_help",
+      "imported_cursor_syntax",
+      "frontend_cancel",
+      "incremental",
+      "automatic_diagnostics",
+      "module_semantics",
+      "currency",
+      "cursor_syntax"
+    ],
+    "editorEpochs": 24,
+    "receipts": {
+      "build": {
+        "path": "/var/tmp/xlang-lsp-0217-source-paths-v4/build-result.json",
+        "sha256": "aad97b3b1371f4a5bedae0190023dd28f1a50171a4c5f83fabf090b528750f62",
+        "bytes": 13074
+      },
+      "protocol": {
+        "path": "/var/tmp/xlang-lsp-0217-source-paths-v4/verification/receipt.json",
+        "sha256": "43182fd041abaf0d655c66cbad8c5e5413e48fc1226855a5d19c0957e69570f1",
+        "bytes": 6275
+      },
+      "editorSoak": {
+        "path": "/var/tmp/xlang-lsp-0217-source-paths-v4/verification/editor_soak/result.json",
+        "sha256": "9f466c36a8528ad1c03b576cb45dda0a4c58f55af62c167d052f180d79c60e00",
+        "bytes": 231389
+      }
+    }
+  },
+  "linuxRuntimeFilesystem": "WSL native filesystem",
+  "outstanding": [
+    "end-to-end performance release qualification"
+  ]
+}

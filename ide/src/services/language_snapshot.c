@@ -34,6 +34,7 @@ static int nativeCancelled(void* user);
 #endif
 #define FILE_LIMIT (8u*1024u*1024u)
 #define GRAPH_LIMIT (64u*1024u*1024u)
+#define GRAPH_FILES 512u
 #define OUTPUT_LIMIT (4u*1024u*1024u)
 typedef struct source_item { char *path,*text; const char* original; const xvalue* report; int overlay,borrowed; } source_item;
 typedef struct source_graph { source_item* items; size_t count,bytes; const xvalue* resolution;
@@ -522,8 +523,59 @@ static void clearGraph(source_graph* g)
 #endif
  memset(g,0,sizeof(*g));
 }
-static int overlayIndex(xide_language_check* q,const char* path)
-{ for(size_t i=0;i<q->snapshotCount;++i) if(xidePathLexicalEqual(path,q->snapshots[i].path)) return (int)i; return -1; }
+static int prepareGraphPaths(xide_language_check* q,const xvalue* files,source_graph* g,size_t* entry,xide_model_error* e)
+{
+ xide_path_key* sources[GRAPH_FILES];
+ xide_path_key* overlays[64];
+ xide_path_key* entryKey=NULL;
+ const char* error="无法准备完整的源码报告路径。";
+ size_t preparedSources=0,preparedOverlays=0;
+ int valid=0;
+ *entry=g->count;
+ if(q->snapshotCount>sizeof(overlays)/sizeof(*overlays) || cancelled(q)) goto done;
+ entryKey=xidePathLexicalKey(q->path);
+ if(!entryKey) goto done;
+ for(size_t i=0;i<q->snapshotCount;++i) {
+  if(cancelled(q)) goto done;
+  overlays[i]=xidePathLexicalKey(q->snapshots[i].path);
+  if(!overlays[i]) goto done;
+  ++preparedOverlays;
+ }
+ for(size_t i=0;i<g->count;++i) {
+  if(cancelled(q)) goto done;
+  source_item* item=&g->items[i];
+  item->report=xrtValueArrayGet(files,i);
+  const char* path=string(get(item->report,"path"));
+  if(!absolute(path) || !(item->path=xidePathResolveLexical(NULL,path)) || !xidePathLexicalEqual(item->path,path)) {
+   error="源码报告必须使用绝对路径。";
+   goto done;
+  }
+  sources[i]=xidePathLexicalKey(item->path);
+  if(!sources[i]) goto done;
+  ++preparedSources;
+  if(!xidePathNativeKeyCompare(entryKey,sources[i])) *entry=i;
+  item->overlay=-1;
+  for(size_t j=0;j<q->snapshotCount;++j) {
+   if(!xidePathNativeKeyCompare(overlays[j],sources[i])) {item->overlay=(int)j;break;}
+  }
+ }
+ /* Sort only the keys so captured native inputs still pair with their
+    source-report items by index. Never reopen a duplicate disk path. */
+ qsort(sources,g->count,sizeof(*sources),resolutionKeyOrder);
+ for(size_t i=1;i<g->count;++i) {
+  if(cancelled(q)) goto done;
+  if(!xidePathNativeKeyCompare(sources[i-1],sources[i])) {
+   error="源码报告含重复路径。";
+   goto done;
+  }
+ }
+ valid=1;
+done:
+ free(entryKey);
+ for(size_t i=0;i<preparedOverlays;++i) free(overlays[i]);
+ for(size_t i=0;i<preparedSources;++i) free(sources[i]);
+ return cancelled(q) ? 0 : valid ? 1 : fail(e,error);
+}
 #ifdef XLS_COMPILER_XRT
 static int capturedInputs(const source_graph* g,xls_inputs* inputs)
 {
@@ -569,7 +621,7 @@ static xls_text* overlayOwner(const xide_language_check* q,size_t index)
 static int loadGraph(xide_language_check* q,const xvalue* raw,source_graph* g,xide_model_error* e)
 {
  const xvalue* report=get(raw,"sourceReport"),*files=get(report,"files"); int64 schema=0; bool complete=false;
- if(!integer(get(report,"schema"),&schema,1,2) || !formatted(get(report,"scope"),"loaded-sources-and-manifests") || !xrtValueGetBool(get(report,"complete"),&complete) || !complete || !formatted(get(report,"error"),"") || !formatted(get(report,"errorFile"),"") || !files || xrtValueType(files)!=XVALUE_ARRAY || !xrtValueCount(files) || xrtValueCount(files)>512) return fail(e,"源码快照报告缺失、不完整或无法验证。");
+ if(!integer(get(report,"schema"),&schema,1,2) || !formatted(get(report,"scope"),"loaded-sources-and-manifests") || !xrtValueGetBool(get(report,"complete"),&complete) || !complete || !formatted(get(report,"error"),"") || !formatted(get(report,"errorFile"),"") || !files || xrtValueType(files)!=XVALUE_ARRAY || !xrtValueCount(files) || xrtValueCount(files)>GRAPH_FILES) return fail(e,"源码快照报告缺失、不完整或无法验证。");
 #ifdef XLS_COMPILER_XRT
  xls_inputs captured={0};
  const xvalue* diagnostics=get(raw,"diagnostics");
@@ -580,19 +632,22 @@ static int loadGraph(xide_language_check* q,const xvalue* raw,source_graph* g,xi
  }
 #endif
  g->items=calloc(xrtValueCount(files),sizeof(*g->items)); if(!g->items) return 0;
+ g->count=xrtValueCount(files);
+ size_t entryIndex;
+ if(!prepareGraphPaths(q,files,g,&entryIndex,e)) return 0;
  int entry=0;
- for(size_t i=0;i<xrtValueCount(files);++i) {
-  const xvalue* item=xrtValueArrayGet(files,i); const char *path=string(get(item,"path")),*origin=string(get(item,"origin")); int64 size=0,rawSize=0,kind=0;
-  if(cancelled(q) || !path || !origin || !integer(get(item,"kind"),&kind,1,3) || !integer(get(item,"textSize"),&size,0,FILE_LIMIT) || !integer(get(item,"rawSize"),&rawSize,0,FILE_LIMIT) || (size_t)size>GRAPH_LIMIT-g->bytes) return fail(e,"源码报告字段或总容量无效。");
+ for(size_t i=0;i<g->count;++i) {
+  source_item* sourceItem=&g->items[i];
+  const xvalue* item=sourceItem->report; const char* origin=string(get(item,"origin")); int64 size=0,rawSize=0,kind=0;
+  if(cancelled(q) || !origin || !integer(get(item,"kind"),&kind,1,3) || !integer(get(item,"textSize"),&size,0,FILE_LIMIT) || !integer(get(item,"rawSize"),&rawSize,0,FILE_LIMIT) || (size_t)size>GRAPH_LIMIT-g->bytes) return fail(e,"源码报告字段或总容量无效。");
   if(!strcmp(origin,"disk") && xideReceiptMetadataSchema(get(item,"metadata"))!=schema) return fail(e,"Disk metadata does not match its source report schema.");
-  char* resolved=xidePathResolveLexical(NULL,path); if(!resolved || !xidePathLexicalEqual(resolved,path) || !absolute(path)) { free(resolved); return fail(e,"源码报告必须使用绝对路径。"); }
-  for(size_t j=0;j<g->count;++j) if(xidePathLexicalEqual(resolved,g->items[j].path)) { free(resolved); return fail(e,"源码报告含重复路径。"); }
-  int overlay=overlayIndex(q,resolved),borrowed=0; char* text=NULL; const char* original=NULL;
+  int overlay=sourceItem->overlay,borrowed=0; char* text=NULL; const char* original=NULL;
   int needsNormalized=1;
 #ifdef XLS_COMPILER_XRT
   if(g->checked || g->completed || g->signature) {
    xls_input_source source={0};
-   if(capturedSource(g,i,path,origin,item,size,rawSize,kind,&source)) {
+   const char* path=string(get(item,"path"));
+   if(path && capturedSource(g,i,path,origin,item,size,rawSize,kind,&source)) {
     const char* submitted=overlay>=0 ? q->snapshots[overlay].text : NULL; size_t submittedSize=submitted ? strlen(submitted) : 0;
     size_t bom=submittedSize>=3 && !memcmp(submitted,"\xef\xbb\xbf",3) ? 3 : 0;
     int matches=overlay>=0 ? !strcmp(origin,"overlay") && (kind&1) && source.rawSize==source.size &&
@@ -613,10 +668,10 @@ static int loadGraph(xide_language_check* q,const xvalue* raw,source_graph* g,xi
    /* CLI reads the UTF-8 snapshot file after removing its BOM. The report
       hashes that actual compiler input; LSP positions retain the open BOM. */
    if(overlay>=0 && (kind&1) && size==(int64)(submittedSize-bom) && rawSize==size && overlayHash(submitted+bom,(size_t)size,get(item,"textSha256"),get(item,"rawSha256"))) { text=normalized(submitted,submittedSize); if(text) { char* owned=malloc((size_t)size+1); if(owned) memcpy(owned,submitted+bom,(size_t)size+1); original=owned; } }
-  } else if(!strcmp(origin,"disk") && overlay<0) { char* owned=NULL; text=diskText(q,resolved,item,&owned,e); original=owned; }
-  if((needsNormalized && !text) || !original) { free(text); if(!borrowed) free((char*)original); free(resolved); if(!e->code) fail(e,"源码报告与提交的文档覆盖不一致。"); return 0; }
-  g->items[g->count++]=(source_item){resolved,text,original,item,overlay,borrowed}; g->bytes+=(size_t)size;
-  if(xidePathLexicalEqual(resolved,q->path) && (overlay>=0 || q->nativeBridge
+  } else if(!strcmp(origin,"disk") && overlay<0) { char* owned=NULL; text=diskText(q,sourceItem->path,item,&owned,e); original=owned; }
+  if((needsNormalized && !text) || !original) { free(text); if(!borrowed) free((char*)original); if(!e->code) fail(e,"源码报告与提交的文档覆盖不一致。"); return 0; }
+  sourceItem->text=text; sourceItem->original=original; sourceItem->borrowed=borrowed; g->bytes+=(size_t)size;
+  if(i==entryIndex && (overlay>=0 || q->nativeBridge
 #ifdef XLS_COMPILER_XRT
     || q->configuredEntry
 #endif

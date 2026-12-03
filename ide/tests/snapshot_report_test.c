@@ -2,11 +2,20 @@
 /* Exercise the actual untrusted source-report boundary in both XRT owners.
    The test owns this implementation; omit language_snapshot.o when linking. */
 #include "app_xrt.h"
+#include "platform/path.h"
 static unsigned fixtureHashes;
+static unsigned fixturePathKeys;
 static bool snapshotHash(const void* data,size_t size,void* digest)
 { ++fixtureHashes; return xrtSha256(data,size,digest); }
+static xide_path_key* snapshotPathKey(const char* path)
+{ ++fixturePathKeys; return xidePathLexicalKey(path); }
 #define xrtSha256 snapshotHash
+#ifdef _WIN32
+#undef xidePathLexicalKey
+#endif
+#define xidePathLexicalKey snapshotPathKey
 #include "../src/services/language_snapshot.c"
+#undef xidePathLexicalKey
 #undef xrtSha256
 
 static unsigned fixtureChecks;
@@ -111,7 +120,9 @@ static int fixtureCaptured(int cursor)
    for(size_t i=0;i<graph.count;++i) {
     xls_input_source source;CHECK(cursor ? xlsSemanticCompletionSource(completed,i,&source) : xlsSemanticCheckSource(checked,i,&source));
     CHECK(graph.items[i].borrowed && graph.items[i].original==source.text && !plain.items[i].borrowed);
-    CHECK(!strcmp(graph.items[i].text,plain.items[i].text) && !strcmp(graph.items[i].original,plain.items[i].original));
+    if(cursor && graph.items[i].overlay>=0) CHECK(!graph.items[i].text);
+    else CHECK(graph.items[i].text && !strcmp(graph.items[i].text,plain.items[i].text));
+    CHECK(!strcmp(graph.items[i].original,plain.items[i].original));
    }
    CHECK(validateGraph(&q,&graph,&error) && (cursor ? xlsSemanticCompletionValidate(completed) : xlsSemanticCheckValidate(checked)));
   }
@@ -155,23 +166,67 @@ static int fixtureCaptured(int cursor)
  free(q.packagePath);xrtValueRelease(valid);xrtFree(directory);xrtFree(path);xrtFree(dep);return 1;
 }
 #endif
+static int fixtureCancelled(void* user)
+{ return *(const int*)user; }
+static int fixtureGraphPaths(void)
+{
+ char* directory=xrtPathAbs("snapshot-path-report");
+ xvalue* files=xrtValueArray();
+ CHECK(directory && files);
+ for(size_t i=0;i<GRAPH_FILES;++i) {
+  char* path=xrtFormat("%s/模块-%03zu.xl",directory,GRAPH_FILES-1-i);
+  xvalue* row=xrtValueObject();
+  CHECK(path && row && put(row,"path",xrtValueString(sv(path))) && xrtValueArrayAppend(files,row));
+  xrtValueRelease(row);xrtFree(path);
+ }
+ char* entryPath=xrtFormat("%s/模块-000.xl",directory);
+ const char* otherPath=string(get(xrtValueArrayGet(files,1),"path"));
+ xide_language_snapshot overlays[]={{entryPath,"",1},{otherPath,"",1}};
+ int cancel=0;
+ xide_language_check q={.path=entryPath,.snapshots=overlays,.snapshotCount=2,.externalCancel=fixtureCancelled,.externalUser=&cancel};
+ xide_model_error error={0};
+ size_t entry=0;
+ char* alias=xrtFormat("%s/./模块-000.xl",directory);
+ CHECK(entryPath && otherPath && alias);
+ for(int mode=0;mode<4;++mode) {
+  source_graph graph={.items=calloc(GRAPH_FILES,sizeof(source_item)),.count=GRAPH_FILES};
+  CHECK(graph.items);
+  xvalue* first=xrtValueArrayGet(files,0);
+  if(mode==1) CHECK(put(first,"path",xrtValueString(sv(alias))));
+  if(mode==2) CHECK(put(first,"path",xrtValueString(sv("relative.xl"))));
+  if(mode==3) cancel=1;
+  memset(&error,0,sizeof(error));fixturePathKeys=0;
+  CHECK(prepareGraphPaths(&q,files,&graph,&entry,&error)==(mode==0));
+  if(!mode) {
+   CHECK(entry==GRAPH_FILES-1 && graph.items[1].overlay==1 && graph.items[entry].overlay==0 && graph.items[0].overlay==-1);
+   CHECK(fixturePathKeys==GRAPH_FILES+q.snapshotCount+1);
+   for(size_t i=0;i<GRAPH_FILES;++i) CHECK(graph.items[i].report==xrtValueArrayGet(files,i));
+  }
+  if(mode==1) CHECK(strstr(error.message,"重复路径"));
+  if(mode==2) CHECK(strstr(error.message,"绝对路径"));
+  if(mode==3) CHECK(!fixturePathKeys && !error.code);
+  clearGraph(&graph);
+ }
+ xrtFree(alias);xrtFree(entryPath);xrtFree(directory);xrtValueRelease(files);return 1;
+}
 static int fixtureWideResolution(void)
 {
  xvalue* raw=fixtureReport("D:/entry.xl","");CHECK(raw);
  xvalue* report=get(raw,"resolutionReport"),*probes=get(report,"probes");
- xide_language_check q={0};xide_model_error e={0};CHECK(xideLanguageCheckPackagePath(&q.packagePath,&e));
+ int cancel=0;
+ xide_language_check q={.externalCancel=fixtureCancelled,.externalUser=&cancel};xide_model_error e={0};CHECK(xideLanguageCheckPackagePath(&q.packagePath,&e));
  char* directory=xrtPathAbs("snapshot-wide-missing");CHECK(directory && !xrtFileExists(directory));
  for(size_t i=0;i<4096;++i){char path[1024];snprintf(path,sizeof(path),"%s/candidate-%05zu.xl",directory,i);xvalue* probe=xrtValueObject();CHECK(probe && put(probe,"path",xrtValueString(sv(path))) && put(probe,"exists",xrtValueBool(false)) && xrtValueArrayAppend(probes,probe));xrtValueRelease(probe);}
  CHECK(resolution(&q,report,&e));
  xvalue* last=xrtValueArrayGet(probes,4095);CHECK(put(last,"exists",xrtValueBool(true)) && !resolution(&q,report,&e) && put(last,"exists",xrtValueBool(false)));
  const char* first=string(get(xrtValueArrayGet(probes,0),"path"));CHECK(first && put(last,"path",xrtValueString(sv(first))) && !resolution(&q,report,&e));
- q.cancel=1;CHECK(!resolution(&q,report,&e));q.cancel=0;
+ cancel=1;CHECK(!resolution(&q,report,&e));cancel=0;
  CHECK(put(last,"path",xrtValueString(sv("relative.xl"))) && !resolution(&q,report,&e));
  free(q.packagePath);xrtFree(directory);xrtValueRelease(raw);return 1;
 }
 int main(void)
 {
- if(!fixtureWideResolution() || !fixtureSource("","") || !fixtureSource("func main(...) as int\n return 0\nend\n","func main(...) as int\n return 0\nend\n") ||
+ if(!fixtureGraphPaths() || !fixtureWideResolution() || !fixtureSource("","") || !fixtureSource("func main(...) as int\n return 0\nend\n","func main(...) as int\n return 0\nend\n") ||
     !fixtureSource("\xef\xbb\xbf// 中文😀\r\nfunc main(...) as int\r return 0\r\nend\n","\xef\xbb\xbf// 中文😀\nfunc main(...) as int\n return 0\nend\n")) return 1;
  xstrbuf large;xrtStrBufInit(&large);
  while(large.Size<1024u*1024u) if(!xrtStrBufAppend(&large,sv("// 中文😀 unchanged source bytes\n"))) return 1;
