@@ -1,0 +1,14 @@
+// Each result is consumed immediately as a scalar length.
+println(string.split("a,,b", ",").length)
+println(string.splitLines("first\r\nsecond\n").length)
+println(string.fields("  a  b\tc ").length)
+
+assert string.split("", "").length == 1
+assert string.split(sep=",", size=3, text="a,b,c").length == 2
+bool rejected = false
+try
+    string.split("你好", "好", 1).length
+catch ValueError failure
+    rejected = failure.domain == "xrt.unicode"
+end
+assert rejected

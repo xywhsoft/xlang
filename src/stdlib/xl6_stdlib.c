@@ -574,6 +574,25 @@ static const char* xl6StdlibReceiverRootName(const XL6_AstNode* node)
     return node != NULL && node->kind == XL6_AST_NAME ? node->text : NULL;
 }
 
+static const XL6_StdlibFunc* xl6StdlibTextPieceCount(const XL6_AstNode* node,
+    const XL6_StdlibNameScope* scope)
+{
+    if (node->kind != XL6_AST_MEMBER || node->childCount != 1 ||
+        !xl6StdlibTextEquals(node->text, "length") ||
+        (node->source && node->source->completionQuery)) return NULL;
+    const XL6_AstNode* call = node->children[0];
+    if (!call || call->kind != XL6_AST_CALL || call->childCount != 2) return NULL;
+    const XL6_AstNode* member = call->children[0];
+    if (!member || member->kind != XL6_AST_MEMBER || member->childCount != 1) return NULL;
+    const XL6_AstNode* owner = member->children[0];
+    if (!owner || owner->kind != XL6_AST_NAME || !xl6StdlibTextEquals(owner->text, "string") ||
+        xl6StdlibScopeContains(scope, owner->text)) return NULL;
+    const char* name = xl6StdlibTextEquals(member->text, "split") ? "stringSplitCount" :
+        xl6StdlibTextEquals(member->text, "splitLines") ? "stringLinesCount" :
+        xl6StdlibTextEquals(member->text, "fields") ? "stringFieldsCount" : NULL;
+    return name ? xl6StdlibFindFunc("__xl_runtime", name, NULL) : NULL;
+}
+
 static int xl6StdlibRewriteRefsScoped(
     XL6_AstNode* node,
     int* used,
@@ -682,6 +701,27 @@ static int xl6StdlibRewriteRefsScoped(
 
     if ( node == NULL ) {
         return 1;
+    }
+
+    const XL6_StdlibFunc* count = xl6StdlibTextPieceCount(node, scope);
+    if (count) {
+        /* The array result is observed only as its length. Keep the original
+         * argument nodes for name binding, defaults and evaluation order. */
+        XL6_AstNode* call = node->children[0];
+        xl6StdlibRewriteMemberToName(call->children[0], count->internalName);
+        if (!call->children[0]->text) return 0;
+        xl6StdlibMarkFuncUsed(used, count->ns, count->name);
+        xrtFree(node->children);
+        xrtFree(node->text);
+        node->kind = XL6_AST_CALL;
+        node->flags = call->flags;
+        node->text = NULL;
+        node->children = call->children;
+        node->childCount = call->childCount;
+        node->childCapacity = call->childCapacity;
+        call->children = NULL;
+        call->childCount = 0;
+        xl6AstFree(call);
     }
 
     if ( node->kind == XL6_AST_MODULE || node->kind == XL6_AST_BLOCK ) {

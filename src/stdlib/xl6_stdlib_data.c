@@ -1696,6 +1696,12 @@ static const char xl6StdStringReplaceBody[] =
 
 static const char xl6StdStringSplitBody[] =
     "extern \"xl6TextSplitV2\" func __xl_std_string_split(string text, string sep, int size = -1, int sepSize = -1) as array<string>\n";
+static const char xl6StdStringSplitCountBody[] =
+    "extern \"xl6TextSplitCountV1\" @no_raise @c_text_view(0) @c_text_view(1) @c_output(4,0) func __xl_std_string_split_count(string text, string sep, int size = -1, int sepSize = -1) as int\n";
+static const char xl6StdStringLinesCountBody[] =
+    "extern \"xl6TextLinesCountV1\" @no_raise @c_text_view(0) @c_output(2,0) func __xl_std_string_lines_count(string text, int size = -1) as int\n";
+static const char xl6StdStringFieldsCountBody[] =
+    "extern \"xl6TextFieldsCountV1\" @no_raise @c_text_view(0) @c_output(2,0) func __xl_std_string_fields_count(string text, int size = -1) as int\n";
 
 static const char xl6StdStringSliceBody[] =
     "extern \"xl6TextSliceV1\" func __xl_std_string_slice(string text, int start, int count = -1, int size = -1) as string\n";
@@ -4595,6 +4601,9 @@ const XL6_StdlibFunc xl6StdlibFuncs[] = {
     {"crypto", "p384PublicToSpki", "__xl_std_crypto_p384PublicToSpki", NULL, NULL, 0, "bytes", xl6StdKeyP384PublicToSpki},
     {"crypto", "p384PublicToSpkiPem", "__xl_std_crypto_p384PublicToSpkiPem", NULL, NULL, 0, "string", xl6StdKeyP384PublicToSpkiPem},
     {"__xl_runtime", "pathJoinTwo", "__xl_std_path_join_two", "xl6_xrt_fs_path_join", xl6StdPathJoinTwoParams, 2, "string", NULL},
+    {"__xl_runtime", "stringSplitCount", "__xl_std_string_split_count", NULL, NULL, 0, "int", xl6StdStringSplitCountBody},
+    {"__xl_runtime", "stringLinesCount", "__xl_std_string_lines_count", NULL, NULL, 0, "int", xl6StdStringLinesCountBody},
+    {"__xl_runtime", "stringFieldsCount", "__xl_std_string_fields_count", NULL, NULL, 0, "int", xl6StdStringFieldsCountBody},
 };
 
 const XL6_StdlibForeignContract xl6StdlibForeignContracts[] = {

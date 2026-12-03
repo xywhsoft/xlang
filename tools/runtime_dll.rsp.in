@@ -1025,6 +1025,7 @@ src\runtime\xl6_dict_import_chain.c
     src\runtime\xl6_text_glob.c
     src\runtime\xl6_text_distance.c
     src\runtime\xl6_text_split.c
+    src\runtime\xl6_text_piece_count.c
     src\runtime\xl6_text_join.c
     src\runtime\xl6_text_iterator.c
     src\runtime\xl6_number_format.c

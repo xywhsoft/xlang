@@ -621,6 +621,9 @@ XL6_TEXT_API bool xl6TextApproxV1(xstrview left, xstrview right, double toleranc
 /* Arrays use the current xvalue carrier; every element is exactly STRING.
  * Split outputs own each item; join borrows input elements only for the call. */
 XL6_TEXT_API xvalue* xl6TextSplitV2(uint64_t ownerIdentity, uint64_t elementIdentity, xstrview text, xstrview separator, int64_t size, int64_t separatorSize);
+XL6_TEXT_API int xl6TextSplitCountV1(xstrview text, xstrview separator, int64_t size, int64_t separatorSize, int64_t* output);
+XL6_TEXT_API int xl6TextLinesCountV1(xstrview text, int64_t size, int64_t* output);
+XL6_TEXT_API int xl6TextFieldsCountV1(xstrview text, int64_t size, int64_t* output);
 XL6_TEXT_API xvalue* xl6TextLinesV2(uint64_t ownerIdentity, uint64_t elementIdentity, xstrview text, int64_t size);
 XL6_TEXT_API xvalue* xl6TextFieldsV2(uint64_t ownerIdentity, uint64_t elementIdentity, xstrview text, int64_t size);
 XL6_TEXT_API xstrview xl6TextJoinV1(const xvalue* values, xstrview separator, int64_t separatorSize, int64_t itemSize);

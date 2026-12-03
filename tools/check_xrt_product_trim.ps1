@@ -110,6 +110,13 @@ $cases = @(
         ExpectedOutput = "int`nstring`nnull`n"
     },
     @{
+        Name = "text_piece_count"
+        Source = "test\cases\stdlib_text_piece_count_trim.xl"
+        Required = @("XRT_MODULE_STRING_SPLIT", "XRT_MODULE_UNICODE_TEXT")
+        Forbidden = @("XRT_MODULE_VALUE", "XRUNTIME_MODULE_TYPED_")
+        ExpectedOutput = "3`n2`n3`n"
+    },
+    @{
         Name = "json_valid"
         Source = "test\cases\stdlib_json_valid_trim.xl"
         Required = @("XRT_MODULE_JSON_SCAN")
