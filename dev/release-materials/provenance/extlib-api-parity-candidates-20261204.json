@@ -1,0 +1,268 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "status": "candidate",
+  "scope": "First implementation tranche of the active 15-extension parity task",
+  "baseline": {
+    "path": "dev/release-materials/provenance/extlib-api-parity-baseline-20261204.json",
+    "sha256": "21f316cc96fe20b28dfb55652565b2ecf6b8a26a7ba5f41cd1267313241f5c4e"
+  },
+  "sourceRevisions": {
+    "webview": "ac41b5d5e",
+    "jieba": "c9258f4e0"
+  },
+  "linuxQualificationEnvironment": "The candidate suites passed on the delivered CLI in release/linux_x64, and independently with a byte-identical CLI and runtime copy on the Linux filesystem. The isolated copy provided a diagnostic baseline after initial shared-volume I/O timeouts.",
+  "packages": {
+    "webview": {
+      "version": "2.1.0",
+      "win_x64": {
+        "package": "webview",
+        "platform": "win_x64",
+        "backend_version": "MSYS2 webview 0.12.0-3; WebView2",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl.exe": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d",
+          "xl.dll": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341",
+          "xlc.dll": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+        },
+        "manifest_sha256": "aac2460c09fbcf47671cf259af0cce09e0e791597d5eff54c3d4f251b3b596bc",
+        "native_sha256": {
+          "libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd",
+          "libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+          "libwebview-0.12.dll": "a13223bb4aa6019c26bba4c15f5883c3d08fd0cb9f5b3953c6a408c98cbb34fc",
+          "libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca",
+          "xlang_webview.dll": "7ce6e3d0c12c13f328e23912a39bebd51ec40c7a89d3965d04a4dc57dd98e4c6"
+        },
+        "resource_sha256": {},
+        "source_sha256": {
+          "src/webview.xl": "a819fe71714af3e9641fe4232908b84af2eed031c7da61fab2cd8a8710f84913",
+          "examples/window.xl": "4deeae36dc4b33b0b257362050c471776ffcdeb06a0ea5cd6df64a82ffb95dcd",
+          "test/integration.xl": "d987422eea8034942fcc3c0d20e8243a88963189ca610622130a071f052a7c12"
+        },
+        "results": [
+          {
+            "case": "examples/window.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ]
+      },
+      "linux_x64": {
+        "package": "webview",
+        "platform": "linux_x64",
+        "backend_version": "webview 0.12.0 with GTK size status fix; GTK 3 / WebKitGTK 4.1",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+          "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+          "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+        },
+        "manifest_sha256": "10e6fef9e7da6742835ca2fdba611ebc68b2ab4a77ba8da754c29a3e582d681a",
+        "native_sha256": {
+          "libwebview.so": "03157e9f5762c287e6eeda4306e7b8ad5997288d89547f92e26616a6bffdfbd9",
+          "libxlang_webview.so": "88f951a2e8ab2e369350cea655586b0b64c196368698283e47ff17b69523e883"
+        },
+        "resource_sha256": {},
+        "source_sha256": {
+          "src/webview.xl": "a819fe71714af3e9641fe4232908b84af2eed031c7da61fab2cd8a8710f84913",
+          "examples/window.xl": "4deeae36dc4b33b0b257362050c471776ffcdeb06a0ea5cd6df64a82ffb95dcd",
+          "test/integration.xl": "d987422eea8034942fcc3c0d20e8243a88963189ca610622130a071f052a7c12"
+        },
+        "results": [
+          {
+            "case": "examples/window.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ]
+      },
+      "windows_2_0_consumer": "Standalone example rebuilt against the delivered 2.0 package, then run with the 2.1 native libraries.",
+      "runtimeCFunctionMappings": 17,
+      "nativeEmbeddingTest": {
+        "win_x64": true,
+        "linux_x64": true
+      },
+      "xlangDependencies": [],
+      "linux_2_0_consumer": "Standalone 2.0 example rebuilt with the matched CLI, then run with the 2.1 native libraries."
+    },
+    "jieba": {
+      "version": "2.1.0",
+      "win_x64": {
+        "package": "jieba",
+        "platform": "win_x64",
+        "backend_version": "CppJieba 5.6.7; limonp 1.0.2",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl.exe": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d",
+          "xl.dll": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341",
+          "xlc.dll": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+        },
+        "manifest_sha256": "eeb003f1884240994bb1270ff80e647d4d513ea0eca718a50afe305ee126dabf",
+        "native_sha256": {
+          "xlang_jieba.dll": "25621d474b70e61bb861f57bc6296bc9a9b65482a7b6080082787934f8347600"
+        },
+        "resource_sha256": {
+          "resources/hmm_model.utf8": "f17790586ac86dd048c8adffed052c4bd2b28ed0682972c1275e59040c0589a7",
+          "resources/idf.utf8": "dbd1e03d72b2263cc8d84a4304ed77677eed9e7deaf43a1a5133bbba9733b535",
+          "resources/jieba.dict.utf8": "6f7d4350e8861ef4139b2e3a6fad05430c19ae71f4b8378190edecac8aae2e6a",
+          "resources/stop_words.utf8": "b788b8a939d2e2fe079abd579ea98f12f9fb84370bfd0dddd81bb9381f7ab42c",
+          "resources/user.dict.utf8": "24e5caba06a8a0bf707b00ff6e1c78afa4d878517dc2cf8b7a88707b980512d3"
+        },
+        "source_sha256": {
+          "src/jieba.xl": "4c43ed889d1de0be9551c0c20b7f8acd95c8ef596ccf8221a7bdc534b8e81bc8",
+          "examples/cut.xl": "b16a643fda64ac65db85693e47dd9e358c945759c1bd1aa0b24d5a678f93c89a",
+          "test/integration.xl": "e4f06140c49d860087adb7f0c0683e42711dbd6c726be9657dc822c4519d3557"
+        },
+        "results": [
+          {
+            "case": "examples/cut.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ]
+      },
+      "linux_x64": {
+        "package": "jieba",
+        "platform": "linux_x64",
+        "backend_version": "CppJieba 5.6.7; limonp 1.0.2",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+          "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+          "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+        },
+        "manifest_sha256": "ab580907e8f7e53cda2dfd4a3c10100d73b136c6784e3da1977bc5a4cf75e6b8",
+        "native_sha256": {
+          "libxlang_jieba.so": "a00814fcd0f2a483f475306bc0ec128c88b615d9088a2de07fcf9b191aec5d06"
+        },
+        "resource_sha256": {
+          "resources/hmm_model.utf8": "f17790586ac86dd048c8adffed052c4bd2b28ed0682972c1275e59040c0589a7",
+          "resources/idf.utf8": "dbd1e03d72b2263cc8d84a4304ed77677eed9e7deaf43a1a5133bbba9733b535",
+          "resources/jieba.dict.utf8": "6f7d4350e8861ef4139b2e3a6fad05430c19ae71f4b8378190edecac8aae2e6a",
+          "resources/stop_words.utf8": "b788b8a939d2e2fe079abd579ea98f12f9fb84370bfd0dddd81bb9381f7ab42c",
+          "resources/user.dict.utf8": "24e5caba06a8a0bf707b00ff6e1c78afa4d878517dc2cf8b7a88707b980512d3"
+        },
+        "source_sha256": {
+          "src/jieba.xl": "4c43ed889d1de0be9551c0c20b7f8acd95c8ef596ccf8221a7bdc534b8e81bc8",
+          "examples/cut.xl": "b16a643fda64ac65db85693e47dd9e358c945759c1bd1aa0b24d5a678f93c89a",
+          "test/integration.xl": "e4f06140c49d860087adb7f0c0683e42711dbd6c726be9657dc822c4519d3557"
+        },
+        "results": [
+          {
+            "case": "examples/cut.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ]
+      },
+      "windows_2_0_consumer": "Standalone example rebuilt against the delivered 2.0 package, then run with the 2.1 native libraries.",
+      "scope": "Added HMM-only and length-constrained modes, rune offsets, POS tagging, TF-IDF keywords and user-dictionary find, insertion, deletion and file loading.",
+      "linux_2_0_consumer": "Standalone 2.0 example rebuilt with the matched CLI, then run with the 2.1 native libraries."
+    }
+  },
+  "additionalLinuxHeaderInventories": {
+    "freetype": {
+      "headers": {
+        "freetype/freetype.h": "28519f6bdbda31718a5ac2715ca0d3765b5594cad6ef20d0a817d780d6a4ae79",
+        "freetype/ftglyph.h": "894ca8aa225b5f71938026867b9a3f0d5442c3cd2c5f089413d7b5e82a269a47",
+        "freetype/ftoutln.h": "ff6ca00e3bbc3ba7cd0bc03adf316e6697bd02f36abf2ad68706d8e9f877bcab"
+      },
+      "declarationsByKind": {
+        "FieldDecl": 117,
+        "EnumDecl": 6,
+        "RecordDecl": 31,
+        "EnumConstantDecl": 46,
+        "FunctionDecl": 70,
+        "TypedefDecl": 38
+      }
+    },
+    "glad": {
+      "headers": {
+        "glad/gl.h": "1d86ad494aed65385ca2acc84e32c1ee904bef543f78b386a598f3021ed917db"
+      },
+      "declarationsByKind": {
+        "FieldDecl": 357,
+        "RecordDecl": 4,
+        "FunctionDecl": 2,
+        "TypedefDecl": 390
+      }
+    },
+    "imgui": {
+      "headers": {
+        "dcimgui.h": "4195a487b7a89fecc500ac6f5a947d1ae14d4e232768ddec12eb25774c214483"
+      },
+      "declarationsByKind": {
+        "EnumDecl": 43,
+        "FieldDecl": 528,
+        "RecordDecl": 136,
+        "EnumConstantDecl": 718,
+        "FunctionDecl": 744,
+        "TypedefDecl": 172
+      }
+    },
+    "pdf": {
+      "headers": {
+        "pdfio-content.h": "fc7b8bd0fefb99be0d058cc4607301136b89233122139f0e4a2d05a4c5540d8e",
+        "pdfio.h": "8faea3206b1f8e0e4e59a540f789ee58a5507273a79964e105702b3a9f038751"
+      },
+      "declarationsByKind": {
+        "FieldDecl": 4,
+        "EnumDecl": 8,
+        "RecordDecl": 6,
+        "EnumConstantDecl": 55,
+        "FunctionDecl": 195,
+        "TypedefDecl": 19
+      }
+    },
+    "sciter-legacy": {
+      "headers": {
+        "sciter-x-api.h": "0002a6bec4aaa74bff1923a9457686e8ca147094e17da3d3150af2dc64a82052"
+      },
+      "declarationsByKind": {
+        "FieldDecl": 184,
+        "CXXRecordDecl": 3,
+        "FunctionDecl": 160,
+        "TypedefDecl": 2
+      }
+    },
+    "sciter-standard": {
+      "headers": {
+        "sciter-x-api.h": "e28cf304b2ec4020b343866c0f9ac4d3339c3d5ddb02c319cfcef1d6dccb2e11"
+      },
+      "declarationsByKind": {
+        "FieldDecl": 190,
+        "CXXRecordDecl": 3,
+        "FunctionDecl": 168,
+        "TypedefDecl": 3
+      }
+    }
+  }
+}
