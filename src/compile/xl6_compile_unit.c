@@ -1209,6 +1209,20 @@ static int xl6ArtifactInstructionReachable(const XL6_IrModule* module, size_t in
     return 0;
 }
 
+static int xl6ArtifactStorageReachable(const XL6_IrModule* module, const XL6_IrStorage* storage)
+{
+    if (storage->kind == XL6_IR_STORAGE_GLOBAL || storage->kind == XL6_IR_STORAGE_EXTERN_GLOBAL)
+        return 1;
+    int matched = 0;
+    for (size_t i = 0; i < module->functionCount; ++i) {
+        const XL6_IrFunction* function = &module->functions[i];
+        if (function->declaration != storage->owner) continue;
+        if (function->reachability != XL6_IR_REACHABILITY_UNREACHABLE) return 1;
+        matched = 1;
+    }
+    return !matched;
+}
+
 int xl6ArtifactOwnershipPlanBuild(const XL6_ArtifactRuntimePlan* base,XL6_ArtifactOwnershipPlan* output)
 {
     if(!output)return 0;
@@ -1318,8 +1332,10 @@ int xl6ArtifactRuntimePlanBuildWithOptions(const XL6_IrModule* module, XL6_Artif
     if (module->classLayoutCount) REQUIRE(R(CODE_FINALIZER));
     if (module->exportCount) REQUIRE(R(FOREIGN_ERROR));
     for (size_t i=0;i<module->storageCount;++i) {
-        xl6ArtifactTypeRequire(&work,module->storages[i].type);
-        xl6ArtifactTypeRequire(&work,module->storages[i].cellType);
+        const XL6_IrStorage* storage = &module->storages[i];
+        if (!xl6ArtifactStorageReachable(module, storage)) continue;
+        xl6ArtifactTypeRequire(&work,storage->type);
+        xl6ArtifactTypeRequire(&work,storage->cellType);
     }
     for (size_t i=0;i<module->instructionCount;++i) {
         const XL6_IrInstruction* instruction=&module->instructions[i];

@@ -800,6 +800,7 @@ int xl6IrCgenVisitResidentSymbols(const XL6_IrModule* module, XL6_DiagList* diag
     if ((needs.needsCOwnedPrintRuntime & (1u << XL6_IR_PRINT_VALUE)) &&
         !visitor(context,"xl6ValueTextNativeV1")) return 0;
     for (size_t i=0;i<module->instructionCount;++i) {
+        if (!xl6IrCgenInstructionIsReachable(module,i)) continue;
         const XL6_IrInstruction* instruction=&module->instructions[i];
         if (xl6IrCgenInstructionIsReachable(module,i) && instruction->displayGraphProviders &&
             !xl6IrCgenVisitValueGraphProviders(instruction->displayGraphProviders,0,visitor,context)) return 0;

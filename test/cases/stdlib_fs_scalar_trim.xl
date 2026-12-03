@@ -1,3 +1,7 @@
+func unusedJoin() as string
+    return path.join("one", "two", "three")
+end
+
 string source = path.join(second = "stdlib_fs_scalar_trim.xl", first = "test/cases")
 assert path.join("", source) == source
 assert file.exists(source)
