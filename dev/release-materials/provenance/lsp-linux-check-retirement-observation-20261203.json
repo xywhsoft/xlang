@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "status": "previous-timeouts-not-reproduced",
+  "platform": "linux_x64",
+  "scope": "Read-only diagnostics at the first busy reply in an instrumented editor-soak run.",
+  "previousFailure": {
+    "path": "D:/GIT/x-lang/dev/release-materials/provenance/lsp-linux-block-diff-soak-20261203.json",
+    "sha256": "3ca1d12486340f7cce4768c1bcdec0f6b2cd80a6e3c2b7de72d1249275d3c590",
+    "bytes": 3429
+  },
+  "candidateSha256": "aee1328b13b76238b7c266630a9690ffb91c86adb880e042e724f6c765593608",
+  "instrumentedProgramSha256": "292410ed4bc28550afc37a10ef09863d394b747a0ac496b2c88b2f7aa952d655",
+  "instrumentedBuild": {
+    "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0214-check-retirement-v2/build-result.json",
+    "sha256": "6b763fa3b2780359b6daa01e8b27efdb2d1e88d92a3dff39cb8e72df7ad9c784",
+    "bytes": 6017
+  },
+  "instrumentedRunner": {
+    "path": "F:/CodexTestData/xlang-lsp-0214-check-retirement-20261203/observe-soak-v2.py",
+    "sha256": "27f9c9604a17252eef566be7b7fa51846ce80d54fae773984f084bc79712bccb",
+    "bytes": 2870
+  },
+  "soak": {
+    "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0214-check-retirement-v2/soak/result.json",
+    "sha256": "513ae0e8b0b680d838d713001cf2ce4041de026a4ba5dc3b17db09a8a62a88d5",
+    "bytes": 229720
+  },
+  "samples": {
+    "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0214-check-retirement-v2/busy-samples.jsonl",
+    "sha256": "a2e68bf3195a554f1790aa1b0535d4e05a2974666ce61db57e81228d71fb303b",
+    "bytes": 47386
+  },
+  "soakEpochs": 24,
+  "sourceLines": 15894,
+  "sampleCounts": {
+    "total": 65,
+    "staleAutomaticCheckRunning": 47,
+    "otherRootAutomaticCheckRunning": 14,
+    "sourceCheckAlreadyRetired": 4,
+    "withActivePublishedGuard": 0,
+    "persistingAtTwoSeconds": 0
+  }
+}
