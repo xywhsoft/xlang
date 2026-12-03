@@ -38,6 +38,10 @@ Sciter qualification engines. C++ compilation uses `--cxx`.
   translation units using `--source`.
 - For Jieba, supply the CppJieba and limonp include roots and both notices.
   Add all five dictionary and model resources from the CppJieba tag.
+  Run `python tools/prepare_jieba_sdk.py --output /path/to/cppjieba` to verify the
+  source archive and apply the two pinned patches. They correct runtime
+  dictionary loading, isolated TextRank results and the empty stop-word
+  file error path.
 - For PDFio, configure and build the shared library on Linux. On MinGW
   Windows build the PDFio `pdfio-*.c` units and `ttf.c` with the upstream
   export file `pdfio1.def` and zlib. Compile the `pdfio-*.c` units with

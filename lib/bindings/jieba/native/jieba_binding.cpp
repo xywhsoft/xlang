@@ -3,6 +3,7 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
+#include "../include/jieba_binding_abi.h"
 
 // CppJieba's file parsing uses fatal checks. Convert failures to a C API
 // error while keeping the upstream headers and algorithm intact.
@@ -13,6 +14,7 @@ struct DictionaryError : std::runtime_error {
 #undef XCHECK
 #define XCHECK(condition) if (!(condition)) throw DictionaryError()
 #include <cppjieba/Jieba.hpp>
+#include <cppjieba/TextRankExtractor.hpp>
 #undef XCHECK
 
 #ifdef XL_SERVICE_BUILD_DLL
@@ -54,6 +56,16 @@ XL_EXPORT cppjieba::Jieba *xl_jieba_open(const char *directory)
         return new cppjieba::Jieba(prefix + "jieba.dict.utf8", prefix + "hmm_model.utf8",
                                   prefix + "user.dict.utf8", prefix + "idf.utf8",
                                   prefix + "stop_words.utf8");
+    } catch (...) {
+        return nullptr;
+    }
+}
+
+XL_EXPORT cppjieba::Jieba *xl_jieba_open_files(const char *dictionary, const char *model,
+                                             const char *user_dict, const char *idf, const char *stop_words)
+{
+    try {
+        return new cppjieba::Jieba(dictionary, model, user_dict, idf, stop_words);
     } catch (...) {
         return nullptr;
     }
@@ -162,5 +174,70 @@ XL_EXPORT int xl_jieba_load_user_dict(cppjieba::Jieba *jieba, const char *path)
     return change_dictionary([&] {
         jieba->LoadUserDict(path);
         return 1;
+    });
+}
+
+XL_EXPORT int xl_jieba_load_words(void *handle, const char *const *words, int count)
+{
+    auto *jieba = static_cast<cppjieba::Jieba *>(handle);
+    return change_dictionary([&] {
+        std::vector<std::string> entries;
+        entries.reserve(static_cast<size_t>(count));
+        for (int i = 0; i < count; ++i) entries.emplace_back(words[i]);
+        jieba->LoadUserDict(entries);
+        return 1;
+    });
+}
+
+XL_EXPORT int xl_jieba_reset_separators(cppjieba::Jieba *jieba, const char *symbols)
+{
+    return change_dictionary([&] {
+        cppjieba::RuneStrArray runes;
+        if (*symbols && !cppjieba::DecodeUTF8RunesInString(symbols, runes)) return 0;
+        std::unordered_set<cppjieba::Rune> unique;
+        for (const auto &character : runes)
+            if (!unique.insert(character.rune).second) return 0;
+        jieba->ResetSeparators(symbols);
+        return 1;
+    });
+}
+
+XL_EXPORT double xl_jieba_start_prob(const cppjieba::Jieba *jieba, int state)
+{
+    return jieba->GetHMMModel()->startProb[state];
+}
+
+XL_EXPORT double xl_jieba_trans_prob(const cppjieba::Jieba *jieba, int from, int to)
+{
+    return jieba->GetHMMModel()->transProb[from][to];
+}
+
+XL_EXPORT double xl_jieba_emit_prob(const cppjieba::Jieba *jieba, int state, uint32_t scalar, double fallback)
+{
+    const auto *model = jieba->GetHMMModel();
+    return model->GetEmitProb(model->emitProbVec[state], scalar, fallback);
+}
+
+XL_EXPORT cppjieba::TextRankExtractor *xl_jieba_text_rank_open(const char *dictionary, const char *model,
+                                                             const char *stop_words, const char *user_dict)
+{
+    try {
+        return new cppjieba::TextRankExtractor(dictionary, model, stop_words, user_dict);
+    } catch (...) {
+        return nullptr;
+    }
+}
+
+XL_EXPORT void xl_jieba_text_rank_close(cppjieba::TextRankExtractor *ranker) { delete ranker; }
+
+XL_EXPORT Keywords *xl_jieba_text_rank_extract(const cppjieba::TextRankExtractor *ranker, const char *text,
+                                              size_t limit, size_t span, size_t rounds)
+{
+    return read_result<Keywords>([&](Keywords &result) {
+        std::vector<cppjieba::TextRankExtractor::Word> words;
+        ranker->Extract(text, words, limit, span, rounds);
+        result.reserve(words.size());
+        for (auto &word : words)
+            result.push_back({std::move(word.word), std::move(word.offsets), word.weight});
     });
 }

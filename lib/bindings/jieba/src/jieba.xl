@@ -1,4 +1,5 @@
 extern "xl_jieba_open" @no_raise func _open(string path) as point
+extern "xl_jieba_open_files" @no_raise func _openFiles(string dictionary, string model, string user, string idf, string stopWords) as point
 extern "xl_jieba_close" @no_raise func _close(point handle)
 extern "xl_jieba_cut_precise" @no_raise func _cut(point handle, string text, c_int hmm) as point
 extern "xl_jieba_cut_all" @no_raise func _cutAll(point handle, string text) as point
@@ -30,6 +31,19 @@ extern "xl_jieba_find" @no_raise func _find(point handle, string word) as c_int
 extern "xl_jieba_insert" @no_raise func _insert(point handle, string word, c_int frequency, string tag) as c_int
 extern "xl_jieba_delete" @no_raise func _delete(point handle, string word, string tag) as c_int
 extern "xl_jieba_load_user_dict" @no_raise func _loadUserDict(point handle, string path) as c_int
+extern "xl_jieba_load_words" @header("jieba_binding_abi.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const char* const*","c_string") func _loadWords(point handle, array<string> words, int count=-1) as c_int
+extern "xl_jieba_reset_separators" @no_raise func _resetSeparators(point handle, string separators) as c_int
+extern "xl_jieba_start_prob" @no_raise func _startProb(point handle, c_int state) as c_double
+extern "xl_jieba_trans_prob" @no_raise func _transProb(point handle, c_int from, c_int to) as c_double
+extern "xl_jieba_emit_prob" @no_raise func _emitProb(point handle, c_int state, c_uint scalar, c_double fallback) as c_double
+extern "xl_jieba_text_rank_open" @no_raise func _rankOpen(string dictionary, string model, string stopWords, string user) as point
+extern "xl_jieba_text_rank_close" @no_raise func _rankClose(point handle)
+extern "xl_jieba_text_rank_extract" @no_raise func _rankExtract(point handle, string text, c_size limit, c_size span, c_size rounds) as point
+
+export const int HMM_BEGIN = 0
+export const int HMM_END = 1
+export const int HMM_MIDDLE = 2
+export const int HMM_SINGLE = 3
 
 func checkedText(string text) as string
     if string.indexOf(text, "\0", false, string.byteLen(text), 1) >= 0 then
@@ -41,6 +55,41 @@ end
 func checkedDictionary(c_int status) as bool
     if status < 0 then throw RuntimeError "Jieba dictionary operation failed" end
     return status != 0
+end
+
+func checkedState(int state) as c_int
+    if state < HMM_BEGIN or state > HMM_SINGLE then throw ValueError "Invalid Jieba HMM state" end
+    return c_int(state)
+end
+
+func checkedPath(string path) as string
+    if path == "" then throw ValueError "Jieba dictionary path is empty" end
+    return checkedText(path)
+end
+
+export class DictionaryFiles
+    string dictionary
+    string model
+    string user
+    string idf
+    string stopWords
+
+    create(string directory)
+        string path = checkedPath(directory)
+        self.dictionary = path + "/jieba.dict.utf8"
+        self.model = path + "/hmm_model.utf8"
+        self.user = path + "/user.dict.utf8"
+        self.idf = path + "/idf.utf8"
+        self.stopWords = path + "/stop_words.utf8"
+    end
+
+    create(string dictionary, string model, string user, string idf, string stopWords)
+        self.dictionary = checkedPath(dictionary)
+        self.model = checkedPath(model)
+        self.user = checkedPath(user)
+        self.idf = checkedPath(idf)
+        self.stopWords = checkedPath(stopWords)
+    end
 end
 
 export class Token
@@ -80,6 +129,27 @@ func readWords(point words) as array<Token>
     end
 end
 
+func readKeywords(point items) as array<Keyword>
+    if items == null then throw RuntimeError "Jieba keyword extraction failed" end
+    try
+        array<Keyword> result = []
+        for i in range(int(_keywordsCount(items)))
+            c_size index = c_size(i)
+            Keyword word = Keyword()
+            word.text = _keyword(items, index)
+            word.weight = _keywordWeight(items, index)
+            word.byteOffsets = []
+            for occurrence in range(int(_keywordCount(items, index)))
+                word.byteOffsets.push(int(_keywordOffset(items, index, c_size(occurrence))))
+            end
+            result.push(word)
+        end
+        return result
+    finally
+        _freeKeywords(items)
+    end
+end
+
 export class Segmenter
     private point handle
 
@@ -88,6 +158,12 @@ export class Segmenter
             throw ValueError "Invalid Jieba dictionary directory"
         end
         self.handle = _open(checkedText(directory))
+        if self.handle == null then throw RuntimeError "Unable to initialize the Jieba dictionaries" end
+    end
+
+    create(DictionaryFiles files)
+        self.handle = _openFiles(checkedPath(files.dictionary), checkedPath(files.model),
+                                 checkedPath(files.user), checkedPath(files.idf), checkedPath(files.stopWords))
         if self.handle == null then throw RuntimeError "Unable to initialize the Jieba dictionaries" end
     end
 
@@ -156,25 +232,7 @@ export class Segmenter
 
     func extractKeywords(string text, int limit=20) as array<Keyword>
         if limit < 0 then throw ValueError "Invalid Jieba keyword limit" end
-        point items = _extract(self.checked(), checkedText(text), c_size(limit))
-        if items == null then throw RuntimeError "Jieba keyword extraction failed" end
-        try
-            array<Keyword> result = []
-            for i in range(int(_keywordsCount(items)))
-                c_size index = c_size(i)
-                Keyword word = Keyword()
-                word.text = _keyword(items, index)
-                word.weight = _keywordWeight(items, index)
-                word.byteOffsets = []
-                for occurrence in range(int(_keywordCount(items, index)))
-                    word.byteOffsets.push(int(_keywordOffset(items, index, c_size(occurrence))))
-                end
-                result.push(word)
-            end
-            return result
-        finally
-            _freeKeywords(items)
-        end
+        return readKeywords(_extract(self.checked(), checkedText(text), c_size(limit)))
     end
 
     func find(string word) as bool
@@ -193,5 +251,59 @@ export class Segmenter
     func loadUserDictionary(string path)
         if path == "" then throw ValueError "Jieba user dictionary path is empty" end
         checkedDictionary(_loadUserDict(self.checked(), checkedText(path)))
+    end
+
+    func loadUserWords(array<string> words)
+        for word in words
+            checkedText(word)
+        end
+        checkedDictionary(_loadWords(self.checked(), words))
+    end
+
+    func resetSeparators(string separators)
+        if not checkedDictionary(_resetSeparators(self.checked(), checkedText(separators))) then
+            throw ValueError "Invalid or repeated Jieba separator"
+        end
+    end
+
+    func startProbability(int state) as c_double
+        return _startProb(self.checked(), checkedState(state))
+    end
+
+    func transitionProbability(int from, int to) as c_double
+        return _transProb(self.checked(), checkedState(from), checkedState(to))
+    end
+
+    func emissionProbability(int state, int scalar, c_double fallback) as c_double
+        if scalar < 0 or scalar > 1114111 or (scalar >= 55296 and scalar <= 57343) then
+            throw ValueError "Invalid Unicode scalar value"
+        end
+        return _emitProb(self.checked(), checkedState(state), c_uint(scalar), fallback)
+    end
+end
+
+export class TextRank
+    private point handle
+
+    create(DictionaryFiles files)
+        self.handle = _rankOpen(checkedPath(files.dictionary), checkedPath(files.model),
+                                checkedPath(files.stopWords), checkedPath(files.user))
+        if self.handle == null then throw RuntimeError "Unable to initialize Jieba TextRank" end
+    end
+
+    destroy()
+        _rankClose(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _rankClose(old)
+    end
+
+    func extract(string text, int limit=20, int span=5, int rounds=10) as array<Keyword>
+        if self.handle == null then throw RuntimeError "Jieba TextRank is closed" end
+        if limit < 0 or span < 1 or rounds < 0 then throw ValueError "Invalid Jieba TextRank parameters" end
+        return readKeywords(_rankExtract(self.handle, checkedText(text), c_size(limit), c_size(span), c_size(rounds)))
     end
 end

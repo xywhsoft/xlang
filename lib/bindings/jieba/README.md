@@ -15,5 +15,14 @@ occurrence. Use `find`, `insertUserWord`, `deleteUserWord`, and
 `loadUserDictionary` for a segmenter's dictionary. Tokens, tags and keywords
 remain usable after the segmenter closes.
 
+Pass `DictionaryFiles` to choose each resource separately. `loadUserWords`
+loads in-memory dictionary lines using the same format as dictionary files.
+`resetSeparators` updates segmentation boundaries. The HMM probability
+methods expose the model's log weights for the four published states.
+`TextRank` is an independently owned keyword extractor with configurable
+co-occurrence span and iteration count.
+
 Set `XLANG_JIEBA_DICT` to the staged resource directory to run
-`examples/cut.xl` and `test/integration.xl`.
+`examples/cut.xl` and `test/integration.xl`. The integration fixture also
+uses `XLANG_JIEBA_USER_DICT_FIXTURE` to load `test/extra-user-dict.utf8`
+after constructing the dictionary.

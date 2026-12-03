@@ -47,6 +47,40 @@ func main(...) as int
         missing = true
     end
     assert missing
+    string extra = env.get("XLANG_JIEBA_USER_DICT_FIXTURE") ?? ""
+    assert extra != ""
+    assert not segmenter.find(custom)
+    segmenter.loadUserDictionary(extra)
+    assert segmenter.find(custom) and segmenter.lookupTag(custom) == "custom"
+    segmenter.loadUserWords(["霁光研究站 9000 lab", "奇岩台 entity"])
+    assert segmenter.cut("霁光研究站", false)[0].text == "霁光研究站"
+    assert segmenter.lookupTag("奇岩台") == "entity"
+    assert segmenter.insertUserWord("甲|乙", 5000)
+    segmenter.resetSeparators("|")
+    assert segmenter.cut("甲|乙", false).length == 3
+    bool repeatedSeparator = false
+    try
+        segmenter.resetSeparators("||")
+    catch ValueError error
+        repeatedSeparator = true
+    end
+    assert repeatedSeparator and segmenter.cut("甲|乙", false).length == 3
+    assert segmenter.startProbability(jieba.HMM_BEGIN) < 0
+    assert segmenter.transitionProbability(jieba.HMM_BEGIN, jieba.HMM_MIDDLE) < 0
+    assert segmenter.emissionProbability(jieba.HMM_BEGIN, 1114111, -999) == -999
+
+    jieba.DictionaryFiles files = jieba.DictionaryFiles(directory)
+    jieba.Segmenter configured = jieba.Segmenter(files)
+    assert not configured.find(custom)
+    configured.close()
+    jieba.TextRank ranker = jieba.TextRank(files)
+    array<jieba.Keyword> solitary = ranker.extract("南京市", 1)
+    assert solitary.length == 1 and solitary[0].text == "南京市"
+    assert solitary[0].byteOffsets.length == 1 and solitary[0].byteOffsets[0] == 0
+    array<jieba.Keyword> ranking = ranker.extract("南京市 长江大桥 南京市", 2, 4, 7)
+    assert ranking.length == 2 and ranking[0].weight > 0
+    ranker.close()
+    assert solitary[0].text == "南京市"
     segmenter.close()
     segmenter.close()
     assert precise[1].text == "长江大桥"

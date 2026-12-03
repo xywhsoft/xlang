@@ -83,8 +83,11 @@ def main():
     runtime = ('xl.dll', 'xlc.dll') if windows else ('libxl.so', 'libxlc.so')
     engine = [cli, *(cli.with_name(name) for name in runtime)]
     cases = CASES[args.name]
+    jieba_fixture = package / 'test' / 'extra-user-dict.utf8'
+    test_fixtures = [jieba_fixture] if args.name == 'jieba' and jieba_fixture.is_file() else []
     files = [*engine, manifest, *sorted(native.iterdir()), *sorted((package / 'src').glob('*.xl')),
              *sorted(file for file in (package / 'resources').glob('**/*') if file.is_file()),
+             *test_fixtures,
              *(package / case for case in cases)]
     hashes = {file: sha256(file) for file in files}
     environ = os.environ.copy()
@@ -99,6 +102,8 @@ def main():
         environ['XLANG_FONT_FIXTURE'] = str(package / 'resources' / 'font_fixture.ttf')
     if args.name == 'jieba':
         environ['XLANG_JIEBA_DICT'] = str(package / 'resources')
+        if test_fixtures:
+            environ['XLANG_JIEBA_USER_DICT_FIXTURE'] = str(jieba_fixture)
     if args.name == 'sciter':
         environ['XLANG_SCITER_ENGINES'] = str(package / 'resources')
     results = []
@@ -148,6 +153,7 @@ def main():
               'native_sha256': {file.name: hashes[file] for file in sorted(native.iterdir())},
               'resource_sha256': {file.relative_to(package).as_posix(): hashes[file] for file in files
                                   if file.is_relative_to(package / 'resources')},
+              'fixture_sha256': {file.relative_to(package).as_posix(): hashes[file] for file in test_fixtures},
               'source_sha256': {file.relative_to(package).as_posix(): hashes[file] for file in files
                                 if file.is_relative_to(package) and file.suffix == '.xl'},
               'results': results}
