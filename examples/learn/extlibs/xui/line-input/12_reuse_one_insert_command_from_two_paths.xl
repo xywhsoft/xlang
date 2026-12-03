@@ -1,0 +1,34 @@
+// 让快捷键和显式调用走同一条插入命令
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/line-input/12_reuse_one_insert_command_from_two_paths.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 2、起点♥♥。
+// 练习 把显式派发的命令编号改成 9，只保留快捷键插入的一颗心。
+
+import xui
+from "./fixture.xl" import InputLesson
+
+InputLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto input = ui.inputNative()
+    InputLesson.place(root, input)
+    assert input.setText("起点") == xui.XUI_OK
+    ui.setFocusWidget(input)
+    c_int insertCommand = 1
+    c_uint control = c_uint(xui.XUI_MOD_CTRL)
+    int inserts = 0
+    input.setEventHandler(xui.XUI_EVENT_COMMAND, func(xui.Widget sender, xui.CallbackConstEvent event) as c_int
+        if event.iCommand != insertCommand then return c_int(0) end
+        // 命令直接修改输入值，Ctrl 仍按着时也能追加字符。
+        auto text = input.getText() ?? ""
+        c_int status = input.setText(text + "♥")
+        if status != xui.XUI_OK then return status end
+        inserts += 1
+        return xui.XUI_EVENT_DISPATCH_STOP
+    end)
+    ui.hotKeyRegisterCommand(input, xui.XUI_KEY_F2, control, insertCommand, "insert-heart")
+    ui.inputKeyDownEx(xui.XUI_KEY_F2, control)
+    assert ui.dispatchPendingEvents() == xui.XUI_OK
+    ui.dispatchCommand(input, insertCommand, "insert-heart")
+    assert ui.dispatchPendingEvents() == xui.XUI_OK
+    println(inserts)
+    println(input.getText() ?? "")
+end)

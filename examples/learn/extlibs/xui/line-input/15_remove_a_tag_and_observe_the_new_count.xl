@@ -1,0 +1,22 @@
+// 删除标签并从回调接收新数量
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/line-input/15_remove_a_tag_and_observe_the_new_count.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 2、乙、丙。
+// 练习 改为删除下标 2 的标签，留下的标签是 甲、乙。
+
+import xui
+from "./fixture.xl" import InputLesson
+
+InputLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto tags = ui.tagInputNative()
+    tags.setTags(["甲", "乙", "丙"])
+    int changedCount = -1
+    tags.setChange(func(xui.Widget sender, c_int count)
+        changedCount = int(count)
+    end)
+    assert tags.removeTag(0) == xui.XUI_OK
+    println(changedCount)
+    for index in range(int(tags.getTagCount()))
+        println(tags.getTag(c_int(index)) ?? "")
+    end
+end)

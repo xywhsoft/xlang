@@ -1,0 +1,18 @@
+// 初始化标签列表并读回顺序
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/line-input/13_initialize_and_read_named_tags.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 3、语言、原生、UTF-8。
+// 练习 从初始列表里删去 原生，先输出数量 2，再输出余下的两项。
+
+import xui
+from "./fixture.xl" import InputLesson
+
+InputLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto tags = ui.tagInputNative()
+    tags.setTags(["语言", "原生", "UTF-8"])
+    int count = int(tags.getTagCount())
+    println(count)
+    for index in range(count)
+        println(tags.getTag(c_int(index)) ?? "")
+    end
+end)

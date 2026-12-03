@@ -1,0 +1,18 @@
+// 在输入框两端分别添加装饰
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/line-input/02_add_leading_and_trailing_decorations.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 1 1、true。
+// 练习 把清空装饰也移到前端，输出 2 0 和 false。
+
+import xui
+from "./fixture.xl" import InputLesson
+
+InputLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto input = ui.inputNative()
+    c_int leading = xui.XUI_INPUT_DECORATION_SIDE_LEADING
+    c_int trailing = xui.XUI_INPUT_DECORATION_SIDE_TRAILING
+    input.decorationAdd(leading, xui.XUI_INPUT_DECORATION_TEXT, "搜索", 44)
+    input.decorationAdd(trailing, xui.XUI_INPUT_DECORATION_CLEAR)
+    println(int(input.decorationGetCount(leading)), int(input.decorationGetCount(trailing)))
+    println(input.decorationGetAt(trailing, 0) != null)
+end)

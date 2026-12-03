@@ -1,0 +1,17 @@
+// 分开设置输入提示和正文
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/line-input/01_give_an_empty_input_a_hint.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 先输入城市、true、杭州。
+// 练习 把提示改为 先输入区县，只有第一行变化。
+
+import xui
+from "./fixture.xl" import InputLesson
+
+InputLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto input = ui.inputNative()
+    assert input.setPlaceholder("先输入城市") == xui.XUI_OK
+    println(input.getPlaceholder() ?? "")
+    println((input.getText() ?? "") == "")
+    assert input.setText("杭州") == xui.XUI_OK
+    println(input.getText() ?? "")
+end)

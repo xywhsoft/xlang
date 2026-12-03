@@ -1,0 +1,78 @@
+{
+  "schema": "xlang-curriculum-acceptance-summary-1",
+  "originalSchema": 1,
+  "curriculum": "examples/learn",
+  "date": "2026-12-03",
+  "batch": 119,
+  "previousReceipt": "dev/release-materials/provenance/example-curriculum-batch-118-20261203.json",
+  "externalPublishPerformed": false,
+  "qualifiedLessonsRetainedFromPreviousReceipt": {
+    "win_x64": 1522,
+    "linux_x64": 1087
+  },
+  "newLessonsRetested": {
+    "win_x64": 15,
+    "linux_x64": 15
+  },
+  "newWindowsLessons": [],
+  "newPortableLessons": [
+    "extlibs/xui/line-input/01_give_an_empty_input_a_hint.xl",
+    "extlibs/xui/line-input/02_add_leading_and_trailing_decorations.xl",
+    "extlibs/xui/line-input/03_replace_a_decoration_description.xl",
+    "extlibs/xui/line-input/04_remove_one_decoration_by_handle.xl",
+    "extlibs/xui/line-input/05_show_a_decoration_when_text_is_present.xl",
+    "extlibs/xui/line-input/06_clear_text_by_clicking_a_decoration.xl",
+    "extlibs/xui/line-input/07_let_a_decoration_retain_its_texture.xl",
+    "extlibs/xui/line-input/08_paint_into_a_decoration_rectangle.xl",
+    "extlibs/xui/line-input/09_deliver_text_to_the_focused_input.xl",
+    "extlibs/xui/line-input/10_bind_the_modifier_and_key_to_a_callback.xl",
+    "extlibs/xui/line-input/11_unregister_a_shortcut.xl",
+    "extlibs/xui/line-input/12_reuse_one_insert_command_from_two_paths.xl",
+    "extlibs/xui/line-input/13_initialize_and_read_named_tags.xl",
+    "extlibs/xui/line-input/14_turn_a_tag_draft_into_a_committed_tag.xl",
+    "extlibs/xui/line-input/15_remove_a_tag_and_observe_the_new_count.xl"
+  ],
+  "newLinuxLessons": [],
+  "linuxRegressionLessons": [],
+  "runnerSourceSha256": "10fe8d5f61c0d8cbe2c45b47d241e865b73b94ca3014577b33c8d61970baec39",
+  "inventorySourceSha256": "93c7db6313929a9fdd48b4c90df998006932a8935e54950db61942d7f7dfa137",
+  "exerciseResults": {
+    "win_x64": {
+      "exercises": 15,
+      "check": {
+        "passed": 15,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 15,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 15,
+        "failed": 0
+      }
+    },
+    "linux_x64": {
+      "exercises": 15,
+      "check": {
+        "passed": 15,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 15,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 15,
+        "failed": 0
+      }
+    }
+  },
+  "originalReport": {
+    "path": "dev/release-materials/provenance/example-curriculum-batch-119-20261203.json",
+    "gitBlob": "f12eb119eb4a47cd417f7883202badb30add3c2d",
+    "bytes": 1472154,
+    "sha256": "6bdc41db787b0a155344ca4fa2fc3523a72f11efca9d08f12f5bcded66e53797",
+    "materialsIndex": "dev/release-materials/curriculum-acceptance-materials-index.json"
+  }
+}

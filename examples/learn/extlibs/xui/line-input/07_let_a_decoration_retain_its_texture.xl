@@ -1,0 +1,30 @@
+// 关闭调用方引用后读回装饰纹理
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/line-input/07_let_a_decoration_retain_its_texture.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）和桌面图形后端，绘制一帧后退出。
+// 预期逐行输出 12 8、16。
+// 练习 把纹理尺寸改为 10 × 6，第一行变为 10 6，装饰宽仍是 16。
+
+import xui
+from "./fixture.xl" import InputLesson
+from xui import Surface
+import xge
+from "./graphics_fixture.xl" import InputFrame
+
+InputFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto input = ui.inputNative()
+    auto surface = proxy.createSurfaceRGBA(12, 8, flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+    auto decoration = input.decorationAdd(xui.XUI_INPUT_DECORATION_SIDE_LEADING,
+        xui.XUI_INPUT_DECORATION_TEXTURE, width=16, surface=surface)
+    surface.close()
+    auto kind, visibility, width, padding, icon, caption, retained, src, color, hover, active, disabled = decoration.describe()
+    assert retained != null
+    auto texture = retained as Surface
+    try
+        auto dimensions = proxy.surfaceDesc(texture)
+        println(int(dimensions.iWidth), int(dimensions.iHeight))
+        println(int(width))
+    finally
+        // describe 返回的表面引用属于调用方。
+        texture.close()
+    end
+end)

@@ -1,0 +1,34 @@
+// 用装饰的实际位置触发清空
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/line-input/06_clear_text_by_clicking_a_decoration.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true、1。
+// 练习 把清空装饰换成文字装饰，回调仍触发一次，正文仍有内容。
+
+import xui
+from "./fixture.xl" import InputLesson
+
+InputLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto input = ui.inputNative()
+    InputLesson.place(root, input)
+    assert input.setText("港口") == xui.XUI_OK
+    ui.setFocusWidget(input)
+    int clicks = 0
+    auto action = input.decorationAdd(xui.XUI_INPUT_DECORATION_SIDE_TRAILING,
+        xui.XUI_INPUT_DECORATION_CLEAR, "标记", 26,
+        click=func(xui.CallbackWidget sender, xui.CallbackInputDecoration decoration)
+            clicks += 1
+        end)
+    assert ui.update(0) == xui.XUI_OK
+    auto bounds = action.getBounds()
+    auto world = input.getWorldRect()
+    c_int x = c_int(world.fX + bounds.fX + bounds.fW / 2)
+    c_int y = c_int(world.fY + bounds.fY + bounds.fH / 2)
+    c_int left = xui.XUI_POINTER_BUTTON_LEFT
+    assert ui.inputPointerMove(x, y, 0) == xui.XUI_OK, "pointer move"
+    assert ui.inputPointerDown(x, y, left, c_uint(left)) == xui.XUI_OK, "pointer down"
+    assert ui.dispatchPendingEvents() == xui.XUI_OK, "dispatch pointer down"
+    assert ui.inputPointerUp(x, y, left, 0) == xui.XUI_OK, "pointer up"
+    assert ui.dispatchPendingEvents() == xui.XUI_OK, "dispatch pointer up"
+    println((input.getText() ?? "") == "")
+    println(clicks)
+end)

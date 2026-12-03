@@ -1,0 +1,23 @@
+import xge
+import xui
+from "./fixture.xl" import InputBody, InputLesson
+
+export class InputFrame
+    static func run(InputBody body)
+        xge.init(240, 120, "XUI input decoration")
+        try
+            xge.run(func() as c_int
+                assert xge.begin() == xge.XGE_OK
+                try
+                    InputLesson.run(body)
+                finally
+                    assert xge.nativeEnd() == xge.XGE_OK
+                end
+                return c_int(1)
+            end)
+        finally
+            xge.setFrameCallback(null)
+            xge.unit()
+        end
+    end
+end

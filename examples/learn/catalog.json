@@ -8631,6 +8631,220 @@
         "graphics": "desktop"
       },
       {
+        "path": "extlibs/xui/line-input/01_give_an_empty_input_a_hint.xl",
+        "title": "分开设置输入提示和正文",
+        "stdout": "先输入城市\ntrue\n杭州\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/line-input/02_add_leading_and_trailing_decorations.xl",
+        "title": "在输入框两端分别添加装饰",
+        "stdout": "1 1\ntrue\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/line-input/03_replace_a_decoration_description.xl",
+        "title": "修改已登记装饰的文字和宽度",
+        "stdout": "筛选\n36\ntrue\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/line-input/04_remove_one_decoration_by_handle.xl",
+        "title": "从同一端移除指定的一项装饰",
+        "stdout": "1\n说明\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/line-input/05_show_a_decoration_when_text_is_present.xl",
+        "title": "按正文是否为空决定装饰的布局",
+        "stdout": "0\n30\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/line-input/06_clear_text_by_clicking_a_decoration.xl",
+        "title": "用装饰的实际位置触发清空",
+        "stdout": "true\n1\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/line-input/07_let_a_decoration_retain_its_texture.xl",
+        "title": "关闭调用方引用后读回装饰纹理",
+        "stdout": "12 8\n16\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/xui/line-input/08_paint_into_a_decoration_rectangle.xl",
+        "title": "在装饰的回调中绘制色块并读回像素",
+        "stdout": "18\n279e67ff\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "desktop"
+      },
+      {
+        "path": "extlibs/xui/line-input/09_deliver_text_to_the_focused_input.xl",
+        "title": "把 Unicode 字符送给获得焦点的输入框",
+        "stdout": "true\n甲\n乙♥\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/line-input/10_bind_the_modifier_and_key_to_a_callback.xl",
+        "title": "用 Ctrl 和 F2 组合触发回调",
+        "stdout": "1\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/line-input/11_unregister_a_shortcut.xl",
+        "title": "撤销输入框的快捷键绑定",
+        "stdout": "1\n1\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/line-input/12_reuse_one_insert_command_from_two_paths.xl",
+        "title": "让快捷键和显式调用走同一条插入命令",
+        "stdout": "2\n起点♥♥\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/line-input/13_initialize_and_read_named_tags.xl",
+        "title": "初始化标签列表并读回顺序",
+        "stdout": "3\n语言\n原生\nUTF-8\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/line-input/14_turn_a_tag_draft_into_a_committed_tag.xl",
+        "title": "把输入草稿提交成标签",
+        "stdout": "1\n港口\n2\n港口\ntrue\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
+        "path": "extlibs/xui/line-input/15_remove_a_tag_and_observe_the_new_count.xl",
+        "title": "删除标签并从回调接收新数量",
+        "stdout": "2\n乙\n丙\n",
+        "stderr": "",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ]
+      },
+      {
         "path": "extlibs/xui/edit-search/01_wrap_multiline_text.xl",
         "title": "设置多行文本的自动换行",
         "stdout": "true\n标题\n续行\n",

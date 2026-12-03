@@ -1,0 +1,30 @@
+// 撤销输入框的快捷键绑定
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/line-input/11_unregister_a_shortcut.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 1、1。
+// 练习 保留快捷键绑定，第二次按下时计数增加到 2。
+
+import xui
+from "./fixture.xl" import InputLesson
+
+InputLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto input = ui.inputNative()
+    InputLesson.place(root, input)
+    ui.setFocusWidget(input)
+    c_int key = xui.XUI_KEY_F2
+    c_uint control = c_uint(xui.XUI_MOD_CTRL)
+    int calls = 0
+    ui.hotKeyRegister(input, key, control, func(xui.Widget sender, xui.CallbackConstEvent event) as c_int
+        calls += 1
+        return xui.XUI_EVENT_DISPATCH_STOP
+    end)
+    ui.inputKeyDownEx(key, control)
+    ui.inputKeyUpEx(key, control)
+    assert ui.dispatchPendingEvents() == xui.XUI_OK
+    println(calls)
+    bool unbind = true
+    if unbind then ui.hotKeyUnregister(input, key, control) end
+    ui.inputKeyDownEx(key, control)
+    assert ui.dispatchPendingEvents() == xui.XUI_OK
+    println(calls)
+end)

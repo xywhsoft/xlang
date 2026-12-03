@@ -53,6 +53,13 @@
 | `textedit.xl` | [设置自动换行](../edit-search/01_wrap_multiline_text.xl)、[按字节选择一个汉字](../edit-search/02_select_a_utf8_byte_range.xl) | 在图册窗口里输入多行内容，观察换行和选区。 |
 | `shared_find.xl` | [列出两份文档的结果](../edit-search/14_locate_matches_across_editors.xl)、[编辑后刷新查找](../edit-search/16_refresh_results_after_an_edit.xl) | 此图册脚本可在无窗口环境里运行，展示两份文档的匹配位置和失效过程。 |
 
+## 单行输入与标签
+
+| 图册脚本 | 逐课入口 | 原版重点 |
+| --- | --- | --- |
+| `input.xl` | [在两端添加装饰](../line-input/02_add_leading_and_trailing_decorations.xl)、[点击尾端清空按钮](../line-input/06_clear_text_by_clicking_a_decoration.xl) | 在图册窗口里编辑文本，再点清空按钮。 |
+| `taginput.xl` | [把草稿提交为标签](../line-input/14_turn_a_tag_draft_into_a_committed_tag.xl)、[删除标签并接收通知](../line-input/15_remove_a_tag_and_observe_the_new_count.xl) | 在图册窗口里按回车新增标签，或点击一个标签的关闭按钮。 |
+
 ## 文档模型
 
 | 原版脚本 | 逐课入口 | 原版重点 |

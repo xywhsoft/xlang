@@ -1,0 +1,23 @@
+// 修改已登记装饰的文字和宽度
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/line-input/03_replace_a_decoration_description.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 筛选、36、true。
+// 练习 把新文字和宽度改为 关键字 和 48，前两行随之改变。
+
+import xui
+from "./fixture.xl" import InputLesson
+from xui import InputDecoration
+
+InputLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto input = ui.inputNative()
+    c_int leading = xui.XUI_INPUT_DECORATION_SIDE_LEADING
+    c_int textKind = xui.XUI_INPUT_DECORATION_TEXT
+    auto label = input.decorationAdd(leading, textKind, "搜索", 28)
+    auto registered = input.decorationGetAt(leading, 0) as InputDecoration
+    input.decorationSet(label, textKind, "筛选", 36)
+    // 先前按下标取得的视图可以读到更新后的属性。
+    auto kind, visibility, width, padding, icon, caption, surface, src, color, hover, active, disabled = registered.describe()
+    println(caption ?? "")
+    println(int(width))
+    println(kind == textKind)
+end)

@@ -1,0 +1,22 @@
+// 把 Unicode 字符送给获得焦点的输入框
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/line-input/09_deliver_text_to_the_focused_input.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true、甲、乙♥。
+// 练习 把焦点给第一个输入框，心形字符就进入第一项。
+
+import xui
+from "./fixture.xl" import InputLesson
+
+InputLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto first = ui.inputNative()
+    auto second = ui.inputNative()
+    InputLesson.place(root, first)
+    InputLesson.place(root, second, 60)
+    assert first.setText("甲") == xui.XUI_OK
+    assert second.setText("乙") == xui.XUI_OK
+    ui.setFocusWidget(second)
+    auto flags = ui.inputTextEx(0x2665)
+    println((flags & c_uint(xui.XUI_INPUT_RESULT_CONSUMED)) != 0)
+    println(first.getText() ?? "")
+    println(second.getText() ?? "")
+end)

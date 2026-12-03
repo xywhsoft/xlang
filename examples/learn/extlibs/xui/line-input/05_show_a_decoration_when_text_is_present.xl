@@ -1,0 +1,20 @@
+// 按正文是否为空决定装饰的布局
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/line-input/05_show_a_decoration_when_text_is_present.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 0、30。
+// 练习 将可见条件改为始终显示，两次读回的宽度都是 30。
+
+import xui
+from "./fixture.xl" import InputLesson
+
+InputLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto input = ui.inputNative()
+    InputLesson.place(root, input)
+    auto decoration = input.decorationAdd(xui.XUI_INPUT_DECORATION_SIDE_TRAILING,
+        xui.XUI_INPUT_DECORATION_TEXT, "字", 30, visibility=xui.XUI_INPUT_DECORATION_VISIBLE_NOT_EMPTY)
+    assert ui.update(0) == xui.XUI_OK
+    println(int(decoration.getBounds().fW))
+    assert input.setText("小船") == xui.XUI_OK
+    assert ui.update(0) == xui.XUI_OK
+    println(int(decoration.getBounds().fW))
+end)

@@ -66,6 +66,16 @@
 | `edit_search.xl` | [查找并读取编辑器的选区](edit-search/12_find_and_select_in_codeedit.xl)、[在编辑器里批量替换](edit-search/13_replace_matches_in_codeedit.xl) | 原版用同一个 CodeEdit 核对搜索数量、替换后的正文和随后的未命中状态。 |
 | `shared_find.xl` | [列出两份文档的结果](edit-search/14_locate_matches_across_editors.xl)、[激活一条搜索结果](edit-search/15_activate_a_shared_search_result.xl)、[编辑后刷新查找](edit-search/16_refresh_results_after_an_edit.xl) | 原版展示两种编辑器注册入口，并从结果取回具体编辑器后修改它。 |
 
+## 单行输入、装饰与标签
+
+| 原版脚本 | 逐课入口 | 深入练习 |
+| --- | --- | --- |
+| `input.xl` | [在两端添加装饰](line-input/02_add_leading_and_trailing_decorations.xl)、[点击尾端清空按钮](line-input/06_clear_text_by_clicking_a_decoration.xl) | 原版窗口里可以直接编辑 UTF-8 文字，再点击尾端按钮。 |
+| `input_decorations.xl` | [把纹理交给装饰](line-input/07_let_a_decoration_retain_its_texture.xl)、[在回调里绘制装饰](line-input/08_paint_into_a_decoration_rectangle.xl) | 原版同时显示文字、清空按钮、纹理和自绘色块。 |
+| `input_callbacks.xl` | [组合修饰键和按键](line-input/10_bind_the_modifier_and_key_to_a_callback.xl)、[注销一个快捷键](line-input/11_unregister_a_shortcut.xl) | 点击原版按钮或按 Ctrl+F2 可观察状态文字，它也注册了底层错误通知。 |
+| `input_events.xl` | [将文字送给焦点控件](line-input/09_deliver_text_to_the_focused_input.xl)、[复用插入命令](line-input/12_reuse_one_insert_command_from_two_paths.xl) | 原版通过按钮和快捷键执行同一个心形字符插入命令。 |
+| `taginput.xl` | [初始化并读回标签](line-input/13_initialize_and_read_named_tags.xl)、[把草稿提交为标签](line-input/14_turn_a_tag_draft_into_a_committed_tag.xl)、[删除标签并接收通知](line-input/15_remove_a_tag_and_observe_the_new_count.xl) | 原版窗口里可按回车提交草稿，或点击标签上的关闭按钮。 |
+
 ## 选择、导航与可访问性
 
 | 原版脚本 | 逐课入口 | 深入练习 |

@@ -1,0 +1,20 @@
+// 把输入草稿提交成标签
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/line-input/14_turn_a_tag_draft_into_a_committed_tag.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 1、港口、2、港口、true。
+// 练习 把草稿改为 灯塔，提交前后的两处文字相应改变。
+
+import xui
+from "./fixture.xl" import InputLesson
+
+InputLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto tags = ui.tagInputNative()
+    tags.setTags(["起点"])
+    assert tags.setText("港口") == xui.XUI_OK
+    println(int(tags.getTagCount()))
+    println(tags.getText() ?? "")
+    tags.commit()
+    println(int(tags.getTagCount()))
+    println(tags.getTag(1) ?? "")
+    println((tags.getText() ?? "") == "")
+end)
