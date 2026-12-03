@@ -420,6 +420,7 @@ src\runtime\xl6_ownership_domain_tls_server_stats.c
     src\runtime\xl6_dynamic_fields_copy.c
     src\runtime\xl6_buffer_hex.c
     src\runtime\xl6_crc32_text.c
+    src\runtime\xl6_crc32_span.c
     src\runtime\xl6_atomic_i32.c
     src\runtime\xl6_atomic_i32_domain.c
     src\runtime\xl6_atomic_u32.c
@@ -838,10 +839,13 @@ src\runtime\xl6_ownership_domain_tls_server_stats.c
     src\runtime\xl6_pem_reader.c
     src\runtime\xl6_pem_reader_domain.c
     src\runtime\xl6_codec_hex.c
+    src\runtime\xl6_codec_hex_span.c
     src\runtime\xl6_codec_hex_value.c
     src\runtime\xl6_codec_base64.c
+    src\runtime\xl6_codec_base64_span.c
     src\runtime\xl6_codec_base64_value.c
     src\runtime\xl6_codec_percent.c
+    src\runtime\xl6_codec_percent_span.c
     src\runtime\xl6_codec_percent_value.c
     src\runtime\xl6_compress_deflate_all.c
     src\runtime\xl6_compress_inflate_all.c

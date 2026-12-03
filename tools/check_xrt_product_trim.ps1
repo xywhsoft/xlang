@@ -166,6 +166,13 @@ $cases = @(
         ExpectedOutput = "encoding detect`n"
     },
     @{
+        Name = "cbytes_codecs"
+        Source = "test\cases\stdlib_cbytes_codec_trim.xl"
+        Required = @("XRT_MODULE_CODEC_HEX", "XRT_MODULE_CODEC_BASE64", "XRT_MODULE_CODEC_PERCENT", "XRT_MODULE_CRC32")
+        Forbidden = @("XRT_MODULE_VALUE", "XRT_MODULE_BUFFER", "XRUNTIME_MODULE_TYPED_")
+        ExpectedOutput = "cbytes codecs`n"
+    },
+    @{
         Name = "cbytes_interpolation"
         Source = "test\cases\stdlib_cbytes_interpolation_trim.xl"
         Required = @("XRT_MODULE_CODEC_BASE64")

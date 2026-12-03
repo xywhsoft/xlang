@@ -1,0 +1,28 @@
+extern "xrtMalloc" @no_raise func allocate(c_size size) as point
+extern "xrtFree" @no_raise func drop(point data)
+extern "memset" @no_raise func fill(point data, c_int value, c_size size) as point
+
+func check()
+    point raw = allocate(c_size(4))
+    assert raw != null
+    fill(raw, c_int(0), c_size(4))
+    cbytes data = cbytes.take(raw, 4, drop)
+    data[0] = 255
+    data[1] = 32
+    data[2] = 43
+    assert codec.hexEncode(data, 2, flags = codec.hexUpper) == "FF20"
+    assert codec.base64Encode(data) == "/yArAA=="
+    assert codec.base64Encode(data, flags = codec.base64Url + codec.base64NoPadding) == "_yArAA"
+    assert codec.percentEncode(data, safe = "+", form = true) == "%FF+%2B%00"
+    assert crc32.checksum(data) == 2977718884
+    bool caught = false
+    try
+        codec.hexEncode(data, -2)
+    catch RangeError
+        caught = true
+    end
+    assert caught
+end
+
+check()
+writeln("cbytes codecs")
