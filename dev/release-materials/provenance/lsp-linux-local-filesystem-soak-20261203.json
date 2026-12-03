@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "platform": "linux_x64",
+  "status": "diagnostic-replays-passed",
+  "releaseQualification": false,
+  "scope": "Repeat the editor soak using the same engine and test bytes stored on the WSL-local filesystem.",
+  "runtimeFixture": {
+    "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0214-check-retirement-v5/input-manifest.json",
+    "sha256": "343ce3163506fbe7883fc08856cbf7fa1279bf62d4b2973dc56d76c78e648b0c",
+    "bytes": 43791
+  },
+  "instrumented": {
+    "report": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0214-check-retirement-v5/diagnostic-replay.json",
+      "sha256": "c5071d8b4207afb72da74c63dbc9877d2ae5e85b348a6ccd0686ddb65622c563",
+      "bytes": 1369
+    },
+    "epochs": 24,
+    "lateProbeSamples": 0,
+    "exitCode": 0
+  },
+  "originalCandidate": {
+    "serverSha256": "aee1328b13b76238b7c266630a9690ffb91c86adb880e042e724f6c765593608",
+    "report": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0214-check-retirement-v5/original-candidate/diagnostic-replay.json",
+      "sha256": "714bb4b2925fba0e0388774cecf5854f54d5022a6a53e5dd7fdd3a3e4470a439",
+      "bytes": 1279
+    },
+    "epochs": 24,
+    "exitCode": 0
+  }
+}
