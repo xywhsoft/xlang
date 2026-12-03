@@ -6,6 +6,15 @@
 任务不修改主线，不把 `length` 的 `c_size` 返回类型改成有符号 `int`，也不在
 范例中强转、借助 var 或改用其他输出语法来掩盖该边界。
 
+## 2026-12-03 当前 Windows 发布物复验
+
+用实际发布 `xl.exe`（SHA-256
+`FF7E5C7D531A7A157E262B341CEA39FBED472D57722F1F4F610CCCB45345BA1D`）
+重跑无包最小例与 `release/win_x64/extlibs/cString/examples/records.xl`。
+两者均为 check 0、run/build 1，原 `[checked] … no declared string conversion ABI`
+诊断仍在。本次只复验 Windows 的 `c_size` 边界，不替代历史全部类型矩阵。
+原始输出：`F:/xlang-validation/cstring-native-interpolation-20261203/`。
+
 ## 无包最小复现
 
 ```xlang

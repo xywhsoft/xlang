@@ -5,6 +5,20 @@
 状态：blocked-upstream（M10）。普通扩展库任务不修改 XLang 主线，也不在
 JSON5 内添加转换包装、私有值读取或改成字符串中转来绕过。
 
+## 2026-12-03 当前 Windows 发布物复验
+
+实际发布 `xl.exe`（SHA-256
+`FF7E5C7D531A7A157E262B341CEA39FBED472D57722F1F4F610CCCB45345BA1D`）
+的真实 `json5/test/numeric_consumer.xl` 仍为 JIT 1、构建 0、独立 EXE 1，
+执行都报动态值不符合目标类型，M10 保留。
+
+同一发布物另有一个无包构建缺口：下方原最小例的 run/build 先报
+`xlir_string_from_utf8` 未声明；把断言换成
+`if float(value) != 42.0 then return 2 end` 仍复现，单独 `assert true`
+正常。生成 C 在转换失败路径中调用该辅助函数，却没有声明。
+主线需同时补齐无包产物的辅助函数依赖，并确保显式数值转换不走精确
+`as` 投影。原始输出与生成 C：`F:/xlang-validation/json5-acceptance-20261203/`。
+
 ## 预期与复现
 
 [正式类型转换规则](../../docs/类型转换规则.md)明确区分：`float(x)` 是显式
