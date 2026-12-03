@@ -44,8 +44,8 @@ $cases = @(
     @{
         Name = "print_c_bool"
         Source = "test\cases\stdlib_print_c_bool.xl"
-        Required = @("XRT_MODULE_CONSOLE", "XRT_MODULE_JSONL_SCAN", "XRT_MODULE_XLONL_READ")
-        Forbidden = @("XRT_MODULE_VALUE_GRAPH", "XRUNTIME_MODULE_TYPED_", "XRT_MODULE_XLON_WRITE")
+        Required = @("XRT_MODULE_CONSOLE", "XRT_MODULE_JSONL_SCAN", "XRT_MODULE_XLONL_SCAN")
+        Forbidden = @("XRT_MODULE_XLONL_READ", "XRT_MODULE_XLON_READ", "XRT_MODULE_VALUE_GRAPH", "XRT_MODULE_VALUE_CONTAINER", "XRUNTIME_MODULE_TYPED_", "XRT_MODULE_XLON_WRITE")
         ExpectedOutput = "true false`ntrue false`n"
     },
     @{
@@ -65,8 +65,8 @@ $cases = @(
     @{
         Name = "xlon_valid_default"
         Source = "test\cases\stdlib_xlon_valid_default.xl"
-        Required = @("XRT_MODULE_XLON_READ")
-        Forbidden = @("XRT_MODULE_VALUE_GRAPH", "XRT_MODULE_XLON_WRITE", "XRT_MODULE_XLON_FILE", "XRUNTIME_MODULE_TYPED_")
+        Required = @("XRT_MODULE_XLON_SCAN")
+        Forbidden = @("XRT_MODULE_XLON_READ", "XRT_MODULE_VALUE_GRAPH", "XRT_MODULE_VALUE_CONTAINER", "XRT_MODULE_XLON_WRITE", "XRT_MODULE_XLON_FILE", "XRUNTIME_MODULE_TYPED_")
         ExpectedOutput = "true false`n"
     },
     @{

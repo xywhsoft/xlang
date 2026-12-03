@@ -5959,6 +5959,8 @@ XL6_HOST_XRT_SYMBOL(xrtXlonParseFile)
 #endif
 #if defined(XRT_FEATURE_XLON_READ)
 XL6_HOST_XRT_SYMBOL(xrtXlonRead)
+#endif
+#if defined(XRT_FEATURE_XLON_SCAN)
 XL6_HOST_XRT_SYMBOL(xrtXlonReadConfigInit)
 #endif
 #if defined(XRT_FEATURE_XLON_FILE)
@@ -5970,7 +5972,7 @@ XL6_HOST_XRT_SYMBOL(xrtXlonStringify)
 #if defined(XRT_FEATURE_XLON_FILE)
 XL6_HOST_XRT_SYMBOL(xrtXlonStringifyFile)
 #endif
-#if defined(XRT_FEATURE_XLON_READ)
+#if defined(XRT_FEATURE_XLON_SCAN)
 XL6_HOST_XRT_SYMBOL(xrtXlonValid)
 XL6_HOST_XRT_SYMBOL(xrtXlonVisit)
 #endif
@@ -6017,6 +6019,8 @@ XL6_HOST_XRT_SYMBOL(xrtXlonlParseFile)
 #endif
 #if defined(XRT_FEATURE_XLONL_READ)
 XL6_HOST_XRT_SYMBOL(xrtXlonlRead)
+#endif
+#if defined(XRT_FEATURE_XLONL_SCAN)
 XL6_HOST_XRT_SYMBOL(xrtXlonlReadConfigInit)
 #endif
 #if defined(XRT_FEATURE_XLONL_FILE)
@@ -6028,7 +6032,7 @@ XL6_HOST_XRT_SYMBOL(xrtXlonlStringify)
 #if defined(XRT_FEATURE_XLONL_FILE)
 XL6_HOST_XRT_SYMBOL(xrtXlonlStringifyFile)
 #endif
-#if defined(XRT_FEATURE_XLONL_READ)
+#if defined(XRT_FEATURE_XLONL_SCAN)
 XL6_HOST_XRT_SYMBOL(xrtXlonlValid)
 #endif
 #if defined(XRT_FEATURE_XLONL_WRITE)

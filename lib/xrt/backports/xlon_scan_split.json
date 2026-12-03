@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "canonicalCommit": "bb50f50f40cc8ae27c75b6a9b278271e01ae5b3d",
+  "coreBaseCommit": "e2ceb59a0fa16f71c6291056a77b394903abd920",
+  "integration": "Guarded scanner selection and implementation backport. Preserves the pinned XRT and xruntime API sets.",
+  "sections": [
+    "public: include/xrt/features.h",
+    "public: include/xrt/value.h",
+    "public: include/xrt/xlon.h",
+    "public: include/xrt/xlonl.h",
+    "internal: src/internal/xrt_text_value.h",
+    "internal: src/internal/xrt_text_lines.h",
+    "internal: src/internal/xrt_xlon.h",
+    "source: src/data/text_value_read.c",
+    "source: src/data/text_lines_read.c",
+    "source: src/data/xlon_read.c",
+    "source: src/data/xlonl_read.c"
+  ],
+  "implementationSha256": "61F2074B171BB9D08A96FA0FC197AC0645E6D000CBA6A2B684AF882B67F3B14A",
+  "declarationSha256": "22B1A50C0A142357705919676B700EE389ED9ECE346FD903D1651BEC812F4A98",
+  "runtimeDeclarationSha256": "43EAC7549AAD888F863D7E7AAAD21D0A26868DC4B969A4B0671A45B8C74CD297"
+}
