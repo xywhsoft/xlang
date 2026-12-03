@@ -176,7 +176,8 @@ static xls_semantic_check* createBody(xls_context* context,const char* entry,
     xls_raw_scope* raw=xlsRawBodyScopeCurrent();
     if(raw && raw->ordinary && allowBorrow && previous && previous->accepted && previous->memo && (previous->typedModule || xlsFrontendSemMemoNativeWork(previous->memo).retained) &&
        previous->captureIndex==captureIndex && !strcmp(previous->path,r->path) && xlsFrontendContextsEqual(previous->context,context) &&
-       xlsSemanticCheckValidate(previous) && xlsInputTopologyOverlayCompatible(xlsSemanticCheckTopology(previous),&previous->overlay,&r->overlay)){raw->baseline=previous->memo;((xls_model_source_control*)raw->modelSource)->memo=previous->memo;raw->nativeSource=previous->typedModule;}
+       xlsSemanticCheckValidateCancellable(previous,cancelled,user) && xlsInputTopologyOverlayCompatible(xlsSemanticCheckTopology(previous),&previous->overlay,&r->overlay)){raw->baseline=previous->memo;((xls_model_source_control*)raw->modelSource)->memo=previous->memo;raw->nativeSource=previous->typedModule;}
+    if(stopped(cancelled,user))goto cancel;
 #endif
     r->phase="parse"; int okay;
     if(syntax) {
@@ -226,7 +227,8 @@ static xls_semantic_check* createBody(xls_context* context,const char* entry,
         r->modules=xlsModuleGraphEnd(moduleScope,&r->report);
         r->dependenciesExpanded=okay && !r->parse.diags.count;
         if(stopped(cancelled,user))goto cancel;
-        if(!xlsSemanticCheckValidate(r)){
+        if(!xlsSemanticCheckValidateCancellable(r,cancelled,user)){
+            if(stopped(cancelled,user))goto cancel;
             fail(error,capacity,"dependency capture inputs are incomplete or changed");
             xlsSemanticCheckDestroy(r);return NULL;
         }
@@ -241,11 +243,12 @@ static xls_semantic_check* createBody(xls_context* context,const char* entry,
         if(memoEnabled) {
             const xls_sem_memo* baseline=NULL;
             int compatible=previous && xlsFrontendContextsEqual(previous->context,context) && previous->memo && previous->captureIndex==captureIndex && !strcmp(previous->path,r->path) &&
-                xlsSemanticCheckValidate(previous) &&
+                xlsSemanticCheckValidateCancellable(previous,cancelled,user) &&
                 (xlsInputTopologyOverlayCompatible(xlsSemanticCheckTopology(previous),&previous->overlay,&r->overlay) ||
                  (batch && context && !r->parse.diags.count && sameDependencyResolution(previous,r)));
             /* The frontend still compares every function and the semantic
              * environment and maps coordinates against both source reports. */
+            if(stopped(cancelled,user))goto cancel;
             if(compatible) {baseline=previous->memo;irBaseline=previous->cachedIr;indexBaseline=previous;}
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
             okay=xlsFrontendSemCheckMemoFinal(r->parse.root,&r->parse.diags,module,captureIndex,r->path,
@@ -327,7 +330,8 @@ static xls_semantic_check* createBody(xls_context* context,const char* entry,
     }
     if(!r->accepted){xlsFrontendIndexDestroy(r->typedIndex);r->typedIndex=NULL;}
     if(stopped(cancelled,user)) goto cancel;
-    if(!xlsSemanticCheckValidate(r)) {
+    if(!xlsSemanticCheckValidateCancellable(r,cancelled,user)) {
+        if(stopped(cancelled,user))goto cancel;
         if(error && capacity)snprintf(error,capacity,"semantic check inputs are incomplete or changed: %.240s (%.240s)",r->report.error,r->report.errorPath ? r->report.errorPath : r->path);
         xlsSemanticCheckDestroy(r); return NULL;
     }
@@ -650,19 +654,22 @@ const char* xlsSemanticCheckIndex(xls_semantic_check* r)
     if(!r || !xrtMutexLock(&r->lock)) return NULL;
     const char* index=indexLocked(r); xrtMutexUnlock(&r->lock); return index;
 }
-static int validateLocked(xls_semantic_check* r)
+static int validateLocked(xls_semantic_check* r,int (*cancelled)(void*),void* user)
 {
     if(invalid(r)) return 0;
     xls_frontend_context_scope scope; xlsFrontendContextBegin(&scope,r->context);
-    int okay=xl6SourceReportValidate(&r->report); int scoped=xlsFrontendContextEnd(&scope);
-    if(!okay || !scoped) { xrtAtomic32Store(&r->invalid,1,XMEMORY_RELEASE); return 0; }
-    return 1;
+    int state=xlsFrontendValidateReport(&r->report,cancelled,user);
+    int scoped=xlsFrontendContextEnd(&scope);
+    if(!state || !scoped) { xrtAtomic32Store(&r->invalid,1,XMEMORY_RELEASE); return 0; }
+    return state>0;
+}
+int xlsSemanticCheckValidateCancellable(xls_semantic_check* r,int (*cancelled)(void*),void* user)
+{
+    if(!r || stopped(cancelled,user) || !xrtMutexLock(&r->lock)) return 0;
+    int okay=validateLocked(r,cancelled,user); xrtMutexUnlock(&r->lock); return okay;
 }
 int xlsSemanticCheckValidate(xls_semantic_check* r)
-{
-    if(!r || !xrtMutexLock(&r->lock)) return 0;
-    int okay=validateLocked(r); xrtMutexUnlock(&r->lock); return okay;
-}
+{ return xlsSemanticCheckValidateCancellable(r,NULL,NULL); }
 const xls_typed_module* xlsFrontendCheckFunctionModule(const xls_semantic_check* r)
 {return r && !invalid(r) && r->accepted ? r->typedModule : NULL;}
 int xlsFrontendCheckFunctionInputs(const xls_semantic_check* r,XL6_SourceReport* out)
@@ -678,10 +685,11 @@ int xlsFrontendCheckFunctionInputs(const xls_semantic_check* r,XL6_SourceReport*
         .packagePath=p->packagePath,.packagePathObserved=p->packagePathObserved};return 1;
 }
 #include "analysis/check_cursor_seed.inc"
-static char* reportLocked(xls_semantic_check* r,size_t* size,int includeIndex)
+static char* reportLocked(xls_semantic_check* r,size_t* size,int includeIndex,
+                         int (*cancelled)(void*),void* user)
 {
     if(size) *size=0;
-    if(!validateLocked(r)) return NULL;
+    if(!validateLocked(r,cancelled,user)) return NULL;
     const char* index=includeIndex && r->captureIndex ? (r->accepted ? indexLocked(r) :
         "{\"schema\":1,\"scope\":\"checked-compilation\",\"complete\":false,\"nodes\":[]}") : NULL;
     if(includeIndex && r->captureIndex && r->accepted && !index) return NULL;
@@ -691,18 +699,21 @@ static char* reportLocked(xls_semantic_check* r,size_t* size,int includeIndex)
         if(!xl6OutputHasFailed(&out)) text=xl6OutputTakeMemoryText(&out,&length);
         xl6OutputDiscard(&out);
     }
-    if(length>XLS_CHECK_REPORT_BYTES || !validateLocked(r)) { xrtFree(text); text=NULL; length=0; }
+    if(length>XLS_CHECK_REPORT_BYTES || !validateLocked(r,cancelled,user)) { xrtFree(text); text=NULL; length=0; }
     if(size) *size=length;
     return text;
 }
-static char* reportJson(xls_semantic_check* r,size_t* size,int includeIndex)
+static char* reportJson(xls_semantic_check* r,size_t* size,int includeIndex,
+                        int (*cancelled)(void*),void* user)
 {
     if(size) *size=0;
-    if(!r || !xrtMutexLock(&r->lock)) return NULL;
-    char* text=reportLocked(r,size,includeIndex); xrtMutexUnlock(&r->lock); return text;
+    if(!r || stopped(cancelled,user) || !xrtMutexLock(&r->lock)) return NULL;
+    char* text=reportLocked(r,size,includeIndex,cancelled,user); xrtMutexUnlock(&r->lock); return text;
 }
-char* xlsSemanticCheckJson(xls_semantic_check* r,size_t* size) { return reportJson(r,size,1); }
-char* xlsSemanticCheckReportJson(xls_semantic_check* r,size_t* size) { return reportJson(r,size,0); }
+char* xlsSemanticCheckJson(xls_semantic_check* r,size_t* size) { return reportJson(r,size,1,NULL,NULL); }
+char* xlsSemanticCheckReportJson(xls_semantic_check* r,size_t* size) { return reportJson(r,size,0,NULL,NULL); }
+char* xlsSemanticCheckReportJsonCancellable(xls_semantic_check* r,size_t* size,
+    int (*cancelled)(void*),void* user) { return reportJson(r,size,0,cancelled,user); }
 
 #if XLS_EXPERIMENTAL_IR_EXIT_REUSE
 xls_exit_result_work xlsExitCheckWork(const xls_semantic_check* r)

@@ -62,6 +62,32 @@ def completion(frontend: Path, output: Path) -> tuple[Path,Path,dict]:
         auditedDependencies=audited,auditedSeams=3,scope='completion namespace projection only;resolution inputs remain separately guarded')
 
 
+def cancellable_report_validation(source: str) -> str:
+    signature = 'int xl6SourceReportValidate(XL6_SourceReport* report)'
+    following = 'int xl6SourceReportExists('
+    if source.count(signature) != 1 or source.count(following) != 1:
+        raise ValueError('shared source report validation boundary changed')
+    start, end = source.index(signature), source.index(following)
+    validation = source[start:end]
+    checkpoints = (
+        '        if ((xrtFileExists(probe->path) != 0) != probe->exists)',
+        '        char* value = xlsFrontendContextPackagePath();',
+        '        raw = xl6ReportReadRaw(item->path, &info, &size);',
+    )
+    for checkpoint in checkpoints:
+        if validation.count(checkpoint) != 1:
+            raise ValueError('shared source report validation checkpoint changed: ' + checkpoint)
+        validation = validation.replace(checkpoint, '        if (cancelled && cancelled(user)) return -1;\n' + checkpoint)
+    success = '    return 1;\n}\n\n'
+    if not validation.endswith(success):
+        raise ValueError('shared source report validation result changed')
+    validation = validation.replace(signature, 'int xlsFrontendValidateReport(XL6_SourceReport* report,\n'
+        '                              int (*cancelled)(void*),void* user)', 1)
+    validation = validation.removesuffix(success) + '    return cancelled && cancelled(user) ? -1 : 1;\n}\n\n'
+    wrapper = signature + '\n{\n    return xlsFrontendValidateReport(report, NULL, NULL);\n}\n\n'
+    return source[:start] + validation + wrapper + source[end:]
+
+
 def derive(frontend: Path, output: Path) -> list[dict]:
     sources = {
         "src/compile/xl6_source_report.c": "e5ada493079927e46fade888ab983883bbcc4a72897acae096a441a7924f771b",
@@ -143,6 +169,7 @@ def derive(frontend: Path, output: Path) -> list[dict]:
             if source.count(old) != 3 or source.count("xrtPathAbs(path)") != 3:
                 raise ValueError("shared report resolution/validation seams changed")
             source = source.replace(old, "xlsFrontendContextPackagePath()")
+            source = cancellable_report_validation(source)
             source = source.replace("xrtPathAbs(path)", "xlsFrontendContextAbsolute(path)")
             hash_call = "xrtSha256(text, size, item.textSha256)"
             if source.count(hash_call)!=1:
@@ -221,7 +248,7 @@ def derive(frontend: Path, output: Path) -> list[dict]:
                 free='    if (!report) return;'
                 if source.count(free)!=1:raise ValueError('native report destruction seam changed')
                 source=source.replace(free,free+'\n    xlsFrontendReportForget(report);',1)
-            seams = 20 if current else 8
+            seams = (20 if current else 8)+5
         elif original.stem == "xl6_package":
             if current:
                 start=source.index('int xl6PackageLoadManifestObserved(')
@@ -342,6 +369,8 @@ def derive(frontend: Path, output: Path) -> list[dict]:
                          compiledSource=str(compiled), compiledSha256=hashlib.sha256(compiled.read_bytes()).hexdigest(),
                          contextCohort='current-2084f8ac' if current else 'legacy',auditedDependencies=audited,
                          auditedSeams=seams, change=("bounded pre-import entry AST reuse,allocation-free usedmask andoptional persistent original hit/miss overlay topology;failed matching disablesproof;source reporting,path rules and parser fallback retained" if original.stem == "xl6_source_overlay" else "request-owned directory/package inputs; original resolution/validation rules retained; default calls unchanged")))
+        if original.stem == "xl6_source_report":
+            rows[-1]['change'] += '; allow callers to cancel between input checks without invalidating the report'
         if original.stem=="xl6_imports":
             rows[-1]['nativePackageSelection']=native_selection
             rows[-1]['change'] += '; dotted source imports use the native path separator'

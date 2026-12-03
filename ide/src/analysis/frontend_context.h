@@ -48,6 +48,9 @@ struct xls_raw_scope** xlsFrontendRawBodySlot(void);
 /* XRT-owned return values. Only the audited shared report/package adapters
  * use these: raw environment spelling is preserved in its observed proof. */
 char* xlsFrontendContextPackagePath(void);
+/* The shared source validator with cancellation between filesystem probes.
+ * Returns 1 for current inputs, 0 on invalidation, and -1 on cancellation. */
+int xlsFrontendValidateReport(struct XL6_SourceReport*,int (*cancelled)(void*),void* user);
 char* xlsFrontendContextAbsolute(const char* path);
 /* Selects the retained overlay's exact digest or computes SHA-256 normally. */
 int xlsFrontendReportDigest(const char* text,size_t size,const char* origin,unsigned char digest[32]);

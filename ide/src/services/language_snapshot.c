@@ -310,7 +310,7 @@ static int nativeAnalysis(xide_language_check* q,char** json,int* code,xls_seman
   *checked=result;
   q->entryParseWork=xlsSemanticCheckEntryWork(result);
   q->moduleParseWork=xlsSemanticCheckModuleWork(result);
-  report=xlsSemanticCheckReportJson(result,&size);
+  report=xlsSemanticCheckReportJsonCancellable(result,&size,nativeCancelled,q);
   *code=xlsSemanticCheckInfo(result).accepted ? 0 : 1;
  }
  /* Keep the legacy adapter's malloc ownership at this one compatibility
@@ -1217,7 +1217,10 @@ analysed:
   if(!put(stats,"navigation",navigation))goto done;
  }
 nativeValidation:
- if(nativeCheck && !xlsSemanticCheckValidate(nativeCheck)) { fail(e,"原生分析的输入在发布前已改变。"); goto done; }
+ if(nativeCheck && !xlsSemanticCheckValidateCancellable(nativeCheck,nativeCancelled,q)) {
+  if(!cancelled(q))fail(e,"原生分析的输入在发布前已改变。");
+  goto done;
+ }
  if(q->configuredEntry && (!put(result,"retainedEntry",xrtValueBool(retainedNative(q))) ||
     !put(result,"entryOpen",xrtValueBool(q->semanticTarget!=NULL)))) goto done;
 #endif

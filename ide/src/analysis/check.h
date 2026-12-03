@@ -106,10 +106,15 @@ const xls_semantic_index* xlsSemanticCheckTypedIndex(const xls_semantic_check* r
 const char* xlsSemanticCheckIndex(xls_semantic_check* result);
 /* Permanent invalidation on disk/source/resolution/environment changes. */
 int xlsSemanticCheckValidate(xls_semantic_check* result);
+/* Cooperative cancellation between input checks preserves retained results. */
+int xlsSemanticCheckValidateCancellable(xls_semantic_check* result,
+    int (*cancelled)(void*),void* user);
 /* Compiler's existing check/source/index report, serialized in memory.
  * Caller releases through xlsSemanticStringFree. Optional size may be NULL. */
 char* xlsSemanticCheckJson(xls_semantic_check* result,size_t* size);
 /* Small source/diagnostic report without the large compatibility index.
  * The host consumes typed facts separately; same input guards and ownership. */
 char* xlsSemanticCheckReportJson(xls_semantic_check* result,size_t* size);
+char* xlsSemanticCheckReportJsonCancellable(xls_semantic_check* result,size_t* size,
+    int (*cancelled)(void*),void* user);
 #endif

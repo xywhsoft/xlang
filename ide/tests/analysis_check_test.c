@@ -56,6 +56,18 @@ int main(void)
     second=xlsSemanticCheckCreate(path,inputs,2,1,NULL,NULL,NULL,0);
     CHECK(second && !xlsSemanticCheckInfo(second).accepted && xlsSemanticCheckInfo(second).diagnostics==1);
     CHECK(xlsSemanticCheckDiagnostic(second,0,&d) && !strcmp(d.path,dep) && d.line==2);
+    xls_check_inputs checkedInputs;
+    CHECK(xlsSemanticCheckInputs(second,&checkedInputs) && checkedInputs.probes>=3);
+    unsigned cancelledValidation=0;
+    CHECK(!xlsSemanticCheckValidateCancellable(second,cancelled,&cancelledValidation) && cancelledValidation==3);
+    CHECK(xlsSemanticCheckValidate(second) && xlsSemanticCheckDiagnostic(second,0,&d));
+    cancelledValidation=0;
+    size=1;
+    CHECK(!xlsSemanticCheckReportJsonCancellable(second,&size,cancelled,&cancelledValidation) &&
+          !size && cancelledValidation==3);
+    json=xlsSemanticCheckReportJson(second,&size);
+    CHECK(json && size && strstr(json,"resolutionReport"));
+    xlsSemanticStringFree(json);
     xlsSemanticCheckDestroy(second);
     const char* unicode="\xef\xbb\xbf" "func main(...) as int\r\n string 中文 = \"😀\"; int x = missingName\r\n return 0\r\nend\r\n";
     second=check(path,unicode,1);

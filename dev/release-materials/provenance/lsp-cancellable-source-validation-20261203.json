@@ -1,0 +1,206 @@
+{
+  "schema": 1,
+  "scope": "Cooperative cancellation during source report validation in the external language server",
+  "releaseQualification": false,
+  "originalMountedReplay": {
+    "soak": {
+      "evidence": {
+        "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0215-mounted-diagnostics/soak/result.json",
+        "sha256": "702d2f0fc781e94214564a5125239b91113f297fb62c08d2b9387483f287e658",
+        "bytes": 230021
+      },
+      "epochs": 24,
+      "exitCode": 0,
+      "serverSha256": "aee1328b13b76238b7c266630a9690ffb91c86adb880e042e724f6c765593608"
+    },
+    "requestObservations": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0215-mounted-diagnostics/observations.jsonl",
+      "sha256": "43c47d11317bfc274c4d6fa9901407ccd63b80678a2ffc43183d6fcb02e98a5e",
+      "bytes": 33640
+    },
+    "mountEvents": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0215-mounted-diagnostics/mount-thread-events.jsonl",
+      "sha256": "473a14bb61e5ae833c1df22dbad036a002d82ca5634e1cac5d51a90d7c3bc1df",
+      "bytes": 124107
+    },
+    "observer": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0215-mounted-diagnostics/observe.py",
+      "sha256": "2355911a584049e0d241db2ee7ad8e80e29365df847668ae30cf2651262d51d2",
+      "bytes": 4313
+    },
+    "mountObserver": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0215-mounted-diagnostics/mount-events.py",
+      "sha256": "68b432042aea4f293a077b49bb1c5b7659f675f693de7e67e06793ac6fffb7fe",
+      "bytes": 2371
+    },
+    "slowObservations": 7,
+    "mountWaitSamples": 439,
+    "completeManifestPathSamples": 432,
+    "correlatedManifestWaits": [
+      {
+        "request": 15307,
+        "trigger": "slow",
+        "paths": [
+          "/mnt/d/GIT/extlibs/member_right/xlang.package.json"
+        ]
+      },
+      {
+        "request": 19500,
+        "trigger": "busy",
+        "paths": [
+          "/mnt/d/extlibs/member_left/xlang.package.json"
+        ]
+      }
+    ]
+  },
+  "controlledCancellation": {
+    "evidence": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0215-cancellable-validation/watch-validation-count/result.json",
+      "sha256": "f50c69a7349ccf96ac9e488abda7c5b20f5b6b27f417bb8d3548dc8d7ec72f3e",
+      "bytes": 106
+    },
+    "fullValidationProbes": 12,
+    "cancelledValidationProbes": 1,
+    "reusedValidationProbes": 12,
+    "reportedProbes": 12
+  },
+  "linux": {
+    "componentBuild": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0215-cancellable-validation/build-result.json",
+      "sha256": "1939e8638adad678ccc0a81bd2796f3830fdac9289f851b55d7477b816fc6cc5",
+      "bytes": 17416
+    },
+    "native": {
+      "assertions": 1540,
+      "verification": {
+        "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0215-cancellable-validation/native-cancellation-verification/receipt.json",
+        "sha256": "9fc3b7b22393cf4f0f5740d014e3ab1138c8801514894d5992496b79f8fa0ca0",
+        "bytes": 3091
+      }
+    },
+    "generatorVerification": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0215-cancellable-validation/overlay-verification/receipt.json",
+      "sha256": "6dd942caa35fa8c599e44b7a521bb27c2d81b4a56b7834a25a1b4228b4238474",
+      "bytes": 695
+    },
+    "protocol": [
+      {
+        "name": "module_semantics",
+        "cases": 24,
+        "evidence": {
+          "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0215-cancellable-validation/protocol/module_semantics/result.json",
+          "sha256": "8e0b65689bccc3c42918e3e9fae0b301896db8cd9d91f388af60937ee338e762",
+          "bytes": 43682
+        }
+      },
+      {
+        "name": "automatic_diagnostics",
+        "cases": 25,
+        "evidence": {
+          "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0215-cancellable-validation/protocol/automatic_diagnostics/result.json",
+          "sha256": "00dc7498df826b03ff53ece1ce3ec63bdd570171f15d082034b2d471d3afe9fc",
+          "bytes": 16671
+        }
+      },
+      {
+        "name": "signature_help",
+        "cases": 72,
+        "evidence": {
+          "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0215-cancellable-validation/protocol/signature_help/result.json",
+          "sha256": "9887e8b82c5d8f54d78a9a5bad08fbfa25a7ece4f1e1892594366cd9c61291ed",
+          "bytes": 61615
+        }
+      },
+      {
+        "name": "native_completion",
+        "cases": 18,
+        "evidence": {
+          "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0215-cancellable-validation/protocol/native_completion/result.json",
+          "sha256": "5b40a78661b32c25a42380b48dbeb0ae0cd3287f6c19d4a30e786ce142b8c6a7",
+          "bytes": 628408
+        }
+      },
+      {
+        "name": "incremental",
+        "cases": 14,
+        "evidence": {
+          "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0215-cancellable-validation/protocol/incremental/result.json",
+          "sha256": "251f55066f2d0b1bd3a8faac56e54b1f634b4d60e381ac851a65887dc4c6a6c1",
+          "bytes": 2041
+        }
+      }
+    ],
+    "mountedSoak": {
+      "evidence": {
+        "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0215-cancellable-validation/soak-mounted/result.json",
+        "sha256": "a506ff2bd712d9dd39a16ee40a23d541ba3b2a56257e1ac24c971ecc4bcfd870",
+        "bytes": 230953
+      },
+      "epochs": 24,
+      "exitCode": 0,
+      "serverSha256": "7df7d1cec5ffd27c89c80ef49d78aa3ee18da9cf66578e999267487e6177a8f7"
+    }
+  },
+  "windows": {
+    "componentBuild": {
+      "path": "F:/CodexTestData/xlang-lsp-0215-cancellable-validation-20261203/build-result.json",
+      "sha256": "d4152a371f7f3073f6253e5ba46d7fe85ad7430953502eeb0ed677fde73e9774",
+      "bytes": 21970
+    },
+    "native": {
+      "assertions": 1540,
+      "log": {
+        "path": "F:/CodexTestData/xlang-lsp-0215-cancellable-validation-20261203/native-check.log",
+        "sha256": "b64539b1cbca5492a23da7c9b192a073aa42f068ba62d23c7fcaf8f76070e8b5",
+        "bytes": 177
+      }
+    },
+    "protocol": [
+      {
+        "name": "module_semantics",
+        "cases": 24,
+        "evidence": {
+          "path": "F:/CodexTestData/xlang-lsp-0215-cancellable-validation-20261203/verification/module_semantics/result.json",
+          "sha256": "1cd72947c21bb86af7aa83ad0b21dbca017d2928e6f196dac3cf6280185c5d94",
+          "bytes": 45192
+        }
+      },
+      {
+        "name": "automatic_diagnostics",
+        "cases": 25,
+        "evidence": {
+          "path": "F:/CodexTestData/xlang-lsp-0215-cancellable-validation-20261203/verification/automatic_diagnostics/result.json",
+          "sha256": "601c5efd7d3dc73b6a4c24d8e94700bf72e164fb9efa36778d036b0fc00899fe",
+          "bytes": 17471
+        }
+      },
+      {
+        "name": "signature_help",
+        "cases": 72,
+        "evidence": {
+          "path": "F:/CodexTestData/xlang-lsp-0215-cancellable-validation-20261203/verification/signature_help/result.json",
+          "sha256": "53ad66760d10155582325dd1bfff8036a2f40f399f7efeccbfa661be0e3a63ac",
+          "bytes": 63192
+        }
+      },
+      {
+        "name": "native_completion",
+        "cases": 18,
+        "evidence": {
+          "path": "F:/CodexTestData/xlang-lsp-0215-cancellable-validation-20261203/verification/native_completion/result.json",
+          "sha256": "b051c9d69cb353ef6a07c0ab5df2386c1d2a69107315bd2283f8d4e540f5643b",
+          "bytes": 650183
+        }
+      },
+      {
+        "name": "incremental",
+        "cases": 14,
+        "evidence": {
+          "path": "F:/CodexTestData/xlang-lsp-0215-cancellable-validation-20261203/verification/incremental/result.json",
+          "sha256": "5b3bfe061ef3fbe3c2c268a46d04c804a4038bd8fd8eac2547875a54dea8283a",
+          "bytes": 2258
+        }
+      }
+    ]
+  }
+}

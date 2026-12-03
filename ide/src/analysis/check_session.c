@@ -89,7 +89,10 @@ xls_semantic_check* xlsCheckSessionCheckWithHistory(xls_check_session* s,xls_con
     if(!used && s->result && s->captureIndex==captureIndex && s->usageKnown)
         used=xlsInputBatchEqualTopology(s->batch,batch,s->usedInputs,NULL,xlsSemanticCheckTopology(s->result),&remapped);
     int equal=ordinary || used;
-    if(equal && !xlsSemanticCheckValidate(s->result)) { equal=0; ++s->stats.invalidations; }
+    if(equal && !xlsSemanticCheckValidateCancellable(s->result,cancelled,user)) {
+        if(stopped(cancelled,user)) goto cancel;
+        equal=0; ++s->stats.invalidations;
+    }
     if(stopped(cancelled,user)) goto cancel;
     if(equal) result=xlsSemanticCheckRetain(s->result);
     else {
