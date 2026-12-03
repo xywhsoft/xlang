@@ -1,5 +1,15 @@
 # M14：Windows 嵌入 C 的 snprintf 截断不符合 C99
 
+2026-12-03：在 Windows 发布版 0.6.2 上用原无包源复验，GCC 退出 0；
+`xl run` 与独立 EXE 仍退出 1，`snprintf` 返回 -1、写满 4 字节且
+没有终止符；同进程的 `vsnprintf` 对照仍正确。AOT 构建自身成功，
+错误发生在运行生成程序时。此次只复验 Windows 最小源，不重计三个包
+的完整门禁。日志保存在
+`F:/xlang-validation/extlib-p0-review-20261203/windows-snprintf.json`
+（SHA-256 `d87be8d53b7ec4f680a7611fc41d70ca1a8223f58e44c31fc7b691c71566cc47`）；
+`xl.exe` SHA-256 为
+`ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d`。
+
 ## 范围与复现
 
 2026-11-02，在现行 Windows 发布版复现。最小源
