@@ -458,33 +458,53 @@ src\runtime\xl6_ownership_domain_tls_server_stats.c
     src\runtime\xl6_channel_cases_select_cancel.c
     src\runtime\xl6_ownership_domain_channel_case.c
     src\runtime\xl6_crypto_md5.c
+    src\runtime\xl6_crypto_md5_value.c
+    src\runtime\xl6_crypto_md5_buffer.c
     src\runtime\xl6_crypto_md5_stream.c
     src\runtime\xl6_crypto_md5_domain.c
     src\runtime\xl6_crypto_sha1.c
+    src\runtime\xl6_crypto_sha1_value.c
+    src\runtime\xl6_crypto_sha1_buffer.c
     src\runtime\xl6_crypto_sha1_stream.c
     src\runtime\xl6_crypto_sha1_domain.c
     src\runtime\xl6_crypto_sha224.c
+    src\runtime\xl6_crypto_sha224_value.c
+    src\runtime\xl6_crypto_sha224_buffer.c
     src\runtime\xl6_crypto_sha224_stream.c
     src\runtime\xl6_crypto_sha224_domain.c
     src\runtime\xl6_crypto_sha256.c
+    src\runtime\xl6_crypto_sha256_value.c
+    src\runtime\xl6_crypto_sha256_buffer.c
     src\runtime\xl6_crypto_sha256_stream.c
     src\runtime\xl6_crypto_sha256_domain.c
     src\runtime\xl6_crypto_sha384.c
+    src\runtime\xl6_crypto_sha384_value.c
+    src\runtime\xl6_crypto_sha384_buffer.c
     src\runtime\xl6_crypto_sha384_stream.c
     src\runtime\xl6_crypto_sha384_domain.c
     src\runtime\xl6_crypto_sha512.c
+    src\runtime\xl6_crypto_sha512_value.c
+    src\runtime\xl6_crypto_sha512_buffer.c
     src\runtime\xl6_crypto_sha512_stream.c
     src\runtime\xl6_crypto_sha512_domain.c
     src\runtime\xl6_crypto_sha512_256.c
+    src\runtime\xl6_crypto_sha512_256_value.c
+    src\runtime\xl6_crypto_sha512_256_buffer.c
     src\runtime\xl6_crypto_sha512_256_stream.c
     src\runtime\xl6_crypto_sha512_256_domain.c
     src\runtime\xl6_crypto_hmac_sha256.c
+    src\runtime\xl6_crypto_hmac_sha256_value.c
+    src\runtime\xl6_crypto_hmac_sha256_buffer.c
     src\runtime\xl6_crypto_hmac_sha256_stream.c
     src\runtime\xl6_crypto_hmac_sha256_domain.c
     src\runtime\xl6_crypto_hmac_sha384.c
+    src\runtime\xl6_crypto_hmac_sha384_value.c
+    src\runtime\xl6_crypto_hmac_sha384_buffer.c
     src\runtime\xl6_crypto_hmac_sha384_stream.c
     src\runtime\xl6_crypto_hmac_sha384_domain.c
     src\runtime\xl6_crypto_hmac_sha512.c
+    src\runtime\xl6_crypto_hmac_sha512_value.c
+    src\runtime\xl6_crypto_hmac_sha512_buffer.c
     src\runtime\xl6_crypto_hmac_sha512_stream.c
     src\runtime\xl6_crypto_hmac_sha512_domain.c
     src\runtime\xl6_crypto_pbkdf2_sha256.c

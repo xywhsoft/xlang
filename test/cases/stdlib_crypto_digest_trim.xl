@@ -1,0 +1,46 @@
+extern "xrtMalloc" @no_raise func allocate(c_size size) as point
+extern "xrtFree" @no_raise func drop(point data)
+extern "memset" @no_raise func fill(point data, c_int value, c_size size) as point
+
+func check()
+    point data = allocate(c_size(3))
+    assert data != null
+    fill(data, c_int(0), c_size(3))
+    cbytes input = cbytes.take(data, 3, drop)
+    point key = allocate(c_size(3))
+    assert key != null
+    fill(key, c_int(75), c_size(3))
+    cbytes secret = cbytes.take(key, 3, drop)
+    input[0] = 97
+    input[2] = 98
+    assert cryptoLegacy.md5Hex(input) == "70350f6027bce3713f6b76473084309b"
+    assert cryptoLegacy.md5Hex("a\0b", 99) == "70350f6027bce3713f6b76473084309b"
+    assert cryptoLegacy.sha1Hex(input) == "4a3dec2d1f8245280855c42db0ee4239f917fdb8"
+    assert cryptoLegacy.sha1Hex("a\0b", 99) == "4a3dec2d1f8245280855c42db0ee4239f917fdb8"
+    assert crypto.sha224Hex(input) == "ae34ddad87465d32c8b179d811015ee23ef83620db929564d68d2991"
+    assert crypto.sha224Hex("a\0b", 99) == "ae34ddad87465d32c8b179d811015ee23ef83620db929564d68d2991"
+    assert crypto.sha256Hex(input) == "59b271ae1bbcb1d31d41929817f4b16fb439eb4f31520b5ad1d5ce98920a7138"
+    assert crypto.sha256Hex("a\0b", 99) == "59b271ae1bbcb1d31d41929817f4b16fb439eb4f31520b5ad1d5ce98920a7138"
+    assert crypto.sha384Hex(input) == "5fd7a99c35c0967bb32c5aa842080dfaf74e65f268751387f23272b9506b887a21947a61896b588eececbb9c5d09c15e"
+    assert crypto.sha384Hex("a\0b", 99) == "5fd7a99c35c0967bb32c5aa842080dfaf74e65f268751387f23272b9506b887a21947a61896b588eececbb9c5d09c15e"
+    assert crypto.sha512Hex(input) == "48dd66f05b49586e072c9f3485a10982231e246b46fd5eb1765721c855610c5a81744d49b1cc7ffeeed783f6819fd3702d659ce14b5b9b4f5d14f2e05cc375b5"
+    assert crypto.sha512Hex("a\0b", 99) == "48dd66f05b49586e072c9f3485a10982231e246b46fd5eb1765721c855610c5a81744d49b1cc7ffeeed783f6819fd3702d659ce14b5b9b4f5d14f2e05cc375b5"
+    assert crypto.sha512_256Hex(input) == "7119d75b273848aba0dbe35dfb6e5234eddb6bb7bd3af80b900c716098b9ef9e"
+    assert crypto.sha512_256Hex("a\0b", 99) == "7119d75b273848aba0dbe35dfb6e5234eddb6bb7bd3af80b900c716098b9ef9e"
+    assert crypto.hmacSha256Hex(secret, input) == "4b5d55a238ddedc0ca09e1ed2acdbc3650235d54610992c4698a92f3a712d530"
+    assert crypto.hmacSha256Hex(secret, "a\0b") == "4b5d55a238ddedc0ca09e1ed2acdbc3650235d54610992c4698a92f3a712d530"
+    assert crypto.hmacSha384Hex(secret, input) == "a0b5ccbc1c59a1066d07a6eaef69e1edb5c51578352b537edd4693c6c98b382f88a07ba0729f26c90c5ffffce579d09a"
+    assert crypto.hmacSha384Hex(secret, "a\0b") == "a0b5ccbc1c59a1066d07a6eaef69e1edb5c51578352b537edd4693c6c98b382f88a07ba0729f26c90c5ffffce579d09a"
+    assert crypto.hmacSha512Hex(secret, input) == "4bffddc40c4562760dcfcb91129c544adb34369624854ccf12d5743abfba0f092513a5ab6b134947abb7d862ed62c3e61fa9c6f6a4ead458cd53b99bf2616c54"
+    assert crypto.hmacSha512Hex(secret, "a\0b") == "4bffddc40c4562760dcfcb91129c544adb34369624854ccf12d5743abfba0f092513a5ab6b134947abb7d862ed62c3e61fa9c6f6a4ead458cd53b99bf2616c54"
+    bool caught = false
+    try
+        crypto.sha256Hex(input, -2)
+    catch RangeError
+        caught = true
+    end
+    assert caught
+end
+
+check()
+writeln("native digest")

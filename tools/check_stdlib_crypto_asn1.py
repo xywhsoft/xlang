@@ -162,6 +162,7 @@ def main():
             found=set(re.findall(rb'^#define (XRT_FEATURE_[A-Z0-9_]+)\b',data,re.M));features[name]=sorted(n.decode() for n in found)
             if name=='stdlib_crypto_sha256_only':
                 assert b'XRT_FEATURE_CRYPTO_SHA256' in found
+                assert not any(f.startswith((b'XRT_FEATURE_VALUE', b'XRT_FEATURE_BUFFER')) for f in found), found
                 assert not found&{b'XRT_FEATURE_CRYPTO_SHA1', b'XRT_FEATURE_CRYPTO_MD5',b'XRT_FEATURE_CRYPTO_SHA512',b'XRT_FEATURE_TLS',b'XRT_FEATURE_CRYPTO_AES_GCM'}
         report['Features']=features
         report['InputsUnchanged']=all(sha(r['Path'])==r['Sha256'] for r in inputs)

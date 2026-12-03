@@ -166,6 +166,20 @@ $cases = @(
         ExpectedOutput = "encoding detect`n"
     },
     @{
+        Name = "sha256_text"
+        Source = "test\cases\stdlib_crypto_sha256_only.xl"
+        Required = @("XRT_MODULE_CRYPTO_SHA256")
+        Forbidden = @("XRT_MODULE_VALUE", "XRT_MODULE_BUFFER", "XRUNTIME_MODULE_TYPED_")
+        ExpectedOutput = ""
+    },
+    @{
+        Name = "native_digest_hex"
+        Source = "test\cases\stdlib_crypto_digest_trim.xl"
+        Required = @("XRT_MODULE_CRYPTO_SHA256", "XRT_MODULE_CRYPTO_HMAC_SHA256", "XRT_MODULE_CRYPTO_HMAC_SHA512")
+        Forbidden = @("XRT_MODULE_VALUE", "XRT_MODULE_BUFFER", "XRUNTIME_MODULE_TYPED_")
+        ExpectedOutput = "native digest`n"
+    },
+    @{
         Name = "cbytes_codecs"
         Source = "test\cases\stdlib_cbytes_codec_trim.xl"
         Required = @("XRT_MODULE_CODEC_HEX", "XRT_MODULE_CODEC_BASE64", "XRT_MODULE_CODEC_PERCENT", "XRT_MODULE_CRC32")
