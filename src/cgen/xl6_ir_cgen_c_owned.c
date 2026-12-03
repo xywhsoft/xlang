@@ -1,4 +1,38 @@
 /* Mechanical emission of verified C owner operations. */
+static void xl6IrCgenEmitPrintTextView(XL6_Output* out, const XL6_IrType* type, unsigned value)
+{
+    if (type->kind == XL6_IR_TYPE_NULLABLE) {
+        if (type->cAbi == XL6_IR_C_ABI_C_STRING)
+            xl6OutputPrintf(out, "xl6COwnedIsNoneV1(v%u) ? (xstrview){\"null\",4} : ", value);
+        else xl6OutputPrintf(out, "!v%u.Data ? (xstrview){\"null\",4} : ", value);
+    }
+    xl6OutputPrintf(out, "(xstrview){(const char*)v%u.Data,v%u.Size}", value, value);
+}
+
+static void xl6IrCgenEmitPrintText(XL6_Output* out, const XL6_IrModule* module, const XL6_IrInstruction* ins)
+{
+    unsigned result = (unsigned)ins->result;
+    int newline = ins->runtimeOp == XL6_IR_RUNTIME_C_PRINTLN;
+    if (!ins->operandCount) {
+        xl6OutputPrintf(out, newline ? "    v%u = xrtConsoleWriteLine(XCONSOLE_STDOUT,(xstrview){\"\",0});\n"
+                                     : "    v%u = true;\n", result);
+    }
+    for (size_t i = 0; i < ins->operandCount; ++i) {
+        unsigned value = (unsigned)module->operands[ins->firstOperand + i];
+        const XL6_IrInstruction* def = xl6IrCgenValueDefinition(module, value, NULL);
+        const XL6_IrType* type = xl6IrTypeGet(&module->types, def->type);
+        if (i) xl6OutputPrintf(out, "    v%u = v%u && xrtConsoleWrite(XCONSOLE_STDOUT,(xstrview){\" \",1});\n", result, result);
+        xl6OutputPrintf(out, "    v%u = ", result);
+        if (i) xl6OutputPrintf(out, "v%u && ", result);
+        xl6OutputPuts(newline && i + 1 == ins->operandCount ? "xrtConsoleWriteLine(XCONSOLE_STDOUT,"
+                                                         : "xrtConsoleWrite(XCONSOLE_STDOUT,", out);
+        xl6IrCgenEmitPrintTextView(out, type, value);
+        xl6OutputPuts(");\n", out);
+    }
+    if (newline || ins->operandCount)
+        xl6OutputPrintf(out, "    if (!v%u && !xrtGetError()) xrtSetErrorKind(XERR_IO);\n", result);
+}
+
 static int xl6IrCgenEmitCOwned(XL6_Output* out,const XL6_IrModule* module,
     const XL6_IrInstruction* ins,XL6_DiagList* diags)
 {
@@ -7,6 +41,10 @@ static int xl6IrCgenEmitCOwned(XL6_Output* out,const XL6_IrModule* module,
     unsigned result=(unsigned)ins->result;
     unsigned source=ins->operandCount ? (unsigned)module->operands[ins->firstOperand] : 0;
     if(ins->runtimeOp==XL6_IR_RUNTIME_C_PRINT || ins->runtimeOp==XL6_IR_RUNTIME_C_PRINTLN) {
+        if (xl6IrPrintOnlyText(module, ins)) {
+            xl6IrCgenEmitPrintText(out, module, ins);
+            return !xl6OutputHasFailed(out);
+        }
         xl6OutputPrintf(out,"    XL6_CPrintPartV1 c_print_%u[%lu] = {0};\n",result,(unsigned long)(ins->operandCount ? ins->operandCount : 1));
         for(size_t i=0;i<ins->operandCount;++i) {
             unsigned value=(unsigned)module->operands[ins->firstOperand+i];

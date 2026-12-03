@@ -272,8 +272,8 @@ int xl6IrCgenVisitNativeModules(const XL6_IrModule* module, XL6_DiagList* diags,
           (module->abi.entryKind != XL6_IR_MODULE_ENTRY_NONE || (options && options->emitScriptEntry)))) &&
         (!visitor(context,"XRT_MODULE_MEMORY") || !visitor(context,"XRT_MODULE_ATOMIC") ||
          !visitor(context,"XRT_MODULE_THREAD"))) return 0;
-    if ((module->abi.entryKind!=XL6_IR_MODULE_ENTRY_NONE || (options && options->emitScriptEntry)) &&
-        !visitor(context,"XRT_MODULE_CONSOLE")) return 0;
+    if ((needs.needsCOwnedPrintRuntime || module->abi.entryKind!=XL6_IR_MODULE_ENTRY_NONE ||
+         (options && options->emitScriptEntry)) && !visitor(context,"XRT_MODULE_CONSOLE")) return 0;
     if(needs.needsDebugConsoleRuntime && !visitor(context,"XRT_MODULE_STRING_FORMAT"))return 0;
     for(size_t t=0;t<module->callTargetCount;++t)
         if(module->callTargets[t].reachability!=XL6_IR_REACHABILITY_UNREACHABLE &&
@@ -787,7 +787,8 @@ int xl6IrCgenVisitResidentSymbols(const XL6_IrModule* module, XL6_DiagList* diag
         const XL6_IrInstruction* instruction=&module->instructions[i];
         if(instruction->kind==XL6_IR_INSTR_RUNTIME_CALL &&
             (instruction->runtimeOp==XL6_IR_RUNTIME_C_PRINT || instruction->runtimeOp==XL6_IR_RUNTIME_C_PRINTLN) &&
-            xl6IrCgenInstructionIsReachable(module,i) && !visitor(context,"xl6ValueTextNativeV1"))return 0;
+            xl6IrCgenInstructionIsReachable(module,i) && !xl6IrPrintOnlyText(module,instruction) &&
+            !visitor(context,"xl6ValueTextNativeV1"))return 0;
         if (xl6IrCgenInstructionIsReachable(module,i) && instruction->displayGraphProviders &&
             !xl6IrCgenVisitValueGraphProviders(instruction->displayGraphProviders,0,visitor,context)) return 0;
         if(instruction->kind==XL6_IR_INSTR_RUNTIME_CALL&&instruction->runtimeOp==XL6_IR_RUNTIME_XVALUE_ENUM_BIND&&

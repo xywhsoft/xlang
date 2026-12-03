@@ -70,6 +70,17 @@ int xl6IrCOwnedTakeNodeCompatible(const XL6_IrModule* module,const XL6_IrNode* n
         !xl6IrCOwnedReleaser(module,node->targetSymbol)) return 0;
     return 1;
 }
+int xl6IrPrintOnlyText(const XL6_IrModule* module, const XL6_IrInstruction* ins)
+{
+    for (size_t i = 0; i < ins->operandCount; ++i) {
+        const XL6_IrInstruction* def = xl6IrValueDefinition(module, module->operands[ins->firstOperand + i], NULL);
+        const XL6_IrType* type = def ? xl6IrTypeGet(&module->types, def->type) : NULL;
+        if (!type || (type->cAbi != XL6_IR_C_ABI_MANAGED_STRING && type->cAbi != XL6_IR_C_ABI_C_STRING))
+            return 0;
+    }
+    return 1;
+}
+
 int xl6IrCOwnedInstructionCompatible(const XL6_IrModule* module,const XL6_IrInstruction* ins)
 {
     if(!module || !ins || ins->kind!=XL6_IR_INSTR_RUNTIME_CALL || !xl6IrCOwnedRuntimeOpIs(ins->runtimeOp) ||
