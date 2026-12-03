@@ -1,0 +1,117 @@
+{
+  "schema": 1,
+  "status": "performance-pending",
+  "platform": "win_x64",
+  "sourceCommit": "91076a4e86417a7280f66adbb1fdb7076b94d4b5",
+  "version": "0.136",
+  "installedVersion": "0.110",
+  "frozenSource": {
+    "path": "F:/CodexTestData/xlang-lsp-0210-windows-signature-release-20261203/source.json",
+    "sha256": "8930faadd281c7aedb0da4d250f389889119cb732d50847300bd28f877c38cb9",
+    "bytes": 245
+  },
+  "build": {
+    "path": "F:/CodexTestData/xlang-lsp-0210-windows-signature-release-20261203/windows-release-build/build-result.json",
+    "sha256": "d7e3c2720d1a620d54b86ae9a8bb31ca17fe4a9f21b1a1007da1afed22de7607",
+    "bytes": 2920354
+  },
+  "gui": {
+    "path": "F:/CodexTestData/xlang-lsp-0210-windows-signature-release-20261203/windows-gui/result.json",
+    "sha256": "539390ded98ecae00e7d1a24a76d54547fc229616f41085a2ce95703f7c6c56f",
+    "bytes": 275617
+  },
+  "protocol": {
+    "path": "F:/CodexTestData/xlang-lsp-0210-windows-signature-release-20261203/windows-protocol/result.json",
+    "sha256": "932bcdc7d5de77aa2ca51778dbb7825066c732196948b450c36730331845d88e",
+    "bytes": 83300
+  },
+  "workspace": {
+    "path": "F:/CodexTestData/xlang-lsp-0210-windows-signature-release-20261203/windows-workspace/result.json",
+    "sha256": "646c1239d1d65135da1a1c7627e583bd9eb53f7e8faa378824257a1b42c85b35",
+    "bytes": 654107
+  },
+  "functional": {
+    "path": "F:/CodexTestData/xlang-lsp-0210-windows-signature-release-20261203/windows-functional/qualification.json",
+    "sha256": "cfcca7e3aebe1d468c97a836cfeebb3f1186014df3bf4005e14a1f66d4911d6d",
+    "bytes": 3112
+  },
+  "assembledCandidate": {
+    "path": "F:/CodexTestData/xlang-lsp-0210-windows-signature-release-20261203/candidate-report.json",
+    "sha256": "903ef3b4a99acf8697349ce5d8ecc3fcfc0e09bcdeb110744be823f57849ce9c",
+    "bytes": 2688
+  },
+  "readiness": {
+    "path": "F:/CodexTestData/xlang-lsp-0210-windows-signature-release-20261203/readiness-functional.json",
+    "sha256": "dff1e735d9795974389cc106c27dd71397afa735c616e0fe89c6513c6bfb33c7",
+    "bytes": 2863
+  },
+  "signatureGui": {
+    "view": {
+      "path": "F:/CodexTestData/xlang-lsp-0210-windows-signature-release-20261203/windows-gui/signature_view_test.log",
+      "sha256": "4c226c5d47ddc63a2287437ac50f54bfb59afe62d2bfb23da90e3c932f677e46",
+      "bytes": 561
+    },
+    "viewAssertions": 59,
+    "frame": {
+      "path": "F:/CodexTestData/xlang-lsp-0210-windows-signature-release-20261203/windows-gui/signature_frame_test.log",
+      "sha256": "98c5c7519eb544a2fef33fa426bb8b5b5c3f08f56cf4079e8361fb3bbeae349b",
+      "bytes": 3576
+    },
+    "frameAssertions": 167,
+    "frameSource": {
+      "path": "F:/CodexTestData/xlang-lsp-0210-windows-signature-release-20261203/windows-gui/signature-frame.xl",
+      "sha256": "4f5af8c371b6a17d0d3f7827e6c2778c38effebe2dc6d17875873771d39390f6",
+      "bytes": 84743
+    },
+    "coldRenderSubmittedMs": 268.8142,
+    "helpers": 128,
+    "renderSamples": 8,
+    "modes": {
+      "0": {
+        "interaction": "insert and retrigger",
+        "renderSubmittedMs": [
+          51.4665,
+          63.3704
+        ],
+        "maximumFrameMs": 19.2538
+      },
+      "1": {
+        "interaction": "edit then request",
+        "renderSubmittedMs": [
+          57.4597,
+          54.874
+        ],
+        "maximumFrameMs": 10.0857
+      },
+      "2": {
+        "interaction": "repeat a current query",
+        "renderSubmittedMs": [
+          7.2122,
+          8.1647
+        ],
+        "maximumFrameMs": 8.1647
+      },
+      "3": {
+        "interaction": "move within current argument",
+        "renderSubmittedMs": [
+          7.905,
+          8.6292
+        ],
+        "maximumFrameMs": 8.6292
+      }
+    },
+    "incompleteEvidenceRejected": {
+      "path": "F:/CodexTestData/xlang-lsp-0210-windows-signature-release-20261203/negative-readiness.log",
+      "sha256": "1a8f83e320c738367faa465c4860b4e893233078dfcf46ed5df7ac0fb09916b8",
+      "bytes": 90
+    }
+  },
+  "checks": {
+    "nativeGui": 16,
+    "protocolGroups": 51,
+    "queries": 720,
+    "workspaceLines": 109256,
+    "roots": 17
+  },
+  "scope": "Real input and frame submission in the private desktop fixture. The formal host repeatability and version comparison run separately."
+}

@@ -10,6 +10,7 @@ import subprocess
 import sys
 
 from check_lsp_release_matrix import BASELINE_FILES, ROOT, read_json, require, sha, verify_candidate
+from check_lsp_module_semantics import source as module_source
 from gui_render_receipt import rendered_at_least
 
 
@@ -56,6 +57,9 @@ def run(args):
     fixtures = dict(FIXTURES)
     if INLAY_FLAG in meta['flags']:
         fixtures['inlay_view_test'] = ('',)
+    if report.get('signatureHelpGuiRequired'):
+        fixtures['signature_view_test'] = ('',)
+        fixtures['signature_frame_test'] = ('',)
     resources = meta['resources'] if isinstance(meta['resources'], list) else [meta['resources']]
     tested = {Path(path): sha(Path(path)) for path in (*meta['objects'], *resources, meta['libraries'][0])}
     fixture_sources = {name: frozen / 'tests' / (name + '.c') for name in fixtures}
@@ -113,11 +117,22 @@ def run(args):
         check('legacy-driver-build', [compiler, '-std=c11', '-Wall', '-Wextra', '-Werror', '-O2',
               toolchain.with_suffix('.c'), resource, '-lshell32', '-o', fake])
 
+        if 'signature_frame_test' in fixtures:
+            signature_input = out / 'signature-frame.xl'
+            helpers = module_source(128, 0, False).split('export func compute(', 1)[0]
+            signature_input.write_text(helpers +
+                'func choose(int left,string right) as int\n return left\nend\n'
+                'func choose(string left,string right) as int\n return 0\nend\n'
+                'func main(...) as int\n return choose(7, "hello")\nend\n',
+                encoding='utf-8', newline='')
+            receipt['signatureFrameSourceSha256'] = sha(signature_input)
+
         for name, modes in fixtures.items():
             executable = runtime / (name + '.exe')
             units = meta['objects']
             if name not in ('input_test', 'catalog_view_test'):
-                embedded = 'src_ui_completion_view.c.o' if name == 'completion_view_test' else 'src_ui_language_view.c.o'
+                completion_fixtures = ('completion_view_test', 'signature_view_test', 'signature_frame_test')
+                embedded = 'src_ui_completion_view.c.o' if name in completion_fixtures else 'src_ui_language_view.c.o'
                 units = [part for part in units if Path(part).name != embedded]
                 require(len(units) == len(meta['objects']) - 1, f'Expected one embedded fixture object for {name}.')
             check(name + '-build', [compiler, *meta['flags'], fixture_sources[name], *units, *resources,
@@ -134,6 +149,8 @@ def run(args):
                         command.append(runtime / 'xl.exe')
                     if name == 'completion_view_test':
                         command.append(fake)
+                    if name == 'signature_frame_test':
+                        command += [signature_input, '2', '0', 'raw']
                     if mode:
                         command.append(mode)
                 result = check(label, command)
@@ -142,6 +159,9 @@ def run(args):
         require(all(sha(path) == value for path, value in {**inputs, **tested}.items()) and
                 fixture_hashes == {name: sha(path) for name, path in fixture_sources.items()},
                 'GUI validation inputs changed.')
+        if 'signature_frame_test' in fixtures:
+            require(sha(signature_input) == receipt['signatureFrameSourceSha256'],
+                    'The signature frame input changed during validation.')
         installed_pair = {**receipt['liveReleaseBefore'], **{name: report['candidate'][name] for name in PAIR}}
         require(receipt['isolatedRuntimeBefore'] == hashes(runtime, BASELINE_FILES) == installed_pair,
                 'The isolated runtime does not match the candidate and engine.')

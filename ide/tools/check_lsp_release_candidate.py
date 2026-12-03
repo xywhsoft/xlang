@@ -92,6 +92,21 @@ def check_correctness(report, candidate_directory):
         require(sha(log) == inlay_run.get('logSha256') and b'inlay_view_test passed:' in log.read_bytes(),
                 'The inlay GUI run did not reach native acceptance.')
 
+    if report.get('signatureHelpGuiRequired'):
+        require(gui.get('inputReportSha256') == report['matrixInput']['sha256'] and
+                any(row['name'] == 'signature_help' for row in protocol['suites']),
+                'The signature acceptance belongs to a different input or lacks its protocol checks.')
+        gui_dir = Path(gui_ref['path']).parent
+        for name in ('signature_view_test', 'signature_frame_test'):
+            run = next((row for row in gui['runs'] if row['label'] == name), None)
+            require(run is not None and any(row['label'] == name + '-build' for row in gui['runs']),
+                    f'The candidate requires the native {name} fixture.')
+            log = gui_dir / (name + '.log')
+            require(sha(log) == run['logSha256'] and (name + ' passed:').encode() in log.read_bytes(),
+                    f'{name} did not reach native acceptance.')
+        require(sha(gui_dir / 'signature-frame.xl') == gui.get('signatureFrameSourceSha256'),
+                'The signature frame input changed after validation.')
+
     workspace_entry = report['largeWorkspace']
     workspace, workspace_ref = reported_record(workspace_entry['result'])
     require(workspace['status'] == 'passed' and type(workspace['exit']) is int and workspace['exit'] == 0 and
