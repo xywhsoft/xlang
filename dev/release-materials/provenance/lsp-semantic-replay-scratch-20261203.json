@@ -1,0 +1,177 @@
+{
+  "status": "component-verified",
+  "purpose": "Reuse private per-function staging capacity when replaying retained semantic facts. Publish cloned types and package links only after all coordinate and symbol checks succeed.",
+  "semanticPhaseWindows": {
+    "receipt": {
+      "path": "E:/codex-test-materials/xlang-lsp-0199-semantic-replay-scratch-20261203/windows-phase-results/result.json",
+      "sha256": "2c812ee125f865410675ff05759a310fdfafc7d8b4bd1c3e3ef50d5b001235e1"
+    },
+    "phase": "semantics",
+    "firstDeclaration": {
+      "control": {
+        "phaseMs": 79.05,
+        "phaseCycles": 272861015.0,
+        "wireMs": 386.478,
+        "materializedNodes": [
+          97840
+        ],
+        "samples": 6
+      },
+      "candidate": {
+        "phaseMs": 77.891,
+        "phaseCycles": 265260677.5,
+        "wireMs": 391.329,
+        "materializedNodes": [
+          97840
+        ],
+        "samples": 6
+      }
+    },
+    "fourthAnalysis": {
+      "control": {
+        "phaseMs": 23.771,
+        "phaseCycles": 82456797.5,
+        "wireMs": 204.728,
+        "materializedNodes": [
+          4784
+        ],
+        "samples": 6
+      },
+      "candidate": {
+        "phaseMs": 22.326,
+        "phaseCycles": 77707682.5,
+        "wireMs": 178.748,
+        "materializedNodes": [
+          4784
+        ],
+        "samples": 6
+      }
+    }
+  },
+  "release": "Runtime packages continue to use their installed builds. These receipts verify the component change. Full release qualification is pending.",
+  "platforms": {
+    "win_x64": {
+      "receipt": {
+        "path": "E:/codex-test-materials/xlang-lsp-0199-semantic-replay-scratch-20261203/windows-timing/result.json",
+        "sha256": "11209219b86160722bfda6fbbce0ba775ba8bff663fb88945824f9639941f76d"
+      },
+      "build": {
+        "path": "E:/codex-test-materials/xlang-lsp-0199-semantic-replay-scratch-20261203/windows-build.json",
+        "sha256": "5c805377f221ceb54d5a23d731f182bac2e2b210f6b0925c664cbd6bb6dc7ad1"
+      },
+      "native": {
+        "path": "E:/codex-test-materials/xlang-lsp-0199-semantic-replay-scratch-20261203/windows-native.json",
+        "sha256": "8719528967246bb54d4a8d1c154522933ae9f2e63dcfd0d078cc49b50c92d082",
+        "suites": 4
+      },
+      "protocol": {
+        "path": "E:/codex-test-materials/xlang-lsp-0199-semantic-replay-scratch-20261203/windows-protocol/result.json",
+        "sha256": "280ac61ecf3fb3ec84e272492108da54fb5a81e0022dcec11ce5353749fb3c0b",
+        "suites": 16
+      },
+      "requests": 144,
+      "processes": 36,
+      "candidateSha256": "79d89a0158ad2a911818954344f2f765aa813dcbf626930f86dbb93e537d5476",
+      "medianWireMs": {
+        "512-single-declaration": {
+          "control": {
+            "cold": 858.945,
+            "first": 406.904,
+            "fourth": 204.489
+          },
+          "candidate": {
+            "cold": 843.186,
+            "first": 401.165,
+            "fourth": 215.524
+          }
+        },
+        "512-imported-literal": {
+          "control": {
+            "cold": 1037.338,
+            "first": 232.86,
+            "fourth": 224.231
+          },
+          "candidate": {
+            "cold": 1040.174,
+            "first": 244.159,
+            "fourth": 252.216
+          }
+        },
+        "32-single-literal": {
+          "control": {
+            "cold": 46.263,
+            "first": 9.835,
+            "fourth": 9.073
+          },
+          "candidate": {
+            "cold": 44.439,
+            "first": 10.085,
+            "fourth": 8.646
+          }
+        }
+      }
+    },
+    "linux_x64": {
+      "receipt": {
+        "path": "E:/codex-test-materials/xlang-lsp-0199-semantic-replay-scratch-20261203/linux-timing/result.json",
+        "sha256": "84a50176f35e0924a660652897aef78d90df5ea1f760701c321b506da0f47849"
+      },
+      "build": {
+        "path": "E:/codex-test-materials/xlang-lsp-0199-semantic-replay-scratch-20261203/linux-build.json",
+        "sha256": "7662406c3401dcc966bc884647b63c2e92957193863f1a5d5a917a440f1d1d92"
+      },
+      "native": {
+        "path": "E:/codex-test-materials/xlang-lsp-0199-semantic-replay-scratch-20261203/linux-native.json",
+        "sha256": "3aa2e908a091a0e28293e290dbcc484ef18276511666ceb391f35ac0ff1c9929",
+        "suites": 4
+      },
+      "protocol": {
+        "path": "E:/codex-test-materials/xlang-lsp-0199-semantic-replay-scratch-20261203/linux-protocol/result.json",
+        "sha256": "429fe41b3dd68a92132c1995ee96c0db3517e006ebb054ed61eaddd1df1c68e4",
+        "suites": 16
+      },
+      "requests": 144,
+      "processes": 36,
+      "candidateSha256": "fa70a72942ffdf003b57027afcf3f159a28c0869fd46a457f9d2cb664e4ae036",
+      "medianWireMs": {
+        "512-single-declaration": {
+          "control": {
+            "cold": 916.271,
+            "first": 503.289,
+            "fourth": 218.318
+          },
+          "candidate": {
+            "cold": 943.179,
+            "first": 492.783,
+            "fourth": 228.283
+          }
+        },
+        "512-imported-literal": {
+          "control": {
+            "cold": 1150.429,
+            "first": 269.773,
+            "fourth": 250.267
+          },
+          "candidate": {
+            "cold": 1079.161,
+            "first": 241.282,
+            "fourth": 248.563
+          }
+        },
+        "32-single-literal": {
+          "control": {
+            "cold": 58.491,
+            "first": 12.215,
+            "fourth": 12.477
+          },
+          "candidate": {
+            "cold": 54.906,
+            "first": 12.187,
+            "fourth": 11.88
+          }
+        }
+      }
+    }
+  },
+  "remaining": "The first declaration edit still selects eager raw body materialization. The unchanged 97,840 checked case nodes and mixed end-to-end timings leave release performance qualification open."
+}

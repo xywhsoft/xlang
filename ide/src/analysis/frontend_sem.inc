@@ -208,7 +208,7 @@ typedef struct xls_sem_moves {
 } xls_sem_moves;
 typedef struct xls_sem_function_scratch {
     xstrbuf state,after;
-    xarray raw,types,slots;
+    xarray raw,types,slots,staged;
 } xls_sem_function_scratch;
 
 static void xlsSemFunctionScratchReset(xls_sem_function_scratch* scratch,size_t retainBytes)
@@ -218,7 +218,7 @@ static void xlsSemFunctionScratchReset(xls_sem_function_scratch* scratch,size_t 
         if(keys[i]->Capacity>retainBytes)xrtStrBufFree(keys[i]);
         else xrtStrBufClear(keys[i]);
     }
-    xarray* arrays[]={&scratch->raw,&scratch->types,&scratch->slots};
+    xarray* arrays[]={&scratch->raw,&scratch->types,&scratch->slots,&scratch->staged};
     for(size_t i=0;i<sizeof(arrays)/sizeof(*arrays);++i){
         xarray* array=arrays[i];
         if(array->ItemSize && array->Capacity>retainBytes/array->ItemSize)xrtArrayUnit(array);
@@ -902,32 +902,32 @@ static size_t xlsSemTypeProjectionMark(void* user);
 static int xlsSemTypeProjectionReplay(void* user,size_t begin,size_t count);
 static const xls_ast_tree_projection xlsSemTypeProjection={xlsSemTypeProjectionMark,xlsSemTypeProjectionReplay};
 static int xlsSemCopyFactTypesWithCursor(xarray* facts,const xls_ast_clone_options* options,
-    xls_ast_cursor_source_policy policy,void* policyUser,size_t* bytes,int pooled,int* attempted,int shareLeaves,xls_ast_tree_work* treeWork)
+    xls_ast_cursor_source_policy policy,void* policyUser,size_t* bytes,int pooled,int* attempted,int shareLeaves,
+    xls_ast_tree_work* treeWork,xls_sem_function_scratch* scratch)
 {
     if(attempted)*attempted=0;
     if(treeWork)*treeWork=(xls_ast_tree_work){0};
     /* Borrow input type pointers only while gathering. Clear them before any
      * failure can make the caller destroy this output array. One clone owns
      * every copied type, sharing its source map across the whole function. */
-    xarray types={0},slots={0};
-    int okay=xrtArrayInit(&types,sizeof(XL6_AstNode*)) && xrtArrayInit(&slots,sizeof(XL6_AstNode**));
+    xarray localTypes={0},localSlots={0};
+    xarray* types=scratch ? &scratch->types : &localTypes;
+    xarray* slots=scratch ? &scratch->slots : &localSlots;
+    int okay=(types->ItemSize || xrtArrayInit(types,sizeof(XL6_AstNode*))) &&
+        (slots->ItemSize || xrtArrayInit(slots,sizeof(XL6_AstNode**)));
     for(size_t i=0;i<facts->Count;++i) {
         xls_sem_fact* fact=xrtArrayGet(facts,i);
         XL6_AstNode** fields[]={&fact->inferred,&fact->declaredType};
-        for(size_t j=0;okay && j<2;++j) if(*fields[j]) okay=xrtArrayPush(&types,fields[j]) && xrtArrayPush(&slots,&fields[j]);
+        for(size_t j=0;okay && j<2;++j) if(*fields[j]) okay=xrtArrayPush(types,fields[j]) && xrtArrayPush(slots,&fields[j]);
     }
     for(size_t i=0;i<facts->Count;++i) { xls_sem_fact* f=xrtArrayGet(facts,i); f->inferred=f->declaredType=NULL; }
     *bytes=0;
-    if(!okay) { xlsSemPackageFactsForget(facts);xrtArrayUnit(&types); xrtArrayUnit(&slots); return 0; }
     size_t packageBytes=0;
-    if(!xlsSemPackageFactsCopy(facts,options->bytes,&packageBytes)){xrtArrayUnit(&types);xrtArrayUnit(&slots);return 0;}
-    if(!types.Count) {
-#ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
-        *bytes=packageBytes;
-#endif
-        xrtArrayUnit(&types); xrtArrayUnit(&slots); return 1;
-    }
-    XL6_AstNode root={.kind=XL6_AST_MODULE,.children=(XL6_AstNode**)types.Data,.childCount=types.Count};
+    int copied=0;
+    if(!okay){xlsSemPackageFactsForget(facts);goto done;}
+    if(!xlsSemPackageFactsCopy(facts,options->bytes,&packageBytes))goto done;
+    if(!types->Count){copied=1;goto done;}
+    XL6_AstNode root={.kind=XL6_AST_MODULE,.children=(XL6_AstNode**)types->Data,.childCount=types->Count};
     xls_sem_type_copy copy={&root,*options};
     xls_ast_clone_options cloneOptions={xlsSemTypeTransform,&copy,options->bytes-packageBytes,0,options->targetSource ? xlsSemTypeSource : NULL};
     XL6_AstNode* owned=NULL;int triedPool=0;xls_ast_tree_work trees={0};
@@ -945,19 +945,21 @@ static int xlsSemCopyFactTypesWithCursor(xarray* facts,const xls_ast_clone_optio
     if(cloneOptions.bytes && !owned && !triedPool)owned=shareLeaves>1 ? xlsAstCloneFactTrees(&root,&cloneOptions,&xlsSemTypeProjection,0,NULL,&trees,bytes) : shareLeaves ?
         xlsAstCloneFactTypes(&root,&cloneOptions,policy,policyUser,0,NULL,NULL,bytes) :
         xlsAstCloneWithCursorSource(&root,&cloneOptions,policy,policyUser,bytes);
-    int copied=owned!=NULL;
+    copied=owned!=NULL;
     if(copied && shareLeaves>1 && treeWork)*treeWork=trees;
     if(owned) {
-        for(size_t i=0;i<slots.Count;++i) {
-            XL6_AstNode** field=*(XL6_AstNode***)xrtArrayGet(&slots,i); *field=owned->children[i];
+        for(size_t i=0;i<slots->Count;++i) {
+            XL6_AstNode** field=*(XL6_AstNode***)xrtArrayGet(slots,i); *field=owned->children[i];
         }
         owned->childCount=0; xl6AstFree(owned);
     }
-    if(copied)*bytes+=packageBytes;else xlsSemPackageFactsFree(facts);
-    xrtArrayUnit(&types); xrtArrayUnit(&slots); return copied;
+    if(!copied)xlsSemPackageFactsFree(facts);
+done:
+    if(copied)*bytes+=packageBytes;
+    if(scratch){types->Count=0;slots->Count=0;}
+    else{xrtArrayUnit(types);xrtArrayUnit(slots);}
+    return copied;
 }
-static int xlsSemCopyFactTypes(xarray* facts,const xls_ast_clone_options* options,size_t* bytes)
-{return xlsSemCopyFactTypesWithCursor(facts,options,NULL,NULL,bytes,0,NULL,0,NULL);}
 static int xlsSemCaptureTypes(xls_sem_unit* unit,size_t limit,size_t* bytes,xls_sem_function_scratch* scratch)
 {
     xarray *types=&scratch->types,*slots=&scratch->slots,*facts=&unit->facts;
@@ -1005,7 +1007,8 @@ static int xlsSemCaptureFacts(const xarray* nodes,xls_sem_unit* unit,size_t limi
      * representation. Static checks can retain the resource-saving forest.
      * No language,source,coordinate or private restoration rules differ. */
     size_t owned=0; int okay=shareTypes ? xlsSemCaptureTypes(unit,limit-*bytes,&owned,scratch) :
-        xlsSemCopyFactTypes(facts,&(xls_ast_clone_options){.bytes=limit-*bytes},&owned);
+        xlsSemCopyFactTypesWithCursor(facts,&(xls_ast_clone_options){.bytes=limit-*bytes},
+            NULL,NULL,&owned,0,NULL,0,NULL,scratch);
     *bytes+=owned;
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
     if(okay){size_t packages=0;okay=xlsSemPackageFactsCapture(nodes,facts,limit-*bytes,&packages);*bytes+=packages;}
@@ -1193,20 +1196,26 @@ static int xlsSemTypeProjectionReplay(void* user,size_t begin,size_t count)
     apply->visited=current+count;return 1;
 }
 static int xlsSemApplyFacts(const xls_sem_entry* entry,const xarray* nodes,const xls_sem_moves* moves,const xmap* sources,
-    xarray* positions,const XL6_AstNode* function,const xls_sem_cursor* cursor,XL6_SymbolId symbolStart,int symbolsChanged)
+    xarray* positions,const XL6_AstNode* function,const xls_sem_cursor* cursor,XL6_SymbolId symbolStart,int symbolsChanged,
+    xls_sem_function_scratch* scratch)
 {
     if(!entry->unit || entry->unit->facts.Count!=nodes->Count) return 0;
-    xarray staged={0}; size_t owned=0;xls_ast_tree_work treeWork={0};
+    xarray localStaged={0};
+    xarray* staged=scratch ? &scratch->staged : &localStaged;
+    size_t owned=0;xls_ast_tree_work treeWork={0};
     int shared=(!xlsActiveTrees || xlsActiveTrees->enabled) && !entry->unit->cursor.path && entry->unit->types &&
         xlsActiveSemBuild && !xlsActiveSemBuild->deferredQuery;
     xls_sem_apply apply=xlsSemApplyBegin(entry,moves,sources,positions,function,cursor,symbolStart,symbolsChanged);
-    if(!xrtArrayInit(&staged,sizeof(xls_sem_fact)) || !xrtArrayResize(&staged,nodes->Count) || !xrtArrayInit(positions,sizeof(xls_sem_position))) goto failed;
+    if((!staged->ItemSize && !xrtArrayInit(staged,sizeof(xls_sem_fact))) ||
+       !xrtArrayReserve(staged,nodes->Count) || !xrtArrayInit(positions,sizeof(xls_sem_position)))goto failed;
     /* Stage every owned type before touching the fresh tree. On resource or
      * coordinate failure the original checker sees its untouched input. */
-    for(size_t i=0;i<staged.Count;++i) *(xls_sem_fact*)xrtArrayGet(&staged,i)=*(const xls_sem_fact*)xrtArrayConstGet(&entry->unit->facts,i);
+    size_t factBytes=nodes->Count*sizeof(xls_sem_fact);
+    if(factBytes)memcpy(staged->Data,entry->unit->facts.Data,factBytes);
+    staged->Count=nodes->Count;
     xls_ast_clone_options options={xlsSemApplyPosition,&apply,XLS_SEM_MEMO_BYTES,0,xlsSemApplySource};
     xls_sem_apply original=apply;size_t positionsBefore=positions->Count;int attempted=0;
-    int copied=xlsSemCopyFactTypesWithCursor(&staged,&options,xlsSemApplyCursorSource,&apply,&owned,1,&attempted,shared ? 2 : 1,&treeWork);
+    int copied=xlsSemCopyFactTypesWithCursor(staged,&options,xlsSemApplyCursorSource,&apply,&owned,1,&attempted,shared ? 2 : 1,&treeWork,scratch);
     int sharedCopy=shared && copied;
     if(!copied && attempted){
         /* Clone callbacks advance the coordinate cursor and staged positions.
@@ -1215,37 +1224,41 @@ static int xlsSemApplyFacts(const xls_sem_entry* entry,const xarray* nodes,const
          * retry;never continue from a partially consumed position table. */
         if(shared && xlsActiveTrees)++xlsActiveTrees->work.fallbacks;
         sharedCopy=0;apply=original;positions->Count=positionsBefore;
-        for(size_t i=0;i<staged.Count;++i)*(xls_sem_fact*)xrtArrayGet(&staged,i)=*(const xls_sem_fact*)xrtArrayConstGet(&entry->unit->facts,i);
-        copied=xlsSemCopyFactTypesWithCursor(&staged,&options,xlsSemApplyCursorSource,&apply,&owned,0,NULL,1,NULL);
+        if(factBytes)memcpy(staged->Data,entry->unit->facts.Data,factBytes);
+        copied=xlsSemCopyFactTypesWithCursor(staged,&options,xlsSemApplyCursorSource,&apply,&owned,0,NULL,1,NULL,scratch);
     }
     if(!copied) goto failed;
     if(entry->positions.Count && entry->positions.Count!=apply.visited) goto failed;
     if(!apply.different) xrtArrayUnit(positions);
     /* Resolve all scalar facts before publishing any fields. Types were
      * cloned and rebound privately;shared unit origins never change. */
-    if(symbolsChanged)for(size_t i=0;i<staged.Count;++i){
-        xls_sem_fact* f=xrtArrayGet(&staged,i);XL6_SymbolId* symbols[]={&f->symbol,&f->declared,&f->target,&f->compound};
+    if(symbolsChanged)for(size_t i=0;i<staged->Count;++i){
+        xls_sem_fact* f=xrtArrayGet(staged,i);XL6_SymbolId* symbols[]={&f->symbol,&f->declared,&f->target,&f->compound};
         for(size_t j=0;j<4;++j)if(!xlsSemSymbolsBind(apply.symbols,symbolStart,1,symbols[j]))goto failed;
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
         if(!xlsSemSymbolsBind(apply.symbols,symbolStart,1,&f->receiver))goto failed;
 #endif
     }
     for(size_t i=0;i<nodes->Count;++i) {
-        XL6_AstNode* n=((const xls_sem_raw*)xrtArrayConstGet(nodes,i))->node; xls_sem_fact* f=xrtArrayGet(&staged,i);
+        XL6_AstNode* n=((const xls_sem_raw*)xrtArrayConstGet(nodes,i))->node; xls_sem_fact* f=xrtArrayGet(staged,i);
         n->flags=f->flags; n->semanticTypeId=f->type; n->semanticTypeAbiId=f->abi; n->semanticSymbolId=f->symbol;
         n->semanticDeclaredSymbolId=f->declared; n->semanticTargetSymbolId=f->target; n->semanticCompoundOperatorSymbolId=f->compound;
         n->semanticCallKind=f->call; n->semanticLvalueKind=f->lvalue; n->semanticOwnership=f->ownership; n->semanticExitKind=f->exit;
         n->semanticScopeDepth=f->scope; n->semanticTargetScopeDepth=f->targetScope; n->semanticRegionId=f->region; n->semanticTargetRegionId=f->targetRegion;
         xlsSemPackageFactApply(n,f);
         xl6AstFree(n->inferredType); xl6AstFree(n->semanticDeclaredType);
-        n->inferredType=f->inferred; n->semanticDeclaredType=f->declaredType; f->inferred=f->declaredType=NULL;
+        n->inferredType=f->inferred; n->semanticDeclaredType=f->declaredType;
     }
     if(sharedCopy && xlsActiveTrees){
         xls_sem_tree_work work={1,0,treeWork.hits,treeWork.certifiedNodes,treeWork.allocatedNodes,owned};
         xlsSemTreeWorkAdd(&xlsActiveTrees->work,&work);
     }
-    xlsSemFactsFree(&staged); return 1;
-failed: xlsSemFactsFree(&staged); xrtArrayUnit(positions); return 0;
+    /* All staged owners moved to the tree. The buffer can be reused without
+     * walking the rows again or releasing the newly published types. */
+    if(scratch)staged->Count=0;
+    else xrtArrayUnit(staged);
+    return 1;
+failed: xlsSemFactsFree(staged); xrtArrayUnit(positions); return 0;
 }
 #include "analysis/frontend_sem_body.inc"
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
@@ -1349,7 +1362,7 @@ static int xl6SemCheckFunc(XL6_SemContext* ctx,XL6_AstNode* node)
        old->end>=old->start && old->end-old->start==old->unit->symbols.end-old->unit->symbols.start &&
        (!symbolsChanged || old->unit->symbols.local) &&
        old->typeNodes<=65536u-ctx->queryTypeNodes && old->typeBytes<=4u*1024u*1024u-ctx->queryTypeBytes) {
-        if(xlsSemApplyFactsDemand(old,raw,&build->moves,&build->sources,&entry->positions,node,&build->queryCursor,entry->start,symbolsChanged)) {
+        if(xlsSemApplyFactsDemand(old,raw,&build->moves,&build->sources,&entry->positions,node,&build->queryCursor,entry->start,symbolsChanged,scratch)) {
             ctx->nextSymbolId=symbolEnd; ctx->types.nextId=old->typeEnd;
             ctx->queryTypeNodes+=old->typeNodes; ctx->queryTypeBytes+=old->typeBytes;
             okay=reused=1; ++build->work.reused;if(!build->compatible)++m->readWork.reused;xlsSemReadOwnChanged(build,node);

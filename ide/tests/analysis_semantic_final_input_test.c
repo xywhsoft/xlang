@@ -352,10 +352,56 @@ static int scratchRetention(void)
     CHECK(!scratch.state.Data && !scratch.types.Data && !scratch.slots.Data);
     return 1;
 }
+static int replayScratch(void)
+{
+    xls_sem_function_scratch scratch={0};
+    xls_sem_unit unit={.symbols={.start=10,.end=12,.floor=8,.local=1}};
+    xls_sem_entry entry={.unit=&unit};
+    xls_sem_moves moves={0};
+    xls_sem_cursor cursor={0};
+    XL6_AstNode function={.kind=XL6_AST_FUNC},first={.kind=XL6_AST_NAME},second={.kind=XL6_AST_NAME};
+    XL6_AstNode* inferred=node(XL6_AST_TYPE,"int");
+    xarray nodes={0},positions={0};
+    xmap sources={0};
+    CHECK(inferred && xrtArrayInit(&unit.facts,sizeof(xls_sem_fact)) && xrtArrayResize(&unit.facts,2));
+    CHECK(xrtArrayInit(&nodes,sizeof(xls_sem_raw)) && xrtArrayPush(&nodes,&(xls_sem_raw){.node=&first}) &&
+        xrtArrayPush(&nodes,&(xls_sem_raw){.node=&second}));
+    xls_sem_fact* facts=(xls_sem_fact*)unit.facts.Data;
+    facts[0]=(xls_sem_fact){.symbol=10,.inferred=inferred,.packageLink="package"};
+    facts[1]=(xls_sem_fact){.symbol=11,.declaredType=inferred};
+    CHECK(xlsSemApplyFacts(&entry,&nodes,&moves,&sources,&positions,&function,&cursor,20,1,&scratch));
+    CHECK(first.semanticSymbolId==20 && second.semanticSymbolId==21 && first.inferredType &&
+        first.inferredType!=inferred && second.semanticDeclaredType && second.semanticDeclaredType!=inferred &&
+        first.compiledPackageLink && first.compiledPackageLink!=facts[0].packageLink &&
+        !strcmp(first.compiledPackageLink,"package"));
+    bytes stage=scratch.staged.Data,types=scratch.types.Data,slots=scratch.slots.Data;
+    CHECK(stage && types && slots);
+    for(unsigned pass=0;pass<3;++pass){
+        CHECK(xlsSemApplyFacts(&entry,&nodes,&moves,&sources,&positions,&function,&cursor,20,1,&scratch));
+        CHECK(scratch.staged.Data==stage && scratch.types.Data==types && scratch.slots.Data==slots &&
+            !scratch.staged.Count && !scratch.types.Count && !scratch.slots.Count);
+    }
+
+    /* A late symbol refusal must discard the privately cloned values while
+     * preserving the current tree and the borrowed baseline. */
+    XL6_AstNode* priorType=first.inferredType;
+    char* priorLink=first.compiledPackageLink;
+    facts[1].symbol=12;
+    CHECK(!xlsSemApplyFacts(&entry,&nodes,&moves,&sources,&positions,&function,&cursor,24,1,&scratch));
+    CHECK(first.inferredType==priorType && first.compiledPackageLink==priorLink && first.semanticSymbolId==20 &&
+        second.semanticSymbolId==21 && facts[0].inferred==inferred && !scratch.staged.Count);
+    facts[1].symbol=11;
+    CHECK(xlsSemApplyFacts(&entry,&nodes,&moves,&sources,&positions,&function,&cursor,24,1,&scratch));
+    CHECK(first.semanticSymbolId==24 && second.semanticSymbolId==25 && !strcmp(first.inferredType->text,"int"));
+    xl6AstFree(first.inferredType);xl6AstFree(second.semanticDeclaredType);xl6AstFree(inferred);
+    xrtFree(first.compiledPackageLink);xrtArrayUnit(&unit.facts);xrtArrayUnit(&nodes);xrtArrayUnit(&positions);
+    xlsSemFunctionScratchReset(&scratch,0);
+    return 1;
+}
 int main(void)
 {
  fixture warm;int readOnly=0;if(!init(&warm))return 1;xls_sem_ir_receipt* r=xlsSemIrReceipt(warm.function,warm.unit,NULL,1024u*1024u,&readOnly);if(!r)return 1;xlsSemIrReceiptRelease(r);drop(&warm);
- if(!pathKeys() || !scalarKeys() || !lexicalShape() || !fields() || !boundaries() || !faults() || !differentUnits() || !cancellation() || !owners() || !observations() || !scratchRetention())return 1;
+ if(!pathKeys() || !scalarKeys() || !lexicalShape() || !fields() || !boundaries() || !faults() || !differentUnits() || !cancellation() || !owners() || !observations() || !scratchRetention() || !replayScratch())return 1;
  if(tracked || overflow){fputs("final input fixture leaked tracked component storage\n",stderr);return 1;}
  printf("analysis_semantic_final_input_test passed: %u checks; final typed deltas,all18scalar fields/package links,nested type trees,late alias effects,COW/no hot allocations,bounds,real allocation failures,independent owner binding\n",checks);return 0;
 }

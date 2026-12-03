@@ -461,7 +461,7 @@ static int xlsRawSparseHeader(const xls_raw_fact* raw,const xls_sem_view* view,c
     if(view->positions.Count && located!=view->positions.Count)goto done;
     xls_sem_unit unit={.symbols=view->unit->symbols,.facts=facts,.cursor=view->unit->cursor};
     xls_sem_entry header={.unit=&unit,.positions=positions,.lexicalRange=function->range};
-    okay=xlsSemApplyFacts(&header,&selected,&unchanged,sources,&copied,function,cursor,start,shifted);
+    okay=xlsSemApplyFacts(&header,&selected,&unchanged,sources,&copied,function,cursor,start,shifted,NULL);
 done:xrtArrayUnit(&selected);xrtArrayUnit(&facts);xrtArrayUnit(&positions);xrtArrayUnit(&copied);xrtMapUnit(&unchanged.paths);return okay;
 }
 static int xlsSemRawCheckFunc(XL6_SemContext* ctx,XL6_AstNode* node,xls_raw_binding* binding)

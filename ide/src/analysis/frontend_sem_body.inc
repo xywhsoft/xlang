@@ -179,14 +179,14 @@ static int xlsSemBodyHeader(const xls_sem_view* view,const xarray* nodes,const x
      * a struct assignment. Only these immutable restoration fields are read. */
     xls_sem_unit unit={.symbols=view->unit->symbols,.facts=facts,.cursor=view->unit->cursor};
     xls_sem_entry header={.unit=&unit,.positions=positions,.lexicalRange=function->range};
-    okay=xlsSemApplyFacts(&header,&selected,&unchanged,sources,&copied,function,cursor,start,shifted);
+    okay=xlsSemApplyFacts(&header,&selected,&unchanged,sources,&copied,function,cursor,start,shifted,NULL);
 done:
     xrtArrayUnit(&selected);xrtArrayUnit(&facts);xrtArrayUnit(&positions);xrtArrayUnit(&copied);
     xrtMapUnit(&unchanged.paths);return okay;
 }
 static int xlsSemApplyFactsDemand(const xls_sem_entry* old,const xarray* nodes,const xls_sem_moves* moves,
     const xmap* sources,xarray* positions,const XL6_AstNode* function,const xls_sem_cursor* cursor,
-    XL6_SymbolId start,int shifted)
+    XL6_SymbolId start,int shifted,xls_sem_function_scratch* scratch)
 {
     xls_sem_build* build=xlsActiveSemBuild;xls_sem_view* view=NULL;xarray current={0};size_t limit=xlsSemBodyBudget();uint64_t certifiedNodes=0;
     if(!build || !build->deferred || !build->deferredQuery || build->deferredQuery->error ||
@@ -212,7 +212,7 @@ static int xlsSemApplyFactsDemand(const xls_sem_entry* old,const xarray* nodes,c
     return 1;
 eager:
     xlsSemViewRelease(view);xrtArrayUnit(&current);
-    return xlsSemApplyFacts(old,nodes,moves,sources,positions,function,cursor,start,shifted);
+    return xlsSemApplyFacts(old,nodes,moves,sources,positions,function,cursor,start,shifted,scratch);
 }
 /* Reconstruct only inside the owning result's AST-exposure lock. A successful
  * job is atomic; a later failed job leaves the complete tree unpublished and
@@ -227,7 +227,7 @@ static int xlsSemBodyMaterialize(XL6_AstNode* root,xarray* jobs,size_t* next,con
         xls_sem_body_job* job=xrtArrayGet(jobs,*next);xarray raw={0},copied={0};
         xls_sem_entry entry={.unit=job->view->unit,.positions=job->view->positions,.lexicalRange=job->lexicalRange};
         int ready=xrtArrayInit(&raw,sizeof(xls_sem_raw)) && xlsSemRawNodes(job->function,&raw,0) &&
-            xlsSemApplyFacts(&entry,&raw,&unchanged,&sources,&copied,job->function,cursor,job->start,job->shifted);
+            xlsSemApplyFacts(&entry,&raw,&unchanged,&sources,&copied,job->function,cursor,job->start,job->shifted,NULL);
         xrtArrayUnit(&raw);xrtArrayUnit(&copied);
         if(!ready)goto done;
         ++*next;
