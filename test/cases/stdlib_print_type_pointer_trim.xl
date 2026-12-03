@@ -1,0 +1,3 @@
+// Both values have native representations even when passed to print.
+type integerType = type(1)
+println(integerType, point(null))

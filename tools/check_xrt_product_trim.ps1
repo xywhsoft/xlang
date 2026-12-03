@@ -56,6 +56,12 @@ $cases = @(
         ExpectedOutput = "3 1.5`n"
     },
     @{
+        Name = "print_type_pointer"
+        Source = "test\cases\stdlib_print_type_pointer_trim.xl"
+        Required = @("XRT_MODULE_CONSOLE", "XRT_MODULE_NUMBER_INTEGER")
+        Forbidden = @("XRT_MODULE_VALUE", "XRT_MODULE_XLON_WRITE", "XRUNTIME_MODULE_TYPED_")
+    },
+    @{
         Name = "json_valid"
         Source = "test\cases\stdlib_json_valid_trim.xl"
         Required = @("XRT_MODULE_JSON_SCAN")

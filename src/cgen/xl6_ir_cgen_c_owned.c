@@ -105,6 +105,16 @@ static void xl6IrCgenEmitPrintPreparation(XL6_Output* out, const XL6_IrModule* m
                             "print_number_%u_%zu,sizeof(print_number_%u_%zu),&print_size_%u_%zu);\n",
                         result, i, result, i, result, result, value, result, i, result, i, result, i);
         break;
+    case XL6_IR_PRINT_POINTER:
+        xl6OutputPrintf(out, "    char print_number_%u_%zu[128];\n    size_t print_size_%u_%zu = 0;\n"
+                            "    if (v%u) {\n"
+                            "        int written = snprintf(print_number_%u_%zu,sizeof(print_number_%u_%zu),\"%%p\",v%u);\n"
+                            "        v%u = written >= 0 && (size_t)written < sizeof(print_number_%u_%zu);\n"
+                            "        if (v%u) print_size_%u_%zu = (size_t)written;\n"
+                            "        else xrtSetErrorKind(XERR_RANGE);\n    }\n",
+                        result, i, result, i, result, result, i, result, i, value,
+                        result, result, i, result, result, i);
+        break;
     case XL6_IR_PRINT_TIME:
         /* XLON time tags use UTC RFC 3339. ASCII payloads need no escaping. */
         xl6OutputPrintf(out, "    char print_number_%u_%zu[6 + 64 + 2];\n    size_t print_size_%u_%zu = 0;\n"

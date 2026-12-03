@@ -90,6 +90,7 @@ XL6_IrPrintKind xl6IrPrintArgumentKind(const XL6_IrType* type)
     case XL6_IR_C_ABI_C_INTPTR:
         return XL6_IR_PRINT_SIGNED;
     case XL6_IR_C_ABI_U64:
+    case XL6_IR_C_ABI_TYPE_ID:
     case XL6_IR_C_ABI_C_UCHAR:
     case XL6_IR_C_ABI_C_USHORT:
     case XL6_IR_C_ABI_C_UINT:
@@ -106,6 +107,7 @@ XL6_IrPrintKind xl6IrPrintArgumentKind(const XL6_IrType* type)
     case XL6_IR_C_ABI_C_BOOL:
         return XL6_IR_PRINT_BOOL;
     case XL6_IR_C_ABI_CHAR_U32: return XL6_IR_PRINT_CHAR;
+    case XL6_IR_C_ABI_RAW_POINTER: return XL6_IR_PRINT_POINTER;
     case XL6_IR_C_ABI_F32:
     case XL6_IR_C_ABI_F64:
     case XL6_IR_C_ABI_C_FLOAT:
