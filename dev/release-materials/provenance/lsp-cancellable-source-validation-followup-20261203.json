@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "implementationCommit": "334b6448f",
+  "releaseQualification": false,
+  "linux": {
+    "serverSha256": "7df7d1cec5ffd27c89c80ef49d78aa3ee18da9cf66578e999267487e6177a8f7",
+    "protocolSuites": 52,
+    "matrix": {
+      "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0215-cancellable-validation/complete-linux-protocol/control.json",
+      "sha256": "e085d897333bb6b3ec43570f3bea8464156a28d76312b5712bb0afc8a746a241",
+      "bytes": 28921
+    },
+    "workspace": {
+      "lines": 109256,
+      "roots": 17,
+      "closeCycles": 2,
+      "evidence": {
+        "path": "//wsl.localhost/Ubuntu/var/tmp/xlang-lsp-0215-cancellable-validation/complete-linux-protocol/workspace/result.json",
+        "sha256": "88e72fd22e45cd6f76c21c059dfc764d931ceed5816e4255e38811567e335d09",
+        "bytes": 493128
+      }
+    }
+  },
+  "windows": {
+    "serverSha256": "7a2e2945d7fabe6c2b8ea677f8b675649c4ca7d140712dd21cc819a1b9e0be7e",
+    "soak": "resource-aborted",
+    "completedEpochs": 8,
+    "failedEpoch": 9,
+    "availableCommitGiB": 2.9663238525390625,
+    "requiredCommitGiB": 3.0,
+    "exitCode": 0,
+    "evidence": {
+      "path": "F:/CodexTestData/xlang-lsp-0215-cancellable-validation-20261203/verification/editor-soak-resource-result.json",
+      "sha256": "554a673eb9bfe2121010c79d5a191f39ef569702979c78e40a73acf4c065c3a3",
+      "bytes": 810
+    }
+  }
+}
