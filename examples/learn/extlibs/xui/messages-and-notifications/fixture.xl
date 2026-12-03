@@ -1,0 +1,51 @@
+import xui
+
+export typedef NoticeBody = func(xui.Context, xui.Widget, xui.Proxy)
+
+export class NoticeLesson
+    static func rect(c_int x, c_int y, c_int width, c_int height) as xui.Rect
+        xui.Rect bounds
+        bounds.fX = x
+        bounds.fY = y
+        bounds.fW = width
+        bounds.fH = height
+        return bounds
+    end
+
+    static func run(NoticeBody body)
+        auto proxy = xui.createProxy()
+        try
+            auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+            try
+                auto root = ui.widget()
+                assert root.setRect(NoticeLesson.rect(0, 0, 480, 320)) == xui.XUI_OK
+                assert ui.setRootWidget(root) == xui.XUI_OK
+                ui.setViewportSize(480, 320)
+                body(ui, root, proxy)
+            finally
+                ui.close()
+            end
+        finally
+            proxy.close()
+        end
+    end
+
+    static func place(xui.Widget root, xui.Widget child)
+        assert child.setRect(NoticeLesson.rect(20, 20, 400, 260)) == xui.XUI_OK
+        assert root.addChild(child) == xui.XUI_OK
+    end
+
+    static func clickAt(xui.Context ui, c_int x, c_int y)
+        c_int left = xui.XUI_POINTER_BUTTON_LEFT
+        assert ui.inputPointerMove(x, y, 0) == xui.XUI_OK
+        assert ui.inputPointerDown(x, y, left, c_uint(left)) == xui.XUI_OK
+        assert ui.inputPointerUp(x, y, left, 0) == xui.XUI_OK
+        assert ui.dispatchPendingEvents() == xui.XUI_OK
+    end
+
+    static func clickWidget(xui.Context ui, xui.Widget widget)
+        auto bounds = widget.getWorldRect()
+        assert bounds.fW > 0 and bounds.fH > 0
+        NoticeLesson.clickAt(ui, bounds.fX + bounds.fW / 2, bounds.fY + bounds.fH / 2)
+    end
+end

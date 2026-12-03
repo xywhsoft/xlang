@@ -1,0 +1,21 @@
+// 给预设按钮改名并设置模态
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/messages-and-notifications/07_rename_a_preset_button_and_choose_modality.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 返回编辑、2、false。
+// 练习 启用模态，再读回模态状态。
+
+import xui
+from "./fixture.xl" import NoticeLesson
+
+NoticeLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto box = xui.createMsgBox(ui, "应用修改", "接受本次修改？", buttons=xui.XUI_MSGBOX_BUTTON_OK_CANCEL)
+    try
+        box.setPresetButtonTitle(xui.XUI_MSGBOX_BUTTON_TITLE_CANCEL, "返回编辑")
+        box.setModal(0)
+        println(box.presetButtonTitle(xui.XUI_MSGBOX_BUTTON_TITLE_CANCEL) ?? "")
+        println(int(box.buttonCount()))
+        println(box.isModal() != 0)
+    finally
+        box.close()
+    end
+end)

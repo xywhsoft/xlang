@@ -1,0 +1,30 @@
+// 按编号关闭一条通知
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/messages-and-notifications/15_dismiss_one_notification_by_its_id.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 2、true、true、1。
+// 练习 关闭第二条，比较第一条编号是否仍与回调编号相同。
+
+import xui
+from "./fixture.xl" import NoticeLesson
+
+NoticeLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto toast = xui.createToast(ui)
+    try
+        c_int closed = -1
+        c_int cause = -1
+        toast.setDismissed(func(xui.CallbackToast source, c_int id, c_int reason)
+            closed = id
+            cause = reason
+        end)
+        auto first = toast.show(xui.XUI_TOAST_TYPE_INFO, "构建", "已开始", 6)
+        auto second = toast.show(xui.XUI_TOAST_TYPE_SUCCESS, "测试", "已通过", 6)
+        println(int(toast.activeCount()))
+        toast.dismiss(first)
+        assert ui.dispatchPendingEvents() == xui.XUI_OK
+        println(closed == first)
+        println(cause == xui.XUI_TOAST_CLOSE_API)
+        println(int(toast.activeCount()))
+    finally
+        toast.close()
+    end
+end)

@@ -1,0 +1,29 @@
+// 比较定时通知与常驻通知
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/messages-and-notifications/17_distinguish_expiring_and_persistent_notifications.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 2、1、true。
+// 练习 把第一条也设为常驻，观察活动数与到期回调。
+
+import xui
+from "./fixture.xl" import NoticeLesson
+
+NoticeLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto toast = xui.createToast(ui)
+    try
+        c_int expired = -1
+        toast.setDismissed(func(xui.CallbackToast source, c_int id, c_int reason)
+            if reason == xui.XUI_TOAST_CLOSE_TIMEOUT then expired = id end
+        end)
+        auto timer = toast.show(xui.XUI_TOAST_TYPE_INFO, "短通知", "等待", 0.5)
+        // 0 秒表示常驻。两个固定步长用于推进短通知的时间。
+        toast.show(xui.XUI_TOAST_TYPE_WARNING, "常驻通知", "请查看", 0)
+        assert ui.update(0.25) == xui.XUI_OK
+        println(int(toast.activeCount()))
+        assert ui.update(0.25) == xui.XUI_OK
+        assert ui.dispatchPendingEvents() == xui.XUI_OK
+        println(int(toast.activeCount()))
+        println(expired == timer)
+    finally
+        toast.close()
+    end
+end)

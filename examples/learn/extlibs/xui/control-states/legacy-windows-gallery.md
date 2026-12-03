@@ -60,6 +60,15 @@
 | `input.xl` | [在两端添加装饰](../line-input/02_add_leading_and_trailing_decorations.xl)、[点击尾端清空按钮](../line-input/06_clear_text_by_clicking_a_decoration.xl) | 在图册窗口里编辑文本，再点清空按钮。 |
 | `taginput.xl` | [把草稿提交为标签](../line-input/14_turn_a_tag_draft_into_a_committed_tag.xl)、[删除标签并接收通知](../line-input/15_remove_a_tag_and_observe_the_new_count.xl) | 在图册窗口里按回车新增标签，或点击一个标签的关闭按钮。 |
 
+## 消息列表、消息框与通知
+
+| 图册脚本 | 逐课入口 | 原版重点 |
+| --- | --- | --- |
+| `messagelist.xl` | [追加消息文本](../messages-and-notifications/01_append_text_to_an_existing_message.xl)、[在选择回调里读编号](../messages-and-notifications/04_copy_the_selected_message_id_in_a_callback.xl) | 在图册中点击消息，观察标签显示的发送人与正文。 |
+| `msgbox.xl` | [读出确认与取消的结果](../messages-and-notifications/08_read_the_result_of_a_clicked_message_box_button.xl)、[键盘取消消息框](../messages-and-notifications/10_cancel_a_modal_message_box_with_escape.xl) | 在图册中用按钮打开确认框，再看结果标签。 |
+| `msgtip.xl` | [配置短提示](../messages-and-notifications/11_configure_a_short_hint_before_showing_it.xl)、[推进提示时间](../messages-and-notifications/13_expire_a_short_hint_with_fixed_update_steps.xl) | 在图册中点击按钮，观察提示出现后自行消失。 |
+| `toast.xl` | [按编号关闭通知](../messages-and-notifications/15_dismiss_one_notification_by_its_id.xl)、[填补活动通知的空位](../messages-and-notifications/16_admit_a_pending_notification_after_dismissal.xl) | 在图册中添加多条通知，观察堆叠和关闭。 |
+
 ## 颜色、日期与文件选择
 
 | 图册脚本 | 逐课入口 | 原版重点 |

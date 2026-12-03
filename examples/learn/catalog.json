@@ -9859,6 +9859,270 @@
         ]
       },
       {
+        "path": "extlibs/xui/messages-and-notifications/01_append_text_to_an_existing_message.xl",
+        "title": "按消息编号追加文本",
+        "stdout": "task\n构建已完成\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/messages-and-notifications/02_read_a_row_from_message_columns.xl",
+        "title": "按同一个下标读消息各列",
+        "stdout": "reply\nRui 09:11\n2\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/messages-and-notifications/03_collapse_an_auxiliary_message.xl",
+        "title": "折叠一条辅助消息并读回其父节点",
+        "stdout": "note task\ntrue\n2\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/messages-and-notifications/04_copy_the_selected_message_id_in_a_callback.xl",
+        "title": "在选择回调里读出消息编号",
+        "stdout": "first\n0\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen",
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/messages-and-notifications/05_paint_a_system_message_and_sample_its_color.xl",
+        "title": "只给系统消息自绘背景",
+        "stdout": "true\n3b82f6ff\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen",
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/messages-and-notifications/06_configure_the_title_body_and_icon_of_a_message_box.xl",
+        "title": "配置消息框的标题、正文和图标",
+        "stdout": "发布确认\n构建通过\ntrue\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/messages-and-notifications/07_rename_a_preset_button_and_choose_modality.xl",
+        "title": "给预设按钮改名并设置模态",
+        "stdout": "返回编辑\n2\nfalse\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/messages-and-notifications/08_read_the_result_of_a_clicked_message_box_button.xl",
+        "title": "读回消息框按钮的选择结果",
+        "stdout": "0\n0\nfalse\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen",
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/messages-and-notifications/09_attach_business_codes_to_custom_dialog_buttons.xl",
+        "title": "把业务编号赋给自定义按钮",
+        "stdout": "90\n90\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen",
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/messages-and-notifications/10_cancel_a_modal_message_box_with_escape.xl",
+        "title": "通过键盘结束模态消息框",
+        "stdout": "true\nfalse\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen",
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/messages-and-notifications/11_configure_a_short_hint_before_showing_it.xl",
+        "title": "先配置短提示的内容和时长",
+        "stdout": "配置已保存\n2\nfalse\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/messages-and-notifications/12_replace_the_text_of_a_visible_short_hint.xl",
+        "title": "更新当前可见的短提示",
+        "stdout": "正在保存\n保存完成\ntrue\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/messages-and-notifications/13_expire_a_short_hint_with_fixed_update_steps.xl",
+        "title": "用固定更新步长观察短提示到期",
+        "stdout": "true\nfalse\n1\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/messages-and-notifications/14_configure_where_notifications_stack.xl",
+        "title": "设置通知的锚点与堆叠方向",
+        "stdout": "true\ntrue\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/messages-and-notifications/15_dismiss_one_notification_by_its_id.xl",
+        "title": "按编号关闭一条通知",
+        "stdout": "2\ntrue\ntrue\n1\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/messages-and-notifications/16_admit_a_pending_notification_after_dismissal.xl",
+        "title": "腾出位置后让排队通知进入活动区",
+        "stdout": "2 1\n2 0\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/messages-and-notifications/17_distinguish_expiring_and_persistent_notifications.xl",
+        "title": "比较定时通知与常驻通知",
+        "stdout": "2\n1\ntrue\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/messages-and-notifications/18_run_an_action_from_the_notification_body.xl",
+        "title": "点击通知正文并接收操作编号",
+        "stdout": "true\nbody\n0\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen",
+        "stderr": ""
+      },
+      {
         "path": "extlibs/xui/icon-assets/01_find_a_named_region_in_the_builtin_atlas.xl",
         "title": "在内置图集中定位一个区域",
         "stdout": "true\ntrue\n",

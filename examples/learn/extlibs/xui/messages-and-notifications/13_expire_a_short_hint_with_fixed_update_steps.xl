@@ -1,0 +1,22 @@
+// 用固定更新步长观察短提示到期
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/messages-and-notifications/13_expire_a_short_hint_with_fixed_update_steps.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true、false、1。
+// 练习 把提示延长到 1.0 秒，比较两次更新后的状态。
+
+import xui
+from "./fixture.xl" import NoticeLesson
+
+NoticeLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto tip = xui.createMsgTip(ui)
+    try
+        tip.show(xui.XUI_MSGTIP_ICON_INFO, "配置已保存", 0.5)
+        assert ui.update(0.25) == xui.XUI_OK
+        println(tip.isOpen() != 0)
+        assert ui.update(0.25) == xui.XUI_OK
+        println(tip.isOpen() != 0)
+        println(int(tip.expireCount()))
+    finally
+        tip.close()
+    end
+end)

@@ -1,0 +1,20 @@
+// 设置通知的锚点与堆叠方向
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/messages-and-notifications/14_configure_where_notifications_stack.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true、true。
+// 练习 把堆叠方向改为向下，再比较方向值。
+
+import xui
+from "./fixture.xl" import NoticeLesson
+
+NoticeLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto toast = xui.createToast(ui)
+    try
+        toast.setPlacement(xui.XUI_TOAST_PLACEMENT_BOTTOM_LEFT)
+        toast.setDirection(xui.XUI_TOAST_DIRECTION_UP)
+        println(toast.placement() == xui.XUI_TOAST_PLACEMENT_BOTTOM_LEFT)
+        println(toast.direction() == xui.XUI_TOAST_DIRECTION_UP)
+    finally
+        toast.close()
+    end
+end)

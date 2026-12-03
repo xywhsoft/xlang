@@ -76,6 +76,17 @@
 | `input_events.xl` | [将文字送给焦点控件](line-input/09_deliver_text_to_the_focused_input.xl)、[复用插入命令](line-input/12_reuse_one_insert_command_from_two_paths.xl) | 原版通过按钮和快捷键执行同一个心形字符插入命令。 |
 | `taginput.xl` | [初始化并读回标签](line-input/13_initialize_and_read_named_tags.xl)、[把草稿提交为标签](line-input/14_turn_a_tag_draft_into_a_committed_tag.xl)、[删除标签并接收通知](line-input/15_remove_a_tag_and_observe_the_new_count.xl) | 原版窗口里可按回车提交草稿，或点击标签上的关闭按钮。 |
 
+## 消息列表、消息框与通知
+
+| 原版脚本 | 逐课入口 | 深入练习 |
+| --- | --- | --- |
+| `message_nodes.xl` | [按下标读消息各列](messages-and-notifications/02_read_a_row_from_message_columns.xl)、[折叠辅助消息](messages-and-notifications/03_collapse_an_auxiliary_message.xl) | 无窗口原版用平行列登记一条主体消息和一条辅助消息，再读回辅助消息的标题。 |
+| `messagelist.xl` | [按编号追加文字](messages-and-notifications/01_append_text_to_an_existing_message.xl)、[在选择回调中读编号](messages-and-notifications/04_copy_the_selected_message_id_in_a_callback.xl) | 原版在窗口中选择消息并把发送人和正文显示在标签上。 |
+| `message_renderer.xl` | [自绘系统消息并采样](messages-and-notifications/05_paint_a_system_message_and_sample_its_color.xl) | 原版同屏展示普通消息和自绘的系统消息背景。 |
+| `msgbox.xl` | [读回按钮结果](messages-and-notifications/08_read_the_result_of_a_clicked_message_box_button.xl)、[通过 Esc 取消](messages-and-notifications/10_cancel_a_modal_message_box_with_escape.xl) | 原版把确定或取消的结果反馈到窗口标签。 |
+| `msgtip.xl` | [配置短提示](messages-and-notifications/11_configure_a_short_hint_before_showing_it.xl)、[观察短提示到期](messages-and-notifications/13_expire_a_short_hint_with_fixed_update_steps.xl) | 原版点击按钮后显示一个两秒的提示。 |
+| `toast.xl` | [按编号关闭通知](messages-and-notifications/15_dismiss_one_notification_by_its_id.xl)、[观察待显示通知进入活动区](messages-and-notifications/16_admit_a_pending_notification_after_dismissal.xl) | 原版反复点击按钮即可堆叠通知，也可点击关闭。 |
+
 ## 图标与资源
 
 | 原版脚本 | 逐课入口 | 深入练习 |

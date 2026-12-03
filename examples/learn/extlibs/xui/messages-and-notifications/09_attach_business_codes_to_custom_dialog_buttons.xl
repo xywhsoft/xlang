@@ -1,0 +1,31 @@
+// 把业务编号赋给自定义按钮
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/messages-and-notifications/09_attach_business_codes_to_custom_dialog_buttons.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）、离屏图形后端和可用的系统字体。
+// 预期逐行输出 90、90。
+// 练习 选择第二个按钮，核对收到的业务编号。
+
+import xui
+from xui import Widget
+from "./fixture.xl" import NoticeLesson
+import xge
+from "./graphics_fixture.xl" import NoticeFrame
+
+NoticeFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto box = xui.createMsgBox(ui, "保存方式", "选择要保存到的位置。")
+    try
+        array<c_int> codes = [90, 91]
+        array<c_int> styles = [xui.XUI_BUTTON_SEMANTIC_PRIMARY, xui.XUI_BUTTON_SEMANTIC_DEFAULT]
+        box.setCustomButtonsColumns(["保存草稿", "存入归档"], codes, styles)
+        c_int choice = -1
+        box.setResult(func(xui.CallbackMsgBox sender, c_int result)
+            choice = result
+        end)
+        box.setOpen(1)
+        assert ui.layout() == xui.XUI_OK
+        NoticeLesson.clickWidget(ui, box.button(0) as Widget)
+        println(int(choice))
+        println(int(box.result()))
+    finally
+        box.close()
+    end
+end)

@@ -1,0 +1,44 @@
+// 点击通知正文并接收操作编号
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/messages-and-notifications/18_run_an_action_from_the_notification_body.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）、离屏图形后端和可用的系统字体。
+// 预期逐行输出 true、body、0。
+// 练习 改为点击关闭按钮，比较操作回调和关闭原因。
+
+import xui
+from "./fixture.xl" import NoticeLesson
+import xge
+from "./graphics_fixture.xl" import NoticeFrame
+
+NoticeFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto toast = xui.createToast(ui)
+    try
+        c_int activated = -1
+        c_int cause = -1
+        toast.setDismissed(func(xui.CallbackToast source, c_int id, c_int reason)
+            cause = reason
+        end)
+        auto id = toast.show(xui.XUI_TOAST_TYPE_SUCCESS, "构建通过", "查看记录", 0,
+            callback=func(xui.CallbackToast source, c_int item)
+                activated = item
+            end)
+        assert ui.update(0) == xui.XUI_OK
+        assert ui.layout() == xui.XUI_OK
+        auto area = toast.itemRect(0)
+        assert area.fW > 0 and area.fH > 0
+        NoticeLesson.clickAt(ui, area.fX + area.fW / 2, area.fY + area.fH / 2)
+        // 点击标记了待关闭的通知。更新一步后才派发回调。
+        assert ui.update(0) == xui.XUI_OK
+        assert ui.dispatchPendingEvents() == xui.XUI_OK
+        println(activated == id)
+        if cause == xui.XUI_TOAST_CLOSE_CLICK then
+            println("body")
+        elseif cause == xui.XUI_TOAST_CLOSE_BUTTON then
+            println("button")
+        else
+            println("other")
+        end
+        println(int(toast.activeCount()))
+    finally
+        toast.close()
+    end
+end)

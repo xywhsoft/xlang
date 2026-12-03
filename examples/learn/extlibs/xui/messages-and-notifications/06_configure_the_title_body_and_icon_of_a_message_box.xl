@@ -1,0 +1,21 @@
+// 配置消息框的标题、正文和图标
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/messages-and-notifications/06_configure_the_title_body_and_icon_of_a_message_box.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 发布确认、构建通过、true。
+// 练习 把提示图标改为警告图标，核对图标类型。
+
+import xui
+from "./fixture.xl" import NoticeLesson
+
+NoticeLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto box = xui.createMsgBox(ui)
+    try
+        box.setText("发布确认", "构建通过")
+        box.setType(xui.XUI_MSGBOX_ICON_INFO)
+        println(box.title() ?? "")
+        println(box.message() ?? "")
+        println(box.iconType() == xui.XUI_MSGBOX_ICON_INFO)
+    finally
+        box.close()
+    end
+end)

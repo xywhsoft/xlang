@@ -1,0 +1,21 @@
+// 先配置短提示的内容和时长
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/messages-and-notifications/11_configure_a_short_hint_before_showing_it.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 配置已保存、2、false。
+// 练习 把时长设为 3 秒，核对配置值。
+
+import xui
+from "./fixture.xl" import NoticeLesson
+
+NoticeLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto tip = xui.createMsgTip(ui)
+    try
+        tip.setText("配置已保存")
+        tip.setDuration(2)
+        println(tip.text() ?? "")
+        println(int(tip.duration()))
+        println(tip.isOpen() != 0)
+    finally
+        tip.close()
+    end
+end)

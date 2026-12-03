@@ -1,0 +1,18 @@
+// 按消息编号追加文本
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/messages-and-notifications/01_append_text_to_an_existing_message.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 task、构建已完成。
+// 练习 把追加的文字改为“进行中”，再读回同一条消息。
+
+import xui
+from "./fixture.xl" import NoticeLesson
+
+NoticeLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto list = ui.messageListNative()
+    list.addNode("task", "构建", sender="Build")
+    list.addNode("log", "运行记录", sender="Console")
+    list.appendNodeText("task", "已完成")
+    auto id, text, _, _, _, _, _, _, _ = list.getNode(0)
+    println(id)
+    println(text)
+end)

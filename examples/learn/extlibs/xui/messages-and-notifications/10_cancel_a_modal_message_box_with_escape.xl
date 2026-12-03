@@ -1,0 +1,26 @@
+// 通过键盘结束模态消息框
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/messages-and-notifications/10_cancel_a_modal_message_box_with_escape.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）、离屏图形后端和可用的系统字体。
+// 预期逐行输出 true、false。
+// 练习 按 Enter 代替 Esc，比较两种预设结果。
+
+import xui
+from "./fixture.xl" import NoticeLesson
+import xge
+from "./graphics_fixture.xl" import NoticeFrame
+
+NoticeFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto box = xui.createMsgBox(ui, "应用修改", "接受本次修改？", buttons=xui.XUI_MSGBOX_BUTTON_OK_CANCEL)
+    try
+        box.setOpen(1)
+        assert ui.layout() == xui.XUI_OK
+        c_int key = xui.XUI_KEY_ESCAPE
+        assert ui.inputKeyDown(key, 0) == xui.XUI_OK
+        assert ui.inputKeyUp(key, 0) == xui.XUI_OK
+        assert ui.dispatchPendingEvents() == xui.XUI_OK
+        println(box.result() == xui.XUI_MSGBOX_RESULT_CANCEL)
+        println(box.result() == xui.XUI_MSGBOX_RESULT_OK)
+    finally
+        box.close()
+    end
+end)

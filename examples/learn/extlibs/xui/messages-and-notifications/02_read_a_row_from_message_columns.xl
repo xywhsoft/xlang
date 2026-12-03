@@ -1,0 +1,20 @@
+// 按同一个下标读消息各列
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/messages-and-notifications/02_read_a_row_from_message_columns.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 reply、Rui 09:11、2。
+// 练习 改读第一条消息，核对发送人和时间仍对应同一条记录。
+
+import xui
+from "./fixture.xl" import NoticeLesson
+
+NoticeLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto list = ui.messageListNative()
+    // 每一列的同一个下标属于同一条记录。
+    list.setNodes(["question", "reply"], ["几点发布？", "十点"], ["Lin", "Rui"],
+        ["09:10", "09:11"], [null, null], [null, null],
+        [xui.XUI_MESSAGE_NODE_SELF, xui.XUI_MESSAGE_NODE_OTHER], [0, 0], [0, 0])
+    auto id, _, sender, stamp, _, _, _, _, _ = list.getNode(1)
+    println(id)
+    println(sender, stamp)
+    println(int(list.getNodeCount()))
+end)

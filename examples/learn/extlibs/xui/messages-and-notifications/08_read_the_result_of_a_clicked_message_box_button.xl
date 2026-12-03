@@ -1,0 +1,30 @@
+// 读回消息框按钮的选择结果
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/messages-and-notifications/08_read_the_result_of_a_clicked_message_box_button.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）、离屏图形后端和可用的系统字体。
+// 预期逐行输出 0、0、false。
+// 练习 改为点击取消按钮，观察回调和结果属性。
+
+import xui
+from xui import Widget
+from "./fixture.xl" import NoticeLesson
+import xge
+from "./graphics_fixture.xl" import NoticeFrame
+
+NoticeFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto box = xui.createMsgBox(ui, "应用修改", "接受本次修改？", buttons=xui.XUI_MSGBOX_BUTTON_OK_CANCEL)
+    try
+        c_int choice = xui.XUI_MSGBOX_RESULT_CLOSE
+        box.setResult(func(xui.CallbackMsgBox sender, c_int result)
+            choice = result
+        end)
+        box.setOpen(1)
+        assert ui.layout() == xui.XUI_OK
+        NoticeLesson.clickWidget(ui, box.button(0) as Widget)
+        // 预设结果 0 表示确定，1 表示取消。
+        println(int(choice))
+        println(int(box.result()))
+        println(box.isOpen() != 0)
+    finally
+        box.close()
+    end
+end)

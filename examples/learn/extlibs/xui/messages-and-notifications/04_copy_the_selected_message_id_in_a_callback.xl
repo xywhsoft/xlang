@@ -1,0 +1,32 @@
+// 在选择回调里读出消息编号
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/messages-and-notifications/04_copy_the_selected_message_id_in_a_callback.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）、离屏图形后端和可用的系统字体。
+// 预期逐行输出 first、0。
+// 练习 点击第二条，比较回调编号与选中下标。
+
+import xui
+from xui import CallbackConstMessageNode
+from "./fixture.xl" import NoticeLesson
+import xge
+from "./graphics_fixture.xl" import NoticeFrame
+
+NoticeFrame.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto list = ui.messageListNative()
+    list.addNode("first", "核对配置", sender="Lin")
+    list.addNode("second", "更新完毕", sender="Rui", type=xui.XUI_MESSAGE_NODE_OTHER)
+    NoticeLesson.place(root, list)
+    string selected = ""
+    list.setEvent(func(xui.Widget sender, xui.CallbackConstMessageListEvent event)
+        if event.iEvent == xui.XUI_MESSAGE_EVENT_SELECT and event.node != null then
+            auto node = event.node as CallbackConstMessageNode
+            selected = node.id
+        end
+    end)
+    assert ui.layout() == xui.XUI_OK
+    auto row = list.getNodeRect(0)
+    auto world = list.getWorldRect()
+    assert row.fW > 0 and row.fH > 0
+    NoticeLesson.clickAt(ui, world.fX + row.fX + row.fW / 2, world.fY + row.fY + row.fH / 2)
+    println(selected)
+    println(int(list.getSelected()))
+end)

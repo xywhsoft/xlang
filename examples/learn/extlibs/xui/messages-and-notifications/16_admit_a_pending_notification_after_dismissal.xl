@@ -1,0 +1,25 @@
+// 腾出位置后让排队通知进入活动区
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/messages-and-notifications/16_admit_a_pending_notification_after_dismissal.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 2 1、2 0。
+// 练习 把同时显示的上限提高到 3，再观察关闭前后的活动数和排队数。
+
+import xui
+from "./fixture.xl" import NoticeLesson
+
+NoticeLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto toast = xui.createToast(ui)
+    try
+        auto limits = toast.metrics()
+        limits.iMaxVisible = 2
+        toast.setMetrics(limits)
+        auto first = toast.show(xui.XUI_TOAST_TYPE_INFO, "一", "第一项", 5)
+        toast.show(xui.XUI_TOAST_TYPE_INFO, "二", "第二项", 5)
+        toast.show(xui.XUI_TOAST_TYPE_INFO, "三", "第三项", 5)
+        println(int(toast.activeCount()), int(toast.pendingCount()))
+        toast.dismiss(first)
+        println(int(toast.activeCount()), int(toast.pendingCount()))
+    finally
+        toast.close()
+    end
+end)

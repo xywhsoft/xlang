@@ -1,0 +1,21 @@
+// 折叠一条辅助消息并读回其父节点
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/messages-and-notifications/03_collapse_an_auxiliary_message.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 note task、true、2。
+// 练习 把折叠标志改为 0，再读回状态和节点数。
+
+import xui
+from "./fixture.xl" import NoticeLesson
+
+NoticeLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto list = ui.messageListNative()
+    list.addNode("task", "处理请求")
+    list.addNode("note", "补充记录", parentId="task", title="详情",
+        type=xui.XUI_MESSAGE_NODE_AUXILIARY, flags=xui.XUI_MESSAGE_NODE_FLAG_COLLAPSIBLE,
+        auxiliaryKind=xui.XUI_MESSAGE_AUXILIARY_TOOL)
+    list.setNodeCollapsed("note", 1)
+    auto id, _, _, _, parent, _, _, _, _ = list.getNode(1)
+    println(id, parent)
+    println(list.getNodeCollapsed("note") != 0)
+    println(int(list.getNodeCount()))
+end)

@@ -1,0 +1,21 @@
+// 更新当前可见的短提示
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/messages-and-notifications/12_replace_the_text_of_a_visible_short_hint.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 正在保存、保存完成、true。
+// 练习 把更新后的文案改成“草稿已保存”，再读取当前提示。
+
+import xui
+from "./fixture.xl" import NoticeLesson
+
+NoticeLesson.run(func(xui.Context ui, xui.Widget root, xui.Proxy proxy)
+    auto tip = xui.createMsgTip(ui)
+    try
+        tip.show(xui.XUI_MSGTIP_ICON_INFO, "正在保存", 2)
+        println(tip.text() ?? "")
+        tip.setText("保存完成")
+        println(tip.text() ?? "")
+        println(tip.isOpen() != 0)
+    finally
+        tip.close()
+    end
+end)

@@ -1,0 +1,81 @@
+{
+  "schema": "xlang-curriculum-acceptance-summary-1",
+  "originalSchema": 1,
+  "curriculum": "examples/learn",
+  "date": "2026-12-04",
+  "batch": 125,
+  "previousReceipt": "dev/release-materials/provenance/example-curriculum-batch-124-20261204.json",
+  "externalPublishPerformed": false,
+  "qualifiedLessonsRetainedFromPreviousReceipt": {
+    "win_x64": 1616,
+    "linux_x64": 1177
+  },
+  "newLessonsRetested": {
+    "win_x64": 18,
+    "linux_x64": 18
+  },
+  "newWindowsLessons": [],
+  "newPortableLessons": [
+    "extlibs/xui/messages-and-notifications/01_append_text_to_an_existing_message.xl",
+    "extlibs/xui/messages-and-notifications/02_read_a_row_from_message_columns.xl",
+    "extlibs/xui/messages-and-notifications/03_collapse_an_auxiliary_message.xl",
+    "extlibs/xui/messages-and-notifications/04_copy_the_selected_message_id_in_a_callback.xl",
+    "extlibs/xui/messages-and-notifications/05_paint_a_system_message_and_sample_its_color.xl",
+    "extlibs/xui/messages-and-notifications/06_configure_the_title_body_and_icon_of_a_message_box.xl",
+    "extlibs/xui/messages-and-notifications/07_rename_a_preset_button_and_choose_modality.xl",
+    "extlibs/xui/messages-and-notifications/08_read_the_result_of_a_clicked_message_box_button.xl",
+    "extlibs/xui/messages-and-notifications/09_attach_business_codes_to_custom_dialog_buttons.xl",
+    "extlibs/xui/messages-and-notifications/10_cancel_a_modal_message_box_with_escape.xl",
+    "extlibs/xui/messages-and-notifications/11_configure_a_short_hint_before_showing_it.xl",
+    "extlibs/xui/messages-and-notifications/12_replace_the_text_of_a_visible_short_hint.xl",
+    "extlibs/xui/messages-and-notifications/13_expire_a_short_hint_with_fixed_update_steps.xl",
+    "extlibs/xui/messages-and-notifications/14_configure_where_notifications_stack.xl",
+    "extlibs/xui/messages-and-notifications/15_dismiss_one_notification_by_its_id.xl",
+    "extlibs/xui/messages-and-notifications/16_admit_a_pending_notification_after_dismissal.xl",
+    "extlibs/xui/messages-and-notifications/17_distinguish_expiring_and_persistent_notifications.xl",
+    "extlibs/xui/messages-and-notifications/18_run_an_action_from_the_notification_body.xl"
+  ],
+  "newLinuxLessons": [],
+  "linuxRegressionLessons": [],
+  "runnerSourceSha256": "10fe8d5f61c0d8cbe2c45b47d241e865b73b94ca3014577b33c8d61970baec39",
+  "inventorySourceSha256": "93c7db6313929a9fdd48b4c90df998006932a8935e54950db61942d7f7dfa137",
+  "exerciseResults": {
+    "win_x64": {
+      "exercises": 18,
+      "check": {
+        "passed": 18,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 18,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 18,
+        "failed": 0
+      }
+    },
+    "linux_x64": {
+      "exercises": 18,
+      "check": {
+        "passed": 18,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 18,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 18,
+        "failed": 0
+      }
+    }
+  },
+  "originalReport": {
+    "path": "dev/release-materials/provenance/example-curriculum-batch-125-20261204.json",
+    "gitBlob": "59f384bbac9547abbbbfb327a014234d84ef6894",
+    "bytes": 1596615,
+    "sha256": "be1462b970b8615cb7b70d0880ae622fc902012327e05371b1190288dcf30288",
+    "materialsIndex": "dev/release-materials/curriculum-acceptance-materials-index.json"
+  }
+}
