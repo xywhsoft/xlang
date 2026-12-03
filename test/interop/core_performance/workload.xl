@@ -1,0 +1,62 @@
+import "." as perf
+
+func runXlang(int workload,int count,int seed) as int
+ int sum=0
+ if workload==0 then
+  for i in range(0,count,3)
+   sum+=(i^seed)&1023
+  end
+ elseif workload==1 then
+  bytes data=perf.makeBytes(seed)
+  for pass in range(count)
+   for i in range(data.length)
+    sum+=data[i]
+   end
+  end
+ elseif workload==2 then
+  for i in range(count)
+   var value=perf.makeText(seed+i)
+   sum+=string.byteLen(string(value))
+  end
+ else
+  array<int> data=[seed,2,3,5,7,11,13,17,19,23,29,31,37,41,43,47]
+  for pass in range(count)
+   for value in data
+    sum+=value
+   end
+  end
+ end
+ return sum
+end
+
+func sample(int workload,int mode,int count,int seed,int round,int expected)
+ auto start=perf.ticks()
+ int result=mode==0 ? perf.reference(workload,count,seed) : runXlang(workload,count,seed)
+ auto elapsed=perf.ticks()-start
+ assert result==expected
+ if round>=0 then
+  println("sample",workload,mode,round,count,elapsed,perf.frequency(),result)
+ end
+end
+
+func main(...) as int
+ array<int> counts=[6000000,16000,40000,250000]
+ for workload in range(counts.length)
+  int count=counts[workload]
+  int expected=perf.reference(workload,count,37)
+  for round in range(-2,9)
+   // Alternate order. Both languages run in the same process against the same input.
+   int first=round&1
+   sample(workload,first,count,37,round,expected)
+   sample(workload,1-first,count,37,round,expected)
+  end
+  int expectedSmall=perf.reference(workload,256,37)
+  for mode in range(2)
+   perf.beginCounts()
+   int result=mode==0 ? perf.reference(workload,256,37) : runXlang(workload,256,37)
+   perf.endCounts(workload,mode)
+   assert result==expectedSmall
+  end
+ end
+ return 0
+end

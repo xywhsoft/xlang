@@ -1,0 +1,7 @@
+export extern "core_perf_bytes" @header("reference.h") @no_raise @c_output_bytes(1,2,"char*","size_t","xrt",0) func makeBytes(int seed) as bytes
+export extern "core_perf_text" @header("reference.h") @no_raise @c_output_text(1,2,"char*","size_t","xrt",0,utf8) func makeText(int seed) as string
+export extern "core_perf_reference" @header("reference.h") @no_raise func reference(int workload,int count,int seed) as int
+export extern "core_perf_ticks" @header("reference.h") @no_raise func ticks() as uint64
+export extern "core_perf_frequency" @header("reference.h") @no_raise func frequency() as uint64
+export extern "core_perf_begin_counts" @header("reference.h") @no_raise func beginCounts()
+export extern "core_perf_end_counts" @header("reference.h") @no_raise func endCounts(int workload,int mode)

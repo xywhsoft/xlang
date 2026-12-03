@@ -1,0 +1,328 @@
+{
+  "date": "2026-12-04",
+  "scope": "Matched handwritten C and xlang microbenchmarks on Windows x64. This is a source-compiler baseline for investigating xlang execution overhead.",
+  "sourceCompilerRevision": "f739193779345d533f556a34c97deb63fddae896",
+  "sourceCompiler": {
+    "path": "F:/xlang-validation/xge-seven-20261204/win-driver-parallel/stage_portable.exe",
+    "sha256": "edea29ccd10e464318a099cb68b6e4b39eabfd195e070b553595ce756c827006"
+  },
+  "method": {
+    "warmupsPerWorkload": 2,
+    "measuredPairsPerWorkload": 9,
+    "pairOrder": "Alternating order in one process",
+    "reference": "C translation unit in the same mixed artifact. The reference uses bounded C loops, stack storage for the private array, and the same XRT allocator and native output producers for bytes and text.",
+    "clock": "QueryPerformanceCounter",
+    "counterProfile": "XRT memory debug, separately sampled with input count 256.",
+    "aotEnvironment": "The frozen source compiler was linked against the existing Windows SDK. AOT includes the current array helper from source to supply the new symbol missing in the existing SDK artifacts.",
+    "nativeLinkage": "The source fixture is compiled within each mixed artifact. The dynamic modes select dynamic linkage in the compiler and do not benchmark switching into a native DLL."
+  },
+  "workloads": {
+    "fixed_range": {
+      "jitDynamic": {
+        "medianNs": {
+          "c": 1.81605,
+          "xlang": 9.9774
+        },
+        "xlangOverC": 5.494011728751961,
+        "memory": {
+          "c": {
+            "count": 256,
+            "allocations": 0,
+            "frees": 0,
+            "reallocations": 0
+          },
+          "xlang": {
+            "count": 256,
+            "allocations": 0,
+            "frees": 0,
+            "reallocations": 0
+          }
+        }
+      },
+      "aotStatic": {
+        "medianNs": {
+          "c": 2.1606,
+          "xlang": 10.1372
+        },
+        "xlangOverC": 4.69184485790984,
+        "memory": {
+          "c": {
+            "count": 256,
+            "allocations": 0,
+            "frees": 0,
+            "reallocations": 0
+          },
+          "xlang": {
+            "count": 256,
+            "allocations": 0,
+            "frees": 0,
+            "reallocations": 0
+          }
+        }
+      },
+      "aotDynamic": {
+        "medianNs": {
+          "c": 2.1226,
+          "xlang": 10.7533
+        },
+        "xlangOverC": 5.066098181475549,
+        "memory": {
+          "c": {
+            "count": 256,
+            "allocations": 0,
+            "frees": 0,
+            "reallocations": 0
+          },
+          "xlang": {
+            "count": 256,
+            "allocations": 0,
+            "frees": 0,
+            "reallocations": 0
+          }
+        }
+      }
+    },
+    "native_bytes_scan": {
+      "jitDynamic": {
+        "medianNs": {
+          "c": 2.2936527237354087,
+          "xlang": 10.735141050583657
+        },
+        "xlangOverC": 4.680368976302814,
+        "memory": {
+          "c": {
+            "count": 256,
+            "allocations": 1,
+            "frees": 1,
+            "reallocations": 0
+          },
+          "xlang": {
+            "count": 256,
+            "allocations": 1,
+            "frees": 1,
+            "reallocations": 0
+          }
+        }
+      },
+      "aotStatic": {
+        "medianNs": {
+          "c": 2.186964980544747,
+          "xlang": 9.661332684824902
+        },
+        "xlangOverC": 4.417689707321413,
+        "memory": {
+          "c": {
+            "count": 256,
+            "allocations": 1,
+            "frees": 1,
+            "reallocations": 0
+          },
+          "xlang": {
+            "count": 256,
+            "allocations": 1,
+            "frees": 1,
+            "reallocations": 0
+          }
+        }
+      },
+      "aotDynamic": {
+        "medianNs": {
+          "c": 2.2703793774319068,
+          "xlang": 10.401605058365758
+        },
+        "xlangOverC": 4.581439191070931,
+        "memory": {
+          "c": {
+            "count": 256,
+            "allocations": 1,
+            "frees": 1,
+            "reallocations": 0
+          },
+          "xlang": {
+            "count": 256,
+            "allocations": 1,
+            "frees": 1,
+            "reallocations": 0
+          }
+        }
+      }
+    },
+    "short_var_text": {
+      "jitDynamic": {
+        "medianNs": {
+          "c": 407.935,
+          "xlang": 1503.9875
+        },
+        "xlangOverC": 3.6868312353683796,
+        "memory": {
+          "c": {
+            "count": 256,
+            "allocations": 256,
+            "frees": 256,
+            "reallocations": 0
+          },
+          "xlang": {
+            "count": 256,
+            "allocations": 256,
+            "frees": 256,
+            "reallocations": 0
+          }
+        }
+      },
+      "aotStatic": {
+        "medianNs": {
+          "c": 583.4275,
+          "xlang": 1967.335
+        },
+        "xlangOverC": 3.3720299437376537,
+        "memory": {
+          "c": {
+            "count": 256,
+            "allocations": 256,
+            "frees": 256,
+            "reallocations": 0
+          },
+          "xlang": {
+            "count": 256,
+            "allocations": 256,
+            "frees": 256,
+            "reallocations": 0
+          }
+        }
+      },
+      "aotDynamic": {
+        "medianNs": {
+          "c": 584.5025,
+          "xlang": 1789.98
+        },
+        "xlangOverC": 3.062399219849359,
+        "memory": {
+          "c": {
+            "count": 256,
+            "allocations": 256,
+            "frees": 256,
+            "reallocations": 0
+          },
+          "xlang": {
+            "count": 256,
+            "allocations": 256,
+            "frees": 256,
+            "reallocations": 0
+          }
+        }
+      }
+    },
+    "private_i64_array": {
+      "jitDynamic": {
+        "medianNs": {
+          "c": 2.35995,
+          "xlang": 95.77945
+        },
+        "xlangOverC": 40.58537257145279,
+        "memory": {
+          "c": {
+            "count": 256,
+            "allocations": 0,
+            "frees": 0,
+            "reallocations": 0
+          },
+          "xlang": {
+            "count": 256,
+            "allocations": 22,
+            "frees": 22,
+            "reallocations": 1
+          }
+        }
+      },
+      "aotStatic": {
+        "medianNs": {
+          "c": 2.333925,
+          "xlang": 106.459125
+        },
+        "xlangOverC": 45.61377293614834,
+        "memory": {
+          "c": {
+            "count": 256,
+            "allocations": 0,
+            "frees": 0,
+            "reallocations": 0
+          },
+          "xlang": {
+            "count": 256,
+            "allocations": 22,
+            "frees": 22,
+            "reallocations": 1
+          }
+        }
+      },
+      "aotDynamic": {
+        "medianNs": {
+          "c": 2.35185,
+          "xlang": 119.1628
+        },
+        "xlangOverC": 50.66768713991113,
+        "memory": {
+          "c": {
+            "count": 256,
+            "allocations": 0,
+            "frees": 0,
+            "reallocations": 0
+          },
+          "xlang": {
+            "count": 256,
+            "allocations": 22,
+            "frees": 22,
+            "reallocations": 1
+          }
+        }
+      }
+    }
+  },
+  "privateArrayWidthProbe": {
+    "16": {
+      "jitMedianNsPerElement": {
+        "c": 1.746225,
+        "xlang": 65.073875
+      },
+      "xlangOverC": 37.26545834586036
+    },
+    "256": {
+      "jitMedianNsPerElement": {
+        "c": 2.12135,
+        "xlang": 11.040125
+      },
+      "xlangOverC": 5.204292078157777
+    }
+  },
+  "finding": "The array fast view appears in the generated C. Its checked view admission and iterator cleanup are inside the outer repetition. With approximately four million element reads, widening the inner array substantially reduces xlang time per element and suggests a significant fixed cost per traversal. The individual cost of each runtime call has yet to be isolated.",
+  "rawEvidence": [
+    {
+      "path": "F:/xlang-validation/core-performance-20261204/jit.log",
+      "sha256": "e569602326ecf68a4d2f5084610d13d42c750be25c3f6fd78b27298cd1df5a98"
+    },
+    {
+      "path": "F:/xlang-validation/core-performance-20261204/aot-static-run.log",
+      "sha256": "91844ce2ac8d275445d81d3fa90ff1d1546b3f1b998d507e7e3e2242881c0f46"
+    },
+    {
+      "path": "F:/xlang-validation/core-performance-20261204/aot-dynamic-run.log",
+      "sha256": "7d34dc3ca9bc4c6f04946869145139edd0238506ac371382e1d44aabe7cb0123"
+    },
+    {
+      "path": "F:/xlang-validation/core-performance-20261204/core.c",
+      "sha256": "52f421674ced96aa1ba970d510f89efddf05668c1f080fef37ed129391caa2e0"
+    },
+    {
+      "path": "F:/xlang-validation/core-performance-20261204/array-width-16.log",
+      "sha256": "887fada5ea35355311f13b22d1bbbb6023c47d9085d1603ee9071e75b5c95d2c"
+    },
+    {
+      "path": "F:/xlang-validation/core-performance-20261204/array-width-256.log",
+      "sha256": "117bca51385d3c3540bff840f7c56d650b5bba22c10ea9117cb06425ff0ab453"
+    },
+    {
+      "path": "F:/xlang-validation/core-performance-20261204/array_width.py",
+      "sha256": "62836c52fea9ddbc311cd4300e0f9761bc359c5649feb30ef98bf2a9c9dd939e"
+    }
+  ]
+}

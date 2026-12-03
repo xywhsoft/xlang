@@ -1,0 +1,12 @@
+{
+  "format": "xlang-package-1",
+  "name": "core_performance",
+  "version": "1.0.0",
+  "artifact": {
+    "kind": "source",
+    "cSources": ["reference.c"],
+    "xlSources": ["api.xl"],
+    "includeDirs": ["."],
+    "xrtModules": ["XRT_MODULE_MEMORY_DEBUG"]
+  }
+}
