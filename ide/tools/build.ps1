@@ -334,11 +334,13 @@ if ($Tests) {
         & $compiler @flags (Join-Path $ideRoot ('tests\'+$test+'.c')) @extraTestSources @testObjects @libraries @extraTestFlags -o (Join-Path $releaseRoot ($test+'.exe'))
         if ($LASTEXITCODE -ne 0) { throw "Test link failed: $test" }
     }
-    $formattingObjects = $objects | Where-Object { $_ -notmatch 'src_ui_language_view\.c\.o$' }
-    & $compiler @flags (Join-Path $ideRoot 'tests\formatting_view_test.c') @formattingObjects @libraries -o (Join-Path $releaseRoot 'formatting_view_test.exe')
-    if ($LASTEXITCODE -ne 0) { throw 'IDE formatting fixture link failed.' }
+    $languageViewObjects = $objects | Where-Object { $_ -notmatch 'src_ui_language_view\.c\.o$' }
+    foreach ($fixture in @('formatting_view_test','selection_view_test')) {
+        & $compiler @flags (Join-Path $ideRoot ('tests\'+$fixture+'.c')) @languageViewObjects @libraries -o (Join-Path $releaseRoot ($fixture+'.exe'))
+        if ($LASTEXITCODE -ne 0) { throw "IDE fixture link failed: $fixture" }
+    }
     if ($xuiInlays) {
-        & $compiler @flags (Join-Path $ideRoot 'tests\inlay_view_test.c') @formattingObjects @libraries -o (Join-Path $releaseRoot 'inlay_view_test.exe')
+        & $compiler @flags (Join-Path $ideRoot 'tests\inlay_view_test.c') @languageViewObjects @libraries -o (Join-Path $releaseRoot 'inlay_view_test.exe')
         if ($LASTEXITCODE -ne 0) { throw 'IDE inlay hint fixture link failed.' }
     }
 }

@@ -63,6 +63,13 @@ typedef struct quick_fix_intent {
  int awaitingAnswer,start,end;
  char replacement[128];
 } quick_fix_intent;
+#define XIDE_SELECTION_DEPTH 128u
+typedef struct selection_span { int anchor,caret; } selection_span;
+typedef struct selection_history {
+ document_edit_intent input;
+ selection_span steps[XIDE_SELECTION_DEPTH+1];
+ size_t count,index;
+} selection_history;
 struct xide_language_view {
  xide_edit_request* editRequest;xide_language_client* editClient;uint64_t editSerial;
  struct xide_native_apply_view* nativeEdit;
@@ -75,6 +82,8 @@ struct xide_language_view {
  struct xide_workspace_search_view* workspaceSearch;
  document_edit_intent format;
  quick_fix_intent quickFix;
+ selection_history selection;
+ int selectionSupported;
  int quickFixSupported;
  int formatDocumentSupported,formatSelectionSupported;
  xide_app* app; document_binding inputs[SNAPSHOT_DOCS]; size_t inputCount;
@@ -118,6 +127,8 @@ static void symbolPrepareSynced(xide_language_view*);
 static void pollEditController(xide_language_view*);
 static void resetEditController(xide_language_view*);
 static void pollFormat(xide_language_view*);
+static void pollSelection(xide_language_view*);
+static void receiveSelection(xide_language_view*,const xvalue*,const xvalue*);
 static void pollQuickFix(xide_language_view*);
 static int quickFixAdvertise(xvalue*,xvalue*);
 static int quickFixCapability(const xvalue*);
@@ -298,6 +309,7 @@ static void reset(xide_app* app)
  inlaysReset(app->languageView);
  xide_language_view* v=app->languageView;resetWorkspaceSearch(v);resetReferences(v);resetCalls(v);automaticReset(v); clearDiagnostics(app); xideLanguageClientStop(v->client); v->client=NULL;xrtValueRelease(v->analysisCatalog);v->analysisCatalog=NULL; free(v->compiler); free(v->directory); free(v->uri); free(v->path);
  v->format=(document_edit_intent){0};v->formatDocumentSupported=v->formatSelectionSupported=0;
+ v->selection.input=(document_edit_intent){0};v->selection.count=v->selection.index=0;v->selectionSupported=0;
  v->quickFix=(quick_fix_intent){0};v->quickFixSupported=0;
  v->compiler=v->directory=v->uri=v->path=NULL; free(v->packagePath); v->packagePath=NULL; v->packageCaptured=0; freeInputs(v); xlsSyncDestroy(v->sync); v->sync=NULL; v->snapshotSupported=v->syncKind=v->nativeBackend=0; v->onDemandMode=v->onDemandSupported=v->definitionProofSupported=0; v->semanticRefreshAt=v->checkRetryAt=v->preemptDeadline=0; v->initialized=v->busy=v->waitingInitialize=0; v->invalidated=1; v->document=NULL; v->requestId=0; v->automatic=0; v->recheckAt=0; v->highlightSupported=v->highlightPreparing=0;
  v->autoEnabled=v->autoProbed=v->autoManual=0;
@@ -947,6 +959,7 @@ void xideLanguageViewPoll(xide_app* app)
       v->highlightSupported=(xideMetaBool(highlight,&highlights) && highlights) || xrtValueType(highlight)==XVALUE_OBJECT;
       v->formatDocumentSupported=formatProvider(cap,"documentFormattingProvider");
       v->formatSelectionSupported=formatProvider(cap,"documentRangeFormattingProvider");
+      v->selectionSupported=formatProvider(cap,"selectionRangeProvider");
       v->quickFixSupported=quickFixCapability(cap);
       referencesCapabilities(v,cap);callsCapabilities(v,cap);workspaceSearchCapabilities(v,cap);v->initialized=1;
       if(!v->busy && v->highlightPreparing && !v->highlightSupported) { v->onDemandMode=0; v->invalidated=1; v->highlightPreparing=0; }
@@ -960,6 +973,7 @@ void xideLanguageViewPoll(xide_app* app)
    else if(takeCalls(v,m)>0) {m=NULL;}
    else if(v->receiptRequest && id==v->receiptRequest) applyInputState(app,result,error);
    else if(v->format.request && id==v->format.request) applyFormat(v,result,error);
+   else if(v->selection.input.request && id==v->selection.input.request) receiveSelection(v,result,error);
    else if(v->quickFix.input.request && id==v->quickFix.input.request) receiveQuickFix(v,result,error);
    else if(v->definitionRequest && id==v->definitionRequest) applyDefinition(app,result,error);
    else if(v->outlineRequest && id==v->outlineRequest) applyOutline(app,result,error);
@@ -1004,7 +1018,7 @@ void xideLanguageViewPoll(xide_app* app)
  if(v->onDemandMode && v->semanticRefreshAt && !v->busy && GetTickCount64()>=v->semanticRefreshAt && canSnapshot(app,app->activeDocument)) { v->semanticRefreshAt=0; prepareSymbols(app); }
  pollSyncPlan(app);automaticPoll(app);pollDefinition(app); pollSemantic(app); pollHighlights(app);pollReferences(app);pollCalls(app);pollWorkspaceSearch(app);pollColors(app);
  pollInlays(v);
- pollFormat(v);pollQuickFix(v);
+ pollFormat(v);pollQuickFix(v);pollSelection(v);
  if(*v->message && (v->busy || app->activeDocument==v->document)) xuiStatusBarSetItemText(app->statusBar,0,v->message);
  if(v->busy || v->recheckAt || (v->semanticRefreshAt && canSnapshot(app,app->activeDocument))) xgeRenderRequest();
  xideActionsRefresh(app);
@@ -1385,3 +1399,4 @@ static void pollHighlights(xide_app* app)
 #include "symbol_rename_view.inc"
 #include "language_formatting.inc"
 #include "language_quick_fix.inc"
+#include "language_selection.inc"

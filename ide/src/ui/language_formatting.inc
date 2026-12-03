@@ -20,17 +20,22 @@ static int formatSupported(const xide_language_view* v,int action)
  return action==XIDE_ACTION_FORMAT_SELECTION ? v->formatSelectionSupported : v->formatDocumentSupported;
 }
 
-static int documentEditSelection(xide_app* app,int action,xui_code_selection_t* selection)
+static int documentSelection(xide_app* app,xui_code_selection_t* selection)
 {
  xide_document* d=app->activeDocument;
  xide_language_view* v=app->languageView;
  if(!namedXlang(d) || strcmp(d->language,"xlang") || snapshotConflict(d) ||
-    xuiCodeEditIsReadonly(d->editor) || v->sourceToken || v->sourceDrain ||
+    v->sourceToken || v->sourceDrain ||
     xideDocumentsSourcesHeld(&app->documents) || xideSourceJobsHeld(&app->sourceJobs)) return 0;
  for(semantic_editor_binding* b=v->bindings;b;b=b->next)
   if(b->editor==d->editor && b->composing) return 0;
  xui_code_selection_model model=xuiCodeEditGetSelection(d->editor);
- return xuiCodeSelectionGetCount(model)==1 && xuiCodeSelectionGetState(model,selection)==XUI_OK &&
+ return xuiCodeSelectionGetCount(model)==1 && xuiCodeSelectionGetState(model,selection)==XUI_OK;
+}
+
+static int documentEditSelection(xide_app* app,int action,xui_code_selection_t* selection)
+{
+ return documentSelection(app,selection) && !xuiCodeEditIsReadonly(app->activeDocument->editor) &&
         (action!=XIDE_ACTION_FORMAT_SELECTION || selection->iAnchorOffset!=selection->iCaretOffset);
 }
 
@@ -62,7 +67,7 @@ static void documentEditStatus(xide_language_view* v,const char* status)
  xgeRenderRequest();
 }
 
-static xvalue* formatPosition(xui_code_document document,int offset)
+static xvalue* documentPositionValue(xui_code_document document,int offset)
 {
  int line=0,character=0;
  if(!xideCodeDocumentOffsetToLsp(document,offset,&line,&character)) return NULL;
@@ -92,8 +97,8 @@ static int sendFormat(xide_language_view* v,document_binding* binding)
   int right=intent->anchor>intent->caret ? intent->anchor : intent->caret;
   xui_code_document document=xuiCodeEditGetDocument(d->editor);
   range=xrtValueObject();
-  okay=range && put(range,"start",formatPosition(document,left)) &&
-                put(range,"end",formatPosition(document,right));
+  okay=range && put(range,"start",documentPositionValue(document,left)) &&
+                put(range,"end",documentPositionValue(document,right));
   if(okay){okay=put(params,"range",range);range=NULL;}
  }
  xrtValueRelease(range);

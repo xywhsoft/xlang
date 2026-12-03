@@ -57,6 +57,8 @@ def run(args):
     fixtures = dict(FIXTURES)
     if INLAY_FLAG in meta['flags']:
         fixtures['inlay_view_test'] = ('',)
+    if frozen / 'src/ui/language_selection.inc' in inputs:
+        fixtures['selection_view_test'] = ('', '--manual')
     if report.get('signatureHelpGuiRequired'):
         fixtures['signature_view_test'] = ('',)
         fixtures['signature_frame_test'] = ('',)

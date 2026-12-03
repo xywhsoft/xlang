@@ -56,7 +56,7 @@ static int sendQuickFix(xide_language_view* v,document_binding* binding)
  int okay=params && item && range && context && kinds && kind && v->nextId<INT_MAX &&
     put(item,"uri",xrtValueString(sv(binding->uri))) &&
     put(params,"version",xrtValueInt(binding->wireVersion)) &&
-    put(range,"start",formatPosition(document,first)) && put(range,"end",formatPosition(document,last)) &&
+    put(range,"start",documentPositionValue(document,first)) && put(range,"end",documentPositionValue(document,last)) &&
     put(context,"diagnostics",xrtValueArray()) && put(context,"triggerKind",xrtValueInt(1)) &&
     xrtValueArrayAppend(kinds,kind) && xrtValueObjectSet(context,sv("only"),kinds) &&
     xrtValueObjectSet(params,sv("textDocument"),item) && xrtValueObjectSet(params,sv("range"),range) &&

@@ -20,6 +20,8 @@ int xideLanguageViewCanDefineType(xide_app* app);
 int xideLanguageViewCanHover(xide_app* app);
 int xideLanguageViewCanFormat(xide_app* app,int action);
 int xideLanguageViewFormatAction(xide_app* app,int action);
+int xideLanguageViewCanSelectSyntax(xide_app* app,int action);
+int xideLanguageViewSelectSyntaxAction(xide_app* app,int action);
 int xideLanguageViewCanQuickFix(xide_app* app);
 int xideLanguageViewQuickFixAction(xide_app* app,int action);
 int xideLanguageViewCanFindReferences(xide_app* app);

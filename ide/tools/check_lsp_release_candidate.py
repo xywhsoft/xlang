@@ -70,16 +70,32 @@ def check_correctness(report, candidate_directory):
             'IDE acceptance belongs to a different runtime or failed.')
     gui_count = check_runs(gui['runs'], 'label', report['guiChecks'])
 
+    build = read_json(candidate_directory / 'gui-candidate-build-inputs.json')
+    selection_required = any(PureWindowsPath(path).name == 'language_selection.inc'
+                             for path in build.get('inputs', ()))
     protocol, protocol_ref = reported_record(report['protocol'])
     require(protocol['status'] == 'passed' and protocol['serverSha256'] == candidate['xlang-ls.exe'] and
             protocol['passed'] == len(protocol['suites']), 'Protocol acceptance belongs to a different server or failed.')
     protocol_count = check_runs(protocol['suites'], 'name', report['protocolGroups'])
-    if 'inputReportSha256' in protocol:
+    if selection_required or 'inputReportSha256' in protocol:
         check_protocol_runs(protocol, Path(protocol_ref['path']), report['matrixInput']['sha256'], baseline,
-                            candidate['xlang_ide_xge.dll'])
+                            candidate['xlang_ide_xge.dll'], selection_required=selection_required)
     require(gui_count >= 11 and protocol_count >= 46, 'Incomplete paired IDE or protocol coverage.')
 
-    build = read_json(candidate_directory / 'gui-candidate-build-inputs.json')
+    if selection_required:
+        require(gui.get('inputReportSha256') == report['matrixInput']['sha256'] and
+                any(row['label'] == 'selection_view_test-build' for row in gui['runs']),
+                'The candidate requires the native selection fixture for its paired GUI.')
+        for name, mode in (('selection_view_test', b'automatic sync'),
+                           ('selection_view_test-manual', b'on-demand sync')):
+            run = next((row for row in gui['runs'] if row['label'] == name), None)
+            log = Path(gui_ref['path']).parent / (name + '.log')
+            require(run is not None and sha(log) == run['logSha256'],
+                    f'{name} did not reach native acceptance.')
+            output = log.read_bytes()
+            require(b'selection_view_test passed:' in output and mode in output,
+                    f'{name} did not reach native acceptance.')
+
     if '-DXIDE_ENABLE_XUI_INLAYS=1' in build.get('flags', ()):
         inlay_run = next((row for row in gui['runs'] if row['label'] == 'inlay_view_test'), None)
         require(inlay_run is not None and

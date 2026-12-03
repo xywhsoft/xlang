@@ -115,6 +115,8 @@ static const action_def definitions[]={
     A(XIDE_ACTION_RENAME_SYMBOL,"editor.renameSymbol","重命名符号…",NULL,"Ctrl+F2",XUI_KEY_F2,XUI_MOD_CTRL,XIDE_SHORTCUT_EDITOR,0,DOCUMENT,NO_CHECK,symbolRenameAction),
     A(XIDE_ACTION_FORMAT_DOCUMENT,"editor.formatDocument","格式化文档",NULL,"Shift+Alt+F",'F',XUI_MOD_SHIFT|XUI_MOD_ALT,XIDE_SHORTCUT_EDITOR,0,DOCUMENT,NO_CHECK,xideLanguageViewFormatAction),
     A(XIDE_ACTION_FORMAT_SELECTION,"editor.formatSelection","格式化选区",NULL,NULL,0,0,XIDE_SHORTCUT_EDITOR,0,DOCUMENT,NO_CHECK,xideLanguageViewFormatAction),
+    A(XIDE_ACTION_EXPAND_SELECTION,"editor.expandSelection","扩大语法选区",NULL,"Shift+Alt+Right",XUI_KEY_RIGHT,XUI_MOD_SHIFT|XUI_MOD_ALT,XIDE_SHORTCUT_EDITOR,0,DOCUMENT,NO_CHECK,xideLanguageViewSelectSyntaxAction),
+    A(XIDE_ACTION_SHRINK_SELECTION,"editor.shrinkSelection","缩小语法选区",NULL,"Shift+Alt+Left",XUI_KEY_LEFT,XUI_MOD_SHIFT|XUI_MOD_ALT,XIDE_SHORTCUT_EDITOR,0,DOCUMENT,NO_CHECK,xideLanguageViewSelectSyntaxAction),
     A(XIDE_ACTION_QUICK_FIX,"editor.quickFix","快速修复…",NULL,"Ctrl+.",'.',XUI_MOD_CTRL,XIDE_SHORTCUT_EDITOR,0,DOCUMENT,NO_CHECK,xideLanguageViewQuickFixAction),
     E(XIDE_ACTION_RELOAD_FILE,"file.reload","重新加载文件",NULL,0,0,NAMED_DOCUMENT,XIDE_SHORTCUT_GLOBAL,0),
     A(XIDE_ACTION_LANGUAGE_C,"editor.language.c","当前文件使用 C 语法",NULL,NULL,0,0,XIDE_SHORTCUT_GLOBAL,0,DOCUMENT,LANGUAGE_CHECK,xideEditorAction),
@@ -230,6 +232,11 @@ xide_action_state xideActionQuery(xide_app* a,int id)
     if(id==XIDE_ACTION_QUICK_FIX) {
         state.enabled=xideLanguageViewCanQuickFix(a);
         state.reason=state.enabled?NULL:"请在可编辑的 .xl 文件中使用支持快速修复的语言服务";
+        return state;
+    }
+    if(id==XIDE_ACTION_EXPAND_SELECTION || id==XIDE_ACTION_SHRINK_SELECTION) {
+        state.enabled=xideLanguageViewCanSelectSyntax(a,id);
+        state.reason=state.enabled?NULL:"请在支持语法选区的 .xl 文件中操作";
         return state;
     }
     if(id==XIDE_ACTION_FORMAT_DOCUMENT || id==XIDE_ACTION_FORMAT_SELECTION) {

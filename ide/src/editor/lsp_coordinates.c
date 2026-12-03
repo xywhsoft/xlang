@@ -1,5 +1,6 @@
 #include "editor/lsp_coordinates.h"
 #include "platform/text_utf.h"
+#include "protocol/lsp_wire.h"
 #include <limits.h>
 #include <string.h>
 
@@ -78,4 +79,33 @@ int xideCodeDocumentLspToOffset(xui_code_document document,int line,int characte
     while(units<character) { int add;if(!next(&r,character-units,&add) || add>character-units) return 0;units+=add; }
     if(xuiCodeDocumentGetVersion(document)!=version) return 0;
     *offset=r.at;return 1;
+}
+
+int xideCodeDocumentLspToOffsets(xui_code_document document,xide_lsp_position* positions,size_t count)
+{
+    if(!document || (!positions && count)) return 0;
+    uint32_t version=xuiCodeDocumentGetVersion(document);
+    int line=-1,units=0,lines=xuiCodeDocumentGetLineCount(document);
+    reader r={.document=document};
+    for(size_t i=0;i<count;++i) {
+        xide_lsp_position* position=&positions[i];
+        if(position->line<0 || position->line<line || position->line>=lines) return 0;
+        if(position->line!=line) {
+            int start=-1,end=-1;
+            if(xuiCodeDocumentGetLineRange(document,position->line,&start,&end)!=XUI_OK || start<0 || end<start) return 0;
+            r.at=start;
+            r.limit=end;
+            r.size=0;
+            units=0;
+            line=position->line;
+        }
+        if(position->character<units) return 0;
+        while(units<position->character) {
+            int add;
+            if(!next(&r,position->character-units,&add)) return 0;
+            units+=add;
+        }
+        position->offset=r.at;
+    }
+    return xuiCodeDocumentGetVersion(document)==version;
 }

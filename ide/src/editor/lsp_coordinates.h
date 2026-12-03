@@ -9,4 +9,8 @@
  * outputs; EOL overflow and split scalar/surrogate positions are not clamped. */
 int xideCodeDocumentOffsetToLsp(xui_code_document document,int offset,int* line,int* character);
 int xideCodeDocumentLspToOffset(xui_code_document document,int line,int character,int* offset);
+struct xide_lsp_position;
+/* Map ordered positions by reading each touched line prefix once.
+ * Callers discard the offsets if any position fails validation. */
+int xideCodeDocumentLspToOffsets(xui_code_document document,struct xide_lsp_position* positions,size_t count);
 #endif

@@ -148,11 +148,13 @@ foreach ($fixture in @('diagnostic_dependencies_test','diagnostic_notice_test','
 & (Join-Path $releaseRoot 'language_optional_fields_test.exe') 'all'
 if ($LASTEXITCODE -ne 0) { throw 'LSP optional fields and receipt probes failed.' }
 if ($CompilerPath) {
-    $formattingFixture = Join-Path $releaseRoot 'formatting_view_test.exe'
-    & $formattingFixture (Join-Path $testRoot 'formatting-automatic') $CompilerPath
-    if ($LASTEXITCODE -ne 0) { throw 'Automatic-sync formatting fixture failed.' }
-    & $formattingFixture (Join-Path $testRoot 'formatting-on-demand') $CompilerPath --manual
-    if ($LASTEXITCODE -ne 0) { throw 'On-demand formatting fixture failed.' }
+    foreach ($feature in @('formatting','selection')) {
+        $fixturePath = Join-Path $releaseRoot ($feature+'_view_test.exe')
+        & $fixturePath (Join-Path $testRoot ($feature+'-automatic')) $CompilerPath
+        if ($LASTEXITCODE -ne 0) { throw "Automatic-sync fixture failed: $feature" }
+        & $fixturePath (Join-Path $testRoot ($feature+'-on-demand')) $CompilerPath --manual
+        if ($LASTEXITCODE -ne 0) { throw "On-demand fixture failed: $feature" }
+    }
 }
 & python -X utf8 (Join-Path $PSScriptRoot 'check_sdk_backgrounds.py') --fixture (Join-Path $releaseRoot 'sdk_background_view_test.exe') --output (Join-Path $testRoot ('sdk-background-pixels-'+[Guid]::NewGuid().ToString('N')))
 if ($LASTEXITCODE -ne 0) { throw 'SDK background indicator pixel gate failed.' }

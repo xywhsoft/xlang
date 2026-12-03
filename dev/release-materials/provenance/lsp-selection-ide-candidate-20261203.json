@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "platform": "win_x64",
+  "status": "performance-pending",
+  "version": "0.136",
+  "candidate": {
+    "xlang_ide.exe": "cf0436882321e7fa70428b1b3cfb86b4b7c4e265e493bbf6ee276017c3b5a85e",
+    "xlang_ide_xge.dll": "3e1004d3f077d829959d28ba24e0ecb24920cd2e57cdb840d16b1a25d89a35c3",
+    "xlang-ls.exe": "f1de85c158590908ddf3bb66fdeb12981e0df9a8614f4a102653505fbb93effb",
+    "gui-candidate-build-inputs.json": "d445813887a0af81ffce77d65cdf60a452b389a4139aba0b85a8007fe7d39ca8"
+  },
+  "localInstallation": false,
+  "buildObjects": 140,
+  "build": {
+    "path": "F:/CodexTestData/xlang-lsp-0211-windows-quiet-qualification-20261203/build-full.json",
+    "sha256": "d2db7747127fe8d2e9e1557b85e54bcfd1b2d6e2be2c2df80a566ac434b42377",
+    "bytes": 418543
+  },
+  "candidateReport": {
+    "path": "F:/CodexTestData/xlang-lsp-0211-windows-quiet-qualification-20261203/candidate-report.json",
+    "sha256": "d041eb446900726fabc45e59a4f387b3e399ff82c97200be1df0c532242c8bfd",
+    "bytes": 2689
+  },
+  "readiness": {
+    "path": "F:/CodexTestData/xlang-lsp-0211-windows-quiet-qualification-20261203/readiness-functional.json",
+    "sha256": "a8103e16aa067ac11f0e5345fa4f0ffae0f90fb01bccc2e551151f1de216d4db",
+    "bytes": 2863
+  },
+  "gui": {
+    "path": "F:/CodexTestData/xlang-lsp-0211-windows-quiet-qualification-20261203/paired-gui/result.json",
+    "sha256": "cf5de0333b0d49f180941e1f1e0f234ff33a6413f727915e8b5c44376742bed9",
+    "bytes": 274556
+  },
+  "protocol": {
+    "path": "F:/CodexTestData/xlang-lsp-0211-windows-quiet-qualification-20261203/paired-protocol/result.json",
+    "sha256": "c49e4bc8e26a4fdb801a042ff3d32b956f2cd7f58cde2efa320b2b584aefd751",
+    "bytes": 80325
+  },
+  "functional": {
+    "path": "F:/CodexTestData/xlang-lsp-0211-windows-quiet-qualification-20261203/functional/qualification.json",
+    "sha256": "f80c43a34caaf78c9a3574ef194d8cb2e69fcb11f2815422dab2e88eccbad2e5",
+    "bytes": 3107
+  },
+  "selectionGui": {
+    "automatic": {
+      "log": {
+        "path": "F:/CodexTestData/xlang-lsp-0211-windows-quiet-qualification-20261203/paired-gui/selection_view_test.log",
+        "sha256": "feed6a31ee04a1c5f3b95f54d5133938c0fea84ad2877e831c4695aca5c4ac79",
+        "bytes": 138
+      },
+      "checks": 29
+    },
+    "onDemand": {
+      "log": {
+        "path": "F:/CodexTestData/xlang-lsp-0211-windows-quiet-qualification-20261203/paired-gui/selection_view_test-manual.log",
+        "sha256": "9535e70389995b530e850f99e5e0391d2c3e816c30b4ebf4f8342b73906dd03d",
+        "bytes": 138
+      },
+      "checks": 29
+    }
+  },
+  "hostCoreSample": {
+    "path": "F:/CodexTestData/xlang-lsp-0211-windows-quiet-qualification-20261203/host-core-selection.json",
+    "sha256": "bce3151ef03c01efc5a0694fc0f1ff38f2cafb03197713e52ff174710dcf1a91",
+    "bytes": 16999
+  },
+  "releaseGateNegativeControls": {
+    "path": "F:/CodexTestData/xlang-lsp-0211-windows-quiet-qualification-20261203/selection-evidence-check.json",
+    "sha256": "f1072a9b1141c94fde1967d666d80c8e1d21dd696571324a1e49397a9cc726ba",
+    "bytes": 245
+  }
+}

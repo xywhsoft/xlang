@@ -27,12 +27,16 @@ PROTOCOL_SUITES = tuple((
 DECODER_BUILD = 'semantic_color_result_test-build'
 
 
-def check_protocol_runs(protocol, receipt, input_digest, baseline, sdk_digest):
+def paired_suites(selection_required):
+    return (*PROTOCOL_SUITES, 'selection') if selection_required else PROTOCOL_SUITES
+
+
+def check_protocol_runs(protocol, receipt, input_digest, baseline, sdk_digest, *, selection_required=False):
     require(protocol['inputReportSha256'] == input_digest and
             protocol['liveReleaseBefore'] == protocol['liveReleaseAfter'] == baseline,
             'The stdio run belongs to a different candidate input or installed runtime.')
     suites = protocol['suites']
-    require(tuple(row['name'] for row in suites) == (DECODER_BUILD, *PROTOCOL_SUITES),
+    require(tuple(row['name'] for row in suites) == (DECODER_BUILD, *paired_suites(selection_required)),
             'The paired protocol suite is incomplete or out of order.')
     decoder = receipt.parent / 'decoder'
     require(sha(decoder / 'semantic_color_result_test.exe') == protocol['decoderSha256'] and
@@ -93,7 +97,7 @@ def run(args):
         receipt['decoderSha256'] = sha(decoder)
         programs = dict(server=dict(path=candidate / 'xlang-ls.exe', sha256=receipt['serverSha256']))
         with runtime_programs(programs, runtime) as active:
-            for name in PROTOCOL_SUITES:
+            for name in paired_suites(frozen / 'src/ui/language_selection.inc' in inputs):
                 script = Path(__file__).with_name(f'check_lsp_{name}.py')
                 command = [sys.executable, '-X', 'utf8', '-B', script,
                            '--server', active['server']['path'], '--output', output / name]
@@ -135,7 +139,7 @@ def main():
         receipt = run(args)
     except (OSError, ValueError, KeyError, subprocess.TimeoutExpired) as error:
         parser.exit(1, f'Paired protocol validation failed: {error}\n')
-    print(json.dumps(dict(status=receipt['status'], groups=len(PROTOCOL_SUITES))))
+    print(json.dumps(dict(status=receipt['status'], groups=len(receipt['suites']) - 1)))
 
 
 if __name__ == '__main__':
