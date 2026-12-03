@@ -1,0 +1,98 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "xxhash",
+  "status": "M",
+  "packageBlockers": [
+    "M2"
+  ],
+  "contractCases": 448,
+  "preflightCases": 9,
+  "redLongSnapshotFailures": 108,
+  "redPreflightFailures": 7,
+  "publicApiAbiChanged": false,
+  "vendorChanged": false,
+  "mainlineModified": false,
+  "ideChanged": false,
+  "negativeControl": {
+    "path": "F:/xlang-validation/xxhash-reader-20261203/windows.no-package-snprintf.json",
+    "bytes": 676,
+    "sha256": "90e53ec4f8c864e3ea011643a2c80fdd9e5fd8070f9855015058fad67b3af9ec"
+  },
+  "negativeControlGcc": {
+    "path": "F:/xlang-validation/xxhash-reader-20261203/windows.no-package-snprintf-gcc.json",
+    "bytes": 205,
+    "sha256": "1a0251d5150acfb5b31e024d2da00cd4f1a4f3af66e1257e6b8008360d7bcd4a"
+  },
+  "windows": {
+    "installed": true,
+    "phases": 63,
+    "asExpected": 62,
+    "report": {
+      "path": "F:\\xlang-validation\\xxhash-reader-20261203\\windows\\build\\test\\xxhash_guard\\results_9b36a66e875d4237862da6575aaca1da.json",
+      "bytes": 45072,
+      "sha256": "d0fa9b7354d9e9f624f37955ee767f2dcc547870fc2256157785fcb37788702e"
+    },
+    "installedExamples": {
+      "path": "F:/xlang-validation/xxhash-reader-20261203/windows.installed.json",
+      "bytes": 798,
+      "sha256": "f974c824b259b632e226246d1769ff95aa52423afe749999c1e144c27d01d6b2"
+    },
+    "redContract": {
+      "path": "F:/xlang-validation/xxhash-reader-20261203/reader_contract_c.windows.red.json",
+      "bytes": 1516,
+      "sha256": "50a1aa8ba3ff10bbe940ffb35bfde1ac07be8a8a0b759450065007894043da8f"
+    },
+    "redPreflight": {
+      "path": "F:/xlang-validation/xxhash-reader-20261203/reader_preflight_c.windows.red.json",
+      "bytes": 616,
+      "sha256": "591a16499910e30ac670589578cba35afb8967d53ed838b9aab61e37d5840bf7"
+    }
+  },
+  "linux": {
+    "installed": false,
+    "nativeFilesystem": true,
+    "asanUbsan": true,
+    "lifecycleExit": 1,
+    "report": {
+      "path": "F:/xlang-validation/xxhash-reader-20261203/linux.gate.log",
+      "bytes": 29492,
+      "sha256": "9945f0447998f307b9a701c8e44d3437a607e20dbbdb1092bb452599a0022e60"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/xxhash-reader-20261203/linux.inputs.before.sha256",
+      "bytes": 6124,
+      "sha256": "0951a1647dea1c0917912312e82e086e47f9fa487fa783ba414c665c842ef143"
+    }
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/xxhash-reader-20261203/site-a3364f05/extlibs/xxhash.html",
+    "bytes": 9946,
+    "sha256": "537b8868e1cfd66bfd2e8edfc398bac0a0548784af2e46685d9cd926181fd9a6"
+  },
+  "externalPublishPerformed": false,
+  "recovery": {
+    "baseline": {
+      "path": "F:/xlang-validation/xxhash-reader-20261203/baseline-tree.sha256",
+      "bytes": 2593,
+      "sha256": "b6d2b43535b9dcc6fdff5b3bf3dd07cf535aef51a0d1dcfbde277783fe7d1395"
+    },
+    "candidate": {
+      "path": "F:/xlang-validation/xxhash-reader-20261203/candidate-tree.sha256",
+      "bytes": 2685,
+      "sha256": "c838ae8f27ff558b3f094cb4fed92e38e656ca25e231300e66b87f67c60b2698"
+    },
+    "patch": {
+      "path": "dev\\extlibs\\xxhash\\reader-metadata-20261203\\package.patch",
+      "bytes": 12234,
+      "sha256": "4374ff94be4c75bdf4ed759c183fcaf14961f00e29a43e2ffd62d2e01d7f1fde"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/xxhash-reader-20261203/xxhash-reader-source-a3364f05.zip",
+      "bytes": 107614,
+      "sha256": "e03555b9137104279f4e542a2a394a2af3319fc0fc3e9e41f234cc764f2a0d4f"
+    },
+    "replayExact": true,
+    "archiveExact": true
+  }
+}

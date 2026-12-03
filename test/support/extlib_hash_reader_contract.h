@@ -10,6 +10,9 @@ static bool test_hash_memory(unsigned variant, const void* data, size_t size, ha
 
 enum { FAIL_TELL, FAIL_SIZE, FAIL_READ_FIRST, FAIL_READ_LATE, FAIL_PROGRESS_FIRST, FAIL_PROGRESS_FINAL,
     CONTROL_TELL_UNSUPPORTED, CONTROL_SIZE_UNSUPPORTED, CONTROL_NO_TELL, CONTROL_NO_SIZE, CONTROL_NO_SEEK, CONTROL_PAST_END };
+#ifndef HASH_TEST_TOTAL_WITHOUT_SEEK
+#define HASH_TEST_TOTAL_WITHOUT_SEEK 0
+#endif
 typedef struct {
     int Mode;
     size_t Position, Start, Size, FailureOffset;
@@ -110,7 +113,7 @@ static void contract_case(unsigned variant, int mode, xerrkind kind, int backend
     char message[301];
     bool failed = mode <= FAIL_PROGRESS_FINAL;
     p.Mode = mode; p.Size = sizeof(hash_input) - 1; p.Start = p.Position = start;
-    p.Known = mode < CONTROL_TELL_UNSUPPORTED;
+    p.Known = mode < CONTROL_TELL_UNSUPPORTED || (mode == CONTROL_NO_SEEK && HASH_TEST_TOTAL_WITHOUT_SEEK);
     if (mode == CONTROL_NO_TELL) ops.Tell = NULL;
     if (mode == CONTROL_NO_SIZE) ops.Size = NULL;
     if (mode == CONTROL_NO_SEEK) ops.Seek = NULL;
@@ -156,7 +159,9 @@ static void contract_case(unsigned variant, int mode, xerrkind kind, int backend
         if (snapshot) require_contract(detail.Code == 0 && detail.Backend == 0 && detail.Message[0] == 0, "successful fallback clears detail");
     }
     /* 恢复是调用方的显式定位，不把失败或摘要读取变成隐式回滚。 */
-    p.Recover = true; p.Known = mode != CONTROL_NO_TELL && mode != CONTROL_NO_SIZE && mode != CONTROL_NO_SEEK && mode != CONTROL_PAST_END;
+    p.Recover = true;
+    p.Known = mode != CONTROL_NO_TELL && mode != CONTROL_NO_SIZE && mode != CONTROL_PAST_END &&
+        (mode != CONTROL_NO_SEEK || HASH_TEST_TOTAL_WITHOUT_SEEK);
     xrtClearError();
     if (ops.Seek) require_contract(xrtReaderSeek(reader, (int64)p.Start, XSEEK_START, NULL), "explicit rewind same Reader");
     else {

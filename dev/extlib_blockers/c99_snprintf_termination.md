@@ -1,5 +1,10 @@
 # M14：Windows 嵌入 C 的 snprintf 截断不符合 C99
 
+xxHash 后续改为从 XRT 直接复制有界错误消息，其包门禁不再触发本问题。
+同一无包源重新验证后，Windows GCC 仍正常，现行 `xl run` 和 AOT
+程序仍失败，主线 M14 及 BLAKE2/3 的影响均未解除。
+见 [xxHash 本地验收](../extlibs/xxhash/reader-metadata-20261203/README.md)。
+
 2026-12-03：在 Windows 发布版 0.6.2 上用原无包源复验，GCC 退出 0；
 `xl run` 与独立 EXE 仍退出 1，`snprintf` 返回 -1、写满 4 字节且
 没有终止符；同进程的 `vsnprintf` 对照仍正确。AOT 构建自身成功，

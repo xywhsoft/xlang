@@ -4,7 +4,7 @@ if (!$Root) { $Root = Split-Path -Parent $PSScriptRoot }
 $Root = (Resolve-Path -LiteralPath $Root).Path
 . (Join-Path $PSScriptRoot 'extlib_smoke_process.ps1')
 $xl = Join-Path $Root 'release/win_x64/xl.exe'
-$gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop).Source
+$gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
 $workRoot = Join-Path $Root 'build/test/xxhash_guard'
 $runId = [guid]::NewGuid().ToString('N')
 $work = Join-Path $workRoot ('run_' + $runId)
@@ -81,11 +81,24 @@ try {
     $null=Check 'reader-contract-compile' $gcc ($flags+@($readerContract)+$links+@('-o',$readerBinary))
     $readerSummary=Check 'reader-contract-GCC' $readerBinary @()
     if($readerSummary -cnotmatch '^xxhash reader contract: 1 variants, 448 cases, [0-9]+ checks, 436 guarded failures, 4 real OOM, 0 failures$'){throw 'Incomplete reader contract'}
+    $preflight = 'release/win_x64/extlibs/xxhash/test/reader_preflight_c.c'
+    $preflightBinary = Join-Path $work 'reader-preflight.exe'
+    $preflightGolden = 'xxhash Reader preflight: 9 cases, 0 failures'
+    $null = Check 'reader-preflight-compile' $gcc ($flags + @($preflight) + $objects + $links + @('-o',$preflightBinary))
+    if ((Check 'reader-preflight-GCC' $preflightBinary @()) -cne $preflightGolden) {throw 'Incomplete preflight contract'}
+    if ((Check 'reader-preflight-TCC' $xl @('run',$preflight)) -cne $preflightGolden) {throw 'Incomplete TCC preflight contract'}
+    if (!$SkipAot) {
+        $target = Join-Path $work 'reader-preflight-aot.exe'
+        $null = Check 'reader-preflight-build' $xl @('build',$preflight,'-o',$target)
+        if ((Check 'reader-preflight-AOT' $target @()) -cne $preflightGolden) {throw 'Incomplete AOT preflight contract'}
+    }
     foreach ($name in @('test_xxhash','test_xxhash_native')) {
         $selected = if ($name -eq 'test_xxhash') { @($objects[2]) } else { $objects }
         $binary = Join-Path $work "$name.exe"
         $null = Check "$name-build" $gcc ($flags + @('-DNDEBUG',"release/win_x64/extlibs/xxhash/test/$name.c") + $selected + $links + @('-o',$binary))
-        $null = Check $name $binary @()
+        $argsForTest = @()
+        if ($name -eq 'test_xxhash_native') { $argsForTest += 'release/win_x64/extlibs/xxhash/test/vectors.json' }
+        $null = Check $name $binary $argsForTest
     }
     $example = 'release/win_x64/extlibs/xxhash/examples/basic.c'
     $releaseExample = Join-Path $work 'xxhash-c-example-ndebug.exe'
@@ -153,7 +166,7 @@ try {
     }
     $golden = [IO.File]::ReadAllText((Join-Path $Root 'release/win_x64/examples/extlibs/algo/xxhash_basic.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
     foreach ($name in @('xxhash','xxhash_basic')) {
-        $case = "release/win_x64/examples/extlibs/$name.xl"; $binary = Join-Path $work "$name-example.exe"
+        $case = "release/win_x64/examples/extlibs/algo/$name.xl"; $binary = Join-Path $work "$name-example.exe"
         $output = Check "$name-example-jit" $xl @('run',$case)
         if (!$SkipAot) {
             $null = Check "$name-example-build" $xl @('build',$case,'-o',$binary)
@@ -182,18 +195,21 @@ try {
         $null=Check 'reader-contract-AOT' $target @()
     }
     $lifecycle = @('-NoProfile','-ExecutionPolicy','Bypass','-File','tools/check_extlib_native_globals.ps1',
-        '-Root',$Root,'-Package','xxhash')
+        '-Root',$Root,'-Package','xxhash','-RuntimeDirectory',(Split-Path -Parent $xl))
     if ($SkipAot) { $lifecycle += '-SkipAot' }
     $null = Check 'top-level-lifecycle' (Get-Process -Id $PID).Path $lifecycle 360
-    foreach ($path in $hashes.Keys) {
-        if ((Get-FileHash -LiteralPath (Join-Path $Root $path)).Hash -ne $hashes[$path]) { throw "Input changed: $path" }
-    }
     $outcome = 'passed'
 } finally {
+    $changed = @($hashes.Keys | Where-Object {
+        $absolute = Join-Path $Root $_
+        !(Test-Path -LiteralPath $absolute) -or (Get-FileHash -LiteralPath $absolute).Hash -ne $hashes[$_]
+    })
+    $changed += @(Compare-Object @($hashes.Keys) @(Inputs) | ForEach-Object InputObject)
+    if ($changed.Count) { $outcome = 'invalid-input-change' }
     $scope = 'XXH32/XXH64 plus one-shot XXH3-64/128: 124 independent classic vectors, XXH3 boundary differential, native ABI, UTF-8, state/readers/callbacks, allocation failures, independent threads, C/XL JIT/GCC examples'
     if (!$SkipAot) { $scope += ', Windows AOT' } else { $scope += '; AOT skipped' }
     $scope += '; not XXH3 streaming/file API, 32-bit/ARM or performance certification'
-    $report = [ordered]@{date=(Get-Date).ToString('o');outcome=$outcome;scope=$scope;generatedPrototypes=$decls.Count;inputs=$hashes;checks=@($checks.ToArray())}
+    $report = [ordered]@{date=(Get-Date).ToString('o');outcome=$outcome;scope=$scope;generatedPrototypes=$decls.Count;inputs=$hashes;changedInputs=$changed;checks=@($checks.ToArray())}
     try {
         [IO.File]::WriteAllText((Join-Path $workRoot ('results_' + $runId + '.json')),
             ($report | ConvertTo-Json -Depth 8),$utf8)
@@ -207,4 +223,5 @@ try {
         if ($outcome -eq 'passed') { Remove-Item -LiteralPath $workPath -Recurse -Force }
         else { Write-Warning "xxhash failure artifacts: $workPath" }
     }
+    if ($changed.Count) { throw "xxhash verification inputs changed: $($changed -join ', ')" }
 }

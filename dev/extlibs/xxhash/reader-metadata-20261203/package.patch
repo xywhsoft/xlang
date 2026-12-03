@@ -1,0 +1,256 @@
+diff --git a/extlibs/xxhash/docs/site.html b/extlibs/xxhash/docs/site.html
+--- a/extlibs/xxhash/docs/site.html
++++ b/extlibs/xxhash/docs/site.html
+@@ -27,0 +28 @@
++    <p>2026-12-03：Reader 仅为进度或显式输入限额查询总量，不要求 Seek。已知超限在读前拒绝；未知总量逐块检查。错误快照直接从 XRT 复制有界文本，不经 C 格式化；通用 snprintf 缺陷独立跟踪。</p>
+diff --git a/extlibs/xxhash/README.md b/extlibs/xxhash/README.md
+--- a/extlibs/xxhash/README.md
++++ b/extlibs/xxhash/README.md
+@@ -5 +5,2 @@
+-`xrtXxhashFile64` 借用调用方 Reader 的当前游标，不定位、不关闭。Tell/Size
++`xrtXxhashFile64` 借用调用方 Reader 的当前游标，不定位、不关闭。有进度回调
++或显式输入限额时才查询总量；只需 Tell/Size，不要求 Seek。Tell/Size
+@@ -9 +10,2 @@
+-包内分类、后端数字码、相对输入偏移和最多255字节文本。恢复由调用方控制。
++包内分类、后端数字码、相对输入偏移和最多 255 字节文本，以 NUL 终止。
++快照直接复制 XRT 消息视图，不调用格式化函数或分配内存。恢复由调用方控制。
+@@ -14,2 +16,2 @@
+-Windows 嵌入 C 的长诊断终止规则另见
+-`dev/extlib_blockers/c99_snprintf_termination.md`，不在包内加兼容格式化层。
++`test/reader_preflight_c.c` 另测九种总量能力、进度与预算组合。
++Windows 用户 C 的通用 `snprintf` 缺陷仍由无包源单独跟踪。
+@@ -129,2 +131,2 @@ File64，统一前缀为 `xrtXxhash`。所有失败进入 XRT 错误系统，可
+-总长度是剩余字节，不是整个文件长度。可寻址且超预算时，在读之前拒绝。
+-非寻址 Reader 按已读块检查预算，失败可能已经消费该块，不承诺游标回滚。
++总长度是剩余字节，不是整个文件长度。已知剩余量且超预算时，在读之前拒绝。
++剩余量未知时按已读块检查预算，失败可能已经消费该块，不承诺游标回滚。
+@@ -184 +186 @@ C 对照范例的一次性哈希、增量更新及 reset 均显式执行；Windo
+-- `bash release/extlibs/xxhash/test/check.sh`：组合上述 Linux C/XLang 门禁，验证包内正例与原生入口访问负例。
++- `bash release/linux_x64/extlibs/xxhash/test/check.sh`：运行同一套 Linux C/XLang 门禁，验证包内正例与原生入口访问负例。
+diff --git a/extlibs/xxhash/test/check.sh b/extlibs/xxhash/test/check.sh
+--- a/extlibs/xxhash/test/check.sh
++++ b/extlibs/xxhash/test/check.sh
+@@ -4,32 +4,2 @@ set -euo pipefail
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
+-cd "$root"
+-
+-for pair in private_update_negative:updateNative private_string_length_negative:updateStrNative; do
+-    case=${pair%%:*}
+-    method=${pair#*:}
+-    output=$(mktemp "${TMPDIR:-/tmp}/xlang-xxhash-access-XXXXXX")
+-    if timeout 90s release/xl check "release/extlibs/xxhash/test/$case.xl" > "$output" 2>&1; then
+-        printf 'xxhash: %s must be rejected\n' "$case" >&2
+-        rm -f -- "$output"
+-        exit 1
+-    fi
+-    if ! grep -Fq "$method" "$output" || ! grep -Fq 'access' "$output"; then
+-        cat "$output" >&2
+-        rm -f -- "$output"
+-        exit 1
+-    fi
+-    rm -f -- "$output"
+-done
+-
+-bash tools/check_extlib_xxhash.sh
+-bash tools/check_extlib_linux_xl.sh xxhash
+-diff -u release/examples/extlibs/xxhash_basic.expected.txt \
+-    <(timeout 90s release/xl run release/extlibs/xxhash/examples/basic.c)
+-timeout 90s release/xl run release/extlibs/xxhash/test/seeded_boundaries.xl
+-timeout 90s release/xl run release/extlibs/xxhash/test/stream_limit.xl
+-central=$(timeout 90s release/xl run release/examples/extlibs/xxhash.xl)
+-if [[ ${central##*$'\n'} != 'xxhash example: PASS' ]]; then
+-    printf 'xxhash central example failed: %s\n' "$central" >&2
+-    exit 1
+-fi
+-printf 'xxhash package C ASan/UBSan and XLang gate: PASS\n'
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
++exec bash "$root/tools/check_extlib_xxhash.sh"
+diff --git a/extlibs/xxhash/test/reader_contract_c.c b/extlibs/xxhash/test/reader_contract_c.c
+--- a/extlibs/xxhash/test/reader_contract_c.c
++++ b/extlibs/xxhash/test/reader_contract_c.c
+@@ -4,0 +5 @@
++#define HASH_TEST_TOTAL_WITHOUT_SEEK 1
+@@ -8 +9 @@
+-#include "../../../../test/support/extlib_hash_reader_contract.h"
++#include "../../../../../test/support/extlib_hash_reader_contract.h"
+diff --git a/extlibs/xxhash/test/reader_preflight_c.c b/extlibs/xxhash/test/reader_preflight_c.c
+new file mode 100644
+--- /dev/null
++++ b/extlibs/xxhash/test/reader_preflight_c.c
+@@ -0,0 +1,119 @@
++#include "../include/xrt_xxhash.h"
++#include <stdio.h>
++#include <string.h>
++
++static const char text[] = "abcdef";
++
++typedef struct {
++    size_t Position;
++    unsigned Reads, Tells, Sizes, Reports, Final;
++    bool FailTell, Known;
++    uint64 Total;
++} source_state;
++
++static bool read_input(ptr user, ptr output, size_t request, size_t* read)
++{
++    source_state* source = user;
++    size_t remaining = sizeof(text) - 1 - source->Position;
++    ++source->Reads;
++    *read = request < remaining ? request : remaining;
++    memcpy(output, text + source->Position, *read);
++    source->Position += *read;
++    return true;
++}
++
++static bool tell_input(ptr user, uint64* position)
++{
++    source_state* source = user;
++    ++source->Tells;
++    if (source->FailTell) {
++        xrtSetErrorInfo(XERR_IO, "test.xxhash.preflight", 217, "unexpected input position query");
++        return false;
++    }
++    *position = source->Position;
++    return true;
++}
++
++static bool size_input(ptr user, uint64* size)
++{
++    ++((source_state*)user)->Sizes;
++    *size = sizeof(text) - 1;
++    return true;
++}
++
++static bool forbidden_seek(ptr user, int64 position, xseek origin, uint64* actual)
++{
++    (void)user; (void)position; (void)origin; (void)actual;
++    xrtSetErrorInfo(XERR_STATE, "test.xxhash.preflight", 218, "hashing may not move the Reader explicitly");
++    return false;
++}
++
++static bool report(const xrtprogress* progress, ptr user)
++{
++    source_state* source = user;
++    ++source->Reports;
++    source->Final += !!(progress->iFlags & XRT_PROGRESS_FINAL);
++    source->Known = !!(progress->iFlags & XRT_PROGRESS_TOTAL_KNOWN);
++    source->Total = progress->iTotalInputBytes;
++    return true;
++}
++
++int main(void)
++{
++    static const struct {
++        uint64 Limit;
++        bool Progress, Seek, Tell, Size, FailTell, Known;
++        int Error;
++        unsigned Reads, Tells, Sizes, Reports, Final;
++    } cases[] = {
++        {0, false, true,  true,  true,  true,  false, 0,                     2,0,0,0,0},
++        {0, true,  false, true,  true,  false, true,  0,                     2,1,1,2,1},
++        {3, false, false, true,  true,  false, false, XRT_XXHASH_ERROR_LIMIT,0,1,1,0,0},
++        {3, false, false, true,  false, false, false, XRT_XXHASH_ERROR_LIMIT,1,0,0,0,0},
++        {4, false, false, true,  true,  false, false, 0,                     2,1,1,0,0},
++        {4, false, true,  true,  false, true,  false, 0,                     2,0,0,0,0},
++        {0, true,  true,  true,  false, true,  false, 0,                     2,0,0,2,1},
++        {0, true,  true,  false, true,  false, false, 0,                     2,0,0,2,1},
++        {4, false, false, true,  true,  true,  false, XRT_XXHASH_ERROR_IO,   0,1,0,0,0},
++    };
++    uint64 expected;
++    unsigned failures = 0;
++    if (!xrtXxhash64(text + 2, sizeof(text) - 3, 0, &expected, NULL)) return 2;
++    for (size_t i = 0; i < sizeof(cases) / sizeof(*cases); ++i) {
++        const uint64 sentinel = UINT64_C(0xa5a55a5afedc1234);
++        uint64 digest = sentinel;
++        xrtxxhasherror error;
++        xrtresourcelimits limits;
++        source_state source = {0};
++        source.Position = 2;
++        source.FailTell = cases[i].FailTell;
++        xreaderops ops = {read_input, cases[i].Seek ? forbidden_seek : NULL,
++            cases[i].Tell ? tell_input : NULL, cases[i].Size ? size_input : NULL, NULL};
++        xreader* reader = xrtReaderCreate(&ops, &source);
++        if (!reader) return 2;
++        xrtXxhashLimitsInit(&limits);
++        limits.iMaxInputBytes = cases[i].Limit;
++        bool ok = xrtXxhashFile64(reader, 0, &limits, &digest, cases[i].Progress ? report : NULL, &source, &error);
++        bool checked = ok == (cases[i].Error == 0) && error.iCode == cases[i].Error &&
++            digest == (ok ? expected : sentinel) && source.Position == (cases[i].Reads ? sizeof(text)-1 : 2) &&
++            source.Reads == cases[i].Reads && source.Tells == cases[i].Tells && source.Sizes == cases[i].Sizes &&
++            source.Reports == cases[i].Reports && source.Final == cases[i].Final &&
++            source.Known == cases[i].Known && source.Total == (cases[i].Known ? sizeof(text)-3 : 0);
++        if (cases[i].Error == XRT_XXHASH_ERROR_IO)
++            checked = checked && error.iBackendCode == 217 && xrtErrorCode(xrtGetError()) == 217;
++        if (!checked) {
++            ++failures;
++            fprintf(stderr, "xxhash preflight case %zu: code=%d read=%u tell=%u size=%u progress=%u\n",
++                i, error.iCode, source.Reads, source.Tells, source.Sizes, source.Reports);
++        }
++        xrtClearError();
++        if (!xrtReaderDestroy(reader)) return 2;
++    }
++    printf("xxhash Reader preflight: 9 cases, %u failures\n", failures);
++    return failures ? 1 : 0;
++}
++
++#ifdef __TINYC__
++#include "../xrt_xxhash.c"
++#include "../third_party/xxhash.c"
++#endif
+diff --git a/extlibs/xxhash/test/test_xxhash_native.c b/extlibs/xxhash/test/test_xxhash_native.c
+--- a/extlibs/xxhash/test/test_xxhash_native.c
++++ b/extlibs/xxhash/test/test_xxhash_native.c
+@@ -85 +85 @@ static char* hex_result(unsigned int kind, const char* path, void* hasher)
+-static void allocations(void)
++static void allocations(const char* path)
+@@ -90 +89,0 @@ static void allocations(void)
+-    const char* path = "release/extlibs/xxhash/test/vectors.json";
+@@ -171 +170 @@ static int32 run_worker(ptr data)
+-int main(void)
++int main(int argc, char** argv)
+@@ -175,0 +175,4 @@ int main(void)
++    if (argc != 2) {
++        fprintf(stderr, "usage: %s path/to/vectors.json\n", argv[0]);
++        return 2;
++    }
+@@ -178 +181 @@ int main(void)
+-    allocations();
++    allocations(argv[1]);
+diff --git a/extlibs/xxhash/test/test_xxhash.c b/extlibs/xxhash/test/test_xxhash.c
+--- a/extlibs/xxhash/test/test_xxhash.c
++++ b/extlibs/xxhash/test/test_xxhash.c
+@@ -12,0 +13 @@
++#include <stdio.h>
+diff --git a/extlibs/xxhash/xrt_xxhash.c b/extlibs/xxhash/xrt_xxhash.c
+--- a/extlibs/xxhash/xrt_xxhash.c
++++ b/extlibs/xxhash/xrt_xxhash.c
+@@ -4 +3,0 @@
+-#include <stdio.h>
+@@ -32,0 +32,11 @@ static bool xxhash_publish(const xrtxxhasherror* error)
++static void xxhash_snapshot(xrtxxhasherror* error, int code, int backend, uint64 offset, xstrview message)
++{
++    size_t limit = sizeof(error->sMessage) - 1;
++    size_t size = message.Size < limit ? message.Size : limit;
++    error->iCode = code;
++    error->iBackendCode = backend;
++    error->iInputOffset = offset;
++    if (size) memcpy(error->sMessage, message.Data, size);
++    error->sMessage[size] = 0;
++}
++
+@@ -38,3 +48 @@ static bool xxhash_fail(xrtxxhasherror* error, int code, uint64 offset, const ch
+-    error->iCode = code;
+-    error->iInputOffset = offset;
+-    snprintf(error->sMessage, sizeof(error->sMessage), "%s", message);
++    xxhash_snapshot(error, code, 0, offset, (xstrview){message, strlen(message)});
+@@ -215,4 +223,2 @@ static void xxhash_observe(xrtxxhasherror* error, int code, uint64 offset)
+-    error->iCode = code;
+-    error->iBackendCode = xrtErrorCode(xrtGetError());
+-    error->iInputOffset = offset;
+-    snprintf(error->sMessage, sizeof(error->sMessage), "%s", xrtErrorMessage(xrtGetError()));
++    const xerror* cause = xrtGetError();
++    xxhash_snapshot(error, code, xrtErrorCode(cause), offset, xrtErrorMessageView(cause));
+@@ -234 +240,2 @@ XRT_API bool xrtXxhashFile64(xreader* reader, uint64 seed, const xrtresourcelimi
+-    if (xrtReaderCanSeek(reader)) {
++    /* 总量只用于进度和预算预检；查询位置不要求显式定位。 */
++    if ((progress != NULL || limits->iMaxInputBytes != 0) && xrtReaderCanSize(reader)) {
