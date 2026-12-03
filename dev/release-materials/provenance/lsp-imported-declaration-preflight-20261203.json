@@ -1,0 +1,101 @@
+{
+  "status": "component-verified",
+  "releaseQualification": {
+    "path": "D:/GIT/x-lang/dev/release-materials/provenance/lsp-line-placement-paired-qualification-20261203.json",
+    "sha256": "2d20149535b989dd198fb32433ca5efb1877c954234fdbc1ae0d0f90a59c92c0"
+  },
+  "scope": "Recognize local declaration changes before projecting the current imported module. Preserve full semantic and native verification and avoid a second whole-input materialization when subsequent symbol numbering changes.",
+  "platforms": {
+    "win_x64": {
+      "candidateSha256": "06ef6786ae26e66d5dcee39c80a66f1d9e832bd171ba4ff22c160afd35892b28",
+      "build": {
+        "path": "E:/codex-test-materials/xlang-lsp-0203-imported-declaration-preflight-20261203/windows-build.json",
+        "sha256": "e7f2e99805b0212b87ad2163b71ecb67d9d24006da25403db27f9ea3138c5be8"
+      },
+      "native": {
+        "path": "E:/codex-test-materials/xlang-lsp-0203-imported-declaration-preflight-20261203/windows-native.json",
+        "sha256": "207117d391be447eedf1a2c202ef4cae14c567de44d13460681c031e17c53e58"
+      },
+      "protocol": {
+        "path": "E:/codex-test-materials/xlang-lsp-0203-imported-declaration-preflight-20261203/windows-protocol-v4/result.json",
+        "sha256": "1e99705bbcc5b963c32137f2e5cae1ff54808681f5a29b030a9e162abd14126c"
+      },
+      "timing": {
+        "path": "E:/codex-test-materials/xlang-lsp-0203-imported-declaration-preflight-20261203/windows-timing/result.json",
+        "sha256": "a3a785c12e5f066ffd2a7c288bde4d1f69febcc5a0e50e904c6722505748a301"
+      },
+      "firstEdit": {
+        "512-imported-declaration": {
+          "control": {
+            "wireMs": 539.18,
+            "analysisMs": 533.5,
+            "materializedNodes": 161516.0
+          },
+          "candidate": {
+            "wireMs": 405.027,
+            "analysisMs": 399.0,
+            "materializedNodes": 97843.0
+          }
+        },
+        "512-single-line-comment": {
+          "control": {
+            "wireMs": 220.526,
+            "analysisMs": 214.0,
+            "materializedNodes": 4785.0
+          },
+          "candidate": {
+            "wireMs": 224.04,
+            "analysisMs": 217.5,
+            "materializedNodes": 4785.0
+          }
+        }
+      }
+    },
+    "linux_x64": {
+      "candidateSha256": "cbfe9bf9727e5097ed1939a1e3dd4fad57cae03b6d44bd82e245d84088851f9c",
+      "build": {
+        "path": "E:/codex-test-materials/xlang-lsp-0203-imported-declaration-preflight-20261203/linux-build.json",
+        "sha256": "2a3b42bb961d739395472519e6bdffeaaaf56409f11f1368e865b676c0384fc3"
+      },
+      "native": {
+        "path": "E:/codex-test-materials/xlang-lsp-0203-imported-declaration-preflight-20261203/linux-native.json",
+        "sha256": "b363bb35cb738720926cfc05c9659a8c0054bfab7a9a856161a6add957490edf"
+      },
+      "protocol": {
+        "path": "E:/codex-test-materials/xlang-lsp-0203-imported-declaration-preflight-20261203/linux-protocol-v4/result.json",
+        "sha256": "c7c7ccfa03951ec97ca9d88eb297961d3bba4a02d3c0cd56c2fc7e436ea6b883"
+      },
+      "timing": {
+        "path": "E:/codex-test-materials/xlang-lsp-0203-imported-declaration-preflight-20261203/linux-timing/result.json",
+        "sha256": "afcd50a8569633eb7eca32bc94c990c4ec8c1fc0dc354509073ee9ce2c3209b0"
+      },
+      "firstEdit": {
+        "512-imported-declaration": {
+          "control": {
+            "wireMs": 707.398,
+            "analysisMs": 700.0,
+            "materializedNodes": 161516.0
+          },
+          "candidate": {
+            "wireMs": 564.677,
+            "analysisMs": 557.5,
+            "materializedNodes": 97843.0
+          }
+        },
+        "512-single-line-comment": {
+          "control": {
+            "wireMs": 291.674,
+            "analysisMs": 284.5,
+            "materializedNodes": 4785.0
+          },
+          "candidate": {
+            "wireMs": 289.071,
+            "analysisMs": 281.5,
+            "materializedNodes": 4785.0
+          }
+        }
+      }
+    }
+  },
+  "delivery": "Targeted component acceptance. The full paired Windows matrix is still required for these binaries."
+}

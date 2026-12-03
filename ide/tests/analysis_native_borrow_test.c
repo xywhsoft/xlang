@@ -489,15 +489,21 @@ static int importedPrefix(void)
     }
     const char* variants[]={" return value+0", " return value+1", " int added=value+1\r\n return added"};
     xls_semantic_check* previous=NULL;
-    for(size_t i=0;i<sizeof(variants)/sizeof(*variants);++i){
+    for(size_t i=0;i<=3;++i){
         xstrbuf member={0};
-        CHECK(xrtStrBufAppend(&member,(xstrview){helpers.Data,helpers.Size}) &&
-              xrtStrBufAppendFormat(&member,"export func compute(int value) as int\r\n%s\r\nend\r\n",variants[i]));
+        if(i==3){
+            const char* firstReturn=strstr(helpers.Data," return local\r\n");
+            CHECK(firstReturn && xrtStrBufAppend(&member,(xstrview){helpers.Data,(size_t)(firstReturn-helpers.Data)}) &&
+                  xrtStrBufAppend(&member,xrtStrView(" int inserted=local\r\n")) &&
+                  xrtStrBufAppend(&member,xrtStrView(firstReturn)));
+        }else CHECK(xrtStrBufAppend(&member,(xstrview){helpers.Data,helpers.Size}));
+        CHECK(xrtStrBufAppendFormat(&member,"export func compute(int value) as int\r\n%s\r\nend\r\n",variants[i<3 ? i : 2]));
         CHECK(setBody(&documents[1],member.Data));
         if(!i)CHECK(setBody(&documents[2],member.Data));
         xrtStrBufFree(&member);
         xls_semantic_check* current=xlsCheckSessionCheck(session,documents,3,"entry",1,NULL,NULL,NULL,0);
         CHECK(current && xlsSemanticCheckInfo(current).accepted && complete(current,documents,3));
+        if(i==3)CHECK(!xlsSemanticCheckNativeWork(current).retries);
         if(i==2){
             xls_sem_native_work work=xlsSemanticCheckNativeWork(current);
             CHECK(!work.retries && work.reused>=32);

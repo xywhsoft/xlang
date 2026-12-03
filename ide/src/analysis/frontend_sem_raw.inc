@@ -249,10 +249,9 @@ static int xlsRawPredecessorDeclarationsChanged(const xls_raw_scope* scope,const
     return 0;
 }
 
-/* The entry projection has syntax units but no registered bindings for its
- * own changed functions yet. Look up the first changed predecessor in that
- * source. Ambiguous overloads keep the original deferred admission. */
-static int xlsRawEntryDeclarationsChanged(const xls_raw_memo* memo,size_t slot,const xls_syntax* syntax)
+/* The current projection has syntax units but no registered bindings for its
+ * own changed functions yet. Ambiguous overloads keep the original deferred admission. */
+static int xlsRawSourceDeclarationsChanged(const xls_raw_memo* memo,size_t slot,const xls_syntax* syntax)
 {
     const XL6_AstNode* before=xlsRawPredecessorNode(memo,slot);
     const char* name=before ? xl6SemFuncName(before) : NULL;
@@ -303,24 +302,25 @@ size_t xlsRawBodyModelPrefix(const xls_raw_scope* scope,const xls_syntax* syntax
      * existing semantic/ID/coordinate guards and original retry path. This
      * preflight is deliberately not a claim about allocation equivalence. */
     const char* currentPath=xlsSyntaxPath(syntax);
-    int checkEntry=currentPath && memo->path && !strcmp(currentPath,memo->path);
-    int earlierEntryFunction=0;
+    int checkSource=currentPath!=NULL;
+    int earlierSourceFunction=0;
     for(;end<count;++end){
         const XL6_AstNode* node=root->children[end];const char* path=xl6AstSourcePath(node);
         if(!xlsSemFunction(node))continue;
         if(seen[end]){
-            if(checkEntry && path && !strcmp(path,currentPath))earlierEntryFunction=1;
+            if(checkSource && path && !strcmp(path,currentPath))earlierSourceFunction=1;
             continue;
         }
         if(!currentPath || !path || strcmp(path,currentPath)){
             if(limitNative)*limitNative=xlsRawPredecessorDeclarationsChanged(scope,memo->raw,end);
             break;
         }
-        if(checkEntry && xlsRawEntryDeclarationsChanged(memo->raw,end,syntax)){
-            if(eagerEntry)*eagerEntry=!earlierEntryFunction;
+        if(checkSource && xlsRawSourceDeclarationsChanged(memo->raw,end,syntax)){
+            if(limitNative)*limitNative=1;
+            if(eagerEntry)*eagerEntry=!earlierSourceFunction && memo->path && !strcmp(currentPath,memo->path);
             break;
         }
-        checkEntry=0;
+        checkSource=0;
     }
 done:xrtFree(seen);return end;
 }
