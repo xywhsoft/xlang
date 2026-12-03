@@ -1,0 +1,9 @@
+#include "xl6_crypto_digest_stream_internal.h"
+
+void xl6CryptoSha1UpdateBufferV1(void* raw,void* data,int64_t size)
+{
+    XL6_Sha1StreamState* self = xl6DigestStreamChecked(raw);
+    xbytesview input;
+    if (!self || !xl6BufferInput(data, size, &input)) return;
+    (void)xrtSha1Update(&self->state, input.Data, input.Size);
+}

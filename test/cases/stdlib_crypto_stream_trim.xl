@@ -1,0 +1,30 @@
+extern "xrtMalloc" @no_raise func allocate(c_size size) as point
+extern "xrtFree" @no_raise func drop(point data)
+extern "memset" @no_raise func fill(point data, c_int value, c_size size) as point
+
+func check()
+    point raw = allocate(c_size(3))
+    assert raw != null
+    fill(raw, c_int(75), c_size(3))
+    cbytes key = cbytes.take(raw, 3, drop)
+
+    auto sha256 = crypto.sha256Stream()
+    sha256.update("ab")
+    auto copy = sha256.clone()
+    copy.update("c")
+    assert copy.hex() == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    copy.reset()
+    assert copy.hex() == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+    auto sha512 = crypto.sha512_256Stream()
+    sha512.update("a")
+    sha512.update("bc")
+    assert sha512.hex() == "53048e2681941ef99b2e29b76b4c7dabe4c2d0c634fc6d46e0e2f13107e7af23"
+
+    HmacSha256 mac = HmacSha256(key)
+    mac.update("abc")
+    assert mac.hex() == "2c0f1444ba864d1dd1e54f867dc6625df867e17fa80b254a5f1ecf7f98624f9d"
+end
+
+check()
+writeln("digest streams")

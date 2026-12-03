@@ -187,6 +187,13 @@ $cases = @(
         ExpectedOutput = "native digest`n"
     },
     @{
+        Name = "digest_stream_text"
+        Source = "test\cases\stdlib_crypto_stream_trim.xl"
+        Required = @("XRT_MODULE_CRYPTO_SHA256", "XRT_MODULE_CRYPTO_SHA512_256", "XRT_MODULE_CRYPTO_HMAC_SHA256")
+        Forbidden = @("XRT_MODULE_BUFFER")
+        ExpectedOutput = "digest streams`n"
+    },
+    @{
         Name = "cbytes_codecs"
         Source = "test\cases\stdlib_cbytes_codec_trim.xl"
         Required = @("XRT_MODULE_CODEC_HEX", "XRT_MODULE_CODEC_BASE64", "XRT_MODULE_CODEC_PERCENT", "XRT_MODULE_CRC32")
