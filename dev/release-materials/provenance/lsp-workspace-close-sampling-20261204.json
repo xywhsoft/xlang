@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "status": "strict-workspace-validation-passed",
+  "releaseQualification": false,
+  "lineCount": 109256,
+  "roots": 17,
+  "memberEdits": 8,
+  "closeCycles": 2,
+  "thresholds": {
+    "minimumReclaimedBytes": 268435456,
+    "maximumIdlePrivateBytes": 268435456
+  },
+  "previousResults": {
+    "path": "D:/GIT/x-lang/dev/release-materials/provenance/lsp-source-paths-workspace-20261204.json",
+    "bytes": 3353,
+    "sha256": "e3f63ec59477165de71796dd787974086a5cfc8d74994b6bcec0762369f3b0b1"
+  },
+  "testSourceSha256": "bc5ad422f8db6537c82102dbe87af51d04c8d6fa6345916d74d334170dcc80e8",
+  "windowsCandidate": {
+    "serverSha256": "56e764bd08c05f19961d6fc5e98fcb704990bd2826fc987d0caca667005a5c7f",
+    "metric": "private",
+    "indexedBytes": 288653312,
+    "beforeCloseBytes": 585900032,
+    "afterCloseBytes": 43368448,
+    "reclaimedBytes": 542531584,
+    "secondCloseBytes": 51535872,
+    "evidence": {
+      "path": "F:/CodexTestData/xlang-lsp-0218-close-memory-windows-20261204/result.json",
+      "bytes": 741250,
+      "sha256": "1b365b109608919767d38c233b164152878b43e200848538157a86e8db1c5945"
+    }
+  },
+  "windowsControl": {
+    "serverSha256": "f2235bb29c9f1d165d28de63e765a81c2ae820a48944f8ded39856a122350f47",
+    "metric": "private",
+    "indexedBytes": 287133696,
+    "beforeCloseBytes": 585895936,
+    "afterCloseBytes": 44732416,
+    "reclaimedBytes": 541163520,
+    "secondCloseBytes": 45256704,
+    "evidence": {
+      "path": "F:/CodexTestData/xlang-lsp-0218-close-memory-windows-control-20261204/result.json",
+      "bytes": 646110,
+      "sha256": "94e3a09782685a73c4f6194d3320c2ec2895e4676872647437dbd08150a7afcb"
+    }
+  },
+  "linuxCandidate": {
+    "serverSha256": "b2fa3d6b10a3595a2f1ec1f80f8d5eb05c1e4f562e016f18c0e93287c7229083",
+    "metric": "privateResident",
+    "indexedBytes": 444534784,
+    "beforeCloseBytes": 772673536,
+    "afterCloseBytes": 84975616,
+    "reclaimedBytes": 687697920,
+    "secondCloseBytes": 122064896,
+    "evidence": {
+      "path": "//wsl.localhost/Ubuntu/workspace/result.json",
+      "bytes": 256780,
+      "sha256": "b184d2604bb6aeedd0851dc128c8436e2ebaa5fd87c9d351c3bc4a102b48b37c"
+    }
+  }
+}

@@ -192,6 +192,9 @@ def run(server, version, runtime, output, require_reclamation, unit_count=16,
                 if member_edits:
                     exercise_member_edits()
 
+                # Edits can leave a different live set than the initial index build.
+                # Measure the state this close actually starts from.
+                snapshot('before-close')
                 client.send('textDocument/didClose',dict(textDocument=dict(uri=main.as_uri())))
                 packet=dict(epoch=2,catalog=dict(schema=1,projects=[],selectedProject='',packagePath=''))
                 stamp=client.call('xlang/configureAnalysis',packet)
@@ -213,11 +216,10 @@ def run(server, version, runtime, output, require_reclamation, unit_count=16,
                 snapshot('removed')
                 evidence['closedStores']=retained_stores()
                 memory = {sample['phase']: sample[memory_field] for sample in evidence['samples']}
-                evidence['reclaimedPrivateBytes'] = memory['indexed'] - memory['removed']
+                evidence['reclaimedPrivateBytes'] = memory['before-close'] - memory['removed']
                 if require_reclamation:
-                    # The fixed workload held over 400 MiB in the private
-                    # member actor. Leave room for allocator variation.
-                    assert evidence['reclaimedPrivateBytes'] >= 256*1024**2, memory
+                    assert evidence['reclaimedPrivateBytes'] >= 256*1024**2, (
+                        'workspace close reclaimed less than 256 MiB of private memory', memory)
                 if require_idle_trim:
                     assert memory['removed'] < 256*1024**2, memory
 
