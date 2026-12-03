@@ -1,0 +1,113 @@
+{
+  "date": "2026-12-04",
+  "scope": "Source qualification for seven XGE and xlang optimizations on Windows x64.",
+  "revisions": {
+    "xgeReference": "0dbf63738bfea16f2fa2f385a147cfe0ad71d2f3",
+    "xgeSvg": "099d9e69d105069e472073e3de45ee36699eb141",
+    "xgeStrokeBounds": "66892de5a67c55462bf29f027e00747a36ae7352",
+    "xlangCompiler": "f739193779345d533f556a34c97deb63fddae896",
+    "sourceDriverBase": "6f4d665cb0f2d780663373e5917c74c15d04e6e7"
+  },
+  "nativeComparison": {
+    "workload": "64 integral path commands, 383-byte SVG, same native compiler flags and profile with memory debugging enabled",
+    "warmupRounds": 2,
+    "measuredRounds": 11,
+    "comparisonOrder": [
+      "reference",
+      "optimized"
+    ],
+    "metrics": {
+      "export": {
+        "medianNs": [
+          81336.6923,
+          2808.6923
+        ],
+        "allocPerCall": [
+          1.0,
+          1.0
+        ],
+        "reallocPerCall": [
+          0.0,
+          0.0
+        ]
+      },
+      "size": {
+        "medianNs": [
+          81987.6923,
+          1586.8462
+        ],
+        "allocPerCall": [
+          0.0,
+          0.0
+        ],
+        "reallocPerCall": [
+          0.0,
+          0.0
+        ]
+      },
+      "strokedLineBounds": {
+        "medianNs": [
+          1948.6,
+          491.0
+        ],
+        "allocPerCall": [
+          2.0,
+          0.0
+        ],
+        "reallocPerCall": [
+          0.0,
+          0.0
+        ]
+      }
+    }
+  },
+  "compilerChecks": [
+    "The fixed positive range uses one loop condition, while runtime zero and negative steps keep their language behavior.",
+    "Dynamic C emission borrows native text for both length and equality, and reads verified bytes from the preheader view.",
+    "The immutable and empty local arrays use direct views of sizes 3 and 0 on a static AOT execution. An array mutated during iteration retains snapshot behavior.",
+    "The full XGE ownership scope suite passes on Windows with dynamic native linkage in JIT and AOT, including failure recovery."
+  ],
+  "qualificationDetails": [
+    "The Windows compiler was built from 1422 source translation units, then relinked with the final C emitter. Windows AOT uses the new array helper built from source alongside the existing SDK objects.",
+    "An earlier Linux AOT run of the same SVG var-length workload recorded 256 allocations and 256 frees for 256 calls, with no reallocation or live-byte delta.",
+    "C emission definition and operand-use indexing was verified structurally. Compiler wall-clock gains were not separately measured."
+  ],
+  "localEvidence": [
+    {
+      "path": "F:/xlang-validation/xge-seven-20261204/native-summary.json",
+      "sha256": "2ed27e95849880109089307e666519af9938bbd7fee22168a5429f2e8e9bcc04"
+    },
+    {
+      "path": "F:/xlang-validation/xge-seven-20261204/portable-results.log",
+      "sha256": "f84b7691ed02021f8d7f1afbc55ceee33b1ebbb126bb62e661ec355440c115e9"
+    },
+    {
+      "path": "F:/xlang-validation/xge-seven-20261204/portable-scope-jit.log",
+      "sha256": "503c140e2745434bdb2638649b9fd6559089942efc89d327d41e5ad31d8e54dd"
+    },
+    {
+      "path": "F:/xlang-validation/xge-seven-20261204/portable-scope-cgen.c",
+      "sha256": "3fecbc856938188fdb96fbd41eb63466af42e0dfc81729794321a138abfe22d7"
+    },
+    {
+      "path": "F:/xlang-validation/xge-seven-20261204/portable-array-cgen.c",
+      "sha256": "9fddb784b1b3bb98b3950826607ad67afe6a92b889e83bd4e1701693dc7c26f7"
+    },
+    {
+      "path": "F:/xlang-validation/xge-seven-20261204/aot-results.log",
+      "sha256": "9c2c938a2db201a1a42a6c653bab04df2dc3a69d0e9bac96c439f190638cc042"
+    },
+    {
+      "path": "F:/xlang-validation/xge-seven-20261204/scope-aot-dynamic-run.log",
+      "sha256": "195fd5ac8a00398f70577df87dcac180b242c54c07304c318e1d9cd1ae1e0499"
+    },
+    {
+      "path": "F:/xlang-validation/xge-seven-20261204/private-array-proof-run.log",
+      "sha256": "6f23588e850d231d133b4df92eca649727726f7ceda40af7596b12e4240bd7c7"
+    },
+    {
+      "path": "F:/xlang-validation/xge-seven-20261204/win-driver-parallel/stage_portable.exe",
+      "sha256": "edea29ccd10e464318a099cb68b6e4b39eabfd195e070b553595ce756c827006"
+    }
+  ]
+}

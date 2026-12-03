@@ -126,6 +126,11 @@ func shortVarByteLength(xge.Shape shape) as int
  return string.byteLen(string(text))
 end
 
+func shortVarTextEquals(xge.Shape shape) as bool
+ var text=shape.exportSvgPath()
+ return string(text)=="M0 0 L3 4"
+end
+
 func readPrivateArray() as int
  array<int> values=[2,3,5]
  int sum=0
@@ -206,6 +211,7 @@ func main(...) as int
  assert !varTextEquals("a")
  assert !varTextEquals(123)
  assert shortVarByteLength(shape)==9
+ assert shortVarTextEquals(shape)
  assert readPrivateArray()==10
  assert readGrowingArray()==10
  assert readEmptyArray()==0
