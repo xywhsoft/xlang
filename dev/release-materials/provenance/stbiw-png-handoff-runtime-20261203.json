@@ -1,0 +1,86 @@
+{
+  "schema": "xlang-extlib-qualification-1",
+  "date": "2026-12-03",
+  "package": "stb_image_write",
+  "status": "R",
+  "installedOn": [
+    "win_x64"
+  ],
+  "linuxIsolatedGatePassed": true,
+  "linuxPackageInstalled": false,
+  "mainlineModified": false,
+  "xlangPublicApiChanged": false,
+  "existingPublicCAbiChanged": false,
+  "externalPublishPerformed": false,
+  "png": {
+    "cases": 8,
+    "payloadBytes": 5588,
+    "oldCopiedBytes": 5588,
+    "newCopiedBytes": 0,
+    "previousOom": 56,
+    "newOom": 48,
+    "adoptionOom": 8,
+    "baseline": {
+      "path": "F:/xlang-validation/stbiw-png-take-20261203/baseline.proof.txt",
+      "bytes": 84,
+      "sha256": "1ac0af46bd421ad2f38f7a055558b42c4a3b1bce1df3405e5c47252f9d906d2a"
+    },
+    "candidate": {
+      "path": "F:/xlang-validation/stbiw-png-take-20261203/candidate.proof.txt",
+      "bytes": 81,
+      "sha256": "0c07f5b13443ab848e4502b5ad2902fe2da2a75ddce99da8aeeb28ea482c7ed5"
+    }
+  },
+  "windows": {
+    "checks": 57,
+    "report": {
+      "path": "F:\\xlang-validation\\stbiw-png-take-20261203\\windows\\build\\test\\stb_write_guard_899c6001667d4eb6b360da0d65fa191e.report.json",
+      "bytes": 49327,
+      "sha256": "c6b4ff45795778ab53d3119a4b96b0a89328b63c86da5571de55752678a860e4"
+    },
+    "installedExamplesMatched": true
+  },
+  "linux": {
+    "asanUbsan": true,
+    "floatCastOverflow": true,
+    "log": {
+      "path": "F:/xlang-validation/stbiw-png-take-20261203/linux.gate.log",
+      "bytes": 973,
+      "sha256": "94ed5f911641f4474e0861ce9ef32f394ab3c74d18d137fae841bc019e2cce9b"
+    },
+    "inputs": {
+      "path": "F:/xlang-validation/stbiw-png-take-20261203/linux.gate.inputs.sha256",
+      "bytes": 6711,
+      "sha256": "ad785b078d1f7a4cefd340354f85621ace3f8c475c1e1ac03ca9f303dcf0fedf"
+    }
+  },
+  "ide": {
+    "existingEntries": 13,
+    "catalog": {
+      "path": "release/win_x64/data/commands.json",
+      "bytes": 21440706,
+      "sha256": "c9c7399a1113d3654d4f77e1cd83598a63a83861f999624e80fffa0b65ae21ca"
+    },
+    "changed": false
+  },
+  "recovery": {
+    "packagePatch": {
+      "path": "dev\\extlibs\\stb_image_write\\png-handoff-20261203\\package.patch",
+      "bytes": 33020,
+      "sha256": "8e15bb6a9e2d1b5cd7aa69dba9ba608f03777738a5e113f1464cc10d2f8e85f6"
+    },
+    "archive": {
+      "path": "F:/xlang-validation/stbiw-png-take-20261203/stbiw-sources-70f2a872f2d6497fb72e6b94c1c8fbde.zip",
+      "bytes": 155971,
+      "sha256": "e19bc57f0d8ba5965e578a01fd2a3596517cb07425279142b8012c9facf00254"
+    },
+    "replayExact": true,
+    "zipRoundTripExact": true
+  },
+  "offlineSite": {
+    "path": "F:/xlang-validation/stbiw-png-take-20261203/site-70f2a872f2d6497fb72e6b94c1c8fbde/extlibs/stb_image_write.html",
+    "bytes": 6303,
+    "sha256": "5fad3327e0d02460ece914d707eb1986e11c6c7d39481fe64bde79e00fd3393c"
+  },
+  "risk": "stb_image private constructor access control (M3) is not changed by the encoder."
+}
