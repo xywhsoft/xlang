@@ -1,0 +1,110 @@
+{
+  "schema": 1,
+  "status": "short-calibration-failed",
+  "scope": "Two 32-function same-image cases, preserving the formal repeatability policy.",
+  "previousInterruption": {
+    "path": "D:/GIT/x-lang/dev/release-materials/provenance/lsp-cursor-overlay-calibration-interruption-20261203.json",
+    "sha256": "a8fc445d7f2a0ac9c2a90d3d54fbc53488358af4a497423ed503ef56306dbda5",
+    "bytes": 2335
+  },
+  "baselineSha256": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d",
+  "sample": {
+    "queries": 360,
+    "processes": 24,
+    "gates": 14,
+    "failed": [
+      {
+        "name": "32-single-literal/cold/wireP50",
+        "actual": 295.0051,
+        "limit": 265.17708,
+        "passed": false,
+        "baseline": 252.5496,
+        "candidate": 295.0051,
+        "ratio": 1.05
+      },
+      {
+        "name": "32-single-literal/first/wireP50",
+        "actual": 70.0443,
+        "limit": 65.990295,
+        "passed": false,
+        "baseline": 70.0443,
+        "candidate": 62.8479,
+        "ratio": 1.05
+      },
+      {
+        "name": "32-single-literal/hot/wireP95",
+        "actual": 255.9003,
+        "limit": 163.059225,
+        "passed": false,
+        "baseline": 255.9003,
+        "candidate": 155.2945
+      },
+      {
+        "name": "32-single-literal/exact/wireP50",
+        "actual": 62.755,
+        "limit": 41.986455,
+        "passed": false,
+        "baseline": 62.755,
+        "candidate": 39.9871,
+        "ratio": 1.05
+      },
+      {
+        "name": "32-imported-literal/first/wireP50",
+        "actual": 73.4286,
+        "limit": 61.188435000000005,
+        "passed": false,
+        "baseline": 73.4286,
+        "candidate": 58.2747,
+        "ratio": 1.05
+      },
+      {
+        "name": "32-imported-literal/hot/wireP50",
+        "actual": 66.8598,
+        "limit": 65.02041,
+        "passed": false,
+        "baseline": 61.9242,
+        "candidate": 66.8598,
+        "ratio": 1.05
+      },
+      {
+        "name": "32-imported-literal/hot/wireP95",
+        "actual": 266.4641,
+        "limit": 159.094005,
+        "passed": false,
+        "baseline": 151.5181,
+        "candidate": 266.4641
+      },
+      {
+        "name": "32-imported-literal/exact/wireP50",
+        "actual": 33.6834,
+        "limit": 26.104995,
+        "passed": false,
+        "baseline": 33.6834,
+        "candidate": 24.8619,
+        "ratio": 1.05
+      }
+    ],
+    "minimumAvailableCommitGiB": 3.4449996948242188
+  },
+  "host": {
+    "evidence": {
+      "path": "F:/CodexTestData/xlang-lsp-0206-cursor-overlay-reuse-20261203/host-core-selection-after-interruption.json",
+      "sha256": "768311d8d2ba721c3638ad534373a079516bd745fb7a210f9b89e2d34b28b4a8",
+      "bytes": 16999
+    },
+    "serverMask": "0xf",
+    "clientMask": "0x30",
+    "physicalCoreGroups": 6,
+    "p75BusyPercent": 100
+  },
+  "plan": {
+    "path": "F:/CodexTestData/xlang-lsp-0206-cursor-overlay-reuse-20261203/windows-repeatability-after-interruption/plan.json",
+    "sha256": "8ba8d063db58d714cdacad974e2449c8201291b4c8e4f0d622fbbdbd2d0d090a",
+    "bytes": 5376
+  },
+  "result": {
+    "path": "F:/CodexTestData/xlang-lsp-0206-cursor-overlay-reuse-20261203/windows-repeatability-after-interruption/result.json",
+    "sha256": "859648be9f54bd67dba841337319c439de12cbd3db3debda0fcfa33d3d760518",
+    "bytes": 2504069
+  }
+}
