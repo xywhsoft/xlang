@@ -1,0 +1,37 @@
+// 复制文件选择回调返回的路径
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/pickers-and-dialogs/15_copy_the_accepted_file_path.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）、离屏图形后端和可用系统字体。程序会在可写的系统临时目录生成并清理测试文件。
+// 预期逐行输出 true、report.txt。
+// 练习 选择 notes.txt，输出复制后的新文件名。
+
+import xui
+from "./fixture.xl" import PickerLesson
+import xge
+from "./graphics_fixture.xl" import PickerFrame
+from "./file_fixture.xl" import FileLesson
+
+PickerFrame.run(func(xui.Context ui, xui.Proxy proxy)
+    FileLesson.inSampleDirectory(func(string sample)
+        assert ui.setRootWidget(ui.widget()) == xui.XUI_OK
+        auto dialog = xui.createFileDialog(ui, directory=sample, filterPattern="文本|*.txt")
+        string picked = ""
+        try
+            dialog.setResult(func(xui.CallbackFileDialog sender, c_int result, xui.CString selectedPath)
+                if result == xui.XUI_FILE_DIALOG_RESULT_OK then
+                    picked = selectedPath.copy()
+                end
+            end)
+            dialog.setOpen(1)
+            c_int index = FileLesson.indexOf(dialog, "report.txt")
+            assert index >= 0
+            dialog.selectIndex(index)
+            dialog.commit()
+            assert ui.dispatchPendingEvents() == xui.XUI_OK
+            println(dialog.result() == xui.XUI_FILE_DIALOG_RESULT_OK)
+        finally
+            dialog.close()
+        end
+        // 回调里已复制为 xlang string，关闭对话框后仍然可读。
+        println(path.nameExt(picked))
+    end)
+end)

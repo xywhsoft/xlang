@@ -60,6 +60,14 @@
 | `input.xl` | [在两端添加装饰](../line-input/02_add_leading_and_trailing_decorations.xl)、[点击尾端清空按钮](../line-input/06_clear_text_by_clicking_a_decoration.xl) | 在图册窗口里编辑文本，再点清空按钮。 |
 | `taginput.xl` | [把草稿提交为标签](../line-input/14_turn_a_tag_draft_into_a_committed_tag.xl)、[删除标签并接收通知](../line-input/15_remove_a_tag_and_observe_the_new_count.xl) | 在图册窗口里按回车新增标签，或点击一个标签的关闭按钮。 |
 
+## 颜色、日期与文件选择
+
+| 图册脚本 | 逐课入口 | 原版重点 |
+| --- | --- | --- |
+| `colorpicker.xl` | [从调色板取颜色](../pickers-and-dialogs/04_provide_two_color_swatches.xl)、[展开面板并定位色格](../pickers-and-dialogs/06_locate_the_palette_in_an_open_popup.xl) | 在图册中打开调色面板，查看颜色选择的位置。 |
+| `datepicker.xl` | [显示固定日期](../pickers-and-dialogs/07_display_a_fixed_calendar_date.xl)、[展开日历并查找一日](../pickers-and-dialogs/12_open_the_calendar_and_locate_a_day.xl) | 在图册中展开日历，再点击一个日期。 |
+| `filedialog.xl` | [复制确认后的路径](../pickers-and-dialogs/15_copy_the_accepted_file_path.xl)、[处理取消选择](../pickers-and-dialogs/16_handle_a_cancelled_file_selection.xl) | 在图册中比较确认和取消后更新的标签。 |
+
 ## 代码编辑器
 
 | 图册脚本 | 逐课入口 | 原版重点 |

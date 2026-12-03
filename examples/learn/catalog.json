@@ -9859,6 +9859,244 @@
         ]
       },
       {
+        "path": "extlibs/xui/pickers-and-dialogs/01_read_the_four_rgba_channels.xl",
+        "title": "读回色块的四个 RGBA 分量",
+        "stdout": "60 154 232 128\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/pickers-and-dialogs/02_normalize_a_hexadecimal_color.xl",
+        "title": "读回规范化的十六进制色值",
+        "stdout": "#3C9AE880\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/pickers-and-dialogs/03_enable_the_alpha_control.xl",
+        "title": "让选择器提供透明度调节",
+        "stdout": "true\n128\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/pickers-and-dialogs/04_provide_two_color_swatches.xl",
+        "title": "为色块面板提供两个预设色",
+        "stdout": "2\ntrue\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/pickers-and-dialogs/05_observe_a_color_change_callback.xl",
+        "title": "点击色格并观察颜色变化回调",
+        "stdout": "1\ntrue\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen",
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/pickers-and-dialogs/06_locate_the_palette_in_an_open_popup.xl",
+        "title": "在展开面板后找到预设色格",
+        "stdout": "true\ntrue\nfalse\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen",
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/pickers-and-dialogs/07_display_a_fixed_calendar_date.xl",
+        "title": "为固定日期设置显示格式",
+        "stdout": "2024/02/29\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/pickers-and-dialogs/08_clear_a_nullable_date.xl",
+        "title": "清空允许为空的日期",
+        "stdout": "true\nfalse\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/pickers-and-dialogs/09_show_seconds_in_a_time_picker.xl",
+        "title": "在时间模式切换秒字段",
+        "stdout": "true\n12:34:56\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/pickers-and-dialogs/10_read_both_ends_of_a_date_range.xl",
+        "title": "读回日期范围的两个端点",
+        "stdout": "2024-02-27\n2024-02-29\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/pickers-and-dialogs/11_set_a_maximum_without_a_minimum_date.xl",
+        "title": "只给日期选择设置上界",
+        "stdout": "false\ntrue\ntrue\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/pickers-and-dialogs/12_open_the_calendar_and_locate_a_day.xl",
+        "title": "展开日历并查找日期所在格",
+        "stdout": "true\ntrue\nfalse\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen",
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/pickers-and-dialogs/13_change_a_file_name_filter.xl",
+        "title": "切换文件名筛选条件",
+        "stdout": "false\ntrue\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "file_fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/pickers-and-dialogs/14_browse_a_parent_directory_in_a_file_dialog.xl",
+        "title": "在文件对话框中回到上级目录",
+        "stdout": "false\ntrue\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "file_fixture.xl"
+        ],
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/pickers-and-dialogs/15_copy_the_accepted_file_path.xl",
+        "title": "复制文件选择回调返回的路径",
+        "stdout": "true\nreport.txt\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl",
+          "file_fixture.xl"
+        ],
+        "graphics": "offscreen",
+        "stderr": ""
+      },
+      {
+        "path": "extlibs/xui/pickers-and-dialogs/16_handle_a_cancelled_file_selection.xl",
+        "title": "分别处理确认与取消选择",
+        "stdout": "cancelled\nfalse\n",
+        "extension": {
+          "name": "xui",
+          "version": "3.0.0",
+          "abiVersion": "2"
+        },
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl",
+          "file_fixture.xl"
+        ],
+        "graphics": "offscreen",
+        "stderr": ""
+      },
+      {
         "path": "extlibs/xui/command-controls/01_keep_a_menu_command_id_separate_from_its_label.xl",
         "title": "为菜单文字保留独立的命令编号",
         "stdout": "打开\nCtrl+O\n240\n",

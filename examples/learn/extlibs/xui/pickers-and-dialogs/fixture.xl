@@ -1,0 +1,33 @@
+import xui
+
+export typedef PickerBody = func(xui.Context, xui.Proxy)
+
+export class PickerLesson
+    static func run(PickerBody body)
+        auto proxy = xui.createProxy()
+        try
+            auto ui = xui.create(proxy, xui.XUI_SYSTEM_FONT_DISABLED)
+            try
+                ui.setViewportSize(720, 480)
+                body(ui, proxy)
+            finally
+                ui.close()
+            end
+        finally
+            proxy.close()
+        end
+    end
+
+    static func place(xui.Context ui, xui.Widget picker)
+        auto root = ui.widget()
+        assert ui.setRootWidget(root) == xui.XUI_OK
+        xui.Rect bounds
+        bounds.fX = 20
+        bounds.fY = 20
+        bounds.fW = 220
+        bounds.fH = 32
+        assert picker.setRect(bounds) == xui.XUI_OK
+        assert root.addChild(picker) == xui.XUI_OK
+        assert ui.layout() == xui.XUI_OK
+    end
+end

@@ -1,0 +1,19 @@
+// 只给日期选择设置上界
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/pickers-and-dialogs/11_set_a_maximum_without_a_minimum_date.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 false、true、true。
+// 练习 启用下界，再核对上下界的启用状态。
+
+import xui
+from "./fixture.xl" import PickerLesson
+
+PickerLesson.run(func(xui.Context ui, xui.Proxy proxy)
+    auto picker = ui.datePickerNative()
+    time first = time.parse("2024-02-01 00:00:00")
+    time last = time.parse("2024-02-29 00:00:00")
+    picker.setLimitRange(0, first, 1, last)
+    auto hasMinimum, minimum, hasMaximum, maximum = picker.getLimitRange()
+    println(hasMinimum != 0)
+    println(hasMaximum != 0)
+    println(maximum == last)
+end)

@@ -1,0 +1,17 @@
+// 清空允许为空的日期
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/pickers-and-dialogs/08_clear_a_nullable_date.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true、false。
+// 练习 保留原日期，比较两次读取的有值状态。
+
+import xui
+from "./fixture.xl" import PickerLesson
+
+PickerLesson.run(func(xui.Context ui, xui.Proxy proxy)
+    auto picker = ui.datePickerNative()
+    picker.setNullable(1)
+    picker.setValue(time.parse("2024-02-29 12:00:00"))
+    println(picker.hasValue() != 0)
+    picker.clearValue()
+    println(picker.hasValue() != 0)
+end)

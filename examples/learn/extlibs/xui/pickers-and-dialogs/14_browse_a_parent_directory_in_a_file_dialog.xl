@@ -1,0 +1,24 @@
+// 在文件对话框中回到上级目录
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/pickers-and-dialogs/14_browse_a_parent_directory_in_a_file_dialog.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。程序会在可写的系统临时目录生成并清理测试文件。
+// 预期逐行输出 false、true。
+// 练习 回到上级目录后查找 image.bin，看看文本筛选是否仍然生效。
+
+import xui
+from "./fixture.xl" import PickerLesson
+from "./file_fixture.xl" import FileLesson
+
+PickerLesson.run(func(xui.Context ui, xui.Proxy proxy)
+    FileLesson.inSampleDirectory(func(string sample)
+        string drafts = path.join(sample, "drafts")
+        assert dir.create(drafts)
+        auto dialog = xui.createFileDialog(ui, directory=drafts, filterPattern="文本|*.txt")
+        try
+            println(dialog.entryCount() > 0)
+            dialog.goUp()
+            println(FileLesson.indexOf(dialog, "notes.txt") >= 0)
+        finally
+            dialog.close()
+        end
+    end)
+end)

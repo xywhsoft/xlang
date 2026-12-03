@@ -1,0 +1,23 @@
+// 在展开面板后找到预设色格
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/pickers-and-dialogs/06_locate_the_palette_in_an_open_popup.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）、离屏图形后端和可用系统字体。
+// 预期逐行输出 true、true、false。
+// 练习 将色格下标改为 2，观察面板打开时该下标是否有区域。
+
+import xui
+from "./fixture.xl" import PickerLesson
+import xge
+from "./graphics_fixture.xl" import PickerFrame
+
+PickerFrame.run(func(xui.Context ui, xui.Proxy proxy)
+    auto picker = ui.colorPickerNative()
+    picker.setPalette(Buffer(b"\xff\xe8\x9a\x3c\xff\x55\x88\x22"))
+    PickerLesson.place(ui, picker)
+    assert picker.open() == xui.XUI_OK
+    assert ui.layout() == xui.XUI_OK
+    auto swatch = picker.getPaletteRect(1)
+    println(picker.isOpen() != 0)
+    println(swatch.fW > 0 and swatch.fH > 0)
+    picker.closePopup()
+    println(picker.isOpen() != 0)
+end)

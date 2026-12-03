@@ -1,0 +1,79 @@
+{
+  "schema": "xlang-curriculum-acceptance-summary-1",
+  "originalSchema": 1,
+  "curriculum": "examples/learn",
+  "date": "2026-12-03",
+  "batch": 123,
+  "previousReceipt": "dev/release-materials/provenance/example-curriculum-batch-122-20261203.json",
+  "externalPublishPerformed": false,
+  "qualifiedLessonsRetainedFromPreviousReceipt": {
+    "win_x64": 1585,
+    "linux_x64": 1144
+  },
+  "newLessonsRetested": {
+    "win_x64": 16,
+    "linux_x64": 16
+  },
+  "newWindowsLessons": [],
+  "newPortableLessons": [
+    "extlibs/xui/pickers-and-dialogs/01_read_the_four_rgba_channels.xl",
+    "extlibs/xui/pickers-and-dialogs/02_normalize_a_hexadecimal_color.xl",
+    "extlibs/xui/pickers-and-dialogs/03_enable_the_alpha_control.xl",
+    "extlibs/xui/pickers-and-dialogs/04_provide_two_color_swatches.xl",
+    "extlibs/xui/pickers-and-dialogs/05_observe_a_color_change_callback.xl",
+    "extlibs/xui/pickers-and-dialogs/06_locate_the_palette_in_an_open_popup.xl",
+    "extlibs/xui/pickers-and-dialogs/07_display_a_fixed_calendar_date.xl",
+    "extlibs/xui/pickers-and-dialogs/08_clear_a_nullable_date.xl",
+    "extlibs/xui/pickers-and-dialogs/09_show_seconds_in_a_time_picker.xl",
+    "extlibs/xui/pickers-and-dialogs/10_read_both_ends_of_a_date_range.xl",
+    "extlibs/xui/pickers-and-dialogs/11_set_a_maximum_without_a_minimum_date.xl",
+    "extlibs/xui/pickers-and-dialogs/12_open_the_calendar_and_locate_a_day.xl",
+    "extlibs/xui/pickers-and-dialogs/13_change_a_file_name_filter.xl",
+    "extlibs/xui/pickers-and-dialogs/14_browse_a_parent_directory_in_a_file_dialog.xl",
+    "extlibs/xui/pickers-and-dialogs/15_copy_the_accepted_file_path.xl",
+    "extlibs/xui/pickers-and-dialogs/16_handle_a_cancelled_file_selection.xl"
+  ],
+  "newLinuxLessons": [],
+  "linuxRegressionLessons": [],
+  "runnerSourceSha256": "10fe8d5f61c0d8cbe2c45b47d241e865b73b94ca3014577b33c8d61970baec39",
+  "inventorySourceSha256": "93c7db6313929a9fdd48b4c90df998006932a8935e54950db61942d7f7dfa137",
+  "exerciseResults": {
+    "win_x64": {
+      "exercises": 16,
+      "check": {
+        "passed": 16,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 16,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 16,
+        "failed": 0
+      }
+    },
+    "linux_x64": {
+      "exercises": 16,
+      "check": {
+        "passed": 16,
+        "failed": 0
+      },
+      "jit": {
+        "passed": 16,
+        "failed": 0
+      },
+      "aot": {
+        "passed": 16,
+        "failed": 0
+      }
+    }
+  },
+  "originalReport": {
+    "path": "dev/release-materials/provenance/example-curriculum-batch-123-20261203.json",
+    "gitBlob": "4d7f73d0677832198b5b7bb9db83e2bb529fc2b4",
+    "bytes": 1535900,
+    "sha256": "4301d7d21cd54401706cfae64c100d11768f23f501c0a5db67a82f0d009cbf13",
+    "materialsIndex": "dev/release-materials/curriculum-acceptance-materials-index.json"
+  }
+}

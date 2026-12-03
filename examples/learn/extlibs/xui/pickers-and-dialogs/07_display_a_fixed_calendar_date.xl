@@ -1,0 +1,16 @@
+// 为固定日期设置显示格式
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/pickers-and-dialogs/07_display_a_fixed_calendar_date.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 2024/02/29。
+// 练习 把显示格式改为日、月、年的顺序。
+
+import xui
+from "./fixture.xl" import PickerLesson
+
+PickerLesson.run(func(xui.Context ui, xui.Proxy proxy)
+    auto picker = ui.datePickerNative()
+    picker.setMode(xui.XUI_DATE_PICKER_MODE_DATE)
+    picker.setFormat("yyyy/mm/dd")
+    picker.setValue(time.parse("2024-02-29 12:00:00"))
+    println(picker.getText() ?? "")
+end)

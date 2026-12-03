@@ -1,0 +1,20 @@
+// 读回日期范围的两个端点
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/pickers-and-dialogs/10_read_both_ends_of_a_date_range.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 2024-02-27、2024-02-29。
+// 练习 把结束日期延长到 3 月 1 日，再读回右端点。
+
+import xui
+from "./fixture.xl" import PickerLesson
+
+PickerLesson.run(func(xui.Context ui, xui.Proxy proxy)
+    auto picker = ui.datePickerNative()
+    picker.setMode(xui.XUI_DATE_PICKER_MODE_DATE_RANGE)
+    time first = time.parse("2024-02-27 00:00:00")
+    time last = time.parse("2024-02-29 00:00:00")
+    picker.setRangeValue(first, last)
+    assert picker.hasRangeValue() != 0
+    auto startDate, endDate = picker.getRangeValue()
+    println(time.format(startDate, "%Y-%m-%d"))
+    println(time.format(endDate, "%Y-%m-%d"))
+end)

@@ -1,0 +1,31 @@
+import xge
+import xui
+from "./fixture.xl" import PickerBody, PickerLesson
+
+export class PickerFrame
+    static func run(PickerBody body)
+        xge.init(720, 480, "XUI picker", c_int(xge.XGE_INIT_OFFSCREEN))
+        try
+            xge.run(func() as c_int
+                assert xge.begin() == xge.XGE_OK
+                try
+                    PickerLesson.run(func(xui.Context ui, xui.Proxy proxy)
+                        auto font = proxy.loadSystemFont(14)
+                        try
+                            ui.setDefaultFont(font)
+                            body(ui, proxy)
+                        finally
+                            font.close()
+                        end
+                    end)
+                finally
+                    assert xge.nativeEnd() == xge.XGE_OK
+                end
+                return c_int(1)
+            end)
+        finally
+            xge.setFrameCallback(null)
+            xge.unit()
+        end
+    end
+end

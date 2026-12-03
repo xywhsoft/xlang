@@ -76,6 +76,14 @@
 | `input_events.xl` | [将文字送给焦点控件](line-input/09_deliver_text_to_the_focused_input.xl)、[复用插入命令](line-input/12_reuse_one_insert_command_from_two_paths.xl) | 原版通过按钮和快捷键执行同一个心形字符插入命令。 |
 | `taginput.xl` | [初始化并读回标签](line-input/13_initialize_and_read_named_tags.xl)、[把草稿提交为标签](line-input/14_turn_a_tag_draft_into_a_committed_tag.xl)、[删除标签并接收通知](line-input/15_remove_a_tag_and_observe_the_new_count.xl) | 原版窗口里可按回车提交草稿，或点击标签上的关闭按钮。 |
 
+## 颜色、日期与文件选择
+
+| 原版脚本 | 逐课入口 | 深入练习 |
+| --- | --- | --- |
+| `colorpicker.xl` | [读回 RGBA 分量](pickers-and-dialogs/01_read_the_four_rgba_channels.xl)、[展开面板并定位色格](pickers-and-dialogs/06_locate_the_palette_in_an_open_popup.xl) | 点击原版的色块，打开面板并调节颜色。 |
+| `datepicker.xl` | [显示固定日期](pickers-and-dialogs/07_display_a_fixed_calendar_date.xl)、[在展开的日历里找日期](pickers-and-dialogs/12_open_the_calendar_and_locate_a_day.xl) | 原版从当前日期开始，可展开日历选择另一日。 |
+| `filedialog.xl` | [复制确认后的路径](pickers-and-dialogs/15_copy_the_accepted_file_path.xl)、[处理取消选择](pickers-and-dialogs/16_handle_a_cancelled_file_selection.xl) | 在原版窗口中点击按钮，确认时显示所选路径，取消时更新提示。 |
+
 ## 编辑辅助与输入处理
 
 | 原版脚本 | 逐课入口 | 深入练习 |

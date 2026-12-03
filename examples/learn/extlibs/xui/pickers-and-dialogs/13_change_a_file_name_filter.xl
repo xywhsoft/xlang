@@ -1,0 +1,23 @@
+// 切换文件名筛选条件
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/pickers-and-dialogs/13_change_a_file_name_filter.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。程序会在可写的系统临时目录生成并清理测试文件。
+// 预期逐行输出 false、true。
+// 练习 将第二个筛选条件也设成文本，比较二进制条目是否可见。
+
+import xui
+from "./fixture.xl" import PickerLesson
+from "./file_fixture.xl" import FileLesson
+
+PickerLesson.run(func(xui.Context ui, xui.Proxy proxy)
+    FileLesson.inSampleDirectory(func(string sample)
+        // 筛选字符串由显示名称和通配符组成，中间用竖线分隔。
+        auto dialog = xui.createFileDialog(ui, directory=sample, filterPattern="文本|*.txt")
+        try
+            println(FileLesson.indexOf(dialog, "image.bin") >= 0)
+            dialog.setFilter("二进制|*.bin")
+            println(FileLesson.indexOf(dialog, "image.bin") >= 0)
+        finally
+            dialog.close()
+        end
+    end)
+end)

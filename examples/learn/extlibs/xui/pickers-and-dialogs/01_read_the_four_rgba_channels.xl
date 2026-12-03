@@ -1,0 +1,16 @@
+// 读回色块的四个 RGBA 分量
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/pickers-and-dialogs/01_read_the_four_rgba_channels.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 60 154 232 128。
+// 练习 把最后一个分量改为 255，读回完全不透明的颜色。
+
+import xui
+from "./fixture.xl" import PickerLesson
+
+PickerLesson.run(func(xui.Context ui, xui.Proxy proxy)
+    auto picker = ui.colorPickerNative()
+    picker.setAlphaEnabled(1)
+    assert picker.setRGBA(60, 154, 232, 128) == xui.XUI_OK
+    auto red, green, blue, alpha = picker.getRGBA()
+    println(int(red), int(green), int(blue), int(alpha))
+end)

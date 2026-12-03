@@ -1,0 +1,42 @@
+// 点击色格并观察颜色变化回调
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/pickers-and-dialogs/05_observe_a_color_change_callback.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）、离屏图形后端和可用系统字体。
+// 预期逐行输出 1、true。
+// 练习 点击第一个预设色，比较选择原有颜色时的回调次数。
+
+import xui
+from xui import Widget
+from "./fixture.xl" import PickerLesson
+import xge
+from "./graphics_fixture.xl" import PickerFrame
+
+PickerFrame.run(func(xui.Context ui, xui.Proxy proxy)
+    auto picker = ui.colorPickerNative()
+    assert picker.setColor(c_uint(0x3C9AE8FF)) == xui.XUI_OK
+    picker.setPalette(Buffer(b"\xff\xe8\x9a\x3c\xff\x55\x88\x22"))
+    int changes = 0
+    c_uint current = 0
+    picker.setChange(func(xui.Widget sender, c_uint color)
+        changes += 1
+        current = color
+    end)
+    PickerLesson.place(ui, picker)
+    assert picker.open() == xui.XUI_OK
+    assert ui.layout() == xui.XUI_OK
+    // 色格坐标相对于弹层，派发指针事件需要换算到视口。
+    auto panel = picker.getPanelWidget()
+    assert panel != null
+    auto panelWidget = panel as Widget
+    auto origin = panelWidget.getWorldRect()
+    auto swatch = picker.getPaletteRect(1)
+    c_int x = c_int(origin.fX + swatch.fX + swatch.fW / 2)
+    c_int y = c_int(origin.fY + swatch.fY + swatch.fH / 2)
+    c_int left = xui.XUI_POINTER_BUTTON_LEFT
+    assert ui.inputPointerMove(x, y, 0) == xui.XUI_OK
+    assert ui.inputPointerDown(x, y, left, c_uint(left)) == xui.XUI_OK
+    assert ui.inputPointerUp(x, y, left, 0) == xui.XUI_OK
+    assert ui.dispatchPendingEvents() == xui.XUI_OK
+    println(changes)
+    println(current == c_uint(0x228855FF))
+    picker.closePopup()
+end)

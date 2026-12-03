@@ -1,0 +1,15 @@
+// 读回规范化的十六进制色值
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/pickers-and-dialogs/02_normalize_a_hexadecimal_color.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 #3C9AE880。
+// 练习 将最后两位改为 ff，并读回不透明色值。
+
+import xui
+from "./fixture.xl" import PickerLesson
+
+PickerLesson.run(func(xui.Context ui, xui.Proxy proxy)
+    auto picker = ui.colorPickerNative()
+    picker.setAlphaEnabled(1)
+    assert picker.setHex("#3c9ae880") == xui.XUI_OK
+    println(picker.getHex() ?? "")
+end)

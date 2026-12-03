@@ -1,0 +1,37 @@
+// 分别处理确认与取消选择
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/pickers-and-dialogs/16_handle_a_cancelled_file_selection.xl
+// 需要 XUI 与 XGE 3.0.0（ABI 2）、离屏图形后端和可用系统字体。程序会在可写的系统临时目录生成并清理测试文件。
+// 预期逐行输出 cancelled、false。
+// 练习 改为确认已选中的文件，比较回调结果和路径状态。
+
+import xui
+from "./fixture.xl" import PickerLesson
+import xge
+from "./graphics_fixture.xl" import PickerFrame
+from "./file_fixture.xl" import FileLesson
+
+PickerFrame.run(func(xui.Context ui, xui.Proxy proxy)
+    FileLesson.inSampleDirectory(func(string sample)
+        assert ui.setRootWidget(ui.widget()) == xui.XUI_OK
+        auto dialog = xui.createFileDialog(ui, directory=sample, filterPattern="文本|*.txt")
+        try
+            dialog.setResult(func(xui.CallbackFileDialog sender, c_int result, xui.CString selectedPath)
+                if result == xui.XUI_FILE_DIALOG_RESULT_CANCEL then
+                    println("cancelled")
+                elseif result == xui.XUI_FILE_DIALOG_RESULT_OK then
+                    println("selected")
+                end
+            end)
+            dialog.setOpen(1)
+            c_int index = FileLesson.indexOf(dialog, "report.txt")
+            assert index >= 0
+            dialog.selectIndex(index)
+            dialog.cancel()
+            assert ui.dispatchPendingEvents() == xui.XUI_OK
+            string selectedPath = dialog.resultPath() ?? ""
+            println(selectedPath != "")
+        finally
+            dialog.close()
+        end
+    end)
+end)

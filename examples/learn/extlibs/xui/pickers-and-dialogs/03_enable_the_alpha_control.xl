@@ -1,0 +1,21 @@
+// 让选择器提供透明度调节
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/pickers-and-dialogs/03_enable_the_alpha_control.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true、128。
+// 练习 关闭透明度调节，比较开关和当前颜色的 Alpha 分量。
+
+import xui
+from "./fixture.xl" import PickerLesson
+
+PickerLesson.run(func(xui.Context ui, xui.Proxy proxy)
+    auto picker = ui.colorPickerNative()
+    bool allowAlpha = true
+    picker.setAlphaEnabled(1)
+    assert picker.setRGBA(60, 154, 232, 128) == xui.XUI_OK
+    if not allowAlpha then
+        picker.setAlphaEnabled(0)
+    end
+    auto red, green, blue, alpha = picker.getRGBA()
+    println(picker.getAlphaEnabled() != 0)
+    println(int(alpha))
+end)

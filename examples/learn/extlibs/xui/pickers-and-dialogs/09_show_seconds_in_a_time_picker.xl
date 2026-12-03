@@ -1,0 +1,17 @@
+// 在时间模式切换秒字段
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/pickers-and-dialogs/09_show_seconds_in_a_time_picker.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 true、12:34:56。
+// 练习 隐藏秒字段，观察显示的时间。
+
+import xui
+from "./fixture.xl" import PickerLesson
+
+PickerLesson.run(func(xui.Context ui, xui.Proxy proxy)
+    auto picker = ui.datePickerNative()
+    picker.setMode(xui.XUI_DATE_PICKER_MODE_TIME)
+    picker.setShowSecond(1)
+    picker.setValue(time.parse("2024-02-29 12:34:56"))
+    println(picker.getMode() == xui.XUI_DATE_PICKER_MODE_TIME)
+    println(picker.getText() ?? "")
+end)

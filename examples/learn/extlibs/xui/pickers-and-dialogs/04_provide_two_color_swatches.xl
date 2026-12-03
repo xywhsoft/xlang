@@ -1,0 +1,17 @@
+// 为色块面板提供两个预设色
+// 从发行根目录运行 xl run examples/learn/extlibs/xui/pickers-and-dialogs/04_provide_two_color_swatches.xl
+// 需要 XUI 3.0.0（ABI 2），可无窗口运行。
+// 预期逐行输出 2、true。
+// 练习 把下标 1 改成 0，比较取出的预设色。
+
+import xui
+from "./fixture.xl" import PickerLesson
+
+PickerLesson.run(func(xui.Context ui, xui.Proxy proxy)
+    auto picker = ui.colorPickerNative()
+    // 两个小端 uint32_t 值，按 0xRRGGBBAA 表示蓝色和绿色。
+    Buffer colors = Buffer(b"\xff\xe8\x9a\x3c\xff\x55\x88\x22")
+    picker.setPalette(colors)
+    println(int(picker.getPaletteCount()))
+    println(picker.getPaletteColor(1) == c_uint(0x228855FF))
+end)

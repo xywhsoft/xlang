@@ -1,0 +1,26 @@
+import xui
+
+export typedef FileExercise = func(string)
+
+export class FileLesson
+    static func inSampleDirectory(FileExercise body)
+        string sample = dir.temp(prefix="xlang-file-dialog-")
+        try
+            assert file.writeText(path.join(sample, "notes.txt"), "notes")
+            assert file.writeText(path.join(sample, "report.txt"), "report")
+            assert file.writeText(path.join(sample, "image.bin"), "bytes")
+            body(sample)
+        finally
+            assert dir.delete(sample)
+        end
+    end
+
+    static func indexOf(xui.FileDialog dialog, string name) as c_int
+        for index in range(int(dialog.entryCount()))
+            if (dialog.entryName(c_int(index)) ?? "") == name then
+                return c_int(index)
+            end
+        end
+        return c_int(-1)
+    end
+end
