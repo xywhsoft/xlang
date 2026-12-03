@@ -7992,62 +7992,49 @@
   },
   "localIdeLspCandidate": {
     "schema": 1,
-    "stage": "windows-0.136",
+    "stage": "windows-0.136-imported-declaration",
     "status": "performance-pending",
-    "provenance": "dev/release-materials/provenance/lsp-win-0136-20261201.json",
-    "previousCandidateProof": "dev/release-materials/provenance/lsp-win-0135-20261130.json",
+    "provenance": "dev/release-materials/provenance/lsp-import-preflight-paired-qualification-20261203.json",
+    "previousCandidateProof": "dev/release-materials/provenance/lsp-win-0136-20261201.json",
+    "sourceCommit": "32834a31761c8a14244ef7289581b980286e8c1c",
     "languageServerVersion": "0.136",
     "defaultLanguageServerVersion": "0.110",
     "server": {
-      "path": "ide/build/Release/lsp-0145-release-0136-20261130/windows-final/candidate-release/xlang-ls.exe",
-      "sha256": "06b7e30bb5c1d9e36d3e75368f37a9616c6c8110d4947bffcfa7bf1afd985fd9",
-      "bytes": 11616029
+      "path": "E:/codex-test-materials/xlang-lsp-0204-paired-import-preflight-20261203/paired-images/xlang-ls.exe",
+      "sha256": "06ef6786ae26e66d5dcee39c80a66f1d9e832bd171ba4ff22c160afd35892b28",
+      "bytes": 11690478
     },
     "gui": {
-      "path": "ide/build/Release/lsp-0145-release-0136-20261130/windows-final/candidate-release/xlang_ide.exe",
-      "sha256": "907aba51bc551efa043aad99f01e5286ea51ba58e1fda7fd11377893036a6553",
-      "bytes": 2576186
+      "path": "E:/codex-test-materials/xlang-lsp-0204-paired-import-preflight-20261203/paired-images/xlang_ide.exe",
+      "sha256": "420756f151aa1fd7d7c200c4314ea0d0612f4e9e1b769c86e599bf44dbd02762",
+      "bytes": 2591547
     },
-    "sdkDllSha256": "d7c698217f6820944f74ea0646d8084145e4c19b188b9474300276b4ccfd5158",
+    "sdkDllSha256": "3e1004d3f077d829959d28ba24e0ecb24920cd2e57cdb840d16b1a25d89a35c3",
     "candidateReport": {
-      "path": "ide/build/Release/lsp-0145-release-0136-20261130/windows-final/candidate-report.json",
-      "sha256": "bcd2b49265e71593c0f4b0a11bf43bae99ced3501fdd1b826d5045437e413ac2",
-      "bytes": 2762
+      "path": "E:/codex-test-materials/xlang-lsp-0204-paired-import-preflight-20261203/candidate-report.json",
+      "sha256": "48b8607472b4f316365489431fa3ea3486fdd74772c9b515ac05abe8a33e1804",
+      "bytes": 2682
     },
     "readiness": {
-      "path": "ide/build/Release/lsp-0145-release-0136-20261130/windows-final/formal-fresh-20261201-225738/readiness.json",
-      "bytes": 4497,
-      "sha256": "5ec567ffa7fc907b00dbbb0180b0ba6145f0e81805a68a5ed56e84c2b08b2f23"
-    },
-    "stableNodeAcceptance": {
-      "path": "dev/release-materials/provenance/lsp-win-0136-20261201.json",
-      "sha256": "2d1f6e6d3fbe11fae97020a1b3236a1df2c18ca56e5f6607bf6938584cb8229e",
-      "bytes": 5927
+      "path": "E:/codex-test-materials/xlang-lsp-0204-paired-import-preflight-20261203/readiness.json",
+      "sha256": "4965890c7d550f881e5d936ea8bae6e32abf84833d26250a77434181632e248f",
+      "bytes": 4464
     },
     "functionalAcceptancePassed": true,
+    "performanceComparisonPassed": true,
+    "comparisonReceipt": {
+      "path": "E:/codex-test-materials/xlang-lsp-0204-paired-import-preflight-20261203/windows-comparison/qualification.json",
+      "sha256": "a943a71457155deac1fcaaf730f828cce53622da74f24a3e34cab84f30715248",
+      "bytes": 3346
+    },
+    "calibrationReceipt": {
+      "path": "E:/codex-test-materials/xlang-lsp-0204-paired-import-preflight-20261203/windows-calibration/qualification.json",
+      "sha256": "fb593141fa3f23df8eafa05e9307bf3f3ad694a71c132ef83feee7c73a2f7541",
+      "bytes": 3601
+    },
     "defaultRuntimeReplaced": false,
     "formalRelease": false,
-    "externalPublishPerformed": false,
-    "performanceAttempts": {
-      "path": "dev/release-materials/provenance/lsp-win-0136-formal-resume-20261201.json",
-      "sha256": "0300e0b1009c7955f6f82afd9b06030295e833c4cbf2231c01fbb81bb3f78b85",
-      "bytes": 9641
-    },
-    "completedPerformance": {
-      "path": "dev/release-materials/provenance/lsp-win-0136-formal-complete-20261201.json",
-      "bytes": 9189,
-      "sha256": "1a5cd66e6a6d0303aa02c295f7bf03fc54fdc28f4ee97c744d631a2458225214"
-    },
-    "freshPerformance": {
-      "path": "dev/release-materials/provenance/lsp-win-0136-formal-fresh-20261201.json",
-      "bytes": 5561,
-      "sha256": "975fcc1795f54b3eced611415192e9bfffc8d3f748b8db7df85045a445dd5dda"
-    },
-    "affinityPerformance": {
-      "path": "dev/release-materials/provenance/lsp-win-0136-affinity-20261201.json",
-      "bytes": 11238,
-      "sha256": "8bfa48cc68c6c80f341c4985838a410e78863a338bc0a620e55e03b1d97ef329"
-    }
+    "externalPublishPerformed": false
   },
   "xgeFullLocalDelivery": {
     "status": "installed",
