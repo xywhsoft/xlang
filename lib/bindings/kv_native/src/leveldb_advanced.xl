@@ -1,0 +1,212 @@
+extern "leveldb_writebatch_t*" class _NativeBatch @header("leveldb/c.h") @lifetime("caller")
+    native point handle
+end
+
+extern "leveldb_writebatch_create" @header("leveldb/c.h") @no_raise func _batchCreate() as _NativeBatch?
+extern "leveldb_writebatch_destroy" @header("leveldb/c.h") @no_raise func _batchDestroy(_NativeBatch batch)
+extern "leveldb_writebatch_clear" @header("leveldb/c.h") @no_raise func _batchClear(_NativeBatch batch)
+extern "leveldb_writebatch_put" @header("leveldb/c.h") @no_raise @c_span(1,"const char*","size_t") @c_span(2,"const char*","size_t") func _batchPut(_NativeBatch batch, bytes key, bytes value)
+extern "leveldb_writebatch_delete" @header("leveldb/c.h") @no_raise @c_span(1,"const char*","size_t") func _batchDelete(_NativeBatch batch, bytes key)
+extern "leveldb_writebatch_append" @header("leveldb/c.h") @no_raise @c_const(1) func _batchAppend(_NativeBatch destination, _NativeBatch source)
+extern "xl_leveldb_write_batch" @header("leveldb_advanced_abi.h") @no_raise func _writeBatch(point database, _NativeBatch batch) as point
+
+extern "xl_leveldb_snapshot_create" @no_raise func _snapshotCreate(point database, c_int verifyChecksums, c_int fillCache) as point
+extern "xl_leveldb_snapshot_destroy" @no_raise func _snapshotDestroy(point snapshot)
+extern "xl_leveldb_snapshot_get" @header("leveldb_advanced_abi.h") @no_raise @c_span(1,"const char*","size_t") func _snapshotGet(point snapshot, bytes key) as point
+
+extern "leveldb_iterator_t*" class _NativeIterator @header("leveldb/c.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_leveldb_snapshot_iterator" @header("leveldb_advanced_abi.h") @no_raise func _snapshotIterator(point snapshot) as _NativeIterator?
+extern "xl_leveldb_iterator_create" @header("leveldb_advanced_abi.h") @no_raise func _iteratorCreate(point database, c_int verifyChecksums, c_int fillCache) as _NativeIterator?
+extern "leveldb_iter_destroy" @header("leveldb/c.h") @no_raise func _iteratorDestroy(_NativeIterator iterator)
+extern "leveldb_iter_valid" @header("leveldb/c.h") @no_raise @c_const(0) func _iteratorValid(_NativeIterator iterator) as c_uchar
+extern "leveldb_iter_seek_to_first" @header("leveldb/c.h") @no_raise func _iteratorFirst(_NativeIterator iterator)
+extern "leveldb_iter_seek_to_last" @header("leveldb/c.h") @no_raise func _iteratorLast(_NativeIterator iterator)
+extern "leveldb_iter_seek" @header("leveldb/c.h") @no_raise @c_span(1,"const char*","size_t") func _iteratorSeek(_NativeIterator iterator, bytes key)
+extern "leveldb_iter_next" @header("leveldb/c.h") @no_raise func _iteratorNext(_NativeIterator iterator)
+extern "leveldb_iter_prev" @header("leveldb/c.h") @no_raise func _iteratorPrevious(_NativeIterator iterator)
+extern "xl_leveldb_iterator_key" @header("leveldb_advanced_abi.h") @no_raise @c_const(0) @c_outputs(1,2) func _iteratorKey(_NativeIterator iterator) as (point,c_size)
+extern "xl_leveldb_iterator_value" @header("leveldb_advanced_abi.h") @no_raise @c_const(0) @c_outputs(1,2) func _iteratorValue(_NativeIterator iterator) as (point,c_size)
+extern "xl_leveldb_iterator_error" @header("leveldb_advanced_abi.h") @no_raise @c_const(0) func _iteratorError(_NativeIterator iterator) as point
+extern "xl_leveldb_free_copy" @no_raise func _freeIteratorCopy(point data)
+
+// These transient carriers are only constructed by the database and snapshot factories.
+class _LevelDatabase
+    point handle
+    create(point handle)
+        self.handle = handle
+    end
+end
+
+class _LevelSnapshot
+    point handle
+    point database
+    create(point handle, point database)
+        self.handle = handle
+        self.database = database
+    end
+end
+
+export class WriteBatch
+    private _NativeBatch? handle
+
+    create()
+        self.handle = _batchCreate()
+        if self.handle == null then throw RuntimeError "Unable to allocate LevelDB write batch" end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        _NativeBatch? batch = self.handle
+        self.handle = null
+        if batch != null then _batchDestroy(batch) end
+    end
+
+    // The caller borrows this pointer until close() or destruction.
+    func nativeHandle() as _NativeBatch
+        _NativeBatch? batch = self.handle
+        if batch == null then throw RuntimeError "LevelDB write batch is closed" end
+        return batch
+    end
+
+    func put(bytes key, bytes value)
+        _batchPut(self.nativeHandle(), key, value)
+    end
+
+    func remove(bytes key)
+        _batchDelete(self.nativeHandle(), key)
+    end
+
+    func clear()
+        _batchClear(self.nativeHandle())
+    end
+
+    func append(WriteBatch source)
+        _batchAppend(self.nativeHandle(), source.nativeHandle())
+    end
+end
+
+export class Snapshot
+    private point handle
+    private point owner
+
+    create(_LevelDatabase database, bool verifyChecksums, bool fillCache)
+        self.handle = _snapshotCreate(database.handle, c_int(verifyChecksums), c_int(fillCache))
+        if self.handle == null then throw RuntimeError "Unable to allocate LevelDB snapshot" end
+        self.owner = database.handle
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        point snapshot = self.handle
+        self.handle = null
+        _snapshotDestroy(snapshot)
+    end
+
+    private func checkedHandle() as point
+        if self.handle == null then throw RuntimeError "LevelDB snapshot is closed" end
+        return self.handle
+    end
+
+    func get(bytes key) as cbytes?
+        return _readValue(_snapshotGet(self.checkedHandle(), key))
+    end
+
+    func iterator() as Iterator
+        return Iterator(_LevelSnapshot(self.checkedHandle(), self.owner))
+    end
+end
+
+export class Iterator
+    private _NativeIterator? handle
+    private point owner
+
+    create(_LevelDatabase database, bool verifyChecksums, bool fillCache)
+        self.handle = _iteratorCreate(database.handle, c_int(verifyChecksums), c_int(fillCache))
+        if self.handle == null then throw RuntimeError "Unable to allocate LevelDB iterator" end
+        self.owner = database.handle
+    end
+
+    create(_LevelSnapshot snapshot)
+        self.handle = _snapshotIterator(snapshot.handle)
+        if self.handle == null then throw RuntimeError "Unable to allocate LevelDB snapshot iterator" end
+        self.owner = snapshot.database
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        _NativeIterator? iterator = self.handle
+        self.handle = null
+        if iterator != null then
+            _iteratorDestroy(iterator)
+            _close(self.owner)
+            self.owner = null
+        end
+    end
+
+    private func checkedHandle() as _NativeIterator
+        _NativeIterator? iterator = self.handle
+        if iterator == null then throw RuntimeError "LevelDB iterator is closed" end
+        return iterator
+    end
+
+    private func positionedHandle() as _NativeIterator
+        _NativeIterator iterator = self.checkedHandle()
+        if _iteratorValid(iterator) == 0 then
+            _raise(_iteratorError(iterator))
+            throw RuntimeError "LevelDB iterator is not positioned"
+        end
+        return iterator
+    end
+
+    func valid() as bool
+        return _iteratorValid(self.checkedHandle()) != 0
+    end
+
+    func first()
+        _iteratorFirst(self.checkedHandle())
+    end
+
+    func last()
+        _iteratorLast(self.checkedHandle())
+    end
+
+    func seek(bytes key)
+        _iteratorSeek(self.checkedHandle(), key)
+    end
+
+    func next()
+        _iteratorNext(self.positionedHandle())
+    end
+
+    func previous()
+        _iteratorPrevious(self.positionedHandle())
+    end
+
+    func key() as cbytes
+        auto data, length = _iteratorKey(self.positionedHandle())
+        if data == null then throw RuntimeError "Unable to copy LevelDB iterator key" end
+        return cbytes.take(data, int(length), _freeIteratorCopy)
+    end
+
+    func value() as cbytes
+        auto data, length = _iteratorValue(self.positionedHandle())
+        if data == null then throw RuntimeError "Unable to copy LevelDB iterator value" end
+        return cbytes.take(data, int(length), _freeIteratorCopy)
+    end
+
+    func checkStatus()
+        _raise(_iteratorError(self.checkedHandle()))
+    end
+end

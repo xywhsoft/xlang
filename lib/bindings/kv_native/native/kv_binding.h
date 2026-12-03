@@ -35,4 +35,19 @@ XL_KV_API void XL_KV(dispose)(void *result);
 XL_KV_API const char *XL_KV(error_text)(void *error);
 XL_KV_API void XL_KV(free_text)(void *data);
 
+#ifndef XL_KV_ROCKSDB
+struct leveldb_writebatch_t;
+struct leveldb_iterator_t;
+XL_KV_API void *XL_KV(write_batch)(void *database, struct leveldb_writebatch_t *batch);
+XL_KV_API void *XL_KV(snapshot_create)(void *database, int verify_checksums, int fill_cache);
+XL_KV_API void XL_KV(snapshot_destroy)(void *snapshot);
+XL_KV_API void *XL_KV(snapshot_get)(void *snapshot, const char *key, size_t key_size);
+XL_KV_API struct leveldb_iterator_t *XL_KV(snapshot_iterator)(void *snapshot);
+XL_KV_API struct leveldb_iterator_t *XL_KV(iterator_create)(void *database, int verify_checksums, int fill_cache);
+XL_KV_API void XL_KV(iterator_key)(const struct leveldb_iterator_t *iterator, void **data, size_t *length);
+XL_KV_API void XL_KV(iterator_value)(const struct leveldb_iterator_t *iterator, void **data, size_t *length);
+XL_KV_API void *XL_KV(iterator_error)(const struct leveldb_iterator_t *iterator);
+XL_KV_API void XL_KV(free_copy)(void *data);
+#endif
+
 #endif

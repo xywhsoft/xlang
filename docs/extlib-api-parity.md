@@ -95,3 +95,21 @@ Windows 和 Linux 已交付的 LevelDB 原生库均导出 `leveldb/c.h` 声明�
 
 C 接口之外继续按同版本公开 C++ 头文件核对状态分类、自定义 `Env` 和文件对象、
 日志器、通用缓存与独立表的读写。
+
+### LevelDB 2.1.0 候选包
+
+| 上游入口 | xlang 调用 |
+| --- | --- |
+| `leveldb_write`、`leveldb_writebatch_create/destroy/clear/put/delete/append` | `WriteBatch`、`Database.write()` |
+| `leveldb_create_snapshot`、`leveldb_release_snapshot`、`leveldb_readoptions_set_snapshot` | `Database.snapshot()`、`Snapshot.get()`、`Snapshot.iterator()`、`Snapshot.close()` |
+| `leveldb_create_iterator`、全部十个 `leveldb_iter_*` | `Database.iterator()` 以及 `Iterator` 的定位、读取、状态和关闭方法 |
+| `leveldb_readoptions_set_verify_checksums`、`leveldb_readoptions_set_fill_cache` | 创建快照和迭代器时的读取参数 |
+
+批次的创建、编辑、释放和迭代器的移动使用权威头文件声明直接调用。xlang
+在移动前检查迭代器位置，以免触发上游的有效性断言。数据库、快照和迭代器
+共享原生数据库引用。每次读取迭代器键或值复制一次原生切片，返回值可在
+后续移动或关闭后继续读取。迭代器创建时固定快照序列号。
+[LevelDB 1.23 迭代器实现](https://github.com/google/leveldb/blob/1.23/db/db_impl.cc)
+
+候选包直接或间接调用了 68 个 C 函数中的 38 个。批次遍历回调、通用的
+逐次读写选项、管理接口和其余打开配置仍需映射。

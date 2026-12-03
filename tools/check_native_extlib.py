@@ -35,6 +35,10 @@ REQUIRED_ENV = {
     'rabbitmq': ('XLANG_RABBIT_PORT',),
 }
 KV_NAMES = ('leveldb', 'rocksdb')
+LEVELDB_RESOURCES = {
+    'examples/snapshot.xl': 'leveldb snapshot ok',
+    'test/leveldb_resources.xl': 'leveldb resources ok',
+}
 
 
 def sha256(file):
@@ -83,11 +87,15 @@ def main():
     runtime = ('xl.dll', 'xlc.dll') if windows else ('libxl.so', 'libxlc.so')
     engine = [cli, *(cli.with_name(name) for name in runtime)]
     cases = CASES[args.name]
+    public_headers = []
+    if args.name == 'leveldb' and 'test/leveldb_resources.xl' in metadata.get('coverage', {}).get('tests', []):
+        cases = {**cases, **LEVELDB_RESOURCES}
+        public_headers = sorted((package / 'include').rglob('*.h'))
     jieba_fixture = package / 'test' / 'extra-user-dict.utf8'
     test_fixtures = [jieba_fixture] if args.name == 'jieba' and jieba_fixture.is_file() else []
     files = [*engine, manifest, *sorted(native.iterdir()), *sorted((package / 'src').glob('*.xl')),
              *sorted(file for file in (package / 'resources').glob('**/*') if file.is_file()),
-             *test_fixtures,
+             *test_fixtures, *public_headers,
              *(package / case for case in cases)]
     hashes = {file: sha256(file) for file in files}
     environ = os.environ.copy()
@@ -157,6 +165,8 @@ def main():
               'source_sha256': {file.relative_to(package).as_posix(): hashes[file] for file in files
                                 if file.is_relative_to(package) and file.suffix == '.xl'},
               'results': results}
+    if public_headers:
+        report['header_sha256'] = {file.relative_to(package).as_posix(): hashes[file] for file in public_headers}
     result = json.dumps(report, indent=2) + '\n'
     if args.receipt:
         args.receipt.write_text(result, encoding='utf-8')

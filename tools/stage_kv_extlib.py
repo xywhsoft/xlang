@@ -27,6 +27,7 @@ def main():
     if host not in ('Windows', 'Linux') or platform.machine().lower() not in ('x86_64', 'amd64'):
         parser.error('Expected Windows x64 or Linux x86_64')
     windows = host == 'Windows'
+    leveldb = args.engine == 'leveldb'
     platform_name = 'win_x64' if windows else 'linux_x64'
     bridge = f'xlang_{args.engine}.dll' if windows else f'libxlang_{args.engine}.so'
     destination = args.package_root.resolve() / args.engine
@@ -35,7 +36,10 @@ def main():
     library = args.library.absolute()
     native_files = [library, *(path.absolute() for path in args.dependency)]
     headers = args.headers.resolve(strict=True)
-    for required in [*native_files, headers / args.engine / 'c.h', args.license, *args.notice]:
+    public_headers = [headers / args.engine / 'c.h']
+    if leveldb:
+        public_headers.append(headers / 'leveldb/export.h')
+    for required in [*native_files, *public_headers, args.license, *args.notice]:
         if not required.is_file():
             parser.error(f'Missing SDK file: {required}')
     if len({bridge, *(path.name for path in native_files)}) != len(native_files) + 1:
@@ -57,12 +61,26 @@ def main():
     files = {'src/database.xl.in': 'src/database.xl', 'examples/basic.xl.in': 'examples/basic.xl',
              'test/boundaries.xl.in': 'test/boundaries.xl', 'README.md': 'README.md',
              'include/kv_binding_abi.h.in': f'include/{args.engine}_binding_abi.h'}
+    methods = ''
+    if leveldb:
+        files.update({name: name for name in ('src/leveldb_advanced.xl', 'include/leveldb_advanced_abi.h',
+                                               'examples/snapshot.xl', 'test/leveldb_resources.xl')})
+        methods = (BINDING / 'src/leveldb_methods.xl.in').read_text(encoding='utf-8').rstrip()
     for template, staged in files.items():
         path = destination / staged
         path.parent.mkdir(parents=True, exist_ok=True)
         text = (BINDING / template).read_text(encoding='utf-8')
+        if template == 'src/database.xl.in':
+            text = text.replace('\n@ENGINE_METHODS@', methods)
         path.write_text(text.replace('@ENGINE@', args.engine).replace('@UPPER@', args.engine.upper()),
                         encoding='utf-8', newline='\n')
+    if leveldb:
+        include = destination / 'include/leveldb'
+        include.mkdir()
+        for header in public_headers:
+            shutil.copy2(header, include / header.name)
+        with (destination / 'README.md').open('a', encoding='utf-8', newline='\n') as readme:
+            readme.write((BINDING / 'leveldb.md').read_text(encoding='utf-8'))
     shutil.copy2(args.license, destination / f'LICENSE.{args.engine}')
     if args.notice:
         if len({file.name for file in args.notice}) != len(args.notice):
@@ -72,13 +90,20 @@ def main():
         for file in args.notice:
             shutil.copy2(file, notices / file.name)
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
+    sources = ['src/database.xl']
+    tests = ['test/boundaries.xl']
+    links = [f'native/{bridge}']
+    if leveldb:
+        sources.append('src/leveldb_advanced.xl')
+        tests.append('test/leveldb_resources.xl')
+        links.append(f'native/{library.name}')
     manifest = {
-        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.0.0',
+        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.1.0' if leveldb else '2.0.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
-        'artifact': {'kind': 'source', 'xlSources': ['src/database.xl'],
+        'artifact': {'kind': 'source', 'xlSources': sources,
                      'includeDirs': ['include'], 'xrtModules': []},
-        'coverage': {'mode': 'suite', 'tests': ['test/boundaries.xl']},
-        'links': [f'native/{bridge}'], 'loadlibs': [f'native/{bridge}'], 'dependencies': [],
+        'coverage': {'mode': 'suite', 'tests': tests},
+        'links': links, 'loadlibs': links, 'dependencies': [],
         'native': {'singleton': False, 'loadName': bridge, 'version': args.native_version,
                    'linkage': 'dynamic', 'platform': platform_name, 'sha256': hashes[bridge]},
     }

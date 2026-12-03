@@ -23,6 +23,19 @@ func _raise(point failure)
     end
 end
 
+func _readValue(point result) as cbytes?
+    if result == null then throw RuntimeError "Unable to allocate @ENGINE@ read result" end
+    try
+        string failure = _readError(result)
+        if failure != "" then throw RuntimeError failure end
+        if _found(result) == 0 then return null end
+        int length = int(_length(result))
+        return cbytes.take(_take(result), length, _free)
+    finally
+        _dispose(result)
+    end
+end
+
 export class Database
     private point handle
 
@@ -65,18 +78,9 @@ export class Database
     end
 
     func get(bytes key) as cbytes?
-        point result = _get(self.checkedHandle(), key)
-        if result == null then throw RuntimeError "Unable to allocate @ENGINE@ read result" end
-        try
-            string failure = _readError(result)
-            if failure != "" then throw RuntimeError failure end
-            if _found(result) == 0 then return null end
-            int length = int(_length(result))
-            return cbytes.take(_take(result), length, _free)
-        finally
-            _dispose(result)
-        end
+        return _readValue(_get(self.checkedHandle(), key))
     end
+@ENGINE_METHODS@
 end
 
 export func open(string path, bool createIfMissing = true, bool exclusive = false, bool syncWrite = false) as Database

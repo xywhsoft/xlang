@@ -1,0 +1,105 @@
+import leveldb
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto database = leveldb.open(path, exclusive=true, syncWrite=true)
+    bytes empty = string.bytes("")
+    bytes middle = string.bytes("b\0c")
+    bytes last = string.bytes("z")
+    bytes original = string.bytes("old\0value")
+    bytes replacement = string.bytes("new")
+    database.put(middle, original)
+    database.put(last, original)
+    auto snapshot = database.snapshot(verifyChecksums=true, fillCache=false)
+    auto historical = snapshot.iterator()
+
+    auto batch = leveldb.WriteBatch()
+    batch.put(empty, empty)
+    batch.put(middle, empty)
+    auto tail = leveldb.WriteBatch()
+    tail.put(middle, replacement)
+    tail.remove(last)
+    batch.append(tail)
+    tail.clear()
+    tail.close()
+    assert database.get(empty) == null
+    assert (database.get(middle) ?? empty) == original
+    database.write(batch)
+    auto currentEmpty = database.get(empty)
+    assert currentEmpty != null and currentEmpty.length == 0
+    assert (database.get(middle) ?? empty) == replacement
+    assert database.get(last) == null
+    assert snapshot.get(empty) == null
+    assert (snapshot.get(middle) ?? empty) == original
+    assert (snapshot.get(last) ?? empty) == original
+
+    batch.clear()
+    database.write(batch)
+    batch.close()
+    batch.close()
+    bool closedBatch = false
+    try
+        database.write(batch)
+    catch RuntimeError error
+        closedBatch = true
+    end
+    assert closedBatch
+
+    auto current = database.iterator(fillCache=false)
+    assert not current.valid()
+    current.checkStatus()
+    bool unpositioned = false
+    try
+        current.value()
+    catch RuntimeError error
+        unpositioned = true
+    end
+    assert unpositioned
+    current.first()
+    assert current.valid() and current.key().length == 0 and current.value().length == 0
+    current.next()
+    assert current.valid() and current.key() == middle
+    cbytes owned = current.value()
+    current.next()
+    assert not current.valid()
+    current.seek(string.bytes("a"))
+    assert current.valid() and current.key() == middle
+    current.last()
+    current.previous()
+    assert current.valid() and current.key().length == 0
+    current.previous()
+    assert not current.valid()
+    current.checkStatus()
+
+    database.close()
+    assert (snapshot.get(middle) ?? empty) == original
+    snapshot.close()
+    snapshot.close()
+    historical.last()
+    assert historical.valid() and historical.key() == last and historical.value() == original
+    historical.close()
+    current.close()
+    current.close()
+    assert owned == replacement
+
+    bool closedIterator = false
+    try
+        current.first()
+    catch RuntimeError error
+        closedIterator = true
+    end
+    assert closedIterator
+    bool closedSnapshot = false
+    try
+        snapshot.get(middle)
+    catch RuntimeError error
+        closedSnapshot = true
+    end
+    assert closedSnapshot
+    auto reopened = leveldb.open(path, createIfMissing=false)
+    assert (reopened.get(middle) ?? empty) == replacement
+    reopened.close()
+    println("leveldb resources ok")
+    return 0
+end

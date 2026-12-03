@@ -1,0 +1,30 @@
+import leveldb
+
+func main(...) as int
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+
+    auto database = leveldb.open(path, exclusive=true)
+    bytes key = string.bytes("key")
+    bytes original = string.bytes("before")
+    bytes replacement = string.bytes("after")
+    database.put(key, original)
+
+    auto snapshot = database.snapshot()
+    auto batch = leveldb.WriteBatch()
+    batch.put(key, replacement)
+    database.write(batch)
+    batch.close()
+
+    assert (database.get(key) ?? string.bytes("")) == replacement
+    assert (snapshot.get(key) ?? string.bytes("")) == original
+    auto cursor = snapshot.iterator()
+    cursor.seek(key)
+    assert cursor.valid() and cursor.key() == key and cursor.value() == original
+    cursor.checkStatus()
+    cursor.close()
+    snapshot.close()
+    database.close()
+    println("leveldb snapshot ok")
+    return 0
+end

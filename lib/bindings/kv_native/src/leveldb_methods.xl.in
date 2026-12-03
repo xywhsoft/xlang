@@ -1,0 +1,12 @@
+
+    func write(WriteBatch batch)
+        _raise(_writeBatch(self.checkedHandle(), batch.nativeHandle()))
+    end
+
+    func snapshot(bool verifyChecksums = false, bool fillCache = true) as Snapshot
+        return Snapshot(_LevelDatabase(self.checkedHandle()), verifyChecksums, fillCache)
+    end
+
+    func iterator(bool verifyChecksums = false, bool fillCache = true) as Iterator
+        return Iterator(_LevelDatabase(self.checkedHandle()), verifyChecksums, fillCache)
+    end
