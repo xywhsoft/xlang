@@ -1,0 +1,274 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "status": "candidate",
+  "scope": "YAML and Jieba work in the active 15-extension API parity task",
+  "previous": {
+    "path": "dev/release-materials/provenance/extlib-api-parity-candidates-20261204.json",
+    "sha256": "ae67e2c8cab445b1942f47af18fcc1a2cb37f493543a35f0948534f4eb9735a3"
+  },
+  "sourceRevisions": {
+    "yaml": "3cae7941d0703943aae9443b84c9326805852025",
+    "cppjieba_patches": "33689aca7af5e5f8c07e0f937de985c018733b0b",
+    "jieba": "1581e17d41f9a9e83726a618988c43270c202f2d"
+  },
+  "linuxQualificationEnvironment": "Ubuntu under WSL ran the checks on the Linux filesystem with the byte-identical delivered CLI and runtime copy identified by the hashes.",
+  "packages": {
+    "yaml": {
+      "version": "2.1.0",
+      "win_x64": {
+        "platform": "win_x64",
+        "version": "xlang 0.6.2 (0x00000602)",
+        "runtime_sha256": {
+          "xl.exe": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d",
+          "xl.dll": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341",
+          "xlc.dll": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+        },
+        "manifest_sha256": "7ec5b24b268b49849d5301e1049d3228c03e19151af115befa1a6952df1cf674",
+        "backend_sha256": "c996ab1fc66abea5d20f840696c2502061a474c080180ac96cf0dd62a53860d9",
+        "source_sha256": {
+          "src/yaml.xl": "7eb71084f9e6b40b9e3bebbbcb70dfe665b2b6856b6e5263618cd0d56487525e",
+          "src/stream.xl": "3b7e6b9e688bdf94b3135ce068848ddd9c46aa357040b93138dfa0c901396822",
+          "include/yaml_stream_abi.h": "6ab801f04bfbed77abed9ab52bc64cfe928bbe063e6476173890ef87edeab301",
+          "examples/document.xl": "51682403a200bebe78b9fb992e62b328c0853f5f29a3da0442877bc271e41281",
+          "test/boundaries.xl": "d19df8143858b3de299018b7252c7f0afea119f05365822ddac202b12b1ec635",
+          "test/stream.xl": "0175e77ba9bada444d31bc1e01bd7fa9db34faf56f951f277314e43629a4924b",
+          "test/edit.xl": "0d65b707608d4fa7618b8d84212377fb6694bee953daff69dfcb092ec559730d"
+        },
+        "native_test_sha256": {
+          "test/native.c": "83895a1a02536303f0b0baea89ba3de676137da3b37a1e365958751de3afe3cd",
+          "native/yaml_binding.c": "b8f24385801e20875a71461a10320cc2145d124efebc2eaf5973c3dd1445542f",
+          "native/yaml_stream.c": "cab82b75e871702851c3d8b84c155b2dbbba8dd3e701d8fb3d740baa0d869874",
+          "native/yaml_binding.h": "ff00be22cea3211318cd30c7845ea890cbbf977ce1622e38a2a5d8ca7da4814e",
+          "include/yaml_stream_abi.h": "6ab801f04bfbed77abed9ab52bc64cfe928bbe063e6476173890ef87edeab301",
+          "test/allocation_failures.c": "b8e7b005e1caf09de98461ea3e0fb767db62fb3f4cfbb32604ae13ca307b19c6"
+        },
+        "results": [
+          {
+            "case": "examples/document.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/boundaries.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/stream.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/edit.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/native.c",
+            "dynamic_c_consumer": true
+          },
+          {
+            "case": "test/allocation_failures.c",
+            "bridge_allocation_faults": true
+          }
+        ]
+      },
+      "linux_x64": {
+        "platform": "linux_x64",
+        "version": "xlang 0.6.2 (0x00000602)",
+        "runtime_sha256": {
+          "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+          "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+          "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+        },
+        "manifest_sha256": "999421c88f345619d4b1a6add5594dd62cbc0d036b85dab46184534bdc924fd8",
+        "backend_sha256": "04bdcaff642e555abbce0f0f5c3beb5a3cfa34d16270d382c2998aca596c9f15",
+        "source_sha256": {
+          "src/yaml.xl": "7eb71084f9e6b40b9e3bebbbcb70dfe665b2b6856b6e5263618cd0d56487525e",
+          "src/stream.xl": "3b7e6b9e688bdf94b3135ce068848ddd9c46aa357040b93138dfa0c901396822",
+          "include/yaml_stream_abi.h": "6ab801f04bfbed77abed9ab52bc64cfe928bbe063e6476173890ef87edeab301",
+          "examples/document.xl": "51682403a200bebe78b9fb992e62b328c0853f5f29a3da0442877bc271e41281",
+          "test/boundaries.xl": "d19df8143858b3de299018b7252c7f0afea119f05365822ddac202b12b1ec635",
+          "test/stream.xl": "0175e77ba9bada444d31bc1e01bd7fa9db34faf56f951f277314e43629a4924b",
+          "test/edit.xl": "0d65b707608d4fa7618b8d84212377fb6694bee953daff69dfcb092ec559730d"
+        },
+        "native_test_sha256": {
+          "test/native.c": "83895a1a02536303f0b0baea89ba3de676137da3b37a1e365958751de3afe3cd",
+          "native/yaml_binding.c": "b8f24385801e20875a71461a10320cc2145d124efebc2eaf5973c3dd1445542f",
+          "native/yaml_stream.c": "cab82b75e871702851c3d8b84c155b2dbbba8dd3e701d8fb3d740baa0d869874",
+          "native/yaml_binding.h": "ff00be22cea3211318cd30c7845ea890cbbf977ce1622e38a2a5d8ca7da4814e",
+          "include/yaml_stream_abi.h": "6ab801f04bfbed77abed9ab52bc64cfe928bbe063e6476173890ef87edeab301",
+          "test/allocation_failures.c": "b8e7b005e1caf09de98461ea3e0fb767db62fb3f4cfbb32604ae13ca307b19c6"
+        },
+        "results": [
+          {
+            "case": "examples/document.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/boundaries.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/stream.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/edit.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/native.c",
+            "dynamic_c_consumer": true
+          },
+          {
+            "case": "test/allocation_failures.c",
+            "bridge_allocation_faults": true
+          }
+        ]
+      },
+      "legacy_2_0_consumer": {
+        "win_x64": true,
+        "linux_x64": true,
+        "expected_stdout": "YAML document ok",
+        "method": "Run a standalone 2.0 example with the candidate native library loaded alongside the executable."
+      },
+      "backend": "libfyaml 0.9.6",
+      "coverage_added": [
+        "Owned memory event and token streams, source marks, multi-document input, counted scalar values and parser errors",
+        "Streaming emitter for version/tag directives, styled nodes, anchors and aliases",
+        "Editable documents with root replacement, sequence and mapping edits, node metadata and alias/merge resolution",
+        "Document-held tag bytes, dynamic C consumer and native allocation-failure regression"
+      ]
+    },
+    "jieba": {
+      "version": "2.2.0",
+      "win_x64": {
+        "package": "jieba",
+        "platform": "win_x64",
+        "backend_version": "CppJieba 5.6.7 with runtime dictionary and TextRank fixes; limonp 1.0.2",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl.exe": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d",
+          "xl.dll": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341",
+          "xlc.dll": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+        },
+        "manifest_sha256": "9180ec66d321516ed64500b7c861a48fe6bc50e4f100d734e54420efd6f4f812",
+        "native_sha256": {
+          "xlang_jieba.dll": "55fc1dfd64d75f8c9ab469b712ddcfccf87bbd623d2752c600d940170507acd5"
+        },
+        "resource_sha256": {
+          "resources/hmm_model.utf8": "f17790586ac86dd048c8adffed052c4bd2b28ed0682972c1275e59040c0589a7",
+          "resources/idf.utf8": "dbd1e03d72b2263cc8d84a4304ed77677eed9e7deaf43a1a5133bbba9733b535",
+          "resources/jieba.dict.utf8": "6f7d4350e8861ef4139b2e3a6fad05430c19ae71f4b8378190edecac8aae2e6a",
+          "resources/stop_words.utf8": "b788b8a939d2e2fe079abd579ea98f12f9fb84370bfd0dddd81bb9381f7ab42c",
+          "resources/user.dict.utf8": "24e5caba06a8a0bf707b00ff6e1c78afa4d878517dc2cf8b7a88707b980512d3"
+        },
+        "fixture_sha256": {
+          "test/extra-user-dict.utf8": "3a4ee315cb8b0cca1a3b2e06bb1614aab38aa2679f2b2b0f8d7131b105b95eba"
+        },
+        "source_sha256": {
+          "src/jieba.xl": "3f5ed4382792437261898b59487819fde99f57700c0095753c436848e65be159",
+          "examples/cut.xl": "b16a643fda64ac65db85693e47dd9e358c945759c1bd1aa0b24d5a678f93c89a",
+          "test/integration.xl": "1a67f57979d56dba94b5d74021c6da661afb6309e806b7fa63034e47a086b060"
+        },
+        "results": [
+          {
+            "case": "examples/cut.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ]
+      },
+      "linux_x64": {
+        "package": "jieba",
+        "platform": "linux_x64",
+        "backend_version": "CppJieba 5.6.7 with runtime dictionary and TextRank fixes; limonp 1.0.2",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+          "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+          "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+        },
+        "manifest_sha256": "0a51be9ab8281fb2a1c45d2ae6b88af27f3a6cd1123a3b82e81ff7137e3abb23",
+        "native_sha256": {
+          "libxlang_jieba.so": "1451dfc4517f1f83d2c6324c7ccdb821fdf2328e343d62e7bd8344d6271c0f41"
+        },
+        "resource_sha256": {
+          "resources/hmm_model.utf8": "f17790586ac86dd048c8adffed052c4bd2b28ed0682972c1275e59040c0589a7",
+          "resources/idf.utf8": "dbd1e03d72b2263cc8d84a4304ed77677eed9e7deaf43a1a5133bbba9733b535",
+          "resources/jieba.dict.utf8": "6f7d4350e8861ef4139b2e3a6fad05430c19ae71f4b8378190edecac8aae2e6a",
+          "resources/stop_words.utf8": "b788b8a939d2e2fe079abd579ea98f12f9fb84370bfd0dddd81bb9381f7ab42c",
+          "resources/user.dict.utf8": "24e5caba06a8a0bf707b00ff6e1c78afa4d878517dc2cf8b7a88707b980512d3"
+        },
+        "fixture_sha256": {
+          "test/extra-user-dict.utf8": "3a4ee315cb8b0cca1a3b2e06bb1614aab38aa2679f2b2b0f8d7131b105b95eba"
+        },
+        "source_sha256": {
+          "src/jieba.xl": "3f5ed4382792437261898b59487819fde99f57700c0095753c436848e65be159",
+          "examples/cut.xl": "b16a643fda64ac65db85693e47dd9e358c945759c1bd1aa0b24d5a678f93c89a",
+          "test/integration.xl": "1a67f57979d56dba94b5d74021c6da661afb6309e806b7fa63034e47a086b060"
+        },
+        "results": [
+          {
+            "case": "examples/cut.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ]
+      },
+      "legacy_2_0_consumer": {
+        "win_x64": true,
+        "linux_x64": true,
+        "expected_stdout": "Jieba cut ok",
+        "method": "Run a standalone 2.0 example with the candidate native library loaded alongside the executable."
+      },
+      "coverage_added": [
+        "Runtime dictionary loading from files or word rows",
+        "Explicit model files, separator configuration and HMM probability queries",
+        "Separately owned TextRank keyword extractor with configurable span and rounds"
+      ],
+      "cppjieba_archive_sha256": "08322f7c2a06a88e52eb0fdbc286ec86a85abae5b2a33b1e1430dba50b71960e",
+      "upstream_patches_sha256": {
+        "cppjieba-5.6.7-runtime-dictionary.patch": "99a51fe468873db952fc7b9a8c164446cc7a18aa8841cf7ddcaf98fced26430e",
+        "cppjieba-5.6.7-textrank.patch": "c4a9380af8a4c7f807a957434d464ebbb7139dbdcd033db29777ab9ac96aa048"
+      },
+      "prepared_headers_sha256": {
+        "DictTrie.hpp": "64b269d8ed6b0bcbcaa60632c1e4215ada6f85de7f25c0a00c5593a2dd9c0b02",
+        "TextRankExtractor.hpp": "3e5456845aaabe4096355c77461d66b5fa914cc23e4dd0363309f6fb80060e6b"
+      },
+      "upstream_regressions": {
+        "runtime_dictionary": "Unpatched load returned success without inserting the new word into the active trie. Both platform integration suites check visibility after loading.",
+        "isolated_textrank_keyword": "Both platform integration suites check that a one-word document returns its actual keyword.",
+        "empty_textrank_stopwords": "Native Windows probe returned a null extractor with an error and the process remained alive."
+      }
+    }
+  }
+}
