@@ -1,0 +1,256 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "status": "candidate",
+  "scope": "LevelDB configuration, maintenance and batch visitation in the 15-extension API parity task",
+  "previous": {
+    "path": "dev/release-materials/provenance/extlib-api-parity-leveldb-resources-20261204.json",
+    "sha256": "ecdc4247089a48551c8a0ae541a0fe5f5c7ea9d29b0b196d55fad159f6f9fd0e"
+  },
+  "sourceRevision": "aa3f5deb962dd6f5afe5e913e3449cefff6a2c9a",
+  "leveldb": {
+    "version": "2.2.0",
+    "upstream": "https://github.com/google/leveldb/tree/1.23",
+    "upstreamCFunctionsDeclared": 68,
+    "upstreamCFunctionsCalledDirectlyOrThroughBridge": 53,
+    "unmappedCFunctions": [
+      "leveldb_cache_create_lru",
+      "leveldb_cache_destroy",
+      "leveldb_comparator_create",
+      "leveldb_comparator_destroy",
+      "leveldb_create_default_env",
+      "leveldb_env_destroy",
+      "leveldb_env_get_test_directory",
+      "leveldb_filterpolicy_create",
+      "leveldb_filterpolicy_create_bloom",
+      "leveldb_filterpolicy_destroy",
+      "leveldb_options_set_cache",
+      "leveldb_options_set_comparator",
+      "leveldb_options_set_env",
+      "leveldb_options_set_filter_policy",
+      "leveldb_options_set_info_log"
+    ],
+    "win_x64": {
+      "package": "leveldb",
+      "platform": "win_x64",
+      "backend_version": "1.23 (MSYS2 1.23-3)",
+      "installed_resolver": false,
+      "runtime_sha256": {
+        "xl.exe": "ff7e5c7d531a7a157e262b341cea39fbed472d57722f1f4f610cccb45345ba1d",
+        "xl.dll": "40f219aa9f2b0cdc73e397939bba974325181865bca3d636d9db51803e82f341",
+        "xlc.dll": "af062d1e2066000ae2b5349cd7c12698704a90ae28b8cf7a04bf9cfe0229d218"
+      },
+      "manifest_sha256": "8296877c23bdd8c1af5bc7ea17a694436ef0df28401bf80643439030865de0a1",
+      "native_sha256": {
+        "libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd",
+        "libleveldb.dll": "b87f5f303792f54fc84073526afac29f0abdd02867edc8fb4387b12ea26520a9",
+        "libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+        "libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca",
+        "xlang_leveldb.dll": "b464177349a05289aaa27c6bc06ab652bcf44bdbc3294010ce5bf42a1d2effb4"
+      },
+      "resource_sha256": {},
+      "fixture_sha256": {},
+      "source_sha256": {
+        "src/database.xl": "e3f0d0a7bcdeabac2157c1afd868b609d6a16515556e72fe7e15db4dc5b7874c",
+        "src/leveldb_admin.xl": "4bad54f9801aa68dc267c3afbad9eb7905ebe4f914d7010932f801c81a7fe159",
+        "src/leveldb_advanced.xl": "4530bc03b861b9930ae5f557b8a3490987cda895c1fb48385d26fa0a5c109f5c",
+        "examples/basic.xl": "72cc07ff02444ccda9e28a77e42ada81bd7ca6c82e7133a34e4422623bb06172",
+        "test/boundaries.xl": "07d3d002a9f202ab55e84bc4ea3728761b491a73b7aaf5e0089e07ca6684da99",
+        "examples/snapshot.xl": "654132613a3cf42a3b1a01c82f7ac31dc878f60f0fb86bc050148645373c93e2",
+        "test/leveldb_resources.xl": "ef7850a558284fc1ca428dfadba7961d4e72443302f980145c99926c3fdf7669",
+        "examples/maintenance.xl": "9c8f868ec35bc7534fffe122099528426153c12e6701e1a967d26e5aabafa36d",
+        "test/leveldb_admin.xl": "ea99bc7f0de16b8de13d0e2826ee2cb3cfffdc3172666456574bfc69eadf7374"
+      },
+      "results": [
+        {
+          "case": "examples/basic.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/boundaries.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/snapshot.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/leveldb_resources.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/maintenance.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/leveldb_admin.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        }
+      ],
+      "header_sha256": {
+        "include/leveldb/c.h": "c29ed17863f91749b7f05892230dacb3a2b7e1ac45969abbef3a42d2810bcf1e",
+        "include/leveldb/export.h": "16d10725a7121568913e6b994c58c6a1227f459713065a8640c4d8f130cb5af7",
+        "include/leveldb_admin_abi.h": "33d1cc2411181215352890eba518267be06e7931d7c3605f4da95835f6b2cdef",
+        "include/leveldb_advanced_abi.h": "2b44513bb6bab739d92ecb7d5d807056d61c35ecfbd3c2596fa0d033e578ae81",
+        "include/leveldb_binding_abi.h": "d263eac8af3afa8357c986a0e17b9683fe4f67b4e3ce40f190cf6e5f26ace982"
+      }
+    },
+    "linux_x64": {
+      "package": "leveldb",
+      "platform": "linux_x64",
+      "backend_version": "1.23",
+      "installed_resolver": false,
+      "runtime_sha256": {
+        "xl": "e5ea845bb32f4575dac6b204377dd1b9a1e6f469e66e8da5736fbaf93a238862",
+        "libxl.so": "86788ff345465eae83d9d2b2a7507faa94a0ab2e434594c254ba1e450554696c",
+        "libxlc.so": "d05cea0809caf094df1b50d79203be108ece9dd5425a6fc9b136cb8d4bd3f907"
+      },
+      "manifest_sha256": "4c13b362493f334b7aeaa6c5fb6dfd21037373069146c740f1a233484b62b6a5",
+      "native_sha256": {
+        "libleveldb.so.1d": "206b839f3af990d8afd4c5471d9ac0cb7b99bea881cab6f3035ab7e27db52e88",
+        "libsnappy.so.1": "7096393769ed4f8dce61c48559ff516e31e381c04ebd8c5ce5aa53962ce1caf6",
+        "libxlang_leveldb.so": "234ffc4cce5db868537d3f0fe6c2ca108c1705a93b8cd6e630dffe971aa4ce87"
+      },
+      "resource_sha256": {},
+      "fixture_sha256": {},
+      "source_sha256": {
+        "src/database.xl": "e3f0d0a7bcdeabac2157c1afd868b609d6a16515556e72fe7e15db4dc5b7874c",
+        "src/leveldb_admin.xl": "4bad54f9801aa68dc267c3afbad9eb7905ebe4f914d7010932f801c81a7fe159",
+        "src/leveldb_advanced.xl": "4530bc03b861b9930ae5f557b8a3490987cda895c1fb48385d26fa0a5c109f5c",
+        "examples/basic.xl": "72cc07ff02444ccda9e28a77e42ada81bd7ca6c82e7133a34e4422623bb06172",
+        "test/boundaries.xl": "07d3d002a9f202ab55e84bc4ea3728761b491a73b7aaf5e0089e07ca6684da99",
+        "examples/snapshot.xl": "654132613a3cf42a3b1a01c82f7ac31dc878f60f0fb86bc050148645373c93e2",
+        "test/leveldb_resources.xl": "ef7850a558284fc1ca428dfadba7961d4e72443302f980145c99926c3fdf7669",
+        "examples/maintenance.xl": "9c8f868ec35bc7534fffe122099528426153c12e6701e1a967d26e5aabafa36d",
+        "test/leveldb_admin.xl": "ea99bc7f0de16b8de13d0e2826ee2cb3cfffdc3172666456574bfc69eadf7374"
+      },
+      "results": [
+        {
+          "case": "examples/basic.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/boundaries.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/snapshot.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/leveldb_resources.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/maintenance.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/leveldb_admin.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        }
+      ],
+      "header_sha256": {
+        "include/leveldb/c.h": "c29ed17863f91749b7f05892230dacb3a2b7e1ac45969abbef3a42d2810bcf1e",
+        "include/leveldb/export.h": "16d10725a7121568913e6b994c58c6a1227f459713065a8640c4d8f130cb5af7",
+        "include/leveldb_admin_abi.h": "33d1cc2411181215352890eba518267be06e7931d7c3605f4da95835f6b2cdef",
+        "include/leveldb_advanced_abi.h": "2b44513bb6bab739d92ecb7d5d807056d61c35ecfbd3c2596fa0d033e578ae81",
+        "include/leveldb_binding_abi.h": "d263eac8af3afa8357c986a0e17b9683fe4f67b4e3ce40f190cf6e5f26ace982"
+      }
+    },
+    "legacyAot": {
+      "method": "Deploy the 2.0 basic example and the 2.1 snapshot example with the 2.2 native files and run without XLANG_PACKAGE_PATH.",
+      "win_x64": {
+        "2.0.0": "f08b684ce0ba3374b48203476042c051256bf46dc494cc21c2622265cc361f98",
+        "2.1.0": "6f24423afbe7115a62a32f376a0b62963aa6bc0f9900a7feea72217505968872"
+      },
+      "linux_x64": {
+        "2.0.0": "e4f6f3054cbdb494b9c084541fac20956b22a9bcda9ebfd26589c08f3e7d2ad3",
+        "2.1.0": "ab068c7b7d65fcdfafd5ac9b788296661940dee15d781919564130f295a12f3c",
+        "loader_check": "ldd resolved the candidate native bridge beside the 2.1 executable."
+      }
+    }
+  },
+  "rocksdbSharedBridgeRegression": {
+    "win_x64": {
+      "backend_version": "11.1.1 (MSYS2 11.1.1-2)",
+      "native_sha256": {
+        "libbz2-1.dll": "1790bf6473c9d48db14c1f0ee8124142327556d281299ea2a72ee361118ee01a",
+        "libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd",
+        "liblz4.dll": "4ec83678100682f0be6ba31e1e642332caa53b2efcee2c201b7cab0788d1260f",
+        "librocksdb.dll": "71b71d0ca05fcc5a345d9a2ecdd1b10e1804bbbc98e29744e215eff7adddd686",
+        "libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+        "libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca",
+        "libzstd.dll": "c9385b280b42360556b7f343be97615f02ab247a13131fbc5010940da1ed5f42",
+        "xlang_rocksdb.dll": "88380bb9545a592001a72e9d90e04f646b3047690839c3ab568170e088f2d19c",
+        "zlib1.dll": "aa658771fb152b095eda1614d8bde798efb92324b6f4a0c99c743cd96b67ac90"
+      },
+      "results": [
+        {
+          "case": "examples/basic.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/boundaries.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        }
+      ]
+    },
+    "linux_x64": {
+      "backend_version": "9.11.2",
+      "native_sha256": {
+        "libgflags.so.2.2": "79dcd4cd1a54bfcf7c9e3ecee0efbe5504f631207c54771f6608290d4b25dd8e",
+        "librocksdb.so.9.11": "3cf46ff1237f9ab6b540fbdda694d4e1dedd9015146c857092cde0145bd91942",
+        "libsnappy.so.1": "7096393769ed4f8dce61c48559ff516e31e381c04ebd8c5ce5aa53962ce1caf6",
+        "libxlang_rocksdb.so": "1f035e9aec7dd60f9e746a4f6156162ee95b53de49f87a715ea4dbcd14ee660e"
+      },
+      "results": [
+        {
+          "case": "examples/basic.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/boundaries.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        }
+      ]
+    }
+  },
+  "linuxQualificationEnvironment": "Ubuntu under WSL ran on the Linux filesystem using the byte-identical delivered CLI and runtime copy.",
+  "remainingLevelDBCoverage": [
+    "15 C declarations listed above",
+    "Additional APIs and fields from the public C++ headers"
+  ]
+}
