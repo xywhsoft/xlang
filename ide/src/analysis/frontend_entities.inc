@@ -45,7 +45,7 @@ static unsigned xlsEntitySource(const XL6_IndexBuild* b,const XL6_AstNode* n)
 static int xlsEntityToken(xstrbuf* key,const XL6_IndexBuild* b,const XL6_AstNode* n,int64_t delta)
 {
  if(!n->text)return xlsEntityNumber(key,0);
- unsigned source=xlsEntitySource(b,n);XL6_AstRange placed=xlsIndexPlaceRange(n->tokenRange,delta);const XL6_AstRange* r=&placed;
+ unsigned source=xlsEntitySource(b,n);XL6_AstRange placed=xlsIndexPlaceRange(n->tokenRange,delta,0);const XL6_AstRange* r=&placed;
  if(!source || source>b->report->count || !r->known || r->endOffset<=r->startOffset)return 0;
  const XL6_SourceReportItem* row=&b->report->items[source-1];size_t skip=row->size>=3 && !memcmp(row->text,"\xef\xbb\xbf",3) ? 3 : 0;
  if(!(row->kind&XL6_SOURCE_REPORT_SOURCE) || r->endOffset>row->size-skip)return 0;
@@ -57,7 +57,7 @@ static int xlsEntityOriginalHeader(xstrbuf* key,const XL6_IndexBuild* b,const XL
  const XL6_AstNode* n=f->node;size_t end=n->range.endOffset,bodyEnd=0;
  if(!n->range.known || !f->source || f->source>b->report->count)return 0;
  if(n->kind==XL6_AST_FUNC || n->kind==XL6_AST_ASYNC_FUNC || n->kind==XL6_AST_EXPORT_FUNC){if(!xlsSyntaxFunctionHeader(n,&end,&bodyEnd))return 0;}
- XL6_AstRange shifted=xlsIndexPlaceRange(n->range,f->byteOffset);
+ XL6_AstRange shifted=xlsIndexPlaceRange(n->range,f->byteOffset,0);
  end=(size_t)((int64_t)end+f->byteOffset);
  const XL6_SourceReportItem* row=&b->report->items[f->source-1];size_t skip=row->size>=3 && !memcmp(row->text,"\xef\xbb\xbf",3) ? 3 : 0;
  if(!(row->kind&XL6_SOURCE_REPORT_SOURCE) || end<shifted.startOffset || end>row->size-skip)return 0;

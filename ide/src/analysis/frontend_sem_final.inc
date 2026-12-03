@@ -90,16 +90,18 @@ typedef struct xls_sem_relocation {
     const char* path;
     XL6_AstRange lexical;
     int64_t delta;
+    int lineDelta;
     size_t visited;
 } xls_sem_relocation;
 
-static void xlsSemRelocateRange(XL6_AstRange* range,int64_t delta)
+static void xlsSemRelocateRange(XL6_AstRange* range,int64_t delta,int lineDelta)
 {
     if(!range->known)return;
-    /* The complete unchanged function slice has the same initial line and
-     * column. All its scalar columns keep their old value. */
+    /* The complete unchanged function slice has the same scalar columns. */
     range->startOffset=(size_t)((int64_t)range->startOffset+delta);
     range->endOffset=(size_t)((int64_t)range->endOffset+delta);
+    range->startLine+=lineDelta;
+    range->endLine+=lineDelta;
 }
 
 static int xlsSemRelocateNativeNode(const XL6_AstNode* input,XL6_AstNode* output,void* user)
@@ -108,15 +110,17 @@ static int xlsSemRelocateNativeNode(const XL6_AstNode* input,XL6_AstNode* output
     if((++relocation->visited&63u)==0 && xlsFrontendCancelPoll())return 0;
     if(!xlsRawLocalCoordinates(input,relocation->path,relocation->lexical))
         return xlsRawEarlierType(input,relocation->path,relocation->lexical,NULL);
-    xlsSemRelocateRange(&output->range,relocation->delta);
-    xlsSemRelocateRange(&output->tokenRange,relocation->delta);
+    xlsSemRelocateRange(&output->range,relocation->delta,relocation->lineDelta);
+    xlsSemRelocateRange(&output->tokenRange,relocation->delta,relocation->lineDelta);
+    if(output->line)output->line+=relocation->lineDelta;
     return 1;
 }
 
 static XL6_AstNode* xlsSemRelocateNative(const XL6_AstNode* input,XL6_AstRange current)
 {
     xls_sem_relocation relocation={.path=xl6AstSourcePath(input),.lexical=input->range,
-        .delta=(int64_t)current.startOffset-(int64_t)input->range.startOffset};
+        .delta=(int64_t)current.startOffset-(int64_t)input->range.startOffset,
+        .lineDelta=current.startLine-input->range.startLine};
     xls_ast_clone_options options={.transform=xlsSemRelocateNativeNode,.user=&relocation,.bytes=XLS_SEM_MEMO_BYTES};
     /* Only full AST consumers need this copy. The checked module and index
      * continue to share the original function. */
@@ -125,6 +129,7 @@ static XL6_AstNode* xlsSemRelocateNative(const XL6_AstNode* input,XL6_AstRange c
     return copy;
 }
 int xlsFrontendSemMemoHasOffsetViews(const xls_sem_memo* memo){return memo && memo->offsetViews;}
+int xlsFrontendSemMemoHasLineOffsets(const xls_sem_memo* memo){return memo && memo->lineViews;}
 int64_t xlsFrontendSemMemoByteOffset(const xls_sem_memo* memo,const XL6_AstNode* root,size_t i)
 {
     if(!memo || !memo->offsetViews || !root || memo->finalizedRoot!=root ||
@@ -132,6 +137,13 @@ int64_t xlsFrontendSemMemoByteOffset(const xls_sem_memo* memo,const XL6_AstNode*
     const xls_sem_entry* entry=xrtArrayConstGet(&memo->entries,i);
     if(!entry->offsetView)return 0;
     return (int64_t)entry->lexicalRange.startOffset-(int64_t)root->children[i]->range.startOffset;
+}
+int xlsFrontendSemMemoLineOffset(const xls_sem_memo* memo,const XL6_AstNode* root,size_t i)
+{
+    if(!memo || !memo->lineViews || !root || memo->finalizedRoot!=root ||
+       i>=memo->entries.Count || i>=root->childCount || !root->children[i])return 0;
+    const xls_sem_entry* entry=xrtArrayConstGet(&memo->entries,i);
+    return entry->offsetView ? entry->lexicalRange.startLine-root->children[i]->range.startLine : 0;
 }
 XL6_AstNode* xlsFrontendSemMemoAbsoluteAst(const xls_sem_memo* memo,const XL6_AstNode* root)
 {
@@ -184,7 +196,10 @@ static int xlsSemPrepareNative(XL6_SemContext* ctx,XL6_AstNode* root)
         if(!entry->native)continue;
         entry->nativeStub=root->children[i];
         const xls_sem_entry* old=xrtArrayConstGet(&build->baseline->entries,i);
-        if(entry->offsetView)++memo->offsetViews;
+        if(entry->offsetView){
+            ++memo->offsetViews;
+            if(entry->lexicalRange.startLine!=xlsTypedFunctionRoot(entry->native)->range.startLine)++memo->lineViews;
+        }
         if(!xlsRawRangeEqual(entry->lexicalRange,old->lexicalRange))++memo->nativeWork.relocated;
         root->children[i]=(XL6_AstNode*)xlsTypedFunctionRoot(entry->native);
         entry->nativePlaced=entry->finalReplayed=1;++memo->nativeWork.reused;

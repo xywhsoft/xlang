@@ -105,17 +105,25 @@ static void xlsIrPersistentRelease(xls_ir_persistent_storage* value)
     for(size_t i=0;i<value->fragments.Count;++i)xlsIrUnitRelease(*(xls_ir_unit**)xrtArrayGet(&value->fragments,i));
     xrtArrayUnit(&value->texts);xrtArrayUnit(&value->fragments);xlsIrPersistentKeysFree(&value->key);xrtFree(value);
 }
-static int xlsIrPersistentPositions(XL6_IrModule* module,const XL6_AstNode* node,size_t* at,size_t depth,int apply)
+static int xlsIrPersistentPositions(const XL6_IrModule* module,const XL6_AstNode* node,size_t* at,size_t depth,int apply,
+    const int* lineOffsets,int delta)
 {
     if(!node)return 1;
     if(depth>512 || *at>=module->nodeCount || (node->childCount && !node->children) ||
        xlsFrontendCancelPoint(XLS_CANCEL_IR_NODE,0))return 0;
     XL6_IrNode* ir=&module->nodes[(*at)++];
     if(ir->sourceKind!=node->kind)return 0;
-    if(apply){ir->span.line=node->line;ir->span.column=node->column;}
-    else if(ir->span.line!=node->line || ir->span.column!=node->column)return 0;
-    for(size_t i=0;i<node->childCount;++i)
-        if(!xlsIrPersistentPositions(module,node->children[i],at,depth+1,apply))return 0;
+    int line=node->line ? node->line+delta : 0;
+    if(apply){ir->span.line=line;ir->span.column=node->column;}
+    else if(ir->span.line!=line || ir->span.column!=node->column)return 0;
+#ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
+    if(!depth && !lineOffsets && xlsActiveIrInput && xlsActiveIrInput->root==node)
+        lineOffsets=xlsActiveIrInput->lineOffsets;
+#endif
+    for(size_t i=0;i<node->childCount;++i){
+        int childDelta=!depth && lineOffsets ? lineOffsets[i] : delta;
+        if(!xlsIrPersistentPositions(module,node->children[i],at,depth+1,apply,lineOffsets,childDelta))return 0;
+    }
     return 1;
 }
 static int xlsIrPersistentCapture(xls_ir_result* result,const XL6_AstNode* root,xls_ir_persistent_keys* key,size_t limit,int record)
@@ -128,7 +136,7 @@ static int xlsIrPersistentCapture(xls_ir_result* result,const XL6_AstNode* root,
     if(!key->size || !result->module.ready || result->module.instructionCount || result->persistent ||
        limit<sizeof(xls_ir_persistent_storage) || key->bytes>limit-sizeof(xls_ir_persistent_storage))return 0;
     size_t at=0;
-    if(!xlsIrPersistentPositions(&result->module,root,&at,0,0) || at!=result->module.nodeCount)return 0;
+    if(!xlsIrPersistentPositions(&result->module,root,&at,0,0,result->lineOffsets,0) || at!=result->module.nodeCount)return 0;
     xls_ir_persistent_storage* value=xrtCalloc(1,sizeof(*value));if(!value)return 0;
     size_t bytes=sizeof(*value)+key->bytes;
     if(result->fragments.Capacity>(limit-bytes)/sizeof(xls_ir_unit*) || !xrtArrayInit(&value->texts,sizeof(void*)))goto failed;
@@ -169,6 +177,7 @@ static int xlsIrPersistentCapture(xls_ir_result* result,const XL6_AstNode* root,
         result->persistentWork.metadataBytes=bytes+(result->nodeStorage ? sizeof(*result->nodeStorage) : 0);
     }
     xlsTypedModuleRelease(input);
+    xrtFree(result->lineOffsets);result->lineOffsets=NULL;
     xrtAtomic32Store(&result->persistentState,2,XMEMORY_RELEASE);
     return 1;
 failed:
@@ -231,7 +240,7 @@ static xls_ir_result* xlsIrPersistentClone(const xls_ir_result* previous,const X
     int shared=available>=sizeof(xls_ir_node_storage) && previous->nodeStorage &&
         previous->nodeStorage->nodes==previous->module.nodes &&
         previous->nodeStorage->count==count && previous->nodeStorage->capacity==capacity &&
-        xlsIrPersistentPositions(&previous->module,root,&at,0,0) && at==count;
+        xlsIrPersistentPositions(&previous->module,root,&at,0,0,NULL,0) && at==count;
     if(xlsFrontendCancelObserved())goto failed;
     int verified=0;
     if(shared){
@@ -243,7 +252,7 @@ static xls_ir_result* xlsIrPersistentClone(const xls_ir_result* previous,const X
         if(capacity){result->module.nodes=xrtMalloc(capacity*sizeof(XL6_IrNode));if(!result->module.nodes)goto failed;}
         if(count)memcpy(result->module.nodes,previous->module.nodes,count*sizeof(XL6_IrNode));
         result->module.nodeCount=count;result->module.nodeCapacity=capacity;
-        at=0;if(!xlsIrPersistentPositions(&result->module,root,&at,0,1) || at!=count)goto failed;
+        at=0;if(!xlsIrPersistentPositions(&result->module,root,&at,0,1,NULL,0) || at!=count)goto failed;
         verified=1;
 #if defined(XLS_IR_TYPED_COORDINATE_CERTIFICATE) && defined(XLS_NATIVE_IR_TOPOLOGY_OBSERVER) && !XLS_EXPERIMENTAL_IR_NODE_VIEWS
         /* The audited typed verifier uses coordinates only for diagnostics. */
@@ -331,10 +340,25 @@ xls_ir_result* xlsFrontendIrResultBuildTypedChecked(xls_typed_module* input,XL6_
     const xls_ir_result* previous,size_t rawBytes,const xls_entity_view* entities,size_t persistentBytes,xls_sem_memo* semantic)
 {
     int bound=xlsFrontendSemMemoBindIrInput(semantic,input);
-    xls_ir_input_scope scope={xlsActiveIrInput,bound ? semantic : NULL,input,xlsTypedModuleRoot(input)};
+    const XL6_AstNode* root=xlsTypedModuleRoot(input);
+    int* lineOffsets=NULL;
+    if(xlsFrontendSemMemoHasLineOffsets(semantic)){
+        if(!bound || !root || !root->childCount)return NULL;
+        lineOffsets=xrtCalloc(root->childCount,sizeof(*lineOffsets));
+        if(!lineOffsets)return NULL;
+        for(size_t i=0;i<root->childCount;++i){
+            if((i&63u)==0 && xlsFrontendCancelPoll()){xrtFree(lineOffsets);return NULL;}
+            lineOffsets[i]=xlsFrontendSemMemoLineOffset(semantic,root,i);
+        }
+    }
+    xls_ir_input_scope scope={.previous=xlsActiveIrInput,.semantic=bound ? semantic : NULL,
+        .input=input,.root=root,.lineOffsets=lineOffsets};
     xlsActiveIrInput=&scope;
     xls_ir_result* result=xlsFrontendIrResultBuildTyped(input,diags,previous,rawBytes,entities,persistentBytes);
-    xlsActiveIrInput=scope.previous;return result;
+    xlsActiveIrInput=scope.previous;
+    if(result && !xlsIrPersistentReady(result))result->lineOffsets=lineOffsets;
+    else xrtFree(lineOffsets);
+    return result;
 }
 xls_ir_input_work xlsFrontendIrResultInputWork(const xls_ir_result* result)
 {return result && result->memo ? result->memo->inputWork : (xls_ir_input_work){0};}

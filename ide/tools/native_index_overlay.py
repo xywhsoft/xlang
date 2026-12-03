@@ -70,7 +70,7 @@ def index(frontend: Path, output: Path) -> tuple[Path, Path, dict]:
     for old, new in {
         '} XL6_IndexBuild;': '    size_t factsCapacity, sourcesCapacity;\n    struct xls_index_storage* storage;\n} XL6_IndexBuild;\n#include "analysis/frontend_index_budget.inc"',
         '    unsigned parent, source, selectionSource, declaredType, referencedType;':
-            '    unsigned parent, source, selectionSource, declaredType, referencedType;\n    unsigned validRanges;\n    int64_t byteOffset;',
+            '    unsigned parent, source, selectionSource, declaredType, referencedType;\n    unsigned validRanges : 3;\n    signed int lineOffset : 29;\n    int64_t byteOffset;',
         'if (!xl6IndexBudget(b, 1536)) return 0;': 'if (!xlsIndexRecordBudget(b)) return 0;',
         'b->count >= XL6_INDEX_NODES': 'b->count >= xlsIndexNodeLimit(b)',
         '    f = &b->facts[b->count++];': '    if (!xlsIndexReserveFact(b)) return 0;\n    f = xlsIndexAppendFact(b);if(!f)return 0;',

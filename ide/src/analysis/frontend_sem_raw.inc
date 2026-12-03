@@ -69,19 +69,25 @@ static int xlsRawUnchangedPrefix(xls_model_source_control* control,size_t bytes)
     control->prefixVerified=bytes;
     return 1;
 }
-static int xlsRawOffsetOnly(XL6_AstRange old,XL6_AstRange current)
+static int xlsRawTranslatedShape(XL6_AstRange old,XL6_AstRange current)
 {
-    return old.known && current.known && old.startOffset!=current.startOffset &&
+    if(old.startLine<=0 || current.startLine<=0)return 0;
+    const int lines=current.startLine-old.startLine;
+    /* Keep the typed index fact at its original size. */
+    if(lines<-(1<<28) || lines>=(1<<28))return 0;
+    return old.known && current.known &&
+        (old.startOffset!=current.startOffset || lines) &&
         old.endOffset>=old.startOffset && current.endOffset>=current.startOffset &&
         old.endOffset-old.startOffset==current.endOffset-current.startOffset &&
-        old.startLine==current.startLine && old.endLine==current.endLine &&
+        old.endLine>=old.startLine && current.endLine>=current.startLine &&
+        old.endLine-old.startLine==current.endLine-current.startLine &&
         old.startColumn==current.startColumn && old.endColumn==current.endColumn;
 }
 static int xlsRawOffsetPlacement(const xls_sem_moves* moves,const char* path,XL6_AstRange old,XL6_AstRange current)
 {
     const xls_sem_move* move=&moves->only;
     if(moves->changed!=1 || !path || strcmp(path,move->path) || move->oldSkip!=move->newSkip ||
-       !xlsRawOffsetOnly(old,current) || old.endOffset>xlsTextSize(move->oldText)-move->oldSkip ||
+       !xlsRawTranslatedShape(old,current) || old.endOffset>xlsTextSize(move->oldText)-move->oldSkip ||
        current.endOffset>xlsTextSize(move->newText)-move->newSkip)return 0;
     /* A single source diff can span several actual edits. The immutable raw
      * unit proves grammar and ownership; prove its entire relocated byte
@@ -91,6 +97,9 @@ static int xlsRawOffsetPlacement(const xls_sem_moves* moves,const char* path,XL6
     size_t before=move->oldSkip+old.startOffset,after=move->newSkip+current.startOffset;
     return xlsTextCompilerPosition(move->oldText,before,&line,&column) && line==old.startLine && column==old.startColumn &&
         xlsTextCompilerPosition(move->newText,after,&line,&column) && line==current.startLine && column==current.startColumn &&
+        (old.startLine==current.startLine ||
+         (xlsTextCompilerPosition(move->oldText,move->oldSkip+old.endOffset,&line,&column) && line==old.endLine && column==old.endColumn &&
+          xlsTextCompilerPosition(move->newText,move->newSkip+current.endOffset,&line,&column) && line==current.endLine && column==current.endColumn)) &&
         !memcmp(xlsTextData(move->oldText)+before,xlsTextData(move->newText)+after,old.endOffset-old.startOffset);
 }
 static int xlsRawLocalRange(XL6_AstRange range,XL6_AstRange lexical)
@@ -337,11 +346,11 @@ int xlsRawBodyMemoAdmit(const void* opaque,xls_raw_unit* unit,const char* path,c
             (control->limitNative || (memo->path && !strcmp(path,memo->path))));
         if(requirePrefix && (!control || control->memo!=memo || !control->prefixActive || slot>=control->prefixEnd))return 0;
         if(!old->finalInput || !old->finalPlanValid || !memo->finalContext ||
-           (!xlsRawRangeEqual(*range,old->lexicalRange) && !xlsRawOffsetOnly(old->lexicalRange,*range)))return 0;
+           (!xlsRawRangeEqual(*range,old->lexicalRange) && !xlsRawTranslatedShape(old->lexicalRange,*range)))return 0;
         int modelLease=0;xls_typed_function* function=xlsSemNativeAcquire(memo,slot,&modelLease);
         int accepted=function && xlsRawRangeEqual(old->lexicalRange,xlsTypedFunctionRoot(function)->range);
         const XL6_AstNode* stored=function ? xlsTypedFunctionRoot(function) : NULL;
-        if(stored && old->offsetView && xlsRawOffsetOnly(stored->range,old->lexicalRange))accepted=1;
+        if(stored && old->offsetView && xlsRawTranslatedShape(stored->range,old->lexicalRange))accepted=1;
         if(accepted && (!xlsRawRangeEqual(*range,stored->range) || old->offsetView)){
             /* Nonlocal inferred type locations can be held at their original
              * offsets only when their entire preceding byte prefix is proved. */
@@ -493,7 +502,7 @@ static int xlsSemRawCheckFunc(XL6_SemContext* ctx,XL6_AstNode* node,xls_raw_bind
            !xlsRawOffsetPlacement(&build->moves,xl6AstSourcePath(node),old->lexicalRange,entry->lexicalRange))goto done;
         const XL6_AstNode* stored=xlsTypedFunctionRoot(native);
         relocate=!xlsRawRangeEqual(entry->lexicalRange,stored->range);
-        if(relocate && !xlsRawOffsetOnly(stored->range,entry->lexicalRange))goto done;
+        if(relocate && !xlsRawTranslatedShape(stored->range,entry->lexicalRange))goto done;
     }
     if(ordinary && (!native || entry->start!=old->start || entry->typeStart!=old->typeStart ||
        !xlsSemEffectsAdmit(build,old)))goto done;

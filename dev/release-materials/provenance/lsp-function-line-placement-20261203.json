@@ -1,0 +1,613 @@
+{
+  "status": "component-verified",
+  "scope": "Reuse immutable, unchanged function bodies after their source lines move. Verified byte and line placements feed the typed index, IR spans and any requested absolute AST. A new declaration keeps the conservative full-analysis path.",
+  "previousCommit": "f4084e822",
+  "typedIndexRecordBytes": 64,
+  "platforms": {
+    "win_x64": {
+      "candidateSha256": "38f97a6e11b52bee380d122b168ef94fdd6c8ee5f24a9f24117353c8b2a33819",
+      "control": {
+        "path": "E:\\codex-test-materials\\xlang-lsp-0200-ir-entity-projections-20261203\\windows-component\\xlang-ls.exe",
+        "sha256": "e5044d2ec622e41e6788e78763de87fefb4a4626f43819bfca238435c6660f89"
+      },
+      "build": {
+        "path": "E:/codex-test-materials/xlang-lsp-0201-line-placement-20261203/windows-build.json",
+        "sha256": "74eccf3a909356e664dabc43c9823bea95b0433efec50eb3e01be3e572f30c87"
+      },
+      "overlay": {
+        "path": "E:/codex-test-materials/xlang-lsp-0201-line-placement-20261203/windows-component-v4/overlay-result.json",
+        "sha256": "866cbd46448d5e632f6da57c557e9410bbb22a467ad43dcfd97443814ae1225b"
+      },
+      "native": {
+        "path": "E:/codex-test-materials/xlang-lsp-0201-line-placement-20261203/windows-native-v4.json",
+        "sha256": "5ca56deea7d840c16118120c9a86c224002cf58deaf30dbd70f45d45de8984b3"
+      },
+      "capacity": {
+        "path": "E:/codex-test-materials/xlang-lsp-0201-line-placement-20261203/windows-capacity-v4.json",
+        "sha256": "27941739851feb59f9e6a77c7246f0cf0b9c608d3fa768c7959d5deb57507180"
+      },
+      "protocol": {
+        "path": "E:/codex-test-materials/xlang-lsp-0201-line-placement-20261203/windows-protocol-v4/result.json",
+        "sha256": "c31ebd73d0db0ec81185c3733c13e58a46822f32a910a769fa8fe39c26fe765c"
+      },
+      "timing": {
+        "path": "E:/codex-test-materials/xlang-lsp-0201-line-placement-20261203/windows-timing/result.json",
+        "sha256": "545526c0bf671d488350237e32eb7364e35cca9ae4e296a54fdb45e92225f2e4"
+      },
+      "metrics": {
+        "512-single-line-comment": {
+          "0": {
+            "control": {
+              "wireMs": 929.959,
+              "analysisMs": 923.0,
+              "cpuMs": 914.062,
+              "nodes": 97835.0
+            },
+            "candidate": {
+              "wireMs": 933.657,
+              "analysisMs": 927.0,
+              "cpuMs": 906.25,
+              "nodes": 97835.0
+            }
+          },
+          "1": {
+            "control": {
+              "wireMs": 354.874,
+              "analysisMs": 348.0,
+              "cpuMs": 343.75,
+              "nodes": 97835.0
+            },
+            "candidate": {
+              "wireMs": 226.877,
+              "analysisMs": 219.5,
+              "cpuMs": 218.75,
+              "nodes": 4785.0
+            }
+          },
+          "2": {
+            "control": {
+              "wireMs": 370.503,
+              "analysisMs": 364.5,
+              "cpuMs": 375.0,
+              "nodes": 97835.0
+            },
+            "candidate": {
+              "wireMs": 185.78,
+              "analysisMs": 178.5,
+              "cpuMs": 187.5,
+              "nodes": 4785.0
+            }
+          },
+          "3": {
+            "control": {
+              "wireMs": 380.197,
+              "analysisMs": 373.5,
+              "cpuMs": 375.0,
+              "nodes": 97835.0
+            },
+            "candidate": {
+              "wireMs": 187.543,
+              "analysisMs": 181.0,
+              "cpuMs": 179.688,
+              "nodes": 4785.0
+            }
+          }
+        },
+        "512-single-declaration": {
+          "0": {
+            "control": {
+              "wireMs": 989.61,
+              "analysisMs": 981.5,
+              "cpuMs": 960.938,
+              "nodes": 97835.0
+            },
+            "candidate": {
+              "wireMs": 1163.623,
+              "analysisMs": 1155.5,
+              "cpuMs": 1046.875,
+              "nodes": 97835.0
+            }
+          },
+          "1": {
+            "control": {
+              "wireMs": 465.839,
+              "analysisMs": 459.5,
+              "cpuMs": 453.125,
+              "nodes": 97840.0
+            },
+            "candidate": {
+              "wireMs": 514.276,
+              "analysisMs": 507.0,
+              "cpuMs": 460.938,
+              "nodes": 97840.0
+            }
+          },
+          "2": {
+            "control": {
+              "wireMs": 283.648,
+              "analysisMs": 276.0,
+              "cpuMs": 226.562,
+              "nodes": 4784.0
+            },
+            "candidate": {
+              "wireMs": 258.23,
+              "analysisMs": 250.5,
+              "cpuMs": 250.0,
+              "nodes": 4784.0
+            }
+          },
+          "3": {
+            "control": {
+              "wireMs": 230.248,
+              "analysisMs": 223.0,
+              "cpuMs": 203.125,
+              "nodes": 4784.0
+            },
+            "candidate": {
+              "wireMs": 240.504,
+              "analysisMs": 235.0,
+              "cpuMs": 234.375,
+              "nodes": 4784.0
+            }
+          }
+        },
+        "512-imported-literal": {
+          "0": {
+            "control": {
+              "wireMs": 1230.005,
+              "analysisMs": 1222.5,
+              "cpuMs": 1179.688,
+              "nodes": 18.0
+            },
+            "candidate": {
+              "wireMs": 1173.769,
+              "analysisMs": 1167.5,
+              "cpuMs": 1078.125,
+              "nodes": 18.0
+            }
+          },
+          "1": {
+            "control": {
+              "wireMs": 256.959,
+              "analysisMs": 249.0,
+              "cpuMs": 257.812,
+              "nodes": 4654.0
+            },
+            "candidate": {
+              "wireMs": 259.968,
+              "analysisMs": 254.0,
+              "cpuMs": 257.812,
+              "nodes": 4654.0
+            }
+          },
+          "2": {
+            "control": {
+              "wireMs": 272.276,
+              "analysisMs": 253.0,
+              "cpuMs": 257.812,
+              "nodes": 4654.0
+            },
+            "candidate": {
+              "wireMs": 262.053,
+              "analysisMs": 254.0,
+              "cpuMs": 250.0,
+              "nodes": 4654.0
+            }
+          },
+          "3": {
+            "control": {
+              "wireMs": 285.762,
+              "analysisMs": 278.5,
+              "cpuMs": 273.438,
+              "nodes": 4654.0
+            },
+            "candidate": {
+              "wireMs": 258.64,
+              "analysisMs": 252.5,
+              "cpuMs": 250.0,
+              "nodes": 4654.0
+            }
+          }
+        },
+        "32-single-literal": {
+          "0": {
+            "control": {
+              "wireMs": 55.714,
+              "analysisMs": 54.0,
+              "cpuMs": 62.5,
+              "nodes": 6155.0
+            },
+            "candidate": {
+              "wireMs": 55.343,
+              "analysisMs": 54.0,
+              "cpuMs": 54.688,
+              "nodes": 6155.0
+            }
+          },
+          "1": {
+            "control": {
+              "wireMs": 12.186,
+              "analysisMs": 11.0,
+              "cpuMs": 15.625,
+              "nodes": 325.0
+            },
+            "candidate": {
+              "wireMs": 11.917,
+              "analysisMs": 10.5,
+              "cpuMs": 15.625,
+              "nodes": 325.0
+            }
+          },
+          "2": {
+            "control": {
+              "wireMs": 11.994,
+              "analysisMs": 10.5,
+              "cpuMs": 15.625,
+              "nodes": 325.0
+            },
+            "candidate": {
+              "wireMs": 11.206,
+              "analysisMs": 10.0,
+              "cpuMs": 15.625,
+              "nodes": 325.0
+            }
+          },
+          "3": {
+            "control": {
+              "wireMs": 10.949,
+              "analysisMs": 10.0,
+              "cpuMs": 15.625,
+              "nodes": 325.0
+            },
+            "candidate": {
+              "wireMs": 9.769,
+              "analysisMs": 8.0,
+              "cpuMs": 15.625,
+              "nodes": 325.0
+            }
+          }
+        }
+      },
+      "runtimeServerSha256": "6645d5adb8d655d16279959e4cbec6a1142744edeeb35b0bbccf471271d1424d"
+    },
+    "linux_x64": {
+      "candidateSha256": "5c4c1a011a0dfbea9acac81dae1526ba560c1b7f3ec7fb31b0c1a7f8340ae819",
+      "control": {
+        "path": "/var/tmp/xlang-lsp-0200-ir-entity-projections/linux-component/xlang-ls",
+        "sha256": "07c30cc39a0809c80a177fed9837336a405a4507b47dcf8cd54e81d6ecc8e585"
+      },
+      "build": {
+        "path": "E:/codex-test-materials/xlang-lsp-0201-line-placement-20261203/linux-build.json",
+        "sha256": "1c1147547f7af13ddafde80d2be4f045a5c9b6322243d9065d67645fd7658c4e"
+      },
+      "overlay": {
+        "path": "E:/codex-test-materials/xlang-lsp-0201-line-placement-20261203/linux-overlay-result.json",
+        "sha256": "98801be75669eadcdfd414aac93459f410c5e4de5f863faa6fe6b54dcdccf0a0"
+      },
+      "native": {
+        "path": "E:/codex-test-materials/xlang-lsp-0201-line-placement-20261203/linux-native-v4.json",
+        "sha256": "4fedaa2cb9f71d669dafdf08712282efbcf207cb0e41699464c5d97460e5eda2"
+      },
+      "capacity": {
+        "path": "E:/codex-test-materials/xlang-lsp-0201-line-placement-20261203/linux-capacity-v4.json",
+        "sha256": "945eaf006ba227445118753437a32dcfd285457f48f057422f0389f8e36404cb"
+      },
+      "protocol": {
+        "path": "E:/codex-test-materials/xlang-lsp-0201-line-placement-20261203/linux-protocol-v4/result.json",
+        "sha256": "2e51a2641b032988a00dc0166b8e35bff33759cd6ddc448efebd884bab2ec740"
+      },
+      "timing": {
+        "path": "E:/codex-test-materials/xlang-lsp-0201-line-placement-20261203/linux-timing/result.json",
+        "sha256": "e1af37b285c3f4a7261834eeb882cc81f0c050f105b89357d3f3155070fc32a9"
+      },
+      "metrics": {
+        "512-single-line-comment": {
+          "0": {
+            "control": {
+              "wireMs": 1073.453,
+              "analysisMs": 1065.0,
+              "cpuMs": 0.0,
+              "nodes": 97835.0
+            },
+            "candidate": {
+              "wireMs": 1040.961,
+              "analysisMs": 1032.5,
+              "cpuMs": 0.0,
+              "nodes": 97835.0
+            }
+          },
+          "1": {
+            "control": {
+              "wireMs": 443.929,
+              "analysisMs": 437.5,
+              "cpuMs": 0.0,
+              "nodes": 97835.0
+            },
+            "candidate": {
+              "wireMs": 309.809,
+              "analysisMs": 304.0,
+              "cpuMs": 0.0,
+              "nodes": 4785.0
+            }
+          },
+          "2": {
+            "control": {
+              "wireMs": 411.523,
+              "analysisMs": 405.0,
+              "cpuMs": 0.0,
+              "nodes": 97835.0
+            },
+            "candidate": {
+              "wireMs": 211.875,
+              "analysisMs": 205.0,
+              "cpuMs": 0.0,
+              "nodes": 4785.0
+            }
+          },
+          "3": {
+            "control": {
+              "wireMs": 422.071,
+              "analysisMs": 415.5,
+              "cpuMs": 0.0,
+              "nodes": 97835.0
+            },
+            "candidate": {
+              "wireMs": 210.879,
+              "analysisMs": 203.5,
+              "cpuMs": 0.0,
+              "nodes": 4785.0
+            }
+          }
+        },
+        "512-single-declaration": {
+          "0": {
+            "control": {
+              "wireMs": 1127.881,
+              "analysisMs": 1120.0,
+              "cpuMs": 0.0,
+              "nodes": 97835.0
+            },
+            "candidate": {
+              "wireMs": 1102.535,
+              "analysisMs": 1094.5,
+              "cpuMs": 0.0,
+              "nodes": 97835.0
+            }
+          },
+          "1": {
+            "control": {
+              "wireMs": 581.382,
+              "analysisMs": 574.0,
+              "cpuMs": 0.0,
+              "nodes": 97840.0
+            },
+            "candidate": {
+              "wireMs": 543.149,
+              "analysisMs": 537.0,
+              "cpuMs": 0.0,
+              "nodes": 97840.0
+            }
+          },
+          "2": {
+            "control": {
+              "wireMs": 288.137,
+              "analysisMs": 281.5,
+              "cpuMs": 0.0,
+              "nodes": 4784.0
+            },
+            "candidate": {
+              "wireMs": 275.446,
+              "analysisMs": 269.0,
+              "cpuMs": 0.0,
+              "nodes": 4784.0
+            }
+          },
+          "3": {
+            "control": {
+              "wireMs": 278.415,
+              "analysisMs": 271.5,
+              "cpuMs": 0.0,
+              "nodes": 4784.0
+            },
+            "candidate": {
+              "wireMs": 270.029,
+              "analysisMs": 263.0,
+              "cpuMs": 0.0,
+              "nodes": 4784.0
+            }
+          }
+        },
+        "512-imported-literal": {
+          "0": {
+            "control": {
+              "wireMs": 1089.188,
+              "analysisMs": 1081.0,
+              "cpuMs": 0.0,
+              "nodes": 18.0
+            },
+            "candidate": {
+              "wireMs": 1117.278,
+              "analysisMs": 1110.0,
+              "cpuMs": 0.0,
+              "nodes": 18.0
+            }
+          },
+          "1": {
+            "control": {
+              "wireMs": 252.592,
+              "analysisMs": 245.5,
+              "cpuMs": 0.0,
+              "nodes": 4654.0
+            },
+            "candidate": {
+              "wireMs": 265.106,
+              "analysisMs": 256.0,
+              "cpuMs": 0.0,
+              "nodes": 4654.0
+            }
+          },
+          "2": {
+            "control": {
+              "wireMs": 239.15,
+              "analysisMs": 231.5,
+              "cpuMs": 0.0,
+              "nodes": 4654.0
+            },
+            "candidate": {
+              "wireMs": 248.321,
+              "analysisMs": 241.5,
+              "cpuMs": 0.0,
+              "nodes": 4654.0
+            }
+          },
+          "3": {
+            "control": {
+              "wireMs": 247.909,
+              "analysisMs": 242.0,
+              "cpuMs": 0.0,
+              "nodes": 4654.0
+            },
+            "candidate": {
+              "wireMs": 253.509,
+              "analysisMs": 247.5,
+              "cpuMs": 0.0,
+              "nodes": 4654.0
+            }
+          }
+        },
+        "32-single-literal": {
+          "0": {
+            "control": {
+              "wireMs": 51.211,
+              "analysisMs": 49.5,
+              "cpuMs": 0.0,
+              "nodes": 6155.0
+            },
+            "candidate": {
+              "wireMs": 52.132,
+              "analysisMs": 51.0,
+              "cpuMs": 0.0,
+              "nodes": 6155.0
+            }
+          },
+          "1": {
+            "control": {
+              "wireMs": 11.644,
+              "analysisMs": 10.0,
+              "cpuMs": 0.0,
+              "nodes": 325.0
+            },
+            "candidate": {
+              "wireMs": 11.503,
+              "analysisMs": 10.0,
+              "cpuMs": 0.0,
+              "nodes": 325.0
+            }
+          },
+          "2": {
+            "control": {
+              "wireMs": 10.069,
+              "analysisMs": 9.0,
+              "cpuMs": 0.0,
+              "nodes": 325.0
+            },
+            "candidate": {
+              "wireMs": 9.999,
+              "analysisMs": 9.0,
+              "cpuMs": 0.0,
+              "nodes": 325.0
+            }
+          },
+          "3": {
+            "control": {
+              "wireMs": 10.515,
+              "analysisMs": 9.0,
+              "cpuMs": 0.0,
+              "nodes": 325.0
+            },
+            "candidate": {
+              "wireMs": 9.964,
+              "analysisMs": 8.5,
+              "cpuMs": 0.0,
+              "nodes": 325.0
+            }
+          }
+        }
+      },
+      "runtimeServerSha256": "0727d9f884577a4a32ebb97591d209bd92c271a34f9153e75a376413e3241acf"
+    }
+  },
+  "windowsDeclarationRepeat": {
+    "receipt": {
+      "path": "E:/codex-test-materials/xlang-lsp-0201-line-placement-20261203/windows-timing-declaration-repeat/result.json",
+      "sha256": "68d76b985424ddc882fbd8fc3fd505b8bb91fcda147fe8bf416c5122ee1ff69b"
+    },
+    "summary": {
+      "0": {
+        "control": {
+          "ms": 857.4646,
+          "durationMs": 851.5,
+          "cpuMs": 851.5625,
+          "cycles": 2909407725.0,
+          "calls": 7173.0
+        },
+        "candidate": {
+          "ms": 831.5482,
+          "durationMs": 825.5,
+          "cpuMs": 828.125,
+          "cycles": 2830265532.5,
+          "calls": 7173.0
+        }
+      },
+      "1": {
+        "control": {
+          "ms": 453.06315,
+          "durationMs": 447.5,
+          "cpuMs": 437.5,
+          "cycles": 1526519085.0,
+          "calls": 7173.0
+        },
+        "candidate": {
+          "ms": 399.2052,
+          "durationMs": 393.5,
+          "cpuMs": 398.4375,
+          "cycles": 1366918525.0,
+          "calls": 7173.0
+        }
+      },
+      "2": {
+        "control": {
+          "ms": 230.8082,
+          "durationMs": 224.5,
+          "cpuMs": 226.5625,
+          "cycles": 773175637.5,
+          "calls": 4.0
+        },
+        "candidate": {
+          "ms": 216.69325,
+          "durationMs": 210.5,
+          "cpuMs": 210.9375,
+          "cycles": 734243492.5,
+          "calls": 4.0
+        }
+      },
+      "3": {
+        "control": {
+          "ms": 214.23149999999998,
+          "durationMs": 208.0,
+          "cpuMs": 210.9375,
+          "cycles": 720776350.0,
+          "calls": 4.0
+        },
+        "candidate": {
+          "ms": 218.02175,
+          "durationMs": 212.0,
+          "cpuMs": 218.75,
+          "cycles": 732432260.0,
+          "calls": 4.0
+        }
+      }
+    }
+  },
+  "delivery": "Component validation. Stable-package performance qualification and IDE runtime delivery are tracked independently."
+}

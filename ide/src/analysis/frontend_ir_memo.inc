@@ -478,6 +478,7 @@ static int xlsIrMemoEncodeNode(xstrbuf* data,const XL6_IrNode* in,size_t limit,x
         ;
 }
 typedef struct xls_ir_reader {const unsigned char* data;size_t at,size;} xls_ir_reader;
+static int xlsIrSourceLine(const XL6_AstNode* node);
 static int xlsIrMemoReadNumber(xls_ir_reader* r,uint64_t* value)
 {
     *value=0;
@@ -608,7 +609,7 @@ static int xlsIrMemoDecodePlace(const xls_ir_unit* unit,xls_ir_reader* reader,XL
     }
     if(node->firstChild<unit->startChild || node->firstChild>unit->startChild+unit->children)return 0;
     node->firstChild=module->childCount+node->firstChild-unit->startChild;
-    node->span.line=source->line;node->span.column=source->column;
+    node->span.line=xlsIrSourceLine(source);node->span.column=source->column;
     /* Match the original raw builder's only execution-region reads. Region
      * identity is lexical-relative,but actual module IDs always come from
      * this complete current semantic AST,including nested exit targets. */
@@ -706,7 +707,15 @@ static int xlsIrMemoCapture(xls_ir_capture* capture,const XL6_IrModule* module,s
 #include "analysis/frontend_ir_input.inc"
 #include "analysis/frontend_ir_capacity.inc"
 #endif
-static XL6_IrNodeId xl6IrBuildAstNode(XL6_IrModule* module,const XL6_AstNode* root,const XL6_AstNode* source,
+static int xlsIrSourceLine(const XL6_AstNode* node)
+{
+    int line=node->line;
+#ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
+    if(line && xlsActiveIrInput)line+=xlsActiveIrInput->lineOffset;
+#endif
+    return line;
+}
+static XL6_IrNodeId xlsIrBuildAstNodeCached(XL6_IrModule* module,const XL6_AstNode* root,const XL6_AstNode* source,
     const XL6_AstNode* parent,size_t childIndex,XL6_DiagList* diags,int* okay)
 {
     xls_ir_memo_build* build=xlsActiveIrMemo;
@@ -798,6 +807,21 @@ static XL6_IrNodeId xl6IrBuildAstNode(XL6_IrModule* module,const XL6_AstNode* ro
 #endif
     xrtStrBufFree(&key);xrtStrBufFree(&types);xlsLexicalSymbolsClear(&symbols);return result;
 }
+static XL6_IrNodeId xl6IrBuildAstNode(XL6_IrModule* module,const XL6_AstNode* root,const XL6_AstNode* source,
+    const XL6_AstNode* parent,size_t childIndex,XL6_DiagList* diags,int* okay)
+{
+#ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
+    xls_ir_input_scope* scope=xlsActiveIrInput;
+    if(parent==root && scope && scope->lineOffsets && scope->root==root && childIndex<root->childCount){
+        int previous=scope->lineOffset;
+        scope->lineOffset=scope->lineOffsets[childIndex];
+        XL6_IrNodeId result=xlsIrBuildAstNodeCached(module,root,source,parent,childIndex,diags,okay);
+        scope->lineOffset=previous;
+        return result;
+    }
+#endif
+    return xlsIrBuildAstNodeCached(module,root,source,parent,childIndex,diags,okay);
+}
 int xlsFrontendIrBuildMemo(XL6_IrModule* module,const XL6_AstNode* root,XL6_DiagList* diags,
     const xls_ir_memo* previous,xls_ir_memo** result,xls_ir_memo_work* work,size_t bytes)
 {
@@ -806,6 +830,11 @@ int xlsFrontendIrBuildMemo(XL6_IrModule* module,const XL6_AstNode* root,XL6_Diag
 #ifdef XLS_NATIVE_FINAL_INTEROP
     if(xlsFinalIrForeignAst(root,0)){
         if(work)work->declined=1;
+#ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
+        /* The foreign pipeline can consult original AST locations outside the
+         * raw tree walk. Retry with an absolute AST when any lines moved. */
+        if(xlsActiveIrInput && xlsActiveIrInput->root==root && xlsActiveIrInput->lineOffsets)return 0;
+#endif
         return xl6IrBuildModuleFromAst(module,root,diags);
     }
 #endif
@@ -864,7 +893,8 @@ void xlsFrontendIrResultDestroy(xls_ir_result* result)
         xlsIrPersistentRelease(result->persistent);
     }else{xls_ir_result* previous=xlsActiveIrOwner;xlsActiveIrOwner=result;
         xl6IrModuleFree(&result->module);xlsActiveIrOwner=previous;}
-    xlsFrontendIrMemoDestroy(result->memo);xlsTypedModuleRelease(input);xrtArrayUnit(&result->fragments);xrtArrayUnit(&result->borrowed);xrtFree(result);
+    xlsFrontendIrMemoDestroy(result->memo);xlsTypedModuleRelease(input);xrtArrayUnit(&result->fragments);xrtArrayUnit(&result->borrowed);
+    xrtFree(result->lineOffsets);xrtFree(result);
 }
 xls_ir_result* xlsFrontendIrResultBuildWithStorage(const XL6_AstNode* root,XL6_DiagList* diags,
     const xls_ir_result* previous,size_t bytes,size_t storageBytes)

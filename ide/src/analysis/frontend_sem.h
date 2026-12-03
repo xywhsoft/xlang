@@ -19,6 +19,8 @@ int xlsFrontendSemMemoIndexEquivalent(const xls_sem_memo*,const XL6_AstNode*,
  * Index consumers place the lexical facts at this check's byte offset. */
 int xlsFrontendSemMemoHasOffsetViews(const xls_sem_memo*);
 int64_t xlsFrontendSemMemoByteOffset(const xls_sem_memo*,const XL6_AstNode*,size_t slot);
+int xlsFrontendSemMemoLineOffset(const xls_sem_memo*,const XL6_AstNode*,size_t slot);
+int xlsFrontendSemMemoHasLineOffsets(const xls_sem_memo*);
 XL6_AstNode* xlsFrontendSemMemoAbsoluteAst(const xls_sem_memo*,const XL6_AstNode*);
 /* Exact non-coordinate AST identity for private raw IR fragments. Native
  * process-local sparse scalar batches;ordinary semantic key bytes unchanged.

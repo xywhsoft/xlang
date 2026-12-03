@@ -46,4 +46,10 @@ def derive(source: str, *, current=False) -> str:
     if body.count(old) != 2:
         raise ValueError('raw IR symbol dependency reads changed; audit')
     body = body.replace(old, 'xlsIrMemoRead(module,source->semanticSymbolId)')
+    if current:
+        # All raw spans and diagnostics use the checked function placement.
+        old = 'source->line'
+        if body.count(old) != 11:
+            raise ValueError('raw IR source line reads changed; audit')
+        body = body.replace(old, 'xlsIrSourceLine(source)')
     return source[:start] + '#include "analysis/frontend_ir_memo.inc"\n' + body + source[end:]

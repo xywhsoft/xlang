@@ -23,6 +23,8 @@ struct xls_ir_result {
         xls_ir_node_storage* nodeStorage; /* Owned after persistent publication. */
     };
     xls_ir_persistent_work persistentWork;
+    /* Offsets of borrowed functions while the result owns its typed input. */
+    int* lineOffsets;
 };
 static _Thread_local xls_ir_result* xlsActiveIrOwner;
 static int xlsIrOwnerBorrowing(const XL6_IrModule* module)

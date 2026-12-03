@@ -33,7 +33,7 @@ int xlsSemanticIndexDeclarationFact(const xls_semantic_index* index,size_t at,xl
    if(owner->node->kind==XL6_AST_MULTI_VAR_DECL && owner->node->childCount && owner->node->children[0]==parent->node){
     out->shape=(xls_declaration_shape){XLS_DECL_VARIABLE,XLS_DECL_NAME_TOKEN,0};
     out->declarationNode=parent->parent;out->declarationSource=owner->source;
-    out->declarationRange=xlsFrontendRange(b->report,owner->source,&owner->node->range,owner->byteOffset);
+    out->declarationRange=xlsFrontendRange(b->report,owner->source,&owner->node->range,owner->byteOffset,owner->lineOffset);
    }else out->shape=(xls_declaration_shape){0};
   }else out->shape=(xls_declaration_shape){0};
  }
@@ -47,7 +47,7 @@ int xlsSemanticIndexDeclarationFact(const xls_semantic_index* index,size_t at,xl
   const XL6_IndexFact* name=xlsIndexFactAt(b,at+1);
   if(name->node!=n->children[0] || name->parent!=at+1)return 0;
   out->nameNode=(unsigned)at+2;out->nameSource=name->source;
-  out->nameRange=xlsFrontendRange(b->report,name->source,&name->node->tokenRange,name->byteOffset);
+  out->nameRange=xlsFrontendRange(b->report,name->source,&name->node->tokenRange,name->byteOffset,name->lineOffset);
  }
  return 1;
 }

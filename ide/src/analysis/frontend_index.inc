@@ -47,7 +47,10 @@ static xls_semantic_index* xlsIndexCreate(const XL6_AstNode* root,const XL6_Sour
                     b->storage=xlsIndexStorageCreate(b);
                     if(xlsFrontendSemMemoHasOffsetViews(memo)){
                         if(!b->storage){xlsFrontendIndexDestroy(index);return NULL;}
-                        for(size_t i=0;i<root->childCount;++i)b->storage->chunks[i+1].byteOffset=xlsFrontendSemMemoByteOffset(memo,root,i);
+                        for(size_t i=0;i<root->childCount;++i){
+                            b->storage->chunks[i+1].byteOffset=xlsFrontendSemMemoByteOffset(memo,root,i);
+                            b->storage->chunks[i+1].lineOffset=xlsFrontendSemMemoLineOffset(memo,root,i);
+                        }
                     }
                     xls_type_alias_scope aliases;
                     xlsFrontendTypeAliasBegin(&aliases,root,8u*1024u*1024u);
@@ -109,13 +112,13 @@ int xlsFrontendIndexFunctionSpan(const xls_semantic_index* index,const XL6_AstNo
 size_t xlsSemanticIndexCount(const xls_semantic_index* index)
 { return index ? index->build.count : 0; }
 static xls_index_range xlsFrontendRange(const XL6_SourceReport* report,
-    unsigned source,const XL6_AstRange* range,int64_t delta)
+    unsigned source,const XL6_AstRange* range,int64_t delta,int lines)
 {
     xls_index_range out={0};
     /* Same null-range contract as xl6IndexRange in the shared serializer. */
     if(!source || !range || !range->known) return out;
     XL6_AstRange placed;
-    if(delta){placed=xlsIndexPlaceRange(*range,delta);range=&placed;}
+    if(delta || lines){placed=xlsIndexPlaceRange(*range,delta,lines);range=&placed;}
     const XL6_SourceReportItem* file=&report->items[source-1];
     const unsigned char* text=(const unsigned char*)file->text;
     size_t bom=file->size>=3 && text[0]==0xef && text[1]==0xbb && text[2]==0xbf ? 3 : 0;
@@ -144,9 +147,10 @@ int xlsSemanticIndexFact(const xls_semantic_index* index,size_t at,xls_index_fac
     if(!index || !out || at>=index->build.count)return 0;
     const XL6_IndexBuild* b=&index->build;const XL6_IndexFact* f=xlsIndexFactAt(b,at);const XL6_AstNode* n=f->node;
     xlsFrontendFactValues(f,(unsigned)at+1,out);
-    out->range=xlsFrontendRange(b->report,f->source,&n->range,f->byteOffset);
-    out->tokenRange=xlsFrontendRange(b->report,f->source,&n->tokenRange,f->byteOffset);
-    out->selectionRange=xlsFrontendRange(b->report,f->selectionSource,f->selection ? &f->selection->tokenRange : NULL,f->byteOffset);
+    out->range=xlsFrontendRange(b->report,f->source,&n->range,f->byteOffset,f->lineOffset);
+    out->tokenRange=xlsFrontendRange(b->report,f->source,&n->tokenRange,f->byteOffset,f->lineOffset);
+    out->selectionRange=xlsFrontendRange(b->report,f->selectionSource,
+        f->selection ? &f->selection->tokenRange : NULL,f->byteOffset,f->lineOffset);
     return 1;
 }
 static enum xls_index_point_kind xlsFrontendPointKind(XL6_AstKind kind)

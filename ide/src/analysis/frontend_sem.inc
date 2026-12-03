@@ -190,7 +190,7 @@ struct xls_sem_memo {
     xls_sem_native_work nativeWork;
     xls_sem_geometry* geometry;
     xls_sem_geometry_work geometryWork;
-    size_t offsetViews;
+    size_t offsetViews,lineViews;
 #endif
 };
 typedef struct xls_sem_move {
@@ -910,6 +910,10 @@ int xlsFrontendSemMemoHasOffsetViews(const xls_sem_memo* memo)
 {(void)memo;return 0;}
 int64_t xlsFrontendSemMemoByteOffset(const xls_sem_memo* memo,const XL6_AstNode* root,size_t slot)
 {(void)memo;(void)root;(void)slot;return 0;}
+int xlsFrontendSemMemoLineOffset(const xls_sem_memo* memo,const XL6_AstNode* root,size_t slot)
+{(void)memo;(void)root;(void)slot;return 0;}
+int xlsFrontendSemMemoHasLineOffsets(const xls_sem_memo* memo)
+{(void)memo;return 0;}
 XL6_AstNode* xlsFrontendSemMemoAbsoluteAst(const xls_sem_memo* memo,const XL6_AstNode* root)
 {(void)memo;(void)root;return NULL;}
 #endif

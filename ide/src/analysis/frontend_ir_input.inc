@@ -16,6 +16,8 @@ struct xls_ir_input_proof {
 typedef struct xls_ir_input_scope {
     struct xls_ir_input_scope* previous;
     xls_sem_memo* semantic;const xls_typed_module* input;const XL6_AstNode* root;
+    const int* lineOffsets;
+    int lineOffset;
 } xls_ir_input_scope;
 static _Thread_local xls_ir_input_scope* xlsActiveIrInput;
 typedef struct xls_ir_input_builder {

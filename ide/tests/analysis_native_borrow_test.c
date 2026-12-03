@@ -408,6 +408,66 @@ static int offsetEdits(void)
     xlsSemanticCheckDestroy(held);xlsTextRelease(doc.text);xrtFree(path);return 1;
 }
 
+static int lineEdits(void)
+{
+    const char* comment="// 中文😀\r\n // second line\n";
+    const char* oneLine="// 12345678901234567890123456\r\n";
+    const char* edits[]={"",comment,"",comment,oneLine," int injected = 1\r\n","\n",comment};
+    const int lines[]={0,2,0,2,1,1,1,2};
+    CHECK(strlen(comment)==strlen(oneLine));
+    char* path=xrtPathAbs("native-line-placement-中文😀.xl");
+    char* base=source(1,0,1);
+    xls_check_session* session=xlsCheckSessionCreate(NULL);
+    CHECK(path && base && session);
+    const char* from=strstr(base," return changed\r\n");
+    CHECK(from);
+
+    xls_analysis_document doc={"entry",path,NULL,1,1};
+    xls_semantic_check* retained=NULL;
+    const XL6_AstNode* original=NULL;
+    const XL6_AstNode* physical=NULL;
+    XL6_AstRange anchor={0};
+    uint64_t fullNodes=0;
+    for(size_t i=0;i<sizeof edits/sizeof edits[0];++i){
+        xstrbuf text={0};
+        CHECK(xrtStrBufAppend(&text,(xstrview){base,(size_t)(from-base)}) &&
+              xrtStrBufAppend(&text,xrtStrView(edits[i])) && xrtStrBufAppend(&text,xrtStrView(from)));
+        xls_semantic_check* current=update(session,&doc,1,text.Data);
+        xrtStrBufFree(&text);
+        CHECK(current && xlsSemanticCheckInfo(current).accepted && complete(current,&doc,1));
+
+        const XL6_AstNode* target=named(xlsSemanticCheckAst(current),"helper_5");
+        CHECK(target && target->range.known && target->line==target->range.startLine);
+        const XL6_AstNode* raw=named(xlsTypedModuleRoot(xlsFrontendCheckFunctionModule(current)),"helper_5");
+        CHECK(raw);
+        xls_sem_native_work work=xlsSemanticCheckNativeWork(current);
+        xls_ast_materialize_work copies=xlsSemanticCheckMaterializationWork(current);
+        if(!i){
+            retained=xlsSemanticCheckRetain(current);
+            original=target;
+            physical=raw;
+            anchor=original->range;
+            fullNodes=copies.nodes;
+        }
+        CHECK(target->range.startOffset==anchor.startOffset+strlen(edits[i]) &&
+              target->range.endOffset==anchor.endOffset+strlen(edits[i]));
+        CHECK(target->range.startLine==anchor.startLine+lines[i] && target->range.endLine==anchor.endLine+lines[i] &&
+              target->range.startColumn==anchor.startColumn && target->range.endColumn==anchor.endColumn);
+        if(i>=1 && i<=4)CHECK(work.relocated>=60 && !work.retries && raw==physical && copies.nodes<fullNodes);
+        if(i==5)CHECK(!work.relocated && raw!=physical);
+        CHECK(original->range.startOffset==anchor.startOffset && original->range.startLine==anchor.startLine);
+        xlsSemanticCheckDestroy(current);
+    }
+    xlsCheckSessionDestroy(session);
+    CHECK(xlsSemanticCheckValidate(retained) && original->range.startOffset==anchor.startOffset &&
+          original->range.startLine==anchor.startLine);
+    xlsSemanticCheckDestroy(retained);
+    xlsTextRelease(doc.text);
+    xrtFree(base);
+    xrtFree(path);
+    return 1;
+}
+
 static int importedPrefix(void)
 {
     const char* entrySource="import prefix_left\nimport prefix_right\nfunc main(...) as int\n"
@@ -497,6 +557,7 @@ int main(int argc,char** argv)
        !asyncInvocations() || !interop(0) || !interop(1) || !importedPrefix()))return 1;
     if(!expectEager && (!geometryEdits(0) || !geometryEdits(1) || !geometryEdits(2)))return 1;
     if(!offsetEdits())return 1;
+    if(!expectEager && !expectNoGeometry && !lineEdits())return 1;
     printf("analysis_native_borrow_test passed:%u checks;actual ordinary native root identity,complete fresh AST/index/IR parity,region/symbol eager retries,lifetime\n",xrtAtomic32Load(&checks,XMEMORY_RELAXED));return 0;
 }
 #else

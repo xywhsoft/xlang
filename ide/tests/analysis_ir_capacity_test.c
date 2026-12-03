@@ -72,7 +72,8 @@ static int capacityCancel(void)
  xls_ir_memo_build build={.root=&root,.module=&module,.memo=&memo,.baseline=&previous};
  /* No function is visited: these opaque sentinels are never dereferenced.
   * The real cancellation scope observes the bounded root-array scan. */
- xls_ir_input_scope scope={xlsActiveIrInput,(xls_sem_memo*)1,(xls_typed_module*)1,&root};xlsActiveIrInput=&scope;
+ xls_ir_input_scope scope={.previous=xlsActiveIrInput,.semantic=(xls_sem_memo*)1,
+    .input=(xls_typed_module*)1,.root=&root};xlsActiveIrInput=&scope;
  for(unsigned mode=0;mode<3;++mode){
   int cancelled=mode!=0;xls_frontend_cancel_scope cancel;xls_frontend_cancel_work work;xlsFrontendCancelBegin(&cancel,capacityCancellation,&cancelled);capacityReset(0);
   if(mode==2)CHECK(xlsFrontendCancelPoll());
